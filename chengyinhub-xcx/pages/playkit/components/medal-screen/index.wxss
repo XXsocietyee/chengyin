@@ -22,6 +22,7 @@
 .hex--3 { --h1: #E7C6FF; --h2: #9B6BFF; --h3: #5B2BC4; } /* ds-ok v13 勋章紫 */
 .hex__in { position: absolute; top: 23rpx; right: 21rpx; bottom: 23rpx; left: 21rpx; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: linear-gradient(160deg, var(--h2), var(--h3)); }
 .hex__ic { position: relative; z-index: 1; width: 123rpx; height: 123rpx; }
+.hex__grade { position: relative; z-index: 1; font-size: 120rpx; font-weight: 800; color: #fff; }
 .hex__img { position: absolute; top: 23rpx; right: 21rpx; bottom: 23rpx; left: 21rpx; width: auto; height: auto; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 .hex__shine { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.45) 45%, rgba(255,255,255,0) 60%); background-size: 250% 100%; background-position: 120% 0; animation: md-shine 3.6s ease-in-out 1.2s infinite; } /* ds-ok */
 @keyframes md-shine { 0% { background-position: 120% 0; } 45%, 100% { background-position: -60% 0; } }

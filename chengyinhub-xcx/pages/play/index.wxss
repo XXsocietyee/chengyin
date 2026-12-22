@@ -713,6 +713,8 @@ page { background: var(--cy-color-bg-page); }
 .finish-route-recommendation__title{ margin-top:var(--cy-space-1); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--cy-color-text-primary); font-size:var(--cy-type-body); font-weight:700; }
 .finish-route-recommendation__meta{ margin-top:var(--cy-space-1); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--cy-color-text-tertiary); font-size:var(--cy-type-caption); }
 .finish-route-recommendation__action{ flex:none; min-height:88rpx; display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:var(--cy-space-1); color:var(--cy-color-text-primary); font-size:var(--cy-type-caption); font-weight:650; }
+.finish-route-recommendation__offer{ color:var(--cy-color-play-accent); }
+.finish-route-recommendation__list{ color:var(--cy-color-text-tertiary); text-decoration:line-through; font-weight:400; }
 
 /* 完成卡照片邮票行(finsheet 内;类名沿用 finish-stamps,与合同/master 同名) */
 .finish-stamps{ width:100%; box-sizing:border-box; padding:0 var(--cy-space-3) var(--cy-space-3-5); white-space:nowrap; display:flex; flex-direction:row; align-items:flex-start; } /* Skyline 横向 scroll-view:enable-flex + row(scroll-view 文档);inline-block 只在 text 里可用(skyline/wxss) */

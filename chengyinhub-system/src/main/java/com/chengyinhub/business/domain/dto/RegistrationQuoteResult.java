@@ -453,4 +453,11 @@ public class RegistrationQuoteResult {
     public void setMarketingSign(String marketingSign) {
         this.marketingSign = marketingSign;
     }
+
+    /** r17 L12:本单用了「完成路线 48 小时内第二条 8 折」时的只读说明(折扣已含在 payAmount 里);没用为 null。 */
+    private java.util.Map<String, Object> secondRouteOffer;
+
+    public java.util.Map<String, Object> getSecondRouteOffer() { return secondRouteOffer; }
+
+    public void setSecondRouteOffer(java.util.Map<String, Object> secondRouteOffer) { this.secondRouteOffer = secondRouteOffer; }
 }

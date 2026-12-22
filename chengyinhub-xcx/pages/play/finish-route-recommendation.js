@@ -1,41 +1,26 @@
 const moneyFormat = require('../../utils/money-format.js')
-const { priceFrom } = require('../../utils/topic-price.js')
-const { isCarol } = require('../../utils/xmas-gate.js')
+const { toTimestamp } = require('../../utils/datetime.js')
 
 // 默认开;后台建 feature.flag.finishNextRoute=false 才关
 function isEnabled(features) {
   return !(features && features.finishNextRoute === false)
 }
 
-// U08-02:只推荐还能买的 —— 服务端给了结束时间且已过就跳过(未给则按列表公开闸)
-function parseServerTime(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(value)) return NaN
-  return new Date(value.replace(' ', 'T') + (value.length === 16 ? ':00' : '') + '+08:00').getTime()
-}
-
-function stillOpen(item, now) {
-  const end = parseServerTime(item && item.endDate)
-  return !Number.isFinite(end) || end > now
-}
-
-// 同城的下一条付费路线:城市取本路线在同一份列表里的 cityCode,认不出城市就不推荐,不拿外地路线凑。
-function pickCandidate(rows, currentTopicId, completedIds, now) {
-  const at = Number.isFinite(now) ? now : Date.now()
-  const list = (rows || []).filter((item) => item && item.id != null)
-  const current = list.find((item) => String(item.id) === String(currentTopicId))
-  if (!current || !current.cityCode) return null
-  const candidate = list.find((item) => item !== current && String(item.cityCode) === String(current.cityCode)
-    && !(completedIds && completedIds[String(item.id)])
-    && !isCarol(item.id) // 圣诞颂歌是档期活动
-    && priceFrom(item) > 0 && stillOpen(item, at))
-  if (!candidate) return null
+// r17 L12:下一条路线由服务端战报 nextRoute 给(同城、在售、没买过、没走过;第二条折后价也由服务端算),端上只渲染。
+function fromServer(next, now) {
+  if (!next || next.topicId == null || !(Number(next.price) > 0)) return null
+  const o = next.offer
+  const left = o ? toTimestamp(o.expiresAt) - (now || Date.now()) : 0
+  const offer = o && o.percentOff > 0 && Number(o.price) > 0 && left > 0
   return {
     kind: 'topic',
-    id: candidate.id,
-    title: candidate.name || '下一条路线',
-    cover: String(candidate.imgUrl || '').split(/[,;]/)[0],
-    meta: candidate.addressName || '',
-    priceText: '¥' + moneyFormat.decimalText(priceFrom(candidate)) + ' 起'
+    id: next.topicId,
+    title: next.title || '下一条路线',
+    cover: next.cover || '',
+    meta: next.meta || '',
+    priceText: '¥' + moneyFormat.decimalText(offer ? o.price : next.price),
+    listText: offer ? '¥' + moneyFormat.decimalText(next.price) : '',
+    offerText: offer ? '第二条 ' + (100 - o.percentOff) / 10 + ' 折 · 还剩 ' + Math.ceil(left / 3600000) + ' 小时' : ''
   }
 }
 
@@ -75,4 +60,4 @@ function openCandidate(card, dependencies) {
   return true
 }
 
-module.exports = { isEnabled, pickCandidate, passOffer, openCandidate, impressionSource, trackProperties }
+module.exports = { isEnabled, fromServer, passOffer, openCandidate, impressionSource, trackProperties }

@@ -39,6 +39,9 @@ public class PlayNodeAccessService {
     /** 平台码授权（凭码解锁，自玩域，只读）；与礼品/席位分开，合并点仍在 CurrentPlayRegistration。缺失按无码授权处理。 */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.chengyinhub.business.service.IMarketingCodeGrantPlayEligibility codeGrantPlayEligibility;
+    /** r17 D8 活动结束宽限(缺失 = 一刀切,与改动前一致)。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ActivityEndGrace activityEndGrace;
 
     public PlayNodeAccessService(ICmsActivityService activities, CmsActivityMapper currentActivities,
             CmsRegistrationMapper registrations, ICmsTopicNodeService nodes, IPlayerNodeProgressService progress,
@@ -227,6 +230,17 @@ public class PlayNodeAccessService {
                 : "本关尚未解锁,先完成前置关卡";
     }
 
+    /** 带本人身份的时间闸:已过结束时间但本局在结束前开局且仍在宽限内 ⇒ 放行(r17 D8)。 */
+    public String activityTimeError(CmsActivity activity, Long memberId)
+    {
+        String err = activityTimeError(activity);
+        if ("活动已结束".equals(err) && activityEndGrace != null
+                && activityEndGrace.allowsAfterEnd(activity, memberId, activity.getTopicId(), new Date())) {
+            return null;
+        }
+        return err;
+    }
+
     private String activityTimeError(CmsActivity activity)
     {
         if (activity == null) return null;
@@ -296,7 +310,7 @@ public class PlayNodeAccessService {
             if(activity==null || !node.getTopicId().equals(activity.getTopicId())) {
                 c.error=error("该节点不属于本次活动");return c;
             }
-            String timeErr = activityTimeError(activity);
+            String timeErr = activityTimeError(activity, memberId);
             if (timeErr != null) { c.error = timeFailure(timeErr); return c; }
             c.actId = actId;
             c.topicId = activity.getTopicId();

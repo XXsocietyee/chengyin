@@ -38,6 +38,19 @@
           and JSON_EXTRACT(state_json,'$.themeRuntime.result.endingId') is not null
         order by id desc
     </select>
+    <select id="selectEndingShares" resultType="java.util.LinkedHashMap">
+        select JSON_UNQUOTE(JSON_EXTRACT(state_json,'$.themeRuntime.result.endingId')) as endingId,
+               count(distinct member_id) as players
+        from topic_route_session
+        where topic_id=#{topicId} and status in (1,2)
+          and JSON_EXTRACT(state_json,'$.themeRuntime.result.endingId') is not null
+        group by JSON_UNQUOTE(JSON_EXTRACT(state_json,'$.themeRuntime.result.endingId'))
+    </select>
+    <select id="countEndingPlayers" resultType="int">
+        select count(distinct member_id) from topic_route_session
+        where topic_id=#{topicId} and status in (1,2)
+          and JSON_EXTRACT(state_json,'$.themeRuntime.result.endingId') is not null
+    </select>
     <select id="countRuns" resultType="int">select count(*) from topic_route_session where activity_id=#{activityId} and topic_id=#{topicId} and member_id=#{memberId}</select>
     <select id="selectCurrentByOwner" resultMap="RouteSession">
         select <include refid="sessionColumns"/> from topic_route_session

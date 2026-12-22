@@ -109,6 +109,7 @@ const { resolveOpenState } = require('./utils/play-open-state.js');
 const { pushScene, popScene, currentScene, exitDecision } = require('../../utils/scene-stack.js');
 const finishRouteRecommendation = require('./finish-route-recommendation.js');
 const finishResult = require('./utils/finish-result.js');
+const endCountdown = require('./utils/end-countdown.js');
 const { buildPlayRecap } = require('./recap.js'); const { buildFinishMedals, themeMedals } = require('./utils/finish-medals.js'); // 2026-10-22 完成页勋章堆
 const { summarizePuzzleScores } = require('./utils/play-puzzle-summary.js'); const chapterFlip = require('./utils/chapter-flip-data.js'); // 2026-10-28 章节翻转过场
 const { normalizeAtmosphere, atmosphereClass, PRESETS: CHAPTER_ATMOSPHERES } = require('../../utils/chapter-atmosphere.js');
@@ -637,7 +638,7 @@ Page({
     showFinish: false, celebrationEvent: '', finishScore: 0, finishPuzzleScore: 0, finishPuzzleCount: 0, finishPuzzleBest: 0,
     finishMedals: 0, finishMedalList: [], finishAchievements: [], finishDateLabel: '', medalScreen: { show: false, items: [], title: '', sub: '', stats: [], record: null }, finishSnap: '', finishSnapError: false, finishPhotos: [], canReplayJournal: false,
     branchPath: [],
-    finishRouteRecommendation: null,
+    finishRouteRecommendation: null, finishLoop: null,
     finishPassOffer: null,
     finishResult: null, finishRecap: [],
     voucher: { show: false },
@@ -1310,6 +1311,7 @@ Page({
     }
     audioSession.pauseAll(false); this._castStopVoice();
     if (this._storyNarration) { this._storyNarration.destroy(); this._storyNarration = null; }
+    if (this._endCdT) { clearInterval(this._endCdT); this._endCdT = 0; }
     this.finishChapterVideo(null, false);
     if (this._answerRightTimer) { clearTimeout(this._answerRightTimer); this._answerRightTimer = null; }
     this._answerRightPending = null;
@@ -5228,7 +5230,7 @@ Page({
         storyExpired: mode === 2 && d.storyTotal != null && d.playable === false,   // FE-STORY 7.4:过期只读,锁卡不出到访按钮
         routeNotice: that._routeNoticeForState(routeState),
         journeyAttributes: routeState.attributes,
-        timeBanner: d.playable === false ? (d.timeNote || '') : '',
+        timeBanner: d.playable === false ? (d.timeNote || '') : that._armEndCountdown(d),
         // M2 自玩态:顶部状态条"自由探索中 · 有效期至 M/D"
         selfPlay: !!d.selfPlay,
         selfPlayBanner: d.selfPlay ? ('自由探索中 · 有效期至 ' + that._fmtMD(d.expiresAt)) : '',
@@ -9812,7 +9814,6 @@ Page({
     });
     this.loadMilestone(); this.loadStageEnd(); // BL-186 本章结算与里程碑并列读,不挡完成页
     if (!this.data.allDone) { this.loadSessionStats(); this.loadHudCharacter(); } // 文档二 L5:章节结算的本局成绩名次与 RPG 小结
-    this.loadFinishRouteRecommendation();
     this.loadFinishResult(finishResultLocal);
   },
   // U08-01:结果词以服务端本局战报为准;迟到响应(换局/换账号/关面板)丢弃
@@ -9823,7 +9824,12 @@ Page({
     const finishView = this._finishViewContext();
     const settle = (report, state) => {
       if (!this._isFinishViewCurrent(finishView) || !this.data.showFinish) return;
-      this.setData({ finishResult: finishResult.resolveFinishResult(report, local, state), finishRecap: finishResult.recapRows(report) });
+      this.setData({ finishResult: finishResult.resolveFinishResult(report, local, state), finishRecap: finishResult.recapRows(report),
+        finishLoop: report && (report.shareGrid || report.endingGallery) ? { grid: report.shareGrid || null, gallery: report.endingGallery || null } : null });
+      // r17 L12:评级、下一条路线都只读服务端战报(单一真源);评级用通关勋章页展示
+      this._finishRating = report && report.rating && report.rating.grade ? report.rating : null;
+      if (this._finishRating && this._medalWanted === this._finishKey()) this._openMedalScreen();
+      this.loadFinishRouteRecommendation(report);
       const timing = finishResult.reportTiming(report);
       if (timing && timing.elapsedSeconds > 0) {
         this._reportElapsed = timing.elapsedSeconds; this._reportElapsedKey = this._finishKey();
@@ -10054,7 +10060,7 @@ Page({
   // 按 topicId 去重 —— 与 utils/growth-overview.js 的 completedTopicCount 同口径。
   // ⚠️ 拿不到就整条轴不渲染(milestone=null),不拿本章数据冒充累计、也不填 0 凑一个「第 1 档」。
   //   这条与成长中心「失败不把数据伪装为零」的既有约定一致。
-  loadFinishRouteRecommendation() {
+  loadFinishRouteRecommendation(report) {
     if (!this._isPlayAccountCurrent() || !this.data.showFinish) return Promise.resolve(null);
     const requestEpoch = (this._finishRecommendationEpoch || 0) + 1;
     this._finishRecommendationEpoch = requestEpoch;
@@ -10084,30 +10090,10 @@ Page({
       const card = offer && Object.assign(offer, { source });
       this.setData({ finishPassOffer: card }, () => shown(card));
     }, () => {});
-    return req('/api/topic/list', 'POST', {
-      is_my: 0,
-      self_play: 1,
-      pageNum: 1,
-      pageSize: 100
-    }).then((response) => this._completedTopicIds().then((completed) => [response, completed])).then(([response, completed]) => {
-      if (!isCurrent()) return null;
-      const rows = response && response.code == 200 && response.data && response.data.rows;
-      const picked = finishRouteRecommendation.pickCandidate(Array.isArray(rows) ? rows : [], topicId, completed);
-      const card = picked && Object.assign(picked, { source });
-      this.setData({ finishRouteRecommendation: card }, () => shown(card));
-      return card;
-    });
-  },
-
-  /** 走过的主题 id:里程碑已经取过就复用,没有再问一次;问不到按没有记录处理。 */
-  _completedTopicIds() {
-    const cache = this._completedTopicCache;
-    if (cache && cache.owner === this._boundPlayOwner()) return Promise.resolve(cache.ids);
-    return req('/api/play/my-completed', 'POST', {}, undefined, true).then((res) => {
-      const ids = {};
-      (res && res.code == 200 && Array.isArray(res.data) ? res.data : []).forEach((it) => { if (it && it.topicId) ids[String(it.topicId)] = true; });
-      return ids;
-    }, () => ({}));
+    const card = finishRouteRecommendation.fromServer(report && report.nextRoute);
+    if (card) card.source = source;
+    this.setData({ finishRouteRecommendation: card }, () => shown(card));
+    return Promise.resolve(card);
   },
 
   goFinishRouteRecommendation(e) {
@@ -10699,7 +10685,22 @@ Page({
   // 卡片落到本页只会是空会话;游玩的传播走 onShareAppMessage → 公开主题详情。
 
   /* 2026-12-17 业主:不要通关勋章页和横滑「点或拖动切换」—— 所有路线走完直接是完成面板 */
-  _openMedalScreen() {},
+  // r17 L12 路线评级 S/A/B:复用通关勋章页;评级只读服务端战报 rating,战报未到时等到了再开(同一局只开一次)
+  /** r17 D8:活动局剩 2 小时内在顶栏写「距活动结束 X 分钟」(宽限内写「本局还可玩」),每 30 秒刷新;过点交给服务端判。 */
+  _armEndCountdown(d) {
+    if (this._endCdT) { clearInterval(this._endCdT); this._endCdT = 0; }
+    const until = d && !d.selfPlay ? toTimestamp(d.playUntil) : NaN, grace = !!(d && d.playUntilInGrace);
+    if (!(until > 0)) return '';
+    this._endCdT = setInterval(() => this.setData({ timeBanner: endCountdown.text(until, grace) }), 30000);
+    return endCountdown.text(until, grace);
+  },
+  _openMedalScreen() {
+    const r = this._finishRating, key = this._finishKey();
+    if (!r) { this._medalWanted = key; return; }
+    this._medalWanted = null;
+    this.setData({ medalScreen: { show: true, items: [{ key: 'grade', grade: r.grade, name: '路线评级 ' + r.grade, sub: '谜题得分 ' + r.percent + '%' }], title: this.data.topicName || '', sub: '', stats: [], record: null } });
+  },
+  copyShareGrid() { const g = (this.data.finishLoop || {}).grid; if (g && g.text) wx.setClipboardData({ data: g.text }); },
   onMedalRecords() { this.setData({ 'medalScreen.show': false }); },
   // 2026-10-23 弹层动效:手动关闭的面板先挂 is-out 播退场(full 档 280ms = --cy-motion-sheet-full-out),
   // 播完再卸载;减动效直接卸载。程序里一关一开的切换不走这里(那是直接换下一层,不叠)。

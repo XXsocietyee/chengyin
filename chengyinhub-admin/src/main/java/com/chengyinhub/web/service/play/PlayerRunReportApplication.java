@@ -89,6 +89,9 @@ public class PlayerRunReportApplication {
     private IPlayJourneyReadService playJourneyReadService;
     @Autowired(required = false)
     private com.chengyinhub.business.service.IPlayJourneyStoryService playJourneyStoryService;
+    /** r17 L12;直接 new 的存量单测为 null(= 不出完局循环字段)。 */
+    @Autowired(required = false)
+    private FinishLoopProjection finishLoopProjection;
 
     public AjaxResult report(Long actorMemberId, Long activityId, Long topicId) {
         return report(actorMemberId, activityId, topicId, null);
@@ -293,6 +296,10 @@ public class PlayerRunReportApplication {
         vo.setRank(rankOf(memberId, tId));
         applyRewards(vo, memberId, tId, actId);
         applyFinishMedalAndEnding(vo, memberId, tId, actId, topic, session, completedRun);
+        // r17 L12 完局循环:只在已通关局追加,进行中/中途结束不下发(防剧透、不诱导分享)
+        if (completedRun && finishLoopProjection != null) {
+            finishLoopProjection.apply(vo, memberId, topic, session, new Date());
+        }
         return AjaxResult.success(vo);
     }
 

@@ -12,6 +12,10 @@ public interface TopicRouteSessionMapper {
     TopicRouteSession selectAccessibleByIdForUpdate(@Param("id") Long id,@Param("memberId") Long memberId);
     List<TopicRouteSession> selectHistoryPage(@Param("memberId") Long memberId,@Param("topicId") Long topicId,@Param("beforeSessionId") Long beforeSessionId,@Param("limit") int limit);
     List<String> selectEndingResults(@Param("memberId") Long memberId, @Param("topicId") Long topicId);
+    /** r17 L12 结局图鉴:本主题各结局的玩家数(每人每个结局只算一次)。只读聚合,不建表。行键 endingId / players。 */
+    List<java.util.Map<String, Object>> selectEndingShares(@Param("topicId") Long topicId);
+    /** r17 L12 结局图鉴:本主题达成过任一结局的玩家数(全城占比的分母)。 */
+    int countEndingPlayers(@Param("topicId") Long topicId);
     int countRuns(@Param("activityId") Long activityId,@Param("topicId") Long topicId,@Param("memberId") Long memberId);
     TopicRouteSession selectCurrentByOwner(@Param("activityId") Long activityId, @Param("topicId") Long topicId, @Param("memberId") Long memberId);
     List<TopicRouteSession> selectHistory(@Param("memberId") Long memberId, @Param("topicId") Long topicId);

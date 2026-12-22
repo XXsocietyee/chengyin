@@ -284,6 +284,9 @@ public interface CmsRegistrationMapper
      */
     public int countActiveSelfPlayPasses(@Param("topicId") Long topicId);
 
+    /** r17 L12 第二条优惠:since 之后本人已付(payment_status=2、实付 &gt; 0)的自玩票张数。 */
+    public int countPaidSelfPlayPassesSince(@Param("memberId") Long memberId, @Param("since") java.util.Date since);
+
     /**
      * 该会员在该主题上仍"在世"的自玩通行证：已支付且未过有效期，或待支付且付款窗口未过。
      * 会员级幂等的判据 —— 没有它，连点两下就是两张待支付通行证、两次扣款、两份 90 天权益。

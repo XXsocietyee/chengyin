@@ -269,6 +269,29 @@ public class PlayNodeContext {
         }
     }
 
+    /** r17 D8 活动结束宽限;直接 new 的存量单测为 null(= 一刀切,与改动前一致)。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.support.ActivityEndGrace activityEndGrace;
+
+    /**
+     * 带本人身份的时间闸(r17 D8):已过结束时间,但本局在结束前开局且仍在宽限内 ⇒ 可玩(null)。
+     * 未开局、宽限已过、或宽限读侧缺失 ⇒ 与 {@link #activityTimeError(CmsActivity)} 同一结论。
+     */
+    public String activityTimeError(CmsActivity activity, Long memberId)
+    {
+        String err = activityTimeError(activity);
+        if (err == null || activity == null || activityEndGrace == null || !"活动已结束".equals(err)) return err;
+        return activityEndGrace.allowsAfterEnd(activity, memberId, activity.getTopicId(), new java.util.Date()) ? null : err;
+    }
+
+    /** 本局可玩到的时刻(活动结束或宽限结束);活动无结束时间或读侧缺失 = 活动原结束时间 / null。 */
+    public java.util.Date playUntil(CmsActivity activity, Long memberId)
+    {
+        if (activity == null) return null;
+        if (activityEndGrace == null) return activity.getEndDate();
+        return activityEndGrace.playUntil(activity, memberId, activity.getTopicId());
+    }
+
     /** 活动时间闸：未到开始/已过结束返回提示语，可玩返回 null（C5 有效期 gating） */
     public String activityTimeError(CmsActivity activity)
     {

@@ -333,6 +333,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         ORDER BY participate_date
     </select>
 
+    <select id="countPaidSelfPlayPassesSince" resultType="int">
+        SELECT COUNT(1)
+        FROM cms_registration
+        WHERE member_id = #{memberId}
+          AND owner_type = 1
+          AND purchase_kind = 2
+          AND payment_status = 2
+          AND payable_amount &gt; 0
+          AND create_time &gt;= #{since}
+    </select>
+
     <!-- 自玩配额占位：待支付(1)照旧占位(由 orderCloseTask 释放);已支付(2)只算 90 天有效期内的，过期通行证不再永久占名额。 -->
     <select id="countActiveSelfPlayPasses" resultType="int">
         SELECT COUNT(1)

@@ -18,10 +18,14 @@ public interface PlayArriveGuardLogMapper {
     /** 节流参照:该玩家最近一次「被评估」的到达(不含节流拒绝本身,防连点把窗口无限顺延)。 */
     PlayArriveGuardLog selectLastEvaluated(@Param("memberId") Long memberId);
 
-    /** 速度/位移锚点:该玩家最近一次被放行的到达(PASS 或 SHADOW)。 */
+    /** 速度/位移锚点:该玩家最近一次被放行的到达(PASS、SHADOW 或 REWARD_CAP)。 */
     PlayArriveGuardLog selectLastAccepted(@Param("memberId") Long memberId);
 
     /** 窗口累计:since 之后被放行的到达,按时间倒序取最近 limit 行(调用方自行转升序)。 */
+    /** r17 D10:本人本场本主题最近一次被评估的开局到达(不含节流行);读奖励封顶用。 */
+    PlayArriveGuardLog selectLatestForScope(@Param("memberId") Long memberId, @Param("activityId") Long activityId,
+                                            @Param("topicId") Long topicId);
+
     List<PlayArriveGuardLog> selectAcceptedSince(@Param("memberId") Long memberId, @Param("since") Date since,
                                                  @Param("limit") int limit);
 }

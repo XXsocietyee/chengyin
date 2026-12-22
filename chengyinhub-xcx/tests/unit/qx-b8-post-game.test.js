@@ -50,16 +50,9 @@ test('U08-01 完成页结果行由 finishResult 驱动,不再以本地 allDone �
   assert.match(js, /\/api\/play\/player-journey\/report/)
 })
 
-test('U08-02 已过结束时间的路线不是可买候选,跳到下一条', () => {
-  const now = new Date('2026-11-09T12:00:00+08:00').getTime()
-  const paid = { cityCode: '310100', selfPlayPrice: 29 }
-  const here = { id: 9, ...paid }
-  const card = rec.pickCandidate([
-    here, { id: 1, ...paid, endDate: '2026-11-01 18:00:00' }, { id: 3, ...paid, endDate: '2026-12-01 18:00:00' },
-  ], 9, null, now)
-  assert.equal(card.id, 3)
-  assert.equal(rec.pickCandidate([here, { id: 1, ...paid, endDate: '2026-11-01 18:00:00' }], 9, null, now), null, '无候选自然结束')
-  assert.equal(rec.pickCandidate([here, { id: 5, ...paid, endDate: null }], 9, null, now).id, 5, '未给结束时间按列表公开闸')
+test('U08-02 可买候选由服务端战报 nextRoute 给出,没有就不出卡', () => {
+  assert.equal(rec.fromServer(null), null, '无候选自然结束')
+  assert.equal(rec.fromServer({ topicId: 3, title: 'x', price: 29 }).id, 3)
 })
 
 test('U08-02 曝光与点击共用 impressionId,并带来源局与来源主题', () => {

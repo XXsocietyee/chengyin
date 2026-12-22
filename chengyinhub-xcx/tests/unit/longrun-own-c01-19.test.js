@@ -15,24 +15,26 @@ function load() {
   page._completedTopicCache = { owner: page._boundPlayOwner(), ids: {} };
   return { page, requests, patches, callbacks, events, account: value => { member = value; }, cleanup: () => { analytics.track = original; } };
 }
-const response = { code: 200, data: { rows: [{ id: 8, cityCode: '310100' }, { id: 19, cityCode: '310100', selfPlayPrice: 29, name: 'fixture recommendation' }] } };
+const response = { code: 200, data: { enabled: true, plans: [{ planCode: 'MONTH', title: 'fixture', priceFen: 3900, validDays: 30 }] } };
 for (const change of ['account', 'activity', 'topic', 'load']) test('finish recommendation ignores old ' + change, async () => {
   const h = load();
   try {
-    const pending = h.page.loadFinishRouteRecommendation();
+    h.page.loadFinishRouteRecommendation(null);
     if (change === 'account') h.account('22');
     if (change === 'activity') h.page.data.activityId = 29;
     if (change === 'topic') h.page.data.topicId = 28;
     if (change === 'load') h.page._playLoadEpoch = 1;
-    h.requests.find(r => r.url === '/api/topic/list').success(response);
-    assert.equal(await pending, null); assert.equal(h.patches.length, 1); assert.deepEqual(h.events, []);
+    h.requests.find(r => r.url === '/api/platform-pass').success(response);
+    await new Promise(setImmediate);
+    assert.equal(h.patches.filter(p => p.finishPassOffer).length, 0); assert.deepEqual(h.events, []);
   } finally { h.cleanup(); }
 });
 test('recommendation display callback cannot log for a later account', async () => {
   const h = load();
   try {
-    const pending = h.page.loadFinishRouteRecommendation(); h.requests.find(r => r.url === '/api/topic/list').success(response);
-    assert.equal((await pending).id, 19);
+    h.page.loadFinishRouteRecommendation(null); h.requests.find(r => r.url === '/api/platform-pass').success(response);
+    await new Promise(setImmediate);
+    assert.equal(h.page.data.finishPassOffer.id, 'MONTH');
     h.account('22'); h.callbacks[0]();
     assert.deepEqual(h.events, []);
   } finally { h.cleanup(); }

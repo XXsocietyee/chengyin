@@ -119,6 +119,19 @@ public class PlayerRunReportVO {
     public void setFinishMedalImg(String finishMedalImg) { this.finishMedalImg = finishMedalImg; }
     public String getFinishMedalName() { return finishMedalName; }
     public void setFinishMedalName(String finishMedalName) { this.finishMedalName = finishMedalName; }
+    /** r17 L12 完局循环(只在已通关局下发,见 FinishLoopProjection):评级 / 无剧透战绩格 / 结局图鉴 / 下一条路线。 */
+    private Map<String, Object> rating;
+    private Map<String, Object> shareGrid;
+    private Map<String, Object> endingGallery;
+    private Map<String, Object> nextRoute;
+    public Map<String, Object> getRating() { return rating; }
+    public void setRating(Map<String, Object> rating) { this.rating = rating; }
+    public Map<String, Object> getShareGrid() { return shareGrid; }
+    public void setShareGrid(Map<String, Object> shareGrid) { this.shareGrid = shareGrid; }
+    public Map<String, Object> getEndingGallery() { return endingGallery; }
+    public void setEndingGallery(Map<String, Object> endingGallery) { this.endingGallery = endingGallery; }
+    public Map<String, Object> getNextRoute() { return nextRoute; }
+    public void setNextRoute(Map<String, Object> nextRoute) { this.nextRoute = nextRoute; }
     public String getEndingQuote() { return endingQuote; }
     public void setEndingQuote(String endingQuote) { this.endingQuote = endingQuote; }
     /** 逐节点事实：score 为服务端持久化的谜题分；null = 该节点本来就不计分。 */

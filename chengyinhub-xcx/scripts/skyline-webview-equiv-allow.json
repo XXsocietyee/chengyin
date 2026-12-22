@@ -1644,5 +1644,305 @@
     "selector": ".br__remember",
     "decl": "opacity: .72",
     "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finish-route-recommendation__offer",
+    "decl": "color: var(--cy-color-play-accent)",
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finish-route-recommendation__list",
+    "decl": "color: var(--cy-color-text-tertiary)",
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finish-route-recommendation__list",
+    "decl": "text-decoration: line-through",
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finish-route-recommendation__list",
+    "decl": "font-weight: 400",
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+  },
+  {
+    "file": "pages/playkit/components/medal-screen/index.wxss",
+    "selector": ".hex__grade",
+    "decl": "position: relative",
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+  },
+  {
+    "file": "pages/playkit/components/medal-screen/index.wxss",
+    "selector": ".hex__grade",
+    "decl": "z-index: 1",
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+  },
+  {
+    "file": "pages/playkit/components/medal-screen/index.wxss",
+    "selector": ".hex__grade",
+    "decl": "font-size: 120rpx",
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+  },
+  {
+    "file": "pages/playkit/components/medal-screen/index.wxss",
+    "selector": ".hex__grade",
+    "decl": "font-weight: 800",
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+  },
+  {
+    "file": "pages/playkit/components/medal-screen/index.wxss",
+    "selector": ".hex__grade",
+    "decl": "color: #fff",
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl",
+    "decl": "margin: 0 var(--cy-space-3) var(--cy-space-3)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl",
+    "decl": "padding: var(--cy-space-3)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl",
+    "decl": "border-radius: var(--cy-radius-md)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl",
+    "decl": "background: var(--cy-color-bg-surface-subtle)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl",
+    "decl": "display: flex",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl",
+    "decl": "flex-direction: column",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__row",
+    "decl": "display: flex",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__row",
+    "decl": "flex-direction: row",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__row",
+    "decl": "align-items: center",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__row",
+    "decl": "justify-content: space-between",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__row",
+    "decl": "margin-bottom: var(--cy-space-2)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__k",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__k",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__k",
+    "decl": "font-weight: 700",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__n, .fl__p",
+    "decl": "color: var(--cy-color-text-tertiary)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__n, .fl__p",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__copy",
+    "decl": "color: var(--cy-color-play-accent)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__copy",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__copy",
+    "decl": "padding: var(--cy-space-1) var(--cy-space-2)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cells",
+    "decl": "display: flex",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cells",
+    "decl": "flex-direction: row",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cells",
+    "decl": "flex-wrap: wrap",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cells",
+    "decl": "gap: 12rpx",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cell",
+    "decl": "width: 44rpx",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cell",
+    "decl": "height: 44rpx",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cell",
+    "decl": "border-radius: 8rpx",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cell",
+    "decl": "background: #4a7dff",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cell--PERFECT",
+    "decl": "background: #3fb950",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cell--HINTED",
+    "decl": "background: #d4a72c",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cell--REVEALED",
+    "decl": "background: #db6d28",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cell--SKIPPED",
+    "decl": "background: #8b949e",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__end",
+    "decl": "display: flex",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__end",
+    "decl": "flex-direction: row",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__end",
+    "decl": "justify-content: space-between",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__end",
+    "decl": "align-items: center",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__end",
+    "decl": "padding: var(--cy-space-2) 0",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__end",
+    "decl": "opacity: .45",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__end--on",
+    "decl": "opacity: 1",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__t",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__t",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__copy:not(.cy-pressed)",
+    "decl": "transition: var(--cy-tr-release)",
+    "reason": "r17 L12 新组件 finish-loop 的按压回弹(press-release 合同),两种渲染一致"
   }
 ]
