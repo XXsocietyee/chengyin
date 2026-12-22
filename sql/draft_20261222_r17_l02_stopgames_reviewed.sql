@@ -1,3 +1,5 @@
+-- ⛔ 不要执行(DO NOT RUN):本文件按 12-04 的路线内容写,业主已在 12-19 整体替换了线上内容,两边对不上。
+--   守卫保证它在恢复后的内容上 0 行生效;不要为了让它生效去掉或放宽守卫,要用就按线上现行内容重写一份。
 -- draft_20261222_r17_l02_stopgames_reviewed.sql
 -- r17 · L02 · 路线图 #14:审过 draft_20261207_stopgames_content.sql 之后的可上版本(取代 12-07 那份,12-07 原文保留不动)。
 -- 同样的 14 站、同样的玩法换装(一猫三主 / 迟到情书 / 七封信 / 爷爷的画 / 旧物罢工,qa PICK → hangman/match/sort/classify/qa TYPE),
@@ -12,7 +14,10 @@
 -- 执行前备份(回滚用):
 --   CREATE TABLE bak_20261222_r17_l02_stopgames AS
 --     SELECT id, question_name, hint1, hint2, answer_reveal, advanced_config_json FROM cms_member_template WHERE id IN (9913342,9913348,9913349,9913642,9913643,9913645,9914043,9914047,9914049,9914344,9914345,9914642,9914646,9914647);
--- 回滚:同 draft_20261207_stopgames_content.sql 头注(表名换成 bak_20261222_r17_l02_stopgames)。
+-- 回滚:
+--   UPDATE cms_member_template t JOIN bak_20261222_r17_l02_stopgames b ON b.id = t.id
+--     SET t.question_name = b.question_name, t.hint1 = b.hint1, t.hint2 = b.hint2, t.answer_reveal = b.answer_reveal,
+--         t.advanced_config_json = b.advanced_config_json, t.update_time = NOW();
 -- 仅草稿:不要对任何数据库直接执行,由业主审过后改名 applied_ 再上;与 12-07 原稿二选一执行(推荐本份)。
 -- 自检复核(D5):4 站(9913342、9913348、9914043、9914345)沿用 12-07 原稿改写过的答对回复,已全部换回线上原文;
 --   12-07 原稿 draft_20261207_stopgames_content.sql 仍带这 4 处改写,不要执行原稿。
@@ -55,13 +60,7 @@ START TRANSACTION;
 --   上线前仍建议在后台模板编辑页逐条「保存」一次走真校验器。
 -- 注意:已开局的会话用的是冻结配置,只有新开的局才会玩到新玩法。
 --
--- 执行前备份(回滚用):
---   CREATE TABLE bak_20261207_stopgames_tpl AS
---     SELECT id, question_name, hint1, hint2, answer_reveal, advanced_config_json FROM cms_member_template WHERE id IN (9914642,9914646,9914647,9913342,9913348,9913349,9913642,9913643,9913645,9914043,9914047,9914049,9914344,9914345);
--- 回滚:
---   UPDATE cms_member_template t JOIN bak_20261207_stopgames_tpl b ON b.id = t.id
---     SET t.question_name = b.question_name, t.hint1 = b.hint1, t.hint2 = b.hint2, t.answer_reveal = b.answer_reveal,
---         t.advanced_config_json = b.advanced_config_json, t.update_time = NOW();
+-- 备份与回滚见文件头(备份表 bak_20261222_r17_l02_stopgames)。
 --
 -- 验证:
 --   SELECT n.id AS node_id, t.id AS tpl_id, t.question_name,
@@ -85,7 +84,7 @@ UPDATE cms_member_template SET question_name = '抬头看行道树：把树名�
 WHERE id = 9914646 AND question_name IN ('上海街头随处可见、被大家亲切唤作“法国梧桐”的行道树，它真正的植物学大名是什么？', '抬头看行道树：把树名和它的样子连起来')
   AND EXISTS (SELECT 1 FROM cms_topic_node WHERE id = 9914626 AND template_id = 9914646);
 -- 一猫三主（topic 9914601）· node 9914627 · 7 · 步高里牌楼与 1930 年 · qa PICK → qaText
-UPDATE cms_member_template SET question_name = '抬头看牌楼：“步高里”旁刻着的建成年份是？', hint1 = '站在牌楼外侧人行道抬头，牌楼正中上方刻着四位阿拉伯数字年份。', hint2 = '数字就刻在“步高里”三个字旁边，四位都是阿拉伯数字；站到牌楼正下方抬头看更清楚。', answer_reveal = '答案是「1930」。', advanced_config_json = '{"schemaVersion":1,"mistakeCooldownSec":2,"qa":{"enabled":true,"mode":"TYPE","multi":false,"xp":0,"maxTries":0,"reveal":false,"title":"抬头看牌楼：“步高里”旁刻着的建成年份是？","lead":"填四位数字","answerText":"1930、1930年"},"hintLadder":[{"level":1,"type":"TEXT","cost":{"points":0},"payload":"站在牌楼外侧人行道抬头，牌楼正中上方刻着四位阿拉伯数字年份。"},{"level":2,"type":"TEXT","cost":{"points":0},"payload":"数字就刻在“步高里”三个字旁边，四位都是阿拉伯数字；站到牌楼正下方抬头看更清楚。"},{"level":3,"type":"ANSWER","cost":{"points":0},"payload":"答案是「1930」。"}],"outcomeRules":{"version":1,"pass":{"reply":"1930 年的红瓦牌楼至今稳稳立在梧桐树影里，见证了一代又一代街坊的搬来与告别。"},"fail":{"reply":"抬头看步高里牌楼最上方中间位置，那四个数字就在“步高里”三个字旁边。"}}}', update_time = NOW()
+UPDATE cms_member_template SET question_name = '抬头看牌楼：“步高里”旁刻着的建成年份是？', hint1 = '站在牌楼外侧人行道抬头，和“步高里”三个字、法文 CITE BOURGOGNE 写在一起的，就是四位数字的年份。', hint2 = '数字就刻在“步高里”三个字旁边，四位都是阿拉伯数字；站到牌楼正下方抬头看更清楚。', answer_reveal = '答案是「1930」。', advanced_config_json = '{"schemaVersion":1,"mistakeCooldownSec":2,"qa":{"enabled":true,"mode":"TYPE","multi":false,"xp":0,"maxTries":0,"reveal":false,"title":"抬头看牌楼：“步高里”旁刻着的建成年份是？","lead":"填四位数字","answerText":"1930、1930年"},"hintLadder":[{"level":1,"type":"TEXT","cost":{"points":0},"payload":"站在牌楼外侧人行道抬头，和“步高里”三个字、法文 CITE BOURGOGNE 写在一起的，就是四位数字的年份。"},{"level":2,"type":"TEXT","cost":{"points":0},"payload":"数字就刻在“步高里”三个字旁边，四位都是阿拉伯数字；站到牌楼正下方抬头看更清楚。"},{"level":3,"type":"ANSWER","cost":{"points":0},"payload":"答案是「1930」。"}],"outcomeRules":{"version":1,"pass":{"reply":"1930 年的红瓦牌楼至今稳稳立在梧桐树影里，见证了一代又一代街坊的搬来与告别。"},"fail":{"reply":"抬头看步高里牌楼正中，和法文 CITE BOURGOGNE 并排的那四个数字就是答案。"}}}', update_time = NOW()
 WHERE id = 9914647 AND question_name IN ('抬头看牌楼：“步高里”旁刻着的建成年份是？', '抬头看看建国西路 170 弄步高里牌楼正上方，这座经典石库门里弄建成于哪一年？')
   AND EXISTS (SELECT 1 FROM cms_topic_node WHERE id = 9914627 AND template_id = 9914647);
 -- 迟到情书（topic 9913301）· node 9913322 · 2 · 窗间浮雕的小心思 · qa PICK → match

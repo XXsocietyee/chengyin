@@ -12,7 +12,9 @@
 守卫:
   · 改列(hint1 / hint2 / answer_reveal / question_name):MD5(COALESCE(列,'')) 必须等于快照原值;选项题行里 L01 改过的列只认 L01 写入值。
   · 改 JSON:每条路径的当前值必须等于快照原值(JSON_EXTRACT 比对),否则整行不动。
-  · 选项题(qa PICK)行额外要求 `$.qa.optionOrder` 已存在 = L01 草稿已执行;L01 按整列 MD5 守卫,先跑本草稿会让 L01 跳过这些行。
+  · 选项题(qa PICK)行额外要求 `$.qa.optionOrder` 已存在 = L01 草稿已执行;L01 按整段 JSON 守卫,先跑本草稿会让 L01 跳过这些行。
+  · L02 整段重写的行(L01 不再碰它们):旧玩法的文案修正随旧玩法一起作废,只按 L02 的新题面重新分档写 answerSource,
+    守卫 = 题面 / 三列提示逐列等于 L02 写入值。仍需要的史实修正直接写进 L02 草稿(见 L02_OWNED_TAGS 上方说明)。
 
 用法:python3 scripts/content/r17_l19_content.py           # 重新生成
       python3 scripts/content/r17_l19_content.py --check   # 自检 + 与仓库里的生成物比对
@@ -30,8 +32,8 @@ SNAPSHOT = os.path.join(ROOT, 'docs/handoff/official-20-topics-snapshot.json')
 OUT = os.path.join(ROOT, 'sql/draft_r17_l19_content.sql')
 L01_PATH = os.path.join(ROOT, 'sql/draft_r17_content_align.sql')
 L01_REF = 'origin/feat/r17-L01:sql/draft_r17_content_align.sql'
-# L02(#14)的两份草稿整段重写其中 59 个模板(守卫只看 question_name)。执行顺序定为 L01 → L02 → L19:
-# 本草稿对这些行再加一道「L02 未执行」守卫(四列不全等于 L02 写入值),L02 跑过就整行让给 L02。
+# 执行顺序 L02 stopgames → L02 weak5 → L01 → L19 → L11(L01 自带「L02 已执行」闸门)。
+# L02(#14)整段重写、L01 不碰的模板:本草稿只写 answerSource,且只认 L02 写入后的行(见 L02_OWNED_TAGS)。
 L02_FILES = ['sql/draft_20261222_r17_l02_stopgames_reviewed.sql', 'sql/draft_20261222_r17_l02_weak5_onsite.sql']
 L02_REF = 'origin/feat/r17-L02'
 
@@ -245,6 +247,24 @@ def answer_source(node):
     return 'knowledge'
 
 
+# L02 重写的站换了玩法,旧分档不能照搬,这里按 L02 的新题面逐站重读(键 = 模板 id)。
+# 本草稿原来在这些行上的 B 段修正,逐条核对过 L02 终稿:
+#   9914049 吴山得名、9913349 冬季邮路、9914741 片尾曲、9914742 张楚籍贯、9914747 黑撒成立年、9914345 拉毛墙、
+#   9913229 行列反馈、9915157 指向章节简介 —— 错的那句话已不在 L02 的新题里;
+#   9913227 「大馆(1864 年营房落成)」、9914647 年份位置 —— L02 仍带着,已直接改在 L02 草稿里。
+# None = 新玩法没有对错题面(静听 / 倒计时 / 摇一摇 / 罗盘),不标来源。
+L02_OWNED_TAGS = {
+    'onsite': ['9913223', '9914647', '9914745', '9915147'],
+    'story': ['9913224', '9913226', '9913228', '9913229', '9914345', '9914543', '9914545', '9914546',
+              '9914741', '9914742', '9914743', '9914746', '9914747', '9914842', '9914843', '9914844', '9914845', '9914847',
+              '9915142', '9915144', '9915153', '9915154', '9915157', '9915158'],
+    'knowledge': ['9913227', '9913342', '9913348', '9913349', '9913642', '9913643', '9913645', '9914043', '9914047',
+                  '9914049', '9914344', '9914544', '9914642', '9914646'],
+    None: ['9914541', '9915150', '9915151', '9915152'],
+}
+L02_TAG_OF = {t: k for k, v in L02_OWNED_TAGS.items() for t in v}
+
+
 def judged(node):
     adv = node.get('adv') or {}
     if 'qa' in adv:
@@ -387,11 +407,14 @@ def build():
     l02 = load_l02()
 
     plans = {}   # node id → {'cols': {}, 'json': [(chain, old, new)], 'notes': []}
+    owned = {nid for nid, n in nodes.items() if n['tplId'] in l02 and n['tplId'] not in l01}   # L02 重写、L01 不碰
 
     def plan(nid):
         return plans.setdefault(nid, {'cols': {}, 'json': [], 'notes': []})
 
     for nid in STALE_KIT_HINTS:
+        if nid in owned:
+            continue   # L02 已把三列提示写成自己的提示阶梯
         n = nodes[nid]
         assert 'qa' not in n['adv'], nid
         new = derived_kit_hints(n)
@@ -402,7 +425,8 @@ def build():
                 p['cols'][col] = val
         p['notes'].append('A 旧提示/揭晓属于另一种玩法 → 由本站 hintLadder 派生')
 
-    for it in ITEMS:
+    items = [it for it in ITEMS if it['node'] not in owned]
+    for it in items:
         n = nodes[it['node']]
         p = plan(it['node'])
         if 'json' in it:
@@ -417,21 +441,28 @@ def build():
         p['notes'].append('B ' + it['src'] + ':' + it['why'])
 
     tags = {}
+    judged_owned = {nodes[nid]['tplId'] for nid in owned if judged(nodes[nid])}
+    assert judged_owned == set(L02_TAG_OF) and len(L02_TAG_OF) == sum(map(len, L02_OWNED_TAGS.values())), (
+        'L02_OWNED_TAGS 与 L02 重写的判对错站不一致', judged_owned ^ set(L02_TAG_OF))
     for nid, n in nodes.items():
         if judged(n):
             assert 'answerSource' not in n['adv'], nid
-            tags[nid] = answer_source(n)
+            tags[nid] = L02_TAG_OF[n['tplId']] if nid in owned else answer_source(n)
+            if tags[nid] is None:
+                del tags[nid]
+                continue
             p = plan(nid)
             p['json'].append((['answerSource'], None, tags[nid]))
-    assert len(tags) == 114, len(tags)
-    assert ONSITE <= set(tags) and STORY <= set(tags), (ONSITE - set(tags), STORY - set(tags))
+    assert len(tags) == 114 - len(L02_OWNED_TAGS[None]), len(tags)
+    assert ONSITE - owned <= set(tags) and STORY - owned <= set(tags), (ONSITE - set(tags), STORY - set(tags))
 
     col_old = {'hint1': 'hint1', 'hint2': 'hint2', 'answer_reveal': 'answerReveal', 'question_name': 'questionName'}
     stmts, prechecks, checks = [], [], []
     for nid in sorted(plans, key=lambda x: (list(nodes).index(x))):
         n, p = nodes[nid], plans[nid]
         tpl = n['tplId']
-        is_pick = 'qa' in n['adv'] and n['adv']['qa'].get('mode') == 'PICK'
+        is_owned = nid in owned
+        is_pick = not is_owned and 'qa' in n['adv'] and n['adv']['qa'].get('mode') == 'PICK'
         # 自检:新 JSON 在快照(以及 L01 写入后的 JSON)上逐条可套用
         adv_new = copy.deepcopy(n['adv'])
         for chain, old, new in p['json']:
@@ -444,7 +475,8 @@ def build():
             for chain, old, new in p['json']:
                 if old is not None:
                     assert get_chain(l01_adv, chain) == old, ('L01 改过同一路径', tpl, chain)
-        sets, where = [], ['id = ' + tpl]
+        # 站点故事仍是 12-04 那份才动:12-19 线上整体换过内容,有些站的题目配置碰巧没变,只看配置会误改
+        sets, where = [], ['id = ' + tpl, "MD5(COALESCE(story_text, '')) = '%s'" % md5(n['storyText'])]
         if p['json']:
             args = []
             for chain, old, new in p['json']:
@@ -466,19 +498,11 @@ def build():
             # 选项题行:L01 改过的列只认 L01 写入值(本草稿必须在 L01 之后);其余认快照原值
             olds = {md5(l01[tpl][col])} if is_pick and col in l01[tpl] else {md5(n[col_old[col]])}
             where.append('MD5(COALESCE(%s, \'\')) IN (%s)' % (col, ', '.join("'%s'" % h for h in sorted(olds))))
-        l02_cols = l02.get(tpl)
-        if l02_cols:
-            # 自检:L02 写入的四列必须与执行前的值(快照 / L01 写入后)不同,否则这道守卫会误伤
-            for col, v in l02_cols.items():
-                pre = {md5(n[col_old[col]])}
-                if is_pick and col in l01[tpl]:
-                    pre.add(md5(l01[tpl][col]))
-                if md5(v) not in pre:
-                    break
-            else:
-                raise AssertionError(('L02 写入值与执行前相同,无法判断 L02 是否已执行', tpl))
-            where.append('NOT ' + l02_applied_expr(l02_cols))
-            p['notes'].append('L02 已执行则整行不动')
+        l02_cols = l02.get(tpl) if is_owned else None
+        if is_owned:
+            assert set(p['cols']) == set() and [c for c, _, _ in p['json']] == [['answerSource']], tpl
+            where.append(l02_applied_expr(l02_cols))
+            p['notes'].append('L02 重写的站:只标答案来源')
         sets.append('update_time = NOW()')
         head = '-- %s %s %s · %s' % (tpl, route_of[nid], n['name'], ';'.join(
             [x for x in p['notes']] + (['C answerSource=' + tags[nid]] if nid in tags else [])))
@@ -493,25 +517,26 @@ def build():
         checks.append(tpl)
 
     ids = ', '.join(checks)
-    n_a = sum(1 for nid in STALE_KIT_HINTS if plans[nid]['cols'])
-    n_l02 = sum(1 for nid in plans if nodes[nid]['tplId'] in l02)
-    header = '''-- r17-L19 · c3 内容评审补漏:非选项题旧提示、罗盘方位、题目数据里的史实与指向错误、答案来源标签
+    n_a = sum(1 for nid in STALE_KIT_HINTS if nid in plans and plans[nid]['cols'])
+    n_l02 = sum(1 for nid in plans if nid in owned)
+    header = '''-- ⛔ 不要执行(DO NOT RUN):本文件按 12-04 的路线内容写,业主已在 12-19 整体替换了线上内容,两边对不上。
+--   守卫保证它在恢复后的内容上 0 行生效;不要为了让它生效去掉或放宽守卫,要用就按线上现行内容重写一份。
+-- r17-L19 · c3 内容评审补漏:非选项题旧提示、罗盘方位、题目数据里的史实与指向错误、答案来源标签
 -- 由 scripts/content/r17_l19_content.py 生成,勿手改。未执行。上线走 chengyin-db-migrate 只读预检 + 业主确认;不连生产、不在本仓执行。
 --
 -- 范围(20 条官方城市路线,快照 docs/handoff/official-20-topics-snapshot.json):
 --   A. %d 个非选项题站(拍照 / 罗盘 / 分支 / 留言):hint1 / hint2 / answer_reveal 讲的是另一种玩法 → 由本站 hintLadder 派生;
 --   B. %d 条具体条目(罗盘三处方位合一、反馈 / 提示 / 判错回复里的史实与指向错误、排序线索进题面等,见每行注释);
---   C. 114 道判对错的站写入根层 answerSource(onsite %d / story %d / knowledge %d),两端在玩法眉标上显示「现场观察 / 线索推理 / 知识题」。
+--   C. %d 道判对错的站写入根层 answerSource(onsite %d / story %d / knowledge %d),两端在玩法眉标上显示「现场观察 / 线索推理 / 知识题」。
 --   共 %d 条 UPDATE。
 -- 不改:剧情 / 旁白 / 章节 / 站点 storyText / 过关回复 / 主题简介 / 音乐(D4、D5)。需要改这些的条目列在 docs/delivery/r17/L19.md 给业主。
 --
--- ⚠️ 执行顺序:L01 sql/draft_r17_content_align.sql → L02 sql/draft_20261222_r17_l02_*.sql(若业主采用)→ 本草稿。
---   L02 整段重写其中 %d 个模板、只按 question_name 守卫:本草稿若先跑,9914345 的新题面会让 L02 跳过该行。
---   所以本草稿对这些行多一道「L02 未执行」守卫(question_name / hint1 / hint2 / answer_reveal 不全等于 L02 写入值),
---   L02 跑过的行整行不动(以 L02 为准,answerSource 也不往 L02 的新玩法上贴);L02 没被采用时照常修。
---   L01:它按整列 MD5 守卫选项题行;先跑本草稿,L01 会把这些行全部跳过。所以本草稿里每条选项题行都多一个守卫
---   「L01 已执行」:`$.qa.optionOrder IS NOT NULL`(L01 给 99 行写了它;没写的证据表题 9913128 认 L01 写入的 hint1)。
---   L01 没跑时这些行不动,只改非选项题行。
+-- ⚠️ 执行顺序:L02 sql/draft_20261222_r17_l02_stopgames_reviewed.sql → L02 sql/draft_20261222_r17_l02_weak5_onsite.sql
+--   → L01 sql/draft_r17_content_align.sql → 本草稿 → L11 sql/draft_20261222_r17_mystery_meta_finale.sql。
+--   L02 整段重写的站(L01 不碰):旧玩法的提示 / 史实修正随旧玩法作废,不再出现在本草稿;其中 %d 站只按 L02 的新题面写 answerSource,
+--   守卫 = question_name / hint1 / hint2 / answer_reveal 逐列等于 L02 写入值,L02 没跑或之后被改过的行不动。
+--   L01:它按整段 JSON 守卫选项题行;所以本草稿里每条选项题行都多一个守卫「L01 已执行」:`$.qa.optionOrder IS NOT NULL`
+--   (没写 optionOrder 的证据表题 9913128 认 L01 写入的 hint1)。L01 没跑时这些行不动,补跑 L01 后再跑一次本草稿即可。
 -- 守卫:改 JSON 的每条路径当前值必须等于快照原值;改列的 MD5(COALESCE(列,'')) 必须等于快照原值(选项题行里 L01 改过的列只认 L01 写入值)。
 --   任何一条不符,整行不动;重复执行也不动(answerSource 已存在 / 值已变)。
 --
@@ -521,7 +546,7 @@ def build():
 --   UPDATE cms_member_template t JOIN bak_r17_l19_content b ON b.id = t.id
 --     SET t.question_name = b.question_name, t.hint1 = b.hint1, t.hint2 = b.hint2, t.answer_reveal = b.answer_reveal,
 --         t.advanced_config_json = b.advanced_config_json, t.update_time = NOW();
-''' % (n_a, len(ITEMS), sum(1 for v in tags.values() if v == 'onsite'), sum(1 for v in tags.values() if v == 'story'),
+''' % (n_a, len(items), len(tags), sum(1 for v in tags.values() if v == 'onsite'), sum(1 for v in tags.values() if v == 'story'),
        sum(1 for v in tags.values() if v == 'knowledge'), len(stmts), n_l02, ids)
     pre = ('\n-- 预检(只读):guard_ok = 0 的行执行时不会改;选项题行 l01_applied = 0 说明 L01 草稿还没执行'
            '(按 L01 写入的 hint1 判断;本草稿自己改 hint1 的 3 行执行后会变成 0,属正常)。\n' + '\n'.join(prechecks))

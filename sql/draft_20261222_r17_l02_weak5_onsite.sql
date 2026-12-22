@@ -1,3 +1,5 @@
+-- ⛔ 不要执行(DO NOT RUN):本文件按 12-04 的路线内容写,业主已在 12-19 整体替换了线上内容,两边对不上。
+--   守卫保证它在恢复后的内容上 0 行生效;不要为了让它生效去掉或放宽守卫,要用就按线上现行内容重写一份。
 -- draft_20261222_r17_l02_weak5_onsite.sql
 -- r17 · L02 · 路线图 #14 内容重做第一批:最弱 5 条路线(末日寒冬 9915101、冒牌货 9914501、毕业清仓 9914801、
 --   消失的她 9913201、乐队重聚 9914701)的谜题 / 玩法配置与提示、揭晓数据。
@@ -24,8 +26,8 @@
 --
 -- 守卫:每条 UPDATE 同时核对 ① 节点 → 模板的对应(cms_topic_node.template_id) ② question_name 仍是仓库里已知的
 --   线上值(或本草稿的新值,重复执行幂等)。生产上若被人改过题面,该行 0 rows affected,不会覆盖。
---   与 L01(#1 提示对齐)的关系:L01 只改 hint1/hint2/answer_reveal 与 fail 回复,不改 question_name,所以先后都能执行;
---   本草稿后执行时整段覆盖为新玩法(以本草稿为准)。
+--   与 L01(#1 提示对齐)的关系:必须先跑本草稿再跑 L01(L01 自带闸门)。两份唯一重叠的行是 9913221,以 L01 为准:
+--   L01 跑过(配置里有 qa.optionOrder)后重跑本草稿,这一行不动。
 -- 校验:chengyinhub-admin 测试 R17WeakRoutesDraftLintTest 逐条跑 AdvancedGameConfigValidator,并按整条路线跑
 --   RouteContentLint(单一玩法 ≤40%、L2 ≠ 答案原文、罗盘 L1 无数字、现场题 ≥30%、答错回复不带答案)。
 -- 注意:已开局的会话用冻结配置,只有新开的局才会玩到新玩法。现场题的事实(亭子数、建筑外形、路牌、方位)
@@ -198,6 +200,7 @@ WHERE id = 9914848 AND question_name IN ('替这场毕业清仓和那把黄胶�
 -- 消失的她 · 1 · 第 1 站 · 中环 7 号码头：港片旋律暗号 · qa → qa
 UPDATE cms_member_template SET hint1 = '提示一：这是王家卫 2000 年执导的经典港片，由梁朝伟饰演周慕云、张曼玉饰演苏丽珍。', hint2 = '提示二：电影讲 1960 年代香港公寓里一对邻居在雨夜面摊和窄梯间反复擦肩的克制情愫，片名四个字。', answer_reveal = '答案：《花样年华》。', update_time = NOW()
 WHERE id = 9913221 AND question_name IN ('点击播放音频，这段由梅林茂作曲的《Yumeji''s Theme》出自哪部经典香港电影？')
+  AND ISNULL(JSON_EXTRACT(advanced_config_json, '$.qa.optionOrder'))
   AND EXISTS (SELECT 1 FROM cms_topic_node WHERE id = 9913231 AND template_id = 9913221);
 -- 消失的她 · 2 · 第 2 站 · 码头钟楼：十点航向 · compass → compass · 现场题(orient)
 UPDATE cms_member_template SET question_name = '背对维港、面向中环市区与行人天桥（南偏西约 190°），端平手机稳住 2 秒锁定追踪方向。', hint1 = '先看清钟面上永不改期的那个刻度，再把海面留在身后，面向中环写字楼群和行人天桥。', hint2 = '端平手机慢慢转向市区方向，等指针进入目标区再稳住两秒。', answer_reveal = '面朝南偏西（约 190°）稳住 2 秒即可；码头铁架干扰罗盘可点跳过。', advanced_config_json = '{"schemaVersion":1,"mistakeCooldownSec":2,"compass":{"xp":0,"enabled":true,"kicker":"码头钟楼 · 对准走进中环的航向","hint":"背对维港、面向中环市区与行人天桥（南偏西约 190°）端平手机稳住 2 秒","bearing":190,"tolerance":30,"holdSeconds":2,"allowSkip":true,"skipText":"若码头金属结构干扰罗盘，可跳过并沿天桥走向德辅道中。"},"hintLadder":[{"level":1,"type":"TEXT","cost":{"points":0},"payload":"先看清钟面上永不改期的那个刻度，再把海面留在身后，面向中环写字楼群和行人天桥。"},{"level":2,"type":"TEXT","cost":{"points":0},"payload":"端平手机慢慢转向市区方向，等指针进入目标区再稳住两秒。"},{"level":3,"type":"ANSWER","cost":{"points":0},"payload":"面朝南偏西（约 190°）稳住 2 秒即可；码头铁架干扰罗盘可点跳过。"}],"outcomeRules":{"version":1,"pass":{"reply":"追踪航向校准完成。沿着冷气连廊与天桥步入中环腹地，下一站我们在皇后像广场北侧停步，核对中环百年填海改写的海岸线。"},"fail":{"reply":"方向还偏了一点。背对维港，朝中环市区慢慢微调。"}},"onSite":{"kind":"orient","target":"码头钟楼钟面与身后的中环市区"}}', update_time = NOW()
@@ -220,7 +223,7 @@ UPDATE cms_member_template SET question_name = '大阪船坞移交单落款“�
 WHERE id = 9913226 AND question_name IN ('大阪船坞移交单落款“昭和二十一年”，换算成公元是哪一年？', '汇丰铜狮战后由大阪运回中环，移交单落款“昭和二十一年”是公元哪一年？')
   AND EXISTS (SELECT 1 FROM cms_topic_node WHERE id = 9913236 AND template_id = 9913226);
 -- 消失的她 · 7 · 第 7 站 · 德己立街：逆序的中环年轮 · sort → sort
-UPDATE cms_member_template SET question_name = '打破步行顺序，将四处香港中环地标按真实历史年份由最早排到最晚。', hint1 = '香港开埠初期先在半山坡道开街设署，后来才一步步向维港填海修路。', hint2 = '越靠山坡越老、越靠海边越新；四处里只有一处是 21 世纪才建的。', answer_reveal = '德己立街（1840年代）→ 大馆最老的警署营房（1864）→ 德辅道中定名（1904）→ 7号码头钟楼（2006）。', advanced_config_json = '{"schemaVersion":1,"mistakeCooldownSec":2,"sort":{"enabled":true,"prompt":"按真实成街或落成年份，将四处中环地标从最早排到最晚（最早放最上）：","items":[{"id":"s08_pier","label":"现今中环 7 号码头钟楼（2006 年随新码头启用）"},{"id":"s08_dv","label":"德辅道中（1904 年告别宝灵海旁中正式定名）"},{"id":"s08_da","label":"德己立街 D''AGUILAR（1840 年代旧城成街）"},{"id":"s08_tk","label":"荷李活道大馆（1864 年老警署营房落成）"}],"answerOrder":["s08_da","s08_tk","s08_dv","s08_pier"]},"hintLadder":[{"level":1,"type":"TEXT","cost":{"points":0},"payload":"香港开埠初期先在半山坡道开街设署，后来才一步步向维港填海修路。"},{"level":2,"type":"TEXT","cost":{"points":0},"payload":"越靠山坡越老、越靠海边越新；四处里只有一处是 21 世纪才建的。"},{"level":3,"type":"ANSWER","cost":{"points":0},"payload":"德己立街（1840年代）→ 大馆最老的警署营房（1864）→ 德辅道中定名（1904）→ 7号码头钟楼（2006）。"}],"outcomeRules":{"version":1,"pass":{"reply":"逆序年轮全部归位。你沿着荷李活道继续前行几分钟，红砖与花岗岩围合而成的百年建筑群——大馆，已经出现在眼前。"},"fail":{"reply":"年轮顺序还有一格放反了。记住越靠山坡越老，越靠维港海边越新。"}}}', update_time = NOW()
+UPDATE cms_member_template SET question_name = '打破步行顺序，将四处香港中环地标按真实历史年份由最早排到最晚。', hint1 = '香港开埠初期先在半山坡道开街设署，后来才一步步向维港填海修路。', hint2 = '越靠山坡越老、越靠海边越新；四处里只有一处是 21 世纪才建的。', answer_reveal = '德己立街（1840年代）→ 大馆最老的警署营房（1864）→ 德辅道中定名（1904）→ 7号码头钟楼（2006）。', advanced_config_json = '{"schemaVersion":1,"mistakeCooldownSec":2,"sort":{"enabled":true,"prompt":"按真实成街或落成年份，将四处中环地标从最早排到最晚（最早放最上）：","items":[{"id":"s08_pier","label":"现今中环 7 号码头钟楼（2006 年随新码头启用）"},{"id":"s08_dv","label":"德辅道中（1904 年告别宝灵海旁中正式定名）"},{"id":"s08_da","label":"德己立街 D''AGUILAR（1840 年代旧城成街）"},{"id":"s08_tk","label":"大馆现存最老的警署营房（1864 年落成）"}],"answerOrder":["s08_da","s08_tk","s08_dv","s08_pier"]},"hintLadder":[{"level":1,"type":"TEXT","cost":{"points":0},"payload":"香港开埠初期先在半山坡道开街设署，后来才一步步向维港填海修路。"},{"level":2,"type":"TEXT","cost":{"points":0},"payload":"越靠山坡越老、越靠海边越新；四处里只有一处是 21 世纪才建的。"},{"level":3,"type":"ANSWER","cost":{"points":0},"payload":"德己立街（1840年代）→ 大馆最老的警署营房（1864）→ 德辅道中定名（1904）→ 7号码头钟楼（2006）。"}],"outcomeRules":{"version":1,"pass":{"reply":"逆序年轮全部归位。你沿着荷李活道继续前行几分钟，红砖与花岗岩围合而成的百年建筑群——大馆，已经出现在眼前。"},"fail":{"reply":"年轮顺序还有一格放反了。记住越靠山坡越老，越靠维港海边越新。"}}}', update_time = NOW()
 WHERE id = 9913227 AND question_name IN ('打破步行顺序，将四处香港中环地标按真实历史年份由最早排到最晚。')
   AND EXISTS (SELECT 1 FROM cms_topic_node WHERE id = 9913237 AND template_id = 9913227);
 -- 消失的她 · 8 · 第 8 站 · 大馆入口：倒置语音里的域多利 · qa → qa
