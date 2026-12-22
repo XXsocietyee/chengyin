@@ -107,8 +107,13 @@ public class ApiComplianceController extends BaseController {
             if (!StringUtils.isEmpty(scopeType) || scopeId != null) return error("授权范围不合法");
             if ("privacy_policy".equals(docType) && ("roam_location".equals(scene) || "home_city_location".equals(scene))) {
                 String expected = body.containsKey("expectedRequestId") ? value(body,"expectedRequestId") : null;
-                ConsentRecord receipt = roamLocationConsentService.record(memberId,scene,eventType,requestId,expected,
-                        IpUtils.getIpAddr(request),docVersion);
+                // 默认版本走原调用,交付配置下与改动前完全一致;只有额外有效版本才带版本参数。
+                boolean defaultVersion = docVersion.equals(complianceProperties.versionOf(docType));
+                ConsentRecord receipt = !defaultVersion
+                        ? roamLocationConsentService.record(memberId,scene,eventType,requestId,expected,IpUtils.getIpAddr(request),docVersion)
+                        : "roam_location".equals(scene)
+                        ? roamLocationConsentService.record(memberId,eventType,requestId,expected,IpUtils.getIpAddr(request))
+                        : roamLocationConsentService.record(memberId,scene,eventType,requestId,expected,IpUtils.getIpAddr(request));
                 if (!matchesWrite(receipt, docType, docVersion, scene, null, null, eventType)
                         || !requestId.equals(receipt.getRequestId())) return error("授权状态回读失败");
                 return success(consentData(receipt));
@@ -155,7 +160,8 @@ public class ApiComplianceController extends BaseController {
                 latest = consentRecordService.latest(memberId, docType, scene, scopeType, scopeId);
             } else {
                 if (!StringUtils.isEmpty(scopeType) || scopeId != null) return error("授权范围不合法");
-                latest = complianceProperties.isClientVersioned(docType)
+                // 未配置额外有效版本时只有默认版本,读法与改动前完全一致。
+                latest = complianceProperties.validVersionsOf(docType).size() > 1
                         ? consentRecordService.latestForVersion(memberId, docType, scene, wantedVersion)
                         : consentRecordService.latest(memberId, docType, scene);
             }
