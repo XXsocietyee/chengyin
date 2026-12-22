@@ -523,11 +523,10 @@ public class PlayNodeQueryApplication {
         // 主题运行配置覆盖的玩法同样按模板 id 叠译文(只换展示文字,判题键不动;返回副本,不改快照)
         if (lang != null && themeNodeConfig != null)
             themeNodeConfig = contentI18n.localizeJson(lang, "cms_member_template", tpl.getId(), "advanced_config_json", themeNodeConfig);
-        String advancedSource = themeNodeConfig==null?tpl.getAdvancedConfigJson():themeNodeConfig.toString();
         m.put("advancedConfigJson", com.chengyinhub.business.util.AdvancedGamePublicProjection
-                .safeConfigJson(advancedSource,
+                .safeConfigJson(themeNodeConfig==null?tpl.getAdvancedConfigJson():themeNodeConfig.toString(),
                         read.bargainOffered));
-        rememberAdvancedGame(read, n.getId(), m, advancedSource);
+        rememberAdvancedGame(read, n.getId(), m, themeNodeConfig==null?tpl.getAdvancedConfigJson():themeNodeConfig.toString());
         attachNodeExperienceMetadata(read, m, (String) m.get("advancedConfigJson"));
         // 高级玩法也复用模板题面；答案仍只由服务端判定。
         if (validationMethod != null && validationMethod == 0) {
