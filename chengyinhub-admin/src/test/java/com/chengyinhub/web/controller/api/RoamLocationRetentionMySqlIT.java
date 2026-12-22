@@ -573,6 +573,21 @@ class RoamLocationRetentionMySqlIT {
         // 审计 D2:指标快照 30 天留存,真实 SQL 只删过期行。
         db.execute("create table metrics_snapshot(id bigint primary key, sampled_at datetime not null, key idx_metrics_snapshot_sampled_at(sampled_at)) engine=InnoDB");
         db.execute("insert into metrics_snapshot values(1,date_sub(now(),interval 31 day)),(2,date_sub(now(),interval 29 day))");
+        // be-platform L09:客户端 MetricKit 诊断 90 天留存,真实 SQL 只删过期行(按服务端 create_time)。
+        db.execute("create table app_diagnostic_report(id bigint primary key, create_time datetime not null,"
+                + " key idx_app_diagnostic_create_time(create_time)) engine=InnoDB");
+        db.execute("insert into app_diagnostic_report values(1,date_sub(now(),interval 91 day)),(2,date_sub(now(),interval 89 day))");
+        // #428:俱乐部活动免登录来宾资料,活动结束 30 天后清空称呼与联系方式,行与回复保留(人数不变);真实迁移 + 真实 SQL。
+        try (var connection = source.getConnection()) {
+            org.springframework.jdbc.datasource.init.ScriptUtils.executeSqlScript(connection,
+                    new org.springframework.core.io.FileSystemResource("sql/migration_20261219_club_loop_rsvp.sql"));
+        }
+        db.execute("create table cms_activity(id bigint primary key, start_date datetime, end_date datetime) engine=InnoDB");
+        db.execute("insert into cms_activity values(701,date_sub(now(),interval 32 day),date_sub(now(),interval 31 day)),"
+                + "(702,date_sub(now(),interval 30 day),date_sub(now(),interval 29 day))");
+        db.execute("insert into club_event_rsvp(id,activity_id,club_id,response,source,guest_name,guest_contact_type,guest_contact_enc,guest_key,create_time,update_time)"
+                + " values(1,701,7,'GOING','LINK','fixture','EMAIL','v1:fixture-1',repeat('a',64),now(),now()),"
+                + "(2,702,7,'GOING','LINK','fixture','EMAIL','v1:fixture-2',repeat('b',64),now(),now())");
         SqlSessionFactoryBean extraFactory = new SqlSessionFactoryBean();
         extraFactory.setDataSource(source);
         extraFactory.setTypeAliasesPackage("com.chengyinhub.business.domain");
@@ -582,7 +597,11 @@ class RoamLocationRetentionMySqlIT {
                 new ClassPathResource("mapper/business/NpcChatRequestMapper.xml"),
                 new ClassPathResource("mapper/business/NpcAsrIntentMapper.xml"),
                 new ClassPathResource("mapper/business/AiGenerationLogMapper.xml"),
-                new ClassPathResource("mapper/business/MetricsSnapshotMapper.xml"));
+                new ClassPathResource("mapper/business/MetricsSnapshotMapper.xml"),
+                new ClassPathResource("mapper/business/AppDiagnosticReportMapper.xml"),
+                // ClubEventRsvpMapper 复用 CmsTopicMapper.clubMemberOnlyGate,必须先加载它。
+                new ClassPathResource("mapper/business/CmsTopicMapper.xml"),
+                new ClassPathResource("mapper/business/ClubEventRsvpMapper.xml"));
         SqlSessionTemplate extra = new SqlSessionTemplate(extraFactory.getObject());
         var target = new com.chengyinhub.business.service.impl.DataRetentionServiceImpl();
         org.springframework.test.util.ReflectionTestUtils.setField(target, "tmsBrowseRecordMapper", extra.getMapper(com.chengyinhub.business.mapper.TmsBrowseRecordMapper.class));
@@ -592,6 +611,8 @@ class RoamLocationRetentionMySqlIT {
         org.springframework.test.util.ReflectionTestUtils.setField(target, "npcAsrIntents", extra.getMapper(com.chengyinhub.business.mapper.NpcAsrIntentMapper.class));
         org.springframework.test.util.ReflectionTestUtils.setField(target, "aiGenerationLogMapper", extra.getMapper(com.chengyinhub.business.mapper.AiGenerationLogMapper.class));
         org.springframework.test.util.ReflectionTestUtils.setField(target, "metricsSnapshotMapper", extra.getMapper(com.chengyinhub.business.mapper.MetricsSnapshotMapper.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(target, "appDiagnosticReportMapper", extra.getMapper(com.chengyinhub.business.mapper.AppDiagnosticReportMapper.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(target, "clubEventRsvpMapper", extra.getMapper(com.chengyinhub.business.mapper.ClubEventRsvpMapper.class));
         org.springframework.test.util.ReflectionTestUtils.setField(target, "roamMapper", roam);
         org.springframework.test.util.ReflectionTestUtils.setField(target, "roamShareSnapshotMapper", shares);
         org.springframework.test.util.ReflectionTestUtils.setField(target, "roamLocationRetentionService", service(roam));
@@ -609,6 +630,12 @@ class RoamLocationRetentionMySqlIT {
         for (String table : java.util.List.of("tms_browse_record", "biz_event_log", "npc_chat_log", "npc_chat_request", "ai_generation_log"))
             assertEquals(java.util.List.of(2L), db.queryForList("select id from " + table + " order by id", Long.class));
         assertEquals(java.util.List.of(2L), db.queryForList("select id from metrics_snapshot order by id", Long.class));
+        assertEquals(java.util.List.of(2L), db.queryForList("select id from app_diagnostic_report order by id", Long.class));
+        assertEquals(java.util.List.of(1L, 2L), db.queryForList("select id from club_event_rsvp where response='GOING' order by id", Long.class),
+                "来宾资料清空后行与回复仍在,人数不变");
+        assertEquals(java.util.List.of(1L), db.queryForList("select id from club_event_rsvp where guest_erased_at is not null and guest_name is null"
+                + " and guest_contact_type is null and guest_contact_enc is null and guest_key is null", Long.class));
+        assertEquals("fixture", db.queryForObject("select guest_name from club_event_rsvp where id=2 and guest_erased_at is null", String.class));
 
         // 审计 D2:sys_job_log 由调度模块自己的 SysJobLogRetention 删除(真实 SQL,只删 30 天前)。
         db.execute("create table sys_job_log(job_log_id bigint primary key auto_increment, job_name varchar(64), job_group varchar(64),"

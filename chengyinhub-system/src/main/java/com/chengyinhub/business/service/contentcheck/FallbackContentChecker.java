@@ -12,7 +12,15 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
 import org.slf4j.Logger;
@@ -61,6 +69,11 @@ public class FallbackContentChecker
     static final String CALLS_KEY = "content-check:fallback:calls:";
     static final String DEDUP_KEY = "content-check:fallback:dedup:";
     static final String STATS_KEY = "content-check:stats:";
+    static final String PERSON_IMAGES_KEY = "content-check:fallback:person-images:";
+    /** 一次发布最多审几张图(与九宫格同数);超过就不审,留给人工。 */
+    public static final int MAX_PICTURES = 9;
+    /** 全服务器审图线程的上限,配置再大也按它算。 */
+    static final int MAX_SERVER_THREADS = 64;
     private static final ZoneId DAY_ZONE = ZoneId.of("Asia/Shanghai");
     private static final DateTimeFormatter DAY = DateTimeFormatter.BASIC_ISO_DATE;
 
@@ -69,6 +82,7 @@ public class FallbackContentChecker
     private final RedisCache redisCache;
     private Function<String, String> environment = System::getenv;
     private Clock clock = Clock.systemUTC();
+    private volatile ExecutorService imagePool;
 
     @Autowired
     public FallbackContentChecker(FallbackContentCheckProperties properties, List<ContentCheckProvider> providers,
@@ -193,11 +207,257 @@ public class FallbackContentChecker
         }
     }
 
+    /** 一张待审图:抓取地址由服务端生成;identity = 稳定媒体身份(对象 key,私有上传带 #v=版本),去重按它。 */
+    public record ImageJob(String fetchUrl, String identity)
+    {
+        @Override
+        public String toString()
+        {
+            return "ImageJob";
+        }
+    }
+
+    /**
+     * 审单张图片,去重按稳定媒体身份(含版本)而不是抓取地址:预签名地址每次都不同,按地址去重等于不去重。
+     * 发布前审过的同一张图,同一请求后面的 submitMediaCheck 与请求重试都直接复用结论,不再发出去。
+     */
+    public ImageResult checkImage(String fetchUrl, String identity, Reason reason)
+    {
+        return checkImage(fetchUrl, identity, reason, 0L);
+    }
+
+    /**
+     * 同上,但整次调用(含重试)不超过 deadlineNanos(System.nanoTime 口径;0 = 不限):
+     * 连接/读超时都压到剩余时间以内,剩余不够一次最短调用就不发。被取消的任务因此很快把线程还回池子。
+     */
+    ImageResult checkImage(String fetchUrl, String identity, Reason reason, long deadlineNanos)
+    {
+        if (StringUtils.isBlank(identity))
+        {
+            return checkImage(fetchUrl, reason);
+        }
+        if (!properties.isImagesEnabled())
+        {
+            record("none", "image-unavailable", reason);
+            return ImageResult.UNAVAILABLE;
+        }
+        Settings settings = settings(properties.getImageService());
+        ContentCheckProvider provider = provider();
+        if (settings == null || provider == null || StringUtils.isBlank(fetchUrl))
+        {
+            record("none", "image-unavailable", reason);
+            return ImageResult.UNAVAILABLE;
+        }
+        String name = provider.name();
+        try
+        {
+            Verdict verdict = checkOnce(provider, "image", fetchUrl.trim(), settings, imageIdentityKey(provider, identity),
+                    deadlineNanos);
+            record(name, "image-" + verdict.name().toLowerCase(Locale.ROOT), reason);
+            return imageResult(verdict);
+        }
+        catch (LimitReached e)
+        {
+            record(name, "image-limit", reason);
+            return ImageResult.UNAVAILABLE;
+        }
+        catch (Unavailable e)
+        {
+            log.error("[内容安全] 第二通道图片无结论,保持待人工审核 provider={} reason={} cause={}",
+                    name, reason, e.getMessage());
+            record(name, "image-error", reason);
+            return ImageResult.UNAVAILABLE;
+        }
+    }
+
+    /** 去重窗口内这张图(按稳定身份)已有的结论;没有或读不到返回 null。不发任何请求、不计数。 */
+    public ImageResult cachedImage(String identity)
+    {
+        ContentCheckProvider provider = provider();
+        if (provider == null || StringUtils.isBlank(identity))
+        {
+            return null;
+        }
+        Verdict verdict = cachedVerdict(imageIdentityKey(provider, identity));
+        return verdict == null ? null : imageResult(verdict);
+    }
+
+    /**
+     * 同时审一组图。两层并发:一次发布最多 image-concurrency 张同时在审(默认 3);全服务器共用一个
+     * image-server-concurrency 线程的池子(默认 16,有界队列)。整组一个总时限,到时没回答的按「无结论」(UNAVAILABLE);
+     * 每次外呼的连接/读超时都不超过本次发布剩下的时间,取消的任务很快把线程还回去。
+     * 只在没有数据库事务、没有行锁时调用(调用方负责);返回顺序与 jobs 一致。
+     */
+    public List<ImageResult> checkImages(List<ImageJob> jobs, Reason reason)
+    {
+        List<ImageResult> results = new ArrayList<>();
+        if (jobs == null || jobs.isEmpty())
+        {
+            return results;
+        }
+        long deadline = System.nanoTime()
+                + TimeUnit.MILLISECONDS.toNanos(Math.max(100, properties.getImageBatchTimeoutMillis()));
+        java.util.concurrent.atomic.AtomicReferenceArray<ImageResult> answers =
+                new java.util.concurrent.atomic.AtomicReferenceArray<>(jobs.size());
+        AtomicInteger next = new AtomicInteger();
+        int perPublish = Math.max(1, Math.min(MAX_PICTURES, properties.getImageConcurrency()));
+        List<Future<?>> workers = new ArrayList<>();
+        Runnable worker = () -> {
+            for (int i = next.getAndIncrement(); i < jobs.size(); i = next.getAndIncrement())
+            {
+                if (Thread.currentThread().isInterrupted() || System.nanoTime() >= deadline)
+                {
+                    return;
+                }
+                ImageJob job = jobs.get(i);
+                answers.set(i, checkImage(job.fetchUrl(), job.identity(), reason, deadline));
+            }
+        };
+        for (int w = 0; w < Math.min(perPublish, jobs.size()); w++)
+        {
+            try
+            {
+                workers.add(imagePool().submit(worker));
+            }
+            catch (RejectedExecutionException busy)
+            {
+                record("none", "image-busy", reason);
+            }
+        }
+        for (Future<?> future : workers)
+        {
+            try
+            {
+                future.get(Math.max(0L, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
+            }
+            catch (TimeoutException late)
+            {
+                record("none", "image-timeout", reason);
+            }
+            catch (InterruptedException interrupted)
+            {
+                Thread.currentThread().interrupt();
+                break;
+            }
+            catch (ExecutionException | RuntimeException failed)
+            {
+                record("none", "image-error", reason);
+            }
+        }
+        // 结论按此刻为准:时限后才到的回答不算(仍会进去重缓存,重试时可用)。
+        for (int i = 0; i < answers.length(); i++)
+        {
+            ImageResult answer = answers.get(i);
+            results.add(answer == null ? ImageResult.UNAVAILABLE : answer);
+        }
+        for (Future<?> future : workers)
+        {
+            future.cancel(true);
+        }
+        return results;
+    }
+
+    /**
+     * 单人当日审图额度(Asia/Shanghai 日):本次要真发出去的 count 张逐张计入;超过上限或 Redis 不可用 → false,
+     * 调用方按「无结论」留给人工。一个人不能把全站当日上限用完。
+     */
+    public boolean reservePersonImages(Long memberId, int count)
+    {
+        long limit = properties.getPersonDailyImageLimit();
+        if (count <= 0)
+        {
+            return true;
+        }
+        if (memberId == null || memberId <= 0 || limit <= 0)
+        {
+            return false;
+        }
+        String key = PERSON_IMAGES_KEY + today() + ":" + memberId;
+        for (int i = 0; i < count; i++)
+        {
+            Long used;
+            try
+            {
+                used = redisCache.incrementWithinWindow(key, 2, TimeUnit.DAYS);
+            }
+            catch (RuntimeException e)
+            {
+                used = null;
+            }
+            if (used == null)
+            {
+                log.error("[内容安全告警] 第二通道单人审图计数不可用,fail-close");
+                return false;
+            }
+            if (used > limit)
+            {
+                if (used == limit + 1)
+                {
+                    log.warn("[内容安全] 第二通道单人当日审图已达上限,之后留给人工 limit={}", limit);
+                }
+                record("none", "image-person-limit", Reason.NO_OPENID);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private ExecutorService imagePool()
+    {
+        ExecutorService pool = imagePool;
+        if (pool == null)
+        {
+            synchronized (this)
+            {
+                pool = imagePool;
+                if (pool == null)
+                {
+                    int threads = Math.max(1, Math.min(MAX_SERVER_THREADS, properties.getImageServerConcurrency()));
+                    AtomicInteger seq = new AtomicInteger();
+                    ThreadPoolExecutor created = new ThreadPoolExecutor(threads, threads, 60, TimeUnit.SECONDS,
+                            new LinkedBlockingQueue<>(64), task -> {
+                                Thread thread = new Thread(task, "content-check-image-" + seq.incrementAndGet());
+                                thread.setDaemon(true);
+                                return thread;
+                            });
+                    created.allowCoreThreadTimeOut(true);
+                    imagePool = pool = created;
+                }
+            }
+        }
+        return pool;
+    }
+
+    private static ImageResult imageResult(Verdict verdict)
+    {
+        return verdict == Verdict.PASS ? ImageResult.PASS
+                : verdict == Verdict.VIOLATION ? ImageResult.RISKY : ImageResult.REVIEW;
+    }
+
+    private static String imageIdentityKey(ContentCheckProvider provider, String identity)
+    {
+        return DEDUP_KEY + provider.name() + ":image-id:" + sha256(identity.trim());
+    }
+
     /** 同一内容在去重窗口内复用结论;否则计入当日调用数后送检,超时/5xx 最多重试一次。 */
     private Verdict checkOnce(ContentCheckProvider provider, String kind, String payload, Settings settings)
             throws Unavailable, LimitReached
     {
-        String dedupKey = DEDUP_KEY + provider.name() + ":" + kind + ":" + sha256(payload);
+        return checkOnce(provider, kind, payload, settings, DEDUP_KEY + provider.name() + ":" + kind + ":" + sha256(payload));
+    }
+
+    private Verdict checkOnce(ContentCheckProvider provider, String kind, String payload, Settings settings,
+                              String dedupKey) throws Unavailable, LimitReached
+    {
+        return checkOnce(provider, kind, payload, settings, dedupKey, 0L);
+    }
+
+    /** 最短一次外呼要留的时间;剩余不够就不再发(连同重试)。 */
+    private static final long MIN_CALL_NANOS = TimeUnit.MILLISECONDS.toNanos(100);
+
+    private Verdict checkOnce(ContentCheckProvider provider, String kind, String payload, Settings settings,
+                              String dedupKey, long deadlineNanos) throws Unavailable, LimitReached
+    {
         Verdict cached = cachedVerdict(dedupKey);
         if (cached != null)
         {
@@ -207,13 +467,27 @@ public class FallbackContentChecker
         Unavailable last = null;
         for (int attempt = 0; attempt < attempts; attempt++)
         {
+            Settings call = settings;
+            if (deadlineNanos != 0L)
+            {
+                long left = deadlineNanos - System.nanoTime();
+                if (left < MIN_CALL_NANOS || Thread.currentThread().isInterrupted())
+                {
+                    throw last != null ? last : new Unavailable("deadline", false);
+                }
+                int leftMillis = (int) Math.min(Integer.MAX_VALUE, TimeUnit.NANOSECONDS.toMillis(left));
+                call = new Settings(settings.endpoint(), settings.regionId(), settings.accessKeyId(),
+                        settings.accessKeySecret(), settings.service(),
+                        Math.min(settings.connectTimeoutMillis(), leftMillis),
+                        Math.min(settings.readTimeoutMillis(), leftMillis));
+            }
             reserveCall(provider.name());
             try
             {
                 String requestId = UUID.randomUUID().toString();
                 Verdict verdict = "image".equals(kind)
-                        ? provider.checkImage(payload, requestId, settings)
-                        : provider.checkText(payload, requestId, settings);
+                        ? provider.checkImage(payload, requestId, call)
+                        : provider.checkText(payload, requestId, call);
                 if (verdict == null)
                 {
                     throw new Unavailable("null", false);

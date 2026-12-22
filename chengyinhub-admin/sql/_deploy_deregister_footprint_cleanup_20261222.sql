@@ -273,6 +273,39 @@ PREPARE footprint_step FROM @step;
 EXECUTE footprint_step;
 DEALLOCATE PREPARE footprint_step;
 
+-- 俱乐部聚会(club_loop):回复、分享链接、本人照片墙引用、日历订阅整行删除;照片文件经 app_media_asset 排队。
+SET @step = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+    AND table_name IN ('club_event_rsvp')) = 1,
+  REPLACE('SELECT ''club_event_rsvp'' AS item, COUNT(*) AS leftover_rows FROM club_event_rsvp WHERE member_id IN @D', '@D', @done_members),
+  'SELECT ''club_event_rsvp (当前库无所需表)'' AS item, 0 AS leftover_rows');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+SET @step = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+    AND table_name IN ('club_event_share_link')) = 1,
+  REPLACE('SELECT ''club_event_share_link'' AS item, COUNT(*) AS leftover_rows FROM club_event_share_link WHERE created_by_member_id IN @D', '@D', @done_members),
+  'SELECT ''club_event_share_link (当前库无所需表)'' AS item, 0 AS leftover_rows');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+SET @step = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+    AND table_name IN ('club_event_photo')) = 1,
+  REPLACE('SELECT ''club_event_photo'' AS item, COUNT(*) AS leftover_rows FROM club_event_photo WHERE member_id IN @D', '@D', @done_members),
+  'SELECT ''club_event_photo (当前库无所需表)'' AS item, 0 AS leftover_rows');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+SET @step = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+    AND table_name IN ('club_calendar_feed')) = 1,
+  REPLACE('SELECT ''club_calendar_feed'' AS item, COUNT(*) AS leftover_rows FROM club_calendar_feed WHERE member_id IN @D', '@D', @done_members),
+  'SELECT ''club_calendar_feed (当前库无所需表)'' AS item, 0 AS leftover_rows');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
 SET @step = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
     AND table_name IN ('topic_route_action','topic_route_session')) = 2,
   REPLACE('SELECT ''topic_route_action'' AS item, COUNT(*) AS leftover_rows FROM topic_route_action WHERE session_id IN (SELECT s.id FROM topic_route_session s WHERE s.member_id IN @D)', '@D', @done_members),
@@ -405,6 +438,24 @@ SET @step = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schem
     AND table_name IN ('player_growth')) = 1,
   REPLACE('SELECT ''player_growth (保留行,清字段)'' AS item, COUNT(*) AS leftover_rows FROM player_growth WHERE member_id IN @D AND (last_checkin_date IS NOT NULL)', '@D', @done_members),
   'SELECT ''player_growth (当前库无所需表)'' AS item, 0 AS leftover_rows');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 别人的照片被已注销账号隐藏过:行保留、仍隐藏,只清隐藏人。
+SET @step = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+    AND table_name IN ('club_event_photo')) = 1,
+  REPLACE('SELECT ''club_event_photo.hidden_by_member_id (保留行,清字段)'' AS item, COUNT(*) AS leftover_rows FROM club_event_photo WHERE hidden_by_member_id IN @D', '@D', @done_members),
+  'SELECT ''club_event_photo (当前库无所需表)'' AS item, 0 AS leftover_rows');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- club_lead_checkin:到场行保留给领队与结算,只清签到距离;distance_m 由 migration_20261219_club_loop_checkin.sql 加,没有这一列时跳过。
+SET @step = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND table_name = 'club_lead_checkin' AND column_name = 'distance_m') = 1,
+  REPLACE('SELECT ''club_lead_checkin.distance_m (保留行,清字段)'' AS item, COUNT(*) AS leftover_rows FROM club_lead_checkin WHERE member_id IN @D AND distance_m IS NOT NULL', '@D', @done_members),
+  'SELECT ''club_lead_checkin.distance_m (当前库无此列)'' AS item, 0 AS leftover_rows');
 PREPARE footprint_step FROM @step;
 EXECUTE footprint_step;
 DEALLOCATE PREPARE footprint_step;
@@ -990,6 +1041,39 @@ PREPARE footprint_step FROM @step;
 EXECUTE footprint_step;
 DEALLOCATE PREPARE footprint_step;
 
+-- 俱乐部聚会:与 AccountFootprintEraser 同序;照片文件地址已在上面经 app_media_asset 排队。
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+    AND table_name IN ('club_event_rsvp')) = 1,
+  REPLACE('DELETE FROM club_event_rsvp WHERE member_id IN @D', '@D', @done_members),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+    AND table_name IN ('club_event_share_link')) = 1,
+  REPLACE('DELETE FROM club_event_share_link WHERE created_by_member_id IN @D', '@D', @done_members),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+    AND table_name IN ('club_event_photo')) = 1,
+  REPLACE('DELETE FROM club_event_photo WHERE member_id IN @D', '@D', @done_members),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+    AND table_name IN ('club_calendar_feed')) = 1,
+  REPLACE('DELETE FROM club_calendar_feed WHERE member_id IN @D', '@D', @done_members),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
 SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
     AND table_name IN ('topic_route_action','topic_route_session')) = 2,
   REPLACE('DELETE FROM topic_route_action WHERE session_id IN (SELECT s.id FROM topic_route_session s WHERE s.member_id IN @D)', '@D', @done_members),
@@ -1121,6 +1205,22 @@ DEALLOCATE PREPARE footprint_step;
 SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
     AND table_name IN ('player_growth')) = 1,
   REPLACE('UPDATE player_growth SET last_checkin_date = NULL WHERE member_id IN @D AND (last_checkin_date IS NOT NULL)', '@D', @done_members),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+    AND table_name IN ('club_event_photo')) = 1,
+  REPLACE('UPDATE club_event_photo SET hidden_by_member_id = NULL WHERE hidden_by_member_id IN @D', '@D', @done_members),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND table_name = 'club_lead_checkin' AND column_name = 'distance_m') = 1,
+  REPLACE('UPDATE club_lead_checkin SET distance_m = NULL WHERE member_id IN @D AND distance_m IS NOT NULL', '@D', @done_members),
   'DO 0');
 PREPARE footprint_step FROM @step;
 EXECUTE footprint_step;

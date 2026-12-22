@@ -49,6 +49,8 @@ mvn -B clean test
 MYBATIS_ITS=(
   AuthorWriteReceiptMySqlIT
   WechatMemberRegistrationMySqlIT
+  # 2026-12-22 账号关联:「空账号」逐类数据判定、并发绑号/合并、事务回滚与审计脱敏,真表结构 + 真行锁才验得动。
+  AccountLinkMySqlIT
   # 合成账号/内容：真实HTTP角色幂等与撤权、公开节点计数一致性及分页SQL预算。
   ClubRoleHttpMySqlIT
   PublicTopicStationCountMySqlIT
@@ -131,15 +133,26 @@ MYBATIS_ITS=(
   FreeExploreNodeSupplyMySqlIT
   ClubGatherArrivalMySqlIT
   ClubAttendanceTimeMappingMyBatisIT
+  # 2026-12-22 #426 评审:同一人并发到场签到两真事务交错(READ_COMMITTED 两次都成功、一行、一枚勋章;
+  #   REPEATABLE READ 负控撞键抛出),领队勋章计数的真执行计划不再全表扫 club_lead_checkin。
+  ClubMeetupCheckinConcurrencyMySqlIT
   # 2026-10-22 W3 #334 F7:领队改集合时间/地点=单条「未售出才生效」条件 UPDATE;在途下单/修改在先两种交错都要真库。
   ClubLeadOpsSoldLockMySqlIT
   VerificationRiskQueueMySqlIT
   AccountDeregistrationRaceMySqlIT
+  # Apple 令牌撤销 × 账号关联:普通注销撤销;合并后存活账号仍持有同一 Apple id 不撤销;存活账号再注销只撤销一次。
+  AppleTokenRevocationMySqlIT
+  # 只用 Apple 登录的账号在 App 内注销:precheck 回 APPLE/WECHAT_APP;证明被拒时库里零变化;通过后 7 天冷静期与丢包重放;nonce 一次性。
+  DeregistrationAppleProofMySqlIT
   # R12-E2E 旅程全链路:建局→到店→问问题→判错→检定→推进→阶段结算→结局全走真库真 mapper;
   #   并发 settle 幂等另有一条负控(测试内临时摘掉动作/回执两把唯一键,断言并发重放消失后再还原)。
   JourneyFullFlowMySqlIT
   # Lane W10b:资料版本号递增 / 头像回执读 inbox / 分享版本 CAS 列与按令牌撤销,真迁移跑两遍证幂等。
   LaneW10bReadbackMySqlIT
+  # be-platform L09:MetricKit 诊断表的 payload_sha256 幂等、UTC 墙钟落库、MEDIUMTEXT 大包与留存分批删除。
+  AppDiagnosticReportMapperMySqlIT
+  # 1222 content-en:i18n 补列迁移三种起点各跑两遍 + 真 mapper 读出建议路线/站点英文(旧名 cms_preset_* 会红)。
+  ContentI18nPresetTablesMigrationMySqlIT
   # 2026-10-22 AC1 发布验收 P0 链(docs/delivery/release-closeout-20261022/acceptance-p0-backend.md):
   #   核销(扫码/团码/撤销/双店员竞态)、跨账号、城市跑恢复竞态与冻结、自由探索供给闸、注销清理范围。
   P0RedemptionChainMySqlIT
@@ -188,6 +201,18 @@ MYBATIS_ITS=(
   # Lane BF4(W48R SHOULD-FIX 1):同意记录 requestId 去重 —— 并发同号重放只落一行、不一致重放 409、
   #   RR 旧快照下必须当前读到原记录。类上门控 CHENGYIN_CONSENT_IDEMPOTENCY_MYSQL_IT=1,下面 mvn 行显式打开。
   ConsentRecordIdempotencyMySqlIT
+  # 2026-12-22 隐私政策/用户协议按客户端展示版本:交付配置下小程序原调用不变、两端各自版本互不重问、
+  #   一端撤回两端生效、未知版本拒绝且零写入、漫游门禁随 accepted-versions、并发同基线只成一条。
+  ConsentVersionPerClientMySqlIT
+  # 2026-12-22 backend-1222 U3 美国自玩路线:建题→选国家→专业版发布→立项审(同事务提开售审)→开售审→SELLING,
+  #   通行证会员 0 元单立即完成、能开局读全章、恰一条领取;无通行证被拒不留半单;无自有俱乐部 / 站点出国 / 日期 的拒绝点。
+  UsRoutePassSaleMySqlIT
+  # 2026-12-22 #506 美国路线发布:未选国家报 NODE_COUNTRY_REQUIRED → 选 US → 专业版发布快照 → 公开列表 → 首站围栏;坐标原文逐字节不变。
+  UsRoutePublicationMySqlIT
+  # 12-22 聊天图片第二通道:通过/违规/无结论在真库上的消息行、未读、预览、inbox 与同 clientMessageId 重试。
+  ImChatImageFallbackMysqlIntegrationTest
+  # 12-22 发帖图片先审后发(#490):无小程序 openid 的会员,真库上的审核单、发布状态与同图同版本不重审。
+  PostPhotoFallbackMySqlIT
   # BE-13 交付元数据:真 mapper XML 读 cms_topic_template_meta / 章节投入 / topic_sale_snapshot,
   #   并证明商家节点数据层可见性闸仍把未审节点挡在公开交付摘要之外。不点名 = CI 永远跑不到这条边界。
   TopicDeliveryMetadataMySqlIT

@@ -4,7 +4,6 @@ import com.alibaba.druid.wall.WallCheckResult;
 import com.alibaba.druid.wall.WallConfig;
 import com.alibaba.druid.wall.spi.MySqlWallProvider;
 import com.chengyinhub.business.domain.CmsActivity;
-import com.chengyinhub.business.domain.ViewRegistration;
 import com.chengyinhub.business.service.IViewRegistrationService;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +19,9 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -41,10 +42,8 @@ class ApiTopicSessionSignUpTest {
     @Test
     void paidSessionTicketCountsAsSignedUp() {
         IViewRegistrationService registrations = mock(IViewRegistrationService.class);
-        when(registrations.selectRegistrationSummaries(argThat(q -> q != null && Long.valueOf(2L).equals(q.getOwnerType())
-                && Long.valueOf(9L).equals(q.getOwnerId()) && Long.valueOf(990006L).equals(q.getMemberId())
-                && Integer.valueOf(2).equals(q.getRegistrationStatus()))))
-                .thenReturn(Collections.singletonList(new ViewRegistration()));
+        when(registrations.existsRegistrationForOwners(eq(2L), argThat(ids -> ids != null && ids.contains(9L)),
+                eq(990006L), eq(2))).thenReturn(true);
 
         assertTrue(ApiTopicController.signedUpForAnySession(registrations, Arrays.asList(session(8), session(9)), 990006L));
         assertFalse(ApiTopicController.signedUpForAnySession(registrations, Arrays.asList(session(8)), 990006L),
@@ -57,7 +56,7 @@ class ApiTopicSessionSignUpTest {
         assertFalse(ApiTopicController.signedUpForAnySession(registrations, Arrays.asList(session(9)), 0L));
         assertFalse(ApiTopicController.signedUpForAnySession(registrations, Collections.emptyList(), 990006L));
         assertFalse(ApiTopicController.signedUpForAnySession(registrations, null, 990006L));
-        verify(registrations, never()).selectRegistrationSummaries(any());
+        verify(registrations, never()).existsRegistrationForOwners(any(), any(), any(), anyInt());
     }
 
     /** 「已参加」的计数 SQL:并入已付报名后仍须过应用数据源的 Druid wall。 */

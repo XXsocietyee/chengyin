@@ -17,9 +17,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <when test="table == 'cms_topic_node'">select id, cast(i18n as char) as i18n from cms_topic_node <include refid="byIds"/></when>
             <when test="table == 'cms_member_template'">select id, cast(i18n as char) as i18n from cms_member_template <include refid="byIds"/></when>
             <when test="table == 'growth_badge'">select id, cast(i18n as char) as i18n from growth_badge <include refid="byIds"/></when>
-            <when test="table == 'cms_preset_route'">select id, cast(i18n as char) as i18n from cms_preset_route <include refid="byIds"/></when>
-            <when test="table == 'cms_preset_route_node'">select id, cast(i18n as char) as i18n from cms_preset_route_node <include refid="byIds"/></when>
-            <when test="table == 'cms_preset_theme_style'">select id, cast(i18n as char) as i18n from cms_preset_theme_style <include refid="byIds"/></when>
+            <when test="table == 'preset_route'">select id, cast(i18n as char) as i18n from preset_route <include refid="byIds"/></when>
+            <when test="table == 'preset_route_node'">select id, cast(i18n as char) as i18n from preset_route_node <include refid="byIds"/></when>
+            <when test="table == 'preset_theme_style'">select id, cast(i18n as char) as i18n from preset_theme_style <include refid="byIds"/></when>
             <otherwise>select null as id, null as i18n from dual where 1 = 0</otherwise>
         </choose>
     </select>

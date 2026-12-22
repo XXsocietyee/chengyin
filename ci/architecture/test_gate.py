@@ -2094,15 +2094,74 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
         self.assertEqual(me[0]["members"], me[1]["forbidden_backrefs"])
         self.assertEqual({("ME_MEDIA_ERASURE", "ME_MEDIA_ERASURE_STORAGE")},
                          {tuple(e) for e in now["allowed_directions"] if any(n.startswith("ME_") for n in e)})
+        # 2026-12-22 手机号 + 自设密码登录:只有 HTTP 入口在登记范围内。它与其余登录入口各走各的,原登录控制器不得反向依赖它。
+        self.assertEqual([{"id": "PS_PASSWORD_SIGN_IN_API", "module": "chengyinhub-admin",
+                           "members": ["com.chengyinhub.web.controller.api.ApiPasswordSignInController"],
+                           "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiLoginController"]}],
+                         [o for o in now["owners"] if o["id"].startswith("PS_")])
+        self.assertFalse([e for e in now["allowed_directions"] if any(n.startswith("PS_") for n in e)])
+        # 2026-12-22 可信发布者(#507,名单默认空):服务接口与实现各登记 1 个职责;实现只经 IAuditTaskService 通过审核。
+        tp = [o for o in now["owners"] if o["id"].startswith("TP_")]
+        self.assertEqual(["TP_TRUSTED_PUBLISHER_PORT", "TP_TRUSTED_PUBLISHER"], [o["id"] for o in tp])
+        self.assertEqual(["chengyinhub-system", "chengyinhub-system"], [o["module"] for o in tp])
+        self.assertEqual([["ITrustedPublisherService"], ["TrustedPublisherServiceImpl"]],
+                         [[m.rsplit(".", 1)[1] for m in o["members"]] for o in tp])
+        self.assertTrue(all(o["forbidden_backrefs"] for o in tp))
+        self.assertEqual({},
+                         {o["id"]: sorted(m.rsplit(".", 1)[1] for m in o["allowed_consumers"]) for o in tp if "allowed_consumers" in o})
+        self.assertEqual({("TP_TRUSTED_PUBLISHER", "TP_TRUSTED_PUBLISHER_PORT")},
+                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("TP_") for n in e)})
+        # 2026-12-22 App 诊断上报(#423):接口、端口、实现、存储 4 个边界类型各登记 1 个职责;存储只允许上报服务与留存清理消费。
+        dx = [o for o in now["owners"] if o["id"].startswith("DX_")]
+        self.assertEqual(["DX_APP_DIAGNOSTICS_API", "DX_APP_DIAGNOSTICS_PORT", "DX_APP_DIAGNOSTICS", "DX_APP_DIAGNOSTICS_STORAGE"], [o["id"] for o in dx])
+        self.assertEqual(["chengyinhub-admin", "chengyinhub-system", "chengyinhub-system", "chengyinhub-system"], [o["module"] for o in dx])
+        self.assertEqual([["ApiAppDiagnosticsController"], ["IAppDiagnosticsService"], ["AppDiagnosticsServiceImpl"], ["AppDiagnosticReportMapper"]],
+                         [[m.rsplit(".", 1)[1] for m in o["members"]] for o in dx])
+        self.assertTrue(all(o["forbidden_backrefs"] for o in dx))
+        self.assertEqual({"DX_APP_DIAGNOSTICS_STORAGE": ["AppDiagnosticsServiceImpl", "DataRetentionServiceImpl"]},
+                         {o["id"]: sorted(m.rsplit(".", 1)[1] for m in o["allowed_consumers"]) for o in dx if "allowed_consumers" in o})
+        self.assertEqual({("DX_APP_DIAGNOSTICS_API", "DX_APP_DIAGNOSTICS_PORT"),
+                          ("DX_APP_DIAGNOSTICS", "DX_APP_DIAGNOSTICS_PORT"),
+                          ("DX_APP_DIAGNOSTICS", "DX_APP_DIAGNOSTICS_STORAGE")},
+                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("DX_") for n in e)})
+        # 2026-12-22 俱乐部活动页与日历(#428,含 #418):接口、端口、实现、存储各登记 1 个职责;存储只允许本功能服务、注销清理与留存清理消费。
+        ce = [o for o in now["owners"] if o["id"].startswith("CE_")]
+        self.assertEqual(["CE_CLUB_EVENT_API", "CE_CLUB_EVENT_PORT", "CE_CLUB_EVENT", "CE_CLUB_EVENT_STORAGE", "CE_CLUB_CALENDAR_API", "CE_CLUB_CALENDAR_PORT", "CE_CLUB_CALENDAR", "CE_CLUB_CALENDAR_STORAGE"], [o["id"] for o in ce])
+        self.assertEqual(["chengyinhub-admin", "chengyinhub-system", "chengyinhub-system", "chengyinhub-system", "chengyinhub-admin", "chengyinhub-system", "chengyinhub-system", "chengyinhub-system"], [o["module"] for o in ce])
+        self.assertEqual([["ApiClubEventRsvpController"], ["IClubEventRsvpService"], ["ClubEventRsvpServiceImpl"], ["ClubEventRsvpMapper"], ["ApiClubCalendarFeedController"], ["IClubCalendarFeedService"], ["ClubCalendarFeedServiceImpl"], ["ClubCalendarFeedMapper"]],
+                         [[m.rsplit(".", 1)[1] for m in o["members"]] for o in ce])
+        self.assertTrue(all(o["forbidden_backrefs"] for o in ce))
+        self.assertEqual({"CE_CLUB_EVENT_STORAGE": ["AccountFootprintEraser", "ClubEventRsvpServiceImpl", "DataRetentionServiceImpl"], "CE_CLUB_CALENDAR_STORAGE": ["AccountFootprintEraser", "ClubCalendarFeedServiceImpl"]},
+                         {o["id"]: sorted(m.rsplit(".", 1)[1] for m in o["allowed_consumers"]) for o in ce if "allowed_consumers" in o})
+        self.assertEqual({("CE_CLUB_EVENT_API", "CE_CLUB_EVENT_PORT"),
+                          ("CE_CLUB_EVENT", "CE_CLUB_EVENT_PORT"),
+                          ("CE_CLUB_EVENT", "CE_CLUB_EVENT_STORAGE"),
+                          ("CE_CLUB_EVENT", "L8_SENSITIVE_LIBRARY"),
+                          ("CE_CLUB_CALENDAR_API", "CE_CLUB_CALENDAR_PORT"),
+                          ("CE_CLUB_CALENDAR", "CE_CLUB_CALENDAR_PORT"),
+                          ("CE_CLUB_CALENDAR", "CE_CLUB_CALENDAR_STORAGE")},
+                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("CE_") for n in e)})
+        # 2026-12-22 队内大致位置分享(#466)与登录设备列表(#470):接口、端口、实现各登记 1 个职责;均不新增存储。
+        ta = [o for o in now["owners"] if o["id"].startswith("TA_")]
+        self.assertEqual(["TA_TEAM_AREA_PORT", "TA_TEAM_AREA", "TA_SESSION_DEVICE_API"], [o["id"] for o in ta])
+        self.assertEqual(["chengyinhub-system", "chengyinhub-system", "chengyinhub-admin"], [o["module"] for o in ta])
+        self.assertEqual([["ITeamAreaShareService"], ["TeamAreaShareServiceImpl"], ["ApiSessionDeviceController"]],
+                         [[m.rsplit(".", 1)[1] for m in o["members"]] for o in ta])
+        self.assertTrue(all(o["forbidden_backrefs"] for o in ta))
+        self.assertEqual({},
+                         {o["id"]: sorted(m.rsplit(".", 1)[1] for m in o["allowed_consumers"]) for o in ta if "allowed_consumers" in o})
+        self.assertEqual({("TA_TEAM_AREA", "R9_TEAM_TRAIL"),
+                          ("TA_TEAM_AREA", "TA_TEAM_AREA_PORT")},
+                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("TA_") for n in e)})
         # 12-01: the fa8a9d00 anchor already contains every later group, so apply the
         # same "pre-dbd12 owners/directions" filter to both sides instead of only `now`.
         def pre_owners(owners):
-            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_"))
+            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "TP_", "PS_", "DX_", "CE_", "TA_"))
                     and o["id"] not in l8_owners and o["id"] not in r9_owners
                     and o["id"] not in r28_owners and o["id"] not in entitlement_owners]
         def pre_directions(directions):
             return [e for e in directions
-                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_")) for n in e) and tuple(e) not in self.original_intent_edges
+                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "TP_", "PS_", "DX_", "CE_", "TA_")) for n in e) and tuple(e) not in self.original_intent_edges
                     and tuple(e) not in l8_edges and not any(n in r28_owners or n in entitlement_owners for n in e)]
         self.assertTrue(pre_owners(old["owners"]) and pre_directions(old["allowed_directions"]))
         self.assertEqual(pre_owners(old["owners"]), pre_owners(now["owners"]))

@@ -70,6 +70,8 @@ class ApiTemplateMerchantOperatorScopeTest {
         RequestContextHolder.setRequestAttributes(
                 new ServletRequestAttributes(new MockHttpServletRequest()));
         controller = spy(new ApiTemplateController());
+        // 年龄门禁(未装配 Mapper = 不判断):本用例只测重新上架的既有语义
+        ReflectionTestUtils.setField(controller, "ageGate", new com.chengyinhub.framework.aspectj.AgeGateAspect());
         publishService = mock(ITemplatePublishService.class);
         adoptionService = mock(com.chengyinhub.business.service.support.TemplateAdoptionService.class);
         ReflectionTestUtils.setField(controller, "templateAdoptionService", adoptionService);

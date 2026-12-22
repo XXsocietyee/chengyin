@@ -40,11 +40,38 @@ public class PublicTopicListVO {
             Map.entry("820000", "澳门")
     );
 
+    /**
+     * QA-223:城市名的拉丁搜索键 {名, 全拼, 首字母},类加载时算一次(四十来个名字,微秒级)。
+     * 按名字排序只为结果稳定;这份名单只喂 SQL 的 address_name 条件,不决定列表顺序。
+     */
+    private static final List<String[]> CITY_SEARCH_KEYS = CITY_CODE_NAMES.values().stream()
+            .distinct().sorted()
+            .map(name -> {
+                String[] keys = com.chengyinhub.common.utils.PinyinUtils.toSearchKeys(name);
+                return new String[]{name, keys[0], keys[1]};
+            })
+            .collect(java.util.stream.Collectors.toUnmodifiableList());
+
+    /**
+     * 拉丁关键词(已经过 PinyinUtils.latinQuery 规范化)命中的中文城市名:「shanghai」「sh」→ [上海]。
+     * 规则同 PinyinUtils.matchesLatin;城市没有库里的英文名,常见英文写法就是全拼。
+     */
+    public static List<String> cityNamesMatchingLatin(String latinQuery) {
+        if (latinQuery == null || latinQuery.isEmpty()) return java.util.Collections.emptyList();
+        List<String> out = new java.util.ArrayList<>();
+        for (String[] city : CITY_SEARCH_KEYS) {
+            if (com.chengyinhub.common.utils.PinyinUtils.matchesLatin(latinQuery, city[1], city[2], null)) out.add(city[0]);
+        }
+        return out;
+    }
+
     private Boolean inviteWindowOpen;
     public Boolean getInviteWindowOpen() { return inviteWindowOpen; }
     private Long id;
     private Long memberId;
     private Long clubId;
+    /** 1 = 仅俱乐部成员可见(clubMemberOnlyGate 只把这种行给成员自己);其余一律 0,不为 null。App 据此不把它放进系统搜索。 */
+    private Integer clubMemberOnly = 0;
     private Long topicType;
     private Integer productType;
     private String name;
@@ -105,6 +132,7 @@ public class PublicTopicListVO {
         if (source != null) {
             out.inviteWindowOpen = source.getInviteWindowOpen();
             out.id = source.getId(); out.memberId = source.getMemberId(); out.clubId = source.getClubId();
+            out.clubMemberOnly = Integer.valueOf(1).equals(source.getClubMemberOnly()) ? 1 : 0;
             out.topicType = source.getTopicType(); out.productType = source.getProductType(); out.name = source.getName();
             out.subtitle = source.getSubtitle(); out.description = source.getDescription(); out.totalTime = source.getTotalTime();
             out.totalMileage = source.getTotalMileage(); out.locationCount = source.getLocationCount(); out.addressName = source.getAddressName();
@@ -248,6 +276,7 @@ public class PublicTopicListVO {
     public Long getId() { return id; }
     public Long getMemberId() { return memberId; }
     public Long getClubId() { return clubId; }
+    public Integer getClubMemberOnly() { return clubMemberOnly; }
     public Long getTopicType() { return topicType; }
     public Integer getProductType() { return productType; }
     public String getName() { return name; }

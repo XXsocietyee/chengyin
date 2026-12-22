@@ -141,6 +141,9 @@ class FallbackMediaCheckTest
         ReflectionTestUtils.setField(service, "redisCache", redisCache);
         ReflectionTestUtils.setField(service, "callbackInboxService", inbox);
         ReflectionTestUtils.setField(service, "fallbackChecker", checker);
+        // 抓取地址由服务端按稳定身份生成(本桶短签名);这里固定成测试地址,不碰真实 OSS 配置。
+        ReflectionTestUtils.setField(service, "ownPictureFetchUrl",
+                (java.util.function.Function<String, String>) key -> FETCH_URL);
 
         appender.start();
         for (Class<?> type : new Class<?>[] { FallbackContentChecker.class, WxContentSecurityServiceImpl.class })

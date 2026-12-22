@@ -89,6 +89,13 @@ public class ApiTopicController extends BaseController {
     @Autowired
     private com.fasterxml.jackson.databind.ObjectMapper responseObjectMapper;
 
+    /** 可信发布者(名单默认空 = 关闭):发布提交后另起事务尝试自动通过立项审核。 */
+    @Autowired
+    private com.chengyinhub.business.service.ITrustedPublisherService trustedPublisherService;
+
+    @Autowired
+    private com.chengyinhub.business.service.impl.TopicPublicationService topicPublicationStatusService;
+
     @Value("${community.post.legacy-writes-enabled:false}")
     private boolean legacyCommunityWritesEnabled;
 
@@ -101,6 +108,11 @@ public class ApiTopicController extends BaseController {
 
     @Autowired
     private ICmsTopicService cmsTopicService;
+    @Autowired(required = false)
+    private com.chengyinhub.business.platformpass.PlatformPassService platformPassService;
+    /** 与建单同一开关(RegistrationOrderCreateGateImpl)。默认关。 */
+    @org.springframework.beans.factory.annotation.Value("${self-play.contactless.enabled:false}")
+    private boolean contactlessStartEnabled;
     @Autowired
     private com.chengyinhub.business.service.IOrientTaskService orientTaskService;
     @Autowired(required = false)
@@ -138,7 +150,7 @@ public class ApiTopicController extends BaseController {
 
     /**
      * 按 id 取券实体给 PublicMerchantRegistrationVO 用。
-     * 单条主键查询,与本方法里既有的「每个报名查一次商家/模板」同量级,不另做批量。
+     * 主题详情走批量版 resolveCoupons,这里留给商家列表与批量失败时的逐张兜底。
      * 查不到或查挂了都返回 null ⇒ 前端整块不渲染;奖励取不到不该把整个主题详情拖垮。
      */
     private com.chengyinhub.business.domain.SmsCoupon resolveCoupon(Long couponId) {
@@ -542,6 +554,12 @@ public class ApiTopicController extends BaseController {
             if (textVerdict.isBlocked()) {
                 return AjaxResult.error(HttpStatus.BAD_REQUEST, textVerdict.getBlockMessage());
             }
+            // 图片在建题(事务)之前审:没有小程序 openid 时由第二审核通道同步审,违规 = 不保存并按违规拒绝。
+            IWxContentSecurityService.PictureCheck pictures =
+                    topicPictures(principalMemberId, dto.getImgUrl(), dto.getImgArr(), openid);
+            if (pictures == IWxContentSecurityService.PictureCheck.RISKY) {
+                return AjaxResult.error(HttpStatus.BAD_REQUEST, TopicTextSafety.BLOCK_MESSAGE);
+            }
             // P-17(owner 2026-11-02「封面应该是必须的 不能有没有封面的活动」):发布必须带封面。
             // D-78(owner 2026-11-11「没有封面不能保存」):存草稿同样必须带封面。
             // 只看作者提交的封面地址是否为空;封面已上传、仍在内容安全复核中的照常放行(读侧会先隐藏它)。
@@ -597,10 +615,14 @@ public class ApiTopicController extends BaseController {
             if (textVerdict.isFlagged()) {
                 held = flagForSpotCheck(topicId, memberId, textVerdict.getFlagReason(),
                         recheckText(secText, topicReviewTexts(dto, chapterFlowV2)), dto.getImgUrl(), dto.getImgArr());
-            } else if (mediaUncheckable(dto.getImgUrl(), dto.getImgArr(), openid)) {
+            } else if (pictures == IWxContentSecurityService.PictureCheck.UNAVAILABLE) {
                 held = flagForSpotCheck(topicId, memberId, "MEDIA_UNCHECKED", null, dto.getImgUrl(), dto.getImgArr());
             }
             if (held && !saveDraft && v2Result != null) v2Result.markHeldForReview();
+            // 可信发布者:直接发布(非草稿)且抽检留置已落库之后再判;v1 回执 data 仍是 topicId(形状不变)。
+            if (!saveDraft && trustedPublisherAfterPublish(topicId, principalMemberId) && v2Result != null) {
+                topicPublicationStatusService.refreshCommercialPublicationState(v2Result);
+            }
 
             // UGC 图片内容安全:异步送检封面/图集,命中违规由消息推送回调自动下架(best-effort,不阻断)
             wxContentSecurityService.submitMediaCheck(
@@ -798,6 +820,11 @@ public class ApiTopicController extends BaseController {
         if (textVerdict.isBlocked()) {
             return AjaxResult.error(HttpStatus.BAD_REQUEST, textVerdict.getBlockMessage());
         }
+        IWxContentSecurityService.PictureCheck pictures =
+                topicPictures(principalMemberId, dto.getImgUrl(), dto.getImgArr(), openid);
+        if (pictures == IWxContentSecurityService.PictureCheck.RISKY) {
+            return AjaxResult.error(HttpStatus.BAD_REQUEST, TopicTextSafety.BLOCK_MESSAGE);
+        }
         // D-78(owner 2026-11-11「没有封面不能保存」):编辑保存同样要有封面。本次没传封面(null)按「不改」处理,
         // 看已存的封面;只对本人主题判定,归属校验仍由 service 负责。
         if (ownPrevious) {
@@ -853,7 +880,7 @@ public class ApiTopicController extends BaseController {
         if (textVerdict.isFlagged()) {
             held = flagForSpotCheck(topicId, memberId, textVerdict.getFlagReason(), recheckText(secText, storyTexts),
                     dto.getImgUrl(), dto.getImgArr());
-        } else if (mediaUncheckable(dto.getImgUrl(), dto.getImgArr(), openid)) {
+        } else if (pictures == IWxContentSecurityService.PictureCheck.UNAVAILABLE) {
             held = flagForSpotCheck(topicId, memberId, "MEDIA_UNCHECKED", null, dto.getImgUrl(), dto.getImgArr());
         }
         if (held && v2Result != null) v2Result.markHeldForReview();
@@ -1312,10 +1339,19 @@ public class ApiTopicController extends BaseController {
         return out;
     }
 
-    /** Round5B-3:带封面/图集但图片送不了检(总开关关 / 缺 openid)= 没人审过这张图,不能直接公开。 */
-    private boolean mediaUncheckable(String imgUrl, String imgArr, String openid) {
+    /**
+     * Round5B-3:带封面/图集但图片送不了检(总开关关 / 缺 openid)= 没人审过这张图,不能直接公开(UNAVAILABLE → 留置)。
+     * 没有图或微信能送检 = PASS(与改动前一样照常发布、异步送检);缺 openid 时交第二审核通道在建题前同步审。
+     */
+    private IWxContentSecurityService.PictureCheck topicPictures(Long operatorMemberId, String imgUrl, String imgArr,
+                                                                 String openid) {
         boolean hasMedia = StringUtils.isNotEmpty(imgUrl) || StringUtils.isNotEmpty(imgArr);
-        return hasMedia && !wxContentSecurityService.canSubmitMedia(openid);
+        if (!hasMedia || wxContentSecurityService.canSubmitMedia(openid)) {
+            return IWxContentSecurityService.PictureCheck.PASS;
+        }
+        IWxContentSecurityService.PictureCheck checked = wxContentSecurityService.checkPicturesWithoutWechat(
+                operatorMemberId, recheckMedia(imgUrl, imgArr), openid);
+        return checked == null ? IWxContentSecurityService.PictureCheck.UNAVAILABLE : checked;
     }
 
     private String resolveOpenid(Long memberId) {
@@ -1673,6 +1709,30 @@ public class ApiTopicController extends BaseController {
         return publishDraft(id, scope, null, null, null, null);
     }
 
+    /**
+     * 可信发布者:发布事务(以及其后的抽检留置)已提交后,另起一个事务尝试自动通过本人刚提交的立项审核。
+     * actor 是登录本人(员工代店铺操作时与主题 owner 不同 ⇒ 不算)。名单为空时不读库直接返回 false。
+     * 失败整笔回滚、只记日志:审核单保持待审,后台人工流程照常可走,发布本身不受影响。
+     */
+    private boolean trustedPublisherAfterPublish(Long topicId, Long principalMemberId) {
+        if (topicId == null || trustedPublisherService == null || !trustedPublisherService.isEnabled()) return false;
+        try {
+            return trustedPublisherService.afterPublish(topicId, principalMemberId).isApproved();
+        } catch (RuntimeException e) {
+            logger.warn("可信发布自动通过立项失败,保留人工审核 topicId={}: {}", topicId, e.getMessage());
+            return false;
+        }
+    }
+
+    /** 自动通过后发布回执的商业段按真实状态重读;简易版原本没有 data,这时补上同一份 publicationStatus。 */
+    private java.util.Map<String, Object> trustedPublicationData(Long topicId) {
+        CmsTopic fresh = cmsTopicService.selectCmsTopicById(topicId);
+        java.util.Map<String, Object> data = new java.util.LinkedHashMap<>();
+        data.put("topicId", topicId);
+        data.put("publicationStatus", fresh == null ? null : topicPublicationStatusService.publicationStatus(fresh));
+        return data;
+    }
+
     @Operation(summary = "发布草稿")
     @RateLimiter(time = 60, count = 10, limitType = LimitType.MEMBER)
     @PostMapping("/publish-draft")
@@ -1733,6 +1793,13 @@ public class ApiTopicController extends BaseController {
                 return businessRefusal(conflict, conflict.getMessage());
             }
             if (replayed != null) {
+                // 可信发布:首次回执带了 publicationStatus,重放给同样形状的回执(状态按当前事实重读),不再走任何审核。
+                if (isSimplePublishMode(topic.getPublishMode()) && trustedPublisherService != null
+                        && trustedPublisherService.isEnabled()
+                        && trustedPublisherService.approvedByTrustedPublisher(cid, principalMemberId,
+                                com.chengyinhub.business.domain.AuditTask.BIZ_TOPIC_PROJECT_REVIEW)) {
+                    return AjaxResult.success("已发布", trustedPublicationData(cid));
+                }
                 return isSimplePublishMode(topic.getPublishMode())
                         ? success("已发布")            // 简易版沿用原有标量回执
                         : AjaxResult.success("已发布", replayed);
@@ -1782,6 +1849,9 @@ public class ApiTopicController extends BaseController {
             boolean held = ok != null && ok && templateVerdict.isFlagged()
                     && flagForSpotCheck(cid, memberId, templateVerdict.getFlagReason(), recheckText(null, templateTexts),
                         topic.getImgUrl(), topic.getImgArr());
+            if (ok != null && ok && trustedPublisherAfterPublish(cid, principalMemberId)) {
+                return AjaxResult.success(held ? "已提交审核" : "已发布", trustedPublicationData(cid));
+            }
             return (ok != null && ok) ? success(held ? "已提交审核" : "已发布") : error("该主题不是草稿，无法发布");
         }
         com.chengyinhub.business.domain.vo.TopicBundleSubmitResultVO result =
@@ -1796,6 +1866,9 @@ public class ApiTopicController extends BaseController {
                 && flagForSpotCheck(cid, memberId, templateVerdict.getFlagReason(), recheckText(null, templateTexts),
                     topic.getImgUrl(), topic.getImgArr())) {
             result.markHeldForReview();
+        }
+        if (trustedPublisherAfterPublish(cid, principalMemberId)) {
+            topicPublicationStatusService.refreshCommercialPublicationState(result);
         }
         return AjaxResult.success(result.isPublished() ? "已发布" : "已提交审核", result);
     }
@@ -2228,17 +2301,11 @@ public class ApiTopicController extends BaseController {
     /** j2 F-06:查看者在这些(未结束、公开可见的)场次里有没有报名成功的票;游客(0)一律否。 */
     static boolean signedUpForAnySession(IViewRegistrationService registrations, List<CmsActivity> sessions, Long memberId) {
         if (registrations == null || sessions == null || memberId == null || memberId <= 0) return false;
+        List<Long> sessionIds = new ArrayList<>();
         for (CmsActivity session : sessions) {
-            if (session == null || session.getId() == null) continue;
-            ViewRegistration mine = new ViewRegistration();
-            mine.setOwnerType(2L);
-            mine.setOwnerId(session.getId());
-            mine.setMemberId(memberId);
-            mine.setRegistrationStatus(2);
-            List<ViewRegistration> rows = registrations.selectRegistrationSummaries(mine);
-            if (rows != null && !rows.isEmpty()) return true;
+            if (session != null && session.getId() != null) sessionIds.add(session.getId());
         }
-        return false;
+        return !sessionIds.isEmpty() && registrations.existsRegistrationForOwners(2L, sessionIds, memberId, 2);
     }
 
     @Autowired(required = false)
@@ -2360,15 +2427,24 @@ public class ApiTopicController extends BaseController {
                     || !ownFulfillments.isEmpty();
             int unlockedChapterCount = hasFullStoryAccess ? totalChapterCount : 1;
             topicInfoVO.setTotalChapterCount(totalChapterCount);
+            applySelfPlayStart(topicInfoVO, cmsTopic, memberId, listOmsTicket, listCmsTopicChapter);
             topicInfoVO.setUnlockedChapterCount(unlockedChapterCount);
             topicInfoVO.setStoryLocked(unlockedChapterCount < totalChapterCount);
+            // 站点、模板、承接报名、商家、券都按主题各读一次,不随章节 / 站点 / 报名数增长。
+            // 分支图且不是承接方时一个节点都不下发,不读。
+            Map<Long, List<CmsTopicNode>> nodesByChapter = branchGraphTeaser && ownFulfilledNodeIds.isEmpty()
+                    ? Collections.<Long, List<CmsTopicNode>>emptyMap()
+                    : selectPublicNodes(listCmsTopicChapter);
+            TopicNodeReads nodeReads = loadNodeReads(topicId, nodesByChapter, listCmsTopicChapter,
+                    unlockedChapterCount, branchGraphTeaser ? ownFulfilledNodeIds : null);
             List<TopicChapterVO> chapterVOList = new ArrayList<>();
             for (int chapterIndex = 0; chapterIndex < totalChapterCount; chapterIndex++) {
                 CmsTopicChapter chapter = listCmsTopicChapter.get(chapterIndex);
                 if (chapterIndex >= unlockedChapterCount) {
                     // 未解锁章节只下发「介绍」(名称/简介/时长/里程/封面 + 站点名与坐标),
                     // 剧情块、模板、打卡码、商家、答案一律不给。分支图主题仍然一个节点都不给。
-                    chapterVOList.add(buildLockedChapterTeaser(chapter, branchGraphTeaser));
+                    chapterVOList.add(buildLockedChapterTeaser(chapter, branchGraphTeaser,
+                            nodesOf(nodesByChapter, chapter)));
                     continue;
                 }
                 TopicChapterVO chapterVO = new TopicChapterVO();
@@ -2388,11 +2464,7 @@ public class ApiTopicController extends BaseController {
                     continue;
                 }
 
-                CmsTopicNode cmsTopicNode = new CmsTopicNode();
-                cmsTopicNode.setChapterId(chapter.getId());
-                // 后台「隐藏」(status=0)的节点玩家侧不下发;站数口径(locationCount / nodeCount / play 节点)同为 status=1
-                cmsTopicNode.setStatus(1L);
-                List<CmsTopicNode> listCmsTopicNode = cmsTopicNodeService.selectCmsTopicNodeList(cmsTopicNode);
+                List<CmsTopicNode> listCmsTopicNode = nodesOf(nodesByChapter, chapter);
 
                 List<TopicNodeVO> nodeVOList = new ArrayList<>();
                 for (CmsTopicNode node : listCmsTopicNode) {
@@ -2401,30 +2473,16 @@ public class ApiTopicController extends BaseController {
                     TopicNodeVO nodeVO = new TopicNodeVO();
                     BeanUtils.copyBeanProp(nodeVO, node);
                     if (node.getTemplateId() != null && node.getTemplateId() > 0) {
-                        //查询模版
-                        CmsMemberTemplate memberTemplate = memberTemplateService.selectCmsMemberTemplateById(node.getTemplateId());
-                        nodeVO.setCmsMemberTemplate(com.chengyinhub.business.util.TemplateSecrets.strip(memberTemplate));
-
-                        //查询该模版报名的商家
-                        CmsRegistrationMerchant cmsRegistrationMerchant = new CmsRegistrationMerchant();
-                        cmsRegistrationMerchant.setTopicId(topicId);
-                        cmsRegistrationMerchant.setNodeId(node.getId());
-                        cmsRegistrationMerchant.setTemplateId(node.getTemplateId());
-                        cmsRegistrationMerchant.setStatus(1L);
-                        cmsRegistrationMerchant.setDelFlag(0);
-                        List<CmsRegistrationMerchant> listCmsRegistrationMerchant = cmsRegistrationMerchantService.selectCmsRegistrationMerchantList(cmsRegistrationMerchant);
-                        if (listCmsRegistrationMerchant.size() > 0) {
-                            for (int i = 0; i < listCmsRegistrationMerchant.size(); i++) {
-                                MmsMerchant mmsMerchant = new MmsMerchant();
-                                mmsMerchant = mmsMerchantService.selectMmsMerchantByMemberId(listCmsRegistrationMerchant.get(i).getMemberId());
-                                listCmsRegistrationMerchant.get(i).setMmsMerchant(mmsMerchant);
-                                com.chengyinhub.business.util.TemplateSecrets.strip(listCmsRegistrationMerchant.get(i));
-                                listCmsRegistrationMerchant.get(i).setCmsTemplateLibrary(com.chengyinhub.business.util.TemplateSecrets.strip(memberTemplateService.selectCmsMemberTemplateById(listCmsRegistrationMerchant.get(i).getTemplateId()))); // [防作弊] 主题详情/商家列表不带答案/提示
-                            }
+                        nodeVO.setCmsMemberTemplate(nodeReads.template(node.getTemplateId()));
+                        List<CmsRegistrationMerchant> registrations =
+                                nodeReads.registrations.get(nodeTemplateKey(node.getId(), node.getTemplateId()));
+                        if (registrations != null) {
                             List<PublicMerchantRegistrationVO> publicMerchants = new ArrayList<>();
-                            for (CmsRegistrationMerchant registration : listCmsRegistrationMerchant) {
+                            for (CmsRegistrationMerchant registration : registrations) {
+                                registration.setMmsMerchant(nodeReads.merchants.get(registration.getMemberId()));
                                 // 商家在本节点给出的奖励券:主题介绍要说得出「满50减10」,只给 couponId 说不出
-                                publicMerchants.add(PublicMerchantRegistrationVO.from(registration, resolveCoupon(registration.getCouponId())));
+                                publicMerchants.add(PublicMerchantRegistrationVO.from(
+                                        registration, nodeReads.coupons.get(registration.getCouponId())));
                             }
                             nodeVO.setRegistrationMerchantList(publicMerchants);
                         }
@@ -2485,8 +2543,8 @@ public class ApiTopicController extends BaseController {
             CmsRegistrationMerchant cmsRegistrationMerchant = new CmsRegistrationMerchant();
             cmsRegistrationMerchant.setTopicId(topicId);
             cmsRegistrationMerchant.setStatus(1L);
-            List<CmsRegistrationMerchant> cmsRegistrationMerchantList = cmsRegistrationMerchantService.selectCmsRegistrationMerchantList(cmsRegistrationMerchant);
-            topicInfoVO.setRegistrationMerchantCount(cmsRegistrationMerchantList.size());
+            // K1:只用条数,不取整行。
+            topicInfoVO.setRegistrationMerchantCount(cmsRegistrationMerchantService.countCmsRegistrationMerchantList(cmsRegistrationMerchant));
             // P-21:自由探索的商家是以「承接章节的商家节点」加入的,不写 cms_registration_merchant;
             // 按已上架(status=1)且审核通过的商家节点去重计数,与玩家实际能去的店一致。
             if (Integer.valueOf(ProductType.FREE_EXPLORE).equals(cmsTopic.getProductType())) {
@@ -2529,13 +2587,12 @@ public class ApiTopicController extends BaseController {
             //主题票务
             if (listOmsTicket.size() > 0) {
                 List<PublicTicketVO> publicTickets = new ArrayList<>();
-                for (int i = 0; i < listOmsTicket.size(); i++) {
-                    ViewRegistration viewRegistration = new ViewRegistration();
-                    viewRegistration.setTicketId(listOmsTicket.get(i).getId());
-                    viewRegistration.setRegistrationStatus(2);
-                    List<ViewRegistration> viewRegistrationList = viewRegistrationService.selectRegistrationSummaries(viewRegistration);
+                List<Long> ticketIds = new ArrayList<>();
+                for (OmsTicket ticket : listOmsTicket) ticketIds.add(ticket.getId());
+                Map<Long, Integer> registrationCounts = viewRegistrationService.countRegistrationsByTicketIds(ticketIds, 2);
+                for (OmsTicket ticket : listOmsTicket) {
                     publicTickets.add(PublicTicketVO.fromWithoutRegistrationIdentities(
-                            listOmsTicket.get(i), viewRegistrationList));
+                            ticket, registrationCounts.getOrDefault(ticket.getId(), 0)));
                 }
                 if (Integer.valueOf(ProductType.FREE_EXPLORE).equals(cmsTopic.getProductType())) {
                     omsTicketService.applyActivityShellRemaining(topicId, publicTickets);
@@ -2562,9 +2619,8 @@ public class ApiTopicController extends BaseController {
             CmsRegistrationMerchant registrationMerchant = new CmsRegistrationMerchant();
             registrationMerchant.setTopicId(topicId);
             registrationMerchant.setMemberId(memberId);
-            List<CmsRegistrationMerchant> joinList = cmsRegistrationMerchantService.selectCmsRegistrationMerchantList(registrationMerchant);
             topicInfoVO.setIsRegistrationMerchant(0);
-            if (joinList.size() > 0) {
+            if (cmsRegistrationMerchantService.countCmsRegistrationMerchantList(registrationMerchant) > 0) { // K1:只判存在
                 topicInfoVO.setIsRegistrationMerchant(1);
             }
 
@@ -2579,17 +2635,15 @@ public class ApiTopicController extends BaseController {
                     cmsActivityService.selectPublicCmsActivityList(activityProbe, PublicActivityScope.TOPIC_SHELF);
             List<PublicActivitySummaryVO> activitySummaries = new ArrayList<>();
             if (visibleActivities != null) {
-                Map<Long, String> clubNames = new HashMap<>();
+                Map<Long, String> clubNames = hostClubNames(visibleActivities, cmsTopic);
                 for (CmsActivity activity : visibleActivities) {
                     PublicActivitySummaryVO summary = PublicActivitySummaryVO.from(activity, cmsTopic);
                     summary.setViewerCanReport(PublicActivitySummaryVO.viewerCanReport(activity, memberId));
                     // P-19:场次卡写执行俱乐部(不是主题的内容俱乐部),与报名门卡指向的俱乐部一致
                     Long clubId = activity.getClubId();
                     if (!summary.isSelfHostShell() && clubId != null && clubId > 0) {
-                        summary.setClubName(clubNames.computeIfAbsent(clubId, cid -> {
-                            Club club = clubService.selectClubById(cid);
-                            return club == null ? "" : club.getName();
-                        }));
+                        // 俱乐部查不到写空串;查得到但没有名字保持 null
+                        summary.setClubName(clubNames.containsKey(clubId) ? clubNames.get(clubId) : "");
                     }
                     activitySummaries.add(summary);
                 }
@@ -2642,6 +2696,31 @@ public class ApiTopicController extends BaseController {
     /** 保留 Java 调用方与既有测试的 1 参入口；HTTP 入口使用上方带可选评价上限的签名。 */
     public AjaxResult topicInfo(String id) {
         return topicInfo(id, null, null, null);
+    }
+
+    /** 通行证与「不留联系方式开始」三个字段(docs/api/contactless-start.md)。至多一条查询;读不到通行证按没有处理,不拖垮详情页。 */
+    private void applySelfPlayStart(TopicInfoVO out, CmsTopic topic, Long memberId,
+                                    List<OmsTicket> tickets, List<CmsTopicChapter> chapters) {
+        Date now = new Date();
+        boolean included = false, covered = false;
+        if (platformPassService != null) {
+            try {
+                com.chengyinhub.business.platformpass.PlatformPassService.RouteAccess access =
+                        platformPassService.routeAccess(memberId, topic, now);
+                included = access.included();
+                covered = access.covered();
+            } catch (RuntimeException unavailable) {
+                logger.warn("主题详情通行证覆盖读取失败 topicId={}", topic.getId(), unavailable);
+            }
+        }
+        out.setPlatformPassIncluded(included);
+        out.setPlatformPassCovered(covered);
+        boolean zeroPrice = topic.getSelfPlayPrice() != null && topic.getSelfPlayPrice().signum() == 0;
+        out.setContactlessStart(contactlessStartEnabled && memberId != null && memberId > 0
+                && !Boolean.TRUE.equals(out.getMerchantClosed())
+                && (zeroPrice
+                    ? com.chengyinhub.business.service.support.CommercialTopicPolicy.zeroPriceSelfPlayOpen(topic, tickets, chapters, now)
+                    : covered));
     }
 
     static int resolveTopicCommentLimit(Integer commentLimit, Integer limit, Integer pageSize) {
@@ -2768,6 +2847,8 @@ public class ApiTopicController extends BaseController {
         // 闸在 SQL 里(clubMemberOnlyGate),这里只负责告诉它「看的人是谁」;没登录就是 null。
         cmsTopic.setViewerMemberId(member_id > 0 ? member_id : null);
 
+        // QA-223:拉丁关键词(shanghai / sh / 英文名)补命中条件;要在 startPage 前,见方法注释。
+        if (publicList) cmsTopicService.applyLatinSearch(cmsTopic);
         List<CmsTopic> list;
         startPage();
         list = publicList
@@ -3439,6 +3520,106 @@ public class ApiTopicController extends BaseController {
         }
     }
 
+    /** 主题全部章节的玩家侧节点。后台「隐藏」(status=0)的不下发;站数口径(locationCount / nodeCount / play 节点)同为 status=1。 */
+    private Map<Long, List<CmsTopicNode>> selectPublicNodes(List<CmsTopicChapter> chapters) {
+        List<Long> chapterIds = new ArrayList<>();
+        if (chapters != null) for (CmsTopicChapter chapter : chapters) chapterIds.add(chapter.getId());
+        return cmsTopicNodeService.selectPublicNodesByChapterIds(chapterIds, 1L);
+    }
+
+    private static List<CmsTopicNode> nodesOf(Map<Long, List<CmsTopicNode>> nodesByChapter, CmsTopicChapter chapter) {
+        List<CmsTopicNode> nodes = nodesByChapter.get(chapter.getId());
+        return nodes == null ? Collections.<CmsTopicNode>emptyList() : nodes;
+    }
+
+    /** topicInfo 一次请求里各站点要用到的模板 / 承接报名 / 商家 / 券。 */
+    private static final class TopicNodeReads {
+        private final Map<Long, CmsMemberTemplate> templates = new HashMap<>();
+        private final Map<String, List<CmsRegistrationMerchant>> registrations = new HashMap<>();
+        private Map<Long, MmsMerchant> merchants = Collections.emptyMap();
+        private Map<Long, com.chengyinhub.business.domain.SmsCoupon> coupons = Collections.emptyMap();
+
+        /** 多站共用同一模板时各拿一份副本,出参互不影响(与逐站查库一致)。 */
+        private CmsMemberTemplate template(Long id) {
+            CmsMemberTemplate source = templates.get(id);
+            if (source == null) return null;
+            CmsMemberTemplate copy = new CmsMemberTemplate();
+            BeanUtils.copyBeanProp(copy, source);
+            return copy;
+        }
+    }
+
+    private static String nodeTemplateKey(Long nodeId, Long templateId) {
+        return nodeId + ":" + templateId;
+    }
+
+    /** @param onlyNodeIds 分支图主题只放行的站点;null = 不限 */
+    private TopicNodeReads loadNodeReads(Long topicId, Map<Long, List<CmsTopicNode>> nodesByChapter,
+                                         List<CmsTopicChapter> chapters, int unlockedChapterCount, Set<Long> onlyNodeIds) {
+        TopicNodeReads reads = new TopicNodeReads();
+        Set<Long> templateIds = new java.util.LinkedHashSet<>();
+        Set<String> nodeKeys = new HashSet<>();
+        for (int i = 0; i < unlockedChapterCount; i++) {
+            for (CmsTopicNode node : nodesOf(nodesByChapter, chapters.get(i))) {
+                if (node.getTemplateId() == null || node.getTemplateId() <= 0) continue;
+                if (onlyNodeIds != null && !onlyNodeIds.contains(node.getId())) continue;
+                templateIds.add(node.getTemplateId());
+                nodeKeys.add(nodeTemplateKey(node.getId(), node.getTemplateId()));
+            }
+        }
+        if (templateIds.isEmpty()) return reads;
+        for (CmsMemberTemplate template : memberTemplateService.selectCmsMemberTemplateByIds(new ArrayList<>(templateIds))) {
+            // [防作弊] 主题详情不带答案/提示
+            reads.templates.put(template.getId(), com.chengyinhub.business.util.TemplateSecrets.strip(template));
+        }
+
+        // 本主题已过审的承接报名(id 倒序),按「站点 + 模板」归到各站
+        CmsRegistrationMerchant query = new CmsRegistrationMerchant();
+        query.setTopicId(topicId);
+        query.setStatus(1L);
+        query.setDelFlag(0);
+        Set<Long> merchantMemberIds = new HashSet<>();
+        Set<Long> couponIds = new HashSet<>();
+        for (CmsRegistrationMerchant registration : cmsRegistrationMerchantService.selectCmsRegistrationMerchantList(query)) {
+            String key = nodeTemplateKey(registration.getNodeId(), registration.getTemplateId());
+            if (!nodeKeys.contains(key)) continue;
+            reads.registrations.computeIfAbsent(key, k -> new ArrayList<>()).add(registration);
+            if (registration.getMemberId() != null) merchantMemberIds.add(registration.getMemberId());
+            if (registration.getCouponId() != null && registration.getCouponId() > 0) couponIds.add(registration.getCouponId());
+        }
+        reads.merchants = mmsMerchantService.selectLatestMerchantsByMemberIds(merchantMemberIds);
+        reads.coupons = resolveCoupons(couponIds);
+        return reads;
+    }
+
+    /** 批量版 resolveCoupon;整批读挂了退回逐张读,坏一张券不连累其它券,更不拖垮主题详情。 */
+    private Map<Long, com.chengyinhub.business.domain.SmsCoupon> resolveCoupons(Set<Long> couponIds) {
+        Map<Long, com.chengyinhub.business.domain.SmsCoupon> coupons = new HashMap<>();
+        if (couponIds.isEmpty()) return coupons;
+        try {
+            for (com.chengyinhub.business.domain.SmsCoupon coupon : smsCouponService.selectSmsCouponsByIds(couponIds)) {
+                coupons.put(coupon.getId(), coupon);
+            }
+        } catch (Exception e) {
+            logger.warn("批量读取奖励券失败,退回逐张读取", e);
+            for (Long couponId : couponIds) coupons.put(couponId, resolveCoupon(couponId));
+        }
+        return coupons;
+    }
+
+    /** 场次执行俱乐部名(跳过自玩壳);没有要查的俱乐部时不发 SQL。 */
+    private Map<Long, String> hostClubNames(List<CmsActivity> activities, CmsTopic topic) {
+        Set<Long> clubIds = new java.util.LinkedHashSet<>();
+        for (CmsActivity activity : activities) {
+            Long clubId = activity.getClubId();
+            if (clubId != null && clubId > 0 && !PublicActivitySummaryVO.from(activity, topic).isSelfHostShell()) clubIds.add(clubId);
+        }
+        Map<Long, String> names = new HashMap<>();
+        if (clubIds.isEmpty()) return names;
+        for (Club club : clubService.selectClubsByIds(new ArrayList<>(clubIds))) names.put(club.getId(), club.getName());
+        return names;
+    }
+
     private static boolean stationBefore(TopicNodeVO a, TopicNodeVO b) {
         Long sa = a.getSortId(), sb = b.getSortId();
         if (sa != null && sb != null && !sa.equals(sb)) return sa < sb;
@@ -3447,7 +3628,8 @@ public class ApiTopicController extends BaseController {
         return a.getId() < b.getId();
     }
 
-    private TopicChapterVO buildLockedChapterTeaser(CmsTopicChapter chapter, boolean branchGraphTeaser) {
+    private TopicChapterVO buildLockedChapterTeaser(CmsTopicChapter chapter, boolean branchGraphTeaser,
+                                                    List<CmsTopicNode> chapterNodes) {
         TopicChapterVO vo = new TopicChapterVO();
         vo.setId(chapter.getId());
         vo.setTopicId(chapter.getTopicId());
@@ -3463,23 +3645,18 @@ public class ApiTopicController extends BaseController {
         List<TopicNodeVO> teaserNodes = new ArrayList<>();
         List<CmsTopicNode> nodes = null;
         if (!branchGraphTeaser) {
-            CmsTopicNode query = new CmsTopicNode();
-            query.setChapterId(chapter.getId());
-            query.setStatus(1L);
-            nodes = cmsTopicNodeService.selectCmsTopicNodeList(query);
-            if (nodes != null) {
-                for (CmsTopicNode node : nodes) {
-                    TopicNodeVO nodeVO = new TopicNodeVO();
-                    nodeVO.setId(node.getId());
-                    nodeVO.setName(node.getName());
-                    nodeVO.setAddress(node.getAddress());
-                    nodeVO.setLatitude(node.getLatitude());
-                    nodeVO.setLongitude(node.getLongitude());
-                    nodeVO.setImgUrl(node.getImgUrl());
-                    nodeVO.setSortId(node.getSortId());
-                    nodeVO.setBusinessTime(node.getBusinessTime());
-                    teaserNodes.add(nodeVO);
-                }
+            nodes = chapterNodes;
+            for (CmsTopicNode node : nodes) {
+                TopicNodeVO nodeVO = new TopicNodeVO();
+                nodeVO.setId(node.getId());
+                nodeVO.setName(node.getName());
+                nodeVO.setAddress(node.getAddress());
+                nodeVO.setLatitude(node.getLatitude());
+                nodeVO.setLongitude(node.getLongitude());
+                nodeVO.setImgUrl(node.getImgUrl());
+                nodeVO.setSortId(node.getSortId());
+                nodeVO.setBusinessTime(node.getBusinessTime());
+                teaserNodes.add(nodeVO);
             }
         }
         vo.setNodes(teaserNodes);

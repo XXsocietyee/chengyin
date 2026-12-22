@@ -12,6 +12,9 @@ public interface IClubService
 {
     public Club selectClubById(Long id);
 
+    /** 批量版 selectClubById;查不到或已删的不在结果里。 */
+    public List<Club> selectClubsByIds(List<Long> ids);
+
     /** 事务内锁定仍在营的俱乐部；所有会新建场次/报名/合作的写路径与解散共用此互斥点。 */
     public Club selectClubByIdForUpdate(Long id);
 
@@ -51,6 +54,12 @@ public interface IClubService
 
     /** join_policy 列是否已落库；缺列时所有调用降级为公开直进。 */
     public boolean isJoinPolicySupported();
+
+    /** 批量读加入方式(clubId → 0 公开 / 1 需审批);列不存在或读失败时返回空表,调用方按 0 处理。 */
+    public java.util.Map<Long, Integer> selectJoinPolicies(List<Long> clubIds);
+
+    /** 批量版 {@link #ownerDisplayName(Club)}:clubId → 主理人展示名,一条 SQL 取全部主理人昵称。 */
+    public java.util.Map<Long, String> ownerDisplayNames(List<Club> clubs);
 
     /** 读取加入策略；迁移未落库或值异常一律返回 0（公开直进）。 */
     public int selectJoinPolicy(Long clubId);

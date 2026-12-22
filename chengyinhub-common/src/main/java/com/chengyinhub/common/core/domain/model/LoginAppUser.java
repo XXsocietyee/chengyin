@@ -16,6 +16,12 @@ public class LoginAppUser implements UserDetails
 {
     private static final long serialVersionUID = 1L;
 
+    /** 登录渠道：小程序（/login/code） */
+    public static final String CHANNEL_MINI_PROGRAM = "MINI_PROGRAM";
+
+    /** 登录渠道：iPhone App（手机号 / Apple / 微信开放平台登录端点） */
+    public static final String CHANNEL_IOS_APP = "IOS_APP";
+
     /**
      * 用户ID
      */
@@ -45,6 +51,26 @@ public class LoginAppUser implements UserDetails
      * 会员会话代次。密码、状态或注销语义变化时服务端递增代次，旧会话立即失效。
      */
     private Long sessionEpoch;
+
+    /**
+     * 登录渠道，建会话时由服务端按登录端点写入，不取自客户端；旧会话为空，沿用默认时限。
+     */
+    private String loginChannel;
+
+    /**
+     * 会话建立时间（首次登录）；loginTime 随续期改写，不能当首次登录用。旧会话为空。
+     */
+    private Long firstLoginTime;
+
+    /**
+     * 设备名称（登录时由客户端字段或小程序 UA 推出，已清洗、限长）；旧会话或未提供时为空。
+     */
+    private String deviceName;
+
+    /**
+     * 系统版本，如 "iOS 18.2"；旧会话或未提供时为空。
+     */
+    private String systemVersion;
 
     /**
      * 登录IP地址
@@ -214,6 +240,38 @@ public class LoginAppUser implements UserDetails
 
     public void setSessionEpoch(Long sessionEpoch) {
         this.sessionEpoch = sessionEpoch;
+    }
+
+    public String getLoginChannel() {
+        return loginChannel;
+    }
+
+    public void setLoginChannel(String loginChannel) {
+        this.loginChannel = loginChannel;
+    }
+
+    public Long getFirstLoginTime() {
+        return firstLoginTime;
+    }
+
+    public void setFirstLoginTime(Long firstLoginTime) {
+        this.firstLoginTime = firstLoginTime;
+    }
+
+    public String getDeviceName() {
+        return deviceName;
+    }
+
+    public void setDeviceName(String deviceName) {
+        this.deviceName = deviceName;
+    }
+
+    public String getSystemVersion() {
+        return systemVersion;
+    }
+
+    public void setSystemVersion(String systemVersion) {
+        this.systemVersion = systemVersion;
     }
 
     public AppUser getAppUser() {

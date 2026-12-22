@@ -11,6 +11,7 @@ import com.chengyinhub.common.utils.StringUtils;
 import com.chengyinhub.common.utils.ip.AddressUtils;
 import com.chengyinhub.common.utils.ip.IpUtils;
 import com.chengyinhub.common.utils.uuid.IdUtils;
+import com.chengyinhub.framework.web.service.session.AppSessionDeviceLabels;
 import eu.bitwalker.useragentutils.UserAgent;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -53,11 +54,22 @@ public class AppTokenService
     @Value("${token.app.absoluteTime}")
     private int absoluteTime;
 
+    // iPhone App 会话空闲有效期（分钟）
+    @Value("${token.app.iphone.idleTime:43200}")
+    private int iphoneIdleTime = 43200;
+
+    // iPhone App 会话绝对有效期（分钟）
+    @Value("${token.app.iphone.absoluteTime:259200}")
+    private int iphoneAbsoluteTime = 259200;
+
     protected static final long MILLIS_SECOND = 1000;
 
     protected static final long MILLIS_MINUTE = 60 * MILLIS_SECOND;
 
     private static final Long MILLIS_MINUTE_TEN = 20 * 60 * 1000L;
+
+    /** 同一会话两次续期写入的最小间隔 */
+    private static final long RENEW_INTERVAL_MILLIS = 60 * MILLIS_MINUTE;
 
     @Resource
     private RedisCache redisCache;
@@ -127,6 +139,19 @@ public class AppTokenService
     }
 
     /**
+     * 结束该会员的其他 App/小程序会话，保留 current：同一 token 继续有效，时限不变。
+     */
+    public void endOtherSessions(LoginAppUser current) {
+        // 请求里的是进入时的副本；以 Redis 里的为准，已退出或已撤销的会话不能写回来。
+        LoginAppUser stored = redisCache.getCacheObject(getTokenKey(current.getToken()));
+        if (stored == null || !appSessionRegistryService.endOtherSessions(stored)) {
+            throw new com.chengyinhub.common.exception.ServiceException("登录状态已变更，请重新登录",
+                    com.chengyinhub.common.constant.HttpStatus.UNAUTHORIZED);
+        }
+        current.setSessionEpoch(stored.getSessionEpoch());
+    }
+
+    /**
      * 创建令牌
      *
      * @param loginAppUser 用户信息
@@ -140,12 +165,14 @@ public class AppTokenService
         String token = IdUtils.fastUUID();
         loginAppUser.setToken(token);
         setUserAgent(loginAppUser);
+        setDevice(loginAppUser, ServletUtils.getRequest());
+        loginAppUser.setFirstLoginTime(System.currentTimeMillis());
         long epoch = appSessionRegistryService.currentOrCreateEpoch(loginAppUser.getUserId());
         if (credentialEpoch.longValue() != epoch) {
             throw new com.chengyinhub.common.exception.ServiceException("登录状态已变更，请重新登录");
         }
         loginAppUser.setSessionEpoch(epoch);
-        loginAppUser.setAbsoluteExpireTime(System.currentTimeMillis() + absoluteTime * MILLIS_MINUTE);
+        loginAppUser.setAbsoluteExpireTime(System.currentTimeMillis() + absoluteMinutes(loginAppUser) * MILLIS_MINUTE);
         refreshToken(loginAppUser);
         long registryTtl = loginAppUser.getAbsoluteExpireTime() - System.currentTimeMillis();
         boolean registered = false;
@@ -169,7 +196,7 @@ public class AppTokenService
     }
 
     /**
-     * 验证令牌有效期，相差不足20分钟，自动刷新缓存
+     * 验证令牌有效期；会话有使用即顺延空闲期，每小时最多写一次缓存，且不超过绝对有效期
      *
      * @param loginAppUser
      * @return 当前会话是否仍在绝对有效期内
@@ -181,16 +208,56 @@ public class AppTokenService
             delLoginAppUser(loginAppUser.getToken());
             return false;
         }
-        if (loginAppUser.getSessionEpoch() == null
-                || !appSessionRegistryService.isCurrentEpoch(loginAppUser.getUserId(), loginAppUser.getSessionEpoch())) {
+        if (!isCurrentSession(loginAppUser)) {
             delLoginAppUser(loginAppUser.getToken());
             return false;
         }
         long expireTime = loginAppUser.getExpireTime();
-        if (expireTime - currentTime <= MILLIS_MINUTE_TEN) {
-            refreshToken(loginAppUser);
+        if (expireTime <= currentTime) {
+            delLoginAppUser(loginAppUser.getToken());
+            return false;
+        }
+        // 可顺延的时长即距上次写入的时长；已顶到绝对有效期时为 0，不再写。
+        long extension = idleDeadline(loginAppUser, currentTime) - expireTime;
+        if (extension >= RENEW_INTERVAL_MILLIS
+                || extension > 0 && expireTime - currentTime <= MILLIS_MINUTE_TEN) {
+            // 只覆盖仍存在的会话：并发退出/撤销已删除的会话不能被续期写回来。
+            return writeSession(loginAppUser, currentTime, true);
         }
         return true;
+    }
+
+    /**
+     * 代次是否仍有效。读出会话之后、核对代次之前，endOtherSessions 可能刚把这个会话换到新代次：
+     * 不符时复读，代次变了就用新的再核对，避免误踢保留的会话。
+     */
+    private boolean isCurrentSession(LoginAppUser loginAppUser) {
+        while (loginAppUser.getSessionEpoch() == null
+                || !appSessionRegistryService.isCurrentEpoch(loginAppUser.getUserId(), loginAppUser.getSessionEpoch())) {
+            LoginAppUser stored = redisCache.getCacheObject(getTokenKey(loginAppUser.getToken()));
+            if (stored == null || java.util.Objects.equals(stored.getSessionEpoch(), loginAppUser.getSessionEpoch())) {
+                return false;
+            }
+            loginAppUser.setSessionEpoch(stored.getSessionEpoch());
+        }
+        return true;
+    }
+
+    private long idleDeadline(LoginAppUser loginAppUser, long currentTime) {
+        return Math.min(currentTime + idleMinutes(loginAppUser) * MILLIS_MINUTE,
+                loginAppUser.getAbsoluteExpireTime());
+    }
+
+    private int idleMinutes(LoginAppUser loginAppUser) {
+        return isIphoneSession(loginAppUser) ? iphoneIdleTime : idleTime;
+    }
+
+    private int absoluteMinutes(LoginAppUser loginAppUser) {
+        return isIphoneSession(loginAppUser) ? iphoneAbsoluteTime : absoluteTime;
+    }
+
+    private boolean isIphoneSession(LoginAppUser loginAppUser) {
+        return LoginAppUser.CHANNEL_IOS_APP.equals(loginAppUser.getLoginChannel());
     }
 
     /**
@@ -204,18 +271,29 @@ public class AppTokenService
             delLoginAppUser(loginAppUser.getToken());
             return;
         }
+        writeSession(loginAppUser, currentTime, false);
+    }
+
+    /** @return 会话是否已写入 Redis */
+    private boolean writeSession(LoginAppUser loginAppUser, long currentTime, boolean onlyIfPresent) {
         loginAppUser.setLoginTime(currentTime);
-        loginAppUser.setExpireTime(Math.min(currentTime + idleTime * MILLIS_MINUTE,
-                loginAppUser.getAbsoluteExpireTime()));
+        loginAppUser.setExpireTime(idleDeadline(loginAppUser, currentTime));
         long remainingMillis = loginAppUser.getExpireTime() - currentTime;
         if (remainingMillis <= 0) {
             delLoginAppUser(loginAppUser.getToken());
-            return;
+            return false;
         }
         // 根据uuid将loginUser缓存
         String userKey = getTokenKey(loginAppUser.getToken());
-        redisCache.setCacheObject(userKey, loginAppUser,
-                (int) Math.min(remainingMillis, Integer.MAX_VALUE), TimeUnit.MILLISECONDS);
+        // int 毫秒最多约 24.8 天，装不下 30 天空闲期；超出时改用秒，否则 Redis 会早于 expireTime 过期。
+        boolean fitsMillis = remainingMillis <= Integer.MAX_VALUE;
+        int ttl = (int) (fitsMillis ? remainingMillis : remainingMillis / MILLIS_SECOND);
+        TimeUnit unit = fitsMillis ? TimeUnit.MILLISECONDS : TimeUnit.SECONDS;
+        if (onlyIfPresent) {
+            return Boolean.TRUE.equals(redisCache.setIfPresent(userKey, loginAppUser, ttl, unit));
+        }
+        redisCache.setCacheObject(userKey, loginAppUser, ttl, unit);
+        return true;
     }
 
     /**
@@ -230,6 +308,46 @@ public class AppTokenService
         loginAppUser.setLoginLocation(AddressUtils.getRealAddressByIP(ip));
         loginAppUser.setBrowser(userAgent.getBrowser().getName());
         loginAppUser.setOs(userAgent.getOperatingSystem().getName());
+    }
+
+    /**
+     * 记录登录设备的展示信息：优先取登录请求的可选字段 deviceName / systemVersion（表单字段，或 JSON 登录接口放进的请求属性），
+     * 其次解析小程序 UA。都没有就留空（列表显示为未知设备），旧客户端照常登录。
+     */
+    private void setDevice(LoginAppUser loginAppUser, HttpServletRequest request) {
+        if (request == null) {
+            return;
+        }
+        String deviceName = AppSessionDeviceLabels.cleanDeviceName(AppSessionDeviceLabels.fromRequest(request,
+                AppSessionDeviceLabels.FIELD_DEVICE_NAME, AppSessionDeviceLabels.ATTR_DEVICE_NAME));
+        String version = AppSessionDeviceLabels.cleanVersion(AppSessionDeviceLabels.fromRequest(request,
+                AppSessionDeviceLabels.FIELD_SYSTEM_VERSION, AppSessionDeviceLabels.ATTR_SYSTEM_VERSION));
+        String system = version == null ? null : (isIphoneSession(loginAppUser) ? "iOS " + version : version);
+        String[] fromUserAgent = AppSessionDeviceLabels.fromMiniProgramUserAgent(request.getHeader("User-Agent"));
+        loginAppUser.setDeviceName(deviceName != null ? deviceName : fromUserAgent[0]);
+        loginAppUser.setSystemVersion(system != null ? system : fromUserAgent[1]);
+    }
+
+    /** 读取会话缓存；不存在（已退出、已撤销或已过期）时返回 null。 */
+    public LoginAppUser readSession(String token) {
+        if (StringUtils.isEmpty(token)) {
+            return null;
+        }
+        return redisCache.getCacheObject(getTokenKey(token));
+    }
+
+    /**
+     * 会话建立时间。新会话取 firstLoginTime；本功能上线前建立的会话没有该字段，
+     * 由绝对过期时间减去该渠道的绝对有效期推出（建会话时正是这样算出绝对过期时间的）。
+     */
+    public Long sessionStartedAt(LoginAppUser loginAppUser) {
+        if (loginAppUser.getFirstLoginTime() != null) {
+            return loginAppUser.getFirstLoginTime();
+        }
+        if (loginAppUser.getAbsoluteExpireTime() == null) {
+            return null;
+        }
+        return loginAppUser.getAbsoluteExpireTime() - absoluteMinutes(loginAppUser) * MILLIS_MINUTE;
     }
 
     /**

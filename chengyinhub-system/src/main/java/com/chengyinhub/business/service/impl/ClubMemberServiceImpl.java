@@ -294,6 +294,40 @@ public class ClubMemberServiceImpl implements IClubMemberService
     }
 
     @Override
+    public java.util.Map<Long, Integer> countEffectiveMembersByClub(List<Club> clubs)
+    {
+        java.util.Map<Long, Integer> out = new java.util.HashMap<>();
+        if (clubs == null || clubs.isEmpty()) return out;
+        java.util.List<Long> ids = new java.util.ArrayList<>();
+        for (Club club : clubs) if (club != null && club.getId() != null && !ids.contains(club.getId())) ids.add(club.getId());
+        if (ids.isEmpty()) return out;
+        java.util.Map<Long, Object[]> rows = new java.util.HashMap<>();
+        for (java.util.Map<String, Object> row : clubMemberMapper.countEffectiveByClubs(ids))
+        {
+            Object id = rowValue(row, "club_id");
+            if (id instanceof Number) rows.put(((Number) id).longValue(),
+                    new Object[] { rowValue(row, "member_count"), rowValue(row, "owner_in") });
+        }
+        for (Club club : clubs)
+        {
+            if (club == null || club.getId() == null) continue;
+            Object[] row = rows.get(club.getId());
+            int count = row != null && row[0] instanceof Number ? ((Number) row[0]).intValue() : 0;
+            boolean ownerIn = row != null && row[1] instanceof Number && ((Number) row[1]).intValue() == 1;
+            // 与单条口径一致:主理人没有在册成员行时 +1。批量只统计未删俱乐部(目录/列表本来只含未删的)。
+            if (club.getMemberId() != null && !ownerIn) count += 1;
+            out.put(club.getId(), count);
+        }
+        return out;
+    }
+
+    private static Object rowValue(java.util.Map<String, Object> row, String key)
+    {
+        if (row == null) return null;
+        return row.containsKey(key) ? row.get(key) : row.get(key.toUpperCase(java.util.Locale.ROOT));
+    }
+
+    @Override
     public int insertClubMember(ClubMember clubMember)
     {
         return clubMemberMapper.insertClubMember(clubMember);

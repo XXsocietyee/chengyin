@@ -2,6 +2,7 @@ package com.chengyinhub.business.service.impl;
 
 import com.chengyinhub.business.service.IAppSessionRegistryService;
 import com.chengyinhub.common.constant.CacheConstants;
+import com.chengyinhub.common.core.domain.model.LoginAppUser;
 import com.chengyinhub.common.exception.ServiceException;
 import com.chengyinhub.common.utils.uuid.IdUtils;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -9,11 +10,13 @@ import org.springframework.data.redis.core.SetOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.data.redis.serializer.RedisSerializer;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import jakarta.annotation.Resource;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -39,6 +42,15 @@ public class AppSessionRegistryServiceImpl implements IAppSessionRegistryService
             "if redis.call('exists', KEYS[1]) == 1 then return -1 end "
                     + "local current = redis.call('get', KEYS[2]) "
                     + "if not current then return -2 end return tonumber(current)",
+            Long.class);
+
+    private static final DefaultRedisScript<Long> KEEP_ONE_SESSION_SCRIPT = new DefaultRedisScript<>(
+            "if redis.call('exists', KEYS[1]) == 1 or redis.call('get', KEYS[2]) ~= ARGV[1] then return 0 end "
+                    + "local left = redis.call('pttl', KEYS[3]) "
+                    + "if left <= 0 then return 0 end "
+                    + "redis.call('set', KEYS[2], ARGV[2]) "
+                    + "redis.call('psetex', KEYS[3], left, ARGV[3]) "
+                    + "return 1",
             Long.class);
 
     @Resource
@@ -77,7 +89,10 @@ public class AppSessionRegistryServiceImpl implements IAppSessionRegistryService
         String key = memberTokensKey(memberId);
         SetOperations<Object, Object> tokens = redisTemplate.opsForSet();
         tokens.add(key, token);
-        Boolean expires = redisTemplate.expire(key, ttlMillis, TimeUnit.MILLISECONDS);
+        // 索引由该会员全部会话共用：只延长不缩短，避免 7 天的小程序登录让索引早于 180 天的 App 会话过期。
+        Long currentTtl = redisTemplate.getExpire(key, TimeUnit.MILLISECONDS);
+        long indexTtl = currentTtl == null ? ttlMillis : Math.max(ttlMillis, currentTtl);
+        Boolean expires = redisTemplate.expire(key, indexTtl, TimeUnit.MILLISECONDS);
         if (!Boolean.TRUE.equals(expires))
         {
             tokens.remove(key, token);
@@ -92,6 +107,24 @@ public class AppSessionRegistryServiceImpl implements IAppSessionRegistryService
         {
             redisTemplate.opsForSet().remove(memberTokensKey(memberId), token);
         }
+    }
+
+    @Override
+    public Set<String> listTokens(Long memberId)
+    {
+        Set<Object> members = redisTemplate.opsForSet().members(memberTokensKey(memberId));
+        Set<String> tokens = new java.util.LinkedHashSet<>();
+        if (members != null)
+        {
+            for (Object token : members)
+            {
+                if (token != null)
+                {
+                    tokens.add(token.toString());
+                }
+            }
+        }
+        return tokens;
     }
 
     @Override
@@ -117,6 +150,41 @@ public class AppSessionRegistryServiceImpl implements IAppSessionRegistryService
             redisTemplate.delete(tokenKeys);
         }
         redisTemplate.delete(indexKey);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public boolean endOtherSessions(LoginAppUser session)
+    {
+        Long memberId = session.getUserId();
+        Long epoch = session.getSessionEpoch();
+        if (epoch == null)
+        {
+            return false;
+        }
+        String indexKey = memberTokensKey(memberId);
+        // 先取名单再推进代次：之后新登录的会话属于新代次，不在名单里，不会被误删。
+        Set<Object> tokens = redisTemplate.opsForSet().members(indexKey);
+        session.setSessionEpoch(epoch + 1);
+        byte[] json = ((RedisSerializer<Object>) redisTemplate.getValueSerializer()).serialize(session);
+        Long kept = stringRedisTemplate.execute(KEEP_ONE_SESSION_SCRIPT,
+                Arrays.asList(mutationKey(memberId), epochKey(memberId),
+                        CacheConstants.LOGIN_APP_TOKEN_KEY + session.getToken()),
+                Long.toString(epoch), Long.toString(epoch + 1), new String(json, StandardCharsets.UTF_8));
+        if (!Long.valueOf(1L).equals(kept))
+        {
+            session.setSessionEpoch(epoch);
+            return false;
+        }
+        // 其他会话此刻已全部失效，下面只是清理。
+        List<Object> others = new ArrayList<>(tokens == null ? Collections.emptySet() : tokens);
+        others.remove(session.getToken());
+        if (!others.isEmpty())
+        {
+            redisTemplate.delete(others.stream().map(token -> (Object) (CacheConstants.LOGIN_APP_TOKEN_KEY + token)).toList());
+            redisTemplate.opsForSet().remove(indexKey, others.toArray());
+        }
+        return true;
     }
 
     @Override

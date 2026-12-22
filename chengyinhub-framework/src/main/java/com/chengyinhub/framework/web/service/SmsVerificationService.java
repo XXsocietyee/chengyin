@@ -51,13 +51,14 @@ public class SmsVerificationService
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
         if (StringUtils.isEmpty(phone) || !phone.matches("^1\\d{10}$"))
         {
-            return SendResult.error("手机号格式不正确");
+            return SendResult.error(phone != null && phone.startsWith("+") ? ERROR_INTL_NOT_CONFIGURED : ERROR_INVALID_PHONE,
+                    "手机号格式不正确");
         }
 
         SmsConfiguration configuration = loadConfiguration();
         if (!configuration.isComplete())
         {
-            return SendResult.error("短信服务未配置");
+            return SendResult.error(ERROR_NOT_CONFIGURED, "短信服务未配置");
         }
 
         String owner = UUID.randomUUID().toString();
@@ -66,20 +67,20 @@ public class SmsVerificationService
         if (!Boolean.TRUE.equals(redisCache.setIfAbsent(
                 phoneLimitKey, owner, PHONE_SEND_WINDOW_SECONDS, TimeUnit.SECONDS)))
         {
-            return SendResult.error("发送过于频繁，请稍后再试");
+            return SendResult.error(ERROR_RATE_LIMITED, "发送过于频繁，请稍后再试");
         }
         Long ipCount = redisCache.incrementWithinWindow(
                 ipWindowKey, IP_SEND_WINDOW_SECONDS, TimeUnit.SECONDS);
         if (ipCount == null || ipCount > IP_SEND_WINDOW_LIMIT)
         {
             redisCache.compareAndDelete(phoneLimitKey, owner);
-            return SendResult.error("发送过于频繁，请稍后再试");
+            return SendResult.error(ERROR_RATE_LIMITED, "发送过于频繁，请稍后再试");
         }
 
         Long dailyCount = redisCache.incrementWithinWindow("sms_send_phone_day_" + phone, 1, TimeUnit.DAYS);
         if (dailyCount == null || dailyCount > 10) {
             redisCache.compareAndDelete(phoneLimitKey, owner);
-            return SendResult.error("今日验证码发送次数已达上限，请明天再试");
+            return SendResult.error(ERROR_DAILY_LIMIT, "今日验证码发送次数已达上限，请明天再试");
         }
 
         String code = Integer.toString(CODE_MIN + secureRandom.nextInt(CODE_RANGE));
@@ -97,7 +98,7 @@ public class SmsVerificationService
         if (!sent)
         {
             redisCache.compareAndDelete(phoneLimitKey, owner);
-            return SendResult.error("验证码发送失败");
+            return SendResult.error(ERROR_SEND_FAILED, "验证码发送失败");
         }
 
         redisCache.setCacheObject("sms_" + phone + "_code", code, 5, TimeUnit.MINUTES);
@@ -225,15 +226,36 @@ public class SmsVerificationService
         }
     }
 
+    /** 机器可读错误码：随 AjaxResult 的 errorCode 字段下发，App 据此映射用户可见状态（AuthChannelError.sms）。 */
+    public static final String ERROR_INVALID_PHONE = "SMS_INVALID_PHONE";
+    public static final String ERROR_INTL_NOT_CONFIGURED = "SMS_INTL_NOT_CONFIGURED";
+    public static final String ERROR_NOT_CONFIGURED = "SMS_NOT_CONFIGURED";
+    public static final String ERROR_RATE_LIMITED = "SMS_RATE_LIMITED";
+    public static final String ERROR_DAILY_LIMIT = "SMS_DAILY_LIMIT";
+    public static final String ERROR_SEND_FAILED = "SMS_SEND_FAILED";
+
     public static final class SendResult
     {
         private final boolean success;
         private final String message;
+        private final String errorCode;
 
         private SendResult(boolean success, String message)
         {
+            this(success, null, message);
+        }
+
+        private SendResult(boolean success, String errorCode, String message)
+        {
             this.success = success;
+            this.errorCode = errorCode;
             this.message = message;
+        }
+
+        /** 失败时的机器可读错误码；成功时为 null。 */
+        public String getErrorCode()
+        {
+            return errorCode;
         }
 
         public boolean isSuccess()
@@ -254,6 +276,11 @@ public class SmsVerificationService
         private static SendResult error(String message)
         {
             return new SendResult(false, message);
+        }
+
+        private static SendResult error(String errorCode, String message)
+        {
+            return new SendResult(false, errorCode, message);
         }
     }
 }

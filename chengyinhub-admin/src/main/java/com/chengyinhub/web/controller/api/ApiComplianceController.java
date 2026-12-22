@@ -10,6 +10,7 @@ import com.chengyinhub.common.utils.ip.IpUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,7 +22,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
-/** 用户协议同意/撤回事件，不接收客户端提供的文档版本。 */
+/**
+ * 用户协议同意/撤回事件。只有隐私政策与用户服务协议接收客户端声明的 docVersion(其实际展示的文本版本),
+ * 且必须是 compliance.doc-versions 默认版本或 compliance.accepted-versions 里的版本;缺省=默认版本。
+ * 其余文件忽略 docVersion,一律记默认版本。
+ */
 @RestController
 @Tag(name = "合规留痕")
 @RequestMapping("/api/compliance")
@@ -79,6 +84,10 @@ public class ApiComplianceController extends BaseController {
         if (docVersion == null || !isAllowedScene(docType, scene)) {
             return error("协议类型或场景不合法");
         }
+        docVersion = clientVersion(docType, body);
+        if (docVersion == null) {
+            return unknownVersion();
+        }
         if (!"AGREE".equals(eventType) && !"REVOKE".equals(eventType)) {
             return error("同意事件不合法");
         }
@@ -99,7 +108,11 @@ public class ApiComplianceController extends BaseController {
             if (!StringUtils.isEmpty(scopeType) || scopeId != null) return error("授权范围不合法");
             if ("privacy_policy".equals(docType) && ("roam_location".equals(scene) || "home_city_location".equals(scene))) {
                 String expected = body.containsKey("expectedRequestId") ? value(body,"expectedRequestId") : null;
-                ConsentRecord receipt = "roam_location".equals(scene)
+                // 默认版本走原调用,交付配置下与改动前完全一致;只有额外有效版本才带版本参数。
+                boolean defaultVersion = docVersion.equals(complianceProperties.versionOf(docType));
+                ConsentRecord receipt = !defaultVersion
+                        ? roamLocationConsentService.record(memberId,scene,eventType,requestId,expected,IpUtils.getIpAddr(request),docVersion)
+                        : "roam_location".equals(scene)
                         ? roamLocationConsentService.record(memberId,eventType,requestId,expected,IpUtils.getIpAddr(request))
                         : roamLocationConsentService.record(memberId,scene,eventType,requestId,expected,IpUtils.getIpAddr(request));
                 if (!matchesWrite(receipt, docType, docVersion, scene, null, null, eventType)
@@ -135,6 +148,10 @@ public class ApiComplianceController extends BaseController {
         if (complianceProperties.versionOf(docType) == null || !isAllowedScene(docType, scene)) {
             return error("协议类型或场景不合法");
         }
+        String wantedVersion = clientVersion(docType, body);
+        if (wantedVersion == null) {
+            return unknownVersion();
+        }
         String scopeType = value(body, "scopeType");
         Long scopeId = positiveLong(body, "scopeId");
         ConsentRecord latest;
@@ -144,7 +161,10 @@ public class ApiComplianceController extends BaseController {
                 latest = consentRecordService.latest(memberId, docType, scene, scopeType, scopeId);
             } else {
                 if (!StringUtils.isEmpty(scopeType) || scopeId != null) return error("授权范围不合法");
-                latest = consentRecordService.latest(memberId, docType, scene);
+                // 未配置额外有效版本时只有默认版本,读法与改动前完全一致。
+                latest = complianceProperties.validVersionsOf(docType).size() > 1
+                        ? consentRecordService.latestForVersion(memberId, docType, scene, wantedVersion)
+                        : consentRecordService.latest(memberId, docType, scene);
             }
         } catch (RuntimeException e) {
             return error("授权状态暂不可用");
@@ -153,6 +173,89 @@ public class ApiComplianceController extends BaseController {
             return success();
         }
         return success(consentData(latest));
+    }
+
+    /**
+     * 客户端实际展示的版本:缺省/空 = 默认版本(线上小程序不发);默认或额外有效版本原样采用;
+     * 其他值返回 null(拒绝)。非客户端分版本文件忽略该字段,保持原行为。
+     */
+    private String clientVersion(String docType, Map<String, Object> body) {
+        String current = complianceProperties.versionOf(docType);
+        if (!complianceProperties.isClientVersioned(docType)) return current;
+        String requested = value(body, "docVersion");
+        if (requested.isEmpty()) return current;
+        return complianceProperties.isValidVersion(docType, requested) ? requested : null;
+    }
+
+    private static AjaxResult unknownVersion() {
+        Map<String, Object> data = new HashMap<>();
+        data.put("reason", "DOC_VERSION_UNKNOWN");
+        return AjaxResult.error("协议版本不受支持，请更新后重新阅读", data);
+    }
+
+    @Operation(summary = "本人协议同意记录(app_launch,只读)")
+    @GetMapping("/usage-records")
+    public AjaxResult usageRecords(HttpServletRequest request) {
+        Long memberId = signedInMember();
+        if (memberId == null) {
+            return AjaxResult.error(401, "请先登录");
+        }
+        if (!consentRecordService.usageRecordsEnabled()) {
+            return AjaxResult.error(403, "功能未开放");
+        }
+        String before = request.getParameter("beforeId");
+        long beforeId = 0L;
+        if (before != null) {
+            beforeId = parsePositive(before);
+            if (beforeId <= 0) {
+                return AjaxResult.error(400, "分页游标不合法");
+            }
+        }
+        try {
+            return success(consentRecordService.usageRecordPage(memberId, beforeId));
+        } catch (RuntimeException e) {
+            return error("同意记录暂不可用");
+        }
+    }
+
+    @Operation(summary = "本人一条协议同意记录及当时文档(只读)")
+    @GetMapping("/usage-records/request")
+    public AjaxResult usageRecordOriginal(HttpServletRequest request) {
+        Long memberId = signedInMember();
+        if (memberId == null) {
+            return AjaxResult.error(401, "请先登录");
+        }
+        if (!consentRecordService.usageRecordsEnabled()) {
+            return AjaxResult.error(403, "功能未开放");
+        }
+        String requestId = request.getParameter("requestId");
+        if (StringUtils.isBlank(requestId) || requestId.length() > 64 || requestId.chars().anyMatch(Character::isISOControl)) {
+            return AjaxResult.error(400, "请求标识不合法");
+        }
+        Map<String, Object> view;
+        try {
+            view = consentRecordService.usageRecordOriginal(memberId, requestId);
+        } catch (RuntimeException e) {
+            return error("同意记录暂不可用");
+        }
+        return view == null ? AjaxResult.error(404, "记录不存在") : success(view);
+    }
+
+    private Long signedInMember() {
+        try {
+            Long id = getAppUserId();
+            return id != null && id > 0 ? id : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** 十进制正整数且无前导零;否则 0。 */
+    static long parsePositive(String text) {
+        if (text == null || !text.matches("[1-9][0-9]{0,17}")) {
+            return 0L;
+        }
+        return Long.parseLong(text);
     }
 
     private static Map<String, Object> consentData(ConsentRecord latest) {

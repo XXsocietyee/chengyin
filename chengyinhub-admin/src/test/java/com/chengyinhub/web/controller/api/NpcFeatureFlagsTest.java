@@ -107,20 +107,39 @@ class NpcFeatureFlagsTest {
                         "shopNpcVoiceAvailable", "merchantNpcChat", "merchantDeskProducts",
                         // routes-v11:iOS 我的工单(/api/support/tickets/list|detail)
                         "supportTickets",
+                        // routes-v11:iOS 同意记录(/api/compliance/usage-records)
+                        "usageRecords",
                         // R11 p1 F-7:小程序设置页「发票」与参与详情「自由探索权益」入口读这两个键
                         "userInvoice", "freeExploreBundle",
+                        // 账号关联:App 凭它决定是否显示绑定手机号 / 微信入口,与接口闸同一个配置键
+                        "accountLink",
+                        // 密码登录:App 凭它决定是否显示密码登录与设置密码入口,与接口闸同一个配置键
+                        "passwordSignIn",
                         // P0-14:「关于」页与 AI 生成入口的算法备案号公示位(字符串,未配置为空串)
-                        "aigcFilingNo")),
+                        "aigcFilingNo",
+                        // be-platform L09:MetricKit 诊断上报(AppDiagnosticsFeatureGate)
+                        "appDiagnostics",
+                        // be-clubs:活动回复 / 分享落地页 / 照片墙,默认关
+                        "clubRsvp", "clubCalendarFeed",
+                        // 俱乐部聚会到场签到 / 亲临现场印章 / 勋章(ClubMeetupCheckinFeatureGate)
+                        "clubMeetupCheckin")),
                 new java.util.TreeSet<>(data.keySet()),
                 "下发键集合必须与小程序/App 的受控功能键逐项一致");
         assertFalse(data.containsKey("selfPlay"), "无人读取的假开关不得再下发(X09)");
         assertFalse(data.containsKey("xpBudget"), "无人读取的假开关不得再下发(X09)");
         assertEquals(false, data.get("merchantNpcChat"), "门店主页对话必须默认关闭");
         assertEquals(false, data.get("clubMembership"), "会员收费功能必须默认关闭");
+        assertEquals(false, data.get("accountLink"), "账号关联必须默认关闭");
+        assertEquals(false, data.get("passwordSignIn"), "密码登录必须默认关闭");
         assertEquals(false, data.get("merchantDeskProducts"), "D2:商家工作台商品与履约必须默认关闭");
         assertEquals(false, data.get("supportTickets"), "我的工单读取必须默认关闭");
+        assertEquals(false, data.get("clubMeetupCheckin"), "到场签到必须默认关闭");
+        assertEquals(false, data.get("usageRecords"), "同意记录读取必须默认关闭");
         assertEquals(true, data.get("finishNearbyRoute"), "配置明确为 true 时必须能开启完赛推荐灰度");
         assertEquals("", data.get("aigcFilingNo"), "备案号未配置时下发空串,小程序不显示");
+        assertEquals(false, data.get("appDiagnostics"), "be-platform L09:诊断上报必须默认关闭");
+        assertEquals(false, data.get("clubRsvp"), "be-clubs 活动回复必须默认关闭");
+        assertEquals(false, data.get("clubCalendarFeed"), "be-clubs 日历订阅必须默认关闭");
     }
 
     @Test

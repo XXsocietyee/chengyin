@@ -64,6 +64,19 @@ public class ClubMember extends BaseEntity
     /** 非持久：是否群主(=club.member_id) */
     private Boolean isOwner;
 
+    /**
+     * K1 可选游标分页(只入不出)。两项都不传 = 旧行为(整份名单);传 pageSize 即按
+     * (join_time desc, id desc) 键集分页,下一页游标在响应的 nextCursor。
+     */
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    private Integer pageSize;
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    private String cursor;
+    public Integer getPageSize() { return pageSize; }
+    public void setPageSize(Integer pageSize) { this.pageSize = pageSize; }
+    public String getCursor() { return cursor; }
+    public void setCursor(String cursor) { this.cursor = cursor; }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public Long getClubId() { return clubId; }

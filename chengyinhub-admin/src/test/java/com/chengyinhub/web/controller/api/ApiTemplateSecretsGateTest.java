@@ -992,11 +992,22 @@ class ApiTemplateSecretsGateTest {
         node.setId(302L);
         node.setTemplateId(TPL);
         when(nodeSvc.selectCmsTopicNodeList(any())).thenReturn(Collections.singletonList(node));
+        when(nodeSvc.selectPublicNodesByChapterIds(any(), any())).thenAnswer(invocation -> {
+            java.util.Map<Long, List<CmsTopicNode>> byChapter = new java.util.HashMap<>();
+            for (Long chapterId : invocation.<List<Long>>getArgument(0)) byChapter.put(chapterId, Collections.singletonList(node));
+            return byChapter;
+        });
         // 每次查库模拟独立实体，避免商家附带模板的 strip 意外修改节点模板，制造假绿。
         when(memberTplSvc.selectCmsMemberTemplateById(TPL)).thenAnswer(invocation -> memberTplWithSecrets(OTHER_OWNER));
+        when(memberTplSvc.selectCmsMemberTemplateByIds(any())).thenAnswer(invocation -> {
+            CmsMemberTemplate template = memberTplWithSecrets(OTHER_OWNER);
+            template.setId(TPL);
+            return Collections.singletonList(template);
+        });
 
         CmsRegistrationMerchant merchantRegistration = new CmsRegistrationMerchant();
         merchantRegistration.setMemberId(OTHER_OWNER);
+        merchantRegistration.setNodeId(302L);
         merchantRegistration.setTemplateId(TPL);
         merchantRegistration.setQuestionAnswer("商家暗号答案");
         merchantRegistration.setCorrectAnswer("C");

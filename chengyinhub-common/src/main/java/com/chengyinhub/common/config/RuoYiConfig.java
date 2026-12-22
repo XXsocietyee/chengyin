@@ -24,9 +24,6 @@ public class RuoYiConfig
     /** 上传路径 */
     private static String profile;
 
-    /** 获取地址开关 */
-    private static boolean addressEnabled;
-
     /** 验证码类型 */
     private static String captchaType;
 
@@ -68,16 +65,6 @@ public class RuoYiConfig
     public void setProfile(String profile)
     {
         RuoYiConfig.profile = profile;
-    }
-
-    public static boolean isAddressEnabled()
-    {
-        return addressEnabled;
-    }
-
-    public void setAddressEnabled(boolean addressEnabled)
-    {
-        RuoYiConfig.addressEnabled = addressEnabled;
     }
 
     public static String getCaptchaType() {

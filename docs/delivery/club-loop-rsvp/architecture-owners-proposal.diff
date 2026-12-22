@@ -1,0 +1,54 @@
+diff --git a/ci/architecture/owners.json b/ci/architecture/owners.json
+index a4d2deb..651e2d4 100644
+--- a/ci/architecture/owners.json
++++ b/ci/architecture/owners.json
+@@ -224,6 +224,40 @@
+           "com.chengyinhub.web.controller.api.ApiClubRoleController"
+         ]
+       },
++      {
++        "id": "BC_CLUB_EVENT_API",
++        "module": "chengyinhub-admin",
++        "members": [
++          "com.chengyinhub.web.controller.api.ApiClubEventRsvpController"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.web.controller.api.ApiClubController"
++        ]
++      },
++      {
++        "id": "BC_CLUB_EVENT",
++        "module": "chengyinhub-system",
++        "members": [
++          "com.chengyinhub.business.service.IClubEventRsvpService",
++          "com.chengyinhub.business.service.impl.ClubEventRsvpServiceImpl"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.web.controller.api.ApiClubEventRsvpController"
++        ]
++      },
++      {
++        "id": "BC_CLUB_EVENT_STORAGE",
++        "module": "chengyinhub-system",
++        "members": [
++          "com.chengyinhub.business.mapper.ClubEventRsvpMapper"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.business.service.impl.ClubEventRsvpServiceImpl"
++        ],
++        "allowed_consumers": [
++          "com.chengyinhub.business.service.impl.ClubEventRsvpServiceImpl"
++        ]
++      },
+       {
+         "id": "M_API_MEMBER_ACCOUNT",
+         "module": "chengyinhub-admin",
+@@ -2310,6 +2344,8 @@
+       }
+     ],
+     "allowed_directions": [
++      ["BC_CLUB_EVENT_API", "BC_CLUB_EVENT"],
++      ["BC_CLUB_EVENT", "BC_CLUB_EVENT_STORAGE"],
+       ["M_AUTHOR_WRITE_RECEIPT_API", "M_AUTHOR_WRITE_RECEIPT"],
+       ["M_AUTHOR_WRITE_RECEIPT", "M_AUTHOR_WRITE_RECEIPT_STORAGE"],
+       ["CR_EXTERNAL_GAME_API", "CR_EXTERNAL_GAME"],

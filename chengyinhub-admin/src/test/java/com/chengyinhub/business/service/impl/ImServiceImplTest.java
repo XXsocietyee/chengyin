@@ -774,6 +774,44 @@ class ImServiceImplTest {
         verify(messageMapper, never()).insertImMessage(any(ImMessage.class));
     }
 
+    /** 位置卡带出坐标系:没声明(小程序)= GCJ02,App 声明 WGS84 就原样标注;坐标本身不换算。 */
+    @Test
+    void locationCardStoresTheDeclaredCoordinateSystemWithoutConverting() {
+        ImServiceImpl service = service();
+        stubSendableConversation();
+        when(wxContentSecurityService.checkText(any(), any())).thenReturn(null);
+
+        ArgumentCaptor<ImMessage> cap = forClass(ImMessage.class);
+        service.send(1L, 100L, null, ImMessage.MSG_CARD, "x",
+                "{\"cardType\":\"location\",\"name\":\"外滩源\",\"lat\":31.2,\"lng\":121.4}");
+        service.send(1L, 100L, null, ImMessage.MSG_CARD, "x",
+                "{\"cardType\":\"location\",\"name\":\"Central Park\",\"lat\":40.78,\"lng\":-73.96,\"coordSystem\":\"WGS84\"}");
+        verify(messageMapper, org.mockito.Mockito.times(2)).insertImMessage(cap.capture());
+
+        var unlabelled = com.alibaba.fastjson2.JSON.parseObject(cap.getAllValues().get(0).getExtraJson());
+        assertEquals("GCJ02", unlabelled.getString("coordSystem"));
+        assertEquals(31.2, unlabelled.getDoubleValue("lat"));
+        assertEquals(121.4, unlabelled.getDoubleValue("lng"));
+        var labelled = com.alibaba.fastjson2.JSON.parseObject(cap.getAllValues().get(1).getExtraJson());
+        assertEquals("WGS84", labelled.getString("coordSystem"));
+        assertEquals(40.78, labelled.getDoubleValue("lat"));
+        assertEquals(-73.96, labelled.getDoubleValue("lng"));
+    }
+
+    @Test
+    void locationCardRejectsAnUnknownCoordinateSystem() {
+        ImServiceImpl service = service();
+        stubSendableConversation();
+        when(wxContentSecurityService.checkText(any(), any())).thenReturn(null);
+
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> service.send(1L, 100L, null, ImMessage.MSG_CARD, "x",
+                        "{\"cardType\":\"location\",\"name\":\"某处\",\"lat\":31.2,\"lng\":121.4,\"coordSystem\":\"BD09\"}"));
+
+        assertEquals("位置坐标系不支持", ex.getMessage());
+        verify(messageMapper, never()).insertImMessage(any(ImMessage.class));
+    }
+
     @Test
     void locationCardRebuildsContentForPreview() {
         ImServiceImpl service = service();
@@ -1059,4 +1097,34 @@ class ImServiceImplTest {
         return row;
     }
 
+
+    // K3-1224:超长私信/附加信息/举报理由在落库前拒绝,且不触达 mapper。
+    @Test
+    void oversizedDmContentIsRejectedBeforeInsert() {
+        ImServiceImpl service = service();
+        when(memberMapper.selectByConvAndMember(100L, 1L)).thenReturn(member(1L));
+        String tooLong = "x".repeat(ImServiceImpl.MAX_CONTENT_LENGTH + 1);
+        assertThrows(com.chengyinhub.common.exception.ServiceException.class,
+                () -> service.send(1L, 100L, null, 1, tooLong, null, null));
+        verify(messageMapper, never()).insertImMessage(any());
+    }
+
+    @Test
+    void oversizedDmExtraJsonIsRejectedBeforeInsert() {
+        ImServiceImpl service = service();
+        when(memberMapper.selectByConvAndMember(100L, 1L)).thenReturn(member(1L));
+        String tooLong = "{\"k\":\"" + "x".repeat(ImServiceImpl.MAX_EXTRA_JSON_LENGTH) + "\"}";
+        assertThrows(com.chengyinhub.common.exception.ServiceException.class,
+                () -> service.send(1L, 100L, null, 1, "hi", tooLong, null));
+        verify(messageMapper, never()).insertImMessage(any());
+    }
+
+    @Test
+    void oversizedReportReasonIsRejectedBeforeAudit() {
+        ImServiceImpl service = service();
+        String tooLong = "x".repeat(ImServiceImpl.MAX_REPORT_REASON_LENGTH + 1);
+        assertThrows(com.chengyinhub.common.exception.ServiceException.class,
+                () -> service.report(1L, 5L, tooLong));
+        verify(auditTaskService, never()).reportContent(any(), any(), any(), any());
+    }
 }

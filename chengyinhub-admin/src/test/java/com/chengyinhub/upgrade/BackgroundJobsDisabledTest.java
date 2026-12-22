@@ -8,6 +8,7 @@ import com.chengyinhub.quartz.domain.SysJob;
 import com.chengyinhub.quartz.mapper.SysJobMapper;
 import com.chengyinhub.quartz.service.impl.SysJobServiceImpl;
 import com.chengyinhub.web.job.AccountDeregistrationJob;
+import com.chengyinhub.business.appleauth.AppleTokenService;
 import com.chengyinhub.web.job.MerchantCrmExportJob;
 import com.chengyinhub.web.runner.WithdrawalPiiBackfillRunner;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -69,6 +70,7 @@ class BackgroundJobsDisabledTest {
                 .withBean(ObjectMapper.class, ObjectMapper::new)
                 .withBean(IMerchantCrmExportService.class, () -> mock(IMerchantCrmExportService.class))
                 .withBean(IAccountDeregistrationService.class, () -> mock(IAccountDeregistrationService.class))
+                .withBean(AppleTokenService.class, () -> mock(AppleTokenService.class))
                 .withBean(IUmsMemberWithdrawalService.class, () -> mock(IUmsMemberWithdrawalService.class))
                 .withPropertyValues("spring.quartz.job-store-type=memory",
                         "chengyin.status.feed-file=" + temporary.resolve("status.json"));

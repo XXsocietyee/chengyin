@@ -255,6 +255,40 @@
           and (wx_open_id is null or trim(wx_open_id) = '')
     </update>
 
+    <update id="bindUnionIdIfBlank">
+        update ums_member
+        set union_id = #{unionId}
+        where id = #{id} and status = 1 and del_flag = 0
+          and (union_id is null or union_id = '')
+    </update>
+
+    <update id="bindPhoneIfBlank">
+        update ums_member
+        set phone = #{phone}, update_time = now()
+        where id = #{id} and status = 1 and del_flag = 0
+          and (phone is null or phone = '')
+    </update>
+
+    <update id="retireJoinedMember">
+        update ums_member
+        set phone = null, password = null, wx_open_id = null, app_open_id = null, union_id = null, apple_id = null,
+            del_flag = 2, update_time = now()
+        where id = #{id} and status = 1 and del_flag = 0
+    </update>
+
+    <update id="adoptSignInIdentifiers" parameterType="UmsMember">
+        update ums_member
+        <set>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="wxOpenId != null">wx_open_id = #{wxOpenId},</if>
+            <if test="appOpenId != null">app_open_id = #{appOpenId},</if>
+            <if test="unionId != null">union_id = #{unionId},</if>
+            <if test="appleId != null">apple_id = #{appleId},</if>
+            update_time = now()
+        </set>
+        where id = #{id} and status = 1 and del_flag = 0
+    </update>
+
     <update id="upgradePasswordIfMatches">
         update ums_member
         set password = #{upgradedPassword}
@@ -455,6 +489,11 @@
     <!-- 主页背景图单独读:不进公共 selectUmsMemberVo(那条被几十处与各测试库共用) -->
     <select id="selectHeroBgById" resultType="java.lang.String">
         select hero_bg from ums_member where id = #{id}
+    </select>
+
+    <!-- 年龄记录单独读(AgeGateAspect):不进公共 selectUmsMemberVo;只有年龄段与满 18 当天,不含出生日期。写入口随二期加 -->
+    <select id="selectAgeRecordById" resultType="UmsMember">
+        select id, age_band as ageBand, adult_from as adultFrom from ums_member where id = #{id}
     </select>
 
     <!-- 主页背景图违规:只清背景,不连坐头像 / 作品图 -->
