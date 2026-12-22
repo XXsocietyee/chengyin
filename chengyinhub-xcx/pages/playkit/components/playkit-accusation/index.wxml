@@ -81,8 +81,9 @@
 
   <!-- 内嵌:挂到页面根居中整屏(段落 transform、滚动层遮罩困不住);外观值由 .ac-probe 读出带过去,读不到留在卡里 -->
   <view class="ac-probe" wx:if="{{inline}}" aria-hidden="true"></view>
+  <!-- k--sky 挂在 .ac-cf 自己身上:门户档(cfVars)把弹窗挪到页面根,根上的 k--sky 管不到它(自检 r17-L11 #2) -->
   <root-portal enable="{{!!cfVars}}" wx:if="{{confirmOpen}}">
-  <view class="ac-cf {{cfVars ? 'ac-cf--portal' : (inline ? 'ac-cf--card' : '')}} {{reducedMotion ? 'ac-cf--reduced' : ''}} {{cfOn ? 'is-on' : ''}} {{cfOut ? 'is-out' : ''}}" style="{{cfVars}}" catchtouchmove="noop">
+  <view class="ac-cf {{cfVars ? 'ac-cf--portal' : (inline ? 'ac-cf--card' : '')}} {{reducedMotion ? 'ac-cf--reduced' : ''}} {{cfOn ? 'is-on' : ''}} {{cfOut ? 'is-out' : ''}} {{_sky?'k--sky':''}}" style="{{cfVars}}" catchtouchmove="noop">
     <view class="ac-cf__mask ac-scrim" bindtap="onConfirmCancel" hover-class="none" aria-role="button" aria-label="再想想" style="--ms:{{cfMs}}"></view>
     <view class="ac-cf__panel" change:cmd="{{mo.popCmd}}" cmd="{{cfCmd}}" data-ms="{{cfMs}}" data-rm="{{reducedMotion}}" aria-role="dialog" aria-label="{{confirmText}}">
       <view class="ac-cf__ava" aria-hidden="true">
@@ -91,10 +92,14 @@
       </view>
       <view class="ac-cf__title">{{confirmText}}</view>
       <view class="ac-cf__sub">{{suspects[cur].identity ? suspects[cur].identity + ' · ' : ''}}指认后不能更改</view>
-      <!-- r17 #12 多槽指认:谁之外,再选「怎么做到的 / 为什么」;全选才能确认 -->
+      <!-- r17 #12 多槽指认:谁之外,再选「怎么做到的 / 为什么」;全选才能确认。
+           陈述槽放进定高 scroll-view(高度 = 实测内容与小屏可用高度取小,JS 算好写 rpx):小屏上「确认指认」不被挤出面板;
+           Skyline 不滚 overflow-y:auto,也不认 min()/max(),所以不用 CSS 夹高 -->
+      <scroll-view wx:if="{{slotCount}}" class="ac-sl__box" scroll-y style="height:{{slH}}rpx"><view class="ac-sl__in">
       <view class="ac-sl" wx:for="{{slots}}" wx:key="id" wx:for-item="s" aria-role="radiogroup" aria-label="{{s.label}}"><text>{{s.label}}</text>
         <view class="ac-sl__row"><view wx:for="{{s.options}}" wx:key="id" wx:for-item="o" class="ac-sl__o {{o.on ? 'is-on' : ''}}" data-slot="{{s.id}}" data-option="{{o.id}}" bindtap="onPickSlot" aria-role="radio" aria-checked="{{o.on}}" hover-class="ac__liq--press" hover-stay-time="80">{{o.label}}</view></view>
       </view>
+      </view></scroll-view>
       <view class="ac-cf__btn" bindtap="onConfirmGo" style="{{slotsReady ? '' : 'opacity:.4'}}" aria-disabled="{{!slotsReady}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-big="1" data-rm="{{reducedMotion ? 1 : 0}}" aria-role="button" aria-label="确认指认" hover-class="ac__liq--press" hover-stay-time="80">确认指认</view>
       <view class="ac-cf__text" bindtap="onConfirmCancel" aria-role="button" aria-label="再想想" hover-class="ac__liq--press" hover-stay-time="80">再想想</view>
     </view>

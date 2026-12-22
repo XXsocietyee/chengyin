@@ -563,7 +563,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         CardMintRequest pendingCardMint = null;
         boolean challengeTimedOut = zeroChallengeSession && session.getDeadlineAt() != null && clock.now().after(session.getDeadlineAt());
         String challengeGame = normalizedAction.startsWith("SUBMIT_") ? challengeGame(normalizedAction) : null;
-        boolean challengeObjectiveSubmission = zeroChallengeSession && Arrays.asList("SUBMIT_QA", "SUBMIT_SORT", "SUBMIT_MATCH", "SUBMIT_CLASSIFY", "SUBMIT_HANGMAN").contains(normalizedAction);
+        boolean challengeObjectiveSubmission = zeroChallengeSession && AdvancedActionJudgement.OBJECTIVE_ACTIONS.contains(normalizedAction);
         if (challengeObjectiveSubmission) for (String kind : Arrays.asList("qa", "sort", "match", "classify", "hangman")) {
             JsonNode owned = state.path("zeroChallengeObjectives").path(String.valueOf(memberId)).get(kind);
             if (owned == null) state.remove(kind); else state.set(kind, owned.deepCopy());
@@ -697,7 +697,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         if (zeroChallengeSession && (challengeTimedOut || normalizedAction.startsWith("SUBMIT_") || chosenDecision!=null)) {
             Boolean judged = judgedOutcome(normalizedAction, state);
             Boolean sensor = passedFact(normalizedAction, state);
-            boolean objective = Arrays.asList("SUBMIT_QA", "SUBMIT_SORT", "SUBMIT_MATCH", "SUBMIT_CLASSIFY", "SUBMIT_HANGMAN").contains(normalizedAction);
+            boolean objective = AdvancedActionJudgement.OBJECTIVE_ACTIONS.contains(normalizedAction);
             boolean passed = chosenDecision!=null?"PASS".equals(chosenDecision.path("outcome").asText()):objective ? challengeObjectivesPassed(config, state,selectedChallenge) : Boolean.TRUE.equals(sensor);
             boolean retry = challengeTimedOut || !"SUBMIT_BALL_SHAKE".equals(normalizedAction) && (chosenDecision!=null?"FAIL".equals(chosenDecision.path("outcome").asText()):(Boolean.FALSE.equals(judged) || Boolean.FALSE.equals(sensor)));
             Long hits = !challengeTimedOut && "SUBMIT_BALL_SHAKE".equals(normalizedAction) ? Long.valueOf(state.path("ballShake").path("hits").asLong()) : null;
@@ -4624,7 +4624,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         AccusationOutcomePolicy.Verdict verdict = AccusationOutcomePolicy.judge(
                 state.path("qa").path("lastOptionId").asText(""),
                 AccusationTemplateSupport.correctSuspectId(qa),
-                // r17 #12:追加陈述槽的对错已由 SUBMIT_ACCUSATION 判进 qa.lastCorrect;无槽配置恒 true
+                // r17 #12:追加陈述槽的对错已由 SUBMIT_ACCUSATION 判进 qa.lastCorrect;无槽配置恒 true。
+                // 老客户端 SUBMIT_QA 只交「谁」时 lastCorrect = 「谁」对不对,即旧口径(向后兼容)。
                 !AccusationTemplateSupport.hasSlots(config) || state.path("qa").path("lastCorrect").asBoolean(false),
                 AccusationOutcomePolicy.earlyAccuse(config),
                 accusationGateSatisfied(memberId, session), remaining);

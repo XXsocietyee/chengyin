@@ -2850,5 +2850,35 @@
     "selector": "@keyframes r-floatUp > 100%",
     "decl": "transform: translateY(0)",
     "reason": "r17 L09 自检:删死代码。@keyframes r-floatUp 全仓库无任何 animation 引用(业主 2026-12-02 已移除漫游入场动画,本组是遗留);两种渲染都不引用,删掉计算值不变。腾出 keyframes 棘轮一格给 L09 提示入口脉动,上限 102 不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__box",
+    "decl": "align-self: stretch",
+    "reason": "r17 L11 自检新增元素(确认层陈述槽定高 scroll-view / 胶囊描边写明颜色):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明;描边色与 .ac-cf__ghost 胶囊同一 rgba(--lk-ink-rgb, .2)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__box",
+    "decl": "width: 100%",
+    "reason": "r17 L11 自检新增元素(确认层陈述槽定高 scroll-view / 胶囊描边写明颜色):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明;描边色与 .ac-cf__ghost 胶囊同一 rgba(--lk-ink-rgb, .2)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__in",
+    "decl": "width: 100%",
+    "reason": "r17 L11 自检新增元素(确认层陈述槽定高 scroll-view / 胶囊描边写明颜色):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明;描边色与 .ac-cf__ghost 胶囊同一 rgba(--lk-ink-rgb, .2)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__in",
+    "decl": "padding-bottom: 4rpx",
+    "reason": "r17 L11 自检新增元素(确认层陈述槽定高 scroll-view / 胶囊描边写明颜色):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明;描边色与 .ac-cf__ghost 胶囊同一 rgba(--lk-ink-rgb, .2)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__o",
+    "decl": "border: 2rpx solid rgba(var(--lk-ink-rgb, 255, 255, 255), .2)",
+    "reason": "r17 L11 自检新增元素(确认层陈述槽定高 scroll-view / 胶囊描边写明颜色):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明;描边色与 .ac-cf__ghost 胶囊同一 rgba(--lk-ink-rgb, .2)"
   }
 ]

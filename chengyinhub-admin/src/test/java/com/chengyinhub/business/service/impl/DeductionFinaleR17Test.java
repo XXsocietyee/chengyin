@@ -104,9 +104,31 @@ class DeductionFinaleR17Test {
         assertEquals(1, before.path("qa").path("attempts").asInt());
     }
 
-    @Test void plainQaSubmitCannotBypassTheSlots() throws Exception {
-        assertThrows(IllegalArgumentException.class, () -> judge().evaluate(Action.SUBMIT_QA,
-                new Input(read(ACCUSE), json.createObjectNode(), Map.of("optionId", "o2"), 0, 7L)));
+    @Test void oldClientPlainAnswerIsStillAcceptedOnSlottedStation() throws Exception {
+        // 自检 #3:线上小程序 / chein-app main 只交「谁」,加了槽的站也必须照旧收、照旧判
+        JsonNode config = read(ACCUSE);
+        Plan right = judge().evaluate(Action.SUBMIT_QA, new Input(config, json.createObjectNode(), Map.of("optionId", "o2"), 0, 7L));
+        assertTrue(right.state().path("qa").path("passed").asBoolean(), "老客户端选对人 = 旧口径通过");
+        assertTrue(right.state().path("qa").path("lastCorrect").asBoolean());
+
+        // 先用新客户端交错一次(留下 lastSlots / closeHint),再用老客户端交:回执不残留新口径字段
+        Plan wrong = judge().evaluate(Action.SUBMIT_ACCUSATION, new Input(config, json.createObjectNode(),
+                Map.of("suspectId", "o2", "slots", Map.of("how", "h2", "why", "w2")), 0, 7L));
+        assertTrue(wrong.state().path("qa").has(CloseHintSupport.STATE_FIELD), "前置:新口径留下了 closeHint");
+        assertFalse(wrong.state().path("qa").path("lastCorrect").asBoolean());
+        Plan legacy = judge().evaluate(Action.SUBMIT_QA, new Input(config, wrong.state().deepCopy(), Map.of("optionId", "o1"), 0, 7L));
+        assertFalse(legacy.state().path("qa").path("lastCorrect").asBoolean(), "选错人照旧判错");
+        assertFalse(legacy.state().path("qa").has("lastSlots"));
+        assertFalse(legacy.state().path("qa").has(CloseHintSupport.STATE_FIELD));
+        assertEquals(2, legacy.state().path("qa").path("attempts").asInt(), "同一次数口径");
+    }
+
+    @Test void accusationCountsAsTheQaObjectiveInChallenges() {
+        // 自检:归零挑战按 OBJECTIVE_ACTIONS 隔离题态 / 判题组,多槽指认与 SUBMIT_QA 同列
+        assertTrue(AdvancedActionJudgement.OBJECTIVE_ACTIONS.contains("SUBMIT_ACCUSATION"));
+        assertTrue(AdvancedActionJudgement.OBJECTIVE_ACTIONS.contains("SUBMIT_QA"));
+        assertEquals(Boolean.FALSE, AdvancedActionJudgement.judgedOutcome("SUBMIT_ACCUSATION",
+                (ObjectNode) json.createObjectNode().set("qa", json.createObjectNode().put("lastCorrect", false))));
     }
 
     @Test void legacyAccusationWithoutSlotsKeepsSubmitQa() throws Exception {
