@@ -46,7 +46,8 @@ CREATE TABLE IF NOT EXISTS club_event_share_link (
   revoked_at DATETIME DEFAULT NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uk_club_event_share_token (token),
-  UNIQUE KEY uk_club_event_share_owner (activity_id, created_by_member_id)
+  UNIQUE KEY uk_club_event_share_owner (activity_id, created_by_member_id),
+  KEY idx_club_event_share_creator (created_by_member_id) COMMENT '注销按创建人删除'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='俱乐部活动分享链接(免登录落地页)';
 
 CREATE TABLE IF NOT EXISTS club_event_photo (
@@ -63,6 +64,7 @@ CREATE TABLE IF NOT EXISTS club_event_photo (
   UNIQUE KEY uk_club_event_photo_media (media_asset_id),
   KEY idx_club_event_photo_wall (activity_id, state, id),
   KEY idx_club_event_photo_member (member_id, activity_id),
+  KEY idx_club_event_photo_hider (hidden_by_member_id) COMMENT '注销时清空隐藏人',
   CONSTRAINT chk_club_event_photo_state CHECK (state IN ('VISIBLE','HIDDEN','DELETED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='俱乐部活动照片墙(引用已审核媒体)';
 

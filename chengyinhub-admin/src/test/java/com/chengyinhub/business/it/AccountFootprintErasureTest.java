@@ -84,6 +84,16 @@ public class AccountFootprintErasureTest extends AccountFootprintErasureScenario
                     + "mime_type varchar(100) not null,byte_size bigint not null,alt_text varchar(500),content_hash char(64) not null,"
                     + "upload_state varchar(16) not null,review_state varchar(16) not null,retention_state varchar(16) not null,"
                     + "delete_after datetime,create_time datetime not null,update_time datetime not null)",
+            "club_event_rsvp(" + ID + "activity_id bigint not null,club_id bigint not null,member_id bigint,response varchar(16) not null,"
+                    + "source varchar(8) default 'APP' not null,guest_key char(64),create_time datetime not null,update_time datetime not null,"
+                    + "check (member_id is null or guest_key is null))",
+            "club_event_share_link(" + ID + "activity_id bigint not null,token varchar(32) not null unique,created_by_member_id bigint not null,"
+                    + "create_time datetime not null,revoked_at datetime)",
+            "club_event_photo(" + ID + "activity_id bigint not null,club_id bigint not null,member_id bigint not null,"
+                    + "media_asset_id bigint not null unique,state varchar(12) default 'VISIBLE' not null,hidden_by_member_id bigint,"
+                    + "create_time datetime not null,update_time datetime not null)",
+            "club_calendar_feed(" + ID + "member_id bigint not null,club_key bigint default 0 not null,token_hash char(64) not null unique,"
+                    + "create_time datetime not null,revoked_at datetime,last_fetched_at datetime)",
             "account_media_erasure(" + ID + "member_id bigint not null,object_key varchar(255) not null,source varchar(128) not null,"
                     + "upload_receipt_proven tinyint default 0 not null,"
                     + "state varchar(16) not null,keep_reason varchar(32),asset_prior_state varchar(16),claim_token varchar(32),"

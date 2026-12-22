@@ -199,4 +199,23 @@
         set state = 'HIDDEN', hidden_by_member_id = #{actorId}, update_time = #{now}
         where id = #{id} and activity_id = #{activityId} and state = 'VISIBLE'
     </update>
+
+    <!-- ==== 注销(AccountFootprintEraser):每张表一条,只按会员列 ==== -->
+    <delete id="eraseRsvpsByMember">
+        delete from club_event_rsvp where member_id = #{memberId}
+    </delete>
+
+    <delete id="eraseShareLinksByMember">
+        delete from club_event_share_link where created_by_member_id = #{memberId}
+    </delete>
+
+    <!-- 照片文件由 AccountMediaErasureService.collect 经 app_media_asset 排队删除;这里只删引用行 -->
+    <delete id="erasePhotosByMember">
+        delete from club_event_photo where member_id = #{memberId}
+    </delete>
+
+    <!-- 别人的照片被本人隐藏过:行保留(仍隐藏),只忘掉是谁隐藏的 -->
+    <update id="forgetPhotoHiderByMember">
+        update club_event_photo set hidden_by_member_id = null where hidden_by_member_id = #{memberId}
+    </update>
 </mapper>

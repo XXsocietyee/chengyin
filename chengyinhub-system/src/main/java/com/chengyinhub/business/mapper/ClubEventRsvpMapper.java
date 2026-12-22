@@ -66,4 +66,14 @@ public interface ClubEventRsvpMapper {
     /** 主理人隐藏:WHERE 带 activity_id,调用方已校验治理权。 */
     int hidePhoto(@Param("id") Long id, @Param("activityId") Long activityId, @Param("actorId") Long actorId,
                   @Param("now") Date now);
+
+    // ---- 注销(AccountFootprintEraser) ----
+
+    int eraseRsvpsByMember(@Param("memberId") Long memberId);
+
+    int eraseShareLinksByMember(@Param("memberId") Long memberId);
+
+    int erasePhotosByMember(@Param("memberId") Long memberId);
+
+    int forgetPhotoHiderByMember(@Param("memberId") Long memberId);
 }

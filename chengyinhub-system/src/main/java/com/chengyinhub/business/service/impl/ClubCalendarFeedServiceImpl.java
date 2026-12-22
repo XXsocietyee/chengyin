@@ -146,7 +146,8 @@ public class ClubCalendarFeedServiceImpl implements IClubCalendarFeedService {
         if (t.endsWith(".ics")) t = t.substring(0, t.length() - 4);
         if (!TOKEN.matcher(t).matches()) throw fail(HttpStatus.NOT_FOUND, "FEED_NOT_FOUND", "订阅已失效");
         ClubCalendarFeed feed = mapper.selectFeedByHash(sha256(t));
-        if (feed == null || feed.getRevokedAt() != null) {
+        // 订阅人已注销(注销会删订阅行;冷静期结束到清理之间、或旧数据残留时也按失效处理)
+        if (feed == null || feed.getRevokedAt() != null || Boolean.TRUE.equals(feed.getSubscriberGone())) {
             throw fail(HttpStatus.NOT_FOUND, "FEED_NOT_FOUND", "订阅已失效");
         }
         Long memberId = feed.getMemberId();

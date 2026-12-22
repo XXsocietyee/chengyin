@@ -154,6 +154,17 @@ class ClubCalendarFeedServiceImplTest {
     }
 
     @Test
+    void feedOfADeregisteredSubscriberIsNotFound() {
+        String token = "g".repeat(32);
+        ClubCalendarFeed gone = feed(token, 0L);
+        gone.setSubscriberGone(true);
+        when(mapper.selectFeedByHash(ClubCalendarFeedServiceImpl.sha256(token))).thenReturn(gone);
+        assertEquals("FEED_NOT_FOUND", reason(assertThrows(ServiceException.class, () -> service.feed(token + ".ics"))));
+        verify(mapper, never()).selectCalendarEvents(anyLong(), anyLong(), any(), any(), any(), anyBoolean(),
+                anyBoolean(), anyInt());
+    }
+
+    @Test
     void clubFeedStopsWhenTheSubscriberCanNoLongerSeeTheClub() {
         String token = "c".repeat(32);
         when(mapper.selectFeedByHash(ClubCalendarFeedServiceImpl.sha256(token))).thenReturn(feed(token, CLUB));

@@ -37,4 +37,7 @@ public interface ClubCalendarFeedMapper {
                                                    @Param("newestFirst") boolean newestFirst,
                                                    @Param("withPhotos") boolean withPhotos,
                                                    @Param("limit") int limit);
+
+    /** 注销:订阅人的全部订阅源整行删除(AccountFootprintEraser)。 */
+    int eraseFeedsByMember(@Param("memberId") Long memberId);
 }

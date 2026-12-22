@@ -11,6 +11,8 @@ public class ClubCalendarFeed {
     private Date createTime;
     private Date revokedAt;
     private Date lastFetchedAt;
+    /** 只在按 token 读取时填:订阅人已注销(del_flag=2)或会员行已不存在。 */
+    private Boolean subscriberGone;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -26,4 +28,6 @@ public class ClubCalendarFeed {
     public void setRevokedAt(Date revokedAt) { this.revokedAt = revokedAt; }
     public Date getLastFetchedAt() { return lastFetchedAt; }
     public void setLastFetchedAt(Date lastFetchedAt) { this.lastFetchedAt = lastFetchedAt; }
+    public Boolean getSubscriberGone() { return subscriberGone; }
+    public void setSubscriberGone(Boolean subscriberGone) { this.subscriberGone = subscriberGone; }
 }

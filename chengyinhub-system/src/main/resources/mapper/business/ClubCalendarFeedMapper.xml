@@ -10,12 +10,15 @@
         <result property="createTime" column="create_time"/>
         <result property="revokedAt" column="revoked_at"/>
         <result property="lastFetchedAt" column="last_fetched_at"/>
+        <result property="subscriberGone" column="subscriber_gone"/>
     </resultMap>
 
     <select id="selectFeedByHash" resultMap="FeedResult">
-        select id, member_id, club_key, token_hash, create_time, revoked_at, last_fetched_at
-        from club_calendar_feed
-        where token_hash = #{tokenHash}
+        select f.id, f.member_id, f.club_key, f.token_hash, f.create_time, f.revoked_at, f.last_fetched_at,
+               case when m.id is null or m.del_flag = 2 then 1 else 0 end as subscriber_gone
+        from club_calendar_feed f
+        left join ums_member m on m.id = f.member_id
+        where f.token_hash = #{tokenHash}
     </select>
 
     <select id="selectFeedByScope" resultMap="FeedResult">
@@ -107,4 +110,9 @@
         </choose>
         limit #{limit}
     </select>
+
+    <!-- 注销:订阅人的全部订阅源整行删除(AccountFootprintEraser) -->
+    <delete id="eraseFeedsByMember">
+        delete from club_calendar_feed where member_id = #{memberId}
+    </delete>
 </mapper>

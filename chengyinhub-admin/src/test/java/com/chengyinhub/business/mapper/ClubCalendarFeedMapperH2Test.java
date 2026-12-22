@@ -22,6 +22,8 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 /** be-clubs 日历条目 SQL 跑真库(H2 MySQL 模式):我的俱乐部 + 我回复过的公开活动,同月历可见口径。 */
 class ClubCalendarFeedMapperH2Test {
@@ -69,7 +71,10 @@ class ClubCalendarFeedMapperH2Test {
                     + "club_key bigint, token_hash char(64), create_time timestamp, revoked_at timestamp, "
                     + "last_fetched_at timestamp)");
             st.execute("insert into club_calendar_feed(member_id, club_key, token_hash, create_time) values "
-                    + "(7, 0, 'h7', '2028-01-01 00:00:00')");
+                    + "(7, 0, 'h7', '2028-01-01 00:00:00'), (8, 0, 'h8', '2028-01-01 00:00:00'), "
+                    + "(6, 0, 'h6', '2028-01-01 00:00:00')");
+            st.execute("create table ums_member(id bigint primary key, del_flag int)");
+            st.execute("insert into ums_member values (7, 0), (8, 2)"); // 6 = 会员行已不存在
 
             // 俱乐部:1 我是成员(成员专属) · 2 公开、我不是成员 · 3 成员专属、我不是成员 · 4 我是主理人
             st.execute("insert into club values (1, 9, '我在的', 0, 0), (2, 9, '公开的', 0, 1), (3, 9, '别人的私域', 0, 0), "
@@ -142,5 +147,20 @@ class ClubCalendarFeedMapperH2Test {
         Long id = mapper.selectFeedByHash("h7").getId();
         assertEquals(1, mapper.touchFeed(id, at("2028-02-01 10:00:00"), at("2028-02-01 09:00:00")));
         assertEquals(0, mapper.touchFeed(id, at("2028-02-01 10:30:00"), at("2028-02-01 09:30:00")), "一小时内不重复回写");
+    }
+
+    @Test
+    void tokenLookupTellsWhetherTheSubscriberIsGone() {
+        assertEquals(Boolean.FALSE, mapper.selectFeedByHash("h7").getSubscriberGone());
+        assertEquals(Boolean.TRUE, mapper.selectFeedByHash("h8").getSubscriberGone(), "已注销 del_flag=2");
+        assertEquals(Boolean.TRUE, mapper.selectFeedByHash("h6").getSubscriberGone(), "会员行已不存在");
+    }
+
+    @Test
+    void erasingAMemberDeletesOnlyTheirFeeds() {
+        assertEquals(1, mapper.eraseFeedsByMember(8L));
+        assertNull(mapper.selectFeedByHash("h8"));
+        assertNotNull(mapper.selectFeedByHash("h7"));
+        assertEquals(0, mapper.eraseFeedsByMember(8L), "可重复执行");
     }
 }

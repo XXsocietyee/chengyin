@@ -66,6 +66,10 @@ abstract class AccountFootprintErasureScenarios {
             DELETED.put(table, "member_id");
         }
         DELETED.put("content_draft", "owner_member_id");
+        DELETED.put("club_event_rsvp", "member_id");
+        DELETED.put("club_event_share_link", "created_by_member_id");
+        DELETED.put("club_event_photo", "member_id");
+        DELETED.put("club_calendar_feed", "member_id");
 
         SCRUBBED.put("orient_task_attempt", List.of("pic_url", "report_coord_sys", "wgs84_lng", "wgs84_lat", "distance_m"));
         SCRUBBED.put("game_task_submission", List.of("evidence_json"));
@@ -88,6 +92,8 @@ abstract class AccountFootprintErasureScenarios {
         VALUES.put("game_task_submission", Map.of("evidence_json", "{\"text\":\"fixture\"}", "status", "APPROVED"));
         VALUES.put("roam_hangout", Map.of("status", 1));
         VALUES.put("npc_asr_intent", Map.of("state", "RECEIVED")); // ck_npc_asr_state
+        VALUES.put("club_event_rsvp", Map.of("response", "GOING", "source", "APP")); // chk_club_event_rsvp_*
+        VALUES.put("club_event_photo", Map.of("state", "VISIBLE"));
     }
 
     final AtomicLong sequence = new AtomicLong(10_000);
@@ -290,6 +296,34 @@ abstract class AccountFootprintErasureScenarios {
 
         assertEquals(1, count("player_node_progress", "member_id", A));
         assertNull(db.queryForObject("select longitude from player_node_progress where member_id=?", String.class, A));
+    }
+
+    @Test
+    void clubPhotosTheMemberHidStayHiddenButNoLongerSayWhoHidThem() throws Exception {
+        member(A);
+        member(B);
+        long photo = insert("club_event_photo", values("member_id", B, "state", "HIDDEN", "hidden_by_member_id", A));
+
+        deregister(A);
+
+        Map<String, Object> row = db.queryForMap("select member_id,state,hidden_by_member_id from club_event_photo where id=?", photo);
+        assertEquals(B, ((Number) row.get("member_id")).longValue(), "B 的照片整行保留");
+        assertEquals("HIDDEN", row.get("state"), "隐藏状态不变,注销不能让照片重新公开");
+        assertNull(row.get("hidden_by_member_id"));
+    }
+
+    @Test
+    void clubPhotoFilesAreQueuedForDeletionWithTheMembersUploads() throws Exception {
+        member(A);
+        long asset = insert("app_media_asset", values("member_id", A, "object_key", "app/club-photo-" + A + ".jpg",
+                "media_type", "IMAGE", "review_state", "APPROVED", "owner_type", "APP", "storage_type", "OSS"));
+        insert("club_event_photo", values("member_id", A, "media_asset_id", asset, "state", "VISIBLE"));
+
+        deregister(A);
+
+        assertEquals(0, count("club_event_photo", "member_id", A));
+        assertEquals(1, db.queryForObject("select count(*) from account_media_erasure where member_id=? and object_key=?",
+                Integer.class, A, "app/club-photo-" + A + ".jpg"), "照片墙引用删掉之前,文件已进删除队列");
     }
 
     @Test
