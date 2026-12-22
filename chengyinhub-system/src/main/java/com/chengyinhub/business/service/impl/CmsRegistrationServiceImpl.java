@@ -1163,7 +1163,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
     }
 
     /** 「可玩至」的日期:到期落在上海零点 = 能玩的最后一天是前一天(与小程序 passWindow 同口径)。 */
-    static String selfPlayLastDayText(Date validTo) {
+    public static String selfPlayLastDayText(Date validTo) {
         if (validTo == null) return null;
         java.time.ZoneId shanghai = java.time.ZoneId.of("Asia/Shanghai");
         java.time.ZonedDateTime at = validTo.toInstant().atZone(shanghai);

@@ -44,6 +44,8 @@ class TopicUpdateUserStatusToggleContractTest {
     private ICmsTopicService topicService;
     private IQuotaService quotaService;
     private com.chengyinhub.business.access.club.IClubAccessService clubAccessService;
+    private final com.chengyinhub.business.service.support.RouteTicketNoticeService routeTicketNotices =
+            mock(com.chengyinhub.business.service.support.RouteTicketNoticeService.class);
 
     @BeforeEach
     void setUp() {
@@ -54,6 +56,7 @@ class TopicUpdateUserStatusToggleContractTest {
         doReturn(ME).when(controller).getAppUserId();
         ReflectionTestUtils.setField(controller, "cmsTopicService", topicService);
         ReflectionTestUtils.setField(controller, "quotaService", quotaService);
+        ReflectionTestUtils.setField(controller, "routeTicketNotices", routeTicketNotices);
         ReflectionTestUtils.setField(controller, "clubAccessService", clubAccessService);
         // 额度闸放行:原样执行写动作
         doAnswer(inv -> ((java.util.function.Supplier<?>) inv.getArgument(2)).get())
@@ -89,6 +92,7 @@ class TopicUpdateUserStatusToggleContractTest {
 
         assertEquals("下架成功", String.valueOf(r.get(AjaxResult.MSG_TAG)));
         assertEquals(Integer.valueOf(0), writtenUserStatus(), "已上架 → 翻转成下架");
+        org.mockito.Mockito.verify(routeTicketNotices).delisted(TOPIC);
     }
 
     @Test
@@ -99,6 +103,7 @@ class TopicUpdateUserStatusToggleContractTest {
 
         assertEquals("上架成功", String.valueOf(r.get(AjaxResult.MSG_TAG)));
         assertEquals(Integer.valueOf(1), writtenUserStatus(), "未上架 → 翻转成上架");
+        org.mockito.Mockito.verifyNoInteractions(routeTicketNotices);
     }
 
     /** 归属闸:不是本人一律拒,且一个字段都不许写(IDOR)。 */
