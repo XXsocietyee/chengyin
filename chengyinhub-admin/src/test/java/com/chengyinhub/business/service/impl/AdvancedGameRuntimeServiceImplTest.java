@@ -1067,7 +1067,8 @@ class AdvancedGameRuntimeServiceImplTest {
         team.setOwnerType(GameRuntimeSession.OWNER_TEAM); team.setOwnerId(88L);
         when(sessionMapper.selectAccessibleById(eq(51L), any())).thenReturn(team);
         java.util.List<String> looked = new java.util.ArrayList<>();
-        when(attemptMapper.selectByIdempotencyKey(any())).thenAnswer(call -> { looked.add(call.getArgument(0)); return null; });
+        // round-2:先探一次旧键(升级前的回执),再查按成员分的新键;这里只看新键。
+        when(attemptMapper.selectByIdempotencyKey(any())).thenAnswer(call -> { String k = call.getArgument(0); if (k.startsWith("theme:")) looked.add(k); return null; });
         assertThrows(ServiceException.class, () -> service.act(MEMBER_ID, 51L, 7, "same-key", "DRAW", Collections.emptyMap()));
         assertThrows(ServiceException.class, () -> service.act(MEMBER_ID + 1, 51L, 7, "same-key", "DRAW", Collections.emptyMap()));
         assertEquals(2, looked.size());
@@ -1087,6 +1088,41 @@ class AdvancedGameRuntimeServiceImplTest {
                 () -> service.act(MEMBER_ID, 51L, 0, "legacy-key", "DRAW", Collections.emptyMap()));
         assertEquals(Integer.valueOf(HttpStatus.CONFLICT), error.getCode());
         assertNotNull(((Map<?, ?>) error.getData()).get("view"), "409 带最新视图,客户端可自愈");
+    }
+
+    @Test
+    void r17Round2LegacyTeamReceiptOfSameMemberKeepsTheOldKey() {
+        GameRuntimeSession team = runningSession(randomOnlyConfig(), "{\"draws\":[]}");
+        team.setOwnerType(GameRuntimeSession.OWNER_TEAM); team.setOwnerId(88L);
+        when(sessionMapper.selectAccessibleById(51L, MEMBER_ID)).thenReturn(team);
+        com.chengyinhub.business.domain.PlayAttemptLog mine = new com.chengyinhub.business.domain.PlayAttemptLog();
+        mine.setMemberId(MEMBER_ID); mine.setIdempotencyKey("legacy-key");
+        List<String> looked = new ArrayList<>();
+        when(attemptMapper.selectByIdempotencyKey(any())).thenAnswer(call -> {
+            looked.add(call.getArgument(0)); return "legacy-key".equals(call.getArgument(0)) ? mine : null; });
+        try { service.act(MEMBER_ID, 51L, 0, "legacy-key", "DRAW", Collections.emptyMap()); } catch (RuntimeException replayMismatch) { /* 只看用的是哪个键 */ }
+        assertTrue(looked.contains("legacy-key"));
+        assertTrue(looked.stream().noneMatch(k -> k.startsWith("theme:")), "升级前本人用旧键落过的动作继续按旧键回放,不另起新键: " + looked);
+        verify(attemptMapper, never()).insertPlayAttemptLog(any());
+    }
+
+    @Test
+    void r17Round2LegacyTeamPhotoIntentKeepsTheOldKey() {
+        GameRuntimeSession team = runningSession(randomOnlyConfig(), "{\"draws\":[]}");
+        team.setOwnerType(GameRuntimeSession.OWNER_TEAM); team.setOwnerId(88L);
+        com.chengyinhub.business.service.ai.PhotoCheckIntentService intents = mock(com.chengyinhub.business.service.ai.PhotoCheckIntentService.class);
+        ReflectionTestUtils.setField(service, "photoCheckIntentService", intents);
+        when(attemptMapper.selectByIdempotencyKey(any())).thenReturn(null);
+        com.chengyinhub.business.service.ai.PhotoCheckIntentView legacyIntent = mock(com.chengyinhub.business.service.ai.PhotoCheckIntentView.class);
+        when(intents.read(eq(MEMBER_ID), eq(51L), eq("photo-key"), org.mockito.ArgumentMatchers.anyString())).thenReturn(legacyIntent);
+        String fp = "a".repeat(64);
+        assertEquals("photo-key", ReflectionTestUtils.invokeMethod(service, "scopedActionKey", team, MEMBER_ID, "photo-key", "SUBMIT_PHOTO_CHECK", fp),
+                "升级前已准备的组队照片意图继续用旧键,不重新判图");
+        String fresh = ReflectionTestUtils.invokeMethod(service, "scopedActionKey", team, MEMBER_ID, "new-photo", "SUBMIT_PHOTO_CHECK", fp);
+        assertTrue(fresh.startsWith("theme:51:"), fresh);
+        // 非照片动作不探照片意图表。
+        ReflectionTestUtils.invokeMethod(service, "scopedActionKey", team, MEMBER_ID, "draw-key", "DRAW", fp);
+        verify(intents, never()).read(any(), any(), eq("draw-key"), any());
     }
 
     @Test

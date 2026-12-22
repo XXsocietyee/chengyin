@@ -29,7 +29,19 @@ function refusalState(r, selfPlay) {
   return null;
 }
 
+/**
+ * r17 #8:高级站 actionfail 带业务拒绝码 → 与基础站同一整屏空态(逻辑放在这里,pages/play/index.js 只留一处调用)。
+ * @returns {boolean} true = 已切整屏态,调用方不再走 failureSeq 解锁
+ */
+function applyAdvancedRefusal(page, detail) {
+  var refusal = detail && detail.refusal && page._isPlayAccountCurrent() ? refusalState(detail.refusal, !page.data.activityId) : null;
+  if (!refusal) return false;
+  page.setData({ 'advancedPlay.show': false, 'playKit.show': false, emptyTip: refusal.emptyTip, emptyKind: refusal.emptyKind });
+  return true;
+}
+
 module.exports = {
+  applyAdvancedRefusal: applyAdvancedRefusal,
   SEAT_SOURCE_REFUNDED: SEAT_SOURCE_REFUNDED,
   QUALIFICATION_LOST: QUALIFICATION_LOST,
   PASS_REQUIRED: PASS_REQUIRED,
