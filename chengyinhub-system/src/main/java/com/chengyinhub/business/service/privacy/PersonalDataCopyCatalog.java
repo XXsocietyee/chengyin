@@ -213,6 +213,31 @@ public final class PersonalDataCopyCatalog {
         sections.add(section("placesVisited", "member_visited_poi", "去过的地点", true,
                 in("id", "geo_key", "poi_name", "lat", "lng", "first_visit_time", "poi_key"),
                 out(Reason.OWNER, "member_id")));
+        // 使用记录:App 与小程序上报的行为事件(/api/analytics/events/batch),按 (member_id, id) 索引分页。
+        sections.add(section("usageEvents", "biz_event_log", "使用记录(App 与小程序上报的行为事件)", true,
+                in("id", "event_name", "source", "page_path", "biz_type", "biz_id", "city_code", "properties_json",
+                        "occurred_at"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.TECHNICAL, "anonymous_id", "session_id", "idempotency_key", "actor_scope", "create_time")));
+        // 服务端自记的详情页浏览(目前只有活动详情页写)。
+        sections.add(section("pageViews", "tms_browse_record", "浏览过的主题与活动详情页", true,
+                in("id", "browse_type", "target_id", "target_title", "browse_time", "browse_duration"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.INTERNAL_RISK, "ip_address", "user_agent"),
+                out(Reason.STAFF, "create_by", "update_by"),
+                out(Reason.TECHNICAL, "create_time", "update_time")));
+        // 由使用记录算出的兴趣画像(一人一行)。创作者权重的键是别的会员的 id,不放。
+        sections.add(section("interestProfile", "member_interest_profile", "由使用记录算出的兴趣画像", false,
+                in("city_code", "category_weights_json", "last_event_at", "create_time", "update_time"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.OTHER_PERSON, "creator_weights_json")));
+        // 客服工单(本人登录后提交的,member_id = 本人;游客提交的 member_id = 0,无法可靠对上本人,不在副本里)。
+        // 不要和上面的 tickets(活动门票)混淆。
+        sections.add(section("supportTickets", "cms_support_ticket", "我提交的客服工单", true,
+                in("id", "ticket_no", "ticket_type", "contact", "order_no", "content", "status", "create_time",
+                        "update_time"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.INTERNAL_RISK, "source_ip")));
         SECTIONS = Collections.unmodifiableList(sections);
     }
 

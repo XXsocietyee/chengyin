@@ -309,6 +309,10 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
             case "reportsMade" -> copyMapper.selectReportsMade(memberId, afterId, PAGE_SIZE);
             case "shopVisits" -> copyMapper.selectShopVisits(memberId, afterId, PAGE_SIZE);
             case "placesVisited" -> copyMapper.selectPlacesVisited(memberId, afterId, PAGE_SIZE);
+            case "usageEvents" -> copyMapper.selectUsageEvents(memberId, afterId, PAGE_SIZE);
+            case "pageViews" -> copyMapper.selectPageViews(memberId, afterId, PAGE_SIZE);
+            case "interestProfile" -> copyMapper.selectInterestProfile(memberId);
+            case "supportTickets" -> copyMapper.selectSupportTickets(memberId, afterId, PAGE_SIZE);
             default -> throw new IllegalStateException("副本段没有查询:" + key);
         };
     }
@@ -333,6 +337,9 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
             case "reportsMade" -> copyMapper.countReportsMade(memberId);
             case "shopVisits" -> copyMapper.countShopVisits(memberId);
             case "placesVisited" -> copyMapper.countPlacesVisited(memberId);
+            case "usageEvents" -> copyMapper.countUsageEvents(memberId);
+            case "pageViews" -> copyMapper.countPageViews(memberId);
+            case "supportTickets" -> copyMapper.countSupportTickets(memberId);
             default -> throw new IllegalStateException("副本段没有计数:" + key);
         };
     }

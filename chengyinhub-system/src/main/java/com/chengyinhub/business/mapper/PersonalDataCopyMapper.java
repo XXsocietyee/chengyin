@@ -47,4 +47,11 @@ public interface PersonalDataCopyMapper {
     long countShopVisits(@Param("memberId") Long memberId);
     List<Map<String, Object>> selectPlacesVisited(@Param("memberId") Long memberId, @Param("afterId") long afterId, @Param("limit") int limit);
     long countPlacesVisited(@Param("memberId") Long memberId);
+    List<Map<String, Object>> selectUsageEvents(@Param("memberId") Long memberId, @Param("afterId") long afterId, @Param("limit") int limit);
+    long countUsageEvents(@Param("memberId") Long memberId);
+    List<Map<String, Object>> selectPageViews(@Param("memberId") Long memberId, @Param("afterId") long afterId, @Param("limit") int limit);
+    long countPageViews(@Param("memberId") Long memberId);
+    List<Map<String, Object>> selectInterestProfile(@Param("memberId") Long memberId);
+    List<Map<String, Object>> selectSupportTickets(@Param("memberId") Long memberId, @Param("afterId") long afterId, @Param("limit") int limit);
+    long countSupportTickets(@Param("memberId") Long memberId);
 }

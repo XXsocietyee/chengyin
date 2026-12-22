@@ -230,4 +230,42 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select count(*) from member_visited_poi where member_id = #{memberId}
     </select>
 
+    <select id="selectUsageEvents" resultType="java.util.LinkedHashMap">
+        select id, event_name, source, page_path, biz_type, biz_id, city_code, properties_json, occurred_at
+        from biz_event_log
+        where member_id = #{memberId} and id &gt; #{afterId}
+        order by id limit #{limit}
+    </select>
+
+    <select id="countUsageEvents" resultType="long">
+        select count(*) from biz_event_log where member_id = #{memberId}
+    </select>
+
+    <select id="selectPageViews" resultType="java.util.LinkedHashMap">
+        select id, browse_type, target_id, target_title, browse_time, browse_duration
+        from tms_browse_record
+        where member_id = #{memberId} and id &gt; #{afterId}
+        order by id limit #{limit}
+    </select>
+
+    <select id="countPageViews" resultType="long">
+        select count(*) from tms_browse_record where member_id = #{memberId}
+    </select>
+
+    <select id="selectInterestProfile" resultType="java.util.LinkedHashMap">
+        select city_code, category_weights_json, last_event_at, create_time, update_time
+        from member_interest_profile where member_id = #{memberId}
+    </select>
+
+    <select id="selectSupportTickets" resultType="java.util.LinkedHashMap">
+        select id, ticket_no, ticket_type, contact, order_no, content, status, create_time, update_time
+        from cms_support_ticket
+        where member_id = #{memberId} and id &gt; #{afterId}
+        order by id limit #{limit}
+    </select>
+
+    <select id="countSupportTickets" resultType="long">
+        select count(*) from cms_support_ticket where member_id = #{memberId}
+    </select>
+
 </mapper>

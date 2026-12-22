@@ -204,6 +204,36 @@ columns. Reasons for leaving a column out:
 | `reportsMade` | `community_report_case` (only `reporter_member_id` = the member) | id, target_type, target_id, reason_code, reason_label_snapshot, description, evidence_asset_ids_json, stage, estimated_resolve_at, decision_summary, create_time, update_time | reporter_member_id (owner); anonymity_policy, policy_version, priority_snapshot, first_response_minutes_snapshot (internal); payload_hash (hash); request_id, version (technical) |
 | `shopVisits` | `roam_shop_visit` | id, session_id, source_type, source_id, shop_name, visited_at | member_id (owner); claim_fingerprint (hash) |
 | `placesVisited` | `member_visited_poi` | id, geo_key, poi_name, lat, lng, first_visit_time, poi_key | member_id (owner) |
+| `usageEvents` | `biz_event_log` | id, event_name, source, page_path, biz_type, biz_id, city_code, properties_json, occurred_at | member_id (owner); anonymous_id, session_id, idempotency_key, actor_scope, create_time (technical) |
+| `pageViews` | `tms_browse_record` | id, browse_type, target_id, target_title, browse_time, browse_duration | member_id (owner); ip_address, user_agent (internal: device and network data kept for security); create_by, update_by (staff); create_time, update_time (technical) |
+| `interestProfile` | `member_interest_profile` (one row) | city_code, category_weights_json, last_event_at, create_time, update_time | member_id (owner); creator_weights_json (other person: its keys are other members' ids) |
+| `supportTickets` | `cms_support_ticket` (only `member_id` = the member) | id, ticket_no, ticket_type, contact, order_no, content, status, create_time, update_time | member_id (owner); source_ip (internal) |
+
+### Usage records in plain words
+
+- **`usageEvents`**: things the app or mini-program reported while the person used it, one row each.
+  `event_name` says what happened, for example `content_view` (opened a topic, activity or post),
+  `content_like` / `content_favorite` / `content_share`, `search_submit` (searched), `checkout_open`,
+  `pay_start`, `pay_cancel`, `pay_fail` (steps of buying), `play_start` / `route_finish` / `stage_enter` /
+  `hint_open` (playing a route), `roam_start` / `roam_poi_found` / `roam_finish` (free walks),
+  `community_post_open` (opened a post), `client_perf` (how fast a screen loaded). `source` is the app
+  that sent it (`ios_app` or the mini-program), `page_path` the screen, `biz_type` and `biz_id` what it was
+  about (for example `topic` and the topic id), `city_code` the city chosen in the app,
+  `properties_json` extra codes such as a share channel or a problem category (never free text or
+  location; the server refuses those), `occurred_at` when it happened.
+- **`pageViews`**: the server's own note that the person opened an activity detail page: `browse_type`
+  (1 topic, 2 activity), `target_id` and `target_title` what was opened, `browse_time` when.
+- **`interestProfile`**: what the recommendations learned from those records: `category_weights_json`
+  gives a weight per kind of content, `city_code` the main city, `last_event_at` the latest record used.
+- **`supportTickets`**: messages sent to customer service while signed in: number, type, the contact the
+  person gave, an order number if given, the text, status (0 open, 1 in progress, 2 done) and times.
+  Tickets sent as a guest are stored with member id 0 and cannot be matched to the person safely, so
+  they are not in the copy. The table has no staff notes, staff names or answers today; if such a
+  column is added, `PersonalDataCopyCatalogCoverageTest` fails until someone decides about it.
+  Not to be confused with `tickets`, which are event tickets.
+
+These sections are read in pages of 500 by `(member, id)` like the others and count towards the same
+row and size limits; `biz_event_log` can be the largest section.
 
 `target_id` of a report and the ids in follows can point at another member; only the id (and, for
 follows, the public nickname) is given, never more.
@@ -226,7 +256,7 @@ added (a new section in `PersonalDataCopyCatalog`) or confirmed by the lawyer as
 | `community_report_appeal`, `community_post_appeal` | appeals the member made | add |
 | `im_conversation_member`, `play_team_member`, `celebration_board_member` | memberships in chats and teams | add ids only |
 | `merchant_crm_marketing_consent`, `minor_guardian_authorization`, `member_spoiler_preference` | other choices and consents | add |
-| `biz_event_log`, `tms_browse_record`, `member_interest_profile` | usage data and the profile derived from it | ask lawyer (usage data; see `docs/api/analytics-opt-out.md`) |
+| `member_analytics_preference` | the person's usage-data choice | add after `master` is merged into this branch (the table comes with #469, which this branch does not have yet) |
 | `sys_logininfor` | sign-in log (IP, device) | ask lawyer (security log) |
 | `merchant_lead`, merchant and club owner tables | data of members who are also merchants or club hosts | ask lawyer |
 

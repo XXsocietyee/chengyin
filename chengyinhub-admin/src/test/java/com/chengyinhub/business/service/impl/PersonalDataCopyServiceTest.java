@@ -134,7 +134,7 @@ class PersonalDataCopyServiceTest {
         assertFalse(root.at("/sections/signInMethods/rows/4/linked").asBoolean(), "apple 未绑定");
         assertEquals(PersonalDataCopyServiceImpl.PAGE_SIZE + 1, root.at("/sections/messagesSent/rows").size());
         assertFalse(root.at("/sections/messagesSent/rows/0").has("receiver_id"), "收件人 id 不在白名单里");
-        assertEquals(20, root.get("sections").size());
+        assertEquals(24, root.get("sections").size());
     }
 
     @Test
