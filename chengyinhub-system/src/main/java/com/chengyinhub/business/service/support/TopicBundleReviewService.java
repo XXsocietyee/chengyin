@@ -143,7 +143,7 @@ public class TopicBundleReviewService {
 
         Set<Long> referencedTemplateIds = new LinkedHashSet<Long>();
         for (CmsTopicNode node : nodes) {
-            validateCoordinate(node, chapters);
+            validateCoordinate(topic, node, chapters);
             if (node.getTemplateId() != null && node.getTemplateId() > 0L) {
                 referencedTemplateIds.add(node.getTemplateId());
             }
@@ -268,7 +268,7 @@ public class TopicBundleReviewService {
 
         Set<Long> referencedIds = new LinkedHashSet<Long>();
         for (CmsTopicNode node : nodes) {
-            validateCoordinate(node, chapters);
+            validateCoordinate(topic, node, chapters);
             if (node.getTemplateId() != null && node.getTemplateId() > 0L) referencedIds.add(node.getTemplateId());
         }
         List<Long> currentIds = new ArrayList<Long>(referencedIds);
@@ -516,7 +516,7 @@ public class TopicBundleReviewService {
         }
     }
 
-    private void validateCoordinate(CmsTopicNode node, List<CmsTopicChapter> chapters) {
+    private void validateCoordinate(CmsTopic topic, CmsTopicNode node, List<CmsTopicChapter> chapters) {
         if (node != null && node.getChapterId() != null && node.getId() != null) {
             for (CmsTopicChapter chapter : chapters) {
                 if (!node.getChapterId().equals(chapter.getId()) || StringUtils.isBlank(chapter.getBlocksJson())) continue;
@@ -540,29 +540,40 @@ public class TopicBundleReviewService {
         if (node == null || StringUtils.isBlank(node.getName()) || StringUtils.isBlank(node.getAddress())) {
             throw publicationInvalid(new IllegalArgumentException("节点缺少真实地点名称或地址"));
         }
-        double latitude = coordinate(node.getLatitude(), "纬度");
-        double longitude = coordinate(node.getLongitude(), "经度");
-        if (latitude < 0.8293d || latitude > 55.8271d || longitude < 72.004d || longitude > 137.8347d) {
-            throw publicationInvalid(new IllegalArgumentException("节点坐标不在 GCJ-02 中国范围内:" + node.getId()));
+        // 国家只认作者显式选的 placeCountryCode，缺失 = 未选，绝不推断成 CN。
+        String country = TopicLocationContract.placeCountryCode(topic == null ? null : topic.getContentContractJson());
+        String stop = node.getName().trim();
+        switch (StopPositionRule.check(country, node.getLatitude(), node.getLongitude())) {
+            case OK:
+                return;
+            case LATITUDE_INVALID:
+                throw publicationInvalid(new IllegalArgumentException("节点纬度无效"));
+            case LONGITUDE_INVALID:
+                throw publicationInvalid(new IllegalArgumentException("节点经度无效"));
+            case ZERO:
+                throw positionProblem(PublicationProblem.CODE_NODE_POSITION_INVALID, node,
+                        "站点「" + stop + "」的坐标是 0/0，请在地图上选定真实地点");
+            case EDITOR_DEFAULT:
+                throw publicationInvalid(new IllegalArgumentException("站点「" + stop + "」还在地图默认位置，请在地图上选定真实地点"));
+            case COUNTRY_REQUIRED:
+                throw positionProblem(PublicationProblem.CODE_NODE_COUNTRY_REQUIRED, node,
+                        "站点「" + stop + "」不在中国境内，请先选择路线所在的国家或地区");
+            case OUTSIDE_COUNTRY:
+            default:
+                throw positionProblem(PublicationProblem.CODE_NODE_POSITION_OUTSIDE_COUNTRY, node,
+                        "站点「" + stop + "」的位置不在所选国家或地区（" + country + "）范围内，请检查地图选点，或经纬度是否填反");
         }
-        if (isUntouchedEditorDefault(latitude, longitude)) {
-            throw publicationInvalid(new IllegalArgumentException("站点「" + node.getName().trim() + "」还在地图默认位置，请在地图上选定真实地点"));
-        }
+    }
+
+    /** 站点位置问题带节点定位：field = nodes[nodeId=..]，nodeId 由 PublicationProblem 从路径认出。 */
+    private static IllegalArgumentException positionProblem(String code, CmsTopicNode node, String message) {
+        return TopicPublicationContentException.invalid(code, "nodes[nodeId=" + node.getId() + "]",
+                new IllegalArgumentException(message));
     }
 
     static boolean isUntouchedEditorDefault(double latitude, double longitude) {
         return Math.abs(latitude - DEFAULT_LATITUDE) <= COORDINATE_EPSILON
                 && Math.abs(longitude - DEFAULT_LONGITUDE) <= COORDINATE_EPSILON;
-    }
-
-    private double coordinate(String raw, String label) {
-        try {
-            double value = Double.parseDouble(raw == null ? "" : raw.trim());
-            if (!Double.isFinite(value) || value == 0d) throw new NumberFormatException();
-            return value;
-        } catch (NumberFormatException e) {
-            throw publicationInvalid(new IllegalArgumentException("节点" + label + "无效"));
-        }
     }
 
     private String sha256(JsonNode value) {

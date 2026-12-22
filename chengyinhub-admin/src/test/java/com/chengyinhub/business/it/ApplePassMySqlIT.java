@@ -78,7 +78,7 @@ class ApplePassMySqlIT {
         source = P0AcceptanceSchema.dataSource(suite);
         db = new JdbcTemplate(source);
         manager = new DataSourceTransactionManager(source);
-        P0AcceptanceSchema.baseTables(db, "cms_topic", "cms_registration", "sys_job");
+        P0AcceptanceSchema.baseTables(db, "ums_member", "cms_topic", "cms_registration", "sys_job");
         P0AcceptanceSchema.migrations(source, "migration_20261110_platform_pass.sql",
                 "migration_20261113_platform_pass_hardening.sql", "migration_20261222_apple_pass.sql",
                 "migration_20261222_apple_pass.sql"); // 第二遍：可重复执行
@@ -101,7 +101,7 @@ class ApplePassMySqlIT {
 
     @BeforeEach
     void freshMember() {
-        member = IDS.incrementAndGet();
+        member = newMember();
         props.getApple().setEnabled(true);
         props.getApple().setOpen(true);
         ReflectionTestUtils.setField(apple, "contactlessStartEnabled", true);
@@ -111,6 +111,13 @@ class ApplePassMySqlIT {
     // ------------------------------------------------------------------ 帮手
 
     private static String tx() { return String.valueOf(2_000_000_000L + IDS.incrementAndGet()); }
+    /** 只有在用的会员才发码。 */
+    private long newMember() {
+        long id = IDS.incrementAndGet();
+        db.update("INSERT INTO ums_member(id,del_flag) VALUES (?,0)", id);
+        return id;
+    }
+
     private String code(long who) { return (String) apple.offer(who, "USA").get("appAccountToken"); }
     private Map<String, Object> bought(String tx, String product) { return purchase(tx, product, code(member), System.currentTimeMillis() - 5000); }
     private Map<String, Object> deliver(Map<String, Object> transaction) { return apple.deliver(member, signer.sign(transaction)); }
@@ -228,7 +235,7 @@ class ApplePassMySqlIT {
     @Test
     void twoCallsAtOnceGiveOnePass() throws Exception {
         for (int round = 0; round < 5; round++) {
-            member = IDS.incrementAndGet();
+            member = newMember();
             Map<String, Object> transaction = bought(tx(), MONTH);
             String jws = signer.sign(transaction);
             List<Callable<Object>> calls = new ArrayList<>();
@@ -247,7 +254,7 @@ class ApplePassMySqlIT {
         List<Callable<Object>> calls = new ArrayList<>();
         for (int i = 0; i < 3; i++) { String jws = signer.sign(bought(tx(), MONTH)); calls.add(() -> apple.deliver(member, jws).get("state")); }
         for (int i = 0; i < 5; i++) {
-            long other = IDS.incrementAndGet();
+            long other = newMember();
             String jws = signer.sign(purchase(tx(), YEAR, code(other), System.currentTimeMillis() - 1000));
             calls.add(() -> apple.deliver(other, jws).get("state"));
         }
@@ -298,11 +305,11 @@ class ApplePassMySqlIT {
     void codeIsFixedPerMemberAndFollowsAJoinedAccount() {
         String code = code(member);
         assertEquals(code, code(member));
-        long kept = IDS.incrementAndGet();
+        long kept = newMember();
         assertNotEquals(code, code(kept));
         assertNull(apple.offer(IDS.incrementAndGet(), "CHN").get("appAccountToken"), "不能买的地区不发码");
         assertEquals(code, apple.offer(member, "CHN").get("appAccountToken"), "已有的码照给，恢复购买要用");
-        // 账号合并后（#455）：停用账号的码指向保留账号
+        // 账号合并后：停用账号的码指向保留账号；AccountLinkMySqlIT 验证合并时确实这样写
         db.update("UPDATE platform_pass_apple_account SET joined_member_id=? WHERE member_id=?", kept, member);
         Map<String, Object> transaction = purchase(tx(), MONTH, code, System.currentTimeMillis() - 5000);
         assertEquals("APPLE_PASS_OTHER_ACCOUNT", refused(member, transaction));
@@ -497,7 +504,7 @@ class ApplePassMySqlIT {
     @Test
     void refundAndDeliveryAtOnceAlwaysEndRevoked() throws Exception {
         for (int round = 0; round < 5; round++) {
-            member = IDS.incrementAndGet();
+            member = newMember();
             Map<String, Object> transaction = bought(tx(), MONTH);
             String jws = signer.sign(transaction);
             Map<String, Object> refund = refunded(transaction);
@@ -508,6 +515,13 @@ class ApplePassMySqlIT {
             assertEquals("REVOKED", deliver(transaction).get("state"));
             assertFalse(covered());
         }
+    }
+
+    @Test
+    void aClosedAccountNeverGetsANewCode() {
+        db.update("UPDATE ums_member SET del_flag=2 WHERE id=?", member);
+        assertNull(apple.offer(member, "USA").get("appAccountToken"));
+        assertEquals(0, count("platform_pass_apple_account", member));
     }
 
     // ------------------------------------------------------------------ 注销

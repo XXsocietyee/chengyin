@@ -121,7 +121,7 @@ public class ApplePassService {
 
     /**
      * 账号码 → 会员，全系统唯一入口；查不到返回 null。
-     * 账号合并（#455）只需把停用账号的码的 joined_member_id 指向保留账号，这里与所有调用方都不用改。
+     * 账号合并时 AccountLinkService 把停用账号的码的 joined_member_id 指向保留账号，这里与所有调用方都不用管。
      */
     Long memberByAccountCode(UUID accountCode) {
         return accountCode == null ? null : mapper.selectMemberIdByAppleAccountCode(accountCode.toString());
