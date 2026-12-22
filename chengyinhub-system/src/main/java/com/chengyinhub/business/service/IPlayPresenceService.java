@@ -25,6 +25,13 @@ public interface IPlayPresenceService
      */
     Long resolvePersonRef(Long viewerId, PlayPresenceScope scope, String personRef);
 
+    /**
+     * 拉黑 / 举报用:只证明「这个 personRef 确实是发给这位观看者、指向这个人的」(当前或上一个 10 分钟窗口),
+     * 不套名单规则、不看开关 —— 开关关着、对方刚改成不让看,也照样能拉黑或举报。
+     * 候选人:这份名单里最近在场的人 + 观看者现在的队友。认不出 → null。不记录观看者在场。
+     */
+    Long resolveShownPersonRef(Long viewerId, PlayPresenceScope scope, String personRef);
+
     /** 账号注销:删掉这个人的全部回答,并把他从所有在场名单里摘掉。 */
     void eraseMember(Long memberId);
 

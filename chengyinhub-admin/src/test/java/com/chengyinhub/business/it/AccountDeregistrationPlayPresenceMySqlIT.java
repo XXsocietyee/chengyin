@@ -19,6 +19,7 @@ import com.chengyinhub.business.mapper.CmsRegistrationMapper;
 import com.chengyinhub.business.mapper.CommunityPostMapper;
 import com.chengyinhub.business.mapper.MmsMerchantMapper;
 import com.chengyinhub.business.mapper.OmsOrderMapper;
+import com.chengyinhub.business.mapper.PlayInviteMapper;
 import com.chengyinhub.business.mapper.PlayPresenceMapper;
 import com.chengyinhub.business.mapper.UmsMemberMapper;
 import com.chengyinhub.business.service.IAppSessionRegistryService;
@@ -99,10 +100,10 @@ class AccountDeregistrationPlayPresenceMySqlIT
                 "migration_20260820_play_team_core.sql",
                 "migration_20260823_game_session_runtime.sql",
                 "migration_20261217_member_hero_bg.sql", "migration_20261222_member_age_band.sql",
-                "migration_20261222_play_presence_choice.sql");
+                "migration_20261222_play_presence_choice.sql", "migration_20261222_play_invite.sql");
 
         SqlSessionTemplate sql = P0AcceptanceSchema.sql(dataSource, "AccountDeregistrationMapper", "UmsMemberMapper",
-                "CmsRegistrationMapper", "OmsOrderMapper", "PlayPresenceMapper");
+                "CmsRegistrationMapper", "OmsOrderMapper", "PlayPresenceMapper", "PlayInviteMapper");
 
         RedisStandaloneConfiguration config = new RedisStandaloneConfiguration("127.0.0.1",
                 Integer.parseInt(env("CHENGYIN_PRESENCE_REDIS_IT_PORT", "6379")));
@@ -149,8 +150,10 @@ class AccountDeregistrationPlayPresenceMySqlIT
                 new com.chengyinhub.business.service.impl.JoinedAccounts(sql.getMapper(AccountDeregistrationMapper.class)));
         ReflectionTestUtils.setField(deregistration, "mediaErasure",
                 mock(com.chengyinhub.business.service.impl.AccountMediaErasureService.class));
-        // 回答行由真 AccountFootprintEraser 的按表步骤删(真 selectExistingTables + 真 PlayPresenceMapper);其余步骤用替身
-        ReflectionTestUtils.setField(deregistration, "footprintEraser", eraser(sql, PlayPresenceMapper.class));
+        // 回答行与邀请行由真 AccountFootprintEraser 的按表步骤删(真 selectExistingTables + 真 PlayPresenceMapper /
+        // PlayInviteMapper);其余步骤用替身
+        ReflectionTestUtils.setField(deregistration, "footprintEraser",
+                eraser(sql, PlayPresenceMapper.class, PlayInviteMapper.class));
         ReflectionTestUtils.setField(deregistration, "playPresenceStore", store);
     }
 
@@ -192,7 +195,7 @@ class AccountDeregistrationPlayPresenceMySqlIT
     }
 
     @Test
-    void dueDeregistrationDeletesChoicesAndPresenceOfThatMemberOnly()
+    void dueDeregistrationDeletesChoicesPresenceAndInvitesOfThatMemberOnly()
     {
         for (long id : new long[] {A, B})
         {
@@ -212,6 +215,11 @@ class AccountDeregistrationPlayPresenceMySqlIT
                 + " values (88,?,'PENDING',now()-interval 8 day,now()-interval 1 minute,now()-interval 8 day)", A);
         db.update("update ums_member set deregister_status='PENDING' where id=?", A);
 
+        // 一起玩邀请:A 发出的、A 收到的,外加一条与 A 无关的
+        invite("ppA2B", A, B);
+        invite("ppB2A", B, A);
+        invite("ppB2X", B, 4803L);
+
         assertEquals(1, deregistration.executeDue(new Date()));
         assertEquals("COMPLETED", db.queryForObject("select status from account_deregistration where id=88", String.class));
         assertEquals(0, choices(A), "注销删掉这个人的全部回答");
@@ -220,8 +228,21 @@ class AccountDeregistrationPlayPresenceMySqlIT
         assertFalse(redis.hasKey(PlayPresenceRedisStore.PREFIX + "member:" + A));
         assertFalse(redis.hasKey(PlayPresenceRedisStore.PREFIX + "rate:" + A));
 
+        assertEquals(0, db.queryForObject("select count(*) from play_invite where sender_member_id=? or receiver_member_id=?",
+                Integer.class, A, A), "注销删掉这个人发出与收到的邀请");
+        assertEquals(1, db.queryForObject("select count(*) from play_invite", Integer.class), "与他无关的邀请不动");
+
         assertEquals(1, choices(B), "别人的回答不动");
         assertNotNull(redis.opsForZSet().score(PlayPresenceRedisStore.listKey(topic.listKey()), String.valueOf(B)));
+    }
+
+    private void invite(String ref, long sender, long receiver)
+    {
+        long now = System.currentTimeMillis();
+        db.update("insert into play_invite(invite_ref,request_key,sender_member_id,receiver_member_id,scope_kind,scope_id,"
+                + "title,state,created_ms,expires_ms) values (?,?,?,?,'TOPIC',?,'x','SENT',?,?)",
+                (ref + "0000000000000000000000").substring(0, 22), String.format("%064d", ref.hashCode() & 0xffffff),
+                sender, receiver, String.valueOf(TOPIC_ID), now, now + 600_000L);
     }
 
     private int choices(long member)

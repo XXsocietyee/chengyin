@@ -1,6 +1,6 @@
 # 一起玩·在场名单 · `/api/play/presence*`
 
-Shows a player who else has the same game or story open right now. Only people who agreed to be seen are shown; members of the same live team always see each other. Inviting people is not part of this API yet: `people[].invite` is always `UNAVAILABLE` and `invites` is always `[]` until the invite change lands.
+Shows a player who else has the same game or story open right now. Only people who agreed to be seen are shown; members of the same live team always see each other. Invites, block and report are in `docs/api/play-invites.md`. This answer carries the invite button for each person (`people[].invite`) and the player's open received invites (`invites`).
 
 Code: `ApiPlayPresenceController` → `PlayPresenceServiceImpl` (rules in `PlayPresenceRules`, Redis in `PlayPresenceRedisStore`, `personRef` in `PlayPresenceRefCodec`) → `PlayPresenceMapper.xml`. Table: `play_presence_choice` (`chengyinhub-admin/sql/migration_20261222_play_presence_choice.sql`).
 
@@ -49,10 +49,19 @@ Presence view:
       "nickname": "小林",
       "avatar": "https://…/a.png",
       "relation": "TEAM",
-      "invite": "UNAVAILABLE"
+      "invite": "IN_YOUR_TEAM"
     }
   ],
-  "invites": []
+  "invites": [
+    {
+      "inviteId": "q3Jx0Wc2mKp9TzA1bLr7Yg",
+      "from": { "nickname": "小王", "avatar": null },
+      "scope": { "kind": "TOPIC", "id": "880001" },
+      "title": "城市寻宝",
+      "state": "SENT",
+      "expiresAt": 1798000000000
+    }
+  ]
 }
 ```
 
@@ -63,6 +72,8 @@ Presence view:
 - `people`: at most 20, in this order: `TEAM`, `FRIEND` (mutual follow), `CLUB` (same club), `NONE`. The order inside a group stays the same between calls.
 - `personRef`: opaque. Valid only for this viewer, this list (kind + id + city) and about 10 minutes. The same person has a different ref for every viewer. It is not a member id and cannot be turned into one by the app.
 - `nickname` / `avatar`: the public profile fields (`ums_member.nickname` / `avatar`, as on the public profile; flagged avatars are already cleared there). An empty nickname is shown as `城瘾玩家`. An empty avatar is `null`.
+- `invite`: `CAN_INVITE`, `SENT` (my open invite; stays `SENT` after a decline until it would have run out), `IN_YOUR_TEAM` (`relation` is `TEAM`) or `UNAVAILABLE` (`EVENT` and I have no event team of this event with a free seat). Rules in `docs/api/play-invites.md`.
+- `invites`: my open received invites (any game), newest first, at most 10. Shape and rules in `docs/api/play-invites.md`.
 - Never in the answer: member id, location, distance, station, progress, last-seen time.
 
 ### presence
@@ -73,6 +84,7 @@ Presence view:
 
 ### leave
 - Send it when the game closes. Leaving a list you are not in also answers `{left: true}`.
+- It also cancels the invites you sent in this game that are still open.
 - Without a call, a player drops off 150 s after their last presence call.
 
 ## Who is listed
@@ -111,7 +123,7 @@ A 400 or 404 never creates a list or a stored answer, so invented games cannot f
 | Presence lifetime | 150 s after the last call |
 | `personRef` lifetime | current and previous 10-minute window |
 | Rate | 10 presence calls / 60 s / member |
-| SQL per presence call | at most 4: game check (0 for `CITY_GAME`), answer read or write, teammates, one batch query for all candidates |
+| SQL per presence call | at most 5: game check (0 for `CITY_GAME`), answer read or write, teammates, one batch query for all candidates, one query for invites (`PlayInviteMapper.selectOpen`) |
 | Redis per presence call | 2 scripts (rate, heartbeat + list) + the existing `sys_config` cache read |
 | Redis outage | after one failure Redis is not tried for 30 s; at most 4 presence requests use Redis at the same time, the rest answer degraded at once |
 
@@ -128,9 +140,11 @@ A 400 or 404 never creates a list or a stored answer, so invented games cannot f
 
 Account deletion (`AccountDeregistrationServiceImpl.executeOne`) calls `IPlayPresenceService.eraseMember`. That deletes the member's rows inside the deletion transaction, then removes the member from every list and deletes their member and rate keys (best effort; entries expire within 150 s anyway).
 
-## For the invite change
+## Used by invites
 
-`IPlayPresenceService.resolvePersonRef(viewerId, scope, personRef)` returns the member id behind a `personRef`, or `null`. It accepts refs from the current and the previous 10-minute window. It only resolves people who are present now and whom this viewer may still see under the rules above. It does not record the viewer as present.
+`IPlayPresenceService.resolvePersonRef(viewerId, scope, personRef)` returns the member id behind a `personRef`, or `null`. It accepts refs from the current and the previous 10-minute window. It only resolves people who are present now and whom this viewer may still see under the rules above. It does not record the viewer as present. Sending an invite uses it.
+
+`IPlayPresenceService.resolveShownPersonRef(viewerId, scope, personRef)` is for block and report. It only checks that the ref was made for this viewer and this person (same two windows), for anyone in the list in the last 150 s or a current teammate. It ignores the switch and the list rules.
 
 ## Roll back
 
@@ -140,4 +154,4 @@ Account deletion (`AccountDeregistrationServiceImpl.executeOne`) calls `IPlayPre
 
 ## Not covered
 
-No invites, no chat, no location, distance or progress. Presence never satisfies any ticket, check-in, refund, ranking or statistics rule.
+No chat, no location, distance or progress. Presence never satisfies any ticket, check-in, refund, ranking or statistics rule.

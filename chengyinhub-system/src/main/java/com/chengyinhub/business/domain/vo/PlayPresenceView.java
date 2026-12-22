@@ -5,7 +5,8 @@ import java.util.List;
 
 /**
  * POST /api/play/presence 的 data。字段名与形状是 App 端合同,别改名。
- * invites 在邀请 PR 之前恒为空数组;people[].invite 恒为 UNAVAILABLE。
+ * invites = 我收到的、还开着的邀请(最多 10 条,形状见 docs/api/play-invites.md);
+ * people[].invite = CAN_INVITE / SENT / IN_YOUR_TEAM / UNAVAILABLE,由 IPlayInviteService.decorate 填,填不了时保持 UNAVAILABLE。
  */
 public class PlayPresenceView
 {

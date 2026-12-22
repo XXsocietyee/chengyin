@@ -14,8 +14,10 @@ import com.chengyinhub.business.domain.PlayPresenceCandidate;
 import com.chengyinhub.business.domain.PlayPresenceScope;
 import com.chengyinhub.business.domain.vo.PlayPresenceView;
 import com.chengyinhub.business.mapper.PlayPresenceMapper;
+import com.chengyinhub.business.service.IPlayInviteService;
 import com.chengyinhub.business.service.IPlayPresenceService;
 import com.chengyinhub.common.utils.StringUtils;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -49,6 +51,10 @@ public class PlayPresenceServiceImpl implements IPlayPresenceService
     private PlayPresenceRefCodec refCodec;
     @Autowired
     private PlayTogetherFeatureGate featureGate;
+
+    /** 邀请按钮与收到的邀请(docs/api/play-invites.md)。邀请服务反过来要用 resolvePersonRef,所以懒取。 */
+    @Autowired(required = false)
+    private ObjectProvider<IPlayInviteService> invites;
 
     @Value("${chengyin.age-policy.teen-access-enabled:false}")
     private boolean teenAccessEnabled;
@@ -122,12 +128,14 @@ public class PlayPresenceServiceImpl implements IPlayPresenceService
         view.setCount(people.size());
         long window = PlayPresenceRefCodec.window(clock.millis());
         List<PlayPresenceView.Person> out = new ArrayList<>();
+        List<Long> ids = new ArrayList<>();
         for (PlayPresenceRules.Allowed person : people)
         {
             if (out.size() >= MAX_PEOPLE)
             {
                 break;
             }
+            ids.add(person.row.getMemberId());
             out.add(new PlayPresenceView.Person(
                     refCodec.ref(viewer, person.row.getMemberId(), scope.listKey(), window),
                     StringUtils.isBlank(person.row.getNickname()) ? NICKNAME_FALLBACK : person.row.getNickname(),
@@ -135,7 +143,25 @@ public class PlayPresenceServiceImpl implements IPlayPresenceService
                     person.relation));
         }
         view.setPeople(out);
+        IPlayInviteService inviteService = inviteService();
+        if (inviteService != null)
+        {
+            // 邀请按钮与收到的邀请:一条 SQL。失败只是按钮保持 UNAVAILABLE、invites 为空,名单照常回。
+            try
+            {
+                inviteService.decorate(viewer, scope, ids, view);
+            }
+            catch (RuntimeException ignored)
+            {
+                // 不写会员 id 进日志
+            }
+        }
         return view;
+    }
+
+    private IPlayInviteService inviteService()
+    {
+        return invites == null ? null : invites.getIfAvailable();
     }
 
     /** Redis 不可用:不报错,回空名单,让 App 两分钟后再来。回答照常读写(只碰库,两条以内)。 */
@@ -165,6 +191,12 @@ public class PlayPresenceServiceImpl implements IPlayPresenceService
         }
         requireScope(viewer, scope);
         store.leave(scope.listKey(), viewer);
+        IPlayInviteService inviteService = inviteService();
+        if (inviteService != null)
+        {
+            // 发起人关掉了游戏 = 他在这个游戏里发出的邀请一起作废(接受时回 INVITE_GONE)
+            inviteService.senderLeft(viewer, scope);
+        }
     }
 
     @Override
@@ -188,6 +220,34 @@ public class PlayPresenceServiceImpl implements IPlayPresenceService
             long id = person.row.getMemberId();
             if (refCodec.matches(personRef, viewer, id, scope.listKey(), window)
                     || refCodec.matches(personRef, viewer, id, scope.listKey(), window - 1))
+            {
+                return id;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public Long resolveShownPersonRef(Long viewerId, PlayPresenceScope scope, String personRef)
+    {
+        if (viewerId == null || viewerId <= 0 || scope == null || StringUtils.isBlank(personRef))
+        {
+            return null;
+        }
+        long viewer = viewerId;
+        List<Long> teammates = safe(mapper.selectLiveTeammateIds(viewer, new java.util.Date(clock.millis()), TEAMMATE_LIMIT));
+        Set<Long> ids = new LinkedHashSet<>(teammates);
+        PlayPresenceRedisStore.Snapshot snapshot = store.peek(scope.listKey(), Collections.emptyList(), CANDIDATE_LIMIT + 1);
+        if (snapshot != null)
+        {
+            ids.addAll(snapshot.newest);
+        }
+        ids.remove(viewer);
+        long window = PlayPresenceRefCodec.window(clock.millis());
+        for (Long id : ids)
+        {
+            if (id != null && (refCodec.matches(personRef, viewer, id, scope.listKey(), window)
+                    || refCodec.matches(personRef, viewer, id, scope.listKey(), window - 1)))
             {
                 return id;
             }

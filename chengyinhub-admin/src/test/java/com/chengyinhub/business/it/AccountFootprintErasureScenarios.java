@@ -71,6 +71,7 @@ abstract class AccountFootprintErasureScenarios {
         DELETED.put("club_event_photo", "member_id");
         DELETED.put("club_calendar_feed", "member_id");
         DELETED.put("play_presence_choice", "member_id"); // 一起玩:是否让别人看到我的回答
+        DELETED.put("play_invite", "sender_member_id"); // 一起玩邀请:发出的;收到的见 seedEverything / assertCleared
 
         SCRUBBED.put("orient_task_attempt", List.of("pic_url", "report_coord_sys", "wgs84_lng", "wgs84_lat", "distance_m"));
         SCRUBBED.put("game_task_submission", List.of("evidence_json"));
@@ -484,6 +485,7 @@ abstract class AccountFootprintErasureScenarios {
                 "recipient_phone_hash", "fixture-hash-" + id, "recipient_phone_masked", "masked"));
         progress(id, ACTIVITY, 700L, 11L);
         progress(id, 0L, 704L, 12L);
+        insert("play_invite", values("receiver_member_id", id)); // 收到的一起玩邀请,发起人是别人
     }
 
     void assertCleared(long id) {
@@ -498,6 +500,7 @@ abstract class AccountFootprintErasureScenarios {
         assertScrubbed("roam_poi_reward_log", "member_id=" + id + " and coupon_id=7",
                 List.of("trigger_lat", "trigger_lng", "photo_url", "submitted_answer"));
         assertEquals(1, count("roam_poi_reward_log", "member_id", id), "只留发过券的那条");
+        assertEquals(0, count("play_invite", "receiver_member_id", id), "收到的一起玩邀请也整行删除");
         assertEquals(List.of("TOPIC_FINISH_1"), db.queryForList("select badge_code from player_badge where member_id=?", String.class, id));
         assertScrubbed("cms_registration_scan", "registration_id in (select id from cms_registration where member_id=" + id + ")",
                 List.of("question_answer", "feedback_text", "name", "address", "latitude", "longitude"));
