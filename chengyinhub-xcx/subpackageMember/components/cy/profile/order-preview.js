@@ -54,7 +54,7 @@ function shapeOrderPreview(row, resolveImg, phoneNow) {
     id: row.id,
     title: source.name || row.topicName || '探索订单',
     cover: resolveImg ? resolveImg(rawCover) : rawCover,
-    statusText: toVerify ? (pass ? '进行中' : '待核销') : '待开始',
+    statusText: toVerify ? (pass ? '进行中' : '待核销') : (pass ? '可使用' : '待开始'),   // 与订单列表 utils/order-status 同词
     statusTone: toVerify ? 'verify' : 'wait',
     timeText: start && end && start !== end ? start + ' – ' + end : (start || end),
     kindText: kindTextOf(row, source),

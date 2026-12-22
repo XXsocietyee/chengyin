@@ -29,6 +29,13 @@ public final class RefundPolicyCode {
     public static final String START_24H_100_50_0 = "START_24H_100_50_0";
 
     /**
+     * 长期开放路线(主题没有起止日期)的自玩票与多人票(业主 2026-12-21):购买后 7 天内、整单没有任何人
+     * 开始过这条路线 ⇒ 全额退;开始后或过了 7 天不退。{@code refund_deadline} 存购买时刻 + 7 天。
+     * 只给新单;此前无快照的存量单仍按下单时说明的「联系客服」处理。
+     */
+    public static final String PURCHASE_7D_UNSTARTED = "PURCHASE_7D_UNSTARTED";
+
+    /**
      * 当前政策版本。同一个 code 的**参数**调整(比如 48h 改 72h、100/30 改 100/50)靠升它区分,
      * 不用新开 code。⚠️ 升版只影响之后的新单,存量单认自己快照里的那个版本。
      */

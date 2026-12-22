@@ -201,6 +201,16 @@ public class MarketingProductCatalogServiceImpl implements IMarketingProductCata
             }
         }
         result.setAvailablePayModes(payModes);
+        if (fulfillment == MarketingProductOrder.FULFILLMENT_SELF && product.getCashPrice() != null
+                && rules.isPurchaseWindowRefundable(product, items)) {
+            // 与发放时冻结的快照(applyRefundSnapshot)同一条规则。
+            result.setTerms(java.util.Collections.singletonList(
+                    com.chengyinhub.business.util.RefundPolicy.PURCHASE_WINDOW_RULE_TEXT));
+            result.setRefundableNow(Boolean.TRUE);
+            result.setRefundPercentNow(100);
+            result.setRefundDeadline(
+                    com.chengyinhub.business.util.RefundPolicy.snapshotPurchaseWindow(now).deadline);
+        }
         result.setQuoteSign(signer.sign(MarketingQuotePayload.of(callerMemberId, product, fulfillment,
                 quantity, originalOrderId, recipient, totalCash, totalPoints, seatTotal, items, expiresAt)));
         return result;

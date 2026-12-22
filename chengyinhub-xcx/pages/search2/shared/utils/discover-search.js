@@ -4,6 +4,7 @@
 const { merchantHomeUrl } = require('../../../../utils/merchant-home-link.js');
 const { templateArt } = require('../../../../utils/template-art.js');
 const { formatDurationMinutes } = require('../../../../utils/template-display.js');
+const { priceFrom } = require('../../../../utils/topic-price.js');
 const { firstCategoryName } = require('../../../../utils/category-icon.js');
 
 // 商家的落点是统一主页,主体 ID 是 memberId 而不是列表行 id ——「前缀 + id」这种形状拼不出来,
@@ -159,9 +160,7 @@ function matchesTemplateKeyword(item, keyword) {
 }
 
 function rowPrice(item) {
-  const raw = item && (item.minAmout != null ? item.minAmout : (item.minAmount != null ? item.minAmount : item.price));
-  const n = numericOrNull(raw);
-  return n != null && n >= 0 ? n : null;
+  return priceFrom(item);
 }
 
 function matchesFilters(type, item, filters) {

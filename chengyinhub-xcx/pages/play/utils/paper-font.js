@@ -6,7 +6,8 @@
  * 字体文件待业主上传到 OSS(docs/handoff/xfer-20261208-oss-manifest-audit-system.json);上传前 loadFontFace 失败,回落照旧。
  * 霞鹜文楷 LXGW WenKai,SIL OFL 1.1。 */
 const FAMILY = 'CyWenKai';
-const URL = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261208/audit-system/wenkai-sub.woff2';
+// 1221 审查 E3:upload/xfer-20261208/audit-system/wenkai-sub.woff2 没上传(OSS 404);上传后把地址填回来。空 = 不发请求,系统楷体。
+const URL = '';
 
 let state = 'idle'; // idle | loading | loaded | failed
 
@@ -14,7 +15,7 @@ function isPaper(lookClass) { return /(^|\s)look--paper(\s|$)/.test(String(lookC
 
 /** 纸本外观才载;整个小程序只载一次。返回是否发起了加载(供单测)。 */
 function ensurePaperFont(lookClass, api) {
-  if (!isPaper(lookClass) || state !== 'idle') return false;
+  if (!URL || !isPaper(lookClass) || state !== 'idle') return false;
   const w = api || (typeof wx !== 'undefined' ? wx : null);
   if (!w || typeof w.loadFontFace !== 'function') { state = 'failed'; return false; }
   state = 'loading';

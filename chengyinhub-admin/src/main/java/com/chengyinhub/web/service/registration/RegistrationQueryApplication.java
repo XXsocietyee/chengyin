@@ -43,6 +43,8 @@ public class RegistrationQueryApplication {
     @Autowired
     private IRefundService refundService;
     @Autowired
+    private com.chengyinhub.business.mapper.RegistrationSeatInvitationMapper seatInvitationMapper;
+    @Autowired
     private com.chengyinhub.business.service.support.RegistrationCancellationReadService cancellationReadService;
     @Autowired
     private ICmsTopicService topicService;
@@ -120,7 +122,7 @@ public class RegistrationQueryApplication {
                             com.chengyinhub.business.util.RefundPolicy.evaluateTopicFulfillmentWindow(
                                     registration.getPaymentStatus(), registration.getVerificationStatus(),
                                     topic, ticket, registration.getRefundPolicyCode(),
-                                    registration.getRefundDeadline(), new java.util.Date()));
+                                    registration.getRefundDeadline(), routeStarted(registration), new java.util.Date()));
                 }
 
                 CmsRegistrationScan cmsRegistrationScan = new CmsRegistrationScan();
@@ -714,6 +716,12 @@ public class RegistrationQueryApplication {
         }
     }
 
+    /** 只有「购买后 7 天内未开始可退」的单才需要查;其余规则不看这个事实。 */
+    private Boolean routeStarted(CmsRegistration registration) {
+        return com.chengyinhub.business.util.RefundPolicy.isPurchaseWindowSnapshot(registration.getRefundPolicyCode())
+                ? seatInvitationMapper.hasOrderStarted(registration.getId()) : null;
+    }
+
     /** 列表也复用订单详情的退款口径，前端据此展示不可退款而非再按固定 24 小时猜测。 */
     private void attachRefundInfoForList(CmsRegistration registration) {
         if (registration == null || registration.getRegistrationStatus() == null
@@ -729,7 +737,8 @@ public class RegistrationQueryApplication {
                 attachRefundVerdict(registration,
                         com.chengyinhub.business.util.RefundPolicy.evaluateTopicFulfillmentWindow(
                                 registration.getPaymentStatus(), registration.getVerificationStatus(), topic, ticket,
-                                registration.getRefundPolicyCode(), registration.getRefundDeadline(), new Date()));
+                                registration.getRefundPolicyCode(), registration.getRefundDeadline(),
+                                routeStarted(registration), new Date()));
             }
             return;
         }

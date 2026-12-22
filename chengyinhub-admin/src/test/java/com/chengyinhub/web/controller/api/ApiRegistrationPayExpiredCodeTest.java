@@ -52,6 +52,8 @@ class ApiRegistrationPayExpiredCodeTest {
         versions.put(DOC, VERSION);
         properties.setDocVersions(versions);
         ReflectionTestUtils.setField(controller, "registrationCheckoutService", checkoutService);
+        ReflectionTestUtils.setField(controller, "registrationService",
+                mock(com.chengyinhub.business.service.ICmsRegistrationService.class));
         ReflectionTestUtils.setField(controller, "consentRecordService", consentService);
         ReflectionTestUtils.setField(controller, "complianceProperties", properties);
         when(consentMapper.selectLatest(7L, DOC, SCENE)).thenReturn(agreedConsent());

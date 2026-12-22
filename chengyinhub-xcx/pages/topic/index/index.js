@@ -197,6 +197,7 @@ Page({
     // 自玩通行证购买确认(P1–P6 弹层,替代 wx.showModal);报名信息单独同意必须在建单前落库
     selfPlayConfirmShow: false,
     selfPlayConsentChecked: false,
+    passEntitled: false,
     selfPlayConfirmLoading: false,
     selfPlayConsentError: '',
     // L06-077:下单/付款失败原文与同意错误分开,勾选同意不再冲掉
@@ -449,6 +450,7 @@ Page({
     this._progressLoaded = false;
     this._startKenBurns();
     this._loadTeams(data);
+    this._loadPassEntitlement(data);
     // L06-008:开局准备只对已报名的人有用(wxml 只在 is_join==1 时出);NPC 只在故事标签出,进故事标签再拉
     this._loadPrep(String(this.data.is_join) === '1' ? data.id : 0);
     if (Number(data.productType) === 2) this._loadExplorePerks(data.id);
@@ -637,6 +639,23 @@ Page({
       success: (res) => { const list = res && String(res.code) === '200' && res.data && res.data.npcs; if (Array.isArray(list)) list.forEach((npc) => rows.push({ npc, place: a.place })); done(); },
       fail: done,
     }));
+  },
+
+  /* C2:通行证已覆盖本主题的人,主按钮直接「开始」、付费墙不写价格。只读同一份报价,不建单;
+     服务端 platformPassCovered 且应付 ¥0 才算。已购由 is_join 管。 */
+  _loadPassEntitlement(info) {
+    const seq = this._passSeq = (this._passSeq || 0) + 1;
+    if (this.data.passEntitled) this.setData({ passEntitled: false });
+    if (!this._loggedIn() || Number(info.selfPlay) !== 1 || Number(this.data.is_join) === 1) return;
+    app.sendRequest({ url: '/api/registration/quote', method: 'POST', hideLoading: true, autoErrorToast: false,
+      header: { 'content-type': 'application/json' }, data: { ownerType: 1, ownerId: Number(info.id) },
+      success: (res) => {
+        if (seq !== this._passSeq || this._unloaded || Number(this.data.is_join) === 1) return;
+        const q = res && String(res.code) === '200' ? res.data : null;
+        if (!q || q.platformPassCovered !== true || Number(q.payAmount) > 0) return;
+        this.setData({ passEntitled: true, heroCta: motion.buildHeroCta(info, { isJoin: 0, merchantClosed: info.merchantClosed === true, preferSession: this._viaSession, passEntitled: true }) });
+      },
+    });
   },
 
   onHeroCta() {
@@ -1949,6 +1968,13 @@ Page({
     }
     if (that.lockedTip()) return;
     that._selfPlayTopicId = topicId;
+    // 平台自己的路线没有第三方主办方,不收「提供给主办方」的单独同意(后端 isPlatformRoute 同口径)。
+    if (info.contentPublisherType === 'PLATFORM') that._hostShareConsentReady = true;
+    if (that.data.passEntitled) {   // 通行证已覆盖:不再选票,直接到结算层
+      that.setData({ selfPlayConsentChecked: !!that._hostShareConsentReady });
+      that.onSelfPlayGoCheckout();
+      return;
+    }
     that.setData({
       selfPlayConfirmShow: true, buyIn: false, buyOpts: motion.buyOptions(info, that._seatProducts), buySel: 0,
       buyChips: motion.buyChips(info, that.data.storyMeta),

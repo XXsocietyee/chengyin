@@ -72,6 +72,7 @@ public class MarketingProductPurchaseServiceImpl implements IMarketingProductPur
     private final IMarketingExtraSeatService extraSeatService;
     private final WechatVerifiedPaymentFactService verifiedFacts;
     private final WechatPaymentOperations wechatPayService;
+    private final com.chengyinhub.business.platformpass.SelfPlayXpayProperties selfPlayXpay;
 
     public MarketingProductPurchaseServiceImpl(MarketingProductMapper productMapper,
                                                MarketingProductOrderMapper orderMapper,
@@ -87,7 +88,8 @@ public class MarketingProductPurchaseServiceImpl implements IMarketingProductPur
                                                IMarketingExtraSeatService extraSeatService,
                                                WechatVerifiedPaymentFactService verifiedFacts,
                                                @org.springframework.beans.factory.annotation.Qualifier("wechatPaymentSdkGateway")
-                                               WechatPaymentOperations wechatPayService) {
+                                               WechatPaymentOperations wechatPayService,
+                                               com.chengyinhub.business.platformpass.SelfPlayXpayProperties selfPlayXpay) {
         this.productMapper = productMapper;
         this.orderMapper = orderMapper;
         this.giftMapper = giftMapper;
@@ -102,6 +104,7 @@ public class MarketingProductPurchaseServiceImpl implements IMarketingProductPur
         this.extraSeatService = extraSeatService;
         this.verifiedFacts = verifiedFacts;
         this.wechatPayService = wechatPayService;
+        this.selfPlayXpay = selfPlayXpay;
     }
 
     @Override
@@ -327,7 +330,9 @@ public class MarketingProductPurchaseServiceImpl implements IMarketingProductPur
         if (!wechatPayService.isReady()) {
             throw MarketingProductException.paymentRequired("PAYMENT_UNAVAILABLE", "支付服务暂不可用");
         }
-        if (com.chengyinhub.business.service.support.PaymentPlatformGuard.isIos(clientPlatform)
+        // iOS 放行与单人自玩票同一个开关(chengyin.selfplay.xpay.ios-jsapi-allowed),两种票不再各说各话。
+        if (!selfPlayXpay.isIosJsapiAllowed()
+                && com.chengyinhub.business.service.support.PaymentPlatformGuard.isIos(clientPlatform)
                 && order.getTotalCashAmount() != null && order.getTotalCashAmount().signum() > 0) {
             throw MarketingProductException.conflict("IOS_VIRTUAL_PAY",
                     com.chengyinhub.business.service.support.PaymentPlatformGuard.IOS_VIRTUAL_MESSAGE);

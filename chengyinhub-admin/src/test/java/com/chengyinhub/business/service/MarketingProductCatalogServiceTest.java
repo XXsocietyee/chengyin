@@ -78,6 +78,19 @@ class MarketingProductCatalogServiceTest {
         assertTrue(signer.matches(canonical, quote.getQuoteSign()));
     }
 
+    /** 单路线、无日期的现金票:报价带出 7 天退款规则;多路线通票不承诺自助退。 */
+    @Test
+    void singleOpenEndedRouteQuoteStatesTheSevenDayRefund() {
+        when(products.selectItems(PRODUCT)).thenReturn(java.util.List.of(item(100L, 5L)));
+        MarketingProductQuoteResult quote = service.quote(MEMBER, request());
+        assertEquals(Boolean.TRUE, quote.getRefundableNow());
+        assertEquals(100, quote.getRefundPercentNow().intValue());
+        assertTrue(quote.getTerms().contains(com.chengyinhub.business.util.RefundPolicy.PURCHASE_WINDOW_RULE_TEXT));
+
+        when(products.selectItems(PRODUCT)).thenReturn(Arrays.asList(item(100L, 5L), item(101L, 6L)));
+        org.junit.jupiter.api.Assertions.assertNull(service.quote(MEMBER, request()).getRefundableNow());
+    }
+
     @Test
     void exploreProductMustDeclarePurchaseKindThree() {
         MarketingProduct invalid = passProduct();

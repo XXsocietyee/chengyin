@@ -153,6 +153,34 @@ class RegistrationSeatInvitationMySqlIT {
                 + " VALUES (31,2,61,2,2,51,4)");
     }
 
+    /** 退款前判「开始过没有」:买家或已领取的同伴在本路线有任何记录都算;别的路线、未领取的邀请不算。 */
+    @Test
+    void orderCountsAsStartedByBuyerOrClaimedCompanionOnThisRouteOnly() {
+        jdbc.execute("ALTER TABLE cms_registration ADD COLUMN topic_id BIGINT NULL");
+        try {
+            jdbc.update("UPDATE cms_registration SET topic_id=41 WHERE id=31");
+            assertFalse(invitations.hasOrderStarted(31L));
+            jdbc.update("INSERT INTO topic_route_session (id,member_id,topic_id,status) VALUES (1,51,42,1)");
+            assertFalse(invitations.hasOrderStarted(31L), "别的路线不算");
+            jdbc.update("INSERT INTO player_node_progress (id,member_id,topic_id) VALUES (1,52,41)");
+            Long invited = new TransactionTemplate(transactions).execute(status -> {
+                RegistrationSeatInvitation row = pending(31L, 2, 10);
+                invitations.insert(row);
+                return row.getId();
+            });
+            jdbc.update("UPDATE cms_registration_seat_invitation SET invitee_member_id=52 WHERE id=?", invited);
+            assertFalse(invitations.hasOrderStarted(31L), "没领取的邀请不算");
+            jdbc.update("UPDATE cms_registration_seat_invitation SET status=1 WHERE id=?", invited);
+            assertTrue(invitations.hasOrderStarted(31L));
+            jdbc.update("DELETE FROM player_node_progress");
+            assertFalse(invitations.hasOrderStarted(31L));
+            jdbc.update("INSERT INTO game_runtime_session (id,owner_type,owner_id,topic_id,status) VALUES (1,1,51,41,1)");
+            assertTrue(invitations.hasOrderStarted(31L));
+        } finally {
+            jdbc.execute("ALTER TABLE cms_registration DROP COLUMN topic_id");
+        }
+    }
+
     @Test
     void oneActiveInvitationPerSeatWhileTerminalHistoryRemains() {
         TransactionTemplate tx = new TransactionTemplate(transactions);

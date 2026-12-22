@@ -638,6 +638,7 @@ Page({
     finishMedals: 0, finishMedalList: [], finishAchievements: [], finishDateLabel: '', medalScreen: { show: false, items: [], title: '', sub: '', stats: [], record: null }, finishSnap: '', finishSnapError: false, finishPhotos: [], canReplayJournal: false,
     branchPath: [],
     finishRouteRecommendation: null,
+    finishPassOffer: null,
     finishResult: null, finishRecap: [],
     voucher: { show: false },
     ticket: { show: false, url: '', code: '', loading: false, expiresAt: 0 },
@@ -10004,42 +10005,56 @@ Page({
       && requestEpoch === this._finishRecommendationEpoch && loadEpoch === this._playLoadEpoch
       && sessionKey === this._sessionKey()
       && activityId === this.data.activityId && topicId === this.data.topicId && mode === this.data.mode;
-    this.setData({ finishRouteRecommendation: null });
+    this.setData({ finishRouteRecommendation: null, finishPassOffer: null });
     if (!finishRouteRecommendation.isEnabled(app.globalData && app.globalData.features)
         || this.data.isPreview || this.data.isMock) return Promise.resolve(null);
-    const origin = finishRouteRecommendation.resolveOrigin(this._loc, this.data.nodes);
-    if (!origin) return Promise.resolve(null);
-    return req('/api/activity/list', 'POST', {
+    const source = finishRouteRecommendation.impressionSource({ activityId, topicId, runId: runSessionId });
+    const shown = (card) => {
+      if (!card || !isCurrent()) return;
+      analytics.track('finish_route_recommendation_shown', {
+        bizType: card.kind, bizId: card.id,
+        properties: finishRouteRecommendation.trackProperties(card, mode)
+      });
+    };
+    // 通行证在售且本人没有时另给一行;读不到就不出
+    req('/api/platform-pass', 'GET', {}, undefined, true).then((response) => {
+      if (!isCurrent()) return;
+      const offer = finishRouteRecommendation.passOffer(response && response.code == 200 ? response.data : null);
+      const card = offer && Object.assign(offer, { source });
+      this.setData({ finishPassOffer: card }, () => shown(card));
+    }, () => {});
+    return req('/api/topic/list', 'POST', {
       is_my: 0,
-      sort_type: 1,
+      self_play: 1,
       pageNum: 1,
-      pageSize: 5,
-      longitude: origin.longitude,
-      latitude: origin.latitude
-    }).then((response) => {
+      pageSize: 100
+    }).then((response) => this._completedTopicIds().then((completed) => [response, completed])).then(([response, completed]) => {
       if (!isCurrent()) return null;
       const rows = response && response.code == 200 && response.data && response.data.rows;
-      const picked = finishRouteRecommendation.pickCandidate(
-        Array.isArray(rows) ? rows : [], activityId, topicId
-      );
-      const card = picked && Object.assign(picked, { source: finishRouteRecommendation.impressionSource({ activityId, topicId, runId: runSessionId }) });
-      this.setData({ finishRouteRecommendation: card }, () => {
-        if (!card || !isCurrent()) return;
-        analytics.track('finish_route_recommendation_shown', {
-          bizType: 'activity', bizId: card.id,
-          properties: finishRouteRecommendation.trackProperties(card, mode)
-        });
-      });
+      const picked = finishRouteRecommendation.pickCandidate(Array.isArray(rows) ? rows : [], topicId, completed);
+      const card = picked && Object.assign(picked, { source });
+      this.setData({ finishRouteRecommendation: card }, () => shown(card));
       return card;
     });
   },
 
-  goFinishRouteRecommendation() {
-    const card = this.data.finishRouteRecommendation;
+  /** 走过的主题 id:里程碑已经取过就复用,没有再问一次;问不到按没有记录处理。 */
+  _completedTopicIds() {
+    const cache = this._completedTopicCache;
+    if (cache && cache.owner === this._boundPlayOwner()) return Promise.resolve(cache.ids);
+    return req('/api/play/my-completed', 'POST', {}, undefined, true).then((res) => {
+      const ids = {};
+      (res && res.code == 200 && Array.isArray(res.data) ? res.data : []).forEach((it) => { if (it && it.topicId) ids[String(it.topicId)] = true; });
+      return ids;
+    }, () => ({}));
+  },
+
+  goFinishRouteRecommendation(e) {
+    const card = e.currentTarget.dataset.k === 'pass' ? this.data.finishPassOffer : this.data.finishRouteRecommendation;
     finishRouteRecommendation.openCandidate(card, {
       mode: this.data.mode,
       track: analytics.track,
-      openScene: (id, params) => this.openScene(id, params)
+      navigate: (url) => wx.navigateTo({ url })
     });
   },
 

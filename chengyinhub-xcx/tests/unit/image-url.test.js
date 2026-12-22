@@ -60,6 +60,9 @@ test('本桶签名原图改写成后端缩略地址,签名查询串原样透传'
   assert.equal(imageUrl.sized(png, 'half', { dpr: 2, base: BASE }),
     BASE + '/api/common/img/480/orig/upload/' + HEX + '.png?' + QUERY)
   // 参数顺序不同也认
+  const imported = SIGNED.replace(HEX, 'zoucha2-20261203/topics/9914601')
+  assert.equal(imageUrl.sized(imported, 'thumb', { dpr: 2, base: BASE }),
+    BASE + '/api/common/img/240/orig/upload/zoucha2-20261203/topics/9914601.jpg?' + QUERY)
   const reordered = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/' + HEX + '.jpg?OSSAccessKeyId=a&Signature=b&Expires=1'
   assert.ok(imageUrl.sized(reordered, 'thumb', { dpr: 2, base: BASE }).startsWith(BASE + '/api/common/img/240/orig/'))
 })
@@ -105,7 +108,7 @@ test('默认取 App 的接口域名与窗口 DPR', () => {
 
 test('img.wxs fit() 与 sized() 逐条对拍', () => {
   const wxs = loadImgWxs()
-  const corpus = [SIGNED, SIGNED.replace('https:', 'http:'), SIGNED.replace('.jpg?', '.png?'),
+  const corpus = [SIGNED, SIGNED.replace(HEX, 'zoucha2-20261203/topics/9914601'), SIGNED.replace(HEX, 'a/../b'), SIGNED.replace('https:', 'http:'), SIGNED.replace('.jpg?', '.png?'),
     '/images/a.png', 'https://example.com/a.jpg', SIGNED + '&x-oss-process=a', '',
     'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/' + HEX + '.gif?' + QUERY]
   for (const dpr of [1, 2, 2.75, 3]) {

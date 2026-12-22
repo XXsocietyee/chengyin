@@ -48,6 +48,9 @@ public interface RegistrationSeatInvitationMapper {
     Boolean hasOriginalUseFacts(@Param("memberId") Long memberId, @Param("topicId") Long topicId,
                                 @Param("activityId") Long activityId);
 
+    /** 7 天退款:整单(购票人 + 已领取席位的同伴)是否有人开始过这条路线。 */
+    Boolean hasOrderStarted(@Param("registrationId") Long registrationId);
+
     /** 受让人可玩事实：仅 CLAIMED，且原报名单仍是成功报名 + 已支付（退款/撤销即消失）。 */
     List<SeatRecipientFact> selectClaimedFactsByRecipient(@Param("memberId") Long memberId,
                                                           @Param("ownerType") long ownerType,

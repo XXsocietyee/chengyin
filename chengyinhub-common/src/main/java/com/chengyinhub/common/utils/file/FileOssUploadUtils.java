@@ -668,9 +668,17 @@ public class FileOssUploadUtils {
         return generatePresignedUrl(objectName, defaultPresignedExpiration());
     }
 
-    /** 普通上传合同的长期 URL 过期时间(10 年);上传回包与对象事实校验共用同一口径。 */
+    private static final long TEN_YEARS_MS = 10L * 365 * 24 * 60 * 60 * 1000;
+    private static final long PRESIGNED_STEP_MS = 30L * 24 * 60 * 60 * 1000;
+
+    /** 普通上传合同的长期 URL 过期时间(至少 10 年);上传回包与对象事实校验共用同一口径。 */
     private static Date defaultPresignedExpiration() {
-        return new Date(System.currentTimeMillis() + 10L * 365 * 24 * 60 * 60 * 1000);
+        return longLivedExpiration(System.currentTimeMillis());
+    }
+
+    /** 过期时刻向上对齐到 30 天整格:同一对象 30 天内签出同一个地址,手机才能复用已下载的图。 */
+    static Date longLivedExpiration(long nowMillis) {
+        return new Date(((nowMillis + TEN_YEARS_MS) / PRESIGNED_STEP_MS + 1) * PRESIGNED_STEP_MS);
     }
 
     /** SDK 缝:用传入 client/桶名生成预签名 URL,上传核心与本地替身测试共用同一段逻辑。 */
@@ -784,7 +792,9 @@ public class FileOssUploadUtils {
      * 档位固定,同一张图最多这几种变体,OSS/微信图片缓存都能命中。
      */
     static final int[] IMAGE_RENDITION_WIDTHS = {160, 240, 320, 480, 640, 750, 960, 1080, 1280};
-    private static final Pattern IMAGE_RENDITION_KEY = Pattern.compile("upload/[0-9a-f]{32}\\.(jpg|jpeg|png)");
+    /** 上传链的随机文件名,以及批量导入的分目录命名(upload/zoucha2-20261203/topics/9914601.jpg);放行与否仍只看签名。 */
+    public static final Pattern IMAGE_RENDITION_KEY = Pattern.compile(
+            "upload/(?:[0-9a-f]{32}|(?:[A-Za-z0-9_-]+/){1,4}[A-Za-z0-9_-]+)\\.(?:jpg|jpeg|png)");
 
     /**
      * 2026-11-21 图片按槽位出图:玩家页原来直接拉 OSS 原图(几 MB),封面黑屏 5-10 秒。

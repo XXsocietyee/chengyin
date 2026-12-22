@@ -41,6 +41,8 @@ class ApiPaymentReadinessControllerTest {
         ApiRegistrationController controller = new LoggedInRegistrationController();
         ReflectionTestUtils.setField(controller, "registrationCheckoutService", checkoutService);
         ReflectionTestUtils.setField(controller, "consentRecordService", consentRecordService);
+        ReflectionTestUtils.setField(controller, "productRoleService",
+                mock(com.chengyinhub.business.service.IProductRoleService.class));
         ComplianceProperties complianceProperties = new ComplianceProperties();
         Map<String, String> docVersions = new HashMap<>();
         docVersions.put("activity_host_data_sharing", "v2.1");

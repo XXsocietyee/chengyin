@@ -248,6 +248,13 @@
         where id = #{id}
     </update>
 
+    <update id="bindUnionIdIfBlank">
+        update ums_member
+        set union_id = #{unionId}
+        where id = #{id}
+          and (union_id is null or trim(union_id) = '')
+    </update>
+
     <update id="bindWxOpenIdIfBlank">
         update ums_member
         set wx_open_id = #{wxOpenId}

@@ -133,6 +133,9 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
     @Autowired
     private com.chengyinhub.business.mapper.ClubMapper clubMapper;
 
+    @Autowired
+    private com.chengyinhub.business.mapper.RegistrationSeatInvitationMapper seatInvitationMapper;
+
     /** P1-PT-8:取消活动前对 PAYING 单查微信真实态。 */
     @Autowired
     @org.springframework.beans.factory.annotation.Qualifier("wechatPaymentSdkGateway")
@@ -182,7 +185,7 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
             if (ticket != null) ticketName = ticket.getName();
             RefundPolicy.Verdict v = RefundPolicy.evaluateTopicFulfillmentWindow(
                     r.getPaymentStatus(), r.getVerificationStatus(), topic, ticket,
-                    r.getRefundPolicyCode(), r.getRefundDeadline(), new Date());
+                    r.getRefundPolicyCode(), r.getRefundDeadline(), routeStarted(r), new Date());
             if (!v.refundable) {
                 rejectRefund(v, r);
             }
@@ -307,6 +310,12 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
         draft.setStatus(ActivityCancelManualRefundCase.STATUS_PENDING_ASSESSMENT);
         manualRefundCaseService.recordCase(draft);
         return true;
+    }
+
+    /** 只有「购买后 7 天内未开始可退」的单才需要查;其余规则不看这个事实。 */
+    private Boolean routeStarted(CmsRegistration registration) {
+        return RefundPolicy.isPurchaseWindowSnapshot(registration.getRefundPolicyCode())
+                ? seatInvitationMapper.hasOrderStarted(registration.getId()) : null;
     }
 
     private void rejectRefund(RefundPolicy.Verdict verdict, CmsRegistration registration) {

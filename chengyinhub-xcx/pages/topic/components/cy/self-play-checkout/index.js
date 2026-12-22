@@ -15,6 +15,7 @@ Component({
     profilePhone: { type: String, value: '' },
     // pages/topic/utils/checkout-profile.js profileView():fill=true 时本层内补姓名 / 绑手机号
     profile: { type: Object, value: {} },
+    consentRequired: { type: Boolean, value: true },
     consentChecked: { type: Boolean, value: false },
     consentHint: { type: String, value: '' },
     consentError: { type: String, value: '' },

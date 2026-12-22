@@ -188,13 +188,14 @@ public class ApiLoginController extends BaseController {
             @Parameter(name = "code", description = "小程序端获取用户的微信code")
     })
     public AjaxResult logincode(String code) {
-        String openid;
+        WechatSession session;
         try {
-            openid = getOpenID(code);
+            session = getWechatSession(code);
         } catch (Exception e) {
             return AjaxResult.error(WECHAT_SERVICE_UNAVAILABLE);
         }
-        UmsMember member = umsMemberService.getOrCreateWechatMember(openid);
+        String openid = session.openid();
+        UmsMember member = umsMemberService.getOrCreateWechatMember(openid, session.unionid());
         if (Long.valueOf(2L).equals(member.getStatus())) {
             return AjaxResult.error("账号已被冻结");
         }
@@ -224,12 +225,16 @@ public class ApiLoginController extends BaseController {
     }
 
     /**
-     * 根据微信code获取个人微信openid
+     * 根据微信code获取个人微信 openid 与统一身份 unionid
      *
      * @param code 个人微信code
      * @return
      */
     protected String getOpenID(String code) {
+        return getWechatSession(code).openid();
+    }
+
+    protected WechatSession getWechatSession(String code) {
         String appid = Convert.toStr(configService.selectConfigByKey("app.wechat.appid"));
         String appsecret = Convert.toStr(configService.selectConfigByKey("app.wechat.appsecret"));
 
@@ -250,8 +255,11 @@ public class ApiLoginController extends BaseController {
             throw new RuntimeException("微信接口返回数据异常，缺少openid");
         }
 
-        return mp.get("openid").toString();
+        // unionid 只有小程序绑定到微信开放平台账号后才会下发
+        return new WechatSession(mp.get("openid").toString(), Convert.toStr(mp.get("unionid")));
     }
+
+    protected record WechatSession(String openid, String unionid) { }
 
     protected String sendHttpGet(String url) {
         return HttpUtils.sendGet(url);

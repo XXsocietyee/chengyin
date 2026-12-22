@@ -97,7 +97,7 @@ App({
         nickname: '',
 
         // M10 灰度功能开关:启动拉取 /api/config/features 覆盖,默认全关(网络异常时容错保持关闭)
-        features: { drops: false, roamNpcEvent: false, roamNpcChat: false, roamDemoPois: false, finishNearbyRoute: false, clubMembership: false, shopNpcChat: false, merchantNpcChat: false, communityPostRead: false, communityPostWrite: false },
+        features: { drops: false, roamNpcEvent: false, roamNpcChat: false, roamDemoPois: false, clubMembership: false, shopNpcChat: false, merchantNpcChat: false, communityPostRead: false, communityPostWrite: false },
 
         // 添加胶囊按钮信息
         menuButtonInfo: {
