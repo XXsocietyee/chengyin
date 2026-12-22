@@ -73,6 +73,8 @@ public class MarketingProductPurchaseServiceImpl implements IMarketingProductPur
     private final WechatVerifiedPaymentFactService verifiedFacts;
     private final WechatPaymentOperations wechatPayService;
     private final com.chengyinhub.business.platformpass.SelfPlayXpayProperties selfPlayXpay;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.support.RouteEntitlementGuard entitlementGuard;
 
     public MarketingProductPurchaseServiceImpl(MarketingProductMapper productMapper,
                                                MarketingProductOrderMapper orderMapper,
@@ -165,6 +167,11 @@ public class MarketingProductPurchaseServiceImpl implements IMarketingProductPur
             if (recipient != null && recipient.longValue() == callerMemberId) {
                 throw MarketingProductException.badRequest("GIFT_SELF_RECIPIENT", "不能把礼品送给自己");
             }
+        }
+
+        // C2：买家本人已经能玩这条路线（有票 / 通行证覆盖 / 已领席位）时不再收一次钱。
+        if (entitlementGuard != null) {
+            entitlementGuard.requireNotAlreadyEntitled(callerMemberId, product, items, fulfillment, now);
         }
 
         BigDecimal totalCash = MarketingQuotePayload.cashTotal(product.getCashPrice(), quantity);

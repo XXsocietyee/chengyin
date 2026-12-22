@@ -145,6 +145,24 @@ class MarketingProductPurchaseServiceTest {
         });
     }
 
+    /** C2：买家已经能玩这条路线时，建单前就拒，不落单、不扣积分。 */
+    @Test
+    void purchaseRefusesBeforeAnyOrderOrDeductionWhenTheBuyerCanAlreadyPlayTheRoute() {
+        com.chengyinhub.business.service.support.RouteEntitlementGuard guard =
+                mock(com.chengyinhub.business.service.support.RouteEntitlementGuard.class);
+        org.mockito.Mockito.doThrow(MarketingProductException.conflict("ALREADY_ENTITLED", "你已经可以玩这条路线，不用再买"))
+                .when(guard).requireNotAlreadyEntitled(eq(MEMBER), any(), any(),
+                        eq(MarketingProductOrder.FULFILLMENT_SELF), any());
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "entitlementGuard", guard);
+
+        MarketingProductException rejected = assertThrows(MarketingProductException.class,
+                () -> service.purchase(MEMBER, signed(request(), 120)));
+
+        assertEquals("ALREADY_ENTITLED", rejected.getReasonCode());
+        verify(orders, never()).insert(any());
+        verify(members, never()).deductPoints(anyLong(), anyInt());
+    }
+
     @Test
     void pointsPurchaseMarksPaidAndWaitsForGrantPort() {
         Map<String, Object> result = service.purchase(MEMBER, signed(request(), 120));

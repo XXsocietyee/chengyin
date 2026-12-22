@@ -24,6 +24,7 @@ const REASON_TEXT = {
   PERIOD_ENDED: '商品有效期已结束',
   PRODUCT_HAS_NO_CONTENT: '商品未覆盖可玩内容',
   PAYMENT_UNAVAILABLE: '支付暂不可用',
+  ALREADY_ENTITLED: '你已经可以玩这条路线，不用再买',
   IOS_VIRTUAL_PAY: 'iPhone 上暂时不能购买这张票',
   ORDER_NOT_PAYABLE: '订单当前不可支付',
   ORDER_STATE_CHANGED: '订单状态已变化，请刷新',
