@@ -18,6 +18,8 @@ public interface TopicRouteSessionMapper {
     int countEndingPlayers(@Param("topicId") Long topicId);
     int countRuns(@Param("activityId") Long activityId,@Param("topicId") Long topicId,@Param("memberId") Long memberId);
     TopicRouteSession selectCurrentByOwner(@Param("activityId") Long activityId, @Param("topicId") Long topicId, @Param("memberId") Long memberId);
+    /** Same row as {@link #selectCurrentByOwner} with identity columns only (no config/state JSON). */
+    TopicRouteSession selectCurrentIdentityByOwner(@Param("activityId") Long activityId, @Param("topicId") Long topicId, @Param("memberId") Long memberId);
     List<TopicRouteSession> selectHistory(@Param("memberId") Long memberId, @Param("topicId") Long topicId);
     TopicRouteSession selectByOwner(@Param("activityId") Long activityId, @Param("topicId") Long topicId,
                                     @Param("memberId") Long memberId,

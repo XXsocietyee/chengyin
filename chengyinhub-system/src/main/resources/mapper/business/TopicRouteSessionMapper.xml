@@ -56,6 +56,13 @@
         select <include refid="sessionColumns"/> from topic_route_session
         where activity_id=#{activityId} and topic_id=#{topicId} and member_id=#{memberId} order by id desc limit 1
     </select>
+    <!-- L28: same row as selectCurrentByOwner, without the frozen config/state JSON (~100 KB per carol run).
+         Callers that only need the run identity (id / play_instance_id / status / version) use this. -->
+    <select id="selectCurrentIdentityByOwner" resultMap="RouteSession">
+        select id,activity_id,topic_id,member_id,play_instance_id,config_version,status,version
+          from topic_route_session
+        where activity_id=#{activityId} and topic_id=#{topicId} and member_id=#{memberId} order by id desc limit 1
+    </select>
     <select id="selectHistoryPage" resultMap="RouteSession">
         select <include refid="sessionColumns"/> from topic_route_session
         where member_id=#{memberId} and topic_id=#{topicId}
