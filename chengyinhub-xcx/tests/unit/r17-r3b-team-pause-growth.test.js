@@ -1,5 +1,5 @@
 'use strict'
-// r17 R3B:队员暂停遮罩可自行继续 / 单人不轮询 / 送礼入口带 forGift / 省钱行要现金真能付。组件与页面方法都跑真源码,不抄一份。
+// r17 R3B:单人不轮询 / 送礼入口带 forGift / 省钱行要现金真能付。组件与页面方法都跑真源码,不抄一份。
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -8,11 +8,9 @@ const test = require('node:test')
 const ROOT = path.resolve(__dirname, '../..')
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
 const COMP = path.join(ROOT, 'pages/playkit/components/team-social/index.js')
-const { socialView, layerOf } = require('../../pages/playkit/utils/team-social.js')
 const lines = require('../../pages/topic/utils/growth-lines.js')
 
-const state = (sync, over) => Object.assign({ available: true, isLeader: false, memberCount: 3, sync: Object.assign({ leaderName: '甲' }, sync), imposter: {} }, over)
-const paused = (id, over) => state(Object.assign({ paused: true, pauseId: id, stationTimed: false }, over))
+const state = (over) => Object.assign({ available: true, isLeader: false, memberCount: 3, imposter: {} }, over)
 
 /** 真组件 + 假小程序环境:replies 按路径给回包,timers 数轮询。 */
 function mount(replies, storage = {}) {
@@ -42,60 +40,6 @@ function mount(replies, storage = {}) {
 const ok = (data) => ({ code: 200, data })
 const NONE = ok({ available: false })
 
-test('1 · 遮罩判定:被暂停才盖;本人限时站在走不盖;同一次暂停点过继续不再盖,新的暂停重新盖', () => {
-  assert.equal(socialView(paused('p1'), 0).mask, true)
-  assert.equal(socialView(paused('p1'), 0, 'p1').mask, false)
-  assert.equal(socialView(paused('p2'), 0, 'p1').mask, true)
-  assert.equal(socialView(paused('p1', { stationTimed: true }), 0).mask, false)
-  assert.equal(socialView(state({ paused: false }), 0).mask, false)
-  assert.equal(socialView(Object.assign(paused('p1'), { isLeader: true }), 0).mask, false)
-  assert.equal(layerOf(socialView(paused('p1'), 0), false), 'full')
-  assert.equal(layerOf(socialView(paused('p1'), 0, 'p1'), false), 'bar', '点过继续:宿主缩回按钮条,不挡输入')
-  assert.equal(layerOf(socialView(paused('p1', { stationTimed: true }), 0), false), 'bar')
-  assert.equal(socialView(state({ paused: true }), 0, socialView(state({ paused: true }), 0).pauseId).mask, false, '老后端没有编号时按钮也有效')
-  assert.equal(socialView(paused('p1'), 0).pauseText, '领队 甲 暂停了')
-})
-
-test('1 · 点「继续」:只改自己这台手机,不发写请求;轮询回来 / 重新进页都不再盖;新的暂停再盖', () => {
-  const replies = { '/social/state': ok(paused('p1')) }, storage = {}
-  let e = mount(replies, storage)
-  try {
-    assert.equal(e.c.data.v.mask, true)
-    assert.equal(e.last('layer').detail.layer, 'full')
-    assert.equal(e.last('state').detail.paused, true)
-    e.c.onPlayOn()
-    assert.equal(e.c.data.v.mask, false)
-    assert.equal(e.last('layer').detail.layer, 'bar')
-    assert.equal(e.sent.filter((o) => o.method === 'POST').length, 0, '不替全队解除')
-    e.poll()
-    assert.equal(e.c.data.v.mask, false)
-    assert.equal(e.last('state').detail.paused, false, '旁白不再被这次暂停按住')
-    e.node(12)
-    assert.equal(e.c.data.v.mask, false, '开站卡重算视图也不回来')
-  } finally { e.restore() }
-  e = mount(replies, storage)
-  try {
-    assert.equal(e.c.data.v.mask, false, '退出重进仍是同一次暂停')
-    replies['/social/state'] = ok(state({ paused: false }))
-    e.poll()
-    replies['/social/state'] = ok(paused('p2'))
-    e.poll()
-    assert.equal(e.c.data.v.mask, true)
-  } finally { e.restore() }
-})
-
-test('1 · 遮罩结构:一句话 + 一个「继续」按钮,没有别的字;不用 root-portal / fixed,宿主类不变', () => {
-  const wxml = read('pages/playkit/components/team-social/index.wxml')
-  const m = wxml.match(/<view wx:if="\{\{v\.mask\}\}" class="ts-mask"[\s\S]*?\n  <\/view>/)
-  assert.ok(m, '遮罩按 v.mask 出')
-  const words = m[0].replace(/<[^>]*>/g, '\n').split('\n').map((s) => s.trim()).filter(Boolean)
-  assert.deepEqual(words, ['{{v.pauseText}}', '继续'])
-  assert.match(m[0], /catchtap="onPlayOn"[^>]*aria-role="button"/)
-  assert.doesNotMatch(wxml, /root-portal/)
-  assert.doesNotMatch(read('pages/playkit/components/team-social/index.wxss'), /position:\s*fixed|z-index/)
-  assert.match(read('pages/play/index.wxml'), /class="ts-host ts-host--\{\{teamLayer \|\| 'none'\}\}"/)
-})
-
 test('2 · 单人 / 不在队伍:问过一次就停,不 6 秒一轮;打开一站再问一次,有队友了才恢复轮询', () => {
   const replies = { '/social/state': NONE }
   const e = mount(replies)
@@ -110,6 +54,41 @@ test('2 · 单人 / 不在队伍:问过一次就停,不 6 秒一轮;打开一站
     assert.equal(e.timers.size, 1)
     e.node(14)
     assert.equal(e.sent.length, 3, '在轮询时开站不额外请求')
+  } finally { e.restore() }
+})
+
+test('打开「队伍」才查队友进度,收起就不查;旧进度先留着;换一场不带过去', () => {
+  const members = [{ name: '甲', status: 'ARRIVED', station: '钟楼', done: 2 }]
+  const replies = { 'progress=1': ok(state({ members })), '/social/state': ok(state({})) }
+  const e = mount(replies)
+  try {
+    assert.doesNotMatch(e.sent[0].url, /progress/)
+    assert.equal(e.last('layer').detail.layer, 'bar')
+    e.c.onToggle()
+    assert.match(e.sent[1].url, /activityId=9&progress=1$/)
+    assert.equal(e.c.data.v.members[0].name, '甲')
+    assert.equal(e.last('layer').detail.layer, 'full')
+    e.poll()
+    assert.match(e.sent[2].url, /progress=1$/, '开着就跟着轮询刷新')
+    e.c.onToggle()
+    e.poll()
+    assert.doesNotMatch(e.sent[3].url, /progress/)
+    assert.equal(e.c.data.v.members.length, 1, '再打开时先看到上一次的')
+    e.c.data.activityId = 10
+    e.def.observers.activityId.call(e.c)
+    assert.equal(e.c.data.v.members.length, 0)
+    assert.equal(e.sent.filter((o) => o.method === 'POST').length, 0, '看进度不发任何写请求')
+  } finally { e.restore() }
+})
+
+test('从指认卡发起投票:面板直接打开,投票发出后补上队友进度', () => {
+  const replies = { 'progress=1': ok(state({ members: [{ name: '甲' }] })), '/social/state': ok(state({})), '/vote/open': ok(state({ isLeader: true })) }
+  const e = mount(replies)
+  try {
+    e.c.openAccuse([{ id: 's1', label: '管家' }], 12)
+    assert.deepEqual(e.sent.slice(1).map((o) => o.method), ['POST', 'GET'])
+    assert.deepEqual(e.sent[1].data, { activityId: 9, kind: 'ACCUSE', nodeId: 12, options: [{ id: 's1', label: '管家' }] })
+    assert.equal(e.c.data.v.members.length, 1)
   } finally { e.restore() }
 })
 

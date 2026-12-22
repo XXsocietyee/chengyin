@@ -74,6 +74,13 @@ public class JourneyRules {
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     private String difficulty;
 
+    /** r17 L15 内鬼模式:只有作者显式开了才有(同 checkEnabled 的口径,缺省 = 关);null 不输出,老主题冻结快照一字不变。 */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private Boolean teamImposter;
+
+    public Boolean getTeamImposter() { return teamImposter; }
+    public void setTeamImposter(Boolean teamImposter) { this.teamImposter = teamImposter; }
+
     public String getDifficulty() { return difficulty; }
     public void setDifficulty(String difficulty) { this.difficulty = difficulty; }
 

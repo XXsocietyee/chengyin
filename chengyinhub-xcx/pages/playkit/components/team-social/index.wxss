@@ -1,14 +1,26 @@
 /* cy-team-social · 与站点卡同一套玩家暗色 token,不新造色 */
-.ts-mask { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--cy-space-6); background: var(--cy-color-overlay); }
-.ts-mask__t { font-size: var(--cy-type-card-title); font-weight: 700; color: var(--cy-color-text-primary); text-align: center; }
-.ts-mask__go { width: 320rpx; box-sizing: border-box; margin-top: var(--cy-space-6); background: var(--cy-color-bg-surface); }
 .ts-bar { display: flex; flex-direction: column; align-items: flex-end; }
-.ts-chip--follow { margin-bottom: var(--cy-space-2); }
 .ts-chip { padding: var(--cy-space-2) var(--cy-space-4); border-radius: var(--cy-radius-pill); background: var(--cy-color-bg-surface); box-shadow: inset 0 0 0 1rpx var(--cy-color-border-default); font-size: var(--cy-type-caption); color: var(--cy-color-text-primary); }
 .ts-chip--hot { box-shadow: inset 0 0 0 2rpx var(--cy-color-text-primary); font-weight: 700; }
 .ts-scrim { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: var(--cy-color-overlay); }
 .ts-panel { position: absolute; left: var(--cy-space-4); right: var(--cy-space-4); bottom: calc(var(--cy-space-4) + env(safe-area-inset-bottom)); padding: var(--cy-space-4); border-radius: var(--cy-radius-lg); background: var(--cy-color-bg-surface); box-shadow: inset 0 0 0 1rpx var(--cy-color-border-default); }
 .ts-body { width: 100%; }
+/* 队友行:版式照业主审过的「群里组队」队伍卡(头像 + 状态点 / 名字 + 队长 / 状态),颜色用本页 token */
+.ts-m { display: flex; align-items: center; height: 124rpx; }
+.ts-av { position: relative; flex-shrink: 0; width: 88rpx; height: 88rpx; margin-right: var(--cy-space-3); border-radius: 44rpx; background: var(--cy-color-bg-elevated); }
+.ts-av__i { width: 88rpx; height: 88rpx; border-radius: 44rpx; }
+.ts-dot { position: absolute; right: 0; bottom: 0; width: 26rpx; height: 26rpx; box-sizing: border-box; border: 5rpx solid var(--cy-color-bg-surface); border-radius: 13rpx; background: var(--cy-color-text-tertiary); }
+.ts-dot--ok { background: var(--cy-color-status-success); }
+.ts-dot--go { background: var(--cy-color-status-warning); }
+.ts-mt { flex: 1; min-width: 0; }
+.ts-n { display: flex; align-items: center; }
+.ts-n__t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--cy-type-body); font-weight: 600; color: var(--cy-color-text-primary); }
+.ts-own { flex-shrink: 0; margin-left: var(--cy-space-2); padding: 2rpx 14rpx; border-radius: 12rpx; background: var(--cy-color-bg-elevated); font-size: var(--cy-type-caption); color: var(--cy-color-text-secondary); }
+.ts-s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 4rpx; font-size: var(--cy-type-caption); color: var(--cy-color-text-secondary); }
+.ts-s--ok { color: var(--cy-color-status-success); }
+.ts-s--go { color: var(--cy-color-status-warning); }
+.ts-num { flex-shrink: 0; margin-left: var(--cy-space-3); font-size: var(--cy-type-card-title); font-weight: 700; color: var(--cy-color-text-primary); }
+.ts-num__u { font-size: var(--cy-type-caption); font-weight: 400; color: var(--cy-color-text-secondary); }
 .ts-row { display: flex; justify-content: space-between; align-items: center; }
 .ts-h { font-size: var(--cy-type-label); font-weight: 700; color: var(--cy-color-text-secondary); }
 .ts-x, .ts-meta { font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); }

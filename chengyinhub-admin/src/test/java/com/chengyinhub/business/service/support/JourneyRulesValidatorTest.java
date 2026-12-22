@@ -341,4 +341,15 @@ class JourneyRulesValidatorTest {
         assertFalse(objectMapper.readTree(off).path("natAuto").asBoolean(true), off);
         assertTrue(rejected(config(",\"natAuto\":\"no\"")).getMessage().contains("natAuto"));
     }
+
+    /** r17 L15:内鬼模式缺省关,只在作者显式配置时进规范化结果;能被 JourneyRules 读回,不影响别的规则。 */
+    @Test
+    void teamImposterIsOffUnlessTheAuthorTurnsItOn() throws Exception {
+        String legacy = validator.validateAndNormalize(config(""));
+        assertFalse(objectMapper.readTree(legacy).has("teamImposter"), legacy);
+        assertTrue(JourneyRules.parse(config("")).getTeamImposter() == null);
+        assertFalse(objectMapper.valueToTree(JourneyRules.parse(config(""))).has("teamImposter"));
+        assertEquals(Boolean.TRUE, JourneyRules.parse(config(",\"teamImposter\":true")).getTeamImposter());
+        assertTrue(rejected(config(",\"teamImposter\":\"yes\"")).getMessage().contains("teamImposter"));
+    }
 }

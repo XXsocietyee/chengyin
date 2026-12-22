@@ -46,7 +46,7 @@ public final class AccusationTemplateSupport {
 
     /** 原文块列出的键;多写一个就拒,避免作者以为生效了却无人读取。 */
     private static final Set<String> BLOCK_FIELDS = Set.of("enabled", "suspects", "introScreens",
-            "winScreen", "loseScreen", "corkboardImage", "earlyAccuse", "slots", "closeHint");
+            "winScreen", "loseScreen", "corkboardImage", "earlyAccuse", "slots", "closeHint", "teamVote");
     /** r17 #12 多槽指认:「谁」仍是原 qa(人物卡);slots 只写「怎么 / 为什么」等追加陈述槽。 */
     private static final Set<String> SLOT_FIELDS = Set.of("id", "label", "options");
     private static final Set<String> SLOT_OPTION_FIELDS = Set.of("id", "label", "correct");
@@ -128,6 +128,10 @@ public final class AccusationTemplateSupport {
         if (enabled != null && !enabled.isNull() && !enabled.isBoolean()) {
             throw new IllegalArgumentException("指认结案 enabled 须为开关");
         }
+        JsonNode teamVote = accusation.get("teamVote");
+        if (teamVote != null && !teamVote.isNull() && !teamVote.isBoolean()) {
+            throw new IllegalArgumentException("指认结案 teamVote 须为开关");
+        }
 
         // CT-07:最终一题复用 ImageSingleChoice(照片指认),提交走既有答案校验。
         JsonNode qa = config.get("qa");
@@ -200,6 +204,12 @@ public final class AccusationTemplateSupport {
         earlyAccuse(accusation.get("earlyAccuse"));
         slots(accusation.get("slots"));
         CloseHintSupport.validate(accusation.get("closeHint"), "指认");
+    }
+
+    /** r17 L15:作者给这一站开了全队投票(缺省关);只汇总队员意见,结案判定不看它。 */
+    public static boolean teamVote(JsonNode config) {
+        JsonNode accusation = block(config);
+        return accusation != null && accusation.path("teamVote").asBoolean(false);
     }
 
     /** r17 #12:配了追加陈述槽(怎么 / 为什么)= 必须走 SUBMIT_ACCUSATION 一次交齐。 */
@@ -391,6 +401,7 @@ public final class AccusationTemplateSupport {
                 }
             }
         }
+        if (teamVote(config)) view.put("teamVote", true);
         // closeHint 配置不下发:运行视图里的 closeHint 是判定后写的「≤N 处错」(整数),与其它玩法同名同义。
         return view;
     }

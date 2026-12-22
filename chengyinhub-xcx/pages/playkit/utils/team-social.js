@@ -3,6 +3,7 @@
 // ★ 秘密只在服务端:内鬼是谁只有本人拿得到 goal;公布前只有票数,公布后才有谁投了谁(复盘)。
 // ★ 这里不判对错:团队指认只汇总意见,结案仍由每个人自己的指认组件交服务端判定。
 
+const STATUS = { ARRIVED: ['已到', 'ok'], MOVING: ['在路上', 'go'], DONE: ['已走完', 'ok'], NOT_STARTED: ['未出发', 'idle'] };
 const KIND = { ACCUSE: '全队指认', IMPOSTER: '找出内鬼' };
 
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
@@ -19,25 +20,23 @@ function resultView(r, kind) {
   };
 }
 
-/** state → { show, isLeader, paused, pauseId, mask, pauseText, follow, imp, vote };不在队伍里 show=false。
- * mask:队员被暂停才盖;本人限时站的服务端截止还在走(stationTimed)、或这一次暂停本人已点过「继续」(playOn = 那次的 pauseId)都不盖。 */
-function socialView(state, nodeId, playOn) {
+/** 队友行:服务端已按队长在前排好;章节和站名只在走着 / 已到时有。 */
+function memberRow(m, k) {
+  const s = STATUS[m && m.status] || STATUS.NOT_STARTED;
+  return { k, name: text(m && m.name) || '队友', avatar: text(m && m.avatar), leader: !!m && m.leader === true, status: s[0], tone: s[1],
+    where: [m && m.chapter, m && m.station].map(text).filter(Boolean).map((x) => ' · ' + x).join(''), done: int(m && m.done) };
+}
+
+/** state → { show, isLeader, memberCount, members, imp, vote };不在队伍里 show=false。 */
+function socialView(state) {
   if (!state || state.available !== true) return { show: false };
-  const sync = state.sync || {};
   const imp = state.imposter || {};
   const v = state.vote && typeof state.vote === 'object' ? state.vote : null;
-  const leaderNode = int(sync.leaderNodeId);
   const isLeader = state.isLeader === true;
-  const pauseId = text(sync.pauseId) || 'now';   // 老后端没有编号:「继续」也必须按得动
   const out = {
-    show: true, isLeader,
-    paused: sync.paused === true,
-    pauseId,
-    mask: sync.paused === true && !isLeader && sync.stationTimed !== true && playOn !== pauseId,
-    pauseText: '领队' + (text(sync.leaderName) ? ' ' + text(sync.leaderName) + ' ' : '') + '暂停了',
-    follow: !isLeader && leaderNode > 0 && String(leaderNode) !== String(nodeId || '') ? { nodeId: leaderNode, text: '领队在「' + (text(sync.leaderNodeName) || '另一站') + '」' } : null,
+    show: true, isLeader, memberCount: int(state.memberCount),
+    members: (Array.isArray(state.members) ? state.members : []).map(memberRow),
     imp: {
-      canToggle: isLeader && imp.eligible === true && imp.managed !== true,
       on: imp.on === true,
       secret: imp.on !== true ? '' : (imp.role === 'IMPOSTER' ? '你是内鬼：' + text(imp.goal) : '你是队员，队里藏着一名内鬼'),
       canVote: isLeader && imp.on === true && imp.revealed !== true && imp.managed !== true && !(v && !v.closed),
@@ -59,15 +58,15 @@ function socialView(state, nodeId, playOn) {
   return out;
 }
 
-/** 宿主层级:full 遮罩 / 面板铺满;bar 右下按钮条;none 不占位。 */
-const layerOf = (v, open) => (!v || !v.show ? 'none' : v.mask || open ? 'full' : 'bar');
+/** 宿主层级:full 面板铺满;bar 右下按钮;none 不占位。 */
+const layerOf = (v, open) => (!v || !v.show ? 'none' : open ? 'full' : 'bar');
 
-/** 面板 scroll-view 高度(px):按行估(rpx 同 index.wxss 间距),封顶窗口 58%(小屏也露出标题),最少一行。 */
+/** 面板 scroll-view 高度(px):按行估(rpx 同 index.wxss),人数先占好位,封顶窗口 58%(小屏也露出标题)。 */
 function panelBodyHeight(v, win) {
-  const R = 116, imp = v.imp || {}, vote = v.vote, res = vote && vote.closed && vote.result;
-  let r = [v.isLeader, imp.on, imp.canToggle, imp.canVote].filter(Boolean).length * R;
+  const R = 116, M = 124, imp = v.imp || {}, vote = v.vote, res = vote && vote.closed && vote.result;
+  let r = Math.max((v.members || []).length, v.memberCount || 0, 1) * M + [imp.on, imp.canVote].filter(Boolean).length * R;
   if (vote) r += 88 + (res ? 60 * (res.imposter ? 2 : 1) + 44 * (res.tally.length + res.ballots.length) : vote.closed ? 0 : (vote.options.length + (vote.canClose ? 1 : 0)) * R + 44);
-  return Math.floor(Math.min(Math.max(R, r + 24) * ((win && win.windowWidth) || 375) / 750, ((win && win.windowHeight) || 667) * 0.58));
+  return Math.floor(Math.min((r + 24) * ((win && win.windowWidth) || 375) / 750, ((win && win.windowHeight) || 667) * 0.58));
 }
 
 module.exports = { socialView, resultView, layerOf, panelBodyHeight };

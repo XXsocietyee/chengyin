@@ -551,9 +551,12 @@ class AdvancedGameRuntimeMySqlIT {
             assertTrue(workers.awaitTermination(5, TimeUnit.SECONDS), "本轮工作线程必须终止");
             ReflectionTestUtils.setField(target, "clock", clock);
         }
-        String winner = scalar(readback, "SELECT member_id FROM play_attempt_log WHERE idempotency_key IN ('race-7','race-9')");
+        // r17:队伍局的幂等键按成员分开存
+        String keys = "'" + ReflectionTestUtils.invokeMethod(target, "themeActionKey", sessionId, "7:race-7") + "','"
+                + ReflectionTestUtils.invokeMethod(target, "themeActionKey", sessionId, "9:race-9") + "'";
+        String winner = scalar(readback, "SELECT member_id FROM play_attempt_log WHERE idempotency_key IN (" + keys + ")");
         service.act(Long.valueOf(winner), sessionId, version, "race-" + winner, "COMPLETE_UNIT", payload);
-        assertEquals("1", scalar(readback, "SELECT COUNT(*) FROM play_attempt_log WHERE idempotency_key IN ('race-7','race-9')"));
+        assertEquals("1", scalar(readback, "SELECT COUNT(*) FROM play_attempt_log WHERE idempotency_key IN (" + keys + ")"));
         assertEquals(String.valueOf(version + 1), scalar(readback, "SELECT version FROM game_runtime_session"));
         assertEquals("1", scalar(readback, "SELECT completed_units FROM game_runtime_session"));
     }

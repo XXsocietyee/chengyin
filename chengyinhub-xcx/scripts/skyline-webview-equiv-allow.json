@@ -1935,114 +1935,6 @@
   },
   {
     "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask",
-    "decl": "left: 0",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask",
-    "decl": "right: 0",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask",
-    "decl": "top: 0",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask",
-    "decl": "bottom: 0",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask",
-    "decl": "display: flex",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask",
-    "decl": "align-items: center",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask",
-    "decl": "justify-content: center",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask",
-    "decl": "padding: var(--cy-space-6)",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask",
-    "decl": "background: var(--cy-color-overlay)",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask",
-    "decl": "flex-direction: column",
-    "reason": "r17 R3B 队员暂停遮罩加「继续」按钮:cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask__go",
-    "decl": "width: 320rpx",
-    "reason": "r17 R3B 队员暂停遮罩加「继续」按钮:cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask__go",
-    "decl": "box-sizing: border-box",
-    "reason": "r17 R3B 队员暂停遮罩加「继续」按钮:cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask__go",
-    "decl": "margin-top: var(--cy-space-6)",
-    "reason": "r17 R3B 队员暂停遮罩加「继续」按钮:cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask__go",
-    "decl": "background: var(--cy-color-bg-surface)",
-    "reason": "r17 R3B 队员暂停遮罩加「继续」按钮:cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask__t",
-    "decl": "font-size: var(--cy-type-card-title)",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask__t",
-    "decl": "font-weight: 700",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask__t",
-    "decl": "color: var(--cy-color-text-primary)",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask__t",
-    "decl": "text-align: center",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
     "selector": ".ts-bar",
     "decl": "display: flex",
     "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
@@ -2109,6 +2001,48 @@
   },
   {
     "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-scrim",
+    "decl": "position: absolute",
+    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-scrim",
+    "decl": "left: 0",
+    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-scrim",
+    "decl": "right: 0",
+    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-scrim",
+    "decl": "top: 0",
+    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-scrim",
+    "decl": "bottom: 0",
+    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-scrim",
+    "decl": "background: var(--cy-color-overlay)",
+    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-panel",
+    "decl": "position: absolute",
+    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
     "selector": ".ts-panel",
     "decl": "left: var(--cy-space-4)",
     "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
@@ -2148,6 +2082,354 @@
     "selector": ".ts-panel",
     "decl": "box-shadow: inset 0 0 0 1rpx var(--cy-color-border-default)",
     "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-body",
+    "decl": "width: 100%",
+    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-m",
+    "decl": "display: flex",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-m",
+    "decl": "align-items: center",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-m",
+    "decl": "height: 124rpx",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-av",
+    "decl": "position: relative",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-av",
+    "decl": "flex-shrink: 0",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-av",
+    "decl": "width: 88rpx",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-av",
+    "decl": "height: 88rpx",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-av",
+    "decl": "margin-right: var(--cy-space-3)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-av",
+    "decl": "border-radius: 44rpx",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-av",
+    "decl": "background: var(--cy-color-bg-elevated)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-av__i",
+    "decl": "width: 88rpx",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-av__i",
+    "decl": "height: 88rpx",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-av__i",
+    "decl": "border-radius: 44rpx",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-dot",
+    "decl": "position: absolute",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-dot",
+    "decl": "right: 0",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-dot",
+    "decl": "bottom: 0",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-dot",
+    "decl": "width: 26rpx",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-dot",
+    "decl": "height: 26rpx",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-dot",
+    "decl": "box-sizing: border-box",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-dot",
+    "decl": "border: 5rpx solid var(--cy-color-bg-surface)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-dot",
+    "decl": "border-radius: 13rpx",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-dot",
+    "decl": "background: var(--cy-color-text-tertiary)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-dot--ok",
+    "decl": "background: var(--cy-color-status-success)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-dot--go",
+    "decl": "background: var(--cy-color-status-warning)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mt",
+    "decl": "flex: 1",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mt",
+    "decl": "min-width: 0",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-n",
+    "decl": "display: flex",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-n",
+    "decl": "align-items: center",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-n__t",
+    "decl": "overflow: hidden",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-n__t",
+    "decl": "text-overflow: ellipsis",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-n__t",
+    "decl": "white-space: nowrap",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-n__t",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-n__t",
+    "decl": "font-weight: 600",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-n__t",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-own",
+    "decl": "flex-shrink: 0",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-own",
+    "decl": "margin-left: var(--cy-space-2)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-own",
+    "decl": "padding: 2rpx 14rpx",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-own",
+    "decl": "border-radius: 12rpx",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-own",
+    "decl": "background: var(--cy-color-bg-elevated)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-own",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-own",
+    "decl": "color: var(--cy-color-text-secondary)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-s",
+    "decl": "overflow: hidden",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-s",
+    "decl": "text-overflow: ellipsis",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-s",
+    "decl": "white-space: nowrap",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-s",
+    "decl": "margin-top: 4rpx",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-s",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-s",
+    "decl": "color: var(--cy-color-text-secondary)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-s--ok",
+    "decl": "color: var(--cy-color-status-success)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-s--go",
+    "decl": "color: var(--cy-color-status-warning)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-num",
+    "decl": "flex-shrink: 0",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-num",
+    "decl": "margin-left: var(--cy-space-3)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-num",
+    "decl": "font-size: var(--cy-type-card-title)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-num",
+    "decl": "font-weight: 700",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-num",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-num__u",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-num__u",
+    "decl": "font-weight: 400",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-num__u",
+    "decl": "color: var(--cy-color-text-secondary)",
+    "reason": "r17 队伍层改成只读的队友进度(业主 12-22):cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
   },
   {
     "file": "pages/playkit/components/team-social/index.wxss",
@@ -2910,66 +3192,6 @@
     "selector": ".ts-host--bar",
     "decl": "width: 440rpx",
     "reason": "r17 L15 自检:队伍组件 cy-team-social 的页面宿主类(新类,基线没有,不改任何已有元素)。Skyline 的 z-index 只在兄弟间生效,组件里 fixed 的遮罩 / 面板画在 .chfull 下面,队员看不到暂停;照 .cf-host 宿主 fixed + 字面 z-index。WebView 同几何同层级"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask",
-    "decl": "position: absolute",
-    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-chip--follow",
-    "decl": "margin-bottom: var(--cy-space-2)",
-    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-scrim",
-    "decl": "position: absolute",
-    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-scrim",
-    "decl": "left: 0",
-    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-scrim",
-    "decl": "right: 0",
-    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-scrim",
-    "decl": "top: 0",
-    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-scrim",
-    "decl": "bottom: 0",
-    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-scrim",
-    "decl": "background: var(--cy-color-overlay)",
-    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-panel",
-    "decl": "position: absolute",
-    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-body",
-    "decl": "width: 100%",
-    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
   },
   {
     "file": "pages/playkit/style/gameskin.wxss",

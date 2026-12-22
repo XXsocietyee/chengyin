@@ -194,16 +194,6 @@
         where id=#{id} and version=#{version} and status in (2, 3)
     </update>
 
-    <!-- r17 R3B:本人(或本人在册的队)在这一场里,服务端截止还没到的进行中会话数。 -->
-    <select id="countRunningDeadlines" resultType="int" useCache="false">
-        select count(1) from game_runtime_session s
-        where s.activity_id=#{activityId} and s.status=0 and s.deadline_at &gt; #{now}
-          and ((s.owner_type=1 and s.owner_id=#{memberId})
-            or (s.owner_type=2 and exists (
-                select 1 from play_team_member m
-                where m.team_id=s.owner_id and m.member_id=#{memberId} and m.status=1)))
-    </select>
-
     <select id="selectLeaderboard" resultType="map">
         select s.owner_type as ownerType, s.owner_id as ownerId,
                case when s.owner_type=1 then coalesce(u.nickname, '玩家')

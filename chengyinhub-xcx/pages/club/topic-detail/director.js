@@ -637,14 +637,14 @@ function showDirectorModal(page, options) {
   return modal.show(guarded)
 }
 
-// r17 L15 导演台接管组队社交层(内鬼 / 投票 / 暂停):只读 GET /api/team/social/director,写 POST 同址(服务端校验 EVENT_OPERATE)
+// r17 L15 导演台接管组队社交层(内鬼 / 投票);路线没配内鬼时服务端不给队伍,整块不出:只读 GET /api/team/social/director,写 POST 同址(服务端校验 EVENT_OPERATE)
 function socialTeamView(t) {
   const imp = t.imposter || {}, v = t.vote
   const voteOpen = !!(v && !v.closed)
   const line = [(t.title || '队伍') + ' · ' + (t.memberCount || 0) + ' 人',
     imp.on ? '内鬼：' + (imp.name || '待定') + (imp.revealed ? '（已揭晓）' : '') : '内鬼模式未开',
-    voteOpen ? '投票 ' + v.voted + '/' + v.total : '', t.paused ? '已暂停' : ''].filter(Boolean).join(' · ')
-  return { teamId: t.teamId, line: line, goal: imp.on ? '目标：' + (imp.goal || '') : '', on: !!imp.on, voteOpen: voteOpen, paused: !!t.paused,
+    voteOpen ? '投票 ' + v.voted + '/' + v.total : ''].filter(Boolean).join(' · ')
+  return { teamId: t.teamId, line: line, goal: imp.on ? '目标：' + (imp.goal || '') : '', on: !!imp.on, voteOpen: voteOpen,
     members: (t.members || []).map(function (m) { return { id: m.memberId, name: m.name, on: imp.on && m.memberId === imp.memberId } }) }
 }
 

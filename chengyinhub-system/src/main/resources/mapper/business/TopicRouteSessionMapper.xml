@@ -63,6 +63,14 @@
           from topic_route_session
         where activity_id=#{activityId} and topic_id=#{topicId} and member_id=#{memberId} order by id desc limit 1
     </select>
+    <!-- r17 L15 队友进度:各成员当前这一局停在哪一站,不带 config/state JSON。 -->
+    <select id="selectTeamRuns" resultMap="RouteSession">
+        select id,member_id,play_instance_id,status,current_node_id from topic_route_session
+        where id in (select max(id) from topic_route_session
+            where activity_id=#{activityId} and topic_id=#{topicId}
+              and member_id in <foreach collection="memberIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+            group by member_id)
+    </select>
     <select id="selectHistoryPage" resultMap="RouteSession">
         select <include refid="sessionColumns"/> from topic_route_session
         where member_id=#{memberId} and topic_id=#{topicId}

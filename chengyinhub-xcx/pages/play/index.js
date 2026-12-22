@@ -6764,19 +6764,12 @@ Page({
   haversine(la1, lo1, la2, lo2) { return geo.haversine(la1, lo1, la2, lo2); }, // 收口到 utils/geo(已单测)
 
   // ---------- 节点详情卡 ----------
-  // ===== r17 L15 组队社交层(面板组件 cy-team-social 自己轮询;这里只接三个事件) =====
-  onTeamFollow(e) {
-    const id = e.detail && e.detail.nodeId;
-    const node = (this.data.nodes || []).find(item => String(item.nodeId) === String(id));
-    if (node) this.openSheet(node);
-  },
+  // ===== r17 L15 队伍层(面板组件 cy-team-social 自己轮询;这里只接三个事件) =====
   onTeamState(e) {
     this._teamLeader = !!(e.detail && e.detail.available && e.detail.isLeader);
-    const paused = !!(e.detail && e.detail.paused) && !this._teamLeader;
-    if (paused && !this._teamPaused && this._storyNarration) this._storyNarration.pause();   // 领队暂停:旁白也停,继续由本人点
-    this._teamPaused = paused;
     const kit = (this.data.playKit || {}).kit;
-    if (kit && kit.type === 'accusation' && !!kit.teamVote !== this._teamLeader) this.setData({ 'playKit.kit.teamVote': this._teamLeader });
+    const on = this._teamLeader && !!(kit && kit.teamVoteOn);   // 这一站配了全队投票、且本人是领队
+    if (kit && kit.type === 'accusation' && !!kit.teamVote !== on) this.setData({ 'playKit.kit.teamVote': on });
   },
   onTeamLayer(e) { const l = (e.detail && e.detail.layer) || 'none'; if (l !== this.data.teamLayer) this.setData({ teamLayer: l }); },
   onTeamVote(e) {

@@ -1,5 +1,5 @@
 'use strict'
-/* r17 L15 组队社交层(roadmap #19):互补线索 / 集合点 / 团队指认 / 内鬼模式 / 同步会话 / 导演台接管。
+/* r17 L15 组队社交层(roadmap #19):互补线索 / 集合点 / 团队指认 / 内鬼模式 / 队友进度 / 导演台接管。
  * 纯函数逐条测 + 接线源码契约(页面 / 指认组件 / 导演台 / 服务端路径逐字对齐)。 */
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
@@ -43,29 +43,35 @@ test('集合卡:没到齐列出还在路上的人和最多等几分钟;到齐 / 
 })
 
 const base = (over) => Object.assign({ available: true, teamId: 1, isLeader: false, memberCount: 3,
-  sync: { paused: false, leaderName: '甲', leaderNodeId: null }, imposter: { eligible: true, on: false, managed: false }, recap: [] }, over)
+  imposter: { on: false, managed: false }, recap: [] }, over)
 
-test('队伍面板:不在队伍不画;队员看到暂停与「跟上领队」,领队自己不显示跟随', () => {
+test('队伍面板:不在队伍不画;每个队友一行 —— 头像、名字、已到 / 在路上 / 未出发 / 已走完、章节和站、做完几站', () => {
   assert.equal(socialView({ available: false }).show, false)
   assert.equal(socialView(null).show, false)
-  const v = socialView(base({ sync: { paused: true, leaderName: '甲', leaderNodeId: 102, leaderNodeName: '钟楼' } }), 101)
-  assert.equal(v.paused, true)
-  assert.equal(v.pauseText, '领队 甲 暂停了')
-  assert.deepEqual(v.follow, { nodeId: 102, text: '领队在「钟楼」' })
-  assert.equal(socialView(base({ sync: { leaderNodeId: 102 } }), 102).follow, null, '已在同一站')
-  assert.equal(socialView(base({ isLeader: true, sync: { leaderNodeId: 102 } }), 101).follow, null)
+  const v = socialView(base({ members: [
+    { name: '甲', avatar: 'https://img/1.png', leader: true, me: false, status: 'ARRIVED', chapter: '第二章', station: '钟楼', done: 3 },
+    { name: '乙', status: 'MOVING', station: '外滩', done: 2 },
+    { name: '', status: 'NOT_STARTED', done: 0 },
+    { name: '丁', status: 'DONE', done: 7 },
+    { name: '戊', status: '将来的新状态' },
+  ] }))
+  assert.deepEqual(v.members[0], { k: 0, name: '甲', avatar: 'https://img/1.png', leader: true, status: '已到', tone: 'ok', where: ' · 第二章 · 钟楼', done: 3 })
+  assert.deepEqual(v.members.map((m) => m.status + m.where), ['已到 · 第二章 · 钟楼', '在路上 · 外滩', '未出发', '已走完', '未出发'])
+  assert.deepEqual(v.members.map((m) => m.tone), ['ok', 'go', 'idle', 'ok', 'idle'])
+  assert.equal(v.members[2].name, '队友')
+  assert.equal(v.members[4].done, 0)
+  assert.deepEqual(socialView(base({})).members, [], '面板没打开时服务端不带进度')
 })
 
-test('内鬼:目标只给内鬼本人;队员只知道有内鬼;导演台接管后领队不能开关 / 开会', () => {
+test('内鬼:路线没配就什么都没有;目标只给内鬼本人;玩家没有开关;导演台接管后领队不能开会', () => {
+  const off = socialView(base({ isLeader: true })).imp
+  assert.equal(off.on, false); assert.equal(off.secret, ''); assert.equal(off.canVote, false)
+  assert.ok(!('canToggle' in off), '玩家不能开关内鬼')
   assert.equal(socialView(base({ imposter: { on: true, role: 'IMPOSTER', goal: '坚持到终点都不被指认' } })).imp.secret, '你是内鬼：坚持到终点都不被指认')
   assert.equal(socialView(base({ imposter: { on: true, role: 'CREW' } })).imp.secret, '你是队员，队里藏着一名内鬼')
-  const lead = socialView(base({ isLeader: true, imposter: { eligible: true, on: true, role: 'CREW', revealed: false } }))
-  assert.equal(lead.imp.canToggle, true)
-  assert.equal(lead.imp.canVote, true)
-  const managed = socialView(base({ isLeader: true, imposter: { eligible: true, on: true, managed: true } }))
-  assert.equal(managed.imp.canToggle, false)
-  assert.equal(managed.imp.canVote, false)
-  assert.equal(socialView(base({ isLeader: true, imposter: { eligible: false } })).imp.canToggle, false, '陌生人队不给开')
+  assert.equal(socialView(base({ isLeader: true, imposter: { on: true, role: 'CREW', revealed: false } })).imp.canVote, true)
+  assert.equal(socialView(base({ isLeader: true, imposter: { on: true, managed: true } })).imp.canVote, false)
+  assert.equal(socialView(base({ imposter: { on: true, role: 'CREW' } })).imp.canVote, false, '队员不能开会')
 })
 
 test('投票:公布前只有票数和自己的选择;公布后复盘谁投了谁,内鬼轮揭晓', () => {
@@ -99,14 +105,14 @@ test('接线:encounter 声明 social=1,集合未齐 8 秒重问,卸载清计时�
   assert.match(js.slice(js.indexOf('  onUnload() {'), js.indexOf('  onUnload() {') + 400), /clearTimeout\(this\._meetT\)/)
 })
 
-test('接线:队伍面板在 playkit 分包异步加载,只在场次局出现;页面接 follow / vote / state 三个事件', () => {
+test('接线:队伍面板在 playkit 分包异步加载,只在场次局出现;页面接 vote / state / layer 三个事件', () => {
   const json = JSON.parse(read('pages/play/index.json'))
   assert.equal(json.usingComponents['cy-team-social'], '/pages/playkit/components/team-social/index')
   assert.equal(json.componentPlaceholder['cy-team-social'], 'view')
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /<cy-team-social wx:if="\{\{activityId && !isPreview && !isMock\}\}" id="teamSocial"[^>]*bind:follow="onTeamFollow" bind:vote="onTeamVote" bind:state="onTeamState" bind:layer="onTeamLayer" \/>/)
+  assert.match(wxml, /<cy-team-social wx:if="\{\{activityId && !isPreview && !isMock\}\}" id="teamSocial"[^>]*bind:vote="onTeamVote" bind:state="onTeamState" bind:layer="onTeamLayer" \/>/)
   const js = read('pages/play/index.js')
-  for (const m of ['onTeamFollow(e)', 'onTeamState(e)', 'onTeamVote(e)']) assert.ok(js.includes('  ' + m + ' {'), m)
+  for (const m of ['onTeamState(e)', 'onTeamVote(e)']) assert.ok(js.includes('  ' + m + ' {'), m)
   assert.match(js, /case 'teamvote': \{ const ts = this\.selectComponent\('#teamSocial'\); if \(ts\) ts\.openAccuse\(detail\.options, this\._kit\(\)\.nodeId\); return; \}/)
   // 分包之间不能互相 require:面板只 require 自己分包的 utils 与主包
   const comp = read('pages/playkit/components/team-social/index.js')
@@ -115,13 +121,24 @@ test('接线:队伍面板在 playkit 分包异步加载,只在场次局出现;�
   assert.match(comp, /pageLifetimes: \{ show\(\) \{ this\._restart\(\); \}, hide\(\) \{ this\._stop\(\); \} \}/, '页面隐藏即停轮询')
 })
 
-test('接线:指认组件只翻到全队选的那一位,结案仍走原 submit;领队才有「全队投票」', () => {
+test('接线:指认组件只翻到全队选的那一位,结案仍走原 submit;这一站配了、且是领队才有「全队投票」', () => {
   const js = read('pages/playkit/components/playkit-accusation/index.js')
   assert.match(js, /teamVote: \{ type: Boolean, value: false \}/)
   assert.match(js, /'teamPick, suspects': function \(pick, list\)/)
   assert.match(js, /this\.triggerEvent\('teamvote', \{ options \}\)/)
   assert.equal((read('pages/playkit/components/playkit-accusation/index.wxml').match(/bindtap="onTeamVote"/g) || []).length, 2, '内嵌与整屏两处底栏')
   assert.match(read('pages/playkit/components/playkit/index.wxml'), /team-vote="\{\{!!kit\.teamVote\}\}" team-pick="\{\{kit\.teamPick \|\| ''\}\}" bind:teamvote="onTeamVote"/)
+  const { accusationKit } = require('../../pages/play/utils/playkit-questo.js')
+  assert.equal(accusationKit({ accusation: { enabled: true } }, {}, (x) => x).teamVoteOn, false, '缺省关')
+  assert.equal(accusationKit({ accusation: { enabled: true, teamVote: true } }, {}, (x) => x).teamVoteOn, true)
+  const page = read('pages/play/index.js'), i = page.indexOf('  onTeamState(e) {')
+  const { onTeamState } = eval('({' + page.slice(i, page.indexOf('\n  },', i) + 4) + '})')
+  const run = (kit, detail) => { const c = { data: { playKit: { kit } }, set: null, setData(o) { this.set = o } }; onTeamState.call(c, { detail }); return c.set }
+  const leader = { available: true, isLeader: true }
+  assert.deepEqual(run({ type: 'accusation', teamVoteOn: true }, leader), { 'playKit.kit.teamVote': true })
+  assert.equal(run({ type: 'accusation', teamVoteOn: false }, leader), null, '没配:领队也没有')
+  assert.equal(run({ type: 'accusation', teamVoteOn: true }, { available: true, isLeader: false }), null, '队员没有')
+  assert.deepEqual(run({ type: 'accusation', teamVoteOn: true, teamVote: true }, { available: false }), { 'playKit.kit.teamVote': false }, '离队就收起')
   assert.match(read('pages/playkit/components/playkit/index.js'), /onTeamVote\(e\) \{ this\._emit\('teamvote', e\.detail\); \}/)
 })
 
@@ -132,28 +149,28 @@ test('接线:导演台读写同一个 /api/team/social/director,改目标走 mod
   assert.match(js, /this\._socialSend\('POST', body\)/)
   assert.match(js, /t\.length <= 60/)
   const wxml = read('pages/club/topic-detail/index.wxml')
-  for (const act of ["item.on ? 'OFF' : 'ON'", 'GOAL', 'OPEN_VOTE', 'CLOSE_VOTE', 'RESUME', 'ASSIGN']) assert.ok(wxml.includes('data-act="' + (act.includes('?') ? '{{' + act + '}}' : act) + '"'), act)
+  for (const act of ["item.on ? 'OFF' : 'ON'", 'GOAL', 'OPEN_VOTE', 'CLOSE_VOTE', 'ASSIGN']) assert.ok(wxml.includes('data-act="' + (act.includes('?') ? '{{' + act + '}}' : act) + '"'), act)
 })
 
 test('服务端路径与客户端逐字对齐', () => {
   const ctl = fs.readFileSync(path.join(REPO, 'chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiTeamSocialController.java'), 'utf8')
   assert.match(ctl, /@RequestMapping\("\/api\/team\/social"\)/)
-  for (const p of ['/state', '/sync', '/imposter', '/vote/open', '/vote/cast', '/vote/close', '/director']) assert.ok(ctl.includes('Mapping("' + p + '")'), p)
+  for (const p of ['/state', '/vote/open', '/vote/cast', '/vote/close', '/director']) assert.ok(ctl.includes('Mapping("' + p + '")'), p)
   const comp = read('pages/playkit/components/team-social/index.js')
-  for (const p of ['sync\'', 'imposter\'', 'vote/open\'', 'vote/cast\'', 'vote/close\'', 'state?activityId=\'']) assert.ok(comp.includes("'/api/team/social/" + p), p)
+  for (const p of ['vote/open\'', 'vote/cast\'', 'vote/close\'', 'state?activityId=\'']) assert.ok(comp.includes("'/api/team/social/" + p), p)
+  for (const p of ['/sync', '/imposter']) assert.ok(!ctl.includes('Mapping("' + p + '")') && !comp.includes('social' + p), '已撤:' + p)
   const enc = fs.readFileSync(path.join(REPO, 'chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiPlayEncounterController.java'), 'utf8')
   assert.match(enc, /social != null && social\.intValue\(\) == 1/)
 })
 
-// ---- 自检(2026-12-22):Skyline 上暂停遮罩 / 队伍按钮 / 投票面板要压过故事;面板能滚、小屏放得下 ----
-const team = (over) => Object.assign({ available: true, isLeader: false, sync: {}, imposter: {} }, over)
+// ---- 自检(2026-12-22):Skyline 上队伍按钮 / 队伍面板要压过故事;面板能滚、小屏放得下 ----
+const team = (over) => Object.assign({ available: true, isLeader: false, memberCount: 3, imposter: {} }, over)
 
-test('自检:宿主层级 —— 队员被暂停 / 面板打开铺满,平时只占右下按钮条,不在队伍不占位', () => {
+test('自检:宿主层级 —— 面板打开铺满,平时只占右下按钮,不在队伍不占位', () => {
   assert.equal(layerOf(socialView(null), false), 'none')
+  assert.equal(layerOf(socialView(null), true), 'none')
   assert.equal(layerOf(socialView(team()), false), 'bar')
   assert.equal(layerOf(socialView(team()), true), 'full')
-  assert.equal(layerOf(socialView(team({ sync: { paused: true } })), false), 'full', '队员被暂停:整屏遮罩')
-  assert.equal(layerOf(socialView(team({ isLeader: true, sync: { paused: true } })), false), 'bar', '领队自己不被遮')
 })
 
 test('自检:队伍面板高度 —— 8 个选项在 iPhone SE 上封顶 58% 屏高可滚;内容少时按内容', () => {
@@ -163,8 +180,9 @@ test('自检:队伍面板高度 —— 8 个选项在 iPhone SE 上封顶 58% �
   const h = panelBodyHeight(v, se)
   assert.equal(h, Math.floor(667 * 0.58), '小屏封顶,剩下的靠 scroll-view 滚')
   assert.ok(h + 120 < 667, '面板标题和故事顶部还露得出来')
-  const few = panelBodyHeight(socialView(team({ isLeader: true })), se)
-  assert.ok(few < 120 && few > 40, '只有「全队暂停」一行时不撑高:' + few)
+  const loading = panelBodyHeight(socialView(team()), se)
+  assert.equal(loading, panelBodyHeight(socialView(team({ members: [{}, {}, {}] })), se), '进度没回来先按人数占好位,不跳高')
+  assert.ok(loading > 180 && loading < 220, '3 个队友三行:' + loading)
   assert.equal(panelBodyHeight(v, { windowWidth: 430, windowHeight: 932 }) <= 932 * 0.58, true)
 })
 
@@ -211,9 +229,9 @@ test('自检:集合卡重问 —— 还在等且站卡开着才 8 秒再问(失�
   } finally { global.setTimeout = realSet; global.clearTimeout = realClear }
 })
 
-test('业主 12-22:游玩页不要快捷动作 —— 队伍层只问同步状态,没有求助 / 感谢星 / 短句入口', () => {
+test('业主 12-22:游玩页不要快捷动作 —— 队伍层只读:没有求助 / 感谢星 / 短句,也没有暂停 / 跟上领队 / 开关内鬼', () => {
   const dir = 'pages/playkit/components/team-social/index'
   const src = read(dir + '.js') + read(dir + '.wxml')
-  assert.doesNotMatch(src, /team\/signal|找队友|求助|请提示|感谢星|短句/)
+  assert.doesNotMatch(src, /team\/signal|找队友|求助|请提示|感谢星|短句|暂停|跟上|social\/sync|social\/imposter|内鬼模式/)
   assert.equal(fs.existsSync(path.join(REPO, 'chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiTeamSignalController.java')), false)
 })

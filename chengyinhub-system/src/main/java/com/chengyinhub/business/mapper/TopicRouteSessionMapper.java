@@ -20,6 +20,9 @@ public interface TopicRouteSessionMapper {
     TopicRouteSession selectCurrentByOwner(@Param("activityId") Long activityId, @Param("topicId") Long topicId, @Param("memberId") Long memberId);
     /** Same row as {@link #selectCurrentByOwner} with identity columns only (no config/state JSON). */
     TopicRouteSession selectCurrentIdentityByOwner(@Param("activityId") Long activityId, @Param("topicId") Long topicId, @Param("memberId") Long memberId);
+    /** r17 L15 队友进度:这些成员各自当前这一局(只填 id / memberId / playInstanceId / status / currentNodeId)。 */
+    List<TopicRouteSession> selectTeamRuns(@Param("activityId") Long activityId, @Param("topicId") Long topicId,
+                                           @Param("memberIds") List<Long> memberIds);
     List<TopicRouteSession> selectHistory(@Param("memberId") Long memberId, @Param("topicId") Long topicId);
     TopicRouteSession selectByOwner(@Param("activityId") Long activityId, @Param("topicId") Long topicId,
                                     @Param("memberId") Long memberId,

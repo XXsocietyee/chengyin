@@ -1,10 +1,7 @@
-<!-- r17 L15 组队社交层。宿主 .ts-host 由游玩页给(fixed + 字面层级);这里不写 fixed,面板内容在 scroll-view -->
+<!-- r17 L15 队伍层:点「队伍」看每个队友走到哪了(只读)。投票 / 内鬼只在这一站、这条路线配了才有。
+     宿主 .ts-host 由游玩页给(fixed + 字面层级);这里不写 fixed,面板内容在 scroll-view -->
 <block wx:if="{{v.show}}">
-  <view wx:if="{{v.mask}}" class="ts-mask" catchtouchmove="noop" catchtap="noop" hover-class="none">
-    <view class="ts-mask__t" aria-role="alert">{{v.pauseText}}</view>
-    <view class="ts-btn ts-mask__go" catchtap="onPlayOn" aria-role="button" hover-class="ts--press" hover-stay-time="80">继续</view>
-  </view>
-  <block wx:elif="{{open}}">
+  <block wx:if="{{open}}">
     <view class="ts-scrim" catchtouchmove="noop" bindtap="onToggle" hover-class="none"></view>
     <view class="ts-panel">
       <view class="ts-row">
@@ -12,9 +9,18 @@
         <view class="ts-x" catchtap="onToggle" hover-class="ts--press" hover-stay-time="80" aria-role="button" aria-label="收起"><cy-icon name="close" size="32" /></view>
       </view>
       <scroll-view class="ts-body" scroll-y style="height:{{bodyH}}px">
-        <view wx:if="{{v.isLeader}}" class="ts-btn" catchtap="onPause" hover-class="ts--press" hover-stay-time="80">{{v.paused ? '继续' : '全队暂停'}}</view>
+        <view wx:for="{{v.members}}" wx:key="k" class="ts-m">
+          <view class="ts-av">
+            <image wx:if="{{item.avatar}}" class="ts-av__i" src="{{item.avatar}}" mode="aspectFill" />
+            <view class="ts-dot ts-dot--{{item.tone}}"></view>
+          </view>
+          <view class="ts-mt">
+            <view class="ts-n"><text class="ts-n__t">{{item.name}}</text><text wx:if="{{item.leader}}" class="ts-own">队长</text></view>
+            <view class="ts-s"><text class="ts-s--{{item.tone}}">{{item.status}}</text>{{item.where}}</view>
+          </view>
+          <view class="ts-num">{{item.done}}<text class="ts-num__u"> 站</text></view>
+        </view>
         <view wx:if="{{v.imp.on}}" class="ts-secret" catchtap="onPeek" hover-class="ts--press" hover-stay-time="80">{{peek ? v.imp.secret : '点一下看你的身份（别让队友看到）'}}</view>
-        <view wx:if="{{v.imp.canToggle}}" class="ts-btn ts-btn--ghost" catchtap="onImposter" hover-class="ts--press" hover-stay-time="80">{{v.imp.on ? '关闭内鬼模式' : '开启内鬼模式'}}</view>
         <view wx:if="{{v.imp.canVote}}" class="ts-btn" catchtap="onImposterVote" hover-class="ts--press" hover-stay-time="80">开会：找出内鬼</view>
         <view wx:if="{{v.vote}}" class="ts-vote">
           <view class="ts-h">{{v.vote.title}}</view>
@@ -34,7 +40,6 @@
     </view>
   </block>
   <view wx:else class="ts-bar">
-    <view wx:if="{{v.follow}}" class="ts-chip ts-chip--follow" bindtap="onFollow" hover-class="ts--press" hover-stay-time="80">{{v.follow.text}} · 跟上</view>
     <view class="ts-chip {{v.vote && !v.vote.closed ? 'ts-chip--hot' : ''}}" bindtap="onToggle" hover-class="ts--press" hover-stay-time="80">队伍{{v.vote && !v.vote.closed ? ' · ' + v.vote.title : ''}}</view>
   </view>
 </block>

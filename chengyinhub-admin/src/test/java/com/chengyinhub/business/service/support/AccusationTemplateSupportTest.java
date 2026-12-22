@@ -83,6 +83,21 @@ class AccusationTemplateSupportTest {
         assertEquals("o2", AccusationTemplateSupport.correctSuspectId(config.get("qa")));
     }
 
+    /** r17 L15:全队投票缺省关;开了才下发给客户端。 */
+    @Test
+    void teamVoteIsOffUnlessTheAuthorTurnsItOn() {
+        ObjectNode config = config();
+        assertFalse(AccusationTemplateSupport.teamVote(config));
+        assertFalse(AccusationTemplateSupport.publicView(config, null, null).has("teamVote"));
+        ((ObjectNode) config.path("accusation")).put("teamVote", true);
+        AccusationTemplateSupport.validate(config);
+        assertTrue(AccusationTemplateSupport.publicView(config, null, null).path("teamVote").asBoolean());
+        ((ObjectNode) config.path("accusation")).put("enabled", false);
+        assertFalse(AccusationTemplateSupport.teamVote(config));
+        ((ObjectNode) config.path("accusation")).put("enabled", true).put("teamVote", "yes");
+        assertThrows(IllegalArgumentException.class, () -> AccusationTemplateSupport.validate(config));
+    }
+
     @Test
     void derivedAnswerIsNullUnlessExactlyOneCorrectOption() {
         assertEquals("o2", AccusationTemplateSupport.correctSuspectId(config().get("qa")));

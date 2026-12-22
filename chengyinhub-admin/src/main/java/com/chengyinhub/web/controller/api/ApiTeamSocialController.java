@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * r17 L15 组队社交层:同步会话 / 团队指认 / 内鬼模式 + 导演台接管。
+ * r17 L15 组队社交层:队友进度(只读) / 团队指认 / 内鬼模式 + 导演台接管。
  * 全部只认登录本人;队员写口在服务里校验「本人在这一场这支队、且是领队」,导演台写口校验俱乐部 EVENT_OPERATE。
  * 轮询 4–10 秒一次即可,不上 WebSocket。
  */
@@ -41,22 +41,8 @@ public class ApiTeamSocialController extends BaseController {
 
     @Operation(summary = "本人视角的队伍社交状态(轮询)")
     @GetMapping("/state")
-    public AjaxResult state(Long activityId) {
-        return run(me -> teamSocialService.state(me, activityId));
-    }
-
-    @Operation(summary = "领队:暂停 / 继续 / 上报所在站")
-    @PostMapping("/sync")
-    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
-    public AjaxResult sync(@RequestBody Map<String, Object> body) {
-        return run(me -> teamSocialService.sync(me, id(body, "activityId"), str(body, "action"), id(body, "nodeId")));
-    }
-
-    @Operation(summary = "领队:开 / 关内鬼模式")
-    @PostMapping("/imposter")
-    @RateLimiter(time = 60, count = 10, limitType = LimitType.MEMBER)
-    public AjaxResult imposter(@RequestBody Map<String, Object> body) {
-        return run(me -> teamSocialService.imposter(me, id(body, "activityId"), yes(body == null ? null : body.get("on"))));
+    public AjaxResult state(Long activityId, Integer progress) {
+        return run(me -> teamSocialService.state(me, activityId, Integer.valueOf(1).equals(progress)));
     }
 
     @Operation(summary = "领队:发起一轮团队投票")
@@ -94,7 +80,7 @@ public class ApiTeamSocialController extends BaseController {
         return run(me -> teamSocialService.directorView(me, clubId, activityId));
     }
 
-    @Operation(summary = "导演台:人工接管内鬼模式 / 投票 / 解除暂停")
+    @Operation(summary = "导演台:人工接管内鬼模式 / 投票")
     @PostMapping("/director")
     @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
     public AjaxResult directorAct(@RequestBody Map<String, Object> body) {
@@ -142,12 +128,6 @@ public class ApiTeamSocialController extends BaseController {
     private static String str(Map<String, Object> body, String key) {
         Object v = body == null ? null : body.get(key);
         return v == null ? null : String.valueOf(v);
-    }
-
-    private static boolean yes(Object v) {
-        if (v instanceof Boolean) return (Boolean) v;
-        if (v instanceof Number) return ((Number) v).intValue() == 1;
-        return "true".equalsIgnoreCase(String.valueOf(v)) || "1".equals(String.valueOf(v));
     }
 
     @SuppressWarnings("unchecked")

@@ -6,29 +6,46 @@ import com.alibaba.fastjson2.JSONObject;
 import com.chengyinhub.business.access.club.ClubPermission;
 import com.chengyinhub.business.access.club.IClubAccessService;
 import com.chengyinhub.business.domain.CmsActivity;
+import com.chengyinhub.business.domain.CmsMemberTemplate;
+import com.chengyinhub.business.domain.CmsTopic;
+import com.chengyinhub.business.domain.CmsTopicChapter;
 import com.chengyinhub.business.domain.CmsTopicNode;
+import com.chengyinhub.business.domain.JourneyRules;
 import com.chengyinhub.business.domain.PlayTeam;
 import com.chengyinhub.business.domain.PlayTeamMember;
+import com.chengyinhub.business.domain.PlayerNodeProgress;
+import com.chengyinhub.business.domain.TopicRouteSession;
 import com.chengyinhub.business.mapper.CmsActivityMapper;
-import com.chengyinhub.business.mapper.GameRuntimeSessionMapper;
+import com.chengyinhub.business.mapper.CmsMemberTemplateMapper;
+import com.chengyinhub.business.mapper.CmsTopicMapper;
 import com.chengyinhub.business.mapper.PlayTeamMapper;
+import com.chengyinhub.business.mapper.PlayerNodeProgressMapper;
+import com.chengyinhub.business.mapper.TopicRouteSessionMapper;
+import com.chengyinhub.business.service.ICmsTopicChapterService;
 import com.chengyinhub.business.service.ICmsTopicNodeService;
 import com.chengyinhub.business.service.ITeamSocialService;
+import com.chengyinhub.business.service.ITopicRouteRuntimeService;
+import com.chengyinhub.business.service.support.AccusationTemplateSupport;
 import com.chengyinhub.business.service.support.ActivityTeamScope;
+import com.chengyinhub.business.service.support.RoutePlayOrder;
 import com.chengyinhub.common.core.redis.RedisCache;
 import com.chengyinhub.common.exception.ServiceException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
@@ -37,12 +54,14 @@ import java.util.regex.Pattern;
 /**
  * r17 L15 组队社交层。存储(Redis,每次写都重设 12 小时过期,同 TeamTrail 先例,不建表):
  * <ul>
- *   <li>{@code team_social:{teamId}} 队状态 JSON:sync(暂停 / 领队所在站)、imp(内鬼)、vote(当前一轮)、history(最近 3 轮复盘)。
+ *   <li>{@code team_social:{teamId}} 队状态 JSON:imp(内鬼)、vote(当前一轮)、history(最近 3 轮复盘)。
  *       只有领队 / 导演台写,compareAndSet 乐观并发。</li>
  *   <li>{@code team_social:ballot:{teamId}:{voteId}} 选票 hash:成员 → 选项 id。各写各的字段,不抢队状态。</li>
  *   <li>{@code team_social:rdv:{teamId}:{nodeId}} 集合点首个到达毫秒(setIfAbsent)。</li>
  * </ul>
  * 秘密只在服务端:内鬼是谁只给内鬼本人(和导演台);选票在公布前只给计数,公布后全队看到谁投了谁(复盘)。
+ * 业主 2026-12-22:这类游戏不要快捷动作,要看得到队友的进度 —— 队伍层只读;投票与内鬼是玩法,
+ * 只在作者给这一站 / 这条路线配了才有({@code accusation.teamVote}、{@code journeyRules.teamImposter},缺省都关)。
  * 内鬼的目标只在信息层(答错 / 选错方向 / 不被指认),不设计追逐、奔跑或身体对抗。
  */
 @Service
@@ -58,8 +77,6 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
     static final int MAX_GOAL = 60;
     static final int HISTORY = 3;
     static final long VOTE_MS = 5L * 60L * 1000L;
-    /** 全队暂停从设下那一刻起最多 10 分钟:领队手机没电也不会把队友锁住。读时判定,轮询不续期。 */
-    static final long PAUSE_MS = 10L * 60L * 1000L;
     static final int JOIN_MODE_INVITE_ONLY = 1;
     private static final Pattern OPTION_ID = Pattern.compile("[A-Za-z0-9_-]{1,40}");
 
@@ -80,7 +97,19 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
     @Autowired(required = false)
     private IClubAccessService clubAccessService;
     @Autowired(required = false)
-    private GameRuntimeSessionMapper gameRuntimeSessionMapper;
+    private ICmsTopicChapterService topicChapterService;
+    @Autowired(required = false)
+    private CmsTopicMapper topicMapper;
+    @Autowired(required = false)
+    private CmsMemberTemplateMapper templateMapper;
+    @Autowired(required = false)
+    private ITopicRouteRuntimeService topicRouteRuntimeService;
+    @Autowired(required = false)
+    private PlayerNodeProgressMapper progressMapper;
+    @Autowired(required = false)
+    private TopicRouteSessionMapper routeSessionMapper;
+
+    private static final ObjectMapper CONFIG_JSON = new ObjectMapper();
 
     LongSupplier clock = System::currentTimeMillis;
     Random random = new SecureRandom();
@@ -88,51 +117,12 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
     // ==================== 队员入口 ====================
 
     @Override
-    public Map<String, Object> state(Long memberId, Long activityId) {
+    public Map<String, Object> state(Long memberId, Long activityId, boolean withProgress) {
         Ctx ctx = ctx(memberId, activityId, false);
         if (ctx == null) return unavailable();
-        JSONObject st = maintain(ctx);
-        return view(ctx, st);
-    }
-
-    @Override
-    public Map<String, Object> sync(Long memberId, Long activityId, String action, Long nodeId) {
-        Ctx ctx = requireLeader(memberId, activityId);
-        String act = action == null ? "" : action.trim().toUpperCase();
-        final String nodeName;
-        if ("LEAD".equals(act)) {
-            CmsTopicNode node = nodeId == null || topicNodeService == null ? null : topicNodeService.selectCmsTopicNodeById(nodeId);
-            CmsActivity activity = activityMapper.selectCmsActivityById(activityId);
-            if (node == null || activity == null || activity.getTopicId() == null || !activity.getTopicId().equals(node.getTopicId())) {
-                throw new ServiceException("站点不属于这一场");
-            }
-            nodeName = node.getName();
-        } else if (!"PAUSE".equals(act) && !"RESUME".equals(act)) {
-            throw new ServiceException("操作有误");
-        } else {
-            nodeName = null;
-        }
-        JSONObject st = mutate(ctx.team.getId(), s -> {
-            JSONObject sync = obj(s, "sync");
-            if ("LEAD".equals(act)) {
-                sync.put("node", nodeId);
-                sync.put("nodeName", nodeName);
-            } else if (!"PAUSE".equals(act) || !pauseActive(sync)) {   // 暂停中再点暂停 = 同一次,不续期
-                sync.put("paused", "PAUSE".equals(act));
-                sync.put("at", clock.getAsLong());
-            }
-        });
-        return view(ctx, st);
-    }
-
-    @Override
-    public Map<String, Object> imposter(Long memberId, Long activityId, boolean on) {
-        Ctx ctx = requireLeader(memberId, activityId);
-        JSONObject current = load(ctx.team.getId());
-        if ("DIRECTOR".equals(obj(current, "imp").getString("by"))) throw new ServiceException("导演台已接管内鬼模式");
-        if (on) requireImposterEligible(ctx);
-        JSONObject st = mutate(ctx.team.getId(), s -> setImposter(s, ctx.members, on, "LEADER"));
-        return view(ctx, st);
+        Map<String, Object> out = view(ctx, maintain(ctx, withProgress));
+        if (withProgress) out.put("members", progress(ctx));
+        return out;
     }
 
     @Override
@@ -141,11 +131,12 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
         String k = kind == null ? "" : kind.trim().toUpperCase();
         JSONArray opts;
         if ("IMPOSTER".equals(k)) {
-            JSONObject imp = obj(load(ctx.team.getId()), "imp");
-            if (!imp.getBooleanValue("on")) throw new ServiceException("还没有开启内鬼模式");
+            JSONObject imp = obj(maintain(ctx, false), "imp");
+            if (!imposterConfigured(ctx.activity) || !imp.getBooleanValue("on")) throw new ServiceException("还没有开启内鬼模式");
             if ("DIRECTOR".equals(imp.getString("by"))) throw new ServiceException("导演台已接管内鬼模式");
             opts = memberOptions(ctx.members);
         } else if ("ACCUSE".equals(k)) {
+            if (!accuseVoteConfigured(ctx, nodeId)) throw new ServiceException("这一站没有全队投票");
             opts = clientOptions(options);
         } else {
             throw new ServiceException("投票类型有误");
@@ -157,7 +148,7 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
     @Override
     public Map<String, Object> castVote(Long memberId, Long activityId, String voteId, String choice) {
         Ctx ctx = ctx(memberId, activityId, true);
-        JSONObject st = maintain(ctx);
+        JSONObject st = maintain(ctx, false);
         JSONObject vote = st.getJSONObject("vote");
         if (vote == null || voteId == null || !voteId.equals(vote.getString("id"))) throw new ServiceException("这轮投票已经结束");
         if (vote.getBooleanValue("closed")) throw new ServiceException("这轮投票已经公布");
@@ -200,9 +191,10 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
 
     @Override
     public Map<String, Object> directorView(Long actorMemberId, Long clubId, Long activityId) {
-        requireDirector(actorMemberId, clubId, activityId);
+        CmsActivity activity = requireDirector(actorMemberId, clubId, activityId);
         List<Map<String, Object>> rows = new ArrayList<>();
-        List<PlayTeam> teams = playTeamMapper.selectActivityTeams(activityId);
+        // 路线没配内鬼就没有队伍行,导演台整块不出
+        List<PlayTeam> teams = imposterConfigured(activity) ? playTeamMapper.selectActivityTeams(activityId) : null;
         for (PlayTeam team : teams == null ? Collections.<PlayTeam>emptyList() : teams) {
             List<PlayTeamMember> members = active(team.getId());
             JSONObject st = load(team.getId());
@@ -228,7 +220,6 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
             impView.put("goal", imp.getString("goal"));
             impView.put("revealed", imp.getBooleanValue("revealed"));
             row.put("imposter", impView);
-            row.put("paused", pauseActive(obj(st, "sync")));
             if (vote != null) {
                 Map<String, Object> v = new LinkedHashMap<>();
                 v.put("id", vote.getString("id"));
@@ -250,7 +241,7 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
     @Override
     public Map<String, Object> directorAct(Long actorMemberId, Long clubId, Long activityId, Long teamId,
                                            String action, Long targetMemberId, String goal) {
-        requireDirector(actorMemberId, clubId, activityId);
+        if (!imposterConfigured(requireDirector(actorMemberId, clubId, activityId))) throw new ServiceException("这条路线没有内鬼模式");
         PlayTeam team = teamId == null ? null : playTeamMapper.selectPlayTeamById(teamId);
         if (team == null || !Integer.valueOf(2).equals(team.getOwnerType()) || !activityId.equals(team.getOwnerId())
                 || team.getStatus() == null || team.getStatus() > PlayTeam.STATUS_STARTED) {
@@ -300,13 +291,6 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
                 if (vote == null) throw new ServiceException("当前没有投票");
                 String voteId = vote.getString("id");
                 mutate(teamId, s -> finishVote(s, teamId, members, voteId));
-                break;
-            case "RESUME":
-                mutate(teamId, s -> {
-                    JSONObject sync = obj(s, "sync");
-                    sync.put("paused", false);
-                    sync.put("at", clock.getAsLong());
-                });
                 break;
             default:
                 throw new ServiceException("操作有误");
@@ -423,26 +407,12 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
         out.put("teamId", ctx.team.getId());
         out.put("isLeader", ctx.memberId.equals(ctx.team.getLeaderMemberId()));
         out.put("memberCount", ctx.members.size());
-        JSONObject sync = obj(st, "sync");
-        Map<String, Object> syncView = new LinkedHashMap<>();
-        boolean paused = pauseActive(sync);
-        syncView.put("paused", paused);
-        if (paused) {
-            // 同一次暂停编号不变:队员点过「继续」只对这一次有效。stationTimed = 本人限时站的服务端截止还在走,不盖遮罩。
-            syncView.put("pauseId", sync.getString("at"));
-            syncView.put("stationTimed", gameRuntimeSessionMapper != null && gameRuntimeSessionMapper.countRunningDeadlines(
-                    ctx.team.getOwnerId(), ctx.memberId, new Date(clock.getAsLong())) > 0);
-        }
-        syncView.put("leaderName", nameOf(ctx.members, ctx.team.getLeaderMemberId()));
-        syncView.put("leaderNodeId", sync.getLong("node"));
-        syncView.put("leaderNodeName", sync.getString("nodeName"));
-        out.put("sync", syncView);
         JSONObject imp = obj(st, "imp");
         Map<String, Object> impView = new LinkedHashMap<>();
-        impView.put("eligible", imposterEligible(ctx));
-        impView.put("on", imp.getBooleanValue("on"));
+        boolean imposterOn = imp.getBooleanValue("on") && imposterConfigured(ctx.activity);
+        impView.put("on", imposterOn);
         impView.put("managed", "DIRECTOR".equals(imp.getString("by")));
-        if (imp.getBooleanValue("on")) {
+        if (imposterOn) {
             boolean me = ctx.memberId.equals(imp.getLong("target"));
             impView.put("role", me ? "IMPOSTER" : "CREW");
             if (me) impView.put("goal", imp.getString("goal"));
@@ -454,6 +424,81 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
         JSONArray history = st.getJSONArray("history");
         out.put("recap", history == null ? Collections.emptyList() : history);
         return out;
+    }
+
+    // ==================== 队友进度(只读) ====================
+
+    /**
+     * 每人一行:头像、名字、现在在哪一章哪一站、已到 / 在路上 / 未出发 / 已走完、完成几站。不下发成员 id。
+     * 现在这一站 = 本局的当前站;没有局或当前站已做完时,取最近到店但没做完的站,再取游玩顺序里第一个没做的站。
+     */
+    private List<Map<String, Object>> progress(Ctx ctx) {
+        Long topicId = ctx.activity == null ? null : ctx.activity.getTopicId();
+        List<Long> ids = new ArrayList<>();
+        for (PlayTeamMember m : ctx.members) ids.add(m.getMemberId());
+        List<PlayerNodeProgress> rows = topicId == null || progressMapper == null ? null
+                : progressMapper.selectTeamProgress(ctx.activity.getId(), topicId, ids);
+        List<TopicRouteSession> runs = topicId == null || routeSessionMapper == null ? null
+                : routeSessionMapper.selectTeamRuns(ctx.activity.getId(), topicId, ids);
+        Map<Long, TopicRouteSession> runOf = new HashMap<>();
+        for (TopicRouteSession r : runs == null ? Collections.<TopicRouteSession>emptyList() : runs) runOf.put(r.getMemberId(), r);
+        Map<Long, String> chapters = new HashMap<>();
+        List<CmsTopicNode> nodes = playOrder(topicId, chapters);
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (PlayTeamMember m : ctx.members) {
+            Set<Long> done = new HashSet<>();
+            Map<Long, Long> arrived = new HashMap<>();
+            boolean started = false;
+            for (PlayerNodeProgress p : rows == null ? Collections.<PlayerNodeProgress>emptyList() : rows) {
+                if (!m.getMemberId().equals(p.getMemberId())) continue;
+                started |= !"SKIPPED".equals(p.getCompletionMode());   // 只跳过、没真的到过 = 没出发(业主 12-22 开局口径)
+                if (Integer.valueOf(1).equals(p.getStatus())) done.add(p.getNodeId());
+                else if (p.getCheckinTime() != null) arrived.put(p.getNodeId(), p.getCheckinTime().getTime());
+            }
+            TopicRouteSession run = runOf.get(m.getMemberId());
+            boolean over = run != null && run.getStatus() != null && run.getStatus() != TopicRouteSession.STATUS_RUNNING;
+            CmsTopicNode here = over ? null : currentStation(nodes, run == null ? null : run.getCurrentNodeId(), done, arrived);
+            boolean finished = over || here == null && !nodes.isEmpty() && run == null;
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("me", m.getMemberId().equals(ctx.memberId));
+            row.put("leader", m.getMemberId().equals(ctx.team.getLeaderMemberId()));
+            row.put("name", name(m));
+            row.put("avatar", m.getMemberAvatar());
+            row.put("status", finished ? "DONE" : !started ? "NOT_STARTED"
+                    : here != null && arrived.containsKey(here.getId()) ? "ARRIVED" : "MOVING");
+            if (started && !finished && here != null) {
+                row.put("chapter", chapters.get(here.getChapterId()));
+                row.put("station", here.getName());
+            }
+            row.put("done", done.size());
+            out.add(row);
+        }
+        return out;
+    }
+
+    private static CmsTopicNode currentStation(List<CmsTopicNode> nodes, Long current, Set<Long> done, Map<Long, Long> arrived) {
+        CmsTopicNode latest = null, next = null;
+        for (CmsTopicNode n : nodes) {
+            if (done.contains(n.getId())) continue;
+            if (n.getId().equals(current)) return n;
+            if (next == null) next = n;
+            Long at = arrived.get(n.getId());
+            if (at != null && (latest == null || at > arrived.get(latest.getId()))) latest = n;
+        }
+        return latest != null ? latest : next;
+    }
+
+    /** 已上线的站,按游玩顺序;顺带填章节名。 */
+    private List<CmsTopicNode> playOrder(Long topicId, Map<Long, String> chapterNames) {
+        if (topicId == null || topicNodeService == null) return Collections.emptyList();
+        CmsTopicNode probe = new CmsTopicNode();
+        probe.setTopicId(topicId);
+        probe.setStatus(1L);
+        CmsTopicChapter chapterProbe = new CmsTopicChapter();
+        chapterProbe.setTopicId(topicId);
+        List<CmsTopicChapter> chapters = topicChapterService == null ? null : topicChapterService.selectCmsTopicChapterList(chapterProbe);
+        for (CmsTopicChapter c : chapters == null ? Collections.<CmsTopicChapter>emptyList() : chapters) chapterNames.put(c.getId(), c.getName());
+        return RoutePlayOrder.sort(topicNodeService.selectCmsTopicNodeList(probe), chapters);
     }
 
     private Map<String, Object> voteView(Ctx ctx, JSONObject vote) {
@@ -493,25 +538,21 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
         return out;
     }
 
-    // ==================== 读时维护:超时收票、内鬼离队重抽、暂停到点失效 ====================
+    // ==================== 读时维护:超时收票、按配置指定内鬼、内鬼离队重抽 ====================
 
-    private boolean pauseActive(JSONObject sync) {
-        return sync.getBooleanValue("paused") && clock.getAsLong() - sync.getLongValue("at") < PAUSE_MS;
-    }
-
-    private JSONObject maintain(Ctx ctx) {
+    private JSONObject maintain(Ctx ctx, boolean panelOpen) {
         JSONObject st = load(ctx.team.getId());
         JSONObject vote = st.getJSONObject("vote");
         boolean expired = vote != null && !vote.getBooleanValue("closed") && vote.getLongValue("closesAt") <= clock.getAsLong();
         JSONObject imp = obj(st, "imp");
         boolean lost = imp.getBooleanValue("on") && !imp.getBooleanValue("revealed")
                 && ActivityTeamScope.indexOf(ctx.members, imp.getLong("target")) < 0;
-        JSONObject sync = obj(st, "sync");
-        boolean pauseOver = sync.getBooleanValue("paused") && !pauseActive(sync);
-        if (!expired && !lost && !pauseOver) return st;
+        // 路线配了内鬼:开场后够人就由服务端指定,玩家没有开关;已指定过或导演台动过(imp 里有 by)就不再自动指定。
+        // 身份只在队伍面板里看,所以打开面板时才查路线配置,平时的轮询不查
+        boolean assign = panelOpen && imp.getString("by") == null && begun(ctx.activity) && imposterEligible(ctx);
+        if (!expired && !lost && !assign) return st;
         return mutate(ctx.team.getId(), s -> {
-            JSONObject y = obj(s, "sync");
-            if (y.getBooleanValue("paused") && !pauseActive(y)) y.put("paused", false);
+            if (assign && obj(s, "imp").getString("by") == null) setImposter(s, ctx.members, true, "CONFIG");
             JSONObject v = s.getJSONObject("vote");
             if (v != null && !v.getBooleanValue("closed") && v.getLongValue("closesAt") <= clock.getAsLong()) {
                 finishVote(s, ctx.team.getId(), ctx.members, v.getString("id"));
@@ -616,25 +657,56 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
         return ctx;
     }
 
-    /** 熟人队(仅邀请加入)或俱乐部活动,在册 ≥3 人。公开招募的陌生人队不开(G4 r2:鹅鸭杀野排毒性)。 */
+    private boolean begun(CmsActivity activity) {
+        return activity != null && (activity.getStartDate() == null || activity.getStartDate().getTime() <= clock.getAsLong());
+    }
+
+    /** 主题作者开了内鬼模式才有;规则读不出来按没开。 */
+    private boolean imposterConfigured(CmsActivity activity) {
+        CmsTopic topic = activity == null || activity.getTopicId() == null || topicMapper == null ? null
+                : topicMapper.selectCmsTopicById(activity.getTopicId());
+        if (topic == null || topic.getJourneyRulesJson() == null || !topic.getJourneyRulesJson().contains("\"teamImposter\"")) return false;
+        try {
+            return Boolean.TRUE.equals(JourneyRules.parse(topic.getJourneyRulesJson()).getTeamImposter());
+        } catch (IllegalArgumentException unusable) {
+            return false;
+        }
+    }
+
+    /** 这一站的指认配了全队投票:先看领队本局冻结的配置,没有局再看当前模板。 */
+    private boolean accuseVoteConfigured(Ctx ctx, Long nodeId) {
+        CmsTopicNode node = nodeId == null || topicNodeService == null ? null : topicNodeService.selectCmsTopicNodeById(nodeId);
+        Long topicId = ctx.activity == null ? null : ctx.activity.getTopicId();
+        if (node == null || topicId == null || !topicId.equals(node.getTopicId())) return false;
+        JsonNode config = topicRouteRuntimeService == null ? null
+                : topicRouteRuntimeService.nodeRuntimeConfig(ctx.memberId, topicId, nodeId, ctx.activity.getId());
+        if (config == null && node.getTemplateId() != null && templateMapper != null) {
+            CmsMemberTemplate template = templateMapper.selectCmsMemberTemplateById(node.getTemplateId());
+            try {
+                config = template == null || template.getAdvancedConfigJson() == null ? null
+                        : CONFIG_JSON.readTree(template.getAdvancedConfigJson());
+            } catch (Exception unusable) {
+                return false;
+            }
+        }
+        return AccusationTemplateSupport.teamVote(config);
+    }
+
+    /** 路线配了,且是熟人队(仅邀请加入)或俱乐部活动,在册 ≥3 人。公开招募的陌生人队不开(G4 r2:鹅鸭杀野排毒性)。 */
     private boolean imposterEligible(Ctx ctx) {
         boolean friends = ctx.team.getJoinMode() != null && ctx.team.getJoinMode() == JOIN_MODE_INVITE_ONLY;
         boolean club = ctx.activity != null && ctx.activity.getClubId() != null && ctx.activity.getClubId() > 0L;
-        return (friends || club) && ctx.members.size() >= MIN_IMPOSTER_TEAM;
+        return (friends || club) && ctx.members.size() >= MIN_IMPOSTER_TEAM && imposterConfigured(ctx.activity);
     }
 
-    private void requireImposterEligible(Ctx ctx) {
-        if (ctx.members.size() < MIN_IMPOSTER_TEAM) throw new ServiceException("内鬼模式至少需要 " + MIN_IMPOSTER_TEAM + " 人");
-        if (!imposterEligible(ctx)) throw new ServiceException("内鬼模式只对熟人队和俱乐部活动开放");
-    }
-
-    private void requireDirector(Long actorMemberId, Long clubId, Long activityId) {
+    private CmsActivity requireDirector(Long actorMemberId, Long clubId, Long activityId) {
         if (clubAccessService == null) throw new ServiceException("导演台暂不可用");
         clubAccessService.require(actorMemberId, clubId, activityId, ClubPermission.EVENT_OPERATE);
         CmsActivity activity = activityMapper.selectCmsActivityById(activityId);
         if (activity == null || activity.getClubId() == null || !activity.getClubId().equals(clubId)) {
             throw new ServiceException("场次不属于这家俱乐部");
         }
+        return activity;
     }
 
     private List<PlayTeamMember> active(Long teamId) {

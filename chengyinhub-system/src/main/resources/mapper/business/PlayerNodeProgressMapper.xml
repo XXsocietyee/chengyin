@@ -315,6 +315,19 @@
          order by checkin_time asc, id asc
     </select>
 
+    <!-- r17 L15 队友进度:一次取全队各自当前这一局的进度行(本局实例解析同 selectPlayerNodeProgressList)。
+         有真实到达来源的跳过行不算「纯跳过」,与 countRunStartProof 同口径,所以把它的 completion_mode 抹掉。 -->
+    <select id="selectTeamProgress" resultMap="PlayerNodeProgressResult">
+        select p.member_id, p.node_id, p.status, p.checkin_time,
+               case when p.arrival_source is not null then null else p.completion_mode end as completion_mode
+          from player_node_progress p
+         where p.activity_id = #{activityId} and p.topic_id = #{topicId} and p.del_flag = 0
+           and p.member_id in <foreach collection="memberIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+           and p.play_instance_id = coalesce((select r.play_instance_id from topic_route_session r
+               where r.member_id = p.member_id and r.topic_id = p.topic_id and r.activity_id = p.activity_id
+               order by r.id desc limit 1), 'default')
+    </select>
+
     <!-- 业主 2026-12-22(z50 Q108h):本局开局的证明 = 本局任一不是「纯跳过」的进度行。跳过写的是 completion_mode=SKIPPED、
          没有到达来源的行,不算开局;先真实到达(有 arrival_source)再跳过的那一站仍算。本局实例解析与 selectPlayerNodeProgressList 同口径。 -->
     <select id="countRunStartProof" resultType="int">

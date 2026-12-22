@@ -77,6 +77,10 @@ public interface PlayerNodeProgressMapper
     List<PlayerNodeProgress> selectOwnVisits(@Param("memberId") Long memberId, @Param("activityId") Long activityId,
                                              @Param("topicId") Long topicId);
 
+    /** r17 L15 队友进度:这些成员各自当前这一局的进度行(只填 memberId / nodeId / status / checkinTime / completionMode)。 */
+    List<PlayerNodeProgress> selectTeamProgress(@Param("activityId") Long activityId, @Param("topicId") Long topicId,
+                                                @Param("memberIds") List<Long> memberIds);
+
     /** 业主 2026-12-22:本局开局证明行数(不数纯跳过行:completion_mode=SKIPPED 且没有到达来源)。 */
     int countRunStartProof(@Param("memberId") Long memberId, @Param("activityId") Long activityId,
                            @Param("topicId") Long topicId);
