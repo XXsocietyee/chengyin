@@ -27,6 +27,9 @@
 | `pages/playkit/components/playkit-photocheck/index.js` | 2 | Skyline 上相机按点按才开、拍完收起 | 取景框不常驻 | 接受（Skyline camera 同层限制） |
 | `pages/playkit/components/playkit-scan/index.js` | 2 | Skyline 走 `wx.scanCode`，不开常驻相机 | 不能对着取景框连续扫 | 接受（z34 Q73） |
 | `pages/playkit/components/playkit-shout/index.js` | 2 | `_sky` 样式门 | 无 | 接受 |
+| `pages/playkit/components/carol-end/index.js` | 1 | 打 `_sky` 样式门：礼物卡在 fixed 层里，遮罩改 absolute；票面高度由 `min()` 拆成 `height` + `max-height` | 无（fixed 套 fixed 在 Skyline 上不上屏，这样才看得见；票面同值） | 接受 |
+| `pages/playkit/components/xmas-finale/index.js` | 1 | 打 `_sky` 样式门：收尾页各组件的宿主铺满 `.xf` | 无（不铺满时内容量成 0 高，只剩底色） | 接受 |
+| `pages/playkit/components/proto-sheets/index.js` | 1 | 打 `_sky` 样式门：工具卡宿主铺满、遮罩改 absolute | 无（不铺满时「好的」和 × 点不动） | 接受 |
 | `pages/playkit/utils/motion-scale.js` | 1 | `noAnim()`：没有 `animate` 的组件走无动画分支 | 各 kit 的 `this.animate` 小动效（反馈波纹等） | 暂接受 |
 | `behaviors/reduced-motion.js` | 1 | 组件共用 behavior 打 `_sky` 样式门 | 无 | 接受 |
 | `components/cy/sheet/index.js` | 2 | Skyline 上翻页直接定位、弹簧入场改 CSS | 半屏弹层少一点弹簧过冲 | 暂接受 |
