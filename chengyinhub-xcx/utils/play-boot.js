@@ -99,7 +99,8 @@ function scheduleTrees(page, tries) {
 }
 
 /** 用时「15 分钟 / 2 小时 5 分」 */
-function mins(m) { return m < 60 ? m + ' 分钟' : Math.floor(m / 60) + ' 小时' + (m % 60 ? ' ' + (m % 60) + ' 分' : ''); }
+// 隔夜再玩:用时含暂停,≥10 小时只写小时、≥1 天写天,不折行
+function mins(m) { return m < 60 ? m + ' 分钟' : m >= 1440 ? Math.floor(m / 1440) + ' 天' : m >= 600 ? Math.floor(m / 60) + ' 小时' : Math.floor(m / 60) + ' 小时' + (m % 60 ? ' ' + (m % 60) + ' 分' : ''); }
 
 function leaveAgain(page) { setTimeout(() => { const ps = getCurrentPages(); if (!page._playDisposed && ps[ps.length - 1] === page) wx.navigateBack(); }, 700); }
 function areaPicked(p) { try { const m = wx.getStorageSync('cy_carol_area_name_v1') || {}; return m[(p._routeState || {}).sessionId] || m['t' + (p.data || {}).topicId] || ''; } catch (e) { return ''; } }

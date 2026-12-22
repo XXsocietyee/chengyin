@@ -348,4 +348,22 @@ public interface RoamMapper {
 
     /** 后台上/下架(无 owner 限制；始终可下架，未批准申请不可绕过审核上架)。 */
     int updatePoiStatus(@Param("id") Long id, @Param("status") Integer status);
+
+    /** 注销:删除本人点亮的格子。 */
+    int eraseTilesByMember(@Param("memberId") Long memberId);
+
+    /** 注销:删除本人发现的地点。 */
+    int erasePoiFoundByMember(@Param("memberId") Long memberId);
+
+    /** 注销:删除本人到店记录。 */
+    int eraseShopVisitsByMember(@Param("memberId") Long memberId);
+
+    /** 注销:删除本人的漫游会话(轨迹、最后位置)。 */
+    int eraseSessionsByMember(@Param("memberId") Long memberId);
+
+    /** 注销:没有发券的据点记录只剩到访事实,整行删除。 */
+    int eraseRewardsWithoutCouponByMember(@Param("memberId") Long memberId);
+
+    /** 注销:发过券的据点记录留作对账,只清触发坐标、照片和答案。 */
+    int scrubCouponRewardsByMember(@Param("memberId") Long memberId);
 }

@@ -178,4 +178,10 @@
           and r.registration_status = 2 and r.payment_status = 2
         order by i.claimed_at desc, i.id desc
     </select>
+
+    <update id="scrubInviteeContact">
+        update cms_registration_seat_invitation
+        set recipient_name = null, recipient_phone_hash = null, recipient_phone_masked = null
+        where invitee_member_id = #{memberId}
+    </update>
 </mapper>

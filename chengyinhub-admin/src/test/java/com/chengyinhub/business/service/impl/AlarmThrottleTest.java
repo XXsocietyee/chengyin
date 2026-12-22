@@ -145,6 +145,31 @@ class AlarmThrottleTest {
         assertEquals(0, calls.get());
     }
 
+    @Test void aDailyAlarmIsAttemptedOncePerCalendarDayWithAndWithoutRedis() {
+        java.time.LocalDate day = java.time.LocalDate.of(2027, 1, 15);
+        java.util.Set<Object> leases = new java.util.HashSet<>();
+        RedisCache redis = mock(RedisCache.class);
+        when(redis.setIfAbsent(anyString(), any(), eq(48), eq(TimeUnit.HOURS))).thenAnswer(call -> leases.add(call.getArgument(0)));
+        AtomicInteger calls = new AtomicInteger();
+        AlarmService first = service(redis, calls, 200, "https://alerts.example.test/stub");
+        AlarmService second = service(redis, calls, 200, "https://alerts.example.test/stub");
+        for (int hour = 0; hour < 24; hour++) {
+            first.alarmOncePerDay("fixture.daily", day, "title", "count=1");
+            second.alarmOncePerDay("fixture.daily", day, "title", "count=1"); // 另一台服务器或重启后
+        }
+        assertEquals(1, calls.get());
+        second.alarmOncePerDay("fixture.daily", day.plusDays(1), "title", "count=1");
+        assertEquals(2, calls.get());
+
+        RedisCache broken = mock(RedisCache.class);
+        when(broken.setIfAbsent(anyString(), any(), any(), any())).thenThrow(new IllegalStateException("fixture"));
+        AtomicInteger local = new AtomicInteger();
+        AlarmService alone = service(broken, local, 200, "https://alerts.example.test/stub");
+        for (int hour = 0; hour < 24; hour++) alone.alarmOncePerDay("fixture.daily", day, "title", "count=1");
+        assertEquals(1, local.get());
+        assertThrows(IllegalArgumentException.class, () -> alone.alarmOncePerDay("Bad Key", day, "title", "detail"));
+    }
+
     private AlarmService service(RedisCache redis, AtomicInteger calls, int status, String sink) {
         AlarmService alarm = new AlarmService((url, body) -> {
             calls.incrementAndGet(); return new TransportResponse(status, "{\"errcode\":0}");

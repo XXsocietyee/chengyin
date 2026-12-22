@@ -33,4 +33,7 @@ public interface MemberVisitedPoiMapper {
     int insertVisitedPoiWithKeyIgnore(@Param("memberId") Long memberId, @Param("poiKey") String poiKey,
                                       @Param("poiName") String poiName, @Param("lat") BigDecimal lat,
                                       @Param("lng") BigDecimal lng, @Param("firstVisitTime") Date firstVisitTime);
+
+    /** 注销:删除本人到访过的地点。 */
+    int eraseByMember(@Param("memberId") Long memberId);
 }

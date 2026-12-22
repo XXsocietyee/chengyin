@@ -28,7 +28,7 @@ test('独立发版闸覆盖注册地址和未成年人规则，且删任一项�
   const agreement = fs.readFileSync(AGREEMENT_PATH, 'utf8');
   assert.equal(validateAgreementDocs(agreement), '');
   for (const text of [
-    '陕西省西安市高新区锦业路1号绿地领海B座6层604室A043号',
+    '上海市浦东新区龙东大道6111号1幢C303室',
     '暂不面向未成年人提供注册和使用服务',
     '未满十八周岁',
   ]) {
