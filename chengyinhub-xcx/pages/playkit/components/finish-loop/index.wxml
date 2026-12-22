@@ -1,0 +1,19 @@
+<view class="fl" wx:if="{{grid && grid.cells.length}}">
+  <view class="fl__row">
+    <text class="fl__k">战绩</text>
+    <view class="fl__copy" bindtap="onCopy" aria-role="button" aria-label="复制战绩" hover-class="cy-pressed" hover-stay-time="80">复制</view>
+  </view>
+  <view class="fl__cells" aria-role="img" aria-label="{{grid.text}}">
+    <view wx:for="{{grid.cells}}" wx:key="index" class="fl__cell fl__cell--{{item}}"></view>
+  </view>
+</view>
+<view class="fl" wx:if="{{gallery && gallery.items.length}}">
+  <view class="fl__row">
+    <text class="fl__k">结局图鉴</text>
+    <text class="fl__n">{{gallery.achieved}}/{{gallery.total}}</text>
+  </view>
+  <view class="fl__end {{item.achieved ? 'fl__end--on' : ''}}" wx:for="{{gallery.items}}" wx:key="id">
+    <text class="fl__t">{{item.achieved ? item.title || '已达成' : '？？？'}}</text>
+    <text class="fl__p" wx:if="{{gallery.sampleShown}}">{{item.sharePercent}}% 玩家</text>
+  </view>
+</view>

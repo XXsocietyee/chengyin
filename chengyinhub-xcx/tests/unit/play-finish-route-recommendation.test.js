@@ -71,62 +71,47 @@ test('完成页下一条路线默认开，只有服务端明确 false 才关', (
   assert.equal(isEnabled({ finishNextRoute: false }), false)
 })
 
-const CITY = [
-  { id: 100, name: '当前路线', cityCode: '310100', minAmout: 0, selfPlayPrice: 29 },
-  { id: 101, name: '外地路线', cityCode: '120100', minAmout: 0, selfPlayPrice: 29 },
-  { id: 102, name: '免费路线', cityCode: '310100', minAmout: 0 },
-  { id: 103, name: '已结束', cityCode: '310100', minAmout: 0, selfPlayPrice: 9.9, endDate: '2026-01-03 23:59:59' },
-  { id: 9920101, name: '圣诞颂歌', cityCode: '310100', minAmout: 0, selfPlayPrice: 9.9 },
-  { id: 104, name: '走过的路线', cityCode: '310100', minAmout: 0, selfPlayPrice: 29 },
-  { id: 105, name: '下一条', cityCode: '310100', minAmout: 0, selfPlayPrice: 29, addressName: '上海市杨浦区·大学路', imgUrl: 'a.jpg;b.jpg' },
-]
+// r17 L12:下一条路线改由服务端战报 nextRoute 给(同城/在售/没买过/没走过/不推圣诞颂歌都在服务端判),端上只渲染。
+const PLAN = { planCode: 'MONTH', title: '月卡', priceFen: 3900, validDays: 30 }
+const NEXT = { topicId: 105, title: '下一条', cover: 'a.jpg', meta: '大学路', price: 29 }
 
-test('只推荐同城、付费、没走过、没结束的下一条路线，价格取自玩票', () => {
-  const { pickCandidate } = require('../../pages/play/finish-route-recommendation.js')
+test('下一条路线只渲染服务端给的卡;第二条优惠价也是服务端算的', () => {
+  const { fromServer } = require('../../pages/play/finish-route-recommendation.js')
   const now = Date.parse('2026-12-21T12:00:00+08:00')
-  assert.deepEqual(pickCandidate(CITY, '100', { 104: true }, now),
-    { kind: 'topic', id: 105, title: '下一条', cover: 'a.jpg', meta: '上海市杨浦区·大学路', priceText: '¥29 起' })
-  assert.equal(pickCandidate(CITY, 100, { 104: true, 105: true }, now), null)
-  assert.equal(pickCandidate(CITY, 999, null, now), null, '本路线不在列表里认不出城市,不推荐')
-  assert.equal(pickCandidate([{ id: 100 }, { id: 105, selfPlayPrice: 29 }], 100, null, now), null)
+  assert.deepEqual(fromServer(NEXT, now),
+    { kind: 'topic', id: 105, title: '下一条', cover: 'a.jpg', meta: '大学路', priceText: '¥29', listText: '', offerText: '' })
+  const offered = fromServer(Object.assign({}, NEXT, { offer: { percentOff: 20, price: 23.2, expiresAt: '2026-12-23 09:30:00' } }), now)
+  assert.equal(offered.priceText, '¥23.2')
+  assert.equal(offered.listText, '¥29')
+  assert.equal(offered.offerText, '第二条 8 折 · 还剩 46 小时')
+  assert.equal(fromServer(Object.assign({}, NEXT, { offer: { percentOff: 20, price: 23.2, expiresAt: '2026-12-20 09:30:00' } }), now).offerText, '', '过期优惠不显示')
+  assert.equal(fromServer(null), null)
+  assert.equal(fromServer({ topicId: 1, price: 0 }), null, '免费/无价不推荐')
 })
 
-test('结算页关闭后到达的附近请求不会落卡或记录伪曝光', async () => {
+test('结算页关闭后到达的通行证请求不会落卡或记录伪曝光', async () => {
   const analytics = require('../../utils/analytics.js')
   const originalTrack = analytics.track
   const events = []
   analytics.track = (name, payload) => events.push({ name, payload })
   try {
     const { page, requests } = loadPlayPage()
-    const loading = page.loadFinishRouteRecommendation()
-    assert.equal(requests.length, 2)
+    page.loadFinishRouteRecommendation(null)
     page.closeFinish()
-    requests.find((r) => r.url === '/api/topic/list').success({
-      code: 200,
-      data: { rows: [{ id: 100, cityCode: '310100' }, { id: 12, name: '下一条路线', cityCode: '310100', selfPlayPrice: 29 }] }
-    })
-    const result = await loading
-
-    assert.equal(result, null)
-    assert.equal(page.data.finishRouteRecommendation, null)
+    requests.find((r) => r.url === '/api/platform-pass').success({ code: 200, data: { enabled: true, plans: [PLAN] } })
+    await new Promise(setImmediate)
+    assert.equal(page.data.finishPassOffer, null)
     assert.equal(events.length, 0)
   } finally {
     analytics.track = originalTrack
   }
 })
 
-test('里程碑还没取到走过的路线时先问一次再推荐,走过的不推荐', async () => {
+test('完成页不再自己拉路线列表挑下一条(单一真源是战报)', () => {
   const { page, requests } = loadPlayPage()
-  page._completedTopicCache = null
-  const loading = page.loadFinishRouteRecommendation()
-  requests.find((r) => r.url === '/api/topic/list').success({ code: 200, data: { rows: [
-    { id: 100, cityCode: '310100' },
-    { id: 12, name: '走过的', cityCode: '310100', selfPlayPrice: 29 },
-    { id: 13, name: '没走过的', cityCode: '310100', selfPlayPrice: 29 },
-  ] } })
-  await new Promise(setImmediate)
-  requests.find((r) => r.url === '/api/play/my-completed').success({ code: 200, data: [{ topicId: 12 }] })
-  assert.equal((await loading).id, 13)
+  page.loadFinishRouteRecommendation({ nextRoute: NEXT })
+  assert.deepEqual(requests.map((r) => r.url), ['/api/platform-pass'])
+  assert.equal(page.data.finishRouteRecommendation.id, 105)
 })
 
 test('可见结算页收到候选后只记录一次真实曝光', async () => {
@@ -135,14 +120,8 @@ test('可见结算页收到候选后只记录一次真实曝光', async () => {
   const events = []
   analytics.track = (name, payload) => events.push({ name, payload })
   try {
-    const { page, requests } = loadPlayPage()
-    const loading = page.loadFinishRouteRecommendation()
-    requests.find((r) => r.url === '/api/topic/list').success({
-      code: 200,
-      data: { rows: [{ id: 100, cityCode: '310100' }, { id: 12, name: '下一条路线', cityCode: '310100', selfPlayPrice: 29 }] }
-    })
-    const result = await loading
-
+    const { page } = loadPlayPage()
+    const result = await page.loadFinishRouteRecommendation({ nextRoute: Object.assign({}, NEXT, { topicId: 12 }) })
     assert.equal(result.id, 12)
     assert.equal(page.data.finishRouteRecommendation.id, 12)
     assert.equal(events.length, 1)
@@ -174,8 +153,6 @@ test('点击推荐卡只埋一次点击，并携候选 ID 打开路线详情', (
   }
 })
 
-const PLAN = { planCode: 'MONTH', title: '月卡', priceFen: 3900, validDays: 30 }
-
 test('通行证只在在售、本人没有、方案可付时给一行', () => {
   const { passOffer } = require('../../pages/play/finish-route-recommendation.js')
   assert.equal(passOffer(null), null)
@@ -194,7 +171,7 @@ test('通行证行落卡记一次曝光，点击进通行证页', async () => {
   analytics.track = (name, payload) => events.push([name, payload.bizType, payload.bizId])
   try {
     const { page, requests } = loadPlayPage()
-    page.loadFinishRouteRecommendation()
+    page.loadFinishRouteRecommendation(null)
     requests.find((r) => r.url === '/api/platform-pass').success({ code: 200, data: { enabled: true, plans: [PLAN] } })
     await new Promise(setImmediate)
     assert.equal(page.data.finishPassOffer.title, '通行证月卡')

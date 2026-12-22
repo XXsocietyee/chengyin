@@ -49,7 +49,8 @@
     "cy-empty": "/components/cy/empty/index",
     "cy-playkit-journey-check": "/pages/playkit/components/playkit-journey-check/index",
     "cy-chapter-flip": "/pages/playkit/components/chapter-flip/index",
-    "xmas-finale": "/pages/playkit/components/xmas-finale/index", "xmas-stop": "/pages/play/components/xmas-finale/stop/index",
+    "xmas-finale": "/pages/playkit/components/xmas-finale/index",
+    "xmas-stop": "/pages/play/components/xmas-finale/stop/index",
     "cy-inline-error": "/components/cy/inline-error/index",
     "cy-playkit-album": "/pages/playkit/components/playkit-album/index",
     "cy-playkit-photocheck": "/pages/playkit/components/playkit-photocheck/index",
@@ -120,7 +121,8 @@
     "cy-scan-ar": "/pages/playkit/components/playkit-scan/ar/index",
     "cy-scratch": "/pages/playkit/components/scratch/index",
     "cy-spin-card": "/pages/playkit/components/cy/spin-card/index",
-    "cy-xmas-wish": "/pages/playkit/components/xmas-wish/index"
+    "cy-xmas-wish": "/pages/playkit/components/xmas-wish/index",
+    "finish-loop": "/pages/playkit/components/finish-loop/index"
   },
   "componentPlaceholder": {
     "cy-medal-screen": "view",
@@ -197,6 +199,7 @@
     "cy-scan-ar": "view",
     "cy-scratch": "view",
     "cy-spin-card": "view",
-    "cy-xmas-wish": "view"
+    "cy-xmas-wish": "view",
+    "finish-loop": "view"
   }
 }
