@@ -40,6 +40,7 @@ function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 Component({
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
+    hintOn: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
     items: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
@@ -87,7 +88,7 @@ Component({
       // 原型 api.ok / api.bad 每次追加一块新的 .gres:先收掉上一块,行的入场与 ✓ / ✗ 的点阵才会再演一遍(连错 / 错后对)
       if (fresh && this.data.gres && !this.data.gres.ok) this.setData({ gres: null });
       if (d.passed) { if (!this.data.gres || !this.data.gres.ok) { gkResult.ok(this, '就是这里', { silent: !fresh, won: '猜图正确' }); if (fresh) stageWave(this, false); } }
-      else if (fresh && d.lastPickId) { gkResult.bad(this, '不是这一张'); stageWave(this, true); }
+      else if (fresh && d.lastPickId) { gkResult.bad(this, '不是这一张', { stay: true }); stageWave(this, true); }
       if (begin) {
         const stage = this.selectComponent('#cy-play-stage');
         if (stage) stage.begin();
@@ -115,6 +116,7 @@ Component({
 
     onVerdict(e) { this.triggerEvent('verdict', e.detail); },
     // 「继续」与退出同一个出口:宿主收起玩法;故事流里已可继续就接着走
+    onHint() { this.triggerEvent('hint'); },
     onClose() { this.triggerEvent('close'); },
   },
 });

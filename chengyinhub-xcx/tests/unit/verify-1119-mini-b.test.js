@@ -328,7 +328,7 @@ test('OR-028 / OR-046:结算层可玩期读报价 validTo、须知入口、已�
   assert.equal(fallback.single.line, '可玩至 01/09', '报价没给 validTo 时回落本地计算')
   const owned = checkoutView({ info: { selfPlayPrice: 30, isSignUp: 1 }, quoteState: 'ready', quote: { payAmount: 30 } })
   assert.equal(owned.single.title, '已购买本主题')
-  assert.equal(owned.payLabel, '开始')
+  assert.equal(owned.payLabel, '开始游戏')
   assert.match(read('pages/topic/components/cy/self-play-checkout/index.js'), /if \(v\.purchased\) \{ this\.triggerEvent\('play'\); return; \}/)
   assert.match(read('pages/topic/index/index.wxml'), /bind:notice="onCheckoutNotice" bind:play="onCheckoutPlay"/)
 })

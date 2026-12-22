@@ -27,8 +27,8 @@
         </view>
         <view class="mc__wave">
           <view class="mc__bar {{playing && index === litBars ? 'mc__bar--at' : (index < litBars ? 'mc__bar--on' : '')}}"
-                wx:for="{{bars}}" wx:key="*this"
-                style="height:{{item || 16}}rpx"></view>
+                wx:for="{{bars}}" wx:key="k"
+                style="height:{{item.h || 16}}rpx"></view>
         </view>
         <view class="mc__time"><text>{{timeCur}}</text><text>{{timeTot}}</text></view>
       </view>

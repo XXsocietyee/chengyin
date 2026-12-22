@@ -138,7 +138,7 @@ Component({
     ticketsAttention: false,
     noTicketText: '',
     voteShow: false,
-    starsBox: [1, 1, 1, 1, 1],
+    starsBox: [0, 1, 2, 3, 4],   // 真机 Q107c:只用下标,值各不相同才能作 wx:key(*this)
     answer: -1,
     plnr: '',
     canSubmitComment: false,
@@ -600,7 +600,7 @@ Component({
       app.chooseImage((images) => {
         const uploadImages = this.data.uploadImages.slice()
         images.forEach((image) => uploadImages.push(image))
-        this.setData({ uploadImages: uploadImages.slice(0, 9), commentError: '' })
+        this.setData({ uploadImages: Array.from(new Set(uploadImages.filter(Boolean))).slice(0, 9), commentError: '' })   // 真机 Q107c:按路径本身作 wx:key,去空去重
       }, 6)
     },
 

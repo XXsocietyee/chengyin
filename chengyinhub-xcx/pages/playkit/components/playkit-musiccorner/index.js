@@ -56,7 +56,7 @@ Component({
     hint:      { type: String,  value: '' },   // 2026-12-08 起不显示:说明句照原型写死(defaultHint);属性留着,分发器还在绑
   },
   data: {
-    bars: BAR_HEIGHTS,
+    bars: BAR_HEIGHTS.map((h, k) => ({ k, h })),   // 真机 Q107c:条高会重值,带位次 k 作 wx:key
     litBars: 0,
     canGo: false,   // 原型 KIT.musiccorner:按过一次播放,「继续」才亮
     timeCur: '0:00',

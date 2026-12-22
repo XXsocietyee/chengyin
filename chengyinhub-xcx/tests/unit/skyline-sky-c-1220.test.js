@@ -19,7 +19,9 @@ test('cy-icon:遮罩与取色在 .cyi::before 上,.cyi 自己不带 mask(否则 
   const before = rule(css, '.cyi::before');
   assert.match(before, /content: "";/);
   assert.match(before, /display: block; width: 100%; height: 100%;/);
-  assert.match(before, /background-color: currentColor;/);
+  // 1222:Skyline 取色是居中 92% 纯色渐变(填色区四边不受遮罩,方框);WebView 由文件末 @supports 还原 background-color
+  assert.match(before, /background-image: linear-gradient\(currentColor, currentColor\);/);
+  assert.match(css, /@supports \(display: block\) \{ \.cyi::before \{ background-image: none; background-color: currentColor; \} \}/);
   // Skyline 读不带前缀的展开属性(官方表只有 mask-image 等,无简写);WebView 读 -webkit-mask 简写,四项同值
   assert.match(before, /-webkit-mask: var\(--cyi-m\) center \/ contain no-repeat;/);
   assert.match(before, /mask-image: var\(--cyi-m\); mask-repeat: no-repeat; mask-position: center; mask-size: contain;/);
