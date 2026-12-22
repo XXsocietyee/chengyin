@@ -2320,6 +2320,12 @@
         "members": ["com.chengyinhub.business.mapper.AccountMediaErasureMapper"],
         "forbidden_backrefs": ["com.chengyinhub.business.service.impl.AccountMediaErasureService"],
         "allowed_consumers": ["com.chengyinhub.business.service.impl.AccountMediaErasureService"]
+      },
+      {
+        "id": "PS_PASSWORD_SIGN_IN_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiPasswordSignInController"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiLoginController"]
       }
     ],
     "allowed_directions": [
