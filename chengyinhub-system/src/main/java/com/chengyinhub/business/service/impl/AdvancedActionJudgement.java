@@ -395,6 +395,10 @@ public final class AdvancedActionJudgement {
     ObjectNode serverGameplayDecision(String action, JsonNode config, ObjectNode state) {
         if ("SKIP_SENSOR_STATION".equals(action) && skippedSensorSection(state) != null)
             return objectMapper.createObjectNode().put("outcome", "SKIPPED");
+        // 证言从不判这一站 FAIL:证人退场(无解收摊)按 SKIPPED 结算(不给分、不走失败分支)
+        if ("SUBMIT_TESTIMONY".equals(action) && state.path(DeductionKits.TESTIMONY).path("withdrawn").asBoolean(false)
+                && !state.path(DeductionKits.TESTIMONY).path("passed").asBoolean(false))
+            return objectMapper.createObjectNode().put("outcome", "SKIPPED");
         // 拍照与另一个主玩法同开时只是证据步:结果(PASS/FAIL 与其结果规则)只由主玩法结算,拍照不结算。
         if (("SUBMIT_PHOTO_CHECK".equals(action) || "SUBMIT_PHOTO_RECORD".equals(action))
                 && com.chengyinhub.business.service.support.GameplayOutcomeRules.isEvidenceStep(config, "photoCheck")) return null;
@@ -460,7 +464,8 @@ public final class AdvancedActionJudgement {
             case "SUBMIT_BARTER": return lastCorrect(state, BarterGameplay.STATE_KEY);
             case "SUBMIT_COMPARE": return lastCorrect(state, "compare");
             case "SUBMIT_MIXER": return lastCorrect(state, "mixer");
-            case "SUBMIT_CASEBOOK": return lastCorrect(state, DeductionKits.CASEBOOK);
+            /* round-2:卷宗一次只交一句时,「这一句对」不等于整份卷宗过 —— 只有全部定稿才 TRUE,交对一句但没合上 → null。 */
+            case "SUBMIT_CASEBOOK": return DeductionKits.casebookOutcome(state.path(DeductionKits.CASEBOOK));
             case "SUBMIT_STREET_SEQ": return lastCorrect(state, DeductionKits.STREET);
             case "SUBMIT_PRICE_PAIR": return lastCorrect(state, "pricePair");
             case "SUBMIT_HIDDEN_OBJECT":
@@ -479,7 +484,12 @@ public final class AdvancedActionJudgement {
         switch (action) {
             case "SUBMIT_REACTION": return flag(state, "reaction", "passed");
             /* 证言从不判 FAIL、不扣路线血量(不在 judgedOutcome 里):戳穿才写 PASS,答错只扣本段可信度。 */
-            case "SUBMIT_TESTIMONY": return state.path(DeductionKits.TESTIMONY).path("passed").asBoolean(false) ? Boolean.TRUE : null;
+            /* round-2 防卡死:证人退场(无解收摊)记「走完但没过」,同 SKIP_SENSOR_STATION 口径,不扣血;结果规则走 SKIPPED。 */
+            case "SUBMIT_TESTIMONY": {
+                JsonNode t = state.path(DeductionKits.TESTIMONY);
+                if (t.path("passed").asBoolean(false)) return Boolean.TRUE;
+                return t.path("withdrawn").asBoolean(false) ? Boolean.FALSE : null;
+            }
             case "SUBMIT_BALL_SHAKE": return flag(state, "ballShake", "passed");
             case "SUBMIT_QUIET_HOLD": return flag(state, "quietHold", "passed");
             case "SUBMIT_SHOUT": return flag(state, "shout", "passed");

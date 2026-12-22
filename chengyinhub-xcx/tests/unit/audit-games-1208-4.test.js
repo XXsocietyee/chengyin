@@ -34,7 +34,7 @@ test('卡里「要个提示」→ 宿主 hint → 页面开提示弹层(原型 h
     assert.match(read(KIT + k + '/index.js'), /onHint\(\) \{ this\.triggerEvent\('hint'\); \}/, k);
   }
   // review-1221 K-P2-2:对照 / 猜图 / 找物 / 以物换物 / 混音 / 指认也接上(tests/unit/review1221-kits-hint-row.test.js),6 → 12
-  assert.equal((read(KIT + 'playkit/index.wxml').match(/hint-on="\{\{hintOn\}\}" bind:hint="onHint"/g) || []).length, 12);
+  assert.equal((read(KIT + 'playkit/index.wxml').match(/hint-on="\{\{hintOn\}\}" bind:hint="onHint"/g) || []).length, 15);   // r17 L14 round-2:卷宗 / 证言 / 街道序列也接上,12 → 15
   assert.match(read(KIT + 'playkit/index.wxml'), /hint-on="\{\{hintOn\}\}" bind:hint="onHint"/);
   assert.match(read(KIT + 'playkit/index.js'), /onHint\(\) \{ this\._emit\('hint'\); \}/);
   assert.match(read('pages/play/index.js'), /case 'hint': this\.openHelpPanel\(\); return;/);

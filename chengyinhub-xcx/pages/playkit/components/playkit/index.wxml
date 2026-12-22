@@ -312,9 +312,9 @@
   hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:close="onClose" />
 
-<cy-playkit-casebook wx:elif="{{kit.type === 'casebook'}}" inline="{{inline}}" show="{{show}}" kit="{{kit}}" bind:submit="onSubmit" bind:close="onClose" />
-<cy-playkit-testimony wx:elif="{{kit.type === 'testimony'}}" inline="{{inline}}" show="{{show}}" kit="{{kit}}" bind:press="onPress" bind:submit="onSubmit" bind:close="onClose" />
-<cy-playkit-streetseq wx:elif="{{kit.type === 'streetseq'}}" inline="{{inline}}" show="{{show}}" kit="{{kit}}" bind:submit="onSubmit" bind:close="onClose" />
+<cy-playkit-casebook wx:elif="{{kit.type === 'casebook'}}" inline="{{inline}}" show="{{show}}" kit="{{kit}}" hint-on="{{hintOn}}" bind:hint="onHint" bind:submit="onSubmit" bind:close="onClose" />
+<cy-playkit-testimony wx:elif="{{kit.type === 'testimony'}}" inline="{{inline}}" show="{{show}}" kit="{{kit}}" hint-on="{{hintOn}}" bind:hint="onHint" bind:press="onPress" bind:submit="onSubmit" bind:close="onClose" />
+<cy-playkit-streetseq wx:elif="{{kit.type === 'streetseq'}}" inline="{{inline}}" show="{{show}}" kit="{{kit}}" hint-on="{{hintOn}}" bind:hint="onHint" bind:submit="onSubmit" bind:close="onClose" />
 
 <cy-playkit-classify wx:elif="{{kit.type === 'classify'}}"
   show="{{show}}" prompt="{{kit.prompt}}" bins="{{kit.bins}}" items="{{kit.items}}"

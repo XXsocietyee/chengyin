@@ -68,6 +68,8 @@ public final class StateKeyRefs {
         catch (Exception invalid) { throw new IllegalArgumentException("高级玩法配置不是合法 JSON", invalid); }
         if (root == null || !root.isObject()) throw new IllegalArgumentException("高级玩法配置必须是对象");
         remapNodeReferences(root, nodeMap);
+        // r17 推理 kit:卷宗词卡 / 证言证据的来源站 fromNode 跟着换;来源站没复制过来就去掉(开局即到手),不留永远拿不到的卡
+        com.chengyinhub.business.service.support.DeductionKits.remapSourceNodes(root, nodeMap);
         try { return MAPPER.writeValueAsString(root); }
         catch (Exception invalid) { throw new IllegalArgumentException("高级玩法配置无法序列化", invalid); }
     }

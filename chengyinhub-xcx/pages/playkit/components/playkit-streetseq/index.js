@@ -22,7 +22,7 @@ Component({
     },
     _steps(steps, n) {
       const dots = [];
-      for (let i = 0; i < (n || this.data.k.length || 0); i++) dots.push(i < steps.length);
+      for (let i = 0; i < (n || this.data.k.length || 0); i++) dots.push({ k: 'd' + i, on: i < steps.length });
       this.setData({ steps, dots });
     },
     _start() {

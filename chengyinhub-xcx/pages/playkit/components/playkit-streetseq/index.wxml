@@ -6,19 +6,20 @@
     <view class="gk__k">街道序列</view>
     <view class="gk__t" wx:if="{{k.prompt}}">{{k.prompt}}</view>
     <image wx:if="{{k.pictogram}}" class="sq__pic" src="{{k.pictogram}}" mode="aspectFit" />
-    <view class="dk__tabs sq__c" aria-label="{{steps.length}}/{{k.length}}"><view wx:for="{{dots}}" wx:key="index" class="dk__tab {{item ? 'is-on' : ''}}"></view></view>
+    <view class="dk__tabs sq__c" aria-label="{{steps.length}}/{{k.length}}"><view wx:for="{{dots}}" wx:key="k" class="dk__tab {{item.on ? 'is-on' : ''}}"></view></view>
     <template is="dk-end" data="{{gres, k, cooldownLeft, cooldownPct}}" />
     <block wx:if="{{!k.finished}}">
       <block wx:if="{{sensor}}">
-        <view class="sq__ring"><view class="sq__n" style="transform:rotate({{-deg}}deg)"></view>{{dir}}</view>
+        <view class="sq__ring"><view class="sq__n" style="transform:rotate({{-deg}}deg)"></view><text>{{dir}}</text></view>
         <view class="dk__note sq__c" wx:if="{{noSensor}}">读不到方向</view>
       </block>
-      <view class="dk__row" wx:else><view wx:for="{{pads}}" wx:key="id" class="dk__chip" data-id="{{item.id}}" bindtap="onPad" hover-class="dk--on" aria-role="button"><text class="dk__in">{{item.label}}</text></view></view>
+      <view class="dk__row" wx:else><view wx:for="{{pads}}" wx:key="id" class="dk__chip" data-id="{{item.id}}" bindtap="onPad" hover-class="dk--on" aria-role="button" aria-label="{{item.label}}"><text class="dk__in">{{item.label}}</text></view></view>
       <view class="dk__acts">
-        <view class="sbtn2" bindtap="onReset" hover-class="dk--on" aria-role="button">重来</view>
-        <view class="sbtn2" wx:if="{{sensor && k.sensorFallback !== 'none'}}" bindtap="onFallback" hover-class="dk--on" aria-role="button">改用点选</view>
-        <view class="sbtn2 pri {{holding ? 'sbtn2--off' : ''}}" wx:if="{{sensor}}" bindtouchstart="onHold" hover-class="dk--on" bindtouchend="onRelease" bindtouchcancel="onRelease" aria-role="button">按住记下</view>
+        <view class="sbtn2" bindtap="onReset" hover-class="dk--on" aria-role="button" aria-label="重来">重来</view>
+        <view class="sbtn2" wx:if="{{sensor && k.sensorFallback !== 'none'}}" bindtap="onFallback" hover-class="dk--on" aria-role="button" aria-label="改用点选">改用点选</view>
+        <view class="sbtn2 pri {{holding ? 'sbtn2--off' : ''}}" wx:if="{{sensor}}" bindtouchstart="onHold" hover-class="dk--on" bindtouchend="onRelease" bindtouchcancel="onRelease" aria-role="button" aria-label="按住记下">按住记下</view>
       </view>
     </block>
+    <view class="gk-hint" wx:if="{{hintOn && !k.finished && !k.passed}}" bindtap="onHint" aria-role="button" aria-label="要个提示" hover-class="gk-hint--press" hover-stay-time="80">要个提示</view>
   </view>
 </cy-play-stage>

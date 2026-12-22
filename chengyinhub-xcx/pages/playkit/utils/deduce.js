@@ -14,9 +14,9 @@ function segs(panel, fill, chipById) {
   toList(panel && panel.blanks).forEach((b) => { blanks[b.id] = b; });
   String((panel && panel.text) || '').split(/(\{[A-Za-z0-9_-]+\})/).forEach((part) => {
     const m = /^\{(.+)\}$/.exec(part);
-    if (!m || !blanks[m[1]]) { if (part) out.push({ t: part }); return; }
+    if (!m || !blanks[m[1]]) { if (part) out.push({ k: 's' + out.length, t: part }); return; }
     const chip = chipById[(fill || {})[m[1]]];
-    out.push({ b: m[1], label: chip ? chip.label : '', kind: chip ? chip.kind : ((blanks[m[1]].accepts || [])[0] || '') });
+    out.push({ k: 's' + out.length, b: m[1], label: chip ? chip.label : '', kind: chip ? chip.kind : ((blanks[m[1]].accepts || [])[0] || '') });
   });
   return out;
 }
