@@ -31,7 +31,16 @@ The own sensitive-word library still runs first. When WeChat is switched off (`w
 
 Long texts are split at grapheme-cluster boundaries (`java.text.BreakIterator`). A part never cuts a surrogate pair or an emoji sequence, and no part is longer than 2000 UTF-16 units. If one part is a violation, the whole text is refused.
 
-Pictures (`submitMediaCheck` / `submitMediaCheckOne`): see the second commit of the PR and the section on pictures below.
+## Pictures
+
+`submitMediaCheck` / `submitMediaCheckOne` (images only, `media_type=2`). This needs `enabled` **and** `images-enabled`.
+
+- No openid, or WeChat `media_check_async` answers `61010` / `40003`: the picture goes to `ImageModeration` synchronously.
+- The answer is fed into the **same** path as the WeChat callback. A trace `fallback-media:<uuid>` is registered in the MySQL inbox under the stable media identity, for example the object key `#v=<version>`, never the signed fetch URL. Then `handleMediaCheckResult` runs. The inbox claim gives "only once". The existing `isCurrentSubmittedMedia` check gives "right file, right version". When this runs inside a transaction, the result is applied only after commit.
+- `none` counts as pass, like a WeChat pass callback: no-op for most types, `APPROVED` for private media assets. `high`, `medium` and `low` all count as risky, the same as the Round5C rule that WeChat `review` = risky.
+- No answer (off, timeout, unknown, over limit) means nothing is registered. The picture stays exactly as today: not machine-checked, held or waiting for a person.
+- `canSubmitMedia` is unchanged, so publish-then-review gates still HOLD posts with pictures from members without an openid. Only private uploads (`AppMediaAssetService`, never public before `APPROVED`) now also ask `canMachineCheckMedia`.
+- Not covered: IM chat pictures. `ImServiceImpl` calls the bare `checkMediaAsync` and waits for a WeChat callback, so pictures from app-only members are still refused there.
 
 ## What is sent to the provider
 

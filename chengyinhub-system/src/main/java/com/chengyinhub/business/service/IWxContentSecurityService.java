@@ -202,6 +202,14 @@ public interface IWxContentSecurityService
     }
 
     /**
+     * 私有上传媒体(先审后公开)能否交机审:微信可送检,或第二审核通道可审图。默认同 {@link #canSubmitMedia}。
+     * 只给「机审前不公开」的调用方用;先发后审的门禁仍按 canSubmitMedia 决定是否 HOLD。
+     */
+    default boolean canMachineCheckMedia(String openid) {
+        return canSubmitMedia(openid);
+    }
+
+    /**
      * 没有小程序 openid 的文本能否交第二审核通道审(默认 false = 与改动前一致:缺 openid 就审不了)。
      * 门禁/复检据此决定是否仍调 {@link #checkText};第二通道关着时必须返回 false。
      */

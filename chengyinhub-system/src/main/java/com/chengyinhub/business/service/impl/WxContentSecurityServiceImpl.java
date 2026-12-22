@@ -352,8 +352,27 @@ public class WxContentSecurityServiceImpl implements IWxContentSecurityService
 
     String checkMediaAsync(String mediaUrl, String openid, int mediaType)
     {
+        MediaSend sent = sendMediaCheck(mediaUrl, openid, mediaType);
+        LAST_MEDIA_ERRCODE.set(sent.errcode());
+        return sent.traceId();
+    }
+
+    /**
+     * 本线程上一次 checkMediaAsync 的微信错误码,供 submitMediaCheckOne 判 61010/40003。
+     * 仍经 checkMediaAsync 送检(测试与链路桩覆写它),所以错误码用线程变量带出,而不是改调用路径。
+     */
+    private static final ThreadLocal<Integer> LAST_MEDIA_ERRCODE = new ThreadLocal<>();
+
+    /** 微信送检结果:traceId(成功)或 null;errcode=微信错误码,本地未送出为 -1。 */
+    record MediaSend(String traceId, int errcode)
+    {
+        static final MediaSend NOT_SENT = new MediaSend(null, -1);
+    }
+
+    MediaSend sendMediaCheck(String mediaUrl, String openid, int mediaType)
+    {
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
-        if (mediaType != 1 && mediaType != 2) return null;
+        if (mediaType != 1 && mediaType != 2) return MediaSend.NOT_SENT;
         if (!isEnabled() || StringUtils.isBlank(mediaUrl) || StringUtils.isBlank(openid))
         {
             // Round5B-3:不再静默跳过。能否送检由 canSubmitMedia 在发布前判定,送不了的内容由门禁 HOLD。
@@ -361,14 +380,14 @@ public class WxContentSecurityServiceImpl implements IWxContentSecurityService
             {
                 log.error("[内容安全] 图片未送检(总开关关闭或缺 openid),需人工复审 mediaLength={}", mediaUrl.length());
             }
-            return null;
+            return MediaSend.NOT_SENT;
         }
         try
         {
             String accessToken = getAccessToken(false);
             if (StringUtils.isEmpty(accessToken))
             {
-                return null;
+                return MediaSend.NOT_SENT;
             }
 
             JSONObject body = new JSONObject();
@@ -386,7 +405,7 @@ public class WxContentSecurityServiceImpl implements IWxContentSecurityService
             Map<String, Object> resp = JSON.parseObject(result);
             if (resp == null)
             {
-                return null;
+                return MediaSend.NOT_SENT;
             }
             int errcode = Convert.toInt(resp.get("errcode"), -1);
             if (errcode == 40001 || errcode == 42001)
@@ -401,16 +420,16 @@ public class WxContentSecurityServiceImpl implements IWxContentSecurityService
             {
                 log.warn("[内容安全] 图片送检失败 errcode={}, mediaLength={}",
                         errcode, mediaUrl.length());
-                return null;
+                return new MediaSend(null, errcode);
             }
             // 送检成功，返回 trace_id；最终结果由微信经「消息推送」异步回调（监听 wxa_media_check 事件）
-            return Convert.toStr(resp.get("trace_id"));
+            return new MediaSend(Convert.toStr(resp.get("trace_id")), 0);
         }
         catch (com.chengyinhub.common.config.RestoreDispatchGuard.Blocked paused) { throw paused; }
         catch (Exception e)
         {
             log.error("[内容安全] 图片送检异常。exceptionType={}", e.getClass().getSimpleName());
-            return null;
+            return MediaSend.NOT_SENT;
         }
     }
 
@@ -492,7 +511,21 @@ public class WxContentSecurityServiceImpl implements IWxContentSecurityService
             {
                 return null;
             }
+            // 缺小程序 openid:微信审不了,图片交第二通道(默认关;关着时与改动前一样不送检、留给人工)。
+            if (mediaType == 2 && StringUtils.isBlank(openid) && fallbackChecker != null)
+            {
+                return fallbackMediaCheck(bizType, bizId, img, identity, FallbackContentChecker.Reason.NO_OPENID);
+            }
+            LAST_MEDIA_ERRCODE.remove();
             String traceId = mediaType == 2 ? checkMediaAsync(img, openid) : checkMediaAsync(img, openid, mediaType);
+            Integer wxErrcode = LAST_MEDIA_ERRCODE.get();
+            LAST_MEDIA_ERRCODE.remove();
+            if (StringUtils.isEmpty(traceId) && mediaType == 2 && fallbackChecker != null && wxErrcode != null
+                    && (wxErrcode == 61010 || wxErrcode == 40003))
+            {
+                return fallbackMediaCheck(bizType, bizId, img, identity, wxErrcode == 61010
+                        ? FallbackContentChecker.Reason.WX_61010 : FallbackContentChecker.Reason.WX_40003);
+            }
             if (StringUtils.isNotEmpty(traceId))
             {
                 // MySQL inbox 是回调业务 mutation 的幂等/fencing 权威。登记失败不能只写 Redis 假装可处理。
@@ -527,6 +560,75 @@ public class WxContentSecurityServiceImpl implements IWxContentSecurityService
                     bizType, bizId, img.length(), e.getClass().getSimpleName());
             return null;
         }
+    }
+
+    /**
+     * 第二通道同步审图:结论与微信回调走同一条路 —— 先登记 MySQL inbox(按稳定媒体身份哈希),
+     * 再 handleMediaCheckResult(按 trace 认领、核对仍是当初那张/那个版本、只处理一次)。
+     * 处在事务里时等外层事务提交后再落结论(与微信「可能立即回调」同一前提:业务行与审核单先提交)。
+     * review 与 risky 同等处理(Round5C 口径);无结论 → 不登记,图片保持未公开 / 待人工。
+     */
+    private String fallbackMediaCheck(int bizType, Long bizId, String fetchUrl, String identity,
+                                      FallbackContentChecker.Reason reason)
+    {
+        if (!fallbackChecker.imagesUsable())
+        {
+            fallbackChecker.record("none", "image-unavailable", reason);
+            log.error("[内容安全] 图片微信审不了且第二通道不可用,未送检,需人工复审: bizType={}, bizId={}", bizType, bizId);
+            return null;
+        }
+        FallbackContentChecker.ImageResult result = fallbackChecker.checkImage(fetchUrl, reason);
+        if (result == FallbackContentChecker.ImageResult.UNAVAILABLE)
+        {
+            log.error("[内容安全] 第二通道图片无结论,未登记,需人工复审: bizType={}, bizId={}", bizType, bizId);
+            return null;
+        }
+        boolean risky = result != FallbackContentChecker.ImageResult.PASS;
+        String traceId = "fallback-media:" + UUID.randomUUID();
+        if (!callbackInboxService.register(traceId, bizType, bizId, identity.trim()))
+        {
+            log.error("[内容安全] 第二通道图片 inbox 登记失败,不落结论: bizType={}, bizId={}", bizType, bizId);
+            return null;
+        }
+        Runnable apply = () -> {
+            try
+            {
+                if (!handleMediaCheckResult(traceId, risky))
+                {
+                    log.error("[内容安全] 第二通道图片结论未落地(媒体已变化或处理失败),需人工复审: bizType={}, bizId={}",
+                            bizType, bizId);
+                }
+            }
+            catch (RuntimeException e)
+            {
+                log.error("[内容安全] 第二通道图片结论落地异常,需人工复审: bizType={}, bizId={}, exceptionType={}",
+                        bizType, bizId, e.getClass().getSimpleName());
+            }
+        };
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive())
+        {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization()
+                    {
+                        @Override
+                        public void afterCommit()
+                        {
+                            apply.run();
+                        }
+                    });
+        }
+        else
+        {
+            apply.run();
+        }
+        return traceId;
+    }
+
+    @Override
+    public boolean canMachineCheckMedia(String openid)
+    {
+        return canSubmitMedia(openid)
+                || (isEnabled() && fallbackChecker != null && fallbackChecker.imagesUsable());
     }
 
     /** Round5D:异步图片路径的本地已知违规图比对;命中即按 risky 自动下架并记命中。 */
