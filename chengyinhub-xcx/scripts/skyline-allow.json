@@ -838,6 +838,15 @@
       ]
     },
     {
+      "what": "wx:key=\"index\"",
+      "evidence": "真机 Q107c(z49)逐条核过:这三处的元素都自带唯一 index 字段 —— 角色星级 utils/user-character.js stars:Array.from({ length: max }, (_, index) => ({ index, filled }));盲品步骤 pages/playkit/utils/playkit-steps.js stepIcons():{ index: i + 1, icon, label };费用选项 pages/play/utils/theme-gameplay.js options():{ index, label, ... }。其余 wx:key=\"index\" 已全部改成真有的唯一字段(scripts/wx-key-scan.js KNOWN 同步登记)",
+      "at": [
+        "pages/play/index.wxml:wx:key=\"index\"",
+        "pages/playkit/components/playkit-blindtaste/index.wxml:wx:key=\"index\"",
+        "pages/play/theme-backpack.wxml:wx:key=\"index\""
+      ]
+    },
+    {
       "what": "currentColor",
       "evidence": "sky-b 1222(复审 P0-1 / P1-3):sky-c 9bcc1cd5 在 DevTools Skyline 实测 linear-gradient(currentColor,currentColor) 取色正常、只填居中 92% 后遮罩外方框消失(docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md);同探针第 12–14 格 border 写 currentColor Skyline 与 WebView 同画(sky-proto-1220-probe)。@supports 块 Skyline 整块丢弃,只给 WebView 还原",
       "at": [

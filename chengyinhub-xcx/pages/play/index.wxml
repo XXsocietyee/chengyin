@@ -575,7 +575,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     </view>
     <view class="life-arc__walk" wx:if="{{previewEnding.archive.stations.length}}">
       <text class="life-arc__h">走过</text>
-      <view class="life-arc__row" wx:for="{{previewEnding.archive.stations}}" wx:key="index"><text class="life-arc__v">{{item}}</text></view>
+      <view class="life-arc__row" wx:for="{{previewEnding.archive.stations}}" wx:key="*this"><text class="life-arc__v">{{item}}</text></view>
     </view>
   </view>
   <view class="pv-ending__go" wx:if="{{previewEnding.real}}" bindtap="continueLifeEnding" aria-role="button" aria-label="继续" hover-class="cy-pressed" hover-stay-time="80">继续</view>
@@ -1488,7 +1488,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   </view>
   <view class="finsheet__game-ending" wx:if="{{stageEnd && !allDone}}">
     <text class="finsheet__game-ending-k">这一章</text>
-    <text class="finsheet__game-ending-copy" wx:for="{{stageEnd.changed}}" wx:key="index">{{item}}</text>
+    <text class="finsheet__game-ending-copy" wx:for="{{stageEnd.changed}}" wx:key="*this">{{item}}</text>
     <text class="finsheet__game-ending-title" wx:if="{{stageEnd.open}}">{{stageEnd.open}}</text>
   </view>
   <!-- 2026-12-07 原型结算单:逐站结果(服务端战报 nodes;没给就不出) -->

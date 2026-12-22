@@ -107,6 +107,8 @@ const WAVE_BARS = (function () {
   for (let i = 0; i < 46; i++) { const pct = Math.min(100, 22 + Math.abs(Math.sin(i * 0.5 + r() * 2)) * 50 + r() * 28); out.push(Math.round(85 * pct / 100)); }
   return out;
 }());
+/** 真机 Q107c:波形条高度会重值,wx:key 不能用 *this;画面用带位次 k 的副本 */
+const WAVE_ROWS = WAVE_BARS.map((h, k) => ({ k, h }));
 function waveLit(position, duration, n) {
   if (!(duration > 0) || !(position > 0)) return 0;
   return Math.round(Math.min(1, position / duration) * n);
@@ -197,7 +199,7 @@ Component({
     selectAll: -1,
     typeWrong: false,
     playing: false,
-    waveBars: WAVE_BARS,
+    waveBars: WAVE_ROWS,
     litBars: 0,
     audioPos: '0:00',
     audioTotal: '',
@@ -226,12 +228,16 @@ Component({
     poolCanClear: false,
     tableOn: false,
     tableCols: [],
+    tableHead: [],   // 真机 Q107c:表头可能重名 / 空,画面用带位次 k 的副本(tableCols 仍是字符串,供判定与读屏行)
+    feedbackShots: [],
     tableRows: [],
     ruleList: [],
     anyStruck: false,
     cooldownLeft: 0,
   },
   observers: {
+    /* 真机 Q107c:反馈图 URL 可能重复,画面用带位次 k 的副本 */
+    shownFeedbackImages(v) { this.setData({ feedbackShots: (Array.isArray(v) ? v : []).map((u, k) => ({ k, u })) }); },
     /* 2026-12-07 原型 markIn:某一行刚被判成对 / 错 → 那一行从 .95 弹回;判对再让卡框亮一圈彩虹(错的那圈红由 nudge 出) */
     /* FEEDBACK 1210-A:这里原来有两个同名的 optionList 键,后一个(hasRight)把这一个整条盖掉 —— 弹回与故事流里判对那一下
        (触感 + 彩色波)从来没跑过。合成一个。挂上 / 换站后的第一张列表只记底(重进一个早就判过的站不重放,原型重进是结果视图)。 */
@@ -457,7 +463,7 @@ Component({
     _paintTable() {
       const spec = this.data.mode === 'pick' && !this.data.multi ? tableSpec(this.data.table, optionRows(this.data.options)) : null;
       if (!spec) {
-        if (this.data.tableOn) this.setData({ tableOn: false, tableCols: [], tableRows: [], ruleList: [], anyStruck: false });
+        if (this.data.tableOn) this.setData({ tableOn: false, tableCols: [], tableHead: [], tableRows: [], ruleList: [], anyStruck: false });
         return;
       }
       const strikes = this._strikes || new Set();
@@ -469,7 +475,7 @@ Component({
         const o = list[i] || {};
         const struck = !done && strikes.has(r.id);
         const state = o.state || (wrongId && wrongId === r.id ? 'is-wrong' : '');
-        return { k: i, id: r.id, cells: r.cells, label: o.t || r.cells[0] || '', struck, state: struck && state === 'is-on' ? '' : state,
+        return { k: i, id: r.id, cells: r.cells, cellRows: r.cells.map((t, c) => ({ c, t })), label: o.t || r.cells[0] || '', struck, state: struck && state === 'is-on' ? '' : state,
           line: r.cells.map((c, at) => spec.columns[at] + '：' + (c || '空')).join('，') };
       });
       const hot = done && this.data.passed ? 0 : (Number(this.data.lastRule) || this._ruleHot || 0);
@@ -481,7 +487,7 @@ Component({
         i, k: String((r && r.k) || ''), t: String((r && r.t) || ''), hot: hot === i + 1,
         open: this._ruleOpen === i || (hot === i + 1 && this._ruleClosed !== i),
       }));
-      this.setData({ tableOn: true, tableCols: spec.columns, tableRows: rows, ruleList: rules, anyStruck: !done && rows.some(r => r.struck) });
+      this.setData({ tableOn: true, tableCols: spec.columns, tableHead: spec.columns.map((t, k) => ({ k, t })), tableRows: rows, ruleList: rules, anyStruck: !done && rows.some(r => r.struck) });
     },
     /** 点行:划掉 / 恢复。划掉选中的那一行就取消选中(划掉的行不能选)。 */
     onStrike(e) {

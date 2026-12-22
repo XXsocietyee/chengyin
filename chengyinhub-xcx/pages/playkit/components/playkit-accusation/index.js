@@ -9,7 +9,7 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const gkResult = require('../../utils/gk-result.js');
-const { toList } = require('../../utils/kit-list.js');
+const { toList, keyed } = require('../../utils/kit-list.js');
 const { motionScale } = require('../../../../utils/motion-scale.js');
 const { FRESH_MS, openCmd, closeCmd } = require('../../../../components/proto-pop/origin.js');
 
@@ -79,8 +79,8 @@ Component({
   },
   data: { screenList: [], introList: [], suspects: [], susCount: 0, pins: [], pinCount: 0, cur: 0, outIdx: -1, inIdx: -1, confirmOpen: false, confirmText: '', cfOn: false, cfOut: false, cfCmd: '', cfMs: 1, cfVars: '', clueOpen: -1, illus: '', endOn: false, retryShown: '', errOn: true },
   observers: {
-    screen(v) { this.setData({ screenList: toList(v) }); },   /* 渲染用归一后的副本 screenList(不写回被监听的 screen:那是自触发 observer) */
-    intro(v) { this.setData({ introList: toList(v) }); },   /* 渲染用归一后的副本 introList(不写回被监听的 intro:那是自触发 observer) */
+    screen(v) { this.setData({ screenList: keyed(v) }); },   // 真机 Q107c:_k 作 wx:key   /* 渲染用归一后的副本 screenList(不写回被监听的 screen:那是自触发 observer) */
+    intro(v) { this.setData({ introList: keyed(v) }); },   /* 渲染用归一后的副本 introList(不写回被监听的 intro:那是自触发 observer) */
     // 指错(还能再指):那一行字升上来的同时台面过一次红色点阵波(原型 judge → badQuiet → api.bad)
     // FEEDBACK 1210-B:每一次指错那一行都重新升上来(原型 judge():摘 is-show → 回流 → 再挂),不是第一次升、之后就停着
     wrongAttempt(value) {

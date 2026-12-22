@@ -42,7 +42,7 @@ Component({
     look(v) { const k = lookKind(v); this.setData({ kind: k, pal: lookPal(v), radRpx: RADIUS_RPX[k] }); },
     text(v) {
       const raw = String(v == null ? '' : v);
-      this.setData({ paras: raw.split('\n').filter((s) => s.trim() !== '') });
+      this.setData({ paras: raw.split('\n').filter((s) => s.trim() !== '').map((t, k) => ({ k, t })) });   // 真机 Q107c:段落可能重句,带位次 k 作 wx:key
     },
   },
   methods: {
