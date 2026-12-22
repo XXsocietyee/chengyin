@@ -65,9 +65,11 @@ test('导演台重试追踪 command 写入，核对只读取 receipt 与刷新 v
   assert.ok(read.effectClasses.includes('read'))
   assert.ok(!read.effectClasses.includes('write'))
   // 投影刷新后读取 shared/control 的 PLAN_FALLBACK 可用性（只读 GET），仍不得出现写入。
-  assert.deepEqual(read.targets.primaryApis, ['/api/game/session/receipt', '/api/game/session/shared/control', '/api/game/session/view'])
+  // r17-L15:刷新后导演台再读一次组队社交层 GET /api/team/social/director(只读)
+  assert.deepEqual(read.targets.primaryApis, ['/api/game/session/receipt', '/api/game/session/shared/control', '/api/game/session/view', '/api/team/social'])
   assert.deepEqual(read.targets.writeApis, [])
-  assert.ok(read.targets.apiContracts.every(api => api.method === 'GET'))
+  // r17-L15 的社交层读走 getApp().sendRequest,闭包带进 App 会话引导的三条辅助 POST(登录码 / 角色 / 开关,台账 AUXILIARY_APIS),不是业务写
+  assert.ok(read.targets.apiContracts.filter(api => !['/api/login/code', '/api/config/features', '/api/role/info'].includes(api.url)).every(api => api.method === 'GET'))
   assert.ok(read.requiredBranches.includes('error'))
   assert.ok(read.requiredBranches.includes('timeout'))
 })
