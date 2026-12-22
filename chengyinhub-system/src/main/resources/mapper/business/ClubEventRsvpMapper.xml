@@ -73,6 +73,15 @@
             response = values(response)
     </insert>
 
+    <!-- 与社区广场同一张表、同一规则(CommunityPostMapper):viewer 拉黑了对方,或对方拉黑了 viewer,都不显示 -->
+    <sql id="notBlocked">
+        <if test="viewerId != null">
+            and not exists (select 1 from im_block b
+                            where (b.member_id = #{viewerId} and b.blocked_member_id = ${who})
+                               or (b.member_id = ${who} and b.blocked_member_id = #{viewerId}))
+        </if>
+    </sql>
+
     <select id="countByResponse" resultType="java.util.HashMap">
         select response as response, count(1) as total
         from club_event_rsvp
@@ -86,6 +95,7 @@
         from club_event_rsvp r
         join ums_member m on m.id = r.member_id and m.del_flag = 0
         where r.activity_id = #{activityId} and r.response = 'GOING' and r.member_id is not null
+        <include refid="notBlocked"><property name="who" value="r.member_id"/></include>
         order by r.update_time asc, r.id asc
         limit #{limit}
     </select>
@@ -97,6 +107,12 @@
         left join ums_member m on m.id = r.member_id and m.del_flag = 0
         where r.activity_id = #{activityId} and r.response = #{response}
         <if test="beforeId != null">and r.id &lt; #{beforeId}</if>
+        <!-- 来宾行(member_id 为空)不涉及拉黑 -->
+        <if test="viewerId != null">
+            and (r.member_id is null or not exists (select 1 from im_block b
+                 where (b.member_id = #{viewerId} and b.blocked_member_id = r.member_id)
+                    or (b.member_id = r.member_id and b.blocked_member_id = #{viewerId})))
+        </if>
         order by r.id desc
         limit #{limit}
     </select>
@@ -174,6 +190,7 @@
         left join ums_member m on m.id = p.member_id and m.del_flag = 0
         where p.activity_id = #{activityId} and p.state = 'VISIBLE'
         <if test="beforeId != null">and p.id &lt; #{beforeId}</if>
+        <include refid="notBlocked"><property name="who" value="p.member_id"/></include>
         order by p.id desc
         limit #{limit}
     </select>
@@ -183,6 +200,7 @@
         from club_event_photo p
         join app_media_asset a on a.id = p.media_asset_id and a.review_state = 'APPROVED'
         where p.activity_id = #{activityId} and p.state = 'VISIBLE'
+        <include refid="notBlocked"><property name="who" value="p.member_id"/></include>
     </select>
 
     <select id="countMemberPhotos" resultType="int">

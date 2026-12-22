@@ -142,8 +142,9 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
         if (!governor && mapper.selectMemberRsvp(ev.activity.getId(), memberId) == null) {
             throw fail(HttpStatus.FORBIDDEN, "GUESTS_HIDDEN", "回复后才能看到谁会去");
         }
+        // 与社区广场同一拉黑规则(im_block 双向);主理人要掌握到场名单,不过滤
         List<ClubEventRsvp> rows = mapper.selectGuests(ev.activity.getId(), normalized,
-                beforeId != null && beforeId > 0 ? beforeId : null, GUESTS_PAGE);
+                beforeId != null && beforeId > 0 ? beforeId : null, GUESTS_PAGE, governor ? null : memberId);
         List<Map<String, Object>> items = new ArrayList<>();
         Long next = null;
         if (rows != null) {
@@ -237,7 +238,7 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
         visibleCounts.put("going", counts.get("going"));
         visibleCounts.put("interested", counts.get("interested"));
         out.put("counts", visibleCounts);
-        out.put("faces", membersOnly ? new ArrayList<>() : faces(ev.activity.getId()));
+        out.put("faces", membersOnly ? new ArrayList<>() : faces(ev.activity.getId(), null));
         out.put("membersOnly", membersOnly);
         out.put("guestReplyAllowed", !membersOnly && openForReplies(ev) && guestReplyOn());
         out.put("contactTypes", List.of("PHONE", "EMAIL"));
@@ -317,7 +318,9 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
         if (!canSeeWall(ev, memberId)) {
             throw fail(HttpStatus.FORBIDDEN, "WALL_HIDDEN", "照片墙只对来过的人和俱乐部成员可见");
         }
-        List<ClubEventPhoto> rows = mapper.selectWall(ev.activity.getId(),
+        // 与社区广场同一拉黑规则(im_block 双向);主理人要能隐藏任何照片,不过滤
+        Long blockViewer = governs(ev.club, memberId) ? null : memberId;
+        List<ClubEventPhoto> rows = mapper.selectWall(ev.activity.getId(), blockViewer,
                 beforeId != null && beforeId > 0 ? beforeId : null, WALL_PAGE);
         List<Map<String, Object>> items = new ArrayList<>();
         Long next = null;
@@ -343,7 +346,7 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("activityId", ev.activity.getId());
-        out.put("total", mapper.countWall(ev.activity.getId()));
+        out.put("total", mapper.countWall(ev.activity.getId(), blockViewer));
         out.put("items", items);
         out.put("nextBeforeId", rows != null && rows.size() == WALL_PAGE ? next : null);
         out.put("canUpload", uploadWindowOpen(ev) && canSeeWall(ev, memberId));
@@ -579,7 +582,7 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
         out.put("activityId", ev.activity.getId());
         out.put("myResponse", mine == null ? null : mine.getResponse());
         out.put("counts", counts(ev.activity.getId()));
-        out.put("faces", faces(ev.activity.getId()));
+        out.put("faces", faces(ev.activity.getId(), viewer));
         out.put("canSeeGuests", governor || mine != null);
         out.put("host", governor);
         out.put("checkedIn", mapper.countCheckin(ev.activity.getId(), viewer) > 0);
@@ -607,8 +610,9 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
         return counts;
     }
 
-    private List<Map<String, Object>> faces(Long activityId) {
-        List<ClubEventRsvp> rows = mapper.selectGoingFaces(activityId, FACES_LIMIT);
+    /** viewer 非空时去掉与 viewer 互相拉黑的人;落地页(免登录)传 null。 */
+    private List<Map<String, Object>> faces(Long activityId, Long viewer) {
+        List<ClubEventRsvp> rows = mapper.selectGoingFaces(activityId, viewer, FACES_LIMIT);
         List<Map<String, Object>> faces = new ArrayList<>();
         if (rows != null) {
             for (ClubEventRsvp r : rows) {

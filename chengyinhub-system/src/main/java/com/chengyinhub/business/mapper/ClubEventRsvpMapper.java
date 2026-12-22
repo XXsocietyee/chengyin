@@ -23,11 +23,14 @@ public interface ClubEventRsvpMapper {
     /** [{response, total}] */
     List<Map<String, Object>> countByResponse(@Param("activityId") Long activityId);
 
-    /** 「我去」的登录会员(昵称+头像),最早回复在前,最多 limit 个。 */
-    List<ClubEventRsvp> selectGoingFaces(@Param("activityId") Long activityId, @Param("limit") int limit);
+    /** 「我去」的登录会员(昵称+头像),最早回复在前,最多 limit 个。viewerId 非空时去掉与 viewer 互相拉黑(im_block)的人。 */
+    List<ClubEventRsvp> selectGoingFaces(@Param("activityId") Long activityId, @Param("viewerId") Long viewerId,
+                                         @Param("limit") int limit);
 
+    /** 来宾名单;viewerId 非空时去掉与 viewer 互相拉黑的登录会员(免登录来宾不受影响)。 */
     List<ClubEventRsvp> selectGuests(@Param("activityId") Long activityId, @Param("response") String response,
-                                     @Param("beforeId") Long beforeId, @Param("limit") int limit);
+                                     @Param("beforeId") Long beforeId, @Param("limit") int limit,
+                                     @Param("viewerId") Long viewerId);
 
     ClubEventShareLink selectShareLinkByOwner(@Param("activityId") Long activityId,
                                               @Param("memberId") Long memberId);
@@ -53,10 +56,11 @@ public interface ClubEventRsvpMapper {
     ClubEventPhoto selectPhoto(@Param("id") Long id);
 
     /** 照片墙:只出 VISIBLE 且媒体已审核通过的;按 id 倒序翻页。 */
-    List<ClubEventPhoto> selectWall(@Param("activityId") Long activityId, @Param("beforeId") Long beforeId,
-                                    @Param("limit") int limit);
+    List<ClubEventPhoto> selectWall(@Param("activityId") Long activityId, @Param("viewerId") Long viewerId,
+                                    @Param("beforeId") Long beforeId, @Param("limit") int limit);
 
-    int countWall(@Param("activityId") Long activityId);
+    /** 与 selectWall 同一过滤(含拉黑),总数与列表一致。 */
+    int countWall(@Param("activityId") Long activityId, @Param("viewerId") Long viewerId);
 
     int countMemberPhotos(@Param("activityId") Long activityId, @Param("memberId") Long memberId);
 

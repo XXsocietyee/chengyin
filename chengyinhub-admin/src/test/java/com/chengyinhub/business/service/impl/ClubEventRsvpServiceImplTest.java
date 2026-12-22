@@ -261,7 +261,7 @@ class ClubEventRsvpServiceImplTest {
         guest.setId(8L);
         guest.setGuestName("小鹿同学");
         guest.setGuestContactEnc("v1:enc(13800000000)");
-        when(mapper.selectGuests(eq(ACTIVITY), eq("GOING"), isNull(), anyInt())).thenReturn(List.of(guest));
+        when(mapper.selectGuests(eq(ACTIVITY), eq("GOING"), isNull(), anyInt(), eq(VIEWER))).thenReturn(List.of(guest));
 
         Map<String, Object> out = service.guests(VIEWER, ACTIVITY, "GOING", null);
         @SuppressWarnings("unchecked")
@@ -278,7 +278,7 @@ class ClubEventRsvpServiceImplTest {
         ClubEventRsvp erased = new ClubEventRsvp();
         erased.setId(9L);
         erased.setGuestErasedAt(new Date(NOW - HOUR));
-        when(mapper.selectGuests(eq(ACTIVITY), eq("GOING"), isNull(), anyInt())).thenReturn(List.of(erased));
+        when(mapper.selectGuests(eq(ACTIVITY), eq("GOING"), isNull(), anyInt(), eq(VIEWER))).thenReturn(List.of(erased));
 
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> items = (List<Map<String, Object>>) service.guests(VIEWER, ACTIVITY, "GOING", null).get("items");
@@ -322,7 +322,7 @@ class ClubEventRsvpServiceImplTest {
         when(mapper.selectShareLinkByToken(TOKEN)).thenReturn(link);
         ClubEventRsvp face = new ClubEventRsvp();
         face.setNickname("阿柚");
-        when(mapper.selectGoingFaces(ACTIVITY, 8)).thenReturn(List.of(face));
+        when(mapper.selectGoingFaces(ACTIVITY, null, 8)).thenReturn(List.of(face));
         Map<String, Object> row = new HashMap<>();
         row.put("response", "GOING");
         row.put("total", 12L);
@@ -486,7 +486,7 @@ class ClubEventRsvpServiceImplTest {
         gone.setId(1L);
         gone.setMemberId(OWNER);
         gone.setMediaAssetId(10L);
-        when(mapper.selectWall(eq(ACTIVITY), isNull(), anyInt())).thenReturn(List.of(ok, gone));
+        when(mapper.selectWall(eq(ACTIVITY), any(), isNull(), anyInt())).thenReturn(List.of(ok, gone));
         when(mediaService.approvedUrl(20L)).thenReturn("https://cdn.example/a.jpg");
         when(mediaService.approvedUrl(10L)).thenThrow(new ServiceException("媒体尚未审核通过"));
 
@@ -494,6 +494,8 @@ class ClubEventRsvpServiceImplTest {
         List<?> items = (List<?>) wall.get("items");
         assertEquals(1, items.size());
         assertEquals(true, ((Map<?, ?>) items.get(0)).get("mine"));
+        verify(mapper).selectWall(eq(ACTIVITY), eq(VIEWER), isNull(), anyInt()); // 非主理人按拉黑过滤
+        verify(mapper).countWall(ACTIVITY, VIEWER);
     }
 
     @Test
