@@ -859,7 +859,7 @@ Component({
       const kept = this.data.mode === 'type' ? String(typedNow(this)) : '';
       // 字段写死成字面量,不拼 patch:动态 setData 门禁核不出写了哪些顶层字段
       this.setData({
-        // F02 答错保留输入:玩家直接改,不用重打
+        // F02 答错保留输入:玩家直接改,不用重打(全选的 selection 绑定已随 c5b333d02 打字不收键盘拿掉)
         typed: kept,
         submitted: false,
         typeWrong: this.data.mode === 'type',
