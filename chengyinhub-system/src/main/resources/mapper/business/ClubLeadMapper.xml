@@ -314,17 +314,30 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
     <!-- 领队口径同 ClubEventLeadResolver / unlockChapterCas:已落 state 的领队优先,
-         否则本场 EVENT_LEAD 委派,再回落俱乐部 owner、活动创建者。领队本人的签到不算人数。 -->
+         否则本场 EVENT_LEAD 委派,再回落俱乐部 owner、活动创建者。领队本人的签到不算人数。
+         从「本人可能领队的场次」出发(四个来源各走自己的索引,见 migration_20261219_club_loop_checkin 第 5 段),
+         再按领队口径精确判定;club_lead_checkin 只按 activity_id 逐场计数(uk_arrive),不再整表分组。 -->
     <select id="countLedEvents" resultType="int">
         select count(*)
         from cms_activity a
         left join club c on c.id = a.club_id
         left join club_lead_state cls on cls.activity_id = a.id
-        where a.club_id is not null and a.del_flag = 0 and a.cancel_time is null
-          and a.id in (select ck0.activity_id from club_lead_checkin ck0
-                        where ck0.member_id &lt;&gt; #{memberId}
-                        group by ck0.activity_id
-                        having count(*) &gt;= #{minCheckins})
+        where a.id in (
+                select cand.activity_id from (
+                    select s.activity_id as activity_id from club_lead_state s
+                     where s.leader_member_id = #{memberId}
+                    union
+                    select r0.scope_id from club_role_assignment r0
+                     where r0.target_member_id = #{memberId} and r0.scope_type = 'EVENT'
+                       and r0.role_code = 'EVENT_LEAD' and r0.status = 'ACTIVE'
+                    union
+                    select a0.id from club c0 inner join cms_activity a0 on a0.club_id = c0.id
+                     where c0.member_id = #{memberId}
+                    union
+                    select a1.id from cms_activity a1
+                     where a1.member_id = #{memberId} and a1.club_id is not null
+                ) cand)
+          and a.club_id is not null and a.del_flag = 0 and a.cancel_time is null
           and coalesce(cls.leader_member_id,
                        (select r.target_member_id from club_role_assignment r
                          where r.club_id = a.club_id and r.scope_type = 'EVENT' and r.scope_id = a.id

@@ -76,6 +76,15 @@ class ClubMeetupCheckinSqlTest {
     }
 
     @Test
+    void ledEventsStartFromTheMembersOwnCandidateEventsNotTheWholeCheckinTable() throws Exception {
+        String s = sql("countLedEvents", params("memberId", 2L, "minCheckins", 3));
+        assertTrue(s.contains("s.leader_member_id = ?") && s.contains("r0.target_member_id = ?")
+                && s.contains("c0.member_id = ?") && s.contains("a1.member_id = ?"), "四个领队来源各自按本人过滤: " + s);
+        assertFalse(s.contains("group by"), "不得再对 club_lead_checkin 整表分组: " + s);
+        assertTrue(s.contains("ck.activity_id = a.id"), "只按场次逐场计数: " + s);
+    }
+
+    @Test
     void codeRotationOnlyTouchesOneOpenRun() throws Exception {
         String s = sql("updateCheckinCode", params("activityId", 1L, "hash", "h", "expiresAt", null));
         assertTrue(s.contains("where activity_id = ?") && s.contains("status in (1, 2)"), s);

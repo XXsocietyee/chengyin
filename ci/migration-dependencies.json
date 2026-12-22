@@ -1028,6 +1028,6 @@
     "20261218_xmas_draw_xhs": ["20261218_xmas_short_subtitle"],
     "20261218_xmas_city_ticket": ["20261218_xmas_sh_yuyuan", "20261218_xmas_areas"],
     "20261218_xmas_sh_yuyuan": ["20261218_xmas_sh_area", "20261218_xmas_next_tree_text", "20261218_xmas_photo_fallback_pass", "20261218_xmas_carol_replay"],
-    "20261219_club_loop_checkin": ["club_lead", "p4_badge_def_engine", "p5_identity_card_seed"]
+    "20261219_club_loop_checkin": ["club_lead", "p4_badge_def_engine", "p5_identity_card_seed", "club_role_assignment_20260823"]
   }
 }

@@ -9,17 +9,22 @@
 --   2) club_lead_checkin 加 (member_id, activity_id) 索引,供按成员数到场次数(勋章)。
 --   3) club_lead_state 加 checkin_code_hash / checkin_code_expires_at 两个可空列:
 --      团码只存 SHA-256(activityId:code),明文只在领队签发那次响应里返回一次;过期时间=本场签到窗口结束。
+--   5) 领队勋章计数用的四个二级索引:club_lead_state(leader_member_id)、
+--      club_role_assignment(target_member_id, scope_type, role_code, status)、cms_activity(club_id)、cms_activity(member_id)。
 --   4) growth_badge 补 7 行勋章字典(CLUB_INPERSON_* 4 档 / CLUB_LEADER_* 3 档),
 --      status='1'(停用):功能开关打开前不上任何人的徽章墙;开功能时由运营改为 '0'。
 --      实际发放写 player_badge(UNIQUE member_id+badge_code+source_id,source_type=6 俱乐部,source_id=0)。
 --
--- 前置:club_lead_checkin / club_lead_state 来自 migration_club_lead.sql;growth_badge 的
+-- 前置:club_lead_checkin / club_lead_state 来自 migration_club_lead.sql;club_role_assignment 来自 migration_club_role_assignment_20260823.sql;growth_badge 的
 --      name_en / statement / unlock_hint / badge_family / unlock_rule_json 等列已在 sql/base_schema_20260818.sql。
 -- 落库顺序:可先于新 jar 执行。旧 jar 的 SELECT/INSERT 都是显式列名,不读写新列;新 jar 只在开关打开后读写。
 -- 幂等:每条 DDL 先查 information_schema,已存在即跳过;字典行 INSERT ... WHERE NOT EXISTS。可重复执行。
 --
 -- 回滚(功能确认下线后再执行;先关 feature.flag.clubMeetupCheckin):
 --   ALTER TABLE club_lead_checkin DROP INDEX idx_club_lead_checkin_member;
+--   ALTER TABLE club_lead_state DROP INDEX idx_club_lead_state_leader;
+--   ALTER TABLE club_role_assignment DROP INDEX idx_club_role_assignment_target;
+--   ALTER TABLE cms_activity DROP INDEX idx_cms_activity_club, DROP INDEX idx_cms_activity_member;
 --   ALTER TABLE club_lead_checkin DROP COLUMN distance_m, DROP COLUMN method;
 --   ALTER TABLE club_lead_state DROP COLUMN checkin_code_expires_at, DROP COLUMN checkin_code_hash;
 --   DELETE FROM growth_badge WHERE badge_code IN ('CLUB_INPERSON_BRONZE','CLUB_INPERSON_SILVER','CLUB_INPERSON_GOLD',
@@ -101,6 +106,66 @@ SET @club_state_code_exp_sql = IF(
 PREPARE club_state_code_exp_stmt FROM @club_state_code_exp_sql;
 EXECUTE club_state_code_exp_stmt;
 DEALLOCATE PREPARE club_state_code_exp_stmt;
+
+-- 领队勋章计数(countLedEvents)从「本人可能领队的场次」出发,不再扫整张 club_lead_checkin;
+-- 下面四个索引分别对应领队口径的四个来源(已落 state 的领队 / EVENT_LEAD 委派 / 俱乐部 owner / 活动创建者)。
+-- 只加二级索引,在线 DDL(INPLACE, LOCK=NONE),不改数据。
+
+-- ── 5) club_lead_state idx_club_lead_state_leader (leader_member_id):已落 state 的领队
+SET @club_lead_state_leader_exists = (
+  SELECT COUNT(*) FROM information_schema.statistics
+  WHERE table_schema = DATABASE() AND table_name = 'club_lead_state' AND index_name = 'idx_club_lead_state_leader'
+);
+SET @club_lead_state_leader_sql = IF(
+  @club_lead_state_leader_exists = 0,
+  'ALTER TABLE club_lead_state ADD INDEX idx_club_lead_state_leader (leader_member_id), ALGORITHM=INPLACE, LOCK=NONE',
+  'SELECT 1'
+);
+PREPARE club_lead_state_leader_stmt FROM @club_lead_state_leader_sql;
+EXECUTE club_lead_state_leader_stmt;
+DEALLOCATE PREPARE club_lead_state_leader_stmt;
+
+-- ── 5) club_role_assignment idx_club_role_assignment_target (target_member_id, scope_type, role_code, status):按被委派人找 EVENT_LEAD
+SET @club_role_assignment_target_exists = (
+  SELECT COUNT(*) FROM information_schema.statistics
+  WHERE table_schema = DATABASE() AND table_name = 'club_role_assignment' AND index_name = 'idx_club_role_assignment_target'
+);
+SET @club_role_assignment_target_sql = IF(
+  @club_role_assignment_target_exists = 0,
+  'ALTER TABLE club_role_assignment ADD INDEX idx_club_role_assignment_target (target_member_id, scope_type, role_code, status), ALGORITHM=INPLACE, LOCK=NONE',
+  'SELECT 1'
+);
+PREPARE club_role_assignment_target_stmt FROM @club_role_assignment_target_sql;
+EXECUTE club_role_assignment_target_stmt;
+DEALLOCATE PREPARE club_role_assignment_target_stmt;
+
+-- ── 5) cms_activity idx_cms_activity_club (club_id):俱乐部 owner 名下的场次
+SET @cms_activity_club_exists = (
+  SELECT COUNT(*) FROM information_schema.statistics
+  WHERE table_schema = DATABASE() AND table_name = 'cms_activity' AND index_name = 'idx_cms_activity_club'
+);
+SET @cms_activity_club_sql = IF(
+  @cms_activity_club_exists = 0,
+  'ALTER TABLE cms_activity ADD INDEX idx_cms_activity_club (club_id), ALGORITHM=INPLACE, LOCK=NONE',
+  'SELECT 1'
+);
+PREPARE cms_activity_club_stmt FROM @cms_activity_club_sql;
+EXECUTE cms_activity_club_stmt;
+DEALLOCATE PREPARE cms_activity_club_stmt;
+
+-- ── 5) cms_activity idx_cms_activity_member (member_id):活动创建者
+SET @cms_activity_member_exists = (
+  SELECT COUNT(*) FROM information_schema.statistics
+  WHERE table_schema = DATABASE() AND table_name = 'cms_activity' AND index_name = 'idx_cms_activity_member'
+);
+SET @cms_activity_member_sql = IF(
+  @cms_activity_member_exists = 0,
+  'ALTER TABLE cms_activity ADD INDEX idx_cms_activity_member (member_id), ALGORITHM=INPLACE, LOCK=NONE',
+  'SELECT 1'
+);
+PREPARE cms_activity_member_stmt FROM @cms_activity_member_sql;
+EXECUTE cms_activity_member_stmt;
+DEALLOCATE PREPARE cms_activity_member_stmt;
 
 -- ── 4) growth_badge 字典(停用态;开功能时运营改 status='0')──────────────
 INSERT INTO growth_badge
@@ -185,3 +250,12 @@ FROM growth_badge
 WHERE badge_code IN ('CLUB_INPERSON_BRONZE', 'CLUB_INPERSON_SILVER', 'CLUB_INPERSON_GOLD', 'CLUB_INPERSON_PLATINUM',
                      'CLUB_LEADER_BRONZE', 'CLUB_LEADER_SILVER', 'CLUB_LEADER_GOLD')
   AND club_id IS NULL;
+
+-- runner: assert=scalar-true
+SELECT COUNT(*) = 4 AS migration_assertion
+FROM information_schema.statistics
+WHERE table_schema = DATABASE() AND seq_in_index = 1
+  AND ((table_name = 'club_lead_state' AND index_name = 'idx_club_lead_state_leader' AND column_name = 'leader_member_id')
+    OR (table_name = 'club_role_assignment' AND index_name = 'idx_club_role_assignment_target' AND column_name = 'target_member_id')
+    OR (table_name = 'cms_activity' AND index_name = 'idx_cms_activity_club' AND column_name = 'club_id')
+    OR (table_name = 'cms_activity' AND index_name = 'idx_cms_activity_member' AND column_name = 'member_id'));
