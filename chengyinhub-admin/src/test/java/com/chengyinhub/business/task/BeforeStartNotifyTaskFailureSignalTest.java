@@ -68,8 +68,6 @@ class BeforeStartNotifyTaskFailureSignalTest {
         BeforeStartNotifyTask task = new BeforeStartNotifyTask();
         ReflectionTestUtils.setField(task, "teamGroupService", service);
         ReflectionTestUtils.setField(task, "alarmService", alarmService);
-        ReflectionTestUtils.setField(task, "routeTicketNotices",
-                mock(com.chengyinhub.business.service.support.RouteTicketNoticeService.class));
 
         task.run();
 
@@ -130,8 +128,6 @@ class BeforeStartNotifyTaskFailureSignalTest {
         BeforeStartNotifyTask task = new BeforeStartNotifyTask();
         ReflectionTestUtils.setField(task, "teamGroupService", service);
         ReflectionTestUtils.setField(task, "alarmService", alarmService);
-        ReflectionTestUtils.setField(task, "routeTicketNotices",
-                mock(com.chengyinhub.business.service.support.RouteTicketNoticeService.class));
         return task;
     }
 }

@@ -1,10 +1,12 @@
-package com.chengyinhub.business.service.support;
+package com.chengyinhub.business.service.impl;
 
 import com.chengyinhub.business.domain.CmsRegistration;
 import com.chengyinhub.business.mapper.CmsRegistrationMapper;
 import com.chengyinhub.business.mapper.RegistrationSeatInvitationMapper;
-import com.chengyinhub.business.service.impl.AlarmService;
+import com.chengyinhub.business.service.support.CommittedOfficialNoticeService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.AbstractPlatformTransactionManager;
 import org.springframework.transaction.support.DefaultTransactionStatus;
 
@@ -25,7 +27,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /** 停售 / 快到期两条通知:谁收、说什么、同一张票的意图键固定。 */
-class RouteTicketNoticeServiceTest {
+class TeamGroupRouteTicketNoticeTest {
 
     private static final Instant NOON = Instant.parse("2026-12-22T04:00:00Z");       // 上海 12 点
     private static final Date EXPIRES = Date.from(Instant.parse("2026-12-28T16:00:00Z")); // 上海 12-29 零点 = 可玩至 12-28
@@ -34,8 +36,16 @@ class RouteTicketNoticeServiceTest {
     private final RegistrationSeatInvitationMapper seats = mock(RegistrationSeatInvitationMapper.class);
     private final CommittedOfficialNoticeService notices = mock(CommittedOfficialNoticeService.class);
     private final AlarmService alarm = mock(AlarmService.class);
-    private final RouteTicketNoticeService service =
-            new RouteTicketNoticeService(registrations, seats, notices, alarm, transactions());
+    private final TeamGroupServiceImpl service = new TeamGroupServiceImpl();
+
+    @BeforeEach
+    void wire() {
+        ReflectionTestUtils.setField(service, "cmsRegistrationMapper", registrations);
+        ReflectionTestUtils.setField(service, "seatInvitationMapper", seats);
+        ReflectionTestUtils.setField(service, "officialNotices", notices);
+        ReflectionTestUtils.setField(service, "alarmService", alarm);
+        ReflectionTestUtils.setField(service, "cancellationTransactions", transactions());
+    }
 
     private static AbstractPlatformTransactionManager transactions() {
         return new AbstractPlatformTransactionManager() {
@@ -59,7 +69,7 @@ class RouteTicketNoticeServiceTest {
     void delistingTellsEveryHolderTheTicketStillWorks() {
         when(registrations.selectUnexpiredPaidRoutePasses(41L)).thenReturn(Arrays.asList(ticket(7, 51), ticket(8, 52)));
 
-        service.delisted(41L);
+        service.notifyRouteDelisted(41L);
 
         verify(notices).enqueueOfficial("route-delisted:7", 51L, "你买的路线已停止售卖",
                 "「七封信」不再对外售卖，你的票在有效期内仍可使用。");
@@ -71,7 +81,7 @@ class RouteTicketNoticeServiceTest {
     void failedDelistNoticeAlarmsInsteadOfBreakingTheDelisting() {
         when(registrations.selectUnexpiredPaidRoutePasses(41L)).thenThrow(new IllegalStateException("db"));
 
-        service.delisted(41L);
+        service.notifyRouteDelisted(41L);
 
         verify(alarm).alarm(anyString(), anyString());
     }
@@ -82,7 +92,7 @@ class RouteTicketNoticeServiceTest {
                 .thenReturn(Arrays.asList(ticket(7, 51), ticket(8, 52)));
         when(seats.hasOrderStarted(8L)).thenReturn(true);
 
-        assertEquals(1, service.remindExpiring(NOON));
+        assertEquals(1, service.remindExpiringRouteTickets(NOON));
 
         verify(registrations).selectPaidRoutePassesExpiringBetween(Date.from(NOON),
                 Date.from(NOON.plusSeconds(7 * 86400L)), 7);
@@ -97,18 +107,18 @@ class RouteTicketNoticeServiceTest {
                 .thenReturn(Arrays.asList(ticket(7, 51), ticket(8, 52)));
         when(notices.enqueueOfficial(any(), eq(51L), any(), any())).thenThrow(new IllegalStateException("db"));
 
-        assertEquals(1, service.remindExpiring(NOON));
+        assertEquals(1, service.remindExpiringRouteTickets(NOON));
 
         verify(alarm).alarm(anyString(), anyString());
     }
 
     @Test
     void neverRemindsAtNight() {
-        assertEquals(0, service.remindExpiring(Instant.parse("2026-12-22T01:59:00Z")));  // 上海 9:59
-        assertEquals(0, service.remindExpiring(Instant.parse("2026-12-22T12:00:00Z")));  // 上海 20:00
+        assertEquals(0, service.remindExpiringRouteTickets(Instant.parse("2026-12-22T01:59:00Z")));  // 上海 9:59
+        assertEquals(0, service.remindExpiringRouteTickets(Instant.parse("2026-12-22T12:00:00Z")));  // 上海 20:00
         verifyNoInteractions(registrations, notices);
         when(registrations.selectPaidRoutePassesExpiringBetween(any(), any(), anyInt())).thenReturn(Collections.emptyList());
-        assertEquals(0, service.remindExpiring(Instant.parse("2026-12-22T02:00:00Z")));  // 上海 10:00
+        assertEquals(0, service.remindExpiringRouteTickets(Instant.parse("2026-12-22T02:00:00Z")));  // 上海 10:00
         verify(registrations).selectPaidRoutePassesExpiringBetween(any(), any(), anyInt());
     }
 }

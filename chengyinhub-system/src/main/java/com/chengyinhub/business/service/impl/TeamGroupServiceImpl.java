@@ -153,6 +153,7 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
     @Autowired
     private AlarmService alarmService;
     @Autowired private org.springframework.transaction.PlatformTransactionManager cancellationTransactions;
+    @Autowired private com.chengyinhub.business.service.support.CommittedOfficialNoticeService officialNotices;
     @Autowired private WechatVerifiedPaymentFactService verifiedPaymentFacts;
 
     @Override
@@ -1870,6 +1871,51 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
             }
         }
         return new BeforeStartNotifyResult(scanned, skipped, delivered, failed);
+    }
+
+    private static final int ROUTE_TICKET_REMIND_DAYS = 7;
+
+    @Override
+    public void notifyRouteDelisted(Long topicId) {
+        try {
+            for (CmsRegistration ticket : cmsRegistrationMapper.selectUnexpiredPaidRoutePasses(topicId)) {
+                enqueueRouteTicketNotice("route-delisted:" + ticket.getId(), ticket, "你买的路线已停止售卖",
+                        "「" + ticket.getActivityTitle() + "」不再对外售卖，你的票在有效期内仍可使用。");
+            }
+        } catch (RuntimeException failure) {
+            routeTicketNoticeFailed("路线停售通知未登记", "topicId=" + topicId, failure);
+        }
+    }
+
+    @Override
+    public int remindExpiringRouteTickets(java.time.Instant now) {
+        int hour = now.atZone(java.time.ZoneId.of("Asia/Shanghai")).getHour();
+        if (hour < 10 || hour >= 20) return 0;
+        int submitted = 0;
+        for (CmsRegistration ticket : cmsRegistrationMapper.selectPaidRoutePassesExpiringBetween(Date.from(now),
+                Date.from(now.plusSeconds(ROUTE_TICKET_REMIND_DAYS * 86400L)), ROUTE_TICKET_REMIND_DAYS)) {
+            try {
+                // 开过局的不受到期影响,不提醒
+                if (Boolean.TRUE.equals(seatInvitationMapper.hasOrderStarted(ticket.getId()))) continue;
+                enqueueRouteTicketNotice("route-expiring:" + ticket.getId() + ":" + ticket.getExpiresAt().getTime(),
+                        ticket, "路线票快到期了", "「" + ticket.getActivityTitle() + "」可玩至"
+                                + CmsRegistrationServiceImpl.selfPlayLastDayText(ticket.getExpiresAt()) + "，你还没开始。");
+                submitted++;
+            } catch (RuntimeException failure) {
+                routeTicketNoticeFailed("路线票到期提醒未登记", "registrationId=" + ticket.getId(), failure);
+            }
+        }
+        return submitted;
+    }
+
+    private void enqueueRouteTicketNotice(String key, CmsRegistration ticket, String title, String body) {
+        new org.springframework.transaction.support.TransactionTemplate(cancellationTransactions)
+                .executeWithoutResult(tx -> officialNotices.enqueueOfficial(key, ticket.getMemberId(), title, body));
+    }
+
+    private void routeTicketNoticeFailed(String title, String detail, RuntimeException failure) {
+        logger.error("{} {} type={}", title, detail, failure.getClass().getSimpleName(), failure);
+        alarmService.alarm(title, detail);
     }
 
     private String fmt(Date d) {
