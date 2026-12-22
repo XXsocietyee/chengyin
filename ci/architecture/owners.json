@@ -2332,18 +2332,6 @@
         "module": "chengyinhub-system",
         "members": ["com.chengyinhub.business.service.impl.TrustedPublisherServiceImpl"],
         "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiPricingController", "com.chengyinhub.web.controller.api.ApiTopicController"]
-      },
-      {
-        "id": "BC_CHECKIN",
-        "module": "chengyinhub-system",
-        "members": ["com.chengyinhub.business.service.support.ClubMeetupCheckinFlow"],
-        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiClubLeadController"]
-      },
-      {
-        "id": "BC_CHECKIN_RULES",
-        "module": "chengyinhub-system",
-        "members": ["com.chengyinhub.business.service.support.ClubMeetupCheckinPolicy", "com.chengyinhub.business.service.support.ClubAttendanceMedals", "com.chengyinhub.business.service.impl.ClubMeetupCheckinFeatureGate"],
-        "forbidden_backrefs": ["com.chengyinhub.business.service.support.ClubMeetupCheckinFlow", "com.chengyinhub.web.controller.api.ApiClubLeadController"]
       }
     ],
     "allowed_directions": [
@@ -2898,8 +2886,7 @@
       ["PROMO_CODE", "PROMO_CODE_PORT"],
       ["PROMO_CODE", "PROMO_CODE_STORAGE"],
       ["ME_MEDIA_ERASURE", "ME_MEDIA_ERASURE_STORAGE"],
-      ["TP_TRUSTED_PUBLISHER", "TP_TRUSTED_PUBLISHER_PORT"],
-      ["BC_CHECKIN", "BC_CHECKIN_RULES"]
+      ["TP_TRUSTED_PUBLISHER", "TP_TRUSTED_PUBLISHER_PORT"]
     ],
     "exact_directions": [
       {
