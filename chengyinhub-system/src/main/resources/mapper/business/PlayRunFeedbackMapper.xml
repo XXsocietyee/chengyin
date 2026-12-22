@@ -21,4 +21,18 @@
     WHERE topic_id = #{topicId} AND content_sha256 = #{contentSha256}
     ORDER BY revision_no DESC LIMIT 1
   </select>
+
+  <!-- r17-L16 §7 后台只读列表；request_hash 等幂等内部字段不下发。 -->
+  <select id="selectFeedbackList" resultType="java.util.LinkedHashMap">
+    SELECT id, member_id AS memberId, route_session_id AS runId, topic_id AS topicId, activity_id AS activityId,
+           config_version AS configVersion, content_revision_id AS contentRevisionId, node_id AS nodeId,
+           category, content, status, create_time AS createTime
+    FROM play_run_feedback
+    <where>
+      <if test="topicId != null">AND topic_id = #{topicId}</if>
+      <if test="contentRevisionId != null">AND content_revision_id = #{contentRevisionId}</if>
+      <if test="category != null and category != ''">AND category = #{category}</if>
+    </where>
+    ORDER BY id DESC
+  </select>
 </mapper>

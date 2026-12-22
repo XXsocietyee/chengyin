@@ -38,7 +38,7 @@ class ApiTopicPublicationIssueContractTest {
 
     @BeforeEach
     void setUp() {
-        controller = spy(new ApiTopicController());
+        controller = com.chengyinhub.business.service.author.AuthorClearGateFixtures.cleared(spy(new ApiTopicController()));
         doReturn(OWNER).when(controller).getAppUserId();
         doReturn("member901").when(controller).getAppUserName();
         topics = mock(ICmsTopicService.class);

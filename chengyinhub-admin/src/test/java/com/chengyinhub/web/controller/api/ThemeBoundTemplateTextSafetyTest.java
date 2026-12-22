@@ -91,7 +91,7 @@ class ThemeBoundTemplateTextSafetyTest {
 
     @Test
     void themeCreateRejectsRiskyTextInBoundNodeGameAndNamesIt() {
-        ApiTopicController controller = spy(new ApiTopicController());
+        ApiTopicController controller = com.chengyinhub.business.service.author.AuthorClearGateFixtures.cleared(spy(new ApiTopicController()));
         ICmsTopicService topicService = mock(ICmsTopicService.class);
         IWxContentSecurityService security = mock(IWxContentSecurityService.class);
         ICmsMemberTemplateService templates = mock(ICmsMemberTemplateService.class);
@@ -123,7 +123,7 @@ class ThemeBoundTemplateTextSafetyTest {
 
     @Test
     void draftThemePublishRechecksPersistedBoundNodeGameText() {
-        ApiTopicController controller = spy(new ApiTopicController());
+        ApiTopicController controller = com.chengyinhub.business.service.author.AuthorClearGateFixtures.cleared(spy(new ApiTopicController()));
         ICmsTopicService topicService = mock(ICmsTopicService.class);
         IWxContentSecurityService security = mock(IWxContentSecurityService.class);
         ICmsMemberTemplateService templates = mock(ICmsMemberTemplateService.class);

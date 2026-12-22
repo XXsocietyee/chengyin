@@ -1,5 +1,6 @@
 package com.chengyinhub.business.mapper;
 
+import java.util.List;
 import java.util.Map;
 import org.apache.ibatis.annotations.Param;
 
@@ -10,4 +11,8 @@ public interface PlayRunFeedbackMapper {
     int insertFeedback(Map<String, Object> row);
 
     Long selectRevisionIdBySnapshot(@Param("topicId") long topicId, @Param("contentSha256") String contentSha256);
+
+    /** r17-L16 §7 后台只读列表:按主题 / 内容修订 / 类别过滤,新反馈在前。 */
+    List<Map<String, Object>> selectFeedbackList(@Param("topicId") Long topicId,
+            @Param("contentRevisionId") Long contentRevisionId, @Param("category") String category);
 }

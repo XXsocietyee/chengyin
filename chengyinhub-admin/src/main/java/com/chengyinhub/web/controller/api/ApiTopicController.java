@@ -99,6 +99,10 @@ public class ApiTopicController extends BaseController {
     @Autowired
     private ClubCoopWindowPolicy clubCoopWindowPolicy;
 
+    /** r17-L16 §6:会员端作者发布前必须自己完整玩过一局。 */
+    @Autowired
+    private com.chengyinhub.business.service.author.AuthorClearGate authorClearGate;
+
     @Autowired
     private ICmsTopicService cmsTopicService;
     @Autowired
@@ -1742,6 +1746,12 @@ public class ApiTopicController extends BaseController {
         Integer isDraft = cmsTopicService.selectTopicIsDraft(cid);
         if ((isDraft == null || isDraft != 1) && !cmsTopicService.canResubmitSupplyReview(cid, memberId)) {
             return error("该主题不是草稿，无法发布");
+        }
+        // r17-L16 §6 UGC 先通关再发布:作者(主题 owner 或本次操作人)在这条路线上至少有一局已完成。
+        // 已完成的发布重试在上面 replay 分支已收口,不会被这里误拒;后台官方/运营发布不走本接口。
+        if (!authorClearGate.hasCleared(cid, topic.getMemberId(), principalMemberId)) {
+            return AjaxResult.error(com.chengyinhub.business.service.author.AuthorClearGate.MESSAGE,
+                    com.chengyinhub.business.service.author.AuthorClearGate.refusalData());
         }
         // check-1104 j5 B1:草稿发布口按库内节点实际绑定的节点玩法再过一次文字闸(玩法可能在主题存草稿后才改)。
         java.util.List<JourneyReviewTexts.Entry> templateTexts = persistedBoundTemplateReviewTexts(cid);

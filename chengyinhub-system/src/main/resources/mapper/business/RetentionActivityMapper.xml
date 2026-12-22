@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- r17-L16 §3/§4：连签 / 日课的只读推导来源。不建新表（契约 §0），只读已有权威记录，全部带 member 作用域。 -->
+<mapper namespace="com.chengyinhub.business.mapper.RetentionActivityMapper">
+
+    <resultMap id="DailyAnswer" type="com.chengyinhub.business.domain.BizEventLog">
+        <id property="id" column="id"/>
+        <result property="eventName" column="event_name"/>
+        <result property="memberId" column="member_id"/>
+        <result property="cityCode" column="city_code"/>
+        <result property="propertiesJson" column="properties_json"/>
+        <result property="idempotencyKey" column="idempotency_key"/>
+        <result property="actorScope" column="actor_scope"/>
+        <result property="occurredAt" column="occurred_at"/>
+    </resultMap>
+
+    <!-- dq:yyyy-MM-dd 定长，字符串区间即日期区间；走 uk_biz_event_idem(event_name, actor_scope, idempotency_key)。 -->
+    <select id="selectDailyQuestionAnswers" resultMap="DailyAnswer">
+        select id, event_name, member_id, city_code, properties_json, idempotency_key, actor_scope, occurred_at
+          from biz_event_log
+         where event_name = 'daily_question_answer'
+           and actor_scope = #{actorScope}
+           and member_id = #{memberId}
+           and idempotency_key between #{fromKey} and #{toKey}
+         order by idempotency_key
+    </select>
+
+    <!-- 节点完成 = 打卡成功（status=1 且有打卡时间），与排行榜/完赛同一口径。 -->
+    <select id="selectNodeCompletionDates" resultType="java.lang.String">
+        select distinct date_format(checkin_time, '%Y-%m-%d')
+          from player_node_progress
+         where member_id = #{memberId}
+           and status = 1 and del_flag = 0
+           and checkin_time is not null
+           and checkin_time &gt;= #{since}
+    </select>
+
+    <!-- claimDailySign 只把最后一次领取日写进局状态；个人局 owner_type=1。 -->
+    <select id="selectDailySignDates" resultType="java.lang.String">
+        select distinct json_unquote(json_extract(state_json, '$.dailySign.claimedDate'))
+          from game_runtime_session
+         where owner_type = 1 and owner_id = #{memberId}
+           and update_time &gt;= #{since}
+           and json_valid(state_json)
+           and json_extract(state_json, '$.dailySign.claimedDate') is not null
+    </select>
+</mapper>
