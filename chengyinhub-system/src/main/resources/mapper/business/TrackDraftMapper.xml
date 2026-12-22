@@ -59,4 +59,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where id = #{id}
     </update>
 
+    <delete id="eraseByMember">
+        delete from track_draft where member_id = #{memberId}
+    </delete>
 </mapper>

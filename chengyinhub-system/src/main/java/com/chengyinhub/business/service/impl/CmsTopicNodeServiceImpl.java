@@ -222,4 +222,16 @@ public class CmsTopicNodeServiceImpl implements ICmsTopicNodeService
             canonicalMutationService.invalidateApprovedCanonical(topicId, mutation);
         }
     }
+
+    @Override
+    public java.util.Map<Long, List<CmsTopicNode>> selectPublicNodesByChapterIds(List<Long> chapterIds, Long status)
+    {
+        java.util.Map<Long, List<CmsTopicNode>> byChapter = new java.util.HashMap<>();
+        if (chapterIds == null || chapterIds.isEmpty()) return byChapter;
+        for (CmsTopicNode node : cmsTopicNodeMapper.selectPublicNodesByChapterIds(chapterIds, status))
+        {
+            byChapter.computeIfAbsent(node.getChapterId(), id -> new java.util.ArrayList<>()).add(node);
+        }
+        return byChapter;
+    }
 }

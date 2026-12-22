@@ -1,5 +1,7 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.common.annotation.AgeGated;
+import com.chengyinhub.common.enums.AgeGatedFeature;
 import com.chengyinhub.business.domain.*;
 import com.chengyinhub.business.domain.dto.RegistrationRequest;
 import com.chengyinhub.business.service.*;
@@ -137,6 +139,7 @@ public class ApiRegistrationController extends BaseController {
      * 创建活动报名
      */
     @Operation(summary = "创建活动报名")
+    @AgeGated(AgeGatedFeature.EVENT_REGISTRATION)
     @PostMapping("/create")
     public AjaxResult createRegistration(@Validated @RequestBody RegistrationRequest param) {
         // [RUN-51] member_id 提到 try 外:catch 里的留痕日志要知道「这是谁的单」。
@@ -150,7 +153,8 @@ public class ApiRegistrationController extends BaseController {
             if (member_id <= 0) {
                 return error("请先登录");
             }
-            if (!hasCurrentSignupDataSharingConsent(member_id)) {
+            // 不留联系方式的开局没有可提供给主办方的信息,不要求报名信息单独同意。
+            if (!param.startsWithoutContact() && !hasCurrentSignupDataSharingConsent(member_id)) {
                 return error("请先完成报名信息提供的单独同意");
             }
             RegistrationCheckoutResult result = registrationCheckoutService.createOrReplay(member_id, param);
@@ -184,6 +188,7 @@ public class ApiRegistrationController extends BaseController {
     }
 
     @Operation(summary = "重新支付")
+    @AgeGated(AgeGatedFeature.PAID_ORDER)
     @PostMapping("/pay")
     @Parameters({
             @Parameter(name = "id", description = "报名id"),
@@ -256,6 +261,7 @@ public class ApiRegistrationController extends BaseController {
     }
 
     @Operation(summary = "获取原生 App 支付参数(trade_type=APP)")
+    @AgeGated(AgeGatedFeature.PAID_ORDER)
     @PostMapping("/pay/app")
     @Parameters({
             @Parameter(name = "id", description = "报名id")
@@ -293,6 +299,7 @@ public class ApiRegistrationController extends BaseController {
     }
 
     @Operation(summary = "获取 Web Native 扫码支付二维码(trade_type=NATIVE)")
+    @AgeGated(AgeGatedFeature.PAID_ORDER)
     @PostMapping("/pay/web")
     @Parameters({
             @Parameter(name = "id", description = "报名id")

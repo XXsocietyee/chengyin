@@ -18,4 +18,7 @@ public interface RoamBadgeDeliveryMapper {
     int beginRound(@Param("throughId") Long throughId);
     int advanceCursor(@Param("expectedAfter") Long expectedAfter, @Param("afterId") Long afterId, @Param("throughId") Long throughId);
     int completeRound(@Param("expectedAfter") Long expectedAfter, @Param("throughId") Long throughId);
+
+    /** 注销:删除本人漫游徽章的发放记录(含据点与时刻)。 */
+    int eraseByMember(@Param("memberId") Long memberId);
 }

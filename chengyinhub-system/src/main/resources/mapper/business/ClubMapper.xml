@@ -314,6 +314,20 @@
           and column_name = 'join_policy'
     </select>
 
+    <!-- K1:俱乐部目录一次取全部团的加入方式,替代逐团 selectJoinPolicy。 -->
+    <select id="selectJoinPolicies" resultType="java.util.HashMap">
+        select id, join_policy from club
+        where del_flag = 0 and id in
+        <foreach collection="clubIds" item="clubId" open="(" separator="," close=")">#{clubId}</foreach>
+    </select>
+
+    <!-- K1:主理人展示名只要昵称;一次取全部主理人,替代逐团 selectUmsMemberById(整行)。 -->
+    <select id="selectOwnerNicknames" resultType="java.util.HashMap">
+        select id, nickname from ums_member
+        where id in
+        <foreach collection="memberIds" item="memberId" open="(" separator="," close=")">#{memberId}</foreach>
+    </select>
+
     <select id="selectJoinPolicy" resultType="java.lang.Integer">
         select join_policy from club where id = #{clubId} and del_flag = 0
     </select>

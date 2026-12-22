@@ -27,7 +27,9 @@ MIGRATION_PREFIX = "migration_"
 POST_DEPLOY_MIGRATIONS = {"20261012_merchant_commerce_reconcile_job", "20261012_monitor_missing_jobs", "20261012_roam_presence_revoke_job",
                           "20261104_content_safety_jobs_post_deploy",
                           # 第十二轮 k1 第 10 项(r1 F2):旧 jar 编辑器仍按分钟写,必须等新 jar 起来再换算
-                          "20261104_topic_total_time_seconds"}
+                          "20261104_topic_total_time_seconds",
+                          # 注销照片文件删除:accountMediaErasureTask 只有新 jar 才有
+                          "20261222_account_media_erasure_job_post_deploy"}
 BOOTSTRAP_SQL = {
     "sql/quartz.sql",
     "sql/ry_20250522.sql",
@@ -155,6 +157,8 @@ EXPLICIT_AUXILIARY_SQL = {
     "chengyinhub-admin/sql/_四账映射与守恒规则_20260725.sql": "REFERENCE_ONLY",
     "chengyinhub-admin/sql/seed_official_content_template.sql": "REFERENCE_ONLY",
     "chengyinhub-admin/src/test/resources/it-schema/cms-topic-it-schema.sql": "TEST_FIXTURE",
+    # 主题详情读路径 H2 测试的表结构(只有列,合成数据由测试代码写入)。
+    "chengyinhub-admin/src/test/resources/perf/topic-info-read-schema.sql": "TEST_FIXTURE",
     "chengyinhub-admin/src/test/resources/it-schema/wp10-content-copy-scratch.sql": "TEST_FIXTURE",
     "chengyinhub-admin/src/test/resources/it-schema/wp10-content-graph-scratch.sql": "TEST_FIXTURE",
     "chengyinhub-admin/src/test/resources/fixtures/im-club-conversation-batch.sql": "TEST_FIXTURE",

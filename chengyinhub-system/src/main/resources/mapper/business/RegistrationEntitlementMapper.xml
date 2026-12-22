@@ -76,6 +76,15 @@
         where chapter_id = #{chapterId} and status = 0
     </select>
 
+    <!-- countUnredeemedByChapter 的多章版(只读展示);没有待核销权益的章不出行。 -->
+    <select id="countUnredeemedByChapters" resultType="java.util.HashMap">
+        select chapter_id, count(*) as quantity
+        from registration_entitlement
+        where status = 0 and chapter_id in
+        <foreach collection="chapterIds" item="chapterId" open="(" separator="," close=")">#{chapterId}</foreach>
+        group by chapter_id
+    </select>
+
     <!-- 条件置位:带 status = 0 保证并发/重放下只有第一次拿到 1,后来者拿 0 被挡在发权益之前 -->
     <update id="markRedeemed">
         update registration_entitlement

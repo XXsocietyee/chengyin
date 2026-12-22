@@ -86,6 +86,8 @@ const EXPLICIT_WRITE_APIS = new Set([
   // 本人发票抬头按原请求号幂等保存(ApiUserInvoiceController @PostMapping("/titles/save-request"),落库写);
   // `save-request` 被连字符截断匹配不到通用写动词，按真实合同登记。同前缀 /titles/request 是原请求回读，不登记。
   '/api/invoice/titles/save-request',
+  // 绑定手机号(ApiLoginController @PostMapping("/account/phone/link")):号码空闲时直接落库绑定,路径里没有通用写动词,按真实合同登记。
+  '/api/account/phone/link',
 ])
 // 精确读例外:路径段命中通用写动词、但后端只读的端点。只按完整路径逐个登记,不放宽 API_WRITE_RE。
 // /api/publish/home(ApiPublishController#home)是发布广场首页聚合(能力 + 额度 + 项目摘要),只查不写;
@@ -317,6 +319,19 @@ const ACTION_VARIANTS = new Map([
       'proof-recorded': [{ urlTemplate: '/api/play/checkin', method: 'POST', kind: 'write' }],
     },
   }]]),
+  // 个人资料「绑定手机号」:号码已属于另一个账号时,经两个弹框依次发短信、验码、合并;每一步都由用户再点一次才发出。
+  ['pages/gerenziliao/gerenziliao.js:getPhoneNumber', [{
+    id: null, handler: 'getPhoneNumber',
+    requiredRequestsByBranch: {
+      'bound-or-cancelled': [],
+      'code-sent': [{ urlTemplate: '/api/sms/send', method: 'POST', kind: 'write' }],
+      'account-joined': [
+        { urlTemplate: '/api/sms/send', method: 'POST', kind: 'write' },
+        { urlTemplate: '/api/account/phone/link', method: 'POST', kind: 'write' },
+        { urlTemplate: '/api/account/phone/link/confirm', method: 'POST', kind: 'write' },
+      ],
+    },
+  }]],
   // 路线结算层「支付」(biz/checkout-1122):单独同意未落库时先落库;只差「姓名已填好、还没存上」时,
   // 这一下用同一 requestId 把姓名存成参与人再接着建单。两个写入口分属不同分支,显式声明(建单走 workflow,不在本表)。
   ['pages/topic/index/index.js:onSelfPlayConfirm', [{

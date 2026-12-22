@@ -76,6 +76,9 @@ public class ApiProductController extends BaseController {
         for (PmsProduct product : list) {
             product.setDetailHtml("");
             product.setAlbumPics("");
+            // K3-1224:匿名列表不下发后台审计列(create_by/update_by 存的是商家员工 member id)。
+            product.setCreateBy(null);
+            product.setUpdateBy(null);
         }
 
         TableDataInfo data = getDataTable(list);

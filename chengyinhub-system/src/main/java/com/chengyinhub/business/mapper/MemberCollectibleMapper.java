@@ -22,4 +22,7 @@ public interface MemberCollectibleMapper
 
     /** 取消收集(取消收藏用):按 (member, type, ref) 删除。 */
     int deleteOne(@Param("memberId") Long memberId, @Param("collType") Integer collType, @Param("refId") Long refId);
+
+    /** 注销:删除本人的站点收集与地点收藏。 */
+    int eraseByMember(@Param("memberId") Long memberId);
 }

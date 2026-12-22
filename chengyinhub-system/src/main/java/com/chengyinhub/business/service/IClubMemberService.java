@@ -48,6 +48,9 @@ public interface IClubMemberService
      */
     public int countEffectiveMembers(Club club);
 
+    /** {@link #countEffectiveMembers(Club)} 的批量版(同一口径,一条 SQL):clubId → 成员数。 */
+    public java.util.Map<Long, Integer> countEffectiveMembersByClub(List<Club> clubs);
+
     public int insertClubMember(ClubMember clubMember);
 
     public int updateClubMember(ClubMember clubMember);

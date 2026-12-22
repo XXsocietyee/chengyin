@@ -27,17 +27,37 @@ public class WechatReconfirmationService {
         this.environment = environment;
     }
 
+    /** 小程序微信:新的 wx.login code 经 jscode2session 换出的 openid 必须等于本人的 wx_open_id。 */
     public boolean verify(Long memberId, String expectedOpenId, String freshCode, String ip) {
+        return confirm("deregister_wx_", memberId, expectedOpenId, freshCode, ip, this::exchangeOpenId);
+    }
+
+    /**
+     * iPhone App 微信(WECHAT_APP):新的微信授权 code 经开放平台 oauth2/access_token 换出的 openid
+     * 必须等于本人的 app_open_id。与 /api/login/wechat/app 用的是同一个换取接口和同一组配置
+     * (app.wechat.app.appid / app.wechat.app.appsecret),但只确认本人,从不签发会话。
+     */
+    public boolean verifyApp(Long memberId, String expectedAppOpenId, String freshCode, String ip) {
+        return confirm("deregister_wxapp_", memberId, expectedAppOpenId, freshCode, ip, this::exchangeAppOpenId);
+    }
+
+    @FunctionalInterface
+    interface Exchange {
+        String openIdOf(String code) throws Exception;
+    }
+
+    private boolean confirm(String prefix, Long memberId, String expectedOpenId, String freshCode, String ip,
+                            Exchange exchange) {
         if (memberId == null || memberId <= 0 || expectedOpenId == null || expectedOpenId.isBlank()
                 || freshCode == null || freshCode.isBlank() || freshCode.length() > 512) return false;
         try {
-            Long ipCount = redis.incrementWithinWindow("deregister_wx_ip_" + digest(ip == null ? "unknown" : ip), 1, TimeUnit.MINUTES);
-            Long ownerCount = redis.incrementWithinWindow("deregister_wx_owner_" + memberId, 1, TimeUnit.MINUTES);
+            Long ipCount = redis.incrementWithinWindow(prefix + "ip_" + digest(ip == null ? "unknown" : ip), 1, TimeUnit.MINUTES);
+            Long ownerCount = redis.incrementWithinWindow(prefix + "owner_" + memberId, 1, TimeUnit.MINUTES);
             if (ipCount == null || ipCount > 10 || ownerCount == null || ownerCount > 10) return false;
-            // Reserve globally before exchanging. Failed exchanges also consume the code; retry needs a fresh wx.login.
-            if (!Boolean.TRUE.equals(redis.setIfAbsent("deregister_wx_code_" + digest(freshCode),
+            // Reserve globally before exchanging. Failed exchanges also consume the code; retry needs a fresh code.
+            if (!Boolean.TRUE.equals(redis.setIfAbsent(prefix + "code_" + digest(freshCode),
                     memberId.toString(), 5, TimeUnit.MINUTES))) return false;
-            String actual = exchangeOpenId(freshCode);
+            String actual = exchange.openIdOf(freshCode);
             return actual != null && MessageDigest.isEqual(expectedOpenId.getBytes(StandardCharsets.UTF_8),
                     actual.getBytes(StandardCharsets.UTF_8));
         } catch (Exception unavailable) {
@@ -61,8 +81,21 @@ public class WechatReconfirmationService {
         String appid = config.selectConfigByKey("app.wechat.appid");
         String secret = config.selectConfigByKey("app.wechat.appsecret");
         if (appid == null || appid.isBlank() || secret == null || secret.isBlank()) return null;
-        HttpURLConnection connection = (HttpURLConnection) URI.create(sessionBaseUrl() + "/sns/jscode2session?appid="
-                + encode(appid) + "&secret=" + encode(secret) + "&grant_type=authorization_code&js_code=" + encode(code)).toURL().openConnection();
+        return fetchOpenId(sessionBaseUrl() + "/sns/jscode2session?appid="
+                + encode(appid) + "&secret=" + encode(secret) + "&grant_type=authorization_code&js_code=" + encode(code));
+    }
+
+    /** 与 ApiLoginController#loginWechatApp 相同的开放平台换取(移动应用 appid/secret,另一组配置键)。 */
+    protected String exchangeAppOpenId(String code) throws Exception {
+        String appid = config.selectConfigByKey("app.wechat.app.appid");
+        String secret = config.selectConfigByKey("app.wechat.app.appsecret");
+        if (appid == null || appid.isBlank() || secret == null || secret.isBlank()) return null;
+        return fetchOpenId(sessionBaseUrl() + "/sns/oauth2/access_token?appid="
+                + encode(appid) + "&secret=" + encode(secret) + "&code=" + encode(code) + "&grant_type=authorization_code");
+    }
+
+    private String fetchOpenId(String url) throws Exception {
+        HttpURLConnection connection = (HttpURLConnection) URI.create(url).toURL().openConnection();
         connection.setConnectTimeout(5000);
         connection.setReadTimeout(5000);
         connection.setInstanceFollowRedirects(false);

@@ -70,6 +70,7 @@ class NpcChatServiceTest {
     private ScheduledExecutorService scheduledExecutorService;
     private ScheduledFuture<?> leaseHeartbeat;
     private com.chengyinhub.business.mapper.NpcAsrIntentMapper asrIntents;
+    private com.chengyinhub.business.mapper.AiGenerationLogMapper aiLogs;
 
     @BeforeEach
     void setUp() {
@@ -110,6 +111,8 @@ class NpcChatServiceTest {
         NpcChatWriteService writes = new NpcChatWriteService(npcChatRequestMapper, npcChatLogMapper, transactions);
         asrIntents=mock(com.chengyinhub.business.mapper.NpcAsrIntentMapper.class);
         ReflectionTestUtils.setField(writes,"asrIntents",asrIntents);
+        aiLogs=mock(com.chengyinhub.business.mapper.AiGenerationLogMapper.class);
+        ReflectionTestUtils.setField(writes,"aiLogs",aiLogs);
         when(npcChatRequestMapper.renewLease(anyLong(), anyString(), anyString(), any(Date.class))).thenReturn(1);
         doReturn(leaseHeartbeat).when(scheduledExecutorService).scheduleAtFixedRate(any(Runnable.class),
                 eq(5000L), eq(5000L), eq(TimeUnit.MILLISECONDS));
@@ -518,6 +521,7 @@ class NpcChatServiceTest {
         assertTrue(!"旧答案".equals(result.getSafeText()));
         verify(npcChatLogMapper, never()).insertNpcChatLog(any());
         verifyNoInteractions(voiceCloneClient);
+        verify(aiLogs, never()).clearBriefsByMemberAndBizTypes(anyLong(), any());
     }
 
     @Test
@@ -535,6 +539,9 @@ class NpcChatServiceTest {
         assertEquals(false, result.isRetryable());
         assertTrue(!"已删除的旧答案".equals(result.getSafeText()));
         verify(npcChatLogMapper, never()).insertNpcChatLog(any());
+        // The gateway wrote its excerpt after the deletion's clear; finish on the revoked receipt clears it again.
+        verify(aiLogs).clearBriefsByMemberAndBizTypes(USER_ONE,
+                com.chengyinhub.business.service.ai.AiSceneRouter.CHAT_BIZ_TYPES);
         service.chat(req("deleted-in-flight", "hi"), USER_ONE);
         verify(aiGatewayService, times(1)).generate(anyLong(), anyString(), anyString(), anyString(), anyString());
     }

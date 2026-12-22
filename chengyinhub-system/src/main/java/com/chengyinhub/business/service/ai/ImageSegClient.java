@@ -244,11 +244,15 @@ public class ImageSegClient {
         }
     }
 
-    /** 回包截断再打:整包进日志会把带 token 性质的结果地址原样留在日志里。 */
-    private static String brief(String body) {
+    /**
+     * 回包截断再打:整包进日志会把带 token 性质的结果地址原样留在日志里。
+     * K3-1224:300 字以内的签名地址仍能整条留下,先把所有 URL 换成占位再截断。
+     */
+    static String brief(String body) {
         if (body == null) {
             return "";
         }
-        return body.length() <= 300 ? body : body.substring(0, 300) + "...";
+        String masked = body.replaceAll("(?i)https?://[^\\s\"'<>]+", "[url]");
+        return masked.length() <= 300 ? masked : masked.substring(0, 300) + "...";
     }
 }

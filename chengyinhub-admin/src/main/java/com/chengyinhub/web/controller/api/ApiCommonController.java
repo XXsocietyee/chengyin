@@ -147,7 +147,7 @@ public class ApiCommonController extends BaseController {
                 ajax.put("objectKey", objectKey);
                 long byteSize = jsonObject.getLongValue("byteSize");
                 ajax.put("byteSize", byteSize);
-                ajax.put("mimeType", StringUtils.defaultIfEmpty(file.getContentType(), "application/octet-stream"));
+                ajax.put("mimeType", StringUtils.defaultIfEmpty(jsonObject.getString("contentType"), "application/octet-stream"));
                 ajax.put("uploadReceipt", communityMediaReceiptService.issue(communityMemberId, objectKey, byteSize));
             }
             return ResponseEntity.ok(ajax);

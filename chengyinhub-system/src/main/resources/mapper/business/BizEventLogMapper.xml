@@ -115,4 +115,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where create_time &lt; #{cutoff}
         limit #{limit}
     </delete>
+
+    <delete id="eraseByMember">
+        delete from biz_event_log where member_id = #{memberId}
+    </delete>
 </mapper>

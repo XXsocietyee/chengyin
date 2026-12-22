@@ -20,4 +20,7 @@ public interface PlayerTopicTagMapper {
                                                 @Param("codes") List<String> codes);
     List<PlayerTopicTag> selectConfirmedByTopic(@Param("memberId") Long memberId,
                                                 @Param("topicId") Long topicId);
+
+    /** 注销:删除本人的主题标签(含来源站点)。 */
+    int eraseByMember(@Param("memberId") Long memberId);
 }

@@ -38,6 +38,7 @@ public class ApiMapController extends BaseController {
 
     /** 半径上限(米),防滥用做全城扫描 */
     private static final double MAX_RADIUS = 50000D;
+    static final Integer APPROVED_NODE_STATUS = 1;
     /** 单次返回上限 */
     private static final int MAX_LIMIT = 200;
 
@@ -63,11 +64,10 @@ public class ApiMapController extends BaseController {
             @Parameter(name = "latitude", description = "查询点纬度(必填)"),
             @Parameter(name = "radius", description = "半径(米),默认 2000,上限 50000"),
             @Parameter(name = "limit", description = "数量上限,默认 50,上限 200"),
-            @Parameter(name = "status", description = "可选:活动状态过滤"),
             @Parameter(name = "auditStatus", description = "可选:审核状态过滤")
     })
     public AjaxResult nearby(String longitude, String latitude, String radius, String limit,
-                             String status, String auditStatus) {
+                             String auditStatus) {
         if (StringUtils.isEmpty(longitude) || StringUtils.isEmpty(latitude)) {
             return AjaxResult.error("缺少经纬度参数");
         }
@@ -93,7 +93,9 @@ public class ApiMapController extends BaseController {
             lim = MAX_LIMIT;
         }
 
-        Integer st = StringUtils.isEmpty(status) ? null : Convert.toInt(status);
+        // K3-1224:status 是后台审核状态(0待审/1通过/2驳回)。玩家地图只能看审核通过的点位,
+        // 不再信客户端传值 —— 省略或传 0/2 都会把未审/驳回的点位坐标带出去。
+        Integer st = APPROVED_NODE_STATUS;
         Integer au = StringUtils.isEmpty(auditStatus) ? null : Convert.toInt(auditStatus);
 
         List<NearbyNodeVO> list = apiMapService.nearbyNodes(lng, lat, r, lim, st, au);

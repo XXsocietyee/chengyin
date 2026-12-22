@@ -2,6 +2,8 @@ package com.chengyinhub.business.domain.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -34,12 +36,10 @@ public class RegistrationRequest {
     private List<RegistrationTicketItem> tickets;
 
     /** 报名姓名 */
-    @NotBlank(message = "姓名不能为空")
     @Schema(description = "姓名", example = "张三")
     private String realName;
 
     /** 联系电话 */
-    @NotBlank(message = "手机号不能为空")
     @Schema(description = "手机号", example = "18812341234")
     private String phone;
 
@@ -153,6 +153,13 @@ public class RegistrationRequest {
      *   同一个 outTradeNo 在微信侧只能对应一种 trade_type,重复下单会被拒。
      */
     private String payChannel;
+
+    /**
+     * 不留姓名和电话的自玩开局(契约 docs/api/contactless-start.md)。只对 ownerType=1 + payChannel=APP 生效,
+     * 且本单必须为 0 元;其他组合一律按原规则处理,姓名、电话、单独同意都照旧要求。
+     */
+    @Schema(description = "不留姓名和电话的自玩开局(仅 ownerType=1 且 payChannel=APP)")
+    private Boolean contactless;
 
     /** 候补 offer；必须与 token 成对提交，仅服务端 OFFERED 状态可认领。 */
     private Long waitlistOfferId;
@@ -271,6 +278,38 @@ public class RegistrationRequest {
 
     public void setPayChannel(String payChannel) {
         this.payChannel = payChannel;
+    }
+
+    public Boolean getContactless() { return contactless; }
+    public void setContactless(Boolean contactless) { this.contactless = contactless; }
+
+    /** 本请求是否走「不留姓名和电话」的自玩开局。判据只有这一处。 */
+    public boolean startsWithoutContact() {
+        return Boolean.TRUE.equals(contactless) && Integer.valueOf(1).equals(ownerType)
+                && "APP".equalsIgnoreCase(payChannel);
+    }
+
+    /** 客户端多传的联系方式直接丢弃:不落库,也不进幂等指纹。 */
+    public void dropContact() {
+        realName = null;
+        phone = null;
+        email = null;
+        address = null;
+        addressId = null;
+    }
+
+    @JsonIgnore
+    @Schema(hidden = true)
+    @AssertTrue(message = "姓名不能为空")
+    public boolean isRealNamePresentOrNotNeeded() {
+        return startsWithoutContact() || realName != null && !realName.trim().isEmpty();
+    }
+
+    @JsonIgnore
+    @Schema(hidden = true)
+    @AssertTrue(message = "手机号不能为空")
+    public boolean isPhonePresentOrNotNeeded() {
+        return startsWithoutContact() || phone != null && !phone.trim().isEmpty();
     }
 
     public Long getWaitlistOfferId() { return waitlistOfferId; }

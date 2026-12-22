@@ -67,6 +67,16 @@ public class RedisCache
     }
 
     /**
+     * 仅当 key 仍存在时覆盖写入并设过期（SET XX + PX/EX，原子），避免把刚被删除的缓存写回来。
+     *
+     * @return true=已写入；false=key 已不存在；null=Redis 异常
+     */
+    public Boolean setIfPresent(final String key, final Object value, final Integer timeout, final TimeUnit timeUnit)
+    {
+        return redisTemplate.opsForValue().setIfPresent(key, value, timeout, timeUnit);
+    }
+
+    /**
      * Atomically increments a fixed-window counter and assigns its TTL only on the first hit.
      * Later increments never extend the window.
      *

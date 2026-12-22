@@ -102,6 +102,7 @@ class FreeSelfPlayCreateRealDbIT {
 
     private static SqlSessionTemplate template;
     private static RegistrationOrderServiceImpl orderService;
+    private static RegistrationOrderCreateGateImpl gate;
 
     @BeforeAll
     static void createSchemaAndWireProductionShape() throws Exception {
@@ -232,7 +233,7 @@ class FreeSelfPlayCreateRealDbIT {
 
         IWechatPayService wechatPayService = mock(IWechatPayService.class);
         when(wechatPayService.isReady()).thenReturn(true);
-        RegistrationOrderCreateGateImpl gate = new RegistrationOrderCreateGateImpl();
+        gate = new RegistrationOrderCreateGateImpl();
         ReflectionTestUtils.setField(gate, "registrationService", proxy);
         ReflectionTestUtils.setField(gate, "topicService", topicService);
         ReflectionTestUtils.setField(gate, "wechatPayService", wechatPayService);
@@ -274,6 +275,33 @@ class FreeSelfPlayCreateRealDbIT {
         RegistrationOrderResult replay = orderService.createOrReplay(MEMBER_ID, request);
         assertEquals(r.getId(), replay.getPrimary().getId());
         assertEquals(1, allRegistrations().size());
+    }
+
+    /** docs/api/contactless-start.md:真门禁 + 真免费判定 + 生产 DDL,账号没有手机号也没有参与人。 */
+    @Test
+    void contactlessFreeStartPersistsWithoutNameOrPhone() {
+        long member = 100093L;
+        org.springframework.jdbc.core.JdbcTemplate jdbc = new org.springframework.jdbc.core.JdbcTemplate(
+                template.getConfiguration().getEnvironment().getDataSource());
+        jdbc.update("INSERT INTO ums_member(id,user_type,role,nickname,status,del_flag) VALUES (?,1,'player','it',1,0)", member);
+        RegistrationRequest request = new RegistrationRequest();
+        request.setOwnerType(1);
+        request.setOwnerId(TOPIC_ID);
+        request.setPayChannel("APP");
+        request.setContactless(true);
+        request.setRequestId("req_contactless_it_1");
+
+        ReflectionTestUtils.setField(gate, "contactlessEnabled", false);
+        assertEquals("SELF_PLAY_CONTACTLESS_DISABLED", org.junit.jupiter.api.Assertions.assertThrows(
+                com.chengyinhub.business.service.RegistrationCheckoutException.class,
+                () -> orderService.createOrReplay(member, request)).getErrorCode());
+        ReflectionTestUtils.setField(gate, "contactlessEnabled", true);
+        RegistrationOrderResult result = orderService.createOrReplay(member, request);
+
+        assertEquals(0, result.getPrimary().getPayableAmount().signum());
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM cms_registration WHERE member_id=? AND real_name IS NULL"
+                + " AND phone IS NULL AND phone_hash IS NULL", Integer.class, member));
+        assertEquals(result.getPrimary().getId(), orderService.createOrReplay(member, request).getPrimary().getId());
     }
 
     private List<CmsRegistration> allRegistrations() {

@@ -495,11 +495,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="questionD" column="question_d" />
     </resultMap>
 
+    <!-- 评价均分 / 条数每次请求只聚合一遍。ratedPoiIds = 本查询可能返回的据点 id 范围(引用处写死的 SQL,不接用户输入),
+         必须不小于外层 where 的结果集:少一个据点它就会显示成没有评价。 -->
     <sql id="cityNodeSelect">
-        select (select round(avg(c.rating),1) from ums_comment c where c.owner_type=4 and c.owner_id=p.id
-                    and c.status=1 and c.del_flag=0 and (c.reply_id is null or c.reply_id=0)) as average_rating,
-               (select count(*) from ums_comment c where c.owner_type=4 and c.owner_id=p.id
-                    and c.status=1 and c.del_flag=0 and c.rating between 1 and 5 and (c.reply_id is null or c.reply_id=0)) as rating_count, p.gallery_json, p.quotes_json, p.photo_credit, t.description as template_desc, p.photo_required, p.badge_code, t.photo_require_desc,
+        select poi_rating.average_rating as average_rating, coalesce(poi_rating.rating_count, 0) as rating_count, p.gallery_json, p.quotes_json, p.photo_credit, t.description as template_desc, p.photo_required, p.badge_code, t.photo_require_desc,
                p.id as poi_id, p.name as name, p.description as description, p.lat as lat, p.lng as lng,
                p.radius_m as radius_m, p.node_level as node_level, p.tags as tags, p.cover_img as cover_img,
                p.city_code as city_code, p.status as status,
@@ -515,6 +514,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         from roam_poi p
         left join mms_merchant m on p.merchant_id = m.id
         left join cms_member_template t on p.template_id = t.id
+        left join (
+            select c.owner_id, round(avg(c.rating),1) as average_rating,
+                   count(case when c.rating between 1 and 5 then 1 end) as rating_count
+            from ums_comment c
+            where c.owner_type=4 and c.status=1 and c.del_flag=0 and (c.reply_id is null or c.reply_id=0)
+              and c.owner_id in (${ratedPoiIds})
+            group by c.owner_id
+        ) poi_rating on poi_rating.owner_id = p.id
     </sql>
 
     <sql id="cityNodeContentApproved">
@@ -595,12 +602,16 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </update>
 
     <select id="selectMerchantNodeDetail" resultMap="CityNodeVOResult">
-        <include refid="cityNodeSelect" />
+        <include refid="cityNodeSelect">
+            <property name="ratedPoiIds" value="#{id}"/>
+        </include>
         where p.id = #{id} and p.type = 2
     </select>
 
     <select id="selectPlayerMerchantNodeDetail" resultMap="CityNodeVOResult">
-        <include refid="cityNodeSelect" />
+        <include refid="cityNodeSelect">
+            <property name="ratedPoiIds" value="#{id}"/>
+        </include>
         where p.id = #{id} and (p.type = 2 or (p.type = 1 and p.template_id is not null and p.application_type = 3))
           and <include refid="cityNodeContentApproved" />
           and (p.status = 1 or (p.status = 0 and #{memberId} > 0 and exists (
@@ -620,7 +631,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
     <select id="selectFavoriteMerchantNodes" resultMap="CityNodeVOResult">
-        <include refid="cityNodeSelect" />
+        <include refid="cityNodeSelect">
+            <property name="ratedPoiIds" value="select fav.ref_id from member_collectible fav where fav.member_id = #{memberId} and fav.coll_type = 3"/>
+        </include>
         inner join member_collectible c on c.ref_id = p.id
             and c.member_id = #{memberId} and c.coll_type = 3
         where (p.type = 2 or (p.type = 1 and p.application_type = 3 and p.template_id is not null)) and p.status = 1
@@ -766,13 +779,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </update>
 
     <select id="selectMyNodes" resultMap="CityNodeVOResult">
-        <include refid="cityNodeSelect" />
+        <include refid="cityNodeSelect">
+            <property name="ratedPoiIds" value="select own.id from roam_poi own where own.type = 2 and own.merchant_id = #{merchantId}"/>
+        </include>
         where p.type = 2 and p.merchant_id = #{merchantId}
         order by p.status desc, p.id desc
     </select>
 
     <select id="selectActiveMerchantNode" resultMap="CityNodeVOResult">
-        <include refid="cityNodeSelect" />
+        <include refid="cityNodeSelect">
+            <property name="ratedPoiIds" value="select own.id from roam_poi own where own.type = 2 and own.merchant_id = #{merchantId} and own.status = 1"/>
+        </include>
         where p.type = 2 and p.status = 1 and p.merchant_id = #{merchantId}
           and <include refid="cityNodeContentApproved" />
         order by p.id desc
@@ -930,5 +947,31 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <update id="savePoiEvidence">
         update roam_poi_reward_log set photo_url=#{photoUrl},submitted_answer=#{answer}
         where poi_id=#{poiId} and member_id=#{memberId} and photo_url is null
+    </update>
+
+    <delete id="eraseTilesByMember">
+        delete from roam_fog_tile where member_id = #{memberId}
+    </delete>
+
+    <delete id="erasePoiFoundByMember">
+        delete from roam_poi_found where member_id = #{memberId}
+    </delete>
+
+    <delete id="eraseShopVisitsByMember">
+        delete from roam_shop_visit where member_id = #{memberId}
+    </delete>
+
+    <delete id="eraseSessionsByMember">
+        delete from roam_session where member_id = #{memberId}
+    </delete>
+
+    <delete id="eraseRewardsWithoutCouponByMember">
+        delete from roam_poi_reward_log where member_id = #{memberId} and coalesce(coupon_id, 0) = 0
+    </delete>
+
+    <update id="scrubCouponRewardsByMember">
+        update roam_poi_reward_log
+        set trigger_lat = null, trigger_lng = null, photo_url = null, submitted_answer = null
+        where member_id = #{memberId}
     </update>
 </mapper>

@@ -1,5 +1,7 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.common.annotation.AgeGated;
+import com.chengyinhub.common.enums.AgeGatedFeature;
 import com.chengyinhub.common.annotation.Anonymous;
 import com.chengyinhub.common.core.text.Convert;
 import java.util.ArrayList;
@@ -465,6 +467,57 @@ public class ApiClubController extends BaseController {
         club.setLeaderName(clubService.ownerDisplayName(club));
     }
 
+    /**
+     * K3-1224:joined / nearby 列表直接下发 Club 整行,非主理人不得看到建团资料里的联系电话、地点、
+     * 资质/案例图、入驻自述与审核信息(口径与 PublicClubVO 白名单一致)。owned 列表是主理人自己的,不经过这里。
+     */
+    static Club redactForNonOwner(Club club) {
+        if (club == null) return null;
+        club.setPhone(null);
+        club.setAddress(null);
+        club.setExperience(null);
+        club.setJoinReason(null);
+        club.setCaseImages(null);
+        club.setCertImages(null);
+        club.setRejectReason(null);
+        club.setAuditBy(null);
+        club.setAuditTime(null);
+        club.setRemark(null);
+        return club;
+    }
+
+    /**
+     * {@link #attachClubDisplay(Club)} 的批量版,出参逐字段同口径:加入方式、主理人等级/标签、主理人昵称。
+     * 每页固定 3 条读(加入方式 / 主理人档案 / 主理人昵称),探针走 clubService 的进程内缓存。
+     */
+    private void attachClubDisplayBatch(List<Club> clubs) {
+        if (clubs == null || clubs.isEmpty()) return;
+        boolean joinPolicySupported = clubService.isJoinPolicySupported();
+        List<Long> clubIds = new ArrayList<>();
+        java.util.Set<Long> ownerIds = new java.util.LinkedHashSet<>();
+        for (Club club : clubs) {
+            if (club == null) continue;
+            if (club.getId() != null) clubIds.add(club.getId());
+            if (club.getMemberId() != null) ownerIds.add(club.getMemberId());
+        }
+        Map<Long, Integer> policies = joinPolicySupported ? clubService.selectJoinPolicies(clubIds) : java.util.Collections.emptyMap();
+        Map<Long, ClubLeader> leaders = ownerIds.isEmpty() ? java.util.Collections.emptyMap()
+                : clubLeaderService.selectClubLeadersByMemberIds(ownerIds);
+        Map<Long, String> ownerNames = clubService.ownerDisplayNames(clubs);
+        for (Club club : clubs) {
+            if (club == null) continue;
+            club.setJoinPolicySupported(joinPolicySupported);
+            club.setJoinPolicy(joinPolicySupported ? policies.getOrDefault(club.getId(), 0) : 0);
+            if (club.getMemberId() == null) continue;
+            ClubLeader leader = leaders.get(club.getMemberId());
+            if (leader != null) {
+                club.setLevel(leader.getLevel());
+                club.setTags(leader.getTags());
+            }
+            club.setLeaderName(ownerNames.get(club.getId()));
+        }
+    }
+
     private void attachTopicCounts(List<Club> clubs) {
         if (clubs == null || clubs.isEmpty()) return;
         List<Long> clubIds = new java.util.ArrayList<>();
@@ -656,10 +709,11 @@ public class ApiClubController extends BaseController {
         List<Club> clubs = clubService.selectClubList(query);
         clubs = visibleToViewer(clubs);
 
-        for (Club c : clubs) attachClubDisplay(c); // 带出主理人等级/标签(继承展示)
+        attachClubDisplayBatch(clubs); // 带出主理人等级/标签(继承展示);K1:整页常数条 SQL,不再逐团查询
 
         // 标记当前用户是否已加入
-        for (Club c : clubs) c.setMemberCount(effectiveMemberCount(c)); // 口径统一(含主理人)
+        Map<Long, Integer> memberCounts = clubMemberService.countEffectiveMembersByClub(clubs);
+        for (Club c : clubs) c.setMemberCount(memberCounts.getOrDefault(c.getId(), 0)); // 口径统一(含主理人)
         try {
             Long memberId = currentMemberId();
             List<Long> joined = clubMemberService.selectClubIdsByMember(memberId);
@@ -755,15 +809,29 @@ public class ApiClubController extends BaseController {
         ClubMember q = new ClubMember();
         q.setClubId(body.getClubId());
         q.setStatus(1);
+        // K1:可选键集分页。不传 pageSize = 旧行为(整份名单、无 nextCursor)。
+        MemberPage page = MemberPage.of(body);
+        if (page == null && body.getPageSize() != null) return error("分页游标无效");
+        if (page != null) page.applyTo(q);
         List<ClubMember> list = clubMemberService.selectClubMemberList(q);
+        String nextCursor = null;
+        if (page != null && list.size() > page.size) {
+            list = new ArrayList<>(list.subList(0, page.size));
+            nextCursor = MemberPage.cursorOf(list.get(list.size() - 1));
+        }
         for (ClubMember cm : list) {
             cm.setIsOwner(OwnershipUtils.isOwner(club.getMemberId(), cm.getMemberId()));
         }
-        // 主理人(owner)若不在 club_member 里,合成一条置顶(方案B union owner)
-        if (club.getMemberId() != null) {
+        // 主理人(owner)若不在 club_member 里,合成一条置顶(方案B union owner)。分页时只在首页合成,
+        // 「是否在册」改用单条查询判断(整份名单不在内存里)。
+        if (club.getMemberId() != null && (page == null || page.firstPage())) {
             boolean ownerIn = false;
-            for (ClubMember cm : list) {
-                if (OwnershipUtils.isOwner(club.getMemberId(), cm.getMemberId())) { ownerIn = true; break; }
+            if (page == null) {
+                for (ClubMember cm : list) {
+                    if (OwnershipUtils.isOwner(club.getMemberId(), cm.getMemberId())) { ownerIn = true; break; }
+                }
+            } else {
+                ownerIn = clubMemberService.selectByClubAndMember(club.getId(), club.getMemberId()) != null;
             }
             if (!ownerIn) {
                 ClubMember owner = new ClubMember();
@@ -787,9 +855,56 @@ public class ApiClubController extends BaseController {
                 list.add(0, owner);
             }
         }
-        if (memberId == null) return AjaxResult.success(guestMemberRows(list));
-        applyOrganiserNames(club, memberId, list);
-        return AjaxResult.success(list);
+        AjaxResult result;
+        if (memberId == null) {
+            result = AjaxResult.success(guestMemberRows(list));
+        } else {
+            applyOrganiserNames(club, memberId, list);
+            result = AjaxResult.success(list);
+        }
+        if (page != null) result.put("nextCursor", nextCursor); // 仅分页请求才多出这一个键(增量字段)
+        return result;
+    }
+
+    /** 成员名单键集游标:"<join_time 毫秒或 n>_<id>"。 */
+    static final class MemberPage {
+        static final int MAX_SIZE = 100;
+        final int size;
+        final Date joinTime;
+        final Long id;
+
+        private MemberPage(int size, Date joinTime, Long id) { this.size = size; this.joinTime = joinTime; this.id = id; }
+
+        /** 未请求分页返回 null;游标格式不对也返回 null(调用方据 cursor 是否非空区分)。 */
+        static MemberPage of(ClubMember body) {
+            if (body == null || body.getPageSize() == null) return null;
+            int size = Math.max(1, Math.min(MAX_SIZE, body.getPageSize()));
+            String c = body.getCursor();
+            if (c == null || c.isEmpty()) return new MemberPage(size, null, null);
+            int sep = c.indexOf('_');
+            if (sep <= 0 || sep == c.length() - 1) return null;
+            try {
+                String t = c.substring(0, sep);
+                Long id = Long.valueOf(c.substring(sep + 1));
+                return new MemberPage(size, "n".equals(t) ? null : new Date(Long.parseLong(t)), id);
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+
+        boolean firstPage() { return id == null; }
+
+        void applyTo(ClubMember q) {
+            q.getParams().put("pageLimit", size + 1);
+            if (id != null) {
+                q.getParams().put("cursorId", id);
+                q.getParams().put("cursorJoinTime", joinTime);
+            }
+        }
+
+        static String cursorOf(ClubMember last) {
+            return (last.getJoinTime() == null ? "n" : String.valueOf(last.getJoinTime().getTime())) + "_" + last.getId();
+        }
     }
 
     /** 已登录会员 id;未登录(游客)回 null。 */
@@ -957,6 +1072,7 @@ public class ApiClubController extends BaseController {
     }
 
     @Operation(summary = "申请加入俱乐部(公开直进/主理人审批)")
+    @AgeGated(AgeGatedFeature.CLUB_JOIN)
     @PostMapping("/join")
     public AjaxResult join(@RequestBody Club body,
                            @RequestHeader(value = ClubAdmissionReceiptService.HEADER_REQUEST_ID, required = false) String admissionRequestId,
@@ -1414,7 +1530,7 @@ public class ApiClubController extends BaseController {
                 attachClubDisplay(c);
                 c.setMemberCount(effectiveMemberCount(c));
                 c.setIsJoined(true);
-                joinedClubs.add(c);
+                joinedClubs.add(redactForNonOwner(c));
             }
         }
         data.put("joined", joinedClubs);
@@ -1450,7 +1566,7 @@ public class ApiClubController extends BaseController {
                 attachClubDisplay(c);
                 c.setMemberCount(effectiveMemberCount(c));
                 c.setIsJoined(true);
-                joined.add(c);
+                joined.add(redactForNonOwner(c));
             }
         }
         data.put("joined", joined);
@@ -1467,7 +1583,7 @@ public class ApiClubController extends BaseController {
             if (c.getId() != null && !mine.contains(c.getId()) && canViewClub(c)) {
                 attachClubDisplay(c);
                 c.setMemberCount(effectiveMemberCount(c));
-                nearby.add(c);
+                nearby.add(redactForNonOwner(c));
                 if (nearby.size() >= 10) break;
             }
         }

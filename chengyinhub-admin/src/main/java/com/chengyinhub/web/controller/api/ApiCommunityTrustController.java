@@ -35,6 +35,8 @@ public class ApiCommunityTrustController extends BaseController {
     @Autowired private CommunityTrustService communityTrustService;
     @Autowired private ICommunityPostService communityPostService;
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
+            limitType = com.chengyinhub.common.enums.LimitType.MEMBER)
     @PostMapping("/reports/submit")
     public AjaxResult submitReport(@RequestBody(required = false) CommunityReportSubmitRequest request) {
         Long principal = principal();
@@ -91,6 +93,8 @@ public class ApiCommunityTrustController extends BaseController {
         }
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 5,
+            limitType = com.chengyinhub.common.enums.LimitType.MEMBER)
     @PostMapping("/reports/appeal")
     public AjaxResult appealReport(@RequestBody(required = false) CommunityReportAppealRequest request) {
         Long principal = principal();
@@ -104,6 +108,8 @@ public class ApiCommunityTrustController extends BaseController {
         }
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
+            limitType = com.chengyinhub.common.enums.LimitType.MEMBER)
     @PostMapping("/contributions/submit")
     public AjaxResult submitContribution(
             @RequestBody(required = false) MerchantContributionSubmitRequest request) {
@@ -134,6 +140,8 @@ public class ApiCommunityTrustController extends BaseController {
         }
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
+            limitType = com.chengyinhub.common.enums.LimitType.MEMBER)
     @PostMapping("/contributions/supplement")
     public AjaxResult supplementContribution(
             @RequestBody(required = false) MerchantContributionSupplementRequest request) {
@@ -159,6 +167,8 @@ public class ApiCommunityTrustController extends BaseController {
         }
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
+            limitType = com.chengyinhub.common.enums.LimitType.MEMBER)
     @PostMapping("/safety/ratings")
     public AjaxResult submitSafetyRating(
             @RequestBody(required = false) MerchantSafetyRatingRequest request) {

@@ -135,6 +135,7 @@ class AppTokenServiceSessionTest {
     @Test
     void verifyTokenSlidesNearIdleExpiryWithoutChangingAbsoluteExpiry() {
         RedisCache redisCache = mock(RedisCache.class);
+        when(redisCache.setIfPresent(anyString(), any(), anyInt(), any(TimeUnit.class))).thenReturn(true);
         AppTokenService tokenService = tokenService(redisCache);
         LoginAppUser loginAppUser = new LoginAppUser();
         loginAppUser.setToken("session-id");
@@ -150,7 +151,7 @@ class AppTokenServiceSessionTest {
         assertEquals(absoluteExpireTime, loginAppUser.getAbsoluteExpireTime());
         assertEquals(IDLE_MINUTES * MINUTE_MILLIS,
                 loginAppUser.getExpireTime() - loginAppUser.getLoginTime());
-        verify(redisCache).setCacheObject(anyString(), same(loginAppUser), anyInt(),
+        verify(redisCache).setIfPresent(anyString(), same(loginAppUser), anyInt(),
                 same(TimeUnit.MILLISECONDS));
     }
 
@@ -294,6 +295,252 @@ class AppTokenServiceSessionTest {
         assertThrows(ServiceException.class, () -> tokenService.createAppToken(loginAppUser));
 
         verify(redisCache, never()).setCacheObject(anyString(), any(), anyInt(), any(TimeUnit.class));
+    }
+
+    @Test
+    void iphoneSessionUsedDailyStaysSignedInThenExpiresAtDay180EvenWhenActive() {
+        SessionStore store = new SessionStore();
+        AppTokenService tokenService = tokenService(store.cache);
+        createSession(tokenService, LoginAppUser.CHANNEL_IOS_APP);
+        long absolute = store.session.getAbsoluteExpireTime();
+        assertNear(180 * DAY_MILLIS, absolute - System.currentTimeMillis());
+        assertNear(30 * DAY_MILLIS, store.ttlMillis);
+
+        for (int day = 1; day <= 179; day++) {
+            store.advance(DAY_MILLIS);
+            assertTrue(use(tokenService, store), "day " + day);
+            store.assertTtlMatchesExpireTime();
+            assertTrue(store.session.getExpireTime() <= store.session.getAbsoluteExpireTime());
+        }
+        // 续期从不改动绝对有效期（advance 把所有时间戳同步前移）。
+        assertEquals(absolute - 179 * DAY_MILLIS, store.session.getAbsoluteExpireTime());
+
+        store.advance(DAY_MILLIS + MINUTE_MILLIS);
+        assertFalse(use(tokenService, store));
+    }
+
+    @Test
+    void iphoneSessionSurvives29IdleDaysAndExpiresAfter30() {
+        SessionStore store = new SessionStore();
+        AppTokenService tokenService = tokenService(store.cache);
+        createSession(tokenService, LoginAppUser.CHANNEL_IOS_APP);
+
+        store.advance(29 * DAY_MILLIS);
+        assertTrue(use(tokenService, store));
+
+        store.advance(30 * DAY_MILLIS + MINUTE_MILLIS);
+        assertNull(store.session);
+        assertFalse(use(tokenService, store));
+    }
+
+    @Test
+    void idleExpiredSessionIsRejectedEvenIfRedisEntryStillExists() {
+        SessionStore store = new SessionStore();
+        AppTokenService tokenService = tokenService(store.cache);
+        createSession(tokenService, LoginAppUser.CHANNEL_IOS_APP);
+        store.session.setExpireTime(System.currentTimeMillis() - 1);
+
+        assertFalse(use(tokenService, store));
+
+        assertNull(store.session);
+        assertEquals(0, store.renewals);
+    }
+
+    @Test
+    void miniProgramAndUnrecordedChannelsKeepOneDayIdleAndSevenDayAbsoluteLimits() {
+        for (String channel : new String[]{LoginAppUser.CHANNEL_MINI_PROGRAM, null, "unknown"}) {
+            SessionStore store = new SessionStore();
+            AppTokenService tokenService = tokenService(store.cache);
+            createSession(tokenService, channel);
+            assertNear(DAY_MILLIS, store.ttlMillis);
+            assertNear(7 * DAY_MILLIS, store.session.getAbsoluteExpireTime() - System.currentTimeMillis());
+
+            // 持续使用也只到第 7 天。
+            for (int halfDay = 1; halfDay <= 13; halfDay++) {
+                store.advance(DAY_MILLIS / 2);
+                assertTrue(use(tokenService, store));
+                store.assertTtlMatchesExpireTime();
+            }
+            store.advance(DAY_MILLIS / 2 + MINUTE_MILLIS);
+            assertFalse(use(tokenService, store));
+
+            createSession(tokenService, channel);
+            store.advance(DAY_MILLIS + MINUTE_MILLIS);
+            assertFalse(use(tokenService, store));
+        }
+    }
+
+    @Test
+    void renewalWritesRedisAtMostOncePerHour() {
+        SessionStore store = new SessionStore();
+        AppTokenService tokenService = tokenService(store.cache);
+        createSession(tokenService, LoginAppUser.CHANNEL_IOS_APP);
+
+        for (int minute = 1; minute <= 59; minute++) {
+            store.advance(MINUTE_MILLIS);
+            assertTrue(use(tokenService, store));
+        }
+        assertEquals(0, store.renewals);
+
+        store.advance(MINUTE_MILLIS);
+        assertTrue(use(tokenService, store));
+        assertTrue(use(tokenService, store));
+        assertEquals(1, store.renewals);
+
+        for (int minute = 1; minute <= 24 * 60; minute++) {
+            store.advance(MINUTE_MILLIS);
+            assertTrue(use(tokenService, store));
+        }
+        assertTrue(store.renewals <= 25, "renewals=" + store.renewals);
+        assertTrue(store.renewals >= 24, "renewals=" + store.renewals);
+    }
+
+    @Test
+    void sessionCreatedBeforeChannelRecordingStaysValidOnItsOriginalLimits() {
+        SessionStore store = new SessionStore();
+        AppTokenService tokenService = tokenService(store.cache);
+        LoginAppUser old = new LoginAppUser();
+        old.setToken("pre-change-session");
+        old.setUserId(42L);
+        old.setSessionEpoch(1L);
+        long now = System.currentTimeMillis();
+        long absolute = now + 3 * DAY_MILLIS;
+        old.setLoginTime(now - 10 * 60 * MINUTE_MILLIS);
+        old.setExpireTime(now + 14 * 60 * MINUTE_MILLIS);
+        old.setAbsoluteExpireTime(absolute);
+        store.session = old;
+        store.ttlMillis = 14 * 60 * MINUTE_MILLIS;
+
+        assertTrue(use(tokenService, store));
+
+        assertNull(store.session.getLoginChannel());
+        assertNear(DAY_MILLIS, store.ttlMillis);
+        assertEquals(absolute, store.session.getAbsoluteExpireTime());
+        store.assertTtlMatchesExpireTime();
+    }
+
+    @Test
+    void renewalRacingWithSignOutNeitherAuthenticatesNorRestoresTheSession() {
+        SessionStore store = new SessionStore();
+        AppTokenService tokenService = tokenService(store.cache);
+        createSession(tokenService, LoginAppUser.CHANNEL_IOS_APP);
+        store.advance(DAY_MILLIS);
+        LoginAppUser readBeforeSignOut = store.session;
+
+        tokenService.delLoginAppUser(readBeforeSignOut.getToken());
+
+        assertFalse(tokenService.verifyToken(readBeforeSignOut));
+        assertNull(store.session);
+    }
+
+    private static final long DAY_MILLIS = 24 * 60 * MINUTE_MILLIS;
+
+    private static void assertNear(long expected, long actual) {
+        assertTrue(Math.abs(expected - actual) <= 5_000L, "expected≈" + expected + " actual=" + actual);
+    }
+
+    private static boolean use(AppTokenService tokenService, SessionStore store) {
+        return store.session != null && tokenService.verifyToken(store.session);
+    }
+
+    private static void createSession(AppTokenService tokenService, String channel) {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("127.0.0.1");
+        request.addHeader("User-Agent", "JUnit");
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+        LoginAppUser loginAppUser = new LoginAppUser();
+        loginAppUser.setUserId(42L);
+        loginAppUser.setSessionEpoch(1L);
+        loginAppUser.setLoginChannel(channel);
+        tokenService.createAppToken(loginAppUser);
+    }
+
+    /** 单会话内存 Redis：记录 TTL；advance 把会话时间戳与 TTL 一起前移来模拟时间流逝。 */
+    private static class SessionStore {
+        final RedisCache cache = mock(RedisCache.class);
+        LoginAppUser session;
+        long ttlMillis;
+        int renewals;
+
+        SessionStore() {
+            doAnswer(call -> {
+                write(call.getArgument(1), call.<Integer>getArgument(2), call.getArgument(3));
+                return null;
+            }).when(cache).setCacheObject(anyString(), any(), anyInt(), any(TimeUnit.class));
+            when(cache.setIfPresent(anyString(), any(), anyInt(), any(TimeUnit.class))).thenAnswer(call -> {
+                if (session == null) {
+                    return false;
+                }
+                write(call.getArgument(1), call.<Integer>getArgument(2), call.getArgument(3));
+                renewals++;
+                return true;
+            });
+            when(cache.getCacheObject(anyString())).thenAnswer(call -> session);
+            when(cache.deleteObject(anyString())).thenAnswer(call -> {
+                boolean existed = session != null;
+                session = null;
+                return existed;
+            });
+        }
+
+        private void write(LoginAppUser value, int timeout, TimeUnit unit) {
+            session = value;
+            ttlMillis = unit.toMillis(timeout);
+        }
+
+        void advance(long millis) {
+            ttlMillis -= millis;
+            if (ttlMillis <= 0) {
+                session = null;
+                return;
+            }
+            session.setLoginTime(session.getLoginTime() - millis);
+            session.setExpireTime(session.getExpireTime() - millis);
+            session.setAbsoluteExpireTime(session.getAbsoluteExpireTime() - millis);
+        }
+
+        void assertTtlMatchesExpireTime() {
+            assertNear(session.getExpireTime() - System.currentTimeMillis(), ttlMillis);
+        }
+    }
+
+    /** 设置密码会把保留的会话换到新代次；已读出旧副本的并发请求必须认得它，不能删掉它。 */
+    @Test
+    void requestHoldingTheOldCopyFollowsTheKeptSessionToItsNewEpoch() {
+        LoginAppUser stored = session(2L);
+        RedisCache redisCache = mock(RedisCache.class);
+        when(redisCache.getCacheObject(anyString())).thenReturn(stored);
+        IAppSessionRegistryService registry = mock(IAppSessionRegistryService.class);
+        when(registry.isCurrentEpoch(42L, 2L)).thenReturn(true);
+        LoginAppUser oldCopy = session(1L);
+
+        assertTrue(tokenService(redisCache, registry).verifyToken(oldCopy));
+
+        assertEquals(2L, oldCopy.getSessionEpoch());
+        verify(redisCache, never()).deleteObject(anyString());
+        when(registry.isCurrentEpoch(42L, 2L)).thenReturn(false);
+        assertFalse(tokenService(redisCache, registry).verifyToken(session(1L)), "两个代次都已失效");
+        verify(redisCache).deleteObject(anyString());
+    }
+
+    @Test
+    void endingOtherSessionsFailsWhenTheCurrentOneIsGone() {
+        RedisCache redisCache = mock(RedisCache.class);
+        IAppSessionRegistryService registry = mock(IAppSessionRegistryService.class);
+        ServiceException refused = assertThrows(ServiceException.class,
+                () -> tokenService(redisCache, registry).endOtherSessions(session(1L)));
+        assertEquals(401, refused.getCode());
+        verify(registry, never()).endOtherSessions(any());
+    }
+
+    private static LoginAppUser session(long epoch) {
+        LoginAppUser user = new LoginAppUser();
+        user.setUserId(42L);
+        user.setToken("session-id");
+        user.setSessionEpoch(epoch);
+        user.setExpireTime(System.currentTimeMillis() + IDLE_MINUTES * MINUTE_MILLIS);
+        user.setAbsoluteExpireTime(System.currentTimeMillis() + ABSOLUTE_MINUTES * MINUTE_MILLIS);
+        return user;
     }
 
     private AppTokenService tokenService(RedisCache redisCache) {

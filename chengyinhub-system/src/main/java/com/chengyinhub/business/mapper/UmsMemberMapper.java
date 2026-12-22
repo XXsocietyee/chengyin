@@ -88,6 +88,17 @@ public interface UmsMemberMapper
      */
     public int bindWxOpenIdIfBlank(@Param("id") Long id, @Param("wxOpenId") String wxOpenId);
 
+    /** 只给正常会员补空的 unionid / 手机号，不覆盖已有值。 */
+    int bindUnionIdIfBlank(@Param("id") Long id, @Param("unionId") String unionId);
+
+    int bindPhoneIfBlank(@Param("id") Long id, @Param("phone") String phone);
+
+    /** 账号合并：停用被合并的空账号并清空其登录标识；仅 AccountLinkService 在锁行核对后调用。 */
+    int retireJoinedMember(Long id);
+
+    /** 账号合并：把被合并账号的登录标识补到保留账号，只写非空参数。 */
+    int adoptSignInIdentifiers(UmsMember member);
+
     /** 仅当数据库仍是本次认证读到的旧明文时升级口令，避免覆盖并发改密。 */
     public int upgradePasswordIfMatches(@Param("id") Long id,
             @Param("observedPassword") String observedPassword,
@@ -189,6 +200,9 @@ public interface UmsMemberMapper
      */
     /** 本人主页背景图(单独读) */
     public String selectHeroBgById(@Param("id") Long id);
+
+    /** 年龄记录(age_band + adult_from,单独读,供 AgeGateAspect) */
+    public UmsMember selectAgeRecordById(@Param("id") Long id);
 
     /** 主页背景图违规:只清背景 */
     public int clearRiskyHeroBg(@Param("id") Long id);

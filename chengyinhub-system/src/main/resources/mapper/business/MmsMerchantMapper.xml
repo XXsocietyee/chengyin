@@ -147,6 +147,17 @@
         limit 1
     </select>
 
+    <!-- 批量版 selectMmsMerchantByMemberId:每个会员取 id 最大的未删商家。 -->
+    <select id="selectLatestMerchantsByMemberIds" resultMap="MmsMerchantResult">
+        <include refid="selectMmsMerchantVo"/>
+        where id in (
+            select max(latest.id) from mms_merchant latest
+            where latest.del_flag = 0 and latest.member_id in
+            <foreach collection="memberIds" item="memberId" open="(" separator="," close=")">#{memberId}</foreach>
+            group by latest.member_id
+        )
+    </select>
+
     <select id="selectMmsMerchantByMemberIdForUpdate" parameterType="Long" resultMap="MmsMerchantResult">
         <include refid="selectMmsMerchantVo"/>
         where member_id = #{id} and del_flag = 0

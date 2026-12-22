@@ -105,4 +105,23 @@ public class ViewRegistrationServiceImpl implements IViewRegistrationService
     {
         return viewRegistrationMapper.deleteViewRegistrationById(id);
     }
+
+    @Override
+    public java.util.Map<Long, Integer> countRegistrationsByTicketIds(List<Long> ticketIds, int registrationStatus)
+    {
+        java.util.Map<Long, Integer> counts = new java.util.HashMap<>();
+        if (ticketIds == null || ticketIds.isEmpty()) return counts;
+        for (java.util.Map<String, Object> row : viewRegistrationMapper.countRegistrationsByTicketIds(ticketIds, registrationStatus))
+        {
+            counts.put(((Number) row.get("ticket_id")).longValue(), ((Number) row.get("registration_count")).intValue());
+        }
+        return counts;
+    }
+
+    @Override
+    public boolean existsRegistrationForOwners(Long ownerType, List<Long> ownerIds, Long memberId, int registrationStatus)
+    {
+        return ownerIds != null && !ownerIds.isEmpty()
+                && viewRegistrationMapper.existsRegistrationForOwners(ownerType, ownerIds, memberId, registrationStatus);
+    }
 }

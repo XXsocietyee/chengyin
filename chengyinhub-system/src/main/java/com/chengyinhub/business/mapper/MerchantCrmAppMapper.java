@@ -110,4 +110,10 @@ public interface MerchantCrmAppMapper {
                     @Param("expectedVersion") Integer expectedVersion,
                     @Param("actorMemberId") Long actorMemberId,
                     @Param("requestId") String requestId);
+
+    /** 注销:商家客户档案里的本人快照。先无锁取主键(该表没有会员索引,直接按会员改会锁全表)。 */
+    List<Long> selectCustomerProfileIdsByMember(@Param("memberId") Long memberId);
+
+    /** 按主键处理 selectCustomerProfileIdsByMember 取到的行。 */
+    int scrubCustomerProfilesByIds(@Param("ids") List<Long> ids);
 }

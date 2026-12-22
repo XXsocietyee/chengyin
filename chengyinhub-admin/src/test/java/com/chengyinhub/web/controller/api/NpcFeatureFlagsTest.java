@@ -105,10 +105,18 @@ class NpcFeatureFlagsTest {
                         "finishNearbyRoute", "clubMembership", "communityPostRead",
                         "communityPostWrite", "shopNpcChat", "shopNpcVoice",
                         "shopNpcVoiceAvailable", "merchantNpcChat", "merchantDeskProducts",
+                        // routes-v11:iOS 我的工单(/api/support/tickets/list|detail)
+                        "supportTickets",
                         // R11 p1 F-7:小程序设置页「发票」与参与详情「自由探索权益」入口读这两个键
                         "userInvoice", "freeExploreBundle",
+                        // 账号关联:App 凭它决定是否显示绑定手机号 / 微信入口,与接口闸同一个配置键
+                        "accountLink",
+                        // 密码登录:App 凭它决定是否显示密码登录与设置密码入口,与接口闸同一个配置键
+                        "passwordSignIn",
                         // P0-14:「关于」页与 AI 生成入口的算法备案号公示位(字符串,未配置为空串)
                         "aigcFilingNo",
+                        // be-platform L09:MetricKit 诊断上报(AppDiagnosticsFeatureGate)
+                        "appDiagnostics",
                         // be-platform B06:事件归因列 + 后台指标读口(PlatformMetricsFeatureGate)
                         "platformMetrics")),
                 new java.util.TreeSet<>(data.keySet()),
@@ -117,9 +125,13 @@ class NpcFeatureFlagsTest {
         assertFalse(data.containsKey("xpBudget"), "无人读取的假开关不得再下发(X09)");
         assertEquals(false, data.get("merchantNpcChat"), "门店主页对话必须默认关闭");
         assertEquals(false, data.get("clubMembership"), "会员收费功能必须默认关闭");
+        assertEquals(false, data.get("accountLink"), "账号关联必须默认关闭");
+        assertEquals(false, data.get("passwordSignIn"), "密码登录必须默认关闭");
         assertEquals(false, data.get("merchantDeskProducts"), "D2:商家工作台商品与履约必须默认关闭");
+        assertEquals(false, data.get("supportTickets"), "我的工单读取必须默认关闭");
         assertEquals(true, data.get("finishNearbyRoute"), "配置明确为 true 时必须能开启完赛推荐灰度");
         assertEquals("", data.get("aigcFilingNo"), "备案号未配置时下发空串,小程序不显示");
+        assertEquals(false, data.get("appDiagnostics"), "be-platform L09:诊断上报必须默认关闭");
         assertEquals(false, data.get("platformMetrics"), "be-platform B06:指标归因必须默认关闭");
     }
 

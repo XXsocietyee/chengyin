@@ -38,7 +38,7 @@ function signIntent(app, wxApi, registrationId, cb) {
         data: { id: registrationId, jsCode: r.code, clientPlatform: clientPlatform(wxApi) },
         success: function (res) {
           if (ok200(res) && hasVirtualPayment(res.data)) { cb({ ok: true, data: res.data }); return; }
-          cb({ ok: false, expired: !!(res && res.code == 410), msg: (res && res.msg) || '支付信息不完整，请重试' });
+          cb({ ok: false, expired: !!(res && res.code == 410), errorCode: res && res.errorCode, msg: (res && res.msg) || '支付信息不完整，请重试' });
         },
         fail: function () { cb({ ok: false, msg: '网络错误，请重试' }); }
       });

@@ -86,6 +86,30 @@ public class CommercialTopicPolicy {
                 && !evaluate(topic.getId()).isCommercial();
     }
 
+    /**
+     * 只读投影:0 元自玩此刻能不能开始。与建单同两条路:免费主题(DRAFT、无商业事实)看截止时间,
+     * 其余看开售闸。票和章节由调用方已读出,这里不查库;商家供给位不在详情页读出,由建单兜底。
+     */
+    public static boolean zeroPriceSelfPlayOpen(CmsTopic topic, List<OmsTicket> tickets,
+                                                List<CmsTopicChapter> chapters, java.util.Date now) {
+        if (topic == null || !Integer.valueOf(1).equals(topic.getSelfPlay())
+                || topic.getSelfPlayPrice() == null || topic.getSelfPlayPrice().signum() != 0
+                || !Integer.valueOf(1).equals(topic.getStatus()) || !Integer.valueOf(1).equals(topic.getUserStatus())) {
+            return false;
+        }
+        if (!Integer.valueOf(TopicLifecycleState.DRAFT.getCode()).equals(topic.getLifecycle())) {
+            return SaleAvailabilityPolicy.sellableBlockReason(topic, null, now) == null;
+        }
+        if (Integer.valueOf(ProductType.FREE_EXPLORE).equals(topic.getProductType())
+                || safe(tickets).stream().anyMatch(t -> t != null && !Integer.valueOf(2).equals(t.getDelFlag())
+                        && t.getPrice() != null && t.getPrice().signum() > 0)
+                || safe(chapters).stream().anyMatch(c -> c != null && Integer.valueOf(1).equals(c.getRecruitEnabled()))) {
+            return false;
+        }
+        java.util.Date deadline = topic.getSaleEndAt() != null ? topic.getSaleEndAt() : topic.getEndDate();
+        return deadline == null || now.before(deadline);
+    }
+
     public static final String FREE_TO_COMMERCIAL_REJECTED = "免费主题不能转为商业主题,如需收费请重新发起主题";
 
     /**
