@@ -217,6 +217,17 @@ public class AppMediaAssetService {
         return row==null ? 0 : "AUDIO".equals(row.get("mediaType")) ? 1 : "IMAGE".equals(row.get("mediaType")) ? 2 : 0;
     }
 
+    /**
+     * 第二审核通道发布前审图用(只读):media-asset:N 或对象 key 对应的登记行(id/objectKey/mediaType/reviewState/version),
+     * 没登记返回 null。
+     */
+    public Map<String,Object> safetyFacts(String reference) {
+        if(reference==null)return null;
+        String value=reference.trim();
+        if(value.matches("media-asset:[1-9][0-9]{0,18}"))return mapper.select(Long.valueOf(value.substring("media-asset:".length())));
+        return value.isEmpty()?null:mapper.selectByObjectKey(value);
+    }
+
     public String machineIdentity(Long id) {
         Map<String,Object> row=mapper.select(id);
         return row==null ? null : row.get("objectKey")+"#v="+row.get("version");

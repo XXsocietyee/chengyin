@@ -50,6 +50,12 @@ public class FallbackContentCheckProperties
     private int dedupSeconds = 300;
     /** 一段文本最多切成几片;超过则 fail-closed。 */
     private int maxChunks = 20;
+    /** 每人每天(Asia/Shanghai)最多交第二通道审几张发布图;超过 = 留给人工。0 或负数 = 不审。 */
+    private long personDailyImageLimit = 100;
+    /** 一次发布的图片同时审几张(固定小并发)。 */
+    private int imageConcurrency = 3;
+    /** 一次发布整组图片的总时限(毫秒);到时没回答的按无结论,留给人工。 */
+    private int imageBatchTimeoutMillis = 6000;
 
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean v) { enabled = v; }
@@ -85,4 +91,10 @@ public class FallbackContentCheckProperties
     public void setDedupSeconds(int v) { dedupSeconds = v; }
     public int getMaxChunks() { return maxChunks; }
     public void setMaxChunks(int v) { maxChunks = v; }
+    public long getPersonDailyImageLimit() { return personDailyImageLimit; }
+    public void setPersonDailyImageLimit(long v) { personDailyImageLimit = v; }
+    public int getImageConcurrency() { return imageConcurrency; }
+    public void setImageConcurrency(int v) { imageConcurrency = v; }
+    public int getImageBatchTimeoutMillis() { return imageBatchTimeoutMillis; }
+    public void setImageBatchTimeoutMillis(int v) { imageBatchTimeoutMillis = v; }
 }
