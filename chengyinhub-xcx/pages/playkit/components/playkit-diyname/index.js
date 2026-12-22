@@ -35,12 +35,12 @@ Component({
     // 只有空格不算起了名(原型 input.value.trim()):hasName 给按钮用
     value:       { type: String,  value: '', observer(v) { this.setData({ hasName: !!String(v || '').trim() }); } },
     // 备选可能以 {0:…} 进来:条数算好,WXML 不读 .length
-    suggestions: { type: null,   value: [], observer(v) { this.setData({ sugCount: toList(v).length }); } },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
+    suggestions: { type: null,   value: [], observer(v) { const list = Array.from(new Set(toList(v).map((x) => String(x == null ? '' : x)).filter(Boolean))); this.setData({ sugCount: list.length, sugList: list }); } },   // 真机 Q107c:画面用去空去重的 sugList,按名字本身作 wx:key   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     maxLength:   { type: Number,  value: 16 },
     ctaLabel:    { type: String,  value: '提交作品' },
     submitting:  { type: Boolean, value: false },
   },
-  data: { flash: false, gkLook: '', hasName: false, sugCount: 0 },
+  data: { flash: false, gkLook: '', hasName: false, sugCount: 0, sugList: [] },
   observers: {
     // 打开时再认一次外观:attached 那一拍玩家页的 lookClass 可能还没写进来(没认出就挂 dn--nolook,落成页面金色强调色)
     show: function (show) { if (show) this._syncLook(); },

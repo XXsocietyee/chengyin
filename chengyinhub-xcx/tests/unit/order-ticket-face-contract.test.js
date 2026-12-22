@@ -73,7 +73,9 @@ function assertWalletContract(wxml, wxss, json) {
   /* 2026-10-28 业主:票夹只放能用的票,进游戏走底部「开始游戏」,卡面不再有 cta / 状态 / 「去支付」 */
   assert.match(wxml, /bindtap="goTicket" data-index="\{\{currentSwiperTicket\}\}" data-go="1"/)
   // P-27(2026-11-02):城市定向通关后同一颗按钮写「查看记录」,其余仍是「开始游戏」
-  assert.match(wxml, /<text>\{\{ticketList\[currentSwiperTicket\]\.topicCompleted \? '查看记录' : '开始游戏'\}\}<\/text>/)
+  assert.match(wxml, /<text>\{\{ticketList\[currentSwiperTicket\]\.wGo\}\}<\/text>/)
+  // review-1221 P1-2:本机记得走过几站的没通关票写「继续游戏」
+  assert.match(fs.readFileSync(path.join(ROOT, 'subpackageMember/signup/index.js'), 'utf8'), /wGo: item\.topicCompleted === true \? '查看记录' : going \? '继续游戏' : '开始游戏',/)
   // F13:置灰(即将开始 / 退款中)的卡不出背面、不出「开始游戏 / 查看记录」
   assert.match(wxml, /class="wc__face wc__back" wx:if="\{\{index === currentSwiperTicket && !item\.wLocked\}\}"/)
   assert.match(wxml, /!ticketList\[currentSwiperTicket\]\.wNoGame && !ticketList\[currentSwiperTicket\]\.wLocked\}\}"/)

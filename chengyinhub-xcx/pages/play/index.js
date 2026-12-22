@@ -68,7 +68,7 @@ const soundPrefs = require('../../utils/sound-prefs.js');
 const { createPoller } = require('./utils/poller.js');           // 带领场进度:退避轮询
 const { createPlayTrail } = require('./utils/play-trail.js');
 const teamTrailKit = require('./utils/team-trail.js');
-const routeCard = require('./utils/route-card.js'); const routeCardMap = require('./utils/route-card-map.js');
+let routeCard, routeCardMap; const rcKit = () => { try { return Promise.all([require.async('../playkit/utils/route-card.js'), require.async('../playkit/utils/route-card-map.js')]).then(([a, b]) => { routeCard = a; routeCardMap = b; }); } catch (e) { return Promise.reject(e); } };   // 结算分享卡:playkit 分包,结算时才取(取不回走原失败兜底)
 const playAccuracy = require('./utils/play-accuracy.js');       // 到达定位精度阈值(80m)与提示
 const arrivalPolicy = require('./utils/arrival-radius.js'); const { ARRIVAL_RADIUS_METERS, ARRIVAL_START_RADIUS_TEXT } = arrivalPolicy; // 到达判定 v2 合同(开局 300m,精度放宽至多 200m);50m 只点亮「我已到达」,不自动到达
 const START_ACCURACY_LOW_TEXT = '定位不准，再试一次';
@@ -88,7 +88,7 @@ const { readReducedMotion, writeReducedMotion } = require('../../utils/motion-pr
 const { readReadingBig } = require('./utils/reading-big.js');
 const { chinaParts, formatDayDots, toTimestamp } = require('../../utils/datetime.js');
 const npcFigure = require('./utils/npc-figure.js');   // 低模人形:几何代码里生成,不依赖模型资产
-const { pickPlayKit, pickJourneyCheck, serverAction, serverPayload, dailySignRevealState, applyStoryVars, photoSubmitAction } = require('./utils/playkit-view.js'); // v5.1 新玩法:会话视图→可渲染 kit
+const { pickPlayKit, pickJourneyCheck, serverAction, serverPayload, dailySignRevealState, applyStoryVars, photoSubmitAction, retryableKitSubmit } = require('./utils/playkit-view.js'); // v5.1 新玩法:会话视图→可渲染 kit
 const { canContinue, feedbackWritable, submitAlbum } = require('./utils/playkit-r5-segments.js');
 
 const THOUGHT_SYNC_WAIT_MS = 8000;   // 伏笔/步数同步最长等待,超时不拦玩家动作
@@ -189,7 +189,7 @@ const storyScene = require('./utils/story-scene.js'); const themeLook = require(
 const lifeArchive = require('./utils/life-archive.js');
 const playBoot = require('../../utils/play-boot.js');   // 1.06 分批渲染 / 分包等待 / 体验版自报(放主包,省 pages/play 体积)
 const PARA_STEP = playBoot.PARA_STEP;
-const storyResume = require('./utils/story-resume.js'); const xmasPlay = require('./utils/xmas-play.js'); /* 圣诞寻树收尾(花环 → 圣诞卡 → 完成面板),挂钩见 _openFinale / _saveReadingPos */
+const storyResume = require('./utils/story-resume.js'); const xmasPlay = require('./utils/xmas-play.js'); /* 圣诞寻树收尾(花环 → 圣诞卡 → 完成面板),挂钩见 _openFinale / _saveReadingPos */ const runProgress = require('./utils/run-progress.js'); /* review-1221 P1-2 票夹「进行中」/ 重进「从第N站继续」 */
 const { rightMoment, RIGHT_AUTO_MS } = require('./utils/answer-right-moment');
 const { leadHoldsChapter, releaseCue, sameLeadSnapshot } = require('./utils/lead-chapter-hold'); const chapterTrail = require('./utils/chapter-trail.js');   /* P-29:换章前先读完本章收尾 */
 const { puzzleHintLabel } = require('./utils/puzzle-hint-label');
@@ -2192,7 +2192,7 @@ Page({
    */
   _resumeStory() {
     if (this._chapterReadCursor || !this._isPlayAccountCurrent() || this._resumeTried || this.data.isPreview || this.data.isMock) return;
-    this._resumeTried = true;
+    this._resumeTried = true; if (this.data.doneCount > 0 && !this.data.allDone) cyToast('从第' + (this.data.doneCount + 1) + '站继续'); // review-1221 P1-2:重进先说从哪一站接着走
     const saved = storyResume.read(this._runSessionScope());
     const paras = this.data.chapterParas || [];
     const openId = String(saved.openNodeId || '');
@@ -3821,7 +3821,7 @@ Page({
       },
     });
   },
-  noop() {},
+  noop() {}, onAdvancedStartError(e) { if (this.data.advancedPlay.inline) this.setData({ 'advancedPlay.err': e.detail.error || '玩法没打开' }); }, retryAdvancedStart() { this.setData({ 'advancedPlay.err': '' }); const g = this.selectComponent('#advancedGame'); if (g) g.start(); }, // review-1221 P1-9:就地开局失败 → 停骨架,给「重试 / 收起」 _finSeen() { return !!storyResume.read(this._runSessionScope()).finSeen; }, _markFinSeen() { if (this.data.allDone) storyResume.patch(this._runSessionScope(), { finSeen: 1 }); }, // review-1221 P1-6:本局结局 / 纪念卡 / 勋章页已放过(本机按账号 + 局号记)
   /* 原型 sheet(inner, closeTo) 的 closeTo:能返回上一层就返回,否则整个收掉
      (脏态确认仍归 requestSceneClose)。漫游页同名同逻辑。 */
   onProtoSheetClose() {
@@ -4796,7 +4796,7 @@ Page({
       this._chapterContinuing = true;
       const done = () => { this._chapterContinuing = false; };
       return Promise.resolve(this._endThemeChapter()).then(ok => {
-        done();
+        done(); if ((!ok || !node) && this._chapterContinueIntent === context && this._isPlayAccountCurrent() && this.data.chapter === context.chapter) require('./utils/story-next-blocked.js').storyNextBlocked(this, ok);   // review-1221 P0-2:章末点了走不下去别静默
         if (!ok || !node || this._chapterContinueIntent !== context || !this._isPlayAccountCurrent()
             || context.owner !== this._playOwner || context.sessionKey !== this._sessionKey()
             || context.routeSessionId !== String((this._routeState || {}).sessionId || '')
@@ -5599,7 +5599,7 @@ Page({
     const allDone = !openingPending && (this._routeState.routeMode === 'BRANCH_GRAPH'
       ? branchFinished
       : branchFinished || nodes.length > 0 && nodes.every((x) => x.done));
-    const doneCount = nodes.filter((x) => x.done).length;
+    const doneCount = nodes.filter((x) => x.done).length; if (!this.data.isPreview && this._isPlayAccountCurrent()) runProgress.save(this.data.regId, doneCount, allDone); // review-1221 P1-2
     const canContinueGames = this._canContinueMerchantGames();
     // 凭证三态文案的唯一实现:剧本 tab 方卡与 mode2 六宫格共用 —— 别各写一份,会漂移。
     // 现场状态未知(crowded=null)给空串:WXML 里角标按「有内容才出」渲染。原来的「现场状态待同步」
@@ -6828,7 +6828,7 @@ Page({
     if (!node) return;
     if (this._arrivalWriteUnknown) { this._arrivalUnknownPrompt(); return; }
     // 开局闸(业主 2026-11-13):只看本局是否已开局,与首站是否用高级玩法无关——解开玩法不等于人在起点。
-    const needsLocation = this._startLocationNeeded() && !this._deskStart() && !this._declinedDesk();   // CG-ALL-11:选了桌面完成就不要定位;routes16 三轮:拒了定位、没码可扫 = 桌面完成
+    const needsLocation = this._startLocationNeeded() && !this._deskStart() && !this._declinedDesk(); if (this._deskAsking) return;   // CG-ALL-11:选了桌面完成就不要定位;routes16 三轮:拒了定位、没码可扫 = 桌面完成
     if (!this.data.gpsOk && !this._isStoryGame(node) && needsLocation) { this._locateThen(() => this.onArriveTap()); return; }   // a1-v3-21 问过不再弹说明;授权后接着到达
     if (needsLocation && this.data.gpsOk && !this._isStoryGame(node) && locOnce.isStaleFix(this._loc, Date.now(), this._staleFixFailedAt)) { this._freshStartFix(() => this.onArriveTap()); return; }
     const tooFar = this._chosenStartMode() ? '' : this._startTooFar(node);   // 选了替代站 / 桌面完成:距离由服务端按替代站判
@@ -8214,7 +8214,7 @@ Page({
   continueNext() {
     this.setData({ 'sheet.show': false });
     const nx = this.data.nextNode;
-    if (nx) { const node = this._nodeById(nx.nodeId); if (node && node.lat && node.lng) this.setData({ fmCenter: { lat: node.lat, lng: node.lng } }); }
+    if (nx) { const node = this._nodeById(nx.nodeId); if (node && node.lat && node.lng) this.setData({ fmCenter: { lat: node.lat, lng: node.lng } }); } if (this.data.chapterFull && !this.data.storyMap && nx) this.openStoryMap(); // review-1221 P2-6:故事流盖着地图时,「前往下一站 / 去这一站」打开小地图对准下一站,不只是收卡
   },
   diegetic(msg) { cyToast(msg); },
   /** 开局太远:不是一闪而过的 toast,而是停住的弹窗 + 「重新定位」重试(数字不断行) */
@@ -8222,7 +8222,7 @@ Page({
     const lowAccuracy = message === START_ACCURACY_LOW_TEXT;
     const text = lowAccuracy ? '' : keepMeasure(message || ('离起点太远，请到起点 ' + ARRIVAL_START_RADIUS_TEXT + '内再开始'));
     const session = this._sessionKey(), offer = this._startModesAvailable();   // CG-ALL-11:还没开局时可换替代站 / 桌面完成
-    cyModal.show({ title: lowAccuracy ? START_ACCURACY_LOW_TEXT : '还没到起点', content: text, confirmText: this._playLocationDeclined ? '开启定位' : '重新定位', cancelText: offer ? '换个方式' : '知道了',
+    cyModal.show({ title: lowAccuracy ? START_ACCURACY_LOW_TEXT : (this._startLocationNeeded() ? '还没到起点' : '还没到这一站'), content: text, confirmText: this._playLocationDeclined ? '开启定位' : '重新定位', cancelText: offer ? '换个方式' : '知道了',
       success: (result) => {
         if (!this._isPlayAccountCurrent() || session !== this._sessionKey()) return; if (!result.confirm) { if (offer) this._offerStartModes(retry); return; }
         if (this._playLocationDeclined) { this._setPendingStart(retry); this.onEnableLocation(); return; }
@@ -8925,7 +8925,7 @@ Page({
     // 第十一轮 i1:计步的「跳过这一站」与读不到上报走通用动作,其余计步动作走微信运动密文那条路
     if (kit.type === 'walk' && action !== 'readfail' && action !== 'skip' || action === 'refresh') { this._submitSteps(); return; }
     const game = this.selectComponent('#advancedGame');
-    if (!game) { cyToast('玩法未就绪，请退出后重进'); return; }
+    if (!game) { cyToast('玩法未就绪，请退出后重进'); return; } if (this.data.netOff && retryableKitSubmit(name, kit)) { cyToast('网络断了，联网后再提交'); this.onAdvancedActionFail({ detail: { action: name, reason: 'OFFLINE' } }); return; }   // z49 Q107d:断网不发,放开按钮
     /* payload 要过一次翻译:组件按玩家看到的东西命名,服务端按判定要用的东西命名。
        直接把 detail 发过去,服务端读不到字段会按 0 判 —— 不报错,只是永远不通过。 */
     const payload = serverPayload(kit.type, action, detail); this._noteKitMine(kit, action, detail);   // STORY-FLOW 1211:提交那一刻记下玩家自己的答案
@@ -8986,7 +8986,7 @@ Page({
        「已经看到它了」要点两下。跳过排到那一发回来之后再发(最多等 5 秒),同一站同一局才发 */
     // 真机 z37 Q77g:玩家点的「交」同理 —— 猜数字「就猜这个」撞上在途的一发被静默丢掉,组件干等 10 秒(submitting),再点也不理
     if ((action === 'skip' || action === 'submit') && (game.data || {}).acting) { this._queueSkip(kit, detail, 0, action); return; }
-    game.action(name, payload);
+    if (game.retryKitAction && game.retryKitAction(name, payload)) return; game.action(name, payload);   // z49 Q107d:答案没送到时再交 = 原样重发 / 按原版本发新的,不记第二次
   },
   _queueSkip(kit, detail, n, action) {
     clearTimeout(this._skipQT);
@@ -9013,7 +9013,7 @@ Page({
     if (!kit || kit.type !== 'photocheck') return;   // P-24:普通拍照审核也要在屏上写「上传失败，请重拍」,不只拍物成卡
     this._photoFailSeq = (this._photoFailSeq || 0) + 1;
     // E-B4:kind='submit' = 照片已传上去、提交没成,地址留在 _kitPhotoUrl 供「重新提交」
-    this.setData({ 'playKit.kit.photoFailSeq': this._photoFailSeq, 'playKit.kit.photoFailKind': kind === 'submit' ? 'submit' : 'upload' });
+    this.setData({ 'playKit.kit.photoFailSeq': this._photoFailSeq, 'playKit.kit.photoFailKind': kind === 'submit' || kind === 'consent' ? kind : 'upload' });
   },
   /** E-B5:视觉判分期间让那一屏显示「审核中」;E-B4:提交成功才丢掉保留的地址 */
   _trackPhotoJudging(pending) {
@@ -9036,7 +9036,7 @@ Page({
       && this._kit() === kit && game.data.state === state && !game.data.acting && !game.data.unknown;
     (kit.recordOnly ? Promise.resolve() : this._ensurePhotoConsent(current)).then(() => {   // 只记录站不调模型,不要单独同意(#866)
       if (current()) this._trackPhotoJudging(game.action(photoSubmitAction(kit), { imageUrl: url }));
-    }).catch(error => { if (current()) { cyToast(error.message); this._notifyPhotoFail('submit'); } });
+    }).catch(error => { if (current()) { const declined = error && error.code === 'CONSENT_DECLINED'; if (!declined) cyToast(error.message); this._notifyPhotoFail(declined ? 'consent' : 'submit'); } });
   },
 
   _ensurePhotoConsent(current) {
@@ -9068,22 +9068,22 @@ Page({
     const action = detail.action;
     const kit = this._kit();
     // 提交确定失败(非 unknown)时通过 failureSeq 解锁对应玩法组件的防重提交锁
-    const retryableSubmit = (action === 'SUBMIT_QA' && kit.type === 'qa' && !kit.finished && !kit.passed)
-      || (action === 'CHOOSE' && kit.type === 'branch' && kit.feedback)
-      || (action === 'SUBMIT_HANGMAN' && kit.type === 'hangman' && !kit.solved)
-      || (action === 'SUBMIT_SORT' && kit.type === 'sort' && !kit.finished && !kit.passed)
-      || (action === 'SUBMIT_MATCH' && kit.type === 'match' && !kit.passed)
-      || (action === 'SUBMIT_CLASSIFY' && kit.type === 'classify' && !kit.passed)
-      || (action === 'SUBMIT_ESTIMATE' && kit.type === 'estimate' && !kit.submitted)
-      || (action === 'SUBMIT_PRICE_PAIR' && kit.type === 'pricepair' && !kit.finished && !kit.passed)
-      || ((action === 'SUBMIT_PREDICT' || action === 'SKIP_CLOSED_PREDICT') && kit.type === 'predict' && !kit.myOptionKey && !kit.skipped)
-      || (action === 'SUBMIT_HIDDEN_OBJECT' && kit.type === 'hidden')
-      || (action === 'DRAW' && kit.type === 'random')
-      || (action === 'SUBMIT_MIXER' && kit.type === 'mixer' && !kit.finished && !kit.passed)
-      || (action === 'SUBMIT_NOTE' && kit.type === 'note' && !kit.done);
+    const retryableSubmit = retryableKitSubmit(action, kit);   // 表在 playkit-view.js(断网门禁共用同一张)
+    /* 真机 z49 Q107d(消失的她 st3 连线):断网点「确认连线」→ 请求失败 → advanced-game 记成「结果未知、原请求可重发」,
+       这里原先只在「确定失败」(非 unknown)时放开玩法卡,于是卡一直「提交中…」;联网后自动重发只试一次,
+       Android 刚联网那一下常常还没通,再失败就没人管了,再点也被 game.action 的 unknown 锁静默丢掉。
+       现在:断网时不发(_submitPlayKitAction 门禁),直接放开按钮,离线条照常提示;
+       答案没送到(NOT_DELIVERED)也放开按钮,玩家再点走 game.retryKitAction —— 同一份答案原样重发同一幂等键,
+       改了答案按原期望版本发新的一条,服务端按键回放 / 按版本回 409,都不会记两次;
+       本地锁解开(LOCK_RELEASED,含 120 秒到期)同样放开;请求永远不回由 advanced-game 20 秒兜底按结果未知处理。
+       仍在核对原结果(unknown 且不可重发)时不放开,免得结果未明时换答案再交。 */
+
+
+
+
     if (retryableSubmit && (detail.sessionId == null || String(detail.sessionId) === String(kit.sessionId))) {
       const game = this.selectComponent('#advancedGame');
-      if (game && !game.data.unknown) this.setData({ 'playKit.kit.failureSeq': (kit.failureSeq || 0) + 1 });
+      const why = detail.reason; if (game && (!game.data.unknown || game.data.originalRetryable || why === 'OFFLINE')) this.setData({ 'playKit.kit.failureSeq': (kit.failureSeq || 0) + 1 }); if (why === 'NOT_DELIVERED') cyToast('答案还没送到，请再交一次');
       // 1219 R6:留言回 400「这一句已经留下了」时本地视图是旧的(服务端开局认领了上次那句)—— 回读一次,done 到了卡就摆通过
       if (action === 'SUBMIT_NOTE' && game && !game.data.unknown && typeof game.refreshState === 'function') game.refreshState();
     }
@@ -9231,7 +9231,10 @@ Page({
         const owned = consentCurrent();
         settle();
         if (operation.isAborted()) return;
-        operation.finish(); if (owned) fail(error.message);
+        operation.finish();
+        // 业主 1221:拒绝照片识别不是「上传失败」—— 屏上说清楚并给「不拍照，继续」(服务端审核站收 textConfirmed 照常完成)
+        if (owned && error && error.code === 'CONSENT_DECLINED' && kitNow && kitNow.type === 'photocheck') this._notifyPhotoFail('consent');
+        else if (owned) fail(error.message);
       });
     } else upload();
   },
@@ -9620,7 +9623,7 @@ Page({
       if (!res || !(res.code == 200 || res.code == '200')) { finish(); return; }
       // 没配结局的路线也给同一张「本局完成」卡(标题取主题名,档案取本局走过的站),不是只有故事路线才有
       const ending = d && d.title ? d : { code: '', title: this.data.topicName || '本局完成', summary: '' };
-      this._lifeEndingMeta = { title: d && d.title ? String(d.title) : '', summary: ending.summary ? String(ending.summary) : '', code: d && d.code ? String(d.code) : '' };
+      this._lifeEndingMeta = { title: d && d.title ? String(d.title) : '', summary: ending.summary ? String(ending.summary) : '', code: d && d.code ? String(d.code) : '' }; if (this.setData) this.setData({ finishEnding: d && d.title ? { title: String(d.title) } : null }); // review-1221 P2-4:完成面板写出这局走到的结局
       const archive = lifeArchive.fromServer(d && d.archive, this.data.nodes);
       const card = () => { if (xmasPlay.isXmas(this._look)) { finish(); return; } if (isCurrent()) this._showEnding({ show: true, real: true, idx: 0, list: [{ code: ending.code, title: ending.title, summary: ending.summary || '' }],
         archive, hasArchive: !lifeArchive.isEmpty(archive) }); };
@@ -9628,12 +9631,12 @@ Page({
       // 局已结束时服务端回的是归档结果,结局章在 story.chapter 里(进行中的局才在顶层):两处都认,
       // 否则通关后结局章(连同作者配的结尾音乐)永远不播,只剩摘要卡。
       const ch = d && (d.chapter || (d.story && d.story.chapter));
-      if (ch && Array.isArray(ch.blocks) && (ch.blocks.length || ch.videoUrl || ch.audioUrl)) {
+      if (!(this._finSeen && this._finSeen()) && ch && Array.isArray(ch.blocks) && (ch.blocks.length || ch.videoUrl || ch.audioUrl)) {
         this._playEndingChapter({ id: ch.id, chapterId: ch.id, name: ch.name, blocks: ch.blocks,
           atmospherePreset: ch.atmospherePreset, audioUrl: ch.audioUrl, videoUrl: ch.videoUrl, videoPosterUrl: ch.videoPosterUrl }, card, isCurrent);
         return;
       }
-      card();
+      if (this._finSeen && this._finSeen()) finish(); else card(); // review-1221 P1-6:这一局的结局看过了,「查看记录」直接到完成面板,不再重放结局章 / 结局卡
     }).catch(finish);
   },
   /** 把一章结局章当故事流播;章末「继续」时收起它并走 after(出结局卡) */
@@ -9753,7 +9756,7 @@ Page({
       this.buildReview(); this._startRouteCard();
       // L01-029:连线缩略图只在看得见时画 —— 路线卡没开(点不够 / 预览)或生活圈层在上;路线卡失败时由它的 fail 补画
       if (!(this.data.routeCard || {}).on || (this.data.newLifeOS || {}).show) this.paintRouteThumb();
-      this._fbRunFinish(); if (!this._openFinale(isShopDay)) this._openMedalScreen();   /* r17-L22 route_finish 按局号幂等 */ // g20:通关过场本身就是那一张通关卡,不再在它下面再垫一层勋章页;B:轨迹回顾层(渐进描线 + 成就气泡 + 用时/距离);v13 整个主题走完时盖上通关勋章页
+      this._fbRunFinish(); /* r17-L22 route_finish 按局号幂等 */ if (this._finSeen && this._finSeen()) { /* review-1221 P1-6 回看不重放 */ } else if (!this._openFinale(isShopDay)) this._openMedalScreen(); if (this._markFinSeen) this._markFinSeen(); // g20:通关过场本身就是那一张通关卡,不再在它下面再垫一层勋章页;B:轨迹回顾层(渐进描线 + 成就气泡 + 用时/距离);v13 整个主题走完时盖上通关勋章页
     });
     this.loadMilestone(); this.loadStageEnd(); // BL-186 本章结算与里程碑并列读,不挡完成页
     if (!this.data.allDone) { this.loadSessionStats(); this.loadHudCharacter(); } // 文档二 L5:章节结算的本局成绩名次与 RPG 小结
@@ -10107,7 +10110,7 @@ Page({
       if (!isCurrent()) return;
       const d = res && (res.code == 200 || res.code == '200') ? res.data : null;
       const changed = d && Array.isArray(d.changed)
-        ? d.changed.filter((text) => typeof text === 'string' && text.trim() !== '') : [];
+        ? Array.from(new Set(d.changed.filter((text) => typeof text === 'string' && text.trim() !== ''))) : [];   // 真机 Q107c:按句子本身作 wx:key,去重
       const open = d && typeof d.open === 'string' ? d.open.trim() : '';
       if (!changed.length && !open) return;
       this.setData({ stageEnd: { changed, open } });
@@ -10261,16 +10264,16 @@ Page({
     if (this.data.isPreview || this.data.isMock) return;
     const artwork = this._captureFinishArtwork('_route');
     const current = () => this._isFinishArtworkCurrent(artwork);
-    const model = this._routeCardModel('');
-    this._routeCardFile = '';
-    const points = routeCardMap.includePoints(model.route);
-    if (points.length < 2) { this.setData({ routeCard: { on: false, ready: false } }); return; }
-    const st = routeCardMap.styleFor(this._look);
     const fail = () => {
       if (!current()) return;
       this.setData({ routeCard: { on: true, ready: false, error: true } });
       if (!this.data.finishSnap) this.paintRouteThumb();   // L01-029 失败兜底的连线图到这时才画
     };
+    this._routeCardFile = '';
+    rcKit().then(() => { if (!current()) return; const model = this._routeCardModel('');
+    const points = routeCardMap.includePoints(model.route);
+    if (points.length < 2) { this.setData({ routeCard: { on: false, ready: false } }); return; }
+    const st = routeCardMap.styleFor(this._look);
     // 真实底图优先；SDK 快照失败时由已有 finishSnap 连线图接住，不冒充地图快照成功。
     this._routeMapWait = null;
     this.setData({ routeCard: { on: true, ready: false }, finishSnapError: false,
@@ -10321,7 +10324,7 @@ Page({
           base.src = snapPath;
         });
       }).catch(fail);
-    });
+    }); }, fail);
   },
   onRouteMapUpdated() { const w = this._routeMapWait; this._routeMapWait = null; if (w) w(); },
   _routeCardPath(cb) {
@@ -10704,7 +10707,7 @@ Page({
     const sec = this._runElapsedSeconds();
     const meta = this._topicMeta || {}, story = (this._look || {}).story || {}, pe = this.data.previewEnding || {}, end = (pe.list || [])[pe.idx || 0] || (this._previewEndings || [])[0] || {};
     const flip = chapterFlip.buildFinale({
-      topicId: this.data.topicId, city: meta.city, km: meta.totalMileage, minutes: sec / 60,
+      topicId: this.data.topicId, city: meta.city, km: this.data.reviewDistance || meta.totalMileage, /* review-1221 P2-3:与完成面板同一个距离 */ minutes: sec / 60,
       right: Math.max(this._right || 0, this._firstTryCount()), ending:   /* routes16 五轮:「一次答对」见 play-fly _firstTryCount */ end.title || end.name, take: story.keep, mark: story.mark,
       cards: this.data.chapterCards, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName,
       doneCount: this.data.doneCount, elapsed: sec > 0 ? formatElapsed(sec) : '', score: this.data.finishScore,

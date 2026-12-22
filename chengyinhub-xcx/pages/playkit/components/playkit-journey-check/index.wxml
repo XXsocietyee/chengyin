@@ -47,9 +47,9 @@
     <view class="jc__out" aria-live="polite">
       <!-- 题面:加值逐条给玩家看见(held = 这条现在算不算数) -->
       <block wx:if="{{!receipt}}">
-        <view class="jc__mods" wx:if="{{mods.length}}">
+        <view class="jc__mods" wx:if="{{modRows.length}}">
           <view class="jc__mods-k">加值</view>
-          <view class="jc__mod {{item.held ? 'is-held' : ''}}" wx:for="{{mods}}" wx:key="index">
+          <view class="jc__mod {{item.held ? 'is-held' : ''}}" wx:for="{{modRows}}" wx:key="_k">
             <text class="jc__mod-l">{{item.label || '条件'}}</text>
             <text class="jc__mod-v">{{item.held ? '' : '未生效 '}}{{item.value > 0 ? '+' : ''}}{{item.value}}</text>
           </view>
@@ -68,11 +68,11 @@
           <text class="jc__die jc__total-n">{{receipt.total}}</text>
           <text class="jc__nat {{receipt.nat === 'CRIT' ? 'is-gold' : ''}}" wx:if="{{natTag}}">{{natTag}}</text>
           <!-- 文档二 L5 p-check:检定明细就是这一行(骰子 / 属性 / 条件修正 / 交易 / 动量),只画一次 -->
-          <view class="jc__line" wx:if="{{landed && receipt.breakdownRows.length}}" aria-label="检定明细"><block wx:for="{{lineRows}}" wx:key="index"><text>{{item.head}}</text><text class="jc__b">{{item.value}}</text></block> = <text class="jc__b">{{receipt.total}}</text>{{cmp}}DC <text class="jc__b">{{receipt.dc}}</text></view>
+          <view class="jc__line" wx:if="{{landed && receipt.breakdownRows.length}}" aria-label="检定明细"><block wx:for="{{lineRows}}" wx:key="k"><text>{{item.head}}</text><text class="jc__b">{{item.value}}</text></block> = <text class="jc__b">{{receipt.total}}</text>{{cmp}}DC <text class="jc__b">{{receipt.dc}}</text></view>
           <view class="jc__line" wx:else>{{receipt.dice.length === 2 ? '两颗取 ' + receipt.kept + ' · ' : ''}}达成值 <text class="jc__b">{{receipt.total}}</text>{{cmp}}DC <text class="jc__b">{{receipt.dc}}</text></view>
           <view class="jc__verdict {{receipt.success ? 'jc__verdict--ok' : 'jc__verdict--no'}}" aria-label="{{receipt.success ? '过线了' : '没过线'}}，{{verdictLine}}">{{verdictLine}}</view>
-          <view class="jc__mods" wx:if="{{!receipt.breakdownRows.length && receipt.mods.length}}">
-            <view class="jc__mod {{item.applied ? 'is-held' : ''}}" wx:for="{{receipt.mods}}" wx:key="index">
+          <view class="jc__mods" wx:if="{{!receipt.breakdownRows.length && receiptMods.length}}">
+            <view class="jc__mod {{item.applied ? 'is-held' : ''}}" wx:for="{{receiptMods}}" wx:key="_k">
               <text class="jc__mod-l">{{item.label || '条件'}}</text>
               <text class="jc__mod-v">{{item.applied ? '' : '未生效 '}}{{item.value > 0 ? '+' : ''}}{{item.value}}</text>
             </view>

@@ -73,6 +73,8 @@ function buildDepartNotes(info, extra) {
   const includes = (x.includes || []).filter((t) => /个章节$|个节点$|个玩法$|^语音导览/.test(t))
   if (includes.length) out.push('含 ' + includes.join('、'))
   // 城市定向可暂停,下次从暂停处接着玩(play 页 _restoreRunSession);自由探索没有一局的概念
+  // review-1221 P2-7:开局距离规则出发前就说(与 play 端 arrival-radius 开局 300 米、play-start.freeStart 同口径),不等被拦才知道
+  if (Number(d.productType) !== 2 && !require('../../../utils/location/play-start.js').freeStart(d.id)) out.push('需在第 1 站 300 米内开局')
   if (Number(d.productType) !== 2) out.push('中途可暂停，下次接着玩')
   if (d.finishMedalName || d.finishMedalImg) out.push('通关得勋章「' + (d.finishMedalName || (d.name ? d.name + ' · 通关' : '通关纪念')) + '」')
   if (d.completeRewardCouponId) out.push('通关后可领一张优惠券')

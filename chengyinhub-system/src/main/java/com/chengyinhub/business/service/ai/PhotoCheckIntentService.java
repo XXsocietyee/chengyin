@@ -123,6 +123,27 @@ public class PhotoCheckIntentService {
         return independent.execute(status -> read(memberId, intentId, requestFingerprint));
     }
 
+    /** 悬空多久算「卡住」(秒)。 */
+    public static final int STALE_SECONDS = 60;
+    /** 降级结果的原因文案(玩家可见的那句走玩法自己的提示,这里只留存档)。 */
+    static final String STALE_REASON = "照片审核超时，已按本站规则处理";
+
+    /**
+     * 业主 1221(review backend #2):原意图停在 IN_FLIGHT(执行中被重启 / 恢复闸打断)或 UNKNOWN(调用结果不明),
+     * 同一把钥匙每次重试都只能回「待确认」,这一站在这台手机上永远过不去。超过 {@link #STALE_SECONDS} 秒仍悬空,
+     * 就把它记成降级结果(不再调用模型、不重发、不再占额度),玩法按作者配的 fallback 结算 ——
+     * 与正常的超时降级同一条路。60 秒内(可能仍在执行)不碰;其它状态原样返回。
+     */
+    public PhotoCheckIntentView resolveStale(Long memberId, Long intentId, String requestFingerprint) {
+        return independent.execute(status -> {
+            PhotoCheckIntentRow row = owned(memberId, intentId, requestFingerprint);
+            if ("IN_FLIGHT".equals(row.getState()) || "UNKNOWN".equals(row.getState())) {
+                mapper.degradeStale(intentId, memberId, requestFingerprint, STALE_SECONDS, STALE_REASON);
+            }
+            return read(memberId, intentId, requestFingerprint);
+        });
+    }
+
     /** No nonce allocation, permission mutation, quota or provider call on reads. */
     public PhotoCheckIntentView read(Long memberId, Long intentId, String requestFingerprint) {
         return view(owned(memberId, intentId, requestFingerprint));

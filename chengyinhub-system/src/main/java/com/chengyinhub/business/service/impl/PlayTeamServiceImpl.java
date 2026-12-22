@@ -292,6 +292,10 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
         PlayTeam team = requireTeam(teamId, true);
         PlayTeamMember membership = teamMapper.selectActiveMember(teamId, memberId);
         if (membership == null) throw new IllegalStateException("你不在该队伍中");
+        // review-1221 #14:已开赛(status=2)的队伍退队 / 移交 / 释放名额的 SQL 都只认 0、1,以前落到「请刷新后重试」,重试永远不成
+        if (Integer.valueOf(PlayTeam.STATUS_STARTED).equals(team.getStatus())) {
+            throw new TeamRejection("TEAM_IN_PROGRESS", "队伍已经开始游戏，进行中不能退队");
+        }
         int activeCount = teamMapper.countActiveMembers(teamId);
         if (activeCount <= 1) {
             if (teamMapper.markMemberStatus(teamId, memberId,
