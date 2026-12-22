@@ -73,7 +73,7 @@
     <update id="anonymizeMember">
         update ums_member
         set phone = null, password = null, name = null, wechat = null, nickname = '已注销用户', avatar = null,
-            wx_open_id = null, app_open_id = null, union_id = null, apple_id = null, mark = null, case_pics = null,
+            wx_open_id = null, union_id = null, apple_id = null, mark = null, case_pics = null,
             case_introducton = null, website = null, work_address = null, introduction = null,
             deregister_status = 'COMPLETED', del_flag = 2, update_time = now()
         where id = #{memberId}

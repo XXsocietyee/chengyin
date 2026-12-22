@@ -34,9 +34,7 @@ function bindWxPhone(app, detail, done) {
         const phone = boundPhoneFromResponse(res);
         if (phone) { done({ ok: true, phone: phone }); return; }
       }
-      const failed = { ok: false, msg: (res && res.msg) || '获取手机号失败' };
-      if (res && res.linkTicket) failed.link = res; // 号码已有账号,可切换(utils/account-link.js)
-      done(failed);
+      done({ ok: false, msg: (res && res.msg) || '获取手机号失败' });
     },
     fail() { done({ ok: false, msg: '网络错误，请重试' }); },
   });

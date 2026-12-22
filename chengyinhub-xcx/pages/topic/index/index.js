@@ -65,8 +65,7 @@ const topicStoryCopy = require('../utils/topic-story-copy.js');
 const stylizedCovers = require('../utils/topic-stylized-covers.js');
 const reviewView = require('../utils/review-view.js');
 const { checkoutView, playerText } = require('../utils/checkout-view.js');
-const checkoutProfile = require('../utils/checkout-profile.js'); const { offerAccountSwitch } = require('../../../utils/account-link.js');
-const wxPhoneBind = require('../utils/wx-phone-bind.js'); // 1122:结算层内补姓名/手机号
+const checkoutProfile = require('../utils/checkout-profile.js'); const wxPhoneBind = require('../utils/wx-phone-bind.js'); // 1122:结算层内补姓名/手机号
 const analytics = require('../../../utils/analytics.js');
 const { giftProductId } = require('../utils/gift-entry.js');
 const money = require('../../../utils/money-format.js');
@@ -2171,7 +2170,7 @@ Page({
       const wasBusy = !!(that._profileUi && that._profileUi.phoneBusy);
       that._phoneBinding = false;
       if (that._unloaded) return;
-      if (!r.ok) { if (wasBusy) that._renderCheckoutProfile({ phoneBusy: false }); if (!offerAccountSwitch(app, r.link, '/pages/topic/index/index?id=' + ((that.data.info && that.data.info.id) || that.data.id))) toast(r.msg); return; }
+      if (!r.ok) { if (wasBusy) that._renderCheckoutProfile({ phoneBusy: false }); toast(r.msg); return; }
       that._profileFilledInSheet = true;
       that._fillCheckoutProfile(function () {
         that._renderCheckoutProfile({ phoneBusy: false, phoneAlert: false });

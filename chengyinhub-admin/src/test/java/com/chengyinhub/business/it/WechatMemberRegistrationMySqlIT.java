@@ -184,8 +184,6 @@ class WechatMemberRegistrationMySqlIT {
                     () -> service.updateUmsMember(collision)).getMessage());
             assertNull(jdbc.queryForObject("SELECT wx_open_id FROM ums_member WHERE id=?", String.class, blanks.get(3)));
 
-            verifyPhoneLinking(jdbc, mapper, service, new DataSourceTransactionManager(ds));
-
             // A same-name index on another expression must fail before and after reruns.
             jdbc.execute("ALTER TABLE ums_member DROP INDEX uk_ums_member_wx_open_id_nonblank");
             jdbc.execute("CREATE UNIQUE INDEX uk_ums_member_wx_open_id_nonblank ON ums_member ((NULLIF(app_open_id,'')))");
@@ -216,80 +214,9 @@ class WechatMemberRegistrationMySqlIT {
             pool.shutdownNow();
             assertTrue(pool.awaitTermination(20, TimeUnit.SECONDS));
             // The initial empty-schema guard makes these exact fixture tables task-owned.
-            jdbc.execute("DROP TABLE IF EXISTS topic_route_session");
-            jdbc.execute("DROP TABLE IF EXISTS game_runtime_session");
-            jdbc.execute("DROP TABLE IF EXISTS biz_event_log");
             jdbc.execute("DROP TABLE IF EXISTS ums_member_points_detail");
             jdbc.execute("DROP TABLE IF EXISTS ums_member");
         }
-    }
-
-    /** 手机号认回同一账号:空账号并入有内容的那个;两边都有内容、或两套微信身份时一行都不改。 */
-    private void verifyPhoneLinking(JdbcTemplate jdbc, UmsMemberMapper mapper, UmsMemberServiceImpl service,
-                                    DataSourceTransactionManager manager) {
-        jdbc.execute("CREATE TABLE topic_route_session(id BIGINT PRIMARY KEY AUTO_INCREMENT, member_id BIGINT) ENGINE=InnoDB");
-        jdbc.execute("CREATE TABLE game_runtime_session(id BIGINT PRIMARY KEY AUTO_INCREMENT, owner_type INT, owner_id BIGINT) ENGINE=InnoDB");
-        jdbc.execute("CREATE TABLE biz_event_log(id BIGINT PRIMARY KEY AUTO_INCREMENT, member_id BIGINT) ENGINE=InnoDB");
-        var link = new com.chengyinhub.business.service.MemberLinkService(mapper, service,
-                mock(IAppSessionRegistryService.class), jdbc);
-        var tx = new org.springframework.transaction.support.TransactionTemplate(manager);
-        tx.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_READ_COMMITTED);
-        var bound = com.chengyinhub.business.service.MemberLinkService.Outcome.BOUND;
-
-        // 当前账号有记录,号码在一个空账号上:空账号并过来,身份跟着走
-        Long active = member(service, "mini-1", null, "");
-        jdbc.update("INSERT INTO topic_route_session(member_id) VALUES(?)", active);
-        Long spare = member(service, null, "app-1", "13900000001");
-        jdbc.update("INSERT INTO biz_event_log(member_id) VALUES(?)", spare);
-        assertEquals(bound, tx.execute(s -> link.bindVerifiedPhone(active, "13900000001")).outcome());
-        assertEquals("13900000001|mini-1|app-1", identities(jdbc, active));
-        assertEquals(2, jdbc.queryForObject("SELECT del_flag FROM ums_member WHERE id=?", Integer.class, spare));
-        assertEquals("||", identities(jdbc, spare));
-
-        // 当前是空账号,号码在有记录的账号上:先问,确认后切过去
-        Long fresh = member(service, "mini-2", null, "");
-        Long original = member(service, null, "app-2", "13900000002");
-        jdbc.update("INSERT INTO game_runtime_session(owner_type,owner_id) VALUES(1,?)", original);
-        var offer = tx.execute(s -> link.bindVerifiedPhone(fresh, "13900000002"));
-        assertEquals(com.chengyinhub.business.service.MemberLinkService.Outcome.SWITCH_AVAILABLE, offer.outcome());
-        assertEquals(original, offer.otherMemberId());
-        assertEquals("|mini-2|", identities(jdbc, fresh), "确认前不改");
-        assertThrows(ServiceException.class, () -> tx.executeWithoutResult(s -> link.switchTo(fresh, active, "13900000002")));
-        tx.executeWithoutResult(s -> link.switchTo(fresh, original, "13900000002"));
-        assertEquals("13900000002|mini-2|app-2", identities(jdbc, original));
-
-        // 确认前当前账号有了记录:拒绝,不丢数据
-        Long late = member(service, "mini-3", null, "");
-        Long owner = member(service, null, "app-3", "13900000003");
-        jdbc.update("INSERT INTO topic_route_session(member_id) VALUES(?),(?)", owner, late);
-        assertEquals(com.chengyinhub.business.service.MemberLinkService.Outcome.BOTH_IN_USE,
-                tx.execute(s -> link.bindVerifiedPhone(late, "13900000003")).outcome());
-        assertThrows(ServiceException.class, () -> tx.executeWithoutResult(s -> link.switchTo(late, owner, "13900000003")));
-        assertEquals("|mini-3|", identities(jdbc, late));
-
-        // 两个不同的微信共用一个号:不合并
-        Long other = member(service, "mini-4", null, "13900000004");
-        Long mine = member(service, "mini-5", null, "");
-        assertEquals(com.chengyinhub.business.service.MemberLinkService.Outcome.CONFLICT,
-                tx.execute(s -> link.bindVerifiedPhone(mine, "13900000004")).outcome());
-        assertEquals("13900000004|mini-4|", identities(jdbc, other));
-    }
-
-    private static Long member(UmsMemberServiceImpl service, String mini, String app, String phone) {
-        UmsMember member = new UmsMember();
-        member.setWxOpenId(mini);
-        member.setAppOpenId(app);
-        member.setPhone(phone);
-        member.setUserType(1L);
-        member.setStatus(1L);
-        member.setDelFlag(0);
-        service.insertUmsMember(member);
-        return member.getId();
-    }
-
-    private static String identities(JdbcTemplate jdbc, Long id) {
-        return jdbc.queryForObject("SELECT CONCAT(IFNULL(phone,''),'|',IFNULL(wx_open_id,''),'|',IFNULL(app_open_id,''))"
-                + " FROM ums_member WHERE id=?", String.class, id);
     }
 
     private boolean bind(UmsMemberMapper mapper, Long id, String openid, CountDownLatch start) throws Exception {
