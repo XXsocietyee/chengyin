@@ -955,10 +955,10 @@ Page({
     if (code && facts.quoteState === 'loading') { setTimeout(() => this._applyNewcomer(code, price, seq, carried), 300); return; }
     this._newcomerBusy = false;
     this.setData({ 'checkout.promoLoading': false });
-    const cur = this.data.checkout || {};
+    const cur = Object.assign({}, this.data.checkout);
     if (carried && !cur.promoCode) this.setData({ 'checkout.promoCode': code }); // 玩家自己输的码:套不上也留在框里
     const pay = facts.quoteState === 'ready' && facts.quote ? Number(facts.quote.payAmount) : NaN;
-    if (!code || (cur.promoCode && !carried) || cur.promoApplied || this._selfPlaySubmitting || !(pay > (Number(price) || 0))) return;   // 玩家已经自己输了码 / 已在下单:不覆盖
+    if (!code || cur.promoCode || cur.promoApplied || this._selfPlaySubmitting || !(pay > (Number(price) || 0))) return;   // 玩家已经自己输了码 / 已在下单:不覆盖
     this.setData({ 'checkout.promoCode': code }, () => this.onCheckoutPromoApply());
   },
 

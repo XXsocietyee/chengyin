@@ -13,7 +13,8 @@ const nicknameCheck = require('./nickname-check.js');
 const { safeUserMessage } = require('../../utils/transport/safe-user-message.js');
 const profileReview = require('./shared/utils/profile-review.js');
 const identitySync = require('../../utils/identity-sync.js');
-const { offerAccountLink, isJoining, clearJoining } = require('./shared/utils/account-link.js');
+const { offerAccountLink } = require('./shared/utils/account-link.js');
+const { isJoining, clearJoining } = require('./shared/utils/account-link-joining.js');
 const { avatarSrc } = identitySync;
 
 // 输入停顿多久再问后端:太短每个字都打一枪,太长用户等不到反馈。

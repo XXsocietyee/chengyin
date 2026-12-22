@@ -1,7 +1,8 @@
 // 绑定手机号遇到「号码已有账号」:同意 → 短信 → 合并。只走现有确认框,任何一步取消都不改会话。
 const { test, beforeEach } = require('node:test')
 const assert = require('node:assert/strict')
-const { offerAccountLink, isJoining, clearJoining } = require('../../pages/topic/shared/utils/account-link.js')
+const { offerAccountLink } = require('../../pages/topic/shared/utils/account-link.js')
+const { isJoining, clearJoining } = require('../../pages/topic/shared/utils/account-link-joining.js')
 const { bindWxPhone } = require('../../pages/topic/utils/wx-phone-bind.js')
 
 const PHONE = '13800138001'
@@ -275,8 +276,10 @@ test('弹窗宿主:联系客服只回调、不关弹窗;没传 onContact 的旧�
 })
 
 test('两份副本逐字相同', () => {
-  const read = (p) => require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages', p, 'shared/utils/account-link.js'), 'utf8')
-  assert.equal(read('topic'), read('gerenziliao'))
+  for (const name of ['account-link.js', 'account-link-joining.js']) {
+    const read = (p) => require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages', p, 'shared/utils', name), 'utf8')
+    assert.equal(read('topic'), read('gerenziliao'))
+  }
 })
 
 test('途中换了登录:回包作废,不写会话', () => {

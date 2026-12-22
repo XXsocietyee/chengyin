@@ -4,38 +4,16 @@
 // 只用现有确认框,不加新页面;不显示另一个账号的昵称、头像或内容——它可能属于陌生人。
 const modal = require('../../../../utils/modal.js');
 const loading = require('../../../../utils/loading.js');
+const { currentUser, markJoining } = require('./account-link-joining.js');
 
 const REVIEW = 'ACCOUNT_LINK_REVIEW_REQUIRED';
 // 要客服处理的几种情况只有一套标题和文案:不能让人从提示里看出另一个账号的状态
 const SUPPORT_CODES = [REVIEW, 'ACCOUNT_LINK_IDENTIFIER_CONFLICT', 'ACCOUNT_LINK_ACCOUNT_UNAVAILABLE'];
 const SUPPORT_TITLE = '这个号码需要客服处理';
-const JOINING_MS = 30 * 24 * 60 * 60 * 1000; // 与服务端客服申请的有效期一致
 const OFFLINE = '网络错误，请重试';
 
 function maskPhone(phone) {
   return phone.slice(0, 3) + '****' + phone.slice(-4);
-}
-
-function currentUser(app) {
-  return String((app.getUserID && app.getUserID()) || '');
-}
-
-// 点过「联系客服」的时间,按会员号存,只存时间、不存号码;资料页据此显示「合并处理中」
-function joiningKey(id) { return 'accountLinkJoining_v1_' + id; }
-
-function isJoining(app) {
-  const id = currentUser(app);
-  if (!id) return false;
-  try {
-    const age = Date.now() - Number(wx.getStorageSync(joiningKey(id)) || 0);
-    return age >= 0 && age < JOINING_MS;
-  } catch (e) { return false; }
-}
-
-function clearJoining(app) {
-  const id = currentUser(app);
-  if (!id) return;
-  try { if (wx.getStorageSync(joiningKey(id))) wx.removeStorageSync(joiningKey(id)); } catch (e) { /* 清不掉也会在 30 天后失效 */ }
 }
 
 /**
@@ -131,10 +109,7 @@ function offerAccountLink(app, res, done, opts) {
     const text = open ? '合并交给客服，两边都会保留。' : '请联系客服处理，现在还没有任何改动。';
     const options = {
       title: SUPPORT_TITLE, contact: true,
-      onContact: () => {
-        if (!open || stale()) return;
-        try { wx.setStorageSync(joiningKey(owner), Date.now()); } catch (e) { /* 存不下只影响资料页那一行 */ }
-      },
+      onContact: () => { if (open && !stale()) markJoining(app); },
     };
     if (open && paying) {
       ask(Object.assign(options, { content: '先付款，' + text, confirmText: '继续支付', cancelText: '取消' }),
@@ -156,4 +131,4 @@ function offerAccountLink(app, res, done, opts) {
   return true;
 }
 
-module.exports = { offerAccountLink, isJoining, clearJoining };
+module.exports = { offerAccountLink };

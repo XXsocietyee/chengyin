@@ -54,6 +54,7 @@ function loadPage() {
       // 2026-10-27 L08 G-5:资料保存成功广播身份变化(纯内存模块,用真身)
       if (request === '../../utils/identity-sync.js') return require('../../utils/identity-sync.js')
       if (request === './shared/utils/account-link.js') return require('../../pages/gerenziliao/shared/utils/account-link.js')
+      if (request === './shared/utils/account-link-joining.js') return require('../../pages/gerenziliao/shared/utils/account-link-joining.js')
       throw new Error(`unexpected require: ${request}`)
     },
     wx: {
