@@ -23,7 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 主题详情批量读取的等价与条数闸。
  *
  * <p>golden JSON 是用<b>改动前</b>(origin/master 8026a0c9)的 topicInfo 在同一份夹具上录下来的,
- * 改动后必须逐字节相同。重录:-Dtopicinfo.golden.write=true(只应在旧实现上做)。
+ * 改动后必须逐字节相同。2026-12-22 只补了 master 后来新增的三个字段(platformPassCovered / platformPassIncluded /
+ * contactlessStart,来自 #505、#507、#509),其余逐项比对未变。重录:-Dtopicinfo.golden.write=true(只应在旧实现上做)。
  */
 class TopicInfoReadEquivalenceTest {
 
