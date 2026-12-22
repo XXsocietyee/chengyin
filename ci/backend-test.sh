@@ -204,14 +204,14 @@ MYBATIS_ITS=(
   # 2026-12-22 隐私政策/用户协议按客户端展示版本:交付配置下小程序原调用不变、两端各自版本互不重问、
   #   一端撤回两端生效、未知版本拒绝且零写入、漫游门禁随 accepted-versions、并发同基线只成一条。
   ConsentVersionPerClientMySqlIT
-  # BE-13 交付元数据:真 mapper XML 读 cms_topic_template_meta / 章节投入 / topic_sale_snapshot,
-  #   并证明商家节点数据层可见性闸仍把未审节点挡在公开交付摘要之外。不点名 = CI 永远跑不到这条边界。
-  TopicDeliveryMetadataMySqlIT
   # 2026-12-22 backend-1222 U3 美国自玩路线:建题→选国家→专业版发布→立项审(同事务提开售审)→开售审→SELLING,
   #   通行证会员 0 元单立即完成、能开局读全章、恰一条领取;无通行证被拒不留半单;无自有俱乐部 / 站点出国 / 日期 的拒绝点。
   UsRoutePassSaleMySqlIT
   # 2026-12-22 #506 美国路线发布:未选国家报 NODE_COUNTRY_REQUIRED → 选 US → 专业版发布快照 → 公开列表 → 首站围栏;坐标原文逐字节不变。
   UsRoutePublicationMySqlIT
+  # BE-13 交付元数据:真 mapper XML 读 cms_topic_template_meta / 章节投入 / topic_sale_snapshot,
+  #   并证明商家节点数据层可见性闸仍把未审节点挡在公开交付摘要之外。不点名 = CI 永远跑不到这条边界。
+  TopicDeliveryMetadataMySqlIT
 )
 IFS=, ; IT_LIST="${MYBATIS_ITS[*]}" ; unset IFS
 # ⚠️ 必须带 -am:上面那句 `mvn clean test` 不 install 兄弟模块,
