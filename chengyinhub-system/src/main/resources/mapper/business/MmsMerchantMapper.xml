@@ -155,7 +155,7 @@
         for update
     </select>
 
-    <select id="countMmsMerchantRowsByMemberIdForUpdate" parameterType="Long" resultType="int">
+    <select id="countMmsMerchantRowsByMemberIdForUpdate" parameterType="Long" resultType="int" useCache="false" flushCache="true">
         select count(*)
         from mms_merchant
         where member_id = #{id}
@@ -173,7 +173,7 @@
         <include refid="merchantIdentityRows"/>
     </select>
 
-    <select id="countMerchantIdentityRowsByMemberIdForUpdate" parameterType="Long" resultType="int">
+    <select id="countMerchantIdentityRowsByMemberIdForUpdate" parameterType="Long" resultType="int" useCache="false" flushCache="true">
         <include refid="merchantIdentityRows"/>
         for update
     </select>
