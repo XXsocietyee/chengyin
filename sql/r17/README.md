@@ -55,6 +55,21 @@
 
 第 1 节的索引、表和配置都留着,旧 jar 不受影响。`account_media_erasure` 里还有等待中的行时不要删表:队列一删,剩下的照片文件就找不到了。再次上新 jar 并健康之后,重跑 8 和 8a。
 
+### 收到「Apple 令牌撤销失败」告警时
+
+账号注销后,系统每晚向 Apple 撤销登录令牌一次。连续 10 次不成功就告警,`ums_member_apple_token` 那一行变成 `FAILED`,不再自动重试;`apple_sub` 和加密令牌会留着,因为撤销还要用。处理:
+
+1. 看 `last_revoke_error`,先把原因修好。`not_configured` 表示服务器上没有配置 Apple 密钥。
+2. 把这一行改回等待重试,下一晚会再撤销;成功后 `apple_sub` 和令牌会自动清空:
+
+   ```sql
+   UPDATE ums_member_apple_token
+   SET revoke_status = 'PENDING', revoke_attempts = 0, next_revoke_at = NULL, updated_at = NOW()
+   WHERE id = <告警对应的行 id> AND revoke_status = 'FAILED';
+   ```
+
+   应改 1 行。告警里给的是会员 id,用 `SELECT id, revoke_status, last_revoke_error FROM ums_member_apple_token WHERE member_id = <会员 id>` 查行 id。
+
 ## 3. 业主开关(默认不跑,想打开时才跑)
 
 | 文件 | 车道 | 打开后 |

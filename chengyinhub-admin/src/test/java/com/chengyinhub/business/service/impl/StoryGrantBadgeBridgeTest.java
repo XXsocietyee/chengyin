@@ -122,7 +122,7 @@ class StoryGrantBadgeBridgeTest {
         PlayTeam other = new PlayTeam(); other.setId(31L); other.setOwnerType(2); other.setOwnerId(6L); other.setStatus(PlayTeam.STATUS_STARTED);
         when(teams.selectMyTeams(7L)).thenReturn(Arrays.asList(team, other));
         when(teams.selectActiveMember(30L, 7L)).thenReturn(member(7L));
-        when(teams.selectActiveMembers(30L)).thenReturn(Arrays.asList(member(7L), member(8L), member(9L)));
+        when(teams.selectLivingActiveMemberIds(30L)).thenReturn(Arrays.asList(7L, 8L, 9L));
         StoryGrantBadgeBridge bridge = new StoryGrantBadgeBridge(memoryBadges(rows), topic("t"), null, teams);
         bridge.deliverBeforeWrite(7L, 5L, 99L, STATE, null);
         for (long m : new long[]{7L, 8L, 9L}) {
@@ -130,12 +130,35 @@ class StoryGrantBadgeBridgeTest {
             assertNotNull(rows.get(m + "|STORY_first_step|99"), "member " + m);
         }
         assertEquals(6, rows.size());
-        verify(teams, never()).selectActiveMembers(31L);
+        verify(teams, never()).selectLivingActiveMemberIds(31L);
         // 自玩 / 无活动:只发本人,不查队伍。
         rows.clear(); clearInvocations(teams);
         bridge.deliverBeforeWrite(7L, null, 99L, STATE, null);
         assertEquals(2, rows.size());
         verifyNoInteractions(teams);
+    }
+
+    /** 队友 8 已注销:成员行还在(selectActiveMembers 仍返回),但不再给这个账号写徽章;活着的队友照发,台账照常标 saved。 */
+    @Test
+    void deregisteredTeammateGetsNoBadgeAndTheGrantIsStillSaved() throws Exception {
+        Map<String, PlayerBadge> rows = new HashMap<>();
+        PlayTeamMapper teams = mock(PlayTeamMapper.class);
+        PlayTeam team = new PlayTeam(); team.setId(30L); team.setOwnerType(2); team.setOwnerId(5L); team.setStatus(PlayTeam.STATUS_STARTED);
+        when(teams.selectMyTeams(7L)).thenReturn(Collections.singletonList(team));
+        when(teams.selectActiveMember(30L, 7L)).thenReturn(member(7L));
+        when(teams.selectActiveMembers(30L)).thenReturn(Arrays.asList(member(7L), member(8L), member(9L)));
+        when(teams.selectLivingActiveMemberIds(30L)).thenReturn(Arrays.asList(7L, 9L));
+        String out = new StoryGrantBadgeBridge(memoryBadges(rows), topic("t"), null, teams)
+                .deliverBeforeWrite(7L, 5L, 99L, STATE, null);
+        Set<Long> owners = new HashSet<>();
+        for (PlayerBadge b : rows.values()) owners.add(b.getMemberId());
+        assertEquals(new HashSet<>(Arrays.asList(7L, 9L)), owners);
+        assertEquals(4, rows.size());
+        assertEquals(3, saved(out).size(), "注销队友不拖住台账,后续写入不再重试");
+        // 本人始终在收件人里,即使名单读回为空。
+        when(teams.selectLivingActiveMemberIds(30L)).thenReturn(Collections.emptyList());
+        assertEquals(Collections.singletonList(7L),
+                new StoryGrantBadgeBridge(memoryBadges(rows), topic("t"), null, teams).recipients(7L, 5L));
     }
 
     private static PlayTeamMember member(long id) {

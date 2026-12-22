@@ -65,7 +65,8 @@ class AppleTokenRevocationMySqlIT {
                 MybatisItDatabase.password());
         db = new JdbcTemplate(ds);
         P0AcceptanceSchema.baseTables(db, "ums_member", "sys_config");
-        P0AcceptanceSchema.migrations(ds, "migration_app_open_id.sql", "migration_20261219_apple_token.sql");
+        P0AcceptanceSchema.migrations(ds, "migration_app_open_id.sql", "migration_20261217_member_hero_bg.sql",
+                "migration_20261219_apple_token.sql");
 
         Configuration config = new Configuration(new Environment("apple-token-revoke",
                 new SpringManagedTransactionFactory(), ds));
