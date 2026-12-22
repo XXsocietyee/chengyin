@@ -1,6 +1,8 @@
+-- ⛔ 不要执行(DO NOT RUN):本文件按 12-04 的路线内容写,业主已在 12-19 整体替换了线上内容,两边对不上。
+--   守卫保证它在恢复后的内容上 0 行生效;不要为了让它生效去掉或放宽守卫,要用就按线上现行内容重写一份。
 -- r17-L10 #11 沿途语音内容槽 · 草稿(draft):3 条线(9913001 夜巡的台词以 L29 为准),文字待业主审(见 docs/delivery/r17/L10-corridor-beats-draft.json)。
 -- 只写 cms_topic.journey_story_json.corridorBeats(零 DDL);不改任何现有剧情 / 旁白 / 题目文字(D5)。
--- 守卫:该主题还没有 corridorBeats 才写;坐标按节点表实时取(GCJ-02,与到站判定同源);重复执行不生效。
+-- 守卫:该主题还没有 corridorBeats、且配台词的每一站故事(story_text)仍是写台词时的原文才写;颂歌那条另外要求夜巡仍是 12-04 内容,所以整份在线上现行内容上 0 行;坐标按节点表实时取(GCJ-02,与到站判定同源);重复执行不生效。
 -- 未经业主确认不得在生产执行。音频为空:审定后在编辑器里生成配音或上传录音。
 
 -- 9920001 圣诞颂歌 · 上海
@@ -24,7 +26,13 @@ JOIN (
   ) b JOIN cms_topic_node n ON n.id = b.nid AND n.topic_id = 9920001 AND n.latitude <> '' AND n.longitude <> ''
 ) x ON x.cnt = 6
 SET t.journey_story_json = JSON_SET(COALESCE(NULLIF(t.journey_story_json, ''), '{"schemaVersion":1}'), '$.corridorBeats', x.beats)
-WHERE t.id = 9920001 AND JSON_EXTRACT(COALESCE(NULLIF(t.journey_story_json, ''), '{}'), '$.corridorBeats') IS NULL;
+WHERE t.id = 9920001 AND JSON_EXTRACT(COALESCE(NULLIF(t.journey_story_json, ''), '{}'), '$.corridorBeats') IS NULL
+  AND 3 = (SELECT COUNT(*) FROM cms_topic_node n JOIN cms_member_template m ON m.id = n.template_id
+    WHERE (n.id = 9920021 AND MD5(COALESCE(m.story_text, '')) = 'a232269dcc242637f5256f893567754f')
+       OR (n.id = 9920022 AND MD5(COALESCE(m.story_text, '')) = 'a232269dcc242637f5256f893567754f')
+       OR (n.id = 9920023 AND MD5(COALESCE(m.story_text, '')) = 'a232269dcc242637f5256f893567754f'))
+  AND EXISTS (SELECT 1 FROM cms_topic_node n JOIN cms_member_template m ON m.id = n.template_id
+    WHERE n.id = 9913021 AND MD5(COALESCE(m.story_text, '')) = '37cdc700555447781469053e115d5a34');
 
 -- 9913001 夜巡(台词照抄 L29:docs/delivery/r17/L29-corridor-beats.json,30 条;id / castId / speaker / phase / triggerType 与 L29 一致)
 -- castId 是 L29 的提议值(本线还没有人物表),客户端找不到 Cast 时显示 speaker。radiusM / progressMin 只在有值时写键。
@@ -99,7 +107,18 @@ JOIN (
   ) b JOIN cms_topic_node n ON n.id = b.nid AND n.topic_id = 9913001 AND n.latitude <> '' AND n.longitude <> ''
 ) x ON x.cnt = 30
 SET t.journey_story_json = JSON_SET(COALESCE(NULLIF(t.journey_story_json, ''), '{"schemaVersion":1}'), '$.corridorBeats', x.beats)
-WHERE t.id = 9913001 AND JSON_EXTRACT(COALESCE(NULLIF(t.journey_story_json, ''), '{}'), '$.corridorBeats') IS NULL;
+WHERE t.id = 9913001 AND JSON_EXTRACT(COALESCE(NULLIF(t.journey_story_json, ''), '{}'), '$.corridorBeats') IS NULL
+  AND 10 = (SELECT COUNT(*) FROM cms_topic_node n JOIN cms_member_template m ON m.id = n.template_id
+    WHERE (n.id = 9913021 AND MD5(COALESCE(m.story_text, '')) = '37cdc700555447781469053e115d5a34')
+       OR (n.id = 9913022 AND MD5(COALESCE(m.story_text, '')) = '7f3845a7db1f7f951dda19cb15b8abc7')
+       OR (n.id = 9913023 AND MD5(COALESCE(m.story_text, '')) = '7a8965162ccd6112868fcf5ae580d06b')
+       OR (n.id = 9913024 AND MD5(COALESCE(m.story_text, '')) = 'de016eb5f1b73f951d24a6d63cb79faf')
+       OR (n.id = 9913025 AND MD5(COALESCE(m.story_text, '')) = 'f97416507e8c2ab92a0a5fa3de68838b')
+       OR (n.id = 9913026 AND MD5(COALESCE(m.story_text, '')) = 'f8731d6a3d7e69c17e1c882f02985dbd')
+       OR (n.id = 9913027 AND MD5(COALESCE(m.story_text, '')) = 'a09e1176912e246b03f866c584d7a7a2')
+       OR (n.id = 9913028 AND MD5(COALESCE(m.story_text, '')) = '6698cc6f9cf53cc1f2f20a96b0250044')
+       OR (n.id = 9913030 AND MD5(COALESCE(m.story_text, '')) = '91149c64f904156a457b51e0b648b207')
+       OR (n.id = 9913031 AND MD5(COALESCE(m.story_text, '')) = 'fb58ccea2225d7e1cb1aa3f02c70fed0'));
 
 -- 9913101 1949 外滩背街谍战播客
 UPDATE cms_topic t
@@ -146,7 +165,17 @@ JOIN (
   ) b JOIN cms_topic_node n ON n.id = b.nid AND n.topic_id = 9913101 AND n.latitude <> '' AND n.longitude <> ''
 ) x ON x.cnt = 18
 SET t.journey_story_json = JSON_SET(COALESCE(NULLIF(t.journey_story_json, ''), '{"schemaVersion":1}'), '$.corridorBeats', x.beats)
-WHERE t.id = 9913101 AND JSON_EXTRACT(COALESCE(NULLIF(t.journey_story_json, ''), '{}'), '$.corridorBeats') IS NULL;
+WHERE t.id = 9913101 AND JSON_EXTRACT(COALESCE(NULLIF(t.journey_story_json, ''), '{}'), '$.corridorBeats') IS NULL
+  AND 9 = (SELECT COUNT(*) FROM cms_topic_node n JOIN cms_member_template m ON m.id = n.template_id
+    WHERE (n.id = 9913131 AND MD5(COALESCE(m.story_text, '')) = 'a33bb79fbdb12de064fdca64de8c3b4a')
+       OR (n.id = 9913132 AND MD5(COALESCE(m.story_text, '')) = '161294b352c622f5b21ce4d60f2bc4a6')
+       OR (n.id = 9913133 AND MD5(COALESCE(m.story_text, '')) = 'bd2da3c696a28e265045b67df964f022')
+       OR (n.id = 9913134 AND MD5(COALESCE(m.story_text, '')) = 'cd368d02a428886a4e648d11cff24e1b')
+       OR (n.id = 9913135 AND MD5(COALESCE(m.story_text, '')) = '011bd0ff064be97e3342e062b3299b37')
+       OR (n.id = 9913136 AND MD5(COALESCE(m.story_text, '')) = 'c2dc8e5abcdf6a0f45d7066e0dbce717')
+       OR (n.id = 9913137 AND MD5(COALESCE(m.story_text, '')) = '56536a172e39b162490f9977b169a12f')
+       OR (n.id = 9913138 AND MD5(COALESCE(m.story_text, '')) = '921859f898ffd522538933b704d989e6')
+       OR (n.id = 9913139 AND MD5(COALESCE(m.story_text, '')) = 'df451dc8199f350859955bfa49717600'));
 
 -- 读回核对(只读):
 -- SELECT id, JSON_LENGTH(journey_story_json, '$.corridorBeats') FROM cms_topic WHERE id IN (9920001, 9913001, 9913101);

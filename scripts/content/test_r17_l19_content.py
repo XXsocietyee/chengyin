@@ -2,10 +2,12 @@
 """r17-L19 草稿自检测试:python3 -m unittest scripts/content/test_r17_l19_content.py
 
 1. D5:草稿只改题目 / 提示 / 揭晓 / 判错回复 / kit 配置,不碰剧情、旁白、过关回复、简介、音乐。
-2. 与 L02 草稿的执行顺序(L01 → L02 → L19):L02 重写过的模板,本草稿整行不动;L02 没跑时照常修。
+2. 不要执行:文件头写明,且每行都带 12-04 站点故事守卫(12-19 线上内容已替换 → 0 行)。
+   与 L02 的关系:L02 重写、L01 不碰的模板只写 answerSource,且只认 L02 写入后的行。
 3. 生成物与生成器一致。
 """
 import hashlib
+import json
 import os
 import re
 import sys
@@ -60,9 +62,9 @@ def top_level_cols(sets):
 
 
 class D5ScopeTest(unittest.TestCase):
-    def test_152_updates_all_on_templates(self):
-        self.assertEqual(len(UPDATES), 152)
-        self.assertEqual(SQL.count('\nUPDATE '), 152)
+    def test_137_updates_all_on_templates(self):
+        self.assertEqual(len(UPDATES), 137)
+        self.assertEqual(SQL.count('\nUPDATE '), 137)
         self.assertNotRegex(SQL, r"(?m)^UPDATE (?!cms_member_template )")
         self.assertNotRegex(SQL, r"(?im)^\s*(DELETE|INSERT|ALTER|DROP|TRUNCATE)\b")
 
@@ -81,7 +83,9 @@ class D5ScopeTest(unittest.TestCase):
     def test_no_story_or_music_fields_anywhere(self):
         body = SQL[SQL.index('START TRANSACTION;'):]
         for word in ('story_text', 'storyText', 'pass.reply', 'description', 'question_audio', 'chapter', 'blocks'):
-            self.assertNotIn(word, re.sub(r"(?m)^--.*$", '', body), word)
+            # story_text 只允许出现在守卫里
+            text = re.sub(r"(?m)^--.*$", '', body).replace("MD5(COALESCE(story_text, ''))", '')
+            self.assertNotIn(word, text, word)
 
 
 class L02OrderTest(unittest.TestCase):
@@ -92,43 +96,48 @@ class L02OrderTest(unittest.TestCase):
         cls.rows = {tid: guard for _, tid, guard in UPDATES}
 
     def guard_pairs(self, guard):
-        m = re.search(r"NOT \(((?:MD5\(COALESCE\(\w+, ''\)\) = '[0-9a-f]{32}'(?: AND )?)+)\)", guard)
-        return m and dict(re.findall(r"MD5\(COALESCE\((\w+), ''\)\) = '([0-9a-f]{32})'", m.group(1)))
+        return dict(re.findall(r"MD5\(COALESCE\((\w+), ''\)\) = '([0-9a-f]{32})'", guard))
 
-    def test_every_l02_template_has_not_applied_guard(self):
-        overlap = set(self.rows) & set(self.l02)
-        self.assertGreater(len(overlap), 50)
-        for tid in overlap:
-            pairs = self.guard_pairs(self.rows[tid])
-            self.assertTrue(pairs, tid)
-            want = {c: md5(v) for c, v in self.l02[tid].items()}
-            self.assertEqual(pairs, want, tid)
+    def test_l02_owned_rows_only_get_a_source_label_after_l02(self):
+        owned = {tid for tid in self.rows if tid in self.l02 and tid not in self.l01}
+        self.assertEqual(len(owned), 42)
+        for sets, tid, guard in UPDATES:
+            if tid not in owned:
+                continue
+            self.assertEqual(top_level_cols(sets), ['advanced_config_json', 'update_time'], tid)
+            self.assertEqual(re.findall(r"'(\$\.[^']*)'", sets), ['$.answerSource'], tid)
+            pairs = self.guard_pairs(guard)
+            pairs.pop('story_text')
+            self.assertEqual(pairs, {c: md5(v) for c, v in self.l02[tid].items()}, tid)
 
-    def test_guard_blocks_after_l02_and_passes_before(self):
+    def test_every_row_requires_the_1204_story(self):
         snap = {}
-        import json
         for t in json.load(open(gen.SNAPSHOT, encoding='utf-8')):
             for n in t['nodes']:
                 snap[n['tplId']] = n
-        key = {'hint1': 'hint1', 'hint2': 'hint2', 'answer_reveal': 'answerReveal', 'question_name': 'questionName'}
-        for tid in set(self.rows) & set(self.l02):
-            pairs = self.guard_pairs(self.rows[tid])
-            after_l02 = {c: md5(self.l02[tid][c]) for c in pairs}
-            self.assertEqual(after_l02, pairs, tid)                       # L02 跑过 → NOT(...) 为假 → 不动
-            n = snap[tid]
-            pre_snap = {c: md5(n[key[c]]) for c in pairs}
-            self.assertNotEqual(pre_snap, pairs, tid)                     # 快照态 → 照常修
-            if tid in self.l01:
-                pre_l01 = {c: md5(self.l01[tid].get(c, n[key[c]])) for c in pairs}
-                self.assertNotEqual(pre_l01, pairs, tid)                  # L01 后 → 照常修
-
-    def test_no_guard_on_rows_l02_does_not_touch(self):
         for tid, guard in self.rows.items():
-            if tid not in self.l02:
-                self.assertNotIn('AND NOT (', guard, tid)
+            self.assertIn("MD5(COALESCE(story_text, '')) = '%s'" % md5(snap[tid]['storyText']), guard, tid)
 
-    def test_header_states_order(self):
-        self.assertIn('L01 sql/draft_r17_content_align.sql → L02', SQL)
+    def test_header_says_do_not_run_and_states_order(self):
+        self.assertIn('DO NOT RUN', SQL.split('\n', 1)[0])
+        self.assertIn('L02 sql/draft_20261222_r17_l02_weak5_onsite.sql\n--   → L01 sql/draft_r17_content_align.sql → 本草稿', SQL)
+
+
+class DoNotRunFilesTest(unittest.TestCase):
+    """按 12-04 内容写的七份草稿:文件头与 README 都写明不要执行。"""
+    FILES = ('draft_20261222_r17_l02_stopgames_reviewed', 'draft_20261222_r17_l02_weak5_onsite', 'draft_r17_content_align',
+             'draft_r17_l19_content', 'draft_20261222_r17_mystery_meta_finale', 'draft_r17_L18_hangman_pool',
+             'draft_20261222_r17_l10_corridor_beats')
+
+    def test_header_and_readme(self):
+        sql_dir = os.path.dirname(gen.OUT)
+        readme = open(os.path.join(sql_dir, 'r17', 'README.md'), encoding='utf-8').read()
+        banned = readme[readme.index('## 4. 不要执行'):]
+        for name in self.FILES:
+            with open(os.path.join(sql_dir, name + '.sql'), encoding='utf-8') as handle:
+                self.assertIn('DO NOT RUN', handle.readline(), name)
+            self.assertIn(name, banned)
+            self.assertNotIn(name, readme[:readme.index('## 4. 不要执行')], name)
 
 
 class GeneratedFileTest(unittest.TestCase):

@@ -241,6 +241,8 @@ def render(rows, stats):
     ids = [r['tid'] for r in rows]
     out = []
     w = out.append
+    w('-- ⛔ 不要执行(DO NOT RUN):本文件按 12-04 的路线内容写,业主已在 12-19 整体替换了线上内容,两边对不上。')
+    w('--   守卫保证它在恢复后的内容上 0 行生效;不要为了让它生效去掉或放宽守卫,要用就按线上现行内容重写一份。')
     w('-- r17-L01 · 选项问答内容对齐(roadmap #1,c3-P0-1 / c2-P0-3)')
     w('-- 由 scripts/content/r17_content_align.py 生成,勿手改;改写文案在 scripts/content/r17_leak_rewrites.json。')
     w('-- 未执行。上线走 chengyin-db-migrate 只读预检 + 业主确认;不连生产、不在本仓执行。')
