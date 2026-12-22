@@ -293,6 +293,15 @@ EXPLICIT_AUXILIARY_SQL = {
     "sql/draft_20261222_r17_l24_gift_buy_entry_flag.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261222_r17_branch_choice_lint_on.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_r17_L31_route_pacing.sql": "AUXILIARY_NOT_EXECUTED",
+    # L10 / L11 内容(业主 12-22 批准,按 12-19 恢复后的内容写守卫;顺序与兼容性见 sql/r17/README.md 第 5 节):
+    "sql/draft_20261222_r17_l10_l11_0_backup.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261222_r17_l10_l11_a_finales.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261222_r17_l10_l11_a_finales_rollback.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261222_r17_l10_l11_b_walking_lines.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261222_r17_l10_l11_b_walking_lines_rollback.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261222_r17_l10_l11_c_photo_title.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261222_r17_l10_l11_c_photo_title_rollback.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261222_r17_l10_l11_readback.sql": "AUXILIARY_NOT_EXECUTED",
     # 不要执行:按 12-04 的路线内容写,线上内容 12-19 已整体替换。
     "sql/draft_20261222_r17_l02_stopgames_reviewed.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261222_r17_l02_weak5_onsite.sql": "AUXILIARY_NOT_EXECUTED",
