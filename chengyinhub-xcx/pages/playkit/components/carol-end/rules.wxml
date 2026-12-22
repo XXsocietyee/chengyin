@@ -1,0 +1,9 @@
+<!-- r17-L03(路线图 #3 / c8-P0-1):圣诞颂歌千元抽奖活动规则,carol-end / xmas-finale 两张底部卡 import 同一份。
+     只写业主已定口径(migration_20261218_xmas_draw_xhs.sql);「分享不是参与条件」必须写明。主办方全称 / 公布渠道 / 税费待业主确认(docs/delivery/r17/L03.md)。 -->
+<template name="carolRules"><view class="cr"><view class="cr__t">活动规则</view>
+<text class="cr__r">主办方：城瘾（本活动与微信、苹果公司无关）。</text>
+<text class="cr__r">奖品：千元礼品 1 份，抽出 1 位。</text>
+<text class="cr__r">参与资格：购买并走完任一条圣诞颂歌路线，在这一带现场拍到 5 棵圣诞树；每人限一次。</text>
+<text class="cr__r">参与方式：在「圣诞礼物」领取抽奖凭证，截图圣诞树合集，小红书私信「城瘾」。分享给朋友不是参与条件，也不增加中奖机会。</text>
+<text class="cr__r">开奖：2027 年 1 月 3 日从有效参与者中随机抽取，此前私信有效；由「城瘾」小红书账号私信通知中奖者，领奖方式届时确认。</text>
+<view class="cr__b" catchtap="toggleRules" aria-role="button" hover-class="cr-p">返回</view></view></template>

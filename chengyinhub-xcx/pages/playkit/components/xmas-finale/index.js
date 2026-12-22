@@ -177,9 +177,10 @@ Component({
     _showLottery() {
       clearTimeout(this._lotT);
       // 夜间弹层挂载时已上报。即使玩家刚手动关掉它，切换卡片后也不重新挂载。
-      this.setData({ lotShow: true, lotOut: false, saveNotice: false, nightSeen: true });
+      this.setData({ lotShow: true, lotOut: false, saveNotice: false, nightSeen: true, rulesOn: false });
       this._buzz();
     },
+    toggleRules() { this.setData({ rulesOn: !this.data.rulesOn }); },   // r17-L03 活动规则在抽奖底部卡里换页
     /** 点空白 / 关闭 / 下拖 / 返回:先让卡收回(out),落定后卸载(同 list-sheet / map-popup 的 380ms) */
     closeLottery() {
       if (!this.data.lotShow || this.data.lotOut) return;
