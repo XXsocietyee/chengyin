@@ -207,6 +207,8 @@ EXPLICIT_AUXILIARY_SQL = {
     "docs/delivery/questo-ui-20261109/roam-backend-1114/roam-catalog-test-revert.sql": "AUXILIARY_NOT_EXECUTED",
     # 2026-12-12 圣诞颂歌 4 条热门路线:按 chengyin-db-migrate 手工执行(草稿 + 执行份),不进发布台账。
     "sql/draft_20261212_xmas_routes_popular.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261220_match_fail_reply_count_neutral.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261222_r17_l12_finish_grace_guard.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/xmas-routes-20261212-applied/part-1a-topic-9921101-delete.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/xmas-routes-20261212-applied/part-1b-topic-9921101-insert.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/xmas-routes-20261212-applied/part-2a-topic-9921201-delete.sql": "AUXILIARY_NOT_EXECUTED",
