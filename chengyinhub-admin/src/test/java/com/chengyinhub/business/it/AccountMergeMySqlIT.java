@@ -259,6 +259,22 @@ class AccountMergeMySqlIT {
         assertEquals(mini, ((Number) audit.get("retired_member_id")).longValue());
     }
 
+    /** Apple 每次付款都带发码时的账号码；停用账号的码以后也要送到保留账号。 */
+    @Test
+    void theAppleAccountCodeFollowsTheKeptAccount() {
+        insert("platform_pass_apple_account", Map.of("account_code", "code-app", "member_id", app));
+        insert("platform_pass_apple_account", Map.of("account_code", "code-mini", "member_id", mini));
+        insert("platform_pass_apple_account", Map.of("account_code", "code-stranger", "member_id", stranger));
+
+        approve(open(), HOLDER);
+
+        for (Object[] expected : new Object[][] {{"code-app", mini}, {"code-mini", mini}, {"code-stranger", stranger}}) {
+            assertEquals(expected[1], jdbc.queryForObject("SELECT COALESCE(joined_member_id, member_id) "
+                    + "FROM platform_pass_apple_account WHERE account_code=?", Long.class, expected[0]), expected[0].toString());
+        }
+        assertEquals(1, count("platform_pass_apple_account", "member_id", app), "发码时的会员保留");
+    }
+
     @Test
     void historyStaysAndIsShownWithAReason() {
         row("cms_registration.member_id", app);

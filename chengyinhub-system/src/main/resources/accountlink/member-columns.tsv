@@ -171,6 +171,8 @@ game_command_receipt.actor_member_id	STAY	一次性请求回执	-	只用于原�
 npc_asr_intent.user_id	STAY	一次性请求回执	-	只用于原请求去重,登录会话已全部结束,不会再被重放
 npc_chat_request.user_id	STAY	一次性请求回执	-	只用于原请求去重,登录会话已全部结束,不会再被重放
 photo_check_intent.member_id	STAY	一次性请求回执	-	只用于原请求去重,登录会话已全部结束,不会再被重放
+platform_pass_apple_account.joined_member_id	STAY	Apple 账号码	-	原行保留,转移登录标识时一起改指保留账号,之后的 Apple 付款仍能送到
+platform_pass_apple_account.member_id	STAY	Apple 账号码	-	原行保留,转移登录标识时一起改指保留账号,之后的 Apple 付款仍能送到
 platform_pass_member_lock.member_id	STAY	一次性请求回执	-	只用于原请求去重,登录会话已全部结束,不会再被重放
 team_event_command_receipt.actor_id	STAY	一次性请求回执	-	只用于原请求去重,登录会话已全部结束,不会再被重放
 user_invoice_title_receipt.member_id	STAY	一次性请求回执	-	只用于原请求去重,登录会话已全部结束,不会再被重放
@@ -197,6 +199,7 @@ account_link_audit.survivor_member_id	STAY	审计与留痕	-	历史事实,记录
 account_link_change.old_member_id	STAY	审计与留痕	-	历史事实,记录当时是谁做的,不改写
 account_link_review.other_member_id	STAY	审计与留痕	-	历史事实,记录当时是谁做的,不改写
 account_link_review.requester_member_id	STAY	审计与留痕	-	历史事实,记录当时是谁做的,不改写
+account_media_erasure.member_id	STAY	审计与留痕	-	待删文件要按原上传人核对,不改写
 ai_generation_log.member_id	STAY	审计与留痕	-	历史事实,记录当时是谁做的,不改写
 app_author_write_receipt.actor_member_id	STAY	审计与留痕	-	历史事实,记录当时是谁做的,不改写
 app_external_game_report.reporter_member_id	STAY	审计与留痕	-	历史事实,记录当时是谁做的,不改写
