@@ -1035,6 +1035,7 @@
     "20261218_xmas_sh_yuyuan": ["20261218_xmas_sh_area", "20261218_xmas_next_tree_text", "20261218_xmas_photo_fallback_pass", "20261218_xmas_carol_replay"],
     "20261222_l28_ums_member_phone_index": [],
     "20261222_l28_play_attempt_member_index": [],
+    "20261222_follow_peer_index": [],
     "20261222_play_stuck_monitor_indexes": ["20260823_topic_route_graph", "photo_check_intent_20261023"],
     "20261222_play_stuck_monitor_job": ["20261222_play_stuck_monitor_indexes"]
   }

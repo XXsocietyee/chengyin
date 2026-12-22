@@ -10,6 +10,7 @@
 | 1 | `chengyinhub-admin/sql/migration_20261222_l28_ums_member_phone_index.sql` | L28 | `ums_member` 手机号索引 | 低峰执行 |
 | 2 | `chengyinhub-admin/sql/migration_20261222_l28_play_attempt_member_index.sql` | L28 | `play_attempt_log` 按会员查询索引 | 低峰执行 |
 | 3 | `chengyinhub-admin/sql/migration_20261222_play_stuck_monitor_indexes.sql` | L04 | 卡住巡检用的三条索引 | 低峰执行;第 8 步的前置断言会查它们 |
+| 3a | `chengyinhub-admin/sql/migration_20261222_follow_peer_index.sql` | master 关注列表 | `ums_member_follow` 加索引 `idx_follow_peer`(被关注者 + 关注者),粉丝列表不再每次走完整条索引 | 低峰执行;先跑下面的只读预检。新 jar 没有它也能用,只是关注越多越慢。回滚写在文件头 |
 | 4 | `sql/draft_20261222_r17_l12_finish_grace_guard.sql` | L12 | 活动结束宽限 120 分钟、到站守卫 `off → shadow`、第二条路线折扣 **0(关闭)** | 折扣等 iOS 新版发布后由业主在后台调高 |
 | 5 | `sql/draft_20261222_support_feedback_admin_menu.sql` | L16 | 后台「客服工单」「完局反馈」菜单与按钮权限 | 不授予任何角色,业主在后台分配 |
 | 6 | `sql/draft_r17_L31_route_pacing.sql` | L31 | 官方路线对外时长 / 里程(`cms_topic` 两列) | 与其它文件无先后关系 |
@@ -17,6 +18,16 @@
 | 7a | `chengyinhub-admin/sql/migration_20261219_apple_token.sql` | L30 | 建表 `ums_member_apple_token`(加密保存 Apple 登录令牌,注销后撤销);登记 `apple.login.nonce.mode` = `shadow` | 旧 jar 不读这张表。这份原来漏列,2026-12-22 补上 |
 | 7b | `chengyinhub-admin/sql/migration_20261222_account_media_erasure.sql` | #465 | 建表 `account_media_erasure`(待删照片文件的队列);登记开关 `account.media.erasure.enabled` = `false` | **必须先于新 jar**:没有这张表时注销照常完成,但照片地址不排队,之后再也找不到这些文件。开关由业主另行决定,打开后删掉的文件不能恢复 |
 | 7c | `chengyinhub-admin/sql/migration_20261219_support_tickets.sql` | master #438 | 登记开关 `feature.flag.supportTickets` = `false`(App「我的工单」只读列表与详情),只有一行配置,无表结构改动 | 与新 jar 无先后关系:没有这一行也按关闭处理;跑了只是让业主能在后台打开。重跑不会改掉业主已调的值。回滚:`DELETE FROM sys_config WHERE config_key = 'feature.flag.supportTickets';`,以后要重新执行,还要先删 `cy_migration_history` 里 `20261219_support_tickets` 那一行 |
+
+第 3a 步的只读预检(看行数和现有索引;应能看到 `uk_member_follow_pair`,没有的话先停下核对,「我关注的」列表靠它):
+
+```sql
+SELECT COUNT(*) AS follow_rows FROM ums_member_follow;
+SELECT index_name, non_unique, is_visible, GROUP_CONCAT(column_name ORDER BY seq_in_index) AS cols
+FROM information_schema.STATISTICS
+WHERE table_schema = DATABASE() AND table_name = 'ums_member_follow'
+GROUP BY index_name, non_unique, is_visible;
+```
 
 现在的线上 jar 就能跑、与上面各步无先后关系的两份(L10 / L11 内容,业主 2026-12-22 批准;细节见第 5 节):
 
