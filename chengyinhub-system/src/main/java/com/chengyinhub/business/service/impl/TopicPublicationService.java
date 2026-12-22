@@ -536,6 +536,14 @@ public class TopicPublicationService {
                 || !StringUtils.isEmpty(topic.getPublishedRouteGraphJson());
     }
 
+    /**
+     * 可信发布者自动通过立项后,发布回执里的商业段要按通过后的真实状态重读(同一份投影,不另算)。
+     * 只在自动通过发生时由发布入口调用;其余发布回执保持原样。
+     */
+    public void refreshCommercialPublicationState(TopicBundleSubmitResultVO result) {
+        if (result != null && result.getTopicId() != null) attachCommercialPublicationState(result);
+    }
+
     private void attachCommercialPublicationState(TopicBundleSubmitResultVO result) {
         CmsTopic topic = cmsTopicMapper.selectCmsTopicById(result.getTopicId());
         if (topic == null) throw new IllegalStateException("主题发布后状态读取失败");

@@ -161,6 +161,11 @@ chengyin:
       enabled: ${CHENGYIN_SELFPLAY_XPAY_ENABLED:true}
       ios-jsapi-allowed: ${CHENGYIN_SELFPLAY_IOS_JSAPI_ALLOWED:true}
       goods: ${CHENGYIN_SELFPLAY_XPAY_GOODS:2900=routesolo29,4900=routeduo49,8900=routesquad89}
+  # 可信发布者:名单内会员本人发布的收费自玩城市定向,立项审与开售审自动通过(留痕 TRUSTED_PUBLISHER)。
+  # 逗号分隔的正整数会员号,默认空 = 关闭(行为与没有此功能完全一致);写错任何一项启动即失败。
+  # 仓库里不放任何值;说明见 docs/api/trusted-publisher.md。
+  trusted-publishers:
+    member-ids: ${CHENGYIN_TRUSTED_PUBLISHER_MEMBER_IDS:}
   # 第二审核通道(微信审不了:无小程序 openid / 61010 / 40003)。默认关,关着时不发任何数据。
   # 打开前需负责人与律师确认;说明见 docs/api/content-check.md。仓库里不放任何值。
   content-check:
@@ -350,6 +355,10 @@ compliance:
     activity_host_data_sharing: v2.1   # 报名向主办方提供信息的单独同意
     merchant_onsite_data_sharing: v1.0 # 探店日按单店授权姓名/手机号
     bank_account_collection: v1.0      # 提现向城瘾提供持卡人姓名/银行账号/预留手机号
+  # 除 doc-versions 默认版本外同样有效的版本,只许 privacy_policy / user_service_agreement。
+  # 客户端在请求体 docVersion 里声明它实际展示的版本;缺省=默认版本。交付为空=行为不变。
+  # 例:privacy_policy: [v2.2]。说明见 docs/api/consent-versions.md。
+  accepted-versions: {}
 
 # E4 商业化先做能力，不开放自助收银台。价格/分成/次数/有效期均由 settlement_rule 配置。
 merchant:
