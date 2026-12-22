@@ -31,6 +31,7 @@ import com.chengyinhub.quartz.domain.SysJob;
 public class ScheduleUtils
 {
     private static final Map<String, String> EXISTING_BUSINESS_TASK_TARGETS = Map.ofEntries(
+            Map.entry("apnsPushSenderTask.run()", "com.chengyinhub.business.task.ApnsPushSenderTask"),
             Map.entry("auditBacklogMonitorTask.run()", "com.chengyinhub.business.task.AuditBacklogMonitorTask"),
             Map.entry("beforeStartNotifyTask.run()", "com.chengyinhub.business.task.BeforeStartNotifyTask"),
             Map.entry("clubEventOpsTask.run()", "com.chengyinhub.business.task.ClubEventOpsTask"),

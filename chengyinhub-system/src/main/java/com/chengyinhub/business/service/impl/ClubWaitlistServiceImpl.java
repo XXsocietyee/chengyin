@@ -45,6 +45,9 @@ public class ClubWaitlistServiceImpl implements IClubWaitlistService, IClubWaitl
     @Autowired(required = false)
     private ICapabilityService capabilityService;
     @Autowired private com.chengyinhub.business.access.club.IClubAccessService hostAccessService;
+    /** APNs 发件箱:只在本事务里写一行,失败不影响本业务(见 PushOutboxService)。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.push.PushOutboxService pushOutbox;
 
     @Autowired
     public ClubWaitlistServiceImpl(ClubEventOpsMapper mapper, OmsTicketMapper ticketMapper,
@@ -218,6 +221,8 @@ public class ClubWaitlistServiceImpl implements IClubWaitlistService, IClubWaitl
             entry.setState(ClubWaitlistEntry.OFFERED);
             enqueueWaitlistNotification(policy.getClubId(), owner, activityId, entry.getMemberId(),
                     "WAITLIST", "主持已接受预约", "主持已确认供给，请在预约截止时间前从原报名入口完成付款。", now);
+            if (pushOutbox != null) pushOutbox.enqueueWaitlistOffer(entry.getId(), entry.getMemberId(), activityId,
+                    ticketId, "主持已接受预约", "主持已确认供给，请在预约截止时间前从原报名入口完成付款。", deadline);
         }
         entry.setVersion(entry.getVersion() + 1);
         return entry;
@@ -434,6 +439,8 @@ public class ClubWaitlistServiceImpl implements IClubWaitlistService, IClubWaitl
             }
             enqueueWaitlistNotification(policy.getClubId(), lockedOwnerMemberId, activityId, entry.getMemberId(),
                     "WAITLIST", "候补名额通知", "你已获得活动候补名额，请在候补截止时间前完成报名。", now);
+            if (pushOutbox != null) pushOutbox.enqueueWaitlistOffer(entry.getId(), entry.getMemberId(), activityId,
+                    ticketId, "候补名额通知", "你已获得活动候补名额，请在候补截止时间前完成报名。", deadline);
             return true;
         }
         return false;

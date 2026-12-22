@@ -110,6 +110,9 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
 
     @Autowired
     private INotifyService notifyService;
+    /** APNs 发件箱:只在本事务里写一行,失败不影响本业务(见 PushOutboxService)。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.push.PushOutboxService pushOutbox;
 
     @Autowired
     private com.chengyinhub.business.service.IImService imService;
@@ -1822,6 +1825,10 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
                 for (CmsRegistration r : regs) {
                     scanned++;
                     String key = "team:beforenotify:" + t.getId() + ":" + r.getMemberId();
+                    if (pushOutbox != null) {
+                        // 同一 24 小时窗口、同一张票与收件人;开始时间即过期时间。幂等键保证每人每场只推一次。
+                        pushOutbox.enqueueBeforeStart(t.getId(), r.getMemberId(), t.getName(), t.getStartTime());
+                    }
                     // Keep pre-cutover positive success keys; never manufacture a durable acceptance from them.
                     // New delivery identity/receipt lives permanently in the existing notice ledger, not this TTL.
                     if (redisCache.getCacheObject(key) != null) {

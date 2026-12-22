@@ -31,4 +31,24 @@
         select count(1) from app_device_push_token where member_id = #{memberId} and status = 'ACTIVE'
     </select>
 
+    <select id="selectActiveByMember" resultMap="AppDevicePushTokenResult" useCache="false" flushCache="true">
+        select id, member_id, platform, bundle_id, environment, token, status from app_device_push_token
+        where member_id = #{memberId} and status = 'ACTIVE' order by id
+    </select>
+
+    <update id="deactivateIfNotRenewed">
+        update app_device_push_token set status = 'INACTIVE', update_time = utc_timestamp()
+        where id = #{id} and token = #{token} and status = 'ACTIVE' and update_time &lt; #{notAfterUtc}
+    </update>
+
+    <update id="revokeOwn">
+        update app_device_push_token set status = 'REVOKED', update_time = utc_timestamp()
+        where member_id = #{memberId} and token = #{token} and environment = #{environment}
+          and bundle_id = #{bundleId} and status != 'REVOKED'
+    </update>
+
+    <delete id="deleteByMember">
+        delete from app_device_push_token where member_id = #{memberId}
+    </delete>
+
 </mapper>

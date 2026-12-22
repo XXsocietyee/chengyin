@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.chengyinhub.business.mapper.AppPushOutboxMapper">
+
+    <resultMap type="com.chengyinhub.business.domain.AppPushOutbox" id="AppPushOutboxResult">
+        <result property="id"               column="id"                 />
+        <result property="eventKey"         column="event_key"          />
+        <result property="memberId"         column="member_id"          />
+        <result property="pushType"         column="push_type"          />
+        <result property="kind"             column="kind"               />
+        <result property="title"            column="title"              />
+        <result property="body"             column="body"               />
+        <result property="page"             column="page"               />
+        <result property="conversationId"   column="conversation_id"    />
+        <result property="messageId"        column="message_id"         />
+        <result property="collapseId"       column="collapse_id"        />
+        <result property="state"            column="state"              />
+        <result property="attempts"         column="attempts"           />
+        <result property="claimToken"       column="claim_token"        />
+        <result property="sentTokenIds"     column="sent_token_ids"     />
+        <result property="expiresInSeconds" column="expires_in_seconds" />
+    </resultMap>
+
+    <sql id="claimableWhere">
+        ((state = 'PENDING' and next_attempt_at &lt;= utc_timestamp(3))
+          or (state = 'SENDING' and claimed_until &lt; utc_timestamp(3)))
+        and expires_at &gt; utc_timestamp(3)
+    </sql>
+
+    <insert id="insertIgnore">
+        insert ignore into app_push_outbox (event_key, member_id, push_type, kind, title, body, page, conversation_id,
+            message_id, collapse_id, state, attempts, next_attempt_at, expires_at, create_time, update_time)
+        values (#{row.eventKey}, #{row.memberId}, #{row.pushType}, #{row.kind}, #{row.title}, #{row.body}, #{row.page},
+            #{row.conversationId}, #{row.messageId}, #{row.collapseId}, 'PENDING', 0, utc_timestamp(3),
+            date_add(utc_timestamp(3), interval #{ttlSeconds} second), utc_timestamp(3), utc_timestamp(3))
+    </insert>
+
+    <insert id="insertChatIfQuiet">
+        insert ignore into app_push_outbox (event_key, member_id, push_type, kind, title, body, page, conversation_id,
+            message_id, collapse_id, state, attempts, next_attempt_at, expires_at, create_time, update_time)
+        select #{row.eventKey}, #{row.memberId}, #{row.pushType}, #{row.kind}, #{row.title}, #{row.body}, #{row.page},
+            #{row.conversationId}, #{row.messageId}, #{row.collapseId}, 'PENDING', 0, utc_timestamp(3),
+            date_add(utc_timestamp(3), interval #{ttlSeconds} second), utc_timestamp(3), utc_timestamp(3)
+        from dual
+        where not exists (
+            select 1 from app_push_outbox q
+            where q.member_id = #{row.memberId} and q.conversation_id = #{row.conversationId}
+              and q.create_time &gt; date_sub(utc_timestamp(3), interval #{quietSeconds} second))
+    </insert>
+
+    <update id="expireDue">
+        update app_push_outbox set state = 'EXPIRED', last_error = #{reason}, claim_token = null, claimed_until = null,
+            update_time = utc_timestamp(3)
+        where expires_at &lt;= utc_timestamp(3)
+          and (state = 'PENDING' or (state = 'SENDING' and claimed_until &lt; utc_timestamp(3)))
+        order by id limit #{limit}
+    </update>
+
+    <select id="selectClaimable" resultType="java.lang.Long" useCache="false" flushCache="true">
+        select id from app_push_outbox where <include refid="claimableWhere"/>
+        order by id limit #{limit} for update skip locked
+    </select>
+
+    <update id="claim">
+        update app_push_outbox set state = 'SENDING', claim_token = #{claimToken},
+            claimed_until = date_add(utc_timestamp(3), interval #{leaseSeconds} second),
+            attempts = attempts + 1, update_time = utc_timestamp(3)
+        where id in <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+          and <include refid="claimableWhere"/>
+    </update>
+
+    <select id="selectClaimed" resultMap="AppPushOutboxResult" useCache="false" flushCache="true">
+        select id, event_key, member_id, push_type, kind, title, body, page, conversation_id, message_id, collapse_id,
+            state, attempts, claim_token, sent_token_ids,
+            greatest(0, timestampdiff(second, utc_timestamp(3), expires_at)) as expires_in_seconds
+        from app_push_outbox where claim_token = #{claimToken} and state = 'SENDING' order by id
+    </select>
+
+    <update id="finish">
+        update app_push_outbox set state = #{state}, last_error = #{reason}, sent_token_ids = #{sentTokenIds},
+            claim_token = null, claimed_until = null, update_time = utc_timestamp(3)
+        where id = #{id} and claim_token = #{claimToken} and state = 'SENDING'
+    </update>
+
+    <update id="retryLater">
+        update app_push_outbox set state = 'PENDING', last_error = #{reason}, sent_token_ids = #{sentTokenIds},
+            next_attempt_at = date_add(utc_timestamp(3), interval #{delaySeconds} second),
+            claim_token = null, claimed_until = null, update_time = utc_timestamp(3)
+        where id = #{id} and claim_token = #{claimToken} and state = 'SENDING'
+    </update>
+
+    <select id="countWaiting" resultType="java.lang.Integer">
+        select count(1) from app_push_outbox where state in ('PENDING', 'SENDING')
+    </select>
+
+    <delete id="pruneFinished">
+        delete from app_push_outbox
+        where state in ('SENT', 'FAILED', 'EXPIRED', 'SKIPPED')
+          and update_time &lt; date_sub(utc_timestamp(3), interval #{retentionDays} day)
+        order by id limit #{limit}
+    </delete>
+
+    <select id="chatStillDeliverable" resultType="java.lang.Integer" useCache="false" flushCache="true">
+        select count(1) from im_message msg
+        join im_conversation c on c.id = msg.conversation_id and c.status = 0
+        join im_conversation_member r on r.conversation_id = c.id and r.member_id = #{memberId}
+        where msg.id = #{messageId} and msg.conversation_id = #{conversationId}
+          and msg.status = 0 and msg.check_status = 1 and msg.sender_id != #{memberId}
+          and r.deleted = 0 and coalesce(r.muted, 0) = 0
+          and not exists (select 1 from im_block b
+              where (b.member_id = msg.sender_id and b.blocked_member_id = #{memberId})
+                 or (b.member_id = #{memberId} and b.blocked_member_id = msg.sender_id)
+                 or (b.member_id = 0 and b.blocked_member_id = msg.sender_id))
+    </select>
+
+    <select id="selectPreference" resultType="java.util.HashMap" useCache="false" flushCache="true">
+        select event_enabled as eventEnabled, order_enabled as orderEnabled, chat_enabled as chatEnabled
+        from app_push_preference where member_id = #{memberId}
+    </select>
+
+    <insert id="upsertPreference">
+        insert into app_push_preference (member_id, event_enabled, order_enabled, chat_enabled, create_time, update_time)
+        values (#{memberId}, #{event}, #{order}, #{chat}, utc_timestamp(), utc_timestamp())
+        on duplicate key update event_enabled = values(event_enabled), order_enabled = values(order_enabled),
+            chat_enabled = values(chat_enabled), update_time = utc_timestamp()
+    </insert>
+
+    <delete id="deleteByMember">
+        delete from app_push_outbox where member_id = #{memberId}
+    </delete>
+
+    <delete id="deletePreference">
+        delete from app_push_preference where member_id = #{memberId}
+    </delete>
+
+</mapper>

@@ -83,6 +83,9 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
 
     @Autowired
     private com.chengyinhub.business.service.INotifyService notifyService;
+    /** APNs 发件箱:只在本事务里写一行,失败不影响本业务(见 PushOutboxService)。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.push.PushOutboxService pushOutbox;
 
     @Autowired
     private com.chengyinhub.business.service.IImService imService;
@@ -3786,6 +3789,10 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         }
         if (intentId != null && intentId <= 0) throw new ServiceException("报名通知原意图身份无效");
         final Long signupIntentId = intentId;
+        if (pushOutbox != null && freshPaymentClaimed) {
+            // 与付款同一事务写发件箱行(键 = 原报名单);不调用苹果,失败不影响付款。
+            pushOutbox.enqueueSignupSuccess(originalRegistrationId, memberId, activityTitle);
+        }
         // Preserve the original paid registration and any signup intent registered above.
         // QR recovery reads paid-missing-qrcode rows; IM recovery reads its existing intent.
         // CommittedBusinessNotice has no durable runnable queue: do not enqueue/catch Blocked as delivery.

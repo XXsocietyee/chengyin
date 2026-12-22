@@ -68,12 +68,9 @@ Errors keep the envelope; `data.reasonCode` is stable:
 
 ## Not in this route (follow-ups)
 
-- Unregister on sign-out: iOS has no call yet. Proposed `POST /api/device/push-token/revoke` with the same body; until
-  then a re-registration by the next account moves the token.
-- Sending pushes (APNs provider key, `.p8`) and `/api/im/device/attempts` need an owner decision on where the APNs key
-  lives; not part of this lane.
-- Token retention: rows of deregistered accounts should be removed by the existing account-deregistration job (owner to
-  confirm the hook).
+- Sign-out, sending, per-type switches and account-deletion cleanup: see [push-notifications.md](push-notifications.md)
+  (`POST /api/device/push-token/revoke`, `GET/POST /api/device/push-preferences`).
+- `/api/im/device/attempts` is not part of this lane.
 
 ## Prototype / screen
 

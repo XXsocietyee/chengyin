@@ -165,6 +165,7 @@ class ScheduleUtilsTest
     static Stream<Arguments> businessTargets()
     {
         return Stream.of(
+                Arguments.of("apnsPushSenderTask.run()", "com.chengyinhub.business.task.ApnsPushSenderTask"),
                 Arguments.of("auditBacklogMonitorTask.run()", "com.chengyinhub.business.task.AuditBacklogMonitorTask"),
                 Arguments.of("beforeStartNotifyTask.run()", "com.chengyinhub.business.task.BeforeStartNotifyTask"),
                 Arguments.of("clubEventOpsTask.run()", "com.chengyinhub.business.task.ClubEventOpsTask"),

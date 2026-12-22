@@ -87,6 +87,20 @@ public class DevicePushTokenService
         return row;
     }
 
+    /**
+     * 退出登录:撤销本会员名下这一个令牌(请求体与登记相同)。不看功能开关 —— 撤销只会减少数据。
+     * 别人名下的同一令牌不动,也不告诉调用方它存不存在。
+     */
+    public boolean revoke(Long memberId, Map<String, Object> body)
+    {
+        if (memberId == null || memberId <= 0)
+        {
+            throw new Rejected(401, "UNAUTHORIZED", "请先登录");
+        }
+        AppDevicePushToken row = parse(body);
+        return mapper.revokeOwn(memberId, row.getToken(), row.getEnvironment(), row.getBundleId()) > 0;
+    }
+
     /** 登记并回读;回读与写入不一致时视为失败,不对客户端谎报成功。 */
     public AppDevicePushToken register(Long memberId, Map<String, Object> body)
     {

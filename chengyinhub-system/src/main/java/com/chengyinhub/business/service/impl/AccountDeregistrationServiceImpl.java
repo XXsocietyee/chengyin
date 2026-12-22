@@ -69,6 +69,9 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
     private IAppSessionRegistryService appSessionRegistryService;
     @Autowired
     private CommunityPostMapper communityPostMapper;
+    /** Spring 下必注入;手工 new 的历史夹具(早于推送)不设,跳过即可。 */
+    @Autowired
+    private com.chengyinhub.business.service.push.PushOutboxService pushOutbox;
     @Autowired
     private com.chengyinhub.business.service.IRoamHangoutService roamHangoutService;
     @Autowired
@@ -354,6 +357,8 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
             // ★清发布者实名登记(姓名+身份证号):注销后人已经不是人了,这行密文没有留存理由
             deregistrationMapper.deleteMemberIdentity(memberId);
             deregistrationMapper.deleteMemberAddresses(memberId);
+            // ★推送:设备令牌、发件箱(含未发出的)与推送开关一并删除;失败即整笔注销回滚重试。
+            if (pushOutbox != null) pushOutbox.eraseMember(memberId);
             roamHangoutService.closeAllByMember(memberId);   // 附近的局:局主没了,局转关、群转关
             appSessionRegistryService.revokeAll(memberId);
             appSessionRegistryService.finishMemberMutationAfterTransaction(memberId, mutationId);

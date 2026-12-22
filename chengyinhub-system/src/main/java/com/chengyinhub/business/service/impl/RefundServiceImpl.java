@@ -143,6 +143,9 @@ public class RefundServiceImpl implements IRefundService {
 
     @Autowired
     private com.chengyinhub.business.service.INotifyService notifyService;
+    /** APNs 发件箱:只在本事务里写一行,失败不影响本业务(见 PushOutboxService)。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.push.PushOutboxService pushOutbox;
 
     @Autowired
     private AlarmService alarmService;
@@ -659,6 +662,10 @@ public class RefundServiceImpl implements IRefundService {
         final Long refundId = refund.getId();
         final Long memberId = refund.getMemberId();
         final BigDecimal amount = refund.getRefundAmount();
+        if (pushOutbox != null && memberId != null && amount != null && amount.signum() > 0) {
+            // 与到账终态同一事务写发件箱行;事务回滚则无推送,写失败不影响退款。
+            pushOutbox.enqueueRefund(refundId, memberId, amount.toPlainString());
+        }
         Runnable notify = () -> {
             if (memberId == null || memberId <= 0 || amount == null || amount.signum() <= 0) {
                 logger.error("退款已完成但通知收件人或金额无效 refundId={}", refundId);
