@@ -43,6 +43,7 @@ Component({
     right: { type: Object, value: {} },
     lastMarked: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     attempts: { type: Number, value: 0 },
+    maxAttempts: { type: Number, value: 0 },   // review-1221 B#14:没标对时说还能交几次
     passed: { type: Boolean, value: false },
     finished: { type: Boolean, value: false },
     lastCorrect: { type: Boolean, value: false },

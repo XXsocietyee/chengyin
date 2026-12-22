@@ -33,3 +33,14 @@ for (const kit of ['compare', 'pricepair', 'hidden', 'barter', 'mixer', 'accusat
     assert.match(tag, /hint-on="\{\{hintOn\}\}" bind:hint="onHint"/);
   });
 }
+
+// review-1221 B#14(末日寒冬 st5 compare maxAttempts:5 却不说还剩几次):分发器把 maxAttempts 传进去,没标对那句带「还能交 N 次」
+test('对照:没标对时说还能交几次;没配次数 / 次数用完不说', () => {
+  const tag = read(KIT + 'playkit/index.wxml').match(/<cy-playkit-compare [\s\S]*?\/>/)[0];
+  assert.match(tag, /max-attempts="\{\{kit\.maxAttempts\}\}"/);
+  assert.deepEqual(load('compare').properties.maxAttempts, { type: Number, value: 0 });
+  assert.match(read(KIT + 'playkit-compare/index.wxml'), /'还没标对，再对照一遍' \+ \(maxAttempts > attempts \? ' · 还能交 ' \+ \(maxAttempts - attempts\) \+ ' 次' : ''\)/);
+  const { pickPlayKit } = require('../../pages/play/utils/playkit-view.js');
+  const kit = pickPlayKit({ sessionId: 's', version: 1, playKit: { compare: { prompt: 'p', left: {}, right: {}, maxAttempts: 5, attempts: 2 } } }, new Date());
+  assert.equal(kit.maxAttempts, 5);
+});

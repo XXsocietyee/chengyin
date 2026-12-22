@@ -298,7 +298,7 @@
 <cy-playkit-compare wx:elif="{{kit.type === 'compare'}}" inline="{{inline}}"
   show="{{show}}" prompt="{{kit.prompt}}" left="{{kit.left}}" right="{{kit.right}}"
   attempts="{{kit.attempts}}" passed="{{kit.passed}}" finished="{{kit.finished}}"
-  last-correct="{{kit.lastCorrect}}" last-marked="{{kit.lastMarked}}"
+  last-correct="{{kit.lastCorrect}}" last-marked="{{kit.lastMarked}}" max-attempts="{{kit.maxAttempts}}"
   hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:close="onClose" />
 
