@@ -103,8 +103,12 @@ public class ApiAdvancedPlayController extends BaseController {
                拍照动作先调外部模型再落库,仍走原来的未知态处理。
                运行时 500 仍不能当成没写入。只有回执 404 且 intentNotExecuted 表示账本没有这一键,
                客户端才可按同一幂等键与原期望版本重放;本接口不放宽 selectByIdempotencyKey。 */
-            if ("SUBMIT_PHOTO_CHECK".equalsIgnoreCase(action.trim())) return error(e.getMessage());
-            AjaxResult rejected = AjaxResult.error(400, e.getMessage());
+            // 业主 1221(review backend #15):拍照拒绝原因直接给玩家看,英文内部句 / 技术句换成可读的一句
+            if ("SUBMIT_PHOTO_CHECK".equalsIgnoreCase(action.trim())) return error(com.chengyinhub.business.service.impl.AdvancedGameRuntimeServiceImpl.photoPlayerText(e.getMessage()));
+            // r17 #8 round-2:校验拒绝的原文也走 UserSafeMessage,内部句 / 技术句不直出给玩家。
+            String safe = UserSafeMessage.of(e.getMessage());
+            if (!safe.equals(e.getMessage())) logger.warn("内部错误已对用户隐藏", e);
+            AjaxResult rejected = AjaxResult.error(400, safe);
             // r17 #8:资格失效 / 本场结束带上机器码,客户端与基础站同口径切整屏空态,不再只显示一行字后反复重试。
             String refusal = refusalCode(e);
             return refusal == null ? rejected : rejected.put("errorCode", refusal);

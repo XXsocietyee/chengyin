@@ -79,7 +79,7 @@ test('settled receipts retain breakdown and the real component template renders 
   assert.match(wxml, /wx:if="\{\{landed && receipt.breakdownRows.length\}\}" aria-label="检定明细"/);
   assert.equal(wxml.match(/\{\{lineRows\}\}/g).length, 1);   // 2026-12-08 kitsB: 原型 d3-line —— 明细仍只画一次,循环的是按回执明细换写法的 lineRows(见下)
   // 2026-12-08 kitsB: 原型 d3-line 写「骰面 r + 属性 b = t ≥ DC n」—— 带符号的值拆成「运算符 + 绝对值」,模板循环组件按回执明细逐项换写法的 lineRows
-  assert.match(wxml, /wx:for="\{\{lineRows\}\}" wx:key="index"/);
+  assert.match(wxml, /wx:for="\{\{lineRows\}\}" wx:key="k"/);   // 真机 Q107c:wx:key="index" 取 item.index(没有 → 全是 ""),改用每项自带的位次 k
   assert.match(wxml, /\{\{item.head\}\}/);
   assert.match(wxml, /\{\{item.value\}\}/);
   const js = fs.readFileSync(path.resolve(__dirname, '../../pages/playkit/components/playkit-journey-check/index.js'), 'utf8');

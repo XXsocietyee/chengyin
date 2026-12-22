@@ -22,7 +22,7 @@ function requestSeparateConsent(app, wx, feature, isCurrent) {
       success:result=>{
         if(settled)return;
         if(!current()) {finish(new Error('账号或页面已变化，请重新确认'));return;}
-        if(!result.confirm) {finish(new Error('已拒绝，仅停止此功能'));return;}
+        if(!result.confirm) {const declined=new Error('已拒绝，仅停止此功能');declined.code='CONSENT_DECLINED';finish(declined);return;}
         timer=setTimeout(()=>finish(new Error('单独同意未完成，请重试')),30000);
         Promise.resolve().then(()=>app.recordConsent({docType:spec.docType,scene:spec.scene,eventType:'AGREE'}))
           .then(()=>current()?finish():finish(new Error('账号或页面已变化，请重新确认')))

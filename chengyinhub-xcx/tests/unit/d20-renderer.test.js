@@ -232,7 +232,7 @@ test('D20 检定:结算后那张卡写原型那两行,算式行拆成「运算�
   assert.equal(vm._wonTag({ settled: false, success: true, total: 21 }), '', '没结算不收卡');
   assert.equal(vm._wonTag({ settled: true, success: true, detailsHidden: true }), '', '明细隐藏时不写点数');
   assert.deepEqual(vm._lineRows({ breakdownRows: [{ label: '骰子', value: 19 }, { label: '敏捷', value: '+2' }, { label: '雨天路滑', value: '-1' }, { label: '一项隐藏的加成', value: '已计入' }] }),
-    [{ head: '骰面 ', value: '19' }, { head: ' + 敏捷 ', value: '2' }, { head: ' − 雨天路滑 ', value: '1' }, { head: ' + 一项隐藏的加成 ', value: '已计入' }]);
+    [{ k: 0, head: '骰面 ', value: '19' }, { k: 1, head: ' + 敏捷 ', value: '2' }, { k: 2, head: ' − 雨天路滑 ', value: '1' }, { k: 3, head: ' + 一项隐藏的加成 ', value: '已计入' }]);   // k:位次作 wx:key(真机 Q107c)
   // 结算回执刚到:亮判定圈 + 收卡;重进页面看到的旧结算不亮
   vm.setProps({ show: true, receipt: { settled: false, success: true, total: 21, dc: 12, dice: [19], nat: '' } });
   assert.deepEqual(vm.rings, []);

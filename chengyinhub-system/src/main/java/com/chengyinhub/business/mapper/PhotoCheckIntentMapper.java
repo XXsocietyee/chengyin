@@ -16,6 +16,9 @@ public interface PhotoCheckIntentMapper {
     int saveSnapshot(PhotoCheckIntentRow row);
     int saveResult(PhotoCheckIntentRow row);
     int markUnknown(@Param("id") Long id, @Param("fingerprint") String fingerprint);
+    /** 悬空(IN_FLIGHT / UNKNOWN)且 staleSeconds 秒没动过的原意图记成降级结果;不调用模型。 */
+    int degradeStale(@Param("id") Long id, @Param("memberId") Long memberId, @Param("fingerprint") String fingerprint,
+            @Param("staleSeconds") int staleSeconds, @Param("reason") String reason);
     int countMatchingReceipt(@Param("id") Long id, @Param("fingerprint") String fingerprint,
             @Param("attemptLogId") Long attemptLogId);
     int markApplied(@Param("id") Long id, @Param("fingerprint") String fingerprint,

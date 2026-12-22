@@ -2493,7 +2493,8 @@ class AdvancedGameRuntimeServiceImplTest {
         /* 2026-11-13 走查:作者配了 fallback=pass 时,审核通道不可用 = 兜底放行(FALLBACK_PASS,不是 AI 通过)。 */
         /* routes16 N1:REJECT 这一档不配 fallback=pass(配了的话机会用完是兜底放行,见 PlayKitPhotoCheckRuntimeTest),钉的是终局没过。 */
         if("DEGRADED".equals(mode)){org.mockito.ArgumentCaptor<com.fasterxml.jackson.databind.JsonNode> decision=org.mockito.ArgumentCaptor.forClass(com.fasterxml.jackson.databind.JsonNode.class);verify(route).recordGameplayOutcome(any(),any(),any(),any(),any(),any(),decision.capture(),any());assertEquals("PASS",decision.getValue().path("outcome").asText());com.fasterxml.jackson.databind.JsonNode photo=json.readTree(session.getStateJson()).path("photoCheck");assertTrue(photo.path("passed").asBoolean());assertEquals("FALLBACK_PASS",photo.path("verdict").asText());assertTrue(photo.path("flagged").asBoolean());assertTrue(photo.path("degraded").asBoolean());}
-        else if("DEGRADED_REJECT".equals(mode)){org.mockito.ArgumentCaptor<com.fasterxml.jackson.databind.JsonNode> decision=org.mockito.ArgumentCaptor.forClass(com.fasterxml.jackson.databind.JsonNode.class);verify(route).recordGameplayOutcome(any(),any(),any(),any(),any(),any(),decision.capture(),any());assertEquals("FAIL",decision.getValue().path("outcome").asText());assertFalse(json.readTree(session.getStateJson()).path("photoCheck").path("passed").asBoolean());}
+        /* 业主 1221(review backend #7):审核通道坏了不再算玩家输 —— 按结果分支、没配 fallback=pass 的站,降级用完也兜底放行(FALLBACK_PASS,不是 AI 通过),不再走「没通过之后」 */
+        else if("DEGRADED_REJECT".equals(mode)){org.mockito.ArgumentCaptor<com.fasterxml.jackson.databind.JsonNode> decision=org.mockito.ArgumentCaptor.forClass(com.fasterxml.jackson.databind.JsonNode.class);verify(route).recordGameplayOutcome(any(),any(),any(),any(),any(),any(),decision.capture(),any());assertEquals("PASS",decision.getValue().path("outcome").asText());com.fasterxml.jackson.databind.JsonNode photo=json.readTree(session.getStateJson()).path("photoCheck");assertTrue(photo.path("passed").asBoolean());assertEquals("FALLBACK_PASS",photo.path("verdict").asText());assertEquals(0,photo.path("tries").asInt());assertEquals(1,photo.path("outages").asInt());}
         else{org.mockito.ArgumentCaptor<com.fasterxml.jackson.databind.JsonNode> decision=org.mockito.ArgumentCaptor.forClass(com.fasterxml.jackson.databind.JsonNode.class);verify(route).recordGameplayOutcome(any(),any(),any(),any(),any(),any(),decision.capture(),any());assertEquals("REJECT".equals(mode)?"FAIL":"PASS",decision.getValue().path("outcome").asText());}
         if("ALBUM".equals(mode)){assertTrue(json.valueToTree(result).path("playKit").path("album").path("done").asBoolean());service.act(MEMBER_ID,51L,1,"new-key","SUBMIT_ALBUM",payload);assertEquals(2,checked.size());}
     }
@@ -3968,4 +3969,15 @@ class AdvancedGameRuntimeServiceImplTest {
         verifyNoInteractions(nodeMapper, templateMapper);
     }
 
+
+    /** 业主 1221(review backend #15):拍照拒绝原因给玩家看 —— 英文内部句、技术句换成可读的中文;中文业务句原样。 */
+    @org.junit.jupiter.api.Test
+    void photoRefusalTextNeverLeaksInternalMessages() {
+        assertEquals(AdvancedGameRuntimeServiceImpl.PHOTO_FALLBACK_TEXT, AdvancedGameRuntimeServiceImpl.photoPlayerText("Invalid planned photo quota identity"));
+        assertEquals(AdvancedGameRuntimeServiceImpl.PHOTO_FALLBACK_TEXT, AdvancedGameRuntimeServiceImpl.photoPlayerText("Photo intent insert unavailable"));
+        assertEquals(AdvancedGameRuntimeServiceImpl.PHOTO_FALLBACK_TEXT, AdvancedGameRuntimeServiceImpl.photoPlayerText("java.lang.IllegalStateException: 照片"));
+        assertEquals(AdvancedGameRuntimeServiceImpl.PHOTO_FALLBACK_TEXT, AdvancedGameRuntimeServiceImpl.photoPlayerText(null));
+        assertEquals("请先拍一张", AdvancedGameRuntimeServiceImpl.photoPlayerText("请先拍一张"));
+        assertEquals("这一张已经过了", AdvancedGameRuntimeServiceImpl.photoPlayerText("这一张已经过了"));
+    }
 }

@@ -12,6 +12,8 @@ function merchantViewCached() {
   return merchantView;
 }
 
+const seq = (n) => Array.from({ length: n }, (_, i) => i);   // wx:key="*this" 要每格不同(undefined 全记成 "")
+
 Component({
   options: { multipleSlots: false },
   behaviors: [reducedMotionBehavior],
@@ -24,7 +26,7 @@ Component({
   },
   observers: {
     count(n) {
-      this.setData({ items: Array.from({ length: Math.max(1, n) }) });
+      this.setData({ items: seq(Math.max(1, n)) });
     },
   },
   // light:G-10(owner 2026-10-27)商家视角骨架一律浅色,不随宿主页根节点主题变黑。
@@ -38,8 +40,8 @@ Component({
       const needItems = this.data.items.length !== n;
       const delay = Number(this.data.delay);
       const ready = !(delay > 0);
-      if (needItems && ready) this.setData({ light, items: Array.from({ length: n }), ready: true });
-      else if (needItems) this.setData({ light, items: Array.from({ length: n }) });
+      if (needItems && ready) this.setData({ light, items: seq(n), ready: true });
+      else if (needItems) this.setData({ light, items: seq(n) });
       else if (ready) this.setData({ light, ready: true });
       else this.setData({ light });
       if (delay > 0) this._readyTimer = setTimeout(() => { this._readyTimer = null; this.setData({ ready: true }); }, delay);
