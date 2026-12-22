@@ -318,4 +318,108 @@ class TeamSocialServiceImplTest {
         now.addAndGet(5_000L);
         assertEquals(1_000_000L, service.rendezvousSince(TEAM, 102L));
     }
+
+    // ==================== r17 R3B ====================
+
+    private Map<String, Object> syncOf(Long who) {
+        return map(service.state(who, ACT).get("sync"));
+    }
+
+    /** 1:暂停 10 分钟后在服务端失效;轮询、上报所在站、重复点暂停都不续期;新的暂停是新的 pauseId。 */
+    @Test
+    void pauseExpiresTenMinutesAfterItWasSetAndPollingDoesNotExtendIt() {
+        service.sync(LEADER, ACT, "PAUSE", null);
+        Object first = syncOf(B).get("pauseId");
+        assertTrue(first instanceof String && !((String) first).isEmpty());
+        for (int minute = 1; minute < 10; minute++) {
+            now.addAndGet(60_000L);
+            assertEquals(Boolean.TRUE, syncOf(B).get("paused"), "第 " + minute + " 分钟还在暂停");
+            service.sync(LEADER, ACT, "LEAD", 102L);
+            service.sync(LEADER, ACT, "PAUSE", null);
+            assertEquals(first, syncOf(C).get("pauseId"), "同一次暂停编号不变");
+        }
+        now.addAndGet(60_000L);
+        assertEquals(Boolean.FALSE, syncOf(B).get("paused"), "满 10 分钟失效");
+        assertFalse(syncOf(B).containsKey("pauseId"));
+        assertEquals(Boolean.FALSE, map(service.sync(LEADER, ACT, "LEAD", 102L).get("sync")).get("paused"));
+        service.sync(LEADER, ACT, "PAUSE", null);
+        assertEquals(Boolean.TRUE, syncOf(B).get("paused"));
+        assertFalse(first.equals(syncOf(B).get("pauseId")), "新的暂停要重新盖上");
+    }
+
+    @Test
+    void directorBoardAlsoSeesTheExpiredPause() {
+        activity.setClubId(CLUB);
+        service.sync(LEADER, ACT, "PAUSE", null);
+        now.addAndGet(10L * 60_000L);
+        Map<String, Object> row = map(((List<?>) service.directorView(DIRECTOR, CLUB, ACT).get("teams")).get(0));
+        assertEquals(Boolean.FALSE, row.get("paused"));
+    }
+
+    /** 1:只在暂停时查;本人那一站的服务端截止还在走就告诉两端不要盖。 */
+    @Test
+    void runningStationDeadlineIsReportedPerMemberWhilePaused() {
+        com.chengyinhub.business.mapper.GameRuntimeSessionMapper sessions =
+                mock(com.chengyinhub.business.mapper.GameRuntimeSessionMapper.class);
+        when(sessions.countRunningDeadlines(eq(ACT), eq(B), any())).thenReturn(1);
+        ReflectionTestUtils.setField(service, "gameRuntimeSessionMapper", sessions);
+        assertFalse(syncOf(B).containsKey("stationTimed"));
+        org.mockito.Mockito.verifyNoInteractions(sessions);
+        service.sync(LEADER, ACT, "PAUSE", null);
+        assertEquals(Boolean.TRUE, syncOf(B).get("stationTimed"));
+        assertEquals(Boolean.FALSE, syncOf(C).get("stationTimed"));
+    }
+
+    /** 2:连点两次「全队投票」/「开会」是同一轮,已投的票不丢。 */
+    @Test
+    void openingTheSameVoteTwiceKeepsTheRoundAndItsBallots() {
+        List<Map<String, Object>> options = Arrays.asList(option("s1", "管家"), option("s2", "厨师"));
+        String id = (String) map(service.openVote(LEADER, ACT, "ACCUSE", 102L, options).get("vote")).get("id");
+        service.castVote(B, ACT, id, "s2");
+        now.addAndGet(300L);
+        Map<String, Object> again = map(service.openVote(LEADER, ACT, "ACCUSE", 102L, options).get("vote"));
+        assertEquals(id, again.get("id"));
+        assertEquals(1, again.get("voted"));
+        assertEquals("s2", map(service.state(B, ACT).get("vote")).get("myChoice"));
+        assertEquals(0, ((List<?>) service.state(B, ACT).get("recap")).size());
+        // 换一站 / 上一轮已公布 / 上一轮已超时:都是新的一轮
+        String other = (String) map(service.openVote(LEADER, ACT, "ACCUSE", 104L, options).get("vote")).get("id");
+        assertFalse(id.equals(other));
+        service.closeVote(LEADER, ACT, other);
+        String next = (String) map(service.openVote(LEADER, ACT, "ACCUSE", 104L, options).get("vote")).get("id");
+        assertFalse(other.equals(next));
+        now.addAndGet(TeamSocialServiceImpl.VOTE_MS);
+        assertFalse(next.equals(map(service.openVote(LEADER, ACT, "ACCUSE", 104L, options).get("vote")).get("id")));
+
+        activity.setClubId(CLUB);
+        service.imposter(LEADER, ACT, true);
+        String meeting = (String) map(service.openVote(LEADER, ACT, "IMPOSTER", null, null).get("vote")).get("id");
+        service.castVote(B, ACT, meeting, "s0");
+        service.directorAct(DIRECTOR, CLUB, ACT, TEAM, "OPEN_VOTE", null, null);
+        assertEquals(meeting, map(service.state(B, ACT).get("vote")).get("id"));
+    }
+
+    /** 2:核查结论「不是缺陷」—— 选项的编号、文字、重复、数量服务端本来就都校验。 */
+    @Test
+    void clientOptionsAreFullyValidated() {
+        List<List<Map<String, Object>>> bad = new ArrayList<>();
+        bad.add(null);
+        bad.add(Collections.emptyList());
+        bad.add(Arrays.asList(option("a", "甲"), option("a", "乙")));
+        bad.add(Arrays.asList(option("a", "甲"), option("b", "  ")));
+        bad.add(Arrays.asList(option("a", "甲"), option("b", null)));
+        bad.add(Arrays.asList(option("a", "甲"), option(null, "乙")));
+        bad.add(Arrays.asList(option("a", "甲"), null));
+        bad.add(Arrays.asList(option("a", "甲"), option("b", "x".repeat(TeamSocialServiceImpl.MAX_LABEL + 1))));
+        bad.add(Arrays.asList(option("a", "甲"), option("x".repeat(41), "乙")));
+        bad.add(Arrays.asList(option("a", "甲"), option("<b>", "乙")));
+        List<Map<String, Object>> nine = new ArrayList<>();
+        for (int i = 0; i < 9; i++) nine.add(option("s" + i, "嫌疑人" + i));
+        bad.add(nine);
+        for (List<Map<String, Object>> options : bad) {
+            assertThrows(ServiceException.class, () -> service.openVote(LEADER, ACT, "ACCUSE", null, options), String.valueOf(options));
+        }
+        assertFalse(service.state(B, ACT).containsKey("vote"));
+        assertEquals(8, ((List<?>) map(service.openVote(LEADER, ACT, "ACCUSE", null, nine.subList(0, 8)).get("vote")).get("options")).size());
+    }
 }

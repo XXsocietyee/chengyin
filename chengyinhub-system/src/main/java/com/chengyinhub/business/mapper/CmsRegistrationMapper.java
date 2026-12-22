@@ -284,8 +284,12 @@ public interface CmsRegistrationMapper
      */
     public int countActiveSelfPlayPasses(@Param("topicId") Long topicId);
 
-    /** r17 L12 第二条优惠:since 之后本人已付(payment_status=2、实付 &gt; 0)的自玩票张数。 */
-    public int countPaidSelfPlayPassesSince(@Param("memberId") Long memberId, @Param("since") java.util.Date since);
+    /**
+     * 第二条优惠:since(通关时刻)之后占着这一次优惠的单数 —— 已付的自玩票,或还能被付款的折扣待付单。
+     * 建单时必须先锁会员行再读({@code quoteTopicId=null});报价传要买的主题,本人在它上面还活着的待付单不算。
+     */
+    public int countHeldSecondRouteOrders(@Param("memberId") Long memberId, @Param("since") java.util.Date since,
+                                          @Param("quoteTopicId") Long quoteTopicId);
 
     /**
      * 该会员在该主题上仍"在世"的自玩通行证：已支付且未过有效期，或待支付且付款窗口未过。

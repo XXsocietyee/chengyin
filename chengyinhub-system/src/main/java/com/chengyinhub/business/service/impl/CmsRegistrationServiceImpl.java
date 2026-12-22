@@ -1013,6 +1013,12 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
                                                        com.chengyinhub.business.domain.CmsPromoCode promoCode,
                                                        String clientPlatform) {
         RestoreDispatchGuard.requireDispatchAllowed();
+        // 第二条路线优惠一次通关只给一张单:先锁会员行(与 create() 同一把锁、同一次序:会员 → 主题),
+        // 同一会员在不同主题上的并发建单在这里串行,后到的那张能看见前一张。必须是本事务第一条 SQL
+        // (可重复读的快照从第一次普通读开始,所以不能先读开关再锁)。
+        if (secondRouteOffer != null) {
+            umsMemberMapper.selectPointsForUpdate(memberId);
+        }
         // 自玩配额没有独立库存列，锁主题行作为同主题建单的串行点；不能先做普通读再计数，
         // 否则并发非会员会同时看见同一个剩余名额并绕过会员保留规则。
         CmsTopic lockedTopic = cmsTopicMapper.selectCmsTopicByIdForUpdate(topicId);
@@ -1075,7 +1081,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         // iPhone(D9):折后价付不了(iOS 只走虚拟支付且无对应道具)就不给优惠,按原价单同一条路收原价。
         com.chengyinhub.business.service.support.SecondRouteOffer.Offer secondRoute = secondRouteOffer == null
                 || price.signum() <= 0 ? null
-                : secondRouteOffer.resolveFor(memberId, topic.getId(), new Date(), clientPlatform, price);
+                : secondRouteOffer.resolveForOrder(memberId, topic.getId(), new Date(), clientPlatform, price);
         if (secondRoute != null) price = secondRoute.apply(price);
         // 价格本来就不高于一口价(含通行证覆盖 / 免费主题的 0 元)⇒ 码不起作用,不套用也不核销。
         boolean promoApplied = promoLowers(price, promoCode);
@@ -1470,6 +1476,27 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         return result;
     }
 
+    /** 自玩通行证报价签名:报价与建单复核同一拼法。 */
+    private String selfPlayQuoteSign(Long memberId, Integer ownerType, Long ownerId, Long ticketId,
+                                     List<RegistrationTicketItem> tickets, Integer isUsePoint, BigDecimal payAmount,
+                                     com.chengyinhub.business.domain.CmsPromoCode promo) {
+        StringBuilder ticketsKey = new StringBuilder();
+        if (tickets == null || tickets.isEmpty()) {
+            ticketsKey.append(ticketId).append(":1");
+        } else {
+            for (int i = 0; i < tickets.size(); i++) {
+                RegistrationTicketItem it = tickets.get(i);
+                int qty = (it == null || it.getCount() == null || it.getCount() <= 0) ? 1 : it.getCount();
+                if (i > 0) ticketsKey.append('|');
+                ticketsKey.append(it == null ? null : it.getTicketId()).append(':').append(qty);
+            }
+        }
+        int usePoint = (isUsePoint != null && isUsePoint == 1) ? 1 : 0;
+        return buildQuoteSign(memberId, ownerType, ownerId, ticketsKey.toString(),
+                usePoint, payAmount, 0, BigDecimal.ZERO, null,
+                promo == null ? null : promo.getCode());
+    }
+
     /**
      * 自玩通行证报价:与 {@link #createSelfPlayPassInternal} 同一套取价与退款快照。
      * 金额 = 俱乐部权益后的 selfPlayPrice;不抵积分(下单 pointUsed 恒 0);
@@ -1514,22 +1541,8 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
             assertFeeRateValid(topic.getFeePlatformRate());
         }
         BigDecimal payAmount = price.setScale(2, BigDecimal.ROUND_HALF_UP);
-        StringBuilder ticketsKey = new StringBuilder();
-        if (tickets == null || tickets.isEmpty()) {
-            ticketsKey.append(ticketId).append(":1");
-        } else {
-            for (int i = 0; i < tickets.size(); i++) {
-                RegistrationTicketItem it = tickets.get(i);
-                int qty = (it == null || it.getCount() == null || it.getCount() <= 0) ? 1 : it.getCount();
-                if (i > 0) ticketsKey.append('|');
-                ticketsKey.append(it == null ? null : it.getTicketId()).append(':').append(qty);
-            }
-        }
-        int usePoint = (isUsePoint != null && isUsePoint == 1) ? 1 : 0;
         BigDecimal couponDeductYuan = BigDecimal.ZERO;
-        String quoteSign = buildQuoteSign(memberId, ownerType, ownerId, ticketsKey.toString(),
-                usePoint, payAmount, 0, couponDeductYuan, null,
-                promo == null ? null : promo.getCode());
+        String quoteSign = selfPlayQuoteSign(memberId, ownerType, ownerId, ticketId, tickets, isUsePoint, payAmount, promo);
         RegistrationQuoteResult result = new RegistrationQuoteResult(payAmount, 0,
                 BigDecimal.ZERO.setScale(2, BigDecimal.ROUND_HALF_UP), couponDeductYuan, quoteSign,
                 originalPrice.subtract(price).setScale(2, BigDecimal.ROUND_HALF_UP), clubBenefit.isMember,
@@ -2418,9 +2431,17 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         com.chengyinhub.business.domain.CmsPromoCode promoCode = resolvePromoCode(request.getPromoCode(), memberId);
         if (Integer.valueOf(1).equals(request.getOwnerType())) {
             if (waitlistClaim != null) throw new RuntimeException("自玩通行证不支持候补 offer");
-            created.add(createSelfPlayPassInternal(memberId, request.getOwnerId(),
+            CmsRegistration pass = createSelfPlayPassInternal(memberId, request.getOwnerId(),
                     request.getRealName(), request.getPhone(), normalizedRequestId, requestFingerprint, promoCode,
-                    request.getClientPlatform()));
+                    request.getClientPlatform());
+            // 建单闸的报价复核在事务外:两张单同时拿着折后报价时,后到的那张已经没有优惠,
+            // 不能悄悄按原价建单 —— 回「价格已更新」让客户端重新报价(整笔回滚)。
+            if (secondRouteOffer != null && secondRouteOffer.enabled() && !isBlank(request.getQuoteSign())
+                    && !request.getQuoteSign().trim().equals(selfPlayQuoteSign(memberId, request.getOwnerType(), request.getOwnerId(),
+                            request.getTicketId(), request.getTickets(), request.getIsUsePoint(), pass.getPayableAmount(), promoCode))) {
+                throw new com.chengyinhub.business.service.RegistrationCheckoutException(409, "价格已更新，请重新确认");
+            }
+            created.add(pass);
         } else if (request.getTickets() != null && !request.getTickets().isEmpty()) {
             if (waitlistClaim != null) throw new RuntimeException("多票报名不支持候补 offer");
             created = createMultiTicketRegistrationsInternal(memberId, request.getOwnerType(),

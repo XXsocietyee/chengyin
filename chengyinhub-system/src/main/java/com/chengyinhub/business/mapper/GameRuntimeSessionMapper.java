@@ -70,6 +70,10 @@ public interface GameRuntimeSessionMapper {
     /** 仅允许失败/超时会话原位重开，保留唯一键并用 version 防并发覆盖。 */
     int restartTerminalCas(GameRuntimeSession session);
 
+    /** r17 R3B:本人(或本人在册的队)在这一场里还有几个服务端截止没到的进行中会话。 */
+    int countRunningDeadlines(@Param("activityId") Long activityId, @Param("memberId") Long memberId,
+                              @Param("now") java.util.Date now);
+
     List<Map<String, Object>> selectLeaderboard(@Param("activityId") Long activityId,
                                                 @Param("topicId") Long topicId,
                                                 @Param("nodeId") Long nodeId,

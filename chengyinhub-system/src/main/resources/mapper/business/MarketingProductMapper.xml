@@ -104,11 +104,15 @@
         order by product_id asc, sort_no asc, id asc
     </select>
 
+    <!-- 只算现在真能单买到的路线:与下单闸 validateTopicSellable + SaleAvailabilityPolicy 同一组条件 -->
     <select id="selectSelfPlayPrices" resultType="com.chengyinhub.business.domain.CmsTopic" useCache="false">
         select id as id, self_play_price as selfPlayPrice
         from cms_topic
         where coalesce(self_play, 0) = 1
           and self_play_price is not null
+          and status = 1 and user_status = 1 and del_flag = 0
+          and lifecycle = 3
+          and selling_started_at &lt;= now() and sale_end_at &gt; now()
           and id in
         <foreach item="tid" collection="topicIds" open="(" separator="," close=")">
             #{tid}

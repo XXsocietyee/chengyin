@@ -1,7 +1,8 @@
 <!-- r17 L15 组队社交层。宿主 .ts-host 由游玩页给(fixed + 字面层级);这里不写 fixed,面板内容在 scroll-view -->
 <block wx:if="{{v.show || sg.show}}">
-  <view wx:if="{{v.paused && !v.isLeader}}" class="ts-mask" catchtouchmove="noop" catchtap="noop" hover-class="none" aria-role="alert">
-    <view class="ts-mask__t">{{v.pauseText}}</view>
+  <view wx:if="{{v.mask}}" class="ts-mask" catchtouchmove="noop" catchtap="noop" hover-class="none">
+    <view class="ts-mask__t" aria-role="alert">{{v.pauseText}}</view>
+    <view class="ts-btn ts-mask__go" catchtap="onPlayOn" aria-role="button" hover-class="ts--press" hover-stay-time="80">继续</view>
   </view>
   <block wx:elif="{{mate}}">
     <view class="ts-scrim" catchtouchmove="noop" bindtap="onMate" hover-class="none"></view>

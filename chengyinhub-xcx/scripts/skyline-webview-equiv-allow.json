@@ -1989,6 +1989,36 @@
   },
   {
     "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask",
+    "decl": "flex-direction: column",
+    "reason": "r17 R3B 队员暂停遮罩加「继续」按钮:cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask__go",
+    "decl": "width: 320rpx",
+    "reason": "r17 R3B 队员暂停遮罩加「继续」按钮:cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask__go",
+    "decl": "box-sizing: border-box",
+    "reason": "r17 R3B 队员暂停遮罩加「继续」按钮:cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask__go",
+    "decl": "margin-top: var(--cy-space-6)",
+    "reason": "r17 R3B 队员暂停遮罩加「继续」按钮:cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask__go",
+    "decl": "background: var(--cy-color-bg-surface)",
+    "reason": "r17 R3B 队员暂停遮罩加「继续」按钮:cy-team-social 自己的选择器,基线没有这个文件,不改任何已有元素;Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
     "selector": ".ts-mask__t",
     "decl": "font-size: var(--cy-type-card-title)",
     "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"

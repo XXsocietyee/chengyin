@@ -91,8 +91,29 @@ class MarketingProductCatalogServiceTest {
         org.junit.jupiter.api.Assertions.assertNull(service.quote(MEMBER, request()).getRefundableNow());
     }
 
+    /** 现金收款开着的目录服务(省钱行只在现金真能付时才有意义)。 */
+    private MarketingProductCatalogServiceImpl cashOn() {
+        return new MarketingProductCatalogServiceImpl(products,
+                new MarketingProductRules(products, orders, topics, ticketService), signer, new MarketingCashChannel(true));
+    }
+
+    /** r17 R3B 5:现金关着就没有「省 ¥X」;只剩单项单买价。 */
+    @Test
+    void savingIsNotShownWhileCashCannotBePaid() {
+        CmsTopic a = new CmsTopic(); a.setId(100L); a.setSelfPlayPrice(new BigDecimal("29"));
+        CmsTopic b = new CmsTopic(); b.setId(101L); b.setSelfPlayPrice(new BigDecimal("29"));
+        when(products.selectSelfPlayPrices(org.mockito.ArgumentMatchers.anyList())).thenReturn(Arrays.asList(a, b));
+        com.chengyinhub.business.domain.PassBundleView off = service.detail(PRODUCT);
+        assertEquals(Boolean.FALSE, off.getCashAvailable());
+        assertEquals(null, off.getStandaloneTotal());
+        assertEquals(null, off.getSavingAmount());
+        assertEquals(new BigDecimal("29"), off.getItems().get(0).getStandalonePrice());
+        assertEquals(new BigDecimal("18.01"), cashOn().detail(PRODUCT).getSavingAmount());
+    }
+
     @Test
     void detailCarriesStandaloneTotalAndSavingOnlyWhenEveryTopicHasPrice() {
+        service = cashOn();
         CmsTopic a = new CmsTopic(); a.setId(100L); a.setSelfPlayPrice(new BigDecimal("29"));
         CmsTopic b = new CmsTopic(); b.setId(101L); b.setSelfPlayPrice(new BigDecimal("29"));
         when(products.selectSelfPlayPrices(org.mockito.ArgumentMatchers.anyList())).thenReturn(Arrays.asList(a, b));
@@ -112,6 +133,7 @@ class MarketingProductCatalogServiceTest {
 
     @Test
     void seatProductsAndNonSavingPassesDoNotShowSaving() {
+        service = cashOn();
         CmsTopic a = new CmsTopic(); a.setId(100L); a.setSelfPlayPrice(new BigDecimal("19"));
         CmsTopic b = new CmsTopic(); b.setId(101L); b.setSelfPlayPrice(new BigDecimal("19"));
         when(products.selectSelfPlayPrices(org.mockito.ArgumentMatchers.anyList())).thenReturn(Arrays.asList(a, b));

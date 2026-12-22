@@ -8,7 +8,7 @@ const ROOT = path.resolve(__dirname, '../..')
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 const lines = require('../../pages/topic/utils/growth-lines.js')
 
-const pass = (o) => Object.assign({ productId: 9, productName: '杭州通票', productKind: 3, cashPrice: 59, items: [{ topicId: 1 }, { topicId: 2 }, { topicId: 3 }] }, o)
+const pass = (o) => Object.assign({ productId: 9, productName: '杭州通票', productKind: 3, cashPrice: 59, cashAvailable: true, items: [{ topicId: 1 }, { topicId: 2 }, { topicId: 3 }] }, o)
 
 test('通票省钱行只读服务端 standaloneTotal / savingAmount,没给就不出', () => {
   assert.equal(lines.passAnchor([pass({})], 1), null)

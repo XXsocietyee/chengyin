@@ -18,7 +18,7 @@ import java.util.List;
  * r17 L12(roadmap #16):走完一条路线后 48 小时内买第二条,自玩票 8 折。
  *
  * <p><b>唯一取价点</b>:自玩报价({@code quoteSelfPlayPass})与下单({@code createSelfPlayPassInternal})
- * 都只调本类的 {@link #resolve} + {@link Offer#apply};完成页「下一条路线」只读本类给出的折后价,
+ * 都只调本类({@link #resolveFor} / {@link #resolveForOrder})+ {@link Offer#apply};完成页「下一条路线」只读本类给出的折后价,
  * 小程序与 App 不自己算折扣。与 #459 的票价(selfPlayPrice、俱乐部权益、通行证覆盖)同一条取价链,
  * 本类只在它之后乘一次折扣,优惠码仍按原规则「更低才用」。
  *
@@ -26,9 +26,11 @@ import java.util.List;
  * <ol>
  *   <li>本人有一条 {@code TOPIC_FINISH_<topicId>} 通关徽章,取得时间在窗口内(默认 48 小时);</li>
  *   <li>要买的这条本人没有通关过(不是重玩),也不是圣诞颂歌这类档期活动;</li>
- *   <li>那次通关之后本人还没付过任何一张自玩票(「第二条」只折一次,不叠加、不累计)。</li>
+ *   <li>那次通关之后本人还没付过任何一张自玩票,也没有还能付款的折扣待付单(一次通关最多占一张,不叠加、不累计);
+ *       取消、过期、退款后释放。</li>
  * </ol>
- * 不建表:次数由 {@code cms_registration} 的已付自玩票推出。读失败一律按无优惠(照原价收,不多收也不少收)。
+ * 不建表:占用数由 {@code cms_registration} 推出;建单先锁会员行再数({@link #resolveForOrder}),并发下也只有一张。
+ * 报价读失败按无优惠;建单读失败就让建单失败,不改价成交。
  *
  * <p><b>iPhone(业主 D9:普通微信支付,不做虚拟支付)</b>:小程序 iOS 端的自玩票与原价单走同一条路。
  * 若服务端开着「iOS 只走虚拟支付」(ios-jsapi-allowed=false),折后价没有对应道具就付不了 ——
@@ -102,10 +104,10 @@ public class SecondRouteOffer {
     }
 
     /**
-     * 纯判定(单测友好):badges = 本人全部徽章,paidSince = 锚点通关之后本人已付的自玩票张数。
+     * 纯判定(单测友好):badges = 本人全部徽章,heldSince = 锚点通关之后占着优惠的单数(已付 + 折扣待付)。
      */
     static Offer decide(List<PlayerBadge> badges, Long targetTopicId, Date now, int percent, int windowHours,
-                        java.util.function.ToIntFunction<Date> paidSince) {
+                        java.util.function.ToIntFunction<Date> heldSince) {
         if (percent <= 0 || targetTopicId == null || now == null || isCarol(targetTopicId) || badges == null) return null;
         PlayerBadge anchor = null;
         long windowMillis = windowHours * 3_600_000L;
@@ -118,7 +120,7 @@ public class SecondRouteOffer {
             if (anchor == null || at.after(anchor.getObtainTime())) anchor = badge;
         }
         if (anchor == null) return null;
-        if (paidSince.applyAsInt(anchor.getObtainTime()) > 0) return null;
+        if (heldSince.applyAsInt(anchor.getObtainTime()) > 0) return null;
         return new Offer(percent, new Date(anchor.getObtainTime().getTime() + windowMillis), topicOf(anchor));
     }
 
@@ -130,12 +132,17 @@ public class SecondRouteOffer {
         }
     }
 
-    /** 本人此刻买 targetTopicId 能不能用第二条优惠;不能 = null。 */
+    /** 优惠开着才需要建单锁与复核;关着(默认)时下单链路与原来完全一致。 */
+    public boolean enabled() {
+        return percent() > 0;
+    }
+
+    /** 报价 / 完成页:本人此刻买 targetTopicId 能不能用第二条优惠;不能 = null。 */
     public Offer resolve(Long memberId, Long targetTopicId, Date now) {
         if (memberId == null || memberId <= 0 || playerBadgeMapper == null || registrationMapper == null) return null;
         try {
             return decide(playerBadgeMapper.selectListByMember(memberId), targetTopicId, now, percent(), windowHours(),
-                    since -> registrationMapper.countPaidSelfPlayPassesSince(memberId, since));
+                    since -> registrationMapper.countHeldSecondRouteOrders(memberId, since, targetTopicId));
         } catch (RuntimeException e) {
             log.warn("第二条优惠读取失败,按原价 memberId={} topicId={}", memberId, targetTopicId, e);
             return null;
@@ -164,10 +171,21 @@ public class SecondRouteOffer {
         }
     }
 
-    /** 报价与下单的入口:{@link #resolve} 之后再看该端付不付得了折后价;付不了 = 不给优惠(收原价)。 */
+    /** 报价入口:{@link #resolve} 之后再看该端付不付得了折后价;付不了 = 不给优惠(收原价)。 */
     public Offer resolveFor(Long memberId, Long targetTopicId, Date now, String clientPlatform, BigDecimal price) {
         Offer offer = resolve(memberId, targetTopicId, now);
         if (offer == null) return null;
         return payableOn(clientPlatform, targetTopicId, offer.apply(price)) ? offer : null;
+    }
+
+    /**
+     * 建单入口:调用方必须已在本事务里锁住会员行。所有还占着优惠的单都算(含同一条路线上过期但可能到账的旧单);
+     * 读失败直接抛出,整笔建单回滚。
+     */
+    public Offer resolveForOrder(Long memberId, Long targetTopicId, Date now, String clientPlatform, BigDecimal price) {
+        if (!enabled() || memberId == null || memberId <= 0 || playerBadgeMapper == null || registrationMapper == null) return null;
+        Offer offer = decide(playerBadgeMapper.selectListByMember(memberId), targetTopicId, now, percent(), windowHours(),
+                since -> registrationMapper.countHeldSecondRouteOrders(memberId, since, null));
+        return offer != null && payableOn(clientPlatform, targetTopicId, offer.apply(price)) ? offer : null;
     }
 }

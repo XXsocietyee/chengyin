@@ -50,7 +50,7 @@ test('队伍面板:不在队伍不画;队员看到暂停与「跟上领队」,�
   assert.equal(socialView(null).show, false)
   const v = socialView(base({ sync: { paused: true, leaderName: '甲', leaderNodeId: 102, leaderNodeName: '钟楼' } }), 101)
   assert.equal(v.paused, true)
-  assert.equal(v.pauseText, '领队 甲 暂停了，等领队继续')
+  assert.equal(v.pauseText, '领队 甲 暂停了')
   assert.deepEqual(v.follow, { nodeId: 102, text: '领队在「钟楼」' })
   assert.equal(socialView(base({ sync: { leaderNodeId: 102 } }), 102).follow, null, '已在同一站')
   assert.equal(socialView(base({ isLeader: true, sync: { leaderNodeId: 102 } }), 101).follow, null)
