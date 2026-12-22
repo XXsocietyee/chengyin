@@ -756,9 +756,10 @@
         update_time=#{now},version=version+1
       WHERE id=#{postId} AND author_id=#{authorId} AND version=#{expectedVersion} AND lifecycle&lt;&gt;'DELETED'
     </update>
+    <!-- 法律保全的任务原样不动、不领取;解除保全(legal_hold=0)后自动接着跑。 -->
     <select id="selectDueErasureJobs" resultType="map">
       SELECT id,subject_member_id,post_id,trigger_type,legal_hold,attempt_count FROM community_erasure_job
-      WHERE state IN ('PENDING','RETRY') AND next_attempt_at&lt;=#{now}
+      WHERE state IN ('PENDING','RETRY') AND next_attempt_at&lt;=#{now} AND legal_hold=0
       ORDER BY id LIMIT #{limit}
     </select>
     <update id="claimErasureJob">

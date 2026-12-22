@@ -2367,6 +2367,7 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
     }
     private static Integer integer(Object value) {
         if (value == null) return null;
+        if (value instanceof Boolean) return Integer.valueOf((Boolean) value ? 1 : 0); // MySQL 驱动把 TINYINT(1) 读成 Boolean
         return value instanceof Number ? Integer.valueOf(((Number) value).intValue()) : Integer.valueOf(value.toString());
     }
     private static Object value(Map<String, Object> map, String key) {
