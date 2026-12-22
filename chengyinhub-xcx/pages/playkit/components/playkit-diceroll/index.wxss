@@ -199,6 +199,6 @@
 
 /* Skyline(k--sky 只在 Skyline 挂,behaviors/reduced-motion.js _sky):官方 skyline/wxss.html box-shadow「不支持多个叠加」、background-image「不支持多张图片」,
    多层写法在 Skyline 整条不认 → 只给 Skyline 留最要紧的一层。WebView 原样(scripts/skyline-webview-equiv.js 核过) */
-.k--sky.dzi::after { box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9); }
+.k--sky.dzi::after { box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9); } /* ds-ok 判对的绿圈,= --gk-mark-ok 90% */
 /* Skyline:居中 flex 列里只有 max-width / 没有宽度的文字排成一整行不折(sky-b 同一发现;真机 z37 夜巡 st7 猜词判错句冲出屏)→ 给定宽,max-width 照留;k--sky 只在 Skyline 挂,WebView 不变 */
 .k--sky .d20__result { width: calc(100% - 30rpx); }

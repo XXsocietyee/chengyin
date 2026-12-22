@@ -252,7 +252,7 @@
   --pk-col-pad: var(--pk-top, 120rpx) 40rpx 0;
   --pk-btn-pos: relative; --pk-btn-x: 0; --pk-btn-bottom: auto; --pk-btn-mt: 24rpx; --pk-btn-mx: var(--cy-page-x); --pk-btn-mb: calc(env(safe-area-inset-bottom) + 60rpx); }
 /* Skyline 有多张背景图就整条不画(实测):末世卡只留主暗角一层 */
-.st.st--sky.gk-look--survival.gk-card { background-image: radial-gradient(60% 40% at 90% 100%, rgba(0,0,0,.18), transparent); }
+.st.st--sky.gk-look--survival.gk-card { background-image: radial-gradient(60% 40% at 90% 100%, rgba(0,0,0,.18), transparent); } /* ds-ok 末日外观角落暗影,Skyline 单层版 */
 .st--sky .gk-ring { display: none; }
 /* Skyline 的 animation-fill-mode 一律按 forwards:结果行入场停在 opacity:1,判错那行 --fade 淡不掉 → Skyline 上不做入场(玩法里的 .gres / .gk-res 走 --gres-an,样式隔离下台面选择器够不到) */
 .st--sky .st__rcpt.pk-in { animation: none; }

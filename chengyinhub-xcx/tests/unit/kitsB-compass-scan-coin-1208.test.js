@@ -107,7 +107,7 @@ test('罗盘:手动转向只转盘面不交方位;方位只来自罗盘读数,�
   // 2026-12-10 业主:不要左转 / 右转按钮,也不拖表盘 —— 只跟手机罗盘走
   assert.doesNotMatch(wxml, /左转|右转|cp__btns|onTurn|onDial/);
   assert.doesNotMatch(wxml, /bindtap="onStart"/, '原型没有「开始」:卡一出来就读罗盘');
-  assert.match(js, /_turn\(deg\) \{\s*if \(!this\.data\.manual\) return;\s*this\._manualHd = /);
+  assert.match(js, /_turn\(deg\) \{\s*if \(!this\._manual\) return;\s*this\._manualHd = /);
   assert.doesNotMatch(js.slice(js.indexOf('_enterManual() {'), js.indexOf('onVerdict(e) {')), /this\._heading =|triggerEvent\('submit'/, '手动盘面不写读数、不交方位');
   assert.match(js, /this\.triggerEvent\('submit', withAttempt\(\{ bearing \}/);
   assert.match(js, /'show, done, skipped': function \(show, done, skipped\) \{\s*if \(!\(show && done && !skipped\)\) \{ gkResult\.reset\(this\); return; \}/);

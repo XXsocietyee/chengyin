@@ -157,6 +157,6 @@
 .hm__board--sh4 .hm__cell.is-typed { transform: translateX(4rpx); }   /* ds-ok 原型 2px */
 .hm__board--sh5 .hm__cell.is-typed { transform: none; }
 /* 真机 1219:判错后错字还在格子里 —— 判错那一块里给一颗看得见的「清空重填」(描边胶囊,44px 点按区) */
-.hm__again { display: inline-flex; align-items: center; justify-content: center; min-height: 88rpx; margin-top: var(--cy-space-2); padding: 0 var(--cy-space-4); border-radius: var(--gk-btn-r, 48rpx); box-shadow: inset 0 0 0 2rpx rgba(var(--gk-ink-rgb, 242,242,240), .4); color: var(--gk-ink); font-size: var(--cy-type-body); font-weight: 600; }
+.hm__again { display: inline-flex; align-items: center; justify-content: center; min-height: 88rpx; margin-top: var(--cy-space-2); padding: 0 var(--cy-space-4); border-radius: var(--gk-btn-r, 48rpx); box-shadow: inset 0 0 0 2rpx rgba(var(--gk-ink-rgb, 242,242,240), .4); color: var(--gk-ink); font-size: var(--cy-type-body); font-weight: 600; } /* ds-ok 外观没给按钮圆角时的兜底 */
 /* Skyline:居中 flex 列里只有 max-width / 没有宽度的文字排成一整行不折(sky-b 同一发现;真机 z37 夜巡 st7 猜词判错句冲出屏)→ 给定宽,max-width 照留;k--sky 只在 Skyline 挂,WebView 不变 */
 .k--sky .hm__err, .k--sky .hm__fb { width: calc(100% - 30rpx); }
