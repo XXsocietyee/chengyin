@@ -404,7 +404,7 @@ test('P2 模拟器 9914001:人在站上 0 米,一次性取位(首次读数 / 重
   const once = require('../../pages/play/utils/play-location-once.js').methods()
   const st1 = { nodeId: 1, lat: 30, lng: 120, vm: 0, done: false }
   const page = Object.assign({}, once, { data: { nextNode: st1, nodes: [st1], nav: {}, nearNodeId: null }, setData(p) { Object.assign(this.data, p) },
-    _questArrivalCandidates: () => [], _questAwaitsArrival: () => false, _nodeById: () => null, haversine: () => 0 })
+    _questArrivalCandidates: () => [], _questAwaitsArrival: () => false, _nodeById: () => null, haversine: () => 0, _arriveCue() {} })   // r17 #6 到站提醒另测(r17-l06-first-arrival)
   page._loc = { latitude: 30, longitude: 120, accuracy: 10 }
   page._updateNear()
   assert.equal(page.data.nearNodeId, 1)

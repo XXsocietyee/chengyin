@@ -12,13 +12,10 @@ const ALT = 'ALT';
 const DESK_LABEL = '桌面完成';
 const DESK_NOTE = '不用到现场，这一局只得探索值与徽章。';
 // r17 #6 首局到站:NAV = 腾讯地图导航去起点;LOC = 我已在现场,开启定位(拒过定位才出)。都只是动作,不进 arrive 参数
-const NAV = 'NAV';
-const LOC = 'LOC';
-const { distanceText, walkMinutes } = require('./flow-walk.js');   // 与罗盘 / 路线卡同一口径(80 米/分钟)
+const { distanceText, walkMinutes, stripNo } = require('./flow-walk.js');   // 与罗盘 / 路线卡同一口径(80 米/分钟)
 
 /** 「约 1.2 公里 · 步行 15 分钟」;没有距离返回 '' */
 function farText(m) { return m != null && m >= 0 ? '约 ' + distanceText(m) + ' · 步行 ' + walkMinutes(m) + ' 分钟' : ''; }
-const stripNo = (s) => String(s || '').replace(/^\s*\d+\s*[·.、]\s*/, '');
 
 /** /nodes 的 altStations:只收有 id 与名字的行,坐标原样留给服务端判 */
 function altStationsOf(raw) {
@@ -37,8 +34,8 @@ function normalizeRunStartMode(raw) {
  *  r17 #6(c1 P0-1):拒了定位不再悄悄降成桌面完成,到达时弹这张表,把「开启定位」放第一个、桌面完成写清奖励口径 */
 function startChoices(altStations, extra) {
   const o = extra || {};
-  return (o.nav ? [{ startMode: NAV, label: '导航去起点' }] : [])
-    .concat(o.loc ? [{ startMode: LOC, label: '我已在现场 · 开启定位' }] : [])
+  return (o.nav ? [{ startMode: 'NAV', label: '导航去起点' }] : [])
+    .concat(o.loc ? [{ startMode: 'LOC', label: '我已在现场 · 开启定位' }] : [])
     .concat(altStationsOf(altStations).map((s) => ({ startMode: ALT, altStationId: s.id, label: '改在「' + s.name + '」开局' })))
     .concat([{ startMode: DESK, label: o.loc ? DESK_LABEL + ' · 只得探索值与徽章' : DESK_LABEL }]);
 }
@@ -94,8 +91,8 @@ function methods() {
       this._startModeResume = null;
       this.setData({ startModeSheetShow: false });
       if (!picked || !this._startModesAvailable()) return;
-      if (picked.startMode === NAV) { this.onGoStartNav(); return; }
-      if (picked.startMode === LOC) { this._setPendingStart(resume || (() => this.onArriveTap())); this.onEnableLocation(); return; }
+      if (picked.startMode === 'NAV') { this.onGoStartNav(); return; }
+      if (picked.startMode === 'LOC') { this._setPendingStart(resume || (() => this.onArriveTap())); this.onEnableLocation(); return; }
       const sessionKey = this._sessionKey();
       const go = () => {
         if (sessionKey !== this._sessionKey()) return;
@@ -106,39 +103,31 @@ function methods() {
       cyModal.show({ title: DESK_LABEL, content: DESK_NOTE, confirmText: '开始', cancelText: '再想想',
         success: (r) => { if (r && r.confirm) go(); } });
     },
-    /** 开局要去的那一站(到达目标)离多远:没定位 / 桌面完成 / 没坐标返回 null */
+    /** 到达目标那一站离多远:没定位 / 桌面完成 / 没坐标返回 null */
     _startMeters(n) {
       const loc = this._loc;
-      return n && n.lat && n.lng && loc && !this._deskStart() ? this.haversine(loc.latitude, loc.longitude, n.lat, n.lng) : null;
+      return n && n.lat && loc && !this._deskStart() ? this.haversine(loc.latitude, loc.longitude, n.lat, n.lng) : null;
     },
     /** r17 #6(c1 P0-2):开局拦截弹窗补上实际距离。只改「太远」那一句(或空文案),别的原样 */
     _farNote(message) {
       const n = this._arriveTarget(), far = farText(this._startMeters(n));
       if (message && !/太远/.test(message)) return message;
-      return far ? '离起点太远：你离「' + stripNo(n.name).slice(0, 12) + '」' + far + '，请到起点 ' + ARRIVAL_START_RADIUS_TEXT + '内再开始'
-        : message || '离起点太远，请到起点 ' + ARRIVAL_START_RADIUS_TEXT + '内再开始';
+      return '离起点太远' + (far ? '：你离「' + stripNo(n.name) + '」' + far : '') + '，请到起点 ' + ARRIVAL_START_RADIUS_TEXT + '内再开始';
     },
     /** 腾讯地图导航去起点(到达目标那一站;wx.openLocation,节点坐标本来就是 GCJ-02,不需要定位权限)。卡上的钮直接绑它,不读事件参数 */
     onGoStartNav() {
       const n = this._arriveTarget();
-      if (n && n.lat && n.lng) wx.openLocation({ latitude: Number(n.lat), longitude: Number(n.lng), name: stripNo(n.name), address: String(n.address || ''), scale: 17 });
+      if (n && n.lat) wx.openLocation({ latitude: Number(n.lat), longitude: Number(n.lng), name: stripNo(n.name), address: n.address || '', scale: 17 });
     },
     /** r17 #6(c1 P0-2)「去起点」卡:本局还没开局时,故事流在首站截断处(第一章末)补一张 —— 起点名 / 地址 /(有定位时)距离与步行分钟 /
      *  「腾讯地图导航」「我到起点了」(= 章末那一行 onStoryDone:到站半屏,「我已到达」与 300–500 米到达政策照旧)。
-     *  桌面完成 / 替代站开局 / 圣诞颂歌 / 故事玩法站 / 试玩不出;流里已有这一站的玩法块也不出 */
+     *  _startModesAvailable 已排除:已开局 / 替代站或桌面完成(服务端记的)/ 圣诞颂歌 / 试玩 / 非城市定向;另排除本局选了桌面完成、故事玩法站、首站不在本章、流里已有这一站的玩法块。
+     *  距离取开章那一刻的读数(包体棘轮只剩 1KB,不另做逐次刷新;走过去看腾讯地图,到了有 50 米横幅) */
     _placeGoStart(items, readOnly) {
-      const d = this.data, ch = d.chapter || {}, nx = d.nextNode || {};
-      const n = !readOnly && !d.carol && (d.nodes || []).find((x) => String(x.nodeId) === String(nx.nodeId));
-      if (!n || n.done || !n.lat || !n.lng || ch.ending || !this._startModesAvailable() || this._deskStart() || this._isStoryGame(n)
-        || (n.chapterId != null && String(n.chapterId) !== String(ch.id)) || items.some((it) => String(it.nodeId) === String(n.nodeId))) return;
-      items.push({ kind: 'gostart', nodeId: n.nodeId, name: stripNo(n.name), addr: String(n.address || '').slice(0, 40), far: farText(this._startMeters(n)) });
-    },
-    /** 定位读数变了:卡上的距离跟着变(按 10 米取整,不每米 setData) */
-    _goStartSync() {
-      const paras = this.data.chapterParas || [], k = paras.findIndex((p) => p.kind === 'gostart');
-      const m = k < 0 ? null : this._startMeters((this.data.nodes || []).find((x) => String(x.nodeId) === String(paras[k].nodeId)));
-      const far = farText(m == null ? m : Math.round(m / 10) * 10);
-      if (k >= 0 && far !== paras[k].far) this.setData({ ['chapterParas[' + k + '].far']: far });
+      const d = this.data, nx = d.nextNode || {}, n = (d.nodes || []).find((x) => String(x.nodeId) === String(nx.nodeId));
+      if (readOnly || !n || !n.lat || !this._startModesAvailable() || this._deskStart() || this._isStoryGame(n)
+        || String(n.chapterId) !== String((d.chapter || {}).id) || items.some((it) => String(it.nodeId) === String(n.nodeId))) return;
+      items.push({ kind: 'gostart', nodeId: n.nodeId, name: stripNo(n.name), addr: n.address || '', far: farText(this._startMeters(n)) });
     },
   };
   return api;
@@ -146,4 +135,4 @@ function methods() {
 
 const data = { startModeSheetShow: false, startModeSheetItems: [] };
 
-module.exports = { DESK, ALT, NAV, LOC, data, methods, altStationsOf, normalizeRunStartMode, startChoices, arriveParams, farText };
+module.exports = { DESK, ALT, data, methods, altStationsOf, normalizeRunStartMode, startChoices, arriveParams, farText };

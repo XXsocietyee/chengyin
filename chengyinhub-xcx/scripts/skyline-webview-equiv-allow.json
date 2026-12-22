@@ -1150,7 +1150,7 @@
   {
     "file": "pages/play/components/route-fly/index.wxss",
     "selector": ".fv__skip",
-    "decl": "border-radius: 999px",
+    "decl": "border-radius: 99px",
     "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
   },
   {
@@ -1162,19 +1162,13 @@
   {
     "file": "pages/play/components/route-fly/index.wxss",
     "selector": ".fv__skip",
-    "decl": "color: #ffffff",
+    "decl": "color: #fff",
     "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
   },
   {
     "file": "pages/play/components/route-fly/index.wxss",
     "selector": ".fv__skip",
     "decl": "font-size: 13px",
-    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
-  },
-  {
-    "file": "pages/play/components/route-fly/index.wxss",
-    "selector": ".fv__skip--on",
-    "decl": "opacity: .6",
     "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
   },
   {
@@ -1193,12 +1187,6 @@
     "file": "pages/play/flow.wxss",
     "selector": ".gos__t",
     "decl": "font-weight: 600",
-    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):第一章末「去起点」卡(nxd 外壳内的站名 / 距离行与两颗按钮),纯新增类,WebView 与 Skyline 同一外观"
-  },
-  {
-    "file": "pages/play/flow.wxss",
-    "selector": ".gos__t",
-    "decl": "color: var(--lk-ink, var(--cy-color-text-primary))",
     "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):第一章末「去起点」卡(nxd 外壳内的站名 / 距离行与两颗按钮),纯新增类,WebView 与 Skyline 同一外观"
   },
   {

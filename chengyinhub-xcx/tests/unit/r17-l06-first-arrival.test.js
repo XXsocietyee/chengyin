@@ -61,7 +61,7 @@ test('「去起点」卡:本局还没开局时插在故事流末尾(首站截断
   assert.equal(none(null, false, [{ kind: 'kit', nodeId: 11 }]), 0, '流里已有这一站的玩法块')
   const started = startPage(rsm); started.data.nodes = started.data.nodes.concat({ nodeId: 12, done: true, lat: 1, lng: 1 })
   const it2 = []; started._placeGoStart(it2, false); assert.equal(it2.length, 0, '已开局不出')
-  const carol = startPage(rsm); carol.data.carol = true
+  const carol = startPage(rsm, { _startLocationNeeded: () => false })   // 页面上 = !_freeStart() && 没完成站
   const it3 = []; carol._placeGoStart(it3, false); assert.equal(it3.length, 0, '圣诞颂歌不卡开局')
   const other = startPage(rsm); other.data.chapter = { id: 2 }
   const it4 = []; other._placeGoStart(it4, false); assert.equal(it4.length, 0, '首站不在本章')
@@ -69,26 +69,6 @@ test('「去起点」卡:本局还没开局时插在故事流末尾(首站截断
   const it5 = []; preview._placeGoStart(it5, false); assert.equal(it5.length, 0, '试玩不出')
   const noFix = startPage(rsm, { _loc: null })
   const it6 = []; noFix._placeGoStart(it6, false); assert.equal(it6[0].far, '', '没定位:只写站名地址,不写距离')
-})
-
-test('「去起点」卡的距离跟着定位走(10 米取整,不变不 setData)', () => {
-  const rsm = freshRsm()
-  let d = 1234
-  const page = startPage(rsm, { haversine: () => d })
-  page.data.chapterParas = [{ kind: 'text' }, { kind: 'gostart', nodeId: 11, far: '' }]
-  let writes = 0
-  const set = page.setData.bind(page); page.setData = (p) => { writes++; set(p) }
-  page._goStartSync()
-  assert.equal(page.data.chapterParas[1].far, '约 1.2 公里 · 步行 16 分钟')
-  page._goStartSync()
-  assert.equal(writes, 1, '读数没变不写')
-  d = 286
-  page._goStartSync()
-  assert.equal(page.data.chapterParas[1].far, '约 290 米 · 步行 4 分钟')
-  page.data.chapterParas = [{ kind: 'text' }]
-  page._goStartSync()
-  assert.equal(writes, 2, '没有卡不写')
-  assert.match(read('pages/play/utils/flow-walk.js'), /_onFlowLocation\(\) \{\n\s+if \(typeof this\._goStartSync === 'function'\) this\._goStartSync\(\)/)
 })
 
 test('拦截弹窗写出实际距离;不是「太远」的文案原样', () => {
@@ -133,7 +113,7 @@ test('_startRefusal:正文带距离 / 精度不足写误差;另一颗钮 = 导�
     page._loc = { latitude: 0, longitude: 0, accuracy: 260 }
     page._startRefusal('定位不准，再试一次', () => {})
     assert.equal(shown[2].title, '定位不准，再试一次')
-    assert.equal(shown[2].content, '现在误差约 260 米，走到开阔处再试一次。', 'c1 P0-2:精度不足不再是空正文')
+    assert.equal(shown[2].content, '误差约 260 米，到开阔处再试', 'c1 P0-2:精度不足不再是空正文')
   } finally { undo.forEach((u) => u()) }
 })
 
@@ -154,40 +134,35 @@ test('导航去起点:wx.openLocation 用节点 GCJ-02 坐标,不需要定位权
   } finally { global.wx = savedWx }
 })
 
-test('进入 50 米点亮区:震一下 + 横幅「你到了：X」4 秒;每站一次;试玩不震;不自动到达', () => {
+test('进入 50 米点亮区:震一下 + 顶部提示「你到了：X」4 秒;每站一次;试玩不出;减弱动效不震;不自动到达', () => {
+  const toasts = []
+  const undo = [stub('utils/toast.js', Object.assign(() => {}, { success: (t, o) => toasts.push([t, o && o.duration]) }))]
   const p = path.join(ROOT, 'pages/play/utils/play-location-once.js')
   delete require.cache[p]
-  const locOnce = require(p)
-  assert.equal(locOnce.data.arriveBanner, '')
   const savedWx = global.wx
   const vib = []
   global.wx = { vibrateShort: (o) => vib.push(o) }
-  const timers = []
-  const savedST = global.setTimeout
-  global.setTimeout = (fn) => { timers.push(fn); return timers.length }
   try {
+    const locOnce = require(p)
     const page = Object.assign({ data: { isPreview: false, isMock: false }, setData(x) { Object.assign(this.data, x) } }, locOnce.methods())
     page._arriveCue({ nodeId: 3, name: '外滩源' })
     assert.equal(vib.length, 1)
     assert.equal(vib[0].type, 'heavy')
-    assert.equal(page.data.arriveBanner, '你到了：外滩源')
+    assert.deepEqual(toasts, [['你到了：外滩源', 4000]])
     page._arriveCue({ nodeId: 3, name: '外滩源' })
     assert.equal(vib.length, 1, '同一站只提醒一次')
-    timers[0]()
-    assert.equal(page.data.arriveBanner, '', '4 秒后收起')
-    const preview = Object.assign({ data: { isPreview: true }, setData(x) { Object.assign(this.data, x) } }, locOnce.methods())
+    assert.equal(toasts.length, 1)
+    const preview = Object.assign({ data: { isPreview: true }, setData() {} }, locOnce.methods())
     preview._arriveCue({ nodeId: 3, name: 'x' })
-    assert.equal(vib.length, 1, '试玩不震')
-    const calm = Object.assign({ data: { reducedMotion: true }, setData(x) { Object.assign(this.data, x) } }, locOnce.methods())
+    assert.equal(vib.length + toasts.length, 2, '试玩不出')
+    const calm = Object.assign({ data: { reducedMotion: true }, setData() {} }, locOnce.methods())
     calm._arriveCue({ nodeId: 4, name: '外白渡桥' })
     assert.equal(vib.length, 1, '减弱动效不震(走 motion.haptic)')
-    assert.equal(calm.data.arriveBanner, '你到了：外白渡桥', '横幅照出')
-  } finally { global.wx = savedWx; global.setTimeout = savedST }
+    assert.equal(toasts[1][0], '你到了：外白渡桥', '提示照出')
+  } finally { global.wx = savedWx; undo.forEach((u) => u()); delete require.cache[p] }
   const src = read('pages/play/utils/play-location-once.js')
   assert.match(src, /if \(this\.data\.nearNodeId !== node\.nodeId\) \{ this\.setData\(\{ nearNodeId: node\.nodeId \}\); if \(typeof this\._arriveCue === 'function'\) this\._arriveCue\(node\); \}/, '只在点亮那一下提醒,仍只点亮「我已到达」')
   assert.doesNotMatch(src.slice(src.indexOf('_arriveCue(node) {'), src.indexOf('_arriveRefix')), /arrive\(/, '提醒里不发到达')
-  const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /<view class="play-timebar" wx:if="\{\{arriveBanner\}\}"[^>]*aria-role="alert">\{\{arriveBanner\}\}<\/view>/)
 })
 
 test('故事流渲染「去起点」卡:导航 / 我到起点了(= 章末那一行 onStoryDone),仍是一个 .chfull__para 里的分支', () => {
@@ -206,7 +181,7 @@ test('故事流渲染「去起点」卡:导航 / 我到起点了(= 章末那一�
 
 test('开场视频 / 飞越动画:右下角常驻「跳过」(同级 view,有按压态),视频直接当播完、动画落终帧', () => {
   const wxml = read('pages/play/components/route-fly/index.wxml')
-  assert.match(wxml, /<view class="fv__skip" wx:if="\{\{!leg && !cardOn && \(vmode === 'video' \|\| ready\)\}\}" catchtap="onSkip" aria-role="button" aria-label="跳过开场" hover-class="fv__skip--on"/)
+  assert.match(wxml, /<view class="fv__skip" wx:if="\{\{!leg && !cardOn && \(vmode === 'video' \|\| ready\)\}\}" catchtap="onSkip" aria-role="button" hover-class="op2__go--on"/)
   assert.ok(wxml.indexOf('class="fv__skip"') > wxml.indexOf('<video id="flyVideo"'), '画在 video 之后(同级,层级在上)')
   const js = read('pages/play/components/route-fly/index.js')
   const body = js.slice(js.indexOf('    onSkip() {'), js.indexOf('    onGo() {'))

@@ -39,7 +39,7 @@ let fmP = null; let FMc = null;
 function flatMap() {
   try { return fmP || (fmP = require.async('../../playkit/utils/flat-map.js').then((f) => (FMc = f(RF))).catch((e) => { fmP = null; throw e; })); } catch (e) { return Promise.reject(e); }
 }
-const stripNo = (s) => String(s || '').replace(/^\s*\d+\s*[·.、]\s*/, '');
+const { stripNo } = flowWalk;   // 站名去序号,与 flow-walk 同一份
 function nodeLL(n) {
   if (!n) return null;
   const lng = Number(n.lng != null ? n.lng : n.longitude);
@@ -428,7 +428,7 @@ function methods() {
       const fix = this._flatFix();
       const show = () => this._flatImage(() => {
         this.setData({ mapPopup: { show: true, info: { layout: L, imgSrc: L.img ? this._flyFlat : '', kind: this._flyKind(), si, fix, p: fix ? this._flatProgress(L, si) : 0, full,
-          stop: { num: ni + 1, name: String(node.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''), address: node.address || '', lat: node.lat || node.latitude, lng: node.lng || node.longitude, gcj: true, m: FMm, min: Math.max(1, Math.round(FMm / 70)) } } } });
+          stop: { num: ni + 1, name: stripNo(node.name), address: node.address || '', lat: node.lat || node.latitude, lng: node.lng || node.longitude, gcj: true, m: FMm, min: Math.max(1, Math.round(FMm / 70)) } } } });
       });
       if (FMc || !fix) show(); else flatMap().then(show, show);   // 有定位才要平面图算进度
     },
@@ -451,7 +451,7 @@ const GREET_ACTS = [{ text: '出发', value: 1 }];   // 原型 greet() go:'出�
 function mapPopupPlain(node, si, distText) {
   const m = /^([\d.]+)\s*(km|m|公里|米)$/.exec(String(distText || node.distText || '').trim());
   const meters = m ? Math.round((m[2] === 'km' || m[2] === '公里') ? Number(m[1]) * 1000 : Number(m[1])) : 0;
-  return { si, plain: true, stop: { num: si + 1, name: String(node.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''), address: node.address || '', lat: node.lat || node.latitude, lng: node.lng || node.longitude, gcj: true,
+  return { si, plain: true, stop: { num: si + 1, name: stripNo(node.name), address: node.address || '', lat: node.lat || node.latitude, lng: node.lng || node.longitude, gcj: true,
     m: meters > 0 ? meters : 0, min: meters > 0 ? Math.max(1, Math.round(meters / 70)) : 0 } };
 }
 module.exports = { data, methods };

@@ -204,16 +204,14 @@ function methods() {
         }
       }
     },
-    /** r17 #6(g3#8 / c1):进入 50 米点亮区那一下 —— 震一下 + 顶部横幅「你到了：X」4 秒。本页每站只一次;
-     *  只是反馈,不自动到达(F08 / 到达政策不变:开局 300–500 米 + 「我已到达」) */
+    /** r17 #6(g3#8 / c1):进入 50 米点亮区那一下 —— 震一下 + 顶部提示「你到了：X」4 秒(全站提示出口 cy-toast;包体棘轮只剩 1KB,
+     *  不另做一条横幅组件)。本页每站一次;试玩不出;只是反馈,不自动到达(F08 / 到达政策不变:开局 300–500 米 + 「我已到达」) */
     _arriveCue(node) {
       const cued = this._cued = this._cued || {};
       if (this.data.isPreview || this.data.isMock || cued[node.nodeId]) return;
       cued[node.nodeId] = 1;
       motion.haptic({ type: 'heavy', reducedMotion: this.data.reducedMotion });   // 减弱动效不震(全仓触感统一出口)
-      clearTimeout(this._cueT);
-      this.setData({ arriveBanner: '你到了：' + String(node.name).slice(0, 16) });
-      this._cueT = setTimeout(() => { if (!this._playDisposed) this.setData({ arriveBanner: '' }); }, 4000);
+      cyToast.success('你到了：' + node.name, { duration: 4000 });
     },
     /** 1.05 carol-taps A1:到达因缺定位被拒 → 取位置后接着到达 */
     _arriveRefix(r) { return needsFreshFix(r) && locStart.refix(this, () => this.onArriveTap()); },
@@ -221,6 +219,6 @@ function methods() {
   return api;
 }
 
-const data = { locAsked: false, arriveBanner: '' };
+const data = { locAsked: false };
 
 module.exports = { data, methods, confirmNow, deniedBySystem, GUIDE: locStart.GUIDE, STALE_FIX_MS, needsFreshFix, isStartRefusal, isStaleFix };

@@ -146,7 +146,7 @@ Component({
         // perf 第五轮诊断:飞越平面上的路线节点数(控制台只许固定文案:分档打;确数在 getApp().globalData.flyNodes)
         try { this.createSelectorQuery().selectAll('.seg,.seg__in,.sw__in').fields({}).exec((r) => { const n = (r[0] || []).length; getApp().globalData.flyNodes = n;
           if (n > 500) console.info('[route-fly] 路线节点 > 500'); else if (n > 200) console.info('[route-fly] 路线节点 201–500'); else console.info('[route-fly] 路线节点 ≤ 200'); }); } catch (e) { /* 计数只是诊断 */ }
-        if (this._vid) { if (this.data.vmode === 'end') this._endFrame(); return; }   // r17 #6:跳过时平面还没建好,建好补画终帧。视频在播 / 已定格:不画动画首帧(会把黑幕和卡片状态盖回去)
+        if (this._vid) return;   // 视频在播 / 已定格:不画动画首帧(会把黑幕和卡片状态盖回去)
         this._safeRender(0);
         if (this._autoplay !== false) this.play();
       });

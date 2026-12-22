@@ -8213,7 +8213,7 @@ Page({
   /** 开局太远:不是一闪而过的 toast,而是停住的弹窗 + 「重新定位」重试(数字不断行) */
   _startRefusal(message, retry) {
     const lowAccuracy = message === START_ACCURACY_LOW_TEXT;
-    const acc = Math.round(Number((this._loc || {}).accuracy)) || 0, text = lowAccuracy ? (acc > 0 ? '现在误差约 ' + acc + ' 米，走到开阔处再试一次。' : '') : keepMeasure(this._farNote(message));   // r17 #6(c1 P0-2):写出实际距离;精度不足也写一句为什么
+    const acc = Math.round(Number((this._loc || {}).accuracy)) || 0, text = lowAccuracy ? (acc > 0 ? '误差约 ' + acc + ' 米，到开阔处再试' : '') : keepMeasure(this._farNote(message));   // r17 #6(c1 P0-2):写出实际距离;精度不足也写一句为什么
     const session = this._sessionKey(), offer = this._startModesAvailable();   // CG-ALL-11:还没开局时可换替代站 / 桌面完成
     cyModal.show({ title: lowAccuracy ? START_ACCURACY_LOW_TEXT : '还没到起点', content: text, confirmText: this._playLocationDeclined ? '开启定位' : '重新定位', cancelText: offer ? '导航或换方式' : '导航',
       success: (result) => {
