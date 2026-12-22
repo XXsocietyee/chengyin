@@ -39,6 +39,13 @@ class GiftPlayFactsCollationContractTest {
                 "the cross-table order-number join must not compare two IMPLICIT collations: " + sql);
     }
 
+    /** review-1221 #11:领取码过期的待领取礼品读时就不再遮断买家;已领取的照旧算数。 */
+    @Test
+    void expiredPendingGiftsNoLongerWithholdTheBuyer() throws Exception {
+        String sql = boundSql().replaceAll("\\s+", " ").toLowerCase();
+        assertTrue(sql.contains("and (g.status = 1 or g.claim_expires_at is null or g.claim_expires_at > now())"), sql);
+    }
+
     @Test
     void statementPassesTheAppWall() throws Exception {
         WallConfig config = new WallConfig(MySqlWallProvider.DEFAULT_CONFIG_DIR);

@@ -13,6 +13,9 @@ public class ConsentGuard {
         this.records = records;
         this.versions = versions;
     }
+    public boolean hasCurrentAgreement(Long memberId, String docType, String scene) {
+        return memberId != null && records.hasCurrentAgreement(memberId, docType, scene, versions.versionOf(docType));
+    }
     public void requireCurrentAgreement(Long memberId, String docType, String scene) {
         if (!records.hasCurrentAgreement(memberId, docType, scene, versions.versionOf(docType))) {
             if ("photo_model_processing".equals(docType)) {
