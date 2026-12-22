@@ -172,4 +172,10 @@ public class SmsCouponServiceImpl implements ISmsCouponService
         return VerifyDynCodeUtil.verifyCoupon(token, System.currentTimeMillis() / 1000L,
                 CmsConstants.COUPON_QR_TTL_SEC, couponQrSecret);
     }
+
+    @Override
+    public List<SmsCoupon> selectSmsCouponsByIds(java.util.Collection<Long> ids)
+    {
+        return ids == null || ids.isEmpty() ? java.util.Collections.<SmsCoupon>emptyList() : smsCouponMapper.selectSmsCouponsByIds(ids);
+    }
 }

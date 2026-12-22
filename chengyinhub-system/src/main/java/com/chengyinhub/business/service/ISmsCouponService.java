@@ -94,4 +94,7 @@ public interface ISmsCouponService
 
     /** M0-2 校验并解析动态二维码 token，返回 couponHistoryId；无效/过期返回 null */
     public Long verifyCouponQrToken(String token);
+
+    /** 批量版 selectSmsCouponById;查不到的 id 不在结果里。 */
+    List<SmsCoupon> selectSmsCouponsByIds(java.util.Collection<Long> ids);
 }

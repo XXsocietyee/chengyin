@@ -599,4 +599,16 @@ public class MmsMerchantServiceImpl implements IMmsMerchantService
         identity.setUserType(1L);
         umsMemberMapper.updateUmsMember(identity);
     }
+
+    @Override
+    public java.util.Map<Long, MmsMerchant> selectLatestMerchantsByMemberIds(java.util.Collection<Long> memberIds)
+    {
+        java.util.Map<Long, MmsMerchant> byMember = new java.util.HashMap<>();
+        if (memberIds == null || memberIds.isEmpty()) return byMember;
+        for (MmsMerchant merchant : mmsMerchantMapper.selectLatestMerchantsByMemberIds(memberIds))
+        {
+            byMember.put(merchant.getMemberId(), merchant);
+        }
+        return byMember;
+    }
 }

@@ -63,4 +63,7 @@ public interface RegistrationEntitlementMapper {
      */
     public int restoreToPending(@Param("registrationId") Long registrationId,
                                 @Param("chapterId") Long chapterId);
+
+    /** countUnredeemedByChapter 的多章版(只读展示):行 = chapter_id, quantity;缺行按 0。chapterIds 不得为空。 */
+    List<java.util.Map<String, Object>> countUnredeemedByChapters(@Param("chapterIds") List<Long> chapterIds);
 }

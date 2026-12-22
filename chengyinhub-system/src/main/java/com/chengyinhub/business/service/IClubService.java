@@ -12,6 +12,9 @@ public interface IClubService
 {
     public Club selectClubById(Long id);
 
+    /** 批量版 selectClubById;查不到或已删的不在结果里。 */
+    public List<Club> selectClubsByIds(List<Long> ids);
+
     /** 事务内锁定仍在营的俱乐部；所有会新建场次/报名/合作的写路径与解散共用此互斥点。 */
     public Club selectClubByIdForUpdate(Long id);
 

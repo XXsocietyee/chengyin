@@ -64,4 +64,10 @@ public interface IViewRegistrationService
      * @return 结果
      */
     public int deleteViewRegistrationById(Long id);
+
+    /** ticketId → 指定状态的报名数;没有报名的票不在结果里。 */
+    java.util.Map<Long, Integer> countRegistrationsByTicketIds(List<Long> ticketIds, int registrationStatus);
+
+    /** 会员在这些主题 / 场次里有没有指定状态的报名。 */
+    boolean existsRegistrationForOwners(Long ownerType, List<Long> ownerIds, Long memberId, int registrationStatus);
 }
