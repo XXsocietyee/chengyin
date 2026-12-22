@@ -17,6 +17,7 @@ const judgeHaptic = require('../../utils/judge-haptic.js');
 const cyToast = require('../../../../utils/toast.js');
 const mediaDenied = require('../../utils/media-denied.js');
 const { tidyText } = require('../../utils/keep-numerals.js');
+const { photoReason } = require('../../utils/photo-reason.js');   // review-1221 K-P2-9
 // C1:核验说明只认服务端 photoVerified=true;兜底放行另有一句,不说「这张过了」
 const { PHOTO_VERIFIED_NOTE, PHOTO_FALLBACK_VERDICT, rewardNote } = require('../../utils/sensor-contract.js');
 const { darkFrame, canCheck } = require('../../utils/dark-frame.js');   // 1219 R6 BUG-15:与识物卡同一道本机快检
@@ -219,7 +220,7 @@ Component({
       } else if (used > 0) {
         verdictKind = 'no';
         // 真实理由(服务端给的),有就摆给玩家看,别只丢一句「再拍一张」
-        reason = tidyText(String(lastReason || '').trim());
+        reason = photoReason(lastReason);   // review-1221 K-P2-9:英文 / 过长的模型理由换成写好的一句
         verdict = /需要打开定位/.test(reason) ? '需要打开定位' : /找树区域/.test(reason) ? '不在找树区域' : '还差一点，再拍一张';   // 1.06 安卓走查:位置不对不是「差一点」
       }
       /* 第二次判定要重播。`wx:if="{{verdict}}"` 一旦为真就恒真,节点复用 ——
