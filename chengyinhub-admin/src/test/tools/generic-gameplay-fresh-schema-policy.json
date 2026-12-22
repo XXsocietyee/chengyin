@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "dynamicDataCleanupReason": "零数据 fixture 里按 migration 原文执行这些语句:拼出的 UPDATE 在空表上不改任何行,而同一份 migration 后面的动态 DDL 必须执行,schema 才与线上一致。只放行逐文件 sha256 与语句序号都列在这里的那一句;文件一改,指纹不符即失败。",
+  "dynamicDataCleanup": {
+    "chengyinhub-admin/sql/migration_20261112_template_market_status.sql": {
+      "sha256": "e9f1d2824bda50d70661549056fabbb91fc72ff4866d75f0f6a1a9ceb839dbda",
+      "statements": [4],
+      "reason": "D90:第 4 句把守卫后的 UPDATE cms_template_library(status=1 且未发布 → 3)拼进 @template_state_sql,随后 PREPARE/EXECUTE;同文件第 9、13 句的动态 ALTER(去掉 publish_status、改 status 注释)决定 schema,必须重放。空 fixture 上该 UPDATE 不改任何行。"
+    }
+  }
+}
