@@ -183,7 +183,8 @@ public class ApiLoginController extends BaseController {
     }
 
     @Operation(summary = "微信code快捷登录")
-    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 30,
+    // 小程序需要会话时静默调用,同场地多人共用一个出口 IP;此值只作洪泛兜底,不按单人频率设
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 600,
             limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/login/code")
     @Parameters({
@@ -654,7 +655,7 @@ public class ApiLoginController extends BaseController {
     }
 
 
-    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 30,
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 120,
             limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/login/wechat/app")
     @Operation(summary = "原生微信App登录")
@@ -796,7 +797,7 @@ public class ApiLoginController extends BaseController {
         return ajax;
     }
 
-    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 30,
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 120,
             limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/login/apple")
     @Operation(summary = "Sign in with Apple 登录")
