@@ -129,6 +129,9 @@ MYBATIS_ITS=(
   FreeExploreNodeSupplyMySqlIT
   ClubGatherArrivalMySqlIT
   ClubAttendanceTimeMappingMyBatisIT
+  # 2026-12-22 #426 评审:同一人并发到场签到两真事务交错(READ_COMMITTED 两次都成功、一行、一枚勋章;
+  #   REPEATABLE READ 负控撞键抛出),领队勋章计数的真执行计划不再全表扫 club_lead_checkin。
+  ClubMeetupCheckinConcurrencyMySqlIT
   # 2026-10-22 W3 #334 F7:领队改集合时间/地点=单条「未售出才生效」条件 UPDATE;在途下单/修改在先两种交错都要真库。
   ClubLeadOpsSoldLockMySqlIT
   VerificationRiskQueueMySqlIT
