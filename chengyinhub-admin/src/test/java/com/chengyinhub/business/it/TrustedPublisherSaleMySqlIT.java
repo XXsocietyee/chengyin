@@ -260,8 +260,11 @@ class TrustedPublisherSaleMySqlIT {
                 + " where t.biz_id=? and r.reason_code='TRUSTED_PUBLISHER' and r.operator_id=?", Integer.class, TOPIC, OWNER));
 
         // 通行证覆盖(生产 PlatformPassService + PlatformPassMapper.xml)与自玩下单的售卖闸。
-        assertNotNull(w.pass.coverage(PLAYER, TOPIC, new Date()), "平台通行证能打开它");
-        assertNull(SaleAvailabilityPolicy.sellableBlockReason(w.topicMapper.selectCmsTopicById(TOPIC), null, new Date()),
+        // selling_started_at 是秒精度 DATETIME,MySQL 对毫秒四舍五入 ⇒ 开售后同一秒内可能读成「尚未开售」(既有行为,
+        // 与本功能无关);这里按开售后 1 秒判定。
+        Date afterOpen = new Date(System.currentTimeMillis() + 1000L);
+        assertNotNull(w.pass.coverage(PLAYER, TOPIC, afterOpen), "平台通行证能打开它");
+        assertNull(SaleAvailabilityPolicy.sellableBlockReason(w.topicMapper.selectCmsTopicById(TOPIC), null, afterOpen),
                 "自玩下单的售卖闸放行");
 
         // 重发同一终价请求:同样的结果,不再开第二次。
