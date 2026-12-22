@@ -163,8 +163,8 @@ test('negative control CU-C-120: 撤掉只读闸 ⇒ 系统通知又能发消息
   // 行为侧:onLoad 不再按 type 收 moreSheetItems ⇒ 举报/拉黑复活
   const items = openChat(2, (src) => src.replace(
     // AUDIT-1122(F08 包体):菜单项收进 moreItems(block) 一处,负控锚点随之改写
-    "moreSheetItems: readOnly ? ['隐藏会话'] : moreItems('拉黑'),",
-    "moreSheetItems: moreItems('拉黑'),",
+    "moreSheetItems: withTeamReport(readOnly ? ['隐藏会话'] : moreItems('拉黑'), this._teamId),",
+    "moreSheetItems: withTeamReport(moreItems('拉黑'), this._teamId),",
   ))
   assert.throws(
     () => assert.deepEqual(items.page.data.moreSheetItems, ['隐藏会话']),

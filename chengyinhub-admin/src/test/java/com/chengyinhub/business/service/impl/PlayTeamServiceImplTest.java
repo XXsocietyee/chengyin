@@ -5,6 +5,7 @@ import com.chengyinhub.business.domain.CmsTopic;
 import com.chengyinhub.business.domain.PlayTeam;
 import com.chengyinhub.business.domain.PlayTeamMember;
 import com.chengyinhub.business.domain.UmsMember;
+import com.chengyinhub.business.domain.vo.PlayTeamMyVO;
 import com.chengyinhub.business.mapper.CmsActivityMapper;
 import com.chengyinhub.business.mapper.CmsTopicMapper;
 import com.chengyinhub.business.mapper.ImBlockMapper;
@@ -26,6 +27,9 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -622,5 +626,125 @@ class PlayTeamServiceImplTest {
         member.setRole(role);
         member.setStatus(PlayTeamMember.STATUS_JOINED);
         return member;
+    }
+
+    // ---- 队伍页一期(2026-12-22):/api/team/info 的 topic 与 /api/team/my 的路线字段 ----
+
+    private PlayTeam activityTeam(Long activityId) {
+        PlayTeam team = recruitingTeam();
+        team.setOwnerType(2);
+        team.setOwnerId(activityId);
+        team.setInviteCode("secure-invite");
+        return team;
+    }
+
+    private void topicFor(Long activityId, Long topicId, String imgUrl, String imgArr) {
+        CmsActivity activity = new CmsActivity();
+        activity.setId(activityId);
+        activity.setTopicId(topicId);
+        when(cmsActivityMapper.selectCmsActivityById(activityId)).thenReturn(activity);
+        CmsTopic topic = new CmsTopic();
+        topic.setId(topicId);
+        topic.setName("末日寒冬");
+        topic.setImgUrl(imgUrl);
+        topic.setImgArr(imgArr);
+        when(cmsTopicMapper.selectCmsTopicById(topicId)).thenReturn(topic);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void infoGivesMembersTheRouteIdNameAndCover() {
+        when(teamMapper.selectPlayTeamById(TEAM_ID)).thenReturn(activityTeam(901L));
+        when(teamMapper.selectActiveMember(TEAM_ID, LEADER_ID)).thenReturn(member(LEADER_ID, 1));
+        topicFor(901L, 51L, " https://img/cover.jpg ", "https://img/a.jpg;https://img/b.jpg");
+
+        Map<String, Object> topic = (Map<String, Object>) service.info(TEAM_ID, null, LEADER_ID).get("topic");
+
+        assertEquals(51L, topic.get("id"));
+        assertEquals("末日寒冬", topic.get("name"));
+        assertEquals("https://img/cover.jpg", topic.get("cover"));
+    }
+
+    @Test
+    void inviteCodePreviewForNonMemberHasNoTopicField() {
+        PlayTeam team = activityTeam(901L);
+        when(teamMapper.selectPlayTeamByInviteCode("secure-invite")).thenReturn(team);
+        when(teamMapper.selectActiveMember(TEAM_ID, MEMBER_ID)).thenReturn(null);
+        topicFor(901L, 51L, "https://img/cover.jpg", null);
+
+        Map<String, Object> result = service.info(null, "secure-invite", MEMBER_ID);
+
+        assertFalse(result.containsKey("topic"));
+        verify(cmsActivityMapper, never()).selectCmsActivityById(any());
+    }
+
+    @Test
+    void missingActivityTopicOrCoverNeverFailsTheTeamPage() {
+        when(teamMapper.selectPlayTeamById(TEAM_ID)).thenReturn(activityTeam(901L));
+        when(teamMapper.selectActiveMember(TEAM_ID, LEADER_ID)).thenReturn(member(LEADER_ID, 1));
+
+        when(cmsActivityMapper.selectCmsActivityById(901L)).thenReturn(null);
+        Map<String, Object> noActivity = service.info(TEAM_ID, null, LEADER_ID);
+        assertTrue(noActivity.containsKey("topic"));
+        assertNull(noActivity.get("topic"));
+        assertEquals(true, noActivity.get("joined"));
+
+        CmsActivity activity = new CmsActivity();
+        activity.setTopicId(52L);
+        when(cmsActivityMapper.selectCmsActivityById(901L)).thenReturn(activity);
+        when(cmsTopicMapper.selectCmsTopicById(52L)).thenReturn(null);
+        assertNull(service.info(TEAM_ID, null, LEADER_ID).get("topic"));
+
+        when(cmsTopicMapper.selectCmsTopicById(52L)).thenThrow(new IllegalStateException("db down"));
+        assertNull(service.info(TEAM_ID, null, LEADER_ID).get("topic"));
+
+        topicFor(901L, 53L, "  ", "");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> noCover = (Map<String, Object>) service.info(TEAM_ID, null, LEADER_ID).get("topic");
+        assertEquals(53L, noCover.get("id"));
+        assertNull(noCover.get("cover"));
+    }
+
+    @Test
+    void topicCoverFallsBackToTheFirstCarouselImage() {
+        assertEquals("https://img/u.jpg", PlayTeamServiceImpl.topicCover("https://img/u.jpg", "https://img/a.jpg"));
+        assertEquals("https://img/a.jpg", PlayTeamServiceImpl.topicCover(null, "https://img/a.jpg;https://img/b.jpg"));
+        assertEquals("https://img/a.jpg", PlayTeamServiceImpl.topicCover("", " ; https://img/a.jpg,https://img/b.jpg"));
+        assertEquals("https://img/a.jpg", PlayTeamServiceImpl.topicCover(null, "[\"https://img/a.jpg\",\"https://img/b.jpg\"]"));
+        assertNull(PlayTeamServiceImpl.topicCover(null, null));
+        assertNull(PlayTeamServiceImpl.topicCover(" ", " ; "));
+    }
+
+    @Test
+    void myTeamsCarryTheirOwnRouteWithoutMixingAndKeepRowsWithoutCover() {
+        PlayTeamMyVO winter = new PlayTeamMyVO();
+        winter.setId(31L);
+        winter.setStatus(PlayTeam.STATUS_RECRUITING);
+        winter.setTopicId(51L);
+        winter.setTopicName("末日寒冬");
+        winter.setTopicImgUrl("https://img/winter.jpg");
+        winter.setLeaderName("阿北");
+        PlayTeamMyVO night = new PlayTeamMyVO();
+        night.setId(32L);
+        night.setStatus(PlayTeam.STATUS_RECRUITING);
+        night.setTopicId(52L);
+        night.setTopicName("夜巡");
+        night.setTopicImgArr("https://img/night-1.jpg;https://img/night-2.jpg");
+        PlayTeamMyVO bare = new PlayTeamMyVO();
+        bare.setId(33L);
+        when(teamMapper.selectMyTeamCards(MEMBER_ID)).thenReturn(Arrays.asList(winter, night, bare));
+
+        List<PlayTeam> mine = service.my(MEMBER_ID);
+
+        assertEquals(3, mine.size());
+        PlayTeamMyVO a = (PlayTeamMyVO) mine.get(0), b = (PlayTeamMyVO) mine.get(1), c = (PlayTeamMyVO) mine.get(2);
+        assertEquals(51L, a.getTopicId());
+        assertEquals("https://img/winter.jpg", a.getTopicCover());
+        assertEquals("阿北", a.getLeaderName());
+        assertEquals(52L, b.getTopicId());
+        assertEquals("https://img/night-1.jpg", b.getTopicCover());
+        assertNull(c.getTopicId());
+        assertNull(c.getTopicCover());
+        verify(teamMapper, never()).selectMyTeams(any());
     }
 }

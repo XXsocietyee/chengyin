@@ -132,7 +132,7 @@
             bindtouchcancel="onTouchEnd"
             bindtap="openChat" data-id="{{item.conversationId}}"
             data-name="{{item.counterparty.nickname}}" data-avatar="{{item.counterparty.avatar}}"
-            data-type="{{item.type}}"
+            data-type="{{item.type}}" data-team-id="{{item.type == 4 && item.counterparty && item.counterparty.teamId ? item.counterparty.teamId : ''}}"
             aria-role="button" aria-label="打开{{item.counterparty.nickname}}的会话">
         <view class="avatar">
           <view wx:if="{{item.type==2}}" class="sys-avatar">

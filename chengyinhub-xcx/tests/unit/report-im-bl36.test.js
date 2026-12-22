@@ -13,7 +13,8 @@ test('BL-36: 可回复私信的更多菜单有「举报对方」，系统通知�
   // master 把「清空聊天」改为「隐藏会话」;系统通知只读时只留「隐藏会话」
   // AUDIT-1122(F08 包体):四项菜单收进 moreItems(block) 一处;只读仍只留「隐藏会话」
   assert.match(js, /const moreItems = \(block\) => \['举报这条消息', '举报对方', block, '隐藏会话'\];/)
-  assert.match(js, /moreSheetItems: readOnly \? \['隐藏会话'\] : moreItems\('拉黑'\),/)
+  // 队伍页一期:队伍群聊在「隐藏会话」前多一项「举报队伍」(withTeamReport,只在会话对象带 teamId 时),只读 / 私信菜单不变
+  assert.match(js, /moreSheetItems: withTeamReport\(readOnly \? \['隐藏会话'\] : moreItems\('拉黑'\), this\._teamId\),/)
   assert.match(js, /else if \(label === '举报对方'\) this\.doReportPeer\(\);/)
   const wxml = read('subpackageB/pages/im/chat/index.wxml')
   assert.match(wxml, /<cy-report-sheet wx:if="\{\{!readOnly\}\}" show="\{\{reportShow\}\}" target-type="MEMBER" target-id="\{\{reportPeerId\}\}"/)

@@ -198,7 +198,7 @@ const EXPECTED_PAGE_TITLE_ROUTES = [
   'pages/club/edit/index', 'pages/club/enroll/index', 'pages/club/checkin-detail/index', 'pages/club/group-code/index', 'pages/club/join-requests/index', 'pages/club/workbench/index', 'pages/club/customers/index', 'pages/club/customer-detail/index', 'pages/club/roles/index', 'pages/club/governance/index', 'pages/club/event-ops/index', 'pages/club/settlement/index', 'pages/club/notify/index',
   'pages/club/badges/index', // 2026-10-15 CL3 俱乐部勋章页:cy-nav-bar + cy-page-title 标准二级页
   'pages/topic/pricing/index',
-  'pages/team/detail/index', 'pages/team/join/index',
+  'pages/team/join/index', // 2026-12-22 队伍页一期:队伍详情去掉 cy-page-title(顶栏只有返回,队名就是标题),摘出本表
   // 2026-08-30 用户裁决：这 5 个任务页使用「返回独立行 + L1 大标题」。
   'pages/merchant/ledger/index', 'pages/merchant/ledger/order-detail/index',
   'pages/merchant/citynode/index', 'pages/merchant/aftercare/detail/index', 'pages/merchant/team/index',

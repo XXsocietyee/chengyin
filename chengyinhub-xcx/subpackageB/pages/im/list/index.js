@@ -596,7 +596,9 @@ Page({
       url: '/subpackageB/pages/im/chat/index?conversationId=' + ds.id +
         '&name=' + encodeURIComponent(ds.name || '') +
         '&avatar=' + encodeURIComponent(ds.avatar || '') +
-        '&type=' + (ds.type || 1),
+        '&type=' + (ds.type || 1) +
+        // 队伍页一期:队伍群聊把 teamId 带进聊天页,「更多」里的「举报队伍」首屏就有
+        (ds.teamId ? '&teamId=' + encodeURIComponent(ds.teamId) : ''),
     });
   },
 });

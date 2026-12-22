@@ -270,6 +270,9 @@
           </view>
         </view>
 
+        <!-- 队伍页一期:本人在本主题有队伍(城市路线、已登录)才出这张卡,默认收起,点一下原地展开;没有队伍不出卡,下面的「组队」块照旧 -->
+        <team-card topic-id="{{info.id ? info.id + '' : ''}}" route="{{info.productType == 1}}" />
+
         <!-- 2026-10-22 业主:参与品牌下面写组队情况 —— 已组几支、还差几人;购买后才能在地图上组队。
              读 /api/team/nearby(以场地坐标为圆心)再按 topicId 过滤;读不到或没有队伍整块不出。 -->
         <view class="topic-teams" wx:if="{{teams.rows.length}}">

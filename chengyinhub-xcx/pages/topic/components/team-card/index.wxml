@@ -1,0 +1,25 @@
+<view wx:if="{{card}}" class="tc {{shown ? 'is-open' : ''}} {{reduced ? 'tc--rm' : ''}}">
+  <view class="tc-hd" bindtap="onToggle" aria-role="button" aria-expanded="{{open}}" aria-label="{{card.title}} {{card.statusText}}，{{open ? '收起' : '展开'}}" hover-class="cy-pressed" hover-stay-time="80">
+    <view class="tc-hd__main">
+      <text class="tc-n">{{card.title}}</text>
+      <view class="tc-m">
+        <text class="tc-badge {{card.live ? 'is-live' : ''}}">{{card.statusText}}</text>
+        <text wx:if="{{card.timeText}}" class="tc-t">{{card.timeText}}</text>
+      </view>
+    </view>
+    <view class="tc-arrow"><cy-icon name="arrow-right" size="32" /></view>
+  </view>
+  <view wx:if="{{open}}" class="tc-body">
+    <cy-inline-error wx:if="{{state === 'error'}}" title="队伍没读到" action="重试" bind:action="onRetry" />
+    <text wx:elif="{{state === 'loading'}}" class="tc-t" aria-role="status">正在读取队伍…</text>
+    <block wx:elif="{{state === 'ready'}}">
+      <text wx:if="{{countText}}" class="tc-count">{{countText}}</text>
+      <view class="tc-row" wx:for="{{members}}" wx:key="k">
+        <image class="tc-av" src="{{item.avatar || '/images/d_profile.png'}}" mode="aspectFill" />
+        <text class="tc-name">{{item.name}}</text>
+        <text wx:if="{{item.lead}}" class="tc-lead">队长</text>
+      </view>
+      <view class="tc-go" bindtap="onGoTeam" aria-role="button" aria-label="查看队伍" hover-class="cy-pressed" hover-stay-time="80">查看队伍</view>
+    </block>
+  </view>
+</view>

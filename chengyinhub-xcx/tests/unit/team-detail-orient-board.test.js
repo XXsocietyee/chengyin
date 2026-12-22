@@ -190,17 +190,13 @@ test('switch off, ordinary team and non-member hide the whole board section with
 });
 
 // AUDIT-1122 L08-122:空位呼吸只在有空位时跑;没有空位(满员 / 未加载)不起计时器、不 setData
-test('L08-122 没有空位时不跑 seatBreath', () => {
+// 队伍页一期:席位卡随版式撤掉,详情页任何时候都不写 seatBreath、不起呼吸计时器
+test('L08-122 队伍页一期后不再有 seatBreath', () => {
   const h = mount();
   h.page.onShow();
-  assert.ok(h.writes.every(w => !('seatBreath' in w)), '还没有空位:不起呼吸');
+  assert.ok(h.writes.every(w => !('seatBreath' in w) && !('openSeats' in w)), '不再写席位与呼吸');
   assert.equal(h.page._breath, undefined);
-  h.page.setData({ openSeats: [{ key: 1 }] });
-  h.page._syncSeatBreath();
-  assert.ok(h.page._breath, '有空位才起');
-  h.page.setData({ openSeats: [] });
-  h.page._syncSeatBreath();
-  assert.equal(h.page._breath, null, '满员即停');
+  assert.equal(typeof h.page._syncSeatBreath, 'undefined');
   h.page.onHide();
 });
 

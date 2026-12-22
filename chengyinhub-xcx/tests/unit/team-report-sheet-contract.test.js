@@ -13,8 +13,13 @@ test('C2: 举报队伍请求体与入口', () => {
   const src = read(SHEET + '.js')
   assert.match(src, /url: '\/api\/team\/report'/)
   assert.match(src, /JSON\.stringify\(\{ teamId, reason \}\)/)
-  assert.match(read('pages/team/detail/index.wxml'), /bindtap="openReport"/)
-  assert.match(read('pages/team/detail/index.wxml'), /<team-report-sheet show="\{\{reportShow\}\}" team-id="\{\{reportTeamId\}\}"/)
+  // 队伍页一期(业主 / 负责人 12-22):举报队伍从队伍详情页挪到队伍群聊「更多」里,复用同一个组件;详情页不再有入口
+  assert.doesNotMatch(read('pages/team/detail/index.wxml'), /openReport|team-report-sheet|举报队伍/)
+  const chat = read('subpackageB/pages/im/chat/index.js')
+  assert.match(read('subpackageB/pages/im/chat/index.wxml'), /<team-report-sheet show="\{\{teamReportShow\}\}" team-id="\{\{reportTeamId\}\}" bind:close="closeTeamReport" \/>/)
+  assert.match(chat, /row\.counterparty\.teamId/)
+  assert.match(chat, /else if \(label === '举报队伍' && this\._teamId\) this\.setData\(\{ teamReportShow: true, reportTeamId: this\._teamId \}\);/)
+  assert.match(chat, /withTeamReport\(/)
 })
 
 test('C2: 举报回调必须是箭头函数（方法简写里的 this 不是组件）', () => {
@@ -24,9 +29,10 @@ test('C2: 举报回调必须是箭头函数（方法简写里的 this 不是组�
 })
 
 test('C2: 举报 sheet 不进主包——分包组件 + componentPlaceholder', () => {
-  const page = JSON.parse(read('pages/team/detail/index.json'))
+  const page = JSON.parse(read('subpackageB/pages/im/chat/index.json'))
   assert.equal(page.usingComponents['team-report-sheet'], '/' + SHEET)
   assert.equal(page.componentPlaceholder['team-report-sheet'], 'view')
+  assert.equal(JSON.parse(read('pages/team/detail/index.json')).usingComponents['team-report-sheet'], undefined)
   const app = JSON.parse(read('app.json'))
   assert.ok(app.subPackages.some((p) => p.root === 'subpackageMember'))
   assert.equal(fs.existsSync(path.join(root, 'pages/team/report-sheet')), false)

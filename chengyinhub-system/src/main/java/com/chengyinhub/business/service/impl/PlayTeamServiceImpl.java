@@ -6,6 +6,7 @@ import com.chengyinhub.business.domain.CmsTopic;
 import com.chengyinhub.business.domain.PlayTeam;
 import com.chengyinhub.business.domain.PlayTeamMember;
 import com.chengyinhub.business.domain.UmsMember;
+import com.chengyinhub.business.domain.vo.PlayTeamMyVO;
 import com.chengyinhub.business.domain.vo.PlayTeamNearbyVO;
 import com.chengyinhub.business.mapper.CmsActivityMapper;
 import com.chengyinhub.business.mapper.CmsTopicMapper;
@@ -186,12 +187,43 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
         }
         result.put("members", visibleMembers);
         result.put("joined", joined);
+        // 队伍页一期:队员看到路线 id / 名称 / 封面(队伍页背景);凭邀请码的非队员不回这一项(invitePreview 白名单不动)
+        if (joined) result.put("topic", topicBrief(team));
         result.put("leader", joined && viewerMemberId.equals(team.getLeaderMemberId()));
         // U06-01:已购席位、待审申请、已领取与仍可领取的名额,加邀请期限和本人关系,全部从权威对象现读。
         result.put("seats", seatProjection(team));
         result.put("invite", inviteProjection(team));
         result.put("viewer", viewerProjection(team, viewerMemberId, activeMembership));
         return result;
+    }
+
+    /** 取法同 create():场次 → topicId → 主题。场次 / 主题查不到或读失败都回 null,不拖垮队伍页。 */
+    private Map<String, Object> topicBrief(PlayTeam team) {
+        try {
+            if (team.getOwnerType() == null || team.getOwnerType() != 2 || team.getOwnerId() == null) return null;
+            CmsActivity activity = cmsActivityMapper.selectCmsActivityById(team.getOwnerId());
+            CmsTopic topic = activity == null || activity.getTopicId() == null ? null
+                    : cmsTopicMapper.selectCmsTopicById(activity.getTopicId());
+            if (topic == null) return null;
+            Map<String, Object> brief = new LinkedHashMap<>();
+            brief.put("id", topic.getId());
+            brief.put("name", topic.getName());
+            brief.put("cover", topicCover(topic.getImgUrl(), topic.getImgArr()));
+            return brief;
+        } catch (RuntimeException e) {
+            log.warn("队伍页路线信息读取失败,不回 topic,teamId={},exceptionType={}", team.getId(), e.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    /** 主题封面:imgUrl;为空取 imgArr 第一张(分号 / 逗号 / 空白分隔,也认 JSON 数组);都没有回 null。 */
+    static String topicCover(String imgUrl, String imgArr) {
+        if (imgUrl != null && !imgUrl.trim().isEmpty()) return imgUrl.trim();
+        if (imgArr == null) return null;
+        for (String part : imgArr.replaceAll("[\\[\\]\"']", "").split("[;,\\s]+")) {
+            if (!part.isEmpty()) return part;
+        }
+        return null;
     }
 
     private static Map<String, Object> invitePreview(PlayTeam team) {
@@ -370,7 +402,16 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
     @Override
     public List<PlayTeam> my(Long memberId) {
         requireMember(memberId);
-        return teamMapper.selectMyTeams(memberId);
+        // 队伍页一期:行带 topicId / topicName / topicCover / leaderName(PlayTeamMyVO,原字段不变),一次左连接查出
+        List<PlayTeamMyVO> cards = teamMapper.selectMyTeamCards(memberId);
+        List<PlayTeam> out = new ArrayList<>();
+        if (cards == null) return out;
+        for (PlayTeamMyVO card : cards) {
+            if (card == null) continue;
+            card.setTopicCover(topicCover(card.getTopicImgUrl(), card.getTopicImgArr()));
+            out.add(card);
+        }
+        return out;
     }
 
     @Override

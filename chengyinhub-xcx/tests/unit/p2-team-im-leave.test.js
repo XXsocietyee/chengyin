@@ -51,14 +51,13 @@ test('team detail and join drop the entrance timer when the page leaves', () => 
   detail.page.onLoad({ teamId: '12' });
   detail.page.onShow();
   detail.requests[0].success({ code: 200, data: { team: { id: '12', status: 0, title: '夜行' }, members: [], joined: true, leader: false } });
-  assert.ok(detail.page._seatInTimer, '入场计时器已经排上');
+  // 队伍页一期:席位卡与它的入场动画随版式撤掉,详情页不再排入场计时器;离开 / 返回也不留计时器
+  assert.equal(detail.page._seatInTimer, undefined, '详情页不再有席位入场计时器');
+  assert.ok(!('seatIn' in detail.page.data));
   detail.page.onHide();
-  assert.equal(detail.page._seatInTimer, null);
-  assert.equal(detail.page.data.seatIn, 0);
   detail.page.onShow();
-  const again = detail.requests.at(-1);
-  again.success({ code: 200, data: { team: { id: '12', status: 0, title: '夜行' }, members: [], joined: true, leader: false } });
-  assert.equal(detail.page._seatInTimer, null, 'once 入场不会在返回时再排一个计时器');
+  detail.requests.at(-1).success({ code: 200, data: { team: { id: '12', status: 0, title: '夜行' }, members: [], joined: true, leader: false } });
+  assert.equal(detail.page._seatInTimer, undefined);
 
   const join = boot('../../pages/team/join/index.js');
   join.page.onLoad({ code: 'invite-code' });
