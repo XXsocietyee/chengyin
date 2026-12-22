@@ -1,10 +1,10 @@
--- r17-L18 · cloud-2 玩法评审 P2-3:七封信 2 号站「平安电报」逐字猜词(模板 9913642)字符池太薄、判错回复把答案结构说穿。
+-- r17-L18 · cloud-2 玩法评审 P2-3:七封信 2 号站「平安电报」逐字猜词(模板 9913642)字符池太薄。
 -- 前提:本站的 hangman 玩法来自 sql/draft_20261207_stopgames_content.sql(草稿,由 L02 审过后应用)。
 --       本文件只在该草稿已应用(hangman.enabled = true 且答案仍是「平安抵沪勿念」)时生效;没应用就什么都不改。
--- 改动(D5:只改玩法 / 判错回复数据,不动剧情与旁白):
---   1. hangman.pool:10 个字 → 14 个字(≥ 答案 6 字的 2 倍),补 4 个形近 / 义近干扰字:到(抵) 好(安) 京(沪) 莫(勿)。
---   2. outcomeRules.fail.reply:原句「六个字依次是：报平安、说到了哪儿（上海简称）、叫家里别挂念」等于逐字给答案,
---      改成只提醒方向、不给结构的一句。提示梯(hintLadder)不动,要结构的玩家走提示,按提示规则降分。
+-- 改动(只改玩法配置):
+--   hangman.pool:10 个字 → 14 个字(≥ 答案 6 字的 2 倍),补 4 个形近 / 义近干扰字:到(抵) 好(安) 京(沪) 莫(勿)。
+-- round-2:按业主规则 D5,outcomeRules.fail.reply 这句话属于故事文字,本草稿不再改它(原句照旧)。
+--   判错回复说穿答案结构的问题留给业主决定,发布期 lint GAMEPLAY_FAIL_REPLY_LEAKS_ANSWER 只提示、不改字。
 -- 可重复执行:第二次跑时 pool 已是 14 个字,WHERE 不再命中。
 -- 未执行。上线走 chengyin-db-migrate 只读预检 + 业主确认。发布期 lint GAMEPLAY_LETTER_POOL_THIN 会对未改的池子给 warn。
 
@@ -22,8 +22,7 @@ SELECT id, advanced_config_json, update_time FROM cms_member_template WHERE id =
 
 UPDATE cms_member_template
 SET advanced_config_json = JSON_SET(advanced_config_json,
-      '$.hangman.pool', JSON_ARRAY('需','沪','念','挂','平','家','达','勿','安','抵','到','好','京','莫'),
-      '$.outcomeRules.fail.reply', '还没拼对。电报按字算钱，每个字都得落在点子上——换一换再拍。'),
+      '$.hangman.pool', JSON_ARRAY('需','沪','念','挂','平','家','达','勿','安','抵','到','好','京','莫')),
     update_time = NOW()
 WHERE id = 9913642
   AND JSON_EXTRACT(advanced_config_json, '$.hangman.enabled') = true

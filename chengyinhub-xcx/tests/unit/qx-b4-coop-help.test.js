@@ -70,3 +70,31 @@ test('r17-L18 cooldownText 只读服务端 helpCooldownLeftSec', () => {
   const wxml = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/play/theme-backpack.wxml'), 'utf8')
   assert.match(wxml, /wx:if="\{\{coopHelp\.cooldownText\}\}"/)
 })
+
+// r17-L18 round-2:冷却文字不再停在快照秒数 —— 面板开着本地倒数,到 0 自己消失,关面板停表
+test('r17-L18 round-2 全队冷却本地倒数,关面板停表', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000000 })
+  assert.equal(c.cooldownUntil({ helpCooldownLeftSec: 3 }, 1000), 4000)
+  assert.equal(c.cooldownUntil({ helpCooldownLeftSec: 0 }, 1000), 0)
+  assert.equal(c.cooldownLeftSec(4000, 1500), 3)
+  assert.equal(c.cooldownLeftSec(4000, 4000), 0)
+  const { methods } = require('../../pages/play/utils/coop-help-methods.js')
+  const coopBag = { ...cooperation, helpCooldownSec: 30, helpCooldownLeftSec: 2 }
+  const page = Object.assign({
+    data: { themeBag: { activityId: 70, cooperation: coopBag }, coopHelp: null },
+    setData(patch) { for (const [k, v] of Object.entries(patch)) { if (k.startsWith('coopHelp.')) this.data.coopHelp[k.slice(9)] = v; else if (k.startsWith('themeBag.')) this.data.themeBag[k.slice(9)] = v; else this.data[k] = v } }
+  }, methods(() => Promise.resolve({ code: 200, data: { levels: [], cooperation: coopBag } })))
+  await page.openCoopHelp({ currentTarget: { dataset: { key: 'q2' } } })
+  assert.equal(page.data.coopHelp.cooldownText, '全队冷却 2 秒')
+  t.mock.timers.tick(1000)
+  assert.equal(page.data.coopHelp.cooldownText, '全队冷却 1 秒')
+  t.mock.timers.tick(1000)
+  assert.equal(page.data.coopHelp.cooldownText, '', '到 0 自己消失')
+  assert.equal(page._coopCdTimer, null, '到 0 不再排表')
+  page.data.themeBag.cooperation = coopBag
+  await page.openCoopHelp({ currentTarget: { dataset: { key: 'q2' } } })
+  assert.ok(page._coopCdTimer)
+  page.closeCoopHelp()
+  assert.equal(page._coopCdTimer, null, '关面板停表')
+  assert.equal(page.data.coopHelp, null)
+})

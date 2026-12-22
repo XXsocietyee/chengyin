@@ -170,6 +170,23 @@ class AdvancedActionJudgementTest {
         assertTrue(wrong.state().path("qa").path("finished").asBoolean(),"普通错答照常计次");
     }
 
+    // r17-L18 round-2:keepGoing 命中不是判错 —— judgedOutcome 给 null,act() 不 recordMistake、不写 sys.passed=0、
+    // 零提示挑战也不判 retry;普通错答仍是 FALSE(照旧扣血)。
+    @Test void keepGoingHitIsNotJudgedAsAMistake() throws Exception {
+        JsonNode config=json.readTree("{\"qa\":{\"enabled\":true,\"mode\":\"TYPE\",\"answerText\":\"愚园路\","
+                +"\"wrongReplies\":[{\"match\":[\"1923\"],\"reply\":\"接着想\",\"keepGoing\":true}]}}");
+        Plan step=judge().evaluate(Action.SUBMIT_QA,new Input(config,json.createObjectNode(),Map.of("input","1923"),0,7L));
+        assertTrue(step.state().path("qa").path("lastKeepGoing").asBoolean());
+        assertNull(AdvancedActionJudgement.judgedOutcome("SUBMIT_QA",step.state()),"中间答案不产生成败,不扣血");
+        assertNull(AdvancedActionJudgement.passedFact("SUBMIT_QA",step.state()));
+        assertNull(judge().serverGameplayDecision("SUBMIT_QA",config,step.state()));
+
+        Plan wrong=judge().evaluate(Action.SUBMIT_QA,new Input(config,step.state(),Map.of("input","南京路"),0,7L));
+        assertEquals(Boolean.FALSE,AdvancedActionJudgement.judgedOutcome("SUBMIT_QA",wrong.state()),"普通错答仍判错");
+        Plan pass=judge().evaluate(Action.SUBMIT_QA,new Input(config,wrong.state(),Map.of("input","愚园路"),0,7L));
+        assertEquals(Boolean.TRUE,AdvancedActionJudgement.judgedOutcome("SUBMIT_QA",pass.state()));
+    }
+
     @Test void keepGoingIsClearedOnPass() throws Exception {
         JsonNode config=json.readTree("{\"qa\":{\"enabled\":true,\"mode\":\"TYPE\",\"answerText\":\"愚园路\","
                 +"\"wrongReplies\":[{\"match\":[\"1923\"],\"reply\":\"接着想\",\"keepGoing\":true}]}}");

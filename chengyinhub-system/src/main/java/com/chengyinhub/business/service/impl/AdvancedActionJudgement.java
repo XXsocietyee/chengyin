@@ -431,7 +431,9 @@ public final class AdvancedActionJudgement {
 
     static Boolean judgedOutcome(String action, ObjectNode state) {
         switch (action) {
-            case "SUBMIT_QA": return lastCorrect(state, "qa");
+            // r17-L18 round-2:命中作者标的「接着走」中间答案不是判错 —— 不扣血、不记 mistake、不写 sys.passed=0、
+            // 不触发挑战重试;本站仍未结算(null = 这次动作不产生成败)。
+            case "SUBMIT_QA": return keepGoingHit(state) ? null : lastCorrect(state, "qa");
             case "SUBMIT_SORT": return lastCorrect(state, "sort");
             case "SUBMIT_MATCH": return lastCorrect(state, "match");
             case "SUBMIT_CLASSIFY": return lastCorrect(state, "classify");
@@ -526,6 +528,13 @@ public final class AdvancedActionJudgement {
             }
             default: return 0;
         }
+    }
+
+    /** 问答打字题这一次提交命中了 keepGoing 行(WrongReplies.record 每次提交都会重写或清掉这个标记)。 */
+    static boolean keepGoingHit(ObjectNode state) {
+        JsonNode qa = state == null ? null : state.path("qa");
+        return qa != null && !qa.path("passed").asBoolean(false) && !qa.path("finished").asBoolean(false)
+                && qa.path(com.chengyinhub.business.service.support.WrongReplies.STATE_KEEP_GOING).asBoolean(false);
     }
 
     private static Boolean lastCorrect(ObjectNode state, String kit) {
