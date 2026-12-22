@@ -136,6 +136,13 @@ public class TopicInfoVO {
     private Integer perkCoverageStatus;
     /** 拍板 2026-09-16 #10:主题发布者是已打烊的生效商家时为 true;下单入口据此提示「商家暂停营业」。 */
     private Boolean merchantClosed = Boolean.FALSE;
+    /** 以下三项只由主题详情(info-to-user)填写,其他接口为 null。含本人事实,不得写入共享缓存。契约 docs/api/contactless-start.md。 */
+    /** 本人持有的通行证此刻能开这条路线;游客恒 false。 */
+    private Boolean platformPassCovered;
+    /** 通行证能开这条路线(与本人是否持有无关)。 */
+    private Boolean platformPassIncluded;
+    /** 本人现在可以不留姓名和电话开始自玩;游客恒 false。 */
+    private Boolean contactlessStart;
 
     /**
      * 主题数值规则 journeyRules(已归一化 JSON 字符串,主题级一份;玩家侧只读)。
@@ -169,6 +176,12 @@ public class TopicInfoVO {
     public void setProductType(Integer productType) { this.productType = productType; }
     public Boolean getMerchantClosed() { return merchantClosed; }
     public void setMerchantClosed(Boolean merchantClosed) { this.merchantClosed = merchantClosed; }
+    public Boolean getPlatformPassCovered() { return platformPassCovered; }
+    public void setPlatformPassCovered(Boolean platformPassCovered) { this.platformPassCovered = platformPassCovered; }
+    public Boolean getPlatformPassIncluded() { return platformPassIncluded; }
+    public void setPlatformPassIncluded(Boolean platformPassIncluded) { this.platformPassIncluded = platformPassIncluded; }
+    public Boolean getContactlessStart() { return contactlessStart; }
+    public void setContactlessStart(Boolean contactlessStart) { this.contactlessStart = contactlessStart; }
     public String getCircleThemeCode() { return circleThemeCode; }
     public void setCircleThemeCode(String circleThemeCode) { this.circleThemeCode = circleThemeCode; }
     public String getName() { return name; }

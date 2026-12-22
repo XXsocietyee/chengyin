@@ -99,9 +99,8 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         List<String> blockers = collectBlockers(member, memberId, joinedAccounts.into(memberId).ids());
         DeregistrationStatusVO precheck = result(blockers.isEmpty() ? "ELIGIBLE" : "BLOCKED", null, blockers);
         if ("ELIGIBLE".equals(precheck.getStatus())) {
-            precheck.setVerificationMethod(member.getPhone() != null && !member.getPhone().trim().isEmpty()
-                    ? "SMS" : member.getWxOpenId() != null && !member.getWxOpenId().trim().isEmpty()
-                    ? "WECHAT" : "UNAVAILABLE");
+            precheck.setVerificationMethod(com.chengyinhub.business.service.DeregistrationVerification.methodOf(member));
+            precheck.setAvailableMethods(com.chengyinhub.business.service.DeregistrationVerification.availableMethods(member));
         }
         return precheck;
     }

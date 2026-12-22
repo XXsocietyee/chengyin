@@ -1772,6 +1772,11 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         return topicQueryService.selectPublicCmsTopicList(cmsTopic);
     }
 
+    @Override
+    public void applyLatinSearch(CmsTopic cmsTopic) {
+        topicQueryService.applyLatinSearch(cmsTopic);
+    }
+
 
 
     /**

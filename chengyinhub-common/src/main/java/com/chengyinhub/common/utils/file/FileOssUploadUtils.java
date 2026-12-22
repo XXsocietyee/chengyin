@@ -891,7 +891,7 @@ public class FileOssUploadUtils {
     }
 
     static OSSClient createCommunityOssClient(String endpoint, DefaultCredentialProvider credentials) {
-        ClientConfiguration configuration = new ClientConfiguration();
+        ClientConfiguration configuration = boundTimeouts(new ClientConfiguration());
         configuration.setProtocol(Protocol.HTTPS);
         return new OSSClient(communityEndpoint(endpoint), credentials, configuration);
     }
@@ -926,6 +926,7 @@ public class FileOssUploadUtils {
 
     /** 新签出的链接一律 https(同 createCommunityOssClient):小程序 getImgUrl 只放行 https,http 签名链接会被拒。 */
     static OSSClient createOssClient(String endpoint, DefaultCredentialProvider credentials, ClientConfiguration configuration) {
+        boundTimeouts(configuration);
         configuration.setProtocol(Protocol.HTTPS);
         String httpsEndpoint = endpoint.regionMatches(true, 0, "http://", 0, 7) ? "https://" + endpoint.substring(7) : endpoint;
         return new OSSClient(httpsEndpoint, credentials, configuration);
@@ -1027,6 +1028,33 @@ public class FileOssUploadUtils {
         } catch (IllegalArgumentException e) {
             return false;
         }
+    }
+
+    /** 连接 OSS 的上限(K4-1224):SDK 默认连接/读超时各 50s,OSS 抖动时会把请求线程拖住近一分钟。 */
+    static final int OSS_CONNECT_TIMEOUT_MS = 5_000;
+    static final int OSS_SOCKET_TIMEOUT_MS = 30_000;
+    static final int OSS_MAX_ERROR_RETRY = 3;
+
+    /**
+     * 只收紧不放宽:调用方显式设得更短的保留。SDK 仅对可重试错误(连接失败/5xx/超时)按 maxErrorRetry 重试,
+     * 本类上传的对象键由服务端随机生成,重复 PUT 同键是幂等的。
+     */
+    static ClientConfiguration boundTimeouts(ClientConfiguration configuration) {
+        if (configuration.getConnectionTimeout() <= 0 || configuration.getConnectionTimeout() > OSS_CONNECT_TIMEOUT_MS)
+            configuration.setConnectionTimeout(OSS_CONNECT_TIMEOUT_MS);
+        if (configuration.getSocketTimeout() <= 0 || configuration.getSocketTimeout() > OSS_SOCKET_TIMEOUT_MS)
+            configuration.setSocketTimeout(OSS_SOCKET_TIMEOUT_MS);
+        if (configuration.getConnectionRequestTimeout() <= 0 || configuration.getConnectionRequestTimeout() > OSS_CONNECT_TIMEOUT_MS)
+            configuration.setConnectionRequestTimeout(OSS_CONNECT_TIMEOUT_MS);
+        if (configuration.getMaxErrorRetry() > OSS_MAX_ERROR_RETRY)
+            configuration.setMaxErrorRetry(OSS_MAX_ERROR_RETRY);
+        return configuration;
+    }
+
+    /** 只读:四项 OSS 配置是否齐全(就绪探针用,不发网络请求,不输出任何取值)。 */
+    public static boolean isConfigured() {
+        return StringUtils.isNotBlank(ossProp(OSS_ENDPOINT_ENV)) && StringUtils.isNotBlank(ossProp(OSS_BUCKET_NAME_ENV))
+                && StringUtils.isNotBlank(ossProp(OSS_ACCESS_KEY_ID_ENV)) && StringUtils.isNotBlank(ossProp(OSS_ACCESS_KEY_SECRET_ENV));
     }
 
     private static String requiredEnv(String name) {

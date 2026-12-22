@@ -84,6 +84,8 @@ public class ApiImController extends BaseController
     }
 
     @Operation(summary = "发送消息")
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 30,
+            limitType = com.chengyinhub.common.enums.LimitType.MEMBER)
     @PostMapping("/send")
     public AjaxResult send(@RequestParam(value = "conversation_id", required = false) String conversation_id,
                            @RequestParam(value = "target_member_id", required = false) String target_member_id,
@@ -207,6 +209,8 @@ public class ApiImController extends BaseController
     }
 
     @Operation(summary = "发起/获取单聊会话")
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
+            limitType = com.chengyinhub.common.enums.LimitType.MEMBER)
     @PostMapping("/start")
     public AjaxResult start(String target_member_id)
     {
@@ -269,6 +273,8 @@ public class ApiImController extends BaseController
     }
 
     @Operation(summary = "举报消息")
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
+            limitType = com.chengyinhub.common.enums.LimitType.MEMBER)
     @PostMapping("/report")
     public AjaxResult report(String message_id, String reason)
     {

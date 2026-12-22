@@ -153,7 +153,9 @@ public class ApiRegistrationController extends BaseController {
             if (member_id <= 0) {
                 return error("请先登录");
             }
-            if (!isPlatformRoute(param.getOwnerType() == null ? null : param.getOwnerType().longValue(), param.getOwnerId())
+            // 平台自己的路线没有第三方主办方;不留联系方式的开局没有可提供的信息 —— 两种都不要求报名信息单独同意。
+            if (!param.startsWithoutContact()
+                    && !isPlatformRoute(param.getOwnerType() == null ? null : param.getOwnerType().longValue(), param.getOwnerId())
                     && !hasCurrentSignupDataSharingConsent(member_id)) {
                 return error("请先完成报名信息提供的单独同意");
             }

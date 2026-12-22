@@ -30,7 +30,7 @@ public class ApiSupportController extends BaseController {
 
     @Operation(summary = "提交客服/投诉/举报工单")
     // r17-L22:游玩页「遇到问题 → 联系客服」接上这个接口后多了一个调用方;匿名也能写,按 IP 限流。
-    @RateLimiter(time = 60, count = 10, limitType = LimitType.IP)
+    @RateLimiter(time = 60, count = 5, limitType = LimitType.IP)
     @PostMapping("/ticket")
     public AjaxResult submitTicket(String type, String contact, String orderId, String content,
                                    HttpServletRequest request) {

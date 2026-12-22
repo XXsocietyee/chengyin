@@ -201,6 +201,9 @@ public class ApiLoginController extends BaseController {
     }
 
     @Operation(summary = "微信code快捷登录")
+    // 小程序需要会话时静默调用,同场地多人共用一个出口 IP;此值只作洪泛兜底,不按单人频率设
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 600,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/login/code")
     @Parameters({
             @Parameter(name = "code", description = "小程序端获取用户的微信code")
@@ -363,8 +366,25 @@ public class ApiLoginController extends BaseController {
     @Anonymous
     public AjaxResult userInfo() {
         AjaxResult ajax = AjaxResult.success();
-        ajax.put("appUser", userInfoView(getLoginAppUser().getAppUser()));
+        java.util.Map<String, Object> view = userInfoView(getLoginAppUser().getAppUser());
+        putMemberRole(view);
+        ajax.put("appUser", view);
         return ajax;
+    }
+
+    /**
+     * App 的 currentAccount 以 appUser.role ∈ {player, club, merchant} 恢复会话；会话对象 AppUser 不带 RBAC 角色，
+     * 这里只读当前登录者本人(userId 来自 token)的 ums_member.role 追加进视图，不接受任何客户端传入的 id。
+     */
+    void putMemberRole(java.util.Map<String, Object> view) {
+        Object userId = view.get("userId");
+        if (!(userId instanceof Long) || umsMemberService == null) {
+            return;
+        }
+        UmsMember member = umsMemberService.selectUmsMemberById((Long) userId);
+        if (member != null && StringUtils.isNotEmpty(member.getRole())) {
+            view.put("role", member.getRole());
+        }
     }
 
     /** 会话对象只按白名单输出，口令/盐/查询参数等内部字段不进响应（与 Codex 90883a923e 字段集一致）。 */
@@ -522,6 +542,8 @@ public class ApiLoginController extends BaseController {
         return access_token;
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/register")
     @Operation(summary = "注册")
     @Parameters({
@@ -604,9 +626,18 @@ public class ApiLoginController extends BaseController {
     public AjaxResult smsSend(String phone, HttpServletRequest request) {
         SmsVerificationService.SendResult result = smsVerificationService.send(
                 phone, TrustedProxyIpResolver.resolve(request));
-        return result.isSuccess() ? success(result.getMessage()) : error(result.getMessage());
+        if (result.isSuccess()) {
+            return success(result.getMessage());
+        }
+        AjaxResult failure = error(result.getMessage());
+        if (StringUtils.isNotEmpty(result.getErrorCode())) {
+            failure.put("errorCode", result.getErrorCode());
+        }
+        return failure;
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 20,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/login/phone")
     @Operation(summary = "手机号验证码登录")
     @Parameters({
@@ -682,6 +713,8 @@ public class ApiLoginController extends BaseController {
         }
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/register/web")
     @Operation(summary = "Web 端手机号短信验证码注册")
     @Parameters({
@@ -749,6 +782,8 @@ public class ApiLoginController extends BaseController {
     }
 
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 120,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/login/wechat/app")
     @Operation(summary = "原生微信App登录")
     @Parameters({
@@ -924,6 +959,8 @@ public class ApiLoginController extends BaseController {
         });
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 120,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/login/apple")
     @Operation(summary = "Sign in with Apple 登录")
     @Parameters({
@@ -1052,6 +1089,8 @@ public class ApiLoginController extends BaseController {
         umsMemberPointsDetailService.insertUmsMemberPointsDetail(umsMemberPointsDetail);
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/findpass")
     @Operation(summary = "找回密码")
     @Parameters({

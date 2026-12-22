@@ -1616,6 +1616,11 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
 
         // 3. 批量查询这些分类下的模板
         List<TemplateLibraryVO> templates = templateLibraryService.selectTemplatesByCategoryIds(categoryIds);
+        if (templates == null) {
+            return Collections.emptyList();
+        }
+        // K3-1224:玩家侧目录与 getHomeData 同一道剥离,答案/提示/揭晓/玩法私有配置不出接口。
+        templates.forEach(TemplateSecrets::strip);
 
         // 4. 按分类ID分组
         Map<Long, List<TemplateLibraryVO>> templatesByCategory = templates.stream()

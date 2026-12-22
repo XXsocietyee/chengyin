@@ -116,6 +116,12 @@ public interface ICmsTopicService
     List<CmsTopic> selectPublicCmsTopicList(CmsTopic cmsTopic);
 
     /**
+     * QA-223:关键词 / 城市关键词是拉丁字母时,补上全拼、首字母、英文名的命中条件(给 selectPublicCmsTopicList 用)。
+     * 中文关键词不变。必须在 startPage() 之前调用。
+     */
+    void applyLatinSearch(CmsTopic cmsTopic);
+
+    /**
      * 新增主题
      * 
      * @param cmsTopic 主题
