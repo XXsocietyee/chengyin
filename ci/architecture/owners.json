@@ -2322,6 +2322,18 @@
         "allowed_consumers": ["com.chengyinhub.business.service.impl.AccountMediaErasureService"]
       },
       {
+        "id": "TP_TRUSTED_PUBLISHER_PORT",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.ITrustedPublisherService"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.TrustedPublisherServiceImpl", "com.chengyinhub.web.controller.api.ApiPricingController", "com.chengyinhub.web.controller.api.ApiTopicController"]
+      },
+      {
+        "id": "TP_TRUSTED_PUBLISHER",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.impl.TrustedPublisherServiceImpl"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiPricingController", "com.chengyinhub.web.controller.api.ApiTopicController"]
+      },
+      {
         "id": "PS_PASSWORD_SIGN_IN_API",
         "module": "chengyinhub-admin",
         "members": ["com.chengyinhub.web.controller.api.ApiPasswordSignInController"],
@@ -2879,7 +2891,8 @@
       ["SUP_TICKET", "SUP_TICKET_STORAGE"],
       ["PROMO_CODE", "PROMO_CODE_PORT"],
       ["PROMO_CODE", "PROMO_CODE_STORAGE"],
-      ["ME_MEDIA_ERASURE", "ME_MEDIA_ERASURE_STORAGE"]
+      ["ME_MEDIA_ERASURE", "ME_MEDIA_ERASURE_STORAGE"],
+      ["TP_TRUSTED_PUBLISHER", "TP_TRUSTED_PUBLISHER_PORT"]
     ],
     "exact_directions": [
       {

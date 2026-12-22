@@ -31,6 +31,7 @@ public class AccountFootprintErasureTest extends AccountFootprintErasureScenario
                     + "receiver_phone_code varchar(50),receiver_province varchar(50),receiver_detail_address varchar(255),update_time datetime)",
             "refund_application(member_id bigint,del_flag int,status int,payout_status int)",
             "platform_pass_order(member_id bigint,status int,review_status int)",
+            "platform_pass_apple_account(account_code varchar(36),member_id bigint,joined_member_id bigint)",
             "merchant_lead(" + ID + "member_id bigint,name varchar(50),phone varchar(50),address varchar(50),longitude varchar(50),latitude varchar(50))",
             "cms_registration(" + ID + "member_id bigint,topic_id bigint,owner_type int,owner_id bigint,payment_status int,real_name varchar(50),"
                     + "phone varchar(50),phone_hash varchar(64),email varchar(50),address varchar(50),address_id bigint,update_time datetime)",

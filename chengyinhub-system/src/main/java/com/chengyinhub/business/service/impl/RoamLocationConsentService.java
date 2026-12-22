@@ -29,6 +29,12 @@ public class RoamLocationConsentService {
     }
     @Transactional(rollbackFor=Exception.class)
     public ConsentRecord record(Long member, String scene, String event, String requestId, String expectedRequestId, String ip) {
+        return record(member, scene, event, requestId, expectedRequestId, ip, properties.versionOf("privacy_policy"));
+    }
+    /** docVersion = 客户端实际展示的隐私政策版本,必须是默认版本或 compliance.accepted-versions 里的版本。 */
+    @Transactional(rollbackFor=Exception.class)
+    public ConsentRecord record(Long member, String scene, String event, String requestId, String expectedRequestId, String ip,
+                                String docVersion) {
         if (!("roam_location".equals(scene) || "home_city_location".equals(scene)))
             throw new IllegalArgumentException("定位授权场景不合法");
         if (member == null || member <= 0 || requestId == null || requestId.isBlank() || requestId.length()>64
@@ -43,13 +49,16 @@ public class RoamLocationConsentService {
                 throw new IllegalArgumentException("请求标识已被其他授权使用");
             // A committed old AGREE receipt is never permission to restart after a later REVOKE.
             if (current==null || !requestId.equals(current.getRequestId())
-                    || !Objects.equals(properties.versionOf("privacy_policy"),current.getDocVersion())) throw new ConsentChangedException();
+                    || !properties.isValidVersion("privacy_policy",current.getDocVersion())) throw new ConsentChangedException();
+            if (!Objects.equals(docVersion, previous.getDocVersion())) throw new IllegalArgumentException("请求标识已被其他授权使用");
             return previous;
         }
         if ("AGREE".equals(event) && !Objects.equals(current==null?"":current.getRequestId(),expectedRequestId))
             throw new ConsentChangedException();
-        String version=properties.versionOf("privacy_policy");
-        if (version==null || version.isBlank()) throw new IllegalStateException("Privacy version unavailable");
+        String version=docVersion;
+        if (properties.versionOf("privacy_policy")==null || properties.versionOf("privacy_policy").isBlank())
+            throw new IllegalStateException("Privacy version unavailable");
+        if (!properties.isValidVersion("privacy_policy",version)) throw new IllegalArgumentException("隐私政策版本不合法");
         ConsentRecord row=new ConsentRecord(); Date now=new Date();
         row.setMemberId(member);row.setDocType("privacy_policy");row.setDocVersion(version);row.setScene(scene);
         row.setEventType(event);row.setRequestId(requestId);row.setIpAddress(ip);row.setOccurredAt(now);row.setCreateTime(now);
@@ -67,7 +76,7 @@ public class RoamLocationConsentService {
         if (roam.lockClaimOwner(member)==null) throw new ServiceException("账号状态已变化");
         ConsentRecord latest=records.selectLatestRoamLocationForUpdate(member);
         if(latest==null || !"AGREE".equals(latest.getEventType())
-                || !Objects.equals(properties.versionOf("privacy_policy"),latest.getDocVersion()))
+                || !properties.isValidVersion("privacy_policy",latest.getDocVersion()))
             throw new ServiceException("请先明确同意漫游定位；撤回后不会接收新位置");
     }
 }

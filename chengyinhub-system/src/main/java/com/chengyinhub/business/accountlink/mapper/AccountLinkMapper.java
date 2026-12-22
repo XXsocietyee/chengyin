@@ -44,5 +44,8 @@ public interface AccountLinkMapper {
 
     int deleteLoginPassword(Long memberId);
 
+    /** 停用账号的 Apple 账号码改指保留账号，含更早合并进停用账号的码；否则已付款的通行证送不到人。 */
+    int pointAppleAccountCodes(@Param("retiredId") Long retiredId, @Param("survivorId") Long survivorId);
+
     int insertAudit(AccountLinkAudit audit);
 }

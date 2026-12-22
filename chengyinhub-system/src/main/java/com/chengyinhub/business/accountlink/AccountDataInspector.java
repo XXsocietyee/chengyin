@@ -37,6 +37,8 @@ public class AccountDataInspector {
             // 系统消息投递与通知偏好；本人发出的私信由 im_message.sender_id 判断
             "im_conversation_member", "official_broadcast_log",
             "community_notification_preference", "member_spoiler_preference",
+            // 打开通行证页面就会发的 Apple 账号码；合并时改指保留账号，买过的通行证由 platform_pass_order 判断
+            "platform_pass_apple_account",
             // 头像等资料附件及其审核；作品、帖子、打卡各有自己的业务表
             "app_media_asset", "content_safety_recheck", "ums_member_profile_version");
 

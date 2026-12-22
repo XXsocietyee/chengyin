@@ -33,6 +33,7 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
             {"member_login_password", "migration_20261222_member_login_password.sql"},
             {"ums_member_identity", "migration_ums_member_identity_20260919.sql"},
             {"platform_pass_order", "migration_20261110_platform_pass.sql"},
+            {"platform_pass_apple_account", "migration_20261222_apple_pass.sql"},
             {"roam_stamp_exchange", "migration_roam_stamp_exchange_20260909.sql"},
             {"roam_session_record_archive", "migration_20261013_roam_session_record_archive.sql"},
             {"roam_share_snapshot", "migration_20260917_roam_share_snapshot.sql"},

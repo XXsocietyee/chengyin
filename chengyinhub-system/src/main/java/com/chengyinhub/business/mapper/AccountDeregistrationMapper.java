@@ -28,6 +28,9 @@ public interface AccountDeregistrationMapper {
     /** 通行证待支付、退款中，或退款复核未完成。已支付/已取消/已退款的历史单不挡注销。 */
     int countBlockingPlatformPassOrders(@Param("memberId") Long memberId);
 
+    /** 删除发给 Apple 的账号码（含合并进来的）；通行证订单作为付款凭据保留。 */
+    int deleteAppleAccountCodes(@Param("memberId") Long memberId);
+
     int anonymizeMember(@Param("memberId") Long memberId);
 
     int anonymizeRegistrations(@Param("memberId") Long memberId);

@@ -22,6 +22,10 @@ class WorkshopAppleIapServiceTest {
         var c = new AppleIapProperties(); c.setEnabled(true); c.setBundleId("org.chengyin.app");
         c.setSkuPrices(Map.of("template.v1", Map.of("CNY", 1230L))); return c;
     }
+    /** Passes not configured: every message goes straight to creator goods. */
+    static AppleNotificationRouter router(WorkshopAppleIapService service) {
+        return new AppleNotificationRouter(mock(com.chengyinhub.business.platformpass.ApplePassService.class), service);
+    }
     static JWSTransactionDecodedPayload transaction() {
         return new JWSTransactionDecodedPayload().transactionId("1001").originalTransactionId("1000")
                 .bundleId("org.chengyin.app").environment(Environment.SANDBOX).productId("template.v1")
@@ -47,7 +51,7 @@ class WorkshopAppleIapServiceTest {
 
     @Test void productionControllerCallsVerifierThenRealOrderPortAndDoesNotTrustClientSuccess() {
         var h = new Harness();
-        var controller = new ApiWorkshopAppleIapController(h.service) { @Override public Long getAppUserId() { return 7L; } };
+        var controller = new ApiWorkshopAppleIapController(h.service, router(h.service)) { @Override public Long getAppUserId() { return 7L; } };
         var result = controller.confirm(new ApiWorkshopAppleIapController.Transaction("WKO_one", "purchase"));
         assertEquals(200, result.get("code")); verify(h.sdk).transaction("purchase"); verify(h.port).activate(eq(expectation(null)), any());
         assertEquals(1, h.originals.size()); assertEquals(1, h.transactions.size());
@@ -155,7 +159,7 @@ class WorkshopAppleIapServiceTest {
         String uuid="f6cd4037-ce5f-4092-b911-d7ecc34dddca";
         when(h.sdk.notification("outer")).thenReturn(notification(NotificationTypeV2.REFUND,uuid));
         when(h.sdk.transaction("inner")).thenThrow(new ServiceException("APPLE_TRANSACTION_VERIFICATION_FAILED",422));
-        var controller = new ApiWorkshopAppleIapController(h.service);
+        var controller = new ApiWorkshopAppleIapController(h.service, router(h.service));
         var error=assertThrows(ServiceException.class,()->controller.notification(new ApiWorkshopAppleIapController.Notification("outer")));
         assertEquals(503,controller.rejected(error).getStatusCode().value()); assertEquals("PENDING",h.inbox.get(uuid).get("state"));
         verifyNoInteractions(h.port);

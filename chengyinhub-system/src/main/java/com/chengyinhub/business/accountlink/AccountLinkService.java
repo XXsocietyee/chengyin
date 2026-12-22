@@ -247,6 +247,7 @@ public class AccountLinkService {
                 new MemberColumn(AccountDataInspector.LOGIN_PASSWORD_TABLE, "member_id"))).isEmpty()) {
             mapper.deleteLoginPassword(retired.getId());
         }
+        mapper.pointAppleAccountCodes(retired.getId(), survivor.getId());
         requireOne(mapper.insertAudit(new AccountLinkAudit(survivor.getId(), retired.getId(), requestedBy,
                 String.join(",", moved))));
         return Decision.written(AccountLinkOutcome.JOINED, survivor.getId());
