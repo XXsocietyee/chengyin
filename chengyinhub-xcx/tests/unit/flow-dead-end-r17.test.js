@@ -82,7 +82,7 @@ beforeEach(() => {
 
 const last = page => page.data.chapterParas[page.data.chapterParas.length - 1]
 
-const D = (o) => Object.assign({ isPreview: false, chapter: {}, nextNode: null }, o)
+const D = (o) => Object.assign({ isPreview: false, isMock: false, chapter: {}, nextNode: null, nodes: [{ nodeId: 22, done: false }] }, o)
 
 test('纯函数:修复前的流(截断后只剩正文、没有 nextNode)判死胡同;补上站卡后不再判', () => {
   const before = [{ kind: 'text', text: '段三。' }]
@@ -93,11 +93,30 @@ test('纯函数:修复前的流(截断后只剩正文、没有 nextNode)判死�
 test('纯函数:章末行要「画得出来 + 点了有去处」才算下一步', () => {
   const paras = [{ kind: 'text', text: 'x' }]
   assert.equal(flowDeadEnd(paras, 22, D({ nextNode: { nodeId: 22 } })), false, '章末「轻点 · 去下一站」')
-  assert.equal(flowDeadEnd(paras, 22, D({ nextNode: { nodeId: 22, done: true } })), true, '下一站已完成:点了 continueChapterStory 直接 return')
+  assert.equal(flowDeadEnd(paras, 22, D({ nextNode: { nodeId: 22 }, nodes: [{ nodeId: 22, done: true }] })), true, '下一站已完成:点了 continueChapterStory 直接 return')
   assert.equal(flowDeadEnd(paras, 22, D({ nextNode: { nodeId: 22 }, chapter: { ending: true } })), true, '结局章不画 .nxd')
   assert.equal(flowDeadEnd([{ kind: 'game', done: true }], 22, D()), true, '已完成的卡不算下一步')
   assert.equal(flowDeadEnd(paras, null, D()), false, '没截断(本章走完)不归这条管')
   assert.equal(flowDeadEnd(paras, 22, D({ isPreview: true })), false, '试玩不管')
+})
+
+// Round-2 (2):nextNode 是上次 loadData 的快照;continueChapterStory 以 nodes 里同 id 的那一项为准
+test('纯函数:nextNode 快照旧了 —— 以 nodes 里的完成状态为准;nodes 里没有这一站 = 点了被挡', () => {
+  const paras = [{ kind: 'text', text: 'x' }]
+  assert.equal(flowDeadEnd(paras, 22, D({ nextNode: { nodeId: 22, done: false }, nodes: [{ nodeId: 22, done: true }] })), true, '快照说没完成、nodes 已完成:点了直接 return')
+  assert.equal(flowDeadEnd(paras, 22, D({ nextNode: { nodeId: 22, done: true }, nodes: [{ nodeId: 22, done: false }] })), false, '快照说完成、nodes 还没完成:点了能开到站半屏')
+  assert.equal(flowDeadEnd(paras, 22, D({ nextNode: { nodeId: 23 }, nodes: [{ nodeId: 22 }] })), true, 'nextNode 不在 nodes 里:storyNextBlocked')
+  assert.equal(flowDeadEnd(paras, 22, D({ nextNode: { nodeId: '22' }, nodes: [{ nodeId: 22 }] })), false, 'id 字符串 / 数字一样认')
+})
+
+test('纯函数:本机演示(isMock)同试玩,不归这条管', () => {
+  assert.equal(flowDeadEnd([{ kind: 'text', text: 'x' }], 22, D({ isMock: true })), false)
+})
+
+test('逻辑在 utils/story-tap.js:pages/play/index.js 只留一行调用(守 pages/play 体积)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../../pages/play/index.js'), 'utf8')
+  assert.ok(!/_reportFlowDeadEnd|reportClientError|flowDeadEnd\(/.test(src), 'index.js 不再自己判 / 上报')
+  assert.equal((src.match(/guardFlowDeadEnd\(/g) || []).length, 1)
 })
 
 for (const sky of [false, true]) {
@@ -125,6 +144,22 @@ for (const sky of [false, true]) {
     page.openChapterFull()
     assert.equal(last(page).kind, 'text')
     assert.equal(logged.length, 0)
+  })
+
+  test(`${r}:nextNode 快照仍说「没完成」但 nodes 里这一站已完成 → 仍判死胡同,补卡并上报`, () => {
+    const page = makePage({ sky, nextNode: { nodeId: 21, name: '第一棵树', done: false } })
+    page.openChapterFull()
+    assert.equal(last(page).kind, 'game')
+    assert.equal(String(last(page).nodeId), '22')
+    assert.equal(logged.length, 1)
+  })
+
+  test(`${r}:本机演示(isMock)不补卡、不上报`, () => {
+    const page = makePage({ sky })
+    page.data.isMock = true
+    page.openChapterFull()
+    assert.equal(logged.length, 0)
+    assert.ok(!page.data.chapterParas.some(p => p.sheet === 1))
   })
 
   test(`${r}:圣诞颂歌(555a1157 的修复)截断处本来就有站卡,不变量不触发`, () => {

@@ -5,7 +5,7 @@ const imageUrl = require('../../utils/image-url.js');
 const routeOfflineCache = require('./utils/route-offline-cache.js');   // r17-L21(c5 P1-6)
 const { listPatch } = require('./utils/list-patch.js');   // r17-L21(c5 P2-2)
 const stagePops = require('./utils/play-stage-pops.js');   /* V3-10/53/11/15 入口卡整屏 + 延伸任务半屏;l-play 玩法开始弹窗 / 延伸任务翻页卡 / 完成屏奖励 */
-const { stationLabel, playerTitle } = stagePops; const { storyEndReady, flowDeadEnd } = require('./utils/story-tap.js');
+const { stationLabel, playerTitle } = stagePops; const { storyEndReady, guardFlowDeadEnd } = require('./utils/story-tap.js');
 const cyModal = require('../../utils/modal.js');
 const { keepNumerals, keepMeasure } = require('./utils/keep-numerals.js');
 const cyLoading = require('../../utils/loading.js');
@@ -27,7 +27,7 @@ const bgTracker = require('../../utils/location/bg-tracker.js');
 const ROUTE_COPY_RETRY_MS = 30000;
 let playNetOk = null;   // r17-L21 自检 8:本页挂的「服务端回了话」回调(req 任一次不是 netFail 就叫它,清离线副本态)
 let playLocationOwnerSequence = 0; // 每次实际持有使用独立key，旧页面不能释放新会话。
-const analytics = require('../../utils/analytics.js'); const { reportClientError } = require('../../utils/client-error.js'); const b36 = (v) => Number(v).toString(36);   // 实时日志会把 7 位以上数字打码,id 换 36 进制留得住
+const analytics = require('../../utils/analytics.js');
 const { activityShareFromEvent } = require('../../utils/activity-share.js');
 const INTRO_STEPS_KEY = 'cy_intro_steps_seen_v1'; const introStepsUnseen = () => { try { return !wx.getStorageSync(INTRO_STEPS_KEY); } catch (e) { return false; } }; const { playMenuShare } = require('./utils/play-menu-share.js'); const referral = require('../../utils/commerce/referral.js');   /* c1-P1-8 分享带 ref */
 const { bundledMerchantGameAudioPath, legacyMerchantGameImageUrl } = require('./utils/merchant-game-assets.js');
@@ -4386,8 +4386,7 @@ Page({
           const n = readOnly && this._historyReadAttempted ? history
             : nodes.find((x) => String(x.nodeId) === String(b.nodeId)) || (history && history.done === true ? history : null);
           if (!n || !n.done) {               // 未完成 ⇒ 故事流到此为止
-            if (readOnly) break;
-            cutNode = { nodeId: b.nodeId, n };
+            if (readOnly) break; cutNode = { nodeId: b.nodeId, n };   // r17-L03 flow_dead_end
             if (inlineCheck && String(b.nodeId) === String(check.nodeId)) {
               items.push({ kind: 'journeyCheck', nodeId: b.nodeId, mood: curMood });
               break;
@@ -4501,8 +4500,7 @@ Page({
     // 存量章节没有块流:检定仍可内嵌;完整块流只在其所属的未完成节点处铺。
     if (inlineCheck && !(blocks && blocks.length)) items.push({ kind: 'journeyCheck', nodeId: check.nodeId, mood: curMood });
     this._placeGoStart(items, readOnly); this._pushStoryTasks(items, nodes, blocks, readOnly, curMood);   // r17 #6:首站还没开局 → 第一章末「去起点」卡   // V3-15:故事流只放故事,没写内容不再补一句系统提示;延伸任务收进一行入口
-    // r17-L03 渲染不变量:截断在未完成站时流末必须有站卡或能点的章末行;没有 ⇒ 补这一站的站卡(点它走到站流程)并上报一次。r17-L06「去起点」卡本身就是这一站的出口(我到起点了),有它不再补
-    if (!readOnly && cutNode && !items.some((it) => it.kind === 'gostart') && flowDeadEnd(items, cutNode.nodeId, this.data)) { this._reportFlowDeadEnd(cutNode.nodeId, items, chap0); if (cutNode.n) items.push(Object.assign(storyGameEntry(cutNode.n, curMood), { sheet: 1 })); }
+    guardFlowDeadEnd(this, items, !readOnly && cutNode, chap0, (n) => storyGameEntry(n, curMood));   // r17-L03 渲染不变量:截断处流末无站卡也无能点的章末行 ⇒ 补站卡 + 上报一次(utils/story-tap.js)
     if (holdCover) flowWalk.placeChapterCover(items, { kind: 'cover', text: '', url: String(chap0.cover) });
     if (!readOnly && claims.length) this._claimThoughts(claims);
     // 只读回看一屏可读内容都没有(只有封面或空):不开空故事页,交给回看方按走完离开
@@ -8877,12 +8875,6 @@ Page({
       if (atBottom || !box.node || typeof box.node.scrollTo !== 'function') return;
       box.node.scrollTo({ top: box.scrollTop + Math.round(box.height * 0.7), animated: !this.data.reducedMotion });
     });
-  },
-  /** r17-L03:flow_dead_end 只记录(实时日志 client_error / flow_dead_end,按局 + 章去重),正常应恒为 0。不走埋点队列:新事件名在旧服务端会整批被拒(c6-P0-1,L04 修)。字段不含玩家信息。 */
-  _reportFlowDeadEnd(nodeId, items, chap) {
-    const k = String((this._routeState || {}).sessionId || '') + '|' + chap.id, seen = (this._deadEndSeen = this._deadEndSeen || {});
-    if (!seen[k]) { seen[k] = 1; reportClientError('flow_dead_end', [b36(this.data.topicId), b36(chap.id), b36(nodeId), (items[items.length - 1] || {}).kind].join(' ')); }
-    this._flowDeadEnd(nodeId, (items[items.length - 1] || {}).kind, true);   // integ/r17:L22 c6 C2 的埋点 flow_dead_end 也从这一处发(L03 的不变量更严:有章末行可点不算死胡同);实时日志上面已写,不重复
   },
   onStoryDone() { if (storyEndReady(this.data.chapterParas)) this.continueChapterStory(); },
   /** 整屏玩法判定通过后点任意处 = 原来的「继续」钮(收起玩法,玩完了就接回故事)。台面 play-stage 抛上来的。 */

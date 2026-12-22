@@ -190,5 +190,23 @@
     "selector": ".cr__l",
     "decl": "text-decoration: underline",
     "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr",
+    "decl": "width: 100%",
+    "reason": "r17-L03 Round-2(独立核验 (3)):规则页 .cr 原先没有宽度,Skyline 下 block 的 text 跟着内容撑宽、不在底部卡宽度里折行(长句一行出界);显式 width:100% + border-box 让两个渲染器都按卡宽折行。新元素,两个渲染器同一份样式,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr",
+    "decl": "box-sizing: border-box",
+    "reason": "r17-L03 Round-2(独立核验 (3)):规则页 .cr 原先没有宽度,Skyline 下 block 的 text 跟着内容撑宽、不在底部卡宽度里折行(长句一行出界);显式 width:100% + border-box 让两个渲染器都按卡宽折行。新元素,两个渲染器同一份样式,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr__r",
+    "decl": "width: 100%",
+    "reason": "r17-L03 Round-2(独立核验 (3)):规则页 .cr 原先没有宽度,Skyline 下 block 的 text 跟着内容撑宽、不在底部卡宽度里折行(长句一行出界);显式 width:100% + border-box 让两个渲染器都按卡宽折行。新元素,两个渲染器同一份样式,无法加门"
   }
 ]

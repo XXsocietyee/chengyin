@@ -88,7 +88,8 @@ test('故事流死胡同:每局每章每站只记一次,同时写一条 dead_end
 
 test('故事流死胡同记录接在 r17-L03 渲染不变量上(integ/r17:同一处判定,埋点照发,实时日志不重复)', () => {
   const src = fs.readFileSync(path.join(ROOT, 'pages/play/index.js'), 'utf8')
-  assert.match(src, /_reportFlowDeadEnd\(nodeId, items, chap\) \{[\s\S]{0,600}?reportClientError\('flow_dead_end'[^\n]*\n\s*this\._flowDeadEnd\(nodeId, [^\n]*, true\);/)
+  const tap = fs.readFileSync(path.join(ROOT, 'pages/play/utils/story-tap.js'), 'utf8')   // r17-L03 Round-2 把上报挪进 story-tap.js guardFlowDeadEnd
+  assert.match(tap, /reportClientError\('flow_dead_end'[\s\S]{0,400}?page\._flowDeadEnd\(cut\.nodeId, [^\n]*, true\);/)
   const p = page(); const before = errors.length
   p._flowDeadEnd(8, 'text', true)
   assert.equal(tracked[tracked.length - 1][0], 'flow_dead_end')

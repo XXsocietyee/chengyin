@@ -84,3 +84,13 @@ test('规则在一个地方:两张卡 import 同一份模板与样式(相对路�
   assert.match(read('pages/playkit/components/carol-end/index.wxss'), /^@import "rules\.wxss";/)
   assert.match(read('pages/playkit/components/xmas-finale/index.wxss'), /^@import "\.\.\/carol-end\/rules\.wxss";/)
 })
+
+// Round-2 (3):Skyline 下没有定宽的容器里 block text 不按卡宽折行
+test('规则页 .cr / .cr__r 显式 width:100%(.cr 带 border-box),Skyline 按卡宽折行;不用 min()/max()', () => {
+  const css = read('pages/playkit/components/carol-end/rules.wxss')
+  const body = (sel) => { const m = css.match(new RegExp('(^|\\})' + sel.replace(/[.]/g, '\\.') + '\\{([^}]*)\\}')); return m ? m[2] : '' }
+  assert.match(body('.cr'), /(^|;)width:100%/)
+  assert.match(body('.cr'), /box-sizing:border-box/)
+  assert.match(body('.cr__r'), /(^|;)width:100%/)
+  assert.ok(!/\b(min|max)\(/.test(css))
+})
