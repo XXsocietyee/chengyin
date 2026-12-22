@@ -11,7 +11,7 @@ const read = (p) => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8');
 test('章节门的 slot 里垫世界底图:与出发前同一张 lookCity(出发前不压暗)+ 署名;通关卡不归本 lane,不接', () => {
   const page = read('pages/play/index.wxml');
   assert.match(page, /bind:continue="continueChapterGate"><block wx:if="\{\{lookCity\}\}"><image class="look-city" src="\{\{lookCity\}\}" mode="aspectFill"\/><text class="st-intro__credit">\{\{lookCityCredit\}\}<\/text><\/block><\/cy-chapter-flip>/);
-  assert.match(page, /mode="finale"[^>]*\/>/, '通关卡仍是自闭合,不接底图');
+  assert.doesNotMatch(page, /mode="finale"/, 'z54 Q111c:结局 → 完成面板两屏,游玩页不再叠纪念卡(组件的 finale 模式与 buildFinale 保留)');
 });
 
 test('门组件:slot 在最前(画在门内容之下);有外观的门淡入淡出规则合并后命中不变', () => {

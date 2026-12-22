@@ -63,6 +63,7 @@ Page({
       topicId: view.isId(o.topicId) ? o.topicId : '',
       runId: view.isId(o.runId) ? o.runId : ''
     };
+    this._open = STEPS.indexOf(o.step) > 0 ? o.step : '';   // z54:完成面板直达某一步,返回回完成面板
     this.setData({ topicName: queryText(o.topicName), navTop: navTopPx(), reduced: !!readReducedMotion() });
     if (!this._query.activityId && !this._query.topicId) {
       this.setData({ state: 'missing', stateKind: 'missing-param', stateTitle: '链接已失效', stateCta: '返回' });
@@ -148,6 +149,7 @@ Page({
     this.setData({ state: 'ready', report, heroMedalSrc: report.medalImg || '', medalImgBroken: false });
     this._resolveHeroMedal(report.medalImg);
     this._enterOverview();
+    if (this._open) this._go(this._open);
     this._paintCard();
     this._fillTopicName(report.topicId || this._query.topicId);
     this._loadOffer(report.topicId || this._query.topicId);
@@ -263,7 +265,7 @@ Page({
   _next() { this._go(STEPS[Math.min(STEPS.length - 1, this.data.stepIndex + 1)]); },
   // 导航返回:流程内退一步;第一步退出页面。
   onBack() {
-    if (this.data.stepIndex > 0) { this._go(STEPS[this.data.stepIndex - 1]); return; }
+    if (this.data.stepIndex > 0 && !this._open) { this._go(STEPS[this.data.stepIndex - 1]); return; }
     this._leave();
   },
   done() { this._leave(); },

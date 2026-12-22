@@ -69,7 +69,7 @@ test('1 页面接线:本局完成屏 / 完成页勋章堆都带上背包里的�
   const withWon = host({ allDone: true, mode: 1, nodes: [{ nodeId: 5, done: true }], themeBag }, [{ nodeId: 5, name: '邮差的钥匙', img: '', rank: 1 }])._endingReward()
   assert.equal(withWon.medal.name, '一个安字'); assert.deepEqual(withWon.reward, { name: '一个安字', img: 'https://x/an.png', count: 1 })
   const js = read('pages/play/index.js')
-  assert.match(js, /buildFinishMedals\(\{ ending: isShopDay \? null : this\._endingBadge, allDone: !!this\.data\.allDone && !isShopDay, reward: this\._themeReward, won: this\._wonMedals, nodes: this\.data\.nodes, theme: isShopDay \? \[\] : themeMedals\(this\.data\.themeBag\) \}\)/)
+  assert.match(js, /buildFinishMedals\(\{ ending: isShopDay \? null : this\._endingBadge, allDone: !!this\.data\.allDone && !isShopDay, reward: this\._themeReward, won: this\._wonMedals, nodes: this\.data\.nodes, photo: \(\(this\.data\.previewEnding \|\| \{\}\)\.medal \|\| \{\}\)\.img, theme: isShopDay \? \[\] : themeMedals\(this\.data\.themeBag\) \}\)/)
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /<image wx:if="\{\{previewEnding\.medal\.img\}\}" class="pv-ending__medal-img" src="\{\{previewEnding\.medal\.img\}\}"/, '有图就是路线勋章的图')
   assert.match(wxml, /previewEnding\.real && previewEnding\.reward \? previewEnding\.reward\.name/, '勋章名写在标题位')

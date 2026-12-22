@@ -18,5 +18,5 @@ test('D14:有「查看成绩」时「继续」是无底色文字按钮,查看成
   const rule = css.match(/\.finsheet__settle \+ \.finsheet__cta\{[^}]*\}/)[0]
   assert.match(rule, /background:transparent/)
   assert.match(rule, /color:var\(--cy-color-play-story-muted\)/)
-  assert.match(css, /\.finsheet__settle\{[^}]*background:var\(--cy-color-play-story-text\)/)
+  assert.match(css, /\.finsheet__sb\{[^}]*background:var\(--cy-color-play-story-text\)/, 'z54 Q111c:排行榜 / 评价 / 分享卡 三颗实心按钮一行')
 })

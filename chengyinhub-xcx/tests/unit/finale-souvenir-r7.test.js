@@ -83,7 +83,7 @@ test('finale-r7b:卡静止时斜立(原型对照图)、提示不被三颗钮盖�
   assert.match(wxml, /<image class="cfs__bg cfs__cy" src="\{\{souvenir\.city\}\}"/)
   assert.match(wxml, /<text class="cfs__cr"[^>]*>\{\{souvenir\.credit\}\}<\/text>/)
   const page = read('pages/play/index.js')
-  assert.match(page, /Object\.assign\(flip\.card, \{ bg: d\.worldBg, city: d\.lookCity, credit: d\.lookCityCredit \}\)/)
+  assert.doesNotMatch(page, /_openFinale/, 'z54 Q111c:游玩页不再叠纪念卡(组件的世界底图仍由下面的组件断言锁住)')
   const flip = buildFinale({ cards: [{ id: 1, title: '一' }], nodes: [], topicName: '旧物罢工' })
   Object.assign(flip.card, { bg: 'data:image/jpeg;base64,AA', city: 'https://x/city-default-0.jpg', credit: 'CC BY 4.0' })
   const c = mountFinale({ mode: 'finale', faces: flip.faces, info: flip.info, card: flip.card, look: { style: 'CYBER' } })

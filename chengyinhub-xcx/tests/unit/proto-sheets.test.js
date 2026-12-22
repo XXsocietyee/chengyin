@@ -71,8 +71,8 @@ test('卡壳与工具卡、背包同一个 proto-pop/sheet;页面工具行接到
   const sheets = fs.readFileSync(path.join(root, 'pages/playkit/components/proto-sheets/index.wxml'), 'utf8');
   assert.match(sheets, /aria-label="好的"/);
   assert.match(sheets, /catchtap="onPref"/);
-  // 通关卡的两个按钮(原型 finale「生成分享卡」/「看这一趟的记录」)开这里的分享卡 / 这一趟,而且层级压在通关卡上
-  assert.match(wxml, /recap-host bind:continue="closeFinale" bind:save="openPSheet" bind:recap="openPSheet" data-k="share"/);
+  // 原型 finale「生成分享卡」开这里的分享卡,层级压在完成面板上(z54 Q111c:纪念卡不再串在结局后面,按钮挪到完成面板)
+  assert.match(wxml, /<view class="finsheet__sb" data-k="share" bindtap="openPSheet" aria-role="button" aria-label="生成分享卡"[^>]*>分享卡<\/view>/);
   assert.match(fs.readFileSync(path.join(root, 'pages/playkit/components/chapter-flip/index.js'), 'utf8'), /if \(this\.data\.recapHost\) \{ this\.triggerEvent\('recap', \{ k: 'recap' \}\)/);
   assert.match(fs.readFileSync(path.join(root, 'pages/playkit/components/proto-sheets/index.wxss'), 'utf8'), /\.ps-layer \{[^}]*z-index: 330/);
   assert.ok(!/\.length/.test(sheets), 'WXML 不读 .length:视图层渲染为空(lead DevTools 实测),计数和布尔先在 JS 算好');

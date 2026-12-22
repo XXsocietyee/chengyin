@@ -2147,7 +2147,8 @@ page { background: var(--cy-color-bg-page); }
 .finsheet__dock{ position:fixed; z-index:4; left:0; right:0; bottom:0; height:calc(200rpx + env(safe-area-inset-bottom)); background:var(--cy-color-play-story-page); }
 .finsheet__dock--two{ height:calc(323rpx + env(safe-area-inset-bottom)); }
 .finsheet .finsheet__cta{ border-radius:var(--cy-comp-btn-radius); }
-.finsheet__settle{ position:fixed; z-index:5; left:38rpx; right:38rpx; bottom:calc(188rpx + env(safe-area-inset-bottom)); height:104rpx; border-radius:var(--cy-comp-btn-radius);
+.finsheet__settle{ position:fixed; z-index:5; left:38rpx; right:38rpx; bottom:calc(188rpx + env(safe-area-inset-bottom)); height:104rpx; display:flex; gap:16rpx; }
+.finsheet__sb{ flex:1; border-radius:var(--cy-comp-btn-radius);
   display:flex; align-items:center; justify-content:center; font-size:var(--cy-type-body); font-weight:700; background:var(--cy-color-play-story-text); color:var(--cy-color-play-story-page); }
 .finsheet__settle + .finsheet__cta{ background:transparent; color:var(--cy-color-play-story-muted); font-weight:600; } /* D14:有「查看结算」主按钮时,「继续」退成文字按钮;保存图片 · 分享仍同一行 */
 .finsheet__pad{ height:123rpx; }
@@ -2488,7 +2489,6 @@ page { background: var(--cy-color-bg-page); }
 /* Skyline:章节门 / 通关卡组件宿主是 .chfull(z-index:106)的兄弟,z-index 只对兄弟节点生效(skyline/wxss.html),门里 .cf 的 130 / 320 压不过阅读面和顶栏(真机 skc*:HUD 画在章节门上)。
    照 .route-fly:宿主 fixed 铺满 + 层级,组件根节点在 Skyline 下改 absolute(cf--sky)。只在 data.sky 时挂类,WebView 不变 */
 .cf-host{ position:fixed; top:0; right:0; bottom:0; left:0; z-index:130; display:block; }
-.cf-host--fin{ z-index:320; }
 /* Skyline:z-index 写 var(--cy-z-*) 不生效(开发者工具 Skyline 实测:岔路弹窗 .lk-popwrap 量得 390×844 却被后面的 .chfull z106 盖住;改字面 900 即上屏)。
    页面级浮层在 .play--sky 下写同值字面量(tokens.wxss 分档),WebView 不挂此类、仍读 token */
 .play--sky .preview-back, .play--sky .lk-popwrap, .play--sky .phl-pop, .play--sky .cstart, .play--sky .rolemask, .play--sky .chapter-video{ z-index:900; }

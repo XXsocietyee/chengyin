@@ -262,7 +262,6 @@ test('F-R5c 纪念卡「一次答对」:玩法站一次过关记进本局存档(
     assert.equal(again._firstTryCount(), 3, '重进还在')
   } finally { delete global.wx }
   const js = read('pages/play/index.js')
-  assert.match(js, /right: Math\.max\(this\._right \|\| 0, this\._firstTryCount\(\)\),/)
   assert.match(js, /this\._noteFirstTry\(node\); const context = \{ owner: this\._boundPlayOwner\(\)/)
 })
 
@@ -455,12 +454,12 @@ test('P2 内容车道 E2 §3 方案 A:夜城路线有自己的章节图 / 封面
   assert.match(read('pages/play/index.js'), /topicCover: \(d && d\.topicCover\) \|\| '' \}; if \(this\._syncCityFrame\) this\._syncCityFrame\(\);/, '每次 /nodes 记下配图上下文就重算底图')
 })
 
-test('BUG-21 z22 纪念卡:安卓返回 = 收起纪念卡回结算(page-container 守卫),左上补返回钮;整页离开守卫给它让位', () => {
+test('z54 Q111c 结局链两屏:结局 ‹ / 返回离开;完成面板 ‹ / 返回回结局;不再叠纪念卡,整页离开守卫照旧给结局与圣诞收尾让位', () => {
   const w = read('pages/play/index.wxml')
-  assert.match(w, /<cy-back-guard show="\{\{showFinish && finale\.show\}\}" bind:back="closeFinale" \/>/)
-  assert.match(w, /bind:recap="openPSheet" data-k="share" \/><view class="play-back cyb cyb--at \{\{lookClass\}\}" wx:if="\{\{showFinish && finale\.show\}\}" style="top:\{\{chrome\.backMid\}\}px;z-index:321" bindtap="closeFinale"/, '返回钮压在纪念卡(.cf--finale z320)上')
-  assert.match(w, /!sheet\.show && !\(showFinish && finale\.show\) && !previewEnding\.show && !xmasFinale\.show\}\}" bind:back="openLeaveConfirm"/, '确认框 z135 在纪念卡下面看不见:纪念卡开着时整页守卫让位')
-  assert.match(read('pages/playkit/components/chapter-flip/index.wxss'), /\.cf--finale \{ z-index: 320;/)
+  assert.doesNotMatch(w, /finale\.show|closeFinale/)
+  assert.match(w, /<cy-back-guard show="\{\{previewEnding\.show && previewEnding\.real\}\}" bind:back="goBackDetail" \/><cy-back-guard show="\{\{showFinish && previewEnding\.real && !finAll\}\}" bind:back="backToEnding" \/>/)
+  assert.match(w, /<view class="play-back cyb cyb--at pv-ending__back" wx:if="\{\{showFinish && previewEnding\.real\}\}" style="top:\{\{chrome\.backMid\}\}px;z-index:122;[^"]*--cyb-bg:rgba\(0,0,0,\.36\)" bindtap="backToEnding" aria-role="button" aria-label="返回"/, '‹ 压过天空顶条(.finsheet__band z121),深色圆底')
+  assert.match(w, /!sheet\.show && !previewEnding\.show && !xmasFinale\.show\}\}" bind:back="openLeaveConfirm"/)
 })
 
 test('z22/z23 站点过关屏按返回 = 「继续故事」:弹层守卫(onAdvancedClose)与整页守卫(openLeaveConfirm,内嵌玩法)都先走 _passBackContinue', () => {

@@ -946,5 +946,251 @@
     "selector": ".play--sky .finsheet--two .finsheet__routewrap",
     "decl": "max-height: calc(100vh - 1023rpx)",
     "reason": "只在 Skyline 生效(.play--sky 门)的旧路线卡尺寸,z54 结算一屏改为同选择器的新尺寸规则(剩余高 / 封顶 30vh);WebView 本来就不挂,不改 WebView"
+  },
+  {
+    "file": "pages/play/components/finish-medals/index.wxss",
+    "selector": ".ms__hex",
+    "decl": "height: 228rpx",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/play/components/finish-medals/index.wxss",
+    "selector": ".ms__hex",
+    "decl": "clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/play/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "left: 12%",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/play/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "top: 12%",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/play/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "width: 76%",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/play/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "height: 76%",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/play/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "mix-blend-mode: multiply",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/play/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "opacity: .92",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/play/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/play/components/finish-medals/index.wxss",
+    "selector": ".ms__hex",
+    "decl": "height: 200rpx",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/play/components/finish-medals/index.wxss",
+    "selector": ".ms__hex",
+    "decl": "border-radius: 50%",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/play/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "left: 6rpx",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/play/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "top: 6rpx",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/play/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "width: 188rpx",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/play/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "height: 188rpx",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/play/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "border-radius: 50%",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__settle",
+    "decl": "border-radius: var(--cy-comp-btn-radius)",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__settle",
+    "decl": "align-items: center",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__settle",
+    "decl": "justify-content: center",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__settle",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__settle",
+    "decl": "font-weight: 700",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__settle",
+    "decl": "background: var(--cy-color-play-story-text)",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__settle",
+    "decl": "color: var(--cy-color-play-story-page)",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".cf-host--fin",
+    "decl": "z-index: 320",
+    "reason": "死规则:z54 Q111c 结局链两屏后不再叠纪念卡(cy-chapter-flip mode=finale),class cf-host--fin 全仓已无引用(git grep 核过),删除不改任何画面"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__settle",
+    "decl": "gap: 16rpx",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__sb",
+    "decl": "flex: 1",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__sb",
+    "decl": "border-radius: var(--cy-comp-btn-radius)",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__sb",
+    "decl": "display: flex",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__sb",
+    "decl": "align-items: center",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__sb",
+    "decl": "justify-content: center",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__sb",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__sb",
+    "decl": "font-weight: 700",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__sb",
+    "decl": "background: var(--cy-color-play-story-text)",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__sb",
+    "decl": "color: var(--cy-color-play-story-page)",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/play-stage.wxss",
+    "selector": ".sheet.sheet--game .sheet-x",
+    "decl": "background: rgba(var(--lk-ink-rgb, 255,255,255), .12)",
+    "reason": "z54 Q111d:地点卡左上 ‹ 压在站图上,原来白字 12% 白底在浅色照片上看不见(密信 st1),改深色半透明圆底 + 白字,两端都要"
+  },
+  {
+    "file": "pages/play/play-stage.wxss",
+    "selector": ".sheet.sheet--game .sheet-x",
+    "decl": "color: var(--lk-ink, #FFFFFF)",
+    "reason": "z54 Q111d:地点卡左上 ‹ 压在站图上,原来白字 12% 白底在浅色照片上看不见(密信 st1),改深色半透明圆底 + 白字,两端都要"
+  },
+  {
+    "file": "pages/play/play-stage.wxss",
+    "selector": ".sheet.sheet--game .sheet-x",
+    "decl": "background: rgba(0, 0, 0, .36)",
+    "reason": "z54 Q111d:地点卡左上 ‹ 压在站图上,原来白字 12% 白底在浅色照片上看不见(密信 st1),改深色半透明圆底 + 白字,两端都要"
+  },
+  {
+    "file": "pages/play/play-stage.wxss",
+    "selector": ".sheet.sheet--game .sheet-x",
+    "decl": "color: #FFFFFF",
+    "reason": "z54 Q111d:地点卡左上 ‹ 压在站图上,原来白字 12% 白底在浅色照片上看不见(密信 st1),改深色半透明圆底 + 白字,两端都要"
+  },
+  {
+    "file": "pages/play/proto-rows.wxss",
+    "selector": ".tsh-host .drow--static",
+    "decl": "min-height: 0",
+    "reason": "z54 Q111d:工具卡「本局读数」只是读数、点了没反应,不再画成能点的圆角卡(去底、收高),两端都要"
+  },
+  {
+    "file": "pages/play/proto-rows.wxss",
+    "selector": ".tsh-host .drow--static",
+    "decl": "padding: 4rpx 27rpx 19rpx",
+    "reason": "z54 Q111d:工具卡「本局读数」只是读数、点了没反应,不再画成能点的圆角卡(去底、收高),两端都要"
+  },
+  {
+    "file": "pages/play/proto-rows.wxss",
+    "selector": ".tsh-host .drow--static",
+    "decl": "background: none",
+    "reason": "z54 Q111d:工具卡「本局读数」只是读数、点了没反应,不再画成能点的圆角卡(去底、收高),两端都要"
   }
 ]

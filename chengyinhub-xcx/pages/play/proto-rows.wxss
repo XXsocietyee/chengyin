@@ -2,6 +2,7 @@
  * 行节点在页面里(插槽),游玩页 index.wxss 一行 @import 本文件(proto/pop-1208:只有游玩页用,从主包挪回游玩分包);只在 <tools-sheet class="tsh-host"> 里生效,漫游抽屉的 .drow 不受影响。
  * 字色继承卡面(各外观在 tools-sheet 里给),弱字读卡面给的 --tsh-mute。 */
 .tsh-host .drow { gap: 27rpx; margin: 0 0 15rpx; padding: 23rpx 27rpx; min-height: 117rpx; box-sizing: border-box; border-radius: 35rpx; background: rgba(127,127,127,.12); color: inherit; } /* ds-ok 原型 games.css .toolrow--ppl:圆角 18 / 底 .12 / 12 14 / 卡距 8 */
+.tsh-host .drow--static { min-height: 0; padding: 4rpx 27rpx 19rpx; background: none; } /* z54 Q111d:「本局读数」只是读数,不画成能点的卡 */
 .tsh-host .dic { display: none; } /* 原型工具卡的行没有图标 */ /* ds-ok */
 .tsh-host .dt { font-size: 29rpx; font-weight: 600; line-height: 1.35; color: inherit; } /* ds-ok 原型 .row__b b 15px/1.35 */
 .tsh-host .ds { margin-top: 4rpx; font-size: 24rpx; line-height: 1.45; color: var(--tsh-mute); } /* ds-ok 原型 .row__b small 12.5px */

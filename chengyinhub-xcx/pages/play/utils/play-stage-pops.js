@@ -125,6 +125,8 @@ function methods() {
     onFinTab(e) { const k = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.k; if (k && k !== this.data.finTab) this.setData({ finTab: k, finAll: false }); },
     openFinAll() { this.setData({ finAll: true }); },
     closeFinAll() { this.setData({ finAll: false }); },
+    // z54 Q111c:结局 → 完成面板两屏;完成面板的 ‹ / 安卓返回回到结局(结局上的 ‹ / 返回才离开),「继续」再进完成面板
+    backToEnding() { this._hideFinish(() => this.setData({ 'previewEnding.show': true, 'previewEnding.off': '' }, () => this._syncStatusBar())); },
     /** 「开始任务」入口。2026-11-23 业主:地点卡 / 入口卡点了「开始任务」又弹一张同图同名、没有可选项的开始卡,是多确认一次 →
      *  这两个入口直接开始(地点卡 startGame、入口卡整屏 / 岔路弹窗);开始弹窗只留给真有「嵌入 / 全屏」可选的故事流入口。
      *  origin=story 沿用 startStoryGame 的前置(不是故事玩法 / 已完成就直接走老路) */

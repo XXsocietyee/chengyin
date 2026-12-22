@@ -12,9 +12,9 @@ test('章节入口 / 章末统计格写「站」不写「坐标」', () => {
   assert.match(src, /k: '站'/)
 })
 
-test('完成页按钮是「查看成绩」,统计格是「点亮站点」', () => {
+test('完成页按钮是 排行榜 / 评价 / 分享卡(z54 Q111c),统计格是「点亮站点」', () => {
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /bindtap="openSettlement" aria-role="button" aria-label="查看成绩"[^>]*>查看成绩<\/view>/)
+  assert.match(wxml, /data-k="rank" bindtap="openSettlement" aria-role="button" aria-label="排行榜"[^>]*>排行榜<\/view><view class="finsheet__sb" data-k="rate" bindtap="openSettlement" aria-role="button" aria-label="评价"[^>]*>评价<\/view>/)
   assert.doesNotMatch(wxml, />查看结算</)
   assert.match(wxml, /<text class="fst__l">点亮站点<\/text>/)
   assert.doesNotMatch(read('pages/play/index.js'), /'点亮坐标'|还没标坐标/)
