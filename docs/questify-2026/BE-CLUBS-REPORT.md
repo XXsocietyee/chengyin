@@ -25,7 +25,7 @@ Nothing ran on any database, and nothing was pushed to master or deployed.
 
 **#426 check-in is fully green.** It adds no new boundary classes: the code lives in `ApiClubLeadController` and `ClubLeadMapper`, which already write `club_lead_checkin`.
 
-**Update 2026-12-22:** after #483, #426 merged master and registered its four helper classes inside the PR: `BC_CHECKIN` and `BC_CHECKIN_RULES`. The list and pin assertions are in `ca70c1607`, and the verifier is repinned to it in `ffccaebbc`. The local gate result is 0 findings, and the verifier self-tests pass (334). The full CI run is still pending; the lead starts it.
+**Update 2026-12-22:** after #483, #426 merged master. On the lead's review the class registration was reverted (`de92835b1`): the four helpers are outside the registration rule. Account deletion now clears `club_lead_checkin.distance_m` and keeps the row (`e112b4a1d`). Locally 112 tests pass with 0 failures, and the full batch run is pending.
 
 **#418, #419, #422 and #428 have green backend tests, migration gates, Funds IT, gitleaks and mini gates.** Each is red only on `Fast gates` → "Check architecture changes" (`NEW_UNOWNED_BOUNDARY`), plus the aggregate "Mini program static checks", which only repeats the `fast_gates` lane.
 
