@@ -1,0 +1,278 @@
+[
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fsec__more:not(.cy-pressed)",
+    "decl": "transition: var(--cy-tr-release)",
+    "reason": "c1-P2-13 新链接的松手回弹(press-release-coverage-contract 要求);单独成条,不改原有 .drow 等选择器列表"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "margin: 0",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行(新元素,两种渲染同样新增):把原生 button 默认样式逐项写成与 .drow/.dt 相同的显式值,Skyline 与 WebView 同形;不改任何原有元素"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "padding: 29rpx 0",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行(新元素,两种渲染同样新增):把原生 button 默认样式逐项写成与 .drow/.dt 相同的显式值,Skyline 与 WebView 同形;不改任何原有元素"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "width: 100%",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行(新元素,两种渲染同样新增):把原生 button 默认样式逐项写成与 .drow/.dt 相同的显式值,Skyline 与 WebView 同形;不改任何原有元素"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "height: auto",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行(新元素,两种渲染同样新增):把原生 button 默认样式逐项写成与 .drow/.dt 相同的显式值,Skyline 与 WebView 同形;不改任何原有元素"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "min-height: 112rpx",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行(新元素,两种渲染同样新增):把原生 button 默认样式逐项写成与 .drow/.dt 相同的显式值,Skyline 与 WebView 同形;不改任何原有元素"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "box-sizing: border-box",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行(新元素,两种渲染同样新增):把原生 button 默认样式逐项写成与 .drow/.dt 相同的显式值,Skyline 与 WebView 同形;不改任何原有元素"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "display: flex",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行(新元素,两种渲染同样新增):把原生 button 默认样式逐项写成与 .drow/.dt 相同的显式值,Skyline 与 WebView 同形;不改任何原有元素"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "flex-direction: row",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行(新元素,两种渲染同样新增):把原生 button 默认样式逐项写成与 .drow/.dt 相同的显式值,Skyline 与 WebView 同形;不改任何原有元素"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "justify-content: flex-start",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行(新元素,两种渲染同样新增):把原生 button 默认样式逐项写成与 .drow/.dt 相同的显式值,Skyline 与 WebView 同形;不改任何原有元素"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "align-items: center",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行(新元素,两种渲染同样新增):把原生 button 默认样式逐项写成与 .drow/.dt 相同的显式值,Skyline 与 WebView 同形;不改任何原有元素"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "line-height: normal",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行(新元素,两种渲染同样新增):把原生 button 默认样式逐项写成与 .drow/.dt 相同的显式值,Skyline 与 WebView 同形;不改任何原有元素"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行(新元素,两种渲染同样新增):把原生 button 默认样式逐项写成与 .drow/.dt 相同的显式值,Skyline 与 WebView 同形;不改任何原有元素"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "font-weight: 400",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行(新元素,两种渲染同样新增):把原生 button 默认样式逐项写成与 .drow/.dt 相同的显式值,Skyline 与 WebView 同形;不改任何原有元素"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "text-align: left",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行(新元素,两种渲染同样新增):把原生 button 默认样式逐项写成与 .drow/.dt 相同的显式值,Skyline 与 WebView 同形;不改任何原有元素"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "background-color: transparent",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行(新元素,两种渲染同样新增):把原生 button 默认样式逐项写成与 .drow/.dt 相同的显式值,Skyline 与 WebView 同形;不改任何原有元素"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "color: #FFFFFF",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行(新元素,两种渲染同样新增):把原生 button 默认样式逐项写成与 .drow/.dt 相同的显式值,Skyline 与 WebView 同形;不改任何原有元素"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "border-radius: 0",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行(新元素,两种渲染同样新增):把原生 button 默认样式逐项写成与 .drow/.dt 相同的显式值,Skyline 与 WebView 同形;不改任何原有元素"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "border-left: 0",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行(新元素,两种渲染同样新增):把原生 button 默认样式逐项写成与 .drow/.dt 相同的显式值,Skyline 与 WebView 同形;不改任何原有元素"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "border-right: 0",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行(新元素,两种渲染同样新增):把原生 button 默认样式逐项写成与 .drow/.dt 相同的显式值,Skyline 与 WebView 同形;不改任何原有元素"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "border-bottom: 0",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行(新元素,两种渲染同样新增):把原生 button 默认样式逐项写成与 .drow/.dt 相同的显式值,Skyline 与 WebView 同形;不改任何原有元素"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn::after",
+    "decl": "display: none",
+    "reason": "c1-P1-9 同上:去掉原生 button 的边框伪元素(Skyline 支持 ::before/::after)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn::after",
+    "decl": "border: 0",
+    "reason": "c1-P1-9 同上:去掉原生 button 的边框伪元素(Skyline 支持 ::before/::after)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fsec__more",
+    "decl": "display: flex",
+    "reason": "c1-P2-13 新增「去徽章墙 ›」次要链接(新元素,两种渲染同样新增):横排不换行,Skyline 无 inline 布局时箭头不掉到下一行"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fsec__more",
+    "decl": "flex-direction: row",
+    "reason": "c1-P2-13 新增「去徽章墙 ›」次要链接(新元素,两种渲染同样新增):横排不换行,Skyline 无 inline 布局时箭头不掉到下一行"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fsec__more",
+    "decl": "align-items: center",
+    "reason": "c1-P2-13 新增「去徽章墙 ›」次要链接(新元素,两种渲染同样新增):横排不换行,Skyline 无 inline 布局时箭头不掉到下一行"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fsec__more",
+    "decl": "align-self: flex-start",
+    "reason": "c1-P2-13 新增「去徽章墙 ›」次要链接(新元素,两种渲染同样新增):横排不换行,Skyline 无 inline 布局时箭头不掉到下一行"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fsec__more",
+    "decl": "gap: 4rpx",
+    "reason": "c1-P2-13 新增「去徽章墙 ›」次要链接(新元素,两种渲染同样新增):横排不换行,Skyline 无 inline 布局时箭头不掉到下一行"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fsec__more",
+    "decl": "white-space: nowrap",
+    "reason": "c1-P2-13 新增「去徽章墙 ›」次要链接(新元素,两种渲染同样新增):横排不换行,Skyline 无 inline 布局时箭头不掉到下一行"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fsec__more",
+    "decl": "margin-top: 16rpx",
+    "reason": "c1-P2-13 新增「去徽章墙 ›」次要链接(新元素,两种渲染同样新增):横排不换行,Skyline 无 inline 布局时箭头不掉到下一行"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fsec__more",
+    "decl": "font-size: 26rpx",
+    "reason": "c1-P2-13 新增「去徽章墙 ›」次要链接(新元素,两种渲染同样新增):横排不换行,Skyline 无 inline 布局时箭头不掉到下一行"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fsec__more",
+    "decl": "color: rgba(255,255,255,.72)",
+    "reason": "c1-P2-13 新增「去徽章墙 ›」次要链接(新元素,两种渲染同样新增):横排不换行,Skyline 无 inline 布局时箭头不掉到下一行"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fsec__more",
+    "decl": "padding: 12rpx 0",
+    "reason": "c1-P2-13 新增「去徽章墙 ›」次要链接(新元素,两种渲染同样新增):横排不换行,Skyline 无 inline 布局时箭头不掉到下一行"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fsec__more-t",
+    "decl": "white-space: nowrap",
+    "reason": "c1-P2-13 同上:链接文字不换行"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__how",
+    "decl": "display: block",
+    "reason": "c1-P2-1 开始页新增一句「第一章在家就能听」(新元素,两种渲染同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__how",
+    "decl": "margin-top: 20rpx",
+    "reason": "c1-P2-1 开始页新增一句「第一章在家就能听」(新元素,两种渲染同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__how",
+    "decl": "font-size: 26rpx",
+    "reason": "c1-P2-1 开始页新增一句「第一章在家就能听」(新元素,两种渲染同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__how",
+    "decl": "line-height: 1.5",
+    "reason": "c1-P2-1 开始页新增一句「第一章在家就能听」(新元素,两种渲染同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__how",
+    "decl": "opacity: .78",
+    "reason": "c1-P2-1 开始页新增一句「第一章在家就能听」(新元素,两种渲染同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__steps",
+    "decl": "display: flex",
+    "reason": "c1-IMPROVE-2 开始页新增首次三步说明(新元素,两种渲染同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__steps",
+    "decl": "flex-direction: row",
+    "reason": "c1-IMPROVE-2 开始页新增首次三步说明(新元素,两种渲染同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__steps",
+    "decl": "flex-wrap: wrap",
+    "reason": "c1-IMPROVE-2 开始页新增首次三步说明(新元素,两种渲染同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__steps",
+    "decl": "gap: 12rpx 24rpx",
+    "reason": "c1-IMPROVE-2 开始页新增首次三步说明(新元素,两种渲染同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__steps",
+    "decl": "margin-top: 16rpx",
+    "reason": "c1-IMPROVE-2 开始页新增首次三步说明(新元素,两种渲染同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__steps",
+    "decl": "font-size: 24rpx",
+    "reason": "c1-IMPROVE-2 开始页新增首次三步说明(新元素,两种渲染同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__steps",
+    "decl": "opacity: .78",
+    "reason": "c1-IMPROVE-2 开始页新增首次三步说明(新元素,两种渲染同样新增)"
+  }
+]

@@ -527,9 +527,9 @@ test('全仓 85 个 cy-page-title 页面：共享标题统一提供上 space-5 /
   // 2026-11-19 PG-034/PG-040/PG-042 −4:coop/withdraw 两页、couponInfo、tixian 下线 ⇒ 92。
   // 2026-11-19 PG-048 +1:本局计分 orient-score 改 cy-nav-bar + 共享 cy-page-title ⇒ 93。
   // 2026-11-22 业主拍板 E −1:孤儿页 subpackageMember/mytemplate 删除 ⇒ 92。
-  // 2026-12-22 c1-P1-2 +1:城市路线目录 pages/topic/routes(cy-nav-bar + 共享 cy-page-title 标准二级页)⇒ 93。
-  // 2026-12-22 r17-L16 +2:城市日课 subpackageTools/daily、作者节点漏斗 subpackageTools/funnel,cy-nav-bar plain + 共享 cy-page-title ⇒ 95(integ/r17 与 c1-P1-2 合计)。
-  assert.equal(files.length, 95, 'cy-page-title 页面清单漂移时必须重新做间距归类')
+
+  // integ/r17:r17-L17 自检撤掉了城市路线目录页(pages/topic/routes),只剩 L16 两页 ⇒ 94。
+  assert.equal(files.length, 94, 'cy-page-title 页面清单漂移时必须重新做间距归类')
 // 2026-09-02:+2 俱乐部客户列表与客户详情，复用 shared page-title 间距，64→66。
 //   客户详情的头像绝对定位在标题行上，不进入标题流，不影响上 space-5 / 下 space-2。
   files.forEach((rel) => {

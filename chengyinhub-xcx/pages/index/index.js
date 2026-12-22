@@ -1195,8 +1195,6 @@ Page({
   },
 
   goRoam() { wx.switchTab({ url: '/pages/roam/index' }); },
-  /** c1-P1-2:本城全部路线(只读目录,pages/topic 分包) */
-  goCityRoutes() { wx.navigateTo({ url: '/pages/topic/routes/index?city=' + encodeURIComponent(homeCityLists.cityForLists(this.data.city).key) }); },
   goClubs() { wx.switchTab({ url: '/pages/talent/list/index' }); },
   goMerchantApply() { wx.navigateTo({ url: '/pages/merchant/apply/index' }); },
   goPublish() { wx.switchTab({ url: '/pages/template/index' }); },

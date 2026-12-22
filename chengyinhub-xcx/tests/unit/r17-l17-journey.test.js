@@ -7,20 +7,47 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '../..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
-test('c1-P1-2 城市路线目录:卡片四件事 + 有评分才写评分,评分高的在前', () => {
-  const CR = require('../../pages/topic/utils/city-routes.js');
-  assert.deepEqual(CR.query('深圳市'), { pageNum: 1, pageSize: 50, city_keyword: '深圳' });
-  assert.equal(CR.query('').city_keyword, '上海');
-  const a = CR.card({ id: 1, name: 'A', imgUrl: 'x', totalTime: 5400, totalMileage: 2.24, locationCount: 7, minAmout: 39, selfPlayPrice: 29, difficulty: 'hard' });
-  assert.equal(a.facts, '全程约 1 小时 30 分 · 步行 2.2 公里 · 7 站 · 烧脑');
-  assert.equal(a.price, '¥29 起');
-  assert.equal(a.rating, '');
-  const ex = CR.card({ id: 2, name: '探店', productType: 2, totalTime: 3600, averageRating: 4.66, ratingTotal: 3 });
-  assert.equal(ex.facts, '');   // 自由探索没有路线数字
-  assert.equal(ex.rating, '4.7');
-  assert.deepEqual(CR.cards([{ id: 1 }, { id: 2, averageRating: 4, ratingTotal: 1 }, { id: 3 }]).map((c) => c.id), [2, 1, 3]);
-  assert.match(read('app.json'), /"routes\/index"/);
-  assert.match(read('pages/index/index.js'), /goCityRoutes\(\) \{ wx\.navigateTo\(\{ url: '\/pages\/topic\/routes\/index\?city='/);
+test('c1-P1-2 新页规则(业主 2026-12-22):不注册城市路线目录页,入口不指向未注册的页', () => {
+  const app = JSON.parse(read('app.json'));
+  const all = (app.pages || []).concat(...(app.subpackages || app.subPackages || []).map((p) => p.pages.map((x) => p.root.replace(/\/$/, '') + '/' + x)));
+  assert.ok(!all.includes('pages/topic/routes/index'), 'app.json 不注册 pages/topic/routes/index');
+  assert.ok(!fs.existsSync(path.join(ROOT, 'pages/topic/routes')), 'pages/topic/routes 不应存在');
+  assert.doesNotMatch(read('pages/index/index.wxml'), /goCityRoutes|全部路线/);
+  assert.doesNotMatch(read('pages/index/index.js'), /topic\/routes/);
+  const signup = read('subpackageMember/signup/index.js');
+  assert.match(signup, /goExplore\(\) \{ wx\.switchTab\(\{ url: '\/pages\/index\/index' \}\); \}/);
+  assert.doesNotMatch(signup, /topic\/routes/);
+});
+
+test('自查(3):首页 press-release 选择器列表与 r16-z25 逐字一致,没有被改写', () => {
+  const wxss = read('pages/index/index.wxss');
+  assert.match(wxss, /\.v2-fcard:not\(\.cy-pressed\),\n\.v2-status-row\.flex-b\.last\.cy-addr-tap:not\(\.cy-pressed\),/);
+  assert.doesNotMatch(wxss, /hx-all/);
+});
+
+test('自查(2):「去徽章墙 ›」文字包在 <text> 里、容器横排不换行(Skyline 无 inline 布局)', () => {
+  const wxml = read('pages/play/index.wxml');
+  assert.match(wxml, /class="fsec__more"[^>]*bindtap="openBadgeWall"[^>]*><text class="fsec__more-t">去徽章墙<\/text><cy-icon name="chevron-right"/);
+  const rule = read('pages/play/index.wxss').match(/\n\.fsec__more \{([^}]*)\}/)[1];
+  for (const d of ['display: flex', 'flex-direction: row', 'align-items: center', 'white-space: nowrap']) assert.ok(rule.includes(d), d);
+});
+
+test('自查(4):「遇到问题」button 行与 .drow 同形 —— 不用 inherit、内边距 / 最小高度照抄 .drow', () => {
+  const rule = read('pages/play/index.wxss').match(/\n\.drow--btn \{([^}]*)\}/)[1];
+  assert.doesNotMatch(rule, /inherit|padding: 0;/);
+  const sheet = read('style/proto-sheet.wxss');
+  assert.match(sheet, /\.drow\{[^}]*padding:29rpx 0; min-height:112rpx;/);
+  for (const d of ['padding: 29rpx 0', 'min-height: 112rpx', 'width: 100%', 'flex-direction: row', 'justify-content: flex-start', 'background-color: transparent']) assert.ok(rule.includes(d), d);
+  assert.match(read('pages/play/index.wxss'), /\.drow--btn::after \{ display: none; border: 0; \}/);
+});
+
+test('自查(6):skyline-webview-equiv --base origin/r16-z25 PASS(新增无门样式都在本车道清单里写明理由)', (t) => {
+  const { spawnSync } = require('node:child_process');
+  const ok = spawnSync('git', ['rev-parse', '--verify', '-q', 'origin/r16-z25'], { cwd: ROOT });
+  if (ok.status !== 0) return t.skip('没有 origin/r16-z25');
+  const r = spawnSync(process.execPath, ['scripts/skyline-webview-equiv.js', '--base', 'origin/r16-z25'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /SKYLINE-WEBVIEW-EQUIV PASS/);
 });
 
 test('c1-P1-3 详情数据条:服务端给了难度才出「难度」格', () => {

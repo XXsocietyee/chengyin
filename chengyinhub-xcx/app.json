@@ -120,8 +120,7 @@
         "merchantapply/index",
         "pricing/index",
         "pricing/partner/index",
-        "catalog/index",
-        "routes/index"
+        "catalog/index"
       ]
     },
     {
