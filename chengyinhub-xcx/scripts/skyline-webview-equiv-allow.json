@@ -1272,5 +1272,245 @@
     "selector": ".gos__a",
     "decl": "margin-top: var(--cy-space-4)",
     "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):第一章末「去起点」卡(nxd 外壳内的站名 / 距离行与两颗按钮),纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2.atmosphere--white .gp2__back, .gp2.atmosphere--white .gp2__audio-t, .gp2.atmosphere--white .gp2__input, .gp2.atmosphere--white .gp2__reveal, .gp2.atmosphere--white .gp2__qaudio, .gp2.atmosphere--white .gp2__neterr-r",
+    "decl": "color: var(--atmo-text)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价;新选择器 .gp2.has-atmo .gp2__back, .gp2.has-atmo .gp2__audio-t, .gp2.has-atmo .gp2__input, .gp2.has-atmo .gp2__reveal, .gp2.has-atmo .gp2__qaudio, .gp2.has-atmo .gp2__neterr-r"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2.atmosphere--white .gp2__opt-k, .gp2.atmosphere--white .gp2__audio-s",
+    "decl": "color: var(--atmo-muted)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价;新选择器 .gp2.has-atmo .gp2__opt-k, .gp2.has-atmo .gp2__audio-s"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2.atmosphere--white .gp2__cta",
+    "decl": "background: var(--atmo-text)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价;新选择器 .gp2.has-atmo .gp2__cta"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2.atmosphere--white .gp2__cta",
+    "decl": "color: var(--atmo-bg)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价;新选择器 .gp2.has-atmo .gp2__cta"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chfull.atmosphere--white .chfull__thought-t",
+    "decl": "color: var(--atmo-text)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价;新选择器 .chfull.has-atmo .chfull__thought-t"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chfull.atmosphere--white .chfull__thought-k, .chfull.atmosphere--white .chfull__thought-d, .chfull.atmosphere--white .chfull__thought-e, .chfull.atmosphere--white .chfull__album-k",
+    "decl": "color: var(--atmo-muted)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价;新选择器 .chfull.has-atmo .chfull__thought-k, .chfull.has-atmo .chfull__thought-d, .chfull.has-atmo .chfull__thought-e, .chfull.has-atmo .chfull__album-k"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chfull.atmosphere--white .chfull__thought-orb",
+    "decl": "background: var(--atmo-text)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价;新选择器 .chfull.has-atmo .chfull__thought-orb"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chfull.atmosphere--white .chfull__thought::before, .chfull.atmosphere--white .chfull__thought::after",
+    "decl": "background: linear-gradient(90deg, transparent, var(--atmo-muted), transparent)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价;新选择器 .chfull.has-atmo .chfull__thought::before, .chfull.has-atmo .chfull__thought::after"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2.has-atmo .gp2__back, .gp2.has-atmo .gp2__audio-t, .gp2.has-atmo .gp2__input, .gp2.has-atmo .gp2__reveal, .gp2.has-atmo .gp2__qaudio, .gp2.has-atmo .gp2__neterr-r",
+    "decl": "color: var(--atmo-text)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2.has-atmo .gp2__opt-k, .gp2.has-atmo .gp2__audio-s",
+    "decl": "color: var(--atmo-muted)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2.has-atmo .gp2__cta",
+    "decl": "background: var(--atmo-text)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2.has-atmo .gp2__cta",
+    "decl": "color: var(--atmo-bg)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chfull.has-atmo .chfull__thought-t",
+    "decl": "color: var(--atmo-text)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chfull.has-atmo .chfull__thought-k, .chfull.has-atmo .chfull__thought-d, .chfull.has-atmo .chfull__thought-e, .chfull.has-atmo .chfull__album-k",
+    "decl": "color: var(--atmo-muted)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chfull.has-atmo .chfull__thought-orb",
+    "decl": "background: var(--atmo-text)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chfull.has-atmo .chfull__thought::before, .chfull.has-atmo .chfull__thought::after",
+    "decl": "background: linear-gradient(90deg, transparent, var(--atmo-muted), transparent)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--stardust.look-palette--white, .look--stardust .atmosphere--white",
+    "decl": "--cy-color-status-success: #0C754D",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--stardust.look-palette--white, .look--stardust .atmosphere--white",
+    "decl": "--cy-color-status-danger: #C32338",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
+    "decl": "--cy-color-status-success: #053322",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
+    "decl": "--cy-color-status-danger: #581019",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--red, .look--paper .atmosphere--red",
+    "decl": "--cy-color-status-success: #0C794F",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--red, .look--paper .atmosphere--red",
+    "decl": "--cy-color-status-danger: #CC253A",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--yellow, .look--paper .atmosphere--yellow",
+    "decl": "--cy-color-status-success: #0A6844",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--yellow, .look--paper .atmosphere--yellow",
+    "decl": "--cy-color-status-danger: #AE2032",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--white, .look--paper .atmosphere--white",
+    "decl": "--cy-color-status-success: #0C7A50",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--white, .look--paper .atmosphere--white",
+    "decl": "--cy-color-status-danger: #D2263C",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
+    "decl": "--cy-color-status-success: #0B6B46",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
+    "decl": "--cy-color-status-danger: #B52134",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--stardust.look-palette--white, .look--stardust .atmosphere--white",
+    "decl": "--cy-color-status-success: #0C754D",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--stardust.look-palette--white, .look--stardust .atmosphere--white",
+    "decl": "--cy-color-status-danger: #C32338",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
+    "decl": "--cy-color-status-success: #053322",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
+    "decl": "--cy-color-status-danger: #581019",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--red, .look--paper .atmosphere--red",
+    "decl": "--cy-color-status-success: #0C794F",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--red, .look--paper .atmosphere--red",
+    "decl": "--cy-color-status-danger: #CC253A",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--yellow, .look--paper .atmosphere--yellow",
+    "decl": "--cy-color-status-success: #0A6844",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--yellow, .look--paper .atmosphere--yellow",
+    "decl": "--cy-color-status-danger: #AE2032",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--white, .look--paper .atmosphere--white",
+    "decl": "--cy-color-status-success: #0C7A50",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--white, .look--paper .atmosphere--white",
+    "decl": "--cy-color-status-danger: #D2263C",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
+    "decl": "--cy-color-status-success: #0B6B46",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
+    "decl": "--cy-color-status-danger: #B52134",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
   }
 ]

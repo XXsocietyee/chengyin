@@ -9084,6 +9084,9 @@ Page({
   onAdvancedActionFail(e) {
     const detail = (e && e.detail) || {};
     const action = detail.action;
+    // r17 #8: advanced refusal -> same full-screen state as basic stations
+    const refusal = detail.refusal && this._isPlayAccountCurrent() ? refusalState(detail.refusal, !this.data.activityId) : null;
+    if (refusal) { this.setData({ 'advancedPlay.show': false, 'playKit.show': false, emptyTip: refusal.emptyTip, emptyKind: refusal.emptyKind }); return; }
     const kit = this._kit();
     // 提交确定失败(非 unknown)时通过 failureSeq 解锁对应玩法组件的防重提交锁
     const retryableSubmit = (action === 'SUBMIT_QA' && kit.type === 'qa' && !kit.finished && !kit.passed)

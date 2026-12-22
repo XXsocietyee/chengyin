@@ -105,7 +105,10 @@ public class ApiAdvancedPlayController extends BaseController {
                客户端才可按同一幂等键与原期望版本重放;本接口不放宽 selectByIdempotencyKey。 */
             // 业主 1221(review backend #15):拍照拒绝原因直接给玩家看,英文内部句 / 技术句换成可读的一句
             if ("SUBMIT_PHOTO_CHECK".equalsIgnoreCase(action.trim())) return error(com.chengyinhub.business.service.impl.AdvancedGameRuntimeServiceImpl.photoPlayerText(e.getMessage()));
-            return AjaxResult.error(400, e.getMessage());
+            AjaxResult rejected = AjaxResult.error(400, e.getMessage());
+            // r17 #8:资格失效 / 本场结束带上机器码,客户端与基础站同口径切整屏空态,不再只显示一行字后反复重试。
+            String refusal = refusalCode(e);
+            return refusal == null ? rejected : rejected.put("errorCode", refusal);
         } catch (RuntimeException e) {
             if (!UserSafeMessage.of(e.getMessage()).equals(e.getMessage())) logger.warn("内部错误已对用户隐藏", e);
             return error(UserSafeMessage.of(e.getMessage()));
@@ -117,6 +120,14 @@ public class ApiAdvancedPlayController extends BaseController {
             if (!UserSafeMessage.of(e.getMessage()).equals(e.getMessage())) logger.warn("内部错误已对用户隐藏", e);
             return error(UserSafeMessage.of(e.getMessage()));
         }
+    }
+
+    /** 与 PlayNodeAccessService 同口径:Denied 的 reasonCode;「活动已结束」= SESSION_ENDED;其余不是业务拒绝。 */
+    static String refusalCode(RuntimeException e) {
+        if (e instanceof com.chengyinhub.business.service.support.CurrentPlayRegistration.Denied denied
+                && com.chengyinhub.common.utils.StringUtils.isNotBlank(denied.getReasonCode())) return denied.getReasonCode();
+        if ("活动已结束".equals(e.getMessage())) return "SESSION_ENDED";
+        return null;
     }
 
     @Autowired

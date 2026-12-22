@@ -304,9 +304,10 @@ Component({
       });
     },
     /** 这一步没提交成功:页面据此让拍物成卡那一屏回到取景,别让玩家对着「处理中」干等。 */
-    emitActionFail(action, sessionId, reason) {
+    emitActionFail(action, sessionId, reason, refusal) {
       const detail = { action: action || '', sessionId: sessionId == null ? (this.data.state || {}).sessionId : sessionId };
       if (reason) detail.reason = reason;
+      if (refusal) detail.refusal = refusal;
       this.triggerEvent('actionfail', detail);
     },
     staleSnapshot(state) {
@@ -372,7 +373,7 @@ Component({
       const body = JSON.parse(JSON.stringify(payload || {}));
       // 幂等键由「session + 服务端 version + 动作 + 入参」派生：同一次意图重试复用同一个键，
       // 服务端 selectByIdempotencyKey 才能 replay；写成功后 version 前进，下一动作自动换键。
-      const idempotencyKey = originalPhoto ? originalPhoto.idempotencyKey : buildActionKey(sessionId, version, name, body);
+      const idempotencyKey = originalPhoto ? originalPhoto.idempotencyKey : buildActionKey(sessionId, version, name, body, context.memberId);
       if (!id(sessionId) || !idempotencyKey) {
         this.setData({ error: '当前玩法状态不完整，请退出节点后重新进入' });
         return;
@@ -439,7 +440,8 @@ Component({
           this.clearLockTimer();
           this.setData({ acting: false, unknown: false, originalRetryable: false, error: res.data && res.data.reason === 'PHOTO_MODEL_CONSENT_REQUIRED'
             ? '' : safeUserMessage(res, '操作失败，请重试') });
-          this.emitActionFail(name, sessionId, res.data && res.data.reason);
+          this.emitActionFail(name, sessionId, res.data && res.data.reason,
+            res.errorCode ? { errorCode: res.errorCode, msg: res.msg } : null);
           return false;
         }
         // act can commit before finishPendingCardMint fails. A generic error is not proof of rollback.

@@ -157,6 +157,7 @@ function itemToBadge(item) {
 
 function medalToBadge(item) {
   const achievement = item.kind === 'achievement';
+  const story = item.source === 'story';   // r17 #8 作者在路线里配置的徽章(storyGrants 桥)
   const time = displayDate(item.getTime);
   if (achievement) {
     const name = item.medalName || '成就徽章';
@@ -170,11 +171,11 @@ function medalToBadge(item) {
       glyph,
       monogram: (!iconUrl && !glyph) ? badgeInitial(name) : '',
       monoTone: (!iconUrl && !glyph) ? monogramTone(item.badgeCode || name) : 0,
-      rarity: 1, tierKey: 'ACHIEVEMENT', tierZh: '成就徽章',
+      rarity: 1, tierKey: 'ACHIEVEMENT', tierZh: story ? '剧情徽章' : '成就徽章',
       locked: false,
       time,
       family: 'achievement',
-      source: '成长成就',
+      source: story ? '剧情徽章' : '成长成就',
       desc: '',
       cond: ''
     };

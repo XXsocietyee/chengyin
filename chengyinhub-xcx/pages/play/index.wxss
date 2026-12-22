@@ -620,26 +620,25 @@ page { background: var(--cy-color-bg-page); }
 .gp2.has-atmo .gp2__hint{ color:var(--atmo-muted); }
 .gp2.has-atmo .gp2__ctl-a,
 .gp2.has-atmo .gp2__ctl-b{ color:var(--atmo-muted); }
-/* L01-007 / L01-042:白档是唯一浅底。下面这些字原来写死白色,白档上看不见(玩家连自己输入的答案都读不到);
-   只在白档翻到色板,黑 / 蓝 / 红 / 黄四档(深底)观感不动。 */
-.gp2.atmosphere--white .gp2__back,
-.gp2.atmosphere--white .gp2__audio-t,
-.gp2.atmosphere--white .gp2__input,
-.gp2.atmosphere--white .gp2__reveal,
-.gp2.atmosphere--white .gp2__qaudio,
-.gp2.atmosphere--white .gp2__neterr-r{ color:var(--atmo-text); }
-.gp2.atmosphere--white .gp2__opt-k,
-.gp2.atmosphere--white .gp2__audio-s{ color:var(--atmo-muted); }
-.gp2.atmosphere--white .gp2__cta{ background:var(--atmo-text); color:var(--atmo-bg); }
+/* r17 #8: every atmosphere reads palette ink (light papers too, not only white) */
+.gp2.has-atmo .gp2__back,
+.gp2.has-atmo .gp2__audio-t,
+.gp2.has-atmo .gp2__input,
+.gp2.has-atmo .gp2__reveal,
+.gp2.has-atmo .gp2__qaudio,
+.gp2.has-atmo .gp2__neterr-r{ color:var(--atmo-text); }
+.gp2.has-atmo .gp2__opt-k,
+.gp2.has-atmo .gp2__audio-s{ color:var(--atmo-muted); }
+.gp2.has-atmo .gp2__cta{ background:var(--atmo-text); color:var(--atmo-bg); }
 
-.chfull.atmosphere--white .chfull__thought-t{ color:var(--atmo-text); }
-.chfull.atmosphere--white .chfull__thought-k,
-.chfull.atmosphere--white .chfull__thought-d,
-.chfull.atmosphere--white .chfull__thought-e,
-.chfull.atmosphere--white .chfull__album-k{ color:var(--atmo-muted); }
-.chfull.atmosphere--white .chfull__thought-orb{ background:var(--atmo-text); }
-.chfull.atmosphere--white .chfull__thought::before,
-.chfull.atmosphere--white .chfull__thought::after{ background:linear-gradient(90deg, transparent, var(--atmo-muted), transparent); }
+.chfull.has-atmo .chfull__thought-t{ color:var(--atmo-text); }
+.chfull.has-atmo .chfull__thought-k,
+.chfull.has-atmo .chfull__thought-d,
+.chfull.has-atmo .chfull__thought-e,
+.chfull.has-atmo .chfull__album-k{ color:var(--atmo-muted); }
+.chfull.has-atmo .chfull__thought-orb{ background:var(--atmo-text); }
+.chfull.has-atmo .chfull__thought::before,
+.chfull.has-atmo .chfull__thought::after{ background:linear-gradient(90deg, transparent, var(--atmo-muted), transparent); }
 .gp2__ctl{ margin-top:31rpx; display:flex; justify-content:space-between; }
 .gp2__ctl-a,.gp2__ctl-b{ font-size:25rpx; color:#6A7282; text-decoration:underline; } /* ds-ok Figma 实测(用户裁决字面值) */
 .gp2__ctaw{ padding:15rpx 31rpx calc(31rpx + env(safe-area-inset-bottom)); background:transparent; } /* V3-18 底栏透出弹层同一张灰 */

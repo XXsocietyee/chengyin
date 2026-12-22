@@ -125,6 +125,12 @@ function blockTokens() {
   lights.forEach((p) => { const st = p.style.toLowerCase(), k = p.key.toLowerCase(); sel.push(`.play.look--${st}.look-palette--${k}`, `.pk-lookhost.look--${st}.look-palette--${k}`, `.look--${st} .atmosphere--${k}`); });
   L.push('/* 浅底配色(由底色亮度算出):玩法整屏台面里写死白字的几处与错答冷却条改读高对比深色(#7B1212,户外>=7:1) */');
   L.push(sel.join(', ') + ' { --pk-embed-back:var(--lk-ink); --pk-embed-typed:var(--lk-ink); --pk-embed-fb-bg:rgba(var(--lk-ink-rgb), .08); --pk-embed-fb-ink:var(--lk-ink); --pk-cd-bg:rgba(123, 18, 18, .08); --pk-cd-border:rgba(123, 18, 18, .28); --pk-cd-fg:#7B1212; --pk-cd-bar:rgba(123, 18, 18, .14); --pk-cd-fill:#7B1212; --pk-embed-cd-bg:rgba(123, 18, 18, .08); --pk-embed-cd-border:rgba(123, 18, 18, .28); --pk-embed-cd-fg:#7B1212; --pk-embed-cd-bar:rgba(123, 18, 18, .14); --pk-embed-cd-fill:#7B1212; } /* ds-ok 外观墨色与浅底深红冷却条 */');
+  // r17 #8(c4 P1-2):「答对了」绿 / 答错红原是深色主题 token(#22C55E 对牛皮纸 1.15:1)。浅底配色逐档把判定色压到 >= 4.5:1:
+  // 仍是「成功=绿、失败=红」(业主规则),只是取更深的一档;起点用 tokens.wxss 浅色主题的 #0C7A50 / #D2263C。
+  lights.forEach((p) => {
+    const st = p.style.toLowerCase(), k = p.key.toLowerCase(), g = [p.bg, p.card];
+    L.push(`.look--${st}.look-palette--${k},.look--${st} .atmosphere--${k}{--cy-color-status-success:${ensure('#0C7A50', g, 4.5)};--cy-color-status-danger:${ensure('#D2263C', g, 4.5)}} /* ds-ok */`);
+  });
   STYLES.forEach((s) => {
     const st = s.toLowerCase(), d = get(s, 'DEFAULT');
     L.push(`.look--${st} { ${BASE[s]} ${lkVars(d)} } /* ds-ok 外观目录 ${STYLE_NAME[s]} · ${d.label} */`);

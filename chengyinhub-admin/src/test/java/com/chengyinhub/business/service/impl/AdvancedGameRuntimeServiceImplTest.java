@@ -1021,13 +1021,42 @@ class AdvancedGameRuntimeServiceImplTest {
         Map<String, Object> view = service.act(MEMBER_ID, 51L, 3, "leader-retry", "RETRY", Collections.emptyMap());
         assertEquals("RUNNING", view.get("status")); assertEquals(4, view.get("version"));
         assertEquals(Boolean.FALSE, view.get("canRetry"));
-        when(attemptMapper.selectByIdempotencyKey("leader-retry")).thenReturn(persisted.get());
+        // r17 #8:组队会话的回执键按成员分(theme:<session>:sha(member:clientKey)),用落库时的键回读。
+        when(attemptMapper.selectByIdempotencyKey(persisted.get().getIdempotencyKey())).thenReturn(persisted.get());
         Map<String, Object> replayed = service.act(MEMBER_ID, 51L, 3, "leader-retry", "RETRY", Collections.emptyMap());
         assertEquals(((Number) view.get("sessionId")).longValue(), ((Number) replayed.get("sessionId")).longValue());
         assertEquals(view.get("version"), replayed.get("version"), "丢失响应重试必须读原回执，不再重置玩法");
         assertEquals("RUNNING", replayed.get("status"));
         verify(sessionMapper).restartTerminalCas(any());
         verify(attemptMapper).insertPlayAttemptLog(any());
+    }
+
+    @Test
+    void r17TeamSessionScopesIdempotencyKeyPerMember() {
+        GameRuntimeSession team = runningSession(randomOnlyConfig(), "{\"draws\":[]}");
+        team.setOwnerType(GameRuntimeSession.OWNER_TEAM); team.setOwnerId(88L);
+        when(sessionMapper.selectAccessibleById(eq(51L), any())).thenReturn(team);
+        java.util.List<String> looked = new java.util.ArrayList<>();
+        when(attemptMapper.selectByIdempotencyKey(any())).thenAnswer(call -> { looked.add(call.getArgument(0)); return null; });
+        assertThrows(ServiceException.class, () -> service.act(MEMBER_ID, 51L, 7, "same-key", "DRAW", Collections.emptyMap()));
+        assertThrows(ServiceException.class, () -> service.act(MEMBER_ID + 1, 51L, 7, "same-key", "DRAW", Collections.emptyMap()));
+        assertEquals(2, looked.size());
+        assertTrue(looked.get(0).startsWith("theme:51:"), looked.get(0));
+        assertFalse(looked.get(0).equals(looked.get(1)), "队友同一客户端键必须分到不同回执键");
+    }
+
+    @Test
+    void r17ForeignMemberReceiptReturnsConflictWithFreshView() {
+        GameRuntimeSession team = runningSession(randomOnlyConfig(), "{\"draws\":[]}");
+        team.setOwnerType(GameRuntimeSession.OWNER_TEAM); team.setOwnerId(88L);
+        when(sessionMapper.selectAccessibleById(51L, MEMBER_ID)).thenReturn(team);
+        com.chengyinhub.business.domain.PlayAttemptLog other = new com.chengyinhub.business.domain.PlayAttemptLog();
+        other.setMemberId(MEMBER_ID + 1);
+        when(attemptMapper.selectByIdempotencyKey(any())).thenReturn(other);
+        ServiceException error = assertThrows(ServiceException.class,
+                () -> service.act(MEMBER_ID, 51L, 0, "legacy-key", "DRAW", Collections.emptyMap()));
+        assertEquals(Integer.valueOf(HttpStatus.CONFLICT), error.getCode());
+        assertNotNull(((Map<?, ?>) error.getData()).get("view"), "409 带最新视图,客户端可自愈");
     }
 
     @Test

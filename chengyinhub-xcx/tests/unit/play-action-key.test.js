@@ -55,3 +55,13 @@ test('负控：源码里不得再用 Date.now/Math.random 拼幂等键或 unitId
       `幂等键/单元号不能带时间或随机数，否则重试=新键=重复写入：${line.trim()}`);
   });
 });
+
+test('r17 #8 组队：同一动作按成员分键，不传 memberId 与旧键一致', () => {
+  const legacy = buildActionKey(12, 3, 'ROLL_DICE', {});
+  const a = buildActionKey(12, 3, 'ROLL_DICE', {}, '7');
+  const b = buildActionKey(12, 3, 'ROLL_DICE', {}, '8');
+  assert.notEqual(a, b, '队友 A / B 同一动作不同键');
+  assert.equal(a, buildActionKey(12, 3, 'ROLL_DICE', {}, '7'), '同一成员重试复用同一键');
+  assert.equal(legacy, buildActionKey(12, 3, 'ROLL_DICE', {}, ''), '空 memberId 不改旧键');
+  assert.ok(a.length <= 64);
+});

@@ -183,9 +183,17 @@ public class ApiMedalController extends BaseController {
         // 同一 badge_code 可按来源(如每个主题一枚 TOPIC_CLEAR)多次发放,墙上按 code 只展示一枚,与徽章墙 v2 同口径。
         java.util.Set<String> shownBadgeCodes = new java.util.HashSet<>();
         for (com.chengyinhub.business.domain.PlayerBadge b : playerBadgeMapper.selectListByMember(memberId)) {
-            if (b.getBadgeCode() != null && !shownBadgeCodes.add(b.getBadgeCode())) continue;
+            boolean story = Integer.valueOf(com.chengyinhub.business.service.impl.StoryGrantBadgeBridge.SOURCE_TYPE_STORY)
+                    .equals(b.getSourceType());
+            // r17 #8 剧情徽章(storyGrants 桥)按 (代码, 主题) 各展示一枚:不同主题的作者可以用同一个代码。
+            String shownKey = story ? b.getBadgeCode() + "@" + b.getSourceId() : b.getBadgeCode();
+            if (b.getBadgeCode() != null && !shownBadgeCodes.add(shownKey)) continue;
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("badgeCode", b.getBadgeCode());
+            if (story) {
+                m.put("source", "story");          // 增量字段:老客户端忽略,照常按成就徽章展示
+                m.put("topicId", b.getSourceId());
+            }
             m.put("medalName", b.getBadgeName());
             m.put("medalImg", b.getIconUrl());
             // 成就徽章 v1 固定发光样式:样式定义位在 growth_badge.badge_style,发放快照(player_badge)未带;
