@@ -370,8 +370,8 @@ test('R6a:另一发动作还在路上时玩家点的「跳过」排队,回来后
     game.data.acting = false; timers.shift().fn();
     assert.deepEqual(sent2, [['submit', { guess: 4 }]], '回来后照交同一个猜数');
   } finally { global.setTimeout = real; global.clearTimeout = realClear; }
-  // z49 Q107d:答案没送到时先交给 game.retryKitAction(原样重发 / 按原版本发新的),否则照旧 game.action
-  assert.match(read('pages/play/index.js'), /if \(\(action === 'skip' \|\| action === 'submit'\) && \(game\.data \|\| \{\}\)\.acting\) \{ this\._queueSkip\(kit, detail, 0, action\); return; \}\n    if \(game\.retryKitAction && game\.retryKitAction\(name, payload\)\) return; game\.action\(name, payload\);/);
+  // z49 Q107d:答案没送到时先交给 game.resendKit(原样重发 / 按原版本发新的),否则照旧 game.action
+  assert.match(read('pages/play/index.js'), /if \(\(action === 'skip' \|\| action === 'submit'\) && \(game\.data \|\| \{\}\)\.acting\) \{ this\._queueSkip\(kit, detail, 0, action\); return; \}\n    if \(game\.resendKit && game\.resendKit\(name, payload\)\) return; game\.action\(name, payload\);/);
 });
 
 test('R6b:「太暗了，再拍一张」留在卡上直到下一张开拍(不再是一秒就没的 toast)', () => {

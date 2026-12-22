@@ -89,7 +89,7 @@
 
 /* 等判时的小圈(原型 .gwash__spin:26px 圆 + 3px 环,深绿一段,0.8s 一圈匀速;转角由 JS 给一条长 transition,不加关键帧) */
 .oc__spin { box-sizing: content-box; width: 50rpx; height: 50rpx; border-radius: 50%;
-  border: 6rpx solid var(--lk-a, #0B2A10); border-width: 6rpx 6rpx 2rpx 2rpx; /* Skyline:圆角元素四边 border-color / border-style 须一致(官方 wxss 属性表),否则画成方括号;Skyline 改成同色、右上两边粗(宽度可不一致)的环照样转;虚线 / 点线环 Skyline 画成方框(DevTools 实测),WebView 由 @supports 还原原样 */
+  border: 6rpx solid var(--lk-a, #0B2A10); border-width: 6rpx 6rpx 2rpx 2rpx; /* ds-ok 原型深绿兜底;Skyline:圆角元素四边 border-color / border-style 须一致(官方 wxss 属性表),否则画成方括号;Skyline 改成同色、右上两边粗(宽度可不一致)的环照样转;虚线 / 点线环 Skyline 画成方框(DevTools 实测),WebView 由 @supports 还原原样 */
 }
 
 /* 信息态:物品框中心 222pt、250×200pt(与 canvas 里浮上来的终点同一个框,不然交接那一下会跳) */
@@ -149,4 +149,4 @@
 /* Skyline(k--sky 由 this.renderer === 'skyline' 挂,WebView 不挂):高度里的 min() 算成 0 → height + max-height 同值;取景大卡照旧 62vh */
 .k--sky .oc__vf { height: 904rpx; max-height: 56vh; }
 .k--sky .oc__vf--cam { height: 62vh; max-height: none; }
-@supports (display: block) { .oc__spin { border: 6rpx solid rgba(var(--lk-ink-rgb, 11, 42, 16), .2); border-top-color: var(--lk-a, #0B2A10); } }
+@supports (display: block) { .oc__spin { border: 6rpx solid rgba(var(--lk-ink-rgb, 11, 42, 16), .2); border-top-color: var(--lk-a, #0B2A10); } } /* ds-ok 原型 .gwash__spin 环,跟外观正文 / 强调色,WebView 还原原样 */

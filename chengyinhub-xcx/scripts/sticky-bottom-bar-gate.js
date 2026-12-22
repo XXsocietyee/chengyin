@@ -41,6 +41,8 @@ const ALLOW = new Set([
   'pages/play/play-help.wxss::.phl-pop',                                     // 提示面板模态根,压暗在 .phl-pop-mask
   'pages/play/play-stage.wxss::.lk-popwrap',                                 // 玩法开始 / 岔路模态根,压暗在 .lk-pop-mask
   'subpackageJourney/pages/settle/index.wxss::.st-pop',                      // 评价已提交模态根,压暗在 .st-pop__mask
+  // ↓ 2026-12-22 z51 CI:Skyline 提示弹窗宿主(z50 Q108b),只在弹窗开着时挂,满屏(top:0 且 bottom:0)只为在 Skyline 上压过 #playKit;压暗在内层 proto-pop 遮罩
+  'pages/play/play-help.wxss::.play--sky.hp-host',                          // 提示弹窗满屏宿主,压暗在 proto-pop(hosted)遮罩
 ]);
 
 function scanText(text) {
