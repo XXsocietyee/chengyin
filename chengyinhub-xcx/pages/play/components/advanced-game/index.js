@@ -97,7 +97,7 @@ Component({
         this._netOff = o;
       });
     },
-    detached() { if (this._offNet) this._offNet(); this._detached = true; this._requestEpoch = (this._requestEpoch || 0) + 1; if (this.clearLockTimer) this.clearLockTimer(); this.stopTimer(); this.destroyDrawAudio(); this.stopBackgroundMusic(); },
+    detached() { if (this._offNet) this._offNet(); this._detached = true; this._requestEpoch = (this._requestEpoch || 0) + 1; if (this.clearLockTimer) this.clearLockTimer(); this.stopTimer(); clearTimeout(this._expiryRetry); this.destroyDrawAudio(); this.stopBackgroundMusic(); },
   },
   pageLifetimes: { hide() { this.stopDrawAudio(); } },
   methods: {
@@ -787,7 +787,13 @@ Component({
         if (this.data.preview || this.data.mock || this._refreshedDeadline === expiryKey) return;
         if (r5 && this.data.state.status !== 'RUNNING') return;
         this._refreshedDeadline = expiryKey;
-        this.refreshState();
+        // r17 L23 自检 P1:服务端截止后还有 5 秒收件宽限,这一读可能仍是 RUNNING(或断网没读到)。仍是同一截止的 RUNNING 就隔 2 秒再核,最多 3 次
+        const check = (n) => this.refreshState().then(() => {
+          const s = this.data.state || {};
+          if (this._detached || n > 2 || s.status !== 'RUNNING' || String(s.sessionId || '') + '@' + Number(s.deadlineAt) !== expiryKey) return;
+          this._expiryRetry = setTimeout(() => check(n + 1), 2000);
+        });
+        check(0);
       };
       tick();
       if (deadline > Date.now() + (this._clockOffset || 0)) this._timer = setInterval(tick, 1000);

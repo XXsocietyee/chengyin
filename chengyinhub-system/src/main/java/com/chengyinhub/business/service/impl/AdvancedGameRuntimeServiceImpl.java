@@ -2011,7 +2011,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
      * 截止按服务端收到请求的时间判,手机弱网或一次重发常常晚到几秒;宽限内到达的提交照常判题,
      * 不再直接记成超时(r5 配置会把超时写成永久 FAIL)。部署停机的长空窗由 TimedStationDowntimeCompensator 顺延。
      */
-    static final long DEADLINE_GRACE_MS = 5_000L;
+    public static final long DEADLINE_GRACE_MS = 5_000L;
 
     static boolean deadlinePassed(Date deadline, Date now) {
         return deadline != null && now.getTime() > deadline.getTime() + DEADLINE_GRACE_MS;
