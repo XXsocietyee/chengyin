@@ -111,7 +111,7 @@ Component({
       this._t0 = Date.now();
       // 开局那一刻手里的号是上一局的;只有这一局开表后服务端新发的号才随成绩交
       this._attemptAtRun = this.data.attemptId;
-      // 原型「再来一次」只把表重新走起来:上一句「差了 X 秒」照常 2.2s 淡、2.7s 收(api.bad 自己的定时器),不当场撤
+      // 「再来一次」只把表重新走起来:上一句「差了 X 秒」留着(review-1221 K-P2-1 stay),等这一轮的结果顶掉
       if (this.data.gres && this.data.gres.ok) gkResult.reset(this);
       this.setData({ phase: 'run', big: '0.00', hidden: false, blur: '' });
       this._stop();
@@ -171,7 +171,7 @@ Component({
       } else {
         judgeHaptic.bad(this);
         this.setData({ badN: this.data.badN + 1 });
-        gkResult.bad(this, '差了 ' + diffText(diff, tol) + ' 秒', { silent: true });
+        gkResult.bad(this, '差了 ' + diffText(diff, tol) + ' 秒', { silent: true, stay: true });   // review-1221 K-P2-1:判错句留到下一次作答,不淡
         if (stage && typeof stage.nudge === 'function') stage.nudge();
       }
       this.triggerEvent('submit', withAttempt({ elapsedMs: elapsed, deviationMs: diff * 1000, hit: hit },

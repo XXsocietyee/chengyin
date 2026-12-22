@@ -87,7 +87,7 @@ Component({
       // 原型 api.ok / api.bad 每次追加一块新的 .gres:先收掉上一块,行的入场与 ✓ / ✗ 的点阵才会再演一遍(连错 / 错后对)
       if (fresh && this.data.gres && !this.data.gres.ok) this.setData({ gres: null });
       if (d.passed) { if (!this.data.gres || !this.data.gres.ok) { gkResult.ok(this, '就是这里', { silent: !fresh, won: '猜图正确' }); if (fresh) stageWave(this, false); } }
-      else if (fresh && d.lastPickId) { gkResult.bad(this, '不是这一张'); stageWave(this, true); }
+      else if (fresh && d.lastPickId) { gkResult.bad(this, '不是这一张', { stay: true }); stageWave(this, true); }
       if (begin) {
         const stage = this.selectComponent('#cy-play-stage');
         if (stage) stage.begin();

@@ -249,7 +249,7 @@ Component({
       if (sig[at] === 'r' && typeof this.selectComponent === 'function') { gkResult.judge(this, false); }
       if (!this.data.reducedMotion) this._popRow(at);
     },
-    /* 原型 gameApi.bad:判错那句 2.2s 后淡出、2.7s 后撤掉;判对那句一直留着 */
+    /* 判错那句留到玩家再动手(_onPick 等处收 fbGone);判对那句一直留着 */
     'feedback, attempts, passed': function (feedback, attempts, passed) {
       clearTimeout(this._fbT1); clearTimeout(this._fbT2);
       if (this.data.fbFade || this.data.fbGone) this.setData({ fbFade: false, fbGone: false });
@@ -261,9 +261,7 @@ Component({
       const stage = sig !== this._revealSig && this.selectComponent('#cy-play-stage');
       this._revealSig = sig;
       if (stage && typeof stage._revealSoon === 'function') stage._revealSoon();
-      if (this.data.mode === 'type') return;   // 文字题判错那句不定时淡掉:留到下一次输入(真机 1219:淡掉后屏上什么都不剩)
-      this._fbT1 = setTimeout(() => this.setData({ fbFade: true }), 2200);
-      this._fbT2 = setTimeout(() => this.setData({ fbGone: true }), 2700);
+      // 判错那句不定时淡掉:留到下一次作答(真机 1219 文字题;review-1221 K-P1-1 选择题同样 —— 作者回复里常带着真正的提示)
     },
     /* 原型 gk-won:判对 750ms 后卡收起,只留答对的一行和一句话;重进时已答对就直接是收起的样子 */
     'passed, show': function (passed, show) {

@@ -74,7 +74,7 @@ Component({
       if (this.data.answering) this.setData({ answering: false });
       // 判错:台面过一次红色点阵波(原型 api.bad)
       const st = this.selectComponent('#cy-play-stage'); gkResult.judge(this, true);
-      gkResult.bad(this, '不是这一种', { quiet: true, silent: true });   // 原型 api.bad(d.badText || '不是这一种', true)
+      gkResult.bad(this, '不是这一种', { quiet: true, silent: true, stay: true });   // 原型 api.bad(d.badText || '不是这一种', true)
       startCooldown(this, this.data.mistakeCooldownSec);
     },
   },

@@ -118,7 +118,7 @@ test('playkit-qa:重进一个早就判对的站(第一张列表已是 ✓)不弹
   assert.match(read(KIT + 'playkit-qa/index.js'), /if \(fresh\) this\._markSig = null;/);
 });
 
-test('playkit-qa:判定那一句按「第几次判 / 判对」换键重建(原型 api.bad 摘旧追加新,gkIn 每次重播);入场动画不压住 2.2s 的淡出', () => {
+test('playkit-qa:判定那一句按「第几次判 / 判对」换键重建(原型 api.bad 摘旧追加新,gkIn 每次重播);判错那句留到下一次作答(review-1221 K-P1-1)', () => {
   const wxml = read(KIT + 'playkit-qa/index.wxml');
   assert.match(wxml, /<block wx:for="\{\{\[passed \? 'ok' : attempts\]\}\}" wx:for-item="fbKey" wx:key="\*this">\n\s*<view class="qa__fb qa__fb-enter /);
   const css = read(KIT + 'playkit-qa/index.wxss');
@@ -127,16 +127,15 @@ test('playkit-qa:判定那一句按「第几次判 / 判对」换键重建(原�
   assert.doesNotMatch(enter, /both|forwards/, '填充 both 会把 opacity:1 压在 .qa__fb--fade 上');
   assert.match(css, /\.qa__fb \{[\s\S]*?transition: opacity \.45s ease;/);
   assert.match(css, /\.qa__fb--fade \{ opacity: 0; \}/);
-  // 原型 gameApi.bad 2200 / 2700
+  // review-1221 K-P1-1:选择题判错那句不再 2.2s 淡 / 2.7s 收,留到玩家再动手
   const def = load(KIT + 'playkit-qa/index.js');
   const t = timers();
   try {
     const c = inst(def, { fbFade: false, fbGone: false, mode: 'pick' });
     def.observers['feedback, attempts, passed'].call(c, '不是这首，再听听。', 1, false);
-    t.run(2200); assert.equal(c.data.fbFade, true); assert.equal(c.data.fbGone, false);
-    t.run(2700); assert.equal(c.data.fbGone, true);
+    t.run(5000); assert.equal(c.data.fbFade, false); assert.equal(c.data.fbGone, false, '判错那句不定时收');
     def.observers['feedback, attempts, passed'].call(c, '不是这首，再听听。', 2, false);
-    assert.equal(c.data.fbGone, false, '第二次判错那一句回来');
+    assert.equal(c.data.fbGone, false, '第二次判错那一句还在');
     def.observers['feedback, attempts, passed'].call(c, '对。', 2, true);
     t.run(9999); assert.equal(c.data.fbFade, false, '判对那一句一直留着');
     // 真机 1219:文字题判错那句不定时淡掉,留到玩家再输入(onInput 收掉)
@@ -215,7 +214,7 @@ test('盲品:结果行带 .pk-in(走公用 gkIn + backwards),按「第几次判 
   assert.match(kit, /\.gres\.pk-in[^{]*\{[^}]*animation-fill-mode: backwards;/);
 });
 
-test('盲品:判错 → 重震 + 红波 + 「不是这一种」(2.2s 淡 / 2.7s 收);判对 → 触感 + 彩色波 + 「继续」;重进已判对不重放', () => {
+test('盲品:判错 → 重震 + 红波 + 「不是这一种」(留到下一次作答);判对 → 触感 + 彩色波 + 「继续」;重进已判对不重放', () => {
   const def = load(KIT + 'playkit-blindtaste/index.js');
   const t = timers(); const w = fakeWx();
   judgeHaptic.reset();
@@ -227,8 +226,7 @@ test('盲品:判错 → 重震 + 红波 + 「不是这一种」(2.2s 淡 / 2.7s 
     def.observers.attempts.call(c, 1);
     assert.deepEqual(w.buzz, ['heavy']); assert.deepEqual(calls, ['nudge']);
     assert.equal(c.data.gres.ok, false); assert.equal(c.data.gres.t, '不是这一种');
-    t.run(2200); assert.equal(c.data.gres.fade, true);
-    t.run(2700); assert.equal(c.data.gres, null);
+    t.run(5000); assert.equal(c.data.gres.fade, false, 'review-1221 K-P2-1:不淡');
     c.data.answering = true;
     def.observers['show, selectedKey, locked'].call(c, true, 'B', false);
     assert.equal(w.buzz[1], 'light'); assert.ok(calls.includes('ringfalse'));

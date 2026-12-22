@@ -122,7 +122,7 @@ Component({
       this._dropPending();
       if (this.data.submitting) this.setData({ submitting: false });
       // 作者没写提示也照原型 api.bad 那一下:✗ + 重震 + 红波(只是不出那一句)
-      if (seen < HINT_AT && now >= HINT_AT) gkResult.bad(this, this.data.hint ? '提示：' + this.data.hint : '');
+      if (seen < HINT_AT && now >= HINT_AT) gkResult.bad(this, this.data.hint ? '提示：' + this.data.hint : '', { stay: true });
     },
     imageUrl() { this._imgSize = null; this.setData({ scene: '' }); },
   },

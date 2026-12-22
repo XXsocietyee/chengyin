@@ -105,7 +105,7 @@ Component({
       } else {
         // 原型 api.bad:✗ + 一句,2.2s 淡、2.7s 收(以前这一行一直挂着)。自己交的才震 + 波;重进 / 别处来的回执只摆字
         const line = (this.data.v && this.data.v.wrongLine) || this.data.lastFeedback || '';
-        if (line) gkResult.bad(this, line, { silent: !stage }); else if (stage) gkResult.judge(this, true);
+        if (line) gkResult.bad(this, line, { silent: !stage, stay: true }); else if (stage) gkResult.judge(this, true);
         if (!this.data.finished) startCooldown(this, this.data.mistakeCooldownSec);
       }
     },
