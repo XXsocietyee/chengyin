@@ -58,4 +58,23 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         limit #{limit}
     </select>
 
+
+    <!-- routes-v11 map-public-layers:store 图层。只出公开字段(不出电话、营业执照、会员号)。
+         location_verified:1 商家地图选点 / 2 按地址反查;0 未定位不上图。 -->
+    <select id="selectPublicStoresInBox" resultType="com.chengyinhub.business.domain.vo.MapStoreLayerVO">
+        select m.id as id, m.name as name, m.location_lat as lat, m.location_lng as lng,
+               m.business_status as businessStatus,
+               date_format(coalesce(m.update_time, m.create_time), '%Y-%m-%dT%H:%i:%s') as visibilityVersion,
+               m.address as address, m.slogan as slogan
+        from mms_merchant m
+        where m.status = 1 and m.account_status = 1 and m.del_flag = 0
+          and m.location_verified in (1, 2)
+          and m.location_lat between #{minLat} and #{maxLat}
+          and m.location_lng between #{minLng} and #{maxLng}
+          and coalesce(m.update_time, m.create_time) is not null
+          and m.name is not null and trim(m.name) &lt;&gt; ''
+          <if test="afterId &gt; 0">and m.id &gt; #{afterId}</if>
+        order by m.id asc
+        limit #{limit}
+    </select>
 </mapper>
