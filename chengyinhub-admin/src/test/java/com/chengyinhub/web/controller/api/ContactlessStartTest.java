@@ -104,6 +104,8 @@ class ContactlessStartTest {
         compliance.setDocVersions(versions);
         set(controller, "registrationCheckoutService", checkout);
         set(controller, "consentRecordService", consent);
+        // 第三方主办的路线(isPlatformOwned = false):报名信息单独同意照旧要求
+        set(controller, "productRoleService", mock(com.chengyinhub.business.service.IProductRoleService.class));
         set(controller, "complianceProperties", compliance);
         order = new CmsRegistration();
         order.setId(77L); order.setMemberId(MEMBER); order.setOwnerType(1L); order.setRegistrationNo("T77");

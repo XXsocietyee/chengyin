@@ -25,8 +25,6 @@ public class AccountDataInspector {
             "account_link_audit",
             // 单独用 pending_member 判断待注销；已撤销/失败的历史申请不算数据
             "account_deregistration",
-            // 用 Apple 登录就会写一行加密令牌；合并后按 apple_sub 等保留账号注销再撤销
-            "ums_member_apple_token",
             // 单独判断：只有注册赠送流水才算空
             "ums_member_points_detail",
             // 协议同意、埋点、浏览与推荐画像
