@@ -20,4 +20,12 @@ public interface IPlayEncounterService {
         return resolve(memberId, topicId, null, nodeId);
     }
     Map<String, Object> resolve(Long memberId, Long topicId, Long activityId, Long nodeId);
+
+    /**
+     * r17 L15:teamSocial=true 的客户端会画一人多块的互补线索与集合点等待卡;
+     * 老客户端(false)响应形状不变。
+     */
+    default Map<String, Object> resolve(Long memberId, Long topicId, Long activityId, Long nodeId, boolean teamSocial) {
+        return resolve(memberId, topicId, activityId, nodeId);
+    }
 }
