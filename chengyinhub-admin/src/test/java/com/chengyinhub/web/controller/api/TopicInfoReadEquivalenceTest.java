@@ -60,7 +60,8 @@ class TopicInfoReadEquivalenceTest {
                 fixture.win(1, 10_101);
                 AjaxResult result = fixture.topicInfo(topic, viewer);
                 assertEquals(200, result.get(AjaxResult.CODE_TAG), String.valueOf(result));
-                ObjectMapper json = new ObjectMapper().setTimeZone(TimeZone.getTimeZone("Asia/Shanghai"));
+                // 库里存的是墙钟时间:按 JVM 时区读出、再按同一时区写回,任何时区下 JSON 都一样
+                ObjectMapper json = new ObjectMapper().setTimeZone(TimeZone.getDefault());
                 String actual = json.writeValueAsString(result.get(AjaxResult.DATA_TAG));
                 assertFalse(actual.contains("SECRET"), "答案与提示不得下发");
                 Path file = GOLDEN.resolve(name + ".json");

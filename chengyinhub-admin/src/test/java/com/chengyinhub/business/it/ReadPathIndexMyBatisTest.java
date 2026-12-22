@@ -239,8 +239,9 @@ class ReadPathIndexMyBatisTest {
         return new SqlSessionFactoryBuilder().build(cfg).openSession(true);
     }
 
+    /** 取到 ENGINE 那一行行尾:表注释里可能有分号。 */
     private static String ddl(String sql, String table) {
-        Matcher m = Pattern.compile("CREATE TABLE `" + table + "` \\(.*?\\) ENGINE=[^;]*;", Pattern.DOTALL).matcher(sql);
+        Matcher m = Pattern.compile("CREATE TABLE `" + table + "` \\(.*?\\n\\) ENGINE=[^\\n]*;", Pattern.DOTALL).matcher(sql);
         if (!m.find()) throw new IllegalStateException("base_schema 里找不到 " + table);
         return m.group().replaceAll(";$", "");
     }
