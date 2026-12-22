@@ -21,6 +21,17 @@ test('money and SQL changes always require the full backend; frontend changes do
   assert.equal(plan([], 'schedule').backendFull, true);
 });
 
+test('r17-L26 route play-through: fixture / SQL / play-page changes reach both harnesses in Main CI', () => {
+  const harness = 'tests/unit/route-playthrough-harness.test.js';
+  const fixtureOnly = plan(['ci/route-playthrough/routes.fixture.json']);
+  assert.ok(fixtureOnly.backendModules.includes('chengyinhub-admin'), 'fixture-only change runs chengyinhub-admin tests');
+  assert.ok(fixtureOnly.tests.includes(harness), 'fixture-only change runs the mini harness');
+  const sqlOnly = plan(['sql/applied_20261213_xmas_sale_open.sql']);
+  assert.equal(sqlOnly.backendFull, true);
+  assert.ok(sqlOnly.tests.includes(harness), 'SQL change runs the mini harness');
+  assert.ok(plan(['chengyinhub-xcx/pages/play/index.wxml']).tests.includes(harness), 'play page change runs the mini harness');
+});
+
 test('require graph follows transitive imports and unknown reads remain conservative', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ci-impact-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));

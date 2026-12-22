@@ -175,6 +175,8 @@ jobs:
               - 'ci/test_review_wording_seeded_text_mysql_integration.py'
               - 'ci/test_migration_runner_ci_contract.py'
               - 'ci/funds-mysql-it-gate.sh'
+              # r17-L26 路线走查夹具:chengyinhub-admin 的 RoutePlaythroughHarnessTest 读它(SQL 改动本来就因 money 规则全量跑)。
+              - 'ci/route-playthrough/**'
               # 改后端 job 自身时必须跑后端测试，不能靠 skipped 通过。
               - '.github/workflows/ci.yml'
             ui:
