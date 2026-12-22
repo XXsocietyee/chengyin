@@ -95,7 +95,7 @@ public class ApiOfficialEventController extends BaseController {
     // Same player authorization as the legacy signup route, never the organizer whitelist.
     @PostMapping("/signup-command")
     public AjaxResult signupCommand(@RequestBody TeamEventCommand input) {
-        if (input != null && "signup".equals(input.getAction())) ageGate.checkCurrentMember(AgeGatedFeature.EVENT_REGISTRATION);
+        if (ageGate != null && input != null && "signup".equals(input.getAction())) ageGate.checkCurrentMember(AgeGatedFeature.EVENT_REGISTRATION);
         return AjaxResult.success(commandReceipts.execute(uid(), "SIGNUP", input));
     }
 

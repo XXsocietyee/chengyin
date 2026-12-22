@@ -100,7 +100,7 @@ public class ApiImController extends BaseController
     {
         Long cid = Convert.toLong(conversation_id, 0L);
         Long target = Convert.toLong(target_member_id, 0L);
-        if (cid <= 0 && target > 0)
+        if (ageGate != null && cid <= 0 && target > 0)
         {
             // 无会话 + 目标成员 = 由 send 内部 startSingle 开单聊,与 /start 同一门禁、同一异常出口
             ageGate.checkCurrentMember(AgeGatedFeature.DM_NON_CONNECTION);

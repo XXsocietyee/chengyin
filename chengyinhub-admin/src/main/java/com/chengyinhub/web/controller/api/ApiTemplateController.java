@@ -359,7 +359,7 @@ public class ApiTemplateController extends BaseController {
             @Parameter(name = "status", description = "状态：1上架 2撤回待审 3下架", required = true)
     })
     public AjaxResult updateTemplateLibraryStatus(String template_id, String status, String scope) {
-        if (Convert.toInt(status, -1) == 1) ageGate.checkCurrentMember(AgeGatedFeature.STUDIO_PUBLISH); // 重新上架 = 再次发布
+        if (ageGate != null && Convert.toInt(status, -1) == 1) ageGate.checkCurrentMember(AgeGatedFeature.STUDIO_PUBLISH); // 重新上架 = 再次发布
 
         try {
             // 获取当前登录用户ID

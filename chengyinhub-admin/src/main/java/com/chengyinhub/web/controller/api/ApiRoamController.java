@@ -754,7 +754,7 @@ public class ApiRoamController extends BaseController {
         Long memberId = uid();
         if (memberId <= 0) return error("请先登录");
         if (visible == null) return error("请选择是否公开");
-        if (visible) ageGate.checkCurrentMember(AgeGatedFeature.PUBLIC_LOCATION); // 只拦打开;关闭永远放行
+        if (visible && ageGate != null) ageGate.checkCurrentMember(AgeGatedFeature.PUBLIC_LOCATION); // 只拦打开;关闭永远放行
         Long sid = Convert.toLong(sessionId, 0L);
         if (visible) {
             if (!"roam-presence-v1".equals(consentVersion)) return error("请先单独同意附近的人位置分享");
