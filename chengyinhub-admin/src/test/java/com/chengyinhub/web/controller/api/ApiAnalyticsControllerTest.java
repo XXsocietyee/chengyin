@@ -1,5 +1,6 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.business.service.IAnalyticsPreferenceService;
 import com.chengyinhub.business.domain.dto.AnalyticsBatchDTO;
 import com.chengyinhub.business.domain.dto.AnalyticsEventDTO;
 import com.chengyinhub.business.service.IAnalyticsEventService;
@@ -52,7 +53,7 @@ class ApiAnalyticsControllerTest {
     @Test
     void conflictingIdentityReturnsFailureRatherThanSuccessAcceptedZero() {
         AnalyticsBatchDTO request = batch(event("content_view", "conflict"));
-        when(analyticsEventService.recordEach(1001L, request.getEvents()))
+        when(analyticsEventService.recordEach(1001L, request.getEvents(), IAnalyticsPreferenceService.CHANNEL_UNREADABLE))
                 .thenReturn(Collections.singletonList("IDEMPOTENCY_CONFLICT"));
         AjaxResult result = controller.recordBatch(request);
         assertRejectedOnly(result);
@@ -192,7 +193,7 @@ class ApiAnalyticsControllerTest {
     @Test
     void oneUnknownNameIsRefusedAloneAndTheRestIsStored() {
         when(analyticsEventService.recordEach(eq(1001L), org.mockito.ArgumentMatchers.argThat(
-                events -> events != null && events.size() == 1 && "content_view".equals(events.get(0).getEventName()))))
+                events -> events != null && events.size() == 1 && "content_view".equals(events.get(0).getEventName())), eq(IAnalyticsPreferenceService.CHANNEL_UNREADABLE)))
                 .thenReturn(java.util.Collections.singletonList(null));
         AjaxResult result = controller.recordBatch(batch(List.of(
                 event("content_view", "known-1"), event("unknown_event", "unknown-1"))));
@@ -243,13 +244,13 @@ class ApiAnalyticsControllerTest {
         assertEquals("id-36", rejected.get(0).get("idempotencyKey"));
         assertEquals("UNKNOWN_EVENT", rejected.get(0).get("code"));
         assertEquals("不支持的埋点事件：client_only_event", result.get(AjaxResult.MSG_TAG));
-        verify(analyticsEventService).recordEach(eq(1001L), org.mockito.ArgumentMatchers.argThat(list -> list.size() == 49));
+        verify(analyticsEventService).recordEach(eq(1001L), org.mockito.ArgumentMatchers.argThat(list -> list.size() == 49), eq(IAnalyticsPreferenceService.CHANNEL_UNREADABLE));
     }
 
     @Test
     void serviceConflictRejectsOnlyThatEvent() {
         AnalyticsBatchDTO request = batch(Arrays.asList(event("content_view", "a"), event("content_view", "b")));
-        when(analyticsEventService.recordEach(1001L, request.getEvents()))
+        when(analyticsEventService.recordEach(1001L, request.getEvents(), IAnalyticsPreferenceService.CHANNEL_UNREADABLE))
                 .thenReturn(Arrays.asList(null, "REGISTRATION_FACT"));
         AjaxResult result = controller.recordBatch(request);
         assertEquals(200, result.get(AjaxResult.CODE_TAG));
@@ -370,7 +371,7 @@ class ApiAnalyticsControllerTest {
         assertEquals(200, result.get(AjaxResult.CODE_TAG));
         Map<String, Object> data = (Map<String, Object>) result.get(AjaxResult.DATA_TAG);
         assertEquals(1, data.get("accepted"));
-        verify(analyticsEventService).recordEach(eq(1001L), eq(batch.getEvents()));
+        verify(analyticsEventService).recordEach(eq(1001L), eq(batch.getEvents()), eq(IAnalyticsPreferenceService.CHANNEL_UNREADABLE));
     }
 
     @Test
@@ -391,7 +392,7 @@ class ApiAnalyticsControllerTest {
 
         assertEquals(200, result.get(AjaxResult.CODE_TAG));
         verify(analyticsEventService).visibleCommunityPostAuthor(1001L, 10L);
-        verify(analyticsEventService).recordEach(eq(1001L), eq(batch.getEvents()));
+        verify(analyticsEventService).recordEach(eq(1001L), eq(batch.getEvents()), eq(IAnalyticsPreferenceService.CHANNEL_UNREADABLE));
     }
 
     @Test
@@ -599,7 +600,7 @@ class ApiAnalyticsControllerTest {
         AjaxResult result = controller.recordBatch(batch);
 
         assertEquals(200, result.get(AjaxResult.CODE_TAG));
-        verify(analyticsEventService).recordEach(eq(1001L), eq(batch.getEvents()));
+        verify(analyticsEventService).recordEach(eq(1001L), eq(batch.getEvents()), eq(IAnalyticsPreferenceService.CHANNEL_UNREADABLE));
     }
 
     @Test
@@ -627,7 +628,7 @@ class ApiAnalyticsControllerTest {
     }
 
     private void stubAllStored() {
-        when(analyticsEventService.recordEach(eq(1001L), org.mockito.ArgumentMatchers.any())).thenAnswer(invocation -> {
+        when(analyticsEventService.recordEach(eq(1001L), org.mockito.ArgumentMatchers.any(), eq(IAnalyticsPreferenceService.CHANNEL_UNREADABLE))).thenAnswer(invocation -> {
             List<?> events = invocation.getArgument(1);
             return new ArrayList<String>(Collections.nCopies(events.size(), (String) null));
         });

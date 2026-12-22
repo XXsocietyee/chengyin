@@ -94,7 +94,7 @@ class ApiActivityInfoBrowseContractTest {
         f.controller.activityInfo(String.valueOf(ACTIVITY_ID));
 
         ArgumentCaptor<TmsBrowseRecord> captor = ArgumentCaptor.forClass(TmsBrowseRecord.class);
-        verify(f.browseRecordService).insertTmsBrowseRecord(captor.capture());
+        verify(f.browseRecordService).recordMemberView(captor.capture(), any());
         TmsBrowseRecord written = captor.getValue();
 
         assertEquals(Long.valueOf(BROWSE_TYPE_ACTIVITY), written.getBrowseType(),

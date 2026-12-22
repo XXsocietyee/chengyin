@@ -130,6 +130,11 @@
         delete from ums_member_address where member_id = #{memberId}
     </delete>
 
+    <!-- 使用数据开关(member_analytics_preference):本人的选择与改动时间,注销后整行删除。 -->
+    <delete id="deleteAnalyticsPreference">
+        delete from member_analytics_preference where member_id = #{memberId}
+    </delete>
+
     <!-- 足迹清理前的表探测,口径同 OrientMapper.alternativeTableExists:只看表在不在,其余异常照常抛出。 -->
     <select id="selectExistingTables" resultType="java.lang.String" useCache="false" flushCache="true">
         select table_name as existing_table from information_schema.tables

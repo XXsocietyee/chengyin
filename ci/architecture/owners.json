@@ -2536,6 +2536,30 @@
         "module": "chengyinhub-admin",
         "members": ["com.chengyinhub.web.controller.api.ApiSessionDeviceController"],
         "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiPasswordSignInController"]
+      },
+      {
+        "id": "UD_USAGE_CHOICE_STORE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.MemberAnalyticsPreferenceMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.IAnalyticsPreferenceService", "com.chengyinhub.business.service.impl.AnalyticsPreferenceServiceImpl", "com.chengyinhub.web.controller.api.ApiPrivacyAnalyticsController"]
+      },
+      {
+        "id": "UD_USAGE_CHOICE_PORT",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.IAnalyticsPreferenceService"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.AnalyticsPreferenceServiceImpl", "com.chengyinhub.business.mapper.MemberAnalyticsPreferenceMapper", "com.chengyinhub.web.controller.api.ApiPrivacyAnalyticsController"]
+      },
+      {
+        "id": "UD_USAGE_CHOICE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.impl.AnalyticsPreferenceServiceImpl"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiPrivacyAnalyticsController", "com.chengyinhub.business.service.impl.AnalyticsEventServiceImpl", "com.chengyinhub.business.service.impl.RecommendationServiceImpl"]
+      },
+      {
+        "id": "UD_USAGE_CHOICE_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiPrivacyAnalyticsController"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.AnalyticsPreferenceServiceImpl", "com.chengyinhub.business.mapper.MemberAnalyticsPreferenceMapper"]
       }
     ],
     "allowed_directions": [
@@ -3115,7 +3139,10 @@
       ["CE_CLUB_CALENDAR", "CE_CLUB_CALENDAR_PORT"],
       ["CE_CLUB_CALENDAR", "CE_CLUB_CALENDAR_STORAGE"],
       ["TA_TEAM_AREA", "R9_TEAM_TRAIL"],
-      ["TA_TEAM_AREA", "TA_TEAM_AREA_PORT"]
+      ["TA_TEAM_AREA", "TA_TEAM_AREA_PORT"],
+      ["UD_USAGE_CHOICE", "UD_USAGE_CHOICE_PORT"],
+      ["UD_USAGE_CHOICE", "UD_USAGE_CHOICE_STORE"],
+      ["UD_USAGE_CHOICE_API", "UD_USAGE_CHOICE_PORT"]
     ],
     "exact_directions": [
       {

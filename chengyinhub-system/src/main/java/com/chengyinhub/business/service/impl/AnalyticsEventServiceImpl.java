@@ -7,6 +7,7 @@ import com.chengyinhub.business.mapper.BizEventLogMapper;
 import com.chengyinhub.business.mapper.BizFunnelDailyMapper;
 import com.chengyinhub.business.mapper.CommunityPostMapper;
 import com.chengyinhub.business.service.IAnalyticsEventService;
+import com.chengyinhub.business.service.IAnalyticsPreferenceService;
 import com.chengyinhub.business.service.IRecommendationService;
 import com.chengyinhub.common.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,6 +58,10 @@ public class AnalyticsEventServiceImpl implements IAnalyticsEventService {
     @Autowired
     private CommunityPostMapper communityPostMapper;
 
+    /** 会员「使用数据」开关；缺失或读失败时整批丢弃（不落库），见 docs/api/analytics-opt-out.md。 */
+    @Autowired
+    private IAnalyticsPreferenceService analyticsPreferenceService;
+
     /** 复用完局/复报报表的只读报名事实源（cms_registration + refund_application），不另写一份口径。 */
     @Autowired
     private PostGameOutcomeMapper postGameOutcomeMapper;
@@ -75,11 +80,11 @@ public class AnalyticsEventServiceImpl implements IAnalyticsEventService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int recordBatch(Long memberId, AnalyticsBatchDTO request) {
+    public int recordBatch(Long memberId, AnalyticsBatchDTO request, String loginChannel) {
         if (request == null || request.getEvents() == null || request.getEvents().isEmpty()) {
             return 0;
         }
-        List<String> rejected = recordEach(memberId, request.getEvents());
+        List<String> rejected = recordEach(memberId, request.getEvents(), loginChannel);
         for (String code : rejected) {
             if (REJECT_REGISTRATION_FACT.equals(code)) throw new IllegalArgumentException("成交埋点必须关联原报名事实");
             if (code != null) throw new IllegalArgumentException("事件幂等键已用于不同内容或未确认落库");
@@ -94,12 +99,21 @@ public class AnalyticsEventServiceImpl implements IAnalyticsEventService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public List<String> recordEach(Long memberId, List<AnalyticsEventDTO> events) {
+    public List<String> recordEach(Long memberId, List<AnalyticsEventDTO> events, String loginChannel) {
         List<String> rejected = new ArrayList<>();
         if (events == null) return rejected;
+        // 写库前按本人开关过滤：关掉 = 整批丢弃；重新打开 = 打开之前发生的丢弃。
+        // 丢弃的事件照样算已确认(null),客户端按 accepted 出队,旧版 App 不会无限重试。
+        IAnalyticsPreferenceService.Gate gate = analyticsPreferenceService == null
+                ? IAnalyticsPreferenceService.Gate.DROP_ALL
+                : analyticsPreferenceService.gate(memberId, loginChannel);
         // 业务拒收(冲突 / 无报名事实)在写入前或 INSERT IGNORE 未写入时判出,本条不落库也不回滚同批;
         // 数据库异常照常抛出整批回滚,客户端保留队列重试。
         for (AnalyticsEventDTO item : events) {
+            if (gate.drops(item.getOccurredAt() == null ? new Date() : item.getOccurredAt())) {
+                rejected.add(null);
+                continue;
+            }
             try {
                 recordOne(memberId, item);
                 rejected.add(null);

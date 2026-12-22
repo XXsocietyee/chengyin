@@ -1,11 +1,13 @@
 package com.chengyinhub.business.service.impl;
 
+import com.chengyinhub.common.core.domain.model.LoginAppUser;
 import com.chengyinhub.business.domain.BizEventLog;
 import com.chengyinhub.business.domain.dto.AnalyticsBatchDTO;
 import com.chengyinhub.business.domain.dto.AnalyticsEventDTO;
 import com.chengyinhub.business.mapper.BizEventLogMapper;
 import com.chengyinhub.business.mapper.BizFunnelDailyMapper;
 import com.chengyinhub.business.mapper.CommunityPostMapper;
+import com.chengyinhub.business.service.IAnalyticsPreferenceService;
 import com.chengyinhub.business.service.IRecommendationService;
 import com.chengyinhub.business.domain.community.CommunityPost;
 import org.junit.jupiter.api.Test;
@@ -31,8 +33,8 @@ class AnalyticsEventServiceImplTest {
     void acknowledgedReplayUsesOriginalEventOnceAndDoesNotIncrementProfileAgain() {
         ReplayFixture f = new ReplayFixture();
         AnalyticsBatchDTO batch = f.batch("content_view", "same", 42L);
-        assertEquals(1, f.service.recordBatch(1001L, batch));
-        assertEquals(1, f.service.recordBatch(1001L, batch));
+        assertEquals(1, f.service.recordBatch(1001L, batch, LoginAppUser.CHANNEL_MINI_PROGRAM));
+        assertEquals(1, f.service.recordBatch(1001L, batch, LoginAppUser.CHANNEL_MINI_PROGRAM));
         assertEquals(1, f.events.size());
         org.mockito.Mockito.verify(f.recommendation, org.mockito.Mockito.times(1))
                 .updateProfileFromEvent(any(BizEventLog.class));
@@ -42,10 +44,10 @@ class AnalyticsEventServiceImplTest {
     void conflictOnSameIdentityCannotProduceAcceptedReceipt() {
         ReplayFixture f = new ReplayFixture();
         AnalyticsBatchDTO batch = f.batch("content_view", "same", 42L);
-        f.service.recordBatch(1001L, batch);
+        f.service.recordBatch(1001L, batch, LoginAppUser.CHANNEL_MINI_PROGRAM);
         batch.getEvents().get(0).setBizId(43L);
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
-                () -> f.service.recordBatch(1001L, batch));
+                () -> f.service.recordBatch(1001L, batch, LoginAppUser.CHANNEL_MINI_PROGRAM));
         assertEquals(Long.valueOf(42L), f.events.values().iterator().next().getBizId());
     }
 
@@ -54,11 +56,11 @@ class AnalyticsEventServiceImplTest {
         // r17-L04:同批一条幂等冲突只拒这一条,不再让整批回滚、整批永久重试。
         ReplayFixture f = new ReplayFixture();
         AnalyticsBatchDTO first = f.batch("content_view", "same", 42L);
-        f.service.recordBatch(1001L, first);
+        f.service.recordBatch(1001L, first, LoginAppUser.CHANNEL_MINI_PROGRAM);
         AnalyticsBatchDTO conflict = f.batch("content_view", "same", 43L);
         AnalyticsBatchDTO fresh = f.batch("chapter_enter", "fresh", 7L);
         java.util.List<String> codes = f.service.recordEach(1001L,
-                Arrays.asList(conflict.getEvents().get(0), fresh.getEvents().get(0)));
+                Arrays.asList(conflict.getEvents().get(0), fresh.getEvents().get(0)), LoginAppUser.CHANNEL_MINI_PROGRAM);
         assertEquals(Arrays.asList(AnalyticsEventServiceImpl.REJECT_IDEMPOTENCY_CONFLICT, null), codes);
         assertEquals(2, f.events.size());
     }
@@ -68,10 +70,10 @@ class AnalyticsEventServiceImplTest {
         ReplayFixture f = new ReplayFixture();
         AnalyticsBatchDTO first = f.batch("content_view", "first", 42L);
         AnalyticsBatchDTO second = f.batch("content_view", "second", 43L);
-        f.service.recordBatch(1001L, first);
+        f.service.recordBatch(1001L, first, LoginAppUser.CHANNEL_MINI_PROGRAM);
         AnalyticsBatchDTO all = new AnalyticsBatchDTO();
         all.setEvents(Arrays.asList(first.getEvents().get(0), second.getEvents().get(0)));
-        assertEquals(2, f.service.recordBatch(1001L, all));
+        assertEquals(2, f.service.recordBatch(1001L, all, LoginAppUser.CHANNEL_MINI_PROGRAM));
         assertEquals(2, f.events.size());
         org.mockito.Mockito.verify(f.recommendation, org.mockito.Mockito.times(2))
                 .updateProfileFromEvent(any(BizEventLog.class));
@@ -81,10 +83,10 @@ class AnalyticsEventServiceImplTest {
     void qualifiedViewKeepsUserPostDayIdentityAcrossSessions() {
         ReplayFixture f = new ReplayFixture();
         AnalyticsBatchDTO batch = f.batch("community_post_qualified_view", "first", 42L);
-        f.service.recordBatch(1001L, batch);
+        f.service.recordBatch(1001L, batch, LoginAppUser.CHANNEL_MINI_PROGRAM);
         batch.getEvents().get(0).setSessionId("another-session");
         batch.getEvents().get(0).setIdempotencyKey("another-client-key");
-        assertEquals(1, f.service.recordBatch(1001L, batch));
+        assertEquals(1, f.service.recordBatch(1001L, batch, LoginAppUser.CHANNEL_MINI_PROGRAM));
         assertEquals(1, f.events.size());
         org.mockito.Mockito.verify(f.recommendation, org.mockito.Mockito.times(1))
                 .updateProfileFromEvent(any(BizEventLog.class));
@@ -94,8 +96,8 @@ class AnalyticsEventServiceImplTest {
     void actorScopesKeepSameClientKeyIndependentBetweenAccounts() {
         ReplayFixture f = new ReplayFixture();
         AnalyticsBatchDTO batch = f.batch("content_view", "same", 42L);
-        assertEquals(1, f.service.recordBatch(1001L, batch));
-        assertEquals(1, f.service.recordBatch(2002L, batch));
+        assertEquals(1, f.service.recordBatch(1001L, batch, LoginAppUser.CHANNEL_MINI_PROGRAM));
+        assertEquals(1, f.service.recordBatch(2002L, batch, LoginAppUser.CHANNEL_MINI_PROGRAM));
         assertEquals(2, f.events.size());
     }
 
@@ -104,7 +106,7 @@ class AnalyticsEventServiceImplTest {
         ReplayFixture f = new ReplayFixture();
         when(f.mapper.insertBizEventLog(any(BizEventLog.class))).thenReturn(0);
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
-                () -> f.service.recordBatch(1001L, f.batch("content_view", "missing", 42L)));
+                () -> f.service.recordBatch(1001L, f.batch("content_view", "missing", 42L), LoginAppUser.CHANNEL_MINI_PROGRAM));
         org.mockito.Mockito.verifyNoInteractions(f.recommendation);
     }
 
@@ -113,14 +115,14 @@ class AnalyticsEventServiceImplTest {
         ReplayFixture f = new ReplayFixture();
         AnalyticsBatchDTO batch = f.batch("content_view", "same", 42L);
         batch.getEvents().get(0).setPropertiesJson("{\"b\":2,\"a\":1}");
-        f.service.recordBatch(1001L, batch);
+        f.service.recordBatch(1001L, batch, LoginAppUser.CHANNEL_MINI_PROGRAM);
         BizEventLog persisted = f.events.values().iterator().next();
         persisted.setOccurredAt(new Date(persisted.getOccurredAt().getTime() / 1000 * 1000));
         batch.getEvents().get(0).setPropertiesJson("{\"a\":1,\"b\":2}");
-        assertEquals(1, f.service.recordBatch(1001L, batch));
+        assertEquals(1, f.service.recordBatch(1001L, batch, LoginAppUser.CHANNEL_MINI_PROGRAM));
         batch.getEvents().get(0).setPropertiesJson("{\"a\":99,\"b\":2}");
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
-                () -> f.service.recordBatch(1001L, batch));
+                () -> f.service.recordBatch(1001L, batch, LoginAppUser.CHANNEL_MINI_PROGRAM));
     }
 
     @Test
@@ -131,7 +133,7 @@ class AnalyticsEventServiceImplTest {
         item.setBizType("activity");
         item.setPropertiesJson("{\"registrationId\":9,\"payableAmount\":99999}");
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
-                () -> f.service.recordBatch(1001L, batch));
+                () -> f.service.recordBatch(1001L, batch, LoginAppUser.CHANNEL_MINI_PROGRAM));
         assertEquals(0, f.events.size());
         org.mockito.Mockito.verifyNoInteractions(f.recommendation);
 
@@ -141,11 +143,11 @@ class AnalyticsEventServiceImplTest {
         fact.setBizId(42L);
         fact.setOccurredAt(new Date(123456000L));
         when(f.mapper.selectRegistrationEventFact(1001L, 9L, "payment_success")).thenReturn(fact);
-        assertEquals(1, f.service.recordBatch(1001L, batch));
+        assertEquals(1, f.service.recordBatch(1001L, batch, LoginAppUser.CHANNEL_MINI_PROGRAM));
         item.setIdempotencyKey("another-client-key");
         item.setSessionId("another-session");
         item.setPropertiesJson("{\"registrationId\":\"9\",\"payableAmount\":1}");
-        assertEquals(1, f.service.recordBatch(1001L, batch));
+        assertEquals(1, f.service.recordBatch(1001L, batch, LoginAppUser.CHANNEL_MINI_PROGRAM));
         assertEquals(1, f.events.size());
         BizEventLog stored = f.events.values().iterator().next();
         assertEquals("registration-9", stored.getIdempotencyKey());
@@ -165,9 +167,9 @@ class AnalyticsEventServiceImplTest {
         fact.setBizType("activity"); fact.setBizId(43L); fact.setOccurredAt(new Date());
         when(f.mapper.selectRegistrationEventFact(1001L, 9L, "signup_submit")).thenReturn(fact);
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
-                () -> f.service.recordBatch(1001L, batch));
+                () -> f.service.recordBatch(1001L, batch, LoginAppUser.CHANNEL_MINI_PROGRAM));
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
-                () -> f.service.recordBatch(2002L, batch));
+                () -> f.service.recordBatch(2002L, batch, LoginAppUser.CHANNEL_MINI_PROGRAM));
         assertEquals(0, f.events.size());
         org.mockito.Mockito.verifyNoInteractions(f.recommendation);
     }
@@ -181,6 +183,7 @@ class AnalyticsEventServiceImplTest {
         ReplayFixture() {
             ReflectionTestUtils.setField(service, "bizEventLogMapper", mapper);
             ReflectionTestUtils.setField(service, "recommendationService", recommendation);
+            ReflectionTestUtils.setField(service, "analyticsPreferenceService", keepAll());
             when(mapper.insertBizEventLog(any(BizEventLog.class))).thenAnswer(invocation -> {
                 BizEventLog event = invocation.getArgument(0);
                 String key = key(event);
@@ -231,6 +234,7 @@ class AnalyticsEventServiceImplTest {
         AnalyticsEventServiceImpl service = new AnalyticsEventServiceImpl();
         ReflectionTestUtils.setField(service, "bizEventLogMapper", eventLogMapper);
         ReflectionTestUtils.setField(service, "recommendationService", recommendationService);
+        ReflectionTestUtils.setField(service, "analyticsPreferenceService", keepAll());
 
         AnalyticsEventDTO item = new AnalyticsEventDTO();
         item.setEventName("community_post_qualified_view");
@@ -241,7 +245,7 @@ class AnalyticsEventServiceImplTest {
         AnalyticsBatchDTO request = new AnalyticsBatchDTO();
         request.setEvents(Collections.singletonList(item));
 
-        assertEquals(1, service.recordBatch(1001L, request));
+        assertEquals(1, service.recordBatch(1001L, request, LoginAppUser.CHANNEL_MINI_PROGRAM));
 
         ArgumentCaptor<BizEventLog> captor = ArgumentCaptor.forClass(BizEventLog.class);
         verify(eventLogMapper).insertBizEventLog(captor.capture());
@@ -277,14 +281,23 @@ class AnalyticsEventServiceImplTest {
         ReflectionTestUtils.setField(service, "bizEventLogMapper", eventLogMapper);
         ReflectionTestUtils.setField(service, "bizFunnelDailyMapper", funnelDailyMapper);
         ReflectionTestUtils.setField(service, "recommendationService", recommendationService);
+        ReflectionTestUtils.setField(service, "analyticsPreferenceService", keepAll());
 
         AnalyticsEventDTO item = new AnalyticsEventDTO();
         item.setEventName("community_post_open");
         AnalyticsBatchDTO request = new AnalyticsBatchDTO();
         request.setEvents(Collections.singletonList(item));
 
-        service.recordBatch(1001L, request);
+        service.recordBatch(1001L, request, LoginAppUser.CHANNEL_MINI_PROGRAM);
 
         org.mockito.Mockito.verifyNoInteractions(funnelDailyMapper);
+    }
+
+    /** 今天的行为（缺省开）：开关服务放行全部事件。 */
+    static IAnalyticsPreferenceService keepAll() {
+        IAnalyticsPreferenceService preferences = mock(IAnalyticsPreferenceService.class);
+        when(preferences.gate(any(), any()))
+                .thenReturn(IAnalyticsPreferenceService.Gate.KEEP_ALL);
+        return preferences;
     }
 }

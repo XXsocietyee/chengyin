@@ -44,4 +44,7 @@ public interface RecommendationScoreDailyMapper {
     int batchInsertRecommendationScoreDaily(@Param("list") List<RecommendationScoreDaily> scores);
 
     int deleteScoresBefore(@Param("cutoff") Date cutoff);
+
+    /** 本人的全部推荐分：关掉「使用数据」时与账号注销时删除（可在重新打开后由每日作业重算）。 */
+    int eraseByMember(@Param("memberId") Long memberId);
 }

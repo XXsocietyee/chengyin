@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.MemberAnalyticsPreferenceMapper">
+
+    <resultMap type="com.chengyinhub.business.domain.MemberAnalyticsPreference" id="MemberAnalyticsPreferenceResult">
+        <result property="memberId" column="member_id" />
+        <result property="enabled" column="enabled" />
+        <result property="changedAt" column="changed_at" />
+    </resultMap>
+
+    <select id="selectByMemberId" resultMap="MemberAnalyticsPreferenceResult">
+        select member_id, enabled, changed_at from member_analytics_preference where member_id = #{memberId}
+    </select>
+
+    <insert id="upsert">
+        insert into member_analytics_preference (member_id, enabled, changed_at)
+        values (#{memberId}, #{enabled}, #{changedAt})
+        <!-- 同值重复设置不改 changed_at：changed_at 只记真实的切换时刻（先比旧值再改 enabled，MySQL 按书写顺序赋值）。 -->
+        on duplicate key update
+            changed_at = if(enabled = values(enabled), changed_at, values(changed_at)),
+            enabled = values(enabled)
+    </insert>
+
+    <insert id="writeChoice">
+        insert into member_analytics_preference (member_id, enabled, changed_at)
+        values (#{memberId}, #{enabled}, #{changedAt})
+        on duplicate key update enabled = values(enabled), changed_at = values(changed_at)
+    </insert>
+
+    <delete id="deleteByMemberId">
+        delete from member_analytics_preference where member_id = #{memberId}
+    </delete>
+</mapper>

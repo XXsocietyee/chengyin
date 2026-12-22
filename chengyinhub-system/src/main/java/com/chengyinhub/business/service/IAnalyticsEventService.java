@@ -10,13 +10,14 @@ import java.util.Map;
  */
 public interface IAnalyticsEventService {
     /** Number of durable request events including matching replays; conflicts roll back the batch. */
-    int recordBatch(Long memberId, AnalyticsBatchDTO request);
+    int recordBatch(Long memberId, AnalyticsBatchDTO request, String loginChannel);
 
     /**
      * r17-L04 逐条落库:返回与 events 等长的拒收码列表,null = 已落库(含同内容重放)。
+     * 本人「使用数据」关着时整批丢弃、重新打开前发生的逐条丢弃,丢弃的同样返回 null(见 docs/api/analytics-opt-out.md)。
      * 一条冲突不回滚同批其它事件;拒收码见 {@code AnalyticsEventServiceImpl.REJECT_*}。
      */
-    java.util.List<String> recordEach(Long memberId, java.util.List<com.chengyinhub.business.domain.dto.AnalyticsEventDTO> events);
+    java.util.List<String> recordEach(Long memberId, java.util.List<com.chengyinhub.business.domain.dto.AnalyticsEventDTO> events, String loginChannel);
 
     Long visibleCommunityPostAuthor(Long memberId, Long postId);
 
