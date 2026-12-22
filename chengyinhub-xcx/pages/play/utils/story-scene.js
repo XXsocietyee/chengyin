@@ -8,13 +8,13 @@
 const MOOD_SCENES = { DEFAULT: 'city', BLUE: 'hush', RED: 'grown', YELLOW: 'afternoon', WHITE: 'office' };
 
 const SCENES = {
-  void:      { n: 0.06, col: [255, 255, 255], size: 0.9, vx: 0,     vy: -0.04, alpha: 0.35 },
-  awake:     { n: 0.4,  col: [200, 215, 255], size: 1,   vx: 0,     vy: -0.12, alpha: 0.6 },
-  city:      { n: 0.35, col: [255, 225, 190], size: 1,   vx: 0.05,  vy: -0.05, alpha: 0.5 },
-  afternoon: { n: 0.95, col: [255, 212, 140], size: 1.7, vx: 0.04,  vy: -0.2,  alpha: 0.85 },
-  hush:      { n: 0.8,  col: [236, 240, 246], size: 1.2, vx: 0,     vy: 0.01,  alpha: 0.45 },
-  grown:     { n: 0.5,  col: [210, 215, 220], size: 1,   vx: 0,     vy: -0.3,  alpha: 0.5 },
-  office:    { n: 0.9,  col: [190, 236, 255], size: 1.1, vx: 0,     vy: 0,     alpha: 0.55 },
+  void: { n: 0.06, col: [255, 255, 255], size: 0.9, vx: 0, vy: -0.04, alpha: 0.35 },
+  awake: { n: 0.4, col: [200, 215, 255], size: 1, vx: 0, vy: -0.12, alpha: 0.6 },
+  city: { n: 0.35, col: [255, 225, 190], size: 1, vx: 0.05, vy: -0.05, alpha: 0.5 },
+  afternoon: { n: 0.95, col: [255, 212, 140], size: 1.7, vx: 0.04, vy: -0.2, alpha: 0.85 },
+  hush: { n: 0.8, col: [236, 240, 246], size: 1.2, vx: 0, vy: 0.01, alpha: 0.45 },
+  grown: { n: 0.5, col: [210, 215, 220], size: 1, vx: 0, vy: -0.3, alpha: 0.5 },
+  office: { n: 0.9, col: [190, 236, 255], size: 1.1, vx: 0, vy: 0, alpha: 0.55 },
 };
 
 /** 氛围(类名或预设值)→ 场景;读到梦块 → 苏醒。 */

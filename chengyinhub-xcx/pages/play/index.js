@@ -4360,7 +4360,7 @@ Page({
               const entry = Object.assign(storyGameEntry(n, curMood), { auto: true });
               if (presentOf(n) === 'inline') autoNodeId = n.nodeId;
               items.push(entry);
-            }
+            } else if (n && this.data.carol) items.push(storyGameEntry(n, curMood));   // 12-21 线上事故:圣诞树站有坐标不是故事玩法,截断后下面一片空 → 留站卡(xmas-stop)
             break;
           }
           if (!readOnly) items.push(flowWalk.doneStopCard(n, nodes, curMood, this._mineFor(n.nodeId))); const kitHere = inlineKit && String(this._playKitNodeId) === String(b.nodeId);   // proto/flow:完成的站留一张卡(原型 paintCard),写着这一站的结果
