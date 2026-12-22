@@ -153,6 +153,24 @@ test('CL-29 资料页:授权成功把 code 交给 /api/getwxbindphone 并回填;
   assert.equal(h.page.data.phoneMasked, '138****8000');
 });
 
+test('CL-29 资料页:号码已有账号时先问是否合并;换到原账号后回「我的」重读', () => {
+  const h = loadPage('pages/gerenziliao/gerenziliao.js');
+  const dialogs = [], relaunched = [];
+  global.wx.showModal = (o) => dialogs.push(o);
+  global.wx.reLaunch = (o) => relaunched.push(o.url);
+  h.page.getPhoneNumber({ detail: { errMsg: 'getPhoneNumber:ok', code: 'c' } });
+  h.calls.requests[0].success({ code: 500, errorCode: 'ACCOUNT_LINK_CONFIRM_REQUIRED', nextStep: 'VERIFY_SMS', phone: '13800138000' });
+  assert.equal(dialogs.length, 1);
+  dialogs[0].success({ confirm: false });
+  assert.deepEqual(h.calls.toasts, []);
+
+  h.page.onAccountLinked({ ok: true, phone: '13800138000', switched: false });
+  assert.equal(h.page.data.phoneMasked, '138****8000');
+  assert.deepEqual(relaunched, []);
+  h.page.onAccountLinked({ ok: true, phone: '13800138000', switched: true });
+  assert.deepEqual(relaunched, ['/pages/member/index/index']);
+});
+
 // ---------- 3. 任何页面都不在生命周期里自行索取手机号 ----------
 
 function listFiles(dir, exts, out) {
