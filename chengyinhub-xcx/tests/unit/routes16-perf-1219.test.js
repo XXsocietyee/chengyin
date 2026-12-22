@@ -189,7 +189,7 @@ test('P1-7 镜头朝向夹在 ±90°:开场与章间都不会把烘图街名转�
     for (let t = 0; t < lt.T_END; t += 50) assert.ok(Math.abs(lt.frameAt(t).cam.rot) <= Math.PI / 2 + 1e-6, 'leg ' + a + ' t=' + t);
   }
   assert.ok(Math.abs(RF.upright(Math.PI) - Math.PI / 2) < 1e-9);
-  assert.equal(RF.upright(0.3), 0.3);
+  assert.ok(Math.abs(RF.upright(0.3) - 0.3) < 1e-9);
 });
 
 /** 按小程序的 require 载入 play-fly(带 require.async:分包里的 flat-map / fly-geo 按需取) */
