@@ -2425,6 +2425,18 @@
         "module": "chengyinhub-system",
         "members": ["com.chengyinhub.business.service.support.festival.FestivalCalendarService"],
         "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiFestivalController", "com.chengyinhub.web.controller.api.ApiXmasCardController"]
+      },
+      {
+        "id": "TP_TRUSTED_PUBLISHER_PORT",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.ITrustedPublisherService"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.TrustedPublisherServiceImpl", "com.chengyinhub.web.controller.api.ApiPricingController", "com.chengyinhub.web.controller.api.ApiTopicController"]
+      },
+      {
+        "id": "TP_TRUSTED_PUBLISHER",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.impl.TrustedPublisherServiceImpl"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiPricingController", "com.chengyinhub.web.controller.api.ApiTopicController"]
       }
     ],
     "allowed_directions": [
@@ -2991,7 +3003,8 @@
       ["R17_AUTHOR_FUNNEL", "R17_AUTHOR_INSIGHT_STORAGE"],
       ["R17_AUTHOR_CLEAR_GATE", "R17_AUTHOR_INSIGHT_STORAGE"],
       ["R17_FESTIVAL_API", "R17_FESTIVAL_CALENDAR"],
-      ["XC_XMAS_CARD_API", "R17_FESTIVAL_CALENDAR"]
+      ["XC_XMAS_CARD_API", "R17_FESTIVAL_CALENDAR"],
+      ["TP_TRUSTED_PUBLISHER", "TP_TRUSTED_PUBLISHER_PORT"]
     ],
     "exact_directions": [
       {
