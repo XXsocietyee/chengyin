@@ -2363,6 +2363,56 @@
         "members": ["com.chengyinhub.business.mapper.AppDiagnosticReportMapper"],
         "forbidden_backrefs": ["com.chengyinhub.business.service.impl.AppDiagnosticsServiceImpl", "com.chengyinhub.business.service.impl.DataRetentionServiceImpl"],
         "allowed_consumers": ["com.chengyinhub.business.service.impl.AppDiagnosticsServiceImpl", "com.chengyinhub.business.service.impl.DataRetentionServiceImpl"]
+      },
+      {
+        "id": "CE_CLUB_EVENT_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiClubEventRsvpController"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiClubController"]
+      },
+      {
+        "id": "CE_CLUB_EVENT_PORT",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.IClubEventRsvpService"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.ClubEventRsvpServiceImpl", "com.chengyinhub.web.controller.api.ApiClubEventRsvpController"]
+      },
+      {
+        "id": "CE_CLUB_EVENT",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.impl.ClubEventRsvpServiceImpl"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiClubEventRsvpController"]
+      },
+      {
+        "id": "CE_CLUB_EVENT_STORAGE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.ClubEventRsvpMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.ClubEventRsvpServiceImpl", "com.chengyinhub.business.service.impl.AccountFootprintEraser", "com.chengyinhub.business.service.impl.DataRetentionServiceImpl"],
+        "allowed_consumers": ["com.chengyinhub.business.service.impl.ClubEventRsvpServiceImpl", "com.chengyinhub.business.service.impl.AccountFootprintEraser", "com.chengyinhub.business.service.impl.DataRetentionServiceImpl"]
+      },
+      {
+        "id": "CE_CLUB_CALENDAR_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiClubCalendarFeedController"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiClubCalendarController"]
+      },
+      {
+        "id": "CE_CLUB_CALENDAR_PORT",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.IClubCalendarFeedService"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.ClubCalendarFeedServiceImpl", "com.chengyinhub.web.controller.api.ApiClubCalendarFeedController"]
+      },
+      {
+        "id": "CE_CLUB_CALENDAR",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.impl.ClubCalendarFeedServiceImpl"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiClubCalendarFeedController"]
+      },
+      {
+        "id": "CE_CLUB_CALENDAR_STORAGE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.ClubCalendarFeedMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.ClubCalendarFeedServiceImpl", "com.chengyinhub.business.service.impl.AccountFootprintEraser"],
+        "allowed_consumers": ["com.chengyinhub.business.service.impl.ClubCalendarFeedServiceImpl", "com.chengyinhub.business.service.impl.AccountFootprintEraser"]
       }
     ],
     "allowed_directions": [
@@ -2920,7 +2970,14 @@
       ["TP_TRUSTED_PUBLISHER", "TP_TRUSTED_PUBLISHER_PORT"],
       ["DX_APP_DIAGNOSTICS_API", "DX_APP_DIAGNOSTICS_PORT"],
       ["DX_APP_DIAGNOSTICS", "DX_APP_DIAGNOSTICS_PORT"],
-      ["DX_APP_DIAGNOSTICS", "DX_APP_DIAGNOSTICS_STORAGE"]
+      ["DX_APP_DIAGNOSTICS", "DX_APP_DIAGNOSTICS_STORAGE"],
+      ["CE_CLUB_EVENT_API", "CE_CLUB_EVENT_PORT"],
+      ["CE_CLUB_EVENT", "CE_CLUB_EVENT_PORT"],
+      ["CE_CLUB_EVENT", "CE_CLUB_EVENT_STORAGE"],
+      ["CE_CLUB_EVENT", "L8_SENSITIVE_LIBRARY"],
+      ["CE_CLUB_CALENDAR_API", "CE_CLUB_CALENDAR_PORT"],
+      ["CE_CLUB_CALENDAR", "CE_CLUB_CALENDAR_PORT"],
+      ["CE_CLUB_CALENDAR", "CE_CLUB_CALENDAR_STORAGE"]
     ],
     "exact_directions": [
       {
