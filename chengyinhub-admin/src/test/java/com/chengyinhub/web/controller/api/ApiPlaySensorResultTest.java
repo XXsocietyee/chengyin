@@ -47,6 +47,7 @@ class ApiPlaySensorResultTest {
     private CmsMemberTemplate template;
     private ICmsRegistrationService registrations;
     private com.chengyinhub.business.mapper.ClubLeadMapper clubLeadMapper;
+    private SensorChallengeServiceImpl sensorChallenges;
 
     @BeforeEach
     void setUp() {
@@ -70,7 +71,7 @@ class ApiPlaySensorResultTest {
         com.chengyinhub.web.controller.api.PlayNodeAccessTestFixtures.setField(controller, "nodeMerchantOverrideService",
                 new com.chengyinhub.business.service.impl.NodeMerchantOverrideServiceImpl(
                         mock(ICmsRegistrationMerchantService.class)));
-        SensorChallengeServiceImpl sensorChallenges = new SensorChallengeServiceImpl();
+        sensorChallenges = new SensorChallengeServiceImpl();
         ReflectionTestUtils.setField(sensorChallenges, "playerNodeProgressService", progressService);
         com.chengyinhub.web.controller.api.PlayNodeAccessTestFixtures.setField(controller, "sensorChallengeService", sensorChallenges);
         com.chengyinhub.web.controller.api.PlayNodeAccessTestFixtures.setField(controller, "xpBudgetService", mock(IXpBudgetService.class));
@@ -125,6 +126,93 @@ class ApiPlaySensorResultTest {
         verify(growth, never()).addExp(anyLong(), anyInt(), anyString());
         verify(progression, never()).onNodeDone(anyLong());
         verify(completion, never()).grantOnce(anyLong(), anyLong(), anyLong(), any(), any(RewardPolicy.class));
+        verify(points, never()).award(anyLong(), anyLong(), anyLong(), anyString());
+        verify(drops, never()).rollDrop(anyLong(), anyLong(), anyLong(), anyLong(), anyLong());
+        verify(coupons, never()).grantCouponById(anyLong(), anyLong());
+        verify(memberCollectibles, never()).insertMemberCollectible(any());
+    }
+
+    private void trustMode(String mode) {
+        com.chengyinhub.system.service.ISysConfigService config = mock(com.chengyinhub.system.service.ISysConfigService.class);
+        when(config.selectConfigByKey("play.sensor_result.trust.mode")).thenReturn(mode);
+        ReflectionTestUtils.setField(sensorChallenges, "configService", config);
+        ReflectionTestUtils.setField(sensorChallenges, "shopDayProofService", proof);
+    }
+
+    @Test
+    void shadowTrustModeKeepsRefusingEvenWithSecondSignal() {
+        trustMode("shadow");
+        when(proof.hasArrived(MEMBER, ACTIVITY, NODE)).thenReturn(true);
+
+        AjaxResult result = BasicPlayCommandFixtures.sensorResult(controller, request("still", payload("heldSec", 12)));
+
+        assertEquals(500, result.get("code"));
+        assertEquals("传感器可信证明缺失，暂不能完成挑战", result.get("msg"));
+        verify(proof).hasArrived(MEMBER, ACTIVITY, NODE);
+        verify(progressService, never()).insertPlayerNodeProgress(any());
+        verify(growth, never()).addExp(anyLong(), anyInt(), anyString());
+    }
+
+    @Test
+    void missingTrustModeKeyDefaultsToShadow() {
+        trustMode(null);
+        when(proof.hasArrived(MEMBER, ACTIVITY, NODE)).thenReturn(true);
+
+        AjaxResult result = BasicPlayCommandFixtures.sensorResult(controller, request("still", payload("heldSec", 12)));
+
+        assertEquals("传感器可信证明缺失，暂不能完成挑战", result.get("msg"));
+        verify(progressService, never()).insertPlayerNodeProgress(any());
+    }
+
+    @Test
+    void offTrustModeDoesNotEvaluateSecondSignal() {
+        trustMode("off");
+
+        AjaxResult result = BasicPlayCommandFixtures.sensorResult(controller, request("still", payload("heldSec", 12)));
+
+        assertEquals("传感器可信证明缺失，暂不能完成挑战", result.get("msg"));
+        verify(proof, never()).hasArrived(MEMBER, ACTIVITY, NODE);
+        verify(progressService, never()).insertPlayerNodeProgress(any());
+    }
+
+    @Test
+    void enforceWithoutSecondSignalRefusesBeforeAnyProgressOrReward() {
+        trustMode("enforce");
+
+        AjaxResult result = BasicPlayCommandFixtures.sensorResult(controller, request("still", payload("heldSec", 12)));
+
+        assertEquals(500, result.get("code"));
+        assertEquals("请先到站或扫码确认，再完成传感器挑战", result.get("msg"));
+        verify(progressService, never()).insertPlayerNodeProgress(any());
+        verify(growth, never()).addExp(anyLong(), anyInt(), anyString());
+        verify(points, never()).award(anyLong(), anyLong(), anyLong(), anyString());
+        verify(coupons, never()).grantCouponById(anyLong(), anyLong());
+    }
+
+    @Test
+    void enforceDeskStartIsNotASecondSignal() {
+        trustMode("enforce");
+        when(proof.runStarted(MEMBER, ACTIVITY, TOPIC)).thenReturn(true);
+        when(proof.deskRun(MEMBER, ACTIVITY, TOPIC)).thenReturn(true);
+
+        AjaxResult result = BasicPlayCommandFixtures.sensorResult(controller, request("still", payload("heldSec", 12)));
+
+        assertEquals("请先到站或扫码确认，再完成传感器挑战", result.get("msg"));
+        verify(progressService, never()).insertPlayerNodeProgress(any());
+    }
+
+    @Test
+    void enforceWithNodeArrivalCompletesAsUnverifiedWithXpBadgeOnly() {
+        trustMode("enforce");
+        when(proof.hasArrived(MEMBER, ACTIVITY, NODE)).thenReturn(true);
+
+        AjaxResult result = BasicPlayCommandFixtures.sensorResult(controller, request("still", payload("heldSec", 12)));
+
+        assertEquals(200, result.get("code"));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> data = (Map<String, Object>) result.get("data");
+        assertEquals("CLIENT_REPORTED_UNVERIFIED", data.get("evidenceTrust"));
+        verify(growth).addExp(eq(MEMBER), anyInt(), eq("节点探索"));
         verify(points, never()).award(anyLong(), anyLong(), anyLong(), anyString());
         verify(drops, never()).rollDrop(anyLong(), anyLong(), anyLong(), anyLong(), anyLong());
         verify(coupons, never()).grantCouponById(anyLong(), anyLong());
