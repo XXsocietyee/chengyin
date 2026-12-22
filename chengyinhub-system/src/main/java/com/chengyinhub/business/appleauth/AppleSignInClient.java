@@ -178,10 +178,16 @@ public class AppleSignInClient {
         }
     }
 
+    /**
+     * Apple 的 error 字段会进日志和审计:只收 Apple 文档里那种短错误码(如 invalid_grant),
+     * 其余一律折叠成 http_<status>,不把回包里的任意文本(可能回显 code / token)带进日志。
+     */
     private static String errorOf(JSONObject body, int status) {
         String error = body == null ? null : body.getString("error");
-        return notBlank(error) ? error : "http_" + status;
+        return error != null && SAFE_ERROR.matcher(error).matches() ? error : "http_" + status;
     }
+
+    private static final java.util.regex.Pattern SAFE_ERROR = java.util.regex.Pattern.compile("[a-z_]{1,40}");
 
     private static boolean notBlank(String s) {
         return s != null && !s.trim().isEmpty();
