@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""发布迁移包演练：在一次性 MySQL 8.0 上证明「本次发布的迁移」按序可落、重跑零变更。
+"""发布迁移包演练：在一次性 MySQL 8.0 上证明「本次发布的迁移」按序可落、重跑只改 pack 声明的内容。
 
 只连回环地址、只操作 cy_e2e_* scratch schema（沿用 scripts/e2e/build_schema.py 的守卫），
 不读任何生产配置，不连任何真实主机。
+
+当前包 release-closeout-20261222（生产基线 fa8a9d00，发布集 = fa8a9d00 之后新增/修改的全部迁移）；
+它取代 release-closeout-20261201（该包的 3 个迁移原样并入本包；12-01 包四个文件字节钉住、保留为历史）。
 
 流程（任何一步失败即停，退出码 1）：
   0. 用 ci/release_manifest.migration_diff(--base, HEAD) 算出相对生产基线（fa8a9d00）新增/修改的迁移，
@@ -11,18 +14,25 @@
      a) 10-29 包参考基线（19408d49 重建清单）的快照后迁移 → 写入 10-29 合成行（与 10-29 演练相同）；
      b) 10-29 包 166 项（严格；REPLACED_UNAPPLIED 不执行）+ 其后到 fa8a9d00 为止的 22 项（schema 回放口径）。
      基线阶段回读：10-29 预检逐项落在其 expectedAfterApply、商家/积分/相册/下架回读、welcome_note 直接重跑 1060。
-     然后写入本次发布集的合成行（生产形态的预制人生主题、整元票价主题与多人票）。
-  2. 跑只读预检脚本：每一项都必须等于 pack 的 expectedAtBaseline（合成状态，不代表生产）。
-  3. 第一遍：按执行序逐个执行发布集（严格模式，断言为假即停），记录每个迁移改动了哪些表。
-  4. 再跑预检：每一项都必须落在 pack 声明的 expectedAfterApply 状态里；发布集数据回读。
-  5. 第二遍：发布集实际重跑；只允许 pack 声明的 rerunKnownDelta 列变化，仍核对全库指纹。
+     然后写入发布集的合成行：12-01 包的合成行、圣诞种子（pack.baselineSeeds 钉住的 12-14 版 35→33 份分片，
+     生产 12-10 前后手工执行，不是迁移）、以及本包新增的合成行（含 (b) 段只读问题的输入行）。
+  2. 跑只读预检脚本：(a) 每一项都必须等于 pack 的 expectedAtBaseline；(b) 段问题的输出必须等于合成输入、且不含任何合成文字。
+  3. 第一遍：按执行轮次 A 必须先于新代码 → B 先于新代码 → C 数据（需人确认）→（新代码上线）→ D 新代码上线后，
+     逐个执行（严格模式，断言为假即停）；DO_NOT_RUN 项永不执行。记录每个迁移改动了哪些表。
+  4. 再跑预检：每一项都必须落在 expectedAfterApply；发布集数据回读；任务 bean 检查对新构建为 0 缺失。
+  5. 第二遍：EXECUTE 项实际重跑，只允许 rerunKnownDelta 列变化；PRECHECK_SKIP_APPLIED 项只在新鲜预检为 APPLIED 时跳过。
   6. 负控：发布集与（基线阶段的）10-29 负控，预检必须判出对应状态。
-  7. 风险探针（基线阶段）：另建一个「后台角色无页面授权」的库，复现 20261013 在断言处中途停止。
+  7. 直接重跑探针：每个 PRECHECK_SKIP_APPLIED 项原样再跑一次，结果必须符合 pack 的 directRerun 声明
+     （REJECTED_NO_CHANGE：在自身断言处拒绝且全库指纹不变；CHANGES_LIVE_DATA：会把旧文字写回，所以必须跳过）。
+  8. 探针库：另建一个只到基线的库，复现 20261209 在第 6 条 ALTER 报 1146（前 5 列已加）、preset_tables 补齐 8 列；
+     复现旧形 platform_pass_apple_notification 被 notification_shape 改名保留；复现 20261013 在断言处中途停止（10-29）。
 
 用法:
   CHENGYIN_REHEARSAL_MYSQL_PASSWORD=... python3 ci/release_migration_rehearsal.py \\
       --schema cy_e2e_release_rehearsal --port 3316 --report /tmp/report.json
   python3 ci/release_migration_rehearsal.py --inventory      # 只打印发布集清单，不连库
+  python3 ci/release_migration_rehearsal.py --refresh-pack   # 从已提交 HEAD 刷新生成字段（见 RELEASE-STEPS.md「刷新」）
+  python3 ci/release_migration_rehearsal.py --refresh-pack --scaffold-new   # 新迁移先写占位项（UNREVIEWED，测试必红）
 """
 import argparse
 import hashlib
@@ -43,8 +53,12 @@ from ci.release_manifest import (migration_diff, migration_diff_from_inventory, 
                                  resolve_commit)
 from ci.sql_splitter import split_statements, executable_statement  # noqa: E402
 
-# 当前发布包（生产基线 fa8a9d00）；release-closeout-20261022 / 20261028 / 20261029 保留为历史记录，不再随 HEAD 刷新。
-PACK_DIR = REPO / "docs/delivery/release-closeout-20261201"
+# 当前发布包（生产基线 fa8a9d00）；release-closeout-20261022 / 20261028 / 20261029 / 20261201 保留为历史记录，不再随 HEAD 刷新。
+PACK_DIR = REPO / "docs/delivery/release-closeout-20261222"
+# 被本包取代的 12-01 包：它的 3 个迁移原样在本包发布集里；四个文件的字节钉在本包 historicalPackSha256 里。
+SUPERSEDED_PACK_DIR = REPO / "docs/delivery/release-closeout-20261201"
+SUPERSEDED_PACK_FILES = ("migration-ledger.md", "release-migration-pack.json", "release-migration-pack.md",
+                         "release-migration-precheck.sql")
 PACK_JSON = PACK_DIR / "release-migration-pack.json"
 PRECHECK_SQL = PACK_DIR / "release-migration-precheck.sql"
 # 上一个包：其迁移已随 fa8a9d00 在生产落库，演练把它作为基线阶段的一部分执行，并保留它的预检与负控。
@@ -371,13 +385,97 @@ def baseline_plan(pack, previous, migrations, release_ids):
             "replaced": [m["migrationId"] for m in replaced]}
 
 
+def pinned_history_paths():
+    """必须钉住的历史文件：10-29 包（基线阶段仍用它的预检）与被本包取代的 12-01 包的四个文件。"""
+    return [PREVIOUS_PACK_JSON, PREVIOUS_PRECHECK_SQL] + [SUPERSEDED_PACK_DIR / name for name in SUPERSEDED_PACK_FILES]
+
+
 def verify_previous_pack(pack):
-    """10-29 包是冻结的历史记录：pack JSON 与预检的字节都钉在本包里，被改动即 fail-closed。"""
+    """10-29 与 12-01 包是冻结的历史记录：文件字节都钉在本包里，被改动即 fail-closed。"""
     pinned = pack["baseline"]["phases"]["historicalPackSha256"]
-    for path in (PREVIOUS_PACK_JSON, PREVIOUS_PRECHECK_SQL):
+    required = {path.relative_to(REPO).as_posix() for path in pinned_history_paths()}
+    if set(pinned) != required:
+        raise SystemExit("历史包钉住清单不完整或多余：缺 %s 多 %s" % (sorted(required - set(pinned)), sorted(set(pinned) - required)))
+    for path in pinned_history_paths():
         name = path.relative_to(REPO).as_posix()
         if hashlib.sha256(path.read_bytes()).hexdigest() != pinned.get(name):
             raise SystemExit("历史包文件被改动或未钉住：%s" % name)
+
+
+def baseline_seed_parts(pack):
+    """生产形态的圣诞种子分片：按 pack.baselineSeeds 钉住的提交逐份取出，并核对份数与每份 SHA-256。
+
+    这些分片不是迁移（台账 AUXILIARY_NOT_EXECUTED），生产在 12-10 前后手工执行过；HEAD 上的分片已按之后的
+    圣诞迁移重新生成，不能代表执行这些迁移之前的状态，所以钉在 12-16 迁移之前的最后一个版本。
+    """
+    seed = pack["baselineSeeds"]["xmas"]
+    commit = resolve_commit(REPO, seed["commit"])
+    if commit != seed["commit"]:
+        raise SystemExit("圣诞种子提交必须写完整 SHA：%s" % seed["commit"])
+    names = subprocess.run(["git", "ls-tree", "--name-only", commit, seed["path"] + "/"], cwd=REPO,
+                           capture_output=True, text=True, check=True).stdout.split()
+    names = sorted(n for n in names if n.endswith(".sql"))
+    if [pathlib.PurePosixPath(n).name for n in names] != sorted(seed["partSha256"]):
+        raise SystemExit("圣诞种子分片与钉住清单不符")
+    parts = []
+    for name in names:
+        data = subprocess.run(["git", "show", "%s:%s" % (commit, name)], cwd=REPO, capture_output=True, check=True).stdout
+        if hashlib.sha256(data).hexdigest() != seed["partSha256"][pathlib.PurePosixPath(name).name]:
+            raise SystemExit("圣诞种子分片内容与钉住 SHA-256 不符：%s" % name)
+        parts.append((pathlib.PurePosixPath(name).name, data))
+    return parts
+
+
+JOB_BEAN_ANNOTATION = re.compile(
+    r'@(?:Component|Service)\s*(?:\(\s*(?:value\s*=\s*)?"([^"]+)"\s*\))?\s*(?:@[\w.]+(?:\([^)]*\))?\s*)*'
+    r'(?:public\s+)?(?:final\s+)?class\s+(\w+)')
+
+
+def job_beans(commit):
+    """构建里可作 sys_job invoke_target 的任务 bean 名（以 Task 结尾的 @Component/@Service），按名排序。"""
+    files = subprocess.run(["git", "ls-tree", "-r", "--name-only", commit], cwd=REPO, capture_output=True,
+                           text=True, check=True).stdout.split()
+    files = [f for f in files if f.endswith(".java") and "/src/main/java/" in f]
+    blob = subprocess.run(["git", "cat-file", "--batch"], cwd=REPO, capture_output=True, check=True,
+                          input="".join("%s:%s\n" % (commit, f) for f in files).encode()).stdout
+    names, offset = set(), 0
+    while offset < len(blob):
+        newline = blob.index(b"\n", offset)
+        size = int(blob[offset:newline].split()[2])
+        body = blob[newline + 1:newline + 1 + size].decode("utf-8", "replace")
+        offset = newline + 1 + size + 1
+        for match in JOB_BEAN_ANNOTATION.finditer(body):
+            name = match.group(1) or match.group(2)[0].lower() + match.group(2)[1:]
+            if name.endswith("Task"):
+                names.add(name)
+    return sorted(names)
+
+
+BEAN_BLOCKS = {"new": ("-- BEGIN GENERATED NEW BUILD JOB BEANS", "-- END GENERATED NEW BUILD JOB BEANS"),
+               "old": ("-- BEGIN GENERATED OLD BUILD JOB BEANS", "-- END GENERATED OLD BUILD JOB BEANS")}
+
+
+def render_bean_block(names):
+    return "\nUNION ALL ".join("SELECT '%s' AS bean" % n if i == 0 else "SELECT '%s'" % n for i, n in enumerate(names))
+
+
+def precheck_beans(text):
+    """从预检文本读回两段生成的 bean 清单。"""
+    out = {}
+    for key, (begin, end) in BEAN_BLOCKS.items():
+        if text.count(begin) != 1 or text.count(end) != 1:
+            raise ValueError("missing/duplicate job bean markers: %s" % key)
+        out[key] = re.findall(r"SELECT '([A-Za-z0-9_]+)'", text.split(begin)[1].split(end)[0])
+    return out
+
+
+def with_bean_blocks(text, new_names, old_names):
+    for key, names in (("new", new_names), ("old", old_names)):
+        begin, end = BEAN_BLOCKS[key]
+        before, rest = text.split(begin)
+        _, after = rest.split(end)
+        text = before + begin + "\n" + render_bean_block(names) + "\n" + end + after
+    return text
 
 
 def release_set(pack):
@@ -396,15 +494,20 @@ def release_set(pack):
                   for c in items]
 
 
-EXECUTION_ROUNDS = ("A_PRE_DEPLOY_REQUIRED", "B_PRE_DEPLOY", "C_OWNER_GATED_DATA")
+EXECUTION_ROUNDS = ("A_PRE_DEPLOY_REQUIRED", "B_PRE_DEPLOY", "C_OWNER_GATED_DATA", "D_POST_DEPLOY")
+# 新代码上线发生在 C 与 D 之间；D 只放 POST_DEPLOY 项（sys_job 行：旧 jar 没有这个 bean 时全部定时任务停摆）。
+DEPLOY_BETWEEN = ("C_OWNER_GATED_DATA", "D_POST_DEPLOY")
 
 
 def execution_rounds(items):
-    """Owner order: PRE_DEPLOY_REQUIRED (plus in-set prerequisites) first, other pre-deploy next, data last.
+    """Owner order: PRE_DEPLOY_REQUIRED (plus in-set prerequisites) first, other pre-deploy next, data, then
+    (after the new code is up) POST_DEPLOY. DO_NOT_RUN items are never scheduled.
 
-    Each round keeps step order; the result must still respect every declared in-set dependency.
+    Each round keeps step order; the result must respect every declared in-set dependency, never depend on a
+    DO_NOT_RUN item, and keep every runImmediatelyAfter pair adjacent.
     """
     by_id = {m["migrationId"]: m for m in items}
+    never = {m["migrationId"] for m in items if m["phase"] == "DO_NOT_RUN"}
     first = set()
     pending = [m["migrationId"] for m in items if m["phase"] == "PRE_DEPLOY_REQUIRED"]
     while pending:
@@ -414,18 +517,32 @@ def execution_rounds(items):
             pending.extend(d for d in by_id[migration_id]["dependsOn"] if d in by_id)
     rounds = {name: [] for name in EXECUTION_ROUNDS}
     for m in sorted(items, key=lambda m: m["step"]):
-        if m["migrationId"] in first:
+        if m["migrationId"] in never:
+            continue
+        if m["phase"] == "POST_DEPLOY":
+            if m["migrationId"] in first:
+                raise ValueError("post-deploy migration is a prerequisite of a pre-deploy one: %s" % m["migrationId"])
+            rounds["D_POST_DEPLOY"].append(m["migrationId"])
+        elif m["migrationId"] in first:
             rounds["A_PRE_DEPLOY_REQUIRED"].append(m["migrationId"])
         elif m["phase"] == "OWNER_GATED_DATA":
             rounds["C_OWNER_GATED_DATA"].append(m["migrationId"])
         else:
             rounds["B_PRE_DEPLOY"].append(m["migrationId"])
+    flat = [i for name in EXECUTION_ROUNDS for i in rounds[name]]
     seen = set()
-    for migration_id in [i for name in EXECUTION_ROUNDS for i in rounds[name]]:
+    for migration_id in flat:
+        if any(d in never for d in by_id[migration_id]["dependsOn"]):
+            raise ValueError("executed migration depends on a DO_NOT_RUN one: %s" % migration_id)
         missing = [d for d in by_id[migration_id]["dependsOn"] if d in by_id and d not in seen]
         if missing:
             raise ValueError("execution rounds break dependency: %s needs %s" % (migration_id, missing))
         seen.add(migration_id)
+    for m in items:
+        anchor = m.get("runImmediatelyAfter")
+        if anchor and (anchor not in flat or m["migrationId"] not in flat
+                       or flat.index(m["migrationId"]) != flat.index(anchor) + 1):
+            raise ValueError("%s must run directly after %s" % (m["migrationId"], anchor))
     return rounds
 
 
@@ -509,8 +626,31 @@ REPLACED_UNAPPLIED = {
 }
 
 
+# 本包（12-22）：已审阅、只能按序跑一次的迁移。直接重跑要么在自身断言处拒绝，要么把已上线的旧文字写回
+# （圣诞文字链的绝对值覆写）；第二遍只在新鲜预检为 APPLIED 时跳过，直接重跑的后果由探针按 pack.directRerun 回读。
+RELEASE_SINGLE_APPLY = frozenset({
+    "20261216_xmas_shanghai_route",
+    "20261217_xmas_sh_ch1_nocoord",
+    "20261218_xmas_sh_area",
+    "20261218_xmas_areas",
+    "20261218_xmas_sh_yuyuan",
+    "20261218_xmas_city_ticket",
+    "20261218_xmas_short_subtitle",
+    "20261218_xmas_draw_xhs",
+    "20261222_k1_club_directory_roster_indexes",
+})
+
+# 本包（12-22）：永不执行的迁移 -> 取代者。仓库没有通用的「已替代」机制；旧文件不改不删（AGENTS.md），
+# 发布包在这里把它排除出执行轮次与两遍执行，预检恒判 DO_NOT_RUN（见 #482）。
+DO_NOT_RUN = {"content_i18n_20261209": "content_i18n_preset_tables_20261222"}
+
+
 def replaced_action(item):
     """Replaced migrations are never executed in either pass; the pack must say so explicitly."""
+    if item["migrationId"] in DO_NOT_RUN:
+        if item.get("rerunPolicy") != "DO_NOT_RUN" or item.get("phase") != "DO_NOT_RUN":
+            raise ValueError("do-not-run migration without DO_NOT_RUN policy and phase: %s" % item["migrationId"])
+        return "SKIP_DO_NOT_RUN"
     if item["migrationId"] not in REPLACED_UNAPPLIED:
         return None
     if item.get("rerunPolicy") != "REPLACED_UNAPPLIED":
@@ -524,7 +664,7 @@ def rerun_action(item, status):
     replaced = replaced_action(item)
     if replaced:
         return replaced
-    if item["migrationId"] in SINGLE_APPLY:
+    if item["migrationId"] in SINGLE_APPLY | RELEASE_SINGLE_APPLY:
         if policy != "PRECHECK_SKIP_APPLIED" or status != "APPLIED":
             raise ValueError("single-apply rerun refused: %s policy=%s, status=%s"
                              % (item["migrationId"], policy, status))
@@ -554,6 +694,8 @@ def render_pack_inventory(pack):
 
     source = pack["generatedFor"]
     items = pack["migrations"]
+    rounds = execution_rounds(items)
+    run_no = {i: n for n, i in enumerate([i for name in EXECUTION_ROUNDS for i in rounds[name]], 1)}
     lines = [
         "## 0 来源与覆盖范围",
         "",
@@ -565,11 +707,25 @@ def render_pack_inventory(pack):
         "| 依赖台账 SHA-256 | `%s` |" % source["dependencySha256"],
         "| 发布集 | %d 项；新增 %d、修改 %d、删除 0 |" %
         (len(items), sum(m["change"] == "ADDED" for m in items), sum(m["change"] == "MODIFIED" for m in items)),
-        "| 生产执行状态 | **UNKNOWN**（每一项均未知） |",
+        "| 生产执行状态 | **UNKNOWN**（每一项均未知；以只读预检为准） |",
         "",
-        "## 1 有序迁移清单",
+        "## 1 执行顺序（run = 实际执行序；新代码上线在 C 轮与 D 轮之间）",
         "",
-        "order 是源提交全量迁移的拓扑位置；只按 step 从小到大逐项执行。",
+        "| run | 轮次 | migrationId | phase |",
+        "|---|---|---|---|",
+    ]
+    for name in EXECUTION_ROUNDS:
+        for migration_id in rounds[name]:
+            item = next(m for m in items if m["migrationId"] == migration_id)
+            lines.append("| %d | %s | `%s` | %s |" % (run_no[migration_id], name, migration_id, item["phase"]))
+            if name == DEPLOY_BETWEEN[0] and migration_id == rounds[name][-1]:
+                lines.append("| — | **部署新代码** | — | — |")
+    for m in items:
+        if m["phase"] == "DO_NOT_RUN":
+            lines.append("| ✗ | 永不执行 | `%s` | DO_NOT_RUN（取代者 `%s`） |" % (m["migrationId"], DO_NOT_RUN[m["migrationId"]]))
+    lines += [
+        "",
+        "## 2 有序迁移清单（step = 台账拓扑序；order = 源提交全量迁移中的位置）",
         "",
         "| step | order | 文件 | 变更 | SHA-256 | dependsOn | phase |",
         "|---|---|---|---|---|---|---|",
@@ -578,42 +734,81 @@ def render_pack_inventory(pack):
         lines.append("| %d | %d | `%s` | %s | `%s` | %s | %s |" %
                      (m["step"], m["order"], m["path"], m["change"], m["sha256"],
                       ", ".join(m["dependsOn"]) or "—", m["phase"]))
-    lines += ["", "### 1.1 变更、守卫与风险", "",
-              "| step | migrationId | 变更 | 幂等/拒绝约定 | 锁与体量风险 |",
+    lines += ["", "### 2.1 变更、可否重跑、锁与体量", "",
+              "| step | migrationId | 变更 | 可否重跑 | 锁与体量风险 |",
               "|---|---|---|---|---|"]
     for m in items:
         lines.append("| %d | `%s` | %s | %s | %s |" %
                      (m["step"], m["migrationId"], cell(m["changes"]),
                       cell(m["idempotencyGuard"]), cell(m["lockRisk"])))
-    lines += ["", "### 1.2 演练状态契约与执行后只读回读", "",
-              "expectedAtBaseline 只指仓库重建的合成库，不是生产当前状态；DATA_PREVIEW 不证明数据已完成。",
-              "",
-              "| step | migrationId | 合成基线 | 首次执行后 | 重入策略 | SELECT-only 回读 |",
-              "|---|---|---|---|---|---|"]
+    lines += ["", "### 2.2 旧代码 / 新代码与顺序证据", "",
+              "| step | migrationId | 旧代码（fa8a9d00）在执行后 | 新代码在执行前 |",
+              "|---|---|---|---|"]
     for m in items:
-        lines.append("| %d | `%s` | %s | %s | %s | %s |" %
+        lines.append("| %d | `%s` | %s | %s |" % (m["step"], m["migrationId"], cell(m["oldCode"]), cell(m["newCode"])))
+    gated = [m for m in items if m.get("personConfirms")]
+    if gated:
+        lines += ["", "### 2.3 需要人确认的数据（价格 / 主题 / 圣诞路线）", "",
+                  "| step | migrationId | 人要确认什么 | 圣诞后（12-25 之后）再跑会怎样 |", "|---|---|---|---|"]
+        for m in gated:
+            lines.append("| %d | `%s` | %s | %s |" % (m["step"], m["migrationId"], cell(m["personConfirms"]),
+                                                    cell(m.get("afterChristmas", "—"))))
+    lines += ["", "### 2.4 回退", "", "| step | migrationId | 回退 |", "|---|---|---|"]
+    for m in items:
+        lines.append("| %d | `%s` | %s |" % (m["step"], m["migrationId"], cell(m["undo"])))
+    lines += ["", "### 2.5 演练状态契约与执行后只读回读", "",
+              "expectedAtBaseline 只指仓库重建的合成库，不是生产当前状态。",
+              "",
+              "| step | migrationId | 合成基线 | 首次执行后 | 重入策略 | 直接重跑 | SELECT-only 回读 |",
+              "|---|---|---|---|---|---|---|"]
+    for m in items:
+        lines.append("| %d | `%s` | %s | %s | %s | %s | %s |" %
                      (m["step"], m["migrationId"], m["expectedAtBaseline"],
-                      ", ".join(m["expectedAfterApply"]), m.get("rerunPolicy", "EXECUTE"),
+                      ", ".join(m["expectedAfterApply"]), m.get("rerunPolicy", "EXECUTE"), m.get("directRerun", "—"),
                       "<br>".join("`%s`" % cell(q) for q in m["verifySelectOnly"])))
     return "\n".join(lines) + "\n"
 
 
-def refreshed_items(pack, computed):
+SCAFFOLD_PHASE = "UNREVIEWED"
+
+
+def scaffold_item(m):
+    """新迁移的占位项：phase=UNREVIEWED，静态契约测试必红，直到有人填完并改成真实 phase。"""
+    todo = "TODO(review): " + m["path"]
+    return {**m, "phase": SCAFFOLD_PHASE, "changes": todo, "idempotencyGuard": todo, "lockRisk": todo,
+            "oldCode": todo, "newCode": todo, "undo": todo, "verifySelectOnly": [], "expectedAtBaseline": "NEEDED",
+            "expectedAfterApply": ["APPLIED"]}
+
+
+def scaffold_classifier(m):
+    return ("SELECT %d AS exec_order, '%s' AS migration_id,\n  'UNREVIEWED' AS status,\n"
+            "  'TODO(review): write the read-only classifier for %s' AS detail\nFROM DUAL" % (m["order"], m["migrationId"], m["path"]))
+
+
+def refreshed_items(pack, computed, scaffold=False):
     """Unknown/removed entries need review; regeneration cannot silently invent or erase contracts."""
     reviewed = {m["migrationId"]: m for m in pack["migrations"]}
     actual = {m["migrationId"] for m in computed}
     if len(reviewed) != len(pack["migrations"]) or len(actual) != len(computed):
         raise ValueError("duplicate migration metadata")
-    if set(reviewed) != actual:
+    if set(reviewed) - actual or (set(reviewed) != actual and not scaffold):
         raise ValueError("review metadata and precheck before refresh: missing=%s extra=%s" %
                          (sorted(actual - set(reviewed)), sorted(set(reviewed) - actual)))
-    return [{**reviewed[m["migrationId"]], **m, "step": step}
+    return [{**(reviewed.get(m["migrationId"]) or scaffold_item(m)), **m, "step": step}
             for step, m in enumerate(computed, 1)]
 
 
-def refresh_pack(pack, diff, computed):
-    """Refresh only generated identity/order/hash fields, classifier order, and Markdown tables."""
-    items = refreshed_items(pack, computed)
+CLASSIFIER_END = "\n) release_classified\nORDER BY exec_order;"
+
+
+def refresh_pack(pack, diff, computed, scaffold=False):
+    """Refresh only generated identity/order/hash fields, classifier order, job bean lists and Markdown tables.
+
+    scaffold=True also adds UNREVIEWED placeholder entries (pack + precheck) for migrations that are new since
+    the last refresh; the static contract test stays red until a person fills them in.
+    """
+    known = {m["migrationId"] for m in pack["migrations"]}
+    items = refreshed_items(pack, computed, scaffold)
     for m in items:
         if hashlib.sha256((REPO / m["path"]).read_bytes()).hexdigest() != m["sha256"]:
             raise ValueError("working SQL differs from committed source: %s" % m["path"])
@@ -622,7 +817,7 @@ def refresh_pack(pack, diff, computed):
     if first is None:
         raise ValueError("missing main precheck classifier")
     start = first.start()
-    end = precheck.index("\nORDER BY exec_order;", start)
+    end = precheck.index(CLASSIFIER_END, start)
     blocks = re.split(r"\nUNION ALL\n(?=SELECT \d+ AS exec_order,)", precheck[start:end])
     classified = {}
     for block in blocks:
@@ -630,16 +825,20 @@ def refresh_pack(pack, diff, computed):
         if migration_id in classified:
             raise ValueError("duplicate precheck classifier: %s" % migration_id)
         classified[migration_id] = block
+    for m in items:
+        if m["migrationId"] not in known:
+            classified.setdefault(m["migrationId"], scaffold_classifier(m))
     if set(classified) != {m["migrationId"] for m in items}:
         raise ValueError("review precheck coverage before refresh")
     ordered = [re.sub(r"^SELECT \d+ AS exec_order", "SELECT %d AS exec_order" % m["order"],
                       classified[m["migrationId"]], count=1) for m in items]
     precheck = precheck[:start] + "\nUNION ALL\n".join(ordered) + precheck[end:]
+    source = diff["head"]
+    precheck = with_bean_blocks(precheck, job_beans(source), job_beans(pack["baseline"]["commit"]))
 
     def git_bytes(*args):
         return subprocess.run(["git", *args], cwd=REPO, capture_output=True, check=True).stdout
 
-    source = diff["head"]
     pack = {**pack, "migrations": items,
             "generatedFor": {**pack["generatedFor"], "masterCommit": source,
                              "sourceTree": git_bytes("rev-parse", source + "^{tree}").decode().strip(),
@@ -648,19 +847,27 @@ def refresh_pack(pack, diff, computed):
                                  "show", source + ":ci/migration-dependencies.json")).hexdigest()},
             "ordering": {**pack["ordering"], "orderField":
                          "order = 该迁移在源提交全量 %d 个迁移拓扑序中的位置；发布集内按 step 顺序执行" %
-                         diff["headMigrationCount"]}}
+                         diff["headMigrationCount"]},
+            "separateApproval": [{**x, "sha256": hashlib.sha256((REPO / x["path"]).read_bytes()).hexdigest()}
+                                 if x.get("path") else x for x in pack.get("separateApproval", [])],
+            "readOnlyLooks": [{**x, "sha256": hashlib.sha256((REPO / x["path"]).read_bytes()).hexdigest()}
+                              for x in pack.get("readOnlyLooks", [])]}
     doc_path = PACK_DIR / "release-migration-pack.md"
     doc = doc_path.read_text(encoding="utf-8")
     if doc.count(GENERATED_BEGIN) != 1 or doc.count(GENERATED_END) != 1:
         raise ValueError("missing/duplicate generated inventory markers")
     before, rest = doc.split(GENERATED_BEGIN)
     _, after = rest.split(GENERATED_END)
-    doc = before + GENERATED_BEGIN + "\n" + render_pack_inventory(pack) + GENERATED_END + after
+    scaffolded = [m["migrationId"] for m in items if m["phase"] == SCAFFOLD_PHASE]
+    if not scaffolded:
+        doc = before + GENERATED_BEGIN + "\n" + render_pack_inventory(pack) + GENERATED_END + after
     # Validate every input before writing any of the three artifacts.
     PACK_JSON.write_text(json.dumps(pack, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     PRECHECK_SQL.write_text(precheck, encoding="utf-8")
     doc_path.write_text(doc, encoding="utf-8")
     print("Refreshed %d reviewed migrations from %s (production UNKNOWN)" % (len(items), source))
+    if scaffolded:
+        print("UNREVIEWED placeholders added (fill them in, then run --refresh-pack again): %s" % ", ".join(scaffolded))
 
 
 def schema_fingerprint(cur):
@@ -721,22 +928,53 @@ def known_deltas(item):
     return deltas
 
 
-def run_precheck(cur, path=None):
-    """执行只读预检；返回 {migration_id: status}。预检文件里出现任何非 SELECT 语句直接拒绝。"""
-    statuses = {}
-    for statement in split_statements((path or PRECHECK_SQL).read_text(encoding="utf-8")):
-        sql = executable_statement(statement).strip().rstrip(";")
-        if not sql:
+READ_ONLY_OPEN = "START TRANSACTION READ ONLY"
+READ_ONLY_CLOSE = "ROLLBACK"
+
+
+def precheck_statements(text):
+    """预检语句 → [(校验用视图, 执行用原文)]。
+
+    校验用视图来自 ci/sql_splitter（剥掉注释，与门禁同一套规则）；执行用原文保留 /*+ MAX_EXECUTION_TIME */ 提示。
+    原文按「行尾分号」切分，两种切法的条数与逐条视图必须一致，否则拒绝（防止注释或引号把语句切歪）。
+    只允许：可选的首句 START TRANSACTION READ ONLY、末句 ROLLBACK，其余全部是 SELECT / WITH。
+    """
+    views = [executable_statement(s).strip().rstrip(";") for s in split_statements(text)]
+    views = [v for v in views if v]
+    code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("--"))
+    raws = [r.strip() for r in re.split(r";[ \t]*(?:\n|\Z)", code) if r.strip()]
+    def same(raw, view):
+        parsed = executable_statement(split_statements(raw + ";")[0]).strip().rstrip(";")
+        return " ".join(parsed.split()) == " ".join(view.split())
+    if len(raws) != len(views) or not all(same(r, v) for r, v in zip(raws, views)):
+        raise SystemExit("预检脚本切分不一致（行尾分号规则），拒绝执行")
+    for index, view in enumerate(views):
+        upper = view.upper()
+        if upper == READ_ONLY_OPEN and index == 0 or upper == READ_ONLY_CLOSE and index == len(views) - 1:
             continue
-        if not sql.lstrip("(").upper().startswith(("SELECT", "WITH")):
-            raise SystemExit("预检脚本含非 SELECT 语句，拒绝执行：%s" % sql.splitlines()[0][:80])
-        cur.execute(sql)
+        if not view.lstrip("(").upper().startswith(("SELECT", "WITH")):
+            raise SystemExit("预检脚本含非 SELECT 语句，拒绝执行：%s" % view.splitlines()[0][:80])
+    if (views[0].upper() == READ_ONLY_OPEN) != (views[-1].upper() == READ_ONLY_CLOSE):
+        raise SystemExit("预检脚本的只读事务必须成对：首句 START TRANSACTION READ ONLY，末句 ROLLBACK")
+    return list(zip(views, raws))
+
+
+def run_precheck(cur, path=None, results=None):
+    """执行只读预检；返回 {migration_id: status}。预检文件里出现任何非 SELECT 语句直接拒绝。
+
+    results 给出时，按语句序记录每条非分类查询的 (列名, 行)，供 (b) 段回读。
+    """
+    statuses = {}
+    for index, (view, raw) in enumerate(precheck_statements((path or PRECHECK_SQL).read_text(encoding="utf-8"))):
+        cur.execute(raw)
         names = [d[0] for d in cur.description or ()]
-        rows = cur.fetchall()
+        rows = cur.fetchall() if cur.description else ()
         if "migration_id" in names and "status" in names:
             mi, si = names.index("migration_id"), names.index("status")
             for row in rows:
                 statuses[row[mi]] = row[si]
+        elif results is not None and names:
+            results.append((names, [list(r) for r in rows]))
     return statuses
 
 
@@ -750,12 +988,13 @@ def main():
     inventory = ap.add_mutually_exclusive_group()
     inventory.add_argument("--inventory", action="store_true", help="只打印发布集清单（不连库）")
     inventory.add_argument("--refresh-pack", action="store_true", help="从已提交 HEAD 刷新已审元数据/预检顺序/文档；不连库")
+    ap.add_argument("--scaffold-new", action="store_true", help="与 --refresh-pack 合用：为新迁移写 UNREVIEWED 占位项")
     a = ap.parse_args()
 
     pack = json.loads(PACK_JSON.read_text(encoding="utf-8"))
     diff, computed = release_set(pack)
     if a.refresh_pack:
-        refresh_pack(pack, diff, computed)
+        refresh_pack(pack, diff, computed, scaffold=a.scaffold_new)
         return 0
     if a.inventory:
         print(json.dumps({"base": diff["base"], "head": diff["head"], "migrations": computed},
