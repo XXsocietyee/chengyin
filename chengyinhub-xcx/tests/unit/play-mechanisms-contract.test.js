@@ -31,7 +31,7 @@ function locationHandler(source, node, questArrival = false, ready = false, once
 }
 
 function checkArrivalAccuracy(source, once = onceSrc) {
-  for (const accuracy of [0, 80, 80.1, undefined, null, '', NaN, -1, '30']) {
+  for (const accuracy of [0, 80, 200, 200.1, undefined, null, '', NaN, -1, '30']) {
     for (const vm of [0, 5]) for (const advanced of [false, true]) for (const quest of [false, true]) {
       const node = { nodeId: 12, lat: 31, lng: 121, vm, hasAdvanced: advanced, done: false };
       const { page, arrivals } = locationHandler(source, node, quest, false, once);
@@ -82,10 +82,12 @@ function checkAudioRegistration(source) {
   }
 }
 
-test('精度阈值 80m:>80 不足,=80/缺失/非法放行', () => {
-  assert.equal(A.MAX_ACCURACY_M, 80);
-  assert.equal(A.isLowAccuracy(80.1), true);
-  assert.equal(A.isLowAccuracy(80), false);
+test('精度阈值与服务端开局闸同口径 200m(r17 L23 c7-P2-4):>200 不足,=200/缺失/非法放行', () => {
+  assert.equal(A.MAX_ACCURACY_M, 200);
+  assert.equal(A.MAX_ACCURACY_M, require('../../pages/play/utils/arrival-radius.js').START.maxAccuracyMeters);
+  assert.equal(A.isLowAccuracy(200.1), true);
+  assert.equal(A.isLowAccuracy(200), false);
+  assert.equal(A.isLowAccuracy(120), false, '室内 80–200m 精度不再算不足');
   for (const v of [undefined, null, '', NaN, -1, '90']) assert.equal(A.isLowAccuracy(v), false);
   assert.equal(A.accuracyOf({ accuracy: 12 }), 12);
   assert.equal(A.accuracyOf({}), undefined);
@@ -96,10 +98,10 @@ test('精度阈值 80m:>80 不足,=80/缺失/非法放行', () => {
   assert.equal(A.LOW_ACCURACY_HINT, '定位精度不足 · 可扫码完成');
 });
 
-test('O-01 删空精度放行:靠近点亮只在精度已知且 ≤80m 时出,且不自动到达(缺失/非法后端必拒 ARRIVE_ACCURACY_MISSING/INVALID)', () => {
+test('O-01 删空精度放行:靠近点亮只在精度已知且 ≤200m 时出,且不自动到达(缺失/非法后端必拒 ARRIVE_ACCURACY_MISSING/INVALID)', () => {
   assert.equal(A.canAutoArrive(0), true);
-  assert.equal(A.canAutoArrive(80), true);
-  assert.equal(A.canAutoArrive(80.1), false);
+  assert.equal(A.canAutoArrive(200), true);
+  assert.equal(A.canAutoArrive(200.1), false);
   for (const v of [undefined, null, '', NaN, -1, '30']) assert.equal(A.canAutoArrive(v), false, String(v));
   checkArrivalAccuracy(src);
   assert.throws(() => checkArrivalAccuracy(src, onceSrc.replace(' || !playAccuracy.canAutoArrive(loc.accuracy)', '')),

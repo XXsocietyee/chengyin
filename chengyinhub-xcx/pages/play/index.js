@@ -54,6 +54,7 @@ const storyNarration = require('./utils/story-narration.js'); const tiltKit = re
 const walkingSync = require('./utils/walking-sync.js');     // Wave2: 步行同步走廊叙事 + 静音键穿透 + 闪避压低
 const { cooldownSecondsFor } = require('./utils/mistake-cooldown.js'); // Wave2: 错答分级微冷却
 const { refusalState } = require('./utils/business-refusal.js'); // F4 P0-1: 业务拒绝走整屏状态,不画答错
+const { unknownCopy } = require('./utils/play-unknown-copy.js'); // r17 L23 c7-P2-1: 结果确认中的统一文案
 // 配乐音量:平时 / 旁白在讲时(压低一档,旁白听得清,音乐不断)
 const BGM_VOLUME = { theme: 0.25, station: 0.35 };
 // 旁白压低照原型 walk.js:.55→.3,0.4s
@@ -429,7 +430,7 @@ const themeTrade = require('./utils/theme-trade.js');
 const themePlans = require('./utils/theme-plans.js');
 const playerOps = require('./utils/theme-player-ops.js');
 const { loadStoryFont, handPara } = require('./utils/story-font.js'); const { storyFontUrl: STORY_FONT_URL } = require('../../utils/config.js');
-const flowWalk = require('./utils/flow-walk.js'); /* xfer FLOW:边走边听 / 罗盘针 / 地图这一段 / 出发前读数 */ const playOverlays = require('./utils/play-hud-overlays.js'); const playTopbar = require('./utils/play-topbar.js'); const locOnce = require('./utils/play-location-once.js'); const { connectionFailure } = require('./utils/play-net-fail.js'); const playLook = require('./utils/play-look.js'); const playFly = require('./utils/play-fly.js'); /* parity2 出发前 + 开场路线飞越 */ const RM = require('./utils/reading-motion.js'); const motionK = () => { let k = 1; try { k = Number(getApp().globalData.motionScale); } catch (e) {} return k > 0 && k <= 50 ? k : 1; };   /* 慢放钩子(MOTION-POP 车道),线上恒为 1 */ const stageEvents = require('./utils/stage-events.js'); const { perkOnlyOf } = require('./utils/perk-only.js'); const runStartMode = require('./utils/run-start-mode.js'); const evidenceKit = require('./utils/evidence-cards.js'); /* 故事流顶栏:罗盘⇄地图、背包、案件册、各站奖励 */
+const flowWalk = require('./utils/flow-walk.js'); /* xfer FLOW:边走边听 / 罗盘针 / 地图这一段 / 出发前读数 */ const playOverlays = require('./utils/play-hud-overlays.js'); const playTopbar = require('./utils/play-topbar.js'); const locOnce = require('./utils/play-location-once.js'); const locHealth = require('./utils/play-location-health.js'); /* r17 L23 c7-P2-3 定位中途失效 */ const { connectionFailure } = require('./utils/play-net-fail.js'); const playLook = require('./utils/play-look.js'); const playFly = require('./utils/play-fly.js'); /* parity2 出发前 + 开场路线飞越 */ const RM = require('./utils/reading-motion.js'); const motionK = () => { let k = 1; try { k = Number(getApp().globalData.motionScale); } catch (e) {} return k > 0 && k <= 50 ? k : 1; };   /* 慢放钩子(MOTION-POP 车道),线上恒为 1 */ const stageEvents = require('./utils/stage-events.js'); const { perkOnlyOf } = require('./utils/perk-only.js'); const runStartMode = require('./utils/run-start-mode.js'); const evidenceKit = require('./utils/evidence-cards.js'); /* 故事流顶栏:罗盘⇄地图、背包、案件册、各站奖励 */
 const feStoryGate = require('./utils/fe-story-gate.js'); const feVisit = require('./utils/fe-story-visit.js'); // 自由探索:只读已到访地点的章节
 const { recordPressOrigin } = require('../../components/proto-pop/origin.js'); const chapterVideo = require('./chapter-video.js'); const packDetail = require('./utils/pack-detail.js'); const packTearSky = require('./utils/pack-tear-sky.js'); const menuOpen = require('./utils/menu-open.js'); const castPlay = require('./utils/cast-play.js'); const storyContinuous = require('./utils/story-continuous.js'); /* STORY-FLOW 1211 连续故事 */ /* 角色 Cast v1:页边名字 / 起名 / 人物表 / 角色卡 / 行内选项 */
 Page({
@@ -470,7 +471,7 @@ Page({
   ...themeTrade.methods(req),
   ...themePlans.methods(req),
   ...playerOps.methods(req),
-  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...storySky.methods, ...packTearSky.methods({ maxPx: TEAR_MAX_PX, donePct: TEAR_DONE_PCT, snap: TEAR_SNAP }), ...playLook.methods(), ...playFly.methods(), ...stageEvents.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
+  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...storySky.methods, ...packTearSky.methods({ maxPx: TEAR_MAX_PX, donePct: TEAR_DONE_PCT, snap: TEAR_SNAP }), ...playLook.methods(), ...playFly.methods(), ...stageEvents.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...locHealth.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
   _routeState: normalizeRouteState(null),
 
   data: {
@@ -949,9 +950,18 @@ Page({
     Object.defineProperty(body, '_expectedSessionId', { value: String((this._routeState || {}).sessionId || '') });
     return body;
   },
-  _withThoughtSync(write, isCurrent) {
+  _withThoughtSync(rawWrite, isCurrent) {
     const current = () => typeof isCurrent !== 'function' || isCurrent();
     if (!current()) return Promise.resolve({ obsolete: true });
+    // r17 L23 c7-P2-7:建请求体时同步写存储,存储满会同步抛错;原来异常逃出 arrive(),.finally 没挂上,
+    // _arrivalWriteInFlight 永远是 true,「我已到达」点了没反应。这里接住:请求根本没发,提示原因,按作废收尾。
+    const write = () => {
+      try { return write.raw(); } catch (error) {
+        cyToast((error && /存储/.test(error.message || '')) ? error.message : '手机存储空间不足，请清理后再试');
+        return Promise.resolve({ obsolete: true, storageFull: true });
+      }
+    };
+    write.raw = rawWrite;
     if (this.data.isPreview || this.data.isMock
         || (!this._thoughtSyncPending && !(this._routeState && this._routeState.thoughtCount > 0) && !(this.data.themeBag || {}).stepEggs)) return write();
     const pendingClaim = this._thoughtSyncPending || Promise.resolve(true);
@@ -1254,12 +1264,17 @@ Page({
   /** 行程结束的唯一收尾口(通关/退出/离开页面都走它),幂等 */
   _stopTracking() {
     this._playLocationEpoch = (this._playLocationEpoch || 0) + 1;
+    if (this._locationRequesting && this._locPrimerEpoch != null) {   // r17 L23 c7-P2-6:说明弹窗还开着就被切走,放开「只问一次」,提示别停在「正在请求定位…」
+      this._locAsked = false;
+      if (this.data && this.data.gpsHint === '正在请求定位…') this.setData({ gpsHint: '开始后可开启定位，也可扫码到达' });
+    }
     this._locationRequesting = false;
     this._watching = false;
     if (this._playLocationHandler) {
       try { wx.offLocationChange(this._playLocationHandler); } catch (e) {}
       this._playLocationHandler = null;
     }
+    if (typeof this._stopLocationHealth === 'function') this._stopLocationHealth();
     const release = this._releasePlayTracking;
     this._releasePlayTracking = null;
     this._playTrackingKey = null;
@@ -5899,12 +5914,16 @@ Page({
     };
     this._locationRequesting = true;
     this.setData({ gpsHint: '正在请求定位…' });
+    this._locPrimerEpoch = epoch;   // r17 L23 c7-P2-6:说明弹窗开着时切后台,回来点「开启定位」不能没反应
     cyModal.show({
       title: '开启定位',
       content: this._locAsk().content,   // N3 一句理由;12-14 圣诞颂歌不提第一站、不扫码
       confirmText: '开启定位',
       cancelText: this._locAsk().cancel,
       success(result) {
+        const stalePrimer = that._locPrimerEpoch === epoch && epoch !== that._playLocationEpoch;
+        if (that._locPrimerEpoch === epoch) that._locPrimerEpoch = null;
+        if (stalePrimer && result && result.confirm && !that._themeHidden && !that._playDisposed && sessionKey === that._sessionKey()) { that._relocateSilently(); return; }
         if (!current()) return;
         if (!result.confirm) {
           unavailable('定位未开启 · 可扫码完成到达');
@@ -5936,10 +5955,11 @@ Page({
   },
   /** 定位精度提示:只在「不足/恢复」翻转时 setData,不随每次定位回调刷新 */
   _noteLocAccuracy(accuracy) {
-    const low = playAccuracy.isLowAccuracy(accuracy);
+    // r17 L23 c7-P2-4:开局后不再提示精度;路线没有站点码就不写「可扫码」
+    const ctx = { startNeeded: this._startLocationNeeded(), hasCodes: this._hasStationCodes(), mode: this.data.mode };
+    const low = playAccuracy.isLowAccuracy(accuracy) && ctx.startNeeded;
     if (low === !!this.data.gpsLowAcc) return;
-    if (low) this.setData({ gpsLowAcc: true, gpsHint: playAccuracy.LOW_ACCURACY_HINT });
-    else this.setData({ gpsLowAcc: false, gpsHint: Number(this.data.mode) === 1 ? '定位已开启 · 仅开局核验，后续各站无需定位' : '定位已开启' });
+    this.setData({ gpsLowAcc: low, gpsHint: playAccuracy.accuracyHint(low, ctx) });
   },
   /* 第九轮 m2 第 1 项:我走过的路(亮线 + 光晕),只在地图露出、页面在前台时推给地图 */
   _playTrail() {
@@ -6081,6 +6101,7 @@ Page({
           try { wx.offLocationChange(that._playLocationHandler); } catch (e) {}
           that._playLocationHandler = null;
         }
+        if (typeof that._stopLocationHealth === 'function') that._stopLocationHealth();
       }
       bgTracker.release(trackingKey);
     };
@@ -6104,6 +6125,7 @@ Page({
         that._playLocationHandler = (loc) => {
           if (!current() || !that._watching) { release(); return; }
           that._loc = arrivalReading.stamp({ longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy });
+          if (typeof that._onLocationAlive === 'function') that._onLocationAlive();
           that._noteLocAccuracy(loc.accuracy);
           if (typeof that._noteMyTrail === 'function') that._noteMyTrail(loc);
           if (typeof that._onWalkingLocation === 'function') that._onWalkingLocation(loc);
@@ -6130,7 +6152,7 @@ Page({
           }
           that._updateNear();   // routes16 五轮:50 米「我已到达」点亮抽成 _updateNear,一次性取位(首次读数 / 重新定位 / 开局重取)也调
         };
-        wx.onLocationChange(that._playLocationHandler);
+        wx.onLocationChange(that._playLocationHandler); that._startLocationHealth();   // r17 L23 c7-P2-3:失效回调 + 60 秒看门狗
         if (typeof that._startTeamTrail === 'function') that._startTeamTrail();
       }
     });
@@ -6978,7 +7000,7 @@ Page({
           if (guard && guard.appealable && guard.appealBizType === 'play_arrive_guard') {
             try { that._ensureGuardAppeal().reference(guard); } catch (error) { that.diegetic(error.message); }
           }
-          if (playAccuracy.isLowAccuracyMsg(r.msg)) that.setData({ gpsLowAcc: true, gpsHint: playAccuracy.LOW_ACCURACY_HINT });
+          if (playAccuracy.isLowAccuracyMsg(r.msg)) that.setData({ gpsLowAcc: true, gpsHint: playAccuracy.accuracyHint(true, { startNeeded: true, hasCodes: that._hasStationCodes() }) });
           if (locOnce.isStartRefusal(r)) that._startRefusal(r.msg, () => that.onArriveTap()); else if (that._arriveRefix(r)) that.setData({ arrivalGuard: NO_GUARD, carolSheet: '' });
           else that.diegetic(r.msg || '还没到这一站附近');
           if (that._hasGenericProofFlow()) return that._readGenericProof(nodeId);
@@ -7065,10 +7087,10 @@ Page({
     cyToast(message);
   },
   /** E-B2:结果待确认时点到达/扫码不能再静默 —— 重复提示并给「核对一次」(原命令回读,不重发) */
-  _arrivalUnknownPrompt() {
+  _arrivalUnknownPrompt(lead) {
     if (this._arrivalVerifyPrompt) return;
     this._arrivalVerifyPrompt = true;
-    cyModal.show({ title: '打卡结果待确认', content: '上一次打卡还没确认。核对一次，看看有没有记上。', confirmText: '核对一次', cancelText: '知道了',
+    cyModal.show({ title: '打卡结果确认中', content: (lead ? lead + '。' : '上一次打卡还没确认。') + '核对一次，看看有没有记上。', confirmText: '核对一次', cancelText: '知道了',
       success: (result) => { this._arrivalVerifyPrompt = false; if (result && result.confirm) this.verifyArrivalWrite(); },
       fail: () => { this._arrivalVerifyPrompt = false; } });
   },
@@ -7092,7 +7114,9 @@ Page({
     this._arrivalUnknown = { kind: kind || 'arrive', nodeId, via };
     if (this._hasGenericProofFlow()) return this._readGenericProof(nodeId, '打卡结果待确认，请勿重复提交', 'arrive');
     // 结果未知这条尤其不能静默:看不见它的人只会反复点,而 beginArrivalWrite 已经把后续写拦住了。
-    cyToast((message ? message + '；' : '') + '打卡结果待确认，请重新进入后查看，暂请勿重复提交');
+    // r17 L23 / c7-P2-1:不再拼「网络异常，请重试」;出路是页内「核对一次」(原号回读),不是重新进入。
+    this._arrivalVerifyPrompt = false;
+    this._arrivalUnknownPrompt(unknownCopy('arrive', message));
   },
   recordGameNetworkFailure(message, attempt) {
     if (this._gameWriteUnknown) return;
@@ -7110,7 +7134,7 @@ Page({
   },
   recordGameHttpUnknown(message, nodeId) {
     this._gameWriteUnknown = true;
-    this._gameWriteUnknownMessage = (message ? message + '；' : '') + '提交结果待确认，请重新进入后查看，暂请勿重复提交';
+    this._gameWriteUnknownMessage = unknownCopy('game', message);
     // UNKNOWN 保留原局、动作和输入，供原号恢复使用；写入口继续冻结。
     this.setData({ gWrong: false, gNetErr: this._gameWriteUnknownMessage, gNetRetryable: false, gWriteUnknown: true });
     if (this._hasGenericProofFlow()) return this._readGenericProof(nodeId || this.data.game.nodeId, '', 'game');
@@ -7851,10 +7875,12 @@ Page({
     const payload = Object.assign({ nodeId: g.nodeId }, this._sessionParams());
     let confirmed = false;
     this.setData({ hintUnlocking: true }); // 弹窗期间即占位:连点不再叠出第二个弹窗
+    // r17 L23 c7-P2-9:上次解锁超时(积分可能已扣)时,再点不再问「确认花 N 积分」,直接核对一次;服务端按 (本人, 本站) 回放,不会二次扣分。
+    const recheck = !!(this._hintUnlockUnknown && this._hintUnlockUnknown[g.nodeId]);
     cyModal.show({
-      title: '解锁提示',
-      content: '解锁本节点提示需 ' + (g.hintCost || 0) + ' 积分，确认解锁？',
-      confirmText: '解锁',
+      title: recheck ? '核对上次解锁' : '解锁提示',
+      content: recheck ? '上次解锁没等到结果，积分可能已经扣过。核对一次不会重复扣分。' : '解锁本节点提示需 ' + (g.hintCost || 0) + ' 积分，确认解锁？',
+      confirmText: recheck ? '核对一次' : '解锁',
       cancelText: '再想想',
       success(res) {
         if (confirmed) return;
@@ -7869,6 +7895,7 @@ Page({
           success(resp) {
             if (!that._isLegacyHintCurrent(intent)) return;
             if (resp.code == '200' && resp.data) {
+              if (that._hintUnlockUnknown) delete that._hintUnlockUnknown[g.nodeId];
               that.setData({
                 'game.hint1': resp.data.hint1 || '',
                 'game.hint2': resp.data.hint2 || '',
@@ -7881,7 +7908,8 @@ Page({
           },
           fail(resp) {
             if (!that._isLegacyHintCurrent(intent)) return;
-            cyToast(app.getRequestErrorMessage(resp, '网络异常，请重试'));
+            (that._hintUnlockUnknown || (that._hintUnlockUnknown = {}))[g.nodeId] = true;
+            cyToast('网络不稳，解锁结果确认中；再点一次提示可核对，不会重复扣分');
           },
           complete() { that._finishLegacyHint(intent); }
         });
@@ -8213,7 +8241,8 @@ Page({
   /** 开局太远:不是一闪而过的 toast,而是停住的弹窗 + 「重新定位」重试(数字不断行) */
   _startRefusal(message, retry) {
     const lowAccuracy = message === START_ACCURACY_LOW_TEXT;
-    const text = lowAccuracy ? '' : keepMeasure(message || ('离起点太远，请到起点 ' + ARRIVAL_START_RADIUS_TEXT + '内再开始'));
+    // r17 L23 c7-P2-5:iOS 关了微信「精确位置」时精度是公里级,重试永远不会过 —— 说清怎么打开
+    const text = lowAccuracy ? playAccuracy.ACCURACY_LOW_ADVICE : keepMeasure(message || ('离起点太远，请到起点 ' + ARRIVAL_START_RADIUS_TEXT + '内再开始'));
     const session = this._sessionKey(), offer = this._startModesAvailable();   // CG-ALL-11:还没开局时可换替代站 / 桌面完成
     cyModal.show({ title: lowAccuracy ? START_ACCURACY_LOW_TEXT : '还没到起点', content: text, confirmText: this._playLocationDeclined ? '开启定位' : '重新定位', cancelText: offer ? '换个方式' : '知道了',
       success: (result) => {
@@ -8228,7 +8257,12 @@ Page({
             this._loc = arrivalReading.stamp(fix); this._updateNear();
             if (typeof retry === 'function') retry();
           },
-          fail: () => { cyLoading.hide(); if (this._isPlayAccountCurrent()) this._startRefusal('没有取到定位，请开启定位后重试', retry); } });
+          fail: (err) => {
+            cyLoading.hide(); if (!this._isPlayAccountCurrent()) return;
+            // r17 L23 c7-P2-5:授权被拒 / 手机定位关时同一个弹窗再开一次没用,走「怎么打开」(去设置);其余照旧重试
+            if (['denied', 'off'].includes(locOnce.failKind(err))) { this._setPendingStart(retry); this._locationGuide(err); return; }
+            this._startRefusal('没有取到定位，请开启定位后重试', retry);
+          } });
       } });
   },
   /** 本局还没开局、定位已知且离首站超过开局半径:返回提示文案(用于在出任何「成功」判定之前拦下) */

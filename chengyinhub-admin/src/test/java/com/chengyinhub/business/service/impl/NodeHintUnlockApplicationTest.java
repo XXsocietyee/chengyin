@@ -78,6 +78,8 @@ class NodeHintUnlockApplicationTest {
         balance=new AtomicLong(100);ledger=new ConcurrentHashMap<>();completion=new AtomicInteger(-1);concurrentInserts=null;
         when(members.selectUmsMemberById(7L)).thenAnswer(call -> {writable();UmsMember member=new UmsMember();member.setId(7L);member.setPoint(balance.get());return member;});
         doAnswer(call -> insert(call.getArgument(0))).when(details).insertUmsMemberPointsDetail(any());
+        when(details.selectUmsMemberPointsDetailCount(any())).thenAnswer(call -> {UmsMemberPointsDetail p=call.getArgument(0);
+            return ledger.containsKey(p.getMemberId()+":"+p.getEventType()+":"+p.getEventId())?1:0;});
         doAnswer(call -> {writable();balance.addAndGet(-call.<Integer>getArgument(1));return true;}).when(members).deductPoints(eq(7L),anyInt());
         PuzzlePlayServiceImpl target=new PuzzlePlayServiceImpl(templates,mock(PlayAttemptLogMapper.class),
                 mock(PlayerNodeProgressMapper.class),mock(UmsMemberMapper.class),nodes,access,settings,members,details);
@@ -185,10 +187,17 @@ class NodeHintUnlockApplicationTest {
         assertNotNull(application.unlockNodeHint(new NodeHintUnlockCommand(8L,401L,"500",null)).failure());
         verifyNoInteractions(members,details);assertEquals(90,balance.get());assertEquals(1,ledger.size());
     }
-    @Test void existingBalancePrecheckP2IsCharacterizedWithoutReorderingLocks() {
+    /** r17 L23 / c7-P2-9:超时重试时原流水已在,即使余额已低于单价也回放提示,不报「积分不足」、不再扣。 */
+    @Test void paidRetryReplaysBeforeBalancePrecheck() {
         result(activity(),10);balance.set(0);
-        assertEquals("积分不足",application.unlockNodeHint(activity()).failure().message());
+        assertEquals("one",result(activity(),0).hints().hint1());
         verify(details,times(1)).insertUmsMemberPointsDetail(any());verify(members,times(1)).deductPoints(7L,10);
+        verify(members,times(1)).selectUmsMemberById(7L);
+    }
+    @Test void unpaidLowBalanceStillRejected() {
+        balance.set(0);
+        assertEquals("积分不足",application.unlockNodeHint(activity()).failure().message());
+        verify(details,never()).insertUmsMemberPointsDetail(any());
     }
     @Test void insertFailurePropagatesAndNoMemberDebitOccurs() {
         doThrow(new IllegalStateException("fixture insert failed")).when(details).insertUmsMemberPointsDetail(any());

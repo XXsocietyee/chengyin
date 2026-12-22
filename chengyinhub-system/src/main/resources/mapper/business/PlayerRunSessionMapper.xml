@@ -37,6 +37,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         and saved_at &lt;= #{savedAt}
     </update>
 
+    <!-- r17 L23 / c7-P2-8:与服务端续玩口径一致 —— 活动按 end_date 时刻(不是当天零点)截止;
+         自玩局在通行证有效期内开过,过期后仍能继续(requireToContinue),所以继续列表也要列出来。 -->
     <select id="selectContinuableByMember" resultType="java.util.LinkedHashMap">
         select r.activity_id as activityId, r.topic_id as topicId, r.run_state as runState,
                r.elapsed_seconds as elapsedSeconds, r.saved_at as savedAt,
@@ -48,7 +50,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where r.member_id = #{memberId} and r.run_state = 'PAUSED'
           and (
             (r.activity_id &gt; 0 and a.id is not null and a.del_flag = 0 and a.cancel_time is null
-              and (a.end_date is null or a.end_date &gt;= curdate())
+              and (a.end_date is null or a.end_date &gt; now())
               and exists (select 1 from cms_registration g
                           where g.member_id = r.member_id and g.owner_type = 2 and g.owner_id = r.activity_id
                             and g.registration_status = 2))
@@ -56,7 +58,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             (r.activity_id = 0
               and exists (select 1 from cms_registration g
                           where g.member_id = r.member_id and g.owner_type = 1 and g.owner_id = r.topic_id
-                            and g.registration_status = 2 and (g.expires_at is null or g.expires_at &gt; now())))
+                            and g.registration_status = 2
+                            and (g.expires_at is null or g.expires_at &gt; now() or r.create_time &lt; g.expires_at)))
           )
         order by r.update_time desc, r.id desc
         limit #{limit}

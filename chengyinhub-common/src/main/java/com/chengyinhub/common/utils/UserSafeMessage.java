@@ -29,7 +29,35 @@ public final class UserSafeMessage {
             + "(?:token|password|passwd|secret|api[_-]?key|access[_-]?key|private[_-]?key)\\s*[:=]\\s*\\S+|"
             + "(?:openid|unionid|cookie|session(?:id)?|sid)\\s*[:=]\\s*\\S+)");
 
+    /** r17 L23 / c7-P2-2:常见基础设施英文报错(Redis/连接/超时/解析)也算泄漏,原黑名单放过了它们。 */
+    private static final Pattern INFRA_LEAK_PATTERN = Pattern.compile(
+            "(?i)(\\bredis\\b|\\bmysql\\b|\\bjdbc\\b|unable to connect|connection (?:refused|reset|timed out)|"
+            + "timed out|no value present|cannot parse|required request body|broken pipe|"
+            + "could not (?:open|acquire|execute)|failed to (?:obtain|connect|execute))");
+
+    private static final Pattern MACHINE_CODE = Pattern.compile("^[A-Z][A-Z0-9_]{2,63}$");
+
     private UserSafeMessage() {
+    }
+
+    /**
+     * r17 L23 / c7-P2-2:给玩家看的「未预期异常」口径改成白名单 —— 只放行含中文的句子和全大写机器码
+     * (客户端按码分支,如 {@code ORDER_NOT_FOUND});其余英文/混杂文本一律换成兜底文案。
+     * 用在全局未知异常处理和玩法写接口;业务 {@code ServiceException} 仍走 {@link #of(String)}。
+     */
+    public static String forPlayer(String raw) {
+        return forPlayer(raw, GENERIC);
+    }
+
+    public static String forPlayer(String raw, String fallback) {
+        String safe = of(raw, fallback);
+        if (safe.equals(fallback)) return fallback;
+        if (MACHINE_CODE.matcher(safe).matches()) return safe;
+        return hasCjk(safe) ? safe : fallback;
+    }
+
+    private static boolean hasCjk(String text) {
+        return text.codePoints().anyMatch(cp -> Character.UnicodeScript.of(cp) == Character.UnicodeScript.HAN);
     }
 
     /** 掩码后仍可展示则返回原句,否则返回 {@link #GENERIC}。 */
@@ -47,7 +75,7 @@ public final class UserSafeMessage {
         if (msg.length() > 120) {
             return fallback;
         }
-        if (TECHNICAL_LEAK_PATTERN.matcher(msg).find()) {
+        if (TECHNICAL_LEAK_PATTERN.matcher(msg).find() || INFRA_LEAK_PATTERN.matcher(msg).find()) {
             return fallback;
         }
         return msg;

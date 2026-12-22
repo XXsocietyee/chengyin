@@ -614,7 +614,7 @@ class AdvancedGameRuntimeServiceImplTest {
                 .thenThrow(new IllegalStateException("请先由商家扫描带队主理人的团码完成上一站接待"));
         when(templateMapper.selectCmsMemberTemplateById(TEMPLATE_ID)).thenReturn(template(fullConfig()));
         GameRuntimeSession session = runningSession(randomOnlyConfig(), "{\"draws\":[]}");
-        session.setDeadlineAt(new Date(NOW - 1));
+        session.setDeadlineAt(new Date(NOW - AdvancedGameRuntimeServiceImpl.DEADLINE_GRACE_MS - 1));
         when(sessionMapper.selectAccessibleById(51L, MEMBER_ID)).thenReturn(session);
         when(sessionMapper.updateStateCas(any())).thenReturn(1);
         IllegalStateException start = assertThrows(IllegalStateException.class,
@@ -639,6 +639,20 @@ class AdvancedGameRuntimeServiceImplTest {
         service.act(MEMBER_ID, 51L, 0, "free-order", "DRAW", Collections.emptyMap());
         verify(route, never()).canPlay(any(), any(), any(), any());
         verify(sessionMapper).updateStateCas(any());
+    }
+
+    /** r17 L23 / c7-P2-11:同版本两人同时写,CAS 落空的一方拿 409 + 最新视图,不是 400 停在旧画面。 */
+    @Test
+    void r17L23CasMissReturnsConflictWithFreshView() {
+        GameRuntimeSession session = runningSession(randomOnlyConfig(), "{\"draws\":[]}");
+        when(sessionMapper.selectAccessibleById(51L, MEMBER_ID)).thenReturn(session);
+        when(sessionMapper.updateStateCas(any())).thenReturn(0);
+
+        ServiceException error = assertThrows(ServiceException.class,
+                () -> service.act(MEMBER_ID, 51L, 0, "race-draw", "DRAW", Collections.emptyMap()));
+
+        assertEquals(Integer.valueOf(HttpStatus.CONFLICT), error.getCode());
+        assertNotNull(((Map<?, ?>) error.getData()).get("view"));
     }
 
     @Test
@@ -859,6 +873,22 @@ class AdvancedGameRuntimeServiceImplTest {
                 + "\"dailySign\":{\"enabled\":true,\"signer\":\"猫向导\",\"poems\":[[\"第一行\"]]}}";
     }
 
+    @Test
+    void r17L23SubmitArrivingWithinDeadlineGraceIsStillJudgedNotTimedOut() {
+        String config = randomOnlyConfig().replace("\"schemaVersion\":1", "\"schemaVersion\":1,\"timer\":{\"timeoutResult\":\"FAILED\"}");
+        GameRuntimeSession session = runningSession(config, "{\"draws\":[]}");
+        session.setDeadlineAt(new Date(NOW - 2_000));
+        when(sessionMapper.selectAccessibleById(51L, MEMBER_ID)).thenReturn(session);
+
+        Map<String, Object> state = service.state(MEMBER_ID, 51L);
+
+        assertEquals("RUNNING", state.get("status"));
+        assertEquals(NOW, state.get("serverNow"), "c7-P2-12:视图带服务端时钟");
+        verify(sessionMapper, never()).updateStateCas(any());
+        assertFalse(AdvancedGameRuntimeServiceImpl.deadlinePassed(new Date(NOW), new Date(NOW + AdvancedGameRuntimeServiceImpl.DEADLINE_GRACE_MS)));
+        assertTrue(AdvancedGameRuntimeServiceImpl.deadlinePassed(new Date(NOW), new Date(NOW + AdvancedGameRuntimeServiceImpl.DEADLINE_GRACE_MS + 1)));
+    }
+
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({"EXPIRED,false", "FAILED,false", "EXPIRED,true", "FAILED,true"})
     void stateExpiresFromServerClockAndNeverAcceptsLateActions(String timeout, boolean preserveOriginal) {
@@ -867,7 +897,7 @@ class AdvancedGameRuntimeServiceImplTest {
         Date original = preserveOriginal ? new Date(NOW - 1_000) : null;
         session.setCompletedAt(original);
         Date completedAt = original == null ? new Date(NOW) : original;
-        session.setDeadlineAt(new Date(NOW - 1));
+        session.setDeadlineAt(new Date(NOW - AdvancedGameRuntimeServiceImpl.DEADLINE_GRACE_MS - 1));
         when(sessionMapper.selectAccessibleById(51L, MEMBER_ID)).thenReturn(session);
         when(sessionMapper.updateStateCas(any())).thenReturn(1);
 
@@ -2481,6 +2511,17 @@ class AdvancedGameRuntimeServiceImplTest {
         Map<String,Object> payload=json.convertValue(com.chengyinhub.business.it.R5WeRunFixture.today(NOW,7,"",99),Map.class);payload.remove("episodeId");service.act(MEMBER_ID,51L,0,"below-goal","SUBMIT_STEPS",payload);verify(route,never()).recordGameplayOutcome(any(),any(),any(),any(),any(),any(),any(),any());
         payload=json.convertValue(com.chengyinhub.business.it.R5WeRunFixture.today(NOW,7,"",100),Map.class);payload.remove("episodeId");service.act(MEMBER_ID,51L,1,"at-goal","SUBMIT_STEPS",payload);verify(route).recordGameplayOutcome(any(),any(),any(),any(),any(),any(),any(),any());assertFalse(session.getStateJson().contains("encryptedData"));
     }
+    /** r17 L23 / c7-P2-13:跨零点的计步挑战按开局日到今天累加,不清零。 */
+    @Test void r17L23StepsAcrossMidnightAccumulateFromStartDay() {
+        java.util.SortedMap<String,Integer> days=new java.util.TreeMap<>();
+        days.put("2026-12-20",9000);days.put("2026-12-21",4000);days.put("2026-12-22",30);
+        java.time.ZoneId sh=java.time.ZoneId.of("Asia/Shanghai");
+        Date started=Date.from(java.time.LocalDateTime.parse("2026-12-21T23:40:00").atZone(sh).toInstant());
+        Date afterMidnight=Date.from(java.time.LocalDateTime.parse("2026-12-22T00:05:00").atZone(sh).toInstant());
+        assertEquals(4030,AdvancedGameRuntimeServiceImpl.stepsSinceStart(days,started,afterMidnight));
+        assertEquals(30,AdvancedGameRuntimeServiceImpl.stepsSinceStart(days,afterMidnight,afterMidnight));
+        assertEquals(30,AdvancedGameRuntimeServiceImpl.stepsSinceStart(days,null,afterMidnight));
+    }
     @Test void r5HiddenObjectKeepsPartialHitsPendingAndOnlyWholeGameSettles() throws Exception {
         com.fasterxml.jackson.databind.ObjectMapper json=new com.fasterxml.jackson.databind.ObjectMapper();com.fasterxml.jackson.databind.node.ObjectNode config=json.createObjectNode().put("schemaVersion",1);com.fasterxml.jackson.databind.node.ArrayNode spots=config.putObject("hiddenObject").put("enabled",true).put("maxTries",2).putArray("hotspots");
         spots.addObject().put("id","a").put("x",0.1).put("y",0.1).put("r",0.03);spots.addObject().put("id","b").put("x",0.5).put("y",0.5).put("r",0.03);config.putObject("outcomeRules").put("version",1).putObject("pass");config.with("outcomeRules").putObject("fail");
@@ -2494,7 +2535,7 @@ class AdvancedGameRuntimeServiceImplTest {
 
     @Test void r5TimeoutCompletedFreezesPassWithoutInventingAnswerAndSettlesOnce() throws Exception {
         String config="{\"schemaVersion\":1,\"timer\":{\"enabled\":true,\"durationSeconds\":30,\"timeoutResult\":\"COMPLETED\"},\"qa\":{\"enabled\":true,\"mode\":\"TYPE\",\"title\":\"Answer\",\"answerText\":\"correct\"},\"outcomeRules\":{\"version\":1,\"pass\":{},\"fail\":{}}}";
-        GameRuntimeSession session=runningSession(config,"{\"attemptOrdinal\":1}");session.setPlayInstanceId("quest:r5");session.setDeadlineAt(new Date(NOW-1));when(sessionMapper.selectAccessibleById(51L,MEMBER_ID)).thenReturn(session);when(sessionMapper.updateStateCas(any())).thenReturn(1);
+        GameRuntimeSession session=runningSession(config,"{\"attemptOrdinal\":1}");session.setPlayInstanceId("quest:r5");session.setDeadlineAt(new Date(NOW - AdvancedGameRuntimeServiceImpl.DEADLINE_GRACE_MS - 1));when(sessionMapper.selectAccessibleById(51L,MEMBER_ID)).thenReturn(session);when(sessionMapper.updateStateCas(any())).thenReturn(1);
         ITopicRouteRuntimeService route=mock(ITopicRouteRuntimeService.class);ReflectionTestUtils.setField(service,"topicRouteRuntimeService",route);
         Map<String,Object> first = service.state(MEMBER_ID,51L);
         assertEquals(true, first.get("readyForBase"));assertEquals(NOW, first.get("completedAt"));
@@ -2508,7 +2549,7 @@ class AdvancedGameRuntimeServiceImplTest {
 
     @Test void r5TimeoutSettlesOneServerFailureAndReplaysTheSameAttempt() throws Exception {
         String config="{\"schemaVersion\":1,\"timer\":{\"enabled\":true,\"durationSeconds\":30,\"timeoutResult\":\"EXPIRED\"},\"qa\":{\"enabled\":true,\"mode\":\"TYPE\",\"title\":\"Answer\",\"answerText\":\"correct\"},\"outcomeRules\":{\"version\":1,\"pass\":{},\"fail\":{}}}";
-        GameRuntimeSession session=runningSession(config,"{\"attemptOrdinal\":1}");session.setPlayInstanceId("quest:r5");session.setDeadlineAt(new Date(NOW-1));when(sessionMapper.selectAccessibleById(51L,MEMBER_ID)).thenReturn(session);when(sessionMapper.updateStateCas(any())).thenReturn(1);
+        GameRuntimeSession session=runningSession(config,"{\"attemptOrdinal\":1}");session.setPlayInstanceId("quest:r5");session.setDeadlineAt(new Date(NOW - AdvancedGameRuntimeServiceImpl.DEADLINE_GRACE_MS - 1));when(sessionMapper.selectAccessibleById(51L,MEMBER_ID)).thenReturn(session);when(sessionMapper.updateStateCas(any())).thenReturn(1);
         ITopicRouteRuntimeService route=mock(ITopicRouteRuntimeService.class);ReflectionTestUtils.setField(service,"topicRouteRuntimeService",route);
         assertEquals(NOW, service.state(MEMBER_ID,51L).get("completedAt"));
         assertEquals(NOW, session.getCompletedAt().getTime());assertEquals(session.getUpdateTime(), session.getCompletedAt());
@@ -2680,7 +2721,7 @@ class AdvancedGameRuntimeServiceImplTest {
         com.chengyinhub.business.service.IGameSessionRuntimeService shared=sharedRuntime();
         com.fasterxml.jackson.databind.node.ObjectNode snapshot=json.createObjectNode().put("teamId",88).put("gameSessionId",50).put("runtimeInstance","game:50:challenge:one");snapshot.putObject("challenge").put("instanceId","one");
         when(shared.sharedRouteSnapshot(any(),any(),any(),any())).thenReturn(snapshot);
-        GameRuntimeSession session=runningSession(ballShakeConfig(),"{\"runtimeAuthorityEpoch\":3,\"zeroChallengeInstance\":\"one\"}");session.setPlayInstanceId("game:50:challenge:one");session.setOwnerType(GameRuntimeSession.OWNER_TEAM);session.setOwnerId(88L);session.setDeadlineAt(new Date(NOW-1));
+        GameRuntimeSession session=runningSession(ballShakeConfig(),"{\"runtimeAuthorityEpoch\":3,\"zeroChallengeInstance\":\"one\"}");session.setPlayInstanceId("game:50:challenge:one");session.setOwnerType(GameRuntimeSession.OWNER_TEAM);session.setOwnerId(88L);session.setDeadlineAt(new Date(NOW - AdvancedGameRuntimeServiceImpl.DEADLINE_GRACE_MS - 1));
         when(sessionMapper.selectAccessibleById(51L,MEMBER_ID)).thenReturn(session);when(sessionMapper.updateStateCas(any())).thenReturn(1);
         when(shared.recordSharedZeroChallengeResult(any(),any(),any(),any(),any(),any(),org.mockito.ArgumentMatchers.eq(false),org.mockito.ArgumentMatchers.isNull(),org.mockito.ArgumentMatchers.eq(true),any())).thenReturn(json.createObjectNode().put("retry",true).put("success",false));
         assertEquals("FAILED",service.act(MEMBER_ID,51L,0,"timeout","SUBMIT_BALL_SHAKE",Collections.emptyMap()).get("status"));

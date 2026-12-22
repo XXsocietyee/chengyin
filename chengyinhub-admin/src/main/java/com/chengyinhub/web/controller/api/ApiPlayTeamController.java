@@ -327,7 +327,10 @@ public class ApiPlayTeamController extends BaseController {
     }
 
     private AjaxResult fail(RuntimeException e) {
-        AjaxResult result = error(e.getMessage());
+        // r17 L23 / c7-I-3:按玩家白名单收口,DuplicateKeyException 等原始异常文本(SQL/表名)不进回包。
+        String safe = com.chengyinhub.common.utils.UserSafeMessage.forPlayer(e.getMessage());
+        if (!safe.equals(e.getMessage())) logger.warn("组队内部错误已对用户隐藏", e);
+        AjaxResult result = error(safe);
         if (e instanceof IPlayTeamService.TeamRejection) {
             result.put("errorCode", ((IPlayTeamService.TeamRejection) e).getErrorCode());
         }

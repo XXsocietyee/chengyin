@@ -63,8 +63,8 @@ public class ApiAdvancedPlayController extends BaseController {
             sloResult = GameSloResult.SUCCESS;
         } catch (RuntimeException e) {
             // 原行为不变：异常仍收敛成同一条 error(msg)，只是分类后记一次指标。
-            if (!UserSafeMessage.of(e.getMessage()).equals(e.getMessage())) logger.warn("内部错误已对用户隐藏", e);
-            response = error(UserSafeMessage.of(e.getMessage()));
+            if (!UserSafeMessage.forPlayer(e.getMessage()).equals(e.getMessage())) logger.warn("内部错误已对用户隐藏", e);
+            response = error(UserSafeMessage.forPlayer(e.getMessage()));
             sloResult = GameSloMetrics.classify(e);
         }
         // 每条请求只记一次：成功/异常互斥，不存在重复计数。
@@ -106,15 +106,15 @@ public class ApiAdvancedPlayController extends BaseController {
             if ("SUBMIT_PHOTO_CHECK".equalsIgnoreCase(action.trim())) return error(e.getMessage());
             return AjaxResult.error(400, e.getMessage());
         } catch (RuntimeException e) {
-            if (!UserSafeMessage.of(e.getMessage()).equals(e.getMessage())) logger.warn("内部错误已对用户隐藏", e);
-            return error(UserSafeMessage.of(e.getMessage()));
+            if (!UserSafeMessage.forPlayer(e.getMessage()).equals(e.getMessage())) logger.warn("内部错误已对用户隐藏", e);
+            return error(UserSafeMessage.forPlayer(e.getMessage()));
         }
         try {
             // act 返回前已提交玩法事务；铸卡放在提交之后。
             return success(CheckReceiptProjection.response(runtimeService.finishPendingCardMint(judged)));
         } catch (RuntimeException e) {
-            if (!UserSafeMessage.of(e.getMessage()).equals(e.getMessage())) logger.warn("内部错误已对用户隐藏", e);
-            return error(UserSafeMessage.of(e.getMessage()));
+            if (!UserSafeMessage.forPlayer(e.getMessage()).equals(e.getMessage())) logger.warn("内部错误已对用户隐藏", e);
+            return error(UserSafeMessage.forPlayer(e.getMessage()));
         }
     }
 
@@ -137,8 +137,8 @@ public class ApiAdvancedPlayController extends BaseController {
         try {
             return success(CheckReceiptProjection.response(runtimeService.state(getAppUserId(), Convert.toLong(sessionId, 0L))));
         } catch (RuntimeException e) {
-            if (!UserSafeMessage.of(e.getMessage()).equals(e.getMessage())) logger.warn("内部错误已对用户隐藏", e);
-            return error(UserSafeMessage.of(e.getMessage()));
+            if (!UserSafeMessage.forPlayer(e.getMessage()).equals(e.getMessage())) logger.warn("内部错误已对用户隐藏", e);
+            return error(UserSafeMessage.forPlayer(e.getMessage()));
         }
     }
 
@@ -149,8 +149,8 @@ public class ApiAdvancedPlayController extends BaseController {
             return success(runtimeService.leaderboard(getAppUserId(), Convert.toLong(activityId, 0L),
                     Convert.toLong(topicId, 0L), Convert.toLong(nodeId, 0L)));
         } catch (RuntimeException e) {
-            if (!UserSafeMessage.of(e.getMessage()).equals(e.getMessage())) logger.warn("内部错误已对用户隐藏", e);
-            return error(UserSafeMessage.of(e.getMessage()));
+            if (!UserSafeMessage.forPlayer(e.getMessage()).equals(e.getMessage())) logger.warn("内部错误已对用户隐藏", e);
+            return error(UserSafeMessage.forPlayer(e.getMessage()));
         }
     }
 

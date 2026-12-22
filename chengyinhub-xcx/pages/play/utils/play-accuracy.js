@@ -1,11 +1,15 @@
 'use strict';
 // 到达定位精度:阈值只在这里定义一次。
-// 与漫游轨迹过滤同口径(utils/roam-track-filter.js 的 accuracy > 80);后端 /api/play/arrive 也按 80m 拒绝,
-// 拒绝文案含「定位精度不足」。精度缺失(空)后端一律拒绝(ARRIVE_ACCURACY_MISSING,O-01 2026-10-23 删除空精度放行),
-// 所以自动到达只在拿到合法精度且 ≤80m 时才发(canAutoArrive)。
-const MAX_ACCURACY_M = 80;
+// r17 L23 / c7-P2-4:与服务端同口径,取 arrival-policy.v2 的 START.maxAccuracyMeters(200m)。
+// 原来写死 80m(注释说后端也按 80 拒),实际服务端开局闸是 ArrivalPolicy.startViolation 的 200m,开局后各站不看定位;
+// 室内 80–200m 精度时「我已到达」永远不亮,而服务端本会接受。精度缺失(空)后端一律拒绝(ARRIVE_ACCURACY_MISSING),
+// 所以自动点亮只在拿到合法精度且 ≤ 阈值时才发(canAutoArrive)。
+const { START } = require('./arrival-radius.js');
+const MAX_ACCURACY_M = START.maxAccuracyMeters;
 const LOW_ACCURACY_KEYWORD = '定位精度不足';
 const LOW_ACCURACY_HINT = '定位精度不足 · 可扫码完成';
+/** r17 L23 / c7-P2-5:开局「定位不准」弹窗的出路 */
+const ACCURACY_LOW_ADVICE = '到室外开阔处再试；苹果手机请在「设置 › 隐私与安全性 › 定位服务 › 微信」打开「精确位置」';
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined);
 
@@ -15,5 +19,14 @@ function isLowAccuracy(accuracy) { const a = num(accuracy); return a !== undefin
 /** 自动到达是否值得发:精度必须已知且不超阈值;缺失/非法后端必拒,发了只会每次定位回调刷一次拒绝 */
 function canAutoArrive(accuracy) { const a = num(accuracy); return a !== undefined && a <= MAX_ACCURACY_M; }
 function isLowAccuracyMsg(msg) { return typeof msg === 'string' && msg.indexOf(LOW_ACCURACY_KEYWORD) >= 0; }
+/**
+ * r17 L23 / c7-P2-4:精度提示只在还要开局定位时出;路线没有站点码就不提「可扫码」;
+ * 精度够用时回到普通「定位已开启」文案。
+ */
+function accuracyHint(low, ctx) {
+  const c = ctx || {};
+  if (low && c.startNeeded) return c.hasCodes ? LOW_ACCURACY_HINT : '定位精度不足 · 到室外开阔处再试';
+  return Number(c.mode) === 1 ? '定位已开启 · 仅开局核验，后续各站无需定位' : '定位已开启';
+}
 
-module.exports = { MAX_ACCURACY_M, LOW_ACCURACY_HINT, accuracyOf, isLowAccuracy, canAutoArrive, isLowAccuracyMsg };
+module.exports = { MAX_ACCURACY_M, LOW_ACCURACY_HINT, ACCURACY_LOW_ADVICE, accuracyOf, isLowAccuracy, canAutoArrive, isLowAccuracyMsg, accuracyHint };

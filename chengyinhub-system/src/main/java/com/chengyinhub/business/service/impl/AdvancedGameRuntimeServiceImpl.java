@@ -485,7 +485,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         if("CHOOSE".equals(normalizedAction) && readJson(session.getConfigSnapshotJson(),"玩法配置不可用").has("outcomeRules")) {
             if(expectedVersion==null || !expectedVersion.equals(session.getVersion()))throw versionConflict(session,memberId);
             ObjectNode state=objectState(session.getStateJson());JsonNode branch=outcomeFeedback(memberId,session,state,text(commandPayload,"optionId"));
-            if(branch==null)throw new IllegalStateException("结果尚未结算，不能进入下一段");state.set("branch",branch.deepCopy());int old=session.getVersion();session.setStateJson(writeJson(state));session.setUpdateTime(clock.now());if(sessionMapper.updateFeedbackStateCas(session)!=1)throw new IllegalStateException("状态已更新，请刷新后重试");session.setVersion(old+1);Map<String,Object> result=toView(session,memberId);appendJourneyWorld(result,memberId,session);logAction(session,memberId,idempotencyKey,requestFingerprint,result);return result;
+            if(branch==null)throw new IllegalStateException("结果尚未结算，不能进入下一段");state.set("branch",branch.deepCopy());int old=session.getVersion();session.setStateJson(writeJson(state));session.setUpdateTime(clock.now());if(sessionMapper.updateFeedbackStateCas(session)!=1)throw casConflict(session, memberId);session.setVersion(old+1);Map<String,Object> result=toView(session,memberId);appendJourneyWorld(result,memberId,session);logAction(session,memberId,idempotencyKey,requestFingerprint,result);return result;
         }
         session=synchronizePredictSession(session,memberId);
         if(objectState(session.getStateJson()).path("predict").path("revealRecorded").asBoolean())return toView(session,memberId);
@@ -720,7 +720,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         session.setStateJson(writeJson(state));
         session.setUpdateTime(now);
         if (sessionMapper.updateStateCas(session) != 1) {
-            throw new IllegalStateException("状态已更新，请刷新后重试");
+            throw casConflict(session, memberId);
         }
         session.setVersion(oldVersion + 1);
         // 玩法判错在本事务内落进旅程本局:扣血/计数与本次玩法状态更新同生共死;
@@ -1126,6 +1126,14 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         }
     }
 
+    /**
+     * r17 L23 / c7-P2-11:CAS 写入落空(队友同一时刻先写了)与显式旧版本同口径,回 409 + 最新视图,
+     * 客户端直接换上新画面;不再回 400「状态已更新，请刷新后重试」后停在旧画面。
+     */
+    private ServiceException casConflict(GameRuntimeSession session, Long memberId) {
+        return versionConflict(requireAccessible(session.getId(), memberId), memberId);
+    }
+
     /** 旧 version 被拒:data 自带当前玩法视图(含本局 stateVersion 与 encounter),客户端免再拉一次。 */
     private ServiceException versionConflict(GameRuntimeSession session, Long memberId) {
         Map<String, Object> current = toView(session, memberId);
@@ -1280,7 +1288,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         session.setUpdateTime(now);
         session.setStateJson(writeJson(state));
         if (sessionMapper.updateStateCas(session) != 1) {
-            throw new IllegalStateException("状态已更新，请刷新后重试");
+            throw casConflict(session, memberId);
         }
         session.setVersion(oldVersion + 1);
         return viewOf(session, memberId);
@@ -1969,10 +1977,21 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
 
 
 
+    /**
+     * r17 L23 / c7-P1-5:限时站在截止后再留 {@value #DEADLINE_GRACE_MS} 毫秒收件宽限。
+     * 截止按服务端收到请求的时间判,手机弱网或一次重发常常晚到几秒;宽限内到达的提交照常判题,
+     * 不再直接记成超时(r5 配置会把超时写成永久 FAIL)。部署停机的长空窗由 TimedStationDowntimeCompensator 顺延。
+     */
+    static final long DEADLINE_GRACE_MS = 5_000L;
+
+    static boolean deadlinePassed(Date deadline, Date now) {
+        return deadline != null && now.getTime() > deadline.getTime() + DEADLINE_GRACE_MS;
+    }
+
     private GameRuntimeSession expireIfNeeded(GameRuntimeSession session,Long memberId) {
         if (objectState(session.getStateJson()).has("zeroChallengeInstance")) return session;
         if (!Integer.valueOf(GameRuntimeSession.STATUS_RUNNING).equals(session.getStatus())
-                || session.getDeadlineAt() == null || !clock.now().after(session.getDeadlineAt())) return session;
+                || session.getDeadlineAt() == null || !deadlinePassed(session.getDeadlineAt(), clock.now())) return session;
         JsonNode config = readJson(session.getConfigSnapshotJson(), "高级玩法配置不可用");
         int oldVersion = session.getVersion();
         String timeout = config.path("timer").path("timeoutResult").asText("EXPIRED");
@@ -2244,7 +2263,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         int todaySteps;long timestamp;
         if(config.path("outcomeRules").path("version").asInt()==1) {
             com.chengyinhub.business.service.support.WeRunDecryptor.VerifiedWeRunReading run=verifiedWeRunService.verify(memberId,objectMapper.valueToTree(payload),clock.now().getTime());
-            todaySteps=run.getDays().get(java.time.Instant.ofEpochMilli(clock.now().getTime()).atZone(java.time.ZoneId.of("Asia/Shanghai")).toLocalDate().toString());timestamp=run.getWatermarkTime()/1000;
+            todaySteps=stepsSinceStart(run.getDays(),session.getStartedAt(),clock.now());timestamp=run.getWatermarkTime()/1000;
         } else {
             IWeChatMiniSessionService.WeChatMiniSession wx=weChatMiniSessionService.exchange(text(payload,"code"));
             WeRunDecryptor.WeRunResult run=WeRunDecryptor.decrypt(wx.getSessionKey(),text(payload,"encryptedData"),text(payload,"iv"),weChatMiniSessionService.miniAppId());todaySteps=run.getTodaySteps();timestamp=run.getTimestamp();
@@ -2265,6 +2284,24 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             node.put("reached", true);
             session.setScore(value(session.getScore()) + cfg.path("xp").asInt(0));
         }
+    }
+
+    /**
+     * r17 L23 / c7-P2-13:计步挑战跨过零点不清零。按本局开局那天(上海)到今天逐日累加微信运动读数
+     * (微信给近 31 天;最多回看 7 天),23:50 的 4000 步到 00:05 不再变回 30 步。
+     */
+    static int stepsSinceStart(java.util.SortedMap<String,Integer> days, Date startedAt, Date now) {
+        java.time.ZoneId zone = java.time.ZoneId.of("Asia/Shanghai");
+        java.time.LocalDate today = now.toInstant().atZone(zone).toLocalDate();
+        java.time.LocalDate start = startedAt == null ? today : startedAt.toInstant().atZone(zone).toLocalDate();
+        if (start.isAfter(today)) start = today;
+        if (start.isBefore(today.minusDays(6))) start = today.minusDays(6);
+        long total = 0;
+        for (java.time.LocalDate day = start; !day.isAfter(today); day = day.plusDays(1)) {
+            Integer steps = days.get(day.toString());
+            if (steps != null) total += steps;
+        }
+        return (int) Math.min(Integer.MAX_VALUE, total);
     }
 
     /**
@@ -2676,7 +2713,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         int oldVersion = session.getVersion();
         session.setStateJson(writeJson(state));
         session.setUpdateTime(clock.now());
-        if (sessionMapper.updateFeedbackStateCas(session) != 1) throw new IllegalStateException("状态已更新，请刷新后重试");
+        if (sessionMapper.updateFeedbackStateCas(session) != 1) throw casConflict(session, memberId);
         session.setVersion(oldVersion + 1);
         Map<String, Object> view = toView(session, memberId);
         appendJourneyWorld(view, memberId, session);
@@ -4022,6 +4059,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         view.put("version", value(session.getVersion()));
         view.put("startedAt", session.getStartedAt() == null ? null : session.getStartedAt().getTime());
         view.put("deadlineAt", session.getDeadlineAt() == null ? null : session.getDeadlineAt().getTime());
+        // r17 L23 / c7-P2-12:倒计时用服务端时钟。客户端用 serverNow 算出与手机钟的偏移,不再直接 deadlineAt - Date.now()。
+        view.put("serverNow", clock.now().getTime());
         view.put("completedAt", session.getCompletedAt() == null ? null : session.getCompletedAt().getTime());
         view.put("config", publicRuntimeConfig(config, state, actorMemberId));
         // CT-07:指认页的公开面(人物卡/引导屏/线索板)始终只给确认前能看的;

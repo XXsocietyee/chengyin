@@ -152,11 +152,17 @@ class ShareSnapshotRunSessionMybatisIntegrationTest {
         db.update("INSERT INTO cms_topic VALUES (31,'梧桐区','t.jpg',0),(32,'已删主题','',2),(33,'自玩过期','',0)");
         db.update("INSERT INTO cms_activity VALUES (27,31,'外滩夜游','a.jpg',0,NULL,DATE_ADD(NOW(), INTERVAL 1 DAY)),"
                 + "(28,31,'已取消',NULL,0,NOW(),NULL),(29,31,'已结束',NULL,0,NULL,DATE_SUB(CURDATE(), INTERVAL 1 DAY)),"
-                + "(30,31,'没报名',NULL,0,NULL,NULL),(26,31,'今天最后一天',NULL,0,NULL,CURDATE())");
+                + "(30,31,'没报名',NULL,0,NULL,NULL),(26,31,'今天最后一天',NULL,0,NULL,DATE_ADD(NOW(), INTERVAL 2 HOUR)),"
+                + "(25,31,'一小时前结束',NULL,0,NULL,DATE_SUB(NOW(), INTERVAL 1 HOUR))");
         db.update("INSERT INTO cms_registration(member_id,owner_type,owner_id,registration_status,expires_at) VALUES"
-                + "(9,2,27,2,NULL),(9,2,28,2,NULL),(9,2,29,2,NULL),(9,2,30,1,NULL),(9,2,26,2,NULL),"
+                + "(9,2,27,2,NULL),(9,2,28,2,NULL),(9,2,29,2,NULL),(9,2,30,1,NULL),(9,2,26,2,NULL),(9,2,25,2,NULL),"
                 + "(9,1,31,2,DATE_ADD(NOW(), INTERVAL 1 DAY)),(9,1,33,2,DATE_SUB(NOW(), INTERVAL 1 DAY)),(9,1,32,2,NULL)");
-        for (long activity : new long[] {27, 28, 29, 30, 26}) runs.upsertPaused(9L, activity, 31L, 60, 1L);
+        for (long activity : new long[] {27, 28, 29, 30, 26, 25}) runs.upsertPaused(9L, activity, 31L, 60, 1L);
+        // r17 L23 / c7-P2-8:通行证有效期内开过的自玩局,过期后仍可继续(requireToContinue),列表也要列出。
+        db.update("INSERT INTO cms_topic VALUES (35,'开局后过期','',0)");
+        db.update("INSERT INTO cms_registration(member_id,owner_type,owner_id,registration_status,expires_at) VALUES (9,1,35,2,DATE_SUB(NOW(), INTERVAL 1 HOUR))");
+        runs.upsertPaused(9L, 0L, 35L, 60, 1L);
+        db.update("UPDATE player_run_session SET create_time=DATE_SUB(NOW(), INTERVAL 3 HOUR) WHERE member_id=9 AND topic_id=35");
         runs.upsertPaused(9L, 0L, 31L, 60, 1L);
         runs.upsertPaused(9L, 0L, 33L, 60, 1L);
         runs.upsertPaused(9L, 0L, 32L, 60, 1L);
@@ -170,7 +176,7 @@ class ShareSnapshotRunSessionMybatisIntegrationTest {
         java.util.Set<String> keys = new java.util.HashSet<>();
         for (Map<String, Object> row : list) keys.add(row.get("activityId") + ":" + row.get("topicId") + ":" + row.get("title"));
         assertEquals(new java.util.HashSet<>(java.util.Arrays.asList(
-                "27:31:外滩夜游", "26:31:今天最后一天", "0:31:梧桐区")), keys,
+                "27:31:外滩夜游", "26:31:今天最后一天", "0:31:梧桐区", "0:35:开局后过期")), keys,
                 "已结束墓碑/已取消/已过结束日/未报名成功/通行证过期/主题已删 都不能出现在「继续游戏」");
         Map<String, Object> night = list.stream().filter(r -> "外滩夜游".equals(r.get("title"))).findFirst().get();
         assertEquals("a.jpg", night.get("cover"));

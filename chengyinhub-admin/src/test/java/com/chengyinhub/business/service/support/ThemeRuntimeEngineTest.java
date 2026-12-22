@@ -130,6 +130,9 @@ class ThemeRuntimeEngineTest {
     @Test void weeklyRotationStartsFromExplicitAnchorAndNoBagThemeWorks() throws Exception {
         ObjectNode c=config();c.put("rotation","WEEKLY");c.put("rotationAnchor",1767571200000L);c.put("currentScene","s1");c.putArray("scenes").addObject().put("id","s1").put("name","第一场");c.withArray("scenes").addObject().put("id","s2").put("name","第二场");
         c=ThemeRuntimeConfig.parse(c.toString());assertEquals("s1",ThemeRuntimeConfig.freeze(c,0,1767571200000L).path("sceneId").asText());assertEquals("s2",ThemeRuntimeConfig.freeze(c,0,1768176000000L).path("sceneId").asText());
+        // r17 L23 / c7-I-4:上海周一 01:00(UTC 周日 17:00)已是新一周。
+        assertEquals("s2",ThemeRuntimeConfig.freeze(c,0,1768150800000L).path("sceneId").asText());
+        assertEquals("s1",ThemeRuntimeConfig.freeze(c,0,1768147200000L-1).path("sceneId").asText());
         assertEquals(0,ThemeRuntimeConfig.parse("{\"schemaVersion\":1}").path("capacity").asInt());
     }
     @Test void differentSourcesAccumulateAndChoiceRequiresExactTrustedReference() throws Exception {

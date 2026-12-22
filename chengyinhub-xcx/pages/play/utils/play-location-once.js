@@ -211,4 +211,4 @@ function methods() {
 
 const data = { locAsked: false };
 
-module.exports = { data, methods, confirmNow, deniedBySystem, GUIDE: locStart.GUIDE, STALE_FIX_MS, needsFreshFix, isStartRefusal, isStaleFix };
+module.exports = { data, methods, confirmNow, deniedBySystem, failKind: locStart.failKind, GUIDE: locStart.GUIDE, STALE_FIX_MS, needsFreshFix, isStartRefusal, isStaleFix };
