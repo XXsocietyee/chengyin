@@ -94,8 +94,8 @@ test('类5 · 遮罩小图标:剧情卡种类角标 .kk-badge__i、以物换物�
 // 类 6:Skyline 上行向 flex 里没定宽的字按一整行(max-content)排、不折,冲出卡 / 弹窗右缘(真机 z37 夜巡 st7、z50 Q108d)。
 // 修法同 playkit-classify .k--sky .cf__bin(真机已验):字那一格 flex:1 1 0 + width:0 占满剩余宽度再折;列向居中的改 align-items:stretch。
 const WRAP = [
-  ['路线卡(章间)地址', 'pages/play/components/route-fly/index.wxss', /\.lg__st\.is-sky text \{ flex:1 1 0; width:0; \}/,
-    'pages/play/components/route-fly/index.wxml', /class="lg__st \{\{sky \? 'is-sky' : ''\}\}"[^>]*><view class="lg__pin"><\/view><text>\{\{legAddr\}\}<\/text>/],
+  ['路线卡(章间)地址', 'pages/play/components/route-fly/index.wxss', /\.lg__st\.is-sky \.lg__sa \{ flex:1 1 0; width:0; \}/,
+    'pages/play/components/route-fly/index.wxml', /class="lg__st \{\{sky \? 'is-sky' : ''\}\}"[^>]*><view class="lg__pin"><\/view><text class="lg__sa">\{\{legAddr\}\}<\/text>/],
   ['我的状态:无条目时的规则句', 'pages/play/play-overlays.wxss', /\.play--sky \.ccp__chip--one\{flex:1 1 0;width:0\}/,
     'pages/play/play-overlays.wxml', /class="ccp__chip \{\{charOv\.view\.pop\.note \? 'ccp__chip--one' : ''\}\}"/],
   ['开场第一站地址', 'pages/play/index.wxss', /\.play--sky \.st-intro__fb\{ flex:1 1 0; width:0; \}/, null, null],
