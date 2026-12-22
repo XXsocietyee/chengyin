@@ -26,6 +26,9 @@ import com.chengyinhub.common.utils.DictUtils;
 import com.chengyinhub.common.utils.StringUtils;
 import com.chengyinhub.common.utils.http.HttpUtils;
 import com.chengyinhub.common.utils.apple.AppleIdTokenVerifier;
+import com.chengyinhub.business.appleauth.AppleLoginNonceService;
+import com.chengyinhub.business.appleauth.AppleTokenService;
+import com.chengyinhub.framework.manager.AsyncManager;
 import com.chengyinhub.common.utils.ip.TrustedProxyIpResolver;
 import io.jsonwebtoken.Claims;
 import com.chengyinhub.common.utils.file.FileOssUploadUtils;
@@ -108,6 +111,12 @@ public class ApiLoginController extends BaseController {
 
     @Autowired
     private RedisCache redisCache;
+
+    @Autowired
+    private AppleLoginNonceService appleLoginNonceService;
+
+    @Autowired
+    private AppleTokenService appleTokenService;
 
     @Autowired
     private SmsVerificationService smsVerificationService;
@@ -794,12 +803,49 @@ public class ApiLoginController extends BaseController {
         return ajax;
     }
 
+    @PostMapping("/login/apple/nonce")
+    @Operation(summary = "Sign in with Apple 登录 nonce(一次性,5 分钟)")
+    public AjaxResult appleLoginNonce(HttpServletRequest request) {
+        String rawNonce;
+        try {
+            rawNonce = appleLoginNonceService.issue(TrustedProxyIpResolver.resolve(request));
+        } catch (RuntimeException e) {
+            return AjaxResult.error("Apple 登录暂不可用，请稍后重试").put("errorCode", "APPLE_NONCE_UNAVAILABLE");
+        }
+        if (rawNonce == null) {
+            return AjaxResult.error(429, "请求过于频繁，请稍后重试").put("errorCode", "APPLE_NONCE_RATE_LIMITED");
+        }
+        AjaxResult ajax = AjaxResult.success();
+        ajax.put("data", java.util.Collections.singletonMap("rawNonce", rawNonce));
+        return ajax;
+    }
+
+    /** 登录用 Apple identityToken 验签;独立方法便于单测替换 Apple 公钥来源。 */
+    protected Claims verifyAppleIdentityToken(String identityToken, String clientId) {
+        return AppleIdTokenVerifier.verify(identityToken, clientId);
+    }
+
+    /** authorizationCode 换 refresh_token 走异步,不拖慢登录;失败只记日志(AUTH-PROPOSAL B)。 */
+    protected void captureAppleTokenAsync(Long memberId, String appleId, String authorizationCode) {
+        if (memberId == null || StringUtils.isEmpty(authorizationCode)) {
+            return;
+        }
+        AsyncManager.me().execute(new java.util.TimerTask() {
+            @Override
+            public void run() {
+                appleTokenService.captureFromCode(memberId, appleId, authorizationCode, AppleTokenService.SOURCE_LOGIN);
+            }
+        });
+    }
+
     @PostMapping("/login/apple")
     @Operation(summary = "Sign in with Apple 登录")
     @Parameters({
-            @Parameter(name = "identityToken", description = "Apple 登录回传的 identityToken(JWT)")
+            @Parameter(name = "identityToken", description = "Apple 登录回传的 identityToken(JWT)"),
+            @Parameter(name = "rawNonce", description = "/api/login/apple/nonce 下发的 rawNonce;request.nonce 须为其 sha256 hex"),
+            @Parameter(name = "authorizationCode", description = "Apple 回传的 authorizationCode(可选,用于换 refresh_token 以便注销时撤销)")
     })
-    public AjaxResult loginApple(String identityToken) {
+    public AjaxResult loginApple(String identityToken, String rawNonce, String authorizationCode) {
         if (StringUtils.isEmpty(identityToken)) {
             return error("参数有误");
         }
@@ -812,7 +858,7 @@ public class ApiLoginController extends BaseController {
         // 校验 identityToken(验签 + iss/aud/exp)
         Claims claims;
         try {
-            claims = AppleIdTokenVerifier.verify(identityToken, clientId);
+            claims = verifyAppleIdentityToken(identityToken, clientId);
         } catch (Exception e) {
             return error("Apple 身份校验失败");
         }
@@ -820,6 +866,13 @@ public class ApiLoginController extends BaseController {
         String appleId = claims.getSubject();
         if (StringUtils.isEmpty(appleId)) {
             return error("Apple 身份校验失败");
+        }
+
+        // nonce(防重放):off 不查;shadow 只记日志;enforce 不通过即拒
+        AppleLoginNonceService.Decision nonceDecision = appleLoginNonceService.verify(rawNonce, claims.get("nonce"));
+        if (!nonceDecision.isAllowed()) {
+            return AjaxResult.error("Apple 登录已过期，请重新登录")
+                    .put("errorCode", "APPLE_NONCE_" + nonceDecision.getOutcome().name());
         }
         // email 可空,Apple 仅首次授权回传
         Object emailObj = claims.get("email");
@@ -839,6 +892,7 @@ public class ApiLoginController extends BaseController {
                 return AjaxResult.error("账号已删除");
             }
             String token = appLoginService.loginByMember(member, "apple", appleId, null);
+            captureAppleTokenAsync(member.getId(), appleId, authorizationCode);
             AjaxResult ajax = AjaxResult.success();
             ajax.put(Constants.TOKEN, token);
             ajax.put("data", LoginResponseVO.from(member));
@@ -868,6 +922,7 @@ public class ApiLoginController extends BaseController {
         }
 
         String token = appLoginService.loginByMember(umsMember, "apple", appleId, null);
+        captureAppleTokenAsync(umsMember.getId(), appleId, authorizationCode);
         AjaxResult ajax = AjaxResult.success();
         ajax.put(Constants.TOKEN, token);
         ajax.put("data", LoginResponseVO.from(umsMember));
