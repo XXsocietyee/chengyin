@@ -59,9 +59,9 @@ const config = {
   resolveFromWx: resolveFromWx,
   // 第九轮 m1 第 8 项:首次进漫游的大气层转场视频(m3 制作)。空 = 不播。上传与填写步骤见 docs/发版checklist.md「漫游大气层转场视频」。
   roamAtmosVideoUrl: '',
-  // 第十一轮 g4(j3 F19):故事手写体(龙藏体 Long Cang,SIL OFL 1.1)放自己的 OSS,不走 fonts.gstatic.com。空 = 系统字体。上传与 CORS 见 docs/发版checklist.md「故事手写体」。
-  // games-1222:三款成品 HTML 游戏的托管根地址(https,不带结尾斜杠),页面 subpackageGames/web 打开 <根>/play.html?g=<游戏>。空 = 关。托管步骤见仓库根 games-web/README.md。
+  // games-1222:成品 HTML 游戏托管根地址(https),空 = 关。见 games-web/README.md
   gamesWebBase: '',
+  // 第十一轮 g4(j3 F19):故事手写体(龙藏体 Long Cang,SIL OFL 1.1)放自己的 OSS,不走 fonts.gstatic.com。空 = 系统字体。上传与 CORS 见 docs/发版checklist.md「故事手写体」。
   storyFontUrl: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/static/fonts/longcang-v21.ttf',
 };
 

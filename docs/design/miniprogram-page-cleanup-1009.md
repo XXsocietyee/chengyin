@@ -237,6 +237,7 @@ node --test tests/unit/page-cleanup-audit.test.js
 | `pages/team/detail/index` | 否 | `chengyinhub-xcx/pages/team/join/index.js:119` | KEEP |
 | `pages/team/join/index` | 否 | `chengyinhub-xcx/pages/team/detail/index.js:172` | KEEP |
 | `subpackagePass/reveal/index` | 否 | `chengyinhub-xcx/subpackageMember/market/passes/index.js:69` | KEEP |
+| `subpackageGames/web/index` | 否 | 无直接源引用；兼容契约/外发历史待确认 | KEEP |
 
 ## 验证与未验证
 

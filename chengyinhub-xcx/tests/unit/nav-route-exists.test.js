@@ -212,6 +212,8 @@ const ORPHAN_EXEMPT = new Map([
   // 2026-11-22 主包/创作分包瘦身:pages/publishkit 只放创作页非首屏组件,同样需要一页才能被 preloadRule 引用。
   ['/pages/publishkit/index/index', '创作组件分包占位页:编译器要求分包至少一页,站内无入口,误入回首页'],
   ['/pages/topic/catalog/index', '已下线(F14c):旧分享卡重定向页,带 id 进主题页、其余回首页,2026-12-18 后删'],
+  // 2026-12-22 games-1222:成品 HTML 游戏 web-view 页,config.gamesWebBase 出厂为空 = 关;入口放哪由业主决定,定了从这里删掉。
+  ['/subpackageGames/web/index', '成品 HTML 游戏 web-view 页:默认关,入口待业主决定;开发者工具用编译模式直达'],
   // 2026-09-22 Phase 0 立体藏品卡闸口页:走查用的实验室页,站内不给入口(卡好不好看还没拍板),
   // 真机录屏与截图矩阵 F89 都靠编译模式直达。Phase 1/2 把 objectCard 接进玩法后从这里删掉。
 ])

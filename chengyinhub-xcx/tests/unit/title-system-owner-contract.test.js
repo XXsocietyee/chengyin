@@ -378,7 +378,8 @@ function assertTitleInventory(readSource = read) {
   // 2026-11-22 主包瘦身 +1(custom 导航,无标题):创作组件分包占位页 pages/publishkit/index ⇒ 168。
   // 2026-12-07 圣诞寻树 +2(custom 导航 + cy-nav-bar 标题):subpackageRoam/xmas 城市列表与城市路线地图 ⇒ 170;xfer FLOW +1 pages/topic/tickets(custom 导航 + cy-nav-bar 居中标题「票夹」)⇒ 171。
   // 2026-12-17 −1:业主「那个主题选择页不该出现」,首页「我的票夹」改进真票夹,pages/topic/tickets 删除 ⇒ 170。
-  assert.equal(rows.length, 170, '注册页面盘点数量发生漂移,需重新核对标题规范')
+  // 2026-12-22 games-1222 +1(默认导航,不是 custom):web-view 页 subpackageGames/web,web-view 无视 custom 导航,原生导航栏就是出口 ⇒ 171;custom 不变 170。
+  assert.equal(rows.length, 171, '注册页面盘点数量发生漂移,需重新核对标题规范')
   // 2026-11-13 pass-mini +1(custom 导航):通行证订单详情 market/pass-order ⇒ 173;custom 172。
   // 2026-11-19 PG-020/PG-021 −2(均 custom 导航)⇒ custom 170。
   // 2026-11-19 PG-034/PG-040/PG-042 −4(均 custom 导航)⇒ custom 166。
