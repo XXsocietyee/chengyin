@@ -3079,5 +3079,71 @@
     "selector": ".est__nb--press",
     "decl": "transform: scale(.93, .9)",
     "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮(两笔样式画,不用字符图标),两种渲染都要有;新类名只挂在新节点上"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-wrap",
+    "decl": "display: flex",
+    "reason": "r17 L34 队友互动面板的新选择器(此前不存在,不改任何已有元素);Skyline 与 WebView 同一份样式,不用 gap / fixed / overflow-y"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-wrap",
+    "decl": "flex-wrap: wrap",
+    "reason": "r17 L34 队友互动面板的新选择器(此前不存在,不改任何已有元素);Skyline 与 WebView 同一份样式,不用 gap / fixed / overflow-y"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-duo",
+    "decl": "justify-content: space-between",
+    "reason": "r17 L34 队友互动面板的新选择器(此前不存在,不改任何已有元素);Skyline 与 WebView 同一份样式,不用 gap / fixed / overflow-y"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-peer",
+    "decl": "margin: var(--cy-space-2) var(--cy-space-2) 0 0",
+    "reason": "r17 L34 队友互动面板的新选择器(此前不存在,不改任何已有元素);Skyline 与 WebView 同一份样式,不用 gap / fixed / overflow-y"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-half",
+    "decl": "width: 48%",
+    "reason": "r17 L34 队友互动面板的新选择器(此前不存在,不改任何已有元素);Skyline 与 WebView 同一份样式,不用 gap / fixed / overflow-y"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-half",
+    "decl": "box-sizing: border-box",
+    "reason": "r17 L34 队友互动面板的新选择器(此前不存在,不改任何已有元素);Skyline 与 WebView 同一份样式,不用 gap / fixed / overflow-y"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-log",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "r17 L34 队友互动面板的新选择器(此前不存在,不改任何已有元素);Skyline 与 WebView 同一份样式,不用 gap / fixed / overflow-y"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-log",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "r17 L34 队友互动面板的新选择器(此前不存在,不改任何已有元素);Skyline 与 WebView 同一份样式,不用 gap / fixed / overflow-y"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-rep",
+    "decl": "padding: var(--cy-space-3) 0 var(--cy-space-3) var(--cy-space-4)",
+    "reason": "r17 L34 队友互动面板的新选择器(此前不存在,不改任何已有元素);Skyline 与 WebView 同一份样式,不用 gap / fixed / overflow-y"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-rep",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "r17 L34 队友互动面板的新选择器(此前不存在,不改任何已有元素);Skyline 与 WebView 同一份样式,不用 gap / fixed / overflow-y"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-rep",
+    "decl": "color: var(--cy-color-text-tertiary)",
+    "reason": "r17 L34 队友互动面板的新选择器(此前不存在,不改任何已有元素);Skyline 与 WebView 同一份样式,不用 gap / fixed / overflow-y"
   }
 ]

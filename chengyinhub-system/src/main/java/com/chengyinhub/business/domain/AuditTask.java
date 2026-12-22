@@ -53,6 +53,8 @@ public class AuditTask extends BaseEntity {
     public static final String BIZ_HANGOUT = "HANGOUT";
     /** 地图附近的公开队伍(play_team.join_mode=2);REJECT=确认违规改回邀请制并使待审申请失效,APPROVE=不动。 */
     public static final String BIZ_TEAM = "TEAM";
+    /** r17 L34 队友之间的定向互动;biz_id = 互动编号。结论只留痕并通知举报人,不改队伍、玩法和群聊。 */
+    public static final String BIZ_TEAM_SIGNAL = "TEAM_SIGNAL";
     /**
      * 主题内容审核 bizType。2026-10-20 起主题创建/编辑「先发后审」:专业版发布即上架(status=1),
      * 同时挂一张 topic_bundle_v2 后审单;简易版机审通过直发(check_status=1),机审存疑才挂 post_review_flag 抽检单;

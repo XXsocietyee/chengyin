@@ -19,4 +19,10 @@
 .ts-secret { text-align: left; }
 .ts-vote { margin-top: var(--cy-space-4); padding-top: var(--cy-space-4); border-top: 1rpx solid var(--cy-color-border-subtle); }
 .ts-res { margin-top: var(--cy-space-2); font-size: var(--cy-type-body); font-weight: 700; color: var(--cy-color-text-primary); }
+.ts-wrap { display: flex; flex-wrap: wrap; }
+.ts-duo { justify-content: space-between; }
+.ts-peer { margin: var(--cy-space-2) var(--cy-space-2) 0 0; }
+.ts-half { width: 48%; box-sizing: border-box; }
+.ts-log { font-size: var(--cy-type-body); color: var(--cy-color-text-primary); }
+.ts-rep { padding: var(--cy-space-3) 0 var(--cy-space-3) var(--cy-space-4); font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); }
 .ts--press { opacity: .88; transform: scale(.97); }

@@ -36,6 +36,25 @@ public final class ActivityTeamScope {
         return new ActivityTeamScope(team, false);
     }
 
+    /**
+     * 局已结束(status=3)后的那支队,只给「结束后仍可用」的功能:本人仍在册、同一场次、结束时刻不早于 {@code since}。
+     * 本场还有进行中的队(含多队分不清)时返回 null,不拿旧队顶替。
+     */
+    public static PlayTeam findEnded(PlayTeamMapper mapper, Long memberId, Long activityId, long since) {
+        if (mapper == null || memberId == null || activityId == null || activityId <= 0L) return null;
+        ActivityTeamScope live = find(mapper, memberId, activityId);
+        if (live.team != null || live.ambiguous) return null;
+        List<PlayTeam> teams = mapper.selectMyTeams(memberId);
+        PlayTeam latest = null;
+        for (PlayTeam row : teams == null ? Collections.<PlayTeam>emptyList() : teams) {
+            if (row == null || !Integer.valueOf(2).equals(row.getOwnerType()) || !activityId.equals(row.getOwnerId())
+                    || !Integer.valueOf(PlayTeam.STATUS_ENDED).equals(row.getStatus())
+                    || row.getUpdateTime() == null || row.getUpdateTime().getTime() < since) continue;
+            if (latest == null || row.getUpdateTime().after(latest.getUpdateTime())) latest = row;
+        }
+        return latest;
+    }
+
     /** 本人在在册名单里的次序(selectActiveMembers 的排序即分配次序);查不到 -1。 */
     public static int indexOf(List<PlayTeamMember> members, Long memberId) {
         if (members == null || memberId == null) return -1;
