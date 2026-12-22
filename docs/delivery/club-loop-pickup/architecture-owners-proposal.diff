@@ -1,0 +1,38 @@
+diff --git a/ci/architecture/owners.json b/ci/architecture/owners.json
+index a4d2debe1..e9dc2dac8 100644
+--- a/ci/architecture/owners.json
++++ b/ci/architecture/owners.json
+@@ -2033,6 +2033,25 @@
+         "members": ["com.chengyinhub.web.controller.api.ApiXmasCardController"],
+         "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiVerifyController"]
+       },
++      {
++        "id": "BC_PICKUP_API",
++        "module": "chengyinhub-admin",
++        "members": ["com.chengyinhub.web.controller.api.ApiPlayTeamPickupController"],
++        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiPlayTeamController"]
++      },
++      {
++        "id": "BC_PICKUP_IDENTITY",
++        "module": "chengyinhub-system",
++        "members": ["com.chengyinhub.business.service.IMemberIdentityVerificationService", "com.chengyinhub.business.service.impl.MemberIdentityVerificationServiceImpl"],
++        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiPlayTeamPickupController", "com.chengyinhub.business.service.impl.PlayTeamServiceImpl"]
++      },
++      {
++        "id": "BC_PICKUP_STORAGE",
++        "module": "chengyinhub-system",
++        "members": ["com.chengyinhub.business.mapper.MemberIdentityVerificationMapper"],
++        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.MemberIdentityVerificationServiceImpl"],
++        "allowed_consumers": ["com.chengyinhub.business.service.impl.MemberIdentityVerificationServiceImpl"]
++      },
+       {
+         "id": "CI_CONTENT_I18N",
+         "module": "chengyinhub-system",
+@@ -2835,6 +2854,7 @@
+       ["Q_VIDEO_BOUNTY_API", "Q_VIDEO_BOUNTY"],
+       ["XC_XMAS_CARD", "SHARED_BUSINESS_AUDIT_PORT"],
+       ["XC_XMAS_CARD_API", "XC_XMAS_CARD"],
++      ["BC_PICKUP_IDENTITY", "BC_PICKUP_STORAGE"],
+       ["Q_WORKSHOP", "B_PAYMENT_FACADE"],
+       ["Q_WORKSHOP", "B_VERIFIED_PAYMENT_FACT_DTO"],
+       ["Q_WORKSHOP", "Q_WORKSHOP_STORAGE"],

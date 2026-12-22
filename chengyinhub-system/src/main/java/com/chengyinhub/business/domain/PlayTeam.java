@@ -14,6 +14,11 @@ public class PlayTeam extends BaseEntity {
     public static final int STATUS_ENDED = 3;
     public static final int STATUS_DISBANDED = 4;
 
+    /** 1=仅邀请(加入码) 2=公开申请制(地图附近,队长审批) 3=找队友(本场持票玩家即时加入,招募到开场,场次结束解散)。 */
+    public static final int JOIN_MODE_INVITE = 1;
+    public static final int JOIN_MODE_PUBLIC = 2;
+    public static final int JOIN_MODE_PICKUP = 3;
+
     private Long id;
     private Integer ownerType;
     private Long ownerId;

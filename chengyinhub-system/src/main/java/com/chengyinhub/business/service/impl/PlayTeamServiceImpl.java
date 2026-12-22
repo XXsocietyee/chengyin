@@ -13,6 +13,7 @@ import com.chengyinhub.business.mapper.ImBlockMapper;
 import com.chengyinhub.business.mapper.PlayTeamMapper;
 import com.chengyinhub.business.service.IAuditTaskService;
 import com.chengyinhub.business.service.IImService;
+import com.chengyinhub.business.service.IMemberIdentityVerificationService;
 import com.chengyinhub.business.service.INotifyService;
 import com.chengyinhub.business.service.IPlayTeamService;
 import com.chengyinhub.business.service.IPlayerWxacodeService;
@@ -29,11 +30,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class PlayTeamServiceImpl implements IPlayTeamService {
@@ -47,6 +51,11 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
     /** 走查 P-38(业主):附近地图「全部」= 所有距离;结果仍按距离由近到远截断条数,半径上限只防坐标溢出(NEARBY_LIMIT)。 */
     static final int NEARBY_MAX_RADIUS_M = 1_000_000;
     static final int NEARBY_LIMIT = 50;
+    /** 找队友:人数 2–4(默认 4),且无论主题如何配置都不超过 5 人的产品护栏。 */
+    static final int PICKUP_MIN_MEMBERS = 2;
+    static final int PICKUP_MAX_MEMBERS = 4;
+    static final int TEAM_HARD_CAP = 5;
+    static final int PICKUP_LIST_LIMIT = 50;
 
     @Autowired
     private PlayTeamMapper teamMapper;
@@ -71,6 +80,9 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
     /** 入队资格。未注入时仍只认本人已付报名，避免旧测试夹具被静默放行。 */
     @Autowired(required = false)
     private ActivityPlayEntitlement activityPlayEntitlement;
+    /** 找队友的陌生人即时入队闸。未注入 / 读失败都按未验证(fail-closed)。 */
+    @Autowired(required = false)
+    private IMemberIdentityVerificationService identityVerificationService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -80,6 +92,12 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
         // P 方案:地图组队以公开队伍为主,不传 joinMode 默认公开;队长可随时切回仅邀请。
         int mode = joinMode == null ? 2 : joinMode;
         if (mode != 1 && mode != 2) throw new IllegalArgumentException("组队方式有误");
+        return createTeam(memberId, ownerType, ownerId, title, maxMembers, mode);
+    }
+
+    /** 建队唯一写路径:邀请制 / 公开申请制 / 找队友共用标题审核、主题组队开关、本人已付报名、人数上限与群聊创建。 */
+    private PlayTeam createTeam(Long memberId, Integer ownerType, Long ownerId, String title, Integer maxMembers,
+                                int mode) {
         title = trimToNull(title);
         if (title != null && title.length() > 60) {
             throw new IllegalArgumentException("队伍名称最多 60 个字");
@@ -111,7 +129,7 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
         int configuredMax = topic.getTeamMaxMembers() == null ? 4 : topic.getTeamMaxMembers();
         configuredMax = Math.max(2, Math.min(4, configuredMax));
         int cap = maxMembers == null ? configuredMax : maxMembers;
-        if (cap < 2 || cap > configuredMax) {
+        if (cap < 2 || cap > configuredMax || cap > TEAM_HARD_CAP) {
             throw new IllegalArgumentException("队伍人数须为 2–" + configuredMax + " 人");
         }
 
@@ -142,6 +160,8 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
     public int updateJoinMode(Long teamId, Long leaderMemberId, Integer joinMode) {
         if (joinMode == null || (joinMode != 1 && joinMode != 2)) throw new IllegalArgumentException("组队方式有误");
         PlayTeam team = requireLeader(teamId, leaderMemberId);
+        // 找队友队伍的招募 / 到期口径与 1、2 不同,不能被切成普通队伍,也不能从普通队伍切成找队友。
+        if (isPickup(team)) throw new TeamRejection("PICKUP_MODE_FIXED", "找队友队伍不能切换组队方式");
         if (team.getJoinMode() != null && team.getJoinMode().intValue() == joinMode.intValue()) return joinMode;
         if (teamMapper.updateJoinMode(team.getId(), leaderMemberId, joinMode) == 0) {
             throw new IllegalStateException("组队方式更新失败，请刷新后重试");
@@ -211,10 +231,26 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
         // 邀请码不可解析(撤销/换码)与队伍已过招募期必须能区分:前者要重新要链接,后者要换队。
         if (observed == null) throw new TeamRejection("INVITE_REVOKED", "邀请已失效");
         if (!inviteAvailable(observed)) throw new TeamRejection("INVITE_EXPIRED", "邀请已失效");
-        Long teamId = observed.getId();
+        if (isPickup(observed) && !pickupRecruitOpen(observed, new Date())) {
+            // 找队友只招到开场;开场后队伍仍在(到场次结束),但不再收人。
+            throw new TeamRejection("INVITE_EXPIRED", "这一场已开始，队伍不再招人");
+        }
         if (memberId.equals(observed.getLeaderMemberId())) {
             throw new IllegalStateException("你已在队伍中");
         }
+        if (isPickup(observed)) {
+            // 朋友凭加入码进找队友队伍不需要身份验证,但仍守「一人一场一队」。
+            requireNoOtherTeamInActivity(observed, memberId);
+        }
+        return admit(observed, memberId);
+    }
+
+    /**
+     * 入队共用尾段(加入码 / 找队友即时加入):拉黑、举报冻结、本场票、原子扣位、成员行、满员清待审、群聊。
+     * 调用方须已对队伍行加锁(FOR UPDATE)。
+     */
+    private PlayTeam admit(PlayTeam observed, Long memberId) {
+        Long teamId = observed.getId();
         if (blockMapper.existsBetween(observed.getLeaderMemberId(), memberId) > 0) {
             throw new IllegalStateException("暂时无法加入该队伍");
         }
@@ -476,8 +512,8 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
     public Long report(Long teamId, Long memberId, String reason) {
         requireMember(memberId);
         PlayTeam team = requireTeam(teamId, false);
-        // 只有公开队伍或本队成员看得到队伍内容;其余一律按不存在处理,不借举报接口探测私密队伍。
-        boolean visible = (team.getJoinMode() != null && team.getJoinMode() == 2)
+        // 只有公开队伍(含找队友)或本队成员看得到队伍内容;其余一律按不存在处理,不借举报接口探测私密队伍。
+        boolean visible = (team.getJoinMode() != null && team.getJoinMode() == 2) || isPickup(team)
                 || teamMapper.selectActiveMember(team.getId(), memberId) != null;
         if (!visible) throw new IllegalArgumentException("队伍不存在");
         reason = trimToNull(reason);
@@ -568,7 +604,8 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
     private Map<String, Object> inviteProjection(PlayTeam team) {
         boolean available = inviteAvailable(team);
         Map<String, Object> invite = new LinkedHashMap<>();
-        invite.put("mode", team.getJoinMode() != null && team.getJoinMode() == 2 ? "PUBLIC" : "INVITE_ONLY");
+        invite.put("mode", isPickup(team) ? "PICKUP"
+                : team.getJoinMode() != null && team.getJoinMode() == 2 ? "PUBLIC" : "INVITE_ONLY");
         invite.put("available", available);
         invite.put("expiresAt", team.getExpireTime());
         invite.put("expired", !available);
@@ -791,6 +828,206 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
             }
         }
         throw new IllegalStateException("邀请码更新失败，请重试");
+    }
+
+    // ================= 找队友(join_mode=3) =================
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public PlayTeam createPickup(Long memberId, Long activityId, String title, Integer maxMembers) {
+        requireMember(memberId);
+        if (activityId == null || activityId <= 0) throw new IllegalArgumentException("场次参数有误");
+        if (maxMembers != null && (maxMembers < PICKUP_MIN_MEMBERS || maxMembers > PICKUP_MAX_MEMBERS)) {
+            throw new IllegalArgumentException("找队友队伍人数须为 " + PICKUP_MIN_MEMBERS + "–" + PICKUP_MAX_MEMBERS + " 人");
+        }
+        CmsActivity activity = requirePickupActivity(activityId);
+        if (activity.getStartDate() == null || !activity.getStartDate().after(new Date())) {
+            throw new TeamRejection("RECRUIT_CLOSED", "这一场已开始，不能再发起找队友");
+        }
+        if (teamMapper.hasPaidRegistration(memberId, 2, activityId) <= 0) {
+            throw new TeamRejection("TICKET_REQUIRED", "持有这一场的票才能发起找队友");
+        }
+        teamMapper.lockMemberRow(memberId);
+        if (!activeTeamIdsInActivity(memberId, activityId).isEmpty()) {
+            throw new TeamRejection("ALREADY_IN_GAME_TEAM", "你在这一场已经有队伍了");
+        }
+        // 主题组队开关、主题人数上限(已夹在 2–4)、标题审核、本人已付报名、群聊创建都走原建队路径。
+        return createTeam(memberId, 2, activityId, title,
+                maxMembers == null ? null : Math.min(maxMembers, PICKUP_MAX_MEMBERS), PlayTeam.JOIN_MODE_PICKUP);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Map<String, Object> joinPickup(Long teamId, Long memberId) {
+        requireMember(memberId);
+        // 锁顺序与加入码入队一致:先队伍行,再本人行。
+        PlayTeam team = requireTeam(teamId, true);
+        // 不是找队友队伍一律按不存在处理,不借此接口探测仅邀请的队伍。
+        if (!isPickup(team)) throw new IllegalArgumentException("队伍不存在");
+        teamMapper.lockMemberRow(memberId);
+        List<Long> mine = activeTeamIdsInActivity(memberId, team.getOwnerId());
+        if (mine.contains(team.getId())) {
+            // 重试 / 重复点击:已在这一队即视为成功,不重复扣位。
+            return pickupJoinResult(team, true);
+        }
+        if (!mine.isEmpty()) throw new TeamRejection("ALREADY_IN_GAME_TEAM", "你在这一场已经有队伍了");
+        if (team.getStatus() == null || team.getStatus() > PlayTeam.STATUS_LOCKED) {
+            throw new TeamRejection("TEAM_CLOSED", "队伍已结束或已解散");
+        }
+        if (!pickupRecruitOpen(team, new Date())) {
+            throw new TeamRejection("RECRUIT_CLOSED", "这一场已开始，队伍不再招人");
+        }
+        if (!holdsSessionTicket(memberId, team.getOwnerId())) {
+            throw new TeamRejection("TICKET_REQUIRED", "持有这一场的票才能加入");
+        }
+        if (!isVerified(memberId)) {
+            throw new TeamRejection("VERIFICATION_REQUIRED", "完成身份验证后才能加入陌生人的队伍，朋友之间可用加入码组队");
+        }
+        return pickupJoinResult(admit(team, memberId), false);
+    }
+
+    @Override
+    public Map<String, Object> pickupList(Long activityId, Long viewerMemberId) {
+        requireMember(viewerMemberId);
+        if (activityId == null || activityId <= 0) throw new IllegalArgumentException("场次参数有误");
+        CmsActivity activity = requirePickupActivity(activityId);
+        Date now = new Date();
+        boolean recruitOpen = activity.getStartDate() != null && activity.getStartDate().after(now);
+        boolean hasTicket = holdsSessionTicket(viewerMemberId, activityId);
+        boolean verified = isVerified(viewerMemberId);
+        List<Long> mine = activeTeamIdsInActivity(viewerMemberId, activityId);
+        Long myTeamId = mine.isEmpty() ? null : mine.get(0);
+
+        List<Map<String, Object>> teams = new ArrayList<>();
+        Integer myTeamJoinMode = null;
+        // 无票的人看不到同场陌生人的昵称头像:列表只对持本场票的玩家开放。
+        List<PlayTeam> rows = hasTicket ? teamMapper.selectPickupTeams(activityId, viewerMemberId, PICKUP_LIST_LIMIT)
+                : Collections.emptyList();
+        if (rows == null) rows = Collections.emptyList();
+        List<Long> teamIds = new ArrayList<>();
+        for (PlayTeam row : rows) if (row != null && row.getId() != null) teamIds.add(row.getId());
+        List<PlayTeamMember> memberRows = teamIds.isEmpty() ? Collections.emptyList()
+                : teamMapper.selectActiveMembersOfTeams(teamIds);
+        if (memberRows == null) memberRows = Collections.emptyList();
+        Set<Long> memberIds = new LinkedHashSet<>();
+        for (PlayTeamMember m : memberRows) if (m != null && m.getMemberId() != null) memberIds.add(m.getMemberId());
+        Set<Long> verifiedIds = identityVerificationService == null || memberIds.isEmpty()
+                ? Collections.emptySet() : identityVerificationService.verifiedAmong(memberIds);
+        for (PlayTeam row : rows) {
+            if (row == null || row.getId() == null) continue;
+            int capacity = row.getMaxMembers() == null ? 0 : row.getMaxMembers();
+            int occupied = row.getJoinedCount() == null ? 0 : Math.max(0, row.getJoinedCount());
+            boolean full = occupied >= capacity
+                    || (row.getStatus() != null && row.getStatus() == PlayTeam.STATUS_LOCKED);
+            boolean isMine = row.getId().equals(myTeamId);
+            if (isMine) myTeamJoinMode = row.getJoinMode();
+            List<Map<String, Object>> visibleMembers = new ArrayList<>();
+            Map<String, Object> leader = null;
+            for (PlayTeamMember m : memberRows) {
+                if (m == null || !row.getId().equals(m.getTeamId())) continue;
+                boolean isLeader = m.getMemberId() != null && m.getMemberId().equals(row.getLeaderMemberId());
+                Map<String, Object> visible = new LinkedHashMap<>();
+                // 不下发成员 id:陌生人只看到昵称、头像与验证标记。
+                visible.put("nickname", m.getMemberName());
+                visible.put("avatar", m.getMemberAvatar());
+                visible.put("verified", verifiedIds.contains(m.getMemberId()));
+                visible.put("leader", isLeader);
+                visibleMembers.add(visible);
+                if (isLeader) leader = visible;
+            }
+            List<String> blockers = new ArrayList<>();
+            if (!isMine) {
+                if (!recruitOpen) blockers.add("RECRUIT_CLOSED");
+                if (full) blockers.add("TEAM_FULL");
+                if (myTeamId != null) blockers.add("ALREADY_IN_GAME_TEAM");
+                if (!verified) blockers.add("VERIFICATION_REQUIRED");
+            }
+            Map<String, Object> team = new LinkedHashMap<>();
+            team.put("teamId", row.getId());
+            team.put("title", row.getTitle());
+            team.put("maxMembers", capacity);
+            team.put("joinedCount", occupied);
+            team.put("seatsLeft", Math.max(0, capacity - occupied));
+            team.put("full", full);
+            team.put("mine", isMine);
+            team.put("leader", leader);
+            team.put("members", visibleMembers);
+            team.put("canJoin", !isMine && blockers.isEmpty());
+            team.put("joinBlockers", blockers);
+            teams.add(team);
+        }
+        if (myTeamId != null && myTeamJoinMode == null) {
+            PlayTeam myTeam = teamMapper.selectPlayTeamById(myTeamId);
+            if (myTeam != null) myTeamJoinMode = myTeam.getJoinMode();
+        }
+
+        Map<String, Object> game = new LinkedHashMap<>();
+        game.put("activityId", activity.getId());
+        game.put("name", activity.getName());
+        game.put("startAt", activity.getStartDate() == null ? null : activity.getStartDate().getTime());
+        game.put("endAt", activity.getEndDate() == null ? null : activity.getEndDate().getTime());
+        // 解散时间:场次结束;没有结束时间时退回开场(与普通队伍同口径)。
+        Date dissolveAt = activity.getEndDate() != null ? activity.getEndDate() : activity.getStartDate();
+        game.put("dissolveAt", dissolveAt == null ? null : dissolveAt.getTime());
+        game.put("timezone", "UTC");
+        game.put("recruitOpen", recruitOpen);
+
+        Map<String, Object> viewer = new LinkedHashMap<>();
+        viewer.put("hasTicket", hasTicket);
+        viewer.put("verified", verified);
+        viewer.put("myTeamId", myTeamId);
+        viewer.put("myTeamIsPickup", myTeamJoinMode != null && myTeamJoinMode == PlayTeam.JOIN_MODE_PICKUP);
+        boolean paid = hasTicket && teamMapper.hasPaidRegistration(viewerMemberId, 2, activityId) > 0;
+        viewer.put("canCreate", recruitOpen && paid && myTeamId == null);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("activity", game);
+        result.put("viewer", viewer);
+        result.put("teams", teams);
+        result.put("maxMembersLimit", PICKUP_MAX_MEMBERS);
+        return result;
+    }
+
+    private Map<String, Object> pickupJoinResult(PlayTeam team, boolean alreadyJoined) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("teamId", team == null ? null : team.getId());
+        result.put("joinedCount", team == null ? null : team.getJoinedCount());
+        result.put("maxMembers", team == null ? null : team.getMaxMembers());
+        result.put("alreadyJoined", alreadyJoined);
+        return result;
+    }
+
+    private CmsActivity requirePickupActivity(Long activityId) {
+        CmsActivity activity = cmsActivityMapper.selectCmsActivityById(activityId);
+        if (activity == null || (activity.getDelFlag() != null && activity.getDelFlag() != 0)) {
+            throw new IllegalArgumentException("场次不存在");
+        }
+        return activity;
+    }
+
+    private void requireNoOtherTeamInActivity(PlayTeam team, Long memberId) {
+        teamMapper.lockMemberRow(memberId);
+        List<Long> mine = activeTeamIdsInActivity(memberId, team.getOwnerId());
+        if (mine.contains(team.getId())) throw new TeamRejection("ALREADY_JOINED", "你已在队伍中");
+        if (!mine.isEmpty()) throw new TeamRejection("ALREADY_IN_GAME_TEAM", "你在这一场已经有队伍了");
+    }
+
+    private List<Long> activeTeamIdsInActivity(Long memberId, Long activityId) {
+        List<Long> ids = teamMapper.selectActiveTeamIdsInActivity(memberId, activityId);
+        return ids == null ? Collections.emptyList() : ids;
+    }
+
+    private boolean isVerified(Long memberId) {
+        return identityVerificationService != null && identityVerificationService.isVerified(memberId);
+    }
+
+    static boolean isPickup(PlayTeam team) {
+        return team != null && team.getJoinMode() != null && team.getJoinMode() == PlayTeam.JOIN_MODE_PICKUP;
+    }
+
+    /** 找队友招募窗口:expire_time(=开场时间)之前。 */
+    private static boolean pickupRecruitOpen(PlayTeam team, Date now) {
+        return team.getExpireTime() != null && team.getExpireTime().after(now);
     }
 
     String newInviteCode() {

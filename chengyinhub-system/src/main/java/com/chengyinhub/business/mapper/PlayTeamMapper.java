@@ -61,4 +61,14 @@ public interface PlayTeamMapper {
     int countOpenReports(Long teamId);
     List<PlayTeamMember> selectPendingApplications(@Param("teamId") Long teamId, @Param("now") Date now);
     List<Map<String, Object>> selectMyApplications(@Param("memberId") Long memberId, @Param("now") Date now);
+
+    /** 找队友:按人加行锁,串行化同一人「一人一场一队」的判定与写入。 */
+    Long lockMemberRow(@Param("memberId") Long memberId);
+    /** 本人在这一场仍有效(队伍 0/1/2、本人已入队)的队伍 id,任意组队方式。 */
+    List<Long> selectActiveTeamIdsInActivity(@Param("memberId") Long memberId, @Param("activityId") Long activityId);
+    /** 本场找队友队伍(join_mode=3,招募中或已满),不含审核中与互相拉黑的队伍,不带邀请码。 */
+    List<PlayTeam> selectPickupTeams(@Param("activityId") Long activityId, @Param("viewerMemberId") Long viewerMemberId,
+                                     @Param("limit") int limit);
+    /** 多支队伍的在队成员(昵称/头像),按队伍、队长优先排序。 */
+    List<PlayTeamMember> selectActiveMembersOfTeams(@Param("teamIds") java.util.Collection<Long> teamIds);
 }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.MemberIdentityVerificationMapper">
+
+    <!-- verified_at / revoked_at / expires_at 按 UTC 存储,所以与 utc_timestamp() 比较。只回成员 id,不读任何证件字段(表里也没有)。 -->
+    <select id="selectVerifiedMemberIds" resultType="long">
+        select distinct v.member_id
+        from member_identity_verification v
+        where v.status = 1
+          and v.revoked_at is null
+          and (v.expires_at is null or v.expires_at &gt; utc_timestamp())
+          and v.member_id in
+          <foreach collection="memberIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+</mapper>
