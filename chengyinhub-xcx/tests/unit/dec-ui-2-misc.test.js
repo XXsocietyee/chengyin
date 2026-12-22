@@ -32,7 +32,8 @@ test('D-116 钥匙开场预下载序列帧,且 preloadRule 提前拉 subpackageP
     assert.deepEqual(app.preloadRule[page].packages, ['subpackagePass'])
   }
   const FR = require('../../subpackagePass/reveal/frames.js')
-  for (const f of FR.intro.concat(FR.idle)) assert.ok(f.src.startsWith('/subpackagePass/'))
+  for (const f of FR.intro.concat(FR.idle)) assert.ok(f.src.startsWith('https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/r17-l07/pass-frames/'), 'r17-L07:帧图走 OSS,不进任何包')
+  assert.equal(fs.existsSync(path.join(ROOT, 'subpackagePass/frames')), false)
   assert.equal(fs.existsSync(path.join(ROOT, 'images/frames')), false)
 })
 

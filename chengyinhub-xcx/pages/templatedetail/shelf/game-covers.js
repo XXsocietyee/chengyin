@@ -1,5 +1,6 @@
 // L06-169:玩法标题 → 包内封面的单表。货架(art.js)与玩法详情页共用;详情页只要封面,不必装整份货架编排。
-const gameCoverSrc = (slug) => '/pages/templatedetail/art/covers/game/' + slug + '.jpg';
+const COVER_BASE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/r17-l07/templatedetail-art/covers/game/';   // r17-L07:走 OSS
+const gameCoverSrc = (slug) => COVER_BASE + slug + '.jpg';
 
 // 标题 → [道具/封面文件名, 分组, 一行短介绍]。只有这 25 个上货架(业主 2026-10-27 定的保留清单)。
 const GAMES = {
