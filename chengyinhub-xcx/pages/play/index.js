@@ -1768,7 +1768,7 @@ Page({
     const fade = p < 30 ? 1 : 1 - (p - 30) / 70;   // 前 30% 只位移不褪,和 fxRip 的节奏对齐
     this.setData({
       tearPct: p,
-      tearMouthStyle: 'transform:translateX(' + (p - 100) + '%)', tearTeethStyle: 'transform:translateX(' + (100 - p) + '%)',   // r17-L20 P2-3:只动 transform
+      tearMouthStyle: 'transform:translateX(' + (p - 100) * 4.24 + 'rpx)', tearTeethStyle: 'transform:translateX(' + (100 - p) * 4.24 + 'rpx)',   // r17-L20 P2-3:只动 transform;用 rpx 不用 %(自检:Skyline 上 translate 百分比未验证)
       tearSealStyle: 'transform:translate(' + (p * 5) + 'rpx,' + (p * -0.18) + 'rpx) rotate(' + (p * 0.05) + 'deg);opacity:' + fade.toFixed(2),
     });
   },

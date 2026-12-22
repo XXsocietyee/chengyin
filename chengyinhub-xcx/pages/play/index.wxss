@@ -917,18 +917,18 @@ page { background: var(--cy-color-bg-page); }
   100%{ transform:translate(500rpx,-18rpx) rotate(5deg); opacity:0; }
 }
 /* r17-L20(c4 P2-3):撕口原来动 width(每帧重排)。改成只动 transform:撕口整条从左边外侧滑进来、齿边反向等距平移
-   (两者都按自身宽 424rpx 算百分比),overflow:hidden 裁出的可见段与原 width:p% 逐像素相同,两端都不触发布局。 */
+   (两者宽都是 424rpx,位移写 rpx、Skyline worklet 按窗宽换 px;不用 translate 百分比 —— 自检:Skyline 上未验证),overflow:hidden 裁出的可见段与原 width:p% 逐像素相同,两端都不触发布局。 */
 .fx-pack__mouth{ position:absolute; left:0; right:0; top:0; height:48rpx; z-index:3;
-  overflow:hidden; width:100%; transform:translateX(-100%); }
+  overflow:hidden; width:100%; transform:translateX(-424rpx); }
 .fx-pack.is-tear .fx-pack__mouth{ animation:fxMouth .64s var(--fx-pack-tear-ease) forwards; }
 .fx-pack.is-tear .fx-pack__teeth{ animation:fxTeeth .64s var(--fx-pack-tear-ease) forwards; }
-@keyframes fxMouth{ 0%{ transform:translateX(-100%); } 100%{ transform:translateX(0); } }
-@keyframes fxTeeth{ 0%{ transform:translateX(100%); } 100%{ transform:translateX(0); } }
+@keyframes fxMouth{ 0%{ transform:translateX(-424rpx); } 100%{ transform:translateX(0); } }
+@keyframes fxTeeth{ 0%{ transform:translateX(424rpx); } 100%{ transform:translateX(0); } }
 /* 锯齿边:齿高不齐才像撕的。用 background 画,比 clip-path 兼容面稳。 */
 /* 撕口 = 一条**窄**的暗缝 + 不规则的齿边。两处要点:
    ① 底色那层必须空出底部留给齿 —— 铺满的话齿画在它上面等于没生效(实拍是条直边黑方块);
    ② 齿要用两种周期叠(23/31rpx),单一周期读起来是锯条,不是撕开的塑料。 */
-.fx-pack__teeth{ position:absolute; left:0; top:0; width:424rpx; height:100%; transform:translateX(100%);
+.fx-pack__teeth{ position:absolute; left:0; top:0; width:424rpx; height:100%; transform:translateX(424rpx);
   background:
     linear-gradient(-52deg, transparent 0 5rpx, #141920 5rpx) bottom left / 23rpx 13rpx repeat-x, /* ds-ok 撕口齿:袋内的暗,不是页面表面 */
     linear-gradient(-38deg, transparent 0 7rpx, #10151B 7rpx) bottom left / 31rpx 10rpx repeat-x, /* ds-ok 同上,错开周期打破规律 */

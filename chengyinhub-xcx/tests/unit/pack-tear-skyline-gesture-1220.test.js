@@ -147,9 +147,15 @@ test('updater 画面与 _applyTear 逐值相同(rpx 按窗宽换 px)', (t) => {
     assert.ok(Math.abs(Number(n[3]) - Number(m[3])) < 0.01, 'rotate @' + p)
     assert.ok(Math.abs(s.opacity - Number(m[4])) < 0.006, 'opacity @' + p)
     // r17-L20 P2-3:撕口改动 transform(反向平移裁出同一段),不再动 width
-    assert.equal('transform:' + mouthUpdater({ value: p })().transform, page.data.tearMouthStyle)
-    assert.equal('transform:' + teethUpdater({ value: p })().transform, page.data.tearTeethStyle)
-    assert.equal(page.data.tearMouthStyle, 'transform:translateX(' + (p - 100) + '%)')
+    // 自检:不用 translate 百分比(Skyline 未验证);内联 rpx,worklet 按窗宽换 px
+    const mx = page.data.tearMouthStyle.match(/^transform:translateX\(([-0-9.]+)rpx\)$/)
+    const tx = page.data.tearTeethStyle.match(/^transform:translateX\(([-0-9.]+)rpx\)$/)
+    assert.ok(Math.abs(Number(mx[1]) - (p - 100) * 4.24) < 0.01, 'mouth rpx @' + p)
+    assert.ok(Math.abs(Number(tx[1]) + Number(mx[1])) < 0.01, 'teeth 反向 @' + p)
+    const wm = mouthUpdater({ value: p }, k)().transform.match(/^translateX\(([-0-9.]+)px\)$/)
+    const wt = teethUpdater({ value: p }, k)().transform.match(/^translateX\(([-0-9.]+)px\)$/)
+    assert.ok(Math.abs(Number(wm[1]) - Number(mx[1]) * k) < 0.01, 'mouth px @' + p)
+    assert.ok(Math.abs(Number(wt[1]) - Number(tx[1]) * k) < 0.01, 'teeth px @' + p)
   }
 })
 
