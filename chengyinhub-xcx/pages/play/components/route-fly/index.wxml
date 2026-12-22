@@ -45,7 +45,7 @@
         <view class="lg__l"><text class="op2__k lg__k">{{legKicker}}</text><text class="op2__t lg__t">{{legTitle}}</text></view>
         <view class="lg__min"><text class="op2__v lg__mb">{{legMinText}}</text><text class="lg__ms">{{legMetersText}}</text></view>
       </view>
-      <view class="lg__st" wx:if="{{legAddr}}"><view class="lg__pin"></view><text>{{legAddr}}</text></view>
+      <view class="lg__st {{sky ? 'is-sky' : ''}}" wx:if="{{legAddr}}"><view class="lg__pin"></view><text>{{legAddr}}</text></view>
       <view class="lg__acts">
         <view class="op2__go lg__go" style="{{rough ? 'clip-path:' + rough : ''}}" bindtap="onGo" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" aria-role="button" aria-label="{{legGo}}" hover-class="op2__go--on" hover-stay-time="80">{{legGo}}</view>
         <view class="op2__go lg__go2" wx:if="{{legNav}}" bindtap="onNav" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" aria-role="button" aria-label="腾讯地图" hover-class="op2__go--on" hover-stay-time="80">腾讯地图</view>

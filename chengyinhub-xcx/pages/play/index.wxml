@@ -1807,7 +1807,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
      (见 utils/playkit-view.js)。这些壳是独立 sheet,套不进面板自己那层 sheet,所以渲染在这里。 -->
 <cy-playkit id="playKit" class="pk-lookhost {{lookClass}}" kit="{{playKit.kit}}" show="{{playKit.show && !playKit.pop}}" shell-head="{{playKit.head || null}}" hint-on="{{helpHere.on(helpPanel, advancedPlay, playKit)}}" bind:kitaction="onPlayKitAction" bind:verdicttap="onKitVerdictTap" /><!-- l-play:分支剧情在居中弹窗里(play-stage.wxml),不盖整屏 --><include src="play-help.wxml" /><!-- 真机 z49 Q107c:提示弹窗挂在整屏玩法(#playKit,台面 z 800)之后、页面根上 —— 原来在 .play 里(z 130),整屏玩法开着时「要个提示」开在玩法底下 -->
 <!-- 2026-12-07 陪伴角色浮卡(原型 pet3d.js / character.js):顶栏角色钮打开;静帧 + 戳一下的弹簧跳 + 震动 + 一句话,无声音 -->
-<cy-play-companion class="pk-lookhost {{lookClass}}" show="{{companionOpen}}" info="{{companionInfo}}" bind:close="closeCompanion" />
+<cy-play-companion class="pk-lookhost {{lookClass}} {{sky && companionOpen ? 'play--sky hp-host' : ''}}" show="{{companionOpen}}" info="{{companionInfo}}" bind:close="closeCompanion" />
 <cy-play-verdict class="pk-lookhost {{lookClass}}" show="{{r5Verdict.show}}" kind="{{r5Verdict.kind}}" text="{{r5Verdict.text}}" images="{{r5Verdict.images}}" remember="{{r5Verdict.remember}}" cta-label="{{r5Verdict.cta}}" closable="{{true}}" bind:close="closeR5Verdict" /><cy-back-guard show="{{routeFly.show && routeFly.card.leg && !leavePop.show && !leavePop.leaving}}" priority="{{1}}" bind:back="openLeaveConfirm" /><!-- 真机 Q107e:章间路线卡盖在上一章玩法之上时,玩法 / 过关屏的守卫会把返回吞掉;路线卡自己接返回 → 暂停确认(确认框开着让给它自己的守卫) --><cy-back-guard show="{{r5Verdict.show}}" priority="{{1}}" bind:back="closeR5Verdict" /><!-- z25:判定屏(z24 震惊体 st1「继续故事」)按返回 = 点一下继续;它没自带守卫,返回落到下面的守卫,收起 / 确认框都被判定屏盖住 = 看着没反应 -->
 
 <!-- R14 旅程检定(入口在 encounter.allowedActions,与 playKit 是两套;
@@ -1818,7 +1818,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   receipt="{{journeyCheck.receipt}}" r5="{{journeyCheck.r5}}" allowed-actions="{{journeyCheck.allowedActions}}" disabled-reason="{{journeyCheck.disabledReason}}"
   bind:action="onJourneyCheckAction" bind:close="closeJourneyCheck" />
 
-<view class="rolecard" wx:if="{{roleCard.show}}">
+<view class="rolecard {{sky ? 'is-sky' : ''}}" wx:if="{{roleCard.show}}">
   <view class="rolecard__tag">今晚的身份</view>
   <view class="rolecard__emb"><cy-icon name="{{roleCard.iconName}}" size="72" /></view>
   <view class="rolecard__name">{{roleCard.name}}</view>

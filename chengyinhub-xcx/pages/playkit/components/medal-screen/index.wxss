@@ -8,6 +8,8 @@
 .md.on .md__rays { opacity: 1; }
 @keyframes md-rot { to { transform: rotate(360deg); } }
 .md__back { position: absolute; z-index: 5; } /* 样子见 cy-back.wxss .cyb(原型 .tophd .cb),top = 胶囊中线 */
+/* Skyline:.cyb::after 遮罩填色铺满整块,四边抗锯齿出一圈方框(同 z50 Q108b 整屏玩法返回钮)→ 同 cy-icon 居中 92% 纯色渐变,四边不着色;WebView 不挂 is-sky */
+.md__back.is-sky::after { background-color: transparent; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: center; background-size: 92% 92%; }
 .spark { position: absolute; z-index: 3; opacity: 0; pointer-events: none; animation: md-tw 2.4s ease-in-out infinite; }
 @keyframes md-tw { 0%, 100% { opacity: .15; transform: scale(.6); } 50% { opacity: 1; transform: scale(1); } }
 .mstack { position: absolute; left: 50%; top: 288rpx; width: 288rpx; height: 323rpx; margin-left: -144rpx; z-index: 2; }

@@ -21,7 +21,7 @@ test('不套玩法卡:没有眉标 / ⚡ 角标 / 卡框;没有第二个「今�
   assert.match(w, /<view class="ds__row"><text class="ds__t">今日城市签<\/text><text class="ds__d">\{\{dateLabel\}\}<\/text><\/view>/);
   assert.equal((w.match(/\{\{dateLabel\}\}/g) || []).length, 1, '日期只写一次');
   // 整屏顶栏 = 别的整屏玩法同一套(play-stage .st__back / .st__title + cy-back.wxss):返回 + 玩法名在胶囊那一行(top = 胶囊中线)
-  assert.match(w, /<view wx:if="\{\{!inline\}\}" class="ds__back cyb cyb--full cyb--at" style="top:\{\{backMid\}\}px" bindtap="onClose"/);
+  assert.match(w, /<view wx:if="\{\{!inline\}\}" class="ds__back cyb cyb--full cyb--at \{\{_sky \? 'is-sky' : ''\}\}" style="top:\{\{backMid\}\}px" bindtap="onClose"/);
   assert.match(w, /<view wx:if="\{\{!inline\}\}" class="ds__title cyb-t" style="top:\{\{backMid\}\}px">每日签到<\/view>/);
   assert.doesNotMatch(w, /ds__nav/, '不再有占流的顶栏行');
   const js = read(DIR + 'index.js');

@@ -82,7 +82,7 @@ function protoChar(card, prog, you) {
   /* 原型 .cc__facts 三格常驻:行动次数(主题 sys.actions)· 走过的站 · 一次答对(原型 qaView:答对且本站没用提示) */
   const facts = [{ v: String(p.act || 0), k: '行动次数' }, { v: (p.done || 0) + '/' + (p.total || 0), k: '走过的站' }, { v: String(p.right || 0), k: '一次答对' }];
   const log = Array.from(new Set((rpg ? rpg.facets.concat(rpg.aspects) : []).map(t => t.label).filter(Boolean))).slice(0, 4);   // 真机 Q107c:按词本身作 wx:key,去重
-  return { title: you || '行路人', radar: protoRadar(card.attributes, p), bars, facts, log: log.length ? log : [CHAR_NOTE] };   // 原型 .cc__log:没有条目时是这一句规则
+  return { title: you || '行路人', radar: protoRadar(card.attributes, p), bars, facts, log: log.length ? log : [CHAR_NOTE], note: !log.length };   // 原型 .cc__log:没有条目时是这一句规则
 }
 
 const CHAR_ACTS = [{ text: '好的', value: 'ok' }];
