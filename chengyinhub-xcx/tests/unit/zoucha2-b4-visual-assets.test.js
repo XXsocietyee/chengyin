@@ -16,7 +16,8 @@ test('走查2 B4: 20 套风格化主题封面与高清 OSS 源图齐全，含上
     const info = art.topicArt(name)
     assert.ok(info && info.cover, `missing cover for ${name}`)
     const slug = art.THEMES[name][0]
-    assert.ok(fs.existsSync(path.join(root, info.cover.replace(/^\//, ''))), `missing xcx cover ${info.cover}`)
+    // r17-L07:小程序封面走 OSS(upload/r17-l07/templatedetail-art/),上传源在 docs/delivery/r17/L07-cdn-upload/
+    assert.ok(fs.existsSync(path.join(repoRoot, 'docs/delivery/r17/L07-cdn-upload', info.cover.slice(info.cover.indexOf('/upload/')))), `missing xcx cover ${info.cover}`)
     assert.ok(fs.existsSync(path.join(repoRoot, 'assets/covers/stylized-topics', slug + '.jpg')), `missing HD cover ${slug}.jpg`)
   }
   // 原名与升级后的游戏感展示名都能命中同一套封面

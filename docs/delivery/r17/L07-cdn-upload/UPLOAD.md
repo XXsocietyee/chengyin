@@ -1,0 +1,159 @@
+# r17-L07 OSS 上传清单（业主手动上传；本车道没有上传任何文件）
+
+Bucket：`chengyin-oss`（华东 2 上海，现有公共读 bucket，与 `upload/xfer-20261207/`、`upload/carol-1214/` 同一个）。
+上传规则：把本目录下的 `upload/r17-l07/…` **原样**传到 bucket 根下的同名路径（保留目录结构），公共读，`Content-Type` 按扩展名（webp → `image/webp`，jpg → `image/jpeg`，png → `image/png`）。
+上传后自检：`node chengyinhub-xcx/scripts/check-remote-assets.js`（逐个 HEAD，404 即报）。
+
+| 合计 | 文件数 | 字节 |
+|---|---:|---:|
+| `upload/r17-l07/pass-frames/`（钥匙开场序列帧，原 `subpackagePass/frames/`） | 26 | 1,641,922 |
+| `upload/r17-l07/templatedetail-art/covers/`（货架封面，原 `pages/templatedetail/art/covers/`） | 45 | 1,290,169 |
+| `upload/r17-l07/templatedetail-art/props/`（道具图，原 `pages/templatedetail/art/props/`） | 71 | 234,569 |
+| **合计** | **142** | **3,166,660** |
+
+完整地址 = `https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/` + 下表「目标路径」。
+
+| 源文件（本仓库） | 目标路径（bucket 内） | 字节 |
+|---|---|---:|
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-idle-0.webp` | `upload/r17-l07/pass-frames/key-idle-0.webp` | 65624 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-idle-1.webp` | `upload/r17-l07/pass-frames/key-idle-1.webp` | 68366 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-idle-10.webp` | `upload/r17-l07/pass-frames/key-idle-10.webp` | 62152 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-idle-11.webp` | `upload/r17-l07/pass-frames/key-idle-11.webp` | 64160 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-idle-2.webp` | `upload/r17-l07/pass-frames/key-idle-2.webp` | 64632 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-idle-3.webp` | `upload/r17-l07/pass-frames/key-idle-3.webp` | 59780 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-idle-4.webp` | `upload/r17-l07/pass-frames/key-idle-4.webp` | 56446 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-idle-5.webp` | `upload/r17-l07/pass-frames/key-idle-5.webp` | 61246 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-idle-6.webp` | `upload/r17-l07/pass-frames/key-idle-6.webp` | 67158 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-idle-7.webp` | `upload/r17-l07/pass-frames/key-idle-7.webp` | 70096 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-idle-8.webp` | `upload/r17-l07/pass-frames/key-idle-8.webp` | 67430 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-idle-9.webp` | `upload/r17-l07/pass-frames/key-idle-9.webp` | 66086 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-intro-0.webp` | `upload/r17-l07/pass-frames/key-intro-0.webp` | 10058 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-intro-1.webp` | `upload/r17-l07/pass-frames/key-intro-1.webp` | 16056 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-intro-10.webp` | `upload/r17-l07/pass-frames/key-intro-10.webp` | 78226 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-intro-11.webp` | `upload/r17-l07/pass-frames/key-intro-11.webp` | 86666 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-intro-12.webp` | `upload/r17-l07/pass-frames/key-intro-12.webp` | 84546 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-intro-13.webp` | `upload/r17-l07/pass-frames/key-intro-13.webp` | 58310 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-intro-2.webp` | `upload/r17-l07/pass-frames/key-intro-2.webp` | 12046 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-intro-3.webp` | `upload/r17-l07/pass-frames/key-intro-3.webp` | 26098 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-intro-4.webp` | `upload/r17-l07/pass-frames/key-intro-4.webp` | 77714 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-intro-5.webp` | `upload/r17-l07/pass-frames/key-intro-5.webp` | 87330 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-intro-6.webp` | `upload/r17-l07/pass-frames/key-intro-6.webp` | 117910 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-intro-7.webp` | `upload/r17-l07/pass-frames/key-intro-7.webp` | 80598 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-intro-8.webp` | `upload/r17-l07/pass-frames/key-intro-8.webp` | 66278 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/pass-frames/key-intro-9.webp` | `upload/r17-l07/pass-frames/key-intro-9.webp` | 66910 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/blind-taste.jpg` | `upload/r17-l07/templatedetail-art/covers/game/blind-taste.jpg` | 33403 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/blind-test.jpg` | `upload/r17-l07/templatedetail-art/covers/game/blind-test.jpg` | 8041 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/branch-story.jpg` | `upload/r17-l07/templatedetail-art/covers/game/branch-story.jpg` | 28829 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/city-camera.jpg` | `upload/r17-l07/templatedetail-art/covers/game/city-camera.jpg` | 71553 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/coffee-personality.jpg` | `upload/r17-l07/templatedetail-art/covers/game/coffee-personality.jpg` | 29763 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/daily-city-sign.jpg` | `upload/r17-l07/templatedetail-art/covers/game/daily-city-sign.jpg` | 8284 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/detail-observation.jpg` | `upload/r17-l07/templatedetail-art/covers/game/detail-observation.jpg` | 9409 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/diy-drink.jpg` | `upload/r17-l07/templatedetail-art/covers/game/diy-drink.jpg` | 6524 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/flavor-stamp.jpg` | `upload/r17-l07/templatedetail-art/covers/game/flavor-stamp.jpg` | 5245 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/gather.jpg` | `upload/r17-l07/templatedetail-art/covers/game/gather.jpg` | 4351 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/low-carbon.jpg` | `upload/r17-l07/templatedetail-art/covers/game/low-carbon.jpg` | 9060 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/midnight-radio.jpg` | `upload/r17-l07/templatedetail-art/covers/game/midnight-radio.jpg` | 7338 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/music-corner.jpg` | `upload/r17-l07/templatedetail-art/covers/game/music-corner.jpg` | 9521 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/photo-moment.jpg` | `upload/r17-l07/templatedetail-art/covers/game/photo-moment.jpg` | 18925 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/relay.jpg` | `upload/r17-l07/templatedetail-art/covers/game/relay.jpg` | 7780 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/role-mission.jpg` | `upload/r17-l07/templatedetail-art/covers/game/role-mission.jpg` | 9094 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/secret-code.jpg` | `upload/r17-l07/templatedetail-art/covers/game/secret-code.jpg` | 8093 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/secret-question.jpg` | `upload/r17-l07/templatedetail-art/covers/game/secret-question.jpg` | 6167 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/signature-dish.jpg` | `upload/r17-l07/templatedetail-art/covers/game/signature-dish.jpg` | 24036 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/silent-order.jpg` | `upload/r17-l07/templatedetail-art/covers/game/silent-order.jpg` | 9474 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/street-puzzle.jpg` | `upload/r17-l07/templatedetail-art/covers/game/street-puzzle.jpg` | 7339 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/style-mission.jpg` | `upload/r17-l07/templatedetail-art/covers/game/style-mission.jpg` | 5519 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/table-bingo.jpg` | `upload/r17-l07/templatedetail-art/covers/game/table-bingo.jpg` | 36023 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/team-energy.jpg` | `upload/r17-l07/templatedetail-art/covers/game/team-energy.jpg` | 7012 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/game/team-race.jpg` | `upload/r17-l07/templatedetail-art/covers/game/team-race.jpg` | 31324 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/topic/anomaly-coordinate.jpg` | `upload/r17-l07/templatedetail-art/covers/topic/anomaly-coordinate.jpg` | 36526 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/topic/apocalypse-broadcast.jpg` | `upload/r17-l07/templatedetail-art/covers/topic/apocalypse-broadcast.jpg` | 40263 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/topic/fe-coffee.jpg` | `upload/r17-l07/templatedetail-art/covers/topic/fe-coffee.jpg` | 44526 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/topic/fe-craft.jpg` | `upload/r17-l07/templatedetail-art/covers/topic/fe-craft.jpg` | 52892 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/topic/fe-date.jpg` | `upload/r17-l07/templatedetail-art/covers/topic/fe-date.jpg` | 41272 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/topic/fe-friends.jpg` | `upload/r17-l07/templatedetail-art/covers/topic/fe-friends.jpg` | 55767 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/topic/fe-move.jpg` | `upload/r17-l07/templatedetail-art/covers/topic/fe-move.jpg` | 48982 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/topic/fe-night.jpg` | `upload/r17-l07/templatedetail-art/covers/topic/fe-night.jpg` | 40997 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/topic/fe-style.jpg` | `upload/r17-l07/templatedetail-art/covers/topic/fe-style.jpg` | 47873 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/topic/fe-tea.jpg` | `upload/r17-l07/templatedetail-art/covers/topic/fe-tea.jpg` | 27956 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/topic/flavor-tour.jpg` | `upload/r17-l07/templatedetail-art/covers/topic/flavor-tour.jpg` | 44719 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/topic/heat-escape.jpg` | `upload/r17-l07/templatedetail-art/covers/topic/heat-escape.jpg` | 58795 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/topic/life-backup.jpg` | `upload/r17-l07/templatedetail-art/covers/topic/life-backup.jpg` | 29468 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/topic/midlife-day.jpg` | `upload/r17-l07/templatedetail-art/covers/topic/midlife-day.jpg` | 52385 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/topic/midlife-forty.jpg` | `upload/r17-l07/templatedetail-art/covers/topic/midlife-forty.jpg` | 52423 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/topic/old-movie.jpg` | `upload/r17-l07/templatedetail-art/covers/topic/old-movie.jpg` | 29923 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/topic/prebuilt-life.jpg` | `upload/r17-l07/templatedetail-art/covers/topic/prebuilt-life.jpg` | 36381 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/topic/shanghai-slice.jpg` | `upload/r17-l07/templatedetail-art/covers/topic/shanghai-slice.jpg` | 58760 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/topic/time-pollution.jpg` | `upload/r17-l07/templatedetail-art/covers/topic/time-pollution.jpg` | 27122 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/covers/topic/treasure-hunter.jpg` | `upload/r17-l07/templatedetail-art/covers/topic/treasure-hunter.jpg` | 61032 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/blind-taste.png` | `upload/r17-l07/templatedetail-art/props/blind-taste.png` | 2677 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/blind-test.png` | `upload/r17-l07/templatedetail-art/props/blind-test.png` | 4124 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/branch-story.png` | `upload/r17-l07/templatedetail-art/props/branch-story.png` | 2920 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/cat-city.png` | `upload/r17-l07/templatedetail-art/props/cat-city.png` | 2365 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/cat-indoor.png` | `upload/r17-l07/templatedetail-art/props/cat-indoor.png` | 3208 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/cat-life.png` | `upload/r17-l07/templatedetail-art/props/cat-life.png` | 4630 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/cat-multi.png` | `upload/r17-l07/templatedetail-art/props/cat-multi.png` | 3192 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/cat-quick.png` | `upload/r17-l07/templatedetail-art/props/cat-quick.png` | 3743 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/cat-scifi.png` | `upload/r17-l07/templatedetail-art/props/cat-scifi.png` | 3067 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/cat-shop.png` | `upload/r17-l07/templatedetail-art/props/cat-shop.png` | 5480 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/cat-solo.png` | `upload/r17-l07/templatedetail-art/props/cat-solo.png` | 3253 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/cat-team.png` | `upload/r17-l07/templatedetail-art/props/cat-team.png` | 3965 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/city-camera.png` | `upload/r17-l07/templatedetail-art/props/city-camera.png` | 2778 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/coffee-personality.png` | `upload/r17-l07/templatedetail-art/props/coffee-personality.png` | 2948 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/daily-city-sign.png` | `upload/r17-l07/templatedetail-art/props/daily-city-sign.png` | 3867 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/detail-observation.png` | `upload/r17-l07/templatedetail-art/props/detail-observation.png` | 4854 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/diy-drink.png` | `upload/r17-l07/templatedetail-art/props/diy-drink.png` | 2952 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/flavor-stamp.png` | `upload/r17-l07/templatedetail-art/props/flavor-stamp.png` | 2930 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/gather.png` | `upload/r17-l07/templatedetail-art/props/gather.png` | 2523 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/low-carbon.png` | `upload/r17-l07/templatedetail-art/props/low-carbon.png` | 4735 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/midnight-radio.png` | `upload/r17-l07/templatedetail-art/props/midnight-radio.png` | 3717 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/music-corner.png` | `upload/r17-l07/templatedetail-art/props/music-corner.png` | 4835 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/photo-moment.png` | `upload/r17-l07/templatedetail-art/props/photo-moment.png` | 2094 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/relay.png` | `upload/r17-l07/templatedetail-art/props/relay.png` | 3632 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/role-mission.png` | `upload/r17-l07/templatedetail-art/props/role-mission.png` | 4345 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/secret-code.png` | `upload/r17-l07/templatedetail-art/props/secret-code.png` | 3952 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/secret-question.png` | `upload/r17-l07/templatedetail-art/props/secret-question.png` | 2860 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/signature-dish.png` | `upload/r17-l07/templatedetail-art/props/signature-dish.png` | 3755 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/silent-order.png` | `upload/r17-l07/templatedetail-art/props/silent-order.png` | 3834 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/street-puzzle.png` | `upload/r17-l07/templatedetail-art/props/street-puzzle.png` | 3325 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/style-mission.png` | `upload/r17-l07/templatedetail-art/props/style-mission.png` | 2892 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/table-bingo.png` | `upload/r17-l07/templatedetail-art/props/table-bingo.png` | 3691 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-ball.png` | `upload/r17-l07/templatedetail-art/props/tag-ball.png` | 4254 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-balloon.png` | `upload/r17-l07/templatedetail-art/props/tag-balloon.png` | 2735 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-bar.png` | `upload/r17-l07/templatedetail-art/props/tag-bar.png` | 2541 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-blind.png` | `upload/r17-l07/templatedetail-art/props/tag-blind.png` | 3526 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-books.png` | `upload/r17-l07/templatedetail-art/props/tag-books.png` | 3161 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-cafe.png` | `upload/r17-l07/templatedetail-art/props/tag-cafe.png` | 3217 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-clock1.png` | `upload/r17-l07/templatedetail-art/props/tag-clock1.png` | 4013 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-clocktower.png` | `upload/r17-l07/templatedetail-art/props/tag-clocktower.png` | 2889 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-collect.png` | `upload/r17-l07/templatedetail-art/props/tag-collect.png` | 2698 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-daily.png` | `upload/r17-l07/templatedetail-art/props/tag-daily.png` | 3857 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-dining.png` | `upload/r17-l07/templatedetail-art/props/tag-dining.png` | 3559 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-fashion.png` | `upload/r17-l07/templatedetail-art/props/tag-fashion.png` | 2904 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-firstaid.png` | `upload/r17-l07/templatedetail-art/props/tag-firstaid.png` | 3873 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-icebreak.png` | `upload/r17-l07/templatedetail-art/props/tag-icebreak.png` | 3032 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-lamp.png` | `upload/r17-l07/templatedetail-art/props/tag-lamp.png` | 1971 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-local.png` | `upload/r17-l07/templatedetail-art/props/tag-local.png` | 4122 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-map.png` | `upload/r17-l07/templatedetail-art/props/tag-map.png` | 3318 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-music.png` | `upload/r17-l07/templatedetail-art/props/tag-music.png` | 2415 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-night.png` | `upload/r17-l07/templatedetail-art/props/tag-night.png` | 2820 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-p3.png` | `upload/r17-l07/templatedetail-art/props/tag-p3.png` | 1639 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-photo.png` | `upload/r17-l07/templatedetail-art/props/tag-photo.png` | 2453 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-pin.png` | `upload/r17-l07/templatedetail-art/props/tag-pin.png` | 2554 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-promo.png` | `upload/r17-l07/templatedetail-art/props/tag-promo.png` | 4436 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-puzzle.png` | `upload/r17-l07/templatedetail-art/props/tag-puzzle.png` | 3537 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-quick.png` | `upload/r17-l07/templatedetail-art/props/tag-quick.png` | 4290 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-quiz.png` | `upload/r17-l07/templatedetail-art/props/tag-quiz.png` | 2721 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-rack.png` | `upload/r17-l07/templatedetail-art/props/tag-rack.png` | 4569 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-relay.png` | `upload/r17-l07/templatedetail-art/props/tag-relay.png` | 2341 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-roleplay.png` | `upload/r17-l07/templatedetail-art/props/tag-roleplay.png` | 3127 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-silent.png` | `upload/r17-l07/templatedetail-art/props/tag-silent.png` | 2388 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-story.png` | `upload/r17-l07/templatedetail-art/props/tag-story.png` | 1952 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-suitcase.png` | `upload/r17-l07/templatedetail-art/props/tag-suitcase.png` | 2954 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-taste.png` | `upload/r17-l07/templatedetail-art/props/tag-taste.png` | 2166 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-teambuild.png` | `upload/r17-l07/templatedetail-art/props/tag-teambuild.png` | 2595 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-tent.png` | `upload/r17-l07/templatedetail-art/props/tag-tent.png` | 2928 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-trophy.png` | `upload/r17-l07/templatedetail-art/props/tag-trophy.png` | 3919 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/tag-vending.png` | `upload/r17-l07/templatedetail-art/props/tag-vending.png` | 3979 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/team-energy.png` | `upload/r17-l07/templatedetail-art/props/team-energy.png` | 3218 |
+| `docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props/team-race.png` | `upload/r17-l07/templatedetail-art/props/team-race.png` | 2755 |

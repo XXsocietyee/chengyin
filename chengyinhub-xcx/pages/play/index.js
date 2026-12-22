@@ -777,6 +777,17 @@ Page({
   _advancedGameComponent() {
     return typeof this.selectComponent === 'function' ? this.selectComponent('#advancedGame') : null;
   },
+  /** r17-L07(c5 P0-2):到站成功 / 玩法行进入一屏内时预发本站 /advanced/start(组件 prefetch 自己判计时玩法、待确认原请求、账号)。
+   *  原来要等「滑停 → 量位置 → 外观过场 → 请求」串行走完,玩法卡约 5s 才出来。 */
+  _prefetchKit(nodeId) {
+    if (this.data.isPreview || this.data.isMock || this._playDisposed || !this._isPlayAccountCurrent()) return;
+    const node = this._nodeById(Number(nodeId));
+    if (!node || !node.hasAdvanced || node.done) return;
+    const active = this.data.advancedPlay || {};
+    if (active.show && active.node && String(active.node.nodeId) === String(node.nodeId)) return;
+    const game = this._advancedGameComponent();
+    if (game && typeof game.prefetch === 'function') game.prefetch(node);
+  },
   /** 本页归属账号:首次使用时绑定(onLoad 已绑;直接调用方法的场景在捕获上下文前补绑)。
    *  L01-014:访客进页时记成 ''。在本页登录后,下一次取归属必须接上新用户,不能停在空账号。 */
   _boundPlayOwner() {
@@ -1351,6 +1362,7 @@ Page({
     this._suspendForeground();
     if (this._storyNarration) this._storyNarration.hide(); audioSession.pauseOne(this._themeBgm); audioSession.pauseOne(this._stationBgm);   // 2026-12-14 业主:章节配音走微信后台音频,切后台 / 锁屏接着念(悬浮窗、锁屏可停);音乐没有悬浮窗,切后台停、回前台续
     this._storyAt = null;
+    if (typeof this._settleDecode === 'function') this._settleDecode();   // r17-L07:切后台不再每 36ms 写乱码
     const stack = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
     const leaving = stack.length && stack[stack.length - 1] !== this; if (leaving && this._imgSleep) this._imgSleep(true);   // routes16 perf 第六轮:离开本页先卸正文图
     this._playReloadOnShow = { at: Date.now(), leftPage: !!leaving, interrupted: loadInterrupted };
@@ -2085,6 +2097,9 @@ Page({
           const nextGame = lines.find((line, i) => line.kind === 'game' && line.auto && !line.done
             && list[i] && list[i].top < box.top + box.height * .7 && list[i].bottom > box.top + 80);
           if (nextGame && !that.data.chapterGate.show && !that.data.sessionToolsOpen) that._autoInline(nextGame.nodeId);
+          // r17-L07:玩法行进入下方一屏内就预发开局(还没到 70% 线、没自动展开之前)
+          const soonGame = lines.find((line, i) => line.kind === 'game' && !line.done && list[i] && list[i].top < box.bottom + box.height && list[i].bottom > box.top);
+          if (soonGame) that._prefetchKit(soonGame.nodeId);
           for (let i = 0; i < lines.length; i += 1) {
             const it = list[i];
             if (!it || it.bottom <= box.top || it.top >= box.bottom) continue;
@@ -6955,6 +6970,7 @@ Page({
           const completedReceipt = r.data && typeof r.data.firstTime === 'boolean' && Number.isInteger(r.data.done) && String(r.data.nodeId) === String(nodeId);
           if (that.data.mode === 2 && !completedReceipt) { that.onShopDayArrived(nodeId, r.data); return; }
           that.onComplete(nodeId, r.data);
+          that._prefetchKit(nodeId);   // r17-L07:到站即预发本站玩法开局(本站已完成 / 没有玩法时不发)
         }
         else if (r.errorCode === 'CHECK_REQUIRED') {
           committed = true;

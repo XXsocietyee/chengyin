@@ -13,6 +13,7 @@
 @import "./proto-rows.wxss";
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract(AUDIT-SYSTEM:更多里的行,含顶栏挪进来的「本局线索」) */
 .drow:not(.cy-pressed) { transition: var(--cy-tr-release); }
+.chprior__fold:not(.cy-pressed) { transition: var(--cy-tr-release); } /* r17-L07 */
 /* 城瘾 · 游玩页(深色地图沉浸版) —— 视觉真值见 docs/游玩页-深色地图沉浸版-对接说明.md
  *
  * DS v2 迁移(Batch 2 · Immersive · 模板库 §7):
@@ -1625,6 +1626,7 @@ page { background: var(--cy-color-bg-page); }
 
 /* 2026-11-21 业主「字现在很乱」:章节故事流改成书页式阅读栏 —— 左对齐、段距一档 token、左宽右窄的页边(左边给说话人名字)。
    居中 + 一屏一段(原 360rpx 段间)只留给自由探索的 .fx-story。宽块(玩法 / 图片)仍走 .chfull__para--wide 自己的边距。 */
+.chprior__fold{margin-top:var(--cy-space-3);font-size:26rpx;color:var(--cy-color-text-secondary);} /* r17-L07:收起的前几章 */
 .chfull .chprior__p, .chfull .chprior__w, .chfull .st-line{margin-bottom:var(--cy-space-5);} /* STORY-FLOW 1211:前几章与当前章同一份段距(前几章不带 .st-line,不进显形) */
 .chfull .chprior__p, .chfull .chfull__para:not(.chfull__para--wide){margin-left:var(--cy-space-8);margin-right:var(--cy-space-6);text-align:left;}
 .chfull .chprior__w, .chfull .chfull__para--wide{margin-top:var(--cy-space-6);margin-bottom:var(--cy-space-6);}

@@ -189,7 +189,8 @@ test('钥匙开场:subpackagePass 一页 + 序列帧清单里的每张图都在�
   assert.deepEqual(sp.pages, ['reveal/index'])
   const FR = require('../../subpackagePass/reveal/frames.js')
   let total = 0
-  for (const s of FR.intro.concat(FR.idle)) { assert.ok(s.src.startsWith('/subpackagePass/frames/')); total += fs.statSync(path.join(ROOT, s.src)).size }
+  // r17-L07:帧图走 OSS(upload/r17-l07/pass-frames/),上传源在 docs/delivery/r17/L07-cdn-upload/
+  for (const s of FR.intro.concat(FR.idle)) { assert.ok(s.src.startsWith('https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/r17-l07/pass-frames/')); total += fs.statSync(path.join(ROOT, '../docs/delivery/r17/L07-cdn-upload', s.src.slice(s.src.indexOf('/upload/')))).size }
   assert.ok(total <= 2 * 1024 * 1024, '序列帧合计 ' + total)
   assert.equal(FR.intro.reduce((a, s) => a + s.n, 0), 83, '0–4.6s @ 18fps')
   assert.equal(FR.idle.reduce((a, s) => a + s.n, 0), 72, '6s 待机 @ 12fps')

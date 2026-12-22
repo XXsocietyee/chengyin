@@ -12,7 +12,8 @@
 //     穿出新心情 TWS LUOK Mingaowpuo CC0(裁去店员与相机水印)、夜猫子城市生活 lumoplank CC0。
 // 主题按名称、玩法按标题绑定(种子重跑 id 会漂,所以不按 id)。
 
-const BASE = '/pages/templatedetail/art/';
+// r17-L07(2026-12-22):道具图与封面 1.5MB 移出包体,走 OSS(上传清单见 docs/delivery/r17/L07.md)。
+const BASE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/r17-l07/templatedetail-art/';
 const propSrc = (slug) => BASE + 'props/' + slug + '.png';
 const topicCoverSrc = (slug) => BASE + 'covers/topic/' + slug + '.jpg';
 

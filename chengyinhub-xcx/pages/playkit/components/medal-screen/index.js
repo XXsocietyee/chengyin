@@ -56,6 +56,8 @@ Component({
     },
   },
   lifetimes: { detached() { this._gone = true; this._clearMotion(); } },
+  // r17-L07(c5 P1-5):落勋章 / 读数滚动途中切后台 = 直接落定终态,不在后台继续跑计时。官方自定义组件 pageLifetimes(developers.weixin.qq.com/miniprogram/dev/framework/custom-component/lifetimes.html)
+  pageLifetimes: { hide() { if (!this._gone && this.data.show && (this._onTimer || this._dropTimer || this._countTimer)) this._settle(); } },
   methods: {
     noop() {},
     _clearMotion() {

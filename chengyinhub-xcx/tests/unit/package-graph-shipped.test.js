@@ -92,14 +92,17 @@ test('A1 负控:分包加 300KB 动态引用的图片,est 随之增长', () => {
   }
 });
 
-test('A1:真实仓库里 templatedetail 与 subpackagePass 的媒体全部计入', () => {
+test('A1:真实仓库里 templatedetail 与 subpackagePass 的媒体全部计入;r17-L07 搬到 OSS 后不许再回包', () => {
   const g = graph.build();
   const est = graph.estimate(g);
   for (const pkg of ['pages/templatedetail', 'subpackagePass']) {
     let media = 0;
     for (const [f, info] of g.files) if (info.owner === pkg && !/\.(js|json|wxml|wxss|wxs)$/.test(f)) media += info.size;
-    assert.ok(media > 1000 * KB, pkg + ' 媒体应超过 1MB(审计时 1.6–1.7MB)');
     assert.ok(est[pkg] >= media, `${pkg} est ${est[pkg]}B 小于其媒体字节 ${media}B`);
+  }
+  // r17-L07(2026-12-22):钥匙开场帧图与货架封面 / 道具图(约 3.1MB)已走 OSS(upload/r17-l07/),不许再放回包里。
+  for (const [f] of g.files) {
+    assert.ok(!/^(subpackagePass\/frames|pages\/templatedetail\/art\/(covers|props))\//.test(f), f + ' 应走 OSS,不要放回包里');
   }
 });
 

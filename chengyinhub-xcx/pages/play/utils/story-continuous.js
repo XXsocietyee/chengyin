@@ -58,12 +58,23 @@ function chapterItems(card, nodes, vars, mine) {
   return items.map((it, k) => Object.assign({ k }, it))
 }
 
-/** 页面 data.chapterPrior:每章 { id, k(眉标), t(章名), items } */
+/** r17-L07(c5 P0-3):当前章之上只完整铺最近这么多章;更早的只留章名一行「已完成 · 点开回看」,点开才铺。
+ *  原来每一章的正文、配图、图集、完成卡都留在同一条列表里,走完整条路线内存线性涨;每完成一站还整份 JSON.stringify 比对重发。
+ *  官方内存指引:及时释放可重建的图片等资源(developers.weixin.qq.com/miniprogram/dev/framework/performance/tips/runtime_memory.html)。 */
+const PRIOR_FULL = 2
+
+/** 页面 data.chapterPrior:每章 { id, k(眉标), t(章名), items };收起的章 items 为空、fold = 原条目数 */
 function priorView(cards, currentId, nodes, opts) {
   const o = opts || {}
-  return priorCards(cards, currentId, nodes, o.history).map((c) => ({
-    id: String(c.id), k: c.meta || '', t: c.title || '', items: chapterItems(c, nodes, o.vars || null, o.mine),
-  }))
+  const list = priorCards(cards, currentId, nodes, o.history)
+  const open = o.open || {}
+  return list.map((c, i) => {
+    const id = String(c.id)
+    const head = { id, k: c.meta || '', t: c.title || '' }
+    const items = chapterItems(c, nodes, o.vars || null, o.mine)
+    if (i >= list.length - PRIOR_FULL || open[id]) return Object.assign(head, { items })
+    return Object.assign(head, { items: [], fold: items.length || 1 })
+  })
 }
 
 /** 落点:目标顶边对到顶栏下沿再空一档(48px),最少 170px(= .chfull 渐隐终点 340rpx 的 375 宽折算) */
@@ -140,7 +151,7 @@ const methods = {
     const d = this.data
     const chap = d.chapter || {}
     if (readOnly || d.isPreview || chap.ending || chap.id == null || chap.id === '') return []
-    return priorView(d.chapterCards, chap.id, d.nodes, { history: this._historyNodes, vars: this._storyVars || null, mine: mineMap(this._runSessionScope()) })
+    return priorView(d.chapterCards, chap.id, d.nodes, { history: this._historyNodes, vars: this._storyVars || null, mine: mineMap(this._runSessionScope()), open: this._priorOpen || null })
   },
   /** routes16 perf 第六轮:离开本页(去结算 / 报告 / 商家页,页还在栈里)正文图全卸,回来再装 */
   _imgSleep(on) { if (!!this.data.imgOff !== !!on) this.setData({ imgOff: !!on }) },
@@ -167,6 +178,13 @@ const methods = {
     this.setData({ chapterPrior: next })
     return true
   },
+  /** r17-L07:点收起的前几章章名下「已完成 · 点开回看」→ 这一章铺开(本页内保持铺开) */
+  onPriorUnfold(e) {
+    const id = String((e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) || '')
+    if (!id) return
+    this._priorOpen = Object.assign({}, this._priorOpen, { [id]: 1 })
+    this._syncPrior(false)
+  },
   /** 一次性:没看过 → 记下并返回 true(该播);看过 / 服务端证明已过 → false。试玩每次都播。 */
   _fxFirst(key, passed) {
     if (this.data.isPreview || this.data.isMock) return true
@@ -186,6 +204,8 @@ const methods = {
     const cur = sameId(card.id, (this.data.chapter || {}).id)
     if (!cur && !(this.data.chapterPrior || []).some((c) => sameId(c.id, card.id))) return false
     if (cur) { this.setData({ 'chapterPick.show': false }); return true }
+    const folded = (this.data.chapterPrior || []).find((c) => sameId(c.id, card.id) && c.fold)
+    if (folded) { this._priorOpen = Object.assign({}, this._priorOpen, { [String(card.id)]: 1 }); this._syncPrior(false) }   // r17-L07:从章节目录跳回收起的章 = 先铺开
     const anchor = cur ? 'chapter-cur' : 'chapter-prior-' + card.id
     this.setData({ 'chapterPick.show': false, chapterGameAnchor: '' }, () => (cur ? this.setData({ chapterGameAnchor: anchor }) : this._landAt(anchor)))   // 前几章:章名落在顶栏下
     return true

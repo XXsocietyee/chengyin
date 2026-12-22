@@ -13,6 +13,8 @@ const { bundledMerchantGameAudioPath } = require('../../utils/merchant-game-asse
 
 // 本地锁定到期后不再把这一局钉死。到期只解除锁定,不自动重发。
 const LOCAL_LOCK_MS = 120000;
+/** r17-L07(c5 P0-2):/advanced/start 预发结果只在这么久内有效;过期 / 换账号 / 换站作废,开局照常重新请求。 */
+const PREFETCH_TTL_MS = 45000;
 
 // L02-108:成功判定只有这一种写法(原先 == 200 / === '200' / Number() 混用)
 const isOk = (res) => !!res && Number(res.code) === 200;
@@ -143,6 +145,38 @@ Component({
         }
       }));
     },
+    prefetchKey(node) {
+      const s = this.sessionRequestContext();
+      return [s.memberId, s.loginGeneration, s.activityId, s.topicId, String((node || {}).nodeId || '')].join(':');
+    },
+    /** r17-L07(c5 P0-2):玩家到站 / 玩法行进入一屏内时,页面先替 start() 把 /advanced/start 发出去。
+     *  开局是幂等的(服务端续用已有一局,见 start() 注释),所以提前发不改变服务端权威、UNKNOWN / 回执合同,只是把 ~5s 的串行等待挪到玩家读正文的时间里。
+     *  带计时的玩法(开局即起表,deadlineAt = 开局时刻 + 时长)不预发:玩家还没看到就先扣时间不公平。本站有待确认的原请求时也不发,交给 start() 的恢复流程。
+     *  依据:官方性能优化指引(developers.weixin.qq.com/miniprogram/dev/framework/performance/)把网络请求从渲染关键路径上挪开;c5 审查实测约 5s 串行等待。 */
+    prefetch(node) {
+      node = node || {};
+      if (this.data.preview || this.data.mock || !node.nodeId || node.done || !node.hasAdvanced) return false;
+      const config = node.advancedConfig || {};
+      if (config.timer && config.timer.enabled) return false;
+      const scope = { activityId: integer(this.data.activityId || 0), topicId: integer(this.data.topicId || 0), nodeId: integer(node.nodeId || 0) };
+      if (Object.values(scope).some(value => !value)) return false;
+      const key = this.prefetchKey(node), current = this._prefetch;
+      if (current && current.key === key && Date.now() - current.at < PREFETCH_TTL_MS) return true;
+      const s = this.sessionRequestContext();
+      try { if (wx.getStorageSync('advanced-original:' + [s.memberId, s.topicId, s.activityId, String(node.nodeId)].join(':'))) return false; }
+      catch (_) { return false; }
+      const promise = this.request('/api/play/advanced/start', 'POST', Object.assign({}, scope, clientCapabilities.declaration()));
+      promise.catch(() => {});
+      this._prefetch = { key, at: Date.now(), promise };
+      return true;
+    },
+    /** 取走本站的预发结果(只用一次):只接成功的回包;失败 / 过期 / 不是这一站 = null,start() 照原样自己请求(含原来的一次安静重试)。 */
+    takePrefetch(node) {
+      const current = this._prefetch;
+      this._prefetch = null;
+      if (!current || current.key !== this.prefetchKey(node) || Date.now() - current.at >= PREFETCH_TTL_MS) return null;
+      return current.promise.then(res => (isOk(res) ? res : null), () => null);
+    },
     pendingKey() {
       const scope = this.sessionRequestContext();
       return 'advanced-original:' + [scope.memberId, scope.topicId, scope.activityId, scope.nodeId].join(':');
@@ -218,7 +252,9 @@ Component({
          并发插入撞唯一键时读回那一局),所以一次瞬时失败(断网 / 超时 / 5xx / 登录续期那一下)先安静重试一次(700ms),
          仍失败才出错误行;确定拒绝(4xx、能力不足 409)不重试。 */
       const transient = (res) => !res || !(res.httpStatus >= 400 && res.httpStatus < 500);
-      const go = (left) => this.request('/api/play/advanced/start', 'POST', Object.assign({}, scope, clientCapabilities.declaration())).then(res => {
+      const send = () => this.request('/api/play/advanced/start', 'POST', Object.assign({}, scope, clientCapabilities.declaration()));
+      const pre = this.takePrefetch(node);   // r17-L07:到站 / 进一屏时已预发的那一次;成功就直接用,否则照常发
+      const go = (left, first) => (first || send()).then(res => {
         if (!this.currentRequestContext(context, false)) return;
         if (isOk(res)) return this.hydrate(res.data || {});
         if (left > 0 && transient(res)) return again(left);
@@ -231,7 +267,7 @@ Component({
         this.setData({ error: unsupported ? safeUserMessage(res, unsupported) : '网络错误，请重试' });
       });
       const again = (left) => new Promise(r => setTimeout(r, 700)).then(() => (this.currentRequestContext(context, false) ? go(left - 1) : null));
-      go(1).finally(() => { if (this.currentRequestContext(context, false)) this.setData({ loading: false }); });
+      go(1, pre ? pre.then(res => res || send()) : null).finally(() => { if (this.currentRequestContext(context, false)) this.setData({ loading: false }); });
     },
     /** 把服务端权威视图抛给页面:v5.1 新玩法的壳是独立 sheet,套不进本面板(sheet 套 sheet),
      *  由页面在面板之外渲染。这里只递数据,不替页面决定弹哪个。 */

@@ -122,7 +122,7 @@ test('玩法精选 = App Store 卡：分组色眉标 + 两行推荐语 + 包内�
   const first = vm.data.featGames[0];
   assert.equal(first.groupName, '小队协作');
   assert.equal(first.lead, '三项任务，一桌人。');
-  assert.match(first.cover, /^\/pages\/templatedetail\/art\/covers\/game\/.+\.jpg$/);
+  assert.match(first.cover, /^https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/r17-l07\/templatedetail-art\/covers\/game\/.+\.jpg$/);   // r17-L07:走 OSS
   assert.match(first.tintEnd, /^rgba\(\d+,\d+,\d+,0\.88\)$/);
   const wxml = read('pages/templatedetail/shelf/index.wxml');
   assert.match(wxml, /class="ap__eyebrow"[\s\S]*class="ap__blurb"[\s\S]*class="ap__lead"/);
@@ -179,7 +179,7 @@ test('主题时长按秒换算(不再把 14400 秒写成「14400分钟」),只�
   const [a, b] = vm._topics;
   assert.equal(a.meta, '实验模板 · 5 个玩法 · 4 小时');
   assert.equal(b.meta, '5 个玩法 · 2 小时10 分');
-  assert.equal(a.cover, '/pages/templatedetail/art/covers/topic/flavor-tour.jpg', '已知主题用包内封面');
+  assert.equal(a.cover, 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/r17-l07/templatedetail-art/covers/topic/flavor-tour.jpg', '已知主题用封面(r17-L07 走 OSS)');
 });
 
 test('1121 N6:玩家货架不出「实验模板」与「模板」字样,商家货架保留原词', async () => {
@@ -317,7 +317,12 @@ test('包内图齐全：25 个玩法封面与道具、全部主题封面、标�
   Object.keys(art.THEMES).forEach((n) => files.push(art.topicArt(n).cover));
   art.TOPIC_TAGS.concat(art.GAME_TAGS).forEach((t) => files.push(art.propSrc(t.icon)));
   files.push('/pages/templatedetail/images/tpl-tab-topic.svg', '/pages/templatedetail/images/tpl-tab-game.svg');
-  files.forEach((f) => assert.ok(fs.existsSync(path.join(ROOT, f)), f + ' 不存在'));
+  // r17-L07:封面与道具图走 OSS(upload/r17-l07/templatedetail-art/),上传源在 docs/delivery/r17/L07-cdn-upload/;tab 小图仍在包内
+  const OSS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/';
+  files.forEach((f) => {
+    const local = f.startsWith(OSS) ? path.join(ROOT, '../docs/delivery/r17/L07-cdn-upload', f.slice(OSS.length - 1)) : path.join(ROOT, f);
+    assert.ok(fs.existsSync(local), f + ' 不存在');
+  });
   let bytes = 0;
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {
     const p = path.join(d, e.name);
@@ -331,10 +336,10 @@ test('玩法详情页对货架上的玩法用包内封面(线上 imgUrl 为空�
   const src = read('pages/templatedetail/templatedetail.js');
   // AUDIT-1122 L06-169:详情页只装封面单表,不装整份货架编排
   assert.match(src, /require\('\.\/shelf\/game-covers\.js'\)/);
-  assert.equal(require('../../pages/templatedetail/shelf/game-covers.js').gameCover(' 拍下这一刻 '), '/pages/templatedetail/art/covers/game/photo-moment.jpg');
+  assert.equal(require('../../pages/templatedetail/shelf/game-covers.js').gameCover(' 拍下这一刻 '), 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/r17-l07/templatedetail-art/covers/game/photo-moment.jpg');
   // L06-051:第二个参数带 scope,个人副本作者封面优先。AUDIT-1122 L06-155:只剩详情回包这一条写入路径
   assert.equal((src.match(/coverUrl: detailCover\(normalized, [^)]*\)|target\.coverUrl = detailCover\(normalized, [^)]*\)/g) || []).length, 1);
-  assert.equal(art.gameArt('拍下这一刻').cover, '/pages/templatedetail/art/covers/game/photo-moment.jpg');
+  assert.equal(art.gameArt('拍下这一刻').cover, 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/r17-l07/templatedetail-art/covers/game/photo-moment.jpg');
   assert.equal(art.gameArt('不存在的玩法'), null);
 });
 
@@ -359,7 +364,7 @@ test('城市定向：封面 + 每关一张卡；卡背不写死流程；✓ 清�
   assert.equal(cards[1].foot, '10 分钟');
   assert.deepEqual(page.data.checks, ['2 章节 · 3 节点', '约 1 小时30 分', '勋章「A-00 临时调查员」']);
   assert.doesNotMatch(JSON.stringify(page.data), /三选一结局|关剧情|读档案/);
-  assert.equal(page.data.cover, '/pages/templatedetail/art/covers/topic/anomaly-coordinate.jpg');
+  assert.equal(page.data.cover, 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/r17-l07/templatedetail-art/covers/topic/anomaly-coordinate.jpg');
 });
 
 test('自由探索 1 个玩法 / 生活不掉线多章：卡背与 ✓ 清单各按自己的形态', async () => {
@@ -504,7 +509,7 @@ test('每个标签都有自己的 3D 图标:同一 tab 内不重复，也不借�
     assert.equal(new Set(icons).size, icons.length, '同一 tab 内两个标签用了同一个图标');
     tags.forEach((t) => {
       assert.ok(gameSlugs.indexOf(t.icon) < 0, t.name + ' 借用了玩法卡图标 ' + t.icon);
-      assert.ok(fs.existsSync(path.join(ROOT, 'pages/templatedetail/art/props', t.icon + '.png')), t.name + ' 的图标文件不存在');
+      assert.ok(fs.existsSync(path.join(ROOT, '../docs/delivery/r17/L07-cdn-upload/upload/r17-l07/templatedetail-art/props', t.icon + '.png')), t.name + ' 的图标文件不存在');   // r17-L07:走 OSS,上传源在 docs 暂存目录
     });
   });
 });

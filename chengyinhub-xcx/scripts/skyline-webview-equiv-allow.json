@@ -1116,5 +1116,29 @@
     "decl": "margin-top: var(--pk-btn-mt, 0)",
     "to": "margin: var(--pk-btn-mt, 0) var(--pk-btn-mx, 0) var(--pk-btn-mb, 0)",
     "reason": "等价改写:--pk-btn-mx / --pk-btn-mb 只在 Skyline 整屏(.st.st--sky.st--skyfull)里给值,其余处缺省 0,与原「只写 margin-top、其余 margin 为 0」逐字同值;WebView / 内嵌档(chfull__kit 只给 --pk-btn-mt)计算值不变。真机 z43 Q95b:Skyline 整屏主钮进正常流需要左右 / 底边距"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chprior__fold",
+    "decl": "margin-top: var(--cy-space-3)",
+    "reason": "r17-L07 新增元素(收起的前几章「已完成 · 点开回看」),Skyline 与 WebView 同一份数据同一行,两边都要这条样式,行为等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chprior__fold",
+    "decl": "font-size: 26rpx",
+    "reason": "r17-L07 新增元素(收起的前几章「已完成 · 点开回看」),Skyline 与 WebView 同一份数据同一行,两边都要这条样式,行为等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chprior__fold",
+    "decl": "color: var(--cy-color-text-secondary)",
+    "reason": "r17-L07 新增元素(收起的前几章「已完成 · 点开回看」),Skyline 与 WebView 同一份数据同一行,两边都要这条样式,行为等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chprior__fold:not(.cy-pressed)",
+    "decl": "transition: var(--cy-tr-release)",
+    "reason": "r17-L07 新增「点开回看」的松手回弹(press-release 门禁要求的宿主规则),两端同一元素,行为等价"
   }
 ]
