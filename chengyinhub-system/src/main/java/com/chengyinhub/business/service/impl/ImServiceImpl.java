@@ -61,6 +61,9 @@ import com.chengyinhub.business.service.support.CanonicalDigest;
 @Service
 public class ImServiceImpl implements IImService, ISystemNotificationIntentService
 {
+    static final int MAX_CONTENT_LENGTH = 2000;
+    static final int MAX_EXTRA_JSON_LENGTH = 1000;
+    static final int MAX_REPORT_REASON_LENGTH = 500;
     @Autowired
     private ImConversationMapper conversationMapper;
     @Autowired
@@ -74,6 +77,7 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
     private ImPollMapper pollMapper;
     @Autowired
     private ImBlockMapper blockMapper;
+    private static final int BLACKLIST_PAGE_SIZE = 50;
     @Autowired
     private IUmsMemberService umsMemberService;
     @Autowired
@@ -776,6 +780,17 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             {
                 throw new ServiceException("位置坐标不合法");
             }
+            // 坐标系只如实标注,不换算:小程序 wx.chooseLocation 给的是 GCJ02,App 按地图给的声明。
+            // 没声明 = GCJ02(存量消息与小程序都是)。
+            String coordSystem = in.getString("coordSystem");
+            if (coordSystem == null || coordSystem.isBlank())
+            {
+                coordSystem = "GCJ02";
+            }
+            else if (!"GCJ02".equals(coordSystem) && !"WGS84".equals(coordSystem))
+            {
+                throw new ServiceException("位置坐标系不支持");
+            }
             // 位置名/地址是用户可控文本 —— 这正是现状 type==3 绕过的内容安全
             String secMsg = wxContentSecurityService.checkText(
                     name + " " + (address == null ? "" : address), openid);
@@ -787,6 +802,7 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             out.put("address", address == null ? "" : address);
             out.put("lat", lat);
             out.put("lng", lng);
+            out.put("coordSystem", coordSystem);
             return new SafeCard(out.toJSONString(), "[位置] " + name);
         }
 
@@ -850,6 +866,15 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
         if (content == null || content.trim().length() == 0)
         {
             throw new ServiceException("内容不能为空");
+        }
+        // K3-1224:与 im_message.content varchar(2000) / extra_json varchar(1000) 对齐,超长直接 400,不落到 DB 截断或 500。
+        if (content.length() > MAX_CONTENT_LENGTH)
+        {
+            throw new ServiceException("内容过长", 400);
+        }
+        if (extraJson != null && extraJson.length() > MAX_EXTRA_JSON_LENGTH)
+        {
+            throw new ServiceException("附加信息过长", 400);
         }
 
         Long convId = conversationId;
@@ -1453,6 +1478,55 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
     }
 
     @Override
+    public Map<String, Object> blacklistPage(Long actor, long cursor) {
+        requireBlockViewer(actor);
+        if (cursor < 0) throw invalidBlockCommand();
+        List<Map<String, Object>> rows = blockMapper.selectOwnedPage(actor, cursor, BLACKLIST_PAGE_SIZE + 1);
+        boolean more = rows.size() > BLACKLIST_PAGE_SIZE;
+        Map<String, Object> page = new HashMap<>();
+        page.put("viewer_id", actor);
+        page.put("items", more ? rows.subList(0, BLACKLIST_PAGE_SIZE) : rows);
+        page.put("has_more", more);
+        if (more) page.put("next_cursor", rows.get(BLACKLIST_PAGE_SIZE - 1).get("block_id"));
+        page.put("write_enabled", true);
+        return page;
+    }
+
+    @Override
+    public Map<String, Object> blacklistCurrent(Long actor, long peer) {
+        requireBlockPeer(actor, peer);
+        ImBlock row = blockMapper.selectOne(actor, peer);
+        Map<String, Object> result = new HashMap<>();
+        result.put("viewer_id", actor);
+        result.put("peer_id", peer);
+        result.put("blocked", row != null);
+        if (row != null) result.put("block_id", row.getId());
+        return result;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public String unblockVersion(Long actor, long peer, long expected) {
+        requireBlockPeer(actor, peer);
+        if (expected <= 0) throw invalidBlockCommand();
+        if (blockMapper.deleteOwnedVersion(actor, peer, expected) == 1) return "UNBLOCKED";
+        return blockMapper.selectOne(actor, peer) == null ? "BLOCK_ABSENT" : "BLOCK_CHANGED";
+    }
+
+    private static void requireBlockViewer(Long actor) {
+        if (actor == null || actor <= 0) throw new ServiceException("请先登录", 401);
+    }
+
+    private static void requireBlockPeer(Long actor, long peer) {
+        requireBlockViewer(actor);
+        if (peer <= 0 || peer == actor) throw invalidBlockCommand();
+    }
+
+    private static ServiceException invalidBlockCommand() {
+        return new ServiceException("黑名单请求参数无效", 400);
+    }
+
+    @Override
     public boolean isBlockedBetween(Long memberId, Long targetMemberId)
     {
         if (memberId == null || targetMemberId == null || memberId <= 0 || targetMemberId <= 0)
@@ -1465,6 +1539,11 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
     @Override
     public void report(Long memberId, Long messageId, String reason)
     {
+        // K3-1224:reason_text varchar(500)。
+        if (reason != null && reason.length() > MAX_REPORT_REASON_LENGTH)
+        {
+            throw new ServiceException("举报理由过长", 400);
+        }
         ImMessage m = messageMapper.selectImMessageById(messageId);
         if (m == null)
         {

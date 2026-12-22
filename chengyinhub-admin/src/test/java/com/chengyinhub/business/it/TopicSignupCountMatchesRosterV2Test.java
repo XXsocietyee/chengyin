@@ -74,7 +74,7 @@ class TopicSignupCountMatchesRosterV2Test {
                 st.execute("CREATE TABLE cms_registration (id BIGINT PRIMARY KEY, member_id BIGINT, owner_id BIGINT,"
                         + " owner_type INT, payment_status INT, registration_status INT, verification_status INT,"
                         + " verification_time DATETIME NULL, payable_amount DECIMAL(10,2), point_used BIGINT,"
-                        + " real_name VARCHAR(64), parent_order_no VARCHAR(64), create_time DATETIME)");
+                        + " real_name VARCHAR(64), phone VARCHAR(256), purchase_kind TINYINT, parent_order_no VARCHAR(64), create_time DATETIME)");
 
                 st.execute("INSERT INTO cms_topic (id, club_id, del_flag, name) VALUES (" + TOPIC + ", " + CLUB + ", 0, 't')");
                 st.execute("INSERT INTO cms_activity (id, topic_id, club_id, del_flag, name) VALUES"

@@ -8,6 +8,7 @@ import com.chengyinhub.system.service.ISysConfigService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -44,6 +45,14 @@ public class ApiConfigController extends BaseController {
     @Autowired(required = false)
     private com.chengyinhub.business.service.support.FreeExploreBundleSwitches freeExploreBundleSwitches;
 
+    /** 与账号关联接口同一个开关;关着时 App 不摆「绑定手机号 / 微信」入口。 */
+    @Value("${chengyin.account-link.enabled:false}")
+    private boolean accountLinkEnabled;
+
+    /** 与密码登录接口同一个开关;关着时 App 不摆「密码登录 / 设置密码」入口。 */
+    @Value("${chengyin.password-sign-in.enabled:false}")
+    private boolean passwordSignInEnabled;
+
     /**
      * 通用特性键(短名)；实际 sys_config key = "feature.flag." + 短名。
      *
@@ -58,7 +67,8 @@ public class ApiConfigController extends BaseController {
             "roamDemoPois",       // 小程序 utils/roam-demo-gate.js 读(开发版演示种子门)
             "finishNearbyRoute",  // 小程序 play/index.js 读
             "clubMembership",     // 两端都读(ClubMembershipFeatureGate + club 页)
-            "merchantDeskProducts" // 两端都读(MerchantDeskSwitch 写入口 + 商家工作台商品与履约段),D2 默认关
+            "merchantDeskProducts", // 两端都读(MerchantDeskSwitch 写入口 + 商家工作台商品与履约段),D2 默认关
+            "supportTickets" // 服务端 CmsSupportTicketServiceImpl 读;iOS「我的工单」(POST /api/support/tickets/list|detail),默认关
     };
 
     @Operation(summary = "M10 灰度功能开关:返回各特性 on/off")
@@ -85,6 +95,8 @@ public class ApiConfigController extends BaseController {
         // R11 p1 F-7:入口按服务端同一个闸显示 —— 功能关着就不摆「发票」「自由探索权益」入口(端点闸照旧)
         data.put("userInvoice", complianceFeatureSwitches != null && complianceFeatureSwitches.userInvoiceOn());
         data.put("freeExploreBundle", freeExploreBundleSwitches != null && freeExploreBundleSwitches.ledgerEnabled());
+        data.put("accountLink", accountLinkEnabled);
+        data.put("passwordSignIn", passwordSignInEnabled);
         // P0-14 / P2-020:生成式 AI 算法备案号公示位;未配置为空串,小程序据此不显示
         data.put("aigcFilingNo", aigcFilingNo());
         // 2026-12-09 业主开启城市迷雾:小程序默认开,只有后台建了 feature.flag.roamMistV2 这一行才下发(远程关停用)

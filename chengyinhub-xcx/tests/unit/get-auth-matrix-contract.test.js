@@ -644,7 +644,9 @@ const SECURITY_RULES = [
   // 2026-12-04 #24(4a6338bd)官网 ICP/EDI:新增 /api/register/web(Web 短信注册,与 /api/register 同走
   // smsVerificationService.verify 校验验证码,天然匿名入口);新增精确 POST /api/support/ticket(客服/投诉/举报
   // 工单,匿名可提交,不返回任何既有数据)。同 PR 的 /api/registration/pay/web 未放行,仍由 anyRequest 要求登录。
-  '"/api/common/**","/api/register","/api/register/web","/api/login/code","/api/openid","/api/login","/api/login/phone","/api/login/wechat/app","/api/login/apple","/api/sms/send","/api/findpass","/api/comment/list"=>permitAll',
+  // 2026-12-19 AUTH-PROPOSAL A(负责人批准):新增精确 /api/login/apple/nonce(匿名下发一次性 rawNonce,同 IP 限频,不返回既有数据)。
+  // 2026-12-22 手机号 + 自设密码登录(#515,业主批准):新增精确 /api/login/password(匿名登录入口,默认关;按号码与 IP 限次);设置密码的 /api/user/login-password/* 仍要登录。
+  '"/api/common/**","/api/register","/api/register/web","/api/login/code","/api/openid","/api/login","/api/login/phone","/api/login/password","/api/login/wechat/app","/api/login/apple","/api/login/apple/nonce","/api/sms/send","/api/findpass","/api/comment/list"=>permitAll',
   'HttpMethod.POST,"/api/support/ticket"=>permitAll',
   '"/api/merchant/public-detail"=>permitAll',
   '"/api/merchant/public-home","/api/user/public-info"=>permitAll',

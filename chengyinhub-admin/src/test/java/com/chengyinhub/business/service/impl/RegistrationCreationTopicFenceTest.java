@@ -90,6 +90,11 @@ class RegistrationCreationTopicFenceTest {
         request.setOwnerType(1); request.setOwnerId(7L);
         when(waitlist.claimForOrder(eq(11L), same(request), any())).thenThrow(stop);
         assertSame(stop, assertThrows(IllegalStateException.class, () -> service.create(11L, request, "request-1", "a".repeat(64))));
-        verifyNoInteractions(activities, topics);
+        // 自玩单直接锁自己的主题,且先于其他读取(配额并发);仍不经活动解析。
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(topics, waitlist);
+        order.verify(topics).selectCmsTopicByIdForUpdate(7L);
+        order.verify(waitlist).claimForOrder(eq(11L), same(request), any());
+        org.mockito.Mockito.verifyNoMoreInteractions(topics);
+        verifyNoInteractions(activities);
     }
 }

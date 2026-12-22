@@ -139,6 +139,19 @@ public class AppTokenService
     }
 
     /**
+     * 结束该会员的其他 App/小程序会话，保留 current：同一 token 继续有效，时限不变。
+     */
+    public void endOtherSessions(LoginAppUser current) {
+        // 请求里的是进入时的副本；以 Redis 里的为准，已退出或已撤销的会话不能写回来。
+        LoginAppUser stored = redisCache.getCacheObject(getTokenKey(current.getToken()));
+        if (stored == null || !appSessionRegistryService.endOtherSessions(stored)) {
+            throw new com.chengyinhub.common.exception.ServiceException("登录状态已变更，请重新登录",
+                    com.chengyinhub.common.constant.HttpStatus.UNAUTHORIZED);
+        }
+        current.setSessionEpoch(stored.getSessionEpoch());
+    }
+
+    /**
      * 创建令牌
      *
      * @param loginAppUser 用户信息
@@ -195,8 +208,7 @@ public class AppTokenService
             delLoginAppUser(loginAppUser.getToken());
             return false;
         }
-        if (loginAppUser.getSessionEpoch() == null
-                || !appSessionRegistryService.isCurrentEpoch(loginAppUser.getUserId(), loginAppUser.getSessionEpoch())) {
+        if (!isCurrentSession(loginAppUser)) {
             delLoginAppUser(loginAppUser.getToken());
             return false;
         }
@@ -211,6 +223,22 @@ public class AppTokenService
                 || extension > 0 && expireTime - currentTime <= MILLIS_MINUTE_TEN) {
             // 只覆盖仍存在的会话：并发退出/撤销已删除的会话不能被续期写回来。
             return writeSession(loginAppUser, currentTime, true);
+        }
+        return true;
+    }
+
+    /**
+     * 代次是否仍有效。读出会话之后、核对代次之前，endOtherSessions 可能刚把这个会话换到新代次：
+     * 不符时复读，代次变了就用新的再核对，避免误踢保留的会话。
+     */
+    private boolean isCurrentSession(LoginAppUser loginAppUser) {
+        while (loginAppUser.getSessionEpoch() == null
+                || !appSessionRegistryService.isCurrentEpoch(loginAppUser.getUserId(), loginAppUser.getSessionEpoch())) {
+            LoginAppUser stored = redisCache.getCacheObject(getTokenKey(loginAppUser.getToken()));
+            if (stored == null || java.util.Objects.equals(stored.getSessionEpoch(), loginAppUser.getSessionEpoch())) {
+                return false;
+            }
+            loginAppUser.setSessionEpoch(stored.getSessionEpoch());
         }
         return true;
     }

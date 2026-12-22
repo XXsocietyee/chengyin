@@ -257,11 +257,22 @@ public class AppLoginService {
      */
     public String loginByMember(UmsMember member, String identityType, String identityValue, String secondaryValue,
             String loginChannel) {
+        return loginByMember(member, identityType, identityValue, secondaryValue, loginChannel, null);
+    }
+
+    /**
+     * 同上，由调用方给出核对凭证之前取得的会话代次；此后代次变过（如改了密码）就不签发。
+     *
+     * @param credentialEpoch 为 null 时在此处取当前代次
+     */
+    String loginByMember(UmsMember member, String identityType, String identityValue, String secondaryValue,
+            String loginChannel, Long credentialEpoch) {
         if (member == null || member.getId() == null
                 || !matchesIdentity(member, identityType, identityValue, secondaryValue)) {
             throw new ServiceException(AUTHENTICATION_ERROR);
         }
-        long authenticationEpoch = appSessionRegistryService.currentOrCreateEpoch(member.getId());
+        long authenticationEpoch = credentialEpoch != null ? credentialEpoch
+                : appSessionRegistryService.currentOrCreateEpoch(member.getId());
         member = appUserSevice.selectUmsMemberById(member.getId());
         if (member == null || isInactive(member)
                 || !matchesIdentity(member, identityType, identityValue, secondaryValue)) {

@@ -15,7 +15,7 @@ import re
 import subprocess
 import zipfile
 
-VERIFIER = "ab0c282ef5ee798f7019774af6ced56af8927001"
+VERIFIER = "a5a9b32e1146839d893d923a39f76ec18d8fd460"
 BASE = "fa8a9d00021969371333cc3142fc1b59eb93f6fb"
 CASES = {
     "sdk-router": ("chengyinhub-system", "com.chengyinhub.business.service.impl.WechatPaymentSdkGateway",

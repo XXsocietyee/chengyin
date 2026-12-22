@@ -332,6 +332,9 @@ class PublicReadEndpointsSecurityChainTest {
     @Test
     void legacyUserInfoAndSiblingsStillRequireAuthentication() throws Exception {
         // 负控:放行必须精确到路径。写成 /api/user/** 或 /api/merchant/** 时这几条会变 200。
+        mockMvc.perform(get("/api/user/follow-list").param("kind", "following").param("cursor", "0").param("limit", "50"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(401));
         mockMvc.perform(post("/api/user/info"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(401));

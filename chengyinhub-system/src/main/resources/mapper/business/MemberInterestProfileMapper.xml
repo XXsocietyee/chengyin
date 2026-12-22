@@ -48,4 +48,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             last_event_at = greatest(coalesce(last_event_at, values(last_event_at)), values(last_event_at)),
             update_time = values(update_time)
     </insert>
+
+    <delete id="eraseByMember">
+        delete from member_interest_profile where member_id = #{memberId}
+    </delete>
 </mapper>

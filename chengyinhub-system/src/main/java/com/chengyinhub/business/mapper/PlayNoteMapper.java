@@ -13,4 +13,7 @@ public interface PlayNoteMapper {
 
     /** 这一站最近的前几条留言(时间倒序),供 note 段投影 previous / mine。 */
     List<PlayNote> selectRecentByNode(@Param("nodeId") Long nodeId, @Param("limit") int limit);
+
+    /** 注销:删除本人在站点的留言。 */
+    int eraseByMember(@Param("memberId") Long memberId);
 }

@@ -32,4 +32,7 @@ public interface PlayerObjectCardMapper {
 
     /** 改名后回读那一张给前端。同样只认「我的那一张」。 */
     PlayerObjectCard selectOwnedById(@Param("id") Long id, @Param("memberId") Long memberId);
+
+    /** 注销:删除本人在站点拍的物品卡。 */
+    int eraseByMember(@Param("memberId") Long memberId);
 }

@@ -790,13 +790,29 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                     )
                 )
             </if>
+            <!-- QA-223:%、_、\ 按字面匹配(escape)。拉丁关键词另由 TopicQueryService.applyLatinSearch
+                 解出命中的主题 id(全拼/首字母/英文名)与城市名,在这里 or 进来;中文关键词不带这两个参数。 -->
             <if test="name != null and name != ''">
-                and (name like concat('%', #{name}, '%')
-                    or address_name like concat('%', #{name}, '%')
-                    or city_code like concat('%', #{name}, '%'))
+                <bind name="nameLike" value="@com.chengyinhub.common.utils.PinyinUtils@escapeLike(name)"/>
+                and (name like concat('%', #{nameLike}, '%') escape '\\'
+                    or address_name like concat('%', #{nameLike}, '%') escape '\\'
+                    or city_code like concat('%', #{nameLike}, '%') escape '\\'
+                    <if test="params.latinTopicIds != null and params.latinTopicIds.size() > 0">
+                        or id in <foreach collection="params.latinTopicIds" item="latinTopicId" open="(" separator="," close=")">#{latinTopicId}</foreach>
+                    </if>
+                    <if test="params.latinCityNames != null">
+                        <foreach collection="params.latinCityNames" item="latinCityName"> or address_name like concat('%', #{latinCityName}, '%')</foreach>
+                    </if>)
             </if>
             <if test="categoryIds != null"> and FIND_IN_SET(#{categoryIds}, category_ids) &gt; 0</if>
-            <if test="cityKeyword != null and cityKeyword != ''"> and address_name like concat('%', #{cityKeyword}, '%')</if>
+            <if test="cityKeyword != null and cityKeyword != ''">
+                <bind name="cityKeywordLike" value="@com.chengyinhub.common.utils.PinyinUtils@escapeLike(cityKeyword)"/>
+                and (address_name like concat('%', #{cityKeywordLike}, '%') escape '\\'
+                    <!-- 这里用 choose 而非嵌套 if:城市块内只能有它自己那一个 if 结尾,DraftPollFilterSqlContractTest 的负控才能整块摘掉 -->
+                    <choose><when test="params.latinCityKeywordNames != null">
+                        <foreach collection="params.latinCityKeywordNames" item="latinCityKeywordName"> or address_name like concat('%', #{latinCityKeywordName}, '%')</foreach>
+                    </when></choose>)
+            </if>
             <if test="productType != null"> and product_type = #{productType}</if>
             <if test="selfPlay != null"> and self_play = #{selfPlay}</if>
             <if test="isRecommend != null"> and is_recommend = #{isRecommend}</if>
@@ -819,6 +835,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         order by <if test="clubId != null">coalesce(club_pinned, 0) desc, </if>id desc
     </select>
     
+    <!-- QA-223 拉丁搜索索引原料(TopicQueryService.latinIndex)。只筛掉已删除与模板;
+         上下架/审核/俱乐部等可见性不在这里判,由 publicTopicListWhere 在真正查列表时判。 -->
+    <select id="selectLatinSearchIndexRows" resultType="java.util.LinkedHashMap">
+        select id, name, cast(i18n as char) as i18n from cms_topic where del_flag = 0 and is_template = 0
+    </select>
+
     <select id="selectLookJsonById" parameterType="Long" resultType="java.lang.String">
         select look_json from cms_topic where id = #{id}
     </select>

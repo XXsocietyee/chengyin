@@ -315,7 +315,7 @@ class MerchantCrmFreeExploreRosterMySqlIT {
                         + " phone VARCHAR(512), payment_status INT, verification_status INT,"
                         + " payable_amount DECIMAL(12,2), total_amount DECIMAL(12,2), verification_time DATETIME,"
                         + " create_time DATETIME, owner_type INT, owner_id BIGINT, activity_title VARCHAR(255),"
-                        + " real_name VARCHAR(512)"
+                        + " real_name VARCHAR(512), purchase_kind TINYINT"
                         + " ) ENGINE=InnoDB");
                 statement.execute("CREATE TABLE merchant_chapter_application (id BIGINT PRIMARY KEY AUTO_INCREMENT,"
                         + " topic_id BIGINT, chapter_id BIGINT, merchant_id BIGINT, status TINYINT, del_flag TINYINT)"

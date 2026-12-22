@@ -1153,4 +1153,13 @@
          where game_session_id=#{sessionId} and member_id=#{memberId}
          order by id desc limit 50
     </select>
+
+    <select id="selectSubmissionIdsByMember" resultType="java.lang.Long" useCache="false">
+        select id from game_task_submission where member_id = #{memberId}
+    </select>
+
+    <update id="scrubSubmissionEvidenceByIds">
+        update game_task_submission set evidence_json = '{}' where id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
 </mapper>

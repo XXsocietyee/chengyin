@@ -212,6 +212,7 @@ class NpcChatUserDataMyBatisIT {
             NpcChatWriteService writes = new NpcChatWriteService(template.getMapper(NpcChatRequestMapper.class),
                     template.getMapper(NpcChatLogMapper.class), new DataSourceTransactionManager(source));
             ReflectionTestUtils.setField(writes,"asrIntents",template.getMapper(com.chengyinhub.business.mapper.NpcAsrIntentMapper.class));
+            ReflectionTestUtils.setField(writes,"aiLogs",org.mockito.Mockito.mock(com.chengyinhub.business.mapper.AiGenerationLogMapper.class));
             ReflectionTestUtils.setField(svc, "npcChatWriteService", writes);
             ApiAiNpcController controller = spy(new ApiAiNpcController());
             ReflectionTestUtils.setField(controller, "npcChatDataService", svc);

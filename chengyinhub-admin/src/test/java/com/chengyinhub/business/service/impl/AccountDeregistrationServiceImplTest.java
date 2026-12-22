@@ -73,6 +73,7 @@ class AccountDeregistrationServiceImplTest {
 
         AccountDeregistrationServiceImpl service = newService();
         ReflectionTestUtils.setField(service, "deregistrationMapper", deregistrationMapper);
+        ReflectionTestUtils.setField(service, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(deregistrationMapper));
         ReflectionTestUtils.setField(service, "memberMapper", memberMapper);
         ReflectionTestUtils.setField(service, "orderMapper", orderMapper);
         ReflectionTestUtils.setField(service, "registrationMapper", registrationMapper);
@@ -80,6 +81,8 @@ class AccountDeregistrationServiceImplTest {
         ReflectionTestUtils.setField(service, "memberWithdrawalService", mock(com.chengyinhub.business.service.IUmsMemberWithdrawalService.class));
         ReflectionTestUtils.setField(service, "appSessionRegistryService", registry);
         ReflectionTestUtils.setField(service, "roamHangoutService", mock(com.chengyinhub.business.service.IRoamHangoutService.class));
+        ReflectionTestUtils.setField(service, "footprintEraser", mock(com.chengyinhub.business.service.impl.AccountFootprintEraser.class));
+        ReflectionTestUtils.setField(service, "mediaErasure", mock(com.chengyinhub.business.service.impl.AccountMediaErasureService.class));
 
         DeregistrationStatusVO status = service.apply(1001L);
 
@@ -113,6 +116,7 @@ class AccountDeregistrationServiceImplTest {
         doThrow(new IllegalStateException("redis unavailable")).when(registry).beginMemberMutation(1001L);
         AccountDeregistrationServiceImpl service = newService();
         ReflectionTestUtils.setField(service, "deregistrationMapper", deregistrationMapper);
+        ReflectionTestUtils.setField(service, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(deregistrationMapper));
         ReflectionTestUtils.setField(service, "memberMapper", memberMapper);
         ReflectionTestUtils.setField(service, "orderMapper", orderMapper);
         ReflectionTestUtils.setField(service, "registrationMapper", registrationMapper);
@@ -120,6 +124,8 @@ class AccountDeregistrationServiceImplTest {
         ReflectionTestUtils.setField(service, "memberWithdrawalService", mock(com.chengyinhub.business.service.IUmsMemberWithdrawalService.class));
         ReflectionTestUtils.setField(service, "appSessionRegistryService", registry);
         ReflectionTestUtils.setField(service, "roamHangoutService", mock(com.chengyinhub.business.service.IRoamHangoutService.class));
+        ReflectionTestUtils.setField(service, "footprintEraser", mock(com.chengyinhub.business.service.impl.AccountFootprintEraser.class));
+        ReflectionTestUtils.setField(service, "mediaErasure", mock(com.chengyinhub.business.service.impl.AccountMediaErasureService.class));
 
         assertThrows(IllegalStateException.class, () -> service.apply(1001L));
 
@@ -144,6 +150,7 @@ class AccountDeregistrationServiceImplTest {
 
         AccountDeregistrationServiceImpl service = newService();
         ReflectionTestUtils.setField(service, "deregistrationMapper", deregistrationMapper);
+        ReflectionTestUtils.setField(service, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(deregistrationMapper));
         ReflectionTestUtils.setField(service, "memberMapper", memberMapper);
         ReflectionTestUtils.setField(service, "orderMapper", orderMapper);
         ReflectionTestUtils.setField(service, "registrationMapper", registrationMapper);
@@ -182,6 +189,7 @@ class AccountDeregistrationServiceImplTest {
 
         AccountDeregistrationServiceImpl service = newService();
         ReflectionTestUtils.setField(service, "deregistrationMapper", deregistrationMapper);
+        ReflectionTestUtils.setField(service, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(deregistrationMapper));
         ReflectionTestUtils.setField(service, "memberMapper", memberMapper);
         ReflectionTestUtils.setField(service, "orderMapper", orderMapper);
         ReflectionTestUtils.setField(service, "registrationMapper", registrationMapper);
@@ -235,8 +243,13 @@ class AccountDeregistrationServiceImplTest {
         verify(communityPosts).scrubAccountGovernanceContent(1001L);
         verify(communityPosts).anonymizeAccountAppeals(1001L);
         verify(communityPosts).scrubAccountOutbox(1001L);
-        verify(communityPosts).orphanAccountMedia(eq(1001L), any(Date.class), any(Date.class));
-        verify(communityPosts).enqueueAccountErasureJobs(eq(1001L), eq("account-deregister-9"), any(Date.class));
+        ArgumentCaptor<Date> deleteAfter = ArgumentCaptor.forClass(Date.class);
+        ArgumentCaptor<Date> completedAt = ArgumentCaptor.forClass(Date.class);
+        verify(communityPosts).orphanAccountMedia(eq(1001L), eq(Collections.emptyList()), deleteAfter.capture(), completedAt.capture());
+        assertEquals(7L * 24 * 3600_000L, deleteAfter.getValue().getTime() - completedAt.getValue().getTime(),
+                "注销的帖文媒体 7 天到期,公示期限内才删得完");
+        verify(communityPosts).enqueueAccountErasureJobs(eq(1001L), eq("account-deregister-9"),
+                eq("{\"search\":true,\"notifications\":true,\"mediaAfterDays\":7}"), eq(Collections.emptyList()), any(Date.class));
         verify(communityPosts).anonymizeAccountPostAuthors(eq(1001L), any(Date.class));
         verify(communityPosts).anonymizeAccountComments(eq(1001L), any(Date.class));
         verify(communityPosts).clearAccountReplyTargets(eq(1001L), any(Date.class));
@@ -413,6 +426,7 @@ class AccountDeregistrationServiceImplTest {
             PlatformTransactionManager t, AlarmService a) {
         AccountDeregistrationServiceImpl s = newService();
         ReflectionTestUtils.setField(s, "deregistrationMapper", d);
+        ReflectionTestUtils.setField(s, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(d));
         ReflectionTestUtils.setField(s, "memberMapper", m);
         ReflectionTestUtils.setField(s, "orderMapper", o);
         ReflectionTestUtils.setField(s, "registrationMapper", r);
@@ -426,6 +440,8 @@ class AccountDeregistrationServiceImplTest {
         ReflectionTestUtils.setField(s, "appSessionRegistryService", registry);
         ReflectionTestUtils.setField(s, "communityPostMapper", mock(CommunityPostMapper.class));
         ReflectionTestUtils.setField(s, "roamHangoutService", mock(com.chengyinhub.business.service.IRoamHangoutService.class));
+        ReflectionTestUtils.setField(s, "footprintEraser", mock(com.chengyinhub.business.service.impl.AccountFootprintEraser.class));
+        ReflectionTestUtils.setField(s, "mediaErasure", mock(com.chengyinhub.business.service.impl.AccountMediaErasureService.class));
         return s;
     }
 
@@ -454,6 +470,35 @@ class AccountDeregistrationServiceImplTest {
         when(m.selectUmsMemberById(1001L)).thenReturn(null);
         assertEquals("UNAVAILABLE", service.precheck(1001L).getVerificationMethod());
         assertEquals("UNAVAILABLE", new DeregistrationStatusVO().getVerificationMethod());
+    }
+
+    @Test
+    void precheckListsAvailableMethodsNextToTheUnchangedVerificationMethod() {
+        AccountDeregistrationMapper d = mock(AccountDeregistrationMapper.class);
+        UmsMemberMapper m = mock(UmsMemberMapper.class);
+        UmsMember member = new UmsMember(); member.setId(1001L); member.setRole("player");
+        when(m.selectUmsMemberById(1001L)).thenReturn(member);
+        AccountDeregistrationServiceImpl service = wired(d, m, mock(OmsOrderMapper.class),
+                mock(CmsRegistrationMapper.class), mock(ICashWithdrawService.class),
+                mock(PlatformTransactionManager.class), mock(AlarmService.class));
+        member.setPhone("13800138000"); member.setWxOpenId("wx"); member.setAppOpenId("app"); member.setAppleId("apple");
+        DeregistrationStatusVO phone = service.precheck(1001L);
+        assertEquals("SMS", phone.getVerificationMethod());
+        assertEquals(java.util.Collections.singletonList("SMS"), phone.getAvailableMethods());
+        member.setPhone(null);
+        DeregistrationStatusVO all = service.precheck(1001L);
+        assertEquals("WECHAT", all.getVerificationMethod());
+        assertEquals(java.util.Arrays.asList("WECHAT", "WECHAT_APP", "APPLE"), all.getAvailableMethods());
+        member.setWxOpenId(null); member.setAppleId(null);
+        assertEquals(java.util.Collections.singletonList("WECHAT_APP"), service.precheck(1001L).getAvailableMethods());
+        member.setAppOpenId(null);
+        DeregistrationStatusVO none = service.precheck(1001L);
+        assertEquals("UNAVAILABLE", none.getVerificationMethod());
+        assertEquals(java.util.Collections.emptyList(), none.getAvailableMethods());
+        member.setAppOpenId("app"); member.setBalance(BigDecimal.ONE);
+        DeregistrationStatusVO blocked = service.precheck(1001L);
+        assertEquals("BLOCKED", blocked.getStatus());
+        assertEquals(java.util.Collections.emptyList(), blocked.getAvailableMethods());
     }
 
     @Test
@@ -534,6 +579,7 @@ class AccountDeregistrationServiceImplTest {
 
         AccountDeregistrationServiceImpl service = newService();
         ReflectionTestUtils.setField(service, "deregistrationMapper", deregistrationMapper);
+        ReflectionTestUtils.setField(service, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(deregistrationMapper));
         ReflectionTestUtils.setField(service, "memberMapper", memberMapper);
         ReflectionTestUtils.setField(service, "orderMapper", orderMapper);
         ReflectionTestUtils.setField(service, "registrationMapper", registrationMapper);

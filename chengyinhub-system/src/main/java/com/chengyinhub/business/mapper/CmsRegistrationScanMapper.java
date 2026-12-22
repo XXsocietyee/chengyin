@@ -67,4 +67,10 @@ public interface CmsRegistrationScanMapper
      * @return 结果
      */
     public int deleteCmsRegistrationScanByIds(String[] ids);
+
+    /** 注销:本人报名单上的核销流水(member_id 是商家,不是玩家)。先无锁取主键(该表没有会员索引,直接按会员改会锁全表)。 */
+    List<Long> selectIdsByRegistrationMember(@Param("memberId") Long memberId);
+
+    /** 按主键处理 selectIdsByRegistrationMember 取到的行。 */
+    int scrubPlayerEvidenceByIds(@Param("ids") List<Long> ids);
 }
