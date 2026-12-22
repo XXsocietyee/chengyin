@@ -1,6 +1,7 @@
 package com.chengyinhub.business.service.impl;
 
 import com.chengyinhub.business.service.support.TopicRouteSessionScope;
+import com.chengyinhub.business.service.support.ActivityTeamScope;
 
 import com.chengyinhub.business.domain.CmsMemberTemplate;
 import com.chengyinhub.business.domain.CmsTopicChapter;
@@ -76,6 +77,10 @@ public class PlayEncounterServiceImpl implements IPlayEncounterService {
     @Autowired
     private IShopDayProofService shopDayProofService;
 
+    /** r17 L15:集合点「从什么时候开始等」的队级时间戳(Redis);测试里可以不注入,等于不计时。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.ITeamSocialService teamSocialService;
+
     @Autowired
     private NpcProfileService npcProfileService;
 
@@ -90,6 +95,12 @@ public class PlayEncounterServiceImpl implements IPlayEncounterService {
 
     @Override
     public Map<String, Object> resolve(Long memberId, Long topicId, Long activityId, Long nodeId) {
+        return resolve(memberId, topicId, activityId, nodeId, false);
+    }
+
+    /** teamSocial = 客户端声明会画 r17 L15 组队层(一人多块互补线索、集合点等待卡);老客户端走原形状。 */
+    @Override
+    public Map<String, Object> resolve(Long memberId, Long topicId, Long activityId, Long nodeId, boolean teamSocial) {
         if (memberId == null || memberId <= 0L || topicId == null || topicId <= 0L || nodeId == null || nodeId <= 0L) {
             throw new ServiceException("参数有误");
         }
@@ -159,7 +170,8 @@ public class PlayEncounterServiceImpl implements IPlayEncounterService {
         view.put("beat", beat(journey, state, node.getId(), arrived,
                 Boolean.TRUE.equals(presentation.get("revisit"))));
         appendNarrative(view, journey, state, node, run, memberId, topicId, activityId);
-        appendRoleView(view, journey, run, memberId);
+        appendRoleView(view, journey, run, memberId, teamSocial);
+        appendRendezvous(view, journey, run, memberId, node.getId(), arrived, teamSocial);
         return view;
     }
 
@@ -759,7 +771,8 @@ public class PlayEncounterServiceImpl implements IPlayEncounterService {
     //   一律按 SOLO 给全部视图(以前后两种情况返回 roleMissing,一个视图都不给)。
 
     /** 角色视角段:配了且 enabled 才出;老配置(没这一段)响应形状一字不变。 */
-    private void appendRoleView(Map<String, Object> view, JsonNode config, TopicRouteSession run, Long memberId) {
+    private void appendRoleView(Map<String, Object> view, JsonNode config, TopicRouteSession run, Long memberId,
+            boolean teamSocial) {
         JsonNode raw = config == null ? null : config.get("roleViews");
         if (!enabled(raw)) return;
         List<JsonNode> roles = new ArrayList<JsonNode>();
@@ -768,59 +781,135 @@ public class PlayEncounterServiceImpl implements IPlayEncounterService {
         }
         // 形状由发布期校验器保证;冻结快照万一不自洽,宁可不演也不给半份错的
         if (roles.size() < 2) return;
-        Long activityId = run.getActivityId();
-        if (activityId == null || activityId <= 0L || playTeamMapper == null) {
-            view.put("roleView", soloRoleView(raw, roles));
+        boolean fragments = raw.path("requiredFragments").asBoolean(false);
+        ActivityTeamScope scope = ActivityTeamScope.find(playTeamMapper, memberId, run.getActivityId());
+        // 不在队伍 / 同场多队分不清 / 自玩局:按单人给全量,不卡人
+        if (scope.team == null) {
+            view.put("roleView", soloRoleView(raw, roles, fragments));
             return;
         }
-        List<PlayTeam> teams = playTeamMapper.selectMyTeams(memberId);
-        PlayTeam team = null;
-        for (PlayTeam row : teams == null ? Collections.<PlayTeam>emptyList() : teams) {
-            if (row == null || !Integer.valueOf(2).equals(row.getOwnerType())
-                    || !activityId.equals(row.getOwnerId())
-                    || row.getStatus() == null || row.getStatus() > PlayTeam.STATUS_STARTED) continue;
-            if (team != null && !team.getId().equals(row.getId())) {
-                // 同一场次多队:分不清该按哪支队算 —— 按单人给全量,不卡人
-                view.put("roleView", soloRoleView(raw, roles));
-                return;
-            }
-            team = row;
-        }
-        if (team == null) {
-            view.put("roleView", soloRoleView(raw, roles));
-            return;
-        }
-        List<PlayTeamMember> members = playTeamMapper.selectActiveMembers(team.getId());
-        int index = memberIndex(members, memberId);
+        List<PlayTeamMember> members = playTeamMapper.selectActiveMembers(scope.team.getId());
+        int index = ActivityTeamScope.indexOf(members, memberId);
         // 只剩自己(或查不到本人)= 单人:按 SOLO 给全部视图,单人必须能独立通关
         if (index < 0 || members.size() <= 1) {
-            view.put("roleView", soloRoleView(raw, roles));
+            view.put("roleView", soloRoleView(raw, roles, fragments));
             return;
         }
-        JsonNode ownRole = roles.get(index % roles.size());
-        String roleId = ownRole.path("id").asText("");
-        Map<String, Object> own = roleViewOf(raw, roleId, textOrNull(ownRole, "label"));
-        if (own == null) {
-            view.put("roleView", soloRoleView(raw, roles));
-            return;
+        // r17 L15 互补线索:队员少于角色时,第 i 人拿 j % n == i 的全部碎片,保证每块都有人拿着。
+        // 一人多块是新形状:只给声明了 teamSocial 的新客户端;老客户端只认一块,给 SOLO 全量,宁可不互补也不缺块。
+        List<Integer> held = new ArrayList<Integer>();
+        if (fragments && members.size() < roles.size()) {
+            if (!teamSocial) {
+                view.put("roleView", soloRoleView(raw, roles, true));
+                return;
+            }
+            for (int j = index; j < roles.size(); j += members.size()) held.add(Integer.valueOf(j));
+        } else {
+            held.add(Integer.valueOf(index % roles.size()));
         }
+        List<Map<String, Object>> views = new ArrayList<Map<String, Object>>();
+        for (Integer j : held) {
+            JsonNode role = roles.get(j.intValue());
+            Map<String, Object> one = roleViewOf(raw, role.path("id").asText(""), textOrNull(role, "label"));
+            if (one == null) {
+                view.put("roleView", soloRoleView(raw, roles, fragments));
+                return;
+            }
+            views.add(one);
+        }
+        JsonNode ownRole = roles.get(held.get(0).intValue());
         Map<String, Object> mine = new LinkedHashMap<String, Object>();
-        mine.put("role", roleId);
+        mine.put("role", ownRole.path("id").asText(""));
         mine.put("roleLabel", textOrNull(ownRole, "label"));
-        mine.put("views", Collections.singletonList(own));
-        JsonNode other = roles.get((index + 1) % roles.size());
-        mine.put("otherRoleLabel", textOrNull(other, "label"));
+        mine.put("views", views);
+        int first = held.get(0).intValue();
+        JsonNode other = null;
         List<String> others = new ArrayList<String>();
         for (int i = 1; i < roles.size(); i++) {
-            String label = textOrNull(roles.get((index + i) % roles.size()), "label");
+            int j = (first + i) % roles.size();
+            if (held.contains(Integer.valueOf(j))) continue;
+            if (other == null) other = roles.get(j);
+            String label = textOrNull(roles.get(j), "label");
             if (label != null) others.add(label);
         }
+        mine.put("otherRoleLabel", other == null ? null : textOrNull(other, "label"));
         mine.put("otherRoleLabels", others);
+        if (fragments) mine.put("requiredFragments", fragmentsView(roles.size(), held.size()));
         view.put("roleView", mine);
     }
 
+    /** 互补线索的计数:一共几块、本人手上几块。只给数字,不给别人那块的内容。 */
+    private static Map<String, Object> fragmentsView(int total, int held) {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("total", Integer.valueOf(total));
+        out.put("held", Integer.valueOf(held));
+        return out;
+    }
+
+    // ==================== r17 L15 集合点:全队到齐才放出本站 ====================
+    // 到没到 = 每个在册队员各自的到店事实(shopDayProofService.hasArrived,与本人 arrived 同一口径);
+    // 「从什么时候开始等」= 本队第一个到的人在 Redis 里落的毫秒(TeamSocialService,随队状态过期),
+    // 等满 timeoutSec 先到的人可以先看(G4 r2#8:避免一人掉队全队卡住)。
+    // 单人 / 不在队伍 / 老客户端(没声明 teamSocial)一律不设闸。
+
+    private static final int RENDEZVOUS_DEFAULT_SEC = 600;
+
+    private void appendRendezvous(Map<String, Object> view, JsonNode config, TopicRouteSession run, Long memberId,
+            Long nodeId, boolean arrived, boolean teamSocial) {
+        JsonNode raw = config == null ? null : config.get("rendezvous");
+        if (!enabled(raw) || !teamSocial) return;
+        int timeout = raw.path("timeoutSec").asInt(RENDEZVOUS_DEFAULT_SEC);
+        if (timeout < 60 || timeout > 1800) timeout = RENDEZVOUS_DEFAULT_SEC;
+        Long activityId = run.getActivityId();
+        ActivityTeamScope scope = ActivityTeamScope.find(playTeamMapper, memberId, activityId);
+        List<PlayTeamMember> members = scope.team == null ? Collections.<PlayTeamMember>emptyList()
+                : playTeamMapper.selectActiveMembers(scope.team.getId());
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        boolean team = members != null && members.size() > 1 && ActivityTeamScope.indexOf(members, memberId) >= 0;
+        int total = team ? members.size() : 1;
+        int here = 0;
+        List<String> waiting = new ArrayList<String>();
+        if (team) {
+            for (PlayTeamMember member : members) {
+                boolean in = memberId.equals(member.getMemberId()) ? arrived
+                        : shopDayProofService.hasArrived(member.getMemberId(), activityId, nodeId);
+                if (in) here++;
+                else waiting.add(StringUtils.isBlank(member.getMemberName()) ? "队友" : member.getMemberName());
+            }
+        } else if (arrived) {
+            here = 1;
+        }
+        long waitLeft = 0L;
+        boolean timedOut = false;
+        if (team && here < total && arrived && teamSocialService != null) {
+            Long since = teamSocialService.rendezvousSince(scope.team.getId(), nodeId);
+            if (since != null) {
+                long left = since.longValue() + timeout * 1000L - System.currentTimeMillis();
+                timedOut = left <= 0L;
+                waitLeft = Math.max(0L, (left + 999L) / 1000L);
+            } else {
+                waitLeft = timeout;
+            }
+        }
+        boolean open = !team || here >= total || timedOut;
+        out.put("total", Integer.valueOf(total));
+        out.put("arrived", Integer.valueOf(here));
+        out.put("waiting", waiting);
+        out.put("open", Boolean.valueOf(open));
+        out.put("timedOut", Boolean.valueOf(timedOut));
+        out.put("waitSeconds", Long.valueOf(waitLeft));
+        out.put("timeoutSec", Integer.valueOf(timeout));
+        if (open && arrived) {
+            out.put("title", textOrNull(raw, "title"));
+            out.put("body", textOrNull(raw, "body"));
+        }
+        view.put("rendezvous", out);
+        // 集合未齐:本站玩法入口先不给(与 locked 同一处收口);到齐或等满后照常
+        if (!open) view.put("allowedActions", Collections.emptyList());
+    }
+
     /** 单人版:全部角色视图都下发,同一条 roleView 形状(views 是数组,role=SOLO),每段带角色名。 */
-    private Map<String, Object> soloRoleView(JsonNode raw, List<JsonNode> roles) {
+    private Map<String, Object> soloRoleView(JsonNode raw, List<JsonNode> roles, boolean fragments) {
         List<Map<String, Object>> views = new ArrayList<Map<String, Object>>();
         for (JsonNode role : roles) {
             Map<String, Object> one = roleViewOf(raw, role.path("id").asText(""), textOrNull(role, "label"));
@@ -829,6 +918,7 @@ public class PlayEncounterServiceImpl implements IPlayEncounterService {
         Map<String, Object> solo = new LinkedHashMap<String, Object>();
         solo.put("role", "SOLO");
         solo.put("views", views);
+        if (fragments) solo.put("requiredFragments", fragmentsView(roles.size(), views.size()));
         return solo;
     }
 
@@ -853,16 +943,6 @@ public class PlayEncounterServiceImpl implements IPlayEncounterService {
             return view;
         }
         return null;
-    }
-
-    /** 本人在册队员里的次序;查不到返回 -1(selectActiveMembers 的口径即分配次序)。 */
-    private static int memberIndex(List<PlayTeamMember> members, Long memberId) {
-        if (members == null) return -1;
-        for (int i = 0; i < members.size(); i++) {
-            PlayTeamMember member = members.get(i);
-            if (member != null && memberId.equals(member.getMemberId())) return i;
-        }
-        return -1;
     }
 
     // ==================== R18-ENC:结果契约结果行 / 兜底方案 / 预加载 ====================

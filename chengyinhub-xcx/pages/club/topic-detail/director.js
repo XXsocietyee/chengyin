@@ -541,6 +541,7 @@ function incidentModesFor(row) {
 }
 
 const DIRECTOR_DATA = {
+    socialTeams: [],   // r17 L15 组队内鬼接管
     genericOpsKnown: false,
     genericOpsActions: [],
     genericOpsStatus: '',
@@ -634,6 +635,17 @@ function showDirectorModal(page, options) {
     }
   }
   return modal.show(guarded)
+}
+
+// r17 L15 导演台接管组队社交层(内鬼 / 投票 / 暂停):只读 GET /api/team/social/director,写 POST 同址(服务端校验 EVENT_OPERATE)
+function socialTeamView(t) {
+  const imp = t.imposter || {}, v = t.vote
+  const voteOpen = !!(v && !v.closed)
+  const line = [(t.title || '队伍') + ' · ' + (t.memberCount || 0) + ' 人',
+    imp.on ? '内鬼：' + (imp.name || '待定') + (imp.revealed ? '（已揭晓）' : '') : '内鬼模式未开',
+    voteOpen ? '投票 ' + v.voted + '/' + v.total : '', t.paused ? '已暂停' : ''].filter(Boolean).join(' · ')
+  return { teamId: t.teamId, line: line, goal: imp.on ? '目标：' + (imp.goal || '') : '', on: !!imp.on, voteOpen: voteOpen, paused: !!t.paused,
+    members: (t.members || []).map(function (m) { return { id: m.memberId, name: m.name, on: imp.on && m.memberId === imp.memberId } }) }
 }
 
 const DIRECTOR_METHODS = {
@@ -765,6 +777,33 @@ const DIRECTOR_METHODS = {
   // 原 game-director 页的 onLoad。那一页已删,逻辑一行未改地搬到这里,
   // 由宿主页(活动详情)在自己的 onLoad 里按需调用 —— 只有拿得到 activityId
   // 且当前身份能管活动时才进导演台那套状态机。
+  loadTeamSocial() {
+    const activityId = this._activityId, clubId = this._clubId
+    if (!activityId || !clubId) return
+    this._socialSend('GET', '/director?clubId=' + clubId + '&activityId=' + activityId, undefined)
+  },
+  _socialSend(method, path, data) {
+    const that = this, activityId = this._activityId
+    getApp().sendRequest({ url: '/api/team/social' + path, method: method, data: data, hideLoading: true, silentError: true,
+      header: method === 'POST' ? { 'content-type': 'application/json' } : undefined,
+      success: function (r) {
+        if (activityId !== that._activityId) return
+        if (r && (r.code == 200 || r.code == '200') && r.data) that.setData({ socialTeams: (r.data.teams || []).map(socialTeamView) })
+        else if (method === 'POST') toast((r && r.msg) || '没有成功，请重试')
+      },
+      successStatusAbnormal: function () { if (method === 'POST') toast('没有成功，请重试') },
+      fail: function () { if (method === 'POST') toast('网络不稳，请重试') } })
+  },
+  onSocialAct(e) {
+    const d = e.currentTarget.dataset, that = this
+    const body = { clubId: this._clubId, activityId: this._activityId, teamId: d.team, action: d.act }
+    if (d.member) body.memberId = d.member
+    if (d.act !== 'GOAL') { this._socialSend('POST', '/director', body); return }
+    modal.show({ title: '改写内鬼目标', editable: true, placeholderText: '只写信息层目标，60 字内',
+      validate: function (v) { const t = String(v || '').trim(); return t && t.length <= 60 ? '' : '请写 1 至 60 字' },
+      success: function (res) { if (res.confirm) that._socialSend('POST', '/director', Object.assign(body, { goal: String(res.content || '').trim() })) } })
+  },
+
   initDirector(activityId) {
     this._activityId = activityId || null
     this._directorPageEpoch = (this._directorPageEpoch || 0) + 1
@@ -797,6 +836,7 @@ const DIRECTOR_METHODS = {
   loadProjection() {
     const that = this
     if (!this._activityId) return
+    this.loadTeamSocial()
     const context = this._directorOperationContext()
     if (!context) return
     const seq = this._projectionSeq = (this._projectionSeq || 0) + 1

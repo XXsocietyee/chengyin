@@ -68,7 +68,8 @@ test('页面:encounter 回包的 roleView 落到 stationRole,站点卡按同一�
   assert.match(probe, /stationRole: r\.data\.roleView && typeof r\.data\.roleView === 'object' \? \{ nodeId: node\.nodeId, view: r\.data\.roleView \} : null/)
   assert.ok(probe.indexOf('stationRole') < probe.indexOf('r5PlayerRuntime.isR5(r.data)'), 'R5 主题也要出角色卡')
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /<cy-role-card wx:if="\{\{stationRole && stationRole\.nodeId == sheet\.node\.nodeId\}\}" view="\{\{stationRole\.view\}\}" \/>/)
+  // r17 L15:同一张卡还挂集合点(stationMeet),两者都按同一站过滤
+  assert.match(wxml, /<cy-role-card wx:if="\{\{stationRole && stationRole\.nodeId == sheet\.node\.nodeId \|\| stationMeet && stationMeet\.nodeId == sheet\.node\.nodeId\}\}" view="\{\{stationRole && stationRole\.nodeId == sheet\.node\.nodeId \? stationRole\.view : null\}\}" meet="\{\{stationMeet && stationMeet\.nodeId == sheet\.node\.nodeId \? stationMeet : null\}\}" \/>/)
   assert.equal(JSON.parse(read('pages/play/index.json')).usingComponents['cy-role-card'], '/pages/play/components/role-card/index')
   global.wx = global.wx || {}
   assert.ok(require('../../pages/play/utils/client-capabilities.js').keys().includes('role.views'))

@@ -67,14 +67,16 @@
       </view>
       <!-- 内嵌:底栏在卡里(原型 .acts.mg-ac__bar 是 .mg-ac 的最后一个孩子) -->
       <view wx:if="{{inline && !pending && susCount}}" class="ac__bar ac__bar--in">
-        <view wx:if="{{susCount > 1}}" class="ac__ghost" bindtap="onFlipNext" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" aria-role="button" aria-label="再想想，看下一位" hover-class="ac__liq--press" hover-stay-time="80">再想想</view>
+        <view wx:if="{{teamVote}}" class="ac__ghost" bindtap="onTeamVote" aria-role="button" aria-label="把嫌疑人发给全队投票" hover-class="ac__liq--press" hover-stay-time="80">全队投票</view>
+        <view wx:elif="{{susCount > 1}}" class="ac__ghost" bindtap="onFlipNext" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" aria-role="button" aria-label="再想想，看下一位" hover-class="ac__liq--press" hover-stay-time="80">再想想</view>
         <view class="g-btn ac__go" bindtap="onConfirm" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-origin="1" data-rm="{{reducedMotion ? 1 : 0}}" aria-role="button" aria-label="指认{{suspects[cur].name}}" hover-class="ac__liq--press" hover-stay-time="80">指认 {{suspects[cur].name}}</view>
       </view>
     </block>
   </view>
 
   <view wx:if="{{!inline && (!outcome || outcome === 'WRONG') && !pending && susCount}}" class="ac__bar ac__bar--full">
-    <view wx:if="{{susCount > 1}}" class="ac__ghost" bindtap="onFlipNext" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" aria-role="button" aria-label="再想想，看下一位" hover-class="ac__liq--press" hover-stay-time="80">再想想</view>
+    <view wx:if="{{teamVote}}" class="ac__ghost" bindtap="onTeamVote" aria-role="button" aria-label="把嫌疑人发给全队投票" hover-class="ac__liq--press" hover-stay-time="80">全队投票</view>
+        <view wx:elif="{{susCount > 1}}" class="ac__ghost" bindtap="onFlipNext" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" aria-role="button" aria-label="再想想，看下一位" hover-class="ac__liq--press" hover-stay-time="80">再想想</view>
     <view class="g-btn ac__go" bindtap="onConfirm" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-origin="1" data-rm="{{reducedMotion ? 1 : 0}}" aria-role="button" aria-label="指认{{suspects[cur].name}}" hover-class="ac__liq--press" hover-stay-time="80">指认 {{suspects[cur].name}}</view>
   </view>
 
