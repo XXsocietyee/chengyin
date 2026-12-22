@@ -15,6 +15,8 @@
   game, then the player's own session in the current play instance, else the latest team session.
   After a restart (new play instance) the old game is `NOT_STARTED`.
 - Reading never writes: no insert, no update, no timeout write, no version change, no reward, no row lock.
+  Shared team games are read once per route with a plain read of the team state, never `FOR UPDATE`,
+  so refreshing the page does not wait for a team member who is solving a co-op puzzle.
 - A running session whose deadline has passed is `TIMED_OUT`, or `COMPLETED` when the frozen config would count
   the timeout as passed (`outcomeRules` v1 with `timer.timeoutResult = COMPLETED`). A failure that was already
   stored because of the timeout is also `TIMED_OUT`.

@@ -378,6 +378,96 @@ class AdvancedGameRuntimeMySqlIT {
         }
     }
 
+    /**
+     * QA-097b 复核:合作谜题共享局里,另一连接正握着本队 game_story_state 行锁(解谜者在写),
+     * 节点列表的只读状态仍立即回答;负控:原 querySharedRouteSnapshot 在同一把锁上等待。
+     */
+    @Test
+    void sharedCooperativeStateReadDoesNotWaitForTheTeamRowLock() throws Exception {
+        String url = MybatisItDatabase.url("play_nodes_shared_lock");
+        PooledDataSource source = new PooledDataSource("com.mysql.cj.jdbc.Driver", url,
+                MybatisItDatabase.user(), MybatisItDatabase.password());
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            try (Connection connection = source.getConnection()) {
+                createTemplateTables(connection);
+                execute(connection, "CREATE TABLE cms_topic (id BIGINT PRIMARY KEY) ENGINE=InnoDB");
+                ItSchema.applyMigrations(connection, "sql/migration_20260822_advanced_game_runtime.sql",
+                        "sql/migration_20260823_game_session_runtime.sql");
+                execute(connection, "ALTER TABLE game_runtime_session ADD play_instance_id VARCHAR(64) NOT NULL DEFAULT 'default'");
+                execute(connection, "ALTER TABLE game_runtime_session DROP INDEX uk_runtime_owner, "
+                        + "ADD UNIQUE KEY uk_runtime_owner(activity_id,topic_id,node_id,owner_type,owner_id,play_instance_id)");
+                execute(connection, "CREATE TABLE play_team (id BIGINT PRIMARY KEY, owner_type INT, owner_id BIGINT, status INT) ENGINE=InnoDB");
+                execute(connection, "CREATE TABLE play_team_member (team_id BIGINT, member_id BIGINT, status INT) ENGINE=InnoDB");
+            }
+            Configuration config = new Configuration();
+            config.setEnvironment(new Environment("it", new SpringManagedTransactionFactory(), source));
+            for (String name : new String[]{"GameRuntimeSession", "GameSessionRuntime"}) {
+                String resource = "mapper/business/" + name + "Mapper.xml";
+                try (InputStream xml = getClass().getClassLoader().getResourceAsStream(resource)) {
+                    new XMLMapperBuilder(xml, config, resource, config.getSqlFragments()).parse();
+                }
+            }
+            SqlSessionTemplate sql = new SqlSessionTemplate(new SqlSessionFactoryBuilder().build(config));
+            JdbcTemplate jdbc = new JdbcTemplate(source);
+            String moduleConfig = "{\"playMode\":\"ROUTE\",\"routeMode\":\"LINEAR\",\"themeConfig\":{\"gameplayRuntime\":"
+                    + "{\"runtimeScope\":\"TEAM\",\"cooperationVersion\":1}}}";
+            jdbc.update("INSERT INTO game_session(id,activity_id,topic_id,club_id,module_config_snapshot_json,status,revision,prepared_by,create_time,update_time) "
+                    + "VALUES (300,9,19,1,?,'RUNNING',4,1,NOW(),NOW())", moduleConfig);
+            jdbc.update("INSERT INTO game_story_state(game_session_id,owner_type,owner_id,variables_json,applied_choices_json,status,revision,create_time,update_time) VALUES "
+                    + "(300,'RUN',300,'{\"operationStatus\":\"RUNNING\",\"authorityMode\":\"ONLINE\",\"authorityEpoch\":2}','[]','ACTIVE',1,NOW(),NOW()),"
+                    + "(300,'TEAM',88,'{\"status\":\"ACTIVE\"}','[]','ACTIVE',7,NOW(),NOW())");
+            jdbc.update("INSERT INTO play_team(id,owner_type,owner_id,status) VALUES (88,2,9,1)");
+            jdbc.update("INSERT INTO play_team_member(team_id,member_id,status) VALUES (88,7,1)");
+            jdbc.update("INSERT INTO game_runtime_session(id,activity_id,topic_id,node_id,template_id,owner_type,owner_id,play_instance_id,"
+                    + "config_snapshot_json,state_json,status,version,started_at,create_time,update_time) VALUES "
+                    + "(701,9,19,29,39,2,88,'game:300','{\"schemaVersion\":1}','{}',0,3,NOW(),NOW(),NOW())");
+
+            com.chengyinhub.business.service.impl.GameSessionRuntimeServiceImpl shared =
+                    new com.chengyinhub.business.service.impl.GameSessionRuntimeServiceImpl();
+            ReflectionTestUtils.setField(shared, "runtimeMapper",
+                    sql.getMapper(com.chengyinhub.business.mapper.GameSessionRuntimeMapper.class));
+            CmsActivity activity = new CmsActivity(); activity.setId(9L); activity.setTopicId(19L);
+            activity.setStatus(1L); activity.setDelFlag(0);
+            CmsActivityMapper activities = mock(CmsActivityMapper.class);
+            when(activities.selectCmsActivityById(9L)).thenReturn(activity);
+            PlayTeamMapper teams = mock(PlayTeamMapper.class);
+            when(teams.hasPaidRegistration(7L, 2, 9L)).thenReturn(1);
+            ReflectionTestUtils.setField(shared, "activityMapper", activities);
+            ReflectionTestUtils.setField(shared, "playTeamMapper", teams);
+            AdvancedGameRuntimeServiceImpl advanced = new AdvancedGameRuntimeServiceImpl();
+            ReflectionTestUtils.setField(advanced, "sessionMapper", sql.getMapper(GameRuntimeSessionMapper.class));
+            ReflectionTestUtils.setField(advanced, "gameSessionRuntimeService", shared);
+            List<Map<String, Object>> before = allRows(jdbc);
+
+            try (Connection holder = DriverManager.getConnection(url, MybatisItDatabase.user(), MybatisItDatabase.password())) {
+                holder.setAutoCommit(false);
+                try (Statement lock = holder.createStatement()) {
+                    lock.executeQuery("SELECT id FROM game_story_state WHERE game_session_id=300 AND owner_type='TEAM' AND owner_id=88 FOR UPDATE").close();
+                }
+                long started = System.nanoTime();
+                Map<Long, Map<String, Object>> states = pool.submit(() -> advanced.queryAdvancedGameStates(7L, 9L, 19L,
+                        List.of(29L, 30L), null)).get(5, TimeUnit.SECONDS);
+                long millis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);
+                assertEquals("STARTED", states.get(29L).get("advancedGameState"));
+                assertEquals(701L, states.get(29L).get("advancedGameSessionId"));
+                assertEquals("NOT_STARTED", states.get(30L).get("advancedGameState"));
+                assertTrue(millis < 3000, "只读状态不该等行锁: " + millis + "ms");
+
+                Future<com.fasterxml.jackson.databind.JsonNode> locking =
+                        pool.submit(() -> shared.querySharedRouteSnapshot(7L, 19L, 9L, 29L));
+                assertThrows(java.util.concurrent.TimeoutException.class, () -> locking.get(1500, TimeUnit.MILLISECONDS),
+                        "负控:原快照在合作谜题局里确实 FOR UPDATE,会排在持锁者后面");
+                holder.rollback();
+                assertEquals("game:300", locking.get(10, TimeUnit.SECONDS).path("runtimeInstance").asText());
+            }
+            assertEquals(before, allRows(jdbc), "只读状态不改任何会话行");
+        } finally {
+            pool.shutdownNow();
+            source.forceCloseAll();
+        }
+    }
+
     private static List<Map<String, Object>> allRows(JdbcTemplate jdbc) {
         List<Map<String, Object>> rows = new ArrayList<>();
         for (Map<String, Object> row : jdbc.queryForList("SELECT * FROM game_runtime_session ORDER BY id")) {
