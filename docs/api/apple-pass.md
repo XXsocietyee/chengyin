@@ -28,6 +28,7 @@ Sign-in optional. `storefront` is Apple's three-letter country code. The old fie
 ```
 - `available` is false without the switch, without products, or for a country that is not on the server's list (only `USA`). Then `products` is empty.
 - A second switch, `open`, decides who is offered a pass. While it is off, `available` is true only for a signed-in member on the server's sandbox list. Everyone else, guests too, gets false with `APPLE_PASS_NOT_OPEN` and no products.
+- While `self-play.contactless.enabled` is off, nobody is offered a pass (`APPLE_PASS_NOT_OPEN`), listed members included: a member without a phone number could not start a route. See `contactless-start.md`.
 - `appAccountToken` is a random UUID, fixed per member. It is sent only to a signed-in member.
 - **No price here.** The app shows the price that Apple returns.
 - The pass a member holds stays in `holding`, whoever sold it and in every country.

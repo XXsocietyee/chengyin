@@ -7,6 +7,7 @@ import com.apple.itunes.storekit.model.Type;
 import com.chengyinhub.business.platformpass.mapper.PlatformPassMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -54,6 +55,12 @@ public class ApplePassService {
     private final PlatformPassProperties.Apple config;
     private final ApplePassSignedData signed;
     private final TransactionTemplate tx;
+    /**
+     * 不留姓名和电话的开局（docs/api/contactless-start.md），与 RegistrationOrderCreateGateImpl 同一开关。
+     * 关着时没有手机号的会员买了也开不了局，所以对任何人都不出售；交付、恢复、退款、已生效的通行证不看它。
+     */
+    @Value("${self-play.contactless.enabled:false}")
+    private boolean contactlessStartEnabled;
 
     public ApplePassService(PlatformPassService passes, PlatformPassMapper mapper, PlatformPassProperties properties,
                             ApplePassSignedData signed, PlatformTransactionManager transactions) {
@@ -94,6 +101,7 @@ public class ApplePassService {
 
     private String unavailableReason(Long memberId, String storefront) {
         if (!config.isEnabled()) return "APPLE_PASS_DISABLED";
+        if (!contactlessStartEnabled) return "APPLE_PASS_NOT_OPEN";
         if (!config.isOpen() && (memberId == null || !listed(memberId))) return "APPLE_PASS_NOT_OPEN";
         if (!signed.isReady()) return "APPLE_NOT_CONFIGURED";
         if (storefront == null || !config.getStorefronts().contains(storefront.trim().toUpperCase(Locale.ROOT))) {

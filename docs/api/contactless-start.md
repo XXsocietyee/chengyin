@@ -6,6 +6,8 @@ A signed-in player can start a self-play route without giving a name or a phone 
 |---|---|---|
 | `self-play.contactless.enabled` | `SELF_PLAY_CONTACTLESS_ENABLED` | off |
 
+**Order of switching on:** switch this on first, then the Apple pass. While this switch is off, the Apple pass is offered to nobody (`APPLE_PASS_NOT_OPEN`), listed reviewers and testers included. Deliveries, restores, refunds and active passes do not depend on it.
+
 ## 1. Read: `POST /api/topic/info-to-user` (exists, gets three new fields)
 
 | Field | Meaning |

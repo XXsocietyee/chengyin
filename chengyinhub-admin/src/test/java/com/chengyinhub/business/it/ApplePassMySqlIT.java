@@ -104,6 +104,7 @@ class ApplePassMySqlIT {
         member = IDS.incrementAndGet();
         props.getApple().setEnabled(true);
         props.getApple().setOpen(true);
+        ReflectionTestUtils.setField(apple, "contactlessStartEnabled", true);
         props.getApple().setSandboxMemberIds(Set.of());
     }
 
@@ -318,6 +319,21 @@ class ApplePassMySqlIT {
         assertTrue(covered());
         assertEquals("REVOKED", message("REFUND", refunded(first)));
         assertEquals("RESTORED", message("REFUND_REVERSED", signedLater(first, 4000)));
+        assertEquals(true, passes.holding(member, new Date()).get("active"));
+    }
+
+    @Test
+    void aPaidTransactionIsDeliveredRestoredAndRefundedWhileContactlessStartIsOff() {
+        Map<String, Object> first = bought(tx(), MONTH), second = bought(tx(), MONTH);
+        ReflectionTestUtils.setField(apple, "contactlessStartEnabled", false);
+        assertEquals("APPLE_PASS_NOT_OPEN", apple.offer(member, "USA").get("reasonCode"));
+        Map<String, Object> delivered = deliver(first);
+        assertEquals("ACTIVE", delivered.get("state"));
+        assertEquals(delivered.get("orderNo"), deliver(first).get("orderNo"), "恢复购买");
+        assertEquals("GRANTED", message("ONE_TIME_CHARGE", second));
+        assertTrue(covered());
+        assertEquals("REVOKED", message("REFUND", refunded(first)));
+        assertTrue(covered(), "第二段前移，照常可用");
         assertEquals(true, passes.holding(member, new Date()).get("active"));
     }
 
