@@ -153,6 +153,11 @@ chengyin:
       enabled: ${CHENGYIN_SELFPLAY_XPAY_ENABLED:true}
       ios-jsapi-allowed: ${CHENGYIN_SELFPLAY_IOS_JSAPI_ALLOWED:true}
       goods: ${CHENGYIN_SELFPLAY_XPAY_GOODS:2900=routesolo29,4900=routeduo49,8900=routesquad89}
+  # 可信发布者:名单内会员本人发布的收费自玩城市定向,立项审与开售审自动通过(留痕 TRUSTED_PUBLISHER)。
+  # 逗号分隔的正整数会员号,默认空 = 关闭(行为与没有此功能完全一致);写错任何一项启动即失败。
+  # 仓库里不放任何值;说明见 docs/api/trusted-publisher.md。
+  trusted-publishers:
+    member-ids: ${CHENGYIN_TRUSTED_PUBLISHER_MEMBER_IDS:}
   # 第二审核通道(微信审不了:无小程序 openid / 61010 / 40003)。默认关,关着时不发任何数据。
   # 打开前需负责人与律师确认;说明见 docs/api/content-check.md。仓库里不放任何值。
   content-check:

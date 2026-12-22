@@ -89,6 +89,13 @@ public class ApiTopicController extends BaseController {
     @Autowired
     private com.fasterxml.jackson.databind.ObjectMapper responseObjectMapper;
 
+    /** 可信发布者(名单默认空 = 关闭):发布提交后另起事务尝试自动通过立项审核。 */
+    @Autowired
+    private com.chengyinhub.business.service.ITrustedPublisherService trustedPublisherService;
+
+    @Autowired
+    private com.chengyinhub.business.service.impl.TopicPublicationService topicPublicationStatusService;
+
     @Value("${community.post.legacy-writes-enabled:false}")
     private boolean legacyCommunityWritesEnabled;
 
@@ -601,6 +608,10 @@ public class ApiTopicController extends BaseController {
                 held = flagForSpotCheck(topicId, memberId, "MEDIA_UNCHECKED", null, dto.getImgUrl(), dto.getImgArr());
             }
             if (held && !saveDraft && v2Result != null) v2Result.markHeldForReview();
+            // 可信发布者:直接发布(非草稿)且抽检留置已落库之后再判;v1 回执 data 仍是 topicId(形状不变)。
+            if (!saveDraft && trustedPublisherAfterPublish(topicId, principalMemberId) && v2Result != null) {
+                topicPublicationStatusService.refreshCommercialPublicationState(v2Result);
+            }
 
             // UGC 图片内容安全:异步送检封面/图集,命中违规由消息推送回调自动下架(best-effort,不阻断)
             wxContentSecurityService.submitMediaCheck(
@@ -1673,6 +1684,30 @@ public class ApiTopicController extends BaseController {
         return publishDraft(id, scope, null, null, null, null);
     }
 
+    /**
+     * 可信发布者:发布事务(以及其后的抽检留置)已提交后,另起一个事务尝试自动通过本人刚提交的立项审核。
+     * actor 是登录本人(员工代店铺操作时与主题 owner 不同 ⇒ 不算)。名单为空时不读库直接返回 false。
+     * 失败整笔回滚、只记日志:审核单保持待审,后台人工流程照常可走,发布本身不受影响。
+     */
+    private boolean trustedPublisherAfterPublish(Long topicId, Long principalMemberId) {
+        if (topicId == null || trustedPublisherService == null || !trustedPublisherService.isEnabled()) return false;
+        try {
+            return trustedPublisherService.afterPublish(topicId, principalMemberId).isApproved();
+        } catch (RuntimeException e) {
+            logger.warn("可信发布自动通过立项失败,保留人工审核 topicId={}: {}", topicId, e.getMessage());
+            return false;
+        }
+    }
+
+    /** 自动通过后发布回执的商业段按真实状态重读;简易版原本没有 data,这时补上同一份 publicationStatus。 */
+    private java.util.Map<String, Object> trustedPublicationData(Long topicId) {
+        CmsTopic fresh = cmsTopicService.selectCmsTopicById(topicId);
+        java.util.Map<String, Object> data = new java.util.LinkedHashMap<>();
+        data.put("topicId", topicId);
+        data.put("publicationStatus", fresh == null ? null : topicPublicationStatusService.publicationStatus(fresh));
+        return data;
+    }
+
     @Operation(summary = "发布草稿")
     @RateLimiter(time = 60, count = 10, limitType = LimitType.MEMBER)
     @PostMapping("/publish-draft")
@@ -1782,6 +1817,9 @@ public class ApiTopicController extends BaseController {
             boolean held = ok != null && ok && templateVerdict.isFlagged()
                     && flagForSpotCheck(cid, memberId, templateVerdict.getFlagReason(), recheckText(null, templateTexts),
                         topic.getImgUrl(), topic.getImgArr());
+            if (ok != null && ok && trustedPublisherAfterPublish(cid, principalMemberId)) {
+                return AjaxResult.success(held ? "已提交审核" : "已发布", trustedPublicationData(cid));
+            }
             return (ok != null && ok) ? success(held ? "已提交审核" : "已发布") : error("该主题不是草稿，无法发布");
         }
         com.chengyinhub.business.domain.vo.TopicBundleSubmitResultVO result =
@@ -1796,6 +1834,9 @@ public class ApiTopicController extends BaseController {
                 && flagForSpotCheck(cid, memberId, templateVerdict.getFlagReason(), recheckText(null, templateTexts),
                     topic.getImgUrl(), topic.getImgArr())) {
             result.markHeldForReview();
+        }
+        if (trustedPublisherAfterPublish(cid, principalMemberId)) {
+            topicPublicationStatusService.refreshCommercialPublicationState(result);
         }
         return AjaxResult.success(result.isPublished() ? "已发布" : "已提交审核", result);
     }
