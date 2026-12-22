@@ -152,6 +152,23 @@ class TopicLocationContractTest {
     }
 
     @Test
+    void sameCityAndLegacyCopyKeepTheChosenCountryButNewCityDoesNot() {
+        String us = "{\"schemaVersion\":1,\"locationSlots\":[],\"locationBindings\":[],\"placeCountryCode\":\"US\"}";
+        List<CmsTopicNode> nodes = Collections.singletonList(node(11L, "Liberty Island, New York"));
+        Map<Long, Long> nodeIdMap = Collections.singletonMap(11L, 111L);
+        assertEquals("US", TopicLocationContract.placeCountryCode(TopicLocationContract.buildAdoptionContract(
+                source(us, null), nodes, nodeIdMap, TopicLocationContract.INTENT_LEGACY, null, new Date())));
+        assertEquals("US", TopicLocationContract.placeCountryCode(TopicLocationContract.buildAdoptionContract(
+                source(us, null), nodes, nodeIdMap, TopicLocationContract.INTENT_SAME_CITY, null, new Date())));
+        assertNull(TopicLocationContract.placeCountryCode(TopicLocationContract.buildAdoptionContract(
+                source(us, "310100"), nodes, nodeIdMap, TopicLocationContract.INTENT_NEW_CITY, "320100", new Date())),
+                "换城后国家由作者重新选，不从来源推断");
+        assertNull(TopicLocationContract.placeCountryCode(TopicLocationContract.buildAdoptionContract(
+                source(null, "310100"), nodes, nodeIdMap, TopicLocationContract.INTENT_SAME_CITY, "310100", new Date())),
+                "来源没选国家，复制也不推断");
+    }
+
+    @Test
     void newCityRequiresTargetCityAndRejectsSameCity() {
         List<CmsTopicNode> nodes = new ArrayList<CmsTopicNode>();
         Map<Long, Long> nodeIdMap = new LinkedHashMap<Long, Long>();

@@ -284,6 +284,10 @@ public final class TopicLocationContract {
         else adoption.put("targetCityCode", targetCity);
         adoption.put("legacy", INTENT_LEGACY.equals(intent));
         result.set("adoption", adoption);
+        // 同城/旧版采用沿用来源站点，国家也随之沿用（否则复制一条美国路线后无法发布）；
+        // NEW_CITY 换到别的城市，国家由作者在新实例上重新选择，不从来源推断。
+        String sourceCountry = placeCountryCode(source.getContentContractJson());
+        if (sourceCountry != null && !INTENT_NEW_CITY.equals(intent)) result.put(KEY_PLACE_COUNTRY_CODE, sourceCountry);
         return canonical(result.toString());
     }
 
