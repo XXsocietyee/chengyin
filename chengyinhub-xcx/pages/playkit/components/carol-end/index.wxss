@@ -1,3 +1,4 @@
+@import "rules.wxss";
 /* 圣诞颂歌 · 单页收尾。字号 / 颜色 / 圆角读外层收尾页 .xf 上的 --xe-* / --xp-*(自定义属性穿过组件边界继承);
    尺寸按原型 390 宽 px × 750/390。只动 opacity / transform,曲线读 motion token。 */
 :host { display: block; --ce-f13: 25rpx; --ce-f34: 65rpx; --ce-r4: 8rpx; --ce-r8: 15rpx; --ce-r11: 21rpx; } /* 同 xmas-finale 按原型 390px 换算 */
@@ -114,3 +115,7 @@
 .ce.is-rm .ce-nudge.ce-down { opacity: .64; }
 
 .ce-x__rule { display: block; margin-top: 24rpx; text-align: center; font-size: var(--xe-f12, 24rpx); color: rgba(0,0,0,.56); } /* ds-ok 千元抽奖规则一行 */
+/* r17-L03 次要「分享给朋友」:原生 button 去默认样式,与旁边「保存图片」同样式。必须两级选择器(0,2,0):微信内置 wx-button:not([size=mini]) { width:184px; margin auto } 是 (0,1,1),单个类压不过;
+   v2 默认字色 / 底色 / 圆角 / 字重也要显式写回,两个渲染器同一份(自检 2026-12-22) */
+.ce-x__row .ce-x__share { width: auto; margin: 0; padding: 0; border-radius: 0; background-color: transparent; color: var(--xp-ink); font-size: var(--xe-f14); font-weight: 600; line-height: inherit; }
+.ce-x__row .ce-x__share::after { border: none; }

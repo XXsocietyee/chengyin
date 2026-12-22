@@ -1,3 +1,4 @@
+@import "../carol-end/rules.wxss";
 /* 圣诞寻树 · 收尾(原型 xmasgame.css「end: papercut bauble」+「conclusion, final pass」+ round-3,1:1;px → rpx ×750/390)。
    只过渡 opacity / transform;减少动态效果(xf--rm)时一律不过渡。弹层不描边。 */
 .xe-back:not(.cy-pressed), .xp-go:not(.cy-pressed) { transition: var(--cy-tr-release); }
