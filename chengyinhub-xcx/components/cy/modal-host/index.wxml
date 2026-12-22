@@ -1,4 +1,3 @@
-<root-portal enable="{{_sky}}">
 <proto-pop wx:if="{{look}}" style="position:relative;z-index:900" show="{{show}}" look="{{look}}" kicker="{{kicker}}" title="{{title}}" body="{{content}}" acts="{{acts}}" closable="{{showCancel}}" modal="{{!maskClosable}}" bind:action="onPopAction" bind:close="onCancel" />
 <cy-modal wx:else show="{{show}}" title="{{title}}" content="{{editable || contact ? '' : content}}" confirm-text="{{contact ? '' : confirmText}}" cancel-text="{{cancelText}}"
   show-cancel="{{showCancel}}" mask-closable="{{maskClosable}}" danger="{{danger}}" bind:confirm="onConfirm" bind:cancel="onCancel">
@@ -21,4 +20,3 @@
 </cy-modal>
 <!-- 已登记危险写(utils/danger-actions.js)走三段式确认;modal.show({ dangerKey, dangerParams, success }) 路由到这里 -->
 <cy-danger-confirm id="dc" bind:confirm="onDcConfirm" bind:alt="onDcAlt" bind:cancel="onDcCancel" />
-</root-portal>

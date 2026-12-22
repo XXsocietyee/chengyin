@@ -1,6 +1,5 @@
 <wxs module="gs" src="../../../utils/wxs/gesture.wxs" />
 <wxs module="ft" src="../../../utils/wxs/fit.wxs" />
-<root-portal enable="{{_sky}}">
 <view class="sh sh--{{variant}} {{_sky ? 'sh--sky' : ''}} {{(stacked || _under) ? 'sh--stacked' : ''}} {{inset ? 'sh--inset' : ''}} {{footer ? 'sh--has-footer' : ''}} {{anchorSelector ? 'sh--morph' : ''}} {{_morphOpen ? 'sh--morph-open' : ''}} {{reducedMotion ? 'sh--reduced-motion' : ''}} {{_closing ? 'sh--closing' : ''}} {{_dragOut ? 'sh--drag-out' : ''}} {{fixed ? 'sh--fixed sh--fixed-' + fixed : ''}} {{_lv ? 'sh--lv-' + _lv : ''}} {{_measuring ? 'sh--measure' : ''}} {{_keepMask ? 'sh--keep-mask' : ''}} {{_handoffIn ? 'sh--handoff-in' : ''}} {{_springIn ? 'sh--spring-in' : ''}} {{_float ? 'sh--float' : ''}} {{pages < 2 ? '' : 'sh--paged'}} {{_grown ? 'sh--grown' : ''}}" wx:if="{{_render}}" catchtouchmove="noop" aria-hidden="{{!show || _closing}}" style="{{fullMaxH}}">
   <view class="sh__mask" bindtap="onMask" catchtouchmove="noop" aria-role="button" aria-label="关闭当前面板" hover-class="cy-pressed" hover-stay-time="80"></view>
   <!-- 长成整页(grow):遮罩再压暗一层,透明度由视图层跟着拉伸进度写;不接点击 -->
@@ -72,4 +71,3 @@
   <!-- G-2 物理返回 / 侧滑守卫(utils/native-back-guard.js):0 尺寸、无遮罩,只有最上层弹层挂 -->
   <page-container wx:if="{{_backGuard}}" show="{{_backGuard}}" duration="{{0}}" overlay="{{false}}" custom-style="width:0;height:0;background:transparent;pointer-events:none" bind:afterleave="_onBackGuardLeave" />
 </view>
-</root-portal>

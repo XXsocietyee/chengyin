@@ -44,8 +44,6 @@ Component({
   },
   // 页面卸载时把还开着的弹窗按 cancel 结算:用 new Promise 包着 modal.show 的调用方(如 roam 发帖锁)才不会永远 pending
   lifetimes: {
-    // Skyline:z-index 只在兄弟间生效,整屏玩法(页根上的后兄弟)压住页内弹层 → wxml 整块 root-portal 挂到页根(z38 Q79a);WebView enable=false 不脱离
-    attached() { if (this.renderer === 'skyline') this.setData({ _sky: true }); },
     detached() { this._settle({ confirm: false, cancel: true, content: '' }); },
   },
   methods: {
