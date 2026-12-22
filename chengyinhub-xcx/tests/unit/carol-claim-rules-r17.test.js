@@ -36,18 +36,32 @@ test('圣诞礼物卡:领取抽奖凭证是主按钮,分享降为次要文字钮
   assert.ok(!/才能分享/.test(js), '锁着时提示「才能保存」,不暗示分享是奖励')
 })
 
-test('活动规则只写业主 12-18 已定口径(migration_20261218_xmas_draw_xhs.sql)+「分享不是参与条件」;未确认的条款不显示', () => {
+test('活动规则 = 业主 12-18 口径 + 12-22 确认的条款,逐条在;不写未确认的内容', () => {
   const all = read(RULES)
   const shown = [...all.matchAll(/<text class="cr__r">([^<]*)<\/text>/g)].map((m) => m[1]).join('')
-  for (const k of ['奖品：', '参与资格：', '参与方式：', '开奖：']) assert.ok(shown.includes(k), k)
-  assert.match(shown, /千元抽奖，抽出 1 位/)
-  assert.match(shown, /拍 5 棵圣诞树、走完全程/)
-  assert.match(shown, /每人一次/)
-  assert.match(shown, /截图圣诞树合集，小红书私信「城瘾」参加/)
-  assert.match(shown, /2027 年 1 月 3 日抽出 1 位/)
+  for (const k of ['主办方：', '奖品：', '参与资格：', '参与方式：', '抽奖凭证：', '开奖：', '通知与领奖：']) assert.ok(shown.includes(k), k)
+  assert.match(shown, /主办方：城瘾。/)
+  assert.match(shown, /现金 1000 元，共 1 名；税费由城瘾承担，中奖者实得 1000 元/)
+  assert.match(shown, /拍 5 棵圣诞树、走完全程；每人一次/)
+  assert.match(shown, /截图圣诞树合集，小红书私信「城瘾」参加；2027 年 1 月 3 日前（不含当日）的私信有效/)
   assert.match(shown, /分享给朋友不是参与条件，也不增加中奖机会/)
-  // 车道自己在 L03.md 标为「业主未确认」的条款:主办方、抽法、通知 / 领奖方式、奖品形式与税费;以及未经确认的推断 / 免责声明
-  for (const bad of ['主办方', '随机', '通知', '领奖', '礼品', '现金', '实物', '税', '此前私信有效', '苹果', '微信', '凭证']) assert.ok(!shown.includes(bad), '未确认条款不得显示:' + bad)
+  assert.match(shown, /2027 年 1 月 3 日，从有效参与者中随机抽出 1 位/)
+  assert.match(shown, /开奖后 3 天内，由城瘾小红书账号回复私信通知中奖者；中奖者确认后 7 个工作日内转账/)
+  assert.match(shown, /本活动与微信、苹果公司无关/)
+  // 业主 12-22:平实写参与方式,不引导离开微信、不放外链
+  assert.ok(!/https?:|xhslink|打开小红书|下载|跳转|复制链接/.test(all.replace(/<!--[\s\S]*?-->/, '')), '规则页不放外链、不引导打开其他应用')
+})
+
+test('规则里说的凭证步骤与代码一致:领取后清掉旧图,再保存的合集图带凭证号', () => {
+  const js = read('pages/playkit/components/carol-end/index.js')
+  assert.match(js, /this\._img = null;\s*this\.setData\(\{ code: r\.code, redeemed/)
+  assert.match(js, /if \(ticket\) \{[\s\S]{0,400}fillText\('抽奖凭证 ' \+ ticket/)
+  const w = read('pages/playkit/components/carol-end/index.wxml')
+  assert.ok(w.includes("'领取抽奖凭证'") && w.includes('>保存图片<'))
+})
+
+test('12-18 口径与业主迁移原话一致', () => {
+  const all = read(RULES)
   // 每个确认口径都能在业主迁移里找到原话
   const mig = fs.readFileSync(path.join(ROOT, '../chengyinhub-admin/sql/migration_20261218_xmas_draw_xhs.sql'), 'utf8')
   for (const k of ['拍 5 棵圣诞树、走完全程', '截图圣诞树合集，小红书私信「城瘾」参加千元抽奖', '1 月 3 日抽出 1 位，每人一次']) assert.ok(mig.includes(k), k)

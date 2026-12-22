@@ -39,6 +39,8 @@
 
 ### 1.1 #3 规则页:未经业主确认、因此没显示的条款(逐条)
 
+> 2026-12-22 业主已逐条回答,规则页已写全(见 L03.md「开放问题」);下表留作记录。
+
 规则页源码 `chengyinhub-xcx/pages/playkit/components/carol-end/rules.wxml`(carol-end 与 xmas-finale 两张卡共用):已显示的只有第 5–8 行四条(奖品 / 参与资格 / 参与方式 + 分享不是条件 / 开奖),口径来自 `chengyinhub-admin/sql/migration_20261218_xmas_draw_xhs.sql`。下列条款**没有显示**,业主确认哪条,就在 rules.wxml 第 8 行之后加一行 `<text class="cr__r">…</text>`(两张卡同时生效);逐条出处是 `docs/delivery/r17/L03.md` 第 45–51 行:
 
 | # | 条款 | L03.md | 需业主答 |
@@ -106,7 +108,6 @@
 
 - **L02**:内容 lint(`RouteContentLint`)是否接成发布硬闸。
 - **L14**:卡与证据是否按队共享;证人退场后拿到证据能否重开(默认 `giveUpAfter=2`)。
-- **L03**:规则页未确认条款 a–g(§1.1)。
 - **L11 / L10**:终局文本与沿途台词按现在的线上内容重写,经业主批准(旧草稿不要执行)。
 - **L04**:卡住巡检任务启用(迁移 `migration_20261222_play_stuck_monitor_job.sql` 为 POST_DEPLOY、默认暂停)。
 - **L16**:开关与配置 —— 先通关再发布闸门(`sql/draft_20261222_author_clear_gate_switch.sql`,`chengyin.author.clear.required`)、每日城谜题库(`sql/draft_20261222_daily_question_pool_sample.sql`,示例题待内容组替换)、工单 / 反馈后台菜单(`sql/draft_20261222_support_feedback_admin_menu.sql`,未授权任何角色)。
