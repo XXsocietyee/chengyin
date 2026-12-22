@@ -47,6 +47,8 @@ class PersonalDataCopyMySqlIT {
     private static final long A = 5201L;
     private static final long B = 5202L;
     private static final long C = 5203L;
+    private static final String SESSION_A = "a-session-token";
+    private static final String SESSION_B = "b-session-token";
     private static final Map<String, String> OWNER = Map.ofEntries(
             Map.entry("ums_member_address", "member_id"), Map.entry("consent_record", "member_id"),
             Map.entry("cms_registration", "member_id"), Map.entry("oms_order", "member_id"),
@@ -61,6 +63,7 @@ class PersonalDataCopyMySqlIT {
     private JdbcTemplate db;
     private PersonalDataCopyServiceImpl service;
     private MemberDataCopyRequestMapper requestMapper;
+    private SqlSessionTemplate sql;
     private Map<String, Map<String, String>> tables;
     private long nextId = 100;
 
@@ -90,10 +93,15 @@ class PersonalDataCopyMySqlIT {
         factory.setDataSource(dataSource);
         factory.setMapperLocations(new ClassPathResource("mapper/business/PersonalDataCopyMapper.xml"),
                 new ClassPathResource("mapper/business/MemberDataCopyRequestMapper.xml"));
-        SqlSessionTemplate sql = new SqlSessionTemplate(factory.getObject());
+        sql = new SqlSessionTemplate(factory.getObject());
         requestMapper = sql.getMapper(MemberDataCopyRequestMapper.class);
-        service = new PersonalDataCopyServiceImpl(requestMapper, sql.getMapper(PersonalDataCopyMapper.class));
+        service = new PersonalDataCopyServiceImpl(requestMapper, sql.getMapper(PersonalDataCopyMapper.class),
+                new org.springframework.jdbc.datasource.DataSourceTransactionManager(dataSource));
         seed();
+    }
+
+    private <T> T sqlMapper(Class<T> type) {
+        return sql.getMapper(type);
     }
 
     @AfterAll
@@ -207,26 +215,122 @@ class PersonalDataCopyMySqlIT {
 
     @Test
     void downloadIsOnlyForTheSameMemberSevenDaysAndThreeTimes() {
-        IPersonalDataCopyService.Status mine = service.request(A, "it-request-a");
-        IPersonalDataCopyService.Status theirs = service.request(B, "it-request-b");
-        assertEquals(mine.requestNo(), service.request(A, "it-request-a").requestNo(), "同一幂等键回放同一申请");
+        IPersonalDataCopyService.Status mine = service.request(A, "it-request-a", SESSION_A);
+        IPersonalDataCopyService.Status theirs = service.request(B, "it-request-b", SESSION_B);
+        assertEquals(mine.requestNo(), service.request(A, "it-request-a", SESSION_A).requestNo(), "同一幂等键回放同一申请");
 
         PersonalDataCopyException foreign = assertThrows(PersonalDataCopyException.class,
-                () -> service.openDownload(A, theirs.requestNo()));
+                () -> service.openDownload(A, theirs.requestNo(), SESSION_A));
         assertEquals("DATA_COPY_NOT_FOUND", foreign.getErrorCode());
-        for (int i = 0; i < 3; i++) service.openDownload(A, mine.requestNo());
+        // B 的会话拿 A 的编号：仍是「没有这次申请」（不是 OTHER_SESSION，不泄露编号存在）。
+        assertEquals("DATA_COPY_NOT_FOUND", assertThrows(PersonalDataCopyException.class,
+                () -> service.openDownload(B, mine.requestNo(), SESSION_A)).getErrorCode());
+        for (int i = 0; i < 3; i++) service.openDownload(A, mine.requestNo(), SESSION_A);
         assertEquals("DATA_COPY_DOWNLOAD_LIMIT", assertThrows(PersonalDataCopyException.class,
-                () -> service.openDownload(A, mine.requestNo())).getErrorCode());
-        assertEquals("USED_UP", service.status(A).state());
+                () -> service.openDownload(A, mine.requestNo(), SESSION_A)).getErrorCode());
+        assertEquals("USED_UP", service.status(A, SESSION_A).state());
         assertEquals(0, db.queryForObject("select download_count from member_data_copy_request where request_no=?",
                 Integer.class, theirs.requestNo()), "别人的申请次数不受影响");
 
         db.update("update member_data_copy_request set expires_at = now(3) - interval 1 second where request_no=?",
                 theirs.requestNo());
         assertEquals("DATA_COPY_EXPIRED", assertThrows(PersonalDataCopyException.class,
-                () -> service.openDownload(B, theirs.requestNo())).getErrorCode());
+                () -> service.openDownload(B, theirs.requestNo(), SESSION_B)).getErrorCode());
         assertEquals(0, db.queryForObject("select count(*) from member_data_copy_request where member_id=? and "
                 + "last_downloaded_at is not null", Integer.class, B));
+    }
+
+    @Test
+    void onlyTheSessionThatGaveTheProofDownloadsAndADroppedDownloadIsGivenBack() {
+        db.update("delete from member_data_copy_request where member_id=?", C);
+        IPersonalDataCopyService.Status mine = service.request(C, "it-request-c", "c-phone-session");
+        assertEquals(64, db.queryForObject("select length(proof_session_hash) from member_data_copy_request where request_no=?",
+                Integer.class, mine.requestNo()));
+        assertEquals(0, db.queryForObject("select count(*) from member_data_copy_request where proof_session_hash like ?",
+                Integer.class, "%c-phone-session%"), "库里只有哈希，没有会话令牌");
+
+        // 同一会员的另一个会话（另一台设备 / 被盗的旧会话）：看得到申请，但下载不了，也不占次数。
+        assertFalse(service.status(C, "c-other-session").downloadableHere());
+        assertEquals("DATA_COPY_OTHER_SESSION", assertThrows(PersonalDataCopyException.class,
+                () -> service.openDownload(C, mine.requestNo(), "c-other-session")).getErrorCode());
+        assertEquals(0, downloads(mine.requestNo()));
+
+        // 做确认的会话：下载、断线退回、再下载。
+        assertTrue(service.status(C, "c-phone-session").downloadableHere());
+        long id = service.openDownload(C, mine.requestNo(), "c-phone-session");
+        assertEquals(1, downloads(mine.requestNo()));
+        service.refundDownload(C, id);
+        service.refundDownload(B, id); // 别人的 id 退不动
+        assertEquals(0, downloads(mine.requestNo()));
+        service.refundDownload(C, id); // 不会减成负数
+        assertEquals(0, downloads(mine.requestNo()));
+        service.openDownload(C, mine.requestNo(), "c-phone-session");
+        assertEquals(1, downloads(mine.requestNo()));
+
+        // 重装 / 重新登录后的新会话：可以重新申请（受 30 天 3 次限制），新申请只给新会话。
+        IPersonalDataCopyService.Status again = service.request(C, "it-request-c-reinstall", "c-new-session");
+        assertTrue(again.downloadableHere());
+        assertFalse(again.requestNo().equals(mine.requestNo()));
+        service.openDownload(C, again.requestNo(), "c-new-session");
+    }
+
+    /**
+     * 同一会员的 N 个申请同时到达：每个都先计数（读到 0..2）再插入。没有 ums_member 行锁时它们会一起读到「不到 3」，
+     * 一起插入；有锁时排队，只有 3 个成功。用栅栏把它们卡在「计数之后、插入之前」：有锁时后到的根本到不了计数，
+     * 栅栏等满 2 秒后放行。
+     */
+    @Test
+    void concurrentRequestsCannotPassTheThirtyDayLimitTogether() throws Exception {
+        long member = 5299L;
+        insert("ums_member", Map.of("id", member, "nickname", "A-race"));
+        int parallel = 6;
+        java.util.concurrent.CyclicBarrier afterCount = new java.util.concurrent.CyclicBarrier(parallel);
+        MemberDataCopyRequestMapper paused = (MemberDataCopyRequestMapper) java.lang.reflect.Proxy.newProxyInstance(
+                MemberDataCopyRequestMapper.class.getClassLoader(), new Class<?>[] {MemberDataCopyRequestMapper.class},
+                (proxy, method, args) -> {
+                    Object result;
+                    try {
+                        result = method.invoke(requestMapper, args);
+                    } catch (java.lang.reflect.InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                    if ("countRequestedSince".equals(method.getName())) {
+                        try {
+                            afterCount.await(2, java.util.concurrent.TimeUnit.SECONDS);
+                        } catch (java.util.concurrent.TimeoutException | java.util.concurrent.BrokenBarrierException e) {
+                            // 有锁时凑不齐，超时后继续。
+                        }
+                    }
+                    return result;
+                });
+        PersonalDataCopyServiceImpl racing = new PersonalDataCopyServiceImpl(paused,
+                sqlMapper(PersonalDataCopyMapper.class),
+                new org.springframework.jdbc.datasource.DataSourceTransactionManager(dataSource));
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(parallel);
+        List<java.util.concurrent.Future<String>> outcomes = new ArrayList<>();
+        for (int i = 0; i < parallel; i++) {
+            String requestId = "it-race-" + i;
+            outcomes.add(pool.submit(() -> {
+                try {
+                    racing.request(member, requestId, "race-session");
+                    return "OK";
+                } catch (PersonalDataCopyException e) {
+                    return e.getErrorCode();
+                }
+            }));
+        }
+        List<String> results = new ArrayList<>();
+        for (java.util.concurrent.Future<String> outcome : outcomes) results.add(outcome.get(60, java.util.concurrent.TimeUnit.SECONDS));
+        pool.shutdown();
+        assertEquals(3, db.queryForObject("select count(*) from member_data_copy_request where member_id=?",
+                Integer.class, member), "同时到达也只能有 3 个申请：" + results);
+        assertEquals(3, results.stream().filter("OK"::equals).count(), String.valueOf(results));
+        assertEquals(parallel - 3, results.stream().filter("DATA_COPY_REQUEST_LIMIT"::equals).count(), String.valueOf(results));
+    }
+
+    private int downloads(String requestNo) {
+        return db.queryForObject("select download_count from member_data_copy_request where request_no=?",
+                Integer.class, requestNo);
     }
 
     /** 字符串叶子里凡以别人的前缀开头的都记下来（路径=值）。 */

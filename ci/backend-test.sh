@@ -156,8 +156,10 @@ MYBATIS_ITS=(
   JourneyThoughtProgressMySqlIT
   PrivacyVisibilityExportMySqlIT
   # 2026-12-22 数据副本:A 的副本里没有 B 的任何一行(含 B 写给 A 的私信)、密码/哈希/第三方 id 原串不出现、
-  #   分页跨两页、下载只认本人编号且 7 天 3 次。
+  #   分页跨两页、下载只认本人编号且 7 天 3 次、只认做本人确认的那个会话、断线退回一次、并发申请冲不破 30 天 3 次。
   PersonalDataCopyMySqlIT
+  # 2026-12-22:数据副本 5 条会员列读路径在真库上的 EXPLAIN(迁移前全扫、迁移后走新索引)。
+  PersonalDataCopyIndexMySqlIT
   # Lane DL1:赏金 NESTED savepoint 内真 1213 死锁必须抛给外层 @DeadlockRetry 整笔重试;两笔并发核销赏金只入账一次。
   MerchantReferralBountyDeadlockRetryMySqlIT
   # 2026-10-22 F2 RPG P0:属性定义老注册 upsert 保留扩展列、改 label 不改键名;角色卡台账只随更新的来源前移。

@@ -240,8 +240,9 @@ class P0DeregistrationMySqlIT {
         db.update("insert into ums_member_identity(member_id,real_name,id_card,id_card_hash,source,consent_time,"
                 + "create_time,update_time) values (?,'enc','enc',?,'topic_publish',now(),now(),now())", id, String.format("%064d", id));
         db.update("insert into merchant_lead(member_id,name,phone) values (?,'lead','13800000000')", id);
-        db.update("insert into member_data_copy_request(member_id,request_no,client_request_id,requested_at,expires_at,"
-                + "max_downloads,download_count) values (?,?,'copy-1',now(),now() + interval 7 day,3,1)", id, String.format("%032d", id));
+        db.update("insert into member_data_copy_request(member_id,request_no,client_request_id,proof_session_hash,requested_at,"
+                + "expires_at,max_downloads,download_count) values (?,?,'copy-1',repeat('0',64),now(),now() + interval 7 day,3,1)",
+                id, String.format("%032d", id));
     }
 
     private Map<String, String> finance(long member) {

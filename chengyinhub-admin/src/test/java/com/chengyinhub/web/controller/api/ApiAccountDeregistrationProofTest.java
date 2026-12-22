@@ -96,12 +96,11 @@ class ApiAccountDeregistrationProofTest {
 
         ReflectionTestUtils.setField(controller, "deregistrationService", deregistration);
         ReflectionTestUtils.setField(controller, "umsMemberService", members);
-        ReflectionTestUtils.setField(controller, "smsVerificationService", sms);
-        ReflectionTestUtils.setField(controller, "wechatReconfirmationService", wechat);
+        ReflectionTestUtils.setField(controller, "freshProofService",
+                new com.chengyinhub.framework.web.service.MemberFreshProofService(sms, wechat, proofs));
         ReflectionTestUtils.setField(controller, "consentRecordService", consents);
         ReflectionTestUtils.setField(controller, "complianceProperties", compliance);
         ReflectionTestUtils.setField(controller, "appleTokenService", appleTokens);
-        ReflectionTestUtils.setField(controller, "appleProofService", proofs);
     }
 
     @AfterEach

@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "dependencies": {
     "20261222_personal_data_copy": [],
+    "20261222_personal_data_copy_indexes": [],
     "20261219_apple_token": [],
     "20261210_external_game": ["topic_source_menu_20260722", "20261101_author_write_receipt"],
     "content_i18n_20261209": ["p3_phase_b_player_world_creator"],

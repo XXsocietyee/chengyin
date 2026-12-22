@@ -52,6 +52,45 @@ final class RepoSchemaColumns {
         return sources;
     }
 
+    /**
+     * 索引名 → 「[UNIQUE ]KEY `名` (列…)」定义：CREATE TABLE 里的 KEY / UNIQUE KEY / INDEX 行，
+     * ALTER TABLE … ADD [UNIQUE] KEY|INDEX（含 PREPARE 字符串里的），以及 CREATE [UNIQUE] INDEX … ON 表。
+     * 同名取第一次出现；不跟踪 DROP INDEX（只用于读路径 EXPLAIN 的「现状」建表）。
+     */
+    static Map<String, String> indexes(List<Source> sources, String table) {
+        Map<String, String> indexes = new LinkedHashMap<>();
+        String cols = "\\(((?:[^()]|\\(\\d+\\))*)\\)";
+        Pattern create = Pattern.compile("(?is)CREATE TABLE (?:IF NOT EXISTS )?`?" + table + "`?\\s*\\((.*?)\\n\\)\\s*ENGINE");
+        Pattern keyLine = Pattern.compile("(?i)^\\s*(UNIQUE\\s+)?(?:KEY|INDEX)\\s+`?([a-z0-9_]+)`?\\s*" + cols);
+        Pattern alter = Pattern.compile("(?is)ALTER TABLE `?" + table + "`?\\s(.*?)(?:;|'\\s*\\))");
+        Pattern addKey = Pattern.compile("(?i)\\bADD\\s+(UNIQUE\\s+)?(?:KEY|INDEX)\\s+`?([a-z0-9_]+)`?\\s*" + cols);
+        Pattern createIndex = Pattern.compile("(?i)CREATE\\s+(UNIQUE\\s+)?INDEX\\s+`?([a-z0-9_]+)`?\\s+ON\\s+`?"
+                + table + "`?\\s*" + cols);
+        for (Source source : sources) {
+            String text = source.text().replaceAll("(?m)^\\s*--.*$", "");
+            Matcher c = create.matcher(text);
+            while (c.find()) {
+                for (String line : c.group(1).split("\n")) {
+                    Matcher m = keyLine.matcher(line);
+                    if (m.find()) put(indexes, m);
+                }
+            }
+            Matcher a = alter.matcher(text);
+            while (a.find()) {
+                Matcher m = addKey.matcher(a.group(1));
+                while (m.find()) put(indexes, m);
+            }
+            Matcher ci = createIndex.matcher(text);
+            while (ci.find()) put(indexes, ci);
+        }
+        return indexes;
+    }
+
+    private static void put(Map<String, String> indexes, Matcher m) {
+        String name = m.group(2).toLowerCase(Locale.ROOT);
+        indexes.putIfAbsent(name, (m.group(1) == null ? "" : "UNIQUE ") + "KEY `" + name + "` (" + m.group(3).trim() + ")");
+    }
+
     /** 列名 → 类型（第一次出现的定义）。 */
     static Map<String, String> columns(List<Source> sources, String table) {
         Map<String, String> columns = new LinkedHashMap<>();

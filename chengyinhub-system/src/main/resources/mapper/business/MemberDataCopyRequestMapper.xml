@@ -9,6 +9,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="memberId" column="member_id" />
         <result property="requestNo" column="request_no" />
         <result property="clientRequestId" column="client_request_id" />
+        <result property="proofSessionHash" column="proof_session_hash" />
         <result property="requestedAt" column="requested_at" />
         <result property="expiresAt" column="expires_at" />
         <result property="maxDownloads" column="max_downloads" />
@@ -17,13 +18,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
 
     <sql id="columns">
-        id, member_id, request_no, client_request_id, requested_at, expires_at, max_downloads, download_count, last_downloaded_at
+        id, member_id, request_no, client_request_id, proof_session_hash, requested_at, expires_at, max_downloads, download_count, last_downloaded_at
     </sql>
 
     <insert id="insert" parameterType="com.chengyinhub.business.domain.MemberDataCopyRequest" useGeneratedKeys="true" keyProperty="id">
         insert into member_data_copy_request
-            (member_id, request_no, client_request_id, requested_at, expires_at, max_downloads, download_count)
-        values (#{memberId}, #{requestNo}, #{clientRequestId}, #{requestedAt}, #{expiresAt}, #{maxDownloads}, 0)
+            (member_id, request_no, client_request_id, proof_session_hash, requested_at, expires_at, max_downloads, download_count)
+        values (#{memberId}, #{requestNo}, #{clientRequestId}, #{proofSessionHash}, #{requestedAt}, #{expiresAt}, #{maxDownloads}, 0)
     </insert>
 
     <select id="selectByClientRequestId" resultMap="MemberDataCopyRequestResult">
@@ -41,6 +42,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where member_id = #{memberId} and request_no = #{requestNo}
     </select>
 
+    <!-- 「30 天 3 次」的计数与插入在同一事务里先锁住本会员的 ums_member 行(主键记录锁,与隔离级别无关),
+         同一会员的两个并发申请因此排队:后到的那个读到的是前一个提交后的计数。不需要单独的锁表。 -->
+    <select id="lockMember" resultType="java.lang.Long">
+        select id from ums_member where id = #{memberId} for update
+    </select>
+
     <select id="countRequestedSince" resultType="int">
         select count(*) from member_data_copy_request where member_id = #{memberId} and requested_at &gt;= #{since}
     </select>
@@ -48,7 +55,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <update id="consumeDownload">
         update member_data_copy_request
            set download_count = download_count + 1, last_downloaded_at = #{now}
-         where id = #{id} and member_id = #{memberId}
+         where id = #{id} and member_id = #{memberId} and proof_session_hash = #{sessionHash}
            and expires_at &gt; #{now} and download_count &lt; max_downloads
+    </update>
+
+    <!-- 文件没写完(连接断开 / 读库失败)时退回刚占用的那一次。 -->
+    <update id="refundDownload">
+        update member_data_copy_request
+           set download_count = download_count - 1
+         where id = #{id} and member_id = #{memberId} and download_count &gt; 0
     </update>
 </mapper>

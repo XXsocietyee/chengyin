@@ -14,11 +14,16 @@ import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonGenerator;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -51,22 +56,43 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
 
     private final MemberDataCopyRequestMapper requestMapper;
     private final PersonalDataCopyMapper copyMapper;
+    private final TransactionTemplate transaction;
     private Clock clock = Clock.system(ZONE);
     private long maxBytes = MAX_BYTES;
     private long maxRows = MAX_ROWS;
 
-    public PersonalDataCopyServiceImpl(MemberDataCopyRequestMapper requestMapper, PersonalDataCopyMapper copyMapper) {
+    public PersonalDataCopyServiceImpl(MemberDataCopyRequestMapper requestMapper, PersonalDataCopyMapper copyMapper,
+                                       PlatformTransactionManager transactionManager) {
         this.requestMapper = requestMapper;
         this.copyMapper = copyMapper;
+        this.transaction = new TransactionTemplate(transactionManager);
     }
 
     @Override
-    public Status findReplay(Long memberId, String clientRequestId) {
-        return view(requestMapper.selectByClientRequestId(memberId, clientRequestId));
+    public Status findReplay(Long memberId, String clientRequestId, String sessionKey) {
+        return view(requestMapper.selectByClientRequestId(memberId, clientRequestId), sessionKey);
     }
 
     @Override
-    public Status request(Long memberId, String clientRequestId) {
+    public Status request(Long memberId, String clientRequestId, String sessionKey) {
+        String sessionHash = sessionHash(sessionKey);
+        if (sessionHash == null) throw new PersonalDataCopyException("DATA_COPY_LOGIN_REQUIRED", "请先登录");
+        try {
+            return transaction.execute(tx -> insertWithinLimit(memberId, clientRequestId, sessionHash, sessionKey));
+        } catch (DuplicateKeyException sameClientRequest) {
+            // 并发重试：同一幂等键已有一行，回放那一行。
+            Status existing = findReplay(memberId, clientRequestId, sessionKey);
+            if (existing != null) return existing;
+            throw sameClientRequest;
+        }
+    }
+
+    /**
+     * 先锁本会员的 ums_member 行（主键记录锁），再计数、再插入，同一事务。两个同时到达的申请因此排队，
+     * 后到的那个在前一个提交后才计数，「30 天 3 次」不会被并发冲破；不需要锁表，也不依赖隔离级别。
+     */
+    private Status insertWithinLimit(Long memberId, String clientRequestId, String sessionHash, String sessionKey) {
+        requestMapper.lockMember(memberId);
         Date now = Date.from(clock.instant());
         Date since = Date.from(clock.instant().minusSeconds(30L * 24 * 3600));
         if (requestMapper.countRequestedSince(memberId, since) >= MAX_REQUESTS_PER_30_DAYS) {
@@ -76,32 +102,31 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
         row.setMemberId(memberId);
         row.setRequestNo(newRequestNo());
         row.setClientRequestId(clientRequestId);
+        row.setProofSessionHash(sessionHash);
         row.setRequestedAt(now);
         row.setExpiresAt(Date.from(clock.instant().plusSeconds(VALID_DAYS * 24L * 3600)));
         row.setMaxDownloads(MAX_DOWNLOADS);
         row.setDownloadCount(0);
-        try {
-            requestMapper.insert(row);
-        } catch (DuplicateKeyException sameClientRequest) {
-            // 并发重试：同一幂等键已有一行，回放那一行。
-            Status existing = findReplay(memberId, clientRequestId);
-            if (existing != null) return existing;
-            throw sameClientRequest;
-        }
-        return view(row);
+        requestMapper.insert(row);
+        return view(row, sessionKey);
     }
 
     @Override
-    public Status status(Long memberId) {
-        return view(requestMapper.selectLatest(memberId));
+    public Status status(Long memberId, String sessionKey) {
+        return view(requestMapper.selectLatest(memberId), sessionKey);
     }
 
     @Override
-    public void openDownload(Long memberId, String requestNo) {
+    public long openDownload(Long memberId, String requestNo, String sessionKey) {
         MemberDataCopyRequest row = requestNo == null ? null : requestMapper.selectByRequestNo(memberId, requestNo);
         if (row == null) {
             // 别人的编号与不存在的编号同一个回答：不泄露编号是否存在。
             throw new PersonalDataCopyException("DATA_COPY_NOT_FOUND", "没有找到这次申请");
+        }
+        String sessionHash = sessionHash(sessionKey);
+        if (!sameSession(row, sessionHash)) {
+            // 本人的申请，但不是做本人确认的那个登录会话（另一台设备、重新登录、重装）。
+            throw new PersonalDataCopyException("DATA_COPY_OTHER_SESSION", "请在申请时的设备上下载，或重新申请");
         }
         Date now = Date.from(clock.instant());
         if (!row.getExpiresAt().after(now)) {
@@ -113,9 +138,15 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
         if (countRows(memberId) > maxRows) {
             throw new PersonalDataCopyException("DATA_COPY_TOO_LARGE", "数据量超过在线下载上限，请联系客服");
         }
-        if (requestMapper.consumeDownload(row.getId(), memberId, now) != 1) {
+        if (requestMapper.consumeDownload(row.getId(), memberId, sessionHash, now) != 1) {
             throw new PersonalDataCopyException("DATA_COPY_DOWNLOAD_LIMIT", "下载次数已用完，请重新申请");
         }
+        return row.getId();
+    }
+
+    @Override
+    public void refundDownload(Long memberId, long requestId) {
+        requestMapper.refundDownload(requestId, memberId);
     }
 
     long countRows(Long memberId) {
@@ -306,14 +337,31 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
         };
     }
 
-    private Status view(MemberDataCopyRequest row) {
+    private Status view(MemberDataCopyRequest row, String sessionKey) {
         if (row == null) return null;
         int max = row.getMaxDownloads() == null ? MAX_DOWNLOADS : row.getMaxDownloads();
         int used = row.getDownloadCount() == null ? 0 : row.getDownloadCount();
         String state = !row.getExpiresAt().after(Date.from(clock.instant())) ? "EXPIRED"
                 : used >= max ? "USED_UP" : "READY";
         return new Status(row.getRequestNo(), row.getRequestedAt(), row.getExpiresAt(), max, used,
-                Math.max(0, max - used), state);
+                Math.max(0, max - used), state, sameSession(row, sessionHash(sessionKey)));
+    }
+
+    private static boolean sameSession(MemberDataCopyRequest row, String sessionHash) {
+        return sessionHash != null && row.getProofSessionHash() != null
+                && MessageDigest.isEqual(row.getProofSessionHash().getBytes(StandardCharsets.US_ASCII),
+                sessionHash.getBytes(StandardCharsets.US_ASCII));
+    }
+
+    /** 只存会话令牌标识的 SHA-256，库里没有能直接拿去用的令牌。 */
+    static String sessionHash(String sessionKey) {
+        if (sessionKey == null || sessionKey.isBlank()) return null;
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(sessionKey.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static String newRequestNo() {

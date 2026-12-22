@@ -41,7 +41,9 @@ class PersonalDataCopyServiceTest {
 
     private final MemberDataCopyRequestMapper requests = mock(MemberDataCopyRequestMapper.class);
     private final PersonalDataCopyMapper copy = mock(PersonalDataCopyMapper.class);
-    private final PersonalDataCopyServiceImpl service = new PersonalDataCopyServiceImpl(requests, copy);
+    private final PersonalDataCopyServiceImpl service = new PersonalDataCopyServiceImpl(requests, copy,
+            mock(org.springframework.transaction.PlatformTransactionManager.class));
+    private static final String SESSION = "session-token-1";
 
     PersonalDataCopyServiceTest() {
         ReflectionTestUtils.setField(service, "clock", Clock.fixed(NOW, ZoneId.of("Asia/Shanghai")));
@@ -52,43 +54,43 @@ class PersonalDataCopyServiceTest {
         // 编号属于 2002；1001 拿着它来下载：mapper 带 member_id 查不到。
         when(requests.selectByRequestNo(2002L, "abc")).thenReturn(row(7L, 2002L, 0, 7));
         PersonalDataCopyException e = assertThrows(PersonalDataCopyException.class,
-                () -> service.openDownload(1001L, "abc"));
+                () -> service.openDownload(1001L, "abc", SESSION));
         assertEquals("DATA_COPY_NOT_FOUND", e.getErrorCode());
         verify(requests).selectByRequestNo(1001L, "abc");
-        verify(requests, never()).consumeDownload(anyLong(), anyLong(), any());
+        verify(requests, never()).consumeDownload(anyLong(), anyLong(), any(), any());
     }
 
     @Test
     void expiredUsedUpAndTooLargeAreRefusedWithoutConsumingADownload() {
         when(requests.selectByRequestNo(1001L, "old")).thenReturn(row(1L, 1001L, 0, -1));
         assertEquals("DATA_COPY_EXPIRED", assertThrows(PersonalDataCopyException.class,
-                () -> service.openDownload(1001L, "old")).getErrorCode());
+                () -> service.openDownload(1001L, "old", SESSION)).getErrorCode());
         when(requests.selectByRequestNo(1001L, "used")).thenReturn(row(2L, 1001L, 3, 5));
         assertEquals("DATA_COPY_DOWNLOAD_LIMIT", assertThrows(PersonalDataCopyException.class,
-                () -> service.openDownload(1001L, "used")).getErrorCode());
+                () -> service.openDownload(1001L, "used", SESSION)).getErrorCode());
         when(requests.selectByRequestNo(1001L, "big")).thenReturn(row(3L, 1001L, 0, 5));
         when(copy.countMessagesSent(1001L)).thenReturn(PersonalDataCopyServiceImpl.MAX_ROWS + 1);
         assertEquals("DATA_COPY_TOO_LARGE", assertThrows(PersonalDataCopyException.class,
-                () -> service.openDownload(1001L, "big")).getErrorCode());
-        verify(requests, never()).consumeDownload(anyLong(), anyLong(), any());
+                () -> service.openDownload(1001L, "big", SESSION)).getErrorCode());
+        verify(requests, never()).consumeDownload(anyLong(), anyLong(), any(), any());
     }
 
     @Test
     void validDownloadIsConsumedAtomicallyForTheSameMemberOnly() {
         when(requests.selectByRequestNo(1001L, "ok")).thenReturn(row(4L, 1001L, 1, 5));
-        when(requests.consumeDownload(eq(4L), eq(1001L), any())).thenReturn(1);
-        service.openDownload(1001L, "ok");
-        verify(requests).consumeDownload(eq(4L), eq(1001L), any());
+        when(requests.consumeDownload(eq(4L), eq(1001L), eq(PersonalDataCopyServiceImpl.sessionHash(SESSION)), any())).thenReturn(1);
+        service.openDownload(1001L, "ok", SESSION);
+        verify(requests).consumeDownload(eq(4L), eq(1001L), eq(PersonalDataCopyServiceImpl.sessionHash(SESSION)), any());
 
         when(requests.selectByRequestNo(1001L, "race")).thenReturn(row(5L, 1001L, 2, 5));
-        when(requests.consumeDownload(eq(5L), eq(1001L), any())).thenReturn(0); // 并发的另一次先用掉了最后一次
+        when(requests.consumeDownload(eq(5L), eq(1001L), any(), any())).thenReturn(0); // 并发的另一次先用掉了最后一次
         assertEquals("DATA_COPY_DOWNLOAD_LIMIT", assertThrows(PersonalDataCopyException.class,
-                () -> service.openDownload(1001L, "race")).getErrorCode());
+                () -> service.openDownload(1001L, "race", SESSION)).getErrorCode());
     }
 
     @Test
     void requestIsValidForSevenDaysWithThreeDownloadsAndLimitedPerMonth() {
-        IPersonalDataCopyService.Status status = service.request(1001L, "client-req-1");
+        IPersonalDataCopyService.Status status = service.request(1001L, "client-req-1", SESSION);
         assertEquals("READY", status.state());
         assertEquals(Date.from(NOW.plusSeconds(7L * 24 * 3600)), status.expiresAt());
         assertEquals(3, status.downloadsLeft());
@@ -96,7 +98,7 @@ class PersonalDataCopyServiceTest {
 
         when(requests.countRequestedSince(eq(1001L), any())).thenReturn(3);
         assertEquals("DATA_COPY_REQUEST_LIMIT", assertThrows(PersonalDataCopyException.class,
-                () -> service.request(1001L, "client-req-2")).getErrorCode());
+                () -> service.request(1001L, "client-req-2", SESSION)).getErrorCode());
     }
 
     @Test
@@ -176,6 +178,36 @@ class PersonalDataCopyServiceTest {
         row.setExpiresAt(Date.from(NOW.plusSeconds(expiresInDays * 24L * 3600)));
         row.setMaxDownloads(3);
         row.setDownloadCount(downloads);
+        row.setProofSessionHash(PersonalDataCopyServiceImpl.sessionHash(SESSION));
         return row;
+    }
+
+    @Test
+    void onlyTheSessionThatGaveTheProofCanDownload() {
+        when(requests.selectByRequestNo(1001L, "mine")).thenReturn(row(8L, 1001L, 0, 5));
+        PersonalDataCopyException other = assertThrows(PersonalDataCopyException.class,
+                () -> service.openDownload(1001L, "mine", "another-session"));
+        assertEquals("DATA_COPY_OTHER_SESSION", other.getErrorCode());
+        assertEquals("DATA_COPY_OTHER_SESSION", assertThrows(PersonalDataCopyException.class,
+                () -> service.openDownload(1001L, "mine", null)).getErrorCode());
+        verify(requests, never()).consumeDownload(anyLong(), anyLong(), any(), any());
+
+        when(requests.selectLatest(1001L)).thenReturn(row(8L, 1001L, 0, 5));
+        assertTrue(service.status(1001L, SESSION).downloadableHere());
+        assertFalse(service.status(1001L, "another-session").downloadableHere());
+    }
+
+    @Test
+    void theRequestRecordsOnlyAHashOfTheSessionAndLocksTheMemberBeforeCounting() {
+        org.mockito.ArgumentCaptor<MemberDataCopyRequest> saved = org.mockito.ArgumentCaptor.forClass(MemberDataCopyRequest.class);
+        service.request(1001L, "client-req-9", SESSION);
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(requests);
+        order.verify(requests).lockMember(1001L);
+        order.verify(requests).countRequestedSince(eq(1001L), any());
+        order.verify(requests).insert(saved.capture());
+        assertEquals(64, saved.getValue().getProofSessionHash().length());
+        assertFalse(saved.getValue().getProofSessionHash().contains(SESSION));
+        assertEquals("DATA_COPY_LOGIN_REQUIRED", assertThrows(PersonalDataCopyException.class,
+                () -> service.request(1001L, "client-req-10", " ")).getErrorCode());
     }
 }

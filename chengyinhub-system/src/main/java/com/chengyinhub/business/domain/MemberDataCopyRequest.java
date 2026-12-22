@@ -8,6 +8,8 @@ public class MemberDataCopyRequest {
     private Long memberId;
     private String requestNo;
     private String clientRequestId;
+    /** 做本人确认的登录会话令牌的 SHA-256（hex）；只有这个会话能下载。 */
+    private String proofSessionHash;
     private Date requestedAt;
     private Date expiresAt;
     private Integer maxDownloads;
@@ -22,6 +24,8 @@ public class MemberDataCopyRequest {
     public void setRequestNo(String requestNo) { this.requestNo = requestNo; }
     public String getClientRequestId() { return clientRequestId; }
     public void setClientRequestId(String clientRequestId) { this.clientRequestId = clientRequestId; }
+    public String getProofSessionHash() { return proofSessionHash; }
+    public void setProofSessionHash(String proofSessionHash) { this.proofSessionHash = proofSessionHash; }
     public Date getRequestedAt() { return requestedAt; }
     public void setRequestedAt(Date requestedAt) { this.requestedAt = requestedAt; }
     public Date getExpiresAt() { return expiresAt; }
