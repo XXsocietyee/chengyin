@@ -2814,5 +2814,47 @@
     "selector": ".mk-row__act:not(.cy-pressed)",
     "decl": "transition: var(--cy-tr-release)",
     "reason": "r17-L24 新增按钮的松手回弹(press-release-coverage 契约要求),只作用于新节点,两种渲染都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2__ctl-a--ready",
+    "decl": "animation: gp2Ready 1.6s infinite",
+    "reason": "r17 L09 #10 新功能样式,两种渲染都要:hintReadyAfter 到了「提示」入口脉动(从不自动打开),减动效时关掉;WebView 回落须与 Skyline 同样显示"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".play--reduced-motion .gp2__ctl-a--ready",
+    "decl": "animation: none",
+    "reason": "r17 L09 #10 新功能样式,两种渲染都要:hintReadyAfter 到了「提示」入口脉动(从不自动打开),减动效时关掉;WebView 回落须与 Skyline 同样显示"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": "@keyframes gp2Ready > 50%",
+    "decl": "opacity: .45",
+    "reason": "r17 L09 #10 新功能样式,两种渲染都要:hintReadyAfter 到了「提示」入口脉动(从不自动打开),减动效时关掉;WebView 回落须与 Skyline 同样显示"
+  },
+  {
+    "file": "pages/roam/index.wxss",
+    "selector": "@keyframes r-floatUp > 0%",
+    "decl": "opacity: 0",
+    "reason": "r17 L09 自检:删死代码。@keyframes r-floatUp 全仓库无任何 animation 引用(业主 2026-12-02 已移除漫游入场动画,本组是遗留);两种渲染都不引用,删掉计算值不变。腾出 keyframes 棘轮一格给 L09 提示入口脉动,上限 102 不变"
+  },
+  {
+    "file": "pages/roam/index.wxss",
+    "selector": "@keyframes r-floatUp > 0%",
+    "decl": "transform: translateY(36rpx)",
+    "reason": "r17 L09 自检:删死代码。@keyframes r-floatUp 全仓库无任何 animation 引用(业主 2026-12-02 已移除漫游入场动画,本组是遗留);两种渲染都不引用,删掉计算值不变。腾出 keyframes 棘轮一格给 L09 提示入口脉动,上限 102 不变"
+  },
+  {
+    "file": "pages/roam/index.wxss",
+    "selector": "@keyframes r-floatUp > 100%",
+    "decl": "opacity: 1",
+    "reason": "r17 L09 自检:删死代码。@keyframes r-floatUp 全仓库无任何 animation 引用(业主 2026-12-02 已移除漫游入场动画,本组是遗留);两种渲染都不引用,删掉计算值不变。腾出 keyframes 棘轮一格给 L09 提示入口脉动,上限 102 不变"
+  },
+  {
+    "file": "pages/roam/index.wxss",
+    "selector": "@keyframes r-floatUp > 100%",
+    "decl": "transform: translateY(0)",
+    "reason": "r17 L09 自检:删死代码。@keyframes r-floatUp 全仓库无任何 animation 引用(业主 2026-12-02 已移除漫游入场动画,本组是遗留);两种渲染都不引用,删掉计算值不变。腾出 keyframes 棘轮一格给 L09 提示入口脉动,上限 102 不变"
   }
 ]

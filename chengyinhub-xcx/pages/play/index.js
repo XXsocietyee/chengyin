@@ -55,7 +55,7 @@ const bgmFade = require('./utils/bgm-fade.js');
 const audioSession = require('./utils/audio-session.js');       // 音频打断/恢复 + 长音频不熄屏
 const storyNarration = require('./utils/story-narration.js'); const tiltKit = require('./utils/tilt.js'); const storySky = require('./utils/story-sky.js'); const perfFlags = require('./utils/perf-flags.js');   // AUDIT-PLAY 2.3/5.2 陀螺仪   // 章节配音(归「旁白」):读到带 voice 的正文段 / 章节卡就念那一段
 const walkingSync = require('./utils/walking-sync.js');     // Wave2: 步行同步走廊叙事 + 静音键穿透 + 闪避压低
-const { cooldownSecondsFor } = require('./utils/mistake-cooldown.js'); // Wave2: 错答分级微冷却
+const { cooldownSecondsFor, answerGate } = require('./utils/mistake-cooldown.js'); // Wave2: 错答分级微冷却
 const { refusalState } = require('./utils/business-refusal.js'); // F4 P0-1: 业务拒绝走整屏状态,不画答错
 const { unknownCopy } = require('./utils/play-unknown-copy.js'); const runBgGap = require('./utils/run-background-gap.js'); // r17 L23 c7-P2-1: 结果确认中的统一文案
 // 配乐音量:平时 / 旁白在讲时(压低一档,旁白听得清,音乐不断)
@@ -7840,14 +7840,8 @@ Page({
           //   先扫码进店/本章未放行…)原来也被计成答错,连碰两次业务错误就解锁「揭示答案」——
           //   等于系统替玩家答错两次。业务拒绝只提示,不计数、不解锁。
           const answerWrong = !!(r.data && r.data.answerWrong);
-          // r17 #9:服务端冷却未过(不是答错、不计数,按 retryAfterSec 倒计时)/ 选项题机会用完(只能看答案,本站 0 分)
-          const cd = r.errorCode === 'ANSWER_COOLDOWN', out = r.errorCode === 'ANSWER_TRIES_EXHAUSTED';
-          const d = r.data || {};
-          if (cd || out) {
-            if (cd) that._startPlayCooldown(r.retryAfterSec);
-            that.setData({ gWrong: false, gNetErr: out ? r.msg : '', gNetRetryable: false, triesExhausted: out, canReveal: out || that.data.canReveal, costLine: d.line || that.data.costLine });
-            return;
-          }
+          const gate = answerGate(r, that.data), d = r.data || {};   // r17 #9 服务端冷却 / 机会用完
+          if (gate) { if (gate.wait) that._startPlayCooldown(gate.wait); return that.setData(gate.patch); }
           const refusal = answerWrong ? null : refusalState(r, !that.data.activityId);
           if (refusal) { that.setData({ gWrong: false, gNetErr: '', gNetRetryable: false, emptyTip: refusal.emptyTip, emptyKind: refusal.emptyKind }); return; }
           const wc = answerWrong ? that.data.wrongCount + 1 : that.data.wrongCount;

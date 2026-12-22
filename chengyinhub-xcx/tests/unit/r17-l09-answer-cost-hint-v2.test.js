@@ -56,18 +56,67 @@ test('看答案先确认「这一站记 0 分」并带 confirmZeroScore;入口�
   assert.equal(page.data.helpPanel.ready, true);
   assert.equal(page.data.helpPanel.show, undefined, '脉动不打开面板');
   page.tapHelpRow({ currentTarget: { dataset: { level: 4 } } });
-  assert.equal(modalOpts.content, '这一站记 0 分');
+  assert.equal(modalOpts.content, '查看将消耗 30 积分，这一站记 0 分', '收费的看答案扣之前写明价格');
   assert.equal(sent[0].data.confirmZeroScore, true);
+});
+
+test('自检:付费「看答案」先显示价格并确认,取消就不扣;免费答案只说 0 分', () => {
+  assert.equal(panel.confirmText({ answer: true, state: 'cost', cost: 30, unit: '积分' }), '查看将消耗 30 积分，这一站记 0 分');
+  assert.equal(panel.confirmText({ answer: true, state: 'cost', cost: 2, unit: '点幸运值' }), '查看将消耗 2 点幸运值，这一站记 0 分');
+  assert.equal(panel.confirmText({ answer: true, state: 'free', cost: 0 }), '这一站记 0 分');
+  assert.equal(panel.confirmText({ answer: false, state: 'cost', cost: 10, unit: '积分' }), '查看将消耗 10 积分');
+  const sent = [];
+  const m = panel.methods((url, method, data) => { sent.push(data); return Promise.resolve({ code: 200, data: { level: 4, type: 'ANSWER', content: '甲' } }); });
+  let modalOpts = null;
+  global.wx = { showModal: o => { modalOpts = o; o.success({ confirm: false }); }, getStorageSync: () => undefined, setStorageSync() {} };
+  global.getApp = () => ({ getUserID: () => '7' });
+  const page = Object.assign({}, m, { data: { helpPanel: { enabled: true, busy: false,
+    rows: [{ level: 4, type: 'ANSWER', state: 'cost', cost: 30, unit: '积分', label: '答案', answer: true }] }, game: { nodeId: 2 } },
+    _routeState: { sessionId: 1 }, setData(patch) { Object.assign(this.data, patch); } });
+  page.tapHelpRow({ currentTarget: { dataset: { level: 4 } } });
+  assert.match(modalOpts.content, /30 积分/);
+  assert.equal(sent.length, 0, '取消 = 不发 /use、不扣分');
+});
+
+test('作答闸(utils):冷却按 retryAfterSec 倒计时、机会用完只剩看答案,普通回包不拦', () => {
+  const { answerGate } = require('../../pages/play/utils/mistake-cooldown.js');
+  const cur = { canReveal: false, costLine: '答对 +100 · 答错 −15' };
+  const cd = answerGate({ errorCode: 'ANSWER_COOLDOWN', retryAfterSec: 5, data: { line: '答对 +85 · 再错 −15' } }, cur);
+  assert.equal(cd.wait, 5);
+  assert.equal(cd.patch.triesExhausted, false);
+  assert.equal(cd.patch.gWrong, false, '冷却不标红、不计答错');
+  assert.equal(cd.patch.costLine, '答对 +85 · 再错 −15');
+  const out = answerGate({ errorCode: 'ANSWER_TRIES_EXHAUSTED', msg: '机会用完了', data: {} }, cur);
+  assert.equal(out.wait, 0);
+  assert.equal(out.patch.triesExhausted, true);
+  assert.equal(out.patch.canReveal, true);
+  assert.equal(out.patch.costLine, cur.costLine);
+  assert.equal(answerGate({ code: 200, data: { answerWrong: true } }, cur), null);
 });
 
 test('作答:服务端冷却 / 机会用完 / 代价行都走服务端字段', () => {
   const js = fs.readFileSync(path.resolve(__dirname, '../../pages/play/index.js'), 'utf8');
-  assert.match(js, /r\.errorCode === 'ANSWER_COOLDOWN'/);
-  assert.match(js, /r\.errorCode === 'ANSWER_TRIES_EXHAUSTED'/);
+  assert.match(js, /const gate = answerGate\(r, that\.data\)/);
   assert.match(js, /costLine: \(node\.answerCost \|\| \{\}\)\.line/);
   assert.match(js, /d\.retryAfterSec != null \? d\.retryAfterSec : cooldownSecondsFor/);
   assert.match(js, /r\.errorCode === 'ANSWER_LOCKED'/);
   const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/play/index.wxml'), 'utf8');
   assert.match(wxml, /\{\{costLine \|\| '当前最高 ' \+ puzzleScoreCap \+ ' 解谜分'\}\}/);
   assert.match(wxml, /gp2__ctl-a--ready/);
+});
+
+test('自检:免费提示一点就开不弹窗;免费 + 充能挑战先充能;免费答案先确认再充能', () => {
+  const m = panel.methods(() => Promise.resolve({ code: 200 }));
+  const calls = [];
+  let modals = 0;
+  global.wx = { showModal: o => { modals += 1; o.success({ confirm: true }); }, getStorageSync: () => undefined, setStorageSync() {} };
+  const mk = (row) => Object.assign({}, m, { data: { helpPanel: { enabled: true, busy: false, rows: [row] }, game: { nodeId: 2 } },
+    _routeState: { sessionId: 1 }, setData(patch) { Object.assign(this.data, patch); },
+    _helpUse: () => calls.push('use'), _startHintCharge: () => calls.push('charge') });
+  mk({ level: 1, type: 'TEXT', state: 'free' }).tapHelpRow({ currentTarget: { dataset: { level: 1 } } });
+  assert.deepEqual([calls.splice(0), modals], [['use'], 0]);
+  mk({ level: 1, type: 'TEXT', state: 'free', hintChallenge: { taps: 6 } }).tapHelpRow({ currentTarget: { dataset: { level: 1 } } });
+  assert.deepEqual([calls.splice(0), modals], [['charge'], 0]);
+  mk({ level: 4, type: 'ANSWER', state: 'free', answer: true, hintChallenge: { taps: 6 } }).tapHelpRow({ currentTarget: { dataset: { level: 4 } } });
+  assert.deepEqual([calls.splice(0), modals], [['charge'], 1]);
 });
