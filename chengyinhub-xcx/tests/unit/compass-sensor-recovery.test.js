@@ -10,11 +10,11 @@ function host(options={}) {
   const timer=(fn,ms,repeat)=>{const t={id:++id,fn,due:now+ms,ms,repeat};tasks.set(t.id,t);history.push(t);return t.id;};
   const wx={
     onCompassChange(cb){assert.equal(typeof cb,'function');handlers.add(cb);if(options.listenThrow)throw Error('listen');},
-    offCompassChange(cb){handlers.delete(cb);},stopCompass(){},vibrateShort(arg){if(options.vibes)options.vibes.push(arg);},
+    offCompassChange(cb){handlers.delete(cb);},stopCompass(){},vibrateShort(arg){if(options.rawVibes)options.rawVibes.push(arg);},
     startCompass(arg){starts.push(arg);if(options.syncSuccessThenFail){arg.success();arg.fail();}else if(options.syncSuccessThenThrow){arg.success();throw Error('busy');}else if(options.syncFail)arg.fail();else if(options.startThrow)throw Error('start');else if(!options.asyncStart)arg.success();},
   };
   if(options.missingStart)delete wx.startCompass;if(options.missingListen)delete wx.onCompassChange;if(options.missingOff)delete wx.offCompassChange;if(options.missingStop)delete wx.stopCompass;
-  function load(file){let definition;vm.runInNewContext(fs.readFileSync(path.join(ROOT,file+'.js'),'utf8'),{Component:x=>definition=x,require:name=>name.endsWith('/compass-ref.js')?require('../../pages/playkit/utils/compass-ref.js'):name.endsWith('/sensor-contract.js')?require('../../pages/play/utils/sensor-contract.js'):name.endsWith('/toast.js')?title=>toasts.push(title):name.endsWith('/gk-result.js')?{ok(){},bad(){},reset(){},clearTimers(){}}/* 2026-12-08 kitsB: 原型 gameApi.ok —— 罗盘 done 后出结果行(utils/gk-result.js),这里只测传感器,给空壳 */:{haptic() {}, ok() {}, bad() {} /* kitsB 1208:判对 / 判错触感收进 utils/judge-haptic.js */,readReducedMotion:()=>false},wx,Date:{now:()=>now},Math,Number,setTimeout:(fn,ms)=>timer(fn,ms,false),clearTimeout:x=>tasks.delete(x),setInterval:(fn,ms)=>timer(fn,ms,true),clearInterval:x=>tasks.delete(x)},{filename:file});return definition;}
+  function load(file){let definition;vm.runInNewContext(fs.readFileSync(path.join(ROOT,file+'.js'),'utf8'),{Component:x=>definition=x,require:name=>name.endsWith('/compass-ref.js')?require('../../pages/playkit/utils/compass-ref.js'):name.endsWith('/sensor-contract.js')?require('../../pages/play/utils/sensor-contract.js'):name.endsWith('/toast.js')?title=>toasts.push(title):name.endsWith('/gk-result.js')?{ok(){},bad(){},reset(){},clearTimers(){}}/* 2026-12-08 kitsB: 原型 gameApi.ok —— 罗盘 done 后出结果行(utils/gk-result.js),这里只测传感器,给空壳 */:{haptic(o) {/* r17-L18 自检:motion.haptic 的同款减动效闸 */if(o&&o.reducedMotion===true)return false;if(options.vibes)options.vibes.push(o);return true;}, ok() {}, bad() {} /* kitsB 1208:判对 / 判错触感收进 utils/judge-haptic.js */,readReducedMotion:()=>false},wx,Date:{now:()=>now},Math,Number,setTimeout:(fn,ms)=>timer(fn,ms,false),clearTimeout:x=>tasks.delete(x),setInterval:(fn,ms)=>timer(fn,ms,true),clearInterval:x=>tasks.delete(x)},{filename:file});return definition;}
   const def=load(FILE),stageDef=load('pages/playkit/components/play-stage/index');
   function instance(d,props){const data={};for(const [key,value]of Object.entries(d.properties))data[key]=value.value;Object.assign(data,JSON.parse(JSON.stringify(d.data)),props);return Object.assign({data,setData(p,cb){Object.assign(data,p);if(cb)cb();}},d.methods);}
   const kit=instance(def,{show:true,target:0,holdSeconds:1,...options.props});
@@ -137,9 +137,16 @@ test('top-bar radar uses the shared switch instead of raw startCompass/stopCompa
 });
 /* r17-L18(G2 honourable):压进容差那一帧轻震一次;在圈里不重复震,出圈再进隔够 1.2s 才再震 */
 test('lock-on haptic fires once on entering tolerance, not every frame',()=>{
-  const vibes=[];const h=host({vibes,props:{holdSeconds:30}});h.kit.onStart();
+  const vibes=[],rawVibes=[];const h=host({vibes,rawVibes,props:{holdSeconds:30}});h.kit.onStart();
   h.continuous(5,90);assert.equal(vibes.length,0,'没对准不震');
   h.continuous(5,0);assert.equal(vibes.length,1,'对准那一帧震一次');assert.equal(vibes[0].type,'light');
   h.continuous(5,0);assert.equal(vibes.length,1,'一直对准不连震');
   h.continuous(20,90);h.continuous(3,0);assert.equal(vibes.length,2,'出圈后再进再震一次');
+  assert.equal(rawVibes.length,0,'走 motion.haptic,不裸调 wx.vibrateShort');
+});
+/* r17-L18 自检:锁定轻震也是动效,减动效下不震 */
+test('lock-on haptic is silent under reduced motion',()=>{
+  const vibes=[],rawVibes=[];const h=host({vibes,rawVibes,props:{holdSeconds:30,reducedMotion:true}});h.kit.onStart();
+  h.continuous(5,90);h.continuous(5,0);
+  assert.equal(vibes.length,0);assert.equal(rawVibes.length,0);
 });
