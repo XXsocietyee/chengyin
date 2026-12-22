@@ -1,0 +1,646 @@
+{
+  "schemaVersion": 1,
+  "description": "城瘾玩法 kit 单一清单(L13 / 路线图 #17 + g5 #1)。服务端 GameplaySupportMatrix / MAIN_GAMEPLAYS、小程序 KIT_TYPES / kit-kind.js、iOS PlayKitActionCatalog / TemplateR5Authoring 由漂移测试对齐到这里;改任何一处都要同步改本文件。",
+  "kinds": [
+    "qa",
+    "reason",
+    "play",
+    "challenge",
+    "luck",
+    "scan"
+  ],
+  "kits": [
+    {
+      "key": "qa",
+      "role": "kit",
+      "clientType": "qa",
+      "dispatcher": true,
+      "kind": "qa",
+      "mainGameplay": true,
+      "matrix": [
+        "qaText",
+        "qaPick",
+        "qaShot"
+      ],
+      "actions": [
+        "SUBMIT_QA"
+      ]
+    },
+    {
+      "key": "pricePair",
+      "role": "kit",
+      "clientType": "pricepair",
+      "dispatcher": true,
+      "kind": "play",
+      "mainGameplay": true,
+      "matrix": [
+        "pricePair"
+      ],
+      "actions": [
+        "SUBMIT_PRICE_PAIR"
+      ]
+    },
+    {
+      "key": "blindTaste",
+      "role": "kit",
+      "clientType": "blindtaste",
+      "dispatcher": true,
+      "kind": "qa",
+      "mainGameplay": true,
+      "matrix": [
+        "blindTaste"
+      ],
+      "actions": [
+        "SUBMIT_BLIND_TASTE"
+      ]
+    },
+    {
+      "key": "predict",
+      "role": "kit",
+      "clientType": "predict",
+      "dispatcher": true,
+      "kind": "play",
+      "mainGameplay": true,
+      "matrix": [
+        "predict"
+      ],
+      "actions": [
+        "SUBMIT_PREDICT"
+      ]
+    },
+    {
+      "key": "photoCheck",
+      "role": "kit",
+      "clientType": "photocheck",
+      "dispatcher": true,
+      "kind": "challenge",
+      "mainGameplay": true,
+      "matrix": [
+        "photoCheck",
+        "objectCard"
+      ],
+      "actions": [
+        "SUBMIT_PHOTO_CHECK",
+        "RECORD"
+      ],
+      "note": "objectCard = photoCheck 的 CARD 模式(客户端角标 objectcard)"
+    },
+    {
+      "key": "coinFlip",
+      "role": "kit",
+      "clientType": "coinflip",
+      "dispatcher": true,
+      "kind": "luck",
+      "mainGameplay": true,
+      "matrix": [
+        "coin"
+      ],
+      "actions": [
+        "FLIP_COIN"
+      ]
+    },
+    {
+      "key": "diceRoll",
+      "role": "kit",
+      "clientType": "diceroll",
+      "dispatcher": true,
+      "kind": "luck",
+      "mainGameplay": true,
+      "matrix": [
+        "dice",
+        "d20"
+      ],
+      "actions": [
+        "ROLL_DICE"
+      ],
+      "note": "d20 / d6 两个模式"
+    },
+    {
+      "key": "random",
+      "role": "kit",
+      "clientType": "random",
+      "dispatcher": true,
+      "kind": "play",
+      "mainGameplay": true,
+      "matrix": [
+        "random"
+      ],
+      "actions": [
+        "DRAW"
+      ]
+    },
+    {
+      "key": "sort",
+      "role": "kit",
+      "clientType": "sort",
+      "dispatcher": true,
+      "kind": "reason",
+      "mainGameplay": true,
+      "matrix": [
+        "sort"
+      ],
+      "actions": [
+        "SUBMIT_SORT"
+      ]
+    },
+    {
+      "key": "match",
+      "role": "kit",
+      "clientType": "match",
+      "dispatcher": true,
+      "kind": "reason",
+      "mainGameplay": true,
+      "matrix": [
+        "match"
+      ],
+      "actions": [
+        "SUBMIT_MATCH"
+      ]
+    },
+    {
+      "key": "classify",
+      "role": "kit",
+      "clientType": "classify",
+      "dispatcher": true,
+      "kind": "reason",
+      "mainGameplay": true,
+      "matrix": [
+        "classify"
+      ],
+      "actions": [
+        "SUBMIT_CLASSIFY"
+      ]
+    },
+    {
+      "key": "estimate",
+      "role": "kit",
+      "clientType": "estimate",
+      "dispatcher": true,
+      "kind": "play",
+      "mainGameplay": true,
+      "matrix": [
+        "estimate"
+      ],
+      "actions": [
+        "SUBMIT_ESTIMATE"
+      ]
+    },
+    {
+      "key": "hiddenObject",
+      "role": "kit",
+      "clientType": "hidden",
+      "dispatcher": true,
+      "kind": "play",
+      "mainGameplay": true,
+      "matrix": [
+        "hidden"
+      ],
+      "actions": [
+        "SUBMIT_HIDDEN_OBJECT"
+      ]
+    },
+    {
+      "key": "profile",
+      "role": "kit",
+      "clientType": "profile",
+      "dispatcher": true,
+      "kind": "play",
+      "mainGameplay": true,
+      "matrix": [
+        "profile"
+      ],
+      "actions": [
+        "SUBMIT_PROFILE"
+      ]
+    },
+    {
+      "key": "album",
+      "role": "kit",
+      "clientType": "album",
+      "dispatcher": true,
+      "kind": "play",
+      "mainGameplay": true,
+      "matrix": [
+        "album"
+      ],
+      "actions": [
+        "SUBMIT_ALBUM"
+      ]
+    },
+    {
+      "key": "note",
+      "role": "kit",
+      "clientType": "note",
+      "dispatcher": true,
+      "kind": "play",
+      "mainGameplay": true,
+      "matrix": [
+        "note"
+      ],
+      "actions": [
+        "SUBMIT_NOTE"
+      ]
+    },
+    {
+      "key": "dailySign",
+      "role": "kit",
+      "clientType": "dailysign",
+      "dispatcher": true,
+      "kind": "challenge",
+      "mainGameplay": true,
+      "matrix": [
+        "dailySign"
+      ],
+      "actions": [
+        "CLAIM_DAILY_SIGN"
+      ]
+    },
+    {
+      "key": "steps",
+      "role": "kit",
+      "clientType": "steps",
+      "dispatcher": true,
+      "kind": "challenge",
+      "mainGameplay": true,
+      "matrix": [
+        "steps"
+      ],
+      "actions": [
+        "SUBMIT_STEPS"
+      ]
+    },
+    {
+      "key": "reaction",
+      "role": "kit",
+      "clientType": "reaction",
+      "dispatcher": true,
+      "kind": "challenge",
+      "mainGameplay": true,
+      "matrix": [
+        "react"
+      ],
+      "actions": [
+        "START_CHALLENGE",
+        "SUBMIT_REACTION"
+      ]
+    },
+    {
+      "key": "ballShake",
+      "role": "kit",
+      "clientType": "ballshake",
+      "dispatcher": true,
+      "kind": "challenge",
+      "mainGameplay": true,
+      "matrix": [
+        "shake"
+      ],
+      "actions": [
+        "START_CHALLENGE",
+        "SUBMIT_BALL_SHAKE"
+      ]
+    },
+    {
+      "key": "quietHold",
+      "role": "kit",
+      "clientType": "quiethold",
+      "dispatcher": true,
+      "kind": "challenge",
+      "mainGameplay": true,
+      "matrix": [
+        "quiet"
+      ],
+      "actions": [
+        "START_CHALLENGE",
+        "SUBMIT_QUIET_HOLD"
+      ]
+    },
+    {
+      "key": "compass",
+      "role": "kit",
+      "clientType": "compass",
+      "dispatcher": true,
+      "kind": "challenge",
+      "mainGameplay": true,
+      "matrix": [
+        "compass"
+      ],
+      "actions": [
+        "SUBMIT_COMPASS"
+      ]
+    },
+    {
+      "key": "shout",
+      "role": "kit",
+      "clientType": "shout",
+      "dispatcher": true,
+      "kind": "challenge",
+      "mainGameplay": true,
+      "matrix": [
+        "shout"
+      ],
+      "actions": [
+        "START_CHALLENGE",
+        "SUBMIT_SHOUT"
+      ]
+    },
+    {
+      "key": "countdown",
+      "role": "kit",
+      "clientType": "countdown",
+      "dispatcher": true,
+      "kind": "challenge",
+      "mainGameplay": true,
+      "matrix": [
+        "countdown"
+      ],
+      "actions": [
+        "START_CHALLENGE",
+        "SUBMIT_COUNTDOWN"
+      ]
+    },
+    {
+      "key": "stopwatch",
+      "role": "kit",
+      "clientType": "stopwatch",
+      "dispatcher": true,
+      "kind": "challenge",
+      "mainGameplay": true,
+      "matrix": [
+        "stopwatch"
+      ],
+      "actions": [
+        "START_CHALLENGE",
+        "SUBMIT_STOPWATCH"
+      ]
+    },
+    {
+      "key": "typeIn",
+      "role": "kit",
+      "clientType": "typein",
+      "dispatcher": true,
+      "kind": "challenge",
+      "mainGameplay": true,
+      "matrix": [
+        "typeIn"
+      ],
+      "actions": [
+        "START_CHALLENGE",
+        "SUBMIT_TYPE_IN"
+      ]
+    },
+    {
+      "key": "check",
+      "role": "kit",
+      "clientType": "journeycheck",
+      "dispatcher": false,
+      "kind": "challenge",
+      "mainGameplay": true,
+      "matrix": [
+        "check"
+      ],
+      "actions": [],
+      "note": "R14 三档检定:玩家页走 JOURNEY_SEGMENTS 直挂检定卡(clientType journeycheck),不经 cy-playkit 分发器"
+    },
+    {
+      "key": "hangman",
+      "role": "kit",
+      "clientType": "hangman",
+      "dispatcher": true,
+      "kind": "qa",
+      "mainGameplay": true,
+      "matrix": [
+        "hangman"
+      ],
+      "actions": [
+        "SUBMIT_HANGMAN"
+      ]
+    },
+    {
+      "key": "barter",
+      "role": "kit",
+      "clientType": "barter",
+      "dispatcher": true,
+      "kind": "reason",
+      "mainGameplay": true,
+      "matrix": [
+        "barter"
+      ],
+      "actions": [],
+      "note": "动作 SUBMIT_BARTER 由服务端重放;iOS 动作表尚未收录(见 appActionGaps)"
+    },
+    {
+      "key": "mixer",
+      "role": "kit",
+      "clientType": "mixer",
+      "dispatcher": true,
+      "kind": "play",
+      "mainGameplay": true,
+      "matrix": [
+        "mixer"
+      ],
+      "actions": [],
+      "note": "动作 SUBMIT_MIXER;iOS 动作表尚未收录(见 appActionGaps)"
+    },
+    {
+      "key": "branch",
+      "role": "kit",
+      "clientType": "branch",
+      "dispatcher": true,
+      "kind": "qa",
+      "mainGameplay": false,
+      "matrix": [
+        "branch"
+      ],
+      "actions": [
+        "CHOOSE"
+      ]
+    },
+    {
+      "key": "scan",
+      "role": "kit",
+      "clientType": "scan",
+      "dispatcher": true,
+      "kind": "scan",
+      "mainGameplay": false,
+      "matrix": [
+        "scan"
+      ],
+      "actions": [
+        "SUBMIT_SCAN"
+      ]
+    },
+    {
+      "key": "bingo",
+      "role": "kit",
+      "clientType": "bingo",
+      "dispatcher": true,
+      "kind": "play",
+      "mainGameplay": false,
+      "matrix": [
+        "bingo"
+      ],
+      "actions": []
+    },
+    {
+      "key": "compare",
+      "role": "kit",
+      "clientType": "compare",
+      "dispatcher": true,
+      "kind": "reason",
+      "mainGameplay": false,
+      "matrix": [],
+      "actions": [
+        "SUBMIT_COMPARE"
+      ],
+      "note": "后端 SUBMIT_COMPARE 已有;未进 GameplaySupportMatrix(g5 R1 已知漂移,由 #1 后续收口)"
+    },
+    {
+      "key": "walk",
+      "role": "kit",
+      "clientType": "walk",
+      "dispatcher": true,
+      "kind": "challenge",
+      "mainGameplay": false,
+      "matrix": [],
+      "actions": [],
+      "note": "客户端整屏计步壳;服务端走 steps 段与 SUBMIT_STEPS 证明,不单列能力行"
+    },
+    {
+      "key": "accusation",
+      "role": "presentation",
+      "clientType": "accusation",
+      "dispatcher": true,
+      "kind": "qa",
+      "mainGameplay": false,
+      "matrix": [],
+      "actions": [],
+      "note": "呈现/帮助段(PRESENTATION_SECTIONS),不进能力表、不产生完成证明"
+    },
+    {
+      "key": "timeWindow",
+      "role": "addon",
+      "clientType": "timewindow",
+      "dispatcher": true,
+      "kind": "play",
+      "mainGameplay": false,
+      "matrix": [
+        "timeWindow"
+      ],
+      "actions": []
+    },
+    {
+      "key": "silentOrder",
+      "role": "addon",
+      "clientType": "silentorder",
+      "dispatcher": true,
+      "kind": "play",
+      "mainGameplay": false,
+      "matrix": [
+        "silentOrder"
+      ],
+      "actions": []
+    },
+    {
+      "key": "diyName",
+      "role": "addon",
+      "clientType": "diyname",
+      "dispatcher": true,
+      "kind": "play",
+      "mainGameplay": false,
+      "matrix": [
+        "diyName"
+      ],
+      "actions": [
+        "SUBMIT_DIY_NAME"
+      ]
+    },
+    {
+      "key": "musicCorner",
+      "role": "addon",
+      "clientType": "musiccorner",
+      "dispatcher": true,
+      "kind": "qa",
+      "mainGameplay": false,
+      "matrix": [
+        "musicCorner"
+      ],
+      "actions": []
+    },
+    {
+      "key": "slowTask",
+      "role": "addon",
+      "clientType": "slowtask",
+      "dispatcher": true,
+      "kind": "challenge",
+      "mainGameplay": false,
+      "matrix": [
+        "slowTask"
+      ],
+      "actions": [
+        "START_SLOW_TASK",
+        "CLAIM_SLOW_TASK"
+      ]
+    },
+    {
+      "key": "timer",
+      "role": "addon",
+      "clientType": null,
+      "dispatcher": false,
+      "kind": null,
+      "mainGameplay": false,
+      "matrix": [
+        "timer"
+      ],
+      "actions": []
+    },
+    {
+      "key": "leaderboard",
+      "role": "addon",
+      "clientType": null,
+      "dispatcher": false,
+      "kind": null,
+      "mainGameplay": false,
+      "matrix": [
+        "leaderboard"
+      ],
+      "actions": []
+    },
+    {
+      "key": "multiplayer",
+      "role": "addon",
+      "clientType": null,
+      "dispatcher": false,
+      "kind": null,
+      "mainGameplay": false,
+      "matrix": [
+        "multiplayer"
+      ],
+      "actions": []
+    }
+  ],
+  "clientKindAliases": {
+    "objectcard": "photoCheck"
+  },
+  "appOnlyActions": [
+    "trueFalse",
+    "imageGuess",
+    "jigsaw",
+    "scratchCard",
+    "gameTimer",
+    "stickerBook"
+  ],
+  "appActionGaps": [
+    "check",
+    "barter",
+    "mixer",
+    "accusation",
+    "timer",
+    "leaderboard",
+    "multiplayer"
+  ],
+  "appR5MainGaps": [
+    "hangman",
+    "barter",
+    "mixer"
+  ]
+}

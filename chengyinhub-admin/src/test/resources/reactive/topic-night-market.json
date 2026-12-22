@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "reactive": {
+    "version": 1,
+    "rules": [
+      { "id": "end_fallback", "concept": "RUN_END", "channel": "finale", "speaker": "摊主",
+        "lines": [ { "id": "a", "text": "收摊了,明天见。" } ] },
+      { "id": "end_late", "concept": "RUN_END", "channel": "finale", "speaker": "摊主",
+        "criteria": [ { "op": "GTE", "var": "world.hour", "value": 22 } ],
+        "lines": [ { "id": "a", "text": "这么晚还在逛,夜猫子。" } ] },
+      { "id": "share_fallback", "concept": "SHARE", "channel": "share",
+        "lines": [ { "id": "a", "text": "我逛完了夜市。" } ] },
+      { "id": "share_rain", "concept": "SHARE", "channel": "share",
+        "criteria": [ { "op": "ENV_IN", "key": "weather", "values": ["rain"] } ],
+        "lines": [ { "id": "a", "text": "冒雨逛完了夜市。" } ] }
+    ]
+  }
+}

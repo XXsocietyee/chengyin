@@ -168,6 +168,11 @@ public class JourneyStoryValidator {
         validateCall(parsed.get("call"), ctx);
         validateStages(parsed.get("stages"), ctx);
         validateEnding(parsed.get("ending"), ctx, enforceEndingLimit);
+        // L13 反应式台词(#17,D6=B):可选段,只在保存 / 发布这一侧校验;运行期读冻结快照不重验,
+        // 以免日后收紧规则时让已发布主题的整份剧情配置在开局时被拒。
+        if (enforceEndingLimit) {
+            com.chengyinhub.business.service.support.reactive.ReactiveRulesValidator.validate(parsed.get("reactive"), ctx.nodeIds);
+        }
         return trimmed;
     }
 

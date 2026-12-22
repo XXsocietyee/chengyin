@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "reactive": {
+    "version": 1,
+    "rules": [
+      { "id": "fail_fallback", "concept": "KIT_FAIL", "channel": "wrongReply", "speaker": "老张",
+        "lines": [ { "id": "a", "text": "再看一眼。" } ] },
+      { "id": "fail_twice", "concept": "KIT_FAIL", "channel": "wrongReply", "speaker": "老张",
+        "criteria": [ { "op": "GTE", "var": "event.mistakes", "value": 2 } ],
+        "lines": [ { "id": "a", "text": "别急,抬头看看门楣。" }, { "id": "b", "text": "我年轻时也在这儿卡过。" } ] },
+      { "id": "fail_twice_friend", "concept": "KIT_FAIL", "channel": "wrongReply", "speaker": "老张",
+        "criteria": [ { "op": "GTE", "var": "event.mistakes", "value": 2 }, { "op": "GTE", "var": "relation.laozhang", "value": 1 } ],
+        "effects": [ { "op": "INC", "var": "counter.laozhang_help", "value": 1 } ],
+        "lines": [ { "id": "a", "text": "老朋友,我悄悄告诉你:看左边。" } ] },
+      { "id": "nav_fallback", "concept": "NAV_PROGRESS", "channel": "companion",
+        "lines": [ { "id": "a", "text": "慢慢逛。" } ] },
+      { "id": "nav_returning", "concept": "NAV_PROGRESS", "channel": "companion", "once": "MEMBER",
+        "criteria": [ { "op": "HAS_TAG", "value": "member.returning" } ],
+        "lines": [ { "id": "a", "text": "又见面啦。" } ] },
+      { "id": "nav_half", "concept": "NAV_PROGRESS", "channel": "companion", "cooldownSec": 600,
+        "criteria": [ { "op": "GTE", "var": "event.progressPct", "value": 50 } ],
+        "lines": [ { "id": "a", "text": "走一半了。" } ] },
+      { "id": "nav_story", "concept": "NAV_PROGRESS", "channel": "companion", "priority": 5, "once": "RUN",
+        "criteria": [ { "op": "HAS_TAG", "value": "tag.met_li" } ],
+        "lines": [ { "id": "a", "text": "李师傅在等你。" } ] }
+    ]
+  }
+}

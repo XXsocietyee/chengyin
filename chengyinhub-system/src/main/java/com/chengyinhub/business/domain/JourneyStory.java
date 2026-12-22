@@ -84,12 +84,44 @@ public class JourneyStory {
                 if (exhibits.isArray()) for (JsonNode exhibit : exhibits)
                     changed |= remapNodeCondition(exhibit.path("when"), nodeOldToNew);
             }
+            // L13 反应式台词:规则的 nodeId 与条件里的节点引用随复制一起换成新节点。
+            JsonNode reactiveRules = root.path("reactive").path("rules");
+            if (reactiveRules.isArray()) for (JsonNode rule : reactiveRules) {
+                if (!rule.isObject()) continue;
+                JsonNode scoped = rule.get("nodeId");
+                if (scoped != null && scoped.isIntegralNumber() && scoped.asLong() > 0L) {
+                    ((com.fasterxml.jackson.databind.node.ObjectNode) rule).put("nodeId", mappedNodeId(scoped.asLong(), nodeOldToNew));
+                    changed = true;
+                }
+                changed |= remapReactiveCriteria(rule.path("criteria"), nodeOldToNew);
+            }
             return changed ? MAPPER.writeValueAsString(root) : rawJson;
         } catch (IllegalArgumentException e) {
             throw e;
         } catch (Exception e) {
             throw new IllegalArgumentException("主题剧情节点引用无法重映射", e);
         }
+    }
+
+    /** 反应式条件可以嵌 AND / OR / NOT;VISIT_COUNT / CHECK_RESULT 的 nodeId 也要换。{node} 占位不是节点引用,跳过。 */
+    private static boolean remapReactiveCriteria(JsonNode criteria, java.util.Map<Long, Long> nodeOldToNew) {
+        if (criteria == null) return false;
+        boolean changed = false;
+        if (criteria.isArray()) {
+            for (JsonNode item : criteria) changed |= remapReactiveCriteria(item, nodeOldToNew);
+            return changed;
+        }
+        if (!criteria.isObject()) return false;
+        String op = criteria.path("op").asText();
+        if ("AND".equals(op) || "OR".equals(op)) return remapReactiveCriteria(criteria.path("conditions"), nodeOldToNew);
+        if ("NOT".equals(op)) return remapReactiveCriteria(criteria.path("condition"), nodeOldToNew);
+        if ("VISIT_COUNT".equals(op) || "CHECK_RESULT".equals(op)) {
+            ((com.fasterxml.jackson.databind.node.ObjectNode) criteria).put("nodeId",
+                    mappedNodeId(criteria.path("nodeId").asLong(0L), nodeOldToNew));
+            return true;
+        }
+        if (criteria.path("var").asText("").contains("{node}")) return false;
+        return remapNodeCondition(criteria, nodeOldToNew);
     }
 
     private static boolean remapNodeCondition(JsonNode condition, java.util.Map<Long, Long> nodeOldToNew) {

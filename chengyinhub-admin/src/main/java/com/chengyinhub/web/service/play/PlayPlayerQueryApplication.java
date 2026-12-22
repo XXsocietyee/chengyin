@@ -52,6 +52,9 @@ public class PlayPlayerQueryApplication {
     private com.chengyinhub.business.mapper.MemberCollectibleMapper memberCollectibleMapper;
     @Autowired
     private PlayCompletionFacts playCompletionFacts;
+    /** L13 反应式台词:主题配了 NAV_PROGRESS×companion 规则时先问它,没命中再走下面的 npc_line_cache 旧逻辑。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.IReactiveLineService reactiveLineService;
 
     /**
      * S3 自由定向途中台词(v1 纯模板,零 LLM):按玩家进度(doneCount/total,与 /nodes 同源)挑位置槽
@@ -121,6 +124,25 @@ public class PlayPlayerQueryApplication {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("slot", slot);
         data.put("line", defaultCompanionLine(slot));
+
+        if (reactiveLineService != null) {
+            try {
+                Map<String, Object> reactive = reactiveLineService.query(
+                        com.chengyinhub.business.service.support.reactive.ReactiveLineRequest.of(memberId, progActId, tId,
+                                        com.chengyinhub.business.service.support.reactive.ReactiveVocabulary.NAV_PROGRESS,
+                                        com.chengyinhub.business.service.support.reactive.ReactiveVocabulary.CH_COMPANION)
+                                .event("doneCount", done).event("totalCount", total)
+                                .event("progressPct", total > 0 ? done * 100 / total : 0));
+                if (reactive != null && reactive.get("text") != null) {
+                    // 旧客户端只读 line;新客户端读 reactiveLine(带 speaker / lineId),两端渲染器同一形状
+                    data.put("line", reactive.get("text"));
+                    data.put("reactiveLine", reactive);
+                    return AjaxResult.success(data);
+                }
+            } catch (RuntimeException reactiveUnavailable) {
+                logger.debug("companion reactive line unavailable: {}", reactiveUnavailable.getMessage());
+            }
+        }
 
         if (profileId != null) {
             try {
