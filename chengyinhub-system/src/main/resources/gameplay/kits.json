@@ -619,7 +619,11 @@
     }
   ],
   "clientKindAliases": {
-    "objectcard": "photoCheck"
+    "objectcard": {
+      "key": "photoCheck",
+      "kind": "play",
+      "note": "photoCheck 的 CARD 模式(物件卡)角标归「玩」,拍照题归「挑战」"
+    }
   },
   "appOnlyActions": [
     "trueFalse",

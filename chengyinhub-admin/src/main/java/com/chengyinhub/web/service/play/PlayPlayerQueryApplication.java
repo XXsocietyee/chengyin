@@ -134,8 +134,10 @@ public class PlayPlayerQueryApplication {
                                 .event("doneCount", done).event("totalCount", total)
                                 .event("progressPct", total > 0 ? done * 100 / total : 0));
                 if (reactive != null && reactive.get("text") != null) {
-                    // 旧客户端只读 line;新客户端读 reactiveLine(带 speaker / lineId),两端渲染器同一形状
-                    data.put("line", reactive.get("text"));
+                    // line = 气泡一行(「说话人：台词」),小程序气泡原样显示,不需要新客户端代码;
+                    // iOS 读 reactiveLine(带 speaker / lineId)自己排版,两端显示同一句话。
+                    Object speaker = reactive.get("speaker");
+                    data.put("line", speaker == null ? reactive.get("text") : speaker + "：" + reactive.get("text"));
                     data.put("reactiveLine", reactive);
                     return AjaxResult.success(data);
                 }

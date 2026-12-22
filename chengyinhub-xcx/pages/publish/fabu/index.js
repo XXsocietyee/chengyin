@@ -301,6 +301,7 @@ const feVisitConfig = require('./theme-fe-visit.js'); // FE-STORY 7.10 地点到
 const ownership = require('./theme-ownership.js');
 const d20Page = require('./theme-d20-page.js');
 const keysItems = require('./theme-keys-items.js');
+const linesTable = require('./theme-lines-table.js'); // L13 台词表
 const initialCarry = require('./theme-initial-carry.js'); // 文档二 L1;L2 线索与物品 · 物品一组;初始状态 · 开局带着
 const themeMedia = require('./theme-media.js');
 const imageUrl = require('../../../utils/image-url.js'); // L03-099:编辑器缩略图按槽位出图(img.wxs fit)
@@ -312,7 +313,7 @@ Page({
   ...structure.methods, // structure
   ...survivalEditor.methods, // survival
   ...zeroHpEditor.methods, /* R5 HP 归零 */ ...lookEditor.methods, /* 画面风格 */
-  ...ownership.methods, ...feVisitConfig.methods, ...d20Page.methods, ...keysItems.methods, ...initialCarry.methods,
+  ...ownership.methods, ...feVisitConfig.methods, ...d20Page.methods, ...keysItems.methods, ...linesTable.methods, ...initialCarry.methods,
   _routeGraph: topicRouteGraph.emptyGraph(),
   _routeMappingSourceNodeId: '',
   _routeMappingReturnToNodeEditor: false,

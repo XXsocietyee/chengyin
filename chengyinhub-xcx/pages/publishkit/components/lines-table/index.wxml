@@ -1,0 +1,27 @@
+<view class="node-card">
+  <view class="node-card__row" bindtap="onOpen" aria-role="button" aria-label="台词表，{{total}} 条" hover-class="cy-pressed" hover-stay-time="80">
+    <view class="node-card__main"><text class="node-card__title">台词表</text></view>
+    <view class="node-pill"><text>{{total}} 条</text><cy-icon name="chevron-right" size="24" /></view>
+  </view>
+</view>
+<cy-sheet show="{{open}}" bind:close="onClose" class="node-sheet-host">
+  <view class="node-sheet">
+    <view class="node-sheet__top">
+      <view class="node-sheet__close" bindtap="onClose" aria-role="button" aria-label="退出" hover-class="cy-pressed" hover-stay-time="80">退出</view>
+      <view class="node-sheet__done" bindtap="onDone" aria-role="button" aria-label="完成" hover-class="cy-pressed" hover-stay-time="80">完成</view>
+    </view>
+    <view class="node-card lt">
+      <view class="lt-row" wx:for="{{rows}}" wx:key="id">
+        <text class="lt-sub">{{item.slot}}</text>
+        <text class="lt-text {{item.flag ? 'lt--' + item.flag : ''}}">{{item.text}}{{item.more ? ' +' + item.more : ''}}</text>
+      </view>
+    </view>
+    <view class="lt-acts">
+      <view wx:if="{{!readOnly}}" class="lt-act" bindtap="onImport" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">导入 CSV</view>
+      <view wx:if="{{!readOnly}}" class="lt-act" bindtap="onPaste" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">粘贴</view>
+      <view class="lt-act" bindtap="onExport" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">导出 CSV</view>
+    </view>
+    <text class="lt-sub lt--{{item.level}}" wx:for="{{issues}}" wx:key="index">{{item.text}}</text>
+    <cy-inline-error wx:if="{{notice}}" title="{{notice}}" />
+  </view>
+</cy-sheet>
