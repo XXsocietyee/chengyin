@@ -103,6 +103,7 @@ class ApplePassMySqlIT {
     void freshMember() {
         member = IDS.incrementAndGet();
         props.getApple().setEnabled(true);
+        props.getApple().setOpen(true);
         props.getApple().setSandboxMemberIds(Set.of());
     }
 
@@ -305,6 +306,19 @@ class ApplePassMySqlIT {
         Map<String, Object> transaction = purchase(tx(), MONTH, code, System.currentTimeMillis() - 5000);
         assertEquals("APPLE_PASS_OTHER_ACCOUNT", refused(member, transaction));
         assertEquals("ACTIVE", apple.deliver(kept, signer.sign(transaction)).get("state"));
+    }
+
+    @Test
+    void signedPurchasesMessagesAndRefundsDoNotDependOnSalesBeingOpen() {
+        Map<String, Object> first = bought(tx(), MONTH), second = bought(tx(), MONTH);
+        props.getApple().setOpen(false);
+        assertEquals("APPLE_PASS_NOT_OPEN", apple.offer(member, "USA").get("reasonCode"));
+        assertEquals("ACTIVE", deliver(first).get("state"));
+        assertEquals("GRANTED", message("ONE_TIME_CHARGE", second));
+        assertTrue(covered());
+        assertEquals("REVOKED", message("REFUND", refunded(first)));
+        assertEquals("RESTORED", message("REFUND_REVERSED", signedLater(first, 4000)));
+        assertEquals(true, passes.holding(member, new Date()).get("active"));
     }
 
     // ------------------------------------------------------------------ 环境

@@ -47,6 +47,8 @@ public class PlatformPassProperties {
     /** Apple 内购（契约 docs/api/apple-pass.md）。证书只给本机文件路径，不进仓库。 */
     public static class Apple {
         private boolean enabled;
+        /** 是否对所有人开卖。关闭时只有 sandboxMemberIds 里的会员看得到商品；交付、消息、退款、持有都不看它。 */
+        private boolean open;
         private String bundleId;
         private Long appAppleId;
         private List<String> rootCertificatePaths = List.of();
@@ -54,11 +56,13 @@ public class PlatformPassProperties {
         private Map<String, String> products = new LinkedHashMap<>();
         /** 允许售卖的 Apple 店面（三字母国家码）。 */
         private Set<String> storefronts = Set.of("USA");
-        /** 可在正式环境使用沙箱购买的会员（审核账号、测试员）。 */
+        /** 可在正式环境使用沙箱购买的会员（审核账号、测试员）；未对所有人开卖时也只有他们看得到商品。 */
         private Set<Long> sandboxMemberIds = Collections.emptySet();
 
         public boolean isEnabled() { return enabled; }
         public void setEnabled(boolean v) { enabled = v; }
+        public boolean isOpen() { return open; }
+        public void setOpen(boolean v) { open = v; }
         public String getBundleId() { return bundleId; }
         public void setBundleId(String v) { bundleId = v; }
         public Long getAppAppleId() { return appAppleId; }

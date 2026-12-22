@@ -775,7 +775,7 @@
   },
   "classes": {
     "com.chengyinhub.business.it.ApplePassMySqlIT": {
-      "tests": 22,
+      "tests": 23,
       "storage": [
         "mysql"
       ],

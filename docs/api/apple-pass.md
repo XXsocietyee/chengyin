@@ -27,6 +27,7 @@ Sign-in optional. `storefront` is Apple's three-letter country code. The old fie
 }
 ```
 - `available` is false without the switch, without products, or for a country that is not on the server's list (only `USA`). Then `products` is empty.
+- A second switch, `open`, decides who is offered a pass. While it is off, `available` is true only for a signed-in member on the server's sandbox list. Everyone else, guests too, gets false with `APPLE_PASS_NOT_OPEN` and no products.
 - `appAccountToken` is a random UUID, fixed per member. It is sent only to a signed-in member.
 - **No price here.** The app shows the price that Apple returns.
 - The pass a member holds stays in `holding`, whoever sold it and in every country.
@@ -71,7 +72,7 @@ Apple allows one address per app and environment. Today only creator goods have 
 6. **Joined accounts:** when two accounts become one, the account code of the closed one points to the kept one. Otherwise a restore fails after linking a phone.
 7. **Second purchase:** the new period starts when the current one ends, as today.
 8. Our own refund steps are closed for Apple orders. The app sends people to Apple's refund form.
-9. Its own switch, off by default. It must not open sales in the mini-program, and it works while the general pass switch is off: a member with an Apple pass sees `holding` and opens routes.
+9. Its own switch, off by default. A second switch, `open`, also off by default, offers the pass to everyone; Apple reviews the app before the first US route is published. Delivery, messages, refunds and `holding` do not look at `open`: a purchase that Apple has signed is always given. It must not open sales in the mini-program, and it works while the general pass switch is off: a member with an Apple pass sees `holding` and opens routes.
 
 ## 5. Rules for the app
 1. Sell only if all are true: the country list in the app contains the storefront (only `USA`, on in Release), Apple's storefront is `USA`, the server says `available`, Apple returned the product, and the person is signed in as a player. In every other case: no price and no buy button.

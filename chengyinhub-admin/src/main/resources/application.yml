@@ -180,6 +180,8 @@ platform-pass:
   # App 内经 Apple 内购售卖通行证（docs/api/apple-pass.md）。根证书是 Apple 官网公开文件，放服务器本地，这里只填路径。
   apple:
     enabled: ${PLATFORM_PASS_APPLE_ENABLED:false}
+    # 关闭时只向 sandbox-member-ids 里的会员出售（Apple 审核早于美国路线上线）；已付款的照常交付
+    open: ${PLATFORM_PASS_APPLE_OPEN:false}
     bundle-id: ${PLATFORM_PASS_APPLE_BUNDLE_ID:}
     app-apple-id: ${PLATFORM_PASS_APPLE_APP_APPLE_ID:}
     root-certificate-paths: ${PLATFORM_PASS_APPLE_ROOT_CERTIFICATE_PATHS:}

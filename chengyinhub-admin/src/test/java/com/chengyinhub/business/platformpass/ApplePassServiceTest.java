@@ -93,6 +93,7 @@ class ApplePassServiceTest {
     @Test void theRealApplicationYmlIsOffByDefaultAndBindsWithEmptyValues() throws Exception {
         PlatformPassProperties.Apple defaults = applicationYml(Map.of());
         assertFalse(defaults.isEnabled());
+        assertFalse(defaults.isOpen());
         assertFalse(defaults.hasCredentials());
         assertTrue(defaults.getSandboxMemberIds().isEmpty());
         assertEquals(Set.of("USA"), defaults.getStorefronts());
@@ -182,6 +183,27 @@ class ApplePassServiceTest {
             assertEquals(List.of(), closed.get("products"));
         }
         verify(mapper, never()).insertAppleAccountCode(eq(77L), anyString());
+    }
+
+    @Test void untilSalesOpenOnlyListedMembersAreOffered() {
+        props.getApple().setOpen(false);
+        props.getApple().setSandboxMemberIds(Set.of(MEMBER));
+        when(mapper.selectAppleAccountCode(MEMBER)).thenReturn(null, CODE.toString());
+        Map<String, Object> listed = service.offer(MEMBER, "USA");
+        assertEquals(true, listed.get("available"));
+        assertEquals(CODE.toString(), listed.get("appAccountToken"));
+        assertEquals(2, ((List<?>) listed.get("products")).size());
+        assertEquals("APPLE_STOREFRONT_NOT_SUPPORTED", service.offer(MEMBER, "CHN").get("reasonCode"));
+        for (Long other : new Long[]{77L, null}) {
+            Map<String, Object> closed = service.offer(other, "USA");
+            assertEquals(false, closed.get("available"));
+            assertEquals("APPLE_PASS_NOT_OPEN", closed.get("reasonCode"));
+            assertEquals(List.of(), closed.get("products"));
+            assertNull(closed.get("appAccountToken"));
+        }
+        verify(mapper, never()).insertAppleAccountCode(eq(77L), anyString());
+        props.getApple().setEnabled(false);
+        assertEquals("APPLE_PASS_DISABLED", service.offer(MEMBER, "USA").get("reasonCode"));
     }
 
     @Test void missingCertificatesOrProductsNeverOfferASale() {

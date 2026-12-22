@@ -71,7 +71,7 @@ public class ApplePassService {
     /** GET /api/platform-pass 的 apple 字段。 */
     public Map<String, Object> offer(Long memberId, String storefront) {
         List<Map<String, Object>> products = new ArrayList<>();
-        String reason = unavailableReason(storefront);
+        String reason = unavailableReason(memberId, storefront);
         if (reason == null) {
             for (Map.Entry<String, String> product : config.getProducts().entrySet()) {
                 Map<String, Object> plan = blank(product.getValue()) ? null : row(mapper.selectPlanByCode(product.getKey()));
@@ -92,8 +92,9 @@ public class ApplePassService {
         return out;
     }
 
-    private String unavailableReason(String storefront) {
+    private String unavailableReason(Long memberId, String storefront) {
         if (!config.isEnabled()) return "APPLE_PASS_DISABLED";
+        if (!config.isOpen() && (memberId == null || !listed(memberId))) return "APPLE_PASS_NOT_OPEN";
         if (!signed.isReady()) return "APPLE_NOT_CONFIGURED";
         if (storefront == null || !config.getStorefronts().contains(storefront.trim().toUpperCase(Locale.ROOT))) {
             return "APPLE_STOREFRONT_NOT_SUPPORTED";
@@ -130,7 +131,7 @@ public class ApplePassService {
                 if (order != null) {
                     if (num(order.get("member_id")) != memberId) throw otherAccount();
                 } else {
-                    if (facts.sandbox() && !sandboxAllowed(memberId)) {
+                    if (facts.sandbox() && !listed(memberId)) {
                         throw new PlatformPassException("APPLE_SANDBOX_NOT_ALLOWED", 403, "测试购买不能在此账号使用");
                     }
                     // 没有账号码的交易归第一个送来的登录会员；有码就只认码
@@ -196,7 +197,7 @@ public class ApplePassService {
         if (current == null) {
             Long owner = memberByAccountCode(facts.accountCode());
             if (owner == null) return "UNMATCHED"; // 重发也认不出；等本人登录后由 App 送来
-            if (facts.sandbox() && !sandboxAllowed(owner)) return "SANDBOX_REFUSED";
+            if (facts.sandbox() && !listed(owner)) return "SANDBOX_REFUSED";
             current = grant(facts, owner);
         }
         boolean revoked = facts.revoked() ? recordState(facts, state, true) : revoked(state);
@@ -289,7 +290,7 @@ public class ApplePassService {
         return out;
     }
 
-    private boolean sandboxAllowed(long memberId) { return config.getSandboxMemberIds().contains(memberId); }
+    private boolean listed(long memberId) { return config.getSandboxMemberIds().contains(memberId); }
 
     /** 退款类消息只需要认得出是哪笔交易。 */
     private static Facts facts(JWSTransactionDecodedPayload t) {

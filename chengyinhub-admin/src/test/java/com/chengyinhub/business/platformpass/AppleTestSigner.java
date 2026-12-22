@@ -58,6 +58,7 @@ public final class AppleTestSigner {
     public PlatformPassProperties configure(PlatformPassProperties properties) {
         PlatformPassProperties.Apple apple = properties.getApple();
         apple.setEnabled(true);
+        apple.setOpen(true);
         apple.setBundleId(BUNDLE);
         apple.setAppAppleId(APP_ID);
         apple.setRootCertificatePaths(List.of(root.toString()));
