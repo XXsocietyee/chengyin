@@ -74,6 +74,12 @@ public class ClubServiceImpl implements IClubService
     }
 
     @Override
+    public List<Club> selectClubsByIds(List<Long> ids)
+    {
+        return ids == null || ids.isEmpty() ? java.util.Collections.<Club>emptyList() : clubMapper.selectClubsByIds(ids);
+    }
+
+    @Override
     public Club selectClubByIdForUpdate(Long id)
     {
         return clubMapper.selectClubByIdForUpdate(id);

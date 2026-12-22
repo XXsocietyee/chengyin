@@ -64,4 +64,16 @@ public interface ViewRegistrationMapper
      * @return 结果
      */
     public int deleteViewRegistrationByIds(Long[] ids);
+
+    /** 每张票的报名数:行 = ticket_id, registration_count。ticketIds 不得为空。 */
+    List<java.util.Map<String, Object>> countRegistrationsByTicketIds(
+            @org.apache.ibatis.annotations.Param("ticketIds") List<Long> ticketIds,
+            @org.apache.ibatis.annotations.Param("registrationStatus") int registrationStatus);
+
+    /** 会员在这些主题 / 场次里有没有指定状态的报名。ownerIds 不得为空。 */
+    boolean existsRegistrationForOwners(
+            @org.apache.ibatis.annotations.Param("ownerType") Long ownerType,
+            @org.apache.ibatis.annotations.Param("ownerIds") List<Long> ownerIds,
+            @org.apache.ibatis.annotations.Param("memberId") Long memberId,
+            @org.apache.ibatis.annotations.Param("registrationStatus") int registrationStatus);
 }

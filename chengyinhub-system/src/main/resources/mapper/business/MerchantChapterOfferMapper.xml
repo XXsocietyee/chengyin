@@ -219,6 +219,26 @@
         order by id asc
     </select>
 
+    <!-- 主题详情展示用:sumRemainingQuotaByChapter / sumPausedRemainingQuotaByChapter 的多章一次读,同为快照读。
+         没有生效供给的章不出行,调用方按 0 计。 -->
+    <select id="sumRemainingQuotaByChapters" resultType="java.util.HashMap">
+        select chapter_id, COALESCE(SUM(quota_total - quota_used), 0) as quantity
+        from merchant_chapter_offer
+        where <include refid="liveOffer"/>
+          and chapter_id in
+          <foreach collection="chapterIds" item="chapterId" open="(" separator="," close=")">#{chapterId}</foreach>
+        group by chapter_id
+    </select>
+
+    <select id="sumPausedRemainingQuotaByChapters" resultType="java.util.HashMap">
+        select chapter_id, COALESCE(SUM(quota_total - quota_used), 0) as quantity
+        from merchant_chapter_offer
+        where <include refid="liveOffer"/> and sale_paused = 1
+          and chapter_id in
+          <foreach collection="chapterIds" item="chapterId" open="(" separator="," close=")">#{chapterId}</foreach>
+        group by chapter_id
+    </select>
+
     <select id="countAllByChapter" parameterType="Long" resultType="int">
         select count(1) from merchant_chapter_offer where chapter_id = #{chapterId}
     </select>

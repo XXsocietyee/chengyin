@@ -109,4 +109,7 @@ public interface IMmsMerchantService
      * @return 结果
      */
     public int deleteMmsMerchantById(Long id);
+
+    /** 批量版 selectMmsMerchantByMemberId:memberId → 商家;没有商家的会员不在结果里。 */
+    java.util.Map<Long, MmsMerchant> selectLatestMerchantsByMemberIds(java.util.Collection<Long> memberIds);
 }

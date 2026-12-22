@@ -122,4 +122,7 @@ public interface MmsMerchantMapper
 
     /** 内容安全:清空商家资料图片(logo/封面/相册),违规图回调下架用 */
     public int clearProfileMedia(@Param("id") Long id);
+
+    /** 批量版 selectMmsMerchantByMemberId:每个会员一行(id 最大的未删商家)。memberIds 不得为空。 */
+    List<MmsMerchant> selectLatestMerchantsByMemberIds(@Param("memberIds") java.util.Collection<Long> memberIds);
 }

@@ -95,6 +95,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where id = #{id}
     </select>
 
+    <select id="selectSmsCouponsByIds" resultMap="SmsCouponResult">
+        <include refid="selectSmsCouponVo"/>
+        where id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
     <insert id="insertSmsCoupon" parameterType="SmsCoupon" useGeneratedKeys="true" keyProperty="id">
         insert into sms_coupon
         <trim prefix="(" suffix=")" suffixOverrides=",">
