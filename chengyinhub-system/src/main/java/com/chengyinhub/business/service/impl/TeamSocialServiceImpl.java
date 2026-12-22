@@ -10,6 +10,7 @@ import com.chengyinhub.business.domain.CmsTopicNode;
 import com.chengyinhub.business.domain.PlayTeam;
 import com.chengyinhub.business.domain.PlayTeamMember;
 import com.chengyinhub.business.mapper.CmsActivityMapper;
+import com.chengyinhub.business.mapper.GameRuntimeSessionMapper;
 import com.chengyinhub.business.mapper.PlayTeamMapper;
 import com.chengyinhub.business.service.ICmsTopicNodeService;
 import com.chengyinhub.business.service.ITeamSocialService;
@@ -22,6 +23,7 @@ import org.springframework.stereotype.Service;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +57,8 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
     static final int MAX_GOAL = 60;
     static final int HISTORY = 3;
     static final long VOTE_MS = 5L * 60L * 1000L;
+    /** 全队暂停从设下那一刻起最多 10 分钟:领队手机没电也不会把队友锁住。读时判定,轮询不续期。 */
+    static final long PAUSE_MS = 10L * 60L * 1000L;
     static final int JOIN_MODE_INVITE_ONLY = 1;
     private static final Pattern OPTION_ID = Pattern.compile("[A-Za-z0-9_-]{1,40}");
 
@@ -74,6 +78,8 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
     private ICmsTopicNodeService topicNodeService;
     @Autowired(required = false)
     private IClubAccessService clubAccessService;
+    @Autowired(required = false)
+    private GameRuntimeSessionMapper gameRuntimeSessionMapper;
 
     LongSupplier clock = System::currentTimeMillis;
     Random random = new SecureRandom();
@@ -110,7 +116,7 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
             if ("LEAD".equals(act)) {
                 sync.put("node", nodeId);
                 sync.put("nodeName", nodeName);
-            } else {
+            } else if (!"PAUSE".equals(act) || !pauseActive(sync)) {   // 暂停中再点暂停 = 同一次,不续期
                 sync.put("paused", "PAUSE".equals(act));
                 sync.put("at", clock.getAsLong());
             }
@@ -221,7 +227,7 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
             impView.put("goal", imp.getString("goal"));
             impView.put("revealed", imp.getBooleanValue("revealed"));
             row.put("imposter", impView);
-            row.put("paused", obj(st, "sync").getBooleanValue("paused"));
+            row.put("paused", pauseActive(obj(st, "sync")));
             if (vote != null) {
                 Map<String, Object> v = new LinkedHashMap<>();
                 v.put("id", vote.getString("id"));
@@ -414,7 +420,14 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
         out.put("memberCount", ctx.members.size());
         JSONObject sync = obj(st, "sync");
         Map<String, Object> syncView = new LinkedHashMap<>();
-        syncView.put("paused", sync.getBooleanValue("paused"));
+        boolean paused = pauseActive(sync);
+        syncView.put("paused", paused);
+        if (paused) {
+            // 同一次暂停编号不变:队员点过「继续」只对这一次有效。stationTimed = 本人限时站的服务端截止还在走,不盖遮罩。
+            syncView.put("pauseId", sync.getString("at"));
+            syncView.put("stationTimed", gameRuntimeSessionMapper != null && gameRuntimeSessionMapper.countRunningDeadlines(
+                    ctx.team.getOwnerId(), ctx.memberId, new Date(clock.getAsLong())) > 0);
+        }
         syncView.put("leaderName", nameOf(ctx.members, ctx.team.getLeaderMemberId()));
         syncView.put("leaderNodeId", sync.getLong("node"));
         syncView.put("leaderNodeName", sync.getString("nodeName"));
@@ -475,7 +488,11 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
         return out;
     }
 
-    // ==================== 读时维护:超时收票、内鬼离队重抽 ====================
+    // ==================== 读时维护:超时收票、内鬼离队重抽、暂停到点失效 ====================
+
+    private boolean pauseActive(JSONObject sync) {
+        return sync.getBooleanValue("paused") && clock.getAsLong() - sync.getLongValue("at") < PAUSE_MS;
+    }
 
     private JSONObject maintain(Ctx ctx) {
         JSONObject st = load(ctx.team.getId());
@@ -484,8 +501,12 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
         JSONObject imp = obj(st, "imp");
         boolean lost = imp.getBooleanValue("on") && !imp.getBooleanValue("revealed")
                 && ActivityTeamScope.indexOf(ctx.members, imp.getLong("target")) < 0;
-        if (!expired && !lost) return st;
+        JSONObject sync = obj(st, "sync");
+        boolean pauseOver = sync.getBooleanValue("paused") && !pauseActive(sync);
+        if (!expired && !lost && !pauseOver) return st;
         return mutate(ctx.team.getId(), s -> {
+            JSONObject y = obj(s, "sync");
+            if (y.getBooleanValue("paused") && !pauseActive(y)) y.put("paused", false);
             JSONObject v = s.getJSONObject("vote");
             if (v != null && !v.getBooleanValue("closed") && v.getLongValue("closesAt") <= clock.getAsLong()) {
                 finishVote(s, ctx.team.getId(), ctx.members, v.getString("id"));

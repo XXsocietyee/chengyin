@@ -318,4 +318,55 @@ class TeamSocialServiceImplTest {
         now.addAndGet(5_000L);
         assertEquals(1_000_000L, service.rendezvousSince(TEAM, 102L));
     }
+
+    // ==================== r17 R3B ====================
+
+    private Map<String, Object> syncOf(Long who) {
+        return map(service.state(who, ACT).get("sync"));
+    }
+
+    /** 1:暂停 10 分钟后在服务端失效;轮询、上报所在站、重复点暂停都不续期;新的暂停是新的 pauseId。 */
+    @Test
+    void pauseExpiresTenMinutesAfterItWasSetAndPollingDoesNotExtendIt() {
+        service.sync(LEADER, ACT, "PAUSE", null);
+        Object first = syncOf(B).get("pauseId");
+        assertTrue(first instanceof String && !((String) first).isEmpty());
+        for (int minute = 1; minute < 10; minute++) {
+            now.addAndGet(60_000L);
+            assertEquals(Boolean.TRUE, syncOf(B).get("paused"), "第 " + minute + " 分钟还在暂停");
+            service.sync(LEADER, ACT, "LEAD", 102L);
+            service.sync(LEADER, ACT, "PAUSE", null);
+            assertEquals(first, syncOf(C).get("pauseId"), "同一次暂停编号不变");
+        }
+        now.addAndGet(60_000L);
+        assertEquals(Boolean.FALSE, syncOf(B).get("paused"), "满 10 分钟失效");
+        assertFalse(syncOf(B).containsKey("pauseId"));
+        assertEquals(Boolean.FALSE, map(service.sync(LEADER, ACT, "LEAD", 102L).get("sync")).get("paused"));
+        service.sync(LEADER, ACT, "PAUSE", null);
+        assertEquals(Boolean.TRUE, syncOf(B).get("paused"));
+        assertFalse(first.equals(syncOf(B).get("pauseId")), "新的暂停要重新盖上");
+    }
+
+    @Test
+    void directorBoardAlsoSeesTheExpiredPause() {
+        activity.setClubId(CLUB);
+        service.sync(LEADER, ACT, "PAUSE", null);
+        now.addAndGet(10L * 60_000L);
+        Map<String, Object> row = map(((List<?>) service.directorView(DIRECTOR, CLUB, ACT).get("teams")).get(0));
+        assertEquals(Boolean.FALSE, row.get("paused"));
+    }
+
+    /** 1:只在暂停时查;本人那一站的服务端截止还在走就告诉两端不要盖。 */
+    @Test
+    void runningStationDeadlineIsReportedPerMemberWhilePaused() {
+        com.chengyinhub.business.mapper.GameRuntimeSessionMapper sessions =
+                mock(com.chengyinhub.business.mapper.GameRuntimeSessionMapper.class);
+        when(sessions.countRunningDeadlines(eq(ACT), eq(B), any())).thenReturn(1);
+        ReflectionTestUtils.setField(service, "gameRuntimeSessionMapper", sessions);
+        assertFalse(syncOf(B).containsKey("stationTimed"));
+        org.mockito.Mockito.verifyNoInteractions(sessions);
+        service.sync(LEADER, ACT, "PAUSE", null);
+        assertEquals(Boolean.TRUE, syncOf(B).get("stationTimed"));
+        assertEquals(Boolean.FALSE, syncOf(C).get("stationTimed"));
+    }
 }

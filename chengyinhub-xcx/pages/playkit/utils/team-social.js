@@ -19,18 +19,22 @@ function resultView(r, kind) {
   };
 }
 
-/** state → { show, isLeader, paused, pauseText, follow, imp, vote };不在队伍里 show=false。 */
-function socialView(state, nodeId) {
+/** state → { show, isLeader, paused, pauseId, mask, pauseText, follow, imp, vote };不在队伍里 show=false。
+ * mask:队员被暂停才盖;本人限时站的服务端截止还在走(stationTimed)、或这一次暂停本人已点过「继续」(playOn = 那次的 pauseId)都不盖。 */
+function socialView(state, nodeId, playOn) {
   if (!state || state.available !== true) return { show: false };
   const sync = state.sync || {};
   const imp = state.imposter || {};
   const v = state.vote && typeof state.vote === 'object' ? state.vote : null;
   const leaderNode = int(sync.leaderNodeId);
   const isLeader = state.isLeader === true;
+  const pauseId = text(sync.pauseId) || 'now';   // 老后端没有编号:「继续」也必须按得动
   const out = {
     show: true, isLeader,
     paused: sync.paused === true,
-    pauseText: '领队' + (text(sync.leaderName) ? ' ' + text(sync.leaderName) + ' ' : '') + '暂停了，等领队继续',
+    pauseId,
+    mask: sync.paused === true && !isLeader && sync.stationTimed !== true && playOn !== pauseId,
+    pauseText: '领队' + (text(sync.leaderName) ? ' ' + text(sync.leaderName) + ' ' : '') + '暂停了',
     follow: !isLeader && leaderNode > 0 && String(leaderNode) !== String(nodeId || '') ? { nodeId: leaderNode, text: '领队在「' + (text(sync.leaderNodeName) || '另一站') + '」' } : null,
     imp: {
       canToggle: isLeader && imp.eligible === true && imp.managed !== true,
@@ -56,7 +60,7 @@ function socialView(state, nodeId) {
 }
 
 /** 宿主层级:full 遮罩 / 面板铺满;bar 右下按钮条;none 不占位。 */
-const layerOf = (v, open) => (!v || !v.show ? 'none' : (v.paused && !v.isLeader) || open ? 'full' : 'bar');
+const layerOf = (v, open) => (!v || !v.show ? 'none' : v.mask || open ? 'full' : 'bar');
 
 /** 面板 scroll-view 高度(px):按行估(rpx 同 index.wxss 间距),封顶窗口 58%(小屏也露出标题),最少一行。 */
 function panelBodyHeight(v, win) {

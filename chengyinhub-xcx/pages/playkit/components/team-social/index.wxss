@@ -1,6 +1,7 @@
 /* cy-team-social · 与站点卡同一套玩家暗色 token,不新造色 */
-.ts-mask { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; padding: var(--cy-space-6); background: var(--cy-color-overlay); }
+.ts-mask { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--cy-space-6); background: var(--cy-color-overlay); }
 .ts-mask__t { font-size: var(--cy-type-card-title); font-weight: 700; color: var(--cy-color-text-primary); text-align: center; }
+.ts-mask__go { width: 320rpx; box-sizing: border-box; margin-top: var(--cy-space-6); background: var(--cy-color-bg-surface); }
 .ts-bar { display: flex; flex-direction: column; align-items: flex-end; }
 .ts-chip--follow { margin-bottom: var(--cy-space-2); }
 .ts-chip { padding: var(--cy-space-2) var(--cy-space-4); border-radius: 999rpx; background: var(--cy-color-bg-surface); box-shadow: inset 0 0 0 1rpx var(--cy-color-border-default); font-size: var(--cy-type-caption); color: var(--cy-color-text-primary); }
