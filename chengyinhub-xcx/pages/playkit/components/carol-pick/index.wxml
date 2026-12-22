@@ -1,9 +1,7 @@
 <!-- 原型 flow-pick:proto-pop 星尘 · 圣诞,上面「拾得 · n / 6」,中间漂着的 3D 物品(按住左右拖转),名字、故事里的一句;钥匙多一行暗示 -->
-<root-portal enable="{{sky}}">
 <proto-pop wx:if="{{cur}}" class="{{look}}" show="{{show}}" back-guard="{{false}}" look="{{look}}" kicker="{{kicker}}" acts="{{acts}}" reduced-motion="{{reducedMotion}}" bind:action="onAct" bind:close="onClose">
   <view class="cp-art"><cy-carol-item item="{{cur.id}}" size="{{385}}" turn reduced-motion="{{reducedMotion}}" /></view>
   <text class="cp-t">{{cur.name}}</text>
   <text class="cp-b">{{cur.line}}</text>
   <text wx:if="{{cur.hint}}" class="cp-hint">{{cur.hint}}</text>
 </proto-pop>
-</root-portal>

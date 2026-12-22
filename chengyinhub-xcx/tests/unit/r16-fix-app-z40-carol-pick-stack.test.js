@@ -1,7 +1,8 @@
 'use strict';
 // 真机 z40 Skyline 颂歌深圳(device Q85b):「下一棵树」打开站点列表底部卡(proto-sheets rewards)时,拾得卡「拾得 4/6 · 小丁姆的拐杖」弹在它上面;
 // 放进背包 ×2、× 都没反应(底部卡托层 z 330 吃掉点按;Skyline z-index 只在兄弟间生效),Back 只关了底下的卡。
-// 修:(1) 页面开着底部卡 / 弹层时拾得卡算 busy —— 先收着,关了再弹同一张;(2) Skyline 下拾得卡整块 root-portal 挂到页根(同 sky-c modal-host / sheet)。
+// 修:页面开着底部卡 / 弹层时拾得卡算 busy —— 先收着,关了再弹同一张。
+// (原先另加的 root-portal 在 z46 iPhone Skyline 上让拾得卡整张点不动,已撤回。)
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -62,12 +63,10 @@ test('拾得卡开着时页面变忙:先收起,忙完再弹同一张', () => {
   assert.equal(c.data.show, true);
 });
 
-test('Skyline 下整块 root-portal 挂到页根,WebView 不脱离', () => {
+test('拾得卡不用 root-portal(z46 iPhone Skyline 加了之后整张卡点不动),留在页面原位;叠层由 busy 挡', () => {
   const wxml = read('pages/playkit/components/carol-pick/index.wxml');
-  assert.match(wxml, /<root-portal enable="\{\{sky\}\}">\s*<proto-pop[\s\S]*<\/proto-pop>\s*<\/root-portal>/);
+  assert.doesNotMatch(wxml, /root-portal/);
+  assert.match(wxml, /^<proto-pop wx:if="\{\{cur\}\}"/m);
   const def = loadPick();
-  const sky = instance(def, {}); sky.renderer = 'skyline'; def.lifetimes.attached.call(sky);
-  const web = instance(def, {}); web.renderer = 'webview'; def.lifetimes.attached.call(web);
-  assert.equal(sky.data.sky, true);
-  assert.equal(web.data.sky, false);
+  assert.equal(def.lifetimes.attached, undefined);
 });
