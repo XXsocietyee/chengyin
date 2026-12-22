@@ -1200,5 +1200,12 @@
     "selector": ".est__ar",
     "decl": "color: var(--gk-ink)",
     "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮,两种渲染都要有;新类名只挂在新节点上,不碰原有节点"
+  },
+  {
+    "file": "pages/playkit/style/gameskin.wxss",
+    "selector": ".gk-badge",
+    "decl": "background: var(--gk-tile)",
+    "to": "background: transparent",
+    "reason": "review-1221 K-P2-3(业主 12-22「全部修」):种类角标没判对时的圆底像按钮,玩家去点(Q43);两种渲染一起去掉圆底,判对 --done 照旧填满"
   }
 ]

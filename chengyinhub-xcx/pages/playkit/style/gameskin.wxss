@@ -27,7 +27,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--gk-tile);
+  background: transparent;   /* review-1221 K-P2-3:没判对时不画圆底 —— 圆底像一颗按钮,玩家去点(Q43「⚡ 点了没反应」);判对后 --done 照旧填满盖章 */
   transition: background .35s ease;
 }
 .gk-badge__i {
