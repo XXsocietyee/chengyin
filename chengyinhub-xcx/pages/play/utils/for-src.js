@@ -43,7 +43,6 @@ module.exports = Object.freeze([
   'journalCards',
   'journeyAttributes',
   'lead.members',
-  'milestone.tiers',
   'newLifeOS.resultCards',
   'newLifeOS.tags',
   'playerManualRows',

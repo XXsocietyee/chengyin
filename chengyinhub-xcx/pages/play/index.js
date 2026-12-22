@@ -5897,7 +5897,7 @@ Page({
       that._pendingStart = null;
       that.setData({ gpsOk: false, gpsHint: hint });
     };
-    this._locationRequesting = true;
+    this._locationRequesting = true; this._locWait = epoch;
     this.setData({ gpsHint: '正在请求定位…' });
     cyModal.show({
       title: '开启定位',
@@ -5905,12 +5905,12 @@ Page({
       confirmText: '开启定位',
       cancelText: this._locAsk().cancel,
       success(result) {
-        if (!current()) return;
+        if (!current()) { that._lateLocAnswer(result, epoch, sessionKey); return; } that._locWait = 0; that._locConsent = !!result.confirm;   // z53
         if (!result.confirm) {
           const resume = that._pendingStart; unavailable('定位未开启 · 可扫码完成到达');
           that._playLocationDeclined = true; that._loc = null;
           storyResume.patch(that._runSessionScope(), { locationDeclined: true });
-          that._stopTracking(); that._scanInstead(); if (resume && that._declinedDesk) that._declinedDesk(resume);   // 真机 z53 Q110g:同一次点按里接着问「按桌面完成？」
+          that._stopTracking(); that._scanInstead(); if (resume && that._declinedDesk) that._declinedDesk(resume);   // z53 Q110g
           return;
         }
         that._playLocationDeclined = false;
@@ -5931,7 +5931,7 @@ Page({
           fail(err) { unavailable('定位未开启 · 可扫码完成到达'); that._locationGuide(err); }
         });
       },
-      fail() { unavailable('定位暂不可用 · 可扫码完成到达'); }
+      fail() { that._locAsked = false; unavailable('定位暂不可用 · 可扫码完成到达'); }
     });
   },
   /** 定位精度提示:只在「不足/恢复」翻转时 setData,不随每次定位回调刷新 */

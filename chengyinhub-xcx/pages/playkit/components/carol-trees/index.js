@@ -61,7 +61,6 @@ Component({
     trees: [],
     pick: -1,
     rulesOn: false,
-    noActs: [],
     areas: [],
     areaName: '',
     areaIdx: -1,
@@ -335,7 +334,7 @@ Component({
       if (this.data.inline) this.triggerEvent('camera', { idx });
       else this.openCamera(idx);
     },
-    toggleRules() { this.setData({ rulesOn: !this.data.rulesOn }); },   // z53:没走完也看得到活动规则,同一个弹窗里换页
+    toggleRules() { this.setData({ rulesOn: !this.data.rulesOn }); },   // z53 活动规则
     onAct() { this._dismiss(); },
     onClose() { this._dismiss(); },
     _dismiss() {

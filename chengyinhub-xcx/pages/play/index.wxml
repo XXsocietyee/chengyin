@@ -1531,7 +1531,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       </view>
       <view class="finish-milestone__rail">
         <view class="finish-milestone__progress" style="width:{{milestone.progress}}%"></view>
-        <view class="finish-milestone__tier finish-milestone__tier--{{item.state}}" wx:for="{{milestone.tiers}}" wx:key="value">
+        <view class="finish-milestone__tier finish-milestone__tier--{{item.state}}" wx:for="{{milestone.tiers || []}}" wx:key="value">
           <view class="finish-milestone__dot"></view><text>{{item.value}}</text>
         </view>
       </view>

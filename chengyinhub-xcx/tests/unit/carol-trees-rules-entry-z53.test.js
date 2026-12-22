@@ -39,6 +39,6 @@ test('链接只在弹窗的树格下面;规则页用同一份模板,换页时弹
   assert.match(pop, /<view wx:if="\{\{pick < 0\}\}" class="cr__l" bindtap="toggleRules"[^>]*>活动规则</)
   assert.match(pop, /<template wx:if="\{\{rulesOn\}\}" is="carolRules" \/>\s*<block wx:else>/)
   for (const k of ['kicker', 'title', 'body']) assert.ok(pop.includes(`${k}="{{rulesOn ? '' : ${k}}}"`), k)
-  assert.ok(pop.includes('acts="{{rulesOn ? noActs : acts}}"'))
+  assert.ok(pop.includes('acts="{{rulesOn ? [] : acts}}"'))
   assert.match(read(DIR + 'index.wxss'), /^@import "\.\.\/carol-end\/rules\.wxss";/)
 })

@@ -47,7 +47,7 @@
     <text wx:if="{{feedback}}" class="ct-fb {{feedbackErr ? 'is-err' : ''}}" aria-live="polite">{{feedback}}</text>
   </view>
 </block>
-<proto-pop wx:elif="{{show || keep}}" class="{{look}}" show="{{popOn}}" back-guard="{{false}}" look="{{look}}" kicker="{{rulesOn ? '' : kicker}}" title="{{rulesOn ? '' : title}}" body="{{rulesOn ? '' : body}}" acts="{{rulesOn ? noActs : acts}}" reduced-motion="{{reducedMotion}}" bind:action="onAct" bind:close="onClose">
+<proto-pop wx:elif="{{show || keep}}" class="{{look}}" show="{{popOn}}" back-guard="{{false}}" look="{{look}}" kicker="{{rulesOn ? '' : kicker}}" title="{{rulesOn ? '' : title}}" body="{{rulesOn ? '' : body}}" acts="{{rulesOn ? [] : acts}}" reduced-motion="{{reducedMotion}}" bind:action="onAct" bind:close="onClose">
   <template wx:if="{{rulesOn}}" is="carolRules" />
   <block wx:else>
   <template is="ctArea" data="{{areaName, areas, areaOpen, areaIdx}}" />
