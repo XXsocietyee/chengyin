@@ -2498,6 +2498,8 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .ptb-bag, .play--sky .cyb::after{ background-color:transparent; -webkit-mask-image:none; mask-image:none; background-size:contain; background-repeat:no-repeat; background-position:center; }
 .play--sky .ptb-bag{ background-image:var(--sky-bag); }
 .play--sky .cyb::after{ background-image:var(--sky-back); }
+/* 故事页左上返回钮 .rd-back 在根 .play 外(文件末尾),上面两条够不到、也继承不到 --sky-back:仍走遮罩填色,四边抗锯齿出一圈方框(z49 Q107a)。is-sky + 行内 skyIco 补上同一套 */
+.rd-back.is-sky::after{ background-color:transparent; -webkit-mask-image:none; mask-image:none; background-image:var(--sky-back); background-size:contain; background-repeat:no-repeat; background-position:center; }
 /* 完成页(R6 结局空白块,DevTools Skyline 实测):基础规则 max-height:min() 在 Skyline 算 0、覆盖用的 max-height:none 不生效 → 整屏 scroll-view 只剩底部内距高,内容全被裁;scroll-view 铺满整屏时它自己的 fixed 子节点(底栏 / 查看成绩 / 继续)被内容层盖住 → 只铺到底栏上沿(WebView 上内容本来就压在不透明底栏下);
    路线卡 --rc-w:min() 宽高 0;成绩三格是 display:grid(Skyline 只有 none / flex / block)。min(A, B) 拆成 width:A + max-width:B、高按同一对 ×4/3,两边落同一支 */
 .play--sky .finsheet{ max-height:calc(100vh - 200rpx - env(safe-area-inset-bottom)); padding-bottom:0; }

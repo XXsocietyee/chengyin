@@ -5002,5 +5002,53 @@
     "selector": ".ir-more",
     "decl": "font-size: var(--cy-type-label)",
     "reason": "选择器列表「.ir-more, .ir-more-error」去掉死类那一项后剩下的同一条声明,原样保留;命中的元素与计算值不变"
+  },
+  {
+    "file": "style/merchant-light.wxss",
+    "selector": ".rv-merchant, .pr-page, .coop-page, .ledger, .page, .talent, .topic, .fabu",
+    "decl": "color: var(--cy-text-title)",
+    "reason": "还原 eaf31bda 从 merchant-light.wxss 摘掉的 .coop-page / .merchant-nav-icon / .coop-save / .template-title,与 origin/r16-z25 逐字相同(该文件给 WebView 商家页用,本来就不该动)"
+  },
+  {
+    "file": "style/merchant-light.wxss",
+    "selector": ".merchant-nav-icon",
+    "decl": "filter: brightness(0)",
+    "reason": "还原 eaf31bda 从 merchant-light.wxss 摘掉的 .coop-page / .merchant-nav-icon / .coop-save / .template-title,与 origin/r16-z25 逐字相同(该文件给 WebView 商家页用,本来就不该动)"
+  },
+  {
+    "file": "style/merchant-light.wxss",
+    "selector": ".merchant-nav-icon",
+    "decl": "opacity: 0.72",
+    "reason": "还原 eaf31bda 从 merchant-light.wxss 摘掉的 .coop-page / .merchant-nav-icon / .coop-save / .template-title,与 origin/r16-z25 逐字相同(该文件给 WebView 商家页用,本来就不该动)"
+  },
+  {
+    "file": "style/merchant-light.wxss",
+    "selector": ".coop-save, .topic .bm-btn button, .pop-topic .dd.check, .list .li .item .btns button.btn1",
+    "decl": "color: #ffffff !important",
+    "reason": "还原 eaf31bda 从 merchant-light.wxss 摘掉的 .coop-page / .merchant-nav-icon / .coop-save / .template-title,与 origin/r16-z25 逐字相同(该文件给 WebView 商家页用,本来就不该动)"
+  },
+  {
+    "file": "style/merchant-light.wxss",
+    "selector": ".topic .slide1 .slide-txt, .topic .det1 .cont .row2, .template-title",
+    "decl": "color: #ffffff",
+    "reason": "还原 eaf31bda 从 merchant-light.wxss 摘掉的 .coop-page / .merchant-nav-icon / .coop-save / .template-title,与 origin/r16-z25 逐字相同(该文件给 WebView 商家页用,本来就不该动)"
+  },
+  {
+    "file": "style/merchant-light.wxss",
+    "selector": ".rv-merchant, .pr-page, .ledger, .page, .talent, .topic, .fabu",
+    "decl": "color: var(--cy-text-title)",
+    "reason": "还原 eaf31bda 摘掉的选择器后,并列选择器列表变回 origin/r16-z25 原样,同一条声明随之换了键;命中的元素只多回原有的那几个"
+  },
+  {
+    "file": "style/merchant-light.wxss",
+    "selector": ".topic .bm-btn button, .pop-topic .dd.check, .list .li .item .btns button.btn1",
+    "decl": "color: #ffffff !important",
+    "reason": "还原 eaf31bda 摘掉的选择器后,并列选择器列表变回 origin/r16-z25 原样,同一条声明随之换了键;命中的元素只多回原有的那几个"
+  },
+  {
+    "file": "style/merchant-light.wxss",
+    "selector": ".topic .slide1 .slide-txt, .topic .det1 .cont .row2",
+    "decl": "color: #ffffff",
+    "reason": "还原 eaf31bda 摘掉的选择器后,并列选择器列表变回 origin/r16-z25 原样,同一条声明随之换了键;命中的元素只多回原有的那几个"
   }
 ]
