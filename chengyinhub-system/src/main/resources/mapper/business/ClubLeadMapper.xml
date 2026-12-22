@@ -377,4 +377,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where activity_id = #{activityId} and status in (1, 2)
     </update>
 
+    <!-- 注销(AccountFootprintEraser):列由 migration_20261219_club_loop_checkin.sql 加,旧库没有这一列时调用方跳过 -->
+    <select id="checkinDistanceColumnExists" resultType="int" useCache="false" flushCache="true">
+        select count(*) from information_schema.columns
+        where table_schema = database() and table_name = 'club_lead_checkin' and column_name = 'distance_m'
+    </select>
+
+    <update id="clearCheckinDistanceByMember">
+        update club_lead_checkin set distance_m = null where member_id = #{memberId} and distance_m is not null
+    </update>
 </mapper>

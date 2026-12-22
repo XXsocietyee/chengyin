@@ -97,4 +97,10 @@ public interface ClubLeadMapper {
     int updateCheckinCode(@Param("activityId") Long activityId,
                           @Param("hash") String hash,
                           @Param("expiresAt") java.util.Date expiresAt);
+
+    /** 1 = club_lead_checkin 已有 distance_m 列(migration_20261219_club_loop_checkin.sql);旧库为 0。 */
+    int checkinDistanceColumnExists();
+
+    /** 注销:到场行保留(领队与结算要用),只清本人的签到距离。 */
+    int clearCheckinDistanceByMember(@Param("memberId") Long memberId);
 }

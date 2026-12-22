@@ -61,6 +61,8 @@ public class AccountFootprintErasureTest extends AccountFootprintErasureScenario
             "cms_support_ticket(" + ID + "member_id bigint,contact varchar(50) not null,source_ip varchar(50),status int)",
             "fund_action_preflight(" + ID + "member_id bigint,state int,risk_level varchar(16),context_where varchar(50),context_device varchar(50))",
             "player_growth(" + ID + "member_id bigint,last_checkin_date date)",
+            "club_lead_checkin(" + ID + "activity_id bigint not null,member_id bigint not null,arrived_at datetime not null,"
+                    + "method varchar(16),distance_m int,unique(activity_id,member_id))",
             "player_badge(" + ID + "member_id bigint,badge_code varchar(50),source_type int)",
             "roam_poi_reward_log(" + ID + "member_id bigint,poi_id bigint,coupon_id bigint,trigger_lat decimal(10,6),trigger_lng decimal(10,6),"
                     + "photo_url varchar(50),submitted_answer varchar(50))",
