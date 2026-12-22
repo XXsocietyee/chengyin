@@ -196,6 +196,7 @@ class PostPhotoFallbackTest
         when(provider.getIfAvailable()).thenReturn(mediaAssets);
         when(provider.getObject()).thenReturn(mediaAssets);
         ReflectionTestUtils.setField(service, "appMediaAssets", provider);
+        ReflectionTestUtils.setField(service, "mediaAssetServiceProvider", provider);
 
         audits = mock(IAuditTaskService.class);
         when(audits.submitSafetyHold(anyString(), anyLong(), any(), anyString(), anyString())).thenReturn(900L);
