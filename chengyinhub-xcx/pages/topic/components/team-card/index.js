@@ -51,11 +51,14 @@ Component({
       const topicId = M.idOf(this.data.topicId)
       if (!this.data.route || !topicId || !(typeof app.getUserID === 'function' && app.getUserID())) { this._load(); return }
       const epoch = this._epoch = (this._epoch || 0) + 1
+      // 换 epoch 会丢掉还在路上的名单回包:保留旧卡时重读一次,不停在「正在读取队伍…」
+      const resume = () => { if (epoch === this._epoch && this.data.state === 'loading') this._loadInfo() }
       app.sendRequest({
         url: '/api/team/my', method: 'POST', hideLoading: true, autoErrorToast: false,
+        fail: resume,
         success: (res) => {
           if (epoch !== this._epoch || topicId !== M.idOf(this.data.topicId)) return
-          if (!(res && (res.code == 200 || res.code == '200') && Array.isArray(res.data))) return   // 读不到:保留上一次确认的卡
+          if (!(res && (res.code == 200 || res.code == '200') && Array.isArray(res.data))) { resume(); return }   // 读不到:保留上一次确认的卡
           const team = M.pickTeam(res.data, topicId)
           const card = team ? M.cardView(team) : null
           const same = !!(card && this.data.card && card.teamId === this.data.card.teamId)

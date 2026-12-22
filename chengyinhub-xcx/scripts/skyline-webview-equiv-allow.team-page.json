@@ -1964,31 +1964,25 @@
   {
     "file": "pages/topic/components/team-card/index.wxss",
     "selector": ".tc-body",
-    "decl": "max-height: 0",
+    "decl": "transform: translateY(-16rpx)",
     "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
   },
   {
     "file": "pages/topic/components/team-card/index.wxss",
     "selector": ".tc-body",
-    "decl": "overflow: hidden",
+    "decl": "transition: opacity 420ms var(--cy-ease-out), transform 420ms var(--cy-ease-out)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc.is-open .tc-body",
+    "decl": "transform: none",
     "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
   },
   {
     "file": "pages/topic/components/team-card/index.wxss",
     "selector": ".tc-body",
     "decl": "opacity: 0",
-    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
-  },
-  {
-    "file": "pages/topic/components/team-card/index.wxss",
-    "selector": ".tc-body",
-    "decl": "transition: max-height 420ms var(--cy-ease-out), opacity 420ms var(--cy-ease-out)",
-    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
-  },
-  {
-    "file": "pages/topic/components/team-card/index.wxss",
-    "selector": ".tc.is-open .tc-body",
-    "decl": "max-height: 1400rpx",
     "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
   },
   {

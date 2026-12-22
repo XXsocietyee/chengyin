@@ -264,3 +264,20 @@ test('评审 2:回到主题页重读 /my —— 退出后不出卡;同一支队�
   c.requests[5].success({ code: 500, msg: 'x' });
   assert.equal(p.data.card.teamId, '7');
 });
+
+test('评审 2:名单还在读时离开又回来,而 /my 没读到 —— 旧卡重读一次名单,不停在「正在读取队伍…」', () => {
+  for (const drop of [(r) => r.success({ code: 500, msg: 'x' }), (r) => r.fail()]) {
+    const c = boot('pages/topic/components/team-card/index.js');
+    const p = c.page;
+    p.data.topicId = '52'; p.data.route = true; c.def.observers['topicId, route'].call(p);
+    c.def.pageLifetimes.show.call(p);
+    c.requests[0].success({ code: 200, data: [{ id: 7, topicId: 52, status: 0, title: '雪夜', joinedCount: 1, maxMembers: 4 }] });
+    p.onToggle();
+    assert.equal(p.data.state, 'loading');
+    c.def.pageLifetimes.show.call(p);
+    drop(c.requests[2]);
+    assert.equal(c.requests[3].url, '/api/team/info', '名单重读');
+    c.requests[3].success({ code: 200, data: { team: { id: '7', joinedCount: 1, maxMembers: 4 }, members: [{ memberId: '71', role: 1 }] } });
+    assert.equal(p.data.state, 'ready');
+  }
+});
