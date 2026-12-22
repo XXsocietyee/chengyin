@@ -63,12 +63,13 @@
     </select>
 
     <!-- 标识符无法用占位符；取值只来自 information_schema 与代码内登记，AccountDataInspector 再按 [A-Za-z0-9_] 校验。 -->
+    <!-- 类型比较用 NULL 安全等号：类型缺失的行在「除某类型以外」时必须算数据，不能漏。 -->
     <select id="selectColumnsWithData" resultType="java.lang.String" useCache="false" flushCache="true">
         <foreach item="column" collection="columns" separator=" union all ">
             select '${column.tableName}.${column.columnName}' as hit from dual
             where exists (select 1 from `${column.tableName}` where `${column.columnName}` = #{memberId}
             <if test="column.typeColumn != null">
-                and `${column.typeColumn}` <if test="column.typeExcluded">!</if>= #{column.typeValue}
+                and <if test="column.typeExcluded">not</if> (`${column.typeColumn}` &lt;=&gt; #{column.typeValue})
             </if>)
         </foreach>
     </select>

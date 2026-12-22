@@ -397,7 +397,7 @@ class AccountLinkMySqlIT {
             "game_runtime_session,owner_id,owner_type=1",
             // 列名不以 member_id 结尾的其它会员数据
             "coop_order,to_id,to_type=merchant", "redemption,merchant_id,", "audit_task,submitter_id,biz_type=SQUARE",
-            "product_role,entity_id,entity_type=MEMBER",
+            "product_role,entity_id,entity_type=MEMBER;slot=CONTENT",
             // 商家与能力
             "mms_merchant,member_id,", "member_capability,member_id,",
             // 待注销申请、发出的私信
@@ -448,7 +448,7 @@ class AccountLinkMySqlIT {
         long app = member(Map.of("apple_id", "apple-1"));
         row("game_runtime_session", Map.of("owner_id", app, "owner_type", 2));
         row("coop_order", Map.of("to_id", app, "to_type", "club"));
-        row("product_role", Map.of("entity_id", app, "entity_type", "CLUB"));
+        row("product_role", Map.of("entity_id", app, "entity_type", "CLUB", "slot", "CONTENT"));
         row("audit_task", Map.of("submitter_id", app, "biz_type", "MEDIA_ASSET"));
 
         assertEquals(AccountLinkOutcome.JOINED, joinFrom(app, mini).outcome());
@@ -742,7 +742,7 @@ class AccountLinkMySqlIT {
     }
 
     private static String createTable(String sql, String table) {
-        Matcher matcher = Pattern.compile("CREATE TABLE (?:IF NOT EXISTS )?`?" + table + "`?\\s*\\(.*?\\n\\)[^;]*",
+        Matcher matcher = Pattern.compile("CREATE TABLE (?:IF NOT EXISTS )?`?" + table + "`?\\s*\\(.*?\\n\\)(?:'[^']*'|[^;'])*",
                 Pattern.DOTALL | Pattern.CASE_INSENSITIVE).matcher(sql);
         assertTrue(matcher.find(), "仓库里没有建表语句：" + table);
         return matcher.group();

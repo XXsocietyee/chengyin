@@ -21,6 +21,7 @@ import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.core.domain.entity.AppUser;
 import com.chengyinhub.common.core.domain.entity.SysDictData;
+import com.chengyinhub.common.core.domain.model.LoginAppUser;
 import com.chengyinhub.common.core.redis.RedisCache;
 import com.chengyinhub.common.core.text.Convert;
 import com.chengyinhub.common.enums.BusinessType;
@@ -237,13 +238,14 @@ public class ApiLoginController extends BaseController {
             return accountLinkError(AccountLinkOutcome.DISABLED);
         }
         Long memberId = getAppUserId();
+        String loginChannel = getLoginAppUser().getLoginChannel();
         if (StringUtils.isEmpty(phone) || !phone.matches("^1\\d{10}$")) {
             return accountLinkError(AccountLinkOutcome.PHONE_INVALID);
         }
         if (!checkMscode(phone, code, request)) {
             return accountLinkError(AccountLinkOutcome.CODE_INVALID);
         }
-        return accountLinkResponse(accountLinkService.linkPhone(memberId, phone));
+        return accountLinkResponse(accountLinkService.linkPhone(memberId, phone), loginChannel);
     }
 
     @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
@@ -257,15 +259,20 @@ public class ApiLoginController extends BaseController {
         if (!accountLinkEnabled) {
             return accountLinkError(AccountLinkOutcome.DISABLED);
         }
-        return accountLinkResponse(accountLinkService.confirmJoin(getAppUserId(), linkTicket));
+        String loginChannel = getLoginAppUser().getLoginChannel();
+        return accountLinkResponse(accountLinkService.confirmJoin(getAppUserId(), linkTicket), loginChannel);
     }
 
     private AjaxResult accountLinkError(AccountLinkOutcome outcome) {
         return error(outcome.getMessage()).put("errorCode", outcome.getErrorCode());
     }
 
-    /** 绑定/合并会结束旧会话，成功时一并返回保留账号的新登录。 */
-    private AjaxResult accountLinkResponse(AccountLinkResult result) {
+    /**
+     * 绑定/合并会结束旧会话，成功时一并返回保留账号的新登录。
+     *
+     * @param loginChannel 发起请求的服务端会话渠道，须在结束旧会话前读出；新登录沿用它，不取自客户端
+     */
+    private AjaxResult accountLinkResponse(AccountLinkResult result, String loginChannel) {
         AccountLinkOutcome outcome = result.outcome();
         if (outcome == AccountLinkOutcome.CONFIRM_REQUIRED) {
             // 微信换号入口没有票据：合并前须再用短信证明当前持有该号码。
@@ -280,7 +287,8 @@ public class ApiLoginController extends BaseController {
         ajax.put("result", outcome.name());
         if (result.memberId() != null) {
             UmsMember member = umsMemberService.selectUmsMemberById(result.memberId());
-            ajax.put(Constants.TOKEN, appLoginService.loginByMember(member, "phone", member.getPhone(), null));
+            ajax.put(Constants.TOKEN,
+                    appLoginService.loginByMember(member, "phone", member.getPhone(), null, loginChannel));
             ajax.put("data", LoginResponseVO.from(member));
         }
         return ajax;
@@ -436,7 +444,8 @@ public class ApiLoginController extends BaseController {
             List<UmsMember> umsMemberList = umsMemberService.selectUmsMemberList(umsMember);
             if (umsMemberList.size() > 0 && !umsMemberList.get(0).getId().equals(member_id)) {
                 if (accountLinkEnabled) {
-                    AjaxResult ajax = accountLinkResponse(accountLinkService.check(member_id, phone));
+                    AjaxResult ajax = accountLinkResponse(accountLinkService.check(member_id, phone),
+                            getLoginAppUser().getLoginChannel());
                     // 微信只把号码给了服务端；小程序要向它发短信，才能走合并。这是本人微信验证过的号码。
                     return "VERIFY_SMS".equals(ajax.get("nextStep")) ? ajax.put("phone", phone) : ajax;
                 }
@@ -624,7 +633,7 @@ public class ApiLoginController extends BaseController {
             }
 
             // 生成令牌
-            String token = appLoginService.loginByMember(member, "phone", phone, null);
+            String token = appLoginService.loginByMember(member, "phone", phone, null, LoginAppUser.CHANNEL_IOS_APP);
 
             AjaxResult ajax = AjaxResult.success();
             ajax.put(Constants.TOKEN, token);
@@ -652,7 +661,7 @@ public class ApiLoginController extends BaseController {
                 UmsMember member = list.get(0);
 
                 // 生成令牌
-                String token = appLoginService.loginByMember(member, "phone", phone, null);
+                String token = appLoginService.loginByMember(member, "phone", phone, null, LoginAppUser.CHANNEL_IOS_APP);
 
                 AjaxResult ajax = AjaxResult.success();
                 ajax.put(Constants.TOKEN, token);
