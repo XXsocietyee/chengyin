@@ -59,7 +59,7 @@ Places that use it:
 |---|---|---|---|---|
 | Event (activity, publish-then-review) | `ContentSafetyGateImpl` step 3' | `PASS` | `BLOCK MEDIA_RISK`, caller says "活动内容包含违规信息，请修改后重试" | `HOLD MEDIA_UNCHECKED` as today |
 | Story (topic) create / edit | `ApiTopicController.topicPictures`, before the topic is written | published directly | not saved, `400` "主题内容包含违规信息，请修改后重试" | saved, then held (`MEDIA_UNCHECKED`) as today |
-| Anything waiting in the recheck queue only for its pictures (community post, activity, topic, official event) | `ContentSafetyRecheckServiceImpl.check` | released (`APPROVED`), then the usual `submitMediaCheck` | rejected with `REASON_RISKY`, author notified as for any risky recheck | `MEDIA_UNCHECKABLE` retry as today |
+| Anything waiting in the recheck queue only for its pictures (community post, activity, topic) | `ContentSafetyRecheckServiceImpl.check` | released (`APPROVED`), then the usual `submitMediaCheck` | rejected with `REASON_RISKY`, author notified as for any risky recheck | `MEDIA_UNCHECKABLE` retry as today |
 
 The club-post picture outbox (`ClubPostMediaReviewServiceImpl`) is a second check after publishing; club-post pictures must already be `APPROVED` uploads. For a member without an openid it no longer marks the task `SUBMITTER_IDENTITY_UNAVAILABLE` when `canMachineCheckMedia` is true; it calls `submitMediaCheckOne` like for everyone, which counts the approved upload as checked (no call). While pictures are off, the task is marked exactly as today.
 
