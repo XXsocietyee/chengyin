@@ -2897,11 +2897,11 @@ Page({
     if (!game.enabled || !myRole || !myRole.roleCode || !game.role || game.role.code !== myRole.roleCode) return;
     // 角色图标只是展示层映射,不含线索/技能正文;desc/skill 仍只取服务端投影。
     const meta = {
-      NAVIGATOR:  { iconName: 'tab-explore' },
-      OBSERVER:   { iconName: 'search' },
-      RECORDER:   { iconName: 'camera' },
+      NAVIGATOR: { iconName: 'tab-explore' },
+      OBSERVER: { iconName: 'search' },
+      RECORDER: { iconName: 'camera' },
       NEGOTIATOR: { iconName: 'tab-feed' },
-      DECODER:    { iconName: 'scan' }
+      DECODER: { iconName: 'scan' }
     }[myRole.roleCode] || { iconName: 'star' };
     const roleScope = this.data.activityId || this.data.topicId || '';
     const key = this._roleSeenKey(roleScope);

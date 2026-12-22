@@ -142,6 +142,7 @@ function methods() {
       const node = (this.data.nodes || []).find((n) => String(n.nodeId) === String(ds.nodeid));
       if (!node) return;
       const entry = (this.data.chapterParas || []).find((p) => p.kind === 'game' && String(p.nodeId) === String(node.nodeId));
+      if (this.data.carol) return this.openSheet(node);   // 12-21 热修:圣诞树站卡(有坐标)点卡 / 我已到达 = 地图同一张到站半屏(300–500m + 我已到达照旧)
       if (!entry || !this._isStoryGame(node) || node.done || /拍/.test(kitTypeLabel(node))) { this.startStoryGame(e); return; }   // camera-r7b:拍照站不弹开始卡
       const place = (this.data.nodes || []).find((n) => String(n.nodeId) === String(node.placeNodeId)) || null;
       // 外壳(2026-11-21):弹窗抬头写「第N站」(路线全程站序,与地点卡角标同号)+ 章名小字;站名 / 玩法名只在大标题写一次;

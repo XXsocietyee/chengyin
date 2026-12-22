@@ -15,3 +15,11 @@ test('圣诞颂歌:章在未完成的树站截断时,故事流末尾留那一站
   assert.match(wxml, /<view wx:elif="\{\{item\.kind === 'game'\}\}" class="chfull__game-cue"[^>]*catchtap="openKitStart"/, '站卡点一下走到站流程')
   assert.match(wxml, /<xmas-stop wx:if="\{\{wfxKind === 'xmas' && xmasStops\[item\.nodeId\]\}\}"/, '行内画圣诞站卡')
 })
+
+test('圣诞颂歌:点树站卡 /「我已到达」走地图同一张到站半屏(openSheet),不进 startStoryGame(有坐标的站在那里直接 return)', () => {
+  const pops = read('pages/play/utils/play-stage-pops.js')
+  const i = pops.indexOf('if (this.data.carol) return this.openSheet(node);')
+  const j = pops.indexOf("if (!entry || !this._isStoryGame(node) || node.done || /拍/.test(kitTypeLabel(node))) { this.startStoryGame(e); return; }")
+  assert.ok(i > 0 && j > i, '圣诞颂歌先分流到 openSheet,再轮到故事玩法入口')
+  assert.match(read('pages/play/index.js'), /startStoryGame\(e\) \{[\s\S]{0,400}if \(!entry \|\| !this\._isStoryGame\(node\) \|\| node\.done\) return;/, '故事玩法入口对有坐标的站照旧 return(所以树站不能走它)')
+})
