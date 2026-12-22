@@ -7,7 +7,7 @@
 
 | 序 | 文件 | 车道 | 内容 | 注意 |
 |---|---|---|---|---|
-| 1 | `chengyinhub-admin/sql/migration_20261222_l28_ums_member_phone_index.sql` | L28 | `ums_member` 手机号索引 | 低峰执行 |
+| 1 | `chengyinhub-admin/sql/migration_20261222_l28_ums_member_phone_index.sql` | L28 | `ums_member` 手机号索引 | 低峰执行;要排在 7e 前面 |
 | 2 | `chengyinhub-admin/sql/migration_20261222_l28_play_attempt_member_index.sql` | L28 | `play_attempt_log` 按会员查询索引 | 低峰执行 |
 | 3 | `chengyinhub-admin/sql/migration_20261222_play_stuck_monitor_indexes.sql` | L04 | 卡住巡检用的三条索引 | 低峰执行;第 8 步的前置断言会查它们 |
 | 3a | `chengyinhub-admin/sql/migration_20261222_follow_peer_index.sql` | master 关注列表 | `ums_member_follow` 加索引 `idx_follow_peer`(被关注者 + 关注者),粉丝列表不再每次走完整条索引 | 低峰执行;先跑下面的只读预检。新 jar 没有它也能用,只是关注越多越慢。回滚写在文件头 |
@@ -18,6 +18,8 @@
 | 7a | `chengyinhub-admin/sql/migration_20261219_apple_token.sql` | L30 | 建表 `ums_member_apple_token`(加密保存 Apple 登录令牌,注销后撤销);登记 `apple.login.nonce.mode` = `shadow` | 旧 jar 不读这张表。这份原来漏列,2026-12-22 补上 |
 | 7b | `chengyinhub-admin/sql/migration_20261222_account_media_erasure.sql` | #465 | 建表 `account_media_erasure`(待删照片文件的队列);登记开关 `account.media.erasure.enabled` = `false` | **必须先于新 jar**:没有这张表时注销照常完成,但照片地址不排队,之后再也找不到这些文件。开关由业主另行决定,打开后删掉的文件不能恢复 |
 | 7c | `chengyinhub-admin/sql/migration_20261219_support_tickets.sql` | master #438 | 登记开关 `feature.flag.supportTickets` = `false`(App「我的工单」只读列表与详情),只有一行配置,无表结构改动 | 与新 jar 无先后关系:没有这一行也按关闭处理;跑了只是让业主能在后台打开。重跑不会改掉业主已调的值。回滚:`DELETE FROM sys_config WHERE config_key = 'feature.flag.supportTickets';`,以后要重新执行,还要先删 `cy_migration_history` 里 `20261219_support_tickets` 那一行 |
+| **7d** | `chengyinhub-admin/sql/migration_20261222_apple_pass.sql` | master #505 | **必须先于新 jar。** 通行证支持 Apple 内购:三张新表,`platform_pass_order` 加 7 列、1 个唯一索引、换两条约束 | 不跑就上新 jar:通行证订单查询全部报错,**每一次账号注销也会失败**。先跑下面的只读预检;低峰执行,换约束时订单表会短暂不能写。旧 jar 在新结构上照常工作。售卖开关 `PLATFORM_PASS_APPLE_ENABLED` 默认关 |
+| 7e | `chengyinhub-admin/sql/migration_20261222_account_link.sql` | master #455 | 账号合并审计表 `account_link_audit`;手机号索引(第 1 步已建则跳过) | **第 1 步先跑**:那份写明了在线建索引,建不成会直接报错,这份没写。开关关闭时新旧 jar 都不读这张表。回滚:先关开关,表保留、禁止删;文件头写的「删手机号索引」**不要做**,它就是第 1 步那条 |
 
 第 3a 步的只读预检(看行数和现有索引;应能看到 `uk_member_follow_pair`,没有的话先停下核对,「我关注的」列表靠它):
 
@@ -27,6 +29,38 @@ SELECT index_name, non_unique, is_visible, GROUP_CONCAT(column_name ORDER BY seq
 FROM information_schema.STATISTICS
 WHERE table_schema = DATABASE() AND table_name = 'ums_member_follow'
 GROUP BY index_name, non_unique, is_visible;
+```
+
+第 7d 步的只读预检:
+
+```sql
+-- 应为 5;少于 5 说明通行证的两份前置(20261110_platform_pass、20261113_platform_pass_hardening)没跑全,先补,不要跑 7d
+SELECT COUNT(*) AS pass_tables FROM information_schema.TABLES WHERE table_schema = DATABASE()
+  AND table_name IN ('platform_pass_plan', 'platform_pass_order', 'platform_pass_membership', 'platform_pass_claim', 'platform_pass_member_lock');
+-- 应为 16
+SELECT COUNT(*) AS hardening_columns FROM information_schema.COLUMNS WHERE table_schema = DATABASE() AND table_name = 'platform_pass_order'
+  AND column_name IN ('xpay_product_id', 'xpay_offer_id', 'delivery_status', 'delivery_attempts', 'delivery_next_time', 'coverage_snapshot',
+    'refund_terms_ref', 'refund_amount_fen', 'refund_source', 'review_status', 'review_apply_reason', 'review_usage_facts', 'review_handler',
+    'review_decision', 'review_time', 'review_channel_receipt');
+-- 决定停写多久:测试库 1 万行整份 0.4 秒,30 万行整份约 6 秒(其中两次各约 3.5 秒不能写,能读)
+SELECT COUNT(*) AS pass_orders FROM platform_pass_order;
+```
+
+前置没跑就跑 7d,会建好三张新表后报错停下,台账留 `UNKNOWN`,要人工核对那一行才能重跑。
+
+**7d 的回滚:** 退回旧 jar 时结构留着不动就行。只有旧 jar 在跑、而且下面第一句是 0 时,才可以拆(有 Apple 订单后禁止拆,那是付款凭据):
+
+```sql
+SELECT COUNT(*) AS must_be_zero FROM platform_pass_order WHERE channel = 'APPLE';
+ALTER TABLE platform_pass_order
+  DROP CHECK ck_platform_pass_order_price, DROP CHECK ck_platform_pass_order_channel,
+  ADD CONSTRAINT ck_platform_pass_order_channel CHECK (channel IN ('JSAPI', 'XPAY')),
+  ADD CONSTRAINT ck_platform_pass_order_price CHECK (price_fen > 0),
+  DROP INDEX uk_platform_pass_order_apple_tx,
+  DROP COLUMN apple_transaction_id, DROP COLUMN apple_product_id, DROP COLUMN apple_price_milliunits, DROP COLUMN apple_currency,
+  DROP COLUMN apple_storefront, DROP COLUMN apple_environment, DROP COLUMN is_test;
+DROP TABLE platform_pass_apple_account, platform_pass_apple_transaction, platform_pass_apple_notification;
+DELETE FROM cy_migration_history WHERE migration_id = '20261222_apple_pass';
 ```
 
 现在的线上 jar 就能跑、与上面各步无先后关系的两份(L10 / L11 内容,业主 2026-12-22 批准;细节见第 5 节):
@@ -88,6 +122,8 @@ GROUP BY index_name, non_unique, is_visible;
 |---|---|---|
 | `sql/draft_20261222_r17_branch_choice_lint_on.sql` | L11 | 发布时拦「选什么都一样」的分支;打开前先把现有路线各预发布一次 |
 | `sql/draft_20261222_author_clear_gate_switch.sql` | L16 | 首次发布前作者须自己通关;会拦住现在能发布的草稿。文件随 L16 合入 |
+
+**账号关联开关 `chengyin.account-link.enabled`(jar 配置,默认 `false`)最后才开:** 第 1、7d、7e 步 → 新 jar 健康 → 业主决定后再开。7d 也是前提:确认合并时会改 `platform_pass_apple_account`,没有这张表合并会报错。
 
 ## 4. 不要执行
 
