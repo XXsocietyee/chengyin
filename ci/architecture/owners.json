@@ -2503,6 +2503,32 @@
         "members": ["com.chengyinhub.business.creator.mapper.CreatorTemplateLineageMapper"],
         "forbidden_backrefs": ["com.chengyinhub.business.creator.CreatorTemplateService"],
         "allowed_consumers": ["com.chengyinhub.business.creator.CreatorTemplateService"]
+      },
+      {
+        "id": "IMX_DM_POLICY",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.IImSendPolicyService", "com.chengyinhub.business.service.impl.ImSendPolicyServiceImpl"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiImController"]
+      },
+      {
+        "id": "IMX_DM_REQUEST_STORAGE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.ImDmRequestMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.IImSendPolicyService", "com.chengyinhub.business.service.impl.ImSendPolicyServiceImpl"],
+        "allowed_consumers": ["com.chengyinhub.business.service.impl.ImSendPolicyServiceImpl"]
+      },
+      {
+        "id": "IMX_GROUP_EXTRAS",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.IImGroupExtrasService", "com.chengyinhub.business.service.impl.ImGroupExtrasServiceImpl"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiImController"]
+      },
+      {
+        "id": "IMX_GROUP_EXTRAS_STORAGE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.ImGroupExtrasMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.ImGroupExtrasServiceImpl", "com.chengyinhub.business.service.impl.ImSendPolicyServiceImpl", "com.chengyinhub.business.service.support.ImGroupAdminPolicy", "com.chengyinhub.business.service.impl.ImServiceImpl"],
+        "allowed_consumers": ["com.chengyinhub.business.service.impl.ImGroupExtrasServiceImpl", "com.chengyinhub.business.service.impl.ImSendPolicyServiceImpl", "com.chengyinhub.business.service.support.ImGroupAdminPolicy", "com.chengyinhub.business.service.impl.ImServiceImpl"]
       }
     ],
     "allowed_directions": [
@@ -3076,7 +3102,10 @@
       ["PL_APP_DIAGNOSTICS_API", "PL_APP_DIAGNOSTICS"],
       ["PL_APP_DIAGNOSTICS", "PL_APP_DIAGNOSTICS_STORAGE"],
       ["CT_CREATOR_TEMPLATE", "CT_CREATOR_TEMPLATE_LINEAGE_STORAGE"],
-      ["CT_CREATOR_TEMPLATE", "Q_TOPIC_REVISION"]
+      ["CT_CREATOR_TEMPLATE", "Q_TOPIC_REVISION"],
+      ["IMX_DM_POLICY", "IMX_DM_REQUEST_STORAGE"],
+      ["IMX_DM_POLICY", "IMX_GROUP_EXTRAS_STORAGE"],
+      ["IMX_GROUP_EXTRAS", "IMX_GROUP_EXTRAS_STORAGE"]
     ],
     "exact_directions": [
       {

@@ -2125,15 +2125,29 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
                           ("CT_CREATOR_TEMPLATE", "CT_CREATOR_TEMPLATE_LINEAGE_STORAGE"),
                           ("CT_CREATOR_TEMPLATE", "Q_TOPIC_REVISION")},
                          {tuple(e) for e in now["allowed_directions"] if any(n.startswith(("BM_", "BP_", "BC_", "PL_", "CT_")) for n in e)})
+        # 2026-12-22 IM 私信闸与群聊扩展(业主 2026-12-19 决定 #46/#47,PR #445):4 个职责精确登记 6 个类型;
+        # 前向边取自 #445 源码 import:私信闸 → 请求存储、→ 群扩展存储(慢速模式);群扩展服务 → 群扩展存储。
+        # 群扩展存储另由 ImGroupAdminPolicy(@Component,群管理员 SQL)与 ImServiceImpl(变更流水位)只读消费。
+        imx = [o for o in now["owners"] if o["id"].startswith("IMX_")]
+        self.assertEqual(["IMX_DM_POLICY", "IMX_DM_REQUEST_STORAGE", "IMX_GROUP_EXTRAS", "IMX_GROUP_EXTRAS_STORAGE"],
+                         [o["id"] for o in imx])
+        self.assertEqual([2, 1, 2, 1], [len(o["members"]) for o in imx])
+        self.assertEqual(["chengyinhub-system"] * 4, [o["module"] for o in imx])
+        self.assertTrue(all(o["forbidden_backrefs"] for o in imx))
+        self.assertEqual(["IMX_DM_REQUEST_STORAGE", "IMX_GROUP_EXTRAS_STORAGE"], [o["id"] for o in imx if "allowed_consumers" in o])
+        self.assertTrue(all(set(o["allowed_consumers"]) <= set(o["forbidden_backrefs"]) for o in imx if "allowed_consumers" in o))
+        self.assertEqual({("IMX_DM_POLICY", "IMX_DM_REQUEST_STORAGE"), ("IMX_DM_POLICY", "IMX_GROUP_EXTRAS_STORAGE"),
+                          ("IMX_GROUP_EXTRAS", "IMX_GROUP_EXTRAS_STORAGE")},
+                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("IMX_") for n in e)})
         # 12-01: the fa8a9d00 anchor already contains every later group, so apply the
         # same "pre-dbd12 owners/directions" filter to both sides instead of only `now`.
         def pre_owners(owners):
-            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "BM_", "BP_", "BC_", "PL_", "CT_"))
+            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "BM_", "BP_", "BC_", "PL_", "CT_", "IMX_"))
                     and o["id"] not in l8_owners and o["id"] not in r9_owners
                     and o["id"] not in r28_owners and o["id"] not in entitlement_owners]
         def pre_directions(directions):
             return [e for e in directions
-                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "BM_", "BP_", "BC_", "PL_", "CT_")) for n in e) and tuple(e) not in self.original_intent_edges
+                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "BM_", "BP_", "BC_", "PL_", "CT_", "IMX_")) for n in e) and tuple(e) not in self.original_intent_edges
                     and tuple(e) not in l8_edges and not any(n in r28_owners or n in entitlement_owners for n in e)]
         self.assertTrue(pre_owners(old["owners"]) and pre_directions(old["allowed_directions"]))
         self.assertEqual(pre_owners(old["owners"]), pre_owners(now["owners"]))
