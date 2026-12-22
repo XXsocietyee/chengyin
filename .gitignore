@@ -155,3 +155,6 @@ __pycache__/
 /chengyinhub-xcx/project.private.config.json
 /.scratch/
 /out/
+
+# L28 load-test run output (ci/load/run-local.sh)
+ci/load/results/

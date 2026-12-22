@@ -27,7 +27,7 @@ public class PlayerNodeProgressServiceImpl implements IPlayerNodeProgressService
 
     private void instance(PlayerNodeProgress p) {
         if (p.getPlayInstanceId() != null || p.getMemberId() == null || p.getTopicId() == null || p.getActivityId() == null) return;
-        com.chengyinhub.business.domain.TopicRouteSession current = routeSessions == null ? null : routeSessions.selectCurrentByOwner(p.getActivityId(),p.getTopicId(),p.getMemberId());
+        com.chengyinhub.business.domain.TopicRouteSession current = routeSessions == null ? null : routeSessions.selectCurrentIdentityByOwner(p.getActivityId(),p.getTopicId(),p.getMemberId());
         p.setPlayInstanceId(current == null ? "default" : current.getPlayInstanceId());
     }
 

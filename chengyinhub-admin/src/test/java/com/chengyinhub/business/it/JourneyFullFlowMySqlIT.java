@@ -926,6 +926,8 @@ class JourneyFullFlowMySqlIT {
         public int countRuns(Long activityId,Long topicId,Long memberId) {return real.countRuns(activityId,topicId,memberId);}
         public TopicRouteSession selectCurrentByOwner(Long activityId, Long topicId, Long memberId) { return real.selectCurrentByOwner(activityId,topicId,memberId); }
         @Override
+        public TopicRouteSession selectCurrentIdentityByOwner(Long activityId, Long topicId, Long memberId) { return real.selectCurrentIdentityByOwner(activityId,topicId,memberId); }
+        @Override
         public List<TopicRouteSession> selectHistoryPage(Long memberId,Long topicId,Long beforeSessionId,int limit) {return real.selectHistoryPage(memberId,topicId,beforeSessionId,limit);}
         public List<String> selectEndingResults(Long memberId,Long topicId) {return real.selectEndingResults(memberId,topicId);}
         public List<TopicRouteSession> selectHistory(Long memberId, Long topicId) { return real.selectHistory(memberId,topicId); }

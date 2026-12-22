@@ -32,7 +32,7 @@ class ShopDayProofServiceTest {
         ReflectionTestUtils.setField(owner, "playerNodeProgressMapper", mapper);
         routeSessions = mock(TopicRouteSessionMapper.class);
         // 原用例是无route session的default局；实例解析使用真实owner，不mock服务成功。
-        when(routeSessions.selectCurrentByOwner(any(), any(), any())).thenReturn(null);
+        when(routeSessions.selectCurrentIdentityByOwner(any(), any(), any())).thenReturn(null);
         ReflectionTestUtils.setField(owner, "routeSessions", routeSessions);
         ReflectionTestUtils.setField(service, "playerNodeProgressService", owner);
     }
@@ -124,7 +124,7 @@ class ShopDayProofServiceTest {
         TopicRouteSession later = new TopicRouteSession(); later.setPlayInstanceId("replay:new");
         java.util.concurrent.atomic.AtomicReference<TopicRouteSession> current =
                 new java.util.concurrent.atomic.AtomicReference<>(initial);
-        when(routeSessions.selectCurrentByOwner(11L, 7L, 9L)).thenAnswer(call -> current.get());
+        when(routeSessions.selectCurrentIdentityByOwner(11L, 7L, 9L)).thenAnswer(call -> current.get());
         when(mapper.selectPlayerNodeProgressList(any())).thenAnswer(call -> {
             current.set(later); // 入口解析后发生重玩切换，兄弟节点不得重新解析latest。
             return Collections.emptyList();
@@ -136,7 +136,7 @@ class ShopDayProofServiceTest {
 
         service.markArrived(9L, 11L, arrivalNode(31L));
 
-        verify(routeSessions, times(1)).selectCurrentByOwner(11L, 7L, 9L);
+        verify(routeSessions, times(1)).selectCurrentIdentityByOwner(11L, 7L, 9L);
         org.mockito.ArgumentCaptor<PlayerNodeProgress> reads = org.mockito.ArgumentCaptor.forClass(PlayerNodeProgress.class);
         verify(mapper, times(2)).selectPlayerNodeProgressList(reads.capture());
         org.mockito.ArgumentCaptor<PlayerNodeProgress> writes = org.mockito.ArgumentCaptor.forClass(PlayerNodeProgress.class);
@@ -156,7 +156,7 @@ class ShopDayProofServiceTest {
     void duplicateReadbackKeepsTheResolvedInstanceAndOriginalProof() {
         TopicRouteSession initial = new TopicRouteSession(); initial.setPlayInstanceId("replay:old");
         TopicRouteSession later = new TopicRouteSession(); later.setPlayInstanceId("replay:new");
-        when(routeSessions.selectCurrentByOwner(11L, 7L, 9L)).thenReturn(initial, later);
+        when(routeSessions.selectCurrentIdentityByOwner(11L, 7L, 9L)).thenReturn(initial, later);
         PlayerNodeProgress stored = new PlayerNodeProgress();
         stored.setPlayInstanceId("replay:old"); stored.setStatus(1);
         stored.setPicUrl("https://img/original.jpg"); stored.setCheckinTime(new java.util.Date(1234L));
@@ -165,7 +165,7 @@ class ShopDayProofServiceTest {
 
         assertSame(stored, service.markArrived(9L, 11L, arrivalNode(31L)));
 
-        verify(routeSessions, times(1)).selectCurrentByOwner(11L, 7L, 9L);
+        verify(routeSessions, times(1)).selectCurrentIdentityByOwner(11L, 7L, 9L);
         org.mockito.ArgumentCaptor<PlayerNodeProgress> reads = org.mockito.ArgumentCaptor.forClass(PlayerNodeProgress.class);
         verify(mapper, times(2)).selectPlayerNodeProgressList(reads.capture());
         for (PlayerNodeProgress row : reads.getAllValues()) {
@@ -186,7 +186,7 @@ class ShopDayProofServiceTest {
     @Test
     void anUnresolvedInstanceCannotFallBackToADefaultInsert() {
         TopicRouteSession invalid = new TopicRouteSession();
-        when(routeSessions.selectCurrentByOwner(11L, 7L, 9L)).thenReturn(invalid);
+        when(routeSessions.selectCurrentIdentityByOwner(11L, 7L, 9L)).thenReturn(invalid);
         when(mapper.selectPlayerNodeProgressList(any())).thenReturn(Collections.emptyList());
         assertThrows(IllegalStateException.class, () -> service.markArrived(9L, 11L, arrivalNode(31L)));
         verify(mapper, never()).insertPlayerNodeProgress(any());
