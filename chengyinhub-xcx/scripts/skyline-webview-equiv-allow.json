@@ -1213,5 +1213,23 @@
     "selector": ".gk-skin",
     "decl": "--cy-type-caption: calc(24rpx * var(--cy-type-scale, 1))",
     "reason": "review-1221 K-P2-5(业主 12-22「全部修」):台面(.gk-skin)内小字 token 22 → 24rpx,户外可读;只在玩法台面里覆盖,全站 token 不动,两种渲染同改"
+  },
+  {
+    "file": "pages/playkit/components/playkit-qa/index.wxss",
+    "selector": ".qa__fb",
+    "decl": "opacity: 1",
+    "reason": "review-1221 K-P1-1(业主 12-22「全部修」):问答判错那句不再淡出,淡出用的 opacity / transition / .qa__fb--fade 两种渲染一起删(无节点再挂 qa__fb--fade)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-qa/index.wxss",
+    "selector": ".qa__fb",
+    "decl": "transition: opacity .45s ease",
+    "reason": "review-1221 K-P1-1(业主 12-22「全部修」):问答判错那句不再淡出,淡出用的 opacity / transition / .qa__fb--fade 两种渲染一起删(无节点再挂 qa__fb--fade)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-qa/index.wxss",
+    "selector": ".qa__fb--fade",
+    "decl": "opacity: 0",
+    "reason": "review-1221 K-P1-1(业主 12-22「全部修」):问答判错那句不再淡出,淡出用的 opacity / transition / .qa__fb--fade 两种渲染一起删(无节点再挂 qa__fb--fade)"
   }
 ]
