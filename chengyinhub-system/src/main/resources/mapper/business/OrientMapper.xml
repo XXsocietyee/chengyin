@@ -304,4 +304,11 @@
             weather_block_until = #{weatherBlockUntil}, update_by = #{updateBy}, update_time = #{updateTime}
         where topic_id = #{topicId}
     </update>
+
+    <update id="scrubAttemptsByMember">
+        update orient_task_attempt
+        set pic_url = null, report_coord_sys = null, wgs84_lng = null, wgs84_lat = null, distance_m = null,
+            status = case when status = 0 then 2 else status end
+        where member_id = #{memberId}
+    </update>
 </mapper>

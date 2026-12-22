@@ -89,7 +89,7 @@ class AccountDeregistrationCompletionPersistenceTest {
                     + UUID.randomUUID().toString().replace("-", "") + ";MODE=MySQL;DB_CLOSE_DELAY=-1", "sa", "");
             db = new JdbcTemplate(source);
             db.execute("create table account_deregistration(id bigint primary key,member_id bigint,status varchar(20),apply_time datetime,execute_after datetime,cancel_time datetime,complete_time datetime,failure_reason varchar(255),create_time datetime,update_time datetime)");
-            db.execute("create table ums_member(id bigint primary key,del_flag int,phone varchar(30),password varchar(255),name varchar(255),wechat varchar(255),nickname varchar(255),avatar varchar(255),wx_open_id varchar(255),union_id varchar(255),apple_id varchar(255),mark varchar(255),case_pics varchar(255),case_introducton varchar(255),website varchar(255),work_address varchar(255),introduction varchar(255),deregister_status varchar(20),deregister_apply_time datetime,deregister_execute_after datetime,update_time datetime)");
+            db.execute("create table ums_member(id bigint primary key,del_flag int,phone varchar(30),password varchar(255),name varchar(255),wechat varchar(255),nickname varchar(255),avatar varchar(255),wx_open_id varchar(255),union_id varchar(255),apple_id varchar(255),app_open_id varchar(64),login_ip varchar(50),login_time datetime,area_id bigint,mark varchar(255),case_pics varchar(255),birthday datetime,sex tinyint default 0,hero_bg varchar(512),case_introducton varchar(255),website varchar(255),work_address varchar(255),introduction varchar(255),deregister_status varchar(20),deregister_apply_time datetime,deregister_execute_after datetime,update_time datetime)");
             db.execute("create table ums_member_address(id bigint primary key,member_id bigint)");
             db.execute("create table refund_application(member_id bigint,del_flag int,status int,payout_status int)");
             db.update("insert into account_deregistration(id,member_id,status,execute_after) values(9,1001,'PENDING',?)", new Date(0));
@@ -129,6 +129,7 @@ class AccountDeregistrationCompletionPersistenceTest {
             OmsOrderMapper orders = mock(OmsOrderMapper.class); when(orders.selectOmsOrderList(any())).thenReturn(Collections.emptyList());
             CmsRegistrationMapper registrations = mock(CmsRegistrationMapper.class); when(registrations.selectCmsRegistrationList(any())).thenReturn(Collections.emptyList());
             ReflectionTestUtils.setField(service, "deregistrationMapper", adapter);
+            ReflectionTestUtils.setField(service, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(adapter));
             ReflectionTestUtils.setField(service, "memberMapper", members);
             ReflectionTestUtils.setField(service, "merchantMapper", merchants);
             ReflectionTestUtils.setField(service, "clubMapper", clubs);
@@ -141,6 +142,8 @@ class AccountDeregistrationCompletionPersistenceTest {
             ReflectionTestUtils.setField(service, "appSessionRegistryService", sessions);
             ReflectionTestUtils.setField(service, "communityPostMapper", mock(CommunityPostMapper.class));
             ReflectionTestUtils.setField(service, "roamHangoutService", mock(IRoamHangoutService.class));
+            ReflectionTestUtils.setField(service, "footprintEraser", mock(com.chengyinhub.business.service.impl.AccountFootprintEraser.class));
+            ReflectionTestUtils.setField(service, "mediaErasure", mock(com.chengyinhub.business.service.impl.AccountMediaErasureService.class));
             ReflectionTestUtils.setField(service, "transactionManager", new DataSourceTransactionManager(source));
             ReflectionTestUtils.setField(service, "alarmService", alarm);
         }
