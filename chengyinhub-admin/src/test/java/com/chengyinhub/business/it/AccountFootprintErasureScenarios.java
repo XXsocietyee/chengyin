@@ -87,6 +87,7 @@ abstract class AccountFootprintErasureScenarios {
         VALUES.put("fund_action_preflight", Map.of("state", 0, "risk_level", "STATIC"));
         VALUES.put("game_task_submission", Map.of("evidence_json", "{\"text\":\"fixture\"}", "status", "APPROVED"));
         VALUES.put("roam_hangout", Map.of("status", 1));
+        VALUES.put("npc_asr_intent", Map.of("state", "RECEIVED")); // ck_npc_asr_state
     }
 
     final AtomicLong sequence = new AtomicLong(10_000);
