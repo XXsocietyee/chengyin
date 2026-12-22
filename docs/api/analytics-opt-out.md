@@ -42,6 +42,22 @@ and a mini-program session gets `"enabled": true` with the same `changedAt` and 
 Answers with the same `data` as `/state`, after the change. Setting the same value again does not
 move `changedAt`. Limited to 20 calls per minute per member.
 
+**Turning it off also deletes what was worked out from earlier usage data**, in the same database
+transaction as the switch itself: the person's interest profile (`member_interest_profile`) and
+their personal recommendation scores (`recommendation_score_daily`). If either delete fails, the whole
+call fails with `ANALYTICS_PREFERENCE_UNAVAILABLE` and the switch stays as it was. Both are rebuilt by
+the daily job from new events after the person turns it back on. The stored events themselves
+(`biz_event_log`, `tms_browse_record`) are not deleted at that moment (see "Not covered").
+
+## Recommendations while usage data is off
+
+While the server may not use a person's usage data (they turned it off, or they are in an iPhone app
+session and never turned it on, or the switch cannot be read), **recommendations are not personal**:
+`/api/recommendation/list` answers with the general list that everyone gets (newest public topics or
+activities) and does not read that person's scores. The daily recommendation job also skips everyone
+whose switch is off. In the mini-program, a person who never chose still gets personal recommendations
+for now, because the mini-program default is "on".
+
 ### Errors
 
 Errors have `code` 500 and a machine-readable `errorCode`:
@@ -128,7 +144,8 @@ nothing for a guest to switch off on the server. The app must:
 |---|---|---|
 | `biz_event_log` (all events from `/api/analytics/events/batch`, incl. `client_perf`, funnel events like `checkout_open`, `pay_start`, and the client copies `signup_submit` / `payment_success`) | usage data, **dropped** | the app's observations of what a person looked at or tapped |
 | `tms_browse_record` (the server logs a member's view of an activity detail page) | usage data, **not written** | same switch and channel default, checked in `TmsBrowseRecordServiceImpl.recordMemberView`; the public view counts then simply do not include this member |
-| `member_interest_profile` (updated from stored events) | usage data, **not updated** | derived only from the dropped events |
+| `member_interest_profile` (updated from stored events) | usage data, **not updated; deleted when switched off** | derived only from usage events |
+| `recommendation_score_daily` (personal scores from the daily job) | usage data, **not read while off; deleted when switched off** | computed from `member_interest_profile` |
 | `biz_funnel_daily` (and the `v_qm_*` views proposed in draft PR #416) | usage data, **less input** | aggregated from `biz_event_log`; an opted-out member simply does not appear |
 | `cms_registration`, `oms_order`, `refund_application`, payment facts (`wx_pay_*`, `wx_verified_payment_fact`), tickets, points | needed to work, **kept** | orders, payments and refunds are the service itself; reports of real purchases read these, not the events |
 | `sys_logininfor`, `sys_oper_log`, `business_audit_event`, risk and abuse records | needed to work, **kept** | security and audit |
@@ -139,9 +156,12 @@ The client `payment_success` event is only a copy of a payment the server alread
 
 ## Account deletion
 
-`member_analytics_preference` is deleted in the same step that deletes the member's addresses and
-identity record (`AccountDeregistrationServiceImpl.eraseAccount`, so accounts merged into it are covered too). Tested in
-`AccountDeregistrationServiceImplTest` and in the real-MySQL `P0DeregistrationMySqlIT`.
+`member_analytics_preference` and `recommendation_score_daily` are deleted by `AccountFootprintEraser`
+(next to `member_interest_profile`, which it already deleted), so accounts merged into the deleted one
+are covered too. Before this PR nothing deleted `recommendation_score_daily` on account deletion. The
+one-off cleanup for already-deleted accounts (`_deploy_deregister_footprint_cleanup_20261222.sql`) has
+the same two steps. Tested in `AccountFootprintErasureTest` (H2) and `AccountFootprintErasureMySqlIT`
+(real MySQL, also checks that the cleanup script and the live deletion end the same).
 
 ## Storage
 
@@ -151,7 +171,7 @@ No row = the member never chose.
 
 ## Not covered
 
-- Events already stored before the member turned the switch off are not deleted. Retention clean-up
+- Events already stored before the member turned the switch off (`biz_event_log`, `tms_browse_record`) are not deleted; only the profile and scores derived from them are. Retention clean-up
   (`dataRetentionCleanupTask`) removes them on its normal schedule. Whether opt-out must also delete
   past events is a question for the lawyer.
 - The switch is not written to `consent_record`. If the lawyer wants a full history of changes
