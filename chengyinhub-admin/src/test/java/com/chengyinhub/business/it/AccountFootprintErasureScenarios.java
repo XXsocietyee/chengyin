@@ -70,6 +70,7 @@ abstract class AccountFootprintErasureScenarios {
         DELETED.put("club_event_share_link", "created_by_member_id");
         DELETED.put("club_event_photo", "member_id");
         DELETED.put("club_calendar_feed", "member_id");
+        DELETED.put("play_presence_choice", "member_id"); // 一起玩:是否让别人看到我的回答
 
         SCRUBBED.put("orient_task_attempt", List.of("pic_url", "report_coord_sys", "wgs84_lng", "wgs84_lat", "distance_m"));
         SCRUBBED.put("game_task_submission", List.of("evidence_json"));

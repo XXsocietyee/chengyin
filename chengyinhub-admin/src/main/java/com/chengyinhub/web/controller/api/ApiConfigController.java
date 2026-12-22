@@ -65,7 +65,7 @@ public class ApiConfigController extends BaseController {
             // 要重新启用某个开关,先接上判断点再加回来。
             "drops",              // 服务端 RewardDropServiceImpl 读
             "roamDemoPois",       // 小程序 utils/roam-demo-gate.js 读(开发版演示种子门)
-            "playTogether",       // 两端都读(PlayCrewService 建队/加入闸 + App 一起玩入口),默认关
+            "playTogether",       // 两端都读(PlayCrewService 建队/加入闸 + PlayTogetherFeatureGate 在场名单 + App 一起玩入口),默认关
             "finishNearbyRoute",  // 小程序 play/index.js 读
             "clubMembership",     // 两端都读(ClubMembershipFeatureGate + club 页)
             "merchantDeskProducts", // 两端都读(MerchantDeskSwitch 写入口 + 商家工作台商品与履约段),D2 默认关

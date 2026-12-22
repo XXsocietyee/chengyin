@@ -81,6 +81,7 @@ public class AccountFootprintEraser {
     @Autowired private ClubEventRsvpMapper clubEventMapper;
     @Autowired private ClubCalendarFeedMapper clubCalendarMapper;
     @Autowired private ClubLeadMapper clubLeadMapper;
+    @Autowired private PlayPresenceMapper playPresenceMapper;
 
     /** 必须在注销事务内调用。 */
     public void erase(Long memberId) {
@@ -140,6 +141,8 @@ public class AccountFootprintEraser {
         s.add(step(clubEventMapper::eraseShareLinksByMember, "club_event_share_link"));
         s.add(step(clubEventMapper::erasePhotosByMember, "club_event_photo"));
         s.add(step(clubCalendarMapper::eraseFeedsByMember, "club_calendar_feed"));
+        // 一起玩:本人对各游戏「是否让别人看到我」的回答(Redis 在场名单条目由注销服务另行摘除)
+        s.add(step(playPresenceMapper::deleteChoicesByMember, "play_presence_choice"));
         s.add(batch(routeSessionMapper::selectActionIdsByMember, routeSessionMapper::eraseActionsByIds,
                 "topic_route_action", "topic_route_session"));
         // 自玩进度要先查报名/席位/礼物/队伍才知道是否只属于本人;任一依据表不在就不删,只走下面的清坐标
