@@ -100,7 +100,7 @@ class CompiledControlSourceTest(unittest.TestCase):
         self.assertIn(b"public interface", controls.LEAF_SOURCES["architecture.leafcontrol.EmptyInterface"])
 
     def test_exact_clean_verifier_matches_both_workflow_callers_and_loads_once(self):
-        expected = "bf2c50fa27069b5adf1e4b81055fe00ce3da6c35"
+        expected = "9850b48ba6be282ea157ea0e0bd3590e45d177b7"
         self.assertEqual(expected, controls.VERIFIER)
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
         self.assertEqual([expected, expected], re.findall(r"(?m)^\s+ref: ([0-9a-f]{40})$", workflow))

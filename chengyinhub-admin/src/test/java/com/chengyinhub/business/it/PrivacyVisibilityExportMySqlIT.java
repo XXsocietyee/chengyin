@@ -483,6 +483,7 @@ class PrivacyVisibilityExportMySqlIT {
             return member;
         });
         ReflectionTestUtils.setField(target, "deregistrationMapper", sql.getMapper(AccountDeregistrationMapper.class));
+        ReflectionTestUtils.setField(target, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(sql.getMapper(AccountDeregistrationMapper.class)));
         ReflectionTestUtils.setField(target, "memberMapper", members);
         ReflectionTestUtils.setField(target, "clubMapper", mock(ClubMapper.class));
         ReflectionTestUtils.setField(target, "merchantMapper", mock(MmsMerchantMapper.class));

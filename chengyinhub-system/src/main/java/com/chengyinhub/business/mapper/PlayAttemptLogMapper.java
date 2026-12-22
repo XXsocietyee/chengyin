@@ -31,4 +31,10 @@ public interface PlayAttemptLogMapper {
 
     List<PlayAttemptLog> selectPreferenceResults(@Param("memberId") Long memberId,
                                                  @Param("topicId") Long topicId);
+
+    /** 注销:本人的节点作答记录。先无锁取主键(该表没有会员索引,直接按会员改会锁全表)。 */
+    List<Long> selectIdsByMember(@Param("memberId") Long memberId);
+
+    /** 按主键处理 selectIdsByMember 取到的行。 */
+    int eraseByIds(@Param("ids") List<Long> ids);
 }

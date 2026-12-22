@@ -2,6 +2,7 @@ package com.chengyinhub.business.service;
 
 import com.chengyinhub.business.it.MybatisItDatabase;
 import com.chengyinhub.business.mapper.CommunityPostMapper;
+import com.chengyinhub.business.service.impl.AccountMediaErasureService;
 import com.chengyinhub.business.service.impl.CommunityPostServiceImpl;
 import com.chengyinhub.business.service.support.CommunityPostLifecyclePolicy;
 import org.junit.jupiter.api.AfterAll;
@@ -16,6 +17,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
 import org.springframework.transaction.interceptor.TransactionInterceptor;
 
@@ -29,6 +31,10 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.when;
 
 /**
  * 广场每分钟维护轮次：真实 mapper XML + 仓库里的真实 DDL + 默认 JDBC 参数(不带 tinyInt1isBit) + 真实事务。
@@ -42,6 +48,8 @@ class CommunityMaintenanceRoundMySqlIT {
             "community_post_outbox", "community_notification", "community_notification_preference",
             "community_notification_actor", "community_member_mute", "community_search_document", "community_erasure_job");
     private JdbcTemplate jdbc;
+    /** 默认答 false = 当前库还没有删除队列表。排队本身由 AccountMediaErasureMySqlIT 用真表验证。 */
+    private final AccountMediaErasureService mediaErasure = mock(AccountMediaErasureService.class);
     private CommunityPostServiceImpl service;
     private String database;
 
@@ -71,6 +79,7 @@ class CommunityMaintenanceRoundMySqlIT {
         CommunityPostServiceImpl target = new CommunityPostServiceImpl(mapper, new CommunityPostLifecyclePolicy(),
                 null, null, null, null);
         target.setTransactionManager(transactions);
+        ReflectionTestUtils.setField(target, "mediaErasure", mediaErasure);
         ProxyFactory proxy = new ProxyFactory(target);
         proxy.setProxyTargetClass(true);
         proxy.addAdvice(new TransactionInterceptor(transactions, new AnnotationTransactionAttributeSource()));
@@ -79,6 +88,7 @@ class CommunityMaintenanceRoundMySqlIT {
 
     @BeforeEach
     void clear() {
+        reset(mediaErasure);
         for (int i = TABLES.size() - 1; i >= 0; i--) jdbc.update("DELETE FROM " + TABLES.get(i));
         jdbc.update("DELETE FROM ums_member");
         jdbc.update("INSERT INTO community_guideline_version(id,version_code,title,summary,content_json,status,create_time,update_time)"
@@ -117,14 +127,14 @@ class CommunityMaintenanceRoundMySqlIT {
         assertEquals("DONE", state("community_erasure_job", 11));
         assertEquals("VISIBLE", jdbc.queryForObject(
                 "SELECT visibility_state FROM community_search_document WHERE document_id=1", String.class));
-        // 删帖：搜索与通知清掉；到期文件原样保留，明天再看
+        // 删帖：搜索与通知清掉；没有删除队列时到期文件原样保留，半小时后再看
         assertEquals("RETRY", state("community_erasure_job", 12));
         Map<String, Object> waiting = jdbc.queryForMap(
                 "SELECT last_error_code,next_attempt_at FROM community_erasure_job WHERE id=12");
-        assertEquals("FILES_WAIT_FOR_ERASURE_QUEUE", waiting.get("last_error_code"));
+        assertEquals("MEDIA_QUEUE_MISSING", waiting.get("last_error_code"));
         assertEquals(Integer.valueOf(1), jdbc.queryForObject(
                 "SELECT COUNT(*) FROM community_erasure_job WHERE id=12 AND next_attempt_at>?", Integer.class,
-                new Date(System.currentTimeMillis() + DAY - 3600_000L)));
+                new Date(System.currentTimeMillis() + 25 * 60_000L)));
         assertEquals(Integer.valueOf(1), jdbc.queryForObject("SELECT COUNT(*) FROM community_post_media "
                 + "WHERE id=21 AND object_key='upload/it-21.jpg' AND retention_state='ORPHANED'", Integer.class));
         assertEquals(Integer.valueOf(0), count("community_search_document WHERE document_id=2"));
@@ -135,6 +145,14 @@ class CommunityMaintenanceRoundMySqlIT {
         // 通知照常送达
         assertEquals("DONE", state("community_post_outbox", 41));
         assertEquals(Integer.valueOf(1), count("community_notification WHERE recipient_member_id=9"));
+
+        // 队列到位后：文件交出去，行才匿名化，编排完成
+        when(mediaErasure.collectPostMedia(anyList())).thenReturn(true);
+        jdbc.update("UPDATE community_erasure_job SET next_attempt_at=? WHERE id=12", ago(1));
+        assertEquals(Integer.valueOf(1), service.runMaintenance(20).get("erasures"));
+        assertEquals("DONE", state("community_erasure_job", 12));
+        assertEquals(Integer.valueOf(1), count("community_post_media WHERE id=21 AND retention_state='DELETED'"
+                + " AND object_key='deleted://21' AND owner_member_id=0"));
     }
 
     @Test

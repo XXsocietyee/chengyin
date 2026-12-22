@@ -85,6 +85,9 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
     private PlatformTransactionManager transactionManager;
     /** 申诉处理时限：与举报首响 SLA 同口径，标准 24 小时；紧急原因(CommunityReportPolicy)15 分钟。 */
     private static final long APPEAL_STANDARD_DUE_MINUTES = 24 * 60L;
+    private Supplier<Date> maintenanceClock = Date::new;
+    @Autowired
+    private AccountMediaErasureService mediaErasure;
 
     public CommunityPostServiceImpl(CommunityPostMapper mapper, CommunityPostLifecyclePolicy policy,
                                     IContentSafetyGate safetyGate, IAuditTaskService auditTaskService,
@@ -1562,7 +1565,7 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
     public Map<String, Integer> runMaintenance(Integer requestedLimit) {
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
         int limit = boundedLimit(requestedLimit);
-        Date now = new Date();
+        Date now = maintenanceClock.get();
         int failureCount = 0;
         int enforcementCount = 0;
         for (Long postId : mapper.selectEnforcementBoundaryPostIds(now, limit)) {
@@ -1697,14 +1700,17 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
         mapper.deletePostNotificationActors(postId);
         mapper.deletePostNotifications(postId);
         Date deleteAfter = mapper.selectNextMediaDeleteAfter(postId);
-        if (deleteAfter != null) {
-            // 到期文件暂不在这里删除：这条路径没有开关，也不核对上传者与社区以外的引用，而积压从未清过。
-            // 行保持 RETRY、文件与 community_post_media 行原样保留，等注销照片的安全删除队列接手。
-            boolean waiting = deleteAfter.after(now);
-            mapper.retryErasureJob(id, "RETRY", waiting ? "MEDIA_RETENTION_WINDOW" : "FILES_WAIT_FOR_ERASURE_QUEUE",
-                    waiting ? deleteAfter : new Date(now.getTime() + 24L * 3600_000L), now);
+        if (deleteAfter != null && deleteAfter.after(now)) {
+            mapper.retryErasureJob(id, "RETRY", "MEDIA_RETENTION_WINDOW", deleteAfter, now);
             return false;
         }
+        // 这里只排队,不删文件:开关、归属证明和「别处还在用」都由 AccountMediaErasureService 判断
+        List<Map<String, Object>> due = mapper.selectDueMediaForErasure(postId, now);
+        if (!due.isEmpty() && !mediaErasure.collectPostMedia(due)) {
+            mapper.retryErasureJob(id, "RETRY", "MEDIA_QUEUE_MISSING", new Date(now.getTime() + 30L * 60_000L), now);
+            return false;
+        }
+        mapper.eraseDueMedia(postId, now);
         mapper.completeErasureJob(id, now);
         return true;
     }
