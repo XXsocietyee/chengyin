@@ -65,6 +65,7 @@ function loadGerenziliao(sync, storage) {
       if (req === './nickname-check.js') return require('../../pages/gerenziliao/nickname-check.js')
       if (req === './shared/utils/profile-review.js') return require('../../pages/gerenziliao/shared/utils/profile-review.js')
       if (req === '../../utils/identity-sync.js') return sync
+      if (req === './shared/utils/account-link.js') return require('../../pages/gerenziliao/shared/utils/account-link.js')
       throw new Error(`unexpected require: ${req}`)
     },
     wx: {

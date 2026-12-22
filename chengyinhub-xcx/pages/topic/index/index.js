@@ -2167,7 +2167,9 @@ Page({
       const wasBusy = !!(that._profileUi && that._profileUi.phoneBusy);
       that._phoneBinding = false;
       if (that._unloaded) return;
-      if (!r.ok) { if (wasBusy) that._renderCheckoutProfile({ phoneBusy: false }); toast(r.msg); return; }
+      if (!r.ok) { if (wasBusy) that._renderCheckoutProfile({ phoneBusy: false }); if (r.msg) toast(r.msg); return; }
+      // 换到了原账号:价格、优惠和已购状态都要按新身份重读,整页重开
+      if (r.switched) { wx.reLaunch({ url: '/pages/topic/index/index?id=' + ((that.data.info && that.data.info.id) || that.data.id) }); return; }
       that._profileFilledInSheet = true;
       that._fillCheckoutProfile(function () {
         that._renderCheckoutProfile({ phoneBusy: false, phoneAlert: false });

@@ -4,6 +4,7 @@
    空号保护:200 但取不出合法手机号仍算失败(c5e491e)。
    放在 pages/topic 分包内:只有结算层用,不占主包;资料页仍用自己的实现(其沙箱测试按白名单装依赖)。 */
 const { isValidMobile } = require('../../../utils/form-state.js');
+const { offerAccountLink } = require('../shared/utils/account-link.js');
 
 function boundPhoneFromResponse(res) {
   if (!res) return '';
@@ -18,7 +19,8 @@ function boundPhoneFromResponse(res) {
   return '';
 }
 
-/* detail = getPhoneNumber 事件的 e.detail;done({ ok, phone } | { ok: false, cancelled?, msg })。
+/* detail = getPhoneNumber 事件的 e.detail;done({ ok, phone, switched? } | { ok: false, cancelled?, msg })。
+   switched = 已换成原账号的登录,页面要重新打开。msg 为空 = 用户取消或已在弹框里说明,不再提示。
    未授权 / 无 code 时不发请求。返回 true 表示真的发出了绑定请求。 */
 function bindWxPhone(app, detail, done) {
   if (!detail || detail.errMsg !== 'getPhoneNumber:ok') { done({ ok: false, cancelled: true, msg: '您已取消授权' }); return false; }
@@ -34,6 +36,7 @@ function bindWxPhone(app, detail, done) {
         const phone = boundPhoneFromResponse(res);
         if (phone) { done({ ok: true, phone: phone }); return; }
       }
+      if (offerAccountLink(app, res, done)) return; // 号码已有账号:短信验证后合并
       done({ ok: false, msg: (res && res.msg) || '获取手机号失败' });
     },
     fail() { done({ ok: false, msg: '网络错误，请重试' }); },

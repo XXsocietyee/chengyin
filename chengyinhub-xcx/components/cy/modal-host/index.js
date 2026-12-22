@@ -35,6 +35,7 @@ Component({
     // editable 输入框上限:0 = 沿用微信默认 140;>0 时由调用方显式指定(如申请留言 200)
     maxlength: 0,
     inputValue: '',
+    inputType: 'text', // editable 单行框的键盘;验证码传 'number'
     // CU-C-56/58/M-49:确认前校验不通过时的原位提示。有值就说明面板**没关**,用户看得见自己错在哪
     inputError: '',
     // 可选:正文下放一颗 open-type="contact" 的客服按钮(原位打开客服会话,不跳新页)
@@ -77,6 +78,7 @@ Component({
         maxlength: Number(opts.maxlength) > 0 ? Number(opts.maxlength) : 0,
         // 2026-10-22:可选 value 预填(改已有内容,如俱乐部入会欢迎语);不传仍是空框,既有调用不变
         inputValue: opts.editable && typeof opts.value === 'string' ? opts.value : '',
+        inputType: opts.inputType || 'text',
         inputError: '',
       });
     },
