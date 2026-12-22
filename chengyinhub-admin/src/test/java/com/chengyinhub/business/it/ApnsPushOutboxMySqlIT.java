@@ -298,7 +298,7 @@ class ApnsPushOutboxMySqlIT
     @Test
     void expiredRowsAreDroppedNotSent()
     {
-        service.enqueueBeforeStart(5L, 11L, 9L, "城市漫游", new java.util.Date(System.currentTimeMillis() + 60_000), "外滩");
+        service.enqueueBeforeStart(5L, 2L, 11L, 9L, "城市漫游", "早鸟票", new java.util.Date(System.currentTimeMillis() + 60_000), "外滩");
         jdbc.update("update app_push_outbox set expires_at = utc_timestamp(3) - interval 1 second");
         assertTrue(new TransactionTemplate(tm).execute(s -> outbox.selectClaimable(10)).isEmpty(),
                 "开始后的出发提醒不能再被领取");
@@ -310,8 +310,8 @@ class ApnsPushOutboxMySqlIT
     void startReminderKeepsItsIdsStartAndPlaceForSendTime()
     {
         java.util.Date start = new java.util.Date(System.currentTimeMillis() + 3_600_000);
-        service.enqueueBeforeStart(6L, 12L, 9L, "城".repeat(80), start, "外滩观景台");
-        service.enqueueBeforeStart(7L, null, 9L, "主题票", start, null);
+        service.enqueueBeforeStart(6L, 2L, 12L, 9L, "城".repeat(80), "早鸟票", start, "外滩观景台");
+        service.enqueueBeforeStart(7L, 1L, 77L, 9L, "主题票", "早鸟票", start, null);
         List<AppPushOutbox> claimed = new TransactionTemplate(tm).execute(s -> {
             outbox.claim(outbox.selectClaimable(10), "t-start", 120);
             return outbox.selectClaimed("t-start");

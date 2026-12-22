@@ -125,7 +125,7 @@ HTTP headers sent to Apple: `apns-topic` = the stored `bundleId`, `apns-push-typ
 
 ### Reminder text (`BEFORE_START`)
 
-- Title: the event name (the ticket name the WeChat reminder already uses), at most 64 characters; longer names are cut and end with `…`.
+- Title: the event name — the sign-up's own `cms_registration.activity_title`; if that is blank, the activity's name (`cms_activity.name`, ticket `owner_type = 2`) or the topic's name (`cms_topic.name`, `owner_type = 1`); only then the ticket name (`oms_ticket.name`, e.g. `早鸟票`). At most 64 characters; longer names are cut and end with `…`. The WeChat template keeps its own wording.
 - Body: `今天 HH:mm 开始` or `明天 HH:mm 开始` (within the 24-hour window it is always one of the two), plus ` · <集合点名称>` when the ticket has a meeting place (`oms_ticket.meeting_point`, at most 30 characters, cut with `…`).
 - Worked out when the push is **sent**, not when it is queued, in Asia/Shanghai (`BeforeStartText.EVENT_ZONE`). A reminder queued at 23:50 and sent at 00:05 says `今天`, not `明天`.
 - Members who switched off event reminders get nothing. The WeChat subscribe-message template for the same reminder is unchanged.

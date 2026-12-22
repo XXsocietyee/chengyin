@@ -132,6 +132,12 @@
         where conversation_id = #{conversationId} and status in ('PENDING', 'DECLINED')
     </select>
 
+    <select id="selectEventTitle" resultType="java.lang.String">
+        select case when #{ownerType} = 2 then (select a.name from cms_activity a where a.id = #{ownerId})
+                    when #{ownerType} = 1 then (select t.name from cms_topic t where t.id = #{ownerId})
+               end
+    </select>
+
     <select id="selectPreference" resultType="java.util.HashMap" useCache="false" flushCache="true">
         select event_enabled as eventEnabled, order_enabled as orderEnabled, chat_enabled as chatEnabled
         from app_push_preference where member_id = #{memberId}

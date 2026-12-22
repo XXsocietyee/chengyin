@@ -74,7 +74,7 @@ class PushOutboxServiceTest
     void startReminderExpiresAtTheStartAndIsNotWrittenAfterIt()
     {
         Date start = new Date(System.currentTimeMillis() + 3_600_000);
-        service.enqueueBeforeStart(3L, 11L, 9L, "城市漫游", start, "外滩观景台");
+        service.enqueueBeforeStart(3L, 2L, 11L, 9L, "城市漫游", "早鸟票", start, "外滩观景台");
         ArgumentCaptor<Long> ttl = ArgumentCaptor.forClass(Long.class);
         ArgumentCaptor<AppPushOutbox> row = ArgumentCaptor.forClass(AppPushOutbox.class);
         verify(mapper).insertIgnore(row.capture(), ttl.capture());
@@ -89,8 +89,39 @@ class PushOutboxServiceTest
         assertEquals("外滩观景台", row.getValue().getPlaceName());
 
         reset(mapper);
-        service.enqueueBeforeStart(3L, 11L, 9L, "城市漫游", new Date(System.currentTimeMillis() - 1000), "外滩观景台");
+        service.enqueueBeforeStart(3L, 2L, 11L, 9L, "城市漫游", "早鸟票", new Date(System.currentTimeMillis() - 1000), "外滩观景台");
         verifyNoInteractions(mapper);
+    }
+
+    @Test
+    void startReminderTitleComesFromTheSignupThenTheEventThenTheTicket()
+    {
+        Date start = new Date(System.currentTimeMillis() + 3_600_000);
+        ArgumentCaptor<AppPushOutbox> row = ArgumentCaptor.forClass(AppPushOutbox.class);
+
+        service.enqueueBeforeStart(3L, 2L, 11L, 9L, "外滩夜行", "早鸟票", start, null);
+        verify(mapper).insertIgnore(row.capture(), anyLong());
+        assertEquals("外滩夜行", row.getValue().getTitle(), "报名单自己的活动名");
+        verify(mapper, never()).selectEventTitle(any(), any());
+
+        reset(mapper);
+        when(mapper.selectEventTitle(2L, 11L)).thenReturn("外滩夜行(活动)");
+        service.enqueueBeforeStart(3L, 2L, 11L, 9L, "  ", "早鸟票", start, null);
+        verify(mapper).insertIgnore(row.capture(), anyLong());
+        assertEquals("外滩夜行(活动)", row.getValue().getTitle(), "报名单没名字 → 活动名");
+        assertEquals(11L, row.getValue().getActivityId());
+
+        reset(mapper);
+        when(mapper.selectEventTitle(1L, 40L)).thenReturn("城市漫游(主题)");
+        service.enqueueBeforeStart(4L, 1L, 40L, 9L, null, "早鸟票", start, null);
+        verify(mapper).insertIgnore(row.capture(), anyLong());
+        assertEquals("城市漫游(主题)", row.getValue().getTitle(), "主题票 → 主题名");
+        assertNull(row.getValue().getActivityId(), "主题票没有活动 id");
+
+        reset(mapper);
+        service.enqueueBeforeStart(5L, 1L, 41L, 9L, null, "免费名额", start, null);
+        verify(mapper).insertIgnore(row.capture(), anyLong());
+        assertEquals("免费名额", row.getValue().getTitle(), "都没有时才用票名");
     }
 
     @Test

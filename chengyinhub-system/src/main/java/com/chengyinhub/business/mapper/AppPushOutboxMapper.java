@@ -56,6 +56,9 @@ public interface AppPushOutboxMapper
     /** ChatPushGate:该会话的私信消息请求处于 PENDING / DECLINED 的行数(>0 = 不推)。只能在表存在时调用。 */
     Integer countDmRequestNotAccepted(@Param("conversationId") Long conversationId);
 
+    /** 出发前提醒标题兜底:owner_type=2 取 cms_activity.name,owner_type=1 取 cms_topic.name。 */
+    String selectEventTitle(@Param("ownerType") Long ownerType, @Param("ownerId") Long ownerId);
+
     Map<String, Object> selectPreference(@Param("memberId") Long memberId);
 
     int upsertPreference(@Param("memberId") Long memberId, @Param("event") boolean event,

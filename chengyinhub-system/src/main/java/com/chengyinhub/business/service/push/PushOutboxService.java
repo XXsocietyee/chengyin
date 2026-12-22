@@ -89,13 +89,14 @@ public class PushOutboxService
     // ---- 业务事件(只写行) ----
 
     /**
-     * 出发前提醒:沿用 BeforeStartNotifyTask 的 24 小时窗口;开始时间一过就作废。
+     * 出发前提醒:同一 24 小时窗口;开始时间一过就作废。
      * 锁屏正文「今天/明天 HH:mm 开始 · 集合点」在发送时按活动时区现算(见 {@link BeforeStartText}),这里只存原料。
      *
-     * @param activityId 活动 id;主题票(没有活动)传 null,载荷里就不带这个键
+     * <p>标题取报名单自己的活动名;为空时取活动(owner_type=2)或主题(owner_type=1)的名称;再为空才用票名。
+     * 活动 id 只在活动票(owner_type=2)上有,主题票不带。
      */
-    public void enqueueBeforeStart(Long ticketId, Long activityId, Long memberId, String eventName,
-                                   java.util.Date startsAt, String meetingPoint)
+    public void enqueueBeforeStart(Long ticketId, Long ownerType, Long ownerId, Long memberId, String signupTitle,
+                                   String ticketName, java.util.Date startsAt, String meetingPoint)
     {
         long ttl = secondsUntil(startsAt);
         if (ticketId == null || ttl <= 0 || memberId == null || memberId <= 0) return;
@@ -105,15 +106,27 @@ public class PushOutboxService
             row.setMemberId(memberId);
             row.setPushType(TYPE_EVENT);
             row.setKind(KIND_BEFORE_START);
-            row.setTitle(BeforeStartText.title(eventName));
+            row.setTitle(BeforeStartText.title(startReminderTitle(signupTitle, ownerType, ownerId, ticketName)));
             row.setBody("");
             row.setPage(ORDER_PAGE);
-            row.setActivityId(activityId);
+            row.setActivityId(Long.valueOf(2L).equals(ownerType) ? ownerId : null);
             row.setTicketId(ticketId);
             row.setStartsAtMs(startsAt.getTime());
             row.setPlaceName(BeforeStartText.place(meetingPoint));
             mapper.insertIgnore(row, ttl);
         });
+    }
+
+    /** 报名单活动名 → 活动/主题名称 → 票名。票名(如「早鸟票」)只是最后的兜底。 */
+    String startReminderTitle(String signupTitle, Long ownerType, Long ownerId, String ticketName)
+    {
+        if (signupTitle != null && !signupTitle.isBlank()) return signupTitle;
+        if (ownerId != null && (Long.valueOf(1L).equals(ownerType) || Long.valueOf(2L).equals(ownerType)))
+        {
+            String event = mapper.selectEventTitle(ownerType, ownerId);
+            if (event != null && !event.isBlank()) return event;
+        }
+        return ticketName;
     }
 
     /** 候补/主持预约给到名额:截止时间一过就作废。title/content 与站内通知同一句;键 = 候补行 + 截止时刻。 */
