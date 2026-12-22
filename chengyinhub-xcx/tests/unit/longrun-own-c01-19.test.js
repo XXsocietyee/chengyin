@@ -12,6 +12,7 @@ function load() {
   const file = path.resolve(__dirname, '../../pages/play/index.js'); delete require.cache[file]; require(file);
   const page = Object.assign({}, definition, { data: { activityId: 9, topicId: 8, mode: 2, showFinish: true, nodes: [] },
     _loc: { latitude: 0, longitude: 0 }, setData(p, cb) { patches.push(p); Object.assign(this.data, p); if (cb) callbacks.push(cb); } });
+  page._completedTopicCache = { owner: page._boundPlayOwner(), ids: {} };
   return { page, requests, patches, callbacks, events, account: value => { member = value; }, cleanup: () => { analytics.track = original; } };
 }
 const response = { code: 200, data: { rows: [{ id: 8, cityCode: '310100' }, { id: 19, cityCode: '310100', selfPlayPrice: 29, name: 'fixture recommendation' }] } };

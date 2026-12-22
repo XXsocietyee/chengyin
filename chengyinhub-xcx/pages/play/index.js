@@ -10012,11 +10012,9 @@ Page({
       self_play: 1,
       pageNum: 1,
       pageSize: 100
-    }).then((response) => {
+    }).then((response) => this._completedTopicIds().then((completed) => [response, completed])).then(([response, completed]) => {
       if (!isCurrent()) return null;
       const rows = response && response.code == 200 && response.data && response.data.rows;
-      const cache = this._completedTopicCache;
-      const completed = cache && cache.owner === this._boundPlayOwner() ? cache.ids : null;
       const picked = finishRouteRecommendation.pickCandidate(Array.isArray(rows) ? rows : [], topicId, completed);
       const card = picked && Object.assign(picked, { source: finishRouteRecommendation.impressionSource({ activityId, topicId, runId: runSessionId }) });
       this.setData({ finishRouteRecommendation: card }, () => {
@@ -10028,6 +10026,17 @@ Page({
       });
       return card;
     });
+  },
+
+  /** 走过的主题 id:里程碑已经取过就复用,没有再问一次;问不到按没有记录处理。 */
+  _completedTopicIds() {
+    const cache = this._completedTopicCache;
+    if (cache && cache.owner === this._boundPlayOwner()) return Promise.resolve(cache.ids);
+    return req('/api/play/my-completed', 'POST', {}, undefined, true).then((res) => {
+      const ids = {};
+      (res && res.code == 200 && Array.isArray(res.data) ? res.data : []).forEach((it) => { if (it && it.topicId) ids[String(it.topicId)] = true; });
+      return ids;
+    }, () => ({}));
   },
 
   goFinishRouteRecommendation() {

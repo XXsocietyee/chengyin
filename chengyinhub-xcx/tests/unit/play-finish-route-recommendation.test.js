@@ -59,6 +59,7 @@ function loadPlayPage() {
       if (callback) callback()
     }
   })
+  page._completedTopicCache = { owner: page._boundPlayOwner(), ids: {} }
   return { page, requests }
 }
 
@@ -111,6 +112,21 @@ test('结算页关闭后到达的附近请求不会落卡或记录伪曝光', as
   } finally {
     analytics.track = originalTrack
   }
+})
+
+test('里程碑还没取到走过的路线时先问一次再推荐,走过的不推荐', async () => {
+  const { page, requests } = loadPlayPage()
+  page._completedTopicCache = null
+  const loading = page.loadFinishRouteRecommendation()
+  requests[0].success({ code: 200, data: { rows: [
+    { id: 100, cityCode: '310100' },
+    { id: 12, name: '走过的', cityCode: '310100', selfPlayPrice: 29 },
+    { id: 13, name: '没走过的', cityCode: '310100', selfPlayPrice: 29 },
+  ] } })
+  await new Promise(setImmediate)
+  assert.equal(requests[1].url, '/api/play/my-completed')
+  requests[1].success({ code: 200, data: [{ topicId: 12 }] })
+  assert.equal((await loading).id, 13)
 })
 
 test('可见结算页收到候选后只记录一次真实曝光', async () => {

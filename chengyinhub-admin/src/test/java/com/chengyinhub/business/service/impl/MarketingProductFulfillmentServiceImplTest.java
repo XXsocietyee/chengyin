@@ -1054,7 +1054,7 @@ class MarketingProductFulfillmentServiceImplTest {
     }
 
     private static void assertPurchaseWindow(CmsRegistration row) {
-        assertEquals(com.chengyinhub.business.util.RefundPolicyCode.PURCHASE_7D_UNSTARTED, row.getRefundPolicyCode());
+        assertEquals(com.chengyinhub.common.constant.RefundPolicyCode.PURCHASE_7D_UNSTARTED, row.getRefundPolicyCode());
         long left = row.getRefundDeadline().getTime() - System.currentTimeMillis();
         assertTrue(Math.abs(left - 7L * 86_400_000L) < 60_000L, "截止点 = 购买后 7 天");
     }

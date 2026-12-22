@@ -129,6 +129,28 @@ class ApiTopicInfoLookJsonDeliveryTest {
         ReflectionTestUtils.setField(controller, "playerNodeProgressService",
                 mock(com.chengyinhub.business.service.IPlayerNodeProgressService.class));
 
+        ReflectionTestUtils.setField(controller, "productRoleService", productRoles);
+        ReflectionTestUtils.setField(controller, "seatRecipientEligibility", seats);
         return controller.topicInfo(String.valueOf(TOPIC_ID));
+    }
+
+    private final com.chengyinhub.business.service.IProductRoleService productRoles =
+            mock(com.chengyinhub.business.service.IProductRoleService.class);
+    private final com.chengyinhub.business.service.IRegistrationSeatRecipientEligibility seats =
+            mock(com.chengyinhub.business.service.IRegistrationSeatRecipientEligibility.class);
+
+    /** 平台路线才下发 PLATFORM;有别人多人票席位的人按已购买看,不再向他卖同一条。 */
+    @Test
+    void topicInfo_marksPlatformRouteAndSharedSeatHolder() {
+        TopicInfoVO plain = (TopicInfoVO) topicInfo(topic(), mock(CmsTopicMapper.class)).get("data");
+        assertNull(plain.getContentPublisherType());
+        assertEquals(0, plain.getIsSignUp().intValue());
+
+        when(productRoles.isPlatformOwned(TOPIC_ID)).thenReturn(true);
+        when(seats.playFacts(VIEWER, 1L, TOPIC_ID)).thenReturn(Collections.singletonList(
+                mock(com.chengyinhub.business.domain.SeatRecipientFact.class)));
+        TopicInfoVO held = (TopicInfoVO) topicInfo(topic(), mock(CmsTopicMapper.class)).get("data");
+        assertEquals("PLATFORM", held.getContentPublisherType());
+        assertEquals(1, held.getIsSignUp().intValue());
     }
 }

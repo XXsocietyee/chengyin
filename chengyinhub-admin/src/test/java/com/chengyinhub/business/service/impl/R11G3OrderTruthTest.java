@@ -44,11 +44,11 @@ class R11G3OrderTruthTest {
         // OR-028:到期落在零点 = 最后能玩的是前一天,与小程序 passWindow 同一个日期
         assertEquals("12月4日", CmsRegistrationServiceImpl.selfPlayLastDayText(at("2026-12-05 00:00:00")));
         assertEquals("2月1日", CmsRegistrationServiceImpl.selfPlayLastDayText(at("2027-02-01 23:10:00")));
-        java.util.List<String> paid = CmsRegistrationServiceImpl.selfPlayQuoteTerms(at("2026-12-05 00:00:00"), true);
+        java.util.List<String> paid = CmsRegistrationServiceImpl.selfPlayQuoteTerms(new CmsTopic(), at("2026-12-05 00:00:00"), true);
         assertEquals("可玩至12月4日，购买后即可开玩", paid.get(0));
-        org.junit.jupiter.api.Assertions.assertTrue(paid.stream().anyMatch(t -> t.contains("退款")));
+        org.junit.jupiter.api.Assertions.assertTrue(paid.stream().anyMatch(t -> t.contains("7 天内未开始可全额退")));
         org.junit.jupiter.api.Assertions.assertTrue(CmsRegistrationServiceImpl.selfPlayQuoteTerms(
-                at("2026-12-05 00:00:00"), false).stream().noneMatch(t -> t.contains("退款")));
+                new CmsTopic(), at("2026-12-05 00:00:00"), false).stream().noneMatch(t -> t.contains("退")));
     }
 
     @Test
