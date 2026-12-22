@@ -101,6 +101,11 @@ public class ApiTopicController extends BaseController {
 
     @Autowired
     private ICmsTopicService cmsTopicService;
+    @Autowired(required = false)
+    private com.chengyinhub.business.platformpass.PlatformPassService platformPassService;
+    /** 与建单同一开关(RegistrationOrderCreateGateImpl)。默认关。 */
+    @org.springframework.beans.factory.annotation.Value("${self-play.contactless.enabled:false}")
+    private boolean contactlessStartEnabled;
     @Autowired
     private com.chengyinhub.business.service.IOrientTaskService orientTaskService;
     @Autowired(required = false)
@@ -2360,6 +2365,7 @@ public class ApiTopicController extends BaseController {
                     || !ownFulfillments.isEmpty();
             int unlockedChapterCount = hasFullStoryAccess ? totalChapterCount : 1;
             topicInfoVO.setTotalChapterCount(totalChapterCount);
+            applySelfPlayStart(topicInfoVO, cmsTopic, memberId, listOmsTicket, listCmsTopicChapter);
             topicInfoVO.setUnlockedChapterCount(unlockedChapterCount);
             topicInfoVO.setStoryLocked(unlockedChapterCount < totalChapterCount);
             List<TopicChapterVO> chapterVOList = new ArrayList<>();
@@ -2642,6 +2648,31 @@ public class ApiTopicController extends BaseController {
     /** 保留 Java 调用方与既有测试的 1 参入口；HTTP 入口使用上方带可选评价上限的签名。 */
     public AjaxResult topicInfo(String id) {
         return topicInfo(id, null, null, null);
+    }
+
+    /** 通行证与「不留联系方式开始」三个字段(docs/api/contactless-start.md)。至多一条查询;读不到通行证按没有处理,不拖垮详情页。 */
+    private void applySelfPlayStart(TopicInfoVO out, CmsTopic topic, Long memberId,
+                                    List<OmsTicket> tickets, List<CmsTopicChapter> chapters) {
+        Date now = new Date();
+        boolean included = false, covered = false;
+        if (platformPassService != null) {
+            try {
+                com.chengyinhub.business.platformpass.PlatformPassService.RouteAccess access =
+                        platformPassService.routeAccess(memberId, topic, now);
+                included = access.included();
+                covered = access.covered();
+            } catch (RuntimeException unavailable) {
+                logger.warn("主题详情通行证覆盖读取失败 topicId={}", topic.getId(), unavailable);
+            }
+        }
+        out.setPlatformPassIncluded(included);
+        out.setPlatformPassCovered(covered);
+        boolean zeroPrice = topic.getSelfPlayPrice() != null && topic.getSelfPlayPrice().signum() == 0;
+        out.setContactlessStart(contactlessStartEnabled && memberId != null && memberId > 0
+                && !Boolean.TRUE.equals(out.getMerchantClosed())
+                && (zeroPrice
+                    ? com.chengyinhub.business.service.support.CommercialTopicPolicy.zeroPriceSelfPlayOpen(topic, tickets, chapters, now)
+                    : covered));
     }
 
     static int resolveTopicCommentLimit(Integer commentLimit, Integer limit, Integer pageSize) {

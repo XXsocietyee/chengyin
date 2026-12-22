@@ -381,7 +381,8 @@ class MerchantCrmContactRevealMySqlIT {
                 statement.execute("CREATE TABLE cms_registration (id BIGINT PRIMARY KEY, member_id BIGINT NOT NULL,"
                         + " phone VARCHAR(512), payment_status INT, verification_status INT,"
                         + " payable_amount DECIMAL(12,2), total_amount DECIMAL(12,2), verification_time DATETIME,"
-                        + " create_time DATETIME, owner_type INT, owner_id BIGINT, activity_title VARCHAR(255)"
+                        + " create_time DATETIME, owner_type INT, owner_id BIGINT, activity_title VARCHAR(255),"
+                        + " real_name VARCHAR(512), purchase_kind TINYINT"
                         + " ) ENGINE=InnoDB");
 
                 statement.execute("INSERT INTO ums_member VALUES "
