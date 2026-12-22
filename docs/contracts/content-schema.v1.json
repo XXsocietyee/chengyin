@@ -2766,7 +2766,7 @@
     "modelUrl": {
      "type": "string",
      "maxLength": 1024,
-     "description": "仅 AR 模式下允许，且路径部分必须以 .glb 结尾。"
+     "description": "仅 AR 模式下允许，且路径部分必须以 .usdz 或 .glb 结尾。"
     },
     "xp": {
      "type": "integer",

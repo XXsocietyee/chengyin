@@ -1457,12 +1457,26 @@ class AdvancedGameConfigValidatorTest {
                 () -> validator.validateAndNormalize(scanConfig(
                         "\"kind\":\"OVERLAY\",\"overlayUrl\":\"https://cdn.chengyinhub.com/a.png\","
                                 + "\"arMode\":\"PLANE\",\"modelUrl\":\"https://cdn.chengyinhub.com/cat.fbx\"")));
-        assertEquals("3D 模型只支持 .glb", notGlb.getMessage());
+        assertEquals("3D 模型只支持 .usdz 或 .glb", notGlb.getMessage());
         IllegalArgumentException http = assertThrows(IllegalArgumentException.class,
                 () -> validator.validateAndNormalize(scanConfig(
                         "\"kind\":\"OVERLAY\",\"overlayUrl\":\"https://cdn.chengyinhub.com/a.png\","
                                 + "\"arMode\":\"PLANE\",\"modelUrl\":\"http://evil.example.com/cat.glb\"")));
         assertEquals("3D 模型地址必须是 https 链接或站内路径", http.getMessage());
+    }
+
+    /** 2026-12-19:App 端 AR 主格式 USDZ —— 带签名查询串的 .usdz 照收,大小写不敏感。 */
+    @Test
+    void scanModelAcceptsUsdzForTheAppArPath() throws Exception {
+        JsonNode ok = objectMapper.readTree(validator.validateAndNormalize(scanConfig(
+                "\"kind\":\"OVERLAY\",\"overlayUrl\":\"https://cdn.chengyinhub.com/a.png\","
+                        + "\"arMode\":\"PLANE\",\"modelUrl\":\"https://cdn.chengyinhub.com/kettle.USDZ?Expires=1&Signature=x\"")));
+        assertEquals("https://cdn.chengyinhub.com/kettle.USDZ?Expires=1&Signature=x", ok.path("scan").path("modelUrl").asText());
+        IllegalArgumentException zip = assertThrows(IllegalArgumentException.class,
+                () -> validator.validateAndNormalize(scanConfig(
+                        "\"kind\":\"OVERLAY\",\"overlayUrl\":\"https://cdn.chengyinhub.com/a.png\","
+                                + "\"arMode\":\"PLANE\",\"modelUrl\":\"https://cdn.chengyinhub.com/kettle.zip?x=.usdz\"")));
+        assertEquals("3D 模型只支持 .usdz 或 .glb", zip.getMessage(), "认的是路径,查询串里写 .usdz 不算");
     }
 
     @Test

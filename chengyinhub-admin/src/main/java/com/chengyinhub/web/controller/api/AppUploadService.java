@@ -40,7 +40,8 @@ public class AppUploadService
 {
     static final String[] IMAGE_EXTENSIONS = { "jpg", "jpeg", "png", "gif" };
     // glb:显形档 AR 的 3D 模型(2026-09-23);严格校验按 MimeTypeUtils 的 glTF 2.0 文件头放行
-    static final String[] OSS_EXTENSIONS = { "jpg", "jpeg", "png", "gif", "mp3", "m4a", "aac", "wav", "glb", "mp4" };
+    // usdz:App 端 AR 主格式(2026-12-19 收藏品);严格校验按 MimeTypeUtils 的「不压缩 zip + 首条目 .usd*」放行
+    static final String[] OSS_EXTENSIONS = { "jpg", "jpeg", "png", "gif", "mp3", "m4a", "aac", "wav", "glb", "usdz", "mp4" };
     private static final int MAX_FILES = 9;
     private static final long MAX_TOTAL_SIZE = FileUploadUtils.DEFAULT_MAX_SIZE;
     private static final String WX_ACCESS_TOKEN_URL = "https://api.weixin.qq.com/cgi-bin/stable_token";

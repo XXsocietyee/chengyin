@@ -42,6 +42,16 @@ class AppMediaReferenceGuardTest {
         }
         verify(assets,never()).approvedUrl(anyLong());
     }
+    /** 2026-12-19:USDZ 模型与 GLB 同一条登记 / 审核 / 签名口径 —— 按存储 key 认回同一条审核事实。 */
+    @Test void approvedUsdzModelResolvesThroughTheSameRegistryAsGlb() {
+        String usdz = "upload/0123456789abcdef0123456789abcdef.usdz";
+        Map<String,Object> row = Map.of("id",7L,"memberId",11L,"objectKey",usdz,"reviewState","APPROVED","ownerType","APP");
+        when(mapper.selectByObjectKey(usdz)).thenReturn(row);
+        assertEquals("approved-storage-url",guard.visibleUrl("https://bucket.example/"+usdz+"?Signature=x",null));
+        assertEquals("media-asset:7",guard.requireAttachment(11L,"https://bucket.example/"+usdz,true));
+        assertEquals("",guard.visibleUrl("https://bucket.example/upload/0123456789abcdef0123456789abcdef.usdc",null),
+                "裸 .usdc 不是登记过的上传格式");
+    }
     @Test void approvedMediaResolvesRealStorageRatherThanReturningExternalReference() {
         state("APPROVED");
         assertEquals("approved-storage-url",guard.visibleUrl("https://foreign.invalid/"+KEY+"?Signature=untrusted",null));

@@ -1759,15 +1759,17 @@ public class AdvancedGameConfigValidator {
             throw new IllegalArgumentException("图像识别要配一张识别图");
         }
         /* 3D 模型(2026-09-23 用户定:有模型用模型,没模型退回立牌)。只在开了 AR 时有三维空间可放;
-           OSS 签名地址带查询串,认 .glb 看路径。长度放到 1024:签名地址比普通图链长。 */
+           OSS 签名地址带查询串,认 .glb 看路径。长度放到 1024:签名地址比普通图链长。
+           2026-12-19:App 端 AR 以 USDZ 为主格式(RealityKit 原生),.usdz 与 .glb 都收;小程序仍只用 .glb。 */
         optionalMediaUrl(scan, "modelUrl", 1024, "3D 模型地址不能超过 1024 字", "3D 模型地址必须是 https 链接或站内路径");
         String modelUrl = scan.path("modelUrl").asText("").trim();
         if (!modelUrl.isEmpty()) {
             if (arMode.isEmpty() || "NONE".equals(arMode)) {
                 throw new IllegalArgumentException("开了 AR 才能放 3D 模型");
             }
-            if (!modelUrl.split("[?#]", 2)[0].toLowerCase(java.util.Locale.ROOT).endsWith(".glb")) {
-                throw new IllegalArgumentException("3D 模型只支持 .glb");
+            String modelPath = modelUrl.split("[?#]", 2)[0].toLowerCase(java.util.Locale.ROOT);
+            if (!modelPath.endsWith(".glb") && !modelPath.endsWith(".usdz")) {
+                throw new IllegalArgumentException("3D 模型只支持 .usdz 或 .glb");
             }
         }
         validateXp(scan, "扫码");
