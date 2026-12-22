@@ -1202,10 +1202,9 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
             }
         }
         if (needDeduction) {
-            for (String section : com.chengyinhub.business.service.support.DeductionKits.SECTIONS) {
-                if (sectionEnabled(root.get(section)) && sectionEnabled(sourceRoot.path(section)))
-                    ((com.fasterxml.jackson.databind.node.ObjectNode) root).set(section, sourceRoot.path(section).deepCopy());
-            }
+            // 与其它 kit 同口径:按 id 逐字段补回,不整段覆盖采用者改过的题面 / 增删的行
+            com.chengyinhub.business.service.support.DeductionKits.restoreProjected(
+                    (com.fasterxml.jackson.databind.node.ObjectNode) root, sourceRoot);
         }
         if (needMixer && sectionEnabled(sourceRoot.path("mixer"))) {
             com.fasterxml.jackson.databind.node.ObjectNode target =
@@ -1709,13 +1708,7 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
         auditTaskMapper.cancelOpenTemplateTasks(bizType, bizId);
     }
 
-    /** 推理 kit 段是否是公开投影的样子(卷宗句子没 answer / 证言没 accept / 街道序列没 variants)。 */
     static boolean deductionProjected(com.fasterxml.jackson.databind.JsonNode root) {
-        if (root == null) return false;
-        com.fasterxml.jackson.databind.JsonNode cb = root.path("casebook");
-        if (cb.path("enabled").asBoolean(false)) for (com.fasterxml.jackson.databind.JsonNode p : cb.path("panels"))
-            if (!p.path("answer").isObject()) return true;
-        if (root.path("testimony").path("enabled").asBoolean(false) && !root.path("testimony").path("accept").isArray()) return true;
-        return root.path("streetSeq").path("enabled").asBoolean(false) && !root.path("streetSeq").path("variants").isArray();
+        return com.chengyinhub.business.service.support.DeductionKits.projected(root);
     }
 }

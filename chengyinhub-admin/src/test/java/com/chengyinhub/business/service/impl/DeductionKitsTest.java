@@ -85,6 +85,10 @@ class DeductionKitsTest {
         assertThrows(IllegalArgumentException.class, () -> validator.validateAndNormalize(CASEBOOK.replace("{b3}拿走", "拿走")));
         assertThrows(IllegalArgumentException.class, () -> validator.validateAndNormalize(CASEBOOK.replace("\"b3\":\"o_key\"", "\"b3\":\"l_bridge\"")));
         assertThrows(IllegalArgumentException.class, () -> validator.validateAndNormalize(CASEBOOK.replace("\"kind\":\"place\"}", "\"kind\":\"weapon\"}")));
+        // 答案同一句重复用一张卡:判定端拒收重复,所以保存时就要拦下(否则这一句永远交不对)
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> validator.validateAndNormalize(
+                CASEBOOK.replace("\"answer\":{\"c1\":\"p_li\",\"c2\":\"l_bridge\"}", "\"answer\":{\"c1\":\"p_li\",\"c2\":\"l_bridge\"},\"alt\":[{\"c1\":\"p_li\",\"c2\":\"p_li\"}]")
+                        .replace("{\"id\":\"c2\",\"accepts\":[\"place\"]}", "{\"id\":\"c2\",\"accepts\":[]}"))).getMessage().contains("一张卡只能用一次"));
         assertThrows(IllegalArgumentException.class, () -> validator.validateAndNormalize(CASEBOOK.replace("\"confirmInSets\":0", "\"confirmInSets\":3")));
         assertThrows(IllegalArgumentException.class, () -> validator.validateAndNormalize(TESTIMONY.replace("\"unlocks\":[\"t3\"]", "\"unlocks\":[]")));
         assertThrows(IllegalArgumentException.class, () -> validator.validateAndNormalize(TESTIMONY.replace("\"evidence\":\"o_key\"}]", "\"evidence\":\"nope\"}]")));
@@ -108,6 +112,64 @@ class DeductionKitsTest {
         assertFalse(st.contains("variants\""));
         assertFalse(st.contains("example.invalid"));
         assertEquals(2, json.readTree(st).path("streetSeq").path("variantCount").asInt());
+    }
+
+    @Test void adoptionRestoresSecretsFieldByFieldById() throws Exception {
+        // 卷宗:采用者改了一张卡的字和一句的题面、删了诱饵卡;补回只补缺的字段,不整段覆盖
+        ObjectNode cb = (ObjectNode) json.readTree(AdvancedGamePublicProjection.safeConfigJson(CASEBOOK));
+        assertTrue(TemplatePublishServiceImpl.deductionProjected(cb));
+        ObjectNode chips = (ObjectNode) cb.path("casebook").path("chips").get(1);
+        chips.put("label", "李打更");
+        ((ObjectNode) cb.path("casebook").path("panels").get(1)).put("text", "当晚{c1}守在{c2}");
+        ((com.fasterxml.jackson.databind.node.ArrayNode) cb.path("casebook").path("chips")).remove(5);
+        DeductionKits.restoreProjected(cb, json.readTree(CASEBOOK));
+        assertFalse(TemplatePublishServiceImpl.deductionProjected(cb));
+        assertEquals("李打更", cb.path("casebook").path("chips").get(1).path("label").asText());
+        assertEquals("王掌柜", cb.path("casebook").path("chips").get(0).path("label").asText());
+        assertEquals(11, cb.path("casebook").path("chips").get(0).path("fromNode").asInt());
+        assertEquals("当晚{c1}守在{c2}", cb.path("casebook").path("panels").get(1).path("text").asText());
+        assertEquals("p_wang", cb.path("casebook").path("panels").get(0).path("answer").path("b1").asText());
+        assertEquals(5, cb.path("casebook").path("chips").size(), "删掉的卡不会被补回");
+        assertFalse(cb.toString().contains("\"owned\""));
+        assertDoesNotThrow(() -> validator.validateAndNormalize(cb.toString()));
+
+        // 证言:改了一句可见证言;隐藏句、追问、正解、专属回复、答错回复与证据名按 id 补回
+        ObjectNode ts = (ObjectNode) json.readTree(AdvancedGamePublicProjection.safeConfigJson(TESTIMONY));
+        assertTrue(TemplatePublishServiceImpl.deductionProjected(ts));
+        ((ObjectNode) ts.path("testimony").path("statements").get(0)).put("text", "三更天我一直守在桥头。");
+        DeductionKits.restoreProjected(ts, json.readTree(TESTIMONY));
+        JsonNode t = ts.path("testimony");
+        assertEquals("三更天我一直守在桥头。", t.path("statements").get(0).path("text").asText());
+        assertEquals("t3", t.path("statements").get(2).path("id").asText());
+        assertTrue(t.path("statements").get(2).path("hidden").asBoolean());
+        assertEquals("t3", t.path("statements").get(1).path("unlocks").get(0).asText());
+        assertEquals("铜钥匙", t.path("evidence").get(0).path("label").asText());
+        assertEquals(1, t.path("accept").size());
+        assertEquals(1, t.path("specialReplies").size());
+        assertEquals("他摇了摇头", t.path("wrongReply").asText());
+        assertDoesNotThrow(() -> validator.validateAndNormalize(ts.toString()));
+
+        // 证言:采用者删掉了能解锁 t3 的那句 → 不补回孤儿隐藏句,正解里指向已删句子的行也不补
+        ObjectNode ts2 = (ObjectNode) json.readTree(AdvancedGamePublicProjection.safeConfigJson(TESTIMONY));
+        ((com.fasterxml.jackson.databind.node.ArrayNode) ts2.path("testimony").path("statements")).remove(1);
+        DeductionKits.restoreProjected(ts2, json.readTree(TESTIMONY));
+        assertEquals(1, ts2.path("testimony").path("statements").size());
+        assertEquals(0, ts2.path("testimony").path("accept").size());
+
+        // 街道序列:各版图与答案整体是秘密(没有可见的同 id 行),补回 variants,去掉 variantCount;改过的题面保留
+        ObjectNode sq = (ObjectNode) json.readTree(AdvancedGamePublicProjection.safeConfigJson(street("heading", "")));
+        assertTrue(TemplatePublishServiceImpl.deductionProjected(sq));
+        ((ObjectNode) sq.path("streetSeq")).put("prompt", "沿着壁画走");
+        DeductionKits.restoreProjected(sq, json.readTree(street("heading", "")));
+        assertEquals("沿着壁画走", sq.path("streetSeq").path("prompt").asText());
+        assertEquals(2, sq.path("streetSeq").path("variants").size());
+        assertFalse(sq.path("streetSeq").has("variantCount"));
+        assertDoesNotThrow(() -> validator.validateAndNormalize(sq.toString()));
+
+        // 完整配置(作者自己的原稿)不判为投影,不触发补回
+        assertFalse(TemplatePublishServiceImpl.deductionProjected(json.readTree(CASEBOOK)));
+        assertFalse(TemplatePublishServiceImpl.deductionProjected(json.readTree(TESTIMONY)));
+        assertFalse(TemplatePublishServiceImpl.deductionProjected(json.readTree(street("tap", ""))));
     }
 
     @Test void registries() throws Exception {
