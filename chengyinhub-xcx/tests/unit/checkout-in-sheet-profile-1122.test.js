@@ -523,3 +523,23 @@ test('资料还在路上就点支付:读回后只建一张单,不弹「还差姓
   assert.equal(h.navigations.length, 0);
   assert.equal(h.vm.data.checkout.profile.fill, false);
 });
+
+test('x1222-L4 从通票页回来:结算层重新报价,主按钮重新认一次通行证;没去过通票页不多发请求', () => {
+  const h = loadPage();
+  openWith(h, { realName: '张三', phone: PHONE });
+  h.vm._startKenBurns = () => {}; h.vm._fillCheckoutProfile = () => {}; h.vm._later = () => {};
+  h.vm.data.info.selfPlay = 1;
+  const quotes = () => h.requests.filter((r) => r.url === '/api/registration/quote');
+  quotes()[0].success({ code: '200', data: { payAmount: 29 } });
+  h.vm.onShow();
+  assert.equal(quotes().length, 1);
+  h.vm.onCheckoutPass({ detail: { id: 3 } });
+  h.vm.onShow();
+  assert.equal(quotes().length, 3);
+  assert.equal(h.vm.data.checkout.view.loading, true, '旧价格不能直接付');
+  quotes().slice(1).forEach((q) => q.success({ code: '200', data: { payAmount: 0, platformPassCovered: true } }));
+  assert.equal(h.vm.data.checkout.view.payLabel, '开始');
+  assert.equal(h.vm.data.passEntitled, true);
+  h.vm.onShow();
+  assert.equal(quotes().length, 3, '只重取一次');
+});

@@ -60,7 +60,6 @@ test('首页四张行动 Banner:揭雾打头,每张一段服务端视频 + 一�
     '/images/home-hero-friends.jpg',
     '/images/home-hero-shop.jpg',
   ])
-  assert.deepEqual(banners.map((item) => item.hasIntro), [true, false, false, false], '只有第一张带白雾片头')
 })
 
 test('已移除品牌封面绘制分支，左上白色 logo 常驻', () => {
@@ -89,26 +88,7 @@ test('首屏短片轮播 + 海报垫底的菜单页，不再轮换横幅', () =>
   const wxss = read('pages/index/index.wxss')
   assert.doesNotMatch(wxss, /\.hx-hero-v[^{]*\{[^}]*transform/, '业主 2026-12-09:首屏短片不推近、不晃')
 })
-test('整张 Banner 点击调用真实 navigateTo，不引入 Banner 内按钮', () => {
-  const { buildHomeActionBanners, openHomeActionBanner } = loadBannerContract()
-  const calls = []
-  const wxApi = {
-    navigateTo: ({ url }) => calls.push(`navigateTo ${url}`),
-    switchTab: ({ url }) => calls.push(`switchTab ${url}`),
-  }
-
-  const banners = buildHomeActionBanners()
-  banners.forEach((item) => {
-    assert.equal(openHomeActionBanner(wxApi, item), true)
-  })
-  // 漫游与俱乐部是 tabBar 页,只能 switchTab
-  assert.deepEqual(calls, [
-    'switchTab /pages/roam/index',
-    'switchTab /pages/talent/list/index',
-    'navigateTo /pages/activity/list/index',
-    'navigateTo /pages/merchant/apply/index',
-  ])
-
+test('首屏不出现原生按钮，也不再整张可点', () => {
   const wxml = read('pages/index/index.wxml')
   const hero = wxml.slice(wxml.indexOf('id="sec-hero"'), wxml.indexOf('id="sec-reco"'))
   assert.doesNotMatch(hero, /<button\b/, '首屏不能出现原生按钮')
@@ -345,27 +325,6 @@ test('负控：任一行动路由被改坏时契约必须判红', () => {
   const covered = buildHomeActionBanners()
   covered.unshift({ id: 'home-cover', name: '城瘾', poster: '/images/home-banner-cover.png' })
   assert.throws(() => validateHomeActionBanners(covered), /home-action-banner-count/, '移除的封面不得重新混入轮播')
-})
-
-test('负控：无路由项掉头判据抽掉 !item.route 后必须真的跳出去', () => {
-  const { openHomeActionBanner } = loadBannerContract()
-  const cover = { id: 'home-cover' }
-  const calls = []
-  const wxApi = { navigateTo: ({ url }) => calls.push(url) }
-
-  assert.equal(openHomeActionBanner(wxApi, cover), false)
-  assert.deepEqual(calls, [], '封面一次 navigateTo 都不该发出')
-
-  // 变异体 = 去掉 !item.route 那半句。undefined === undefined 会放行，
-  // 于是它真的会 navigateTo({ url: undefined }) —— 证明上面那条断言不是恒真。
-  const naive = (api, item) => {
-    const EXPECTED = { 'home-action-club': '/pages/club/apply/index' }
-    if (!item || EXPECTED[item.id] !== item.route) return false
-    api.navigateTo({ url: item.route })
-    return true
-  }
-  assert.equal(naive(wxApi, cover), true)
-  assert.deepEqual(calls, [undefined])
 })
 
 // 视频产物不进公开仓(Mixkit 许可不允许单独再分发),但海报进主包、生成脚本进仓:

@@ -790,7 +790,7 @@ Component({
         onPayFail: function (res) {
           cyLoading.hide();
           that.setData({ paying: false });
-          toast(payFailText(res)); // L09-016:不再把 SDK 原文抛给用户
+          toast(payFailText(res), { duration: 4000 }); // L09-016:不再把 SDK 原文抛给用户
         },
         onPayUnknown: function () {
           cyLoading.hide();

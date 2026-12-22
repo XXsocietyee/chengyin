@@ -10053,11 +10053,12 @@ Page({
   },
 
   goFinishRouteRecommendation(e) {
+    if (this._openingNextRoute) return; // 连点只开一页
     const card = e.currentTarget.dataset.k === 'pass' ? this.data.finishPassOffer : this.data.finishRouteRecommendation;
     finishRouteRecommendation.openCandidate(card, {
       mode: this.data.mode,
       track: analytics.track,
-      navigate: (url) => wx.navigateTo({ url })
+      navigate: (url) => { this._openingNextRoute = true; wx.navigateTo({ url, complete: () => { this._openingNextRoute = false; } }); }
     });
   },
 

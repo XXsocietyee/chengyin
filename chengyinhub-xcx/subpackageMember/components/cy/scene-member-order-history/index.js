@@ -574,7 +574,7 @@ Component({
           cyLoading.hide()
           that._verifyingPayment = false
           that.setData({ isPaying: false })
-          toast(payFailText(res), { duration: 2000 })
+          toast(payFailText(res), { duration: 4000 })
         },
         onPayUnknown() {
           if (!current()) return

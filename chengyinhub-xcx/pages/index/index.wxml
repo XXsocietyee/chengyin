@@ -135,7 +135,7 @@
                 <view class="hx-ev-img">
                   <image class="v3-nearby-bg cy-img-fade {{imgOn['n' + item.id] ? 'cy-img-fade--on' : ''}}" webp="{{true}}" src="{{img.fit(item.cover || item.imgUrl, imgCtx, 'half', true) || '/images/route_city_cover.png'}}" data-raw="{{item.cover || item.imgUrl}}" binderror="onImgRenditionError" mode="aspectFill" lazy-load="true" data-fade-key="n{{item.id}}" bindload="onImgFadeLoad" />
                   <text class="hx-ev-date">{{item.productType == 2 ? '自由探索' : '城市定向'}}</text>
-                  <view class="v3-nearby-viewers hx-ev-dist" wx:if="{{item.distance}}"><text>{{item.distance}}</text></view>
+                  <view class="v3-nearby-viewers hx-ev-dist" wx:if="{{item.distance || place.other(item.routeCity, city)}}"><text>{{item.distance || place.other(item.routeCity, city)}}</text></view>
                 </view>
                 <view class="hx-ev-t ep1">{{item.name}}</view>
               </view>
@@ -143,6 +143,7 @@
                 <view class="hx-ev-img">
                   <image class="v3-upreview-bg" webp="{{true}}" src="{{img.fit(item.cover, imgCtx, 'half', true) || '/images/route_city_cover.png'}}" data-raw="{{item.cover}}" binderror="onImgRenditionError" mode="aspectFill" lazy-load="true" />
                   <text class="hx-ev-date">{{item.remainingTime || '即将开始'}}</text>
+                  <view class="v3-nearby-viewers hx-ev-dist" wx:if="{{place.other(item.routeCity, city)}}"><text>{{place.other(item.routeCity, city)}}</text></view>
                 </view>
                 <view class="hx-ev-t ep1">{{item.name}}</view>
               </view>
@@ -243,7 +244,7 @@
             <view class="v2-status" bindtap="goTopic" data-index="{{index}}" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
               <view class="v2-status-row flex-b">
                 <text class="v2-status-k">价格</text>
-                <text class="v2-status-v price">{{item.priceFrom > 0 ? money.amount(item.priceFrom) + ' 起' : '免费'}}</text>
+                <text class="v2-status-v price">{{item.priceFrom > 0 ? money.amount(item.priceFrom) + ' 起' : (item.priceFrom === 0 ? '免费' : '待定')}}</text>
               </view>
               <view class="v2-status-row flex-b">
                 <text class="v2-status-k">时间</text>
@@ -251,7 +252,7 @@
               </view>
               <view class="v2-status-row flex-b last cy-addr-tap" catchtap="onAddressTap" data-kind="topic" data-index="{{index}}" data-id="{{item.id}}" data-lat="{{item.latitude}}" data-lng="{{item.longitude}}" data-name="{{item.addressName || item.name}}" data-address="{{item.address || item.addressName}}" data-geo="1" hover-class="{{item.address || item.addressName ? 'cy-pressed' : 'none'}}" hover-stay-time="80" hover-stop-propagation aria-role="button" aria-label="{{item.address || item.addressName ? '在地图中打开 ' + (item.addressName || item.address) : '查看详情'}}">
                 <text class="v2-status-k">地点</text>
-                <text class="v2-status-v ep1">{{place.short(item.addressName || item.address)}}</text>
+                <text class="v2-status-v ep1">{{place.line(item.routeCity, city, item.addressName || item.address)}}</text>
               </view>
             </view>
           </view>
@@ -280,7 +281,7 @@
             <view class="v2-status" bindtap="goActivity" data-index="{{index}}" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
               <view class="v2-status-row flex-b">
                 <text class="v2-status-k">价格</text>
-                <text class="v2-status-v price">{{item.priceFrom > 0 ? money.amount(item.priceFrom) + ' 起' : '免费'}}</text>
+                <text class="v2-status-v price">{{item.priceFrom > 0 ? money.amount(item.priceFrom) + ' 起' : (item.priceFrom === 0 ? '免费' : '待定')}}</text>
               </view>
               <view class="v2-status-row flex-b">
                 <text class="v2-status-k">时间</text>
@@ -288,7 +289,7 @@
               </view>
               <view class="v2-status-row flex-b last cy-addr-tap" catchtap="onAddressTap" data-kind="activity" data-index="{{index}}" data-id="{{item.id}}" data-lat="{{item.latitude}}" data-lng="{{item.longitude}}" data-name="{{item.addressName || item.name}}" data-address="{{item.address || item.addressName}}" data-geo="1" hover-class="{{item.address || item.addressName ? 'cy-pressed' : 'none'}}" hover-stay-time="80" hover-stop-propagation aria-role="button" aria-label="{{item.address || item.addressName ? '在地图中打开 ' + (item.addressName || item.address) : '查看详情'}}">
                 <text class="v2-status-k">地点</text>
-                <text class="v2-status-v ep1">{{place.short(item.addressName || item.address)}}</text>
+                <text class="v2-status-v ep1">{{place.line(item.routeCity, city, item.addressName || item.address)}}</text>
               </view>
             </view>
           </view>
