@@ -542,7 +542,7 @@ test('R6 BUG-16 / 15:拍照审核「不拍照，继续」不再弹压在相机�
   assert.match(js, /require\('\.\.\/\.\.\/utils\/dark-frame\.js'\)/);
   assert.match(js, /if \(dark && !this\._darkSeen\) \{ this\._darkSeen = true; this\.setData\(\{ busy: false, darkNote: true \}\); return; \}/);
   const wxml = read(KIT + 'playkit-photocheck/index.wxml');
-  assert.match(wxml, /class="pc__skip" wx:if="\{\{!inline && \(allowSkip \|\| recordOnly && skipOffer\) && !passed && !judging\}\}" bindtap="onTextConfirm"/);
+  assert.match(wxml, /class="pc__skip" wx:if="\{\{!inline && \(allowSkip \|\| skipOffer\) && !passed && !judging\}\}" bindtap="onTextConfirm"/);
   assert.match(wxml, />太暗了，再拍一张</);
   // 识物卡与拍照审核同一道快检
   assert.match(read(KIT + 'playkit-objectcard/index.js'), /require\('\.\.\/\.\.\/utils\/dark-frame\.js'\)/);

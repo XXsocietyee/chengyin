@@ -121,7 +121,7 @@ test('照片提交阶段与审核中来自页面本地状态，服务端段字�
   assert.equal(kit.photoFailKind, '')
   assert.equal(kit.photoJudging, false)
   const page = read('pages/play/index.js')
-  assert.match(page, /'playKit\.kit\.photoFailKind': kind === 'submit' \? 'submit' : 'upload'/)
+  assert.match(page, /'playKit\.kit\.photoFailKind': kind === 'submit' \|\| kind === 'consent' \? kind : 'upload'/)
   assert.match(page, /'playKit\.kit\.photoJudging': on/)
 })
 
