@@ -1,0 +1,546 @@
+package com.chengyinhub.business.service.impl;
+
+import com.chengyinhub.business.domain.CmsTopicChapter;
+import com.chengyinhub.business.domain.CmsTopicNode;
+import com.chengyinhub.business.domain.JourneyStory;
+import com.chengyinhub.business.domain.route.NodeOutcome;
+import com.chengyinhub.business.service.impl.AdvancedActionJudgement.Action;
+import com.chengyinhub.business.service.impl.AdvancedActionJudgement.Input;
+import com.chengyinhub.business.service.impl.AdvancedActionJudgement.Plan;
+import com.chengyinhub.business.service.support.AdvancedGameConfigValidator;
+import com.chengyinhub.business.service.support.AnswerPolicy;
+import com.chengyinhub.business.service.support.RoutePlayOrder;
+import com.chengyinhub.business.service.support.TopicRouteEngine;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.TestFactory;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
+/**
+ * r17-L26 路线走查(后端):把 sql/ 种子与迁移重放出来的每一条城市路线和圣诞颂歌路线
+ * (ci/route-playthrough/routes.fixture.json,由 build-fixture.js 生成)装进生产路由内核,把每条路径走到底。
+ *
+ * <p>只调生产代码,不另写一套规则:
+ * 游玩顺序 {@link RoutePlayOrder#sort}、线性快照 {@code TopicRoutePublicationCompiler#linearSnapshot}、
+ * 起点 / 终点 {@link TopicRouteEngine#initial} / {@link TopicRouteEngine#advance}、下一站
+ * {@code TopicRouteRuntimeServiceImpl#nextLinearNodeId}、判题 {@link AdvancedActionJudgement#evaluate}
+ * (每站先错一次再对)、拍照 / 罗盘的跳过 {@code AdvancedActionJudgement#canSkip}、分支选项的效果
+ * {@link TopicRouteEngine#applyEffects}、结局 {@code PlayJourneyStoryServiceImpl#pickEnding}。
+ *
+ * <p>断言:每个状态恰好有一个可达的下一步(当前站唯一、答错后仍停在这一站可重答或有保底 / 跳过);
+ * 块流里的站与站点表一一对应;每条分支组合都走到终点并落到恰好一个结局;覆盖写到
+ * target/route-playthrough/backend-coverage.json(docs/delivery/r17/L26.md 的表从这里来)。
+ */
+class RoutePlaythroughHarnessTest {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final long MEMBER = 7L;
+    private static final int MAX_FULL_PATHS = 256;
+    private static final Map<Long, Map<String, Object>> COVERAGE = new TreeMap<>();
+
+    /** 判题只用到 objectMapper;时钟 / 随机 / attempt 只有传感器挑战开局才用,这里给固定值 */
+    private final AdvancedActionJudgement judge = new AdvancedActionJudgement(JSON, () -> new Date(1_766_000_000_000L), bound -> 0, () -> 1L);
+    private final TopicRouteEngine engine = new TopicRouteEngine();
+    private final TopicRoutePublicationCompiler compiler =
+            new TopicRoutePublicationCompiler(null, null, null, null, Clock.systemUTC(), JSON, null, null);
+
+    @TestFactory
+    Stream<DynamicTest> everyRouteHasExactlyOneNextActionAndReachesAnEnding() throws Exception {
+        JsonNode fixture = JSON.readTree(Files.readString(fixturePath(), StandardCharsets.UTF_8));
+        assertEquals("route-playthrough/1", fixture.path("schema").asText(), "夹具版本");
+        List<DynamicTest> tests = new ArrayList<>();
+        for (JsonNode route : fixture.path("routes")) {
+            String name = route.path("topicId").asLong() + " " + route.path("kind").asText() + " " + route.path("name").asText()
+                    + " " + route.path("subtitle").asText();
+            tests.add(DynamicTest.dynamicTest(name.trim(), () -> walkRoute(route)));
+        }
+        assertTrue(tests.size() >= 37, "夹具里应有 20 条城市路线 + 17 条圣诞颂歌路线");
+        return tests.stream();
+    }
+
+    @AfterAll
+    static void writeCoverage() throws Exception {
+        Path out = Paths.get("target", "route-playthrough", "backend-coverage.json");
+        Files.createDirectories(out.getParent());
+        Files.writeString(out, JSON.writerWithDefaultPrettyPrinter().writeValueAsString(COVERAGE), StandardCharsets.UTF_8);
+    }
+
+    // ------------------------------------------------------------------ 一条路线
+
+    private void walkRoute(JsonNode route) throws Exception {
+        long topicId = route.path("topicId").asLong();
+        List<CmsTopicChapter> chapters = new ArrayList<>();
+        Map<Long, JsonNode> chapterById = new LinkedHashMap<>();
+        for (JsonNode c : route.path("chapters")) {
+            CmsTopicChapter chapter = new CmsTopicChapter();
+            chapter.setId(c.path("id").asLong()); chapter.setTopicId(topicId);
+            chapter.setSortId(c.path("sortId").isNull() ? null : c.path("sortId").asLong());
+            chapters.add(chapter); chapterById.put(chapter.getId(), c);
+        }
+        List<CmsTopicNode> nodes = new ArrayList<>();
+        Map<Long, JsonNode> nodeById = new LinkedHashMap<>();
+        for (JsonNode n : route.path("nodes")) {
+            CmsTopicNode node = new CmsTopicNode();
+            node.setId(n.path("id").asLong()); node.setTopicId(topicId); node.setStatus(1L);
+            node.setChapterId(n.path("chapterId").isNull() ? null : n.path("chapterId").asLong());
+            node.setSortId(n.path("sortId").isNull() ? null : n.path("sortId").asLong());
+            nodes.add(node); nodeById.put(node.getId(), n);
+        }
+        String where = topicId + " " + route.path("subtitle").asText();
+        assertFalse(nodes.isEmpty(), where + ":路线没有可玩的站");
+
+        // 1) 块流与站点表一一对应:块流引用的站必须在本章且在架;在架的站必须出现在本章块流里(否则故事流永远不会停在它那里)
+        Map<Long, Long> blockChapterOfNode = new LinkedHashMap<>();
+        for (JsonNode c : route.path("chapters")) {
+            for (JsonNode b : c.path("blocks")) {
+                if (!"node".equals(b.path("type").asText())) continue;
+                long nodeId = b.path("nodeId").asLong();
+                JsonNode n = nodeById.get(nodeId);
+                assertNotNull(n, where + ":第 " + c.path("sortId").asText() + " 章块流引用了不在架的站 " + nodeId + "(故事流会在这里截断且没有站卡)");
+                assertEquals(c.path("id").asLong(), n.path("chapterId").asLong(), where + ":站 " + nodeId + " 的块在别的章里");
+                assertTrue(blockChapterOfNode.put(nodeId, c.path("id").asLong()) == null, where + ":站 " + nodeId + " 在块流里出现了两次");
+            }
+        }
+        for (CmsTopicNode node : nodes) {
+            assertTrue(chapterById.containsKey(node.getChapterId()), where + ":站 " + node.getId() + " 的章 " + node.getChapterId() + " 不存在");
+            assertTrue(blockChapterOfNode.containsKey(node.getId()), where + ":站 " + node.getId() + " 不在本章块流里");
+        }
+
+        // 2) 生产游玩顺序 + 线性快照 + 引擎起点
+        List<CmsTopicNode> ordered = RoutePlayOrder.sort(nodes, chapters);
+        String snapshot = compiler.linearSnapshot(ordered);
+        TopicRouteEngine.State initial = engine.initial(snapshot);
+        assertEquals(ordered.get(0).getId(), initial.getCurrentNodeId(), where + ":引擎起点不是游玩顺序第一站");
+
+        // 3) 分支组合:每个分支站的每个终点都要走到;组合数不大就全组合
+        List<Long> branchNodes = new ArrayList<>();
+        Map<Long, List<BranchPath>> branchPaths = new LinkedHashMap<>();
+        for (CmsTopicNode node : ordered) {
+            JsonNode branch = nodeById.get(node.getId()).path("gameplay").path("branch");
+            if (enabled(branch)) {
+                List<BranchPath> paths = branchPaths(branch, where + " 站 " + node.getId());
+                assertFalse(paths.isEmpty(), where + ":站 " + node.getId() + " 的分支一条终点都走不到");
+                branchNodes.add(node.getId()); branchPaths.put(node.getId(), paths);
+            }
+        }
+        long combos = 1; int widest = 1;
+        for (List<BranchPath> p : branchPaths.values()) { combos *= p.size(); widest = Math.max(widest, p.size()); }
+        boolean full = combos <= MAX_FULL_PATHS;
+        int runs = (int) (full ? combos : widest);
+
+        Map<String, Object> cov = new LinkedHashMap<>();
+        Set<String> endingsReached = new LinkedHashSet<>();
+        Set<String> kitsCovered = new LinkedHashSet<>();
+        int wrongThenRight = 0; int skips = 0; int freeInputs = 0; int chapterChanges = 0;
+        List<Long> chapterOrderFirstRun = new ArrayList<>();
+        for (int run = 0; run < runs; run++) {
+            Map<Long, BranchPath> choice = new LinkedHashMap<>();
+            long rest = run;
+            for (Long id : branchNodes) {
+                List<BranchPath> p = branchPaths.get(id);
+                int pick = full ? (int) (rest % p.size()) : run % p.size();
+                if (full) rest /= p.size();
+                choice.put(id, p.get(pick));
+            }
+            TopicRouteEngine.State state = initial.copy();
+            Set<Long> completed = new LinkedHashSet<>();
+            Long previousChapter = null; int previousChapterRank = -1;
+            List<Long> chapterIds = new ArrayList<>(chapterById.keySet());
+            for (int step = 0; step <= ordered.size(); step++) {
+                Long next = TopicRouteRuntimeServiceImpl.nextLinearNodeId(ordered, completed);
+                if (next == null) break;
+                // 恰好一个下一步:引擎当前站 == 生产「下一站」,且这一站在架
+                assertEquals(next, state.getCurrentNodeId(), where + ":第 " + (step + 1) + " 步引擎当前站与下一站不一致");
+                assertEquals("ACTIVE", state.getStatus(), where + ":还有站没走,本局却不是进行中");
+                JsonNode n = nodeById.get(next);
+                long chapterId = n.path("chapterId").asLong();
+                int rank = chapterIds.indexOf(chapterId);
+                assertTrue(rank >= previousChapterRank, where + ":游玩顺序倒回了前面的章(站 " + next + ")");
+                if (previousChapter != null && previousChapter != chapterId) chapterChanges += run == 0 ? 1 : 0;
+                if (run == 0 && (previousChapter == null || previousChapter != chapterId)) chapterOrderFirstRun.add(chapterId);
+                previousChapter = chapterId; previousChapterRank = rank;
+
+                StationResult r = playStation(n, choice.get(next), state, where);
+                wrongThenRight += run == 0 ? r.wrongThenRight : 0; skips += run == 0 ? r.skips : 0; freeInputs += run == 0 ? r.freeInputs : 0;
+                kitsCovered.addAll(r.kits);
+                completed.add(next);
+
+                Long after = TopicRouteRuntimeServiceImpl.nextLinearNodeId(ordered, completed);
+                if (after == null) {
+                    // 终点:生产引擎按线性快照的 terminalNodeIds 收局
+                    TopicRouteEngine.Decision d = engine.advance(snapshot, state, "CHOICE", new NodeOutcome(next, "COMPLETED", "walk-" + run), 1L);
+                    state = d.getState();
+                    assertEquals("COMPLETED", state.getStatus(), where + ":最后一站走完本局没有完成");
+                } else {
+                    state.getCompletedNodeIds().add(next);
+                    state.getNodeStates().put(next, "COMPLETED");
+                    state.setCurrentNodeId(after); state.setRecommendedNodeId(after);
+                    state.getNodeStates().put(after, "PLAYABLE");
+                }
+            }
+            assertEquals(ordered.size(), completed.size(), where + ":没走完所有站就停了(死路)");
+            assertEquals("COMPLETED", state.getStatus(), where + ":走完所有站,本局仍未完成");
+            endingsReached.add(ending(route, state, chapterById, where));
+        }
+
+        // 4) 作者配了的结局都要能走到
+        List<String> declared = new ArrayList<>();
+        for (JsonNode e : route.path("ending").path("endings")) declared.add(e.path("code").asText());
+        List<String> unreachable = new ArrayList<>();
+        for (String code : declared) if (!endingsReached.contains(code)) unreachable.add(code);
+        assertTrue(unreachable.isEmpty(), where + ":这些结局任何分支组合都走不到:" + unreachable);
+
+        // 最后一站所在章之后、又不是结局章的章:走查记下来(读完最后一站后的收尾)
+        List<Long> afterLast = new ArrayList<>();
+        long lastChapter = nodeById.get(ordered.get(ordered.size() - 1).getId()).path("chapterId").asLong();
+        boolean past = false;
+        for (JsonNode c : route.path("chapters")) {
+            if (past && !c.path("ending").asBoolean(false)) afterLast.add(c.path("id").asLong());
+            if (c.path("id").asLong() == lastChapter) past = true;
+        }
+        List<Long> noStop = new ArrayList<>();
+        for (JsonNode c : route.path("chapters")) {
+            boolean hasNode = false; for (JsonNode b : c.path("blocks")) if ("node".equals(b.path("type").asText())) hasNode = true;
+            if (!hasNode && !c.path("ending").asBoolean(false) && !afterLast.contains(c.path("id").asLong())) noStop.add(c.path("id").asLong());
+        }
+
+        cov.put("kind", route.path("kind").asText());
+        cov.put("name", route.path("name").asText());
+        cov.put("subtitle", route.path("subtitle").asText());
+        cov.put("chapters", chapterById.size());
+        cov.put("stations", ordered.size());
+        cov.put("chapterChanges", chapterChanges);
+        cov.put("branchStations", branchNodes.size());
+        cov.put("paths", runs);
+        cov.put("pathsExhaustive", full);
+        cov.put("wrongThenRight", wrongThenRight);
+        cov.put("skipOrFallbackStations", skips);
+        cov.put("freeInputStations", freeInputs);
+        cov.put("kits", new ArrayList<>(kitsCovered));
+        cov.put("endingsDeclared", declared);
+        cov.put("endingsReached", new ArrayList<>(endingsReached));
+        cov.put("noStopChaptersBetween", noStop);
+        cov.put("chaptersAfterLastStop", afterLast);
+        synchronized (COVERAGE) { COVERAGE.put(topicId, cov); }
+    }
+
+    private String ending(JsonNode route, TopicRouteEngine.State state, Map<Long, JsonNode> chapterById, String where) throws Exception {
+        JsonNode ending = route.path("ending");
+        if (ending.isMissingNode() || ending.isNull() || !ending.path("endings").isArray() || ending.path("endings").isEmpty()) {
+            return "完成页";   // 没配剧情结局:本局完成即结束(客户端出完成 / 结算页)
+        }
+        ObjectNode story = JSON.createObjectNode();
+        story.put("schemaVersion", 1);
+        story.set("ending", ending.deepCopy());
+        JourneyStory parsed = JourneyStory.parse(JSON.writeValueAsString(story));   // 生产校验器同一把尺
+        assertNotNull(parsed, where + ":结局配置解析为空");
+        JourneyStory.EndingCase chosen = PlayJourneyStoryServiceImpl.pickEnding(parsed.getEnding().getEndings(), state);
+        assertNotNull(chosen, where + ":走完了却挑不出结局(没有 fallback)");
+        if (chosen.getChapterId() != null) {
+            JsonNode chapter = chapterById.get(chosen.getChapterId());
+            assertNotNull(chapter, where + ":结局 " + chosen.getCode() + " 指向的章 " + chosen.getChapterId() + " 不存在");
+            assertTrue(chapter.path("ending").asBoolean(false), where + ":结局章 " + chosen.getChapterId() + " 未标为结局章");
+            boolean readable = false;
+            for (JsonNode b : chapter.path("blocks")) if (!"node".equals(b.path("type").asText())) readable = true;
+            assertTrue(readable, where + ":结局章 " + chosen.getChapterId() + " 没有可读内容");
+        }
+        return chosen.getCode();
+    }
+
+    // ------------------------------------------------------------------ 一站
+
+    private static final class StationResult {
+        int wrongThenRight; int skips; int freeInputs; final List<String> kits = new ArrayList<>();
+    }
+
+    private static final Set<String> IGNORED_SECTIONS = Set.of("schemaVersion", "hintLadder", "outcomeRules", "mistakeCooldownSec",
+            "backgroundMusic", "present", "answerPolicy", "xp", "accusation", "branchOutcomes");
+
+    private StationResult playStation(JsonNode node, BranchPath branchChoice, TopicRouteEngine.State routeState, String where) {
+        String at = where + " 站 " + node.path("id").asLong() + "「" + node.path("name").asText() + "」";
+        StationResult r = new StationResult();
+        JsonNode config = node.path("gameplay");
+        if (config.isMissingNode() || config.isNull() || !config.isObject() || config.isEmpty()) {
+            r.kits.add("arrive");   // 无玩法:到达即完成,下一步就是「我已到达」
+            return r;
+        }
+        int playable = 0;
+        var fields = config.fields();
+        while (fields.hasNext()) {
+            var f = fields.next();
+            String kind = f.getKey();
+            JsonNode section = f.getValue();
+            if (IGNORED_SECTIONS.contains(kind) || !section.isObject() || !enabled(section)) continue;
+            playable++;
+            r.kits.add(kind + ("qa".equals(kind) ? ":" + section.path("mode").asText() : ""));
+            switch (kind) {
+                case "qa" -> r.wrongThenRight += playQa(config, section, at);
+                case "sort" -> r.wrongThenRight += playSort(config, section, at);
+                case "match" -> r.wrongThenRight += playMatch(config, section, at);
+                case "classify" -> r.wrongThenRight += playClassify(config, section, at);
+                case "hangman" -> r.wrongThenRight += playHangman(config, section, at);
+                case "photoCheck", "compass" -> r.skips += escape(config, kind, at);
+                case "note" -> r.freeInputs++;   // 留一句话:没有对错,提交即过
+                case "branch" -> {
+                    assertNotNull(branchChoice, at + ":分支站没有分到走法");
+                    for (JsonNode effects : branchChoice.effects) engine.applyEffects(effects, routeState);
+                }
+                default -> fail(at + ":走查还不认识玩法「" + kind + "」—— 在 RoutePlaythroughHarnessTest 补上它的错答 / 正答 / 跳过规则");
+            }
+        }
+        assertTrue(playable > 0, at + ":玩法配置里没有一个开着的玩法(到站后无事可做也没有到达打卡)");
+        return r;
+    }
+
+    /** 问答:PICK 先点一个错项再点对的;TYPE 先写错再写对;不判对错的选择题每个选项都能过 */
+    private int playQa(JsonNode config, JsonNode qa, String at) {
+        String mode = qa.path("mode").asText();
+        if ("PICK".equals(mode) && !qa.path("judge").asBoolean(true)) {
+            for (JsonNode option : qa.path("options")) {
+                Plan p = submit(Action.SUBMIT_QA, config, empty(), Map.of("optionId", option.path("id").asText()));
+                assertTrue(p.state().path("qa").path("passed").asBoolean(false), at + ":不判对错的选项 " + option.path("id").asText() + " 没过");
+            }
+            return 0;
+        }
+        Map<String, Object> wrong; Map<String, Object> right;
+        if ("PICK".equals(mode)) {
+            List<String> correct = new ArrayList<>(); String wrongId = null;
+            for (JsonNode o : qa.path("options")) { if (o.path("correct").asBoolean(false)) correct.add(o.path("id").asText()); else if (wrongId == null) wrongId = o.path("id").asText(); }
+            assertFalse(correct.isEmpty(), at + ":选择题没有正确选项(答不过去 = 死路)");
+            if (qa.path("multi").asBoolean(false)) { right = Map.of("optionIds", correct); wrong = wrongId == null ? null : Map.of("optionIds", List.of(wrongId)); }
+            else { right = Map.of("optionId", correct.get(0)); wrong = wrongId == null ? null : Map.of("optionId", wrongId); }
+        } else if ("TYPE".equals(mode)) {
+            List<String> answers = AnswerPolicy.answerTextCandidates(qa.path("answerText").asText(""));
+            assertFalse(answers.isEmpty(), at + ":填空题没有答案");
+            right = Map.of("input", answers.get(0));
+            wrong = Map.of("input", wrongText(qa, answers.get(0)));
+        } else {
+            fail(at + ":走查还不认识问答模式 " + mode);
+            return 0;
+        }
+        return wrongThenRight(Action.SUBMIT_QA, "qa", config, wrong, right, qa, at);
+    }
+
+    private int playSort(JsonNode config, JsonNode sort, String at) {
+        List<String> right = texts(sort.path("answerOrder"));
+        assertFalse(right.isEmpty(), at + ":排序题没有正确顺序");
+        List<String> wrong = new ArrayList<>(right); Collections.reverse(wrong);
+        if (wrong.equals(right)) wrong = null;
+        return wrongThenRight(Action.SUBMIT_SORT, "sort", config, wrong == null ? null : Map.of("order", wrong), Map.of("order", right), sort, at);
+    }
+
+    private int playMatch(JsonNode config, JsonNode match, String at) {
+        List<List<String>> right = new ArrayList<>();
+        for (JsonNode p : match.path("pairs")) right.add(List.of(p.get(0).asText(), p.get(1).asText()));
+        assertFalse(right.isEmpty(), at + ":连线题没有正确连线");
+        List<List<String>> wrong = null;
+        if (right.size() > 1) {   // 右侧整体错一位
+            wrong = new ArrayList<>();
+            for (int i = 0; i < right.size(); i++) wrong.add(List.of(right.get(i).get(0), right.get((i + 1) % right.size()).get(1)));
+        }
+        return wrongThenRight(Action.SUBMIT_MATCH, "match", config, wrong == null ? null : Map.of("pairs", wrong), Map.of("pairs", right), match, at);
+    }
+
+    private int playClassify(JsonNode config, JsonNode classify, String at) {
+        List<String> bins = new ArrayList<>(); for (JsonNode b : classify.path("bins")) bins.add(b.path("id").asText());
+        Map<String, Object> right = new LinkedHashMap<>(); Map<String, Object> wrong = new LinkedHashMap<>();
+        for (JsonNode item : classify.path("items")) {
+            String id = item.path("id").asText(); String bin = classify.path("answer").path(id).asText("");
+            assertTrue(bins.contains(bin), at + ":分类题卡片 " + id + " 的答案不在分类里");
+            right.put(id, bin); wrong.put(id, bins.get((bins.indexOf(bin) + 1) % bins.size()));
+        }
+        return wrongThenRight(Action.SUBMIT_CLASSIFY, "classify", config, bins.size() > 1 ? Map.of("placement", wrong) : null,
+                Map.of("placement", right), classify, at);
+    }
+
+    private int playHangman(JsonNode config, JsonNode hangman, String at) {
+        String answer = hangman.path("answer").asText("");
+        assertFalse(answer.isEmpty(), at + ":逐字猜词没有答案");
+        // 题面已给出的槽(format 里不是 "_" 的字)错答也得照抄,只把空槽里的字倒过来
+        List<Integer> blanks = new ArrayList<>();
+        JsonNode format = hangman.path("format");
+        int[] cps = answer.codePoints().toArray();
+        for (int i = 0; i < cps.length; i++) if (!format.isArray() || i >= format.size() || "_".equals(format.get(i).asText())) blanks.add(i);
+        int[] w = cps.clone();
+        for (int i = 0; i < blanks.size(); i++) w[blanks.get(i)] = cps[blanks.get(blanks.size() - 1 - i)];
+        String wrong = new String(w, 0, w.length);
+        if (wrong.equals(answer)) wrong = null;
+        ObjectNode state = empty();
+        int counted = 0;
+        if (wrong != null) {
+            Plan miss = submit(Action.SUBMIT_HANGMAN, config, state, Map.of("input", wrong));
+            assertFalse(Boolean.TRUE.equals(AdvancedActionJudgement.passedFact("SUBMIT_HANGMAN", miss.state())), at + ":逐字猜词写错也过了");
+            state = miss.state(); counted = 1;
+        }
+        Plan hit = submit(Action.SUBMIT_HANGMAN, config, state, Map.of("input", answer));
+        assertEquals(Boolean.TRUE, AdvancedActionJudgement.passedFact("SUBMIT_HANGMAN", hit.state()), at + ":逐字猜词写对了没过(答错之后就再也过不去 = 死路)");
+        return counted;
+    }
+
+    /** 先错一次:必须没过且还能再答(或作者配了保底);再对一次:必须过 */
+    private int wrongThenRight(Action action, String kit, JsonNode config, Map<String, Object> wrong, Map<String, Object> right,
+                               JsonNode section, String at) {
+        ObjectNode state = empty();
+        int counted = 0;
+        if (wrong != null) {
+            Plan miss = submit(action, config, state, wrong);
+            Boolean outcome = AdvancedActionJudgement.judgedOutcome(action.name(), miss.state());
+            assertEquals(Boolean.FALSE, outcome, at + ":" + kit + " 答错也判过了");
+            boolean finished = miss.state().path(kit).path("finished").asBoolean(false) || miss.state().path(kit).path("passed").asBoolean(false);
+            if (finished) {
+                // 次数用完:必须是作者明说的保底(maxTries>0),不然答错一次就没有下一步
+                assertTrue(section.path("maxTries").asInt(0) > 0, at + ":" + kit + " 答错一次就结束了,却没有配次数上限 / 保底");
+                return 1;
+            }
+            state = miss.state(); counted = 1;
+        }
+        Plan hit = submit(action, config, state, right);
+        assertEquals(Boolean.TRUE, AdvancedActionJudgement.judgedOutcome(action.name(), hit.state()),
+                at + ":" + kit + (wrong == null ? " 正确答案判不过" : " 答错一次之后正确答案判不过(死路)"));
+        return counted;
+    }
+
+    /** 拍照 / 罗盘:真机上可能读不出、拍不过 —— 必须能跳过(生产 canSkip + 真跑一次 SKIP_SENSOR_STATION),拍照还可以是次数用完保底通过 */
+    private int escape(JsonNode config, String kind, String at) {
+        ObjectNode state = empty();
+        boolean canSkip = AdvancedActionJudgement.canSkip(config, state, kind, MEMBER);
+        boolean fallbackPass = "photoCheck".equals(kind) && "pass".equals(config.path(kind).path("fallback").asText(""))
+                && config.path(kind).path("maxTries").asInt(0) > 0;
+        assertTrue(canSkip || fallbackPass, at + ":" + kind + " 拍不过 / 读不出时既不能跳过也没有保底通过(真机上会卡死)");
+        if (canSkip) {
+            Plan skipped = submit(Action.SKIP_SENSOR_STATION, config, state, Map.of("game", kind));
+            assertEquals(Boolean.FALSE, AdvancedActionJudgement.passedFact("SKIP_SENSOR_STATION", skipped.state()), at + ":跳过没有落成「跳过」");
+        }
+        return 1;
+    }
+
+    private Plan submit(Action action, JsonNode config, ObjectNode state, Map<String, Object> payload) {
+        try {
+            return judge.evaluate(action, new Input(config, state, payload, 0, MEMBER));
+        } catch (RuntimeException e) {
+            throw new AssertionError(action + " 被拒:" + e.getMessage() + " payload=" + payload, e);
+        }
+    }
+
+    private static String wrongText(JsonNode qa, String answer) {
+        // 有字符池时错答也只能用池里的字(池外的字直接拒收、不算一次作答)
+        StringBuilder pool = new StringBuilder();
+        for (JsonNode c : qa.path("pool")) pool.append(c.asText());
+        for (JsonNode c : qa.path("letterPool")) pool.append(c.asText());
+        if (pool.length() > 0) {
+            String reversed = new StringBuilder(answer).reverse().toString();
+            if (!reversed.equals(answer)) return reversed;
+            return String.valueOf(pool.charAt(0)).repeat(Math.max(1, answer.length()));
+        }
+        return "走查错答" + answer.length();
+    }
+
+    // ------------------------------------------------------------------ 分支
+
+    private static final class BranchPath {
+        final List<JsonNode> effects = new ArrayList<>(); String outcome;
+    }
+
+    /**
+     * 分支步骤图:不能有悬空 nextStepId、不能有无选项的非终点;「再看一次」这类回到前面步骤的选项是重答,允许,
+     * 但从起点能到的每一步都必须还能走到某个终点(否则选进去就出不来)。终点走法按简单路径枚举(回头的选项不展开)。
+     */
+    private List<BranchPath> branchPaths(JsonNode branch, String at) {
+        Map<String, JsonNode> steps = new LinkedHashMap<>();
+        for (JsonNode s : branch.path("steps")) steps.put(s.path("id").asText(), s);
+        String start = branch.path("startStepId").asText();
+        // 可达的步骤
+        Set<String> reachable = new LinkedHashSet<>(); List<String> queue = new ArrayList<>(List.of(start));
+        while (!queue.isEmpty()) {
+            String id = queue.remove(0);
+            if (!reachable.add(id)) continue;
+            JsonNode step = steps.get(id);
+            assertNotNull(step, at + ":分支指向不存在的步骤 " + id);
+            if (!step.path("terminal").asBoolean(false)) {
+                assertTrue(step.path("options").size() > 0, at + ":分支步骤 " + id + " 不是终点却没有选项(死路)");
+                for (JsonNode o : step.path("options")) queue.add(o.path("nextStepId").asText());
+            }
+        }
+        // 每个可达步骤都能走到终点(反向不动点)
+        Set<String> canFinish = new LinkedHashSet<>();
+        for (boolean grew = true; grew; ) {
+            grew = false;
+            for (String id : reachable) {
+                if (canFinish.contains(id)) continue;
+                JsonNode step = steps.get(id);
+                boolean ok = step.path("terminal").asBoolean(false);
+                for (JsonNode o : step.path("options")) ok |= canFinish.contains(o.path("nextStepId").asText());
+                if (ok) { canFinish.add(id); grew = true; }
+            }
+        }
+        for (String id : reachable) assertTrue(canFinish.contains(id), at + ":分支步骤 " + id + " 选进去就再也走不到终点(死循环)");
+        List<BranchPath> out = new ArrayList<>();
+        walkBranch(branch, steps, start, new ArrayList<>(), new LinkedHashSet<>(), out, at);
+        return out;
+    }
+
+    private void walkBranch(JsonNode branch, Map<String, JsonNode> steps, String stepId, List<JsonNode> effects, Set<String> seen,
+                            List<BranchPath> out, String at) {
+        JsonNode step = steps.get(stepId);
+        if (!seen.add(stepId)) return;   // 回到走过的步骤 = 重答,上面已证明它能走到终点
+        if (step.path("terminal").asBoolean(false)) {
+            String code = AdvancedGameConfigValidator.resolveBranchOutcomeCode(branch, step);
+            assertFalse(code == null || code.isEmpty(), at + ":分支终点 " + stepId + " 没有 outcomeCode");
+            BranchPath p = new BranchPath(); p.effects.addAll(effects); p.outcome = code; out.add(p);
+        } else {
+            assertTrue(step.path("options").size() > 0, at + ":分支步骤 " + stepId + " 不是终点却没有选项(死路)");
+            for (JsonNode option : step.path("options")) {
+                List<JsonNode> next = new ArrayList<>(effects);
+                if (option.path("effects").isArray()) next.add(option.path("effects"));
+                walkBranch(branch, steps, option.path("nextStepId").asText(), next, new LinkedHashSet<>(seen), out, at);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ 杂项
+
+    private static boolean enabled(JsonNode section) {
+        return section != null && section.isObject() && section.path("enabled").asBoolean(true);
+    }
+
+    private static List<String> texts(JsonNode array) { List<String> out = new ArrayList<>(); for (JsonNode x : array) out.add(x.asText()); return out; }
+
+    private static ObjectNode empty() { return JSON.createObjectNode(); }
+
+    private static Path fixturePath() {
+        Path dir = Paths.get("").toAbsolutePath();
+        for (int i = 0; i < 4 && dir != null; i++, dir = dir.getParent()) {
+            Path p = dir.resolve("ci").resolve("route-playthrough").resolve("routes.fixture.json");
+            if (Files.exists(p)) return p;
+        }
+        throw new AssertionError("找不到 ci/route-playthrough/routes.fixture.json(先跑 node ci/route-playthrough/build-fixture.js)");
+    }
+
+    @SuppressWarnings("unused")
+    private static ArrayNode array(JsonNode... items) { ArrayNode a = JSON.createArrayNode(); for (JsonNode x : items) a.add(x); return a; }
+}
