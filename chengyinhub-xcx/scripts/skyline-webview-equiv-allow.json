@@ -1134,5 +1134,11 @@
     "selector": ".chprior__fold",
     "decl": "color: var(--cy-color-text-secondary)",
     "reason": "r17-L07 新增元素(收起的前几章「已完成 · 点开回看」),Skyline 与 WebView 同一份数据同一行,两边都要这条样式,行为等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chprior__fold:not(.cy-pressed)",
+    "decl": "transition: var(--cy-tr-release)",
+    "reason": "r17-L07 新增「点开回看」的松手回弹(press-release 门禁要求的宿主规则),两端同一元素,行为等价"
   }
 ]
