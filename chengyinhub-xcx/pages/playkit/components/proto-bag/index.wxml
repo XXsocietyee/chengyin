@@ -50,11 +50,11 @@
         <block wx:for="{{stamps.rows}}" wx:key="key">
           <view wx:if="{{stamps.fam === 'stardust'}}" class="tok pb-sr__it" aria-role="img" aria-label="星图徽章：{{item.name}}">
             <view class="tok__disc"><view class="tok__pic"><image wx:if="{{item.pic}}" class="tok__img" src="{{item.pic}}" mode="aspectFill" /></view><image class="tok__sky" src="{{item.sky}}" /></view>
-            <text class="tok__n">{{item.name}}</text>
+            <text class="tok__n" max-lines="1" overflow="ellipsis">{{item.name}}</text>
           </view>
           <view wx:elif="{{stamps.fam === 'survival'}}" class="pin pb-sr__it" aria-role="img" aria-label="天气徽章：{{stamps.weatherName}} · {{item.name}}">
             <view class="pin__b"><view class="pin__en" style="{{stamps.pinStyle}}"><image class="pin__ic" src="{{stamps.pinIc}}" /></view></view>
-            <view class="pin__rb"><text class="pin__t">{{item.name}}</text></view>
+            <view class="pin__rb"><text class="pin__t" max-lines="1" overflow="ellipsis">{{item.name}}</text></view>
           </view>
           <view wx:elif="{{stamps.fam === 'cyber'}}" class="tkt pb-sr__it" aria-role="img" aria-label="车票：{{item.line}}号线 · {{item.name}}">
             <view class="tkt__c">
