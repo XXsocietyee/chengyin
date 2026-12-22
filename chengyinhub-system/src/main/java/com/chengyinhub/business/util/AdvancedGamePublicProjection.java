@@ -1009,6 +1009,9 @@ public final class AdvancedGamePublicProjection {
             }
         }
         putIfText(target, "remoteFallbackImage", source);
+        // r17-L19 答案来源标签:只认三个字面量,其它一律不下发(白名单默认关)
+        String answerSource = AdvancedGameConfigValidator.normalizeAnswerSource(source.get("answerSource"));
+        if (answerSource != null) target.put("answerSource", answerSource);
         JsonNode ritual = source.get("faceDownRitual");
         if (ritual != null && !ritual.isNull()) {
             if (ritual.isIntegralNumber() && ritual.canConvertToInt()) {

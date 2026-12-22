@@ -59,7 +59,15 @@ const CARD_TYPES = { qa: true, hangman: true, branch: true, sort: true, match: t
 ['quiethold', 'compass', 'shout', 'typein', 'journeycheck', 'coinflip', 'diceroll', 'scan', 'steps'].forEach((t) => { CARD_TYPES[t] = true; });
 /* 原型 KIT_LABEL(games.js);问答按模式分三种:选项 / 文字 / 听歌识曲(有题目音频),拍照模式是拍照打卡 */
 const KIT_LABEL = { hangman: '逐字猜词', branch: '分支剧情', sort: '排序', match: '连线', classify: '分类', barter: '以物换物' };
+/* r17-L19 答案来源(c3 评审:题要不要在现场看,得事先告诉玩家):服务端字面量 → 眉标后缀 */
+const SOURCE_LABEL = { onsite: '现场观察', knowledge: '知识题', story: '线索推理' };
+function sourceLabel(kit) { return (kit && SOURCE_LABEL[kit.answerSource]) || ''; }
 function kitLabel(kit) {
+  const base = kitBaseLabel(kit);
+  const src = sourceLabel(kit);
+  return base && src ? base + ' · ' + src : base;
+}
+function kitBaseLabel(kit) {
   if (!kit || !kit.type) return '';
   if (kit.type === 'qa') {
     const mode = String(kit.mode || '').toLowerCase();
@@ -96,7 +104,7 @@ function cardOfHost(comp) {
   }
   /* kitsB r4:拍照打卡(qa 拍照档)与拍照审核一样是原型的取景卡 .pvpop,不套 .gk--inline 卡框 */
   const card = !!(inline && kit && CARD_TYPES[kit.type]) && !(kit.type === 'qa' && String(kit.mode || '').toLowerCase() === 'shot');
-  return { card, label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass), inline: inline === true, world, full: inline !== true && kit ? (FULL_LABEL[kit.type] || '') : '', fullKind: inline !== true && kit && FULL_LABEL[kit.type] ? kitKind.kindOf(kit) : '' };
+  return { card, src: sourceLabel(kit), label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass), inline: inline === true, world, full: inline !== true && kit ? (FULL_LABEL[kit.type] || '') : '', fullKind: inline !== true && kit && FULL_LABEL[kit.type] ? kitKind.kindOf(kit) : '' };
 }
 
 /** 设备像素比:画布按它出像素,点不糊(原型 dither.js 用 1,网页里 CSS 像素就是画布像素) */
@@ -208,6 +216,7 @@ Component({
     card: false,
     cardLabel: '',
     cardKind: '',
+    srcLabel: '',   // r17-L19 整屏时抬头里的答案来源(现场观察 / 知识题 / 线索推理)
     gkLook: '',
     // 判定圈(原型 dither.js .dring):对 = 彩虹边亮一下,错 = 红边;只在卡框里
     ringOn: false,
@@ -239,11 +248,14 @@ Component({
       if (head !== this.data.head) this.setData({ head });
       const kind = show && head ? kindOfHost(this) : '';
       if (kind !== this.data.kind) this.setData({ kind });
-      const c = show ? cardOfHost(this) : { card: false, label: '', kind: '', look: '', inline: false, world: '' };
+      const c = show ? cardOfHost(this) : { card: false, src: '', label: '', kind: '', look: '', inline: false, world: '' };
       if (show && !c.card && this.data.cardInline && CARD_TYPES[this.data.cardType]) { c.card = true; c.kind = kitKind.kindOf({ type: this.data.cardType }); }
       if (c.card !== this.data.card || c.label !== this.data.cardLabel || c.kind !== this.data.cardKind || c.look !== this.data.gkLook) {
         this.setData({ card: c.card, cardLabel: c.label, cardKind: c.kind, gkLook: c.look });
       }
+      // 整屏(非内嵌)没有眉标,答案来源写在抬头那一行;内嵌时已并进眉标,不重复
+      const srcLabel = show && !c.card ? (c.src || '') : '';
+      if (srcLabel !== this.data.srcLabel) this.setData({ srcLabel });
       if ((c.full || '') !== this.data.fullTitle) this.setData({ fullTitle: c.full || '', fullKind: c.fullKind || '' });
       const world = show && !c.inline && !this.data.cardInline ? c.world : '';
       if (world !== this.data.worldBg) this.setData({ worldBg: world });
