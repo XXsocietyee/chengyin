@@ -15,8 +15,8 @@ Nothing ran on any database, and nothing was pushed to master or deployed.
 
 | # | Feature | PR | Branch | Flag (`feature.flag.*`) | Contract |
 |---|---|---|---|---|---|
-| ① | RSVP, invite landing page, photo wall | #418 | `feature/club-loop-rsvp` | `clubRsvp` | `docs/api/club-loop-rsvp.md` |
-| ② | Club calendar: ICS feed and JSON list (stacked on #418) | #428 | `feature/club-loop-calendar` | `clubCalendarFeed` | `docs/api/club-loop-calendar.md` |
+| ① | RSVP, invite landing page, photo wall — **contained in #428** (all review fixes landed there; #418 can be closed) | #418 | `feature/club-loop-rsvp` | `clubRsvp`, server-only `clubGuestReply` | `docs/api/club-loop-rsvp.md` |
+| ② | Club calendar: ICS feed and JSON list, plus all of ① | #428 | `feature/club-loop-calendar` | `clubCalendarFeed` | `docs/api/club-loop-calendar.md` |
 | ③ | Meetup check-in, "attended in person" stamp, medals | #426 | `feature/club-loop-checkin` | `clubMeetupCheckin` | `docs/api/club-loop-checkin.md` |
 | ④ | Local Legend (常客) — **dropped by owner 2026-12-19; #422 closed, branch kept** | #422 | `feature/club-loop-legend` | `localLegend` | `docs/api/club-loop-legend.md` (on that branch) |
 | ⑤ | Pick-up teams | #419 | `feature/club-loop-pickup` | `pickupTeams` | `docs/api/club-loop-pickup.md` |
@@ -126,11 +126,22 @@ Every migration is named `chengyinhub-admin/sql/migration_20261219_club_loop_<x>
 - **Location:** check-in keeps only the distance, never coordinates. Local Legend has its own opt-out and opt-in, and uses visits already collected under location consent. Raw tracks are never stored.
 - **Region-neutral:** no openid is needed (guest replies use phone or email). Times are UTC ISO-8601 plus a zone. Clients state their coordinate system (WGS84 or GCJ02), and points are converted to WGS84 server-side.
 
+## #428 review round (2026-12-22)
+
+All four items from the backend lead's review are done on `feature/club-loop-calendar` (head `9c3a0b6c8`, newest master merged once):
+
+1. **Account deletion:** `AccountFootprintEraser` deletes the member's RSVPs, the share links they created, their wall photos and their calendar feeds. Photos they hid for others stay hidden, and only the hider is cleared. Files are queued through `AccountMediaErasureService.collect`. The one-off cleanup script mirrors these steps. A feed whose subscriber is deregistered answers 404.
+2. **Guest contacts:** there is a separate switch, `feature.flag.clubGuestReply` (server-only). It is checked before the body is read, and the reply is 409 `GUEST_REPLY_OFF` when it is off or no PII key is set. The contact is stored only encrypted, `guest_key` is a blind index, and the name and contact are cleared 30 days after the event ends, keeping the count.
+3. **Blocking:** the photo wall, guest list and faces use the community feed's `im_block` rule in both directions. Hosts aren't filtered.
+4. **Docs and timezone:** photo reports use the existing `reports/submit` with `targetType: ACTIVITY`. There is no country field anywhere, so `timezone` is `null` when there's no series.
+
+Local result: 148 tests across 16 classes, all green, and all migration gates pass. `AccountFootprintErasureMySqlIT` needs the full CI run.
+
 ## Open questions for the owner
 
 1. **Architecture registration (blocking ①②④⑤ CI):** land the five `architecture-owners-proposal.diff` files on master and repin the verifier.
 2. **RSVP and check-in:** should a member who only answered "I'm going" be able to check in? Today check-in needs a paid registration or the leader role, as `/arrive` does. Old `/arrive` check-ins (500 m) count toward the in-person medal; is that intended?
-3. **Guest contacts:** how long should link guests' contact details be kept? I propose deleting them 30 days after the event through `DataRetentionServiceImpl`; this isn't wired yet. Which notification channel per region (SMS in cn, email in us)?
+3. **Guest contacts:** retention is settled and built: 30 days after the event, through `DataRetentionServiceImpl`. Still open: which notification channel per region (SMS in cn, email in us)?
 4. **Share host:** which web host serves `/e/{token}` landing pages in cn and in us? The app builds the full URL.
 5. **Identity verification provider** per region (cn 实名, us ID check), and who writes `member_identity_verification`. Until a provider is chosen, strangers can't instant-join pick-up teams; invite codes still work.
 6. **Local Legend:**
@@ -144,4 +155,4 @@ Every migration is named `chengyinhub-admin/sql/migration_20261219_club_loop_<x>
    - The mini-program shows mode 3 as 「仅邀请」.
 8. **Group-code check-in:** wrong code attempts aren't rate-limited; only eligible members can try.
 9. **Turning on the medals:** when the check-in flag is turned on, set the 7 `growth_badge` rows to `status='0'`.
-10. **Merge order:** the five branches each add one line to `ApiConfigController.FLAG_KEYS`, `NpcFeatureFlagsTest`, `ci/migration-dependencies.json` and the reviewed anonymous-endpoint list. Expect trivial conflicts; merge #418 before #428.
+10. **Merge order:** the five branches each add one line to `ApiConfigController.FLAG_KEYS`, `NpcFeatureFlagsTest`, `ci/migration-dependencies.json` and the reviewed anonymous-endpoint list. Expect trivial conflicts. #428 now contains #418, so merge #428 and close #418.
