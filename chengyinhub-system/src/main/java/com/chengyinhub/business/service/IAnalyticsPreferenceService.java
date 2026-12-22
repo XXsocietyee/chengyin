@@ -13,10 +13,9 @@ public interface IAnalyticsPreferenceService {
 
     /**
      * 行为事件写库前的判定；读不到开关时返回「全部丢弃」，绝不因为读失败而落库。
-     *
-     * @param lockForWrite true = 在当前事务里加行锁读取（事件写入路径用）
+     * 普通读、不加锁：多数会员表里没有行，对不存在的行加锁读会拿间隙锁，挡住别人关开关的插入。
      */
-    Gate gate(Long memberId, boolean lockForWrite);
+    Gate gate(Long memberId);
 
     /** @param source DEFAULT = 本人从未设置，沿用配置；MEMBER = 本人设置过 */
     record State(boolean enabled, Date changedAt, String source) {}

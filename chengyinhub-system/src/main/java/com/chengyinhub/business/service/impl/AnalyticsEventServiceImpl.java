@@ -88,7 +88,7 @@ public class AnalyticsEventServiceImpl implements IAnalyticsEventService {
         // 丢弃的事件照样计入 accepted，客户端按 accepted == 批大小确认出队，旧版 App 不会无限重试。
         IAnalyticsPreferenceService.Gate gate = analyticsPreferenceService == null
                 ? IAnalyticsPreferenceService.Gate.DROP_ALL
-                : analyticsPreferenceService.gate(memberId, true);
+                : analyticsPreferenceService.gate(memberId);
         if (gate.dropAll()) {
             return request.getEvents().size();
         }

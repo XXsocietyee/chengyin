@@ -29,7 +29,7 @@ class AnalyticsOptOutControllerTest {
     void switchedOffMemberIsAcknowledgedWithFullCountAndNothingIsRecorded() {
         IAnalyticsEventService events = mock(IAnalyticsEventService.class);
         IAnalyticsPreferenceService prefs = mock(IAnalyticsPreferenceService.class);
-        when(prefs.gate(1001L, false)).thenReturn(IAnalyticsPreferenceService.Gate.DROP_ALL);
+        when(prefs.gate(1001L)).thenReturn(IAnalyticsPreferenceService.Gate.DROP_ALL);
         ApiAnalyticsController controller = analytics(1001L, events, prefs);
 
         // 社区事件带着别人的 actorScope：开关关掉时连业务读取都不做，直接正常确认。
@@ -48,7 +48,7 @@ class AnalyticsOptOutControllerTest {
     void switchedOnMemberGoesThroughTheNormalWritePath() {
         IAnalyticsEventService events = mock(IAnalyticsEventService.class);
         IAnalyticsPreferenceService prefs = mock(IAnalyticsPreferenceService.class);
-        when(prefs.gate(1001L, false)).thenReturn(IAnalyticsPreferenceService.Gate.KEEP_ALL);
+        when(prefs.gate(1001L)).thenReturn(IAnalyticsPreferenceService.Gate.KEEP_ALL);
         AnalyticsBatchDTO request = batch(event("content_view", "k1"));
         when(events.recordBatch(1001L, request)).thenReturn(1);
 
@@ -64,7 +64,7 @@ class AnalyticsOptOutControllerTest {
         IAnalyticsPreferenceService prefs = mock(IAnalyticsPreferenceService.class);
         AjaxResult result = analytics(null, events, prefs).recordBatch(batch(event("content_view", "k1")));
         assertEquals("行为采集需要登录", result.get(AjaxResult.MSG_TAG));
-        verify(prefs, never()).gate(any(), anyBoolean());
+        verify(prefs, never()).gate(any());
         verifyNoInteractions(events);
     }
 

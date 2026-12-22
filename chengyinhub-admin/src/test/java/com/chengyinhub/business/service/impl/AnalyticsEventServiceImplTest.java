@@ -281,7 +281,7 @@ class AnalyticsEventServiceImplTest {
     /** 今天的行为（缺省开）：开关服务放行全部事件。 */
     static IAnalyticsPreferenceService keepAll() {
         IAnalyticsPreferenceService preferences = mock(IAnalyticsPreferenceService.class);
-        when(preferences.gate(any(), org.mockito.ArgumentMatchers.anyBoolean()))
+        when(preferences.gate(any()))
                 .thenReturn(IAnalyticsPreferenceService.Gate.KEEP_ALL);
         return preferences;
     }

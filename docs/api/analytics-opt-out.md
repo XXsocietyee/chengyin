@@ -60,9 +60,10 @@ The batch is validated exactly as today (event names, keys, sizes, sensitive pro
 4. **Never chosen:** the server default applies (see below).
 
 The check runs twice: once in the controller (so an opted-out member's batch does no business reads
-at all) and again inside the write transaction (`AnalyticsEventServiceImpl.recordBatch`), with a
-row lock on the member's switch, so a batch that races with "turn off" either finishes before the
-switch changes or is dropped. This works for every app and version, because it is decided on the
+at all) and again inside the write transaction (`AnalyticsEventServiceImpl.recordBatch`). Both are
+plain reads without a lock, so turning the switch off never waits for anyone's event traffic; a
+batch that was already being written at the very moment of switching off may still finish, and
+every batch after that is dropped. This works for every app and version, because it is decided on the
 server from the member id in the session, not from anything the app sends.
 
 ## Default

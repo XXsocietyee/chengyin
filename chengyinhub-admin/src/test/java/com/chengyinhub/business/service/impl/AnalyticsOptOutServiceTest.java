@@ -33,7 +33,7 @@ class AnalyticsOptOutServiceTest {
     @Test
     void switchedOffMemberHasNothingWrittenAndNoProfileSideEffect() {
         MemberAnalyticsPreferenceMapper prefs = mock(MemberAnalyticsPreferenceMapper.class);
-        when(prefs.selectByMemberIdForUpdate(1001L)).thenReturn(row(false, new Date()));
+        when(prefs.selectByMemberId(1001L)).thenReturn(row(false, new Date()));
         Fixture f = new Fixture(new AnalyticsPreferenceServiceImpl(prefs, true));
 
         assertEquals(2, f.service.recordBatch(1001L, batch(event("a", new Date()), event("b", null))));
@@ -47,11 +47,9 @@ class AnalyticsOptOutServiceTest {
         verifyNoInteractions(noService.events);
 
         MemberAnalyticsPreferenceMapper broken = mock(MemberAnalyticsPreferenceMapper.class);
-        when(broken.selectByMemberIdForUpdate(anyLong())).thenThrow(new IllegalStateException("db down"));
         when(broken.selectByMemberId(anyLong())).thenThrow(new IllegalStateException("db down"));
         AnalyticsPreferenceServiceImpl prefs = new AnalyticsPreferenceServiceImpl(broken, true);
-        assertTrue(prefs.gate(1001L, true).dropAll());
-        assertTrue(prefs.gate(1001L, false).dropAll());
+        assertTrue(prefs.gate(1001L).dropAll());
         Fixture f = new Fixture(prefs);
         assertEquals(1, f.service.recordBatch(1001L, batch(event("a", new Date()))));
         verifyNoInteractions(f.events);
@@ -62,7 +60,7 @@ class AnalyticsOptOutServiceTest {
     void afterSwitchingBackOnOnlyEventsFromThatMomentOnAreKept() {
         long now = System.currentTimeMillis();
         MemberAnalyticsPreferenceMapper prefs = mock(MemberAnalyticsPreferenceMapper.class);
-        when(prefs.selectByMemberIdForUpdate(1001L)).thenReturn(row(true, new Date(now - 3600_000L)));
+        when(prefs.selectByMemberId(1001L)).thenReturn(row(true, new Date(now - 3600_000L)));
         Fixture f = new Fixture(new AnalyticsPreferenceServiceImpl(prefs, true));
         when(f.events.insertBizEventLog(any(BizEventLog.class))).thenReturn(1);
 
@@ -80,12 +78,12 @@ class AnalyticsOptOutServiceTest {
     @Test
     void defaultComesFromOneConfigValue() {
         MemberAnalyticsPreferenceMapper prefs = mock(MemberAnalyticsPreferenceMapper.class);
-        assertFalse(new AnalyticsPreferenceServiceImpl(prefs, true).gate(1001L, true).dropAll());
+        assertFalse(new AnalyticsPreferenceServiceImpl(prefs, true).gate(1001L).dropAll());
         assertTrue(new AnalyticsPreferenceServiceImpl(prefs, true).state(1001L).enabled());
-        assertTrue(new AnalyticsPreferenceServiceImpl(prefs, false).gate(1001L, true).dropAll());
+        assertTrue(new AnalyticsPreferenceServiceImpl(prefs, false).gate(1001L).dropAll());
         assertFalse(new AnalyticsPreferenceServiceImpl(prefs, false).state(1001L).enabled());
         assertEquals("DEFAULT", new AnalyticsPreferenceServiceImpl(prefs, false).state(1001L).source());
-        assertTrue(new AnalyticsPreferenceServiceImpl(prefs, true).gate(null, true).dropAll(), "没有会员 id 不落库");
+        assertTrue(new AnalyticsPreferenceServiceImpl(prefs, true).gate(null).dropAll(), "没有会员 id 不落库");
     }
 
     @Test
@@ -108,8 +106,8 @@ class AnalyticsOptOutServiceTest {
     void serverSideBrowseRecordIsUsageDataToo() {
         com.chengyinhub.business.mapper.TmsBrowseRecordMapper browse = mock(com.chengyinhub.business.mapper.TmsBrowseRecordMapper.class);
         IAnalyticsPreferenceService prefs = mock(IAnalyticsPreferenceService.class);
-        when(prefs.gate(1001L, false)).thenReturn(IAnalyticsPreferenceService.Gate.DROP_ALL);
-        when(prefs.gate(1002L, false)).thenReturn(IAnalyticsPreferenceService.Gate.KEEP_ALL);
+        when(prefs.gate(1001L)).thenReturn(IAnalyticsPreferenceService.Gate.DROP_ALL);
+        when(prefs.gate(1002L)).thenReturn(IAnalyticsPreferenceService.Gate.KEEP_ALL);
         TmsBrowseRecordServiceImpl service = new TmsBrowseRecordServiceImpl();
         ReflectionTestUtils.setField(service, "tmsBrowseRecordMapper", browse);
         ReflectionTestUtils.setField(service, "analyticsPreferenceService", prefs);

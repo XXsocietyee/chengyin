@@ -62,7 +62,7 @@ public class TmsBrowseRecordServiceImpl implements ITmsBrowseRecordService
     {
         Long memberId = tmsBrowseRecord.getMemberId();
         if (memberId != null && (analyticsPreferenceService == null
-                || analyticsPreferenceService.gate(memberId, false).dropAll())) {
+                || analyticsPreferenceService.gate(memberId).dropAll())) {
             return 0;
         }
         tmsBrowseRecord.setCreateTime(DateUtils.getNowDate());

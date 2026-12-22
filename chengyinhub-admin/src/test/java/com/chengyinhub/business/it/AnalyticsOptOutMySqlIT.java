@@ -15,14 +15,21 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -144,6 +151,50 @@ class AnalyticsOptOutMySqlIT {
         defaultOff.set(OFF, true);
         assertEquals(1, events(defaultOff).recordBatch(OFF, batch("chosen-on", 1, null)));
         assertEquals(1, count(OFF), "本人选择打开后按本人选择");
+    }
+
+    /**
+     * 别人的事件批次还在写库事务里时，一个从没设置过（表里没有行）的会员关掉开关必须立刻成功。
+     * 旧做法在批次事务里对开关表做 select ... for update：对不存在的行在 RR 下拿的是间隙锁，
+     * 表几乎是空的时候这个间隙盖住几乎所有会员 id，别人的插入要等到批次提交或锁等待超时。
+     */
+    @Test
+    void switchingOffIsNotBlockedByAnotherMembersOpenBatch() throws Exception {
+        // 两个 id 都比别的用例大：别的用例删掉的行即便还没被 purge，这里的间隙也总是 (已有最大 id, 上界)。
+        long busy = 5202L;
+        long quitter = 5201L;
+        AnalyticsPreferenceServiceImpl prefs = preferences(true);
+        AnalyticsEventServiceImpl service = events(prefs);
+        TransactionTemplate tx = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
+        CountDownLatch written = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        CompletableFuture<Integer> batch = CompletableFuture.supplyAsync(() -> tx.execute(status -> {
+            int accepted = service.recordBatch(busy, batch("open-batch", 2, null));
+            written.countDown();
+            try {
+                if (!release.await(60, TimeUnit.SECONDS)) throw new IllegalStateException("never released");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException(e);
+            }
+            return accepted;
+        }));
+        try {
+            assertTrue(written.await(30, TimeUnit.SECONDS), "另一会员的批次已在事务里写完、尚未提交");
+            CompletableFuture<IAnalyticsPreferenceService.State> off =
+                    CompletableFuture.supplyAsync(() -> prefs.set(quitter, false));
+            try {
+                assertEquals(Boolean.FALSE, off.get(5, TimeUnit.SECONDS).enabled());
+            } catch (TimeoutException blocked) {
+                fail("关掉开关被另一会员未提交的事件批次挡住");
+            }
+        } finally {
+            release.countDown();
+        }
+        assertEquals(2, batch.get(30, TimeUnit.SECONDS));
+        assertEquals(2, count(busy));
+        assertEquals(1, service.recordBatch(quitter, batch("after-off", 1, null)));
+        assertEquals(0, count(quitter), "关掉之后的批次照样丢弃");
     }
 
     @Test

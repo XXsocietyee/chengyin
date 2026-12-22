@@ -50,11 +50,11 @@ public class AnalyticsPreferenceServiceImpl implements IAnalyticsPreferenceServi
     }
 
     @Override
-    public Gate gate(Long memberId, boolean lockForWrite) {
+    public Gate gate(Long memberId) {
         if (memberId == null || memberId <= 0) return Gate.DROP_ALL;
         MemberAnalyticsPreference row;
         try {
-            row = lockForWrite ? mapper.selectByMemberIdForUpdate(memberId) : mapper.selectByMemberId(memberId);
+            row = mapper.selectByMemberId(memberId);
         } catch (RuntimeException unreadable) {
             // 读不到开关就不知道本人是否同意：宁可丢事件，也不落库。
             return Gate.DROP_ALL;

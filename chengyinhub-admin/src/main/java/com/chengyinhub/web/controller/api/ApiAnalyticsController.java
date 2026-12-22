@@ -173,7 +173,7 @@ public class ApiAnalyticsController extends BaseController {
         }
         // 本人关掉了使用数据：不做任何业务读取、不落库，按正常确认返回，旧版 App 才不会一直重发。
         // 写库那一侧（AnalyticsEventServiceImpl.recordBatch）在事务内再判一次，这里只是提前返回。
-        if (analyticsPreferenceService != null && analyticsPreferenceService.gate(memberId, false).dropAll()) {
+        if (analyticsPreferenceService != null && analyticsPreferenceService.gate(memberId).dropAll()) {
             return acceptedResult(request.getEvents().size());
         }
 

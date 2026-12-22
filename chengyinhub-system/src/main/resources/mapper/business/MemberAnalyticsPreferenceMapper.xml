@@ -14,10 +14,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select member_id, enabled, changed_at from member_analytics_preference where member_id = #{memberId}
     </select>
 
-    <select id="selectByMemberIdForUpdate" resultMap="MemberAnalyticsPreferenceResult" useCache="false" flushCache="true">
-        select member_id, enabled, changed_at from member_analytics_preference where member_id = #{memberId} for update
-    </select>
-
     <insert id="upsert">
         insert into member_analytics_preference (member_id, enabled, changed_at)
         values (#{memberId}, #{enabled}, #{changedAt})
