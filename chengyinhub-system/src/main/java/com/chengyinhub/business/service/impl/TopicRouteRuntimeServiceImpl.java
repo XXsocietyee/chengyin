@@ -500,15 +500,16 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
     }
 
     /**
-     * r17 #8:路线状态 CAS 写入 + storyGrants → player_badge 桥。写入成功才发,同一事务;
-     * CAS 失败调用方抛 409 回滚。未装配桥(手工 new 的单测)= 只写状态,与老行为一致。
+     * r17 #8:路线状态 CAS 写入 + storyGrants → player_badge 桥。桥在 CAS 前、同一事务内发放台账里未落库的徽章
+     * (组队发给本场队伍每个有效成员),并把成功项标 saved 随这次 CAS 写回;徽章写失败不抛、不影响本次写入,
+     * 下次写入补发。CAS 失败调用方抛 409,连同本次插入整笔回滚。未装配桥(手工 new 的单测)= 只写状态。
      */
     private int persistStateCas(TopicRouteSession session) {
-        int rows = routeMapper.updateStateCas(session);
-        if (rows == 1 && storyGrantBadgeBridge != null) {
-            storyGrantBadgeBridge.deliver(session.getMemberId(), session.getTopicId(), session.getStateJson(), new Date(clock.millis()));
+        if (storyGrantBadgeBridge != null) {
+            session.setStateJson(storyGrantBadgeBridge.deliverBeforeWrite(session.getMemberId(), session.getActivityId(),
+                    session.getTopicId(), session.getStateJson(), new Date(clock.millis())));
         }
-        return rows;
+        return routeMapper.updateStateCas(session);
     }
 
     /** 本局状态写回前先结算伏笔:选项标签、判定成败、到站都可能刚让某个伏笔满足条件。 */

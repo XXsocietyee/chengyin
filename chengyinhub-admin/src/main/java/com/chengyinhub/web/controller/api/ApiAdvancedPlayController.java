@@ -105,13 +105,7 @@ public class ApiAdvancedPlayController extends BaseController {
                客户端才可按同一幂等键与原期望版本重放;本接口不放宽 selectByIdempotencyKey。 */
             // 业主 1221(review backend #15):拍照拒绝原因直接给玩家看,英文内部句 / 技术句换成可读的一句
             if ("SUBMIT_PHOTO_CHECK".equalsIgnoreCase(action.trim())) return error(com.chengyinhub.business.service.impl.AdvancedGameRuntimeServiceImpl.photoPlayerText(e.getMessage()));
-            // r17 #8 round-2:校验拒绝的原文也走 UserSafeMessage,内部句 / 技术句不直出给玩家。
-            String safe = UserSafeMessage.of(e.getMessage());
-            if (!safe.equals(e.getMessage())) logger.warn("内部错误已对用户隐藏", e);
-            AjaxResult rejected = AjaxResult.error(400, safe);
-            // r17 #8:资格失效 / 本场结束带上机器码,客户端与基础站同口径切整屏空态,不再只显示一行字后反复重试。
-            String refusal = refusalCode(e);
-            return refusal == null ? rejected : rejected.put("errorCode", refusal);
+            return rejected(e);
         } catch (RuntimeException e) {
             if (!UserSafeMessage.of(e.getMessage()).equals(e.getMessage())) logger.warn("内部错误已对用户隐藏", e);
             return error(UserSafeMessage.of(e.getMessage()));
@@ -123,6 +117,19 @@ public class ApiAdvancedPlayController extends BaseController {
             if (!UserSafeMessage.of(e.getMessage()).equals(e.getMessage())) logger.warn("内部错误已对用户隐藏", e);
             return error(UserSafeMessage.of(e.getMessage()));
         }
+    }
+
+    /**
+     * 非拍照动作的校验拒绝(已整体回滚,明确未执行)→ 400。r17 #8 round-2:原文走 UserSafeMessage,
+     * 内部句 / 技术句(类名、SQL、超长堆栈)换成通用句并记日志,不直出给玩家;
+     * 资格失效 / 本场结束带上机器码 errorCode,客户端与基础站同口径切整屏空态。
+     */
+    AjaxResult rejected(RuntimeException e) {
+        String safe = UserSafeMessage.of(e.getMessage());
+        if (!safe.equals(e.getMessage())) logger.warn("内部错误已对用户隐藏", e);
+        AjaxResult rejected = AjaxResult.error(400, safe);
+        String refusal = refusalCode(e);
+        return refusal == null ? rejected : rejected.put("errorCode", refusal);
     }
 
     /** 与 PlayNodeAccessService 同口径:Denied 的 reasonCode;「活动已结束」= SESSION_ENDED;其余不是业务拒绝。 */

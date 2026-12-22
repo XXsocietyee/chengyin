@@ -481,8 +481,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         boolean zeroChallengeSession = objectState(session.getStateJson()).has("zeroChallengeInstance");
         // r17 #8:组队会话(owner_type=2)队友共用一个 session/version,同一动作的客户端键会撞上;
         // 与零挑战局一样按成员分键,队友 B 的同一动作不再撞上 A 的回执。
-        if (zeroChallengeSession || teamOwned(session)) idempotencyKey = themeActionKey(sessionId, memberId + ":" + idempotencyKey);
-        else if (themeScoped(memberId, session)) idempotencyKey = themeActionKey(sessionId, idempotencyKey);
+        idempotencyKey = scopedActionKey(session, memberId, idempotencyKey, normalizedAction, requestFingerprint);
         PlayAttemptLog replay = attemptMapper.selectByIdempotencyKey(idempotencyKey);
         // 别的成员的回执(升级前的旧键):给 409 + 最新视图让客户端自愈,不再回 400「幂等键已被占用」。
         if (replay != null && !memberId.equals(replay.getMemberId())) throw versionConflict(session, memberId);
@@ -878,7 +877,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                 || clientKey.length() > 64) throw new IllegalArgumentException("照片动作身份或原期望版本缺失");
         GameRuntimeSession session = lockPhotoSession(sessionId, memberId);
         String fingerprint = commandFingerprint(session, memberId, expectedVersion, clientKey, "SUBMIT_PHOTO_CHECK", payload);
-        String key = scopedActionKey(session, memberId, clientKey);
+        String key = scopedActionKey(session, memberId, clientKey, "SUBMIT_PHOTO_CHECK", fingerprint);
         PlayAttemptLog terminal = attemptMapper.selectByIdempotencyKeyForUpdate(key);
         if (terminal != null) return new PhotoAdmission(null, null, replay(terminal, memberId, sessionId, fingerprint), null);
         ObjectNode original = objectState(session.getStateJson());
@@ -917,7 +916,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         String fingerprint = commandFingerprint(session, command.memberId(), command.expectedVersion(),
                 clientKey, "SUBMIT_PHOTO_CHECK", payload);
         if (!command.requestFingerprint().equals(fingerprint)
-                || !command.actionKey().equals(scopedActionKey(session, command.memberId(), clientKey))) {
+                || !command.actionKey().equals(scopedActionKey(session, command.memberId(), clientKey, "SUBMIT_PHOTO_CHECK", fingerprint))) {
             throw new ServiceException("照片原局身份已改变，请保留原命令核验", 409);
         }
         PlayAttemptLog terminal = attemptMapper.selectByIdempotencyKeyForUpdate(command.actionKey());
@@ -960,11 +959,25 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         return session;
     }
 
-    private String scopedActionKey(GameRuntimeSession session, Long memberId, String clientKey) {
-        if (objectState(session.getStateJson()).has("zeroChallengeInstance") || teamOwned(session)) {
+    /**
+     * 动作的落库幂等键:零挑战局与组队会话(r17 #8)按成员分键,其余沿用旧键。
+     * r17 #8 round-2:组队会话在升级前用旧键(不分成员)落过的同一成员动作 —— 已有终态回执,或照片动作已有
+     * 准备 / 结果待用的意图 —— 继续用旧键,回放 / 续做原来那一笔,不在新键下另起一笔(否则照片会重新判图、
+     * 回执丢失后客户端恢复读不到原结果)。旧键下是别的成员的回执 = 队友同一客户端键,按成员新键各自执行。
+     * 动作执行(act)与照片准备 / 提交三处共用这一个判据,保证照片提交回读回执用的是同一个键。
+     */
+    private String scopedActionKey(GameRuntimeSession session, Long memberId, String clientKey, String action, String fingerprint) {
+        if (objectState(session.getStateJson()).has("zeroChallengeInstance")) {
             return themeActionKey(session.getId(), memberId + ":" + clientKey);
         }
-        return themeScoped(memberId, session) ? themeActionKey(session.getId(), clientKey) : clientKey;
+        String legacy = themeScoped(memberId, session) ? themeActionKey(session.getId(), clientKey) : clientKey;
+        if (!teamOwned(session)) return legacy;
+        String scoped = themeActionKey(session.getId(), memberId + ":" + clientKey);
+        PlayAttemptLog prior = attemptMapper.selectByIdempotencyKey(legacy);
+        if (prior != null) return memberId.equals(prior.getMemberId()) ? legacy : scoped;
+        if ("SUBMIT_PHOTO_CHECK".equals(action) && photoCheckIntentService != null && fingerprint != null
+                && photoCheckIntentService.read(memberId, session.getId(), legacy, fingerprint) != null) return legacy;
+        return scoped;
     }
 
     private Long nullableOriginalId(ObjectNode state, String field) {

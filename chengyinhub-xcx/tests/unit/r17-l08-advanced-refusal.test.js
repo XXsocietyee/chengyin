@@ -41,3 +41,16 @@ test('ordinary rejection keeps the inline path and unlocks the retry', () => {
   assert.equal(page.data.emptyTip, undefined);
   assert.equal(page.data.playKit.kit.failureSeq, 1);
 });
+test('round-2: refusal logic lives in utils/business-refusal, pages/play/index.js only calls it', () => {
+  const fs = require('node:fs');
+  const src = fs.readFileSync(path.resolve(__dirname, '../../pages/play/index.js'), 'utf8');
+  assert.ok(src.includes('applyAdvancedRefusal(this, detail)'));
+  assert.ok(!src.includes('refusalState(detail.refusal'), 'no inline refusal state in index.js');
+  const { applyAdvancedRefusal } = require('../../pages/play/utils/business-refusal.js');
+  const patches = [];
+  const page = { data: { activityId: 0 }, _isPlayAccountCurrent: () => true, setData: p => patches.push(p) };
+  assert.equal(applyAdvancedRefusal(page, { refusal: { errorCode: 'PASS_REQUIRED' } }), true);
+  assert.equal(patches[0].emptyKind, 'needPass');
+  assert.equal(applyAdvancedRefusal(Object.assign({}, page, { _isPlayAccountCurrent: () => false }), { refusal: { errorCode: 'SESSION_ENDED' } }), false);
+  assert.equal(applyAdvancedRefusal(page, {}), false);
+});

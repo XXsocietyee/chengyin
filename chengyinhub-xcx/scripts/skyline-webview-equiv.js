@@ -75,6 +75,18 @@ function changedFiles(ref) {
   return out.split('\n').filter((f) => f.endsWith('.wxss')).map((f) => f.replace(/^chengyinhub-xcx\//, ''));
 }
 
+/** 基线上已有的允许清单条目(前几批已落地):本分支只是又动了同一选择器时,不算「写偏了」。 */
+function baseAllowKeys(ref) {
+  const keys = new Set();
+  let names = [];
+  try { names = execFileSync('git', ['-C', REPO, 'ls-tree', '--name-only', ref, 'chengyinhub-xcx/scripts/'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n'); }
+  catch (e) { return keys; }
+  names.map((n) => n.replace(/^chengyinhub-xcx\/scripts\//, '')).filter((f) => /^skyline-webview-equiv-allow(\.[\w-]+)?\.json$/.test(f)).forEach((f) => {
+    try { JSON.parse(baseText(ref, 'scripts/' + f)).forEach((a) => keys.add(a.file + '|' + a.selector + '|' + a.decl)); } catch (e) { /* 基线上读不出就按没有 */ }
+  });
+  return keys;
+}
+
 function loadAllow() {
   // 各车道各一份,免得合并冲突:skyline-webview-equiv-allow.json + skyline-webview-equiv-allow.<lane>.json
   const files = fs.readdirSync(__dirname).filter((f) => /^skyline-webview-equiv-allow(\.[\w-]+)?\.json$/.test(f));
@@ -124,7 +136,9 @@ function main() {
     else console.log(`✓ ${rel}`);
   }
   // 「没用上」= 条目写偏了:它的选择器这次确有改动,却一条都没对上。前几批已落地的条目(选择器这次没动)不管
-  const stale = allow.filter((a) => files.includes(a.file) && !used.has(a.file + '|' + a.selector + '|' + a.decl) && touched.has(a.file + '|' + a.selector));
+  const landed = baseAllowKeys(ref);
+  const stale = allow.filter((a) => files.includes(a.file) && !used.has(a.file + '|' + a.selector + '|' + a.decl) && touched.has(a.file + '|' + a.selector)
+    && !landed.has(a.file + '|' + a.selector + '|' + a.decl));
   stale.forEach((a) => console.log(`! 允许清单里这条没用上(删掉或改准):${a.file} 「${a.selector} { ${a.decl} }」`));
   console.log(`SKYLINE-WEBVIEW-EQUIV ${bad || stale.length ? 'FAIL' : 'PASS'}: ${files.length} 个文件,${ok} 处按清单放行,${bad} 处问题,${stale.length} 条清单未用`);
   process.exit(bad || stale.length ? 1 : 0);

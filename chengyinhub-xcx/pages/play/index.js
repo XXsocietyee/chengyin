@@ -53,7 +53,7 @@ const audioSession = require('./utils/audio-session.js');       // 音频打断/
 const storyNarration = require('./utils/story-narration.js'); const tiltKit = require('./utils/tilt.js'); const storySky = require('./utils/story-sky.js'); const perfFlags = require('./utils/perf-flags.js');   // AUDIT-PLAY 2.3/5.2 陀螺仪   // 章节配音(归「旁白」):读到带 voice 的正文段 / 章节卡就念那一段
 const walkingSync = require('./utils/walking-sync.js');     // Wave2: 步行同步走廊叙事 + 静音键穿透 + 闪避压低
 const { cooldownSecondsFor } = require('./utils/mistake-cooldown.js'); // Wave2: 错答分级微冷却
-const { refusalState } = require('./utils/business-refusal.js'); // F4 P0-1: 业务拒绝走整屏状态,不画答错
+const { refusalState, applyAdvancedRefusal } = require('./utils/business-refusal.js'); // F4 P0-1: 业务拒绝走整屏状态,不画答错
 // 配乐音量:平时 / 旁白在讲时(压低一档,旁白听得清,音乐不断)
 const BGM_VOLUME = { theme: 0.25, station: 0.35 };
 // 旁白压低照原型 walk.js:.55→.3,0.4s
@@ -9058,10 +9058,7 @@ Page({
    *  只有拍照提交会让那一屏在转圈等,别的动作失败由玩法组件自己的错误提示收尾。 */
   onAdvancedActionFail(e) {
     const detail = (e && e.detail) || {};
-    const action = detail.action;
-    // r17 #8: advanced refusal -> same full-screen state as basic stations
-    const refusal = detail.refusal && this._isPlayAccountCurrent() ? refusalState(detail.refusal, !this.data.activityId) : null;
-    if (refusal) { this.setData({ 'advancedPlay.show': false, 'playKit.show': false, emptyTip: refusal.emptyTip, emptyKind: refusal.emptyKind }); return; }
+    const action = detail.action; if (applyAdvancedRefusal(this, detail)) return;
     const kit = this._kit();
     // 提交确定失败(非 unknown)时通过 failureSeq 解锁对应玩法组件的防重提交锁
     const retryableSubmit = retryableKitSubmit(action, kit);   // 表在 playkit-view.js(断网门禁共用同一张)
