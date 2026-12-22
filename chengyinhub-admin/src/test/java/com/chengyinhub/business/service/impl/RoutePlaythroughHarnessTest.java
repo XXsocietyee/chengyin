@@ -7,6 +7,7 @@ import com.chengyinhub.business.domain.route.NodeOutcome;
 import com.chengyinhub.business.service.impl.AdvancedActionJudgement.Action;
 import com.chengyinhub.business.service.impl.AdvancedActionJudgement.Input;
 import com.chengyinhub.business.service.impl.AdvancedActionJudgement.Plan;
+import com.chengyinhub.business.service.support.AccusationTemplateSupport;
 import com.chengyinhub.business.service.support.AdvancedGameConfigValidator;
 import com.chengyinhub.business.service.support.AnswerPolicy;
 import com.chengyinhub.business.service.support.GameplayOutcomeRules;
@@ -93,6 +94,20 @@ class RoutePlaythroughHarnessTest {
         assertThrows(AssertionError.class, () -> assertOutcomeJumps(noBranch, "no-branch"));
     }
 
+    /** 负对照:限次问答一直答错收成没通过时,本站没有没通过之后的去处 → 走查红;配了 outcomeRules.fail → 放行并记一站 */
+    @Test
+    void triesExhaustedMustLeadSomewhere() throws Exception {
+        String qa = "\"qa\":{\"enabled\":true,\"mode\":\"PICK\",\"multi\":false,\"maxTries\":2,\"options\":["
+                + "{\"id\":\"a\",\"text\":\"甲\",\"correct\":true},{\"id\":\"b\",\"text\":\"乙\"},{\"id\":\"c\",\"text\":\"丙\"}]}";
+        JsonNode withFail = JSON.readTree("{" + qa + ",\"outcomeRules\":{\"version\":1,\"pass\":{\"reply\":\"对\"},\"fail\":{\"reply\":\"错\"}}}");
+        exhaustedToFail.clear();
+        assertEquals(1, playQa(withFail, withFail.path("qa"), "ok"));
+        assertEquals(1, exhaustedToFail.size(), "答错两次次数用完那一支要被走到");
+        JsonNode noFail = JSON.readTree("{" + qa + ",\"outcomeRules\":{\"version\":1,\"pass\":{\"reply\":\"对\"}}}");
+        assertThrows(AssertionError.class, () -> playQa(noFail, noFail.path("qa"), "dead"));
+        exhaustedToFail.clear();
+    }
+
     @TestFactory
     Stream<DynamicTest> everyRouteHasExactlyOneNextActionAndReachesAnEnding() throws Exception {
         JsonNode fixture = JSON.readTree(Files.readString(fixturePath(), StandardCharsets.UTF_8));
@@ -116,7 +131,11 @@ class RoutePlaythroughHarnessTest {
 
     // ------------------------------------------------------------------ 一条路线
 
+    /** 本条路线里「一直答错 → 次数用完收成没通过」的站(按站去重;各分支组合重复走到同一站只记一次) */
+    private final Set<String> exhaustedToFail = new LinkedHashSet<>();
+
     private void walkRoute(JsonNode route) throws Exception {
+        exhaustedToFail.clear();
         long topicId = route.path("topicId").asLong();
         List<CmsTopicChapter> chapters = new ArrayList<>();
         Map<Long, JsonNode> chapterById = new LinkedHashMap<>();
@@ -267,6 +286,7 @@ class RoutePlaythroughHarnessTest {
         cov.put("wrongThenRight", wrongThenRight);
         cov.put("skipOrFallbackStations", skips);
         cov.put("freeInputStations", freeInputs);
+        cov.put("triesExhaustedToFail", exhaustedToFail.size());
         cov.put("kits", new ArrayList<>(kitsCovered));
         cov.put("endingsDeclared", declared);
         cov.put("endingsReached", new ArrayList<>(endingsReached));
@@ -439,8 +459,12 @@ class RoutePlaythroughHarnessTest {
             assertEquals(Boolean.FALSE, outcome, at + ":" + kit + " 答错也判过了");
             boolean finished = miss.state().path(kit).path("finished").asBoolean(false) || miss.state().path(kit).path("passed").asBoolean(false);
             if (finished) {
-                // 次数用完:必须是作者明说的保底(maxTries>0),不然答错一次就没有下一步
-                assertTrue(section.path("maxTries").asInt(0) > 0, at + ":" + kit + " 答错一次就结束了,却没有配次数上限 / 保底");
+                // 次数用完:必须是作者明说的上限(maxTries>0)或生产固定的指认机会(r17 L09:指认 1–2 次),
+                // 且收成「没通过」后本站有去处,不然答错一次就没有下一步
+                assertTrue(section.path("maxTries").asInt(0) > 0 || AccusationTemplateSupport.isEnabled(config),
+                        at + ":" + kit + " 答错一次就结束了,却没有配次数上限 / 保底");
+                assertFailLeadsOn(config, miss.state(), kit, at);
+                exhaustedToFail.add(at + "/" + kit);
                 return 1;
             }
             state = miss.state(); counted = 1;
@@ -448,7 +472,38 @@ class RoutePlaythroughHarnessTest {
         Plan hit = submit(action, config, state, right);
         assertEquals(Boolean.TRUE, AdvancedActionJudgement.judgedOutcome(action.name(), hit.state()),
                 at + ":" + kit + (wrong == null ? " 正确答案判不过" : " 答错一次之后正确答案判不过(死路)"));
+        if (wrong != null) exhaust(action, kit, config, wrong, at);
         return counted;
+    }
+
+    /** 一直答错的探针上限:超过这么多次还能再答 = 不限次(作者 maxTries 0),不是死路 */
+    private static final int EXHAUST_PROBE = 12;
+
+    /**
+     * 次数用完那一支(「能过 / 能不过 / 能重答」里的「能不过」):从头一直交错答,生产判题要么一直允许重答,
+     * 要么在有限次数内收成「没通过」(作者 maxTries、r17 L09 指认固定 1–2 次),收尾时本站必须有没通过之后的去处。
+     */
+    private void exhaust(Action action, String kit, JsonNode config, Map<String, Object> wrong, String at) {
+        ObjectNode state = empty();
+        for (int i = 1; i <= EXHAUST_PROBE; i++) {
+            Plan miss = submit(action, config, state, wrong);
+            assertEquals(Boolean.FALSE, AdvancedActionJudgement.judgedOutcome(action.name(), miss.state()), at + ":" + kit + " 第 " + i + " 次答错判过了");
+            if (miss.state().path(kit).path("finished").asBoolean(false)) {
+                assertFailLeadsOn(config, miss.state(), kit, at + "(答错 " + i + " 次次数用完)");
+                exhaustedToFail.add(at + "/" + kit);
+                return;
+            }
+            state = miss.state();
+        }
+    }
+
+    /** 收成「没通过」:passed 必须是假,且作者写了没通过之后(outcomeRules.fail)或指认的「指认错误」画面(accusation.loseScreen) */
+    private static void assertFailLeadsOn(JsonNode config, JsonNode state, String kit, String at) {
+        assertFalse(state.path(kit).path("passed").asBoolean(false), at + ":" + kit + " 次数用完却记成通过");
+        boolean failRule = config.path("outcomeRules").has("fail");
+        boolean lose = AccusationTemplateSupport.isEnabled(config) && !config.path("accusation").path("loseScreen").asText("").isBlank();
+        assertTrue(failRule || lose || !config.path("outcomeRules").isObject(),
+                at + ":" + kit + " 次数用完收成没通过,但没有配没通过之后的去处(outcomeRules.fail / accusation.loseScreen)—— 死路");
     }
 
     /** 拍照 / 罗盘:真机上可能读不出、拍不过 —— 必须能跳过(生产 canSkip + 真跑一次 SKIP_SENSOR_STATION),拍照还可以是次数用完保底通过 */
