@@ -36,3 +36,8 @@ Push both branches. Write `docs/delivery/r17/<lane>.md` on your chengyin branch:
 ## Wave 2 lanes (added 2026-12-22): L17–L24
 The integrator merges feat/r17-L01 … feat/r17-L24 (not only L01–L16). Wave-2 lanes cover every P0/P1/P2 in the 9 product reports (origin/review/city-1221-c1..c9) and the 5 benchmark reports that the top-20 lanes do not already cover (local review reports are handled by local lanes, not here) — check the other lanes' scope in this file's roadmap mapping before starting, and skip anything a wave-1 lane owns:
 L01 #1 #2 · L02 #14 · L03 #3 · L04 #4 · L05 #5 · L06 #6 · L07 #7 · L08 #8 · L09 #9 #10 · L10 #11 #15 · L11 #12 #13 · L12 #16 D8 D10 · L13 #17 · L14 #18 · L15 #19 · L16 #20 + extras.
+
+## Owner rule — new pages (added 2026-12-22, binding on every lane and the integrator)
+- A NEW page (new entry in chengyinhub-xcx/app.json pages/subpackages, or a new iOS screen/route) needs the owner's explicit approval. No r17 lane has that approval.
+- Lanes: do not add new pages; put the content in an existing page/sheet, or leave it as a proposal in your report.
+- Integrator: if a lane branch adds an app.json page route (e.g. pages/topic/routes from L17), merge the rest but keep the new route OUT (revert just that part), and list it under "Owner decisions needed" in INTEGRATION.md.
