@@ -415,8 +415,8 @@ class ReleaseMigrationPackTest(unittest.TestCase):
         duplicate_pack["migrations"].append(duplicate_pack["migrations"][0])
         with self.assertRaises(ValueError):
             rehearsal.refreshed_items(duplicate_pack, computed)
-        # 新迁移（如后续合入的 usage_records）：--scaffold-new 写 UNREVIEWED 占位，契约测试保持红直到有人填完。
-        new = {**computed[0], "migrationId": "20261219_usage_records", "path": "chengyinhub-admin/sql/migration_x.sql"}
+        # 新迁移（如批次 6 之后合入的脚本）：--scaffold-new 写 UNREVIEWED 占位，契约测试保持红直到有人填完。
+        new = {**computed[0], "migrationId": "20261231_future_script", "path": "chengyinhub-admin/sql/migration_x.sql"}
         scaffolded = rehearsal.refreshed_items(PACK, computed + [new], scaffold=True)
         self.assertEqual(rehearsal.SCAFFOLD_PHASE, scaffolded[-1]["phase"])
         self.assertNotIn(rehearsal.SCAFFOLD_PHASE, PACK["phases"])

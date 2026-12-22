@@ -3,10 +3,10 @@
   "kind": "release-migration-pack",
   "releaseCloseout": "release-closeout-20261222",
   "generatedFor": {
-    "masterCommit": "f3d92393a3ebcbda99b6cb5ca1e01f846d166dff",
-    "sourceTree": "4a47dd016a6e5ce2935a5d836ee3b1910725505e",
-    "migrationTree": "26a480fc63346954ca3ddd341c33f2f050087cef",
-    "dependencySha256": "31f89e433d10fa6f495f8606bd76113852b8210020a971c65df77e153065363a",
+    "masterCommit": "c519e9dfbbd7a8ac1aa41676cdf852c7a4347d65",
+    "sourceTree": "f87a45fe056e2f3b67057ed7439cf56891340150",
+    "migrationTree": "dbcf845011f99c62dc001f3becc444e9584b9396",
+    "dependencySha256": "fb310fb71b653f6c48d0cb9ddcaa473e3e89816432cb176ece769c861477dd8a",
     "date": "2026-12-22"
   },
   "baseline": {
@@ -84,7 +84,7 @@
   "ordering": {
     "strategy": "explicit-dependencies-then-path-bytewise",
     "source": "ci/migration-dependencies.json via ci/migration_ledger.py",
-    "orderField": "order = 该迁移在源提交全量 715 个迁移拓扑序中的位置；发布集内按 step 顺序执行"
+    "orderField": "order = 该迁移在源提交全量 717 个迁移拓扑序中的位置；发布集内按 step 顺序执行"
   },
   "phases": {
     "PRE_DEPLOY_REQUIRED": "新代码在开关关闭时也会读写该表/列（报 SQL 错误），必须先于新代码落库",
@@ -147,7 +147,7 @@
         "written OK from the owner",
         "then the same file with @owner_approved = 1 in one mysql session at a quiet time; run it again with 0: all leftover_rows 0"
       ],
-      "sha256": "ba0348cb0947efa34e7ec549558d8eeae07e15e738fcfc3bae8dd218c86ad17a"
+      "sha256": "81abc1abb734fd73c8104d60414b4d352b8dbb049d171c351cf67d6478e71496"
     },
     {
       "switch": "sys_job dataRetentionCleanupTask.run() status '0'",
@@ -210,6 +210,16 @@
       "switch": "feature.flag.supportTickets",
       "where": "sys_config",
       "beforeOn": "The iOS 'my tickets' screen is released; cms_support_ticket exists."
+    },
+    {
+      "switch": "feature.flag.usageRecords",
+      "where": "sys_config",
+      "beforeOn": "The iOS 'consent records' screen is released."
+    },
+    {
+      "switch": "privacy.analytics.default-enabled-app / -mini",
+      "where": "app property (CHENGYIN_ANALYTICS_DEFAULT_ENABLED_APP / _MINI)",
+      "beforeOn": "Not a switch to flip in this release: the iPhone app default stays false (ask first), the mini-program default stays true (today's behaviour), as #469 ships them."
     },
     {
       "switch": "feature.flag.clubCalendarFeed",
@@ -1037,13 +1047,37 @@
       ]
     },
     {
-      "step": 28,
+      "migrationId": "20261222_analytics_opt_out",
+      "path": "chengyinhub-admin/sql/migration_20261222_analytics_opt_out.sql",
+      "sha256": "4a57c59e85d2976e43b84a78d3a547fd54967b15fb17c62f0a884d80d714ab8d",
+      "baseSha256": null,
+      "change": "ADDED",
+      "order": 140,
+      "dependsOn": [],
+      "phase": "PRE_DEPLOY",
+      "changes": "New table member_analytics_preference (a member's own 'usage data' on/off choice; no row = the default of the login channel).",
+      "idempotencyGuard": "Yes. CREATE TABLE IF NOT EXISTS; read-back checks 3 columns.",
+      "lockRisk": "None: new table.",
+      "oldCode": "Not affected: fa8a9d00 never reads it.",
+      "newCode": "Member reads and writes tolerate a missing table (AnalyticsPreferenceServiceImpl catches the error), and account deletion checks the table first. But recommendationScoreDailyTask (RecommendationScoreDailyMapper.selectActiveInterestProfiles) joins it with no check: if that job is on, its runs fail without the table. Run before the code. The app version that shows the new privacy text must only go out after this code (#469) is live. The mini-program default (privacy.analytics.default-enabled-mini = true) stays as it is.",
+      "undo": "After the code is rolled back: DROP TABLE member_analytics_preference; every member is back to 'on' and the recorded choices are lost.",
+      "verifySelectOnly": [
+        "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'member_analytics_preference' AND column_name IN ('member_id', 'enabled', 'changed_at'); -- expect 3"
+      ],
+      "expectedAtBaseline": "NEEDED",
+      "expectedAfterApply": [
+        "APPLIED"
+      ],
+      "step": 28
+    },
+    {
+      "step": 29,
       "migrationId": "20261222_apple_pass",
       "path": "chengyinhub-admin/sql/migration_20261222_apple_pass.sql",
       "sha256": "0a59265cb69e7842ba92f9ca91336b08fbb55401705a9449a8af9a8c07786268",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 140,
+      "order": 141,
       "dependsOn": [
         "20261110_platform_pass",
         "20261113_platform_pass_hardening"
@@ -1064,13 +1098,13 @@
       ]
     },
     {
-      "step": 29,
+      "step": 30,
       "migrationId": "20261222_apple_pass_notification_shape",
       "path": "chengyinhub-admin/sql/migration_20261222_apple_pass_notification_shape.sql",
       "sha256": "28079df984da819ee045e178d53b7d11512a380f8ec5b0b516fb539aeda3c0c0",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 141,
+      "order": 142,
       "dependsOn": [
         "20261222_apple_pass"
       ],
@@ -1091,13 +1125,13 @@
       ]
     },
     {
-      "step": 30,
+      "step": 31,
       "migrationId": "20261222_member_age_band",
       "path": "chengyinhub-admin/sql/migration_20261222_member_age_band.sql",
       "sha256": "4da229c3827bcafbc9ead3d298a259dfa47375ac10cc46ac0bc11aa0eef08db6",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 142,
+      "order": 143,
       "dependsOn": [
         "20261217_member_hero_bg"
       ],
@@ -1117,13 +1151,13 @@
       ]
     },
     {
-      "step": 31,
+      "step": 32,
       "migrationId": "20261222_member_login_password",
       "path": "chengyinhub-admin/sql/migration_20261222_member_login_password.sql",
       "sha256": "f5b3f0808ff0b3b7f678a2fbda05f1dad47a9f1c708fe2f3100a69bcbb0c189f",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 143,
+      "order": 144,
       "dependsOn": [],
       "phase": "PRE_DEPLOY",
       "changes": "New table member_login_password (member-chosen password hash for phone + password sign-in).",
@@ -1141,13 +1175,13 @@
       ]
     },
     {
-      "step": 32,
+      "step": 33,
       "migrationId": "20261222_read_path_indexes",
       "path": "chengyinhub-admin/sql/migration_20261222_read_path_indexes.sql",
       "sha256": "06e1b941893aacd2aa0fd9f5ae9356eb0ab039f81c8a90f4558add921850071c",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 144,
+      "order": 145,
       "dependsOn": [],
       "phase": "PRE_DEPLOY",
       "changes": "11 plain secondary indexes for frequent reads (member phone, comments, scans, coupons, likes, order number, ...).",
@@ -1165,13 +1199,13 @@
       ]
     },
     {
-      "step": 33,
+      "step": 34,
       "migrationId": "20261126_club_post_hide_lane",
       "path": "chengyinhub-admin/sql/migration_20261126_club_post_hide_lane.sql",
       "sha256": "d793f957b52977ec6581f9c791ad153217c5165223538aadf71285a7c119b53a",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 196,
+      "order": 197,
       "dependsOn": [
         "club_post"
       ],
@@ -1191,13 +1225,40 @@
       ]
     },
     {
-      "step": 34,
+      "migrationId": "20261219_usage_records",
+      "path": "chengyinhub-admin/sql/migration_20261219_usage_records.sql",
+      "sha256": "08ebb7eef590bf3cb0e0b7ebd49d0bfe58aa51ff6bbc1cf82de8236f51f73759",
+      "baseSha256": null,
+      "change": "ADDED",
+      "order": 214,
+      "dependsOn": [
+        "compliance_agreement_docs_20260711",
+        "compliance_consent_deregister_20260711"
+      ],
+      "phase": "PRE_DEPLOY",
+      "changes": "Switch feature.flag.usageRecords = false (iOS settings screen 'consent records', read-only).",
+      "idempotencyGuard": "Yes: inserted only when missing.",
+      "lockRisk": "None.",
+      "oldCode": "Not affected.",
+      "newCode": "Missing row = off (ConsentRecordServiceImpl.usageRecordsEnabled: null → false).",
+      "undo": "DELETE FROM sys_config WHERE config_key = 'feature.flag.usageRecords'.",
+      "verifySelectOnly": [
+        "SELECT config_value FROM sys_config WHERE config_key = 'feature.flag.usageRecords'; -- expect false"
+      ],
+      "expectedAtBaseline": "NEEDED",
+      "expectedAfterApply": [
+        "APPLIED"
+      ],
+      "step": 35
+    },
+    {
+      "step": 36,
       "migrationId": "content_i18n_20261209",
       "path": "chengyinhub-admin/sql/migration_content_i18n_20261209.sql",
       "sha256": "ece76fd0ce3e40e17691b074e6affde49bc641b9227800e51a782a2ba3667ffe",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 384,
+      "order": 386,
       "dependsOn": [
         "p3_phase_b_player_world_creator"
       ],
@@ -1218,13 +1279,13 @@
       "rerunPolicy": "DO_NOT_RUN"
     },
     {
-      "step": 35,
+      "step": 37,
       "migrationId": "content_i18n_preset_tables_20261222",
       "path": "chengyinhub-admin/sql/migration_content_i18n_preset_tables_20261222.sql",
       "sha256": "4f08d34a67423ec113e59a397b36092b5c3c2d1a7f0c9c954a8ceda3215537cc",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 442,
+      "order": 444,
       "dependsOn": [
         "p3_phase_b_player_world_creator",
         "preset_route"
@@ -1245,13 +1306,13 @@
       ]
     },
     {
-      "step": 36,
+      "step": 38,
       "migrationId": "20261222_k1_club_directory_roster_indexes",
       "path": "chengyinhub-admin/sql/migration_20261222_k1_club_directory_roster_indexes.sql",
       "sha256": "73e5f41fc9fb0056dc8db7cefd6091cce91ffec123eada343de805a78f954b88",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 476,
+      "order": 478,
       "dependsOn": [
         "club"
       ],
@@ -1273,13 +1334,13 @@
       "directRerun": "REJECTED_NO_CHANGE"
     },
     {
-      "step": 37,
+      "step": 39,
       "migrationId": "20261219_club_loop_checkin",
       "path": "chengyinhub-admin/sql/migration_20261219_club_loop_checkin.sql",
       "sha256": "37ffd94bd460f82c55e62bfa01fe6bad2382cc56d0a1a7fd9c72a2c286f84b26",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 482,
+      "order": 484,
       "dependsOn": [
         "club_lead",
         "club_role_assignment_20260823",
@@ -1303,13 +1364,13 @@
       ]
     },
     {
-      "step": 38,
+      "step": 40,
       "migrationId": "20261210_external_game",
       "path": "chengyinhub-admin/sql/migration_20261210_external_game.sql",
       "sha256": "593da9d6ce852ca5eba45e431e2a543265e843952ec55f2eaad6c7f4eb663ad6",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 595,
+      "order": 597,
       "dependsOn": [
         "20261101_author_write_receipt",
         "topic_source_menu_20260722"
@@ -1330,13 +1391,13 @@
       ]
     },
     {
-      "step": 39,
+      "step": 41,
       "migrationId": "20261222_account_link",
       "path": "chengyinhub-admin/sql/migration_20261222_account_link.sql",
       "sha256": "e1ba2a8f151f502e1684db77daa983f84d24f583e1ec6378644cc34c6b5db621",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 670,
+      "order": 672,
       "dependsOn": [
         "account_deregister_20260711",
         "app_open_id",
@@ -1359,13 +1420,13 @@
       ]
     },
     {
-      "step": 40,
+      "step": 42,
       "migrationId": "20261127_prefab_life_worldclass",
       "path": "chengyinhub-admin/sql/migration_20261127_prefab_life_worldclass.sql",
       "sha256": "7b179c57b699ed4e72056600df88f636ec857323b45a15dcb332472b9bf3a9b6",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 695,
+      "order": 697,
       "dependsOn": [
         "20261101_prefab_life_template_copy",
         "20261101_prefab_life_template_state_keys",
@@ -1425,13 +1486,13 @@
       ]
     },
     {
-      "step": 41,
+      "step": 43,
       "migrationId": "xmas_tree_line_20261214",
       "path": "chengyinhub-admin/sql/migration_xmas_tree_line_20261214.sql",
       "sha256": "8c42aa9a824ea8a38462bb50f8689839ab783cd66f2ec9939655f51d117cfb3c",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 698,
+      "order": 700,
       "dependsOn": [],
       "phase": "PRE_DEPLOY",
       "changes": "New table xmas_tree_line (one line left 'under each tree' for the next stranger, with review status).",
@@ -1449,13 +1510,13 @@
       ]
     },
     {
-      "step": 42,
+      "step": 44,
       "migrationId": "20261201_whole_yuan_prices",
       "path": "chengyinhub-admin/sql/migration_20261201_whole_yuan_prices.sql",
       "sha256": "c3a67f124ce4357d22a78f24afe90889f7c58d0493c561ad7c3bd7aee08ac006",
       "baseSha256": null,
       "change": "ADDED",
-      "order": 711,
+      "order": 713,
       "dependsOn": [
         "20261124b_seat_products_open_ended"
       ],

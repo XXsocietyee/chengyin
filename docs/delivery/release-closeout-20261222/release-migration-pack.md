@@ -10,11 +10,11 @@
 | 项 | 值 |
 |---|---|
 | 仓库参考基线 | `fa8a9d00021969371333cc3142fc1b59eb93f6fb`；不声明生产已执行 |
-| 源提交 | `f3d92393a3ebcbda99b6cb5ca1e01f846d166dff` |
-| 源 tree | `4a47dd016a6e5ce2935a5d836ee3b1910725505e` |
-| SQL 子树 | `26a480fc63346954ca3ddd341c33f2f050087cef` |
-| 依赖台账 SHA-256 | `31f89e433d10fa6f495f8606bd76113852b8210020a971c65df77e153065363a` |
-| 发布集 | 42 项；新增 42、修改 0、删除 0 |
+| 源提交 | `c519e9dfbbd7a8ac1aa41676cdf852c7a4347d65` |
+| 源 tree | `f87a45fe056e2f3b67057ed7439cf56891340150` |
+| SQL 子树 | `dbcf845011f99c62dc001f3becc444e9584b9396` |
+| 依赖台账 SHA-256 | `fb310fb71b653f6c48d0cb9ddcaa473e3e89816432cb176ece769c861477dd8a` |
+| 发布集 | 44 项；新增 44、修改 0、删除 0 |
 | 生产执行状态 | **UNKNOWN**（每一项均未知；以只读预检为准） |
 
 ## 1 执行顺序（run = 实际执行序；新代码上线在 C 轮与 D 轮之间）
@@ -37,32 +37,34 @@
 | 14 | B_PRE_DEPLOY | `20261219_platform_diagnostics` | PRE_DEPLOY |
 | 15 | B_PRE_DEPLOY | `20261219_support_tickets` | PRE_DEPLOY |
 | 16 | B_PRE_DEPLOY | `20261222_account_media_erasure` | PRE_DEPLOY |
-| 17 | B_PRE_DEPLOY | `20261222_member_login_password` | PRE_DEPLOY |
-| 18 | B_PRE_DEPLOY | `20261222_read_path_indexes` | PRE_DEPLOY |
-| 19 | B_PRE_DEPLOY | `20261222_k1_club_directory_roster_indexes` | PRE_DEPLOY |
-| 20 | B_PRE_DEPLOY | `20261219_club_loop_checkin` | PRE_DEPLOY |
-| 21 | B_PRE_DEPLOY | `20261222_account_link` | PRE_DEPLOY |
-| 22 | B_PRE_DEPLOY | `xmas_tree_line_20261214` | PRE_DEPLOY |
-| 23 | C_OWNER_GATED_DATA | `20261216_xmas_shanghai_route` | OWNER_GATED_DATA |
-| 24 | C_OWNER_GATED_DATA | `20261217_xmas_sh_ch1_nocoord` | OWNER_GATED_DATA |
-| 25 | C_OWNER_GATED_DATA | `20261218_xmas_carol_replay` | OWNER_GATED_DATA |
-| 26 | C_OWNER_GATED_DATA | `20261218_xmas_final_stop_feedback` | OWNER_GATED_DATA |
-| 27 | C_OWNER_GATED_DATA | `20261218_xmas_next_tree_text` | OWNER_GATED_DATA |
-| 28 | C_OWNER_GATED_DATA | `20261218_xmas_sh_area` | OWNER_GATED_DATA |
-| 29 | C_OWNER_GATED_DATA | `20261218_xmas_areas` | OWNER_GATED_DATA |
-| 30 | C_OWNER_GATED_DATA | `20261218_xmas_station_photo_ai` | OWNER_GATED_DATA |
-| 31 | C_OWNER_GATED_DATA | `20261218_xmas_photo_requirement_short` | OWNER_GATED_DATA |
-| 32 | C_OWNER_GATED_DATA | `20261218_xmas_photo_plain_ai` | OWNER_GATED_DATA |
-| 33 | C_OWNER_GATED_DATA | `20261218_xmas_photo_fallback_pass` | OWNER_GATED_DATA |
-| 34 | C_OWNER_GATED_DATA | `20261218_xmas_sh_yuyuan` | OWNER_GATED_DATA |
-| 35 | C_OWNER_GATED_DATA | `20261218_xmas_city_ticket` | OWNER_GATED_DATA |
-| 36 | C_OWNER_GATED_DATA | `20261218_xmas_short_subtitle` | OWNER_GATED_DATA |
-| 37 | C_OWNER_GATED_DATA | `20261218_xmas_draw_xhs` | OWNER_GATED_DATA |
-| 38 | C_OWNER_GATED_DATA | `20261218_xmas_station_photo_text` | OWNER_GATED_DATA |
-| 39 | C_OWNER_GATED_DATA | `20261127_prefab_life_worldclass` | OWNER_GATED_DATA |
-| 40 | C_OWNER_GATED_DATA | `20261201_whole_yuan_prices` | OWNER_GATED_DATA |
+| 17 | B_PRE_DEPLOY | `20261222_analytics_opt_out` | PRE_DEPLOY |
+| 18 | B_PRE_DEPLOY | `20261222_member_login_password` | PRE_DEPLOY |
+| 19 | B_PRE_DEPLOY | `20261222_read_path_indexes` | PRE_DEPLOY |
+| 20 | B_PRE_DEPLOY | `20261219_usage_records` | PRE_DEPLOY |
+| 21 | B_PRE_DEPLOY | `20261222_k1_club_directory_roster_indexes` | PRE_DEPLOY |
+| 22 | B_PRE_DEPLOY | `20261219_club_loop_checkin` | PRE_DEPLOY |
+| 23 | B_PRE_DEPLOY | `20261222_account_link` | PRE_DEPLOY |
+| 24 | B_PRE_DEPLOY | `xmas_tree_line_20261214` | PRE_DEPLOY |
+| 25 | C_OWNER_GATED_DATA | `20261216_xmas_shanghai_route` | OWNER_GATED_DATA |
+| 26 | C_OWNER_GATED_DATA | `20261217_xmas_sh_ch1_nocoord` | OWNER_GATED_DATA |
+| 27 | C_OWNER_GATED_DATA | `20261218_xmas_carol_replay` | OWNER_GATED_DATA |
+| 28 | C_OWNER_GATED_DATA | `20261218_xmas_final_stop_feedback` | OWNER_GATED_DATA |
+| 29 | C_OWNER_GATED_DATA | `20261218_xmas_next_tree_text` | OWNER_GATED_DATA |
+| 30 | C_OWNER_GATED_DATA | `20261218_xmas_sh_area` | OWNER_GATED_DATA |
+| 31 | C_OWNER_GATED_DATA | `20261218_xmas_areas` | OWNER_GATED_DATA |
+| 32 | C_OWNER_GATED_DATA | `20261218_xmas_station_photo_ai` | OWNER_GATED_DATA |
+| 33 | C_OWNER_GATED_DATA | `20261218_xmas_photo_requirement_short` | OWNER_GATED_DATA |
+| 34 | C_OWNER_GATED_DATA | `20261218_xmas_photo_plain_ai` | OWNER_GATED_DATA |
+| 35 | C_OWNER_GATED_DATA | `20261218_xmas_photo_fallback_pass` | OWNER_GATED_DATA |
+| 36 | C_OWNER_GATED_DATA | `20261218_xmas_sh_yuyuan` | OWNER_GATED_DATA |
+| 37 | C_OWNER_GATED_DATA | `20261218_xmas_city_ticket` | OWNER_GATED_DATA |
+| 38 | C_OWNER_GATED_DATA | `20261218_xmas_short_subtitle` | OWNER_GATED_DATA |
+| 39 | C_OWNER_GATED_DATA | `20261218_xmas_draw_xhs` | OWNER_GATED_DATA |
+| 40 | C_OWNER_GATED_DATA | `20261218_xmas_station_photo_text` | OWNER_GATED_DATA |
+| 41 | C_OWNER_GATED_DATA | `20261127_prefab_life_worldclass` | OWNER_GATED_DATA |
+| 42 | C_OWNER_GATED_DATA | `20261201_whole_yuan_prices` | OWNER_GATED_DATA |
 | — | **部署新代码** | — | — |
-| 41 | D_POST_DEPLOY | `20261222_account_media_erasure_job_post_deploy` | POST_DEPLOY |
+| 43 | D_POST_DEPLOY | `20261222_account_media_erasure_job_post_deploy` | POST_DEPLOY |
 | ✗ | 永不执行 | `content_i18n_20261209` | DO_NOT_RUN（取代者 `content_i18n_preset_tables_20261222`） |
 
 ## 2 有序迁移清单（step = 台账拓扑序；order = 源提交全量迁移中的位置）
@@ -96,21 +98,23 @@
 | 25 | 137 | `chengyinhub-admin/sql/migration_20261219_support_tickets.sql` | ADDED | `51680730003a128bae5d06192aaf9322814793af9104f3156917b43f1f3aa1a3` | 20261203_support_ticket | PRE_DEPLOY |
 | 26 | 138 | `chengyinhub-admin/sql/migration_20261222_account_media_erasure.sql` | ADDED | `00004430afd2376227010c6e3bc79d214490a7212c880229dc8d68b20c078644` | 20261012_app_media_asset, 20261012_app_media_asset_namespaces | PRE_DEPLOY |
 | 27 | 139 | `chengyinhub-admin/sql/migration_20261222_account_media_erasure_job_post_deploy.sql` | ADDED | `f297f71e9ef996e9eac08ce0608b3a330675ec8d0d0205dfd091c92d3b37b627` | 20261222_account_media_erasure | POST_DEPLOY |
-| 28 | 140 | `chengyinhub-admin/sql/migration_20261222_apple_pass.sql` | ADDED | `0a59265cb69e7842ba92f9ca91336b08fbb55401705a9449a8af9a8c07786268` | 20261110_platform_pass, 20261113_platform_pass_hardening | PRE_DEPLOY_REQUIRED |
-| 29 | 141 | `chengyinhub-admin/sql/migration_20261222_apple_pass_notification_shape.sql` | ADDED | `28079df984da819ee045e178d53b7d11512a380f8ec5b0b516fb539aeda3c0c0` | 20261222_apple_pass | PRE_DEPLOY_REQUIRED |
-| 30 | 142 | `chengyinhub-admin/sql/migration_20261222_member_age_band.sql` | ADDED | `4da229c3827bcafbc9ead3d298a259dfa47375ac10cc46ac0bc11aa0eef08db6` | 20261217_member_hero_bg | PRE_DEPLOY_REQUIRED |
-| 31 | 143 | `chengyinhub-admin/sql/migration_20261222_member_login_password.sql` | ADDED | `f5b3f0808ff0b3b7f678a2fbda05f1dad47a9f1c708fe2f3100a69bcbb0c189f` | — | PRE_DEPLOY |
-| 32 | 144 | `chengyinhub-admin/sql/migration_20261222_read_path_indexes.sql` | ADDED | `06e1b941893aacd2aa0fd9f5ae9356eb0ab039f81c8a90f4558add921850071c` | — | PRE_DEPLOY |
-| 33 | 196 | `chengyinhub-admin/sql/migration_20261126_club_post_hide_lane.sql` | ADDED | `d793f957b52977ec6581f9c791ad153217c5165223538aadf71285a7c119b53a` | club_post | PRE_DEPLOY_REQUIRED |
-| 34 | 384 | `chengyinhub-admin/sql/migration_content_i18n_20261209.sql` | ADDED | `ece76fd0ce3e40e17691b074e6affde49bc641b9227800e51a782a2ba3667ffe` | p3_phase_b_player_world_creator | DO_NOT_RUN |
-| 35 | 442 | `chengyinhub-admin/sql/migration_content_i18n_preset_tables_20261222.sql` | ADDED | `4f08d34a67423ec113e59a397b36092b5c3c2d1a7f0c9c954a8ceda3215537cc` | p3_phase_b_player_world_creator, preset_route | PRE_DEPLOY_REQUIRED |
-| 36 | 476 | `chengyinhub-admin/sql/migration_20261222_k1_club_directory_roster_indexes.sql` | ADDED | `73e5f41fc9fb0056dc8db7cefd6091cce91ffec123eada343de805a78f954b88` | club | PRE_DEPLOY |
-| 37 | 482 | `chengyinhub-admin/sql/migration_20261219_club_loop_checkin.sql` | ADDED | `37ffd94bd460f82c55e62bfa01fe6bad2382cc56d0a1a7fd9c72a2c286f84b26` | club_lead, club_role_assignment_20260823, p4_badge_def_engine, p5_identity_card_seed | PRE_DEPLOY |
-| 38 | 595 | `chengyinhub-admin/sql/migration_20261210_external_game.sql` | ADDED | `593da9d6ce852ca5eba45e431e2a543265e843952ec55f2eaad6c7f4eb663ad6` | 20261101_author_write_receipt, topic_source_menu_20260722 | PRE_DEPLOY_REQUIRED |
-| 39 | 670 | `chengyinhub-admin/sql/migration_20261222_account_link.sql` | ADDED | `e1ba2a8f151f502e1684db77daa983f84d24f583e1ec6378644cc34c6b5db621` | account_deregister_20260711, app_open_id, login_identity, wechat_identity_unique_20261013 | PRE_DEPLOY |
-| 40 | 695 | `chengyinhub-admin/sql/migration_20261127_prefab_life_worldclass.sql` | ADDED | `7b179c57b699ed4e72056600df88f636ec857323b45a15dcb332472b9bf3a9b6` | 20261101_prefab_life_template_copy, 20261101_prefab_life_template_state_keys, seed_prefab_life_20260918, theme_state_key_20260916, topic_journey_rules_20260916, topic_journey_story_20260916, x10_chapter_audio_20260905 | OWNER_GATED_DATA |
-| 41 | 698 | `chengyinhub-admin/sql/migration_xmas_tree_line_20261214.sql` | ADDED | `8c42aa9a824ea8a38462bb50f8689839ab783cd66f2ec9939655f51d117cfb3c` | — | PRE_DEPLOY |
-| 42 | 711 | `chengyinhub-admin/sql/migration_20261201_whole_yuan_prices.sql` | ADDED | `c3a67f124ce4357d22a78f24afe90889f7c58d0493c561ad7c3bd7aee08ac006` | 20261124b_seat_products_open_ended | OWNER_GATED_DATA |
+| 28 | 140 | `chengyinhub-admin/sql/migration_20261222_analytics_opt_out.sql` | ADDED | `4a57c59e85d2976e43b84a78d3a547fd54967b15fb17c62f0a884d80d714ab8d` | — | PRE_DEPLOY |
+| 29 | 141 | `chengyinhub-admin/sql/migration_20261222_apple_pass.sql` | ADDED | `0a59265cb69e7842ba92f9ca91336b08fbb55401705a9449a8af9a8c07786268` | 20261110_platform_pass, 20261113_platform_pass_hardening | PRE_DEPLOY_REQUIRED |
+| 30 | 142 | `chengyinhub-admin/sql/migration_20261222_apple_pass_notification_shape.sql` | ADDED | `28079df984da819ee045e178d53b7d11512a380f8ec5b0b516fb539aeda3c0c0` | 20261222_apple_pass | PRE_DEPLOY_REQUIRED |
+| 31 | 143 | `chengyinhub-admin/sql/migration_20261222_member_age_band.sql` | ADDED | `4da229c3827bcafbc9ead3d298a259dfa47375ac10cc46ac0bc11aa0eef08db6` | 20261217_member_hero_bg | PRE_DEPLOY_REQUIRED |
+| 32 | 144 | `chengyinhub-admin/sql/migration_20261222_member_login_password.sql` | ADDED | `f5b3f0808ff0b3b7f678a2fbda05f1dad47a9f1c708fe2f3100a69bcbb0c189f` | — | PRE_DEPLOY |
+| 33 | 145 | `chengyinhub-admin/sql/migration_20261222_read_path_indexes.sql` | ADDED | `06e1b941893aacd2aa0fd9f5ae9356eb0ab039f81c8a90f4558add921850071c` | — | PRE_DEPLOY |
+| 34 | 197 | `chengyinhub-admin/sql/migration_20261126_club_post_hide_lane.sql` | ADDED | `d793f957b52977ec6581f9c791ad153217c5165223538aadf71285a7c119b53a` | club_post | PRE_DEPLOY_REQUIRED |
+| 35 | 214 | `chengyinhub-admin/sql/migration_20261219_usage_records.sql` | ADDED | `08ebb7eef590bf3cb0e0b7ebd49d0bfe58aa51ff6bbc1cf82de8236f51f73759` | compliance_agreement_docs_20260711, compliance_consent_deregister_20260711 | PRE_DEPLOY |
+| 36 | 386 | `chengyinhub-admin/sql/migration_content_i18n_20261209.sql` | ADDED | `ece76fd0ce3e40e17691b074e6affde49bc641b9227800e51a782a2ba3667ffe` | p3_phase_b_player_world_creator | DO_NOT_RUN |
+| 37 | 444 | `chengyinhub-admin/sql/migration_content_i18n_preset_tables_20261222.sql` | ADDED | `4f08d34a67423ec113e59a397b36092b5c3c2d1a7f0c9c954a8ceda3215537cc` | p3_phase_b_player_world_creator, preset_route | PRE_DEPLOY_REQUIRED |
+| 38 | 478 | `chengyinhub-admin/sql/migration_20261222_k1_club_directory_roster_indexes.sql` | ADDED | `73e5f41fc9fb0056dc8db7cefd6091cce91ffec123eada343de805a78f954b88` | club | PRE_DEPLOY |
+| 39 | 484 | `chengyinhub-admin/sql/migration_20261219_club_loop_checkin.sql` | ADDED | `37ffd94bd460f82c55e62bfa01fe6bad2382cc56d0a1a7fd9c72a2c286f84b26` | club_lead, club_role_assignment_20260823, p4_badge_def_engine, p5_identity_card_seed | PRE_DEPLOY |
+| 40 | 597 | `chengyinhub-admin/sql/migration_20261210_external_game.sql` | ADDED | `593da9d6ce852ca5eba45e431e2a543265e843952ec55f2eaad6c7f4eb663ad6` | 20261101_author_write_receipt, topic_source_menu_20260722 | PRE_DEPLOY_REQUIRED |
+| 41 | 672 | `chengyinhub-admin/sql/migration_20261222_account_link.sql` | ADDED | `e1ba2a8f151f502e1684db77daa983f84d24f583e1ec6378644cc34c6b5db621` | account_deregister_20260711, app_open_id, login_identity, wechat_identity_unique_20261013 | PRE_DEPLOY |
+| 42 | 697 | `chengyinhub-admin/sql/migration_20261127_prefab_life_worldclass.sql` | ADDED | `7b179c57b699ed4e72056600df88f636ec857323b45a15dcb332472b9bf3a9b6` | 20261101_prefab_life_template_copy, 20261101_prefab_life_template_state_keys, seed_prefab_life_20260918, theme_state_key_20260916, topic_journey_rules_20260916, topic_journey_story_20260916, x10_chapter_audio_20260905 | OWNER_GATED_DATA |
+| 43 | 700 | `chengyinhub-admin/sql/migration_xmas_tree_line_20261214.sql` | ADDED | `8c42aa9a824ea8a38462bb50f8689839ab783cd66f2ec9939655f51d117cfb3c` | — | PRE_DEPLOY |
+| 44 | 713 | `chengyinhub-admin/sql/migration_20261201_whole_yuan_prices.sql` | ADDED | `c3a67f124ce4357d22a78f24afe90889f7c58d0493c561ad7c3bd7aee08ac006` | 20261124b_seat_products_open_ended | OWNER_GATED_DATA |
 
 ### 2.1 变更、可否重跑、锁与体量
 
@@ -143,21 +147,23 @@
 | 25 | `20261219_support_tickets` | Switch feature.flag.supportTickets = false (members reading their own tickets in the app). | Yes: inserted only when missing. | None. |
 | 26 | `20261222_account_media_erasure` | New table account_media_erasure (queue of photo files to delete after account deletion / deleted posts) and switch account.media.erasure.enabled = false. | Yes. CREATE TABLE IF NOT EXISTS; switch only when missing (keeps a changed value). | None. |
 | 27 | `20261222_account_media_erasure_job_post_deploy` | sys_job row accountMediaErasureTask.run(), hourly (cron 47 23 * * * ?), enabled; it only counts while account.media.erasure.enabled is false. | Yes: inserted only when missing; keeps a changed cron/status. | None. |
-| 28 | `20261222_apple_pass` | Apple in-app purchase for passes: 3 new tables (account code, transaction, notification), 7 new platform_pass_order columns, a unique key, and the two CHECK constraints rewritten to allow channel APPLE with price_fen 0. | Yes: every step guarded by information_schema; constraints only rewritten when they do not mention APPLE. | MEDIUM on platform_pass_order: DROP CHECK + ADD CHECK is a table COPY that blocks writes to platform_pass_order while it runs and validates every row; ADD COLUMN is INSTANT, ADD UNIQUE KEY is online. Check the table size in [c] first; run at a quiet time. |
-| 29 | `20261222_apple_pass_notification_shape` | If an older-shape platform_pass_apple_notification exists (no outcome column), rename it to platform_pass_apple_notification_r6a (rows kept) and create the new shape. | Yes: renames only when the outcome column is missing; otherwise no change. Its read-back requires exactly the 6 new columns. | None: RENAME + CREATE on a small table. |
-| 30 | `20261222_member_age_band` | ums_member gets nullable columns age_band and adult_from (age group and the day the member turns 18; no full birth date). | Yes: information_schema guards. Uses AFTER hero_bg, so 20261217_member_hero_bg must run first (declared). | Low if INSTANT applies (same as hero_bg); otherwise an online rebuild of ums_member. Needs a short exclusive metadata lock. |
-| 31 | `20261222_member_login_password` | New table member_login_password (member-chosen password hash for phone + password sign-in). | Yes. CREATE TABLE IF NOT EXISTS. | None. |
-| 32 | `20261222_read_path_indexes` | 11 plain secondary indexes for frequent reads (member phone, comments, scans, coupons, likes, order number, ...). | Yes: each index only when its name is missing; read-back checks the exact shape. | MEDIUM on large tables (ums_member, ums_comment, cms_registration*, oms_order, sms_coupon_history): online build ALGORITHM=INPLACE, LOCK=NONE, but each needs a short exclusive metadata lock at start and end and reads the whole table; behind a long transaction it waits and new queries queue behind it. Set a short lock_wait_timeout, run at a quiet time. |
-| 33 | `20261126_club_post_hide_lane` | club_post 加列 hide_lane VARCHAR(16) NULL（AUTHOR 作者/内容安全删除，REPORT 举报下架；举报无效只恢复 REPORT 行）；不回填存量行。生产已存在该列，预期为空操作 | information_schema 守卫：列不存在才 ALTER，否则 SELECT 1；文件末尾 scalar-true 回读列存在。生产预检预期 APPLIED，执行即空操作；重跑零变更 | 低：MySQL 8.0.45 上可空列 ADD COLUMN … AFTER 走 INSTANT（8.0.29+），只改数据字典；生产列已存在时只跑 information_schema 查询 |
-| 34 | `content_i18n_20261209` | DO NOT RUN. Meant to add an i18n JSON column to 8 tables, but 3 names are wrong (cms_preset_route, cms_preset_route_node, cms_preset_theme_style do not exist; the real tables are preset_*). Replaced by content_i18n_preset_tables_20261222. | NO: first run stops at the 6th ALTER with 1146 after adding 5 columns; a second run stops at the 1st ALTER with 1060 and changes nothing. If it was already applied (partly), nothing needs undoing: content_i18n_preset_tables_20261222 adds the missing columns. Never create cms_preset_* tables to make it pass. | n/a (not run). |
-| 35 | `content_i18n_preset_tables_20261222` | Adds nullable JSON column i18n to the 8 real content tables (cms_topic, cms_topic_chapter, cms_topic_node, cms_member_template, growth_badge, preset_route, preset_route_node, preset_theme_style), only where missing. | Yes, from every starting state (never ran / 20261209 stopped half-way / 5 columns present). | Low: ALGORITHM=INSTANT is named; if INSTANT is impossible the ALTER fails instead of rebuilding (then a person decides). |
-| 36 | `20261222_k1_club_directory_roster_indexes` | 2 indexes: club(del_flag, status, create_time) and club_member(club_id, status, del_flag, join_time). | NO: its first check requires both indexes to be absent, so a second run stops there (no change); with one index present it can never finish (check says CONFLICT). Run once, in order, only when the check says NEEDED/PARTIAL.  | Low: online ADD KEY (default INPLACE) on club and club_member; short metadata locks. |
-| 37 | `20261219_club_loop_checkin` | Club meetup check-in: 4 nullable columns (club_lead_checkin.method/distance_m, club_lead_state.checkin_code_hash/expires_at), 5 secondary indexes (incl. 2 on cms_activity) and 7 medal rows (CLUB_INPERSON_* ×4, CLUB_LEADER_* ×3) inserted switched off (status '1'). | Yes: every DDL guarded; medal rows only when missing. | Low–medium: ADD COLUMN may be INSTANT; the 4 indexes on club_lead_state / club_role_assignment / cms_activity are online (INPLACE, LOCK=NONE) but read the whole table; cms_activity can be large. |
-| 38 | `20261210_external_game` | 3 new tables for external mini-games (submission, package, report) and one admin button business:externalGame:review granted to no role. | Mostly: tables IF NOT EXISTS, button only when missing. Its read-back requires that NO role has the button: once someone grants it, a rerun stops at that check (no change). | None (new tables; 1 menu row). Large packages need max_allowed_packet ≥ 16 MB (header). |
-| 39 | `20261222_account_link` | New table account_link_audit (merged accounts, types only) and a plain index ums_member.idx_ums_member_phone (also added earlier by 20261222_read_path_indexes; whichever runs first creates it). | Yes: table IF NOT EXISTS; index only when missing. | Medium only if the phone index is still missing (online build on ums_member); normally already made by 20261222_read_path_indexes in the same release. |
-| 40 | `20261127_prefab_life_worldclass` | 官方主题《预制人生》（id 990059 或 seed_prefab_life_20260918 种子主题）升级为完整觉醒版：主题文案/journey_rules_json/journey_story_json、5 个节点、5 个模板、4 个章节按 sort_id 整列覆写；幂等补注册 5 个 theme_state_key。纯 DML，无 DDL | 静态幂等：UPDATE 写绝对值（按 id=990059 或种子主题 + sort_id 定位），theme_state_key 用 INSERT…WHERE NOT EXISTS；文件末尾 scalar-true 全量回读。文件不是 requires=transaction：目标主题不是恰好 5 节点 / 4 章节时断言判假而前面的 UPDATE 已提交，预检据此判 BLOCKED_PREREQ，禁止执行。重跑只刷新 update_time | 低：按主键/topic_id 改 1 个主题、5 个节点、5 个模板、4 个章节，另插至多 5 行 theme_state_key；瞬时完成 |
-| 41 | `xmas_tree_line_20261214` | New table xmas_tree_line (one line left 'under each tree' for the next stranger, with review status). | Yes. CREATE TABLE IF NOT EXISTS. | None. |
-| 42 | `20261201_whole_yuan_prices` | 整元票价（owner 11-30）：范围内官方自玩主题（id 9913000–9914999、9915101，未删除、self_play=1）单人价 29.90 → 29.00；其单主题 SEAT2/SEAT4 多人票按 SeatTicketPricing 整元规则重算（¥29 → 49.00 / 89.00），只改价格确实变化的行，revision + 1。不删行、不改上架状态 | 静态幂等：只改 self_play_price = 29.90 的行与 cash_price 不等于新价的行；重跑零变化。文件头 scalar-true 前置断言表/列存在，末尾三条回读断言（无小数在售多人票、无 29.90、无高于原价的多人票） | 低：cms_topic 按主键范围改少量行；marketing_product 按商品编码改少量行（UPDATE JOIN 派生表，行锁只覆盖被写行） |
+| 28 | `20261222_analytics_opt_out` | New table member_analytics_preference (a member's own 'usage data' on/off choice; no row = the default of the login channel). | Yes. CREATE TABLE IF NOT EXISTS; read-back checks 3 columns. | None: new table. |
+| 29 | `20261222_apple_pass` | Apple in-app purchase for passes: 3 new tables (account code, transaction, notification), 7 new platform_pass_order columns, a unique key, and the two CHECK constraints rewritten to allow channel APPLE with price_fen 0. | Yes: every step guarded by information_schema; constraints only rewritten when they do not mention APPLE. | MEDIUM on platform_pass_order: DROP CHECK + ADD CHECK is a table COPY that blocks writes to platform_pass_order while it runs and validates every row; ADD COLUMN is INSTANT, ADD UNIQUE KEY is online. Check the table size in [c] first; run at a quiet time. |
+| 30 | `20261222_apple_pass_notification_shape` | If an older-shape platform_pass_apple_notification exists (no outcome column), rename it to platform_pass_apple_notification_r6a (rows kept) and create the new shape. | Yes: renames only when the outcome column is missing; otherwise no change. Its read-back requires exactly the 6 new columns. | None: RENAME + CREATE on a small table. |
+| 31 | `20261222_member_age_band` | ums_member gets nullable columns age_band and adult_from (age group and the day the member turns 18; no full birth date). | Yes: information_schema guards. Uses AFTER hero_bg, so 20261217_member_hero_bg must run first (declared). | Low if INSTANT applies (same as hero_bg); otherwise an online rebuild of ums_member. Needs a short exclusive metadata lock. |
+| 32 | `20261222_member_login_password` | New table member_login_password (member-chosen password hash for phone + password sign-in). | Yes. CREATE TABLE IF NOT EXISTS. | None. |
+| 33 | `20261222_read_path_indexes` | 11 plain secondary indexes for frequent reads (member phone, comments, scans, coupons, likes, order number, ...). | Yes: each index only when its name is missing; read-back checks the exact shape. | MEDIUM on large tables (ums_member, ums_comment, cms_registration*, oms_order, sms_coupon_history): online build ALGORITHM=INPLACE, LOCK=NONE, but each needs a short exclusive metadata lock at start and end and reads the whole table; behind a long transaction it waits and new queries queue behind it. Set a short lock_wait_timeout, run at a quiet time. |
+| 34 | `20261126_club_post_hide_lane` | club_post 加列 hide_lane VARCHAR(16) NULL（AUTHOR 作者/内容安全删除，REPORT 举报下架；举报无效只恢复 REPORT 行）；不回填存量行。生产已存在该列，预期为空操作 | information_schema 守卫：列不存在才 ALTER，否则 SELECT 1；文件末尾 scalar-true 回读列存在。生产预检预期 APPLIED，执行即空操作；重跑零变更 | 低：MySQL 8.0.45 上可空列 ADD COLUMN … AFTER 走 INSTANT（8.0.29+），只改数据字典；生产列已存在时只跑 information_schema 查询 |
+| 35 | `20261219_usage_records` | Switch feature.flag.usageRecords = false (iOS settings screen 'consent records', read-only). | Yes: inserted only when missing. | None. |
+| 36 | `content_i18n_20261209` | DO NOT RUN. Meant to add an i18n JSON column to 8 tables, but 3 names are wrong (cms_preset_route, cms_preset_route_node, cms_preset_theme_style do not exist; the real tables are preset_*). Replaced by content_i18n_preset_tables_20261222. | NO: first run stops at the 6th ALTER with 1146 after adding 5 columns; a second run stops at the 1st ALTER with 1060 and changes nothing. If it was already applied (partly), nothing needs undoing: content_i18n_preset_tables_20261222 adds the missing columns. Never create cms_preset_* tables to make it pass. | n/a (not run). |
+| 37 | `content_i18n_preset_tables_20261222` | Adds nullable JSON column i18n to the 8 real content tables (cms_topic, cms_topic_chapter, cms_topic_node, cms_member_template, growth_badge, preset_route, preset_route_node, preset_theme_style), only where missing. | Yes, from every starting state (never ran / 20261209 stopped half-way / 5 columns present). | Low: ALGORITHM=INSTANT is named; if INSTANT is impossible the ALTER fails instead of rebuilding (then a person decides). |
+| 38 | `20261222_k1_club_directory_roster_indexes` | 2 indexes: club(del_flag, status, create_time) and club_member(club_id, status, del_flag, join_time). | NO: its first check requires both indexes to be absent, so a second run stops there (no change); with one index present it can never finish (check says CONFLICT). Run once, in order, only when the check says NEEDED/PARTIAL.  | Low: online ADD KEY (default INPLACE) on club and club_member; short metadata locks. |
+| 39 | `20261219_club_loop_checkin` | Club meetup check-in: 4 nullable columns (club_lead_checkin.method/distance_m, club_lead_state.checkin_code_hash/expires_at), 5 secondary indexes (incl. 2 on cms_activity) and 7 medal rows (CLUB_INPERSON_* ×4, CLUB_LEADER_* ×3) inserted switched off (status '1'). | Yes: every DDL guarded; medal rows only when missing. | Low–medium: ADD COLUMN may be INSTANT; the 4 indexes on club_lead_state / club_role_assignment / cms_activity are online (INPLACE, LOCK=NONE) but read the whole table; cms_activity can be large. |
+| 40 | `20261210_external_game` | 3 new tables for external mini-games (submission, package, report) and one admin button business:externalGame:review granted to no role. | Mostly: tables IF NOT EXISTS, button only when missing. Its read-back requires that NO role has the button: once someone grants it, a rerun stops at that check (no change). | None (new tables; 1 menu row). Large packages need max_allowed_packet ≥ 16 MB (header). |
+| 41 | `20261222_account_link` | New table account_link_audit (merged accounts, types only) and a plain index ums_member.idx_ums_member_phone (also added earlier by 20261222_read_path_indexes; whichever runs first creates it). | Yes: table IF NOT EXISTS; index only when missing. | Medium only if the phone index is still missing (online build on ums_member); normally already made by 20261222_read_path_indexes in the same release. |
+| 42 | `20261127_prefab_life_worldclass` | 官方主题《预制人生》（id 990059 或 seed_prefab_life_20260918 种子主题）升级为完整觉醒版：主题文案/journey_rules_json/journey_story_json、5 个节点、5 个模板、4 个章节按 sort_id 整列覆写；幂等补注册 5 个 theme_state_key。纯 DML，无 DDL | 静态幂等：UPDATE 写绝对值（按 id=990059 或种子主题 + sort_id 定位），theme_state_key 用 INSERT…WHERE NOT EXISTS；文件末尾 scalar-true 全量回读。文件不是 requires=transaction：目标主题不是恰好 5 节点 / 4 章节时断言判假而前面的 UPDATE 已提交，预检据此判 BLOCKED_PREREQ，禁止执行。重跑只刷新 update_time | 低：按主键/topic_id 改 1 个主题、5 个节点、5 个模板、4 个章节，另插至多 5 行 theme_state_key；瞬时完成 |
+| 43 | `xmas_tree_line_20261214` | New table xmas_tree_line (one line left 'under each tree' for the next stranger, with review status). | Yes. CREATE TABLE IF NOT EXISTS. | None. |
+| 44 | `20261201_whole_yuan_prices` | 整元票价（owner 11-30）：范围内官方自玩主题（id 9913000–9914999、9915101，未删除、self_play=1）单人价 29.90 → 29.00；其单主题 SEAT2/SEAT4 多人票按 SeatTicketPricing 整元规则重算（¥29 → 49.00 / 89.00），只改价格确实变化的行，revision + 1。不删行、不改上架状态 | 静态幂等：只改 self_play_price = 29.90 的行与 cash_price 不等于新价的行；重跑零变化。文件头 scalar-true 前置断言表/列存在，末尾三条回读断言（无小数在售多人票、无 29.90、无高于原价的多人票） | 低：cms_topic 按主键范围改少量行；marketing_product 按商品编码改少量行（UPDATE JOIN 派生表，行锁只覆盖被写行） |
 
 ### 2.2 旧代码 / 新代码与顺序证据
 
@@ -190,21 +196,23 @@
 | 25 | `20261219_support_tickets` | Not affected. | Missing row = off. |
 | 26 | `20261222_account_media_erasure` | Not affected. | Tolerated (checks information_schema) but then nothing is queued and file addresses of accounts deleted meanwhile are lost: run before the code. |
 | 27 | `20261222_account_media_erasure_job_post_deploy` | BREAKS the old code: fa8a9d00 has no accountMediaErasureTask bean. The scheduler checks every sys_job row at start and every 2 seconds on the leader: an old jar would not start, or would stop ALL timed jobs. Before any code rollback: DELETE FROM sys_job WHERE invoke_target = 'accountMediaErasureTask.run()'. | Run only AFTER the new code is up and healthy (bean exists in the new build; check b1). |
-| 28 | `20261222_apple_pass` | Not affected: old inserts list columns and only use JSAPI/XPAY with price_fen > 0; the new CHECK accepts those rows (is_test defaults to 0). | NEEDED BEFORE the new code: every pass order select (orderColumns) lists the 7 new columns, including GET /api/platform-pass/orders with all pass switches off; daily account deletion deletes from platform_pass_apple_account. |
-| 29 | `20261222_apple_pass_notification_shape` | Not affected. | NEEDED BEFORE the new code: Apple notifications cannot be stored without the new shape; run directly after 20261222_apple_pass. |
-| 30 | `20261222_member_age_band` | Not affected. | NEEDED BEFORE the new code: AgeGateAspect reads both columns on every @AgeGated call (registration create/pay, pass orders, IM start) whatever the age switch says. |
-| 31 | `20261222_member_login_password` | Not affected. | Behind chengyin.password-sign-in.enabled (default off); account deletion tolerates the missing table. |
-| 32 | `20261222_read_path_indexes` | Not affected. | Not needed to start (no index hints); only faster reads. |
-| 33 | `20261126_club_post_hide_lane` | Not affected: old insert lists columns. Posts hidden by the old code keep hide_lane NULL, so the new 'restore after a rejected report' will not match them. | NEEDED BEFORE the new code: deleteClubPostById (author delete, content safety, audit) writes hide_lane with no switch. |
-| 34 | `content_i18n_20261209` | n/a. | n/a: the new code reads the real preset_* tables (fixed in #482). |
-| 35 | `content_i18n_preset_tables_20261222` | Not affected: the one old SELECT * on cms_topic maps through a result map that ignores unknown columns. | NEEDED BEFORE the new code: CmsTopicMapper.selectLatinSearchIndexRows reads cms_topic.i18n for any topic list search with a Latin keyword, without a language gate; English content reads tolerate a missing column. |
-| 36 | `20261222_k1_club_directory_roster_indexes` | Not affected. | Not needed to start; only faster reads. |
-| 37 | `20261219_club_loop_checkin` | Not affected: old statements list columns; medal rows are off, and old code lists only status '0'. | Behind feature.flag.clubMeetupCheckin; account deletion checks distance_m first. |
-| 38 | `20261210_external_game` | Not affected. | NEEDED BEFORE the new code: /api/external-game/* has no switch and fails without the tables. |
-| 39 | `20261222_account_link` | Not affected. | Behind chengyin.account-link.enabled (stays off); account deletion checks the table first. |
-| 40 | `20261127_prefab_life_worldclass` | Not affected (content only). | Not needed by the code. |
-| 41 | `xmas_tree_line_20261214` | Not affected. | Only account deletion deletes from it, and it checks the table first. |
-| 42 | `20261201_whole_yuan_prices` | Not affected. | Not needed by the code (SeatTicketPricing already uses whole yuan). |
+| 28 | `20261222_analytics_opt_out` | Not affected: fa8a9d00 never reads it. | Member reads and writes tolerate a missing table (AnalyticsPreferenceServiceImpl catches the error), and account deletion checks the table first. But recommendationScoreDailyTask (RecommendationScoreDailyMapper.selectActiveInterestProfiles) joins it with no check: if that job is on, its runs fail without the table. Run before the code. The app version that shows the new privacy text must only go out after this code (#469) is live. The mini-program default (privacy.analytics.default-enabled-mini = true) stays as it is. |
+| 29 | `20261222_apple_pass` | Not affected: old inserts list columns and only use JSAPI/XPAY with price_fen > 0; the new CHECK accepts those rows (is_test defaults to 0). | NEEDED BEFORE the new code: every pass order select (orderColumns) lists the 7 new columns, including GET /api/platform-pass/orders with all pass switches off; daily account deletion deletes from platform_pass_apple_account. |
+| 30 | `20261222_apple_pass_notification_shape` | Not affected. | NEEDED BEFORE the new code: Apple notifications cannot be stored without the new shape; run directly after 20261222_apple_pass. |
+| 31 | `20261222_member_age_band` | Not affected. | NEEDED BEFORE the new code: AgeGateAspect reads both columns on every @AgeGated call (registration create/pay, pass orders, IM start) whatever the age switch says. |
+| 32 | `20261222_member_login_password` | Not affected. | Behind chengyin.password-sign-in.enabled (default off); account deletion tolerates the missing table. |
+| 33 | `20261222_read_path_indexes` | Not affected. | Not needed to start (no index hints); only faster reads. |
+| 34 | `20261126_club_post_hide_lane` | Not affected: old insert lists columns. Posts hidden by the old code keep hide_lane NULL, so the new 'restore after a rejected report' will not match them. | NEEDED BEFORE the new code: deleteClubPostById (author delete, content safety, audit) writes hide_lane with no switch. |
+| 35 | `20261219_usage_records` | Not affected. | Missing row = off (ConsentRecordServiceImpl.usageRecordsEnabled: null → false). |
+| 36 | `content_i18n_20261209` | n/a. | n/a: the new code reads the real preset_* tables (fixed in #482). |
+| 37 | `content_i18n_preset_tables_20261222` | Not affected: the one old SELECT * on cms_topic maps through a result map that ignores unknown columns. | NEEDED BEFORE the new code: CmsTopicMapper.selectLatinSearchIndexRows reads cms_topic.i18n for any topic list search with a Latin keyword, without a language gate; English content reads tolerate a missing column. |
+| 38 | `20261222_k1_club_directory_roster_indexes` | Not affected. | Not needed to start; only faster reads. |
+| 39 | `20261219_club_loop_checkin` | Not affected: old statements list columns; medal rows are off, and old code lists only status '0'. | Behind feature.flag.clubMeetupCheckin; account deletion checks distance_m first. |
+| 40 | `20261210_external_game` | Not affected. | NEEDED BEFORE the new code: /api/external-game/* has no switch and fails without the tables. |
+| 41 | `20261222_account_link` | Not affected. | Behind chengyin.account-link.enabled (stays off); account deletion checks the table first. |
+| 42 | `20261127_prefab_life_worldclass` | Not affected (content only). | Not needed by the code. |
+| 43 | `xmas_tree_line_20261214` | Not affected. | Only account deletion deletes from it, and it checks the table first. |
+| 44 | `20261201_whole_yuan_prices` | Not affected. | Not needed by the code (SeatTicketPricing already uses whole yuan). |
 
 ### 2.3 需要人确认的数据（价格 / 主题 / 圣诞路线）
 
@@ -226,9 +234,9 @@
 | 18 | `20261218_xmas_short_subtitle` | Subtitles. | Only changes what new players see on the Christmas Carol pages; nothing else. After 25 Dec the event is over (the lottery is drawn on 3 Jan), so the person may decide to skip it; running it late is harmless but shows December wording until the topics are taken off sale. |
 | 19 | `20261218_xmas_draw_xhs` | Lottery rules and date (3 Jan). | The line promises a draw on 3 Jan; after 3 Jan it is wrong. After 25 Dec the person must decide whether it still makes sense. |
 | 20 | `20261218_xmas_station_photo_text` | Stop wording. | Only changes what new players see on the Christmas Carol pages; nothing else. After 25 Dec the event is over (the lottery is drawn on 3 Jan), so the person may decide to skip it; running it late is harmless but shows December wording until the topics are taken off sale. |
-| 37 | `20261219_club_loop_checkin` | Turning the feature on later also needs the 7 medal rows set to status '0' (not part of this release). | — |
-| 40 | `20261127_prefab_life_worldclass` | The new official story text of 990059 (from the 12-01 package). | Not Christmas-related. |
-| 42 | `20261201_whole_yuan_prices` | PRICES: in-scope self-play topics 29.90 → 29.00 and their 2/4-seat tickets recalculated (from the 12-01 package). | Not date-bound; runs the same any day. |
+| 39 | `20261219_club_loop_checkin` | Turning the feature on later also needs the 7 medal rows set to status '0' (not part of this release). | — |
+| 42 | `20261127_prefab_life_worldclass` | The new official story text of 990059 (from the 12-01 package). | Not Christmas-related. |
+| 44 | `20261201_whole_yuan_prices` | PRICES: in-scope self-play topics 29.90 → 29.00 and their 2/4-seat tickets recalculated (from the 12-01 package). | Not date-bound; runs the same any day. |
 
 ### 2.4 回退
 
@@ -261,21 +269,23 @@
 | 25 | `20261219_support_tickets` | DELETE FROM sys_config WHERE config_key = 'feature.flag.supportTickets'. |
 | 26 | `20261222_account_media_erasure` | Only with no waiting rows: DROP TABLE account_media_erasure; once dropped, the queued files can no longer be found. |
 | 27 | `20261222_account_media_erasure_job_post_deploy` | DELETE FROM sys_job WHERE invoke_target = 'accountMediaErasureTask.run()' (no data loss); required before rolling the code back. |
-| 28 | `20261222_apple_pass` | Code rollback needs no DDL (old code ignores the columns). Dropping columns/tables is allowed only while platform_pass_order has no channel='APPLE' row; after that, never (payment records). |
-| 29 | `20261222_apple_pass_notification_shape` | Not needed; the old table stays as platform_pass_apple_notification_r6a. |
-| 30 | `20261222_member_age_band` | After the code is rolled back: DROP both columns; loses the stored age groups. |
-| 31 | `20261222_member_login_password` | Switch off; keep the table (the owner decides later). |
-| 32 | `20261222_read_path_indexes` | ALTER TABLE <table> DROP INDEX <index>, ALGORITHM=INPLACE, LOCK=NONE for each; no data loss. |
-| 33 | `20261126_club_post_hide_lane` | Keep it (the 12-01 package said the column already exists on production: unknown, check). |
-| 34 | `content_i18n_20261209` | Nothing to undo. If someone created cms_preset_* tables by hand, the check shows it; a person decides. |
-| 35 | `content_i18n_preset_tables_20261222` | Manual DROP COLUMN i18n on the 8 tables loses stored translations (export first); Chinese text is not affected. |
-| 36 | `20261222_k1_club_directory_roster_indexes` | ALTER TABLE club DROP INDEX idx_club_directory; ALTER TABLE club_member DROP INDEX idx_club_member_roster; no data loss. |
-| 37 | `20261219_club_loop_checkin` | Header lists the DROP statements; awarded medals (player_badge) are kept by default. |
-| 38 | `20261210_external_game` | bak_external_game_20261210_rollback.sql (header); drops submissions. |
-| 39 | `20261222_account_link` | Switch stays off; ALTER TABLE ums_member DROP INDEX idx_ums_member_phone is possible; keep the audit table (never DROP). |
-| 40 | `20261127_prefab_life_worldclass` | No script; restore the 990059 rows from backup. |
-| 41 | `xmas_tree_line_20261214` | DROP TABLE xmas_tree_line after the code is rolled back (lines are lost). |
-| 42 | `20261201_whole_yuan_prices` | No script; reverse prices only from backup (revision was raised). |
+| 28 | `20261222_analytics_opt_out` | After the code is rolled back: DROP TABLE member_analytics_preference; every member is back to 'on' and the recorded choices are lost. |
+| 29 | `20261222_apple_pass` | Code rollback needs no DDL (old code ignores the columns). Dropping columns/tables is allowed only while platform_pass_order has no channel='APPLE' row; after that, never (payment records). |
+| 30 | `20261222_apple_pass_notification_shape` | Not needed; the old table stays as platform_pass_apple_notification_r6a. |
+| 31 | `20261222_member_age_band` | After the code is rolled back: DROP both columns; loses the stored age groups. |
+| 32 | `20261222_member_login_password` | Switch off; keep the table (the owner decides later). |
+| 33 | `20261222_read_path_indexes` | ALTER TABLE <table> DROP INDEX <index>, ALGORITHM=INPLACE, LOCK=NONE for each; no data loss. |
+| 34 | `20261126_club_post_hide_lane` | Keep it (the 12-01 package said the column already exists on production: unknown, check). |
+| 35 | `20261219_usage_records` | DELETE FROM sys_config WHERE config_key = 'feature.flag.usageRecords'. |
+| 36 | `content_i18n_20261209` | Nothing to undo. If someone created cms_preset_* tables by hand, the check shows it; a person decides. |
+| 37 | `content_i18n_preset_tables_20261222` | Manual DROP COLUMN i18n on the 8 tables loses stored translations (export first); Chinese text is not affected. |
+| 38 | `20261222_k1_club_directory_roster_indexes` | ALTER TABLE club DROP INDEX idx_club_directory; ALTER TABLE club_member DROP INDEX idx_club_member_roster; no data loss. |
+| 39 | `20261219_club_loop_checkin` | Header lists the DROP statements; awarded medals (player_badge) are kept by default. |
+| 40 | `20261210_external_game` | bak_external_game_20261210_rollback.sql (header); drops submissions. |
+| 41 | `20261222_account_link` | Switch stays off; ALTER TABLE ums_member DROP INDEX idx_ums_member_phone is possible; keep the audit table (never DROP). |
+| 42 | `20261127_prefab_life_worldclass` | No script; restore the 990059 rows from backup. |
+| 43 | `xmas_tree_line_20261214` | DROP TABLE xmas_tree_line after the code is rolled back (lines are lost). |
+| 44 | `20261201_whole_yuan_prices` | No script; reverse prices only from backup (revision was raised). |
 
 ### 2.5 演练状态契约与执行后只读回读
 
@@ -310,19 +320,21 @@ expectedAtBaseline 只指仓库重建的合成库，不是生产当前状态。
 | 25 | `20261219_support_tickets` | NEEDED | APPLIED | EXECUTE | — | `SELECT config_value FROM sys_config WHERE config_key = 'feature.flag.supportTickets'; -- expect false` |
 | 26 | `20261222_account_media_erasure` | NEEDED | APPLIED | EXECUTE | — | `SELECT config_value FROM sys_config WHERE config_key = 'account.media.erasure.enabled'; -- expect false` |
 | 27 | `20261222_account_media_erasure_job_post_deploy` | BLOCKED_PREREQ | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM sys_job WHERE invoke_target = 'accountMediaErasureTask.run()'; -- expect 1` |
-| 28 | `20261222_apple_pass` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM information_schema.check_constraints WHERE constraint_schema = DATABASE() AND constraint_name IN ('ck_platform_pass_order_channel', 'ck_platform_pass_order_price') AND check_clause LIKE '%APPLE%'; -- expect 2` |
-| 29 | `20261222_apple_pass_notification_shape` | NEEDED | APPLIED | EXECUTE | — | `SELECT GROUP_CONCAT(column_name ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'platform_pass_apple_notification'; -- expect notification_uuid,notification_type,transaction_id,environment,outcome,create_time` |
-| 30 | `20261222_member_age_band` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'ums_member' AND column_name IN ('age_band', 'adult_from'); -- expect 2` |
-| 31 | `20261222_member_login_password` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'member_login_password'; -- expect 1` |
-| 32 | `20261222_read_path_indexes` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND index_name = 'idx_ums_member_phone' AND seq_in_index = 1; -- expect 1` |
-| 33 | `20261126_club_post_hide_lane` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'club_post' AND column_name = 'hide_lane' AND column_type = 'varchar(16)' AND is_nullable = 'YES'; -- 期望 1` |
-| 34 | `content_i18n_20261209` | DO_NOT_RUN | DO_NOT_RUN | DO_NOT_RUN | — | `SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE 'cms\_preset\_%'; -- expect 0` |
-| 35 | `content_i18n_preset_tables_20261222` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND column_name = 'i18n' AND data_type = 'json'; -- expect 8` |
-| 36 | `20261222_k1_club_directory_roster_indexes` | NEEDED | APPLIED | PRECHECK_SKIP_APPLIED | REJECTED_NO_CHANGE | `SELECT COUNT(DISTINCT index_name) FROM information_schema.statistics WHERE table_schema = DATABASE() AND index_name IN ('idx_club_directory', 'idx_club_member_roster'); -- expect 2` |
-| 37 | `20261219_club_loop_checkin` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM growth_badge WHERE badge_code LIKE 'CLUB\_INPERSON\_%' OR badge_code LIKE 'CLUB\_LEADER\_%'; -- expect 7` |
-| 38 | `20261210_external_game` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM sys_menu WHERE perms = 'business:externalGame:review'; -- expect 1` |
-| 39 | `20261222_account_link` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'account_link_audit'; -- expect 1` |
-| 40 | `20261127_prefab_life_worldclass` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM cms_topic t WHERE (t.id = 990059 OR (t.member_id = 100000 AND t.create_by = 'seed_prefab_life_20260918')) AND t.del_flag = 0 AND t.name = '预制人生 · 完整觉醒版' AND JSON_EXTRACT(t.journey_rules_json, '$.checkEnabled') = TRUE; -- 期望 1`<br>`SELECT COUNT(*) FROM theme_state_key s JOIN cms_topic t ON t.id = s.topic_id WHERE (t.id = 990059 OR (t.member_id = 100000 AND t.create_by = 'seed_prefab_life_20260918')) AND t.del_flag = 0 AND s.state_key IN ('counter.energy', 'counter.instability', 'tag.ending_standard', 'tag.ending_together', 'tag.ending_escape'); -- 期望 5`<br>`SELECT COUNT(*) FROM cms_topic_node n JOIN cms_topic t ON t.id = n.topic_id WHERE (t.id = 990059 OR (t.member_id = 100000 AND t.create_by = 'seed_prefab_life_20260918')) AND t.del_flag = 0 AND n.business_time = '00:00-24:00'; -- 期望 5` |
-| 41 | `xmas_tree_line_20261214` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'xmas_tree_line'; -- expect 1` |
-| 42 | `20261201_whole_yuan_prices` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM cms_topic t WHERE t.self_play_price = 29.90 AND (t.id BETWEEN 9913000 AND 9914999 OR t.id = 9915101) AND (t.del_flag IS NULL OR t.del_flag <> 2) AND t.self_play = 1; -- 期望 0`<br>`SELECT COUNT(*) FROM marketing_product p JOIN marketing_product_item i ON i.product_id = p.id JOIN cms_topic t ON t.id = i.topic_id WHERE p.product_code = CONCAT('SEAT', p.seat_count, '-T', t.id) AND p.status = 1 AND (t.id BETWEEN 9913000 AND 9914999 OR t.id = 9915101) AND p.cash_price <> FLOOR(p.cash_price); -- 期望 0` |
+| 28 | `20261222_analytics_opt_out` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'member_analytics_preference' AND column_name IN ('member_id', 'enabled', 'changed_at'); -- expect 3` |
+| 29 | `20261222_apple_pass` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM information_schema.check_constraints WHERE constraint_schema = DATABASE() AND constraint_name IN ('ck_platform_pass_order_channel', 'ck_platform_pass_order_price') AND check_clause LIKE '%APPLE%'; -- expect 2` |
+| 30 | `20261222_apple_pass_notification_shape` | NEEDED | APPLIED | EXECUTE | — | `SELECT GROUP_CONCAT(column_name ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'platform_pass_apple_notification'; -- expect notification_uuid,notification_type,transaction_id,environment,outcome,create_time` |
+| 31 | `20261222_member_age_band` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'ums_member' AND column_name IN ('age_band', 'adult_from'); -- expect 2` |
+| 32 | `20261222_member_login_password` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'member_login_password'; -- expect 1` |
+| 33 | `20261222_read_path_indexes` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND index_name = 'idx_ums_member_phone' AND seq_in_index = 1; -- expect 1` |
+| 34 | `20261126_club_post_hide_lane` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'club_post' AND column_name = 'hide_lane' AND column_type = 'varchar(16)' AND is_nullable = 'YES'; -- 期望 1` |
+| 35 | `20261219_usage_records` | NEEDED | APPLIED | EXECUTE | — | `SELECT config_value FROM sys_config WHERE config_key = 'feature.flag.usageRecords'; -- expect false` |
+| 36 | `content_i18n_20261209` | DO_NOT_RUN | DO_NOT_RUN | DO_NOT_RUN | — | `SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE 'cms\_preset\_%'; -- expect 0` |
+| 37 | `content_i18n_preset_tables_20261222` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND column_name = 'i18n' AND data_type = 'json'; -- expect 8` |
+| 38 | `20261222_k1_club_directory_roster_indexes` | NEEDED | APPLIED | PRECHECK_SKIP_APPLIED | REJECTED_NO_CHANGE | `SELECT COUNT(DISTINCT index_name) FROM information_schema.statistics WHERE table_schema = DATABASE() AND index_name IN ('idx_club_directory', 'idx_club_member_roster'); -- expect 2` |
+| 39 | `20261219_club_loop_checkin` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM growth_badge WHERE badge_code LIKE 'CLUB\_INPERSON\_%' OR badge_code LIKE 'CLUB\_LEADER\_%'; -- expect 7` |
+| 40 | `20261210_external_game` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM sys_menu WHERE perms = 'business:externalGame:review'; -- expect 1` |
+| 41 | `20261222_account_link` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'account_link_audit'; -- expect 1` |
+| 42 | `20261127_prefab_life_worldclass` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM cms_topic t WHERE (t.id = 990059 OR (t.member_id = 100000 AND t.create_by = 'seed_prefab_life_20260918')) AND t.del_flag = 0 AND t.name = '预制人生 · 完整觉醒版' AND JSON_EXTRACT(t.journey_rules_json, '$.checkEnabled') = TRUE; -- 期望 1`<br>`SELECT COUNT(*) FROM theme_state_key s JOIN cms_topic t ON t.id = s.topic_id WHERE (t.id = 990059 OR (t.member_id = 100000 AND t.create_by = 'seed_prefab_life_20260918')) AND t.del_flag = 0 AND s.state_key IN ('counter.energy', 'counter.instability', 'tag.ending_standard', 'tag.ending_together', 'tag.ending_escape'); -- 期望 5`<br>`SELECT COUNT(*) FROM cms_topic_node n JOIN cms_topic t ON t.id = n.topic_id WHERE (t.id = 990059 OR (t.member_id = 100000 AND t.create_by = 'seed_prefab_life_20260918')) AND t.del_flag = 0 AND n.business_time = '00:00-24:00'; -- 期望 5` |
+| 43 | `xmas_tree_line_20261214` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'xmas_tree_line'; -- expect 1` |
+| 44 | `20261201_whole_yuan_prices` | NEEDED | APPLIED | EXECUTE | — | `SELECT COUNT(*) FROM cms_topic t WHERE t.self_play_price = 29.90 AND (t.id BETWEEN 9913000 AND 9914999 OR t.id = 9915101) AND (t.del_flag IS NULL OR t.del_flag <> 2) AND t.self_play = 1; -- 期望 0`<br>`SELECT COUNT(*) FROM marketing_product p JOIN marketing_product_item i ON i.product_id = p.id JOIN cms_topic t ON t.id = i.topic_id WHERE p.product_code = CONCAT('SEAT', p.seat_count, '-T', t.id) AND p.status = 1 AND (t.id BETWEEN 9913000 AND 9914999 OR t.id = 9915101) AND p.cash_price <> FLOOR(p.cash_price); -- 期望 0` |
 <!-- END GENERATED RELEASE INVENTORY -->

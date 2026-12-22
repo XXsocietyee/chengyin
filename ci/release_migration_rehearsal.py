@@ -331,6 +331,12 @@ RELEASE_NEGATIVE_CONTROLS = [
      "VALUES ('dup', 0, 99, 'F', '0', '0', 'business:externalGame:review')", "CONFLICT"),
     ("20261222_account_link", "ALTER TABLE ums_member DROP INDEX idx_ums_member_phone", "PARTIAL"),
     ("xmas_tree_line_20261214", "ALTER TABLE xmas_tree_line DROP INDEX uk_xmas_tree_line_run_stop", "CONFLICT"),
+    # 12-22 第一次刷新（合入 #440 / #469）
+    ("20261222_analytics_opt_out", "ALTER TABLE member_analytics_preference DROP COLUMN changed_at", "CONFLICT"),
+    ("20261222_analytics_opt_out", "DROP TABLE member_analytics_preference", "NEEDED"),
+    ("20261219_usage_records", "INSERT INTO sys_config(config_name, config_key, config_value, config_type) "
+     "VALUES ('dup', 'feature.flag.usageRecords', 'false', 'N')", "CONFLICT"),
+    ("20261219_usage_records", "DELETE FROM sys_config WHERE config_key = 'feature.flag.usageRecords'", "NEEDED"),
 ]
 
 # 基线阶段负控（10-29 包；对应迁移已随 fa8a9d00 落在基线里）：用 10-29 预检判。
@@ -1428,7 +1434,8 @@ def main():
         readback = {}
         for key, sql in (
                 ("switchesOff", "SELECT config_key, config_value FROM sys_config WHERE config_key IN ('feature.flag.appDiagnostics', "
-                 "'feature.flag.supportTickets', 'account.media.erasure.enabled', 'apple.login.nonce.mode') ORDER BY config_key"),
+                 "'feature.flag.supportTickets', 'feature.flag.usageRecords', 'account.media.erasure.enabled', "
+                 "'apple.login.nonce.mode') ORDER BY config_key"),
                 ("medalRowsOff", "SELECT COUNT(*), SUM(status = '1') FROM growth_badge WHERE badge_code LIKE 'CLUB\\_INPERSON\\_%' "
                  "OR badge_code LIKE 'CLUB\\_LEADER\\_%'"),
                 ("erasureJob", "SELECT status, cron_expression FROM sys_job WHERE invoke_target = 'accountMediaErasureTask.run()'"),
@@ -1446,7 +1453,8 @@ def main():
             readback[key] = [[str(v) if v is not None else None for v in row] for row in cur.fetchall()]
         expected_readback = {
             "switchesOff": [["account.media.erasure.enabled", "false"], ["apple.login.nonce.mode", "shadow"],
-                            ["feature.flag.appDiagnostics", "false"], ["feature.flag.supportTickets", "false"]],
+                            ["feature.flag.appDiagnostics", "false"], ["feature.flag.supportTickets", "false"],
+                            ["feature.flag.usageRecords", "false"]],
             "medalRowsOff": [["7", "7"]], "erasureJob": [["0", "47 23 * * * ?"]], "xmasLottery": [["17"]],
             "xmasSecondShanghai": [["4", "6", "1"]], "applePassCheck": [["1"]], "i18nColumns": [["8"]],
             "wrongI18nTables": [["0"]]}
