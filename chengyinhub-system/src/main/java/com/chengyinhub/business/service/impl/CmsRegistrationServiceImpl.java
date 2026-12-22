@@ -2364,8 +2364,8 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
             originalActivity = cmsActivityMapper.selectCmsActivityById(request.getOwnerId());
             RegistrationTopicFence.lockActivityTopic(originalActivity, cmsTopicMapper);
         }
-        if (request.startsWithoutContact()) {
-            // 先锁主题再做任何普通读:可重复读的快照在第一次普通读时定格,放在锁之前的话,
+        if (Integer.valueOf(1).equals(request.getOwnerType())) {
+            // 自玩单先锁主题再做任何普通读:可重复读的快照在第一次普通读时定格,放在锁之前的话,
             // 等到锁以后数到的仍是旧名额,并发开局会超过自玩配额。锁序与支付回调一致:主题 → 会员。
             cmsTopicMapper.selectCmsTopicByIdForUpdate(request.getOwnerId());
         }

@@ -404,10 +404,38 @@ class ContactlessStartMySqlIT {
 
     @Test
     void theQuotaHoldsAlsoAtOnce() throws Exception {
+        quotaHoldsAtOnce(who -> start(who, FREE_TOPIC, "quota"));
+    }
+
+    /** 留姓名和电话的普通开局共用同一个名额,也不能超卖。 */
+    @Test
+    void theQuotaHoldsAlsoAtOnceForTheNormalWay() throws Exception {
+        when(payment.isReady()).thenReturn(true);
+        var addresses = mock(com.chengyinhub.business.mapper.UmsMemberAddressMapper.class);
+        when(addresses.selectOwnedAddressList(anyLong())).thenAnswer(call -> {
+            var participant = new com.chengyinhub.business.domain.UmsMemberAddress();
+            participant.setMemberId(call.getArgument(0)); participant.setDelFlag(0); participant.setFullName("张三");
+            return List.of(participant);
+        });
+        set(gate, "umsMemberAddressMapper", addresses);
+        try {
+            quotaHoldsAtOnce(who -> {
+                RegistrationRequest r = request(FREE_TOPIC, "quota-normal");
+                r.setContactless(null); r.setRealName("张三"); r.setPhone(ACCOUNT_PHONE);
+                return checkout.createOrReplay(who, r).getData().get("registrationId");
+            });
+        } finally {
+            org.mockito.Mockito.reset(payment);
+            set(gate, "umsMemberAddressMapper", mock(com.chengyinhub.business.mapper.UmsMemberAddressMapper.class));
+        }
+    }
+
+    private void quotaHoldsAtOnce(java.util.function.LongFunction<Object> begin) throws Exception {
         int used = registrations.countActiveSelfPlayPasses(FREE_TOPIC);
         db.update("UPDATE cms_topic SET self_play_quota=? WHERE id=?", used + 2, FREE_TOPIC);
-        List<Long> players = List.of(newMember(null), newMember(null), newMember(null), newMember(null), newMember(null));
-        List<Object> results = together(5, i -> start(players.get(i), FREE_TOPIC, "quota"));
+        List<Long> players = new ArrayList<>();
+        for (int i = 0; i < 5; i++) players.add(newMember("1390000000" + i));
+        List<Object> results = together(5, i -> begin.apply(players.get(i)));
         assertEquals(2, results.stream().filter(Long.class::isInstance).count(), results.toString());
         assertEquals(3, results.stream().filter(r -> r instanceof RuntimeException e && "自玩票已售罄".equals(e.getMessage())).count());
         assertEquals(used + 2, registrations.countActiveSelfPlayPasses(FREE_TOPIC));
