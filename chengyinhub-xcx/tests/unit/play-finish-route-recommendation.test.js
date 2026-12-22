@@ -174,15 +174,16 @@ test('点击推荐卡只埋一次点击，并携候选 ID 打开路线详情', (
   }
 })
 
+const CHANNELS = { xpay: { available: true } }
 const PLAN = { planCode: 'MONTH', title: '月卡', priceFen: 3900, validDays: 30 }
 
 test('通行证只在在售、本人没有、方案可付时给一行', () => {
   const { passOffer } = require('../../pages/play/finish-route-recommendation.js')
   assert.equal(passOffer(null), null)
   assert.equal(passOffer({ enabled: false, plans: [PLAN] }), null)
-  assert.equal(passOffer({ enabled: true, plans: [PLAN], holding: { active: true } }), null)
-  assert.equal(passOffer({ enabled: true, plans: [Object.assign({}, PLAN, { xpayReady: false })] }), null)
-  const offer = passOffer({ enabled: true, plans: [PLAN] })
+  assert.equal(passOffer({ enabled: true, channels: CHANNELS, plans: [PLAN], holding: { active: true } }), null)
+  assert.equal(passOffer({ enabled: true, channels: CHANNELS, plans: [Object.assign({}, PLAN, { xpayReady: false })] }), null)
+  const offer = passOffer({ enabled: true, channels: CHANNELS, plans: [PLAN] })
   assert.equal(offer.priceText, '¥39')
   assert.equal(offer.id, 'MONTH')
 })
@@ -195,7 +196,7 @@ test('通行证行落卡记一次曝光，点击进通行证页', async () => {
   try {
     const { page, requests } = loadPlayPage()
     page.loadFinishRouteRecommendation()
-    requests.find((r) => r.url === '/api/platform-pass').success({ code: 200, data: { enabled: true, plans: [PLAN] } })
+    requests.find((r) => r.url === '/api/platform-pass').success({ code: 200, data: { enabled: true, channels: CHANNELS, plans: [PLAN] } })
     await new Promise(setImmediate)
     assert.equal(page.data.finishPassOffer.title, '通行证月卡')
     global.wx = { navigateTo: (o) => urls.push(o.url) }

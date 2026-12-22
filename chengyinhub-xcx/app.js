@@ -349,7 +349,7 @@ App({
             if (identity && identity.userId) wx.removeStorageSync('selectedAddressId_v1_' + String(identity.userId));
           } catch (e) {}
           // L10-136(业主 2026-11-24 默认项 A):退出/换号时一并清掉上次精确位置、首页城市与推荐来源标记,共用手机不留个人信息
-          ['cy_last_location', 'home_city_last', referral.STORAGE_KEY].forEach(function (key) {
+          ['cy_last_location', 'home_city_last', 'home_city_picked', referral.STORAGE_KEY].forEach(function (key) {
             try { wx.removeStorageSync(key); } catch (e) {}
           });
         }

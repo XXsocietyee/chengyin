@@ -97,19 +97,6 @@ function readSharePrivacy(storage) {
   return readSharePrivacyResult(storage).privacy
 }
 
-/** 返回落盘后的完整设置;写失败时返回合并结果并带 ok:false,调用方要如实告诉用户没存上。 */
-function writeSharePrivacy(patch, storage) {
-  const next = normalizeSharePrivacy(Object.assign({}, readSharePrivacy(storage), patch))
-  const api = storage || (typeof wx !== 'undefined' ? wx : null)
-  if (!api || typeof api.setStorageSync !== 'function') return Object.assign({ ok: false }, next)
-  try {
-    api.setStorageSync(STORAGE_KEY, next)
-    return Object.assign({ ok: true }, next)
-  } catch (_) {
-    return Object.assign({ ok: false }, next)
-  }
-}
-
 /**
  * 裁掉轨迹首尾各 clipPercent%(按点数,各端向下取整)。
  *
@@ -210,7 +197,6 @@ module.exports = {
   normalizeSharePrivacy,
   readSharePrivacy,
   readSharePrivacyResult,
-  writeSharePrivacy,
   clipTrackForSharing,
   clipSavedTrackForSharing,
   channelsForVisibility,

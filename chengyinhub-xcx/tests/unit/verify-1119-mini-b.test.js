@@ -288,7 +288,7 @@ test('OR-021 / OR-029~035 / OR-044 / OR-045:我的订单列表', () => {
   assert.match(js, /const list = filterOrderTab\(this\._allRows, key\)/)
   const paid = js.slice(js.indexOf('    _updateOrderPaid(id, index) {'))
   assert.match(paid, /this\.getList\(false, true\)/)
-  assert.match(js, /toast\(payFailText\(res\), \{ duration: 2000 \}\)/)
+  assert.match(js, /toast\(payFailText\(res\), \{ duration: 4000 \}\)/)
   assert.match(wxml, /wx:elif="\{\{item\.cmsTopic!=null\}\}"/)
   assert.match(wxml, />已下架</)
   assert.doesNotMatch(wxml, /已支付订单不受影响/)

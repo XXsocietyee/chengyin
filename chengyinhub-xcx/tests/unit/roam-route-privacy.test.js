@@ -18,7 +18,6 @@ const {
   normalizeClipPercent,
   normalizeSharePrivacy,
   readSharePrivacy,
-  writeSharePrivacy,
 } = require('../../utils/roam-route-privacy.js')
 
 const ROOT = path.resolve(__dirname, '../..')
@@ -154,24 +153,6 @@ test('比例越界一律夹回 1–40，脏值不会把闸门冲开', () => {
   assert.equal(normalizeClipPercent(null), CLIP_DEFAULT)
   assert.equal(normalizeClipPercent(undefined), CLIP_DEFAULT)
   assert.equal(normalizeClipPercent(12.6), 13)
-})
-
-test('设置落盘并读回;写失败要如实返回 ok:false 而不是假装存上了', () => {
-  const storage = fakeStorage(undefined)
-  const saved = writeSharePrivacy({ clipPercent: 25, visibility: VISIBILITY.PRIVATE }, storage)
-  assert.equal(saved.ok, true)
-  assert.equal(saved.clipPercent, 25)
-  assert.deepEqual(readSharePrivacy(storage), {
-    clipEnabled: true,
-    clipPercent: 25,
-    visibility: VISIBILITY.PRIVATE,
-  })
-
-  const failing = {
-    getStorageSync() { return undefined },
-    setStorageSync() { throw new Error('quota') },
-  }
-  assert.equal(writeSharePrivacy({ clipPercent: 30 }, failing).ok, false)
 })
 
 test('可见性是真闸:每一档只放行它真能兑现的渠道', () => {

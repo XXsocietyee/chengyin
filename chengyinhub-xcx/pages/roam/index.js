@@ -2,7 +2,7 @@ const community = require('../../utils/community-post-api.js').createClient(getA
 const railSnap = require('../../utils/rail-snap.js');
 const { exactSessionId, validRecovery, newSessionKey, archiveRecords } = require('../../utils/roam-recovery.js');
 const pixelAvatar = require('../../utils/pixel-avatar.js');
-const identitySync = require('../../utils/identity-sync.js');
+const identitySync = require('../../utils/identity-sync.js'); const { cityOf, withCity } = require('../../utils/route-city.js');
 // 城瘾 · 完全自由漫游模式(City Fog Explore)
 // 真实腾讯地图 + 地图外屏幕雾;行动揭开城市
 
@@ -124,7 +124,6 @@ const TILE_REVEAL_M = 110;
 // 揭雾边缘羽化倍率:核心全透到 1/FOG_FEATHER,向外渐隐到 FOG_FEATHER×半径。
 // 纯视觉;isPointRevealed / 到店判定仍用 REVEAL_M 硬半径,不受影响。
 const FOG_FEATHER = 1.6;
-const FOG_UPDATE_MS = 2000;  // poly 全量替换有一帧透底(闪白),放宽节流降频
 const PLAYER_MK = 99;
 const STATUS_MARKER_ID = 99997;
 // 业务 POI 的本地身份；原生 marker 另按类型分配，不用业务 ID 推断点击类型。
@@ -159,8 +158,6 @@ const FOG_SCREEN_DPR = 1;
 const LINE_MS = 1500;
 const END_HOLD_MS = 3000;
 const END_HOLD_PAINT_MS = 100; // L05-035:判定仍 40ms 一次,圈的 setData 大约每秒 10 次
-const ROAM_OPENING_MS = 4200;
-const ROAM_OPENING_REDUCED_MS = 220;
 const OPENING_EMOJI_GLYPHS = ['😆', '🤩', '🥳', '😉', '😂', '😇', '🤗'];
 const OPENING_EMOJI_ZONES = [
   { x: [5, 17], y: [14, 25], s: [76, 96] },
@@ -262,7 +259,7 @@ function shareGate(visibility, app) {
 /** L05-050:不分城市的公开主题 → 远处卡;兜底与无定位两条读取共用 */
 function farTopicCards(list, img) {
   return list.map((t) => ({ key: 'far-topic-' + t.id, id: t.id, kind: 'far-topic', title: String(t.name || '未命名主题'),
-    cover: img(String(t.imgArr || t.imgUrl || '').split(/[,;]/)[0].trim()), tag: Number(t.productType) === 2 ? '自由探索' : '城市定向', meta: String(t.city || t.addressName || '') }));
+    cover: img(String(t.imgArr || t.imgUrl || '').split(/[,;]/)[0].trim()), tag: Number(t.productType) === 2 ? '自由探索' : '城市定向', meta: withCity(cityOf(t), '', t.addressName) }));
 }
 /** L05-062:图片 key → 地址的唯一写法(原来有的地方判 getImgUrl 是否存在、有的不判) */
 function imgUrl(v) { const app = getApp(); return app && typeof app.getImgUrl === 'function' ? app.getImgUrl(v) : v; }

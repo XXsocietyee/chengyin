@@ -1368,8 +1368,8 @@ Page({
           const promoDeduct = Number(res.data.promoDiscountYuan || 0);
           const promoSuccessText = appliedCode
             ? (promoDeduct > 0
-              ? '已减免 ¥' + promoDeduct.toFixed(2).replace(/\.00$/, '')
-              : '一口价 ¥' + pay.toFixed(2).replace(/\.00$/, ''))
+              ? '已减免 ' + moneyFormat.yuan(promoDeduct)
+              : '一口价 ' + moneyFormat.yuan(pay))
             : '';
           // 过场要的三样:用码前的应付、这次是不是新生效、省了多少。
           // 省额优先用服务端的减免额;一口价码没有减免额,用「用码前后应付之差」(两次报价只差这个码)。

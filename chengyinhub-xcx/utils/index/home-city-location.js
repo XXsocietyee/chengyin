@@ -27,7 +27,6 @@ function saveLastCity(city) {
  * 由首页露出城市选择 + 提示开定位（定位失败的提示沿用既有文案）。
  * 调用方必须自己处理「没有城市」的态(L10-131:无人引用的 DEFAULT_CITY 已删)。
  */
-/** 没有历史定位时的兜底城市：只有「玩家自己的城市」，没有就返回空串（不是上海）。 */
 function fallbackCity() { return readLastCity(); }
 
 // Round5 #7:点过「暂不定位」就记在本机,之后启动不再自动弹;只有用户点城市才再问。
@@ -39,4 +38,13 @@ function saveLocationDeclined(declined) {
   try { if (declined) wx.setStorageSync(DECLINED_KEY, 1); else wx.removeStorageSync(DECLINED_KEY); } catch (e) { /* 存储失败只会多问一次 */ }
 }
 
-module.exports = { CITY_OPTIONS, fallbackCity, message, readLastCity, saveLastCity, readLocationDeclined, saveLocationDeclined };
+// 手动选的城市要留住:记下「是自己选的」,自动定位不覆盖;用户点城市重新定位成功后才清掉。
+const PICKED_KEY = 'home_city_picked';
+function readCityPicked() {
+  try { return !!wx.getStorageSync(PICKED_KEY) && !!readLastCity(); } catch (e) { return false; }
+}
+function saveCityPicked(picked) {
+  try { if (picked) wx.setStorageSync(PICKED_KEY, 1); else wx.removeStorageSync(PICKED_KEY); } catch (e) { /* 存储失败只会重新定位 */ }
+}
+
+module.exports = { readCityPicked, saveCityPicked, CITY_OPTIONS, fallbackCity, message, readLastCity, saveLastCity, readLocationDeclined, saveLocationDeclined };

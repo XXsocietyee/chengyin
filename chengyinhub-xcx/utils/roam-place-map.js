@@ -264,16 +264,6 @@ function buildPins(places, opts) {
   ordered.slice(0, limit).forEach((row, i) => single(row, mode === 'names' && i < 24, false))
   return { markers, clusters }
 }
-function parsePinMarker(markerId, tag) {
-  const n = Number(markerId)
-  if (!(n > 0)) return null
-  const t = n % 10
-  const id = Math.floor(n / 10)
-  if (!(id > 0)) return null
-  if (t === CLUSTER_TAG) return { kind: 'cluster', index: id - 1 }
-  if (t === (tag || 6)) return { kind: 'place', id }
-  return null
-}
 /** 点聚合:缩进两档到聚合中心。 */
 function zoomForCluster(scale) { return Math.min(20, Math.max(Number(scale) || 14, CLUSTER_BELOW - 1) + 2) }
 
@@ -287,5 +277,5 @@ module.exports = {
   SEED_PREFIX, MIN_RADIUS_M, MAX_RADIUS_M, MYSTERY_M, PIN_DIR, CLUSTER_TAG,
   parseTags, visibleTags, isRoamPlace, hasSeedTag, categoryKey, coverKey, galleryKeys, quoteList, quoteSources, reasonFor, credit, photosAllowed, nodeLevel,
   unwrapPois, distanceM, distanceFrom, distanceText, gapText, radiusFromRegion, radiusFromScale, shouldRefetch, mergePlaces,
-  cullToRegion, pinMode, buildPins, parsePinMarker, zoomForCluster, isMysteryVisible,
+  cullToRegion, pinMode, buildPins, zoomForCluster, isMysteryVisible,
 }

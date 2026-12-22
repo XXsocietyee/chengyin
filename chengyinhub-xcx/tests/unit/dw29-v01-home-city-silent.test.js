@@ -51,9 +51,9 @@ test('D-72 冷启动/onShow 自动定位失败不弹城市提示，没有记住�
   requests=[];p.getHomeCityLocation();requests[0].fail()
   assert.deepEqual(toasts,[]);assert.equal(modals.length,0)
 })
-test('V-01 自动定位失败保留上次选择的城市',()=>{
-  let p=page();p.onManualCityChange({detail:{value:1}});assert.equal(store.home_city_last,'上海市')
-  p=page();latest(p);assert.equal(p.data.city,'上海市')
+test('V-01 自动定位失败保留上次定位的城市',()=>{
+  store.home_city_last='上海市'
+  const p=page();latest(p);assert.equal(p.data.city,'上海市')
   locations[0].fail({errMsg:'x'});assert.equal(p.data.city,'上海市');assert.equal(p.data.cityManual,false)
   assert.deepEqual(toasts,[])
 })
