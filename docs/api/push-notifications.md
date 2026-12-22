@@ -7,7 +7,7 @@ Everything here is **off by default** and sends nothing until the owner switches
 
 | Kind (`kind`) | Settings group | When it is written | Lock-screen text | Tap opens (`page`) | Dropped after |
 |---|---|---|---|---|---|
-| `BEFORE_START` | event reminders | The existing `beforeStartNotifyTask` sweep (tickets starting within 24 h, paid sign-ups). One per ticket and member. | title `活动即将开始`, body `<活动名> 即将开始，请准时到场` | `subpackageMember/order/order` | the start time |
+| `BEFORE_START` | event reminders | The existing `beforeStartNotifyTask` sweep (tickets starting within 24 h, paid sign-ups). One per ticket and member. | title `<活动名>`; body `今天 19:30 开始 · <集合点名称>` or `明天 10:00 开始 · <集合点名称>` (no ` · …` without a meeting place name). Today/tomorrow are counted in the event's time zone (Asia/Shanghai) at the moment of **sending**. | `subpackageMember/order/order` | the start time: a reminder whose turn to send comes at or after the start is not sent (`SKIPPED`, `STARTED`) |
 | `WAITLIST_OFFER` | event reminders | A waiting-list place or host reservation is offered (`ClubWaitlistServiceImpl`, same moment and same sentence as the in-app notice). | `候补名额通知` / `主持已接受预约` + the in-app sentence | `pages/activity/baoming/baoming?activityId=…&ticketId=…` | the offer deadline |
 | `SIGNUP_SUCCESS` | orders | Payment confirmed for a sign-up (same transaction as the sign-up IM intent). | `报名成功`, `<活动名> 报名成功` | `subpackageMember/order/order` | 24 h |
 | `REFUND` | orders | Refund reaches its final "money returned" state (same place as the refund IM/WeChat notice). | `退款已处理`, `退款 ¥x 已退回，到账时间以支付渠道通知为准。` | `subpackageMember/order/order` | 24 h |
@@ -72,7 +72,22 @@ Images are not pushed when their content check later passes (not in this change)
 
 Keys the app already reads: `page` (`MPNotificationTapRouter.routeKeys`). Everything else is standard APNs.
 
-Event / order:
+Reminder before an event (`BEFORE_START`):
+
+```json
+{
+  "aps": {
+    "alert": { "title": "外滩夜行", "body": "今天 19:30 开始 · 外滩观景台" },
+    "sound": "default",
+    "category": "event.start"
+  },
+  "page": "subpackageMember/order/order",
+  "activityId": "21",
+  "ticketId": "31"
+}
+```
+
+Other event / order pushes:
 
 ```json
 {
@@ -100,11 +115,20 @@ Chat:
 |---|---|---|
 | `page` | string | Mini-program page path, routed by `MPNotificationTapRouter` / `PushTapRouter` (all paths above are already in `MiniProgramPageLink`). |
 | `conversationId` | string (digits) | Chat pushes only. The conversation to reply into. |
+| `activityId` | string (digits) | `BEFORE_START` only, and only when the ticket belongs to an activity (`oms_ticket.owner_type = 2`, the id is `owner_id`). A ticket that belongs to a topic has no activity id and the key is left out. For the app's meeting place, 导航过去 and 打开票. |
+| `ticketId` | string (digits) | `BEFORE_START` only. The ticket (`oms_ticket.id`). |
 | `aps.category` | string | `im.message.reply` on chat pushes, `event.start` on the reminder before an event (`BEFORE_START`). No other push has one. |
 | `aps.thread-id` | string | `im-<conversationId>`, groups one conversation in Notification Center. |
 
 HTTP headers sent to Apple: `apns-topic` = the stored `bundleId`, `apns-push-type: alert`, `apns-priority: 10`,
 `apns-expiration` = the row's "dropped after" time, `apns-collapse-id: im-<conversationId>` on chat pushes.
+
+### Reminder text (`BEFORE_START`)
+
+- Title: the event name (the ticket name the WeChat reminder already uses), at most 64 characters; longer names are cut and end with `…`.
+- Body: `今天 HH:mm 开始` or `明天 HH:mm 开始` (within the 24-hour window it is always one of the two), plus ` · <集合点名称>` when the ticket has a meeting place (`oms_ticket.meeting_point`, at most 30 characters, cut with `…`).
+- Worked out when the push is **sent**, not when it is queued, in Asia/Shanghai (`BeforeStartText.EVENT_ZONE`). A reminder queued at 23:50 and sent at 00:05 says `今天`, not `明天`.
+- Members who switched off event reminders get nothing. The WeChat subscribe-message template for the same reminder is unchanged.
 
 ### Category the app registers
 
