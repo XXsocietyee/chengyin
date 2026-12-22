@@ -2880,5 +2880,53 @@
     "selector": ".ac-sl__o",
     "decl": "border: 2rpx solid rgba(var(--lk-ink-rgb, 255, 255, 255), .2)",
     "reason": "r17 L11 自检新增元素(确认层陈述槽定高 scroll-view / 胶囊描边写明颜色):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明;描边色与 .ac-cf__ghost 胶囊同一 rgba(--lk-ink-rgb, .2)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finish-route-recommendation__go",
+    "decl": "display: flex",
+    "reason": "r17 L12 自检:完成页卡片里「价格/文字 + 箭头」的横排容器。WebView 下内联本就横排,Skyline 的 view 默认纵向 flex 会叠成两行;显式横排后两端一致"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finish-route-recommendation__go",
+    "decl": "flex-direction: row",
+    "reason": "r17 L12 自检:完成页卡片里「价格/文字 + 箭头」的横排容器。WebView 下内联本就横排,Skyline 的 view 默认纵向 flex 会叠成两行;显式横排后两端一致"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finish-route-recommendation__go",
+    "decl": "align-items: center",
+    "reason": "r17 L12 自检:完成页卡片里「价格/文字 + 箭头」的横排容器。WebView 下内联本就横排,Skyline 的 view 默认纵向 flex 会叠成两行;显式横排后两端一致"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finish-route-recommendation__go",
+    "decl": "gap: var(--cy-space-1)",
+    "reason": "r17 L12 自检:完成页卡片里「价格/文字 + 箭头」的横排容器。WebView 下内联本就横排,Skyline 的 view 默认纵向 flex 会叠成两行;显式横排后两端一致"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__g",
+    "decl": "color: var(--cy-color-play-accent)",
+    "reason": "r17 L12 自检:路线评级从退役的勋章页移到 finish-loop 卡,新类,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__g",
+    "decl": "font-size: 64rpx",
+    "reason": "r17 L12 自检:路线评级从退役的勋章页移到 finish-loop 卡,新类,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__g",
+    "decl": "font-weight: 800",
+    "reason": "r17 L12 自检:路线评级从退役的勋章页移到 finish-loop 卡,新类,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__row--end",
+    "decl": "margin-bottom: 0",
+    "reason": "r17 L12 自检:路线评级从退役的勋章页移到 finish-loop 卡,新类,两种渲染都用同一套样式"
   }
 ]

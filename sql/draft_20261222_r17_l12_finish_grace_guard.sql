@@ -21,13 +21,13 @@ SELECT '到达守卫-模式', 'play.arrive.location_guard.mode', 'shadow', 'N', 
        'off=关闭;shadow=只记录本应拒绝的到达(r17 D10:先跑 2–4 周);reward=照常放行,本局奖励只发探索值与徽章;enforce=拦截(D10 不启用)'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'play.arrive.location_guard.mode');
 
--- D8(业主选 B):活动结束前已开局的本局可再玩多久(分钟)。代码默认 120,上限 120,0 = 关闭宽限。
+-- D8(业主选 B):活动结束前已开局的本局可再玩多久(分钟)。代码里键缺失 = 0 = 关闭;执行本句种入 120 才生效。上限 120。
 INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
 SELECT '活动结束宽限(分钟)', 'play.activity.end_grace_minutes', '120', 'N', 'admin', NOW(),
        'r17 D8:活动 end_date 前已开局的本局可继续到 end_date + 本值;上限 120;0=关闭(一刀切)'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'play.activity.end_grace_minutes');
 
--- #16:完成路线后第二条自玩票折扣(代码默认 20% / 48 小时;百分比夹在 0–50,0 = 关闭)。
+-- #16:完成路线后第二条自玩票折扣。代码里键缺失 = 0 = 关闭;执行本句种入 20(8 折)才生效。窗口默认 48 小时;百分比夹在 0–50。
 INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
 SELECT '第二条路线-折扣百分比', 'play.finish.second_route.percent_off', '20', 'N', 'admin', NOW(),
        'r17 #16:通关后窗口内买第二条自玩票减免的百分比;20=8折;0=关闭;上限 50'

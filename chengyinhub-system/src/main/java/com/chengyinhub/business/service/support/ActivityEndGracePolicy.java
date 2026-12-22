@@ -13,13 +13,14 @@ import java.util.Date;
  */
 public final class ActivityEndGracePolicy {
 
-    /** 业主定的上限与默认值:2 小时。 */
+    /** 业主定的上限:2 小时(SQL 草稿种入的建议值也是 120)。 */
     public static final int MAX_MINUTES = 120;
-    public static final int DEFAULT_MINUTES = 120;
+    /** 自检 2:配置缺失 / 读不出 = 0 = 关闭宽限;业主执行 SQL 草稿种入该键后才生效。 */
+    public static final int DEFAULT_MINUTES = 0;
 
     private ActivityEndGracePolicy() { }
 
-    /** 把配置值夹到 [0, 120] 分钟;读不出按默认 120。 */
+    /** 把配置值夹到 [0, 120] 分钟;缺失或读不出 = 0(关闭)。 */
     public static int clampMinutes(String raw) {
         if (raw == null || raw.trim().isEmpty()) return DEFAULT_MINUTES;
         try {

@@ -3,11 +3,19 @@ package com.chengyinhub.business.service.support;
 import com.chengyinhub.business.domain.PlayerBadge;
 import org.junit.jupiter.api.Test;
 
+import com.chengyinhub.business.mapper.CmsRegistrationMapper;
+import com.chengyinhub.business.mapper.PlayerBadgeMapper;
+import com.chengyinhub.business.platformpass.SelfPlayXpayService;
+import com.chengyinhub.system.service.ISysConfigService;
+import org.springframework.test.util.ReflectionTestUtils;
+
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 /** r17 L12:完成一条路线后 48 小时内第二条 8 折 —— 只认服务端通关事实,只折一次,不碰重玩与档期活动。 */
 class R17L12SecondRouteOfferTest {
@@ -51,5 +59,59 @@ class R17L12SecondRouteOfferTest {
         assertEquals(20, SecondRouteOffer.clamp(null, 20, 0, 50));
         assertEquals(50, SecondRouteOffer.clamp("90", 20, 0, 50));
         assertEquals(20, SecondRouteOffer.clamp("x", 20, 0, 50));
+    }
+
+    // ---------------------------------------------------------------- 自检(2026-12-22)
+
+    private static SecondRouteOffer wired(String percent, SelfPlayXpayService xpay) {
+        SecondRouteOffer offer = new SecondRouteOffer();
+        ISysConfigService config = mock(ISysConfigService.class);
+        when(config.selectConfigByKey(SecondRouteOffer.CONFIG_PERCENT)).thenReturn(percent);
+        PlayerBadgeMapper badges = mock(PlayerBadgeMapper.class);
+        PlayerBadge recent = new PlayerBadge();
+        recent.setBadgeCode("TOPIC_FINISH_100");
+        recent.setObtainTime(new Date(System.currentTimeMillis() - 3 * HOUR));
+        when(badges.selectListByMember(7L)).thenReturn(List.of(recent));
+        CmsRegistrationMapper regs = mock(CmsRegistrationMapper.class);
+        when(regs.countPaidSelfPlayPassesSince(eq(7L), any())).thenReturn(0);
+        ReflectionTestUtils.setField(offer, "configService", config);
+        ReflectionTestUtils.setField(offer, "playerBadgeMapper", badges);
+        ReflectionTestUtils.setField(offer, "registrationMapper", regs);
+        ReflectionTestUtils.setField(offer, "selfPlayXpay", xpay);
+        return offer;
+    }
+
+    @Test
+    void offIsTheDefaultUntilTheOwnerRunsTheSql() {
+        assertEquals(0, SecondRouteOffer.DEFAULT_PERCENT);
+        assertEquals(0, new SecondRouteOffer().percent(), "没有配置读侧 = 关闭");
+        assertNull(wired(null, null).resolve(7L, 200L, new Date()), "键缺失 = 关闭,不打折");
+        assertNotNull(wired("20", null).resolve(7L, 200L, new Date()), "执行 SQL 种入 20 后才开");
+    }
+
+    @Test
+    void iphoneTakesTheOfferOnlyWhenTheFullPricePathCanCarryTheDiscountedPrice() {
+        BigDecimal full = new BigDecimal("29.00"), cut = new BigDecimal("23.20");
+        // D9 默认:iOS 走普通微信支付,与原价 iPhone 单同一条路 ⇒ 折后价照样能付
+        SelfPlayXpayService ordinary = mock(SelfPlayXpayService.class);
+        when(ordinary.isIosJsapiAllowed()).thenReturn(true);
+        assertNotNull(wired("20", ordinary).resolveFor(7L, 200L, new Date(), "ios", full));
+        // 开了「iOS 只走虚拟支付」且折后价没有道具 ⇒ iOS 不给优惠(收原价,原价单的路能付);安卓照常
+        SelfPlayXpayService virtualOnly = mock(SelfPlayXpayService.class);
+        when(virtualOnly.isIosJsapiAllowed()).thenReturn(false);
+        when(virtualOnly.eligibleForNewOrder(any(), eq(1L), eq(200L), eq(cut))).thenReturn(false);
+        SecondRouteOffer offer = wired("20", virtualOnly);
+        assertNull(offer.resolveFor(7L, 200L, new Date(), "ios", full), "iOS 付不了的折扣不进报价 / 订单");
+        assertNull(offer.resolveFor(7L, 200L, new Date(), "iPhone", full));
+        assertNotNull(offer.resolveFor(7L, 200L, new Date(), "android", full));
+        assertNotNull(offer.resolveFor(7L, 200L, new Date(), null, full), "没报平台的旧客户端 / App 照常");
+        assertFalse(offer.payableOnIos(200L, cut), "完成页 iosPayable=false");
+        // 折后价也有道具 ⇒ iOS 能付
+        when(virtualOnly.eligibleForNewOrder(any(), eq(1L), eq(200L), eq(cut))).thenReturn(true);
+        assertNotNull(offer.resolveFor(7L, 200L, new Date(), "ios", full));
+        // 路由读失败 ⇒ iOS 保守不给优惠
+        SelfPlayXpayService broken = mock(SelfPlayXpayService.class);
+        when(broken.isIosJsapiAllowed()).thenThrow(new IllegalStateException("x"));
+        assertFalse(wired("20", broken).payableOnIos(200L, cut));
     }
 }

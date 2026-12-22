@@ -12,17 +12,36 @@ import java.util.Date;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-/** r17 D8:结束前开局的本局可在宽限内继续(默认 2 小时,上限 2 小时);结束后才开局一律不放。 */
+/** r17 D8:结束前开局的本局可在宽限内继续(默认关闭,SQL 种入 120;上限 2 小时);结束后才开局一律不放。 */
 class R17L12ActivityEndGraceTest {
     private static final long END = 1_800_000_000_000L, MIN = 60_000L;
 
     @Test
     void clampKeepsOwnerCap() {
-        assertEquals(120, ActivityEndGracePolicy.clampMinutes(null));
-        assertEquals(120, ActivityEndGracePolicy.clampMinutes("abc"));
+        assertEquals(0, ActivityEndGracePolicy.clampMinutes(null), "键缺失 = 关闭,业主执行 SQL 后才开");
+        assertEquals(0, ActivityEndGracePolicy.clampMinutes("abc"));
         assertEquals(120, ActivityEndGracePolicy.clampMinutes("600"));
         assertEquals(0, ActivityEndGracePolicy.clampMinutes("-5"));
         assertEquals(30, ActivityEndGracePolicy.clampMinutes(" 30 "));
+    }
+
+    @Test
+    void graceIsOffUntilTheOwnerRunsTheSql() {
+        assertEquals(0, new ActivityEndGrace().graceMinutes(), "没有配置读侧 = 关闭");
+        ActivityEndGrace grace = new ActivityEndGrace();
+        ISysConfigService config = mock(ISysConfigService.class);
+        ReflectionTestUtils.setField(grace, "configService", config);
+        assertEquals(0, grace.graceMinutes(), "键缺失 = 关闭");
+        CmsActivity activity = new CmsActivity();
+        activity.setId(3L);
+        activity.setEndDate(new Date(END));
+        assertEquals(END, grace.playUntil(activity, 7L, 5L).getTime(), "关闭时一刀切在 end_date");
+        assertFalse(grace.allowsAfterEnd(activity, 7L, 5L, new Date(END + MIN)));
+        when(config.selectConfigByKey(ActivityEndGrace.CONFIG_KEY)).thenThrow(new RuntimeException("db"));
+        assertEquals(0, grace.graceMinutes(), "读失败也按关闭,不放宽");
+        reset(config);
+        when(config.selectConfigByKey(ActivityEndGrace.CONFIG_KEY)).thenReturn("120");
+        assertEquals(120, grace.graceMinutes(), "执行 SQL 种入 120 后才开");
     }
 
     @Test

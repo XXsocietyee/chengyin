@@ -9,7 +9,6 @@
       <view class="hex hex--{{index % 4}}" style="transition-delay: {{(items.length - 1 - index) * 360}}ms;">
         <view class="hex__in"></view>
         <image wx:if="{{item.img}}" class="hex__img" src="{{item.img}}" mode="aspectFill" webp lazy-load />
-        <text wx:elif="{{item.grade}}" class="hex__grade">{{item.grade}}</text>
         <image wx:else class="hex__ic" src="./mic_{{item.mic}}.svg" />
         <view class="hex__shine"></view>
       </view>

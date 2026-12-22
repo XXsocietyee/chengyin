@@ -18,7 +18,7 @@ import java.util.List;
 /**
  * r17 D8:活动 {@code end_date} 宽限期的读侧(判定见 {@link ActivityEndGracePolicy})。
  *
- * <p>sys_config {@value #CONFIG_KEY}:宽限分钟数,键缺失 = 默认 120,夹在 [0, 120];0 = 关闭宽限(回到一刀切)。
+ * <p>sys_config {@value #CONFIG_KEY}:宽限分钟数,键缺失 = 0(默认关闭,业主执行 SQL 草稿后才开),夹在 [0, 120];0 = 关闭宽限(回到一刀切)。
  *
  * <p>「开局时间」只认服务端事实:本人本场的路线会话建局时间;没有路线会话的普通线性路线,
  * 取本人本场最早一条节点进度的时间。都没有 = 没开局,不给宽限。读失败一律按没开局处理
@@ -46,7 +46,7 @@ public class ActivityEndGrace {
         try {
             return ActivityEndGracePolicy.clampMinutes(configService.selectConfigByKey(CONFIG_KEY));
         } catch (RuntimeException e) {
-            log.warn("活动宽限配置读取失败,按默认 {} 分钟", ActivityEndGracePolicy.DEFAULT_MINUTES, e);
+            log.warn("活动宽限配置读取失败,按关闭处理({} 分钟)", ActivityEndGracePolicy.DEFAULT_MINUTES, e);
             return ActivityEndGracePolicy.DEFAULT_MINUTES;
         }
     }

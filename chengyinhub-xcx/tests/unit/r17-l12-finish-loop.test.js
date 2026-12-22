@@ -1,4 +1,4 @@
-// r17 L12:完局循环(评级用勋章页、战绩格、结局图鉴、下一条路线在分享卡正下方)+ D8 活动结束倒计时。
+// r17 L12:完局循环(评级在 finish-loop 卡、战绩格、结局图鉴、下一条路线在分享卡正下方)+ D8 活动结束倒计时。
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
@@ -31,14 +31,43 @@ function loadPage() {
   return page
 }
 
-test('评级复用通关勋章页:战报到了才开,只读服务端 rating', () => {
+test('勋章页保持 g20 退役:_openMedalScreen 恒为空;评级画在完成面板的 finish-loop 卡里', () => {
   const page = loadPage()
   page._openMedalScreen()
-  assert.notEqual(page.data.medalScreen.show, true, '战报没到不开')
-  page._finishRating = { grade: 'A', percent: 76 }
-  page._openMedalScreen()
-  assert.equal(page.data.medalScreen.show, true)
-  assert.equal(page.data.medalScreen.items[0].grade, 'A')
+  assert.notEqual(page.data.medalScreen.show, true, '勋章页不复活')
+  assert.match(read('pages/play/index.js'), /\n  _openMedalScreen\(\) \{\},/)
+  const medal = read('pages/playkit/components/medal-screen/index.wxml')
+  assert.doesNotMatch(medal, /grade/, '勋章页不承载评级')
+  assert.match(read('pages/play/index.wxml'), /<finish-loop[^>]*rating="\{\{finishLoop\.rating\}\}"/)
+  const comp = read('pages/playkit/components/finish-loop/index.wxml')
+  assert.match(comp, /rating && rating\.grade/)
+})
+
+test('第二条 8 折:iOS 且服务端说付不了(iosPayable:false)就不展示优惠,其余照常', () => {
+  const rec = require('../../pages/play/finish-route-recommendation.js')
+  const now = Date.parse('2026-12-22T10:00:00+08:00')
+  const next = { topicId: 9, title: 'B', price: 29, offer: { percentOff: 20, price: 23.2, expiresAt: '2026-12-23 10:00:00', iosPayable: false } }
+  assert.equal(rec.fromServer(next, now, true).offerText, '', 'iOS 付不了 → 不出优惠')
+  assert.equal(rec.fromServer(next, now, true).priceText, '¥29', 'iOS 显示原价单的价')
+  assert.match(rec.fromServer(next, now, false).offerText, /第二条 8 折/, '安卓照常')
+  const ok = Object.assign({}, next, { offer: Object.assign({}, next.offer, { iosPayable: true }) })
+  assert.match(rec.fromServer(ok, now, true).offerText, /第二条 8 折/, 'iOS 能付就展示')
+  const old = Object.assign({}, next, { offer: Object.assign({}, next.offer) }); delete old.offer.iosPayable
+  assert.match(rec.fromServer(old, now, true).offerText, /第二条 8 折/, '旧服务端不带该字段 = 照常')
+  assert.equal(rec.isIos({ getDeviceInfo: () => ({ platform: 'iOS' }) }), true)
+  assert.equal(rec.isIos({ getDeviceInfo: () => { throw new Error('x') } }), false)
+})
+
+test('主题页自玩报价带 clientPlatform,与建单同口径(iOS 不给付不了的折扣)', () => {
+  const src = read('pages/topic/index/index.js')
+  assert.match(src, /const quoteBody = \{ ownerType: 1, ownerId: Number\(topicId\), clientPlatform:/)
+})
+
+test('Skyline:完成页卡片的价格/文字与箭头横排(view 默认纵向)', () => {
+  const wxml = read('pages/play/index.wxml')
+  assert.equal((wxml.match(/<view class="finish-route-recommendation__go"><text>[^<]*<\/text><cy-icon name="arrow-right"/g) || []).length, 2)
+  assert.doesNotMatch(wxml, /finish-route-recommendation__action">\s*<view><text>/)
+  assert.match(read('pages/play/index.wxss'), /\.finish-route-recommendation__go\{ display:flex; flex-direction:row;/)
 })
 
 test('复制战绩只复制服务端 text,不发任何奖励', () => {

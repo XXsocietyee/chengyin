@@ -12,4 +12,6 @@
 .fl__cell--SKIPPED { background: #8b949e; }
 .fl__end { display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: var(--cy-space-2) 0; opacity: .45; }
 .fl__end--on { opacity: 1; }
+.fl__g { color: var(--cy-color-play-accent); font-size: 64rpx; font-weight: 800; }
+.fl__row--end { margin-bottom: 0; }
 .fl__t { color: var(--cy-color-text-primary); font-size: var(--cy-type-body); }

@@ -1004,13 +1004,14 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
     @Override
     @Transactional
     public CmsRegistration createSelfPlayPass(Long memberId, Long topicId, String realName, String phone) {
-        return createSelfPlayPassInternal(memberId, topicId, realName, phone, null, null, null);
+        return createSelfPlayPassInternal(memberId, topicId, realName, phone, null, null, null, null);
     }
 
     private CmsRegistration createSelfPlayPassInternal(Long memberId, Long topicId,
                                                        String realName, String phone, String requestId,
                                                        String requestFingerprint,
-                                                       com.chengyinhub.business.domain.CmsPromoCode promoCode) {
+                                                       com.chengyinhub.business.domain.CmsPromoCode promoCode,
+                                                       String clientPlatform) {
         RestoreDispatchGuard.requireDispatchAllowed();
         // 自玩配额没有独立库存列，锁主题行作为同主题建单的串行点；不能先做普通读再计数，
         // 否则并发非会员会同时看见同一个剩余名额并绕过会员保留规则。
@@ -1071,8 +1072,10 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         BigDecimal originalPrice = topic.getSelfPlayPrice();
         BigDecimal price = passCoverage != null ? BigDecimal.ZERO : clubBenefit.effectivePrice(originalPrice);
         // r17 L12:完成路线 48 小时内的第二条 8 折 —— 报价与下单同一个取价点(SecondRouteOffer),优惠码仍按「更低才用」。
+        // iPhone(D9):折后价付不了(iOS 只走虚拟支付且无对应道具)就不给优惠,按原价单同一条路收原价。
         com.chengyinhub.business.service.support.SecondRouteOffer.Offer secondRoute = secondRouteOffer == null
-                || price.signum() <= 0 ? null : secondRouteOffer.resolve(memberId, topic.getId(), new Date());
+                || price.signum() <= 0 ? null
+                : secondRouteOffer.resolveFor(memberId, topic.getId(), new Date(), clientPlatform, price);
         if (secondRoute != null) price = secondRoute.apply(price);
         // 价格本来就不高于一口价(含通行证覆盖 / 免费主题的 0 元)⇒ 码不起作用,不套用也不核销。
         boolean promoApplied = promoLowers(price, promoCode);
@@ -1225,7 +1228,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
     @Override
     public RegistrationQuoteResult quoteRegistration(Long memberId, Integer ownerType, Long ownerId,
             Long ticketId, List<RegistrationTicketItem> tickets, Integer isUsePoint) {
-        return quoteRegistrationInternal(memberId, ownerType, ownerId, ticketId, tickets, isUsePoint, null, null, null);
+        return quoteRegistrationInternal(memberId, ownerType, ownerId, ticketId, tickets, isUsePoint, null, null, null, null);
     }
 
     /**
@@ -1244,7 +1247,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         }
         return quoteRegistrationInternal(memberId, request.getOwnerType(), request.getOwnerId(),
                 request.getTicketId(), request.getTickets(), request.getIsUsePoint(), null,
-                request.getOfferCode(), request.getPromoCode());
+                request.getOfferCode(), request.getPromoCode(), request.getClientPlatform());
     }
 
     @Override
@@ -1256,12 +1259,12 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         if (hold == null) throw new IllegalStateException("候补报价凭证不存在");
         return quoteRegistrationInternal(memberId, request.getOwnerType(), request.getOwnerId(),
                 request.getTicketId(), request.getTickets(), request.getIsUsePoint(), hold,
-                request.getOfferCode(), request.getPromoCode());
+                request.getOfferCode(), request.getPromoCode(), request.getClientPlatform());
     }
 
     private RegistrationQuoteResult quoteRegistrationInternal(Long memberId, Integer ownerType, Long ownerId,
             Long ticketId, List<RegistrationTicketItem> tickets, Integer isUsePoint,
-            ClubWaitlistClaim inventoryHold, String offerCode, String promoCodeRaw) {
+            ClubWaitlistClaim inventoryHold, String offerCode, String promoCodeRaw, String clientPlatform) {
         if (Integer.valueOf(2).equals(ownerType) && clubWaitlistOrderBridge != null) {
             clubWaitlistOrderBridge.requireHostAcceptance(ownerId, inventoryHold);
         }
@@ -1279,7 +1282,8 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
             // ownerType=1 下单一律走 createSelfPlayPassInternal(金额 = selfPlayPrice,不看票价、不抵积分),
             // 报价必须说同一个数(2026-11-03:rig 实测报价按主题票价 39.99,实收 29.99)。
             if (ownerType != null && ownerType == 1 && inventoryHold == null) {
-                return quoteSelfPlayPass(memberId, ownerType, ownerId, ticketId, tickets, isUsePoint, topic, promoCodeRaw);
+                return quoteSelfPlayPass(memberId, ownerType, ownerId, ticketId, tickets, isUsePoint, topic, promoCodeRaw,
+                        clientPlatform);
             }
         }
         CmsTopic sellerTopic = resolveSellerTopic(Convert.toLong(ownerType), ownerId);
@@ -1474,7 +1478,8 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
      */
     private RegistrationQuoteResult quoteSelfPlayPass(Long memberId, Integer ownerType, Long ownerId, Long ticketId,
                                                       List<RegistrationTicketItem> tickets, Integer isUsePoint,
-                                                      CmsTopic topic, String promoCodeRaw) {
+                                                      CmsTopic topic, String promoCodeRaw,
+                                                      String clientPlatform) {
         boolean freeTopic = isFreeTopic(topic);
         if (freeTopic && topic.getSelfPlayPrice() != null && topic.getSelfPlayPrice().signum() != 0) {
             throw new RuntimeException("票价已变更,请刷新后重新下单");
@@ -1493,8 +1498,10 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
                 platformPassCoverage(memberId, topic, freeTopic);
         BigDecimal price = passCoverage != null ? BigDecimal.ZERO : clubBenefit.effectivePrice(originalPrice);
         // r17 L12:完成路线 48 小时内的第二条 8 折 —— 报价与下单同一个取价点(SecondRouteOffer),优惠码仍按「更低才用」。
+        // iPhone(D9):折后价付不了(iOS 只走虚拟支付且无对应道具)就不给优惠,按原价单同一条路收原价。
         com.chengyinhub.business.service.support.SecondRouteOffer.Offer secondRoute = secondRouteOffer == null
-                || price.signum() <= 0 ? null : secondRouteOffer.resolve(memberId, topic.getId(), new Date());
+                || price.signum() <= 0 ? null
+                : secondRouteOffer.resolveFor(memberId, topic.getId(), new Date(), clientPlatform, price);
         if (secondRoute != null) price = secondRoute.apply(price);
         com.chengyinhub.business.domain.CmsPromoCode promo = resolvePromoCode(promoCodeRaw, memberId);
         boolean promoApplied = promoLowers(price, promo);
@@ -2412,7 +2419,8 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         if (Integer.valueOf(1).equals(request.getOwnerType())) {
             if (waitlistClaim != null) throw new RuntimeException("自玩通行证不支持候补 offer");
             created.add(createSelfPlayPassInternal(memberId, request.getOwnerId(),
-                    request.getRealName(), request.getPhone(), normalizedRequestId, requestFingerprint, promoCode));
+                    request.getRealName(), request.getPhone(), normalizedRequestId, requestFingerprint, promoCode,
+                    request.getClientPlatform()));
         } else if (request.getTickets() != null && !request.getTickets().isEmpty()) {
             if (waitlistClaim != null) throw new RuntimeException("多票报名不支持候补 offer");
             created = createMultiTicketRegistrationsInternal(memberId, request.getOwnerType(),
