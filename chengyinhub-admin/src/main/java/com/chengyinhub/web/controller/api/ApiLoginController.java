@@ -224,6 +224,68 @@ public class ApiLoginController extends BaseController {
         return ajax;
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
+    @PostMapping("/account/phone/link")
+    @Operation(summary = "当前账号绑定手机号")
+    @Parameters({
+            @Parameter(name = "phone", description = "手机号"),
+            @Parameter(name = "code", description = "短信验证码")
+    })
+    public AjaxResult linkPhone(String phone, String code, HttpServletRequest request) {
+        if (!accountLinkEnabled) {
+            return accountLinkError(AccountLinkOutcome.DISABLED);
+        }
+        Long memberId = getAppUserId();
+        if (StringUtils.isEmpty(phone) || !phone.matches("^1\\d{10}$")) {
+            return accountLinkError(AccountLinkOutcome.PHONE_INVALID);
+        }
+        if (!checkMscode(phone, code, request)) {
+            return accountLinkError(AccountLinkOutcome.CODE_INVALID);
+        }
+        return accountLinkResponse(accountLinkService.linkPhone(memberId, phone));
+    }
+
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
+    @PostMapping("/account/phone/link/confirm")
+    @Operation(summary = "确认合并手机号对应的账号")
+    @Parameters({
+            @Parameter(name = "linkTicket", description = "绑定手机号返回的一次性确认票据")
+    })
+    public AjaxResult confirmPhoneLink(String linkTicket) {
+        if (!accountLinkEnabled) {
+            return accountLinkError(AccountLinkOutcome.DISABLED);
+        }
+        return accountLinkResponse(accountLinkService.confirmJoin(getAppUserId(), linkTicket));
+    }
+
+    private AjaxResult accountLinkError(AccountLinkOutcome outcome) {
+        return error(outcome.getMessage()).put("errorCode", outcome.getErrorCode());
+    }
+
+    /** 绑定/合并会结束旧会话，成功时一并返回保留账号的新登录。 */
+    private AjaxResult accountLinkResponse(AccountLinkResult result) {
+        AccountLinkOutcome outcome = result.outcome();
+        if (outcome == AccountLinkOutcome.CONFIRM_REQUIRED) {
+            // 微信换号入口没有票据：合并前须再用短信证明当前持有该号码。
+            AjaxResult ajax = accountLinkError(outcome);
+            ajax.put("nextStep", result.linkTicket() == null ? "VERIFY_SMS" : "CONFIRM");
+            return result.linkTicket() == null ? ajax : ajax.put("linkTicket", result.linkTicket());
+        }
+        if (outcome.getErrorCode() != null) {
+            return accountLinkError(outcome);
+        }
+        AjaxResult ajax = AjaxResult.success(outcome.getMessage());
+        ajax.put("result", outcome.name());
+        if (result.memberId() != null) {
+            UmsMember member = umsMemberService.selectUmsMemberById(result.memberId());
+            ajax.put(Constants.TOKEN, appLoginService.loginByMember(member, "phone", member.getPhone(), null));
+            ajax.put("data", LoginResponseVO.from(member));
+        }
+        return ajax;
+    }
+
     String wechatSessionBaseUrl() {
         if (environment == null || environment.matchesProfiles("prod", "production")
                 || !environment.matchesProfiles("test", "dev", "local", "preview")) {
@@ -601,68 +663,6 @@ public class ApiLoginController extends BaseController {
                 return AjaxResult.error("注册失败");
             }
         }
-    }
-
-    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
-            limitType = com.chengyinhub.common.enums.LimitType.IP)
-    @PostMapping("/account/phone/link")
-    @Operation(summary = "当前账号绑定手机号")
-    @Parameters({
-            @Parameter(name = "phone", description = "手机号"),
-            @Parameter(name = "code", description = "短信验证码")
-    })
-    public AjaxResult linkPhone(String phone, String code, HttpServletRequest request) {
-        if (!accountLinkEnabled) {
-            return accountLinkError(AccountLinkOutcome.DISABLED);
-        }
-        Long memberId = getAppUserId();
-        if (StringUtils.isEmpty(phone) || !phone.matches("^1\\d{10}$")) {
-            return accountLinkError(AccountLinkOutcome.PHONE_INVALID);
-        }
-        if (!checkMscode(phone, code, request)) {
-            return accountLinkError(AccountLinkOutcome.CODE_INVALID);
-        }
-        return accountLinkResponse(accountLinkService.linkPhone(memberId, phone));
-    }
-
-    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
-            limitType = com.chengyinhub.common.enums.LimitType.IP)
-    @PostMapping("/account/phone/link/confirm")
-    @Operation(summary = "确认合并手机号对应的账号")
-    @Parameters({
-            @Parameter(name = "linkTicket", description = "绑定手机号返回的一次性确认票据")
-    })
-    public AjaxResult confirmPhoneLink(String linkTicket) {
-        if (!accountLinkEnabled) {
-            return accountLinkError(AccountLinkOutcome.DISABLED);
-        }
-        return accountLinkResponse(accountLinkService.confirmJoin(getAppUserId(), linkTicket));
-    }
-
-    private AjaxResult accountLinkError(AccountLinkOutcome outcome) {
-        return error(outcome.getMessage()).put("errorCode", outcome.getErrorCode());
-    }
-
-    /** 绑定/合并会结束旧会话，成功时一并返回保留账号的新登录。 */
-    private AjaxResult accountLinkResponse(AccountLinkResult result) {
-        AccountLinkOutcome outcome = result.outcome();
-        if (outcome == AccountLinkOutcome.CONFIRM_REQUIRED) {
-            // 微信换号入口没有票据：合并前须再用短信证明当前持有该号码。
-            AjaxResult ajax = accountLinkError(outcome);
-            ajax.put("nextStep", result.linkTicket() == null ? "VERIFY_SMS" : "CONFIRM");
-            return result.linkTicket() == null ? ajax : ajax.put("linkTicket", result.linkTicket());
-        }
-        if (outcome.getErrorCode() != null) {
-            return accountLinkError(outcome);
-        }
-        AjaxResult ajax = AjaxResult.success(outcome.getMessage());
-        ajax.put("result", outcome.name());
-        if (result.memberId() != null) {
-            UmsMember member = umsMemberService.selectUmsMemberById(result.memberId());
-            ajax.put(Constants.TOKEN, appLoginService.loginByMember(member, "phone", member.getPhone(), null));
-            ajax.put("data", LoginResponseVO.from(member));
-        }
-        return ajax;
     }
 
     @PostMapping("/register/web")
