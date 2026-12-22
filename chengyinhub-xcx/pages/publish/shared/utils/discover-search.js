@@ -5,6 +5,8 @@ const { merchantHomeUrl } = require('../../../../utils/merchant-home-link.js');
 const { templateArt } = require('../../../../utils/template-art.js');
 const { formatDurationMinutes } = require('../../../../utils/template-display.js');
 const { priceFrom } = require('../../../../utils/topic-price.js');
+const { cityOf, withCity } = require('../../../../utils/route-city.js');
+const { readLastCity } = require('../../../../utils/index/home-city-location.js');
 const { firstCategoryName } = require('../../../../utils/category-icon.js');
 
 // 商家的落点是统一主页,主体 ID 是 memberId 而不是列表行 id ——「前缀 + id」这种形状拼不出来,
@@ -81,11 +83,12 @@ function decorateItem(type, item, playerView) {
   const meta = TYPE_META[type];
   if (!meta || !item || item.id == null) return null;
   const label = labelOf(type, playerView);
+  const own = type === 'topic' || type === 'activity' ? readLastCity() : '';
 
   const detail = {
     post: '公开帖文',
-    topic: item.addressName || item.description || '城市主题',
-    activity: item.topicId ? '关联主题节点' : (item.addressName || item.address || '活动地点待公布'),
+    topic: withCity(cityOf(item), own, item.addressName || item.description) || '城市主题',
+    activity: withCity(cityOf(item), own, item.topicId ? '关联主题节点' : (item.addressName || item.address)) || '活动地点待公布',
     club: item.city || item.description || '城市俱乐部',
     merchant: item.cityRole || item.address || item.slogan || item.description || '合作商家',
     topicTemplate: item.subtitle || item.description || label,

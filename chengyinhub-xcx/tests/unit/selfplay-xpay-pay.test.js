@@ -92,6 +92,16 @@ test('取消不回查;非取消失败先回查,服务端已付按成功,未付�
   assert.equal(out.ok, true);
   x.pay(fakeApp({ '/api/registration/xpay/confirm': (o) => o.success(unpaid) }), make({ errCode: 1, errMsg: 'x' }), { registrationId: 9, virtualPayment: VP }, (r) => { out = r; });
   assert.equal(out.ok, false);
+  assert.equal(out.errMsg, '支付未完成，请稍后再试');
+});
+
+test('没付成要说清原因:微信错误码对应的话,iPhone 说明设备和账号条件', () => {
+  const on = (platform) => ({ getSystemInfoSync: () => ({ platform }) });
+  assert.equal(x.failReason({ errCode: -15007 }, on('android')), '登录已过期，请重试');
+  assert.equal(x.failReason({ errCode: -15012 }, on('ios')), '订单已失效，请重新购买');
+  assert.equal(x.failReason({ errCode: -15010 }, on('ios')), '暂时无法收款，请联系客服');
+  assert.match(x.failReason({ errCode: -1 }, on('ios')), /iOS 15.*8\.0\.68.*中国大陆 App Store/);
+  assert.equal(x.failReason(undefined, on('android')), '支付未完成，请稍后再试');
 });
 
 test('SDK 成功回调不算已付:核账前一定先让服务端回查,再走订单状态核账', () => {

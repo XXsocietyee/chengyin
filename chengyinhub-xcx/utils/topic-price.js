@@ -11,6 +11,8 @@ function num(raw) {
 function priceFrom(row) {
   if (!row) return null;
   const ticket = num(row.minAmout != null ? row.minAmout : (row.minAmount != null ? row.minAmount : row.price));
+  // 自玩票没开售时自玩价是旧值,不算;此时票种又是 0,分不清「免费」和「没有票种」,按认不出处理
+  if (row.selfPlay != null && Number(row.selfPlay) !== 1) return ticket || null;
   const solo = num(row.selfPlayPrice);
   if (!solo) return ticket;
   return ticket ? Math.min(ticket, solo) : solo;

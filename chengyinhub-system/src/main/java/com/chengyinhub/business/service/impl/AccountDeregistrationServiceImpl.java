@@ -21,6 +21,7 @@ import com.chengyinhub.business.service.IAccountDeregistrationService;
 import com.chengyinhub.business.service.ICashWithdrawService;
 import com.chengyinhub.business.service.IAppSessionRegistryService;
 import com.chengyinhub.business.service.IImService;
+import com.chengyinhub.business.service.IMmsMerchantService;
 import com.chengyinhub.business.service.IUmsMemberWithdrawalService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -40,6 +41,10 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
     private static final int COOLING_OFF_DAYS = 7;
     /** 注销转 FAILED 时给会员的站内系统消息;不承诺账号状态,解冻失败的行同样适用。 */
     private static final String FAILED_NOTICE = "你的账号注销申请未能完成，本次注销已终止。如仍需注销，可在设置中重新申请；如账号使用异常，请联系客服。";
+
+    private static final java.util.Set<String> SHOP_PURCHASE_TYPES = java.util.Set.of(
+            MerchantCommerceService.BIZ_PREMIUM_TEMPLATE, MerchantCommerceService.BIZ_PROMOTION_SLOT,
+            MerchantCommerceService.BIZ_CUSTOM_EVENT);
 
     @Autowired
     private AccountDeregistrationMapper deregistrationMapper;
@@ -73,6 +78,8 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
     private com.chengyinhub.business.service.IRoamHangoutService roamHangoutService;
     @Autowired
     private IImService imService;
+    @Autowired
+    private IMmsMerchantService merchantService;
 
     @Override
     public DeregistrationStatusVO precheck(Long memberId) {
@@ -91,7 +98,7 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
     }
 
     /**
-     * 收集注销阻断项。apply 与 executeDue 共用:钱在动的账号(余额/在途提现/进行中订单/通行证在途款/有效报名/商家俱乐部身份)不许注销。
+     * 收集注销阻断项。apply 与 executeDue 共用:钱在动的账号(余额/在途提现/进行中订单/通行证在途款/有效报名/店铺未了结事项/俱乐部身份)不许注销。
      */
     private List<String> collectBlockers(UmsMember member, Long memberId) {
         List<String> blockers = new ArrayList<>();
@@ -107,13 +114,9 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         if (memberWithdrawalService.hasPendingWithdrawal(memberId)) {
             blockers.add("存在待审核的银行提现，请等到账后再申请注销");
         }
-        MmsMerchant ownedMerchant = new MmsMerchant();
-        ownedMerchant.setMemberId(memberId);
-        ownedMerchant.setDelFlag(0);
-        // 默认角色只是当前视角；仍持有经营主体的账号不能注销。
-        if ("merchant".equals(member.getRole())
-                || !merchantMapper.selectMmsMerchantList(ownedMerchant).isEmpty()) {
-            blockers.add("持有商家身份，请先处理商家业务");
+        // 有店铺不等于不能注销:店铺随注销一起删除(executeOne),只拦店铺名下还没了结的事项。
+        if (!ownedShops(memberId).isEmpty()) {
+            collectShopBlockers(blockers, memberId);
         }
         if ("club".equals(member.getRole())
                 || !clubMapper.selectClubsByMemberId(memberId).isEmpty()) {
@@ -132,6 +135,31 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
             blockers.add("存在待支付或未核销的有效报名");
         }
         return blockers;
+    }
+
+    private List<MmsMerchant> ownedShops(Long memberId) {
+        MmsMerchant owned = new MmsMerchant();
+        owned.setMemberId(memberId);
+        owned.setDelFlag(0);
+        return merchantMapper.selectMmsMerchantList(owned);
+    }
+
+    private void collectShopBlockers(List<String> blockers, Long memberId) {
+        addCounted(blockers, deregistrationMapper.countActiveShopOffers(memberId), "店铺还有 %d 个路线承接没退出");
+        addCounted(blockers, deregistrationMapper.countActiveShopCooperations(memberId), "店铺还有 %d 个合作没结束");
+        addCounted(blockers, deregistrationMapper.countUnpaidShopCoopSettlements(memberId), "店铺还有 %d 笔合作结算没到账");
+        addCounted(blockers, deregistrationMapper.countPendingShopDeposits(memberId), "店铺还有 %d 笔合作保证金没处理完");
+        addCounted(blockers, deregistrationMapper.countUnpaidShopShares(memberId), "店铺还有 %d 笔收入没结算到账");
+        addCounted(blockers, deregistrationMapper.countUnpaidShopPayableMonths(memberId), "店铺还有 %d 个月的核销款没打款");
+        addCounted(blockers, deregistrationMapper.countUsableShopCoupons(memberId), "店铺还有 %d 张顾客已领取的优惠券没到期");
+        addCounted(blockers, deregistrationMapper.countUnfinishedShopOrders(memberId), "店铺还有 %d 笔订单或退款没完成");
+        addCounted(blockers, deregistrationMapper.countBookedShopReservations(memberId), "店铺还有 %d 个顾客预约没完成");
+    }
+
+    private void addCounted(List<String> blockers, int count, String text) {
+        if (count > 0) {
+            blockers.add(String.format(text, count));
+        }
     }
 
     @Override
@@ -321,6 +349,12 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         }
         String mutationId = appSessionRegistryService.beginMemberMutation(memberId);
         try {
+            // 先删店铺再匿名化会员:删店铺要把店主降回玩家,那一步只认未注销的会员。
+            for (MmsMerchant shop : ownedShops(memberId)) {
+                if (merchantService.deleteMmsMerchantById(shop.getId()) != 1) {
+                    throw new IllegalStateException("店铺删除状态未确认");
+                }
+            }
             deregistrationMapper.anonymizeMember(memberId);
             deregistrationMapper.anonymizeRegistrations(memberId);
             deregistrationMapper.anonymizeOrders(memberId);
@@ -387,7 +421,10 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         for (OmsOrder order : orders) {
             Long status = order.getStatus();
             Long aftersaleStatus = order.getAftersaleStatus();
-            if ((status != null && status >= 0 && status <= 3)
+            // 店铺向平台买的权益,付款即开通,1 就是终态。
+            boolean delivered = Long.valueOf(1L).equals(status) && order.getBizType() != null
+                    && SHOP_PURCHASE_TYPES.contains(order.getBizType());
+            if ((status != null && status >= 0 && status <= 3 && !delivered)
                     || (aftersaleStatus != null && (aftersaleStatus == 2 || aftersaleStatus == 3))) {
                 return true;
             }

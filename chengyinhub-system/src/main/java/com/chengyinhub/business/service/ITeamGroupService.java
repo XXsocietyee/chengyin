@@ -95,4 +95,21 @@ public interface ITeamGroupService {
 
     /** 出发前提醒批扫:24h 内出发的经典定向票种,给已支付成员发订阅提醒(redis 去重)。供定时任务调用。 */
     BeforeStartNotifyResult notifyBeforeStartBatch();
+
+    /**
+     * 路线停售提交之后调用:告诉已付款、票没到期的人票照常可用。同一张票只发一次;失败只告警,不影响停售。
+     */
+    void notifyRouteDelisted(Long topicId);
+
+    /**
+     * 路线票到期前 7 天提醒一次还没开始的人。由出发前提醒任务每小时带着跑,只在上海时间 10–20 点发。
+     * 返回登记条数(同一张票重复登记不会重发)。
+     */
+    int remindExpiringRouteTickets(java.time.Instant now);
+
+    /**
+     * 同一多人票被付了两次时,把后付的那笔原路全额退回,先付的票照常可用。由退款对账任务带着跑。
+     * 只看最近 7 天付的单;返回本次发起退款的张数。
+     */
+    int refundDuplicatePayments();
 }

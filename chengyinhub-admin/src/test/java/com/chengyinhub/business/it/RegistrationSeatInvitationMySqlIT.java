@@ -70,21 +70,22 @@ class RegistrationSeatInvitationMySqlIT {
             statement.execute("CREATE TABLE cms_registration ("
                     + "id BIGINT NOT NULL PRIMARY KEY, owner_type BIGINT NOT NULL, owner_id BIGINT NOT NULL,"
                     + "registration_status INT NOT NULL, payment_status INT NOT NULL,"
-                    + "member_id BIGINT NOT NULL, order_num BIGINT NOT NULL) ENGINE=InnoDB");
+                    + "member_id BIGINT NOT NULL, order_num BIGINT NOT NULL,"
+                    + "payment_time DATETIME NULL, create_time DATETIME NULL) ENGINE=InnoDB");
             statement.execute("CREATE TABLE cms_activity ("
                     + "id BIGINT NOT NULL PRIMARY KEY, member_id BIGINT NULL, topic_id BIGINT NULL,"
                     + "del_flag INT NULL, cancel_time DATETIME(3) NULL, end_date DATETIME(3) NULL) ENGINE=InnoDB");
             statement.execute("CREATE TABLE cms_topic (id BIGINT NOT NULL PRIMARY KEY) ENGINE=InnoDB");
             statement.execute("CREATE TABLE topic_route_session (id BIGINT PRIMARY KEY, member_id BIGINT,"
-                    + "topic_id BIGINT, activity_id BIGINT, status INT) ENGINE=InnoDB");
+                    + "topic_id BIGINT, activity_id BIGINT, status INT, update_time DATETIME NULL) ENGINE=InnoDB");
             statement.execute("CREATE TABLE player_node_progress (id BIGINT PRIMARY KEY, member_id BIGINT,"
-                    + "topic_id BIGINT, activity_id BIGINT) ENGINE=InnoDB");
+                    + "topic_id BIGINT, activity_id BIGINT, create_time DATETIME NULL, checkin_time DATETIME NULL) ENGINE=InnoDB");
             statement.execute("CREATE TABLE orient_task_attempt (id BIGINT PRIMARY KEY, member_id BIGINT,"
-                    + "topic_id BIGINT, activity_id BIGINT) ENGINE=InnoDB");
+                    + "topic_id BIGINT, activity_id BIGINT, create_time DATETIME NULL) ENGINE=InnoDB");
             statement.execute("CREATE TABLE orient_task_completion (id BIGINT PRIMARY KEY, member_id BIGINT,"
-                    + "topic_id BIGINT, activity_id BIGINT) ENGINE=InnoDB");
+                    + "topic_id BIGINT, activity_id BIGINT, completed_time DATETIME NULL) ENGINE=InnoDB");
             statement.execute("CREATE TABLE game_runtime_session (id BIGINT PRIMARY KEY, owner_type INT,"
-                    + "owner_id BIGINT, topic_id BIGINT, activity_id BIGINT, status INT) ENGINE=InnoDB");
+                    + "owner_id BIGINT, topic_id BIGINT, activity_id BIGINT, status INT, update_time DATETIME NULL) ENGINE=InnoDB");
             statement.execute("CREATE TABLE game_session (id BIGINT PRIMARY KEY, activity_id BIGINT,"
                     + "status VARCHAR(20), started_at DATETIME(3)) ENGINE=InnoDB");
             ItSchema.applyMigrations(connection, "sql/migration_20261108_registration_seat_invitation.sql",
@@ -176,8 +177,48 @@ class RegistrationSeatInvitationMySqlIT {
             assertFalse(invitations.hasOrderStarted(31L));
             jdbc.update("INSERT INTO game_runtime_session (id,owner_type,owner_id,topic_id,status) VALUES (1,1,51,41,1)");
             assertTrue(invitations.hasOrderStarted(31L));
+            jdbc.update("DELETE FROM game_runtime_session");
+            for (String orient : List.of("orient_task_attempt", "orient_task_completion")) {
+                assertFalse(invitations.hasOrderStarted(31L));
+                jdbc.update("INSERT INTO " + orient + " (id,member_id,topic_id) VALUES (1,51,41)");
+                assertTrue(invitations.hasOrderStarted(31L), "定向任务交过答案也是开始过:" + orient);
+                jdbc.update("DELETE FROM " + orient);
+            }
+            jdbc.update("INSERT INTO game_runtime_session (id,owner_type,owner_id,topic_id,status) VALUES (1,1,51,41,1)");
             jdbc.update("UPDATE cms_registration SET topic_id=NULL,owner_type=1,owner_id=41 WHERE id=31");
             assertTrue(invitations.hasOrderStarted(31L), "没存 topic_id 的路线票按 owner_id 认路线,不能当成没开始");
+        } finally {
+            jdbc.execute("ALTER TABLE cms_registration DROP COLUMN topic_id");
+        }
+    }
+
+    /** 旧票玩过、过期后再买:只看新票付款之后。时间缺失的记录仍按开始过算(上一条用例全是这种)。 */
+    @Test
+    void playUnderAnEarlierTicketDoesNotCountAgainstTheNewOne() {
+        jdbc.execute("ALTER TABLE cms_registration ADD COLUMN topic_id BIGINT NULL");
+        String before = "2026-12-01 10:00:00";
+        String bought = "2026-12-10 10:00:00";
+        String after = "2026-12-10 10:00:05";
+        try {
+            jdbc.update("UPDATE cms_registration SET topic_id=41,payment_time=?,create_time=? WHERE id=31", bought, before);
+            String[][] kinds = {
+                    {"INSERT INTO topic_route_session (id,member_id,topic_id,update_time) VALUES (1,51,41,?)", "topic_route_session"},
+                    {"INSERT INTO player_node_progress (id,member_id,topic_id,create_time) VALUES (1,51,41,?)", "player_node_progress"},
+                    {"INSERT INTO player_node_progress (id,member_id,topic_id,create_time,checkin_time) VALUES (1,51,41,'2026-12-01 09:00:00',?)", "player_node_progress"},
+                    {"INSERT INTO orient_task_attempt (id,member_id,topic_id,create_time) VALUES (1,51,41,?)", "orient_task_attempt"},
+                    {"INSERT INTO orient_task_completion (id,member_id,topic_id,completed_time) VALUES (1,51,41,?)", "orient_task_completion"},
+                    {"INSERT INTO game_runtime_session (id,owner_type,owner_id,topic_id,update_time) VALUES (1,1,51,41,?)", "game_runtime_session"}};
+            for (String[] kind : kinds) {
+                jdbc.update(kind[0], before);
+                assertFalse(invitations.hasOrderStarted(31L), "买新票之前玩的不算:" + kind[0]);
+                jdbc.update("DELETE FROM " + kind[1]);
+                jdbc.update(kind[0], after);
+                assertTrue(invitations.hasOrderStarted(31L), "买新票之后玩的算:" + kind[0]);
+                jdbc.update("DELETE FROM " + kind[1]);
+            }
+            jdbc.update(kinds[0][0], before);
+            jdbc.update("UPDATE cms_registration SET payment_time=NULL,create_time=NULL WHERE id=31");
+            assertTrue(invitations.hasOrderStarted(31L), "不知道哪天买的,按开始过处理");
         } finally {
             jdbc.execute("ALTER TABLE cms_registration DROP COLUMN topic_id");
         }
@@ -303,7 +344,7 @@ class RegistrationSeatInvitationMySqlIT {
     @Test
     void originalUseFactsIncludeCompletedAdvancedAndSharedRunsWithoutBorrowingAnotherScope() {
         assertEquals(Boolean.FALSE, invitations.hasOriginalUseFacts(99L, 41L, 61L));
-        jdbc.update("INSERT INTO topic_route_session VALUES (1,99,41,61,0)");
+        jdbc.update("INSERT INTO topic_route_session (id,member_id,topic_id,activity_id,status) VALUES (1,99,41,61,0)");
         assertEquals(Boolean.TRUE, invitations.hasOriginalUseFacts(99L, 41L, 61L));
         jdbc.update("UPDATE topic_route_session SET status=1");
         assertEquals(Boolean.TRUE, invitations.hasOriginalUseFacts(99L, 41L, 61L),
@@ -313,17 +354,17 @@ class RegistrationSeatInvitationMySqlIT {
         jdbc.update("DELETE FROM topic_route_session");
 
         for (String table : List.of("player_node_progress", "orient_task_attempt", "orient_task_completion")) {
-            jdbc.update("INSERT INTO " + table + " VALUES (1,99,41,61)");
+            jdbc.update("INSERT INTO " + table + " (id,member_id,topic_id,activity_id) VALUES (1,99,41,61)");
             assertEquals(Boolean.TRUE, invitations.hasOriginalUseFacts(99L, 41L, 61L), table);
             assertEquals(Boolean.FALSE, invitations.hasOriginalUseFacts(100L, 41L, 61L), table);
             jdbc.update("DELETE FROM " + table);
         }
-        jdbc.update("INSERT INTO player_node_progress VALUES (1,99,41,NULL)");
+        jdbc.update("INSERT INTO player_node_progress (id,member_id,topic_id,activity_id) VALUES (1,99,41,NULL)");
         assertEquals(Boolean.TRUE, invitations.hasOriginalUseFacts(99L, 41L, 0L));
         assertEquals(Boolean.FALSE, invitations.hasOriginalUseFacts(99L, 41L, 61L));
         jdbc.update("DELETE FROM player_node_progress");
 
-        jdbc.update("INSERT INTO game_runtime_session VALUES (1,1,99,41,61,0)");
+        jdbc.update("INSERT INTO game_runtime_session (id,owner_type,owner_id,topic_id,activity_id,status) VALUES (1,1,99,41,61,0)");
         assertEquals(Boolean.TRUE, invitations.hasOriginalUseFacts(99L, 41L, 61L));
         jdbc.update("UPDATE game_runtime_session SET status=1");
         assertEquals(Boolean.TRUE, invitations.hasOriginalUseFacts(99L, 41L, 61L),

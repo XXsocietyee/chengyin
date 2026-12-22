@@ -322,6 +322,11 @@ Page({
     this._startKenBurns();
     if (this.data.selfPlayCheckoutShow) this._fillCheckoutProfile(); // 从参与人信息/个人资料回来(R11 j3 F8)
     if (!this._unknownPolling) this._recheckPayment(); // z23
+    if (this._passVisited) {   // 从通票页回来可能刚买了:结算层重新报价,主按钮重新认一次
+      this._passVisited = false;
+      if (!this._selfPlaySubmitting) this._refreshCheckoutQuote();
+      if (this.data.info && this.data.info.id && !this.data.passEntitled) this._loadPassEntitlement(this.data.info);
+    }
     this._later(100, () => this.calculateScreenHeights());
   },
 
@@ -1031,8 +1036,8 @@ Page({
             const payAmt = Number(res.data.payAmount);
             const successText = applied
               ? (deduct > 0
-                ? '已减免 ¥' + deduct.toFixed(2).replace(/\.00$/, '')
-                : (Number.isFinite(payAmt) ? '一口价 ¥' + payAmt.toFixed(2).replace(/\.00$/, '') : '优惠已生效'))
+                ? '已减免 ' + money.yuan(deduct)
+                : (Number.isFinite(payAmt) ? '一口价 ' + money.yuan(payAmt) : '优惠已生效'))
               : '';
             this.setData({
               'checkout.view': checkoutView(facts),
@@ -1199,7 +1204,7 @@ Page({
   onCheckoutPass(e) {
     const id = e && e.detail && e.detail.id;
     if (!id || this._navigating) return;
-    this._navigating = true;
+    this._navigating = true; this._passVisited = true;
     wx.navigateTo({ url: '/subpackageMember/market/pass/index?id=' + id, complete: () => { this._navigating = false; } });
   },
 
@@ -2331,7 +2336,7 @@ Page({
         that._unknownPolling = false;
         that._selfPlaySubmitting = false;
         // 收银台已拉起后的 SDK 失败不进这里(走 onPayUnknown)。若仍被叫到,也不展示请重试或微信原文。
-        var launched = (res && res.paymentLaunched) || that._payFailReason === 'sdk_fail';
+        var launched = !(res && res.unpaid) && ((res && res.paymentLaunched) || that._payFailReason === 'sdk_fail');
         that._showCheckoutFailure(launched
           ? '支付结果未确认，请到订单查看，勿重复支付'
           : (res && res.errMsg || '支付失败'));

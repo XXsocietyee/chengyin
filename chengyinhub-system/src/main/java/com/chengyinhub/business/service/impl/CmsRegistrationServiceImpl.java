@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.Objects;
+import java.util.Set;
 
 import com.chengyinhub.common.annotation.DeadlockRetry;
 import com.chengyinhub.business.domain.*;
@@ -1163,7 +1164,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
     }
 
     /** 「可玩至」的日期:到期落在上海零点 = 能玩的最后一天是前一天(与小程序 passWindow 同口径)。 */
-    static String selfPlayLastDayText(Date validTo) {
+    public static String selfPlayLastDayText(Date validTo) {
         if (validTo == null) return null;
         java.time.ZoneId shanghai = java.time.ZoneId.of("Asia/Shanghai");
         java.time.ZonedDateTime at = validTo.toInstant().atZone(shanghai);
@@ -1186,9 +1187,21 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
     @Override
     public boolean holdsSharedPlayRight(Long memberId, Long topicId) {
         if (memberId == null || memberId <= 0 || topicId == null) return false;
-        return seatRecipientEligibility != null && !seatRecipientEligibility.playFacts(memberId, 1L, topicId).isEmpty()
-                || giftPlayEligibility != null && !giftPlayEligibility.playFacts(memberId, 1L, topicId).isEmpty()
-                || codeGrantPlayEligibility != null && !codeGrantPlayEligibility.playFacts(memberId, 1L, topicId).isEmpty();
+        // 与开局判定 CurrentPlayRegistration 同口径:过期的、送给别人的都开不了局,不能算「已经可以玩」。
+        Date now = new Date();
+        return seatRecipientEligibility != null && seatRecipientEligibility.playFacts(memberId, 1L, topicId).stream()
+                        .anyMatch(seat -> playableNow(seat.getRegistrationId(), now))
+                || giftPlayEligibility != null && giftPlayEligibility.playFacts(memberId, 1L, topicId).stream()
+                        .anyMatch(gift -> gift.claimedBy(memberId) && playableNow(gift.getRegistrationId(), now))
+                || codeGrantPlayEligibility != null && codeGrantPlayEligibility.playFacts(memberId, 1L, topicId).stream()
+                        .anyMatch(grant -> grant.validAt(now));
+    }
+
+    private boolean playableNow(Long registrationId, Date now) {
+        CmsRegistration row = registrationId == null ? null : cmsRegistrationMapper.selectCmsRegistrationById(registrationId);
+        return row != null && Integer.valueOf(2).equals(row.getRegistrationStatus())
+                && Integer.valueOf(2).equals(row.getPaymentStatus())
+                && (row.getExpiresAt() == null || row.getExpiresAt().after(now));
     }
 
     /**
@@ -1198,6 +1211,15 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
      */
     private CmsRegistration findLiveSelfPlayPass(Long topicId, Long memberId) {
         List<CmsRegistration> live = cmsRegistrationMapper.selectLiveSelfPlayPasses(topicId, memberId);
+        if (live != null && !live.isEmpty() && giftPlayEligibility != null) {
+            // 买来送人的票挂在买家名下,但买家自己开不了局
+            Set<Long> givenAway = giftPlayEligibility.playFacts(memberId, 1L, topicId).stream()
+                    .filter(gift -> gift.withholds(memberId))
+                    .map(com.chengyinhub.business.domain.GiftPlayFact::getRegistrationId)
+                    .collect(java.util.stream.Collectors.toSet());
+            live = live.stream().filter(pass -> pass == null || !givenAway.contains(pass.getId()))
+                    .collect(java.util.stream.Collectors.toList());
+        }
         if (live == null || live.isEmpty()) {
             return null;
         }

@@ -164,6 +164,45 @@
         order by o.id desc limit 1
     </select>
 
+    <!--
+      同一多人票被付了两次:本单建好之后,同一人同一商品的另一张先付成了。
+      正常重复购买在建单和发支付参数时就被拒,只有两个付款页同时开着才会走到这里。
+      买多路线套票、通行证、送礼、加座可以合理地买两份,不在此列。
+    -->
+    <sql id="duplicatePayment">
+        from marketing_product_order d
+        join marketing_product p on p.id = d.product_id and p.fulfillment_route = 1 and p.product_kind not in (2, 3, 4, 7, 8)
+        join marketing_product_order k on k.member_id = d.member_id and k.product_id = d.product_id
+          and k.quantity = d.quantity and k.fulfillment_kind = 1 and k.id &lt;&gt; d.id
+          and k.paid_at &gt;= d.create_time
+          and (k.paid_at &lt; d.paid_at or (k.paid_at = d.paid_at and k.id &lt; d.id))
+    </sql>
+
+    <!-- 待退的后付那张:先付的那张仍有效,本张未核销、没有任何退款单。 -->
+    <select id="selectDuplicatePaidRegistrations" resultType="java.lang.Long" useCache="false" flushCache="true">
+        select distinct r.id
+        <include refid="duplicatePayment"/>
+        join cms_registration r on r.id = d.primary_registration_id and r.payment_status = 2
+          and coalesce(r.verification_status, 0) &lt;&gt; 1
+        join cms_registration kept on kept.id = k.primary_registration_id and kept.payment_status = 2
+        where d.status = 1 and k.status = 1 and d.fulfillment_kind = 1 and json_length(d.registration_ids_json) = 1 and d.payment_fact_type = 1
+          and d.paid_at &gt;= #{paidSince}
+          <if test="registrationId != null">and r.id = #{registrationId}</if>
+          and not exists (select 1 from refund_application a
+                where a.source_type = 'registration' and a.source_id = r.id)
+        order by r.id limit 50
+    </select>
+
+    <!-- 退款各步复核时再认一次。批准前先付的那张必须仍有效(keptValid);批准后它可能也退了,不再看。 -->
+    <select id="isDuplicatePayment" resultType="java.lang.Boolean" useCache="false" flushCache="true">
+        select exists (select 1
+        <include refid="duplicatePayment"/>
+        <if test="keptValid">
+            join cms_registration kept on kept.id = k.primary_registration_id and kept.payment_status = 2 and k.status = 1
+        </if>
+        where d.order_no = #{orderNo} and d.fulfillment_kind = 1 and json_length(d.registration_ids_json) = 1 and d.payment_fact_type = 1)
+    </select>
+
     <update id="markGrantState">
         update marketing_product_order
         set fulfillment_state = #{state}, update_time = #{updateTime}

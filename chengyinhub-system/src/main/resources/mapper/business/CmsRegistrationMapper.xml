@@ -333,6 +333,24 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         ORDER BY participate_date
     </select>
 
+    <select id="selectUnexpiredPaidRoutePasses" resultMap="CmsRegistrationResult">
+        select id, member_id, activity_title, expires_at from cms_registration
+        where owner_type = 1 and owner_id = #{topicId}
+          and (purchase_kind = 2 or (purchase_kind is null and ticket_id is null and expires_at is not null))
+          and registration_status = 2 and payment_status = 2 and expires_at &gt; now()
+        order by id
+    </select>
+
+    <select id="selectPaidRoutePassesExpiringBetween" resultMap="CmsRegistrationResult">
+        select id, owner_id, member_id, activity_title, expires_at from cms_registration
+        where owner_type = 1
+          and (purchase_kind = 2 or (purchase_kind is null and ticket_id is null))
+          and registration_status = 2 and payment_status = 2 and payable_amount &gt; 0
+          and expires_at &gt; #{from} and expires_at &lt;= #{to}
+          and coalesce(payment_time, create_time) &lt; date_sub(expires_at, interval #{leadDays} day)
+        order by id
+    </select>
+
     <!-- 自玩配额占位：待支付(1)照旧占位(由 orderCloseTask 释放);已支付(2)只算 90 天有效期内的，过期通行证不再永久占名额。 -->
     <select id="countActiveSelfPlayPasses" resultType="int">
         SELECT COUNT(1)

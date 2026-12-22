@@ -91,8 +91,8 @@ class SelfPlayPassIdempotencyTest {
                 .thenReturn(Collections.emptyList());
         com.chengyinhub.business.service.IRegistrationSeatRecipientEligibility seats =
                 mock(com.chengyinhub.business.service.IRegistrationSeatRecipientEligibility.class);
-        when(seats.playFacts(MEMBER_ID, 1L, TOPIC_ID)).thenReturn(Collections.singletonList(
-                mock(com.chengyinhub.business.domain.SeatRecipientFact.class)));
+        when(seats.playFacts(MEMBER_ID, 1L, TOPIC_ID)).thenReturn(Collections.singletonList(seatFact(9100L)));
+        when(fixture.registrationMapper.selectCmsRegistrationById(9100L)).thenReturn(paidPass(9100L));
         org.springframework.test.util.ReflectionTestUtils.setField(fixture.service, "seatRecipientEligibility", seats);
 
         RuntimeException error = assertThrows(RuntimeException.class,
@@ -100,6 +100,73 @@ class SelfPlayPassIdempotencyTest {
 
         assertEquals("你已经可以玩这条路线，不用再买", error.getMessage());
         verify(fixture.registrationMapper, never()).insertCmsRegistration(any(CmsRegistration.class));
+    }
+
+    /** x1222-L2:席位所在的多人票已到期 ⇒ 开局会被拒,不能再说「你已经可以玩」而不卖。 */
+    @Test
+    void expiredSeatOnSomeoneElsesGroupTicketDoesNotBlockBuyingAgain() {
+        Fixture fixture = fixture();
+        com.chengyinhub.business.service.IRegistrationSeatRecipientEligibility seats =
+                mock(com.chengyinhub.business.service.IRegistrationSeatRecipientEligibility.class);
+        when(seats.playFacts(MEMBER_ID, 1L, TOPIC_ID)).thenReturn(Collections.singletonList(seatFact(9101L)));
+        CmsRegistration expired = paidPass(9101L);
+        expired.setExpiresAt(new Date(System.currentTimeMillis() - 1000L));
+        when(fixture.registrationMapper.selectCmsRegistrationById(9101L)).thenReturn(expired);
+        ReflectionTestUtils.setField(fixture.service, "seatRecipientEligibility", seats);
+
+        fixture.service.createSelfPlayPass(MEMBER_ID, TOPIC_ID, "测试", "10000000000");
+
+        verify(fixture.registrationMapper, times(1)).insertCmsRegistration(any(CmsRegistration.class));
+    }
+
+    /** x1222-L2:买来送人的票自己不能玩,买家仍可给自己买;领到礼物的人才算能玩。 */
+    @Test
+    void giftBoughtForSomeoneElseDoesNotBlockTheBuyerButBlocksTheRecipient() {
+        Fixture fixture = fixture();
+        com.chengyinhub.business.service.IMarketingGiftPlayEligibility gifts =
+                mock(com.chengyinhub.business.service.IMarketingGiftPlayEligibility.class);
+        com.chengyinhub.business.domain.GiftPlayFact gift = new com.chengyinhub.business.domain.GiftPlayFact();
+        gift.setRegistrationId(9102L);
+        gift.setStatus(com.chengyinhub.business.domain.GiftPlayFact.STATUS_PENDING);
+        when(gifts.playFacts(MEMBER_ID, 1L, TOPIC_ID)).thenReturn(Collections.singletonList(gift));
+        when(fixture.registrationMapper.selectCmsRegistrationById(9102L)).thenReturn(paidPass(9102L));
+        when(fixture.registrationMapper.selectLiveSelfPlayPasses(TOPIC_ID, MEMBER_ID))
+                .thenReturn(Collections.singletonList(paidPass(9102L)));
+        ReflectionTestUtils.setField(fixture.service, "giftPlayEligibility", gifts);
+
+        fixture.service.createSelfPlayPass(MEMBER_ID, TOPIC_ID, "测试", "10000000000");
+        verify(fixture.registrationMapper, times(1)).insertCmsRegistration(any(CmsRegistration.class));
+
+        gift.setStatus(com.chengyinhub.business.domain.GiftPlayFact.STATUS_CLAIMED);
+        gift.setClaimedMemberId(MEMBER_ID + 1);
+        assertEquals(false, fixture.service.holdsSharedPlayRight(MEMBER_ID, TOPIC_ID));
+        gift.setClaimedMemberId(MEMBER_ID);
+        assertTrue(fixture.service.holdsSharedPlayRight(MEMBER_ID, TOPIC_ID));
+    }
+
+    /** x1222-L2:兑换码授权过期后同样要能买票。 */
+    @Test
+    void expiredCodeGrantIsNotAPlayRight() {
+        Fixture fixture = fixture();
+        com.chengyinhub.business.service.IMarketingCodeGrantPlayEligibility codes =
+                mock(com.chengyinhub.business.service.IMarketingCodeGrantPlayEligibility.class);
+        com.chengyinhub.business.domain.MarketingCodeGrant grant = new com.chengyinhub.business.domain.MarketingCodeGrant();
+        grant.setMemberId(MEMBER_ID);
+        grant.setTopicId(TOPIC_ID);
+        grant.setStatus(com.chengyinhub.business.domain.MarketingCodeGrant.STATUS_ACTIVE);
+        when(codes.playFacts(MEMBER_ID, 1L, TOPIC_ID)).thenReturn(Collections.singletonList(grant));
+        ReflectionTestUtils.setField(fixture.service, "codeGrantPlayEligibility", codes);
+
+        assertTrue(fixture.service.holdsSharedPlayRight(MEMBER_ID, TOPIC_ID));
+        grant.setValidTo(new Date(System.currentTimeMillis() - 1000L));
+        assertEquals(false, fixture.service.holdsSharedPlayRight(MEMBER_ID, TOPIC_ID));
+    }
+
+    private static com.chengyinhub.business.domain.SeatRecipientFact seatFact(Long registrationId) {
+        com.chengyinhub.business.domain.SeatRecipientFact fact = new com.chengyinhub.business.domain.SeatRecipientFact();
+        fact.setRegistrationId(registrationId);
+        fact.setInviteeMemberId(MEMBER_ID);
+        return fact;
     }
 
     @Test

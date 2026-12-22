@@ -83,6 +83,30 @@ class RouteEntitlementGuardTest {
                 MarketingProductOrder.FULFILLMENT_SELF, now));
     }
 
+    /** x1222-L2:名下只有一张送出去的票,开局会被拒 ⇒ 不算「已经可以玩」。 */
+    @Test
+    void ticketBoughtAsAGiftIsNotTheBuyersOwnAccess() {
+        com.chengyinhub.business.mapper.CmsRegistrationMapper rows = mock(com.chengyinhub.business.mapper.CmsRegistrationMapper.class);
+        com.chengyinhub.business.domain.CmsRegistration row = new com.chengyinhub.business.domain.CmsRegistration();
+        row.setId(88L);
+        row.setPaymentStatus(2);
+        row.setRegistrationStatus(2);
+        when(rows.selectCmsRegistrationList(org.mockito.ArgumentMatchers.any())).thenReturn(List.of(row));
+        com.chengyinhub.business.domain.GiftPlayFact gift = new com.chengyinhub.business.domain.GiftPlayFact();
+        gift.setRegistrationId(88L);
+        gift.setStatus(com.chengyinhub.business.domain.GiftPlayFact.STATUS_PENDING);
+        com.chengyinhub.business.service.IMarketingGiftPlayEligibility gifts =
+                mock(com.chengyinhub.business.service.IMarketingGiftPlayEligibility.class);
+        when(gifts.playFacts(MEMBER, 1L, TOPIC)).thenReturn(List.of(gift));
+        com.chengyinhub.business.service.impl.MarketingPassAccessServiceImpl access =
+                new com.chengyinhub.business.service.impl.MarketingPassAccessServiceImpl(rows);
+        ReflectionTestUtils.setField(access, "giftPlayEligibility", gifts);
+
+        org.junit.jupiter.api.Assertions.assertFalse(access.hasActiveAccess(MEMBER, TOPIC));
+        when(gifts.playFacts(MEMBER, 1L, TOPIC)).thenReturn(List.of());
+        org.junit.jupiter.api.Assertions.assertTrue(access.hasActiveAccess(MEMBER, TOPIC));
+    }
+
     private static MarketingProduct seatTicket() {
         MarketingProduct product = new MarketingProduct();
         product.setId(9L);

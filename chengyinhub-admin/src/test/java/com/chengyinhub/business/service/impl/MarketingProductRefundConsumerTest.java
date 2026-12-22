@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -160,6 +161,24 @@ class MarketingProductRefundConsumerTest {
                 () -> consumer.onRefundSettled(fact(101, 501, 4000))).getMessage()
                 .contains("USED_CONTENT_NOT_REVOCABLE"));
         verifyNoInteractions(purchase);
+    }
+
+    @Test
+    void playUnderAnEarlierTicketOrAfterTheApprovedRefundDoesNotBlockThisRefund() {
+        order.setPaidAt(new Date(2_000_000L));
+        settle(101, 501, "40.00").setReviewedAt(new Date(3_000_000L));
+        PlayerNodeProgress earlier = new PlayerNodeProgress();
+        earlier.setCreateTime(new Date(1_000_000L));
+        PlayerNodeProgress later = new PlayerNodeProgress();
+        later.setCreateTime(new Date(4_000_000L));
+        when(progress.selectPlayerNodeProgressList(any())).thenReturn(List.of(earlier, later));
+        consumer.onRefundSettled(fact(101, 501, 4000));
+        PlayerNodeProgress under = new PlayerNodeProgress();
+        under.setCreateTime(new Date(2_500_000L));
+        when(progress.selectPlayerNodeProgressList(any())).thenReturn(List.of(under));
+        assertThrows(IllegalStateException.class, () -> consumer.onRefundSettled(fact(101, 501, 4000)));
+        when(orders.isDuplicatePayment("bundle-10", false)).thenReturn(true);
+        consumer.onRefundSettled(fact(101, 501, 4000));
     }
 
     @Test

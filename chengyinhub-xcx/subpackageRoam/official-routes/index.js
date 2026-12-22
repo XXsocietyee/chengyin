@@ -29,7 +29,7 @@ Page({
       if (!presets && !topics) { that.setData({ state: 'error' }); return }
       const xmasLive = (topics || []).some((r) => xmasEntry.isXmasTopic(r.id))
       const merged = (presets || []).map((r) => Object.assign({ key: 'p' + r.id, kind: 'preset' }, r)).concat((topics || []).filter((r) => !xmasEntry.isXmasTopic(r.id)))
-      const routes = merged.map((r) => Object.assign({}, r, { cover: r.previewImg ? app.getImgUrl(r.previewImg) : '' }))
+      const routes = merged.map((r) => Object.assign({}, r, { cover: r.previewImg ? app.getImgUrl(r.previewImg) : '/images/home-route-city-placeholder.jpg' }))
       const xmas = xmasLive ? { line: xmasEntry.line, cover: xmasEntry.cover } : null
       pageMotion.enter(that, 'pmList'); that.setData({ routes, xmas, state: routes.length || xmas ? 'ready' : 'empty' })
     }

@@ -154,10 +154,27 @@ public class MarketingCashRefundOriginalSupport {
         }
         if (!found || amount <= 0 || amount != original.lineFen() - settledTarget
                 || Math.addExact(reserved, amount) > original.payment().facts().totalFen()) throw gap();
-        requireUnused(original);
+        requireUnused(original, approved, approved ? refund.getReviewedAt() : null);
     }
 
-    private void requireUnused(Original original) {
+    /** 同一多人票付了两次、后付且还没退的报名;registrationId 非空时只复核这一张。 */
+    public List<Long> duplicatePaidRegistrations(java.util.Date paidSince, Long registrationId) {
+        return orders.selectDuplicatePaidRegistrations(paidSince, registrationId);
+    }
+
+    /**
+     * 这条游玩记录算不算在这张票头上:付款之后、退款批准之前。时间缺失按算处理。
+     * 退款批准后票已作废,之后的游玩用的是别的票,不能再把这笔退款卡住。
+     */
+    public static boolean playedUnder(PlayerNodeProgress row, java.util.Date paidAt, java.util.Date refundApprovedAt) {
+        java.util.Date created = row.getCreateTime();
+        if (created == null || paidAt == null) return true;
+        if (refundApprovedAt != null && !created.before(refundApprovedAt)) return false;
+        java.util.Date checkin = row.getCheckinTime();
+        return !created.before(paidAt) || (checkin != null && !checkin.before(paidAt));
+    }
+
+    private void requireUnused(Original original, boolean approved, java.util.Date refundApprovedAt) {
         MarketingProductOrder order = original.order();
         CmsRegistration row = original.registration();
         Long beneficiary = order.getMemberId();
@@ -178,9 +195,13 @@ public class MarketingCashRefundOriginalSupport {
             if (gift.getClaimedMemberId() != null) beneficiary = gift.getClaimedMemberId();
         } else if (!Integer.valueOf(MarketingProductOrder.FULFILLMENT_SELF).equals(order.getFulfillmentKind())) throw gap();
         if (Integer.valueOf(1).equals(row.getVerificationStatus()) || row.getFirstSuccessfulScanAt() != null) throw gap();
-        // A plain RR SELECT can predate the topic lock and miss a just-committed old run.
-        if (!currentReads.queryForList("SELECT id FROM player_node_progress WHERE member_id=? AND topic_id=? LIMIT 1 FOR SHARE",
-                Long.class, beneficiary, row.getTopicId()).isEmpty()) throw gap();
+        // 重复付的那张:这期间玩的是先付的那张票。
+        if (Boolean.TRUE.equals(orders.isDuplicatePayment(order.getOrderNo(), !approved))) return;
+        // A plain RR SELECT can predate the topic lock and miss a just-committed run. Same window as playedUnder.
+        if (!currentReads.queryForList("SELECT id FROM player_node_progress WHERE member_id=? AND topic_id=?"
+                        + " AND COALESCE(GREATEST(create_time,COALESCE(checkin_time,create_time))>=?,TRUE)"
+                        + " AND COALESCE(create_time<?,TRUE) LIMIT 1 FOR SHARE",
+                Long.class, beneficiary, row.getTopicId(), order.getPaidAt(), refundApprovedAt).isEmpty()) throw gap();
     }
 
     public boolean matches(Original original, RefundApplication refund, WechatVerifiedPaymentFact actual) {

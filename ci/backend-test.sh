@@ -62,6 +62,10 @@ MYBATIS_ITS=(
   MybatisItSchemaIsolationIT
   ClubLeaderboardContributionMyBatisIT
   ComplaintPickerOwnerType3RealDbIT
+  # 路线票停售 / 快到期通知的取数条件,与按城市编号找路线。
+  RouteTicketNoticeMySqlIT
+  # 「开始路线」与退款同时发生:退款必须看见刚提交的开局,不能一边在玩一边全额退。
+  RefundVersusStartMySqlIT
   CoopMapperMyBatisIT
   CoopInviteOriginalRequestMySqlIT
   ClubPostLikeAuthorizationMySqlIT
@@ -145,6 +149,8 @@ MYBATIS_ITS=(
   P0CityRunChainMySqlIT
   P0FreeExploreSupplyGateMySqlIT
   P0DeregistrationMySqlIT
+  # 商家注销:店铺九类未了结事项的计数 SQL 逐类正反例;到期执行时店铺软删与会员匿名化同事务,失败整体回滚。
+  AccountDeregistrationShopMySqlIT
   # P0-23 需补供给恢复:必选章退出停售 → 批准补位并生效 → 仅主办显式恢复;未补/过期/越权/重放均不恢复。
   P0FreeExploreSupplyRecoveryMySqlIT
   # 2026-10-22 发布验收 P1 玩家念头(领取/步数基线/达成加运气上限仅一次)与隐私(按用途撤回、到访头像窗口、

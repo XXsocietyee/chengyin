@@ -6,4 +6,13 @@ function short(raw) {
   s = s.replace(getRegExp('[（(].*$'), '').replace(getRegExp('^.{0,4}?[省市].{0,6}?[区县]'), '').replace(getRegExp('^\\s+|\\s+$', 'g'), '');
   return s || raw || '';
 }
-module.exports = { short: short };
+// 不在用户自己城市的路线写出城市名(与 utils/route-city.js 同规则)
+function other(city, own) {
+  return city && ((own || '') + '').replace(getRegExp('(市|特别行政区)$'), '') !== city ? city : '';
+}
+function line(city, own, raw) {
+  var c = other(city, own), s = short(raw);
+  if (!c || s.indexOf(c) === 0) return s;
+  return s ? c + ' · ' + s : c;
+}
+module.exports = { short: short, other: other, line: line };

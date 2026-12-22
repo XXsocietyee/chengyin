@@ -153,10 +153,14 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
     @Autowired
     private AlarmService alarmService;
     @Autowired private org.springframework.transaction.PlatformTransactionManager cancellationTransactions;
+    @Autowired private com.chengyinhub.business.service.support.CommittedOfficialNoticeService officialNotices;
+    @Autowired private com.chengyinhub.business.service.IMarketingGiftPlayEligibility giftPlayEligibility;
     @Autowired private WechatVerifiedPaymentFactService verifiedPaymentFacts;
+    @Autowired private com.chengyinhub.business.service.support.MarketingCashRefundOriginalSupport marketingCashRefunds;
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    // 读已提交:等报名行锁期间对方可能刚提交「开始路线」,可重复读只看得见本事务开头的旧快照,会一边在玩一边全额退。
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public int cancelPaidRegistration(Long registrationId, Long operatorMemberId) {
         RestoreDispatchGuard.requireDispatchAllowed();
         CmsRegistration r = cmsRegistrationMapper.selectCmsRegistrationById(registrationId);
@@ -1870,6 +1874,105 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
             }
         }
         return new BeforeStartNotifyResult(scanned, skipped, delivered, failed);
+    }
+
+    private static final int ROUTE_TICKET_REMIND_DAYS = 7;
+
+    @Override
+    public void notifyRouteDelisted(Long topicId) {
+        List<CmsRegistration> tickets;
+        try {
+            tickets = cmsRegistrationMapper.selectUnexpiredPaidRoutePasses(topicId);
+        } catch (RuntimeException failure) {
+            routeTicketNoticeFailed("路线停售通知未登记", "topicId=" + topicId, failure);
+            return;
+        }
+        int missed = 0;
+        RuntimeException last = null;
+        for (CmsRegistration ticket : tickets) {
+            // 停售只触发一次、没有补发:一张票失败不能让后面的人都收不到;告警合成一条
+            try {
+                if (givenAway(ticket, topicId)) continue;
+                enqueueRouteTicketNotice("route-delisted:" + ticket.getId(), ticket, "你买的路线已停止售卖",
+                        "「" + ticket.getActivityTitle() + "」不再对外售卖，你的票在有效期内仍可使用。");
+            } catch (RuntimeException failure) {
+                missed++;
+                last = failure;
+            }
+        }
+        if (last != null) routeTicketNoticeFailed("路线停售通知未登记", "topicId=" + topicId + " 未登记 " + missed + " 张", last);
+    }
+
+    /** 买来送人的票:买家自己不能玩,不对买家说「你的票」。 */
+    private boolean givenAway(CmsRegistration ticket, Long topicId) {
+        return giftPlayEligibility.playFacts(ticket.getMemberId(), 1L, topicId).stream()
+                .anyMatch(gift -> ticket.getId().equals(gift.getRegistrationId()) && gift.withholds(ticket.getMemberId()));
+    }
+
+    @Override
+    public int remindExpiringRouteTickets(java.time.Instant now) {
+        int hour = now.atZone(java.time.ZoneId.of("Asia/Shanghai")).getHour();
+        if (hour < 10 || hour >= 20) return 0;
+        int submitted = 0;
+        for (CmsRegistration ticket : cmsRegistrationMapper.selectPaidRoutePassesExpiringBetween(Date.from(now),
+                Date.from(now.plusSeconds(ROUTE_TICKET_REMIND_DAYS * 86400L)), ROUTE_TICKET_REMIND_DAYS)) {
+            try {
+                // 开过局的不受到期影响,不提醒
+                if (Boolean.TRUE.equals(seatInvitationMapper.hasOrderStarted(ticket.getId()))) continue;
+                if (givenAway(ticket, ticket.getOwnerId())) continue;
+                enqueueRouteTicketNotice("route-expiring:" + ticket.getId() + ":" + ticket.getExpiresAt().getTime(),
+                        ticket, "路线票快到期了", "「" + ticket.getActivityTitle() + "」可玩至"
+                                + CmsRegistrationServiceImpl.selfPlayLastDayText(ticket.getExpiresAt()) + "，你还没开始。");
+                submitted++;
+            } catch (RuntimeException failure) {
+                routeTicketNoticeFailed("路线票到期提醒未登记", "registrationId=" + ticket.getId(), failure);
+            }
+        }
+        return submitted;
+    }
+
+    private static final long DUPLICATE_PAYMENT_LOOKBACK_MS = 7L * 86_400_000L;
+
+    @Override
+    public int refundDuplicatePayments() {
+        RestoreDispatchGuard.requireDispatchAllowed();
+        Date paidSince = new Date(System.currentTimeMillis() - DUPLICATE_PAYMENT_LOOKBACK_MS);
+        org.springframework.transaction.support.TransactionTemplate each =
+                new org.springframework.transaction.support.TransactionTemplate(cancellationTransactions);
+        // 与玩家取消同一隔离级别:等锁期间对方刚提交的退款和核销都要看得见
+        each.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_READ_COMMITTED);
+        int refunded = 0;
+        for (Long registrationId : marketingCashRefunds.duplicatePaidRegistrations(paidSince, null)) {
+            try {
+                if (Boolean.TRUE.equals(each.execute(tx -> refundDuplicatePayment(registrationId, paidSince)))) refunded++;
+            } catch (RuntimeException failure) {
+                logger.error("重复付款自动退款失败 registrationId={}", registrationId, failure);
+                alarmService.alarmThrottled("refund.duplicate_payment.failed", "重复付款自动退款失败",
+                        "registrationId=" + registrationId + "，请核对后人工退款");
+            }
+        }
+        return refunded;
+    }
+
+    private boolean refundDuplicatePayment(Long registrationId, Date paidSince) {
+        CmsRegistration duplicate = RegistrationTopicFence.lock(cmsRegistrationMapper.selectCmsRegistrationById(registrationId),
+                cmsRegistrationMapper, cmsActivityMapper, cmsTopicMapper).registration();
+        if (!marketingCashRefunds.duplicatePaidRegistrations(paidSince, registrationId).contains(registrationId)) return false;
+        boolean seatTaken = seatInvitationMapper.selectActiveByRegistrationForUpdate(registrationId).stream()
+                .anyMatch(com.chengyinhub.business.domain.RegistrationSeatInvitation::claimed);
+        // 同伴已经用后付的这张领了席位:自动退会让他们玩不了,交给人工
+        if (seatTaken) throw new IllegalStateException("重复付款的票已有同伴领取席位");
+        return refundResolvingOrder(duplicate, null, "重复付款，自动退款", duplicate.getMemberId());
+    }
+
+    private void enqueueRouteTicketNotice(String key, CmsRegistration ticket, String title, String body) {
+        new org.springframework.transaction.support.TransactionTemplate(cancellationTransactions)
+                .executeWithoutResult(tx -> officialNotices.enqueueOfficial(key, ticket.getMemberId(), title, body));
+    }
+
+    private void routeTicketNoticeFailed(String title, String detail, RuntimeException failure) {
+        logger.error("{} {} type={}", title, detail, failure.getClass().getSimpleName(), failure);
+        alarmService.alarm(title, detail);
     }
 
     private String fmt(Date d) {

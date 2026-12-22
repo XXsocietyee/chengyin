@@ -139,10 +139,10 @@ test('L10-122:首页刷新的附近列表本身不传坐标,因此不显示距�
   assert.equal(page.data.nearbyActivityList[1].distance, '');
 });
 
-test('L10-122:附近卡只在有距离文案时渲染徽标', () => {
+test('L10-122:附近卡只在有距离或外地城市名时渲染徽标', () => {
   const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/index/index.wxml'), 'utf8');
   const start = wxml.indexOf('class="v3-nearby-viewers');
   assert.ok(start > -1);
   const tag = wxml.slice(wxml.lastIndexOf('<view', start), wxml.indexOf('>', start));
-  assert.match(tag, /wx:if="\{\{item\.distance\}\}"/);
+  assert.match(tag, /wx:if="\{\{item\.distance \|\| place\.other\(item\.routeCity, city\)\}\}"/);
 });

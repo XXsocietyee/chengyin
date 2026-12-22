@@ -392,4 +392,262 @@ class SelfPlayXpayServiceTest {
         assertFalse(service.readyToClose(REG_ID));
         verify(mapper, never()).markUnpaidReleased(anyLong());
     }
+
+    // ---- Apple 收款（iPhone） ----
+
+    private static JSONObject appleRemote(int status) {
+        JSONObject r = remote(status, 3990, 3990, "wx1");
+        r.getJSONObject("order").put("order_type", 7);
+        r.getJSONObject("order").remove("refund_fee");
+        return r;
+    }
+
+    private static JSONObject refundPush() {
+        JSONObject event = new JSONObject();
+        event.put("Event", "xpay_refund_notify");
+        event.put("MchOrderId", REG_NO); // 退款推送没有 OutTradeNo
+        event.put("RetCode", 0);
+        return event;
+    }
+
+    private static CmsRegistration paidRegistration() {
+        CmsRegistration r = registration();
+        r.setPaymentStatus(2);
+        r.setRegistrationStatus(2);
+        r.setOwnerId(500L);
+        return r;
+    }
+
+    private void apple(boolean known) { when(mapper.selectApplePaid(7L)).thenReturn(known ? 1 : 0); }
+
+    @Test
+    void confirmRemembersApplePayeeAndOnlyApple() {
+        when(mapper.selectByRegistrationId(REG_ID)).thenReturn(row(1, 1));
+        when(registrations.completeXpayPayment(REG_NO, "wx1", 3990L)).thenReturn("SUCCESS");
+        when(xpay.queryOrder("openid-1", REG_NO, 1)).thenReturn(remote(4, 3990, 3990, "wx1"));
+        assertTrue(service.confirmInternal(row(0, 0), false));
+        verify(mapper, never()).markApplePaid(anyLong());
+        when(xpay.queryOrder("openid-1", REG_NO, 1)).thenReturn(appleRemote(4));
+        assertTrue(service.confirmInternal(row(0, 0), false));
+        verify(mapper).markApplePaid(7L);
+    }
+
+    @Test
+    void failingToRememberApplePayeeNeverBlocksEntitlement() {
+        when(mapper.selectByRegistrationId(REG_ID)).thenReturn(row(1, 1));
+        when(mapper.markApplePaid(7L)).thenThrow(new IllegalStateException("column missing"));
+        when(registrations.completeXpayPayment(REG_NO, "wx1", 3990L)).thenReturn("SUCCESS");
+        when(xpay.queryOrder("openid-1", REG_NO, 1)).thenReturn(appleRemote(4));
+        assertTrue(service.confirmInternal(row(0, 0), false));
+        verify(mapper).markPaid(eq(7L), eq("wx1"), any(Date.class), eq(0));
+    }
+
+    @Test
+    void refundPushCarriesMchOrderIdAndRevokesAppleTicketExactlyOnce() {
+        when(mapper.selectByRegistrationNo(REG_NO)).thenReturn(row(1, 1), row(3, 1));
+        when(registrations.selectCmsRegistrationById(REG_ID)).thenReturn(paidRegistration());
+        when(registrations.applyXpayChannelRefund(REG_NO)).thenReturn(true);
+        when(xpay.queryOrder("openid-1", REG_NO, 1)).thenReturn(appleRemote(5));
+        assertTrue(service.handleXpayPush(refundPush()));
+        assertTrue(service.handleXpayPush(refundPush()));
+        verify(registrations).applyXpayChannelRefund(REG_NO);
+        verify(mapper).markRefunded(eq(7L), any(Date.class));
+    }
+
+    @Test
+    void refundPushIsNotTrustedWhileWechatStillShowsPaid() {
+        when(mapper.selectByRegistrationNo(REG_NO)).thenReturn(row(1, 1));
+        when(xpay.queryOrder("openid-1", REG_NO, 1)).thenReturn(appleRemote(4));
+        assertFalse(service.handleXpayPush(refundPush()));
+        verify(registrations, never()).applyXpayChannelRefund(anyString());
+    }
+
+    @Test
+    void refundedAmountComesFromLeftFeeWhenThePaymentOrderHasNoRefundFee() {
+        JSONObject full = remote(5, 3990, 3990, "wx1").getJSONObject("order");
+        full.put("refund_fee", 0);
+        full.put("left_fee", 0);
+        assertEquals(3990, AppleXpay.refundedFen(full, 3990));
+        full.put("left_fee", 1000);
+        assertEquals(2990, AppleXpay.refundedFen(full, 3990));
+        full.put("left_fee", 3990);
+        assertEquals(-1, AppleXpay.refundedFen(full, 3990), "一分没退不能当成已退");
+        full.remove("left_fee");
+        assertEquals(-1, AppleXpay.refundedFen(full, 3990));
+        full.put("order_type", 7);
+        assertEquals(3990, AppleXpay.refundedFen(full, 3990), "Apple 单只整单退");
+    }
+
+    @Test
+    void playerRefundIsRefusedForKnownAppleOrderWithoutAskingWechat() {
+        when(mapper.selectByRegistrationId(REG_ID)).thenReturn(row(1, 1));
+        apple(true);
+        SelfPlayXpayException e = assertThrows(SelfPlayXpayException.class,
+                () -> service.requirePlayerRefundAllowed(MEMBER, REG_ID));
+        assertEquals("APPLE_REFUND", e.getCode());
+        assertEquals(AppleXpay.REFUND_TEXT, e.getMessage());
+        assertEquals(e.getMessage(), com.chengyinhub.common.utils.UserSafeMessage.of(e.getMessage()), "不会被掩码成通用句");
+        verify(xpay, never()).queryOrder(anyString(), anyString(), anyInt());
+    }
+
+    @Test
+    void playerRefundOfUnmarkedOrderAsksWechatWhoWasPaid() {
+        when(mapper.selectByRegistrationId(REG_ID)).thenReturn(row(1, 1));
+        when(xpay.queryOrder("openid-1", REG_NO, 1)).thenReturn(remote(4, 3990, 3990, "wx1"));
+        service.requirePlayerRefundAllowed(MEMBER, REG_ID); // 安卓微信支付：照常往下走
+        verify(mapper, never()).markApplePaid(anyLong());
+        when(xpay.queryOrder("openid-1", REG_NO, 1)).thenReturn(appleRemote(4));
+        assertEquals("APPLE_REFUND", assertThrows(SelfPlayXpayException.class,
+                () -> service.requirePlayerRefundAllowed(MEMBER, REG_ID)).getCode());
+        verify(mapper).markApplePaid(7L);
+    }
+
+    @Test
+    void playerRefundWaitsWhenThePayeeCannotBeConfirmed() {
+        when(mapper.selectByRegistrationId(REG_ID)).thenReturn(row(1, 1));
+        when(xpay.queryOrder("openid-1", REG_NO, 1)).thenThrow(new IllegalStateException("net"));
+        assertEquals("REFUND_PAYEE_UNCONFIRMED", assertThrows(SelfPlayXpayException.class,
+                () -> service.requirePlayerRefundAllowed(MEMBER, REG_ID)).getCode());
+    }
+
+    @Test
+    void refundPrecheckLeavesJsapiForeignAndUnpaidOrdersToTheExistingChecks() {
+        service.requirePlayerRefundAllowed(MEMBER, 1L);
+        when(mapper.selectByRegistrationId(REG_ID)).thenReturn(row(1, 1));
+        service.requirePlayerRefundAllowed(999L, REG_ID);
+        when(mapper.selectByRegistrationId(REG_ID)).thenReturn(row(0, 0));
+        service.requirePlayerRefundAllowed(MEMBER, REG_ID);
+        verify(xpay, never()).queryOrder(anyString(), anyString(), anyInt());
+    }
+
+    @Test
+    void platformSideRefundAndPayoutAreRefusedForAppleOrder() {
+        when(mapper.selectByRegistrationId(REG_ID)).thenReturn(row(1, 1));
+        apple(true);
+        assertEquals(AppleXpay.OPERATOR_TEXT, assertThrows(SelfPlayXpayException.class,
+                () -> service.requireRefundableByPlatform(REG_ID)).getMessage());
+        assertEquals(SelfPlayXpayService.RefundOutcome.REJECTED,
+                service.submitRefundForPayout(REG_ID, new BigDecimal("39.90")));
+        verify(mapper, never()).markRefundRequested(anyLong(), anyString());
+        verify(xpay, never()).refundOrder(anyString(), anyString(), anyString(), anyLong(), anyLong(), anyString(), anyInt());
+        service.requireRefundableByPlatform(1L); // 普通微信支付的报名不受影响
+    }
+
+    @Test
+    void applePaidAfterCloseIsNeverAutoRefundedTellsThePlayerOnceAndIsOnlyPolled() {
+        com.chengyinhub.business.service.IImService im = mock(com.chengyinhub.business.service.IImService.class);
+        @SuppressWarnings("unchecked")
+        org.springframework.beans.factory.ObjectProvider<com.chengyinhub.business.service.IImService> provider =
+                mock(org.springframework.beans.factory.ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(im);
+        ReflectionTestUtils.setField(service, "imServiceProvider", provider);
+        when(xpay.queryOrder("openid-1", REG_NO, 1)).thenReturn(appleRemote(2));
+        when(registrations.completeXpayPayment(REG_NO, "wx1", 3990L)).thenReturn("CLOSED");
+        when(mapper.markPaidOrphan(eq(7L), eq("wx1"), any(Date.class))).thenReturn(1, 0);
+        assertTrue(service.confirmInternal(row(0, 0), true));
+        assertTrue(service.confirmInternal(row(0, 0), true)); // 并发输家不重复通知
+        verify(im).sendSystem(eq(MEMBER), any(), anyString(), org.mockito.ArgumentMatchers.contains("App Store"));
+        apple(true);
+        service.reconcileOne(row(4, 0));
+        verify(xpay, never()).refundOrder(anyString(), anyString(), anyString(), anyLong(), anyLong(), anyString(), anyInt());
+        verify(mapper, never()).markRefunded(anyLong(), any(Date.class));
+        when(xpay.queryOrder("openid-1", REG_NO, 1)).thenReturn(appleRemote(5));
+        service.reconcileOne(row(4, 0));
+        verify(mapper).markRefunded(eq(7L), any(Date.class));
+    }
+
+    // ---- Apple 退款问询 ----
+
+    private com.chengyinhub.business.mapper.RegistrationSeatInvitationMapper seats;
+    private com.chengyinhub.business.service.ITopicRouteRuntimeService runtime;
+
+    private JSONObject query(String ref) {
+        JSONObject event = new JSONObject();
+        event.put("Event", AppleXpay.REFUND_QUERY_EVENT);
+        event.put("pay_order_id", ref);
+        event.put("order_time", String.valueOf(System.currentTimeMillis() / 1000 - 3600));
+        return event;
+    }
+
+    private CmsRegistration askable(int state, Date paidAt) {
+        seats = mock(com.chengyinhub.business.mapper.RegistrationSeatInvitationMapper.class);
+        runtime = mock(com.chengyinhub.business.service.ITopicRouteRuntimeService.class);
+        ReflectionTestUtils.setField(service, "seatInvitations", seats);
+        ReflectionTestUtils.setField(service, "routeRuntime", runtime);
+        Map<String, Object> r = row(state, 1);
+        r.put("paid_time", paidAt);
+        when(mapper.selectByRegistrationNo(REG_NO)).thenReturn(r);
+        CmsRegistration reg = paidRegistration();
+        reg.setPaymentTime(paidAt);
+        when(registrations.selectCmsRegistrationById(REG_ID)).thenReturn(reg);
+        return reg;
+    }
+
+    private static Date daysAgo(int days) { return new Date(System.currentTimeMillis() - days * 86_400_000L); }
+
+    @Test
+    void refundQueryIsAnsweredFromStartedAndSevenDayFactsWithoutAnyRemoteCall() {
+        askable(1, daysAgo(2));
+        Map<String, Object> yes = service.answerIosRefundQuery(query(REG_NO));
+        assertEquals(0, yes.get("result_code"));
+        assertEquals("用户购买后未开始使用，在购买后 7 天内，建议退款", yes.get("evidence"));
+
+        askable(1, daysAgo(8));
+        Map<String, Object> late = service.answerIosRefundQuery(query(REG_NO));
+        assertEquals(1, late.get("result_code"));
+        assertEquals("用户购买后未开始使用，已超过购买后 7 天，不建议退款", late.get("evidence"));
+
+        askable(1, daysAgo(2));
+        when(runtime.playedSince(eq(MEMBER), eq(500L), any())).thenReturn(true);
+        Map<String, Object> played = service.answerIosRefundQuery(query(REG_NO));
+        assertEquals(1, played.get("result_code"));
+        assertEquals("用户购买后已开始使用，在购买后 7 天内，不建议退款", played.get("evidence"));
+        verify(xpay, never()).queryOrder(anyString(), anyString(), anyInt());
+        verify(mapper, org.mockito.Mockito.times(3)).markApplePaid(7L);
+    }
+
+    @Test
+    void refundQueryUsesTheSameStartedRuleAndFrozenDeadlineAsTheRefundButton() {
+        CmsRegistration reg = askable(1, daysAgo(2));
+        reg.setRefundPolicyCode(com.chengyinhub.common.constant.RefundPolicyCode.PURCHASE_7D_UNSTARTED);
+        reg.setRefundDeadline(new Date(System.currentTimeMillis() + 86_400_000L));
+        when(seats.hasOrderStarted(REG_ID)).thenReturn(false);
+        assertEquals(0, service.answerIosRefundQuery(query(REG_NO)).get("result_code"));
+        when(seats.hasOrderStarted(REG_ID)).thenReturn(true); // 同行人开始也算
+        assertEquals(1, service.answerIosRefundQuery(query(REG_NO)).get("result_code"));
+        when(seats.hasOrderStarted(REG_ID)).thenReturn(false);
+        reg.setRefundDeadline(daysAgo(1));
+        assertEquals(1, service.answerIosRefundQuery(query(REG_NO)).get("result_code"));
+        reg.setRefundDeadline(new Date(System.currentTimeMillis() + 86_400_000L));
+        reg.setVerificationStatus(1);
+        assertEquals(1, service.answerIosRefundQuery(query(REG_NO)).get("result_code"));
+    }
+
+    @Test
+    void refundQueryAdvisesRefundWhenTheOrderNeverGaveAnEntitlement() {
+        askable(4, daysAgo(30));
+        assertEquals(0, service.answerIosRefundQuery(query(REG_NO)).get("result_code"));
+    }
+
+    @Test
+    void refundQueryFindsTheOrderByWechatNumberAndFallsBackToTheAskedOrderTime() {
+        askable(1, null);
+        Map<String, Object> r = row(1, 1);
+        when(mapper.selectByWxOrderId("wx1")).thenReturn(r);
+        assertEquals(0, service.answerIosRefundQuery(query("wx1")).get("result_code"));
+    }
+
+    @Test
+    void refundQueryStaysSilentWhenOrderOrFactsAreUnknown() {
+        askable(1, null);
+        when(mapper.selectByWxOrderId(anyString())).thenReturn(null);
+        assertEquals(null, service.answerIosRefundQuery(query("T-UNKNOWN")));
+        assertEquals(null, service.answerIosRefundQuery(query("")));
+        assertEquals(null, service.answerIosRefundQuery(query("PPO2026111300000000000000000000")));
+        JSONObject noTime = query(REG_NO);
+        noTime.put("order_time", "not-a-number");
+        assertEquals(null, service.answerIosRefundQuery(noTime));
+        ReflectionTestUtils.setField(service, "routeRuntime", null);
+        assertEquals(null, service.answerIosRefundQuery(query(REG_NO)));
+    }
 }

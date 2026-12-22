@@ -47,22 +47,35 @@ function signIntent(app, wxApi, registrationId, cb) {
   });
 }
 
-/** 让服务端向微信回查并开通;尽力而为,cb(paid:boolean)。 */
+// 错误码见微信文档 wx.requestVirtualPayment;iOS 条件见虚拟支付 1.4。
+var RETRY = '操作过快，请稍后再试', EXPIRED = '订单已失效，请重新购买';
+var REASONS = { 15002: EXPIRED, 15012: EXPIRED, 15007: '登录已过期，请重试', 15003: RETRY, 15020: RETRY, 15021: RETRY };
+var IOS_REASON = 'iPhone 需 iOS 15、微信 8.0.68 以上，并使用中国大陆 App Store 账号';
+
+/** 没付成的原因;其余 -150xx 是商户侧配置问题。 */
+function failReason(e, wxApi) {
+  var code = -Number(e && e.errCode);
+  if (REASONS[code]) return REASONS[code];
+  if (code > 15000 && code < 15100) return '暂时无法收款，请联系客服';
+  return clientPlatform(wxApi) === 'ios' ? IOS_REASON : '支付未完成，请稍后再试';
+}
+
+/** 让服务端向微信回查并开通;尽力而为,cb(paid:boolean, answered:boolean)。answered=服务端答了订单状态,false=没问到。 */
 function confirm(app, registrationId, cb) {
-  if (!registrationId) { cb(false); return; }
+  if (!registrationId) { cb(false, false); return; }
   app.sendRequest({
     url: '/api/registration/xpay/confirm',
     method: 'POST',
     data: { id: registrationId },
     hideLoading: true,
     autoErrorToast: false,
-    success: function (res) { cb(ok200(res) && isPaid(res.data)); },
-    fail: function () { cb(false); }
+    success: function (res) { cb(ok200(res) && isPaid(res.data), ok200(res) && !!res.data); },
+    fail: function () { cb(false, false); }
   });
 }
 
 /**
- * 拉起虚拟支付。cb({ ok, cancelled, errMsg })。
+ * 拉起虚拟支付。cb({ ok, cancelled, unpaid, errMsg })。unpaid=服务端答了仍未付,页面直接显示 errMsg;没问到不带,按结果未确认处理。
  * 非取消的失败也先回查一次:SDK 失败不等于没扣款,服务端已付则按成功处理。
  */
 function pay(app, wxApi, orderData, cb) {
@@ -77,9 +90,9 @@ function pay(app, wxApi, orderData, cb) {
     fail: function (e) {
       var cancelled = !!(e && (Number(e.errCode) === -2 || /cancel/i.test(String(e.errMsg || ''))));
       if (cancelled) { cb({ ok: false, cancelled: true, errMsg: e && e.errMsg }); return; }
-      confirm(app, orderData.registrationId || orderData.id, function (paid) {
+      confirm(app, orderData.registrationId || orderData.id, function (paid, answered) {
         if (paid) cb({ ok: true });
-        else cb({ ok: false, errMsg: '支付未完成，请稍后在订单中查看' });
+        else cb({ ok: false, unpaid: answered === true, errMsg: failReason(e, wxApi) });
       });
     }
   });
@@ -109,6 +122,7 @@ module.exports = {
   needsSigning: needsSigning,
   signIntent: signIntent,
   confirm: confirm,
+  failReason: failReason,
   pay: pay,
   verify: verify
 };

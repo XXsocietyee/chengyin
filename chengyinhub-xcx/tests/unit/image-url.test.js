@@ -210,7 +210,7 @@ test('binderror:缩略图出错该图退回原签名图,只换一次,原图再�
     fireError(page, SIGNED)
     fireError(page, SIGNED)
     assert.equal(page.calls, 1, '只换一次,不循环')
-    assert.equal(imageUrl.breakerTripped(), false)
+    assert.equal(imageUrl.wxsContext().off, false)
 
     // 别的页面拿着旧 ctx 出错同一文件:换成新 ctx,但不重复计数
     const stale = fakePage({ base: 'http://127.0.0.1:18080', dpr: 2, off: false, skip: {} })
@@ -225,7 +225,7 @@ test('binderror:缩略图出错该图退回原签名图,只换一次,原图再�
     const plain = fakePage(null)
     fireError(plain, SIGNED)
     assert.equal(plain.calls, 0)
-    assert.equal(imageUrl.breakerTripped(), false)
+    assert.equal(imageUrl.wxsContext().off, false)
   })
 })
 
@@ -237,10 +237,10 @@ test('熔断:本会话累计 BREAKER_LIMIT 个文件缩略图出错后不再改�
     const files = ['1', '2', '3', '4'].map(signedOf)
     fireError(page, files[0])
     fireError(page, files[1])
-    assert.equal(imageUrl.breakerTripped(), false)
+    assert.equal(imageUrl.wxsContext().off, false)
     assert.ok(wxs.fit(files[3], page.data.imgCtx, 'hero', true).includes('/api/common/img/'), '未到阈值照常改写')
     fireError(page, files[2])
-    assert.equal(imageUrl.breakerTripped(), true)
+    assert.equal(imageUrl.wxsContext().off, true)
     assert.equal(page.data.imgCtx.off, true)
     for (const f of files) assert.equal(wxs.fit(f, page.data.imgCtx, 'hero', true), f, '熔断后模板全部用原图')
     assert.equal(imageUrl.sized(files[3], 'card', { webp: true }), files[3], '熔断后 JS 侧也不改写')

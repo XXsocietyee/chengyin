@@ -170,11 +170,9 @@ function wxsContext() {
   return { base: apiBase(), dpr: pixelRatio(), off: tripped, skip: Object.assign({}, failed) }
 }
 
-function breakerTripped() { return tripped }
-
 function resetForTest() { cachedDpr = 0; appBase = ''; failed = {}; failCount = 0; tripped = false }
 
 module.exports = {
-  sized, renditionWidth, wxsContext, onImgRenditionError, breakerTripped,
+  sized, renditionWidth, wxsContext, onImgRenditionError,
   SLOTS, WIDTHS, BREAKER_LIMIT, DEFAULT_API_BASE, resetForTest
 }

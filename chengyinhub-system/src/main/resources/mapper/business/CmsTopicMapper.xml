@@ -796,7 +796,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                     or city_code like concat('%', #{name}, '%'))
             </if>
             <if test="categoryIds != null"> and FIND_IN_SET(#{categoryIds}, category_ids) &gt; 0</if>
-            <if test="cityKeyword != null and cityKeyword != ''"> and address_name like concat('%', #{cityKeyword}, '%')</if>
+            <!-- 已知城市按城市编码认,「北京」不再命中上海的北京西路;没标编码的老主题和其它关键字仍看地址 -->
+            <if test="cityKeyword != null and cityKeyword != ''">
+                and (<choose><when test="cityCodePrefixes != null and cityCodePrefixes.size() > 0">left(city_code, 4) in
+                    <foreach collection="cityCodePrefixes" item="prefix" open="(" separator="," close=")">#{prefix}</foreach>
+                    or (city_code is null or city_code = '') and </when></choose>address_name like concat('%', #{cityKeyword}, '%'))
+            </if>
             <if test="productType != null"> and product_type = #{productType}</if>
             <if test="selfPlay != null"> and self_play = #{selfPlay}</if>
             <if test="isRecommend != null"> and is_recommend = #{isRecommend}</if>

@@ -24,7 +24,8 @@ function pickCandidate(rows, currentTopicId, completedIds, now) {
   const list = (rows || []).filter((item) => item && item.id != null)
   const current = list.find((item) => String(item.id) === String(currentTopicId))
   if (!current || !current.cityCode) return null
-  const candidate = list.find((item) => item !== current && String(item.cityCode) === String(current.cityCode)
+  const city = String(current.cityCode).slice(0, 4) // 编码可能标到区,前 4 位是城市(与服务端按城市找同口径)
+  const candidate = list.find((item) => item !== current && String(item.cityCode || '').slice(0, 4) === city
     && !(completedIds && completedIds[String(item.id)])
     && !isCarol(item.id) // 圣诞颂歌是档期活动
     && priceFrom(item) > 0 && stillOpen(item, at))
@@ -42,6 +43,8 @@ function pickCandidate(rows, currentTopicId, completedIds, now) {
 /** 通行证:在售、本人未持有、月卡(没有就年卡)可付才给。 */
 function passOffer(overview) {
   if (!overview || overview.enabled !== true || (overview.holding && overview.holding.active === true)) return null
+  const xpay = (overview.channels || {}).xpay // 与开通页 channelState 同口径:收不了款就不推
+  if (!xpay || xpay.supported === false || xpay.available !== true) return null
   const plans = (Array.isArray(overview.plans) ? overview.plans : []).filter((p) => p && p.xpayReady !== false && p.title && p.priceFen > 0 && p.validDays > 0)
   const plan = plans.find((p) => p.planCode === 'MONTH') || plans.find((p) => p.planCode === 'YEAR')
   return plan ? { kind: 'pass', id: plan.planCode, title: '通行证' + plan.title, meta: plan.validDays + ' 天', priceText: moneyFormat.yuan(plan.priceFen / 100) } : null

@@ -197,7 +197,7 @@ test('L10-129:页面直接用 require-login 与 app.requireLogin 共用一个登
 test('L10-136:退出/换号清位置、城市与推荐标记;推荐两次认领失败作废;发布意图 14 天后清掉', () => {
   const app = read('app.js');
   const onClear = app.slice(app.indexOf('onClear: function (identity) {'), app.indexOf('return this._session;'));
-  assert.match(onClear, /\['cy_last_location', 'home_city_last', referral\.STORAGE_KEY\]\.forEach/);
+  assert.match(onClear, /\['cy_last_location', 'home_city_last', 'home_city_picked', referral\.STORAGE_KEY\]\.forEach/);
   // 推荐:两次失败后作废
   const store = {};
   global.wx = { getStorageSync: (k) => store[k] || '', setStorageSync: (k, v) => { store[k] = v; }, removeStorageSync: (k) => { delete store[k]; } };

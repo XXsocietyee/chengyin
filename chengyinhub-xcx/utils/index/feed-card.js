@@ -1,4 +1,5 @@
 const { priceFrom } = require('../topic-price.js');
+const { cityOf } = require('../route-city.js');
 
 function decorateFeedCards(list, normalizeImage) {
   if (!Array.isArray(list)) return list;
@@ -35,6 +36,7 @@ function decorateFeedCards(list, normalizeImage) {
       feedTypeLabel: feedTypeLabel,
       feedTags: feedTags,
       priceFrom: priceFrom(item),
+      routeCity: cityOf(item),
     });
   });
 }

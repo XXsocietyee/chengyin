@@ -46,6 +46,13 @@ public interface MarketingProductOrderMapper {
 
     int insertFrozenLine(MarketingProductOrderLine line);
 
+    /** 同一多人票付了两次:后付那张、还没退的报名 id。registrationId 非空时只复核这一张。 */
+    List<Long> selectDuplicatePaidRegistrations(@Param("paidSince") Date paidSince,
+                                                @Param("registrationId") Long registrationId);
+
+    /** 本单是不是「另一张先付成之后又付的那一张」;keptValid = 还要求先付的那张仍有效。 */
+    Boolean isDuplicatePayment(@Param("orderNo") String orderNo, @Param("keptValid") boolean keptValid);
+
     int markGrantState(@Param("id") Long id,
                        @Param("state") Integer state,
                        @Param("updateTime") Date updateTime);

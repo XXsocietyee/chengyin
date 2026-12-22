@@ -1547,6 +1547,7 @@ public class ApiTopicController extends BaseController {
             return error("上架失败，主题状态已变化，请刷新后重试");
         }
         int rows = cmsTopicService.casUserStatus(fCid, fExpected, 0);
+        if (rows > 0) teamGroupService.notifyRouteDelisted(fCid);
         return rows > 0 ? success("下架成功") : error("下架失败，主题状态已变化，请刷新后重试");
     }
 
@@ -2728,6 +2729,7 @@ public class ApiTopicController extends BaseController {
         try {
             cmsTopic.setCategoryIds(com.chengyinhub.business.service.DiscoveryFilterContract.categoryId(category_id));
             cmsTopic.setCityKeyword(com.chengyinhub.business.service.DiscoveryFilterContract.cityKeyword(city_keyword));
+            cmsTopic.setCityCodePrefixes(PublicTopicListVO.cityCodePrefixes(cmsTopic.getCityKeyword()));
             cmsTopic.setProductType(com.chengyinhub.business.service.DiscoveryFilterContract.productType(product_type));
         } catch (ServiceException e) {
             return new AjaxResult(e.getCode(), e.getMessage());

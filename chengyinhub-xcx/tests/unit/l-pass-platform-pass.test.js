@@ -64,9 +64,20 @@ test('按钮写服务端金额(OR-047 定稿):未持有「开通通行证 ¥39�
 });
 
 test('购买前须知:可玩主题 / 有效期取服务端,适用范围与退款规则取 terms,缺项不出', () => {
-  const v = pp.passView(Object.assign({}, ov, { terms: { seat: '仅限本人席位', refund: '开通后 7 天内可申请退款' } }), '', 'ios', true);
+  const v = pp.passView(Object.assign({}, ov, { terms: { seat: '仅限本人席位', refund: '开通后 7 天内可申请退款' } }), '', 'android', true);
   assert.deepEqual(v.facts.map((f) => [f.k, f.v]), [['可玩主题', '12 个主题'], ['适用范围', '仅限本人席位'], ['有效期', '30 天'], ['续费', '不自动续费'], ['退款规则', '开通后 7 天内可申请退款']]);
   assert.deepEqual(pp.passView(Object.assign({}, ov, { libraryCount: null }), '', 'ios', true).facts.map((f) => f.k), ['有效期', '续费', '退款规则'], 'OR-024:续费与退款两条固定出');
+});
+
+test('iPhone 由 Apple 收款:退款规则写由 Apple 处理,不出平台的退款承诺;安卓照旧', () => {
+  const withTerms = Object.assign({}, ov, { terms: ['不自动续费', '退款为整单退款，领取过主题需人工审核'] });
+  const refund = (platform) => pp.passView(withTerms, '', platform, true).facts.filter((f) => f.k === '退款规则').map((f) => f.v);
+  assert.deepEqual(refund('ios'), ['退款由 Apple 处理']);
+  assert.equal(pp.passView(withTerms, '', 'ios', true).agreeText, '已阅读并同意购买须知：不自动续费、退款由 Apple 处理');
+  assert.equal(pp.passView(withTerms, '', 'ios', true).payLabel, '支付 ¥39');
+  assert.equal(pp.passView(withTerms, '', 'android', true).payLabel, '微信支付 ¥39');
+  assert.match(fs.readFileSync(path.join(ROOT, 'subpackageMember/market/membership/index.wxml'), 'utf8'), /view\.buyLabel : view\.payLabel\}\}/);
+  assert.deepEqual(refund('android'), ['退款为整单退款，领取过主题需人工审核']);
 });
 
 test('数量未知不写 0;没有在售套餐按钮不可点', () => {
@@ -221,6 +232,13 @@ test('用户取消:不回查不报错,订单号带回', async () => {
   script.wx.requestVirtualPayment = (p) => p.fail({ errCode: -2, errMsg: 'cancel' });
   const r = await pp.purchase(fakeDeps(script).deps, 'MONTH', 'XPAY');
   assert.deepEqual(r, { state: 'cancelled', orderNo: 'PPO2' });
+});
+
+test('没付成:回查仍未付时带回原因,页面直接显示', async () => {
+  const script = xpayScript();
+  script.wx.requestVirtualPayment = (p) => p.fail({ errCode: -15020, errMsg: 'x' });
+  const r = await pp.purchase(fakeDeps(script).deps, 'MONTH', 'XPAY');
+  assert.deepEqual(r, { state: 'failed', orderNo: 'PPO2', message: '操作过快，请稍后再试' });
 });
 
 test('回到订单:已付直接返回已开通,不再支付', async () => {

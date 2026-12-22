@@ -147,6 +147,20 @@ public class PublicTopicListVO {
         return null;
     }
 
+    /** 城市名(可带「市」)→ 该城市全部编码的 4 位前缀；不是已知城市名返回空表，由调用方退回按地址匹配。 */
+    public static java.util.List<String> cityCodePrefixes(String cityName) {
+        String name = trimToNull(cityName);
+        if (name == null) return java.util.Collections.emptyList();
+        String city = name.endsWith("市") ? name.substring(0, name.length() - 1) : name;
+        return CITY_CODE_NAMES.entrySet().stream()
+                .filter(entry -> entry.getValue().equals(city))
+                // 省级编码(直辖市)还要带上下辖县 xx02xx,与 resolveCityName 按前两位认直辖市一致
+                .flatMap(entry -> entry.getKey().endsWith("0000")
+                        ? java.util.stream.Stream.of(entry.getKey().substring(0, 4), entry.getKey().substring(0, 2) + "02")
+                        : java.util.stream.Stream.of(entry.getKey().substring(0, 4)))
+                .distinct().sorted().collect(java.util.stream.Collectors.toList());
+    }
+
     /**
      * 首页发现档位(light / movie / hardcore)与难度(easy / medium / hard)推导。
      * 返回 [tier, difficulty]；若主题无任何显式或结构化信号则返回 [null, null]。

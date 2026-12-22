@@ -164,7 +164,9 @@ function isCurrentLocationRequest(page, scope) {
 const homeCity = require('../../utils/index/home-city-location.js');
 const homeCityLists = require('../../utils/index/home-city-lists.js');
 const { priceFrom } = require('../../utils/topic-price.js');
+const { cityOf, otherCity, withCity } = require('../../utils/route-city.js');
 const { decimalText } = require('../../utils/money-format.js');
+const LOCATION_TIMEOUT_MS = 10000;
 const COUNTDOWN_INTERVAL_MS = 60000; // 即将上线倒计时每分钟刷新一次
 /** D-72:没有历史定位/识别失败时的统一收口 —— 有玩家自己的城市就用，没有就露选择器，不再冒充上海。 */
 function applyCityFallback(page) {
@@ -173,12 +175,18 @@ function applyCityFallback(page) {
   else page.setData({ city: '', cityManual: true });
   page._loadCityLists();
 }
+// 主动定位没成:城市留着,换成可手选的下拉
+function offerCityPicker(page) {
+  const city = page.data.city;
+  if (city) page.setData({ cityPicker: true, cityPickerIndex: homeCity.CITY_OPTIONS.indexOf(city) });
+  else applyCityFallback(page);
+}
 function showHomeCityLocationError(page, scope, kind) {
   hideLocationLoading(page, scope);
   if (!isCurrentLocationRequest(page, scope)) return;
   endHomeLocationRequest(page, scope);
   // V-01:自动定位失败不提示,保留上次城市;只有主动点定位才提示。
-  if (scope.userInitiated) cyToast(homeCity.message(kind));
+  if (scope.userInitiated) { offerCityPicker(page); cyToast(homeCity.message(kind)); }
   else if (!page.data.city) applyCityFallback(page);
 }
 
@@ -212,6 +220,7 @@ const shortPlace = (raw) => String(raw || '').split('·').pop().replace(/[（(].
 const HOME_FEED_PAGE_SIZE = 20;
 const HOME_SNAP_DELAY_MS = 1500; // 业主 2026-12-08:滑动停下约 1.5 秒后再贴
 const HOME_MOTION_TIMERS = [
+  '_locationSlowTimer',
   '_pm_recommendedTopicListTimer',
   '_pm_nearbyActivityListTimer',
   '_pm_upcomingActivityListTimer',
@@ -986,7 +995,7 @@ Page({
   // 首页定位仅用于确定城市，不把精确坐标用于排序
   _loadCityLists(force) {
     const key = homeCityLists.cityForLists(this.data.city).key;
-    if (!force && this._cityListsKey === key) return;
+    if (!force && this._cityListsKey === key) { if ((this.data.recommendedTopicList || []).length) this._buildRecoHero(); return; } // 卡上的城市名要跟着换
     this._cityListsKey = key;
     this.getListData('recommendedTopicList', '/api/topic/list', homeCityLists.recommendedParams(this.data.city), homeCityLists.rankCityThemes);
     // 业主 2026-12-09:「附近活动」= 所在城市的主题
@@ -1028,7 +1037,9 @@ Page({
       });
       return;
     }
+    const ownCity = this.data.city;
     const cards = items.map(function (item) {
+      const routeCity = cityOf(item);
       const productType = Number(item.productType);
       const typeTag = productType === 1 ? '城市定向' : (productType === 2 ? '自由探索' : '');
       const rawTags = (item.sysCategoryList || [])
@@ -1049,7 +1060,7 @@ Page({
         clubAvatar: item.clubAvatar || item.merchantAvatar || item.cover,
         statusLabel: '',
         betaFlag: item.betaFlag == 1 ? 1 : 0,
-        metaLine: [metaParts.join(' · ') || shortPlace(item.addressName), price > 0 ? '¥' + decimalText(price) + ' 起' : ''].filter(Boolean).join(' · '),
+        metaLine: [metaParts.length ? [otherCity(routeCity, ownCity)].concat(metaParts).filter(Boolean).join(' · ') : withCity(routeCity, ownCity, shortPlace(item.addressName)), price > 0 ? '¥' + decimalText(price) + ' 起' : ''].filter(Boolean).join(' · '),
       };
     });
     this.setData({
@@ -1792,8 +1803,8 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
     const that = this;
     this.setData({ city: this.data.city || homeCity.readLastCity(), cityManual: false, cityPicker: false });
     this._loadCityLists();
-    // Round5 #7:记过「暂不定位」就到此为止,等用户点城市再问
-    if (!scope.userInitiated && homeCity.readLocationDeclined()) {
+    // Round5 #7:记过「暂不定位」就到此为止,等用户点城市再问;手动选过城市也不再自动定位盖掉
+    if (!scope.userInitiated && (homeCity.readLocationDeclined() || homeCity.readCityPicked())) {
       endHomeLocationRequest(this, scope);
       if (!this.data.city) applyCityFallback(this);
       return;
@@ -1810,7 +1821,11 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
         if (!res || Number(res.code) !== 200) { showHomeCityLocationError(that, scope, 'consent'); return; }
         const previous = res.data;
         if (previous && previous.docType === 'privacy_policy' && previous.scene === 'home_city_location'
-            && previous.eventType === 'REVOKE') { endHomeLocationRequest(that, scope); return; }
+            && previous.eventType === 'REVOKE' && !scope.userInitiated) {   // 撤回过:不自动定位,自己点城市时重新问
+          endHomeLocationRequest(that, scope);
+          if (!that.data.city) applyCityFallback(that);
+          return;
+        }
         if (isHomeCityAgreement(res.data)) {
           scope.consentRequestId = res.data.requestId;
           that.executeHomeCityLocation(scope);
@@ -1845,7 +1860,7 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
     if (this.data.locationPrompt) this.setData({ locationPrompt: null });
     if (!scope || !isCurrentLocationRequest(this, scope)) return;
     homeCity.saveLocationDeclined(!confirm);
-    if (!confirm) { endHomeLocationRequest(this, scope); if (!this.data.city) applyCityFallback(this); return; }
+    if (!confirm) { endHomeLocationRequest(this, scope); if (scope.userInitiated || !this.data.city) offerCityPicker(this); return; }
     this.recordHomeCityConsent(scope);
   },
 
@@ -1866,6 +1881,7 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
     }).catch(() => {
       if (!isCurrentLocationRequest(that, scope)) return;
       endHomeLocationRequest(that, scope);
+      if (!that.data.city) applyCityFallback(that);
       cyToast('定位同意记录未保存，请重试');
     });
   },
@@ -1877,9 +1893,16 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
     const that = this;
     cyLoading.show('确定城市中...');
     this._locationLoadingEpoch = scope.epoch;
+    // 系统定位可能一直不回:到点收起遮罩、露出选城;迟到的结果照常处理
+    clearTimeout(this._locationSlowTimer);
+    this._locationSlowTimer = setTimeout(() => {
+      hideLocationLoading(that, scope);
+      if (isCurrentLocationRequest(that, scope) && !that.data.city) applyCityFallback(that);
+    }, LOCATION_TIMEOUT_MS);
     wx.getLocation({
       type: 'gcj02',
       success(res) {
+        clearTimeout(that._locationSlowTimer);
         hideLocationLoading(that, scope);
         if (!isCurrentLocationRequest(that, scope)) return;
         const latitude = res && res.latitude;
@@ -1891,6 +1914,7 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
         that.reverseGeocode(latitude, longitude, scope);
       },
       fail(err) {
+        clearTimeout(that._locationSlowTimer);
         const msg = String((err && err.errMsg) || '');
         if (/auth deny|authorize|permission|system permission|location service|频繁/i.test(msg)) offerLocationSettings(that, scope);
         else showHomeCityLocationError(that, scope, 'device');
@@ -1911,7 +1935,7 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
         if (!isCurrentLocationRequest(that, scope)) return;
         const data = res && Number(res.code) === 200 && res.data;
         const city = data && data.city;
-        if (typeof city === 'string' && city.trim()) { endHomeLocationRequest(that, scope); that._homeCityResolved = true; that.setData({ city: city.trim(), cityManual: false }); homeCity.saveLastCity(city.trim()); that._loadCityLists(); return; }
+        if (typeof city === 'string' && city.trim()) { endHomeLocationRequest(that, scope); that._homeCityResolved = true; that.setData({ city: city.trim(), cityManual: false }); homeCity.saveLastCity(city.trim()); homeCity.saveCityPicked(false); that._loadCityLists(); return; }
         if (data && data.manualInputRequired) { offerManualCity(that, scope, data.reason); return; }
         showHomeCityLocationError(that, scope, 'empty');
       },
@@ -1929,6 +1953,7 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
     this._locationEpoch = (this._locationEpoch || 0) + 1;
     this._locationRequestInFlight = false;
     this._resumeHomeLocation = false;
+    clearTimeout(this._locationSlowTimer);
     this._locationResumeOpts = null;
     if (this._locationLoadingEpoch != null) {
       this._locationLoadingEpoch = null;
@@ -1936,6 +1961,7 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
     }
     this.setData({ city: city, cityManual: false, cityPickerIndex: idx });
     homeCity.saveLastCity(city);
+    homeCity.saveCityPicked(true);
     this._loadCityLists();
   },
 
@@ -1958,7 +1984,7 @@ function offerManualCity(page, scope, reason) {
   hideLocationLoading(page, scope);
   if (!isCurrentLocationRequest(page, scope)) return;
   endHomeLocationRequest(page, scope);
-  if (!page.data.city) applyCityFallback(page);
+  if (scope.userInitiated || !page.data.city) offerCityPicker(page);
   if (scope.userInitiated) cyToast(reason === 'MAP_RATE_LIMITED' ? '定位请求较频繁，请手动选择城市' : '暂时无法自动识别城市，请手动选择');
 }
 
@@ -1968,6 +1994,7 @@ function offerLocationSettings(page, scope) {
   if (!isCurrentLocationRequest(page, scope)) return;
   endHomeLocationRequest(page, scope);
   if (!scope.userInitiated) { if (!page.data.city) applyCityFallback(page); return; }
+  offerCityPicker(page);
   if (page._locationSettingsOffered) { cyToast(homeCity.message('device')); return; }
   page._locationSettingsOffered = true;
   modal.show({
@@ -1980,7 +2007,7 @@ function offerLocationSettings(page, scope) {
       wx.openSetting({
         success(setting) {
           const granted = setting && setting.authSetting && setting.authSetting['scope.userLocation'];
-          if (granted && isCurrentLocationRequest(page, scope)) page.getHomeCityLocation();
+          if (granted && isCurrentLocationRequest(page, scope)) page.getHomeCityLocation({ userInitiated: true });
         }
       });
     }

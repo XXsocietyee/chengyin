@@ -52,6 +52,7 @@ const STATUS_TONE = {
 };
 const { createCheckoutWorkflow, hasCompletePaymentParams, isCompletedZeroAmountOrder } = require('../../../../utils/checkout/checkout-workflow.js');
 const xpayPay = require('../../../../utils/checkout/selfplay-xpay-pay.js');
+const { showAppleRefund } = require('../../../utils/apple-refund.js');
 const teamUp = require('../../../utils/team-up.js');
 const { createRegistrationPaymentVerifier } = require('../../../../utils/checkout/registration-payment-verifier.js');
 const { isRecordList } = require('../../../../utils/response-shape.js');
@@ -624,6 +625,7 @@ Component({
       if (!info.id || that.data.cancelling || that._cancelPromptOpen) return;
       // L09-019:已提交(或结果未知)的取消,在新订单数据回来前不再受理第二次,免得重复 cancel-refund
       if (that._cancelSubmittedId === String(info.id)) return;
+      if (info.appleRefund) { showAppleRefund(info.refundInfo.reason); return; }
       if (Number(info.paymentStatus) === 2 && !info.canRequestRefund) {
         toast(info.refundDisplayText || info.refundDeadlineDisplay || '当前订单不可自助退款');
         return;
@@ -790,7 +792,7 @@ Component({
         onPayFail: function (res) {
           cyLoading.hide();
           that.setData({ paying: false });
-          toast(payFailText(res)); // L09-016:不再把 SDK 原文抛给用户
+          toast(payFailText(res), { duration: 4000 }); // L09-016:不再把 SDK 原文抛给用户
         },
         onPayUnknown: function () {
           cyLoading.hide();

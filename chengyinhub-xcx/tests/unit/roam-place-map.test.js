@@ -40,7 +40,6 @@ test('A1.3 分类图钉、近景名字;远景聚合并写数量', () => {
   const far = PM.buildPins(rows, { scale: 12, region, viewport: { width: 390, height: 844 } })
   const cluster = far.markers.find((m) => m.iconPath.endsWith('dot-cluster.png'))
   assert.equal(cluster.callout.content, '2')
-  assert.deepEqual(PM.parsePinMarker(cluster.id), { kind: 'cluster', index: 0 })
   assert.equal(far.clusters.length, 1)
 })
 

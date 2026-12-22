@@ -22,6 +22,7 @@ const { resolveActualPaidAmount, isFreeOrder } = require('../../../../utils/orde
 const refundAmount = require('../../../utils/order-refund-amount.js')
 const { createCheckoutWorkflow, hasCompletePaymentParams, isCompletedZeroAmountOrder } = require('../../../../utils/checkout/checkout-workflow.js')
 const xpayPay = require('../../../../utils/checkout/selfplay-xpay-pay.js')
+const { showAppleRefund } = require('../../../utils/apple-refund.js')
 const { createRegistrationPaymentVerifier } = require('../../../../utils/checkout/registration-payment-verifier.js')
 
 // 6-12:退款确认弹窗的截止话术只读后端返回的 refundInfo(可退状态与截止点都由后端 RefundPolicy 判)。
@@ -363,6 +364,7 @@ Component({
       const tapStatus = Number(e.currentTarget.dataset.status || 0)
       const paid = tapStatus === 2 || Number(row.paymentStatus) === 2
       const status = paid ? 2 : tapStatus
+      if (row.appleRefund) { showAppleRefund(row.refundInfo.reason); return }
       if (paid && tapStatus !== 2 && !row.canRequestRefund) {
         toast(row.refundStateText || '当前订单不可自助退款')
         return
@@ -574,7 +576,7 @@ Component({
           cyLoading.hide()
           that._verifyingPayment = false
           that.setData({ isPaying: false })
-          toast(payFailText(res), { duration: 2000 })
+          toast(payFailText(res), { duration: 4000 })
         },
         onPayUnknown() {
           if (!current()) return

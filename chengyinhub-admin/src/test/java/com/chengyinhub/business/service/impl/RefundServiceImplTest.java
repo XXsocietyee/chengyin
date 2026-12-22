@@ -1022,4 +1022,41 @@ class RefundServiceImplTest {
         refund.setStatus(0);
         return refund;
     }
+
+    @Test
+    void applePaidTicketCanNeitherGetARefundRowNorAnApproval() {
+        RefundApplicationMapper refunds = mock(RefundApplicationMapper.class);
+        CmsRegistrationMapper registrations = mock(CmsRegistrationMapper.class);
+        RefundServiceImpl service = service(refunds, registrations, mock(SettlementDetailMapper.class));
+        com.chengyinhub.business.platformpass.SelfPlayXpayService xpay =
+                mock(com.chengyinhub.business.platformpass.SelfPlayXpayService.class);
+        doThrow(new com.chengyinhub.business.platformpass.SelfPlayXpayException("APPLE_REFUND", "由 Apple 收款"))
+                .when(xpay).requireRefundableByPlatform(11L);
+        ReflectionTestUtils.setField(service, "selfPlayXpay", xpay);
+        RefundApplication refund = new RefundApplication();
+        refund.setSourceType("registration");
+        refund.setSourceId(11L);
+        refund.setRefundAmount(new BigDecimal("29.00"));
+        assertEquals("由 Apple 收款", assertThrows(com.chengyinhub.common.exception.ServiceException.class,
+                () -> service.saveRefund(refund)).getMessage());
+        verify(refunds, never()).insertRefundApplication(any());
+
+        // 修复前就建好的待审单:批准同样拒绝,驳回照常可用由原有用例覆盖
+        refund.setId(9L);
+        refund.setStatus(0);
+        when(refunds.selectRefundApplicationById(9L)).thenReturn(refund);
+        RefundReviewDTO approve = new RefundReviewDTO();
+        approve.setId(9L);
+        approve.setStatus(1);
+        CmsRegistration registration = new CmsRegistration();
+        registration.setId(11L);
+        registration.setOwnerType(2L);
+        registration.setOwnerId(20L);
+        org.mockito.Mockito.doReturn(registration).when(registrations).selectCmsRegistrationById(11L);
+        org.mockito.Mockito.doReturn(registration).when(registrations).selectCmsRegistrationByIdForUpdate(11L);
+        org.mockito.Mockito.doReturn(List.of(refund)).when(refunds).selectRegistrationHistoryForUpdate(11L);
+        assertEquals("由 Apple 收款", assertThrows(com.chengyinhub.common.exception.ServiceException.class,
+                () -> service.reviewRefund(approve, 1L)).getMessage());
+        verify(refunds, never()).updateRefundStatusIfPending(any(), any(), any(), any(), any());
+    }
 }

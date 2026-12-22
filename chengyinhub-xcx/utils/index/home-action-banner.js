@@ -10,12 +10,6 @@ const EXPECTED_ROUTES = {
   'home-action-merchant': '/pages/merchant/apply/index',
 };
 
-// tabBar 页只能 switchTab;navigateTo 打 tab 页会直接失败。
-const TAB_ROUTES = {
-  '/pages/roam/index': true,
-  '/pages/talent/list/index': true,
-};
-
 // 第一张片头 5 秒是白雾散开:冷启动首次进首页播一次,之后都从这里起播、循环回这里。
 const HOME_ACTION_BANNERS = [
   { id: 'home-action-fog', key: 'fog', title: '揭开城市迷雾' },
@@ -28,7 +22,6 @@ const HOME_ACTION_BANNERS = [
     route: EXPECTED_ROUTES[item.id],
     videoSrc: BANNER_BASE + 'home-banner-' + item.key + '.mp4',
     poster: '/images/home-hero-' + item.key + '.jpg',
-    hasIntro: item.key === 'fog',
     _type: 'action',
   });
 });
@@ -39,17 +32,6 @@ function buildHomeActionBanners() {
   return HOME_ACTION_BANNERS.map(function (item) { return Object.assign({}, item); });
 }
 
-function openHomeActionBanner(wxApi, item) {
-  // 没有 route 的 Banner 必须在这里就掉头:少了 !item.route 这半句,
-  // undefined === undefined 会让它一路走到 navigateTo({ url: undefined })。
-  if (!item || !item.route || EXPECTED_ROUTES[item.id] !== item.route) return false;
-  const method = TAB_ROUTES[item.route] ? 'switchTab' : 'navigateTo';
-  if (!wxApi || typeof wxApi[method] !== 'function') return false;
-  wxApi[method]({ url: item.route });
-  return true;
-}
-
 module.exports = {
   buildHomeActionBanners,
-  openHomeActionBanner,
 };

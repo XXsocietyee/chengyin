@@ -555,6 +555,30 @@ class MarketingProductPurchaseServiceTest {
                 cashService(pay).prepareCashPayment(MEMBER, order.getOrderNo(), null, "ios").get("payParams"));
     }
 
+    /** x1222-L2:先后建了两张待付多人票,付掉一张后另一张不再发支付参数,免得扣两次。 */
+    @Test
+    void prepareCashPaymentRefusesASecondPendingOrderOnceTheBuyerCanPlay() {
+        MarketingProductOrder order = pendingCash(snapshot("双人票",
+                MarketingProduct.VALIDITY_ACTIVATE_ON_FIRST_USE, 7, MarketingProductOrder.FULFILLMENT_SELF, 1, 1));
+        order.setPayMode(MarketingProductOrder.PAY_MODE_CASH);
+        order.setStatus(MarketingProductOrder.STATUS_PENDING_CASH);
+        order.setFulfillmentKind(MarketingProductOrder.FULFILLMENT_SELF);
+        WechatPaymentOperations pay = cashPayService(order);
+        com.chengyinhub.business.service.support.RouteEntitlementGuard guard =
+                mock(com.chengyinhub.business.service.support.RouteEntitlementGuard.class);
+        org.mockito.Mockito.doThrow(MarketingProductException.conflict("ALREADY_ENTITLED", "你已经可以玩这条路线，不用再买"))
+                .when(guard).requireNotAlreadyEntitled(eq(MEMBER), any(), any(),
+                        eq(MarketingProductOrder.FULFILLMENT_SELF), any());
+        MarketingProductPurchaseServiceImpl cash = cashService(pay);
+        org.springframework.test.util.ReflectionTestUtils.setField(cash, "entitlementGuard", guard);
+
+        MarketingProductException rejected = assertThrows(MarketingProductException.class,
+                () -> cash.prepareCashPayment(MEMBER, order.getOrderNo(), null));
+
+        assertEquals("ALREADY_ENTITLED", rejected.getReasonCode());
+        verify(pay, never()).createGenericOrder(anyString(), any(), anyString(), anyString());
+    }
+
     @Test
     void prepareCashPaymentRefusesParamsWhenTopicIsNoLongerCollectible() {
         MarketingProductOrder order = pendingCash(snapshot("城市 7 日通行证",
