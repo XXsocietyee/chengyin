@@ -46,6 +46,8 @@ public class ApiAnalyticsController extends BaseController {
     private static final int MAX_PROPERTIES_LENGTH = 4000;
     private static final long MAX_EVENT_AGE_MILLIS = 14L * 24 * 60 * 60 * 1000;
     private static final long MAX_FUTURE_SKEW_MILLIS = 5L * 60 * 1000;
+    /** 按客户端发送时钟最多校正 24 小时:手机快慢几小时照常收,报多大的偏差都不能把事件挪到任意日期。 */
+    static final long MAX_CLOCK_CORRECTION_MILLIS = 24L * 60 * 60 * 1000;
     private static final Pattern BIZ_TYPE_PATTERN = Pattern.compile("[a-z][a-z0-9_]{0,39}");
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final Set<String> SENSITIVE_PROPERTY_KEYS = new HashSet<>(Arrays.asList(
@@ -265,11 +267,21 @@ public class ApiAnalyticsController extends BaseController {
         return null;
     }
 
-    /** 服务端时钟 − 客户端发送时钟;未带或在 1 分钟内视为 0。只用来校正时间窗,不改写落库时间(保持幂等重放一致)。 */
+    /**
+     * 服务端时钟 − 客户端发送时钟,封顶 ±24 小时;未带或在 1 分钟内视为 0。
+     * 只用来校正时间窗,不改写落库时间(保持幂等重放一致),所以落库时间另有绝对边界,见 {@link #storable}。
+     */
     static long clockSkew(Long clientNowAtSend) {
         if (clientNowAtSend == null || clientNowAtSend <= 0) return 0;
         long skew = System.currentTimeMillis() - clientNowAtSend;
-        return Math.abs(skew) < 60_000L ? 0 : skew;
+        if (Math.abs(skew) < 60_000L) return 0;
+        return Math.max(-MAX_CLOCK_CORRECTION_MILLIS, Math.min(MAX_CLOCK_CORRECTION_MILLIS, skew));
+    }
+
+    /** 落库的就是客户端原始时间:不管校正怎么算,它都不得早于 14 天 + 24 小时前,也不得晚于 24 小时 + 5 分钟后。 */
+    static boolean storable(long occurredAt, long now) {
+        return occurredAt >= now - MAX_EVENT_AGE_MILLIS - MAX_CLOCK_CORRECTION_MILLIS
+                && occurredAt <= now + MAX_FUTURE_SKEW_MILLIS + MAX_CLOCK_CORRECTION_MILLIS;
     }
 
     private static String serviceMessage(String code) {
@@ -329,8 +341,9 @@ public class ApiAnalyticsController extends BaseController {
         }
         if (item.getOccurredAt() != null) {
             long now = System.currentTimeMillis();
-            long occurredAt = item.getOccurredAt().getTime() + skew;
-            if (occurredAt < now - MAX_EVENT_AGE_MILLIS
+            long raw = item.getOccurredAt().getTime();
+            long occurredAt = raw + skew;
+            if (!storable(raw, now) || occurredAt < now - MAX_EVENT_AGE_MILLIS
                     || occurredAt > now + MAX_FUTURE_SKEW_MILLIS) {
                 return reject("TIME_WINDOW", "事件时间超出允许窗口");
             }

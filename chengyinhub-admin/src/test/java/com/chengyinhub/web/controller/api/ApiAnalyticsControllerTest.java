@@ -19,7 +19,9 @@ import java.util.Map;
 import java.lang.reflect.Method;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -201,6 +203,53 @@ class ApiAnalyticsControllerTest {
         assertEquals(0, rejected(result).size());
         // 落库时间不被改写,同一事件重放仍与首次一致。
         assertEquals(item.getOccurredAt().getTime(), request.getEvents().get(0).getOccurredAt().getTime());
+    }
+
+    private AjaxResult send(String key, long occurredAt, long clientNow) {
+        AnalyticsEventDTO item = event("chapter_enter", key);
+        item.setOccurredAt(new Date(occurredAt));
+        AnalyticsBatchDTO request = batch(item);
+        request.setClientNowAtSend(clientNow);
+        AjaxResult result = controller.recordBatch(request);
+        assertEquals(occurredAt, item.getOccurredAt().getTime(), "落库时间不改写,重放才对得上");
+        return result;
+    }
+
+    /** r17 R3A:报一个离谱的发送时钟,不能把事件存到任意过去 / 未来日期。 */
+    @Test
+    void forgedSendClockCannotStoreEventsAtArbitraryTimes() {
+        stubAllStored();
+        long now = System.currentTimeMillis(), day = 24L * 60 * 60 * 1000;
+        long[] offsets = {-3650 * day, -30 * day, -16 * day, 2 * day, 30 * day, 3650 * day};
+        for (long offset : offsets) {
+            AjaxResult result = send("forged" + offset, now + offset, now + offset);
+            assertEquals("TIME_WINDOW", rejected(result).get(0).get("code"), offset / day + " 天");
+        }
+        assertEquals("TIME_WINDOW", rejected(send("overflow", Long.MAX_VALUE, 1L)).get(0).get("code"));
+        verifyNoInteractions(analyticsEventService);
+    }
+
+    @Test
+    void phonesAFewHoursOffStillReportAndReplaysStayAccepted() {
+        stubAllStored();
+        long now = System.currentTimeMillis(), hour = 60L * 60 * 1000;
+        for (long off : new long[] {-23 * hour, -8 * hour, 5 * hour, 12 * hour, 23 * hour}) {
+            long happened = now + off - 60_000L;
+            assertEquals(1, data(send("off" + off, happened, now + off)).get("accepted"), off / hour + " 小时");
+            // 同一条再发一次(弱网重发):原始时间不变,仍被接受,交给幂等键确认
+            assertEquals(1, data(send("off" + off, happened, now + off + 60_000L)).get("accepted"));
+        }
+    }
+
+    @Test
+    void clockCorrectionIsCappedAtTwentyFourHours() {
+        long now = System.currentTimeMillis(), day = 24L * 60 * 60 * 1000;
+        assertEquals(day, ApiAnalyticsController.clockSkew(1L));
+        assertEquals(-day, ApiAnalyticsController.clockSkew(Long.MAX_VALUE));
+        assertEquals(0, ApiAnalyticsController.clockSkew(now));
+        assertTrue(ApiAnalyticsController.storable(now + day, now));
+        assertFalse(ApiAnalyticsController.storable(now + day + 6L * 60 * 1000, now));
+        assertFalse(ApiAnalyticsController.storable(now - 15 * day - 1, now));
     }
 
     @Test
