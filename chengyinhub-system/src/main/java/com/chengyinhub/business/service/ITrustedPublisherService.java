@@ -13,10 +13,13 @@ public interface ITrustedPublisherService {
     /** 名单是否非空。 */
     boolean isEnabled();
 
-    /** 发布成功之后:条件全部成立时通过本人刚提交的立项审核(→ PRICING)。 */
+    /**
+     * 发布成功之后:条件全部成立时一步到位 —— 立项审核通过 → 开售审核(以已存自玩价自动提交)通过 → 开售。
+     * 开售这一步被拒时整笔回滚并抛出,主题停在立项待审,立项单留给后台人工。
+     */
     Outcome afterPublish(Long topicId, Long actorMemberId);
 
-    /** 确认终价、开售审核已提交之后:条件全部成立时通过开售审核并开售(finalizeForSale)。 */
+    /** 确认终价、开售审核已提交之后:条件全部成立时通过开售审核并开售(finalizeForSale)。与发布后同一个开售入口。 */
     Outcome afterPriceConfirm(Long topicId, Long actorMemberId);
 
     /**
@@ -24,6 +27,9 @@ public interface ITrustedPublisherService {
      * ⇒ true,调用方回与首次相同的结果,不再走锁价。只读,不加锁。
      */
     boolean isTrustedSaleReplay(Long topicId, Long actorMemberId, java.math.BigDecimal selfPrice);
+
+    /** 该主题最新一张 bizType 审核单是否已由本人经可信发布通过(发布请求重放时回同样的回执用)。只读。 */
+    boolean approvedByTrustedPublisher(Long topicId, Long actorMemberId, String bizType);
 
     final class Outcome {
         /** 本次是否自动通过了一张审核单。 */

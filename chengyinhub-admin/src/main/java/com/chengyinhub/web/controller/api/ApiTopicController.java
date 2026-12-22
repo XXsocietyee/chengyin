@@ -1768,6 +1768,13 @@ public class ApiTopicController extends BaseController {
                 return businessRefusal(conflict, conflict.getMessage());
             }
             if (replayed != null) {
+                // 可信发布:首次回执带了 publicationStatus,重放给同样形状的回执(状态按当前事实重读),不再走任何审核。
+                if (isSimplePublishMode(topic.getPublishMode()) && trustedPublisherService != null
+                        && trustedPublisherService.isEnabled()
+                        && trustedPublisherService.approvedByTrustedPublisher(cid, principalMemberId,
+                                com.chengyinhub.business.domain.AuditTask.BIZ_TOPIC_PROJECT_REVIEW)) {
+                    return AjaxResult.success("已发布", trustedPublicationData(cid));
+                }
                 return isSimplePublishMode(topic.getPublishMode())
                         ? success("已发布")            // 简易版沿用原有标量回执
                         : AjaxResult.success("已发布", replayed);

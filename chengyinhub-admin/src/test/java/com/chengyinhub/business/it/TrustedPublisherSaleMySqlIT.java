@@ -242,36 +242,53 @@ class TrustedPublisherSaleMySqlIT {
     // ===================================================================== flows
 
     @Test
-    void listedOwnerPublishesConfirmsAndTheRouteIsOnSaleCoveredByThePassAndSellable() {
+    void oneCallListedOwnerPublishesAndTheRouteIsOnSaleWithoutAPriceStep() {
         Wiring w = new Wiring(OWNER + "");
-        publish(w, TOPIC, OWNER);
-        assertEquals(TopicLifecycleState.PRICING.getCode(), lifecycle(TOPIC), "立项审核自动通过");
-        assertEquals(1, trustedRecords(TOPIC, "TOPIC_PROJECT_REVIEW"));
-
-        ITrustedPublisherService.Outcome sale = confirm(w, TOPIC, OWNER, "29.00");
-        assertTrue(sale.isApproved(), "开售审核自动通过");
+        ITrustedPublisherService.Outcome out = publish(w, TOPIC, OWNER);
+        assertTrue(out.isApproved(), "发布一次即开售");
         assertEquals(TopicLifecycleState.SELLING.getCode(), lifecycle(TOPIC));
         assertNotNull(db.queryForObject("select selling_started_at from cms_topic where id=?", Date.class, TOPIC));
-        assertEquals(1, trustedRecords(TOPIC, "TOPIC_SALE_REVIEW"));
-        // 两张审核单都在(运营可见为已通过),时间线留痕的操作人就是发起会员。
-        assertEquals(2, db.queryForObject("select count(*) from audit_task where biz_id=? and status=1"
-                + " and biz_type in ('TOPIC_PROJECT_REVIEW','TOPIC_SALE_REVIEW')", Integer.class, TOPIC));
+        assertEquals(1, trustedRecords(TOPIC, "TOPIC_PROJECT_REVIEW"));
+        assertEquals(1, trustedRecords(TOPIC, "TOPIC_SALE_REVIEW"), "开售审核单由立项通过自动提交,再由同一入口通过");
         assertEquals(2, db.queryForObject("select count(*) from audit_record r join audit_task t on t.id=r.task_id"
                 + " where t.biz_id=? and r.reason_code='TRUSTED_PUBLISHER' and r.operator_id=?", Integer.class, TOPIC, OWNER));
+        // 与人工路径相同:没人确认终价 ⇒ 费率快照为空(通行证可开,单买自玩票由收款闸拒绝,本 PR 不改)。
+        assertNull(db.queryForObject("select fee_platform_rate from cms_topic where id=?", BigDecimal.class, TOPIC));
+        assertCoveredAndSellable(w, TOPIC);
 
-        // 通行证覆盖(生产 PlatformPassService + PlatformPassMapper.xml)与自玩下单的售卖闸。
+        // 同一发布请求重发:没有待审单可处理,不产生第二张审核单或第二条记录。
+        assertFalse(step(() -> w.trusted.afterPublish(TOPIC, OWNER)).isApproved());
+        assertTrue(w.trusted.approvedByTrustedPublisher(TOPIC, OWNER, "TOPIC_PROJECT_REVIEW"), "重放据此回同样的回执");
+        assertEquals(2, db.queryForObject("select count(*) from audit_task where biz_id=?"
+                + " and biz_type in ('TOPIC_PROJECT_REVIEW','TOPIC_SALE_REVIEW')", Integer.class, TOPIC));
+        assertEquals(2, db.queryForObject("select count(*) from audit_record where reason_code='TRUSTED_PUBLISHER'", Integer.class));
+    }
+
+    @Test
+    void confirmPathSaleReviewFromPricingConfirmUsesTheSameEntry() {
+        // 立项是名单生效前人工通过的;之后作者确认终价,/pricing/confirm 提交(刷新)的开售单走同一个自动入口。
+        handFlow(new Wiring(""), TOPIC);
+        handApprove(new Wiring(""), TOPIC, "TOPIC_PROJECT_REVIEW");
+        assertEquals(TopicLifecycleState.PRICING.getCode(), lifecycle(TOPIC));
+        Wiring w = new Wiring(OWNER + "");
+        assertTrue(confirm(w, TOPIC, OWNER, "29.00").isApproved());
+        assertEquals(TopicLifecycleState.SELLING.getCode(), lifecycle(TOPIC));
+        assertNotNull(db.queryForObject("select fee_platform_rate from cms_topic where id=?", BigDecimal.class, TOPIC),
+                "确认终价路径照常冻结费率");
+        assertEquals(0, trustedRecords(TOPIC, "TOPIC_PROJECT_REVIEW"), "人工通过的立项不改写");
+        assertEquals(1, trustedRecords(TOPIC, "TOPIC_SALE_REVIEW"));
+        assertCoveredAndSellable(w, TOPIC);
+        assertTrue(w.trusted.isTrustedSaleReplay(TOPIC, OWNER, new BigDecimal("29.00")));
+        assertFalse(w.trusted.isTrustedSaleReplay(TOPIC, OWNER, new BigDecimal("39.00")));
+    }
+
+    private void assertCoveredAndSellable(Wiring w, long topicId) {
         // selling_started_at 是秒精度 DATETIME,MySQL 对毫秒四舍五入 ⇒ 开售后同一秒内可能读成「尚未开售」(既有行为,
         // 与本功能无关);这里按开售后 1 秒判定。
         Date afterOpen = new Date(System.currentTimeMillis() + 1000L);
-        assertNotNull(w.pass.coverage(PLAYER, TOPIC, afterOpen), "平台通行证能打开它");
-        assertNull(SaleAvailabilityPolicy.sellableBlockReason(w.topicMapper.selectCmsTopicById(TOPIC), null, afterOpen),
+        assertNotNull(w.pass.coverage(PLAYER, topicId, afterOpen), "平台通行证能打开它");
+        assertNull(SaleAvailabilityPolicy.sellableBlockReason(w.topicMapper.selectCmsTopicById(topicId), null, afterOpen),
                 "自玩下单的售卖闸放行");
-
-        // 重发同一终价请求:同样的结果,不再开第二次。
-        assertTrue(w.trusted.isTrustedSaleReplay(TOPIC, OWNER, new BigDecimal("29.00")));
-        assertFalse(w.trusted.isTrustedSaleReplay(TOPIC, OWNER, new BigDecimal("39.00")));
-        assertFalse(step(() -> w.trusted.afterPriceConfirm(TOPIC, OWNER)).isApproved());
-        assertEquals(1, trustedRecords(TOPIC, "TOPIC_SALE_REVIEW"));
     }
 
     @Test
@@ -310,30 +327,41 @@ class TrustedPublisherSaleMySqlIT {
     }
 
     @Test
-    void aFailingSaleCheckRollsBackTheWholeStepAndLeavesTheHandReviewOpen() {
+    void aRefusedSaleStepRollsBackTheWholeOneCallStepAndLeavesTheHandReviewOpen() {
         Wiring w = new Wiring(OWNER + "");
-        publish(w, TOPIC, OWNER);
-        // 售止已过 ⇒ finalizeForSale 的售卖时间终检拒绝;自动通过整笔回滚,开售审核单仍待审。
-        step(() -> w.pricing.confirmPrice(TOPIC, null, new BigDecimal("29.00"), null, null, null));
-        step(() -> w.commercial.submitSaleReviewIfReady(TOPIC, OWNER));
+        step(() -> { w.publication.submitPublishedProjectReview(TOPIC, OWNER, null); return null; });
+        // 售止已过 ⇒ 开售终检拒绝;立项通过与开售一起回滚,主题停在立项待审,立项单留给后台。
         db.update("update cms_topic set sale_end_at=date_sub(now(),interval 1 day) where id=?", TOPIC);
         boolean failed = false;
-        try { step(() -> w.trusted.afterPriceConfirm(TOPIC, OWNER)); } catch (RuntimeException e) { failed = true; }
-        assertTrue(failed, "终检失败必须抛出,由调用方记日志后回到人工");
-        assertEquals(TopicLifecycleState.PRICING.getCode(), lifecycle(TOPIC));
-        assertEquals(1, db.queryForObject("select count(*) from audit_task where biz_id=? and biz_type='TOPIC_SALE_REVIEW'"
-                + " and status=0", Integer.class, TOPIC), "开售审核单仍待审,人工流程照常可走");
-        assertEquals(0, trustedRecords(TOPIC, "TOPIC_SALE_REVIEW"), "没有半截的通过记录");
+        try { step(() -> w.trusted.afterPublish(TOPIC, OWNER)); } catch (RuntimeException e) { failed = true; }
+        assertTrue(failed, "被拒必须抛出,由发布入口记日志后回到人工");
+        assertEquals(TopicLifecycleState.PENDING_REVIEW.getCode(), lifecycle(TOPIC));
+        assertEquals(1, db.queryForObject("select count(*) from audit_task where biz_id=? and biz_type='TOPIC_PROJECT_REVIEW'"
+                + " and status=0", Integer.class, TOPIC), "立项审核单仍待审,人工流程照常可走");
+        assertEquals(0, db.queryForObject("select count(*) from audit_task where biz_id=? and biz_type='TOPIC_SALE_REVIEW'",
+                Integer.class, TOPIC), "没有半截的开售审核单");
+        assertEquals(0, db.queryForObject("select count(*) from audit_record where reason_code='TRUSTED_PUBLISHER'",
+                Integer.class), "没有半截的通过记录");
     }
 
     @Test
-    void twoPublishAndTwoConfirmCallsAtTheSameTimeCreateOneSale() throws Exception {
+    void twoPublishCallsAtTheSameTimeCreateOneSale() throws Exception {
         Wiring w = new Wiring(OWNER + "");
         step(() -> { w.publication.submitPublishedProjectReview(TOPIC, OWNER, null); return null; });
-        List<Boolean> projects = race(() -> step(() -> w.trusted.afterPublish(TOPIC, OWNER)).isApproved());
-        assertEquals(1, projects.stream().filter(Boolean::booleanValue).count(), "立项只通过一次");
-        assertEquals(TopicLifecycleState.PRICING.getCode(), lifecycle(TOPIC));
+        List<Boolean> runs = race(() -> step(() -> w.trusted.afterPublish(TOPIC, OWNER)).isApproved());
+        assertEquals(1, runs.stream().filter(Boolean::booleanValue).count(), "只开售一次");
+        assertEquals(TopicLifecycleState.SELLING.getCode(), lifecycle(TOPIC));
+        assertEquals(1, trustedRecords(TOPIC, "TOPIC_PROJECT_REVIEW"));
+        assertEquals(1, trustedRecords(TOPIC, "TOPIC_SALE_REVIEW"));
+        assertEquals(1, db.queryForObject("select count(*) from audit_task where biz_id=? and biz_type='TOPIC_SALE_REVIEW'",
+                Integer.class, TOPIC), "只有一张开售审核单");
+    }
 
+    @Test
+    void twoConfirmCallsAtTheSameTimeCreateOneSale() throws Exception {
+        handFlow(new Wiring(""), TOPIC);
+        handApprove(new Wiring(""), TOPIC, "TOPIC_PROJECT_REVIEW");
+        Wiring w = new Wiring(OWNER + "");
         step(() -> w.pricing.confirmPrice(TOPIC, null, new BigDecimal("29.00"), null, null, null));
         List<Boolean> sales = race(() -> {
             step(() -> w.commercial.submitSaleReviewIfReady(TOPIC, OWNER));
@@ -348,9 +376,9 @@ class TrustedPublisherSaleMySqlIT {
 
     // ===================================================================== helpers
 
-    private void publish(Wiring w, long topicId, long actor) {
+    private ITrustedPublisherService.Outcome publish(Wiring w, long topicId, long actor) {
         step(() -> { w.publication.submitPublishedProjectReview(topicId, OWNER, null); return null; });
-        step(() -> w.trusted.afterPublish(topicId, actor));
+        return step(() -> w.trusted.afterPublish(topicId, actor));
     }
 
     private ITrustedPublisherService.Outcome confirm(Wiring w, long topicId, long actor, String selfPrice) {

@@ -79,18 +79,39 @@ public class TrustedPublisherServiceImpl implements ITrustedPublisherService {
         return list.isEnabled();
     }
 
+    /**
+     * 发布后一步到位:立项审核通过 → 立项后果(PRICING + 以已存自玩价提交开售审核,与后台人工通过同一段代码)
+     * → 开售审核通过 → finalizeForSale。全部在本事务内;开售这一步被拒(例如缺 saleEndAt)时整笔回滚,
+     * 主题停在「立项待审」,立项审核单留给后台人工 —— 不会出现立项已过、开售半截的状态。
+     * 没有确认终价时 fee_platform_rate 为空,与人工路径一致:通行证可打开,单买自玩票仍被收款闸拒绝。
+     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Outcome afterPublish(Long topicId, Long actorMemberId) {
-        return approveIfTrusted(topicId, actorMemberId, AuditTask.BIZ_TOPIC_PROJECT_REVIEW,
+        Outcome project = approveIfTrusted(topicId, actorMemberId, AuditTask.BIZ_TOPIC_PROJECT_REVIEW,
                 TopicLifecycleState.PENDING_REVIEW);
+        if (!project.isApproved()) return project;
+        Outcome sale = approveSaleIfTrusted(topicId, actorMemberId);
+        if (!sale.isApproved()) {
+            // 立项已在本事务里通过,开售却没成:抛出让整笔回滚,不留半截。
+            throw new IllegalStateException("可信发布开售未完成,已整体回滚,保留人工立项审核: "
+                    + (sale.getDenial() == null ? "开售审核单未就绪" : sale.getDenial().name()));
+        }
+        return sale;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Outcome afterPriceConfirm(Long topicId, Long actorMemberId) {
-        return approveIfTrusted(topicId, actorMemberId, AuditTask.BIZ_TOPIC_SALE_REVIEW,
-                TopicLifecycleState.PRICING);
+        return approveSaleIfTrusted(topicId, actorMemberId);
+    }
+
+    /**
+     * 开售审核自动通过的唯一入口:不论这张单是立项通过时自动提交的,还是 /pricing/confirm 提交的,都只走这里。
+     * 条件不全(含单子不是本人提交,例如后台代提交)⇒ 不动,留给后台人工。
+     */
+    private Outcome approveSaleIfTrusted(Long topicId, Long actorMemberId) {
+        return approveIfTrusted(topicId, actorMemberId, AuditTask.BIZ_TOPIC_SALE_REVIEW, TopicLifecycleState.PRICING);
     }
 
     private Outcome approveIfTrusted(Long topicId, Long actorMemberId, String bizType, TopicLifecycleState expected) {
@@ -108,9 +129,9 @@ public class TrustedPublisherServiceImpl implements ITrustedPublisherService {
         if (!Integer.valueOf(expected.getCode()).equals(topic.getLifecycle())) return Outcome.nothingPending();
         AuditTask task = pending(open, bizType);
         if (task == null) return Outcome.nothingPending();
-        if (AuditTask.BIZ_TOPIC_SALE_REVIEW.equals(bizType) && topic.getFeePlatformRate() == null) {
-            // 终价还没确认(立项通过时先建的开售审核单):等作者确认终价后再判。
-            return Outcome.nothingPending();
+        if (actorMemberId == null || !actorMemberId.equals(task.getSubmitterId())) {
+            // 不是本人提交的单(后台代提交等):交给后台人工,不自动处理。
+            return Outcome.manual(TrustedPublisherPolicy.Denial.ACTOR_NOT_OWNER, task.getId());
         }
         TrustedPublisherPolicy.Facts facts = facts(topic, actorMemberId);
         TrustedPublisherPolicy.Denial denial = TrustedPublisherPolicy.check(facts);
@@ -125,16 +146,10 @@ public class TrustedPublisherServiceImpl implements ITrustedPublisherService {
     }
 
     @Override
-    public boolean isTrustedSaleReplay(Long topicId, Long actorMemberId, java.math.BigDecimal selfPrice) {
-        if (!list.isEnabled() || !list.contains(actorMemberId) || topicId == null || selfPrice == null) return false;
-        CmsTopic topic = topicMapper.selectCmsTopicById(topicId);
-        if (topic == null || !actorMemberId.equals(topic.getMemberId())
-                || !Integer.valueOf(TopicLifecycleState.SELLING.getCode()).equals(topic.getLifecycle())
-                || topic.getSelfPlayPrice() == null || topic.getSelfPlayPrice().compareTo(selfPrice) != 0) {
-            return false;
-        }
+    public boolean approvedByTrustedPublisher(Long topicId, Long actorMemberId, String bizType) {
+        if (!list.isEnabled() || topicId == null || actorMemberId == null || bizType == null) return false;
         AuditTask query = new AuditTask();
-        query.setBizType(AuditTask.BIZ_TOPIC_SALE_REVIEW);
+        query.setBizType(bizType);
         query.setBizId(topicId);
         List<AuditTask> tasks = auditTaskMapper.selectAuditTaskList(query);
         AuditTask latest = null;
@@ -150,6 +165,18 @@ public class TrustedPublisherServiceImpl implements ITrustedPublisherService {
             }
         }
         return false;
+    }
+
+    @Override
+    public boolean isTrustedSaleReplay(Long topicId, Long actorMemberId, java.math.BigDecimal selfPrice) {
+        if (!list.isEnabled() || !list.contains(actorMemberId) || topicId == null || selfPrice == null) return false;
+        CmsTopic topic = topicMapper.selectCmsTopicById(topicId);
+        if (topic == null || !actorMemberId.equals(topic.getMemberId())
+                || !Integer.valueOf(TopicLifecycleState.SELLING.getCode()).equals(topic.getLifecycle())
+                || topic.getSelfPlayPrice() == null || topic.getSelfPlayPrice().compareTo(selfPrice) != 0) {
+            return false;
+        }
+        return approvedByTrustedPublisher(topicId, actorMemberId, AuditTask.BIZ_TOPIC_SALE_REVIEW);
     }
 
     private static AuditTask pending(Collection<AuditTask> tasks, String bizType) {

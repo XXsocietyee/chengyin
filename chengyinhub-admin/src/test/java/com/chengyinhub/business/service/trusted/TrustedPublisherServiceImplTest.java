@@ -48,7 +48,7 @@ import static org.mockito.Mockito.when;
  */
 class TrustedPublisherServiceImplTest {
 
-    static final long TOPIC = 9301L, OWNER = 7101L, STAFF = 7102L, TASK = 55L;
+    static final long TOPIC = 9301L, OWNER = 7101L, STAFF = 7102L, TASK = 55L, SALE_TASK = 56L;
 
     CmsTopicMapper topicMapper;
     AuditTaskMapper auditTaskMapper;
@@ -94,8 +94,26 @@ class TrustedPublisherServiceImplTest {
         when(inviteMapper.selectCoopInviteList(any(CoopInvite.class))).thenReturn(Collections.emptyList());
         when(applyMapper.selectCoopClubApplyList(any(CoopClubApply.class))).thenReturn(Collections.emptyList());
         when(orderMapper.selectEffectiveOrdersByTopicId(TOPIC)).thenReturn(Collections.emptyList());
-        when(audit.approveCommercialReviewForTrustedPublisher(anyLong(), anyLong(), anyLong())).thenReturn(true);
+        // 模拟人工通过同一段后果:立项通过 → PRICING 且以已存自玩价提交开售审核;开售通过 → SELLING。
+        when(audit.approveCommercialReviewForTrustedPublisher(anyLong(), anyLong(), anyLong())).thenAnswer(i -> {
+            long id = i.getArgument(0);
+            publicationTasks.removeIf(t -> t.getId() == id);
+            if (id == TASK && createsSaleTask) {
+                topic.setLifecycle(2);
+                AuditTask sale = task(AuditTask.BIZ_TOPIC_SALE_REVIEW, "commercial_review");
+                sale.setId(SALE_TASK);
+                publicationTasks.add(sale);
+            } else if (id == TASK) {
+                topic.setLifecycle(2);
+            } else if (id == SALE_TASK) {
+                topic.setLifecycle(3);
+            }
+            return true;
+        });
     }
+
+    /** false = 立项通过后没有生成开售审核单(开售这一步失败的形状)。 */
+    boolean createsSaleTask = true;
 
     static AuditTask task(String bizType, String source) {
         AuditTask t = new AuditTask();
@@ -122,11 +140,33 @@ class TrustedPublisherServiceImplTest {
     }
 
     @Test
-    void allConditionsMetApprovesTheOwnPendingProjectReview() {
+    void oneCallApprovesProjectThenTheSaleReviewItCreated() {
         Outcome out = service(OWNER + "").afterPublish(TOPIC, OWNER);
         assertTrue(out.isApproved());
-        assertEquals(TASK, out.getTaskId());
+        assertEquals(SALE_TASK, out.getTaskId());
         verify(audit).approveCommercialReviewForTrustedPublisher(TASK, TOPIC, OWNER);
+        verify(audit).approveCommercialReviewForTrustedPublisher(SALE_TASK, TOPIC, OWNER);
+        assertEquals(3, topic.getLifecycle());
+    }
+
+    @Test
+    void saleStepNotPossibleRollsTheWholePublishStepBack() {
+        createsSaleTask = false;
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> service(OWNER + "").afterPublish(TOPIC, OWNER), "抛出 ⇒ 事务整笔回滚,立项单留给人工");
+    }
+
+    @Test
+    void saleTaskSubmittedBySomeoneElseIsLeftForTheWebAdmin() {
+        topic.setLifecycle(2);
+        publicationTasks.clear();
+        AuditTask sale = task(AuditTask.BIZ_TOPIC_SALE_REVIEW, "commercial_review");
+        sale.setSubmitterId(1L);
+        publicationTasks.add(sale);
+        Outcome out = service(OWNER + "").afterPriceConfirm(TOPIC, OWNER);
+        assertFalse(out.isApproved());
+        assertEquals(Denial.ACTOR_NOT_OWNER, out.getDenial());
+        verify(audit, never()).approveCommercialReviewForTrustedPublisher(anyLong(), anyLong(), anyLong());
     }
 
     @Test
@@ -232,14 +272,15 @@ class TrustedPublisherServiceImplTest {
     }
 
     @Test
-    void saleStepWaitsForTheConfirmedPrice() {
+    void confirmPathUsesTheSameSaleEntryWithoutNeedingAnythingElse() {
+        // 立项早先由后台人工通过、开售单由 /pricing/confirm 提交:同一个开售入口自动通过。
         topic.setLifecycle(2);
         publicationTasks.clear();
-        publicationTasks.add(task(AuditTask.BIZ_TOPIC_SALE_REVIEW, "commercial_review"));
-        assertFalse(service(OWNER + "").afterPriceConfirm(TOPIC, OWNER).isApproved());
-        topic.setFeePlatformRate(new BigDecimal("0.10"));
+        AuditTask sale = task(AuditTask.BIZ_TOPIC_SALE_REVIEW, "commercial_review");
+        sale.setId(SALE_TASK);
+        publicationTasks.add(sale);
         assertTrue(service(OWNER + "").afterPriceConfirm(TOPIC, OWNER).isApproved());
-        verify(audit).approveCommercialReviewForTrustedPublisher(TASK, TOPIC, OWNER);
+        verify(audit).approveCommercialReviewForTrustedPublisher(SALE_TASK, TOPIC, OWNER);
     }
 
     @Test

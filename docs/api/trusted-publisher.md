@@ -36,35 +36,47 @@ The content review after publishing (`TOPIC`, "public first, checked later") sta
 
 ## Calls the app makes, in order
 
-### 1. Publish
+### 1. Publish (this one call is enough)
 
 `POST /api/topic/publish-draft` (or `POST /api/topic/v2/create` / `/api/topic/create` without `saveDraft`). The request is unchanged.
 
-The project review is created as today. In a second transaction right after, it is approved when the conditions hold. The route is then in `PRICING` (lifecycle 2).
+The publish transaction creates the project review as today. Right after, one more transaction does all of this:
 
-Answer when it was approved automatically:
+1. It approves the project review.
+2. The route moves to `PRICING`. As with a hand approval, the same code submits the sale review at once, with the saved `selfPlayPrice`.
+3. It approves that sale review.
+4. `finalizeForSale` runs, and the route is on sale (`SELLING`, lifecycle 3).
+
+No price step is needed. The app then reads `GET /api/topic/publish-status?topicId=…`.
+
+Answer when it went on sale:
 
 | Publish mode | `data` |
 |---|---|
-| pro (`publish-draft`, `v2/create`) | the usual `TopicBundleSubmitResultVO`, with `publicationStatus` / `commercialAwaitingReview` / `commercialNextStep` / `saleOpen` re-read after the approval |
+| pro (`publish-draft`, `v2/create`) | the usual `TopicBundleSubmitResultVO`, with `publicationStatus` / `commercialAwaitingReview` / `commercialNextStep` / `saleOpen` re-read afterwards (`saleOpen=true`) |
 | simple (`publish-draft`) | `{ "topicId": …, "publicationStatus": {…} }` (today this answer has no `data`) |
-| `v1 /create` | unchanged (`data` = topicId). Read `GET /api/topic/publish-status?topicId=…` |
+| `v1 /create` | unchanged (`data` = topicId). Read `publish-status` |
 
-In every other case the answer is byte-for-byte today's answer.
-`publicationStatus.sale.onSale=false` and `awaitingReview=true` mean "not on sale yet, confirm the price next".
+`publicationStatus.sale.onSale=true` means the route is on sale. In every other case the answer is exactly today's answer, for example `sale.awaitingReview=true` with the review waiting by hand.
 
-### 2. Confirm the price
+**Same `publishRequestId` again:** the publish is replayed as today, so there is no second review and no second record. The simple-mode answer has the same shape as the first one (`data.publicationStatus`, re-read now).
+
+**If the sale step is refused** (for example a missing or past `saleEndAt`, or any other `finalizeForSale` check): the whole automatic step rolls back, project approval included. The publish itself is kept. The route stays **waiting for review** (`PENDING_REVIEW`), the project review task is open for the web admin, and there is no sale task and no `TRUSTED_PUBLISHER` record.
+
+**Fee record:** in this one-call path nobody confirms the price, so `fee_platform_rate` stays empty. That is exactly what happens on the hand path when an admin approves without a price confirmation. Such a route can be opened with a platform pass, but a single self-play ticket cannot be bought, because the payment check `assertFeeRateValid` refuses it. This PR does not change that. To sell single tickets, confirm the price (step 2) before publishing, or use the hand path.
+
+### 2. Confirm the price (optional)
 
 `POST /api/topic/pricing/confirm` with `{ "topicId": …, "selfPrice": 29.00 }`. Do not send `guidedPrice` or `ticketPrices`: a guided ticket is a paid event ticket and sends the route to the hand review.
 
-The price is locked as today (`confirmPrice`), then the sale review is submitted as today. In a third transaction the sale review is approved and `finalizeForSale` runs.
+This applies when the route is in `PRICING`, for example after a hand-approved project review. The price is locked and the sale review is submitted as today. Then the same automatic sale entry used in step 1 approves it and `finalizeForSale` runs. The sale review is approved automatically only in that one place, whichever path created the task. A task that a person submitted in the web admin, or that is not the author's own, is never approved automatically.
 
 | Result | `msg` | `data` |
 |---|---|---|
 | on sale | `终价已确认，已开售` | `{ "topicId", "lifecycle": 3, "publicationStatus": { "sale": { "onSale": true, … } } }` |
-| waiting for hand review | today's text (`终价已确认，已提交开售审核，审核通过后开售`) | none (as today) |
+| waiting for hand review | today's text | none (as today) |
 
-**Same request again** (double tap, second device, lost answer): the route is already on sale through this path and `selfPrice` equals the price on sale. The answer is the same `终价已确认，已开售` with the same `data`. Nothing is locked or opened a second time.
+**Same request again** (route already on sale through this path, same `selfPrice`): same answer, nothing locked or opened again.
 
 ### 3. Read the state any time
 
