@@ -109,18 +109,20 @@ afterEach(() => { for (const p of pages.splice(0)) p.onUnload && p.onUnload(); }
 
 function loadPage() {
   const requests = []; const toasts = []; const navigations = []; const tracked = []; const payments = []; const storage = {};
+  const relaunches = []; const dialogs = []; const session = { id: 500, role: 'player' };
   let config = null;
   const previous = { getApp: global.getApp, Page: global.Page };
   global.getApp = () => ({
     globalData: { statusBarHeight: 20, navBarHeight: 44 },
-    getUserType: () => 1, getUserID: () => 500,
+    getUserType: () => 1, getUserID: () => session.id, getUserRole: () => session.role,
+    getSession: () => ({ applySnapshot: (s) => { session.id = s.user_id; session.role = s.role || 'player'; } }),
     tips: (m) => toasts.push(m),
     sendRequest: (o) => { requests.push(o); },
     recordConsent: () => Promise.resolve({ code: 200 }),
   });
   global.Page = (c) => { config = c; };
   global.wx = {
-    showLoading() {}, hideLoading() {}, showToast: (o) => toasts.push(o.title), showModal() {},
+    showLoading() {}, hideLoading() {}, showToast: (o) => toasts.push(o.title), showModal: (o) => dialogs.push(o), reLaunch: (o) => relaunches.push(o.url),
     requestPayment: (o) => payments.push(o), requestSubscribeMessage() {},
     navigateTo: (o) => navigations.push(o.url), redirectTo: (o) => navigations.push(o.url),
     getSystemInfo() {}, getStorageSync: (k) => storage[k] || '', setStorageSync: (k, v) => { storage[k] = v; },
@@ -135,6 +137,7 @@ function loadPage() {
     delete require.cache[PAGE_PATH];
     if (realAnalytics) require.cache[ANALYTICS_PATH] = realAnalytics; else delete require.cache[ANALYTICS_PATH];
   }
+  const open = () => {
   const vm = Object.assign({}, config, {
     setData(patch, cb) { Object.entries(patch).forEach(([k, v]) => setByPath(this.data, k, v)); if (cb) cb(); },
   });
@@ -144,7 +147,9 @@ function loadPage() {
   vm.lockedTip = () => false;
   vm._initWorkflow();
   pages.push(vm);
-  return { vm, requests, toasts, navigations, tracked, payments, storage };
+  return vm;
+  };
+  return { vm: open(), open, requests, toasts, navigations, tracked, payments, storage, relaunches, dialogs, session };
 }
 
 // _loadSignupProfile 一次发两路:/api/user/info(手机号)+ /api/user/address/list(姓名)
@@ -534,4 +539,190 @@ test('资料还在路上就点支付:读回后只建一张单,不弹「还差姓
   assert.equal(JSON.parse(create[0].data).realName, '张三');
   assert.equal(h.navigations.length, 0);
   assert.equal(h.vm.data.checkout.profile.fill, false);
+});
+
+// ---------- 客服合并期间继续付款 / 换账号后回到结算层 ----------
+
+const REVIEW_OPEN = { code: 500, errorCode: 'ACCOUNT_LINK_REVIEW_REQUIRED', reviewOpen: true, phone: PHONE };
+const of = (h, url) => h.requests.filter((r) => r.url === url);
+const creates = (h) => of(h, '/api/registration/create');
+const tapPhone = (h) => h.vm.onCheckoutPhone({ detail: { errMsg: 'getPhoneNumber:ok', code: 'pc' } });
+
+// 点绑定 → 客服处理 → 继续支付;会员资料里仍然没有手机号
+function payDuringReview(h, name) {
+  tapPhone(h);
+  of(h, '/api/getwxbindphone').pop().success(REVIEW_OPEN);
+  h.dialogs[h.dialogs.length - 1].success({ confirm: true });
+  answerProfile(h.requests, { phone: '', name });
+}
+
+test('客服合并期间:建单带验证过的号码;屏上只有打码,本机不存;关掉再进要重新选', () => {
+  const h = loadPage();
+  openWith(h, { realName: '张三', phone: '' });
+  payDuringReview(h, '张三');
+  assert.equal(h.vm.data.checkout.profile.fill, false);
+  assert.equal(h.vm.data.checkout.profilePhone, '138****1111');
+  h.vm._createSelfPlayOrder(77);
+  assert.equal(JSON.parse(creates(h)[0].data).phone, PHONE);
+  assert.equal(JSON.stringify(h.vm.data).includes(PHONE), false);
+  assert.equal(JSON.stringify(h.storage).includes(PHONE), false);
+  creates(h)[0].success({ code: '500', msg: '下单失败' });
+  assert.equal(h.vm.data.checkout.profile.needPhone, false, '别的失败不收走号码');
+  h.vm.onCheckoutBack();
+  h.vm.onSelfPlayGoCheckout();
+  assert.equal(h.vm.data.checkout.profile.needPhone, true);
+  assert.equal(h.vm.data.checkout.profilePhone, '');
+  h.vm._createSelfPlayOrder(77);
+  answerProfile(h.requests, { phone: '', name: '张三' });
+  assert.equal(creates(h).length, 1, '没有号码不建单');
+});
+
+test('客服合并期间:重读资料失败也能付;先填好的姓名用同一个号码存', () => {
+  const h = loadPage();
+  openWith(h, { realName: '', phone: '' });
+  h.vm.onCheckoutNameInput({ detail: { value: '王五' } });
+  h.vm.onCheckoutNameSave({ detail: { value: '王五' } });
+  tapPhone(h);
+  of(h, '/api/getwxbindphone')[0].success(REVIEW_OPEN);
+  h.dialogs[0].success({ confirm: true });
+  of(h, '/api/user/info').pop().fail();
+  of(h, '/api/user/address/list').pop().fail();
+  const saves = of(h, '/api/user/address/action');
+  assert.equal(saves.length, 1);
+  assert.equal(saves[0].data.mobilePhone, PHONE);
+  assert.equal(saves[0].data.fullName, '王五');
+});
+
+test('客服合并期间换了会员:号码作废,不会记到别人的订单上', () => {
+  const h = loadPage();
+  openWith(h, { realName: '张三', phone: '' });
+  payDuringReview(h, '张三');
+  h.session.id = 501;
+  h.vm._createSelfPlayOrder(77);
+  answerProfile(h.requests, { phone: '', name: '李四' });
+  assert.equal(creates(h).length, 0);
+  assert.equal(h.vm.data.checkout.profile.needPhone, true);
+});
+
+for (const [label, reply] of [
+  ['不是验证过的号码', { code: 400, errorCode: 'ACCOUNT_LINK_REVIEW_PHONE_REQUIRED', msg: '请使用刚才短信验证过的手机号购买' }],
+  ['客服申请已失效', { code: 400, msg: '请先绑定手机号，再购买' }],
+]) {
+  test('下单被拒(' + label + '):收掉号码、重新给绑定按钮,姓名、优惠码和同意都还在', () => {
+    const h = loadPage();
+    openWith(h, { realName: '张三', phone: '' });
+    h.vm.setData({ 'checkout.promoCode': 'ABC', 'checkout.promoApplied': 'ABC', selfPlayConsentChecked: true });
+    payDuringReview(h, '张三');
+    h.vm._createSelfPlayOrder(77);
+    const first = JSON.parse(creates(h)[0].data).requestId;
+    creates(h)[0].success(reply);
+    const c = h.vm.data.checkout;
+    assert.equal(c.profile.needPhone, true); assert.equal(c.profile.phoneAlert, true); assert.equal(c.profile.phoneBusy, false);
+    assert.equal(c.profile.name, '张三'); assert.equal(c.promoCode, 'ABC'); assert.equal(c.promoApplied, 'ABC');
+    assert.equal(h.vm.data.selfPlayConsentChecked, true);
+    assert.equal(h.vm.data.checkoutError, reply.msg);
+    payDuringReview(h, '张三');
+    assert.equal(h.vm.data.checkoutError, '');
+    h.vm._createSelfPlayOrder(77);
+    assert.equal(creates(h).length, 2);
+    assert.notEqual(JSON.parse(creates(h)[1].data).requestId, first, '换新的幂等键');
+  });
+}
+
+test('开关关闭:资料里有号码的人遇到 400,号码和提示都与原来一样', () => {
+  const h = loadPage();
+  openWith(h, { realName: '张三', phone: PHONE });
+  h.vm._createSelfPlayOrder(77);
+  creates(h)[0].success({ code: 400, msg: '请先补全参与人姓名，再购买' });
+  assert.equal(h.vm.data.checkout.profile.fill, false);
+  assert.equal(h.vm.data.checkoutError, '请先补全参与人姓名，再购买');
+});
+
+// 在结算层里换到原账号,再打开重开后的页面
+function switchAccount(h, role) {
+  tapPhone(h);
+  of(h, '/api/getwxbindphone').pop().success({ code: 500, errorCode: 'ACCOUNT_LINK_CONFIRM_REQUIRED', nextStep: 'VERIFY_SMS', phone: PHONE });
+  h.dialogs[h.dialogs.length - 1].success({ confirm: true });
+  of(h, '/api/sms/send').pop().success({ code: 200 });
+  h.dialogs[h.dialogs.length - 1].success({ confirm: true, content: '123456' });
+  of(h, '/api/account/phone/link').pop().success({ code: 500, errorCode: 'ACCOUNT_LINK_CONFIRM_REQUIRED', nextStep: 'CONFIRM', linkTicket: 'tk' });
+  of(h, '/api/account/phone/link/confirm').pop().success({ code: 200, result: 'JOINED', token: 't', data: { id: 9, userType: 1, role: role || 'player' } });
+}
+function reopen(h, id) {
+  const vm = h.open();
+  vm.getData = () => {}; vm.calculateScreenHeights = () => {};
+  vm.onLoad({ id: String(id || 77) });
+  vm.data.info = { id: id || 77, name: '路线', endDate: '' };
+  vm._resumeCheckout(); // getData 读到主题后的最后一步
+  return vm;
+}
+
+test('换到原账号:重开后自动回到结算层,票、姓名、优惠码都在,同意要重新勾', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const h = loadPage();
+  const option = { kind: 'product', productId: 5, name: '双人票', people: 2, price: 60 };
+  openWith(h, { realName: '', phone: '' });
+  h.vm.onCheckoutNameInput({ detail: { value: '王五' } });
+  h.vm.setData({ 'checkout.promoCode': 'ABC', 'checkout.promoApplied': 'ABC', selfPlayConsentChecked: true });
+  switchAccount(h);
+  assert.deepEqual(h.relaunches, ['/pages/topic/index/index?id=77']);
+  const vm = reopen(h);
+  assert.equal(vm.data.selfPlayCheckoutShow, true);
+  assert.equal(vm.data.selfPlayConsentChecked, false);
+  assert.equal(vm.data.checkout.promoLoading, true, '优惠码核验完之前不能付');
+  const quotes = of(h, '/api/registration/quote');
+  assert.equal(quotes[quotes.length - 1].data.promoCode, undefined);
+  quotes[quotes.length - 1].success({ code: 200, data: { payAmount: 39 } });
+  t.mock.timers.tick(300);
+  assert.equal(of(h, '/api/registration/quote').pop().data.promoCode, 'ABC', '优惠码按新账号重新核验');
+  // 原账号里已有别的参与人:不拿他顶替刚才填的姓名
+  answerProfile(h.requests, { phone: PHONE, name: '李四' });
+  assert.equal(vm.data.checkout.profile.needName, true);
+  assert.equal(vm.data.checkout.profile.nameDraft, '王五');
+  vm.onCheckoutNameSave({ detail: { value: '王五六' } }); // 还能改
+  of(h, '/api/user/address/action').pop().success({ code: 200, data: { id: 12 } });
+  answerProfile(h.requests, { phone: PHONE, name: '王五六' });
+  assert.equal(vm.data.checkout.profileName, '王五六');
+  assert.equal(reopen(h).data.selfPlayCheckoutShow, false, '只接一次');
+
+  const h2 = loadPage();
+  h2.vm._signupParts = { realName: '', phone: '' };
+  h2.vm.onSelfPlayGoCheckout(option);
+  switchAccount(h2);
+  assert.deepEqual(reopen(h2)._checkoutFacts.option, option, '多人票还是那一张');
+});
+
+test('换到原账号:原账号里有同名参与人就直接用;已购买时走原有的「继续游玩」', () => {
+  const h = loadPage();
+  openWith(h, { realName: '', phone: '' });
+  h.vm.onCheckoutNameInput({ detail: { value: '王五' } });
+  switchAccount(h);
+  const vm = reopen(h);
+  answerProfile(h.requests, { phone: PHONE, name: '王五' });
+  assert.equal(vm.data.checkout.profile.fill, false);
+  of(h, '/api/registration/quote').pop().success({ code: 200, data: { payAmount: 39, purchased: true } });
+  assert.equal(vm.data.checkout.view.purchased, true);
+  assert.equal(vm.data.checkout.view.payLabel, '继续游玩');
+});
+
+test('换到原账号:自动套的新人券不带过去;换了主题、又换了会员、商家账号都不自动打开', () => {
+  const run = (role, act) => {
+    const h = loadPage();
+    openWith(h, { realName: '张三', phone: '' });
+    h.vm._newcomerCode = 'NEW1'; h.vm.setData({ 'checkout.promoCode': 'NEW1', 'checkout.promoApplied': 'NEW1' });
+    switchAccount(h, role);
+    return act(h);
+  };
+  run('player', (h) => {
+    const vm = reopen(h);
+    assert.equal(vm.data.selfPlayCheckoutShow, true);
+    assert.equal(vm.data.checkout.promoCode, '');
+    assert.equal(of(h, '/api/coupon/newcomer').length, 2, '新账号自己重新查一次');
+  });
+  assert.equal(run('player', (h) => reopen(h, 78)).data.selfPlayCheckoutShow, false);
+  assert.equal(run('player', (h) => { h.session.id = 10; return reopen(h); }).data.selfPlayCheckoutShow, false);
+  run('merchant', (h) => {
+    assert.equal(reopen(h).data.selfPlayCheckoutShow, false);
+    assert.equal(h.toasts.pop(), '商家用户不可购买');
+  });
 });

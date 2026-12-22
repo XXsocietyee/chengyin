@@ -199,6 +199,8 @@ test('说过「两边都保留」之后变成会停用空账号:重新问一次,
   reach()
   last(h.dialogs).success({ confirm: true })
   assert.deepEqual(last(h.requests).data, { linkTicket: 'tk' })
+  answer(JOINED)
+  assert.equal(last(h.out).switched, true)
 })
 
 test('从资料页进来:只有联系客服和知道了;点过联系客服才记下「处理中」,不存号码', () => {
@@ -291,4 +293,56 @@ test('结算层的绑定入口接上同一流程', () => {
   answer(OFFER)
   assert.equal(h.dialogs.length, 1)
   assert.equal(h.out.length, 0, '流程没走完前页面保持忙碌态')
+})
+
+// ---------- 资料页手机号一行 ----------
+
+function profilePage() {
+  const file = require.resolve('../../pages/gerenziliao/gerenziliao.js')
+  const prev = { getApp: global.getApp, Page: global.Page }
+  let config
+  Object.assign(h.app, { globalData: {}, tips() {} })
+  Object.assign(global.wx, { showToast() {}, hideToast() {}, getWindowInfo: () => ({}), getSystemInfoSync: () => ({}), reLaunch() {} })
+  global.getApp = () => h.app; global.Page = (c) => { config = c }
+  delete require.cache[file]
+  try { require(file) } finally { Object.assign(global, prev); delete require.cache[file] }
+  const page = Object.assign({}, config, { data: JSON.parse(JSON.stringify(config.data)),
+    setData(patch, cb) {
+      Object.entries(patch).forEach(([k, v]) => { const ks = k.split('.'); const end = ks.pop(); ks.reduce((o, x) => o[x], this.data)[end] = v })
+      if (cb) cb()
+    } })
+  page.data.loaded = true
+  return page
+}
+const tapPhone = (page) => page.getPhoneNumber({ detail: { errMsg: 'getPhoneNumber:ok', code: 'c' } })
+const linkReply = (body) => h.requests.filter((r) => r.url === '/api/getwxbindphone').pop().success(body)
+
+test('资料页:联系过客服后显示「合并处理中」,再点还是同一流程,绑上号就恢复', () => {
+  const page = profilePage()
+  tapPhone(page); linkReply(REVIEW_OPEN)
+  assert.equal(last(h.dialogs).confirmText, '知道了', '资料页没有继续支付')
+  last(h.dialogs).complete({ confirm: true })
+  assert.equal(page.data.phoneJoining, false, '没联系客服就还是未绑定')
+  tapPhone(page); linkReply(REVIEW_OPEN)
+  last(h.dialogs).onContact()
+  page.onShow() // 从客服会话回来
+  assert.equal(page.data.phoneJoining, true)
+  last(h.dialogs).complete({ confirm: true })
+  assert.equal(page.data.phoneJoining, true)
+  assert.equal(page.data.userInfo.phone, '')
+  tapPhone(page); linkReply(REVIEW_OPEN)
+  assert.equal(h.dialogs.length, 3)
+  tapPhone(page); linkReply({ code: 200, data: PHONE })
+  assert.equal(page.data.phoneJoining, false)
+  assert.equal(page.data.phoneMasked, '138****8001')
+  assert.deepEqual(h.storage, {})
+})
+
+test('资料页:开关关闭时手机号一行与原来一样,不写本机', () => {
+  const page = profilePage()
+  tapPhone(page); linkReply({ code: 500, msg: '该手机号已被绑定，请联系客服处理' })
+  page.onShow()
+  assert.equal(h.dialogs.length, 0)
+  assert.equal(page.data.phoneJoining, false)
+  assert.deepEqual(h.storage, {})
 })
