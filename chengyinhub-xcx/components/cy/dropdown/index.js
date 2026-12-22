@@ -59,6 +59,7 @@ Component({
     // (展开时给触发器 open 态),不是死数据字段。
     show: false,
     labels: [],
+    idx: [],
     cells: [],
     compact: false,
     panelStyle: '',
@@ -75,10 +76,11 @@ Component({
       });
       var cells = !(columns > 1) ? [] : list.map(function (item, i) {
         var obj = item && typeof item === 'object' ? item : {};
-        return { label: labels[i], sub: subKey && obj[subKey] ? String(obj[subKey]) : '', reason: reasonKey && obj[reasonKey] ? String(obj[reasonKey]) : '' };
+        return { k: i, label: labels[i], sub: subKey && obj[subKey] ? String(obj[subKey]) : '', reason: reasonKey && obj[reasonKey] ? String(obj[reasonKey]) : '' };
       });
       this.setData({
         labels: labels,
+        idx: labels.map(function (_, i) { return i; }),   // 普通档的 key(wx:key="index" 取 item.index,字符串全是 "")
         cells: cells,
         compact: !cells.some(function (cell) { return cell.sub || cell.reason; }),
       });

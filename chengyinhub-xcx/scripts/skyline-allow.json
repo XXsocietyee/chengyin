@@ -817,6 +817,25 @@
         "components/cy/sheet/index.wxss:.sh--fixed-full .sh__panel { height: min(var(--cy-comp-sheet",
         "components/cy/sheet/index.wxss:--sh-page-h: min(var(--cy-comp-sheet-full), var(--cy-comp-sh"
       ]
+    },
+    {
+      "what": "filter 多个函数",
+      "evidence": "2026-12-20 DevTools Skyline 实测:blur+saturate、brightness+saturate+contrast、grayscale+contrast 与 WebView 同画(styles 截图第 6–8 格);真机再看",
+      "at": [
+        "pages/playkit/components/chapter-flip/index.wxss:.cf__end--xm .cf__cover {",
+        "pages/playkit/components/play-stage/index.wxss:.gk-look--cyber .st__world-img {",
+        "pages/playkit/components/proto-bag/index.wxss:.pst__img {",
+        "pages/playkit/components/proto-bag/index.wxss:.tok__img {",
+        "pages/playkit/components/proto-sheets/index.wxss:.cb__ph--raw {",
+        "pages/playkit/style/gk-frame.wxss:.gk-look--stardust.gk-pal--white.gk-entry::after {"
+      ]
+    },
+    {
+      "what": "wx:key=\"index\"",
+      "evidence": "行对象自带唯一 index 字段(components/cy/option-sheet/index.js _buildRows:{ label, disabled, index }),glass-easel 按 item.index 取到 0..n-1,不撞 key(取 key 逻辑见 DevTools 自带 glass-easel updateKeys:\"*this\"===键名 ? item : item[键名],null 记为 \"\")",
+      "at": [
+        "components/cy/option-sheet/index.wxml:wx:key=\"index\""
+      ]
     }
   ]
 }
