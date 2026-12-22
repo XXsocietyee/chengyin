@@ -11,8 +11,10 @@ import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -31,7 +33,7 @@ public class StudioPreviewService {
                     .maxStringLength(8192).maxNameLength(64).maxNumberLength(32).build()).build())
             .enable(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
-    static final String FORMAT_1 = "chein.studio/1", FORMAT_2 = "chein.studio/2";
+    static final String FORMAT_1 = "chein.studio/1", FORMAT_2 = "chein.studio/2", FORMAT_3 = "chein.studio/3";
     static final Set<String> STYLES = Set.of("paper", "cyber", "stardust", "survival");
     static final Set<String> SCENE_KEYS = Set.of(
             "id", "game", "prompt", "items", "payoff", "route", "hint", "clueA", "clueB");
@@ -90,9 +92,10 @@ public class StudioPreviewService {
             return invalid("JSON", "请提供单个 UTF-8 JSON 文件，不允许重复键");
         }
         if (root == null || !root.isObject() || root.size() != 2) return invalid("FORMAT", "请选择工作室文件");
-        boolean v2 = FORMAT_2.equals(root.path("format").textValue());
-        if (!v2 && !FORMAT_1.equals(root.path("format").textValue()))
-            return invalid("FORMAT", "请选择支持的工作室文件");
+        String format = root.path("format").textValue();
+        // /3 is /2 with the same rules plus optional display fields; it does not demand an echo.
+        int version = FORMAT_1.equals(format) ? 1 : FORMAT_2.equals(format) ? 2 : FORMAT_3.equals(format) ? 3 : 0;
+        if (version == 0) return invalid("FORMAT", "请选择支持的工作室文件");
         JsonNode story = root.path("story");
         JsonNode scenes = story.path("scenes");
         if (!story.isObject() || story.size() != 3 || !story.path("title").isTextual()
@@ -120,11 +123,13 @@ public class StudioPreviewService {
         Set<String> branches = new HashSet<>();
         int fork = 0, count = 0;
         boolean hasEcho = false;
+        Map<Integer, String> chapters = new HashMap<>();
         for (int i = 0; i < scenes.size(); i++) {
             JsonNode node = scenes.get(i);
             int number = i + 1;
             hasEcho |= node.has("echo");
-            Issue issue = validateScene(scenes, number, ids, v2, receipts);
+            Issue issue = validateScene(scenes, number, ids, version, receipts);
+            if (issue == null && version == 3) issue = StudioDisplay.issue(node, number, chapters, text -> unsafe(text, receipts));
             if (issue != null) {
                 issues.add(issue);
                 continue;
@@ -150,7 +155,7 @@ public class StudioPreviewService {
         if (fork != 0 && branches.size() != 2) {
             issues.add(new Issue(fork, "EMPTY_ROUTE", "两条分支都需要专属场景"));
         }
-        if (v2 && !hasEcho) issues.add(new Issue(0, "FORMAT", "未使用选择回应的工作室文件请使用原格式"));
+        if (version == 2 && !hasEcho) issues.add(new Issue(0, "FORMAT", "未使用选择回应的工作室文件请使用原格式"));
         if (!issues.isEmpty()) return new Report(false, List.copyOf(issues), List.of(), List.of(), null);
         List<Path> paths = paths(scenes, count);
         return new Report(true, List.of(), paths, suggestions(scenes, paths),
@@ -366,9 +371,10 @@ public class StudioPreviewService {
         return isClip(scene) ? prompt + "\n" + scene.path("clueB").asText() : prompt;
     }
 
-    private static Issue validateScene(JsonNode scenes, int number, Set<UUID> ids, boolean v2, Set<String> receipts) {
+    private static Issue validateScene(JsonNode scenes, int number, Set<UUID> ids, int version, Set<String> receipts) {
         var node = scenes.get(number - 1);
-        if (!node.isObject() || node.size() != SCENE_KEYS.size() + (v2 && node.has("echo") ? 1 : 0)
+        if (!node.isObject() || node.size() != SCENE_KEYS.size() + (version >= 2 && node.has("echo") ? 1 : 0)
+                + (version == 3 ? StudioDisplay.present(node) : 0)
                 || !SCENE_KEYS.stream().allMatch(key -> node.path(key).isTextual())) {
             return new Issue(number, "SCHEMA", "场景必须使用工作室的九个文本字段");
         }
@@ -473,7 +479,7 @@ public class StudioPreviewService {
                 .map(s -> Normalizer.normalize(s, Normalizer.Form.NFC)).toList();
     }
 
-    private static String trim(String text) {
+    static String trim(String text) {
         return text.replace('\u00A0', ' ').replace('\u2007', ' ').replace('\u202F', ' ').replace('\u0085', '\n').strip();
     }
 
@@ -481,7 +487,7 @@ public class StudioPreviewService {
         return unsafe(text, Set.of());
     }
 
-    private static boolean unsafe(String text, Set<String> receipts) {
+    static boolean unsafe(String text, Set<String> receipts) {
         if (text.codePoints().anyMatch(c -> c == 0 || Character.getType(c) == Character.SURROGATE)) return true;
         String normalized = Normalizer.normalize(text, Normalizer.Form.NFKC);
         return ACTIVE.matcher(normalized).find() || PRIVATE.matcher(normalized).find()

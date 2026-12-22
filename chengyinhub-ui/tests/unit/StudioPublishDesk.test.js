@@ -614,7 +614,7 @@ test('工作室文件格式与回应字段严格互认，原稿、场景与回�
   const { h } = setup()
   assert.match(h.manuscript(original), /列车开往哪一站/)
   const render = doc => h.manuscript(JSON.stringify(doc))
-  for (const format of ['chein.studio/1', 'chein.studio/3', '', null, undefined]) {
+  for (const format of ['chein.studio/1', 'chein.studio/4', '', null, undefined]) {
     assert.throws(() => render({ ...echoStory(), format }))
   }
   for (const mutate of [
@@ -1032,5 +1032,61 @@ test('确认前复读发现来源更换、消失或新增时终止提交', async
       assert.equal(ctx.task, null)
       assert.equal(ctx.intent, null)
     }
+  }
+})
+
+function displayStory() {
+  const doc = echoStory()
+  doc.format = 'chein.studio/3'
+  const scene = doc.story.scenes[0]
+  Object.assign(scene, {
+    chapter: { number: 1, title: '雾港启程' },
+    place: { name: '示例码头', latitude: 30.25, longitude: 120.5, radius: 60 },
+    styles: [{ in: 'prompt', from: 0, length: 2, style: 'heading' }, { in: 'payoff', from: 0, length: 1, style: 'letter' }],
+    lines: [{ in: 'payoff', from: 0, length: 1, speaker: '守塔人' }],
+    pictures: [],
+    clues: [{ in: 'payoff', title: '潮汐表', body: '退潮在六点。' }]
+  })
+  return doc
+}
+
+test('chein.studio/3 审核台展示章节、地点、排版段落、说话人和回应侧线索卡', () => {
+  const { h } = setup()
+  const doc = displayStory()
+  const text = h.manuscript(JSON.stringify(doc))
+  const scene = doc.story.scenes[0]
+  for (const shown of ['第1章　雾港启程', '示例码头', '30.25', '120.5', '60', '守塔人', '潮汐表', '退潮在六点。',
+    '回应（解题后才给玩家）', '小标题　剧情第1至2字「' + Array.from(scene.prompt).slice(0, 2).join('') + '」', '信件']) {
+    assert.ok(text.includes(shown), shown)
+  }
+  // /3 needs no echo; plain /3 renders like the same /2 scenes.
+  const plain = JSON.parse(original)
+  plain.format = 'chein.studio/3'
+  assert.match(h.manuscript(JSON.stringify(plain)), /列车开往哪一站/)
+})
+
+test('chein.studio/3 审核台拒收未知键、越界范围、插图和旧格式里的展示字段', () => {
+  const { h } = setup()
+  const render = doc => h.manuscript(JSON.stringify(doc))
+  for (const mutate of [
+    s => { s.chapter.color = 'red' },
+    s => { s.chapter.number = '1' },
+    s => { s.chapter.number = 1.5 },
+    s => { s.place.radius = 10 },
+    s => { s.styles[0].length = 999 },
+    s => { s.styles[0].style = 'red' },
+    s => { s.lines[0].in = 'hint' },
+    s => { s.pictures = [{ in: 'prompt', at: 0, picture: 1, caption: '图' }] },
+    s => { s.clues[0].body = ' ' },
+    s => { s.extra = 1 }
+  ]) {
+    const doc = displayStory()
+    mutate(doc.story.scenes[0])
+    assert.throws(() => render(doc))
+  }
+  for (const format of ['chein.studio/1', 'chein.studio/2']) {
+    const doc = displayStory()
+    doc.format = format
+    assert.throws(() => render(doc))
   }
 })

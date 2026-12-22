@@ -14,6 +14,7 @@ import com.chengyinhub.business.service.support.StudioChannelService.View;
 import com.chengyinhub.business.service.support.StudioChannelService.Signal;
 import com.chengyinhub.business.service.support.StudioChannelService.Peer;
 import com.chengyinhub.common.exception.ServiceException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.nio.charset.StandardCharsets;
@@ -1166,6 +1167,191 @@ class StudioChannelServiceTest {
                 assertEquals(0, java.util.Collections.frequency(board, distractor) % 2);
             }
             assertTrue(service.answer(B, answer(trial, "1")).finished());
+        }
+    }
+
+    // ---- chein.studio/3 display fields. Secrets live only in payoff-side entries and in later chapters and places.
+    private static final List<String> LATER = List.of("后章雾港", "后港码头");
+
+    private static ObjectNode displayed(ObjectNode scene, int number, int chapter, String title, String place) {
+        scene.putObject("chapter").put("number", chapter).put("title", title);
+        if (place != null)
+            scene.putObject("place").put("name", place).put("latitude", 30.25).put("longitude", 120.5).put("radius", 60);
+        scene.putArray("styles").addObject().put("in", "prompt").put("from", 0).put("length", 2).put("style", "heading");
+        scene.putArray("lines").addObject().put("in", "prompt").put("from", 2).put("length", 3).put("speaker", "船长");
+        scene.putArray("clues").addObject().put("in", "prompt").put("title", "船票").put("body", "三号码头");
+        scene.withArray("styles").addObject().put("in", "payoff").put("from", 0).put("length", 3).put("style", "letter");
+        scene.withArray("styles").addObject().put("in", "payoff").put("from", 0).put("length", 1).put("style", "bold");
+        scene.withArray("lines").addObject().put("in", "payoff").put("from", 0).put("length", 2).put("speaker", "秘说话人" + number);
+        scene.withArray("clues").addObject().put("in", "payoff").put("title", "秘潮汐表" + number).put("body", "秘回应线索#" + number);
+        scene.putArray("pictures");
+        return scene;
+    }
+
+    private static ObjectNode displayStory() {
+        ObjectNode root = JSON.createObjectNode().put("format", "chein.studio/3");
+        var scenes = root.putObject("story").put("title", "雾港").put("style", "paper").putArray("scenes");
+        var fork = scene("fork", "南岸\n北岸");
+        scenes.add(displayed(scene("shake", ""), 1, 1, "启程", "示例码头一"));
+        scenes.add(displayed(fork, 2, 1, "启程", null));
+        scenes.add(displayed(scene("shake", "").put("route", "first"), 3, 2, "后章雾港", "后港码头"));
+        scenes.add(displayed(scene("shake", "").put("route", "second"), 4, 2, "后章雾港", "后港码头"));
+        var echo = displayed(scene("scratch", "一枚铜钥匙"), 5, 3, "终章", null);
+        echo.putObject("echo").put("source", fork.get("id").asText()).put("first", "你选了南岸").put("second", "你选了北岸");
+        scenes.add(echo);
+        scenes.add(displayed(scene("field", "clip").put("clueA", "audio:11:0:" + "de".repeat(32)).put("clueB", "门响了两下"),
+                6, 3, "终章", null));
+        return root;
+    }
+
+    // The same manuscript without any payoff-side entry. Its open views must be byte-identical.
+    private static ObjectNode withoutPayoffEntries(ObjectNode root) {
+        var copy = root.deepCopy();
+        for (var scene : copy.withArray("/story/scenes")) {
+            for (String key : List.of("styles", "lines", "clues")) {
+                var kept = JSON.createArrayNode();
+                for (var entry : scene.withArray(key)) if ("prompt".equals(entry.path("in").asText())) kept.add(entry);
+                ((ObjectNode) scene).set(key, kept);
+            }
+        }
+        return copy;
+    }
+
+    private String open(View view) throws Exception {
+        var tree = (ObjectNode) JSON.valueToTree(view);
+        tree.remove("feedbackDisplay");
+        return tree.toString().replace(view.roomId(), "ROOM");
+    }
+
+    private JsonNode theme(long team) throws Exception {
+        var room = (ObjectNode) JSON.readTree(rooms.get("studio:trial:v1:" + team));
+        room.put("release", UUID.randomUUID().toString()).put("approvedId", 9);
+        var compiler = new StudioStationCompiler(java.security.KeyPairGenerator.getInstance("Ed25519").generateKeyPair().getPrivate());
+        return JSON.readTree(compiler.issue(room).theme());
+    }
+
+    private static void noPayoffSecret(String text, String where) {
+        for (String secret : List.of("秘说话人", "秘潮汐表", "秘回应线索", "letter")) assertFalse(text.contains(secret), where + ": " + secret);
+    }
+
+    @Test void thirdFormatSharedPlayReleasesPayoffDisplayOnlyWithItsSolvedScene() throws Exception {
+        var secret = displayStory();
+        var plain = withoutPayoffEntries(secret);
+        byte[] bytes = secret.toString().getBytes(StandardCharsets.UTF_8);
+        var report = new StudioPreviewService().inspect(bytes);
+        assertTrue(report.playable(), report.toString());
+        noPayoffSecret(JSON.valueToTree(report).toString(), "report");
+        noPayoffSecret(JSON.valueToTree(StudioChannelService.rehearse(secret.toString(), report, 1)).toString(), "rehearsal");
+        View a = service.start(CAPTAIN, TEAM, START, bytes);
+        View z = service.start(CAPTAIN, OTHER, START, plain.toString().getBytes(StandardCharsets.UTF_8));
+        var steps = List.of("continue", "南岸", "continue", "reveal:scratch", "field:clip");
+        var visited = List.of(1, 2, 3, 5, 6);
+        String payoff = "灯亮了";
+        for (int step = 0; step < steps.size(); step++) {
+            int number = visited.get(step);
+            assertEquals(number, a.scene());
+            // Every view of the open scene, for every seat and the signed station, matches the stripped story.
+            for (long seat : List.of(CAPTAIN, B, C)) {
+                View mine = service.state(seat, TEAM), stripped = service.state(seat, OTHER);
+                assertEquals(open(stripped), open(mine), "seat " + seat + " scene " + number);
+                if (step > 0) assertNotNull(mine.feedbackDisplay());
+            }
+            var themeSecret = theme(TEAM);
+            var themePlain = theme(OTHER);
+            ((ObjectNode) themeSecret.at("/chapters/0/stations/0")).remove("afterDisplay");
+            ((ObjectNode) themePlain.at("/chapters/0/stations/0")).remove("afterDisplay");
+            assertEquals(themePlain, themeSecret);
+            String current = open(a) + themeSecret;
+            noPayoffSecret(current, "scene " + number);
+            if (number < 3) for (String later : LATER) assertFalse(current.contains(later), later);
+            assertEquals("船票", a.display().at("/clues/0/title").asText());
+            assertFalse(a.display().has("scene"));
+            // A wrong answer reveals nothing either.
+            if (number == 5) {
+                var wrong = assertThrows(ServiceException.class, () -> service.answer(CAPTAIN, answer(service.state(CAPTAIN, TEAM), "nope")));
+                noPayoffSecret(wrong.getMessage(), "error");
+            }
+            UUID request = UUID.randomUUID();
+            a = service.answer(CAPTAIN, new Answer(TEAM, UUID.fromString(a.roomId()), a.revision(), request, steps.get(step)));
+            z = service.answer(CAPTAIN, new Answer(OTHER, UUID.fromString(z.roomId()), z.revision(), request, steps.get(step)));
+            // Solved: exactly this scene's payoff entries arrive with its payoff, and nothing of any other scene.
+            var solved = a.feedbackDisplay();
+            assertEquals(number, solved.path("scene").asInt());
+            assertNull(z.feedbackDisplay());
+            String released = solved.toString();
+            assertTrue(released.contains("秘回应线索#" + number) && released.contains("秘说话人" + number));
+            for (int other = 1; other <= 6; other++) if (other != number) assertFalse(released.contains("#" + other));
+            assertFalse(released.contains("船票"));
+            // Ranges count the author's payoff from its start, even when the server appends an echo line.
+            assertTrue(a.feedback().startsWith(payoff));
+            for (var style : solved.path("styles"))
+                assertTrue(style.path("from").asInt() + style.path("length").asInt() <= payoff.length());
+            if (number == 5) assertEquals("灯亮了\n你选了南岸", a.feedback());
+            var station = theme(TEAM).at("/chapters/0/stations/0");
+            assertEquals(solved, station.path("afterDisplay"));
+            assertEquals(a.feedback(), station.path("after").asText());
+        }
+        assertTrue(a.finished());
+        assertNull(a.display());
+        assertEquals(6, a.feedbackDisplay().path("scene").asInt());
+    }
+
+    @Test void thirdFormatClipPromptRangesStillReferToTheAuthorsPrompt() {
+        var story = displayStory();
+        var scenes = story.withArray("/story/scenes");
+        var clip = scenes.get(5).deepCopy();
+        var root = JSON.createObjectNode().put("format", "chein.studio/3");
+        root.putObject("story").put("title", "雾港").put("style", "paper").putArray("scenes").add(clip);
+        View view = service.start(CAPTAIN, TEAM, START, root.toString().getBytes(StandardCharsets.UTF_8));
+        assertEquals("检查接线盘\n门响了两下", view.prompt());
+        assertEquals("检查接线盘".substring(0, 2), view.prompt().substring(0, view.display().at("/styles/0/length").asInt()));
+        assertFalse(JSON.valueToTree(view).toString().contains("de".repeat(32)));
+    }
+
+    @Test void thirdFormatWithoutDisplayFieldsPlaysExactlyLikeTheSecondFormat() throws Exception {
+        ObjectNode second = JSON.createObjectNode().put("format", "chein.studio/2");
+        var scenes = second.putObject("story").put("title", "雾港").put("style", "paper").putArray("scenes");
+        var fork = scene("fork", "南岸\n北岸");
+        scenes.add(scene("shake", "")).add(fork).add(scene("shake", "").put("route", "first"))
+                .add(scene("shake", "").put("route", "second"));
+        var echo = scene("scratch", "钥匙");
+        echo.putObject("echo").put("source", fork.get("id").asText()).put("first", "南岸回应").put("second", "北岸回应");
+        scenes.add(echo);
+        var third = second.deepCopy().put("format", "chein.studio/3");
+        var inspector = new StudioPreviewService();
+        var r2 = inspector.inspect(second.toString().getBytes(StandardCharsets.UTF_8));
+        var r3 = inspector.inspect(third.toString().getBytes(StandardCharsets.UTF_8));
+        assertEquals(JSON.valueToTree(r2), JSON.valueToTree(r3));
+        View a = service.start(CAPTAIN, TEAM, START, second.toString().getBytes(StandardCharsets.UTF_8));
+        View b = service.start(CAPTAIN, OTHER, START, third.toString().getBytes(StandardCharsets.UTF_8));
+        for (String step : List.of("continue", "北岸", "continue", "reveal:scratch")) {
+            assertEquals(open(a), open(b));
+            assertFalse(JSON.valueToTree(b).has("display") || JSON.valueToTree(b).has("feedbackDisplay"));
+            UUID request = UUID.randomUUID();
+            a = service.answer(CAPTAIN, new Answer(TEAM, UUID.fromString(a.roomId()), a.revision(), request, step));
+            b = service.answer(CAPTAIN, new Answer(OTHER, UUID.fromString(b.roomId()), b.revision(), request, step));
+        }
+        assertTrue(a.finished() && b.finished());
+        assertEquals(open(a), open(b));
+        assertEquals(theme(TEAM), theme(OTHER));
+    }
+
+    @Test void thirdFormatSoloPlayFinishes() {
+        active.retainAll(List.of(CAPTAIN));
+        View view = service.start(CAPTAIN, TEAM, START, displayStory().toString().getBytes(StandardCharsets.UTF_8));
+        for (String step : List.of("continue", "北岸", "continue", "reveal:scratch", "field:clip"))
+            view = service.answer(CAPTAIN, answer(view, step));
+        assertTrue(view.finished());
+        assertEquals(List.of(1, 2, 4, 5, 6), StudioReleaseJournal.passed(read(rooms.get("studio:trial:v1:" + TEAM))));
+        assertEquals("灯亮了", view.feedback());
+        assertEquals(6, service.state(CAPTAIN, TEAM).feedbackDisplay().path("scene").asInt());
+    }
+
+    private static ObjectNode read(String raw) {
+        try {
+            return (ObjectNode) JSON.readTree(raw);
+        } catch (Exception e) {
+            throw new AssertionError(e);
         }
     }
 }
