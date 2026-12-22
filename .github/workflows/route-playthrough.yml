@@ -1,10 +1,13 @@
 name: Route play-through harness
 
 # r17-L26:每条城市路线 / 圣诞颂歌路线在上手机之前先「走一遍」。
-#   1. sql/ 种子与迁移重放出的夹具必须与仓里一致(改了种子忘了重生成就红);
-#   2. 小程序真页面逐状态数下一步入口(含 12-21 颂歌死路的负对照);
-#   3. 后端生产路由内核逐站先错后对、走遍分支到结局。
-# 只读、无密钥、无部署;两个 job 都是 GitHub 托管 ubuntu-latest,几分钟内跑完。
+# round-2:两套走查测试本身只在 Main CI 里跑,这里不重复跑(也就没有「指定的测试一条都没跑却绿」的口子):
+#   · 小程序走查 chengyinhub-xcx/tests/unit/route-playthrough-harness.test.js → ci.yml mini_unit(xcx 过滤含 sql/**、ci/**)
+#   · 后端走查 RoutePlaythroughHarnessTest → ci.yml backend(.sql 改动按 money 规则全量;只改夹具经 backend 过滤 + test-impact 跑 chengyinhub-admin)
+# 本工作流只做 Main CI 不做的两件事:
+#   1. sql/ 里已执行的 SQL 重放出的夹具必须与仓里一致(改了 / 上线了 SQL 忘了重生成就红);
+#   2. 接线守卫:证明 Main CI 真会跑到这两套测试且不是零条(ci/route-playthrough/check-wiring.js)。
+# 只读、无密钥、无部署;一个 GitHub 托管 ubuntu-latest job,约半分钟。
 on:
   pull_request:
     paths:
@@ -13,14 +16,11 @@ on:
       - 'docs/handoff/official-20-topics-snapshot.json'
       - 'ci/migration-dependencies.json'
       - 'ci/route-playthrough/**'
-      - 'chengyinhub-xcx/pages/play/**'
-      - 'chengyinhub-xcx/utils/**'
-      - 'chengyinhub-xcx/components/**'
-      - 'chengyinhub-xcx/tests/helpers/route-playthrough-page.js'
       - 'chengyinhub-xcx/tests/unit/route-playthrough-harness.test.js'
-      - 'chengyinhub-system/src/main/java/**'
-      - 'chengyinhub-common/src/main/java/**'
       - 'chengyinhub-admin/src/test/java/com/chengyinhub/business/service/impl/RoutePlaythroughHarnessTest.java'
+      - 'ci/xcx-unit-manifest.js'
+      - 'ci/test-impact.js'
+      - '.github/workflows/ci.yml'
       - '.github/workflows/route-playthrough.yml'
   push:
     branches: [master]
@@ -34,8 +34,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  fixture-and-mini:
-    name: Route play-through · fixture + mini program
+  fixture:
+    name: Route play-through · fixture + Main CI wiring
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -43,42 +43,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Fixture matches the sql/ replay
+      - name: Fixture matches the replay of applied SQL
         run: node ci/route-playthrough/build-fixture.js --check
-      - name: Mini program walks every route (and the 12-21 negative control)
-        working-directory: chengyinhub-xcx
-        run: node --test tests/unit/route-playthrough-harness.test.js
-      - name: Preserve mini coverage
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: route-playthrough-mini-${{ github.run_attempt }}
-          path: ci/route-playthrough/out/mini-coverage.json
-          if-no-files-found: warn
-          retention-days: 14
-
-  backend:
-    name: Route play-through · backend engine
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
-      - name: Walk every route through the production route engine
-        env:
-          MAVEN_OPTS: -Xmx1536m
-        run: mvn -B -q -pl chengyinhub-admin -am -Dtest=RoutePlaythroughHarnessTest -Dsurefire.failIfNoSpecifiedTests=false test
-      - name: Preserve backend coverage
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: route-playthrough-backend-${{ github.run_attempt }}
-          path: |
-            chengyinhub-admin/target/route-playthrough/backend-coverage.json
-            chengyinhub-admin/target/surefire-reports/*RoutePlaythrough*
-          if-no-files-found: warn
-          retention-days: 14
+      - name: Both harnesses are run by Main CI (and are not zero tests)
+        run: node ci/route-playthrough/check-wiring.js

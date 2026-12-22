@@ -56,7 +56,9 @@ function plan(changed, event = 'pull_request') {
   const full = event !== 'pull_request';
   const files = discoverUnitTests(mini);
   const tests = full ? files : selectTests(changed, files);
-  const backend = modules.filter(name => changed.some(file => file.startsWith(name + '/')));
+  // r17-L26:路线走查夹具由 chengyinhub-admin 的 RoutePlaythroughHarnessTest 读,只改夹具也要跑 admin 的测试
+  const backend = modules.filter(name => changed.some(file => file.startsWith(name + '/')
+    || (name === 'chengyinhub-admin' && file.startsWith('ci/route-playthrough/'))));
   const money = changed.some(moneyPath);
   const backendFull = full || money || changed.some(file => /^(?:pom\.xml|ci\/backend|\.github\/workflows\/ci\.yml)/.test(file));
   return { full, money, changed, tests, totalTests: files.length, backendFull,
