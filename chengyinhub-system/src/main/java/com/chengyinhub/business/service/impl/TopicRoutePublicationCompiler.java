@@ -142,6 +142,14 @@ final class TopicRoutePublicationCompiler {
         this.clock=clock; this.JSON=json; this.validator=validator;
     }
 
+    /** r17 #13 发布 lint 开关(默认关,见 {@link com.chengyinhub.business.service.support.BranchChoiceLint#CONFIG_KEY})。 */
+    private java.util.function.BooleanSupplier branchChoiceLintOn = () -> false;
+
+    TopicRoutePublicationCompiler branchChoiceLint(java.util.function.BooleanSupplier on) {
+        this.branchChoiceLintOn = on == null ? () -> false : on;
+        return this;
+    }
+
     JourneyTemplateProbe probe(List<CmsTopicNode> liveNodes) {
         return new JourneyTemplateProbe(liveNodes);
     }
@@ -789,7 +797,7 @@ final class TopicRoutePublicationCompiler {
         com.chengyinhub.business.service.support.PublishedHelpDefaults.apply(frozen,
                 Integer.valueOf(com.chengyinhub.common.constant.ProductType.ORIENTEERING).equals(topic.getProductType()));
         validateGameplayRuntime(frozen);
-        assertBranchChoicesEcho(liveNodes, publicationProbe, frozen);
+        if (branchChoiceLintOn.getAsBoolean()) assertBranchChoicesEcho(liveNodes, publicationProbe, frozen);
         return write(frozen);
     }
 

@@ -217,6 +217,13 @@ public final class AdvancedActionJudgement {
         }
     }
 
+    /**
+     * 判客观题组的提交动作(归零挑战按人隔离题态、按题组判通过)。r17 L11 自检:多槽指认 SUBMIT_ACCUSATION
+     * 判的是同一道 qa,必须与 SUBMIT_QA 同列,否则挑战局里多槽指认不按人隔离、也不进题组判定。
+     */
+    static final List<String> OBJECTIVE_ACTIONS = Collections.unmodifiableList(Arrays.asList(
+            "SUBMIT_QA", "SUBMIT_ACCUSATION", "SUBMIT_SORT", "SUBMIT_MATCH", "SUBMIT_CLASSIFY", "SUBMIT_HANGMAN"));
+
     /** 客观题组(任务/归零挑战的备选题)。逐字猜词在这里是合法一员,它的通过标志是 solved。 */
     private static final List<String> OBJECTIVE_KITS =
             Collections.unmodifiableList(Arrays.asList("qa", "sort", "match", "classify", "hangman"));
@@ -800,11 +807,15 @@ public final class AdvancedActionJudgement {
         List<ChoiceRef> choices = new ArrayList<>();
         JsonNode cfg = config.get("qa");
         if (!enabled(cfg)) throw new IllegalArgumentException("该玩法未开启问答");
-        // r17 #12:配了追加陈述槽的指认只认一次交齐(SUBMIT_ACCUSATION);只交「谁」会绕过怎么 / 为什么。
-        if (com.chengyinhub.business.service.support.AccusationTemplateSupport.hasSlots(config))
-            throw new IllegalArgumentException("这次指认还要说明怎么做到、为什么，请更新到最新版本后再指认");
         ObjectNode node = state.with("qa");
         if (node.path("finished").asBoolean(false)) throw new IllegalStateException("这一题已经答完了");
+        // r17 #12 自检:配了追加陈述槽的站,老客户端(线上小程序、chein-app main)仍只交「谁」(SUBMIT_QA optionId)。
+        // 向后兼容:照旧只按「谁」判(与加槽前同口径),不拒收;新客户端走 SUBMIT_ACCUSATION 一次交齐。
+        // 清掉上一次多槽提交留下的槽回显与「≤N 处错」,免得旧口径的回执里挂着新口径的提示。
+        if (com.chengyinhub.business.service.support.AccusationTemplateSupport.hasSlots(config)) {
+            node.remove("lastSlots");
+            node.remove(com.chengyinhub.business.service.support.CloseHintSupport.STATE_FIELD);
+        }
 
         String mode = cfg.path("mode").asText("");
         int attempts = node.path("attempts").asInt(0) + 1;

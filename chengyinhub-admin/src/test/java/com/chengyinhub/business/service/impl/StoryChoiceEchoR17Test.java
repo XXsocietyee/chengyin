@@ -96,6 +96,23 @@ class StoryChoiceEchoR17Test {
                 + "{\"id\":\"end\",\"terminal\":true,\"outcomeCode\":\"DONE\",\"options\":[]}]}}");
     }
 
+    @Test void publishLintIsOffUntilOwnerFlipsTheSwitch() throws Exception {
+        // 自检 #2:默认关;只有 sys_config 写 true 才拦
+        assertFalse(BranchChoiceLint.enabled(null));
+        assertFalse(BranchChoiceLint.enabled(""));
+        assertFalse(BranchChoiceLint.enabled("1"));
+        assertFalse(BranchChoiceLint.enabled("false"));
+        assertTrue(BranchChoiceLint.enabled(" TRUE "));
+        String compiler = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
+                "../chengyinhub-system/src/main/java/com/chengyinhub/business/service/impl/TopicRoutePublicationCompiler.java")),
+                java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(compiler.contains("private java.util.function.BooleanSupplier branchChoiceLintOn = () -> false;"));
+        assertTrue(compiler.contains("if (branchChoiceLintOn.getAsBoolean()) assertBranchChoicesEcho("));
+        String sql = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
+                "../sql/draft_20261222_r17_branch_choice_lint_on.sql")), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(sql.contains(BranchChoiceLint.CONFIG_KEY));
+    }
+
     @Test void publishLintBlocksSilentChoices() throws Exception {
         JsonNode quiet = branch("");
         JsonNode tagged = branch(",\"effects\":[{\"op\":\"ADD_TAG\",\"value\":\"tag.helped\"}]");

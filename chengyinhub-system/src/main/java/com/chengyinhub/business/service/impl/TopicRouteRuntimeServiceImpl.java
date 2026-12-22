@@ -179,6 +179,20 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
     @Autowired(required = false)
     private ITopicCompletionAwardService topicCompletionAwardService;
 
+    /** r17 #13 发布 lint 开关来源;手工 new 的单测不注入 = 关(与老行为一致)。 */
+    @Autowired(required = false)
+    private com.chengyinhub.system.service.ISysConfigService sysConfigService;
+
+    private boolean branchChoiceLintOn() {
+        if (sysConfigService == null) return false;
+        try {
+            return com.chengyinhub.business.service.support.BranchChoiceLint.enabled(
+                    sysConfigService.selectConfigByKey(com.chengyinhub.business.service.support.BranchChoiceLint.CONFIG_KEY));
+        } catch (RuntimeException unreadable) {
+            return false;   // 读不到开关 = 关,不因配置读失败拦发布
+        }
+    }
+
     /**
      * #478-3 开局通关奖封顶的判据来源。高级玩法运行时反向依赖本类,故 @Lazy 打破循环;
      * 手工 new 的单测不注入 = 不按节点封顶(与老行为一致)。
@@ -1315,7 +1329,8 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
     /** A publication operation owns its compiler inputs; it never captures this runtime or changes transactions. */
     private TopicRoutePublicationCompiler publicationCompiler() {
         return new TopicRoutePublicationCompiler(nodeMapper, templateMapper, cmsTopicChapterMapper,
-                themeStateKeyMapper, clock, JSON, validator, topicMapper);
+                themeStateKeyMapper, clock, JSON, validator, topicMapper)
+                .branchChoiceLint(this::branchChoiceLintOn);
     }
 
     @Override

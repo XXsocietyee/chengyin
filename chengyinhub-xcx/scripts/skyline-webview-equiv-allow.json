@@ -1185,12 +1185,6 @@
   },
   {
     "file": "pages/playkit/components/playkit-accusation/index.wxss",
-    "selector": ".ac-sl__o",
-    "decl": "border: 2rpx solid",
-    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
-  },
-  {
-    "file": "pages/playkit/components/playkit-accusation/index.wxss",
     "selector": ".ac-sl__o.is-on",
     "decl": "font-weight: 600",
     "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
@@ -1224,5 +1218,35 @@
     "selector": ".br__remember",
     "decl": "opacity: .72",
     "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__box",
+    "decl": "align-self: stretch",
+    "reason": "r17 L11 自检新增元素(确认层陈述槽定高 scroll-view / 胶囊描边写明颜色):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明;描边色与 .ac-cf__ghost 胶囊同一 rgba(--lk-ink-rgb, .2)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__box",
+    "decl": "width: 100%",
+    "reason": "r17 L11 自检新增元素(确认层陈述槽定高 scroll-view / 胶囊描边写明颜色):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明;描边色与 .ac-cf__ghost 胶囊同一 rgba(--lk-ink-rgb, .2)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__in",
+    "decl": "width: 100%",
+    "reason": "r17 L11 自检新增元素(确认层陈述槽定高 scroll-view / 胶囊描边写明颜色):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明;描边色与 .ac-cf__ghost 胶囊同一 rgba(--lk-ink-rgb, .2)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__in",
+    "decl": "padding-bottom: 4rpx",
+    "reason": "r17 L11 自检新增元素(确认层陈述槽定高 scroll-view / 胶囊描边写明颜色):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明;描边色与 .ac-cf__ghost 胶囊同一 rgba(--lk-ink-rgb, .2)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__o",
+    "decl": "border: 2rpx solid rgba(var(--lk-ink-rgb, 255, 255, 255), .2)",
+    "reason": "r17 L11 自检新增元素(确认层陈述槽定高 scroll-view / 胶囊描边写明颜色):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明;描边色与 .ac-cf__ghost 胶囊同一 rgba(--lk-ink-rgb, .2)"
   }
 ]

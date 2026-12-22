@@ -4,7 +4,7 @@
 -- 答案的每个字都取自本路线前面某一站已上线的完成句(outcomeRules.pass.reply = 玩家端 passText),位置写在提示阶梯里;
 -- 只新增谜题 / 提示 / 答错回复数据。来源:sql/applied_20261204_overhaul_part1/part2(按文件最新值核对)。
 -- 幂等:WHERE 带 startStepId 与「尚无 qa 段」守卫;回滚段在文末(恢复原 fail.reply / hintLadder、摘掉 qa 与 nextStepId)。
--- 发布前置:新发布闸 BranchChoiceLint(r17 #13)对这 5 条终局分支的要求已满足 —— 选项 SET counter.*,结局按该 counter 判。
+-- 发布前置:新发布闸 BranchChoiceLint(r17 #13,默认关,见 draft_20261222_r17_branch_choice_lint_on.sql)即便打开,对这 5 条终局分支的要求也已满足 —— 选项 SET counter.*,结局按该 counter 判。
 
 -- 预检(只读):
 -- SELECT id, JSON_EXTRACT(advanced_config_json,'$.branch.startStepId') s, JSON_EXTRACT(advanced_config_json,'$.qa') qa FROM cms_member_template WHERE id IN (9913129,9913747,9913952,9914150,9915159);

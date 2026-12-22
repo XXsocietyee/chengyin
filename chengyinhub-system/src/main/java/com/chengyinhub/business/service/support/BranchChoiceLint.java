@@ -27,13 +27,24 @@ import java.util.Set;
  *   <li><b>中途分支</b>写下的 tag 至少有一个被 {@code HAS_TAG} 回收(结局、章节条件块、路线边、玩法条件…任意处)。</li>
  * </ol>
  *
- * <p>只在发布时跑;已发布快照、运行期与保存期都不受影响。
+ * <p>只在发布时跑;已发布快照、运行期与保存期都不受影响。默认关({@link #CONFIG_KEY})。
  */
 public final class BranchChoiceLint {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     /** 一站的分支:站点 id + 该站高级玩法配置(按路线顺序给)。 */
     public record Station(Long nodeId, JsonNode config) {}
+
+    /**
+     * r17 L11 自检 #2:阻断式 lint 默认关。业主跑 {@code sql/draft_20261222_r17_branch_choice_lint_on.sql}
+     * (sys_config 写 {@code true})后才在发布时拦;没有这行 / 不是 true = 不拦,已有内容照旧能重新发布。
+     */
+    public static final String CONFIG_KEY = "topic.publish.branchChoiceLint";
+
+    /** sys_config 原值 → 是否开启;只认 true(大小写 / 首尾空白不论),其余一律关。 */
+    public static boolean enabled(String raw) {
+        return raw != null && "true".equalsIgnoreCase(raw.trim());
+    }
 
     private BranchChoiceLint() {
     }

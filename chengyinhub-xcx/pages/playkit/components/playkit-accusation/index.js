@@ -47,6 +47,25 @@ function pinsOf(clues) {
   });
 }
 
+/* r17 L11 自检:确认层陈述槽区的高度(rpx)。面板 max-height 80%,其余固定件(头像 / 标题 / 副标题 / 两个按钮 / 内边距)约 560rpx,
+   槽区给剩下的,至少 220rpx(一个槽 + 一行胶囊),最多 640rpx;measured = 实测内容高(rpx),0 = 还没量,按条数估 */
+const SLOT_FIXED_RPX = 560, SLOT_MIN_RPX = 220, SLOT_MAX_RPX = 640;
+function winSize() {
+  try { const i = typeof wx !== 'undefined' && (typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo() : wx.getSystemInfoSync()); if (i && i.windowWidth > 0 && i.windowHeight > 0) return i; } catch (e) { /* 按 375×667 */ }
+  return { windowWidth: 375, windowHeight: 667 };
+}
+function winWidth() { return winSize().windowWidth; }
+function slotCapRpx(info) {
+  const w = info || winSize();
+  const cap = Math.floor(w.windowHeight * 750 / w.windowWidth * 0.8 - 76 - SLOT_FIXED_RPX);
+  return Math.max(SLOT_MIN_RPX, Math.min(SLOT_MAX_RPX, cap));
+}
+function slotBoxRpx(slots, measured, cap) {
+  const list = toList(slots);
+  if (!list.length) return 0;
+  const est = list.reduce((n, s) => n + 70 + Math.ceil(toList(s.options).length / 3) * 72, 0);
+  return Math.min(cap, Math.ceil(measured > 0 ? measured : est));
+}
 /* .ac-probe 读出的外观 → 挂到页面根的弹窗变量;缺一项返回 ''(留在卡里) */
 const PROBE_FIELDS = ['backgroundColor', 'color', 'borderTopColor', 'borderBottomColor', 'borderTopLeftRadius', 'fontFamily'];
 function portalVars(box) {
@@ -80,7 +99,7 @@ Component({
     slotList: { type: null, value: [] },
     closeLine: { type: String, value: '' },
   },
-  data: { screenList: [], introList: [], suspects: [], susCount: 0, pins: [], pinCount: 0, cur: 0, outIdx: -1, inIdx: -1, confirmOpen: false, confirmText: '', cfOn: false, cfOut: false, cfCmd: '', cfMs: 1, cfVars: '', clueOpen: -1, illus: '', endOn: false, retryShown: '', errOn: true, slots: [], slotCount: 0, picks: {}, slotsReady: true },
+  data: { screenList: [], introList: [], suspects: [], susCount: 0, pins: [], pinCount: 0, cur: 0, outIdx: -1, inIdx: -1, confirmOpen: false, confirmText: '', cfOn: false, cfOut: false, cfCmd: '', cfMs: 1, cfVars: '', clueOpen: -1, illus: '', endOn: false, retryShown: '', errOn: true, slots: [], slotCount: 0, picks: {}, slotsReady: true, slH: 0 },
   observers: {
     screen(v) { this.setData({ screenList: toList(v) }); },   /* 渲染用归一后的副本 screenList(不写回被监听的 screen:那是自触发 observer) */
     intro(v) { this.setData({ introList: toList(v) }); },   /* 渲染用归一后的副本 introList(不写回被监听的 intro:那是自触发 observer) */
@@ -212,7 +231,7 @@ Component({
       this._withVars((cfVars) => {
         if (this._cfLive()) return;
         this._clearPop();
-        this.setData({ cfVars, confirmOpen: true, cfOut: false, clueOpen: -1, confirmText: confirmContent(pick.name) });
+        this.setData({ cfVars, confirmOpen: true, cfOut: false, clueOpen: -1, confirmText: confirmContent(pick.name), slH: slotBoxRpx(this.data.slots, 0, slotCapRpx()) }, () => this._fitSlots());
         this._popIn();
       });
     },
@@ -221,6 +240,16 @@ Component({
       const l = toList(this.properties.slotList);
       this.setData({ picks, slotCount: l.length, slotsReady: l.every((s) => !!picks[s.id]),
         slots: l.map((s) => ({ id: s.id, label: s.label, options: toList(s.options).map((o) => ({ id: o.id, label: o.label, on: picks[s.id] === o.id })) })) });
+    },
+    /** 陈述槽区定高:先按条数估一个(首帧不空),渲染后量 .ac-sl__in 的真实高度,再与小屏可用高度取小 */
+    _fitSlots() {
+      if (!this.data.slotCount || !this.createSelectorQuery) return;
+      const q = this.createSelectorQuery();
+      q.select('.ac-sl__in').boundingClientRect((r) => {
+        if (!r || !(r.height > 0) || !this.data.confirmOpen) return;
+        const h = slotBoxRpx(this.data.slots, r.height * 750 / winWidth(), slotCapRpx());
+        if (h !== this.data.slH) this.setData({ slH: h });
+      }).exec();
     },
     onPickSlot(e) { const d = e.currentTarget.dataset; this._slots(Object.assign({}, this.data.picks, { [d.slot]: d.option })); },
     onConfirmGo() {

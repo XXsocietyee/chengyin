@@ -217,6 +217,12 @@
 /* r17 #12 多槽指认:确认层里的陈述槽(谁之外的怎么 / 为什么) */
 .ac-sl { margin-top: 20rpx; font-size: var(--cy-type-caption); color: var(--lk-mute, var(--gk-mute)); }
 .ac-sl__row { display: flex; flex-direction: row; flex-wrap: wrap; }
-.ac-sl__o { margin: 12rpx 12rpx 0 0; padding: 10rpx 22rpx; border-radius: 999rpx; font-size: var(--cy-type-label); color: var(--lk-ink, var(--gk-ink)); border: 2rpx solid; }
+.ac-sl__box { align-self: stretch; width: 100%; }   /* 定高由 JS 写(slH);面板是居中 flex 列,不撑满的话槽区被收成一行宽 */
+.ac-sl__in { width: 100%; padding-bottom: 4rpx; }
+.ac-sl__o { margin: 12rpx 12rpx 0 0; padding: 10rpx 22rpx; border-radius: 999rpx; font-size: var(--cy-type-label); color: var(--lk-ink, var(--gk-ink)); border: 2rpx solid rgba(var(--lk-ink-rgb, 255, 255, 255), .2); }   /* ds-ok 描边同 .ac-cf__ghost / .ac__ghost 的胶囊色,不再靠缺省 currentColor */
+/* Skyline:居中 flex 列里没有定宽的行不折(同 .ac__vs 的发现)→ 胶囊冲出面板被裁,「确认指认」凑不齐永远灰。
+   门挂在 .ac-cf 自己(门户档弹窗不在根 .ac 下面),只在 Skyline 生效,WebView 不变 */
+.ac-cf.k--sky .ac-sl, .ac-cf.k--sky .ac-sl__row { width: 100%; }
+.ac-cf.k--sky .ac-sl__o { flex: none; max-width: 100%; box-sizing: border-box; }
 .ac-sl__o.is-on { font-weight: 600; background: var(--lk-bg, transparent); }
 .ac__close { display: block; }
