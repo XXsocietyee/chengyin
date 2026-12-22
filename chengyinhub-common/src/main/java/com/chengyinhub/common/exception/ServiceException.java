@@ -50,6 +50,22 @@ public final class ServiceException extends RuntimeException
         this.code = code;
     }
 
+    /**
+     * 可选机器错误码(K4-1224)。只加字段:数字 code 与文案保持原样,全局异常处理器把它下发为 errorCode。
+     */
+    private ErrorCode errorCode;
+
+    public ErrorCode getErrorCode()
+    {
+        return errorCode;
+    }
+
+    public ServiceException withErrorCode(ErrorCode errorCode)
+    {
+        this.errorCode = errorCode;
+        return this;
+    }
+
     public String getDetailMessage()
     {
         return detailMessage;

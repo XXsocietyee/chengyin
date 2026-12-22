@@ -27,6 +27,8 @@ public class ApiSupportController extends BaseController {
     private ICmsSupportTicketService supportTicketService;
 
     @Operation(summary = "提交客服/投诉/举报工单")
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 5,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/ticket")
     public AjaxResult submitTicket(String type, String contact, String orderId, String content,
                                    HttpServletRequest request) {

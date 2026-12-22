@@ -108,6 +108,11 @@ public class ApiTopicController extends BaseController {
 
     @Autowired
     private ICmsTopicService cmsTopicService;
+    @Autowired(required = false)
+    private com.chengyinhub.business.platformpass.PlatformPassService platformPassService;
+    /** 与建单同一开关(RegistrationOrderCreateGateImpl)。默认关。 */
+    @org.springframework.beans.factory.annotation.Value("${self-play.contactless.enabled:false}")
+    private boolean contactlessStartEnabled;
     @Autowired
     private com.chengyinhub.business.service.IOrientTaskService orientTaskService;
     @Autowired(required = false)
@@ -2408,6 +2413,7 @@ public class ApiTopicController extends BaseController {
                     || !ownFulfillments.isEmpty();
             int unlockedChapterCount = hasFullStoryAccess ? totalChapterCount : 1;
             topicInfoVO.setTotalChapterCount(totalChapterCount);
+            applySelfPlayStart(topicInfoVO, cmsTopic, memberId, listOmsTicket, listCmsTopicChapter);
             topicInfoVO.setUnlockedChapterCount(unlockedChapterCount);
             topicInfoVO.setStoryLocked(unlockedChapterCount < totalChapterCount);
             List<TopicChapterVO> chapterVOList = new ArrayList<>();
@@ -2692,6 +2698,31 @@ public class ApiTopicController extends BaseController {
         return topicInfo(id, null, null, null);
     }
 
+    /** 通行证与「不留联系方式开始」三个字段(docs/api/contactless-start.md)。至多一条查询;读不到通行证按没有处理,不拖垮详情页。 */
+    private void applySelfPlayStart(TopicInfoVO out, CmsTopic topic, Long memberId,
+                                    List<OmsTicket> tickets, List<CmsTopicChapter> chapters) {
+        Date now = new Date();
+        boolean included = false, covered = false;
+        if (platformPassService != null) {
+            try {
+                com.chengyinhub.business.platformpass.PlatformPassService.RouteAccess access =
+                        platformPassService.routeAccess(memberId, topic, now);
+                included = access.included();
+                covered = access.covered();
+            } catch (RuntimeException unavailable) {
+                logger.warn("主题详情通行证覆盖读取失败 topicId={}", topic.getId(), unavailable);
+            }
+        }
+        out.setPlatformPassIncluded(included);
+        out.setPlatformPassCovered(covered);
+        boolean zeroPrice = topic.getSelfPlayPrice() != null && topic.getSelfPlayPrice().signum() == 0;
+        out.setContactlessStart(contactlessStartEnabled && memberId != null && memberId > 0
+                && !Boolean.TRUE.equals(out.getMerchantClosed())
+                && (zeroPrice
+                    ? com.chengyinhub.business.service.support.CommercialTopicPolicy.zeroPriceSelfPlayOpen(topic, tickets, chapters, now)
+                    : covered));
+    }
+
     static int resolveTopicCommentLimit(Integer commentLimit, Integer limit, Integer pageSize) {
         Integer chosen = commentLimit != null && commentLimit > 0 ? commentLimit
                 : limit != null && limit > 0 ? limit
@@ -2816,6 +2847,8 @@ public class ApiTopicController extends BaseController {
         // 闸在 SQL 里(clubMemberOnlyGate),这里只负责告诉它「看的人是谁」;没登录就是 null。
         cmsTopic.setViewerMemberId(member_id > 0 ? member_id : null);
 
+        // QA-223:拉丁关键词(shanghai / sh / 英文名)补命中条件;要在 startPage 前,见方法注释。
+        if (publicList) cmsTopicService.applyLatinSearch(cmsTopic);
         List<CmsTopic> list;
         startPage();
         list = publicList

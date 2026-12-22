@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.bind.PropertySourcesPlaceholdersResolver;
@@ -69,6 +70,7 @@ class ApplePassServiceTest {
         PlatformTransactionManager tm = mock(PlatformTransactionManager.class);
         when(tm.getTransaction(any())).thenReturn(mock(TransactionStatus.class));
         service = new ApplePassService(new PlatformPassService(mapper, props, tm), mapper, props, signer.verifier(props), tm);
+        ReflectionTestUtils.setField(service, "contactlessStartEnabled", true);
         workshop = mock(WorkshopAppleIapService.class);
         router = new AppleNotificationRouter(service, workshop);
         when(mapper.lockAppleTransaction(anyString())).thenReturn(Map.of("revoked", 0L, "state_signed_at", 0L));
@@ -206,6 +208,24 @@ class ApplePassServiceTest {
         assertEquals("APPLE_PASS_DISABLED", service.offer(MEMBER, "USA").get("reasonCode"));
     }
 
+    /** 开局开关没开：买了也开不了局，名单内的审核账号、测试员也不出售；已有的账号码照给，恢复购买要用。 */
+    @Test void whileContactlessStartIsOffNobodyIsOfferedThePass() {
+        ReflectionTestUtils.setField(service, "contactlessStartEnabled", false);
+        when(mapper.selectAppleAccountCode(MEMBER)).thenReturn(CODE.toString());
+        props.getApple().setSandboxMemberIds(Set.of(MEMBER));
+        for (boolean open : new boolean[]{true, false}) {
+            props.getApple().setOpen(open);
+            for (Long who : new Long[]{MEMBER, 77L, null}) {
+                Map<String, Object> closed = service.offer(who, "USA");
+                assertEquals(false, closed.get("available"));
+                assertEquals("APPLE_PASS_NOT_OPEN", closed.get("reasonCode"));
+                assertEquals(List.of(), closed.get("products"));
+                assertEquals(MEMBER == (who == null ? 0 : who) ? CODE.toString() : null, closed.get("appAccountToken"));
+            }
+        }
+        verify(mapper, never()).insertAppleAccountCode(anyLong(), anyString());
+    }
+
     @Test void missingCertificatesOrProductsNeverOfferASale() {
         props.getApple().setProducts(Map.of());
         assertEquals("APPLE_PRODUCTS_NOT_CONFIGURED", service.offer(null, "USA").get("reasonCode"));
@@ -213,6 +233,7 @@ class ApplePassServiceTest {
         broken.getApple().setRootCertificatePaths(List.of("/nonexistent/root.cer"));
         ApplePassService unready = new ApplePassService(mock(PlatformPassService.class), mapper, broken,
                 signer.verifier(broken), mock(PlatformTransactionManager.class));
+        ReflectionTestUtils.setField(unready, "contactlessStartEnabled", true);
         assertEquals("APPLE_NOT_CONFIGURED", unready.offer(null, "USA").get("reasonCode"));
         assertEquals("APPLE_TEMPORARY", assertThrows(PlatformPassException.class,
                 () -> unready.deliver(MEMBER, signer.sign(with("price", 1L)))).getReasonCode());

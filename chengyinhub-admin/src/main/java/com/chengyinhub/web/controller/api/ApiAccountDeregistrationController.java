@@ -1,5 +1,8 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.business.appleauth.AppleDeregistrationProofService;
+import com.chengyinhub.business.appleauth.AppleTokenService;
+import com.chengyinhub.business.service.DeregistrationVerification;
 import com.chengyinhub.business.service.IAccountDeregistrationService;
 import com.chengyinhub.business.service.IConsentRecordService;
 import com.chengyinhub.business.service.IUmsMemberService;
@@ -41,6 +44,10 @@ public class ApiAccountDeregistrationController extends BaseController {
     private IConsentRecordService consentRecordService;
     @Autowired
     private ComplianceProperties complianceProperties;
+    @Autowired
+    private AppleTokenService appleTokenService;
+    @Autowired
+    private AppleDeregistrationProofService appleProofService;
 
     @Operation(summary = "注销前置条件检查")
     @PostMapping("/precheck")
@@ -50,9 +57,42 @@ public class ApiAccountDeregistrationController extends BaseController {
         return success(deregistrationService.precheck(memberId));
     }
 
+    /** Four-argument callers keep working; only the five-argument method is HTTP mapped. */
+    public AjaxResult apply(String smscode, String wxcode, String requestId, HttpServletRequest request) {
+        return apply(smscode, wxcode, requestId, null, request);
+    }
+
+    /** Five-argument callers (before the Apple proof) keep working; only the eight-argument method is HTTP mapped. */
+    public AjaxResult apply(String smscode, String wxcode, String requestId, String authorizationCode,
+                            HttpServletRequest request) {
+        return apply(smscode, wxcode, requestId, authorizationCode, null, null, request);
+    }
+
+    /**
+     * 本人确认方式由账号决定({@link DeregistrationVerification#resolve},与 precheck 同源),客户端提交别的证明不能越过:
+     * <ul>
+     *   <li>SMS:绑定手机号的 {@code smscode};</li>
+     *   <li>WECHAT:小程序 wx.login 的 {@code wxcode};</li>
+     *   <li>WECHAT_APP:iPhone App 微信授权的 {@code wxcode}(与 /api/login/wechat/app 同一换取);</li>
+     *   <li>APPLE:注销页刚刚重新授权的 {@code identityToken} + {@code rawNonce}(/api/login/apple/nonce 下发,永远必填)。</li>
+     * </ul>
+     * authorizationCode(可选):Sign in with Apple 账号在注销页重新授权拿到的 code。申请成功后立即换 refresh_token
+     * 存起来,供注销作业完成匿名化后撤销(AUTH-PROPOSAL C)。它本身不是本人证明;换取失败不影响申请。
+     */
+    public AjaxResult apply(String smscode, String wxcode, String requestId, String authorizationCode,
+                            String identityToken, String rawNonce, HttpServletRequest request) {
+        return apply(smscode, wxcode, requestId, authorizationCode, identityToken, rawNonce, null, request);
+    }
+
+    /**
+     * method(可选):客户端选定的本人确认方式,必须是 precheck availableMethods 之一
+     * ({@link DeregistrationVerification#resolve}),否则回 {@code DEREGISTER_METHOD_NOT_AVAILABLE} 且不做任何改动。
+     * 不传时按 verificationMethod(旧行为)。有手机号的账号 availableMethods 只有 SMS,别的 method 一律被拒。
+     */
     @Operation(summary = "提交账号注销申请")
     @PostMapping("/apply")
-    public AjaxResult apply(String smscode, String wxcode, String requestId, HttpServletRequest request) {
+    public AjaxResult apply(String smscode, String wxcode, String requestId, String authorizationCode,
+                            String identityToken, String rawNonce, String method, HttpServletRequest request) {
         Long memberId = currentMemberId();
         if (memberId == null) return error("请先登录");
         ConsentRecord latestConsent = consentRecordService.latest(memberId,
@@ -74,13 +114,42 @@ public class ApiAccountDeregistrationController extends BaseController {
             return success(existing);
         }
         String trustedIp = TrustedProxyIpResolver.resolve(request);
-        if (member.getPhone() != null && !member.getPhone().trim().isEmpty()) {
-            // A supplied WeChat code cannot bypass the bound-phone SMS check.
-            if (!smsVerificationService.verify(member.getPhone(), smscode, trustedIp)) return error("验证码输入有误");
-        } else if (!wechatReconfirmationService.verify(memberId, member.getWxOpenId(), wxcode, trustedIp)) {
-            return error("微信身份确认失败，请重新确认本人");
+        String verification = DeregistrationVerification.resolve(member, method);
+        if (verification == null) {
+            return error(DeregistrationVerification.METHOD_NOT_AVAILABLE_MSG)
+                    .put("errorCode", DeregistrationVerification.METHOD_NOT_AVAILABLE_CODE);
         }
-        return success(deregistrationService.apply(memberId));
+        switch (verification) {
+            case DeregistrationVerification.SMS:
+                // A supplied WeChat code or Apple proof cannot bypass the bound-phone SMS check.
+                if (!smsVerificationService.verify(member.getPhone(), smscode, trustedIp)) return error("验证码输入有误");
+                break;
+            case DeregistrationVerification.WECHAT_APP:
+                if (!wechatReconfirmationService.verifyApp(memberId, member.getAppOpenId(), wxcode, trustedIp)) {
+                    return error("微信身份确认失败，请重新确认本人").put("errorCode", "DEREGISTER_WECHAT_APP_FAILED");
+                }
+                break;
+            case DeregistrationVerification.APPLE:
+                AppleDeregistrationProofService.Outcome proof =
+                        appleProofService.verify(memberId, member.getAppleId(), identityToken, rawNonce);
+                if (proof != AppleDeregistrationProofService.Outcome.OK) {
+                    return error(proof.getMessage()).put("errorCode", proof.getErrorCode());
+                }
+                break;
+            default:
+                // WECHAT,以及没有任何可用证明的 UNAVAILABLE(后者 expectedOpenId 为空,必然失败,文案与此前一致)。
+                if (!wechatReconfirmationService.verify(memberId, member.getWxOpenId(), wxcode, trustedIp)) {
+                    return error("微信身份确认失败，请重新确认本人");
+                }
+        }
+        DeregistrationStatusVO applied = deregistrationService.apply(memberId);
+        if (applied != null && "PENDING".equals(applied.getStatus())
+                && StringUtils.isNotEmpty(member.getAppleId()) && StringUtils.isNotEmpty(authorizationCode)) {
+            // best-effort,永不抛出;code 5 分钟内一次性有效,必须现在换
+            appleTokenService.captureFromCode(memberId, member.getAppleId(), authorizationCode,
+                    AppleTokenService.SOURCE_DEREGISTER);
+        }
+        return success(applied);
     }
 
     /** Existing Java callers use the SMS-only signature; only the four-argument method is HTTP mapped. */

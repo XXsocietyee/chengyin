@@ -217,6 +217,29 @@ class P0DeregistrationMySqlIT {
         assertEquals(0, deregistration.executeDue(new Date()), "已完成的申请不得被再次执行");
     }
 
+    /** docs/api/contactless-start.md:没有姓名和电话的自玩单与普通票同一规则:有效期内未用完挡注销,过期后可注销,行保留且仍无联系方式。 */
+    @Test
+    void closingAnAccountWithAContactlessSelfPlayOrder() {
+        long member = 4303L;
+        db.update("insert into ums_member(id,user_type,role,nickname,apple_id,status,balance,point,del_flag,"
+                + "deregister_status,create_time) values (?,1,'player','fixture','fixture-apple',1,0,0,0,'PENDING',now())", member);
+        db.update("insert into cms_registration(registration_no,owner_type,owner_id,topic_id,ticket_id,ticket_price,member_id,"
+                + "original_amount,total_amount,payable_amount,payment_status,registration_status,pay_expire_time,"
+                + "expires_at,verification_status,purchase_kind,create_time)"
+                + " values ('CONTACTLESS-DEREG',1,501,501,0,0,?,0,0,0,2,2,now(),now()+interval 30 day,0,2,now())", member);
+        assertEquals(List.of("存在待支付或未核销的有效报名"), deregistration.precheck(member).getBlockers());
+        db.update("update cms_registration set expires_at=now()-interval 1 day where member_id=?", member);
+        db.update("insert into account_deregistration(id,member_id,status,apply_time,execute_after,create_time)"
+                + " values (78,?,'PENDING',now()-interval 8 day,now()-interval 1 minute,now()-interval 8 day)", member);
+
+        deregistration.executeDue(new Date());
+
+        assertEquals("COMPLETED", db.queryForObject("select status from account_deregistration where id=78", String.class),
+                () -> db.queryForList("select * from account_deregistration where id=78").toString());
+        assertEquals(1, db.queryForObject("select count(*) from cms_registration where member_id=? and phone is null"
+                + " and phone_hash is null and real_name='已注销用户' and payment_status=2", Integer.class, member));
+    }
+
     private void seedMember(long id, String openid, int balanceFen) {
         db.update("insert into ums_member(id,user_type,role,phone,name,nickname,wx_open_id,status,balance,point,del_flag,"
                         + "deregister_status,create_time) values (?,1,'player',?,?,?,?,1,?,10,0,'NORMAL',now())",

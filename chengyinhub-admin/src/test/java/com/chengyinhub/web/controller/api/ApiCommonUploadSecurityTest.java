@@ -17,6 +17,7 @@ import com.alibaba.fastjson2.JSONObject;
 import com.aliyun.oss.ClientException;
 import com.aliyun.oss.OSSException;
 import com.aliyun.oss.ServiceException;
+import com.chengyinhub.common.utils.file.MediaFixtures;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.http.HttpStatus;
@@ -165,15 +166,70 @@ class ApiCommonUploadSecurityTest
         }
         RecordingOssController controller = pendingAudioController(91L);
         AppUploadService service = (AppUploadService) ReflectionTestUtils.getField(controller, "appUploadService");
-        byte[] audio = new byte[] { 'I', 'D', '3', 4, 0, 0, 0, 0, 0, 0 };
+        // 音频同样只存清理后的字节:ID3v2/APEv2/Lyrics3/ID3v1 去掉,只剩音频帧
+        byte[] audio = MediaFixtures.taggedMp3();
         JSONObject uploaded = service.uploadOss(
                 new MockMultipartFile("file", "voice.mp3", "audio/mpeg", audio), null, 91L, null, null);
-        assertEquals((long) audio.length, uploaded.get("byteSize"));
+        byte[] frames = MediaFixtures.mp3Frames();
+        assertEquals((long) frames.length, uploaded.get("byteSize"));
         assertEquals("HOLD", uploaded.get("reviewState"));
         assertFalse(uploaded.containsKey("url"));
         assertEquals(91L, controller.stagedAsset.get("memberId"));
         assertEquals("AUDIO", controller.stagedAsset.get("mediaType"));
-        org.junit.jupiter.api.Assertions.assertArrayEquals(audio, controller.uploadedBytes);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(frames, controller.uploadedBytes);
+        assertEquals("upload.mp3", controller.uploadedName);
+    }
+
+    @Test
+    void ossStoresVideoWithoutLocationDeviceOrAuthorAndWithoutThePhoneFileName() throws Exception
+    {
+        RecordingOssController controller = pendingMediaController(91L, "VIDEO");
+        AppUploadService service = (AppUploadService) ReflectionTestUtils.getField(controller, "appUploadService");
+        MediaFixtures.Movie movie = MediaFixtures.iphoneLikeMovie();
+        byte[] video = movie.build();
+        assertTrue(MediaFixtures.contains(video, MediaFixtures.SEA));
+
+        JSONObject uploaded = service.uploadOss(new MockMultipartFile("file",
+                "IMG_0001 " + MediaFixtures.AUTHOR + ".mp4", "video/mp4", video.clone()), null, 91L, null, null);
+
+        byte[] stored = controller.uploadedBytes;
+        assertEquals((long) stored.length, uploaded.get("byteSize"));
+        assertEquals(video.length, stored.length);
+        for (String needle : new String[] { MediaFixtures.SEA, MediaFixtures.LOCATION_KEY, MediaFixtures.DEVICE,
+                MediaFixtures.AUTHOR, "\u00a9xyz" })
+        {
+            assertFalse(MediaFixtures.contains(stored, needle), needle);
+        }
+        for (MediaFixtures.Track track : movie.tracks)
+        {
+            for (int i = 0; i < track.samples.size(); i++)
+            {
+                int at = (int) track.positions[i];
+                org.junit.jupiter.api.Assertions.assertArrayEquals(track.samples.get(i),
+                        java.util.Arrays.copyOfRange(stored, at, at + track.samples.get(i).length));
+            }
+        }
+        assertEquals("upload.mp4", controller.uploadedName);
+        assertEquals("video/mp4", controller.uploadedContentType);
+        assertEquals("VIDEO", controller.stagedAsset.get("mediaType"));
+    }
+
+    @Test
+    void ossRefusesUnreadableVideoInsteadOfStoringTheOriginal()
+    {
+        RecordingOssController controller = pendingMediaController(91L, "VIDEO");
+        // 样本偏移指到文件外:时长/轨道检查读不到这里,只有去元数据这一步会发现并拒绝
+        MediaFixtures.Movie movie = MediaFixtures.iphoneLikeMovie();
+        movie.tracks.get(1).offsetDelta = 1_000_000;
+        byte[] video = movie.build();
+
+        ResponseEntity<AjaxResult> result = controller.uploadOSS(
+                new MockMultipartFile("file", "clip.mp4", "video/mp4", video), null, null);
+
+        assertEquals(HttpStatus.BAD_REQUEST, result.getStatusCode());
+        assertEquals(com.chengyinhub.common.utils.file.MediaMetadataStripper.VIDEO_REJECTED,
+                result.getBody().get(AjaxResult.MSG_TAG));
+        assertFalse(controller.uploaded);
     }
 
     @Test
@@ -402,12 +458,15 @@ class ApiCommonUploadSecurityTest
     void ossKeepsSupportedAudioFormatsWhileHoldingThemForReview() throws Exception
     {
         RecordingOssController controller = pendingAudioController(91L);
+        MediaFixtures.Movie voice = new MediaFixtures.Movie();
+        voice.brand = "M4A ";
+        voice.track("soun").samples(4, 20, 1);
         ResponseEntity<AjaxResult> mp3 = controller.uploadOSS(
-                new MockMultipartFile("file", "voice.mp3", "audio/mpeg", new byte[] { 'I', 'D', '3' }), null, null);
+                new MockMultipartFile("file", "voice.mp3", "audio/mpeg", MediaFixtures.taggedMp3()), null, null);
         ResponseEntity<AjaxResult> m4a = controller.uploadOSS(
-                new MockMultipartFile("file", "voice.m4a", "audio/mp4", new byte[] { 0, 0, 0, 0, 'f', 't', 'y', 'p' }), null, null);
+                new MockMultipartFile("file", "voice.m4a", "audio/mp4", voice.build()), null, null);
         ResponseEntity<AjaxResult> aac = controller.uploadOSS(
-                new MockMultipartFile("file", "voice.aac", "audio/aac", new byte[] { (byte) 0xFF, (byte) 0xF1 }), null, null);
+                new MockMultipartFile("file", "voice.aac", "audio/aac", MediaFixtures.adtsFrames()), null, null);
 
         assertEquals(HttpStatus.OK, mp3.getStatusCode());
         assertEquals(HttpStatus.OK, m4a.getStatusCode());
@@ -425,7 +484,7 @@ class ApiCommonUploadSecurityTest
     void anonymousAudioCannotStoreOrIssueReviewedAsset() {
         RecordingOssController controller = pendingAudioController(0L);
         ResponseEntity<AjaxResult> result = controller.uploadOSS(new MockMultipartFile(
-                "file", "voice.mp3", "audio/mpeg", new byte[] { 'I', 'D', '3' }), null, null);
+                "file", "voice.mp3", "audio/mpeg", MediaFixtures.taggedMp3()), null, null);
         assertEquals(HttpStatus.BAD_REQUEST, result.getStatusCode());
         assertEquals(400, result.getBody().get(AjaxResult.CODE_TAG));
         assertEquals(0, controller.uploadCount);
@@ -826,13 +885,17 @@ class ApiCommonUploadSecurityTest
     }
 
     private RecordingOssController pendingAudioController(Long currentMemberId) {
+        return pendingMediaController(currentMemberId, "AUDIO");
+    }
+
+    private RecordingOssController pendingMediaController(Long currentMemberId, String mediaType) {
         RecordingOssController controller = new RecordingOssController();
         controller.appMember = currentMemberId;
         AppMediaAssetMapper mapper = mock(AppMediaAssetMapper.class);
         when(mapper.insert(org.mockito.ArgumentMatchers.any())).thenAnswer(call -> {
             java.util.Map<String, Object> row = call.getArgument(0);
             assertEquals(91L, row.get("memberId"));
-            assertEquals("AUDIO", row.get("mediaType"));
+            assertEquals(mediaType, row.get("mediaType"));
             assertEquals("HOLD", row.get("reviewState"));
             row.put("id", 901L);
             controller.stagedAsset = row;
@@ -857,6 +920,8 @@ class ApiCommonUploadSecurityTest
         private boolean uploaded;
         private int uploadCount;
         private byte[] uploadedBytes;
+        private String uploadedName;
+        private String uploadedContentType;
         private Long appMember;
         private java.util.Map<String, Object> stagedAsset;
 
@@ -875,7 +940,7 @@ class ApiCommonUploadSecurityTest
         private JSONObject store(MultipartFile file) throws IOException
         {
             String filename = file.getOriginalFilename();
-            String audioExtension = filename != null && filename.matches(".*\\.(mp3|m4a|aac|wav)")
+            String audioExtension = filename != null && filename.matches(".*\\.(mp3|m4a|aac|wav|mp4)")
                     ? filename.substring(filename.lastIndexOf('.') + 1) : null;
             return store(file, audioExtension == null ? "upload/0123456789abcdef0123456789abcdef.gif"
                     : "upload/0123456789abcdef0123456789abcdef." + audioExtension);
@@ -897,6 +962,8 @@ class ApiCommonUploadSecurityTest
             uploaded = true;
             uploadCount++;
             uploadedBytes = file.getBytes();
+            uploadedName = file.getOriginalFilename();
+            uploadedContentType = file.getContentType();
             JSONObject result = new JSONObject();
             result.put("fileName", fileName);
             result.put("url", "https://example.test/upload/test.gif");
