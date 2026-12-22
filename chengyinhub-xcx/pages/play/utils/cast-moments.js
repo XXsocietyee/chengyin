@@ -13,7 +13,7 @@ const { lazyMixin } = require('./play-lazy.js');
 const track = lazyMixin(() => (typeof require.async === 'function' ? require.async('../../playkit/utils/cast-moment-track.js') : Promise.reject(new Error('async'))), ['_momentTick', '_momentWrong', '_momentReact', '_momentShow']);
 const str = (v) => (v == null ? '' : String(v));
 function methods(req) {
-  const api = Object.assign({}, track.methods(req), {
+  const api = {
     /** #11 导航态不熄屏(cloud-9 §2.3 模式 A):startNav 开,stopNav / 到站 / 切后台放 */
     _lvAwake(on) { audioSession.keepAwake('walk', !!on); },
     /** 沿途语音的作用域:导航目标,没有就取第一个没做完的站 */
@@ -55,8 +55,8 @@ function methods(req) {
       }
       this._duckBgm('moment', true);
     },
-  });
-  return api;
+  };
+  return Object.assign({}, track.methods(req), api);   // 页上方法写成字面量 api(动作台账按字面量找 handler 源码行)
 }
 
 module.exports = { methods, data: { castMoment: { show: false } } };
