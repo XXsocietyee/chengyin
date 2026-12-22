@@ -115,7 +115,9 @@ function methods() {
     },
     /** 从整屏玩法 / 结果屏回到故事流:故事流淡入(动效 token 的交叉淡切 200ms;减弱动态 = 直接出现) */
     _storyCrossFade() {
-      if (!this.data.chapterFull || this.data.reducedMotion || typeof this.animate !== 'function' || this.renderer === 'skyline') return;
+      if (!this.data.chapterFull || this.data.reducedMotion) return;   // 减少动态效果:两端都直接切换
+      if (this.renderer === 'skyline') { if (this._skyFade) this._skyFade('.chfull', FADE_MS); return; }   // r17-L16 c4 P1-3:Skyline 走 worklet(story-sky.js)
+      if (typeof this.animate !== 'function') return;
       try {
         this.animate('.chfull', [{ opacity: 0 }, { opacity: 1 }], FADE_MS, () => {
           if (!this._playDisposed) this.clearAnimation('.chfull', { opacity: true }, () => {});

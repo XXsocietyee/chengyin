@@ -11,6 +11,7 @@ const playAccuracy = require('./play-accuracy.js');
 const { deniedBySystem } = require('./play-location-once.js');
 const visit = require('./fe-story-visit.js');
 const feStoryCache = require('./fe-story-cache.js');
+const orientCache = require('./orient-cache.js');
 const feExpired = require('./fe-story-expired.js');
 
 const PURPOSE_TITLE = '用一次位置确认你到了这里';
@@ -183,12 +184,26 @@ function methods(req) {
       if (this.data.isPreview || this.data.isMock) return;
       feStoryCache.save(this._runSessionScope(), d);
     },
+    /** r17-L16 §8 定向(mode 1):/nodes 成功存一份;断网时把它当回包再走一遍首屏,挂离线条,写操作仍要联网 */
+    _saveOrientCache(d) {
+      if (!this.data.isPreview && !this.data.isMock) orientCache.save(this._runSessionScope(), d);
+    },
+    _orientOffline() {
+      const d = !this.data.isPreview && !this.data.isMock && this._orientEpoch !== this._playLoadEpoch && orientCache.read(this._runSessionScope());   // 回放那一轮自己失败了不再回放
+      if (!d) return false;
+      this._orientReplay = { code: 200, data: d, offline: true };
+      this.loadData(true);
+      this._orientReplay = null;
+      this.setData({ netOff: true });
+      return true;
+    },
+    _takeOrientReplay() { const r = this._orientReplay; this._orientReplay = null; this._orientEpoch = this._playLoadEpoch; return r; },
     /** 断网打不开 /nodes 时:有本局缓存就只读显示已解锁章节,锁卡写「联网后才能解锁」。没有缓存返回 false。
      *  expired:已知票过期(402)时,锁卡改写「已过期，不能再解锁」;缓存本身就是过期只读册时同样如此。 */
     _applyFeOfflineCache(expired) {
       if (this.data.isPreview || this.data.isMock) return false;
       const cached = feStoryCache.read(this._runSessionScope());
-      if (!cached) return false;
+      if (!cached) return expired !== true && typeof this._orientOffline === 'function' && this._orientOffline();   // 没有自由探索缓存:试定向(mode 1)缓存
       return this._applyFeStoryBook(cached, { offline: true, expired: expired === true || cached.readOnly === true });
     },
     /** 把 /nodes 同形的集章册(缓存或过期历史)落到页面。只读:不出到访按钮,锁卡只写一句 */

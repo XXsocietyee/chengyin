@@ -12,6 +12,7 @@ const paperFont = require('./paper-font.js');
 const { holdAccelerometer } = require('../../../utils/play-shake.js');
 const PF = require('./perf-flags.js');   // 阅读面效果构建期开关(textfx / bgfx)
 const { motionScale } = require('../../../utils/motion-scale.js');   // 慢放:页根写 --mk,故事正文的显形时长 × 它
+const { REDUCED_MOTION_KEY, writeReducedMotion } = require('../../../utils/motion-preference.js');
 const TYPED_MAX = 400;
 const FLY_HOLD_MS = 700;
 /** 同一批显形逐条错开(秒,写进 --d):阅读面 read-stagger 档。 */
@@ -77,7 +78,14 @@ function methods() {
       const base = { brief: true, sky: sky ? 'background:linear-gradient(180deg,' + sky.join(',') + ');' : '', kick: '出发前 · ' + when + (meta.city ? ' · ' + meta.city : ''), stats, firstName: first ? String(first.name || '') : '', firstAddr: first && !first.addressHidden ? String(first.address || '') : '' };
       // parity2:原型 showBrief 的读数(年 / 视角 / 领路角色)与路线清单的 km;顺手去取路线清单、画背景
       if (this._flyPrep) this._flyPrep();
-      return Object.assign(base, this._briefExtra ? this._briefExtra(look, base) : {});
+      return Object.assign(base, this._briefExtra ? this._briefExtra(look, base) : {}, { rmAsk: this._rmAsk() });
+    },
+    /** r17-L16 §8:系统大字号且从没选过「减少动态效果」→ 出发前建议一次;问过即记成当前值(关),以后不再问 */
+    _rmAsk() {
+      let ask = false;
+      try { ask = !this.data.reducedMotion && wx.getAppBaseInfo().fontSizeSetting >= 20 && typeof wx.getStorageSync(REDUCED_MOTION_KEY) !== 'boolean'; } catch (e) {}
+      if (ask) writeReducedMotion(null, false);
+      return ask;
     },
     // BUG-17 2026-12-20:远景画布逐帧(_protoWorldFrame / _wxLive / _fallWx)早已没有调用方(index.wxml 无远景画布),删掉;playkit 活天气模块随之不再随包
     /** 读不懂的值回落默认(星尘 + 光圈 + 手写),老主题外观不变。 */

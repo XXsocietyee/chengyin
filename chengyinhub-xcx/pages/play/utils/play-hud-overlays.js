@@ -108,6 +108,13 @@ function rpgCells(card) {
   return cells.slice(0, 3);
 }
 
+/* r17-L16 §8 进度钟常驻顶栏:每个钟一圈分段环(utils/wxs/ring.wxs,一段 = 一格)+ 「值/格」 */
+function hudClocks(card) {
+  const rows = (card && card.rpg && card.rpg.clocks) || [];
+  return rows.map(c => ({ key: c.key, label: c.label, t: c.value + '/' + c.max,
+    segs: Array.from({ length: Math.min(c.max, 12) }, (_, i) => ({ on: i < c.value })) }));
+}
+
 function points(centi) {
   const text = scoreView.integer(centi);
   if (!text) return '';
@@ -181,6 +188,9 @@ function contact(raw) {
 const data = {
   hudChar: { state: '', ava: '', attrs: [] },   // { state:''(不显示)|'loading'|'ok'|'error', ava, attrs };attrs 恒为数组(Skyline wx:for 数据源不许 undefined,真机 z31 for-undefined)
   hudRpg: [],             // 章节结算 RPG 小结三格
+  hudClocks: [],          // 顶栏进度钟(hudClocks)
+  issueSheet: false,      // 「遇到问题」类别弹层(play-topbar.wxml cy-option-sheet)
+  issueItems: [],
   hudTypes: {},           // stateKey → displayType(背包属性行按类型画)
   charOv: { show: false, state: 'loading', view: null },
   scoreOv: { show: false, state: 'loading', view: null, shown: '' },
@@ -200,7 +210,7 @@ function methods(req, keyFactory) {
     loadHudCharacter() {
       const topicId = character.exactId(this.data.topicId);
       const attrs = ((this._routeState || {}).attributes || []).filter(a => !String(a.key || '').startsWith('sys.'));
-      if (!topicId || !attrs.length || !this._overlayLive()) { this.setData({ hudChar: { state: '', ava: '', attrs: [] } }); return Promise.resolve(null); }
+      if (!topicId || !attrs.length || !this._overlayLive()) { this.setData({ hudChar: { state: '', ava: '', attrs: [] }, hudClocks: [] }); return Promise.resolve(null); }
       const seq = this._hudSeq = (this._hudSeq || 0) + 1;
       const current = () => this._overlayLive() && seq === this._hudSeq && character.exactId(this.data.topicId) === topicId;
       // L02-012
@@ -211,7 +221,7 @@ function methods(req, keyFactory) {
         if (!card) { this.setData({ 'hudChar.state': 'error' }); return null; }
         this._hudCard = card;
         this.setData({ hudChar: card.attributes.length ? { state: 'ok', ava: initial(this.data.topicName), attrs: hudAttrs(card) } : { state: '', ava: '', attrs: [] },
-          hudRpg: card.attributes.length ? rpgCells(card) : [],
+          hudRpg: card.attributes.length ? rpgCells(card) : [], hudClocks: hudClocks(card),
           hudTypes: card.attributes.reduce((map, row) => Object.assign(map, { [row.stateKey]: row.displayType }), {}) });
         return card;
       }).catch(() => { if (current()) this.setData({ 'hudChar.state': 'error' }); return null; });
@@ -353,6 +363,20 @@ function methods(req, keyFactory) {
       cyModal.show({ title: '', content: '拨打「' + (c.name || (c.label === '联系商家' ? '商家' : '主办')) + '」的电话？', confirmText: '拨打', cancelText: '取消',
         success: result => { if (result.confirm) wx.makePhoneCall({ phoneNumber: c.phone, fail: () => {} }); } });
     },
+    /** r17-L16 §1 节日覆盖层:进故事流读一次(玩法分包 festival-overlay.js,按需取);生效后页面上才有 _festLine */
+    _festLoad(topicId, city) {
+      if (this._festAsked || !topicId || !this._overlayLive() || typeof require.async !== 'function') return;
+      this._festAsked = true;
+      require.async('../../playkit/utils/festival-overlay.js').then(m => m.attach(this, req, topicId, city), () => {});
+    },
+    /** r17-L16 §7「遇到问题」(玩法分包 play-issue.js,按需取):选类别 → 一句话 → 本局反馈 + 客服工单 → 可进客服会话 */
+    reportIssue() {
+      if (!this._overlayLive() || typeof require.async !== 'function') return;
+      if (this.data.sessionToolsOpen) this.toggleSessionTools();
+      require.async('../../playkit/utils/play-issue.js').then(m => m.open(this, req, keyFactory), () => {});
+    },
+    onIssuePick(e) { this.setData({ issueSheet: false }); if (this._issuePick) this._issuePick(e && e.detail ? e.detail.index : -1); },
+    onIssueCancel() { this.setData({ issueSheet: false }); },
     openBoardFromTools() {
       if (this.data.sessionToolsOpen) this.toggleSessionTools();
       this.openBoard();
@@ -378,4 +402,4 @@ function methods(req, keyFactory) {
   return handlers;
 }
 
-module.exports = { data, methods, hudAttrs, rpgCells, radarUri, charView, protoRadar, protoChar, scoreScreen, contact, points, clock, deadline, reasonError, REASON_MAX };
+module.exports = { data, methods, hudAttrs, hudClocks, rpgCells, radarUri, charView, protoRadar, protoChar, scoreScreen, contact, points, clock, deadline, reasonError, REASON_MAX };

@@ -89,6 +89,14 @@ function layerUpdater(top, gx, gy, k, loop, span, tx, ty) {
   };
 }
 
+/** r17-L16 c4 P1-3:故事 ↔ 整屏玩法交接的淡入(WebView 用 this.animate,见 game-shell.js _storyCrossFade) */
+function fadeUpdater(op) {
+  return () => {
+    'worklet';
+    return { opacity: op.value };
+  };
+}
+
 const methods = {
   /** onLoad:记下实际渲染后端(Skyline 灰度 / 低版本回退 WebView 都看 this.renderer) */
   _skyBoot() {
@@ -259,6 +267,17 @@ const methods = {
       if (sp) this.applyAnimatedStyle('#wfx-' + i, dotUpdater(this._skyClock, H, (Number(d.y) || 0) / 100 * H, sp.v, sp.sx, sp.rot));
     });
   },
+  /** Skyline 交叉淡入:共享值 0 → 1(timing),重挂前先清掉上一次绑在同一选择器上的样式;减弱动态由调用方直接跳过 */
+  _skyFade(sel, ms) {
+    if (!this._sky) return;
+    const W = wx.worklet, op = this._skyOp || (this._skyOp = W.shared(1));
+    try {
+      if (this._skyFadeId != null) this.clearAnimatedStyle(sel, [this._skyFadeId], () => {});
+      this.applyAnimatedStyle(sel, fadeUpdater(op), { immediate: true, flush: 'async' }, (r) => { this._skyFadeId = r && r.styleId; });
+      op.value = 0;
+      op.value = W.timing(1, { duration: ms, easing: W.Easing.out(W.Easing.quad) });
+    } catch (e) { op.value = 1; }
+  },
   /** 外观换了:层节点重建,下次 _skyBind 全部重挂 */
   _skyReset() { if (this._skyBound) this._skyBound = {}; this._skyDotsKey = ''; },
   /** tilt.js 每次写目标 "x,y"(已按 0.1 取整)时调用;空 / 减弱动态 = 归零 */
@@ -274,4 +293,4 @@ const methods = {
   },
 };
 
-module.exports = { methods, data: { sky: false, skyIco: '' }, LAYERS, skyOn, layerUpdater, dotSpec, dotUpdater, inkOf, icoVars, LINE_SEL };
+module.exports = { methods, data: { sky: false, skyIco: '' }, LAYERS, skyOn, layerUpdater, fadeUpdater, dotSpec, dotUpdater, inkOf, icoVars, LINE_SEL };

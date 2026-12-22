@@ -1,0 +1,2 @@
+<!-- r17-L16 §8:系统大字号(fontSizeSetting ≥ 20)且从没选过时,出发前建议一次「减少动态效果」(play-look.js _rmAsk;开关复用 toggleReducedMotion,存 play_reduced_motion) -->
+<view class="st-intro__rm" wx:if="{{storyIntro.rmAsk}}" bindtap="toggleReducedMotion" aria-role="switch" aria-checked="{{reducedMotion}}" aria-label="减少动态效果" hover-class="cy-pressed" hover-stay-time="80"><text>减少动态效果</text><view class="dsw {{reducedMotion ? 'is-on' : ''}}"><view class="dsw-i"></view></view></view>

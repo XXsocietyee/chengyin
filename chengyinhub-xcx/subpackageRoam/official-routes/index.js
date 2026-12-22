@@ -32,6 +32,7 @@ Page({
       const routes = merged.map((r) => Object.assign({}, r, { cover: r.previewImg ? app.getImgUrl(r.previewImg) : '' }))
       const xmas = xmasLive ? { line: xmasEntry.line, cover: xmasEntry.cover } : null
       pageMotion.enter(that, 'pmList'); that.setData({ routes, xmas, state: routes.length || xmas ? 'ready' : 'empty' })
+      if (xmas) app.sendRequest({ url: '/api/festival/calendar', method: 'GET', hideLoading: true, autoErrorToast: false, success(r) { if (seq === that._seq && ((r && r.data) || r || {}).xmasRetired === true) that.setData({ xmas: null, state: routes.length ? 'ready' : 'empty' }) }, fail() {}, successStatusAbnormal() {} })   // r17-L16 §1:服务端判圣诞退役才收起入口卡;读不到 / 报错都保持原样(fail-open)
     }
     app.sendRequest({
       url: '/api/preset/route/list', method: 'GET', hideLoading: true, silentError: true,

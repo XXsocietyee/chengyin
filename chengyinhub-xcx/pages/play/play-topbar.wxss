@@ -64,3 +64,9 @@
 /* qx-final:延伸任务翻页卡按压反馈。原写在 play-stage.wxss 的 .xd__c--press 被 .xd__c.is-on{opacity:1} 压过、按下无反应;
    挪到本 partial 的样式表并提到同等特异度(本表经 index.wxss @import 生效)。 */
 .xd__c.is-on.xd__c--press { opacity: .92; }
+/* r17-L16:顶栏进度钟(ring.wxs 分段环)/ 节日徽章 / 节日旁白条 / 出发前「减少动态效果」一行;新增元素,两端同写 */
+.hud-clk, .fest-b { display: flex; align-items: center; gap: var(--cy-space-1); font-size: var(--cy-type-caption); white-space: nowrap; }
+.hud-clk__r { width: 32rpx; height: 32rpx; }
+.fest-line { position: fixed; left: var(--cy-space-6); right: var(--cy-space-6); z-index: 850; padding: var(--cy-space-2) var(--cy-space-4); border-radius: var(--cy-radius-pill); background: var(--cy-color-bg-glass); color: var(--cy-color-text-primary); font-size: var(--cy-type-label); text-align: center; pointer-events: none; }
+.st-intro__rm:not(.cy-pressed) { transition: var(--cy-tr-release); }
+.st-intro__rm { display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-3); font-size: var(--cy-type-label); }
