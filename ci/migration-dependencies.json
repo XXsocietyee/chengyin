@@ -1016,6 +1016,7 @@
     "20261216_xmas_shanghai_route": [],
     "20261217_xmas_sh_ch1_nocoord": ["20261216_xmas_shanghai_route"],
     "20261217_member_hero_bg": [],
+    "20261222_member_login_password": [],
     "20261222_account_media_erasure": ["20261012_app_media_asset", "20261012_app_media_asset_namespaces"],
     "20261222_account_media_erasure_job_post_deploy": ["20261222_account_media_erasure"],
     "20261218_xmas_station_photo_ai": [],

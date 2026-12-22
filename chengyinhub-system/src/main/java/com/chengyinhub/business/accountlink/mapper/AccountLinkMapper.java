@@ -8,7 +8,7 @@ import org.apache.ibatis.annotations.Param;
 import java.util.Collection;
 import java.util.List;
 
-/** 账号关联的只读核对与审计；ums_member 的写入留在 UmsMemberMapper。 */
+/** 账号关联的只读核对、审计与停用账号的登录密码；ums_member 的写入留在 UmsMemberMapper。 */
 public interface AccountLinkMapper {
     List<Long> selectIdsByPhone(String phone);
 
@@ -41,6 +41,8 @@ public interface AccountLinkMapper {
     long sumWelcomePoints(Long memberId);
 
     int countInvitees(@Param("memberId") String memberId);
+
+    int deleteLoginPassword(Long memberId);
 
     int insertAudit(AccountLinkAudit audit);
 }

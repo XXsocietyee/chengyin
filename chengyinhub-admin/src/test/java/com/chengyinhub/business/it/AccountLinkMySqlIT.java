@@ -797,6 +797,7 @@ class AccountLinkMySqlIT {
             assertTrue(latches.remove(memberId, mutationId));
         }
         @Override public void revokeAll(Long memberId) { revoked.add(memberId); }
+        @Override public boolean endOtherSessions(com.chengyinhub.common.core.domain.model.LoginAppUser session) { return true; }
         @Override public long currentOrCreateEpoch(Long memberId) { return 1L; }
         @Override public boolean isCurrentEpoch(Long memberId, Long epoch) { return true; }
         @Override public void registerToken(Long memberId, String token, long ttlMillis) { }

@@ -90,6 +90,10 @@
         select count(1) from ums_member where invite_user_id = #{memberId}
     </select>
 
+    <delete id="deleteLoginPassword">
+        delete from member_login_password where member_id = #{memberId}
+    </delete>
+
     <insert id="insertAudit">
         insert into account_link_audit
             (survivor_member_id, retired_member_id, requested_by_member_id, moved_identifiers, create_time)

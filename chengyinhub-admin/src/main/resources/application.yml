@@ -159,6 +159,9 @@ chengyin:
       enabled: ${CHENGYIN_SELFPLAY_XPAY_ENABLED:true}
       ios-jsapi-allowed: ${CHENGYIN_SELFPLAY_IOS_JSAPI_ALLOWED:true}
       goods: ${CHENGYIN_SELFPLAY_XPAY_GOODS:2900=routesolo29,4900=routeduo49,8900=routesquad89}
+  # 手机号 + 会员自设密码登录(docs/api/password-sign-in.md)。默认关;打开前先执行 migration_20261222_member_login_password。
+  password-sign-in:
+    enabled: ${PASSWORD_SIGN_IN_ENABLED:false}
   # 第二审核通道(微信审不了:无小程序 openid / 61010 / 40003)。默认关,关着时不发任何数据。
   # 打开前需负责人与律师确认;说明见 docs/api/content-check.md。仓库里不放任何值。
   content-check:
@@ -245,8 +248,9 @@ xss:
   # 过滤开关
   enabled: true
   # 排除链接（多个用逗号分隔）
-  # 排除链接（多个用逗号分隔）：支付/退款回调必须保留原始请求体供微信RSA验签
-  excludes: /system/notice,/api/registration/callback,/api/registration/refund-callback,/api/payout/callback,/api/payout/refund-callback
+  # 排除链接（多个用逗号分隔）：支付/退款回调必须保留原始请求体供微信RSA验签；
+  # 密码接口的密码可以含 < & 引号和空格，过滤会改掉它
+  excludes: /system/notice,/api/registration/callback,/api/registration/refund-callback,/api/payout/callback,/api/payout/refund-callback,/api/login/password,/api/user/login-password/set
   # 匹配链接
   urlPatterns: /system/*,/monitor/*,/tool/*,/api/*
 

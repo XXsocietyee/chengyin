@@ -49,6 +49,10 @@ public class ApiConfigController extends BaseController {
     @Value("${chengyin.account-link.enabled:false}")
     private boolean accountLinkEnabled;
 
+    /** 与密码登录接口同一个开关;关着时 App 不摆「密码登录 / 设置密码」入口。 */
+    @Value("${chengyin.password-sign-in.enabled:false}")
+    private boolean passwordSignInEnabled;
+
     /**
      * 通用特性键(短名)；实际 sys_config key = "feature.flag." + 短名。
      *
@@ -92,6 +96,7 @@ public class ApiConfigController extends BaseController {
         data.put("userInvoice", complianceFeatureSwitches != null && complianceFeatureSwitches.userInvoiceOn());
         data.put("freeExploreBundle", freeExploreBundleSwitches != null && freeExploreBundleSwitches.ledgerEnabled());
         data.put("accountLink", accountLinkEnabled);
+        data.put("passwordSignIn", passwordSignInEnabled);
         // P0-14 / P2-020:生成式 AI 算法备案号公示位;未配置为空串,小程序据此不显示
         data.put("aigcFilingNo", aigcFilingNo());
         // 2026-12-09 业主开启城市迷雾:小程序默认开,只有后台建了 feature.flag.roamMistV2 这一行才下发(远程关停用)

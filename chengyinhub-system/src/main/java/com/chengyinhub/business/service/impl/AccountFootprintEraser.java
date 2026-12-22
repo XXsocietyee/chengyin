@@ -1,5 +1,6 @@
 package com.chengyinhub.business.service.impl;
 
+import com.chengyinhub.business.loginpassword.mapper.MemberLoginPasswordMapper;
 import com.chengyinhub.business.mapper.*;
 import com.chengyinhub.business.service.ICmsSupportTicketService;
 import com.chengyinhub.business.service.ai.PhotoCheckIntentService;
@@ -76,6 +77,7 @@ public class AccountFootprintEraser {
     @Autowired private CmsRegistrationScanMapper registrationScanMapper;
     @Autowired private NpcChatWriteService npcChatWriteService;
     @Autowired private AiGenerationLogMapper aiGenerationLogMapper;
+    @Autowired private MemberLoginPasswordMapper loginPasswordMapper;
 
     /** 必须在注销事务内调用。 */
     public void erase(Long memberId) {
@@ -101,6 +103,7 @@ public class AccountFootprintEraser {
     private List<Step> steps() {
         List<Step> s = new ArrayList<>();
         // ---- ① 只属于本人:整行删除 ----
+        s.add(step(loginPasswordMapper::deleteByMember, "member_login_password"));
         s.add(step(visitedPoiMapper::eraseByMember, "member_visited_poi"));
         s.add(step(roamMapper::eraseTilesByMember, "roam_fog_tile"));
         s.add(step(roamMapper::erasePoiFoundByMember, "roam_poi_found"));
