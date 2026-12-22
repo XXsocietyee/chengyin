@@ -4,7 +4,7 @@
 /* ---- 状态栏:第一行原样;第二行头像 + 前 3 项属性,不横滑 ---- */
 .hud2{flex:1;min-width:0;align-self:flex-start;display:flex;flex-direction:column}
 .hud2 .theme-story-hud{flex:none}
-.hud2-line{display:flex;align-items:center;gap:18rpx;min-height:46rpx;margin-top:-4rpx;font-size:var(--cy-type-caption);color:var(--cy-comp-sheet-role-text-secondary);white-space:nowrap;overflow:hidden}
+.hud2-line{display:flex;align-items:center;gap:18rpx;min-height:88rpx;margin-top:-4rpx;font-size:var(--cy-type-caption);color:var(--cy-comp-sheet-role-text-secondary);white-space:nowrap;overflow:hidden}
 .hud2-ava{flex:none;width:38rpx;height:38rpx;border-radius:50%;background:linear-gradient(160deg,var(--cy-color-play-elevated),var(--cy-color-play-page));box-shadow:0 0 0 2rpx var(--cy-color-play-line);display:flex;align-items:center;justify-content:center;font-size:var(--cy-type-micro);color:var(--cy-color-text-primary);font-weight:700}
 .dic .hud2-ava{width:46rpx;height:46rpx;font-size:var(--cy-type-caption)}
 .hud2-stat{display:inline-flex;align-items:center;gap:8rpx}

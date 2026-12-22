@@ -24,8 +24,8 @@
         <block wx:if="{{pg === 'items'}}">
           <view wx:if="{{info.endingShort}}" class="ce-badge"><text class="ce-k">{{info.endingShort}}</text><text wx:if="{{info.endingKey}}">{{info.endingKey === 'future' ? '2027 年的一盏灯' : '2026 年的一页'}}</text></view>
           <text class="ce-h">这一晚拾得的东西</text>
-          <view class="ce-grid" role="list">
-            <view wx:for="{{shelf}}" wx:key="id" class="ce-c ce-nudge {{item.got ? 'is-got' : ''}} {{index < lit ? 'on' : ''}}" data-id="{{item.id}}" bindtap="openItem" role="listitem" aria-role="button" aria-label="{{item.got ? item.name : '未拾得'}}" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">
+          <view class="ce-grid" aria-role="list">
+            <view wx:for="{{shelf}}" wx:key="id" class="ce-c ce-nudge {{item.got ? 'is-got' : ''}} {{index < lit ? 'on' : ''}}" data-id="{{item.id}}" bindtap="openItem" aria-role="listitem" aria-role="button" aria-label="{{item.got ? item.name : '未拾得'}}" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">
               <view class="ce-t"><view class="ce-tw"><cy-carol-item item="{{item.id}}" size="{{215}}" dark="{{!item.got}}" delay="{{item.delay}}" reduced-motion="{{reducedMotion}}" /></view></view>
               <text class="ce-n">{{item.got ? item.name : '未拾得'}}</text>
             </view>
@@ -38,8 +38,8 @@
         </block>
         <block wx:elif="{{pg === 'photos'}}">
           <text class="ce-h">这一晚我拍的</text>
-          <view class="ce-ph" role="list">
-            <view wx:for="{{rows}}" wx:for-item="r" wx:key="k" class="ce-ph__r"><view wx:for="{{r.cells}}" wx:key="k" class="ce-ph__c ce-nudge {{item.src ? '' : 'is-none'}}" data-src="{{item.src}}" bindtap="openPhoto" role="listitem" aria-role="button" aria-label="看大图" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80"><image wx:if="{{item.src}}" class="ce-ph__i" src="{{item.src}}" mode="aspectFill" lazy-load /></view></view>
+          <view class="ce-ph" aria-role="list">
+            <view wx:for="{{rows}}" wx:for-item="r" wx:key="k" class="ce-ph__r"><view wx:for="{{r.cells}}" wx:key="k" class="ce-ph__c ce-nudge {{item.src ? '' : 'is-none'}}" data-src="{{item.src}}" bindtap="openPhoto" aria-role="listitem" aria-role="button" aria-label="看大图" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80"><image wx:if="{{item.src}}" class="ce-ph__i" src="{{item.src}}" mode="aspectFill" lazy-load /></view></view>
           </view>
           <text class="ce-p">{{line}}</text>
         </block>
@@ -56,7 +56,7 @@
         <block wx:elif="{{msgShow}}">
           <text class="ce-h">留一句</text>
           <view class="ce-m">
-            <view class="ce-m__seg" role="tablist">
+            <view class="ce-m__seg" aria-role="tablist">
               <view class="ce-m__o ce-nudge {{to === 'self' ? 'is-on' : ''}}" data-to="self" catchtap="setTo" aria-role="tab" aria-selected="{{to === 'self'}}" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">给明年的自己</view>
               <view class="ce-m__o ce-nudge {{to === 'other' ? 'is-on' : ''}}" data-to="other" catchtap="setTo" aria-role="tab" aria-selected="{{to === 'other'}}" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">给陌生人</view>
             </view>
@@ -88,7 +88,7 @@
     </view>
   </block>
   <!-- 点一件 → 整屏转着看 -->
-  <view wx:if="{{view}}" class="ce-v {{viewOn ? 'on' : ''}}" role="dialog" aria-label="{{view.name}}">
+  <view wx:if="{{view}}" class="ce-v {{viewOn ? 'on' : ''}}" aria-role="dialog" aria-label="{{view.name}}">
     <view class="ce-v__x ce-nudge" style="top:{{navTop + 44}}px" bindtap="closeItem" aria-role="button" aria-label="关闭" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80"><view class="ce-v__xc"><cy-icon name="close" size="26" /></view></view>
     <cy-carol-item item="{{view.id}}" size="{{577}}" turn reduced-motion="{{reducedMotion}}" />
     <text class="ce-h ce-v__t">{{view.name}}</text>
@@ -101,13 +101,13 @@
       <block wx:else>
       <view class="ce-x__card">
         <view class="ce-x__hd"><image class="ce-x__logo" src="{{logo}}" mode="aspectFit" aria-label="Merry Christmas" /><text class="ce-x__t">{{treeMode ? '五棵圣诞树' : '六件拾得'}}</text><text class="ce-x__n">{{treeMode ? (treeGot + ' / 5') : (got + ' / 6')}}</text></view>
-        <view wx:if="{{treeMode}}" class="ce-x__grid ce-x__grid--trees" role="list">
-          <view wx:for="{{treeCards}}" wx:key="id" class="ce-x__c ce-x__c--tree {{item.got ? '' : 'is-miss'}} {{index < shareLit ? 'on' : ''}}" role="listitem" aria-label="{{item.got ? '已拍对圣诞树照片' : '未找到圣诞树'}}">
+        <view wx:if="{{treeMode}}" class="ce-x__grid ce-x__grid--trees" aria-role="list">
+          <view wx:for="{{treeCards}}" wx:key="id" class="ce-x__c ce-x__c--tree {{item.got ? '' : 'is-miss'}} {{index < shareLit ? 'on' : ''}}" aria-role="listitem" aria-label="{{item.got ? '已拍对圣诞树照片' : '未找到圣诞树'}}">
             <image class="ce-x__i {{item.got ? '' : 'is-dim'}}" src="{{item.img}}" mode="{{item.hasPhoto ? 'aspectFill' : 'aspectFit'}}" />
           </view>
         </view>
-        <view wx:else class="ce-x__grid" role="list">
-          <view wx:for="{{shelf}}" wx:key="id" class="ce-x__c {{item.got ? '' : 'is-miss'}} {{index < shareLit ? 'on' : ''}}" role="listitem" aria-label="{{item.got ? item.name : '未拾得'}}">
+        <view wx:else class="ce-x__grid" aria-role="list">
+          <view wx:for="{{shelf}}" wx:key="id" class="ce-x__c {{item.got ? '' : 'is-miss'}} {{index < shareLit ? 'on' : ''}}" aria-role="listitem" aria-label="{{item.got ? item.name : '未拾得'}}">
             <image wx:if="{{item.got}}" class="ce-x__i" src="{{item.hero}}" mode="aspectFit" />
             <cy-carol-item wx:else item="{{item.id}}" size="{{162}}" dark flat reduced-motion="{{reducedMotion}}" />
           </view>

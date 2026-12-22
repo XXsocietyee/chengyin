@@ -254,6 +254,7 @@
 .qa__pic.is-right .qa__pic-ring { opacity: 1; border-color: var(--cy-color-status-success); }
 .qa__pic.is-wrong .qa__pic-ring { opacity: 1; border-color: var(--cy-color-status-danger); }
 .qa__pic.is-wrong { opacity: .75; }
+.qa__pic-m { position: absolute; left: 16rpx; top: 16rpx; z-index: 3; width: 42rpx; height: 42rpx; }   /* r17-L32 图片格判过也给 ✓ / ✗ 形状,不只靠红绿圈 */
 .qa__pic.is-dim { opacity: .4; }
 .qa--reduced .qa__pic, .qa--reduced .qa__pic-img, .qa--reduced .qa__pic-ring { transition: none; }
 .qa--reduced .qa__pic.is-on { transform: none; }

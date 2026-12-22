@@ -311,8 +311,8 @@
  {
   "file": "pages/play/index.wxss",
   "selector": ".look--paper.look-palette--blue",
-  "decl": "--lk-a-text: #511811",
-  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)"
+  "decl": "--lk-a-text: #521811",
+  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)(integ/r17:合 L32 主色加深后生成器重算为 #521811)"
  },
  {
   "file": "pages/play/index.wxss",
@@ -323,25 +323,13 @@
  {
   "file": "pages/play/index.wxss",
   "selector": ".look--paper .atmosphere--blue",
-  "decl": "--lk-a-text: #511811",
-  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)"
- },
- {
-  "file": "pages/play/index.wxss",
-  "selector": ".look--survival .atmosphere--white",
-  "decl": "--lk-a-text: #1A6676",
-  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)"
+  "decl": "--lk-a-text: #521811",
+  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)(integ/r17:合 L32 主色加深后生成器重算为 #521811)"
  },
  {
   "file": "pages/play/index.wxss",
   "selector": ".look--cyber .atmosphere--white",
   "decl": "--lk-a-text: #FF6070",
-  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)"
- },
- {
-  "file": "pages/play/index.wxss",
-  "selector": ".look--survival.look-palette--white",
-  "decl": "--lk-a-text: #1A6676",
   "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)"
  },
  {

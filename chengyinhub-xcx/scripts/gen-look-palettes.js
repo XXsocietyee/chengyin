@@ -6,8 +6,9 @@
 //   acc → a、acc2 → b、popc → pop;纸本 5 档 = 5 种真纸(乌金笺 / 牛皮纸 / 红格信笺 / 旧纸 / 宣纸),
 //   夜城 5 档 = 一天的时段(夜晚 / 阴天 / 黎明 / 黄昏 / 白天),末世 5 档 = 天气色(雷暴 / 雪 / 雨 / 晴 / 雾)。
 // 自动对比度(原型 ink.js 的思路,改成生成时算,不在运行时扫 DOM):
-//   正文墨色 ink / 弱字 mute / 次字 dim 对 底 bg、卡片 card、弹窗 pop 都要 ≥ 4.5:1,不够就往黑或白推到够;
-//   主色 a / 次色 b 对底 ≥ 3:1(大字、图形);--lk-on-a = 主色块上的字(黑白里对比更高的那个)。
+//   正文墨色 ink / 弱字 mute / 次字 dim 对 底 bg、卡片 card、弹窗 pop、控件 ctl 都要 ≥ 4.5:1,不够就往黑或白推到够;
+//   主色 a / 次色 b 对 底 / 卡 / 弹窗 ≥ 4.5:1(r17-L32:它们也当小字用,原 3:1 只够大字;浅底往黑推不低于亮度 .036,
+//   徽章在玩家黑上仍可见 —— 牛皮纸主色因此停在约 4:1);--lk-on-a = 主色块上的字(黑白里对比更高的那个)。
 // 写到这些文件的 gen:look-palettes BEGIN/END 段里(段外不动):
 //   pages/play/look-tokens.wxss(+ 逐字复制到 pages/publish/fabu/look-tokens.wxss)
 //   pages/play/utils/look-colors.js、pages/topic/utils/look-preview.js(画布 / 权益卡取色的 JS 镜像)
@@ -79,26 +80,32 @@ function luminance(h) {
   return rgb(h).reduce((s, v, i) => { v /= 255; v = v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); return s + v * [0.2126, 0.7152, 0.0722][i]; }, 0);
 }
 function contrast(a, b) { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
-/** 把 fg 往黑(浅底)或白(深底)推,直到对每个底都 ≥ min。 */
-function ensure(fg, grounds, min) {
+/** 把 fg 往黑(浅底)或白(深底)推,直到对每个底都 ≥ min。floor:往黑推时亮度不低于它(到了就停在最近的一档)。 */
+function ensure(fg, grounds, min, floor) {
   const worst = (c) => Math.min.apply(null, grounds.map((g) => contrast(c, g)));
   if (worst(fg) >= min) return fg;
   const light = luminance(grounds[0]) > 0.18, to = light ? [0, 0, 0] : [255, 255, 255], src = rgb(fg);
+  let last = fg;
   for (let k = 1; k <= 100; k++) {
     const c = hex(src.map((v, i) => v + (to[i] - v) * k / 100));
+    if (light && floor && luminance(c) <= floor) return last;
     if (worst(c) >= min) return c;
+    last = c;
   }
   return hex(to);
 }
+// 主色还要给完成页徽章染色(玩家黑底上要看得见,tests/unit/play-look-polish-1122 亮度 > .035):往黑推到这里为止
+const ACCENT_FLOOR = 0.036;
 const onFill = (fill) => (contrast(fill, '#0B0B0C') >= contrast(fill, '#FFFFFF') ? '#0B0B0C' : '#FFFFFF');
 const rgbStr = (h) => rgb(h).join(',');
 
 /** 一档配色的全部派生量(含对比度修正)。 */
 function resolve(style, key) {
   const [bg, ink0, mute0, a0, b0, card, pop, ctl, dim0] = PAL[style][key];
-  const grounds = [bg, card, pop];
+  // r17-L32 户外可读:正文 / 弱字 / 次字也要压得住控件底 ctl;主色 / 次色会当小字用(说话人、标题、强调),按正文 AA 4.5:1 对 底 / 卡 / 弹窗
+  const grounds = [bg, card, pop, ctl];
   const ink = ensure(ink0, grounds, 4.5), mute = ensure(mute0, grounds, 4.5), dim = ensure(dim0, grounds, 4.5);
-  const a = ensure(a0, [bg], 3), b = ensure(b0, [bg], 3);
+  const a = ensure(a0, [bg, card, pop], 4.5, ACCENT_FLOOR), b = ensure(b0, [bg, card, pop], 4.5, ACCENT_FLOOR);
   // 浅底 = 底比墨亮(深字配浅底;牛皮纸 #B08C62 亮度不到 .5 但仍是深字浅底,原型 PAL_LIGHT 同判)
   const light = luminance(bg) > luminance(ink);
   return { style, key, label: LABELS[style][key], bg, ink, mute, a, b, card, pop, ctl, dim, onA: onFill(a), light };
