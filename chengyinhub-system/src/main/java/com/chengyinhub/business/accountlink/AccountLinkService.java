@@ -5,6 +5,7 @@ import com.chengyinhub.business.domain.UmsMember;
 import com.chengyinhub.business.mapper.UmsMemberMapper;
 import com.chengyinhub.business.service.IAppSessionRegistryService;
 import com.chengyinhub.business.service.IUmsMemberService;
+import com.chengyinhub.business.service.push.PushOutboxService;
 import com.chengyinhub.common.core.redis.RedisCache;
 import com.chengyinhub.common.exception.ServiceException;
 import com.chengyinhub.common.utils.StringUtils;
@@ -46,17 +47,20 @@ public class AccountLinkService {
     private final IUmsMemberService memberService;
     private final AccountDataInspector inspector;
     private final IAppSessionRegistryService sessions;
+    private final PushOutboxService push;
     private final RedisCache redisCache;
     private final PlatformTransactionManager transactionManager;
 
     public AccountLinkService(AccountLinkMapper mapper, UmsMemberMapper memberMapper, IUmsMemberService memberService,
                               AccountDataInspector inspector, IAppSessionRegistryService sessions,
-                              RedisCache redisCache, PlatformTransactionManager transactionManager) {
+                              PushOutboxService push, RedisCache redisCache,
+                              PlatformTransactionManager transactionManager) {
         this.mapper = mapper;
         this.memberMapper = memberMapper;
         this.memberService = memberService;
         this.inspector = inspector;
         this.sessions = sessions;
+        this.push = push;
         this.redisCache = redisCache;
         this.transactionManager = transactionManager;
     }
@@ -243,6 +247,7 @@ public class AccountLinkService {
             requireOne(memberMapper.adoptSignInIdentifiers(adopted));
         }
         mapper.pointAppleAccountCodes(retired.getId(), survivor.getId());
+        push.eraseMember(retired.getId());
         requireOne(mapper.insertAudit(new AccountLinkAudit(survivor.getId(), retired.getId(), requestedBy,
                 String.join(",", moved))));
         return Decision.written(AccountLinkOutcome.JOINED, survivor.getId());

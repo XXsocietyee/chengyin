@@ -35,6 +35,8 @@ public class AccountDataInspector {
             "community_notification_preference", "member_spoiler_preference",
             // 打开通行证页面就会发的 Apple 账号码；合并时改指保留账号，买过的通行证由 platform_pass_order 判断
             "platform_pass_apple_account",
+            // iPhone 推送：手机登录就会登记的设备令牌、待发通知与开关；合并时删掉停用账号的，手机重新登录后再登记
+            "app_device_push_token", "app_push_outbox", "app_push_preference",
             // 头像等资料附件及其审核；作品、帖子、打卡各有自己的业务表
             "app_media_asset", "content_safety_recheck", "ums_member_profile_version");
 

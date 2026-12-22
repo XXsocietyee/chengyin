@@ -10,12 +10,15 @@ import com.chengyinhub.business.accountlink.AccountLinkService;
 import com.chengyinhub.business.accountlink.mapper.AccountLinkMapper;
 import com.chengyinhub.business.domain.CmsPointsSetting;
 import com.chengyinhub.business.domain.UmsMember;
+import com.chengyinhub.business.mapper.AppDevicePushTokenMapper;
+import com.chengyinhub.business.mapper.AppPushOutboxMapper;
 import com.chengyinhub.business.mapper.UmsMemberMapper;
 import com.chengyinhub.business.mapper.UmsMemberPointsDetailMapper;
 import com.chengyinhub.business.service.IAppSessionRegistryService;
 import com.chengyinhub.business.service.ICmsPointsSettingService;
 import com.chengyinhub.business.service.impl.UmsMemberPointsDetailServiceImpl;
 import com.chengyinhub.business.service.impl.UmsMemberServiceImpl;
+import com.chengyinhub.business.service.push.PushOutboxService;
 import com.chengyinhub.common.core.redis.RedisCache;
 import com.chengyinhub.common.exception.ServiceException;
 import org.junit.jupiter.api.AfterAll;
@@ -97,7 +100,8 @@ class AccountLinkMySqlIT {
             for (String source : List.of("community_post:community_post", "community_post:community_post_comment",
                     "player_run_session:player_run_session", "cms_promo_code:cms_promo_code",
                     "game_runtime_session:game_runtime_session", "platform_pass:platform_pass_order",
-                    "apple_pass:platform_pass_apple_account")) {
+                    "apple_pass:platform_pass_apple_account", "push:app_device_push_token", "push:app_push_outbox",
+                    "push:app_push_preference")) {
                 String[] parts = source.split(":");
                 statement.execute(createTable(migrationCreating(parts[1]), parts[1]));
             }
@@ -131,6 +135,8 @@ class AccountLinkMySqlIT {
         factory.setTypeAliasesPackage("com.chengyinhub.business.domain");
         factory.setMapperLocations(new ClassPathResource("mapper/business/UmsMemberMapper.xml"),
                 new ClassPathResource("mapper/business/UmsMemberPointsDetailMapper.xml"),
+                new ClassPathResource("mapper/business/AppDevicePushTokenMapper.xml"),
+                new ClassPathResource("mapper/business/AppPushOutboxMapper.xml"),
                 new ClassPathResource("mapper/accountlink/AccountLinkMapper.xml"));
         sessions = new SqlSessionTemplate(factory.getObject());
     }
@@ -172,9 +178,12 @@ class AccountLinkMySqlIT {
         when(cache.getCacheObject(anyString())).thenAnswer(call -> redis.get(call.<String>getArgument(0)));
         when(cache.compareAndDelete(anyString(), any()))
                 .thenAnswer(call -> redis.remove(call.<String>getArgument(0), call.<Object>getArgument(1)));
+        PushOutboxService push = new PushOutboxService();
+        ReflectionTestUtils.setField(push, "mapper", sessions.getMapper(AppPushOutboxMapper.class));
+        ReflectionTestUtils.setField(push, "tokenMapper", sessions.getMapper(AppDevicePushTokenMapper.class));
         AccountLinkMapper mapper = sessions.getMapper(AccountLinkMapper.class);
         service = new AccountLinkService(mapper, sessions.getMapper(UmsMemberMapper.class), memberService,
-                new AccountDataInspector(mapper), registry, cache, transactions);
+                new AccountDataInspector(mapper), registry, push, cache, transactions);
     }
 
     // ---- 绑定手机号 ----
@@ -507,6 +516,24 @@ class AccountLinkMySqlIT {
         assertEquals(other, codeHolder("code-other"));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM platform_pass_apple_account WHERE account_code='code-mini' "
                 + "AND joined_member_id IS NOT NULL", Integer.class), "保留账号自己的码不动");
+    }
+
+    @Test
+    void pushRowsAloneCountAsEmptyAndTheClosedAccountGetsNoMorePushes() {
+        long mini = member(Map.of("phone", PHONE));
+        row("oms_order", Map.of("member_id", mini));
+        long app = member(Map.of("apple_id", "apple-1"));
+        for (long owner : new long[] {mini, app}) {
+            row("app_device_push_token", Map.of("member_id", owner, "token", "token-" + owner));
+            row("app_push_outbox", Map.of("member_id", owner, "event_key", "event-" + owner));
+            row("app_push_preference", Map.of("member_id", owner));
+        }
+
+        assertEquals(AccountLinkOutcome.JOINED, joinFrom(app, mini).outcome());
+
+        for (String table : List.of("app_device_push_token", "app_push_outbox", "app_push_preference")) {
+            assertEquals(List.of(mini), jdbc.queryForList("SELECT member_id FROM " + table, Long.class), table);
+        }
     }
 
     @Test

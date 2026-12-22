@@ -185,6 +185,7 @@ A stored token is always `ACTIVE`. No unused device identifier is kept.
 | sign-out | `POST /api/device/push-token/revoke` |
 | the sender | Apple answered 410, or 400 `BadDeviceToken` / `DeviceTokenNotForTopic`. Only if the token was not registered again after the time Apple reports (410 `timestamp`; for 400 the moment of sending). |
 | account deletion | `AccountDeregistrationServiceImpl`, together with every outbox row and the switches of that member |
+| joining two accounts | `AccountLinkService`, the same three kinds of rows of the account that is closed. The phone signs in again and registers its token for the kept account. |
 
 ## How it works
 
