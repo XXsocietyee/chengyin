@@ -80,8 +80,10 @@ class AdvancedPhotoOrchestrationTest {
         });
         when(intents.read(anyLong(), anyLong(), anyString(), anyString())).thenAnswer(i -> {
             assertTx(); if (intent == null) return null;
+            // 与真实 read 一致:按 成员 + 会话 + 动作键 查,查不到是 null(组队局会先探旧键);同键不同指纹才是冲突。
             if (!Objects.equals(i.getArgument(0), intent.memberId()) || !Objects.equals(i.getArgument(1), intent.sessionId())
-                    || !Objects.equals(i.getArgument(2), intent.actionKey()) || !Objects.equals(i.getArgument(3), intent.requestFingerprint())) {
+                    || !Objects.equals(i.getArgument(2), intent.actionKey())) return null;
+            if (!Objects.equals(i.getArgument(3), intent.requestFingerprint())) {
                 throw new ServiceException("original intent mismatch", 409);
             }
             return intent;
@@ -288,6 +290,7 @@ class AdvancedPhotoOrchestrationTest {
         assertEquals(1,providerCalls);assertEquals(initialState,row.get().getStateJson());assertEquals(0,row.get().getScore());
         assertEquals(PhotoCheckIntentState.RESULT_READY,intent.state());assertTrue(receipts.isEmpty());
         assertThrows(AiProviderOutcomeUnknownException.class,this::act);assertEquals(1,providerCalls);
+        verify(intents,times(1)).prepare(any());assertTrue(receipts.isEmpty());assertEquals(0,row.get().getScore());
         verify(sessions,never()).updateStateCas(any());verify(intents,never()).markApplied(anyLong(),anyString(),anyLong());
     }
 
