@@ -57,7 +57,7 @@ public class ApnsPushSender
 {
     private static final Logger log = LoggerFactory.getLogger(ApnsPushSender.class);
 
-    /** App 侧要注册的回复类目(UNNotificationCategory identifier)。 */
+    /** 聊天推送的类目(UNNotificationCategory identifier)。App 有意不提供锁屏回复,点按打开会话。 */
     public static final String CHAT_CATEGORY = "im.message.reply";
     /** 出发前提醒的类目;App 据此显示这一类通知自己的按钮。 */
     public static final String EVENT_START_CATEGORY = "event.start";
