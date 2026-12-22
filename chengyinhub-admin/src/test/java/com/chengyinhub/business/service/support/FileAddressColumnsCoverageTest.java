@@ -82,7 +82,8 @@ class FileAddressColumnsCoverageTest {
         String script = Files.readString(REPO.resolve("chengyinhub-admin/sql/_deploy_deregister_footprint_cleanup_20261222.sql"),
                 StandardCharsets.UTF_8);
         assertTrue(script.contains("''" + FileAddresses.KEY_REGEX + "''"), "脚本里的地址正则与 FileAddresses 不一致");
-        Set<String> expected = new TreeSet<>(Set.of("app_media_asset.object_key"));
+        Set<String> expected = new TreeSet<>(Set.of("app_media_asset.object_key",
+                "community_post_media.object_key", "community_post_media.derived_object_key")); // 未挂帖的广场媒体由注销服务交来
         for (AccountMediaErasureService.Source source : AccountMediaErasureService.SOURCES) {
             for (String column : source.columns()) expected.add(source.table() + "." + column);
         }

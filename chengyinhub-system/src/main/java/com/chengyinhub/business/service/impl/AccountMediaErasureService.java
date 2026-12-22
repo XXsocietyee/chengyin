@@ -17,6 +17,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashSet;
@@ -48,7 +50,10 @@ import java.util.regex.Pattern;
  *   <li>先封口(登记表改成不可引用),隔 {@link #SEAL_MINUTES} 分钟再把 1~3 重查一遍。</li>
  * </ol>
  * 任何一条不满足就保留并记原因。广场帖文媒体仍由 CommunityPostServiceImpl.runMaintenance 负责,
- * 它没清掉的行(30 天窗口、法律保全)在这里就是「仍在使用」。
+ * 它没清掉的行(注销后 7 天窗口、版权移除的 30 天、法律保全)在这里就是「仍在使用」;没挂在帖上的广场媒体在注销时就排队并匿名化。
+ *
+ * <p>公示承诺冷静期后 15 个工作日内删完,所以排队后前 {@link #DAILY_RECHECK_DAYS} 天每晚复查一次,之后每
+ * {@link #RECHECK_DAYS} 天一次;超过 {@link #OVERDUE_DAYS} 天还没有结论的每天告警一次。
  */
 @Service
 public class AccountMediaErasureService {
@@ -62,6 +67,11 @@ public class AccountMediaErasureService {
     static final int SEAL_MINUTES = 15;
     private static final int LEASE_MINUTES = 30;
     private static final int RECHECK_DAYS = 30;
+    private static final int DAILY_RECHECK_DAYS = 15;
+    private static final int OVERDUE_DAYS = 14;
+    /** 复查要扫很多张没有索引的表:统一排在夜里同一时刻,同一天的文件合在一轮里查。 */
+    private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
+    private static final LocalTime RECHECK_AT = LocalTime.of(3, 47);
     private static final int NO_PRIOR_ROW_ID = 0;
     private static final String NO_PRIOR_ROW = "NONE";
 
@@ -71,6 +81,8 @@ public class AccountMediaErasureService {
     static final String NOT_ERASABLE = "NOT_ERASABLE";
     static final String UNDER_REVIEW = "UNDER_REVIEW";
     static final String FILE_MISSING = "FILE_MISSING";
+    /** 不会再查的保留原因;其余都算没有结论。 */
+    private static final List<String> FINAL_REASONS = List.of(NOT_OWNER, OWNER_UNKNOWN, NOT_ERASABLE, FILE_MISSING);
 
     /**
      * 注销会删行或清空的、可能带本人照片的列。与 AccountDeregistrationMapper.anonymizeMember、AccountFootprintEraser
@@ -142,6 +154,21 @@ public class AccountMediaErasureService {
         }
         Date now = clock.get();
         found.forEach((key, source) -> mapper.enqueue(memberId, key, source, now));
+    }
+
+    /**
+     * 把别的业务交来的本人行里的文件地址(来源 表.列 → 值)写进队列。与 {@link #collect} 一样只在注销事务内、清行之前调用。
+     * 返回 false = 没有队列表,调用方不得清掉原地址。
+     */
+    public boolean collectAddresses(Long memberId, Map<String, List<String>> addresses) {
+        if (!liveColumns().containsKey(QUEUE)) {
+            log.warn("注销照片文件:当前库没有删除队列表,这些行保持原样 sources={}", addresses.keySet());
+            return false;
+        }
+        Date now = clock.get();
+        addresses.forEach((source, values) -> values.forEach(value ->
+                FileAddresses.objectKeys(value).forEach(key -> mapper.enqueue(memberId, key, source, now))));
+        return true;
     }
 
     // ==================== 定时任务:删除 ====================
@@ -283,7 +310,7 @@ public class AccountMediaErasureService {
     private Candidate keep(AccountMediaErasure job, Map<String, Object> asset, String token, String reason) {
         inTransaction(() -> {
             Date now = clock.get();
-            Date recheck = STILL_USED.equals(reason) || UNDER_REVIEW.equals(reason) ? minutes(now, RECHECK_DAYS * 24 * 60) : null;
+            Date recheck = STILL_USED.equals(reason) || UNDER_REVIEW.equals(reason) ? nextCheck(job.getCreateTime(), now) : null;
             requireOwned(mapper.keep(job.getId(), token, reason, recheck, now));
             String prior = job.getAssetPriorState();
             if (prior == null || asset == null) return;
@@ -295,6 +322,11 @@ public class AccountMediaErasureService {
             }
         });
         return null;
+    }
+
+    static Date nextCheck(Date queuedAt, Date now) {
+        if (!now.before(minutes(queuedAt, DAILY_RECHECK_DAYS * 24 * 60))) return minutes(now, RECHECK_DAYS * 24 * 60);
+        return Date.from(now.toInstant().atZone(ZONE).toLocalDate().plusDays(1).atTime(RECHECK_AT).atZone(ZONE).toInstant());
     }
 
     private void fail(AccountMediaErasure job, String token, RuntimeException failure) {
@@ -431,7 +463,14 @@ public class AccountMediaErasureService {
                 default -> waiting += total;
             }
         }
-        log.info("注销照片文件 开关={} 本轮删除={} 等待={} 已删除={} 保留={} 失败={}", on ? "开" : "关", erased, waiting, done, kept, failed);
+        Date now = clock.get();
+        long overdue = mapper.countOverdue(minutes(now, -OVERDUE_DAYS * 24 * 60), FINAL_REASONS);
+        log.info("注销照片文件 开关={} 本轮删除={} 等待={} 已删除={} 保留={} 失败={} 超过{}天未了结={}",
+                on ? "开" : "关", erased, waiting, done, kept, failed, OVERDUE_DAYS, overdue);
+        if (on && overdue > 0) {
+            alarmService.alarmOncePerDay("account.media.erasure.overdue", now.toInstant().atZone(ZONE).toLocalDate(),
+                    "注销照片文件超过" + OVERDUE_DAYS + "天未了结", "count=" + overdue);
+        }
     }
 
     private void inTransaction(Runnable work) {

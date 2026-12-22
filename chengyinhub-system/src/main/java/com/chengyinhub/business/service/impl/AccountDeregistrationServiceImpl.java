@@ -33,11 +33,17 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class AccountDeregistrationServiceImpl implements IAccountDeregistrationService {
     private static final int COOLING_OFF_DAYS = 7;
+    /** 注销完成后广场帖文媒体再留几天;公示承诺冷静期后 15 个工作日内删完。普通删帖仍是 30 天,不走这里。 */
+    static final int POST_MEDIA_RETENTION_DAYS = 7;
+    private static final String POST_ERASURE_CHECKLIST =
+            "{\"search\":true,\"notifications\":true,\"mediaAfterDays\":" + POST_MEDIA_RETENTION_DAYS + "}";
     /** 注销转 FAILED 时给会员的站内系统消息;不承诺账号状态,解冻失败的行同样适用。 */
     private static final String FAILED_NOTICE = "你的账号注销申请未能完成，本次注销已终止。如仍需注销，可在设置中重新申请；如账号使用异常，请联系客服。";
 
@@ -304,14 +310,14 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         Long memberId = deregistration.getMemberId();
         UmsMember member = memberMapper.selectUmsMemberById(memberId);
         if (member == null) {
-            mediaErasure.collect(memberId);
+            collectFiles(memberId, now);
             deregistrationMapper.deleteMemberAddresses(memberId);
             footprintEraser.erase(memberId);
             return completeDeregistration(deregistration.getId(), now); // 账号已不存在,直接结案
         }
         // 已注销过(幂等):直接结案
         if (Integer.valueOf(2).equals(member.getDelFlag())) {
-            mediaErasure.collect(memberId);
+            collectFiles(memberId, now);
             deregistrationMapper.deleteMemberAddresses(memberId);
             footprintEraser.erase(memberId);
             return completeDeregistration(deregistration.getId(), now);
@@ -329,7 +335,7 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         }
         String mutationId = appSessionRegistryService.beginMemberMutation(memberId);
         try {
-            mediaErasure.collect(memberId);   // 照片文件地址先排队;下面开始清行,清完就再也找不到文件了
+            collectFiles(memberId, now);   // 照片文件地址先排队;下面开始清行,清完就再也找不到文件了
             deregistrationMapper.anonymizeMember(memberId);
             deregistrationMapper.anonymizeRegistrations(memberId);
             deregistrationMapper.anonymizeOrders(memberId);
@@ -343,9 +349,7 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
             communityPostMapper.scrubAccountGovernanceContent(memberId);
             communityPostMapper.anonymizeAccountAppeals(memberId);
             communityPostMapper.scrubAccountOutbox(memberId);
-            communityPostMapper.orphanAccountMedia(memberId, plusDays(now, 30), now);
-            communityPostMapper.enqueueAccountErasureJobs(memberId,
-                    "account-deregister-" + deregistration.getId(), now);
+            schedulePostMediaErasure(memberId, deregistration.getId(), now);
             communityPostMapper.anonymizeAccountPostAuthors(memberId, now);
             communityPostMapper.anonymizeAccountComments(memberId, now);
             communityPostMapper.clearAccountReplyTargets(memberId, now);
@@ -372,6 +376,44 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
             finishFailedMutation(memberId, mutationId, e);
             throw e;
         }
+    }
+
+    /** 必须在清任何一行之前:文件地址先进删除队列;没挂在帖上的广场媒体没有帖文任务会来清,排队后当场匿名化。 */
+    private void collectFiles(Long memberId, Date now) {
+        mediaErasure.collect(memberId);
+        List<Map<String, Object>> unattached = communityPostMapper.selectUnattachedAccountMedia(memberId);
+        if (unattached == null || unattached.isEmpty()) return;
+        List<Long> ids = new ArrayList<>();
+        Map<String, List<String>> addresses = new LinkedHashMap<>();
+        for (Map<String, Object> media : unattached) {
+            ids.add(((Number) media.get("id")).longValue());
+            for (String column : new String[] {"object_key", "derived_object_key"}) {
+                if (media.get(column) != null) {
+                    addresses.computeIfAbsent("community_post_media." + column, key -> new ArrayList<>())
+                            .add(media.get(column).toString());
+                }
+            }
+        }
+        // 没排上队就不能匿名化,否则文件地址永久丢失
+        if (mediaErasure.collectAddresses(memberId, addresses)) {
+            communityPostMapper.anonymizeUnattachedAccountMedia(memberId, ids, now);
+        }
+    }
+
+    /**
+     * 帖文媒体到期时间改为注销后 {@link #POST_MEDIA_RETENTION_DAYS} 天,注销前已删的帖也提前到这一天。
+     * 每个帖(含已删的)都新建一个任务,它会按最早的 delete_after 自己排期,所以旧的删帖任务不用动。
+     */
+    private void schedulePostMediaErasure(Long memberId, Long deregistrationId, Date now) {
+        Date deleteAfter = plusDays(now, POST_MEDIA_RETENTION_DAYS);
+        List<Long> held = communityPostMapper.selectAccountPostIdsOnLegalHold(memberId);
+        List<Long> waiting = communityPostMapper.selectAccountMediaWaitingAfterPostDelete(memberId);
+        if (waiting != null && !waiting.isEmpty()) {
+            communityPostMapper.bringForwardMedia(waiting, deleteAfter, now);
+        }
+        communityPostMapper.orphanAccountMedia(memberId, held, deleteAfter, now);
+        communityPostMapper.enqueueAccountErasureJobs(memberId, "account-deregister-" + deregistrationId,
+                POST_ERASURE_CHECKLIST, held, now);
     }
 
     private boolean completeDeregistration(Long id, Date now) {

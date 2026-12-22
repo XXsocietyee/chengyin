@@ -130,6 +130,12 @@ abstract class AccountFootprintErasureScenarios {
                 {"communityPostMapper", CommunityPostMapper.class}, {"roamHangoutService", IRoamHangoutService.class}}) {
             ReflectionTestUtils.setField(service, (String) stub[0], mock((Class<?>) stub[1]));
         }
+        // 社区擦除是替身,但未挂帖媒体的排队与匿名化走生产 SQL
+        CommunityPostMapper community = sql.getMapper(CommunityPostMapper.class);
+        CommunityPostMapper stubbed = (CommunityPostMapper) ReflectionTestUtils.getField(service, "communityPostMapper");
+        when(stubbed.selectUnattachedAccountMedia(anyLong())).thenAnswer(call -> community.selectUnattachedAccountMedia(call.getArgument(0)));
+        when(stubbed.anonymizeUnattachedAccountMedia(anyLong(), anyList(), any())).thenAnswer(call ->
+                community.anonymizeUnattachedAccountMedia(call.getArgument(0), call.getArgument(1), call.getArgument(2)));
         IAppSessionRegistryService sessions = mock(IAppSessionRegistryService.class);
         when(sessions.beginMemberMutation(anyLong())).thenReturn("fixture-mutation");
         ReflectionTestUtils.setField(service, "appSessionRegistryService", sessions);
@@ -156,7 +162,7 @@ abstract class AccountFootprintErasureScenarios {
     /** 清理器依赖的全部 mapper + 注销/登录用到的几份;CmsTopicMapper 提供被跨文件 include 的 SQL 片段。 */
     private static SqlSessionTemplate mappers(DataSource dataSource) throws Exception {
         Set<String> names = new TreeSet<>(List.of("AccountDeregistrationMapper", "UmsMemberMapper", "PhotoCheckIntentMapper",
-                "CmsSupportTicketMapper", "CmsTopicMapper", "AccountMediaErasureMapper", "AppMediaAssetMapper"));
+                "CmsSupportTicketMapper", "CmsTopicMapper", "AccountMediaErasureMapper", "AppMediaAssetMapper", "CommunityPostMapper"));
         for (Field field : AccountFootprintEraser.class.getDeclaredFields()) {
             if (field.getType().getSimpleName().endsWith("Mapper")) names.add(field.getType().getSimpleName());
         }
@@ -421,8 +427,12 @@ abstract class AccountFootprintErasureScenarios {
     }
 
     void deregister(long member) {
+        deregister(member, new Date());
+    }
+
+    void deregister(long member, Date at) {
         request(member);
-        assertEquals(1, service.executeDue(new Date()), () -> "注销应完成:" + db.queryForList(
+        assertEquals(1, service.executeDue(at), () -> "注销应完成:" + db.queryForList(
                 "select status,failure_reason from account_deregistration") + mockingDetails(alarms).getInvocations());
     }
 

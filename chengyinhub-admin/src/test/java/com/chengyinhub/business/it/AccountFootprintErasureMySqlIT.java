@@ -57,6 +57,7 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
             {"game_task_submission", "migration_20260823_game_session_runtime.sql"},
             {"ums_member_profile_version", "migration_member_profile_version_20261022.sql"},
             {"gift_entitlement", "migration_marketing_product_20261108.sql"},
+            {"community_post_media", "migration_community_post_platform_20260909.sql"},
             {"play_team", "migration_20260820_play_team_core.sql"},
             {"play_team_member", "migration_20260820_play_team_core.sql"}};
     /** 快照之后新增、且被清理或断言用到的列;类型照抄对应 migration。 */

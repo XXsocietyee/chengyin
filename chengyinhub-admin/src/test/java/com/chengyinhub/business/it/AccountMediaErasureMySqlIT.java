@@ -1,14 +1,27 @@
 package com.chengyinhub.business.it;
 
+import com.chengyinhub.business.mapper.CommunityPostMapper;
+import com.chengyinhub.business.service.CommunityTrustService;
+import com.chengyinhub.business.service.IAuditTaskService;
+import com.chengyinhub.business.service.ICommunityMediaReceiptService;
+import com.chengyinhub.business.service.IContentSafetyGate;
 import com.chengyinhub.business.service.impl.AccountMediaErasureService;
 import com.chengyinhub.business.service.impl.AccountMediaErasureService.Source;
+import com.chengyinhub.business.service.impl.CommunityPostServiceImpl;
+import com.chengyinhub.business.service.support.CommunityPostLifecyclePolicy;
 import com.chengyinhub.business.service.support.FileAddressColumns;
+import com.chengyinhub.common.utils.file.FileOssUploadUtils;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.*;
+import java.util.function.Supplier;
 
 import static com.chengyinhub.business.it.AccountFootprintErasureScenarios.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -126,6 +139,269 @@ class AccountMediaErasureMySqlIT extends AccountMediaErasureScenarios {
         Map<String, String> before = f.snapshot(A);
         fixture.runCleanup(true);
         assertEquals(before, f.snapshot(A), "没有队列就清行会永久丢地址,必须一行不改");
+    }
+
+    // ==================== 广场帖文媒体 ====================
+
+    private static final long DAY = 24 * 3600_000L;
+    private CommunityPostServiceImpl community;
+
+    @Test
+    void postMediaIsDueSevenDaysAfterTheDeletionAndEarlierDeletedPostsAreBroughtForward() throws Exception {
+        withCommunity();
+        f.member(A);
+        f.member(B);
+        long live = post(A, "PUBLISHED");
+        long liveMedia = communityMedia(A, live, key("jpg"), null, "ACTIVE");
+        long deleted = post(A, "DELETED");
+        long late = orphaned(A, deleted, now + 28 * DAY);
+        job(deleted, "POST_DELETE", 0, now + 28 * DAY);
+        long almostDone = post(A, "DELETED");
+        long early = orphaned(A, almostDone, now + 2 * DAY);
+        job(almostDone, "POST_DELETE", 0, now + 2 * DAY);
+        long legacy = post(A, "DELETED");                       // 老数据迁移来的:已删但没有到期时间
+        long undated = orphaned(A, legacy, 0);
+        long copyright = post(A, "DELETED");
+        long disputed = orphaned(A, copyright, now + 29 * DAY);
+        job(copyright, "COPYRIGHT_REMOVE", 0, now + 29 * DAY);
+        long heldDeleted = post(A, "DELETED");
+        long held = orphaned(A, heldDeleted, now + 25 * DAY);
+        long heldJob = job(heldDeleted, "POST_DELETE", 1, now + 25 * DAY);
+        long heldLive = post(A, "PUBLISHED");
+        long heldActive = communityMedia(A, heldLive, key("jpg"), null, "ACTIVE");
+        job(heldLive, "LOCATION_WITHDRAW", 1, now);
+        long others = post(B, "DELETED");
+        long theirs = orphaned(B, others, now + 28 * DAY);
+        Map<Long, Map<String, Object>> untouched = new LinkedHashMap<>();
+        for (long id : new long[] {disputed, held, heldActive, theirs}) untouched.put(id, communityRow(id));
+        Map<String, Object> heldJobBefore = f.db.queryForMap("select * from community_erasure_job where id=?", heldJob);
+
+        f.deregister(A, new Date(now));
+
+        assertEquals(now + 7 * DAY, deleteAfter(liveMedia));
+        assertEquals(now + 7 * DAY, deleteAfter(late), "早先删掉的帖提前到同一天");
+        assertEquals(now + 2 * DAY, deleteAfter(early), "只提前,不推后");
+        assertEquals(now + 7 * DAY, deleteAfter(undated));
+        untouched.forEach((id, row) -> assertEquals(row, communityRow(id)));
+        assertEquals(heldJobBefore, f.db.queryForMap("select * from community_erasure_job where id=?", heldJob));
+        assertEquals(List.of(7), f.db.queryForList("select distinct json_extract(checklist_json,'$.mediaAfterDays')"
+                + " from community_erasure_job where trigger_type='ACCOUNT_DEREGISTER'", Integer.class));
+        assertEquals(new TreeSet<>(List.of(heldDeleted, heldLive)), new TreeSet<>(f.db.queryForList("select post_id from community_erasure_job"
+                + " where trigger_type='ACCOUNT_DEREGISTER' and legal_hold=1", Long.class)), "保全中的帖,新任务也要按保全登记");
+
+        try (MockedStatic<FileOssUploadUtils> oss = postStorage()) {
+            maintenance();                                      // 第一轮:各任务按最早到期时间排期
+            assertEquals("ORPHANED", retention(late));
+            now += 7 * DAY - 60_000;
+            maintenance();
+            assertEquals("DELETED", retention(early));
+            assertEquals("ORPHANED", retention(late), "差一分钟不删");
+            now += 60_000;
+            maintenance();
+            for (long id : new long[] {liveMedia, late, undated}) assertAnonymised(id);
+            now += 30 * DAY;
+            maintenance();
+        }
+        assertAnonymised(disputed);                             // 版权移除:按原来的 30 天
+        for (long id : new long[] {held, heldActive, theirs}) assertEquals(untouched.get(id), communityRow(id));
+        assertEquals(heldJobBefore, f.db.queryForMap("select * from community_erasure_job where id=?", heldJob), "保全任务始终不被领取");
+    }
+
+    @Test
+    void copyrightRemovedMediaIsStillThereJustBeforeItsOwnThirtyDays() throws Exception {
+        withCommunity();
+        f.member(A);
+        long copyright = post(A, "DELETED");
+        long disputed = orphaned(A, copyright, now + 29 * DAY);
+        job(copyright, "COPYRIGHT_REMOVE", 0, now + 29 * DAY);
+        f.deregister(A, new Date(now));
+        try (MockedStatic<FileOssUploadUtils> oss = postStorage()) {
+            maintenance();
+            now += 29 * DAY - 60_000;
+            maintenance();
+            assertEquals("ORPHANED", retention(disputed));
+            assertTrue(f.storage.deleted.isEmpty());
+        }
+    }
+
+    /** 公示承诺的端到端证明:从注销完成起按正常时刻跑两个任务,第 10 天本人的文件全部消失,别人的一个不少。 */
+    @Test
+    void everyFileOfTheMemberIsGoneByDayTenWhenBothJobsRunAtTheirNormalTimes() throws Exception {
+        withCommunity();
+        now = shanghai("2027-01-15T02:10:00");
+        long start = now;
+        f.member(A);
+        f.member(B);
+        Set<String> theirs = new TreeSet<>();
+        for (long member : new long[] {A, B}) {
+            String avatar = upload(member);
+            profile(member, "avatar", HOST_PREFIX + avatar + "?Signature=fixture");
+            String stamp = upload(member);
+            f.insert("roam_stamp", values("member_id", member, "pic_url", stamp));
+            String unused = upload(member);
+            String posted = upload(member);
+            String unregistered = key("jpg");
+            f.storage.objects.put(unregistered, String.valueOf(member));
+            String shownTwice = upload(member);                 // 同一张照片既在帖里又在另一列
+            f.insert("play_note", values("member_id", member, "content", shownTwice));
+            long live = post(member, "PUBLISHED");
+            for (String photo : List.of(posted, unregistered, shownTwice)) communityMedia(member, live, photo, photo, "ACTIVE");
+            String removed = upload(member);                    // 注销前两天删掉的帖
+            long deleted = post(member, "DELETED");
+            f.db.update("update community_post_media set object_key=?,derived_object_key=? where id=?", removed, removed,
+                    orphaned(member, deleted, now + 28 * DAY));
+            job(deleted, "POST_DELETE", 0, now + 28 * DAY);
+            String neverPosted = upload(member);
+            communityMedia(member, null, neverPosted, neverPosted, "ACTIVE");
+            if (member == B) theirs.addAll(List.of(avatar, stamp, unused, posted, unregistered, shownTwice, removed, neverPosted));
+        }
+        assertEquals(16, f.storage.objects.size());
+
+        f.deregister(A, new Date(now));
+
+        Map<Long, Integer> left = new TreeMap<>();
+        try (MockedStatic<FileOssUploadUtils> oss = postStorage()) {
+            for (long hour = shanghai("2027-01-15T03:00:00"); hour < start + 10 * DAY; hour += 3600_000L) {
+                now = hour;                                     // 广场任务每分钟一轮,这里取整点那一轮
+                maintenance();
+                now = hour + (23 * 60 + 47) * 1000L;            // 照片任务每小时 23 分 47 秒
+                f.media.runOnce();
+                left.put((now - start) / DAY, f.storage.objects.size() - theirs.size());
+            }
+        }
+
+        assertEquals(theirs, new TreeSet<>(f.storage.objects.keySet()), "第 10 天本人的文件必须全部删掉,别人的一个不少;每天剩余=" + left);
+        assertEquals(4, left.get(0L), "没挂在未到期帖上的文件当天就删");
+        assertEquals(4, left.get(6L), "帖文媒体留满 7 天");
+        assertEquals(0, left.get(7L), "第 7 天到期即删");
+        assertEquals(0, f.count("community_post_media", "owner_member_id", A));
+        verify(f.alarms, never()).alarm(anyString(), anyString());
+    }
+
+    // ==================== 存量脚本:广场媒体 ====================
+
+    @Test
+    void theCleanupScriptTreatsUnattachedPostMediaLikeTheOnlineCodeAndOnlyCountsPostMedia() throws Exception {
+        oldDeletedAccount();
+        String photo = key("jpg");
+        String thumbnail = key("webp");
+        long unattached = communityMedia(A, null, HOST_PREFIX + photo + "?Signature=x", thumbnail, "ACTIVE");
+        long held = communityMedia(A, null, key("jpg"), null, "LEGAL_HOLD");
+        long waiting = communityMedia(A, 77L, key("jpg"), null, "ORPHANED");
+        long theirs = communityMedia(B, null, key("jpg"), null, "ACTIVE");
+        Map<Long, Map<String, Object>> before = new LinkedHashMap<>();
+        for (long id : new long[] {unattached, held, waiting, theirs}) before.put(id, communityRow(id));
+
+        fixture.runCleanup(false);
+        before.forEach((id, row) -> assertEquals(row, communityRow(id), "未批准时只能计数"));
+        assertFalse(queue(A).containsKey(photo));
+
+        fixture.runCleanup(true);
+        assertEquals("community_post_media.object_key", queue(A).get(photo));
+        assertEquals("community_post_media.derived_object_key", queue(A).get(thumbnail));
+        assertAnonymised(unattached);
+        for (long id : new long[] {held, waiting, theirs}) assertEquals(before.get(id), communityRow(id));
+        Map<String, Object> once = communityRow(unattached);
+        fixture.runCleanup(true);
+        assertEquals(once, communityRow(unattached));
+
+        // 与在线匿名化逐列相同
+        f.db.update("delete from community_post_media where id=?", unattached);
+        f.insert("community_post_media", restored(before.get(unattached)));
+        f.sql.getMapper(CommunityPostMapper.class).anonymizeUnattachedAccountMedia(A, List.of(unattached), new Date(now));
+        Map<String, Object> online = communityRow(unattached);
+        for (String time : List.of("create_time", "update_time")) { // 重插时受 JVM 时区影响,不比
+            online.remove(time);
+            once.remove(time);
+        }
+        assertEquals(online, once);
+    }
+
+    @Test
+    void theCleanupScriptKeepsUnattachedPostMediaWithoutTheQueueTable() throws Exception {
+        oldDeletedAccount();
+        long unattached = communityMedia(A, null, key("jpg"), null, "ACTIVE");
+        Map<String, Object> before = communityRow(unattached);
+        f.db.execute("drop table account_media_erasure");
+        fixture.runCleanup(true);
+        assertEquals(before, communityRow(unattached));
+    }
+
+    @Test
+    void theCleanupScriptStillRunsWhenThereIsNoPostMediaTable() throws Exception {
+        oldDeletedAccount();
+        f.db.execute("drop table community_post_media");
+        fixture.runCleanup(false);
+        fixture.runCleanup(true);
+        assertEquals(0, f.count("roam_stamp", "member_id", A));
+    }
+
+    private static Map<String, Object> restored(Map<String, Object> row) {
+        Map<String, Object> copy = new HashMap<>(row);
+        copy.replaceAll((column, value) -> value instanceof java.time.LocalDateTime
+                ? java.sql.Timestamp.valueOf((java.time.LocalDateTime) value) : value);
+        return copy;
+    }
+
+    // ==================== 广场夹具 ====================
+
+    private static final String HOST_PREFIX = "https://bucket.oss-fixture.example.com/";
+    private static final String COMMUNITY = "migration_community_post_platform_20260909.sql";
+
+    /** 广场全部真实表 + 真 mapper + 真擦除任务;注销服务改用真广场 mapper。 */
+    private void withCommunity() throws Exception {
+        for (String table : new String[] {"community_guideline_version", "community_guideline_ack", "community_post",
+                "community_post_reference", "community_post_revision", "community_post_member_action", "community_post_command_receipt",
+                "community_post_comment", "community_post_comment_action", "community_post_topic", "community_post_mention",
+                "community_member_mute", "community_featured_entry", "community_post_enforcement", "community_post_appeal",
+                "community_post_outbox", "community_notification", "community_notification_preference", "community_notification_actor",
+                "community_member_governance_state", "community_search_document", "community_erasure_job"}) {
+            f.db.execute(AccountFootprintErasureMySqlIT.createTable(table, COMMUNITY));
+        }
+        CommunityPostMapper mapper = f.sql.getMapper(CommunityPostMapper.class);
+        ReflectionTestUtils.setField(f.service, "communityPostMapper", mapper);
+        community = new CommunityPostServiceImpl(mapper, new CommunityPostLifecyclePolicy(), mock(IContentSafetyGate.class),
+                mock(IAuditTaskService.class), mock(CommunityTrustService.class), mock(ICommunityMediaReceiptService.class));
+        ReflectionTestUtils.setField(community, "maintenanceClock", (Supplier<Date>) () -> new Date(now));
+    }
+
+    /** 与生产一样整轮在一个事务里。 */
+    private void maintenance() {
+        new TransactionTemplate(new DataSourceTransactionManager(f.source)).executeWithoutResult(status -> community.runMaintenance(50));
+    }
+
+    /** 广场任务直接调静态 OSS 工具;换成内存替身,从不连真实存储。 */
+    private MockedStatic<FileOssUploadUtils> postStorage() {
+        MockedStatic<FileOssUploadUtils> oss = mockStatic(FileOssUploadUtils.class);
+        oss.when(() -> FileOssUploadUtils.deleteOwnedObjectIfPresent(anyString())).thenAnswer(call -> {
+            f.storage.delete(call.getArgument(0));
+            return true;
+        });
+        return oss;
+    }
+
+    private long post(long author, String lifecycle) throws Exception {
+        return f.insert("community_post", values("author_id", author, "post_type", "MOMENT", "audience", "PUBLIC", "comment_policy", "EVERYONE",
+                "lifecycle", lifecycle, "safety_labels_json", "[]"));
+    }
+
+    private long orphaned(long owner, long post, long deleteAfter) throws Exception {
+        long id = communityMedia(owner, post, key("jpg"), null, "ORPHANED");
+        if (deleteAfter > 0) f.db.update("update community_post_media set delete_after=? where id=?", new Date(deleteAfter), id);
+        return id;
+    }
+
+    private long job(long post, String trigger, int legalHold, long nextAttemptAt) throws Exception {
+        return f.insert("community_erasure_job", values("post_id", post, "trigger_type", trigger, "legal_hold", legalHold,
+                "state", "RETRY", "next_attempt_at", new Date(nextAttemptAt)));
+    }
+
+    private long deleteAfter(long id) {
+        return f.db.queryForObject("select delete_after from community_post_media where id=?", java.sql.Timestamp.class, id).getTime();
+    }
+
+    private String retention(long id) {
+        return f.db.queryForObject("select retention_state from community_post_media where id=?", String.class, id);
     }
 
     private void oldDeletedAccount() throws Exception {

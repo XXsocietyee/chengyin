@@ -32,6 +32,13 @@
         from account_media_erasure group by state, keep_reason
     </select>
 
+    <select id="countOverdue" resultType="long" useCache="false" flushCache="true">
+        select count(*) from account_media_erasure
+        where create_time &lt; #{queuedBefore} and state &lt;&gt; 'DONE'
+          and not (state = 'KEPT' and keep_reason in
+            <foreach collection="finalReasons" item="reason" open="(" separator="," close=")">#{reason}</foreach>)
+    </select>
+
     <!-- 处理进程反复中途消失:次数用完也要有看得见的终态。 -->
     <update id="failAbandoned">
         update account_media_erasure
@@ -53,7 +60,7 @@
 
     <select id="selectClaimed" resultType="com.chengyinhub.business.domain.AccountMediaErasure" useCache="false" flushCache="true">
         select id, member_id as memberId, object_key as objectKey, asset_prior_state as assetPriorState,
-               attempt_count as attemptCount
+               attempt_count as attemptCount, create_time as createTime
         from account_media_erasure where id = #{id} and claim_token = #{token} and state = 'PROCESSING'
     </select>
 

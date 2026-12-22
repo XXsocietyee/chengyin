@@ -41,6 +41,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
@@ -80,6 +81,7 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
     private ObjectProvider<com.chengyinhub.business.service.IImService> imServiceProvider;
     /** 申诉处理时限：与举报首响 SLA 同口径，标准 24 小时；紧急原因(CommunityReportPolicy)15 分钟。 */
     private static final long APPEAL_STANDARD_DUE_MINUTES = 24 * 60L;
+    private Supplier<Date> maintenanceClock = Date::new;
 
     public CommunityPostServiceImpl(CommunityPostMapper mapper, CommunityPostLifecyclePolicy policy,
                                     IContentSafetyGate safetyGate, IAuditTaskService auditTaskService,
@@ -1546,7 +1548,7 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
     public Map<String, Integer> runMaintenance(Integer requestedLimit) {
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
         int limit = boundedLimit(requestedLimit);
-        Date now = new Date();
+        Date now = maintenanceClock.get();
         int enforcementCount = 0;
         for (Long postId : mapper.selectEnforcementBoundaryPostIds(now, limit)) {
             mapper.activateDueEnforcements(postId, now);

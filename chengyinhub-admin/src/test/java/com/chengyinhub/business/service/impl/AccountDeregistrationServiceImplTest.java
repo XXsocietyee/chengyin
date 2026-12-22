@@ -239,8 +239,13 @@ class AccountDeregistrationServiceImplTest {
         verify(communityPosts).scrubAccountGovernanceContent(1001L);
         verify(communityPosts).anonymizeAccountAppeals(1001L);
         verify(communityPosts).scrubAccountOutbox(1001L);
-        verify(communityPosts).orphanAccountMedia(eq(1001L), any(Date.class), any(Date.class));
-        verify(communityPosts).enqueueAccountErasureJobs(eq(1001L), eq("account-deregister-9"), any(Date.class));
+        ArgumentCaptor<Date> deleteAfter = ArgumentCaptor.forClass(Date.class);
+        ArgumentCaptor<Date> completedAt = ArgumentCaptor.forClass(Date.class);
+        verify(communityPosts).orphanAccountMedia(eq(1001L), eq(Collections.emptyList()), deleteAfter.capture(), completedAt.capture());
+        assertEquals(7L * 24 * 3600_000L, deleteAfter.getValue().getTime() - completedAt.getValue().getTime(),
+                "注销的帖文媒体 7 天到期,公示期限内才删得完");
+        verify(communityPosts).enqueueAccountErasureJobs(eq(1001L), eq("account-deregister-9"),
+                eq("{\"search\":true,\"notifications\":true,\"mediaAfterDays\":7}"), eq(Collections.emptyList()), any(Date.class));
         verify(communityPosts).anonymizeAccountPostAuthors(eq(1001L), any(Date.class));
         verify(communityPosts).anonymizeAccountComments(eq(1001L), any(Date.class));
         verify(communityPosts).clearAccountReplyTargets(eq(1001L), any(Date.class));

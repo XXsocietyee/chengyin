@@ -24,6 +24,9 @@ public interface AccountMediaErasureMapper {
     /** state / reason / total。 */
     List<Map<String, Object>> countByState();
 
+    /** 早于 queuedBefore 排队、至今没有最终结论的文件数。 */
+    long countOverdue(@Param("queuedBefore") Date queuedBefore, @Param("finalReasons") Collection<String> finalReasons);
+
     int failAbandoned(@Param("maxAttempts") int maxAttempts, @Param("now") Date now);
 
     List<Long> selectDueIds(@Param("now") Date now, @Param("limit") int limit);

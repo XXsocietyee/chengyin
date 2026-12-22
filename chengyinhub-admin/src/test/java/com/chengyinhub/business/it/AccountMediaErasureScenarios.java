@@ -294,8 +294,8 @@ abstract class AccountMediaErasureScenarios {
 
         f.db.update("delete from roam_stamp where id=?", received);
         run(1);
-        assertEquals("KEPT", state(shared), "没到 30 天不重查");
-        pass(31 * 24 * 60);
+        assertEquals("KEPT", state(shared), "没到第二天夜里不重查");
+        pass(24 * 60);
         run(2);
         assertEquals(List.of(shared), f.storage.deleted, "最后一个使用处消失后自动删掉");
     }
@@ -338,6 +338,145 @@ abstract class AccountMediaErasureScenarios {
         pass(31 * 24 * 60);
         run(2);
         assertEquals(List.of(photo), f.storage.deleted);
+    }
+
+    // ==================== 没有挂在帖上的广场媒体 ====================
+
+    @Test
+    void postMediaWithoutAPostIsQueuedAnonymisedAndItsFileDeleted() throws Exception {
+        f.member(A);
+        f.member(B);
+        String photo = key("jpg");
+        String thumbnail = key("webp");
+        f.storage.objects.put(photo, String.valueOf(A));
+        f.storage.objects.put(thumbnail, String.valueOf(A));
+        long mine = communityMedia(A, null, photo, thumbnail, "ACTIVE");
+        String held = key("jpg");
+        f.storage.objects.put(held, String.valueOf(A));
+        long heldRow = communityMedia(A, null, held, held, "LEGAL_HOLD");
+        String others = key("jpg");
+        f.storage.objects.put(others, String.valueOf(B));
+        long theirs = communityMedia(B, null, others, others, "ACTIVE");
+        Map<String, Object> heldBefore = communityRow(heldRow);
+        Map<String, Object> theirsBefore = communityRow(theirs);
+
+        f.deregister(A);
+
+        assertEquals(Map.of(photo, "community_post_media.object_key", thumbnail, "community_post_media.derived_object_key"), queue(A));
+        assertAnonymised(mine);
+        assertEquals(heldBefore, communityRow(heldRow), "法律保全的行不动");
+        assertEquals(theirsBefore, communityRow(theirs), "别人的未挂帖媒体不动");
+        run(2);
+        assertEquals(Set.of(photo, thumbnail), Set.copyOf(f.storage.deleted));
+        assertEquals(Set.of(held, others), f.storage.objects.keySet());
+    }
+
+    /** 行里写着别人的地址也只匿名化自己的行,别人的文件由归属证明保住。 */
+    @Test
+    void anUnattachedRowCarryingSomebodyElsesAddressDoesNotDeleteTheirFile() throws Exception {
+        f.member(A);
+        f.member(B);
+        String registered = upload(B);
+        String onlyInStorage = key("jpg");
+        f.storage.objects.put(onlyInStorage, String.valueOf(B));
+        long first = communityMedia(A, null, HOST + registered + "?Signature=x", null, "ACTIVE");
+        long second = communityMedia(A, null, onlyInStorage, onlyInStorage, "ORPHANED");
+
+        f.deregister(A);
+        run(3);
+
+        assertAnonymised(first);
+        assertAnonymised(second);
+        assertEquals("NOT_OWNER", reason(registered));
+        assertEquals("NOT_OWNER", reason(onlyInStorage));
+        assertEquals(List.of(), f.storage.deleted);
+        assertEquals("APPROVED", assetState(registered));
+    }
+
+    @Test
+    void withoutTheQueueTableUnattachedRowsKeepTheirAddress() throws Exception {
+        f.member(A);
+        String photo = key("jpg");
+        long row = communityMedia(A, null, photo, photo, "ACTIVE");
+        Map<String, Object> before = communityRow(row);
+        f.db.execute("alter table account_media_erasure rename to account_media_erasure_away");
+
+        f.deregister(A);
+
+        assertEquals(before, communityRow(row), "没排上队就匿名化会永久丢地址");
+        assertEquals("COMPLETED", f.db.queryForObject("select status from account_deregistration where member_id=?", String.class, A));
+    }
+
+    // ==================== 复查时间与超期 ====================
+
+    @Test
+    void rechecksRunEveryNightForFifteenDaysAndThenEveryThirtyDays() throws Exception {
+        f.member(B);
+        now = shanghai("2027-01-15T10:00:00");
+        String shared = erasable();
+        f.insert("roam_stamp", values("member_id", B, "pic_url", shared));
+        for (String[] step : new String[][] {
+                {"2027-01-15T23:59:59", "2027-01-16T03:47:00"},
+                {"2027-01-16T03:47:00", "2027-01-17T03:47:00"},
+                {"2027-01-18T00:00:00", "2027-01-19T03:47:00"},
+                {"2027-01-20T00:23:47", "2027-01-21T03:47:00"},
+                {"2027-01-30T09:59:59", "2027-01-31T03:47:00"},
+                {"2027-01-31T04:23:47", "2027-03-02T04:23:47"}}) {
+            now = shanghai(step[0]);
+            f.media.runOnce();
+            assertEquals("STILL_USED", reason(shared));
+            assertEquals(shanghai(step[1]), nextCheck(shared), "在 " + step[0] + " 查过之后");
+        }
+    }
+
+    @Test
+    void filesQueuedOnTheSameDayAreCheckedAgainInTheSameRoundAndReviewsFollowTheSameRule() throws Exception {
+        f.member(A);
+        f.member(B);
+        String morning = upload(A);
+        String evening = key("jpg");
+        register(A, evening, "HOLD");
+        f.storage.objects.put(evening, String.valueOf(A));
+        f.insert("roam_stamp", values("member_id", B, "pic_url", morning));
+        now = shanghai("2027-01-15T08:00:00");
+        f.deregister(A);
+        f.db.update("update account_media_erasure set next_attempt_at=? where object_key=?", new Date(shanghai("2027-01-15T22:00:00")), evening);
+        f.media.runOnce();
+        now = shanghai("2027-01-15T22:00:00");
+        f.media.runOnce();
+
+        assertEquals("STILL_USED", reason(morning));
+        assertEquals("UNDER_REVIEW", reason(evening));
+        assertEquals(shanghai("2027-01-16T03:47:00"), nextCheck(morning));
+        assertEquals(nextCheck(morning), nextCheck(evening));
+    }
+
+    @Test
+    void filesWithoutAConclusionAfterFourteenDaysRaiseTheAlarmOnlyWhileTheSwitchIsOn() throws Exception {
+        f.member(A);
+        f.member(B);
+        String shared = upload(A);
+        f.insert("roam_stamp", values("member_id", B, "pic_url", shared));
+        profile(A, "avatar", upload(B));                    // NOT_OWNER:有结论
+        String gone = key("jpg");
+        register(A, gone, "APPROVED");                      // FILE_MISSING:有结论
+        upload(A);                                          // 正常删掉
+        f.deregister(A);
+        run(3);
+        pass(13 * 24 * 60);
+        run(1);
+        verifyNoInteractions(f.alarms);
+
+        pass(24 * 60);
+        when(f.config.selectConfigByKey(AccountMediaErasureService.SWITCH)).thenReturn("false");
+        f.media.runOnce();
+        verifyNoInteractions(f.alarms);
+
+        when(f.config.selectConfigByKey(AccountMediaErasureService.SWITCH)).thenReturn("true");
+        f.media.runOnce();
+        java.time.LocalDate today = new Date(now).toInstant().atZone(SHANGHAI).toLocalDate();
+        verify(f.alarms).alarmOncePerDay("account.media.erasure.overdue", today, "注销照片文件超过14天未了结", "count=1");
+        verifyNoMoreInteractions(f.alarms);
     }
 
     // ==================== 失败与并发 ====================
@@ -431,6 +570,37 @@ abstract class AccountMediaErasureScenarios {
     }
 
     // ==================== 夹具 ====================
+
+    static final java.time.ZoneId SHANGHAI = java.time.ZoneId.of("Asia/Shanghai");
+
+    static long shanghai(String local) {
+        return java.time.LocalDateTime.parse(local).atZone(SHANGHAI).toInstant().toEpochMilli();
+    }
+
+    long nextCheck(String key) {
+        return f.db.queryForObject("select next_attempt_at from account_media_erasure where object_key=?", java.sql.Timestamp.class, key).getTime();
+    }
+
+    long communityMedia(long owner, Long post, String key, String derived, String retention) throws Exception {
+        return f.insert("community_post_media", values("owner_member_id", owner, "post_id", post, "media_type", "IMAGE",
+                "object_key", key, "derived_object_key", derived, "alt_text", "fixture-alt", "content_hash", "c".repeat(64),
+                "upload_receipt_hash", (UUID.randomUUID().toString() + UUID.randomUUID()).replace("-", ""),
+                "upload_state", post == null ? "COMMITTED" : "ATTACHED", "review_state", "PASS", "retention_state", retention));
+    }
+
+    Map<String, Object> communityRow(long id) {
+        return f.db.queryForMap("select * from community_post_media where id=?", id);
+    }
+
+    void assertAnonymised(long id) {
+        Map<String, Object> row = communityRow(id);
+        assertEquals("deleted://" + id, row.get("object_key"));
+        assertEquals("erased-media-" + id, row.get("upload_request_id"));
+        assertEquals("DELETED", row.get("retention_state"));
+        assertEquals(0L, ((Number) row.get("owner_member_id")).longValue());
+        assertNotEquals("c".repeat(64), row.get("content_hash"));
+        for (String column : List.of("derived_object_key", "alt_text", "upload_receipt_hash")) assertNull(row.get(column), column);
+    }
 
     /** 「每一列都拦得住」要覆盖的表;子类负责让它们存在。 */
     abstract Map<String, List<String>> searchableTables() throws Exception;
@@ -526,7 +696,7 @@ abstract class AccountMediaErasureScenarios {
         return f.db.queryForObject("select state from account_media_erasure where object_key=?", String.class, key);
     }
 
-    private String reason(String key) {
+    String reason(String key) {
         return f.db.queryForObject("select keep_reason from account_media_erasure where object_key=?", String.class, key);
     }
 
@@ -539,7 +709,7 @@ abstract class AccountMediaErasureScenarios {
                 .findFirst().orElse(null);
     }
 
-    private void pass(long minutes) {
+    void pass(long minutes) {
         now += minutes * 60_000L;
     }
 

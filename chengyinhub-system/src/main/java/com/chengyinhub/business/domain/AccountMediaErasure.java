@@ -1,5 +1,7 @@
 package com.chengyinhub.business.domain;
 
+import java.util.Date;
+
 /** account_media_erasure 的一行:一个等待删除(或已有结论)的注销账号文件。 */
 public class AccountMediaErasure {
     private Long id;
@@ -7,6 +9,7 @@ public class AccountMediaErasure {
     private String objectKey;
     private String assetPriorState;
     private Integer attemptCount;
+    private Date createTime;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -19,4 +22,7 @@ public class AccountMediaErasure {
     public void setAssetPriorState(String assetPriorState) { this.assetPriorState = assetPriorState; }
     public Integer getAttemptCount() { return attemptCount; }
     public void setAttemptCount(Integer attemptCount) { this.attemptCount = attemptCount; }
+    /** 排队时间;复查节奏按它算。 */
+    public Date getCreateTime() { return createTime; }
+    public void setCreateTime(Date createTime) { this.createTime = createTime; }
 }

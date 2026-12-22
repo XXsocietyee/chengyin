@@ -417,8 +417,25 @@ PREPARE footprint_step FROM @step;
 EXECUTE footprint_step;
 DEALLOCATE PREPARE footprint_step;
 
+SET @step = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()
+    AND table_name IN ('community_post_media')) = 1,
+  REPLACE('SELECT ''community_post_media 未挂帖 (先排队,再匿名化)'' AS item, COUNT(*) AS leftover_rows FROM community_post_media WHERE owner_member_id IN @D AND post_id IS NULL AND retention_state IN (''ACTIVE'',''ORPHANED'')', '@D', @done_members),
+  'SELECT ''community_post_media (当前库无所需表)'' AS item, 0 AS leftover_rows');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 帖文媒体由广场擦除任务按各自的到期时间删除,本脚本只报数、不改这些行;这一项不为 0 不代表清理失败。
+SET @step = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()
+    AND table_name IN ('community_post_media')) = 1,
+  REPLACE('SELECT ''community_post_media 帖文媒体 (只计数,等广场任务)'' AS item, COUNT(*) AS waiting_rows, MIN(delete_after) AS earliest_due, MAX(delete_after) AS latest_due FROM community_post_media WHERE owner_member_id IN @D AND post_id IS NOT NULL AND retention_state <> ''DELETED''', '@D', @done_members),
+  'SELECT ''community_post_media (当前库无所需表)'' AS item, 0 AS waiting_rows, NULL AS earliest_due, NULL AS latest_due');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
 -- ==================== 第二部分之前:照片文件地址先进队列(仅 @owner_approved = 1 时执行) ====================
--- 行一清,对象存储里的文件就再也找不到了,所以必须排在所有清理之前。来源与 AccountMediaErasureService.SOURCES 相同,
+-- 行一清,对象存储里的文件就再也找不到了,所以必须排在所有清理之前。来源与 AccountMediaErasureService.SOURCES 相同(另加未挂帖的广场媒体),
 -- 认地址的规则与 FileAddresses 相同;这里只排队,能不能删由定时任务逐个证明归属和无人使用后决定。
 -- 队列表不存在时强制退回只读:继续清理会永久丢失这些地址。
 
@@ -681,6 +698,24 @@ DEALLOCATE PREPARE footprint_step;
 SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
     AND (table_name, column_name) IN (('ums_creative_square','route_preview_img'))) = 1,
   REPLACE(REPLACE(@queue_files, '@SOURCE', 'ums_creative_square.route_preview_img'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'route_preview_img'), '@TABLE', 'ums_creative_square'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: community_post_media.object_key(只含没有挂在任何帖上的行:传了没发,或编辑时从帖里拿掉;第二部分会匿名化这些行)
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('community_post_media','object_key'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'community_post_media.object_key'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(CONCAT(@file_values, ' AND t.post_id IS NULL AND t.retention_state IN (''ACTIVE'',''ORPHANED'')'), '@COLUMN', 'object_key'), '@TABLE', 'community_post_media'), '@VIA', ''), '@OWNER', 't.owner_member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: community_post_media.derived_object_key(同上)
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('community_post_media','derived_object_key'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'community_post_media.derived_object_key'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(CONCAT(@file_values, ' AND t.post_id IS NULL AND t.retention_state IN (''ACTIVE'',''ORPHANED'')'), '@COLUMN', 'derived_object_key'), '@TABLE', 'community_post_media'), '@VIA', ''), '@OWNER', 't.owner_member_id'), '@D', @done_members)),
   'DO 0');
 PREPARE footprint_step FROM @step;
 EXECUTE footprint_step;
@@ -1082,4 +1117,14 @@ PREPARE footprint_step FROM @step;
 EXECUTE footprint_step;
 DEALLOCATE PREPARE footprint_step;
 
+-- 与 CommunityPostMapper.anonymizeUnattachedAccountMedia 相同;文件地址已在上面排队。
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()
+    AND table_name IN ('account_media_erasure','community_post_media')) = 2,
+  REPLACE('UPDATE community_post_media SET owner_member_id = 0, upload_request_id = CONCAT(''erased-media-'', id), upload_receipt_hash = NULL, object_key = CONCAT(''deleted://'', id), derived_object_key = NULL, alt_text = NULL, mime_type = ''application/octet-stream'', byte_size = 0, content_hash = SHA2(CONCAT(''deleted:'', id), 256), retention_state = ''DELETED'', update_time = NOW() WHERE owner_member_id IN @D AND post_id IS NULL AND retention_state IN (''ACTIVE'',''ORPHANED'')', '@D', @done_members),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
 -- 清理后重新执行本文件(保持或改回 @owner_approved = 0),第一部分的 leftover_rows 应全部为 0。
+-- waiting_rows(帖文媒体)由广场擦除任务到期清理,可以不为 0。
