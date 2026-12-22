@@ -10,7 +10,7 @@ function host(options={}) {
   const timer=(fn,ms,repeat)=>{const t={id:++id,fn,due:now+ms,ms,repeat};tasks.set(t.id,t);history.push(t);return t.id;};
   const wx={
     onCompassChange(cb){assert.equal(typeof cb,'function');handlers.add(cb);if(options.listenThrow)throw Error('listen');},
-    offCompassChange(cb){handlers.delete(cb);},stopCompass(){},
+    offCompassChange(cb){handlers.delete(cb);},stopCompass(){},vibrateShort(arg){if(options.vibes)options.vibes.push(arg);},
     startCompass(arg){starts.push(arg);if(options.syncSuccessThenFail){arg.success();arg.fail();}else if(options.syncSuccessThenThrow){arg.success();throw Error('busy');}else if(options.syncFail)arg.fail();else if(options.startThrow)throw Error('start');else if(!options.asyncStart)arg.success();},
   };
   if(options.missingStart)delete wx.startCompass;if(options.missingListen)delete wx.onCompassChange;if(options.missingOff)delete wx.offCompassChange;if(options.missingStop)delete wx.stopCompass;
@@ -134,4 +134,12 @@ test('top-bar radar uses the shared switch instead of raw startCompass/stopCompa
   const js=fs.readFileSync(path.join(ROOT,'pages/play/utils/play-topbar.js'),'utf8');
   assert.doesNotMatch(js,/wx\.startCompass|wx\.stopCompass/);assert.match(js,/compassRef\.start\(wx\)/);assert.match(js,/compassRef\.stop\(wx\)/);
   assert.doesNotMatch(fs.readFileSync(path.join(ROOT,FILE+'.js'),'utf8'),/wx\.startCompass\(|wx\.stopCompass\(/);
+});
+/* r17-L18(G2 honourable):压进容差那一帧轻震一次;在圈里不重复震,出圈再进隔够 1.2s 才再震 */
+test('lock-on haptic fires once on entering tolerance, not every frame',()=>{
+  const vibes=[];const h=host({vibes,props:{holdSeconds:30}});h.kit.onStart();
+  h.continuous(5,90);assert.equal(vibes.length,0,'没对准不震');
+  h.continuous(5,0);assert.equal(vibes.length,1,'对准那一帧震一次');assert.equal(vibes[0].type,'light');
+  h.continuous(5,0);assert.equal(vibes.length,1,'一直对准不连震');
+  h.continuous(20,90);h.continuous(3,0);assert.equal(vibes.length,2,'出圈后再进再震一次');
 });

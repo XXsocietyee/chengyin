@@ -28,6 +28,15 @@ const gkResult = require('../../utils/gk-result.js');
 // 真机 1219 R4:罗盘开关和顶栏雷达共用一个计数 —— 谁 stop 都不再掐掉另一个的读数,另一个开着时不再撞「already started」
 const compassRef = require('../../utils/compass-ref.js');
 
+/* r17-L18:锁定轻震。两次至少隔 LOCK_TICK_GAP_MS,读数在容差边缘抖动时不连震 */
+const LOCK_TICK_GAP_MS = 1200;
+function lockOnTick(host) {
+  const now = Date.now();
+  if (host._lockTickAt && now - host._lockTickAt < LOCK_TICK_GAP_MS) return;
+  host._lockTickAt = now;
+  if (typeof wx !== 'undefined' && wx.vibrateShort) wx.vibrateShort({ type: 'light', fail() {} });
+}
+
 const OK_TEXT = '对准了，就是这个方向';   // 原型 api.ok(msg)
 const WON_TEXT = '罗盘对准';               // 原型 api.ok(…, result)
 
@@ -388,6 +397,8 @@ Component({
       this._prevRose = rose;
 
       if (aligned && this._held >= this._holdTotal() && attempt.frames >= 2) { this._finish(); return; }
+      // r17-L18(G2 honourable):刚压进容差的那一帧轻震一下(锁定感),出圈再进才会再震;不是判对,判对的触感仍跟服务端结果行
+      if (aligned && !this.data.aligned) lockOnTick(this);
 
       const d = this.data;
       const heading = normalize(eff);
