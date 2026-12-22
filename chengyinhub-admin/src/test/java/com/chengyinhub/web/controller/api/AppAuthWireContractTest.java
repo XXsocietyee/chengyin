@@ -62,7 +62,9 @@ class AppAuthWireContractTest {
     void phoneLoginSuccessCarriesTokenAndNumericAccountFieldsTheAppDecodes() throws Exception {
         Fixture f = new Fixture(true);
         when(f.members.selectUmsMemberList(any())).thenReturn(List.of(member(42L, "club")));
-        when(f.appLogin.loginByMember(any(), eq("phone"), eq(PHONE), eq(null))).thenReturn("synthetic.jwt.token");
+        // qa/backend-combined-1222 only: #454 makes /login/phone call the 5-arg overload with the iPhone channel.
+        when(f.appLogin.loginByMember(any(), eq("phone"), eq(PHONE), eq(null), eq(LoginAppUser.CHANNEL_IOS_APP)))
+                .thenReturn("synthetic.jwt.token");
 
         JsonNode body = f.call(form("/api/login/phone").param("phone", PHONE).param("code", "123456"));
 
