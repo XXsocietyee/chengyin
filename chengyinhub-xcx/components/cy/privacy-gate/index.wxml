@@ -14,7 +14,7 @@
     <text class="pg__title">你的数据，你说了算</text>
     <view class="pg__pts">
       <text class="pg__line">仅在你使用对应功能时收集必要信息</text>
-      <text class="pg__line" wx:if="{{location}}">位置仅用于确定首页城市与漫游记录，不作他用</text>
+      <text class="pg__line" wx:if="{{location}}">位置用于首页城市、附近内容、打卡、玩法和漫游记录</text>
       <text class="pg__line">可随时在「设置 · 隐私与定位」中撤回授权</text>
     </view>
     <view class="pg-terms"><view class="pg-doc" catchtap="openService" aria-role="button" aria-label="阅读用户服务协议" hover-class="cy-pressed" hover-stay-time="80">《用户服务协议》</view><view class="pg-doc" catchtap="openPrivacyContract" aria-role="button" aria-label="查看用户隐私保护指引" hover-class="cy-pressed" hover-stay-time="80">《隐私保护指引》</view></view>
