@@ -122,6 +122,12 @@ token:
     idleTime: 1440
     # 小程序会话绝对有效期：7 天
     absoluteTime: 10080
+    # iPhone App 会话单独时限（App 无法像小程序那样静默重新登录）
+    iphone:
+      # 空闲有效期：30 天
+      idleTime: 43200
+      # 绝对有效期：180 天
+      absoluteTime: 259200
 
 # 优惠券出示码使用独立密钥；缺少配置时仅关闭签发/核验入口，不能借用 JWT 密钥。
 coupon:

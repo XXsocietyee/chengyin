@@ -190,7 +190,7 @@ public class AppLoginService {
     }
 
     /**
-     * 登录验证
+     * 登录验证（仅小程序 /login/code 使用，会话渠道固定记为小程序）
      *
      * @param openid 用户微信openid
      * @return 结果
@@ -226,6 +226,7 @@ public class AppLoginService {
         loginAppUser.setUserId(memberId);
         loginAppUser.setSessionEpoch(authenticationEpoch);
         loginAppUser.setAppUser(appUser);
+        loginAppUser.setLoginChannel(LoginAppUser.CHANNEL_MINI_PROGRAM);
 
         recordLoginInfo(loginAppUser.getUserId());
         // 生成token
@@ -237,10 +238,25 @@ public class AppLoginService {
      * 用于纯手机号用户(wxOpenId 可能为空,不能走 login(openid) 按 openid 反查,
      * 否则空 openid 会跳过过滤命中全表)。
      *
+     * 渠道按身份类型推定：Apple 与微信开放平台登录只有 iPhone App 端点会用；
+     * 手机号身份还用于网页注册，不推定渠道（沿用默认时限），由 /login/phone 显式传入。
+     *
      * @param member 已经过身份校验的用户
      * @return 结果
      */
     public String loginByMember(UmsMember member, String identityType, String identityValue, String secondaryValue) {
+        boolean appOnlyIdentity = "apple".equals(identityType) || "wechat".equals(identityType);
+        return loginByMember(member, identityType, identityValue, secondaryValue,
+                appOnlyIdentity ? LoginAppUser.CHANNEL_IOS_APP : null);
+    }
+
+    /**
+     * 同上，由登录端点指定会话渠道。
+     *
+     * @param loginChannel 服务端按端点确定的渠道常量，禁止透传客户端参数或请求头
+     */
+    public String loginByMember(UmsMember member, String identityType, String identityValue, String secondaryValue,
+            String loginChannel) {
         if (member == null || member.getId() == null
                 || !matchesIdentity(member, identityType, identityValue, secondaryValue)) {
             throw new ServiceException(AUTHENTICATION_ERROR);
@@ -260,6 +276,7 @@ public class AppLoginService {
         loginAppUser.setUserId(member.getId());
         loginAppUser.setSessionEpoch(authenticationEpoch);
         loginAppUser.setAppUser(appUser);
+        loginAppUser.setLoginChannel(loginChannel);
 
         recordLoginInfo(loginAppUser.getUserId());
         // 生成token
