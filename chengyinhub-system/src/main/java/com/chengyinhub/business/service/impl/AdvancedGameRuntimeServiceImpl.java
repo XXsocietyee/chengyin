@@ -840,6 +840,10 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                 }
                 intent = photoCheckIntentService.executeOnce(memberId, intent.intentId(), command.requestFingerprint());
             }
+            // 业主 1221(review backend #2):原意图悬空超过 60 秒(重启 / 恢复闸 / 结果不明)→ 记成降级结果,按作者 fallback 结算
+            if (intent.state() == PhotoCheckIntentState.IN_FLIGHT || intent.state() == PhotoCheckIntentState.UNKNOWN) {
+                intent = photoCheckIntentService.resolveStale(memberId, intent.intentId(), command.requestFingerprint());
+            }
             if (intent.state() != PhotoCheckIntentState.RESULT_READY || intent.result() == null) {
                 throw photoUnknown(null);
             }
@@ -852,6 +856,13 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             throw photoUnknown(failure);
         }
     }
+
+    /** 业主 1221(review backend #15):拍照提交的拒绝原因直接给玩家看 —— 技术句 / 英文内部句一律换成可读的一句。 */
+    public static String photoPlayerText(String raw) {
+        String safe = com.chengyinhub.common.utils.UserSafeMessage.of(raw, PHOTO_FALLBACK_TEXT);
+        return safe.codePoints().anyMatch(c -> Character.UnicodeScript.of(c) == Character.UnicodeScript.HAN) ? safe : PHOTO_FALLBACK_TEXT;
+    }
+    public static final String PHOTO_FALLBACK_TEXT = "照片暂时无法审核，请稍后重试";
 
     private PhotoAdmission admitPhoto(Long memberId, Long sessionId, Integer expectedVersion,
             String clientKey, Map<String, Object> payload) {
@@ -886,7 +897,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                 }
                 data.put("intentNotExecuted", true);
                 Integer code = refusal instanceof ServiceException failure ? failure.getCode() : Integer.valueOf(400);
-                throw new ServiceException(refusal.getMessage(), code == null ? 400 : code).setData(data);
+                throw new ServiceException(photoPlayerText(refusal.getMessage()), code == null ? 400 : code).setData(data);
             }
         }
         requirePhotoBinding(command, intent);
@@ -2697,7 +2708,9 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
 
         boolean r5=config.path("outcomeRules").path("version").asInt()==1;
         if (review == null) throw new IllegalStateException("照片原结果尚未保存");
-        int tries = node.path("tries").asInt(0) + 1;
+        /* 业主 1221(review backend #7):审核通道降级(超时 / 读不出 / 额度)不是玩家的错 —— 不占重拍机会(tries),
+           另记 outages;连续降级到 maxTries 次才按作者兜底处理,且永不记成没过(REJECT)。 */
+        int tries = node.path("tries").asInt(0) + (review != null && review.isDegraded() ? 0 : 1);
         node.put("tries", tries);
         node.put("lastUrl", imageUrl);
 
@@ -2706,12 +2719,15 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         boolean triesUsed = tries >= Math.max(1, cfg.path("maxTries").asInt(1));
 
         if (review.isDegraded()) {
+            int outages = node.path("outages").asInt(0) + 1;
+            node.put("outages", outages);
+            boolean outagesUsed = outages >= Math.max(1, cfg.path("maxTries").asInt(1));
             node.put("degraded", true);
             node.put("verdict", "DEGRADED");
             node.put("flagged", true);
             node.put("lastReason", review.getReason());
             node.put("lastConfidence", 0);
-            if (r5 && "pass".equals(cfg.path("fallback").asText("")) && triesUsed) {
+            if (r5 && "pass".equals(cfg.path("fallback").asText("")) && outagesUsed) {
                 /* 2026-11-13 走查:按结果分支的站也要认作者配的 fallback=pass —— 审核通道不可用就放行这一站,
                    记成 FALLBACK_PASS(兜底放行,不是 AI 通过:photoVerified=false ⇒ 奖励封顶、不发本段 xp、不铸卡)。
                    routes16 K1(2026-12-19 真机):第一次降级(超时/黑图读不出)就放行 = 全黑照片能过;
@@ -2723,12 +2739,13 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                 node.put("passed", false);
             } else if (fallbackPass) {
                 node.put("passed", true);
-            } else if (tries >= Math.max(1, cfg.path("maxTries").asInt(1))) {
+            } else if (outagesUsed) {
                 /* R11 g1 F3:审核通道不可用且重拍机会用完 —— 不把玩家留在这一站。
-                   普通站放行(verdict 仍是 DEGRADED:photoVerified=false ⇒ 奖励封顶、不发本段 xp);
-                   按结果分支的站记成没过,走作者配的「没通过之后」。 */
-                if (r5) node.put("verdict", "REJECT");
-                else node.put("passed", true);
+                   普通站放行(verdict 仍是 DEGRADED:photoVerified=false ⇒ 奖励封顶、不发本段 xp)。
+                   业主 1221(#7):按结果分支的站以前记成没过(REJECT)走「没通过之后」= 审核通道坏了算玩家输;
+                   现在同样兜底放行(FALLBACK_PASS:不是 AI 通过,不铸卡、不发 xp),不再判输。 */
+                node.put("passed", true);
+                if (r5) { node.put("verdict", "FALLBACK_PASS"); }
             }
             return null;
         }

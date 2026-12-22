@@ -195,13 +195,14 @@ class PlayKitPhotoCheckRuntimeTest {
         assertEquals(false, kit.get("passed"), "拿不到结论不能当通过:" + view);
         assertEquals(true, kit.get("degraded"), "key 未注入必须标降级");
         assertEquals(true, kit.get("flagged"), "降级必须留痕");
-        assertEquals(1, kit.get("tries"));
+        // 业主 1221(review backend #7):审核通道降级不是玩家的错,不占重拍机会
+        assertEquals(0, kit.get("tries"));
         assertEquals(0, view.get("score"), "降级不给分");
         assertFalse(String.valueOf(kit.get("lastReason")).isEmpty(), "降级也要给玩家一个理由:" + kit);
 
         Map<String, Object> second = act("photo-nokey-2");
         assertEquals(false, kit(second).get("passed"), "降级后重拍仍不能被假装放过");
-        assertEquals(2, kit(second).get("tries"));
+        assertEquals(0, kit(second).get("tries"));
     }
 
     /* R11 g1 F3:审核通道一直不可用时,重拍机会用完就放玩家往下走 —— 不判通过、不给分、奖励封顶 */
@@ -214,7 +215,7 @@ class PlayKitPhotoCheckRuntimeTest {
         act("photo-down-2");
         Map<String, Object> third = act("photo-down-3");
         Map<?, ?> kit = kit(third);
-        assertEquals(3, kit.get("tries"));
+        assertEquals(0, kit.get("tries"), "三次都是审核通道降级,不占玩家的重拍机会(业主 1221 #7)");
         assertEquals(true, kit.get("passed"), "第三次仍降级:机会用完就放行,不留死路:" + third);
         assertEquals(true, kit.get("degraded"), "放行的这张仍是没审过的");
         assertEquals(0, third.get("score"), "降级放行不给分");
@@ -237,7 +238,7 @@ class PlayKitPhotoCheckRuntimeTest {
         assertEquals(false, kit.get("passed"), "解析不了不能当通过:" + view);
         assertEquals(true, kit.get("degraded"));
         assertEquals(true, kit.get("flagged"));
-        assertEquals(1, kit.get("tries"));
+        assertEquals(0, kit.get("tries"));
         assertEquals(0, view.get("score"));
     }
 
