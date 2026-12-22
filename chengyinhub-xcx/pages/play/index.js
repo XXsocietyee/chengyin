@@ -1351,6 +1351,7 @@ Page({
     this._suspendForeground();
     if (this._storyNarration) this._storyNarration.hide(); audioSession.pauseOne(this._themeBgm); audioSession.pauseOne(this._stationBgm);   // 2026-12-14 业主:章节配音走微信后台音频,切后台 / 锁屏接着念(悬浮窗、锁屏可停);音乐没有悬浮窗,切后台停、回前台续
     this._storyAt = null;
+    if (typeof this._settleDecode === 'function') this._settleDecode();   // r17-L07:切后台不再每 36ms 写乱码
     const stack = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
     const leaving = stack.length && stack[stack.length - 1] !== this; if (leaving && this._imgSleep) this._imgSleep(true);   // routes16 perf 第六轮:离开本页先卸正文图
     this._playReloadOnShow = { at: Date.now(), leftPage: !!leaving, interrupted: loadInterrupted };

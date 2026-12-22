@@ -35,6 +35,8 @@ const CHAR_FX_HEAD = 3, CHAR_FX_MAX_LEN = 120;
 // 1.06(12-17 实测上海圣诞颂歌一章 150 段逐字 = 5899 个字节点,每次 setData 160ms,真机点不动):每章逐字总量封顶,超出的段整段浮现
 const CHAR_FX_BUDGET = 400;
 const GLYPH = 'ｱｲｳｴｵｶｷｸｹｺ01#%&*<>/=+';
+/** r17-L07:解码每拍除还原的那个字外,最多再换几个乱码字(保留闪动感,单次 setData 只有几十字节)。 */
+const DECODE_FLICKER = 3;
 /** 原型 intro.js revealText / paper.js paperWrite:跟随外观(作者没单选动效)时,每种外观只有一种显形 ——
  *  星尘一行一行对焦、纸本一笔一笔写、末世在玻璃上凝出来、城市打字。作者在 look_json 里单选了 textFx 的仍用它选的。
  *  mist 只是显示用的类名(.tfx--mist),不进 look_json。 */
@@ -233,7 +235,11 @@ function methods() {
       const list = Array.from(set).slice(-TYPED_MAX);
       storyResume.patch(this._runSessionScope ? this._runSessionScope() : null, { typed: list });
     },
-    /** 解码:这一段刚滑进屏幕时,单字先显示成乱码,再一个一个解出来(原型夜城 revealText:普通字约 36ms,标点 120ms)。 */
+    /** 解码:这一段刚滑进屏幕时,单字先显示成乱码,再一个一个解出来(原型夜城 revealText:普通字约 36ms,标点 120ms)。
+     *  r17-L07(c5 P0-1):第一拍整段写一次乱码,之后每拍只按路径写刚还原的那个字 + 至多 DECODE_FLICKER 个乱码换字,
+     *  不再每 36ms 把整段 chars[] 重发一遍(120 字一段原来约 1MB 过桥,O(n²))。官方 setData 指引:避免频繁、单次数据要小、列表用路径更新
+     *  (developers.weixin.qq.com/miniprogram/dev/framework/performance/tips/runtime_setData.html)。
+     *  页面切后台(onHide → _settleDecode)不再空转:直接落定原文。 */
     _decodeLine(i) {
       const key = 'chapterParas[' + i + '].chars', para = (this.data.chapterParas || [])[i];
       if (!para || !para.chars || this.data.reducedMotion) return;
@@ -242,17 +248,38 @@ function methods() {
       const kept = this._decodeReal[i], real = kept && kept.text === para.text ? kept.real : para.chars.map((c) => c.ch);
       this._decodeReal[i] = { text: para.text, real };
       clearTimeout((this._decodeTimers || {})[i]); this._decodeTimers = this._decodeTimers || {};
+      const n = real.length, glyph = () => GLYPH[(Math.random() * GLYPH.length) | 0];
       const tick = (k) => {
         if (pageGone(this)) { delete this._decodeTimers[i]; return; }
         const paraNow = (this.data.chapterParas || [])[i];
-        if (!paraNow || !paraNow.chars) { delete this._decodeTimers[i]; return; }
-        this.setData({ [key]: paraNow.chars.map((c, j) => Object.assign({}, c, { ch: j < k ? real[j] : GLYPH[(Math.random() * GLYPH.length) | 0], raw: j >= k })) });
-        if (k < real.length) {
+        // 段被重建(换章 / 文字变了 / 字数变了):路径写会落到别的段上,停手
+        if (!paraNow || !paraNow.chars || paraNow.text !== para.text || paraNow.chars.length !== n) { delete this._decodeTimers[i]; return; }
+        let patch;
+        if (k === 0) patch = { [key]: paraNow.chars.map((c) => Object.assign({}, c, { ch: glyph(), raw: true })) };
+        else {
+          patch = { [key + '[' + (k - 1) + '].ch']: real[k - 1], [key + '[' + (k - 1) + '].raw']: false };
+          for (let f = 0; f < DECODE_FLICKER && k + f < n; f += 1) patch[key + '[' + (k + ((Math.random() * (n - k)) | 0)) + '].ch'] = glyph();
+        }
+        this.setData(patch);
+        if (k < n) {
           const wait = /[，。、；：！？…]/.test(real[k] || '') ? 120 : 36;
           this._decodeTimers[i] = setTimeout(() => tick(k + 1), wait);
         } else delete this._decodeTimers[i];
       };
       tick(0);
+    },
+    /** 正在解码的段全部落定原文、停掉计时(点一下即走完 / 页面切后台共用)。返回落定了几段。 */
+    _settleDecode() {
+      const timers = this._decodeTimers || {}, ids = Object.keys(timers);
+      ids.forEach((i) => {
+        clearTimeout(timers[i]);
+        const para = (this.data.chapterParas || [])[i];
+        const kept = (this._decodeReal || {})[i], real = kept && para && kept.text === para.text ? kept.real : null;
+        if (para && para.chars && real) this.setData({ ['chapterParas[' + i + '].chars']: para.chars.map((c, j) => Object.assign({}, c, { ch: real[j], raw: false })) });
+      });
+      this._decodeTimers = {};
+      this._decodeReal = {};   // c5 P2-3:原文只在解码途中有用,落定后不再留着
+      return ids.length;
     },
     /** 章节图点开看大图(原型 core.js lightbox):图从它在正文里的位置长出来(弹簧 k230 / c20),落定后才出图说。
      *  返回 true = 这一下点在章节图上、已接走。先记下小图的位置,大图载入后(onHeroPicLoad)量它的落点再起弹簧;减少动态效果时直接显示。 */
@@ -366,13 +393,7 @@ function methods() {
       // 点屏继续(onStoryTap)要知道这一下是不是「只把正在显形的字落定」:是的话这次点不再往前翻
       const busy = Object.keys(timers).length > 0 || (this._revealAt && Date.now() - this._revealAt < REVEAL_BUSY_MS);
       this._tapSettledAt = busy && !this.data.readSkip ? Date.now() : 0;
-      Object.keys(timers).forEach((i) => {
-        clearTimeout(timers[i]);
-        const para = (this.data.chapterParas || [])[i];
-        const kept = (this._decodeReal || {})[i], real = kept && para && kept.text === para.text ? kept.real : null;
-        if (para && para.chars && real) this.setData({ ['chapterParas[' + i + '].chars']: para.chars.map((c, j) => Object.assign({}, c, { ch: real[j], raw: false })) });
-      });
-      this._decodeTimers = {};
+      this._settleDecode();
       if (!this.data.readSkip) this.setData({ readSkip: true });
     },
     _resumeReveal() {
