@@ -1,7 +1,7 @@
 <view class="node-card">
-  <view class="node-card__row" bindtap="onOpen" aria-role="button" aria-label="台词表，{{total}} 条" hover-class="cy-pressed" hover-stay-time="80">
+  <view class="node-card__row" bindtap="onOpen" aria-role="button" aria-label="台词表，{{total || 0}} 条" hover-class="cy-pressed" hover-stay-time="80">
     <view class="node-card__main"><text class="node-card__title">台词表</text></view>
-    <view class="node-pill"><text>{{total}} 条</text><cy-icon name="chevron-right" size="24" /></view>
+    <view class="node-pill"><text>{{total || 0}} 条</text><cy-icon name="chevron-right" size="24" /></view>
   </view>
 </view>
 <cy-sheet show="{{open}}" bind:close="onClose" class="node-sheet-host">

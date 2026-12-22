@@ -9,6 +9,7 @@
         <view class="ts-x" catchtap="onToggle" hover-class="ts--press" hover-stay-time="80" aria-role="button" aria-label="收起"><cy-icon name="close" size="32" /></view>
       </view>
       <scroll-view class="ts-body" scroll-y style="height:{{bodyH}}px">
+        <view wx:if="{{offline}}" class="ts-meta" aria-role="status">网络不稳，队伍状态稍后更新</view>
         <view wx:for="{{v.members}}" wx:key="k" class="ts-m">
           <view class="ts-av">
             <image wx:if="{{item.avatar}}" class="ts-av__i" src="{{item.avatar}}" mode="aspectFill" />

@@ -18,7 +18,9 @@ test('chapter-flip 在 pages/playkit,游玩页按 componentPlaceholder 异步引
   const app = JSON.parse(read('app.json'))
   assert.ok(app.preloadRule['pages/play/index'].packages.includes('subpackagePlaykit'), '进游玩页即预下载 playkit')
   const comp = JSON.parse(read('pages/playkit/components/chapter-flip/index.json'))
-  assert.equal(comp.componentPlaceholder['cy-illus'], 'view')
+  // integ/r17 包体:cy-illus 已挪进 pages/playkit,与 chapter-flip 同包 → 同步引用,不再写异步占位(组件路径门禁:同包占位判红)
+  assert.equal(comp.usingComponents['cy-illus'], '/pages/playkit/components/cy-illus/index')
+  assert.equal((comp.componentPlaceholder || {})['cy-illus'], undefined)
 })
 
 test('chapter-flip 只 require 自己目录与 playkit/utils 的副本(分包间不能互相 require)', () => {

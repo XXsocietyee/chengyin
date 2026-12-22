@@ -186,7 +186,7 @@
       <view class="pd-entry-card__row">
         <view class="pd-entry-card__main" bindtap="openCorridorSheet" aria-role="button" aria-label="打开沿途语音" hover-class="cy-pressed" hover-stay-time="80">
           <text class="pd-entry-card__title">沿途语音</text>
-          <text class="cast-faces__n" wx:if="{{corridorCount}}">{{corridorCount}} 条</text>
+          <text class="cast-faces__n" wx:if="{{corridorCount}}">{{corridorCount || 0}} 条</text>
         </view>
       </view>
     </cy-card>

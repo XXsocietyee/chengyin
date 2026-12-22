@@ -1641,7 +1641,7 @@ page { background: var(--cy-color-bg-page); }
 
 /* 2026-11-21 业主「字现在很乱」:章节故事流改成书页式阅读栏 —— 左对齐、段距一档 token、左宽右窄的页边(左边给说话人名字)。
    居中 + 一屏一段(原 360rpx 段间)只留给自由探索的 .fx-story。宽块(玩法 / 图片)仍走 .chfull__para--wide 自己的边距。 */
-.chprior__fold{margin-top:var(--cy-space-3);font-size:26rpx;color:var(--cy-color-text-secondary);} /* r17-L07:收起的前几章 */
+.chprior__fold{margin-top:var(--cy-space-3);font-size:26rpx;color:var(--cy-color-text-secondary);} /* ds-ok 收起的前几章「点开回看」同原型 13px(26rpx);DS 无 26rpx 档(label 24 / body 28),同 flow.wxss .nxd__t */ /* r17-L07:收起的前几章 */
 .chfull .chprior__p, .chfull .chprior__w, .chfull .st-line{margin-bottom:var(--cy-space-5);} /* STORY-FLOW 1211:前几章与当前章同一份段距(前几章不带 .st-line,不进显形) */
 .chfull .chprior__p, .chfull .chfull__para:not(.chfull__para--wide){margin-left:var(--cy-space-8);margin-right:var(--cy-space-6);text-align:left;}
 .chfull .chprior__w, .chfull .chfull__para--wide{margin-top:var(--cy-space-6);margin-bottom:var(--cy-space-6);}
@@ -2693,9 +2693,9 @@ page { background: var(--cy-color-bg-page); }
 .fsec__more { display: flex; flex-direction: row; align-items: center; align-self: flex-start; gap: 4rpx; white-space: nowrap; margin-top: 16rpx; font-size: 26rpx; color: rgba(255,255,255,.72); padding: 12rpx 0; } /* ds-ok 收尾页次要文字同值 */
 .fsec__more-t { white-space: nowrap; }
 /* c1-P2-1:开始页一句话说清「第一章在家听，之后走到第一站」 */
-.st-intro__how { display: block; margin-top: 20rpx; font-size: 26rpx; line-height: 1.5; opacity: .78; }
+.st-intro__how { display: block; margin-top: 20rpx; font-size: 26rpx; line-height: 1.5; opacity: .78; } /* ds-ok 开场页一句说明同原型 13px(26rpx);DS 无 26rpx 档(label 24 / body 28),同 flow.wxss .nxd__t */
 /* c1-IMPROVE-2:首次开局的三步说明(每台手机一次) */
-.st-intro__steps { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx 24rpx; margin-top: 16rpx; font-size: 24rpx; opacity: .78; }
+.st-intro__steps { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx 24rpx; margin-top: 16rpx; font-size: 24rpx; opacity: .78; } /* ds-ok 开场页三步说明定值 12px;--cy-type-label 随手机字号放大,不等于原值 */
 /* r17-L22 遇到问题:章末 / 结局小旗(返回钮右侧,同一行)、离开确认里的反馈链接 */
 .rpt-flag { position: fixed; left: 136rpx; z-index: 950; height: 64rpx; margin-top: -32rpx; padding: 0 var(--cy-space-3); display: flex; align-items: center; border-radius: var(--cy-radius-pill); background: rgba(var(--lk-ink-rgb, 242, 242, 240), .16); color: var(--lk-ink, #F2F2F0); font-size: var(--cy-type-caption); } /* ds-ok 与 .cyb 同色 */
 .rpt-flag:not(.cy-pressed), .rpt-leave:not(.cy-pressed) { transition: var(--cy-tr-release); }
