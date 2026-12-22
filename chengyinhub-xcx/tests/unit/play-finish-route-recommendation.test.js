@@ -183,3 +183,21 @@ test('通行证行落卡记一次曝光，点击进通行证页', async () => {
     analytics.track = originalTrack
   }
 })
+
+test('r17 L12 复核(lead,D9):iPhone 只有服务端标了 iosPayable 才展示第二条优惠;安卓照常', () => {
+  const { fromServer } = require('../../pages/play/finish-route-recommendation.js')
+  const now = new Date('2026-12-22T10:00:00+08:00').getTime()
+  const next = { topicId: 9, title: '下一条', price: 29, offer: { percentOff: 20, price: 23.2, expiresAt: '2026-12-23 09:30:00' } }
+  assert.ok(fromServer(next, now, 'android').offerText)
+  assert.equal(fromServer(next, now, 'ios').offerText, '', 'iPhone 付不了折后价:不展示')
+  assert.equal(fromServer(next, now, 'ios').priceText, '¥29', '只写原价')
+  const payable = Object.assign({}, next, { offer: Object.assign({}, next.offer, { iosPayable: true }) })
+  assert.ok(fromServer(payable, now, 'ios').offerText)
+})
+
+test('r17 L12 复核(lead):勋章页维持 g20 退役 —— _openMedalScreen 仍是空实现,评级不另开一屏', () => {
+  const js = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/play/index.js'), 'utf8')
+  assert.match(js, /\n  _openMedalScreen\(\) \{\},/)
+  assert.doesNotMatch(js, /_finishRating|_medalWanted/)
+})
+

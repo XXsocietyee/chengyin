@@ -31,14 +31,11 @@ function loadPage() {
   return page
 }
 
-test('评级复用通关勋章页:战报到了才开,只读服务端 rating', () => {
+test('r17 L12 复核(lead):勋章页维持 g20 退役 —— 战报带了 rating 也不另开勋章页', () => {
   const page = loadPage()
-  page._openMedalScreen()
-  assert.notEqual(page.data.medalScreen.show, true, '战报没到不开')
   page._finishRating = { grade: 'A', percent: 76 }
   page._openMedalScreen()
-  assert.equal(page.data.medalScreen.show, true)
-  assert.equal(page.data.medalScreen.items[0].grade, 'A')
+  assert.notEqual(page.data.medalScreen && page.data.medalScreen.show, true)
 })
 
 test('复制战绩只复制服务端 text,不发任何奖励', () => {

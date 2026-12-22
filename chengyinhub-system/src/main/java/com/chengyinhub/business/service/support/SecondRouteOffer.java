@@ -30,7 +30,7 @@ import java.util.List;
  * </ol>
  * 不建表:次数由 {@code cms_registration} 的已付自玩票推出。读失败一律按无优惠(照原价收,不多收也不少收)。
  *
- * <p>sys_config:{@value #CONFIG_PERCENT}(默认 20,夹在 [0, 50];0 = 关闭)、
+ * <p>sys_config:{@value #CONFIG_PERCENT}(缺省 0 = 关闭,草稿 SQL 写 20;夹在 [0, 50])、
  * {@value #CONFIG_WINDOW_HOURS}(默认 48,夹在 [1, 168])。
  */
 @Component
@@ -38,7 +38,8 @@ public class SecondRouteOffer {
 
     public static final String CONFIG_PERCENT = "play.finish.second_route.percent_off";
     public static final String CONFIG_WINDOW_HOURS = "play.finish.second_route.window_hours";
-    public static final int DEFAULT_PERCENT = 20;
+    /** r17 L12 复核(lead):缺配置 = 关闭;sys_config 草稿执行后才开(原默认 20 会在只发 jar 时直接降价)。 */
+    public static final int DEFAULT_PERCENT = 0;
     public static final int DEFAULT_WINDOW_HOURS = 48;
     static final String COMPLETION_BADGE_PREFIX = "TOPIC_FINISH_";
     /** 与 XmasCardClaimApplication / 小程序 xmas-gate.js 同一段 id:圣诞颂歌是档期活动,不参加。 */
@@ -52,6 +53,28 @@ public class SecondRouteOffer {
     private PlayerBadgeMapper playerBadgeMapper;
     @Autowired(required = false)
     private CmsRegistrationMapper registrationMapper;
+    /** iPhone 付款路径(与原价单同一条):虚拟支付只认后台配好的价格档。用时再取:SelfPlayXpayService → 报名服务 → 本类,直接注入会成环。 */
+    @Autowired(required = false)
+    private org.springframework.beans.factory.ObjectProvider<com.chengyinhub.business.platformpass.SelfPlayXpayService> selfPlayXpayProvider;
+
+    /**
+     * r17 L12 复核(lead,D9):iPhone 走与原价 iPhone 单同一条付款路径;那条路径装不下折后价
+     * (iOS 普通支付未放行、虚拟支付也没有这一档商品)时,iPhone 上不给这项优惠 —— 照原价走原路径能付,
+     * 而不是给出折后价、建单时再被 iOS 闸拒掉。
+     */
+    public boolean iosPayable(Long topicId, BigDecimal discounted) {
+        com.chengyinhub.business.platformpass.SelfPlayXpayService selfPlayXpay = selfPlayXpayProvider == null ? null : selfPlayXpayProvider.getIfAvailable();
+        if (selfPlayXpay == null) return false;
+        if (selfPlayXpay.isIosJsapiAllowed()) return true;
+        return selfPlayXpay.eligibleForNewOrder(com.chengyinhub.common.constant.PurchaseKind.SELF_PLAY_PASS, 1L, topicId, discounted);
+    }
+
+    /** 带平台的取价点:非 iPhone 同 {@link #resolve};iPhone 上付不了折后价时返回 null(= 原价)。 */
+    public Offer resolveFor(Long memberId, Long topicId, Date now, String clientPlatform, BigDecimal price) {
+        Offer offer = resolve(memberId, topicId, now);
+        if (offer == null || !PaymentPlatformGuard.isIos(clientPlatform)) return offer;
+        return iosPayable(topicId, offer.apply(price)) ? offer : null;
+    }
 
     /** 一次可用的第二条优惠。 */
     public record Offer(int percentOff, Date expiresAt, Long fromTopicId) {

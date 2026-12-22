@@ -12,14 +12,15 @@ import java.util.Date;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-/** r17 D8:结束前开局的本局可在宽限内继续(默认 2 小时,上限 2 小时);结束后才开局一律不放。 */
+/** r17 D8:结束前开局的本局可在宽限内继续(缺配置关闭,配置后上限 2 小时);结束后才开局一律不放。 */
 class R17L12ActivityEndGraceTest {
     private static final long END = 1_800_000_000_000L, MIN = 60_000L;
 
     @Test
     void clampKeepsOwnerCap() {
-        assertEquals(120, ActivityEndGracePolicy.clampMinutes(null));
-        assertEquals(120, ActivityEndGracePolicy.clampMinutes("abc"));
+        // r17 L12 复核(lead):缺配置 / 读不出 = 0(关闭),草稿 SQL 执行后才开
+        assertEquals(0, ActivityEndGracePolicy.clampMinutes(null));
+        assertEquals(0, ActivityEndGracePolicy.clampMinutes("abc"));
         assertEquals(120, ActivityEndGracePolicy.clampMinutes("600"));
         assertEquals(0, ActivityEndGracePolicy.clampMinutes("-5"));
         assertEquals(30, ActivityEndGracePolicy.clampMinutes(" 30 "));

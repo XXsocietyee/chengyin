@@ -280,6 +280,8 @@ public class FinishLoopProjection {
                 o.put("percentOff", offer.percentOff());
                 o.put("price", offer.apply(price));
                 o.put("expiresAt", offer.expiresAt());
+                // r17 L12 复核(lead,D9):iPhone 走原价单同一条付款路径,装不下折后价时 iPhone 不展示(下单也按原价,见 SecondRouteOffer.resolveFor)
+                o.put("iosPayable", secondRouteOffer.iosPayable(id, offer.apply(price)));
                 out.put("offer", o);
             }
             return out;

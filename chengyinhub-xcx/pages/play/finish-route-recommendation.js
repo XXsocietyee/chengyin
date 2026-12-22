@@ -7,11 +7,17 @@ function isEnabled(features) {
 }
 
 // r17 L12:下一条路线由服务端战报 nextRoute 给(同城、在售、没买过、没走过;第二条折后价也由服务端算),端上只渲染。
-function fromServer(next, now) {
+// r17 L12 复核(lead,D9):iPhone 上只有服务端说「iPhone 付得了这个折后价」(iosPayable)才展示优惠;否则只写原价(下单也按原价)
+function isIos(platform) {
+  if (platform === undefined) { try { platform = (wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync()).platform } catch (e) { platform = '' } }
+  return String(platform || '').toLowerCase() === 'ios'
+}
+
+function fromServer(next, now, platform) {
   if (!next || next.topicId == null || !(Number(next.price) > 0)) return null
   const o = next.offer
   const left = o ? toTimestamp(o.expiresAt) - (now || Date.now()) : 0
-  const offer = o && o.percentOff > 0 && Number(o.price) > 0 && left > 0
+  const offer = o && o.percentOff > 0 && Number(o.price) > 0 && left > 0 && !(isIos(platform) && o.iosPayable !== true)
   return {
     kind: 'topic',
     id: next.topicId,

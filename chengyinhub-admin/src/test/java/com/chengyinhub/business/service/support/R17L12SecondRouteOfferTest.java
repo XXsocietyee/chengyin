@@ -8,6 +8,9 @@ import java.util.Date;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
 
 /** r17 L12:完成一条路线后 48 小时内第二条 8 折 —— 只认服务端通关事实,只折一次,不碰重玩与档期活动。 */
 class R17L12SecondRouteOfferTest {
@@ -51,5 +54,47 @@ class R17L12SecondRouteOfferTest {
         assertEquals(20, SecondRouteOffer.clamp(null, 20, 0, 50));
         assertEquals(50, SecondRouteOffer.clamp("90", 20, 0, 50));
         assertEquals(20, SecondRouteOffer.clamp("x", 20, 0, 50));
+    }
+
+    // ---- r17 L12 复核(lead):缺配置关闭;iPhone 走原价单同一条付款路径,装不下折后价就不给 ----
+
+    @Test
+    void missingConfigMeansOff() {
+        assertEquals(0, SecondRouteOffer.DEFAULT_PERCENT);
+        assertEquals(0, new SecondRouteOffer().percent(), "没执行草稿 SQL(无 sys_config)= 不打折");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static SecondRouteOffer withXpay(com.chengyinhub.business.platformpass.SelfPlayXpayService xpay) {
+        SecondRouteOffer offer = spy(new SecondRouteOffer());
+        org.springframework.beans.factory.ObjectProvider<com.chengyinhub.business.platformpass.SelfPlayXpayService> provider =
+                mock(org.springframework.beans.factory.ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(xpay);
+        org.springframework.test.util.ReflectionTestUtils.setField(offer, "selfPlayXpayProvider", provider);
+        doReturn(new SecondRouteOffer.Offer(20, new Date(NOW + HOUR), 100L)).when(offer).resolve(any(), any(), any());
+        return offer;
+    }
+
+    @Test
+    void iphoneGetsTheOfferOnlyWhenItsPayPathCarriesTheDiscountedPrice() {
+        com.chengyinhub.business.platformpass.SelfPlayXpayService xpay = mock(com.chengyinhub.business.platformpass.SelfPlayXpayService.class);
+        SecondRouteOffer offer = withXpay(xpay);
+        BigDecimal price = new BigDecimal("29");
+        // 安卓 / 未报平台:照常
+        assertNotNull(offer.resolveFor(7L, 200L, new Date(NOW), "android", price));
+        assertNotNull(offer.resolveFor(7L, 200L, new Date(NOW), null, price));
+        // iPhone:虚拟支付没有 23.20 这一档 → 不给(照原价走原路径)
+        when(xpay.isIosJsapiAllowed()).thenReturn(false);
+        when(xpay.eligibleForNewOrder(any(), eq(1L), eq(200L), eq(new BigDecimal("23.20")))).thenReturn(false);
+        assertNull(offer.resolveFor(7L, 200L, new Date(NOW), "ios", price));
+        // 有这一档 → 给
+        when(xpay.eligibleForNewOrder(any(), eq(1L), eq(200L), eq(new BigDecimal("23.20")))).thenReturn(true);
+        assertNotNull(offer.resolveFor(7L, 200L, new Date(NOW), "iOS", price));
+        // iOS 普通支付已放行 → 给
+        when(xpay.eligibleForNewOrder(any(), any(), any(), any())).thenReturn(false);
+        when(xpay.isIosJsapiAllowed()).thenReturn(true);
+        assertNotNull(offer.resolveFor(7L, 200L, new Date(NOW), "ios", price));
+        // 没有 iPhone 付款服务 → 不给
+        assertNull(withXpay(null).resolveFor(7L, 200L, new Date(NOW), "ios", price));
     }
 }
