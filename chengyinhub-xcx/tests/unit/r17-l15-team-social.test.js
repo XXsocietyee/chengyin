@@ -11,7 +11,7 @@ const REPO = path.resolve(ROOT, '..')
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
 const { roleCardView } = require('../../pages/play/utils/role-card-view.js')
 const { meetView } = require('../../pages/play/utils/team-social.js')
-const { socialView } = require('../../pages/playkit/utils/team-social.js')
+const { socialView, layerOf, panelBodyHeight } = require('../../pages/playkit/utils/team-social.js')
 
 const view = (id, body) => ({ roleId: id, label: id + '角色', body, items: [] })
 
@@ -91,7 +91,10 @@ test('接线:encounter 声明 social=1,集合未齐 8 秒重问,卸载清计时�
   const probe = js.slice(js.indexOf('  _probeJourneyCheck(node) {'), js.indexOf('  _isJourneyCheckIntentCurrent(intent) {'))
   assert.match(probe, /nodeId: node\.nodeId, social: 1 \}/)
   assert.match(probe, /meetView\(r\.data\.rendezvous\)/)
-  assert.match(probe, /if \(meet && !meet\.open\) this\._meetT = setTimeout\(\(\) => \{ this\._meetT = null; this\._probeJourneyCheck\(node\); \}, 8000\)/)
+  // 自检(第 8 条):成功、非 200、网络失败三条路都交给 _meetRetry,失败不会停在「还在路上」
+  assert.match(probe, /\|\| !r\.data\) return this\._meetRetry\(node\);/)
+  assert.match(probe, /clearTimeout\(this\._meetT\); this\._meetRetry\(node\);/)
+  assert.match(probe, /\}\)\.catch\(\(\) => this\._meetRetry\(node\)\);/)
   assert.ok(probe.indexOf('stationMeet') < probe.indexOf('r5PlayerRuntime.isR5(r.data)'), 'R5 主题也出集合卡')
   assert.match(js.slice(js.indexOf('  onUnload() {'), js.indexOf('  onUnload() {') + 400), /clearTimeout\(this\._meetT\)/)
 })
@@ -101,7 +104,7 @@ test('接线:队伍面板在 playkit 分包异步加载,只在场次局出现;�
   assert.equal(json.usingComponents['cy-team-social'], '/pages/playkit/components/team-social/index')
   assert.equal(json.componentPlaceholder['cy-team-social'], 'view')
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /<cy-team-social wx:if="\{\{activityId && !isPreview && !isMock\}\}" id="teamSocial"[^>]*bind:follow="onTeamFollow" bind:vote="onTeamVote" bind:state="onTeamState" \/>/)
+  assert.match(wxml, /<cy-team-social wx:if="\{\{activityId && !isPreview && !isMock\}\}" id="teamSocial"[^>]*bind:follow="onTeamFollow" bind:vote="onTeamVote" bind:state="onTeamState" bind:layer="onTeamLayer" \/>/)
   const js = read('pages/play/index.js')
   for (const m of ['onTeamFollow(e)', 'onTeamState(e)', 'onTeamVote(e)']) assert.ok(js.includes('  ' + m + ' {'), m)
   assert.match(js, /case 'teamvote': \{ const ts = this\.selectComponent\('#teamSocial'\); if \(ts\) ts\.openAccuse\(detail\.options, this\._kit\(\)\.nodeId\); return; \}/)
@@ -139,4 +142,70 @@ test('服务端路径与客户端逐字对齐', () => {
   for (const p of ["'/sync'", "'/imposter'", "'/vote/open'", "'/vote/cast'", "'/vote/close'", "'/state?activityId='"]) assert.ok(comp.includes(p), p)
   const enc = fs.readFileSync(path.join(REPO, 'chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiPlayEncounterController.java'), 'utf8')
   assert.match(enc, /social != null && social\.intValue\(\) == 1/)
+})
+
+// ---- 自检(2026-12-22):Skyline 上暂停遮罩 / 队伍按钮 / 投票面板要压过故事;面板能滚、小屏放得下 ----
+const team = (over) => Object.assign({ available: true, isLeader: false, sync: {}, imposter: {} }, over)
+
+test('自检:宿主层级 —— 队员被暂停 / 面板打开铺满,平时只占右下按钮条,不在队伍不占位', () => {
+  assert.equal(layerOf(socialView(null), false), 'none')
+  assert.equal(layerOf(socialView(team()), false), 'bar')
+  assert.equal(layerOf(socialView(team()), true), 'full')
+  assert.equal(layerOf(socialView(team({ sync: { paused: true } })), false), 'full', '队员被暂停:整屏遮罩')
+  assert.equal(layerOf(socialView(team({ isLeader: true, sync: { paused: true } })), false), 'bar', '领队自己不被遮')
+})
+
+test('自检:队伍面板高度 —— 8 个选项在 iPhone SE 上封顶 58% 屏高可滚;内容少时按内容', () => {
+  const opts = Array.from({ length: 8 }, (_, i) => ({ id: 's' + i, label: '嫌疑人' + i }))
+  const v = socialView(team({ isLeader: true, vote: { id: 'v1', kind: 'ACCUSE', options: opts, voted: 1, total: 3 } }))
+  const se = { windowWidth: 375, windowHeight: 667 }
+  const h = panelBodyHeight(v, se)
+  assert.equal(h, Math.floor(667 * 0.58), '小屏封顶,剩下的靠 scroll-view 滚')
+  assert.ok(h + 120 < 667, '面板标题和故事顶部还露得出来')
+  const few = panelBodyHeight(socialView(team({ isLeader: true })), se)
+  assert.ok(few < 120 && few > 40, '只有「全队暂停」一行时不撑高:' + few)
+  assert.equal(panelBodyHeight(v, { windowWidth: 430, windowHeight: 932 }) <= 932 * 0.58, true)
+})
+
+test('自检:Skyline 规则 —— 宿主 fixed + 字面 z-index;组件里没有 fixed / overflow-y:auto / var() 层级 / gap,面板内容在 scroll-view', () => {
+  const page = read('pages/play/index.wxss')
+  assert.match(page, /\.ts-host\{ position:fixed; z-index:900; display:block; \}/)
+  assert.match(page, /\.ts-host--full\{ top:0; right:0; bottom:0; left:0; \}/)
+  assert.match(read('pages/play/index.wxml'), /<cy-team-social [^>]*class="ts-host ts-host--\{\{teamLayer \|\| 'none'\}\}"/)
+  assert.ok(read('pages/play/index.js').includes("  onTeamLayer(e) { const l = (e.detail && e.detail.layer) || 'none'; if (l !== this.data.teamLayer) this.setData({ teamLayer: l }); }"))
+  const css = read('pages/playkit/components/team-social/index.wxss')
+  assert.ok(!/position:\s*fixed/.test(css), '组件里不许 fixed(压不过 .chfull,且 fixed 套 fixed 在 Skyline 不上屏)')
+  assert.ok(!/overflow-y\s*:\s*auto/.test(css), 'Skyline 的 overflow-y:auto 不滚,用 scroll-view')
+  assert.ok(!/z-index/.test(css), '层级只在宿主上写字面量')
+  assert.ok(!/\bgap\s*:/.test(css) && !/\b(min|max)\(/.test(css))
+  const wxml = read('pages/playkit/components/team-social/index.wxml')
+  assert.match(wxml, /<scroll-view class="ts-body" scroll-y [^>]*style="height:\{\{bodyH\}\}px">/)
+  assert.ok(!/root-portal/.test(wxml))
+  assert.match(wxml, /<view class="ts-panel">/, '面板不 catchtouchmove,不挡 scroll-view 滚动')
+  const comp = read('pages/playkit/components/team-social/index.js')
+  assert.match(comp, /this\.triggerEvent\('layer', \{ layer: this\._layer = layer \}\)/)
+})
+
+test('自检:集合卡重问 —— 还在等且站卡开着才 8 秒再问(失败后也接着问);到齐 / 换站 / 收起不再问', () => {
+  const js = read('pages/play/index.js')
+  const i = js.indexOf('  _meetRetry(node) {')
+  const src = js.slice(i, js.indexOf('\n  },', i) + 4)
+  const page = eval('({' + src + '})')
+  const timers = []
+  const realSet = global.setTimeout, realClear = global.clearTimeout
+  global.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length }
+  global.clearTimeout = () => {}
+  try {
+    const probed = []
+    const ctx = (meet, sheet) => Object.assign(Object.create(page), { data: { stationMeet: meet, sheet }, _probeJourneyCheck: (n) => probed.push(n.nodeId) })
+    const node = { nodeId: 7 }
+    ctx({ nodeId: 7, open: false }, { show: true, node: { nodeId: '7' } })._meetRetry(node)
+    assert.equal(timers.length, 1); assert.equal(timers[0].ms, 8000)
+    timers[0].fn(); assert.deepEqual(probed, [7])
+    ctx({ nodeId: 7, open: true }, { show: true, node: { nodeId: 7 } })._meetRetry(node)
+    ctx({ nodeId: 7, open: false }, { show: false, node: { nodeId: 7 } })._meetRetry(node)
+    ctx({ nodeId: 7, open: false }, { show: true, node: { nodeId: 8 } })._meetRetry(node)
+    ctx(null, { show: true, node: { nodeId: 7 } })._meetRetry(node)
+    assert.equal(timers.length, 1, '到齐 / 收起 / 换站 / 没有集合卡都不再问')
+  } finally { global.setTimeout = realSet; global.clearTimeout = realClear }
 })

@@ -2928,5 +2928,131 @@
     "selector": ".fl__row--end",
     "decl": "margin-bottom: 0",
     "reason": "r17 L12 自检:路线评级从退役的勋章页移到 finish-loop 卡,新类,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".ts-host",
+    "decl": "position: fixed",
+    "reason": "r17 L15 自检:队伍组件 cy-team-social 的页面宿主类(新类,基线没有,不改任何已有元素)。Skyline 的 z-index 只在兄弟间生效,组件里 fixed 的遮罩 / 面板画在 .chfull 下面,队员看不到暂停;照 .cf-host 宿主 fixed + 字面 z-index。WebView 同几何同层级"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".ts-host",
+    "decl": "z-index: 900",
+    "reason": "r17 L15 自检:队伍组件 cy-team-social 的页面宿主类(新类,基线没有,不改任何已有元素)。Skyline 的 z-index 只在兄弟间生效,组件里 fixed 的遮罩 / 面板画在 .chfull 下面,队员看不到暂停;照 .cf-host 宿主 fixed + 字面 z-index。WebView 同几何同层级"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".ts-host",
+    "decl": "display: block",
+    "reason": "r17 L15 自检:队伍组件 cy-team-social 的页面宿主类(新类,基线没有,不改任何已有元素)。Skyline 的 z-index 只在兄弟间生效,组件里 fixed 的遮罩 / 面板画在 .chfull 下面,队员看不到暂停;照 .cf-host 宿主 fixed + 字面 z-index。WebView 同几何同层级"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".ts-host--none",
+    "decl": "display: none",
+    "reason": "r17 L15 自检:队伍组件 cy-team-social 的页面宿主类(新类,基线没有,不改任何已有元素)。Skyline 的 z-index 只在兄弟间生效,组件里 fixed 的遮罩 / 面板画在 .chfull 下面,队员看不到暂停;照 .cf-host 宿主 fixed + 字面 z-index。WebView 同几何同层级"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".ts-host--full",
+    "decl": "top: 0",
+    "reason": "r17 L15 自检:队伍组件 cy-team-social 的页面宿主类(新类,基线没有,不改任何已有元素)。Skyline 的 z-index 只在兄弟间生效,组件里 fixed 的遮罩 / 面板画在 .chfull 下面,队员看不到暂停;照 .cf-host 宿主 fixed + 字面 z-index。WebView 同几何同层级"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".ts-host--full",
+    "decl": "right: 0",
+    "reason": "r17 L15 自检:队伍组件 cy-team-social 的页面宿主类(新类,基线没有,不改任何已有元素)。Skyline 的 z-index 只在兄弟间生效,组件里 fixed 的遮罩 / 面板画在 .chfull 下面,队员看不到暂停;照 .cf-host 宿主 fixed + 字面 z-index。WebView 同几何同层级"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".ts-host--full",
+    "decl": "bottom: 0",
+    "reason": "r17 L15 自检:队伍组件 cy-team-social 的页面宿主类(新类,基线没有,不改任何已有元素)。Skyline 的 z-index 只在兄弟间生效,组件里 fixed 的遮罩 / 面板画在 .chfull 下面,队员看不到暂停;照 .cf-host 宿主 fixed + 字面 z-index。WebView 同几何同层级"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".ts-host--full",
+    "decl": "left: 0",
+    "reason": "r17 L15 自检:队伍组件 cy-team-social 的页面宿主类(新类,基线没有,不改任何已有元素)。Skyline 的 z-index 只在兄弟间生效,组件里 fixed 的遮罩 / 面板画在 .chfull 下面,队员看不到暂停;照 .cf-host 宿主 fixed + 字面 z-index。WebView 同几何同层级"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".ts-host--bar",
+    "decl": "right: var(--cy-space-4)",
+    "reason": "r17 L15 自检:队伍组件 cy-team-social 的页面宿主类(新类,基线没有,不改任何已有元素)。Skyline 的 z-index 只在兄弟间生效,组件里 fixed 的遮罩 / 面板画在 .chfull 下面,队员看不到暂停;照 .cf-host 宿主 fixed + 字面 z-index。WebView 同几何同层级"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".ts-host--bar",
+    "decl": "bottom: calc(220rpx + env(safe-area-inset-bottom))",
+    "reason": "r17 L15 自检:队伍组件 cy-team-social 的页面宿主类(新类,基线没有,不改任何已有元素)。Skyline 的 z-index 只在兄弟间生效,组件里 fixed 的遮罩 / 面板画在 .chfull 下面,队员看不到暂停;照 .cf-host 宿主 fixed + 字面 z-index。WebView 同几何同层级"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".ts-host--bar",
+    "decl": "width: 440rpx",
+    "reason": "r17 L15 自检:队伍组件 cy-team-social 的页面宿主类(新类,基线没有,不改任何已有元素)。Skyline 的 z-index 只在兄弟间生效,组件里 fixed 的遮罩 / 面板画在 .chfull 下面,队员看不到暂停;照 .cf-host 宿主 fixed + 字面 z-index。WebView 同几何同层级"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask",
+    "decl": "position: absolute",
+    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-chip--follow",
+    "decl": "margin-bottom: var(--cy-space-2)",
+    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-scrim",
+    "decl": "position: absolute",
+    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-scrim",
+    "decl": "left: 0",
+    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-scrim",
+    "decl": "right: 0",
+    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-scrim",
+    "decl": "top: 0",
+    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-scrim",
+    "decl": "bottom: 0",
+    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-scrim",
+    "decl": "background: var(--cy-color-overlay)",
+    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-panel",
+    "decl": "position: absolute",
+    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-body",
+    "decl": "width: 100%",
+    "reason": "r17 L15 自检:新组件 cy-team-social(基线没有这个文件)。遮罩 / 面板改在 fixed 宿主里 absolute、按钮条常规流(Skyline fixed 套 fixed 不上屏);面板内容进 scroll-view(Skyline overflow-y:auto 不滚);gap 换外距。Skyline 与 WebView 同一份样式"
   }
 ]

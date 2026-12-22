@@ -1,10 +1,13 @@
 /* cy-team-social · 与站点卡同一套玩家暗色 token,不新造色 */
-.ts-mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: var(--cy-space-6); background: var(--cy-color-overlay); }
+.ts-mask { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; padding: var(--cy-space-6); background: var(--cy-color-overlay); }
 .ts-mask__t { font-size: var(--cy-type-card-title); font-weight: 700; color: var(--cy-color-text-primary); text-align: center; }
-.ts-bar { position: fixed; right: var(--cy-space-4); bottom: calc(220rpx + env(safe-area-inset-bottom)); z-index: 880; display: flex; flex-direction: column; align-items: flex-end; gap: var(--cy-space-2); }
+.ts-bar { display: flex; flex-direction: column; align-items: flex-end; }
+.ts-chip--follow { margin-bottom: var(--cy-space-2); }
 .ts-chip { padding: var(--cy-space-2) var(--cy-space-4); border-radius: 999rpx; background: var(--cy-color-bg-surface); box-shadow: inset 0 0 0 1rpx var(--cy-color-border-default); font-size: var(--cy-type-caption); color: var(--cy-color-text-primary); }
 .ts-chip--hot { box-shadow: inset 0 0 0 2rpx var(--cy-color-text-primary); font-weight: 700; }
-.ts-panel { position: fixed; left: var(--cy-space-4); right: var(--cy-space-4); bottom: calc(var(--cy-space-4) + env(safe-area-inset-bottom)); z-index: 890; max-height: 70vh; overflow-y: auto; padding: var(--cy-space-4); border-radius: var(--cy-radius-lg); background: var(--cy-color-bg-surface); box-shadow: inset 0 0 0 1rpx var(--cy-color-border-default); }
+.ts-scrim { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: var(--cy-color-overlay); }
+.ts-panel { position: absolute; left: var(--cy-space-4); right: var(--cy-space-4); bottom: calc(var(--cy-space-4) + env(safe-area-inset-bottom)); padding: var(--cy-space-4); border-radius: var(--cy-radius-lg); background: var(--cy-color-bg-surface); box-shadow: inset 0 0 0 1rpx var(--cy-color-border-default); }
+.ts-body { width: 100%; }
 .ts-row { display: flex; justify-content: space-between; align-items: center; }
 .ts-h { font-size: var(--cy-type-label); font-weight: 700; color: var(--cy-color-text-secondary); }
 .ts-x, .ts-meta { font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); }
