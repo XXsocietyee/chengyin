@@ -94,4 +94,13 @@ public interface PlayerNodeProgressMapper
 
     java.util.List<java.util.Map<String, Object>> selectTopicAltStations(
             @org.apache.ibatis.annotations.Param("topicId") Long topicId);
+
+    /** 注销:删除只属于本人的自玩进度。有报名/礼物票(退款取证)、同队或同单席位(队友共享到访)的一律不删,交给 scrubProgressByMember。 */
+    int eraseSoloProgressByMember(@Param("memberId") Long memberId);
+
+    /** 注销:留下的进度行给队伍成绩、到场统计和结算用,只清坐标、照片和到访方式/时刻;完成状态与打卡时间不动。 */
+    int scrubProgressByMember(@Param("memberId") Long memberId);
+
+    /** 注销:删除本人的开局方式(含替代起点)。 */
+    int eraseRunStartModesByMember(@Param("memberId") Long memberId);
 }

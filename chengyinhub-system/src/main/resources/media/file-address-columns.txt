@@ -1,0 +1,271 @@
+# 可能存文件地址的数据库列 —— 唯一清单(2026-12-22)。读它的是 FileAddressColumns。
+#
+# 用途:删除会员(已注销,或删了广场帖)的照片文件之前,AccountMediaErasureService 在 [search] 与 [asset-id] 的每一列里找这个文件;
+#   任何一行还在用(不论是谁的行)就保留文件。漏登一列 = 可能误删别人正在用的文件,而删除无法撤回。
+# 新增一列时:
+#   存文件地址、富文本或任意 JSON → 登记到 [search](拿不准也登记到这里,多查只会多留文件,不会误删);
+#   只存 app_media_asset 的数字编号 → 登记到 [asset-id];
+#   确定不会存文件地址 → 登记到 [skip] 下并写明原因。
+# 漏登会被两道闸拦下:FileAddressColumnsCoverageTest 对账仓库里的建表语句;
+#   定时任务每轮对账当前库,发现未登记的列就整轮不删任何文件并告警。
+# 当前库没有的表或列自动跳过。格式:表名: 列名 列名
+
+[search]
+activity_cancel_manual_refund_case: chapter_snapshot_json evidence_object_key
+agreement_doc: content
+ai_merchant_match_snapshot: candidates_json choice_json conditions_json
+app_author_write_receipt: result_json
+app_external_game_report: detail
+app_external_game_submission: allowed_domains_json permissions_json
+audit_appeal: evidence_json reason
+audit_record: reason_codes_json snapshot_json
+audit_task: snapshot_json
+business_audit_event: after_json before_json
+celebration_board: booked_proof
+club: case_images cert_images cover description logo
+club_corporate_payee_profile: license_object_key
+club_customer_profile: tags_json
+club_edition_hours: evidence_note
+club_event_notification_campaign: content
+club_governance_case: evidence_json
+club_leader: cert_images
+club_membership_invoice: benefits_snapshot pay_params_json plan_name_snapshot
+club_membership_plan: benefits_json
+club_membership_term: benefits_snapshot
+club_post: content images
+club_post_comment: content
+club_post_revision: content images
+cms_activity: cancellation_receipt_json description img_arr img_url
+cms_beta_game: description img_arr img_url
+cms_beta_game_vote: contents
+cms_infomation: contents
+cms_member_template: advanced_config_json audio_url description feedback_text i18n img_url medal_img photo_require_desc preference_json question_answer question_audio question_img question_option_media_json reward_rules_json rule_instructions sensor_config story_img story_json
+cms_points_setting: description icon
+cms_preset_route: i18n
+cms_preset_route_node: i18n
+cms_preset_theme_style: i18n
+cms_registration: party_snapshot_json qrcode_url
+cms_registration_merchant: feedback_text pic_url question_answer rule_instructions
+cms_registration_scan: feedback_text question_answer
+cms_support_ticket: content
+cms_template_library: advanced_config_json audio_url description feedback_text img_url photo_require_desc preference_json question_answer question_audio question_img question_option_media_json reward_rules_json rule_instructions sensor_config story_img story_json
+cms_topic: audio_url cast_config complete_rule_json content_contract_json description finish_medal_img game_module_config_json i18n img_arr img_url journey_rules_json journey_story_json look_json published_route_graph_json published_theme_runtime_config_json route_graph_json theme_runtime_config_json
+cms_topic_cancellation_receipt: receipt_json
+cms_topic_chapter: audio_url blocks description i18n img_arr video_poster_url video_url
+cms_topic_chapter_template_meta: effort_cancel_cost effort_materials effort_qualifications exclusivity_reason role_need
+cms_topic_content_revision: public_manifest_json snapshot_json
+cms_topic_node: description i18n img_url
+cms_topic_play_setup: prep_items_json
+cms_topic_template_meta: core_loop preview_after preview_before preview_during risk_cancellation risk_liability risk_qualifications risk_safety_notice
+committed_official_notice_wx: body wx_payload_json
+community_guideline_version: content_json
+community_member_governance_state: last_event_payload_json
+community_notification: payload_json
+community_post: body safety_labels_json
+community_post_command_receipt: result_json
+community_post_comment: body
+community_post_enforcement: evidence_snapshot_json
+community_post_media: derived_object_key object_key
+community_post_outbox: payload_json
+community_post_reference: snapshot_json
+community_post_revision: immutable_snapshot_json
+community_report_case: description reason_label_snapshot
+community_search_document: search_text topic_codes_json
+content_draft: payload_json
+content_safety_recheck: media_json text_body
+content_search_document: img_url search_text
+coop_order: perks_snapshot terms_snapshot
+coop_settlement_cash_close: contract_snapshot
+coop_settlement_cash_contribution: registration_snapshot
+coop_settlement_cash_event: source_snapshot
+coop_settlement_manual_case: source_snapshot
+creator_profile: avatar_url
+ecom_sub_merchant: sign_url
+explore_bundle_order: snapshot_json
+game_broadcast: content
+game_command_receipt: result_json
+game_runtime_session: config_snapshot_json state_json
+game_session: module_config_snapshot_json
+game_station_run: preparation_snapshot_json
+game_story_state: applied_choices_json variables_json
+game_task_submission: evidence_json
+growth_badge: i18n icon_url unlock_rule_json
+im_conversation: last_msg_text
+im_message: content extra_json
+im_notification_intent: content extra_json
+im_poll_option: content
+ip_character: avatar_url intro
+ip_city_chapter: cover_url intro
+ip_world: cover_url intro
+marketing_channel_order_verification: sku_json
+marketing_channel_voucher: grant_snapshot_json
+marketing_offer: description
+marketing_order_adjustment: applied_json
+marketing_product_item: topic_title
+marketing_product_order: product_snapshot_json
+marketing_promotion: description
+marketing_revenue_posting_task: detail
+member_collectible: content
+member_exp_earned: reason
+member_time_capsule: body photo_key
+merchant_aftercare_response: content evidence_url
+merchant_chapter_offer: storefront_img
+merchant_circle_supply_profile: cancellation_rule incident_process merchant_rules photo_allowed_area photo_duration_limit restrictions tools_animals_materials
+merchant_claim: claim_statement
+merchant_contribution: base_values_json description field_changes_json
+merchant_contribution_supplement: description
+merchant_crm_broadcast: content filter_json merchant_name_snapshot
+merchant_crm_broadcast_recipient: customer_name_snapshot
+merchant_crm_campaign: content merchant_name_snapshot segment_filter_json
+merchant_crm_campaign_recipient: customer_name_snapshot
+merchant_crm_export_task: filter_json storage_key
+merchant_customer_note: content
+merchant_customer_profile: tags_json
+merchant_customer_segment: filter_json
+merchant_referral_bounty: verified_heads_snapshot
+merchant_review: content images_json reply_content
+mms_merchant: business_license cover_image description gallery logo wechat wechat_qrcode
+npc_asr_intent: transcript
+npc_chat_log: npc_reply user_msg
+npc_line_cache: variants_json
+npc_profile: avatar knowledge persona voice_sample
+npc_route_egg: text
+official_broadcast: content_json
+official_broadcast_log: delivery_sub delivery_title frozen_sub
+official_event: brand_logo content_json cover_img reward_json story
+official_event_attendance_config: config_json
+official_event_audit_log: after_json before_json
+official_event_binding: display_json geometry_json snapshot_json
+official_event_mission: prerequisite_json rule_json short_description
+official_event_mission_evidence: rule_snapshot_json source_snapshot_json
+official_event_party: snapshot_json
+official_event_reward_issuance: payload_json source_snapshot_json
+oms_order_item: pic
+orient_task_attempt: pic_url
+photo_check_intent: context_json image_reference result_reason
+platform_pass_order: coverage_snapshot
+play_attempt_log: result_json
+play_bingo_card: cells_json
+play_note: content
+play_run_feedback: content
+player_badge: icon_url
+player_node_progress: pic_url
+player_object_card: cutout_url frames_prefix model_url source_url
+pms_gift: contents pic_url
+pms_product: album_pics detail_html pic
+pms_sku: pic
+preset_route: preview_img
+preset_route_node: img_url
+preset_theme_style: cover_img default_desc tone_tokens
+refund_application: payout_receipt_url
+reward_drop_log: param_json
+reward_drop_rule: param_json
+roam_ai_content: content_text
+roam_badge_delivery: icon_url
+roam_hangout: cover_url description
+roam_poi: cover_img description gallery_json photo_credit quotes_json
+roam_poi_reward_log: photo_url
+roam_session: finish_result_json
+roam_share_snapshot: snapshot_json
+roam_stamp: pic_url
+sms_coupon: description
+sms_coupon_history: qrcode_url
+store_verify_growth_delivery: missions_json
+sys_banner: contents pic_url
+sys_category: icon
+sys_config: config_value
+sys_dict_data: dict_value
+sys_notice: notice_content
+sys_user: avatar
+team_event_command_receipt: result_json
+theme_broadcast_delivery: content
+theme_character: values_json
+theme_state_key: rules_json
+topic_route_action: response_json
+topic_route_session: config_snapshot_json state_json
+topic_sale_canonical_draft: canonical_json
+topic_sale_snapshot: canonical_json
+track_draft: raw_oss_url waypoint_json
+ums_comment: contents img_arr
+ums_creative_square: contents file_url pics route_preview_img
+ums_crowdfunding: contents
+ums_member: avatar case_introducton case_pics hero_bg introduction website wechat
+user_invoice_processing: evidence_ref
+user_invoice_processing_audit: evidence_ref
+verification_review_evidence: media_refs
+video_bounty_campaign: config_json description
+video_bounty_submission: source_url
+workshop_draft_lineage: command_json
+workshop_install: command_json outcome_json
+workshop_version: content_json review_snapshot terms_json
+wx_fund_flow_bill_snapshot: initiator remark voucher_no
+wx_verified_payment_fact_rejection: candidate_facts
+
+# 这些列直接存 app_media_asset.id(单个数字或数字数组),不是 media-asset:N 形式。
+[asset-id]
+community_post_appeal: evidence_asset_ids_json
+community_report_case: evidence_asset_ids_json
+merchant_claim_proof: asset_id
+merchant_contribution: evidence_asset_ids_json
+merchant_contribution_supplement: evidence_asset_ids_json
+npc_chat_request: audio_asset_id
+
+[skip] 媒体登记表本身:它是归属证明,不是使用处
+app_media_asset: license_note object_key public_url
+
+[skip] 删除队列本身
+account_media_erasure: object_key
+
+[skip] 本人改过哪些头像的历史,只给审核回执用,页面不显示;现用头像看 ums_member.avatar
+ums_member_profile_version: avatar_ref
+
+[skip] 纯操作日志/埋点,不向任何人显示文件
+biz_event_log: page_path properties_json
+play_arrive_guard_log: detail
+sys_oper_log: json_result oper_url
+tms_browse_record: user_agent
+
+[skip] 系统、调度和迁移配置,不存上传文件
+cy_migration_history: migration_path
+gen_table: gen_path
+qrtz_blob_triggers: blob_data
+qrtz_calendars: calendar
+qrtz_job_details: description job_data
+qrtz_triggers: description job_data
+sys_menu: icon path
+wx_pay_order_intent: notify_url request_description
+
+[skip] 外部渠道编号、回执号或指纹,不是文件地址
+ai_quota_reservation: receipt_key
+ai_theme_draft_request_intent: receipt_key
+member_cash_withdraw: wechat_detail_id
+member_cash_withdraw_fund_fact: channel_detail_id
+npc_profile: voice_id
+npc_voice_enrollment_intent: voice_id
+platform_pass_order: review_channel_receipt
+topic_route_action: receipt_id
+user_invoice_title_receipt: payload_fingerprint
+video_bounty_submission: canonical_video_key
+workshop_apple_notification: signed_payload
+
+[skip] 只存编号清单
+activity_cancel_manual_refund_case: unverified_registration_ids_json verified_registration_ids_json
+coop_settlement: verified_reg_ids
+marketing_channel_redemption: entitlement_ids_json registration_ids_json
+marketing_product_order: registration_ids_json
+
+[skip] 只存坐标、名称、代号或数值
+cms_member_template: medal_name
+cms_topic: finish_medal_name
+community_erasure_job: checklist_json
+coop_order: eligible_purchase_kinds_snapshot fulfillment_evidence_rule_snapshot
+member_interest_profile: category_weights_json creator_weights_json
+oms_order: receiver_detail_address
+preset_route: route_geometry
+roam_ai_content: content_key
+roam_session: track_json
+track_draft: polyline
+ums_member_address: detail_address
+
+[skip] 本站代码包,不是会员上传的照片
+app_external_game_package: archive
