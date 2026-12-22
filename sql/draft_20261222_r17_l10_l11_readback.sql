@@ -1,4 +1,4 @@
--- r17 L10/L11 回读(只读,--read-only)。执行前后各跑一次:A 5 行 + B 3 行 + C 1 行,state 应由 BEFORE 变 AFTER;出现 OTHER = 线上内容与守卫不符,先别跑。末 4 行是圣诞颂歌·上海的站名与顺序:B 要求 9920021 → 9920024 → 9920022 → 9920023,C 要求 9920023 现名「终点 · 兴业太古汇」。
+-- r17 L10/L11 回读(只读,--read-only)。执行前后各跑一次:A 5 行 + B 3 行(C 看 c_preflight / c_readback),state 应由 BEFORE 变 AFTER;出现 OTHER = 线上内容与守卫不符,先别跑。末 4 行是圣诞颂歌·上海的站名与顺序:B 要求 9920021 → 9920024 → 9920022 → 9920023。
 -- 备份之前也能跑(不查备份表)。9915101 的 version_state 必须是「3/3 published NULL」;9920001 本来就有已发布配置,显示 PUBLISHED NOT NULL 是正常的。
 SELECT 'A' AS file, 9913101 AS topic_id, id AS row_id, CASE MD5(CONVERT(CAST(advanced_config_json AS CHAR) USING utf8mb4)) WHEN 'e16f53c3d3773eda08331c662ce1b569' THEN 'BEFORE' WHEN 'a7a3ba732789f3b4cfbd407279940914' THEN 'AFTER' ELSE 'OTHER' END AS state,
        IF(JSON_CONTAINS_PATH(advanced_config_json, 'one', '$.qa'), 'yes', 'no') AS new_parts, JSON_LENGTH(advanced_config_json, '$.hintLadder') AS n,
@@ -36,9 +36,6 @@ UNION ALL
 SELECT 'B', 9920001, id, CASE MD5(CONVERT(CAST(COALESCE(JSON_EXTRACT(journey_story_json, '$.corridorBeats'), CAST('[]' AS JSON)) AS CHAR) USING utf8mb4)) WHEN 'd751713988987e9331980363e24189ce' THEN 'BEFORE' WHEN 'dbaef8a0ba3ba448b4aa95ad65f5e9d0' THEN 'AFTER' ELSE 'OTHER' END, IF(JSON_CONTAINS(COALESCE(JSON_EXTRACT(journey_story_json, '$.corridorBeats'), JSON_ARRAY()), JSON_OBJECT('id', 'r17_x1')), 'yes', 'no'), COALESCE(JSON_LENGTH(journey_story_json, '$.corridorBeats'), 0),
        CONCAT(config_version, '/', published_config_version, IF(published_theme_runtime_config_json IS NULL, ' published NULL', ' PUBLISHED NOT NULL'))
 FROM cms_topic WHERE id = 9920001
-UNION ALL
-SELECT 'C', 9920001, id, CASE JSON_UNQUOTE(JSON_EXTRACT(advanced_config_json, '$.photoCheck.title')) WHEN '终点 · 恒隆广场' THEN 'BEFORE' WHEN '终点 · 兴业太古汇' THEN 'AFTER' ELSE 'OTHER' END, JSON_UNQUOTE(JSON_EXTRACT(advanced_config_json, '$.photoCheck.title')), 1, '-'
-FROM cms_member_template WHERE id = 9920043
 UNION ALL
 SELECT '站名', 9920001, n.id, n.name, CONCAT('chapter ', COALESCE(c.sort_id, 0)), n.sort_id, '-'
 FROM cms_topic_node n LEFT JOIN cms_topic_chapter c ON c.id = n.chapter_id WHERE n.topic_id = 9920001 AND n.status = 1;

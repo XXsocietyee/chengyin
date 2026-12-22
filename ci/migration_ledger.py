@@ -303,8 +303,11 @@ EXPLICIT_AUXILIARY_SQL = {
     "sql/draft_20261222_r17_l10_l11_a_finales_rollback.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261222_r17_l10_l11_b_walking_lines.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261222_r17_l10_l11_b_walking_lines_rollback.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261222_r17_l10_l11_c_preflight.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261222_r17_l10_l11_c_backup.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261222_r17_l10_l11_c_photo_title.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261222_r17_l10_l11_c_photo_title_rollback.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261222_r17_l10_l11_c_readback.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261222_r17_l10_l11_readback.sql": "AUXILIARY_NOT_EXECUTED",
     # 不要执行:按 12-04 的路线内容写,线上内容 12-19 已整体替换。
     "sql/draft_20261222_r17_l02_stopgames_reviewed.sql": "AUXILIARY_NOT_EXECUTED",
