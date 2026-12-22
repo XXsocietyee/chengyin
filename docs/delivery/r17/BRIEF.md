@@ -32,3 +32,7 @@ Implement ALL 20 items.
 
 ## Deliver
 Push both branches. Write `docs/delivery/r17/<lane>.md` on your chengyin branch: per item status, files, tests run, app changes, SQL drafts, open questions. Finish with a short Chinese summary.
+
+## Wave 2 lanes (added 2026-12-22): L17–L24
+The integrator merges feat/r17-L01 … feat/r17-L24 (not only L01–L16). Wave-2 lanes cover every P0/P1/P2 in the 9 product reports (origin/review/city-1221-c1..c9) and the 5 benchmark reports that the top-20 lanes do not already cover (local review reports are handled by local lanes, not here) — check the other lanes' scope in this file's roadmap mapping before starting, and skip anything a wave-1 lane owns:
+L01 #1 #2 · L02 #14 · L03 #3 · L04 #4 · L05 #5 · L06 #6 · L07 #7 · L08 #8 · L09 #9 #10 · L10 #11 #15 · L11 #12 #13 · L12 #16 D8 D10 · L13 #17 · L14 #18 · L15 #19 · L16 #20 + extras.
