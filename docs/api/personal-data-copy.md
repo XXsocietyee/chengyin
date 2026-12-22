@@ -1,6 +1,21 @@
 # Get a copy of my data (personal data copy)
 
 Status: draft, 2026-12-22. Behind `feature.flag.personalDataCopy` (sys_config), **off** by default.
+Depends on #472 (Apple sign-in nonce) and #473 (account-deletion proof for Apple / WeChat for iPhone).
+
+> **Contract changes in the review round (2026-12-22, for the app teams).** Routes and every existing
+> field keep their name and meaning. Added:
+>
+> 1. `/request` takes an optional `method` (`SMS`, `WECHAT`, `WECHAT_APP`, `APPLE`) and, for Apple,
+>    `identityToken` + `rawNonce`. Members who signed in only with Apple or only with WeChat for iPhone can now
+>    prove it is them. `wxcode` is also the WeChat-for-iPhone code when `method` is `WECHAT_APP`.
+> 2. `/status` answers, next to `data`, `verificationMethod` and `availableMethods` (same names and values as the
+>    account-deletion precheck in #473). Empty `availableMethods` = this member cannot prove it is them: hide the entry.
+> 3. `data` has a new `downloadableHere` (boolean). A copy can only be downloaded by the **signed-in session that
+>    gave the proof**; any other session gets `DATA_COPY_OTHER_SESSION` and should offer "request a new copy".
+> 4. New error codes: `DATA_COPY_METHOD_NOT_AVAILABLE`, `DATA_COPY_PROOF_WECHAT_APP_FAILED`, `DATA_COPY_APPLE_*`
+>    (one per Apple failure), `DATA_COPY_OTHER_SESSION`, `DATA_COPY_INTERRUPTED`.
+> 5. A download that breaks off (lost connection, server error while writing) does **not** use up a download.
 
 A signed-in member asks for a copy, proves it is really them (the same fresh proof as account
 deletion), and can then download one readable JSON file for 7 days, up to 3 times. The server
@@ -15,16 +30,31 @@ All three need the member token. While the flag is off they answer `DATA_COPY_FE
 ### `POST /api/privacy/data-copy/request`
 
 ```json
-{ "requestId": "8-64 chars [A-Za-z0-9_-], new per attempt", "smscode": "123456" }
+{ "requestId": "8-64 chars [A-Za-z0-9_-], new per attempt", "method": "SMS", "smscode": "123456" }
 ```
 
-or, for a member without a phone number, `{ "requestId": "...", "wxcode": "<fresh wx.login code>" }`.
+The proof is exactly the account-deletion proof of #473, from the same code (`MemberFreshProofService`, which the
+deletion route also calls; which methods an account has comes from `DeregistrationVerification`):
 
-The proof is exactly the account-deletion proof (shared code: `MemberFreshProofService`): a member
-with a bound phone **must** pass the SMS code (a WeChat code does not replace it); a member without a
-phone must pass a fresh WeChat sign-in. The app gets the SMS code from the same send endpoint it uses
-for account deletion. Sending the same `requestId` again returns the same request without a new
-proof (for a lost answer). At most 3 requests in 30 days.
+| `method` | when the account has it | send |
+|---|---|---|
+| `SMS` | a bound phone. **Then it is the only method**: WeChat or Apple proof never replaces the SMS code | `smscode` (same send endpoint as account deletion) |
+| `WECHAT` | no phone, a mini-program openid | `wxcode`: a fresh `wx.login` code |
+| `WECHAT_APP` | no phone, a WeChat-for-iPhone openid | `wxcode`: a fresh WeChat authorisation code from the iPhone app |
+| `APPLE` | no phone, an Apple id | `identityToken` from a fresh Sign in with Apple, and `rawNonce` from `/api/login/apple/nonce` |
+
+- `method` is optional. Without it the server uses `verificationMethod` (the first of `availableMethods`), which is
+  the old behaviour. A `method` that is not in `availableMethods` is refused with `DATA_COPY_METHOD_NOT_AVAILABLE`
+  and nothing is checked or written.
+- Apple: the token must be signed by Apple for our client id, belong to this account's Apple id, be at most
+  5 minutes old, and carry the nonce. The nonce is **always required and works once**, whatever the sign-in nonce
+  mode is (as in #472). Ask for a new nonce for every attempt.
+- WeChat codes also work once; a failed attempt needs a new code.
+- A member with no method at all gets `DATA_COPY_METHOD_NOT_AVAILABLE`.
+
+Sending the same `requestId` again returns the same request without a new proof (for a lost answer). At most
+3 requests in 30 days. Two requests that arrive at the same moment cannot both slip under that limit: the server
+locks the member's own `ums_member` row, then counts and inserts in one transaction, so they queue.
 
 Answer (`data`, same shape for `/status`):
 
@@ -34,10 +64,19 @@ Answer (`data`, same shape for `/status`):
 | `state` | `READY`, `EXPIRED` (7 days passed) or `USED_UP` (3 downloads used) |
 | `requestedAt`, `expiresAt` | times |
 | `maxDownloads`, `downloadCount`, `downloadsLeft` | download counter |
+| `downloadableHere` | `true` only in the signed-in session that gave the proof; elsewhere request a new copy |
 
 ### `POST /api/privacy/data-copy/status`
 
-No body. `data` is the latest request, or `null` if there is none.
+No body. `data` is the latest request, or `null` if there is none (unchanged). Next to `data`:
+
+```json
+{ "code": 200, "data": null, "verificationMethod": "APPLE", "availableMethods": ["APPLE"] }
+```
+
+`verificationMethod` / `availableMethods` have the same names, values and order as the account-deletion precheck
+(#473): `SMS` alone when a phone is bound, otherwise any of `WECHAT`, `WECHAT_APP`, `APPLE`; `verificationMethod`
+is `UNAVAILABLE` when the list is empty. Hide the entry when `availableMethods` is empty.
 
 ### `POST /api/privacy/data-copy/download`
 
@@ -52,8 +91,25 @@ a failure always has `code` and `errorCode` at the top level, and the file alway
 
 Checks, in this order; a refused download does not use up a download:
 the request must belong to the signed-in member (another member's `requestNo` gets the same
-`DATA_COPY_NOT_FOUND` as a made-up one), not be expired, have downloads left, and the account must not
+`DATA_COPY_NOT_FOUND` as a made-up one), be the signed-in **session** that gave the proof
+(`DATA_COPY_OTHER_SESSION`), not be expired, have downloads left, and the account must not
 be over the size limit. Then one download is taken atomically and the file is streamed.
+
+If writing the file fails (the connection drops, the database fails half way), the download is given back. If
+nothing had reached the app yet, it gets `DATA_COPY_INTERRUPTED`; otherwise the file it got is cut off and has no
+`complete` field, so the app treats it as failed and tries again. A cut-off file is never counted.
+
+**Why only the session that gave the proof.** Otherwise any signed-in session of the member, for example an old
+phone, a shared tablet or a stolen session token, could read `requestNo` from `/status` and download for 7 days
+without ever proving anything. Now a stolen session has to pass the SMS / WeChat / Apple proof itself. The
+database keeps only the SHA-256 of the session id, not the session id. The session id stays the same through
+the automatic renewal, so the 7 days hold as long as the member stays signed in (the session's own limit is also
+7 days). After signing in again or reinstalling, `downloadableHere` is `false` and the member simply requests a
+new copy (within 3 per 30 days).
+
+The file never appears in logs: it is written straight to the answer, nothing logs answer bodies, the route is
+`POST` with the `requestNo` in the body, and a broken-off download logs one line with the member id and the
+error type only (no message, no stack).
 
 ### Error codes
 
@@ -62,13 +118,27 @@ be over the size limit. Then one download is taken atomically and the file is st
 | `DATA_COPY_FEATURE_OFF` | flag off |
 | `DATA_COPY_LOGIN_REQUIRED` | no member session |
 | `DATA_COPY_REQUEST_ID_INVALID` | `requestId` missing or not 8-64 of `[A-Za-z0-9_-]` |
+| `DATA_COPY_METHOD_NOT_AVAILABLE` | `method` is not one of this member's `availableMethods`, or the member has none |
 | `DATA_COPY_PROOF_SMS_FAILED` | member has a phone and the SMS code is missing, wrong, expired or used |
-| `DATA_COPY_PROOF_WECHAT_FAILED` | member has no phone and the WeChat proof failed or is missing |
+| `DATA_COPY_PROOF_WECHAT_FAILED` | method `WECHAT`: the mini-program proof failed or is missing |
+| `DATA_COPY_PROOF_WECHAT_APP_FAILED` | method `WECHAT_APP`: the WeChat-for-iPhone proof failed or is missing |
+| `DATA_COPY_APPLE_PROOF_MISSING` | method `APPLE`, no `identityToken` |
+| `DATA_COPY_APPLE_PROOF_INVALID` | token not signed by Apple, wrong audience, expired or too long |
+| `DATA_COPY_APPLE_NONCE_MISSING` | no `rawNonce`, or the token has no nonce |
+| `DATA_COPY_APPLE_NONCE_INVALID` | `rawNonce` does not match the token |
+| `DATA_COPY_APPLE_NONCE_USED` | nonce already used or expired: get a new one |
+| `DATA_COPY_APPLE_NONCE_UNAVAILABLE`, `DATA_COPY_APPLE_NOT_CONFIGURED` | server side not available; retry later |
+| `DATA_COPY_APPLE_WRONG_ACCOUNT` | the Apple id is not the one of this account |
+| `DATA_COPY_APPLE_PROOF_EXPIRED` | the Apple sign-in is older than 5 minutes |
 | `DATA_COPY_REQUEST_LIMIT` | already 3 requests in the last 30 days |
 | `DATA_COPY_NOT_FOUND` | no such request for this member |
+| `DATA_COPY_OTHER_SESSION` | the request is this member's, but was proved in another session: request a new copy |
 | `DATA_COPY_EXPIRED` | more than 7 days after the request |
 | `DATA_COPY_DOWNLOAD_LIMIT` | all 3 downloads used |
 | `DATA_COPY_TOO_LARGE` | more than 200,000 rows; support has to help |
+| `DATA_COPY_INTERRUPTED` | writing the file failed before anything was sent; the download was given back, try again |
+
+The Apple codes are the deletion codes of #473 with `DEREGISTER_` replaced by `DATA_COPY_`, and the same messages.
 
 Rate limits: `/request` and `/download` 5 per minute per member.
 
@@ -185,9 +255,54 @@ Tables in the copy that deletion does **not** touch today: `consent_record`, `um
 `ums_member_follow`, `community_report_case`, `roam_shop_visit`, `member_visited_poi`. Whether
 deletion must also clear them is a separate legal question.
 
+## Joined accounts (#468, not built on here)
+
+Draft #468 lets support join two accounts of one person; the closed account keeps some of its rows. The copy reads
+by the signed-in member id only, so today a member whose accounts were joined would **not** get, from the closed
+account (classification from #468's `member-columns.tsv` as of 2026-12-22):
+
+| Copy section | Table | #468 | What stays on the closed account and is missing |
+|---|---|---|---|
+| `profile`, `signInMethods` | `ums_member` | closed | the closed account's own profile and which sign-in methods it had |
+| `consents` | `consent_record` | STAY | every consent the closed account gave or withdrew |
+| `messagesSent` | `im_message` | STAY | every message sent from the closed account |
+| `reportsMade` | `community_report_case` | STAY | every report made from the closed account |
+| `stamps`, `placesVisited`, `following`, `followers`, `clubs`, `points` | `roam_stamp`, `member_visited_poi`, `ums_member_follow`, `club_member`, `ums_member_points_detail` | MERGE | the duplicates (the same stamp, place, follow, club or once-only reward on both accounts) that stay behind |
+
+Rows that #468 moves (posts, comments, reviews, tickets, orders, addresses, shop visits) are complete.
+
+What the later step has to do, once #468 is merged:
+
+1. Find every account closed into the signed-in one from #468's join record (not from anything the app sends).
+2. Read each section for the surviving id **and** those closed ids, and mark each row with the account it is
+   stored on (`sourceAccount: "current" | "joined"`), so the copy is complete and the person can tell them apart.
+3. Add the closed account's profile and sign-in methods as their own section, masked like today.
+4. Count those rows in the 200,000-row limit, and extend `PersonalDataCopyMySqlIT` with a joined pair.
+5. The proof and the download stay with the surviving account; a closed account cannot sign in.
+   (Whether account deletion must also clear the closed account's rows is a separate question for #468.)
+
+## Read indexes
+
+Each section is counted (`count(*) where <member> = ?`) and paged (`where <member> = ? and id > ? order by id
+limit 500`). In the repository schema (base schema plus every migration) five of them have no index that starts
+with the member column, so both read the whole table for every copy. `migration_20261222_personal_data_copy_indexes.sql`
+adds `(member column, id)` online (`ALGORITHM=INPLACE, LOCK=NONE`), skips any that already exist (also under
+another name with the same columns), and has undo steps in its header:
+
+| Table | Section | New index | Existing indexes (none start with the member column) |
+|---|---|---|---|
+| `club_post` | `clubPosts` | `idx_club_post_author (author_member_id, id)` | `idx_club_post_club`, `idx_club_post_pinned` |
+| `club_post_comment` | `clubPostComments` | `idx_club_post_comment_member (member_id, id)` | `idx_comment_post` |
+| `ums_comment` | `reviews` | `idx_ums_comment_member (member_id, id)` | none; #458 adds `(owner_type, owner_id)`, a different index |
+| `im_message` | `messagesSent` | `idx_im_message_sender (sender_id, id)` | `idx_conv`, `idx_receiver`, `uk_im_message_client (conversation_id, sender_id, …)` |
+| `ums_member_follow` | `followers` | `idx_member_follow_target (follow_member_id, id)` | `uk_member_follow_pair (member_id, follow_member_id)`, used by `following` |
+
+Neither #451 (club and club member) nor #458 adds any of these. `PersonalDataCopyIndexMySqlIT` runs `EXPLAIN` on the
+real mapper statements before and after the migration on MySQL 8.0.45.
+
 ## Storage
 
 `member_data_copy_request` (migration `chengyinhub-admin/sql/migration_20261222_personal_data_copy.sql`,
-undo steps in its header): member, random `request_no`, the client `requestId`, requested time,
-expiry, max downloads, download count, last download time. Nothing about the content of the copy.
-Deleted on account deletion.
+undo steps in its header): member, random `request_no`, the client `requestId`, the SHA-256 of the session that
+gave the proof (`proof_session_hash`), requested time, expiry, max downloads, download count, last download time.
+Nothing about the content of the copy. Deleted on account deletion.
