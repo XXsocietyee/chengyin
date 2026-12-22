@@ -4,6 +4,7 @@ import com.chengyinhub.business.domain.NpcChatLog;
 import com.chengyinhub.business.domain.NpcChatRequest;
 import com.chengyinhub.business.mapper.NpcChatLogMapper;
 import com.chengyinhub.business.mapper.NpcChatRequestMapper;
+import com.chengyinhub.business.service.ai.AiSceneRouter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -28,6 +29,8 @@ public class NpcChatWriteService
     static final long LEASE_MILLIS = 20_000L;
     @org.springframework.beans.factory.annotation.Autowired
     private com.chengyinhub.business.mapper.NpcAsrIntentMapper asrIntents;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.chengyinhub.business.mapper.AiGenerationLogMapper aiLogs;
     private final NpcChatRequestMapper requests;
     private final NpcChatLogMapper logs;
     private final TransactionTemplate transaction;
@@ -113,7 +116,8 @@ public class NpcChatWriteService
     public NpcChatRequest finish(NpcChatRequest request, NpcChatLog entry)
     {
         return locked(request.getUserId(), () -> {
-            if (requests.finishIfLeaseOwned(request) == 1 && entry != null)
+            boolean owned = requests.finishIfLeaseOwned(request) == 1;
+            if (owned && entry != null)
             {
                 if (!request.getUserId().equals(entry.getUserId())
                         || !request.getSessionId().equals(entry.getActivityId()))
@@ -121,7 +125,12 @@ public class NpcChatWriteService
                 if (logs.insertNpcChatLog(entry) != 1) throw new IllegalStateException("NPC log persistence failed");
             }
             // Never return the worker's in-memory answer after its lease was revoked by deletion.
-            return requests.selectByUserAndRequestId(request.getUserId(), request.getRequestId());
+            NpcChatRequest current = requests.selectByUserAndRequestId(request.getUserId(), request.getRequestId());
+            // The gateway writes its ai_generation_log excerpt outside this lock, after the provider call.
+            // If deletion revoked this receipt meanwhile, that excerpt landed after the clear: clear again.
+            if (!owned && revokedByDeletion(current))
+                aiLogs.clearBriefsByMemberAndBizTypes(request.getUserId(), AiSceneRouter.CHAT_BIZ_TYPES);
+            return current;
         });
     }
 
@@ -130,10 +139,38 @@ public class NpcChatWriteService
         return deleteTransaction.execute(status -> {
             if (userId == null || requests.lockChatUser(userId) == null)
                 throw new IllegalStateException("NPC chat user persistence unavailable");
-            asrIntents.redactForUser(userId);
-            requests.redactChatRequestsByUserId(userId);
             // This count retains the existing HTTP contract: log rows only, not receipt tombstones.
-            return logs.deleteNpcChatLogsByUserId(userId);
+            int deleted = eraseChats(userId);
+            // Question/answer excerpts of the same chats; rows blocked by safety review keep their text.
+            aiLogs.clearBriefsByMemberAndBizTypes(userId, AiSceneRouter.CHAT_BIZ_TYPES);
+            return deleted;
         });
+    }
+
+    /**
+     * Account deletion ({@link AccountFootprintEraser}): same rows and order as {@link #deleteForUser}, joined to the
+     * caller's transaction (REQUIRED, no new transaction). The member row may already be gone, so a missing lock row
+     * is not an error; the eraser takes the same ums_member lock first.
+     */
+    int eraseForDeregistration(Long userId)
+    {
+        return deleteTransaction.execute(status -> {
+            requests.lockChatUser(userId);
+            return eraseChats(userId);
+        });
+    }
+
+    private int eraseChats(Long userId)
+    {
+        asrIntents.redactForUser(userId);
+        requests.redactChatRequestsByUserId(userId);
+        return logs.deleteNpcChatLogsByUserId(userId);
+    }
+
+    /** redactChatRequestsByUserId leaves a PROCESSING receipt without lease token and lease deadline. */
+    private static boolean revokedByDeletion(NpcChatRequest current)
+    {
+        return current != null && NpcChatRequest.STATUS_PROCESSING.equals(current.getStatus())
+                && current.getLeaseToken() == null && current.getLeaseUntil() == null;
     }
 }

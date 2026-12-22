@@ -103,6 +103,8 @@ class AuthorWriteReceiptServiceTest {
                 .thenAnswer(call -> jdbc.update("DELETE FROM author_write_effect"));
         var npc = new com.chengyinhub.business.service.impl.NpcChatWriteService(requests, logs, manager);
         org.springframework.test.util.ReflectionTestUtils.setField(npc, "asrIntents", asr);
+        org.springframework.test.util.ReflectionTestUtils.setField(npc, "aiLogs",
+                org.mockito.Mockito.mock(com.chengyinhub.business.mapper.AiGenerationLogMapper.class));
         effect(31);
         assertThrows(IllegalStateException.class, () -> service.execute(9L, "NPC_CHAT_DELETE", "actual-delete-6", Map.of(), () -> {
             assertEquals(1, npc.deleteForUser(9L));

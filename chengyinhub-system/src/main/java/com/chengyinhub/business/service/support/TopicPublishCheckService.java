@@ -1,6 +1,7 @@
 package com.chengyinhub.business.service.support;
 
 import com.chengyinhub.business.domain.vo.PublicationProblem;
+import com.chengyinhub.business.exception.TopicPublicationContentException;
 
 import com.chengyinhub.business.domain.CmsMemberTemplate;
 import com.chengyinhub.business.domain.CmsTopic;
@@ -104,7 +105,7 @@ public class TopicPublishCheckService {
             try {
                 topicBundleReviewService.freezeForSubmission(topic.getId(), topic.getMemberId());
             } catch (IllegalArgumentException | IllegalStateException e) {
-                issues.add(PublishCheckIssue.error(CODE_TOPIC_BUNDLE_INVALID, null, e.getMessage()));
+                issues.add(bundleIssue(e));
             }
         }
         TopicStateKeyRefService.RefCollection refs = topicStateKeyRefService.collect(topic);
@@ -249,6 +250,27 @@ public class TopicPublishCheckService {
         }
         return located;
     }
+
+    /**
+     * 整包审核拒绝 → 一条试检查问题。站点位置的国家规则带自己的 code 与 nodeId(和真实发布同一份数据);
+     * 其余整包拒绝维持原来的 TOPIC_BUNDLE_INVALID、无 nodeId,形状不变。
+     */
+    private static PublishCheckIssue bundleIssue(RuntimeException e) {
+        TopicPublicationContentException.Issues data = TopicPublicationContentException.dataOf(e);
+        if (data != null && !data.getIssues().isEmpty()) {
+            PublicationProblem problem = data.getIssues().get(0);
+            if (STOP_POSITION_CODES.contains(problem.getCode())) {
+                return PublishCheckIssue.error(problem.getCode(), problem.getNodeId(), e.getMessage())
+                        .at(problem.getField(), "stopPosition");
+            }
+        }
+        return PublishCheckIssue.error(CODE_TOPIC_BUNDLE_INVALID, null, e.getMessage());
+    }
+
+    private static final Set<String> STOP_POSITION_CODES = Set.of(
+            PublicationProblem.CODE_NODE_COUNTRY_REQUIRED,
+            PublicationProblem.CODE_NODE_POSITION_OUTSIDE_COUNTRY,
+            PublicationProblem.CODE_NODE_POSITION_INVALID);
 
     /** 只在确有问题时才去查章节表(健康主题一次都不查)。 */
     private Map<Long, String> chapterTitles(Long topicId, List<PublishCheckIssue> issues,

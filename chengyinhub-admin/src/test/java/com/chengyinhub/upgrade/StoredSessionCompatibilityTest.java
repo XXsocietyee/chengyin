@@ -48,7 +48,10 @@ class StoredSessionCompatibilityTest {
         assertEquals(Long.valueOf(1700000060000L), session.getExpireTime());
         assertEquals(Long.valueOf(1700000120000L), session.getAbsoluteExpireTime());
         assertEquals("fixture-member", session.getUsername());
+        assertNull(session.getLoginChannel());
+        session.setLoginChannel(LoginAppUser.CHANNEL_IOS_APP);
         LoginAppUser roundTrip = (LoginAppUser) serializer.deserialize(serializer.serialize(session));
+        assertEquals(LoginAppUser.CHANNEL_IOS_APP, roundTrip.getLoginChannel());
         assertEquals(session.getSessionEpoch(), roundTrip.getSessionEpoch());
         assertEquals(session.getAbsoluteExpireTime(), roundTrip.getAbsoluteExpireTime());
     }
