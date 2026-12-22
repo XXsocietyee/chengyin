@@ -92,8 +92,23 @@ test('c1-P2-9 圣诞弹窗日期由开门日与首页收起日拼出,不再手�
 });
 
 test('c1-IMPROVE-4 剩余路程:直线累加 + 全程时长按剩余站数占比', () => {
-  const { remainingText } = require('../../pages/play/utils/remaining-route.js');
+  const { remainingText } = require('../../pages/playkit/utils/remaining-route.js');
   assert.equal(remainingText([{ lat: 31.23, lng: 121.47, done: true }, { lat: 31.24, lng: 121.47 }, { lat: 31.25, lng: 121.48 }], 5400), '还剩约 60 分钟 · 2.6 公里');
   assert.equal(remainingText([{ done: true }], 3600), '');
   assert.equal(remainingText([], 3600), '');
+});
+
+test('Round-2:剩余路程算法在 pages/playkit 分包,flow-walk 用 require.async 取;三步说明的本机记号在 flow-walk', () => {
+  const fs = require('fs'); const path = require('path');
+  const fw = fs.readFileSync(path.join(__dirname, '../../pages/play/utils/flow-walk.js'), 'utf8');
+  assert.match(fw, /require\.async\('\.\.\/\.\.\/playkit\/utils\/remaining-route\.js'\)/);
+  assert.ok(!fs.existsSync(path.join(__dirname, '../../pages/play/utils/remaining-route.js')), '不再占 pages/play');
+  const kit = require('../../pages/play/utils/flow-walk.js');
+  assert.equal(kit.INTRO_STEPS_KEY, 'cy_intro_steps_seen_v1');
+  const store = {}; global.wx = { getStorageSync: (k) => store[k], setStorageSync: (k, v) => { store[k] = v; } };
+  try {
+    assert.equal(kit.introStepsUnseen(), true);
+    kit.markIntroStepsSeen();
+    assert.equal(kit.introStepsUnseen(), false);
+  } finally { delete global.wx; }
 });

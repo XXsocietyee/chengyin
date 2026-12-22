@@ -25,7 +25,7 @@ const bgTracker = require('../../utils/location/bg-tracker.js');
 let playLocationOwnerSequence = 0; // 每次实际持有使用独立key，旧页面不能释放新会话。
 const analytics = require('../../utils/analytics.js');
 const { activityShareFromEvent } = require('../../utils/activity-share.js');
-const INTRO_STEPS_KEY = 'cy_intro_steps_seen_v1'; const introStepsUnseen = () => { try { return !wx.getStorageSync(INTRO_STEPS_KEY); } catch (e) { return false; } }; const { playMenuShare } = require('./utils/play-menu-share.js'); const referral = require('../../utils/commerce/referral.js');   /* c1-P1-8 分享带 ref */
+const { playMenuShare } = require('./utils/play-menu-share.js'); const referral = require('../../utils/commerce/referral.js');   /* c1-P1-8 分享带 ref */
 const { bundledMerchantGameAudioPath, legacyMerchantGameImageUrl } = require('./utils/merchant-game-assets.js');
 const { stripOperatorNotes } = require('../../utils/rule-steps.js');
 const geo = require('../../utils/geo.js'); // 纯地理/时间工具(haversine/营业窗判定),可单测
@@ -686,7 +686,7 @@ Page({
     }
     // L01-055:首帧前的三次 setData 合成一次
     this.setData({
-      introSteps: introStepsUnseen(),   // c1-IMPROVE-2:首次开局三步说明
+      introSteps: flowWalk.introStepsUnseen(),   // c1-IMPROVE-2
       imgCtx: Object.assign(imageUrl.wxsContext(), { dpr: Math.min(2, imageUrl.wxsContext().dpr) }),   // 2026-11-21:站点/章节/剧情/完成页配图按槽位出缩略图(img.wxs fit);routes16 perf 第六轮:游玩页按 ≤2 倍出图(1080→750 宽,解码内存约减半)
       chrome: kitHeadChrome(resolveMenuChrome(win, menu), win, menu),
       activityId: options.activityId || '',
@@ -4690,7 +4690,7 @@ Page({
   },
   startStoryIntro() {
     if (!this.data.storyIntro.show || this.data.storyIntro.out) return;
-    if (this.data.introSteps) { try { wx.setStorageSync(INTRO_STEPS_KEY, 1); } catch (e) {} }   // c1-IMPROVE-2:三步说明每台手机只看一次
+    if (this.data.introSteps) flowWalk.markIntroStepsSeen();   // c1-IMPROVE-2:三步说明每台手机只看一次
     storyResume.patch(this._runSessionScope(), { intro: true });   // AUDIT-PLAY 3.8:配乐不在点「开始」时起,在开章 1.2 秒后(openChapterFull)
     // N3(2026-11-21):故事开场不问定位;到点「我已到达」/ 首站开局闸时才问(_locateThen),原 P-26 进场即问已撤
     // 玩家先看封面与故事,定位弹窗不再压在开场上
