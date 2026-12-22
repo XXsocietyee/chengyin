@@ -774,7 +774,7 @@
     "us-route-pass-proof": {
       "lineage": "backend-1222 U3: US self-play route from publish to first pass start, stacked on PR #506 (route outside China)",
       "registered_source": "d221f32a5b7348d76a1aa0338d419d6b98f83cf1",
-      "note": "UsRoutePassSaleMySqlIT (4): TopicContentGraphMySqlFixture content tables plus base_schema/migration audit, registration, club, coop and platform-pass tables; production create/place-country/publishDraftWithReview, AuditTaskServiceImpl.review (project and sale review), TopicCommercialReviewServiceImpl, TopicSaleFinalizationServiceImpl, CmsRegistrationServiceImpl via RegistrationCheckoutServiceImpl, PlatformPassService coverage/recordClaim and publicationStatus. Payment gateways, notices, media and IM are doubles. Registered source is the PR #506 head this proof is stacked on; source registration only, execution NOT_RUN here.",
+      "note": "UsRoutePassSaleMySqlIT (5): TopicContentGraphMySqlFixture content tables plus base_schema/migration audit, registration, club, coop and platform-pass tables; production create/place-country/publishDraftWithReview, AuditTaskServiceImpl.review (project and sale review), TopicCommercialReviewServiceImpl, TopicSaleFinalizationServiceImpl, CmsRegistrationServiceImpl via RegistrationCheckoutServiceImpl, PlatformPassService coverage/recordClaim and publicationStatus. Payment gateways, notices, media and IM are doubles. Registered source is the PR #506 head this proof is stacked on; source registration only, execution NOT_RUN here.",
       "classes": [
         "com.chengyinhub.business.service.impl.UsRoutePassSaleMySqlIT"
       ]
@@ -2226,14 +2226,14 @@
       "note": "f-money3 free-explore paid self-play gate on real MySQL; task-owned scratch schema dropped and read back at the end. Source registration 20261111, execution evidence is the dispatched run receipt only."
     },
     "com.chengyinhub.business.service.impl.UsRoutePassSaleMySqlIT": {
-      "tests": 4,
+      "tests": 5,
       "storage": [
         "mysql"
       ],
       "gates": {
         "CHENGYIN_MYBATIS_IT": "1"
       },
-      "note": "US route pass proof; publish-status after every step and refusal points (no own club, stop outside country). Fixture needs CHENGYIN_TEST_MYSQL_* as well."
+      "note": "US route pass proof; publish-status after every step and refusal points (no own club, stop outside country, dates). Fixture needs CHENGYIN_TEST_MYSQL_* as well."
     }
   }
 }

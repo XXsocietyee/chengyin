@@ -298,6 +298,42 @@ class UsRoutePassSaleMySqlIT {
         }
     }
 
+    /** 日期:作者必须送 startDate / endDate,saleEndAt 不得晚于结束日。两者都要到开售审核通过时才被拒。 */
+    @Test
+    void datesAreOnlyCheckedWhenTheSaleReviewIsApproved() throws Exception {
+        try (Rig r = new Rig(true)) {
+            TopicCreateDTO noDates = route(true);
+            noDates.setStartDate(null); noDates.setEndDate(null); noDates.setSaleEndAt(null);
+            // 没有结束日 ⇒ 服务端也补不出售票截止,先撞这一句
+            datesRefused(r, noDates, "club, no dates", "主题没有售票截止时间");
+
+            TopicCreateDTO late = route(true);
+            late.setSaleEndAt(day(LocalDate.now(SHANGHAI).plusDays(62)));
+            datesRefused(r, late, "club, saleEndAt after endDate", "售票截止时间不能晚于主题结束时间");
+            r.print();
+        }
+    }
+
+    private static void datesRefused(Rig r, TopicCreateDTO dto, String label, String message) {
+        long id = r.createDraft(dto);
+        r.placeCountry(id, "US");
+        r.facts.put(label + ": publish-check", codes(r.publishCheck(id)));
+        assertTrue(r.publishCheck(id).stream().noneMatch(p -> "error".equals(p.getLevel())),
+                "publish-check 不看日期: " + issues(r.publishCheck(id)));
+        r.publish(id);
+        r.approve(r.openTask(AuditTask.BIZ_TOPIC_PROJECT_REVIEW, id));
+        assertEquals(2, ((Number) r.topicRow(id).get("lifecycle")).intValue(), "立项不看日期,停在 PRICING");
+        long sale = r.openTask(AuditTask.BIZ_TOPIC_SALE_REVIEW, id);
+        Map<String, Object> before = r.topicRow(id);
+        RuntimeException refused = assertThrows(RuntimeException.class, () -> r.approve(sale));
+        r.facts.put(label + ": sale approval", refused.getClass().getSimpleName() + ": " + refused.getMessage());
+        assertEquals(message, refused.getMessage());
+        assertEquals(before, r.topicRow(id), "主题行不动");
+        assertEquals(AuditTask.STATUS_PENDING,
+                r.db.queryForObject("select status from audit_task where id=?", Integer.class, sale), "开售审核单仍待审");
+        assertFalse(r.status(id).getSale().isOnSale());
+    }
+
     private static void place(TopicCreateDTO dto, String name, String address, String lat, String lng) {
         NodeDTO node = dto.getChapters().get(1).getNodes().get(0);
         node.setName(name); node.setAddress(address); node.setLatitude(lat); node.setLongitude(lng);
