@@ -102,11 +102,12 @@ class ChapterBlockVoiceOddFlowTest {
     }
 
     @Test
-    void 负控_条件只认选项标签与伏笔应验() throws Exception {
+    void 负控_条件只认故事词汇里的写法() throws Exception {
+        // r17 #13:when 已放开为完整故事词汇(counter 比较等合法,见 StoryChoiceEchoR17Test);不认识的 op 仍拒。
         ChapterBlockDTO text = new ChapterBlockDTO();
         text.setType("text");
         text.setContent("好");
-        text.setWhen(new com.fasterxml.jackson.databind.ObjectMapper().readTree("{\"op\":\"GTE\",\"var\":\"counter.x\",\"value\":1}"));
+        text.setWhen(new com.fasterxml.jackson.databind.ObjectMapper().readTree("{\"op\":\"FOO\",\"var\":\"counter.x\",\"value\":1}"));
         assertThrows(ChapterFlowValidationException.class, () -> ChapterFlowCompiler.compileChapterFlow(
                 Collections.singletonList(chapter(text, odd(0)))));
     }

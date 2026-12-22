@@ -98,6 +98,8 @@ public class AdvancedGameConfigValidator {
     private static final Pattern STATE_TAG = Pattern.compile("^tag\\.[a-z][a-z0-9_]{0,47}$");
     /** 条件 op:六种数值比较、HAS_TAG 问 tag 在不在、NODE_COMPLETED 问节点做过没有 */
     private static final Set<String> COMPARISON_OPS = setOf("EQ", "NE", "GT", "GTE", "LT", "LTE");
+    /** r17 #13 分支选项 remember 的 NPC 名长度上限 */
+    public static final int MAX_BRANCH_REMEMBER = 12;
     /** 效果 op:SET 置位、INC 加减、ADD_TAG 挂 tag */
     private static final Set<String> EFFECT_OPS = setOf("SET", "INC", "ADD_TAG");
     /** 判定难度只有三档。禁止任意 DC 数字 —— 数字 DC 会把平衡问题摊给每个商家,三档才是产品能调的 */
@@ -831,6 +833,8 @@ public class AdvancedGameConfigValidator {
                 validateEffects(option.get("effects"),
                         "分支步骤 " + entry.getKey() + " 选项 " + optionId + " 的 effects");
                 validateOptionTrust(option.get("trust"), "分支步骤 " + entry.getKey() + " 选项 " + optionId);
+                // r17 #13:「{NPC}会记住这件事」里的 NPC 名,可选,最多 12 字
+                optionalText(option, "remember", MAX_BRANCH_REMEMBER, "分支选项「会记住」的角色名最多 " + MAX_BRANCH_REMEMBER + " 个字");
                 targets.add(target);
             }
             edges.put(entry.getKey(), targets);

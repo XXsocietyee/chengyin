@@ -137,7 +137,7 @@ public class PlayHistoryQueryApplication {
             if (pathCompleted) {
                 // The saved path ended this chapter; the ordinary player projection still stops at any unearned node.
                 List<Object> frozenBlocks = json.convertValue(readableBlocks, new com.fasterxml.jackson.core.type.TypeReference<List<Object>>() {});
-                readableBlocks = json.valueToTree(ChapterBlockReadSupport.projectForPlayer(frozenBlocks, nodes.keySet(), state.getTags()));
+                readableBlocks = json.valueToTree(ChapterBlockReadSupport.projectForPlayer(frozenBlocks, nodes.keySet(), state));
             }
             List<Map<String, Object>> blocks = historyBlocks(readableBlocks, state, nodes.keySet(), pathCompleted);
             if (blocks == null) continue;

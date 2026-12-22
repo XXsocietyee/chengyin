@@ -49,7 +49,7 @@ class DeductionFinaleR17Test {
         assertEquals(2, view.path("slots").size());
         assertEquals("怎么做到的", view.path("slots").get(0).path("label").asText());
         assertFalse(view.toString().contains("correct"), "追加槽答案不出服务端");
-        assertEquals(2, view.path("closeHint").path("within").asInt());
+        assertFalse(view.has("closeHint"), "配置不下发;运行视图只给判定后的整数");
     }
 
     @Test void slotShapeIsGated() throws Exception {
@@ -149,7 +149,10 @@ class DeductionFinaleR17Test {
 
     @Test void validatorGatesCloseHintShape() throws Exception {
         AdvancedGameConfigValidator validator = new AdvancedGameConfigValidator();
-        assertThrows(IllegalArgumentException.class, () -> validator.validateAndNormalize(json.writeValueAsString(read(
-                "{\"sort\":{\"enabled\":true,\"prompt\":\"排\",\"closeHint\":{\"within\":0},\"items\":[{\"id\":\"a\",\"label\":\"A\"},{\"id\":\"b\",\"label\":\"B\"},{\"id\":\"c\",\"label\":\"C\"}],\"answerOrder\":[\"a\",\"b\",\"c\"]}}"))));
+        String sort = "{\"schemaVersion\":1,\"sort\":{\"enabled\":true,\"prompt\":\"排\",\"closeHint\":{\"within\":%d},\"items\":[{\"id\":\"a\",\"label\":\"A\"},{\"id\":\"b\",\"label\":\"B\"},{\"id\":\"c\",\"label\":\"C\"}],\"answerOrder\":[\"a\",\"b\",\"c\"]}}";
+        validator.validateAndNormalize(String.format(sort, 2));
+        IllegalArgumentException bad = assertThrows(IllegalArgumentException.class,
+                () -> validator.validateAndNormalize(String.format(sort, 0)));
+        assertTrue(bad.getMessage().contains("within"), bad.getMessage());
     }
 }

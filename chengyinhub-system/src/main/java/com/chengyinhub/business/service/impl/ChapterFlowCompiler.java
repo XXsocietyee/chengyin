@@ -95,10 +95,29 @@ final class ChapterFlowCompiler
     {
         com.fasterxml.jackson.databind.JsonNode when = block.getWhen();
         if (when == null || when.isNull()) return;
-        if (!when.isObject() || !"HAS_TAG".equals(when.path("op").asText())
-                || !WHEN_TAG.matcher(when.path("value").asText("")).matches())
+        validateStoryWhen(when, chapterNumber, "条件");
+    }
+
+    /**
+     * r17 #13:条件块的 when / cond 放开为完整故事词汇(隔章回收、Disco 式条件插话)。
+     * 旧的单条 HAS_TAG 写法仍原样通过;其余写法交给结局条件同一个校验器。
+     */
+    private static void validateStoryWhen(com.fasterxml.jackson.databind.JsonNode when, int chapterNumber, String label)
+    {
+        if (!when.isObject()) throw invalid(chapterNumber, label + "必须是一个条件对象");
+        if ("HAS_TAG".equals(when.path("op").asText()))
         {
-            throw invalid(chapterNumber, "条件只能是「选过某个选项」或「某个伏笔应验了」");
+            if (!WHEN_TAG.matcher(when.path("value").asText("")).matches())
+                throw invalid(chapterNumber, label + "里的标签只能是选项标签或伏笔应验");
+            return;
+        }
+        try
+        {
+            com.chengyinhub.business.service.support.JourneyStoryValidator.validateChapterCondition(when, label);
+        }
+        catch (IllegalArgumentException unsupported)
+        {
+            throw invalid(chapterNumber, unsupported.getMessage());
         }
     }
 
@@ -322,9 +341,7 @@ final class ChapterFlowCompiler
                             block.getAudioUrl() == null ? "" : block.getAudioUrl().trim(), true))
                         throw invalid(chapterNumber, "台词配音只能是 https 地址或已上传的素材");
                     com.fasterxml.jackson.databind.JsonNode cond = block.getCond();
-                    if (cond != null && !cond.isNull() && (!cond.isObject() || !"HAS_TAG".equals(cond.path("op").asText())
-                            || !WHEN_TAG.matcher(cond.path("value").asText("")).matches()))
-                        throw invalid(chapterNumber, "台词条件只能是「选过某个选项」或「某个伏笔应验了」");
+                    if (cond != null && !cond.isNull()) validateStoryWhen(cond, chapterNumber, "台词条件");
                 }
                 else if (TYPE_CAP.equals(block.getType()))
                 {

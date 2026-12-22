@@ -361,9 +361,7 @@ public final class AccusationTemplateSupport {
                 }
             }
         }
-        if (CloseHintSupport.within(accusation.get("closeHint")) > 0) {
-            view.putObject("closeHint").put("within", CloseHintSupport.within(accusation.get("closeHint")));
-        }
+        // closeHint 配置不下发:运行视图里的 closeHint 是判定后写的「≤N 处错」(整数),与其它玩法同名同义。
         return view;
     }
 

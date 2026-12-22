@@ -130,6 +130,40 @@ public final class ChapterBlockReadSupport
      */
     public static List<Object> projectForPlayer(List<Object> blocks, Set<Long> completedNodeIds, Set<String> tags)
     {
+        // 只有标签可用时:单条 HAS_TAG 照旧判,r17 放开的其余条件写法一律不下发(宁可少一句,不提前剧透)。
+        return projectForPlayer(blocks, completedNodeIds, condition -> {
+            if (!"HAS_TAG".equals(String.valueOf(condition.get("op")))) return false;
+            Object tag = condition.get("value");
+            return tags != null && tag != null && tags.contains(String.valueOf(tag));
+        });
+    }
+
+    /**
+     * r17 #13:按玩家本局完整状态判条件块(隔章回收):when / cond 可以是完整故事词汇,
+     * 由路线图同一个条件引擎求值。判不了(配置坏 / 状态缺)= 不下发。
+     */
+    public static List<Object> projectForPlayer(List<Object> blocks, Set<Long> completedNodeIds,
+            com.chengyinhub.business.service.support.TopicRouteEngine.State state)
+    {
+        if (state == null) return projectForPlayer(blocks, completedNodeIds, java.util.Collections.<String>emptySet());
+        com.chengyinhub.business.service.support.TopicRouteEngine engine = new com.chengyinhub.business.service.support.TopicRouteEngine();
+        return projectForPlayer(blocks, completedNodeIds, condition -> {
+            try
+            {
+                return engine.conditionsPass(CONDITION_JSON.createArrayNode().add(CONDITION_JSON.valueToTree(condition)), state);
+            }
+            catch (RuntimeException unusable)
+            {
+                return false;
+            }
+        });
+    }
+
+    private static final com.fasterxml.jackson.databind.ObjectMapper CONDITION_JSON = new com.fasterxml.jackson.databind.ObjectMapper();
+
+    private static List<Object> projectForPlayer(List<Object> blocks, Set<Long> completedNodeIds,
+            java.util.function.Predicate<Map<?, ?>> passes)
+    {
         List<Object> projected = new ArrayList<>();
         if (blocks == null)
         {
@@ -139,14 +173,12 @@ public final class ChapterBlockReadSupport
         {
             if (item instanceof Map && ((Map<?, ?>) item).get("beat") == null && ((Map<?, ?>) item).get("when") instanceof Map)
             {
-                Object tag = ((Map<?, ?>) ((Map<?, ?>) item).get("when")).get("value");
-                if (tags == null || tag == null || !tags.contains(String.valueOf(tag))) continue;
+                if (!passes.test((Map<?, ?>) ((Map<?, ?>) item).get("when"))) continue;
             }
             // 台词块(type=line)的条件叫 cond,口径同 when。
             if (item instanceof Map && "line".equals(((Map<?, ?>) item).get(KEY_TYPE)) && ((Map<?, ?>) item).get("cond") instanceof Map)
             {
-                Object tag = ((Map<?, ?>) ((Map<?, ?>) item).get("cond")).get("value");
-                if (tags == null || tag == null || !tags.contains(String.valueOf(tag))) continue;
+                if (!passes.test((Map<?, ?>) ((Map<?, ?>) item).get("cond"))) continue;
             }
             projected.add(item);
             if (!(item instanceof Map))

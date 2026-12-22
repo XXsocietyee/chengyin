@@ -1895,6 +1895,9 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         String next = option.path("nextStepId").asText();
         branch.put("currentStepId", next);
         branch.withArray("visitedStepIds").add(next);
+        // r17 #13 选择可见化:作者在选项上写的 remember(NPC 名)判完落进本局,客户端显示「{NPC}会记住这件事」。
+        String remember = option.path("remember").asText("").trim();
+        if (remember.isEmpty()) branch.remove("lastRemember"); else branch.put("lastRemember", remember);
         session.setScore(value(session.getScore()) + option.path("score").asInt(0));
         // R14:分支结果由步骤 + 选项定位,序号由旅程运行时按选项位置算(1 起)。
         return new ChoiceRef(current, optionId);
@@ -4286,6 +4289,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         value.put("currentStepId", currentId);
         if(state.has("ended"))value.put("ended",state.path("ended").asBoolean());
         if(state.has("writable"))value.put("writable",state.path("writable").asBoolean());
+        // r17 #13:上一次选择的「{NPC}会记住这件事」;选项本身的 remember 不提前下发(选之前不剧透谁在意)。
+        if (!state.path("lastRemember").asText("").isEmpty()) value.put("remember", state.path("lastRemember").asText());
         if (current != null) {
             Map<String, Object> step = new LinkedHashMap<>();
             step.put("id", current.path("id").asText());

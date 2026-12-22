@@ -241,8 +241,7 @@ public class PlayJourneyStoryServiceImpl implements IPlayJourneyStoryService {
                     for (String field : new String[]{"name", "atmospherePreset", "audioUrl", "videoUrl", "videoPosterUrl"})
                         out.put(field, chapter.path(field).isNull() ? null : chapter.path(field).asText(null));
                     out.put("blocks", com.chengyinhub.business.util.ChapterBlockReadSupport.projectForPlayer(
-                            blocks, new java.util.HashSet<Long>(state.getCompletedNodeIds()),
-                            new java.util.HashSet<String>(state.getTags())));
+                            blocks, new java.util.HashSet<Long>(state.getCompletedNodeIds()), state));
                     return out;
                 }
             } catch (Exception unreadable) {
@@ -263,7 +262,7 @@ public class PlayJourneyStoryServiceImpl implements IPlayJourneyStoryService {
         if (chapter == null || !topicId.equals(chapter.getTopicId())) return null;
         List<Object> blocks = com.chengyinhub.business.util.ChapterBlockReadSupport.projectForPlayer(
                 com.chengyinhub.business.util.ChapterBlockReadSupport.resolve(chapter, java.util.Collections.<com.chengyinhub.business.domain.CmsTopicNode>emptyList()),
-                new java.util.HashSet<Long>(state.getCompletedNodeIds()), new java.util.HashSet<String>(state.getTags()));
+                new java.util.HashSet<Long>(state.getCompletedNodeIds()), state);
         Map<String, Object> out = new LinkedHashMap<String, Object>();
         out.put("id", chapter.getId());
         out.put("name", chapter.getName());
