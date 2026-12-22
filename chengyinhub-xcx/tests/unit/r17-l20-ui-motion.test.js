@@ -37,7 +37,8 @@ test('P2-1:每档配色的小字强调色(--lk-a-text,回落 --lk-a)对底与卡
       assert.equal(rule(sel).includes(`--lk-a-text:${t};`), t !== p.a, `${sel}:只在强调色不够时写 --lk-a-text`);
     }
   }
-  assert.equal(gen.all().filter((p) => gen.aText(p) !== p.a).length, 3, '评审表里正好 3 档(牛皮纸 / 雾 / 白天)');
+  // 合入 z25(sky-b 复审已把牛皮纸 / 雾 / 白天的 --look-a 本身压到 ≥4.5)后,生成器不再需要写任何 --lk-a-text;回落链保留
+  assert.equal(gen.all().filter((p) => gen.aText(p) !== p.a).length, 0, 'z25 之后强调色本身都已达标');
 });
 
 test('P2-1:23rpx 小字的强调色都读 --lk-a-text', () => {
@@ -78,7 +79,13 @@ test('P2-2:压图小标 / 署名 / 北针 / 商家标签不小于 --cy-type-capt
   assert.match(read('pages/play/play-topbar.wxss'), /font-size:var\(--cy-type-caption\); font-weight:700; line-height:30rpx;/);
   const bag = read('pages/playkit/components/proto-bag/index.wxss');
   assert.match(bag, /\.pst__b \{[^}]*font-size: var\(--cy-type-micro\)/, '邮票名不小于 micro(20rpx)');
-  assert.match(bag, /\.pst__ft \{ display: none;/, '5.5pt 的城市 / 编号是装饰,不再画');
+  // round-2:城市 / 编号行不能隐藏(复核意见 3),改成 micro 字号照常显示
+  const ft = (/\.pst__ft \{[^}]*\}/.exec(bag) || [''])[0];
+  assert.match(ft, /display: flex;/, '邮票城市 / 编号行照常显示');
+  assert.doesNotMatch(ft, /display: none/);
+  assert.match(ft, /font-size: var\(--cy-type-micro\)/, '城市 / 编号行不小于 micro(20rpx)');
+  assert.doesNotMatch(bag, /\.pst__ft[^{]*\{[^}]*font-size: (1[0-9]|[0-9])rpx/, '不再有 11rpx 的城市 / 编号字');
+  assert.match(read('pages/playkit/components/proto-bag/index.wxml'), /<view class="pst__ft"><text>\{\{item\.city\}\}<\/text><text>\{\{item\.no\}\}<\/text><\/view>/);
 });
 
 /* ---------- P2-3:撕口只动 transform;地环有限圈 ---------- */
@@ -187,6 +194,32 @@ test('P1-4:出发前开关只改本页,点「开始」才写进同一个键', (t
   assert.equal(st.m.play_reduced_motion, true);
   const wxml = read('pages/play/index.wxml');
   assert.match(wxml, /class="st-intro__rm" wx:if="\{\{storyIntro\.rmAsk\}\}"/);
+  // round-2(复核意见 4):开关不在按钮组里,按钮组与 z25 一致 —— 开关出现不会把「开始」/「先听…」顶上去
+  const acts = (/<view class="st-intro__acts">[\s\S]*?<proto-pop/.exec(wxml) || [''])[0];
+  assert.ok(acts.length > 0);
+  assert.doesNotMatch(acts, /st-intro__rm|toggleBriefMotion/, '按钮组里没有开关行');
+  assert.match(acts, /^<view class="st-intro__acts"><view class="st-intro__go" bindtap="startStoryIntro"/);
+  const body = (/<view class="st-intro__body">[\s\S]*?\n  <\/view>/.exec(wxml) || [''])[0];
+  assert.match(body, /class="st-intro__rm"/, '开关在正文块末尾');
   assert.match(wxml, /catchtap="toggleBriefMotion" aria-role="switch"/);
   assert.match(read('pages/play/index.js'), /if \(this\._rmAskCommit\) this\._rmAskCommit\(\);/);
+});
+
+test('P1-4 round-2:试玩 / 演示里点「开始」不写动效偏好(复核意见 2)', (t) => {
+  const prev = global.wx;
+  t.after(() => { global.wx = prev; });
+  for (const flag of ['isPreview', 'isMock']) {
+    const st = store({});
+    global.wx = st;
+    fresh('utils/motion-preference.js');
+    const api = fresh('pages/play/utils/motion-ask.js').methods();
+    const page = { data: { [flag]: true, reducedMotion: false, storyIntro: { rmAsk: { on: false } } }, setData(d) {
+      for (const [k, v] of Object.entries(d)) { if (k === 'storyIntro.rmAsk.on') this.data.storyIntro.rmAsk.on = v; else this.data[k] = v; }
+    } };
+    api.toggleBriefMotion.call(page);
+    assert.equal(page.data.reducedMotion, true, flag + ':本局照样按开关播');
+    api._rmAskCommit.call(page);
+    assert.equal(st.m.play_reduced_motion, undefined, flag + ':不落存储,真开局时还会问');
+    assert.equal(st.m.roam_reduced_motion, undefined);
+  }
 });

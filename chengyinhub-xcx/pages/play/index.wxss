@@ -2469,7 +2469,7 @@ page { background: var(--cy-color-bg-page); }
 .play--reduced-motion .lbx, .play--reduced-motion .lbx__cap, .play--reduced-motion .lbx__x { transition: none; }
 /* parity2 2026-12-07 出发前(原型 showBrief;底稿 scripts/_proto2wxml.js 导出的 .brief__c / .tophd / .brief__acts) */
 .dsw:not(.cy-pressed){ transition:var(--cy-tr-release); } /* r17-L20:工具面板与出发前两颗开关松手回弹 */
-.st-intro__rm{ display:flex; align-items:center; min-height:88rpx; color:var(--lk-ink, #F2F2F0); } /* ds-ok r17-L20 P1-4 出发前问一次减少动态效果(88rpx 触控高) */
+.st-intro__rm{ display:flex; align-items:center; justify-content:space-between; margin-top:23rpx; min-height:88rpx; color:var(--lk-ink, #F2F2F0); } /* ds-ok r17-L20 P1-4 出发前问一次减少动态效果(88rpx 触控高) */
 .st-intro__acts{ position:relative; display:flex; flex-direction:column; gap:15rpx; } /* ds-ok 原型定值 */
 .st-intro--brief .st-intro__acts{ position:absolute; left:46.2rpx; right:46.2rpx; bottom:76.9rpx; gap:15.4rpx; } /* ds-ok 原型定值 */
 .st-intro--brief .st-intro__go, .st-intro--brief .st-intro__ghost{ height:96.2rpx; border-radius:48.1rpx; } /* ds-ok 原型定值 */

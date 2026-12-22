@@ -24,10 +24,11 @@ function methods() {
       const a = this.data.storyIntro.rmAsk;
       if (a) this.setData({ 'storyIntro.rmAsk.on': !a.on, reducedMotion: !a.on });
     },
-    /** startStoryIntro 调:落存储(本局 reducedMotion 已由开关同步;写失败就下次再问) */
+    /** startStoryIntro 调:落存储(本局 reducedMotion 已由开关同步;写失败就下次再问)。
+     *  r17-L20 round-2:试玩 / 演示(isPreview 创作器预览、isMock 演示)只管本局,不写偏好 —— 真开局时照样问 */
     _rmAskCommit() {
       const a = this.data.storyIntro.rmAsk;
-      if (a) MP.writeReducedMotion(null, !!a.on);
+      if (a && !this.data.isPreview && !this.data.isMock) MP.writeReducedMotion(null, !!a.on);
     },
   };
   return api;
