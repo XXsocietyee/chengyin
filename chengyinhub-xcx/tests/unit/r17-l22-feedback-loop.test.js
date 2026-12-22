@@ -97,7 +97,7 @@ test('满意度:分值 1–3、按局号幂等、不带站;组件选「不太好
   assert.equal(M.surveyEvent({ topicId: '42' }, 4), null)
   assert.equal(M.surveyEvent({ topicId: '' }, 2), null)
   const js = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/play-report/index.js'), 'utf8')
-  assert.match(js, /if \(score === 1\) this\.triggerEvent\('report'\)/)
+  assert.match(js, /if \(score === 1\) this\.triggerEvent\('report', \{ surface: 'survey' \}\)/)
   const p = page(); p.openPlayReport({ currentTarget: { dataset: { s: 'survey' } } })
   assert.deepEqual(p.data.rpt, { show: true, surface: 'survey', nodeId: '7', chapterId: '5' })
 })
@@ -144,4 +144,43 @@ test('入口都接上了:工具菜单一行、章末 / 结局小旗、离开确�
   assert.match(js, /\/api\/play\/feedback\/submit/)
   assert.match(js, /\/api\/support\/ticket/)
   assert.match(js, /url: '\/subpackageMember\/complaint\/index', success/)
+})
+
+// ── r17-L22 自检(2026-12-22)补的回归 ──
+
+test('自检 8:提交失败后原样重试沿用 requestId(幂等),改了分类或那句话换新号(不撞服务端 409)', () => {
+  const stuck = M.CHOICES[0], place = M.CHOICES[1]
+  assert.equal(M.attemptKey(stuck, ' 点了没反应 '), M.attemptKey(stuck, '点了没反应'))
+  assert.notEqual(M.attemptKey(stuck, '点了没反应'), M.attemptKey(stuck, '点了没反应，换了一句'))
+  assert.notEqual(M.attemptKey(stuck, ''), M.attemptKey(place, ''))
+  // 组件里按内容键换号:同键不换,换键才换
+  const js = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/play-report/index.js'), 'utf8')
+  assert.match(js, /if \(this\._ridKey !== key\) \{ this\._rid = M\.requestId\(\); this\._ridKey = key; \}/)
+  // 失败时只解开 busy,不留下「不能再提交」的状态
+  assert.match(js, /const end = \(ok, msg\) => \{ this\.setData\(\{ busy: false, done: ok \}\)/)
+})
+
+test('自检 6:半屏不套 cy-sheet,根节点 fixed + 字面 z-index 高于圣诞收尾,里层不再有 fixed(Skyline)', () => {
+  const dir = path.join(ROOT, 'pages/playkit/components/play-report')
+  const wxml = fs.readFileSync(path.join(dir, 'index.wxml'), 'utf8')
+  const wxss = fs.readFileSync(path.join(dir, 'index.wxss'), 'utf8')
+  const json = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'))
+  const js = fs.readFileSync(path.join(dir, 'index.js'), 'utf8')
+  assert.match(js, /virtualHost: true/, '根节点要直接挂在页面根下,字面 z-index 才和故事层是兄弟')
+  assert.equal(json.usingComponents['cy-sheet'], undefined)
+  assert.doesNotMatch(wxml, /<cy-sheet|root-portal|style="--cy-z-/)
+  const rpw = /\.rpw \{([^}]*)\}/.exec(wxss)[1]
+  assert.match(rpw, /position: fixed/)
+  const z = Number(/z-index: (\d+)/.exec(rpw)[1])
+  const xf = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/xmas-finale/index.wxss'), 'utf8')
+  assert.ok(z > Number(/\.xf \{[^}]*z-index: (\d+)/.exec(xf)[1]), '要盖住圣诞收尾')
+  assert.ok(z < 990, '低于分档天花板')
+  const fixedCount = (wxss.match(/position: fixed/g) || []).length
+  assert.equal(fixedCount, 1, '只有外壳一个 fixed,里层 absolute')
+  assert.doesNotMatch(wxss, /\b(min|max)\(/)
+})
+
+test('自检:满意度「不太好」经事件 detail 带入口码(virtualHost 宿主 data-* 拿不到时也归到 survey)', () => {
+  const p = page(); p.openPlayReport({ currentTarget: { dataset: {} }, detail: { surface: 'survey' } })
+  assert.equal(p.data.rpt.surface, 'survey')
 })

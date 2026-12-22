@@ -1,5 +1,6 @@
 'use strict';
 /* r17-L22「遇到问题」半屏(Duolingo Report a problem):选一类 → 可选一句话 → 提交。
+ * 半屏外壳不套 cy-sheet(见 index.wxml 注释:Skyline 层级)。
  * 提交 = stage_issue_report 埋点(按站 / 章归因)+ 有局号时写 /api/play/feedback/submit(服务端校验原局归属、内容安全、幂等)。
  * 「联系客服」= 原生 button open-type="contact"(带当前路线的消息卡片)+ 同时落一张 consult 工单(/api/support/ticket);
  * 「投诉」走原来的投诉页(会冻结主题结算,所以不和「卡住了」混在一起)。 */
@@ -20,10 +21,11 @@ Component({
   },
   data: { survey: M.SURVEY, score: 0, choices: M.CHOICES, picked: -1, note: '', done: false, busy: false, card: M.contactCard({}) },
   observers: {
-    show(v) { if (v) { this._ticketed = false; this._rid = M.requestId(); this.setData({ picked: -1, note: '', done: false, busy: false, card: M.contactCard(this._ctx()) }); } },
+    show(v) { if (v) { this._ticketed = false; this._rid = ''; this._ridKey = ''; this.setData({ picked: -1, note: '', done: false, busy: false, card: M.contactCard(this._ctx()) }); } },
   },
   methods: {
     _ctx() { const d = this.data; return { topicId: d.topicId, runId: d.runId, nodeId: d.nodeId, chapterId: d.chapterId, surface: d.surface }; },
+    noop() {},
     onPick(e) { this.setData({ picked: Number(e.currentTarget.dataset.i) }); },
     onNote(e) { this.setData({ note: e.detail.value }); },
     onClose() { this.triggerEvent('close'); },
@@ -33,13 +35,16 @@ Component({
       if (this.data.score || !ev) return;
       analytics.track('route_survey', ev);
       this.setData({ score });
-      if (score === 1) this.triggerEvent('report');
+      if (score === 1) this.triggerEvent('report', { surface: 'survey' });
     },
     onSubmit() {
       const choice = M.CHOICES[this.data.picked];
       if (!choice || this.data.busy) return;
       const ctx = this._ctx(), ev = M.issueEvent(ctx, choice);
       if (ev) analytics.track('stage_issue_report', ev);
+      // 同一内容重试沿用原 requestId(断网重发幂等);改了分类或那句话就换新号,免得服务端按「同号不同内容」回 409
+      const key = M.attemptKey(choice, this.data.note);
+      if (this._ridKey !== key) { this._rid = M.requestId(); this._ridKey = key; }
       const body = M.feedbackBody(ctx, choice, this.data.note, this._rid);
       if (!body) { this.setData({ done: true }); return; }
       this.setData({ busy: true });

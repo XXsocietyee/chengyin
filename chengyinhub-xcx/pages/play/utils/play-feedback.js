@@ -60,7 +60,7 @@ function methods() {
     openPlayReport(e) {
       if (this._fbOff()) return;
       const c = this._fbCtx();
-      const surface = String((e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.s) || (typeof e === 'string' ? e : 'menu')).slice(0, 16);
+      const surface = String((e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.s) || (e && e.detail && e.detail.surface) || (typeof e === 'string' ? e : 'menu')).slice(0, 16);   // 组件事件(virtualHost 宿主上的 data-* 不保证带到)从 detail.surface 取
       const patch = { rpt: { show: true, surface, nodeId: surface === 'finale' ? '' : c.nodeId, chapterId: c.chapterId } };
       if (this.data.sessionToolsOpen) patch.sessionToolsOpen = false;
       this.setData(patch);

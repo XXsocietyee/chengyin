@@ -2,18 +2,22 @@
   <text class="rps__q">{{score ? (score === 1 ? '抱歉，说说哪里不好' : '谢谢') : '这条线走得怎么样？'}}</text>
   <view class="rps__opts" wx:if="{{!score}}"><text wx:for="{{survey}}" wx:key="v" class="rps__o" data-v="{{item.v}}" bindtap="onScore" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</text></view>
 </view>
-<view wx:else style="--cy-z-sheet: 960"><!-- 结局(圣诞收尾 z 900)上也要能打开;仍在分档天花板 990 之下 -->
-<cy-sheet show="{{show}}" title="{{done ? '收到了，谢谢' : '遇到问题'}}" footer="{{true}}" bind:close="onClose" bind:requestclose="onClose">
-  <view class="rp" wx:if="{{!done}}" role="radiogroup" aria-label="遇到了什么问题">
-    <view wx:for="{{choices}}" wx:key="code" class="rp__row {{picked === index ? 'is-on' : ''}}" data-i="{{index}}" bindtap="onPick" aria-role="radio" aria-checked="{{picked === index}}" aria-label="{{item.label}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
-    <textarea class="rp__note" value="{{note}}" maxlength="300" placeholder="说说发生了什么（可选）" bindinput="onNote" auto-height disable-default-padding aria-label="补充说明" />
-  </view>
-  <view slot="footer" class="rp__ft">
-    <cy-btn wx:if="{{!done}}" variant="primary" disabled="{{picked < 0 || busy}}" loading="{{busy}}" bindtap="onSubmit">提交</cy-btn>
-    <view class="rp__more">
-      <button class="rp__lnk" open-type="contact" show-message-card="{{true}}" send-message-title="{{card.title}}" send-message-path="{{card.path}}" bindtap="onContact" hover-class="cy-pressed">联系客服</button>
-      <text class="rp__lnk" bindtap="onComplain" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">投诉</text>
+<!-- 不套 cy-sheet:Skyline 下 z-index 写 var(--cy-z-*) 不生效、fixed 嵌 fixed 不上屏(pages/play/index.wxss .play--sky 段实测记录)。
+     本组件 virtualHost,根节点就是页面根的直接子节点:根 fixed 铺满 + 字面 z-index 960(高于圣诞收尾 .xf 900、结局 .cf-host--fin 320),里层只用 absolute -->
+<view wx:elif="{{show}}" class="rpw" catchtouchmove="noop">
+  <view class="rpw__mask" bindtap="onClose" aria-role="button" aria-label="关闭当前面板" hover-class="cy-pressed" hover-stay-time="80"></view>
+  <view class="rpw__panel" role="dialog" aria-label="遇到问题">
+    <view class="rpw__hd"><text class="rpw__t">{{done ? '收到了，谢谢' : '遇到问题'}}</text><view class="rpw__x" bindtap="onClose" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="40" /></view></view>
+    <view class="rp" wx:if="{{!done}}" role="radiogroup" aria-label="遇到了什么问题">
+      <view wx:for="{{choices}}" wx:key="code" class="rp__row {{picked === index ? 'is-on' : ''}}" data-i="{{index}}" bindtap="onPick" aria-role="radio" aria-checked="{{picked === index}}" aria-label="{{item.label}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
+      <textarea class="rp__note" value="{{note}}" maxlength="300" placeholder="说说发生了什么（可选）" bindinput="onNote" auto-height disable-default-padding aria-label="补充说明" />
+    </view>
+    <view class="rp__ft">
+      <cy-btn wx:if="{{!done}}" variant="primary" disabled="{{picked < 0 || busy}}" loading="{{busy}}" bindtap="onSubmit">提交</cy-btn>
+      <view class="rp__more">
+        <button class="rp__lnk" open-type="contact" show-message-card="{{true}}" send-message-title="{{card.title}}" send-message-path="{{card.path}}" bindtap="onContact" hover-class="cy-pressed">联系客服</button>
+        <text class="rp__lnk" bindtap="onComplain" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">投诉</text>
+      </view>
     </view>
   </view>
-</cy-sheet>
 </view>

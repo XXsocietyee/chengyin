@@ -1,10 +1,20 @@
 /* r17-L22 遇到问题:行样式照 cy-option-sheet(行高 56、发丝线、读 sheet 的 role-* 档,明暗由外层决定) */
+/* 半屏外壳:根 fixed + 字面 z-index(Skyline 不认 var 写的 z-index),里层全 absolute(Skyline fixed 嵌 fixed 不画) */
+.rpw { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 960; } /* ds-ok 高于圣诞收尾 900、低于分档天花板 990 */
+.rpw__mask { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--cy-color-overlay); }
+.rpw__panel { position: absolute; left: var(--cy-space-3); right: var(--cy-space-3); bottom: calc(env(safe-area-inset-bottom) + var(--cy-space-3)); box-sizing: border-box; padding: var(--cy-space-4); border-radius: var(--cy-comp-sheet-radius); background: var(--cy-comp-sheet-role-glass); box-shadow: var(--cy-comp-sheet-role-lift);
+  /* 与 cy-sheet .sh__panel 同一组 role 档重映射(玩家页深玻璃):行文字、输入框、主按钮 */
+  --cy-color-text-primary: var(--cy-comp-sheet-role-text); --cy-color-input-text: var(--cy-comp-sheet-role-text); --cy-color-text-secondary: var(--cy-comp-sheet-role-text-secondary);
+  --cy-color-action-primary-bg: var(--cy-comp-sheet-role-btn-bg); --cy-color-action-primary-fg: var(--cy-comp-sheet-role-btn-fg); --cy-btn-solid-bg: var(--cy-comp-sheet-role-btn-bg); --cy-btn-solid-fg: var(--cy-comp-sheet-role-btn-fg); }
+.rpw__hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--cy-space-2); }
+.rpw__t { font-size: var(--cy-comp-sheet-title-size); font-weight: 700; color: var(--cy-color-text-primary); }
+.rpw__x { width: 64rpx; height: 64rpx; display: flex; align-items: center; justify-content: center; color: var(--cy-color-text-secondary); }
 .rp { display: block; }
-.rp__row:not(.cy-pressed), .rp__lnk:not(.cy-pressed), .rps__o:not(.cy-pressed) { transition: var(--cy-tr-release); }
+.rp__row:not(.cy-pressed), .rp__lnk:not(.cy-pressed), .rps__o:not(.cy-pressed), .rpw__x:not(.cy-pressed), .rpw__mask:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .rp__row { display: flex; align-items: center; min-height: 112rpx; box-sizing: border-box; border-bottom: 1rpx solid var(--cy-comp-sheet-role-divider); font-size: var(--cy-type-body); color: var(--cy-color-text-secondary); }
 .rp__row.is-on { color: var(--cy-color-text-primary); font-weight: 600; }
 .rp__note { box-sizing: border-box; width: 100%; min-height: 112rpx; margin-top: var(--cy-space-3); padding: var(--cy-space-2); border-radius: var(--cy-comp-card-radius); background: var(--cy-color-input-idle-bg); font-size: var(--cy-type-body); color: var(--cy-color-text-primary); }
-.rp__ft { display: flex; flex-direction: column; gap: var(--cy-space-2); }
+.rp__ft { margin-top: var(--cy-space-4); display: flex; flex-direction: column; gap: var(--cy-space-2); }
 .rp__more { display: flex; justify-content: center; gap: var(--cy-space-5); }
 .rp__lnk { margin: 0; padding: var(--cy-space-1) var(--cy-space-2); background: none; border: 0; line-height: 1.4; font-size: var(--cy-type-caption); color: var(--cy-color-text-secondary); }
 .rp__lnk::after { border: 0; }
