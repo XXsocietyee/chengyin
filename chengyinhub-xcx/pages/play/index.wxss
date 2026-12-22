@@ -1669,6 +1669,7 @@ page { background: var(--cy-color-bg-page); }
   display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; word-break:keep-all; overflow-wrap:break-word; } /* CG-ALL-24 标题统一 keep-all + break-word */
 .fx-story__act{ width:88rpx; height:88rpx; border-radius:50%;
   background:var(--cy-color-bg-elevated); display:flex; align-items:center; justify-content:center; }
+.fx-story__acts > .fx-story__act::after{ content:''; position:absolute; left:50%; top:50%; width:88rpx; height:88rpx; transform:translate(-50%,-50%); } /* r17-L32 户外单手:72/81rpx 的圆钮热区补到 88rpx(同 .sheet__x) */
 
 /* 工具抽屉转移到右上角(2026-09-22):行样式 .drow/.dic/.dcopy 原样复用,只改容器定位。 */
 /* P-28:菜单提到页面层后由这层承接 chfull 原来的定位上下文(fixed 满屏,压在故事流之上) */
@@ -1924,7 +1925,7 @@ page { background: var(--cy-color-bg-page); }
    作用在章节的 atmosphere--* 上(主题配色设了就统一成它);星尘 = 原章节配色色板不变。根节点同时给转场层取色。 */
 /* gen:look-palettes BEGIN atmo (scripts/gen-look-palettes.js 生成,勿手改) */
 .look--paper .atmosphere--default{ --atmo-bg:#1C1A18; --atmo-card:#2A2724; --atmo-control:#3A3631; --atmo-text:#EEE6D2; --atmo-muted:#BDB299; --look-a:#D9A93F; } /* ds-ok 纸本 · 乌金笺 */
-.look--paper .atmosphere--blue{ --atmo-bg:#B08C62; --atmo-card:#BC9A70; --atmo-control:#A5845C; --atmo-text:#2A1E12; --atmo-muted:#2A1E12; --look-a:#81261B; } /* ds-ok 纸本 · 牛皮纸 */
+.look--paper .atmosphere--blue{ --atmo-bg:#B08C62; --atmo-card:#BC9A70; --atmo-control:#A5845C; --atmo-text:#2A1E12; --atmo-muted:#2A1E12; --look-a:#651E15; } /* ds-ok 纸本 · 牛皮纸 */
 .look--paper .atmosphere--red{ --atmo-bg:#F2EAD8; --atmo-card:#F6F0E2; --atmo-control:#E4DCCB; --atmo-text:#2A2420; --atmo-muted:#5D524C; --look-a:#B02C24; } /* ds-ok 纸本 · 红格信笺 */
 .look--paper .atmosphere--yellow{ --atmo-bg:#E4D0A6; --atmo-card:#EAD8B2; --atmo-control:#D6C196; --atmo-text:#2E2416; --atmo-muted:#47381F; --look-a:#8A2B1C; } /* ds-ok 纸本 · 旧纸 */
 .look--paper .atmosphere--white{ --atmo-bg:#F4F0E6; --atmo-card:#F8F5EE; --atmo-control:#E6E1D6; --atmo-text:#1F1C18; --atmo-muted:#5F5950; --look-a:#B0302A; } /* ds-ok 纸本 · 宣纸 */
@@ -1932,7 +1933,7 @@ page { background: var(--cy-color-bg-page); }
 .look--survival .atmosphere--blue{ --atmo-bg:#111A14; --atmo-card:#232B25; --atmo-control:#38413A; --atmo-text:#EAF0E6; --atmo-muted:#D1D9CD; --look-a:#F2CF63; } /* ds-ok 末世 · 雪 */
 .look--survival .atmosphere--red{ --atmo-bg:#1C0A0A; --atmo-card:#2D1B1B; --atmo-control:#433131; --atmo-text:#F3E3E0; --atmo-muted:#EAD9D6; --look-a:#7FE6C4; } /* ds-ok 末世 · 雨 */
 .look--survival .atmosphere--yellow{ --atmo-bg:#2A1D0C; --atmo-card:#3B2E1D; --atmo-control:#504331; --atmo-text:#FFF2DC; --atmo-muted:#F0DFC3; --look-a:#8FD3FF; } /* ds-ok 末世 · 晴 */
-.look--survival .atmosphere--white{ --atmo-bg:#E3E9EE; --atmo-card:#D2D9DE; --atmo-control:#BEC5CB; --atmo-text:#14202B; --atmo-muted:#3B4753; --look-a:#1F7A8C; } /* ds-ok 末世 · 雾 */
+.look--survival .atmosphere--white{ --atmo-bg:#E3E9EE; --atmo-card:#D2D9DE; --atmo-control:#BEC5CB; --atmo-text:#14202B; --atmo-muted:#3B4753; --look-a:#185F6D; } /* ds-ok 末世 · 雾 */
 .look--cyber .atmosphere--default{ --atmo-bg:#0B0B0F; --atmo-card:#1D1D20; --atmo-control:#1D1D20; --atmo-text:#ECEBE4; --atmo-muted:#BEBEBF; } /* ds-ok 城市 · 夜晚 */
 .look--cyber .atmosphere--blue{ --atmo-bg:#1C2128; --atmo-card:#262C34; --atmo-control:#262C34; --atmo-text:#EEF2F6; --atmo-muted:#C9D0D8; } /* ds-ok 城市 · 阴天 */
 .look--cyber .atmosphere--red{ --atmo-bg:#2A2442; --atmo-card:#352E52; --atmo-control:#352E52; --atmo-text:#FFF1EC; --atmo-muted:#E4D2D8; } /* ds-ok 城市 · 黎明 */
@@ -1943,18 +1944,18 @@ page { background: var(--cy-color-bg-page); }
 .look--stardust.look-palette--blue{ --look-bg:#0E1914; --look-a:#DCE8D2; --look-b:#A6B4AB; } /* ds-ok 星尘 · 松绿 */
 .look--stardust.look-palette--red{ --look-bg:#2A0E12; --look-a:#FFB8AC; --look-b:#E0AAB1; } /* ds-ok 星尘 · 红 */
 .look--stardust.look-palette--yellow{ --look-bg:#2A2208; --look-a:#F2D58A; --look-b:#DFCD9A; } /* ds-ok 星尘 · 黄 */
-.look--stardust.look-palette--white{ --look-bg:#F5F6F8; --look-a:#111318; --look-b:#575E6C; } /* ds-ok 星尘 · 白 */
-.look--stardust.look-palette--xmas{ --look-bg:#1A2550; --look-a:#F2E6CF; --look-b:#D9545B; } /* ds-ok 星尘 · 圣诞 */
+.look--stardust.look-palette--white{ --look-bg:#F5F6F8; --look-a:#111318; --look-b:#565D6B; } /* ds-ok 星尘 · 白 */
+.look--stardust.look-palette--xmas{ --look-bg:#1A2550; --look-a:#F2E6CF; --look-b:#DE6C72; } /* ds-ok 星尘 · 圣诞 */
 .look--paper.look-palette--default{ --look-bg:#1C1A18; --look-a:#D9A93F; --look-b:#A89C80; } /* ds-ok 纸本 · 乌金笺 */
-.look--paper.look-palette--blue{ --look-bg:#B08C62; --look-a:#81261B; --look-b:#2A1E12; } /* ds-ok 纸本 · 牛皮纸 */
+.look--paper.look-palette--blue{ --look-bg:#B08C62; --look-a:#651E15; --look-b:#2A1E12; } /* ds-ok 纸本 · 牛皮纸 */
 .look--paper.look-palette--red{ --look-bg:#F2EAD8; --look-a:#B02C24; --look-b:#5D524C; } /* ds-ok 纸本 · 红格信笺 */
 .look--paper.look-palette--yellow{ --look-bg:#E4D0A6; --look-a:#8A2B1C; --look-b:#55442B; } /* ds-ok 纸本 · 旧纸 */
 .look--paper.look-palette--white{ --look-bg:#F4F0E6; --look-a:#B0302A; --look-b:#5F5950; } /* ds-ok 纸本 · 宣纸 */
-.look--survival.look-palette--default{ --look-bg:#0E1012; --look-a:#A99BFF; --look-b:#8E959A; } /* ds-ok 末世 · 雷暴 */
+.look--survival.look-palette--default{ --look-bg:#0E1012; --look-a:#A99BFF; --look-b:#8F969B; } /* ds-ok 末世 · 雷暴 */
 .look--survival.look-palette--blue{ --look-bg:#111A14; --look-a:#F2CF63; --look-b:#95A392; } /* ds-ok 末世 · 雪 */
 .look--survival.look-palette--red{ --look-bg:#1C0A0A; --look-a:#7FE6C4; --look-b:#B08A86; } /* ds-ok 末世 · 雨 */
 .look--survival.look-palette--yellow{ --look-bg:#2A1D0C; --look-a:#8FD3FF; --look-b:#CDB38A; } /* ds-ok 末世 · 晴 */
-.look--survival.look-palette--white{ --look-bg:#E3E9EE; --look-a:#1F7A8C; --look-b:#475663; } /* ds-ok 末世 · 雾 */
+.look--survival.look-palette--white{ --look-bg:#E3E9EE; --look-a:#185F6D; --look-b:#475663; } /* ds-ok 末世 · 雾 */
 .look--cyber.look-palette--default{ --look-bg:#0B0B0F; } /* ds-ok 城市 · 夜晚 */
 .look--cyber.look-palette--blue{ --look-bg:#1C2128; } /* ds-ok 城市 · 阴天 */
 .look--cyber.look-palette--red{ --look-bg:#2A2442; } /* ds-ok 城市 · 黎明 */

@@ -1,7 +1,7 @@
 /* L02-112(业主 2026-11-24 默认 A):减少动效改挂在页面根的 .play--reduced-motion 上 —— 小程序里 prefers-reduced-motion 媒体查询不生效 */
 .theme-story-hud{display:flex;gap:30rpx;flex:1;align-items:center;align-self:flex-start;padding-top:18rpx;color:var(--cy-comp-sheet-role-text-secondary);font-size:var(--cy-type-body)}
 .theme-hp{display:flex;align-items:center;gap:14rpx;min-height:72rpx}
-.theme-challenge-entry{display:flex;align-items:center;min-height:72rpx;color:var(--cy-color-status-danger);font-size:var(--cy-type-label)}
+.theme-challenge-entry{display:flex;align-items:center;min-height:88rpx;color:var(--cy-color-status-danger);font-size:var(--cy-type-label)}
 .theme-heart{color:var(--cy-color-status-danger);font-size:var(--cy-type-section-title);line-height:1}
 .chfull .fx-story__t.theme-chapter-nav{position:absolute;left:210rpx;text-align:center;right:210rpx;font-size:var(--cy-type-body);line-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* 主题名 · 章节名过长时单行省略,折行会压到下方指南针 */
 /* a1-v3-13-14 标题居中:左右对称各让 210rpx(右侧是胶囊,左侧是返回 / 雷达),试玩与正式同一条中线 */

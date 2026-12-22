@@ -1116,7 +1116,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <view class="mask {{chapterFull ? 'mask--story' : ''}} {{sheetOut ? 'is-out' : ''}}" wx:if="{{sheet.show && !(carol && mode!=2 && carolSheet != sheet.node.nodeId)}}" bindtap="closeSheet" aria-role="button" aria-label="关闭面板" hover-class="cy-pressed" hover-stay-time="80"></view>
 <view class="sheet {{chapterFull ? 'sheet--story' : ''}} {{mode!=2 ? 'sheet--game' : ''}} {{sheetOut ? 'is-out' : ''}}" wx:if="{{sheet.show && !(carol && mode!=2 && carolSheet != sheet.node.nodeId)}}"><view class="sheet-x" wx:if="{{mode!=2}}" style="top:{{chrome.contentTop}}px" bindtap="closeSheet" aria-role="button" aria-label="返回，关闭{{sheet.node.name}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="32" /></view>
   <!-- 配图兜底链(pages/play/utils/station-image.js):站点图 → 章节图 → 路线封面 → 深色纹理底;封面区高度固定,不随图收起 -->
-  <view class="sheet-cover" bindtap="previewNodeImages" data-imgs="{{sheet.node.imgUrl}}" hover-class="cy-pressed" hover-stay-time="80">
+  <view class="sheet-cover" bindtap="previewNodeImages" data-imgs="{{sheet.node.imgUrl}}" aria-role="button" aria-label="查看大图" hover-class="cy-pressed" hover-stay-time="80">
     <image wx:if="{{sheet.node.photo}}" src="{{img.fit(sheet.node.photo, imgCtx, 'card', true)}}" data-raw="{{sheet.node.photo}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" lazy-load="true"></image>
     <view wx:else class="sheet-cover__ss photo-tex" aria-hidden="true"></view>
     
