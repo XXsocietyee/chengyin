@@ -67,7 +67,14 @@ test('手输加入码:去空白,只认两种服务端形状', () => {
 test('队伍详情:二维码入口只给在队成员,弹层按回包画码 / 加入码,复制加入码', () => {
   const wxml = read('pages/team/detail/index.wxml')
   const js = read('pages/team/detail/index.js')
-  assert.match(wxml, /<view wx:if="\{\{joined\}\}" class="team-action secondary" bindtap="openInviteQr"/)
+  // 队伍页一期:入口从按钮改成「队伍详情」小标题右侧的二维码图标(点击区 88rpx),只在在队 + 招募中出现
+  assert.match(wxml, /<view wx:if="\{\{joined && team\.status == 0\}\}" class="tp-qr" bindtap="openInviteQr"[^>]*><cy-icon name="qr"/)
+  assert.doesNotMatch(wxml, /class="team-action secondary" bindtap="openInviteQr"/)
+  assert.match(read('pages/team/detail/index.wxss'), /\.tp-qr \{ width: 88rpx; height: 88rpx;/)
+  // 弹层下面两个按钮:下载(只在有码图时)、分享(open-type=share,走本页 onShareAppMessage)
+  assert.match(wxml, /wx:if="\{\{qrSheet\.state === 'ready'\}\}" class="team-action secondary" bindtap="saveInviteQr"/)
+  assert.match(wxml, /<button class="team-action primary tm-qr__share" open-type="share"/)
+  assert.match(js, /wx\.downloadFile\(\{[\s\S]*?wx\.saveImageToPhotosAlbum\(\{[\s\S]*?classifyAlbumSaveError\(err\)/)
   assert.match(wxml, /<cy-sheet show="\{\{qrSheet\.show\}\}" title="队伍二维码"/)
   assert.match(wxml, /<image wx:if="\{\{qrSheet\.state === 'ready'\}\}"/)
   assert.match(wxml, /wx:if="\{\{qrSheet\.code\}\}"[^>]*bindtap="copyJoinCode"/)

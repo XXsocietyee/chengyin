@@ -42,14 +42,14 @@ function loadMemberCount() {
   return sandbox.module.exports;
 }
 
-function assertMemberHeader(wxml) {
+function assertMemberHeader(wxml, label = /当前成员/) {
   assert.doesNotMatch(wxml, /joinedCount\s*\|\|\s*0/);
   assert.doesNotMatch(wxml, /maxMembers\s*\|\|\s*0/);
   assert.doesNotMatch(wxml, /activeCount/);
   assert.match(wxml, /<wxs src="\.\.\/utils\/member-count\.wxs" module="memberCount" \/>/);
   assert.match(wxml, /wx:if="\{\{memberCount\.text\(team\)\}\}"/);
   assert.match(wxml, /\{\{memberCount\.text\(team\)\}\}/);
-  assert.match(wxml, /当前成员/);
+  assert.match(wxml, label);
 }
 
 test('页头当前成员只显示有限数字:真实 0 保留,缺一侧不编 0/0', () => {
@@ -74,11 +74,11 @@ test('页头当前成员只显示有限数字:真实 0 保留,缺一侧不编 0/
 test('详情和加入页头不把缺人数编成 0,席位空位仍只认服务端', () => {
   const detail = fs.readFileSync(path.join(__dirname, '../../pages/team/detail/index.wxml'), 'utf8');
   const join = fs.readFileSync(path.join(__dirname, '../../pages/team/join/index.wxml'), 'utf8');
-  assertMemberHeader(detail);
+  assertMemberHeader(detail, /已加入 \{\{memberCount\.text\(team\)\}\}/);   // 队伍页一期:详情页人数写「已加入 3 / 4」
   assertMemberHeader(join);
   assert.deepEqual(s.openSeats({ maxMembers: null, joinedCount: 2 }, {}), []);
   assert.deepEqual(s.seatChips({}), []);
   const broken = detail.replace(/memberCount\.text\(team\)/g, '(team.joinedCount || 0) + " / " + (team.maxMembers || 0)');
   assert.notEqual(broken, detail, '负控必须命中页头绑定');
-  assert.throws(() => assertMemberHeader(broken), /joinedCount/);
+  assert.throws(() => assertMemberHeader(broken, /已加入/), /joinedCount/);
 });

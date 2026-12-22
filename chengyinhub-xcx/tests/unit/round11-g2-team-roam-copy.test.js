@@ -28,8 +28,9 @@ test('F9 退队确认:队员不看「你是队长的话」、不写不实的「�
 test('F9 加入方式绑定真实 joinMode;队伍详情对招募中的队长只留开关一处「公开招募」', () => {
   assert.match(read('pages/team/join/index.wxml'), /team\.joinMode == 2 \? '公开招募' : '仅邀请'/);
   const detail = read('pages/team/detail/index.wxml');
-  // 招募中的队长已有「公开招募」开关,副标题只给其他人看,不再同屏重复
-  assert.match(detail, /<view wx:if="\{\{!\(leader && team\.status == 0\)\}\}" class="team-sub">/);
+  // 队伍页一期:详情页页头不再有加入方式副标题,「公开招募」只剩队长招募中的那一个开关
+  assert.doesNotMatch(detail, /class="team-sub"/);
+  assert.equal((detail.replace(/<!--[\s\S]*?-->/g, '').match(/公开招募/g) || []).length, 2, '开关标签 + 无障碍名,同一处');
 });
 
 test('F9 漫游入口与城市清单的说明小字', () => {

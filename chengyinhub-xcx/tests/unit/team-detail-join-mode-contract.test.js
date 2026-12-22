@@ -159,7 +159,7 @@ test('页头当前成员只回放 info 的有限人数,缺字段不写成 0', ()
   assert.doesNotMatch(wxml, /maxMembers\s*\|\|\s*0/);
   assert.doesNotMatch(wxml, /activeCount/);
   assert.match(wxml, /memberCount\.text\(team\)/);
-  assert.match(wxml, /当前成员/);
+  assert.match(wxml, /已加入 \{\{memberCount\.text\(team\)\}\}/);   // 队伍页一期:「已加入 3 / 4」
   const missing = openWithTeam({ joinedCount: undefined, maxMembers: undefined });
   assert.equal(missing.page.data.team.joinedCount, undefined);
   assert.equal(missing.page.data.team.maxMembers, undefined);

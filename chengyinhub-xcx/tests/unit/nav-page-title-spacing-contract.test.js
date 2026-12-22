@@ -27,6 +27,8 @@ const NAV_WITHOUT_L1_TITLE = new Set([
   'subpackageP3/pages/badge-wall/index/index.wxml',
   'subpackageP3/pages/stamp-album/index/index.wxml',
   'subpackageP3/pages/object-cards/index/index.wxml',
+  // 2026-12-22 队伍页一期(原型第 6 版):队伍详情 nav overlay 只有返回、压在路线封面上,队名(.team-title)就是页头,不走 cy-page-title。
+  'pages/team/detail/index.wxml',
   'pages/merchant/decor/ai-npc/index.wxml',
   // 2026-11-19 PG-021:快速配置 publish/simple 整页删除,条目随页移除。
   // 2026-11-10 qx-b5(qx-c3 归类):领取礼品 —— 「领取礼品」在 cy-nav-bar 居中,正文是整屏 cy-empty 结果态 + 底部按钮,没有 L1 大标题行。
@@ -530,7 +532,8 @@ test('全仓 85 个 cy-page-title 页面：共享标题统一提供上 space-5 /
 
   // integ/r17:r17-L17 自检撤掉了城市路线目录页(pages/topic/routes),只剩 L16 两页 ⇒ 94。
   // r17-L16 Round-2 撤掉 L16 两页(城市日课 / 节点漏斗改为组件 / 面板)⇒ 92。
-  assert.equal(files.length, 92, 'cy-page-title 页面清单漂移时必须重新做间距归类')
+  // 2026-12-22 队伍页一期:队伍详情去掉 cy-page-title ⇒ 91。
+  assert.equal(files.length, 91, 'cy-page-title 页面清单漂移时必须重新做间距归类')
 // 2026-09-02:+2 俱乐部客户列表与客户详情，复用 shared page-title 间距，64→66。
 //   客户详情的头像绝对定位在标题行上，不进入标题流，不影响上 space-5 / 下 space-2。
   files.forEach((rel) => {

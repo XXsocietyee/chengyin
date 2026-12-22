@@ -1,0 +1,2228 @@
+[
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".team-action.danger:not(.cy-pressed), .team-action.primary:not(.cy-pressed), .team-action.secondary:not(.cy-pressed), .team-member-op.team-op-ok:not(.cy-pressed), .team-member-op:not(.cy-pressed), .ivp-label:not(.cy-pressed), .ivp-row.ivp-pill:not(.cy-pressed)",
+    "decl": "transition: var(--cy-tr-release)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".team-actions + .team-card",
+    "decl": "margin-top: var(--cy-space-4)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".team-report",
+    "decl": "text-align: center",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".team-report",
+    "decl": "text-decoration: underline",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".team-report",
+    "decl": "padding: var(--cy-space-3) 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".team-report",
+    "decl": "transition: var(--cy-tr-press)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seats",
+    "decl": "padding-top: var(--cy-space-3)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seats",
+    "decl": "padding-bottom: var(--cy-space-3)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-strip",
+    "decl": "display: flex",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-strip",
+    "decl": "flex-wrap: wrap",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-strip",
+    "decl": "gap: var(--cy-space-2)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-cell",
+    "decl": "position: relative",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-cell",
+    "decl": "width: 88rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-cell",
+    "decl": "height: 88rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-cell",
+    "decl": "transition: opacity 360ms cubic-bezier(.3,1.3,.5,1) var(--tm-d, 0ms), transform 360ms cubic-bezier(.3,1.3,.5,1) var(--tm-d, 0ms)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-strip.is-pre .tm-seat-cell",
+    "decl": "opacity: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-strip.is-pre .tm-seat-cell",
+    "decl": "transform: scale(.6)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-strip.is-pre .tm-seat-cell",
+    "decl": "transition: none",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-av",
+    "decl": "width: 88rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-av",
+    "decl": "height: 88rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-av",
+    "decl": "border-radius: 50%",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-av",
+    "decl": "background: var(--cy-bg-elevated)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-crown",
+    "decl": "position: absolute",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-crown",
+    "decl": "left: 50%",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-crown",
+    "decl": "bottom: -10rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-crown",
+    "decl": "transform: translateX(-50%)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-crown",
+    "decl": "padding: 0 10rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-crown",
+    "decl": "border-radius: var(--cy-radius-pill)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-crown",
+    "decl": "background: var(--cy-brand)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-crown",
+    "decl": "color: var(--cy-text-inverse)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-crown",
+    "decl": "font-size: var(--cy-font-micro)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-crown",
+    "decl": "line-height: 1.4",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-crown",
+    "decl": "white-space: nowrap",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-open",
+    "decl": "width: 88rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-open",
+    "decl": "height: 88rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-open",
+    "decl": "box-sizing: border-box",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-open",
+    "decl": "border-radius: 50%",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-open",
+    "decl": "border: 3rpx dashed var(--cy-text-secondary)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-open",
+    "decl": "display: flex",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-open",
+    "decl": "align-items: center",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-open",
+    "decl": "justify-content: center",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-open",
+    "decl": "color: var(--cy-text-secondary)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-open",
+    "decl": "opacity: .75",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-open",
+    "decl": "transition: opacity 1.2s ease-in-out",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-strip.is-lit .tm-seat-open",
+    "decl": "opacity: 1",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-chips",
+    "decl": "display: flex",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-chips",
+    "decl": "flex-wrap: wrap",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-chips",
+    "decl": "gap: var(--cy-space-1-5)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-chips",
+    "decl": "margin-top: var(--cy-space-3)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-strip + .tm-chips",
+    "decl": "padding-top: var(--cy-space-3)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-seat-strip + .tm-chips",
+    "decl": "border-top: 1rpx solid var(--cy-border-line)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-chip",
+    "decl": "display: inline-flex",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-chip",
+    "decl": "align-items: center",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-chip",
+    "decl": "gap: 8rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-chip",
+    "decl": "padding: 8rpx var(--cy-space-2)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-chip",
+    "decl": "border-radius: var(--cy-radius-pill)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-chip",
+    "decl": "background: var(--cy-bg-elevated)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-chip",
+    "decl": "color: var(--cy-text-secondary)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-chip",
+    "decl": "font-size: var(--cy-font-caption)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-chip__v",
+    "decl": "font-weight: 700",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-chip__v",
+    "decl": "color: var(--cy-text-title)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-chip__v",
+    "decl": "font-variant-numeric: tabular-nums",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-chip.is-bad, .tm-chip.is-bad .tm-chip__v",
+    "decl": "color: var(--cy-danger)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": "@media (prefers-reduced-motion: reduce) > .tm-seat-strip .tm-seat-cell",
+    "decl": "opacity: 1",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": "@media (prefers-reduced-motion: reduce) > .tm-seat-strip .tm-seat-cell",
+    "decl": "transform: none",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": "@media (prefers-reduced-motion: reduce) > .tm-seat-strip .tm-seat-cell",
+    "decl": "transition: none",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": "@media (prefers-reduced-motion: reduce) > .tm-seat-strip .tm-seat-open",
+    "decl": "opacity: 1",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": "@media (prefers-reduced-motion: reduce) > .tm-seat-strip .tm-seat-open",
+    "decl": "transition: none",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp",
+    "decl": "position: relative",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp",
+    "decl": "height: 112rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp",
+    "decl": "margin-top: var(--cy-space-2)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp.is-open",
+    "decl": "height: 192rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp + .team-actions",
+    "decl": "margin-top: var(--cy-space-3)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-row",
+    "decl": "position: absolute",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-row",
+    "decl": "left: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-row",
+    "decl": "right: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-row",
+    "decl": "bottom: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-row",
+    "decl": "height: 112rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-row",
+    "decl": "box-sizing: border-box",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-row",
+    "decl": "border-radius: var(--cy-radius-pill)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-pill",
+    "decl": "z-index: 2",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-pill__face",
+    "decl": "height: 100%",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-pill__face",
+    "decl": "box-sizing: border-box",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-pill__face",
+    "decl": "padding: 0 20rpx 0 44rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-pill__face",
+    "decl": "display: flex",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-pill__face",
+    "decl": "align-items: center",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-pill__face",
+    "decl": "justify-content: space-between",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-pill__face",
+    "decl": "border-radius: var(--cy-radius-pill)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-pill__face",
+    "decl": "background: var(--cy-bg-elevated)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-pill__face",
+    "decl": "box-shadow: var(--cy-depth-float)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-pill__face",
+    "decl": "color: var(--cy-text-title)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-pill__face",
+    "decl": "font-size: var(--cy-font-body)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-pill__face",
+    "decl": "font-weight: 600",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-pill__face",
+    "decl": "transform-origin: 50% 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-pill__face",
+    "decl": "transition: transform 320ms var(--cy-ease-spring) 90ms, opacity 40ms linear 90ms",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp.is-open .ivp-pill",
+    "decl": "pointer-events: none",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp.is-open .ivp-pill__face",
+    "decl": "opacity: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp.is-open .ivp-pill__face",
+    "decl": "transform: translateY(-6rpx) scaleY(.14) skewX(-18deg)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp.is-open .ivp-pill__face",
+    "decl": "transition: transform 90ms var(--cy-ease-accelerate), opacity 30ms linear 75ms",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-arrow",
+    "decl": "flex: none",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-arrow",
+    "decl": "width: 72rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-arrow",
+    "decl": "height: 72rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-arrow",
+    "decl": "border-radius: 50%",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-arrow",
+    "decl": "display: flex",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-arrow",
+    "decl": "align-items: center",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-arrow",
+    "decl": "justify-content: center",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-arrow",
+    "decl": "background: var(--cy-brand)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-arrow",
+    "decl": "color: var(--cy-text-inverse)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-arrow__i",
+    "decl": "display: flex",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-arrow__i",
+    "decl": "transform: rotate(90deg)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code",
+    "decl": "display: flex",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code",
+    "decl": "align-items: center",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code",
+    "decl": "justify-content: space-between",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code",
+    "decl": "gap: var(--cy-space-2)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code",
+    "decl": "padding: 0 22rpx 0 44rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code",
+    "decl": "background: var(--cy-bg-elevated)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code",
+    "decl": "box-shadow: var(--cy-depth-float)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code",
+    "decl": "color: var(--cy-text-title)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code",
+    "decl": "opacity: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code",
+    "decl": "pointer-events: none",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code",
+    "decl": "transition: opacity 60ms linear 260ms",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code::before",
+    "decl": "content: \"\"",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code::before",
+    "decl": "position: absolute",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code::before",
+    "decl": "left: 10rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code::before",
+    "decl": "right: 10rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code::before",
+    "decl": "top: 10rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code::before",
+    "decl": "bottom: 10rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code::before",
+    "decl": "pointer-events: none",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code::before",
+    "decl": "border-radius: var(--cy-radius-pill)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code::before",
+    "decl": "border: 3rpx dotted var(--cy-color-play-line)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp.is-open .ivp-code",
+    "decl": "opacity: 1",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp.is-open .ivp-code",
+    "decl": "pointer-events: auto",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp.is-open .ivp-code",
+    "decl": "transition: opacity 50ms linear 20ms",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code__v",
+    "decl": "position: relative",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code__v",
+    "decl": "flex: 1",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code__v",
+    "decl": "min-width: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code__v",
+    "decl": "overflow: hidden",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code__v",
+    "decl": "white-space: nowrap",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code__v",
+    "decl": "text-overflow: ellipsis",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code__v",
+    "decl": "font-size: var(--cy-type-section-title)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code__v",
+    "decl": "font-weight: 800",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code__v",
+    "decl": "letter-spacing: .06em",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code__v",
+    "decl": "font-variant-numeric: tabular-nums",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code__v.is-long",
+    "decl": "font-size: var(--cy-font-body)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code__v.is-long",
+    "decl": "letter-spacing: .02em",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code__v.is-xlong",
+    "decl": "font-size: var(--cy-font-caption)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code__v.is-xlong",
+    "decl": "font-weight: 700",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-code__v.is-xlong",
+    "decl": "letter-spacing: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy",
+    "decl": "position: relative",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy",
+    "decl": "flex: none",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy",
+    "decl": "width: 152rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy",
+    "decl": "height: 68rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy",
+    "decl": "border-radius: var(--cy-radius-pill)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy",
+    "decl": "background: var(--cy-brand)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy",
+    "decl": "color: var(--cy-text-inverse)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy",
+    "decl": "font-size: var(--cy-font-label)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy",
+    "decl": "font-weight: 700",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy",
+    "decl": "transition: background-color 240ms var(--cy-ease-out), color 240ms var(--cy-ease-out), transform var(--cy-motion-press) var(--cy-ease-out), opacity var(--cy-motion-press) var(--cy-ease-out)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy__clip",
+    "decl": "position: absolute",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy__clip",
+    "decl": "left: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy__clip",
+    "decl": "right: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy__clip",
+    "decl": "top: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy__clip",
+    "decl": "bottom: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy__clip",
+    "decl": "overflow: hidden",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy__clip",
+    "decl": "border-radius: inherit",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy::after",
+    "decl": "content: \"\"",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy::after",
+    "decl": "position: absolute",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy::after",
+    "decl": "left: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy::after",
+    "decl": "right: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy::after",
+    "decl": "top: calc((68rpx - 88rpx) / 2)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy::after",
+    "decl": "bottom: calc((68rpx - 88rpx) / 2)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy.is-copied",
+    "decl": "background: var(--cy-color-status-success-soft)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy.is-copied",
+    "decl": "color: var(--cy-color-status-success)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy__t",
+    "decl": "position: absolute",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy__t",
+    "decl": "left: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy__t",
+    "decl": "right: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy__t",
+    "decl": "top: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy__t",
+    "decl": "bottom: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy__t",
+    "decl": "display: flex",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy__t",
+    "decl": "align-items: center",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy__t",
+    "decl": "justify-content: center",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy__t",
+    "decl": "transition: transform 300ms var(--cy-ease-out), opacity 220ms var(--cy-ease-out), filter 300ms var(--cy-ease-out)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy__t--b",
+    "decl": "transform: translateY(70%)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy__t--b",
+    "decl": "opacity: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy__t--b",
+    "decl": "filter: blur(3px)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy.is-copied .ivp-copy__t--a",
+    "decl": "transform: translateY(-70%)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy.is-copied .ivp-copy__t--a",
+    "decl": "opacity: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy.is-copied .ivp-copy__t--a",
+    "decl": "filter: blur(3px)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy.is-copied .ivp-copy__t--b",
+    "decl": "transform: none",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy.is-copied .ivp-copy__t--b",
+    "decl": "opacity: 1",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-copy.is-copied .ivp-copy__t--b",
+    "decl": "filter: none",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-tick",
+    "decl": "width: 10rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-tick",
+    "decl": "height: 18rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-tick",
+    "decl": "margin: -6rpx 14rpx 0 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-tick",
+    "decl": "border: solid currentColor",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-tick",
+    "decl": "border-width: 0 4rpx 4rpx 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-tick",
+    "decl": "transform: rotate(45deg)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-label",
+    "decl": "position: absolute",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-label",
+    "decl": "left: 16rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-label",
+    "decl": "right: 16rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-label",
+    "decl": "bottom: 124rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-label",
+    "decl": "height: 68rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-label",
+    "decl": "pointer-events: none",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-label__face",
+    "decl": "height: 100%",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-label__face",
+    "decl": "display: flex",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-label__face",
+    "decl": "align-items: center",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-label__face",
+    "decl": "justify-content: center",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-label__face",
+    "decl": "border-radius: var(--cy-radius-pill)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-label__face",
+    "decl": "background: var(--cy-bg-elevated)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-label__face",
+    "decl": "box-shadow: inset 0 1rpx 0 var(--cy-comp-card-highlight)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-label__face",
+    "decl": "color: var(--cy-text-secondary)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-label__face",
+    "decl": "font-size: var(--cy-font-label)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-label__face",
+    "decl": "font-weight: 600",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-label__face",
+    "decl": "transform-origin: 50% 100%",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-label__face",
+    "decl": "opacity: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-label__face",
+    "decl": "transform: translateY(16rpx) scaleY(.12)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp-label__face",
+    "decl": "transition: transform 100ms var(--cy-ease-accelerate), opacity 30ms linear 80ms",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp--ph1 .ivp-label__face",
+    "decl": "opacity: 1",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp--ph1 .ivp-label__face",
+    "decl": "transform: translateY(-6rpx) scaleY(1.07)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp--ph1 .ivp-label__face",
+    "decl": "transition: transform 100ms var(--cy-ease-out) 80ms, opacity 20ms linear 80ms",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp--ph2 .ivp-label__face",
+    "decl": "opacity: 1",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp--ph2 .ivp-label__face",
+    "decl": "transform: translateY(10rpx) scaleY(.13)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp--ph2 .ivp-label__face",
+    "decl": "transition: transform 200ms var(--cy-ease-standard)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp--ph3 .ivp-label",
+    "decl": "pointer-events: auto",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp--ph3 .ivp-label__face",
+    "decl": "opacity: 1",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp--ph3 .ivp-label__face",
+    "decl": "transform: none",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp--ph3 .ivp-label__face",
+    "decl": "transition: transform 300ms var(--cy-ease-emphasized-decelerate)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp.ivp--reduced .ivp-pill__face, .ivp.ivp--reduced .ivp-label__face, .ivp.ivp--reduced .ivp-copy__t",
+    "decl": "transform: none !important",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp.ivp--reduced .ivp-pill__face, .ivp.ivp--reduced .ivp-label__face, .ivp.ivp--reduced .ivp-copy__t",
+    "decl": "filter: none !important",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".ivp.ivp--reduced .ivp-pill__face, .ivp.ivp--reduced .ivp-label__face, .ivp.ivp--reduced .ivp-code, .ivp.ivp--reduced .ivp-copy__t",
+    "decl": "transition: opacity var(--cy-motion-crossfade) linear !important",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".team-action.danger:not(.cy-pressed), .team-action.primary:not(.cy-pressed), .team-action.secondary:not(.cy-pressed), .team-member-op.team-op-ok:not(.cy-pressed), .team-member-op:not(.cy-pressed), .tp-qr:not(.cy-pressed)",
+    "decl": "transition: var(--cy-tr-release)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".team-page.has-cover",
+    "decl": "position: relative",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".team-page.has-cover",
+    "decl": "background: transparent",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-bg",
+    "decl": "position: fixed",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-bg",
+    "decl": "top: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-bg",
+    "decl": "right: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-bg",
+    "decl": "bottom: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-bg",
+    "decl": "left: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-bg",
+    "decl": "z-index: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-bg",
+    "decl": "overflow: hidden",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-bg",
+    "decl": "pointer-events: none",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-bg",
+    "decl": "background: var(--cy-bg-page)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-bg__img",
+    "decl": "width: 100%",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-bg__img",
+    "decl": "height: 100%",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-bg__img",
+    "decl": "filter: blur(6rpx)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-bg__img",
+    "decl": "transform: scale(1.03)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-bg__shade",
+    "decl": "position: absolute",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-bg__shade",
+    "decl": "top: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-bg__shade",
+    "decl": "right: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-bg__shade",
+    "decl": "bottom: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-bg__shade",
+    "decl": "left: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-bg__shade",
+    "decl": "background: linear-gradient(180deg, rgba(4, 8, 14, .40) 0%, rgba(4, 8, 14, .42) 13%, rgba(4, 8, 14, .60) 24%, rgba(4, 8, 14, .68) 39%, rgba(4, 8, 14, .76) 100%)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".team-page.has-cover > view",
+    "decl": "position: relative",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".team-page.has-cover > view",
+    "decl": "z-index: 1",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".team-line",
+    "decl": "display: flex",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".team-line",
+    "decl": "align-items: center",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".team-line",
+    "decl": "flex-wrap: wrap",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".team-line",
+    "decl": "gap: var(--cy-space-2)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".team-line",
+    "decl": "margin-top: var(--cy-space-2)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".team-time",
+    "decl": "color: var(--cy-text-secondary)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".team-time",
+    "decl": "font-size: var(--cy-font-caption)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".team-time",
+    "decl": "font-variant-numeric: tabular-nums",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-sec",
+    "decl": "display: flex",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-sec",
+    "decl": "align-items: center",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-sec",
+    "decl": "gap: var(--cy-space-1)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-qr",
+    "decl": "width: 88rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-qr",
+    "decl": "height: 88rpx",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-qr",
+    "decl": "margin: -22rpx 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-qr",
+    "decl": "display: flex",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-qr",
+    "decl": "align-items: center",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-qr",
+    "decl": "justify-content: center",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-qr",
+    "decl": "color: var(--cy-text-title)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-count",
+    "decl": "color: var(--cy-text-secondary)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-count",
+    "decl": "font-size: var(--cy-font-caption)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-count",
+    "decl": "font-variant-numeric: tabular-nums",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-roster",
+    "decl": "margin-top: var(--cy-space-2)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-row__main",
+    "decl": "display: flex",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-row__main",
+    "decl": "align-items: center",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-row__main",
+    "decl": "gap: var(--cy-space-2)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-lead",
+    "decl": "flex: none",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-lead",
+    "decl": "padding: 0 var(--cy-space-2)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-lead",
+    "decl": "border-radius: var(--cy-radius-pill)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-lead",
+    "decl": "background: var(--cy-brand-soft)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-lead",
+    "decl": "color: var(--cy-brand)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-lead",
+    "decl": "font-size: var(--cy-font-caption)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tp-plain",
+    "decl": "margin-bottom: var(--cy-space-3)",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-qr__acts",
+    "decl": "width: 100%",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/team/detail/index.wxss",
+    "selector": ".tm-qr__acts",
+    "decl": "margin-top: 0",
+    "reason": "队伍页一期(业主过原型第 6 版,2026-12-22):队伍详情换版式 —— 路线封面背景、队名 + 状态 / 时间一行、无卡片底的成员行、二维码弹窗下载 / 分享;席位卡、邀请码胶囊、举报入口随版式撤掉。队伍页不是 Skyline 页,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-hd:not(.cy-pressed), .tc-go:not(.cy-pressed)",
+    "decl": "transition: var(--cy-tr-release)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc",
+    "decl": "margin-top: var(--cy-space-4)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc",
+    "decl": "padding: 27rpx 31rpx",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc",
+    "decl": "border-radius: var(--cy-radius-xl)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc",
+    "decl": "background: var(--cy-comp-sheet-player-bg)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-hd",
+    "decl": "min-height: 88rpx",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-hd",
+    "decl": "display: flex",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-hd",
+    "decl": "align-items: center",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-hd",
+    "decl": "gap: var(--cy-space-2)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-hd__main",
+    "decl": "flex: 1",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-hd__main",
+    "decl": "min-width: 0",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-hd__main",
+    "decl": "display: flex",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-hd__main",
+    "decl": "flex-direction: column",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-hd__main",
+    "decl": "gap: 6rpx",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-n",
+    "decl": "font-size: var(--cy-type-button)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-n",
+    "decl": "font-weight: 700",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-n",
+    "decl": "overflow: hidden",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-n",
+    "decl": "text-overflow: ellipsis",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-n",
+    "decl": "white-space: nowrap",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-m",
+    "decl": "display: flex",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-m",
+    "decl": "align-items: center",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-m",
+    "decl": "gap: var(--cy-space-2)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-badge",
+    "decl": "flex: none",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-badge",
+    "decl": "padding: 4rpx 15rpx",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-badge",
+    "decl": "border-radius: var(--cy-radius-pill)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-badge",
+    "decl": "background: var(--cy-comp-sheet-player-surface-strong)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-badge",
+    "decl": "font-size: var(--cy-type-label)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-badge",
+    "decl": "font-weight: 600",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-badge",
+    "decl": "font-style: italic",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-badge",
+    "decl": "font-variant-numeric: tabular-nums",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-badge.is-live",
+    "decl": "background: var(--cy-brand-soft)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-badge.is-live",
+    "decl": "color: var(--cy-brand)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-t",
+    "decl": "font-size: var(--cy-type-label)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-t",
+    "decl": "color: var(--cy-comp-sheet-player-text-secondary)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-arrow",
+    "decl": "flex: none",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-arrow",
+    "decl": "color: var(--cy-comp-sheet-player-text-secondary)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-arrow",
+    "decl": "transform: rotate(90deg)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-arrow",
+    "decl": "transition: transform 420ms var(--cy-ease-out)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc.is-open .tc-arrow",
+    "decl": "transform: rotate(-90deg)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-body",
+    "decl": "max-height: 0",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-body",
+    "decl": "overflow: hidden",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-body",
+    "decl": "opacity: 0",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-body",
+    "decl": "transition: max-height 420ms var(--cy-ease-out), opacity 420ms var(--cy-ease-out)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc.is-open .tc-body",
+    "decl": "max-height: 1400rpx",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc.is-open .tc-body",
+    "decl": "opacity: 1",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc--rm .tc-arrow, .tc--rm .tc-body",
+    "decl": "transition: none",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-count",
+    "decl": "display: block",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-count",
+    "decl": "margin-top: var(--cy-space-3)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-count",
+    "decl": "font-size: var(--cy-type-label)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-count",
+    "decl": "color: var(--cy-comp-sheet-player-text-secondary)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-count",
+    "decl": "font-variant-numeric: tabular-nums",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-row",
+    "decl": "min-height: 96rpx",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-row",
+    "decl": "display: flex",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-row",
+    "decl": "align-items: center",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-row",
+    "decl": "gap: var(--cy-space-2)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-row",
+    "decl": "border-bottom: 1rpx solid var(--cy-border-line)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-av",
+    "decl": "width: 64rpx",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-av",
+    "decl": "height: 64rpx",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-av",
+    "decl": "border-radius: var(--cy-radius-pill)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-av",
+    "decl": "background: var(--cy-bg-elevated)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-name",
+    "decl": "flex: 1",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-name",
+    "decl": "min-width: 0",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-name",
+    "decl": "overflow: hidden",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-name",
+    "decl": "text-overflow: ellipsis",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-name",
+    "decl": "white-space: nowrap",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-name",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-name",
+    "decl": "font-weight: 600",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-lead",
+    "decl": "flex: none",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-lead",
+    "decl": "padding: 0 var(--cy-space-2)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-lead",
+    "decl": "border-radius: var(--cy-radius-pill)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-lead",
+    "decl": "background: var(--cy-brand-soft)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-lead",
+    "decl": "color: var(--cy-brand)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-lead",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-go",
+    "decl": "min-height: var(--cy-btn-h)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-go",
+    "decl": "margin-top: var(--cy-space-3)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-go",
+    "decl": "display: flex",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-go",
+    "decl": "align-items: center",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-go",
+    "decl": "justify-content: center",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-go",
+    "decl": "border-radius: var(--cy-radius-sm)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-go",
+    "decl": "background: var(--cy-brand)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-go",
+    "decl": "color: var(--cy-text-inverse)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-go",
+    "decl": "font-size: var(--cy-type-button)",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  },
+  {
+    "file": "pages/topic/components/team-card/index.wxss",
+    "selector": ".tc-go",
+    "decl": "font-weight: 600",
+    "reason": "队伍页一期(2026-12-22):主题详情新增队伍卡组件(收起 / 原地展开,底色圆角取「我的队伍」.mt-*),纯新增,两种渲染同一外观"
+  }
+]

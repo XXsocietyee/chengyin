@@ -92,6 +92,9 @@ test('C-01 有票卡的底注不再承诺「自动进群聊」(小程序根本�
 
 test('C-02 队伍详情按 joinMode 显示公开/仅邀请,不再恒称邀请制', () => {
   const wxml = TEAM_DETAIL_WXML();
-  assert.match(wxml, /team\.joinMode == 2 \? '公开招募[^']*' : '仅邀请[^']*'/);
+  // 队伍页一期(业主过的原型第 6 版):页头只留队名 + 状态标签 + 场次时间,不再写加入方式;加入方式只在队长的「公开招募」开关上,开关按真实 joinMode 回显
+  assert.doesNotMatch(wxml, /team\.joinMode == 2 \? '公开招募[^']*' : '仅邀请[^']*'/);
+  assert.match(wxml, /<cy-switch checked="\{\{joinModePublic\}\}"/);
+  assert.match(read('pages/team/detail/index.js'), /joinModePublic: team\.joinMode == 2/);
   assert.doesNotMatch(wxml, /邀请制队伍 · 组队与否不影响活动举行/);
 });

@@ -77,7 +77,7 @@ function assertTeamCompliance(sources) {
 // 页面合法 require 了纯函数 utils/user-character.js 与 utils/team-event-command.js(只读入参,不碰 wx):
 // 按页面目录解析,只放行这两个真模块,其余仍 unexpected require。
 // 第七轮 C 第 3 项:分享卡固定插画常量 utils/roam-menu-share.js 也是纯常量模块。
-const PURE_MODULES = new Set([path.join(ROOT, 'utils/user-character.js'), path.join(ROOT, 'pages/team/shared/utils/team-event-command.js'), path.join(ROOT, 'utils/roam-menu-share.js'), path.join(ROOT, 'pages/team/utils/team-applicant-rows.js'), path.join(ROOT, 'utils/datetime.js'), path.join(ROOT, 'pages/team/utils/team-seats.js'), path.join(ROOT, 'pages/team/utils/team-invite-qr.js'), path.join(ROOT, 'pages/merchant/utils/merchant-scope.js'), path.join(ROOT, 'pages/team/utils/invite-pill.js'), path.join(ROOT, 'utils/motion-preference.js')]) // qx-b4:席位纯函数;l-misc:队伍码回包投影;邀请码胶囊:节拍纯模块 + 减弱动态偏好(调用时才读 wx)
+const PURE_MODULES = new Set([path.join(ROOT, 'utils/user-character.js'), path.join(ROOT, 'pages/team/shared/utils/team-event-command.js'), path.join(ROOT, 'utils/roam-menu-share.js'), path.join(ROOT, 'pages/team/utils/team-applicant-rows.js'), path.join(ROOT, 'utils/datetime.js'), path.join(ROOT, 'pages/team/utils/team-seats.js'), path.join(ROOT, 'pages/team/utils/team-invite-qr.js'), path.join(ROOT, 'pages/merchant/utils/merchant-scope.js'), path.join(ROOT, 'utils/album-save-outcome.js')]) // qx-b4:席位纯函数;l-misc:队伍码回包投影;队伍页一期:二维码下载的存相册结果分类(纯函数)
 function teamPageRequire(relative) {
   return (request) => {
     const resolved = path.resolve(ROOT, path.dirname(relative), request)
@@ -182,10 +182,21 @@ function actionsConditionForText(source, text) {
   return match[1].replace(/\s+/g, '')
 }
 
+// 队伍页一期:两个按钮横排在同一个 team-actions 里,每颗按钮自带条件(见 wxml 注释的状态 × 身份表)
+function elementCondition(source, text) {
+  const textIndex = source.indexOf('>' + text + '<')
+  assert.notEqual(textIndex, -1, `缺少操作文案: ${text}`)
+  const start = source.lastIndexOf('<view', textIndex)
+  const tag = source.slice(start, source.indexOf('>', start) + 1)
+  const match = tag.match(/wx:(if|elif|else)(?:="\{\{([^}]+)\}\}")?/)
+  return match ? { kind: match[1], cond: (match[2] || '').replace(/\s+/g, '') } : { kind: '', cond: '' }
+}
+
 function invitationVisibleAtStatus(source, status) {
-  const condition = actionsConditionForText(source, '邀请队友')
-  const match = condition.match(/^team\.status(===|==|<)(\d+)$/)
-  assert.ok(match, `邀请入口条件不可判定: ${condition}`)
+  const { kind, cond } = elementCondition(source, '邀请队友')
+  assert.equal(kind, 'if', '邀请入口须有自己的条件')
+  const match = cond.match(/^team\.status(===|==|<)(\d+)$/)
+  assert.ok(match, `邀请入口条件不可判定: ${cond}`)
   const boundary = Number(match[2])
   if (match[1] === '<') return status < boundary
   return status === boundary
@@ -194,8 +205,12 @@ function invitationVisibleAtStatus(source, status) {
 function assertFullTeamInvitationHidden(source) {
   assert.equal(invitationVisibleAtStatus(source, 0), true, '招募中队伍必须保留邀请入口')
   assert.equal(invitationVisibleAtStatus(source, 1), false, '满员队伍不得继续显示邀请入口')
-  assert.equal(actionsConditionForText(source, '退出队伍'), 'joined&&team.status<2',
-    '满员队伍仍须允许退出/解散，成员操作块必须保持 status < 2')
+  // 满员队伍仍须允许队员退出 / 队长解散:按钮块在「招募中」或「满员且在队」时出现
+  assert.equal(actionsConditionForText(source, '>退出队伍<'), 'team.status==0||(team.status==1&&joined)',
+    '满员队伍仍须允许退出/解散')
+  assert.deepEqual(elementCondition(source, '加入队伍'), { kind: 'if', cond: '!joined' })
+  assert.deepEqual(elementCondition(source, '解散队伍'), { kind: 'elif', cond: 'leader' })
+  assert.equal(elementCondition(source, '退出队伍').kind, 'else')
 }
 
 test('独立建队页已下线，只保留详情与邀请落点', () => {

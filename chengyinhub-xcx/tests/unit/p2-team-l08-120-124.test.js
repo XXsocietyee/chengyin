@@ -122,21 +122,15 @@ test('L08-120 首屏失败后再回来可以重新读取', () => {
   chat.page.onUnload();
 });
 
-test('L08-122 没有空位不呼吸,离开页面呼吸停止', () => {
+// 队伍页一期:席位卡(含空位呼吸)随版式撤掉 —— 详情页不再起呼吸计时器,也没有 _syncSeatBreath
+test('L08-122 队伍页一期后详情页没有空位呼吸', () => {
   const detail = boot('../../pages/team/detail/index.js');
   detail.page.onLoad({ teamId: '12' });
   detail.page.onShow();
   assert.equal(detail.page._breath, undefined);
-  detail.page.setData({ openSeats: [0] });
-  detail.page._syncSeatBreath();
-  assert.equal(typeof detail.page._breath, 'function');
-  assert.ok(detail.page._seatBreathBeat);
+  assert.equal(typeof detail.page._syncSeatBreath, 'undefined');
   detail.page.onHide();
-  assert.equal(detail.page._breath, null);
-  assert.equal(detail.page._seatBreathBeat, null);
-  detail.page.setData({ openSeats: [] });
-  detail.page.onShow();
-  assert.equal(detail.page._breath, null);
+  assert.equal(detail.page._breath, undefined);
   detail.page.onUnload();
 });
 
