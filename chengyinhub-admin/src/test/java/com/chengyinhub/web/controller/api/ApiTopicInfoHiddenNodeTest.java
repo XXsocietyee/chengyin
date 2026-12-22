@@ -84,6 +84,11 @@ class ApiTopicInfoHiddenNodeTest {
             }
             return out;
         });
+        when(service.selectPublicNodesByChapterIds(any(), any())).thenAnswer(inv -> {
+            List<Long> chapterIds = inv.getArgument(0);
+            return rows.stream().filter(n -> chapterIds.contains(n.getChapterId()) && n.getStatus().equals(inv.getArgument(1)))
+                    .collect(Collectors.groupingBy(CmsTopicNode::getChapterId));
+        });
         return service;
     }
 

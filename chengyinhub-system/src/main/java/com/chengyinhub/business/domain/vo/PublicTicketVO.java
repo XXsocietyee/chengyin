@@ -87,8 +87,13 @@ public class PublicTicketVO {
     /** 玩家公开主题详情只给人数，不给报名者身份；名册由俱乐部 owner/admin 专用接口提供。 */
     public static PublicTicketVO fromWithoutRegistrationIdentities(
             OmsTicket source, List<ViewRegistration> registrations) {
+        return fromWithoutRegistrationIdentities(source, registrations == null ? 0 : registrations.size());
+    }
+
+    /** 同上,人数由调用方批量数好传入。 */
+    public static PublicTicketVO fromWithoutRegistrationIdentities(OmsTicket source, int registrationCount) {
         PublicTicketVO out = from(source, null);
-        out.setRegistrationCount(registrations == null ? 0 : registrations.size());
+        out.setRegistrationCount(registrationCount);
         return out;
     }
 
