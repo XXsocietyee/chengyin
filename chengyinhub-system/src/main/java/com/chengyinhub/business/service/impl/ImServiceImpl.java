@@ -91,6 +91,10 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
     private IClubParticipationGuard clubParticipationGuard;
     @Autowired
     private CmsTopicMapper cmsTopicMapper;
+    /** 一起玩的队伍:群聊只给还在、未到期的队员。@Lazy 只为避开装配环。 */
+    @Autowired
+    @Lazy
+    private com.chengyinhub.business.service.support.PlayCrewService playCrews;
     @Autowired
     private ClubMapper clubMapper;
     @Autowired
@@ -645,7 +649,8 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
     {
         if (teamId == null || teamId <= 0) throw new RuntimeException("队伍不存在");
         PlayTeam team = playTeamMapper.selectPlayTeamByIdForUpdate(teamId);
-        if (team == null || Integer.valueOf(PlayTeam.STATUS_DISBANDED).equals(team.getStatus())
+        if (team == null || !crewPermits(team, requesterId)
+                || Integer.valueOf(PlayTeam.STATUS_DISBANDED).equals(team.getStatus())
                 || Integer.valueOf(PlayTeam.STATUS_ENDED).equals(team.getStatus()))
         {
             throw new RuntimeException("队伍已结束，群聊不可用");
@@ -675,6 +680,8 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             {
                 if (activeMember != null && activeMember.getMemberId() != null)
                 {
+                    // 一起玩的队伍:有人加入时只给新人建会话,不把别人隐藏的群聊翻出来。
+                    if (PlayTeam.isCrew(team) && !activeMember.getMemberId().equals(requesterId)) continue;
                     ensureMember(conversation.getId(), activeMember.getMemberId(),
                             Integer.valueOf(1).equals(activeMember.getRole()) ? 1 : 0);
                 }
@@ -1152,6 +1159,15 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
         {
             throw new ServiceException("已退出群聊，无权操作投票", 403);
         }
+        if (PlayTeam.isCrew(teamOfBizKey(conversation.getBizKey())))
+        {
+            throw new ServiceException("这个队伍不支持投票", 403);
+        }
+    }
+
+    private boolean crewPermits(PlayTeam team, Long memberId)
+    {
+        return !PlayTeam.isCrew(team) || (playCrews != null && playCrews.permits(team, memberId));
     }
 
     @Override
@@ -1180,7 +1196,7 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
         {
             PlayTeam team = forUpdate ? playTeamMapper.selectPlayTeamByIdForUpdate(teamId)
                     : playTeamMapper.selectPlayTeamById(teamId);
-            return team != null && memberId != null
+            return team != null && memberId != null && crewPermits(team, memberId)
                     && !Integer.valueOf(PlayTeam.STATUS_ENDED).equals(team.getStatus())
                     && !Integer.valueOf(PlayTeam.STATUS_DISBANDED).equals(team.getStatus())
                     && playTeamMapper.selectActiveMember(teamId, memberId) != null;
