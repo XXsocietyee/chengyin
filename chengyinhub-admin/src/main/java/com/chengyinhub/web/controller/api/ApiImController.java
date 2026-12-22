@@ -17,6 +17,7 @@ import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.core.text.Convert;
 import com.chengyinhub.common.exception.ServiceException;
+import com.chengyinhub.framework.aspectj.AgeGateAspect;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -31,6 +32,9 @@ public class ApiImController extends BaseController
 {
     @Autowired
     private IImService imService;
+
+    @Autowired
+    private AgeGateAspect ageGate;
 
     @Operation(summary = "我的会话列表")
     @PostMapping("/conversations")
@@ -94,10 +98,15 @@ public class ApiImController extends BaseController
                            @RequestParam(value = "extra_json", required = false) String extra_json,
                            @RequestParam(value = "client_message_id", required = false) String client_message_id)
     {
+        Long cid = Convert.toLong(conversation_id, 0L);
+        Long target = Convert.toLong(target_member_id, 0L);
+        if (cid <= 0 && target > 0)
+        {
+            // 无会话 + 目标成员 = 由 send 内部 startSingle 开单聊,与 /start 同一门禁、同一异常出口
+            ageGate.checkCurrentMember(AgeGatedFeature.DM_NON_CONNECTION);
+        }
         try
         {
-            Long cid = Convert.toLong(conversation_id, 0L);
-            Long target = Convert.toLong(target_member_id, 0L);
             Integer mt = Convert.toInt(msg_type, 1);
             ImMessage m = client_message_id == null
                     ? imService.send(getAppUserId(), cid, target > 0 ? target : null, mt, content, extra_json)

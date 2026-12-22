@@ -52,7 +52,13 @@ public class AgeGateAspect
     @Before("@annotation(gated)")
     public void beforeGated(JoinPoint point, AgeGated gated)
     {
-        check(gated.value(), currentMemberId());
+        checkCurrentMember(gated.value());
+    }
+
+    /** 同一接口内按参数才知道是否触发门禁时(如 /api/im/send 隐式开单聊)在方法内调用;与注解同一判定。 */
+    public void checkCurrentMember(AgeGatedFeature feature)
+    {
+        check(feature, currentMemberId());
     }
 
     /** 未登录交给接口自身的鉴权处理;这里只拦已登录的未成年年龄段。 */
