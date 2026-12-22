@@ -75,7 +75,7 @@
 .m3--light .m3eta__s { color:#555555; } /* ds-ok 原型 .m3--light~.m3eta span */
 .mk--stop.next .m3pin { background:#FF3B30; color:#ffffff; } /* ds-ok 原型 .m3__mk--next:红底;尺寸 / 白圈 / 投影同其它站钉(2277 !important,没有红色外晕) */
 .mk--flag.next .m3lab { background:#FF3B30; color:#ffffff; } /* ds-ok */
-.m3lv { position:absolute; left:50%; top:104px; z-index:4; transform:translate(-50%, -10px); display:flex; align-items:baseline; gap:2px; padding:8px 16px; border-radius:18px; background:rgba(10,14,22,.78); color:#ffffff; font-weight:500; font-size:14px; line-height:1; opacity:0; pointer-events:none; transition:opacity .3s, transform .4s var(--cy-ease-page-rise, ease-out); }
+.m3lv { position:absolute; left:50%; top:104px; z-index:4; transform:translate(-50%, -10px); display:flex; align-items:baseline; gap:2px; padding:8px 16px; border-radius:18px; background:rgba(10,14,22,.78); color:#ffffff; font-weight:500; font-size:14px; line-height:1; opacity:0; pointer-events:none; transition:opacity .3s, transform .4s var(--cy-ease-page-rise, ease-out); } /* ds-ok 飞越读数牌定稿值,无同值 token;px 字号随画布不随 rpx */
 .m3lv.on { opacity:1; transform:translate(-50%, 0); } /* ds-ok 原型 .m3lv.on */ /* ds-ok 原型 .m3lv */
 .m3lv__b { display:block; font-weight:800; font-size:20px; line-height:1; font-variant-numeric:tabular-nums; color:#5AB8FF; transform:scale(var(--lvb, 1)); } /* ds-ok 原型 .m3lv b */
 /* 路线卡(原型 introCard .op2__popw / .op2__pop;皮肤按外观,原型 popskin.css) */

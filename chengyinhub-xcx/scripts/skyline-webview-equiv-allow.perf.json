@@ -40,5 +40,12 @@
     "selector": ".mx__m::after",
     "decl": "height: 88rpx",
     "reason": "无障碍 X12(z52b 静态门):静音键 M 视觉 88×64rpx 不变,透明 ::after 往上撑出 88×88rpx(44px)命中区,cy-btn 同手法;不画任何东西(无 content 文字 / 背景 / 边框),WebView 画面不变,只是点得到的范围变大,两端都要所以不加 Skyline 门"
+  },
+  {
+    "file": "pages/playkit/components/chapter-flip/index.wxss",
+    "selector": ".cf--sky .cfp__f",
+    "decl": "border-radius: 24rpx",
+    "to": "border-radius: var(--cy-radius-md)",
+    "reason": "同值:--cy-radius-md 在 style/tokens.wxss page{} 定义为 24rpx,只在 cy-dropdown / 商家浅色作用域 / scene-merchant-profit 里重定义,都不是章节门的祖先;.cf--sky 只在 Skyline 挂(工具的门正则不认 cf--sky)"
   }
 ]
