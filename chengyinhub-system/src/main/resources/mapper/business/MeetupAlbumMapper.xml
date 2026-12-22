@@ -292,6 +292,44 @@
          where id = #{id} and state = 'PENDING'
     </update>
 
+    <!-- 保留期:场次被删除(del_flag<>0 或行已不存在)或取消(cancel_time 非空)。删除不留时间戳,以首次看到为起点。 -->
+    <insert id="markEndedActivities">
+        insert ignore into meetup_album_retention (activity_id, ended_at, reason, create_time)
+        select ended.activity_id, ended.ended_at, ended.reason, #{now}
+          from (
+            select p.activity_id,
+                   min(case when a.id is not null and a.del_flag = 0 then a.cancel_time
+                            else coalesce(a.cancel_time, #{now}) end) as ended_at,
+                   min(case when a.id is null or a.del_flag &lt;&gt; 0 then 'DELETED' else 'CANCELLED' end) as reason
+              from meetup_album_photo p
+              left join cms_activity a on a.id = p.activity_id
+             where a.id is null or a.del_flag &lt;&gt; 0 or a.cancel_time is not null
+             group by p.activity_id
+          ) ended
+    </insert>
+
+    <delete id="unmarkRestoredActivities">
+        delete r from meetup_album_retention r
+          join cms_activity a on a.id = r.activity_id
+         where a.del_flag = 0 and a.cancel_time is null
+    </delete>
+
+    <select id="selectExpiredPhotoIds" resultType="java.lang.Long">
+        select p.id from meetup_album_photo p
+          join meetup_album_retention r on r.activity_id = p.activity_id
+         where r.ended_at &lt;= #{cutoff}
+         order by p.id
+         limit #{limit}
+    </select>
+
+    <select id="selectExpiredPhotoForUpdate" resultMap="PhotoResult">
+        select <include refid="photoColumns"/>
+          from meetup_album_photo p
+          join meetup_album_retention r on r.activity_id = p.activity_id
+         where p.id = #{photoId} and r.ended_at &lt;= #{cutoff}
+         for update of p
+    </select>
+
     <insert id="enqueueMemberPhotoPurges">
         insert into meetup_album_file_purge (object_key, state, attempt_count, next_attempt_at, create_time, update_time)
         select p.object_key, 'PENDING', 0, date_sub(#{now}, interval 1 second), #{now}, #{now}

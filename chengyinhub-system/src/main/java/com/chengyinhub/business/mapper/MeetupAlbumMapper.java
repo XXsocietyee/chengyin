@@ -88,6 +88,18 @@ public interface MeetupAlbumMapper {
 
     int deferPurge(@Param("id") Long id, @Param("nextAttemptAt") Date nextAttemptAt, @Param("now") Date now);
 
+    // ── 已删除/已取消场次的保留期 ──
+    /** 记下已删除(含物理删除)或已取消场次的保留起点;已记过的不改(INSERT IGNORE)。 */
+    int markEndedActivities(@Param("now") Date now);
+
+    /** 场次已恢复(未删、未取消):删掉保留起点。 */
+    int unmarkRestoredActivities();
+
+    List<Long> selectExpiredPhotoIds(@Param("cutoff") Date cutoff, @Param("limit") int limit);
+
+    /** 锁住照片并复核仍已到期;另一台服务器已处理过就返回 null。 */
+    MeetupAlbumPhoto selectExpiredPhotoForUpdate(@Param("photoId") Long photoId, @Param("cutoff") Date cutoff);
+
     // ── 注销 ──
     int enqueueMemberPhotoPurges(@Param("memberId") Long memberId, @Param("now") Date now);
 

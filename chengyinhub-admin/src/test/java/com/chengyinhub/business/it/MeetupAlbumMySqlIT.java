@@ -8,6 +8,7 @@ import com.chengyinhub.business.service.album.MeetupAlbumErasure;
 import com.chengyinhub.business.service.album.MeetupAlbumException;
 import com.chengyinhub.business.service.album.MeetupAlbumFilePurger;
 import com.chengyinhub.business.service.album.MeetupAlbumFiles;
+import com.chengyinhub.business.service.album.MeetupAlbumRetention;
 import com.chengyinhub.business.service.album.MeetupAlbumService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.InputStream;
@@ -124,7 +125,7 @@ class MeetupAlbumMySqlIT {
 
     private void schema() throws Exception {
         for (String t : new String[] { "meetup_album_photo", "meetup_album_takedown", "meetup_album_takedown_quota",
-                "meetup_album_appeal", "meetup_album_share", "meetup_album_file_purge", "cms_activity",
+                "meetup_album_appeal", "meetup_album_share", "meetup_album_file_purge", "meetup_album_retention", "cms_activity",
                 "cms_registration", "refund_application", "player_node_progress", "cms_topic_node", "ums_member",
                 "im_block", "business_audit_event" }) {
             jdbc.execute("DROP TABLE IF EXISTS " + t);
@@ -142,9 +143,9 @@ class MeetupAlbumMySqlIT {
                 creates++;
             }
         }
-        assertEquals(6, creates, "迁移应建 6 张相册表");
+        assertEquals(7, creates, "迁移应建 7 张相册表");
         jdbc.execute("CREATE TABLE cms_activity (id BIGINT PRIMARY KEY, member_id BIGINT, topic_id BIGINT, "
-                + "title VARCHAR(100), del_flag INT DEFAULT 0) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+                + "title VARCHAR(100), del_flag INT DEFAULT 0, cancel_time DATETIME NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
         jdbc.execute("CREATE TABLE cms_registration (id BIGINT PRIMARY KEY AUTO_INCREMENT, owner_type INT, owner_id BIGINT, "
                 + "member_id BIGINT, registration_status INT, payment_status INT, verification_status INT DEFAULT 0, "
                 + "total_amount DECIMAL(10,2)) ENGINE=InnoDB");
@@ -167,8 +168,8 @@ class MeetupAlbumMySqlIT {
     }
 
     private void fixtures() {
-        jdbc.update("INSERT INTO cms_activity VALUES (?, ?, 501, '城市夜跑', 0)", ACT, HOST);
-        jdbc.update("INSERT INTO cms_activity VALUES (?, ?, 502, '别的场次', 0)", OTHER_ACT, HOST);
+        jdbc.update("INSERT INTO cms_activity (id, member_id, topic_id, title, del_flag) VALUES (?, ?, 501, '城市夜跑', 0)", ACT, HOST);
+        jdbc.update("INSERT INTO cms_activity (id, member_id, topic_id, title, del_flag) VALUES (?, ?, 502, '别的场次', 0)", OTHER_ACT, HOST);
         jdbc.update("INSERT INTO cms_topic_node VALUES (61, 501, '第一站', '121.4', '31.2'), (62, 502, '别处', '0', '0')");
         for (long m : new long[] { HOST, ALICE, BOB, CAROL, DAVE, REFUNDED, REFUND_APPROVED, NO_SHOW, STRANGER, BLOCKED }) {
             jdbc.update("INSERT INTO ums_member VALUES (?, ?, '')", m, "n" + m);
@@ -474,5 +475,76 @@ class MeetupAlbumMySqlIT {
         }
         assertEquals(3, purger.drain(new Date(), 3));
         assertEquals(4, jdbc.queryForObject("SELECT COUNT(*) FROM meetup_album_file_purge WHERE state='PENDING'", Integer.class));
+    }
+
+    private int photosOf(long activity) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM meetup_album_photo WHERE activity_id=?", Integer.class, activity);
+    }
+
+    private void photoIn(long activity, int n) {
+        for (int i = 0; i < n; i++) {
+            jdbc.update("INSERT INTO meetup_album_photo (activity_id, photographer_member_id, object_key, content_type, "
+                    + "byte_size, width, height) VALUES (?, ?, ?, 'image/jpeg', 1, 1, 1)", activity, ALICE,
+                    "upload/" + java.util.UUID.randomUUID().toString().replace("-", "") + ".jpg");
+        }
+    }
+
+    /** 已取消/已删除场次:保留 30 天,之后照片交给同一个删除队列;恢复的场次不删。 */
+    @Test
+    void photosOfDeletedOrCancelledMeetupsAreKept30DaysThenQueued() {
+        MeetupAlbumRetention retention = new MeetupAlbumRetention(mapper, tx);
+        long longCancelled = 9_301L, recentCancelled = 9_302L, deleted = 9_303L, vanished = 9_304L, restored = 9_305L;
+        jdbc.update("INSERT INTO cms_activity (id, member_id, topic_id, title, del_flag, cancel_time) VALUES "
+                + "(?, ?, 501, 'a', 0, now() - interval 31 day), (?, ?, 501, 'b', 0, now() - interval 10 day), "
+                + "(?, ?, 501, 'c', 2, NULL), (?, ?, 501, 'e', 0, now() - interval 40 day)",
+                longCancelled, HOST, recentCancelled, HOST, deleted, HOST, restored, HOST);
+        for (long a : new long[] { longCancelled, recentCancelled, deleted, vanished, restored }) photoIn(a, 2);
+        String gone = jdbc.queryForObject("SELECT MIN(object_key) FROM meetup_album_photo WHERE activity_id=?", String.class, longCancelled);
+        // 恢复:取消被撤销
+        jdbc.update("UPDATE cms_activity SET cancel_time = NULL WHERE id=?", restored);
+
+        assertEquals(2, retention.sweep(new Date(), 50), "只有取消满 30 天的那场");
+        assertEquals(0, photosOf(longCancelled));
+        assertEquals(2, photosOf(recentCancelled), "取消 10 天:还在保留期");
+        assertEquals(2, photosOf(deleted), "刚看到删除:从现在起算 30 天");
+        assertEquals(2, photosOf(vanished), "物理删除的场次同样从首次看到起算");
+        assertEquals(2, photosOf(restored), "恢复的场次不删");
+        assertEquals("PENDING", jdbc.queryForObject("SELECT state FROM meetup_album_file_purge WHERE object_key=?", String.class, gone));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM meetup_album_retention WHERE activity_id=?", Integer.class, restored));
+        assertEquals("DELETED", jdbc.queryForObject("SELECT reason FROM meetup_album_retention WHERE activity_id=?", String.class, vanished));
+
+        // 30 天后
+        jdbc.update("UPDATE meetup_album_retention SET ended_at = now() - interval 31 day WHERE activity_id IN (?, ?)", deleted, vanished);
+        assertEquals(4, retention.sweep(new Date(), 50));
+        assertEquals(0, photosOf(deleted));
+        assertEquals(0, photosOf(vanished));
+        assertEquals(2, photosOf(recentCancelled));
+        purger.drain(new Date(), 50);
+        assertTrue(files.deleted.contains(gone), "文件经删除队列删掉");
+    }
+
+    @Test
+    void twoParallelRetentionSweepsMoveEachPhotoOnce() throws Exception {
+        long cancelled = 9_401L;
+        jdbc.update("INSERT INTO cms_activity (id, member_id, topic_id, title, del_flag, cancel_time) "
+                + "VALUES (?, ?, 501, 'x', 0, now() - interval 31 day)", cancelled, HOST);
+        photoIn(cancelled, 20);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            CountDownLatch start = new CountDownLatch(1);
+            List<Future<Integer>> runs = new ArrayList<>();
+            for (int w = 0; w < 2; w++) {
+                MeetupAlbumRetention worker = new MeetupAlbumRetention(mapper, tx);
+                runs.add(pool.submit(() -> { start.await(); return worker.sweep(new Date(), 50); }));
+            }
+            start.countDown();
+            int total = 0;
+            for (Future<Integer> r : runs) total += r.get();
+            assertEquals(20, total, "两边合计正好 20 张,没有一张算两次");
+        } finally {
+            pool.shutdownNow();
+        }
+        assertEquals(0, photosOf(cancelled));
+        assertEquals(20, jdbc.queryForObject("SELECT COUNT(*) FROM meetup_album_file_purge", Integer.class));
     }
 }

@@ -1,5 +1,5 @@
 -- backend-1222 S2:活动相册(仅参与者与主办方可见)。合同见 docs/api/meetup-album.md。
--- 类别:① 新表(6 张,均 IF NOT EXISTS,可重复执行)+ ③ 数据迁移(sys_config 开关一行、sys_menu 两行 F 按钮权限)。
+-- 类别:① 新表(7 张,均 IF NOT EXISTS,可重复执行)+ ③ 数据迁移(sys_config 开关一行、sys_menu 两行 F 按钮权限)。
 -- 生产执行须负责人另行授权;本文件不授予任何角色(sys_role_menu 不写),超管走通配。
 -- 开关 feature.flag.meetupAlbum 默认 false:建表后功能仍整体关闭,开启须负责人在后台改为 true。
 --
@@ -11,6 +11,7 @@
 --   -- 删表前先导出 meetup_album_file_purge 里 state<>'DONE' 的 object_key,按现有删除方式清掉存储对象,
 --   -- 否则这些文件在存储里成为无人认领的孤儿:
 --   DROP TABLE IF EXISTS meetup_album_file_purge;
+--   DROP TABLE IF EXISTS meetup_album_retention;
 --   DROP TABLE IF EXISTS meetup_album_share;
 --   DROP TABLE IF EXISTS meetup_album_appeal;
 --   DROP TABLE IF EXISTS meetup_album_takedown_quota;
@@ -97,6 +98,17 @@ CREATE TABLE IF NOT EXISTS meetup_album_file_purge (
   KEY idx_meetup_album_file_purge_due (state, next_attempt_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='活动相册存储对象删除队列(不含任何会员信息)';
 
+-- 照片保留:仓库里没有现成的「活动照片保留期」规则,按负责人定的兜底口径 —— 场次被删除或取消后保留 30 天,
+-- 再交给同一个删除队列。cms_activity 删除不留时间戳,所以由清理任务第一次看到时记下(取消取 cancel_time);场次恢复则删掉这行。
+CREATE TABLE IF NOT EXISTS meetup_album_retention (
+  activity_id BIGINT NOT NULL,
+  ended_at DATETIME NOT NULL COMMENT '场次取消时间,或清理任务首次看到已删除的时间;满 30 天照片入删除队列',
+  reason VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'DELETED / CANCELLED',
+  create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (activity_id),
+  KEY idx_meetup_album_retention_ended (ended_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='活动相册:已删除/已取消场次的照片保留起点';
+
 -- 功能开关:默认关闭;已存在则不改值(负责人可能已手动设置)。
 SET @meetupAlbumFlagExisting := (SELECT COUNT(1) FROM sys_config WHERE config_key = 'feature.flag.meetupAlbum');
 INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
@@ -134,12 +146,13 @@ FROM dual
 WHERE @meetupAlbumParentCount = 1
   AND @meetupAlbumReviewExisting = 0;
 
--- 回读:6 张表齐、开关一行、两条权限各一行且没有任何角色被授予。
+-- 回读:7 张表齐、开关一行、两条权限各一行且没有任何角色被授予。
 -- runner: assert=scalar-true
 SELECT (
   (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()
      AND table_name IN ('meetup_album_photo', 'meetup_album_takedown', 'meetup_album_takedown_quota',
-                        'meetup_album_appeal', 'meetup_album_share', 'meetup_album_file_purge')) = 6
+                        'meetup_album_appeal', 'meetup_album_share', 'meetup_album_file_purge',
+                        'meetup_album_retention')) = 7
   AND (SELECT COUNT(1) FROM sys_config WHERE config_key = 'feature.flag.meetupAlbum') = 1
   AND (SELECT COUNT(1) FROM sys_menu WHERE perms = 'business:meetupAlbum:list' AND menu_type = 'F') = 1
   AND (SELECT COUNT(1) FROM sys_menu WHERE perms = 'business:meetupAlbum:review' AND menu_type = 'F') = 1
