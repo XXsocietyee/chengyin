@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import com.chengyinhub.business.domain.CmsMemberTemplate;
+import com.chengyinhub.business.domain.CmsPresetRoute;
+import com.chengyinhub.business.domain.CmsPresetRouteNode;
 import com.chengyinhub.business.domain.CmsTopicChapter;
 import com.chengyinhub.business.domain.vo.TopicInfoVO;
 import com.chengyinhub.business.domain.vo.TopicNodeVO;
@@ -152,6 +154,29 @@ class ContentI18nServiceImplTest
         assertEquals("en", s.contentLang("en", "cms_topic_chapter", 11L));
         assertEquals("zh", s.contentLang("en", "cms_topic_chapter", 12L));
         assertNull(s.contentLang(null, "cms_topic_chapter", 11L));
+    }
+
+    /** 1222:建议路线与站点按真表名 preset_route / preset_route_node 查译文(旧代码查 cms_preset_*,永远中文)。 */
+    @Test
+    void presetRouteAndStopsReadFromRealTables()
+    {
+        FakeMapper m = new FakeMapper();
+        m.rows.put("preset_route", Map.of(7L, "{\"en\":{\"name\":\"Bund Evening Walk\"}}"));
+        m.rows.put("preset_route_node", Map.of(71L, "{\"en\":{\"name\":\"Waibaidu Bridge\"}}"));
+        ContentI18nServiceImpl s = new ContentI18nServiceImpl(m);
+        CmsPresetRoute route = new CmsPresetRoute();
+        route.setId(7L);
+        route.setName("外滩夜步");
+        CmsPresetRouteNode stop = new CmsPresetRouteNode();
+        stop.setId(71L);
+        stop.setName("外白渡桥");
+        route.setNodes(List.of(stop));
+
+        s.localizeGraph(AjaxResult.success(route), "en");
+
+        assertEquals("Bund Evening Walk", route.getName());
+        assertEquals("Waibaidu Bridge", stop.getName());
+        assertEquals(List.of("preset_route[7]", "preset_route_node[71]"), m.calls);
     }
 
     @Test

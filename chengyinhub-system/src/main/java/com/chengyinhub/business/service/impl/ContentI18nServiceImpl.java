@@ -68,9 +68,9 @@ public class ContentI18nServiceImpl implements IContentI18nService
         KINDS.put(CmsTopicNode.class, new Kind("cms_topic_node", "id"));
         KINDS.put(CmsMemberTemplate.class, new Kind("cms_member_template", "id"));
         KINDS.put(GrowthBadge.class, new Kind("growth_badge", "id"));
-        KINDS.put(CmsPresetRoute.class, new Kind("cms_preset_route", "id"));
-        KINDS.put(CmsPresetRouteNode.class, new Kind("cms_preset_route_node", "id"));
-        KINDS.put(CmsPresetThemeStyle.class, new Kind("cms_preset_theme_style", "id"));
+        KINDS.put(CmsPresetRoute.class, new Kind("preset_route", "id"));
+        KINDS.put(CmsPresetRouteNode.class, new Kind("preset_route_node", "id"));
+        KINDS.put(CmsPresetThemeStyle.class, new Kind("preset_theme_style", "id"));
         KINDS.put(TopicInfoVO.class, new Kind("cms_topic", "id"));
         KINDS.put(TopicNodeVO.class, new Kind("cms_topic_node", "id"));
         KINDS.put(PublicTopicListVO.class, new Kind("cms_topic", "id"));
@@ -400,7 +400,7 @@ public class ContentI18nServiceImpl implements IContentI18nService
             if (!columnMissingLogged)
             {
                 columnMissingLogged = true;
-                log.warn("content i18n unavailable for {} (migration_content_i18n_20261209 applied?): {}", table, e.getMessage());
+                log.warn("content i18n unavailable for {} (migration_content_i18n_preset_tables_20261222 applied?): {}", table, e.getMessage());
             }
             return out;
         }

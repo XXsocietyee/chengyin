@@ -148,6 +148,8 @@ MYBATIS_ITS=(
   LaneW10bReadbackMySqlIT
   # be-platform L09:MetricKit 诊断表的 payload_sha256 幂等、UTC 墙钟落库、MEDIUMTEXT 大包与留存分批删除。
   AppDiagnosticReportMapperMySqlIT
+  # 1222 content-en:i18n 补列迁移三种起点各跑两遍 + 真 mapper 读出建议路线/站点英文(旧名 cms_preset_* 会红)。
+  ContentI18nPresetTablesMigrationMySqlIT
   # 2026-10-22 AC1 发布验收 P0 链(docs/delivery/release-closeout-20261022/acceptance-p0-backend.md):
   #   核销(扫码/团码/撤销/双店员竞态)、跨账号、城市跑恢复竞态与冻结、自由探索供给闸、注销清理范围。
   P0RedemptionChainMySqlIT
