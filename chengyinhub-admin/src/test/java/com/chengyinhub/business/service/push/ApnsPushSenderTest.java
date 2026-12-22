@@ -394,6 +394,19 @@ class ApnsPushSenderTest
     }
 
     @Test
+    void onlyTheReminderBeforeAnEventCarriesTheEventStartCategory()
+    {
+        AppPushOutbox reminder = row(PushOutboxService.TYPE_EVENT, 1, "");
+        reminder.setKind(PushOutboxService.KIND_BEFORE_START);
+        JSONObject payload = JSON.parseObject(ApnsPushSender.payload(reminder));
+        assertEquals("event.start", payload.getJSONObject("aps").getString("category"));
+        assertEquals(java.util.Set.of("aps", "page"), payload.keySet());
+
+        reminder.setKind(PushOutboxService.KIND_WAITLIST_OFFER);
+        assertNull(JSON.parseObject(ApnsPushSender.payload(reminder)).getJSONObject("aps").get("category"));
+    }
+
+    @Test
     void chatPayloadCarriesConversationAndReplyCategoryButNoMessageText()
     {
         row(PushOutboxService.TYPE_CHAT, 1, "");

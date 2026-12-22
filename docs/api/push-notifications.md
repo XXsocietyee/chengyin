@@ -100,7 +100,7 @@ Chat:
 |---|---|---|
 | `page` | string | Mini-program page path, routed by `MPNotificationTapRouter` / `PushTapRouter` (all paths above are already in `MiniProgramPageLink`). |
 | `conversationId` | string (digits) | Chat pushes only. The conversation to reply into. |
-| `aps.category` | string | `im.message.reply` on chat pushes only. |
+| `aps.category` | string | `im.message.reply` on chat pushes, `event.start` on the reminder before an event (`BEFORE_START`). No other push has one. |
 | `aps.thread-id` | string | `im-<conversationId>`, groups one conversation in Notification Center. |
 
 HTTP headers sent to Apple: `apns-topic` = the stored `bundleId`, `apns-push-type: alert`, `apns-priority: 10`,
@@ -111,6 +111,7 @@ HTTP headers sent to Apple: `apns-topic` = the stored `bundleId`, `apns-push-typ
 | Identifier | Used on | Expected actions |
 |---|---|---|
 | `im.message.reply` | chat pushes | a `UNTextInputNotificationAction` (reply). The reply is sent with the normal `POST /api/im/send` (`conversationId` from the payload, `msgType` 1, a fresh `clientMessageId`); there is no push-specific send route. |
+| `event.start` | the reminder before an event | the app decides, for example opening the ticket or the route. All of them open the app; there is no push-specific route. |
 
 ## Routes
 
