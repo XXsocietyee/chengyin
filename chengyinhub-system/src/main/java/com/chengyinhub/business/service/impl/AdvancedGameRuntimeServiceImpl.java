@@ -1788,26 +1788,42 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
 
     /**
      * QA-097b 只读取法:一条路线(同一 member/activity/topic)内只读一次可复用的集合,不写、不锁、不刷新共享局。
-     * 共享局用 querySharedRouteSnapshot(只读快照);其余全部是普通 select。
+     * 共享局整条路线读一次 querySharedRouteInstances(本队 story 普通读,不 FOR UPDATE);其余全部是普通 select。
      */
     private final class ReadOnlyLookup implements SessionLookup {
         private final Long memberId;
+        private final Collection<Long> nodeIds;
         private List<GameRuntimeSession> playerSessions;
-        private Boolean shared;
+        private boolean sharedLoaded;
+        private Map<Long, JsonNode> shared;
+        private RuntimeException sharedFailure;
         private Boolean generic;
         private Long routeId;
         private String currentInstance;
         private List<GameRuntimeSession> teamSessions;
 
-        ReadOnlyLookup(Long memberId, List<GameRuntimeSession> playerSessions) {
+        ReadOnlyLookup(Long memberId, Collection<Long> nodeIds, List<GameRuntimeSession> playerSessions) {
             this.memberId = memberId;
+            this.nodeIds = nodeIds;
             this.playerSessions = playerSessions;
         }
 
         @Override public JsonNode sharedSnapshot(Long memberId, Long topicId, Long activityId, Long nodeId) {
-            if (shared == null) shared = gameSessionRuntimeService != null && activityId != null && activityId > 0
-                    && gameSessionRuntimeService.querySharedRouteSnapshot(memberId, topicId, activityId, null) != null;
-            return shared ? gameSessionRuntimeService.querySharedRouteSnapshot(memberId, topicId, activityId, nodeId) : null;
+            if (!sharedLoaded) {
+                sharedLoaded = true;
+                try {
+                    shared = gameSessionRuntimeService == null || activityId == null || activityId <= 0 ? null
+                            : gameSessionRuntimeService.querySharedRouteInstances(memberId, topicId, activityId, nodeIds);
+                } catch (RuntimeException e) {
+                    sharedFailure = e;
+                }
+            }
+            // 读挂一次,整条路线的站都不下发(不逐站重试同一组查询)
+            if (sharedFailure != null) throw sharedFailure;
+            if (shared == null) return null;
+            JsonNode stop = shared.get(nodeId);
+            if (stop == null) throw new IllegalStateException("共享局本站实例不可用");
+            return stop;
         }
         @Override public boolean genericPlayer(Long memberId, Long topicId, Long activityId) {
             if (generic == null) generic = topicRouteRuntimeService.genericPlayer(memberId, topicId, activityId);
@@ -1848,7 +1864,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         Map<Long, Map<String, Object>> out = new LinkedHashMap<>();
         if (memberId == null || memberId <= 0L || topicId == null || nodeIds == null || nodeIds.isEmpty()) return out;
         long actId = activityId == null ? 0L : activityId;
-        ReadOnlyLookup lookup = new ReadOnlyLookup(memberId, playerSessions);
+        ReadOnlyLookup lookup = new ReadOnlyLookup(memberId, nodeIds, playerSessions);
         for (Long nodeId : nodeIds) {
             if (nodeId == null || out.containsKey(nodeId)) continue;
             try {
