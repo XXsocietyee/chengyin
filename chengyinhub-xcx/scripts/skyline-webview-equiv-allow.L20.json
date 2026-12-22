@@ -81,40 +81,40 @@
   "selector": ".fx-pack.is-tear .fx-pack__seal--t",
   "decl": "animation: fxRip .64s cubic-bezier(.42,.02,.30,1) forwards",
   "to": "animation: fxRip .64s var(--fx-pack-tear-ease) forwards",
-  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(±424rpx,不用百分比;裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
  },
  {
   "file": "pages/play/index.wxss",
   "selector": ".fx-pack.is-snap .fx-pack__mouth",
   "decl": "transition: width .18s ease-out",
   "to": "transition: transform .18s ease-out",
-  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(±424rpx,不用百分比;裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
  },
  {
   "file": "pages/play/index.wxss",
   "selector": ".fx-pack__mouth",
   "decl": "width: 0",
   "to": "width: 100%",
-  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(±424rpx,不用百分比;裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
  },
  {
   "file": "pages/play/index.wxss",
   "selector": ".fx-pack.is-tear .fx-pack__mouth",
   "decl": "animation: fxMouth .64s cubic-bezier(.42,.02,.30,1) forwards",
   "to": "animation: fxMouth .64s var(--fx-pack-tear-ease) forwards",
-  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(±424rpx,不用百分比;裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
  },
  {
   "file": "pages/play/index.wxss",
   "selector": "@keyframes fxMouth > 0%",
   "decl": "width: 0",
-  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(±424rpx,不用百分比;裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
  },
  {
   "file": "pages/play/index.wxss",
   "selector": "@keyframes fxMouth > 100%",
   "decl": "width: 100%",
-  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(±424rpx,不用百分比;裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
  },
  {
   "file": "pages/play/index.wxss",
@@ -257,62 +257,56 @@
  {
   "file": "components/cy/icon/index.wxss",
   "selector": ".cyi::before",
-  "decl": "--cyi-m: inherit",
-  "reason": "r17-L20 cy-icon iOS Skyline 方块白框加固:::before 显式接 --cyi-m(inherit 与默认继承同值)并补 -webkit-mask-* 长写法(与简写同值);WebView / Android 像素不变"
- },
- {
-  "file": "components/cy/icon/index.wxss",
-  "selector": ".cyi::before",
   "decl": "-webkit-mask-image: var(--cyi-m)",
-  "reason": "r17-L20 cy-icon iOS Skyline 方块白框加固:::before 显式接 --cyi-m(inherit 与默认继承同值)并补 -webkit-mask-* 长写法(与简写同值);WebView / Android 像素不变"
+  "reason": "r17-L20 cy-icon iOS Skyline 方块白框加固:::before 补 -webkit-mask-* 长写法(与简写同值);WebView / Android 像素不变"
  },
  {
   "file": "components/cy/icon/index.wxss",
   "selector": ".cyi::before",
   "decl": "-webkit-mask-repeat: no-repeat",
-  "reason": "r17-L20 cy-icon iOS Skyline 方块白框加固:::before 显式接 --cyi-m(inherit 与默认继承同值)并补 -webkit-mask-* 长写法(与简写同值);WebView / Android 像素不变"
+  "reason": "r17-L20 cy-icon iOS Skyline 方块白框加固:::before 补 -webkit-mask-* 长写法(与简写同值);WebView / Android 像素不变"
  },
  {
   "file": "components/cy/icon/index.wxss",
   "selector": ".cyi::before",
   "decl": "-webkit-mask-position: center",
-  "reason": "r17-L20 cy-icon iOS Skyline 方块白框加固:::before 显式接 --cyi-m(inherit 与默认继承同值)并补 -webkit-mask-* 长写法(与简写同值);WebView / Android 像素不变"
+  "reason": "r17-L20 cy-icon iOS Skyline 方块白框加固:::before 补 -webkit-mask-* 长写法(与简写同值);WebView / Android 像素不变"
  },
  {
   "file": "components/cy/icon/index.wxss",
   "selector": ".cyi::before",
   "decl": "-webkit-mask-size: contain",
-  "reason": "r17-L20 cy-icon iOS Skyline 方块白框加固:::before 显式接 --cyi-m(inherit 与默认继承同值)并补 -webkit-mask-* 长写法(与简写同值);WebView / Android 像素不变"
+  "reason": "r17-L20 cy-icon iOS Skyline 方块白框加固:::before 补 -webkit-mask-* 长写法(与简写同值);WebView / Android 像素不变"
  },
  {
   "file": "pages/play/index.wxss",
   "selector": ".fx-pack",
   "decl": "--fx-pack-tear-ease: cubic-bezier(.42,.02,.30,1)",
-  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(±424rpx,不用百分比;裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
  },
  {
   "file": "pages/play/index.wxss",
   "selector": ".fx-pack__mouth",
-  "decl": "transform: translateX(-100%)",
-  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+  "decl": "transform: translateX(-424rpx)",
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(±424rpx,不用百分比;裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
  },
  {
   "file": "pages/play/index.wxss",
   "selector": "@keyframes fxMouth > 0%",
-  "decl": "transform: translateX(-100%)",
-  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+  "decl": "transform: translateX(-424rpx)",
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(±424rpx,不用百分比;裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
  },
  {
   "file": "pages/play/index.wxss",
   "selector": "@keyframes fxMouth > 100%",
   "decl": "transform: translateX(0)",
-  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(±424rpx,不用百分比;裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
  },
  {
   "file": "pages/play/index.wxss",
   "selector": ".fx-pack__teeth",
-  "decl": "transform: translateX(100%)",
-  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+  "decl": "transform: translateX(424rpx)",
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(±424rpx,不用百分比;裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
  },
  {
   "file": "pages/play/index.wxss",
@@ -360,25 +354,25 @@
   "file": "pages/play/index.wxss",
   "selector": ".fx-pack.is-snap .fx-pack__teeth",
   "decl": "transition: transform .18s ease-out",
-  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(±424rpx,不用百分比;裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
  },
  {
   "file": "pages/play/index.wxss",
   "selector": ".fx-pack.is-tear .fx-pack__teeth",
   "decl": "animation: fxTeeth .64s var(--fx-pack-tear-ease) forwards",
-  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(±424rpx,不用百分比;裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
  },
  {
   "file": "pages/play/index.wxss",
   "selector": "@keyframes fxTeeth > 0%",
-  "decl": "transform: translateX(100%)",
-  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+  "decl": "transform: translateX(424rpx)",
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(±424rpx,不用百分比;裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
  },
  {
   "file": "pages/play/index.wxss",
   "selector": "@keyframes fxTeeth > 100%",
   "decl": "transform: translateX(0)",
-  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(±424rpx,不用百分比;裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
  },
  {
   "file": "pages/play/index.wxss",

@@ -10,7 +10,7 @@
 //   shared / applyAnimatedStyle / timing;「Page method 必须通过 this.methodName.bind(this) 访问」(runOnJS);
 //   「节点移除时，相关的 animatedStyle 会自动释放」;clearAnimatedStyle「样式并不会重置，只是解除了依赖关系」
 //       https://developers.weixin.qq.com/miniprogram/dev/api/ui/worklet/animation/worklet.Easing.html(Easing.bezier)
-// 画面与 _applyTear 逐值相同:封口条 translate(p·5rpx, p·-0.18rpx) rotate(p·0.05deg)、前 30% 不褪;撕口 width p%。
+// 画面与 _applyTear 逐值相同:封口条 translate(p·5rpx, p·-0.18rpx) rotate(p·0.05deg)、前 30% 不褪;撕口 / 齿边反向 translateX((p−100)·4.24rpx)。
 // 封口条的拖动位移挂在外包一层 .fx-pack__rip 上,不挂封口条本身:clearAnimatedStyle 不清样式,
 //   挂在封口条上的话,弹回后再点开(tap 四拍)那条 fxRip 关键帧要和残留样式抢 transform。
 const motion = require('../../../utils/motion.js');
@@ -30,18 +30,14 @@ function sealUpdater(p, k) {
   };
 }
 // r17-L20(c4 P2-3):撕口与齿边反向平移(index.wxss .fx-pack__mouth 注释),与 _applyTear 的内联 style 同值;不再动 width
-function mouthUpdater(p) {
+// 自检:不用 translate 百分比(Skyline 未验证),与封口条同口径 424rpx × k 换 px
+function mouthUpdater(p, k, d = 1) {
   return () => {
     'worklet';
-    return { transform: 'translateX(' + (p.value - 100) + '%)' };
+    return { transform: 'translateX(' + d * (p.value - 100) * 4.24 * k + 'px)' };
   };
 }
-function teethUpdater(p) {
-  return () => {
-    'worklet';
-    return { transform: 'translateX(' + (100 - p.value) + '%)' };
-  };
-}
+const teethUpdater = (p, k) => mouthUpdater(p, k, -1);   // 齿边与撕口反向等距
 
 /** cfg = index.js 的 { maxPx: TEAR_MAX_PX, donePct: TEAR_DONE_PCT, snap: TEAR_SNAP }(常量留在 index.js,锁测试读那里) */
 function methods(cfg) {
@@ -89,8 +85,8 @@ function methods(cfg) {
         const k = (win.windowWidth || 375) / 750;
         this.clearAnimatedStyle('.fx-pack__rip', []);
         this.applyAnimatedStyle('.fx-pack__rip', sealUpdater(this._tearP, k));
-        this.applyAnimatedStyle('.fx-pack__mouth', mouthUpdater(this._tearP));
-        this.applyAnimatedStyle('.fx-pack__teeth', teethUpdater(this._tearP));
+        this.applyAnimatedStyle('.fx-pack__mouth', mouthUpdater(this._tearP, k));
+        this.applyAnimatedStyle('.fx-pack__teeth', teethUpdater(this._tearP, k));
       });
     },
     _packPanGrab() {

@@ -12,10 +12,11 @@ const gen = require('../../scripts/gen-look-palettes.js');
 function fresh(rel) { const p = require.resolve('../../' + rel); delete require.cache[p]; return require(p); }
 
 /* ---------- cy-icon:iOS Skyline 方块白框加固 ---------- */
-test('cy-icon ::before:显式接 --cyi-m,并写齐 -webkit-mask 长写法(WebView 等值)', () => {
+test('cy-icon ::before:写齐 -webkit-mask 长写法(WebView 等值),不写未验证的 --cyi-m: inherit', () => {
   const css = read('components/cy/icon/index.wxss').replace(/\/\*[\s\S]*?\*\//g, '');
   const body = /\.cyi::before\s*\{([^}]*)\}/.exec(css)[1];
-  assert.match(body, /--cyi-m:\s*inherit;/);
+  // 自检:Skyline 是否解析自定义属性上的 inherit 未经验证;解析失败全部图标变实心方块 → 不许出现
+  assert.doesNotMatch(css, /--cyi-m\s*:\s*inherit/);
   for (const d of ['-webkit-mask-image:\\s*var\\(--cyi-m\\)', '-webkit-mask-size:\\s*contain', '-webkit-mask-repeat:\\s*no-repeat', '-webkit-mask-position:\\s*center', 'mask-image:\\s*var\\(--cyi-m\\)']) {
     assert.match(body, new RegExp(d), d);
   }
@@ -85,8 +86,13 @@ test('P2-3:撕口不再动 width;NPC 地环两圈后停', () => {
   const css = read('pages/play/index.wxss');
   assert.doesNotMatch(css, /@keyframes fxMouth\{[^}]*width/);
   assert.doesNotMatch(css, /\.fx-pack__mouth\{[^}]*transition:width/);
-  assert.match(css, /@keyframes fxMouth\{ 0%\{ transform:translateX\(-100%\); \} 100%\{ transform:translateX\(0\); \} \}/);
-  assert.match(css, /@keyframes fxTeeth\{ 0%\{ transform:translateX\(100%\); \} 100%\{ transform:translateX\(0\); \} \}/);
+  assert.match(css, /@keyframes fxMouth\{ 0%\{ transform:translateX\(-424rpx\); \} 100%\{ transform:translateX\(0\); \} \}/);
+  assert.match(css, /@keyframes fxTeeth\{ 0%\{ transform:translateX\(424rpx\); \} 100%\{ transform:translateX\(0\); \} \}/);
+  // 自检:Skyline 上 translate 百分比未验证 → 撕口 / 齿边一律用 rpx(worklet 换 px)
+  const tear = css.split('\n').filter((l) => /fx-pack__(mouth|teeth)|fxMouth|fxTeeth/.test(l)).join('\n');
+  assert.doesNotMatch(tear, /translateX?\([^)]*%/);
+  const js = read('pages/play/index.js') + read('pages/play/utils/pack-tear-sky.js');
+  assert.doesNotMatch(js, /translateX\(' \+[^;]*'%\)/);
   assert.match(css, /animation:npcRingSpin 14s linear 2;/);
   assert.doesNotMatch(css, /npcRingSpin[^;]*infinite/);
 });
