@@ -20,7 +20,7 @@ function mount(replies, storage = {}) {
   global.Component = (d) => { env.def = d }
   global.wx = { getWindowInfo: () => ({ windowWidth: 375, windowHeight: 667 }), showToast() {},
     getStorageSync: (k) => (k in storage ? storage[k] : ''), setStorageSync: (k, v) => { storage[k] = v } }
-  global.getApp = () => ({ sendRequest: (o) => { env.sent.push(o); const key = Object.keys(replies).find((k) => o.url.includes(k)); const r = key && replies[key]; if (r) o.success(r); else o.fail() } })
+  global.getApp = () => ({ sendRequest: (o) => { if (o.method === 'GET' && o.data) o.url += '?' + Object.keys(o.data).map((k) => k + '=' + o.data[k]).join('&');   /* 同 wx.request:GET 的 data 拼成查询串 */ env.sent.push(o); const key = Object.keys(replies).find((k) => o.url.includes(k)); const r = key && replies[key]; if (r) o.success(r); else o.fail() } })
   global.setInterval = (fn) => { env.timers.set(++seq, fn); return seq }
   global.clearInterval = (id) => { env.timers.delete(id) }
   delete require.cache[COMP]

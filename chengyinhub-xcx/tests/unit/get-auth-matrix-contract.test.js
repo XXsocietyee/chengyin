@@ -84,6 +84,7 @@ const MATRIX = [
   ['utils/author-write-recovery.js', "url: '/api/author-write/receipt'", 'required', 'member', 'self-account'],
   // Team board reads retain authenticated access; detail additionally enforces active team membership.
   ['pages/team/detail/index.js', "url: '/api/orient/team/detail'", 'required', 'member', 'active-team-member'],
+  ['pages/playkit/components/team-social/index.js', "url: '/api/team/social/state', method: 'GET'", 'required', 'member', 'active-team-member'],   // r17-L15 组队社交层轮询(ApiTeamSocialController#state:未登录拒,服务端按本人队伍成员身份取)
   ['pages/team/detail/index.js', "url: '/api/orient/team/ranking'", 'required', 'member', 'global-authenticated-read'],
   // 2026-10-28 L6 本场招募:我的队伍按场次读公开队伍(OrientTeamBoardServiceImpl.lobby requireLogin,只列公开招募中的队伍)。
   ['subpackageRoam/my-teams/index.js', "url: '/api/orient/team/lobby'", 'required', 'member', 'global-authenticated-read'],
@@ -598,7 +599,8 @@ test('全部 GET 调用点都有 URL + method + auth/角色/scope 分类，新�
   // 2026-12-22 r17-L10 沿途语音「生成配音」GET /api/topic/cast/voice?beatId(主题主人,已入 MATRIX),159 → 160。
   // 2026-12-22 r17-L16:首页 / 官方路线各读一次节日日历(xmasRetired 才收圣诞入口,已入 MATRIX),合 L10 后 160 → 162。
   // 2026-12-22 r17-L16 Round-2:作者节点漏斗不再单开页面,改在我的项目页面板里直接读(已入 MATRIX),162 → 163。
-  assert.equal(directCount, 163, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
+  // 2026-12-22 r17 CI:组队社交层轮询从内部 _send 包装改成直接 GET /api/team/social/state(U1 静态路径门禁要求字面路径),已入 MATRIX,163 → 164。
+  assert.equal(directCount, 164, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
   // 2026-10-09 U04 只读主题请求增加6处，22 → 28。
   // 2026-10-19 Claude 小程序线移植到 master(用户批准冻结数值更新):漫游 BL-41 可参与官方活动 req 包装 GET +1(已入 MATRIX),28 → 29。
   // 2026-10-22 L21 BL-186:pages/play 本章结算 GET /api/play/journey/stage-end(与 /ending 同档),29 → 30。

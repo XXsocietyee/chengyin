@@ -157,7 +157,7 @@ test('服务端路径与客户端逐字对齐', () => {
   assert.match(ctl, /@RequestMapping\("\/api\/team\/social"\)/)
   for (const p of ['/state', '/vote/open', '/vote/cast', '/vote/close', '/director']) assert.ok(ctl.includes('Mapping("' + p + '")'), p)
   const comp = read('pages/playkit/components/team-social/index.js')
-  for (const p of ['vote/open\'', 'vote/cast\'', 'vote/close\'', 'state?activityId=\'']) assert.ok(comp.includes("'/api/team/social/" + p), p)
+  for (const p of ['vote/open\'', 'vote/cast\'', 'vote/close\'', 'state\'']) assert.ok(comp.includes("'/api/team/social/" + p), p)
   for (const p of ['/sync', '/imposter']) assert.ok(!ctl.includes('Mapping("' + p + '")') && !comp.includes('social' + p), '已撤:' + p)
   const enc = fs.readFileSync(path.join(REPO, 'chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiPlayEncounterController.java'), 'utf8')
   assert.match(enc, /social != null && social\.intValue\(\) == 1/)

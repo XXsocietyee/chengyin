@@ -1,3 +1,4 @@
+// 2026-12-22 r17 CI:utils/analytics.js 埋点批量投递那条 U5 静默登记点随 r17-L04 加 clientNowAtSend 重锚(36b5cd5a→b83ca2fd),调用与理由逐字未改、条数不变、不新增登记;u5Silent keyDigest 按门禁 baselineKeyDigest 重算。
 // 2026-11-23 AUDIT-1122 F01b:pages/play/index.js 的 leadUnlockChecking、journalDot、finishBadge、reviewEmpty 四笔零消费债务随代码删除还清(L01-069/092/110);u4Field 80→76,u4Debt digest 按门禁 baselineKeyDigest 重算。loadMilestone 加本页缓存(L01-122)后其 U5 静默调用点 key 随同一函数体编辑重锚(1855c653→48c39b73),调用行与理由不变、条数不变,u5Silent digest 重算。
 // 2026-11-24 REV-AUTO 合 master(5bb29140,#965 F07 pass 2):两侧注释保留,u4Dynamic key 取合并树,digest 按门禁 baselineKeyDigest 重算。
 // 2026-11-24 REV-AUTO 合 master(5bb29140,#965 F07 pass 2):两侧注释保留,u4Debt/u4Dynamic key 取合并树,u4Field 39→38,u4Debt/u4Dynamic digest 按门禁 baselineKeyDigest 重算。
@@ -1301,7 +1302,7 @@ module.exports = {
 // 2026-11-11 f-play2 合入 f-money3,再合 launch(qx-final3 + f-pages):三侧行号位移取并集,u4Dynamic / u5Silent digest 按合并树实算。
 // 2026-11-11 f-play2 合入 f-money3:pricing/index.js:188(f-money3 侧位移)与 play/index.js:8895(f-play 侧位移)合并,key 集合按合并树实算 digest。
 // 2026-11-11 qx-final3 合入 f-pages 后合并树:f-play(play/index.js)与 f-pages(roam/index.js、cy/profile/index.js)两侧行号位移合并,条数与理由不变,digest 按同一算法重算。
-"4ce378771fc063fe25f07635f0d5fe4d7cdb4f22daa1e75d516ddf98c2a0d81b"
+"53180df4cb15bcb65707d4778b2eae64a797a6874c870b7b0880a1d41cfb51d4"
 
     }
   },
@@ -1569,7 +1570,7 @@ module.exports = {
     "chengyinhub-xcx/pages/topic/merchantapply/index.js#site:9fdc9e43473ac3359ea47ec31e2097493e8c832be74b50505ceaaaf6a308453c:1": "/api/merchant/info 只用来给报名表单补「你的门店」那张卡(稿 133:310):三行都是给主办方看的补充信息,不是提交字段,拉不到就整块不渲染,报名照常填照常交。全局 toast 在这里会被当成「我表单填错了」;owner=小程序,复核=2026-09-30",
     "chengyinhub-xcx/subpackageMember/signup/index.js#site:5dc47eb034307dea02a388177f3c614c114dd8b767f2d769265b4268fe28d326:1": "/api/team/my 只用来给票下面那一行「我的队伍 ›」找落点:拉不到就整行不出,票夹本身照常可用。弹全局 toast 会让人以为票没加载出来;owner=小程序,复核=2026-09-30",
     "chengyinhub-xcx/subpackageA/components/scene-member-invite-history/index.js#site:e237e1a2f4a7320d0f09ae0dba74db95c0d04e772eccfeac7426a9dd34df824f:1": "邀请历史使用本地 request wrapper 将网络/异常状态归一成空响应，列表据此展示无记录而不弹全局错误；owner=小程序，复核=2026-09-15",
-    "chengyinhub-xcx/utils/analytics.js#site:36b5cd5aaf10f68a6b61f579015a3a29014584741263adf59c0773af94a93bb3:1": "埋点投递是纯副作用且不应打扰玩家，fail 只回报 onDone(false)；必须显式登记，禁止因非空回调自动安全；owner=小程序，复核=2026-09-15",
+    "chengyinhub-xcx/utils/analytics.js#site:b83ca2fd336c7a19d80820fbea144c2618272ebc0c0c7d9c9a6e6c844428526b:1": "埋点投递是纯副作用且不应打扰玩家，fail 只回报 onDone(false)；必须显式登记，禁止因非空回调自动安全；owner=小程序，复核=2026-09-15",
     "chengyinhub-xcx/utils/ui-state-request.js#site:2486973d3fe5d6b935e533ea7738cd99d227817a86a70f04454402b073498a51:1": "共用请求封装,静默由调用方接管:各页在 fail 分支写页内错误态与重试,禁止 request-client 再弹一次；owner=小程序，复核=2026-09-30",
       "chengyinhub-xcx/pages/roam/index.js#site:4f90d69913b13de6c0b599f90324b73432d9a7febff75c9d7da0d3c525bcfac1:1": "官方活动到达验证提交:失败由 .then 内 _setEventFeedback 写活动叠层页内错误态(后端 msg 或「本次验证没有送达，请保持当前位置后重试」),关自动 toast 避免双弹；owner=小程序，复核=2026-09-30",
       "chengyinhub-xcx/pages/roam/index.js#site:9d799c16e4fcb9c790464cc4f043c64fb8a5c450adae186842fc9dd596690a56:1": "据点发现确认:失败按 net/unknown/server 分类返回,调用方写 paceCard.checkinErr 页内错误并按是否可重试给重试钮(结果未知不给重试防重复提交),关自动 toast 避免双弹；owner=小程序，复核=2026-09-30",

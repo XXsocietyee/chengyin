@@ -44,7 +44,7 @@ test('#12 closeHint 接在排序 / 分类 / 连线的失败回复后面;答对�
 test('#12 指认组件:陈述槽没选齐不能确认;选齐抛 accuse', () => {
   const src = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/playkit-accusation/index.js'), 'utf8');
   assert.match(src, /if \(n && !this\.data\.slotsReady \|\| !holdSubmit\(this\)\) return;/);
-  assert.match(src, /triggerEvent\(n \? 'accuse' : 'submit', n \? \{ suspectId: pick\.id, slots: this\.data\.picks \} : \{ optionId: pick\.id \}\)/);
+  assert.match(src, /triggerEvent\(n \? 'accuse' : 'submit', n \? \{ suspectId: pick\.id, slots: this\._picks \|\| \{\} \} : \{ optionId: pick\.id \}\)/);
   const wxml = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/playkit/index.wxml'), 'utf8');
   assert.match(wxml, /slot-list="\{\{kit\.slots\}\}" close-line="\{\{kit\.closeLine\}\}"[\s\S]*bind:accuse="onAccuse"/);
 });
