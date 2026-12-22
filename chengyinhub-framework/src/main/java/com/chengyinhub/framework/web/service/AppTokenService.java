@@ -205,7 +205,7 @@ public class AppTokenService
             delLoginAppUser(loginAppUser.getToken());
             return false;
         }
-        if (!isCurrentSession(loginAppUser) && !adoptedNewerEpoch(loginAppUser)) {
+        if (!isCurrentSession(loginAppUser)) {
             delLoginAppUser(loginAppUser.getToken());
             return false;
         }
@@ -224,19 +224,19 @@ public class AppTokenService
         return true;
     }
 
+    /**
+     * 代次是否仍有效。读出会话之后、核对代次之前，endOtherSessions 可能刚把这个会话换到新代次：
+     * 不符时复读，代次变了就用新的再核对，避免误踢保留的会话。
+     */
     private boolean isCurrentSession(LoginAppUser loginAppUser) {
-        return loginAppUser.getSessionEpoch() != null
-                && appSessionRegistryService.isCurrentEpoch(loginAppUser.getUserId(), loginAppUser.getSessionEpoch());
-    }
-
-    /** 读出会话之后、核对代次之前，endOtherSessions 可能刚把这个会话换到新代次：复读一次，避免误踢保留的会话。 */
-    private boolean adoptedNewerEpoch(LoginAppUser loginAppUser) {
-        LoginAppUser stored = redisCache.getCacheObject(getTokenKey(loginAppUser.getToken()));
-        if (stored == null || java.util.Objects.equals(stored.getSessionEpoch(), loginAppUser.getSessionEpoch())
-                || !isCurrentSession(stored)) {
-            return false;
+        while (loginAppUser.getSessionEpoch() == null
+                || !appSessionRegistryService.isCurrentEpoch(loginAppUser.getUserId(), loginAppUser.getSessionEpoch())) {
+            LoginAppUser stored = redisCache.getCacheObject(getTokenKey(loginAppUser.getToken()));
+            if (stored == null || java.util.Objects.equals(stored.getSessionEpoch(), loginAppUser.getSessionEpoch())) {
+                return false;
+            }
+            loginAppUser.setSessionEpoch(stored.getSessionEpoch());
         }
-        loginAppUser.setSessionEpoch(stored.getSessionEpoch());
         return true;
     }
 

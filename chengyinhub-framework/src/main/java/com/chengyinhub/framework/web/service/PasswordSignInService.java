@@ -15,7 +15,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -73,10 +72,10 @@ public class PasswordSignInService {
             }
             UmsMember member = validPhone ? pickMember(phone) : null;
             // 会员不存在也照样查一次、比一次，耗时不透露号码是否注册过。
-            byte[] hash = passwords.selectHash(member == null ? 0L : member.getId());
+            String hash = passwords.selectHash(member == null ? 0L : member.getId());
             boolean usable = member != null && hash != null && LoginPasswordRules.withinLimits(password);
             boolean matched = SecurityUtils.matchesPassword(usable ? password : "unused",
-                    usable ? new String(hash, StandardCharsets.US_ASCII) : DUMMY_HASH);
+                    usable ? hash : DUMMY_HASH);
             if (!usable || !matched) {
                 throw new PasswordSignInException(PasswordSignInError.PASSWORD_INCORRECT);
             }
@@ -86,7 +85,7 @@ public class PasswordSignInService {
         }
     }
 
-    private SignedIn openSession(UmsMember member, String phone, byte[] verifiedHash) {
+    private SignedIn openSession(UmsMember member, String phone, String verifiedHash) {
         // 先取会话代次再复读哈希：改密码在同一事务里先写哈希、再推进代次，两步之间无论怎样交错，旧密码都换不到有效会话。
         long epoch;
         try {
@@ -94,7 +93,7 @@ public class PasswordSignInService {
         } catch (ServiceException changing) {
             throw new PasswordSignInException(PasswordSignInError.PASSWORD_SIGN_IN_UNAVAILABLE);
         }
-        if (!Arrays.equals(verifiedHash, passwords.selectHashForUpdate(member.getId()))) {
+        if (!verifiedHash.equals(passwords.selectHashForUpdate(member.getId()))) {
             throw new PasswordSignInException(PasswordSignInError.PASSWORD_INCORRECT);
         }
         limiter.clearPhone(phone);
