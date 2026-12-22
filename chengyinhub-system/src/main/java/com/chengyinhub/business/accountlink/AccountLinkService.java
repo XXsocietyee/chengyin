@@ -242,6 +242,7 @@ public class AccountLinkService {
         if (!moved.isEmpty()) {
             requireOne(memberMapper.adoptSignInIdentifiers(adopted));
         }
+        mapper.pointAppleAccountCodes(retired.getId(), survivor.getId());
         requireOne(mapper.insertAudit(new AccountLinkAudit(survivor.getId(), retired.getId(), requestedBy,
                 String.join(",", moved))));
         return Decision.written(AccountLinkOutcome.JOINED, survivor.getId());
