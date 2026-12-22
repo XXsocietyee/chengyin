@@ -42,6 +42,7 @@ import com.chengyinhub.business.service.ICmsTopicService;
 import com.chengyinhub.business.util.TopicContentSafetyHold;
 import com.chengyinhub.business.service.IWxContentSecurityService;
 import com.chengyinhub.business.service.IWxContentCallbackInboxService;
+import com.chengyinhub.business.service.contentcheck.FallbackContentChecker;
 import com.chengyinhub.common.config.WxPayConfig;
 import com.chengyinhub.common.core.redis.RedisCache;
 import com.chengyinhub.common.core.text.Convert;
@@ -156,10 +157,42 @@ public class WxContentSecurityServiceImpl implements IWxContentSecurityService
     @Autowired
     private com.chengyinhub.business.mapper.OfficialEventMapper officialEventMapper;
 
+    /**
+     * 第二审核通道:只在微信审不了(缺小程序 openid / 61010 / 40003)时用;默认关,关着时一次都不调用。
+     * 可选注入,老测试直接 new 时为空(行为与改动前一致)。
+     */
+    @Autowired(required = false)
+    private FallbackContentChecker fallbackChecker;
+
+    /** 按 provider 计数(wechat 一侧);第二通道自己计。 */
+    private void recordWechat(String outcome)
+    {
+        if (fallbackChecker != null)
+        {
+            fallbackChecker.record("wechat", outcome, null);
+        }
+    }
+
+    /** 微信审不了时交给第二通道;第二通道不可用就原样返回 todayResult(今天的拒绝文案)。 */
+    private String fallbackText(String content, FallbackContentChecker.Reason reason, String todayResult)
+    {
+        if (fallbackChecker == null)
+        {
+            return todayResult;
+        }
+        return fallbackChecker.checkText(content, reason, todayResult);
+    }
+
     @Override
     public boolean isEnabled()
     {
         return wxConfig.isSecCheckEnabled();
+    }
+
+    @Override
+    public boolean canCheckTextWithoutOpenid()
+    {
+        return isEnabled() && fallbackChecker != null && fallbackChecker.textUsable();
     }
 
     @Override
@@ -189,8 +222,13 @@ public class WxContentSecurityServiceImpl implements IWxContentSecurityService
         // 别把调用方 bug 伪装成「服务繁忙,请稍后重试」——重试永远不会通,用户还会以为再试就好。
         if (StringUtils.isBlank(openid))
         {
-            log.error("[内容安全] 文本检测缺少 openid(v2 必填,微信必判 40003),fail-close 拦截");
-            return MSG_UNAVAILABLE;
+            // App-only 会员(Apple / 手机号 / App 内微信)没有小程序 openid:交第二通道;不可用则按原样拒写。
+            String fallback = fallbackText(content, FallbackContentChecker.Reason.NO_OPENID, MSG_UNAVAILABLE);
+            if (fallback == MSG_UNAVAILABLE)
+            {
+                log.error("[内容安全] 文本检测缺少 openid(v2 必填,微信必判 40003),第二通道不可用,fail-close 拦截");
+            }
+            return fallback;
         }
 
         try
@@ -242,6 +280,7 @@ public class WxContentSecurityServiceImpl implements IWxContentSecurityService
             // 87014 命中违规；其余非 0 错误码容错放行并告警
             if (errcode == 87014)
             {
+                recordWechat("violation");
                 return "内容包含违规信息，请修改后重试";
             }
             if (errcode != 0)
@@ -250,10 +289,17 @@ public class WxContentSecurityServiceImpl implements IWxContentSecurityService
                 // 40003(invalid openid)是我们调用方的参数错误,不是「服务繁忙」:重试无用,文案要分开。
                 if (errcode == 40003)
                 {
-                    log.error("[内容安全] 文本检测调用方参数错误 errcode={}, fail-close 拦截(非繁忙,重试无用)", errcode);
-                    return MSG_UNAVAILABLE;
+                    log.error("[内容安全] 文本检测调用方参数错误 errcode={}, 微信审不了,转第二通道(不可用则 fail-close)", errcode);
+                    return fallbackText(content, FallbackContentChecker.Reason.WX_40003, MSG_UNAVAILABLE);
+                }
+                // 61010:openid 对应用户 2 小时内没访问过小程序(如老小程序用户改用 iPhone App),微信审不了。
+                if (errcode == 61010)
+                {
+                    log.error("[内容安全] 文本检测 errcode={}(用户近 2 小时未访问小程序), 转第二通道(不可用则 fail-close)", errcode);
+                    return fallbackText(content, FallbackContentChecker.Reason.WX_61010, MSG_BUSY);
                 }
                 log.error("[内容安全] 文本检测返回异常 errcode={}, fail-close 拦截", errcode);
+                recordWechat("error");
                 // 合并 #1057×master(RUN-29 语义):「审不了」回 MSG_BUSY,master 侧调用方按
                 // isDetectionUnavailable 判「繁忙 ≠ 违规」;真 suggest=review 才回 REVIEW_REQUIRED。
                 return MSG_BUSY;
@@ -268,12 +314,18 @@ public class WxContentSecurityServiceImpl implements IWxContentSecurityService
             }
             Map<String, Object> r = JSON.parseObject(JSON.toJSONString(resultObj));
             String suggest = Convert.toStr(r.get("suggest"), "");
-            if ("pass".equalsIgnoreCase(suggest)) return null;
+            if ("pass".equalsIgnoreCase(suggest))
+            {
+                recordWechat("pass");
+                return null;
+            }
             if ("risky".equalsIgnoreCase(suggest))
             {
+                recordWechat("violation");
                 return "内容包含违规信息，请修改后重试";
             }
             log.info("[内容安全] 文本需人工复审，suggest={}，contentLength={}", suggest, content.length());
+            recordWechat("review");
             return IWxContentSecurityService.REVIEW_REQUIRED;
         }
         catch (com.chengyinhub.common.config.RestoreDispatchGuard.Blocked paused) { throw paused; }
