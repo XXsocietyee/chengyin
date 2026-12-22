@@ -1811,7 +1811,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   receipt="{{journeyCheck.receipt}}" r5="{{journeyCheck.r5}}" allowed-actions="{{journeyCheck.allowedActions}}" disabled-reason="{{journeyCheck.disabledReason}}"
   bind:action="onJourneyCheckAction" bind:close="closeJourneyCheck" />
 
-<view class="rolecard" wx:if="{{roleCard.show}}">
+<view class="rolecard {{sky ? 'is-sky' : ''}}" wx:if="{{roleCard.show}}">
   <view class="rolecard__tag">今晚的身份</view>
   <view class="rolecard__emb"><cy-icon name="{{roleCard.iconName}}" size="72" /></view>
   <view class="rolecard__name">{{roleCard.name}}</view>

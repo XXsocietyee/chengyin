@@ -55,7 +55,10 @@ Component({
       this._onTimer = setTimeout(() => { if (this._gone || !this.data.show) return; this.setData({ on: true }); this._countUp(); }, wait);
     },
   },
-  lifetimes: { detached() { this._gone = true; this._clearMotion(); } },
+  lifetimes: {
+    attached() { if (this.renderer === 'skyline') this.setData({ _sky: true }); },   // Skyline:返回钮 ‹ 换居中 92% 填色(index.wxss .md__back.is-sky)
+    detached() { this._gone = true; this._clearMotion(); },
+  },
   methods: {
     noop() {},
     _clearMotion() {

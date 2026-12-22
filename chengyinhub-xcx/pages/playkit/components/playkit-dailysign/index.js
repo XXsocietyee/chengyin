@@ -94,6 +94,7 @@ Component({
   },
   lifetimes: {
     attached() {
+      if (this.renderer === 'skyline') this.setData({ _sky: true });   // Skyline:返回钮 ‹ 换居中 92% 填色(index.wxss .ds__back.is-sky)
     },
     detached() { this._clearTimers(); releaseSubmit(this); },
   },
