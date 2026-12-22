@@ -255,6 +255,32 @@ class CollectibleMerchantServiceTest {
         verify(mapper).transition(eq(43L), isNull(), eq("LIVE"), eq("REJECTED"), eq(2), eq("模型含品牌标识"), any());
     }
 
+    /** 上传文件的店员注销后:收藏品暂停且缺文件,可以修改补上文件(回到草稿),但不能直接恢复上线。 */
+    @Test
+    void pausedItemWhoseFilesWereReleasedCanBeEditedButNotResumed() {
+        CollectibleItem released = item(42L, 5L, "PAUSED", 7);
+        released.setModelAssetId(null);
+        released.setThumbnailAssetId(null);
+        when(mapper.selectItemForUpdate(42L)).thenReturn(released);
+        CollectibleException resume = assertThrows(CollectibleException.class,
+                () -> service.resume(access, Map.of("itemId", 42, "version", 7)));
+        assertEquals(CollectibleException.MEDIA_INVALID, resume.getErrorCode());
+        verify(mapper, never()).transition(anyLong(), any(), any(), any(), any(), any(), any());
+
+        when(mapper.updateDraft(any())).thenReturn(1);
+        when(mapper.selectItem(42L)).thenReturn(item(42L, 5L, "DRAFT", 8));
+        Map<String, Object> b = new HashMap<>(body());
+        b.put("itemId", 42);
+        b.put("version", 7);
+        assertEquals("DRAFT", service.update(access, b).get("status"));
+
+        CollectibleItem pausedWithFiles = item(42L, 5L, "PAUSED", 7);
+        when(mapper.selectItemForUpdate(42L)).thenReturn(pausedWithFiles);
+        assertEquals(CollectibleException.STATE_CONFLICT,
+                assertThrows(CollectibleException.class, () -> service.update(access, b)).getErrorCode(),
+                "文件还在的暂停收藏品照旧不能改");
+    }
+
     @Test
     void hiddenVariantMustHangOnOwnLiveBaseItem() {
         Map<String, Object> b = body();

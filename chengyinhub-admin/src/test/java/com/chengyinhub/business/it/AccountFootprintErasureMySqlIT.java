@@ -62,7 +62,9 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
             {"community_post_media", "migration_community_post_platform_20260909.sql"},
             {"play_team", "migration_20260820_play_team_core.sql"},
             {"play_team_member", "migration_20260820_play_team_core.sql"},
-            {"npc_asr_intent", "migration_20261024_d_npc_asr_intent.sql"}};
+            {"npc_asr_intent", "migration_20261024_d_npc_asr_intent.sql"},
+            {"merchant_collectible_item", "migration_20261219_collectible.sql"},
+            {"merchant_collectible_find", "migration_20261219_collectible.sql"}};
     /** 快照之后新增、且被清理或断言用到的列;类型照抄对应 migration。 */
     private static final String[] COLUMNS = {
             "player_node_progress ADD COLUMN play_instance_id VARCHAR(64) NOT NULL DEFAULT 'default',"
