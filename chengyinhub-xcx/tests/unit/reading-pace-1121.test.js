@@ -103,7 +103,7 @@ test('② 章节门 / 登场人物 / 角色卡 / 结局 / 判定 / 勋章 / 碎�
     ['pages/play/components/play-verdict/index.wxss', /pv__(fill|body)/],
     ['pages/playkit/components/medal-screen/index.wxss', /^\.(md__rays|hexw|hex|fade)$/],
     ['pages/playkit/components/finish-medals/index.wxss', /ms__card/],
-    ['pages/play/components/fragment/index.wxss', /frag/],
+    ['pages/playkit/components/fragment/index.wxss', /frag/],
   ]
   let n = 0
   for (const [file, re] of surfaces) {
@@ -147,7 +147,7 @@ test('② 计时器:章节门 / 转场 / 答对 / 勋章 / 结局「关机」/ �
   assert.ok(RM.READ_SWEEP_MS + RM.READ_RISE_MS - 60 <= RM.CAPS.waitMs)
   assert.match(page, /\['', 30 \+ 2 \* RM\.READ_RISE_MS \+ RM\.READ_TRANSITION_MS\]/, '开机黑场 ≈0.7s 自清(原 2s;不拦点)')
   assert.match(read('pages/play/index.wxss'), /\.st-boot\{[^}]*pointer-events:none;/)
-  assert.match(read('pages/play/components/fragment/index.js'), /const FLY_MS = 320;/)
+  assert.match(read('pages/playkit/components/fragment/index.js'), /const FLY_MS = 320;/)
 })
 
 test('③ 点一下即走完:解码中的段直接还原全文,刚滚过的抬手不算点,下一次滚动恢复动效', () => {

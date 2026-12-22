@@ -182,8 +182,8 @@ test('勋章屏、碎片和抽卡倒计时在卸下后不再 setData', async () 
   let frag;
   global.Behavior = (b) => b;
   global.Component = (d) => { frag = d; };
-  delete require.cache[require.resolve('../../pages/play/components/fragment/index.js')];
-  require('../../pages/play/components/fragment/index.js');
+  delete require.cache[require.resolve('../../pages/playkit/components/fragment/index.js')];
+  require('../../pages/playkit/components/fragment/index.js');
   let flips = 0;
   const chip = { data: { reducedMotion: false, fly: false }, setData() { flips += 1; }, triggerEvent() { flips += 1; } };
   frag.properties.show.observer.call(chip, true);
