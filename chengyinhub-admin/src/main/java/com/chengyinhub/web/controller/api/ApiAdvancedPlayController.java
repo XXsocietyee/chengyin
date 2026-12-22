@@ -103,7 +103,8 @@ public class ApiAdvancedPlayController extends BaseController {
                拍照动作先调外部模型再落库,仍走原来的未知态处理。
                运行时 500 仍不能当成没写入。只有回执 404 且 intentNotExecuted 表示账本没有这一键,
                客户端才可按同一幂等键与原期望版本重放;本接口不放宽 selectByIdempotencyKey。 */
-            if ("SUBMIT_PHOTO_CHECK".equalsIgnoreCase(action.trim())) return error(e.getMessage());
+            // 业主 1221(review backend #15):拍照拒绝原因直接给玩家看,英文内部句 / 技术句换成可读的一句
+            if ("SUBMIT_PHOTO_CHECK".equalsIgnoreCase(action.trim())) return error(com.chengyinhub.business.service.impl.AdvancedGameRuntimeServiceImpl.photoPlayerText(e.getMessage()));
             return AjaxResult.error(400, e.getMessage());
         } catch (RuntimeException e) {
             if (!UserSafeMessage.of(e.getMessage()).equals(e.getMessage())) logger.warn("内部错误已对用户隐藏", e);

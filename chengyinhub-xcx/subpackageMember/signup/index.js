@@ -362,7 +362,7 @@ Page({
     if (state === 'login') { try { if (app._sessionManager && app._sessionManager.isLoggingIn()) { state = 'loading'; this._waitLogin(); } } catch (e) { /* 取不到按原样 */ } }
     const previous = (this.data.ticketList || [])[this.data.currentSwiperTicket];
     const previousIndex = previous ? list.findIndex(item => item.wKey === previous.wKey) : -1;
-    const want = this._wantTopicId && (this._topic || {}).state !== 'loading' ? topicTicketIndex(list, this._wantTopicId) : -2; if (want > -2) this._wantTopicId = ''; const currentIndex = want >= 0 ? want : previousIndex >= 0 ? previousIndex : 0; // 主题票到了才定位,只定一次
+    const want = this._wantTopicId && (this._topic || {}).state !== 'loading' ? topicTicketIndex(list, this._wantTopicId) : -2; if (want > -2) this._wantTopicId = ''; if (want === -1 && state === 'ready' && !this._arrive) toast('票夹里没有这条路线的票'); /* review-1221 P2-13:找不到要的那张不再悄悄停在别的票上 */ const currentIndex = want >= 0 ? want : previousIndex >= 0 ? previousIndex : 0; // 主题票到了才定位,只定一次
     const cur = list[currentIndex] || {};
     // L09-040:只交模板和票动作要读的字段;空列表 map 之后仍是空,不补占位票
     this.setData({
@@ -916,6 +916,7 @@ function ticketView(item) {
     wTag: item.wTag || '',
     wLocked: !!item.wLocked,
     wExpiry: item.wExpiry || '',
+    wGo: item.wGo || '开始游戏',
     topicCompleted: item.topicCompleted === true,
     registrationStatus: item.registrationStatus,
     paymentStatus: item.paymentStatus,
@@ -953,13 +954,20 @@ function walletCard(item) {
   const tag = upcoming ? startTag(item.usableFrom) : refunding ? '退款中'
     : item.clearState === 'CLEARED' ? '已通关' : item.clearState === 'NOT_CLEARED' ? '未通关'
     : !item.clearState && item.topicCompleted === true ? '已通关' : ''; // 旧响应没有 clearState 时按 topicCompleted 兜底
+  // review-1221 P1-2:没通关、本机记得走过几站 → 「进行中 · 已走 N 站」,按钮写「继续游戏」
+  const going = !upcoming && !refunding && item.kind === 'topic' && !item.topicCompleted && item.clearState !== 'CLEARED' && runDone(item.id);
   // 第十二轮 k4(j2 F-22):已通关的票不再出入场码,也不写「今天过期」
   // 业主 2026-12-13:圣诞颂歌票先卖,游戏到开放日才开 —— 票照常在票夹里,「开始游戏」置灰写倒计时
   if (Number(item.serverNow) > 0) clockSkew = Number(item.serverNow) - Date.now();
   const gate = item.kind === 'topic' && !upcoming && !refunding && xmasGate.closed((item.cmsTopic && item.cmsTopic.id) || item.ownerId, walletNow());
-  return Object.assign(item, { wSub: head + progress + party, wTag: gate ? xmasGate.OPEN_DAY + '开始' : tag, wLocked: upcoming || refunding,
+  return Object.assign(item, { wSub: head + progress + party, wTag: gate ? xmasGate.OPEN_DAY + '开始' : going ? '进行中 · 已走 ' + going + ' 站' : tag, wLocked: upcoming || refunding,
+    wGo: item.topicCompleted === true ? '查看记录' : going ? '继续游戏' : '开始游戏',
     wGate: gate, wGateText: gate ? xmasGate.countdown(walletNow()) : '',
     wExpiry: item.topicCompleted === true || upcoming ? '' : passExpiryText(item.wUntil) });
+}
+/* review-1221 P1-2:游玩页按报名号记在本机的已走站数(pages/play/utils/run-progress.js 写,键同 KEY);读不到当 0 */
+function runDone(id) {
+  try { return Number((wx.getStorageSync('cy_run_progress') || {})[id]) || 0; } catch (e) { return 0; }
 }
 /* F13:服务端 usableFrom(yyyy-MM-dd HH:mm:ss,北京时间)→「M月D日开始」 */
 function startTag(usableFrom) {

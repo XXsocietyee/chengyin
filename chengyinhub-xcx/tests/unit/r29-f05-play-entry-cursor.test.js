@@ -27,7 +27,7 @@ async function enter(routeState, done = []) {
     getStorageSync: () => bookmark,
     setStorageSync: (...args) => writes.push(args),
     removeStorageSync: (...args) => writes.push(args),
-    nextTick: callback => callback(),
+    nextTick: callback => callback(), showToast() {},   // review-1221 P1-2:重进续玩会 toast「从第N站继续」
   };
   const file = require.resolve('../../pages/play/index.js');
   delete require.cache[file];
@@ -76,7 +76,8 @@ async function enter(routeState, done = []) {
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(page._loadCommitted, true);
   assert.equal(JSON.stringify(response), before, 'Returned progress is never rewritten');
-  assert.deepEqual(writes, [], 'Selecting entry never clears or replaces stored progress');
+  // review-1221 P1-2:cy_run_progress 只是票夹「进行中 · 已走 N 站」的本机显示缓存,不是局进度
+  assert.deepEqual(writes.filter((w) => w[0] !== 'cy_run_progress'), [], 'Selecting entry never clears or replaces stored progress');
   assert.deepEqual(requests.map(request => [request.url, request.method]),
     [['/api/play/nodes', 'GET'], ['/api/play/history', 'GET']], 'Entry reads never submit tasks, unlocks or rewards');
   assert.deepEqual(requests[1].data, { activityId: '0', topicId: '8', routeSessionId: routeState.sessionId },

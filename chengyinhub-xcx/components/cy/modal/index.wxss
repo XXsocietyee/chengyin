@@ -204,9 +204,7 @@
   height: 32rpx;
   margin-right: var(--cy-space-2);
   border-radius: 50%;
-  border: 4rpx solid transparent;
-  border-top-color: currentColor;
-  border-right-color: currentColor;
+  border: 4rpx solid currentColor; border-width: 4rpx 4rpx 1rpx 1rpx;
   animation: mo-spin 720ms linear infinite;
 }
 .mo__spinner.sk { height: calc(32rpx / 2); margin-bottom: calc(32rpx / 2); border: 0; border-radius: 0; overflow: hidden; transform-origin: 50% 100%; }
@@ -299,3 +297,4 @@
 }
 /* Skyline:WXSS 类型表只有 calc(),min() 被当成 0 → 面板 / 卡片塌成一条只露标题和 ✕(z38 / z39 真机 Q79a、Q84b,DevTools 实测同)。只在 Skyline 换成档位 token;WebView 仍走上面的 min() */
 .mo--sky .mo__card { max-height: var(--cy-comp-sheet-half); }
+@supports (display: block) { .mo__spinner { border: 4rpx solid transparent; border-top-color: currentColor; border-right-color: currentColor; } }

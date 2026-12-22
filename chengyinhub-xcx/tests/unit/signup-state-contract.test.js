@@ -396,7 +396,8 @@ test('P-27 / F13:城市定向通关后卡上标签写「已通关」(标签不�
   })
   assert.equal(page.data.ticketList[0].wTag, '已通关')
   assert.equal(page.data.ticketList[0].wSub, '11月2日 13:35')
-  assert.match(wxml(), /topicCompleted \? '查看记录' : '开始游戏'/)
+  assert.equal(page.data.ticketList[0].wGo, '查看记录')   // review-1221 P1-2:按钮字改由 walletCard 算(wGo),模板只读它
+  assert.match(wxml(), /\{\{ticketList\[currentSwiperTicket\]\.wGo\}\}/)
 })
 
 test('L09-040:setData 的票只留模板和票动作要读的字段,空列表保持空', () => {
@@ -426,12 +427,12 @@ test('L09-040:setData 的票只留模板和票动作要读的字段,空列表保
   const topic = page.data.ticketList.find(item => item.id === 11)
   const activity = page.data.ticketList.find(item => item.id === 22)
   const seat = page.data.ticketList.find(item => item.wKey === 'seat-12')
-  assert.deepEqual(Object.keys(topic).sort(), ['id', 'kind', 'ownerId', 'paymentStatus', 'registrationStatus', 'topicCompleted', 'wColor', 'wExpiry', 'wImg', 'wKey', 'wLocked', 'wSub', 'wTag', 'wTitle'])
+  assert.deepEqual(Object.keys(topic).sort(), ['id', 'kind', 'ownerId', 'paymentStatus', 'registrationStatus', 'topicCompleted', 'wColor', 'wExpiry', 'wGo', 'wImg', 'wKey', 'wLocked', 'wSub', 'wTag', 'wTitle'])
   assert.equal(topic.wTitle, '梧桐路线')
   assert.equal(topic.wImg, 'cover.jpg')
   assert.equal(topic.ownerId, 501, '点票用 cmsTopic.id,不退回报名 ownerId')
   assert.equal(topic.cmsTopic, undefined)
-  assert.deepEqual(Object.keys(activity).sort(), ['id', 'kind', 'ownerId', 'paymentStatus', 'registrationStatus', 'topicCompleted', 'wColor', 'wExpiry', 'wImg', 'wKey', 'wLocked', 'wNoGame', 'wSub', 'wTag', 'wTitle'])
+  assert.deepEqual(Object.keys(activity).sort(), ['id', 'kind', 'ownerId', 'paymentStatus', 'registrationStatus', 'topicCompleted', 'wColor', 'wExpiry', 'wGo', 'wImg', 'wKey', 'wLocked', 'wNoGame', 'wSub', 'wTag', 'wTitle'])
   assert.equal(activity.wNoGame, true)
   assert.equal(activity.ownerId, 63)
   assert.equal(activity.cmsActivity, undefined)

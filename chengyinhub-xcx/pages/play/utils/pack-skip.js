@@ -10,10 +10,4 @@ function canSkipPack(d, startedAt, now) {
   return isPackPlaying(d) && Number(now) - Number(startedAt || 0) >= GUARD_MS;
 }
 
-/** 落定终态:包已移除、通行证头出现、所有爆炸层收掉 */
-function packSettledPatch() {
-  return { packOpen: true, headIn: true, packShake: false, packDim: false, packTear: false, packBurst: false,
-    packSink: false, blastRays: [], blastShards: [] };
-}
-
-module.exports = { GUARD_MS, isPackPlaying, canSkipPack, packSettledPatch };
+module.exports = { GUARD_MS, isPackPlaying, canSkipPack };

@@ -183,6 +183,7 @@ page { background: var(--cy-color-bg-page); }
 
 .place-hook { margin:var(--cy-space-2-5) 0; padding:var(--cy-space-2-5) 24rpx; background: var(--cy-color-play-accent-soft); /* ds-ok Figma 实测(用户裁决字面值) */
   border-radius: var(--cy-radius-sm); border-left: 4rpx solid var(--cy-color-play-accent); } /* ds-ok Figma 实测(用户裁决字面值) */
+.play--sky .place-hook { border-left: 0; box-shadow: inset 4rpx 0 0 var(--cy-color-play-accent); } /* Skyline:圆角元素只有左边框会被画成方角(四边须同色同型),改内阴影画同一条竖线 */
 .place-hook__npc { display: block; font-size: var(--cy-type-caption); color: var(--cy-color-play-accent); letter-spacing: 2rpx; margin-bottom:var(--cy-legacy-6); } /* ds-ok Figma 实测(用户裁决字面值) */
 .place-hook__txt { font-size: var(--cy-type-body); line-height: 1.6; color: var(--cy-color-text-primary); }
 .game-card{ margin-top:var(--cy-space-4); background: var(--play-narr-surface-2); border:1rpx solid var(--cy-color-play-accent-soft); border-radius: var(--cy-radius-lg); padding:var(--cy-legacy-26) var(--cy-space-3-5); } /* ds-ok Figma 实测(用户裁决字面值) */
@@ -1925,7 +1926,7 @@ page { background: var(--cy-color-bg-page); }
    作用在章节的 atmosphere--* 上(主题配色设了就统一成它);星尘 = 原章节配色色板不变。根节点同时给转场层取色。 */
 /* gen:look-palettes BEGIN atmo (scripts/gen-look-palettes.js 生成,勿手改) */
 .look--paper .atmosphere--default{ --atmo-bg:#1C1A18; --atmo-card:#2A2724; --atmo-control:#3A3631; --atmo-text:#EEE6D2; --atmo-muted:#BDB299; --look-a:#D9A93F; } /* ds-ok 纸本 · 乌金笺 */
-.look--paper .atmosphere--blue{ --atmo-bg:#B08C62; --atmo-card:#BC9A70; --atmo-control:#A5845C; --atmo-text:#2A1E12; --atmo-muted:#2A1E12; --look-a:#81261B; } /* ds-ok 纸本 · 牛皮纸 */
+.look--paper .atmosphere--blue{ --atmo-bg:#B08C62; --atmo-card:#BC9A70; --atmo-control:#A5845C; --atmo-text:#2A1E12; --atmo-muted:#2A1E12; --look-a:#521811; } /* ds-ok 纸本 · 牛皮纸 */
 .look--paper .atmosphere--red{ --atmo-bg:#F2EAD8; --atmo-card:#F6F0E2; --atmo-control:#E4DCCB; --atmo-text:#2A2420; --atmo-muted:#5D524C; --look-a:#B02C24; } /* ds-ok 纸本 · 红格信笺 */
 .look--paper .atmosphere--yellow{ --atmo-bg:#E4D0A6; --atmo-card:#EAD8B2; --atmo-control:#D6C196; --atmo-text:#2E2416; --atmo-muted:#47381F; --look-a:#8A2B1C; } /* ds-ok 纸本 · 旧纸 */
 .look--paper .atmosphere--white{ --atmo-bg:#F4F0E6; --atmo-card:#F8F5EE; --atmo-control:#E6E1D6; --atmo-text:#1F1C18; --atmo-muted:#5F5950; --look-a:#B0302A; } /* ds-ok 纸本 · 宣纸 */
@@ -1933,7 +1934,7 @@ page { background: var(--cy-color-bg-page); }
 .look--survival .atmosphere--blue{ --atmo-bg:#111A14; --atmo-card:#232B25; --atmo-control:#38413A; --atmo-text:#EAF0E6; --atmo-muted:#D1D9CD; --look-a:#F2CF63; } /* ds-ok 末世 · 雪 */
 .look--survival .atmosphere--red{ --atmo-bg:#1C0A0A; --atmo-card:#2D1B1B; --atmo-control:#433131; --atmo-text:#F3E3E0; --atmo-muted:#EAD9D6; --look-a:#7FE6C4; } /* ds-ok 末世 · 雨 */
 .look--survival .atmosphere--yellow{ --atmo-bg:#2A1D0C; --atmo-card:#3B2E1D; --atmo-control:#504331; --atmo-text:#FFF2DC; --atmo-muted:#F0DFC3; --look-a:#8FD3FF; } /* ds-ok 末世 · 晴 */
-.look--survival .atmosphere--white{ --atmo-bg:#E3E9EE; --atmo-card:#D2D9DE; --atmo-control:#BEC5CB; --atmo-text:#14202B; --atmo-muted:#3B4753; --look-a:#1F7A8C; } /* ds-ok 末世 · 雾 */
+.look--survival .atmosphere--white{ --atmo-bg:#E3E9EE; --atmo-card:#D2D9DE; --atmo-control:#BEC5CB; --atmo-text:#14202B; --atmo-muted:#3B4753; --look-a:#1A6676; } /* ds-ok 末世 · 雾 */
 .look--cyber .atmosphere--default{ --atmo-bg:#0B0B0F; --atmo-card:#1D1D20; --atmo-control:#1D1D20; --atmo-text:#ECEBE4; --atmo-muted:#BEBEBF; } /* ds-ok 城市 · 夜晚 */
 .look--cyber .atmosphere--blue{ --atmo-bg:#1C2128; --atmo-card:#262C34; --atmo-control:#262C34; --atmo-text:#EEF2F6; --atmo-muted:#C9D0D8; } /* ds-ok 城市 · 阴天 */
 .look--cyber .atmosphere--red{ --atmo-bg:#2A2442; --atmo-card:#352E52; --atmo-control:#352E52; --atmo-text:#FFF1EC; --atmo-muted:#E4D2D8; } /* ds-ok 城市 · 黎明 */
@@ -1947,7 +1948,7 @@ page { background: var(--cy-color-bg-page); }
 .look--stardust.look-palette--white{ --look-bg:#F5F6F8; --look-a:#111318; --look-b:#575E6C; } /* ds-ok 星尘 · 白 */
 .look--stardust.look-palette--xmas{ --look-bg:#1A2550; --look-a:#F2E6CF; --look-b:#D9545B; } /* ds-ok 星尘 · 圣诞 */
 .look--paper.look-palette--default{ --look-bg:#1C1A18; --look-a:#D9A93F; --look-b:#A89C80; } /* ds-ok 纸本 · 乌金笺 */
-.look--paper.look-palette--blue{ --look-bg:#B08C62; --look-a:#81261B; --look-b:#2A1E12; } /* ds-ok 纸本 · 牛皮纸 */
+.look--paper.look-palette--blue{ --look-bg:#B08C62; --look-a:#521811; --look-b:#2A1E12; } /* ds-ok 纸本 · 牛皮纸 */
 .look--paper.look-palette--red{ --look-bg:#F2EAD8; --look-a:#B02C24; --look-b:#5D524C; } /* ds-ok 纸本 · 红格信笺 */
 .look--paper.look-palette--yellow{ --look-bg:#E4D0A6; --look-a:#8A2B1C; --look-b:#55442B; } /* ds-ok 纸本 · 旧纸 */
 .look--paper.look-palette--white{ --look-bg:#F4F0E6; --look-a:#B0302A; --look-b:#5F5950; } /* ds-ok 纸本 · 宣纸 */
@@ -1955,7 +1956,7 @@ page { background: var(--cy-color-bg-page); }
 .look--survival.look-palette--blue{ --look-bg:#111A14; --look-a:#F2CF63; --look-b:#95A392; } /* ds-ok 末世 · 雪 */
 .look--survival.look-palette--red{ --look-bg:#1C0A0A; --look-a:#7FE6C4; --look-b:#B08A86; } /* ds-ok 末世 · 雨 */
 .look--survival.look-palette--yellow{ --look-bg:#2A1D0C; --look-a:#8FD3FF; --look-b:#CDB38A; } /* ds-ok 末世 · 晴 */
-.look--survival.look-palette--white{ --look-bg:#E3E9EE; --look-a:#1F7A8C; --look-b:#475663; } /* ds-ok 末世 · 雾 */
+.look--survival.look-palette--white{ --look-bg:#E3E9EE; --look-a:#1A6676; --look-b:#475663; } /* ds-ok 末世 · 雾 */
 .look--cyber.look-palette--default{ --look-bg:#0B0B0F; } /* ds-ok 城市 · 夜晚 */
 .look--cyber.look-palette--blue{ --look-bg:#1C2128; } /* ds-ok 城市 · 阴天 */
 .look--cyber.look-palette--red{ --look-bg:#2A2442; } /* ds-ok 城市 · 黎明 */
@@ -2498,6 +2499,8 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .ptb-bag, .play--sky .cyb::after{ background-color:transparent; -webkit-mask-image:none; mask-image:none; background-size:contain; background-repeat:no-repeat; background-position:center; }
 .play--sky .ptb-bag{ background-image:var(--sky-bag); }
 .play--sky .cyb::after{ background-image:var(--sky-back); }
+/* 故事页左上返回钮 .rd-back 在根 .play 外(文件末尾),上面两条够不到、也继承不到 --sky-back:仍走遮罩填色,四边抗锯齿出一圈方框(z49 Q107a)。is-sky + 行内 skyIco 补上同一套 */
+.rd-back.is-sky::after{ background-color:transparent; -webkit-mask-image:none; mask-image:none; background-image:var(--sky-back); background-size:contain; background-repeat:no-repeat; background-position:center; }
 /* 完成页(R6 结局空白块,DevTools Skyline 实测):基础规则 max-height:min() 在 Skyline 算 0、覆盖用的 max-height:none 不生效 → 整屏 scroll-view 只剩底部内距高,内容全被裁;scroll-view 铺满整屏时它自己的 fixed 子节点(底栏 / 查看成绩 / 继续)被内容层盖住 → 只铺到底栏上沿(WebView 上内容本来就压在不透明底栏下);
    路线卡 --rc-w:min() 宽高 0;成绩三格是 display:grid(Skyline 只有 none / flex / block)。min(A, B) 拆成 width:A + max-width:B、高按同一对 ×4/3,两边落同一支 */
 .play--sky .finsheet{ max-height:calc(100vh - 200rpx - env(safe-area-inset-bottom)); padding-bottom:0; }
@@ -2664,3 +2667,6 @@ page { background: var(--cy-color-bg-page); }
 .st-intro__how { display: block; margin-top: 20rpx; font-size: 26rpx; line-height: 1.5; opacity: .78; }
 /* c1-IMPROVE-2:首次开局的三步说明(每台手机一次) */
 .st-intro__steps { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx 24rpx; margin-top: 16rpx; font-size: 24rpx; opacity: .78; }
+/* 减弱动态(sky-b 复审 P2-6):app.wxss 的 prefers-reduced-motion 块在 Skyline 上整块丢弃(@supports),页面里没被 .play--reduced-motion 关掉的位移 / 循环动画在 Skyline 照跑。
+ * 同 app.wxss 的做法跳到终帧(不写 animation:none,免得出场动画停在起始帧);只挂在 .play--sky 下,WebView 照旧由 app.wxss 管 */
+.play--sky.play--reduced-motion .flyscore, .play--sky.play--reduced-motion .cover-stamp, .play--sky.play--reduced-motion .ending__frag, .play--sky.play--reduced-motion .navbubble, .play--sky.play--reduced-motion .woo, .play--sky.play--reduced-motion .woo__hero, .play--sky.play--reduced-motion .fx-pack__flap--l, .play--sky.play--reduced-motion .fx-pack__flap--r, .play--sky.play--reduced-motion .fx-bloom, .play--sky.play--reduced-motion .fx-ray__b, .play--sky.play--reduced-motion .fx-shard, .play--sky.play--reduced-motion .rolecard, .play--sky.play--reduced-motion .rdrop, .play--sky.play--reduced-motion .fx-card3d__float, .play--sky.play--reduced-motion .fx-npc__ring--o, .play--sky.play--reduced-motion .drow__hold--run, .play--sky.play--reduced-motion .drow { animation-duration: .01ms; animation-iteration-count: 1; }

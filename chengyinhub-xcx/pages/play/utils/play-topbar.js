@@ -118,7 +118,7 @@ function methods(req) {
         this.setData({ casebook: { show: true, loading: false, error: '',
           facts: d.facts || [], costs: d.costs || [],
           relations: (d.relations || []).map((r) => Object.assign({}, r, { stateLabel: REL[r.state] || '中立' })),
-          log: (d.log || []).map((l) => Object.assign({}, l, { time: hhmm(l.at), delta: delta(l, this.data.themeBag) })),
+          log: (d.log || []).map((l, k) => Object.assign({}, l, { k, time: hhmm(l.at), delta: delta(l, this.data.themeBag) })),   // 真机 Q107c:k 作 wx:key
           found: Number(d.found) || 0, total: Number(d.total) || 0 } });
       }).catch(() => { if (!stale()) this.setData({ 'casebook.loading': false, 'casebook.error': '案件册暂时没有读到' }); });
     },

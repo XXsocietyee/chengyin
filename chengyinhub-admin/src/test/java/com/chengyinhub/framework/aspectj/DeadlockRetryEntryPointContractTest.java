@@ -103,6 +103,16 @@ class DeadlockRetryEntryPointContractTest {
         assertEquals(13, checked, "入口数与 #294 审计口径不符：新增/删除重载需重新做副作用审计");
     }
 
+    /** review-1221 backend #3:带 startMode/altStationId 的到达直接进 15 参入口，它也必须自带同口径事务。 */
+    @Test
+    void startModeArrivalEntryOwnsThePlayTransaction() throws Exception {
+        Method entry = PlayBasicCommandApplication.class.getDeclaredMethod("arrive", Long.class, String.class, String.class,
+                String.class, String.class, String.class, String.class, Integer.class, String.class, String.class, Long.class,
+                String.class, Integer.class, String.class, String.class);
+        assertPlayTransaction(entry);
+        assertFalse(entry.isAnnotationPresent(DeadlockRetry.class), "only the HTTP outer boundary retries");
+    }
+
     /** Progress HTTP entries retain outer retry and delegate transaction ownership to the actual application. */
     @Test
     void everyPlayEndpointThatAdvancesProgressOwnsTheRetryBoundary() throws Exception {

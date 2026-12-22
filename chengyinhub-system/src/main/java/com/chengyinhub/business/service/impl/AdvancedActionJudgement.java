@@ -1714,12 +1714,12 @@ public final class AdvancedActionJudgement {
     }
 
     /** 跳过/报失败的那一段:payload.game 必须是可跳过的传感器段,且本局开着它。 */
-    private static String skippableSection(JsonNode config, Map<String, Object> payload) {
+    private static String skippableSection(JsonNode config, JsonNode state, Map<String, Object> payload) {
         Object raw = payload == null ? null : payload.get("game");
         String game = raw == null ? "" : String.valueOf(raw).trim();
         if (AUTHOR_SKIP_PHOTO.equals(game)) {
             if (!enabled(config.get(game))) throw new IllegalArgumentException("本站没有这个玩法");
-            if (!photoSkipAuthored(config)) throw new IllegalStateException("这一站不允许跳过");
+            if (!photoSkipOpen(config, state)) throw new IllegalStateException("这一站不允许跳过");
             return game;
         }
         if (!SKIPPABLE_SENSOR_SECTIONS.contains(game)) throw new IllegalArgumentException("这一项不支持跳过");
@@ -1735,7 +1735,7 @@ public final class AdvancedActionJudgement {
     /** 本人能否跳过:作者勾了「允许跳过」或队长现场放行了本人,且本人已连续读取失败够次数。 */
     static String skipGrant(JsonNode config, JsonNode state, String game, Long memberId) {
         if (memberId == null) return null;
-        if (AUTHOR_SKIP_PHOTO.equals(game)) return photoSkipAuthored(config) ? "AUTHOR" : null;
+        if (AUTHOR_SKIP_PHOTO.equals(game)) return photoSkipOpen(config, state) ? "AUTHOR" : null;
         if (config.path(game).path("allowSkip").asBoolean(false)) return "AUTHOR";
         if (state.path(game).path("releasedFor").has(String.valueOf(memberId))) return "LEADER";
         // 第十一轮 h5:自玩通行证没有队长能放行,读不出方向两次后本人可跳(0 分、不发这一段 xp),不困在这一站。
@@ -1748,6 +1748,17 @@ public final class AdvancedActionJudgement {
         // routes16 K2:作者已允许跳过就当场能跳 —— 以前也要先读失败两次,真机上「已经看到它了」要点三下
         if ("AUTHOR".equals(grant)) return true;
         return grant != null && failedReads(state, game, memberId) >= SKIP_AFTER_FAILED_READS;
+    }
+
+    /**
+     * review-1221 #8:作者没勾 allowSkip 的普通拍照站,被判没过够 maxTries 次(没配按 3 次)后服务端记 skipUnlocked,
+     * 之后与作者允许跳过同口径可跳(0 分、不发这一段 xp)—— 不再无限重拍、每张都烧一次模型额度。
+     */
+    static boolean photoSkipOpen(JsonNode config, JsonNode state) {
+        if (photoSkipAuthored(config)) return true;
+        return config != null && state != null && enabled(config.get(AUTHOR_SKIP_PHOTO))
+                && state.path(AUTHOR_SKIP_PHOTO).path("skipUnlocked").asBoolean(false)
+                && !com.chengyinhub.business.service.support.GameplayOutcomeRules.isEvidenceStep(config, AUTHOR_SKIP_PHOTO);
     }
 
     /** 拍照站可跳:作者勾了 allowSkip,且拍照就是这一站的主玩法(不是另一个主玩法之后的证据步)。 */
@@ -1786,7 +1797,7 @@ public final class AdvancedActionJudgement {
      * 已经完成的一段不再计。
      */
     static void reportSensorFailure(JsonNode config, ObjectNode state, Map<String, Object> payload, Long memberId) {
-        String game = skippableSection(config, payload);
+        String game = skippableSection(config, state, payload);
         if (memberId == null) throw new IllegalArgumentException("参数有误");
         ObjectNode node = state.with(game);
         if (sensorSectionFinished(state, game)) return;
@@ -1803,7 +1814,7 @@ public final class AdvancedActionJudgement {
      * 段可跳过、本人读取失败够次数、作者允许或队长放行了本人。不发这一段的 xp。
      */
     private static void skipSensorStation(JsonNode config, ObjectNode state, Map<String, Object> payload, Long memberId) {
-        String game = skippableSection(config, payload);
+        String game = skippableSection(config, state, payload);
         if (memberId == null) throw new IllegalArgumentException("参数有误");
         ObjectNode node = state.with(game);
         if (sensorSectionFinished(state, game)) {

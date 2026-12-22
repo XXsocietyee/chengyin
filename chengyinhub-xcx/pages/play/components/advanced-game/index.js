@@ -91,7 +91,13 @@ Component({
     attached() {
       const n = app && app.networkStatus;
       if (n) this._offNet = n.subscribe((o) => {
-        if (this._netOff && !o && this.data.unknown && !this.data.acting && !this.data.readingBack) this.data.originalRetryable ? this.resubmitOriginal() : this.resolveUnknown();
+        // z49 Q107d:Android 刚联网那一下常常还没真正通(路由 / DNS 未就绪),立刻重发会再断一次 —— 等 1 秒再发
+        if (this._netOff && !o) {
+          clearTimeout(this._reconnectT);
+          this._reconnectT = setTimeout(() => {
+            if (!this._detached && !this._netOff && !this.data.acting) this.data.originalRetryable ? this.resubmitOriginal() : this.resolveUnknown();   // 两者各自再核 unknown / 核对中
+          }, 1000);
+        }
         this._netOff = o;
       });
     },
@@ -128,20 +134,26 @@ Component({
       return (same || retry) && (state.nodeId == null || !context.nodeId || String(state.nodeId) === context.nodeId);
     },
     request(url, method, data) {
-      return new Promise((resolve, reject) => app.sendRequest({
-        hideLoading: true,
-        url,
-        method,
-        data: method === 'GET' ? data : JSON.stringify(data || {}),
-        header: method === 'GET' ? undefined : { 'Content-Type': 'application/json' },
-        success: (body) => resolve(stampHttp(body, 200)),
-        successStatusAbnormal: (body, status) => resolve(stampHttp(body, status)),
-        fail: (err, status) => {
-          const failure = err instanceof Error ? err : new Error((err && (err.errMsg || err.msg)) || 'network');
-          if (status != null) failure.httpStatus = Number(status);
-          reject(failure);
-        }
-      }));
+      return new Promise((resolve, reject) => {
+        /* 真机 z49 Q107d:20 秒兜底。传输层自带 12 秒超时,但走到中途被取消 / 重登分支时可能一直不回调,「提交中…」就永远不收。
+           比传输超时长一截,只兜「永远不回」;到点按「结果未知」处理(回执核对 / 原样重发),不当成失败发新键。只认第一次收尾。 */
+        let t = 0; const end = (fn) => (v) => { if (t) { clearTimeout(t); t = 0; fn(v); } }, ok = end(resolve), no = end(reject);
+        t = setTimeout(() => no(new Error('watchdog')), 20000); if (t.unref) t.unref();
+        app.sendRequest({
+          hideLoading: true,
+          url,
+          method,
+          data: method === 'GET' ? data : JSON.stringify(data || {}),
+          header: method === 'GET' ? undefined : { 'Content-Type': 'application/json' },
+          success: (body) => ok(stampHttp(body, 200)),
+          successStatusAbnormal: (body, status) => ok(stampHttp(body, status)),
+          fail: (err, status) => {
+            const failure = err instanceof Error ? err : new Error((err && (err.errMsg || err.msg)) || 'network');
+            if (status != null) failure.httpStatus = Number(status);
+            no(failure);
+          }
+        });
+      });
     },
     pendingKey() {
       const scope = this.sessionRequestContext();
@@ -222,13 +234,13 @@ Component({
         if (!this.currentRequestContext(context, false)) return;
         if (isOk(res)) return this.hydrate(res.data || {});
         if (left > 0 && transient(res)) return again(left);
-        this.setData({ error: safeUserMessage(res, '高级玩法启动失败') });
+        this.setData({ error: safeUserMessage(res, '高级玩法启动失败') }); this.triggerEvent('starterror', { error: this.data.error }); // review-1221 P1-9:就地开的玩法面板是收起的,告诉页面停掉骨架
       }).catch((res) => {
         if (!this.currentRequestContext(context, false)) return;
         // 409 能力不足也走 successStatusAbnormal:是确定拒绝,给服务端原话,不说成网络错误。
         const unsupported = clientCapabilities.unsupportedNotice(res);
         if (!unsupported && left > 0 && transient(res)) return again(left);
-        this.setData({ error: unsupported ? safeUserMessage(res, unsupported) : '网络错误，请重试' });
+        this.setData({ error: unsupported ? safeUserMessage(res, unsupported) : '网络错误，请重试' }); this.triggerEvent('starterror', { error: this.data.error });
       });
       const again = (left) => new Promise(r => setTimeout(r, 700)).then(() => (this.currentRequestContext(context, false) ? go(left - 1) : null));
       go(1).finally(() => { if (this.currentRequestContext(context, false)) this.setData({ loading: false }); });
@@ -451,9 +463,13 @@ Component({
     expireLocalLock() {
       this.clearLockTimer();
       try { wx.removeStorageSync(this.pendingKey()); } catch (_) {}
+      const held = this.data.unknown || this.data.acting;
+      const heldAction = this._unknownAction || (this._unknownCommand || {}).action;
       this._unknownCommand = null;
       this._replayCommand = null;
       this.setData({ unknown: false, originalRetryable: false, readingBack: false, unknownText: '', acting: false });
+      // z49 Q107d:锁解开了就告诉页面,让玩法组件的「提交中…」也放开(原来只解本组件的锁,玩法卡一直转)
+      if (held) this.emitActionFail(heldAction, null, 'LOCK_RELEASED');
     },
     canReplayOriginal() {
       const command = this._replayCommand;
@@ -469,6 +485,21 @@ Component({
         unknownText: '还没确认答案是否送到，可以再发一次（同一份答案不会重复计）',
       });
       this.armLockExpiry(started);
+      // z49 Q107d:答案没送到、手里有原请求可原样重发 —— 让玩法卡放开按钮,玩家再点一次走 retryKitAction(同一幂等键)
+      this.emitActionFail((this._replayCommand || {}).action, null, 'NOT_DELIVERED');
+    },
+    /** z49 Q107d:玩法卡在「答案没送到」时再交一次。
+     *  同一动作、同一份答案 → 原样重发原请求(同一幂等键、原期望版本,服务端按键回放,不会记两次);
+     *  玩家改了答案 → 放掉旧锁按原期望版本发新的一条:原请求其实已写入时服务端按版本回 409 + 当前视图,同样不会记两次。
+     *  返回 true 表示已接手,调用方不要再发。 */
+    retryKitAction(name, payload) {
+      const o = this._replayCommand, d = this.data, s = d.state || {};
+      if (!d.originalRetryable || d.acting || d.readingBack || !o || o.action !== name || !this.canReplayOriginal()) return false;
+      if (JSON.stringify(o.payload) === JSON.stringify(payload || {})) return this.resubmitOriginal(), true;
+      if (s.sessionId != o.sessionId || s.version != o.version) return false;   // 局号 / 版本数字与字符串混用,宽松比较
+      // 新的一条会覆盖本地原请求记录(action 里 setStorageSync 同一个键)
+      this.clearLockTimer(); this._unknownCommand = this._replayCommand = null; this.setData({ unknown: false, originalRetryable: false });
+      return this.action(name, payload), true;
     },
     /** 回执 404、断网或网关 5xx:不再永久锁定。手里还有原请求就等玩家点一次重发。 */
     releaseUnrecorded() {
