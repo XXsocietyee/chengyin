@@ -254,3 +254,18 @@ test('给陌生人的话没公开(public:false):中性文案「收好了」,不�
   await flush()
   assert.deepEqual(toasts, ['放到树下了'])
 })
+
+test('z54 业主 Q110j:圣诞颂歌收尾每一页胶囊那一行都有 ‹,点它 = 安卓返回(流程中退一页,第一页 / 小结 / 圣诞快乐 / 票根上离开)', () => {
+  const w = read('pages/playkit/components/carol-end/index.wxml')
+  assert.match(w, /<view wx:if="\{\{!view\}\}" class="ce-back ce-nudge" style="top:\{\{navTop\}\}px" bindtap="back" aria-role="button" aria-label="返回"/)
+  assert.match(w, /<cy-back-guard show="\{\{pg !== 'items' && pg !== 'summary' && pg !== 'gold' && pg !== 'ticket' && !view\}\}" bind:back="back" \/>/)
+  assert.match(read('pages/playkit/components/xmas-finale/index.wxml'), /<cy-carol-end [^>]*bind:back="goBack" \/>/)
+  const steps = []
+  const go = ({ at, pg }) => { const c = make(END, { pg }); c._at = at; c._go = (at) => steps.push(at); c.back(); return c }
+  go({ at: 2, pg: 'message' }); assert.deepEqual(steps, [1])
+  for (const pg of ['items', 'summary', 'gold', 'ticket']) {
+    const c = go({ at: pg === 'items' ? 0 : 3, pg })
+    assert.deepEqual(c.events, [['back', undefined]], pg + ' 上离开')
+  }
+  assert.deepEqual(steps, [1])
+})

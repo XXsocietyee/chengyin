@@ -580,5 +580,83 @@
     "selector": ".pv-ending__medal-img",
     "decl": "height: 100%",
     "reason": "z54 业主(Q110j,所有外观、两端):结局徽章改圆形真图 —— 六边形 clip-path 在 Skyline 画成方块;WebView 同步改圆,两端一致"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-back",
+    "decl": "left: 28rpx",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-back",
+    "decl": "z-index: 2",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-back",
+    "decl": "left: 12rpx",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-back",
+    "decl": "margin-top: -12rpx",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-back",
+    "decl": "z-index: 4",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-backc",
+    "decl": "width: 62rpx",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-backc",
+    "decl": "height: 62rpx",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-backc",
+    "decl": "border-radius: 50%",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-backc",
+    "decl": "display: flex",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-backc",
+    "decl": "align-items: center",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-backc",
+    "decl": "justify-content: center",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-backc",
+    "decl": "color: var(--xe-white)",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-backc",
+    "decl": "background: var(--xe-w12)",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
   }
 ]
