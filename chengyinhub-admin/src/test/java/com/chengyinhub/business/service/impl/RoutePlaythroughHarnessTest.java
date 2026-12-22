@@ -40,6 +40,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -68,7 +69,9 @@ class RoutePlaythroughHarnessTest {
     private static final Map<Long, Map<String, Object>> COVERAGE = new TreeMap<>();
 
     /** 判题只用到 objectMapper;时钟 / 随机 / attempt 只有传感器挑战开局才用,这里给固定值 */
-    private final AdvancedActionJudgement judge = new AdvancedActionJudgement(JSON, () -> new Date(1_766_000_000_000L), bound -> 0, () -> 1L);
+    /** 服务端时钟:限时类玩法(安静挑战)要真的「过去」那么多秒,走查自己拨表(r17-L34)。 */
+    private final long[] clockMs = { 1_766_000_000_000L };
+    private final AdvancedActionJudgement judge = new AdvancedActionJudgement(JSON, () -> new Date(clockMs[0]), bound -> 0, () -> 1L);
     private final TopicRouteEngine engine = new TopicRouteEngine();
     private final TopicRoutePublicationCompiler compiler =
             new TopicRoutePublicationCompiler(null, null, null, null, Clock.systemUTC(), JSON, null, null);
@@ -325,7 +328,9 @@ class RoutePlaythroughHarnessTest {
     }
 
     private static final Set<String> IGNORED_SECTIONS = Set.of("schemaVersion", "hintLadder", "outcomeRules", "mistakeCooldownSec",
-            "backgroundMusic", "present", "answerPolicy", "xp", "accusation", "branchOutcomes");
+            "backgroundMusic", "present", "answerPolicy", "xp", "accusation", "branchOutcomes",
+            // r17-L02 现场题标记 onSite = {kind, target}:作者声明,只给 RouteContentLint 数,公开投影不下发,不是玩法(r17-L34 集成 QA 补)
+            "onSite");
 
     private StationResult playStation(JsonNode node, BranchPath branchChoice, TopicRouteEngine.State routeState, String where) {
         String at = where + " 站 " + node.path("id").asLong() + "「" + node.path("name").asText() + "」";
@@ -351,6 +356,13 @@ class RoutePlaythroughHarnessTest {
                 case "classify" -> r.wrongThenRight += playClassify(config, section, at);
                 case "hangman" -> r.wrongThenRight += playHangman(config, section, at);
                 case "photoCheck", "compass" -> r.skips += escape(config, kind, at);
+                // r17-L34:L02 草稿(weak5 / stopgames)上路线的三种玩法
+                case "estimate" -> r.wrongThenRight += playEstimate(config, section, at);
+                case "barter" -> r.wrongThenRight += playBarter(config, section, at);
+                case "quietHold" -> r.skips += playSensorChallenge(config, "quietHold", Action.SUBMIT_QUIET_HOLD, section.path("seconds").asLong(0), at);
+                case "ballShake" -> r.skips += playSensorChallenge(config, "ballShake", Action.SUBMIT_BALL_SHAKE, section.path("goal").asLong(0), at);
+                case "mixer" -> r.wrongThenRight += playMixer(config, section, at);
+                case "countdown" -> playCountdown(config, section, at);
                 case "note" -> r.freeInputs++;   // 留一句话:没有对错,提交即过
                 case "branch" -> {
                     assertNotNull(branchChoice, at + ":分支站没有分到走法");
@@ -446,6 +458,149 @@ class RoutePlaythroughHarnessTest {
         Plan hit = submit(Action.SUBMIT_HANGMAN, config, state, Map.of("input", answer));
         assertEquals(Boolean.TRUE, AdvancedActionJudgement.passedFact("SUBMIT_HANGMAN", hit.state()), at + ":逐字猜词写对了没过(答错之后就再也过不去 = 死路)");
         return counted;
+    }
+
+    /**
+     * 估数(r17-L34):先报一个偏差超出容差的数 —— 不判中;作者没设次数时还能接着猜(不收摊、不写事实),
+     * 设了次数就一直报错直到收摊,收摊后判「没过」且本站算走完(猜数字与挑战类同口径,不卡人);再从头报准数必须判过。
+     */
+    private int playEstimate(JsonNode config, JsonNode est, String at) {
+        double answer = est.path("answer").asDouble(); double tol = est.path("tolerance").asDouble();
+        double min = est.path("min").asDouble(); double max = est.path("max").asDouble();
+        assertTrue(answer >= min && answer <= max, at + ":估数正确答案不在可报范围 [" + min + ", " + max + "] 里(报不出来 = 死路)");
+        Double wrong = null;
+        for (double cand : new double[] { answer + tol * 3 + 1, answer - tol * 3 - 1, answer + tol + 1, answer - tol - 1, max, min }) {
+            if (cand >= min && cand <= max && Math.abs(cand - answer) > tol) { wrong = cand; break; }
+        }
+        ObjectNode state = empty();
+        int counted = 0;
+        if (wrong != null) {
+            int maxTries = Math.max(0, est.path("maxTries").asInt(0));
+            Plan miss = submit(Action.SUBMIT_ESTIMATE, config, state, Map.of("value", wrong));
+            assertNotEquals("HIT", miss.state().path("estimate").path("tier").asText(), at + ":估数报错也判中了");
+            if (maxTries == 1) {
+                assertTrue(miss.state().path("estimate").path("finished").asBoolean(false), at + ":估数只给 1 次,报错后却没收摊");
+                assertEquals(Boolean.FALSE, AdvancedActionJudgement.passedFact("SUBMIT_ESTIMATE", miss.state()), at + ":估数收摊后没有落成「没过」");
+                exhaustedToFail.add(at + "/estimate");
+            } else {
+                assertFalse(miss.state().path("estimate").path("finished").asBoolean(false), at + ":估数还有机会却收摊了(不能重答)");
+                Plan hit = submit(Action.SUBMIT_ESTIMATE, config, miss.state(), Map.of("value", answer));
+                assertEquals(Boolean.TRUE, AdvancedActionJudgement.passedFact("SUBMIT_ESTIMATE", hit.state()), at + ":估数报错一次之后报准数判不过(死路)");
+                ObjectNode probe = empty();
+                for (int i = 1; i <= EXHAUST_PROBE; i++) {
+                    probe = submit(Action.SUBMIT_ESTIMATE, config, probe, Map.of("value", wrong)).state();
+                    if (probe.path("estimate").path("finished").asBoolean(false)) {
+                        assertEquals(Boolean.FALSE, AdvancedActionJudgement.passedFact("SUBMIT_ESTIMATE", probe), at + ":估数次数用完没有落成「没过」");
+                        assertTrue(probe.path("estimate").path("submitted").asBoolean(false), at + ":估数次数用完本站没算走完(会卡住)");
+                        exhaustedToFail.add(at + "/estimate");
+                        break;
+                    }
+                }
+            }
+            counted = 1;
+        }
+        Plan hit = submit(Action.SUBMIT_ESTIMATE, config, empty(), Map.of("value", answer));
+        assertEquals(Boolean.TRUE, AdvancedActionJudgement.passedFact("SUBMIT_ESTIMATE", hit.state()), at + ":估数报准数判不过");
+        return counted;
+    }
+
+    /**
+     * 以物换物(r17-L34):穷举换法(最多 6 条,≤ 1956 种顺序)找一条满足全部目标的 —— 一条都没有就是死路;
+     * 错答 = 一步合法但不达标的换法,交上去必须判错且还能再交(或作者设了次数);再交对的必须判过。
+     */
+    private int playBarter(JsonNode config, JsonNode barter, String at) {
+        List<String> start = texts(barter.path("start"));
+        Map<String, JsonNode> offers = new LinkedHashMap<>();
+        for (JsonNode o : barter.path("offers")) offers.put(o.path("id").asText(), o);
+        List<String> right = barterSolve(barter, start, offers, new ArrayList<>());
+        assertNotNull(right, at + ":以物换物没有任何一条换法能满足全部目标(死路)");
+        List<String> wrong = null;
+        for (String id : offers.keySet()) {
+            List<String> bag = new ArrayList<>(start);
+            if (!bag.remove(offers.get(id).path("give").asText())) continue;
+            bag.add(offers.get(id).path("get").asText());
+            if (!barterMet(barter, bag)) { wrong = List.of(id); break; }
+        }
+        return wrongThenRight(Action.SUBMIT_BARTER, "barter", config, wrong == null ? null : Map.of("order", wrong), Map.of("order", right), barter, at);
+    }
+
+    private static List<String> barterSolve(JsonNode barter, List<String> bag, Map<String, JsonNode> offers, List<String> used) {
+        if (!used.isEmpty() && barterMet(barter, bag)) return new ArrayList<>(used);
+        if (used.size() >= 6) return null;
+        for (Map.Entry<String, JsonNode> e : offers.entrySet()) {
+            if (used.contains(e.getKey())) continue;
+            List<String> next = new ArrayList<>(bag);
+            if (!next.remove(e.getValue().path("give").asText())) continue;
+            next.add(e.getValue().path("get").asText());
+            used.add(e.getKey());
+            List<String> found = barterSolve(barter, next, offers, used);
+            used.remove(used.size() - 1);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private static boolean barterMet(JsonNode barter, List<String> bag) {
+        for (JsonNode goal : barter.path("goals")) {
+            String want = goal.path("need").isTextual() ? goal.path("need").asText() : goal.path("keep").asText("");
+            if (!bag.contains(want)) return false;
+        }
+        return true;
+    }
+
+    /**
+     * 安静挑战 / 弹球(r17-L34):服务端开表 → 撑满秒数 / 摇够次数 → 判过;不够 → 判没过,但这一局「交了」本站就算走完
+     * (挑战类口径:没过也不卡人,AdvancedActionJudgement 收尾判定看 submitted);传感器读不出 / 拒权限时必须能跳过。
+     */
+    private int playSensorChallenge(JsonNode config, String game, Action submit, long goal, String at) {
+        assertTrue(goal > 0, at + ":" + game + " 没有配目标(永远达不到)");
+        boolean quiet = "quietHold".equals(game);
+        long needMs = quiet ? goal * 1000L : (goal * 1000L + 11) / 12 + 1000L;   // 弹球:服务端按每秒最多 12 下复核
+        ObjectNode state = submit(Action.START_CHALLENGE, config, empty(), Map.of("game", game)).state();
+        clockMs[0] += needMs;
+        Plan pass = submit(submit, config, state, quiet ? Map.of("heldMs", goal * 1000L) : Map.of("hits", goal));
+        assertTrue(pass.state().path(game).path("passed").asBoolean(false), at + ":" + game + " 达标了没判过");
+        state = submit(Action.START_CHALLENGE, config, empty(), Map.of("game", game)).state();
+        clockMs[0] += 2000L;
+        Plan low = submit(submit, config, state, quiet ? Map.of("heldMs", 1000L) : Map.of("hits", Math.max(0L, goal - 1)));
+        assertFalse(low.state().path(game).path("passed").asBoolean(true), at + ":" + game + " 没达标也判过了");
+        assertTrue(low.state().path(game).path("submitted").asBoolean(false), at + ":" + game + " 没达标后这一局没交上(本站走不完)");
+        exhaustedToFail.add(at + "/" + game);
+        // 拒权限 / 读不出:作者允许就当场跳;没勾 allowSkip 时走生产的自玩口径(建局记 soloNoLead,拒权一次到门槛)
+        // —— 组队局由队长放行(LEADER),走查不模拟队长。
+        if (AdvancedActionJudgement.canSkip(config, empty(), game, MEMBER)) return escape(config, game, at);
+        ObjectNode solo = empty(); solo.with(game).put("soloNoLead", true);
+        solo = submit(Action.REPORT_SENSOR_FAILURE, config, solo, Map.of("game", game, "denied", true)).state();
+        assertTrue(AdvancedActionJudgement.canSkip(config, solo, game, MEMBER), at + ":" + game + " 拒了权限也跳不过(自玩会卡死)");
+        Plan skipped = submit(Action.SKIP_SENSOR_STATION, config, solo, Map.of("game", game));
+        assertEquals(Boolean.FALSE, AdvancedActionJudgement.passedFact("SKIP_SENSOR_STATION", skipped.state()), at + ":跳过没有落成「跳过」");
+        return 1;
+    }
+
+    /** 调音台(r17-L34):选错轨判错且可再交(或作者设了次数),选对轨并打开它判过。 */
+    private int playMixer(JsonNode config, JsonNode mixer, String at) {
+        String answer = mixer.path("answer").asText("");
+        String wrongTrack = null;
+        for (JsonNode t : mixer.path("tracks")) if (!answer.equals(t.path("id").asText())) { wrongTrack = t.path("id").asText(); break; }
+        assertFalse(answer.isEmpty(), at + ":调音台没有答案轨");
+        return wrongThenRight(Action.SUBMIT_MIXER, "mixer", config,
+                wrongTrack == null ? null : Map.of("trackId", wrongTrack, "unmuted", List.of(wrongTrack)),
+                Map.of("trackId", answer, "unmuted", List.of(answer)), mixer, at);
+    }
+
+    /** 倒计时(r17-L34):没到点交被拒(不算一次、还能再交),到点再交必须判过 —— 没有失败分支,等够就走。 */
+    private void playCountdown(JsonNode config, JsonNode countdown, String at) {
+        long seconds = countdown.path("seconds").asLong(0);
+        ObjectNode state = submit(Action.START_CHALLENGE, config, empty(), Map.of("game", "countdown")).state();
+        if (seconds > 2) {
+            ObjectNode early = state;
+            assertThrows(IllegalStateException.class, () -> judge.evaluate(Action.SUBMIT_COUNTDOWN, new Input(config, early, Map.of(), 0, MEMBER)),
+                    at + ":倒计时没到点也交上了");
+            assertFalse(state.path("countdown").path("submitted").asBoolean(false), at + ":倒计时提前交被拒后这一局却记成交过了(再也交不上)");
+        }
+        clockMs[0] += seconds * 1000L;
+        Plan done = submit(Action.SUBMIT_COUNTDOWN, config, state, Map.of());
+        assertTrue(done.state().path("countdown").path("passed").asBoolean(false), at + ":倒计时到点交了没判过");
     }
 
     /** 先错一次:必须没过且还能再答(或作者配了保底);再对一次:必须过 */

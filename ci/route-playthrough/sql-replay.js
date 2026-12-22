@@ -104,7 +104,15 @@ class Parser {
     const head = this.peek();
     const w = head && String(head.v).toUpperCase();
     if (['START', 'COMMIT', 'ROLLBACK', 'BEGIN', 'USE'].includes(w)) return { kind: 'noop' };
-    if (head && head.t === 'kw' && head.v === 'SET') return { kind: 'noop' };   // SET @var / SET NAMES:会话变量,与路线拓扑无关
+    if (head && head.t === 'kw' && head.v === 'SET') {
+      // SET @var := expr(r17 草稿用它做「前置草稿已执行」闸门,UPDATE … AND @var = 2):求值并记在本文件会话里;SET NAMES 等仍是 noop
+      const v = this.t[this.i + 1];
+      if (v && v.t === 'id' && String(v.v).startsWith('@') && this.t[this.i + 2] && [':=', '='].includes(this.t[this.i + 2].v)) {
+        this.next(); this.next(); this.next();
+        return { kind: 'setvar', name: String(v.v).toLowerCase(), e: this.expr() };
+      }
+      return { kind: 'noop' };
+    }
     if (w === 'PREPARE' || w === 'EXECUTE' || w === 'DEALLOCATE') return { kind: 'noop' };   // 条件 DDL(加列)
     if (w === 'ALTER') return { kind: 'noop' };
     throw new Error('不支持的语句:' + (head ? head.v : ''));
@@ -140,7 +148,13 @@ class Parser {
         const left = this.isKw('LEFT');
         if (!this.isKw('JOIN')) this.next();
         this.expectKw('JOIN');
-        const ref = this.tableRef(); this.expectKw('ON');
+        let ref;
+        if (this.isOp('(')) { // 派生表 JOIN (SELECT … UNION ALL …) g
+          this.next(); const sub = this.select(); this.expectOp(')');
+          let alias = null; if (this.acceptKw('AS')) alias = this.ident(); else if (this.isId()) alias = this.ident();
+          ref = { sub, alias: alias || '_j', name: alias || '_j' };
+        } else ref = this.tableRef();
+        this.expectKw('ON');
         out.push({ ref, on: this.expr(), left });
       } else break;
     }
@@ -220,7 +234,15 @@ class Parser {
     if (this.acceptKw('ORDER')) { this.expectKw('BY'); order = []; do { const e = this.expr(); const desc = this.acceptKw('DESC'); this.acceptKw('ASC'); order.push({ e, desc }); } while (this.acceptOp(',')); }
     let limit = null;
     if (this.acceptKw('LIMIT')) limit = this.next().v;
-    return { items, from, joins, where, order, limit };
+    const sel = { items, from, joins, where, order, limit };
+    const w = this.peek();
+    if (w && String(w.v).toUpperCase() === 'UNION') {   // SELECT … UNION ALL SELECT …(只支持 ALL:草稿预检里的常量表)
+      this.next();
+      const all = this.peek(); if (!all || String(all.v).toUpperCase() !== 'ALL') throw new Error('只支持 UNION ALL');
+      this.next();
+      sel.unionAll = this.select();
+    }
+    return sel;
   }
 
   // 表达式:优先级 OR < XOR < AND < NOT < 比较 < 加减 < 乘除 < 一元
@@ -287,7 +309,7 @@ class Parser {
         return { fn: String(x.v).toUpperCase(), args, distinct };
       }
       if (this.acceptOp('.')) { const col = this.ident(); return { col, qual: x.v }; }
-      if (String(x.v).startsWith('@')) return { lit: null };
+      if (String(x.v).startsWith('@')) return { uvar: String(x.v).toLowerCase() };   // 未 SET 过的会话变量为 NULL
       return { col: x.v };
     }
     throw new Error('表达式里不认识的 ' + x.t + ':' + x.v);
@@ -399,6 +421,7 @@ class Db {
   ev(node, env) {
     if (Object.prototype.hasOwnProperty.call(node, 'lit')) return node.lit;
     if (node.col) return this.col(env, node);
+    if (node.uvar) return this.vars && Object.prototype.hasOwnProperty.call(this.vars, node.uvar) ? this.vars[node.uvar] : null;
     if (node.fn) return this.fn(node, env);
     switch (node.op) {
       case 'OR': { const a = truthy(this.ev(node.l, env)); if (a === true) return 1; const b = truthy(this.ev(node.r, env)); if (b === true) return 1; return a === null || b === null ? null : 0; }
@@ -473,6 +496,10 @@ class Db {
       case 'JSON_EXTRACT': { const doc = parseJsonCol(a(0)); if (doc == null) return null; if (doc === undefined) throw new Error('JSON_EXTRACT 遇到非法 JSON'); const parts = jsonPath(String(plain(a(1))));
         if (parts.includes('[*]')) { const all2 = jsonGetAll(doc, parts); return all2.length ? new JsonVal(all2) : null; }
         const v = jsonGet(doc, parts); return v === undefined ? null : new JsonVal(v); }
+      case 'JSON_LENGTH': { const x0 = a(0); if (x0 == null) return null; let doc = x0 instanceof JsonVal ? x0.v : parseJsonCol(x0); if (doc === undefined) throw new Error('JSON_LENGTH 遇到非法 JSON');
+        if (node.args.length > 1) { doc = jsonGet(doc, jsonPath(String(plain(a(1))))); if (doc === undefined) return null; }
+        if (doc instanceof JsonVal) doc = doc.v;
+        return Array.isArray(doc) ? doc.length : (doc && typeof doc === 'object' ? Object.keys(doc).length : 1); }
       case 'JSON_UNQUOTE': { const x0 = a(0); if (x0 == null) return null; if (x0 instanceof JsonVal) return typeof x0.v === 'string' ? x0.v : JSON.stringify(x0.v); const x = x0; try { const v = JSON.parse(x); return typeof v === 'string' ? v : x; } catch (e) { return x; } }
       case 'JSON_SET': case 'JSON_REPLACE': case 'JSON_INSERT': {
         const raw = a(0); const doc = parseJsonCol(raw); if (doc == null) return null; if (doc === undefined) throw new Error(node.fn + ' 遇到非法 JSON');
@@ -538,6 +565,17 @@ class Db {
 
   /** 返回 [{ values:[…], row:{列:值}, env }] */
   runSelect(sel, outer) {
+    const head = this.runSelectOne(sel, outer);
+    if (!sel.unionAll) return head;
+    const names = sel.items.map((it, i) => it.alias || (it.e && it.e.col) || ('c' + (i + 1)));
+    const tail = this.runSelect(sel.unionAll, outer).map((r) => {   // UNION ALL:列名取第一段,按位置对齐
+      const row = {}; names.forEach((nm, i) => { row[nm] = r.values[i]; });
+      return { values: r.values, row, env: r.env };
+    });
+    return head.concat(tail);
+  }
+
+  runSelectOne(sel, outer) {
     let envs;
     if (!sel.from) envs = [{ rows: {}, outer }];
     else {
@@ -546,7 +584,7 @@ class Db {
       else base = this.table(sel.from.name).map((r) => ({ rows: { [sel.from.alias]: r }, outer }));
       envs = base;
       for (const j of sel.joins) {
-        const right = this.table(j.ref.name);
+        const right = j.ref.sub ? this.runSelect(j.ref.sub, outer).map((r) => r.row) : this.table(j.ref.name);
         const next = [];
         for (const e of envs) {
           let hit = false;
@@ -606,6 +644,7 @@ class Db {
   exec(stmt) {
     switch (stmt.kind) {
       case 'noop': return { changed: 0 };
+      case 'setvar': { const v = this.ev(stmt.e, { rows: {} }); (this.vars || (this.vars = {}))[stmt.name] = v; return { changed: 0 }; }
       case 'select': this.runSelect(stmt.select, null); return { changed: 0, select: true };
       case 'createTable': this.tables.set(stmt.name.toLowerCase(), []); if (stmt.pk) this.pk.set(stmt.name.toLowerCase(), true); return { changed: 0 };
       case 'createAs': { const rows = this.runSelect(stmt.select, null).map((r) => { const o = {}; for (const k of Object.keys(r.row)) o[k] = plain(r.row[k]); return o; }); this.tables.set(stmt.name.toLowerCase(), rows); return { changed: rows.length }; }
@@ -637,7 +676,7 @@ class Db {
         for (const r of base) {
           let envs = [{ rows: { [stmt.ref.alias]: r } }];
           for (const j of stmt.joins) {
-            const right = this.table(j.ref.name); const nx = [];
+            const right = j.ref.sub ? this.runSelect(j.ref.sub, null).map((r) => r.row) : this.table(j.ref.name); const nx = [];
             for (const e of envs) for (const rr of right) { const ne = { rows: Object.assign({}, e.rows, { [j.ref.alias]: rr }) }; if (truthy(this.ev(j.on, ne)) === true) nx.push(ne); }
             envs = nx;
           }

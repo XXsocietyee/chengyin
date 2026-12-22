@@ -6,6 +6,8 @@ integ/r17 汇总。**全部未执行**,本仓不连任何库。上线走 chengyi
 - 迁移(`migration_*.sql`)不能放子目录(`ci/migration-layout-check.sh` 拦,发布清单只扫 `chengyinhub-admin/sql` 一层),所以 01–03 只在这里列出,不复制。
 - 核对副本未漂移:`for f in sql/r17/*.sql; do n=${f#sql/r17/??_}; cmp -s "$f" "$(git ls-files "*/$n" "$n" | grep -v '^sql/r17/' | head -1)" || echo "漂移: $f"; done`
 
+**内容草稿的真实执行顺序(r17-L34 集成 QA 更正):09 → 10 → 08 → 11 → 12 → 13 → 14 → 15。** 序号沿用(副本文件名不改),但 08 要等 09、10 执行完再执行:L01 草稿文件头写明「先执行 L02 两份」,并带闸门。若业主不采用 L02,08 一行都不会改,12(L19)里依赖 L01 的选项题行也随之不改 —— 那时需要 L01 重新生成不带闸门的版本。路线走查夹具 `ci/route-playthrough/build-fixture.js` 按这个顺序重放 08–13。
+
 | 序 | 文件(规范源) | 车道 | 类型 | 内容 | 前提 / 注意 |
 |---|---|---|---|---|---|
 | 01 | `chengyinhub-admin/sql/migration_20261222_l28_ums_member_phone_index.sql` | L28 | 迁移(索引) | `ums_member` 手机号查询索引(压测热点) | 大表加索引,低峰执行;`ci/migration-dependencies.json` 已登记 |
@@ -15,9 +17,9 @@ integ/r17 汇总。**全部未执行**,本仓不连任何库。上线走 chengyi
 | 05 | `sql/draft_20261222_support_feedback_admin_menu.sql` | L16 | sys_menu | 后台「客服工单」「完局反馈」菜单与按钮权限 | 未授予任何角色,业主在后台分配 |
 | 06 | `sql/draft_20261222_daily_question_pool_sample.sql` | L16 | sys_config | 每日城谜题库**格式样例**(三道「示例」占位题) | **内容组必须整份替换成真题后再执行**,否则不要执行 |
 | 07 | `chengyinhub-admin/sql/draft_20261222_play_stuck_monitor_indexes.sql` | L04 | 索引(可选) | 卡住巡检查询用索引 | 先在生产只读跑文件里的 EXPLAIN / COUNT,超过约 10 万行才建 |
-| 08 | `sql/draft_r17_content_align.sql` | L01 | 内容 | 选项问答提示 / 揭晓 / 判错回复对齐(#1) | 生成文件(`scripts/content/r17_content_align.py`),勿手改;按整列 MD5 守卫,必须在 12 之前 |
+| 08 | `sql/draft_r17_content_align.sql` | L01 | 内容 | 选项问答提示 / 揭晓 / 判错回复对齐(#1) | 生成文件(`scripts/content/r17_content_align.py`),勿手改;按整列 MD5 守卫,必须在 12 之前。**必须在 09、10 之后执行**:文件自带 `@r17_l02_applied = 2` 闸门,L02 两份没执行时每条 UPDATE 都不生效(静默 0 行) |
 | 09 | `sql/draft_20261222_r17_l02_stopgames_reviewed.sql` | L02 | 内容 | 14 站玩法换装(审过 12-07 草稿后的可上版本) | 取代 `draft_20261207_stopgames_content.sql`(12-07 那份不要再执行) |
-| 10 | `sql/draft_20261222_r17_l02_weak5_onsite.sql` | L02 | 内容 | 最弱 5 条路线谜题 / 提示 / 揭晓重做(#14、D3) | 与 08 先后都可;必须在 12 之前 |
+| 10 | `sql/draft_20261222_r17_l02_weak5_onsite.sql` | L02 | 内容 | 最弱 5 条路线谜题 / 提示 / 揭晓重做(#14、D3) | **必须在 08 之前**(见 08);必须在 12 之前 |
 | 11 | `sql/draft_r17_L18_hangman_pool.sql` | L18 | 内容 | 七封信 2 号站逐字猜词字符池 / 判错回复 | 只在 09 已执行(hangman 已启用且答案未变)时生效,否则什么都不改 |
 | 12 | `sql/draft_r17_l19_content.sql` | L19 | 内容 | 非选项题旧提示、罗盘方位、史实与指向错误、答案来源标签 | 文件头写明:**08 → 09/10 → 本文件**;生成文件(`scripts/content/r17_l19_content.py`) |
 | 13 | `sql/draft_20261222_r17_mystery_meta_finale.sql` | L11 | 内容 | 5 条悬疑线终局站加一道汇总 meta 谜题(#12) | 文件头标「只读审阅,勿直接上生产」:业主审过答案取字后再执行;带幂等守卫,文末有回滚段 |

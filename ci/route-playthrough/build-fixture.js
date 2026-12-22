@@ -74,7 +74,16 @@ function sources() {
     'sql/draft_20261220_match_fail_reply_count_neutral.sql',
     // r17 各 lane 改路线玩法数据的草稿:在本分支可能还不存在(lane 尚未合入),存在就按这里的顺序重放,不存在跳过。
     // 合入后夹具会与 --check 不一致,按提示重新生成即可 —— 这正是要的:新草稿上手机之前先被走查一遍。
+    // 顺序按各草稿文件头的硬性前后关系:L02(09、10)→ L01(08)→ L18(11)→ L19(12)→ 13 → 14 → 15。r17-L34 集成 QA 补登:原先只重放 L11 一份,
+    // 集成后的其余内容草稿(L01 / L02 / L18 / L19 / L10 / L31)走查看不到。
+    { optional: 'sql/draft_20261222_r17_l02_stopgames_reviewed.sql' }, // L02:14 站玩法换装
+    { optional: 'sql/draft_20261222_r17_l02_weak5_onsite.sql' },      // L02 #14:最弱 5 条路线谜题 / 提示 / 揭晓重做
+    { optional: 'sql/draft_r17_content_align.sql' },                  // L01 #1:选项问答提示 / 揭晓 / 判错回复对齐(文件自带闸门:L02 两份未执行时一行不改,所以排在 L02 之后)
+    { optional: 'sql/draft_r17_L18_hangman_pool.sql' },               // L18:七封信 2 号站猜词字符池
+    { optional: 'sql/draft_r17_l19_content.sql' },                    // L19:非选项题提示 / 罗盘方位 / 指向错误
     { optional: 'sql/draft_20261222_r17_mystery_meta_finale.sql' },   // L11 #12:5 条悬疑线终局站先过 typein 汇总谜题再进原分支
+    // 不重放:14 L10 corridorBeats(只写 journey_story_json.corridorBeats,夹具不含;JSON_ARRAYAGG / CAST DECIMAL 重放器不支持)、
+    // 15 L31(只改 cms_topic 对外时长 / 里程两列,夹具不含)。两份都不碰站点 / 玩法 / 分支 / 结局。
   ];
 }
 /**
@@ -112,6 +121,7 @@ function loadSnapshot(db) {
         create_by: 'snapshot_official_20' });
       db.insertRow('cms_member_template', { id: Number(n.tplId), title: n.tplTitle, description: n.tplDesc, photo_require_desc: n.photoRequireDesc,
         question_name: n.questionName, question_answer: n.questionAnswer, correct_answer: n.correctAnswer, story_text: n.storyText,
+        hint1: n.hint1, hint2: n.hint2, answer_reveal: n.answerReveal,   // r17 草稿(L19 等)按这三列的 MD5 守卫;夹具不输出它们
         advanced_config_json: n.adv == null ? null : JSON.stringify(n.adv), status: 1, del_flag: 0, create_by: 'snapshot_official_20' });
     });
   }
