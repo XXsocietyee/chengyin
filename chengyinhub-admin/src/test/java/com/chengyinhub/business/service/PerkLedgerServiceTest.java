@@ -115,6 +115,7 @@ class PerkLedgerServiceTest {
         ReflectionTestUtils.setField(service, "topicMapper", topicMapper);
         ReflectionTestUtils.setField(service, "offerMapper", offerMapper);
         ReflectionTestUtils.setField(service, "entitlementMapper", entitlementMapper);
+        PerkLedgerBatchStubs.delegateToSingleChapterStubs(offerMapper, entitlementMapper);
         ReflectionTestUtils.setField(service, "redemptionMapper", redemptionMapper);
         // [P0-14] 撤销核销时清 verification_status(与「首次核销就置位」成对);本类不测该链路,注入空 mock。
         cmsRegistrationMapper = mock(com.chengyinhub.business.mapper.CmsRegistrationMapper.class);

@@ -79,9 +79,16 @@ class ApplePassMySqlIT {
         db = new JdbcTemplate(source);
         manager = new DataSourceTransactionManager(source);
         P0AcceptanceSchema.baseTables(db, "ums_member", "cms_topic", "cms_registration", "sys_job");
+        // 从一个没有合入的旧版本留下的同名表出发（列不同，有一行）：旧行必须保留，新消息必须写得进去
+        db.execute("CREATE TABLE platform_pass_apple_notification (notification_uuid char(36) NOT NULL PRIMARY KEY,"
+                + "payload_hash char(64) NOT NULL, state varchar(16) NOT NULL)");
+        db.update("INSERT INTO platform_pass_apple_notification VALUES ('old','hash','RECEIVED')");
         P0AcceptanceSchema.migrations(source, "migration_20261110_platform_pass.sql",
                 "migration_20261113_platform_pass_hardening.sql", "migration_20261222_apple_pass.sql",
-                "migration_20261222_apple_pass.sql"); // 第二遍：可重复执行
+                "migration_20261222_apple_pass_notification_shape.sql", "migration_20261222_apple_pass.sql",
+                "migration_20261222_apple_pass_notification_shape.sql"); // 第二遍：可重复执行
+        assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM platform_pass_apple_notification_r6a", Integer.class));
+        assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM platform_pass_apple_notification", Integer.class));
         sql = P0AcceptanceSchema.sql(source, "PlatformPassMapper", "CmsRegistrationMapper", "CmsTopicMapper",
                 "PublicContentCatalogMapper", "AccountDeregistrationMapper");
         db.update("INSERT INTO cms_topic(id,name,self_play,self_play_price,lifecycle,product_type,status,user_status,del_flag,"

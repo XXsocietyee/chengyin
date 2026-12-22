@@ -33,6 +33,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -131,8 +133,38 @@ public class PerkLedgerServiceImpl implements IPerkLedgerService {
         if (capacity <= 0) {
             return capacity;
         }
-        int paused = pausedRemaining(chapterId, currentRead);
-        return paused <= 0 ? capacity : Math.max(0, capacity - paused);
+        return afterPause(capacity, pausedRemaining(chapterId, currentRead));
+    }
+
+    private static int afterPause(int capacity, int paused) {
+        return capacity <= 0 || paused <= 0 ? capacity : Math.max(0, capacity - paused);
+    }
+
+    /** 多章版;读取失败同样按未暂停计。 */
+    private Map<Long, Integer> pausedRemaining(List<Long> chapterIds) {
+        if (chapterIds.isEmpty()) return Collections.emptyMap();
+        try {
+            return quantities(offerMapper.sumPausedRemainingQuotaByChapters(chapterIds));
+        } catch (RuntimeException e) {
+            logger.warn("暂停新售份数读取失败，按未暂停计 chapterIds={}", chapterIds, e);
+            return Collections.emptyMap();
+        }
+    }
+
+    private List<Long> quotaChapterIds(List<CmsTopicChapter> chapters) {
+        List<Long> ids = new ArrayList<>();
+        for (CmsTopicChapter chapter : chapters) {
+            if (usesQuota(chapter)) ids.add(chapter.getId());
+        }
+        return ids;
+    }
+
+    private static Map<Long, Integer> quantities(List<Map<String, Object>> rows) {
+        Map<Long, Integer> byChapter = new HashMap<>();
+        for (Map<String, Object> row : rows) {
+            byChapter.put(((Number) row.get("chapter_id")).longValue(), ((Number) row.get("quantity")).intValue());
+        }
+        return byChapter;
     }
 
     /** 未落 migration_20261122_fe_offer_shop_terms 的库没有 sale_paused 列:按 0 处理,容量与今天一致。 */
@@ -171,14 +203,26 @@ public class PerkLedgerServiceImpl implements IPerkLedgerService {
             // 没有必选章 = 不受权益容量约束(纯内容型主题);别返 0 把票全卡死。
             return Integer.MAX_VALUE;
         }
+        // 非权益档不在容量链上(quota_total 由 enroll 落 0)⇒ 不参与 min。
+        // 全是非权益档 ⇒ min 保持 MAX_VALUE = 不受约束,与「无必选章」同档 —— 别返 0。
+        List<Long> quotaChapters = quotaChapterIds(required);
+        if (quotaChapters.isEmpty()) {
+            return Integer.MAX_VALUE;
+        }
+        // 与 chapterCapacity 同一公式,供给 / 预占 / 暂停各一次读全部章节。
+        Map<Long, Integer> supply = quantities(offerMapper.sumRemainingQuotaByChapters(quotaChapters));
+        Map<Long, Integer> held = quantities(entitlementMapper.countUnredeemedByChapters(quotaChapters));
+        Map<Long, Integer> capacity = new LinkedHashMap<>();
+        List<Long> sellable = new ArrayList<>();
+        for (Long id : quotaChapters) {
+            int left = supply.getOrDefault(id, 0) - held.getOrDefault(id, 0);
+            capacity.put(id, left);
+            if (left > 0) sellable.add(id);
+        }
+        Map<Long, Integer> paused = pausedRemaining(sellable);
         int min = Integer.MAX_VALUE;
-        for (CmsTopicChapter c : required) {
-            // 非权益档不在容量链上(quota_total 由 enroll 落 0)⇒ 不参与 min。
-            // 全是非权益档 ⇒ min 保持 MAX_VALUE = 不受约束,与「无必选章」同档 —— 别返 0。
-            if (!usesQuota(c)) {
-                continue;
-            }
-            min = Math.min(min, chapterCapacity(c.getId()));
+        for (Map.Entry<Long, Integer> chapter : capacity.entrySet()) {
+            min = Math.min(min, afterPause(chapter.getValue(), paused.getOrDefault(chapter.getKey(), 0)));
         }
         return min;
     }
@@ -186,10 +230,11 @@ public class PerkLedgerServiceImpl implements IPerkLedgerService {
     @Override
     public double chapterCoverageRatio(Long chapterId) {
         int held = entitlementMapper.countUnredeemedByChapter(chapterId);
-        if (held <= 0) {
-            return Double.POSITIVE_INFINITY;   // 还没卖出去,谈不上缺口
-        }
-        return nz(offerMapper.sumRemainingQuotaByChapter(chapterId)) / (double) held;
+        return held <= 0 ? coverageRatio(0, held) : coverageRatio(nz(offerMapper.sumRemainingQuotaByChapter(chapterId)), held);
+    }
+
+    private static double coverageRatio(int supply, int held) {
+        return held <= 0 ? Double.POSITIVE_INFINITY : supply / (double) held;   // 还没卖出去,谈不上缺口
     }
 
     @Override
@@ -200,7 +245,10 @@ public class PerkLedgerServiceImpl implements IPerkLedgerService {
             // ⇒ **静默放行**。在这里显式挡掉,别把「问错了问题」当成「供给充足」。
             return COVERAGE_GAP;
         }
-        double ratio = chapterCoverageRatio(chapterId);
+        return coverageStatus(chapterCoverageRatio(chapterId));
+    }
+
+    private static int coverageStatus(double ratio) {
         if (Double.isInfinite(ratio)) {
             return COVERAGE_OK;   // 还没卖出去,谈不上缺口。⚠️ 别让 Infinity 流进算术/格式化
         }
@@ -216,7 +264,26 @@ public class PerkLedgerServiceImpl implements IPerkLedgerService {
     @Override
     public int topicCoverageStatus(Long topicId) {
         int worst = COVERAGE_OK;
-        for (CmsTopicChapter c : requiredChapters(topicId)) {
+        List<CmsTopicChapter> required = requiredChapters(topicId);
+        if (required.isEmpty()) {
+            return worst;
+        }
+        List<Long> ids = new ArrayList<>();
+        for (CmsTopicChapter c : required) ids.add(c.getId());
+        Map<Long, Integer> held = quantities(entitlementMapper.countUnredeemedByChapters(ids));
+        if (held.isEmpty()) {
+            return worst;   // 一份都没卖出去,谈不上缺口
+        }
+        List<Long> quotaChapters = quotaChapterIds(required);
+        Map<Long, Integer> supply = quotaChapters.isEmpty() ? Collections.<Long, Integer>emptyMap()
+                : quantities(offerMapper.sumRemainingQuotaByChapters(quotaChapters));
+        Map<Long, List<MerchantChapterOffer>> liveOffers = new HashMap<>();
+        if (quotaChapters.size() < required.size()) {
+            for (MerchantChapterOffer offer : offerMapper.selectLiveByChapterIds(ids)) {
+                liveOffers.computeIfAbsent(offer.getChapterId(), id -> new ArrayList<>()).add(offer);
+            }
+        }
+        for (CmsTopicChapter c : required) {
             // 非权益档没有 quota 这回事:它的 ratio 恒 0(供给 0 ÷ 已售 n),那是量纲错配不是缺口。
             // 算进来会让任何开了计酬/引流档的 ③ 路线永远显示红色缺口 ⇒ 真缺口反而没人信。
             //
@@ -229,14 +296,14 @@ public class PerkLedgerServiceImpl implements IPerkLedgerService {
             // 而本方法在主题详情读路径上(ApiTopicController),假警报会把 warn 刷成噪声,
             // 真缺口反而没人信。收钱那侧由 reserveEntitlements 的拒售闸独立守着,不靠这里。
             if (!usesQuota(c)) {
-                if (entitlementMapper.countUnredeemedByChapter(c.getId()) > 0 && !hasLiveMerchant(c)) {
+                if (held.getOrDefault(c.getId(), 0) > 0 && !hasLiveMerchant(c, liveOffers.get(c.getId()))) {
                     logger.warn("[D21 缺口] topicId={} chapterId={} 非权益档零生效商家,已售权益无人可核销,需走缺口处置",
                             topicId, c.getId());
                     worst = Math.max(worst, COVERAGE_GAP);
                 }
                 continue;
             }
-            int s = chapterCoverageStatus(c.getId());
+            int s = coverageStatus(coverageRatio(supply.getOrDefault(c.getId(), 0), held.getOrDefault(c.getId(), 0)));
             if (s == COVERAGE_GAP) {
                 // 缺口不可静默:已售权益兑现不了 = 真资损在路上(替代商家失败即整单全额退)。
                 logger.warn("[P0-16 缺口] topicId={} chapterId={} 覆盖率跌破 1.0,已售权益兑现不了,需走缺口处置",
@@ -1084,7 +1151,10 @@ public class PerkLedgerServiceImpl implements IPerkLedgerService {
      * 与本次「零新 SQL」的取舍冲突。若将来 ③ 上量后发现这个窗口真被踩到,再补不迟。
      */
     private boolean hasLiveMerchant(CmsTopicChapter chapter) {
-        List<MerchantChapterOffer> offers = offerMapper.selectByChapter(chapter.getId());
+        return hasLiveMerchant(chapter, offerMapper.selectByChapter(chapter.getId()));
+    }
+
+    private boolean hasLiveMerchant(CmsTopicChapter chapter, List<MerchantChapterOffer> offers) {
         if (offers == null) {
             return false;
         }

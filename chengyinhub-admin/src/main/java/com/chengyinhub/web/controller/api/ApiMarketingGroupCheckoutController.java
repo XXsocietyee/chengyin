@@ -1,5 +1,8 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.common.annotation.AgeGated;
+import com.chengyinhub.common.enums.AgeGatedFeature;
+
 import com.chengyinhub.business.domain.dto.MarketingGroupCheckoutCreateRequest;
 import com.chengyinhub.business.domain.dto.MarketingGroupCheckoutQuoteRequest;
 import com.chengyinhub.business.exception.MarketingProductException;
@@ -42,6 +45,7 @@ public class ApiMarketingGroupCheckoutController extends BaseController {
     }
 
     @Operation(summary = "团体/学校建单：复用原报名建单与幂等重放")
+    @AgeGated(AgeGatedFeature.EVENT_REGISTRATION)
     @PostMapping("/create")
     public AjaxResult create(@RequestBody(required = false) MarketingGroupCheckoutCreateRequest request) {
         return success(groupCheckoutService.create(requireAppMemberId(), request));

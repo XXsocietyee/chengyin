@@ -13,6 +13,9 @@ public interface ClubLeaderMapper
     /** 按会员ID取主理人档案(一人一档) */
     public ClubLeader selectClubLeaderByMemberId(Long memberId);
 
+    /** 批量版 selectClubLeaderByMemberId(member_id 唯一,del_flag=0)。 */
+    public List<ClubLeader> selectClubLeadersByMemberIds(@org.apache.ibatis.annotations.Param("memberIds") List<Long> memberIds);
+
     public List<ClubLeader> selectClubLeaderList(ClubLeader clubLeader);
 
     public int insertClubLeader(ClubLeader clubLeader);

@@ -2338,6 +2338,31 @@
         "module": "chengyinhub-admin",
         "members": ["com.chengyinhub.web.controller.api.ApiPasswordSignInController"],
         "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiLoginController"]
+      },
+      {
+        "id": "DX_APP_DIAGNOSTICS_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiAppDiagnosticsController"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiConfigController"]
+      },
+      {
+        "id": "DX_APP_DIAGNOSTICS_PORT",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.IAppDiagnosticsService"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.AppDiagnosticsServiceImpl", "com.chengyinhub.web.controller.api.ApiAppDiagnosticsController"]
+      },
+      {
+        "id": "DX_APP_DIAGNOSTICS",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.impl.AppDiagnosticsServiceImpl"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiAppDiagnosticsController"]
+      },
+      {
+        "id": "DX_APP_DIAGNOSTICS_STORAGE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.AppDiagnosticReportMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.AppDiagnosticsServiceImpl", "com.chengyinhub.business.service.impl.DataRetentionServiceImpl"],
+        "allowed_consumers": ["com.chengyinhub.business.service.impl.AppDiagnosticsServiceImpl", "com.chengyinhub.business.service.impl.DataRetentionServiceImpl"]
       }
     ],
     "allowed_directions": [
@@ -2892,7 +2917,10 @@
       ["PROMO_CODE", "PROMO_CODE_PORT"],
       ["PROMO_CODE", "PROMO_CODE_STORAGE"],
       ["ME_MEDIA_ERASURE", "ME_MEDIA_ERASURE_STORAGE"],
-      ["TP_TRUSTED_PUBLISHER", "TP_TRUSTED_PUBLISHER_PORT"]
+      ["TP_TRUSTED_PUBLISHER", "TP_TRUSTED_PUBLISHER_PORT"],
+      ["DX_APP_DIAGNOSTICS_API", "DX_APP_DIAGNOSTICS_PORT"],
+      ["DX_APP_DIAGNOSTICS", "DX_APP_DIAGNOSTICS_PORT"],
+      ["DX_APP_DIAGNOSTICS", "DX_APP_DIAGNOSTICS_STORAGE"]
     ],
     "exact_directions": [
       {

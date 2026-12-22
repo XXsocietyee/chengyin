@@ -1,5 +1,8 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.common.annotation.AgeGated;
+import com.chengyinhub.common.enums.AgeGatedFeature;
+
 import com.chengyinhub.business.service.impl.WorkshopService;
 import com.chengyinhub.common.annotation.RateLimiter;
 import com.chengyinhub.common.enums.LimitType;
@@ -45,10 +48,12 @@ public class ApiWorkshopController extends BaseController {
     @PostMapping("/v2/offer/detail")
     public AjaxResult offer(@RequestParam("purchased_version_id") String version) { actor(); return success(workshop.offer(version)); }
 
+    @AgeGated(AgeGatedFeature.PAID_ORDER)
     @PostMapping("/v2/purchase/create")
     @RateLimiter(time=60,count=30,limitType=LimitType.MEMBER)
     public AjaxResult purchase(@RequestBody WorkshopService.Purchase command) { return success(workshop.purchase(actor(),command)); }
 
+    @AgeGated(AgeGatedFeature.PAID_ORDER)
     @PostMapping("/v2/purchase/pay")
     @RateLimiter(time=60,count=30,limitType=LimitType.MEMBER)
     public AjaxResult pay(@RequestParam("order_no") String no) { return success(workshop.preparePayment(actor(),no)); }

@@ -84,4 +84,7 @@ public interface CmsTopicNodeMapper
     int updateVisitConfig(@org.apache.ibatis.annotations.Param("nodeId") Long nodeId,
                           @org.apache.ibatis.annotations.Param("visitCheck") Integer visitCheck,
                           @org.apache.ibatis.annotations.Param("visitRadiusM") Integer visitRadiusM);
+
+    /** 一次取多章的玩家侧节点;逐章等价于 selectCmsTopicNodeList(chapterId, status)。chapterIds 不得为空。 */
+    List<CmsTopicNode> selectPublicNodesByChapterIds(@Param("chapterIds") List<Long> chapterIds, @Param("status") Long status);
 }

@@ -114,7 +114,9 @@ class NpcFeatureFlagsTest {
                         // 密码登录:App 凭它决定是否显示密码登录与设置密码入口,与接口闸同一个配置键
                         "passwordSignIn",
                         // P0-14:「关于」页与 AI 生成入口的算法备案号公示位(字符串,未配置为空串)
-                        "aigcFilingNo")),
+                        "aigcFilingNo",
+                        // be-platform L09:MetricKit 诊断上报(AppDiagnosticsFeatureGate)
+                        "appDiagnostics")),
                 new java.util.TreeSet<>(data.keySet()),
                 "下发键集合必须与小程序/App 的受控功能键逐项一致");
         assertFalse(data.containsKey("selfPlay"), "无人读取的假开关不得再下发(X09)");
@@ -127,6 +129,7 @@ class NpcFeatureFlagsTest {
         assertEquals(false, data.get("supportTickets"), "我的工单读取必须默认关闭");
         assertEquals(true, data.get("finishNearbyRoute"), "配置明确为 true 时必须能开启完赛推荐灰度");
         assertEquals("", data.get("aigcFilingNo"), "备案号未配置时下发空串,小程序不显示");
+        assertEquals(false, data.get("appDiagnostics"), "be-platform L09:诊断上报必须默认关闭");
     }
 
     @Test

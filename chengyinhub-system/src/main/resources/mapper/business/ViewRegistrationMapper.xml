@@ -122,6 +122,25 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <include refid="ViewRegistrationFilter"/>
     </select>
     
+    <!-- 下面两条直接读基表:view_registration 只是按主键 left join 会员头像昵称,不增减报名行。 -->
+    <select id="countRegistrationsByTicketIds" resultType="java.util.HashMap">
+        select ticket_id, count(*) as registration_count
+        from cms_registration
+        where registration_status = #{registrationStatus}
+          and ticket_id in
+          <foreach collection="ticketIds" item="ticketId" open="(" separator="," close=")">#{ticketId}</foreach>
+        group by ticket_id
+    </select>
+
+    <select id="existsRegistrationForOwners" resultType="boolean">
+        select exists(
+            select 1 from cms_registration
+            where member_id = #{memberId} and owner_type = #{ownerType} and registration_status = #{registrationStatus}
+              and owner_id in
+              <foreach collection="ownerIds" item="ownerId" open="(" separator="," close=")">#{ownerId}</foreach>
+        )
+    </select>
+
     <select id="selectRosterSummaries" parameterType="ViewRegistration" resultMap="RosterSummaryResult">
         select id, member_id, avatar, nickname, payment_status, verification_status, real_name, create_time from view_registration
         <include refid="ViewRegistrationFilter"/>
