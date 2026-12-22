@@ -4,6 +4,10 @@ const EARTH_R = 6371000;
 const RAD = Math.PI / 180;
 const DIR_PHRASE = /(?:在?你的?)?(?:左手边|右手边|左侧|右侧|左边|右边|左手|右手|正前方|前方|身后|背后)[，,、\s]*/g;
 const DUCK_RATIO = 0.25;
+const PHASES = ['enroute', 'station', 'after'];
+const DEFAULT_COOLDOWN_SEC = 90;
+const DEFAULT_MIN_ACCURACY_M = 50;
+const CAST_ID = /^c_[a-z0-9]{6,12}$/;
 
 function toNum(v) {
   const n = Number(v);
@@ -61,6 +65,11 @@ function parseCorridorBeats(raw) {
     const tol = toNum(b.bearingTolerance);
     const dwell = toNum(b.dwellSec);
     const prog = toNum(b.progressMin);
+    const nodeId = toNum(b.nodeId);
+    const cd = toNum(b.cooldownSec);
+    const acc = toNum(b.minAccuracyM);
+    const phase = String(b.phase || '').toLowerCase();
+    const castId = String(b.castId || '').trim();
     return {
       id: String(b.id || ('beat_' + i)),
       lat: toNum(b.lat),
@@ -76,6 +85,14 @@ function parseCorridorBeats(raw) {
       speaker: typeof b.speaker === 'string' ? b.speaker.trim() : '',
       dwellSec: dwell !== null && dwell > 0 ? dwell : 45,
       progressMin: prog !== null ? prog : 0.5,
+      // r17-L10(cloud-9 MVP §2.1/2.2):以下全是可选字段,老数据不带时行为同前(只多一条全局冷却)
+      landDwellSec: triggerType === 'LANDMARK' && dwell !== null && dwell > 0 ? dwell : 0,
+      nodeId: nodeId !== null && nodeId > 0 ? String(nodeId) : '',
+      phase: PHASES.indexOf(phase) >= 0 ? phase : '',
+      cooldownSec: cd !== null && cd >= 0 ? Math.min(cd, 3600) : DEFAULT_COOLDOWN_SEC,
+      minAccuracyM: acc !== null && acc > 0 ? acc : DEFAULT_MIN_ACCURACY_M,
+      castId: CAST_ID.test(castId) ? castId : '',
+      once: b.once !== false,
     };
   }).filter(Boolean);
 }
@@ -115,31 +132,68 @@ function duckVolume(normalVol, ducked) {
   return ducked ? Math.round(v * DUCK_RATIO * 1000) / 1000 : v;
 }
 
+/** 字幕停留:max(4s, 字数 × 0.25s),最长 15s;有音频时由音频 onEnd 收(这里只给下限) */
+function cueMs(text) {
+  return Math.min(15000, Math.max(4000, Array.from(String(text || '')).length * 250));
+}
+
+/** beat 是否在当前站的作用域里:带 nodeId 的只在前往 / 站上(目标站 = 它)或完成后(after)生效 */
+function inScope(b, target, done) {
+  if (!b.nodeId) return true;
+  if (b.phase === 'after') return done.has(b.nodeId);
+  return target === b.nodeId && !done.has(b.nodeId);
+}
+
 function createWalkingSync(opts) {
   const o = opts || {};
   let beats = parseCorridorBeats(o.beats);
-  const fired = new Set();
+  const fired = new Set((Array.isArray(o.fired) ? o.fired : []).map(String));   // 存档里已播过的(once)
+  const inside = new Set();      // once:false 的 beat 播过且人还在圈里:出圈才能再播
+  const landIn = new Map();      // LANDMARK + dwellSec:id → { since, n }(连续 2 个读数在圈内且累计够秒数)
   let lastFix = null;
   let anchor = null;
+  let lastFireAt = -Infinity;
+  let pending = '';              // 冷却 / 旁白占用期间命中的那 1 条
 
-  function setBeats(raw) {
+  function clearRun() {
+    inside.clear(); landIn.clear();
+    lastFix = null; anchor = null; lastFireAt = -Infinity; pending = '';
+  }
+
+  function setBeats(raw, firedIds) {
     beats = parseCorridorBeats(raw);
     fired.clear();
-    lastFix = null;
-    anchor = null;
+    (Array.isArray(firedIds) ? firedIds : []).forEach((id) => fired.add(String(id)));
+    clearRun();
   }
 
   function reset() {
     fired.clear();
-    lastFix = null;
-    anchor = null;
+    clearRun();
+  }
+
+  // 返回 true / false;精度不够返回 null(不消费、不丢队列,等下一个读数)
+  function hitOf(b, ctx) {
+    if (b.triggerType === 'PROGRESS') return ctx.progress !== null && ctx.progress >= b.progressMin;
+    if (ctx.accuracy !== null && ctx.accuracy > b.minAccuracyM) return null;
+    if (b.triggerType === 'DWELL') return ctx.dwellSec >= b.dwellSec;
+    if (ctx.lat === null || ctx.lng === null || b.lat === null || b.lng === null) return false;
+    const radius = Math.max(b.radiusM, ctx.accuracy !== null ? ctx.accuracy * 0.5 : 0);
+    const isIn = haversineM(ctx.lat, ctx.lng, b.lat, b.lng) <= radius;
+    if (!b.landDwellSec) return isIn;
+    if (!isIn) { landIn.delete(b.id); return false; }
+    const st = landIn.get(b.id) || { since: ctx.now, n: 0 };
+    st.n += 1;
+    landIn.set(b.id, st);
+    return st.n >= 2 && (ctx.now - st.since) / 1000 >= b.landDwellSec;
   }
 
   function update(fix) {
     if (!fix || !beats.length) return null;
     const lat = toNum(fix.lat != null ? fix.lat : fix.latitude);
     const lng = toNum(fix.lng != null ? fix.lng : fix.longitude);
-    const now = toNum(fix.now) || Date.now();
+    const nowRaw = toNum(fix.now);
+    const now = nowRaw !== null ? nowRaw : Date.now();
     let heading = toNum(fix.heading);
     if ((heading === null || heading < 0) && lastFix && lat !== null && lng !== null) {
       if (haversineM(lastFix.lat, lastFix.lng, lat, lng) >= 6) {
@@ -152,38 +206,56 @@ function createWalkingSync(opts) {
       }
       lastFix = { lat, lng, at: now };
     }
-    const dwellSec = anchor ? (now - anchor.at) / 1000 : 0;
-    const progress = toNum(fix.progress);
+    const accRaw = toNum(fix.accuracy);
+    const ctx = {
+      lat, lng, now,
+      accuracy: accRaw !== null && accRaw >= 0 ? accRaw : null,
+      dwellSec: anchor ? (now - anchor.at) / 1000 : 0,
+      progress: toNum(fix.progress),
+    };
+    const target = fix.targetNodeId != null && fix.targetNodeId !== '' ? String(fix.targetNodeId) : '';
+    const done = new Set((Array.isArray(fix.doneNodeIds) ? fix.doneNodeIds : []).map(String));
 
+    const hits = [];
+    let pendingUnknown = false;
     for (let i = 0; i < beats.length; i += 1) {
       const b = beats[i];
       if (fired.has(b.id)) continue;
-      let hit = false;
-      if (b.triggerType === 'LANDMARK') {
-        if (lat !== null && lng !== null && b.lat !== null && b.lng !== null) {
-          hit = haversineM(lat, lng, b.lat, b.lng) <= b.radiusM;
-        }
-      } else if (b.triggerType === 'PROGRESS') {
-        hit = progress !== null && progress >= b.progressMin;
-      } else if (b.triggerType === 'DWELL') {
-        hit = dwellSec >= b.dwellSec;
+      if (!inScope(b, target, done)) { landIn.delete(b.id); inside.delete(b.id); continue; }
+      const h = hitOf(b, ctx);
+      if (h === null) { if (b.id === pending) pendingUnknown = true; continue; }
+      if (!b.once) {
+        if (!h) { inside.delete(b.id); continue; }
+        if (inside.has(b.id)) continue;
       }
-      if (!hit) continue;
-      const resolved = resolveBeatLine(b, heading);
-      fired.add(b.id);
-      if (!resolved.text && !b.audioUrl) continue;
-      return {
-        beat: b,
-        id: b.id,
-        triggerType: b.triggerType,
-        text: resolved.text,
-        aligned: resolved.aligned,
-        audioUrl: b.audioUrl,
-        bgmCue: b.bgmCue,
-        speaker: b.speaker,
-      };
+      if (h) hits.push(b);
     }
-    return null;
+    if (pending && !pendingUnknown && !hits.some((b) => b.id === pending)) pending = '';   // 等到时人已出圈:丢掉
+    if (pendingUnknown) return null;
+    const b = (pending && hits.find((x) => x.id === pending)) || hits[0];
+    if (!b) return null;
+    if (fix.busy || now - lastFireAt < b.cooldownSec * 1000) {
+      if (!pending) pending = b.id;
+      return null;
+    }
+    pending = '';
+    lastFireAt = now;
+    if (b.once) fired.add(b.id); else inside.add(b.id);
+    const resolved = resolveBeatLine(b, heading);
+    if (!resolved.text && !b.audioUrl) return null;
+    return {
+      beat: b,
+      id: b.id,
+      triggerType: b.triggerType,
+      text: resolved.text,
+      aligned: resolved.aligned,
+      audioUrl: b.audioUrl,
+      bgmCue: b.bgmCue,
+      speaker: b.speaker,
+      castId: b.castId,
+      nodeId: b.nodeId,
+      phase: b.phase,
+    };
   }
 
   return {
@@ -191,6 +263,8 @@ function createWalkingSync(opts) {
     reset,
     update,
     count: () => beats.length,
+    firedIds: () => Array.from(fired),
+    pending: () => pending,
   };
 }
 
@@ -206,5 +280,8 @@ module.exports = {
   timeOfDayOpener,
   ensureAudioPlaysInSilentMode,
   duckVolume,
+  cueMs,
   createWalkingSync,
+  DEFAULT_COOLDOWN_SEC,
+  DEFAULT_MIN_ACCURACY_M,
 };

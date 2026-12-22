@@ -251,6 +251,7 @@ public final class ThemeRuntimeConfig {
             if (!beats.isArray() || beats.size() > 32) fail("corridorBeats 必须是数组且最多 32 条");
             for (JsonNode beat : beats) {
                 if (beat == null || !beat.isObject()) fail("corridorBeats 条目必须是对象");
+                CorridorBeatRules.validateBeatFields(beat);   // r17-L10
             }
         }
         JsonNode ritual = node.get("faceDownRitual");

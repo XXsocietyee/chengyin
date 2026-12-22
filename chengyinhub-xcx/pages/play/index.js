@@ -431,9 +431,9 @@ const playerOps = require('./utils/theme-player-ops.js');
 const { loadStoryFont, handPara } = require('./utils/story-font.js'); const { storyFontUrl: STORY_FONT_URL } = require('../../utils/config.js');
 const flowWalk = require('./utils/flow-walk.js'); /* xfer FLOW:边走边听 / 罗盘针 / 地图这一段 / 出发前读数 */ const playOverlays = require('./utils/play-hud-overlays.js'); const playTopbar = require('./utils/play-topbar.js'); const locOnce = require('./utils/play-location-once.js'); const { connectionFailure } = require('./utils/play-net-fail.js'); const playLook = require('./utils/play-look.js'); const playFly = require('./utils/play-fly.js'); /* parity2 出发前 + 开场路线飞越 */ const RM = require('./utils/reading-motion.js'); const motionK = () => { let k = 1; try { k = Number(getApp().globalData.motionScale); } catch (e) {} return k > 0 && k <= 50 ? k : 1; };   /* 慢放钩子(MOTION-POP 车道),线上恒为 1 */ const stageEvents = require('./utils/stage-events.js'); const chapterEvents = require('./utils/chapter-events.js'); /* r17-L04 章节层埋点 */ const { perkOnlyOf } = require('./utils/perk-only.js'); const runStartMode = require('./utils/run-start-mode.js'); const evidenceKit = require('./utils/evidence-cards.js'); /* 故事流顶栏:罗盘⇄地图、背包、案件册、各站奖励 */
 const feStoryGate = require('./utils/fe-story-gate.js'); const feVisit = require('./utils/fe-story-visit.js'); // 自由探索:只读已到访地点的章节
-const { recordPressOrigin } = require('../../components/proto-pop/origin.js'); const chapterVideo = require('./chapter-video.js'); const packDetail = require('./utils/pack-detail.js'); const packTearSky = require('./utils/pack-tear-sky.js'); const menuOpen = require('./utils/menu-open.js'); const castPlay = require('./utils/cast-play.js'); const storyContinuous = require('./utils/story-continuous.js'); /* STORY-FLOW 1211 连续故事 */ /* 角色 Cast v1:页边名字 / 起名 / 人物表 / 角色卡 / 行内选项 */
+const { recordPressOrigin } = require('../../components/proto-pop/origin.js'); const chapterVideo = require('./chapter-video.js'); const packDetail = require('./utils/pack-detail.js'); const packTearSky = require('./utils/pack-tear-sky.js'); const menuOpen = require('./utils/menu-open.js'); const castPlay = require('./utils/cast-play.js'); const castMoments = require('./utils/cast-moments.js'); /* r17-L10 角色时刻 + 沿途语音 */ const storyContinuous = require('./utils/story-continuous.js'); /* STORY-FLOW 1211 连续故事 */ /* 角色 Cast v1:页边名字 / 起名 / 人物表 / 角色卡 / 行内选项 */
 Page({
-  ...chapterVideo.methods, ...storyContinuous.methods, ...kitCard.methods(), ...stagePops.methods(), ...castPlay.methods(req),
+  ...chapterVideo.methods, ...storyContinuous.methods, ...kitCard.methods(), ...stagePops.methods(), ...castPlay.methods(req), ...castMoments.methods(req),
   ...journeyCheckRecovery.methods(req),
   onImgRenditionError(e) { imageUrl.onImgRenditionError.call(this, e) }, // 缩略图出错退回原图一次 + 会话熔断(utils/image-url.js)
   ...r5PlayerRuntime.methods(),
@@ -474,7 +474,7 @@ Page({
   _routeState: normalizeRouteState(null),
 
   data: {
-    ...castPlay.data, ...evidenceKit.data, ...stageEvents.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...tiltKit.data, ...storySky.data, ...perfFlags.data, ...playFly.data, ...playHelpPanel.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
+    ...castPlay.data, ...castMoments.data, ...evidenceKit.data, ...stageEvents.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...tiltKit.data, ...storySky.data, ...perfFlags.data, ...playFly.data, ...playHelpPanel.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
     arrivalGuard: NO_GUARD,
     guardAppealView: null,
     communityPostWrite: false,
@@ -897,7 +897,7 @@ Page({
     if (this.data.chapterFull && !this.data.chapterGate.show) { this.measureChapter(); if (this._resumeFlow) this._resumeFlow(); }
     else if (this.data.chapStory.show) this._startStoryDust();
     if (this.data.chapterFull) audioSession.keepAwake('chapterFull', true);
-    if (this.data.chapStory.show) audioSession.keepAwake('chapStory', true);
+    if (this.data.chapStory.show) audioSession.keepAwake('chapStory', true); if (this.data.nav && this.data.nav.active) this._lvAwake(true);
     if (this.data.shopNpc && this.data.shopNpc.show && this.data.shopNpc.open) this._startNpcFigure();   // L01-079 回前台续上分身呼吸
     this._resetPackFx();   // onHide 清掉定时器后,四拍/拖拽的中间态标志必须归零,否则包把自己挡死
     // L01-002:扫码 / 拍照 / 预览 / 锁屏这类不离开本页的短暂切后台,回来不再整页重读(写操作自己会按回执刷新);
@@ -4060,29 +4060,33 @@ Page({
     const sig = JSON.stringify([chap && chap.id, list.length, firstId]);
     if (this._walkingSyncSig === sig && this._walkingSync) return;
     this._walkingSyncSig = sig;
-    this._walkingSync = walkingSync.createWalkingSync({ beats: list });
+    this._walkingSync = walkingSync.createWalkingSync({ beats: list, fired: this._lvFiredIds() });   // r17-L10:播过的存进 storyResume,重进不重播
   },
   _onWalkingLocation(loc) {
+    this._momentTick(loc);   // r17-L10 #15:接近 / 停留 / 走偏的角色反应
     if (!this._walkingSync || !this._walkingSync.count()) return;
     const total = Math.max(1, Number(this.data.total) || 1);
     const done = Math.max(0, Number(this.data.doneCount) || 0);
-    const hit = this._walkingSync.update({
+    const hit = this._walkingSync.update(Object.assign({
       lat: loc && loc.latitude,
       lng: loc && loc.longitude,
       heading: loc && (loc.direction != null ? loc.direction : loc.heading),
       accuracy: loc && loc.accuracy,
       progress: done / total,
       now: Date.now(),
-    });
+    }, this._lvFix(loc)));   // r17-L10 #11:作用域(目标站 / 已完成)+ 旁白在念时排队
     if (!hit) return;
+    this._lvFired();
     this._clearCorridorCueTimer();
+    const hideCue = () => { this._clearCorridorCueTimer(); if (!this._playDisposed) this.setData({ 'corridorCue.show': false }); };
     if (hit.text) {
-      this.setData({ corridorCue: { show: true, speaker: hit.speaker || '', text: hit.text } });
+      this.setData({ corridorCue: this._lvCue(hit) });   // 字幕接 Cast 名字 / 颜色
       this._corridorCueTimer = setTimeout(() => {
         this._corridorCueTimer = null;
-        if (!this._playDisposed) this.setData({ 'corridorCue.show': false });
-      }, 7000);
+        if (!this._playDisposed && !this._corridorCueHeld) this.setData({ 'corridorCue.show': false });
+      }, walkingSync.cueMs(hit.text));
     }
+    this._corridorCueHeld = false;
     if (hit.audioUrl && this.data.themeBgmOn !== false) {
       const sn = this._narration();
       if (this.data.carol && sn.held() && !sn.playing()) return;   // 暂停时只显示沿途提示，不替换暂停的段落
@@ -4090,8 +4094,8 @@ Page({
       if (sn.playClip({
         key: 'corridor:' + hit.id,
         url: secureOwnMedia(hit.audioUrl),
-        onEnd: () => { this._duckBgm('corridor', false); },
-      })) this._duckBgm('corridor', true);
+        onEnd: () => { this._duckBgm('corridor', false); if (this._corridorCueHeld) { this._corridorCueHeld = false; hideCue(); } },
+      })) { this._duckBgm('corridor', true); this._corridorCueHeld = !!hit.text; }   // 字幕跟音频走:念完再收
     }
   },
   _clearPlayCooldown() {
@@ -6627,10 +6631,12 @@ Page({
       this.rebuild();
       this._syncNavMeta();
     });
+    this._lvAwake(true);   // r17-L10 #11:导航态常亮(只前台,D2)
   },
   // 退出陪伴态:到达(onComplete 里加一行调用)或用户点「结束前往」X。nav 本就未激活时是安全 no-op。
   stopNav() {
     if (this._navBubbleTimer) { clearTimeout(this._navBubbleTimer); this._navBubbleTimer = null; }
+    this._lvAwake(false);
     this._lastNavPushLat = null; this._lastNavPushLng = null; // 重置节流基准
     this.setData({
       nav: { active: false, targetNodeId: null, targetName: '', remainM: 0, totalM: 0, hit50: false, hit90: false },
@@ -6665,6 +6671,7 @@ Page({
           || sessionKey !== that._sessionKey() || that.data.nav !== nav
           || !nav.active || nav.targetNodeId !== targetNodeId) return;
       if (!(r.code == 200 || r.code == '200') || !r.data || !r.data.line) return;
+      if (r.data.castId && that._momentShow && that._momentShow(r.data)) return;   // r17-L10 #15:有 Cast 台词走消息条
       that.showNavBubble(r.data.line);
     });
   },
@@ -7769,6 +7776,7 @@ Page({
           const wc = answerWrong ? that.data.wrongCount + 1 : that.data.wrongCount;
           if (answerWrong) that._stageEvent('wrong_answer', g.nodeId);   // CG-01-P2-9
           if (answerWrong) that._wrongN = (that._wrongN || 0) + 1;   // proto-sheets 我的游玩记录「答错 N 次」
+          if (answerWrong) that._momentWrong(wc, g.nodeId);   // r17-L10 #15:答错 1 / 2 次,角色插一句(服务端 answerWrong 才算)
           if (answerWrong) {
             motion.haptic({ reducedMotion: that.data.reducedMotion, type: 'heavy' });   // proto-1208 原型 stop.js 答错 60ms 一下长震,light 太轻
             // r17 #9:冷却以服务端为准(2/5/10 秒);老服务端没给时才回退本地分级口径。
@@ -8603,6 +8611,7 @@ Page({
     const picked = this.data.isPreview && view.previewKit ? view.previewKit : pickPlayKit(Object.assign({}, view, { placeName }), new Date()); if (picked && picked.type === 'hangman' && placeNode) Object.assign(picked, hangmanStationText(picked, this._solvedPassNode(placeNode, picked.solved === true), stationLabel(playerTitle(placeNode.gameTitle || placeNode.name)))); // 逐字猜词服务端不一定带题面:缺时用本站题干/站名摆在格子上方,解开后才接本站文字反馈
     const kit = skyKit(dailySignRevealState(previous, picked), this.data.sky);
     if (kit && kit.type === 'qa' && kit.passed && submitted && submitted.accepted) kit.acceptedInput = submitted.input;
+    if (kit && kit.type === 'qa') this._momentTrust(view.trustChanged, placeNode && placeNode.nodeId);   // r17-L10 #15:服务端 trustChanged
     if (kit && kit.type === 'qa') kit.remember = (this._castRemember ? this._castRemember(view.trustChanged) : '') || (previous && previous.sessionId != null && String(previous.sessionId) === String(kit.sessionId) && previous.remember) || ''; // 角色信任:判完那次回包才带,同局后续视图沿用
     if (kit && kit.type === 'album' && !kit.done && kit.sessionId === previous.sessionId && kit.version === previous.version) kit.uploaded = !!previous.uploaded;
     if (!kit) { this.setData({ playKit: { show: false, kit: null } }, () => { if (!active.node.done && !this.data.isPreview && String(this.data.helpPanel.nodeId) !== String(active.node.nodeId) && current()) this.loadHelpLadder(); }); return; }   // routes16 五轮:弹层自己画的玩法(留言站等)也读本站提示阶梯

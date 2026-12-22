@@ -1067,6 +1067,7 @@ public final class AdvancedGamePublicProjection {
                 else row.put(numField, num.asDouble());
             }
         }
+        com.chengyinhub.business.service.support.CorridorBeatRules.projectExtra(beat, row);   // r17-L10 nodeId/phase/cooldownSec/minAccuracyM/castId
         return row;
     }
 

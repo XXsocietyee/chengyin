@@ -1,0 +1,15 @@
+<view wx:if="{{moment && moment.show}}" class="cm {{moment.look}} cm-{{moment.kind}}" style="{{moment.kind === 'msg' ? 'top:' + top + 'px' : ''}}" aria-live="polite">
+  <view class="cm-face" style="background-color:{{moment.color}}">
+    <image wx:if="{{moment.avatar}}" class="cm-img" src="{{moment.avatar}}" mode="aspectFill"></image>
+    <text wx:else class="cm-ini">{{moment.initial}}</text>
+  </view>
+  <view class="cm-body" bindtap="onBody" hover-class="cm--press" hover-stay-time="80" aria-role="button" aria-label="{{moment.name}}">
+    <text class="cm-name">{{moment.name}}</text>
+    <text class="cm-text" wx:if="{{moment.kind === 'msg' || moment.answered}}">{{moment.text}}</text>
+    <text class="cm-ai" wx:if="{{moment.ai && (moment.kind === 'msg' || moment.answered)}}">AI 合成</text>
+  </view>
+  <view class="cm-acts" wx:if="{{moment.kind === 'call' && !moment.answered}}">
+    <text class="cm-btn" bindtap="onClose" hover-class="cm--press" hover-stay-time="80" aria-role="button">稍后</text>
+    <text class="cm-btn cm-btn--go" bindtap="onAnswer" hover-class="cm--press" hover-stay-time="80" aria-role="button">听</text>
+  </view>
+</view>

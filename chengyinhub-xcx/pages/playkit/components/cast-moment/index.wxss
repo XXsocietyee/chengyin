@@ -1,0 +1,23 @@
+.cm{ position:fixed; left:32rpx; right:32rpx; z-index:860; display:flex; flex-direction:row; align-items:center; padding:20rpx 24rpx; border-radius:24rpx; background:rgba(20,22,30,.92); color:#F2F2F5; box-shadow:0 12rpx 36rpx rgba(0,0,0,.4); } /* ds-ok 角色时刻:主题内卡片,非系统来电 */
+.cm-msg{ top:0; }
+.cm-call{ bottom:calc(env(safe-area-inset-bottom) + 160rpx); }
+.cm-face{ width:72rpx; height:72rpx; border-radius:36rpx; flex-shrink:0; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.cm-img{ width:72rpx; height:72rpx; }
+.cm-ini{ font-size:32rpx; font-weight:700; color:#FFFFFF; }
+.cm-body{ flex:1; min-width:0; margin-left:20rpx; display:flex; flex-direction:column; }
+.cm-name{ font-size:24rpx; font-weight:700; opacity:.72; letter-spacing:.06em; }
+.cm-text{ font-size:30rpx; line-height:1.5; margin-top:4rpx; }
+.cm-ai{ font-size:20rpx; opacity:.5; margin-top:6rpx; }
+.cm-acts{ display:flex; flex-direction:row; margin-left:16rpx; }
+.cm-btn{ padding:12rpx 24rpx; font-size:28rpx; opacity:.7; }
+.cm-btn--go{ opacity:1; font-weight:700; }
+.cm--press{ opacity:.6; }
+.cm--stardust{ background:rgba(16,18,40,.78); border:1rpx solid rgba(255,255,255,.18); }
+.cm--stardust .cm-face{ box-shadow:0 0 18rpx rgba(255,255,255,.35); }
+.cm--paper{ background:#E9DCC0; color:#3A2E1F; border-radius:6rpx; box-shadow:0 6rpx 18rpx rgba(58,46,31,.35); }
+.cm--paper .cm-face{ border-radius:8rpx; border:3rpx solid #A3312A; }
+.cm--paper .cm-text{ font-family:"Kaiti SC","STKaiti",serif; }
+.cm--survival{ background:#1F2318; color:#D9E0C8; border:2rpx dashed rgba(217,224,200,.35); border-radius:10rpx; }
+.cm--survival .cm-name{ font-family:monospace; text-transform:uppercase; }
+.cm--cyber{ background:rgba(8,10,24,.9); border:2rpx solid #2EE6E6; box-shadow:0 0 24rpx rgba(46,230,230,.35); }
+.cm--cyber .cm-name{ color:#F5E642; }

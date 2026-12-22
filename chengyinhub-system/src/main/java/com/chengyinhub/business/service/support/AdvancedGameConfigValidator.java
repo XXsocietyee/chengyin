@@ -540,6 +540,7 @@ public class AdvancedGameConfigValidator {
                     throw new IllegalArgumentException("corridorBeats." + numField + " 必须是数字");
                 }
             }
+            CorridorBeatRules.validateBeatFields(beat);   // r17-L10 新增可选字段,与 journey_story_json 同口径
         }
     }
 

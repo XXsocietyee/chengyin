@@ -3914,6 +3914,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                             else row.put(numField, num.asDouble());
                         }
                     }
+                    com.chengyinhub.business.service.support.CorridorBeatRules.projectExtra(beat, row);   // r17-L10
                     safeBeats.add(row);
                 }
                 if (!safeBeats.isEmpty()) target.put("corridorBeats", safeBeats);

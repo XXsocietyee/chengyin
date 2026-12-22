@@ -154,6 +154,25 @@ public final class JourneyReviewTexts {
                 add(entries, "journeyStory.ending.badges[].title", badge.get("title"));
             }
         }
+        // r17-L10:沿途语音与角色台词表同样是玩家可见文本,一并送审
+        for (JsonNode beat : array(root.get("corridorBeats"))) {
+            add(entries, "journeyStory.corridorBeats[].text", beat.get("text"));
+            add(entries, "journeyStory.corridorBeats[].fallbackText", beat.get("fallbackText"));
+            add(entries, "journeyStory.corridorBeats[].speaker", beat.get("speaker"));
+        }
+        JsonNode lines = root.get("lines");
+        if (lines != null && lines.isObject()) {
+            for (JsonNode slots : lines) {
+                if (slots == null || !slots.isObject()) continue;
+                for (JsonNode variants : slots) {
+                    if (variants != null && variants.isTextual()) { add(entries, "journeyStory.lines[][]", variants); continue; }
+                    if (variants == null || !variants.isArray()) continue;
+                    for (JsonNode one : variants) {
+                        add(entries, "journeyStory.lines[][]", one != null && one.isObject() ? one.get("text") : one);
+                    }
+                }
+            }
+        }
         return entries;
     }
 
