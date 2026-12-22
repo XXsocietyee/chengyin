@@ -21,6 +21,11 @@
 | **7d** | `chengyinhub-admin/sql/migration_20261222_apple_pass.sql` | master #505 | **必须先于新 jar。** 通行证支持 Apple 内购:三张新表,`platform_pass_order` 加 7 列、1 个唯一索引、换两条约束 | 不跑就上新 jar:通行证订单查询全部报错,**每一次账号注销也会失败**。先跑下面的只读预检;低峰执行,换约束时订单表会短暂不能写。旧 jar 在新结构上照常工作。售卖开关 `PLATFORM_PASS_APPLE_ENABLED` 默认关 |
 | 7e | `chengyinhub-admin/sql/migration_20261222_account_link.sql` | master #455 | 账号合并审计表 `account_link_audit`;手机号索引(第 1 步已建则跳过) | **第 1 步先跑**:那份写明了在线建索引,建不成会直接报错,这份没写。旧 jar 不读这张表;新 jar 注销账号时会读(查有没有并入的账号),没有表按「没合并过」处理,注销照常完成。回滚:先关开关,表保留、禁止删;文件头写的「删手机号索引」**不要做**,它就是第 1 步那条 |
 | 7f | `chengyinhub-admin/sql/migration_20261222_member_login_password.sql` | master #515 | 建表 `member_login_password`(手机号 + 自设密码登录的哈希) | 排在新 jar 之前;**打开登录开关前必须已跑**。没有这张表时注销照常完成(清理会跳过不存在的表),密码登录不能用。有表时,新 jar 注销账号会删掉本人那一行,与开关无关。只建新表,旧 jar 不读也不删。登录开关 `chengyin.password-sign-in.enabled` 默认 `false`,由业主另行决定。回滚:先关开关,表保留;开关打开过又退回旧 jar 的,见下面「7f 的回滚」 |
+| 7d-2 | `chengyinhub-admin/sql/migration_20261222_apple_pass_notification_shape.sql` | master #518 | 紧跟 7d:库里若有同名旧版 `platform_pass_apple_notification`,改名保留后按新结构重建 | 生产有没有同名旧表,执行前先只读核对。已是新结构时什么都不改 |
+| **7g** | `chengyinhub-admin/sql/migration_20261222_member_age_band.sql` | master #518 | **必须先于新 jar。** `ums_member` 加两列可空的 `age_band`、`adult_from` | 新 jar 在购票、通行证、报名、入会、发布主题、私聊等写接口前都会读这两列,读失败没有兜底(见 `AgeGateAspect`);读代码得出,**待演练核实**。存量账号保持 NULL,按成年处理 |
+| 7h | `chengyinhub-admin/sql/migration_20261219_platform_diagnostics.sql` | master #518 | 建表 `app_diagnostic_report`;登记开关 `feature.flag.appDiagnostics` | 文件写明先于新 jar;开关默认关。**待演练** |
+| 7i | `chengyinhub-admin/sql/migration_20261222_read_path_indexes.sql`、`chengyinhub-admin/sql/migration_20261222_k1_club_directory_roster_indexes.sql` | master #518 | 高频读路径、俱乐部目录与名单的索引 | 只加索引,低峰执行;`idx_ums_member_phone` 与第 1 步同名,已建则跳过。**待演练** |
+| 7j | `chengyinhub-admin/sql/migration_content_i18n_preset_tables_20261222.sql` | master #518 | 8 张内容表补可空列 `i18n` | **跳过旧的 `migration_content_i18n_20261209.sql`**(表名写错,会报错停下)。与新 jar 无先后关系:没有列时英文降级为中文。**待演练** |
 
 第 3a 步的只读预检(看行数和现有索引;应能看到 `uk_member_follow_pair`,没有的话先停下核对,「我关注的」列表靠它):
 
