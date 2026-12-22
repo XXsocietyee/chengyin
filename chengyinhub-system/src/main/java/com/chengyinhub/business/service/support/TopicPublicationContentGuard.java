@@ -249,6 +249,8 @@ public class TopicPublicationContentGuard {
                 () -> assertTopicSizeWithinLimitsPreview(topic.getId()));
         // 2. 内容完整度(名称 / ai_simple 坐标 / 招募截止 / 票种)
         problems.addAll(publishReadinessProblems(topic));
+        // 2b. r17-L18 玩法内容 lint(只提示):判错回复泄露答案 / 全对选项题 / 字符池太薄 / 拍照只是打卡 / 缺教学站
+        collectGameplayContentLint(problems, topic);
         // 3. 路线模式
         collect(problems, PublicationProblem.CODE_ROUTE_MODE_INVALID, "routeMode",
                 () -> assertBranchGraphOnlyForOrienteering(topic.getRouteMode(), topic.getProductType()));
@@ -1460,5 +1462,50 @@ public class TopicPublicationContentGuard {
 
     public void assertBranchGraphOnlyForOrienteering(String routeMode, Integer productType) {
         contentWriteGuard.assertBranchGraphOnlyForOrienteering(routeMode, productType);
+    }
+
+    /**
+     * r17-L18:{@link GameplayContentLint} 的发布期入口。按站序(sortId,再按 id)取在架站点的模板配置,
+     * 全部只给 warn;lint 自身出错也给一条 warn 明说没检查,不当成通过。
+     */
+    void collectGameplayContentLint(List<PublicationProblem> problems, CmsTopic topic) {
+        if (cmsTopicNodeMapper == null || cmsMemberTemplateMapper == null) return;
+        try {
+            CmsTopicNode probe = new CmsTopicNode();
+            probe.setTopicId(topic.getId());
+            probe.setStatus(1L);
+            List<CmsTopicNode> nodes = new ArrayList<CmsTopicNode>();
+            for (CmsTopicNode node : nullToEmpty(cmsTopicNodeMapper.selectCmsTopicNodeList(probe))) {
+                if (node != null && node.getTemplateId() != null && node.getTemplateId() > 0L) nodes.add(node);
+            }
+            if (nodes.isEmpty()) return;
+            nodes.sort(Comparator.comparing((CmsTopicNode n) -> n.getSortId() == null ? Long.MAX_VALUE : n.getSortId())
+                    .thenComparing(n -> n.getId() == null ? Long.MAX_VALUE : n.getId()));
+            Set<Long> templateIds = new LinkedHashSet<Long>();
+            for (CmsTopicNode node : nodes) templateIds.add(node.getTemplateId());
+            Map<Long, JsonNode> configs = new HashMap<Long, JsonNode>();
+            for (CmsMemberTemplate template : nullToEmpty(
+                    cmsMemberTemplateMapper.selectCmsMemberTemplateByIds(new ArrayList<Long>(templateIds)))) {
+                if (template == null || template.getId() == null || StringUtils.isEmpty(template.getAdvancedConfigJson())) continue;
+                try {
+                    configs.put(template.getId(), ROUTE_JSON.readTree(template.getAdvancedConfigJson()));
+                } catch (Exception unreadable) {
+                    // 坏块由块配置校验报 error,这里不重复
+                }
+            }
+            List<GameplayContentLint.Station> stations = new ArrayList<GameplayContentLint.Station>();
+            for (CmsTopicNode node : nodes) {
+                JsonNode root = configs.get(node.getTemplateId());
+                if (root != null) stations.add(new GameplayContentLint.Station(node.getId(), root));
+            }
+            for (GameplayContentLint.Finding finding : GameplayContentLint.lint(stations)) {
+                String field = finding.nodeId == null ? finding.field
+                        : "nodes[nodeId=" + finding.nodeId + "].template.advancedConfigJson." + finding.field;
+                problems.add(PublicationProblem.warn(finding.code, finding.nodeId, field, finding.message));
+            }
+        } catch (RuntimeException lintFailure) {
+            problems.add(PublicationProblem.warn(GameplayContentLint.CODE_FAIL_REPLY_LEAK, null,
+                    "nodes[].template.advancedConfigJson", "玩法内容检查未完成"));
+        }
     }
 }
