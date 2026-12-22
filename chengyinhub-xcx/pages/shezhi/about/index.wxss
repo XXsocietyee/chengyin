@@ -45,8 +45,7 @@ page {
   line-height: var(--cy-leading-tight);
 }
 
-.about-app__version,
-.about-app__desc {
+.about-app__version {
   margin-top: var(--cy-space-1);
   color: var(--cy-color-text-secondary);
   font-size: var(--cy-type-label);
