@@ -336,6 +336,7 @@ function methods() {
     /** AU-06 故事页返回(原型 core.js leaveConfirm):先问一句,选「回到主题」才离开;进度本来就按站存着。 */
     openLeaveConfirm() {
       if (this._passBackContinue && this._passBackContinue()) return;   // z23
+      if (this.data.chapterFull && this.data.playKit.show && this.data.playKit.card) { this.closePlayKit(); return; }   // 真机 Q104a:故事流里出入口卡(拍照审核 · 打开相机)时左上是故事返回 = 收回入口卡回故事,不问要不要离开
       if (this.data.carol && this._queueCarol && this._queueCarol('leave')) return;
       this.setData({ 'leavePop.show': true, 'leavePop.keep': true });
     },
