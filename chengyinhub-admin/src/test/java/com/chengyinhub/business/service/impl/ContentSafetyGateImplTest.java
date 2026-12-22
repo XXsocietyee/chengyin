@@ -159,6 +159,28 @@ class ContentSafetyGateImplTest {
         verify(auditTaskService).submitSafetyHold(eq("SQUARE"), eq(1L), eq(100L), eq("NORMAL"), any());
     }
 
+    @Test
+    void appMemberWithoutOpenidUsesSecondCheckerWhenItIsAvailable() {
+        when(wxSec.canCheckTextWithoutOpenid()).thenReturn(true);
+        when(wxSec.checkText("App 发布内容", null)).thenReturn(null);
+        PublishSafetyRequest request = req("App 发布内容");
+        request.setOpenid(null);
+
+        assertTrue(gate.decide(request).isPass());
+
+        when(wxSec.checkText("App 违规内容", null)).thenReturn("内容包含违规信息，请修改后重试");
+        PublishSafetyRequest risky = req("App 违规内容");
+        risky.setOpenid(null);
+        assertTrue(gate.decide(risky).isBlock());
+
+        when(wxSec.checkText("App 审不了", null)).thenReturn(IWxContentSecurityService.MSG_BUSY);
+        PublishSafetyRequest busy = req("App 审不了");
+        busy.setOpenid(null);
+        SafetyDecision held = gate.decide(busy);
+        assertTrue(held.isHold());
+        assertEquals("TEXT_REVIEW", held.getReasonCode());
+    }
+
     // ==================== 2026-10-20 分级审核:POST_REVIEW / PRE_REVIEW / EXEMPT ====================
 
     @Test

@@ -20,4 +20,7 @@ public interface PlayerBadgeMapper
     PlayerBadge selectOne(@Param("memberId") Long memberId, @Param("badgeCode") String badgeCode, @Param("sourceId") Long sourceId);
 
     int insertPlayerBadge(PlayerBadge playerBadge);
+
+    /** 注销:删除本人的地点类徽章;主题通关徽章(source_type=2)是俱乐部榜的完成信号,保留。 */
+    int erasePlaceBadgesByMember(@Param("memberId") Long memberId);
 }
