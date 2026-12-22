@@ -31,4 +31,21 @@ public interface PlayAttemptLogMapper {
 
     List<PlayAttemptLog> selectPreferenceResults(@Param("memberId") Long memberId,
                                                  @Param("topicId") Long topicId);
+
+    /**
+     * r17 #9:本站答错事实(attempt_type=1 且 result=0)的次数与最近一次时间。
+     * {@code since} 非空时只数这之后的行(本局开局时间),换一局不继承上一局的错。
+     * 返回 {@code wrongCount}(long)与 {@code lastWrongAt}(时间,可空)。
+     */
+    Map<String, Object> selectAnswerWrongStats(@Param("memberId") Long memberId,
+            @Param("topicId") Long topicId,
+            @Param("nodeId") Long nodeId,
+            @Param("activityId") Long activityId,
+            @Param("since") java.util.Date since);
+
+    /** 同上,按节点分组:节点列表一次读回,不逐站查。返回行含 nodeId / wrongCount / lastWrongAt。 */
+    List<Map<String, Object>> selectAnswerWrongStatsByTopic(@Param("memberId") Long memberId,
+            @Param("topicId") Long topicId,
+            @Param("activityId") Long activityId,
+            @Param("since") java.util.Date since);
 }

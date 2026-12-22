@@ -374,6 +374,8 @@ public class AdvancedGameConfigValidator {
         validateClueTransform(root);
         // BE-16 提示阶梯:文档字面 hintLadder 数组;不配即沿用原 hint1/hint2 与揭示链。
         validateHintLadder(root.get("hintLadder"));
+        // r17 #10 提示梯 v2:根层声明 hintLadderVersion=2 才要求固定四级 + 每级分类;未声明的旧阶梯不受影响。
+        validateHintLadderV2(root);
         // BE-16 免费额度:整局共享 N 次,住根层,与 hintLadder 同级(不是每层各一份)。
         validateHintFreeUsesPerRun(root);
         // G1 逐字猜词:只补空白槽、按 format 数组重建;答案/别名/format 都是秘密,投影里不下发。
@@ -1515,6 +1517,27 @@ public class AdvancedGameConfigValidator {
             if (!"POOL_TRIM".equals(level.path("type").asText("").trim().toUpperCase(Locale.ROOT))) continue;
             if (!LetterPoolSupport.hangmanPool(root.get("hangman")) && !LetterPoolSupport.qaPool(root.get("qa"))) {
                 throw new IllegalArgumentException("去掉干扰字提示只能配在有字母池的题上");
+            }
+        }
+    }
+
+    private void validateHintLadderV2(JsonNode root) {
+        JsonNode version = root.get(PlayHelpLadderV2.VERSION_FIELD);
+        if (version == null || version.isNull()) return;
+        if (!version.isIntegralNumber() || (version.asInt() != 1 && version.asInt() != 2)) {
+            throw new IllegalArgumentException("hintLadderVersion 只能是 1 或 2");
+        }
+        if (version.asInt() != 2) return;
+        java.util.List<String> problems = PlayHelpLadderV2.problems(root.get("hintLadder"));
+        if (!problems.isEmpty()) throw new IllegalArgumentException(problems.get(0));
+        JsonNode ready = root.get("hintReadyAfter");
+        if (ready != null && !ready.isNull()) {
+            requireObject(ready, "hintReadyAfter 格式不正确");
+            for (String field : new String[] {"wrong", "idleSec"}) {
+                JsonNode n = ready.get(field);
+                if (n != null && !n.isNull() && (!n.isIntegralNumber() || n.asInt() < 1 || n.asInt() > 600)) {
+                    throw new IllegalArgumentException("hintReadyAfter." + field + " 须为 1 至 600 的整数");
+                }
             }
         }
     }

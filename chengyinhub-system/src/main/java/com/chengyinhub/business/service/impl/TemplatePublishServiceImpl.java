@@ -1233,6 +1233,13 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
                 ((com.fasterxml.jackson.databind.node.ObjectNode) root)
                         .set("hintFreeUsesPerRun", freeUses.deepCopy());
             }
+            // r17 #10:提示梯 v2 的根层声明与「入口脉动」阈值随阶梯一起冻结(只读配置,无秘密)。
+            for (String field : new String[] {"hintLadderVersion", "hintReadyAfter"}) {
+                com.fasterxml.jackson.databind.JsonNode value = sourceRoot.get(field);
+                if (value != null && !value.isNull() && !root.has(field)) {
+                    ((com.fasterxml.jackson.databind.node.ObjectNode) root).set(field, value.deepCopy());
+                }
+            }
         }
         if (needAccusation) {
             com.fasterxml.jackson.databind.node.ObjectNode target =

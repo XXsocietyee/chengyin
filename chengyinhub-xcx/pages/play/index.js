@@ -7268,6 +7268,7 @@ Page({
       gNetRetryable: false, gWriteUnknown: !!this._gameWriteUnknown,
       shownHints: node.usedHints || [], revealed: false, wrongCount: 0,
       puzzleScoreCap: node.puzzleScoreCap == null ? 100 : node.puzzleScoreCap,
+      costLine: (node.answerCost || {}).line || '', triesExhausted: false,   // r17 #9:点之前就写明「再错 −15」(服务端原句)
       // 锁态:按钮仍显示(文案带积分价),点击走解锁确认;明文态与原逻辑一致(hint2-only 也可看)
       canHint: node.puzzleScoring ? (node.usedHints || []).length < node.hintCount : (!!(node.hint1 || node.hint2) || !!node.hintLocked),
       canReveal: node.puzzleScoring && node.hintCount > 0 && (node.usedHints || []).length >= node.hintCount,
@@ -7672,6 +7673,7 @@ Page({
   submitGame() {
     if (this._gameWriteUnknown) return;
     if (this.data.mistakeCooldown && this.data.mistakeCooldown.left > 0) return;
+    if (this.data.triesExhausted && !this._retryGameAttempt) return;   // r17 #9:机会用完只剩看答案
     const g = this.data.game;
     const retry = this._retryGameAttempt;
     const rawAnswer = retry && retry.type === 'answer' ? retry.answer : (g.vm == 3 ? this.data.answerSel : this.data.answerInput);
@@ -7734,6 +7736,14 @@ Page({
           //   先扫码进店/本章未放行…)原来也被计成答错,连碰两次业务错误就解锁「揭示答案」——
           //   等于系统替玩家答错两次。业务拒绝只提示,不计数、不解锁。
           const answerWrong = !!(r.data && r.data.answerWrong);
+          // r17 #9:服务端冷却未过(不是答错、不计数,按 retryAfterSec 倒计时)/ 选项题机会用完(只能看答案,本站 0 分)
+          const cd = r.errorCode === 'ANSWER_COOLDOWN', out = r.errorCode === 'ANSWER_TRIES_EXHAUSTED';
+          const d = r.data || {};
+          if (cd || out) {
+            if (cd) that._startPlayCooldown(r.retryAfterSec);
+            that.setData({ gWrong: false, gNetErr: out ? r.msg : '', gNetRetryable: false, triesExhausted: out, canReveal: out || that.data.canReveal, costLine: d.line || that.data.costLine });
+            return;
+          }
           const refusal = answerWrong ? null : refusalState(r, !that.data.activityId);
           if (refusal) { that.setData({ gWrong: false, gNetErr: '', gNetRetryable: false, emptyTip: refusal.emptyTip, emptyKind: refusal.emptyKind }); return; }
           const wc = answerWrong ? that.data.wrongCount + 1 : that.data.wrongCount;
@@ -7741,14 +7751,17 @@ Page({
           if (answerWrong) that._wrongN = (that._wrongN || 0) + 1;   // proto-sheets 我的游玩记录「答错 N 次」
           if (answerWrong) {
             motion.haptic({ reducedMotion: that.data.reducedMotion, type: 'heavy' });   // proto-1208 原型 stop.js 答错 60ms 一下长震,light 太轻
-            that._startPlayCooldown(cooldownSecondsFor({
+            // r17 #9:冷却以服务端为准(2/5/10 秒);老服务端没给时才回退本地分级口径。
+            that._startPlayCooldown(d.retryAfterSec != null ? d.retryAfterSec : cooldownSecondsFor({
               mistakeCooldownSec: g.mistakeCooldownSec,
               difficulty: g.difficulty || that.data.topicDifficulty || '',
               enabled: g.mistakeCooldownSec !== 0,
             }));
           }
+          const exhausted = !!d.triesExhausted;
+          if (answerWrong) { that.setData({ costLine: d.line || '', triesExhausted: exhausted }); that.noteHelpWrong(d.wrongCount || wc); }   // r17 #10 入口脉动
           // 红框 + 错答文案只给真答错;其余业务拒绝在题卡提示条里如实写明,不标红、不改题目反馈
-          if (answerWrong) that.setData({ gWrong: true, gNetErr: '', gNetRetryable: false, wrongCount: wc, 'game.feedback': r.msg || g.feedback, canReveal: wc >= 2 && (!!g.reveal || !!g.puzzleScoring) });
+          if (answerWrong) that.setData({ gWrong: true, gNetErr: '', gNetRetryable: false, wrongCount: wc, 'game.feedback': r.msg || g.feedback, canReveal: exhausted || (wc >= 2 && (!!g.reveal || !!g.puzzleScoring)) });
           else that.setData({ gWrong: false, gNetErr: r.msg || '暂时不能作答', gNetRetryable: false });
           if (that._hasGenericProofFlow()) return that._readGenericProof(g.nodeId);
         }
@@ -7895,6 +7908,10 @@ Page({
       this.setData({ revealed: true, canReveal: false });
       return;
     }
+    // r17 #9:看答案前确认「这一站记 0 分」;结果未知的重发不再问(同一动作)。
+    if (!this._retryGameAttempt && !this._revealOk) return cyModal.show({ title: '答案', content: '这一站记 0 分', confirmText: '查看',
+      success: (res) => { if (res.confirm) { this._revealOk = true; this.revealAnswer(); } } });
+    this._revealOk = false;
     const viewContext = this._legacyGameContext();
     if (!this._isLegacyGameCurrent(viewContext)) return;
     if (!this.beginGameWrite()) return;
@@ -7930,6 +7947,8 @@ Page({
           committed = true;
           this._resolveRouteAction('puzzleReveal', g.nodeId);
           this._lastGameAttempt = null;
+          // r17 #9:看答案还没解锁(先试一次或到站满 90 秒)—— 题卡就地写明服务端原句
+          if (r.errorCode === 'ANSWER_LOCKED') return this.setData({ gNetErr: r.msg, gNetRetryable: false });
           cyToast(r.msg || '暂时不能查看答案');
         }
       })

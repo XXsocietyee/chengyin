@@ -155,13 +155,45 @@ public final class PlayHelpUsagePolicy {
     }
 
     /** 下发给玩家的一层（GET /api/play/help 的面）；只含代价与状态，不含提示正文。 */
+    /**
+     * r17 #10 提示梯 v2 追加(只增不改,旧端忽略):{@code kind} = 本层属于「去哪看 / 怎么做 / 部分答案 / 答案」哪一级
+     * (WHERE/HOW/PARTIAL/ANSWER),{@code topic} = 本层提示针对的方面(PERSON/PLACE/MOTIVE/ACTION),
+     * {@code freeReason} = 为什么免费(ARRIVAL = 每到一站送一次),{@code locked}/{@code unlockInSec} = ANSWER 级门槛。
+     */
     public record LevelView(int level, String type, boolean usable, boolean unlocked, boolean free,
             int costPoints, int freeQuota, String reason,
             @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-            java.util.Map<String, Object> hintChallenge) {
+            java.util.Map<String, Object> hintChallenge,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+            String kind,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+            String topic,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+            String freeReason,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+            Boolean locked,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+            Integer unlockInSec,
+            /* 两端逐字显示的文案(客户端不拼):tag =「去哪看 · 地点」,lockText =「先试一次或 60 秒后」 */
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+            String tag,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+            String lockText) {
         public LevelView(int level, String type, boolean usable, boolean unlocked, boolean free,
                 int costPoints, int freeQuota, String reason) {
             this(level, type, usable, unlocked, free, costPoints, freeQuota, reason, null);
+        }
+
+        public LevelView(int level, String type, boolean usable, boolean unlocked, boolean free,
+                int costPoints, int freeQuota, String reason, java.util.Map<String, Object> hintChallenge) {
+            this(level, type, usable, unlocked, free, costPoints, freeQuota, reason, hintChallenge,
+                    null, null, null, null, null, null, null);
+        }
+
+        /** 同一层换上新的挑战挂载,其余字段原样保留。 */
+        public LevelView withChallenge(java.util.Map<String, Object> challenge) {
+            return new LevelView(level, type, usable, unlocked, free, costPoints, freeQuota, reason, challenge,
+                    kind, topic, freeReason, locked, unlockInSec, tag, lockText);
         }
     }
 
@@ -175,10 +207,7 @@ public final class PlayHelpUsagePolicy {
         for (LevelView v : views) {
             boolean attach = v != null && v.usable() && !TYPE_SKIP.equals(v.type())
                     && (v.free() || v.costPoints() == 0);
-            enriched.add(attach
-                    ? new LevelView(v.level(), v.type(), v.usable(), v.unlocked(), v.free(),
-                            v.costPoints(), v.freeQuota(), v.reason(), hintChallenge)
-                    : v);
+            enriched.add(attach ? v.withChallenge(hintChallenge) : v);
         }
         return enriched;
     }

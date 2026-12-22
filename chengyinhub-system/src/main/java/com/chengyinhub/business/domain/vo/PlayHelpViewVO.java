@@ -20,7 +20,21 @@ public record PlayHelpViewVO(
         List<LevelView> layers,
         Integer remainingFreeUses,
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        Map<String, Object> hintChallenge) {
+        Map<String, Object> hintChallenge,
+        /* r17 #10 提示梯 v2(只增不改,旧端忽略):阶梯版本、ANSWER 门槛、入口脉动阈值、找不到地方(方向,免费)。 */
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        Integer ladderVersion,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        Map<String, Object> answerGate,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        Map<String, Object> hintReady,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        Map<String, Object> direction) {
+
+    public PlayHelpViewVO(long runId, long nodeId, boolean enabled, List<LevelView> layers,
+            Integer remainingFreeUses, Map<String, Object> hintChallenge) {
+        this(runId, nodeId, enabled, layers, remainingFreeUses, hintChallenge, null, null, null, null);
+    }
 
     /**
      * {@code remainingFreeUses}:整局共享免费次数的剩余值(UG-06「本局剩余免费 N 次」),只读投影。

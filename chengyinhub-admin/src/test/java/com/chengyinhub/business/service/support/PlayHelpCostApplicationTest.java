@@ -429,5 +429,17 @@ class PlayHelpCostApplicationTest {
         public List<PlayAttemptLog> selectPreferenceResults(Long memberId, Long topicId) {
             return List.of();
         }
+
+        @Override
+        public java.util.Map<String, Object> selectAnswerWrongStats(Long memberId, Long topicId, Long nodeId,
+                Long activityId, java.util.Date since) {
+            return java.util.Map.of();
+        }
+
+        @Override
+        public List<java.util.Map<String, Object>> selectAnswerWrongStatsByTopic(Long memberId, Long topicId,
+                Long activityId, java.util.Date since) {
+            return List.of();
+        }
     }
 }

@@ -8,7 +8,7 @@ global.getApp = () => ({ globalData: {}, sendRequest: options => {
   options.success(options.url === '/api/play/action-context'
     ? { code: 200, data: { routeSessionId: '77', expectedRouteVersion: 3 } } : { code: 200, data: {} });
 } });
-global.wx = { getStorageSync: () => null,
+global.wx = { getStorageSync: () => null, showModal: o => o.success({ confirm: true }),   // r17 #9:看答案先确认「这一站记 0 分」
   getSystemInfoSync: () => ({ windowWidth: 375, statusBarHeight: 20 }),
   getMenuButtonBoundingClientRect: () => ({ top: 20, height: 32 }) };
 global.Page = value => { page = value; };

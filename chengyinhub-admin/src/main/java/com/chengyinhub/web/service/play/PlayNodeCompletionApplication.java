@@ -101,6 +101,9 @@ public class PlayNodeCompletionApplication {
     /** UG07 成绩明细：完成回包与只读回执共用同一份计算，不另算一套。 */
     @Autowired(required = false)
     private PlayHelpReceiptReadModel playHelpReceiptReadModel;
+    /** r17 #9 答错事实(成绩明细的答错代价);可缺省。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.AnswerCostReader answerCostReader;
 
     private final com.chengyinhub.business.service.support.RewardRulesValidator rewardRulesValidator
             = new com.chengyinhub.business.service.support.RewardRulesValidator();
@@ -567,7 +570,8 @@ public class PlayNodeCompletionApplication {
                 persistedCompletionMode,
                 originalSession == null ? null
                         : com.chengyinhub.business.service.support.NodeJourneySnapshot.answer(
-                                originalSession.getConfigSnapshotJson(), node.getId()));
+                                originalSession.getConfigSnapshotJson(), node.getId()),
+                originalSession == null ? null : originalSession.getCreateTime());
         if (helpReceipt != null) data.put("helpReceipt", helpReceipt);
         if (completed && !shopDay) {
             Integer personalBest = playerNodeProgressService.selectPuzzlePersonalBest(memberId, node.getTopicId());
@@ -605,7 +609,7 @@ public class PlayNodeCompletionApplication {
     }
 
     private Map<String, Object> helpReceipt(Long memberId, CmsTopicNode node, Long actId,
-            String progressInstance, String completionMode, JsonNode frozenAnswer) {
+            String progressInstance, String completionMode, JsonNode frozenAnswer, java.util.Date runStart) {
         if (playHelpReceiptReadModel == null || playAttemptLogMapper == null) return null;
         if (node == null || node.getTopicId() == null || progressInstance == null) return null;
         JsonNode ladder = frozenLadder(memberId, node, actId);
@@ -619,7 +623,13 @@ public class PlayNodeCompletionApplication {
         }
         Integer baseScore = baseScore(node, actId, frozenAnswer);
         boolean revealed = PuzzleScorePolicy.COMPLETION_REVEALED.equals(completionMode);
-        return playHelpReceiptReadModel.receipt(memberId, scope, ladder, baseScore, skipped, revealed);
+        // r17 #9:明细净分与落库的解谜分同口径(含答错代价)。
+        int wrong = 0;
+        if (baseScore != null && answerCostReader != null && !skipped && !revealed) {
+            wrong = answerCostReader.stats(memberId, node.getTopicId(), node.getId(), actId, runStart).wrongCount();
+        }
+        if (wrong == 0) return playHelpReceiptReadModel.receipt(memberId, scope, ladder, baseScore, skipped, revealed);
+        return playHelpReceiptReadModel.receipt(memberId, scope, ladder, baseScore, skipped, revealed, wrong);
     }
 
     /**

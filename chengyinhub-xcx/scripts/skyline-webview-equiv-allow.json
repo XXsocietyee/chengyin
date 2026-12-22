@@ -1116,5 +1116,29 @@
     "decl": "margin-top: var(--pk-btn-mt, 0)",
     "to": "margin: var(--pk-btn-mt, 0) var(--pk-btn-mx, 0) var(--pk-btn-mb, 0)",
     "reason": "等价改写:--pk-btn-mx / --pk-btn-mb 只在 Skyline 整屏(.st.st--sky.st--skyfull)里给值,其余处缺省 0,与原「只写 margin-top、其余 margin 为 0」逐字同值;WebView / 内嵌档(chfull__kit 只给 --pk-btn-mt)计算值不变。真机 z43 Q95b:Skyline 整屏主钮进正常流需要左右 / 底边距"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2__ctl-a--ready",
+    "decl": "animation: gp2Ready 1.6s infinite",
+    "reason": "r17 L09 #10 新功能样式,两种渲染都要:hintReadyAfter 到了「提示」入口脉动(从不自动打开),减动效时关掉;WebView 回落须与 Skyline 同样显示"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".play--reduced-motion .gp2__ctl-a--ready",
+    "decl": "animation: none",
+    "reason": "r17 L09 #10 新功能样式,两种渲染都要:hintReadyAfter 到了「提示」入口脉动(从不自动打开),减动效时关掉;WebView 回落须与 Skyline 同样显示"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": "@keyframes gp2Ready > 50%",
+    "decl": "opacity: .45",
+    "reason": "r17 L09 #10 新功能样式,两种渲染都要:hintReadyAfter 到了「提示」入口脉动(从不自动打开),减动效时关掉;WebView 回落须与 Skyline 同样显示"
+  },
+  {
+    "file": "pages/play/play-help.wxss",
+    "selector": ".hl__tag",
+    "decl": "opacity: .7",
+    "reason": "r17 L09 #10 新功能样式,两种渲染都要:提示梯 v2 每层的「级别 · 分类」标签(去哪看 · 地点)弱化显示;只作用于新 .hl__tag 节点,旧节点不变"
   }
 ]

@@ -52,6 +52,9 @@ public class PlayBasicCommandApplication {
     // 开局之后各站到点不再要求定位;逐站 50m 围栏(D-69)已退出站点判定。
     private static final Logger logger = LoggerFactory.getLogger(PlayBasicCommandApplication.class);
 
+    /** r17 #9 代价与冷却读侧;可缺省(老测试装配不带它时行为不变)。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.AnswerCostReader answerCostReader;
     @Autowired
     private com.chengyinhub.business.service.IGameSessionRuntimeService gameSessionRuntimeService;
     @Autowired(required = false)
@@ -410,6 +413,35 @@ public class PlayBasicCommandApplication {
             answerReveal = liveTpl.getAnswerReveal();
         }
         String ans = answer == null ? "" : answer.trim();
+        // r17 #9 代价与计分(D1 = C):冷却与机会由服务端按已落库的答错事实裁决,客户端只显示这里给的数。
+        // 只在城市定向(有解谜分)的文字 / 选项题生效;其他玩法模式行为不变。
+        boolean costed = answerCostReader != null && playMode == PlayMode.LINEAR_ORIENTEERING && (vm == 1 || vm == 3);
+        com.chengyinhub.business.service.support.AnswerCostReader.WrongStats wrongStats = costed
+                ? answerCostReader.stats(memberId, ctx.topicId, node.getId(), actId, runSince(originalRun))
+                : com.chengyinhub.business.service.support.AnswerCostReader.WrongStats.NONE;
+        int maxTries = costed && vm == 3 ? PuzzleScorePolicy.pickMaxTries(com.chengyinhub.business.service.support.AnswerCostReader.optionCount(
+                frozenAnswer != null ? frozenAnswer.path("questionA").asText(null) : liveOption(node, 'A'),
+                frozenAnswer != null ? frozenAnswer.path("questionB").asText(null) : liveOption(node, 'B'),
+                frozenAnswer != null ? frozenAnswer.path("questionC").asText(null) : liveOption(node, 'C'),
+                frozenAnswer != null ? frozenAnswer.path("questionD").asText(null) : liveOption(node, 'D'))) : 0;
+        long costNow = System.currentTimeMillis();
+        if (costed) {
+            int retryAfter = PuzzleScorePolicy.retryAfterSec(wrongStats.wrongCount(), wrongStats.lastWrongAt(), costNow);
+            if (retryAfter > 0) {
+                // 冷却中:不判题、不落事实,原样重发(等 retryAfterSec 后)即可。
+                return PlayCommandErrorContract.retryable("请 " + retryAfter + " 秒后再试", PlayCommandErrorContract.ANSWER_COOLDOWN)
+                        .put("retryAfterSec", retryAfter)
+                        .put(AjaxResult.DATA_TAG, answerCostView(memberId, ctx.topicId, node.getId(), actId, wrongStats, maxTries, costNow));
+            }
+            if (maxTries > 0 && wrongStats.wrongCount() >= maxTries) {
+                // PICK 机会 = 选项数 − 1 用完:不能再靠排除法点出来,只能看答案(本站 0 分)继续。
+                Map<String, Object> exhausted = answerCostView(memberId, ctx.topicId, node.getId(), actId, wrongStats, maxTries, costNow);
+                exhausted.put("triesExhausted", true);
+                exhausted.put("canReveal", true);
+                return PlayCommandErrorContract.rejected("机会用完了，看答案继续（这一站记 0 分）", PlayCommandErrorContract.ANSWER_TRIES_EXHAUSTED)
+                        .put(AjaxResult.DATA_TAG, exhausted);
+            }
+        }
         boolean ok;
         if (vm == 1) { // 文字验证:同一比较器(去全部空白 + 全角→半角 + 忽略大小写)比对 canonical 与显式别名;
             // P-02:、/逗号分隔的多个标准答案命中任一也算过
@@ -432,8 +464,18 @@ public class PlayBasicCommandApplication {
             // 但**不加 errorCode**:原合同里「答错」不是传输/恢复错误,判据是
             // msg=「答案不正确」+ data.answerWrong。加了码会让既有客户端把普通答错
             // 当成业务拒绝(而业务拒绝恰恰不该带这个标记),等于改既有 body 语义。
-            return AjaxResult.error("答案不正确",
+            if (!costed) return AjaxResult.error("答案不正确",
                     java.util.Collections.singletonMap("answerWrong", true));
+            // r17 #9:答错回包附服务端算好的下一次代价、冷却与剩余机会(answerWrong 判据不变,老客户端照旧)。
+            com.chengyinhub.business.service.support.AnswerCostReader.WrongStats after =
+                    new com.chengyinhub.business.service.support.AnswerCostReader.WrongStats(wrongStats.wrongCount() + 1, costNow);
+            Map<String, Object> wrongData = answerCostView(memberId, ctx.topicId, node.getId(), actId, after, maxTries, costNow);
+            wrongData.put("answerWrong", true);
+            if (maxTries > 0 && after.wrongCount() >= maxTries) {
+                wrongData.put("triesExhausted", true);
+                wrongData.put("canReveal", true);
+            }
+            return AjaxResult.error("答案不正确", wrongData);
         }
 
         boolean sharedAnswerGameplay = originalRun.runtimeInstance() != null;
@@ -451,6 +493,8 @@ public class PlayBasicCommandApplication {
             int puzzleScore;
             try {
                 puzzleScore = puzzlePlayService.solvedScore(memberId, ctx.topicId, node.getId(), actId);
+                // r17 #9:只有第一次就答对才满分,每答错一次 −15,底分 40。
+                if (costed) puzzleScore = PuzzleScorePolicy.applyWrongCost(puzzleScore, wrongStats.wrongCount());
             } catch (IllegalStateException e) {
                 return PlayCommandErrorContract.retryableUncertain(e.getMessage(), PlayCommandErrorContract.PUZZLE_STATE_UNAVAILABLE);
             }
@@ -461,11 +505,41 @@ public class PlayBasicCommandApplication {
             data = playNodeCompletionApplication.advanceProgress(memberId, node, actId, null, null, null, RewardPolicy.FULL,
                     routeActionId, expectedRouteVersion, null, null, originalRun);
         }
+        if (costed && wrongStats.wrongCount() > 0 && data != null) {
+            data.put("wrongCount", wrongStats.wrongCount());
+            data.put("wrongDeduction", wrongStats.wrongCount() * PuzzleScorePolicy.WRONG_PENALTY);
+        }
         if (ctx.nightWarning) data.put("nightWarning", true); // M2 自玩夜间提示(不阻断)
         // P-11:答对之后才把作者的揭示随回执给出,题卡停一拍写「对了」+ 揭示
         if (StringUtils.isNotBlank(answerReveal)) data.put("answerReveal", answerReveal.trim());
         boolean firstTime = Boolean.TRUE.equals(data.get("firstTime"));
         return AjaxResult.success(firstTime ? "答对了！" : "该节点已完成", data);
+    }
+
+    /** r17 #9:答错只数本局开局之后的;无个人局(老路径)时不限时间,与旧提示等级同口径。 */
+    private static java.util.Date runSince(PlayOriginalRun originalRun) {
+        return originalRun == null || originalRun.session() == null ? null : originalRun.session().getCreateTime();
+    }
+
+    private String liveOption(CmsTopicNode node, char key) {
+        if (node == null || node.getTemplateId() == null) return null;
+        CmsMemberTemplate tpl = cmsMemberTemplateService.selectCmsMemberTemplateById(node.getTemplateId());
+        if (tpl == null) return null;
+        return key == 'A' ? tpl.getQuestionA() : key == 'B' ? tpl.getQuestionB() : key == 'C' ? tpl.getQuestionC() : tpl.getQuestionD();
+    }
+
+    /** 代价面:基准分 = 既有提示降档(100/70/40),读失败按满分口径显示(不因读失败多扣)。 */
+    private Map<String, Object> answerCostView(Long memberId, Long topicId, Long nodeId, Long actId,
+            com.chengyinhub.business.service.support.AnswerCostReader.WrongStats stats, int maxTries, long now) {
+        int base = PuzzleScorePolicy.solvedScore(0);
+        try {
+            Map<Long, Integer> levels = puzzlePlayService.selectHintLevels(memberId, topicId, actId);
+            Integer level = levels == null ? null : levels.get(nodeId);
+            base = PuzzleScorePolicy.solvedScore(level == null ? 0 : level);
+        } catch (RuntimeException unavailable) {
+            // 提示等级读不到:只影响展示的预计得分,真正结算仍在答对时按锁内读数算。
+        }
+        return new java.util.LinkedHashMap<>(com.chengyinhub.business.service.support.AnswerCostReader.view(base, stats, maxTries, now));
     }
 
     /** 开局时定位校验(F08 v2:300 米,定位差时最多放宽到 500 米,精度上限 200 米);作答随带的定位与 arrive 同口径。null = 通过。 */

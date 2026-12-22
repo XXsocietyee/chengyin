@@ -95,6 +95,12 @@ public final class PlayCommandErrorContract
     /** 答案不正确(该动作号已终态,换答案必须换新动作号)。 */
     public static final String ANSWER_WRONG = "ANSWER_WRONG";
     /** 解谜分 / 揭示状态暂时读不到:重试即可,不是玩家错误。 */
+    /** r17 #9:答错后的服务端冷却未过;回包带 retryAfterSec,不判题、不落事实。 */
+    public static final String ANSWER_COOLDOWN = "ANSWER_COOLDOWN";
+    /** r17 #9:选项题机会(选项数 − 1)用完;只能看答案(本站 0 分)继续。 */
+    public static final String ANSWER_TRIES_EXHAUSTED = "ANSWER_TRIES_EXHAUSTED";
+    /** r17 #9:看答案还没解锁(先作答 1 次或到站满 90 秒);回包 data = 门槛面。 */
+    public static final String ANSWER_LOCKED = "ANSWER_LOCKED";
     public static final String PUZZLE_STATE_UNAVAILABLE = "PUZZLE_STATE_UNAVAILABLE";
     /** App 传感器挑战判定未通过(如数据不匹配 / 已用过):须重新完成挑战。 */
     public static final String SENSOR_REJECTED = "SENSOR_REJECTED";

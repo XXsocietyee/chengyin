@@ -80,6 +80,17 @@ public class ApiPlayHelpController extends BaseController {
         String runId = body == null ? null : Convert.toStr(body.get("runId"), "");
         String nodeId = body == null ? null : Convert.toStr(body.get("nodeId"), "");
         try {
+            // r17 #10:v2 客户端带 confirmZeroScore(看答案前确认「这一站记 0 分」);老客户端不带,行为不变。
+            if (body != null && body.containsKey("confirmZeroScore")) {
+                return success(playHelpApplication.use(
+                        currentMemberId(),
+                        runId,
+                        nodeId,
+                        rawLevel == null ? null : Convert.toInt(rawLevel, -1),
+                        Convert.toStr(body.get("action"), ""),
+                        Convert.toStr(body.get("requestId"), ""),
+                        Boolean.TRUE.equals(Convert.toBool(body.get("confirmZeroScore"), false))));
+            }
             return success(playHelpApplication.use(
                     currentMemberId(),
                     runId,
@@ -147,6 +158,17 @@ public class ApiPlayHelpController extends BaseController {
         String sessionId = body == null ? null : Convert.toStr(body.get("sessionId"), "");
         String nodeId = body == null ? null : Convert.toStr(body.get("nodeId"), "");
         try {
+            // r17 #10:v2 客户端带 confirmZeroScore(看答案前确认「这一站记 0 分」);老客户端不带,行为不变。
+            if (body != null && body.containsKey("confirmZeroScore")) {
+                return success(playHelpApplication.useAdvanced(
+                        currentMemberId(),
+                        sessionId,
+                        nodeId,
+                        rawLevel == null ? null : Convert.toInt(rawLevel, -1),
+                        Convert.toStr(body.get("action"), ""),
+                        Convert.toStr(body.get("requestId"), ""),
+                        Boolean.TRUE.equals(Convert.toBool(body.get("confirmZeroScore"), false))));
+            }
             return success(playHelpApplication.useAdvanced(
                     currentMemberId(),
                     sessionId,

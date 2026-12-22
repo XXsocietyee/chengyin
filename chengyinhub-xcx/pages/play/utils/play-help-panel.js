@@ -61,19 +61,23 @@ function project(view) {
     let state = 'unavailable';
     if (usable && unlocked) state = 'review';
     else if (usable && gated) state = 'gated';
+    else if (usable && layer.locked === true) state = 'locked';   // r17 #9:ANSWER 级先试一次或到站满 90 秒,解锁秒数由服务端给
     else if (usable && layer.free === true) state = 'free';
     else if (usable && cost != null && cost > 0) state = 'cost';
     else if (usable && cost === 0) state = 'free';   // 作者明确标 0 = 免费,不消耗共享次数
     // 2026-12-07 原型 hints.js「用幸运值换提示」:后端通道在层上标 costUnit: 'LUCK' 才换单位;没标照旧是积分(价格永远由服务端给)
     const unit = layer.costUnit === 'LUCK' ? '点幸运值' : '积分';
-    rows.push({ level: layer.level, type, label: TYPE_LABEL[type] || '提示', state, cost: state === 'cost' ? cost : 0, unit,
-      action: { review: '重看', gated: '需先看上一层', free: '免费', cost: cost + ' ' + unit, unavailable: '暂不可用' }[state],
+    rows.push({ level: layer.level, type, label: TYPE_LABEL[type] || '提示', tag: layer.tag || '', state, cost: state === 'cost' ? cost : 0, unit,
+      answer: type === 'ANSWER',
+      action: { review: '重看', gated: '需先看上一层', free: layer.freeReason === 'ARRIVAL' ? '到站免费' : '免费', cost: cost + ' ' + unit, unavailable: '暂不可用', locked: layer.lockText }[state],
       hintChallenge: layer.hintChallenge || rootChallenge || null,
       content: null, contentType: '', charge: '', pending: false, error: '' });
     previousUnlocked = unlocked;
   });
   const freeLeft = nonNegInt(view.remainingFreeUses) ? view.remainingFreeUses : null;
-  return { enabled: rows.length > 0 || !!skip, rows, skip, freeLeft, hintChallenge: rootChallenge };
+  const a = view.hintReady || {};
+  // r17 #10:hintReadyAfter 到了只让入口脉动,永不自动打开;方向(找不到地方)免费、与提示分开
+  return { enabled: rows.length > 0 || !!skip, rows, skip, freeLeft, hintChallenge: rootChallenge, ready: a.ready, readyAfter: a, direction: (view.direction || {}).available };
 }
 
 /** helpReceipt → 明细行。只搬服务端数;缺明细只给净分与「明细待补」,不补 0 行。 */
@@ -90,6 +94,7 @@ function receiptView(raw) {
     if (num(raw.bonus) != null && raw.bonus !== 0) lines.push({ k: '加成', v: '+' + raw.bonus });
     if (num(raw.helpDeduction) != null && raw.helpDeduction !== 0) lines.push({ k: '提示扣分', v: '-' + raw.helpDeduction });
     if (num(raw.skipDeduction) != null && raw.skipDeduction !== 0) lines.push({ k: '跳过扣分', v: '-' + raw.skipDeduction });
+    if (raw.wrongDeduction > 0) lines.push({ k: '答错扣分', v: '-' + raw.wrongDeduction });
     if (num(raw.netScore) != null) lines.push({ k: '本题得分', v: String(raw.netScore) });
   }
   if (num(raw.pointsCharged) != null && raw.pointsCharged > 0) lines.push({ k: '提示消耗积分', v: String(raw.pointsCharged) });
@@ -175,8 +180,21 @@ function methods(send) {
         if (body.data && (id(body.data.runId) !== c.runId || id(body.data.nodeId) !== c.nodeId)) return false;
         this._helpSet(Object.assign({ enabled: view.enabled }, view));
         if (view.enabled) this.setData({ canHint: false, canReveal: false });   // 新旧入口互斥
+        this._helpArmReady(c, view);
         return view.enabled;
       }).catch(() => false);
+    },
+    /** r17 #10:到站满 idleSec 秒、或答错满 wrong 次(服务端事实)时入口脉动;只改 ready,不打开面板。 */
+    _helpArmReady(c, v) {
+      const a = v.readyAfter || {};
+      clearTimeout(this._helpReadyTimer);
+      if (!v.ready && a.sinceArrivalSec >= 0) this._helpReadyTimer = setTimeout(() => this._helpCurrent(c) && this._helpSet({ ready: true }), (a.idleSec - a.sinceArrivalSec) * 1e3);
+    },
+    noteHelpWrong(w) { if (w >= (this.data.helpPanel.readyAfter || {}).wrong) this._helpSet({ ready: true }); },
+    /** r17 #10「找不到地方」:方向免费,不走提示阶梯、不扣分;打开地图导航到本站。 */
+    openHelpDirection() {
+      const s = (this.data.nodes || []).find((x) => x && id(x.nodeId) === this._helpCapture().nodeId);
+      if (s && s.lat) wx.openLocation({ latitude: +s.lat, longitude: +s.lng, name: s.name, scale: 17 });
     },
     openHelpPanel() {
       const c = this._helpCapture();
@@ -272,6 +290,9 @@ function methods(send) {
       if (row.state === 'review') return this._helpUse(row, false);
       if (row.state !== 'free' && row.state !== 'cost') return;
       const c = this._helpCapture();
+      // r17 #9:看答案一律先确认「这一站记 0 分」(免费也问),确认后带 confirmZeroScore 交服务端。
+      if (row.answer) return modal.show({ title: row.label, content: '这一站记 0 分', confirmText: '查看',
+        success: res => { if (res.confirm && this._helpCurrent(c)) this._helpUse(row, false); } });
       if (row.state === 'free') {
         if (row.hintChallenge) {   // 真机 1219(K6):只有作者配了充能挑战才充能;免费提示一点就开
           this._startHintCharge(row, c);
@@ -292,7 +313,8 @@ function methods(send) {
       const patchRow = (patch, extra) => this._helpSet(Object.assign({ busy: false, busyLevel: null, rows: this.data.helpPanel.rows.map(item =>
         item.level === row.level ? Object.assign({}, item, patch) : item) }, extra));
       this._helpSet({ busy: true, busyLevel: row.level, notice: '' });
-      return send(BASE + '/use', 'POST', { runId: c.runId, nodeId: c.nodeId, level: row.level, action: 'HELP', requestId }).then(body => {
+      // r17 #9:ANSWER 行只有确认过才走到这里(核对重发是同一次已确认的动作)
+      return send(BASE + '/use', 'POST', { runId: c.runId, nodeId: c.nodeId, level: row.level, action: 'HELP', requestId, confirmZeroScore: row.answer || undefined }).then(body => {
         if (!this._helpCurrent(c)) return;
         if (ok(body) && body.data && body.data.level === row.level && typeof body.data.content === 'string') {
           this._helpForget(c, 'use', row.level);

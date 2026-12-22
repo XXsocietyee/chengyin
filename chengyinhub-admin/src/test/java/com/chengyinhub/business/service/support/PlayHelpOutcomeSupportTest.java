@@ -211,6 +211,24 @@ class PlayHelpOutcomeSupportTest {
     }
 
     @Test
+    void wrongAnswersCostFifteenEachDownToTheFloorOnlyWhenSolved() {
+        // r17 #9:提示降档后再扣答错分,净分与落库的解谜分同口径
+        PlayHelpOutcomeSupport.Receipt solved = PlayHelpOutcomeSupport.assemble(100, 1, 0, null, List.of(), false, false, 2);
+        assertEquals(30, solved.helpDeduction());
+        assertEquals(30, solved.wrongDeduction());
+        assertEquals(40, solved.netScore());
+        assertEquals(com.chengyinhub.business.util.PuzzleScorePolicy.solvedScore(1, 2), solved.netScore());
+        PlayHelpOutcomeSupport.Receipt floor = PlayHelpOutcomeSupport.assemble(100, 0, 0, null, List.of(), false, false, 9);
+        assertEquals(40, floor.netScore());
+        PlayHelpOutcomeSupport.Receipt skipped = PlayHelpOutcomeSupport.assemble(100, 0, 0, null, List.of(), true, false, 3);
+        assertEquals(0, skipped.wrongDeduction());
+        assertEquals(0, skipped.netScore());
+        PlayHelpOutcomeSupport.Receipt none = PlayHelpOutcomeSupport.assemble(100, 0, 0, null, List.of(), false, false, 0);
+        assertEquals(100, none.netScore());
+        assertEquals(0, none.wrongCount());
+    }
+
+    @Test
     void awardsRequireAReasonAndDoNotRepeat() {
         PlayHelpOutcomeSupport.Ledger ledger =
                 new PlayHelpOutcomeSupport.Ledger(ladder(LADDER), bases(100));
