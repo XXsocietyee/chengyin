@@ -63,7 +63,16 @@ public final class ReactiveRulesValidator {
             validateCriteria(rule.get("criteria"), path + ".criteria", nodeIds);
             validateLines(rule.get("lines"), path + ".lines");
             validateEffects(rule.get("effects"), path + ".effects");
+            if (hasClientEffects(rule)) throw fail(path + ".effects", CLIENT_EFFECT_MESSAGE);
         }
+    }
+
+    static final String CLIENT_EFFECT_MESSAGE = "只有答对、答错、要提示这三个触发点能带效果；到站、途中等触发点玩家可以反复触发";
+
+    /** 客户端能反复触发的规则写了效果(保存闸与发布门共用)。 */
+    static boolean hasClientEffects(JsonNode rule) {
+        return rule.path("effects").size() > 0
+                && !ReactiveVocabulary.EFFECT_CONCEPTS.contains(rule.path("concept").asText(""));
     }
 
     static void validateCriteria(JsonNode criteria, String path, Set<Long> nodeIds) {

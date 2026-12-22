@@ -27,6 +27,15 @@ class ReactiveLintTest {
         assertTrue(ReactiveLint.errors(ReactiveLint.lint(ReactiveLineEngineTest.fixture("topic-night-market.json"), Map.of())).isEmpty());
     }
 
+    /** r17 R3A:早先存下的主题(绕过了新的保存闸)在发布门仍被拦。 */
+    @Test
+    void effectsOnClientConceptsBlockPublishing() throws Exception {
+        String rule = "{\"id\":\"x\",\"concept\":\"%s\",\"channel\":\"npc\",\"effects\":[{\"op\":\"ADD_TAG\",\"value\":\"tag.friend\"}],"
+                + "\"lines\":[{\"id\":\"a\",\"text\":\"嗯。\"}]}";
+        assertEquals(List.of(ReactiveLint.CLIENT_EFFECT + ":x"), codes(String.format(rule, "IDLE"), Map.of()));
+        assertEquals(List.of(), codes(String.format(rule, "KIT_PASS"), Map.of()));
+    }
+
     @Test
     void missingFallbackIsAnError() throws Exception {
         List<String> codes = codes("{\"id\":\"a\",\"concept\":\"ARRIVE\",\"channel\":\"npc\",\"criteria\":[{\"op\":\"HAS_TAG\",\"value\":\"tag.x\"}],\"lines\":[{\"id\":\"a\",\"text\":\"hi\"}]},"

@@ -55,6 +55,17 @@ class ReactiveRulesValidatorTest {
         rejects("{\"id\":\"x\",\"concept\":\"ARRIVE\",\"channel\":\"npc\",\"criteria\":[{\"op\":\"GTE\",\"var\":\"counter.{node}\",\"value\":1}]," + line + "}", "{node} 占位只能用在 sys.*");
     }
 
+    /** r17 R3A:客户端能反复触发的触发点不许带效果;服务端判定的三个照旧可以。 */
+    @Test
+    void effectsAreOnlyAllowedOnServerJudgedConcepts() throws Exception {
+        for (String concept : ReactiveVocabulary.CONCEPTS) {
+            String rule = "{\"id\":\"x\",\"concept\":\"" + concept + "\",\"channel\":\"npc\","
+                    + "\"effects\":[{\"op\":\"INC\",\"var\":\"counter.help\",\"value\":1}],\"lines\":[{\"id\":\"a\",\"text\":\"嗯。\"}]}";
+            if (ReactiveVocabulary.CLIENT_CONCEPTS.contains(concept)) rejects(rule, "反复触发");
+            else ReactiveRulesValidator.validate(reactive(rule), null);
+        }
+    }
+
     @Test
     void acceptsComposedCriteriaFromStoryVocabulary() throws Exception {
         JsonNode r = reactive("{\"id\":\"x\",\"concept\":\"ARRIVE\",\"channel\":\"npc\",\"criteria\":[{\"op\":\"OR\",\"conditions\":["

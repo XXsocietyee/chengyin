@@ -19,6 +19,7 @@ import java.util.Set;
  *   <li>{@code SHADOWED}(error):被更高优先级、条件是其子集、且总能说的规则挡住,永远轮不到;</li>
  *   <li>{@code ANSWER_LEAK}(error):台词里出现了某站的答案(结算后的 RUN_END / SHARE 除外;KIT_PASS 只豁免本站);</li>
  *   <li>{@code UNKNOWN_FACT}(error):条件读了不存在的事实(保存闸也会拦,这里给作者端同一句话);</li>
+ *   <li>{@code CLIENT_EFFECT}(error):客户端能反复触发的触发点写了效果(保存闸也会拦,这里挡住早先存下的);</li>
  *   <li>{@code BUBBLE_TRUNCATED}(warn):companion 出口超过气泡显示长度。</li>
  * </ul>
  */
@@ -30,6 +31,7 @@ public final class ReactiveLint {
     public static final String ANSWER_LEAK = "ANSWER_LEAK";
     public static final String UNKNOWN_FACT = "UNKNOWN_FACT";
     public static final String BUBBLE_TRUNCATED = "BUBBLE_TRUNCATED";
+    public static final String CLIENT_EFFECT = "CLIENT_EFFECT";
 
     public static final class Issue {
         private final String level;
@@ -70,6 +72,9 @@ public final class ReactiveLint {
         for (JsonNode rule : rules) {
             String id = rule.path("id").asText();
             unknownFacts(rule.path("criteria"), id, issues);
+            if (ReactiveRulesValidator.hasClientEffects(rule)) {
+                issues.add(new Issue("error", CLIENT_EFFECT, id, ReactiveRulesValidator.CLIENT_EFFECT_MESSAGE));
+            }
             for (JsonNode other : rules) {
                 if (other == rule || !slot(other).equals(slot(rule))) continue;
                 if (shadows(other, rule)) {

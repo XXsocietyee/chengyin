@@ -36,6 +36,11 @@ public final class ReactiveVocabulary {
      * 在判定或提示配额结算之后调用(答错回复、提示框架由各自的运行期在同一次 CAS 里取),客户端问不到。
      */
     public static final Set<String> CLIENT_CONCEPTS = set(ARRIVE, NAV_PROGRESS, IDLE, RUN_END, RETURN_HOME, SHARE);
+    /**
+     * 只有服务端判定 / 结算之后才会触发的触发点:只有它们能带规则效果(写 counter / relation / tag)。
+     * 客户端能问的触发点想问几次就问几次,一律只选句、不改本局数值(引擎、保存闸、发布门三处同一名单)。
+     */
+    public static final Set<String> EFFECT_CONCEPTS = set(KIT_PASS, KIT_FAIL, HINT_REQUEST);
     /** 这些触发点只在全局结算后出现,台词里出现答案不算泄露。 */
     public static final Set<String> POST_RUN_CONCEPTS = set(RUN_END, SHARE);
 

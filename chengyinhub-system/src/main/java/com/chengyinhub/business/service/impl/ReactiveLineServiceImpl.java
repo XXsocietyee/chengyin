@@ -1,7 +1,10 @@
 package com.chengyinhub.business.service.impl;
 
+import com.chengyinhub.business.domain.CmsTopic;
+import com.chengyinhub.business.domain.CmsTopicNode;
 import com.chengyinhub.business.domain.TopicRouteSession;
 import com.chengyinhub.business.mapper.CmsTopicMapper;
+import com.chengyinhub.business.mapper.CmsTopicNodeMapper;
 import com.chengyinhub.business.mapper.TopicRouteSessionMapper;
 import com.chengyinhub.business.service.IReactiveLineService;
 import com.chengyinhub.business.service.support.NodeJourneySnapshot;
@@ -28,7 +31,8 @@ import java.util.Set;
 /**
  * RCS 服务:解析本人当前局 → FactQuery → ReactiveLineEngine → 「说过了」与本局状态同一次 CAS。
  *
- * <p>规则来源:本局建局时冻结的 journeyStory(与开场通话、结局同一份快照);没有局时读主题实时列。
+ * <p>规则来源:本局建局时冻结的 journeyStory(与开场通话、结局同一份快照);没有局时只读**已上架**主题的发布内容,
+ * 草稿 / 下架主题一句都不给。nodeId 必须是本主题的站。
  * 记忆:本局 state.variables 的 memory.*(零 DDL);once=MEMBER 读本人在本主题的历史局。
  * CAS 冲突时照样返回这句,只是不记(remembered=false);记忆写入不递增 version(见 updateMemoryCas)—— 台词是呈现,不能为它让玩家的操作失败。
  */
@@ -43,6 +47,8 @@ public class ReactiveLineServiceImpl implements IReactiveLineService {
     private TopicRouteSessionMapper routeMapper;
     @Autowired
     private CmsTopicMapper topicMapper;
+    @Autowired
+    private CmsTopicNodeMapper nodeMapper;
 
     private final ReactiveLineEngine engine = new ReactiveLineEngine();
     private Clock clock = Clock.systemUTC();
@@ -66,6 +72,7 @@ public class ReactiveLineServiceImpl implements IReactiveLineService {
         if (!ReactiveLineEngine.hasSlot(story, request.getConcept(), request.getChannel())) return null;
 
         TopicRouteEngine.State state = readState(session);
+        if (request.getNodeId() != null && !ownNode(request.getNodeId(), request.getTopicId(), state)) return null;
         boolean writable = request.isRemember() && session != null && state != null
                 && Objects.equals(session.getStatus(), TopicRouteSession.STATUS_RUNNING);
         if (state == null) state = new TopicRouteEngine.State();
@@ -135,12 +142,31 @@ public class ReactiveLineServiceImpl implements IReactiveLineService {
         String raw = session == null ? null : NodeJourneySnapshot.journeyStory(session.getConfigSnapshotJson());
         if (raw == null) {
             try {
-                raw = topicMapper.selectJourneyStoryJsonById(topicId);
+                raw = publishedStory(topicMapper.selectCmsTopicById(topicId));
             } catch (RuntimeException unavailable) {
                 raw = null;
             }
         }
         return ReactiveLineEngine.parseStory(raw);
+    }
+
+    /** 已上架主题的剧情:发布快照里冻结的优先(作者改了还没发布的草稿不外露);老主题没有发布快照才读主题列。 */
+    private static String publishedStory(CmsTopic topic) {
+        if (topic == null || !Integer.valueOf(1).equals(topic.getStatus()) || !Integer.valueOf(1).equals(topic.getUserStatus())
+                || topic.getDelFlag() != null && topic.getDelFlag() != 0) return null;
+        String published = NodeJourneySnapshot.journeyStory(topic.getPublishedRouteGraphJson());
+        return published != null ? published : topic.getJourneyStoryJson();
+    }
+
+    /** 请求里的站是不是本主题的:本局路线里有,或站点表里归本主题;查不到 / 查失败按不是。 */
+    private boolean ownNode(Long nodeId, Long topicId, TopicRouteEngine.State state) {
+        if (state != null && state.getNodeOrder().contains(nodeId)) return true;
+        try {
+            CmsTopicNode node = nodeMapper.selectCmsTopicNodeById(nodeId);
+            return node != null && topicId.equals(node.getTopicId());
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
     }
 
     private static TopicRouteEngine.State readState(TopicRouteSession session) {
