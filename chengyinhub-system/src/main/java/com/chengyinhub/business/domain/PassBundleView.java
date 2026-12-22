@@ -33,7 +33,7 @@ public class PassBundleView {
     private Integer seatCount;
     /** 服务端算的人均现金价（仅 seatCount &gt; 1 时非空）。 */
     private BigDecimal perPersonCashPrice;
-    /** r17-L24 通票省钱行：覆盖主题单买价合计；任一主题没有单买价时不下发。 */
+    /** r17-L24 通票省钱行：覆盖主题单买价合计；任一主题没有单买价、或现金付不了时不下发。 */
     private BigDecimal standaloneTotal;
     /** 单买合计 − 通票现金价；只在 &gt; 0 时下发。 */
     private BigDecimal savingAmount;

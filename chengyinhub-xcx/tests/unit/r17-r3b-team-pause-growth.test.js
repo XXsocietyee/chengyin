@@ -136,3 +136,13 @@ test('3 · 送礼入口带 forGift=1,通票行 / 结算层入口不带', () => {
   assert.deepEqual(urls, ['/subpackageMember/market/pass/index?id=31&forGift=1', '/subpackageMember/market/pass/index?id=9', '/subpackageMember/market/pass/index?id=9'])
   assert.match(read('subpackageMember/market/pass/index.js'), /options\.forGift === '1'/, '通票页认的就是这个参数')
 })
+
+test('5 · 现金付不了就没有省钱行:详情页一行与确认订单通票行都要 cashAvailable === true', () => {
+  const p = { productId: 9, productName: '杭州通票', productKind: 3, cashPrice: 59, standaloneTotal: 87, savingAmount: 28, items: [{ topicId: 1 }, { topicId: 2 }] }
+  for (const cashAvailable of [false, undefined, null]) {
+    assert.equal(lines.passAnchor([Object.assign({ cashAvailable }, p)], 1), null)
+    assert.deepEqual(lines.passCompare(Object.assign({ cashAvailable }, p)), { strike: '', save: '' })
+  }
+  assert.ok(lines.passAnchor([Object.assign({ cashAvailable: true }, p)], 1))
+  assert.equal(lines.passCompare(Object.assign({ cashAvailable: true }, p)).save, '省 ¥28')
+})

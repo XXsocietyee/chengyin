@@ -20,7 +20,7 @@ function savingPass(products, topicId) {
   if (!id || !Array.isArray(products)) return null;
   let best = null;
   products.forEach((p) => {
-    if (!p || !p.productId || !Array.isArray(p.items) || p.items.length < 2) return;
+    if (!p || p.cashAvailable !== true || !p.productId || !Array.isArray(p.items) || p.items.length < 2) return;
     if (!p.items.some((it) => it && String(it.topicId) === id)) return;
     const save = num(p.savingAmount);
     const total = num(p.standaloneTotal);
@@ -43,7 +43,7 @@ function passAnchor(products, topicId) {
 
 /** 确认订单通票行:划线的单买合计 + 省多少;服务端没给就都是空串。 */
 function passCompare(p) {
-  const save = p ? num(p.savingAmount) : null;
+  const save = p && p.cashAvailable === true ? num(p.savingAmount) : null; // 现金付不了就没有「省」
   const total = p ? num(p.standaloneTotal) : null;
   if (!(save > 0) || !(total > 0)) return { strike: '', save: '' };
   return { strike: '单买 ' + yuanTrim(total), save: '省 ' + yuanTrim(save) };
