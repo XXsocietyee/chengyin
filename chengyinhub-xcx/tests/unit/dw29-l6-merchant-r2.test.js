@@ -301,7 +301,8 @@ test('换成员立即清空本月收入和资产，隐藏页的旧响应不能�
 test('M-26:我的项目长按菜单没有「复制」入口', () => {
   const wxml = read('subpackageA/pages/myproject/index.wxml');
   const keys = (wxml.match(/data-k="([a-zA-Z]+)"/g) || []).map((s) => s.slice(8, -1));
-  assert.deepEqual(keys.sort(), ['audit', 'cancel', 'delete', 'edit', 'funnel', 'received', 'saveAsTemplate', 'toggle']);
+  // r17-L34:L16「节点漏斗」(funnel)随其新页撤出,待业主批准新页面后加回
+  assert.deepEqual(keys.sort(), ['audit', 'cancel', 'delete', 'edit', 'received', 'saveAsTemplate', 'toggle']);
   assert.doesNotMatch(noComments(wxml), /<text class="tm-label">复制/);
   assert.doesNotMatch(read('subpackageA/pages/myproject/index.js'), /k === 'copy'/);
 });

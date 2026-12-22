@@ -66,32 +66,23 @@ test('req:code 200 才 resolve,其余带服务端 msg reject', async () => {
   await assert.rejects(f.req(app(o => o.fail()), '/x'), r => typeof r === 'object');
 });
 
-test('两页都注册在 subpackageTools 分包,不进主包', () => {
+// r17-L34 集成 QA:BRIEF「Owner rule — new pages」—— 新页面要业主明确批准,r17 没有车道拿到批准。
+// 两页(subpackageTools/daily 城市日课、subpackageTools/funnel 节点漏斗)撤出:不注册、不留入口、源码不留在包里
+// (page-cleanup-audit 不许有未注册的孤儿页)。批准后从 feat/r17-L16(b0a1955d)取回两页目录、app.json 两条、两处入口与
+// skyline-webview-equiv-allow.l16-xpages.json 即可;格式化函数 subpackageTools/lib/fmt.js 与后端接口保留。
+test('两页待业主批准:不注册进 app.json,不留页面目录', () => {
   const app = JSON.parse(read('app.json'));
   assert.ok(!app.pages.some(p => /daily|funnel/.test(p)));
   const tools = app.subPackages.find(p => p.root === 'subpackageTools');
-  assert.ok(tools.pages.includes('daily/index') && tools.pages.includes('funnel/index'));
+  assert.ok(!tools.pages.includes('daily/index') && !tools.pages.includes('funnel/index'));
+  assert.ok(!fs.existsSync(path.join(ROOT, 'subpackageTools/daily')) && !fs.existsSync(path.join(ROOT, 'subpackageTools/funnel')));
 });
 
-test('城市日课:接口、复制无剧透格、连签不卖冻结卡', () => {
-  const js = read('subpackageTools/daily/index.js'), wxml = read('subpackageTools/daily/index.wxml');
-  for (const url of ['/api/retention/daily-question', '/api/retention/daily-question/answer', '/api/retention/daily-question/grid', '/api/retention/streak', '/api/festival/calendar']) assert.ok(js.includes("'" + url + "'"), url);
-  assert.match(js, /setClipboardData\(\{ data: this\.data\.grid\.text \}\)/);
-  assert.match(js, /JSON\.stringify\(\{ date: q\.date, optionId \}\), 'POST'/);
-  assert.match(js, /home_city_last/);
-  assert.doesNotMatch(js + wxml, /购买|兑换|充值|pay|buy|purchase/i);
-  assert.match(wxml, /cy-access-gate kind="login"/);
-  assert.match(wxml, /bindtap="load"[^>]*>重试/);
-});
-
-test('入口:个人页成就 tab → 城市日课;我的项目操作面板 → 节点漏斗带 topicId', () => {
-  assert.match(read('subpackageMember/components/cy/profile/index.wxml'), /bindtap="goDaily"/);
-  assert.match(read('subpackageMember/components/cy/profile/index.js'), /goDaily: function \(\) \{ wx\.navigateTo\(\{ url: '\/subpackageTools\/daily\/index' \}\)/);
-  assert.match(read('subpackageA/pages/myproject/index.wxml'), /wx:if="\{\{opsSheet\.funnel\}\}"[^>]*data-k="funnel"/);
-  const js = read('subpackageA/pages/myproject/index.js');
-  assert.match(js, /funnel: item\.bizType === 'topic' && !!item\._canToggle/);
-  assert.match(js, /'\/subpackageTools\/funnel\/index\?topicId=' \+ p\.id/);
-  assert.match(read('subpackageTools/funnel/index.js'), /'\/api\/author\/topic\/' \+ this\._id \+ '\/funnel'/);
+test('入口:两页没注册时不留任何跳过去的入口(否则 navigateTo 会失败)', () => {
+  const sources = ['subpackageMember/components/cy/profile/index.wxml', 'subpackageMember/components/cy/profile/index.js',
+    'subpackageA/pages/myproject/index.wxml', 'subpackageA/pages/myproject/index.js'].map(read).join('\n');
+  assert.doesNotMatch(sources, /subpackageTools\/(daily|funnel)\//);
+  assert.doesNotMatch(sources, /goDaily|opsSheet\.funnel|data-k="funnel"/);
 });
 
 test('先通关再发布:AUTHOR_CLEAR_REQUIRED 当确定拒绝,弹窗出口直达路线页', () => {

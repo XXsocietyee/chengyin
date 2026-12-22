@@ -50,7 +50,7 @@ const EXPECTED_NAV_ROUTES = [
   'subpackageTools/exploration-export/index',
   'subpackageTools/exploration-goals/index',
   'subpackageTools/monthly-recap/index',
-  'subpackageTools/daily/index', 'subpackageTools/funnel/index',   // 2026-12-22 r17-L16 城市日课 / 作者节点漏斗:cy-nav-bar plain + cy-page-title
+  // 2026-12-22 r17-L16 城市日课 / 作者节点漏斗(subpackageTools/daily、funnel):r17-L34 按业主新页规则撤出 app.json,待批准后加回这两条
   'subpackageRoam/nearby/index',
   'subpackageJourney/pages/xmas/index', 'subpackageJourney/pages/xmas/city/index',   // 2026-12-07 圣诞寻树:标题只在 cy-nav-bar 居中(列表 plain、地图 overlay),无 cy-page-title
   // 2026-08-04 收口:漫游历史从手写 .hs-back/.hs-title 换成 cy-nav-bar plain + cy-page-title
@@ -167,7 +167,7 @@ const EXPECTED_PAGE_TITLE_ROUTES = [
   'subpackageTools/exploration-export/index',
   'subpackageTools/exploration-goals/index',
   'subpackageTools/monthly-recap/index',
-  'subpackageTools/daily/index', 'subpackageTools/funnel/index',   // 2026-12-22 r17-L16 城市日课 / 作者节点漏斗:cy-nav-bar plain + cy-page-title
+  // 2026-12-22 r17-L16 城市日课 / 作者节点漏斗(subpackageTools/daily、funnel):r17-L34 按业主新页规则撤出 app.json,待批准后加回这两条
   /* 2026-09-06 本分支曾把 coop-center 按稿 234:278 迁进这份盘点(返回箭头 + 左对齐大标题)。
      2026-09-11 那一页整块摘回 master 的 #1058 ⇒ 它的标题形态也回到 master 的居中 nav 标题,
      这里跟着摘除;上面 EXPECTED_NAV_ROUTES 里那一条仍然在,两份盘点不重复登记。 */
@@ -382,7 +382,8 @@ function assertTitleInventory(readSource = read) {
   // 2026-12-17 −1:业主「那个主题选择页不该出现」,首页「我的票夹」改进真票夹,pages/topic/tickets 删除 ⇒ 170。
   // 2026-12-22 r17-L16 +2(custom 导航 + cy-nav-bar + cy-page-title):subpackageTools/daily、subpackageTools/funnel ⇒ 173(integ/r17 合计)。
   // integ/r17:r17-L17 自检撤掉 pages/topic/routes ⇒ 172。
-  assert.equal(rows.length, 172, '注册页面盘点数量发生漂移,需重新核对标题规范')
+  // r17-L34 集成 QA:L16 两页(daily / funnel)按 BRIEF 业主新页规则撤出 app.json(待业主批准)⇒ 170。
+  assert.equal(rows.length, 170, '注册页面盘点数量发生漂移,需重新核对标题规范')
   // 2026-11-13 pass-mini +1(custom 导航):通行证订单详情 market/pass-order ⇒ 173;custom 172。
   // 2026-11-19 PG-020/PG-021 −2(均 custom 导航)⇒ custom 170。
   // 2026-11-19 PG-034/PG-040/PG-042 −4(均 custom 导航)⇒ custom 166。
@@ -394,7 +395,8 @@ function assertTitleInventory(readSource = read) {
   // 2026-12-17 −1:pages/topic/tickets 删除(custom 导航)⇒ 170。
   // 2026-12-22 r17-L16 +2(custom 导航)⇒ custom 173(integ/r17 合计)。
   // integ/r17:r17-L17 自检撤掉 pages/topic/routes ⇒ custom 172。
-  assert.equal(rows.filter((row) => row.custom).length, 172)
+  // r17-L34 集成 QA:L16 两页撤出 app.json(待业主批准)⇒ custom 170。
+  assert.equal(rows.filter((row) => row.custom).length, 170)
   // 2026-09-02:+2 俱乐部客户列表与客户详情(club/customers、club/customer-detail),
   //   均为 custom 导航 + cy-nav-bar + cy-page-title 的普通二级页 = 133；custom 导航 129 + 2 = 131。
   const knownRoutes = new Set(routes)

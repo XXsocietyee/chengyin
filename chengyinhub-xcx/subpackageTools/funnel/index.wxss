@@ -1,3 +1,0 @@
-@import '../style/tool-ui.wxss';
-/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
-.tu-retry:not(.cy-pressed) { transition: var(--cy-tr-release); }
