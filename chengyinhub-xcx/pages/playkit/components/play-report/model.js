@@ -58,7 +58,8 @@ function surveyEvent(ctx, score) {
   if (!topicId || !(score >= 1 && score <= 3)) return null;
   const properties = { score, topicId };
   if (id(ctx.chapterId)) properties.chapterId = id(ctx.chapterId);
-  return { bizType: 'topic', bizId: topicId, idempotencyKey: id(ctx.runId) ? 'survey:' + id(ctx.runId) : undefined, properties };
+  // round-2:每次作答各自一键(服务端 uk 不吞重复发生;组件内 score 锁住每屏一次,断网重发沿用队列里的原键)
+  return { bizType: 'topic', bizId: topicId, idempotencyKey: id(ctx.runId) ? 'survey:' + id(ctx.runId) + ':' + requestId().slice(4) : undefined, properties };
 }
 
 /** 一次提交的内容键:分类 + 去空白后的那句话(与 feedbackBody 截断口径一致) */

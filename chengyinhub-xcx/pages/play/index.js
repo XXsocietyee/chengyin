@@ -4404,6 +4404,7 @@ Page({
               const entry = Object.assign(storyGameEntry(n, curMood), { auto: true });
               items.push(entry);
             } else if (n && this.data.carol && !readOnly) items.push(storyGameEntry(n, curMood));   // 业主 12-21 西安 / 上海:圣诞颂歌的树站有坐标,不是故事玩法 → 章在这一站截断后下面什么都没有(1.06z 也没有章末提示、罗盘也藏了)。树站照样留一张站卡(xmas-stop:我已到达 / 怎么走),点它走到站流程
+            else this._flowDeadEnd(b.nodeId, items.length ? items[items.length - 1].kind : '', n);   // r17-L22 c6 C2:截断处什么可点的都没放,只记录
             break;
           }
           if (!readOnly) items.push(flowWalk.doneStopCard(n, nodes, curMood, this._mineFor(n.nodeId))); const kitHere = inlineKit && String(this._playKitNodeId) === String(b.nodeId);   // proto/flow:完成的站留一张卡(原型 paintCard),写着这一站的结果
@@ -9917,7 +9918,7 @@ Page({
       this.buildReview(); this._startRouteCard();
       // L01-029:连线缩略图只在看得见时画 —— 路线卡没开(点不够 / 预览)或生活圈层在上;路线卡失败时由它的 fail 补画
       if (!(this.data.routeCard || {}).on || (this.data.newLifeOS || {}).show) this.paintRouteThumb();
-      this._fbRunFinish(); if (this._finSeen && this._finSeen()) { /* review-1221 P1-6 回看不重放 */ } else if (!this._openFinale(isShopDay)) this._openMedalScreen(); if (this._markFinSeen) this._markFinSeen(); // g20:通关过场本身就是那一张通关卡,不再在它下面再垫一层勋章页;B:轨迹回顾层(渐进描线 + 成就气泡 + 用时/距离);v13 整个主题走完时盖上通关勋章页
+      this._fbRunFinish(); /* r17-L22 route_finish 按局号幂等 */ if (this._finSeen && this._finSeen()) { /* review-1221 P1-6 回看不重放 */ } else if (!this._openFinale(isShopDay)) this._openMedalScreen(); if (this._markFinSeen) this._markFinSeen(); // g20:通关过场本身就是那一张通关卡,不再在它下面再垫一层勋章页;B:轨迹回顾层(渐进描线 + 成就气泡 + 用时/距离);v13 整个主题走完时盖上通关勋章页
     });
     this.loadMilestone(); this.loadStageEnd(); // BL-186 本章结算与里程碑并列读,不挡完成页
     if (!this.data.allDone) { this.loadSessionStats(); this.loadHudCharacter(); } // 文档二 L5:章节结算的本局成绩名次与 RPG 小结

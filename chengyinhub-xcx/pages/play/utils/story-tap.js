@@ -29,7 +29,6 @@ function guardFlowDeadEnd(page, items, cut, chap, entry) {
   if (!cut || items.some((it) => it && it.kind === 'gostart') || !flowDeadEnd(items, cut.nodeId, page.data)) return false;   // integ/r17:r17-L06「去起点」卡本身就是这一站的出口
   const k = String((page._routeState || {}).sessionId || '') + '|' + chap.id, seen = (page._deadEndSeen = page._deadEndSeen || {});
   if (!seen[k]) { seen[k] = 1; require('../../../utils/client-error.js').reportClientError('flow_dead_end', [b36(page.data.topicId), b36(chap.id), b36(cut.nodeId), (items[items.length - 1] || {}).kind].join(' ')); }
-  if (typeof page._flowDeadEnd === 'function') page._flowDeadEnd(cut.nodeId, (items[items.length - 1] || {}).kind, true);   // integ/r17:r17-L22 c6 C2 埋点 flow_dead_end 也从这一处发,实时日志上面已写
   if (cut.n) items.push(Object.assign(entry(cut.n), { sheet: 1 }));
   return true;
 }

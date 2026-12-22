@@ -67,11 +67,12 @@ test('开局 / 完局按局号幂等,只在整局走完时记完局', () => {
   const p = page()
   p._fbRunStart(); p._fbRunStart()
   assert.equal(tracked.length, 1)
-  assert.deepEqual(tracked[0], ['play_start', { bizType: 'topic', bizId: '42', idempotencyKey: '123456789012345678:start', properties: { topicId: '42' } }])
+  assert.match(tracked[0][1].idempotencyKey, /^123456789012345678:start:[0-9a-z]+$/)
+  assert.deepEqual(tracked[0], ['play_start', { bizType: 'topic', bizId: '42', idempotencyKey: tracked[0][1].idempotencyKey, properties: { topicId: '42' } }])
   p._fbRunFinish()
   assert.equal(tracked.length, 1, '没走完不记 route_finish')
   p.data.allDone = true; p._fbRunFinish(); p._fbRunFinish()
-  assert.equal(tracked[1][0], 'route_finish'); assert.equal(tracked[1][1].idempotencyKey, '123456789012345678:finish'); assert.equal(tracked.length, 2)
+  assert.equal(tracked[1][0], 'route_finish'); assert.match(tracked[1][1].idempotencyKey, /^123456789012345678:finish:[0-9a-z]+$/); assert.equal(tracked.length, 2)
   page({ isPreview: true })._fbRunStart()
   assert.equal(tracked.length, 2, '预览不记')
 })
@@ -86,19 +87,11 @@ test('故事流死胡同:每局每章每站只记一次,同时写一条 dead_end
   assert.deepEqual(errors[0][3], { topicId: '42', chapterId: '5', nodeId: '7', runId: '123456789012345678' })
 })
 
-test('故事流死胡同记录接在 r17-L03 渲染不变量上(integ/r17:同一处判定,埋点照发,实时日志不重复)', () => {
-  const src = fs.readFileSync(path.join(ROOT, 'pages/play/index.js'), 'utf8')
-  const tap = fs.readFileSync(path.join(ROOT, 'pages/play/utils/story-tap.js'), 'utf8')   // r17-L03 Round-2 把上报挪进 story-tap.js guardFlowDeadEnd
-  assert.match(tap, /reportClientError\('flow_dead_end'[\s\S]{0,400}?page\._flowDeadEnd\(cut\.nodeId, [^\n]*, true\);/)
-  const p = page(); const before = errors.length
-  p._flowDeadEnd(8, 'text', true)
-  assert.equal(tracked[tracked.length - 1][0], 'flow_dead_end')
-  assert.equal(errors.length, before, '实时日志已由 L03 写过')
-})
 
 test('满意度:分值 1–3、按局号幂等、不带站;组件选「不太好」请页面打开遇到问题', () => {
-  assert.deepEqual(M.surveyEvent({ topicId: '42', chapterId: '5', runId: '123456789012345678', nodeId: '7' }, 1),
-    { bizType: 'topic', bizId: '42', idempotencyKey: 'survey:123456789012345678', properties: { score: 1, topicId: '42', chapterId: '5' } })
+  const sv = M.surveyEvent({ topicId: '42', chapterId: '5', runId: '123456789012345678', nodeId: '7' }, 1)
+  assert.match(sv.idempotencyKey, /^survey:123456789012345678:[0-9a-z-]+$/)
+  assert.deepEqual(sv, { bizType: 'topic', bizId: '42', idempotencyKey: sv.idempotencyKey, properties: { score: 1, topicId: '42', chapterId: '5' } })
   assert.equal(M.surveyEvent({ topicId: '42' }, 4), null)
   assert.equal(M.surveyEvent({ topicId: '' }, 2), null)
   const js = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/play-report/index.js'), 'utf8')
@@ -127,7 +120,7 @@ test('判定久等:30s / 120s 各记一次,回包即停表', () => {
   timers[0].fn()
   assert.equal(tracked[0][0], 'verdict_wait')
   assert.deepEqual(tracked[0][1].properties, { topicId: '42', chapterId: '5', nodeId: '7', kind: 'photo', waitedMs: 30000 })
-  assert.equal(tracked[0][1].idempotencyKey, 'vw:123456789012345678:7:photo:30000')
+  assert.match(tracked[0][1].idempotencyKey, /^vw:123456789012345678:7:photo:[0-9a-z]+:30000$/)
   stop()
   assert.equal(timers[1].on, false)
   assert.equal(fb.verdictKind('/api/play/sensor-result'), 'sensor_result')
@@ -188,4 +181,43 @@ test('自检 6:半屏不套 cy-sheet,根节点 fixed + 字面 z-index 高于圣�
 test('自检:满意度「不太好」经事件 detail 带入口码(virtualHost 宿主 data-* 拿不到时也归到 survey)', () => {
   const p = page(); p.openPlayReport({ currentTarget: { dataset: {} }, detail: { surface: 'survey' } })
   assert.equal(p.data.rpt.surface, 'survey')
+})
+
+test('round-2 自检 2:GPS 站(有坐标、非圣诞颂歌)走罗盘 / 到站流程,不算死胡同;核验卡 / 玩法层开着也不算', () => {
+  const p = page()
+  p._flowDeadEnd(7, 'para', { nodeId: 7, lat: 31.2, lng: 121.4 })
+  assert.equal(tracked.length, 0, 'GPS 站不报'); assert.equal(errors.length, 0)
+  page({ journeyCheck: { show: true } })._flowDeadEnd(8, 'para', { nodeId: 8 })
+  page({ playKit: { show: true } })._flowDeadEnd(9, 'para', { nodeId: 9 })
+  assert.equal(tracked.length, 0, '流外入口开着不报')
+  page({ carol: true })._flowDeadEnd(10, 'para', { nodeId: 10, lat: 31.2, lng: 121.4 })
+  assert.equal(tracked.length, 1, '圣诞颂歌罗盘藏着:有坐标也照报(真死胡同)')
+  page()._flowDeadEnd(11, 'para', { nodeId: 11 })
+  assert.equal(tracked.length, 2, '无坐标、无入口 → 报')
+  assert.equal(fb.reachable(null, {}), false)
+  const src = fs.readFileSync(path.join(ROOT, 'pages/play/index.js'), 'utf8')
+  assert.match(src, /else this\._flowDeadEnd\(b\.nodeId, [^\n]*, n\);/, '调用处把节点传进去')
+})
+
+test('round-2 自检 3:每次发生各自唯一的幂等键(重复发生不被服务端 uk 吞掉),同一次的 30s / 120s 共用前缀', () => {
+  const timers = []
+  const deps = { setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length - 1 }, clearTimeout: () => {} }
+  page()._fbPlayShow()
+  fb.watchVerdict('/api/play/answer', { nodeId: 7 }, deps)
+  fb.watchVerdict('/api/play/answer', { nodeId: 7 }, deps)   // 答错再提交一次
+  timers.forEach((t) => t.fn())
+  const keys = tracked.map((t) => t[1].idempotencyKey)
+  assert.equal(new Set(keys).size, 4, keys.join(' '))
+  assert.equal(keys[0].replace(/:30000$/, ''), keys[1].replace(/:120000$/, ''))
+  tracked.length = 0
+  page()._flowDeadEnd(7, 'para'); page()._flowDeadEnd(7, 'para')   // 重进页面再撞到同一处
+  page()._fbRunStart(); page()._fbRunStart()
+  const k2 = tracked.map((t) => t[1].idempotencyKey)
+  assert.equal(tracked.length, 4); assert.equal(new Set(k2).size, 4)
+  const s1 = M.surveyEvent({ topicId: '42', runId: '9' }, 2), s2 = M.surveyEvent({ topicId: '42', runId: '9' }, 2)
+  assert.notEqual(s1.idempotencyKey, s2.idempotencyKey)
+  for (const k of keys.concat(k2, [s1.idempotencyKey])) assert.ok(k.length <= 120, '服务端 varchar(120)')
+  // 断网重发:埋点队列按原对象重发,同一事件对象的键不变(analytics.track 同名同键去重)
+  const an = fs.readFileSync(path.join(ROOT, 'utils/analytics.js'), 'utf8')
+  assert.match(an, /(\w+)\.eventName === event\.eventName && \1\.idempotencyKey === event\.idempotencyKey/)
 })

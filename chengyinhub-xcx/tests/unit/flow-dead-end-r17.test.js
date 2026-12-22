@@ -115,7 +115,7 @@ test('纯函数:本机演示(isMock)同试玩,不归这条管', () => {
 
 test('逻辑在 utils/story-tap.js:pages/play/index.js 只留一行调用(守 pages/play 体积)', () => {
   const src = fs.readFileSync(path.join(__dirname, '../../pages/play/index.js'), 'utf8')
-  assert.ok(!/_reportFlowDeadEnd|reportClientError|flowDeadEnd\(/.test(src), 'index.js 不再自己判 / 上报')
+  assert.ok(!/_reportFlowDeadEnd|reportClientError|[^_]flowDeadEnd\(/.test(src), 'index.js 不再自己判 / 上报')   // integ/r17:r17-L22 的埋点 this._flowDeadEnd(…) 不算
   assert.equal((src.match(/guardFlowDeadEnd\(/g) || []).length, 1)
 })
 

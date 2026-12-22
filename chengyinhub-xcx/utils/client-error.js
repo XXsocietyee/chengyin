@@ -17,9 +17,7 @@ function sanitize(value) {
     .slice(0, 400);
 }
 
-// r17-L22(c6 P1-3):实时日志只能事后逐人查,不能聚合告警。另报微信「业务数据监控」(wx.reportMonitor,监控项在
-// 小程序管理后台 → 开发 → 运维中心 → 业务数据监控 里按下面的编号建,并配告警接收人),再记一条只带码的 client_error 埋点。
-// ctx 只收 id:{ topicId, chapterId, nodeId };实时日志按 t<topicId> 加过滤词,排障时按路线检索。
+// r17-L22 监控编号见 docs/delivery/r17/L22.md
 const MONITOR = { error: '1', rejection: '2', net_fail: '3', dead_end: '4', kit_fail: '5' };
 const ID = /^[1-9]\d{0,14}$/;
 
@@ -40,7 +38,7 @@ function reportClientError(kind, value, deps, ctx) {
   const ids = idsOf(ctx);
   try { if (MONITOR[kind] && typeof wxApi.reportMonitor === 'function') wxApi.reportMonitor(MONITOR[kind], 1); } catch (e) {}
   try {
-    // deps.analytics === null:不进埋点队列(网络失败只报监控 + 实时日志;断网时埋点本身也发不出去,只会堆队列)
+    // deps.analytics === null:不进埋点队列(断网)
     const analytics = deps && 'analytics' in deps ? deps.analytics : require('./analytics.js');
     if (analytics) analytics.track('client_error', { bizType: ids.nodeId ? 'topic_node' : '', bizId: ids.nodeId || null, properties: Object.assign({ kind: String(kind).slice(0, 24) }, ids) });
   } catch (e) {}
@@ -51,8 +49,7 @@ function reportClientError(kind, value, deps, ctx) {
       log.addFilterMsg('client_error');
       if (ids.topicId) log.addFilterMsg('t' + ids.topicId);
     }
-    if (ids.topicId) log.error('client_error', kind, message, ids);
-    else log.error('client_error', kind, message);
+    ids.topicId ? log.error('client_error', kind, message, ids) : log.error('client_error', kind, message);
     return true;
   } catch (e) { return false; }
 }
