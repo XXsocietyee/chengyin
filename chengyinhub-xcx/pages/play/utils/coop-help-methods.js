@@ -65,6 +65,7 @@ const coopMethods = {
           this.setData({ coopHelp: null });
           return this.refreshThemeBackpack ? this.refreshThemeBackpack().then(() => true) : true;
         }
+        if (d.cooperation) patch['coopHelp.cooldownText'] = coop.cooldownText(d.cooperation);   // r17-L18 全队提示冷却
         if (d.cooperation && this.data.themeBag) patch['themeBag.cooperation'] = d.cooperation;
         this.setData(patch);
         return true;

@@ -512,12 +512,26 @@ public class GameSessionRuntimeServiceImpl implements IGameSessionRuntimeService
         view.put("authorityEpoch", runEpoch(session)); view.put("puzzleScore", unscored ? null : Integer.valueOf(total));
         view.put("scoreStatus", unscored ? "NOT_SCORED" : "SCORED");
         view.put("serverTime", clock.now().getTime()); view.put("questions", questions);
+        // r17-L18:全队提示冷却(只在配了冷却时给;老配置回包形状不变)
+        int helpCooldown = GameplayRuntimeConfig.cooperativeHelpCooldownSec(sessionConfig(session).path("themeConfig"));
+        if (helpCooldown > 0) {
+            view.put("helpCooldownSec", helpCooldown);
+            view.put("helpCooldownLeftSec", (int) ((cooperativeHelpCooldownLeftMillis(state, helpCooldown, clock.now().getTime()) + 999) / 1000));
+        }
         if (cooperative.has("startedAt")) {
             view.put("startedAt", cooperative.path("startedAt").asLong());
             long until = naturallyCompleted(session, state) && completedAt > 0 ? completedAt : timerNow;
             view.put("elapsedMillis", Math.max(0, until - cooperative.path("startedAt").asLong() - cooperative.path("pausedMillis").asLong()));
         }
         return view;
+    }
+
+    /** r17-L18:全队上一次解锁新提示层之后还剩多少毫秒冷却;没解锁过 = 0。 */
+    static long cooperativeHelpCooldownLeftMillis(TopicRouteEngine.State state, int cooldownSec, long now) {
+        if (cooldownSec <= 0 || state == null || state.getThemeRuntime() == null) return 0L;
+        long last = state.getThemeRuntime().path("cooperativePuzzles").path("lastHelpAt").asLong(0L);
+        if (last <= 0L) return 0L;
+        return Math.max(0L, last + cooldownSec * 1000L - now);
     }
 
     /** Real shared-run identity is mandatory; help and skip never create a personal progress/reward fact. */
@@ -647,6 +661,13 @@ public class GameSessionRuntimeServiceImpl implements IGameSessionRuntimeService
                 if (content == null) throw error("GAME_CONFIG_INVALID", "该层内容不可用，未扣除代价");
                 boolean unlocked = question.path("helpUses").has(String.valueOf(level));
                 int charged = 0;
+                // r17-L18(cloud-2 IMPROVE-4):全队共用冷却 —— 解锁新的一层前先看全队上一次解锁过去多久;重看已解锁的层不受限。
+                // 冷却中直接拒,不扣积分、不占免费次数、不落回执,同一请求编号等冷却过了原样重发即可。
+                int helpCooldown = GameplayRuntimeConfig.cooperativeHelpCooldownSec(snapshot.path("themeConfig"));
+                if (!unlocked && helpCooldown > 0) {
+                    long left = cooperativeHelpCooldownLeftMillis(state, helpCooldown, clock.now().getTime());
+                    if (left > 0) throw error("GAME_HELP_COOLDOWN", "全队提示冷却中，" + ((left + 999) / 1000) + " 秒后再试");
+                }
                 if (!unlocked) {
                     boolean free = selected.costPoints() > 0 && remaining > 0;
                     PlayHelpUsagePolicy.Scope scope = new PlayHelpUsagePolicy.Scope(session.getTopicId(), activityId, nodeId,
@@ -662,6 +683,7 @@ public class GameSessionRuntimeServiceImpl implements IGameSessionRuntimeService
                     }
                     question.with("helpUses").putObject(String.valueOf(level)).put("level", level).put("type", selected.type())
                             .put("pointsCharged", charged).put("usedAt", clock.now().getTime());
+                    state.getThemeRuntime().with("cooperativePuzzles").put("lastHelpAt", clock.now().getTime());
                     response.put("balanceAfter", charge.balanceAfter());
                 }
                 response.put("content", content); response.put("level", level); response.put("alreadyUnlocked", unlocked);

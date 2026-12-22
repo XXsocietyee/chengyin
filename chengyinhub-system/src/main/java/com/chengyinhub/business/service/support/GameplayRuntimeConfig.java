@@ -21,6 +21,20 @@ public final class GameplayRuntimeConfig {
         return themeConfig == null ? null : themeConfig.path("gameplayRuntime").path("worldMode").asText(null);
     }
 
+    /** r17-L18:合作局全队共用提示冷却的上限(秒)。 */
+    public static final int MAX_HELP_COOLDOWN_SEC = 600;
+
+    /**
+     * r17-L18(cloud-2 IMPROVE-4,Escape Effect 式冷却提示):合作局里任一队员解锁一层新提示后,
+     * 全队要等这么多秒才能再解锁下一层。只在合作局生效;没配 / 配错一律 0(不冷却,老配置行为不变)。
+     */
+    public static int cooperativeHelpCooldownSec(JsonNode themeConfig) {
+        if (!cooperativePuzzles(themeConfig)) return 0;
+        JsonNode value = themeConfig.path("gameplayRuntime").path("helpCooldownSec");
+        if (!value.isIntegralNumber()) return 0;
+        return Math.max(0, Math.min(MAX_HELP_COOLDOWN_SEC, value.asInt()));
+    }
+
     public static boolean cooperativePuzzles(JsonNode themeConfig) {
         return "TEAM".equals(getRuntimeScope(themeConfig))
                 && themeConfig.path("gameplayRuntime").path("cooperationVersion").isIntegralNumber()
@@ -30,7 +44,11 @@ public final class GameplayRuntimeConfig {
     static void validate(ObjectNode themeConfig, Set<String> items, boolean draft) {
         if (!themeConfig.has("gameplayRuntime")) return;
         JsonNode game = themeConfig.get("gameplayRuntime");
-        fields(game, "runtimeScope", "worldMode", "releaseCode", "ruleVersion", "storyVersion", "routeVersion", "survival", "initialGrants", "acts", "quests", "facilities", "plans", "allowTrade", "votePolicy", "arrivalTtlSeconds", "templateTools", "storyEndings", "cooperationVersion");
+        fields(game, "runtimeScope", "worldMode", "releaseCode", "ruleVersion", "storyVersion", "routeVersion", "survival", "initialGrants", "acts", "quests", "facilities", "plans", "allowTrade", "votePolicy", "arrivalTtlSeconds", "templateTools", "storyEndings", "cooperationVersion", "helpCooldownSec");
+        // r17-L18(cloud-2 IMPROVE-4):合作局全队共用的提示冷却秒数,0–600,缺省 0 = 不冷却
+        if (game.has("helpCooldownSec") && (!game.get("helpCooldownSec").isIntegralNumber()
+                || game.get("helpCooldownSec").asInt() < 0 || game.get("helpCooldownSec").asInt() > MAX_HELP_COOLDOWN_SEC))
+            throw new IllegalArgumentException("合作提示冷却须为 0 至 " + MAX_HELP_COOLDOWN_SEC + " 秒的整数");
         option(game, "runtimeScope", "PLAYER", "TEAM");
         boolean world = "WORLD_SHARED".equals(game.path("worldMode").asText());
         if ("TEAM".equals(game.path("runtimeScope").asText())) option(game, "worldMode", "TEAM_INDEPENDENT", "WORLD_SHARED");
