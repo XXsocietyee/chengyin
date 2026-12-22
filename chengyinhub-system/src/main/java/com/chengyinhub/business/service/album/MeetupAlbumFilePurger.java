@@ -6,9 +6,13 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 相册存储对象删除队列(meetup_album_file_purge)。行在删照片的同一事务里入队,事务提交后立即删;
@@ -24,10 +28,27 @@ public class MeetupAlbumFilePurger {
 
     private final MeetupAlbumMapper mapper;
     private final MeetupAlbumFiles files;
+    /** afterCommit 里原事务的连接仍绑定在线程上:队列写必须开独立事务(REQUIRES_NEW),不能落在已提交的连接上。 */
+    private final TransactionTemplate own;
 
-    public MeetupAlbumFilePurger(MeetupAlbumMapper mapper, MeetupAlbumFiles files) {
+    @Autowired
+    public MeetupAlbumFilePurger(MeetupAlbumMapper mapper, MeetupAlbumFiles files, PlatformTransactionManager transactions) {
         this.mapper = mapper;
         this.files = files;
+        if (transactions == null) {
+            this.own = null;
+        } else {
+            this.own = new TransactionTemplate(transactions);
+            this.own.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        }
+    }
+
+    MeetupAlbumFilePurger(MeetupAlbumMapper mapper, MeetupAlbumFiles files) {
+        this(mapper, files, null);
+    }
+
+    private <T> T write(java.util.function.Supplier<T> action) {
+        return own == null ? action.get() : own.execute(status -> action.get());
     }
 
     /** 当前事务提交后跑一轮;不在事务里就直接跑。 */
@@ -55,19 +76,19 @@ public class MeetupAlbumFilePurger {
     /** 返回本轮删除成功的对象数。 */
     public int drain(Date now) {
         int done = 0;
-        List<Map<String, Object>> due = mapper.selectDuePurges(now, BATCH);
+        List<Map<String, Object>> due = write(() -> mapper.selectDuePurges(now, BATCH));
         for (Map<String, Object> row : due) {
             Long id = ((Number) row.get("id")).longValue();
             String key = (String) row.get("objectKey");
             int attempts = row.get("attemptCount") == null ? 0 : ((Number) row.get("attemptCount")).intValue();
-            if (mapper.claimPurge(id, now, new Date(now.getTime() + LEASE_MS)) != 1) continue;
+            if (write(() -> mapper.claimPurge(id, now, new Date(now.getTime() + LEASE_MS))) != 1) continue;
             try {
                 files.delete(key);
-                mapper.markPurgeDone(id, now);
+                write(() -> mapper.markPurgeDone(id, now));
                 done++;
             } catch (RuntimeException e) {
                 long backoff = Math.min(MAX_BACKOFF_MS, (5 * 60 * 1000L) << Math.min(attempts, 10));
-                mapper.deferPurge(id, new Date(now.getTime() + backoff), now);
+                write(() -> mapper.deferPurge(id, new Date(now.getTime() + backoff), now));
                 log.warn("相册存储对象删除失败,已排队重试 purgeId={} attempt={}", id, attempts + 1);
             }
         }

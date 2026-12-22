@@ -105,7 +105,7 @@ class MeetupAlbumMySqlIT {
         SqlSessionTemplate sql = new SqlSessionTemplate(new SqlSessionFactoryBuilder().build(config));
         MeetupAlbumMapper mapper = sql.getMapper(MeetupAlbumMapper.class);
         files = new FakeFiles();
-        MeetupAlbumFilePurger purger = new MeetupAlbumFilePurger(mapper, files);
+        MeetupAlbumFilePurger purger = new MeetupAlbumFilePurger(mapper, files, tx);
         MeetupAlbumService target = new MeetupAlbumService(mapper, sql.getMapper(ImBlockMapper.class),
                 sql.getMapper(BusinessAuditEventMapper.class), files, purger);
         album = transactional(target, MeetupAlbumService.class);
@@ -190,7 +190,9 @@ class MeetupAlbumMySqlIT {
     private long registration(long member, int registrationStatus, int paymentStatus, int verified) {
         jdbc.update("INSERT INTO cms_registration (owner_type, owner_id, member_id, registration_status, payment_status, verification_status) "
                 + "VALUES (2, ?, ?, ?, ?, ?)", ACT, member, registrationStatus, paymentStatus, verified);
-        return jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        // DriverManagerDataSource 每次调用换一条连接,LAST_INSERT_ID() 会读到别的连接的 0;按业务键回查。
+        return jdbc.queryForObject("SELECT MAX(id) FROM cms_registration WHERE owner_id=? AND member_id=?",
+                Long.class, ACT, member);
     }
 
     private long upload(long member) {
@@ -293,7 +295,7 @@ class MeetupAlbumMySqlIT {
 
         // 客服裁决写审计,审计不含请求人
         album.decide(photo, "KEEP_HIDDEN", "含他人清晰正脸", 1L, "support");
-        String audit = json(jdbc.queryForList("SELECT * FROM business_audit_event WHERE target_id=?", photo));
+        String audit = String.valueOf(jdbc.queryForList("SELECT * FROM business_audit_event WHERE target_id=?", photo));
         assertTrue(audit.contains("ALBUM_PHOTO_KEEP_HIDDEN"));
         assertFalse(audit.contains(String.valueOf(CAROL)), "审计行不记请求人");
         String result = json(album.mine(ALICE, 1, 20));
@@ -304,8 +306,9 @@ class MeetupAlbumMySqlIT {
     void hostCannotRestoreOnlySupportCan() throws Exception {
         long photo = upload(ALICE);
         album.takedown(CAROL, photo);
-        // 主办方能做的所有 App 动作都不会让照片回来
-        assertEquals("PHOTO_NOT_FOUND", err(() -> album.takedown(HOST, photo)));
+        // 主办方能做的所有 App 动作都不会让照片回来(对待审照片的下架请求照常受理、只多记一条,不改变隐藏)
+        assertEquals(true, album.takedown(HOST, photo).get("accepted"));
+        assertEquals("PHOTO_NOT_FOUND", err(() -> album.delete(HOST, photo)));
         album.list(HOST, ACT, 1, 20);
         album.createShare(HOST, ACT, 1);
         assertEquals("HIDDEN", jdbc.queryForObject("SELECT state FROM meetup_album_photo WHERE id=?", String.class, photo));

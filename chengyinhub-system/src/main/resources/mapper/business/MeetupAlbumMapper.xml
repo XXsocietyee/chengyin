@@ -261,10 +261,11 @@
           from meetup_album_takedown where photo_id = #{photoId} order by id
     </select>
 
-    <!-- 删除队列只记对象键,不记任何会员。 -->
+    <!-- 删除队列只记对象键,不记任何会员。next_attempt_at 回拨 1 秒:DATETIME 会把毫秒四舍五入到未来,
+         提交后那一轮立即删除就会漏掉刚入队的行。 -->
     <insert id="enqueuePurge">
         insert into meetup_album_file_purge (object_key, state, attempt_count, next_attempt_at, create_time, update_time)
-        values (#{objectKey}, 'PENDING', 0, #{now}, #{now}, #{now})
+        values (#{objectKey}, 'PENDING', 0, date_sub(#{now}, interval 1 second), #{now}, #{now})
         on duplicate key update state = 'PENDING', next_attempt_at = values(next_attempt_at), update_time = values(update_time)
     </insert>
 
@@ -293,7 +294,7 @@
 
     <insert id="enqueueMemberPhotoPurges">
         insert into meetup_album_file_purge (object_key, state, attempt_count, next_attempt_at, create_time, update_time)
-        select p.object_key, 'PENDING', 0, #{now}, #{now}, #{now}
+        select p.object_key, 'PENDING', 0, date_sub(#{now}, interval 1 second), #{now}, #{now}
           from meetup_album_photo p where p.photographer_member_id = #{memberId}
         on duplicate key update state = 'PENDING', next_attempt_at = values(next_attempt_at), update_time = values(update_time)
     </insert>
