@@ -121,7 +121,7 @@
   },
   {
     "file": "pages/playkit/components/play-report/index.wxss",
-    "selector": ".rp__row:not(.cy-pressed), .rp__lnk:not(.cy-pressed), .rps__o:not(.cy-pressed)",
+    "selector": ".rp__row:not(.cy-pressed), .rp__lnk:not(.cy-pressed), .rps__o:not(.cy-pressed), .rpw__x:not(.cy-pressed), .rpw__mask:not(.cy-pressed)",
     "decl": "transition: var(--cy-tr-release)",
     "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
@@ -400,5 +400,257 @@
     "selector": ".rps__o",
     "decl": "color: var(--cy-color-text-primary)",
     "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw",
+    "decl": "position: fixed",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw",
+    "decl": "left: 0",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw",
+    "decl": "top: 0",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw",
+    "decl": "right: 0",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw",
+    "decl": "bottom: 0",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw",
+    "decl": "z-index: 960",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__mask",
+    "decl": "position: absolute",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__mask",
+    "decl": "left: 0",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__mask",
+    "decl": "top: 0",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__mask",
+    "decl": "right: 0",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__mask",
+    "decl": "bottom: 0",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__mask",
+    "decl": "background: var(--cy-color-overlay)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__panel",
+    "decl": "position: absolute",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__panel",
+    "decl": "left: var(--cy-space-3)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__panel",
+    "decl": "right: var(--cy-space-3)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__panel",
+    "decl": "bottom: calc(env(safe-area-inset-bottom) + var(--cy-space-3))",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__panel",
+    "decl": "box-sizing: border-box",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__panel",
+    "decl": "padding: var(--cy-space-4)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__panel",
+    "decl": "border-radius: var(--cy-comp-sheet-radius)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__panel",
+    "decl": "background: var(--cy-comp-sheet-role-glass)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__panel",
+    "decl": "box-shadow: var(--cy-comp-sheet-role-lift)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__panel",
+    "decl": "--cy-color-text-primary: var(--cy-comp-sheet-role-text)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__panel",
+    "decl": "--cy-color-input-text: var(--cy-comp-sheet-role-text)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__panel",
+    "decl": "--cy-color-text-secondary: var(--cy-comp-sheet-role-text-secondary)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__panel",
+    "decl": "--cy-color-action-primary-bg: var(--cy-comp-sheet-role-btn-bg)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__panel",
+    "decl": "--cy-color-action-primary-fg: var(--cy-comp-sheet-role-btn-fg)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__panel",
+    "decl": "--cy-btn-solid-bg: var(--cy-comp-sheet-role-btn-bg)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__panel",
+    "decl": "--cy-btn-solid-fg: var(--cy-comp-sheet-role-btn-fg)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__hd",
+    "decl": "display: flex",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__hd",
+    "decl": "align-items: center",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__hd",
+    "decl": "justify-content: space-between",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__hd",
+    "decl": "margin-bottom: var(--cy-space-2)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__t",
+    "decl": "font-size: var(--cy-comp-sheet-title-size)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__t",
+    "decl": "font-weight: 700",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__t",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__x",
+    "decl": "width: 64rpx",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__x",
+    "decl": "height: 64rpx",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__x",
+    "decl": "display: flex",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__x",
+    "decl": "align-items: center",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__x",
+    "decl": "justify-content: center",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rpw__x",
+    "decl": "color: var(--cy-color-text-secondary)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__ft",
+    "decl": "margin-top: var(--cy-space-4)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素;自检 2026-12-22:半屏外壳改为本组件自画(不套 cy-sheet,Skyline 层级)"
   }
 ]

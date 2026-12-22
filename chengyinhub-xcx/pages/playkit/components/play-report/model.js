@@ -61,6 +61,9 @@ function surveyEvent(ctx, score) {
   return { bizType: 'topic', bizId: topicId, idempotencyKey: id(ctx.runId) ? 'survey:' + id(ctx.runId) : undefined, properties };
 }
 
+/** 一次提交的内容键:分类 + 去空白后的那句话(与 feedbackBody 截断口径一致) */
+function attemptKey(choice, note) { return (choice ? choice.code : '') + '\n' + String(note || '').trim().slice(0, 500); }
+
 function requestId(now, rand) { return 'rpt-' + Number(now || Date.now()).toString(36) + '-' + Math.floor((rand == null ? Math.random() : rand) * 1e8).toString(36); }
 
-module.exports = { CHOICES, SURVEY, surveyEvent, issueEvent, feedbackBody, ticketContent, contactCard, requestId };
+module.exports = { CHOICES, SURVEY, surveyEvent, issueEvent, feedbackBody, ticketContent, contactCard, requestId, attemptKey };
