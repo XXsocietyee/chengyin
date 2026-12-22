@@ -1,0 +1,419 @@
+[
+ {
+  "file": "pages/play/components/story-sheet/index.wxss",
+  "selector": ".sts--look .sts__panel--cyber .sts__step",
+  "decl": "color: var(--lk-a, #F3E600)",
+  "to": "color: var(--lk-a-text, var(--lk-a, #F3E600))",
+  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)"
+ },
+ {
+  "file": "pages/play/flow.wxss",
+  "selector": ".compass__dist.flow-here",
+  "decl": "color: var(--lk-a, var(--cy-color-brand))",
+  "to": "color: var(--lk-a-text, var(--lk-a, var(--cy-color-brand)))",
+  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)"
+ },
+ {
+  "file": "pages/play/flow.wxss",
+  "selector": ".chprior__h .chh__k",
+  "decl": "color: var(--lk-a, var(--cy-color-text-secondary))",
+  "to": "color: var(--lk-a-text, var(--lk-a, var(--cy-color-text-secondary)))",
+  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".nighthint",
+  "decl": "animation: fade .25s ease",
+  "to": "animation: fade var(--cy-motion-standard) var(--cy-ease-out)",
+  "reason": "r17-L20 c4 P2-4:裸 ease / 写死时长改读动效 token(--cy-motion-* / --cy-ease-*),两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".coupontoast",
+  "decl": "animation: floatUp .45s var(--cy-ease-out) both",
+  "to": "animation: floatUp var(--cy-motion-slow) var(--cy-ease-out) both",
+  "reason": "r17-L20 c4 P2-4:裸 ease / 写死时长改读动效 token(--cy-motion-* / --cy-ease-*),两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".ending__frag",
+  "decl": "animation: floatUp .5s var(--cy-ease-out) both",
+  "to": "animation: floatUp var(--cy-motion-slow) var(--cy-ease-out) both",
+  "reason": "r17-L20 c4 P2-4:裸 ease / 写死时长改读动效 token(--cy-motion-* / --cy-ease-*),两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".navbubble",
+  "decl": "animation: bubbleIn .24s ease-out",
+  "to": "animation: bubbleIn var(--cy-motion-standard) var(--cy-ease-out)",
+  "reason": "r17-L20 c4 P2-4:裸 ease / 写死时长改读动效 token(--cy-motion-* / --cy-ease-*),两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-ring__l",
+  "decl": "font-size: 18rpx",
+  "to": "font-size: var(--cy-type-caption)",
+  "reason": "r17-L20 c4 P2-2:信息字不小于 --cy-type-caption(HIG 11pt);照片署名加 40% 黑底、提亮;邮票 5.5pt 装饰行不画,两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-tile__chap",
+  "decl": "font-size: 19rpx",
+  "to": "font-size: var(--cy-type-caption)",
+  "reason": "r17-L20 c4 P2-2:信息字不小于 --cy-type-caption(HIG 11pt);照片署名加 40% 黑底、提亮;邮票 5.5pt 装饰行不画,两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-tile__biz",
+  "decl": "font-size: 19rpx",
+  "to": "font-size: var(--cy-type-caption)",
+  "reason": "r17-L20 c4 P2-2:信息字不小于 --cy-type-caption(HIG 11pt);照片署名加 40% 黑底、提亮;邮票 5.5pt 装饰行不画,两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-tile__st",
+  "decl": "font-size: 18rpx",
+  "to": "font-size: var(--cy-type-caption)",
+  "reason": "r17-L20 c4 P2-2:信息字不小于 --cy-type-caption(HIG 11pt);照片署名加 40% 黑底、提亮;邮票 5.5pt 装饰行不画,两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-pack.is-tear .fx-pack__seal--t",
+  "decl": "animation: fxRip .64s cubic-bezier(.42,.02,.30,1) forwards",
+  "to": "animation: fxRip .64s var(--fx-pack-tear-ease) forwards",
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-pack.is-snap .fx-pack__mouth",
+  "decl": "transition: width .18s ease-out",
+  "to": "transition: transform .18s ease-out",
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-pack__mouth",
+  "decl": "width: 0",
+  "to": "width: 100%",
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-pack.is-tear .fx-pack__mouth",
+  "decl": "animation: fxMouth .64s cubic-bezier(.42,.02,.30,1) forwards",
+  "to": "animation: fxMouth .64s var(--fx-pack-tear-ease) forwards",
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": "@keyframes fxMouth > 0%",
+  "decl": "width: 0",
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": "@keyframes fxMouth > 100%",
+  "decl": "width: 100%",
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-hero__stt",
+  "decl": "font-size: 19rpx",
+  "to": "font-size: var(--cy-type-caption)",
+  "reason": "r17-L20 c4 P2-2:信息字不小于 --cy-type-caption(HIG 11pt);照片署名加 40% 黑底、提亮;邮票 5.5pt 装饰行不画,两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-npc__ring--o",
+  "decl": "animation: npcRingSpin 14s linear infinite",
+  "to": "animation: npcRingSpin 14s linear 2",
+  "reason": "r17-L20 c4 P2-3:NPC 外圈地环转两圈(28s)后停在起始位(360°≡0°),不再无限占 GPU,两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".look-city__credit",
+  "decl": "font-size: 18rpx",
+  "to": "font-size: var(--cy-type-caption)",
+  "reason": "r17-L20 c4 P2-2:信息字不小于 --cy-type-caption(HIG 11pt);照片署名加 40% 黑底、提亮;邮票 5.5pt 装饰行不画,两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".look-city__credit",
+  "decl": "color: rgba(255,255,255,.5)",
+  "to": "color: rgba(255,255,255,.86)",
+  "reason": "r17-L20 c4 P2-2:信息字不小于 --cy-type-caption(HIG 11pt);照片署名加 40% 黑底、提亮;邮票 5.5pt 装饰行不画,两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".st-intro__first",
+  "decl": "color: var(--lk-a, #E9E2D0)",
+  "to": "color: var(--lk-a-text, var(--lk-a, #E9E2D0))",
+  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".chfull.is-proto .chh__k",
+  "decl": "color: var(--lk-a, #E9E2D0)",
+  "to": "color: var(--lk-a-text, var(--lk-a, #E9E2D0))",
+  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".chfull.is-proto .chfull__opt-who",
+  "decl": "color: var(--lk-a)",
+  "to": "color: var(--lk-a-text, var(--lk-a))",
+  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".chfull.is-proto .chfull__who",
+  "decl": "color: var(--lk-a)",
+  "to": "color: var(--lk-a-text, var(--lk-a))",
+  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".st-intro__povb",
+  "decl": "color: var(--lk-a, #E9E2D0)",
+  "to": "color: var(--lk-a-text, var(--lk-a, #E9E2D0))",
+  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)"
+ },
+ {
+  "file": "pages/play/merchant/index.wxss",
+  "selector": ".mp-mc__k",
+  "decl": "font-size: 18rpx",
+  "to": "font-size: var(--cy-type-caption)",
+  "reason": "r17-L20 c4 P2-2:信息字不小于 --cy-type-caption(HIG 11pt);照片署名加 40% 黑底、提亮;邮票 5.5pt 装饰行不画,两端同改"
+ },
+ {
+  "file": "pages/play/merchant/index.wxss",
+  "selector": ".mp-cta__ghost",
+  "decl": "font-size: 18rpx",
+  "to": "font-size: var(--cy-type-caption)",
+  "reason": "r17-L20 c4 P2-2:信息字不小于 --cy-type-caption(HIG 11pt);照片署名加 40% 黑底、提亮;邮票 5.5pt 装饰行不画,两端同改"
+ },
+ {
+  "file": "pages/play/play-topbar.wxss",
+  "selector": ".radar__n text",
+  "decl": "font-size: 18rpx",
+  "to": "font-size: var(--cy-type-caption)",
+  "reason": "r17-L20 c4 P2-2:信息字不小于 --cy-type-caption(HIG 11pt);照片署名加 40% 黑底、提亮;邮票 5.5pt 装饰行不画,两端同改"
+ },
+ {
+  "file": "pages/playkit/components/chapter-flip/index.wxss",
+  "selector": ".cfs__cr",
+  "decl": "font-size: 18rpx",
+  "to": "font-size: var(--cy-type-caption)",
+  "reason": "r17-L20 c4 P2-2:信息字不小于 --cy-type-caption(HIG 11pt);照片署名加 40% 黑底、提亮;邮票 5.5pt 装饰行不画,两端同改"
+ },
+ {
+  "file": "pages/playkit/components/chapter-flip/index.wxss",
+  "selector": ".cfs__cr",
+  "decl": "color: rgba(255,255,255,.5)",
+  "to": "color: rgba(255,255,255,.86)",
+  "reason": "r17-L20 c4 P2-2:信息字不小于 --cy-type-caption(HIG 11pt);照片署名加 40% 黑底、提亮;邮票 5.5pt 装饰行不画,两端同改"
+ },
+ {
+  "file": "pages/playkit/components/proto-bag/index.wxss",
+  "selector": ".pst__b",
+  "decl": "font-size: 14rpx",
+  "to": "font-size: var(--cy-type-micro)",
+  "reason": "r17-L20 c4 P2-2:信息字不小于 --cy-type-caption(HIG 11pt);照片署名加 40% 黑底、提亮;邮票 5.5pt 装饰行不画,两端同改"
+ },
+ {
+  "file": "pages/playkit/components/proto-bag/index.wxss",
+  "selector": ".pst__ft",
+  "decl": "display: flex",
+  "to": "display: none",
+  "reason": "r17-L20 c4 P2-2:信息字不小于 --cy-type-caption(HIG 11pt);照片署名加 40% 黑底、提亮;邮票 5.5pt 装饰行不画,两端同改"
+ },
+ {
+  "file": "pages/playkit/style/gk-looks.wxss",
+  "selector": ".gk-look--cyber.gk-pal--white",
+  "decl": "--gk-hi: #FF3B4E",
+  "to": "--gk-hi: #FF6473",
+  "reason": "r17-L20 c4 对比度表:--gk-hi 当小字用,城市·白天 / 纸本·牛皮纸 卡面对比 4.31 / 3.20 → ≥4.5,两端同改"
+ },
+ {
+  "file": "pages/playkit/style/gk-looks.wxss",
+  "selector": ".gk-look--paper.gk-pal--blue",
+  "decl": "--gk-hi: #8E2A1E",
+  "to": "--gk-hi: #5F1C14",
+  "reason": "r17-L20 c4 对比度表:--gk-hi 当小字用,城市·白天 / 纸本·牛皮纸 卡面对比 4.31 / 3.20 → ≥4.5,两端同改"
+ },
+ {
+  "file": "style/components.wxss",
+  "selector": "@keyframes cy-pulse > 0%",
+  "decl": "box-shadow: 0 0 0 0 rgba(122, 92, 255, .5)",
+  "reason": "r17-L20:@keyframes cy-pulse 全仓零引用(没有任何 animation 用它),删掉腾出 keyframes 棘轮一格给撕口齿边 fxTeeth;渲染无变化"
+ },
+ {
+  "file": "style/components.wxss",
+  "selector": "@keyframes cy-pulse > 100%",
+  "decl": "box-shadow: 0 0 0 28rpx rgba(122, 92, 255, 0)",
+  "reason": "r17-L20:@keyframes cy-pulse 全仓零引用(没有任何 animation 用它),删掉腾出 keyframes 棘轮一格给撕口齿边 fxTeeth;渲染无变化"
+ },
+ {
+  "file": "components/cy/icon/index.wxss",
+  "selector": ".cyi::before",
+  "decl": "--cyi-m: inherit",
+  "reason": "r17-L20 cy-icon iOS Skyline 方块白框加固:::before 显式接 --cyi-m(inherit 与默认继承同值)并补 -webkit-mask-* 长写法(与简写同值);WebView / Android 像素不变"
+ },
+ {
+  "file": "components/cy/icon/index.wxss",
+  "selector": ".cyi::before",
+  "decl": "-webkit-mask-image: var(--cyi-m)",
+  "reason": "r17-L20 cy-icon iOS Skyline 方块白框加固:::before 显式接 --cyi-m(inherit 与默认继承同值)并补 -webkit-mask-* 长写法(与简写同值);WebView / Android 像素不变"
+ },
+ {
+  "file": "components/cy/icon/index.wxss",
+  "selector": ".cyi::before",
+  "decl": "-webkit-mask-repeat: no-repeat",
+  "reason": "r17-L20 cy-icon iOS Skyline 方块白框加固:::before 显式接 --cyi-m(inherit 与默认继承同值)并补 -webkit-mask-* 长写法(与简写同值);WebView / Android 像素不变"
+ },
+ {
+  "file": "components/cy/icon/index.wxss",
+  "selector": ".cyi::before",
+  "decl": "-webkit-mask-position: center",
+  "reason": "r17-L20 cy-icon iOS Skyline 方块白框加固:::before 显式接 --cyi-m(inherit 与默认继承同值)并补 -webkit-mask-* 长写法(与简写同值);WebView / Android 像素不变"
+ },
+ {
+  "file": "components/cy/icon/index.wxss",
+  "selector": ".cyi::before",
+  "decl": "-webkit-mask-size: contain",
+  "reason": "r17-L20 cy-icon iOS Skyline 方块白框加固:::before 显式接 --cyi-m(inherit 与默认继承同值)并补 -webkit-mask-* 长写法(与简写同值);WebView / Android 像素不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-pack",
+  "decl": "--fx-pack-tear-ease: cubic-bezier(.42,.02,.30,1)",
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-pack__mouth",
+  "decl": "transform: translateX(-100%)",
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": "@keyframes fxMouth > 0%",
+  "decl": "transform: translateX(-100%)",
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": "@keyframes fxMouth > 100%",
+  "decl": "transform: translateX(0)",
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-pack__teeth",
+  "decl": "transform: translateX(100%)",
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".look--paper.look-palette--blue",
+  "decl": "--lk-a-text: #511811",
+  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".look-city__credit",
+  "decl": "background: rgba(0,0,0,.4)",
+  "reason": "r17-L20 c4 P2-2:信息字不小于 --cy-type-caption(HIG 11pt);照片署名加 40% 黑底、提亮;邮票 5.5pt 装饰行不画,两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".look--paper .atmosphere--blue",
+  "decl": "--lk-a-text: #511811",
+  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".look--survival .atmosphere--white",
+  "decl": "--lk-a-text: #1A6676",
+  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".look--cyber .atmosphere--white",
+  "decl": "--lk-a-text: #FF6070",
+  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".look--survival.look-palette--white",
+  "decl": "--lk-a-text: #1A6676",
+  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".look--cyber.look-palette--white",
+  "decl": "--lk-a-text: #FF6070",
+  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-pack.is-snap .fx-pack__teeth",
+  "decl": "transition: transform .18s ease-out",
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-pack.is-tear .fx-pack__teeth",
+  "decl": "animation: fxTeeth .64s var(--fx-pack-tear-ease) forwards",
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": "@keyframes fxTeeth > 0%",
+  "decl": "transform: translateX(100%)",
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": "@keyframes fxTeeth > 100%",
+  "decl": "transform: translateX(0)",
+  "reason": "r17-L20 c4 P2-3:撕口从动 width(每帧重排)改为撕口 / 齿边反向 translateX(裁出的可见段与原 width:p% 逐像素相同);三条同曲线收进 --fx-pack-tear-ease(值不变),两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".st-intro__rm",
+  "decl": "display: flex",
+  "reason": "r17-L20 c4 P1-4:出发前页一次性「减少动态效果」行(Skyline 不判 prefers-reduced-motion,两端同一入口与存储键)"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".st-intro__rm",
+  "decl": "align-items: center",
+  "reason": "r17-L20 c4 P1-4:出发前页一次性「减少动态效果」行(Skyline 不判 prefers-reduced-motion,两端同一入口与存储键)"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".st-intro__rm",
+  "decl": "min-height: 88rpx",
+  "reason": "r17-L20 c4 P1-4:出发前页一次性「减少动态效果」行(Skyline 不判 prefers-reduced-motion,两端同一入口与存储键)"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".st-intro__rm",
+  "decl": "color: var(--lk-ink, #F2F2F0)",
+  "reason": "r17-L20 c4 P1-4:出发前页一次性「减少动态效果」行(Skyline 不判 prefers-reduced-motion,两端同一入口与存储键)"
+ },
+ {
+  "file": "pages/playkit/components/chapter-flip/index.wxss",
+  "selector": ".cfs__cr",
+  "decl": "background: rgba(0,0,0,.4)",
+  "reason": "r17-L20 c4 P2-2:信息字不小于 --cy-type-caption(HIG 11pt);照片署名加 40% 黑底、提亮;邮票 5.5pt 装饰行不画,两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".dsw:not(.cy-pressed)",
+  "decl": "transition: var(--cy-tr-release)",
+  "reason": "r17-L20:开关 .dsw(工具面板「动态效果」与出发前「减少动态效果」)补松手回弹规则(press-release 契约),两端同改"
+ }
+]

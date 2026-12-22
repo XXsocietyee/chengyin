@@ -431,7 +431,7 @@ const themeTrade = require('./utils/theme-trade.js');
 const themePlans = require('./utils/theme-plans.js');
 const playerOps = require('./utils/theme-player-ops.js');
 const { loadStoryFont, handPara } = require('./utils/story-font.js'); const { storyFontUrl: STORY_FONT_URL } = require('../../utils/config.js');
-const flowWalk = require('./utils/flow-walk.js'); /* xfer FLOW:边走边听 / 罗盘针 / 地图这一段 / 出发前读数 */ const playOverlays = require('./utils/play-hud-overlays.js'); const playTopbar = require('./utils/play-topbar.js'); const locOnce = require('./utils/play-location-once.js'); const { connectionFailure, unknownText, UNKNOWN_GAME_TEXT, UNKNOWN_ARRIVE_TEXT } = require('./utils/play-net-fail.js'); const playLook = require('./utils/play-look.js'); const playFly = require('./utils/play-fly.js'); /* parity2 出发前 + 开场路线飞越 */ const RM = require('./utils/reading-motion.js'); const motionK = () => { let k = 1; try { k = Number(getApp().globalData.motionScale); } catch (e) {} return k > 0 && k <= 50 ? k : 1; };   /* 慢放钩子(MOTION-POP 车道),线上恒为 1 */ const stageEvents = require('./utils/stage-events.js'); const chapterEvents = require('./utils/chapter-events.js'); /* r17-L04 章节层埋点 */ const { perkOnlyOf } = require('./utils/perk-only.js'); const runStartMode = require('./utils/run-start-mode.js'); const evidenceKit = require('./utils/evidence-cards.js'); /* 故事流顶栏:罗盘⇄地图、背包、案件册、各站奖励 */
+const flowWalk = require('./utils/flow-walk.js'); /* xfer FLOW:边走边听 / 罗盘针 / 地图这一段 / 出发前读数 */ const playOverlays = require('./utils/play-hud-overlays.js'); const playTopbar = require('./utils/play-topbar.js'); const locOnce = require('./utils/play-location-once.js'); const { connectionFailure, unknownText, UNKNOWN_GAME_TEXT, UNKNOWN_ARRIVE_TEXT } = require('./utils/play-net-fail.js'); const playLook = require('./utils/play-look.js'); const playFly = require('./utils/play-fly.js'); const motionAsk = require('./utils/motion-ask.js'); /* parity2 出发前 + 开场路线飞越 */ const RM = require('./utils/reading-motion.js'); const motionK = () => { let k = 1; try { k = Number(getApp().globalData.motionScale); } catch (e) {} return k > 0 && k <= 50 ? k : 1; };   /* 慢放钩子(MOTION-POP 车道),线上恒为 1 */ const stageEvents = require('./utils/stage-events.js'); const chapterEvents = require('./utils/chapter-events.js'); /* r17-L04 章节层埋点 */ const { perkOnlyOf } = require('./utils/perk-only.js'); const runStartMode = require('./utils/run-start-mode.js'); const evidenceKit = require('./utils/evidence-cards.js'); /* 故事流顶栏:罗盘⇄地图、背包、案件册、各站奖励 */
 const feStoryGate = require('./utils/fe-story-gate.js'); const feVisit = require('./utils/fe-story-visit.js'); // 自由探索:只读已到访地点的章节
 const { recordPressOrigin } = require('../../components/proto-pop/origin.js'); const chapterVideo = require('./chapter-video.js'); const packDetail = require('./utils/pack-detail.js'); const packTearSky = require('./utils/pack-tear-sky.js'); const menuOpen = require('./utils/menu-open.js'); const castPlay = require('./utils/cast-play.js'); const castMoments = require('./utils/cast-moments.js'); /* r17-L10 角色时刻 + 沿途语音 */ const storyContinuous = require('./utils/story-continuous.js'); /* STORY-FLOW 1211 连续故事 */ /* 角色 Cast v1:页边名字 / 起名 / 人物表 / 角色卡 / 行内选项 */
 Page({
@@ -472,7 +472,7 @@ Page({
   ...themeTrade.methods(req),
   ...themePlans.methods(req),
   ...playerOps.methods(req),
-  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...storySky.methods, ...packTearSky.methods({ maxPx: TEAR_MAX_PX, donePct: TEAR_DONE_PCT, snap: TEAR_SNAP }), ...playLook.methods(), ...playFly.methods(), ...stageEvents.methods(), ...chapterEvents.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
+  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...storySky.methods, ...packTearSky.methods({ maxPx: TEAR_MAX_PX, donePct: TEAR_DONE_PCT, snap: TEAR_SNAP }), ...playLook.methods(), ...motionAsk.methods(), ...playFly.methods(), ...stageEvents.methods(), ...chapterEvents.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
   _routeState: normalizeRouteState(null),
 
   data: {
@@ -1665,7 +1665,7 @@ Page({
     this.setData({
       packShake: false, packDim: false, packTear: false, packBurst: false,
       packSink: false, packGrab: false, packSnap: false, packTorn: false, headIn: false,
-      tearPct: 0, tearSealStyle: '', tearMouthStyle: '',
+      tearPct: 0, tearSealStyle: '', tearMouthStyle: '', tearTeethStyle: '',
       blastRays: [], blastShards: [], dealFly: 0, dealLand: 0,
     });
     this._tearActive = false;
@@ -1775,7 +1775,7 @@ Page({
       this._applyTear(100);
       this._packTimers.push(setTimeout(() => this._finishTearAndDeal(90), TEAR_SNAP));
     } else {
-      this.setData({ packSnap: true, packGrab: false, tearSealStyle: '', tearMouthStyle: '' });
+      this.setData({ packSnap: true, packGrab: false, tearSealStyle: '', tearMouthStyle: '', tearTeethStyle: '' });
       this._packTimers.push(setTimeout(() => this.setData({ packSnap: false, tearPct: 0 }), TEAR_SNAP + 60));
     }
   },
@@ -1786,7 +1786,7 @@ Page({
     const fade = p < 30 ? 1 : 1 - (p - 30) / 70;   // 前 30% 只位移不褪,和 fxRip 的节奏对齐
     this.setData({
       tearPct: p,
-      tearMouthStyle: 'width:' + p + '%',
+      tearMouthStyle: 'transform:translateX(' + (p - 100) + '%)', tearTeethStyle: 'transform:translateX(' + (100 - p) + '%)',   // r17-L20 P2-3:只动 transform
       tearSealStyle: 'transform:translate(' + (p * 5) + 'rpx,' + (p * -0.18) + 'rpx) rotate(' + (p * 0.05) + 'deg);opacity:' + fade.toFixed(2),
     });
   },
@@ -4716,7 +4716,7 @@ Page({
     return this._storyNarration;
   },
   startStoryIntro() {
-    if (!this.data.storyIntro.show || this.data.storyIntro.out) return;
+    if (!this.data.storyIntro.show || this.data.storyIntro.out) return; if (this._rmAskCommit) this._rmAskCommit();   // r17-L20 P1-4
     if (this.data.introSteps) { try { wx.setStorageSync(INTRO_STEPS_KEY, 1); } catch (e) {} }   // c1-IMPROVE-2:三步说明每台手机只看一次
     storyResume.patch(this._runSessionScope(), { intro: true });   // AUDIT-PLAY 3.8:配乐不在点「开始」时起,在开章 1.2 秒后(openChapterFull)
     // N3(2026-11-21):故事开场不问定位;到点「我已到达」/ 首站开局闸时才问(_locateThen),原 P-26 进场即问已撤

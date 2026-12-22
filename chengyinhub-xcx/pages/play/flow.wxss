@@ -10,7 +10,7 @@
 .compass__ok{ position:absolute; left:0; top:0; right:0; bottom:0; display:flex; align-items:center; justify-content:center; color:var(--lk-on-a, #0B0B0C); } /* ds-ok 同出发按钮字色回落 */
 /* 原型外观的玻璃底(.chfull.is-proto .compass__dial,权重更高)把到站底色盖掉了 → 到站时同样换成强调色 */
 .chfull.is-proto .compass__dial.is-here, .play.look--paper.look-palette--red .chfull.is-proto .compass__dial.is-here{ background:var(--lk-a, var(--cy-color-brand)); }
-.compass__dist.flow-here{ color:var(--lk-a, var(--cy-color-brand)); font-weight:700; }
+.compass__dist.flow-here{ color:var(--lk-a-text, var(--lk-a, var(--cy-color-brand))); font-weight:700; }
 .play--reduced-motion .flow-needle{ transition:none; }
 
 /* 边走边听入口胶囊 / 旁白播放器:2026-12-14 起在 pages/playkit/components/walk-player(pages/play 体积闸) */
@@ -86,7 +86,7 @@
    .chfull__para / .chh / .chfull__para--wide 的同一条规则上(.chprior__p / .chprior__h / .chprior__w 并列),改外观时两边一起变。
    这里只留没有对应当前章规则的部分:无外观主题的章名(当前章在无外观时不出 .chh)、说话人小字。 */
 .chprior__h{ display:flex; flex-direction:column; margin:var(--cy-space-8) var(--cy-space-6) var(--cy-space-6) var(--cy-space-8); }
-.chprior__h .chh__k{ font-size:var(--cy-font-xs, 23rpx); font-weight:700; letter-spacing:calc(var(--cy-font-xs, 23rpx) * .24); color:var(--lk-a, var(--cy-color-text-secondary)); }
+.chprior__h .chh__k{ font-size:var(--cy-font-xs, 23rpx); font-weight:700; letter-spacing:calc(var(--cy-font-xs, 23rpx) * .24); color:var(--lk-a-text, var(--lk-a, var(--cy-color-text-secondary))); }
 .chprior__h .chh__t{ margin-top:var(--cy-space-2); font-size:var(--cy-font-xl, 46rpx); line-height:1.3; font-weight:700; color:var(--lk-ink, var(--cy-color-text-primary)); }
 .chprior__who{ display:block; font-size:var(--cy-font-xs, 23rpx); color:var(--lk-mute, var(--cy-color-text-secondary)); }
 .chprior__cur{ position:relative; height:0; }

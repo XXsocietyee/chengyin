@@ -56,6 +56,27 @@ function skyOn(page) {
   return !!(page && page.renderer === 'skyline' && typeof wx !== 'undefined' && wx.worklet && typeof page.applyAnimatedStyle === 'function');
 }
 
+/** r17-L20(c4 P1-3):Skyline 没有 this.animate(WebView 专用),原来几处转场直接一帧跳过去。改走 worklet
+ *  (worklet.html:shared + timing + applyAnimatedStyle,在 UI 线程跑),时长 / 曲线与 WebView 那一路相同;
+ *  走完 clearAnimatedStyle 放开,下次重挂(节点被 wx:if 重建也不留旧绑定)。不支持就返回 false,调用方当作「直接出现」(与减弱动态同)。 */
+function skyTween(page, sel, mk, ms) {
+  if (!skyOn(page)) return false;
+  const W = wx.worklet, key = '_skyTw' + sel;
+  const clear = () => { const id = page[key]; page[key] = null; if (id != null && page.clearAnimatedStyle) try { page.clearAnimatedStyle(sel, [id], () => {}); } catch (e) { /* 节点已换 */ } };
+  try {
+    const p = W.shared(0);
+    clear();
+    page.applyAnimatedStyle(sel, mk(p), { immediate: true }, (r) => { page[key] = r && r.styleId; });
+    p.value = W.timing(1, { duration: ms, easing: W.Easing.out(W.Easing.quad) });
+    setTimeout(() => { if (!page._playDisposed) clear(); }, ms + 60);
+    return true;
+  } catch (e) { return false; }
+}
+/** 交叉淡入(故事流从整屏玩法回来):opacity 0→1 */
+function skyFade(page, sel, ms) {
+  return skyTween(page, sel, (p) => () => { 'worklet'; return { opacity: p.value }; }, ms);
+}
+
 /** 漂浮物终速 px/s 与斜率(story-lines.wxs stepDots:星尘 10+26z、圣诞 6+10z、雪 18+60z、雨 380+520z、雷暴 620+1000z;雨 x 每下落 1 走 -0.16、雷暴 -0.5) */
 function dotSpec(kind, z) {
   z = Number(z) || 0;
@@ -274,4 +295,4 @@ const methods = {
   },
 };
 
-module.exports = { methods, data: { sky: false, skyIco: '' }, LAYERS, skyOn, layerUpdater, dotSpec, dotUpdater, inkOf, icoVars, LINE_SEL };
+module.exports = { methods, data: { sky: false, skyIco: '' }, LAYERS, skyOn, skyFade, layerUpdater, dotSpec, dotUpdater, inkOf, icoVars, LINE_SEL };

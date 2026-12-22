@@ -12,7 +12,7 @@
   border-left:11rpx solid transparent; border-right:11rpx solid transparent; border-bottom:26rpx solid #FFFFFF; } /* ds-ok 玩家箭头 */
 .radar__n{ position:absolute; left:0; top:0; right:0; bottom:0; z-index:3; pointer-events:none; }
 .radar__n text{ position:absolute; left:50%; top:4rpx; width:30rpx; height:30rpx; margin-left:-15rpx; border-radius:50%; background:#0A0A0A; /* ds-ok 雷达北针 / 画出来的背包图标(图标库没有背包) */
-  color:#FFFFFF; font-size:18rpx; font-weight:700; line-height:30rpx; text-align:center; } /* ds-ok 北针 */
+  color:#FFFFFF; font-size:var(--cy-type-caption); font-weight:700; line-height:30rpx; text-align:center; } /* ds-ok 北针 */
 .radar__rim{ position:absolute; left:0; top:0; right:0; bottom:0; z-index:3; pointer-events:none; }
 .radar__rim-tip{ position:absolute; left:50%; top:6rpx; margin-left:-10rpx; width:0; height:0;
   border-left:10rpx solid transparent; border-right:10rpx solid transparent; border-bottom:18rpx solid var(--cy-color-play-accent); }
