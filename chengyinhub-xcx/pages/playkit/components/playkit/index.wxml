@@ -151,6 +151,7 @@
   suspect-list="{{kit.suspects}}" clues="{{kit.clues}}" outcome="{{kit.outcome}}" outcome-label="{{kit.outcomeLabel}}" pending="{{kit.pending}}"
   wrong-attempt="{{kit.wrongAttempt}}" retry-note="{{kit.retryNote}}" screen="{{kit.screen}}"
   slot-list="{{kit.slots}}" close-line="{{kit.closeLine}}"
+  team-vote="{{!!kit.teamVote}}" team-pick="{{kit.teamPick || ''}}" bind:teamvote="onTeamVote"
   bind:submit="onSubmit" bind:accuse="onAccuse" bind:close="onClose" />
 
 <cy-playkit-branch wx:elif="{{kit.type === 'branch'}}"

@@ -25,15 +25,22 @@ public class ApiPlayEncounterController extends BaseController {
 
     @Operation(summary = "玩法 Beat 只读解析")
     @GetMapping("/encounter")
-    public AjaxResult encounter(Long topicId, Long activityId, Long nodeId) {
+    public AjaxResult encounter(Long topicId, Long activityId, Long nodeId, Integer social) {
         Long memberId = currentMemberId();
         if (memberId <= 0) return error("请先登录");
         if (topicId == null || topicId <= 0L || nodeId == null || nodeId <= 0L) return error("参数有误");
         try {
-            return success(playEncounterService.resolve(memberId, topicId, activityId, nodeId));
+            // r17 L15:social=1 = 客户端会画组队社交层(一人多块互补线索 / 集合点);缺省走原形状
+            return success(playEncounterService.resolve(memberId, topicId, activityId, nodeId,
+                    social != null && social.intValue() == 1));
         } catch (ServiceException | IllegalArgumentException e) {
             return error(e.getMessage());
         }
+    }
+
+    /** 老调用形状(不带 social),等同 social 缺省。 */
+    public AjaxResult encounter(Long topicId, Long activityId, Long nodeId) {
+        return encounter(topicId, activityId, nodeId, null);
     }
 
     private Long currentMemberId() {

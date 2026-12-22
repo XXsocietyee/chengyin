@@ -38,6 +38,7 @@
     "cy-privacy-gate": "/components/cy/privacy-gate/index",
     "cy-advanced-game": "/pages/play/components/advanced-game/index",
     "cy-role-card": "/pages/play/components/role-card/index",
+    "cy-team-social": "/pages/playkit/components/team-social/index",
     "cy-playkit": "/pages/playkit/components/playkit/index",
     "cy-play-verdict": "/pages/play/components/play-verdict/index",
     "cy-play-companion": "/pages/play/components/play-companion/index",
@@ -129,6 +130,7 @@
     "finish-loop": "/pages/playkit/components/finish-loop/index"
   },
   "componentPlaceholder": {
+    "cy-team-social": "view",
     "cy-medal-screen": "view",
     "cy-cast-moment": "view",
     "cy-chapter-flip": "cy-kit-hold",

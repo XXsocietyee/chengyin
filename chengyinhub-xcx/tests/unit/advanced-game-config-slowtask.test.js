@@ -79,7 +79,8 @@ function serverSlowTaskFields() {
 const NOT_YET_WIRED_SERVER_SECTIONS = ['sort', 'match', 'classify', 'compare']
 // F05(2026-11-18):roleViews 已接线 —— 玩家端角色卡(components/role-card)渲染、声明 role.views;
 // 内容由故事线内容侧(冻结配置)写,不在商家发布器里配,同样靠 parse 的未知段透传原样读写。
-const CONTENT_AUTHORED_SECTIONS = ['roleViews']
+// r17 L15:rendezvous(集合点)同属组队段,由内容侧写进冻结配置,玩家端站点卡渲染集合卡;不进商家发布器表单。
+const CONTENT_AUTHORED_SECTIONS = ['roleViews', 'rendezvous']
 // 根层的互动工具段:不是玩法段(没有 enabled,有这一段就算开着),编辑页在「互动工具」里单独配,
 // 靠 parse 的未知段透传原样读写。2026-10-22 背景音乐。
 // G-PACK 提示阶梯:根层 hintLadder(与 hintFreeUsesPerRun 同级),作者配置挂「结果反馈」下方,由 UG-11 接线。

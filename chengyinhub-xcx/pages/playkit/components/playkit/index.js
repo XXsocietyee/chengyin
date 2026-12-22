@@ -101,6 +101,7 @@ Component({
     onSubmit(e) { this._emit('submit', e.detail); },
     onAccuse(e) { this._emit('accuse', e.detail); },   // r17 #12 多槽指认
     onPress(e) { this._emit('press', e.detail); },   // 证言「追问」:不判定,服务端回下文
+    onTeamVote(e) { this._emit('teamvote', e.detail); },   // r17 L15 全队指认
     onToggle(e) { this._emit('toggle', e.detail); },
     onRefresh() { this._emit('refresh'); },
     onAccept(e) { this._emit('accept', e.detail); },   // 接力签:detail = { text, photoUrl }

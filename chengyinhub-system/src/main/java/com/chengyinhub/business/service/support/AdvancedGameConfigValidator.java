@@ -436,6 +436,8 @@ public class AdvancedGameConfigValidator {
         // 双人视角(R16-DUO):按角色分半的只读内容。**不投影**(AdvancedGamePublicProjection
         // 是白名单,copy 里没有这一段),由 Encounter 在运行期按本人角色下发。
         validateRoleViews(root.get("roleViews"));
+        // r17 L15 集合点:同样不投影,由 Encounter 按全队到齐与否下发
+        validateRendezvous(root.get("rendezvous"));
         try {
             return objectMapper.writeValueAsString(root);
         } catch (Exception e) {
@@ -2923,6 +2925,27 @@ public class AdvancedGameConfigValidator {
         if (!viewed.containsAll(roleIds)) {
             throw new IllegalArgumentException("角色视角必须为每个角色各配一个 view");
         }
+        // r17 L15 互补线索:true = 每个 view 都是当站解题必需的一块,队伍少于角色时一人拿多块
+        JsonNode fragments = roleViews.get("requiredFragments");
+        if (fragments != null && !fragments.isNull() && !fragments.isBoolean()) {
+            throw new IllegalArgumentException("互补线索开关必须是布尔值");
+        }
+    }
+
+    /**
+     * r17 L15 集合点:全队到齐(或等满 timeoutSec)才放出 title/body 与本站玩法。
+     * 单人 / 不在队伍不受影响。timeoutSec 60–1800,缺省 600;文本 ≤200。
+     */
+    private void validateRendezvous(JsonNode rendezvous) {
+        if (!enabled(rendezvous)) return;
+        requireObject(rendezvous, "集合点配置格式不正确");
+        JsonNode timeout = rendezvous.get("timeoutSec");
+        if (timeout != null && !timeout.isNull()
+                && (!timeout.canConvertToInt() || !timeout.isIntegralNumber() || timeout.asInt() < 60 || timeout.asInt() > 1800)) {
+            throw new IllegalArgumentException("集合点等待时间须为 60 至 1800 秒");
+        }
+        optionalText(rendezvous, "title", MAX_ROLE_VIEW_TEXT, "集合点标题不能超过 " + MAX_ROLE_VIEW_TEXT + " 字");
+        optionalText(rendezvous, "body", MAX_ROLE_VIEW_TEXT, "集合点正文不能超过 " + MAX_ROLE_VIEW_TEXT + " 字");
     }
 
     /** when 为 null = 无条件,不校验;给了就必须是与 requires 同一套写法的 cond。 */

@@ -12,3 +12,9 @@
   </view>
   <view wx:if="{{card.footer}}" class="rc__foot">{{card.footer}}</view>
 </view>
+<!-- r17 L15 集合点:没到齐 = 几人已到 + 还在路上的人;到齐 / 等满 = 集合点正文 -->
+<view wx:if="{{meet}}" class="rc" aria-role="region" aria-label="集合点">
+  <view class="rc__title">{{meet.title}}</view>
+  <text wx:if="{{meet.body}}" class="rc__body" user-select>{{meet.body}}</text>
+  <view wx:if="{{meet.note}}" class="rc__foot">{{meet.note}}</view>
+</view>

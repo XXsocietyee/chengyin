@@ -46,6 +46,7 @@ const guardAppeal = require('./utils/guard-appeal.js');
 const playBoardView = require('./utils/play-board-view.js');
 const { id: precisePlayId } = require('./utils/orient-score-view.js');
 const journeyCheckRecovery = require('./utils/journey-check-recovery.js');
+const { meetView } = require('./utils/team-social.js');
 const playHistory = require('./utils/play-history.js');
 const { reportBlocksParseFailure } = require('./utils/chapter-blocks-health.js');   // P1-021 块流回落埋点
 const bgmFade = require('./utils/bgm-fade.js');
@@ -1304,6 +1305,7 @@ Page({
   onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
     if (this._skipQT) { clearTimeout(this._skipQT); this._skipQT = null; }
+    if (this._meetT) { clearTimeout(this._meetT); this._meetT = null; }
     if (this._treesT) { clearTimeout(this._treesT); this._treesT = null; } if (this._pp) this._pp.detach(this); if (this._offNet) { this._offNet(); this._offNet = null; }
     if (this._systemUiRestore) {
       this._systemUiRestore.forEach((restore) => { try { restore(); } catch (e) {} });
@@ -6687,6 +6689,25 @@ Page({
   haversine(la1, lo1, la2, lo2) { return geo.haversine(la1, lo1, la2, lo2); }, // 收口到 utils/geo(已单测)
 
   // ---------- 节点详情卡 ----------
+  // ===== r17 L15 组队社交层(面板组件 cy-team-social 自己轮询;这里只接三个事件) =====
+  onTeamFollow(e) {
+    const id = e.detail && e.detail.nodeId;
+    const node = (this.data.nodes || []).find(item => String(item.nodeId) === String(id));
+    if (node) this.openSheet(node);
+  },
+  onTeamState(e) {
+    this._teamLeader = !!(e.detail && e.detail.available && e.detail.isLeader);
+    const paused = !!(e.detail && e.detail.paused) && !this._teamLeader;
+    if (paused && !this._teamPaused && this._storyNarration) this._storyNarration.pause();   // 领队暂停:旁白也停,继续由本人点
+    this._teamPaused = paused;
+    const kit = (this.data.playKit || {}).kit;
+    if (kit && kit.type === 'accusation' && !!kit.teamVote !== this._teamLeader) this.setData({ 'playKit.kit.teamVote': this._teamLeader });
+  },
+  onTeamVote(e) {
+    const d = e.detail || {};
+    const kit = (this.data.playKit || {}).kit;
+    if (d.kind === 'ACCUSE' && d.choice && kit && kit.type === 'accusation') this.setData({ 'playKit.kit.teamPick': d.choice });
+  },
   openSheet(node) {
     // 升级4:节点级前置解锁的**唯一收口**。onSeatTap 之外,还有 goToNode(手记行)也经这里
     // 进详情卡 —— 逐个入口加守卫必漏一个,
@@ -8850,6 +8871,7 @@ Page({
     }
     switch (evt.action) {
       case 'reference': this._stageEvent('material_view', this._kit().nodeId); return;   // CG-10-D-3:看资料图(#866 material_view)
+      case 'teamvote': { const ts = this.selectComponent('#teamSocial'); if (ts) ts.openAccuse(detail.options, this._kit().nodeId); return; }   // r17 L15:领队把嫌疑人发给全队投票
       case 'hint': this.openHelpPanel(); return;   // 原型 hints.js:选项题卡里那行「要个提示」,开同一个提示弹层
       case 'retry': {
         const game = this.selectComponent('#advancedGame');
@@ -9305,7 +9327,7 @@ Page({
     if (current.show && current.nodeId === node.nodeId) return;
     const epoch = (this._checkProbeEpoch || 0) + 1;
     this._checkProbeEpoch = epoch;
-    const params = { topicId: this.data.topicId, activityId: this.data.activityId || 0, nodeId: node.nodeId };
+    const params = { topicId: this.data.topicId, activityId: this.data.activityId || 0, nodeId: node.nodeId, social: 1 };   // r17 L15:会画一人多块互补线索与集合卡
     const loadEpoch = this._playLoadEpoch;
     req('/api/play/encounter', 'GET', params, undefined, true).then((r) => {
       const sheet = this.data.sheet || {};
@@ -9317,6 +9339,11 @@ Page({
       if (!(r.code == 200 || r.code == '200') || !r.data) return;
       // F05 角色卡:roleView 与检定无关,先落(没配 roleViews 时服务端不给,这里清掉上一站的)
       this.setData({ stationRole: r.data.roleView && typeof r.data.roleView === 'object' ? { nodeId: node.nodeId, view: r.data.roleView } : null });
+      // r17 L15 集合点:没到齐时服务端不给玩法入口;8 秒再问一次,到齐 / 等满就放出正文与玩法
+      const meet = meetView(r.data.rendezvous);
+      this.setData({ stationMeet: meet ? Object.assign({ nodeId: node.nodeId }, meet) : null });
+      clearTimeout(this._meetT);
+      if (meet && !meet.open) this._meetT = setTimeout(() => { this._meetT = null; this._probeJourneyCheck(node); }, 8000);
       if (r5PlayerRuntime.isR5(r.data)) {
         if ((r.data.allowedActions || []).includes('check')) this.setData({
           'sheet.show': false, journeyCheck: { show: false }, advancedPlay: { show: true, node },
