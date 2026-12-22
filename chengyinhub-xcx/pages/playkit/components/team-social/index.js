@@ -1,7 +1,9 @@
 // cy-team-social · r17 L15 组队社交层面板(同步会话 / 团队指认 / 内鬼模式)。
 // 只读 GET /api/team/social/state(6 秒一次,页面隐藏即停);写口都是领队或本人一票,结果以服务端回包为准。
 // 不在队伍里(available=false)整块不画;单人永远不受影响。
+// r17 L34 队友互动 / 本队短句:GET /api/team/signal/state 同一轮询,单独一块面板(mate);局结束后只剩感谢星。
 const { socialView, layerOf, panelBodyHeight } = require('../../utils/team-social.js');
+const { signalView, signalBodyHeight, requestId } = require('../../utils/team-signal.js');
 const toast = require('../../../../utils/toast.js');
 
 const POLL_MS = 6000;
@@ -12,7 +14,7 @@ Component({
     activityId: { type: Number, value: 0 },
     nodeId: { type: Number, value: 0 },
   },
-  data: { v: { show: false }, open: false, peek: false, busy: false, bodyH: 0 },
+  data: { v: { show: false }, open: false, peek: false, busy: false, bodyH: 0, sg: { show: false }, mate: false, says: false },
   observers: {
     activityId() { this._restart(); },
     nodeId(id) {
@@ -27,20 +29,21 @@ Component({
     /** 落视图;层级变了才通知页面换 .ts-host 类 */
     _view(v, open = this.data.open) {
       if (!this._win) try { this._win = wx.getWindowInfo(); } catch (e) { this._win = {}; }
-      this.setData({ v, open, bodyH: open && v.show ? panelBodyHeight(v, this._win) : 0 });
-      const layer = layerOf(v, open);
+      const sg = this._sg || { show: false }, mate = this.data.mate && sg.show;
+      this.setData({ v, open, sg, mate, bodyH: mate ? signalBodyHeight(sg, this.data.says, this._win) : open && v.show ? panelBodyHeight(v, this._win) : 0 });
+      const layer = layerOf(v.show ? v : sg, open || mate);
       if (layer !== this._layer) this.triggerEvent('layer', { layer: this._layer = layer });
     },
     _stop() { if (this._t) { clearInterval(this._t); this._t = null; } },
     _restart() {
       this._stop();
-      if (!(this.data.activityId > 0)) { this._state = null; this._view({ show: false }); return; }
+      if (!(this.data.activityId > 0)) { this._state = this._mates = this._sg = null; this._view({ show: false }); return; }
       this._read();
       this._t = setInterval(() => this._read(), POLL_MS);
     },
     _send(path, method, data, done) {
       const app = getApp();
-      app.sendRequest({ url: '/api/team/social' + path, method, data, header: method === 'POST' ? JSON_HEADER : undefined, hideLoading: true, silentError: true,
+      app.sendRequest({ url: (path.startsWith('/api/') ? '' : '/api/team/social') + path, method, data, header: method === 'POST' ? JSON_HEADER : undefined, hideLoading: true, silentError: true,
         success: (r) => done(r || {}), successStatusAbnormal: () => done({}), fail: () => done({}) });
     },
     _apply(r) {
@@ -55,7 +58,45 @@ Component({
     _read() {
       const id = this.data.activityId;
       this._send('/state?activityId=' + id, 'GET', undefined, (r) => { if (id === this.data.activityId) this._apply(r); });
+      this._send('/api/team/signal/state?activityId=' + id, 'GET', undefined, (r) => { if (id === this.data.activityId) this._mate(r); });
     },
+    /** 落互动状态;失败保留上一次,下一轮再问 */
+    _mate(r) {
+      if (!r || r.code != 200 || !r.data) return false;
+      this._mates = r.data;
+      this._sig();
+      return true;
+    },
+    _sig() {
+      let sg = signalView(this._mates, this._slot, this._seen, this._rep);
+      if (this._seen === undefined || this.data.mate) { this._seen = sg.last || ''; sg = signalView(this._mates, this._slot, this._seen, this._rep); }
+      this._sg = sg;
+      this._view(this.data.v);
+    },
+    /** 写互动:没收到服务端答复时留着同一个请求号,再点一次不会发两条 */
+    _act(path, body, ok) {
+      if (this.data.busy) return;
+      const activityId = this.data.activityId, key = path + activityId + JSON.stringify(body);
+      if (!this._rq || this._rq.key !== key) this._rq = { key, id: requestId() };
+      this.setData({ busy: true });
+      this._send('/api/team/signal' + path, 'POST', Object.assign({ activityId, requestId: this._rq.id }, body), (r) => {
+        this.setData({ busy: false });
+        if (r.code) this._rq = null;
+        if (activityId !== this.data.activityId) return;
+        if (r.code != 200) { toast(r.msg || '没有成功，请重试'); return; }
+        this._rep = '';
+        if (path !== '/phrase') this._mate(r);
+        if (ok) toast.success(ok);
+      });
+    },
+    onMate() { this.setData({ mate: !this.data.mate, says: false }); this._rep = ''; this._sig(); },
+    onPick(e) { this._slot = e.currentTarget.dataset.slot; this._sig(); },
+    onSignal(e) { const { kind, label } = e.currentTarget.dataset; this._act('/send', { toSlot: this.data.sg.slot, kind }, '已' + label); },
+    onMute() { const g = this.data.sg; this._act('/mute', { slot: g.slot, muted: !g.muted, expectedRevision: this._mates.muteRevision }); },
+    onReport(e) { const id = e.currentTarget.dataset.id; this._rep = this._rep === id ? '' : id; this._sig(); },
+    onReason(e) { const { id, code } = e.currentTarget.dataset; this._act('/report', { signalId: id, reason: code }, '已举报'); },
+    onSays() { this.setData({ says: !this.data.says }); this._sig(); },
+    onSay(e) { this._act('/phrase', { phraseId: e.currentTarget.dataset.id }, '已发到本队群聊'); },
     _post(path, body, quiet) {
       if (this.data.busy && !quiet) return;
       if (!quiet) this.setData({ busy: true });

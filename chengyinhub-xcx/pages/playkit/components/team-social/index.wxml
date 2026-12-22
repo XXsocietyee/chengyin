@@ -1,8 +1,38 @@
 <!-- r17 L15 组队社交层。宿主 .ts-host 由游玩页给(fixed + 字面层级);这里不写 fixed,面板内容在 scroll-view -->
-<block wx:if="{{v.show}}">
+<block wx:if="{{v.show || sg.show}}">
   <view wx:if="{{v.paused && !v.isLeader}}" class="ts-mask" catchtouchmove="noop" catchtap="noop" hover-class="none" aria-role="alert">
     <view class="ts-mask__t">{{v.pauseText}}</view>
   </view>
+  <block wx:elif="{{mate}}">
+    <view class="ts-scrim" catchtouchmove="noop" bindtap="onMate" hover-class="none"></view>
+    <view class="ts-panel">
+      <view class="ts-row">
+        <view class="ts-h">队友</view>
+        <view class="ts-x" catchtap="onMate" hover-class="ts--press" hover-stay-time="80" aria-role="button" aria-label="收起"><cy-icon name="close" size="32" /></view>
+      </view>
+      <scroll-view class="ts-body" scroll-y style="height:{{bodyH}}px">
+        <view wx:if="{{sg.peers.length > 1}}" class="ts-wrap">
+          <view wx:for="{{sg.peers}}" wx:key="slot" class="ts-chip ts-peer {{item.slot === sg.slot ? 'ts-chip--hot' : ''}}" data-slot="{{item.slot}}" catchtap="onPick" aria-role="button" hover-class="ts--press" hover-stay-time="80">{{item.name}}</view>
+        </view>
+        <view class="ts-wrap ts-duo">
+          <view wx:for="{{sg.acts}}" wx:key="kind" class="ts-btn ts-half" data-kind="{{item.kind}}" data-label="{{item.label}}" catchtap="onSignal" aria-role="button" hover-class="ts--press" hover-stay-time="80">{{item.label}}</view>
+        </view>
+        <view wx:if="{{sg.phrases.length}}" class="ts-btn" catchtap="onSays" aria-role="button" hover-class="ts--press" hover-stay-time="80">发短句到本队群聊</view>
+        <block wx:if="{{says}}">
+          <view wx:for="{{sg.phrases}}" wx:key="id" class="ts-opt" data-id="{{item.id}}" catchtap="onSay" aria-role="button" aria-label="发到本队群聊：{{item.text}}" hover-class="ts--press" hover-stay-time="80">{{item.text}}</view>
+        </block>
+        <block wx:for="{{sg.log}}" wx:key="id" wx:for-item="s">
+          <view class="ts-row ts-log">
+            <view>{{s.line}}</view>
+            <view wx:if="{{s.canReport}}" class="ts-rep" data-id="{{s.id}}" catchtap="onReport" aria-role="button" aria-label="举报：{{s.line}}" hover-class="ts--press" hover-stay-time="80">举报</view>
+            <view wx:elif="{{s.reported}}" class="ts-rep">已举报</view>
+          </view>
+          <view wx:for="{{s.reasons}}" wx:key="code" class="ts-opt" data-id="{{s.id}}" data-code="{{item.code}}" catchtap="onReason" aria-role="button" hover-class="ts--press" hover-stay-time="80">{{item.label}}</view>
+        </block>
+        <view class="ts-btn ts-btn--ghost" catchtap="onMute" aria-role="button" hover-class="ts--press" hover-stay-time="80">{{sg.muteText}}</view>
+      </scroll-view>
+    </view>
+  </block>
   <block wx:elif="{{open}}">
     <view class="ts-scrim" catchtouchmove="noop" bindtap="onToggle" hover-class="none"></view>
     <view class="ts-panel">
@@ -34,6 +64,7 @@
   </block>
   <view wx:else class="ts-bar">
     <view wx:if="{{v.follow}}" class="ts-chip ts-chip--follow" bindtap="onFollow" hover-class="ts--press" hover-stay-time="80">{{v.follow.text}} · 跟上</view>
-    <view class="ts-chip {{v.vote && !v.vote.closed ? 'ts-chip--hot' : ''}}" bindtap="onToggle" hover-class="ts--press" hover-stay-time="80">队伍{{v.vote && !v.vote.closed ? ' · ' + v.vote.title : ''}}</view>
+    <view wx:if="{{sg.show}}" class="ts-chip ts-chip--follow {{sg.fresh ? 'ts-chip--hot' : ''}}" bindtap="onMate" aria-role="button" hover-class="ts--press" hover-stay-time="80">{{sg.fresh || '找队友'}}</view>
+    <view wx:if="{{v.show}}" class="ts-chip {{v.vote && !v.vote.closed ? 'ts-chip--hot' : ''}}" bindtap="onToggle" hover-class="ts--press" hover-stay-time="80">队伍{{v.vote && !v.vote.closed ? ' · ' + v.vote.title : ''}}</view>
   </view>
 </block>
