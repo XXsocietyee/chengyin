@@ -236,14 +236,36 @@ function answerPlan(gameplay) {
     const other = g.bins.find((b) => b.id !== g.answer[first]);
     return plan(Object.assign({}, { placement: Object.assign({}, g.answer) }), { placement: Object.assign({}, g.answer, { [first]: other.id }) });
   }
+  if (segment === 'qa' && g.mode === 'TYPE' && typedAnswers(g).length) return plan({ input: typedAnswers(g)[0] }, { input: '走查错答' });
+  if (segment === 'hangman' && g.answer) return plan({ input: String(g.answer) }, { input: Array.from(String(g.answer)).reverse().join('') === g.answer ? '走查错答' : Array.from(String(g.answer)).reverse().join('') });
+  if (segment === 'estimate') {
+    const far = [g.min, g.max].find((v) => Math.abs(v - g.answer) > (g.tolerance || 0));
+    return far == null ? null : plan({ guess: g.answer }, { guess: far });
+  }
+  if (segment === 'compare' && Array.isArray(g.answer)) {
+    const other = [].concat((g.left || {}).items || [], (g.right || {}).items || []).find((x) => !g.answer.includes(x.id));
+    return other ? plan({ marked: g.answer.slice() }, { marked: [other.id] }) : null;
+  }
+  if (segment === 'mixer' && Array.isArray(g.tracks)) {
+    const other = g.tracks.find((t) => t.id !== g.answer);
+    return other ? plan({ trackId: g.answer, unmuted: [g.answer] }, { trackId: other.id, unmuted: [other.id] }) : null;
+  }
   return null;
 }
+
+/** 填空题交作者写的整串答案(后端 AnswerPolicy.answerTextCandidates 认它;各个别名由后端走查判) */
+function typedAnswers(qa) { return [String(qa.answerText || '').trim()].filter(Boolean); }
 
 /** 假服务端判题(网络边界;真判题由后端走查 RoutePlaythroughHarnessTest 用生产 AdvancedActionJudgement 证明同一份答案) */
 function fakeServerJudge(node, name, payload) {
   const g = (node && node.gameplay) || {};
   const p = payload || {};
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  if (name === 'SUBMIT_QA' && g.qa && g.qa.mode === 'TYPE') return typedAnswers(g.qa).includes(p.input);
+  if (name === 'SUBMIT_HANGMAN' && g.hangman) return p.input === String(g.hangman.answer);
+  if (name === 'SUBMIT_ESTIMATE' && g.estimate) return Math.abs(p.value - g.estimate.answer) <= (g.estimate.tolerance || 0);
+  if (name === 'SUBMIT_COMPARE' && g.compare) return same((p.marked || []).slice().sort(), g.compare.answer.slice().sort());
+  if (name === 'SUBMIT_MIXER' && g.mixer) return p.trackId === g.mixer.answer && (p.unmuted || []).includes(g.mixer.answer);
   if (name === 'SUBMIT_QA' && g.qa) {
     const ok = g.qa.options.filter((x) => x.correct).map((x) => x.id).sort();
     if (p.optionIds) return same(p.optionIds.slice().sort(), ok);
@@ -376,6 +398,11 @@ async function walkRoute(config, model, routeIn, opts) {
   const firstCard = page.data.chapterCards.find((c) => c.blocks && c.blocks.some((b) => b && b.type === 'node')) || page.data.chapterCards[0];
   page.data.chapter = page._chapterFromCard(page.data.chapterCards[0] || firstCard);
   const doneIds = new Set();
+  // 玩家站在当前这一站:有真坐标的路线,开局定位闸要量到起点的距离(固定的假定位会一直「还没到起点 · 重新定位」)
+  global.wx.getLocation = (q) => {
+    const here = ordered.find((n) => !doneIds.has(n.id) && n.lat && n.lng) || { lat: 31.2, lng: 121.4 };
+    if (q && q.success) q.success({ latitude: Number(here.lat), longitude: Number(here.lng), accuracy: 10, timestamp: Date.now() });
+  };
   const out = { steps: [], violations: [], chapterEnds: 0, stationCards: 0, sheetHandoffs: 0, chapterTurns: 0, wrongRetries: 0, noWrongAnswer: 0, answerKinds: {}, flowAliases: 0 };
   const where = () => route.topicId + ' ' + route.subtitle + ' · 第 ' + ((page.data.chapterCards || []).findIndex((c) => String(c.id) === String((page.data.chapter || {}).id)) + 1) + ' 章 · 已完成 ' + doneIds.size + '/' + ordered.length + ' 站';
   reload(page, route, ordered, doneIds);
