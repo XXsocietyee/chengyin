@@ -9,6 +9,7 @@ import com.chengyinhub.business.service.impl.AdvancedActionJudgement.Input;
 import com.chengyinhub.business.service.impl.AdvancedActionJudgement.Plan;
 import com.chengyinhub.business.service.support.AdvancedGameConfigValidator;
 import com.chengyinhub.business.service.support.AnswerPolicy;
+import com.chengyinhub.business.service.support.GameplayOutcomeRules;
 import com.chengyinhub.business.service.support.RoutePlayOrder;
 import com.chengyinhub.business.service.support.TopicRouteEngine;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -17,6 +18,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 import java.nio.charset.StandardCharsets;
@@ -38,6 +40,7 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -68,6 +71,27 @@ class RoutePlaythroughHarnessTest {
     private final TopicRouteEngine engine = new TopicRouteEngine();
     private final TopicRoutePublicationCompiler compiler =
             new TopicRoutePublicationCompiler(null, null, null, null, Clock.systemUTC(), JSON, null, null);
+
+    /** 负对照:结果规则跳进分支的 nextStepId 写错 / 指向出不去的步骤 / 本站没分支,走查必须红;写对时放行并从那一步进分支 */
+    @Test
+    void outcomeJumpIntoBranchMustLandOnAFinishableStep() throws Exception {
+        String branch = "\"branch\":{\"enabled\":true,\"startStepId\":\"a\",\"steps\":["
+                + "{\"id\":\"a\",\"options\":[{\"id\":\"o1\",\"nextStepId\":\"end\"}]},"
+                + "{\"id\":\"loop\",\"options\":[{\"id\":\"o2\",\"nextStepId\":\"loop\"}]},"
+                + "{\"id\":\"end\",\"terminal\":true,\"outcomeCode\":\"E1\"}]}";
+        java.util.function.Function<String, JsonNode> cfg = (jump) -> {
+            try { return JSON.readTree("{\"qa\":{\"enabled\":true,\"mode\":\"TYPE\",\"answerText\":\"x\"}," + branch
+                    + ",\"outcomeRules\":{\"version\":1,\"pass\":{\"nextStepId\":\"" + jump + "\"},\"fail\":{\"reply\":\"再想想\"}}}"); }
+            catch (Exception e) { throw new IllegalStateException(e); }
+        };
+        assertOutcomeJumps(cfg.apply("a"), "ok");
+        assertEquals("a", entryBranch(cfg.apply("a")).path("startStepId").asText());
+        assertEquals("end", entryBranch(cfg.apply("end")).path("startStepId").asText());
+        assertThrows(AssertionError.class, () -> assertOutcomeJumps(cfg.apply("nope"), "typo"));
+        assertThrows(AssertionError.class, () -> assertOutcomeJumps(cfg.apply("loop"), "stuck"));
+        JsonNode noBranch = JSON.readTree("{\"qa\":{\"enabled\":true},\"outcomeRules\":{\"pass\":{\"nextStepId\":\"a\"}}}");
+        assertThrows(AssertionError.class, () -> assertOutcomeJumps(noBranch, "no-branch"));
+    }
 
     @TestFactory
     Stream<DynamicTest> everyRouteHasExactlyOneNextActionAndReachesAnEnding() throws Exception {
@@ -141,9 +165,11 @@ class RoutePlaythroughHarnessTest {
         List<Long> branchNodes = new ArrayList<>();
         Map<Long, List<BranchPath>> branchPaths = new LinkedHashMap<>();
         for (CmsTopicNode node : ordered) {
-            JsonNode branch = nodeById.get(node.getId()).path("gameplay").path("branch");
+            JsonNode gameplay = nodeById.get(node.getId()).path("gameplay");
+            JsonNode branch = gameplay.path("branch");
+            assertOutcomeJumps(gameplay, where + " 站 " + node.getId());
             if (enabled(branch)) {
-                List<BranchPath> paths = branchPaths(branch, where + " 站 " + node.getId());
+                List<BranchPath> paths = branchPaths(entryBranch(gameplay), where + " 站 " + node.getId());
                 assertFalse(paths.isEmpty(), where + ":站 " + node.getId() + " 的分支一条终点都走不到");
                 branchNodes.add(node.getId()); branchPaths.put(node.getId(), paths);
             }
@@ -502,6 +528,35 @@ class RoutePlaythroughHarnessTest {
         List<BranchPath> out = new ArrayList<>();
         walkBranch(branch, steps, start, new ArrayList<>(), new LinkedHashSet<>(), out, at);
         return out;
+    }
+
+    /**
+     * 结果规则跳进分支(outcomeRules.pass / fail / 选项 after 的 nextStepId,运行期 GameplayOutcomeEngine 结算后由它定分支当前步):
+     * 目标必须是本站分支里真有的一步,且从那一步还能走到某个终点 —— 例如 r17 L11 终局站先过 typein 汇总谜题、
+     * 答对后 pass.nextStepId 进原分支起点;写错一个 id 就是「答对了却进不去结局」。只读生产的 GameplayOutcomeRules.visit。
+     */
+    private void assertOutcomeJumps(JsonNode gameplay, String at) {
+        if (gameplay == null || !gameplay.isObject()) return;
+        GameplayOutcomeRules.visit(gameplay, (path, row) -> {
+            if (!row.has("nextStepId")) return;
+            String target = row.path("nextStepId").asText();
+            JsonNode branch = gameplay.path("branch");
+            assertTrue(enabled(branch), at + ":" + path + ".nextStepId=" + target + " 但本站没有开分支(死路)");
+            boolean exists = false;
+            for (JsonNode s : branch.path("steps")) exists |= target.equals(s.path("id").asText());
+            assertTrue(exists, at + ":" + path + ".nextStepId=" + target + " 不是本站分支里的步骤(死路)");
+            ObjectNode from = branch.deepCopy(); from.put("startStepId", target);
+            assertFalse(branchPaths(from, at + " · " + path).isEmpty(), at + ":" + path + " 进分支后一条终点都走不到");
+        });
+    }
+
+    /** 分支实际入口:配了 outcomeRules.pass.nextStepId 的站,答对后从那一步进分支,不是 startStepId */
+    private static JsonNode entryBranch(JsonNode gameplay) {
+        JsonNode branch = gameplay.path("branch");
+        JsonNode jump = gameplay.path("outcomeRules").path("pass").path("nextStepId");
+        if (!jump.isTextual() || jump.asText().equals(branch.path("startStepId").asText())) return branch;
+        ObjectNode from = branch.deepCopy(); from.put("startStepId", jump.asText());
+        return from;
     }
 
     private void walkBranch(JsonNode branch, Map<String, JsonNode> steps, String stepId, List<JsonNode> effects, Set<String> seen,
