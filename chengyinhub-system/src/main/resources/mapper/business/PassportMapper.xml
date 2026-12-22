@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 护照 2.0 季节印章(docs/api/passport.md,迁移 migration_20261219_passport.sql)。
+     全局未开 mapUnderscoreToCamelCase,所以每列都显式 AS 驼峰名。 -->
+<mapper namespace="com.chengyinhub.business.mapper.PassportMapper">
+
+    <sql id="setCols">
+        s.id AS id, s.set_code AS setCode, s.name AS name, s.name_en AS nameEn, s.region_code AS regionCode,
+        s.city_code AS cityCode, s.time_zone AS timeZone, s.kind AS kind, s.starts_at_utc AS startsAtUtc,
+        s.ends_at_utc AS endsAtUtc, s.status AS status, s.glyph AS glyph, s.tone AS tone, s.cover_url AS coverUrl,
+        s.sort_no AS sortNo
+    </sql>
+
+    <sql id="stationCols">
+        st.id AS id, st.set_id AS setId, st.station_code AS stationCode, st.name AS name, st.name_en AS nameEn,
+        st.place_name AS placeName, st.glyph AS glyph, st.poi_id AS poiId, st.lat AS lat, st.lng AS lng,
+        st.coord_system AS coordSystem, st.radius_m AS radiusM, st.plate_code_sha256 AS plateCodeSha256,
+        st.hidden AS hidden, st.hint AS hint, st.reveal_rule_json AS revealRuleJson, st.merchant_id AS merchantId,
+        st.merchant_tone1 AS merchantTone1, st.merchant_tone2 AS merchantTone2, st.sort_no AS sortNo
+    </sql>
+
+    <sql id="stampCols">
+        p.id AS id, p.member_id AS memberId, p.set_id AS setId, p.station_id AS stationId, p.variant AS variant,
+        p.source AS source, p.earned_at_utc AS earnedAtUtc, p.distance_m AS distanceM, p.accuracy_m AS accuracyM,
+        p.merchant_id AS merchantId, p.verifier_member_id AS verifierMemberId, p.idem_key AS idemKey
+    </sql>
+
+    <sql id="rewardCols">
+        r.id AS id, r.set_id AS setId, r.tier AS tier, r.item_kind AS itemKind, r.name AS name, r.name_en AS nameEn,
+        r.stock AS stock, r.issued AS issued, r.hold_days AS holdDays, r.pickup_merchant_ids AS pickupMerchantIds,
+        r.claim_ends_at_utc AS claimEndsAtUtc
+    </sql>
+
+    <sql id="claimCols">
+        c.id AS id, c.reward_id AS rewardId, c.set_id AS setId, c.tier AS tier, c.member_id AS memberId,
+        c.holder_member_id AS holderMemberId, c.claim_no AS claimNo, c.status AS status,
+        c.pickup_merchant_id AS pickupMerchantId, c.pickup_code AS pickupCode, c.hold_until_utc AS holdUntilUtc,
+        c.claimed_at_utc AS claimedAtUtc, c.picked_up_at_utc AS pickedUpAtUtc,
+        c.picked_up_by_member_id AS pickedUpByMemberId, c.released_at_utc AS releasedAtUtc,
+        c.gifted_from_member_id AS giftedFromMemberId, c.gifted_at_utc AS giftedAtUtc, c.idem_key AS idemKey,
+        c.version AS version
+    </sql>
+
+    <select id="selectVisibleSets" resultType="com.chengyinhub.business.domain.PassportSet">
+        SELECT <include refid="setCols"/>
+        FROM passport_set s
+        WHERE (s.status = 'LIVE'
+               OR (s.status = 'ARCHIVED'
+                   AND EXISTS (SELECT 1 FROM passport_stamp mine WHERE mine.set_id = s.id AND mine.member_id = #{memberId})))
+        <if test="cityCode != null and cityCode != ''"> AND s.city_code = #{cityCode}</if>
+        ORDER BY s.sort_no, s.id
+    </select>
+
+    <select id="selectSetById" resultType="com.chengyinhub.business.domain.PassportSet">
+        SELECT <include refid="setCols"/> FROM passport_set s WHERE s.id = #{id}
+    </select>
+
+    <select id="selectStationsBySet" resultType="com.chengyinhub.business.domain.PassportSetStation">
+        SELECT <include refid="stationCols"/> FROM passport_set_station st
+        WHERE st.set_id = #{setId} ORDER BY st.sort_no, st.id
+    </select>
+
+    <select id="selectStationById" resultType="com.chengyinhub.business.domain.PassportSetStation">
+        SELECT <include refid="stationCols"/> FROM passport_set_station st WHERE st.id = #{id}
+    </select>
+
+    <select id="countStationsBySets" resultType="java.util.LinkedHashMap">
+        SELECT st.set_id AS setId, SUM(st.hidden = 0) AS total, SUM(st.hidden = 1) AS hiddenTotal
+        FROM passport_set_station st
+        WHERE st.set_id IN <foreach collection="setIds" item="i" open="(" separator="," close=")">#{i}</foreach>
+        GROUP BY st.set_id
+    </select>
+
+    <select id="countMemberBaseBySets" resultType="java.util.LinkedHashMap">
+        SELECT p.set_id AS setId, SUM(st.hidden = 0) AS got, SUM(st.hidden = 1) AS hiddenGot
+        FROM passport_stamp p JOIN passport_set_station st ON st.id = p.station_id AND st.set_id = p.set_id
+        WHERE p.member_id = #{memberId} AND p.variant = 'BASE'
+          AND p.set_id IN <foreach collection="setIds" item="i" open="(" separator="," close=")">#{i}</foreach>
+        GROUP BY p.set_id
+    </select>
+
+    <select id="countCollectorsBySet" resultType="java.util.LinkedHashMap">
+        SELECT p.station_id AS stationId, COUNT(*) AS n
+        FROM passport_stamp p
+        WHERE p.set_id = #{setId} AND p.variant = 'BASE'
+        GROUP BY p.station_id
+    </select>
+
+    <select id="selectMemberStampsInSet" resultType="com.chengyinhub.business.domain.PassportStamp">
+        SELECT <include refid="stampCols"/> FROM passport_stamp p
+        WHERE p.member_id = #{memberId} AND p.set_id = #{setId}
+        ORDER BY p.id
+    </select>
+
+    <select id="selectStamp" resultType="com.chengyinhub.business.domain.PassportStamp">
+        SELECT <include refid="stampCols"/> FROM passport_stamp p
+        WHERE p.member_id = #{memberId} AND p.station_id = #{stationId} AND p.variant = #{variant}
+    </select>
+
+    <select id="selectStampByIdem" resultType="com.chengyinhub.business.domain.PassportStamp">
+        SELECT <include refid="stampCols"/> FROM passport_stamp p
+        WHERE p.member_id = #{memberId} AND p.idem_key = #{idemKey}
+    </select>
+
+    <insert id="insertStamp" parameterType="com.chengyinhub.business.domain.PassportStamp"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO passport_stamp (member_id, set_id, station_id, variant, source, earned_at_utc, distance_m,
+                                    accuracy_m, merchant_id, verifier_member_id, idem_key)
+        VALUES (#{memberId}, #{setId}, #{stationId}, #{variant}, #{source}, #{earnedAtUtc}, #{distanceM},
+                #{accuracyM}, #{merchantId}, #{verifierMemberId}, #{idemKey})
+    </insert>
+
+    <insert id="insertBadgeIgnore">
+        INSERT IGNORE INTO member_badge (member_id, badge_code, unlock_time, source_type, source_id, create_time)
+        VALUES (#{memberId}, #{badgeCode}, #{unlockTime}, 'PASSPORT_SET', #{sourceId}, #{unlockTime})
+    </insert>
+
+    <select id="selectMerchantsByIds" resultType="java.util.LinkedHashMap">
+        SELECT m.id AS merchantId, m.name AS name, m.address AS address, m.business_time AS businessTime
+        FROM mms_merchant m
+        WHERE m.id IN <foreach collection="ids" item="i" open="(" separator="," close=")">#{i}</foreach>
+          AND m.status = 1 AND (m.del_flag IS NULL OR m.del_flag = 0)
+        ORDER BY m.id
+    </select>
+
+    <select id="selectRewardsBySet" resultType="com.chengyinhub.business.domain.PassportSetReward">
+        SELECT <include refid="rewardCols"/>,
+               (SELECT COUNT(*) FROM passport_reward_claim c WHERE c.reward_id = r.id AND c.active_no IS NOT NULL) AS activeCount
+        FROM passport_set_reward r WHERE r.set_id = #{setId}
+        ORDER BY FIELD(r.tier, 'WHITE', 'GOLD'), r.id
+    </select>
+
+    <select id="lockRewardsBySet" resultType="com.chengyinhub.business.domain.PassportSetReward">
+        SELECT <include refid="rewardCols"/> FROM passport_set_reward r WHERE r.set_id = #{setId}
+        ORDER BY r.id FOR UPDATE
+    </select>
+
+    <update id="bumpIssued">
+        UPDATE passport_set_reward SET issued = LAST_INSERT_ID(issued + 1)
+        WHERE id = #{rewardId} AND issued &lt; stock
+    </update>
+
+    <select id="selectLastInsertId" resultType="java.lang.Integer">
+        SELECT LAST_INSERT_ID()
+    </select>
+
+    <select id="selectRecyclableNo" resultType="java.lang.Integer">
+        SELECT MIN(c.claim_no) FROM passport_reward_claim c
+        WHERE c.reward_id = #{rewardId} AND c.active_no IS NULL
+          AND NOT EXISTS (SELECT 1 FROM passport_reward_claim live
+                          WHERE live.reward_id = c.reward_id AND live.active_no = c.claim_no)
+    </select>
+
+    <select id="selectClaimBySetMember" resultType="com.chengyinhub.business.domain.PassportRewardClaim">
+        SELECT <include refid="claimCols"/> FROM passport_reward_claim c
+        WHERE c.set_id = #{setId} AND c.member_id = #{memberId}
+    </select>
+
+    <select id="selectClaimById" resultType="com.chengyinhub.business.domain.PassportRewardClaim">
+        SELECT <include refid="claimCols"/> FROM passport_reward_claim c WHERE c.id = #{id}
+    </select>
+
+    <select id="selectClaimByIdForUpdate" resultType="com.chengyinhub.business.domain.PassportRewardClaim">
+        SELECT <include refid="claimCols"/> FROM passport_reward_claim c WHERE c.id = #{id} FOR UPDATE
+    </select>
+
+    <select id="selectLiveClaimByPickupCode" resultType="com.chengyinhub.business.domain.PassportRewardClaim">
+        SELECT <include refid="claimCols"/> FROM passport_reward_claim c WHERE c.active_pickup_code = #{code}
+    </select>
+
+    <select id="selectClaimsByHolder" resultType="com.chengyinhub.business.domain.PassportRewardClaim">
+        SELECT <include refid="claimCols"/> FROM passport_reward_claim c
+        WHERE c.holder_member_id = #{memberId}
+        ORDER BY c.id DESC
+    </select>
+
+    <insert id="insertClaim" parameterType="com.chengyinhub.business.domain.PassportRewardClaim"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO passport_reward_claim (reward_id, set_id, tier, member_id, holder_member_id, claim_no, status,
+                                           pickup_merchant_id, pickup_code, hold_until_utc, claimed_at_utc, idem_key)
+        VALUES (#{rewardId}, #{setId}, #{tier}, #{memberId}, #{holderMemberId}, #{claimNo}, 'HELD',
+                #{pickupMerchantId}, #{pickupCode}, #{holdUntilUtc}, #{claimedAtUtc}, #{idemKey})
+    </insert>
+
+    <update id="updateClaimShop">
+        UPDATE passport_reward_claim SET pickup_merchant_id = #{merchantId}, version = version + 1
+        WHERE id = #{id} AND holder_member_id = #{holderMemberId} AND status = 'HELD'
+    </update>
+
+    <update id="forfeitClaim">
+        UPDATE passport_reward_claim SET status = 'FORFEITED', released_at_utc = #{now}, version = version + 1
+        WHERE id = #{id} AND holder_member_id = #{holderMemberId} AND status = 'HELD'
+    </update>
+
+    <update id="giftClaim">
+        UPDATE passport_reward_claim
+        SET holder_member_id = #{toMemberId}, gifted_from_member_id = #{fromMemberId}, gifted_at_utc = #{now},
+            pickup_code = #{pickupCode}, version = version + 1
+        WHERE id = #{id} AND member_id = #{fromMemberId} AND holder_member_id = #{fromMemberId}
+          AND gifted_from_member_id IS NULL AND status = 'HELD'
+    </update>
+
+    <update id="pickupClaim">
+        UPDATE passport_reward_claim
+        SET status = 'PICKED_UP', picked_up_at_utc = #{now}, picked_up_by_member_id = #{verifierMemberId},
+            version = version + 1
+        WHERE id = #{id} AND status = 'HELD' AND pickup_merchant_id = #{merchantId} AND hold_until_utc > #{now}
+    </update>
+
+    <update id="expireDueClaims">
+        UPDATE passport_reward_claim SET status = 'EXPIRED', released_at_utc = #{now}, version = version + 1
+        WHERE status = 'HELD' AND hold_until_utc &lt;= #{now}
+        ORDER BY id
+        LIMIT #{limit}
+    </update>
+
+    <select id="countMutualFollow" resultType="int">
+        SELECT COUNT(*) FROM ums_member_follow f1
+        WHERE f1.member_id = #{a} AND f1.follow_member_id = #{b}
+          AND EXISTS (SELECT 1 FROM ums_member_follow f2 WHERE f2.member_id = #{b} AND f2.follow_member_id = #{a})
+    </select>
+</mapper>
