@@ -133,6 +133,9 @@ jobs:
               - 'ci/o14_backfill_rollback.py'
               - 'ci/test_o14_backfill_rollback.py'
               - 'ci/test_o14_backfill_rollback_mysql_integration.py'
+              - 'ci/test_daily_question_pool_draft.py'
+              - 'ci/test_daily_question_pool_draft_mysql_integration.py'
+              - 'sql/draft_20261222_daily_question_pool_sample.sql'
               - 'ci/test_wechat_registration_ci_contract.py'
               - 'ci/upgrade-startup-smoke.sh'
               - 'ci/upgrade-startup/**'
@@ -637,6 +640,7 @@ jobs:
         run: |
           python3 -m unittest ci.test_o14_backfill_rollback -v
           python3 -m unittest ci.test_o14_backfill_rollback_mysql_integration -v
+          python3 -m unittest ci.test_daily_question_pool_draft ci.test_daily_question_pool_draft_mysql_integration -v
         env:
           CHENGYIN_MYSQL_IT: '1'
           CHENGYIN_MYSQL_IT_HOST: 127.0.0.1
