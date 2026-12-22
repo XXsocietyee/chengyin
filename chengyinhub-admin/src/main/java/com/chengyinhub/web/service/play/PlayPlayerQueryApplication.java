@@ -53,6 +53,9 @@ public class PlayPlayerQueryApplication {
     private com.chengyinhub.business.mapper.MemberCollectibleMapper memberCollectibleMapper;
     @Autowired
     private PlayCompletionFacts playCompletionFacts;
+    /** L13 反应式台词:主题配了 NAV_PROGRESS×companion 规则时先问它,没命中再走下面的 npc_line_cache 旧逻辑。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.IReactiveLineService reactiveLineService;
 
     /**
      * S3 自由定向途中台词(v1 纯模板,零 LLM):按玩家进度(doneCount/total,与 /nodes 同源)挑位置槽
@@ -100,11 +103,35 @@ public class PlayPlayerQueryApplication {
             progActId = 0L;
         }
 
-        String slot = reactSlot != null ? reactSlot : exploreSlot(memberId, tId, progActId, selfPlay);
+        int[] progress = reactSlot != null ? null : exploreProgress(memberId, tId, progActId, selfPlay);
+        String slot = reactSlot != null ? reactSlot : PlayNarrativeSupport.pickExploreSlot(progress[0], progress[1]);
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("slot", slot);
         data.put("line", reactSlot != null ? "" : defaultCompanionLine(slot));
         if (nodeId != null && nodeId > 0) data.put("nodeId", nodeId);
+
+        // r17-L13 #17(D6=B)反应式台词:途中进度档(无 event)先查主题 reactive{} 规则,命中就用它;未命中 / 不可用照旧走 Cast → npc_line_cache
+        if (progress != null && reactiveLineService != null) {
+            int done = progress[0], total = progress[1];
+            try {
+                Map<String, Object> reactive = reactiveLineService.query(
+                        com.chengyinhub.business.service.support.reactive.ReactiveLineRequest.of(memberId, progActId, tId,
+                                        com.chengyinhub.business.service.support.reactive.ReactiveVocabulary.NAV_PROGRESS,
+                                        com.chengyinhub.business.service.support.reactive.ReactiveVocabulary.CH_COMPANION)
+                                .event("doneCount", done).event("totalCount", total)
+                                .event("progressPct", total > 0 ? done * 100 / total : 0));
+                if (reactive != null && reactive.get("text") != null) {
+                    // line = 气泡一行(「说话人：台词」),小程序气泡原样显示,不需要新客户端代码;
+                    // iOS 读 reactiveLine(带 speaker / lineId)自己排版,两端显示同一句话。
+                    Object speaker = reactive.get("speaker");
+                    data.put("line", speaker == null ? reactive.get("text") : speaker + "：" + reactive.get("text"));
+                    data.put("reactiveLine", reactive);
+                    return AjaxResult.success(data);
+                }
+            } catch (RuntimeException reactiveUnavailable) {
+                logger.debug("companion reactive line unavailable: {}", reactiveUnavailable.getMessage());
+            }
+        }
 
         // Cast 唯一真源:主题有人物表且 lines 里写了这一档
         try {
@@ -122,7 +149,8 @@ public class PlayPlayerQueryApplication {
     }
 
     /** 原途中进度三档:按 status==1 正式完成数 / 节点总数挑 explore_first / middle / last */
-    private String exploreSlot(Long memberId, Long tId, Long progActId, boolean selfPlay)
+    /** 原途中进度三档的输入 {done, total}:status==1 正式完成数 / 节点总数(与 /nodes 同源) */
+    private int[] exploreProgress(Long memberId, Long tId, Long progActId, boolean selfPlay)
     {
         // 进度(与 /nodes 里 doneCount/total 同源)
         CmsTopicNode nodeProbe = new CmsTopicNode();
@@ -143,7 +171,7 @@ public class PlayPlayerQueryApplication {
             if (doneRow.getStatus() != null && doneRow.getStatus() == 1) done++;
         }
 
-        return PlayNarrativeSupport.pickExploreSlot(done, total);
+        return new int[] { done, total };
     }
 
     /** npc_line_cache 回落(原逻辑):活动剧本角色 → 全局 NPC;查不到保留 data 里的文案 */

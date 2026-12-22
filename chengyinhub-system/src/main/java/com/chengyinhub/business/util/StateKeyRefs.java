@@ -352,7 +352,51 @@ public final class StateKeyRefs {
                 for (JsonNode item : optionalClues) add(keys, text(item));
             }
         }
+        collectReactive(root.path("reactive").path("rules"), keys);
         return keys;
+    }
+
+    /**
+     * L13 反应式台词:规则条件 / 效果里作者自己的状态键(clue./relation./counter./tag./thought.)要同样过注册闸。
+     * FactQuery 现算的 trust./event./member./world./memory. 与 sys.* 不是作者键,不进注册表。
+     */
+    private static void collectReactive(JsonNode rules, Set<String> keys) {
+        if (rules == null || !rules.isArray()) {
+            return;
+        }
+        for (JsonNode rule : rules) {
+            if (rule == null || !rule.isObject()) continue;
+            collectReactiveCriteria(rule.get("criteria"), keys);
+            JsonNode effects = rule.get("effects");
+            if (effects != null && effects.isArray()) {
+                for (JsonNode effect : effects) {
+                    if (effect == null) continue;
+                    String ref = "ADD_TAG".equals(effect.path("op").asText("")) ? text(effect.get("value")) : text(effect.get("var"));
+                    if (isAuthorStateKey(ref)) add(keys, ref);
+                }
+            }
+        }
+    }
+
+    private static void collectReactiveCriteria(JsonNode node, Set<String> keys) {
+        if (node == null) return;
+        if (node.isArray()) {
+            for (JsonNode item : node) collectReactiveCriteria(item, keys);
+            return;
+        }
+        if (!node.isObject()) return;
+        String op = node.path("op").asText("");
+        if (StoryVocabulary.AND.equals(op) || StoryVocabulary.OR.equals(op)) { collectReactiveCriteria(node.get("conditions"), keys); return; }
+        if (StoryVocabulary.NOT.equals(op)) { collectReactiveCriteria(node.get("condition"), keys); return; }
+        String ref = "HAS_TAG".equals(op) ? text(node.get("value")) : text(node.get("var"));
+        if (isAuthorStateKey(ref)) add(keys, ref);
+    }
+
+    private static boolean isAuthorStateKey(String ref) {
+        if (ref == null) return false;
+        String key = ref.trim();
+        return key.startsWith("clue.") || key.startsWith("relation.") || key.startsWith("counter.")
+                || key.startsWith("tag.") || key.startsWith("thought.");
     }
 
     /**

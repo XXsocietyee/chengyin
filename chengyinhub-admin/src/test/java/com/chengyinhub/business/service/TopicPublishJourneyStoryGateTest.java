@@ -199,6 +199,29 @@ class TopicPublishJourneyStoryGateTest {
         verify(keyMapper, never()).selectByTopicId(anyLong());
     }
 
+    /** L13:反应式台词缺兜底 → 发布门拦下并点名;补上兜底就能发。 */
+    @Test
+    void reactiveRulesWithoutFallbackBlockPublish() {
+        story("{\"schemaVersion\":1,\"reactive\":{\"version\":1,\"rules\":[{\"id\":\"late\",\"concept\":\"RUN_END\","
+                + "\"channel\":\"finale\",\"criteria\":[{\"op\":\"GTE\",\"var\":\"world.hour\",\"value\":22}],"
+                + "\"lines\":[{\"id\":\"a\",\"text\":\"夜猫子\"}]}]}}");
+        com.chengyinhub.business.service.support.TopicPublicationTestFixtures.wire(service);
+        ServiceException error = assertThrows(ServiceException.class, () -> com.chengyinhub.business.service.support.TopicGraphTestWiring.shared(service).publishDraft(TOPIC_ID));
+        assertTrue(error.getMessage().contains("兜底"), error.getMessage());
+        verify(topicMapper, never()).publishRouteSnapshot(anyLong(), any(), any());
+    }
+
+    @Test
+    void reactiveRulesWithFallbackPublish() {
+        story("{\"schemaVersion\":1,\"reactive\":{\"version\":1,\"rules\":[{\"id\":\"late\",\"concept\":\"RUN_END\","
+                + "\"channel\":\"finale\",\"criteria\":[{\"op\":\"GTE\",\"var\":\"world.hour\",\"value\":22}],"
+                + "\"lines\":[{\"id\":\"a\",\"text\":\"夜猫子\"}]},{\"id\":\"end\",\"concept\":\"RUN_END\","
+                + "\"channel\":\"finale\",\"lines\":[{\"id\":\"a\",\"text\":\"明天见\"}]}]}}");
+        com.chengyinhub.business.service.support.TopicPublicationTestFixtures.wire(service);
+        assertTrue(com.chengyinhub.business.service.support.TopicGraphTestWiring.shared(service).publishDraft(TOPIC_ID));
+        verify(topicMapper).publishRouteSnapshot(anyLong(), any(), any());
+    }
+
     @Test
     void storyChapterMustExistInTopicAtPublishTime() {
         story("{\"schemaVersion\":1,\"stages\":[{\"chapterId\":99,\"end\":{}}]}");

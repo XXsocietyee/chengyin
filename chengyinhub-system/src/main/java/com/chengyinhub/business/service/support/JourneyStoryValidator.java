@@ -169,10 +169,11 @@ public class JourneyStoryValidator {
         validateStages(parsed.get("stages"), ctx);
         validateEnding(parsed.get("ending"), ctx, enforceEndingLimit);
         // r17-L10:沿途语音(#11,编辑器「沿途语音」写这里)与角色台词表(#15,companionLine 读这里)。
-        // 只在保存 / 发布侧校验:运行时读冻结快照(enforceEndingLimit=false)不因老数据拒绝开局。
+        // L13 反应式台词(#17,D6=B):可选段。都只在保存 / 发布侧校验:运行时读冻结快照(enforceEndingLimit=false)不因老数据拒绝开局。
         if (enforceEndingLimit) {
             CorridorBeatRules.validateBeats(parsed.get("corridorBeats"));
             CorridorBeatRules.validateLines(parsed.get("lines"));
+            com.chengyinhub.business.service.support.reactive.ReactiveRulesValidator.validate(parsed.get("reactive"), ctx.nodeIds);
         }
         return trimmed;
     }

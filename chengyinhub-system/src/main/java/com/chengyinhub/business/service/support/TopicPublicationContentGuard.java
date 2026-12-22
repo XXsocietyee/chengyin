@@ -1264,6 +1264,8 @@ public class TopicPublicationContentGuard {
             nodeIds.add(node.getId());
             if (node.getTemplateId() != null && node.getTemplateId() > 0L) templateIds.add(node.getTemplateId());
         }
+        Map<Long, Set<String>> answersByTemplate = new LinkedHashMap<Long, Set<String>>();
+        Map<Long, Set<String>> answersByNode = new LinkedHashMap<Long, Set<String>>();
         Set<Long> branchNodeRefs = branchNodeIds;
         Set<Long> outcomeNodeIds = new LinkedHashSet<Long>();
         Set<Long> outcomeNodeRefs = outcomeNodeIds;
@@ -1288,17 +1290,32 @@ public class TopicPublicationContentGuard {
                 if (template != null && template.getId() != null) {
                     branchByTemplate.put(template.getId(), blockIsBranch(template.getAdvancedConfigJson()));
                     outcomeByTemplate.put(template.getId(), blockWritesOutcome(template.getAdvancedConfigJson()));
+                    answersByTemplate.put(template.getId(), blockAnswers(template.getAdvancedConfigJson()));
                 }
             }
             for (CmsTopicNode node : nodes) {
                 if (node == null || node.getId() == null) continue;
                 if (Boolean.TRUE.equals(branchByTemplate.get(node.getTemplateId()))) branchNodeIds.add(node.getId());
                 if (Boolean.TRUE.equals(outcomeByTemplate.get(node.getTemplateId()))) outcomeNodeIds.add(node.getId());
+                Set<String> answers = answersByTemplate.get(node.getTemplateId());
+                if (answers != null && !answers.isEmpty()) answersByNode.put(node.getId(), answers);
             }
         }
         try {
             journeyStoryValidator.validate(raw, com.chengyinhub.business.service.support.JourneyStoryValidator.Context.of(
                     chapterIds, journeyStoryAvailableNpcIds(topic.getId(), current), nodeIds, branchNodeRefs, outcomeNodeRefs));
+            // L13 发布门 lint:兜底 / 被遮蔽 / 答案泄露 / 未知事实(与作者端台词表同一套,见 ReactiveLint)。
+            List<com.chengyinhub.business.service.support.reactive.ReactiveLint.Issue> reactiveErrors =
+                    com.chengyinhub.business.service.support.reactive.ReactiveLint.errors(
+                            com.chengyinhub.business.service.support.reactive.ReactiveLint.lint(ROUTE_JSON.readTree(raw), answersByNode));
+            if (!reactiveErrors.isEmpty()) {
+                throw new IllegalArgumentException("反应式台词未通过检查:" + reactiveErrors.get(0).getMessage()
+                        + (reactiveErrors.get(0).getRuleId() == null ? "" : " [rule=" + reactiveErrors.get(0).getRuleId() + "]")
+                        + (reactiveErrors.size() > 1 ? " 等 " + reactiveErrors.size() + " 处" : ""));
+            }
+        } catch (com.fasterxml.jackson.core.JsonProcessingException unreadable) {
+            throw contentFailure(PublicationProblem.CODE_JOURNEY_STORY_INVALID, fieldPath,
+                    new ServiceException("主题的剧情配置不是合法 JSON" + publicationLocation(topic, fieldPath)));
         } catch (RuntimeException e) {
             ServiceException invalid = new ServiceException("主题的剧情配置引用无效，主题发布失败：" + e.getMessage()
                     + publicationLocation(topic, fieldPath));
@@ -1306,6 +1323,16 @@ public class TopicPublicationContentGuard {
             throw contentFailure(fieldPath.startsWith("themeRuntimeConfigJson")
                     ? PublicationProblem.CODE_THEME_RUNTIME_REF_INVALID : PublicationProblem.CODE_JOURNEY_STORY_INVALID,
                     fieldPath, invalid);
+        }
+    }
+
+    /** L13:块配置里的答案原文,只给反应式台词的答案泄露 lint 用。 */
+    private static Set<String> blockAnswers(String advancedConfigJson) {
+        if (StringUtils.isEmpty(advancedConfigJson)) return Collections.emptySet();
+        try {
+            return com.chengyinhub.business.service.support.reactive.ReactiveLint.answersOf(ROUTE_JSON.readTree(advancedConfigJson));
+        } catch (Exception unusableBlockConfig) {
+            return Collections.emptySet();
         }
     }
 
