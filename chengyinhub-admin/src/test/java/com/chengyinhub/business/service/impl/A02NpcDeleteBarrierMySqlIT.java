@@ -91,6 +91,7 @@ class A02NpcDeleteBarrierMySqlIT
         // Reuse complete repository DDL; do not truncate SQL at semicolons inside quoted COMMENTs.
         sql(table(schema, "ums_member"));
         sql(table(schema, "npc_chat_log"));
+        sql(table(schema, "ai_generation_log"));
         Path migration = Paths.get("chengyinhub-admin/sql/migration_npc_chat_request_20260722.sql");
         if (!Files.exists(migration)) migration = Paths.get("sql/migration_npc_chat_request_20260722.sql");
         String requestSchema = new String(Files.readAllBytes(migration), StandardCharsets.UTF_8);
@@ -116,7 +117,9 @@ class A02NpcDeleteBarrierMySqlIT
         Configuration cfg = new Configuration();
         cfg.setEnvironment(new Environment("a02-delete", new SpringManagedTransactionFactory(), source));
         cfg.addInterceptor(new FinishPause(afterFinish));
-        for (String path : Arrays.asList("mapper/business/NpcChatRequestMapper.xml", "mapper/business/NpcChatLogMapper.xml", "mapper/business/NpcAsrIntentMapper.xml")) {
+        cfg.getTypeAliasRegistry().registerAlias(AiGenerationLog.class); // AiGenerationLogMapper.xml uses the short alias
+        for (String path : Arrays.asList("mapper/business/NpcChatRequestMapper.xml", "mapper/business/NpcChatLogMapper.xml", "mapper/business/NpcAsrIntentMapper.xml",
+                "mapper/business/AiGenerationLogMapper.xml")) {
             try (InputStream xml = Resources.getResourceAsStream(path)) {
                 new XMLMapperBuilder(xml, cfg, path, cfg.getSqlFragments()).parse();
             }
@@ -127,6 +130,7 @@ class A02NpcDeleteBarrierMySqlIT
         transactions = new DataSourceTransactionManager(source);
         writes = new NpcChatWriteService(requests, logs, transactions);
         ReflectionTestUtils.setField(writes,"asrIntents",template.getMapper(com.chengyinhub.business.mapper.NpcAsrIntentMapper.class));
+        ReflectionTestUtils.setField(writes,"aiLogs",template.getMapper(AiGenerationLogMapper.class));
         sql("insert into ums_member(id) values (1001),(1002)");
     }
 
@@ -151,6 +155,7 @@ class A02NpcDeleteBarrierMySqlIT
         sql("delete from npc_chat_log");
         sql("delete from npc_chat_request");
         sql("delete from npc_asr_intent");
+        sql("delete from ai_generation_log");
         heartbeat = Executors.newSingleThreadScheduledExecutor();
         workers = Executors.newFixedThreadPool(3);
     }
@@ -350,5 +355,77 @@ class A02NpcDeleteBarrierMySqlIT
         deletion.get(8, TimeUnit.SECONDS);
         assertEquals(fresh.getLeaseToken(), admission.get(8, TimeUnit.SECONDS).getLeaseToken());
         assertEquals(1, count("select count(*) from npc_chat_request where user_id=1001"));
+    }
+
+    /** Same columns the gateway's saveLog writes; text is the 500-character excerpt in production. */
+    private void aiLog(Long user, String bizType, int safetyFlag) throws Exception {
+        sql("insert into ai_generation_log(member_id, role, biz_type, provider, input_brief, output_brief, safety_flag,"
+                + " latency_ms, token_est, token_in, token_out, trace_id, del_flag, create_time) values (" + user
+                + ", 'player', '" + bizType + "', 'fixture', 'private question', 'private answer', " + safetyFlag
+                + ", 5, 30, 10, 20, 'trace-" + bizType + "-" + safetyFlag + "', 0, now())");
+    }
+    private String aiLogs(Long user) throws Exception {
+        StringBuilder rows = new StringBuilder();
+        try (Connection c = source.getConnection(); PreparedStatement s = c.prepareStatement(
+                "select biz_type, safety_flag, input_brief, output_brief, provider, token_in, token_out, trace_id, create_time"
+                        + " from ai_generation_log where member_id=? order by id")) {
+            s.setLong(1, user);
+            try (ResultSet r = s.executeQuery()) {
+                while (r.next()) {
+                    for (int i = 1; i <= 9; i++) rows.append(r.getString(i)).append(i == 9 ? "\n" : "|");
+                }
+            }
+        }
+        return rows.toString();
+    }
+
+    @Test void deleteClearsOwnChatExcerptsOnlyAndKeepsTheTechnicalRecord() throws Exception {
+        NpcChatRequest r = pending(USER, 99); writes.admit(r, "timeout"); writes.finish(success(r), entry(r));
+        for (String chat : com.chengyinhub.business.service.ai.AiSceneRouter.CHAT_BIZ_TYPES) aiLog(USER, chat, 0);
+        aiLog(USER, "npc_chat", 1); aiLog(USER, "npc_chat", 2); aiLog(USER, "theme_draft", 0);
+        aiLog(OTHER, "npc_chat", 0);
+        String other = aiLogs(OTHER);
+
+        assertEquals(1, writes.deleteForUser(USER), "count stays chat log rows only");
+
+        assertEquals(0, count("select count(*) from ai_generation_log where member_id=1001 and safety_flag=0"
+                + " and biz_type<>'theme_draft' and (input_brief is not null or output_brief is not null)"));
+        assertEquals(7, count("select count(*) from ai_generation_log where member_id=1001"), "rows stay until 180-day expiry");
+        assertEquals(4, count("select count(*) from ai_generation_log where member_id=1001 and input_brief is null"
+                + " and output_brief is null and provider='fixture' and token_in=10 and token_out=20"
+                + " and trace_id like 'trace-%' and create_time is not null"));
+        assertEquals(2, count("select count(*) from ai_generation_log where member_id=1001 and safety_flag<>0"
+                + " and input_brief='private question' and output_brief='private answer'"), "blocked rows keep text");
+        assertEquals(1, count("select count(*) from ai_generation_log where member_id=1001 and biz_type='theme_draft'"
+                + " and input_brief='private question'"), "non-chat AI use is not part of 'delete my chats'");
+        assertEquals(other, aiLogs(OTHER));
+
+        String once = aiLogs(USER);
+        assertEquals(0, writes.deleteForUser(USER));
+        assertEquals(once, aiLogs(USER));
+        assertEquals(other, aiLogs(OTHER));
+    }
+
+    @Test void excerptWrittenByGatewayAfterDeletionIsClearedWhenTheRevokedChatFinishes() throws Exception {
+        CountDownLatch started = new CountDownLatch(1), release = new CountDownLatch(1);
+        AiGatewayService gateway = mock(AiGatewayService.class);
+        when(gateway.generate(anyLong(), anyString(), anyString(), anyString(), anyString())).thenAnswer(inv -> {
+            started.countDown(); await(release);
+            // AiGatewayServiceImpl.saveLog: autocommit insert after the provider call, outside the user lock.
+            aiLog(USER, inv.getArgument(2), 0);
+            return new AiGatewayResult("fixture", "private answer", "fixture", 0);
+        });
+        aiLog(OTHER, "npc_chat", 0);
+        String other = aiLogs(OTHER);
+        NpcChatService service = service(gateway);
+        Future<NpcChatResp> call = workers.submit(() -> service.chat(query(UUID.randomUUID().toString()), USER));
+        await(started);
+        try { writes.deleteForUser(USER); }
+        finally { release.countDown(); }
+        assertEquals("REQUEST_OUTCOME_UNKNOWN", call.get(8, TimeUnit.SECONDS).getErrorCode());
+        assertEquals(1, count("select count(*) from ai_generation_log where member_id=1001"));
+        assertEquals(0, count("select count(*) from ai_generation_log where member_id=1001"
+                + " and (input_brief is not null or output_brief is not null)"), "late excerpt must not survive deletion");
+        assertEquals(other, aiLogs(OTHER));
     }
 }
