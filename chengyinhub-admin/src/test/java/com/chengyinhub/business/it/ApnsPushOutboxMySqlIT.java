@@ -257,7 +257,8 @@ class ApnsPushOutboxMySqlIT
                         mine.addAll(new TransactionTemplate(tm).execute(s -> {
                             List<Long> ids = outbox.selectClaimable(5);
                             if (ids.isEmpty()) return List.<Long>of();
-                            assertEquals(ids.size(), outbox.claim(ids, token + "-" + UUID.randomUUID(), 120));
+                            // 与生产同形:一次性 UUID(36 字符,claim_token CHAR(36))。
+                            assertEquals(ids.size(), outbox.claim(ids, UUID.randomUUID().toString(), 120));
                             return ids;
                         }));
                     }
