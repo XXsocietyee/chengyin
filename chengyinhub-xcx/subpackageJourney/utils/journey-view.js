@@ -104,6 +104,10 @@ function reportView(data) {
     const revealed = list(data.nodes).filter(record).filter(node => node.completionMode === 'REVEALED').length;
     view.result += (skipped ? ' · ' + skipped + ' 站跳过' : '') + (revealed ? ' · ' + revealed + ' 站看过答案' : '');
   }
+  // r17-L18(cloud-2 IMPROVE-6):零提示通关 —— 正式通关、至少 3 个计分站、每个计分站都是 100 分、没有一站跳过或看过答案。
+  // 分数上限只随提示降(100→70→40),所以「全站 100」= 一次提示都没要;只读服务端战报,不发奖、不落库
+  const scoredNodes = list(data.nodes).filter(record).filter(node => node.scored === true && isNum(node.score));
+  view.flawless = view.win && view.assistedCount === 0 && scoredNodes.length >= 3 && scoredNodes.every(node => node.score >= 100);
   // CG-ALL-11:桌面完成 / 替代站开局的局,结算总览标出来;正常开局(null)不出
   view.startModeText = RUN_START_MODE_LABEL[data.runStartMode] || '';
   view.photoUrls = view.nodes.map(node => node.photoUrl).filter(Boolean);
