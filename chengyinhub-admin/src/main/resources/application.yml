@@ -306,7 +306,7 @@ compliance:
     community_content_rules: v2.0
     refund_rules: v2.1
     merchant_host_rules: v2.1
-    account_cancellation_notice: v2.1
+    account_cancellation_notice: v2.2
     activity_host_data_sharing: v2.1   # 报名向主办方提供信息的单独同意
     merchant_onsite_data_sharing: v1.0 # 探店日按单店授权姓名/手机号
     bank_account_collection: v1.0      # 提现向城瘾提供持卡人姓名/银行账号/预留手机号
