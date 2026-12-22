@@ -70,7 +70,7 @@ class AccountLinkMySqlIT {
             "ums_member_balance_detail", "ums_member_withdrawal", "member_cash_withdraw", "club", "club_member",
             "ums_creative_square", "ums_comment", "club_post_comment", "roam_session", "roam_stamp",
             "player_node_progress", "play_attempt_log", "mms_merchant", "member_capability", "consent_record",
-            "tms_browse_record", "im_message");
+            "tms_browse_record", "im_message", "audit_task", "coop_order", "product_role", "redemption");
 
     private static DriverManagerDataSource fixtures;
     private static DruidDataSource pool;
@@ -95,7 +95,8 @@ class AccountLinkMySqlIT {
                 statement.execute(createTable(base, table));
             }
             for (String source : List.of("community_post:community_post", "community_post:community_post_comment",
-                    "player_run_session:player_run_session", "cms_promo_code:cms_promo_code")) {
+                    "player_run_session:player_run_session", "cms_promo_code:cms_promo_code",
+                    "game_runtime_session:game_runtime_session")) {
                 String[] parts = source.split(":");
                 statement.execute(createTable(migrationCreating(parts[1]), parts[1]));
             }
@@ -392,6 +393,11 @@ class AccountLinkMySqlIT {
             // 漫游、印章、游玩
             "roam_session,member_id,", "roam_stamp,member_id,", "player_run_session,member_id,",
             "player_node_progress,member_id,", "play_attempt_log,member_id,",
+            // 单人关卡进度：列名是 owner_id，owner_type=1 才是会员
+            "game_runtime_session,owner_id,owner_type=1",
+            // 列名不以 member_id 结尾的其它会员数据
+            "coop_order,to_id,to_type=merchant", "redemption,merchant_id,", "audit_task,submitter_id,biz_type=SQUARE",
+            "product_role,entity_id,entity_type=MEMBER",
             // 商家与能力
             "mms_merchant,member_id,", "member_capability,member_id,",
             // 待注销申请、发出的私信
@@ -432,6 +438,21 @@ class AccountLinkMySqlIT {
         long app = member(Map.of("apple_id", "apple-1"));
         member(Map.of("invite_user_id", String.valueOf(app)));
         assertBlocked(app);
+    }
+
+    /** 同一列也存队伍、俱乐部的编号；号码恰好等于会员号时不能误判成有数据。 */
+    @Test
+    void rowsOwnedByATeamOrClubWithTheSameNumberDoNotCount() {
+        long mini = member(Map.of("phone", PHONE));
+        row("oms_order", Map.of("member_id", mini));
+        long app = member(Map.of("apple_id", "apple-1"));
+        row("game_runtime_session", Map.of("owner_id", app, "owner_type", 2));
+        row("coop_order", Map.of("to_id", app, "to_type", "club"));
+        row("product_role", Map.of("entity_id", app, "entity_type", "CLUB"));
+        row("audit_task", Map.of("submitter_id", app, "biz_type", "MEDIA_ASSET"));
+
+        assertEquals(AccountLinkOutcome.JOINED, joinFrom(app, mini).outcome());
+        assertRetired(app);
     }
 
     @Test

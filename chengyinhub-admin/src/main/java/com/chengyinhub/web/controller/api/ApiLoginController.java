@@ -436,7 +436,9 @@ public class ApiLoginController extends BaseController {
             List<UmsMember> umsMemberList = umsMemberService.selectUmsMemberList(umsMember);
             if (umsMemberList.size() > 0 && !umsMemberList.get(0).getId().equals(member_id)) {
                 if (accountLinkEnabled) {
-                    return accountLinkResponse(accountLinkService.check(member_id, phone));
+                    AjaxResult ajax = accountLinkResponse(accountLinkService.check(member_id, phone));
+                    // 微信只把号码给了服务端；小程序要向它发短信，才能走合并。这是本人微信验证过的号码。
+                    return "VERIFY_SMS".equals(ajax.get("nextStep")) ? ajax.put("phone", phone) : ajax;
                 }
                 return AjaxResult.error("该手机号已被绑定，请联系客服处理");
             }

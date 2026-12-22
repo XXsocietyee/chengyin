@@ -17,8 +17,8 @@ App：    POST /api/sms/send → POST /api/account/phone/link
 
 小程序：  POST /api/getwxbindphone
            ├─ 200                                       完成（与现在相同）
-           └─ ACCOUNT_LINK_CONFIRM_REQUIRED，nextStep=VERIFY_SMS（没有 linkTicket）
-                └─ 对同一号码走上面 App 的流程
+           └─ ACCOUNT_LINK_CONFIRM_REQUIRED，nextStep=VERIFY_SMS + phone（没有 linkTicket）
+                └─ 先问用户是否合并 → 对返回的 phone 走上面 App 的流程
 ```
 
 微信换号不保证号码此刻仍在本人手里，所以合并账号前必须再验证一次短信。
@@ -65,7 +65,9 @@ App：    POST /api/sms/send → POST /api/account/phone/link
 
 ## 3. `POST /api/getwxbindphone`（需登录，已有接口）
 
-开关打开后，只有「号码已属于另一账号」这一种情况的返回变化：原来只有 `msg`，现在带下表的 `errorCode`；可以合并时是 `ACCOUNT_LINK_CONFIRM_REQUIRED` 加 `nextStep: "VERIFY_SMS"`。其余情况不变。
+开关打开后，只有「号码已属于另一账号」这一种情况的返回变化：原来只有 `msg`，现在带下表的 `errorCode`；可以合并时是 `ACCOUNT_LINK_CONFIRM_REQUIRED` 加 `nextStep: "VERIFY_SMS"` 和 `phone`（本人微信刚验证的号码，用来发短信）。其余情况不变。
+
+小程序在发短信之前就说明「两个账号会合并」并取得同意，所以验证码通过后拿到 `linkTicket` 可以直接确认，不必再问第二次。
 
 ## 4. `POST /api/login/code`（匿名，已有接口）
 
@@ -96,6 +98,6 @@ App：    POST /api/sms/send → POST /api/account/phone/link
 
 - 只有一方被查询证明为空才自动合并；有数据的一方保留。两方都空时保留先注册的（会员号较小的）。
 - 保留账号只补上自己缺少的登录标识。昵称、头像、密码和注册赠送积分不转移。
-- 「空」是默认拦截：数据库里每个以 `member_id` 结尾的列，加上少数列名不同的会员引用，都查一遍，任何一行都算有数据（含已取消、已删除的记录）。点赞、关注、购物车、收货地址也算。
-- 不算数据的只有：注册赠送积分、协议同意、浏览与埋点、推荐画像、收到的系统消息、通知偏好、头像等资料附件、已撤销的注销申请。完整名单与理由在 `AccountDataInspector`。
+- 「空」是默认拦截：数据库里每个以 `member_id` 结尾的列，加上登记过的、列名不同的会员引用（如单人关卡进度 `game_runtime_session.owner_id`），都查一遍，任何一行都算有数据（含已取消、已删除的记录）。点赞、关注、购物车、收货地址也算。
+- 不算数据的只有：注册赠送积分、协议同意、浏览与埋点、推荐画像、收到的系统消息、通知偏好、头像等资料附件、已撤销的注销申请。完整名单与理由在 `AccountDataInspector`；`AccountDataInspectorCoverageTest` 逐列对账建表语句，新增的会员引用列没有登记就不通过。
 - 被合并账号标记为已删除并清空登录标识，记录本身保留。审计表 `account_link_audit` 只记会员号和转移的标识类型。

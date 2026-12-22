@@ -171,6 +171,8 @@ class ApiLoginControllerAccountLinkTest {
         when(members.selectUmsMemberList(any())).thenReturn(List.of(member(9L, PHONE)));
         when(links.check(7L, PHONE)).thenReturn(new AccountLinkResult(AccountLinkOutcome.CONFIRM_REQUIRED, null, null));
         AjaxResult wechat = controller.getPhoneNumber("code");
+        // 小程序要给这个号码发短信：只在 phone 字段返回本人微信刚验证的号码，其它地方仍不带号码
+        assertEquals(PHONE, wechat.remove("phone"));
         assertError("ACCOUNT_LINK_CONFIRM_REQUIRED", wechat);
         assertEquals("VERIFY_SMS", wechat.get("nextStep"));
         assertFalse(wechat.containsKey("linkTicket"));
@@ -190,7 +192,9 @@ class ApiLoginControllerAccountLinkTest {
         String code = "ACCOUNT_LINK_" + outcome.name();
         assertError(code, controller.linkPhone(PHONE, "123456", request));
         assertError(code, controller.confirmPhoneLink("ticket"));
-        assertError(code, controller.getPhoneNumber("code"));
+        AjaxResult wechat = controller.getPhoneNumber("code");
+        assertError(code, wechat);
+        assertFalse(wechat.containsKey("phone"));
         verifyNoInteractions(logins);
     }
 
