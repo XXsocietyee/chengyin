@@ -94,8 +94,21 @@ test('actual CI keeps native 20-way runner, unconditional secret scan, full requ
   for (const token of ['PARTIAL SELECTED CI summary', "if: ${{ needs.changes.outputs.selected != 'true' }}",
     "required = ['changes', 'fast_gates', 'secret_scan']", "required += ['mini_prepare', 'mini_unit', 'mini_static']", "required += ['backend']",
     'CI_NEEDS: ${{ toJSON(needs) }}', 'ci-selected-summary-${{ github.run_attempt }}']) assert.ok(mini.includes(token), token)
+  // 会被 if 跳过的必过门禁必须是固定名字:跳过时 GitHub 不展开 name 表达式,PR 会一直等一个不存在的名字
+  const fixedNames = { backend: 'Backend tests', admin_ui: 'Admin UI build gate',
+    admin_ui_contract: 'Admin UI E2E contract gate', dependency_audit: 'SBOM + dependency scan',
+    migration_layout: 'Migration layout gate', migration_safety: 'Migration safety gate' }
   for (const name of gate.JOBS) {
-    assert.ok(job(name).includes('PARTIAL SELECTED'))
+    if (fixedNames[name]) assert.match(job(name), new RegExp('^    name: ' + fixedNames[name].replace(/[+]/g, '\\+') + '$', 'm'))
+    else assert.ok(job(name).includes('PARTIAL SELECTED'))
     assert.ok(job(name).includes("needs.changes.outputs.run_" + name + " == 'true'"))
   }
+  // 三个总会执行的必过门禁保留 PARTIAL 前缀,selected 诊断因此凑不齐全套门禁
+  for (const name of ['fast_gates', 'secret_scan', 'mini_program'])
+    assert.match(job(name), /^    name: \$\{\{ .*'PARTIAL SELECTED/m)
+  // 跳过按通过计,所以汇总必须要求被碰到的区域真的跑过
+  for (const token of ["UI_REQUIRED: ${{ needs.changes.outputs.full == 'true' || needs.changes.outputs.ui == 'true' }}",
+    "MIGRATION_REQUIRED: ${{ needs.changes.outputs.full == 'true' || needs.changes.outputs.migration == 'true' }}",
+    "required += ['admin_ui', 'admin_ui_contract']", "required += ['migration_layout', 'migration_safety']"])
+    assert.ok(mini.includes(token), token)
 })

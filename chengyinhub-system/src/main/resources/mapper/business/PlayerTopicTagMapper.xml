@@ -63,4 +63,8 @@
         select <include refid="columns"/> from player_topic_tag
          where member_id=#{memberId} and topic_id=#{topicId} and status=1 order by id
     </select>
+
+    <delete id="eraseByMember">
+        delete from player_topic_tag where member_id = #{memberId}
+    </delete>
 </mapper>

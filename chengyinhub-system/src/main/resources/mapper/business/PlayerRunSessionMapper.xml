@@ -61,4 +61,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         order by r.update_time desc, r.id desc
         limit #{limit}
     </select>
+
+    <delete id="eraseByMember">
+        delete from player_run_session where member_id = #{memberId}
+    </delete>
 </mapper>
