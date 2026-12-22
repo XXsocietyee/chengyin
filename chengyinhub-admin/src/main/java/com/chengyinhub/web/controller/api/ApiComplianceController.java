@@ -21,7 +21,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
-/** 用户协议同意/撤回事件，不接收客户端提供的文档版本。 */
+/**
+ * 用户协议同意/撤回事件。只有隐私政策与用户服务协议接收客户端声明的 docVersion(其实际展示的文本版本),
+ * 且必须是 compliance.doc-versions 默认版本或 compliance.accepted-versions 里的版本;缺省=默认版本。
+ * 其余文件忽略 docVersion,一律记默认版本。
+ */
 @RestController
 @Tag(name = "合规留痕")
 @RequestMapping("/api/compliance")
@@ -79,6 +83,10 @@ public class ApiComplianceController extends BaseController {
         if (docVersion == null || !isAllowedScene(docType, scene)) {
             return error("协议类型或场景不合法");
         }
+        docVersion = clientVersion(docType, body);
+        if (docVersion == null) {
+            return unknownVersion();
+        }
         if (!"AGREE".equals(eventType) && !"REVOKE".equals(eventType)) {
             return error("同意事件不合法");
         }
@@ -99,9 +107,8 @@ public class ApiComplianceController extends BaseController {
             if (!StringUtils.isEmpty(scopeType) || scopeId != null) return error("授权范围不合法");
             if ("privacy_policy".equals(docType) && ("roam_location".equals(scene) || "home_city_location".equals(scene))) {
                 String expected = body.containsKey("expectedRequestId") ? value(body,"expectedRequestId") : null;
-                ConsentRecord receipt = "roam_location".equals(scene)
-                        ? roamLocationConsentService.record(memberId,eventType,requestId,expected,IpUtils.getIpAddr(request))
-                        : roamLocationConsentService.record(memberId,scene,eventType,requestId,expected,IpUtils.getIpAddr(request));
+                ConsentRecord receipt = roamLocationConsentService.record(memberId,scene,eventType,requestId,expected,
+                        IpUtils.getIpAddr(request),docVersion);
                 if (!matchesWrite(receipt, docType, docVersion, scene, null, null, eventType)
                         || !requestId.equals(receipt.getRequestId())) return error("授权状态回读失败");
                 return success(consentData(receipt));
@@ -135,6 +142,10 @@ public class ApiComplianceController extends BaseController {
         if (complianceProperties.versionOf(docType) == null || !isAllowedScene(docType, scene)) {
             return error("协议类型或场景不合法");
         }
+        String wantedVersion = clientVersion(docType, body);
+        if (wantedVersion == null) {
+            return unknownVersion();
+        }
         String scopeType = value(body, "scopeType");
         Long scopeId = positiveLong(body, "scopeId");
         ConsentRecord latest;
@@ -144,7 +155,9 @@ public class ApiComplianceController extends BaseController {
                 latest = consentRecordService.latest(memberId, docType, scene, scopeType, scopeId);
             } else {
                 if (!StringUtils.isEmpty(scopeType) || scopeId != null) return error("授权范围不合法");
-                latest = consentRecordService.latest(memberId, docType, scene);
+                latest = complianceProperties.isClientVersioned(docType)
+                        ? consentRecordService.latestForVersion(memberId, docType, scene, wantedVersion)
+                        : consentRecordService.latest(memberId, docType, scene);
             }
         } catch (RuntimeException e) {
             return error("授权状态暂不可用");
@@ -153,6 +166,24 @@ public class ApiComplianceController extends BaseController {
             return success();
         }
         return success(consentData(latest));
+    }
+
+    /**
+     * 客户端实际展示的版本:缺省/空 = 默认版本(线上小程序不发);默认或额外有效版本原样采用;
+     * 其他值返回 null(拒绝)。非客户端分版本文件忽略该字段,保持原行为。
+     */
+    private String clientVersion(String docType, Map<String, Object> body) {
+        String current = complianceProperties.versionOf(docType);
+        if (!complianceProperties.isClientVersioned(docType)) return current;
+        String requested = value(body, "docVersion");
+        if (requested.isEmpty()) return current;
+        return complianceProperties.isValidVersion(docType, requested) ? requested : null;
+    }
+
+    private static AjaxResult unknownVersion() {
+        Map<String, Object> data = new HashMap<>();
+        data.put("reason", "DOC_VERSION_UNKNOWN");
+        return AjaxResult.error("协议版本不受支持，请更新后重新阅读", data);
     }
 
     private static Map<String, Object> consentData(ConsentRecord latest) {

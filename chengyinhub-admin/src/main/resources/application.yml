@@ -322,6 +322,10 @@ compliance:
     activity_host_data_sharing: v2.1   # 报名向主办方提供信息的单独同意
     merchant_onsite_data_sharing: v1.0 # 探店日按单店授权姓名/手机号
     bank_account_collection: v1.0      # 提现向城瘾提供持卡人姓名/银行账号/预留手机号
+  # 除 doc-versions 默认版本外同样有效的版本,只许 privacy_policy / user_service_agreement。
+  # 客户端在请求体 docVersion 里声明它实际展示的版本;缺省=默认版本。交付为空=行为不变。
+  # 例:privacy_policy: [v2.2]。说明见 docs/api/consent-versions.md。
+  accepted-versions: {}
 
 # E4 商业化先做能力，不开放自助收银台。价格/分成/次数/有效期均由 settlement_rule 配置。
 merchant:
