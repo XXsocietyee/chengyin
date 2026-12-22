@@ -106,6 +106,16 @@ public final class AccusationOutcomePolicy {
      */
     public static Verdict judge(String submittedSuspectId, String correctOptionId, EarlyAccuse early,
             boolean clueGateSatisfied, int remainingChances) {
+        return judge(submittedSuspectId, correctOptionId, true, early, clueGateSatisfied, remainingChances);
+    }
+
+    /**
+     * r17 #12 多槽指认:「谁」照旧比 {@code correctOptionId};追加陈述槽(怎么 / 为什么)是否全对由
+     * {@code statementsCorrect} 传入(服务端已按冻结配置判好)。选对人但陈述不成立 = 错误指认
+     * (0.5「仅选对人但理由不成立,不标成有依据结案」)。没有追加槽的旧配置传 {@code true},行为不变。
+     */
+    public static Verdict judge(String submittedSuspectId, String correctOptionId, boolean statementsCorrect,
+            EarlyAccuse early, boolean clueGateSatisfied, int remainingChances) {
         String submitted = submittedSuspectId == null ? "" : submittedSuspectId.trim();
         String correct = correctOptionId == null ? "" : correctOptionId.trim();
         if (correct.isEmpty()) {
@@ -119,7 +129,7 @@ public final class AccusationOutcomePolicy {
         if (isEarly && !config.allowed()) {
             return refuse(REFUSED_EARLY_NOT_ALLOWED);
         }
-        if (correct.equals(submitted)) {
+        if (correct.equals(submitted) && statementsCorrect) {
             // 提前指认成立时结束态记作者写的 recordAs,不是失败。
             return new Verdict(VERDICT_CORRECT, true, isEarly,
                     isEarly ? config.recordAs() : null, false, true, "winScreen", null);

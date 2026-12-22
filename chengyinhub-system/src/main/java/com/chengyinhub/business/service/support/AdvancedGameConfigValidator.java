@@ -390,6 +390,11 @@ public class AdvancedGameConfigValidator {
         validateSort(root.get("sort"));
         validateMatch(root.get("match"));
         validateClassify(root.get("classify"));
+        // r17 #12「≤N 处错」提示:四个可数错处的玩法共用一个形状闸
+        if (enabled(root.get("sort"))) CloseHintSupport.validate(root.get("sort").get("closeHint"), "排序题");
+        if (enabled(root.get("match"))) CloseHintSupport.validate(root.get("match").get("closeHint"), "连线题");
+        if (enabled(root.get("classify"))) CloseHintSupport.validate(root.get("classify").get("closeHint"), "分类题");
+        if (enabled(root.get("hangman"))) CloseHintSupport.validate(root.get("hangman").get("closeHint"), "逐字猜词");
         // R16 时间轴对照:同一套形状的第四段,答案(标出哪几条)留在服务端。
         validateCompare(root.get("compare"));
         // 以物换物:换法全公开,只有每条换物的 fb(答错提示)留在服务端;判定见 BarterGameplay。

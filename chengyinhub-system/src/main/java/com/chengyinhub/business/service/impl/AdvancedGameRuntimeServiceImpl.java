@@ -3363,6 +3363,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             List<String> lastOrder = new ArrayList<>();
             for (JsonNode one : st.path("lastOrder")) lastOrder.add(one.asText(""));
             value.put("lastOrder", lastOrder);
+            // r17 #12 closeHint:答错时判定写的「≤N 处错」,只数量不位置
+            if (st.path("closeHint").isInt()) value.put("closeHint", st.path("closeHint").asInt());
             putExperienceMetadata(value, cfg, actorMemberId, false);
             kit.put("sort", value);
         }
@@ -3394,6 +3396,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             value.put("lastCorrect", st.path("lastCorrect").asBoolean(false));
             // routes16 K5:答错还能重来时作者写的 fail.reply(判定写进 lastFeedback),没写不下发
             putText(value, "lastFeedback", st);
+            // r17 #12 closeHint:答错时判定写的「≤N 处错」,只数量不位置
+            if (st.path("closeHint").isInt()) value.put("closeHint", st.path("closeHint").asInt());
             putExperienceMetadata(value, cfg, actorMemberId, false);
             kit.put("match", value);
         }
@@ -3425,6 +3429,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             value.put("lastCorrect", st.path("lastCorrect").asBoolean(false));
             // routes16 K5:答错还能重来时作者写的 fail.reply(判定写进 lastFeedback),没写不下发
             putText(value, "lastFeedback", st);
+            // r17 #12 closeHint:答错时判定写的「≤N 处错」,只数量不位置
+            if (st.path("closeHint").isInt()) value.put("closeHint", st.path("closeHint").asInt());
             putExperienceMetadata(value, cfg, actorMemberId, false);
             kit.put("classify", value);
         }
@@ -3723,6 +3729,9 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                     new TypeReference<Map<String, Object>>() {});
             // F02:判错后的回复,判完才有;错答表本身不下发。
             putText(hangman, "lastFeedback", state.path(HangmanGameplay.STATE_KEY));
+            // r17 #12 closeHint:补齐后错 ≤N 个槽才有,只数量
+            if (state.path(HangmanGameplay.STATE_KEY).path("closeHint").isInt())
+                hangman.put("closeHint", state.path(HangmanGameplay.STATE_KEY).path("closeHint").asInt());
             // CG-09-P2-5 / CG-10-D-3:资料图同问答一个口径,配了才下发。
             String referenceImage = playMediaUrl(config.path("hangman").path("referenceImage").asText(""), actorMemberId);
             if (!referenceImage.isEmpty()) hangman.put("referenceImage", referenceImage);
@@ -4436,6 +4445,12 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             view.put("result", result);
             if (!screen.isMissingNode() && !screen.isNull()) view.put("screen", screen.deepCopy());
         }
+        // r17 #12:指错还能再指时的「≤N 处错」(只数量);上一次交的陈述原样回显,便于改一项再交。
+        JsonNode qaState = state.path("qa");
+        if (qaState.path(com.chengyinhub.business.service.support.CloseHintSupport.STATE_FIELD).isInt())
+            view.put("closeHint", qaState.path(com.chengyinhub.business.service.support.CloseHintSupport.STATE_FIELD).asInt());
+        if (qaState.path("lastSlots").isObject())
+            view.put("lastSlots", objectMapper.convertValue(qaState.path("lastSlots"), new TypeReference<Map<String, Object>>() {}));
         return view;
     }
 
@@ -4468,6 +4483,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         AccusationOutcomePolicy.Verdict verdict = AccusationOutcomePolicy.judge(
                 state.path("qa").path("lastOptionId").asText(""),
                 AccusationTemplateSupport.correctSuspectId(qa),
+                // r17 #12:追加陈述槽的对错已由 SUBMIT_ACCUSATION 判进 qa.lastCorrect;无槽配置恒 true
+                !AccusationTemplateSupport.hasSlots(config) || state.path("qa").path("lastCorrect").asBoolean(false),
                 AccusationOutcomePolicy.earlyAccuse(config),
                 accusationGateSatisfied(memberId, session), remaining);
         if (AccusationOutcomePolicy.VERDICT_REFUSED.equals(verdict.verdict())) {
