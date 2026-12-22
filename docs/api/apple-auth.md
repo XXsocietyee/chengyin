@@ -5,7 +5,7 @@
 
 ## 1. `POST /api/login/apple/nonce`（匿名）
 
-下发一次性 rawNonce（32 字节随机数的 64 位小写 hex）。服务端 Redis 存 `apple:nonce:<sha256hex(rawNonce)>`，5 分钟过期，同一客户端 IP 每分钟最多 30 个。
+下发一次性 rawNonce（32 字节随机数的 64 位小写 hex）。服务端 Redis 存 `apple:nonce:<sha256hex(rawNonce)>`，5 分钟过期，同一客户端 IP 每分钟最多 120 个（线下场地共用出口地址；与 `/api/login/apple` 的洪泛兜底一致）。
 
 请求：无参数。
 

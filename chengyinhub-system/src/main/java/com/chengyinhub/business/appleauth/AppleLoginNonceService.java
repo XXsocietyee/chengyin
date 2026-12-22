@@ -36,7 +36,11 @@ public class AppleLoginNonceService {
     static final String RATE_PREFIX = "apple:nonce:rate:";
     static final int TTL_SECONDS = 300;
     static final int RATE_WINDOW_SECONDS = 60;
-    static final int RATE_LIMIT_PER_WINDOW = 30;
+    /**
+     * 同一出口地址每分钟上限。线下活动场地的玩家共用一个出口地址,按单人频率设会把一场活动的人挡在门外;
+     * 与 /api/login/apple 的洪泛兜底(#448:60 秒 120 次,按 IP)保持一致。
+     */
+    static final int RATE_LIMIT_PER_WINDOW = 120;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     public enum Mode { OFF, SHADOW, ENFORCE }
@@ -64,7 +68,7 @@ public class AppleLoginNonceService {
     @Autowired
     private ISysConfigService configService;
 
-    /** 下发 rawNonce；同一客户端 IP 每分钟最多 30 个，超出返回 null（调用方回 429 语义错误）。 */
+    /** 下发 rawNonce；同一客户端 IP 每分钟最多 {@link #RATE_LIMIT_PER_WINDOW} 个，超出返回 null（调用方回 429 语义错误）。 */
     public String issue(String clientIp) {
         String ip = clientIp == null || clientIp.isEmpty() ? "unknown" : clientIp;
         Long count = redisCache.incrementWithinWindow(RATE_PREFIX + ip, RATE_WINDOW_SECONDS, TimeUnit.SECONDS);

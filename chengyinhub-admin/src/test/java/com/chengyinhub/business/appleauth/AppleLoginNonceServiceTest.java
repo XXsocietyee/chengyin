@@ -137,4 +137,21 @@ class AppleLoginNonceServiceTest {
         assertNull(service.issue("ip"));
         assertTrue(keys.isEmpty());
     }
+
+    /** 一个场地共用一个出口地址:同一地址一分钟内第 120 个仍能拿到,第 121 个才被挡;别的地址不受影响。 */
+    @Test
+    void sharedVenueAddressGets120NoncesPerMinuteAndThe121stIsRefused() {
+        java.util.Map<String, Long> window = new java.util.HashMap<>();
+        when(redis.incrementWithinWindow(anyString(), eq(AppleLoginNonceService.RATE_WINDOW_SECONDS),
+                eq(TimeUnit.SECONDS))).thenAnswer(inv -> window.merge(inv.getArgument(0), 1L, Long::sum));
+
+        assertEquals(60, AppleLoginNonceService.RATE_WINDOW_SECONDS);
+        for (int i = 1; i <= 120; i++) {
+            assertTrue(service.issue("venue") != null, "第 " + i + " 个请求不应被限频");
+        }
+        assertEquals(120, keys.size());
+        assertNull(service.issue("venue"), "第 121 个请求必须被限频");
+        assertEquals(120, keys.size());
+        assertTrue(service.issue("other-venue") != null);
+    }
 }
