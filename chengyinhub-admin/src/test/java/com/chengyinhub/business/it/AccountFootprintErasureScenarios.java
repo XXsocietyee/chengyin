@@ -212,6 +212,21 @@ abstract class AccountFootprintErasureScenarios {
     }
 
     @Test
+    void theLoginPasswordIsDeletedWithTheAccount() throws Exception {
+        member(A);
+        member(B);
+        for (long id : new long[] {A, B}) {
+            db.update("insert into member_login_password(member_id,password_hash,create_time,update_time) values(?,?,now(),now())",
+                    id, "fixture".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        }
+
+        deregister(A);
+
+        assertEquals(0, count("member_login_password", "member_id", A));
+        assertEquals(1, count("member_login_password", "member_id", B));
+    }
+
+    @Test
     void runningTwiceChangesNothingMore() throws Exception {
         seedEverything(A);
         seedEverything(B);
