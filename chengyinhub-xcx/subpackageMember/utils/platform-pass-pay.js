@@ -3,6 +3,8 @@
 // 2026-11-13:通行证只走虚拟支付(wx.requestVirtualPayment),不再有普通 JSAPI 支付。
 'use strict'
 
+const { failReason, UNSUPPORTED_MESSAGE } = require('../../utils/checkout/selfplay-xpay-pay.js')
+
 function orderPaid(order) { return !!(order && order.status === 'PAID') }
 
 // 回查间隔必须能在离页时清掉。stopped 拦住已经排上的下一跳;stop 同时 resolve 当前等待,避免悬挂。
@@ -104,13 +106,19 @@ function proceed(deps, order, gate) {
     }, () => (n <= 1 || session.stopped() ? { state: 'pending', orderNo } : wait(1500).then(() => (session.stopped() ? { state: 'pending', orderNo } : poll(n - 1)))))
   }
 
+  let reason // 没付成时给用户看的原因
+
   function payXpay(vp) {
     return new Promise((resolve) => {
-      if (!wxApi.requestVirtualPayment) { resolve('fail'); return }
+      if (!wxApi.requestVirtualPayment) { reason = UNSUPPORTED_MESSAGE; resolve('fail'); return }
       wxApi.requestVirtualPayment({
         mode: vp.mode, signData: vp.signData, paySig: vp.paySig, signature: vp.signature,
         success: () => resolve('ok'),
-        fail: (e) => resolve(e && (Number(e.errCode) === -2 || /cancel/.test(String(e.errMsg || ''))) ? 'cancel' : 'fail')
+        fail: (e) => {
+          if (e && (Number(e.errCode) === -2 || /cancel/.test(String(e.errMsg || '')))) { resolve('cancel'); return }
+          reason = failReason(e, wxApi)
+          resolve('fail')
+        }
       })
     })
   }
@@ -130,7 +138,7 @@ function proceed(deps, order, gate) {
         // 失败也回查一次:SDK 失败不等于没扣款;成功也必须等服务端 PAID
         return request({ url: '/api/platform-pass/orders/' + orderNo + '/confirm', method: 'POST', write: true })
           .then((c) => (bizOk(c) && orderPaid(c.data) ? { state: 'paid', order: c.data, orderNo } : null), () => null)
-          .then((done) => done || (r === 'ok' ? poll(pollTimes) : poll(1).then((x) => (x.state === 'paid' ? x : { state: 'failed', orderNo }))))
+          .then((done) => done || (r === 'ok' ? poll(pollTimes) : poll(1).then((x) => (x.state === 'paid' ? x : { state: 'failed', orderNo, message: reason }))))
       })
     }, () => ({ state: 'failed', orderNo }))
 }

@@ -223,6 +223,13 @@ test('用户取消:不回查不报错,订单号带回', async () => {
   assert.deepEqual(r, { state: 'cancelled', orderNo: 'PPO2' });
 });
 
+test('没付成:回查仍未付时带回原因,页面直接显示', async () => {
+  const script = xpayScript();
+  script.wx.requestVirtualPayment = (p) => p.fail({ errCode: -15020, errMsg: 'x' });
+  const r = await pp.purchase(fakeDeps(script).deps, 'MONTH', 'XPAY');
+  assert.deepEqual(r, { state: 'failed', orderNo: 'PPO2', message: '操作过快，请稍后再试' });
+});
+
 test('回到订单:已付直接返回已开通,不再支付', async () => {
   const { deps, calls } = fakeDeps(() => ({ code: 200, data: { orderNo: 'PPO2', status: 'PAID' } }));
   const r = await pp.resume(deps, 'PPO2', true);
