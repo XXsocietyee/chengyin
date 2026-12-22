@@ -11,6 +11,8 @@ import com.alibaba.fastjson2.JSON;
 import com.chengyinhub.common.constant.Constants;
 import com.chengyinhub.common.constant.HttpStatus;
 import com.chengyinhub.common.core.domain.AjaxResult;
+import com.chengyinhub.common.core.domain.ErrorEnvelope;
+import com.chengyinhub.common.exception.ErrorCode;
 import com.chengyinhub.common.utils.ServletUtils;
 
 /**
@@ -30,7 +32,7 @@ public class AuthenticationEntryPointImpl implements AuthenticationEntryPoint, S
         int code = HttpStatus.UNAUTHORIZED;
         // 稳定人话文案,不暴露请求路径/鉴权术语/堆栈(终审 X17:原样带 URI 的 401 文案会直出到用户屏)
         String msg = "登录状态已失效，请重新登录";
-        String body = JSON.toJSONString(AjaxResult.error(code, msg));
+        String body = JSON.toJSONString(ErrorEnvelope.decorate(AjaxResult.error(code, msg), ErrorCode.AUTH_EXPIRED));
         if (request.getRequestURI().startsWith(Constants.APP_URI))
         {
             response.setStatus(code);

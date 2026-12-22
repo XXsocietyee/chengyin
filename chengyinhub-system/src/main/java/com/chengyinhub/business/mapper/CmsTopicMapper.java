@@ -132,6 +132,9 @@ public interface CmsTopicMapper
     /** 公开列表：SQL 固定未删、审核通过、已上架。 */
     List<CmsTopic> selectPublicCmsTopicList(CmsTopic cmsTopic);
 
+    /** QA-223 拉丁搜索索引的原料:未删除、非模板主题的 id / name / i18n。可见性仍由公开列表 SQL 判。 */
+    List<java.util.Map<String, Object>> selectLatinSearchIndexRows();
+
     /**
      * 新增主题
      * 

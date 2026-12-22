@@ -151,7 +151,7 @@ public class SecurityConfig
                         // 未来新增的 /api/login/xxx(曾放行越权的 /api/login/withopenid)。当前 /api/login/
                         // 下只有 jscode2session 的 /api/login/code 需匿名;密码登录 /api/login 已单列。
                         // /api/login/password 是手机号 + 自设密码登录;设置密码在 /api/user/login-password/*,要登录。
-                        .requestMatchers(legacyMatchers("/api/common/**","/api/register","/api/register/web","/api/login/code","/api/openid","/api/login","/api/login/phone","/api/login/password","/api/login/wechat/app","/api/login/apple","/api/sms/send","/api/findpass","/api/comment/list")).permitAll()
+                        .requestMatchers(legacyMatchers("/api/common/**","/api/register","/api/register/web","/api/login/code","/api/openid","/api/login","/api/login/phone","/api/login/password","/api/login/wechat/app","/api/login/apple","/api/login/apple/nonce","/api/sms/send","/api/findpass","/api/comment/list")).permitAll()
                         // 官网 ICP/EDI 客服与投诉举报提交入口(允许匿名或登录态提交,Controller 内做字段校验与可选 memberId 记录)
                         .requestMatchers(legacyMatchers(HttpMethod.POST, "/api/support/ticket")).permitAll()
                         // 商家公开主页(脱敏后)匿名可访问

@@ -30,6 +30,9 @@ import com.chengyinhub.common.utils.DictUtils;
 import com.chengyinhub.common.utils.StringUtils;
 import com.chengyinhub.common.utils.http.HttpUtils;
 import com.chengyinhub.common.utils.apple.AppleIdTokenVerifier;
+import com.chengyinhub.business.appleauth.AppleLoginNonceService;
+import com.chengyinhub.business.appleauth.AppleTokenService;
+import com.chengyinhub.framework.manager.AsyncManager;
 import com.chengyinhub.common.utils.ip.TrustedProxyIpResolver;
 import io.jsonwebtoken.Claims;
 import com.chengyinhub.common.utils.file.FileOssUploadUtils;
@@ -114,6 +117,12 @@ public class ApiLoginController extends BaseController {
     private RedisCache redisCache;
 
     @Autowired
+    private AppleLoginNonceService appleLoginNonceService;
+
+    @Autowired
+    private AppleTokenService appleTokenService;
+
+    @Autowired
     private SmsVerificationService smsVerificationService;
     @Autowired
     private org.springframework.core.env.Environment environment;
@@ -192,6 +201,9 @@ public class ApiLoginController extends BaseController {
     }
 
     @Operation(summary = "微信code快捷登录")
+    // 小程序需要会话时静默调用,同场地多人共用一个出口 IP;此值只作洪泛兜底,不按单人频率设
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 600,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/login/code")
     @Parameters({
             @Parameter(name = "code", description = "小程序端获取用户的微信code")
@@ -357,8 +369,25 @@ public class ApiLoginController extends BaseController {
     @Anonymous
     public AjaxResult userInfo() {
         AjaxResult ajax = AjaxResult.success();
-        ajax.put("appUser", userInfoView(getLoginAppUser().getAppUser()));
+        java.util.Map<String, Object> view = userInfoView(getLoginAppUser().getAppUser());
+        putMemberRole(view);
+        ajax.put("appUser", view);
         return ajax;
+    }
+
+    /**
+     * App 的 currentAccount 以 appUser.role ∈ {player, club, merchant} 恢复会话；会话对象 AppUser 不带 RBAC 角色，
+     * 这里只读当前登录者本人(userId 来自 token)的 ums_member.role 追加进视图，不接受任何客户端传入的 id。
+     */
+    void putMemberRole(java.util.Map<String, Object> view) {
+        Object userId = view.get("userId");
+        if (!(userId instanceof Long) || umsMemberService == null) {
+            return;
+        }
+        UmsMember member = umsMemberService.selectUmsMemberById((Long) userId);
+        if (member != null && StringUtils.isNotEmpty(member.getRole())) {
+            view.put("role", member.getRole());
+        }
     }
 
     /** 会话对象只按白名单输出，口令/盐/查询参数等内部字段不进响应（与 Codex 90883a923e 字段集一致）。 */
@@ -516,6 +545,8 @@ public class ApiLoginController extends BaseController {
         return access_token;
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/register")
     @Operation(summary = "注册")
     @Parameters({
@@ -598,9 +629,18 @@ public class ApiLoginController extends BaseController {
     public AjaxResult smsSend(String phone, HttpServletRequest request) {
         SmsVerificationService.SendResult result = smsVerificationService.send(
                 phone, TrustedProxyIpResolver.resolve(request));
-        return result.isSuccess() ? success(result.getMessage()) : error(result.getMessage());
+        if (result.isSuccess()) {
+            return success(result.getMessage());
+        }
+        AjaxResult failure = error(result.getMessage());
+        if (StringUtils.isNotEmpty(result.getErrorCode())) {
+            failure.put("errorCode", result.getErrorCode());
+        }
+        return failure;
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 20,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/login/phone")
     @Operation(summary = "手机号验证码登录")
     @Parameters({
@@ -676,6 +716,8 @@ public class ApiLoginController extends BaseController {
         }
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/register/web")
     @Operation(summary = "Web 端手机号短信验证码注册")
     @Parameters({
@@ -743,6 +785,8 @@ public class ApiLoginController extends BaseController {
     }
 
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 120,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/login/wechat/app")
     @Operation(summary = "原生微信App登录")
     @Parameters({
@@ -883,12 +927,51 @@ public class ApiLoginController extends BaseController {
         return ajax;
     }
 
+    @PostMapping("/login/apple/nonce")
+    @Operation(summary = "Sign in with Apple 登录 nonce(一次性,5 分钟)")
+    public AjaxResult appleLoginNonce(HttpServletRequest request) {
+        String rawNonce;
+        try {
+            rawNonce = appleLoginNonceService.issue(TrustedProxyIpResolver.resolve(request));
+        } catch (RuntimeException e) {
+            return AjaxResult.error("Apple 登录暂不可用，请稍后重试").put("errorCode", "APPLE_NONCE_UNAVAILABLE");
+        }
+        if (rawNonce == null) {
+            return AjaxResult.error(429, "请求过于频繁，请稍后重试").put("errorCode", "APPLE_NONCE_RATE_LIMITED");
+        }
+        AjaxResult ajax = AjaxResult.success();
+        ajax.put("data", java.util.Collections.singletonMap("rawNonce", rawNonce));
+        return ajax;
+    }
+
+    /** 登录用 Apple identityToken 验签;独立方法便于单测替换 Apple 公钥来源。 */
+    protected Claims verifyAppleIdentityToken(String identityToken, String clientId) {
+        return AppleIdTokenVerifier.verify(identityToken, clientId);
+    }
+
+    /** authorizationCode 换 refresh_token 走异步,不拖慢登录;失败只记日志(AUTH-PROPOSAL B)。 */
+    protected void captureAppleTokenAsync(Long memberId, String appleId, String authorizationCode) {
+        if (memberId == null || StringUtils.isEmpty(authorizationCode)) {
+            return;
+        }
+        AsyncManager.me().execute(new java.util.TimerTask() {
+            @Override
+            public void run() {
+                appleTokenService.captureFromCode(memberId, appleId, authorizationCode, AppleTokenService.SOURCE_LOGIN);
+            }
+        });
+    }
+
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 120,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/login/apple")
     @Operation(summary = "Sign in with Apple 登录")
     @Parameters({
-            @Parameter(name = "identityToken", description = "Apple 登录回传的 identityToken(JWT)")
+            @Parameter(name = "identityToken", description = "Apple 登录回传的 identityToken(JWT)"),
+            @Parameter(name = "rawNonce", description = "/api/login/apple/nonce 下发的 rawNonce;request.nonce 须为其 sha256 hex"),
+            @Parameter(name = "authorizationCode", description = "Apple 回传的 authorizationCode(可选,用于换 refresh_token 以便注销时撤销)")
     })
-    public AjaxResult loginApple(String identityToken) {
+    public AjaxResult loginApple(String identityToken, String rawNonce, String authorizationCode) {
         if (StringUtils.isEmpty(identityToken)) {
             return error("参数有误");
         }
@@ -901,7 +984,7 @@ public class ApiLoginController extends BaseController {
         // 校验 identityToken(验签 + iss/aud/exp)
         Claims claims;
         try {
-            claims = AppleIdTokenVerifier.verify(identityToken, clientId);
+            claims = verifyAppleIdentityToken(identityToken, clientId);
         } catch (Exception e) {
             return error("Apple 身份校验失败");
         }
@@ -909,6 +992,13 @@ public class ApiLoginController extends BaseController {
         String appleId = claims.getSubject();
         if (StringUtils.isEmpty(appleId)) {
             return error("Apple 身份校验失败");
+        }
+
+        // nonce(防重放):off 不查;shadow 只记日志;enforce 不通过即拒
+        AppleLoginNonceService.Decision nonceDecision = appleLoginNonceService.verify(rawNonce, claims.get("nonce"));
+        if (!nonceDecision.isAllowed()) {
+            return AjaxResult.error("Apple 登录已过期，请重新登录")
+                    .put("errorCode", "APPLE_NONCE_" + nonceDecision.getOutcome().name());
         }
         // email 可空,Apple 仅首次授权回传
         Object emailObj = claims.get("email");
@@ -928,6 +1018,7 @@ public class ApiLoginController extends BaseController {
                 return AjaxResult.error("账号已删除");
             }
             String token = appLoginService.loginByMember(member, "apple", appleId, null);
+            captureAppleTokenAsync(member.getId(), appleId, authorizationCode);
             AjaxResult ajax = AjaxResult.success();
             ajax.put(Constants.TOKEN, token);
             ajax.put("data", LoginResponseVO.from(member));
@@ -957,6 +1048,7 @@ public class ApiLoginController extends BaseController {
         }
 
         String token = appLoginService.loginByMember(umsMember, "apple", appleId, null);
+        captureAppleTokenAsync(umsMember.getId(), appleId, authorizationCode);
         AjaxResult ajax = AjaxResult.success();
         ajax.put(Constants.TOKEN, token);
         ajax.put("data", LoginResponseVO.from(umsMember));
@@ -1000,6 +1092,8 @@ public class ApiLoginController extends BaseController {
         umsMemberPointsDetailService.insertUmsMemberPointsDetail(umsMemberPointsDetail);
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/findpass")
     @Operation(summary = "找回密码")
     @Parameters({

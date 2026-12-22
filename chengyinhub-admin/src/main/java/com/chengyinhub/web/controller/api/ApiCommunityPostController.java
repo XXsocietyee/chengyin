@@ -137,6 +137,8 @@ public class ApiCommunityPostController extends BaseController {
                 request == null ? null : request.getRequestId())));
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 20,
+            limitType = com.chengyinhub.common.enums.LimitType.MEMBER)
     @PostMapping("/posts/{id}/comments")
     public AjaxResult comment(@PathVariable Long id, @RequestBody(required = false) CommunityPostRequests.Comment request) {
         return withWritePrincipal(memberId -> success(service.comment(memberId, id, request)));
@@ -207,11 +209,15 @@ public class ApiCommunityPostController extends BaseController {
         return withWritePrincipal(id -> { service.acknowledgeGuideline(id, request); return success(); });
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
+            limitType = com.chengyinhub.common.enums.LimitType.MEMBER)
     @PostMapping("/reports")
     public AjaxResult report(@RequestBody(required = false) CommunityReportSubmitRequest request) {
         return withAuthenticatedPrincipal(id -> success(service.report(id, request)));
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 5,
+            limitType = com.chengyinhub.common.enums.LimitType.MEMBER)
     @PostMapping("/appeals")
     public AjaxResult appeal(@RequestBody(required = false) CommunityPostRequests.Appeal request) {
         return withAuthenticatedPrincipal(id -> { service.appeal(id, request); return success(); });

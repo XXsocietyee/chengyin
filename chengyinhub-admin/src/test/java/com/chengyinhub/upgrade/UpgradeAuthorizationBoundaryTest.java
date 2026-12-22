@@ -120,6 +120,7 @@ class UpgradeAuthorizationBoundaryTest {
             "POST, /api/login/password",
             "POST, /api/login/wechat/app",
             "POST, /api/login/apple",
+            "POST, /api/login/apple/nonce",
             "GET, /api/common/config",
             "POST, /api/common/config",
             "GET, /index.html",

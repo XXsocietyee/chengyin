@@ -8,6 +8,8 @@ import com.chengyinhub.business.accountlink.AccountLinkOutcome;
 import com.chengyinhub.business.accountlink.AccountLinkResult;
 import com.chengyinhub.business.accountlink.AccountLinkService;
 import com.chengyinhub.business.accountlink.mapper.AccountLinkMapper;
+import com.chengyinhub.business.appleauth.UmsMemberAppleToken;
+import com.chengyinhub.business.appleauth.mapper.UmsMemberAppleTokenMapper;
 import com.chengyinhub.business.domain.CmsPointsSetting;
 import com.chengyinhub.business.domain.UmsMember;
 import com.chengyinhub.business.mapper.UmsMemberMapper;
@@ -42,6 +44,7 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -97,7 +100,8 @@ class AccountLinkMySqlIT {
             for (String source : List.of("community_post:community_post", "community_post:community_post_comment",
                     "player_run_session:player_run_session", "cms_promo_code:cms_promo_code",
                     "game_runtime_session:game_runtime_session", "platform_pass:platform_pass_order",
-                    "apple_pass:platform_pass_apple_account")) {
+                    "apple_pass:platform_pass_apple_account",
+                    "apple_token:ums_member_apple_token")) {
                 String[] parts = source.split(":");
                 statement.execute(createTable(migrationCreating(parts[1]), parts[1]));
             }
@@ -132,6 +136,7 @@ class AccountLinkMySqlIT {
         factory.setTypeAliasesPackage("com.chengyinhub.business.domain");
         factory.setMapperLocations(new ClassPathResource("mapper/business/UmsMemberMapper.xml"),
                 new ClassPathResource("mapper/business/UmsMemberPointsDetailMapper.xml"),
+                new ClassPathResource("mapper/appleauth/UmsMemberAppleTokenMapper.xml"),
                 new ClassPathResource("mapper/accountlink/AccountLinkMapper.xml"));
         sessions = new SqlSessionTemplate(factory.getObject());
     }
@@ -536,6 +541,28 @@ class AccountLinkMySqlIT {
         assertEquals(other, codeHolder("code-other"));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM platform_pass_apple_account WHERE account_code='code-mini' "
                 + "AND joined_member_id IS NOT NULL", Integer.class), "保留账号自己的码不动");
+    }
+
+    @Test
+    void appleTokenAloneCountsAsEmptyAndIsRevokedOnlyAfterTheKeptAccountIsGone() {
+        long mini = member(Map.of("phone", PHONE));
+        row("oms_order", Map.of("member_id", mini));
+        long app = member(Map.of("apple_id", "apple-1"));
+        row("ums_member_apple_token", Map.of("member_id", app, "apple_sub", "apple-1", "refresh_token_enc", "enc-1",
+                "revoke_status", "NONE"));
+
+        assertEquals(AccountLinkOutcome.JOINED, joinFrom(app, mini).outcome());
+
+        assertEquals("apple-1", column(mini, "apple_id"));
+        assertEquals(List.of(), dueRevocations(), "保留账号还在用这个 Apple id，不能撤销");
+
+        jdbc.update("UPDATE ums_member SET del_flag=2, apple_id=NULL WHERE id=?", mini);
+        assertEquals(List.of(app), dueRevocations(), "保留账号注销后，合并前的令牌也要撤销");
+    }
+
+    private static List<Long> dueRevocations() {
+        return sessions.getMapper(UmsMemberAppleTokenMapper.class).selectDueRevocations(new Date(), 10, 50).stream()
+                .map(UmsMemberAppleToken::getMemberId).toList();
     }
 
     @Test

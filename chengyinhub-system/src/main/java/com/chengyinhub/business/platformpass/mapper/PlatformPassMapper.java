@@ -97,6 +97,9 @@ public interface PlatformPassMapper {
     /** now 落在 [valid_from, valid_to) 内的有效段。 */
     Map<String, Object> selectActiveMembership(@Param("memberId") long memberId, @Param("now") Date now);
 
+    /** 主题详情页一次查出：已发布主题的可领列 + 本人有效段（memberId 为空时不带段列）；主题未发布返回空。 */
+    Map<String, Object> selectRouteAccess(@Param("memberId") Long memberId, @Param("topicId") long topicId, @Param("now") Date now);
+
     /** 首次开通后保留编号，包括过期或已退款的首段。 */
     Long selectFirstMembershipId(@Param("memberId") long memberId);
 
