@@ -186,6 +186,37 @@ class AccusationRuntimeReceiptTest {
         assertEquals("待填：错误指认结局文案", last.at("/accusation/screen").asText());
     }
 
+    /** r17 R3A:真实服务链路 —— 多槽指认在新局里 2 次收场,重试后不再给接近提示。 */
+    @Test
+    void slottedAccusationFailsAfterTwoTriesAndRetryGivesNoCloseHint() throws Exception {
+        ObjectNode config = config(false).put("answerScoringVersion", 1);
+        ((ObjectNode) config.path("qa")).put("maxTries", 0);
+        ObjectNode accusation = (ObjectNode) config.path("accusation");
+        accusation.putObject("closeHint").put("within", 1);
+        accusation.set("slots", mapper.readTree("[{\"id\":\"how\",\"label\":\"怎么\",\"options\":["
+                + "{\"id\":\"h1\",\"label\":\"甲\",\"correct\":true},{\"id\":\"h2\",\"label\":\"乙\"}]}]"));
+        stored.setConfigSnapshotJson(config.toString());
+        when(sessions.restartTerminalCas(any())).thenAnswer(call -> {
+            stored = copy(call.getArgument(0));
+            stored.setVersion(stored.getVersion() + 1);
+            return 1;
+        });
+        assertEquals(1, accuseAt(0, "s1").at("/accusation/closeHint").asInt());
+        JsonNode failed = accuseAt(1, "s2");
+        assertDecision(failed, "FAILED", false, false, true);
+        assertTrue(failed.at("/accusation/closeHint").isMissingNode());
+        stored.setStatus(GameRuntimeSession.STATUS_FAILED);   // 走失败分支的主题才开放重试
+        service.act(MEMBER, SESSION, 2, "again", "RETRY", Map.of());
+        JsonNode retried = accuseAt(3, "s3");
+        assertEquals(1, retried.at("/playKit/qa/attempts").asInt());
+        assertTrue(retried.at("/accusation/closeHint").isMissingNode());
+    }
+
+    private JsonNode accuseAt(int version, String key) {
+        return mapper.valueToTree(service.act(MEMBER, SESSION, version, key, "SUBMIT_ACCUSATION",
+                Map.of("suspectId", "suspect_01", "slots", Map.of("how", "h2"))));
+    }
+
     private JsonNode submitAt(int version, String key, String option) throws Exception {
         return mapper.valueToTree(service.act(MEMBER, SESSION, version, key, "SUBMIT_QA", Map.of("optionId", option)));
     }

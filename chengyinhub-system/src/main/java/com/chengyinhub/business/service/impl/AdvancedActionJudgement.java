@@ -1063,8 +1063,11 @@ public final class AdvancedActionJudgement {
      * r17 #12 多槽指认(Obra Dinn / Golden Idol「谁 + 怎么 + 为什么」):
      * 「谁」仍是原 qa PICK 的 optionId(正确答案唯一真源 qa.options[].correct),
      * 追加槽的答案只在冻结配置 accusation.slots[].options[].correct。全对才算对;
-     * 次数、揭晓、加分与普通单选同一口径(qa.maxTries / reveal / xp),结论仍由 AccusationOutcomePolicy 出。
+     * 次数、揭晓、加分与普通单选同一口径({@link #qaAllowedTries} / reveal / xp),结论仍由 AccusationOutcomePolicy 出。
      * 回执只给整体对错 + 可选的 closeHint(≤N 处错),不给哪一槽错。
+     *
+     * <p>r17 R3A:closeHint 只在「有限次、还能再指、且不是重试局」时给 —— 不限次的老快照或反复重试时,
+     * 它会变成逐槽试答案的对照表。
      */
     private static List<ChoiceRef> submitAccusation(JsonNode config, ObjectNode state, Map<String, Object> payload,
             ScoreChange score) {
@@ -1099,9 +1102,11 @@ public final class AdvancedActionJudgement {
         ObjectNode lastSlots = node.putObject("lastSlots");
         picks.forEach(lastSlots::put);
         node.put("lastCorrect", correct);
+        int allowed = qaAllowedTries(config, cfg);
+        boolean hintable = !correct && allowed > attempts && !state.path(ACCUSATION_HINT_SPENT).asBoolean(false);
         com.chengyinhub.business.service.support.CloseHintSupport.apply(
                 com.chengyinhub.business.service.support.AccusationTemplateSupport.closeHint(config), node,
-                correct ? 0 : (whoRight ? 0 : 1) + wrongSlots);
+                hintable ? (whoRight ? 0 : 1) + wrongSlots : 0);
         List<ChoiceRef> choices = new ArrayList<>();
         choices.add(new ChoiceRef("qa", optionId));
         if (correct) {
@@ -1111,13 +1116,21 @@ public final class AdvancedActionJudgement {
             score.setScore(value(score.getScore()) + cfg.path("xp").asInt(0));
             return choices;
         }
-        int allowed = cfg.path("maxTries").asInt(0);
         if (allowed > 0 && attempts >= allowed) {
             node.put("finished", true);
             node.put("passed", false);
             if (cfg.path("reveal").asBoolean(false)) revealQaAnswer(cfg, node);
         }
         return choices;
+    }
+
+    /** 本局状态根层标记:多槽指认已经重试过,之后不再给「≤N 处错」。 */
+    static final String ACCUSATION_HINT_SPENT = "accusationHintSpent";
+
+    /** 失败重试会把次数清零;多槽指认的接近提示不随之重来。 */
+    static void carryAccusationHint(JsonNode config, ObjectNode restarted) {
+        if (com.chengyinhub.business.service.support.AccusationTemplateSupport.hasSlots(config))
+            restarted.put(ACCUSATION_HINT_SPENT, true);
     }
 
     private static ChoiceRef submitSort(JsonNode config, ObjectNode state, Map<String, Object> payload,
