@@ -4791,7 +4791,7 @@ Page({
       this._chapterContinuing = true;
       const done = () => { this._chapterContinuing = false; };
       return Promise.resolve(this._endThemeChapter()).then(ok => {
-        done();
+        done(); if ((!ok || !node) && this._chapterContinueIntent === context && this._isPlayAccountCurrent() && this.data.chapter === context.chapter) require('./utils/story-next-blocked.js').storyNextBlocked(this, ok);   // review-1221 P0-2:章末点了走不下去别静默
         if (!ok || !node || this._chapterContinueIntent !== context || !this._isPlayAccountCurrent()
             || context.owner !== this._playOwner || context.sessionKey !== this._sessionKey()
             || context.routeSessionId !== String((this._routeState || {}).sessionId || '')
