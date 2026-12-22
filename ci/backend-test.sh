@@ -150,6 +150,8 @@ MYBATIS_ITS=(
   AppDiagnosticReportMapperMySqlIT
   # 1222 content-en:i18n 补列迁移三种起点各跑两遍 + 真 mapper 读出建议路线/站点英文(旧名 cms_preset_* 会红)。
   ContentI18nPresetTablesMigrationMySqlIT
+  # be-platform B06:Questify 指标视图(测试账号排除、一单多席、全退无效、7/28/56 成熟队列)与迁移幂等,只有真 MySQL 8 验得动。
+  PlatformMetricsViewsMySqlIT
   # 2026-10-22 AC1 发布验收 P0 链(docs/delivery/release-closeout-20261022/acceptance-p0-backend.md):
   #   核销(扫码/团码/撤销/双店员竞态)、跨账号、城市跑恢复竞态与冻结、自由探索供给闸、注销清理范围。
   P0RedemptionChainMySqlIT

@@ -69,7 +69,8 @@ public class ApiConfigController extends BaseController {
             "clubMembership",     // 两端都读(ClubMembershipFeatureGate + club 页)
             "merchantDeskProducts", // 两端都读(MerchantDeskSwitch 写入口 + 商家工作台商品与履约段),D2 默认关
             "supportTickets", // 服务端 CmsSupportTicketServiceImpl 读;iOS「我的工单」(POST /api/support/tickets/list|detail),默认关
-            "appDiagnostics"      // 服务端 AppDiagnosticsFeatureGate 读(POST /api/app/diagnostics);App 据此决定是否上传 MetricKit
+            "appDiagnostics",     // 服务端 AppDiagnosticsFeatureGate 读(POST /api/app/diagnostics);App 据此决定是否上传 MetricKit
+            "platformMetrics"     // 服务端 PlatformMetricsFeatureGate 读(事件归因列 + 后台指标);App 据此上报归因字段
     };
 
     @Operation(summary = "M10 灰度功能开关:返回各特性 on/off")
