@@ -31,10 +31,41 @@ A chat push is never written or sent:
 - when either side has blocked the other, or the sender is blocked by the platform;
 - for a message that is not visible yet (image waiting for content check, failed check, recalled or taken down);
 - more than once per conversation and member every 30 seconds (database check under the conversation row lock), and
-  every chat push carries `apns-collapse-id: im-<conversationId>` so a newer one replaces an older one.
+  every chat push carries `apns-collapse-id: im-<conversationId>` so a newer one replaces an older one;
+- in a conversation that `ChatPushGate.conversationExcluded(conversationId)` excludes (see below).
 
 The rules are checked twice: when the row is written (`ChatPushPlanner`) and right before sending
-(`AppPushOutboxMapper.chatStillDeliverable`), so a mute, block or deletion that happens in between still stops it.
+(`AppPushOutboxMapper.chatStillDeliverable` + `ChatPushGate`), so a mute, block, deletion or a request that is still
+waiting, when any of these happens in between, still stops it.
+
+### Message requests (PR #445) — no chat push until accepted
+
+`ChatPushGate.conversationExcluded(conversationId)` (`chengyinhub-system/.../service/push/ChatPushGate.java`) is the
+**one** place where a whole conversation is excluded from chat pushes. `ImServiceImpl.send` passes its answer to
+`ChatPushPlanner.plan(..., conversationExcluded, ...)` (no rows written), and `ApnsPushSender` asks it again right
+before sending (row finished as `SKIPPED` / `CHAT_CONVERSATION_EXCLUDED`).
+
+Rule, already in force without #445: while the conversation's message request (`im_dm_request`, one row per single
+chat, `status` `PENDING` / `ACCEPTED` / `DECLINED`) is **`PENDING` or `DECLINED`, no chat push at all** — neither the
+stranger's request nor anything after it. `ACCEPTED`, or no request row, pushes as normal.
+
+- Works whether or not #445 is merged. The gate first checks `information_schema.tables` for `im_dm_request` in the
+  current schema (cached 10 min when present, 60 s when absent); without the table nothing is excluded and the table
+  is never queried. With the table it runs `select count(1) from im_dm_request where conversation_id = ? and status in
+  ('PENDING','DECLINED')` (unique key on `conversation_id`).
+- Independent of `feature.flag.imMessageRequests`: a request row that is not accepted keeps the conversation quiet
+  even if the flag is switched off later (conservative).
+- A failed query is never read as "allowed": on write the chat push is skipped (sending the message is unaffected),
+  on send the row is retried later.
+- #445's `afterSend` writes the `PENDING` row inside the same `send` transaction before the push row is planned, so
+  the first request message is excluded at write time.
+
+**What the second PR to merge must do** (whichever of #445 / #474 merges last): nothing in Java or SQL is required.
+It must keep `ChatPushGate` as the only exclusion point — do not add a request check to `ChatPushPlanner` or
+`ImServiceImpl` separately — and, if #445 renames `im_dm_request` or its statuses, change the two statements
+`countDmRequestTable` / `countDmRequestNotAccepted` in `AppPushOutboxMapper.xml` in the same PR and keep
+`ApnsPushOutboxMySqlIT.chatPushGateWorksWithAndWithoutTheMessageRequestTable` green (it creates the table with
+#445's columns). Optional after both are in: replace the `information_schema` check with a direct query.
 Images are not pushed when their content check later passes (not in this change).
 
 ## Payload
@@ -134,9 +165,21 @@ different contract.)
   and the business transaction continues. A rolled-back business transaction leaves no row. `event_key` is unique, so
   one event is pushed once (`refund:<id>`, `signup:<registrationId>`, `before-start:<ticketId>:<memberId>`,
   `waitlist-offer:<entryId>:<deadline>`, `im:<messageId>:<memberId>`).
-- `apnsPushSenderTask.run()` (sys_job, every 15 s, **paused**) runs only on the scheduler leader. It claims up to 20
-  due rows with `FOR UPDATE SKIP LOCKED` and a one-time claim token (2-minute lease), sends outside any transaction,
-  and finishes each row with a compare-and-set on that token. Two servers never send the same row.
+- `apnsPushSenderTask.run()` (sys_job, every 15 s, **paused**) runs only on the scheduler leader. Each run claims
+  batches of 20 due rows with `FOR UPDATE SKIP LOCKED` and a one-time claim token per batch (2-minute lease), in a
+  short transaction with no network call, and keeps claiming the next batch while rows are due and the run is younger
+  than 30 s. The rows of a batch are sent in parallel, at most 8 at a time (`ApnsPushSender.PARALLEL`, fixed; one
+  HTTP/2 connection multiplexes them), and each row is finished with a compare-and-set on its own batch's token.
+  Two servers never send the same row. Order inside one conversation does not matter (collapse id).
+- Time limits that keep a run inside the lease: one Apple request is hard-capped at 10 s including the body
+  (`ApnsClient`, `sendAsync` + cancel); no new Apple request starts after 45 s, and the rows still in hand are put
+  back at once (`PENDING`, due now, tokens already sent kept on the row, so nobody gets it twice). Worst case a run ends
+  at 45 s + 2 × 10 s = 65 s, well inside the 120 s lease of any batch it claimed.
+- Shutdown (`@PreDestroy`): stops claiming and starting requests, puts back every row in hand (`SHUTDOWN`, due now),
+  waits up to 25 s for requests in flight, then stops the 8 worker threads. Nothing is lost; a row still `SENDING`
+  after a crash is re-claimed when its lease ends.
+- Measured against the local fake APNs with a 100 ms answer time: 200 rows in 3.3 s, about 3,600 per minute
+  (previously at most 80 per minute: 20 rows every 15 s). Real throughput depends on Apple's answer time.
 - Each row goes to every `ACTIVE` token of the member whose `bundleId` is on the configured list. `SANDBOX` tokens go to
   `api.sandbox.push.apple.com`, `PRODUCTION` tokens to `api.push.apple.com`. Tokens that already accepted are recorded
   on the row and are not sent again on a retry.
@@ -146,7 +189,8 @@ different contract.)
 - HTTP/2 with the JDK `HttpClient`; ES256 provider token signed with the JDK (`SHA256withECDSAinP1363Format`),
   reused for 50 minutes. No new dependency.
 
-States: `PENDING` → `SENDING` → `SENT` | `FAILED` | `SKIPPED` (`PREFERENCE_OFF`, `NO_TOKEN`, `CHAT_NOT_DELIVERABLE`) |
+States: `PENDING` → `SENDING` → `SENT` | `FAILED` | `SKIPPED` (`PREFERENCE_OFF`, `NO_TOKEN`, `CHAT_NOT_DELIVERABLE`,
+`CHAT_CONVERSATION_EXCLUDED`) | back to `PENDING` (`LEASE_RELEASE`, `SHUTDOWN`: due now; retry reasons: backed off) |
 `EXPIRED` (`EXPIRED`, or `EXPIRED_NOT_CONFIGURED` while the key was missing).
 
 ## Switching it on
