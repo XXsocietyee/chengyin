@@ -511,8 +511,13 @@
         attempt_count,next_attempt_at,create_time,update_time)
       VALUES(#{eventId},#{aggregateType},#{aggregateId},#{eventType},#{payloadJson},'PENDING',0,#{now},#{now},#{now})
     </insert>
-    <select id="selectDueOutbox" resultType="map">
-      SELECT id,event_id,aggregate_type,aggregate_id,event_type,payload_json,attempt_count FROM community_post_outbox
+    <!-- create_time 指定成 Date：直接进 map 时驱动给的是不带时区的 LocalDateTime -->
+    <resultMap id="DueOutboxResult" type="java.util.HashMap" autoMapping="true">
+      <result property="create_time" column="create_time" javaType="java.util.Date"/>
+    </resultMap>
+    <select id="selectDueOutbox" resultMap="DueOutboxResult">
+      SELECT id,event_id,aggregate_type,aggregate_id,event_type,payload_json,attempt_count,create_time
+      FROM community_post_outbox
       WHERE state IN ('PENDING','RETRY') AND next_attempt_at&lt;=#{now}
       ORDER BY id LIMIT #{limit}
     </select>
@@ -560,20 +565,22 @@
         )
       )
       ON DUPLICATE KEY UPDATE event_id=VALUES(event_id),actor_member_id=VALUES(actor_member_id),
-        payload_json=VALUES(payload_json),read_at=NULL,update_time=VALUES(update_time)
+        payload_json=VALUES(payload_json),read_at=NULL,
+        update_time=GREATEST(community_notification.update_time,VALUES(update_time))
     </insert>
     <insert id="insertNotificationActor">
       INSERT INTO community_notification_actor(recipient_member_id,notification_type,aggregate_key,
         actor_member_id,last_event_id,create_time,update_time)
       VALUES(#{recipientMemberId},#{notificationType},#{aggregateKey},#{actorMemberId},#{eventId},#{now},#{now})
-      ON DUPLICATE KEY UPDATE last_event_id=VALUES(last_event_id),update_time=VALUES(update_time)
+      ON DUPLICATE KEY UPDATE last_event_id=VALUES(last_event_id),
+        update_time=GREATEST(community_notification_actor.update_time,VALUES(update_time))
     </insert>
     <update id="recomputeNotificationActorCount">
       UPDATE community_notification n SET n.actor_count=(
         SELECT COUNT(*) FROM community_notification_actor a
         WHERE a.recipient_member_id=#{recipientMemberId} AND a.notification_type=#{notificationType}
           AND a.aggregate_key=#{aggregateKey}
-      ),n.update_time=#{now}
+      ),n.update_time=GREATEST(n.update_time,#{now})
       WHERE n.recipient_member_id=#{recipientMemberId} AND n.notification_type=#{notificationType}
         AND n.aggregate_key=#{aggregateKey}
     </update>
@@ -758,12 +765,12 @@
     </update>
     <select id="selectDueErasureJobs" resultType="map">
       SELECT id,subject_member_id,post_id,trigger_type,legal_hold,attempt_count FROM community_erasure_job
-      WHERE state IN ('PENDING','RETRY') AND next_attempt_at&lt;=#{now}
+      WHERE state IN ('PENDING','RETRY') AND next_attempt_at&lt;=#{now} AND legal_hold=0
       ORDER BY id LIMIT #{limit}
     </select>
     <update id="claimErasureJob">
       UPDATE community_erasure_job SET state='PROCESSING',attempt_count=attempt_count+1,update_time=#{now}
-      WHERE id=#{id} AND state IN ('PENDING','RETRY') AND next_attempt_at&lt;=#{now}
+      WHERE id=#{id} AND state IN ('PENDING','RETRY') AND next_attempt_at&lt;=#{now} AND legal_hold=0
     </update>
     <select id="selectNextMediaDeleteAfter" resultType="java.util.Date">
       SELECT MIN(delete_after) FROM community_post_media
