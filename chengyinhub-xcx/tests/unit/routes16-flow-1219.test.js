@@ -328,6 +328,13 @@ test('业主 12-21 西安 / 上海圣诞颂歌:章在未完成的树站截断时
   assert.match(read('pages/play/index.wxml'), /<view wx:elif="\{\{item\.kind === 'game'\}\}" class="chfull__game-cue"[^>]*catchtap="openKitStart"/, '站卡点一下走到站流程')
 })
 
+test('12-21 热修:点圣诞树站卡 /「我已到达」走地图同一张到站半屏(openSheet),不进 startStoryGame(有坐标的站在那里直接 return)', () => {
+  const pops = read('pages/play/utils/play-stage-pops.js')
+  const i = pops.indexOf('if (this.data.carol) return this.openSheet(node);')
+  const j = pops.indexOf("if (!entry || !this._isStoryGame(node) || node.done || /拍/.test(kitTypeLabel(node))) { this.startStoryGame(e); return; }")
+  assert.ok(i > 0 && j > i, '圣诞颂歌先分流到 openSheet,再轮到故事玩法入口')
+})
+
 test('F-R5e 线性路线(末日寒冬 LINEAR):还没轮到的站卡上写「先完成：当前站」+ 去那一站,不给开始玩法;当前站 / 已完成站照旧', () => {
   const pops = require('../../pages/play/utils/play-stage-pops.js')
   const api = pops.methods()
