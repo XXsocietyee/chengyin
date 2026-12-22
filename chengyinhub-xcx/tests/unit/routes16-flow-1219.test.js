@@ -322,6 +322,12 @@ test('z46 业主 iPhone 圣诞颂歌结局章点到底不收尾:Skyline scrollHe
   assert.match(js, /const atBottom = stuck \|\| box\.scrollTop \+ box\.height >= box\.scrollHeight - 48;\n\s*if \(atBottom && endReady\) \{ this\.continueChapterStory\(\); return; \}/)
 })
 
+test('业主 12-21 西安 / 上海圣诞颂歌:章在未完成的树站截断时,故事流末尾留那一站的站卡(有坐标也留,不自动铺开)', () => {
+  const js = read('pages/play/index.js')
+  assert.match(js, /\} else if \(n && this\._isStoryGame\(n\)\) \{\n\s*const entry = Object\.assign\(storyGameEntry\(n, curMood\), \{ auto: true \}\);\n\s*items\.push\(entry\);\n\s*\} else if \(n && this\.data\.carol && !readOnly\) items\.push\(storyGameEntry\(n, curMood\)\);/)
+  assert.match(read('pages/play/index.wxml'), /<view wx:elif="\{\{item\.kind === 'game'\}\}" class="chfull__game-cue"[^>]*catchtap="openKitStart"/, '站卡点一下走到站流程')
+})
+
 test('F-R5e 线性路线(末日寒冬 LINEAR):还没轮到的站卡上写「先完成：当前站」+ 去那一站,不给开始玩法;当前站 / 已完成站照旧', () => {
   const pops = require('../../pages/play/utils/play-stage-pops.js')
   const api = pops.methods()
