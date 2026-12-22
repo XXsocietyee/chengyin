@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { createStoryNarration, hasStoryVoice } = require('../../pages/play/utils/story-narration.js');
+const { createStoryNarration } = require('../../pages/play/utils/story-narration.js');
 const soundPrefs = require('../../utils/sound-prefs.js');
 
 function fakeWx(store) {
@@ -144,11 +144,8 @@ test('声音偏好迁移:新键没存过时,只有明确关过音乐才算关;�
   assert.equal(soundPrefs.write('u1', false, broken), false);
 });
 
-test('hasStoryVoice 只认正文段 / 章节卡上的 voice', () => {
-  assert.equal(hasStoryVoice(null), false);
-  assert.equal(hasStoryVoice([{ blocks: [{ type: 'image', voice: 'x' }, { type: 'text', voice: ' ' }] }]), false);
-  assert.equal(hasStoryVoice([{ blocks: [{ type: 'cap', cap: 'open', voice: 'https://a/1.m4a' }] }]), true);
-  assert.equal(hasStoryVoice([{}, { blocks: [{ type: 'text', voice: 'media-asset:1' }] }]), true);
+test('hasStoryVoice 生产无人调用(review-1221 体积抵扣删掉)', () => {
+  assert.equal(require('../../pages/play/utils/story-narration.js').hasStoryVoice, undefined);
 });
 
 test('游玩页接线:显形时报读到、切后台暂停、卸载销毁、离开故事流停、开始玩法停;工具菜单只有一个「音频」开关', () => {

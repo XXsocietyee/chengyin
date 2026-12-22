@@ -81,7 +81,7 @@ function lineRows(receipt) {
     const value = String(row.value == null ? '' : row.value);
     const numeric = /^[+\-−]?\d/.test(value);
     const head = row.label === '骰子' ? '骰面 ' : (i ? (/^[\-−]/.test(value) ? ' − ' : ' + ') : '') + row.label + ' ';
-    return { head, value: numeric ? value.replace(/^[+\-−]/, '') : value };
+    return { k: i, head, value: numeric ? value.replace(/^[+\-−]/, '') : value };
   });
 }
 /* 原型 dice3d.css d3-shudder(.5s cubic-bezier(.3,.6,.3,1)):天然 1 落定时骰子左右哆嗦一下。不加 @keyframes,走 this.animate */
@@ -130,6 +130,7 @@ Component({
     land: false,        // 落定那一拍(骰子压扁、点数在起点),下一拍放开由过渡弹回
     verdictLine: '',
     flash: false,       // 内嵌收卡那一下的绿圈(原型 gkFlash):挂上即亮,下一拍摘掉由过渡退
+    modRows: [], receiptMods: [],   // 真机 Q107c:加值行的带位次副本
     lineRows: [],       // 算式行的各项(lineRows)
     won: '',            // 结算后卡里那行「D20 21」/「D20 失败」(原型 gk-won__a);没结算 = ''
     doneLine: '',       // 结算后的那一句(原型 api.ok 的 msg)
@@ -139,7 +140,7 @@ Component({
     dieError: false,
   },
   observers: {
-    mods(v) { if (!Array.isArray(v)) this.setData({ mods: toList(v) }); },
+    mods(v) { this.setData({ modRows: toList(v).map((m, _k) => Object.assign({}, m, { _k })) }); },   // 真机 Q107c:画面用带位次 _k 的副本(wx:key="_k")
     'r5, allowedActions': function (r5, allowedActions) {
       this.setData({ rollVisible: !r5 || toList(allowedActions).includes('ROLL_CHECK'),
         settleVisible: !r5 || toList(allowedActions).includes('SUBMIT_CHECK') });
@@ -172,6 +173,7 @@ Component({
         natTag: natTag(r),
         verdictLine: verdictLine(r),
         lineRows: lineRows(r),
+        receiptMods: (r && Array.isArray(r.mods) ? r.mods : []).map((m, _k) => Object.assign({}, m, { _k })),
         won: wonTag(r),
         doneLine: doneLine(r),
         cmp: r && r.total != null && r.dc != null && Number(r.total) < Number(r.dc) ? ' < ' : ' ≥ ',

@@ -79,3 +79,38 @@ test('★预览里按快门:不开相机、不抛 shoot、不进处理中 ——
     global.wx = prevWx
   }
 })
+
+/* review-1221 K-P1-2 / K-P2-9:没过那一屏说还能重拍几次;英文 / 过长的模型理由换成写好的一句;兜底放行标题不说「机会用完了」 */
+function judged(props, after) {
+  const oc = make(Object.assign({ maxTries: 3 }, props))
+  oc.data.phase = 'proc'
+  oc._before = { tries: 0, passed: false, flagged: false, degraded: false, card: null }
+  Object.assign(oc.data, after)
+  oc._maybeResult()
+  return oc
+}
+
+test('★没过:理由 + 还能重拍 N 次(maxTries 由分发器 max-tries 传进来)', () => {
+  const oc = judged({}, { tries: 1, lastReason: '画面里没有看到门牌' })
+  assert.equal(oc.data.phase, 'retry')
+  assert.equal(oc.data.head, '还差一点，再拍一张')
+  assert.equal(oc.data.sub, '画面里没有看到门牌 · 还能重拍 2 次')
+  const noMax = judged({ maxTries: 0 }, { tries: 1, lastReason: '画面里没有看到门牌' })
+  assert.equal(noMax.data.sub, '画面里没有看到门牌', '不知道总次数就不说')
+  const wxml = require('node:fs').readFileSync(require.resolve('../../pages/playkit/components/playkit/index.wxml'), 'utf8')
+  assert.match(wxml, /<cy-playkit-objectcard [^>]*max-tries="\{\{kit\.maxTries\}\}"/)
+})
+
+test('★模型理由是英文或太长:换成写好的一句;位置类中文理由照原样', () => {
+  const PHOTO_REASON_FALLBACK = '换个角度，让要拍的东西占满取景框'
+  assert.equal(judged({}, { tries: 1, lastReason: 'The image does not show a plaque.' }).data.sub, PHOTO_REASON_FALLBACK + ' · 还能重拍 2 次')
+  assert.equal(judged({}, { tries: 1, lastReason: '画'.repeat(41) }).data.sub, PHOTO_REASON_FALLBACK + ' · 还能重拍 2 次')
+  const loc = judged({}, { tries: 1, lastReason: '需要打开定位' })
+  assert.equal(loc.data.head, '需要打开定位')
+})
+
+test('★次数用完兜底放行:标题「这张先收下了」;不放行才说「机会用完了」', () => {
+  assert.equal(judged({ fallback: 'pass' }, { tries: 3, flagged: true, passed: true }).data.head, '这张先收下了')
+  const no = judged({ fallback: 'retake' }, { tries: 3, flagged: true })
+  assert.deepEqual([no.data.head, no.data.sub], ['机会用完了', ''])
+})

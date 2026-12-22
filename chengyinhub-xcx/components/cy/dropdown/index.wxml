@@ -22,7 +22,7 @@
           <block wx:elif="{{columns > 1}}">
             <view class="cdd__header" wx:if="{{header}}"><slot name="header" /></view>
             <view class="cdd__item cdd__cell {{compact ? 'cdd__cell--compact' : ''}} {{index === value ? 'cdd__item--on' : ''}} {{item.reason ? 'cdd__cell--off' : ''}}"
-                  wx:for="{{cells}}" wx:key="index"
+                  wx:for="{{cells}}" wx:key="k"
                   data-index="{{index}}" bindtap="onPick"
                   hover-class="{{item.reason ? '' : 'cdd__item--press'}}" hover-stay-time="60"
                   aria-role="button" aria-label="{{item.label}}{{item.reason ? '，' + item.reason : ''}}" aria-disabled="{{!!item.reason}}">
@@ -32,11 +32,11 @@
           </block>
           <block wx:else>
           <view class="cdd__item {{index === value ? 'cdd__item--on' : ''}}"
-                wx:for="{{labels}}" wx:key="index"
+                wx:for="{{idx}}" wx:key="*this"
                 data-index="{{index}}" bindtap="onPick"
                 hover-class="cdd__item--press" hover-stay-time="60"
-                aria-role="button" aria-label="{{item}}">
-            <text class="cdd__item-txt">{{item}}</text>
+                aria-role="button" aria-label="{{labels[item]}}">
+            <text class="cdd__item-txt">{{labels[item]}}</text>
             <view class="cdd__check"><cy-icon wx:if="{{index === value && index !== uncheckedValue}}" name="check" size="28" /></view>
           </view>
           </block>

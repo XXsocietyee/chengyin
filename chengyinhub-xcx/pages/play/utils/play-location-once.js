@@ -13,6 +13,7 @@ const locStart = require('../../../utils/location/play-start.js');
 const playAccuracy = require('./play-accuracy.js');
 const motion = require('../../../utils/motion.js');
 const { ARRIVAL_RADIUS_METERS } = require('./arrival-radius.js');
+const { stripNo } = require('./flow-walk.js');
 
 /** 开局定位读数超过这个年纪就先重取一次再判 300 米(站着不动的玩家,最近一次定位事件可能是几分钟前) */
 const STALE_FIX_MS = 45000;
@@ -147,7 +148,7 @@ function methods() {
       // CG-ALL-11:选了替代站 / 桌面完成开局,距离与定位由到达请求带 startMode 交服务端判
       if (typeof this._chosenStartMode === 'function' && this._chosenStartMode()) return false;
       if (!this.data.gpsOk) {
-        if (this._locAsked) return false;   // 问过没开:走扫码到达
+        if (this._locAsked) return typeof this._declinedDesk === 'function' && this._declinedDesk(resume);   // 问过没开:有站点码走扫码到达;没码可扫 = 先问「按桌面完成?」再开玩法(z49 Q107c,原来玩完才在到达时问)
         this._locateThen(resume); return true;
       }
       const key = this._sessionKey();   // cloud-3 P2:首次读数按局只取一次,走 _freshStartFix(核局号 / 页面卸载)
@@ -211,7 +212,7 @@ function methods() {
       if (this.data.isPreview || this.data.isMock || cued[node.nodeId]) return;
       cued[node.nodeId] = 1;
       motion.haptic({ type: 'heavy', reducedMotion: this.data.reducedMotion });   // 减弱动效不震(全仓触感统一出口)
-      cyToast('你到了：' + node.name, { duration: 4000 });
+      cyToast('你到了：' + stripNo(node.name), { duration: 4000 });   // 站名去序号(与去起点卡 / 拦截弹窗同一份)
     },
     /** 1.05 carol-taps A1:到达因缺定位被拒 → 取位置后接着到达 */
     _arriveRefix(r) { return needsFreshFix(r) && locStart.refix(this, () => this.onArriveTap()); },

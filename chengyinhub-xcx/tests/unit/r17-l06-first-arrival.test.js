@@ -81,9 +81,11 @@ test('拦截弹窗写出实际距离;不是「太远」的文案原样', () => {
   assert.equal(noFix._farNote('离起点太远，请到起点 300 米内再开始'), '离起点太远，请到起点 300 米内再开始', '没定位就不编距离')
   const desk = startPage(rsm, { _runStartMode: 'DESK' })
   assert.equal(desk._farNote(''), '离起点太远，请到起点 300 米内再开始', '桌面完成不报距离')
+  const later = startPage(rsm); later.data.nodes[0].done = true
+  assert.equal(later._farNote('离这一站太远'), '离这一站太远', '开局后的站不改写成「起点」')
 })
 
-test('_startRefusal:正文带距离 / 精度不足写误差;另一颗钮 = 导航(还能开局时 = 导航或换方式表)', () => {
+test('_startRefusal:正文带距离 / 精度不足写误差;「换个方式」表第一项 = 导航;取消 / 知道了不跳腾讯地图(Round-2)', () => {
   const shown = []
   const undo = [stub('utils/modal.js', { show: (o) => shown.push(o) }), stub('utils/loading.js', { show() {}, hide() {} })]
   const rsm = freshRsm()
@@ -99,15 +101,16 @@ test('_startRefusal:正文带距离 / 精度不足写误差;另一颗钮 = 导�
     page._startRefusal('离起点太远，请到起点 300 米内再开始', () => {})
     assert.equal(shown[0].title, '还没到起点')
     assert.match(shown[0].content, /你离「外滩源」约 1\.2 公里 · 步行 16 分钟/)
-    assert.equal(shown[0].cancelText, '导航或换方式')
+    assert.equal(shown[0].cancelText, '换个方式')
     shown[0].success({ confirm: false, cancel: true })
     assert.deepEqual(offers, [true], '换方式表里第一项是导航')
 
     page._runStartMode = 'ALT'   // 已不能换开局方式
     page._startRefusal('离起点太远，请到起点 300 米内再开始', () => {})
-    assert.equal(shown[1].cancelText, '导航')
+    assert.equal(shown[1].cancelText, '知道了')
     shown[1].success({ confirm: false, cancel: true })
-    assert.equal(navs, 1)
+    assert.equal(navs, 0, '取消不打开腾讯地图')
+    assert.deepEqual(offers, [true], '不能换方式时也不弹表')
 
     page._runStartMode = ''
     page._loc = { latitude: 0, longitude: 0, accuracy: 260 }
@@ -150,6 +153,7 @@ test('进入 50 米点亮区:震一下 + 顶部提示「你到了：X」4 秒;�
     assert.equal(vib[0].type, 'heavy')
     assert.deepEqual(toasts, [['你到了：外滩源', 4000]])
     page._arriveCue({ nodeId: 3, name: '外滩源' })
+    page._arriveCue({ nodeId: 9, name: '2 · 外白渡桥' }); assert.equal(toasts.pop()[0], '你到了：外白渡桥', 'Round-2:站名去序号'); vib.pop()
     assert.equal(vib.length, 1, '同一站只提醒一次')
     assert.equal(toasts.length, 1)
     const preview = Object.assign({ data: { isPreview: true }, setData() {} }, locOnce.methods())

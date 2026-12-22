@@ -105,13 +105,6 @@
     "reason": "em → calc(var(--cy-type-label) * .04):本规则 font-size 就是 var(--cy-type-label)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
   },
   {
-    "file": "pages/playkit/components/playkit-estimate/index.wxss",
-    "selector": ".est__v",
-    "decl": "letter-spacing: -.03em",
-    "to": "letter-spacing: calc(var(--cy-play-display-xl) * -.03)",
-    "reason": "em → calc(var(--cy-play-display-xl) * -.03):本规则 font-size 就是 var(--cy-play-display-xl)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
-  },
-  {
     "file": "pages/playkit/components/playkit-hangman/index.wxss",
     "selector": ".hm__in",
     "decl": "letter-spacing: .3em",
@@ -556,79 +549,7 @@
   {
     "file": "pages/playkit/components/playkit-barter/index.wxss",
     "selector": ".bt-ic::before",
-    "decl": "content: \"\"",
-    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
-  },
-  {
-    "file": "pages/playkit/components/playkit-barter/index.wxss",
-    "selector": ".bt-ic::before",
-    "decl": "display: block",
-    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
-  },
-  {
-    "file": "pages/playkit/components/playkit-barter/index.wxss",
-    "selector": ".bt-ic::before",
-    "decl": "width: 100%",
-    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
-  },
-  {
-    "file": "pages/playkit/components/playkit-barter/index.wxss",
-    "selector": ".bt-ic::before",
-    "decl": "height: 100%",
-    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
-  },
-  {
-    "file": "pages/playkit/components/playkit-barter/index.wxss",
-    "selector": ".bt-ic::before",
     "decl": "background-color: currentColor",
-    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
-  },
-  {
-    "file": "pages/playkit/components/playkit-barter/index.wxss",
-    "selector": ".bt-ic::before",
-    "decl": "-webkit-mask-image: var(--bt-m)",
-    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
-  },
-  {
-    "file": "pages/playkit/components/playkit-barter/index.wxss",
-    "selector": ".bt-ic::before",
-    "decl": "mask-image: var(--bt-m)",
-    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
-  },
-  {
-    "file": "pages/playkit/components/playkit-barter/index.wxss",
-    "selector": ".bt-ic::before",
-    "decl": "-webkit-mask-repeat: no-repeat",
-    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
-  },
-  {
-    "file": "pages/playkit/components/playkit-barter/index.wxss",
-    "selector": ".bt-ic::before",
-    "decl": "mask-repeat: no-repeat",
-    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
-  },
-  {
-    "file": "pages/playkit/components/playkit-barter/index.wxss",
-    "selector": ".bt-ic::before",
-    "decl": "-webkit-mask-position: center",
-    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
-  },
-  {
-    "file": "pages/playkit/components/playkit-barter/index.wxss",
-    "selector": ".bt-ic::before",
-    "decl": "mask-position: center",
-    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
-  },
-  {
-    "file": "pages/playkit/components/playkit-barter/index.wxss",
-    "selector": ".bt-ic::before",
-    "decl": "-webkit-mask-size: contain",
-    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
-  },
-  {
-    "file": "pages/playkit/components/playkit-barter/index.wxss",
-    "selector": ".bt-ic::before",
-    "decl": "mask-size: contain",
     "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
   },
   {
@@ -1116,6 +1037,145 @@
     "decl": "margin-top: var(--pk-btn-mt, 0)",
     "to": "margin: var(--pk-btn-mt, 0) var(--pk-btn-mx, 0) var(--pk-btn-mb, 0)",
     "reason": "等价改写:--pk-btn-mx / --pk-btn-mb 只在 Skyline 整屏(.st.st--sky.st--skyfull)里给值,其余处缺省 0,与原「只写 margin-top、其余 margin 为 0」逐字同值;WebView / 内嵌档(chfull__kit 只给 --pk-btn-mt)计算值不变。真机 z43 Q95b:Skyline 整屏主钮进正常流需要左右 / 底边距"
+  },
+  {
+    "file": "pages/playkit/style/gameskin.wxss",
+    "selector": ".gk-badge",
+    "decl": "background: var(--gk-tile)",
+    "to": "background: transparent",
+    "reason": "review-1221 K-P2-3(业主 12-22「全部修」):种类角标没判对时的圆底像按钮,玩家去点(Q43);两种渲染一起去掉圆底,判对 --done 照旧填满"
+  },
+  {
+    "file": "pages/playkit/style/gameskin.wxss",
+    "selector": ".gk-skin",
+    "decl": "--cy-type-caption: calc(24rpx * var(--cy-type-scale, 1))",
+    "reason": "review-1221 K-P2-5(业主 12-22「全部修」):台面(.gk-skin)内小字 token 22 → 24rpx,户外可读;只在玩法台面里覆盖,全站 token 不动,两种渲染同改"
+  },
+  {
+    "file": "pages/playkit/components/playkit-qa/index.wxss",
+    "selector": ".qa__fb",
+    "decl": "opacity: 1",
+    "reason": "review-1221 K-P1-1(业主 12-22「全部修」):问答判错那句不再淡出,淡出用的 opacity / transition / .qa__fb--fade 两种渲染一起删(无节点再挂 qa__fb--fade)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-qa/index.wxss",
+    "selector": ".qa__fb",
+    "decl": "transition: opacity .45s ease",
+    "reason": "review-1221 K-P1-1(业主 12-22「全部修」):问答判错那句不再淡出,淡出用的 opacity / transition / .qa__fb--fade 两种渲染一起删(无节点再挂 qa__fb--fade)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-qa/index.wxss",
+    "selector": ".qa__fb--fade",
+    "decl": "opacity: 0",
+    "reason": "review-1221 K-P1-1(业主 12-22「全部修」):问答判错那句不再淡出,淡出用的 opacity / transition / .qa__fb--fade 两种渲染一起删(无节点再挂 qa__fb--fade)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__row",
+    "decl": "display: flex",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮(两笔样式画,不用字符图标),两种渲染都要有;新类名只挂在新节点上"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__row",
+    "decl": "align-items: center",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮(两笔样式画,不用字符图标),两种渲染都要有;新类名只挂在新节点上"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__row",
+    "decl": "justify-content: center",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮(两笔样式画,不用字符图标),两种渲染都要有;新类名只挂在新节点上"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb",
+    "decl": "position: relative",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮(两笔样式画,不用字符图标),两种渲染都要有;新类名只挂在新节点上"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb",
+    "decl": "width: 88rpx",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮(两笔样式画,不用字符图标),两种渲染都要有;新类名只挂在新节点上"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb",
+    "decl": "height: 88rpx",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮(两笔样式画,不用字符图标),两种渲染都要有;新类名只挂在新节点上"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb",
+    "decl": "margin: 0 24rpx",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮(两笔样式画,不用字符图标),两种渲染都要有;新类名只挂在新节点上"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb",
+    "decl": "border-radius: 25rpx",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮(两笔样式画,不用字符图标),两种渲染都要有;新类名只挂在新节点上"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb",
+    "decl": "background: var(--gk-card)",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮(两笔样式画,不用字符图标),两种渲染都要有;新类名只挂在新节点上"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb::before, .est__nb--up::after",
+    "decl": "content: \"\"",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮(两笔样式画,不用字符图标),两种渲染都要有;新类名只挂在新节点上"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb::before, .est__nb--up::after",
+    "decl": "position: absolute",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮(两笔样式画,不用字符图标),两种渲染都要有;新类名只挂在新节点上"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb::before, .est__nb--up::after",
+    "decl": "left: 28rpx",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮(两笔样式画,不用字符图标),两种渲染都要有;新类名只挂在新节点上"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb::before, .est__nb--up::after",
+    "decl": "top: 42rpx",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮(两笔样式画,不用字符图标),两种渲染都要有;新类名只挂在新节点上"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb::before, .est__nb--up::after",
+    "decl": "width: 32rpx",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮(两笔样式画,不用字符图标),两种渲染都要有;新类名只挂在新节点上"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb::before, .est__nb--up::after",
+    "decl": "height: 4rpx",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮(两笔样式画,不用字符图标),两种渲染都要有;新类名只挂在新节点上"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb::before, .est__nb--up::after",
+    "decl": "background: var(--gk-ink)",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮(两笔样式画,不用字符图标),两种渲染都要有;新类名只挂在新节点上"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb--up::after",
+    "decl": "transform: rotate(90deg)",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮(两笔样式画,不用字符图标),两种渲染都要有;新类名只挂在新节点上"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb--press",
+    "decl": "transform: scale(.93, .9)",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮(两笔样式画,不用字符图标),两种渲染都要有;新类名只挂在新节点上"
   },
   {
     "file": "pages/play/components/route-fly/index.wxss",

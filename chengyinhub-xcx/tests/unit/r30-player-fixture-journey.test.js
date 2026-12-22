@@ -59,7 +59,7 @@ function fixture(image = 'https://assets.example.test/original-question.jpg') {
     throw new Error('Unexpected fixture transport: ' + request.method + ' ' + request.url);
   } };
   global.getApp = () => app;
-  global.wx = { ...storage, nextTick: callback => callback(), vibrateShort() {}, setKeepScreenOn() {},
+  global.wx = { ...storage, nextTick: callback => callback(), showToast() {}, vibrateShort() {}, setKeepScreenOn() {},
     getSystemInfoSync: () => ({ windowWidth: 375, statusBarHeight: 20 }),
     previewImage(options) { previews.push(options); if (image.includes('missing')) options.fail?.({ errMsg: 'synthetic missing image' }); },
   };

@@ -55,30 +55,6 @@ page { background: var(--cy-bg-page); }
   border-radius: var(--cy-radius-lg);
   background: var(--cy-bg-card);
 }
-.settlement-primary { display: grid; grid-template-columns: 1fr auto; gap: var(--cy-space-1-5) var(--cy-space-2); align-items: center; padding: var(--cy-space-2) 0; color: var(--cy-text-body); font-size: var(--cy-font-label); }
-.settlement-primary + .settlement-primary { border-top: 1rpx solid var(--cy-color-border-subtle); }
-.settlement-primary .settlement-amount { grid-column: 2; grid-row: 1; margin: 0; font-size: var(--cy-font-body); }
-.settlement-link { grid-column: 1; color: var(--cy-text-secondary); }
-.settlement-meta { margin-top: var(--cy-space-2); font-size: var(--cy-font-caption); color: var(--cy-text-secondary); }
-.settlement-label { display: block; font-size: var(--cy-font-body); color: var(--cy-text-body); }
-.settlement-amount {
-  display: block;
-  margin-top: var(--cy-space-2);
-  font-size: var(--cy-type-data-xl);
-  line-height: 1.1;
-  font-weight: 700;
-  color: var(--cy-text-title);
-  font-variant-numeric: tabular-nums;
-}
-.settlement-secondary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: var(--cy-space-4);
-  font-size: var(--cy-font-label);
-  color: var(--cy-text-secondary);
-}
-.settlement-secondary-value { color: var(--cy-text-title); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .rec-list {
   display: flex;
@@ -90,13 +66,6 @@ page { background: var(--cy-bg-page); }
   background: var(--cy-bg-card);
 }
 .rec { padding: var(--cy-space-3); border-radius: var(--cy-radius-md); background: var(--cy-bg-card); }
-.rec--tap { opacity: .72; }
-.rec-top { display: flex; align-items: baseline; justify-content: space-between; }
-.rec-title { font-size: var(--cy-font-body); font-weight: 600; color: var(--cy-text-title); }
-/* 金额列:右对齐 + 等宽数字,收入墨色、支出/冲销 danger(处方 H) */
-.rec-amt { flex-shrink: 0; margin-left: var(--cy-space-2-5); text-align: right; font-size: var(--cy-font-body); font-weight: 700; color: var(--cy-text-title); font-variant-numeric: tabular-nums; }
-.rec-amt-neutral { flex-shrink: 0; margin-left: var(--cy-space-2-5); font-size: var(--cy-font-label); color: var(--cy-text-secondary); }
-.rec-amt--negative { color: var(--cy-color-status-danger); }
 
 /* 结算批次卡状态表达 = 左缘 8rpx 色带,单一载体(待结算 warning / 已结算 success / 冲销作废 danger)。
    ★不要再补 status-*-soft 整卡底色:那层底把白卡换成合成米/绿/粉底,同卡的 .rec-sub
@@ -111,7 +80,6 @@ page { background: var(--cy-bg-page); }
 .rec--pending::before { background: var(--cy-color-status-warning); }
 .rec--settled::before { background: var(--cy-color-status-success); }
 .rec--void::before { background: var(--cy-color-status-danger); }
-.rec-ok { font-size: var(--cy-font-label); color: var(--cy-success); }
 .rec-sub { margin-top: var(--cy-legacy-10); font-size: var(--cy-font-label); color: var(--cy-text-secondary); }
 
 .coop-settlement-list { display: flex; flex-direction: column; gap: var(--cy-space-2); overflow: hidden; padding: var(--cy-space-2); border-radius: var(--cy-radius-lg); background: var(--cy-bg-card); }
@@ -126,13 +94,11 @@ page { background: var(--cy-bg-page); }
 .coop-settlement-meta { min-width: 0; flex: 1; font-size: var(--cy-font-caption); color: var(--cy-text-secondary); }
 .coop-settlement-arrow { flex-shrink: 0; color: var(--cy-text-secondary); }
 
-
 /* fill 链最后一环:cy-empty 的 .cy-empty--fill{flex:1} 长在组件内部根节点上,够不到
    宿主 <cy-empty> 标签(默认 display:block / flex:0 1 auto,不撑开就没有剩余空间可居中)。
    链路:.ledger(flex 列 + min-height:100vh) → 本条(tab 内容与 .ledger 同级,
    wx:if 的 <block> 不产生节点)。 */
 .fill-slot { display: flex !important; flex-direction: column !important; flex: 1 !important; min-height: 0 !important; }
-
 
 /* 细节打磨二期 L1/L5/L7 */
 .ledger-action { transition: var(--cy-tr-press); }

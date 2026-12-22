@@ -1,0 +1,869 @@
+[
+  {
+    "file": "pages/play/play-overlays.wxss",
+    "selector": ".ccp__ic::before",
+    "decl": "background: currentColor",
+    "to": "background: linear-gradient(currentColor,currentColor) center/92% 92% no-repeat",
+    "reason": "业主 z46 iPhone Skyline「图标外白色方框」:Skyline 把遮罩元素填色区边缘的抗锯齿像素画在遮罩外(sky-c 9bcc1cd5 / docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md 逐项排除)。改为只填居中 92% 的纯色渐变;紧跟的 @supports (display:block)(Skyline 整块丢弃)在 WebView 还原 background: currentColor,WebView 最终计算值与原先相同"
+  },
+  {
+    "file": "pages/play/play-overlays.wxss",
+    "selector": "@supports (display:block) > .ccp__ic::before",
+    "decl": "background: currentColor",
+    "reason": "业主 z46 iPhone Skyline「图标外白色方框」:Skyline 把遮罩元素填色区边缘的抗锯齿像素画在遮罩外(sky-c 9bcc1cd5 / docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md 逐项排除)。改为只填居中 92% 的纯色渐变;紧跟的 @supports (display:block)(Skyline 整块丢弃)在 WebView 还原 background: currentColor,WebView 最终计算值与原先相同"
+  },
+  {
+    "file": "pages/playkit/style/gameskin.wxss",
+    "selector": ".gk-badge__i::before",
+    "decl": "background: currentColor",
+    "to": "background: linear-gradient(currentColor,currentColor) center/92% 92% no-repeat",
+    "reason": "业主 z46 iPhone Skyline「图标外白色方框」:Skyline 把遮罩元素填色区边缘的抗锯齿像素画在遮罩外(sky-c 9bcc1cd5 / docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md 逐项排除)。改为只填居中 92% 的纯色渐变;紧跟的 @supports (display:block)(Skyline 整块丢弃)在 WebView 还原 background: currentColor,WebView 最终计算值与原先相同"
+  },
+  {
+    "file": "pages/playkit/style/gameskin.wxss",
+    "selector": "@supports (display: block) > .gk-badge__i::before",
+    "decl": "background: currentColor",
+    "reason": "业主 z46 iPhone Skyline「图标外白色方框」:Skyline 把遮罩元素填色区边缘的抗锯齿像素画在遮罩外(sky-c 9bcc1cd5 / docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md 逐项排除)。改为只填居中 92% 的纯色渐变;紧跟的 @supports (display:block)(Skyline 整块丢弃)在 WebView 还原 background: currentColor,WebView 最终计算值与原先相同"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "background: linear-gradient(currentColor,currentColor) center/92% 92% no-repeat",
+    "reason": "业主 z46 iPhone Skyline「图标外白色方框」:Skyline 把遮罩元素填色区边缘的抗锯齿像素画在遮罩外(sky-c 9bcc1cd5 / docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md 逐项排除)。改为只填居中 92% 的纯色渐变;紧跟的 @supports (display:block)(Skyline 整块丢弃)在 WebView 还原 background: currentColor,WebView 最终计算值与原先相同"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": "@supports (display: block) > .bt-ic::before",
+    "decl": "background: currentColor",
+    "reason": "业主 z46 iPhone Skyline「图标外白色方框」:Skyline 把遮罩元素填色区边缘的抗锯齿像素画在遮罩外(sky-c 9bcc1cd5 / docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md 逐项排除)。改为只填居中 92% 的纯色渐变;紧跟的 @supports (display:block)(Skyline 整块丢弃)在 WebView 还原 background: currentColor,WebView 最终计算值与原先相同"
+  },
+  {
+    "file": "style/proto-icons.wxss",
+    "selector": ".pic--scan::before",
+    "decl": "background-color: currentColor",
+    "to": "background: linear-gradient(currentColor,currentColor) center/92% 92% no-repeat",
+    "reason": "业主 z46 iPhone Skyline「图标外白色方框」:Skyline 把遮罩元素填色区边缘的抗锯齿像素画在遮罩外(sky-c 9bcc1cd5 / docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md 逐项排除)。改为只填居中 92% 的纯色渐变;紧跟的 @supports (display:block)(Skyline 整块丢弃)在 WebView 还原 background: currentColor,WebView 最终计算值与原先相同"
+  },
+  {
+    "file": "style/proto-icons.wxss",
+    "selector": "@supports (display:block) > .pic--scan::before",
+    "decl": "background: currentColor",
+    "reason": "业主 z46 iPhone Skyline「图标外白色方框」:Skyline 把遮罩元素填色区边缘的抗锯齿像素画在遮罩外(sky-c 9bcc1cd5 / docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md 逐项排除)。改为只填居中 92% 的纯色渐变;紧跟的 @supports (display:block)(Skyline 整块丢弃)在 WebView 还原 background: currentColor,WebView 最终计算值与原先相同"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".look--paper.look-palette--blue",
+    "decl": "--look-a: #81261B",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".look--paper .atmosphere--blue",
+    "decl": "--look-a: #81261B",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".look--survival .atmosphere--white",
+    "decl": "--look-a: #1F7A8C",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".look--survival.look-palette--white",
+    "decl": "--look-a: #1F7A8C",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".look--paper.look-palette--blue",
+    "decl": "--look-a: #521811",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".look--paper .atmosphere--blue",
+    "decl": "--look-a: #521811",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".look--survival .atmosphere--white",
+    "decl": "--look-a: #1A6676",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".look--survival.look-palette--white",
+    "decl": "--look-a: #1A6676",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
+    "decl": "--lk-a: #81261B",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
+    "decl": "--lk-a-rgb: 129,38,27",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
+    "decl": "--lk-a: #1F7A8C",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
+    "decl": "--lk-a-rgb: 31,122,140",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--cyber.look-palette--white, .look--cyber .atmosphere--white",
+    "decl": "--lk-a: #FF3B4E",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--cyber.look-palette--white, .look--cyber .atmosphere--white",
+    "decl": "--lk-a-rgb: 255,59,78",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
+    "decl": "--lk-a: #521811",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
+    "decl": "--lk-a-rgb: 82,24,17",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
+    "decl": "--lk-a: #1A6676",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
+    "decl": "--lk-a-rgb: 26,102,118",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--cyber.look-palette--white, .look--cyber .atmosphere--white",
+    "decl": "--lk-a: #FF6070",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--cyber.look-palette--white, .look--cyber .atmosphere--white",
+    "decl": "--lk-a-rgb: 255,96,112",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/playkit/style/gk-looks.wxss",
+    "selector": ".gk-look--cyber.gk-pal--white",
+    "decl": "--gk-hi: #FF3B4E",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/playkit/style/gk-looks.wxss",
+    "selector": ".gk-look--paper.gk-pal--blue",
+    "decl": "--gk-hi: #8E2A1E",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/playkit/style/gk-looks.wxss",
+    "selector": ".gk-look--cyber.gk-pal--white",
+    "decl": "--gk-hi: #FF6473",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/playkit/style/gk-looks.wxss",
+    "selector": ".gk-look--paper.gk-pal--blue",
+    "decl": "--gk-hi: #5F1C14",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
+    "decl": "--lk-a: #81261B",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
+    "decl": "--lk-a-rgb: 129,38,27",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
+    "decl": "--lk-a: #1F7A8C",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
+    "decl": "--lk-a-rgb: 31,122,140",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--cyber.look-palette--white, .look--cyber .atmosphere--white",
+    "decl": "--lk-a: #FF3B4E",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--cyber.look-palette--white, .look--cyber .atmosphere--white",
+    "decl": "--lk-a-rgb: 255,59,78",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
+    "decl": "--lk-a: #521811",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
+    "decl": "--lk-a-rgb: 82,24,17",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
+    "decl": "--lk-a: #1A6676",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
+    "decl": "--lk-a-rgb: 26,102,118",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--cyber.look-palette--white, .look--cyber .atmosphere--white",
+    "decl": "--lk-a: #FF6070",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--cyber.look-palette--white, .look--cyber .atmosphere--white",
+    "decl": "--lk-a-rgb: 255,96,112",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/publishkit/components/look-preview/index.wxss",
+    "selector": ".lpv.look--paper.look-palette--blue",
+    "decl": "--lp-acc: #81261B",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/publishkit/components/look-preview/index.wxss",
+    "selector": ".lpv.look--survival.look-palette--white",
+    "decl": "--lp-acc: #1F7A8C",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/publishkit/components/look-preview/index.wxss",
+    "selector": ".lpv.look--paper.look-palette--blue",
+    "decl": "--lp-acc: #521811",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/publishkit/components/look-preview/index.wxss",
+    "selector": ".lpv.look--survival.look-palette--white",
+    "decl": "--lp-acc: #1A6676",
+    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--stardust .atmosphere-swatch--default",
+    "decl": "color: #F2F2F0",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--stardust .atmosphere-swatch--blue",
+    "decl": "color: #F2F4EF",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--stardust .atmosphere-swatch--red",
+    "decl": "color: #FFF4F5",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--stardust .atmosphere-swatch--yellow",
+    "decl": "color: #FFFBEF",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--stardust .atmosphere-swatch--xmas",
+    "decl": "color: #F4F6FC",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--paper .atmosphere-swatch--default",
+    "decl": "color: #EEE6D2",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--paper .atmosphere-swatch--blue",
+    "decl": "color: #2A1E12",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--paper .atmosphere-swatch--red",
+    "decl": "color: #2A2420",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--paper .atmosphere-swatch--yellow",
+    "decl": "color: #2E2416",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--paper .atmosphere-swatch--white",
+    "decl": "color: #1F1C18",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--survival .atmosphere-swatch--default",
+    "decl": "color: #E4E7E9",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--survival .atmosphere-swatch--blue",
+    "decl": "color: #EAF0E6",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--survival .atmosphere-swatch--red",
+    "decl": "color: #F3E3E0",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--survival .atmosphere-swatch--yellow",
+    "decl": "color: #FFF2DC",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--survival .atmosphere-swatch--white",
+    "decl": "color: #14202B",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--cyber .atmosphere-swatch--default",
+    "decl": "color: #ECEBE4",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--cyber .atmosphere-swatch--blue",
+    "decl": "color: #EEF2F6",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--cyber .atmosphere-swatch--red",
+    "decl": "color: #FFF1EC",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--cyber .atmosphere-swatch--yellow",
+    "decl": "color: #FFEBDD",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--cyber .atmosphere-swatch--white",
+    "decl": "color: #FFFFFF",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--stardust .atmosphere-swatch--default",
+    "decl": "color: #E9E2D0",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--stardust .atmosphere-swatch--blue",
+    "decl": "color: #DCE8D2",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--stardust .atmosphere-swatch--red",
+    "decl": "color: #FFB8AC",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--stardust .atmosphere-swatch--yellow",
+    "decl": "color: #F2D58A",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--stardust .atmosphere-swatch--xmas",
+    "decl": "color: #F2E6CF",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--paper .atmosphere-swatch--default",
+    "decl": "color: #D9A93F",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--paper .atmosphere-swatch--blue",
+    "decl": "color: #521811",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--paper .atmosphere-swatch--red",
+    "decl": "color: #B02C24",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--paper .atmosphere-swatch--yellow",
+    "decl": "color: #8A2B1C",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--paper .atmosphere-swatch--white",
+    "decl": "color: #B0302A",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--survival .atmosphere-swatch--default",
+    "decl": "color: #A99BFF",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--survival .atmosphere-swatch--blue",
+    "decl": "color: #F2CF63",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--survival .atmosphere-swatch--red",
+    "decl": "color: #7FE6C4",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--survival .atmosphere-swatch--yellow",
+    "decl": "color: #8FD3FF",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--survival .atmosphere-swatch--white",
+    "decl": "color: #1A6676",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--cyber .atmosphere-swatch--default",
+    "decl": "color: #F3E600",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--cyber .atmosphere-swatch--blue",
+    "decl": "color: #9FD0FF",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--cyber .atmosphere-swatch--red",
+    "decl": "color: #FF9E7A",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--cyber .atmosphere-swatch--yellow",
+    "decl": "color: #FFB347",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-sheet.wxss",
+    "selector": ".look-pal--cyber .atmosphere-swatch--white",
+    "decl": "color: #FF6070",
+    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
+  },
+  {
+    "file": "pages/play/play-stage.wxss",
+    "selector": ".look--stardust.look-palette--white .pv-ending--medal",
+    "decl": "--pe-rgb: var(--lk-bg-rgb)",
+    "reason": "sky-b 复审 P1-1 连带:牛皮纸主色压到 #521811(对牛皮纸底 ≥4.5:1)后,本局完成页玩家黑底上的路线徽章染色太暗(亮度 <0.035),与星尘白同样改取外观底色(牛皮纸色);两种渲染同改"
+  },
+  {
+    "file": "pages/play/play-stage.wxss",
+    "selector": ".look--stardust.look-palette--white .pv-ending--medal, .look--paper.look-palette--blue .pv-ending--medal",
+    "decl": "--pe-rgb: var(--lk-bg-rgb)",
+    "reason": "sky-b 复审 P1-1 连带:牛皮纸主色压到 #521811(对牛皮纸底 ≥4.5:1)后,本局完成页玩家黑底上的路线徽章染色太暗(亮度 <0.035),与星尘白同样改取外观底色(牛皮纸色);两种渲染同改"
+  },
+  {
+    "file": "components/cy/btn/index.wxss",
+    "selector": ".btn__spinner",
+    "decl": "border-top-color: transparent",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/btn/index.wxss",
+    "selector": ".btn__spinner",
+    "decl": "border-width: 4rpx 4rpx 1rpx 1rpx",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/btn/index.wxss",
+    "selector": "@supports (display: block) > .btn__spinner",
+    "decl": "border-width: 4rpx",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/btn/index.wxss",
+    "selector": "@supports (display: block) > .btn__spinner",
+    "decl": "border-top-color: transparent",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/empty/index.wxss",
+    "selector": ".cy-empty-spinner",
+    "decl": "border-top-color: transparent",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/empty/index.wxss",
+    "selector": ".cy-empty-spinner",
+    "decl": "border-width: 4rpx 4rpx 1rpx 1rpx",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/empty/index.wxss",
+    "selector": "@supports (display: block) > .cy-empty-spinner",
+    "decl": "border-width: 4rpx",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/empty/index.wxss",
+    "selector": "@supports (display: block) > .cy-empty-spinner",
+    "decl": "border-top-color: transparent",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/loading-mask/index.wxss",
+    "selector": ".lm__spinner",
+    "decl": "border: 3rpx solid rgba(255,255,255,.16)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/loading-mask/index.wxss",
+    "selector": ".lm__spinner",
+    "decl": "border-top-color: var(--cy-text-title)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/loading-mask/index.wxss",
+    "selector": ".lm.lm--light .lm__spinner",
+    "decl": "border-color: rgba(0,0,0,.12)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/loading-mask/index.wxss",
+    "selector": ".lm.lm--light .lm__spinner",
+    "decl": "border-top-color: #000000",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/loading-mask/index.wxss",
+    "selector": ".lm__spinner",
+    "decl": "border: 3rpx solid var(--cy-text-title)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/loading-mask/index.wxss",
+    "selector": ".lm__spinner",
+    "decl": "border-width: 3rpx 3rpx 1rpx 1rpx",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/loading-mask/index.wxss",
+    "selector": "@supports (display: block) > .lm__spinner",
+    "decl": "border: 3rpx solid rgba(255,255,255,.16)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/loading-mask/index.wxss",
+    "selector": "@supports (display: block) > .lm__spinner",
+    "decl": "border-top-color: var(--cy-text-title)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/loading-mask/index.wxss",
+    "selector": "@supports (display: block) > .lm.lm--light .lm__spinner",
+    "decl": "border-color: rgba(0,0,0,.12)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/loading-mask/index.wxss",
+    "selector": "@supports (display: block) > .lm.lm--light .lm__spinner",
+    "decl": "border-top-color: #000000",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/modal/index.wxss",
+    "selector": ".mo__spinner",
+    "decl": "border: 4rpx solid transparent",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/modal/index.wxss",
+    "selector": ".mo__spinner",
+    "decl": "border-top-color: currentColor",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/modal/index.wxss",
+    "selector": ".mo__spinner",
+    "decl": "border-right-color: currentColor",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/modal/index.wxss",
+    "selector": ".mo__spinner",
+    "decl": "border: 4rpx solid currentColor",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/modal/index.wxss",
+    "selector": ".mo__spinner",
+    "decl": "border-width: 4rpx 4rpx 1rpx 1rpx",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/modal/index.wxss",
+    "selector": "@supports (display: block) > .mo__spinner",
+    "decl": "border: 4rpx solid transparent",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/modal/index.wxss",
+    "selector": "@supports (display: block) > .mo__spinner",
+    "decl": "border-top-color: currentColor",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/modal/index.wxss",
+    "selector": "@supports (display: block) > .mo__spinner",
+    "decl": "border-right-color: currentColor",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/qr-voucher/index.wxss",
+    "selector": ".qr__spin",
+    "decl": "border: 6rpx solid #E8ECF1",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/qr-voucher/index.wxss",
+    "selector": ".qr__spin",
+    "decl": "border-top-color: var(--cy-color-text-primary)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/qr-voucher/index.wxss",
+    "selector": ".qr__spin",
+    "decl": "border: 6rpx solid var(--cy-color-text-primary)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/qr-voucher/index.wxss",
+    "selector": ".qr__spin",
+    "decl": "border-width: 6rpx 6rpx 2rpx 2rpx",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/qr-voucher/index.wxss",
+    "selector": "@supports (display: block) > .qr__spin",
+    "decl": "border: 6rpx solid #E8ECF1",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/qr-voucher/index.wxss",
+    "selector": "@supports (display: block) > .qr__spin",
+    "decl": "border-top-color: var(--cy-color-text-primary)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/result-sheet/index.wxss",
+    "selector": ".rs__spinner",
+    "decl": "border: 9rpx solid var(--cy-color-border-subtle)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/result-sheet/index.wxss",
+    "selector": ".rs__spinner",
+    "decl": "border-top-color: var(--cy-comp-result-spinner)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/result-sheet/index.wxss",
+    "selector": ".rs__spinner",
+    "decl": "border: 9rpx solid var(--cy-comp-result-spinner)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/result-sheet/index.wxss",
+    "selector": ".rs__spinner",
+    "decl": "border-width: 9rpx 9rpx 3rpx 3rpx",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/result-sheet/index.wxss",
+    "selector": "@supports (display: block) > .rs__spinner",
+    "decl": "border: 9rpx solid var(--cy-color-border-subtle)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "components/cy/result-sheet/index.wxss",
+    "selector": "@supports (display: block) > .rs__spinner",
+    "decl": "border-top-color: var(--cy-comp-result-spinner)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__spin",
+    "decl": "border: 6rpx solid rgba(var(--lk-ink-rgb, 11, 42, 16), .2)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__spin",
+    "decl": "border-top-color: var(--lk-a, #0B2A10)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__spin",
+    "decl": "border: 6rpx solid var(--lk-a, #0B2A10)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__spin",
+    "decl": "border-width: 6rpx 6rpx 2rpx 2rpx",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": "@supports (display: block) > .oc__spin",
+    "decl": "border: 6rpx solid rgba(var(--lk-ink-rgb, 11, 42, 16), .2)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": "@supports (display: block) > .oc__spin",
+    "decl": "border-top-color: var(--lk-a, #0B2A10)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/wash-circle.wxss",
+    "selector": ".pcw__spin",
+    "decl": "border: 6rpx solid rgba(11, 42, 16, .2)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/wash-circle.wxss",
+    "selector": ".pcw__spin",
+    "decl": "border-top-color: #0b2a10",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/wash-circle.wxss",
+    "selector": ".pcw__spin",
+    "decl": "border: 6rpx solid #0b2a10",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/wash-circle.wxss",
+    "selector": ".pcw__spin",
+    "decl": "border-width: 6rpx 6rpx 2rpx 2rpx",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/wash-circle.wxss",
+    "selector": "@supports (display: block) > .pcw__spin",
+    "decl": "border: 6rpx solid rgba(11, 42, 16, .2)",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/wash-circle.wxss",
+    "selector": "@supports (display: block) > .pcw__spin",
+    "decl": "border-top-color: #0b2a10",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "style/morph-mark.wxss",
+    "selector": ".cy-mm__spin",
+    "decl": "border-top-color: transparent",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "style/morph-mark.wxss",
+    "selector": ".cy-mm__spin",
+    "decl": "border-width: 4rpx 4rpx 1rpx 1rpx",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "style/morph-mark.wxss",
+    "selector": "@supports (display: block) > .cy-mm__spin",
+    "decl": "border-width: 4rpx",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  },
+  {
+    "file": "style/morph-mark.wxss",
+    "selector": "@supports (display: block) > .cy-mm__spin",
+    "decl": "border-top-color: transparent",
+    "reason": "sky-b 复审 P1-3:官方 Skyline wxss 属性表「border-radius 非 0 时,四边的 border-width 可不一致,四边的 border-color 和 border-style 需一致」,单边上色的转圈在 Skyline 缺一边、画成方框(DevTools Skyline 实测;虚线 / 点线环也画成方框)。主规则改成四边同色同型、右上两边粗(宽度可不一致)的实线环,照样转;紧随的 @supports (display: block)(Skyline 整块丢弃)在 WebView 还原原描边宽度、底环色与单边弧色,WebView 计算值不变"
+  }
+]

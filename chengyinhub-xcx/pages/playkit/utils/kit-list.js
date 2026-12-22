@@ -10,4 +10,10 @@ function toList(v) {
   return keys.map((k) => v[k]);
 }
 
-module.exports = { toList };
+/** 真机 Q107c(z49 vConsole「Some keys are not unique while list updates: ""」):wx:key 只认 item 的属性名或 *this,
+ *  写 wx:key="index" 取的是 item.index,元素上没有就全是 ""。按位置渲染的对象列表用这一道:每项浅拷一份、带位次 _k,WXML 写 wx:key="_k"。 */
+function keyed(v) {
+  return toList(v).map((x, _k) => Object.assign({}, x && typeof x === 'object' ? x : { v: x }, { _k }));
+}
+
+module.exports = { toList, keyed };
