@@ -237,22 +237,45 @@ class AdvancedGameNodeStateReadTest {
     }
 
     @Test
-    void sharedTeamGameUsesTheReadOnlySnapshotNeverTheRefreshingOne() {
+    void sharedTeamGameReadsStopInstancesOncePerRouteAndNeverTheLockingSnapshots() {
         IGameSessionRuntimeService shared = mock(IGameSessionRuntimeService.class);
         ReflectionTestUtils.setField(service, "gameSessionRuntimeService", shared);
-        com.fasterxml.jackson.databind.node.ObjectNode snapshot = new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode()
-                .put("gameSessionId", 300L).put("teamId", 88L).put("runtimeInstance", "game:300");
-        when(shared.querySharedRouteSnapshot(eq(MEMBER), eq(TOPIC), eq(ACTIVITY), any())).thenReturn(snapshot);
+        com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
+        List<Long> stops = List.of(29L, 30L, 31L, 32L, 33L, 34L);
+        Map<Long, com.fasterxml.jackson.databind.JsonNode> instances = new java.util.LinkedHashMap<>();
+        for (Long stop : stops) instances.put(stop, json.createObjectNode().put("gameSessionId", 300L).put("teamId", 88L)
+                .put("authorityEpoch", 2).put("runtimeInstance", stop == 30L ? "game:300:quest:5" : "game:300"));
+        when(shared.querySharedRouteInstances(eq(MEMBER), eq(TOPIC), eq(ACTIVITY), any())).thenReturn(instances);
         GameRuntimeSession team = session(71L, NODE, "game:300", GameRuntimeSession.STATUS_RUNNING, TIMER_FAILED);
         team.setOwnerType(GameRuntimeSession.OWNER_TEAM);
         team.setOwnerId(88L);
         when(mapper.selectOwnerByInstance(ACTIVITY, TOPIC, NODE, GameRuntimeSession.OWNER_TEAM, 88L, "game:300")).thenReturn(team);
-        Map<String, Object> view = one(Collections.emptyList());
-        assertEquals("STARTED", view.get("advancedGameState"));
-        assertEquals(71L, view.get("advancedGameSessionId"));
+        GameRuntimeSession quest = session(72L, 30L, "game:300:quest:5", GameRuntimeSession.STATUS_COMPLETED, TIMER_FAILED);
+        quest.setOwnerType(GameRuntimeSession.OWNER_TEAM);
+        quest.setOwnerId(88L);
+        when(mapper.selectOwnerByInstance(ACTIVITY, TOPIC, 30L, GameRuntimeSession.OWNER_TEAM, 88L, "game:300:quest:5")).thenReturn(quest);
+
+        Map<Long, Map<String, Object>> states = service.queryAdvancedGameStates(MEMBER, ACTIVITY, TOPIC, stops, List.of());
+
+        assertEquals("STARTED", states.get(NODE).get("advancedGameState"));
+        assertEquals(71L, states.get(NODE).get("advancedGameSessionId"));
+        assertEquals("COMPLETED", states.get(30L).get("advancedGameState"));
+        assertEquals("NOT_STARTED", states.get(31L).get("advancedGameState"));
+        verify(shared, times(1)).querySharedRouteInstances(MEMBER, TOPIC, ACTIVITY, stops);
         verify(shared, never()).sharedRouteSnapshot(any(), any(), any(), any());
-        verify(shared, times(1)).querySharedRouteSnapshot(MEMBER, TOPIC, ACTIVITY, null);
+        verify(shared, never()).querySharedRouteSnapshot(any(), any(), any(), any());
         assertReadOnly();
+    }
+
+    @Test
+    void sharedReadFailureLeavesEveryStopOutWithOneAttempt() {
+        IGameSessionRuntimeService shared = mock(IGameSessionRuntimeService.class);
+        ReflectionTestUtils.setField(service, "gameSessionRuntimeService", shared);
+        when(shared.querySharedRouteInstances(eq(MEMBER), eq(TOPIC), eq(ACTIVITY), any()))
+                .thenThrow(new IllegalStateException("story unavailable"));
+        assertTrue(service.queryAdvancedGameStates(MEMBER, ACTIVITY, TOPIC, List.of(29L, 30L, 31L), List.of()).isEmpty());
+        verify(shared, times(1)).querySharedRouteInstances(eq(MEMBER), eq(TOPIC), eq(ACTIVITY), any());
+        verifyNoMoreInteractions(mapper);
     }
 
     private Map<String, Object> one(List<GameRuntimeSession> own) {
