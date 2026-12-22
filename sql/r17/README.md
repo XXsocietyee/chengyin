@@ -14,8 +14,10 @@
 | 5 | `sql/draft_20261222_support_feedback_admin_menu.sql` | L16 | 后台「客服工单」「完局反馈」菜单与按钮权限 | 不授予任何角色,业主在后台分配 |
 | 6 | `sql/draft_r17_L31_route_pacing.sql` | L31 | 官方路线对外时长 / 里程(`cms_topic` 两列) | 与其它文件无先后关系 |
 | 7 | `sql/draft_20261222_r17_l24_gift_buy_entry_flag.sql` | L24 | **可选**:购买层送礼入口开关,种入 `false` | 不跑 = 关闭;跑了只是让业主能在后台改 |
+| 7a | `chengyinhub-admin/sql/migration_20261219_apple_token.sql` | L30 | 建表 `ums_member_apple_token`(加密保存 Apple 登录令牌,注销后撤销);登记 `apple.login.nonce.mode` = `shadow` | 旧 jar 不读这张表。这份原来漏列,2026-12-22 补上 |
+| 7b | `chengyinhub-admin/sql/migration_20261222_account_media_erasure.sql` | #465 | 建表 `account_media_erasure`(待删照片文件的队列);登记开关 `account.media.erasure.enabled` = `false` | **必须先于新 jar**:没有这张表时注销照常完成,但照片地址不排队,之后再也找不到这些文件。开关由业主另行决定,打开后删掉的文件不能恢复 |
 
-现在的线上 jar 就能跑、与上面七步无先后关系的两份(L10 / L11 内容,业主 2026-12-22 批准;细节见第 5 节):
+现在的线上 jar 就能跑、与上面各步无先后关系的两份(L10 / L11 内容,业主 2026-12-22 批准;细节见第 5 节):
 
 | 序 | 文件 | 执行方式 | 内容 |
 |---|---|---|---|
@@ -26,9 +28,32 @@
 
 | 序 | 文件 | 车道 | 内容 | 注意 |
 |---|---|---|---|---|
-| 8 | `chengyinhub-admin/sql/migration_20261222_play_stuck_monitor_job.sql` | L04 | 卡住巡检定时任务,注册为**暂停** | **不能先于新 jar 跑**:旧 jar 没有这个 bean,会停掉全部定时任务。启用由业主做(先确认告警 webhook)。回滚到旧 jar 前先删这一行 |
+| 8 | `chengyinhub-admin/sql/migration_20261222_play_stuck_monitor_job.sql` | L04 | 卡住巡检定时任务,注册为**暂停** | **不能先于新 jar 跑**(原因见下)。启用由业主做(先确认告警 webhook) |
+| 8a | `chengyinhub-admin/sql/migration_20261222_account_media_erasure_job_post_deploy.sql` | #465 | 照片文件删除任务,每小时一轮,注册即**启用**;开关为 `false` 时只在日志里报数,不删文件 | **不能先于新 jar 跑**(原因见下);先跑 7b。抢在 7b 之前跑会被文件自己的断言拦下,并在台账留下 `UNKNOWN`,之后要先人工核对这一行才能重跑 |
 | 9 | `sql/draft_20261222_r17_l10_l11_a_finales.sql` | L11 | 五条悬疑线的终局 | `--transaction`;先跑 C-0。**不能先于新 jar 跑**:旧 jar 会让 9913901、9914101 的终局打不开。回滚到旧 jar 前先跑它的 rollback |
 | 10 | `sql/draft_20261222_r17_l10_l11_b_walking_lines.sql` | L10 | 沿途台词 15 条 | `--transaction`;先跑 C-0。等小程序和 App 也上线,否则有两句会提前说 |
+
+**8 和 8a 为什么必须等新 jar 健康之后:** 旧 jar 没有这两个 bean,调度器会校验 `sys_job` 的每一行,暂停的行也算。2026-12-22 在测试库上用线上版本源码构建的 jar 实测:
+
+- 旧 jar **正在运行**时出现任意一行:全部定时任务停止;删掉那一行后几秒内自己恢复,不用重启。
+- 旧 jar **启动**时存在任意一行(哪怕是暂停的):**应用起不来**,报「任务调用目标或参数无效」。
+
+### 回滚到旧 jar
+
+顺序不能换。1 和 2 都在新 jar 还在运行时做,做完再换 jar。
+
+1. 删掉两行定时任务,同时删掉它们的台账记录(不删台账,下次再上新 jar 时 runner 会认为已执行过而跳过):
+
+   ```sql
+   DELETE FROM sys_job WHERE invoke_target IN ('playStuckMonitorTask.run()', 'accountMediaErasureTask.run()');
+   DELETE FROM cy_migration_history WHERE migration_id IN ('20261222_play_stuck_monitor_job', '20261222_account_media_erasure_job_post_deploy');
+   SELECT COUNT(*) AS must_be_zero FROM sys_job WHERE invoke_target IN ('playStuckMonitorTask.run()', 'accountMediaErasureTask.run()');
+   ```
+
+2. 跑过第 9 步的,先跑它的 rollback。
+3. 换回旧 jar。
+
+第 1 节的索引、表和配置都留着,旧 jar 不受影响。`account_media_erasure` 里还有等待中的行时不要删表:队列一删,剩下的照片文件就找不到了。再次上新 jar 并健康之后,重跑 8 和 8a。
 
 ## 3. 业主开关(默认不跑,想打开时才跑)
 
@@ -58,6 +83,8 @@
 - `sql/draft_20261207_stopgames_content.sql`:已被 L02 那份取代。
 
 不在 r17 范围、按各自上线单处理:`migration_20261222_review1221_route_data.sql`、`draft_20261220_match_fail_reply_count_neutral.sql`、`draft_20261222_kits_photo_allowskip_estimate_tolerance.sql`(r16-z25 基线)。
+
+**存量注销账号的清理也不在本次发布里:** `chengyinhub-admin/sql/_deploy_deregister_footprint_cleanup_20261222.sql`(#465)。它会删除和清空已注销账号的旧数据,**不可回滚**,需要业主看过行数后**单独批准**,并先有可恢复的备份。文件默认 `@owner_approved = 0`,只输出行数;演练也只跑过这种只读方式(前后全库逐表校验一致)。要用时排在 7b 和新 jar 之后。
 
 ## 5. L10 / L11 内容(步骤 C-0、C-1、9、10)
 
