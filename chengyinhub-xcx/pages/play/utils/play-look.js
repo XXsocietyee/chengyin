@@ -341,10 +341,15 @@ function methods() {
       if (!leg && this._passBackContinue && this._passBackContinue()) return;   // z23
       if (!leg && this.data.chapterFull && this.data.playKit.show && this.data.playKit.card) { this.closePlayKit(); return; }   // 真机 Q104a:故事流里出入口卡(拍照审核 · 打开相机)时左上是故事返回 = 收回入口卡回故事,不问要不要离开
       if (this.data.carol && this._queueCarol && this._queueCarol('leave')) return;
+      // 真机 Q108f(z50 安卓 Skyline):确认框开了却压在路线飞越底下(看着「没反应」,返回只记一次)。
+      // Skyline 下先把路线卡收起(状态留着),确认框必在最上;取消 / 返回关确认框时原样放回,路线卡的返回守卫随之重挂
+      if (leg && this.data.sky) { this._legStash = Object.assign({}, rf); this.setData({ 'routeFly.show': false, 'leavePop.show': true, 'leavePop.keep': true }); return; }
       this.setData({ 'leavePop.show': true, 'leavePop.keep': true });
     },
     closeLeaveConfirm() {
       if (!(this.data.leavePop || {}).show) return;
+      const legBack = this._legStash; this._legStash = null;
+      if (legBack) { this.setData({ 'leavePop.show': false, 'leavePop.keep': false, routeFly: legBack }); return; }   // Q108f:放回路线卡(确认框直接卸,不等退场)
       if (!this.data.carol) { this.setData({ 'leavePop.show': false }); setTimeout(() => { if (!pageGone(this) && !(this.data.leavePop || {}).show) this.setData({ 'leavePop.keep': false }); }, this.data.reducedMotion ? 0 : 280); return; }
       this.setData({ 'leavePop.show': false, 'leavePop.closing': true });
       setTimeout(() => {
