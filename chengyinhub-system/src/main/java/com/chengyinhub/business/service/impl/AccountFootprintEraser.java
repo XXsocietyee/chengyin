@@ -74,9 +74,7 @@ public class AccountFootprintEraser {
     @Autowired private OrientMapper orientMapper;
     @Autowired private GameSessionRuntimeMapper gameSessionMapper;
     @Autowired private CmsRegistrationScanMapper registrationScanMapper;
-    @Autowired private NpcAsrIntentMapper npcAsrIntentMapper;
-    @Autowired private NpcChatRequestMapper npcChatRequestMapper;
-    @Autowired private NpcChatLogMapper npcChatLogMapper;
+    @Autowired private NpcChatWriteService npcChatWriteService;
     @Autowired private AiGenerationLogMapper aiGenerationLogMapper;
 
     /** 必须在注销事务内调用。 */
@@ -156,11 +154,9 @@ public class AccountFootprintEraser {
         s.add(step(supportTicketService::scrubByMember, "cms_support_ticket"));
         s.add(step(fundPreflightMapper::scrubContextByMember, "fund_action_preflight"));
         s.add(step(playerGrowthMapper::clearLastCheckinByMember, "player_growth"));
-        // ---- AI 对话:与 NpcChatWriteService.deleteForUser 同一组 SQL、同一顺序(会员锁已在上面取得)。
-        //      直接用 mapper,不经 deleteForUser:它要求 ums_member 行存在,而账号行已不存在的注销也要清。
-        s.add(step(npcAsrIntentMapper::redactForUser, "npc_asr_intent"));
-        s.add(step(npcChatRequestMapper::redactChatRequestsByUserId, "npc_chat_request"));
-        s.add(step(npcChatLogMapper::deleteNpcChatLogsByUserId, "npc_chat_log"));
+        // ---- AI 对话:与「删除我的 AI 对话」同一组 SQL、同一顺序,加入本事务(会员锁已在上面取得)。
+        //      不直接调 deleteForUser:它要求 ums_member 行存在,而账号行已不存在的注销也要清。
+        s.add(step(npcChatWriteService::eraseForDeregistration, "npc_asr_intent", "npc_chat_request", "npc_chat_log"));
         // 全部场景的问答摘录;被安全检测拦下的行保留原文到 180 天到期(见 AiGenerationLogMapper.xml)
         s.add(step(aiGenerationLogMapper::clearAllBriefsByMember, "ai_generation_log"));
         return s;

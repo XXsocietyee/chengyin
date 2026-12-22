@@ -139,14 +139,32 @@ public class NpcChatWriteService
         return deleteTransaction.execute(status -> {
             if (userId == null || requests.lockChatUser(userId) == null)
                 throw new IllegalStateException("NPC chat user persistence unavailable");
-            asrIntents.redactForUser(userId);
-            requests.redactChatRequestsByUserId(userId);
             // This count retains the existing HTTP contract: log rows only, not receipt tombstones.
-            int deleted = logs.deleteNpcChatLogsByUserId(userId);
+            int deleted = eraseChats(userId);
             // Question/answer excerpts of the same chats; rows blocked by safety review keep their text.
             aiLogs.clearBriefsByMemberAndBizTypes(userId, AiSceneRouter.CHAT_BIZ_TYPES);
             return deleted;
         });
+    }
+
+    /**
+     * Account deletion ({@link AccountFootprintEraser}): same rows and order as {@link #deleteForUser}, joined to the
+     * caller's transaction (REQUIRED, no new transaction). The member row may already be gone, so a missing lock row
+     * is not an error; the eraser takes the same ums_member lock first.
+     */
+    int eraseForDeregistration(Long userId)
+    {
+        return deleteTransaction.execute(status -> {
+            requests.lockChatUser(userId);
+            return eraseChats(userId);
+        });
+    }
+
+    private int eraseChats(Long userId)
+    {
+        asrIntents.redactForUser(userId);
+        requests.redactChatRequestsByUserId(userId);
+        return logs.deleteNpcChatLogsByUserId(userId);
     }
 
     /** redactChatRequestsByUserId leaves a PROCESSING receipt without lease token and lease deadline. */
