@@ -125,25 +125,11 @@ public class PlayPlayerQueryApplication {
         data.put("slot", slot);
         data.put("line", defaultCompanionLine(slot));
 
-        if (reactiveLineService != null) {
-            try {
-                Map<String, Object> reactive = reactiveLineService.query(
-                        com.chengyinhub.business.service.support.reactive.ReactiveLineRequest.of(memberId, progActId, tId,
-                                        com.chengyinhub.business.service.support.reactive.ReactiveVocabulary.NAV_PROGRESS,
-                                        com.chengyinhub.business.service.support.reactive.ReactiveVocabulary.CH_COMPANION)
-                                .event("doneCount", done).event("totalCount", total)
-                                .event("progressPct", total > 0 ? done * 100 / total : 0));
-                if (reactive != null && reactive.get("text") != null) {
-                    // line = 气泡一行(「说话人：台词」),小程序气泡原样显示,不需要新客户端代码;
-                    // iOS 读 reactiveLine(带 speaker / lineId)自己排版,两端显示同一句话。
-                    Object speaker = reactive.get("speaker");
-                    data.put("line", speaker == null ? reactive.get("text") : speaker + "：" + reactive.get("text"));
-                    data.put("reactiveLine", reactive);
-                    return AjaxResult.success(data);
-                }
-            } catch (RuntimeException reactiveUnavailable) {
-                logger.debug("companion reactive line unavailable: {}", reactiveUnavailable.getMessage());
-            }
+        // L13 反应式台词(唯一接入点,与 L10 Cast 台词合并时也只留这一处):命中就用它,没命中走下面的旧逻辑
+        Map<String, Object> reactive = reactiveCompanion(memberId, progActId, tId, done, total);
+        if (reactive != null) {
+            data.putAll(reactive);
+            return AjaxResult.success(data);
         }
 
         if (profileId != null) {
@@ -162,6 +148,33 @@ public class PlayPlayerQueryApplication {
             }
         }
         return AjaxResult.success(data);
+    }
+
+    /**
+     * L13 反应式台词:主题配了 NAV_PROGRESS×companion 规则且命中时,返回要并进回包的
+     * {@code line}(「说话人：台词」,小程序旧气泡原样显示)与 {@code reactiveLine}(iOS 自己排版);否则 null。
+     * 只读选句 + 「说过了」记忆(不递增路线 version,见 IReactiveLineService);任何异常都当没命中。
+     */
+    Map<String, Object> reactiveCompanion(Long memberId, Long progActId, Long tId, int done, int total)
+    {
+        if (reactiveLineService == null) return null;
+        try {
+            Map<String, Object> reactive = reactiveLineService.query(
+                    com.chengyinhub.business.service.support.reactive.ReactiveLineRequest.of(memberId, progActId, tId,
+                                    com.chengyinhub.business.service.support.reactive.ReactiveVocabulary.NAV_PROGRESS,
+                                    com.chengyinhub.business.service.support.reactive.ReactiveVocabulary.CH_COMPANION)
+                            .event("doneCount", done).event("totalCount", total)
+                            .event("progressPct", total > 0 ? done * 100 / total : 0));
+            if (reactive == null || reactive.get("text") == null) return null;
+            Object speaker = reactive.get("speaker");
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("line", speaker == null ? reactive.get("text") : speaker + "：" + reactive.get("text"));
+            out.put("reactiveLine", reactive);
+            return out;
+        } catch (RuntimeException reactiveUnavailable) {
+            logger.debug("companion reactive line unavailable: {}", reactiveUnavailable.getMessage());
+            return null;
+        }
     }
 
     /** S3 途中台词兜底默认文案(查不到 npc_line_cache 或未配 NPC 时使用,别 500) */
