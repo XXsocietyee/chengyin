@@ -12,6 +12,7 @@ import com.chengyinhub.business.service.ICmsActivityService;
 import com.chengyinhub.common.constant.HttpStatus;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
@@ -69,16 +70,22 @@ public class ClubMeetupCheckinFlow {
         this.medals = medals;
     }
 
-    /** 一次性定位签到:坐标只在内存里算距离,只落整数米数。 */
-    @Transactional(rollbackFor = Exception.class)
+    /**
+     * 一次性定位签到:坐标只在内存里算距离,只落整数米数。
+     *
+     * <p>READ_COMMITTED 与 /api/club/lead/arrive 同口径:同一人并发两次签到时,后插入者撞 uk_arrive 后
+     * 回读必须看得见先提交的那行;默认 REPEATABLE READ 下回读停在第一次读的快照里,读不到就会把
+     * DuplicateKeyException 抛给客户端。
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public Map<String, Object> checkInByLocation(Long memberId, Long activityId, Double lng, Double lat,
                                                  String coordSystem, Double accuracyM, Date now) {
         return checkIn(memberId, activityId, now, ClubMeetupCheckinPolicy.METHOD_GPS,
                 activity -> policy.distanceMeters(activity, lng, lat, coordSystem, accuracyM));
     }
 
-    /** 没信号/没定位的人用领队出示的团码签到;仍要求本场资格与时间窗。 */
-    @Transactional(rollbackFor = Exception.class)
+    /** 没信号/没定位的人用领队出示的团码签到;仍要求本场资格与时间窗。隔离级别理由同上。 */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public Map<String, Object> checkInByGroupCode(Long memberId, Long activityId, String code, Date now) {
         return checkIn(memberId, activityId, now, ClubMeetupCheckinPolicy.METHOD_GROUP_CODE, activity -> {
             Map<String, Object> row = clubLeadMapper.selectCheckinCode(activity.getId());
