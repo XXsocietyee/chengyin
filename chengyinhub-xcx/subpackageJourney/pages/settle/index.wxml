@@ -27,6 +27,7 @@
         <view class="st-two__c" wx:if="{{report.scored}}"><text class="st-two__v">{{cnt.f(report.scoreText, soK)}}</text><text class="st-two__l">分数</text></view>
         <view class="st-two__c"><text class="st-two__v">{{report.nodesText}}</text><text class="st-two__l">节点</text></view>
         <view class="st-two__c" wx:if="{{report.assistedCount > 0}}"><text class="st-two__v">{{report.assistedCount}}</text><text class="st-two__l">辅助完成</text></view>
+        <view class="st-two__c" wx:if="{{report.flawless}}"><text class="st-two__v">零提示</text><text class="st-two__l">全站满分</text></view>
         <view class="st-two__c" wx:if="{{report.startModeText}}"><text class="st-two__v">{{report.startModeText}}</text><text class="st-two__l">开局</text></view>
       </view>
       <!-- Wave2: 通关即见影院票根纪念海报预览(无需先点排行榜才见分享与评价) -->

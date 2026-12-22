@@ -3320,6 +3320,13 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             value.put("passed", st.path("passed").asBoolean(false));
             value.put("lastCorrect", st.path("lastCorrect").asBoolean(false));
             putText(value, "lastFeedback", st);
+            // r17-L18(G2 #8):命中中间答案(不计次)时才有这两个字段;老局、普通错答的回包形状不变
+            if (st.path(com.chengyinhub.business.service.support.WrongReplies.STATE_KEEP_GOING).asBoolean(false)) {
+                value.put("lastKeepGoing", true);
+            }
+            if (st.path(com.chengyinhub.business.service.support.WrongReplies.STATE_KEEP_GOING_SEQ).asInt(0) > 0) {
+                value.put("keepGoingSeq", st.path(com.chengyinhub.business.service.support.WrongReplies.STATE_KEEP_GOING_SEQ).asInt(0));
+            }
             // 判断答案对错只在关闭时下发(旧配置视图形状不变);作答后回读所选选项与它的反馈图片
             if (!cfg.path("judge").asBoolean(true)) value.put("judge", false);
             putText(value, "lastOptionId", st);

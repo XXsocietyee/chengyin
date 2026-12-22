@@ -858,9 +858,17 @@ public final class AdvancedActionJudgement {
             node.put("lastInput", input);
             // F02:判错先查作者的错答表(同一归一口径),命中给那一条话,没命中给通用错答。
             if (correct) com.chengyinhub.business.service.support.WrongReplies.clear(node);
-            else com.chengyinhub.business.service.support.WrongReplies.record(config, "qa", node,
-                    com.chengyinhub.business.service.support.WrongReplies.match(cfg,
-                            java.util.Collections.singletonList(input), QA_TYPE_WRONG_MATCHER));
+            else {
+                int row = com.chengyinhub.business.service.support.WrongReplies.match(cfg,
+                        java.util.Collections.singletonList(input), QA_TYPE_WRONG_MATCHER);
+                com.chengyinhub.business.service.support.WrongReplies.record(config, "qa", node, row);
+                // r17-L18(G2 #8):作者标了「接着走」的中间答案 —— 不算这次作答(次数退回、不用掉 maxTries、
+                // 不起冷却),判定结果仍是没答对,本站不结算。
+                if (com.chengyinhub.business.service.support.WrongReplies.keepGoing(cfg, row)) {
+                    attempts -= 1;
+                    node.put("attempts", attempts);
+                }
+            }
         } else if ("PICK".equals(mode)) {
             boolean judge = cfg.path("judge").asBoolean(true);
             if (!judge) {

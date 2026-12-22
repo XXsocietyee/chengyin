@@ -59,3 +59,14 @@ test('面板:未知重试沿用原 requestId;跳过二次确认文案;不画共�
   assert.doesNotMatch(wxml.slice(wxml.indexOf('§26.1')), /elapsedMillis|puzzleScore|全队计时|全队分数/);
   assert.equal((bag.match(/coop\.resolveFields\(view\.cooperation, input\.contentId\)/g) || []).length, 2, 'preview 与 command 都带');
 });
+
+// r17-L18(cloud-2 IMPROVE-4):全队共用提示冷却 —— 只显示服务端给的剩余秒数,0 / 没给不出
+test('r17-L18 cooldownText 只读服务端 helpCooldownLeftSec', () => {
+  const coopRules = require('../../pages/play/utils/coop-help.js')
+  assert.equal(coopRules.cooldownText({ helpCooldownSec: 30, helpCooldownLeftSec: 12 }), '全队冷却 12 秒')
+  assert.equal(coopRules.cooldownText({ helpCooldownSec: 30, helpCooldownLeftSec: 0 }), '')
+  assert.equal(coopRules.cooldownText({}), '')
+  assert.equal(coopRules.cooldownText(null), '')
+  const wxml = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/play/theme-backpack.wxml'), 'utf8')
+  assert.match(wxml, /wx:if="\{\{coopHelp\.cooldownText\}\}"/)
+})

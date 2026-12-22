@@ -285,6 +285,34 @@ class GenericRouteRuntimeServiceTest {
         verifyNoMoreInteractions(cooperativeCosts);
     }
 
+    // r17-L18 cloud-2 IMPROVE-4:合作局全队共用提示冷却,冷却中拒绝新层(不扣费),重看已解锁层不受限
+    @Test void cooperativeHelpCooldownIsSharedByTheTeamAndNeverCharges() throws Exception {
+        enableCooperativePuzzles(0);
+        ObjectNode frozen = (ObjectNode) json.readTree(session.getModuleConfigSnapshotJson());
+        ((ObjectNode) frozen.path("themeConfig").path("gameplayRuntime")).put("helpCooldownSec", 30);
+        session.setModuleConfigSnapshotJson(frozen.toString());
+        send("coop-start", "QUEST_START", "q1"); String original = instance(7, 11);
+        cooperativeHelp(7, original, "USE", 1, "cd-first");
+        GameSessionException cooling = assertThrows(GameSessionException.class, () -> cooperativeHelp(8, original, "USE", 3, "cd-teammate"));
+        assertEquals("GAME_HELP_COOLDOWN", cooling.getErrorCode());
+        verify(cooperativeCosts, never()).use(eq(8L), anyString(), eq(3), anyInt(), anyInt(), anyString());
+        assertEquals("看钟面", cooperativeHelp(8, original, "USE", 1, "cd-reread").get("content"), "重看已解锁的层不受冷却");
+        Map<?, ?> view = (Map<?, ?>) cooperativeHelp(8, original, "VIEW", null, null).get("cooperation");
+        assertEquals(30, view.get("helpCooldownSec"));
+        assertTrue(((Integer) view.get("helpCooldownLeftSec")) > 0);
+        now[0] += 31_000;
+        assertEquals("看年份", cooperativeHelp(8, original, "USE", 3, "cd-teammate").get("content"), "冷却过后同一请求编号原样重发");
+    }
+
+    @Test void cooperativeHelpCooldownConfigIsValidatedAndDefaultsOff() throws Exception {
+        ObjectNode theme = json.createObjectNode();
+        assertEquals(0, com.chengyinhub.business.service.support.GameplayRuntimeConfig.cooperativeHelpCooldownSec(theme));
+        theme.putObject("gameplayRuntime").put("runtimeScope", "TEAM").put("cooperationVersion", 1).put("helpCooldownSec", 45);
+        assertEquals(45, com.chengyinhub.business.service.support.GameplayRuntimeConfig.cooperativeHelpCooldownSec(theme));
+        ((ObjectNode) theme.path("gameplayRuntime")).put("cooperationVersion", 0);
+        assertEquals(0, com.chengyinhub.business.service.support.GameplayRuntimeConfig.cooperativeHelpCooldownSec(theme), "不是合作局不冷却");
+    }
+
     @Test void cooperativeLastFreeUseIsSharedAcrossMembersAndNextLayerChargesItsUser() throws Exception {
         enableCooperativePuzzles(1); send("coop-start", "QUEST_START", "q1"); String original = instance(7, 11);
         cooperativeHelp(7, original, "USE", 1, "free-last");

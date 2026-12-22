@@ -70,6 +70,12 @@ function freeText(remaining) {
   return int(remaining) != null ? '本局剩余免费 ' + remaining + ' 次' : '';
 }
 
+// r17-L18(cloud-2 IMPROVE-4):全队共用提示冷却。服务端只在配了冷却时给 helpCooldownLeftSec;剩 0 秒或没给 = 空串
+function cooldownText(cooperation) {
+  const left = cooperation ? int(cooperation.helpCooldownLeftSec) : null;
+  return left != null && left > 0 ? '全队冷却 ' + left + ' 秒' : '';
+}
+
 // 回包分类:成功 / 服务端明确拒绝(原文) / 未知(只能同号重查)
 function outcome(res) {
   if (res && String(res.code) === '200' && res.data && typeof res.data === 'object') return { state: 'OK', data: res.data };
@@ -81,4 +87,4 @@ function newRequestId() {
   return 'coop-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
 }
 
-module.exports = { CAPABILITY, question, resolveFields, canHelp, helpBody, levelRows, freeText, outcome, newRequestId };
+module.exports = { CAPABILITY, question, resolveFields, canHelp, helpBody, levelRows, freeText, cooldownText, outcome, newRequestId };

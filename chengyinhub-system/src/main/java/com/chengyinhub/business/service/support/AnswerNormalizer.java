@@ -13,6 +13,10 @@ import java.util.regex.Pattern;
  * 和格式字符({@code \p{Cf}},含零宽字符) → 去首尾标点({@code \p{P}}) → 转小写。
  * 繁简不在这里处理,只能靠作者显式写别名。
  *
+ * <p>r17-L18(G2 归一审计):NFKC 管全角/半角,弯撇号已折叠;这里再把 NFKC 不动的几组「看起来一样」的字符
+ * 折成一个:弯双引号 “”„‟〝〞〟 → {@code "},中间点 ·・•‧∙⋅ → {@code ·}(外国人名「约翰·列侬」的各种点),
+ * 各种横线 ‐‑‒–—―− → {@code -}。只在比对时折叠,两边同样折,仍然只放宽。
+ *
  * <p><b>只放宽、不收紧:</b>各判定点保留原有比对,再用本归一器多接受一层
  * ({@code 旧规则命中 || 归一后相等}),所以任何今天判对的输入仍然判对。
  * 归一后为空(只有标点/空白)永远不命中。
@@ -31,7 +35,7 @@ public final class AnswerNormalizer {
     public static String normalize(String raw) {
         if (raw == null) return "";
         // CG-08-P2-5:NFKC 不动弯撇号，这里补一层折叠成半角 '
-        String text = AnswerPolicy.foldApostrophes(Normalizer.normalize(raw, Normalizer.Form.NFKC));
+        String text = foldLookalikes(AnswerPolicy.foldApostrophes(Normalizer.normalize(raw, Normalizer.Form.NFKC)));
         text = STRIP_ALL.matcher(text).replaceAll("");
         int start = 0;
         int end = text.length();
@@ -64,7 +68,26 @@ public final class AnswerNormalizer {
 
     private static String fold(String raw) {
         if (raw == null) return "";
-        return STRIP_ALL.matcher(AnswerPolicy.foldApostrophes(Normalizer.normalize(raw, Normalizer.Form.NFKC))).replaceAll("");
+        return STRIP_ALL.matcher(foldLookalikes(AnswerPolicy.foldApostrophes(Normalizer.normalize(raw, Normalizer.Form.NFKC)))).replaceAll("");
+    }
+
+    /** r17-L18:弯双引号 / 中间点 / 横线的变体各折成一个(见类注释)。 */
+    static String foldLookalikes(String value) {
+        if (value == null) return null;
+        StringBuilder out = new StringBuilder(value.length());
+        for (char c : value.toCharArray()) {
+            switch (c) {
+                case '\u201C': case '\u201D': case '\u201E': case '\u201F': case '\u301D': case '\u301E': case '\u301F':
+                    out.append('"'); break;
+                case '\u30FB': case '\u2022': case '\u2027': case '\u2219': case '\u22C5':
+                    out.append('\u00B7'); break;
+                case '\u2010': case '\u2011': case '\u2012': case '\u2013': case '\u2014': case '\u2015': case '\u2212':
+                    out.append('-'); break;
+                default:
+                    out.append(c);
+            }
+        }
+        return out.toString();
     }
 
     /** 按共享分隔符拆开(不去重、不含整串)。 */

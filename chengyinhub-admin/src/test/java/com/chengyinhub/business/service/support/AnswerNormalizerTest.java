@@ -32,6 +32,21 @@ class AnswerNormalizerTest {
         assertFalse(BasicTextAnswer.matches("苹果，梨", "苹果梨"));
     }
 
+    // r17-L18 G2 归一审计:NFKC 不动的引号 / 中间点 / 横线变体
+    @Test
+    void 中间点引号横线变体归一() {
+        assertTrue(AnswerNormalizer.equivalent("约翰·列侬", "约翰・列侬"));
+        assertTrue(AnswerNormalizer.equivalent("约翰·列侬", "约翰•列侬"));
+        assertTrue(AnswerNormalizer.equivalent("约翰·列侬", "约翰‧列侬"));
+        assertTrue(AnswerNormalizer.equivalent("A-1", "A—1"));
+        assertTrue(AnswerNormalizer.equivalent("A-1", "A–1"));
+        assertTrue(AnswerNormalizer.equivalent("A-1", "A−1"));
+        assertTrue(AnswerNormalizer.equivalent("他说\"好\"了", "他说“好”了"));
+        assertTrue(AnswerPolicy.matchesAdvancedType("约翰·列侬", "约翰・列侬"));
+        assertTrue(AnswerNormalizer.equivalentKeepCase("A-1", "A—1"));
+        assertFalse(AnswerNormalizer.equivalent("约翰·列侬", "约翰列侬"), "点不是空白,不会被删掉");
+    }
+
     @Test
     void 全角数字字母归一() {
         assertEquals("3号线abc", AnswerNormalizer.normalize("３号线ＡＢＣ"));
