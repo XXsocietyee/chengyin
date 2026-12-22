@@ -150,8 +150,11 @@ public final class DeductionKits {
 
     private static void validateFill(JsonNode fill, Map<String, Set<String>> accepts, Map<String, String> kindOf, String message) {
         if (fill == null || !fill.isObject() || fill.size() != accepts.size()) throw new IllegalArgumentException(message);
+        Set<String> used = new HashSet<>();
         for (Map.Entry<String, Set<String>> blank : accepts.entrySet()) {
             String chip = fill.path(blank.getKey()).asText("");
+            // 判定端「同一句里一张卡只能用一次」:答案若重复用卡,这一句永远交不对
+            if (!chip.isEmpty() && !used.add(chip)) throw new IllegalArgumentException("卷宗同一句的答案里一张卡只能用一次");
             String kind = kindOf.get(chip);
             if (kind == null) throw new IllegalArgumentException(message);
             if (!blank.getValue().isEmpty() && !blank.getValue().contains(kind))
@@ -578,6 +581,86 @@ public final class DeductionKits {
         if (enabled(config.get(TESTIMONY)) && !state.path(TESTIMONY).path("passed").asBoolean(false)) return false;
         if (enabled(config.get(STREET)) && !state.path(STREET).path("finished").asBoolean(false)) return false;
         return true;
+    }
+
+    // ===================================================================== 采用模板:按 id 逐字段补回
+
+    /** 推理 kit 段是否是公开投影的样子(卷宗句子没 answer / 证言没 accept / 街道序列没 variants)。 */
+    public static boolean projected(JsonNode root) {
+        if (root == null) return false;
+        JsonNode cb = root.path(CASEBOOK);
+        if (enabled(cb)) for (JsonNode p : cb.path("panels")) if (!p.path("answer").isObject()) return true;
+        if (enabled(root.path(TESTIMONY)) && !root.path(TESTIMONY).path("accept").isArray()) return true;
+        return enabled(root.path(STREET)) && !root.path(STREET).path("variants").isArray();
+    }
+
+    /**
+     * 采用公共库模板时,把投影剥掉的秘密从源配置按 id 逐字段补回(与其它 kit 的 copyRowTextField 同口径):
+     * 采用者已改的题面、增删的行一律保留;只补缺的字段,源里没有同 id 的行不补;投影专用的 owned / variantCount 清掉。
+     */
+    public static void restoreProjected(ObjectNode root, JsonNode source) {
+        if (root == null || source == null) return;
+        JsonNode cb = root.get(CASEBOOK);
+        if (enabled(cb) && cb.isObject() && enabled(source.path(CASEBOOK))) {
+            JsonNode src = source.path(CASEBOOK);
+            fillRows(cb.path("chips"), src.path("chips"), "label", "fromNode", "rumor", "decoy");
+            fillRows(cb.path("panels"), src.path("panels"), "answer", "alt");
+        }
+        JsonNode ts = root.get(TESTIMONY);
+        if (enabled(ts) && ts.isObject() && enabled(source.path(TESTIMONY))) {
+            ObjectNode t = (ObjectNode) ts;
+            JsonNode src = source.path(TESTIMONY);
+            fillRows(t.path("statements"), src.path("statements"), "press", "unlocks", "hidden");
+            if (!t.path("accept").isArray() && t.path("statements").isArray()) {
+                // 隐藏证言整句不进投影:补回仍被本段追问解锁、本段又没有的隐藏句(按 id,不覆盖采用者的同 id 句)
+                Set<String> have = byId(t.path("statements")).keySet();
+                Set<String> wanted = new HashSet<>();
+                for (JsonNode s : t.path("statements")) wanted.addAll(strings(s.path("unlocks")));
+                for (JsonNode s : src.path("statements")) {
+                    String id = s.path("id").asText("");
+                    if (s.path("hidden").asBoolean(false) && wanted.contains(id) && !have.contains(id))
+                        ((ArrayNode) t.get("statements")).add(s.deepCopy());
+                }
+            }
+            fillRows(t.path("evidence"), src.path("evidence"), "label", "fromNode", "rumor");
+            Set<String> sIds = byId(t.path("statements")).keySet();
+            Set<String> eIds = byId(t.path("evidence")).keySet();
+            for (String field : new String[] { "accept", "specialReplies" }) {
+                if (t.path(field).isArray() || !src.path(field).isArray()) continue;
+                ArrayNode rows = MAPPER.createArrayNode();
+                for (JsonNode pair : src.path(field))
+                    if (sIds.contains(pair.path("statement").asText("")) && eIds.contains(pair.path("evidence").asText("")))
+                        rows.add(pair.deepCopy());
+                t.set(field, rows);
+            }
+            if (t.path("wrongReply").asText("").trim().isEmpty() && src.hasNonNull("wrongReply"))
+                t.set("wrongReply", src.get("wrongReply").deepCopy());
+        }
+        JsonNode sq = root.get(STREET);
+        if (enabled(sq) && sq.isObject() && enabled(source.path(STREET))) {
+            ObjectNode s = (ObjectNode) sq;
+            if (!s.path("variants").isArray() && source.path(STREET).path("variants").isArray())
+                s.set("variants", source.path(STREET).get("variants").deepCopy());
+            s.remove("variantCount");
+        }
+    }
+
+    /** 按 id 对行:目标行缺(或为空)的字段从源同 id 行补;顺手去掉投影专用的 owned。 */
+    private static void fillRows(JsonNode target, JsonNode source, String... fields) {
+        if (!target.isArray()) return;
+        Map<String, JsonNode> src = byId(source);
+        for (JsonNode row : target) {
+            if (!row.isObject()) continue;
+            ObjectNode r = (ObjectNode) row;
+            r.remove("owned");
+            JsonNode from = src.get(r.path("id").asText(""));
+            if (from == null) continue;
+            for (String f : fields) {
+                JsonNode cur = r.get(f);
+                boolean missing = cur == null || cur.isNull() || (cur.isTextual() && cur.asText().trim().isEmpty());
+                if (missing && from.hasNonNull(f)) r.set(f, from.get(f).deepCopy());
+            }
+        }
     }
 
     // ===================================================================== 工具
