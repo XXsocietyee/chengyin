@@ -3805,6 +3805,9 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         }
         String fallbackImg = playMediaUrl(source.path("remoteFallbackImage").asText(""), actorMemberId);
         if (!fallbackImg.isEmpty()) target.put("remoteFallbackImage", fallbackImg);
+        // r17-L19 答案来源标签(现场观察 / 知识题 / 线索推理),与模板投影同一个规整函数
+        String answerSource = AdvancedGameConfigValidator.normalizeAnswerSource(source.get("answerSource"));
+        if (answerSource != null) target.put("answerSource", answerSource);
         JsonNode ritual = source.get("faceDownRitual");
         if (ritual != null && !ritual.isNull()) {
             if (ritual.isIntegralNumber() && ritual.canConvertToInt()) {

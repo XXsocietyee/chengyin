@@ -601,6 +601,9 @@ function pickPlayKit(view, now) {
   if (hintChallenge) {
     base.hintChallenge = hintChallenge;
   }
+  /* r17-L19 答案来源标签(现场观察 / 知识题 / 线索推理):服务端只下发三个字面量之一,台面眉标据此加一个小标签;没有就不画 */
+  const answerSource = (seg && seg.answerSource) || (view && view.playKit && view.playKit.answerSource) || (view && view.answerSource);
+  if (answerSource === 'onsite' || answerSource === 'knowledge' || answerSource === 'story') base.answerSource = answerSource;
   if ((['FAILED', 'EXPIRED'].includes(view.status) || view.status === 'COMPLETED' && view.challenge && view.canRetry === true)
       && (!isR5(view) || !!view.challenge || view.plainOutcome === true)) { // 没有通用局的主题:结果反馈没过就在本站重来
     base.terminal = true;

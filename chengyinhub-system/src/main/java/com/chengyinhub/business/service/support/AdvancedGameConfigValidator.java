@@ -265,6 +265,19 @@ public class AdvancedGameConfigValidator {
     public static final String PRESENT_FULLSCREEN = "fullscreen";
     private static final Set<String> PRESENT_VALUES = setOf(PRESENT_INLINE, PRESENT_FULLSCREEN);
     /**
+     * r17-L19 答案来源标签(c3 评审 P1「现场依赖要标出来」):根层可选 answerSource,告诉玩家这一题
+     * 要在现场看(onsite)、凭常识也能答(knowledge),还是从故事线索里推(story)。只是提示,不参与判题;
+     * 不配 = 老行为(两端都不画标签)。
+     */
+    public static final Set<String> ANSWER_SOURCES = setOf("onsite", "knowledge", "story");
+
+    /** 把根层 answerSource 规整成三个字面量之一;缺省、空串或认不出 ⇒ null(投影层据此不下发)。 */
+    public static String normalizeAnswerSource(JsonNode node) {
+        if (node == null || !node.isTextual()) return null;
+        String value = node.asText().trim().toLowerCase(Locale.ROOT);
+        return ANSWER_SOURCES.contains(value) ? value : null;
+    }
+    /**
      * §1.5 呈现段(2026-10-30 业主裁决「所有玩法都内嵌」):原来的三档(默认内嵌 / 默认全屏 / 只能全屏)合成一档 ——
      * 任何玩法都可以、也默认嵌进故事流;作者仍可在模板里显式配 present=fullscreen。
      * 原「只能全屏」那批(弹球、倒计时、扫码、找东西、罗盘……)的判定区改为内嵌块自身的边界,
@@ -463,6 +476,22 @@ public class AdvancedGameConfigValidator {
     private void validateExperienceMetadata(ObjectNode root, String label) {
         validateSectionExperienceMetadata(root, label);
         validateCorridorBeats(root.get("corridorBeats"));
+        validateAnswerSource(root, label);
+    }
+
+    /** 根层 answerSource:不配 / null / 空串 = 合法(空串剥掉);配了必须是 onsite、knowledge、story 之一,坏值直接拒(同 present)。 */
+    private void validateAnswerSource(ObjectNode root, String label) {
+        JsonNode configured = root.get("answerSource");
+        if (configured == null || configured.isNull()) return;
+        if (configured.isTextual() && configured.asText().trim().isEmpty()) {
+            root.remove("answerSource");
+            return;
+        }
+        String value = normalizeAnswerSource(configured);
+        if (value == null) {
+            throw new IllegalArgumentException(label + " answerSource 只能是 onsite、knowledge 或 story");
+        }
+        root.put("answerSource", value);
     }
 
     /** 玩法段（qa/sort/match/classify/barter/mixer/hangman/blindTaste）与根层共用的可选体验元信息校验。 */
