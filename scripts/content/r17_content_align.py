@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""r17-L01 · 生成 sql/draft_r17_content_align.sql(只生成草稿,不连任何库)。
+
+对 20 条官方城市路线里每一道 qa PICK 站:
+  hint1 / hint2 / answer_reveal  <- 由该站自己的 advanced_config_json 派生
+      hint1 = hintLadder 第 1 个 TEXT 级(按 level,去掉「提示一：」前缀)
+      hint2 = 第 2 个 TEXT 级;只有 1 个 TEXT 级时置 NULL(旧 hint2 一定是另一道题的)
+      answer_reveal = 正确选项文案
+  与 Java 侧 QaContentAlignment.derive 同一规则(发布时根治)。
+每站再写一个服务端私有的 qa.optionOrder(不下发):同一主题里正确项的展示位置尽量均匀
+(任一格不超过 60%;题少时纯随机洗牌很容易两道落在同一格)。没写它的配置由服务端种子洗牌。
+另把 scripts/content/r17_leak_rewrites.json 里「直接说出正确选项」的答错回复 / 错选项反馈
+替换成不含答案的方向提示。剧情 / 旁白 / 题干 / 选项文案一字不动(D5)。
+
+每行守卫:MD5(advanced_config_json) = 生成时的原值。原值取自最后一次写入它的 applied SQL 字面量,
+并逐站核对与生产导出快照 docs/handoff/official-20-topics-snapshot.json 解析后完全一致,才输出该行。
+线上若已被别处改过,MD5 不等,这一行什么都不做(可重复执行)。
+
+用法: python3 scripts/content/r17_content_align.py [--check]
+  --check 只校验(派生、泄露、守卫),不写文件;生成后的文件与仓库里的不同则退出码 1。
+"""
+import hashlib
+import random
+import json
+import os
+import re
+import sys
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+SNAPSHOT = os.path.join(ROOT, 'docs/handoff/official-20-topics-snapshot.json')
+REWRITES = os.path.join(ROOT, 'scripts/content/r17_leak_rewrites.json')
+OUT = os.path.join(ROOT, 'sql/draft_r17_content_align.sql')
+ORDER_OUT = os.path.join(ROOT, 'scripts/content/r17_option_order.json')
+APPLIED = [
+    'sql/applied_20261203_zoucha2_genre_matched_gameplay.sql',
+    'sql/applied_20261203_zoucha2_bgm_and_9914621_landmark_photo.sql',
+    'sql/applied_20261204_audio_quiz_example_9914245.sql',
+    'sql/applied_20261204_local_shanghai_audio_quiz_9914245.sql',
+    'sql/applied_20261204_overhaul_part1_podcast_mysteries_a.sql',
+    'sql/applied_20261204_overhaul_part2_podcast_film_music.sql',
+    'sql/applied_20261204_overhaul_part3_casual_stroll_couple.sql',
+    'sql/applied_20261204_overhaul_part4_comedy_culture_tour.sql',
+]
+HINT_PREFIX = re.compile(r'^\s*提示\s*[一二三四五1-5]\s*[：:]\s*')
+PUNCT = re.compile(r'[\s，。、；：！？“”‘’「」『』《》（）()…—,.;:!?\-·]')
+
+
+def mysql_unescape(s):
+    table = {'n': '\n', 't': '\t', 'r': '\r', '0': '\0', 'b': '\b', 'Z': '\x1a', '\\': '\\', "'": "'", '"': '"'}
+    out, i = [], 0
+    while i < len(s):
+        c = s[i]
+        if c == '\\' and i + 1 < len(s):
+            nxt = s[i + 1]
+            out.append(('\\' + nxt) if nxt in '%_' else table.get(nxt, nxt))
+            i += 2
+        elif c == "'" and i + 1 < len(s) and s[i + 1] == "'":
+            out.append("'")
+            i += 2
+        else:
+            out.append(c)
+            i += 1
+    return ''.join(out)
+
+
+def applied_literals():
+    lit = r"'((?:[^'\\]|\\.|'')*)'"
+    result = {}
+    for rel in APPLIED:
+        text = open(os.path.join(ROOT, rel), encoding='utf-8').read()
+        for stmt in re.finditer(r"UPDATE\s+cms_member_template\s+SET(.*?)WHERE\s+id\s*=\s*(\d+)", text, re.S):
+            m = re.search(r"advanced_config_json\s*=\s*" + lit, stmt.group(1), re.S)
+            if m:
+                result[stmt.group(2)] = mysql_unescape(m.group(1))
+    return result
+
+
+def sql_str(value):
+    if value is None:
+        return 'NULL'
+    return "'" + value.replace('\\', '\\\\').replace("'", "''").replace('\n', '\\n').replace('\r', '\\r') + "'"
+
+
+def compact(obj):
+    return json.dumps(obj, ensure_ascii=False, separators=(',', ':'))
+
+
+def derive(adv):
+    qa = adv.get('qa') or {}
+    if not qa.get('enabled') or qa.get('mode') != 'PICK' or qa.get('judge', True) is False:
+        return None
+    correct = [o['label'].strip() for o in qa.get('options', []) if o.get('correct') and o.get('label', '').strip()]
+    reveal = '；'.join(correct) if correct else None
+    texts = [l for l in adv.get('hintLadder') or []
+             if l.get('type') == 'TEXT' and HINT_PREFIX.sub('', l.get('payload') or '').strip()]
+    texts.sort(key=lambda l: l.get('level', 1 << 30))
+    hint1 = HINT_PREFIX.sub('', texts[0]['payload']).strip() if texts else None
+    hint2 = (HINT_PREFIX.sub('', texts[1]['payload']).strip() if len(texts) > 1 else '') if texts else None
+    return hint1, hint2, reveal
+
+
+def grams(text, k=3):
+    s = PUNCT.sub('', text or '')
+    return {s[i:i + k] for i in range(len(s) - k + 1)}
+
+
+def answer_grams(qa):
+    """只属于正确项的 3 字片段(去掉题干和错项里也出现的)。"""
+    correct = ''.join(o['label'] for o in qa['options'] if o.get('correct'))
+    shared = grams(qa.get('title', ''))
+    for o in qa['options']:
+        if not o.get('correct'):
+            shared |= grams(o['label'])
+    return grams(correct) - shared
+
+
+def balanced_orders(topic):
+    """同一主题的单选题:按站序贪心挑「目前最少用到的格」放正确项,其余错项按模板 id 种子洗牌。"""
+    counts, orders = {}, {}
+    for node in topic['nodes']:
+        qa = (node.get('adv') or {}).get('qa') or {}
+        if not qa.get('enabled') or qa.get('mode') != 'PICK' or qa.get('multi') or qa.get('judge', True) is False:
+            continue
+        opts = qa.get('options') or []
+        if qa.get('table') is not None or qa.get('shuffle') is False:
+            fixed = [i for i, o in enumerate(opts) if o.get('correct')]
+            if fixed:
+                counts[fixed[0]] = counts.get(fixed[0], 0) + 1
+            continue
+        rng = random.Random(int(node['tplId']))
+        slots = list(range(len(opts)))
+        rng.shuffle(slots)
+        slot = min(slots, key=lambda i: counts.get(i, 0))
+        counts[slot] = counts.get(slot, 0) + 1
+        wrong = [o['id'] for o in opts if not o.get('correct')]
+        rng.shuffle(wrong)
+        correct = [o['id'] for o in opts if o.get('correct')][0]
+        orders[node['tplId']] = wrong[:slot] + [correct] + wrong[slot:]
+    return orders
+
+
+def build():
+    snapshot = json.load(open(SNAPSHOT, encoding='utf-8'))
+    rewrites = {k: v for k, v in json.load(open(REWRITES, encoding='utf-8')).items() if not k.startswith('_')}
+    literals = applied_literals()
+    rows, problems, used = [], [], set()
+    stats = {'pick': 0, 'hint1': 0, 'hint2': 0, 'reveal': 0, 'fail': 0, 'fb': 0, 'order': 0, 'unchanged': 0}
+    all_orders = {}
+    for topic in snapshot:
+        orders = balanced_orders(topic)
+        all_orders.update(orders)
+        for node in topic['nodes']:
+            adv = node.get('adv') or {}
+            derived = derive(adv)
+            if derived is None:
+                continue
+            stats['pick'] += 1
+            tid = node['tplId']
+            raw = literals.get(tid)
+            if raw is None or json.loads(raw) != adv:
+                problems.append(f'{tid}: 找不到与生产快照一致的 advanced_config_json 字面量')
+                continue
+            old_md5 = hashlib.md5(raw.encode('utf-8')).hexdigest()
+            hint1, hint2, reveal = derived
+            sets, notes = [], []
+            for col, key, new in (('hint1', 'hint1', hint1), ('hint2', 'hint2', hint2), ('answer_reveal', 'answerReveal', reveal)):
+                if new is not None and (node.get(key) or '') != new:
+                    # 空串 = 「这一级不存在」:写 NULL,客户端不会渲染一条空提示
+                    sets.append(f'{col} = {sql_str(new) if new else "NULL"}')
+                    stats[key if key != 'answerReveal' else 'reveal'] += 1
+            new_adv = json.loads(raw)
+            if tid in orders:
+                new_adv['qa']['optionOrder'] = orders[tid]
+                stats['order'] += 1
+            rw = rewrites.get(tid)
+            if rw:
+                used.add(tid)
+                if 'fail' in rw:
+                    fail = new_adv.setdefault('outcomeRules', {}).setdefault('fail', {})
+                    if fail.get('reply') == rw['fail']:
+                        problems.append(f'{tid}: fail 改写与原文相同')
+                    fail['reply'] = rw['fail']
+                    stats['fail'] += 1
+                    notes.append('答错回复')
+                for oid, fb in (rw.get('fb') or {}).items():
+                    opts = [o for o in new_adv['qa']['options'] if o['id'] == oid]
+                    if not opts or opts[0].get('correct'):
+                        problems.append(f'{tid}: {oid} 不存在或是正确项')
+                        continue
+                    opts[0]['fb'] = fb
+                    stats['fb'] += 1
+                    notes.append(f'{oid} 反馈')
+                ag = answer_grams(new_adv['qa'])
+                texts = [rw.get('fail', '')] + list((rw.get('fb') or {}).values())
+                for t in texts:
+                    hit = sorted(g for g in ag if g in t)
+                    if hit:
+                        problems.append(f'{tid}: 改写后仍含正确项片段 {hit}: {t}')
+                    if len(t) > 120:
+                        problems.append(f'{tid}: 改写超过 120 字')
+            new_md5 = None
+            if new_adv != adv:
+                new_raw = compact(new_adv)
+                new_md5 = hashlib.md5(new_raw.encode('utf-8')).hexdigest()
+                sets.append(f'advanced_config_json = {sql_str(new_raw)}')
+            if not sets:
+                stats['unchanged'] += 1
+                continue
+            rows.append({'topic': topic, 'node': node, 'tid': tid, 'old_md5': old_md5, 'new_md5': new_md5,
+                         'sets': sets, 'notes': notes})
+    for tid in rewrites:
+        if tid not in used:
+            problems.append(f'{tid}: 改写清单里的模板不是 qa PICK 站')
+    return rows, problems, stats, all_orders
+
+
+def render(rows, stats):
+    ids = [r['tid'] for r in rows]
+    out = []
+    w = out.append
+    w('-- r17-L01 · 选项问答内容对齐(roadmap #1,c3-P0-1 / c2-P0-3)')
+    w('-- 由 scripts/content/r17_content_align.py 生成,勿手改;改写文案在 scripts/content/r17_leak_rewrites.json。')
+    w('-- 未执行。上线走 chengyin-db-migrate 只读预检 + 业主确认;不连生产、不在本仓执行。')
+    w('--')
+    w(f'-- 范围:20 条官方城市路线的 {stats["pick"]} 道 qa PICK 站。')
+    w(f'--   hint1 改 {stats["hint1"]} 行、hint2 改 {stats["hint2"]} 行、answer_reveal 改 {stats["reveal"]} 行(由本站 hintLadder 与正确选项派生);')
+    w(f'--   泄露答案的答错回复 {stats["fail"]} 条、错选项反馈 {stats["fb"]} 条改成不含答案的方向提示;')
+    w(f'--   {stats["order"]} 站写入服务端私有的 qa.optionOrder(同一主题正确项位置均衡,任一格 ≤60%;不下发);')
+    w(f'--   已一致、无需改动 {stats["unchanged"]} 站。共 {len(rows)} 条 UPDATE。')
+    w('-- 不改:剧情 / 旁白 / 章节 / 题干 / 选项文案 / 音乐(D4、D5)。史实疑点只列在 docs/delivery/r17/L01.md 给业主。')
+    w('--')
+    w('-- 守卫:每行 WHERE id = ? AND MD5(advanced_config_json) = 生成时原值。原值 = 最后写入该列的 applied SQL 字面量,')
+    w('--   已逐站核对与生产导出快照解析后完全一致。线上被别处改过(例如 draft_20261207_stopgames_content 已执行)的行')
+    w('--   MD5 不等 → 不动;重复执行同样不动(改过的行 MD5 已变)。')
+    w('-- 注意:hint2 = NULL 的站,是 hintLadder 只有一个 TEXT 级的站(旧 hint2 属于另一道题,宁缺勿错)。')
+    w('--')
+    w('-- 备份(执行前,建议):')
+    w(f'--   CREATE TABLE bak_r17_content_align AS SELECT id, hint1, hint2, answer_reveal, advanced_config_json FROM cms_member_template WHERE id IN ({", ".join(ids)});')
+    w('-- 回滚:')
+    w('--   UPDATE cms_member_template t JOIN bak_r17_content_align b ON b.id = t.id')
+    w('--     SET t.hint1 = b.hint1, t.hint2 = b.hint2, t.answer_reveal = b.answer_reveal, t.advanced_config_json = b.advanced_config_json, t.update_time = NOW();')
+    w('')
+    w('-- 预检(只读):每行守卫是否命中。guard_ok = 0 的行执行时不会改,需要先查清线上为何不同。')
+    w('SELECT t.id, t.title, MD5(t.advanced_config_json) = g.md5 AS guard_ok')
+    w('FROM cms_member_template t JOIN (')
+    for i, r in enumerate(rows):
+        w(f"  {'SELECT' if i == 0 else 'UNION ALL SELECT'} {r['tid']} AS id, '{r['old_md5']}' AS md5")
+    w(') g ON g.id = t.id ORDER BY t.id;')
+    w('')
+    w('START TRANSACTION;')
+    topic_id = None
+    for r in rows:
+        if r['topic']['id'] != topic_id:
+            topic_id = r['topic']['id']
+            w('')
+            w(f"-- ===== {topic_id} {r['topic']['name']} =====")
+        extra = (';另改 ' + '、'.join(r['notes'])) if r['notes'] else ''
+        w(f"-- {r['tid']} {r['node']['name']}{extra}")
+        w('UPDATE cms_member_template SET ' + ', '.join(r['sets']) + ', update_time = NOW()')
+        w(f"WHERE id = {r['tid']} AND MD5(advanced_config_json) = '{r['old_md5']}';")
+    w('')
+    w('COMMIT;')
+    w('')
+    w('-- 复核(只读):改过的行应全部 updated = 1')
+    w(f'SELECT id, title, update_time FROM cms_member_template WHERE id IN ({", ".join(ids)}) ORDER BY id;')
+    return '\n'.join(out) + '\n'
+
+
+def main():
+    rows, problems, stats, orders = build()
+    order_text = json.dumps(orders, ensure_ascii=False, indent=1, sort_keys=True) + '\n'
+    for p in problems:
+        print('PROBLEM', p, file=sys.stderr)
+    text = render(rows, stats)
+    print(json.dumps(stats, ensure_ascii=False), 'rows', len(rows))
+    if problems:
+        sys.exit(2)
+    if '--check' in sys.argv:
+        current = open(OUT, encoding='utf-8').read() if os.path.exists(OUT) else ''
+        current_order = open(ORDER_OUT, encoding='utf-8').read() if os.path.exists(ORDER_OUT) else ''
+        if current != text or current_order != order_text:
+            print('draft_r17_content_align.sql 与生成结果不一致,请重新生成', file=sys.stderr)
+            sys.exit(1)
+        print('OK')
+        return
+    open(OUT, 'w', encoding='utf-8').write(text)
+    open(ORDER_OUT, 'w', encoding='utf-8').write(order_text)
+    print('wrote', os.path.relpath(OUT, ROOT))
+
+
+if __name__ == '__main__':
+    main()
