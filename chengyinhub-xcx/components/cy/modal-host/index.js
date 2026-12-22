@@ -35,7 +35,7 @@ Component({
     // editable 输入框上限:0 = 沿用微信默认 140;>0 时由调用方显式指定(如申请留言 200)
     maxlength: 0,
     inputValue: '',
-    inputType: 'text', // editable 单行框的键盘;验证码传 'number'
+    inputType: 'text',
     // CU-C-56/58/M-49:确认前校验不通过时的原位提示。有值就说明面板**没关**,用户看得见自己错在哪
     inputError: '',
     // 可选:正文下放一颗 open-type="contact" 的客服按钮(原位打开客服会话,不跳新页)
@@ -109,7 +109,6 @@ Component({
       }
       this._close({ confirm: true, cancel: false, content: this.data.inputValue });
     },
-    // contact 按钮:点下去即回调 opts.onContact(可选);弹窗不关,从客服会话回来还在
     onContact() { if (this._opts && typeof this._opts.onContact === 'function') this._opts.onContact(); },
     onCancel() { this._close({ confirm: false, cancel: true, content: '' }); },
     onPopAction(e) { if (e && e.detail && e.detail.value === 1) this.onConfirm(); else this.onCancel(); },
