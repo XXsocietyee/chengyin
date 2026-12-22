@@ -115,4 +115,7 @@
 .ce.is-rm .ce-nudge.ce-down { opacity: .64; }
 
 .ce-x__rule { display: block; margin-top: 24rpx; text-align: center; font-size: var(--xe-f12, 24rpx); color: rgba(0,0,0,.56); } /* ds-ok 千元抽奖规则一行 */
-.ce-x__share{margin:0;padding:0;background:none;line-height:inherit}.ce-x__share::after{border:none}
+/* r17-L03 次要「分享给朋友」:原生 button 去默认样式,与旁边「保存图片」同样式。必须两级选择器(0,2,0):微信内置 wx-button:not([size=mini]) { width:184px; margin auto } 是 (0,1,1),单个类压不过;
+   v2 默认字色 / 底色 / 圆角 / 字重也要显式写回,两个渲染器同一份(自检 2026-12-22) */
+.ce-x__row .ce-x__share { width: auto; margin: 0; padding: 0; border-radius: 0; background-color: transparent; color: var(--xp-ink); font-size: var(--xe-f14); font-weight: 600; line-height: inherit; }
+.ce-x__row .ce-x__share::after { border: none; }

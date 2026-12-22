@@ -36,19 +36,46 @@ test('圣诞礼物卡:领取抽奖凭证是主按钮,分享降为次要文字钮
   assert.ok(!/才能分享/.test(js), '锁着时提示「才能保存」,不暗示分享是奖励')
 })
 
-test('活动规则写清主办方、奖品与名额、资格、是否需购买、开奖时间与方式、通知领奖、与分享无关、与微信 / 苹果无关', () => {
+test('活动规则只写业主 12-18 已定口径(migration_20261218_xmas_draw_xhs.sql)+「分享不是参与条件」;未确认的条款不显示', () => {
   const all = read(RULES)
-  for (const k of ['主办方：', '奖品：', '参与资格：', '参与方式：', '开奖：']) assert.ok(all.includes(k), k)
-  assert.match(all, /抽出 1 位/)
-  assert.match(all, /2027 年 1 月 3 日/)
-  assert.match(all, /随机抽取/)
-  assert.match(all, /此前私信有效/)
-  assert.match(all, /购买并走完/)
-  assert.match(all, /每人限一次/)
-  assert.match(all, /分享给朋友不是参与条件/)
-  assert.match(all, /私信通知中奖者/)
-  assert.match(all, /与微信、苹果公司无关/)
+  const shown = [...all.matchAll(/<text class="cr__r">([^<]*)<\/text>/g)].map((m) => m[1]).join('')
+  for (const k of ['奖品：', '参与资格：', '参与方式：', '开奖：']) assert.ok(shown.includes(k), k)
+  assert.match(shown, /千元抽奖，抽出 1 位/)
+  assert.match(shown, /拍 5 棵圣诞树、走完全程/)
+  assert.match(shown, /每人一次/)
+  assert.match(shown, /截图圣诞树合集，小红书私信「城瘾」参加/)
+  assert.match(shown, /2027 年 1 月 3 日抽出 1 位/)
+  assert.match(shown, /分享给朋友不是参与条件，也不增加中奖机会/)
+  // 车道自己在 L03.md 标为「业主未确认」的条款:主办方、抽法、通知 / 领奖方式、奖品形式与税费;以及未经确认的推断 / 免责声明
+  for (const bad of ['主办方', '随机', '通知', '领奖', '礼品', '现金', '实物', '税', '此前私信有效', '苹果', '微信', '凭证']) assert.ok(!shown.includes(bad), '未确认条款不得显示:' + bad)
+  // 每个确认口径都能在业主迁移里找到原话
+  const mig = fs.readFileSync(path.join(ROOT, '../chengyinhub-admin/sql/migration_20261218_xmas_draw_xhs.sql'), 'utf8')
+  for (const k of ['拍 5 棵圣诞树、走完全程', '截图圣诞树合集，小红书私信「城瘾」参加千元抽奖', '1 月 3 日抽出 1 位，每人一次']) assert.ok(mig.includes(k), k)
   assert.match(all, /<view class="cr__b" catchtap="toggleRules"[^>]*>返回</)
+})
+
+test('次要「分享给朋友」按钮(Skyline / WebView 同一份):两级选择器压过内置 wx-button:not([size=mini]) 并显式复位 v2 默认样式', () => {
+  const css = read('pages/playkit/components/carol-end/index.wxss').replace(/\/\*[\s\S]*?\*\//g, '')
+  const rule = (sel) => { const m = css.match(new RegExp('(?:^|[}\\n])\\s*' + sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{([^}]*)\\}')); return m && m[1] }
+  assert.equal(rule('.ce-x__share'), null, '不许只用单个类(0,1,0):内置 (0,1,1) 的 width:184px / margin auto 会压过它')
+  const r = rule('.ce-x__row .ce-x__share')
+  assert.ok(r, '两级选择器 (0,2,0)')
+  for (const d of ['width: auto', 'margin: 0', 'padding: 0', 'border-radius: 0', 'background-color: transparent', 'color: var(--xp-ink)', 'font-size: var(--xe-f14)', 'font-weight: 600']) assert.ok(r.includes(d), d)
+  assert.match(rule('.ce-x__row .ce-x__share::after'), /border: none/)
+  assert.ok(!/\b(min|max)\(/.test(r), 'Skyline 不用 min()/max() 定尺寸')
+  const w = read('pages/playkit/components/carol-end/index.wxml')
+  assert.ok(!/root-portal/.test(w), 'Skyline:可点元素不进 root-portal')
+  assert.match(w, /<view class="ce-x__row">\s*<view class="ce-x__action ce-nudge" catchtap="share"[^>]*>保存图片<\/view>\s*<button class="ce-x__action ce-x__share ce-nudge" open-type="share"/, '分享钮在 .ce-x__row 里,两级选择器才生效')
+})
+
+test('Skyline/WebView 等价:新样式都在本车道的允许清单里写明理由(skyline-webview-equiv --base origin/r16-z25)', () => {
+  const allow = JSON.parse(read('scripts/skyline-webview-equiv-allow.r17-L03.json'))
+  const sels = new Set(allow.map((x) => x.file + ' ' + x.selector))
+  for (const s of ['.cr-p', '.cr', '.cr__t', '.cr__r', '.cr__b', '.cr__l']) assert.ok(sels.has('pages/playkit/components/carol-end/rules.wxss ' + s), s)
+  for (const s of ['.ce-x__row .ce-x__share', '.ce-x__row .ce-x__share::after']) assert.ok(sels.has('pages/playkit/components/carol-end/index.wxss ' + s), s)
+  for (const x of allow) assert.ok(x.reason && x.reason.length > 20, x.selector)
+  const shared = read('scripts/skyline-webview-equiv-allow.json')
+  assert.ok(!shared.includes('carol-end'), '车道条目放在自己的清单里,免得和其他车道合并冲突')
 })
 
 test('规则在一个地方:两张卡 import 同一份模板与样式(相对路径)', () => {
