@@ -1,5 +1,7 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.common.annotation.AgeGated;
+import com.chengyinhub.common.enums.AgeGatedFeature;
 import com.chengyinhub.business.mapper.RoamShareSnapshotMapper;
 import com.chengyinhub.business.service.support.RoamSharePrivacyService;
 import com.chengyinhub.business.service.support.RoamShareSnapshotService;
@@ -54,6 +56,7 @@ public class ApiRoamShareController extends BaseController {
     }
 
     @Operation(summary = "发布足迹分享快照(同一条足迹复用令牌;带 expectedVersion 时做版本 CAS)")
+    @AgeGated(AgeGatedFeature.PUBLIC_LOCATION)
     @PostMapping("/snapshot")
     public AjaxResult publish(Long clientTs, Long sessionId, String snapshot, Integer expectedVersion) {
         Long memberId = uid();

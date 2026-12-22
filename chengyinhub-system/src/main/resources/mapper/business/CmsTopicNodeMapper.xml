@@ -40,6 +40,30 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, node_time, template_id, merchant_member_id, node_audit_status, node_audit_reason, node_audit_member_id, node_audit_time, checkin_code, business_time, status,sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time, update_by, update_time from cms_topic_node
     </sql>
 
+    <!-- 玩家/公开侧的商家节点可见性闸;单章列表与按章批量共用,口径只此一份。 -->
+    <sql id="publicMerchantNodeGate">
+                and (merchant_member_id is null or node_audit_status = 1)
+                and not exists (
+                    select 1 from merchant_chapter_offer withdrawn
+                    where withdrawn.chapter_id = cms_topic_node.chapter_id
+                      and withdrawn.merchant_id = cms_topic_node.merchant_member_id
+                      and withdrawn.status = 0
+                      and withdrawn.withdraw_reason is not null
+                      and trim(withdrawn.withdraw_reason) != ''
+                )
+    </sql>
+
+    <!-- 一次取多章的玩家侧节点,逐章等价于 selectCmsTopicNodeList(chapterId, status)。
+         同章 sort_id 并列时按 merchant_member_id、id 排:与单章查询走 idx_topic_node_chapter_merchant 的取行顺序一致。 -->
+    <select id="selectPublicNodesByChapterIds" resultMap="CmsTopicNodeResult">
+        <include refid="selectCmsTopicNodeVo"/>
+        where status = #{status}
+          and chapter_id in
+          <foreach collection="chapterIds" item="chapterId" open="(" separator="," close=")">#{chapterId}</foreach>
+          <include refid="publicMerchantNodeGate"/>
+        order by chapter_id asc, sort_id asc, merchant_member_id asc, id asc
+    </select>
+
     <select id="selectCmsTopicNodeList" parameterType="CmsTopicNode" resultMap="CmsTopicNodeResult">
         <include refid="selectCmsTopicNodeVo"/>
         <where>  
@@ -57,15 +81,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                  ⚠️ 条件必须写成「主办方节点 或 已过审」:主办方节点的 merchant_member_id
                     是 NULL,写成「node_audit_status = 1」会把存量节点全部隐藏,整条路线空掉。 -->
             <if test="merchantMemberId == null and nodeAuditStatus == null">
-                and (merchant_member_id is null or node_audit_status = 1)
-                and not exists (
-                    select 1 from merchant_chapter_offer withdrawn
-                    where withdrawn.chapter_id = cms_topic_node.chapter_id
-                      and withdrawn.merchant_id = cms_topic_node.merchant_member_id
-                      and withdrawn.status = 0
-                      and withdrawn.withdraw_reason is not null
-                      and trim(withdrawn.withdraw_reason) != ''
-                )
+                <include refid="publicMerchantNodeGate"/>
             </if>
             <if test="name != null  and name != ''"> and name like concat('%', #{name}, '%')</if>
             <if test="description != null  and description != ''"> and description = #{description}</if>

@@ -1,5 +1,7 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.common.annotation.AgeGated;
+import com.chengyinhub.common.enums.AgeGatedFeature;
 import com.chengyinhub.business.domain.dto.MerchantClaimDTO;
 import com.chengyinhub.business.exception.MerchantClaimException;
 import com.chengyinhub.business.service.IMerchantClaimService;
@@ -17,6 +19,7 @@ public class ApiMerchantClaimController extends BaseController {
     private final IMerchantClaimService claimService;
     public ApiMerchantClaimController(IMerchantClaimService claimService) { this.claimService = claimService; }
 
+    @AgeGated(AgeGatedFeature.MERCHANT_SIDE)
     @PostMapping("/submit")
     public AjaxResult submit(@RequestBody(required = false) MerchantClaimDTO.SubmitRequest request) {
         try {

@@ -19,6 +19,9 @@ public interface ClubLeaderMapper
     /** 复活该会员软删的旧行(只改 del_flag != 0 的行) */
     public int reviveClubLeader(ClubLeader clubLeader);
 
+    /** 批量版 selectClubLeaderByMemberId(member_id 唯一,del_flag=0)。 */
+    public List<ClubLeader> selectClubLeadersByMemberIds(@org.apache.ibatis.annotations.Param("memberIds") List<Long> memberIds);
+
     public List<ClubLeader> selectClubLeaderList(ClubLeader clubLeader);
 
     public int insertClubLeader(ClubLeader clubLeader);

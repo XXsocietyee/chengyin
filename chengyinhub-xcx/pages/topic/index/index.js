@@ -31,6 +31,13 @@ function recordsRequest(url, method, data, header) {
   return new Promise(resolve => app.sendRequest({ url, method, data, header, hideLoading: true, autoErrorToast: false,
     success: res => resolve(res || {}), successStatusAbnormal: () => resolve({ code: 'fail' }), fail: () => resolve({ code: 'fail', netFail: true }) }));
 }
+/* 结算途中换到原账号会整页重开:这次买什么、填的姓名和优惠码先放内存里,新页面读到主题后自动回到结算层。
+   只用一次,只认同一主题、同一会员;不写本机、不进链接。价格、优惠、已购和同意都由新页面按新账号重来。 */
+let pendingCheckout = null;
+function takePendingCheckout(topicId) {
+  const p = pendingCheckout; pendingCheckout = null;
+  return p && String(p.topicId) === String(topicId) && p.owner === String(app.getUserID() || '') ? p : null;
+}
 /* 结果面板终态停留时长;跳转挂在面板 close 上,时长只此一处 */
 const RESULT_SHEET_MS = 2000;
 const { readReducedMotion } = require('../../../utils/motion-preference.js');
@@ -278,6 +285,7 @@ Page({
       return;
     }
 
+    that._resumeWith = takePendingCheckout(topicId);
     that.getData()
 
     that._initWorkflow();
@@ -885,18 +893,30 @@ Page({
     });
   },
 
+  // 换到原账号后重开的页面:接着刚才那次结算。商家账号 / 商家打烊不能买,停在主题页
+  _resumeCheckout() {
+    const r = this._resumeWith; this._resumeWith = null;
+    if (!r || this._unloaded || r.owner !== this._uid()) return;
+    if (this.data.merchantClosed) { toast('商家暂停营业，暂不可报名'); return; }
+    if (app.getUserRole ? app.getUserRole() === 'merchant' : app.getUserType() == 2) { toast('商家用户不可购买'); return; }
+    this._selfPlayTopicId = this.data.info.id || this.data.id;
+    this.onSelfPlayGoCheckout(r.option, r);
+  },
+
   /* 自玩:弹层只说清买的是什么,按钮「去结算」进确认订单页(业主:随时开玩不直接付款) */
-  onSelfPlayGoCheckout(opt) {
-    if (app.ensureLoginFor && !app.ensureLoginFor('checkout', () => this.onSelfPlayGoCheckout(opt), { owner: this, target: () => [this.data.id, this.data.info && this.data.info.id] })) return; // 2026-10-24 游客写前登录
+  onSelfPlayGoCheckout(opt, resume) {
+    if (app.ensureLoginFor && !app.ensureLoginFor('checkout', () => this.onSelfPlayGoCheckout(opt, resume), { owner: this, target: () => [this.data.id, this.data.info && this.data.info.id] })) return; // 2026-10-24 游客写前登录
     const option = opt && opt.kind === 'product' && Number(opt.productId) > 0 ? opt : null; // DEC-F12 A:多人票选项;bindtap 事件对象不是选项
     if (this.lockedTip()) return;
     const info = this.data.info || {};
     const win = motion.passWindow({ topicEnd: info.endDate });
+    this._dropReviewPhone(); // 验证过的号码只用于那一次结算
+    const kept = resume && resume.topicId ? resume : {};
     const p = this._signupParts || this._signupProfile || {};
     const phone = String(p.phone || '');
     this._seatReqId = null;
     this._checkoutFacts = { info, win, quoteState: 'loading', quote: null, refusal: '', products: null, option };
-    this._profileUi = {}; this._profileFilledInSheet = false; this._payAfterName = null;
+    this._profileUi = kept.name ? { nameDraft: kept.name } : {}; this._carriedName = kept.name || ''; this._profileFilledInSheet = false; this._payAfterName = null;
     this.setData({
       selfPlayConfirmShow: false,
       selfPlayCheckoutShow: true,
@@ -910,7 +930,7 @@ Page({
         profileName: p.realName || '',
         profilePhone: phone.length >= 7 ? phone.slice(0, 3) + '****' + phone.slice(-4) : phone,
         profile: checkoutProfile.profileView(this._signupParts || this._signupProfile || null, this._profileUi),
-        promoCode: '',
+        promoCode: kept.promoTyped || '',
         promoApplied: '',
         promoError: '',
         promoLoading: false,
@@ -921,7 +941,10 @@ Page({
     this._loadCheckoutFacts(info.id || this.data.id);
     if (!this._signupParts) this._fillCheckoutProfile(); // 进页预取还没回来/失败:结算层自己再取一次
     this._newcomerSeq = (this._newcomerSeq || 0) + 1; this._newcomerBusy = false;
-    if (!option) this._prefillNewcomer();
+    if (kept.promo) { // 带过来的优惠码:等新账号的报价回来再套,与新人券同一条路
+      this._newcomerBusy = true; this.setData({ 'checkout.promoLoading': true });
+      this._applyNewcomer(kept.promo, 0, this._newcomerSeq, true);
+    } else if (!option) this._prefillNewcomer();
   },
 
   /* 新人 1 元券(业主 2026-12-13):还没买过票的新用户进结算页,券码自动填好并用上(没领过就先替他领一张,只限本人);
@@ -929,7 +952,7 @@ Page({
   /* 1.05 carol-taps A8:领券在途(最多连发 3 个请求)到套上为止,优惠码框写「核验中」、支付键置灰(promoLoading),不按原价先下单。 */
   _prefillNewcomer() {
     const seq = this._newcomerSeq;
-    const end = (code, price) => this._applyNewcomer(code ? String(code) : '', price, seq);
+    const end = (code, price) => { this._newcomerCode = code ? String(code).toUpperCase() : ''; this._applyNewcomer(code ? String(code) : '', price, seq); };
     this._newcomerBusy = true;   // 报价回包收「核验中」时看它:领券还没完就留着
     this.setData({ 'checkout.promoLoading': true });
     app.sendRequest({ url: '/api/coupon/newcomer', method: 'POST', hideLoading: true, silentError: true, data: {},
@@ -952,13 +975,14 @@ Page({
     this.setData({ 'checkout.promoError': '新人券没取到' });
   },
   /* 1.05 carol-taps A3 / A9:等不带券的报价回来,本单价格高于券的一口价才套用;免费 / 通票覆盖(¥0)/ 报价被拒都不套,券留给下一单 */
-  _applyNewcomer(code, price, seq) {
+  _applyNewcomer(code, price, seq, carried) {
     if (seq !== this._newcomerSeq || this._unloaded || !this.data.selfPlayCheckoutShow) return;   // 结算层关过 / 重开过:这一轮作废
     const facts = this._checkoutFacts || {};
-    if (code && facts.quoteState === 'loading') { setTimeout(() => this._applyNewcomer(code, price, seq), 300); return; }
+    if (code && facts.quoteState === 'loading') { setTimeout(() => this._applyNewcomer(code, price, seq, carried), 300); return; }
     this._newcomerBusy = false;
     this.setData({ 'checkout.promoLoading': false });
-    const cur = this.data.checkout || {};
+    const cur = Object.assign({}, this.data.checkout);
+    if (carried && !cur.promoCode) this.setData({ 'checkout.promoCode': code }); // 玩家自己输的码:套不上也留在框里
     const pay = facts.quoteState === 'ready' && facts.quote ? Number(facts.quote.payAmount) : NaN;
     if (!code || cur.promoCode || cur.promoApplied || this._selfPlaySubmitting || !(pay > (Number(price) || 0))) return;   // 玩家已经自己输了码 / 已在下单:不覆盖
     this.setData({ 'checkout.promoCode': code }, () => this.onCheckoutPromoApply());
@@ -1255,6 +1279,7 @@ Page({
   onCheckoutBack() {
     if (this.data.selfPlayConfirmLoading || this._selfPlaySubmitting) return;
     this._payAfterName = null; // 关层 = 放弃这次购买意图:在途的姓名保存回来后不再接着建单
+    this._dropReviewPhone();
     this.setData({ selfPlayCheckoutShow: false });
   },
 
@@ -1853,6 +1878,7 @@ Page({
               cb({ ok: false, msg: ORDER_REBUILD_REQUIRED });
               return;
             }
+            that._onReviewPhoneRefused(res);
             loading.hide(); if (openPendingOrderConflict(res, cb)) return; // j6 N1:已有待支付单就带去那一笔
             // OR-003:价变 409 —— 作废本次意图键,结算层重新报价,原话提示后由玩家确认新价再付
             if (res && res.code == 409 && body.quoteSign) {
@@ -1882,6 +1908,7 @@ Page({
                     that._rebuildFallbackMessage = ORDER_EXPIRED_USER_MESSAGE;
                     cb({ ok: false, msg: ORDER_REBUILD_REQUIRED });
                   } else {
+                    that._onReviewPhoneRefused(r);
                     cb({ ok: false, msg: r.msg });
                   }
                 });
@@ -1909,6 +1936,7 @@ Page({
                       cb({ ok: false, msg: ORDER_REBUILD_REQUIRED });
                       return;
                     }
+                    that._onReviewPhoneRefused(payRes);
                     loading.hide();
                     if (payRes.code == '200' && payRes.data && payRes.data.payParams && payRes.data.payParams.package) {
                       that._selfPlayReqId = null;
@@ -2088,8 +2116,7 @@ Page({
       if (--pending > 0 || seq !== that._signupSeq) return;
       that._signupLoadFailed = failed;
       if (!failed) {
-        that._signupParts = parts;
-        that._signupProfile = parts.realName && parts.phone ? { realName: parts.realName, phone: parts.phone } : null;
+        that._setSignupParts(parts);
       }
       const waiters = that._signupWaiters || []; that._signupWaiters = [];
       waiters.forEach(function (fn) { fn(that._signupProfile, failed); });
@@ -2119,11 +2146,46 @@ Page({
           if (cached !== '' && cached != null) picked = rows.find((r) => r && String(r.id) === String(cached)) || null;
         } catch (e) { picked = null; }
         if (!picked) picked = rows.find((r) => r && r.isDefault == 1) || rows[0] || null;
+        // 换账号前填的姓名:原账号里有同名参与人就用他,没有就留在输入框里,付款时按现有流程存
+        if (that._carriedName) picked = rows.find((r) => r && String(r.fullName || r.realName || '').trim() === that._carriedName) || null;
         parts.realName = picked ? String(picked.fullName || picked.realName || '').trim() : '';
         settle();
       },
       fail: settleFail
     });
+  },
+
+  _uid() { return String((app.getUserID && app.getUserID()) || ''); },
+
+  /* 客服合并期间:会员资料里还没有手机号,本次结算用短信验证过的号码(建单和存参与人都用它)。
+     只留在本页内存、只认验证它的那个会员;会员资料一旦有号码就以资料为准。 */
+  _setSignupParts(parts) {
+    const phone = !parts.phone && this._reviewPhone && this._reviewPhone.owner === this._uid() ? this._reviewPhone.phone : '';
+    const p = phone ? { realName: parts.realName, phone, fromReview: true } : parts;
+    this._signupParts = p;
+    this._signupProfile = p.realName && p.phone ? { realName: p.realName, phone: p.phone } : null;
+  },
+  _dropReviewPhone() {
+    this._reviewPhone = null;
+    const p = this._signupParts;
+    if (p && p.fromReview) this._setSignupParts({ realName: p.realName, phone: '' });
+  },
+  _checkReviewPhoneOwner() {
+    if (this._reviewPhone && this._reviewPhone.owner !== this._uid()) this._dropReviewPhone();
+  },
+
+  /* 下单被拒:号码不是申请里验证过的那个(errorCode),或客服申请已失效、规则退回「先绑定手机号」(400,没有 errorCode,只能认文案;缺姓名、缺报价签名也是 400,不能当成号码问题)。
+     收掉号码、重新给出绑定按钮;姓名、优惠码和同意都不动。这次没有建成单,换新的幂等键。 */
+  _onReviewPhoneRefused(res) {
+    const code = res && res.errorCode;
+    const using = !!(this._signupParts && this._signupParts.fromReview);
+    if (code !== 'ACCOUNT_LINK_REVIEW_PHONE_REQUIRED' && !(using && !code && res && Number(res.code) === 400 && /手机号/.test(res.msg || ''))) return;
+    this._selfPlayReqId = null;
+    this._phoneRefused = true;
+    this._reviewPhone = null;
+    this._setSignupParts({ realName: (this._signupParts || {}).realName || '', phone: '' });
+    this.setData({ 'checkout.profilePhone': '' });
+    this._renderCheckoutProfile({ phoneBusy: false, phoneAlert: true });
   },
 
   // 结算页开着时(进页、从参与人信息/个人资料回来)按最新资料刷新那一行
@@ -2166,6 +2228,7 @@ Page({
   // 存成默认参与人(/api/user/address/action,与参与人表单同一接口同一校验);失败原文红字留在字段下
   _saveCheckoutName() {
     const that = this;
+    that._checkReviewPhoneOwner();
     const p = that._signupParts || {};
     const draft = (that._profileUi || {}).nameDraft;
     const err = checkoutProfile.validateName(draft);
@@ -2183,7 +2246,7 @@ Page({
           failWith(typeof app.getRequestErrorMessage === 'function' ? app.getRequestErrorMessage(res, '参与人信息暂时没有保存，请重试') : ((res && res.msg) || '参与人信息暂时没有保存，请重试'));
           return;
         }
-        that._nameReqId = null;
+        that._nameReqId = null; that._carriedName = '';
         const id = res.data && (res.data.id || res.data.addressId);
         const uid = app.getUserID && app.getUserID();
         if (uid && id) { try { wx.setStorageSync('selectedAddressId_v1_' + String(uid), id); } catch (e) {} } // 与参与人页选中同一口径
@@ -2200,6 +2263,23 @@ Page({
     });
   },
 
+  // 换账号重开前记下这次结算;自动套上的新人券只属于原来那个会员,不带过去
+  _keepCheckoutForSwitch() {
+    if (!this.data.selfPlayCheckoutShow) return;
+    const c = this.data.checkout || {};
+    const applied = String(c.promoApplied || '');
+    const typed = String(c.promoCode || '');
+    const mine = (code) => (code && code === this._newcomerCode ? '' : code);
+    pendingCheckout = {
+      topicId: (this.data.info && this.data.info.id) || this.data.id,
+      owner: this._uid(),
+      option: this._checkoutFacts && this._checkoutFacts.option,
+      name: String((this._signupParts || {}).realName || (this._profileUi || {}).nameDraft || '').trim(),
+      promo: mine(applied),
+      promoTyped: applied ? '' : mine(typed),
+    };
+  },
+
   // 结算层「绑定手机号」:open-type=getPhoneNumber,一次点击一次请求,不自动、不重试
   onCheckoutPhone(e) {
     const that = this;
@@ -2210,7 +2290,15 @@ Page({
       const wasBusy = !!(that._profileUi && that._profileUi.phoneBusy);
       that._phoneBinding = false;
       if (that._unloaded) return;
-      if (!r.ok) { if (wasBusy) that._renderCheckoutProfile({ phoneBusy: false }); toast(r.msg); return; }
+      if (!r.ok) { if (wasBusy) that._renderCheckoutProfile({ phoneBusy: false }); if (r.msg) toast(r.msg); return; }
+      // 换到了原账号:价格、优惠和已购状态都要按新身份重读,整页重开,再自动回到结算层
+      if (r.switched) { that._keepCheckoutForSwitch(); wx.reLaunch({ url: '/pages/topic/index/index?id=' + ((that.data.info && that.data.info.id) || that.data.id) }); return; }
+      if (that._phoneRefused) { that._phoneRefused = false; that.setData({ checkoutError: '' }); }
+      if (r.reviewOpen) {
+        that._reviewPhone = { phone: r.phone, owner: that._uid() };
+        if (that._signupParts) that._setSignupParts(that._signupParts); // 重读资料失败也能接着付
+        that.setData({ 'checkout.profilePhone': checkoutProfile.maskPhone(r.phone) });
+      }
       that._profileFilledInSheet = true;
       that._fillCheckoutProfile(function () {
         that._renderCheckoutProfile({ phoneBusy: false, phoneAlert: false });
@@ -2232,6 +2320,7 @@ Page({
   // 缺手机号去资料页绑微信手机号;否则去参与人信息选/填姓名(同活动结算)
   _goFixSignupProfile() {
     if (this._navigating) return; this._navigating = true;
+    this._carriedName = ''; // 自己去选参与人:以选的为准
     const p = this._signupParts || {};
     const done = () => { this._navigating = false; };
     if (!p.phone) { wx.navigateTo({ url: '/pages/gerenziliao/gerenziliao', complete: done }); return; }
@@ -2271,6 +2360,7 @@ Page({
     const that = this;
     if (that._selfPlaySubmitting) return;
     that._selfPlaySubmitting = true;
+    that._checkReviewPhoneOwner();
 
     if (!that._selfPlayReqId) {
       that._selfPlayReqId = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
@@ -2849,6 +2939,7 @@ Page({
           that._favReadAt = null;
           if (!that._statCounted) { that._statCounted = true; pageMotion.countIn(that, 'statK'); } /* 细节打磨 G4:数据条读数第一次到达时滚上来 */
           that._later(300, () => that._measureHero());
+          that._resumeCheckout();
         } else {
           // j5 H1:服务端明确说「主题活动不存在」(审核中 / 已下架 / 未通过,对他人不可见)是终态:讲原因并给返回,不是加载失败留白。
           const refused = refusalOf(res);

@@ -1,5 +1,8 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.common.annotation.AgeGated;
+import com.chengyinhub.common.enums.AgeGatedFeature;
+
 import com.chengyinhub.business.domain.dto.GiftClaimRequest;
 import com.chengyinhub.business.domain.dto.MarketingProductOrderRequest;
 import com.chengyinhub.business.domain.dto.MarketingProductQuoteRequest;
@@ -88,6 +91,7 @@ public class ApiMarketingProductController extends BaseController {
     }
 
     @Operation(summary = "现金预下单（需现金通道已启用且 MKO 路由已合入）")
+    @AgeGated(AgeGatedFeature.PAID_ORDER)
     @PostMapping("/orders/{orderNo}/pay")
     public AjaxResult pay(@PathVariable String orderNo,
                           @RequestParam(required = false) String payChannel,

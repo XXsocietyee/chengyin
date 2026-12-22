@@ -22,6 +22,7 @@ import com.chengyinhub.business.service.IDataRetentionService;
  *      chengyin.retention.browse-days / event-days / npc-chat-days / npc-chat-request-hours /
  *      ai-generation-days(AIGC 生成日志,默认 180 天) /
  *      ops-log-days(审计 D2:metrics_snapshot 指标快照,默认 30 天,<=0 跳过;sys_job_log 由调度模块按同一键清理) /
+ *      diagnostics-days(be-platform L09:app_diagnostic_report 客户端诊断,默认 90 天,<=0 跳过) /
  *      batch-size / max-batches
  */
 @Component("dataRetentionCleanupTask")
@@ -48,6 +49,10 @@ public class DataRetentionCleanupTask {
     /** 审计 D2:指标快照 metrics_snapshot 留存天数,默认 30 天;<=0 本步跳过不删。 */
     @Value("${chengyin.retention.ops-log-days:30}")
     private int opsLogDays = 30;
+
+    /** be-platform L09:客户端 MetricKit 诊断 app_diagnostic_report 留存天数,默认 90 天;<=0 本步跳过不删。 */
+    @Value("${chengyin.retention.diagnostics-days:90}")
+    private int diagnosticsDays = 90;
 
     /** requestId 重放窗口固定为 48 小时；不复用含原文的 npc_chat_log 留存期。 */
     @Value("${chengyin.retention.npc-chat-request-hours:48}")
@@ -105,6 +110,12 @@ public class DataRetentionCleanupTask {
                     new Date(now - (long) opsLogDays * DAY_MILLIS), batchSize, maxBatches);
             log.info("指标快照清理完成 删 {} 行(保留{}天)", opsLogs, opsLogDays);
         } catch (RuntimeException e) { firstFailure = record(failedSteps, "metrics_snapshot", e, firstFailure); }
+
+        try {
+            int diagnostics = diagnosticsDays <= 0 ? 0 : dataRetentionService.cleanAppDiagnostics(
+                    new Date(now - (long) diagnosticsDays * DAY_MILLIS), batchSize, maxBatches);
+            log.info("App 诊断清理完成 删 {} 行(保留{}天)", diagnostics, diagnosticsDays);
+        } catch (RuntimeException e) { firstFailure = record(failedSteps, "app_diagnostic_report", e, firstFailure); }
 
         log.info("留存清理任务结束:浏览记录删 {} 行(保留{}天)、行为事件删 {} 行(保留{}天)、NPC追问删 {} 行(保留{}天)、Chat幂等终态删 {} 行(保留{}小时) 失败步骤={}",
                 browse, browseDays, event, eventDays, npcChat, npcChatDays,

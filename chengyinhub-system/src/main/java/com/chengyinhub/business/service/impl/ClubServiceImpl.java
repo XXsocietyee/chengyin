@@ -74,6 +74,12 @@ public class ClubServiceImpl implements IClubService
     }
 
     @Override
+    public List<Club> selectClubsByIds(List<Long> ids)
+    {
+        return ids == null || ids.isEmpty() ? java.util.Collections.<Club>emptyList() : clubMapper.selectClubsByIds(ids);
+    }
+
+    @Override
     public Club selectClubByIdForUpdate(Long id)
     {
         return clubMapper.selectClubByIdForUpdate(id);
@@ -456,18 +462,94 @@ public class ClubServiceImpl implements IClubService
         return clubMapper.updateMemberCount(clubId, delta);
     }
 
+    /**
+     * join_policy 列探针的进程内缓存(K1 性能):俱乐部列表每个团要探两次 information_schema,
+     * 列一旦存在就不会在运行中消失(迁移只增不删),所以「有」永久记住;「没有」只记
+     * {@link #JOIN_POLICY_NEGATIVE_TTL_MS},迁移上线后一分钟内自动生效。探针异常不缓存。
+     * 写路径(保存加入方式)仍直接探针、不走缓存,保持 fail-closed。
+     */
+    static final long JOIN_POLICY_NEGATIVE_TTL_MS = 60_000L;
+    private volatile boolean joinPolicyKnownSupported;
+    private volatile long joinPolicyNegativeUntil;
+
     @Override
     public boolean isJoinPolicySupported()
     {
+        if (joinPolicyKnownSupported) return true;
+        if (System.currentTimeMillis() < joinPolicyNegativeUntil) return false;
         try
         {
-            return clubMapper.countJoinPolicyColumn() > 0;
+            boolean supported = clubMapper.countJoinPolicyColumn() > 0;
+            if (supported) joinPolicyKnownSupported = true;
+            else joinPolicyNegativeUntil = System.currentTimeMillis() + JOIN_POLICY_NEGATIVE_TTL_MS;
+            return supported;
         }
         catch (RuntimeException e)
         {
             log.warn("join_policy 能力探针失败，按公开直进降级", e);
             return false;
         }
+    }
+
+    @Override
+    public java.util.Map<Long, Integer> selectJoinPolicies(List<Long> clubIds)
+    {
+        java.util.Map<Long, Integer> out = new java.util.HashMap<>();
+        if (clubIds == null || clubIds.isEmpty() || !isJoinPolicySupported()) return out;
+        try
+        {
+            for (java.util.Map<String, Object> row : clubMapper.selectJoinPolicies(clubIds))
+            {
+                Long id = longOf(row, "id");
+                Object policy = valueOf(row, "join_policy");
+                if (id != null) out.put(id, policy instanceof Number && ((Number) policy).intValue() == 1 ? 1 : 0);
+            }
+        }
+        catch (RuntimeException e)
+        {
+            // 与单条 selectJoinPolicy 同口径:读失败一律按公开直进,不 500。
+            log.warn("批量读取 join_policy 失败，按公开直进降级，clubIds={}", clubIds, e);
+            out.clear();
+        }
+        return out;
+    }
+
+    @Override
+    public java.util.Map<Long, String> ownerDisplayNames(List<Club> clubs)
+    {
+        java.util.Map<Long, String> out = new java.util.HashMap<>();
+        if (clubs == null || clubs.isEmpty()) return out;
+        java.util.Set<Long> ownerIds = new java.util.LinkedHashSet<>();
+        for (Club club : clubs) if (club != null && club.getMemberId() != null) ownerIds.add(club.getMemberId());
+        java.util.Map<Long, String> nicknames = new java.util.HashMap<>();
+        if (!ownerIds.isEmpty())
+        {
+            for (java.util.Map<String, Object> row : clubMapper.selectOwnerNicknames(new java.util.ArrayList<>(ownerIds)))
+            {
+                Long id = longOf(row, "id");
+                Object nickname = valueOf(row, "nickname");
+                if (id != null) nicknames.put(id, nickname == null ? null : String.valueOf(nickname));
+            }
+        }
+        for (Club club : clubs)
+        {
+            if (club == null || club.getId() == null) continue;
+            String nickname = club.getMemberId() == null ? null : nicknames.get(club.getMemberId());
+            out.put(club.getId(), com.chengyinhub.business.util.OrganiserPersonName.ownerName(nickname));
+        }
+        return out;
+    }
+
+    private static Object valueOf(java.util.Map<String, Object> row, String key)
+    {
+        if (row == null) return null;
+        return row.containsKey(key) ? row.get(key) : row.get(key.toUpperCase(java.util.Locale.ROOT));
+    }
+
+    private static Long longOf(java.util.Map<String, Object> row, String key)
+    {
+        Object v = valueOf(row, key);
+        return v instanceof Number ? ((Number) v).longValue() : null;
     }
 
     @Override

@@ -121,6 +121,13 @@ public class UmsMember extends BaseEntity
     /** 个人主页背景图(本人自选,2026-12-17 业主:换了背景要跟账号走,不只存在本机) */
     private String heroBg;
 
+    /** 年龄段(AgeBand 名称);只存年龄段 + adult_from,不存完整出生日期。null = 未记录 */
+    private String ageBand;
+
+    /** 满 18 周岁当天(UTC 日期) */
+    @JsonFormat(pattern = "yyyy-MM-dd")
+    private Date adultFrom;
+
     /** 作品介绍 */
     @Excel(name = "作品介绍")
     private String caseIntroducton;
@@ -483,6 +490,22 @@ public class UmsMember extends BaseEntity
 
     public void setHeroBg(String heroBg) {
         this.heroBg = heroBg;
+    }
+
+    public String getAgeBand() {
+        return ageBand;
+    }
+
+    public void setAgeBand(String ageBand) {
+        this.ageBand = ageBand;
+    }
+
+    public Date getAdultFrom() {
+        return adultFrom;
+    }
+
+    public void setAdultFrom(Date adultFrom) {
+        this.adultFrom = adultFrom;
     }
 
     public String getCasePics() {

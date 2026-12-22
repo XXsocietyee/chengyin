@@ -1,6 +1,8 @@
 package com.chengyinhub.web.controller.api;
 
 import com.chengyinhub.business.platformpass.ApplePassService;
+import com.chengyinhub.common.annotation.AgeGated;
+import com.chengyinhub.common.enums.AgeGatedFeature;
 import com.chengyinhub.business.platformpass.PlatformPassException;
 import com.chengyinhub.business.platformpass.PlatformPassService;
 import com.chengyinhub.common.annotation.RateLimiter;
@@ -64,6 +66,7 @@ public class ApiPlatformPassController extends BaseController {
     }
 
     @Operation(summary = "下单（requestId 幂等；只建待支付单）")
+    @AgeGated(AgeGatedFeature.PAID_ORDER)
     @PostMapping("/orders")
     public AjaxResult create(@RequestBody(required = false) Map<String, Object> body) {
         Map<String, Object> b = body == null ? Map.of() : body;
@@ -84,6 +87,7 @@ public class ApiPlatformPassController extends BaseController {
     }
 
     @Operation(summary = "拉起支付参数：JSAPI 或虚拟支付（虚拟支付需新鲜 wx.login code）")
+    @AgeGated(AgeGatedFeature.PAID_ORDER)
     @PostMapping("/orders/{orderNo}/pay")
     public AjaxResult pay(@PathVariable String orderNo, @RequestBody(required = false) Map<String, Object> body) {
         return success(service.preparePayment(requireMemberId(), orderNo, body == null ? null : str(body.get("jsCode"))));

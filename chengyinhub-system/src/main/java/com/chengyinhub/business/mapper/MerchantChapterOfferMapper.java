@@ -172,4 +172,10 @@ public interface MerchantChapterOfferMapper {
      */
     public Integer sumRemainingQuotaByChapterForUpdate(@Param("chapterId") Long chapterId);
     int countAllByChapterAndMerchant(@Param("chapterId") Long chapterId, @Param("merchantId") Long merchantId);
+
+    /** sumRemainingQuotaByChapter 的多章版(只读展示):行 = chapter_id, quantity;缺行按 0。chapterIds 不得为空。 */
+    List<java.util.Map<String, Object>> sumRemainingQuotaByChapters(@Param("chapterIds") List<Long> chapterIds);
+
+    /** sumPausedRemainingQuotaByChapter 的多章版(只读展示):行 = chapter_id, quantity;缺行按 0。 */
+    List<java.util.Map<String, Object>> sumPausedRemainingQuotaByChapters(@Param("chapterIds") List<Long> chapterIds);
 }

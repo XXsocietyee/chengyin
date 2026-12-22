@@ -14,6 +14,8 @@ const { safeUserMessage } = require('../../utils/transport/safe-user-message.js'
 const profileReview = require('./shared/utils/profile-review.js');
 const identitySync = require('../../utils/identity-sync.js');
 const modal = require('../../utils/modal.js');
+const { offerAccountLink } = require('./shared/utils/account-link.js');
+const { isJoining, clearJoining } = require('./shared/utils/account-link-joining.js');
 
 // ACC-19:可编辑字段的一份快照(头像单独自动保存,不算在内)
 function profileSnapshot(data) {
@@ -79,6 +81,7 @@ Page({
       phone: ''
     },
     phoneMasked: '',
+    phoneJoining: false, // 联系过客服合并账号、还没绑上号:手机号一行显示「合并处理中」
     // V-15:头像位显示地址。刚选的图先显示本机临时文件,服务端值统一过 getImgUrl;提交给后端的仍是 userInfo.avatar
     avatarSrc: '',
     avatarReviewText: '',
@@ -487,6 +490,7 @@ Page({
   onShow() {
     this._hidden = false;
     this.profileContext();
+    if (this.data.loaded) this.refreshPhoneJoining();
     const pending = this._profileDeferred || [];
     this._profileDeferred = [];
     pending.forEach(item => this.applyProfileResult(item.context, item.apply));
@@ -541,7 +545,7 @@ Page({
       this.setData({
         userInfo: { name: '', introduction: '', website: '', caseIntroducton: '',
           avatar: '', tag_ids: '', casePics: '', wechat: '', phone: '' },
-        phoneMasked: '', avatarSrc: '', avatarUploading: false, casePicsList: [], tempCasePics: [],
+        phoneMasked: '', phoneJoining: false, avatarSrc: '', avatarUploading: false, casePicsList: [], tempCasePics: [],
         tempWechat: '', tempIntroduction: '', tempName: '', nicknameState: '', nicknameHint: '',
         nicknameSuggestions: [], nicknameSuggesting: false, nicknameSuggestError: '', selectedCategoryIds: [],
         categoryList: [],
@@ -676,6 +680,7 @@ Page({
             loadError: '',
             loadErrorSub: ''
           }, () => that.refreshSaveState());
+          that.refreshPhoneJoining();
           that.loadProfileReview(context);
           if (that._openIntroOnLoad) {
             that._openIntroOnLoad = false;
@@ -941,6 +946,23 @@ Page({
     cyLoading.hide();
   },
 
+  // 绑上号就清掉标记;标记按会员号存、最多 30 天
+  refreshPhoneJoining() {
+    const linked = !!this.data.userInfo.phone;
+    if (linked) clearJoining(app);
+    const phoneJoining = !linked && isJoining(app);
+    if (phoneJoining !== this.data.phoneJoining) this.setData({ phoneJoining });
+  },
+
+  // 号码已有账号、短信验证后的结果。换到原账号就回「我的」按新身份重读;仍是当前账号只回填号码
+  onAccountLinked(r) {
+    if (r.switched) { wx.reLaunch({ url: '/pages/member/index/index' }); return; }
+    if (this._unloaded) return;
+    if (!r.ok) { this.refreshPhoneJoining(); if (r.msg) toast(r.msg); return; }
+    this.setData({ 'userInfo.phone': r.phone, phoneMasked: maskPhone(r.phone) });
+    this.refreshPhoneJoining();
+  },
+
   getPhoneNumber(e) {
     const that = this;
     const context = this.profileContext();
@@ -974,7 +996,8 @@ Page({
             'userInfo.phone': phone,
             phoneMasked: maskPhone(phone)
           });
-        } else {
+          that.refreshPhoneJoining();
+        } else if (!offerAccountLink(app, res, (r) => that.onAccountLinked(r))) {
           toast(profileFailureText(res, '获取手机号失败'));
         }
         });

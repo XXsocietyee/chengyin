@@ -30,6 +30,22 @@ public class ClubLeaderServiceImpl implements IClubLeaderService
     }
 
     @Override
+    public java.util.Map<Long, ClubLeader> selectClubLeadersByMemberIds(java.util.Collection<Long> memberIds)
+    {
+        java.util.Map<Long, ClubLeader> out = new java.util.HashMap<>();
+        if (memberIds == null) return out;
+        java.util.List<Long> ids = new java.util.ArrayList<>(new java.util.LinkedHashSet<>(memberIds));
+        ids.removeIf(java.util.Objects::isNull);
+        if (ids.isEmpty()) return out;
+        for (ClubLeader leader : clubLeaderMapper.selectClubLeadersByMemberIds(ids))
+        {
+            // member_id 有唯一键;万一出现重复,保留第一条,与单条版 limit 1 同口径。
+            if (leader != null && leader.getMemberId() != null) out.putIfAbsent(leader.getMemberId(), leader);
+        }
+        return out;
+    }
+
+    @Override
     public List<ClubLeader> selectClubLeaderList(ClubLeader clubLeader)
     {
         return clubLeaderMapper.selectClubLeaderList(clubLeader);

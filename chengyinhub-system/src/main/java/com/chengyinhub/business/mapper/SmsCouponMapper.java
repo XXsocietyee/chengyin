@@ -117,4 +117,7 @@ public interface SmsCouponMapper
     public int releaseHeldCoupon(@Param("id") Long id);
 
     public int stopIssuingCoupon(@Param("id") Long id, @Param("ownerMemberId") Long ownerMemberId);
+
+    /** 批量版 selectSmsCouponById。ids 不得为空。 */
+    List<SmsCoupon> selectSmsCouponsByIds(@Param("ids") java.util.Collection<Long> ids);
 }

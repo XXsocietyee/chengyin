@@ -63,8 +63,19 @@
             <if test="clubId != null "> and cm.club_id = #{clubId}</if>
             <if test="memberId != null "> and cm.member_id = #{memberId}</if>
             <if test="status != null "> and cm.status = #{status}</if>
+            <!-- K1 键集分页(仅 params.pageLimit 存在时生效;MySQL desc 排序 NULL 在最后) -->
+            <if test="params.pageLimit != null and params.cursorId != null">
+                <choose>
+                    <when test="params.cursorJoinTime != null">
+                        and (cm.join_time &lt; #{params.cursorJoinTime}
+                             or (cm.join_time = #{params.cursorJoinTime} and cm.id &lt; #{params.cursorId})
+                             or cm.join_time is null)
+                    </when>
+                    <otherwise> and cm.join_time is null and cm.id &lt; #{params.cursorId}</otherwise>
+                </choose>
+            </if>
         </where>
-        order by cm.join_time desc
+        order by cm.join_time desc<if test="params.pageLimit != null">, cm.id desc limit #{params.pageLimit}</if>
     </select>
 
     <select id="selectClubIdsByMember" parameterType="Long" resultType="java.lang.Long">
@@ -72,6 +83,17 @@
         from club_member cm
         join club c on c.id = cm.club_id and c.del_flag = 0
         where cm.member_id = #{memberId} and cm.status = 1 and cm.del_flag = 0
+    </select>
+
+    <select id="countEffectiveByClubs" resultType="java.util.HashMap">
+        select c.id as club_id,
+               count(cm.id) as member_count,
+               max(case when cm.member_id = c.member_id then 1 else 0 end) as owner_in
+        from club c
+        left join club_member cm on cm.club_id = c.id and cm.status = 1 and cm.del_flag = 0
+        where c.del_flag = 0 and c.id in
+        <foreach collection="clubIds" item="clubId" open="(" separator="," close=")">#{clubId}</foreach>
+        group by c.id
     </select>
 
     <select id="countByClub" parameterType="Long" resultType="int">
