@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.MemberDataCopyRequestMapper">
+
+    <resultMap type="com.chengyinhub.business.domain.MemberDataCopyRequest" id="MemberDataCopyRequestResult">
+        <result property="id" column="id" />
+        <result property="memberId" column="member_id" />
+        <result property="requestNo" column="request_no" />
+        <result property="clientRequestId" column="client_request_id" />
+        <result property="requestedAt" column="requested_at" />
+        <result property="expiresAt" column="expires_at" />
+        <result property="maxDownloads" column="max_downloads" />
+        <result property="downloadCount" column="download_count" />
+        <result property="lastDownloadedAt" column="last_downloaded_at" />
+    </resultMap>
+
+    <sql id="columns">
+        id, member_id, request_no, client_request_id, requested_at, expires_at, max_downloads, download_count, last_downloaded_at
+    </sql>
+
+    <insert id="insert" parameterType="com.chengyinhub.business.domain.MemberDataCopyRequest" useGeneratedKeys="true" keyProperty="id">
+        insert into member_data_copy_request
+            (member_id, request_no, client_request_id, requested_at, expires_at, max_downloads, download_count)
+        values (#{memberId}, #{requestNo}, #{clientRequestId}, #{requestedAt}, #{expiresAt}, #{maxDownloads}, 0)
+    </insert>
+
+    <select id="selectByClientRequestId" resultMap="MemberDataCopyRequestResult">
+        select <include refid="columns"/> from member_data_copy_request
+        where member_id = #{memberId} and client_request_id = #{clientRequestId}
+    </select>
+
+    <select id="selectLatest" resultMap="MemberDataCopyRequestResult">
+        select <include refid="columns"/> from member_data_copy_request
+        where member_id = #{memberId} order by requested_at desc, id desc limit 1
+    </select>
+
+    <select id="selectByRequestNo" resultMap="MemberDataCopyRequestResult">
+        select <include refid="columns"/> from member_data_copy_request
+        where member_id = #{memberId} and request_no = #{requestNo}
+    </select>
+
+    <select id="countRequestedSince" resultType="int">
+        select count(*) from member_data_copy_request where member_id = #{memberId} and requested_at &gt;= #{since}
+    </select>
+
+    <update id="consumeDownload">
+        update member_data_copy_request
+           set download_count = download_count + 1, last_downloaded_at = #{now}
+         where id = #{id} and member_id = #{memberId}
+           and expires_at &gt; #{now} and download_count &lt; max_downloads
+    </update>
+</mapper>

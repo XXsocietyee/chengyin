@@ -11,8 +11,7 @@ import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.utils.StringUtils;
 import com.chengyinhub.common.utils.ip.TrustedProxyIpResolver;
-import com.chengyinhub.framework.web.service.SmsVerificationService;
-import com.chengyinhub.framework.web.service.WechatReconfirmationService;
+import com.chengyinhub.framework.web.service.MemberFreshProofService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,9 +33,7 @@ public class ApiAccountDeregistrationController extends BaseController {
     @Autowired
     private IUmsMemberService umsMemberService;
     @Autowired
-    private SmsVerificationService smsVerificationService;
-    @Autowired
-    private WechatReconfirmationService wechatReconfirmationService;
+    private MemberFreshProofService freshProofService;
     @Autowired
     private IConsentRecordService consentRecordService;
     @Autowired
@@ -74,12 +71,10 @@ public class ApiAccountDeregistrationController extends BaseController {
             return success(existing);
         }
         String trustedIp = TrustedProxyIpResolver.resolve(request);
-        if (member.getPhone() != null && !member.getPhone().trim().isEmpty()) {
-            // A supplied WeChat code cannot bypass the bound-phone SMS check.
-            if (!smsVerificationService.verify(member.getPhone(), smscode, trustedIp)) return error("验证码输入有误");
-        } else if (!wechatReconfirmationService.verify(memberId, member.getWxOpenId(), wxcode, trustedIp)) {
-            return error("微信身份确认失败，请重新确认本人");
-        }
+        // A supplied WeChat code cannot bypass the bound-phone SMS check (shared with the personal data copy).
+        MemberFreshProofService.Result proof = freshProofService.verify(memberId, member, smscode, wxcode, trustedIp);
+        if (proof == MemberFreshProofService.Result.SMS_FAILED) return error("验证码输入有误");
+        if (proof != MemberFreshProofService.Result.OK) return error("微信身份确认失败，请重新确认本人");
         return success(deregistrationService.apply(memberId));
     }
 

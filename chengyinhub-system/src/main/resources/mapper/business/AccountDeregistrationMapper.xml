@@ -121,6 +121,11 @@
         delete from ums_member_address where member_id = #{memberId}
     </delete>
 
+    <!-- 个人数据副本的申请/下载记录(member_data_copy_request):注销后整行删除。 -->
+    <delete id="deleteDataCopyRequests">
+        delete from member_data_copy_request where member_id = #{memberId}
+    </delete>
+
     <update id="markFailed">
         update account_deregistration
         set status = 'FAILED', failure_reason = #{reason}, update_time = #{time}

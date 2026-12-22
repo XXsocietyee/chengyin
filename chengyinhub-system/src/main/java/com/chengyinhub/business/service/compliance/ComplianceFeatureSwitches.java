@@ -19,6 +19,9 @@ public class ComplianceFeatureSwitches {
     /** 城市定向挂点：参与前按年龄段 / 宵禁 / 同队监护人校验（需 MINOR_MODE 同时打开）。 */
     public static final String MINOR_ORIENTEERING_GATE = "feature.flag.minorOrienteeringGate";
 
+    /** 「下载我的数据副本」：申请 / 状态 / 下载接口（docs/api/personal-data-copy.md）。 */
+    public static final String PERSONAL_DATA_COPY = "feature.flag.personalDataCopy";
+
     private final ISysConfigService configService;
 
     public ComplianceFeatureSwitches(ISysConfigService configService) {
@@ -35,6 +38,10 @@ public class ComplianceFeatureSwitches {
 
     public boolean minorOrienteeringGateOn() {
         return minorModeOn() && on(MINOR_ORIENTEERING_GATE);
+    }
+
+    public boolean personalDataCopyOn() {
+        return on(PERSONAL_DATA_COPY);
     }
 
     public static boolean flagOn(String configValue) {

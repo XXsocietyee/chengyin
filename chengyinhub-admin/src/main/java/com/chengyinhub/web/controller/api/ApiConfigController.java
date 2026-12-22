@@ -84,6 +84,8 @@ public class ApiConfigController extends BaseController {
         data.put("communityPostWrite", communityPostFeatureGate.canWrite(memberId));
         // R11 p1 F-7:入口按服务端同一个闸显示 —— 功能关着就不摆「发票」「自由探索权益」入口(端点闸照旧)
         data.put("userInvoice", complianceFeatureSwitches != null && complianceFeatureSwitches.userInvoiceOn());
+        // App 隐私设置页「下载我的数据副本」入口;与 ApiPersonalDataCopyController 的接口闸同源,缺省关。
+        data.put("personalDataCopy", complianceFeatureSwitches != null && complianceFeatureSwitches.personalDataCopyOn());
         data.put("freeExploreBundle", freeExploreBundleSwitches != null && freeExploreBundleSwitches.ledgerEnabled());
         // P0-14 / P2-020:生成式 AI 算法备案号公示位;未配置为空串,小程序据此不显示
         data.put("aigcFilingNo", aigcFilingNo());

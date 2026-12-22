@@ -1,0 +1,344 @@
+package com.chengyinhub.business.service.impl;
+
+import com.chengyinhub.business.domain.MemberDataCopyRequest;
+import com.chengyinhub.business.mapper.MemberDataCopyRequestMapper;
+import com.chengyinhub.business.mapper.PersonalDataCopyMapper;
+import com.chengyinhub.business.service.IPersonalDataCopyService;
+import com.chengyinhub.business.service.privacy.PersonalDataCopyCatalog;
+import com.chengyinhub.business.service.privacy.PersonalDataCopyCatalog.Column;
+import com.chengyinhub.business.service.privacy.PersonalDataCopyCatalog.Section;
+import com.chengyinhub.business.service.privacy.PersonalDataCopyCatalog.Treatment;
+import com.chengyinhub.business.service.privacy.PersonalDataCopyException;
+import com.fasterxml.jackson.core.JsonEncoding;
+import com.fasterxml.jackson.core.JsonFactory;
+import com.fasterxml.jackson.core.JsonGenerator;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
+
+import java.io.FilterOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.math.BigDecimal;
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.temporal.TemporalAccessor;
+import java.util.Date;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * 「下载我的数据副本」：不存导出文件，下载时按 {@link PersonalDataCopyCatalog} 白名单现查现写。
+ * 每段按 id 游标分页（每页 {@value #PAGE_SIZE} 行），整份副本有行数与字节两道上限，不会把大账号整个读进内存。
+ */
+@Service
+public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
+    static final int VALID_DAYS = 7;
+    static final int MAX_DOWNLOADS = 3;
+    static final int MAX_REQUESTS_PER_30_DAYS = 3;
+    static final int PAGE_SIZE = 500;
+    static final long MAX_ROWS = 200_000L;
+    static final long MAX_BYTES = 64L * 1024 * 1024;
+    static final String FORMAT = "chengyin.personal-data-copy.v1";
+    private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
+    private static final SecureRandom RANDOM = new SecureRandom();
+    private static final JsonFactory JSON = new JsonFactory();
+
+    private final MemberDataCopyRequestMapper requestMapper;
+    private final PersonalDataCopyMapper copyMapper;
+    private Clock clock = Clock.system(ZONE);
+    private long maxBytes = MAX_BYTES;
+    private long maxRows = MAX_ROWS;
+
+    public PersonalDataCopyServiceImpl(MemberDataCopyRequestMapper requestMapper, PersonalDataCopyMapper copyMapper) {
+        this.requestMapper = requestMapper;
+        this.copyMapper = copyMapper;
+    }
+
+    @Override
+    public Status findReplay(Long memberId, String clientRequestId) {
+        return view(requestMapper.selectByClientRequestId(memberId, clientRequestId));
+    }
+
+    @Override
+    public Status request(Long memberId, String clientRequestId) {
+        Date now = Date.from(clock.instant());
+        Date since = Date.from(clock.instant().minusSeconds(30L * 24 * 3600));
+        if (requestMapper.countRequestedSince(memberId, since) >= MAX_REQUESTS_PER_30_DAYS) {
+            throw new PersonalDataCopyException("DATA_COPY_REQUEST_LIMIT", "30 天内最多申请 " + MAX_REQUESTS_PER_30_DAYS + " 次");
+        }
+        MemberDataCopyRequest row = new MemberDataCopyRequest();
+        row.setMemberId(memberId);
+        row.setRequestNo(newRequestNo());
+        row.setClientRequestId(clientRequestId);
+        row.setRequestedAt(now);
+        row.setExpiresAt(Date.from(clock.instant().plusSeconds(VALID_DAYS * 24L * 3600)));
+        row.setMaxDownloads(MAX_DOWNLOADS);
+        row.setDownloadCount(0);
+        try {
+            requestMapper.insert(row);
+        } catch (DuplicateKeyException sameClientRequest) {
+            // 并发重试：同一幂等键已有一行，回放那一行。
+            Status existing = findReplay(memberId, clientRequestId);
+            if (existing != null) return existing;
+            throw sameClientRequest;
+        }
+        return view(row);
+    }
+
+    @Override
+    public Status status(Long memberId) {
+        return view(requestMapper.selectLatest(memberId));
+    }
+
+    @Override
+    public void openDownload(Long memberId, String requestNo) {
+        MemberDataCopyRequest row = requestNo == null ? null : requestMapper.selectByRequestNo(memberId, requestNo);
+        if (row == null) {
+            // 别人的编号与不存在的编号同一个回答：不泄露编号是否存在。
+            throw new PersonalDataCopyException("DATA_COPY_NOT_FOUND", "没有找到这次申请");
+        }
+        Date now = Date.from(clock.instant());
+        if (!row.getExpiresAt().after(now)) {
+            throw new PersonalDataCopyException("DATA_COPY_EXPIRED", "下载已过期，请重新申请");
+        }
+        if (row.getDownloadCount() >= row.getMaxDownloads()) {
+            throw new PersonalDataCopyException("DATA_COPY_DOWNLOAD_LIMIT", "下载次数已用完，请重新申请");
+        }
+        if (countRows(memberId) > maxRows) {
+            throw new PersonalDataCopyException("DATA_COPY_TOO_LARGE", "数据量超过在线下载上限，请联系客服");
+        }
+        if (requestMapper.consumeDownload(row.getId(), memberId, now) != 1) {
+            throw new PersonalDataCopyException("DATA_COPY_DOWNLOAD_LIMIT", "下载次数已用完，请重新申请");
+        }
+    }
+
+    long countRows(Long memberId) {
+        long total = 0;
+        for (Section section : PersonalDataCopyCatalog.sections()) {
+            if (section.paged()) total += count(section.key(), memberId);
+        }
+        return total;
+    }
+
+    @Override
+    public void writeCopy(Long memberId, OutputStream out) throws IOException {
+        CountingStream counted = new CountingStream(out);
+        JsonGenerator json = JSON.createGenerator(counted, JsonEncoding.UTF8);
+        json.useDefaultPrettyPrinter();
+        json.writeStartObject();
+        json.writeStringField("format", FORMAT);
+        json.writeStringField("generatedAt", Date.from(clock.instant()).toInstant().atZone(ZONE).toOffsetDateTime().toString());
+        json.writeNumberField("memberId", memberId);
+        json.writeObjectFieldStart("sections");
+        String stoppedAt = null;
+        for (Section section : PersonalDataCopyCatalog.sections()) {
+            json.writeObjectFieldStart(section.key());
+            json.writeStringField("description", section.description());
+            json.writeArrayFieldStart("rows");
+            boolean full = writeSection(json, counted, section, memberId);
+            json.writeEndArray();
+            json.writeEndObject();
+            if (!full) {
+                stoppedAt = section.key();
+                break;
+            }
+        }
+        json.writeEndObject();
+        json.writeBooleanField("complete", stoppedAt == null);
+        if (stoppedAt != null) json.writeStringField("stoppedAtSection", stoppedAt);
+        json.writeEndObject();
+        json.flush();
+    }
+
+    /** @return false = 达到字节上限，已停止 */
+    private boolean writeSection(JsonGenerator json, CountingStream counted, Section section, Long memberId)
+            throws IOException {
+        if (!section.paged()) {
+            for (Map<String, Object> row : page(section.key(), memberId, 0L)) {
+                if ("signInMethods".equals(section.key())) {
+                    writeSignInMethods(json, section, row);
+                } else {
+                    writeRow(json, section, row);
+                }
+            }
+            return true;
+        }
+        long afterId = 0L;
+        while (true) {
+            List<Map<String, Object>> rows = page(section.key(), memberId, afterId);
+            for (Map<String, Object> row : rows) {
+                writeRow(json, section, row);
+                afterId = ((Number) value(row, "id")).longValue();
+                json.flush();
+                if (counted.count > maxBytes) return false;
+            }
+            if (rows.size() < PAGE_SIZE) return true;
+        }
+    }
+
+    private void writeRow(JsonGenerator json, Section section, Map<String, Object> row) throws IOException {
+        json.writeStartObject();
+        for (Column column : section.columns()) {
+            if (!column.included()) continue;
+            writeValue(json, column.name(), present(column.treatment(), value(row, column.name())));
+        }
+        if ("following".equals(section.key()) || "followers".equals(section.key())) {
+            writeValue(json, "nickname", value(row, "nickname"));
+        }
+        json.writeEndObject();
+    }
+
+    private void writeSignInMethods(JsonGenerator json, Section section, Map<String, Object> row) throws IOException {
+        Map<String, String> labels = new LinkedHashMap<>();
+        labels.put("phone", "phone");
+        labels.put("wx_open_id", "wechatMiniProgram");
+        labels.put("app_open_id", "wechatApp");
+        labels.put("union_id", "wechatUnion");
+        labels.put("apple_id", "apple");
+        for (Column column : section.columns()) {
+            if (!column.included()) continue;
+            Object raw = value(row, column.name());
+            boolean linked = raw != null && !String.valueOf(raw).trim().isEmpty();
+            json.writeStartObject();
+            json.writeStringField("method", labels.getOrDefault(column.name(), column.name()));
+            json.writeBooleanField("linked", linked);
+            if (linked) json.writeStringField("value", (String) present(column.treatment(), raw));
+            json.writeEndObject();
+        }
+    }
+
+    static Object present(Treatment treatment, Object raw) {
+        if (raw == null || treatment == Treatment.PLAIN) return raw;
+        String text = String.valueOf(raw).trim();
+        if (treatment == Treatment.MASK_PHONE) {
+            return text.length() >= 7 ? text.substring(0, 3) + "****" + text.substring(text.length() - 4) : "****";
+        }
+        return text.length() > 4 ? "****" + text.substring(text.length() - 4) : "****";
+    }
+
+    private static void writeValue(JsonGenerator json, String name, Object value) throws IOException {
+        json.writeFieldName(name);
+        if (value == null) {
+            json.writeNull();
+        } else if (value instanceof Boolean b) {
+            json.writeBoolean(b);
+        } else if (value instanceof BigDecimal d) {
+            json.writeNumber(d);
+        } else if (value instanceof Long || value instanceof Integer || value instanceof Short || value instanceof Byte) {
+            json.writeNumber(((Number) value).longValue());
+        } else if (value instanceof java.math.BigInteger i) {
+            json.writeNumber(i);
+        } else if (value instanceof Number n) {
+            json.writeNumber(n.doubleValue());
+        } else if (value instanceof Date d) {
+            json.writeString(d.toInstant().atZone(ZONE).toOffsetDateTime().toString());
+        } else if (value instanceof LocalDateTime t) {
+            json.writeString(t.atZone(ZONE).toOffsetDateTime().toString());
+        } else if (value instanceof LocalDate d) {
+            json.writeString(d.toString());
+        } else if (value instanceof TemporalAccessor t) {
+            json.writeString(t.toString());
+        } else if (value instanceof byte[]) {
+            json.writeNull();
+        } else {
+            json.writeString(String.valueOf(value));
+        }
+    }
+
+    private static Object value(Map<String, Object> row, String column) {
+        if (row.containsKey(column)) return row.get(column);
+        return row.get(column.toUpperCase(Locale.ROOT));
+    }
+
+    private List<Map<String, Object>> page(String key, Long memberId, long afterId) {
+        return switch (key) {
+            case "profile" -> copyMapper.selectProfile(memberId);
+            case "signInMethods" -> copyMapper.selectSignInMethods(memberId);
+            case "addresses" -> copyMapper.selectAddresses(memberId, afterId, PAGE_SIZE);
+            case "consents" -> copyMapper.selectConsents(memberId, afterId, PAGE_SIZE);
+            case "tickets" -> copyMapper.selectTickets(memberId, afterId, PAGE_SIZE);
+            case "orders" -> copyMapper.selectOrders(memberId, afterId, PAGE_SIZE);
+            case "points" -> copyMapper.selectPoints(memberId, afterId, PAGE_SIZE);
+            case "stamps" -> copyMapper.selectStamps(memberId, afterId, PAGE_SIZE);
+            case "posts" -> copyMapper.selectPosts(memberId, afterId, PAGE_SIZE);
+            case "postComments" -> copyMapper.selectPostComments(memberId, afterId, PAGE_SIZE);
+            case "clubPosts" -> copyMapper.selectClubPosts(memberId, afterId, PAGE_SIZE);
+            case "clubPostComments" -> copyMapper.selectClubPostComments(memberId, afterId, PAGE_SIZE);
+            case "reviews" -> copyMapper.selectReviews(memberId, afterId, PAGE_SIZE);
+            case "messagesSent" -> copyMapper.selectMessagesSent(memberId, afterId, PAGE_SIZE);
+            case "clubs" -> copyMapper.selectClubs(memberId, afterId, PAGE_SIZE);
+            case "following" -> copyMapper.selectFollowing(memberId, afterId, PAGE_SIZE);
+            case "followers" -> copyMapper.selectFollowers(memberId, afterId, PAGE_SIZE);
+            case "reportsMade" -> copyMapper.selectReportsMade(memberId, afterId, PAGE_SIZE);
+            case "shopVisits" -> copyMapper.selectShopVisits(memberId, afterId, PAGE_SIZE);
+            case "placesVisited" -> copyMapper.selectPlacesVisited(memberId, afterId, PAGE_SIZE);
+            default -> throw new IllegalStateException("副本段没有查询:" + key);
+        };
+    }
+
+    private long count(String key, Long memberId) {
+        return switch (key) {
+            case "addresses" -> copyMapper.countAddresses(memberId);
+            case "consents" -> copyMapper.countConsents(memberId);
+            case "tickets" -> copyMapper.countTickets(memberId);
+            case "orders" -> copyMapper.countOrders(memberId);
+            case "points" -> copyMapper.countPoints(memberId);
+            case "stamps" -> copyMapper.countStamps(memberId);
+            case "posts" -> copyMapper.countPosts(memberId);
+            case "postComments" -> copyMapper.countPostComments(memberId);
+            case "clubPosts" -> copyMapper.countClubPosts(memberId);
+            case "clubPostComments" -> copyMapper.countClubPostComments(memberId);
+            case "reviews" -> copyMapper.countReviews(memberId);
+            case "messagesSent" -> copyMapper.countMessagesSent(memberId);
+            case "clubs" -> copyMapper.countClubs(memberId);
+            case "following" -> copyMapper.countFollowing(memberId);
+            case "followers" -> copyMapper.countFollowers(memberId);
+            case "reportsMade" -> copyMapper.countReportsMade(memberId);
+            case "shopVisits" -> copyMapper.countShopVisits(memberId);
+            case "placesVisited" -> copyMapper.countPlacesVisited(memberId);
+            default -> throw new IllegalStateException("副本段没有计数:" + key);
+        };
+    }
+
+    private Status view(MemberDataCopyRequest row) {
+        if (row == null) return null;
+        int max = row.getMaxDownloads() == null ? MAX_DOWNLOADS : row.getMaxDownloads();
+        int used = row.getDownloadCount() == null ? 0 : row.getDownloadCount();
+        String state = !row.getExpiresAt().after(Date.from(clock.instant())) ? "EXPIRED"
+                : used >= max ? "USED_UP" : "READY";
+        return new Status(row.getRequestNo(), row.getRequestedAt(), row.getExpiresAt(), max, used,
+                Math.max(0, max - used), state);
+    }
+
+    private static String newRequestNo() {
+        byte[] bytes = new byte[16];
+        RANDOM.nextBytes(bytes);
+        return HexFormat.of().formatHex(bytes);
+    }
+
+    private static final class CountingStream extends FilterOutputStream {
+        long count;
+
+        CountingStream(OutputStream out) {
+            super(out);
+        }
+
+        @Override
+        public void write(int b) throws IOException {
+            out.write(b);
+            count++;
+        }
+
+        @Override
+        public void write(byte[] b, int off, int len) throws IOException {
+            out.write(b, off, len);
+            count += len;
+        }
+    }
+}
