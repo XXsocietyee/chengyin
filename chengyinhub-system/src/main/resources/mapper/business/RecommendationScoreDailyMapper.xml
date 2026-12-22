@@ -157,6 +157,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         from member_interest_profile
         where member_id &gt; #{afterMemberId}
           and last_event_at &gt;= #{activeSince}
+          -- 本人关掉了「使用数据」:关掉时画像已删,这里再挡一次与关掉同时写入的画像(不按渠道缺省值判断,作业没有会话)。
+          and not exists (select 1 from member_analytics_preference opt_out
+                          where opt_out.member_id = member_interest_profile.member_id and opt_out.enabled = 0)
         order by member_id
         limit #{limit}
     </select>

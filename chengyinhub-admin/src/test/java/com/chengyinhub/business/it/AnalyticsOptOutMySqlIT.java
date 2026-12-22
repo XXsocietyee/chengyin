@@ -429,6 +429,21 @@ class AnalyticsOptOutMySqlIT {
         assertEquals(0, rows("recommendation_score_daily", OFF));
     }
 
+    @Test
+    void theDailyJobSkipsProfilesOfMembersWhoSwitchedOff() {
+        seedProfilesAndScores();
+        // 与关掉同时写进来的画像:开关已是「关」,但画像行还在。
+        db.update("insert into member_analytics_preference(member_id,enabled,changed_at) values (?,0,now(3))", OFF);
+        List<Long> active = new ArrayList<>();
+        for (com.chengyinhub.business.domain.MemberInterestProfile profile
+                : scoreMapper.selectActiveInterestProfiles(new Date(0), 0L, 100)) {
+            active.add(profile.getMemberId());
+        }
+        assertEquals(List.of(ON), active, "关掉的会员不进每日作业;没选过与打开的照常");
+        db.update("insert into member_analytics_preference(member_id,enabled,changed_at) values (?,1,now(3))", ON);
+        assertEquals(1, scoreMapper.selectActiveInterestProfiles(new Date(0), 0L, 100).size());
+    }
+
     private int count(long member) {
         return db.queryForObject("select count(*) from biz_event_log where member_id=?", Integer.class, member);
     }
