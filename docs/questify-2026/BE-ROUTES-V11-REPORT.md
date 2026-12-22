@@ -92,7 +92,7 @@ this lane merged master into #440 / #441 / #442 to pick up the fix (no conflicts
 
 | PR | Head | Result |
 |---|---|---|
-| #438 | `966b2572` | **green**, ready for review, mergeable `clean`. Backend job was once cancelled at its 20-min `timeout-minutes` with every test passed (master runs 12–19 min); one re-run green. |
+| #438 | `966b2572` | **merged by the owner 2026-12-22 18:52 UTC** (green, `clean`). Backend job was once cancelled at its 20-min `timeout-minutes` with every test passed (master runs 12–19 min); one re-run green. |
 | #440 | `a7d9f99d` | **green** (draft) |
 | #441 | `8b92436c` | green except Fast gates architecture step: still `NEW_UNOWNED_BOUNDARY` for its 3 classes under `9850b48b` (re-verified); "Mini program static checks" only rolls that up. Needs root to register the owners proposed in the PR body. |
 | #442 | `025758fb` | **green** (draft) |
