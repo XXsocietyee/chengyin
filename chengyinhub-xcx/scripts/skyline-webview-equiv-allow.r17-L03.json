@@ -1,0 +1,194 @@
+[
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-x__row .ce-x__share",
+    "decl": "width: auto",
+    "reason": "r17-L03 路线图 #3(c8-P0-1 诱导分享合规):新增的次要「分享给朋友」原生 <button open-type=\"share\"> 去默认样式,与旁边「保存图片」同排同样式;两级选择器压过内置 wx-button:not([size=mini]) {width:184px}(0,1,1)。新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-x__row .ce-x__share",
+    "decl": "margin: 0",
+    "reason": "r17-L03 路线图 #3(c8-P0-1 诱导分享合规):新增的次要「分享给朋友」原生 <button open-type=\"share\"> 去默认样式,与旁边「保存图片」同排同样式;两级选择器压过内置 wx-button:not([size=mini]) {width:184px}(0,1,1)。新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-x__row .ce-x__share",
+    "decl": "padding: 0",
+    "reason": "r17-L03 路线图 #3(c8-P0-1 诱导分享合规):新增的次要「分享给朋友」原生 <button open-type=\"share\"> 去默认样式,与旁边「保存图片」同排同样式;两级选择器压过内置 wx-button:not([size=mini]) {width:184px}(0,1,1)。新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-x__row .ce-x__share",
+    "decl": "border-radius: 0",
+    "reason": "r17-L03 路线图 #3(c8-P0-1 诱导分享合规):新增的次要「分享给朋友」原生 <button open-type=\"share\"> 去默认样式,与旁边「保存图片」同排同样式;两级选择器压过内置 wx-button:not([size=mini]) {width:184px}(0,1,1)。新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-x__row .ce-x__share",
+    "decl": "background-color: transparent",
+    "reason": "r17-L03 路线图 #3(c8-P0-1 诱导分享合规):新增的次要「分享给朋友」原生 <button open-type=\"share\"> 去默认样式,与旁边「保存图片」同排同样式;两级选择器压过内置 wx-button:not([size=mini]) {width:184px}(0,1,1)。新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-x__row .ce-x__share",
+    "decl": "color: var(--xp-ink)",
+    "reason": "r17-L03 路线图 #3(c8-P0-1 诱导分享合规):新增的次要「分享给朋友」原生 <button open-type=\"share\"> 去默认样式,与旁边「保存图片」同排同样式;两级选择器压过内置 wx-button:not([size=mini]) {width:184px}(0,1,1)。新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-x__row .ce-x__share",
+    "decl": "font-size: var(--xe-f14)",
+    "reason": "r17-L03 路线图 #3(c8-P0-1 诱导分享合规):新增的次要「分享给朋友」原生 <button open-type=\"share\"> 去默认样式,与旁边「保存图片」同排同样式;两级选择器压过内置 wx-button:not([size=mini]) {width:184px}(0,1,1)。新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-x__row .ce-x__share",
+    "decl": "font-weight: 600",
+    "reason": "r17-L03 路线图 #3(c8-P0-1 诱导分享合规):新增的次要「分享给朋友」原生 <button open-type=\"share\"> 去默认样式,与旁边「保存图片」同排同样式;两级选择器压过内置 wx-button:not([size=mini]) {width:184px}(0,1,1)。新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-x__row .ce-x__share",
+    "decl": "line-height: inherit",
+    "reason": "r17-L03 路线图 #3(c8-P0-1 诱导分享合规):新增的次要「分享给朋友」原生 <button open-type=\"share\"> 去默认样式,与旁边「保存图片」同排同样式;两级选择器压过内置 wx-button:not([size=mini]) {width:184px}(0,1,1)。新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-x__row .ce-x__share::after",
+    "decl": "border: none",
+    "reason": "r17-L03 路线图 #3(c8-P0-1 诱导分享合规):新增的次要「分享给朋友」原生 <button open-type=\"share\"> 去默认样式,与旁边「保存图片」同排同样式;两级选择器压过内置 wx-button:not([size=mini]) {width:184px}(0,1,1)。新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr-p",
+    "decl": "opacity: .6",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr",
+    "decl": "text-align: left",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr",
+    "decl": "font-size: 25rpx",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr",
+    "decl": "line-height: 1.5",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr__t",
+    "decl": "text-align: center",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr__t",
+    "decl": "font-size: 31rpx",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr__t",
+    "decl": "font-weight: 700",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr__r",
+    "decl": "display: block",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr__r",
+    "decl": "padding-top: 20rpx",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr__b",
+    "decl": "margin-top: 24rpx",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr__b",
+    "decl": "height: 88rpx",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr__b",
+    "decl": "display: flex",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr__b",
+    "decl": "align-items: center",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr__b",
+    "decl": "justify-content: center",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr__b",
+    "decl": "border-radius: 27rpx",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr__b",
+    "decl": "background: #0E0D0C",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr__b",
+    "decl": "color: #F4EFE4",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr__l",
+    "decl": "padding: 16rpx",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr__l",
+    "decl": "text-align: center",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr__l",
+    "decl": "font-size: 24rpx",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr__l",
+    "decl": "color: #6B6B70",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/rules.wxss",
+    "selector": ".cr__l",
+    "decl": "text-decoration: underline",
+    "reason": "r17-L03 路线图 #3(c8-P0-1):新增的「活动规则」入口 / 规则页 / 返回钮(新文件,只被 carol-end 与 xmas-finale @import,类名 .cr* 全仓无其他使用者);新增元素,WebView 与 Skyline 都需要同一份样式,不是 Skyline 适配,无法加门"
+  }
+]

@@ -1116,35 +1116,5 @@
     "decl": "margin-top: var(--pk-btn-mt, 0)",
     "to": "margin: var(--pk-btn-mt, 0) var(--pk-btn-mx, 0) var(--pk-btn-mb, 0)",
     "reason": "等价改写:--pk-btn-mx / --pk-btn-mb 只在 Skyline 整屏(.st.st--sky.st--skyfull)里给值,其余处缺省 0,与原「只写 margin-top、其余 margin 为 0」逐字同值;WebView / 内嵌档(chfull__kit 只给 --pk-btn-mt)计算值不变。真机 z43 Q95b:Skyline 整屏主钮进正常流需要左右 / 底边距"
-  },
-  {
-    "file": "pages/playkit/components/carol-end/index.wxss",
-    "selector": ".ce-x__share",
-    "decl": "margin: 0",
-    "reason": "r17-L03 路线图 #3(c8-P0-1 诱导分享合规):「分享给朋友」从主按钮降为次要文字钮,原生 <button open-type=\"share\"> 需去掉默认外边距 / 内边距 / 底色 / 边框才能与旁边「保存图片」同排同样式;两个渲染器都要这个改动(新增元素,不是 Skyline 适配)"
-  },
-  {
-    "file": "pages/playkit/components/carol-end/index.wxss",
-    "selector": ".ce-x__share",
-    "decl": "padding: 0",
-    "reason": "r17-L03 路线图 #3(c8-P0-1 诱导分享合规):「分享给朋友」从主按钮降为次要文字钮,原生 <button open-type=\"share\"> 需去掉默认外边距 / 内边距 / 底色 / 边框才能与旁边「保存图片」同排同样式;两个渲染器都要这个改动(新增元素,不是 Skyline 适配)"
-  },
-  {
-    "file": "pages/playkit/components/carol-end/index.wxss",
-    "selector": ".ce-x__share",
-    "decl": "background: none",
-    "reason": "r17-L03 路线图 #3(c8-P0-1 诱导分享合规):「分享给朋友」从主按钮降为次要文字钮,原生 <button open-type=\"share\"> 需去掉默认外边距 / 内边距 / 底色 / 边框才能与旁边「保存图片」同排同样式;两个渲染器都要这个改动(新增元素,不是 Skyline 适配)"
-  },
-  {
-    "file": "pages/playkit/components/carol-end/index.wxss",
-    "selector": ".ce-x__share",
-    "decl": "line-height: inherit",
-    "reason": "r17-L03 路线图 #3(c8-P0-1 诱导分享合规):「分享给朋友」从主按钮降为次要文字钮,原生 <button open-type=\"share\"> 需去掉默认外边距 / 内边距 / 底色 / 边框才能与旁边「保存图片」同排同样式;两个渲染器都要这个改动(新增元素,不是 Skyline 适配)"
-  },
-  {
-    "file": "pages/playkit/components/carol-end/index.wxss",
-    "selector": ".ce-x__share::after",
-    "decl": "border: none",
-    "reason": "r17-L03 路线图 #3(c8-P0-1 诱导分享合规):「分享给朋友」从主按钮降为次要文字钮,原生 <button open-type=\"share\"> 需去掉默认外边距 / 内边距 / 底色 / 边框才能与旁边「保存图片」同排同样式;两个渲染器都要这个改动(新增元素,不是 Skyline 适配)"
   }
 ]
