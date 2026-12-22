@@ -59,21 +59,36 @@ nonce 判定：`claims.nonce == sha256hex(rawNonce)`，且 Redis 键被本次请
 
 Apple 要求在 App 内创建的账号能在 App 内删除。只用 Apple 登录、或在 iPhone 上用微信登录的账号此前 precheck 回 `UNAVAILABLE`，无法注销；现在分别回 `APPLE`、`WECHAT_APP`。
 
-### 3.1 precheck 的 `verificationMethod`
+### 3.1 precheck 的 `verificationMethod` 与 `availableMethods`
 
-由账号决定（`DeregistrationVerification.methodOf`，precheck 与 apply 共用同一段代码），按顺序取第一个满足的：
+都由账号决定，precheck 与 apply 共用 `DeregistrationVerification`（`availableMethods` / `methodOf` / `resolve` 三个方法，同一段规则）。只在 `status = ELIGIBLE` 时填；`BLOCKED` 时 `verificationMethod = UNAVAILABLE`、`availableMethods = []`。
+
+**`availableMethods`（新，字符串数组）**：这个账号能用的全部本人确认方式。
+
+| 条件（`ums_member`） | `availableMethods` |
+|---|---|
+| `phone` 非空 | `["SMS"]`——只有它。绑定手机号的账号永远要短信，别的证明不能代替（不论还有没有 `wx_open_id` / `app_open_id` / `apple_id`） |
+| `phone` 为空 | 按固定顺序列出账号真实具备的每一种：`wx_open_id` 非空 → `WECHAT`，`app_open_id` 非空 → `WECHAT_APP`，`apple_id` 非空 → `APPLE` |
+| 都没有 | `[]` |
+
+例：小程序注册、没绑手机、后来在 iPhone 上用微信登录的账号（`wx_open_id` + `app_open_id`）→ `["WECHAT","WECHAT_APP"]`；Apple + iPhone 微信 → `["WECHAT_APP","APPLE"]`。
+
+**`verificationMethod`（不变，给老客户端）**：`availableMethods` 的第一个，为空时 `UNAVAILABLE`。即顺序 SMS → WECHAT → WECHAT_APP → APPLE → UNAVAILABLE，与此前逐值相同：
 
 | 顺序 | 条件（`ums_member`） | `verificationMethod` | apply 需要的证明 |
 |---|---|---|---|
 | 1 | `phone` 非空 | `SMS` | `smscode`（不变） |
 | 2 | `wx_open_id` 非空 | `WECHAT` | `wxcode` = 小程序 `wx.login` code（不变） |
-| 3 | `app_open_id` 非空 | `WECHAT_APP`（新） | `wxcode` = iPhone App 微信授权 code |
-| 4 | `apple_id` 非空 | `APPLE`（新） | `identityToken` + `rawNonce`（+ 可选 `authorizationCode`） |
+| 3 | `app_open_id` 非空 | `WECHAT_APP` | `wxcode` = iPhone App 微信授权 code |
+| 4 | `apple_id` 非空 | `APPLE` | `identityToken` + `rawNonce`（+ 可选 `authorizationCode`） |
 | 5 | 都没有 | `UNAVAILABLE` | — |
 
-只在 `status = ELIGIBLE` 时回报。客户端提交别的证明不能越过排在前面的方式（例如有手机号的账号带 `identityToken` 仍要 `smscode`）。
+回包示例（`data`）：
+```json
+{ "status": "ELIGIBLE", "verificationMethod": "WECHAT", "availableMethods": ["WECHAT", "WECHAT_APP"], "executeAfter": null, "blockers": [] }
+```
 
-兼容：老版本小程序只认识 `SMS` / `WECHAT` / `UNAVAILABLE`，其余值按 `UNAVAILABLE` 处理（`deregister-flow.js`）——对这些账号与此前的回报一致，不会出现新的失败。iPhone App（`native/launch-1217`、`ui/preview-1220`）认识 `APPLE`，把不认识的值（含 `WECHAT_APP`）当不可用。
+兼容：老版本小程序只认识 `SMS` / `WECHAT` / `UNAVAILABLE`，其余值按 `UNAVAILABLE` 处理（`deregister-flow.js`），且不读 `availableMethods`——对它们完全不变。iPhone App 应读 `availableMethods`，选一种自己能做的（App 做不到 `WECHAT`：那需要小程序的 `wx.login`），在 apply 里用 `method` 指明。
 
 ### 3.2 `POST /api/user/deregister/apply`
 
@@ -82,13 +97,20 @@ Apple 要求在 App 内创建的账号能在 App 内删除。只用 Apple 登录
 | 字段 | 何时需要 | 说明 |
 |---|---|---|
 | `requestId` | 总是 | ≤ 64 字符（不变） |
+| `method` | 可选（新） | `SMS` / `WECHAT` / `WECHAT_APP` / `APPLE` 之一，必须在 precheck 的 `availableMethods` 里（忽略首尾空白与大小写）；服务端只校验这一种证明。不传（或空白）= 旧行为，按 `verificationMethod` 校验 |
 | `smscode` | `SMS` | 不变 |
 | `wxcode` | `WECHAT` / `WECHAT_APP` | `WECHAT`：小程序 `wx.login` code；`WECHAT_APP`：iPhone App 微信 SDK 授权 code（与 `/api/login/wechat/app` 的 `code` 相同类型） |
 | `identityToken` | `APPLE` | 注销页**刚刚**重新发起 Sign in with Apple 拿到的 identityToken |
 | `rawNonce` | `APPLE`，**永远必填** | 先调第 1 节 `POST /api/login/apple/nonce` 拿 rawNonce，`request.nonce = sha256hex(rawNonce)`；这里上送原文。**不看 `apple.login.nonce.mode`**，即使登录处于 off/shadow 也必填 |
 | `authorizationCode` | 可选 | Apple 回传的 code；申请成功（`PENDING`）后换 refresh_token 加密保存，注销完成后撤销（第 4 节）。不是本人证明，换取失败不影响申请 |
 
-服务端顺序（不变部分照旧）：登录 → 同意《账号注销须知》当前版本 → `requestId` 合法 → **已有 PENDING 则直接回放**（回包丢失的重试不再要证明）→ 按 3.1 校验证明 → 阻断项 → 写 PENDING，7 天冷静期。
+服务端顺序（不变部分照旧）：登录 → 同意《账号注销须知》当前版本 → `requestId` 合法 → **已有 PENDING 则直接回放**（回包丢失的重试不再要证明）→ **确定方式**（带 `method` 时必须在 `availableMethods` 里，否则拒绝；不带时 = `verificationMethod`）→ 校验该方式的证明 → 阻断项 → 写 PENDING，7 天冷静期。
+
+`method` 不在本账号 `availableMethods` 里（包括有手机号的账号带 `method=APPLE` / `WECHAT` / `WECHAT_APP`，没有该绑定的账号，`UNAVAILABLE`，或不认识的值）：
+```json
+{ "code": 500, "msg": "该确认方式不适用于当前账号，请重新进入注销页", "errorCode": "DEREGISTER_METHOD_NOT_AVAILABLE" }
+```
+不校验任何证明、不消费验证码 / nonce / 微信 code、不写数据。客户端应重新 precheck 再选。
 
 `APPLE` 证明的判定：
 1. identityToken 验签（RS256 + JWKS 缓存）、`iss`、`aud` = sys_config `apple.clientId`、未过期；
@@ -114,6 +136,7 @@ Apple 要求在 App 内创建的账号能在 App 内删除。只用 Apple 登录
 | `DEREGISTER_APPLE_PROOF_EXPIRED` | Apple 确认已超过 5 分钟，请重新确认本人 | iat 早于 5 分钟前（或在未来） |
 | `DEREGISTER_APPLE_NOT_CONFIGURED` | Apple 确认暂不可用，请稍后重试 | sys_config 没有 `apple.clientId` |
 | `DEREGISTER_WECHAT_APP_FAILED` | 微信身份确认失败，请重新确认本人 | `WECHAT_APP` 的 code 无效 / 已用 / 不是本人 / 限频 / 未配置 |
+| `DEREGISTER_METHOD_NOT_AVAILABLE` | 该确认方式不适用于当前账号，请重新进入注销页 | `method` 不在本账号 `availableMethods` 里 |
 
 `SMS`、`WECHAT` 的失败文案不变（`验证码输入有误`、`微信身份确认失败，请重新确认本人`），不带 errorCode。客户端遇到任何 `DEREGISTER_APPLE_*`：重新取 nonce、重新发起 Apple 授权、换新的 `requestId` 再提交。
 
@@ -125,9 +148,10 @@ Apple 要求在 App 内创建的账号能在 App 内删除。只用 Apple 登录
 
 1. **注销页 Apple 重新授权要带 nonce**：`DeregistrationAppleReauthSection.swift`（及 `CheinDataL15SettingsLive.swift` 的 Apple 重新授权）现在 `request.requestedScopes = []`、不设 `request.nonce`。改为先 `POST api/login/apple/nonce` 取 `rawNonce`，`request.nonce = sha256hex(rawNonce)`，并在 apply 表单里加 `rawNonce`。不带它，后端一律回 `DEREGISTER_APPLE_NONCE_MISSING`。
 2. **apply 的传输白名单放行 Apple 表单**：`AccountComplianceContractGlue.acceptsApply` 只接受键集合恰为 `["requestId","smscode"]` 的表单；`requestId` + `identityToken` + `rawNonce`（+ `authorizationCode`）会被拒在本地（`APIError.notConfigured`），请求根本到不了后端。
-3. **`WECHAT_APP`**：两个解析器（`ComplianceDeregistration` 与 `AccountPublishGapModels.deregisterPrecheck`）把它当 `UNAVAILABLE`。要支持 iPhone 微信账号注销：识别 `WECHAT_APP`，在注销页拉起微信 SDK 授权，把 code 作为 `wxcode` 上送（构造器已有 `wxCode:` 参数，但没有调用者），白名单同样放行 `requestId` + `wxcode`。
-4. **errorCode**：`deregisterApplyRefusal` 只读 `msg`；可直接展示 `msg`（已是给用户看的中文）。若要分支处理（例如 `DEREGISTER_APPLE_NONCE_USED` 自动重新授权），读 `errorCode`。
-5. 字段名已对齐：`identityToken`、`authorizationCode`、`requestId`、`verificationMethod`、`APPLE` 与 App 现有命名一致，后端未改名。
+3. **读 `availableMethods` 并上送 `method`**：只看 `verificationMethod` 时，同时有 `wx_open_id` 与 `app_open_id` 的账号（小程序注册、没绑手机、后来在 iPhone 上微信登录）拿到 `WECHAT`，App 做不到；同时有 Apple 与微信、但手机没装微信的人也一样。App 应在 `availableMethods` 里选一个能做的（优先 `APPLE` 或 `WECHAT_APP`），表单加 `method=<所选>`，白名单同样放行 `method`。有手机号的账号 `availableMethods` 只有 `SMS`。
+4. **`WECHAT_APP`**：两个解析器（`ComplianceDeregistration` 与 `AccountPublishGapModels.deregisterPrecheck`）把它当 `UNAVAILABLE`。要支持 iPhone 微信账号注销：识别 `WECHAT_APP`，在注销页拉起微信 SDK 授权，把 code 作为 `wxcode` 上送（构造器已有 `wxCode:` 参数，但没有调用者），白名单同样放行 `requestId` + `wxcode`。
+5. **errorCode**：`deregisterApplyRefusal` 只读 `msg`；可直接展示 `msg`（已是给用户看的中文）。若要分支处理（例如 `DEREGISTER_APPLE_NONCE_USED` 自动重新授权），读 `errorCode`。
+6. 字段名已对齐：`identityToken`、`authorizationCode`、`requestId`、`verificationMethod`、`APPLE` 与 App 现有命名一致，后端未改名；新增 `availableMethods`（precheck）与 `method`（apply）。
 
 （另见第 7 节：App 登录现在也不发 nonce，切 enforce 前必须先发版。）
 
