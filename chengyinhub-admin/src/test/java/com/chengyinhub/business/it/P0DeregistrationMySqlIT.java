@@ -182,7 +182,6 @@ class P0DeregistrationMySqlIT {
         assertEquals("COMPLETED", db.queryForObject("select status from account_deregistration where id=77", String.class));
         assertEquals(0, count("ums_member_address", A));
         assertEquals(0, count("ums_member_identity", A));
-        assertEquals(0, count("member_analytics_preference", A), "使用数据开关注销后整行删除");
         verify(sessions).revokeAll(A);
         verify(sessions, never()).revokeAll(B);
 

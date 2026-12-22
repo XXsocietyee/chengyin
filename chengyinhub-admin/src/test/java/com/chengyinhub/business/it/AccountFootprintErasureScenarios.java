@@ -62,7 +62,9 @@ abstract class AccountFootprintErasureScenarios {
                 "roam_stamp_exchange", "roam_stamp", "track_draft", "tms_browse_record", "biz_event_log",
                 "play_arrive_guard_log", "play_attempt_log", "player_run_session", "play_run_start_mode", "play_note",
                 "xmas_tree_line", "play_run_feedback", "player_object_card", "player_topic_tag",
-                "member_interest_profile", "photo_check_intent", "member_collectible", "topic_route_action"}) {
+                "member_interest_profile", "recommendation_score_daily", "member_analytics_preference",
+                "photo_check_intent", "member_collectible",
+                "topic_route_action"}) {
             DELETED.put(table, "member_id");
         }
         DELETED.put("content_draft", "owner_member_id");
@@ -169,11 +171,13 @@ abstract class AccountFootprintErasureScenarios {
         return created;
     }
 
-    /** 清理器依赖的全部 mapper + 注销/登录用到的几份;CmsTopicMapper 提供被跨文件 include 的 SQL 片段。 */
+    /** 清理器依赖的全部 mapper + 注销/登录用到的几份;CmsTopicMapper / ContentSearchMapper / CmsActivityMapper 提供被跨文件 include 的 SQL 片段。 */
     private static SqlSessionTemplate mappers(DataSource dataSource) throws Exception {
         Set<String> names = new TreeSet<>(List.of("AccountDeregistrationMapper", "UmsMemberMapper", "PhotoCheckIntentMapper",
                 "CmsSupportTicketMapper", "CmsTopicMapper", "AccountMediaErasureMapper", "AppMediaAssetMapper", "CommunityPostMapper",
-                "NpcChatRequestMapper", "NpcChatLogMapper", "NpcAsrIntentMapper"));
+                "NpcChatRequestMapper", "NpcChatLogMapper", "NpcAsrIntentMapper",
+                // RecommendationScoreDailyMapper 跨文件 include 这两份里的公开门槛片段
+                "ContentSearchMapper", "CmsActivityMapper"));
         for (Field field : AccountFootprintEraser.class.getDeclaredFields()) {
             if (field.getType().getSimpleName().endsWith("Mapper")) names.add(field.getType().getSimpleName());
         }

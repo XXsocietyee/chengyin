@@ -411,7 +411,6 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         deregistrationMapper.deleteMemberIdentity(memberId);
         deregistrationMapper.deleteAppleAccountCodes(memberId);
         deregistrationMapper.deleteMemberAddresses(memberId);
-        deregistrationMapper.deleteAnalyticsPreference(memberId);
         roamHangoutService.closeAllByMember(memberId);   // 附近的局:局主没了,局转关、群转关
         footprintEraser.erase(memberId);   // 到访/坐标/时刻/设备足迹;放在关局之后,关局仍要读原行
     }
