@@ -111,7 +111,8 @@ class TimeWindowSubscribeRuntimeTest {
         // 原有字段一个都不能少
         assertEquals("23:00", timeWindow(view).get("openFrom"));
         assertEquals("01:00", timeWindow(view).get("openTo"));
-        assertEquals(TMPL_ID, timeWindow(view).get("subscribeTmplId"));
+        // review-1221 #17:没有到点发送任务,模板 id 不下发(客户端据此不许诺「到点会提醒你」)
+        assertFalse(timeWindow(view).containsKey("subscribeTmplId"));
         assertEquals("午夜档", timeWindow(view).get("eyebrow"));
         assertEquals("零点开始", timeWindow(view).get("title"));
     }

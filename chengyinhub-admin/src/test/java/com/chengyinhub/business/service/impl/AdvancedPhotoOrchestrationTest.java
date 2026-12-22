@@ -103,6 +103,8 @@ class AdvancedPhotoOrchestrationTest {
             if (markFails) throw new IllegalStateException("intent write failed after APPLIED");
             return null;
         }).when(intents).markApplied(eq(81L), anyString(), eq(91L));
+        // 业主 1221 #2:60 秒内的悬空意图原样返回(仍待确认);过期的由各测试自己换成降级结果
+        when(intents.resolveStale(eq(7L), eq(81L), anyString())).thenAnswer(i -> intent);
     }
 
     private record Snapshot(GameRuntimeSession row, Map<String, PlayAttemptLog> receipts, PhotoCheckIntentView intent) { }
@@ -179,12 +181,25 @@ class AdvancedPhotoOrchestrationTest {
         assertEquals(PhotoCheckIntentState.APPLIED, intent.state());
     }
 
+    /** 业主 1221 #2:悬空不足 60 秒仍是「待确认」,且绝不再调用模型。 */
     @Test void inFlightAndUnknownNeverSynthesizeDegradedOrExecuteAgain() {
         seed(PhotoCheckIntentState.IN_FLIGHT, null, "UNKNOWN");
         assertThrows(AiProviderOutcomeUnknownException.class, this::act);
         intent = view(PhotoCheckIntentState.UNKNOWN, null, "UNKNOWN");
         assertThrows(AiProviderOutcomeUnknownException.class, this::act);
         assertEquals(0, providerCalls); assertEquals("{}", row.get().getStateJson()); assertTrue(receipts.isEmpty());
+    }
+
+    /** 业主 1221 #2:悬空超过 60 秒 —— 服务层记成降级结果,这里按作者 fallback=pass 结算;不再调用模型、不发奖励。 */
+    @Test void staleInFlightResolvesToDegradedFallbackWithoutSecondProviderCall() throws Exception {
+        seed(PhotoCheckIntentState.IN_FLIGHT, null, "UNKNOWN");
+        when(intents.resolveStale(eq(7L), eq(81L), anyString())).thenAnswer(i ->
+                intent = view(PhotoCheckIntentState.RESULT_READY, PhotoCheckVisionResult.degraded("照片审核超时，已按本站规则处理"), "UNKNOWN"));
+        act();
+        assertEquals(0, providerCalls); assertEquals(PhotoCheckIntentState.APPLIED, intent.state());
+        com.fasterxml.jackson.databind.JsonNode photo = json.readTree(row.get().getStateJson()).path("photoCheck");
+        assertTrue(photo.path("passed").asBoolean()); assertEquals(0, photo.path("tries").asInt()); assertEquals(1, photo.path("outages").asInt());
+        assertEquals(0, row.get().getScore()); assertEquals(1, receipts.size());
     }
 
     @Test void savedFirstDegradedPreservesConfiguredFallbackWithoutRewardOrSecondProviderCall() throws Exception {

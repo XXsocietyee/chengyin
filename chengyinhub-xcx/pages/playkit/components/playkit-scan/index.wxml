@@ -38,7 +38,7 @@
               hover-class="sc__press" hover-stay-time="80">
           <view class="sc__play"></view>
           <view class="sc__wave">
-            <view class="sc__wave-b" wx:for="{{wave}}" wx:key="index" style="height:{{item}}rpx"></view>
+            <view class="sc__wave-b" wx:for="{{wave}}" wx:key="*this" style="height:{{item}}rpx"></view>
           </view>
           <view class="sc__sec" wx:if="{{seconds > 0}}">{{seconds}}″</view>
         </view>

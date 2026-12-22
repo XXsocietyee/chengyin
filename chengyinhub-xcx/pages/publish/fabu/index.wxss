@@ -3070,10 +3070,8 @@ page { background: var(--cy-btn-solid-bg); }
 .ed-cap__head { display: flex; align-items: center; justify-content: space-between; padding: var(--cy-space-3) var(--cy-space-3) 0; }
 .ed-cap__body { padding: var(--cy-space-3) var(--cy-space-4) var(--cy-space-4); }
 .ed-cap__name { width: 100%; min-height: 60rpx; color: var(--cy-color-text-primary); font-size: var(--cy-font-subtitle); font-weight: 700; line-height: 1.4; }
-.ed-cap__name--read { display: block; }
 .ed-cap__ph { color: var(--cy-color-text-placeholder); }
 .ed-cap__ta { width: 100%; min-height: 88rpx; margin-top: var(--cy-space-2); padding: var(--cy-space-2-5) var(--cy-space-3); box-sizing: border-box; border-radius: var(--cy-radius-md); background: var(--cy-color-bg-surface-subtle); color: var(--cy-color-text-primary); font-size: var(--cy-font-label); line-height: 1.65; }
-.ed-cap__ta--read { display: block; white-space: pre-wrap; word-break: break-word; }
 /* 内层 textarea 不带内距(auto-height 量的是内容高,内距放在外层容器上) */
 .ed-cap__ta-in { display: block; width: 100%; min-height: 48rpx; color: var(--cy-color-text-primary); font-size: inherit; line-height: inherit; }
 .ed-cap__row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--cy-space-2); margin-top: var(--cy-space-3); }
@@ -3116,7 +3114,6 @@ page { background: var(--cy-btn-solid-bg); }
 .story-gallery__cell--img { position: relative; overflow: hidden; }
 .story-gallery__img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
 .story-gallery__cap { width: 100%; min-height: 48rpx; margin-top: var(--cy-space-2); color: var(--cy-color-text-secondary); font-size: var(--cy-font-caption); }
-.story-gallery__cap--read { display: block; }
 
 /* 分支任务卡 */
 .story-branch__head { display: flex; align-items: center; gap: 8rpx; margin-bottom: var(--cy-space-2); color: var(--cy-color-text-secondary); font-size: var(--cy-font-caption); font-weight: 600; }

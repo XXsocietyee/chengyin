@@ -80,8 +80,7 @@
   width: var(--cy-space-5);
   height: var(--cy-space-5);
   margin-bottom: var(--cy-space-3);
-  border: 4rpx solid var(--cy-text-secondary);
-  border-top-color: transparent;
+  border: 4rpx solid var(--cy-text-secondary); border-width: 4rpx 4rpx 1rpx 1rpx;
   border-radius: 50%;
   animation: cy-empty-spin var(--cy-motion-spinner-cycle) linear infinite;
 }
@@ -155,3 +154,4 @@
 }
 
 .cy-empty--reduced-motion .cy-empty-spinner { animation: none; }
+@supports (display: block) { .cy-empty-spinner { border-width: 4rpx; border-top-color: transparent; } }

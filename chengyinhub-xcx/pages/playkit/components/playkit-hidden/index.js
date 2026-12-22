@@ -55,6 +55,7 @@ function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 Component({
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
+    hintOn: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
     imageUrl: { type: String, value: '' },
@@ -122,7 +123,7 @@ Component({
       this._dropPending();
       if (this.data.submitting) this.setData({ submitting: false });
       // 作者没写提示也照原型 api.bad 那一下:✗ + 重震 + 红波(只是不出那一句)
-      if (seen < HINT_AT && now >= HINT_AT) gkResult.bad(this, this.data.hint ? '提示：' + this.data.hint : '');
+      if (seen < HINT_AT && now >= HINT_AT) gkResult.bad(this, this.data.hint ? '提示：' + this.data.hint : '', { stay: true });
     },
     imageUrl() { this._imgSize = null; this.setData({ scene: '' }); },
   },
@@ -198,6 +199,7 @@ Component({
 
     onVerdict(e) { this.triggerEvent('verdict', e.detail); },
     // 「继续」与退出同一个出口:宿主收起玩法
+    onHint() { this.triggerEvent('hint'); },
     onClose() { this.triggerEvent('close'); },
   },
 });

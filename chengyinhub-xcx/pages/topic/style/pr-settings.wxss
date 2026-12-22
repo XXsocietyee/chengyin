@@ -14,7 +14,6 @@ page { background: var(--cy-bg-page); }
   color: var(--cy-text-title);
 }
 
-.pr-ph { color: var(--cy-text-placeholder); }
 /* 顶栏已统一为 cy-nav-bar(§1.2);原 .pr-top/.pr-hd-* 自绘栏移除 */
 
 /* —— 滚动区 —— */
@@ -41,10 +40,6 @@ page { background: var(--cy-bg-page); }
   line-height: 1.55;
   color: var(--cy-text-secondary);
 }
-.pr-footnote--top {
-  margin-top: 0;
-  padding-bottom: 8rpx;
-}
 
 /* —— 分组卡片 —— */
 .pr-group {
@@ -54,7 +49,6 @@ page { background: var(--cy-bg-page); }
   overflow: hidden;
   box-shadow: var(--cy-shadow-card);
 }
-.pr-group--gap { margin-top: 16rpx; }
 
 /* —— 行 —— */
 .pr-row {
@@ -65,72 +59,16 @@ page { background: var(--cy-bg-page); }
   padding: 0 var(--cy-space-3-5);
   box-sizing: border-box;
 }
-.pr-row--border { border-bottom: 1rpx solid var(--cy-border-card); }
-.pr-row--compact { min-height: 84rpx; }
-.pr-row--ticket { min-height: 108rpx; padding-top: 16rpx; padding-bottom: 16rpx; }
-.pr-row--empty { opacity: 0.72; }
-.pr-row--sum { background: var(--cy-bg-subtle); }
 
-.pr-row-main { flex: 1; min-width: 0; }
 .pr-row-label {
   font-size: 30rpx;
   color: var(--cy-text-title);
-  line-height: 1.35;
-}
-.pr-row-label--muted { color: var(--cy-text-secondary); }
-.pr-row-sub {
-  margin-top: var(--cy-legacy-4);
-  font-size: 24rpx;
-  color: var(--cy-text-secondary);
   line-height: 1.35;
 }
 .pr-row-value {
   font-size: 30rpx;
   color: var(--cy-text-body);
   flex-shrink: 0;
-}
-.pr-row-value--accent { color: var(--cy-success); font-weight: 600; }
-.pr-row-value--link { color: var(--cy-info); }
-
-.pr-chevron {
-  font-size: 36rpx;
-  color: var(--cy-text-placeholder);
-  margin-left: var(--cy-space-1-5);
-  flex-shrink: 0;
-  line-height: 1;
-}
-
-/* —— 输入 —— */
-.pr-row-input {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--cy-legacy-4);
-  flex-shrink: 0;
-}
-.pr-yen { font-size: 28rpx; color: var(--cy-text-secondary); }
-.pr-unit { font-size: 28rpx; color: var(--cy-text-secondary); margin-left: var(--cy-legacy-4); } /* ds-ok */
-.pr-input {
-  width: 160rpx;
-  text-align: right;
-  font-size: 30rpx;
-  color: var(--cy-text-title);
-  height: 56rpx;
-}
-.pr-input--price {
-  width: 180rpx;
-  font-size: 32rpx;
-  font-weight: 600;
-  color: var(--cy-text-title);
-}
-
-.pr-empty {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28rpx;
-  color: var(--cy-text-secondary);
 }
 
 /* —— 详情页 · 名称 + 查看 + 档案 —— */

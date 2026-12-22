@@ -159,16 +159,17 @@ test('R30 切换章节只关闭视频，选择章节仍保留真实旁白的真�
     expandHandlerBody('onPickChapter', stopped, null, { modules: true }), helpers), 'external')
   for (const controls of [ledger.controls, readCurrentLedger().controls]) {
     // 颂歌结局的黑色背景层新增一行，下面两处控件只移动行号。
-    const tools = controls.find(item => item.id === 'pages/play/index.wxml:468:bindtap:openStackOrChaptersFromTools:85')   // 1221 Skyline 一行位移 467 → 468(仅位移)   // routes16 K8:章末「轻点 · 去下一站」一行一个控件(363 行),466 → 467、84 → 85(仅位移)   // 1.06 结局底部「完成」多一行一个控件,465 → 466、83 → 84(仅位移)   // STORY-FLOW 1211:故事流上方前几章的完成卡(onDoneStopTap)与外观主题的配图框(hero,可点开大图)各一个控件(253 行),81 → 83;此前 master 上该钉已与生成的台账不符,按当前台账改为 82(仅位移)   // cloud-1209 looks2 移植:故事地图加 bindupdated(228 行),序号 79 → 80(仅位移)   // proto/flow-1210:正文里多一个控件(完成的站卡 onDoneStopTap,294 行),序号 78 → 79、103 → 104(仅位移)   // AUDIT-SYSTEM:顶栏去 4 钮、更多里加 2 行,序号 80 → 78   // proto/camera-r7b:故事流拍照站多一行链接(一个控件),463 → 464、79 → 80  // proto/nav-r7:返回钮去掉 cy-icon 子行,466 → 463(序号未变)   // proto/read-r7:正文图换成 hero 框多一行一个控件,465 → 466、78 → 79   // 2026-12-08 proto/xmas:更多里加了圣诞三行(一行 WXML),行号 464 → 465、序号 75 → 78   // 2026-12-07 阅读列在章名后加了一行,绑定行号 463 → 464,序号未变
+    const byHandler = (event, handler) => controls.filter(item => item.id.startsWith('pages/play/index.wxml:') && item.id.includes(':' + event + ':' + handler + ':'))   // review-1221 flow:不按序号钉 —— 故事流前面每多一个控件序号就移位,本机没重建的台账(gitignore)序号不同也不该挂
+    const toolsAll = byHandler('bindtap', 'openStackOrChaptersFromTools'), tools = toolsAll[0]   // 原钉 pages/play/index.wxml:468:bindtap:openStackOrChaptersFromTools:88(及历次仅位移的注释,见 git 历史)
     // 2026-11-10 qx-s2 staging 合并树:play/index.wxml 各线增行后选章行 525 → 530(仅行号位移,同一 bindtap 与序号)
     // proto/pop-1208:选章改成原型的居中弹窗(proto-pop list),控件从行上的 bindtap 变成弹窗的 bind:action → onPickChapterAct(转回 onPickChapter);真机门不变
-    const pick = controls.find(item => item.id === 'pages/play/index.wxml:634:bind:action:onPickChapterAct:111')   // 1221 Skyline 一行位移 633 → 634(仅位移)   // Skyline 结局预览照片横条多一份 scroll-view 分支(同一 binderror),序号 110 → 111(仅位移)   // routes16 K8 同上 632 → 633、109 → 110   // 1.06 同上 631 → 632、108 → 109   // 业主 12-13 声音合成一个「音频」开关(少一行开关 5 行),635 → 630、109 → 108(仅位移)   // STORY-FLOW 1211 同上,107 → 109(仅位移)   // map-open 1210:章间路线顶栏返回钮(599 行)排在前面,105 → 106(仅位移)   // cloud-1209 同上,104 → 105(仅位移)   // AUDIT-SYSTEM:顶栏去 4 钮、更多里加 2 行,105 → 103  // proto/mapsheet-r7:导航卡多一个 bind:full(在 600 行),序号 104 → 105  // proto/camera-r7b 同上 634 → 635、103 → 104  // proto/nav-r7 同上 637 → 634   // proto/read-r7 同上 636 → 637、102 → 103   // 合 master(proto/xmas 更多里加行)后 635 → 636、99 → 102
+    const pickAll = byHandler('bind:action', 'onPickChapterAct'), pick = pickAll[0]   // 原钉 pages/play/index.wxml:634:bind:action:onPickChapterAct:114
     //   // l-play:include + 地点卡 / 结局段增行,530 → 534;f-compliance 紧急求助行 534 → 535、序号 76 → 77(仅位移)
-    assert.ok(tools)
+    assert.equal(toolsAll.length, 1, '选章入口只有一个控件'); assert.ok(tools)
     assert.equal(tools.actionClass, 'state')
     assert.deepEqual(tools.externalCapabilities, [])
     assert.deepEqual(tools.requiredBranches, ['success'])
-    assert.ok(pick)
+    assert.equal(pickAll.length, 1, '选章弹窗只有一个控件'); assert.ok(pick)
     assert.equal(pick.actionClass, 'external')
     assert.ok(pick.externalCapabilities.includes('createInnerAudioContext'))
     assert.equal(pick.externalGate, 'real-device-required')

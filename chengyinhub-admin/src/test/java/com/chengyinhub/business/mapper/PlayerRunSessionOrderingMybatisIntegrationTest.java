@@ -90,6 +90,21 @@ class PlayerRunSessionOrderingMybatisIntegrationTest {
         assertEquals(4000L, ((Number) actual.get("savedAt")).longValue());
     }
 
+    /** review-1221 #13:结束后几秒,另一台设备带着上一局 1 小时的用时落盘 —— 不能把已结束的局复活成「继续游戏」。 */
+    @Test void staleDevicePauseWithOldRunTimeCannotReviveEndedRun() {
+        for (long activity : new long[] {27L, 0L}) {
+            runs.upsertPaused(9L, activity, 31L, 3500, 1000L);
+            runs.markEnded(9L, activity, activity == 0L ? 31L : null, 3_000_000L);
+            runs.upsertPaused(9L, activity, 31L, 3600, 3_010_000L);
+            Map<String, Object> actual = runs.selectScope(9L, activity, 31L);
+            assertEquals("ENDED", actual.get("runState"), "stale device save must not revive the ended run");
+            assertEquals(3_000_000L, ((Number) actual.get("savedAt")).longValue());
+            // 真的重开一局:用时装得进结束以来的时长 → 照常记 PAUSED
+            runs.upsertPaused(9L, activity, 31L, 120, 3_200_000L);
+            assertEquals("PAUSED", runs.selectScope(9L, activity, 31L).get("runState"));
+        }
+    }
+
     @Test void olderPauseCannotOverwriteNewerPausedSnapshot() {
         for (long activity : new long[] {27L, 0L}) {
             runs.upsertPaused(9L, activity, 31L, 11, 3000L);
