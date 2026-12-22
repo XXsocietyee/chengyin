@@ -2503,6 +2503,19 @@
         "members": ["com.chengyinhub.business.creator.mapper.CreatorTemplateLineageMapper"],
         "forbidden_backrefs": ["com.chengyinhub.business.creator.CreatorTemplateService"],
         "allowed_consumers": ["com.chengyinhub.business.creator.CreatorTemplateService"]
+      },
+      {
+        "id": "ME_MEDIA_ERASURE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.impl.AccountMediaErasureService"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.AccountDeregistrationServiceImpl", "com.chengyinhub.business.service.impl.CommunityPostServiceImpl", "com.chengyinhub.business.task.AccountMediaErasureTask"]
+      },
+      {
+        "id": "ME_MEDIA_ERASURE_STORAGE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.AccountMediaErasureMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.AccountMediaErasureService"],
+        "allowed_consumers": ["com.chengyinhub.business.service.impl.AccountMediaErasureService"]
       }
     ],
     "allowed_directions": [
@@ -3076,7 +3089,8 @@
       ["PL_APP_DIAGNOSTICS_API", "PL_APP_DIAGNOSTICS"],
       ["PL_APP_DIAGNOSTICS", "PL_APP_DIAGNOSTICS_STORAGE"],
       ["CT_CREATOR_TEMPLATE", "CT_CREATOR_TEMPLATE_LINEAGE_STORAGE"],
-      ["CT_CREATOR_TEMPLATE", "Q_TOPIC_REVISION"]
+      ["CT_CREATOR_TEMPLATE", "Q_TOPIC_REVISION"],
+      ["ME_MEDIA_ERASURE", "ME_MEDIA_ERASURE_STORAGE"]
     ],
     "exact_directions": [
       {
