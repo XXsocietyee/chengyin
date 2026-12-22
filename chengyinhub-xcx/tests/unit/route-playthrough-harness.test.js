@@ -65,3 +65,24 @@ test('负对照:去掉章末「轻点」那一行(12-21 颂歌热修 / routes16 
   const good = await H.walkRoute(ok.config, ok.model, shenzhen, { flush });
   assert.deepEqual(good.violations, []);
 });
+
+test('流内卡绑 onStoryDone(r17 L06「去起点」卡「我到起点了」):记成章末同一动作的别名,不当章末行求值、不多算一个下一步', () => {
+  const wxml = fs.readFileSync(H.WXML, 'utf8');
+  const card = '        <view wx:elif="{{item.kind === \'gostartx\'}}" class="nxd"><text class="gos__t" wx:if="{{item.far}}">{{item.far}}</text><cy-btn catchtap="onStoryDone">我到起点了</cy-btn></view>';
+  const lines = wxml.split('\n');
+  const at = lines.findIndex((l) => /wx:elif="\{\{item\.kind === 'stopdone'\}\}"/.test(l));
+  assert.ok(at > 0, '故事流循环里有 stopdone 段');
+  lines.splice(at, 0, card);
+  const model = H.wxmlModel(lines.join('\n'));
+  assert.deepEqual(model.endCues.map((c) => c.label).sort(), ['完成', '轻点 · 去下一站 / 下一章'].sort(), '章末行仍只有两行');
+  assert.ok(model.flowDoneKinds.some((f) => f.kind === 'gostartx'), '流内别名读到');
+  const paras = [{ kind: 'text' }, { kind: 'gostartx', nodeId: 1 }];
+  const base = { chapter: { ending: false }, isPreview: false, chapterParas: paras, paraLimit: 10, nextNode: { name: '甲' } };
+  assert.deepEqual(H.cuesOf(base, model).map((c) => c.type), ['storyDone'], '章末行在:别名不另算');
+  const k8 = lines.findIndex((l) => /catchtap="onStoryDone"/.test(l) && /轻点/.test(l));
+  const noK8 = H.wxmlModel(lines.filter((_, i) => i !== k8).join('\n'));
+  const alone = H.cuesOf(base, noK8);
+  assert.equal(alone.length, 1, '章末行不在:别名自己是那个入口');
+  assert.ok(alone[0].alias);
+  assert.deepEqual(H.cuesOf(Object.assign({}, base, { paraLimit: 1 }), noK8), [], '卡还没放出来(分页外)时不算');
+});

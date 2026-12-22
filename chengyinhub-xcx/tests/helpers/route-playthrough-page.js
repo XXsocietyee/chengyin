@@ -42,16 +42,24 @@ function wxmlModel(text) {
     const c = /wx:elif="\{\{item\.kind === '(choice|journeyCheck)'\}\}"/.exec(line);
     if (c) tappableKinds.add(c[1]);   // 分支选择 / 检定:卡内各项各自可点
   });
+  // 故事流循环里、按段种类画出来又绑了 onStoryDone 的卡(r17 L06「去起点」卡上的「我到起点了」):
+  // 它和章末那一行是同一个动作(onStoryDone 不读事件参数),记成流内别名,不能按「行首第一个 wx:if」当章末行求值
+  // (那会拿到卡里某个子元素的 wx:if,用页面作用域求 item.* 直接抛错)。
+  const loopFrom = loopStart >= 0 ? src.slice(0, loopStart).split('\n').length : 0;
+  const loopTo = loopEnd > loopStart && loopStart >= 0 ? src.slice(0, loopEnd).split('\n').length : 0;
+  const flowDoneKinds = [];
   // 章末:每个绑了 onStoryDone 的元素所在行的第一个 wx:if
   const endCues = [];
   src.split('\n').forEach((line, i) => {
     if (!/(?:catchtap|bindtap)="onStoryDone"/.test(line)) return;
+    const k = /wx:(?:el)?if="\{\{item\.kind === '([A-Za-z]+)'\}\}"/.exec(line);
+    if (k && i + 1 >= loopFrom && i + 1 <= loopTo) { flowDoneKinds.push({ kind: k[1], line: i + 1 }); return; }
     const m = /wx:if="\{\{([^"]*)\}\}"/.exec(line);
     if (!m) return;
     const label = /完成/.test(line) && /chapter\.ending/.test(m[1]) ? '完成' : (/轻点/.test(line) ? '轻点 · 去下一站 / 下一章' : 'onStoryDone@' + (i + 1));
     endCues.push({ line: i + 1, expr: m[1], label });
   });
-  return { plim, blockingKinds, tappableKinds, endCues };
+  return { plim, blockingKinds, tappableKinds, endCues, flowDoneKinds };
 }
 
 function evalWxml(expr, data, plim) {
@@ -71,6 +79,13 @@ function cuesOf(data, model) {
     let on = false;
     try { on = !!evalWxml(c.expr, data, model.plim); } catch (e) { throw new Error('WXML 第 ' + c.line + ' 行表达式求值失败:' + e.message); }
     if (on) cues.push({ type: 'storyDone', label: c.label, line: c.line });
+  }
+  // 流内别名:看得见的那几段(plim.head(chapterParas, paraLimit))里有这种卡 → 也能点到 onStoryDone。
+  // 与章末行同一个动作,所以章末行已在时不另算一个下一步;章末行不在时它自己就是那个入口。
+  const shown = paras.slice(0, data.paraLimit == null ? paras.length : data.paraLimit);
+  const aliases = (model.flowDoneKinds || []).filter((f) => shown.some((p) => p && p.kind === f.kind));
+  if (aliases.length && !cues.some((c) => c.type === 'storyDone')) {
+    cues.push({ type: 'storyDone', label: '流内 · ' + aliases[0].kind + ' → 章末同一动作', line: aliases[0].line, alias: true });
   }
   return cues;
 }
