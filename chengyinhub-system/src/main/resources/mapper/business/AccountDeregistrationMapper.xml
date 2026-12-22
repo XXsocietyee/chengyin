@@ -73,7 +73,8 @@
     <update id="anonymizeMember">
         update ums_member
         set phone = null, password = null, name = null, wechat = null, nickname = '已注销用户', avatar = null,
-            wx_open_id = null, union_id = null, apple_id = null, mark = null, case_pics = null,
+            wx_open_id = null, app_open_id = null, union_id = null, apple_id = null,
+            login_ip = null, login_time = null, area_id = null, mark = null, case_pics = null,
             case_introducton = null, website = null, work_address = null, introduction = null,
             deregister_status = 'COMPLETED', del_flag = 2, update_time = now()
         where id = #{memberId}
@@ -106,9 +107,10 @@
         update member_cash_withdraw set openid = null where member_id = #{memberId}
     </update>
 
-    <!-- 清商家 lead 目录玩家 PII(电话/名称/地址) -->
+    <!-- 清商家 lead 目录玩家 PII(电话/名称/地址/坐标) -->
     <update id="anonymizeMerchantLead">
-        update merchant_lead set phone = null, name = '已注销商家', address = null where member_id = #{memberId}
+        update merchant_lead set phone = null, name = '已注销商家', address = null, longitude = null, latitude = null
+        where member_id = #{memberId}
     </update>
 
     <!-- 清发布者实名登记:姓名/身份证号密文与盲索引整行删掉。
@@ -119,6 +121,17 @@
 
     <delete id="deleteMemberAddresses">
         delete from ums_member_address where member_id = #{memberId}
+    </delete>
+
+    <!-- 足迹清理前的表探测,口径同 OrientMapper.alternativeTableExists:只看表在不在,其余异常照常抛出。 -->
+    <select id="selectExistingTables" resultType="java.lang.String" useCache="false" flushCache="true">
+        select table_name as existing_table from information_schema.tables
+        where table_schema = database() and table_type = 'BASE TABLE' and table_name in
+        <foreach collection="tables" item="table" open="(" separator="," close=")">#{table}</foreach>
+    </select>
+
+    <delete id="deleteXmasTreeLines">
+        delete from xmas_tree_line where member_id = #{memberId}
     </delete>
 
     <update id="markFailed">

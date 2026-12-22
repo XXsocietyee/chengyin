@@ -31,4 +31,7 @@ public interface BizEventLogMapper {
      * @return 实际删除行数
      */
     int deleteBizEventLogsBefore(@Param("cutoff") Date cutoff, @Param("limit") int limit);
+
+    /** 注销:删除本人的埋点明细;按日汇总表不含会员,不受影响。 */
+    int eraseByMember(@Param("memberId") Long memberId);
 }

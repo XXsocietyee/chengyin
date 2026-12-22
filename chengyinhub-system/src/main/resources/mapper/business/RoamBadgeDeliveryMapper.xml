@@ -49,4 +49,8 @@
         update roam_badge_reconcile_cursor set after_id = 0, through_id = 0
         where id = 1 and after_id = #{expectedAfter} and through_id = #{throughId}
     </update>
+
+    <delete id="eraseByMember">
+        delete from roam_badge_delivery where member_id = #{memberId}
+    </delete>
 </mapper>

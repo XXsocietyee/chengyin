@@ -60,4 +60,7 @@ public interface RoamHangoutMapper {
 
     /** 过期候选:有时间的局 start_at+24h;常驻局按群最后一条消息(无消息按建局时间)+14 天。 */
     List<RoamHangout> selectExpired(@Param("now") Date now);
+
+    /** 注销:局已关闭、群聊仍引用这一行,只清位置、时间和说明(坐标列非空,置 0)。 */
+    int scrubByMember(@Param("memberId") Long memberId);
 }

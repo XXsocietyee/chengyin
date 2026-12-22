@@ -129,6 +129,7 @@ class P0DeregistrationMySqlIT {
         ReflectionTestUtils.setField(deregistration, "appSessionRegistryService", sessions);
         ReflectionTestUtils.setField(deregistration, "communityPostMapper", mock(CommunityPostMapper.class));
         ReflectionTestUtils.setField(deregistration, "roamHangoutService", mock(IRoamHangoutService.class));
+        ReflectionTestUtils.setField(deregistration, "footprintEraser", mock(com.chengyinhub.business.service.impl.AccountFootprintEraser.class));
         ReflectionTestUtils.setField(deregistration, "imService", mock(IImService.class));
 
         UmsMemberPointsDetailServiceImpl gifts = new UmsMemberPointsDetailServiceImpl();
