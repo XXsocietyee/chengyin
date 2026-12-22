@@ -179,7 +179,7 @@ test('确认框:页面带主题外观时走原型弹窗材质(只看 lookClass,�
   } finally { global.Component = saved.Component; global.getCurrentPages = saved.getCurrentPages }
   const wxml = read('components/cy/modal-host/index.wxml')
   // routes16 K1:弹窗宿主抬到 --cy-z-modal(900),整屏取景 / 玩法台面(800)上的授权、提示花费、跳过确认不再被压在底下
-  assert.match(wxml, /<proto-pop wx:if="\{\{look\}\}" style="position:relative;z-index:900" show="\{\{show\}\}" look="\{\{look\}\}"[^>]*modal="\{\{!maskClosable\}\}" bind:action="onPopAction" bind:close="onCancel" \/>\n<cy-modal wx:else /)
+  assert.match(wxml, /<view wx:if="\{\{look\}\}" class="\{\{hosted && show \? 'mh-layer is-sky' : ''\}\}"><proto-pop hosted="\{\{hosted\}\}" style="\{\{hosted \? '' : 'position:relative;z-index:900'\}\}" show="\{\{show\}\}" look="\{\{look\}\}"[^>]*modal="\{\{!maskClosable\}\}" bind:action="onPopAction" bind:close="onCancel" \/><\/view>\n<cy-modal wx:else /)
 })
 
 test('导航弹层 = 原型 mapPopup(中性底部卡,从雷达长出来),不是路线卡;卡里的按钮按本外观', () => {

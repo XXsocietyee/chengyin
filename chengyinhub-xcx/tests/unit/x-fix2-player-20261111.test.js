@@ -89,8 +89,9 @@ test('P-6 卡包首屏与故事开场都有返回', () => {
   const wxml = read('pages/play/index.wxml')
   // proto/nav-r7:左上返回钮统一挂 .cyb(cy-back.wxss,原型 .tophd .cb),class 里多了共用类
   const backs = wxml.match(/<view class="play-back cyb[^"]*"[^>]*bindtap="goBackDetail"[^>]*aria-label="返回"/g) || []
-  assert.equal(backs.length, 2)
-  assert.match(wxml, /class="play-back cyb cyb--at \{\{lookClass\}\}" wx:if="\{\{!packOpen && !isPreview\}\}"/)
+  assert.equal(backs.length, 3, '卡包首屏 WebView / Skyline 各一颗(z51:Skyline 那颗在 .fx scroll-view 外)+ 故事开场')
+  assert.match(wxml, /class="play-back cyb cyb--at \{\{lookClass\}\}" wx:if="\{\{!sky && !packOpen && !isPreview\}\}"/)
+  assert.match(wxml, /class="play-back cyb cyb--at \{\{lookClass\}\}" wx:if="\{\{sky && mode==2 && !packOpen && !isPreview\}\}"/)
   assert.match(read('pages/play/index.js'), /goBackDetail\(\) \{/)
 })
 

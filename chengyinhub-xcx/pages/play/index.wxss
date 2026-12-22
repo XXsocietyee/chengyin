@@ -2488,6 +2488,9 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .psheet--confirm{ z-index:801; }
 /* Skyline:fixed 兄弟总压在 absolute 之上(z-index 无效,站卡被 .chfull 盖住);.play 铺满不滚,改 fixed 落点不变 */
 .play--sky .mask, .play--sky .sheet, .play--sky .voucher, .play--sky .woo, .play--sky .finmask, .play--sky .finsheet{ position:fixed; }
+/* z51 扫查(类 2):fixed 套 fixed / scroll-view 里的 fixed 在 Skyline 不上屏(同 .st-intro .play-back,071c15c4b 开发者工具 Skyline 实测)。
+   故事流罗盘点开的小地图在 .chfull(fixed 铺满)里、加载屏返回钮在 .play-loading(fixed 铺满)里:改 absolute,父层铺满,落点不变;卡包页底挪到 .fx 外后同样 absolute(在 .fx z30 之下) */
+.play--sky .chfull .story-map, .play--sky .play-loading .play-back, .play--sky .fx-bg{ position:absolute; }
 /* Skyline:宽高里的 min()/max() 算成 0,换同值(fade-end 恒 340rpx → 440rpx) */
 .play--sky .sheet{ min-height:var(--cy-comp-sheet-half); max-height:var(--cy-comp-sheet-full); }
 .play--sky .sheet.sheet--game{ min-height:100vh; max-height:none; }

@@ -26,7 +26,8 @@ test('★自由探索首屏(卡包/六宫格)不挂「输入地址」:它不是�
 
 test('★卡包底图先用主题封面(虚化),没有才退回章节封面链', () => {
   const bg = (wxml.match(/<view class="fx-bg[ "][\s\S]*?<\/view>\s*<\/view>/) || [''])[0]
-  assert.match(bg, /wx:if="\{\{topicCover \|\| chapter\.cover\}\}"/, '没有主题封面时整层不渲染的判据要带上主题封面')
+  // z51:Skyline 那份挪到 .fx 外(sky && mode==2 &&),WebView 那份 !sky && —— 判据里都带主题封面
+  assert.match(bg, /wx:if="\{\{(?:sky && mode==2|!sky) && \(topicCover \|\| chapter\.cover\)\}\}"/, '没有主题封面时整层不渲染的判据要带上主题封面')
   assert.match(bg, /class="fx-bg__im" src="\{\{img\.fit\(topicCover \|\| chapter\.cover, imgCtx, 48, true\)\}\}"/, '底图没先用主题封面')   // AUDIT-1122 L01-044:槽位改最小一档缩略图
   assert.match(js, /topicCover: ''/, 'data 里要有 topicCover 初值')
   assert.equal((js.match(/topicCover: d\.topicCover \|\| ''/g) || []).length, 2, '两条载入路径都要写 topicCover,漏一条就是那条路径上背景不对')

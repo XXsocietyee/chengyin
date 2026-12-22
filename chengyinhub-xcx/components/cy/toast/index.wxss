@@ -1,4 +1,5 @@
 :host { display: block; }
+.ct.is-sky{z-index:950}
 .ct {
   position: fixed;
   left: 50%;
