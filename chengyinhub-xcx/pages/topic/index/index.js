@@ -1207,14 +1207,14 @@ Page({
     const id = this.data.buyGiftId;
     if (!id) return;
     this.setData({ selfPlayConfirmShow: false, buyIn: false });
-    this.onCheckoutPass({ detail: { id } });
+    this.onCheckoutPass({ detail: { id, forGift: true } });
   },
   onPassAnchor() { const a = this.data.passAnchor; if (a && a.id) this.onCheckoutPass({ detail: { id: a.id } }); },
   onCheckoutPass(e) {
     const id = e && e.detail && e.detail.id;
     if (!id || this._navigating) return;
     this._navigating = true;
-    wx.navigateTo({ url: '/subpackageMember/market/pass/index?id=' + id, complete: () => { this._navigating = false; } });
+    wx.navigateTo({ url: '/subpackageMember/market/pass/index?id=' + id + (e.detail.forGift ? '&forGift=1' : ''), complete: () => { this._navigating = false; } });
   },
 
   /* OR-003:建单撞价变后重新报价(结算层还开着才重取)。 */

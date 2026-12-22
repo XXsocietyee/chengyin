@@ -119,3 +119,20 @@ test('2 · 请求失败不当成单人:继续轮询;局结束只剩感谢星时�
   e = mount({ '/social/state': NONE, '/signal/state': ok({ available: true, ended: true, mySlot: 1, peers: [{ slot: 2, name: '乙' }], signals: [], remaining: 1, mutedSlots: [] }) })
   try { assert.equal(e.timers.size, 1) } finally { e.restore() }
 })
+
+test('3 · 送礼入口带 forGift=1,通票行 / 结算层入口不带', () => {
+  const src = read('pages/topic/index/index.js')
+  const take = (name) => { const i = src.indexOf('  ' + name); assert.ok(i > 0, name); const one = src.slice(i, src.indexOf('\n', i)); return /\},$/.test(one) ? one : src.slice(i, src.indexOf('\n  },', i) + 5) }
+  const urls = [], realWx = global.wx
+  global.wx = { navigateTo: (o) => { urls.push(o.url); o.complete() } }
+  try {
+    const page = eval('({' + take('onBuyGift() {') + take('onPassAnchor() {') + take('onCheckoutPass(e) {') + '})')
+    page.data = { buyGiftId: '31', passAnchor: { id: '9' } }
+    page.setData = () => {}
+    page.onBuyGift()
+    page.onPassAnchor()
+    page.onCheckoutPass({ detail: { id: 9 } })
+  } finally { global.wx = realWx }
+  assert.deepEqual(urls, ['/subpackageMember/market/pass/index?id=31&forGift=1', '/subpackageMember/market/pass/index?id=9', '/subpackageMember/market/pass/index?id=9'])
+  assert.match(read('subpackageMember/market/pass/index.js'), /options\.forGift === '1'/, '通票页认的就是这个参数')
+})
