@@ -68,7 +68,7 @@ Comments, profile, club and merchant profile, template, stamp, hangout and NPC p
 Rules of the method:
 
 - Members with an openid never reach it. With the switch off or the checker unusable it returns `UNAVAILABLE` at once: no request, no counter, no cache write, no log line.
-- At most 9 different pictures per call. They are checked at the same time with a small fixed pool (`image-concurrency`, default 3) and one total limit (`image-batch-timeout-millis`, default 6000). What is not answered by then is no answer.
+- At most 9 different pictures per call. Two limits: at most `image-concurrency` (default 3) pictures of one publish at the same time, on one pool shared by the whole server, `image-server-concurrency` (default 16, at most 64) threads with a bounded queue. One total limit per publish (`image-batch-timeout-millis`, default 6000). What is not answered by then is no answer. Every provider call (and its retry) gets a connect and read timeout no longer than the time left for that publish, so a cancelled job gives its thread back quickly.
 - It refuses to run while a database transaction is open (`TransactionSynchronizationManager.isActualTransactionActive()`), so no transaction or row lock is held during outside calls. The topic check runs in the controller before `createTopic` / `updateTopicByOwner`; the activity gate already runs before `publishActivity`; the recheck job has no transaction around `check`.
 - Per-person daily counter: `content-check:fallback:person-images:<yyyyMMdd>:<memberId>`, default `person-daily-image-limit=100` pictures. Only pictures that are really sent count; cached and approved ones do not. Over it = `UNAVAILABLE` (held for a person). The global `daily-limit` still applies.
 - A retry of the same request within `dedup-seconds` costs no call, and the later `submitMediaCheck` of the same request costs no call. With `dedup-seconds=0` both are checked again.
@@ -117,6 +117,7 @@ Prefix `chengyin.content-check.fallback`. `application.yml` maps each setting to
 | `max-chunks` | (yml/args only) | `20` |
 | `person-daily-image-limit` | (yml/args only) | `100` pictures per member and day |
 | `image-concurrency` | (yml/args only) | `3` |
+| `image-server-concurrency` | (yml/args only; capped at 64) | `16` |
 | `image-batch-timeout-millis` | (yml/args only) | `6000` |
 
 Plain `http` is used only for a loopback endpoint (`127.0.0.1:` / `localhost:`, for the local fake in tests). Every other endpoint uses `https`.
