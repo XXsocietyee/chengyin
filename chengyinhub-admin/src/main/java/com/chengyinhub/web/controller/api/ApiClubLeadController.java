@@ -1,5 +1,7 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.common.annotation.RateLimiter;
+import com.chengyinhub.common.enums.LimitType;
 import com.chengyinhub.business.domain.ClubLeadCheckin;
 import com.chengyinhub.business.domain.ClubLeadState;
 import com.chengyinhub.business.domain.GameCommandReceipt;
@@ -210,6 +212,8 @@ public class ApiClubLeadController extends BaseController {
     }
 
     @Operation(summary = "团码签到(没信号/没定位时用领队出示的团码;幂等)")
+    // 团码只有 6 位:按会员限 10 次/分钟,猜码要先过本场资格(已付报名或领队)再撞这道闸。
+    @RateLimiter(key = "club_meetup_checkin_code:", time = 60, count = 10, limitType = LimitType.MEMBER)
     @PostMapping("/checkin/code")
     public AjaxResult meetupCheckinByCode(@RequestBody(required = false) Map<String, Object> body) {
         meetupCheckinFeatureGate.requireEnabled();
@@ -221,6 +225,8 @@ public class ApiClubLeadController extends BaseController {
     }
 
     @Operation(summary = "领队签到视图(名单/人数/领队勋章;issueCode=true 换发团码,仅领队或俱乐部管理员)")
+    // 含 issueCode 换码:按会员限 30 次/分钟(名单页每 2 秒刷新一次也够用),防止反复换码与刷名单。
+    @RateLimiter(key = "club_meetup_checkin_leader:", time = 60, count = 30, limitType = LimitType.MEMBER)
     @PostMapping("/checkin/leader")
     public AjaxResult meetupCheckinLeader(@RequestBody(required = false) Map<String, Object> body) {
         meetupCheckinFeatureGate.requireEnabled();
