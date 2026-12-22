@@ -196,6 +196,14 @@ class FallbackMediaCheckTest
     }
 
     @Test
+    void lowRiskPicturePassesAsTheProviderRecommends()
+    {
+        riskLevel = "low";
+        String trace = submit(null);
+        verify(inbox).process(eq(trace), eq(false), any());
+    }
+
+    @Test
     void unknownAnswerLeavesThePictureForHumanReview()
     {
         riskLevel = "extreme";

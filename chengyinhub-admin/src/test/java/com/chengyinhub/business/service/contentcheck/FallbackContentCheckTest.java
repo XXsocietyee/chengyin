@@ -309,8 +309,14 @@ class FallbackContentCheckTest
         assertEquals(VIOLATION, service.checkText("坏内容", null));
         responder = parameters -> riskLevel("medium");
         assertSame(IWxContentSecurityService.REVIEW_REQUIRED, service.checkText("待复核", null));
+    }
+
+    @Test
+    void lowRiskPassesAsTheProviderRecommends()
+    {
         responder = parameters -> riskLevel("low");
-        assertSame(IWxContentSecurityService.REVIEW_REQUIRED, service.checkText("低风险", null));
+        assertEquals(null, service.checkText("低风险", null));
+        assertEquals(1, requests.size());
     }
 
     @Test

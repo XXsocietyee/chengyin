@@ -23,9 +23,9 @@ The own sensitive-word library still runs first. When WeChat is switched off (`w
 
 | Second checker answer | `checkText` returns |
 |---|---|
-| `RiskLevel=none` | `null` (pass) |
+| `RiskLevel=none` or `low` | `null` (pass) |
 | `RiskLevel=high` | `内容包含违规信息，请修改后重试` (same text as WeChat 87014) |
-| `RiskLevel=medium` or `low` | `REVIEW_REQUIRED` |
+| `RiskLevel=medium` | `REVIEW_REQUIRED` |
 | switched off / not configured / market not allowed / provider name unknown | the refusal from the table above (`MSG_UNAVAILABLE` or `MSG_BUSY`) |
 | timeout, HTTP error, `Code`≠200, missing or unknown `RiskLevel`, daily maximum reached, Redis counter unavailable, text longer than `max-chunks` parts | `MSG_BUSY` |
 
@@ -37,7 +37,7 @@ Long texts are split at grapheme-cluster boundaries (`java.text.BreakIterator`).
 
 - No openid, or WeChat `media_check_async` answers `61010` / `40003`: the picture goes to `ImageModeration` synchronously.
 - The answer is fed into the **same** path as the WeChat callback. A trace `fallback-media:<uuid>` is registered in the MySQL inbox under the stable media identity, for example the object key `#v=<version>`, never the signed fetch URL. Then `handleMediaCheckResult` runs. The inbox claim gives "only once". The existing `isCurrentSubmittedMedia` check gives "right file, right version". When this runs inside a transaction, the result is applied only after commit.
-- `none` counts as pass, like a WeChat pass callback: no-op for most types, `APPROVED` for private media assets. `high`, `medium` and `low` all count as risky, the same as the Round5C rule that WeChat `review` = risky.
+- `none` and `low` count as pass, like a WeChat pass callback: no-op for most types, `APPROVED` for private media assets. `high` and `medium` count as risky, the same as the Round5C rule that WeChat `review` = risky.
 - No answer (off, timeout, unknown, over limit) means nothing is registered. The picture stays exactly as today: not machine-checked, held or waiting for a person.
 - `canSubmitMedia` is unchanged, so publish-then-review gates still HOLD posts with pictures from members without an openid. Only private uploads (`AppMediaAssetService`, never public before `APPROVED`) now also ask `canMachineCheckMedia`.
 - Not covered: IM chat pictures. `ImServiceImpl` calls the bare `checkMediaAsync` and waits for a WeChat callback, so pictures from app-only members are still refused there.
@@ -92,25 +92,25 @@ The repository has no market or country for a member. `ums_member` only has `are
 
 ## Alibaba Cloud API facts relied on
 
-**The provider's documentation sites (help.aliyun.com, www.alibabacloud.com) could not be reached from the environment where this was written.** Only web-search result snippets were available. Each fact below is marked with its source.
+The first version was written without access to the provider's documentation. The rows marked **docs** were checked on 2026-12-22 against the provider's own pages; the others still carry their original source.
 
 | Fact | Value | Source |
 |---|---|---|
 | Product / API version | Content Moderation (Green), `2022-03-02` (SDK package `green-20220302`) | search snippets of the official SDK pages |
 | Text action | `TextModerationPlus` (Text Moderation 2.0 PLUS / "enhanced plus") | search snippets |
 | Text limit per call | 2000 characters (the English TextModerationPlus reference). An older multilingual service page says 600, so the limit depends on the edition. | search snippets |
-| Text result | `Data.RiskLevel` ∈ `high`, `medium`, `low`, `none` (`none` = no risk) | search snippets |
+| Text result | `Data.RiskLevel` ∈ `high`, `medium`, `low`, `none`. Handling: `high` act at once, `medium` manual review, `low` act only when high recall is needed, otherwise treat as no risk | **docs**, [Text moderation enhanced plus](https://help.aliyun.com/en/document_detail/2684669.html) (the page of the LLM services) |
 | Image action | `ImageModeration` (Image Moderation 2.0 synchronous API) | search snippets |
 | Image result | `Data.RiskLevel` ∈ `high`, `medium`, `low`, `none`, the highest label wins. `Data.Result[]` has `Label`, `Confidence`, `Description`, `RiskLevel`. Automate on `Label`/`RiskLevel`, never on `Description`. | search snippets |
-| Endpoints | `green-cip.<region>.aliyuncs.com`. Shanghai, Beijing, Hangzhou, Shenzhen and others exist, with public and VPC variants. The exact Shanghai host `green-cip.cn-shanghai.aliyuncs.com` is **from memory**; the pattern is confirmed only by a Frankfurt snippet (`green-cip.eu-central-1.aliyuncs.com`). | partly snippets, partly memory |
-| Rate | default 100 QPS for the LLM-oriented PLUS service; only HTTP 200 responses are billed | search snippets (not confirmed for `comment_detection_pro`) |
-| Text service code | `comment_detection_pro` | **from memory**, configurable |
-| Image service code | `baselineCheck` | **from memory** (seen in SDK example snippets), configurable |
-| Request parameters | `Service`, `ServiceParameters` (JSON string). Text: `content`, `dataId`. Image: `imageUrl`, `dataId`. | **from memory** (`dataId` echo confirmed by an image snippet) |
-| Success code | body `Code` = `200` | **from memory** |
+| Endpoints | `green-cip.<region>.aliyuncs.com`. Shanghai, Beijing, Hangzhou, Shenzhen and others exist, with public and VPC variants. Shanghai is `green-cip.cn-shanghai.aliyuncs.com`, or `green-cip-vpc.cn-shanghai.aliyuncs.com` from inside the same VPC. | **docs**, [Text moderation enhanced plus](https://help.aliyun.com/en/document_detail/2684669.html) |
+| Rate | 50 requests per second per user on the LLM services page; only HTTP 200 responses are billed | **docs**, [Text moderation enhanced plus](https://help.aliyun.com/en/document_detail/2684669.html) (not confirmed for `comment_detection_pro`) |
+| Text service code | `comment_detection_pro`; `chat_detection_pro` and `nickname_detection_pro` exist too | **docs**, [TextModerationPlus](https://www.alibabacloud.com/help/en/content-moderation/latest/api-green-2022-03-02-textmoderationplus), configurable |
+| Image service code | `baselineCheck` | **docs**, [image moderation](https://help.aliyun.com/en/document_detail/2862201.html), configurable |
+| Request parameters | `Service`, `ServiceParameters` (JSON string). Text: `content`, `dataId`. Image: `imageUrl`, `dataId`. | `Service`, `ServiceParameters` and `content`: **docs**, [TextModerationPlus](https://www.alibabacloud.com/help/en/content-moderation/latest/api-green-2022-03-02-textmoderationplus). The image fields: **from memory** |
+| Success code | body `Code` = `200` | **docs**, [TextModerationPlus](https://www.alibabacloud.com/help/en/content-moderation/latest/api-green-2022-03-02-textmoderationplus) |
 | Signing | the SDK's ACS3-HMAC-SHA256 signature; action and version travel in `x-acs-action` / `x-acs-version` headers | **observed** in this repo's tests against the local fake |
 
-Before switching on, check the facts marked "from memory" in the Alibaba Cloud console or OpenAPI Explorer. That covers the endpoint host, the service codes, and whether `low` should pass or go to review. All of them are settings, except the `RiskLevel` mapping.
+Before switching on, check two things in the Alibaba Cloud console or OpenAPI Explorer: the image request fields, and that `comment_detection_pro` accepts 2000 characters in one call.
 
 ## Client
 

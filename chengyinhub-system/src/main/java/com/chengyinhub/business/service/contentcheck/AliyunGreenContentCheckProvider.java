@@ -60,7 +60,10 @@ public class AliyunGreenContentCheckProvider implements ContentCheckProvider
         return verdict(call(IMAGE_ACTION, parameters, settings));
     }
 
-    /** Code=200 且 Data.RiskLevel ∈ {none, low, medium, high} 才算有结论;其余一律 Unavailable。 */
+    /**
+     * Code=200 且 Data.RiskLevel ∈ {none, low, medium, high} 才算有结论;其余一律 Unavailable。
+     * 处置口径按阿里云文档:high 直接处置,medium 人工复核,low 只在需要高召回时才处理、平时与 none 同等对待。
+     */
     static Verdict verdict(JSONObject body) throws Unavailable
     {
         if (body == null || body.getIntValue("Code", -1) != 200)
@@ -69,7 +72,7 @@ public class AliyunGreenContentCheckProvider implements ContentCheckProvider
         }
         JSONObject data = body.getJSONObject("Data");
         String level = data == null ? null : data.getString("RiskLevel");
-        if ("none".equals(level))
+        if ("none".equals(level) || "low".equals(level))
         {
             return Verdict.PASS;
         }
@@ -77,7 +80,7 @@ public class AliyunGreenContentCheckProvider implements ContentCheckProvider
         {
             return Verdict.VIOLATION;
         }
-        if ("medium".equals(level) || "low".equals(level))
+        if ("medium".equals(level))
         {
             return Verdict.REVIEW;
         }
