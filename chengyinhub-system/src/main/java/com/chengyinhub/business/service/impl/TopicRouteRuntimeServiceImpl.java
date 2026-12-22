@@ -186,6 +186,18 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
     @Autowired(required = false)
     private com.chengyinhub.system.service.ISysConfigService sysConfigService;
 
+    /** r17 R3A:代价总开关;没有这一行 = 开,读失败按关(宁可少收)。 */
+    @Override
+    public boolean answerCostSwitchOn() {
+        if (sysConfigService == null) return true;
+        try {
+            return com.chengyinhub.business.service.support.RunScoringVersion.switchOn(
+                    sysConfigService.selectConfigByKey(com.chengyinhub.business.service.support.RunScoringVersion.CONFIG_KEY));
+        } catch (RuntimeException unreadable) {
+            return false;
+        }
+    }
+
     private boolean branchChoiceLintOn() {
         if (sysConfigService == null) return false;
         try {
@@ -1488,6 +1500,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
      */
     private String stampFirstRunHelpIdentity(String frozenSnapshot) {
         ObjectNode root = (ObjectNode) validator.readTree(frozenSnapshot);
+        com.chengyinhub.business.service.support.RunScoringVersion.stamp(root, answerCostSwitchOn());
         com.chengyinhub.business.service.support.FirstRunHelpIdentity.stamp(root,
                 com.chengyinhub.business.service.support.FirstRunHelpIdentity.newIdentity());
         return write(root);
@@ -1531,6 +1544,12 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             liveNodes = inPlayOrder(liveNodes, nodes(scope.topic.getId()));
         }
         Set<Long> completed = completed(scope);
+        if (!completed.isEmpty()) {
+            // 建局前已经走过站 = 这一局早就开始了,只是现在才补建状态:按老规则走完,不中途加代价。
+            ObjectNode started = (ObjectNode) validator.readTree(frozenSnapshot);
+            com.chengyinhub.business.service.support.RunScoringVersion.stamp(started, false);
+            frozenSnapshot = write(started);
+        }
         TopicRouteEngine.State initial = new TopicRouteEngine.State();
         Long current = null;
         for (CmsTopicNode node : liveNodes) {
@@ -3394,12 +3413,15 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
     }
 
     private boolean genericConfig(JsonNode config) {
-        if(config==null)return false;
-        JsonNode game=config.path("gameplayRuntime");
-        return "PLAYER".equals(game.path("runtimeScope").asText("PLAYER")) && game.path("quests").size()>0;
+        return com.chengyinhub.business.service.support.RunScoringVersion.playerTaskRun(config);
     }
     private boolean genericPlayer(TopicRouteSession session) { return session!=null && genericConfig(themeConfig(session)); }
     @Override public boolean genericPlayer(Long memberId,Long topicId,Long activityId) { return genericPlayer(currentSession(memberId,topicId,activityId)); }
+    @Override public boolean scoringVersioned(Long memberId,Long topicId,Long activityId) {
+        JsonNode shared=sharedSnapshot(memberId,topicId,activityId,null);
+        return shared!=null ? com.chengyinhub.business.service.support.RunScoringVersion.versioned(shared)
+                : com.chengyinhub.business.service.support.RunScoringVersion.versioned(currentSession(memberId,topicId,activityId));
+    }
     private void initializeTheme(TopicRouteSession session,TopicRouteEngine.State state) {
         themeEngine.initialize(themeConfig(session),state);
         if (genericPlayer(session)) {
@@ -4162,6 +4184,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         // BE-06:重玩同样是新局,绑定当前发布修订;老主题无修订行时不加键。
         com.chengyinhub.business.service.support.TopicContentRevisionHeader.bind(
                 root, topicMapper.selectLatestContentRevisionHeader(scope.topic.getId()));
+        com.chengyinhub.business.service.support.RunScoringVersion.stamp(root, answerCostSwitchOn());
         ObjectNode frozen=(ObjectNode)root.get("themeConfig");
         TopicRouteEngine.State initial=branch ? engine.initial(write(root)) : new TopicRouteEngine.State();initial.setStatus("ACTIVE");
         if(!branch){initial.setCurrentNodeId(liveNodes.get(0).getId());initial.setRecommendedNodeId(liveNodes.get(0).getId());}

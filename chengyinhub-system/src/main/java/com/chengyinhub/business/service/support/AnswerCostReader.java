@@ -31,14 +31,41 @@ public class AnswerCostReader {
     }
 
     private final PlayAttemptLogMapper attemptLogMapper;
+    /** r17 R3A 总开关来源;手工 new 的单测不注入 = 没有这一行 = 开。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.system.service.ISysConfigService sysConfigService;
 
     public AnswerCostReader(PlayAttemptLogMapper attemptLogMapper) {
         this.attemptLogMapper = attemptLogMapper;
     }
 
-    /** 本站答错事实;读失败按「没有错」处理并记日志 —— 宁可少扣也不误扣、不误锁。 */
+    /**
+     * 本局的基础作答收不收代价 —— 判题、节点列表、看答案门槛、提示回执、完成明细**都只问这一处**:
+     * 局上盖了计分版本号、不是个人任务局、总开关没关。没有个人局(老路径 / 共享局)= 不收。
+     */
+    public boolean charges(com.chengyinhub.business.domain.TopicRouteSession session) {
+        return RunScoringVersion.chargesBasicAnswers(session) && switchOn();
+    }
+
+    /** 「看答案 / 答案级提示」的先试一次门槛:带版本号的冻结快照且总开关没关。 */
+    public boolean gatesAnswer(com.fasterxml.jackson.databind.JsonNode frozenRoot) {
+        return RunScoringVersion.versioned(frozenRoot) && switchOn();
+    }
+
+    /** 总开关;读失败按关(宁可少扣也不误扣、不误锁)。 */
+    private boolean switchOn() {
+        if (sysConfigService == null) return true;
+        try {
+            return RunScoringVersion.switchOn(sysConfigService.selectConfigByKey(RunScoringVersion.CONFIG_KEY));
+        } catch (RuntimeException unreadable) {
+            log.warn("代价总开关读取失败,本次按关处理", unreadable);
+            return false;
+        }
+    }
+
+    /** 本站答错事实({@code since} = 本局开局时间;不知道开局时间就一条都不数,绝不数历史上的答错);读失败按「没有错」处理并记日志 —— 宁可少扣也不误扣、不误锁。 */
     public WrongStats stats(Long memberId, Long topicId, Long nodeId, Long activityId, Date since) {
-        if (memberId == null || topicId == null || nodeId == null) return WrongStats.NONE;
+        if (memberId == null || topicId == null || nodeId == null || since == null) return WrongStats.NONE;
         try {
             return of(attemptLogMapper.selectAnswerWrongStats(memberId, topicId, nodeId, activityId, since));
         } catch (RuntimeException e) {
@@ -47,10 +74,10 @@ public class AnswerCostReader {
         }
     }
 
-    /** 整个主题按节点的答错事实(节点列表用)。读失败返回空表。 */
+    /** 整个主题按节点的答错事实(节点列表用),{@code since} 口径同上。读失败返回空表。 */
     public Map<Long, WrongStats> statsByNode(Long memberId, Long topicId, Long activityId, Date since) {
         Map<Long, WrongStats> out = new HashMap<>();
-        if (memberId == null || topicId == null) return out;
+        if (memberId == null || topicId == null || since == null) return out;
         try {
             List<Map<String, Object>> rows = attemptLogMapper.selectAnswerWrongStatsByTopic(memberId, topicId, activityId, since);
             if (rows == null) return out;

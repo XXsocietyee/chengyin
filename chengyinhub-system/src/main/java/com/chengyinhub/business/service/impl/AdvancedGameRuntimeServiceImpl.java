@@ -356,6 +356,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         requireWithinTimeWindow(config.get("timeWindow"));
         Date now = clock.now();
         ObjectNode state = initialState(config, team, teamMembers);
+        if (retrySource != null) AdvancedActionJudgement.carryAccusationHint(config, state);
         adoptExistingNote(config, state, nodeId, memberId);
         // Server-created state only: author config cannot supply an original content identity.
         if (input.content != null) state.set("originalNodeContent", input.content.deepCopy());
@@ -377,7 +378,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         session.setTemplateId(input.templateId);
         session.setOwnerType(ownerType);
         session.setOwnerId(ownerId);
-        session.setConfigSnapshotJson(input.configJson);
+        session.setConfigSnapshotJson(retrySource != null ? input.configJson
+                : scoringSnapshot(input.configJson, config, shared, memberId, topicId, input.activityId));
         session.setStateJson(writeJson(state));
         session.setStatus(GameRuntimeSession.STATUS_RUNNING);
         session.setScore(0);
@@ -395,6 +397,22 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             return toView(expireIfNeeded(raced,memberId), memberId);
         }
         return toView(session, memberId);
+    }
+
+    /**
+     * r17 R3A:站内玩法局从所属的路线局 / 共享局抄计分版本号(指认限次、提示价格按它走),自己不判断新旧。
+     * 上线前已开的路线局、没有路线局的单独玩法都没有版本号 = 老规则;总开关关着时新开的玩法也不抄。
+     * 重试沿用原快照。配置里若混进同名键一律去掉。
+     */
+    private String scoringSnapshot(String configJson, JsonNode config, JsonNode shared,
+            Long memberId, Long topicId, Long activityId) {
+        boolean on = topicRouteRuntimeService != null && topicRouteRuntimeService.answerCostSwitchOn()
+                && (shared != null ? com.chengyinhub.business.service.support.RunScoringVersion.versioned(shared)
+                        : topicRouteRuntimeService.scoringVersioned(memberId, topicId, activityId));
+        if (!on && !config.has(com.chengyinhub.business.service.support.RunScoringVersion.FIELD)) return configJson;
+        ObjectNode stamped = (ObjectNode) config.deepCopy();
+        com.chengyinhub.business.service.support.RunScoringVersion.stamp(stamped, on);
+        return writeJson(stamped);
     }
 
     private Map<String, Object> restart(GameRuntimeSession session,
@@ -415,6 +433,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             else if(topicRouteRuntimeService.genericPlayer(memberId,session.getTopicId(),session.getActivityId()) || TopicRoutePublicationCompiler.outcomeNeedsGenericRun(config))topicRouteRuntimeService.assertGameplayOutcomeStart(memberId,session.getTopicId(),session.getActivityId(),session.getNodeId(),session.getPlayInstanceId());
         }
         ObjectNode restarted = initialState(config, team, teamMembers);
+        AdvancedActionJudgement.carryAccusationHint(config, restarted);
         adoptExistingNote(config, restarted, session.getNodeId(), memberId);
         if (config.has("outcomeRules")) restarted.put("attemptOrdinal", readJson(session.getStateJson(), "Invalid attempt state").path("attemptOrdinal").asLong(1) + 1);
         for(String origin:Arrays.asList("originalRouteSessionId","originalGameSessionId","originalNodeContent"))if(objectState(session.getStateJson()).has(origin))restarted.set(origin,objectState(session.getStateJson()).get(origin).deepCopy());

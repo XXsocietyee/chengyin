@@ -66,6 +66,36 @@ public final class AccusationTemplateSupport {
     private AccusationTemplateSupport() {
     }
 
+    /** 这一问是不是指认题(accusation 段 + 单选 PICK):限次规则只看这一条。 */
+    private static boolean accusationQuestion(JsonNode config, JsonNode qa) {
+        return qa != null && "PICK".equals(qa.path("mode").asText("")) && !qa.path("multi").asBoolean(false)
+                && isEnabled(config);
+    }
+
+    /**
+     * 问答的有效机会数(0 = 不限次)。判题(普通 / 多槽指认)、会话视图、公开投影与结案结论**都只用这一处**。
+     *
+     * <p>带计分版本号的快照里,指认题固定 1–2 次:作者写 1 用 1,没写 / 写 0 / 超过 2 按 2;
+     * 老快照与其余问答一律是作者原值 —— 已经开着的局不会中途变成限次。
+     *
+     * @param config 本局冻结的玩法配置根(版本号写在根层,见 {@link RunScoringVersion})
+     */
+    public static int allowedTries(JsonNode config, JsonNode qa) {
+        int configured = qa == null ? 0 : qa.path("maxTries").asInt(0);
+        return RunScoringVersion.versioned(config) && accusationQuestion(config, qa)
+                ? com.chengyinhub.business.util.PuzzleScorePolicy.accusationMaxTries(configured) : configured;
+    }
+
+    /**
+     * 发布闸「问答须可免费重答」与上面同一口径:普通问答必须是 0;指认题在新局里本来就限次,
+     * 可以写 0(= 2 次)、1 或 2,写更多判题也不会给,所以不放行。
+     */
+    public static boolean publishableTries(JsonNode config, JsonNode qa) {
+        int configured = qa == null ? 0 : qa.path("maxTries").asInt(0);
+        return configured <= 0 || accusationQuestion(config, qa)
+                && configured <= com.chengyinhub.business.util.PuzzleScorePolicy.ACCUSATION_MAX_TRIES;
+    }
+
     /** 没配该段 / 显式关闭 = 普通结局。 */
     public static boolean isEnabled(JsonNode config) {
         return block(config) != null;

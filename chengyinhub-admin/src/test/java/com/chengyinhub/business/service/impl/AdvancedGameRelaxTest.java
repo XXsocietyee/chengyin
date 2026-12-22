@@ -121,6 +121,16 @@ class AdvancedGameRelaxTest {
         assertEquals(0, snapshot.path("sort").path("maxAttempts").asInt(), "=0 改成不限");
     }
 
+    /** r17 R3A:站内玩法局抄路线局的计分版本号;路线局没有(上线前开的)就没有,作者配置也带不进来。 */
+    @Test
+    void scoringVersionIsCopiedFromTheRouteRunNeverFromTheConfig() throws Exception {
+        assertEquals(0, startAndReadSnapshot().path("answerScoringVersion").asInt(), "路线局没有版本号");
+        when(topicRouteRuntimeService.scoringVersioned(MEMBER_ID, TOPIC_ID, ACTIVITY_ID)).thenReturn(true);
+        assertEquals(0, startAndReadSnapshot().path("answerScoringVersion").asInt(), "总开关关着");
+        when(topicRouteRuntimeService.answerCostSwitchOn()).thenReturn(true);
+        assertEquals(1, startAndReadSnapshot().path("answerScoringVersion").asInt());
+    }
+
     /** 配对:条件不成立时一个字都不动 —— 防止上一条是「反正都放宽」蒙过去的。 */
     @Test
     void fullHpKeepsTheConfigUntouched() throws Exception {

@@ -86,7 +86,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
            </choose>
            and attempt_type = 1
            and result = 0
-           <if test="since != null">and created_at &gt;= #{since}</if>
+           and created_at &gt;= #{since}
     </select>
 
     <select id="selectAnswerWrongStatsByTopic" resultType="map">
@@ -100,7 +100,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
            </choose>
            and attempt_type = 1
            and result = 0
-           <if test="since != null">and created_at &gt;= #{since}</if>
+           and created_at &gt;= #{since}
          group by node_id
     </select>
 

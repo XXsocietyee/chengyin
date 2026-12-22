@@ -81,18 +81,32 @@ public final class PlayHelpLadderV2 {
     /**
      * 本层首次解锁是否享受「到站送一次」:是本站第一层提示、尚未解锁过。已解锁的重看沿用原事实,
      * 不改代价(否则同一层前后代价不同会撞上既有代价指纹)。
+     *
+     * <p>r17 R3A:只送线索({@link #giftable});第一层就是答案或部分答案的阶梯没有免费层,后面的层也不顺延。
      */
     public static boolean arrivalFree(JsonNode ladder, int level, Set<Integer> unlocked) {
-        return level > 0 && level == firstHintLevel(ladder) && (unlocked == null || !unlocked.contains(level));
+        if (level <= 0 || level != firstHintLevel(ladder) || unlocked != null && unlocked.contains(level)) return false;
+        for (JsonNode entry : ladder) if (entry.path("level").asInt(0) == level) return giftable(entry);
+        return false;
+    }
+
+    /** 能不能白送:类型必须是文字 / 图片 / 位置线索,且作者没把它标成部分答案或答案级。 */
+    private static boolean giftable(JsonNode entry) {
+        String type = entry.path("type").asText("").trim().toUpperCase(Locale.ROOT);
+        if (!PlayHelpUsagePolicy.TYPE_TEXT.equals(type) && !PlayHelpUsagePolicy.TYPE_IMAGE.equals(type)
+                && !PlayHelpUsagePolicy.TYPE_LOCATION.equals(type)) return false;
+        String kind = kindOf(entry, 0);
+        return !KIND_PARTIAL.equals(kind) && !KIND_ANSWER.equals(kind);
     }
 
     /**
      * 给服务端层视图补上 kind / topic / 到站免费 / ANSWER 门槛。不改 usable / reason 判定。
      *
-     * @param answerGate ANSWER 级门槛;{@code null} = 不加门槛
+     * @param answerGate   ANSWER 级门槛;{@code null} = 不加门槛
+     * @param arrivalOffer 本局有没有「到站送一次」(只有带计分版本号的局有,见 {@link RunScoringVersion})
      */
     public static List<PlayHelpUsagePolicy.LevelView> annotate(List<PlayHelpUsagePolicy.LevelView> views,
-            JsonNode ladder, Set<Integer> unlocked, AnswerGate answerGate) {
+            JsonNode ladder, Set<Integer> unlocked, AnswerGate answerGate, boolean arrivalOffer) {
         if (views == null || views.isEmpty()) return views;
         Map<Integer, JsonNode> entries = new LinkedHashMap<>();
         Map<Integer, Integer> textPositions = new LinkedHashMap<>();
@@ -116,7 +130,7 @@ public final class PlayHelpLadderV2 {
             boolean free = v.free();
             int cost = v.costPoints();
             String freeReason = v.freeReason();
-            if (v.usable() && !v.unlocked() && arrivalFree(ladder, v.level(), unlocked)) {
+            if (arrivalOffer && v.usable() && !v.unlocked() && arrivalFree(ladder, v.level(), unlocked)) {
                 free = true;
                 cost = 0;
                 freeReason = FREE_REASON_ARRIVAL;

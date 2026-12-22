@@ -169,11 +169,15 @@ public final class ReactiveLineEngine {
 
     /**
      * 写回:规则效果(只允许 counter./relation. 的 SET/INC 与 tag.* 的 ADD_TAG,保存闸已限定)+ memory.*。
+     * r17 R3A:效果只对服务端判定的触发点生效;客户端能反复问的触发点只记 memory.*,不改分支 / 结局会读的数值
+     * (老主题快照里已经写了的也不执行)。
      * 改的是调用方传入的真实本局 state;调用方负责与回执同一次 CAS 提交。
      */
     public void commit(TopicRouteEngine.State state, Selection selection, long nowEpochSec) {
         if (state == null || selection == null) return;
-        conditions.applyEffects(selection.getEffects(), state);
+        if (ReactiveVocabulary.EFFECT_CONCEPTS.contains(selection.getConcept())) {
+            conditions.applyEffects(selection.getEffects(), state);
+        }
         Map<String, Number> vars = state.getVariables();
         String id = selection.getRuleId();
         Number said = vars.get(ReactiveVocabulary.MEMORY_SAID + id);

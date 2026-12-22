@@ -130,9 +130,9 @@ public class PlayHelpApplication {
         long now = System.currentTimeMillis();
         Facts facts = facts(resolved);
         com.chengyinhub.business.service.support.PlayHelpLadderV2.AnswerGate gate =
-                com.chengyinhub.business.service.support.PlayHelpLadderV2.AnswerGate.of(facts.attempts, facts.arrivedAt, now);
+                answerGate(resolved, facts, now);
         layers = com.chengyinhub.business.service.support.PlayHelpLadderV2.annotate(layers, resolved.ladder,
-                unlocked, gate);
+                unlocked, gate, com.chengyinhub.business.service.support.RunScoringVersion.versioned(resolved.runRoot));
         return new PlayHelpViewVO(resolved.runId, resolved.nodeId, true, List.copyOf(layers), remaining, challenge,
                 ladderVersion(resolved), gate.view(),
                 com.chengyinhub.business.service.support.PlayHelpLadderV2.hintReady(
@@ -176,6 +176,15 @@ public class PlayHelpApplication {
             }
         }
         return new Facts(wrong, arrived == null ? null : arrived.getTime());
+    }
+
+    /** ANSWER 级门槛与旧链「看答案」同一口径:只对收代价的局设;老局照旧随时可看(门槛面恒为已解锁)。 */
+    private com.chengyinhub.business.service.support.PlayHelpLadderV2.AnswerGate answerGate(
+            Resolved resolved, Facts facts, long now) {
+        if (answerCostReader == null || !answerCostReader.gatesAnswer(resolved.runRoot)) {
+            return new com.chengyinhub.business.service.support.PlayHelpLadderV2.AnswerGate(true, 0, Math.max(0, facts.attempts));
+        }
+        return com.chengyinhub.business.service.support.PlayHelpLadderV2.AnswerGate.of(facts.attempts, facts.arrivedAt, now);
     }
 
     private static Integer ladderVersion(Resolved resolved) {
@@ -260,8 +269,7 @@ public class PlayHelpApplication {
         if (answerLevel && !unlockedNow.contains(level)) {
             Facts facts = facts(resolved);
             com.chengyinhub.business.service.support.PlayHelpLadderV2.AnswerGate gate =
-                    com.chengyinhub.business.service.support.PlayHelpLadderV2.AnswerGate.of(
-                            facts.attempts, facts.arrivedAt, System.currentTimeMillis());
+                    answerGate(resolved, facts, System.currentTimeMillis());
             if (!gate.unlocked()) {
                 throw new HelpRefusal(ANSWER_LOCKED, gate.unlockInSec() == null
                         ? "先试一次，再看答案" : "先试一次，或 " + gate.unlockInSec() + " 秒后再看答案");
@@ -274,7 +282,10 @@ public class PlayHelpApplication {
         // 走 G7 的整局额度入口:它先认领请求、再按剩余额度决定免费还是收费、最后把首次免费记进额度池。
         // 同一 requestId 重发只回放,不再消耗额度;本局没有整局 N 时它原样转给 G5(旧逐层口径)。
         // r17 #10 每到一站送一次:本站第一层提示首次解锁不收费、不占整局免费次数(标价 0 不消耗额度)。
-        int chargePoints = firstLevel && com.chengyinhub.business.service.support.PlayHelpLadderV2.arrivalFree(
+        // r17 R3A:只送带计分版本号的局(老局的价格一分不变),且只送线索层,答案 / 首字层永远按作者标价。
+        int chargePoints = firstLevel
+                && com.chengyinhub.business.service.support.RunScoringVersion.versioned(resolved.runRoot)
+                && com.chengyinhub.business.service.support.PlayHelpLadderV2.arrivalFree(
                 resolved.ladder, level, unlockedNow) ? 0 : spec.costPoints();
         PlayHelpRunQuotaApplication.QuotaOutcome outcome = playHelpRunQuotaApplication.use(
                 resolved.memberId, resolved.scope, level, resolved.freeUsesPerRun,
@@ -407,7 +418,7 @@ public class PlayHelpApplication {
         boolean revealed = isAnswerRevealed(resolved);
         // r17 #9:路线局带本局本站答错次数(纯高级玩法局没有解谜分,不扣)。
         int wrong = resolved.advancedSession == null && baseScore != null && answerCostReader != null
-                && !skipped && !revealed ? facts(resolved).attempts : 0;
+                && !skipped && !revealed && answerCostReader.charges(resolved.session) ? facts(resolved).attempts : 0;
         if (wrong == 0) {
             return playHelpReceiptReadModel.receipt(resolved.memberId, resolved.scope, resolved.ladder,
                     baseScore, skipped, revealed);
@@ -749,7 +760,8 @@ public class PlayHelpApplication {
                 PlayHelpUsagePolicy.levels(ladder),
                 runFreeUses(session.getConfigSnapshotJson(), node, nodeConfig, frozenAnswer),
                 session, topicNode, frozenHintChallenge(frozenAnswer, nodeConfig))
-                .withLadderRoot(ladderRoot(frozenAnswer, nodeConfig));
+                .withLadderRoot(ladderRoot(frozenAnswer, nodeConfig))
+                .withRunRoot(parseSnapshot(session.getConfigSnapshotJson()));
     }
 
     /**
@@ -959,9 +971,17 @@ public class PlayHelpApplication {
         private GameRuntimeSession advancedSession;
         /** r17 #10:阶梯所在的冻结配置容器(读 hintLadderVersion / hintReadyAfter)。 */
         private JsonNode ladderRoot;
+        /** r17 R3A:本局冻结快照的根(读计分版本号);没有快照 = null = 老规则。 */
+        private JsonNode runRoot;
+
+        private Resolved withRunRoot(JsonNode root) {
+            this.runRoot = root;
+            return this;
+        }
 
         private Resolved withAdvancedSession(GameRuntimeSession session) {
             this.advancedSession = session;
+            this.runRoot = frozenAnswer;
             this.ladderRoot = frozenAnswer;
             return this;
         }

@@ -81,6 +81,56 @@ class DeductionFinaleR17Test {
         assertEquals(AccusationOutcomePolicy.VERDICT_FAILED, verdict.verdict(), "选对人但理由不成立不算结案");
     }
 
+    private ObjectNode accuseWith(int maxTries, boolean versioned) throws Exception {
+        ObjectNode config = (ObjectNode) read(ACCUSE);
+        ((ObjectNode) config.path("qa")).put("maxTries", maxTries);
+        if (versioned) config.put("answerScoringVersion", 1);
+        return config;
+    }
+
+    private ObjectNode accuse(JsonNode config, ObjectNode state) {
+        return judge().evaluate(Action.SUBMIT_ACCUSATION, new Input(config, state,
+                Map.of("suspectId", "o2", "slots", Map.of("how", "h1", "why", "w1")), 0, 7L)).state();
+    }
+
+    /** r17 R3A:多槽指认与单选指认同一个机会数 —— 新局里 maxTries=0 也是 2 次,不能逐槽穷举。 */
+    @Test void slottedAccusationOnAVersionedRunStopsAfterTwoTries() throws Exception {
+        for (int written : new int[] {0, 3}) {
+            JsonNode config = accuseWith(written, true);
+            ObjectNode first = accuse(config, json.createObjectNode());
+            assertFalse(first.path("qa").path("finished").asBoolean());
+            assertEquals(2, first.path("qa").path(CloseHintSupport.STATE_FIELD).asInt(), "还剩一次:给接近提示");
+            ObjectNode second = accuse(config, first);
+            assertTrue(second.path("qa").path("finished").asBoolean(), "maxTries=" + written);
+            assertFalse(second.path("qa").path("passed").asBoolean());
+            assertFalse(second.path("qa").has(CloseHintSupport.STATE_FIELD), "已收场:不再给提示");
+            assertThrows(IllegalStateException.class, () -> accuse(config, second));
+            assertEquals("FAIL", judge().serverGameplayDecision("SUBMIT_ACCUSATION", config, second).path("outcome").asText());
+        }
+    }
+
+    @Test void unlimitedOldSnapshotKeepsUnlimitedTriesButNeverGivesTheCloseHint() throws Exception {
+        ObjectNode state = json.createObjectNode();
+        for (int i = 1; i <= 20; i++) {
+            state = accuse(accuseWith(0, false), state);
+            assertEquals(i, state.path("qa").path("attempts").asInt());
+            assertFalse(state.path("qa").path("finished").asBoolean());
+            assertFalse(state.path("qa").has(CloseHintSupport.STATE_FIELD), "不限次 + 接近提示 = 逐槽试答案");
+        }
+    }
+
+    /** 失败后重试会清零次数;接近提示一局总共只给一轮,重试不再给。 */
+    @Test void retryingDoesNotBringTheCloseHintBack() throws Exception {
+        JsonNode config = accuseWith(0, true);
+        for (int retry = 0; retry < 10; retry++) {
+            ObjectNode restarted = json.createObjectNode();
+            AdvancedActionJudgement.carryAccusationHint(config, restarted);
+            ObjectNode first = accuse(config, restarted);
+            assertFalse(first.path("qa").has(CloseHintSupport.STATE_FIELD));
+            assertTrue(accuse(config, first).path("qa").path("finished").asBoolean());
+        }
+    }
+
     @Test void allSlotsRightClosesTheCase() throws Exception {
         JsonNode config = read(ACCUSE);
         Plan plan = judge().evaluate(Action.SUBMIT_ACCUSATION, new Input(config, json.createObjectNode(),

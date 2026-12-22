@@ -73,6 +73,10 @@ test('真实 endpoint 的主玩法/工具策略双向限制，旧独立玩法仍
   assert.match(support.validate(matrix, tpl({ estimate: { enabled: true }, ...cost })), /无法确认是否完成/);
   assert.equal(support.validate(matrix, tpl(qa, 1), shared), '');
   assert.match(support.validate(matrix, tpl({ ...qa, qa: { ...qa.qa, maxTries: 3 }, ...cost }, 1)), /maxTries/);
+  // r17 R3A:指认题可写 1 / 2 次(与服务端发布闸、判题同一口径),3 次仍拒
+  const pick = n => tpl({ qa: { enabled: true, mode: 'PICK', maxTries: n, options: [{ id: 'a' }, { id: 'b' }] }, accusation: { enabled: true }, ...cost }, 1);
+  assert.doesNotMatch(support.validate(matrix, pick(2)), /maxTries/);
+  assert.match(support.validate(matrix, pick(3)), /maxTries/);
   assert.match(support.validate(matrix, tpl({ sort: { enabled: true, maxAttempts: 1 }, ...cost })), /maxAttempts/);
   assert.match(support.validate(matrix, tpl({ scan: { enabled: true }, ...cost }, 1)), /扫码玩法的参与方式要选「扫码」/);
   assert.equal(support.validate(matrix, tpl({ ...qa, branch: { enabled: true }, random: { enabled: true }, ...cost }, 1)), '');

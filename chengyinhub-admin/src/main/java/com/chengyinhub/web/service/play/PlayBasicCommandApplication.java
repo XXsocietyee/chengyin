@@ -415,7 +415,9 @@ public class PlayBasicCommandApplication {
         String ans = answer == null ? "" : answer.trim();
         // r17 #9 代价与计分(D1 = C):冷却与机会由服务端按已落库的答错事实裁决,客户端只显示这里给的数。
         // 只在城市定向(有解谜分)的文字 / 选项题生效;其他玩法模式行为不变。
-        boolean costed = answerCostReader != null && playMode == PlayMode.LINEAR_ORIENTEERING && (vm == 1 || vm == 3);
+        // r17 R3A:只对开局时盖了计分版本号的局收(上线前开的局、没有个人局的老路径免费重答到底);sys_config 可关。
+        boolean costed = answerCostReader != null && playMode == PlayMode.LINEAR_ORIENTEERING && (vm == 1 || vm == 3)
+                && answerCostReader.charges(originalRun.session());
         com.chengyinhub.business.service.support.AnswerCostReader.WrongStats wrongStats = costed
                 ? answerCostReader.stats(memberId, ctx.topicId, node.getId(), actId, runSince(originalRun))
                 : com.chengyinhub.business.service.support.AnswerCostReader.WrongStats.NONE;
@@ -493,12 +495,17 @@ public class PlayBasicCommandApplication {
         }
         playNodeCompletionApplication.logAttempt(memberId, node, actId, 1, 1, null); // M9 答对
         Map<String, Object> data;
+        int wrongDeduction = 0;
         if (playMode == PlayMode.LINEAR_ORIENTEERING) {
             int puzzleScore;
             try {
                 puzzleScore = puzzlePlayService.solvedScore(memberId, ctx.topicId, node.getId(), actId);
                 // r17 #9:只有第一次就答对才满分,每答错一次 −15,底分 40。
-                if (costed) puzzleScore = PuzzleScorePolicy.applyWrongCost(puzzleScore, wrongStats.wrongCount());
+                if (costed) {
+                    int before = puzzleScore;
+                    puzzleScore = PuzzleScorePolicy.applyWrongCost(before, wrongStats.wrongCount());
+                    wrongDeduction = before - puzzleScore;   // 实际扣的分(含底分保护),不是「次数 × 15」
+                }
             } catch (IllegalStateException e) {
                 return PlayCommandErrorContract.retryableUncertain(e.getMessage(), PlayCommandErrorContract.PUZZLE_STATE_UNAVAILABLE);
             }
@@ -511,7 +518,7 @@ public class PlayBasicCommandApplication {
         }
         if (costed && wrongStats.wrongCount() > 0 && data != null) {
             data.put("wrongCount", wrongStats.wrongCount());
-            data.put("wrongDeduction", wrongStats.wrongCount() * PuzzleScorePolicy.WRONG_PENALTY);
+            data.put("wrongDeduction", wrongDeduction);
         }
         if (ctx.nightWarning) data.put("nightWarning", true); // M2 自玩夜间提示(不阻断)
         // P-11:答对之后才把作者的揭示随回执给出,题卡停一拍写「对了」+ 揭示
@@ -520,7 +527,7 @@ public class PlayBasicCommandApplication {
         return AjaxResult.success(firstTime ? "答对了！" : "该节点已完成", data);
     }
 
-    /** r17 #9:答错只数本局开局之后的;无个人局(老路径)时不限时间,与旧提示等级同口径。 */
+    /** r17 #9:答错只数本局开局之后的;不知道开局时间 = null = 一条都不数(见 AnswerCostReader.stats)。 */
     private static java.util.Date runSince(PlayOriginalRun originalRun) {
         return originalRun == null || originalRun.session() == null ? null : originalRun.session().getCreateTime();
     }

@@ -158,6 +158,69 @@ class AccusationRuntimeReceiptTest {
         verify(route).recordPassed(eq(MEMBER), eq(TOPIC), eq(ACTIVITY), eq(NODE), anyString(), eq(false));
     }
 
+    /** r17 R3A:同一道 maxTries=0 的指认 —— 老快照不限次,新快照 2 次;判题、会话视图、结案结论同一个数。 */
+    @Test
+    void maxTriesZeroIsUnlimitedOnOldSnapshotsAndTwoOnVersionedOnes() throws Exception {
+        ObjectNode old = config(false);
+        ((ObjectNode) old.path("qa")).put("maxTries", 0);
+        stored.setConfigSnapshotJson(old.toString());
+        for (int i = 0; i < 4; i++) {
+            JsonNode still = submitAt(i, "old-" + i, "suspect_02");
+            assertEquals(i + 1, still.at("/playKit/qa/attempts").asInt());
+            assertFalse(still.at("/playKit/qa/finished").asBoolean());
+            assertEquals(0, still.at("/playKit/qa/maxTries").asInt());
+            assertTrue(still.at("/playKit/qa/remainingTries").isMissingNode());
+            assertTrue(still.at("/accusation/result").isMissingNode());
+        }
+        assertEquals(GameRuntimeSession.STATUS_RUNNING, stored.getStatus());
+
+        stored.setConfigSnapshotJson(old.put("answerScoringVersion", 1).toString());
+        stored.setStateJson("{}");
+        JsonNode first = submitAt(4, "new-1", "suspect_02");
+        assertEquals(2, first.at("/playKit/qa/maxTries").asInt());
+        assertEquals(1, first.at("/playKit/qa/remainingTries").asInt());
+        assertTrue(first.at("/accusation/result").isMissingNode());
+        JsonNode last = submitAt(5, "new-2", "suspect_02");
+        assertEquals(0, last.at("/playKit/qa/remainingTries").asInt());
+        assertDecision(last, "FAILED", false, false, true);
+        assertEquals("待填：错误指认结局文案", last.at("/accusation/screen").asText());
+    }
+
+    /** r17 R3A:真实服务链路 —— 多槽指认在新局里 2 次收场,重试后不再给接近提示。 */
+    @Test
+    void slottedAccusationFailsAfterTwoTriesAndRetryGivesNoCloseHint() throws Exception {
+        ObjectNode config = config(false).put("answerScoringVersion", 1);
+        ((ObjectNode) config.path("qa")).put("maxTries", 0);
+        ObjectNode accusation = (ObjectNode) config.path("accusation");
+        accusation.putObject("closeHint").put("within", 1);
+        accusation.set("slots", mapper.readTree("[{\"id\":\"how\",\"label\":\"怎么\",\"options\":["
+                + "{\"id\":\"h1\",\"label\":\"甲\",\"correct\":true},{\"id\":\"h2\",\"label\":\"乙\"}]}]"));
+        stored.setConfigSnapshotJson(config.toString());
+        when(sessions.restartTerminalCas(any())).thenAnswer(call -> {
+            stored = copy(call.getArgument(0));
+            stored.setVersion(stored.getVersion() + 1);
+            return 1;
+        });
+        assertEquals(1, accuseAt(0, "s1").at("/accusation/closeHint").asInt());
+        JsonNode failed = accuseAt(1, "s2");
+        assertDecision(failed, "FAILED", false, false, true);
+        assertTrue(failed.at("/accusation/closeHint").isMissingNode());
+        stored.setStatus(GameRuntimeSession.STATUS_FAILED);   // 走失败分支的主题才开放重试
+        service.act(MEMBER, SESSION, 2, "again", "RETRY", Map.of());
+        JsonNode retried = accuseAt(3, "s3");
+        assertEquals(1, retried.at("/playKit/qa/attempts").asInt());
+        assertTrue(retried.at("/accusation/closeHint").isMissingNode());
+    }
+
+    private JsonNode accuseAt(int version, String key) {
+        return mapper.valueToTree(service.act(MEMBER, SESSION, version, key, "SUBMIT_ACCUSATION",
+                Map.of("suspectId", "suspect_01", "slots", Map.of("how", "h2"))));
+    }
+
+    private JsonNode submitAt(int version, String key, String option) throws Exception {
+        return mapper.valueToTree(service.act(MEMBER, SESSION, version, key, "SUBMIT_QA", Map.of("optionId", option)));
+    }
+
     @Test
     void earlyCorrectKeepsAuthorRecordAsAndIgnoresClientVerdictAndProgressClaims() throws Exception {
         stored.setConfigSnapshotJson(config(true).toString());

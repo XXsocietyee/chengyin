@@ -1183,7 +1183,7 @@
       "OWNER_OR_TEAM": "个人和独立队伍仅 OWNER 范围和目标；WORLD/PARTICIPANTS 仅 TEAM/WORLD_SHARED",
       "WORLD_SHARED_ONLY": "交易与投票仅 TEAM/WORLD_SHARED；投票不能叠加节点费用、次数或独立奖励",
       "CHALLENGE_ONLY": "传感器仅归零挑战且须有客观题备选；挑战不收费用、不发普通奖励、不推进章节",
-      "FREE_RETRY": "普通 qa TYPE/PICK 的 maxTries、sort 的 maxAttempts 必须为 0"
+      "FREE_RETRY": "普通 qa TYPE/PICK 的 maxTries、sort 的 maxAttempts 必须为 0；指认题(accusation)的 maxTries 可为 0(=2 次)、1、2"
     }
   }
 }

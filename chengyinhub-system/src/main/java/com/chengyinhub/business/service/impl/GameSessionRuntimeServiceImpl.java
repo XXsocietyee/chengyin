@@ -3127,6 +3127,8 @@ public class GameSessionRuntimeServiceImpl implements IGameSessionRuntimeService
         JsonNode config;
         if (route) {
             ObjectNode frozen = (ObjectNode) readRouteJson(topicRouteRuntimeService.freezePublishedJourney(topic));
+            // r17 R3A:计分版本号随本场冻结;已准备好的老场次没有这个键,保持原规则。
+            com.chengyinhub.business.service.support.RunScoringVersion.stamp(frozen, topicRouteRuntimeService.answerCostSwitchOn());
             frozen.put("playMode", "ROUTE");
             frozen.put("publishedConfigVersion", topic.getPublishedConfigVersion());
             // BE-06:新局绑定明确发布修订;老主题没有修订行时不加键,继续按原真实快照跑。

@@ -123,7 +123,7 @@ function validate(matrix, template, context = {}) {
       if (advanced.interactionTools != null || Object.keys(advanced.interactionRules || {}).some(key => key !== 'resourceSlots') || (context.rules || []).length) return '归零挑战不能再设置扣费、次数或效果';
     } else {
       if (!(advanced.outcomeRules?.version === 1 ? row.r5CompletionProof : row.completionProof)) return '这种玩法暂时无法确认是否完成';
-      if (advanced.outcomeRules?.version !== 1 && (['qaText', 'qaPick'].includes(row.key) && Number((advanced.qa || {}).maxTries) > 0
+      if (advanced.outcomeRules?.version !== 1 && (['qaText', 'qaPick'].includes(row.key) && Number((advanced.qa || {}).maxTries) > (advanced.accusation && advanced.accusation.enabled !== false ? 2 : 0)
         || row.key === 'sort' && Number((advanced.sort || {}).maxAttempts) > 0)) return matrix.constraints.FREE_RETRY;
       if (row.key === 'scan' && Number(template.validationMethod) !== matrix.legacyProofs.scan) return SCAN_METHOD;
     }

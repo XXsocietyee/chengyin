@@ -35,7 +35,7 @@
 | `cooldownSec` | 冷却秒数 |
 | `nodeId` | 可选,只在该节点生效;同分时绑节点的先于全主题的 |
 | `weight` | 并列规则间随机权重;台词也有自己的 `weight` |
-| `effects` | 只允许 `SET`/`INC` 写 `counter.*`/`relation.*`、`ADD_TAG` 写 `tag.*`(反应层只决定「怎么说」,不发奖、不改判定) |
+| `effects` | 只允许 `SET`/`INC` 写 `counter.*`/`relation.*`、`ADD_TAG` 写 `tag.*`;**只有服务端判定的触发点 KIT_PASS / KIT_FAIL / HINT_REQUEST 能带效果**,客户端能反复问的触发点写了会被保存闸 / 发布门(`CLIENT_EFFECT`)拒,引擎也不执行(反应层只决定「怎么说」,不发奖、不改判定) |
 | `lines` | 1–8 句,每句 ≤ 120 字;`voice` 可选预设名 |
 
 上限:每主题 ≤ 120 条规则、每个 concept×channel ≤ 50 条(剧情配置整体仍是 32 KiB)。

@@ -157,9 +157,9 @@ class PlayHelpFrozenNodeConfigTest {
         // 额度用尽后同一份冻结层级改为显示作者配置的积分代价。
         when(quotaApplication.remainingFreeUses(anyLong(), any(), any())).thenReturn(0);
         PlayHelpViewVO exhausted = application.view(MEMBER, String.valueOf(RUN), String.valueOf(NODE));
-        // r17 #10:每到一站送一次 —— 本站第一层首次解锁仍免费(不占整局额度),其余层按作者代价。
-        assertTrue(exhausted.layers().get(0).free());
-        assertEquals("ARRIVAL", exhausted.layers().get(0).freeReason());
+        // r17 R3A:没有计分版本号的局(上线前已开)价格不变:第一层也按作者代价。
+        assertFalse(exhausted.layers().get(0).free());
+        assertEquals(30, exhausted.layers().get(0).costPoints());
         assertEquals(30, exhausted.layers().get(2).costPoints());
         // UG-06:整局剩余免费次数作为一个计数器下发,用尽是真实的 0。
         assertEquals(Integer.valueOf(2), view.remainingFreeUses());
@@ -198,8 +198,8 @@ class PlayHelpFrozenNodeConfigTest {
 
         ArgumentCaptor<PlayHelpUsagePolicy.Scope> scope = ArgumentCaptor.forClass(PlayHelpUsagePolicy.Scope.class);
         ArgumentCaptor<String> requestId = ArgumentCaptor.forClass(String.class);
-        // r17 #10:第 1 层是本站「到站送一次」的那一层,首次解锁按 0 积分交给额度入口(标价 0 不吃整局额度)。
-        verify(quotaApplication).use(eq(MEMBER), scope.capture(), eq(1), eq(1), eq(0), eq(0), requestId.capture());
+        // r17 R3A:没有计分版本号的局价格不变,第 1 层按作者标价交给额度入口。
+        verify(quotaApplication).use(eq(MEMBER), scope.capture(), eq(1), eq(1), eq(0), eq(30), requestId.capture());
         assertEquals(PlayHelpUsagePolicy.RunKind.TOPIC_ROUTE, scope.getValue().kind(), "路线局不得串成高级玩法局");
         assertEquals(INSTANCE, scope.getValue().playInstance());
         assertEquals(TOPIC, scope.getValue().topicId().longValue());

@@ -39,7 +39,8 @@ public final class AdvancedGamePublicProjection {
             return safe;
         }
         if (config.path("qa").path("enabled").asBoolean()) {
-            copyQa(safe, config.path("qa"), config.get("clueTransform"));
+            copyQa(safe, config.path("qa"), config.get("clueTransform"),
+                    com.chengyinhub.business.service.support.AccusationTemplateSupport.allowedTries(config, config.path("qa")));
             ((ObjectNode) safe.path("qa")).retain("mode", "multi", "title", "options");
         }
         if (config.path("sort").path("enabled").asBoolean()) {
@@ -112,7 +113,8 @@ public final class AdvancedGamePublicProjection {
             copyShout(safe, config.path("shout"));
             copyCountdown(safe, config.path("countdown"));
             copyStopwatch(safe, config.path("stopwatch"));
-            copyQa(safe, config.path("qa"), config.get("clueTransform"));
+            copyQa(safe, config.path("qa"), config.get("clueTransform"),
+                    com.chengyinhub.business.service.support.AccusationTemplateSupport.allowedTries(config, config.path("qa")));
             copyScan(safe, config.path("scan"));
             // R3 三个新玩法:题面下发,答案(排序顺序 / 连线对 / 分类映射)全留在服务端。
             copySort(safe, config.path("sort"));
@@ -394,7 +396,7 @@ public final class AdvancedGamePublicProjection {
      * <p>★ 打字题的 answerText 与选项题的 correct **一个字都不下发** ——
      * 那是这一题唯一的秘密,漏出去玩法就只剩点击。
      */
-    private static void copyQa(ObjectNode target, JsonNode source, JsonNode transformSection) {
+    private static void copyQa(ObjectNode target, JsonNode source, JsonNode transformSection, int allowedTries) {
         ObjectNode value = target.putObject("qa");
         boolean on = source.path("enabled").asBoolean(false);
         value.put("enabled", on);
@@ -407,7 +409,7 @@ public final class AdvancedGamePublicProjection {
         putIfText(value, "shotNote", source);
         putIfText(value, "imageUrl", source);
         putIfText(value, "audioUrl", source);
-        value.put("maxTries", source.path("maxTries").asInt(0));
+        value.put("maxTries", allowedTries);
         value.put("xp", source.path("xp").asInt(0));
         // 多选标记只在开启时给:老单选配置的投影形状保持一字不变,客户端缺省按单选渲染
         if (source.path("multi").asBoolean(false)) value.put("multi", true);

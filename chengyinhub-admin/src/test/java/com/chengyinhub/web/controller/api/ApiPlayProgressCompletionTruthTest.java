@@ -926,15 +926,41 @@ class ApiPlayProgressCompletionTruthTest
         onlyInsertedProgressRow();
     }
 
-    // ---------- r17 #9 代价与计分:服务端冷却、PICK 机会、答错 -15 / 底分 40 ----------
+    // ---------- r17 #9 代价与计分:服务端冷却、PICK 机会、答错 -15 / 底分 40(R3A:只收开局时盖了版本号的局) ----------
 
+    /** 真读侧 + 假流水:本局开局后答错 {@code wrong} 次;历史上(不限时间)答错 99 次。 */
     private com.chengyinhub.business.service.support.AnswerCostReader costReader(int wrong, Long lastWrongAt) {
+        com.chengyinhub.business.mapper.PlayAttemptLogMapper facts = mock(com.chengyinhub.business.mapper.PlayAttemptLogMapper.class);
+        when(facts.selectAnswerWrongStats(eq(PLAYER), eq(TOPIC), eq(NODE), eq(ACTIVITY), org.mockito.ArgumentMatchers.isNull()))
+                .thenReturn(wrongRow(99, System.currentTimeMillis()));
+        when(facts.selectAnswerWrongStats(eq(PLAYER), eq(TOPIC), eq(NODE), eq(ACTIVITY), org.mockito.ArgumentMatchers.notNull()))
+                .thenReturn(wrongRow(wrong, lastWrongAt));
         com.chengyinhub.business.service.support.AnswerCostReader reader =
-                mock(com.chengyinhub.business.service.support.AnswerCostReader.class);
-        when(reader.stats(eq(PLAYER), eq(TOPIC), eq(NODE), eq(ACTIVITY), any()))
-                .thenReturn(new com.chengyinhub.business.service.support.AnswerCostReader.WrongStats(wrong, lastWrongAt));
+                new com.chengyinhub.business.service.support.AnswerCostReader(facts);
         com.chengyinhub.web.controller.api.PlayNodeAccessTestFixtures.setField(controller, "answerCostReader", reader);
         return reader;
+    }
+
+    private static Map<String, Object> wrongRow(int wrong, Long lastWrongAt) {
+        Map<String, Object> row = new java.util.HashMap<>();
+        row.put("wrongCount", (long) wrong);
+        row.put("lastWrongAt", lastWrongAt == null ? null : new java.util.Date(lastWrongAt));
+        return row;
+    }
+
+    /** 本人当前局;{@code snapshotKeys} = 快照根层的键(版本号等)。 */
+    private com.chengyinhub.business.domain.TopicRouteSession run(String snapshotKeys, java.util.Date createdAt) {
+        BasicPlayCommandFixtures.routeVersion(controller, ACTIVITY, TOPIC, 0);
+        com.chengyinhub.business.mapper.TopicRouteSessionMapper routes = (com.chengyinhub.business.mapper.TopicRouteSessionMapper)
+                com.chengyinhub.web.controller.api.PlayNodeAccessTestFixtures.getField(controller, "playCommandRouteMapper");
+        com.chengyinhub.business.domain.TopicRouteSession session = routes.selectCurrentByOwner(ACTIVITY, TOPIC, PLAYER);
+        session.setConfigSnapshotJson("{" + snapshotKeys + "}");
+        session.setCreateTime(createdAt);
+        return session;
+    }
+
+    private void versionedRun() {
+        run("\"answerScoringVersion\":1", new java.util.Date(1_000L));
     }
 
     private void pickTemplate() {
@@ -947,10 +973,87 @@ class ApiPlayProgressCompletionTruthTest
         when(templateService.selectCmsMemberTemplateById(901L)).thenReturn(tpl);
     }
 
+    private AjaxResult pick(String option) {
+        return BasicPlayCommandFixtures.answer(controller, String.valueOf(ACTIVITY), String.valueOf(NODE), option, null);
+    }
+
+    private com.chengyinhub.business.service.IPuzzlePlayService fullMarks() {
+        com.chengyinhub.business.service.IPuzzlePlayService puzzles =
+                mock(com.chengyinhub.business.service.IPuzzlePlayService.class);
+        when(puzzles.solvedScore(PLAYER, TOPIC, NODE, ACTIVITY)).thenReturn(100);
+        com.chengyinhub.web.controller.api.PlayNodeAccessTestFixtures.setField(controller, "puzzlePlayService", puzzles);
+        return puzzles;
+    }
+
+    private void verifyScore(int expected) {
+        verify(progressService).insertPlayerNodeProgress(org.mockito.ArgumentMatchers.argThat(row ->
+                row != null && Integer.valueOf(expected).equals(row.getPuzzleScore())));
+    }
+
+    /** 免费重答的老口径:答错只回 answerWrong(没有代价字段),答对满分。 */
+    @SuppressWarnings("unchecked")
+    private void assertFreeRetry() {
+        fullMarks();
+        AjaxResult wrong = pick("A");
+        assertEquals("答案不正确", wrong.get("msg"));
+        assertEquals(null, wrong.get("errorCode"));
+        assertEquals(java.util.Set.of("answerWrong"), ((Map<String, Object>) wrong.get("data")).keySet());
+        assertEquals(200, pick("B").get("code"));
+        verifyScore(100);
+    }
+
+    @Test
+    void runStartedBeforeTheReleaseKeepsFreeRetryToTheEnd() {
+        pickTemplate();
+        costReader(5, System.currentTimeMillis());
+        run("\"nodeConfigs\":{}", new java.util.Date(1_000L));
+        assertFreeRetry();
+    }
+
+    @Test
+    void playerWithoutAPersonalRunIsNeverChargedForLifetimeWrongs() {
+        pickTemplate();
+        costReader(0, null);
+        assertFreeRetry();
+    }
+
+    @Test
+    void versionedRunWithUnknownStartCountsNothingFromBefore() {
+        pickTemplate();
+        costReader(5, System.currentTimeMillis());
+        run("\"answerScoringVersion\":1", null);
+        fullMarks();
+        assertEquals(200, pick("B").get("code"));
+        verifyScore(100);
+    }
+
+    @Test
+    void personalTaskRunIsNotChargedBecauseItCanNeitherScoreNorReveal() {
+        pickTemplate();
+        costReader(5, System.currentTimeMillis());
+        run("\"answerScoringVersion\":1,\"themeConfig\":{\"gameplayRuntime\":{\"quests\":[{\"questKey\":\"q1\"}]}}",
+                new java.util.Date(1_000L));
+        assertFreeRetry();
+    }
+
+    @Test
+    void killSwitchTurnsTheCostsOffForVersionedRunsAndMissingKeyMeansOn() {
+        pickTemplate();
+        com.chengyinhub.business.service.support.AnswerCostReader reader = costReader(5, System.currentTimeMillis());
+        com.chengyinhub.system.service.ISysConfigService config = mock(com.chengyinhub.system.service.ISysConfigService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(reader, "sysConfigService", config);
+        versionedRun();
+        when(config.selectConfigByKey("play.answer_cost.enabled")).thenReturn("");
+        assertEquals("ANSWER_COOLDOWN", pick("B").get("errorCode"));
+        when(config.selectConfigByKey("play.answer_cost.enabled")).thenReturn("false");
+        assertFreeRetry();
+    }
+
     @SuppressWarnings("unchecked")
     @Test
     void answerDuringServerCooldownIsRefusedWithRetryAfterAndNotJudged() {
         pickTemplate();
+        versionedRun();
         costReader(1, System.currentTimeMillis());
 
         AjaxResult result = BasicPlayCommandFixtures.answer(controller, String.valueOf(ACTIVITY), String.valueOf(NODE), "B", null);
@@ -971,6 +1074,7 @@ class ApiPlayProgressCompletionTruthTest
     @Test
     void pickTriesAreOptionsMinusOneThenOnlyRevealIsOffered() {
         pickTemplate();
+        versionedRun();
         costReader(2, System.currentTimeMillis() - 60_000L);
 
         AjaxResult result = BasicPlayCommandFixtures.answer(controller, String.valueOf(ACTIVITY), String.valueOf(NODE), "B", null);
@@ -992,6 +1096,7 @@ class ApiPlayProgressCompletionTruthTest
     @Test
     void wrongAnswerCarriesServerComputedNextCostCooldownAndTriesLeft() {
         pickTemplate();
+        versionedRun();
         costReader(0, null);
 
         AjaxResult result = BasicPlayCommandFixtures.answer(controller, String.valueOf(ACTIVITY), String.valueOf(NODE), "A", null);
@@ -1009,19 +1114,35 @@ class ApiPlayProgressCompletionTruthTest
     @Test
     void correctAfterTwoWrongsScoresSeventyNotFullMarks() {
         pickTemplate();
+        versionedRun();
         costReader(2, System.currentTimeMillis() - 60_000L);
         // 4 个选项 → 3 次机会,第 3 次答对仍可提交
         CmsMemberTemplate tpl = templateService.selectCmsMemberTemplateById(901L);
         tpl.setQuestionD("丁");
-        com.chengyinhub.business.service.IPuzzlePlayService puzzles =
-                mock(com.chengyinhub.business.service.IPuzzlePlayService.class);
-        when(puzzles.solvedScore(PLAYER, TOPIC, NODE, ACTIVITY)).thenReturn(100);
-        com.chengyinhub.web.controller.api.PlayNodeAccessTestFixtures.setField(controller, "puzzlePlayService", puzzles);
+        fullMarks();
 
         assertEquals(200, BasicPlayCommandFixtures.answer(controller, String.valueOf(ACTIVITY), String.valueOf(NODE), "B", null).get("code"));
 
         verify(progressService).insertPlayerNodeProgress(org.mockito.ArgumentMatchers.argThat(row ->
                 row != null && Integer.valueOf(70).equals(row.getPuzzleScore())));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void reportedDeductionIsWhatWasActuallyTakenNotCountTimesFifteen() {
+        topic.setProductType(ProductType.ORIENTEERING);
+        node.setTemplateId(902L);
+        CmsMemberTemplate tpl = new CmsMemberTemplate();
+        tpl.setValidationMethod(1);
+        tpl.setQuestionAnswer("海关钟楼");
+        when(templateService.selectCmsMemberTemplateById(902L)).thenReturn(tpl);
+        versionedRun();
+        costReader(9, System.currentTimeMillis() - 60_000L);
+        fullMarks();
+        AjaxResult right = pick("海关钟楼");
+        assertEquals(200, right.get("code"));
+        verifyScore(40);
+        assertEquals(60, ((Map<String, Object>) right.get("data")).get("wrongDeduction"));
     }
 
     /** 失败/越权路径对订单只允许 C 包当前资格的两种读(列表、按原ID锁读)；任何写入或其他调用都判红。 */

@@ -49,10 +49,13 @@ class AnswerCostReaderTest {
         when(mapper.selectAnswerWrongStatsByTopic(eq(1L), eq(2L), eq(0L), any()))
                 .thenReturn(List.of(Map.of("nodeId", 3L, "wrongCount", 1L, "lastWrongAt", last)));
         AnswerCostReader reader = new AnswerCostReader(mapper);
-        assertEquals(new AnswerCostReader.WrongStats(2, 5_000L), reader.stats(1L, 2L, 3L, 0L, null));
-        assertEquals(1, reader.statsByNode(1L, 2L, 0L, null).get(3L).wrongCount());
+        assertEquals(new AnswerCostReader.WrongStats(2, 5_000L), reader.stats(1L, 2L, 3L, 0L, last));
+        assertEquals(1, reader.statsByNode(1L, 2L, 0L, last).get(3L).wrongCount());
         when(mapper.selectAnswerWrongStats(eq(9L), any(), any(), any(), any())).thenThrow(new IllegalStateException("db"));
-        assertEquals(AnswerCostReader.WrongStats.NONE, reader.stats(9L, 2L, 3L, 0L, null));
+        assertEquals(AnswerCostReader.WrongStats.NONE, reader.stats(9L, 2L, 3L, 0L, last));
+        // r17 R3A:不知道开局时间 = 一条都不数,绝不把历史上的答错算进来
+        assertEquals(AnswerCostReader.WrongStats.NONE, reader.stats(1L, 2L, 3L, 0L, null));
+        assertEquals(Map.of(), reader.statsByNode(1L, 2L, 0L, null));
         assertEquals(3, AnswerCostReader.optionCount("a", "b", " ", "d"));
     }
 }
