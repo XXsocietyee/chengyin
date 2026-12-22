@@ -19,7 +19,7 @@
 <cy-playkit-timewindow wx:elif="{{kit.type === 'timewindow'}}"
   show="{{show}}" inline="{{inline}}" eyebrow="{{kit.eyebrow}}" glyph="{{kit.glyph}}" title="{{kit.title}}"
   open-from="{{kit.openFrom}}" open-to="{{kit.openTo}}"
-  remain-seconds="{{kit.remainSeconds}}" subscribed="{{kit.subscribed}}"
+  remain-seconds="{{kit.remainSeconds}}" subscribed="{{kit.subscribed}}" remindable="{{!!kit.subscribeTmplId}}"
   bind:subscribe="onSubscribe" bind:open="onOpen" bind:close="onClose" />
 
 <cy-playkit-blindtaste wx:elif="{{kit.type === 'blindtaste'}}"

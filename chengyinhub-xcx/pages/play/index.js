@@ -9007,7 +9007,7 @@ Page({
     if (!kit || kit.type !== 'photocheck') return;   // P-24:普通拍照审核也要在屏上写「上传失败，请重拍」,不只拍物成卡
     this._photoFailSeq = (this._photoFailSeq || 0) + 1;
     // E-B4:kind='submit' = 照片已传上去、提交没成,地址留在 _kitPhotoUrl 供「重新提交」
-    this.setData({ 'playKit.kit.photoFailSeq': this._photoFailSeq, 'playKit.kit.photoFailKind': kind === 'submit' ? 'submit' : 'upload' });
+    this.setData({ 'playKit.kit.photoFailSeq': this._photoFailSeq, 'playKit.kit.photoFailKind': kind === 'submit' || kind === 'consent' ? kind : 'upload' });
   },
   /** E-B5:视觉判分期间让那一屏显示「审核中」;E-B4:提交成功才丢掉保留的地址 */
   _trackPhotoJudging(pending) {
@@ -9030,7 +9030,7 @@ Page({
       && this._kit() === kit && game.data.state === state && !game.data.acting && !game.data.unknown;
     (kit.recordOnly ? Promise.resolve() : this._ensurePhotoConsent(current)).then(() => {   // 只记录站不调模型,不要单独同意(#866)
       if (current()) this._trackPhotoJudging(game.action(photoSubmitAction(kit), { imageUrl: url }));
-    }).catch(error => { if (current()) { cyToast(error.message); this._notifyPhotoFail('submit'); } });
+    }).catch(error => { if (current()) { const declined = error && error.code === 'CONSENT_DECLINED'; if (!declined) cyToast(error.message); this._notifyPhotoFail(declined ? 'consent' : 'submit'); } });
   },
 
   _ensurePhotoConsent(current) {
@@ -9225,7 +9225,10 @@ Page({
         const owned = consentCurrent();
         settle();
         if (operation.isAborted()) return;
-        operation.finish(); if (owned) fail(error.message);
+        operation.finish();
+        // 业主 1221:拒绝照片识别不是「上传失败」—— 屏上说清楚并给「不拍照，继续」(服务端审核站收 textConfirmed 照常完成)
+        if (owned && error && error.code === 'CONSENT_DECLINED' && kitNow && kitNow.type === 'photocheck') this._notifyPhotoFail('consent');
+        else if (owned) fail(error.message);
       });
     } else upload();
   },

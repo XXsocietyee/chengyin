@@ -328,6 +328,22 @@ test('业主 12-21 西安 / 上海圣诞颂歌:章在未完成的树站截断时
   assert.match(read('pages/play/index.wxml'), /<view wx:elif="\{\{item\.kind === 'game'\}\}" class="chfull__game-cue"[^>]*catchtap="openKitStart"/, '站卡点一下走到站流程')
 })
 
+test('12-21 热修:点圣诞树站卡 /「我已到达」走地图同一张到站半屏(openSheet),不进 startStoryGame(有坐标的站在那里直接 return)', () => {
+  const pops = read('pages/play/utils/play-stage-pops.js')
+  const i = pops.indexOf('if (this.data.carol) return this.openSheet(node);')
+  const j = pops.indexOf("if (!entry || !this._isStoryGame(node) || node.done || /拍/.test(kitTypeLabel(node))) { this.startStoryGame(e); return; }")
+  assert.ok(i > 0 && j > i, '圣诞颂歌先分流到 openSheet,再轮到故事玩法入口')
+})
+
+test('真机 Q104a 圣诞颂歌:点树站卡后故事流里出「拍照审核」入口卡时左上故事返回照常在、点它收回入口卡;站卡卡钩里的整句不当标签(描述空才用它)', () => {
+  const back = read('pages/play/index.wxml').split('\n').find((l) => l.includes('class="rd-back cyb'))
+  assert.match(back, /\(!\(playKit\.show && !playKit\.pop\) \|\| playKit\.card\)/, '入口卡在流里时故事返回照常在(同一时刻只有这一枚返回)')
+  assert.match(read('pages/play/utils/play-look.js'), /if \(this\._passBackContinue && this\._passBackContinue\(\)\) return;[^\n]*\n\s*if \(this\.data\.chapterFull && this\.data\.playKit\.show && this\.data\.playKit\.card\) \{ this\.closePlayKit\(\); return; \}/, '故事返回在入口卡时 = 收回入口卡回故事')
+  const xp = read('pages/play/utils/xmas-play.js')
+  assert.match(xp, /else if \(\/\[。，：；！？\]\/\.test\(ln\)\) line = line \|\| ln; else if \(!tags\.length\) parseTags\(ln\)/)
+  assert.match(xp, /say: String\(n\.description \|\| ''\)\.split\('\\n'\)\[0\] \|\| line,/)
+})
+
 test('F-R5e 线性路线(末日寒冬 LINEAR):还没轮到的站卡上写「先完成：当前站」+ 去那一站,不给开始玩法;当前站 / 已完成站照旧', () => {
   const pops = require('../../pages/play/utils/play-stage-pops.js')
   const api = pops.methods()
