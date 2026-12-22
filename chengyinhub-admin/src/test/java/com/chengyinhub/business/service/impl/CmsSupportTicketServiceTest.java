@@ -51,7 +51,11 @@ class CmsSupportTicketServiceTest {
     void loggedInMemberMayOmitContactFromPlayPage() {
         List<CmsSupportTicket> inserted = new ArrayList<>();
         CmsSupportTicketServiceImpl service = new CmsSupportTicketServiceImpl();
-        ReflectionTestUtils.setField(service, "ticketMapper", (CmsSupportTicketMapper) t -> { inserted.add(t); return 1; });
+        ReflectionTestUtils.setField(service, "ticketMapper", new CmsSupportTicketMapper() {   // integ/r17:r17-L16 给 mapper 加了后台列表 / 改状态,不再是函数式接口
+            @Override public int insertCmsSupportTicket(CmsSupportTicket t) { inserted.add(t); return 1; }
+            @Override public List<CmsSupportTicket> selectCmsSupportTicketList(CmsSupportTicket query) { return new ArrayList<>(); }
+            @Override public int updateCmsSupportTicketStatus(Long id, Integer status) { return 0; }
+        });
 
         CmsSupportTicket ticket = service.createTicket(9L, "consult", "", "", "[路线 42 · 站 7 · menu] 卡住了", "127.0.0.1");
 
