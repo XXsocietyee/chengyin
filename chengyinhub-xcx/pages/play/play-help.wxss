@@ -46,3 +46,7 @@
 
 /* r17 #10 提示梯 v2:级别 · 分类标签 */
 .hl__tag { opacity: .7; } /* ds-ok */
+/* 真机 z50 Q108b:Skyline 上提示弹窗宿主做成铺满的 fixed 层并给层级,压过整屏玩法 #playKit(z-index 只对兄弟节点生效,skyline/wxss.html;同 .cf-host 章节门)。只在弹窗开着时挂,关着不占点按。WebView 不挂 */
+.play--sky.hp-host { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 850; display: block; }
+/* 真机 z50 Q108d(c):Skyline 上列向 flex + align-items:flex-start 的 <text> 按不折行的宽度排,充能那一行(「轻点天平支点三次…」)冲出卡右缘;拉伸到列宽才会折行。WebView 不挂 */
+.play--sky .hl__charge-t { align-items: stretch; }

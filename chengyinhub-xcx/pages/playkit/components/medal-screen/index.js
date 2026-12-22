@@ -55,7 +55,10 @@ Component({
       this._onTimer = setTimeout(() => { if (this._gone || !this.data.show) return; this.setData({ on: true }); this._countUp(); }, wait);
     },
   },
-  lifetimes: { detached() { this._gone = true; this._clearMotion(); } },
+  lifetimes: {
+    attached() { if (this.renderer === 'skyline') this.setData({ _sky: true }); },   // Skyline:返回钮 ‹ 换居中 92% 填色(index.wxss .md__back.is-sky)
+    detached() { this._gone = true; this._clearMotion(); },
+  },
   // r17-L07(c5 P1-5):落勋章 / 读数滚动途中切后台 = 直接落定终态,不在后台继续跑计时。官方自定义组件 pageLifetimes(developers.weixin.qq.com/miniprogram/dev/framework/custom-component/lifetimes.html)
   pageLifetimes: { hide() { if (!this._gone && this.data.show && (this._onTimer || this._dropTimer || this._countTimer)) this._settle(); } },
   methods: {

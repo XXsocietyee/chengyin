@@ -78,6 +78,74 @@ public final class DeductionKits {
         return root != null && (enabled(root.get(CASEBOOK)) || enabled(root.get(TESTIMONY)));
     }
 
+    /** 本段卷宗词卡 / 证言证据引用的全部来源站点 id(fromNode)。 */
+    public static Set<Long> sourceNodes(JsonNode root) {
+        Set<Long> out = new LinkedHashSet<>();
+        if (root == null) return out;
+        if (enabled(root.get(CASEBOOK))) for (JsonNode c : root.path(CASEBOOK).path("chips")) addSource(out, c);
+        if (enabled(root.get(TESTIMONY))) for (JsonNode e : root.path(TESTIMONY).path("evidence")) addSource(out, e);
+        return out;
+    }
+
+    private static void addSource(Set<Long> out, JsonNode row) {
+        long id = row.path("fromNode").asLong(0);
+        if (id > 0) out.add(id);
+    }
+
+    /**
+     * r17 L14 round-2 兜底:来源站点不属于本主题(复制 / 采用后旧 id 没换过来、站点被删)时,那张卡 / 那件证据
+     * 永远不可能「到手」,卷宗与证言就被卡死。这类悬空来源一律按已到手处理(与没写 fromNode 同口径)。
+     * {@code inTopic} 回答某个站点 id 是否属于本局主题;读失败时调用方应按「属于」处理(宁可不放,不误放)。
+     */
+    public static Set<Long> withDanglingSources(Set<Long> owned, JsonNode root, java.util.function.Predicate<Long> inTopic) {
+        Set<Long> out = new HashSet<>(owned == null ? Collections.<Long>emptySet() : owned);
+        for (Long id : sourceNodes(root)) if (!out.contains(id) && inTopic != null && !inTopic.test(id)) out.add(id);
+        return out;
+    }
+
+    /**
+     * 复制主题 / 重建模板节点时改写卷宗词卡与证言证据的 fromNode:映射里有就换成新 id;
+     * 映射里没有(来源站没跟着复制过来)就去掉 fromNode —— 这张卡 / 这件证据从开局就到手,不留一张永远拿不到的卡。
+     * 返回是否改动。
+     */
+    public static boolean remapSourceNodes(JsonNode root, Map<Long, Long> nodeMap) {
+        if (root == null || !root.isObject()) return false;
+        boolean touched = false;
+        touched |= remapRows(root.path(CASEBOOK).path("chips"), nodeMap);
+        touched |= remapRows(root.path(TESTIMONY).path("evidence"), nodeMap);
+        return touched;
+    }
+
+    private static boolean remapRows(JsonNode rows, Map<Long, Long> nodeMap) {
+        boolean touched = false;
+        if (!rows.isArray()) return false;
+        for (JsonNode row : rows) {
+            if (!row.isObject() || !row.has("fromNode")) continue;
+            long old = row.path("fromNode").asLong(0);
+            Long target = old > 0 && nodeMap != null ? nodeMap.get(old) : null;
+            if (target != null && target > 0) ((ObjectNode) row).put("fromNode", target.longValue());
+            else ((ObjectNode) row).remove("fromNode");
+            touched = true;
+        }
+        return touched;
+    }
+
+    /**
+     * 卷宗的判定结果(扣血 / 成败事实口径):整份卷宗定稿才算 TRUE;本次交的句子有错算 FALSE(与其它判定型 kit 同口径);
+     * 交对了一句但还有别的句子没定稿 → null(不写成败、不扣血),免得「一句对」就把整站记成过。
+     */
+    public static Boolean casebookOutcome(JsonNode st) {
+        if (st == null) return null;
+        if (st.path("finished").asBoolean(false)) return Boolean.valueOf(st.path("passed").asBoolean(false));
+        JsonNode last = st.path("lastCorrect");
+        if (!last.isBoolean()) return null;
+        return last.asBoolean() ? null : Boolean.FALSE;
+    }
+
+    /** 证言默认「证人退场」门槛:可信度归零这么多次、且手里没有任何能戳穿的证据时收摊。作者可用 giveUpAfter 改(1–9)。 */
+    public static final int TESTIMONY_GIVE_UP_AFTER = 2;
+    public static final String TESTIMONY_WITHDRAW_REPLY = "证人不肯再开口了，先去别处找找线索";
+
     // ===================================================================== 校验
 
     public static void validate(JsonNode root) {
@@ -215,6 +283,7 @@ public final class DeductionKits {
             }
         }
         intRange(cfg, "credibility", 1, 5, "可信度须为 1 至 5");
+        intRange(cfg, "giveUpAfter", 1, 9, "证人退场次数须为 1 至 9");
         optionalText(cfg, "wrongReply", 60, "证言答错回复不能超过 60 字");
         intRange(cfg, "xp", 0, 1000, "证言奖励分须为 0 至 1000");
         intRange(cfg, "mistakeCooldownSec", 0, 15, "证言答错冷却须为 0 至 15 秒");
@@ -361,6 +430,7 @@ public final class DeductionKits {
         v.put("attempts", st.path("attempts").asInt(0));
         v.put("finished", st.path("finished").asBoolean(false));
         v.put("passed", st.path("passed").asBoolean(false));
+        v.put("withdrawn", st.path("withdrawn").asBoolean(false));
         v.put("lastCorrect", st.path("lastCorrect").asBoolean(false));
         v.put("lastStatementId", st.path("lastStatementId").asText(""));
         v.put("lastEvidenceId", st.path("lastEvidenceId").asText(""));
@@ -485,6 +555,7 @@ public final class DeductionKits {
     public static int submitTestimony(JsonNode cfg, ObjectNode st, Map<String, Object> payload, Set<Long> owned) {
         if (!enabled(cfg)) throw new IllegalArgumentException("该玩法未开启证言");
         if (st.path("passed").asBoolean(false)) throw new IllegalStateException("这段证言已经被戳穿了");
+        if (st.path("finished").asBoolean(false)) throw new IllegalStateException("证人已经不肯再开口了");
         String sid = text(payload.get("statementId"));
         String eid = text(payload.get("evidenceId"));
         if (!visibleStatements(cfg, st).contains(sid)) throw new IllegalArgumentException("没有这一句证言");
@@ -514,8 +585,18 @@ public final class DeductionKits {
         int left = st.path("credibility").asInt(max) - 1;
         if (left <= 0) {
             left = max;
-            st.put("restarts", st.path("restarts").asInt(0) + 1);
+            int restarts = st.path("restarts").asInt(0) + 1;
+            st.put("restarts", restarts);
             st.put("lastRestart", true);
+            /* round-2 防卡死:能戳穿的组合全都要用还没到手的证据(来源站没走 / 走不到)时,
+               可信度一次次归零也永远过不去。归零满 giveUpAfter 次且确实无解 → 证人退场:本段收摊(finished,不算 passed),
+               打卡前置放行;不扣路线血量,结果规则按 SKIPPED 结算,同样不判这一站 FAIL。 */
+            if (restarts >= giveUpAfter(cfg) && !anyAcceptReachable(cfg, st, owned)) {
+                st.put("finished", true);
+                st.put("passed", false);
+                st.put("withdrawn", true);
+                st.put("lastFeedback", TESTIMONY_WITHDRAW_REPLY);
+            }
         }
         st.put("credibility", left);
         return 0;
@@ -575,10 +656,36 @@ public final class DeductionKits {
         return 0;
     }
 
-    /** 打卡前置:卷宗 / 街道序列收摊(对或次数用尽)算走完;证言只有戳穿才算走完(它从不失败)。 */
+    private static int giveUpAfter(JsonNode cfg) {
+        int n = cfg.path("giveUpAfter").asInt(TESTIMONY_GIVE_UP_AFTER);
+        return n < 1 || n > 9 ? TESTIMONY_GIVE_UP_AFTER : n;
+    }
+
+    /** 还有没有一组能戳穿的组合是玩家现在就交得出来的:证据到手,且证言可见或能经追问解锁。 */
+    static boolean anyAcceptReachable(JsonNode cfg, JsonNode st, Set<Long> owned) {
+        Map<String, JsonNode> evidence = byId(cfg.path("evidence"));
+        Set<String> reachable = new HashSet<>(visibleStatements(cfg, st));
+        boolean grew = true;
+        Map<String, JsonNode> statements = byId(cfg.path("statements"));
+        while (grew) {
+            grew = false;
+            for (String sid : new ArrayList<>(reachable)) {
+                JsonNode s = statements.get(sid);
+                if (s != null) for (JsonNode u : s.path("unlocks")) grew |= reachable.add(u.asText(""));
+            }
+        }
+        for (JsonNode pair : cfg.path("accept")) {
+            JsonNode e = evidence.get(pair.path("evidence").asText(""));
+            if (e != null && owns(e, owned) && reachable.contains(pair.path("statement").asText(""))) return true;
+        }
+        return false;
+    }
+
+    /** 打卡前置:卷宗 / 街道序列收摊(对或次数用尽)算走完;证言戳穿或「证人退场」(无解收摊)算走完。 */
     public static boolean mechanicsReady(JsonNode config, JsonNode state) {
         if (enabled(config.get(CASEBOOK)) && !state.path(CASEBOOK).path("finished").asBoolean(false)) return false;
-        if (enabled(config.get(TESTIMONY)) && !state.path(TESTIMONY).path("passed").asBoolean(false)) return false;
+        if (enabled(config.get(TESTIMONY)) && !state.path(TESTIMONY).path("passed").asBoolean(false)
+                && !state.path(TESTIMONY).path("finished").asBoolean(false)) return false;
         if (enabled(config.get(STREET)) && !state.path(STREET).path("finished").asBoolean(false)) return false;
         return true;
     }

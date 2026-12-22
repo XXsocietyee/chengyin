@@ -241,3 +241,51 @@ test('答案不在玩家端:组件与纯函数里没有读答案字段', () => {
     assert.doesNotMatch(src, /\.answer\b|\baccept\b|\bvariants\b|specialReplies/, rel);
   }
 });
+
+/* ---------- r17 L14 round-2 ---------- */
+test('round-2 Skyline:卷宗整句是一个 text(段落嵌套 text),点空在空格钮上;证言 / 街道序列没有裸文字挨着 view', () => {
+  const cb = read('pages/playkit/components/playkit-casebook/index.wxml');
+  const card = /<view class="dk__card[^"]*">([\s\S]*?)<\/view>/.exec(cb)[1];
+  assert.match(card, /^<text class="cb__s"><text wx:for="\{\{cur\.segs\}\}"[^>]*>[^<]*<\/text><\/text>$/, '卡面只有一个外层 text');
+  assert.doesNotMatch(card, /bindtap/, '嵌套 text 上不挂点击(Skyline 嵌套 text 点击不可靠)');
+  assert.match(cb, /class="dk__chip cb__slot[^"]*" data-b="\{\{item\.b\}\}" bindtap="onBlank"/);
+  const ts = read('pages/playkit/components/playkit-testimony/index.wxml');
+  assert.match(ts, /<view class="dk__card"><text>\{\{cur\.text\}\}<\/text>/);
+  assert.match(read('pages/playkit/components/playkit-streetseq/index.wxml'), /<\/view><text>\{\{dir\}\}<\/text><\/view>/);
+  for (const k of ['casebook', 'testimony', 'streetseq']) {
+    const src = read('pages/playkit/components/playkit-' + k + '/index.wxml');
+    (src.match(/<view[^>]*bind(tap|touchstart)[^>]*>/g) || []).forEach((tag) => assert.match(tag, /aria-label="/, k + ' ' + tag));
+  }
+});
+
+test('round-2 要个提示:三屏都有 .gk-hint,点了 triggerEvent(hint),分发器接 hint-on / bind:hint;收摊后不出', () => {
+  for (const k of ['casebook', 'testimony', 'streetseq']) {
+    assert.match(read('pages/playkit/components/playkit-' + k + '/index.wxml'),
+      /class="gk-hint" wx:if="\{\{hintOn && !k\.finished && !k\.passed\}\}" bindtap="onHint"/, k);
+    assert.match(read('pages/playkit/components/playkit/index.wxml'),
+      new RegExp("kit.type === '" + k + "'\\}\\}\"[^>]*hint-on=\"\\{\\{hintOn\\}\\}\" bind:hint=\"onHint\""), k);
+  }
+  const t = mount('testimony', TESTIMONY);
+  assert.equal(t.data.hintOn, false, '默认不出');
+  t.onHint();
+  assert.deepEqual(t.events.map((e) => e.name), ['hint']);
+});
+
+test('round-2 证言「证人退场」:finished 不 passed 时收起作答区、回判定行', () => {
+  assert.match(read('pages/playkit/components/playkit-testimony/index.wxml'), /<block wx:if="\{\{!k\.passed && !k\.finished\}\}">/);
+  const t = mount('testimony', TESTIMONY);
+  t.set(Object.assign({}, TESTIMONY, { attempts: 4, restarts: 2, finished: true, withdrawn: true, lastFeedback: '证人不肯再开口了，先去别处找找线索' }));
+  assert.equal(t.data.gres && t.data.gres.ok, false);
+  assert.match(t.data.gres.t, /不肯再开口/);
+  assert.equal(t._ready(), false, '收摊后不再交');
+});
+
+test('round-2 断网 / 失败放开:推理 kit 也进 retryableKitSubmit 同一张表(按玩法类型)', () => {
+  const { retryableKitSubmit } = require('../../pages/play/utils/playkit-view.js');
+  assert.equal(retryableKitSubmit('SUBMIT_CASEBOOK', { type: 'casebook' }), true);
+  assert.equal(retryableKitSubmit('SUBMIT_CASEBOOK', { type: 'casebook', finished: true }), false);
+  assert.equal(retryableKitSubmit('SUBMIT_CASEBOOK', { type: 'qa' }), false, '别的玩法类型不误放');
+  assert.equal(retryableKitSubmit('PRESS_TESTIMONY', { type: 'testimony' }), true);
+  assert.equal(retryableKitSubmit('SUBMIT_TESTIMONY', { type: 'testimony', passed: true }), false);
+  assert.equal(retryableKitSubmit('SUBMIT_STREET_SEQ', { type: 'streetseq' }), true);
+});

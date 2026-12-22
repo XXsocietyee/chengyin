@@ -8,16 +8,17 @@
     <view class="dk__tabs" wx:if="{{panels.length > 1}}">
       <view wx:for="{{panels}}" wx:key="id" class="dk__tab {{index === tab ? 'is-on' : ''}}" data-i="{{index}}" bindtap="onTab" hover-class="dk--on" aria-role="tab" aria-label="第{{index + 1}}句"></view>
     </view>
-    <view class="dk__card {{cur.locked ? 'cb--lock' : ''}}">
-      <block wx:for="{{cur.segs}}" wx:key="k"><text wx:if="{{!item.b}}">{{item.t}}</text><text wx:else class="cb__b k-{{item.kind}}" data-b="{{item.b}}" bindtap="onBlank" hover-class="dk--on" aria-role="button">{{item.label || '＿＿'}}</text></block>
-    </view>
+    <!-- Skyline 没有 inline 布局:整句是一个 text(段落用嵌套 text 上色),点空在下面一行的空格钮上做 -->
+    <view class="dk__card {{cur.locked ? 'cb--lock' : ''}}"><text class="cb__s"><text wx:for="{{cur.segs}}" wx:key="k" class="{{item.b ? 'cb__b k-' + item.kind : ''}}">{{item.b ? (item.label || '＿＿') : item.t}}</text></text></view>
+    <view class="dk__row" wx:if="{{cur && !cur.locked && !k.finished}}"><block wx:for="{{cur.segs}}" wx:key="k"><view wx:if="{{item.b}}" class="dk__chip cb__slot k-{{item.kind}} {{item.label ? '' : 'is-q'}}" data-b="{{item.b}}" bindtap="onBlank" hover-class="dk--on" aria-role="button" aria-label="{{item.label ? '收回' + item.label : '把卡放进这个空'}}"><text class="dk__in">{{item.label || '空'}}</text></view></block></view>
     <template is="dk-end" data="{{gres, k, cooldownLeft, cooldownPct}}" />
     <block wx:if="{{!k.finished}}">
       <view class="dk__row">
-        <view wx:for="{{k.chips}}" wx:key="id" class="dk__chip k-{{item.kind}} {{item.owned ? '' : 'is-q'}} {{sel === item.id ? 'is-sel' : ''}}" data-id="{{item.id}}" bindtap="onChip" hover-class="dk--on" aria-role="button"><text class="dk__in">{{item.owned ? item.label : '?'}}</text></view>
+        <view wx:for="{{k.chips}}" wx:key="id" class="dk__chip k-{{item.kind}} {{item.owned ? '' : 'is-q'}} {{sel === item.id ? 'is-sel' : ''}}" data-id="{{item.id}}" bindtap="onChip" hover-class="dk--on" aria-role="button" aria-label="{{item.owned ? item.label : '没到手的卡'}}"><text class="dk__in">{{item.owned ? item.label : '?'}}</text></view>
       </view>
       <view class="dk__note" wx:if="{{note}}">{{note}}</view>
-      <view class="dk__acts"><view class="sbtn2 pri {{can ? '' : 'sbtn2--off'}}" bindtap="onSubmit" hover-class="dk--on" aria-role="button">合上卷宗</view></view>
+      <view class="dk__acts"><view class="sbtn2 pri {{can ? '' : 'sbtn2--off'}}" bindtap="onSubmit" hover-class="dk--on" aria-role="button" aria-label="合上卷宗">合上卷宗</view></view>
     </block>
+    <view class="gk-hint" wx:if="{{hintOn && !k.finished && !k.passed}}" bindtap="onHint" aria-role="button" aria-label="要个提示" hover-class="gk-hint--press" hover-stay-time="80">要个提示</view>
   </view>
 </cy-play-stage>

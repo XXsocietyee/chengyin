@@ -7,7 +7,7 @@
   <view class="ds__bg" aria-hidden="true" wx:if="{{!inline}}"></view>
   <view class="ds__stage" style="{{stagePadTop && !inline ? 'padding-top:' + stagePadTop + 'px;' : ''}}" catchtap="noop">
     <!-- 整屏顶栏 = 别的整屏玩法同一套(play-stage .st__back / .st__title,样子在 cy-back.wxss):返回 + 玩法名在胶囊那一行 -->
-    <view wx:if="{{!inline}}" class="ds__back cyb cyb--full cyb--at" style="top:{{backMid}}px" bindtap="onClose"
+    <view wx:if="{{!inline}}" class="ds__back cyb cyb--full cyb--at {{_sky ? 'is-sky' : ''}}" style="top:{{backMid}}px" bindtap="onClose"
           aria-role="button" aria-label="关闭每日签到" hover-class="cyb--on" hover-stay-time="80"></view>
     <view wx:if="{{!inline}}" class="ds__title cyb-t" style="top:{{backMid}}px">每日签到</view>
 
@@ -33,7 +33,7 @@
           <view class="ds__row"><text class="ds__t">今日城市签</text><text class="ds__d">{{dateLabel}}</text></view>
           <view class="ds__hr"></view>
           <view class="ds__od">
-            <view class="ds__od-c"><text class="ds__k">出发</text><text wx:if="{{address}}" class="ds__addr cy-addr-tap" catchtap="onAddressTap" aria-role="button" aria-label="在地图中打开 {{address}}" hover-class="cy-pressed" hover-stay-time="80">{{address}}</text><text class="ds__sm">{{timeLabel}}</text></view>
+            <view class="ds__od-c {{_sky ? 'is-sky' : ''}}"><text class="ds__k">出发</text><text wx:if="{{address}}" class="ds__addr cy-addr-tap" catchtap="onAddressTap" aria-role="button" aria-label="在地图中打开 {{address}}" hover-class="cy-pressed" hover-stay-time="80">{{address}}</text><text class="ds__sm">{{timeLabel}}</text></view>
             <view class="ds__od-c ds__od-c--r" wx:if="{{serialLabel}}"><text class="ds__k">签号</text><text class="ds__big">{{serialLabel}}</text><text class="ds__sm">你是第几位</text></view>
           </view>
           <view class="ds__hr"></view>

@@ -44,24 +44,22 @@ const adminXmas = () => {
 };
 function dateOf(f) { const m = /(2026\d{4})/.exec(f); return m ? m[1] : '00000000'; }
 
-/** 有序来源。排除项写明理由,免得以后有人以为漏了。 */
+/**
+ * 有序来源:**只重放已经在线上执行过的 SQL**(r17-L26 round-2)。走查的是玩家手机上真的会拿到的路线;
+ * 没执行的草稿(含 r17 各 lane 新写的,例如 L11 终局汇总谜题)不进夹具 —— 草稿上线那天连同执行记录一起改名 / 登记,
+ * 夹具 --check 当场变红,按提示重生成,新数据就在那一刻被走查。
+ *
+ * 「已执行」只认三种,见 appliedReason():
+ *   1. 文件名 applied_*,或在 *-applied/ 目录里(执行记录);
+ *   2. chengyinhub-admin/sql/migration_*.sql(发布台账托管,部署时由 runner 执行,见 ci/migration_ledger.py);
+ *   3. APPLIED_BY_EVIDENCE 里逐份登记、写明线上证据的 draft_*(名字没改过来,但后续已执行的 SQL 以它写的行为前提)。
+ */
 function sources() {
   return [
-    // 圣诞颂歌 16 条路线的种子(12-10 重生成的新版,线上按 xmas-seed-parts-20261210 逐份执行的就是它)
+    // 圣诞颂歌种子(12-10 按 xmas-seed-parts-20261210 逐份执行;仓里这份 #400 重生成过,见 YUYUAN_RECONCILE)
     'sql/draft_20261207_xmas_tree_hunt_31_topics.sql',
     YUYUAN_RECONCILE,
-    // 12-04 之后、针对 20 条城市路线的草稿(未执行的也重放:走查要在上手机之前拦住死路)
-    'sql/draft_20261207_parity2_look_story.sql',
-    'sql/draft_20261207_parity_proto_images.sql',
-    'sql/draft_20261207_stop_copy_fixes.sql',
-    'sql/draft_20261207_stopgames_content.sql',
-    'sql/draft_20261207_theme_fixes.sql',
-    'sql/draft_20261209_chidao_cover_bank.sql',
-    'sql/draft_20261209_content_en_official_1.sql',
-    'sql/draft_20261209_content_en_official_2.sql',
-    'sql/draft_20261209_content_en_official_3.sql',
-    'sql/draft_20261209_content_en_official_4.sql',
-    'sql/draft_20261209_content_en_xmas.sql',
+    // 颂歌上架(12-10 执行;12-13 applied_20261213_xmas_sale_open 以 status = 1 为前提)
     'sql/draft_20261210_xmas_list_for_sale.sql',
     // 12-12 颂歌改朗读稿 / 4 条路线改版 / 12-13 逛街找树、终点、朗读、开售
     ...sorted('sql/xmas-script-20261212-applied'),
@@ -71,12 +69,23 @@ function sources() {
     'sql/applied_20261213_xmas_sale_open.sql',
     // 12-14 之后的颂歌迁移(区域化 / 去坐标 / 拍照判定 / 愚园路新路线 …)
     ...adminXmas(),
-    'sql/draft_20261220_match_fail_reply_count_neutral.sql',
-    // r17 各 lane 改路线玩法数据的草稿:在本分支可能还不存在(lane 尚未合入),存在就按这里的顺序重放,不存在跳过。
-    // 合入后夹具会与 --check 不一致,按提示重新生成即可 —— 这正是要的:新草稿上手机之前先被走查一遍。
-    { optional: 'sql/draft_20261222_r17_mystery_meta_finale.sql' },   // L11 #12:5 条悬疑线终局站先过 typein 汇总谜题再进原分支
   ];
 }
+
+/** 名字还叫 draft_ 但线上已执行的文件:逐份登记证据。新加一份必须写明是哪份已执行 SQL 以它为前提。 */
+const APPLIED_BY_EVIDENCE = {
+  'sql/draft_20261207_xmas_tree_hunt_31_topics.sql': '12-10 按 sql/xmas-seed-parts-20261210/(由本文件切出)逐份执行;sql/xmas-routes-20261212-applied/*-delete.sql 按 create_by = seed_xmas_tree_hunt_20261207 删它写的行',
+  'sql/draft_20261210_xmas_list_for_sale.sql': '12-10 执行;sql/applied_20261213_xmas_sale_open.sql 的 WHERE 带 status = 1(上架后才命中,该文件 assert=rowcount-positive)',
+};
+
+/** 这份 SQL 为什么算「线上已执行」;不算就返回 null */
+function appliedReason(file) {
+  if (APPLIED_BY_EVIDENCE[file]) return APPLIED_BY_EVIDENCE[file];
+  if (/(^|\/)applied_[^/]*\.sql$/.test(file) || /-applied\/[^/]+\.sql$/.test(file)) return '执行记录(applied_* / *-applied/)';
+  if (/^chengyinhub-admin\/sql\/migration_[^/]+\.sql$/.test(file)) return '发布台账托管迁移(部署时由 runner 执行)';
+  return null;
+}
+
 /**
  * 仓里的颂歌种子 draft_20261207 是 #400(12-18)按 build-xmas-topics.js 重新生成过的,多出了愚园路 sh-y(主题 9921601);
  * 线上 12-10 执行的是 16 主题版,9921601 由 migration_20261218_xmas_sh_yuyuan 从上海整份复制而来(该迁移先断言 9921601 不存在)。
@@ -95,6 +104,16 @@ const EXCLUDED = {
   'sql/draft_20261212_xmas_routes_popular.sql': '文件头写明只是 xmas-routes-20261212-applied/ 的合并源,不再整份执行',
   'chengyinhub-admin/sql/migration_xmas_tree_line_20261214.sql': '只建「树下留言」新表(DDL + information_schema 断言),不碰路线拓扑',
   'sql/applied_20261203_* / applied_20261204_*': '早于城市快照(12-04 大改后的生产导出),已包含在快照里',
+  // round-2:未执行的草稿一律不重放(此前为「上手机前拦死路」重放过,结果是走查的路线和线上不一致)
+  'sql/draft_20261207_parity2_look_story.sql': '未执行草稿(文件头「草稿,未执行」)',
+  'sql/draft_20261207_parity_proto_images.sql': '未执行草稿',
+  'sql/draft_20261207_stop_copy_fixes.sql': '未执行草稿(ci/migration_ledger.py AUXILIARY_NOT_EXECUTED,无执行记录)',
+  'sql/draft_20261207_stopgames_content.sql': '未执行草稿(同上)',
+  'sql/draft_20261207_theme_fixes.sql': '未执行草稿(文件头「草稿,未执行」)',
+  'sql/draft_20261209_chidao_cover_bank.sql': '未执行草稿',
+  'sql/draft_20261209_content_en_official_1..4.sql / content_en_xmas.sql': '未执行草稿(英文译文,也不碰拓扑)',
+  'sql/draft_20261220_match_fail_reply_count_neutral.sql': '未执行草稿(文件头「未执行」)',
+  'sql/draft_20261222_r17_mystery_meta_finale.sql': 'r17 L11 草稿,未执行;上线(改名 applied_ 或进台账)后重生成夹具',
 };
 
 function loadSnapshot(db) {
@@ -187,9 +206,8 @@ function build() {
   const db = new Db();
   const cityIds = loadSnapshot(db);
   const applied = [];
-  for (const entry of sources()) {
-    const src = entry && entry.optional ? (fs.existsSync(path.join(ROOT, entry.optional)) ? entry.optional : null) : entry;
-    if (src == null) continue;
+  for (const src of sources()) {
+    if (typeof src === 'string' && !appliedReason(src)) throw new Error(src + ' 不是线上已执行的 SQL(见 appliedReason),夹具只重放已执行的');
     const rel = typeof src === 'string' ? src : src.label;
     const text = typeof src === 'string' ? fs.readFileSync(path.join(ROOT, src), 'utf8') : src.sql;
     const r = applyFile(db, text, rel);
@@ -239,4 +257,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { build, sources };
+module.exports = { build, sources, appliedReason, APPLIED_BY_EVIDENCE, EXCLUDED };

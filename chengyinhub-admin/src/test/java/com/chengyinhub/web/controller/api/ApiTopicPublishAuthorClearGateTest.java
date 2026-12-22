@@ -10,6 +10,7 @@ import com.chengyinhub.business.service.IQuotaService;
 import com.chengyinhub.business.service.author.AuthorClearGate;
 import com.chengyinhub.business.service.impl.MemberIdentityService;
 import com.chengyinhub.common.core.domain.AjaxResult;
+import com.chengyinhub.system.service.ISysConfigService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -41,6 +42,7 @@ class ApiTopicPublishAuthorClearGateTest {
     private ICmsTopicService topics;
     private IQuotaService quota;
     private AuthorTopicInsightMapper insight;
+    private ISysConfigService config;
     private CmsTopic draft;
 
     @BeforeEach
@@ -56,7 +58,9 @@ class ApiTopicPublishAuthorClearGateTest {
         ReflectionTestUtils.setField(controller, "omsTicketService", tickets);
         ReflectionTestUtils.setField(controller, "memberIdentityService", mock(MemberIdentityService.class));
         ReflectionTestUtils.setField(controller, "quotaService", quota);
-        ReflectionTestUtils.setField(controller, "authorClearGate", new AuthorClearGate(insight));
+        config = mock(ISysConfigService.class);
+        when(config.selectConfigByKey(AuthorClearGate.CONFIG_KEY)).thenReturn("true");
+        ReflectionTestUtils.setField(controller, "authorClearGate", new AuthorClearGate(insight, config));
         draft = new CmsTopic();
         draft.setId(TOPIC); draft.setMemberId(AUTHOR); draft.setPublishMode("pro");
         when(topics.selectCmsTopicById(TOPIC)).thenReturn(draft);
@@ -105,6 +109,18 @@ class ApiTopicPublishAuthorClearGateTest {
         AjaxResult result = controller.publishDraft(String.valueOf(TOPIC), null);
         assertEquals("无权操作该主题", result.get("msg"));
         verifyNoInteractions(insight);
+    }
+
+    @Test
+    void switchOffByDefaultPublishesAsBeforeWithoutQueryingRuns() {
+        for (String value : new String[]{null, "", "false", "1", "yes"}) {
+            when(config.selectConfigByKey(AuthorClearGate.CONFIG_KEY)).thenReturn(value);
+            assertEquals(200, controller.publishDraft(String.valueOf(TOPIC), null).get("code"), String.valueOf(value));
+        }
+        when(config.selectConfigByKey(AuthorClearGate.CONFIG_KEY)).thenThrow(new IllegalStateException("redis down"));
+        assertEquals(200, controller.publishDraft(String.valueOf(TOPIC), null).get("code"));
+        verifyNoInteractions(insight);
+        assertEquals(false, new AuthorClearGate(insight).isEnforced(), "无配置来源 = 关闭");
     }
 
     @Test

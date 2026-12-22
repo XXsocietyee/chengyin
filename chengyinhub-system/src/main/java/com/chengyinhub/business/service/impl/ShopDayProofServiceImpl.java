@@ -237,10 +237,9 @@ public class ShopDayProofServiceImpl implements IShopDayProofService {
     public boolean runStarted(Long memberId, Long activityId, Long topicId) {
         // 自助玩法 activityId 恒为 0:不按主题收窄,玩过别的路线就等于"已开局",开局 300 米闸被绕过。
         // 带 topicId 时 mapper 会同时把实例解析到该主题最新一局,所以只认本主题本局的进度行。
-        PlayerNodeProgress probe = probe(memberId, activityId, null);
-        probe.setTopicId(topicId);
-        List<PlayerNodeProgress> rows = playerNodeProgressMapper.selectPlayerNodeProgressList(probe);
-        return rows != null && !rows.isEmpty();
+        // 业主 2026-12-22(z50 Q108h):跳过不算开局。只有跳过行(SKIPPED、没有到达来源)的局仍须过开局闸:
+        // 真实定位到达,或选「桌面完成」(之后整局奖励封顶);先真实到达再跳过的站照样算已开局。
+        return playerNodeProgressMapper.countRunStartProof(memberId, activityId, topicId) > 0;
     }
 
     @Override

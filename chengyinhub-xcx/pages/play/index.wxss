@@ -403,6 +403,7 @@ page { background: var(--cy-color-bg-page); }
 .voucher__exp{ font-size:24rpx; color:#6A7282; line-height:1.4; } /* ds-ok Figma 实测 15pt 行高 */
 .voucher__name{ margin-top:14rpx; font-size:34rpx; font-weight:700; color:#0A0A0A; } /* ds-ok Figma 实测 */
 .voucher__addr{ margin-top:14rpx; display:flex; align-items:center; gap:8rpx; font-size:24rpx; color:#6A7282; } /* ds-ok Figma 实测(用户裁决字面值) */
+.play--sky .voucher__addr text{ flex:1 1 0; width:0; } /* Skyline:480rpx 定宽券面上商家地址不折行、冲出券右缘 → 占满剩余宽度折行;WebView 不挂 */
 .voucher__acts{ position:absolute; left:38rpx; right:38rpx; display:flex; align-items:center; gap:23rpx;
   bottom:calc(var(--cy-space-6) + env(safe-area-inset-bottom)); }
 .voucher__back{ flex:none; width:88rpx; height:88rpx; border-radius:var(--cy-radius-pill);
@@ -1088,6 +1089,7 @@ page { background: var(--cy-color-bg-page); }
   margin-top: 28rpx; padding: 18rpx 24rpx; border-radius: var(--cy-radius-md);
   background:rgba(255,255,255,.06); color:var(--cy-text-body); font-size:var(--cy-font-label); text-align:left; display:flex; align-items:flex-start; gap:var(--cy-space-2); /* ds-ok 玻璃材质层次(cy-sheet 同规) */
 }
+.rolecard.is-sky .rolecard__skill text { flex: 1 1 0; width: 0; } /* Skyline:600rpx 角色卡上作者写的技能句不折行、冲出卡右缘 → 占满星标右边的宽度折行。角色卡在根 .play 外,自挂 is-sky;WebView 不挂 */
 .rolecard__cta {
   margin-top: 36rpx; padding: 26rpx 0; border-radius: var(--cy-radius-pill);
   background: var(--cy-brand); color: var(--cy-bg-page); font-size: var(--cy-font-subtitle); font-weight: 800; letter-spacing: 4rpx;
@@ -1473,6 +1475,7 @@ page { background: var(--cy-color-bg-page); }
 .fx-perk__m{ margin-top:var(--cy-space-2); display:flex; flex-wrap:wrap; gap:10rpx 32rpx; }
 .fx-perk__m-i{ display:flex; align-items:center; gap:8rpx;
   font-size:var(--cy-type-caption); color:var(--cy-color-text-tertiary); }
+.play--sky .fx-perk__m{ flex-direction:column; align-items:stretch; } .play--sky .fx-perk__m-i text{ flex:1 1 0; width:0; } /* Skyline:商家写的优惠规则在折行 flex 里不折、冲出卡右缘 → 规则 / 有效期各占一行、字占满图标右边宽度折行;WebView 不挂 */
 /* 尾部留白只需盖住 CTA 渐隐压过来的那一点点。
    ⚠️ 别再按「要高过底栏本身」来给:.fx-hero__body 的 bottom 已经把容器底抬到按钮上方
    (btn-h + 104rpx),再垫一个 260rpx 就是**重复计一次**——实拍量到末行离按钮 168px,
@@ -1600,6 +1603,7 @@ page { background: var(--cy-color-bg-page); }
   padding:0 72rpx; display:flex; align-items:center; justify-content:center; text-align:center;
   font-size:46rpx; font-weight:700; line-height:1.5; color:var(--cy-color-text-primary); /* ds-ok 这一屏唯一的大字,比 fx-hero__name 再大一档 */
   transition:opacity .3s ease, transform .3s ease; }
+.play--sky .fx-npc__hello{ flex-direction:column; align-items:stretch; } /* Skyline:居中 flex 里的问候句(商家可写长句)按一行排、两边冲出屏 → 改列向拉伸到内容宽,照旧竖直居中、text-align 居中折行;WebView 不挂 */
 .fx-npc.is-started .fx-npc__hello{ opacity:0; transform:translateY(-20rpx); pointer-events:none; }
 .fx-npc__log{ position:absolute; left:0; right:0; top:760rpx; bottom:300rpx; box-sizing:border-box; padding:0 var(--cy-page-x); }
 /* 对方消息不套气泡:裸正文。我方才是右侧胶囊 */
@@ -2116,6 +2120,7 @@ page { background: var(--cy-color-bg-page); }
    入口卡只会是 玩一玩 / 挑战 / 问答 三类(KIT_CARD_META.kind),这里只带这三枚,不整份搬。图形色 = 外观高亮色,压控件底 ≥ 3:1 */
 .kk-badge{ flex:none; width:36rpx; height:36rpx; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--lk-ctl, var(--cy-color-bg-surface-strong)); }
 .kk-badge__i{ width:20rpx; height:20rpx; background:var(--lk-a, var(--cy-color-text-primary)); -webkit-mask-size:contain; mask-size:contain; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; -webkit-mask-position:center; mask-position:center; }
+.play--sky .kk-badge__i{ background:linear-gradient(var(--lk-a, var(--cy-color-text-primary)), var(--lk-a, var(--cy-color-text-primary))) center/92% 92% no-repeat; } /* Skyline:遮罩填色铺满 20rpx 整块,四边抗锯齿出方框 → 同 cy-icon 只填居中 92%;WebView 无 play--sky */
 .kk-badge--qa .kk-badge__i{ -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'/%3E%3C/svg%3E"); mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'/%3E%3C/svg%3E"); }
 .kk-badge--play .kk-badge__i{ -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='9' height='9' rx='2.5'/%3E%3Crect x='13' y='2' width='9' height='9' rx='2.5' opacity='.45'/%3E%3Crect x='2' y='13' width='9' height='9' rx='2.5' opacity='.45'/%3E%3Crect x='13' y='13' width='9' height='9' rx='2.5'/%3E%3C/svg%3E"); mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='9' height='9' rx='2.5'/%3E%3Crect x='13' y='2' width='9' height='9' rx='2.5' opacity='.45'/%3E%3Crect x='2' y='13' width='9' height='9' rx='2.5' opacity='.45'/%3E%3Crect x='13' y='13' width='9' height='9' rx='2.5'/%3E%3C/svg%3E"); }
 .kk-badge--challenge .kk-badge__i{ -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.5 1L4 14h7l-1.5 9L20 10h-7z'/%3E%3C/svg%3E"); mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.5 1L4 14h7l-1.5 9L20 10h-7z'/%3E%3C/svg%3E"); }
@@ -2320,6 +2325,7 @@ page { background: var(--cy-color-bg-page); }
 .st-intro__mv{ margin-bottom:12rpx; font-size:42rpx; line-height:1; font-weight:700; font-variant-numeric:tabular-nums; color:var(--lk-ink, #FFFFFF); } /* ds-ok 原型定值 */
 .st-intro__first{ display:flex; gap:19rpx; align-items:flex-start; margin-top:46rpx; color:var(--lk-a-text, var(--lk-a, #E9E2D0)); } /* ds-ok 原型定值 */
 .st-intro__fb{ display:flex; flex-direction:column; color:var(--lk-mute, rgba(255,255,255,.6)); } /* ds-ok 原型定值 */
+.play--sky .st-intro__fb{ flex:1 1 0; width:0; } /* Skyline:图钉右边这一列没定宽,第一站地址按一行排、冲出屏右(同类真机 z37 / z50)→ 占满剩余宽度折行;WebView 不挂 */
 .st-intro__fn{ margin-bottom:8rpx; font-size:29rpx; font-weight:600; color:var(--lk-ink, #FFFFFF); } /* ds-ok 原型定值 */
 .st-intro__fa{ font-size:var(--cy-type-caption); line-height:1.5; }
 .st-intro--brief .st-intro__go{ height:96rpx; border-radius:48rpx; font-size:29rpx; background:var(--lk-a, #E9E2D0); color:var(--lk-on-a, #0B0B0C); } /* ds-ok 原型定值 */
@@ -2505,6 +2511,9 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .psheet--confirm{ z-index:801; }
 /* Skyline:fixed 兄弟总压在 absolute 之上(z-index 无效,站卡被 .chfull 盖住);.play 铺满不滚,改 fixed 落点不变 */
 .play--sky .mask, .play--sky .sheet, .play--sky .voucher, .play--sky .woo, .play--sky .finmask, .play--sky .finsheet{ position:fixed; }
+/* z51 扫查(类 2):fixed 套 fixed / scroll-view 里的 fixed 在 Skyline 不上屏(同 .st-intro .play-back,071c15c4b 开发者工具 Skyline 实测)。
+   故事流罗盘点开的小地图在 .chfull(fixed 铺满)里、加载屏返回钮在 .play-loading(fixed 铺满)里:改 absolute,父层铺满,落点不变;卡包页底挪到 .fx 外后同样 absolute(在 .fx z30 之下) */
+.play--sky .chfull .story-map, .play--sky .play-loading .play-back, .play--sky .fx-bg{ position:absolute; }
 /* Skyline:宽高里的 min()/max() 算成 0,换同值(fade-end 恒 340rpx → 440rpx) */
 .play--sky .sheet{ min-height:var(--cy-comp-sheet-half); max-height:var(--cy-comp-sheet-full); }
 .play--sky .sheet.sheet--game{ min-height:100vh; max-height:none; }

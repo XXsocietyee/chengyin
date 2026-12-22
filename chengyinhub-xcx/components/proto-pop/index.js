@@ -13,6 +13,7 @@ const { tearUrl, rough, lookKind, lookPal } = require('./deckle.js');
 const { pressOrigin, openCmd, closeCmd, pressOriginBehavior } = require('./origin.js');
 
 const OUT_MS = 250;   /* 原型 pop() close:250ms 后移除 */
+const IN_FALLBACK_MS = 400;
 
 Component({
   behaviors: [reducedMotionBehavior, pressOriginBehavior],
@@ -28,17 +29,19 @@ Component({
     list: { type: Boolean, value: false },   /* 原型 pop--list */
     modal: { type: Boolean, value: false },          /* 原型 o.modal:点遮罩不关 */
     origin: { type: Object, value: null },           /* 显式起点(px 矩形);不给就取刚按下的控件 */
-    backGuard: { type: Boolean, value: true },       /* 宿主页的 page-container 已覆盖时传 false:页面不换返回守卫(真机换守卫会卡死点按) */
+    backGuard: { type: Boolean, value: true },
+    hosted: { type: Boolean, value: false },          /* Skyline:宿主已是铺满的 fixed 层 */       /* 宿主页的 page-container 已覆盖时传 false:页面不换返回守卫(真机换守卫会卡死点按) */
   },
   data: { _on: false, _in: false, _out: false, _ms: 1, _cmd: '', _kind: 'base', _pal: 'default', _tear: '', _rough: [], _acts: [], _has: false },   /* _acts/_has:嵌套数组可能以类数组对象进来、视图层不读 .length(#148,同 list-sheet) */
   observers: {
     acts(v) { const a = Array.isArray(v) ? v : Object.values(v || {}); this.setData({ _acts: a, _has: a.length > 0 }); },
-    show(v) { if (!this._attached) return; if (v) this._open(); else this._close(); },
+    /* z50 Q108d:同值 setData 也触发观察器,原来每次重跑 _open 把卡藏回去;只认真的开 / 关 */
+    show(v) { if (!this._attached || !!v === !!this._shown) return; this._shown = !!v; if (v) this._open(); else this._close(); },
     look(v) { this.setData({ _kind: lookKind(v), _pal: lookPal(v) }); },
   },
   lifetimes: {
-    attached() { this._attached = true; if (this.data.show) this._open(); },
-    detached() { this._attached = false; this._seq = (this._seq || 0) + 1; if (this._outTimer) clearTimeout(this._outTimer); this._outTimer = null; },
+    attached() { this._attached = true; this._shown = !!this.data.show; if (this.data.show) this._open(); },
+    detached() { this._attached = false; this._shown = false; this._seq = (this._seq || 0) + 1; if (this._outTimer) clearTimeout(this._outTimer); this._outTimer = null; if (this._inTimer) clearTimeout(this._inTimer); this._inTimer = null; },
   },
   methods: {
     noop() {},
@@ -51,10 +54,15 @@ Component({
       this.setData({ _on: true, _in: false, _out: false, _ms: motionScale(), _kind: kind, _pal: lookPal(this.data.look), _rough: kind === 'paper' ? acts.map((a, i) => rough(seed + i + 1)) : [] }, () => {
         const from = this.data.origin || pressOrigin(this);
         const seq = this._seq;
-        this.createSelectorQuery().select('.pp').boundingClientRect((r) => {
-          if (seq !== this._seq || !this.data._on) return;
+        const show = (r) => {
+          if (seq !== this._seq || !this.data._on || this.data._in) return;
+          if (this._inTimer) { clearTimeout(this._inTimer); this._inTimer = null; }
           this.setData({ _in: true, _cmd: openCmd(seq, from), _tear: kind === 'paper' && r && r.width ? tearUrl(r.width, r.height, seed) : '' });
-        }).exec();
+        };
+        // Skyline 上这一查可能被忽略:量不到也要亮
+        if (this._inTimer) clearTimeout(this._inTimer);
+        this._inTimer = setTimeout(() => { this._inTimer = null; show(null); }, IN_FALLBACK_MS * (this.data._ms || 1));
+        this.createSelectorQuery().select('.pp').boundingClientRect(show).exec();
       });
     },
     _close() {

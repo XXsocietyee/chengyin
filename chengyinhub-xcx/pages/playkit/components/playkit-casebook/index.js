@@ -11,6 +11,7 @@ Component({
   data: { panels: [], tab: 0, cur: null, sel: '', note: '', can: false },
   methods: {
     onClose() { this._close(); },
+    onHint() { this._hint(); },
     _okText(kit) { return kit.passed ? '卷宗定稿' : '这一句定稿了'; },
     _paint(kit, first, tab) {
       if (first) this._fills = {};

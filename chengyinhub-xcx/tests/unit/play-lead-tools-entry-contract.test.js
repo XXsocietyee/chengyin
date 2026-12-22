@@ -298,12 +298,14 @@ test('C-03: play 页轻提示抬到底部主键之上，不压「开始游戏」
   const root = path.join(__dirname, '..', '..')
   const read = (p) => fs.readFileSync(path.join(root, p), 'utf8')
   // AUDIT-SYSTEM:游玩页 toast 另带原型 core.js:70 的默认 2200ms、无图标(ms / plain),lift 不变
-  assert.match(read('pages/play/index.wxml'), /<cy-toast id="cy-toast" lift[ >]/)
+  assert.match(read('pages/play/index.wxml'), /<cy-toast (?:wx:if="\{\{!sky\}\}" )?id="cy-toast" lift[ >]/)
   assert.match(read('components/cy/toast/index.wxml'), /\{\{lift \? 'ct--lift' : ''\}\}/)
   const css = read('components/cy/toast/index.wxss')
   const lift = Number((css.match(/\.ct\.ct--lift \{ bottom: calc\(env\(safe-area-inset-bottom\) \+ (\d+)rpx\); \}/) || [])[1])
   // 开场主键:底部留白 48 + 提示行约 53 + 按钮 104 ≈ 205rpx;rig 实测按钮顶距底 284rpx
   assert.ok(lift >= 300, 'lifted toast clears the 104rpx start button and its tip line')
   const play = read('pages/play/index.wxml')
-  assert.equal((play.match(/<cy-toast /g) || []).length, 1)
+  // z51:WebView 一份(.play 里,wx:if !sky)、Skyline 一份(页面根末尾,wx:if sky),同一时刻只有一份
+  assert.equal((play.match(/<cy-toast /g) || []).length, 2)
+  assert.equal((play.match(/<cy-toast wx:if="\{\{!sky\}\}" /g) || []).length, 1)
 })

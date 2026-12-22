@@ -593,7 +593,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                         AdvancedActionJudgement.Action.valueOf(normalizedAction),
                         new AdvancedActionJudgement.Input(config, state, safePayload, session.getScore(), memberId,
                                 com.chengyinhub.business.service.support.DeductionKits.needsOwnedNodes(config)
-                                        ? deductionOwnedNodes(session, memberId) : Collections.emptySet()));
+                                        ? deductionOwnedNodes(session, memberId, config) : Collections.emptySet()));
                 // Upload-reference I/O remains in this transaction owner, before any proposed state is applied.
                 if (plan.photoEvidence() != null) {
                     photoEvidenceVerifier.accept(plan.photoEvidence().imageUrl(), plan.photoEvidence().memberId());
@@ -3623,7 +3623,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
            带来源站点的卡与证据只在本人完成那一站后给字,之前是「?」卡(DeductionKits)。 */
         if (com.chengyinhub.business.service.support.DeductionKits.anyEnabled(config)) {
             Set<Long> owned = com.chengyinhub.business.service.support.DeductionKits.needsOwnedNodes(config)
-                    ? deductionOwnedNodes(session, actorMemberId) : Collections.emptySet();
+                    ? deductionOwnedNodes(session, actorMemberId, config) : Collections.emptySet();
             JsonNode cb = config.path(com.chengyinhub.business.service.support.DeductionKits.CASEBOOK);
             if (enabled(cb)) kit.put("casebook", withCooldown(com.chengyinhub.business.service.support.DeductionKits
                     .casebookView(cb, state.path("casebook"), owned), cb));
@@ -4789,6 +4789,21 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
      * r17 推理 kit:本人在这一场次这条路线上已完成的站点 = 打卡进度 status=1 ∪ 本人已通关的玩法会话。
      * 只读;读失败按「一张都没到手」处理(卡显示为「?」、提交被拒),不把整屏带走。
      */
+    /** round-2:已完成站点 ∪ 悬空来源(fromNode 不属于本主题,复制 / 采用后旧 id、站点已删)—— 后者按已到手,免得卡死。 */
+    Set<Long> deductionOwnedNodes(GameRuntimeSession session, Long memberId, JsonNode config) {
+        Set<Long> done = deductionOwnedNodes(session, memberId);
+        if (session == null || session.getTopicId() == null || nodeMapper == null) return done;
+        final Long topicId = session.getTopicId();
+        return com.chengyinhub.business.service.support.DeductionKits.withDanglingSources(done, config, id -> {
+            try {
+                CmsTopicNode n = nodeMapper.selectCmsTopicNodeById(id);
+                return n != null && topicId.equals(n.getTopicId());
+            } catch (RuntimeException unreadable) {
+                return true;   // 读不到就当属于本主题:宁可不放,不误放
+            }
+        });
+    }
+
     Set<Long> deductionOwnedNodes(GameRuntimeSession session, Long memberId) {
         Set<Long> out = new java.util.HashSet<>();
         if (memberId == null || session == null || session.getTopicId() == null) return out;

@@ -529,7 +529,8 @@ test('全仓 85 个 cy-page-title 页面：共享标题统一提供上 space-5 /
   // 2026-11-22 业主拍板 E −1:孤儿页 subpackageMember/mytemplate 删除 ⇒ 92。
 
   // integ/r17:r17-L17 自检撤掉了城市路线目录页(pages/topic/routes),只剩 L16 两页 ⇒ 94。
-  assert.equal(files.length, 94, 'cy-page-title 页面清单漂移时必须重新做间距归类')
+  // r17-L16 Round-2 撤掉 L16 两页(城市日课 / 节点漏斗改为组件 / 面板)⇒ 92。
+  assert.equal(files.length, 92, 'cy-page-title 页面清单漂移时必须重新做间距归类')
 // 2026-09-02:+2 俱乐部客户列表与客户详情，复用 shared page-title 间距，64→66。
 //   客户详情的头像绝对定位在标题行上，不进入标题流，不影响上 space-5 / 下 space-2。
   files.forEach((rel) => {

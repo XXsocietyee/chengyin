@@ -76,6 +76,37 @@ class FreshSchemaTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.plan('CREATE TABLE fixture(id INT);', migration=True, data_only=True)
 
+    def test_dynamic_dml_needs_exact_statement_policy(self):
+        sql = ("SET @s='UPDATE fixture SET v=1'; PREPARE s FROM @s; EXECUTE s; DEALLOCATE PREPARE s; "
+               "ALTER TABLE fixture ADD w INT;")
+        with self.assertRaises(ValueError):
+            self.plan(sql, migration=True)
+        with self.assertRaises(ValueError):  # wrong statement number is not a blanket pass
+            self.plan(sql, migration=True, dynamic_cleanup=frozenset({2}))
+        with self.assertRaises(ValueError):  # a stale extra number fails closed too
+            self.plan(sql, migration=True, dynamic_cleanup=frozenset({1, 3}))
+        plan = self.plan(sql, migration=True, dynamic_cleanup=frozenset({1}))
+        self.assertEqual(5, len(plan['apply']))
+        self.assertEqual([1], plan['dynamicDataCleanup'])
+
+    def test_local_policy_is_fingerprint_pinned_and_ledger_only(self):
+        policy = json.loads((tool.ROOT / tool.LOCAL_POLICY).read_text())
+        path = next(iter(policy['dynamicDataCleanup']))
+        self.assertEqual({path: frozenset(policy['dynamicDataCleanup'][path]['statements'])},
+                         tool.dynamic_cleanup_policy({path}))
+        with self.assertRaises(ValueError):
+            tool.dynamic_cleanup_policy(set())
+        drifted = copy.deepcopy(policy)
+        drifted['dynamicDataCleanup'][path]['sha256'] = '0' * 64
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            (root / tool.LOCAL_POLICY).parent.mkdir(parents=True)
+            (root / tool.LOCAL_POLICY).write_text(json.dumps(drifted))
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            (root / path).write_bytes((tool.ROOT / path).read_bytes())
+            with patch.object(tool, 'ROOT', root), self.assertRaises(ValueError):
+                tool.dynamic_cleanup_policy({path})
+
     def test_remote_host_real_schema_and_external_sql_are_refused(self):
         for host, database in [('example.invalid', 'cy_e2e_fixture'), ('127.0.0.1', 'chengyinhubdb')]:
             with self.assertRaises(ValueError):
@@ -227,9 +258,10 @@ class NoticeForwardCallerTest(unittest.TestCase):
         self.assertNotIn(old_path, policy['dataOnlyMigrations'])
         self.assertEqual(len(self.manifest['migrations']), plan['manifest']['migrationCount'])
         self.assertEqual('PLANNED_UNAPPLIED', plan['noticeForward']['state'])
+        dynamic = tool.dynamic_cleanup_policy({row['path'] for row in self.manifest['migrations']})
         for index, file in enumerate(plan['files']):
             self.assertEqual(tool.plan_file(tool.ROOT / file['path'], index >= 2,
-                file['path'] in policy['dataOnlyMigrations']), file)
+                file['path'] in policy['dataOnlyMigrations'], dynamic.get(file['path'], frozenset())), file)
         self.assertEqual(sum(len(f['apply']) for f in plan['files']), plan['appliedStatements'])
         self.assertEqual(sum(len(f['skipped']) for f in plan['files']), plan['skippedStatements'])
 

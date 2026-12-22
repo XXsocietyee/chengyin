@@ -256,5 +256,8 @@
 /* Skyline 有多张背景图就整条不画(实测):末世卡只留主暗角一层 */
 .st.st--sky.gk-look--survival.gk-card { background-image: radial-gradient(60% 40% at 90% 100%, rgba(0,0,0,.18), transparent); } /* ds-ok 末日外观角落暗影,Skyline 单层版 */
 .st--sky .gk-ring { display: none; }
+/* 整屏玩法左上返回钮 ‹:.cyb::after 遮罩填色铺满整块,Skyline 四边抗锯齿出一圈方框(z50 Q108b 安卓)。组件样式隔离,故事页 .play--sky 那条够不到;
+   墨色是变量(--gk-ink / --lk-ink),不能预上色 SVG → 同 cy-icon:居中 92% 纯色渐变,四边不着色(‹ 笔画离边 ≥3.9/24,不削) */
+.st--sky .st__back::after { background-color: transparent; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: center; background-size: 92% 92%; }
 /* Skyline 的 animation-fill-mode 一律按 forwards:结果行入场停在 opacity:1,判错那行 --fade 淡不掉 → Skyline 上不做入场(玩法里的 .gres / .gk-res 走 --gres-an,样式隔离下台面选择器够不到) */
 .st--sky .st__rcpt.pk-in { animation: none; }

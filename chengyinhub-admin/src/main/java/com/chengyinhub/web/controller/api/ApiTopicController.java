@@ -1749,7 +1749,8 @@ public class ApiTopicController extends BaseController {
         }
         // r17-L16 §6 UGC 先通关再发布:作者(主题 owner 或本次操作人)在这条路线上至少有一局已完成。
         // 已完成的发布重试在上面 replay 分支已收口,不会被这里误拒;后台官方/运营发布不走本接口。
-        if (!authorClearGate.hasCleared(cid, topic.getMemberId(), principalMemberId)) {
+        // 默认关闭(sys_config chengyin.author.clear.required=true 才拦),业主执行开关草稿前行为与旧版一致。
+        if (!authorClearGate.allowsPublish(cid, topic.getMemberId(), principalMemberId)) {
             return AjaxResult.error(com.chengyinhub.business.service.author.AuthorClearGate.MESSAGE,
                     com.chengyinhub.business.service.author.AuthorClearGate.refusalData());
         }

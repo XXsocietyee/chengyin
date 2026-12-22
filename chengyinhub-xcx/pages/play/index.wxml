@@ -1,5 +1,5 @@
 <view class="play {{lookClass}} {{reducedMotion ? 'play--reduced-motion' : ''}} {{liteDevice ? 'play--lite' : ''}} {{story.show ? 'play--scaled' : ''}} {{chapterFull && chapterGate.show ? 'play--gate' : ''}} {{readingBig ? 'play--read-big' : ''}} {{sky ? 'play--sky' : ''}}" style="--cy-psheet-max-h: calc(100vh - {{chrome.sheetTop}}px);{{skyIco}}--mk:{{mk || 1}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-sel="play" data-press-origin="1" data-press-rm="{{reducedMotion || lookPlain}}">
-  <cy-toast id="cy-toast" lift ms="{{2200}}" plain stacked />
+  <cy-toast wx:if="{{!sky}}" id="cy-toast" lift ms="{{2200}}" plain stacked /><!-- Skyline 下挂在文件末尾(z51 扫查,见末尾注释) -->
   <cy-look-transition id="lookTx" kind="{{lookTransition}}" reduced-motion="{{reducedMotion}}" tex="{{lookSheet ? worldBg : ''}}" />
   <include src="theme-backpack.wxml" />
   <include src="theme-player-ops.wxml" /><wxs src="./utils/wxs/chapter-dissolve.wxs" module="cdis" /><cy-chapter-dissolve id="chDissolve" /><view hidden change:cd="{{cdis.lift}}" cd="{{chDissolve}}"></view><!-- 章末溶解(utils/chapter-dissolve.js):幕与粒子在组件里,行的上提失焦在 wxs -->
@@ -9,7 +9,7 @@
   <include src="play-stage.wxml" />
   <include src="cast-play.wxml" />
   <cy-loading-mask id="cy-loading" />
-  <cy-modal-host id="cy-modal-host" />
+  <cy-modal-host wx:if="{{!sky}}" id="cy-modal-host" /><!-- Skyline 下挂在文件末尾 -->
 <wxs src="../../utils/wxs/img.wxs" module="img" />
 <wxs src="../../utils/wxs/press.wxs" module="press" /><wxs src="../../components/proto-pop/morph.wxs" module="lkmo" /><!-- lk-popwrap 弹窗长出 / 收回(原型 spring.js liquidOpen / liquidClose) --><!-- xfer-20261207 POP:按下的液体弹簧(原型 spring.js),根节点整页委托 -->
 <!-- HUD 槽位契约:同槽同一时刻只允许一个浮层,优先级写在 hud-slots.wxs,别再手工调 top 避让 -->
@@ -664,11 +664,16 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
        不规定顺序、不要求一天跑完、只用一家也成立。⇒ 这里没有章节 / 下一站 / 通关 / 游戏数。
        ★ 卡包发牌是把「洗牌」演给用户看,顺序仍然是后端给的(nodes 的下发次序),
          前端一律按 seatTiles 原序渲染,不许自己 shuffle —— 否则商家看板的曝光对不上账。 -->
+  <!-- z51 Skyline 扫查(类 2):页面底(主题封面 + 模糊 + 压暗)在 Skyline 下放在 .fx 外面、absolute 在它底下(.fx z30);scroll-view 里的 fixed 不上屏 -->
+    <view class="fx-bg {{headIn || packOpen ? '' : 'fx-bg--pack'}}" wx:if="{{sky && mode==2 && (topicCover || chapter.cover)}}">
+      <image class="fx-bg__im" src="{{img.fit(topicCover || chapter.cover, imgCtx, 48, true)}}" data-raw="{{topicCover || chapter.cover}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" />
+      <view class="fx-bg__veil"></view>
+    </view>
   <scroll-view class="fx" wx:if="{{mode==2}}" scroll-y enhanced show-scrollbar="{{false}}"
                style="padding-top:{{chrome.contentTop + (lead.exists && (!lead.freeEntry || lead.ended) ? 64 : 0)}}px" type="list">
     <!-- 页面底:主题封面 + 模糊 + 压暗蒙版。主题封面(topicCover)优先,没有退回章节封面链;都缺时整层不渲染,退回纯深色底。
          图放大到 120% 是因为 blur 会把边缘糊出透明边,不撑开就露出一圈亮边。减淡档判据见 wxss .fx-bg--pack。 -->
-    <view class="fx-bg {{headIn || packOpen ? '' : 'fx-bg--pack'}}" wx:if="{{topicCover || chapter.cover}}">
+    <view class="fx-bg {{headIn || packOpen ? '' : 'fx-bg--pack'}}" wx:if="{{!sky && (topicCover || chapter.cover)}}">
       <image class="fx-bg__im" src="{{img.fit(topicCover || chapter.cover, imgCtx, 48, true)}}" data-raw="{{topicCover || chapter.cover}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" />
       <view class="fx-bg__veil"></view>
     </view>
@@ -760,7 +765,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
          ★ 光效(压暗/光晕/白闪/冲击波/放射光条)z-index 全部低于卡包,碎片高于卡包。
            光跑到包表面上就成了「屏幕闪了一下」,不是「从袋子里炸出来」。 -->
     <!-- x-fix2 P-6:卡包首屏只有一个包,也要留一颗返回(预览态有自己的返回) -->
-    <view class="play-back cyb cyb--at {{lookClass}}" wx:if="{{!packOpen && !isPreview}}" style="top:{{chrome.backMid}}px" bindtap="goBackDetail" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view>
+    <view class="play-back cyb cyb--at {{lookClass}}" wx:if="{{!sky && !packOpen && !isPreview}}" style="top:{{chrome.backMid}}px" bindtap="goBackDetail" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view>
     <view class="fx-dim {{packDim ? 'is-on' : ''}}"></view>
     <pan-gesture-handler worklet:ongesture="onPackPan">
     <view class="fx-packwrap" wx:if="{{!packOpen}}" bindtap="openPack" aria-role="button" aria-label="打开卡包"
@@ -806,6 +811,8 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     </view>
     </pan-gesture-handler>
   </scroll-view>
+  <!-- z51 Skyline 扫查(类 2):scroll-view 里的 fixed 子节点 Skyline 不上屏(fixed 套 fixed 同因)—— 卡包首屏的返回钮在 Skyline 下挂在 .fx 外面,落点同上 -->
+  <view class="play-back cyb cyb--at {{lookClass}}" wx:if="{{sky && mode==2 && !packOpen && !isPreview}}" style="top:{{chrome.backMid}}px" bindtap="goBackDetail" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view>
 
   <!-- ═══════ 点卡 → hero 展开层(2026-09-05,参考 cibby · shelf)═══════
        卡片从格子原位放大飞到屏幕上部(几何由 _openHero 量好塞进 style 的 --hx/--hy/--hs),
@@ -1822,7 +1829,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <!-- r17 L15 组队社交层(宿主 .ts-host 见 index.wxss) -->
 <cy-team-social wx:if="{{activityId && !isPreview && !isMock}}" id="teamSocial" class="ts-host ts-host--{{teamLayer || 'none'}}" activity-id="{{activityId * 1}}" node-id="{{sheet.show && sheet.node ? sheet.node.nodeId * 1 : 0}}" bind:follow="onTeamFollow" bind:vote="onTeamVote" bind:state="onTeamState" bind:layer="onTeamLayer" />
 <!-- 2026-12-07 陪伴角色浮卡(原型 pet3d.js / character.js):顶栏角色钮打开;静帧 + 戳一下的弹簧跳 + 震动 + 一句话,无声音 -->
-<cy-play-companion class="pk-lookhost {{lookClass}}" show="{{companionOpen}}" info="{{companionInfo}}" bind:close="closeCompanion" />
+<cy-play-companion class="pk-lookhost {{lookClass}} {{sky && companionOpen ? 'play--sky hp-host' : ''}}" show="{{companionOpen}}" info="{{companionInfo}}" bind:close="closeCompanion" />
 <cy-play-verdict class="pk-lookhost {{lookClass}}" show="{{r5Verdict.show}}" kind="{{r5Verdict.kind}}" text="{{r5Verdict.text}}" images="{{r5Verdict.images}}" remember="{{r5Verdict.remember}}" cta-label="{{r5Verdict.cta}}" closable="{{true}}" bind:close="closeR5Verdict" /><cy-back-guard show="{{routeFly.show && routeFly.card.leg && !leavePop.show && !leavePop.leaving}}" priority="{{1}}" bind:back="openLeaveConfirm" /><!-- 真机 Q107e:章间路线卡盖在上一章玩法之上时,玩法 / 过关屏的守卫会把返回吞掉;路线卡自己接返回 → 暂停确认(确认框开着让给它自己的守卫) --><cy-back-guard show="{{r5Verdict.show}}" priority="{{1}}" bind:back="closeR5Verdict" /><!-- z25:判定屏(z24 震惊体 st1「继续故事」)按返回 = 点一下继续;它没自带守卫,返回落到下面的守卫,收起 / 确认框都被判定屏盖住 = 看着没反应 -->
 
 <!-- R14 旅程检定(入口在 encounter.allowedActions,与 playKit 是两套;
@@ -1833,7 +1840,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   receipt="{{journeyCheck.receipt}}" r5="{{journeyCheck.r5}}" allowed-actions="{{journeyCheck.allowedActions}}" disabled-reason="{{journeyCheck.disabledReason}}"
   bind:action="onJourneyCheckAction" bind:close="closeJourneyCheck" />
 
-<view class="rolecard" wx:if="{{roleCard.show}}">
+<view class="rolecard {{sky ? 'is-sky' : ''}}" wx:if="{{roleCard.show}}">
   <view class="rolecard__tag">今晚的身份</view>
   <view class="rolecard__emb"><cy-icon name="{{roleCard.iconName}}" size="72" /></view>
   <view class="rolecard__name">{{roleCard.name}}</view>
@@ -2117,3 +2124,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <!-- r17-L22 c6 P1-1/P1-2:章末与结局的「遇到问题」小旗(返回钮右侧)(Duolingo 式,每一屏同一位置),和工具菜单那一行打开同一张半屏 -->
 <view class="rpt-flag" wx:if="{{topicId && !isPreview && !isMock && !rpt.show && ((chapterFull && chapterGate.show && !chapterGate.held && chapterGate.endInfo) || (showFinish && (finale.show || xmasFinale.show)))}}" style="top:{{chrome.backMid}}px" data-s="{{showFinish ? 'finale' : 'chapter_end'}}" bindtap="openPlayReport" aria-role="button" aria-label="遇到问题" hover-class="cy-pressed" hover-stay-time="80">遇到问题</view>
 <cy-play-report wx:if="{{rpt.show}}" show="{{rpt.show}}" topic-id="{{topicId + ''}}" run-id="{{routeSessionId ? routeSessionId + '' : ''}}" node-id="{{rpt.nodeId}}" chapter-id="{{rpt.chapterId}}" surface="{{rpt.surface}}" bind:close="closePlayReport" />
+<!-- z51 Skyline 扫查(类 1):.play 铺满且 overflow:hidden,Skyline 下它里面的层(不管 z-index 多大)都压不过它之后的根兄弟 —— 整屏玩法 #playKit、拍照审核、相册、判定屏、剧情页、提示弹窗(hp-host)。
+     确认框(「查看将消耗 N 积分」「跳过这一关」、相机被拒「去设置」、相册「查看/重试审核」)与轻提示原来都在 .play 里,开在这些层底下看不见、点不到。
+     Skyline 下改挂页面根最末:确认框开着时自带 fixed 铺满 z 900 层(hosted),轻提示 .ct.is-sky 字面 z 950。外面包一层带外观类的 view(不定位,不建层叠):外观变量与 [class*="look--"] #cy-toast 照旧取得到。WebView 仍是 .play 里那两个,不变 -->
+<view wx:if="{{sky}}" class="pk-lookhost {{lookClass}}"><cy-modal-host id="cy-modal-host" hosted="{{true}}" /><cy-toast id="cy-toast" lift ms="{{2200}}" plain stacked /></view>

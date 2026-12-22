@@ -1,4 +1,5 @@
 :host { display: block; }
+.ct.is-sky{z-index:950}
 .ct {
   position: fixed;
   left: 50%;
@@ -16,7 +17,7 @@
   color: var(--cy-text-title);
   font-size: var(--cy-font-body);
   line-height: var(--cy-toast-lh, 1.4);
-  font-weight: var(--cy-toast-weight, inherit); /* 游玩页按原型给值(pages/play/proto-rows.wxss) */
+  font-weight: var(--cy-toast-weight, inherit); /* 值见 pages/play/proto-rows.wxss */
   pointer-events: none;
   box-shadow: var(--cy-depth-float);
   opacity: 0;

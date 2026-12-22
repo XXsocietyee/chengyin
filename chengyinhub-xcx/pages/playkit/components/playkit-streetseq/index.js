@@ -11,6 +11,7 @@ Component({
   data: { steps: [], dots: [], pads: [], sensor: false, noSensor: false, deg: 0, dir: '', holding: false },
   methods: {
     onClose() { this._close(); },
+    onHint() { this._hint(); },
     _okText() { return '走对了'; },
     _paint(kit, first) {
       const heading = kit.mode !== 'tap';

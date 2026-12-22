@@ -102,4 +102,5 @@
 .pp--cyber .pp__go--pri { background: var(--lk-a, #F3E600); color: #0B0C0F; } /* ds-ok */
 
 /* Skyline 彩虹边 */
+.ppw.is-sky.ppw--hosted { position: absolute; } /* 宿主已 fixed 铺满(fixed 套 fixed 不上屏) */
 .is-sky .pp--stardust::after { display: none; }

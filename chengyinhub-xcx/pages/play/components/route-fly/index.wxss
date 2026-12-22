@@ -142,6 +142,7 @@
 .op2__v.lg__mb { font-size:28px; } /* ds-ok */
 .lg__ms { font-size:12px; line-height:1; color:var(--pmute); } /* ds-ok */
 .lg__st { display:flex; align-items:center; gap:6px; margin-top:16px; padding-top:14px; border-top:1px solid rgba(127,127,127,.18); font-size:13px; line-height:1.45; color:var(--pmute); } /* ds-ok 与开场卡读数行同一条分隔线 */
+.lg__st.is-sky .lg__sa { flex:1 1 0; width:0; } /* Skyline:行里没定宽的地址按一行排、冲出卡右缘(同类真机 z37 / z50)→ 占满剩余宽度折行;WebView 不挂 is-sky */
 .lg__pin { flex:none; width:9px; height:9px; margin:0 3px 3px; border:1.8px solid var(--pmute); border-radius:50% 50% 50% 0; transform:rotate(-45deg); } /* ds-ok 图钉:描边水滴(原型 ICON.pin 的轮廓),随文字色(= .lg__st 的 var(--pmute);Skyline 不支持 currentColor) */
 .lg__acts { display:flex; gap:10px; margin-top:20px; } /* ds-ok */
 .op2__go.lg__go { flex:1.6; width:auto; min-width:0; } /* ds-ok */

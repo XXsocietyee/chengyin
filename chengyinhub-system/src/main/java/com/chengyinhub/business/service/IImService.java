@@ -70,6 +70,12 @@ public interface IImService
     /** 关局 / 隐藏局后关闭群聊,历史消息保留。 */
     void closeHangoutGroup(Long hangoutId);
 
+    /**
+     * r17 L34 本队短句:只收平台短句编号,正文由服务端取,经 {@link #send} 原写入链路(封禁 / 在队 / 送检 / 幂等)
+     * 发进本队群聊,返回消息 id。
+     */
+    Long sendTeamPhrase(Long memberId, Long teamId, String phraseId, java.util.UUID requestId);
+
     /** 获取/创建玩家队伍群会话(bizKey=team_<id>)，成员真源为 play_team_member。 */
     Long getOrCreateTeamGroup(Long teamId, Long requesterId);
 

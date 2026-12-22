@@ -53,3 +53,42 @@ test('Q107e 章间 routeFly 带 video:{}(属性是 Object)', () => {
   const block = src.slice(i, src.indexOf('return true;', i));
   assert.ok(i > 0 && /routeFly: \{[\s\S]*video: \{\},[\s\S]*leg: true/.test(block));
 });
+
+/* 真机 Q108f(z50 安卓 Skyline):第二章完成 → 第三章路线卡,‹ / 返回仍「没反应」,vConsole 只记一次 back。
+ * 确认框其实开了,但在 Skyline 上压在路线飞越底下;第二次返回落在看不见的确认框上。
+ * 修:Skyline 下开确认框前先收起路线卡(状态存着),关确认框(取消 / 返回)时原样放回,路线卡的返回守卫随 show 重挂。 */
+const { closeLeaveConfirm } = require('../../pages/play/utils/play-look.js').methods();
+function skyHost(routeFly) {
+  const h = host(routeFly);
+  h.data.sky = true;
+  h.data.leavePop = { show: false };
+  h.setData = function (patch) { h.calls.push(patch); Object.keys(patch).forEach((k) => { const p = k.split('.'); let o = h.data; while (p.length > 1) { const s = p.shift(); o = o[s] = o[s] || {}; } o[p[0]] = patch[k]; }); };
+  return h;
+}
+
+test('Q108f Skyline 路线卡在屏:先收起路线卡再出确认框,取消后原样放回', () => {
+  const rf = { show: true, card: { leg: true, a: 3, b: 4 }, video: {} };
+  const h = skyHost(rf);
+  openLeaveConfirm.call(h);
+  assert.deepEqual(h.calls, [{ 'routeFly.show': false, 'leavePop.show': true, 'leavePop.keep': true }]);
+  assert.deepEqual(h._legStash, { show: true, card: { leg: true, a: 3, b: 4 }, video: {} }, '存副本:setData 改 routeFly.show 会就地改原对象');
+  h.calls.length = 0;
+  closeLeaveConfirm.call(h);
+  assert.deepEqual(h.calls, [{ 'leavePop.show': false, 'leavePop.keep': false, routeFly: { show: true, card: { leg: true, a: 3, b: 4 }, video: {} } }]);
+  assert.equal(h._legStash, null);
+  assert.equal(h.data.routeFly.show, true, '路线卡回来 → 它的返回守卫(show 跟 routeFly.show)重挂,第二次返回照样有人接');
+});
+
+test('Q108f WebView 不变:路线卡留着,确认框照旧盖在上面', () => {
+  const h = host({ show: true, card: { leg: true } });
+  h.data.sky = false;
+  openLeaveConfirm.call(h);
+  assert.deepEqual(h.calls, [{ 'leavePop.show': true, 'leavePop.keep': true }]);
+  assert.equal(h._legStash, undefined);
+});
+
+test('Q108f 路线卡守卫在路线卡收起时不挂,放回后再挂(show 绑 routeFly.show)', () => {
+  const page = read('pages/play/index.wxml');
+  assert.ok(page.includes('show="{{routeFly.show && routeFly.card.leg && !leavePop.show && !leavePop.leaving}}" priority="{{1}}" bind:back="openLeaveConfirm"'));
+  assert.match(page, /<cy-route-fly id="routeFly"[^>]*wx:if="\{\{routeFly\.show\}\}"/);
+});

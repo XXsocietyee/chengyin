@@ -1,4 +1,4 @@
-@import '../style/tool-ui.wxss';
+/* tu-* 由宿主页(探索目标)的 tool-ui.wxss 经 apply-shared 提供,这里只放日课自有样式 */
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
 .tu-btn:not(.cy-pressed), .tu-retry:not(.cy-pressed), .tu-sbtn:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .dq-p { display: block; margin: 15rpx 0 23rpx; font-size: var(--cy-type-button); font-weight: 700; line-height: 1.5; }

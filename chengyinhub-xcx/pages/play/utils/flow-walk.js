@@ -235,6 +235,28 @@ function pillTuck(state, scrollTop, scrollHeight, viewHeight) {
   return min
 }
 
+/* c1-IMPROVE-4「剩余路程」:算法在 pages/playkit/utils/remaining-route.js(异步分包,不占 pages/play)。
+ * 首次 _flowSync 时取模块;取回前沿用当前值,取回后立刻按当前站点补算一次。剩余路程只在菜单里显示,菜单开时模块早已就绪。 */
+let remainMod = null, remainLoading = false
+function remainOf(page) {
+  const d = page.data
+  if (remainMod) return remainMod.remainingText(d.nodes, (page._topicMeta || {}).totalTime)
+  if (!remainLoading && typeof require.async === 'function') {
+    remainLoading = true
+    try {
+      require.async('../../playkit/utils/remaining-route.js').then((m) => {
+        remainMod = m
+        try { if (page.data && !page.data.carol) page.setData({ remainText: remainOf(page) }) } catch (e) {}
+      }, () => { remainLoading = false })
+    } catch (e) { remainLoading = false }
+  }
+  return d.remainText || ''
+}
+/** c1-IMPROVE-2:首次开局的三步说明,每台手机只看一次 */
+const INTRO_STEPS_KEY = 'cy_intro_steps_seen_v1'
+const introStepsUnseen = () => { try { return !wx.getStorageSync(INTRO_STEPS_KEY) } catch (e) { return false } }
+const markIntroStepsSeen = () => { try { wx.setStorageSync(INTRO_STEPS_KEY, 1) } catch (e) {} }
+
 const data = {
   flowHold: 0,   // proto/flow-1210:玩完到重铺之间,玩法块保持的最小高度(px);0 = 不撑
   walkPill: { min: false, on: 0, ms: '', held: '', voice: '' },   // 2026-12-14 业主:held 手上那段旁白的 key(在念 / 暂停着),胶囊变播放器;voice 本章带配音的段的 key(换行隔开),有才出胶囊、水位按它算
@@ -253,7 +275,7 @@ function methods() {
       const patch = {
         flowCompass: compassView(this._loc, d.nextNode, 0),
         storyLeg: Object.assign({}, leg, { all: !!(d.storyLeg && d.storyLeg.all) }),
-        remainText: d.carol ? '' : require('./remaining-route.js').remainingText(d.nodes, (this._topicMeta || {}).totalTime),   // c1-IMPROVE-4
+        remainText: d.carol ? '' : remainOf(this),   // c1-IMPROVE-4
       }
       if (d.chapterFull && d.lookOn && !d.carol && d.chapter && !d.chapter.ending) {   // 1.06z:圣诞颂歌不规定路线,不出「本章要走 N 站」
         patch.chapterRoute = readingRoute(d.nodes, d.chapter.id, this._routeKm && this._routeKm())
@@ -394,6 +416,7 @@ function methods() {
 }
 
 module.exports = {
+  introStepsUnseen, markIntroStepsSeen, INTRO_STEPS_KEY,
   data, methods, compassView, legView, briefView, pillTuck, chapterStops, needleAngle, walkMinutes,
   distanceText, stripNo, readingRoute, placeRoute, placeChapterCover, flowStep, doneStopCard, opensInPlace, seenParas, attachRide, detachRide, notifyRide, WALK_M_PER_MIN,
 }
