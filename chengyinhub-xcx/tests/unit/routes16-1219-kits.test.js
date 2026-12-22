@@ -76,7 +76,11 @@ test('K5:排序 / 连线 / 分类把服务端的失败回复(lastFeedback)当 ki
 });
 
 test('N2:分类提交确定失败时页面 failureSeq 加一,分类放开防重提交锁', () => {
-  assert.match(read('pages/play/index.js'), /\(action === 'SUBMIT_CLASSIFY' && kit\.type === 'classify' && !kit\.passed\)/);
+  // z49 Q107d:放开表搬到 playkit-view.js retryableKitSubmit(断网门禁共用),页面按表放开
+  assert.match(read('pages/play/index.js'), /const retryableSubmit = retryableKitSubmit\(action, kit\);/);
+  const { retryableKitSubmit } = require('../../pages/play/utils/playkit-view.js');
+  assert.equal(retryableKitSubmit('SUBMIT_CLASSIFY', { type: 'classify' }), true);
+  assert.equal(retryableKitSubmit('SUBMIT_CLASSIFY', { type: 'classify', passed: true }), false);
   assert.match(new RegExp('<cy-playkit-classify[\\s\\S]*?/>').exec(read(KIT + 'playkit/index.wxml'))[0], /failure-seq="\{\{kit\.failureSeq\}\}"/);
   const def = load(KIT + 'playkit-classify/index.js');
   const c = inst(def, {});
@@ -366,7 +370,8 @@ test('R6a:另一发动作还在路上时玩家点的「跳过」排队,回来后
     game.data.acting = false; timers.shift().fn();
     assert.deepEqual(sent2, [['submit', { guess: 4 }]], '回来后照交同一个猜数');
   } finally { global.setTimeout = real; global.clearTimeout = realClear; }
-  assert.match(read('pages/play/index.js'), /if \(\(action === 'skip' \|\| action === 'submit'\) && \(game\.data \|\| \{\}\)\.acting\) \{ this\._queueSkip\(kit, detail, 0, action\); return; \}\n    game\.action\(name, payload\);/);
+  // z49 Q107d:答案没送到时先交给 game.retryKitAction(原样重发 / 按原版本发新的),否则照旧 game.action
+  assert.match(read('pages/play/index.js'), /if \(\(action === 'skip' \|\| action === 'submit'\) && \(game\.data \|\| \{\}\)\.acting\) \{ this\._queueSkip\(kit, detail, 0, action\); return; \}\n    if \(game\.retryKitAction && game\.retryKitAction\(name, payload\)\) return; game\.action\(name, payload\);/);
 });
 
 test('R6b:「太暗了，再拍一张」留在卡上直到下一张开拍(不再是一秒就没的 toast)', () => {
@@ -542,7 +547,7 @@ test('R6 BUG-16 / 15:拍照审核「不拍照，继续」不再弹压在相机�
   assert.match(js, /require\('\.\.\/\.\.\/utils\/dark-frame\.js'\)/);
   assert.match(js, /if \(dark && !this\._darkSeen\) \{ this\._darkSeen = true; this\.setData\(\{ busy: false, darkNote: true \}\); return; \}/);
   const wxml = read(KIT + 'playkit-photocheck/index.wxml');
-  assert.match(wxml, /class="pc__skip" wx:if="\{\{!inline && \(allowSkip \|\| recordOnly && skipOffer\) && !passed && !judging\}\}" bindtap="onTextConfirm"/);
+  assert.match(wxml, /class="pc__skip" wx:if="\{\{!inline && \(allowSkip \|\| skipOffer\) && !passed && !judging\}\}" bindtap="onTextConfirm"/);
   assert.match(wxml, />太暗了，再拍一张</);
   // 识物卡与拍照审核同一道快检
   assert.match(read(KIT + 'playkit-objectcard/index.js'), /require\('\.\.\/\.\.\/utils\/dark-frame\.js'\)/);
@@ -569,7 +574,8 @@ test('R6 留言:交上去回 400「这一句已经留下了」(重玩 / 第二�
   obs.call(d, true, true, '一句', 60);
   assert.equal(d.data.gres.t, '留在了这里，下一个人会看到');
   const page = read('pages/play/index.js');
-  assert.match(page, /\|\| \(action === 'SUBMIT_NOTE' && kit\.type === 'note' && !kit\.done\);/);
+  { const { retryableKitSubmit } = require('../../pages/play/utils/playkit-view.js');   // z49:表在 playkit-view.js
+    assert.equal(retryableKitSubmit('SUBMIT_NOTE', { type: 'note' }), true); assert.equal(retryableKitSubmit('SUBMIT_NOTE', { type: 'note', done: true }), false); }
   assert.match(page, /if \(action === 'SUBMIT_NOTE' && game && !game\.data\.unknown && typeof game\.refreshState === 'function'\) game\.refreshState\(\);/);
   assert.match(read(KIT + 'playkit/index.wxml'), /draft-key="\{\{kit\.draftKey\}\}" failure-seq="\{\{kit\.failureSeq\}\}"/);
 });

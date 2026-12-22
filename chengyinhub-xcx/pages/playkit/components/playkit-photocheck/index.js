@@ -17,10 +17,12 @@ const judgeHaptic = require('../../utils/judge-haptic.js');
 const cyToast = require('../../../../utils/toast.js');
 const mediaDenied = require('../../utils/media-denied.js');
 const { tidyText } = require('../../utils/keep-numerals.js');
+const { photoReason } = require('../../utils/photo-reason.js');
 // C1:核验说明只认服务端 photoVerified=true;兜底放行另有一句,不说「这张过了」
 const { PHOTO_VERIFIED_NOTE, PHOTO_FALLBACK_VERDICT, rewardNote } = require('../../utils/sensor-contract.js');
 const { darkFrame, canCheck } = require('../../utils/dark-frame.js');   // 1219 R6 BUG-15:与识物卡同一道本机快检
 const liveCam = require('../../utils/live-cam.js');
+const { shrinkPhoto } = require('../../utils/photo-shrink.js');   // review-1221 #7:长边缩到 1280 再传
 
 /* 2026-12-08 kitsB(原型 games.js KIT.photoCheck):
    LEAVE_MS  关掉时取景卡 .36s 滑回去,原型 380ms 后才真的拆层;
@@ -142,6 +144,8 @@ Component({
       this._seenFailSeq = n;
       const submit = kind === 'submit';
       if (typeof this._clearSend === 'function') this._clearSend();
+      // 业主 1221:拒绝了照片识别 —— 不是上传失败;给「不拍照，继续」,也可以再拍一张重新同意
+      if (kind === 'consent') { this.setData({ uploadFail: '没有同意照片识别，可以不拍照继续', resubmit: false, skipOffer: true, busy: false, sending: false, washed: false, sentPath: '' }); return; }
       this.setData({ uploadFail: submit ? '提交失败，照片已保留' : '上传失败，请重拍', resubmit: submit, busy: false, sending: false, washed: false, sentPath: submit ? this.data.sentPath : '' });
     },
     show: function (on) {
@@ -216,7 +220,7 @@ Component({
       } else if (used > 0) {
         verdictKind = 'no';
         // 真实理由(服务端给的),有就摆给玩家看,别只丢一句「再拍一张」
-        reason = tidyText(String(lastReason || '').trim());
+        reason = photoReason(lastReason);
         verdict = /需要打开定位/.test(reason) ? '需要打开定位' : /找树区域/.test(reason) ? '不在找树区域' : '还差一点，再拍一张';   // 1.06 安卓走查:位置不对不是「差一点」
       }
       /* 第二次判定要重播。`wx:if="{{verdict}}"` 一旦为真就恒真,节点复用 ——
@@ -322,7 +326,7 @@ Component({
     onMore() {
       const d = this.data, acts = [];
       if (!d.cameraOnly && !d.judging && !d.busy && !d.resubmit && !d.pendingPath) acts.push(['从相册选', 'onPickAlbum']);
-      if ((d.allowSkip || (d.recordOnly && d.skipOffer)) && !d.passed && !d.judging) acts.push(['不拍照，继续', 'onTextConfirm']);
+      if ((d.allowSkip || d.skipOffer) && !d.passed && !d.judging) acts.push(['不拍照，继续', 'onTextConfirm']);
       if (!acts.length) return;
       this._moreActs = acts;
       this.setData({ moreShow: true, moreItems: acts.map((a) => a[0]) });
@@ -373,7 +377,8 @@ Component({
           onUploadDone: (r) => { if (!(r && r.ok)) { this._clearSend(); this.setData({ uploadFail: '上传失败，请重拍', sending: false, sentPath: '' }); } return false; } });
         return;
       }
-      this.triggerEvent('shoot', { tempFilePath: path, size: this._pendingSize });
+      const size = this._pendingSize;
+      shrinkPhoto(path, (p) => this.triggerEvent('shoot', { tempFilePath: p, size: p === path ? size : undefined }));
     },
     _clearSend() { if (this._sendT) { clearTimeout(this._sendT); this._sendT = null; } },
     /** 预览里「重拍」:丢掉这张(本来就没传),回到拍照。 */
@@ -384,7 +389,7 @@ Component({
     },
     /** 「不拍照，继续」:文字确认后页面发 SUBMIT_PHOTO_RECORD {textConfirmed:true},服务端记这一站没拍、照常完成。 */
     onTextConfirm() {
-      if (!(this.data.allowSkip || this.data.recordOnly) || this.data.busy || this.data.judging || this.data.passed) return;
+      if (!(this.data.allowSkip || this.data.recordOnly || this.data.skipOffer) || this.data.busy || this.data.judging || this.data.passed) return;
       // 1219 R6 BUG-16:以前先弹「不拍照，继续？」确认框 —— 框画在页面上、压着原生相机,安卓上点哪都被相机吃掉,玩家卡死只能返回。
       // 照识物卡:链接字本身就说清了,点了就走
       this.triggerEvent('textconfirm');

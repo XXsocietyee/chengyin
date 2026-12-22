@@ -49,9 +49,12 @@ function checkView(view, theme) {
 function methods() {
   return {
     /** 结果屏的故事口吻(外壳 2026-11-21):角色信任那一句(判完那次回包的 trustChanged)+ 收尾钮的字(回故事流说「继续故事」) */
-    _r5VerdictVoice(view) {
+    _r5VerdictVoice(view, outcome) {
       const remember = typeof this._castRemember === 'function' ? this._castRemember(view && view.trustChanged) : '';
-      return { remember: remember || '', cta: verdictCta(!!this.data.chapterFull) };
+      // review-1221 P1-8:没通过且这一局没结束时,点掉结果屏是回到玩法,不是继续故事
+      // 没有局状态(纯判定主题)照旧;局已终了且不能重开说「返回」
+      const st = String((view && view.status) || ''), back = outcome && outcome !== 'PASS' && /^(RUNNING|FAILED|EXPIRED)$/.test(st);
+      return { remember: remember || '', cta: back ? (st === 'RUNNING' || view.canRetry ? '再试一次' : '返回') : verdictCta(!!this.data.chapterFull) };
     },
     /** 真机 z42 Q91c:拍照站点了「不拍照，继续」过关时,作者的通过回复多半在说那张照片(「瞄了一眼你的照片」);
      *  这一站没拍(textConfirmed 且没有照片地址)就换成不提照片的一句。站点没有单独的「不拍照」回复可用,用中性兜底。WebView / Skyline 同。 */
@@ -72,7 +75,7 @@ function methods() {
       this._r5OutcomeSeeded = true;
       if (fresh) {
         this._r5VerdictShownId = reply.id;
-        this.setData({ r5Verdict: Object.assign({ show: true, kind: reply.outcome === 'PASS' ? 'win' : 'fail', text: this._noPhotoReply(reply.reply, reply.outcome, String(reply.id).split(':')[1]), images: reply.images }, this._r5VerdictVoice(view)) });
+        this.setData({ r5Verdict: Object.assign({ show: true, kind: reply.outcome === 'PASS' ? 'win' : 'fail', text: this._noPhotoReply(reply.reply, reply.outcome, String(reply.id).split(':')[1]), images: reply.images }, this._r5VerdictVoice(view, reply.outcome)) });
       }
       if (this._r5CheckView && this.data.journeyCheck.r5) {
         const receipt = checkView(this._r5CheckView, view).receipt;
@@ -174,7 +177,7 @@ function methods() {
       const id = fb ? key + ':' + view.version : '';
       if (!(key in seen) || !fb || seen[key] === id) { seen[key] = id; return; }
       seen[key] = id;
-      this.setData({ r5Verdict: Object.assign({ show: true, kind: fb.outcome === 'PASS' ? 'win' : 'fail', text: this._noPhotoReply(fb.reply || '', fb.outcome, view.sessionId), images: (fb.images || []).slice(0, 3) }, this._r5VerdictVoice(view)) });
+      this.setData({ r5Verdict: Object.assign({ show: true, kind: fb.outcome === 'PASS' ? 'win' : 'fail', text: this._noPhotoReply(fb.reply || '', fb.outcome, view.sessionId), images: (fb.images || []).slice(0, 3) }, this._r5VerdictVoice(view, fb.outcome)) });
     },
     _r5CheckAction(action) {
       const kit = this.data.journeyCheck;

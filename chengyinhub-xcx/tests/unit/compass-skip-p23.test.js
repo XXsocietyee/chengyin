@@ -41,10 +41,11 @@ test('跳过按钮只听服务端的 canSkip;跳过过的站显示「已跳过�
   assert.equal(skipped.skipped, true);
   const wxml = read('pages/playkit/components/playkit-compass/index.wxml');
   // r7 评审(原型 .cp__skip 常驻):链接一直在,点下去是否真跳仍只听服务端的 canSkip(组件 onSkip 判)
-  assert.match(wxml, /wx:if="\{\{!done\}\}" class="cp__skip" bindtap="onSkip"/);
+  // review-1221 K-P2-7:没放行时不写「已经看到它了」—— 读不到 / 没在读时是「再读一次方向」,罗盘在读时不摆
+  assert.match(wxml, /wx:if="\{\{!done && \(canSkip \|\| manual \|\| phase !== 'run'\)\}\}" class="cp__skip" bindtap="onSkip"/);
   assert.match(read('pages/playkit/components/playkit-compass/index.js'), /if \(!this\.data\.canSkip\) \{/);
   // 2026-12-07 业主:与 HTML 原型一致(kitsC):跳过入口是原型 .cp__skip 下划线链接「已经看到它了」,读屏名仍是「跳过这一站」
-  assert.match(wxml, /aria-label="跳过这一站"[\s\S]*?>已经看到它了</);
+  assert.match(wxml, /aria-label="\{\{canSkip \? '跳过这一站' : '再读一次方向'\}\}"[\s\S]*?>\{\{canSkip \? '已经看到它了' : '再读一次方向'\}\}</);
   assert.match(wxml, /wx:elif="\{\{done && skipped\}\}" class="g-sub cp__s">这一站已跳过</);
   // 2026-12-08 kitsB: 原型 api.ok —— 「已对准」那行换成结果行(点阵勾 + 一句 + 继续),只在对准记下(done 且非跳过)时由组件给 gres
   assert.match(wxml, /class="gres pk-in gres--ok" wx:if="\{\{gres && gres\.ok\}\}"/);

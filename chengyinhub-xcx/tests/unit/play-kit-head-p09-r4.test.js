@@ -29,7 +29,7 @@ test('页面:猜数字在场时顶栏改用 kitTop 与胶囊右边距,题目写�
   const back = wxml.indexOf('fx-story__kitback')
   const q = wxml.indexOf('<view class="fx-story__kitq"')
   assert.ok(back > 0 && q > back && q < wxml.indexOf('fx-story__compass'), '题目紧跟在返回钮后面')
-  assert.match(wxml, /<view class="fx-story__kitq" wx:if="\{\{advancedPlay\.show && playKit\.kit && playKit\.show && !playKit\.card && playKit\.kit\.type === 'estimate' && playKit\.kit\.title\}\}">\{\{playKit\.kit\.title\}\}<\/view>/)
+  assert.match(wxml, /<view class="fx-story__kitq" wx:if="\{\{advancedPlay\.show && playKit\.kit && playKit\.show && !playKit\.card && playKit\.kit\.type === 'estimate' && playKit\.kit\.title\}\}"><text max-lines="2" overflow="ellipsis">\{\{playKit\.kit\.title\}\}<\/text><\/view>/)   // sky-b 1222:Skyline 不认 -webkit-line-clamp,内层 text 用 max-lines 两行省略
   const wxss = read('pages/play/index.wxss')
   // AUDIT-1122 L01-131:故事流内嵌猜数字的两个变量从内联 style 收进 .chfull__kit 规则
   assert.match(wxss, /\.chfull__kit\{ --pk-es-reel-h:860rpx; --pk-es-q-display:none; \}/)
