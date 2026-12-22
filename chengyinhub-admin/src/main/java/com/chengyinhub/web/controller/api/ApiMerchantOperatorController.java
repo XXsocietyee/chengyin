@@ -1,5 +1,8 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.common.annotation.AgeGated;
+import com.chengyinhub.common.enums.AgeGatedFeature;
+
 import com.chengyinhub.business.access.merchant.IMerchantAccessService;
 import com.chengyinhub.business.access.merchant.MerchantAccessContext;
 import com.chengyinhub.business.access.merchant.MerchantPermission;
@@ -178,6 +181,7 @@ public class ApiMerchantOperatorController extends BaseController {
         } catch (ServiceException e) { return serviceError(e); }
     }
 
+    @AgeGated(AgeGatedFeature.MERCHANT_SIDE)
     @PostMapping("/operators/invite/accept")
     public AjaxResult accept(@RequestBody(required = false) MerchantOperatorAcceptRequest request) {
         Long principal = principal();
