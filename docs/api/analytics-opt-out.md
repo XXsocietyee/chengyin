@@ -58,6 +58,20 @@ activities) and does not read that person's scores. The daily recommendation job
 whose switch is off. In the mini-program, a person who never chose still gets personal recommendations
 for now, because the mini-program default is "on".
 
+There is one interest profile per person, not one per device. So when someone turns usage data
+**off in the iPhone app**, the profile built from their mini-program use is deleted too, and they get
+the general list **in the mini-program as well**. A person who never chose keeps their profile and
+personal list in the mini-program, and gets the general list only in the app.
+
+## Joining accounts
+
+When a mini-program account and an app account of the same person are joined
+(`AccountLinkService.join`), the choice moves to the kept account in the same transaction: if only the
+retired account chose, the kept account gets that choice ("on" counts from the moment of joining, so
+older queued events are not accepted); if both chose, **"off" wins**, and the kept account's profile
+and scores are deleted as with `/set false`. A row in this table alone does not make an account count
+as "has data", so it never blocks joining.
+
 ### Errors
 
 Errors have `code` 500 and a machine-readable `errorCode`:

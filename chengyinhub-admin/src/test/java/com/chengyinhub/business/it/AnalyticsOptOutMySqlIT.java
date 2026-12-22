@@ -390,6 +390,40 @@ class AnalyticsOptOutMySqlIT {
                 reasons(recommendations(prefs).listForMember(ON, "topic", 10, LoginAppUser.CHANNEL_MINI_PROGRAM)));
     }
 
+    /** 画像一人一份、不分端:在 iPhone App 里关掉,小程序里的画像与个人推荐也一起没有了(本人的选择在所有端生效)。 */
+    @Test
+    void switchingOffInTheAppAlsoRemovesTheProfileAndThePersonalListInTheMiniProgram() {
+        seedProfilesAndScores();
+        AnalyticsPreferenceServiceImpl prefs = wired(false, true);
+        assertEquals(List.of("personal_interest"),
+                reasons(recommendations(prefs).listForMember(ON, "topic", 10, LoginAppUser.CHANNEL_MINI_PROGRAM)),
+                "前置:小程序里有个人推荐");
+
+        // 从 App 的 /api/privacy/analytics/set 关掉(设置与渠道无关,写的是这个人的唯一一行)。
+        com.chengyinhub.web.controller.api.ApiPrivacyAnalyticsController app =
+                new com.chengyinhub.web.controller.api.ApiPrivacyAnalyticsController(prefs) {
+                    @Override
+                    public Long getAppUserId() {
+                        return ON;
+                    }
+
+                    @Override
+                    public LoginAppUser getLoginAppUser() {
+                        LoginAppUser session = new LoginAppUser();
+                        session.setLoginChannel(LoginAppUser.CHANNEL_IOS_APP);
+                        return session;
+                    }
+                };
+        assertEquals(200, app.set(java.util.Map.of("enabled", false)).get("code"));
+
+        assertEquals(0, rows("member_interest_profile", ON), "小程序攒下的画像也删除");
+        assertEquals(0, rows("recommendation_score_daily", ON));
+        assertEquals(List.of("cold_start", "cold_start"),
+                reasons(recommendations(prefs).listForMember(ON, "topic", 10, LoginAppUser.CHANNEL_MINI_PROGRAM)),
+                "小程序里也只剩通用列表");
+        assertEquals(false, prefs.state(ON, LoginAppUser.CHANNEL_MINI_PROGRAM).enabled());
+    }
+
     @Test
     void someoneWhoNeverChoseGetsTheGeneralListInTheAppAndThePersonalOneInTheMiniProgram() {
         seedProfilesAndScores();
