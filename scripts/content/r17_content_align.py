@@ -12,14 +12,16 @@
 另把 scripts/content/r17_leak_rewrites.json 里「直接说出正确选项」的答错回复 / 错选项反馈
 替换成不含答案的方向提示。剧情 / 旁白 / 题干 / 选项文案一字不动(D5)。
 
-每行守卫:MD5(advanced_config_json) = 生成时的原值。原值取自最后一次写入它的 applied SQL 字面量,
-并逐站核对与生产导出快照 docs/handoff/official-20-topics-snapshot.json 解析后完全一致,才输出该行。
-线上若已被别处改过,MD5 不等,这一行什么都不做(可重复执行)。
+每行守卫:advanced_config_json = CAST(<原值> AS JSON),按 JSON 语义比较。原值取自最后一次写入它的 applied SQL
+字面量,并逐站核对与生产导出快照 docs/handoff/official-20-topics-snapshot.json 解析后完全一致,才输出该行。
+线上若已被别处改过(任一键值不同),这一行什么都不做;改过的行配置已变,重复执行也不动。
+不能用 MD5(advanced_config_json) = MD5(字面量):advanced_config_json 是 JSON 列,MySQL 存规范化的二进制 JSON,
+读出的文本会重新序列化(键按长度排序、": " / ", " 带空格),与字面量逐字节不同 —— r17 第二轮演练里
+57 行守卫全部落空、0 行改动且不报错,就是这个原因(ci/test_r17_content_sql_rehearsal_mysql_integration.py)。
 
 用法: python3 scripts/content/r17_content_align.py [--check]
   --check 只校验(派生、泄露、守卫),不写文件;生成后的文件与仓库里的不同则退出码 1。
 """
-import hashlib
 import random
 import json
 import os
@@ -182,7 +184,6 @@ def build():
             if raw is None or json.loads(raw) != adv:
                 problems.append(f'{tid}: 找不到与生产快照一致的 advanced_config_json 字面量')
                 continue
-            old_md5 = hashlib.md5(raw.encode('utf-8')).hexdigest()
             hint1, hint2, reveal = derived
             sets, notes = [], []
             for col, key, new in (('hint1', 'hint1', hint1), ('hint2', 'hint2', hint2), ('answer_reveal', 'answerReveal', reveal)):
@@ -220,15 +221,13 @@ def build():
                         problems.append(f'{tid}: 改写后仍含正确项片段 {hit}: {t}')
                     if len(t) > 120:
                         problems.append(f'{tid}: 改写超过 120 字')
-            new_md5 = None
             if new_adv != adv:
                 new_raw = compact(new_adv)
-                new_md5 = hashlib.md5(new_raw.encode('utf-8')).hexdigest()
                 sets.append(f'advanced_config_json = {sql_str(new_raw)}')
             if not sets:
                 stats['unchanged'] += 1
                 continue
-            rows.append({'topic': topic, 'node': node, 'tid': tid, 'old_md5': old_md5, 'new_md5': new_md5,
+            rows.append({'topic': topic, 'node': node, 'tid': tid, 'old_raw': raw,
                          'sets': sets, 'notes': notes})
     for tid in rewrites:
         if tid in L02_TEMPLATE_IDS:
@@ -253,9 +252,11 @@ def render(rows, stats):
     w(f'--   已一致、无需改动 {stats["unchanged"]} 站。共 {len(rows)} 条 UPDATE。')
     w('-- 不改:剧情 / 旁白 / 章节 / 题干 / 选项文案 / 音乐(D4、D5)。史实疑点只列在 docs/delivery/r17/L01.md 给业主。')
     w('--')
-    w('-- 守卫:每行 WHERE id = ? AND MD5(advanced_config_json) = 生成时原值。原值 = 最后写入该列的 applied SQL 字面量,')
-    w('--   已逐站核对与生产导出快照解析后完全一致。线上被别处改过(例如 draft_20261207_stopgames_content 已执行)的行')
-    w('--   MD5 不等 → 不动;重复执行同样不动(改过的行 MD5 已变)。')
+    w('-- 守卫:每行 WHERE id = ? AND advanced_config_json = CAST(@r17_l01_old_<id> AS JSON)(按 JSON 语义比较,键序 / 空白无关)。')
+    w('--   原值 = 最后写入该列的 applied SQL 字面量,已逐站核对与生产导出快照解析后完全一致。线上被别处改过')
+    w('--   (任一键值不同,例如 draft_20261207_stopgames_content 已执行)的行不动;改过的行配置已变,重复执行同样不动。')
+    w('--   不用 MD5(advanced_config_json):它是 JSON 列,读出的文本是 MySQL 重新序列化的,和字面量的 MD5 永远不等')
+    w('--   (r17 第二轮演练 57 行 0 改动的原因;真库回归见 ci/test_r17_content_sql_rehearsal_mysql_integration.py)。')
     w('-- 执行顺序(硬性):先执行 L02 的 draft_20261222_r17_l02_stopgames_reviewed.sql 与 draft_20261222_r17_l02_weak5_onsite.sql,')
     w('--   再执行本文件。每条 UPDATE 都带 @r17_l02_applied = 2 闸门:L02 两份草稿的标记行没到位时,本文件一行都不改。')
     w('-- 注意:hint2 = NULL 的站,是 hintLadder 只有一个 TEXT 级的站(旧 hint2 属于另一道题,宁缺勿错)。')
@@ -271,11 +272,15 @@ def render(rows, stats):
     w(f'SET @r17_l02_applied := (SELECT COUNT(*) FROM cms_member_template WHERE {conds});')
     w('SELECT @r17_l02_applied AS r17_l02_applied_must_be_2;')
     w('')
+    w('-- 守卫原值(只设会话变量,不改数据):每行 advanced_config_json 生成时的原值。')
+    for r in rows:
+        w(f"SET @r17_l01_old_{r['tid']} := {sql_str(r['old_raw'])};")
+    w('')
     w('-- 预检(只读):每行守卫是否命中。guard_ok = 0 的行执行时不会改,需要先查清线上为何不同。')
-    w('SELECT t.id, t.title, MD5(t.advanced_config_json) = g.md5 AS guard_ok')
+    w('SELECT t.id, t.title, t.advanced_config_json = CAST(g.old AS JSON) AS guard_ok')
     w('FROM cms_member_template t JOIN (')
     for i, r in enumerate(rows):
-        w(f"  {'SELECT' if i == 0 else 'UNION ALL SELECT'} {r['tid']} AS id, '{r['old_md5']}' AS md5")
+        w(f"  {'SELECT' if i == 0 else 'UNION ALL SELECT'} {r['tid']} AS id, @r17_l01_old_{r['tid']} AS old")
     w(') g ON g.id = t.id ORDER BY t.id;')
     w('')
     w('START TRANSACTION;')
@@ -288,7 +293,7 @@ def render(rows, stats):
         extra = (';另改 ' + '、'.join(r['notes'])) if r['notes'] else ''
         w(f"-- {r['tid']} {r['node']['name']}{extra}")
         w('UPDATE cms_member_template SET ' + ', '.join(r['sets']) + ', update_time = NOW()')
-        w(f"WHERE id = {r['tid']} AND MD5(advanced_config_json) = '{r['old_md5']}' AND @r17_l02_applied = 2;")
+        w(f"WHERE id = {r['tid']} AND advanced_config_json = CAST(@r17_l01_old_{r['tid']} AS JSON) AND @r17_l02_applied = 2;")
     w('')
     w('COMMIT;')
     w('')
