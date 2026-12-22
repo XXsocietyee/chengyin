@@ -192,7 +192,7 @@ const MAP_DARK = playerMapStyle();
 const kitCard = require('./utils/story-kit-card.js'); const { alignRows } = require('./utils/story-rows.js');   // Skyline 列表按需渲染:行几何按 id 对回下标
 const storyScene = require('./utils/story-scene.js'); const themeLook = require('./utils/theme-look.js'); const protoWorld = require('./utils/proto-world.js'); /* 主题画面风格:风格层粒子 + 转场 + 故事字体 */
 const lifeArchive = require('./utils/life-archive.js');
-const playBoot = require('../../utils/play-boot.js');   // 1.06 分批渲染 / 分包等待 / 体验版自报(放主包,省 pages/play 体积)
+const playBoot = require('./utils/play-boot.js');   // 1.06 分批渲染 / 分包等待 / 体验版自报(integ/r17:主包源码棘轮满了,挪回本包 utils)
 const PARA_STEP = playBoot.PARA_STEP;
 const storyResume = require('./utils/story-resume.js'); const xmasPlay = require('./utils/xmas-play.js'); /* 圣诞寻树收尾(花环 → 圣诞卡 → 完成面板),挂钩见 _openFinale / _saveReadingPos */
 const { rightMoment, RIGHT_AUTO_MS } = require('./utils/answer-right-moment');

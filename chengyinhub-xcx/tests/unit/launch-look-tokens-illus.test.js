@@ -11,7 +11,7 @@ const path = require('node:path')
 
 const XCX = path.resolve(__dirname, '../..')
 const TOKENS = fs.readFileSync(path.join(XCX, 'pages/play/look-tokens.wxss'), 'utf8')
-const art = require('../../pages/play/components/cy-illus/art.js')
+const art = require('../../pages/playkit/components/cy-illus/art.js')
 
 /* xfer-20261207(业主决定 1):配色改用原型 web/src/world/palettes.css,唯一来源是 scripts/gen-look-palettes.js 的 PAL 表
  * (含生成时的对比度修正);这里从生成器取夹具 [bg, ink, mute, a, b],只看 4 × 5 主表。 */
@@ -50,7 +50,7 @@ test('星尘是液态玻璃、末世是磨砂天气玻璃(xfer-20261207 原型 p
 test('玩家页引入外观变量;底座不新增 keyframes、不用 color-mix', () => {
   const idx = fs.readFileSync(path.join(XCX, 'pages/play/index.wxss'), 'utf8')
   assert.ok(idx.startsWith('@import "./look-tokens.wxss";'))
-  const illusCss = fs.readFileSync(path.join(XCX, 'pages/play/components/cy-illus/index.wxss'), 'utf8')
+  const illusCss = fs.readFileSync(path.join(XCX, 'pages/playkit/components/cy-illus/index.wxss'), 'utf8')
   for (const css of [TOKENS, illusCss]) {
     assert.doesNotMatch(css, /@keyframes/)
     assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ""), /color-mix\(/)
@@ -73,7 +73,7 @@ test('cy-illus 插图集与原型同为 25 张,未知名回落线索,章节印�
 })
 
 test('cy-illus 只有一份规范实现;其他分包的副本必须逐字相同', () => {
-  const canon = path.join(XCX, 'pages/play/components/cy-illus')
+  const canon = path.join(XCX, 'pages/playkit/components/cy-illus')
   const files = ['art.js', 'art-b.js', 'index.js', 'index.json', 'index.wxml', 'index.wxss']
   const copies = []
   ;(function walk(dir) {
@@ -99,7 +99,7 @@ test('cy-illus 只有一份规范实现;其他分包的副本必须逐字相同'
 test('cy-illus 组件:进场后加 is-on,减少动态效果直接终态且不起计时器', () => {
   let def
   global.Component = (d) => { def = d }
-  const modPath = require.resolve('../../pages/play/components/cy-illus/index.js')
+  const modPath = require.resolve('../../pages/playkit/components/cy-illus/index.js')
   delete require.cache[modPath]
   require(modPath)
   delete global.Component

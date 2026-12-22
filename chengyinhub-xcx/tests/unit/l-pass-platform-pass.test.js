@@ -321,7 +321,7 @@ test('页面:新页在分包、插图用分包副本、新样式不加 keyframes
 });
 
 test('cy-illus 每张图层都是合法 XML:同一标签无重复属性(data URI 按 XML 解析,重复属性整张不显示)', () => {
-  const art = require('../../pages/play/components/cy-illus/art.js');
+  const art = require('../../pages/playkit/components/cy-illus/art.js');
   for (const name of art.LIST) {
     const l = art.layers(name);
     for (const k of ['blob', 'fg']) {

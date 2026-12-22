@@ -24,11 +24,11 @@ test('P1-3 预下载:play 只拉 playkit(roam 不再占 2MB 额度);票夹 / 场
 });
 
 test('P1-3 开页遮罩:首屏数据到了以后最多再等玩法分包 1.2s', () => {
-  const boot = read('utils/play-boot.js');
+  const boot = read('pages/play/utils/play-boot.js');
   assert.match(boot, /patch\.loading === false && !page\.data\.kitReady && !page\._kitGraceT\) page\._kitGraceT = setTimeout\([\s\S]*?kitGrace: true[\s\S]*?\}, 1200\)/);
   assert.match(read('pages/play/index.wxml'), /class="play-loading" wx:if="\{\{loading \|\| \(!kitReady && !kitGrace\) \|\| bootHold\}\}"/);
   // 行为:loading=false 后 1.2s 置 kitGrace;kitReady 先到就不置
-  const pb = require('../../utils/play-boot.js');
+  const pb = require('../../pages/play/utils/play-boot.js');
   const timers = [];
   const realSet = global.setTimeout;
   global.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };

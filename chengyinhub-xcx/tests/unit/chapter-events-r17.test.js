@@ -90,15 +90,15 @@ test('play 页:continueChapterGate 第一句(在所有静默 return 之前)记 c
 });
 
 test('play-boot:分包重试用尽 → kit_fail{code:subpkg_load} + 实时日志,之后照常放行 kitReady', () => {
-  delete require.cache[require.resolve('../../utils/play-boot.js')];
-  const boot = require('../../utils/play-boot.js');
+  delete require.cache[require.resolve('../../pages/play/utils/play-boot.js')];
+  const boot = require('../../pages/play/utils/play-boot.js');
   const p = { data: { topicId: 12 }, _routeState: { sessionId: 88 } };
   boot.kitFail(p, 3);
   const fail = tracked.find((t) => t.name === 'kit_fail');
   assert.ok(fail);
   assert.deepEqual(fail.payload.properties, { topicId: '12', runId: '88', kitKey: 'playkit', code: 'subpkg_load', attempt: 3 });
   assert.ok(tracked.find((t) => t.name === 'client_error:kit_fail'));
-  const src = fs.readFileSync(path.join(ROOT, 'utils/play-boot.js'), 'utf8');
+  const src = fs.readFileSync(path.join(ROOT, 'pages/play/utils/play-boot.js'), 'utf8');
   assert.match(src, /else \{ kitFail\(page, n\); done\(\); \}/);
 });
 

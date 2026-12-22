@@ -63,7 +63,7 @@
     "cy-back-guard": "/components/cy/back-guard/index",
     "cy-look-transition": "/pages/play/components/look-transition/index",
     "cy-chapter-dissolve": "/pages/play/components/chapter-dissolve/index",
-    "cy-illus": "/pages/play/components/cy-illus/index",
+    "cy-illus": "/pages/playkit/components/cy-illus/index",
     "proto-bag": "/pages/playkit/components/proto-bag/index",
     "cy-carol-film": "/pages/playkit/components/carol-film/index",
     "cy-carol-pick": "/pages/playkit/components/carol-pick/index",
@@ -131,6 +131,7 @@
     "cy-play-report": "/pages/playkit/components/play-report/index"
   },
   "componentPlaceholder": {
+    "cy-illus": "view",
     "cy-team-social": "view",
     "cy-medal-screen": "view",
     "cy-cast-moment": "view",

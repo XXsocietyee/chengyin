@@ -42,22 +42,22 @@ function loadKit(page, n) {
   if (page.data.kitReady) return;
   const done = () => { if (!page._playDisposed && !page.data.kitReady) page.setData({ kitReady: true }); };
   if (typeof require.async !== 'function') { setTimeout(done, 0); return; }
-  require.async('../pages/playkit/utils/reading-motion.js').then(done, () => { if (n < 3) setTimeout(() => loadKit(page, n + 1), 800); else { kitFail(page, n); done(); } });
+  require.async('../../playkit/utils/reading-motion.js').then(done, () => { if (n < 3) setTimeout(() => loadKit(page, n + 1), 800); else { kitFail(page, n); done(); } });
 }
 
 // r17-L04:分包重试用尽(之后照样放行 kitReady)先留痕:kit_fail{subpkg_load} + 实时日志;只记录,不改行为
 function kitFail(p, n) {
   const d = p.data || {}, runId = String((p._routeState || {}).sessionId || '');
   if (d.isPreview || d.isMock) return;
-  try { require('./analytics.js').track('kit_fail', { bizType: 'topic', bizId: +d.topicId || null, idempotencyKey: 'kit_fail:' + (runId || d.topicId),
-    properties: { topicId: String(d.topicId || ''), runId, kitKey: 'playkit', code: 'subpkg_load', attempt: n } }); require('./client-error.js').reportClientError('kit_fail', 'subpkg_load'); } catch (e) {}
+  try { require('../../../utils/analytics.js').track('kit_fail', { bizType: 'topic', bizId: +d.topicId || null, idempotencyKey: 'kit_fail:' + (runId || d.topicId),
+    properties: { topicId: String(d.topicId || ''), runId, kitKey: 'playkit', code: 'subpkg_load', attempt: n } }); require('../../../utils/client-error.js').reportClientError('kit_fail', 'subpkg_load'); } catch (e) {}
 }
 
 function loadProbe(page) {
   let env = 'release';
   try { env = wx.getAccountInfoSync().miniProgram.envVersion; } catch (e) { env = 'release'; }
   if (env === 'release' || typeof require.async !== 'function') return;
-  require.async('../pages/playkit/utils/perf-probe.js').then((m) => { if (!page._playDisposed) { page._pp = m; m.attach(page); } }, () => {});
+  require.async('../../playkit/utils/perf-probe.js').then((m) => { if (!page._playDisposed) { page._pp = m; m.attach(page); } }, () => {});
 }
 
 function boot(page) {
@@ -118,8 +118,8 @@ function areaPicked(p) { try { const m = wx.getStorageSync('cy_carol_area_name_v
 // 拒了照片处理同意:不拍照继续;确认框点了「继续」就是继续 —— 服务端记完这一站,故事自己往下走(z27 西安:以前停在卡上要再点「已完成」)
 function skipPhoto(page, err) {
   const m = (err && err.message) || '';
-  if (!/拒绝/.test(m)) { if (m) require('./toast.js')(m); return; }
-  require('./modal.js').show({ title: '不拍照，继续？', content: '这一站不留照片，不计入收集。', confirmText: '继续', cancelText: '再想想',
+  if (!/拒绝/.test(m)) { if (m) require('../../../utils/toast.js')(m); return; }
+  require('../../../utils/modal.js').show({ title: '不拍照，继续？', content: '这一站不留照片，不计入收集。', confirmText: '继续', cancelText: '再想想',
     success: (r) => { if (!r || !r.confirm || page._playDisposed) return; page._skipPhotoNode = String(((page.data.advancedPlay || {}).node || {}).nodeId || ''); page._submitPlayKitAction('textconfirm', {}); } });
 }
 module.exports = { kitFail, skipPhoto, leaveAgain, areaPicked, PARA_STEP, mins, boot, onScroll, loadKit, noOverlayOpen, bagCamera, carolMedal, carolSkipIntro, scheduleTrees };

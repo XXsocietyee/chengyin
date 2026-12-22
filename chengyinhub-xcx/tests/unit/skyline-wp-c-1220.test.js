@@ -27,7 +27,7 @@ test('岔路弹窗卡体用 scroll-view 滚,不再靠 overflow-y:auto', () => {
 });
 
 test('WP-C 组件不再用 display:grid / inline-block(Skyline 只有 none / flex / block)', () => {
-  for (const f of ['pages/playkit/components/carol-end/index.wxss', 'pages/playkit/components/medal-screen/index.wxss', 'pages/playkit/components/chapter-flip/index.wxss', 'pages/play/components/cy-illus/index.wxss', 'pages/play/components/route-fly/index.wxss']) {
+  for (const f of ['pages/playkit/components/carol-end/index.wxss', 'pages/playkit/components/medal-screen/index.wxss', 'pages/playkit/components/chapter-flip/index.wxss', 'pages/playkit/components/cy-illus/index.wxss', 'pages/play/components/route-fly/index.wxss']) {
     const css = read(f).replace(/\/\*[\s\S]*?\*\//g, '');
     assert.doesNotMatch(css, /display\s*:\s*(grid|inline-block)\b/, f);
   }

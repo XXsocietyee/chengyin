@@ -159,7 +159,7 @@ function makePage(config, route) {
   page.openSheet = (node) => { page.sheets.push(node); };
   page.finishes = 0;
   page.openFinish = () => { page.finishes += 1; };
-  require(path.join(XCX, 'utils/play-boot.js')).boot(page);   // 真页 onLoad 装的分页(paraLimit)包装
+  require(path.join(XCX, 'pages/play/utils/play-boot.js')).boot(page);   // 真页 onLoad 装的分页(paraLimit)包装
   return page;
 }
 
@@ -184,9 +184,9 @@ function routeState(ordered, doneIds) {
     currentNodeId: next ? next.id : null, recommendedNodeId: next ? next.id : null, nodeStates, thoughts: [], opening: null };
 }
 
-/** 玩家把这一章往下读到底:用页面自己的滚动分页(utils/play-boot.js onScroll)一屏屏放出后面的段 */
+/** 玩家把这一章往下读到底:用页面自己的滚动分页(pages/play/utils/play-boot.js onScroll)一屏屏放出后面的段 */
 function readToEnd(page) {
-  const playBoot = require(path.join(XCX, 'utils/play-boot.js'));
+  const playBoot = require(path.join(XCX, 'pages/play/utils/play-boot.js'));
   for (let i = 0; i < 200 && page.data.paraLimit < (page.data.chapterParas || []).length; i += 1) {
     playBoot.onScroll(page, { detail: { scrollHeight: 100000, scrollTop: 99500 } });
   }

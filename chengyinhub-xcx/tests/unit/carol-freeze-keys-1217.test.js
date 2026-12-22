@@ -76,7 +76,7 @@ test('圣诞颂歌从票夹到故事流全程自动:出发前页自己进、第�
 test('分包组件等 subpackagePlaykit 下到本机再创建(不走占位替换)', () => {
   const js = read('pages/play/index.js');
   assert.match(js, /onLoad\(options\) \{\n    playBoot\.boot\(this\);/);
-  assert.match(read('utils/play-boot.js'), /require\.async\('\.\.\/pages\/playkit\/utils\/reading-motion\.js'\)\.then\(done/);   // 小程序没有 wx.loadSubpackage
+  assert.match(read('pages/play/utils/play-boot.js'), /require\.async\('\.\.\/\.\.\/playkit\/utils\/reading-motion\.js'\)\.then\(done/);   // 小程序没有 wx.loadSubpackage
   const wxml = read('pages/play/index.wxml');
   assert.ok(wxml.includes('wx:for="{{plim.head(chapterParas, paraLimit)}}"'), '1.06:故事流按 paraLimit 分批画');
   ['<cy-carol-pick wx:if="{{kitReady && carol', 'wx:if="{{kitReady && chapterFull && walkPill.voice'].forEach((s) => assert.ok(wxml.includes(s), s));
@@ -87,10 +87,10 @@ test('分包组件等 subpackagePlaykit 下到本机再创建(不走占位替换
 test('圣诞颂歌:不出「出发前」蓝页,票夹开场片后直接三棱锥;开局不自动弹寻树(业主 12-17 暂停)', () => {
   const js = read('pages/play/index.js');
   assert.match(js, /if \(playBoot\.carolSkipIntro\(this, seen, storyResume\)\) return;/);
-  assert.match(read('utils/play-boot.js'), /if \(!page\.data\.carol \|\| seen \|\| page\.data\.isPreview\) return false;/);
+  assert.match(read('pages/play/utils/play-boot.js'), /if \(!page\.data\.carol \|\| seen \|\| page\.data\.isPreview\) return false;/);
   const xp = read('pages/play/utils/xmas-play.js');
   assert.match(xp, /const CAROL_TREES_AUTO_POP = true;/);   // 1.06 业主「树要加回来」
-  assert.match(read('utils/play-boot.js'), /if \(page\._playDisposed \|\| n\.carolTreesShow\) return;\n\s+if \(!n\.chapterFull \|\| !noOverlayOpen\(page\)\) \{ if \(left > 0\) scheduleTrees\(page, left - 1\); return; \}/);   // 1.06 安卓走查:层开着就再等,不再一次放弃
+  assert.match(read('pages/play/utils/play-boot.js'), /if \(page\._playDisposed \|\| n\.carolTreesShow\) return;\n\s+if \(!n\.chapterFull \|\| !noOverlayOpen\(page\)\) \{ if \(left > 0\) scheduleTrees\(page, left - 1\); return; \}/);   // 1.06 安卓走查:层开着就再等,不再一次放弃
 });
 
 test('1.06 业主 21:47 录屏:圣诞颂歌不弹徽章屏 / Woo!、拍照站不自己开取景、体验版真机自报只在非正式版挂', () => {
@@ -99,7 +99,7 @@ test('1.06 业主 21:47 录屏:圣诞颂歌不弹徽章屏 / Woo!、拍照站不
   assert.match(read('pages/play/utils/story-kit-card.js'), /const camFirst = !noAutoCam && !!cam && /);
   assert.match(js, /this\._castOn\(\), true, !!this\.data\.carol\)/);   // routes16 K1:所有路线拍照站都不自己开取景(先点相机卡、先问授权),只许现场拍仍只给圣诞颂歌
   const probe = read('pages/playkit/utils/perf-probe.js');
-  assert.match(read('utils/play-boot.js'), /if \(env === 'release' \|\| typeof require\.async !== 'function'\) return;/);
+  assert.match(read('pages/play/utils/play-boot.js'), /if \(env === 'release' \|\| typeof require\.async !== 'function'\) return;/);
   assert.ok(probe.length > 0);
   assert.match(read('utils/analytics.js'), /client_perf: true,/);
 });

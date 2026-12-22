@@ -1,4 +1,4 @@
-const playBoot = require('../../../utils/play-boot.js');
+const playBoot = require('./play-boot.js');
 // 圣诞寻树在玩家页上的专属收尾(原型 xmasgame.js xmBaubles → xmCard → xmDone,2026-12-06 终审版):
 // 故事最后一行 → 圣诞球花环 → 圣诞卡
 // → 安静的完成面板(我的圣诞卡 · 本机存着,可以重开)。无声音(只震动),无分数,无第二张卡。

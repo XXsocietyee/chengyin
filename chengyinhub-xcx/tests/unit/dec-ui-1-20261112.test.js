@@ -10,7 +10,7 @@ const ROOT = path.resolve(__dirname, '../..')
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
 
 test('D-63:失败插图落地后不再抖(e1–e3 抖动规则与时间表都去掉),落地与裂开保持', () => {
-  for (const dir of ['pages/play', 'subpackageJourney', 'subpackageMember', 'subpackageP3']) {
+  for (const dir of ['pages/playkit', 'subpackageJourney', 'subpackageMember', 'subpackageP3']) {   // integ/r17:规范源从 pages/play 挪到 pages/playkit(包体)
     const css = read(dir + '/components/cy-illus/index.wxss')
     assert.doesNotMatch(css, /\.ib--fail\.e[23] /, dir + ' 没有抖动阶段')
     assert.doesNotMatch(css, /\.ib--fail\.e1 \.x-tile/, dir + ' 方砖落地后不再摆动')

@@ -8,9 +8,9 @@ const path = require('path')
 const crypto = require('crypto')
 
 const XCX = path.join(__dirname, '..', '..')
-const DIR = path.join(XCX, 'pages/play/components/cy-illus')
-const art = require('../../pages/play/components/cy-illus/art.js')
-const B = require('../../pages/play/components/cy-illus/art-b.js')
+const DIR = path.join(XCX, 'pages/playkit/components/cy-illus')
+const art = require('../../pages/playkit/components/cy-illus/art.js')
+const B = require('../../pages/playkit/components/cy-illus/art-b.js')
 const CSS = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8')
 const SRC = fs.readFileSync(path.join(DIR, 'art-b.js'), 'utf8')
 
@@ -100,7 +100,7 @@ function run(t, ms) { for (let i = 0; i < ms; i += 10) t.mock.timers.tick(Math.m
 function loadComponent() {
   let def
   global.Component = (d) => { def = d }
-  const p = require.resolve('../../pages/play/components/cy-illus/index.js')
+  const p = require.resolve('../../pages/playkit/components/cy-illus/index.js')
   delete require.cache[p]
   require(p)
   delete global.Component

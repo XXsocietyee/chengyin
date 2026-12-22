@@ -3,7 +3,7 @@
   "families": [
     {
       "name": "cy-illus",
-      "source": "pages/play/components/cy-illus",
+      "source": "pages/playkit/components/cy-illus",
       "files": [
         "art.js",
         "art-b.js",

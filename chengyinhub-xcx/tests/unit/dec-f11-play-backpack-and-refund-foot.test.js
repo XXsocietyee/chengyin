@@ -17,7 +17,7 @@ test('L02-117:背包列表行里的每个 cy-illus 都传 loop=false', () => {
 })
 
 test('L02-117:cy-illus 默认仍循环,loop=false 时不排待机帧', () => {
-  const src = read('pages/play/components/cy-illus/index.js')
+  const src = read('pages/playkit/components/cy-illus/index.js')
   assert.match(src, /loop: \{ type: Boolean, value: true \}/)
   assert.match(src, /if \(!this\.properties\.loop \|\|/)
 })

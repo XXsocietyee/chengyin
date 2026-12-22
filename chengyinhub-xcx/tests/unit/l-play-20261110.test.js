@@ -10,7 +10,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
 const kitCard = require('../../pages/play/utils/story-kit-card.js')
 const pops = require('../../pages/play/utils/play-stage-pops.js')
 const { buildGateFlip } = require('../../pages/play/utils/chapter-flip-data.js')
-const art = require('../../pages/play/components/cy-illus/art.js')
+const art = require('../../pages/playkit/components/cy-illus/art.js')
 
 const cards = [{ id: 1, title: '邮局旧址', cover: 'https://x/a.jpg,https://x/a2.jpg' }, { id: 2, title: '老书店', cover: 'https://x/b.jpg', nodeCount: 2 }]
 const nodes = [{ nodeId: 11, chapterId: 1, done: true, puzzleScore: 80 }, { nodeId: 21, chapterId: 2, done: false, name: '老书店' }]
@@ -121,8 +121,8 @@ test('过场组件 WXML / WXSS:完成整屏、读下去、插图;章节门跟 --
   const css = read('pages/playkit/components/chapter-flip/index.wxss')
   assert.match(css, /\.cf--gate \{ background: var\(--lk-bg, #1F1F21\); color: var\(--lk-ink, #F5F5F2\); \}/)
   assert.equal((css.match(/@keyframes/g) || []).length, 0)
-  assert.deepEqual(JSON.parse(read('pages/playkit/components/chapter-flip/index.json')).usingComponents, { 'cy-illus': '/pages/play/components/cy-illus/index', 'cy-icon': '/components/cy/icon/index' })   // POP-STANDARD-1210:结算单 ✕ 换标准 cy-icon close
-  assert.equal(JSON.parse(read('pages/play/index.json')).usingComponents['cy-illus'], '/pages/play/components/cy-illus/index')
+  assert.deepEqual(JSON.parse(read('pages/playkit/components/chapter-flip/index.json')).usingComponents, { 'cy-illus': '/pages/playkit/components/cy-illus/index', 'cy-icon': '/components/cy/icon/index' })   // POP-STANDARD-1210:结算单 ✕ 换标准 cy-icon close
+  assert.equal(JSON.parse(read('pages/play/index.json')).usingComponents['cy-illus'], '/pages/playkit/components/cy-illus/index')
 })
 
 test('cy-illus 修:物件层 SVG 不再有重复属性(XML 不合法 → 图片整张不出),按 HTML 取法保留第一个', () => {

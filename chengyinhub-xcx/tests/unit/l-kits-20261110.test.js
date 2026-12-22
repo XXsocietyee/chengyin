@@ -7,7 +7,7 @@ const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
-const art = require('../../pages/play/components/cy-illus/art.js')
+const art = require('../../pages/playkit/components/cy-illus/art.js')
 
 test('cy-illus:同一标签里重复的属性只留第一个 —— data URI 的 SVG 走 XML 解析,重复属性整张图不渲染(rig 实测 25 张里 24 张空白)', () => {
   assert.equal(art.dedupeAttrs('<path d="M0 0" stroke="#111" stroke-width="5" stroke-width="4"/>'), '<path d="M0 0" stroke="#111" stroke-width="5"/>')
