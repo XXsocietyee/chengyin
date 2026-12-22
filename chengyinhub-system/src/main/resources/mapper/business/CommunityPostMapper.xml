@@ -765,12 +765,12 @@
     </update>
     <select id="selectDueErasureJobs" resultType="map">
       SELECT id,subject_member_id,post_id,trigger_type,legal_hold,attempt_count FROM community_erasure_job
-      WHERE state IN ('PENDING','RETRY') AND next_attempt_at&lt;=#{now}
+      WHERE state IN ('PENDING','RETRY') AND next_attempt_at&lt;=#{now} AND legal_hold=0
       ORDER BY id LIMIT #{limit}
     </select>
     <update id="claimErasureJob">
       UPDATE community_erasure_job SET state='PROCESSING',attempt_count=attempt_count+1,update_time=#{now}
-      WHERE id=#{id} AND state IN ('PENDING','RETRY') AND next_attempt_at&lt;=#{now}
+      WHERE id=#{id} AND state IN ('PENDING','RETRY') AND next_attempt_at&lt;=#{now} AND legal_hold=0
     </update>
     <select id="selectNextMediaDeleteAfter" resultType="java.util.Date">
       SELECT MIN(delete_after) FROM community_post_media

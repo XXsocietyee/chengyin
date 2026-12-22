@@ -175,7 +175,8 @@ class CommunityMaintenanceRoundMySqlIT {
         penalty(39, 99, "HIDE_PENDING_REVIEW", "PUBLISHED");
         job(11, 3, "LOCATION_WITHDRAW", 0);
         governanceEvent(41, 9);
-        jdbc.execute("ALTER TABLE community_post ADD CONSTRAINT chk_it_poison CHECK (id<>99 OR lifecycle='HIDDEN')");
+        jdbc.execute("ALTER TABLE community_post ADD CONSTRAINT chk_it_poison "
+                + "CHECK (client_request_id<>'it-post-99' OR lifecycle='HIDDEN')");
         try {
             Map<String, Integer> result = service.runMaintenance(20);
 
@@ -198,7 +199,7 @@ class CommunityMaintenanceRoundMySqlIT {
     }
 
     @Test
-    void legalHoldStopsOnlyItsOwnJob() {
+    void jobOnLegalHoldIsNotTouchedAndResumesWhenTheHoldEnds() {
         post(2, "DELETED");
         job(12, 2, "POST_DELETE", 1);
         searchDocument(2);
@@ -207,9 +208,16 @@ class CommunityMaintenanceRoundMySqlIT {
 
         assertEquals(Integer.valueOf(1), service.runMaintenance(20).get("erasures"));
 
-        assertEquals("BLOCKED_LEGAL_HOLD", state("community_erasure_job", 12));
+        assertEquals("PENDING", state("community_erasure_job", 12));
+        assertEquals(Integer.valueOf(1), count("community_erasure_job WHERE id=12 AND attempt_count=0"));
         assertEquals(Integer.valueOf(1), count("community_search_document WHERE document_id=2"));
         assertEquals("DONE", state("community_erasure_job", 13));
+
+        jdbc.update("UPDATE community_erasure_job SET legal_hold=0 WHERE id=12");
+        service.runMaintenance(20);
+
+        assertEquals("DONE", state("community_erasure_job", 12));
+        assertEquals(Integer.valueOf(0), count("community_search_document WHERE document_id=2"));
     }
 
     @Test

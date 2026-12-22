@@ -1621,7 +1621,9 @@ class CommunityPostServiceImplTest {
         Map<String, Integer> result = service.runMaintenance(20);
 
         assertEquals(Integer.valueOf(1), result.get("erasures"));
-        verify(mapper).retryErasureJob(eq(31L), eq("BLOCKED_LEGAL_HOLD"), eq("LEGAL_HOLD"), any(), any());
+        verify(mapper).retryErasureJob(eq(31L), eq("RETRY"), eq("LEGAL_HOLD"),
+                argThat(next -> next.getTime() > System.currentTimeMillis() + 23L * 3600_000L), any());
+        verify(mapper, times(1)).deletePostSearchDocument(7L);
         verify(mapper, never()).completeErasureJob(eq(31L), any());
         verify(mapper).completeErasureJob(eq(32L), any());
     }

@@ -1674,11 +1674,13 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
         return true;
     }
 
-    /** @return true=这一行已完成；false=已改期或因法律保留停住 */
+    /** @return true=这一行已完成；false=已改期 */
     private boolean runErasureJob(Long id, Map<String, Object> row, Date now) {
         Long postId = number(value(row, "post_id"));
         if (Integer.valueOf(1).equals(integer(value(row, "legal_hold")))) {
-            mapper.retryErasureJob(id, "BLOCKED_LEGAL_HOLD", "LEGAL_HOLD", now, now);
+            // 取行与认领的 SQL 已排除法律保留，这里是最后一道。不写 BLOCKED_LEGAL_HOLD：
+            // 它有 18 个字符，state 列只有 VARCHAR(16)，写入会报错；而且那个状态不会自动恢复。
+            mapper.retryErasureJob(id, "RETRY", "LEGAL_HOLD", new Date(now.getTime() + 24L * 3600_000L), now);
             return false;
         }
         mapper.deletePostSearchDocument(postId);
