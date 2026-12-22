@@ -22,6 +22,7 @@ Component({
       // 领队打开哪一站就上报哪一站,队员据此「跟上领队」
       if (id > 0 && this._state && this._state.isLeader && id !== this._lead) { this._lead = id; this._post('/sync', { action: 'LEAD', nodeId: id }, true); }
       if (this._state) this._view(this._social(id));
+      if (id > 0 && this._idle) this._restart();   // 单人时已停轮询:开站再问一次,有队友了就恢复
     },
   },
   lifetimes: { attached() { this._restart(); }, detached() { this._stop(); } },
@@ -41,8 +42,9 @@ Component({
       this._stop();
       if (!(this.data.activityId > 0)) { this._state = this._mates = this._sg = null; this._view({ show: false }); return; }
       try { this._playOn = wx.getStorageSync(PLAY_ON) || ''; } catch (e) { this._playOn = ''; }
-      this._read();
+      this._idle = false;
       this._t = setInterval(() => this._read(), POLL_MS);
+      this._read();
     },
     _send(path, method, data, done) {
       const app = getApp();
@@ -60,8 +62,13 @@ Component({
     },
     _read() {
       const id = this.data.activityId;
-      this._send('/state?activityId=' + id, 'GET', undefined, (r) => { if (id === this.data.activityId) this._apply(r); });
-      this._send('/api/team/signal/state?activityId=' + id, 'GET', undefined, (r) => { if (id === this.data.activityId) this._mate(r); });
+      this._send('/state?activityId=' + id, 'GET', undefined, (r) => { if (id === this.data.activityId) { this._apply(r); this._solo(); } });
+      this._send('/api/team/signal/state?activityId=' + id, 'GET', undefined, (r) => { if (id === this.data.activityId) { this._mate(r); this._solo(); } });
+    },
+    /** 两边都答「不在队伍 / 只剩自己」才停轮询;请求失败不算 */
+    _solo() {
+      const s = this._state, m = this._mates;
+      if (s && m && s.available === false && m.available === false) { this._idle = true; this._stop(); }
     },
     /** 落互动状态;失败保留上一次,下一轮再问 */
     _mate(r) {

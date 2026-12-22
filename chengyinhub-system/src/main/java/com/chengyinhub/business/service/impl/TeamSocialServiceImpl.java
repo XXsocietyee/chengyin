@@ -27,6 +27,7 @@ import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -329,7 +330,11 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
 
     private void startVote(JSONObject s, Long teamId, List<PlayTeamMember> members, String kind, Long nodeId, JSONArray options) {
         JSONObject old = s.getJSONObject("vote");
-        if (old != null && !old.getBooleanValue("closed")) finishVote(s, teamId, members, old.getString("id"));
+        boolean open = old != null && !old.getBooleanValue("closed");
+        // 同一种、同一站的投票还开着:连点 / 重试就是同一轮,已投的票不动
+        if (open && kind.equals(old.getString("kind")) && Objects.equals(nodeId, old.getLong("node"))
+                && old.getLongValue("closesAt") > clock.getAsLong()) return;
+        if (open) finishVote(s, teamId, members, old.getString("id"));
         JSONObject vote = new JSONObject();
         long now = clock.getAsLong();
         vote.put("id", Long.toString(now, 36) + Integer.toString(random.nextInt(1296), 36));

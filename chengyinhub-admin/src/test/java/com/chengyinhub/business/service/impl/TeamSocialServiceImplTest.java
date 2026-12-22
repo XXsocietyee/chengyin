@@ -369,4 +369,57 @@ class TeamSocialServiceImplTest {
         assertEquals(Boolean.TRUE, syncOf(B).get("stationTimed"));
         assertEquals(Boolean.FALSE, syncOf(C).get("stationTimed"));
     }
+
+    /** 2:连点两次「全队投票」/「开会」是同一轮,已投的票不丢。 */
+    @Test
+    void openingTheSameVoteTwiceKeepsTheRoundAndItsBallots() {
+        List<Map<String, Object>> options = Arrays.asList(option("s1", "管家"), option("s2", "厨师"));
+        String id = (String) map(service.openVote(LEADER, ACT, "ACCUSE", 102L, options).get("vote")).get("id");
+        service.castVote(B, ACT, id, "s2");
+        now.addAndGet(300L);
+        Map<String, Object> again = map(service.openVote(LEADER, ACT, "ACCUSE", 102L, options).get("vote"));
+        assertEquals(id, again.get("id"));
+        assertEquals(1, again.get("voted"));
+        assertEquals("s2", map(service.state(B, ACT).get("vote")).get("myChoice"));
+        assertEquals(0, ((List<?>) service.state(B, ACT).get("recap")).size());
+        // 换一站 / 上一轮已公布 / 上一轮已超时:都是新的一轮
+        String other = (String) map(service.openVote(LEADER, ACT, "ACCUSE", 104L, options).get("vote")).get("id");
+        assertFalse(id.equals(other));
+        service.closeVote(LEADER, ACT, other);
+        String next = (String) map(service.openVote(LEADER, ACT, "ACCUSE", 104L, options).get("vote")).get("id");
+        assertFalse(other.equals(next));
+        now.addAndGet(TeamSocialServiceImpl.VOTE_MS);
+        assertFalse(next.equals(map(service.openVote(LEADER, ACT, "ACCUSE", 104L, options).get("vote")).get("id")));
+
+        activity.setClubId(CLUB);
+        service.imposter(LEADER, ACT, true);
+        String meeting = (String) map(service.openVote(LEADER, ACT, "IMPOSTER", null, null).get("vote")).get("id");
+        service.castVote(B, ACT, meeting, "s0");
+        service.directorAct(DIRECTOR, CLUB, ACT, TEAM, "OPEN_VOTE", null, null);
+        assertEquals(meeting, map(service.state(B, ACT).get("vote")).get("id"));
+    }
+
+    /** 2:核查结论「不是缺陷」—— 选项的编号、文字、重复、数量服务端本来就都校验。 */
+    @Test
+    void clientOptionsAreFullyValidated() {
+        List<List<Map<String, Object>>> bad = new ArrayList<>();
+        bad.add(null);
+        bad.add(Collections.emptyList());
+        bad.add(Arrays.asList(option("a", "甲"), option("a", "乙")));
+        bad.add(Arrays.asList(option("a", "甲"), option("b", "  ")));
+        bad.add(Arrays.asList(option("a", "甲"), option("b", null)));
+        bad.add(Arrays.asList(option("a", "甲"), option(null, "乙")));
+        bad.add(Arrays.asList(option("a", "甲"), null));
+        bad.add(Arrays.asList(option("a", "甲"), option("b", "x".repeat(TeamSocialServiceImpl.MAX_LABEL + 1))));
+        bad.add(Arrays.asList(option("a", "甲"), option("x".repeat(41), "乙")));
+        bad.add(Arrays.asList(option("a", "甲"), option("<b>", "乙")));
+        List<Map<String, Object>> nine = new ArrayList<>();
+        for (int i = 0; i < 9; i++) nine.add(option("s" + i, "嫌疑人" + i));
+        bad.add(nine);
+        for (List<Map<String, Object>> options : bad) {
+            assertThrows(ServiceException.class, () -> service.openVote(LEADER, ACT, "ACCUSE", null, options), String.valueOf(options));
+        }
+        assertFalse(service.state(B, ACT).containsKey("vote"));
+        assertEquals(8, ((List<?>) map(service.openVote(LEADER, ACT, "ACCUSE", null, nine.subList(0, 8)).get("vote")).get("options")).size());
+    }
 }
