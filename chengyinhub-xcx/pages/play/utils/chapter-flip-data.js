@@ -184,7 +184,9 @@ function buildFinale({ cards, nodes, topicCover, topicName, topicId, city, km, m
   // xfer-20261207 通关纪念卡(原型 finale.js):正面 = 主题封面 + 日期 + 合计;背面 = 各章章名 + 本局到过的站的照片(最多 3 张)
   const photos = [];
   (nodes || []).forEach((n) => { if (n && (n.done || n.arrived) && photos.length < 3) { const u = firstImg(n.imgUrl); if (u && photos.indexOf(u) < 0) photos.push(u); } });
-  const d = date instanceof Date ? date : new Date();
+  // review-1221 P2-3:回看时日期是走完那天(最后一站的 doneAt,毫秒),不是今天
+  const lastAt = Math.max(0, ...(nodes || []).map((n) => (n && Number(n.doneAt)) || 0));
+  const d = date instanceof Date ? date : (lastAt > 1e11 ? new Date(lastAt) : new Date());
   // finale-r7 原型 finale.js
   const day = d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()), at = asText(city);
   const card = {
@@ -196,7 +198,7 @@ function buildFinale({ cards, nodes, topicCover, topicName, topicId, city, km, m
     chapters: list.map((c) => String(c.title || '')).filter(Boolean).slice(0, 8),
     photos,
     no: (asText(mark) || 'No.') + ' ' + String(1000 + (parseInt(String(topicId).replace(/\D/g, ''), 10) || 1224) % 8999).slice(-4),
-    stats: [[+doneCount || (nodes || []).length, '站'], [km, '公里'], [Math.max(1, Math.round(minutes) || 0), '分钟'], [right, '一次答对']].map(([v, k]) => ({ v: k === '公里' ? (+v > 0 ? String(+v) : '—') : String(+v > 0 ? +v : 0), k })),   /* 里程没有就是「—」,不是假 0 */
+    stats: [[+doneCount || (nodes || []).length, '站'], [km, '公里'], [minutes > 0 ? Math.max(1, Math.round(minutes)) : 0, '分钟'], [right, '一次答对']].map(([v, k]) => ({ v: k === '公里' || k === '分钟' ? (+v > 0 ? String(+v) : '—') : String(+v > 0 ? +v : 0), k })),   /* 里程 / 用时拿不到就是「—」,不是假 0 / 假「1 分钟」(review-1221 P2-3);答对 0 题是真 0(B-E5) */
   };
   const said = asText(companion || line || note);
   if (said) card.line = said;

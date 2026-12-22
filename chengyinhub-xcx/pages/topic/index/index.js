@@ -2352,9 +2352,10 @@ Page({
       title: '支付结果待确认',
       content: content || '暂不要重复支付。可以刷新订单状态，确认后会自动进入通行证。',
       confirmText: '刷新订单状态',
-      cancelText: '稍后再说',
+      cancelText: '查看订单',
       success(res) {
         if (res && res.confirm) { toast('正在刷新订单状态'); that._recheckPayment(); }
+        else if (res && res.cancel && !that._unloaded) wx.navigateTo({ url: '/subpackageMember/order/order' }); // review-1221 P2-12:关掉后不再无处可查
       }
     });
     that._pollPayment(0);

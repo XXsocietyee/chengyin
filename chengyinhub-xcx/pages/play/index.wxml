@@ -107,7 +107,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 
 <cy-advanced-game id="advancedGame" look="{{lookClass}}" hide-panel="{{(!!playKit.kit && (chapterFull || playKit.show)) || (advancedPlay.inline && !playKit.kit) || (journeyCheck.r5 && journeyCheck.show)}}" show="{{advancedPlay.show}}" node="{{advancedPlay.node}}" continue-label="{{chapterFull ? '继续故事' : ''}}" reduced-motion="{{reducedMotion}}" style="--cy-comp-sheet-max-h: calc(100vh - {{chrome.sheetTop}}px)"
   activity-id="{{activityId}}" topic-id="{{topicId}}" preview="{{isPreview}}" mock="{{isMock}}"
-  bind:ready="onAdvancedReady" bind:close="onAdvancedClose" bind:session="onAdvancedSession"
+  bind:ready="onAdvancedReady" bind:close="onAdvancedClose" bind:session="onAdvancedSession" bind:starterror="onAdvancedStartError"
   bind:actionfail="onAdvancedActionFail" bind:bgm="onAdvancedBgm" />
 
 <!-- 预览态返回(2026-09-24 用户:左上角就是返回,没有其它字,没有跳过)。a1-v3-10-53(业主「上面有两个返回」):玩法自己的返回在屏上时这颗让开。
@@ -328,7 +328,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <view wx:elif="{{item.kind === 'game'}}" class="chfull__game-cue" data-nodeid="{{item.nodeId}}" data-origin="story" catchtap="openKitStart" style="{{advancedPlay.inline && !playKit.kit ? 'opacity:.55' : ''}}"
               aria-role="button" aria-label="{{item.go}}:{{item.text}}" hover-class="cy-pressed" hover-stay-time="80">
           <xmas-stop wx:if="{{wfxKind === 'xmas' && xmasStops[item.nodeId]}}" stop="{{xmasStops[item.nodeId]}}" /><view wx:else class="chfull__fsentry-title">{{item.text}}</view>
-          <cy-skeleton wx:if="{{advancedPlay.inline && advancedPlay.show && !playKit.kit && advancedPlay.node.nodeId == item.nodeId}}" type="detail" delay="{{0}}" loading-label="正在准备玩法" /><!-- 真机 z36 Q76(冒牌货 st8 岔路):就地开的玩法要等开局回包(实测约 5 秒)才铺开,这段时间入口卡下先摆骨架,不留空 -->
+          <cy-skeleton wx:if="{{advancedPlay.inline && advancedPlay.show && !playKit.kit && !advancedPlay.err && advancedPlay.node.nodeId == item.nodeId}}" type="detail" delay="{{0}}" loading-label="正在准备玩法" /><view wx:elif="{{advancedPlay.inline && advancedPlay.show && !playKit.kit && advancedPlay.node.nodeId == item.nodeId}}" class="finsheet__retry cy-fade-in">{{advancedPlay.err}} <text class="finsheet__retry-act" catchtap="retryAdvancedStart" hover-class="cy-pressed">重试</text> · <text class="finsheet__retry-act" catchtap="onAdvancedClose" hover-class="cy-pressed">收起</text></view><!-- 真机 z36 Q76(冒牌货 st8 岔路):就地开的玩法要等开局回包(实测约 5 秒)才铺开,这段时间入口卡下先摆骨架,不留空 -->
         </view>
         <view id="kitblk-{{item.nodeId}}" wx:elif="{{item.kind === 'kit'}}" class="chfull__kit kit-tapsurface" catchtap="onKitAreaTap" hover-class="none" style="min-height:{{flowHold}}px">
           <template is="chfullKitAnchor" data="{{item, chrome, ka: sky ? (lookOn ? chrome.kitAimLk : chrome.kitAim) : 0}}" /><view wx:if="{{flowHold && !playKit.kit}}" class="nxd" aria-label="{{sheet.node.name}}，已完成，下滑继续上路"><text class="nxd__k">{{sheet.node.name}}</text><view class="nxd__r"><view class="nxd__ok" aria-hidden="true"><cy-icon name="check" size="24" /></view><text class="nxd__t">下滑 · 继续上路</text></view></view><!-- proto/flow-1210-5 原型 kits.js verdict「下滑 · 继续上路」:继续之后、重铺之前撑住的玩法块里先落一张已完成的卡,不留空块 -->
@@ -1430,7 +1430,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 </block>
 
 <!-- ===================== 章节结算(半屏,用户裁决:非全屏,底部=继续) ===================== -->
-<view class="finmask" catchtouchmove="noop" wx:if="{{showFinish}}" bindtap="closeFinish" aria-role="button" aria-label="关闭完成面板" hover-class="cy-pressed" hover-stay-time="80"></view>
+<view class="finmask" catchtouchmove="noop" wx:if="{{showFinish}}" bindtap="{{allDone ? 'noop' : 'closeFinish'}}" aria-role="button" aria-label="关闭完成面板" hover-class="cy-pressed" hover-stay-time="80"></view>
 <scroll-view scroll-y enhanced show-scrollbar="{{false}}" class="finsheet {{allDone && !isPreview && !isMock && topicId ? 'finsheet--two' : ''}}" wx:if="{{showFinish}}" type="list">
   <!-- 2026-10-28 业主定稿(claude.ai/artifact/DF1tPhSNWFrzQhDu8hoUAy):整屏深色,NRC 跑步总结顺序 —— 地图 → 标题 → 大数字 → 成绩行 → 分组卡 → 一颗按钮 -->
   <!-- 第九轮 m2 第 3 项:路线分享卡(原型 m-card2)。有路线时代替上面的地图盒 -->
@@ -1471,9 +1471,9 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     <view class="fst fst--s fst--dup" wx:if="{{reviewDistance}}"><text class="fst__v">{{reviewDistance}} km</text><text class="fst__l">距离</text></view>
     <view class="fst fst--s" wx:if="{{finishPuzzleCount}}"><text class="fst__v">{{finishPuzzleScore}}</text><text class="fst__l">解谜分</text><text class="fst__sub" wx:if="{{finishPuzzleBest > 0}}">个人最佳 {{finishPuzzleBest}}</text></view>
   </view>
-  <view class="finsheet__game-ending" wx:if="{{gameModule.story.ending}}">
+  <view class="finsheet__game-ending" wx:if="{{gameModule.story.ending || finishEnding}}">
     <text class="finsheet__game-ending-k">本局结局</text>
-    <text class="finsheet__game-ending-title">{{gameModule.story.ending.title}}</text>
+    <text class="finsheet__game-ending-title">{{(gameModule.story.ending || finishEnding).title}}</text>
     <text class="finsheet__game-ending-copy">{{gameModule.story.ending.summary}}</text>
   </view>
   <!-- 角色 Cast v1 · E6「他们怎么看你」:书页式,名字在页边,每人一句收尾 + 五格信任;脚注说这是谁的结局 -->
@@ -1635,7 +1635,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   <view class="finsheet__pad" wx:if="{{allDone && !isPreview && !isMock && topicId}}"></view>
   <view class="finsheet__dock {{allDone && !isPreview && !isMock && topicId ? 'finsheet__dock--two' : ''}}"></view>
   <view class="finsheet__settle" wx:if="{{allDone && !isPreview && !isMock && topicId}}" bindtap="openSettlement" aria-role="button" aria-label="查看成绩" hover-class="cy-pressed" hover-stay-time="80">查看成绩</view>
-  <view class="finsheet__cta" bindtap="closeFinish" aria-role="button" aria-label="继续" hover-class="cy-pressed" hover-stay-time="80">继续</view>
+  <view class="finsheet__cta" bindtap="closeFinish" aria-role="button" aria-label="{{allDone ? '完成' : '继续'}}" hover-class="cy-pressed" hover-stay-time="80">{{allDone ? '完成' : '继续'}}</view>
 </scroll-view><view class="finsheet__band" wx:if="{{sky && showFinish && routeCard.on && !newLifeOS.show}}" hidden="{{finale.show}}" style="height:{{chrome.contentTop}}px"></view>
 
 <!-- v13 通关勋章页(业主 2026-10-22):整个主题走完时盖在完成面板上面;「查看记录」露出下面的完成面板 -->
@@ -2084,7 +2084,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 </view>
 <!-- proto-1208 READ · AU-06 故事页左上的返回圆钮(原型 storyHud circleBtn('back') → leaveConfirm):点一下先问「回到主题列表？」。放在文件末尾,理由同上 -->
 <view class="rd-back cyb cyb--at {{lookClass}} {{chEnter ? (chEnter === 'go' ? 'is-cin-go' : 'is-cin') : ''}}" wx:if="{{chapterFull && lookOn && !isPreview && !storyMap && !chapterGate.show && (!(playKit.show && !playKit.pop) || playKit.card) && !(advancedPlay.show && !advancedPlay.inline) && !album.show && !heroBox.show && screen !== 'gamePlay'}}" style="top:{{chrome.backMid}}px" bindtap="openLeaveConfirm" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view>
-<proto-pop class="{{lookClass}}" wx:if="{{leavePop.show || leavePop.keep}}" style="position:relative;z-index:135" show="{{leavePop.show}}" look="{{lookClass}}" kicker="暂停" title="回到主题列表？" body="进度会保存在这一站，回来时从这里继续。" acts="{{leavePop.acts}}" reduced-motion="{{reducedMotion}}" bind:action="onLeaveConfirm" bind:close="closeLeaveConfirm" />
+<proto-pop class="{{lookClass}}" wx:if="{{leavePop.show || leavePop.keep}}" style="position:relative;z-index:135" show="{{leavePop.show}}" look="{{lookClass}}" kicker="暂停" title="回到主题列表？" body="进度已保存，回来后从故事里接着走。" acts="{{leavePop.acts}}" reduced-motion="{{reducedMotion}}" bind:action="onLeaveConfirm" bind:close="closeLeaveConfirm" />
 <template name="cityv"><video wx:if="{{v && !rm}}" class="look-city look-city--v {{c}}" data-k="0.08" data-tx="-22" data-ty="-18" id="{{c ? 'pw-cityv' : ''}}" src="{{v}}" poster="{{p}}" autoplay loop muted object-fit="cover" controls="{{false}}" show-center-play-btn="{{false}}" show-bottom-progress="{{false}}" binderror="onCityVideoError" aria-hidden="true"></video></template>
 <cy-carol-film wx:if="{{kitReady && carolFilm}}" id="carolFilm" film="{{carolFilm}}" reduced-motion="{{reducedMotion}}" bind:ready="onCarolFilmReady" bind:end="onCarolFilmEnd" />
 <cy-carol-pick wx:if="{{kitReady && carol && carolCtx && !xmasFinale.show}}" id="carolPick" ctx="{{carolCtx}}" busy="{{chapterGate.show || kitStart.show || sheet.show || leavePop.show || playKit.show || advancedPlay.show || mapPopup.show || chapterPick.show || sessionToolsOpen || medal.show || showFinish || storyMap || pSheet || journeyRewards.show || carolTreesShow || evidence.show || clueDrawer.show || casebook.show || cast.bill.show || heroBox.show || album.show}}" look="{{lookClass}}" reduced-motion="{{reducedMotion}}" blocked="{{carolFilm || themeBackpackOpen || leavePop.leaving || leavePop.closing || carolNotice || showFinish || carolTreesShow}}" waiting="{{carolWaiting}}" bind:drain="drainCarol" bind:overlay="onCarolOverlay" bind:stow="onCarolStow" bind:bag="onCarolBag" /><cy-carol-trees wx:if="{{carol}}" id="carolTrees" show="{{carolTreesShow}}" topic-id="{{topicId}}" route-session-id="{{routeSessionId}}" preview="{{isPreview || isMock}}" look="{{lookClass}}" reduced-motion="{{reducedMotion}}" bind:close="closeCarolTrees" /><!-- 12-14 圣诞颂歌边走边拾 + 12-16 5棵圣诞树开局寻宝收集 -->
