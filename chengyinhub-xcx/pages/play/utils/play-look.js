@@ -340,6 +340,8 @@ function methods() {
       const rf = this.data.routeFly, leg = !!(rf && rf.show && rf.card && rf.card.leg);
       if (!leg && this._passBackContinue && this._passBackContinue()) return;   // z23
       if (!leg && this.data.chapterFull && this.data.playKit.show && this.data.playKit.card) { this.closePlayKit(); return; }   // 真机 Q104a:故事流里出入口卡(拍照审核 · 打开相机)时左上是故事返回 = 收回入口卡回故事,不问要不要离开
+      // 真机 z53 Q110b:走完了、收尾层盖着整页 —— 不再问离开(确认框在它底下,颂歌局 _queueCarol 直接吞掉),返回就回票夹
+      if (this.data.showFinish && (this.data.carol || (this.data.xmasFinale || {}).show)) { this.goBackDetail(); return; }
       if (this.data.carol && this._queueCarol && this._queueCarol('leave')) return;
       // 真机 Q108f(z50 安卓 Skyline):确认框开了却压在路线飞越底下(看着「没反应」,返回只记一次)。
       // Skyline 下先把路线卡收起(状态留着),确认框必在最上;取消 / 返回关确认框时原样放回,路线卡的返回守卫随之重挂

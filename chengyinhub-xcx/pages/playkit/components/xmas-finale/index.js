@@ -14,6 +14,7 @@ const XP = { isCarol: require('../../../../utils/xmas-gate.js').isCarol, readCar
 const XE = require('../../utils/xmas-end.js');
 const toast = require('../../../../utils/toast.js');
 const { haptic } = require('../../../../utils/motion.js');
+const { releaseNativeBackGuards } = require('../../../../utils/native-back-guard.js');
 
 const STEP_MS = 110;      // 圣诞球逐个亮起的间隔(原型 110ms)
 const W = 1080;           // 照片卡保存图宽
@@ -30,6 +31,7 @@ Component({
     info(v) { if (v && v.show && !this._started) { this._started = true; this._start(); } },
   },
   lifetimes: {
+    attached() { if (this.renderer === 'skyline') this.setData({ _sky: true }); },
     detached() { this._detached = true; this._clear(); this._snowOff = true; this._swingOff = true; },
   },
   methods: {
@@ -137,9 +139,12 @@ Component({
     onReplay() { this.triggerEvent('replay'); },
     onWallet() {
       const url = ticketWalletUrl(this.data.info.topicId);
-      const stack = getCurrentPages();
-      if (stack.length > 1 && '/' + stack[stack.length - 2].route === url.split('?')[0]) wx.navigateBack();
-      else wx.redirectTo({ url });
+      // 整页返回守卫(page-container)还挂着时 navigateBack 只退掉守卫、页面不动:先撤守卫再走
+      releaseNativeBackGuards(() => {
+        const stack = getCurrentPages();
+        if (stack.length > 1 && '/' + stack[stack.length - 2].route === url.split('?')[0]) wx.navigateBack();
+        else wx.redirectTo({ url });
+      });
     },
     keepCard() {
       const info = this.data.info || {}, navTop = this._nav();
@@ -229,7 +234,7 @@ Component({
       })
       .catch(() => toast('没能保存，请允许保存到相册')); },
     /** 返回(原型 xe-back):收起收尾层,离开游玩页 */
-    goBack() { this.triggerEvent('close'); wx.navigateBack({ fail() { wx.switchTab({ url: '/pages/index/index' }); } }); },
+    goBack() { this.triggerEvent('close'); releaseNativeBackGuards(() => wx.navigateBack({ fail() { wx.switchTab({ url: '/pages/index/index' }); } })); },
     walkAnother() {
       const id = this.data.info && this.data.info.cityId;
       this.triggerEvent('close');

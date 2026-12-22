@@ -119,3 +119,6 @@
    v2 默认字色 / 底色 / 圆角 / 字重也要显式写回,两个渲染器同一份(自检 2026-12-22) */
 .ce-x__row .ce-x__share { width: auto; margin: 0; padding: 0; border-radius: 0; background-color: transparent; color: var(--xp-ink); font-size: var(--xe-f14); font-weight: 600; line-height: inherit; }
 .ce-x__row .ce-x__share::after { border: none; }
+/* Skyline:礼物卡在 .xf(fixed)里,fixed 套 fixed 不上屏 → 宿主铺满、卡内遮罩改 absolute(--shw-pos);min() 算 0 → 票面拆成 height + max-height,同值 */
+.ce.is-sky .ce-sheet { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 10; --shw-pos: absolute; }
+.ce.is-sky .ce-stub { height: 830rpx; max-height: 58vh; }

@@ -1,6 +1,6 @@
 <import src="../carol-end/rules.wxml" />
 <!-- 圣诞寻树 · 收尾:开场卡 → 今晚的树挂成一串(收尾页同一套炭黑 + 金)→ 圣诞颂歌收尾页(两个结局各自的年份、祝福与徽章)→ 我的圣诞卡 / 圣诞照片卡。业主 12-14:旧的单张圣诞卡已删。 -->
-<view class="xf {{reducedMotion ? 'xf--rm' : ''}} {{inOn ? 'in' : ''}}" role="dialog" aria-label="圣诞快乐">
+<view class="xf {{_sky ? 'is-sky' : ''}} {{reducedMotion ? 'xf--rm' : ''}} {{inOn ? 'in' : ''}}" role="dialog" aria-label="圣诞快乐">
   <view wx:if="{{stage === 'garland'}}" class="xbau xbau-tapsurface {{flip ? 'out' : ''}}" bindtap="skip" hover-class="none">
     <view class="xbau__pg xbau__pg--2">
       <canvas type="2d" id="xfSnow" class="xbau__snow" aria-hidden="true" />
@@ -50,7 +50,7 @@
 
     <!-- 圣诞抽奖(xm-pop):app 标准底部卡 proto-sheet(中性浅卡,抓手 / 圆角 / 留白 / 右上关闭与其他底部卡同一套),从「参加圣诞抽奖」长出;
          点空白处 / 关闭 / 下拖收起。一屏放下不滚动(方阵边长按屏高算好)。白卡 = 存进相册的那张图 -->
-    <proto-sheet wx:if="{{lotShow}}" show="{{lotShow}}" out="{{lotOut}}" neutral light kicker="圣诞照片卡" mask-id="xpMask" reduced-motion="{{reducedMotion}}" bind:close="closeLottery">
+    <proto-sheet wx:if="{{lotShow}}" show="{{lotShow}}" out="{{lotOut}}" neutral light kicker="圣诞照片卡" mask-id="xpMask" reduced-motion="{{reducedMotion}}" bind:close="closeLottery" class="xf-fill xf-fill--top">
       <view class="xp" style="width: {{lot.size + 46}}rpx;">
         <block wx:if="{{rulesOn}}"><template is="carolRules" /></block>
         <block wx:else>
@@ -94,6 +94,6 @@
       </view>
     </view>
   </view>
-  <cy-carol-end wx:if="{{stage === 'pages'}}" info="{{info}}" line="{{pagesLine}}" nav-top="{{navTop}}" reduced-motion="{{reducedMotion}}" bind:gold="onGold" bind:wallet="onWallet" bind:replay="onReplay" bind:done="keepCard" />
+  <cy-carol-end wx:if="{{stage === 'pages'}}" class="xf-fill" info="{{info}}" line="{{pagesLine}}" nav-top="{{navTop}}" reduced-motion="{{reducedMotion}}" bind:gold="onGold" bind:wallet="onWallet" bind:replay="onReplay" bind:done="keepCard" />
   <canvas type="2d" id="xfCanvas" class="xf-canvas" />
 </view>

@@ -28,6 +28,7 @@ Component({
     info(v) { if (v && !this._started) { this._started = true; this._start(v); } },
   },
   lifetimes: {
+    attached() { if (this.renderer === 'skyline') this.setData({ _sky: true }); },
     detached() { this._gone = true; this._clear(); },
   },
   methods: {
