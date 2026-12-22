@@ -267,5 +267,8 @@ roam_session: track_json
 track_draft: polyline
 ums_member_address: detail_address
 
+[skip] 服务端拼好的推送文字(活动名、金额、昵称或群名),不含聊天正文和文件地址
+app_push_outbox: body
+
 [skip] 本站代码包,不是会员上传的照片
 app_external_game_package: archive

@@ -36,16 +36,17 @@
         where member_id = #{memberId} and status = 'ACTIVE' order by id
     </select>
 
-    <update id="deactivateIfNotRenewed">
-        update app_device_push_token set status = 'INACTIVE', update_time = utc_timestamp()
-        where id = #{id} and token = #{token} and status = 'ACTIVE' and update_time &lt; #{notAfterUtc}
-    </update>
+    <!-- 失效与退出登录都删行：不保留用不到的设备标识。 -->
+    <delete id="deleteIfNotRenewed">
+        delete from app_device_push_token
+        where id = #{id} and token = #{token} and update_time &lt; #{notAfterUtc}
+    </delete>
 
-    <update id="revokeOwn">
-        update app_device_push_token set status = 'REVOKED', update_time = utc_timestamp()
+    <delete id="revokeOwn">
+        delete from app_device_push_token
         where member_id = #{memberId} and token = #{token} and environment = #{environment}
-          and bundle_id = #{bundleId} and status != 'REVOKED'
-    </update>
+          and bundle_id = #{bundleId}
+    </delete>
 
     <delete id="deleteByMember">
         delete from app_device_push_token where member_id = #{memberId}

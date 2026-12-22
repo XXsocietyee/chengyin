@@ -147,14 +147,14 @@ the `AjaxResult` envelope with `data.reasonCode`.
 ### `POST /api/device/push-token/revoke`
 
 Sign-out. Body is exactly the registration body (`token`, `environment`, `bundleId`; any other key → 400
-`INVALID_BODY`). Marks that token `REVOKED` **only if it belongs to the signed-in member**; it works with
+`INVALID_BODY`). Deletes that token **only if it belongs to the signed-in member**; it works with
 `feature.flag.devicePushToken` off. The answer does not say whether a row existed.
 
 ```json
 { "code": 200, "msg": "操作成功", "data": { "revoked": true } }
 ```
 
-Registering the same token again (`POST /api/device/push-token`) makes it `ACTIVE` again.
+Registering the same token again (`POST /api/device/push-token`) stores it again.
 
 ### `GET /api/device/push-preferences`
 
@@ -178,12 +178,13 @@ different contract.)
 
 ## Token lifecycle
 
-| Status | Set by |
+A stored token is always `ACTIVE`. No unused device identifier is kept.
+
+| The row is deleted by | When |
 |---|---|
-| `ACTIVE` | registration (also re-activates) |
-| `REVOKED` | `POST /api/device/push-token/revoke` |
-| `INACTIVE` | Apple answered 410, or 400 `BadDeviceToken` / `DeviceTokenNotForTopic`. Only if the token was not registered again after the time Apple reports (410 `timestamp`; for 400 the moment of sending). |
-| (row deleted) | account deletion (`AccountDeregistrationServiceImpl`), together with every outbox row and the switches of that member |
+| sign-out | `POST /api/device/push-token/revoke` |
+| the sender | Apple answered 410, or 400 `BadDeviceToken` / `DeviceTokenNotForTopic`. Only if the token was not registered again after the time Apple reports (410 `timestamp`; for 400 the moment of sending). |
+| account deletion | `AccountDeregistrationServiceImpl`, together with every outbox row and the switches of that member |
 
 ## How it works
 

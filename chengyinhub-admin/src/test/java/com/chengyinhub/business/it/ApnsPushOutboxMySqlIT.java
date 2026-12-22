@@ -471,11 +471,10 @@ class ApnsPushOutboxMySqlIT
         String hex = "ab".repeat(32);
         token(9L, hex, "2026-12-22 10:00:00");
         Long id = jdbc.queryForObject("select id from app_device_push_token", Long.class);
-        assertEquals(0, tokens.deactivateIfNotRenewed(id, hex, "2026-12-22 09:59:59"), "苹果时间之后重新登记过");
-        assertEquals(0, tokens.deactivateIfNotRenewed(id, hex, "2026-12-22 10:00:00"), "同一秒按重新登记处理");
-        assertEquals(1, tokens.deactivateIfNotRenewed(id, hex, "2026-12-22 10:00:01"));
-        assertEquals("INACTIVE", jdbc.queryForObject("select status from app_device_push_token", String.class));
-        assertTrue(tokens.selectActiveByMember(9L).isEmpty());
+        assertEquals(0, tokens.deleteIfNotRenewed(id, hex, "2026-12-22 09:59:59"), "苹果时间之后重新登记过");
+        assertEquals(0, tokens.deleteIfNotRenewed(id, hex, "2026-12-22 10:00:00"), "同一秒按重新登记处理");
+        assertEquals(1, tokens.deleteIfNotRenewed(id, hex, "2026-12-22 10:00:01"));
+        assertEquals(0, jdbc.queryForObject("select count(1) from app_device_push_token", Integer.class), "失效后不留设备标识");
     }
 
     @Test
@@ -486,7 +485,7 @@ class ApnsPushOutboxMySqlIT
         assertEquals(0, tokens.revokeOwn(10L, hex, "PRODUCTION", "com.example.app"));
         assertEquals("ACTIVE", jdbc.queryForObject("select status from app_device_push_token", String.class));
         assertEquals(1, tokens.revokeOwn(9L, hex, "PRODUCTION", "com.example.app"));
-        assertEquals("REVOKED", jdbc.queryForObject("select status from app_device_push_token", String.class));
+        assertEquals(0, jdbc.queryForObject("select count(1) from app_device_push_token", Integer.class), "退出后不留设备标识");
     }
 
     @Test

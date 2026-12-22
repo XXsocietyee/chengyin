@@ -49,8 +49,8 @@ import java.util.function.LongSupplier;
  * 单次请求硬上限 10 秒,所以一轮在 120 秒租约内很早结束。同一会话内的先后顺序不重要(apns-collapse-id 合并)。
  *
  * <p>每行发往会员全部 ACTIVE 且 bundle 在白名单里的令牌;已成功或已判死的令牌记在 sent_token_ids,重试不重发。
- * 429/5xx/超时/断连 → 指数退避;其他 4xx → 该令牌不再重试;410 与 400 BadDeviceToken/DeviceTokenNotForTopic → 令牌置
- * INACTIVE(之后又重新登记的不动);过期行 → EXPIRED。
+ * 429/5xx/超时/断连 → 指数退避;其他 4xx → 该令牌不再重试;410 与 400 BadDeviceToken/DeviceTokenNotForTopic → 删除
+ * 该令牌(之后又重新登记的不动);过期行 → EXPIRED。
  */
 @Service
 public class ApnsPushSender
@@ -357,9 +357,9 @@ public class ApnsPushSender
                     done.add("x" + t.getId());
                     lastReason = r.reason();
                     Instant reported = r.timestampMillis() == null ? sendStart : Instant.ofEpochMilli(r.timestampMillis());
-                    int changed = tokens.deactivateIfNotRenewed(t.getId(), t.getToken(), UTC_SECONDS.format(reported));
-                    log.info("[推送] 令牌失效 tokenId={} status={} reason={} deactivated={}",
-                            t.getId(), r.status(), r.reason(), changed);
+                    int deleted = tokens.deleteIfNotRenewed(t.getId(), t.getToken(), UTC_SECONDS.format(reported));
+                    log.info("[推送] 令牌失效 tokenId={} status={} reason={} deleted={}",
+                            t.getId(), r.status(), r.reason(), deleted);
                     break;
                 case PERMANENT:
                     done.add("x" + t.getId());

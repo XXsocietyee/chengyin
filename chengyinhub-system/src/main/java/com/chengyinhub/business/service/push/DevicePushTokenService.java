@@ -88,7 +88,7 @@ public class DevicePushTokenService
     }
 
     /**
-     * 退出登录:撤销本会员名下这一个令牌(请求体与登记相同)。不看功能开关 —— 撤销只会减少数据。
+     * 退出登录:删除本会员名下这一个令牌(请求体与登记相同)。不看功能开关 —— 撤销只会减少数据。
      * 别人名下的同一令牌不动,也不告诉调用方它存不存在。
      */
     public boolean revoke(Long memberId, Map<String, Object> body)

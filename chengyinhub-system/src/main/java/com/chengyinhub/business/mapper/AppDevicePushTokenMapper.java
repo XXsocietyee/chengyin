@@ -20,12 +20,12 @@ public interface AppDevicePushTokenMapper
     java.util.List<AppDevicePushToken> selectActiveByMember(@Param("memberId") Long memberId);
 
     /**
-     * 苹果报告令牌失效时置 INACTIVE;notAfterUtc(UTC,yyyy-MM-dd HH:mm:ss)之后又登记过的(update_time 更晚)不动。
+     * 苹果报告令牌失效时删除该行;notAfterUtc(UTC,yyyy-MM-dd HH:mm:ss)之后又登记过的(update_time 更晚)不动。
      */
-    int deactivateIfNotRenewed(@Param("id") Long id, @Param("token") String token,
-                               @Param("notAfterUtc") String notAfterUtc);
+    int deleteIfNotRenewed(@Param("id") Long id, @Param("token") String token,
+                           @Param("notAfterUtc") String notAfterUtc);
 
-    /** 退出登录:只撤销本会员名下这一个令牌。 */
+    /** 退出登录:只删除本会员名下这一个令牌。 */
     int revokeOwn(@Param("memberId") Long memberId, @Param("token") String token,
                   @Param("environment") String environment, @Param("bundleId") String bundleId);
 

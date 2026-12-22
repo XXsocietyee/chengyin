@@ -219,7 +219,7 @@ class ApnsPushSenderTest
         sender.runOnce();
         String expected = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneOffset.UTC)
                 .format(Instant.ofEpochMilli(FakeApnsServer.GONE_TIMESTAMP_MS));
-        verify(tokens).deactivateIfNotRenewed(4L, gone.getToken(), expected);
+        verify(tokens).deleteIfNotRenewed(4L, gone.getToken(), expected);
         verify(outbox).finish(eq(1L), anyString(), eq("FAILED"), eq("Unregistered"), eq("x4"));
     }
 
@@ -231,8 +231,8 @@ class ApnsPushSenderTest
         AppDevicePushToken topic = token(6, 'd', "SANDBOX", BUNDLE);
         tokensOf(bad, topic);
         sender.runOnce();
-        verify(tokens).deactivateIfNotRenewed(5L, bad.getToken(), "2026-12-22 10:00:00");
-        verify(tokens).deactivateIfNotRenewed(6L, topic.getToken(), "2026-12-22 10:00:00");
+        verify(tokens).deleteIfNotRenewed(5L, bad.getToken(), "2026-12-22 10:00:00");
+        verify(tokens).deleteIfNotRenewed(6L, topic.getToken(), "2026-12-22 10:00:00");
         verify(outbox).finish(eq(1L), anyString(), eq("FAILED"), eq("DeviceTokenNotForTopic"), eq("x5,x6"));
     }
 
@@ -243,7 +243,7 @@ class ApnsPushSenderTest
         tokensOf(token(7, 'e', "PRODUCTION", BUNDLE));
         sender.runOnce();
         verify(outbox).retryLater(eq(1L), anyString(), eq(30L), eq("TooManyRequests"), eq(""));
-        verify(tokens, never()).deactivateIfNotRenewed(anyLong(), anyString(), anyString());
+        verify(tokens, never()).deleteIfNotRenewed(anyLong(), anyString(), anyString());
     }
 
     @Test
