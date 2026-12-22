@@ -6,6 +6,7 @@ const cyToast = require('../../../utils/toast.js');
 const { pickLocation } = require('../../../utils/location/location-manager.js');
 
 const PHASES = [['enroute', '去这一站的路上'], ['station', '到站时'], ['after', '这站完成后']];
+const PHASE_ALIAS = { approach: 'enroute', arrival: 'station' };   // L29 内容稿叫法,按等价档显示,不主动改写
 const data = { corridorSheetShow: false, corridorView: { rows: [], stationNames: [], speakerNames: [], phaseNames: PHASES.map((p) => p[1]), errs: {}, more: -1, count: 0 } };
 
 const methods = {
@@ -34,9 +35,10 @@ const methods = {
     const map = {};
     (errs || []).forEach((x) => { if (!map[x.index]) map[x.index] = x.message; });
     const rows = this._corridor.map((b, i) => {
-      const si = stations.findIndex((s) => s.id === Number(b.nodeId)), ci = Math.max(0, sp.findIndex((s) => s.id === (b.castId || '')));
+      const si = stations.findIndex((s) => s.id === Number(b.nodeId)), hit = sp.findIndex((s) => s.id === (b.castId || '')), ci = Math.max(0, hit);
+      const loose = hit < 0 && b.speaker ? String(b.speaker) : '';   // L29 提议 castId 还没有 Cast:显示原 speaker
       return { i, id: b.id, text: b.text || '', station: si >= 0 ? stations[si].name : (b.lat != null ? '地图上的点' : '还没选点'), stationIdx: Math.max(0, si),
-        speaker: sp[ci].name, color: sp[ci].color || '', speakerIdx: ci, phaseIdx: Math.max(0, PHASES.findIndex((p) => p[0] === b.phase)),
+        speaker: loose || sp[ci].name, color: loose ? '' : (sp[ci].color || ''), speakerIdx: ci, phaseIdx: Math.max(0, PHASES.findIndex((p) => p[0] === (PHASE_ALIAS[b.phase] || b.phase))),
         hasAudio: !!b.audioUrl, ai: !!b.aiVoice, radiusM: b.radiusM || 35, dwellSec: b.dwellSec || 0 };
     });
     this.setData({ corridorView: Object.assign({}, this.data.corridorView, {
@@ -71,11 +73,11 @@ const methods = {
   },
   onCorridorSpeaker(e) {
     const sp = (this._corridorSpeakers || [])[Number(e.detail.value)];
-    this._corridorPatch(Number(e.currentTarget.dataset.i), (b) => { b.castId = sp ? sp.id : ''; });
+    this._corridorPatch(Number(e.currentTarget.dataset.i), (b) => { b.castId = sp ? sp.id : ''; delete b.speaker; });   // 作者亲自选了说话人:旧的自由 speaker 作废
   },
   onCorridorPhase(e) {
     const p = PHASES[Number(e.detail.value)];
-    this._corridorPatch(Number(e.currentTarget.dataset.i), (b) => { if (b.nodeId && p) b.phase = p[0]; });
+    this._corridorPatch(Number(e.currentTarget.dataset.i), (b) => { if (b.nodeId && p && (PHASE_ALIAS[b.phase] || b.phase) !== p[0]) b.phase = p[0]; });
   },
   onCorridorInput(e) {
     const i = Number(e.currentTarget.dataset.i), field = e.currentTarget.dataset.field;

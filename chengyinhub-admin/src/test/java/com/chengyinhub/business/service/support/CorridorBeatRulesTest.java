@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** r17-L10 #11/#15:corridorBeats 新增可选字段白名单 + journey_story_json.lines 台词表校验 / 投影 / 送审。 */
+/** r17-L10 #11:corridorBeats 新增可选字段白名单 / 投影 / 送审(角色反应台词走 L13 reactive{},这里不设台词表)。 */
 class CorridorBeatRulesTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private final JourneyStoryValidator validator = new JourneyStoryValidator();
@@ -49,35 +49,43 @@ class CorridorBeatRulesTest {
     }
 
     @Test
-    void validatesLinesTable() {
-        String ok = story("\"lines\":{\"c_abc123\":{\"near\":[\"快到了\",{\"text\":\"注意左边那扇绿门\",\"audioUrl\":\"https://x.test/v.mp3\",\"as\":\"call\",\"ai\":true}],"
-                + "\"explore_middle\":\"走了一半\"}}");
+    void acceptsL29PhaseNamesAndProposedCastIds() {
+        // 自检 2026-12-22:与 L29 内容稿(docs/delivery/r17/L29-corridor-beats.json)同一套叫法,原样能存
+        String ok = story("\"corridorBeats\":[{\"id\":\"l29-9913021-approach\",\"nodeId\":9913021,\"phase\":\"approach\",\"castId\":\"host\","
+                + "\"speaker\":\"主播\",\"text\":\"a\",\"triggerType\":\"APPROACH\",\"radiusM\":150,\"cooldownSec\":90,\"minAccuracyM\":80},"
+                + "{\"id\":\"l29-9913021-arrival\",\"nodeId\":9913021,\"phase\":\"arrival\",\"castId\":\"zhongbo\",\"text\":\"b\"}]");
         assertEquals(ok, validator.validate(ok, null));
-        for (String bad : new String[]{
-                "{\"沈青\":{\"near\":\"x\"}}", "{\"c_abc123\":{\"chat\":\"x\"}}", "{\"c_abc123\":{\"near\":[]}}",
-                "{\"c_abc123\":{\"near\":[{\"text\":\"x\",\"as\":\"phone\"}]}}", "{\"c_abc123\":{\"near\":\"" + "长".repeat(121) + "\"}}"}) {
-            String raw = story("\"lines\":" + bad);
-            assertThrows(IllegalArgumentException.class, () -> validator.validate(raw, null), bad);
-        }
+    }
+
+    @Test
+    void noSeparateLinesTable() {
+        // 角色反应台词只走 L13 的 reactive{};本车道不再校验 / 送审一份 lines 台词表
+        String raw = story("\"lines\":{\"沈青\":{\"chat\":[]}}");
+        assertDoesNotThrow(() -> validator.validate(raw, null));
+        List<JourneyReviewTexts.Entry> entries = JourneyReviewTexts.collectJourneyStory(story("\"lines\":{\"c_abc123\":{\"near\":\"台词一\"}}"));
+        assertTrue(entries.stream().noneMatch(e -> "台词一".equals(e.getText())));
     }
 
     @Test
     void publicProjectionKeepsWhitelistOnly() throws Exception {
         List<Map<String, Object>> rows = AdvancedGamePublicProjection.projectCorridorBeats(JSON.readTree(
                 "[{\"id\":\"a\",\"text\":\"t\",\"nodeId\":5,\"phase\":\"after\",\"cooldownSec\":60,\"minAccuracyM\":40,\"castId\":\"c_abc123\","
-                + "\"once\":false,\"aiVoice\":true,\"secret\":\"剧透\"},{\"id\":\"b\",\"text\":\"t\",\"phase\":\"nope\",\"castId\":\"x\"}]"));
+                + "\"once\":false,\"aiVoice\":true,\"secret\":\"剧透\"},{\"id\":\"b\",\"text\":\"t\",\"phase\":\"nope\",\"castId\":\"x\"},"
+                + "{\"id\":\"c\",\"text\":\"t\",\"phase\":\"approach\",\"castId\":\"zhongbo\"},{\"id\":\"d\",\"text\":\"t\",\"phase\":\"arrival\"}]"));
         Map<String, Object> a = rows.get(0);
         assertEquals(5L, a.get("nodeId")); assertEquals("after", a.get("phase")); assertEquals(60L, a.get("cooldownSec"));
         assertEquals(40L, a.get("minAccuracyM")); assertEquals("c_abc123", a.get("castId"));
         assertFalse(a.containsKey("secret"));
         assertFalse(rows.get(1).containsKey("phase")); assertFalse(rows.get(1).containsKey("castId"));
+        assertEquals("enroute", rows.get(2).get("phase")); assertEquals("zhongbo", rows.get(2).get("castId"));
+        assertEquals("station", rows.get(3).get("phase"));
     }
 
     @Test
-    void reviewTextsIncludeBeatsAndLines() {
+    void reviewTextsIncludeBeats() {
         List<JourneyReviewTexts.Entry> entries = JourneyReviewTexts.collectJourneyStory(story(
-                "\"corridorBeats\":[{\"text\":\"沿途一句\"}],\"lines\":{\"c_abc123\":{\"near\":[\"台词一\",{\"text\":\"台词二\"}],\"dwell\":\"台词三\"}}"));
+                "\"corridorBeats\":[{\"text\":\"沿途一句\",\"speaker\":\"钟伯\"}]"));
         String all = entries.stream().map(JourneyReviewTexts.Entry::getText).reduce("", (x, y) -> x + "|" + y);
-        for (String t : new String[]{"沿途一句", "台词一", "台词二", "台词三"}) assertTrue(all.contains(t), t);
+        for (String t : new String[]{"沿途一句", "钟伯"}) assertTrue(all.contains(t), t);
     }
 }

@@ -2,26 +2,38 @@
  {
   "file": "pages/playkit/components/cast-moment/index.wxss",
   "selector": ".cm",
+  "decl": "position: relative",
+  "reason": "r17-L10 自检:卡片走普通文档流(定位在页面槽位上);新组件新文件,两种渲染同一份样式"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".cms",
   "decl": "position: fixed",
-  "reason": "r17-L10 #15 新组件 cast-moment(新文件,无 WebView 旧样式可改);Skyline 与 WebView 用同一份样式,渲染等价"
+  "reason": "r17-L10 自检:角色时刻的页面根级槽位(新选择器,WebView 旧样式里没有)。Skyline 的 z-index 只在兄弟节点间生效,定位 / 层级放在与 .play 互为兄弟的根级 view 上才画在故事流之上;WebView 下同一份样式效果一致(与 .corridor-cue 同做法)"
  },
  {
-  "file": "pages/playkit/components/cast-moment/index.wxss",
-  "selector": ".cm",
+  "file": "pages/play/index.wxss",
+  "selector": ".cms",
   "decl": "left: 32rpx",
-  "reason": "r17-L10 #15 新组件 cast-moment(新文件,无 WebView 旧样式可改);Skyline 与 WebView 用同一份样式,渲染等价"
+  "reason": "r17-L10 自检:角色时刻的页面根级槽位(新选择器,WebView 旧样式里没有)。Skyline 的 z-index 只在兄弟节点间生效,定位 / 层级放在与 .play 互为兄弟的根级 view 上才画在故事流之上;WebView 下同一份样式效果一致(与 .corridor-cue 同做法)"
  },
  {
-  "file": "pages/playkit/components/cast-moment/index.wxss",
-  "selector": ".cm",
+  "file": "pages/play/index.wxss",
+  "selector": ".cms",
   "decl": "right: 32rpx",
-  "reason": "r17-L10 #15 新组件 cast-moment(新文件,无 WebView 旧样式可改);Skyline 与 WebView 用同一份样式,渲染等价"
+  "reason": "r17-L10 自检:角色时刻的页面根级槽位(新选择器,WebView 旧样式里没有)。Skyline 的 z-index 只在兄弟节点间生效,定位 / 层级放在与 .play 互为兄弟的根级 view 上才画在故事流之上;WebView 下同一份样式效果一致(与 .corridor-cue 同做法)"
  },
  {
-  "file": "pages/playkit/components/cast-moment/index.wxss",
-  "selector": ".cm",
-  "decl": "z-index: 860",
-  "reason": "r17-L10 #15 新组件 cast-moment(新文件,无 WebView 旧样式可改);Skyline 与 WebView 用同一份样式,渲染等价"
+  "file": "pages/play/index.wxss",
+  "selector": ".cms",
+  "decl": "z-index: 850",
+  "reason": "r17-L10 自检:角色时刻的页面根级槽位(新选择器,WebView 旧样式里没有)。Skyline 的 z-index 只在兄弟节点间生效,定位 / 层级放在与 .play 互为兄弟的根级 view 上才画在故事流之上;WebView 下同一份样式效果一致(与 .corridor-cue 同做法)"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".cms--call",
+  "decl": "bottom: calc(env(safe-area-inset-bottom) + 160rpx)",
+  "reason": "r17-L10 自检:角色时刻的页面根级槽位(新选择器,WebView 旧样式里没有)。Skyline 的 z-index 只在兄弟节点间生效,定位 / 层级放在与 .play 互为兄弟的根级 view 上才画在故事流之上;WebView 下同一份样式效果一致(与 .corridor-cue 同做法)"
  },
  {
   "file": "pages/playkit/components/cast-moment/index.wxss",
@@ -69,18 +81,6 @@
   "file": "pages/playkit/components/cast-moment/index.wxss",
   "selector": ".cm",
   "decl": "box-shadow: 0 12rpx 36rpx rgba(0,0,0,.4)",
-  "reason": "r17-L10 #15 新组件 cast-moment(新文件,无 WebView 旧样式可改);Skyline 与 WebView 用同一份样式,渲染等价"
- },
- {
-  "file": "pages/playkit/components/cast-moment/index.wxss",
-  "selector": ".cm-msg",
-  "decl": "top: 0",
-  "reason": "r17-L10 #15 新组件 cast-moment(新文件,无 WebView 旧样式可改);Skyline 与 WebView 用同一份样式,渲染等价"
- },
- {
-  "file": "pages/playkit/components/cast-moment/index.wxss",
-  "selector": ".cm-call",
-  "decl": "bottom: calc(env(safe-area-inset-bottom) + 160rpx)",
   "reason": "r17-L10 #15 新组件 cast-moment(新文件,无 WebView 旧样式可改);Skyline 与 WebView 用同一份样式,渲染等价"
  },
  {

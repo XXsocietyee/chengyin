@@ -92,3 +92,15 @@ test('castId / nodeId / phase 透传给字幕;字幕时长 4–15s', () => {
   assert.equal(ws.cueMs('字'.repeat(30)), 7500);
   assert.equal(ws.cueMs('字'.repeat(200)), 15000);
 });
+
+test('自检:认 L29 内容稿的叫法 approach / arrival 与提议 castId(host / zhongbo),作用域同 enroute / station', () => {
+  const beats = ws.parseCorridorBeats([
+    lm('l29-a', { nodeId: 9913021, phase: 'approach', castId: 'host', speaker: '主播' }),
+    lm('l29-b', { nodeId: 9913021, phase: 'arrival', castId: 'zhongbo' }),
+    lm('bad', { phase: 'later', castId: '钟伯' }),
+  ]);
+  assert.equal(beats[0].phase, 'enroute'); assert.equal(beats[0].castId, 'host'); assert.equal(beats[0].speaker, '主播');
+  assert.equal(beats[1].phase, 'station'); assert.equal(beats[1].castId, 'zhongbo');
+  assert.equal(beats[2].phase, ''); assert.equal(beats[2].castId, '');
+  assert.equal(ws.parseCorridorBeats([lm('c', { castId: 'c_abc123' })])[0].castId, 'c_abc123', '人物表 id 照旧');
+});

@@ -168,11 +168,10 @@ public class JourneyStoryValidator {
         validateCall(parsed.get("call"), ctx);
         validateStages(parsed.get("stages"), ctx);
         validateEnding(parsed.get("ending"), ctx, enforceEndingLimit);
-        // r17-L10:沿途语音(#11,编辑器「沿途语音」写这里)与角色台词表(#15,companionLine 读这里)。
+        // r17-L10:沿途语音(#11,编辑器「沿途语音」写这里);角色反应台词走 L13 的 reactive{},不在这里另设台词表。
         // 只在保存 / 发布侧校验:运行时读冻结快照(enforceEndingLimit=false)不因老数据拒绝开局。
         if (enforceEndingLimit) {
             CorridorBeatRules.validateBeats(parsed.get("corridorBeats"));
-            CorridorBeatRules.validateLines(parsed.get("lines"));
         }
         return trimmed;
     }

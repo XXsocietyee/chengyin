@@ -6652,7 +6652,6 @@ Page({
           || sessionKey !== that._sessionKey() || that.data.nav !== nav
           || !nav.active || nav.targetNodeId !== targetNodeId) return;
       if (!(r.code == 200 || r.code == '200') || !r.data || !r.data.line) return;
-      if (r.data.castId && that._momentShow && that._momentShow(r.data)) return;   // r17-L10 #15:有 Cast 台词走消息条
       that.showNavBubble(r.data.line);
     });
   },
@@ -7746,7 +7745,7 @@ Page({
           const wc = answerWrong ? that.data.wrongCount + 1 : that.data.wrongCount;
           if (answerWrong) that._stageEvent('wrong_answer', g.nodeId);   // CG-01-P2-9
           if (answerWrong) that._wrongN = (that._wrongN || 0) + 1;   // proto-sheets 我的游玩记录「答错 N 次」
-          if (answerWrong) that._momentWrong(wc, g.nodeId);   // r17-L10 #15:答错 1 / 2 次,角色插一句(服务端 answerWrong 才算)
+          if (answerWrong) that._momentWrong(r.data);   // r17-L10 #15:判定回包里服务端选好的 reactiveLine(L13)才出声
           if (answerWrong) {
             motion.haptic({ reducedMotion: that.data.reducedMotion, type: 'heavy' });   // proto-1208 原型 stop.js 答错 60ms 一下长震,light 太轻
             that._startPlayCooldown(cooldownSecondsFor({
@@ -8572,7 +8571,6 @@ Page({
     const picked = this.data.isPreview && view.previewKit ? view.previewKit : pickPlayKit(Object.assign({}, view, { placeName }), new Date()); if (picked && picked.type === 'hangman' && placeNode) Object.assign(picked, hangmanStationText(picked, this._solvedPassNode(placeNode, picked.solved === true), stationLabel(playerTitle(placeNode.gameTitle || placeNode.name)))); // 逐字猜词服务端不一定带题面:缺时用本站题干/站名摆在格子上方,解开后才接本站文字反馈
     const kit = skyKit(dailySignRevealState(previous, picked), this.data.sky);
     if (kit && kit.type === 'qa' && kit.passed && submitted && submitted.accepted) kit.acceptedInput = submitted.input;
-    if (kit && kit.type === 'qa') this._momentTrust(view.trustChanged, placeNode && placeNode.nodeId);   // r17-L10 #15:服务端 trustChanged
     if (kit && kit.type === 'qa') kit.remember = (this._castRemember ? this._castRemember(view.trustChanged) : '') || (previous && previous.sessionId != null && String(previous.sessionId) === String(kit.sessionId) && previous.remember) || ''; // 角色信任:判完那次回包才带,同局后续视图沿用
     if (kit && kit.type === 'album' && !kit.done && kit.sessionId === previous.sessionId && kit.version === previous.version) kit.uploaded = !!previous.uploaded;
     if (!kit) { this.setData({ playKit: { show: false, kit: null } }, () => { if (!active.node.done && !this.data.isPreview && String(this.data.helpPanel.nodeId) !== String(active.node.nodeId) && current()) this.loadHelpLadder(); }); return; }   // routes16 五轮:弹层自己画的玩法(留言站等)也读本站提示阶梯

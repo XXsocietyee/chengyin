@@ -4,7 +4,6 @@
 Component({
   properties: {
     moment: { type: Object, value: null },
-    top: { type: Number, value: 0 },
   },
   observers: {
     moment(m) {

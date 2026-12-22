@@ -1,4 +1,4 @@
-<view wx:if="{{moment && moment.show}}" class="cm {{moment.look}} cm-{{moment.kind}}" style="{{moment.kind === 'msg' ? 'top:' + top + 'px' : ''}}" aria-live="polite">
+<view wx:if="{{moment && moment.show}}" class="cm {{moment.look}} cm-{{moment.kind}}" aria-live="polite">
   <view class="cm-face" style="background-color:{{moment.color}}">
     <image wx:if="{{moment.avatar}}" class="cm-img" src="{{moment.avatar}}" mode="aspectFill"></image>
     <text wx:else class="cm-ini">{{moment.initial}}</text>
