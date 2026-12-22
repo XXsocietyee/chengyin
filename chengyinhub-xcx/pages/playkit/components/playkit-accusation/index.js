@@ -75,6 +75,8 @@ Component({
     wrongAttempt: { type: Boolean, value: false },
     retryNote: { type: String, value: '' },
     screen: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
+    teamVote: { type: Boolean, value: false },   // r17 L15:组队领队可把嫌疑人发给全队投票
+    teamPick: { type: String, value: '' },   // r17 L15:全队投票结果(嫌疑人 id);只把卡翻到那一位,结案仍由本人确认后交服务端判
   },
   data: { screenList: [], introList: [], suspects: [], susCount: 0, pins: [], pinCount: 0, cur: 0, outIdx: -1, inIdx: -1, confirmOpen: false, confirmText: '', cfOn: false, cfOut: false, cfCmd: '', cfMs: 1, cfVars: '', clueOpen: -1, illus: '', endOn: false, retryShown: '', errOn: true },
   observers: {
@@ -116,6 +118,10 @@ Component({
       // 结果整屏:先落起点样式,两帧后再加 is-on 让标题 / 结局段 / 按钮依次升上来(减少动态效果直接终态)
       if (this.data.reducedMotion) { this.setData({ endOn: true }); return; }
       this._endT = setTimeout(() => { this._endT = null; this.setData({ endOn: true }); }, 34);
+    },
+    'teamPick, suspects': function (pick, list) {
+      const i = pick ? toList(list).findIndex((x) => String(x.id) === pick) : -1;
+      if (i >= 0 && i !== this.data.cur && !this._flipT) this.setData({ cur: i });
     },
     clues: function (clues) { clues = toList(clues); const pins = pinsOf(clues); this.setData({ pins, pinCount: pins.length }); },
     'show, suspectList': function (show, list) { list = toList(list);
@@ -219,6 +225,10 @@ Component({
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this._submitted = true;
       this.triggerEvent('submit', { optionId: pick.id });
+    },
+    onTeamVote() {
+      const options = this.data.suspects.map((x) => ({ id: String(x.id), label: Array.from(String(x.name || '')).slice(0, 24).join('') }));
+      if (options.length > 1) this.triggerEvent('teamvote', { options });
     },
     noop() {},
     onClose() { this.triggerEvent('close'); },

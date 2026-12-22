@@ -1,0 +1,34 @@
+<!-- r17 L15 组队社交层:暂停遮罩(队员)/ 跟上领队 / 队伍面板(内鬼 · 投票 · 复盘) -->
+<block wx:if="{{v.show}}">
+  <view wx:if="{{v.paused && !v.isLeader}}" class="ts-mask" catchtouchmove="noop" catchtap="noop" hover-class="none" aria-role="alert">
+    <view class="ts-mask__t">{{v.pauseText}}</view>
+  </view>
+  <view class="ts-bar">
+    <view wx:if="{{v.follow}}" class="ts-chip" bindtap="onFollow" hover-class="ts--press" hover-stay-time="80">{{v.follow.text}} · 跟上</view>
+    <view class="ts-chip {{v.vote && !v.vote.closed ? 'ts-chip--hot' : ''}}" bindtap="onToggle" hover-class="ts--press" hover-stay-time="80">队伍{{v.vote && !v.vote.closed ? ' · ' + v.vote.title : ''}}</view>
+  </view>
+  <view wx:if="{{open}}" class="ts-panel" catchtouchmove="noop">
+    <view class="ts-row">
+      <view class="ts-h">队伍</view>
+      <view class="ts-x" bindtap="onToggle" hover-class="ts--press" hover-stay-time="80" aria-role="button" aria-label="收起"><cy-icon name="close" size="32" /></view>
+    </view>
+    <view wx:if="{{v.isLeader}}" class="ts-btn" bindtap="onPause" hover-class="ts--press" hover-stay-time="80">{{v.paused ? '继续' : '全队暂停'}}</view>
+    <view wx:if="{{v.imp.on}}" class="ts-secret" bindtap="onPeek" hover-class="ts--press" hover-stay-time="80">{{peek ? v.imp.secret : '点一下看你的身份（别让队友看到）'}}</view>
+    <view wx:if="{{v.imp.canToggle}}" class="ts-btn ts-btn--ghost" bindtap="onImposter" hover-class="ts--press" hover-stay-time="80">{{v.imp.on ? '关闭内鬼模式' : '开启内鬼模式'}}</view>
+    <view wx:if="{{v.imp.canVote}}" class="ts-btn" bindtap="onImposterVote" hover-class="ts--press" hover-stay-time="80">开会：找出内鬼</view>
+    <view wx:if="{{v.vote}}" class="ts-vote">
+      <view class="ts-h">{{v.vote.title}}</view>
+      <block wx:if="{{!v.vote.closed}}">
+        <view wx:for="{{v.vote.options}}" wx:key="id" class="ts-opt {{item.mine ? 'ts-opt--on' : ''}}" data-id="{{item.id}}" bindtap="onCast" aria-role="button" hover-class="ts--press" hover-stay-time="80">{{item.label}}</view>
+        <view class="ts-meta">{{v.vote.progress}}</view>
+        <view wx:if="{{v.vote.canClose}}" class="ts-btn ts-btn--ghost" bindtap="onClose" hover-class="ts--press" hover-stay-time="80">公布结果</view>
+      </block>
+      <block wx:elif="{{v.vote.result}}">
+        <view class="ts-res">{{v.vote.result.head}}</view>
+        <view wx:if="{{v.vote.result.imposter}}" class="ts-res">{{v.vote.result.imposter}}</view>
+        <view wx:for="{{v.vote.result.tally}}" wx:key="k" class="ts-meta">{{item.label}} {{item.count}} 票</view>
+        <view wx:for="{{v.vote.result.ballots}}" wx:key="k" class="ts-meta">{{item.line}}</view>
+      </block>
+    </view>
+  </view>
+</block>

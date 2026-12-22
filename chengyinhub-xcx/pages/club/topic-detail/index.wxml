@@ -290,6 +290,25 @@
       <cy-empty wx:if="{{!leaderboard.rows.length}}" title="暂无榜单记录" />
     </block>
 
+    <!-- r17 L15 组队内鬼:导演台人工接管(开关 / 指定 / 改目标 / 开会投票 / 公布 / 解除暂停) -->
+    <block wx:if="{{directorActive && socialTeams.length}}">
+      <view class="ctd-director-recaphead"><text>组队内鬼</text></view>
+      <view wx:for="{{socialTeams}}" wx:key="teamId" class="ctd-social">
+        <view class="ctd-director-note">{{item.line}}</view>
+        <view wx:if="{{item.goal}}" class="ctd-director-note">{{item.goal}}</view>
+        <view class="ctd-social__acts">
+          <view class="ctd-director-export" data-team="{{item.teamId}}" data-act="{{item.on ? 'OFF' : 'ON'}}" bindtap="onSocialAct" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">{{item.on ? '关闭内鬼' : '开启内鬼'}}</view>
+          <view wx:if="{{item.on}}" class="ctd-director-export" data-team="{{item.teamId}}" data-act="GOAL" bindtap="onSocialAct" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">改目标</view>
+          <view wx:if="{{item.on && !item.voteOpen}}" class="ctd-director-export" data-team="{{item.teamId}}" data-act="OPEN_VOTE" bindtap="onSocialAct" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">开会投票</view>
+          <view wx:if="{{item.voteOpen}}" class="ctd-director-export" data-team="{{item.teamId}}" data-act="CLOSE_VOTE" bindtap="onSocialAct" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">公布</view>
+          <view wx:if="{{item.paused}}" class="ctd-director-export" data-team="{{item.teamId}}" data-act="RESUME" bindtap="onSocialAct" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">解除暂停</view>
+        </view>
+        <view wx:if="{{item.on}}" class="ctd-social__acts">
+          <view wx:for="{{item.members}}" wx:for-item="m" wx:key="id" class="ctd-director-export {{m.on ? 'is-disabled' : ''}}" data-team="{{item.teamId}}" data-act="ASSIGN" data-member="{{m.id}}" bindtap="onSocialAct" aria-role="button" aria-label="指定{{m.name}}为内鬼" hover-class="cy-pressed" hover-stay-time="80">{{m.on ? '内鬼 ' : ''}}{{m.name}}</view>
+        </view>
+      </view>
+    </block>
+
     <!-- D9 已结束:复盘/漏斗/榜单。 -->
     <view class="ctd-director-recaphead" wx:if="{{directorActive && statusKey === 'ended'}}">
       <view class="ctd-director-note" wx:if="{{!recap}}">复盘尚未生成</view>

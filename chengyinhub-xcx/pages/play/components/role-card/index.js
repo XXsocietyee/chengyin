@@ -5,6 +5,7 @@ const { roleCardView } = require('../../utils/role-card-view.js');
 Component({
   properties: {
     view: { type: Object, value: null },
+    meet: { type: Object, value: null },   // r17 L15 集合卡(utils/team-social.js meetView)
   },
   data: { card: null },
   observers: {

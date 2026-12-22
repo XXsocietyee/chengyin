@@ -6,9 +6,12 @@
 // ★ 组队:抬头「你的角色：<roleLabel>」,正文是本角色那一份,底部「队友在看另一份」。
 //   SOLO:全部视图合并成一张,每段带角色名小标题 —— 单人永远能看全,不被卡住。
 // ★ 旧服务端的 roleMissing(没有视图)不画空卡:返回 null。
+// ★ r17 L15 互补线索(requiredFragments):队员少于角色时服务端一次给本人多块,全画;
+//   底部写明「你手上 n/N 块，和队友交换才能作答」。别人那块的内容服务端不给,这里也不补。
 
 const TEAM_ROLES = ['A', 'B', 'C', 'D'];
 const TEAM_FOOTER = '队友在看另一份';
+const int = (v) => (Number.isSafeInteger(v) && v > 0 ? v : 0);
 
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
 
@@ -34,7 +37,14 @@ function roleCardView(roleView) {
   if (TEAM_ROLES.indexOf(role) < 0) return null;
   const own = views.find((v) => v.roleId === role) || views[0];
   const label = text(roleView.roleLabel) || own.label || role;
-  return { mode: 'team', heading: '你的角色：' + label, footer: TEAM_FOOTER,
+  const f = roleView.requiredFragments || {};
+  const total = int(f.total), held = int(f.held);
+  if (total && views.length > 1) {
+    return { mode: 'team', heading: '你的角色：' + label, footer: '你手上 ' + held + '/' + total + ' 块线索，和队友交换才能作答',
+      sections: views.map((v, k) => Object.assign(v, { k, label: v.label || v.roleId })) };
+  }
+  return { mode: 'team', heading: '你的角色：' + label,
+    footer: total ? '你手上 ' + held + '/' + total + ' 块线索，和队友交换才能作答' : TEAM_FOOTER,
     sections: [Object.assign(own, { k: 0, label: '' })] };
 }
 

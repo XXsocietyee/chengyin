@@ -313,3 +313,6 @@
 .ctd-metric__label,
 .ctd-opstime__value,
 .cli-stat { font-variant-numeric: tabular-nums; }
+/* r17 L15 组队内鬼接管 */
+.ctd-social { padding: var(--cy-space-2) 0; }
+.ctd-social__acts { display: flex; flex-wrap: wrap; gap: var(--cy-space-2); padding: 0 var(--cy-space-4) var(--cy-space-2); }
