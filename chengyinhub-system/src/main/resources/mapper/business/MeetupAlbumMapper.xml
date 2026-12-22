@@ -92,6 +92,10 @@
         )
     </select>
 
+    <select id="lockActivityForUpdate" resultType="java.lang.Long">
+        select a.id from cms_activity a where a.id = #{activityId} and a.del_flag = 0 for update
+    </select>
+
     <select id="countPhotosByPhotographer" resultType="int">
         select count(1) from meetup_album_photo
          where activity_id = #{activityId} and photographer_member_id = #{memberId}

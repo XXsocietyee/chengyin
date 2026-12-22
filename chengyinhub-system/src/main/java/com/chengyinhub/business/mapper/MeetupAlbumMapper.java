@@ -17,6 +17,9 @@ public interface MeetupAlbumMapper {
 
     boolean nodeOnActivityRoute(@Param("activityId") Long activityId, @Param("nodeId") Long nodeId);
 
+    /** 锁住场次行(cms_activity 已有的行),同一场的落库串行,计数与插入之间不会被另一次上传插队。 */
+    Long lockActivityForUpdate(@Param("activityId") Long activityId);
+
     int countPhotosByPhotographer(@Param("activityId") Long activityId, @Param("memberId") Long memberId);
 
     int insertPhoto(MeetupAlbumPhoto photo);

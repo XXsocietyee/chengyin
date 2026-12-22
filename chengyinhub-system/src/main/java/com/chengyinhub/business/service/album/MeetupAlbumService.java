@@ -142,6 +142,8 @@ public class MeetupAlbumService {
     @Transactional
     public Map<String, Object> createPhoto(Long memberId, Long activityId, Long nodeId, String objectKey,
                                            String contentType, int byteSize, int width, int height) {
+        // 两次同时上传:先锁场次行再计数,第二次要等第一次提交后才数,不会都看到 99 张而一起超限。
+        if (activityId == null || mapper.lockActivityForUpdate(activityId) == null) throw MeetupAlbumException.notAllowed();
         Access access = checkUpload(memberId, activityId, nodeId);
         MeetupAlbumPhoto photo = new MeetupAlbumPhoto();
         photo.setActivityId(activityId);

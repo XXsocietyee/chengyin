@@ -233,4 +233,22 @@ class MeetupAlbumServiceTest {
         verify(files).delete("upload/k2.jpg");
         verify(mapper).selectDuePurges(any(), eq(200));
     }
+
+    /** 落库时先锁场次行再计数:两次同时上传不会一起越过每人上限。 */
+    @Test
+    void uploadCountsUnderTheActivityRowLock() {
+        when(mapper.lockActivityForUpdate(ACT)).thenReturn(ACT);
+        when(mapper.countPhotosByPhotographer(ACT, ALICE)).thenReturn(MeetupAlbumService.UPLOAD_LIMIT - 1);
+        when(mapper.insertPhoto(any())).thenAnswer(c -> { ((MeetupAlbumPhoto) c.getArgument(0)).setId(5L); return 1; });
+        service.createPhoto(ALICE, ACT, null, "upload/k.jpg", "image/jpeg", 1, 1, 1);
+        var order = inOrder(mapper);
+        order.verify(mapper).lockActivityForUpdate(ACT);
+        order.verify(mapper).countPhotosByPhotographer(ACT, ALICE);
+        order.verify(mapper).insertPhoto(any());
+
+        when(mapper.countPhotosByPhotographer(ACT, ALICE)).thenReturn(MeetupAlbumService.UPLOAD_LIMIT);
+        assertEquals("UPLOAD_LIMIT", err(() -> service.createPhoto(ALICE, ACT, null, "upload/k2.jpg", "image/jpeg", 1, 1, 1)));
+        when(mapper.lockActivityForUpdate(ACT)).thenReturn(null);
+        assertEquals("ALBUM_NOT_ALLOWED", err(() -> service.createPhoto(ALICE, ACT, null, "upload/k3.jpg", "image/jpeg", 1, 1, 1)));
+    }
 }

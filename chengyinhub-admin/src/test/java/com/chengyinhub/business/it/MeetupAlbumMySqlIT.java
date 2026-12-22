@@ -547,4 +547,39 @@ class MeetupAlbumMySqlIT {
         assertEquals(0, photosOf(cancelled));
         assertEquals(20, jdbc.queryForObject("SELECT COUNT(*) FROM meetup_album_file_purge", Integer.class));
     }
+
+    /** 两次同时上传、各自看到 99 张:场次行锁让第二次等第一次提交再数,只有一张能进,总数停在 100。 */
+    @Test
+    void twoSimultaneousUploadsCannotPassThePerPersonLimit() throws Exception {
+        photoIn(ACT, MeetupAlbumService.UPLOAD_LIMIT - 1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        int ok = 0, limited = 0;
+        try {
+            CountDownLatch start = new CountDownLatch(1);
+            List<Future<String>> runs = new ArrayList<>();
+            for (int w = 0; w < 2; w++) {
+                runs.add(pool.submit(() -> {
+                    start.await();
+                    try {
+                        upload(ALICE);
+                        return "OK";
+                    } catch (MeetupAlbumException e) {
+                        return e.getErr();
+                    }
+                }));
+            }
+            start.countDown();
+            for (Future<String> r : runs) {
+                String result = r.get();
+                if ("OK".equals(result)) ok++;
+                else if ("UPLOAD_LIMIT".equals(result)) limited++;
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        assertEquals(1, ok);
+        assertEquals(1, limited);
+        assertEquals(MeetupAlbumService.UPLOAD_LIMIT, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM meetup_album_photo WHERE activity_id=? AND photographer_member_id=?", Integer.class, ACT, ALICE));
+    }
 }
