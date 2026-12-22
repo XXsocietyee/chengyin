@@ -138,6 +138,27 @@
         )
     </select>
 
+    <!-- 任一开局/到站记录都算开始过,不限最新一局;到站记录与退款到账核对(MarketingProductRefundConsumer)同口径。 -->
+    <select id="hasOrderStarted" resultType="java.lang.Boolean" useCache="false" flushCache="true">
+        select exists (
+            select 1 from (
+                select member_id, coalesce(topic_id, case when owner_type = 1 then owner_id end) as topic_id
+                from cms_registration where id = #{registrationId}
+                union
+                select i.invitee_member_id, coalesce(r.topic_id, case when r.owner_type = 1 then r.owner_id end)
+                from cms_registration_seat_invitation i
+                join cms_registration r on r.id = i.registration_id
+                where i.registration_id = #{registrationId} and i.status = 1
+            ) holder
+            where exists (select 1 from topic_route_session s
+                    where s.member_id = holder.member_id and s.topic_id = holder.topic_id)
+               or exists (select 1 from player_node_progress p
+                    where p.member_id = holder.member_id and p.topic_id = holder.topic_id)
+               or exists (select 1 from game_runtime_session g
+                    where g.owner_type = 1 and g.owner_id = holder.member_id and g.topic_id = holder.topic_id)
+        )
+    </select>
+
     <resultMap id="recipientFactMap" type="com.chengyinhub.business.domain.SeatRecipientFact">
         <result property="invitationId" column="invitation_id"/>
         <result property="registrationId" column="registration_id"/>

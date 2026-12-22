@@ -28,6 +28,9 @@ import java.util.concurrent.TimeUnit;
 @Service
 public class MarketingProductCatalogServiceImpl implements IMarketingProductCatalogService {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.support.RouteEntitlementGuard entitlementGuard;
+
     private static final long QUOTE_TTL_MILLIS = TimeUnit.MINUTES.toMillis(10);
 
     private final MarketingProductMapper productMapper;
@@ -128,6 +131,11 @@ public class MarketingProductCatalogServiceImpl implements IMarketingProductCata
             throw MarketingProductException.badRequest("GIFT_FULFILLMENT_REQUIRED", "礼品商品必须走赠送履约");
         }
 
+        // C2：报价就说清「你已经可以玩」，不等用户下了单才被拒。
+        if (entitlementGuard != null) {
+            entitlementGuard.requireNotAlreadyEntitled(callerMemberId, product, items, fulfillment, now);
+        }
+
         Long recipient = extraSeatRecipient;
         String giftClaimMode = null;
         if (fulfillment == MarketingProductOrder.FULFILLMENT_GIFT) {
@@ -201,6 +209,16 @@ public class MarketingProductCatalogServiceImpl implements IMarketingProductCata
             }
         }
         result.setAvailablePayModes(payModes);
+        if (fulfillment == MarketingProductOrder.FULFILLMENT_SELF && product.getCashPrice() != null
+                && rules.isPurchaseWindowRefundable(product, items)) {
+            // 与发放时冻结的快照(applyRefundSnapshot)同一条规则。
+            result.setTerms(java.util.Collections.singletonList(
+                    com.chengyinhub.business.util.RefundPolicy.PURCHASE_WINDOW_RULE_TEXT));
+            result.setRefundableNow(Boolean.TRUE);
+            result.setRefundPercentNow(100);
+            result.setRefundDeadline(
+                    com.chengyinhub.business.util.RefundPolicy.snapshotPurchaseWindow(now).deadline);
+        }
         result.setQuoteSign(signer.sign(MarketingQuotePayload.of(callerMemberId, product, fulfillment,
                 quantity, originalOrderId, recipient, totalCash, totalPoints, seatTotal, items, expiresAt)));
         return result;

@@ -237,6 +237,8 @@ class ApiRegistrationHideEndedTest {
         ReflectionTestUtils.setField(RegistrationQueryTestFixtures.application(controller), "registrationScanService", scanService);
         ReflectionTestUtils.setField(RegistrationQueryTestFixtures.application(controller), "refundService", refundService);
         ReflectionTestUtils.setField(RegistrationQueryTestFixtures.application(controller), "umsMemberService", umsMemberService);
+        ReflectionTestUtils.setField(RegistrationQueryTestFixtures.application(controller), "cancellationReadService",
+                mock(com.chengyinhub.business.service.support.RegistrationCancellationReadService.class));
         when(refundService.selectRefundList(any())).thenReturn(new ArrayList<>());
         doReturn(100L).when(controller).getAppUserId();
 

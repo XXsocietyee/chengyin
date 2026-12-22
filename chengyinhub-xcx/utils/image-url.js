@@ -1,7 +1,7 @@
 'use strict'
 /* 图片按显示槽位出图(2026-11-21 负责人 DevTools 走查:详情封面拉 OSS 原图,黑骨架停 5-10 秒)。
  *
- * 玩家页的图都是本桶 v1 签名原图(upload/<32hex>.jpg?Expires&OSSAccessKeyId&Signature)。
+ * 玩家页的图都是本桶 v1 签名原图(upload/<32hex>.jpg 或 upload/<批次>/<目录>/<名>.jpg?Expires&OSSAccessKeyId&Signature)。
  * x-oss-process 是签名子资源,客户端直接拼会 403,所以改走后端
  *   GET {apiBase}/api/common/img/{宽}/{orig|webp}/upload/<文件>?<原签名查询串>
  * 后端重算原签名,只有本存储签出、未过期的原图才 302 到带缩放参数的新签名(见 ApiCommonController#imageRendition)。
@@ -37,7 +37,7 @@ const SLOTS = {
 }
 
 const OWN_HTTP = /^http:\/\/(chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com|www\.chengyinhub\.com)(\/)/i
-const SIGNED_OSS = /^https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/([0-9a-f]{32}\.(?:jpg|jpeg|png))\?([^#]*)$/
+const SIGNED_OSS = /^https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/((?:[0-9a-f]{32}|(?:[A-Za-z0-9_-]+\/){1,4}[A-Za-z0-9_-]+)\.(?:jpg|jpeg|png))\?([^#]*)$/
 
 let cachedDpr = 0
 
@@ -76,7 +76,7 @@ function apiBase() {
   return DEFAULT_API_BASE
 }
 
-// ---- 会话级出错记录:文件名(32hex.ext) → true;累计 BREAKER_LIMIT 个即熔断 ----
+// ---- 会话级出错记录:upload/ 后的路径 → true;累计 BREAKER_LIMIT 个即熔断 ----
 let failed = {}
 let failCount = 0
 let tripped = false

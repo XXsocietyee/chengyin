@@ -1474,7 +1474,9 @@ public class WechatPaymentSdkGateway implements WechatPaymentOperations {
                 && notification.getRefundId().equals(queried.get("refundId"))
                 && notification.getTransactionId().equals(queried.get("transactionId"))
                 && notification.getRefundStatus().name().equals(queried.get("status"))
-                && "CNY".equals(notification.getAmount().getCurrency())
+                // 官方退款结果通知的 amount 只有 total/refund/payer_total/payer_refund,不带 currency;币种以查单事实为准。
+                && (notification.getAmount().getCurrency() == null || "CNY".equals(notification.getAmount().getCurrency()))
+                && "CNY".equals(queried.get("currency"))
                 && notification.getAmount().getTotal().toString().equals(queried.get("total"))
                 && notification.getAmount().getRefund().toString().equals(queried.get("refund"));
         if (matches && notification.getRefundStatus()==Status.SUCCESS) {

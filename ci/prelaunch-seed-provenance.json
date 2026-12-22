@@ -111,7 +111,7 @@
     "chengyinhub-admin/sql/migration_menu_2050_coupon_to_supply_20260726.sql": "2a70d867d4405ac075125609d76f860270e628acab952416123543c20b6b0316",
     "chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/business/CmsTopicController.java": "db0e3137d3f5d55698c1e25a6b9b0cac5a18795c029d0feb0c9ca48cfd2a1ae9",
     "chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/business/UmsMemberWithdrawalController.java": "7e3d6a55eba42b800b92c35e91b9c960622287bc7d637134021d575a0cab6fe9",
-    "chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/business/ClubController.java": "6e0afd9870e789ca3d41e98306ab118aa77f01c4e83f24cd88f5ec78ce193bee",
+    "chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/business/ClubController.java": "4bc0b607e6d0dd0665eba3c7ac895da02c5190fa018824239ebb9676581e361f",
     "chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/business/ClubGovernancePlatformController.java": "dd6e76dc0c573006c639cff3149555a32c7585f970de4fa1a4049060bd0994ed",
     "chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/business/CashWithdrawAdminController.java": "4a99e5c0ba3ef3f367d3c84d5f5459b3f6592355df2f3e3b71e51e1c9822513b",
     "chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/business/BusinessOfficialEventController.java": "b11578ee007b04de6f0155c3424fb1af3dfb0ce252e8b32ceeaa0ae1c30a289a",

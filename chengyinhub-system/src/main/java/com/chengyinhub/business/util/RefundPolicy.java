@@ -144,12 +144,30 @@ public final class RefundPolicy {
         return new Snapshot(RefundPolicyCode.EXPLORE_END_100_0, RefundPolicyCode.CURRENT_VERSION, ticketEndTime);
     }
 
+    /** 长期开放路线的退款期:购买后 7 天。 */
+    public static final long PURCHASE_REFUND_WINDOW_MS = 7L * 24 * 60 * 60 * 1000;
+
+    /** 长期开放路线的下单快照:购买后 7 天内未开始可全额退。 */
+    public static Snapshot snapshotPurchaseWindow(Date purchasedAt) {
+        return new Snapshot(RefundPolicyCode.PURCHASE_7D_UNSTARTED, RefundPolicyCode.CURRENT_VERSION,
+                new Date(purchasedAt.getTime() + PURCHASE_REFUND_WINDOW_MS));
+    }
+
+    /** 本单是否按「购买后 7 天内未开始可退」卖出。 */
+    public static boolean isPurchaseWindowSnapshot(String policyCode) {
+        return RefundPolicyCode.PURCHASE_7D_UNSTARTED.equals(policyCode);
+    }
+
     /**
      * ② 自玩通行证下单快照(2026-11-03):三档,钟 = 主题履约窗开始(与
      * {@link #evaluateTopicFulfillmentWindow} 同一个 {@link FulfillmentWindowResolver})。
-     * 履约窗算不出来 ⇒ 不打快照,读侧仍走旧口径(缺窗转人工)。
+     * 起止日期都没有的长期开放路线 ⇒ {@link #snapshotPurchaseWindow}(2026-12-21)。
+     * 只填一端或倒置、算不出来 ⇒ 不打快照,读侧仍走旧口径(缺窗转人工)。
      */
-    public static Snapshot snapshotSelfPlayPass(CmsTopic topic) {
+    public static Snapshot snapshotSelfPlayPass(CmsTopic topic, Date purchasedAt) {
+        if (FulfillmentWindowResolver.isOpenEnded(topic)) {
+            return snapshotPurchaseWindow(purchasedAt);
+        }
         try {
             Date start = FulfillmentWindowResolver.resolve(topic, null).getStartInclusive();
             return new Snapshot(RefundPolicyCode.START_24H_100_50_0, RefundPolicyCode.CURRENT_VERSION, start);
@@ -160,6 +178,8 @@ public final class RefundPolicy {
 
     /** 自玩通行证三档规则句(报价/结算页):钟 = 主题履约窗开始。 */
     public static final String SELF_PLAY_PASS_REFUND_RULE_TEXT = "开始前 24 小时以上全额退；24 小时内退 50%；开始后不退";
+    /** 长期开放路线的规则句(报价/结算页)。 */
+    public static final String PURCHASE_WINDOW_RULE_TEXT = "购买后 7 天内未开始可全额退；开始后不退";
     /** 主题已开始(三档的钟已过):此刻买就是不可退。 */
     public static final String SELF_PLAY_PASS_STARTED_RULE_TEXT = "主题已开始，购买后不可退";
     /** 主题履约窗算不出(下单不打快照,退款时走「履约窗缺失,转人工」):不自动退,如实说。 */
@@ -175,6 +195,9 @@ public final class RefundPolicy {
         if (snapshot == null || snapshot.deadline == null) {
             return SELF_PLAY_PASS_MANUAL_RULE_TEXT;
         }
+        if (isPurchaseWindowSnapshot(snapshot.code)) {
+            return PURCHASE_WINDOW_RULE_TEXT;
+        }
         java.math.BigDecimal ratio = sessionRefundRatioAt(snapshot.deadline, now);
         return ratio != null && ratio.signum() == 0 ? SELF_PLAY_PASS_STARTED_RULE_TEXT : SELF_PLAY_PASS_REFUND_RULE_TEXT;
     }
@@ -182,6 +205,20 @@ public final class RefundPolicy {
     /** 本单是否按通行证三档卖出(下单快照码 + 锚点都在)。 */
     public static boolean isTieredPassSnapshot(String policyCode, Date snapshotAnchor) {
         return snapshotAnchor != null && RefundPolicyCode.START_24H_100_50_0.equals(policyCode);
+    }
+
+    /** 购买后 7 天内未开始可全额退。 */
+    private static Verdict purchaseWindowVerdict(Date deadline, Boolean routeStarted, Date now) {
+        if (deadline == null || routeStarted == null || now == null) {
+            return new Verdict(false, NO_SELF_SERVICE_REFUND_TEXT, null, true);
+        }
+        if (routeStarted) {
+            return new Verdict(false, "已开始游玩，不可退款", deadline);
+        }
+        if (now.after(deadline)) {
+            return new Verdict(false, "已超过购买后 7 天，不可退款", deadline);
+        }
+        return new Verdict(true, "可全额退款，原路退回(预计1-3个工作日)", deadline);
     }
 
     /** 通行证三档判定:锚 = 冻结的履约窗开始。与场次票共用 {@link #sessionRefundRatioAt} 这一口钟。 */
@@ -376,12 +413,27 @@ public final class RefundPolicy {
                                                          CmsTopic topic, OmsTicket ticket,
                                                          String refundPolicyCode, Date snapshotDeadline,
                                                          Date now) {
+        return evaluateTopicFulfillmentWindow(paymentStatus, verificationStatus, topic, ticket,
+                refundPolicyCode, snapshotDeadline, null, now);
+    }
+
+    /**
+     * @param routeStarted 整单是否已有人开始过这条路线;只有 {@link RefundPolicyCode#PURCHASE_7D_UNSTARTED} 用到,
+     *                     null = 没查到这个事实 ⇒ 不自动退,转人工。
+     */
+    public static Verdict evaluateTopicFulfillmentWindow(Integer paymentStatus, Integer verificationStatus,
+                                                         CmsTopic topic, OmsTicket ticket,
+                                                         String refundPolicyCode, Date snapshotDeadline,
+                                                         Boolean routeStarted, Date now) {
         if (paymentStatus == null || paymentStatus != 2) {
             return new Verdict(false, "未支付订单无需退款", null);
         }
         Verdict verified = verifiedVerdict(null, verificationStatus);
         if (verified != null) {
             return verified;
+        }
+        if (isPurchaseWindowSnapshot(refundPolicyCode)) {
+            return purchaseWindowVerdict(snapshotDeadline, routeStarted, now);
         }
         if (isTieredPassSnapshot(refundPolicyCode, snapshotDeadline)) {
             return tieredPassVerdict(snapshotDeadline, now);

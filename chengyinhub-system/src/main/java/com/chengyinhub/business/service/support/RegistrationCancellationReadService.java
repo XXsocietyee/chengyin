@@ -4,6 +4,7 @@ import com.chengyinhub.business.domain.CmsRegistration;
 import com.chengyinhub.business.domain.RefundApplication;
 import com.chengyinhub.business.domain.ActivityCancelManualRefundCase;
 import com.chengyinhub.business.mapper.ActivityCancelManualRefundCaseMapper;
+import com.chengyinhub.business.mapper.RegistrationSeatInvitationMapper;
 import com.chengyinhub.business.util.RefundPolicy;
 import com.chengyinhub.business.service.ICmsRegistrationService;
 import com.chengyinhub.business.service.IRefundService;
@@ -24,6 +25,8 @@ public class RegistrationCancellationReadService {
     private static final Logger logger = LoggerFactory.getLogger(RegistrationCancellationReadService.class);
     @Autowired
     private ActivityCancelManualRefundCaseMapper activityCancelManualRefundCaseMapper;
+    @Autowired
+    private RegistrationSeatInvitationMapper seatInvitationMapper;
     private final ICmsRegistrationService registrationService;
     private final IRefundService refundService;
 
@@ -31,6 +34,12 @@ public class RegistrationCancellationReadService {
                                                IRefundService refundService) {
         this.registrationService = registrationService;
         this.refundService = refundService;
+    }
+
+    /** 只有「购买后 7 天内未开始可退」的单才需要查;其余规则不看这个事实。 */
+    public Boolean routeStarted(CmsRegistration registration) {
+        return RefundPolicy.isPurchaseWindowSnapshot(registration.getRefundPolicyCode())
+                ? seatInvitationMapper.hasOrderStarted(registration.getId()) : null;
     }
 
     /** 取消事务已返回后只读报名、父单和退款单；不以取消资格推断退款到账。 */

@@ -34,7 +34,7 @@ var one = function (s) {
 // off = 本会话已熔断,skip[文件名] = 该文件缩略图出过错(binderror 退回原图),两者都不改写。
 var WIDTHS = [160, 240, 320, 480, 640, 750, 960, 1080, 1280];
 var SLOTS = { hero: 375, card: 343, half: 172, thumb: 96, avatar: 48, preview: 1280 };
-var SIGNED_OSS = getRegExp('^https://chengyin-oss\\.oss-cn-shanghai\\.aliyuncs\\.com/upload/([0-9a-f]{32}\\.(?:jpg|jpeg|png))\\?([^#]*)$');
+var SIGNED_OSS = getRegExp('^https://chengyin-oss\\.oss-cn-shanghai\\.aliyuncs\\.com/upload/((?:[0-9a-f]{32}|(?:[A-Za-z0-9_-]+/){1,4}[A-Za-z0-9_-]+)\\.(?:jpg|jpeg|png))\\?([^#]*)$');
 var signedQuery = function (q) {
   var pairs = ('' + q).split('&');
   if (pairs.length !== 3) return false;

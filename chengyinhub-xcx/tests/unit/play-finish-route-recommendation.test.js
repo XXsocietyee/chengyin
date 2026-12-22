@@ -20,7 +20,7 @@ function loadPlayPage() {
   let definition
   const requests = []
   const app = {
-    globalData: { features: { finishNearbyRoute: true }, statusBarHeight: 20, navBarHeight: 44 },
+    globalData: { features: {}, statusBarHeight: 20, navBarHeight: 44 },
     sendRequest(options) { requests.push(options) }
   }
   const previous = {
@@ -59,71 +59,36 @@ function loadPlayPage() {
       if (callback) callback()
     }
   })
+  page._completedTopicCache = { owner: page._boundPlayOwner(), ids: {} }
   return { page, requests }
 }
 
-test('完赛推荐灰度闸严格默认关闭，只有服务端明确 true 才开启', () => {
+test('完成页下一条路线默认开，只有服务端明确 false 才关', () => {
   const { isEnabled } = require('../../pages/play/finish-route-recommendation.js')
-  assert.equal(isEnabled(), false)
-  assert.equal(isEnabled({}), false)
-  assert.equal(isEnabled({ finishNearbyRoute: 'true' }), false)
-  assert.equal(isEnabled({ finishNearbyRoute: true }), true)
+  assert.equal(isEnabled(), true)
+  assert.equal(isEnabled({}), true)
+  assert.equal(isEnabled({ finishNextRoute: true }), true)
+  assert.equal(isEnabled({ finishNextRoute: false }), false)
 })
 
-test('附近候选排除当前活动与同主题路线，并保留服务端距离和真实票价', () => {
+const CITY = [
+  { id: 100, name: '当前路线', cityCode: '310100', minAmout: 0, selfPlayPrice: 29 },
+  { id: 101, name: '外地路线', cityCode: '120100', minAmout: 0, selfPlayPrice: 29 },
+  { id: 102, name: '免费路线', cityCode: '310100', minAmout: 0 },
+  { id: 103, name: '已结束', cityCode: '310100', minAmout: 0, selfPlayPrice: 9.9, endDate: '2026-01-03 23:59:59' },
+  { id: 9920101, name: '圣诞颂歌', cityCode: '310100', minAmout: 0, selfPlayPrice: 9.9 },
+  { id: 104, name: '走过的路线', cityCode: '310100', minAmout: 0, selfPlayPrice: 29 },
+  { id: 105, name: '下一条', cityCode: '310100', minAmout: 0, selfPlayPrice: 29, addressName: '上海市杨浦区·大学路', imgUrl: 'a.jpg;b.jpg' },
+]
+
+test('只推荐同城、付费、没走过、没结束的下一条路线，价格取自玩票', () => {
   const { pickCandidate } = require('../../pages/play/finish-route-recommendation.js')
-  const rows = [
-    { id: 10, topicId: 100, name: '当前场次' },
-    { id: 11, topicId: 100, name: '同路线另一场' },
-    { id: 12, topicId: 101, name: '下一条路线', distance: '1280', minAmout: 39.9, addressName: '附近街区' },
-  ]
-  const candidate = pickCandidate(rows, 10, 100)
-  assert.equal(candidate.id, 12)
-  assert.equal(candidate.title, '下一条路线')
-  assert.match(candidate.meta, /1\.3 公里/)
-  assert.equal(candidate.priceText, '¥39.9 起')
-})
-
-test('推荐起点拒绝缺失、非法及越界坐标，保留零值、数值字符串与完成时间顺序', () => {
-  const { resolveOrigin } = require('../../pages/play/finish-route-recommendation.js')
-  for (const value of [null, undefined, '', ' ', true, false, NaN, Infinity, 'bad']) {
-    for (const [latitude, longitude] of [[value, 0], [0, value]]) {
-      assert.equal(resolveOrigin({ latitude, longitude }, []), null)
-      assert.equal(resolveOrigin(null, [{ done: true, lat: latitude, lng: longitude }]), null)
-    }
-  }
-  for (const [latitude, longitude] of [[90.1, 0], [-90.1, 0], [0, 180.1], [0, -180.1]]) {
-    assert.equal(resolveOrigin({ latitude, longitude }, []), null)
-    assert.equal(resolveOrigin(null, [{ done: true, lat: latitude, lng: longitude }]), null)
-  }
-  assert.deepEqual(resolveOrigin({ latitude: 0, longitude: '0' }, []), { latitude: 0, longitude: 0 })
-  assert.deepEqual(resolveOrigin({ latitude: '-90', longitude: '180' }, []), { latitude: -90, longitude: 180 })
-  assert.deepEqual(resolveOrigin(null, [
-    { done: true, lat: 31, lng: 121, doneAt: 1 },
-    { done: true, lat: '0', lng: 0, doneAt: 2 },
-    { done: true, lat: 91, lng: 0, doneAt: 3 },
-  ]), { latitude: 0, longitude: 0 })
-})
-
-test('缺失或非法距离沿用无距离降级，不改变候选顺序；合法零距离保留', () => {
-  const { pickCandidate } = require('../../pages/play/finish-route-recommendation.js')
-  for (const distance of [null, undefined, '', ' ', true, false, NaN, Infinity, -1, 'bad']) {
-    const candidate = pickCandidate([
-      { id: 21, distance, addressName: '原地址' },
-      { id: 22, distance: 0 },
-    ], '', '')
-    assert.equal(candidate.id, 21)
-    assert.equal(candidate.meta, '原地址')
-  }
-  for (const distance of [0, '0']) {
-    assert.equal(pickCandidate([{ id: 21, distance }], '', '').meta, '0 米')
-  }
-})
-
-test('当前会话缺少可排除 ID 时仍可选择真实附近候选', () => {
-  const { pickCandidate } = require('../../pages/play/finish-route-recommendation.js')
-  const candidate = pickCandidate([{ id: 21, name: '附近可购路线' }], '', '')
-  assert.equal(candidate.id, 21)
+  const now = Date.parse('2026-12-21T12:00:00+08:00')
+  assert.deepEqual(pickCandidate(CITY, '100', { 104: true }, now),
+    { kind: 'topic', id: 105, title: '下一条', cover: 'a.jpg', meta: '上海市杨浦区·大学路', priceText: '¥29 起' })
+  assert.equal(pickCandidate(CITY, 100, { 104: true, 105: true }, now), null)
+  assert.equal(pickCandidate(CITY, 999, null, now), null, '本路线不在列表里认不出城市,不推荐')
+  assert.equal(pickCandidate([{ id: 100 }, { id: 105, selfPlayPrice: 29 }], 100, null, now), null)
 })
 
 test('结算页关闭后到达的附近请求不会落卡或记录伪曝光', async () => {
@@ -134,11 +99,11 @@ test('结算页关闭后到达的附近请求不会落卡或记录伪曝光', as
   try {
     const { page, requests } = loadPlayPage()
     const loading = page.loadFinishRouteRecommendation()
-    assert.equal(requests.length, 1)
+    assert.equal(requests.length, 2)
     page.closeFinish()
-    requests[0].success({
+    requests.find((r) => r.url === '/api/topic/list').success({
       code: 200,
-      data: { rows: [{ id: 12, topicId: 101, name: '下一条路线', minAmout: 39.9 }] }
+      data: { rows: [{ id: 100, cityCode: '310100' }, { id: 12, name: '下一条路线', cityCode: '310100', selfPlayPrice: 29 }] }
     })
     const result = await loading
 
@@ -150,6 +115,20 @@ test('结算页关闭后到达的附近请求不会落卡或记录伪曝光', as
   }
 })
 
+test('里程碑还没取到走过的路线时先问一次再推荐,走过的不推荐', async () => {
+  const { page, requests } = loadPlayPage()
+  page._completedTopicCache = null
+  const loading = page.loadFinishRouteRecommendation()
+  requests.find((r) => r.url === '/api/topic/list').success({ code: 200, data: { rows: [
+    { id: 100, cityCode: '310100' },
+    { id: 12, name: '走过的', cityCode: '310100', selfPlayPrice: 29 },
+    { id: 13, name: '没走过的', cityCode: '310100', selfPlayPrice: 29 },
+  ] } })
+  await new Promise(setImmediate)
+  requests.find((r) => r.url === '/api/play/my-completed').success({ code: 200, data: [{ topicId: 12 }] })
+  assert.equal((await loading).id, 13)
+})
+
 test('可见结算页收到候选后只记录一次真实曝光', async () => {
   const analytics = require('../../utils/analytics.js')
   const originalTrack = analytics.track
@@ -158,9 +137,9 @@ test('可见结算页收到候选后只记录一次真实曝光', async () => {
   try {
     const { page, requests } = loadPlayPage()
     const loading = page.loadFinishRouteRecommendation()
-    requests[0].success({
+    requests.find((r) => r.url === '/api/topic/list').success({
       code: 200,
-      data: { rows: [{ id: 12, topicId: 101, name: '下一条路线', minAmout: 39.9 }] }
+      data: { rows: [{ id: 100, cityCode: '310100' }, { id: 12, name: '下一条路线', cityCode: '310100', selfPlayPrice: 29 }] }
     })
     const result = await loading
 
@@ -174,7 +153,7 @@ test('可见结算页收到候选后只记录一次真实曝光', async () => {
   }
 })
 
-test('点击推荐卡只埋一次点击，并携候选 ID 打开活动详情场景', () => {
+test('点击推荐卡只埋一次点击，并携候选 ID 打开路线详情', () => {
   const analytics = require('../../utils/analytics.js')
   const originalTrack = analytics.track
   const events = []
@@ -182,14 +161,47 @@ test('点击推荐卡只埋一次点击，并携候选 ID 打开活动详情场�
   analytics.track = (name, payload) => events.push({ name, payload })
   try {
     const { page } = loadPlayPage()
-    page.data.finishRouteRecommendation = { id: 37, title: '可购路线' }
-    page.openScene = (id, params) => scenes.push({ id, params })
-    page.goFinishRouteRecommendation()
+    page.data.finishRouteRecommendation = { kind: 'topic', id: 37, title: '可购路线' }
+    global.wx = { navigateTo: (o) => scenes.push(o.url) }
+    page.goFinishRouteRecommendation({ currentTarget: { dataset: { k: 'topic' } } })
 
     assert.equal(events.length, 1)
     assert.equal(events[0].name, 'finish_route_recommendation_click')
     assert.equal(events[0].payload.bizId, 37)
-    assert.deepEqual(scenes, [{ id: 'play-activity-detail', params: { id: 37 } }])
+    assert.deepEqual(scenes, ['/pages/topic/index/index?id=37'])
+  } finally {
+    analytics.track = originalTrack
+  }
+})
+
+const PLAN = { planCode: 'MONTH', title: '月卡', priceFen: 3900, validDays: 30 }
+
+test('通行证只在在售、本人没有、方案可付时给一行', () => {
+  const { passOffer } = require('../../pages/play/finish-route-recommendation.js')
+  assert.equal(passOffer(null), null)
+  assert.equal(passOffer({ enabled: false, plans: [PLAN] }), null)
+  assert.equal(passOffer({ enabled: true, plans: [PLAN], holding: { active: true } }), null)
+  assert.equal(passOffer({ enabled: true, plans: [Object.assign({}, PLAN, { xpayReady: false })] }), null)
+  const offer = passOffer({ enabled: true, plans: [PLAN] })
+  assert.equal(offer.priceText, '¥39')
+  assert.equal(offer.id, 'MONTH')
+})
+
+test('通行证行落卡记一次曝光，点击进通行证页', async () => {
+  const analytics = require('../../utils/analytics.js')
+  const originalTrack = analytics.track
+  const events = [], urls = []
+  analytics.track = (name, payload) => events.push([name, payload.bizType, payload.bizId])
+  try {
+    const { page, requests } = loadPlayPage()
+    page.loadFinishRouteRecommendation()
+    requests.find((r) => r.url === '/api/platform-pass').success({ code: 200, data: { enabled: true, plans: [PLAN] } })
+    await new Promise(setImmediate)
+    assert.equal(page.data.finishPassOffer.title, '通行证月卡')
+    global.wx = { navigateTo: (o) => urls.push(o.url) }
+    page.goFinishRouteRecommendation({ currentTarget: { dataset: { k: 'pass' } } })
+    assert.deepEqual(events, [['finish_route_recommendation_shown', 'pass', 'MONTH'], ['finish_route_recommendation_click', 'pass', 'MONTH']])
+    assert.deepEqual(urls, ['/subpackageMember/market/membership/index'])
   } finally {
     analytics.track = originalTrack
   }

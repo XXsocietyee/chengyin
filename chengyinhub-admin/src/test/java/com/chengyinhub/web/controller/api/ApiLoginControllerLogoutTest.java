@@ -143,7 +143,7 @@ class ApiLoginControllerLogoutTest {
         original.setDelFlag(0);
         when(memberService.selectUmsMemberList(any(UmsMember.class)))
                 .thenReturn(Collections.singletonList(original));
-        when(memberService.getOrCreateWechatMember("existing-openid")).thenReturn(original);
+        when(memberService.getOrCreateWechatMember("existing-openid", null)).thenReturn(original);
         AppLoginService loginService = mock(AppLoginService.class);
         when(loginService.login("existing-openid")).thenReturn("fresh-token");
         AppTokenService tokenService = mock(AppTokenService.class);
@@ -202,8 +202,8 @@ class ApiLoginControllerLogoutTest {
 
     private static class StubOpenIdLoginController extends ApiLoginController {
         @Override
-        protected String getOpenID(String code) {
-            return "existing-openid";
+        protected WechatSession getWechatSession(String code) {
+            return new WechatSession("existing-openid", null);
         }
     }
 }

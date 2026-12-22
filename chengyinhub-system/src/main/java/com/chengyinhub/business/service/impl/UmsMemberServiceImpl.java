@@ -263,6 +263,12 @@ public class UmsMemberServiceImpl implements IUmsMemberService
     @Override
     public UmsMember getOrCreateWechatMember(String openid)
     {
+        return getOrCreateWechatMember(openid, null);
+    }
+
+    @Override
+    public UmsMember getOrCreateWechatMember(String openid, String unionid)
+    {
         if (StringUtils.isEmpty(openid))
         {
             throw new ServiceException("身份凭证无效");
@@ -273,11 +279,24 @@ public class UmsMemberServiceImpl implements IUmsMemberService
         {
             return transaction.execute(status -> {
                 UmsMember existing = findUniqueWechatMember(openid);
+                UmsMember sameWechat = StringUtils.isBlank(unionid) ? null : findActiveUnionMember(unionid);
                 if (existing != null)
                 {
+                    // 统一身份已在另一个账号上时不动:两个账号怎么并由手机号验证那条路决定。
+                    if (StringUtils.isNotBlank(unionid) && sameWechat == null
+                            && umsMemberMapper.bindUnionIdIfBlank(existing.getId(), unionid) == 1)
+                    {
+                        existing.setUnionId(unionid);
+                    }
                     return existing;
                 }
+                if (sameWechat != null && umsMemberMapper.bindWxOpenIdIfBlank(sameWechat.getId(), openid) == 1)
+                {
+                    sameWechat.setWxOpenId(openid);
+                    return sameWechat;
+                }
                 UmsMember member = new UmsMember();
+                member.setUnionId(StringUtils.isBlank(unionid) || sameWechat != null ? null : unionid);
                 member.setNickname("城瘾用户");
                 member.setName("城瘾用户");
                 member.setUserType(1L);
@@ -344,6 +363,14 @@ public class UmsMemberServiceImpl implements IUmsMemberService
                 return member;
             });
         }
+    }
+
+    private UmsMember findActiveUnionMember(String unionid)
+    {
+        UmsMember query = new UmsMember();
+        query.setUnionId(unionid);
+        return umsMemberMapper.selectUmsMemberList(query).stream()
+                .filter(member -> !Integer.valueOf(2).equals(member.getDelFlag())).findFirst().orElse(null);
     }
 
     private UmsMember findUniqueWechatMember(String openid)
@@ -439,7 +466,9 @@ public class UmsMemberServiceImpl implements IUmsMemberService
                 || update.getDelFlag() != null && !Objects.equals(update.getDelFlag(), current.getDelFlag())
                 || update.getPhone() != null && !Objects.equals(update.getPhone(), current.getPhone())
                 || update.getWxOpenId() != null && !Objects.equals(update.getWxOpenId(), current.getWxOpenId())
-                || update.getUnionId() != null && !Objects.equals(update.getUnionId(), current.getUnionId())
+                // unionid 首次补存（原来为空）只是多认出一个身份，不改变已有登录凭证，不踢其它设备；改成别的值仍算变更。
+                || update.getUnionId() != null && StringUtils.isNotEmpty(current.getUnionId())
+                        && !Objects.equals(update.getUnionId(), current.getUnionId())
                 || update.getAppleId() != null && !Objects.equals(update.getAppleId(), current.getAppleId());
     }
 

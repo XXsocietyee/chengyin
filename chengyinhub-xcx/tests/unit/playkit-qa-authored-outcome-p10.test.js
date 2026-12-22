@@ -64,7 +64,7 @@ test('服务端判完给 outcomeFeedback → kit.authoredOutcome;没给时为空
   assert.equal(pickPlayKit(junk, new Date()).authoredOutcome, '')
 })
 
-test('作者写了没通过的话:答错描红、保留输入并全选,不叠兜底句', () => {
+test('作者写了没通过的话:答错描红、保留输入,不叠兜底句', () => {
   const def = loadQa()
   const c = qa(def, { authoredOutcome: 'FAIL', typed: '黄浦江' })
   def.observers.attempts.call(c, 0)   // 首次挂载
@@ -72,7 +72,7 @@ test('作者写了没通过的话:答错描红、保留输入并全选,不叠兜
   def.observers.attempts.call(c, 1)
   assert.equal(c.data.typeWrong, true)
   assert.equal(c.data.typed, '黄浦江', 'F02:保留玩家输入')
-  assert.equal(c.data.selectAll, 3, '全选高亮,玩家可以直接改')
+  assert.equal('selectAll' in c.data, false, '真机 1219 P0:输入框已不绑 selection-*,不再写没人读的字段')
   assert.equal(c.data.ctaDisabled, false, '输入还在,可以改了再交')
   assert.equal(c.data.feedback, '')
 })
@@ -138,10 +138,10 @@ test('文字提交只在非空输入时启用；答错保留输入,改了可以�
   def.methods.onCta.call(c);
   assert.deepEqual(events, [{ name: 'submit', detail: { mode: 'type', input: 'C02、B04' } }]);
   def.methods.settle.call(c, false, {});
-  assert.equal(c.data.typed, 'C02、B04'); assert.equal(c.data.selectAll, 7); assert.equal(c.data.ctaDisabled, false);
+  assert.equal(c.data.typed, 'C02、B04'); assert.equal(c.data.ctaDisabled, false);
   assert.equal(c.data.feedback, '还不对，再看看题面');
   def.methods.settle.call(c, false, { feedback: '前两个对了' });
   assert.equal(c.data.feedback, '前两个对了', '服务端回复替换兜底句');
   def.methods.onInput.call(c, { detail: { value: '' } });
-  assert.equal(c.data.ctaDisabled, true); assert.equal(c.data.selectAll, -1);
+  assert.equal(c.data.ctaDisabled, true);
 });

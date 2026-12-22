@@ -88,7 +88,7 @@ class NpcFeatureFlagsTest {
     @SuppressWarnings("unchecked")
     void featuresEndpoint_readsThroughSameComponent() {
         config("false", "true");
-        when(configService.selectConfigByKey("feature.flag.finishNearbyRoute")).thenReturn("true");
+        when(configService.selectConfigByKey("feature.flag.finishNextRoute")).thenReturn("false");
         ApiConfigController c = new ApiConfigController();
         ReflectionTestUtils.setField(c, "configService", configService);
         ReflectionTestUtils.setField(c, "npcFeatureFlags", flags);
@@ -102,7 +102,7 @@ class NpcFeatureFlagsTest {
         assertEquals(
                 new java.util.TreeSet<>(java.util.Arrays.asList(
                         "drops", "roamNpcEvent", "roamNpcChat", "roamDemoPois",
-                        "finishNearbyRoute", "clubMembership", "communityPostRead",
+                        "finishNextRoute", "clubMembership", "communityPostRead",
                         "communityPostWrite", "shopNpcChat", "shopNpcVoice",
                         "shopNpcVoiceAvailable", "merchantNpcChat", "merchantDeskProducts",
                         // R11 p1 F-7:小程序设置页「发票」与参与详情「自由探索权益」入口读这两个键
@@ -116,13 +116,13 @@ class NpcFeatureFlagsTest {
         assertEquals(false, data.get("merchantNpcChat"), "门店主页对话必须默认关闭");
         assertEquals(false, data.get("clubMembership"), "会员收费功能必须默认关闭");
         assertEquals(false, data.get("merchantDeskProducts"), "D2:商家工作台商品与履约必须默认关闭");
-        assertEquals(true, data.get("finishNearbyRoute"), "配置明确为 true 时必须能开启完赛推荐灰度");
+        assertEquals(false, data.get("finishNextRoute"), "配置明确为 false 时必须能远程关掉完成页下一条路线");
         assertEquals("", data.get("aigcFilingNo"), "备案号未配置时下发空串,小程序不显示");
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void finishNearbyRoute_defaultsOffWhenConfigIsMissing() {
+    void finishNextRoute_isNotSentWhenConfigIsMissing() {
         config("false", "false");
         ApiConfigController c = new ApiConfigController();
         ReflectionTestUtils.setField(c, "configService", configService);
@@ -132,7 +132,7 @@ class NpcFeatureFlagsTest {
         AjaxResult r = c.features();
         Map<String, Object> data = (Map<String, Object>) r.get(AjaxResult.DATA_TAG);
 
-        assertEquals(false, data.get("finishNearbyRoute"), "没有配置时不得改变全量用户的完赛体验");
+        assertFalse(data.containsKey("finishNextRoute"), "没有配置时不下发,小程序按默认开");
     }
 
     @Test

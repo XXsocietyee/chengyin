@@ -1,31 +1,13 @@
 const moneyFormat = require('../../utils/money-format.js')
-const { distanceText } = require('../../utils/geo.js')
+const { priceFrom } = require('../../utils/topic-price.js')
+const { isCarol } = require('../../utils/xmas-gate.js')
 
+// 默认开;后台建 feature.flag.finishNextRoute=false 才关
 function isEnabled(features) {
-  return !!features && features.finishNearbyRoute === true
+  return !(features && features.finishNextRoute === false)
 }
 
-function numericOrNaN(value) {
-  if (typeof value !== 'number' && (typeof value !== 'string' || value.trim() === '')) return NaN
-  return Number(value)
-}
-
-function validCoordinates(latitude, longitude) {
-  const lat = numericOrNaN(latitude), lng = numericOrNaN(longitude)
-  return Number.isFinite(lat) && Math.abs(lat) <= 90 && Number.isFinite(lng) && Math.abs(lng) <= 180
-}
-
-function resolveOrigin(location, nodes) {
-  if (location && validCoordinates(location.latitude, location.longitude)) {
-    return { latitude: Number(location.latitude), longitude: Number(location.longitude) }
-  }
-  const completed = (nodes || []).filter((node) => node && node.done && validCoordinates(node.lat, node.lng))
-    .sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0))
-  const last = completed[0]
-  return last ? { latitude: Number(last.lat), longitude: Number(last.lng) } : null
-}
-
-// U08-02:只推荐实际还能报名的候选 —— 服务端给了结束时间且已过,就不是可报名候选(未给则按列表公开闸)
+// U08-02:只推荐还能买的 —— 服务端给了结束时间且已过就跳过(未给则按列表公开闸)
 function parseServerTime(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(value)) return NaN
   return new Date(value.replace(' ', 'T') + (value.length === 16 ? ':00' : '') + '+08:00').getTime()
@@ -36,27 +18,33 @@ function stillOpen(item, now) {
   return !Number.isFinite(end) || end > now
 }
 
-function pickCandidate(rows, currentActivityId, currentTopicId, now) {
+// 同城的下一条付费路线:城市取本路线在同一份列表里的 cityCode,认不出城市就不推荐,不拿外地路线凑。
+function pickCandidate(rows, currentTopicId, completedIds, now) {
   const at = Number.isFinite(now) ? now : Date.now()
-  const candidate = (rows || []).find((item) => item && item.id != null
-    && (!currentActivityId || String(item.id) !== String(currentActivityId))
-    && (!currentTopicId || String(item.topicId || '') !== String(currentTopicId))
-    && stillOpen(item, at))
+  const list = (rows || []).filter((item) => item && item.id != null)
+  const current = list.find((item) => String(item.id) === String(currentTopicId))
+  if (!current || !current.cityCode) return null
+  const candidate = list.find((item) => item !== current && String(item.cityCode) === String(current.cityCode)
+    && !(completedIds && completedIds[String(item.id)])
+    && !isCarol(item.id) // 圣诞颂歌是档期活动
+    && priceFrom(item) > 0 && stillOpen(item, at))
   if (!candidate) return null
-  const distance = numericOrNaN(candidate.distance)
-  const meta = [
-    Number.isFinite(distance) && distance >= 0 ? distanceText(distance) : '',
-    candidate.addressName || candidate.address || ''
-  ].filter(Boolean).join(' · ')
-  const amount = candidate.minAmout
-  const priceText = amount == null || amount === '' ? '' : (Number(amount) > 0 ? ('¥' + moneyFormat.decimalText(amount) + ' 起') : '免费')
   return {
+    kind: 'topic',
     id: candidate.id,
-    title: candidate.name || '附近路线',
-    cover: String(candidate.imgUrl || '').split(',')[0],
-    meta,
-    priceText
+    title: candidate.name || '下一条路线',
+    cover: String(candidate.imgUrl || '').split(/[,;]/)[0],
+    meta: candidate.addressName || '',
+    priceText: '¥' + moneyFormat.decimalText(priceFrom(candidate)) + ' 起'
   }
+}
+
+/** 通行证:在售、本人未持有、月卡(没有就年卡)可付才给。 */
+function passOffer(overview) {
+  if (!overview || overview.enabled !== true || (overview.holding && overview.holding.active === true)) return null
+  const plans = (Array.isArray(overview.plans) ? overview.plans : []).filter((p) => p && p.xpayReady !== false && p.title && p.priceFen > 0 && p.validDays > 0)
+  const plan = plans.find((p) => p.planCode === 'MONTH') || plans.find((p) => p.planCode === 'YEAR')
+  return plan ? { kind: 'pass', id: plan.planCode, title: '通行证' + plan.title, meta: plan.validDays + ' 天', priceText: moneyFormat.yuan(plan.priceFen / 100) } : null
 }
 
 // 曝光与点击同一身份:impressionId 把一次点击连到那一次曝光;来源局与来源主题让推荐效果追到原局。
@@ -80,11 +68,11 @@ function trackProperties(card, mode) {
 function openCandidate(card, dependencies) {
   if (!card || card.id == null || !dependencies) return false
   dependencies.track('finish_route_recommendation_click', {
-    bizType: 'activity', bizId: card.id,
+    bizType: card.kind, bizId: card.id,
     properties: trackProperties(card, dependencies.mode)
   })
-  dependencies.openScene('play-activity-detail', { id: card.id })
+  dependencies.navigate(card.kind === 'pass' ? '/subpackageMember/market/membership/index' : '/pages/topic/index/index?id=' + card.id)
   return true
 }
 
-module.exports = { isEnabled, resolveOrigin, pickCandidate, openCandidate, impressionSource, trackProperties }
+module.exports = { isEnabled, pickCandidate, passOffer, openCandidate, impressionSource, trackProperties }

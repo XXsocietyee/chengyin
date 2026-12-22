@@ -54,6 +54,8 @@ class ApiRegistrationServerNowTest {
         ReflectionTestUtils.setField(query, "activityService", mock(ICmsActivityService.class));
         ReflectionTestUtils.setField(query, "refundService", refundService);
         ReflectionTestUtils.setField(query, "omsTicketService", ticketService);
+        ReflectionTestUtils.setField(query, "cancellationReadService",
+                mock(com.chengyinhub.business.service.support.RegistrationCancellationReadService.class));
         when(refundService.selectRefundList(any())).thenReturn(new ArrayList<>());
         when(ticketService.selectOmsTicketList(any())).thenReturn(new ArrayList<>());
         doReturn(100L).when(controller).getAppUserId();

@@ -41,6 +41,16 @@ const ALLOW = new Set([
   'pages/play/play-help.wxss::.phl-pop',                                     // 提示面板模态根,压暗在 .phl-pop-mask
   'pages/play/play-stage.wxss::.lk-popwrap',                                 // 玩法开始 / 岔路模态根,压暗在 .lk-pop-mask
   'subpackageJourney/pages/settle/index.wxss::.st-pop',                      // 评价已提交模态根,压暗在 .st-pop__mask
+  // ↓ 2026-12-22 逐条读过:Skyline 不认 inset,整屏层展开成 top/right/bottom/left:0 后才被扫到,样子没变,都不是底栏
+  'components/cy/celebrate/index.wxss:::host',                // 撒花层,pointer-events:none
+  'components/cy/dropdown/index.wxss::.cdd__layer',           // 「点外面收起」捕获层,.cdd__mask 刻意透明
+  'components/cy/modal/index.wxss::.mo',                      // 弹窗根,压暗在 .mo__mask
+  'components/cy/scene-sheet/index.wxss::.ss',                // 面板根,压暗在 .ss__mask
+  'components/cy/sheet/index.wxss::.sh',                      // 面板根,压暗在 .sh__mask
+  'pages/play/components/story-sheet/index.wxss::.sts',       // 面板根,压暗在 .sts__scrim
+  'pages/play/index.wxss::.couponburst',                      // 撒花层,pointer-events:none
+  'pages/play/index.wxss::.finsheet',                         // 整屏完成页,底色在同文件 .finsheet 其它规则
+  'pages/play/index.wxss::.cf-host',                          // 章节门宿主,底色在 chapter-flip 的 .cf
 ]);
 
 function scanText(text) {

@@ -213,12 +213,25 @@ class PlayTeamSeatAndScopeTest {
 
     @Test
     void aLeaderWhoCannotHandOverDuringARunGetsAMachineReadableReason() {
-        PlayTeam running = team(4, 2, PlayTeam.STATUS_STARTED);
-        when(teamMapper.selectPlayTeamByIdForUpdate(TEAM_ID)).thenReturn(running);
+        when(teamMapper.selectPlayTeamByIdForUpdate(TEAM_ID)).thenReturn(team(4, 2, PlayTeam.STATUS_STARTED));
+        when(teamMapper.selectActiveMember(TEAM_ID, LEADER_ID)).thenReturn(member(LEADER_ID, 1));
+
+        IPlayTeamService.TeamRejection error = assertThrows(IPlayTeamService.TeamRejection.class,
+                () -> service.quit(TEAM_ID, LEADER_ID));
+
+        // review-1221 #14:进行中的队伍一开始就拒绝,不再走到移交队长。
+        assertEquals("TEAM_IN_PROGRESS", error.getErrorCode());
+        verify(teamMapper, never()).transferLeadership(anyLong(), anyLong(), anyLong());
+        verify(teamMapper, never()).markMemberStatus(anyLong(), anyLong(), anyInt(), anyInt());
+        verify(teamMapper, never()).releaseSlot(anyLong());
+    }
+
+    @Test
+    void aLeaderWhoseHandOverLosesTheRaceGetsAMachineReadableReason() {
+        when(teamMapper.selectPlayTeamByIdForUpdate(TEAM_ID)).thenReturn(team(4, 2, PlayTeam.STATUS_RECRUITING));
         when(teamMapper.selectActiveMember(TEAM_ID, LEADER_ID)).thenReturn(member(LEADER_ID, 1));
         when(teamMapper.countActiveMembers(TEAM_ID)).thenReturn(2);
         when(teamMapper.selectEarliestOtherActiveMember(TEAM_ID, LEADER_ID)).thenReturn(member(MEMBER_ID, 0));
-        // 原 transferLeadership 只开 status in (0,1);进行中的队伍命中 0 行。
         when(teamMapper.transferLeadership(TEAM_ID, LEADER_ID, MEMBER_ID)).thenReturn(0);
 
         IPlayTeamService.TeamRejection error = assertThrows(IPlayTeamService.TeamRejection.class,

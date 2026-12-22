@@ -2225,6 +2225,11 @@ public class ApiTopicController extends BaseController {
         return merchants.size();
     }
 
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.IProductRoleService productRoleService;
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.ICmsRegistrationService cmsRegistrationService;
+
     /** j2 F-06:查看者在这些(未结束、公开可见的)场次里有没有报名成功的票;游客(0)一律否。 */
     static boolean signedUpForAnySession(IViewRegistrationService registrations, List<CmsActivity> sessions, Long memberId) {
         if (registrations == null || sessions == null || memberId == null || memberId <= 0) return false;
@@ -2311,6 +2316,10 @@ public class ApiTopicController extends BaseController {
         if (cmsTopic != null) {
             TopicInfoVO topicInfoVO = new TopicInfoVO();
             BeanUtils.copyBeanProp(topicInfoVO, cmsTopic);
+            // 结算页据此不收「提供给主办方」的单独同意,与 ApiRegistrationController.isPlatformRoute 同一判定。
+            if (productRoleService != null && productRoleService.isPlatformOwned(topicId)) {
+                topicInfoVO.setContentPublisherType(com.chengyinhub.common.constant.RoleEntityType.PLATFORM);
+            }
             topicInfoVO.setCanResubmitSupplyReview(cmsTopicService.canResubmitSupplyReview(topicId, memberId));
             // R2-B10 玩家侧只读下发:归一化后的主题数值规则(保存时已归一化,这里原样透传)。
             // 未配置 = null(不下发);作者关了检定 = 下发 checkEnabled=false。新增字段,不改已有字段。
@@ -2550,7 +2559,8 @@ public class ApiTopicController extends BaseController {
             myTopicSign.setMemberId(memberId);
             myTopicSign.setRegistrationStatus(2);
             List<ViewRegistration> myTopicSignList = viewRegistrationService.selectRegistrationSummaries(myTopicSign);
-            topicInfoVO.setIsSignUp(myTopicSignList != null && !myTopicSignList.isEmpty() ? 1 : 0);
+            topicInfoVO.setIsSignUp(myTopicSignList != null && !myTopicSignList.isEmpty()
+                    || cmsRegistrationService != null && cmsRegistrationService.holdsSharedPlayRight(memberId, topicId) ? 1 : 0);
 
 
             // 发布者只下发 id/昵称/头像白名单，避免 UmsMember 新增字段自动进入公开响应。

@@ -638,6 +638,7 @@ Page({
     finishMedals: 0, finishMedalList: [], finishAchievements: [], finishDateLabel: '', medalScreen: { show: false, items: [], title: '', sub: '', stats: [], record: null }, finishSnap: '', finishSnapError: false, finishPhotos: [], canReplayJournal: false,
     branchPath: [],
     finishRouteRecommendation: null,
+    finishPassOffer: null,
     finishResult: null, finishRecap: [],
     voucher: { show: false },
     ticket: { show: false, url: '', code: '', loading: false, expiresAt: 0 },
@@ -8979,7 +8980,7 @@ Page({
        「已经看到它了」要点两下。跳过排到那一发回来之后再发(最多等 5 秒),同一站同一局才发 */
     // 真机 z37 Q77g:玩家点的「交」同理 —— 猜数字「就猜这个」撞上在途的一发被静默丢掉,组件干等 10 秒(submitting),再点也不理
     if ((action === 'skip' || action === 'submit') && (game.data || {}).acting) { this._queueSkip(kit, detail, 0, action); return; }
-    if (game.retryKitAction && game.retryKitAction(name, payload)) return; game.action(name, payload);   // z49 Q107d:答案没送到时再交 = 原样重发 / 按原版本发新的,不记第二次
+    if (game.resendKitAction && game.resendKitAction(name, payload)) return; game.action(name, payload);   // z49 Q107d:答案没送到时再交 = 原样重发 / 按原版本发新的,不记第二次
   },
   _queueSkip(kit, detail, n, action) {
     clearTimeout(this._skipQT);
@@ -9066,7 +9067,7 @@ Page({
        这里原先只在「确定失败」(非 unknown)时放开玩法卡,于是卡一直「提交中…」;联网后自动重发只试一次,
        Android 刚联网那一下常常还没通,再失败就没人管了,再点也被 game.action 的 unknown 锁静默丢掉。
        现在:断网时不发(_submitPlayKitAction 门禁),直接放开按钮,离线条照常提示;
-       答案没送到(NOT_DELIVERED)也放开按钮,玩家再点走 game.retryKitAction —— 同一份答案原样重发同一幂等键,
+       答案没送到(NOT_DELIVERED)也放开按钮,玩家再点走 game.resendKitAction —— 同一份答案原样重发同一幂等键,
        改了答案按原期望版本发新的一条,服务端按键回放 / 按版本回 409,都不会记两次;
        本地锁解开(LOCK_RELEASED,含 120 秒到期)同样放开;请求永远不回由 advanced-game 20 秒兜底按结果未知处理。
        仍在核对原结果(unknown 且不可重发)时不放开,免得结果未明时换答案再交。 */
@@ -10007,42 +10008,56 @@ Page({
       && requestEpoch === this._finishRecommendationEpoch && loadEpoch === this._playLoadEpoch
       && sessionKey === this._sessionKey()
       && activityId === this.data.activityId && topicId === this.data.topicId && mode === this.data.mode;
-    this.setData({ finishRouteRecommendation: null });
+    this.setData({ finishRouteRecommendation: null, finishPassOffer: null });
     if (!finishRouteRecommendation.isEnabled(app.globalData && app.globalData.features)
         || this.data.isPreview || this.data.isMock) return Promise.resolve(null);
-    const origin = finishRouteRecommendation.resolveOrigin(this._loc, this.data.nodes);
-    if (!origin) return Promise.resolve(null);
-    return req('/api/activity/list', 'POST', {
+    const source = finishRouteRecommendation.impressionSource({ activityId, topicId, runId: runSessionId });
+    const shown = (card) => {
+      if (!card || !isCurrent()) return;
+      analytics.track('finish_route_recommendation_shown', {
+        bizType: card.kind, bizId: card.id,
+        properties: finishRouteRecommendation.trackProperties(card, mode)
+      });
+    };
+    // 通行证在售且本人没有时另给一行;读不到就不出
+    req('/api/platform-pass', 'GET', {}, undefined, true).then((response) => {
+      if (!isCurrent()) return;
+      const offer = finishRouteRecommendation.passOffer(response && response.code == 200 ? response.data : null);
+      const card = offer && Object.assign(offer, { source });
+      this.setData({ finishPassOffer: card }, () => shown(card));
+    }, () => {});
+    return req('/api/topic/list', 'POST', {
       is_my: 0,
-      sort_type: 1,
+      self_play: 1,
       pageNum: 1,
-      pageSize: 5,
-      longitude: origin.longitude,
-      latitude: origin.latitude
-    }).then((response) => {
+      pageSize: 100
+    }).then((response) => this._completedTopicIds().then((completed) => [response, completed])).then(([response, completed]) => {
       if (!isCurrent()) return null;
       const rows = response && response.code == 200 && response.data && response.data.rows;
-      const picked = finishRouteRecommendation.pickCandidate(
-        Array.isArray(rows) ? rows : [], activityId, topicId
-      );
-      const card = picked && Object.assign(picked, { source: finishRouteRecommendation.impressionSource({ activityId, topicId, runId: runSessionId }) });
-      this.setData({ finishRouteRecommendation: card }, () => {
-        if (!card || !isCurrent()) return;
-        analytics.track('finish_route_recommendation_shown', {
-          bizType: 'activity', bizId: card.id,
-          properties: finishRouteRecommendation.trackProperties(card, mode)
-        });
-      });
+      const picked = finishRouteRecommendation.pickCandidate(Array.isArray(rows) ? rows : [], topicId, completed);
+      const card = picked && Object.assign(picked, { source });
+      this.setData({ finishRouteRecommendation: card }, () => shown(card));
       return card;
     });
   },
 
-  goFinishRouteRecommendation() {
-    const card = this.data.finishRouteRecommendation;
+  /** 走过的主题 id:里程碑已经取过就复用,没有再问一次;问不到按没有记录处理。 */
+  _completedTopicIds() {
+    const cache = this._completedTopicCache;
+    if (cache && cache.owner === this._boundPlayOwner()) return Promise.resolve(cache.ids);
+    return req('/api/play/my-completed', 'POST', {}, undefined, true).then((res) => {
+      const ids = {};
+      (res && res.code == 200 && Array.isArray(res.data) ? res.data : []).forEach((it) => { if (it && it.topicId) ids[String(it.topicId)] = true; });
+      return ids;
+    }, () => ({}));
+  },
+
+  goFinishRouteRecommendation(e) {
+    const card = e.currentTarget.dataset.k === 'pass' ? this.data.finishPassOffer : this.data.finishRouteRecommendation;
     finishRouteRecommendation.openCandidate(card, {
       mode: this.data.mode,
       track: analytics.track,
-      openScene: (id, params) => this.openScene(id, params)
+      navigate: (url) => wx.navigateTo({ url })
     });
   },
 

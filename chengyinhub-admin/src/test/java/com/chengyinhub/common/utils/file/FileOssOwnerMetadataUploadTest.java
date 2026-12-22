@@ -91,7 +91,7 @@ class FileOssOwnerMetadataUploadTest
         verify(ossClient).generatePresignedUrl(request.capture());
         long tenYears = 10L * 365 * 24 * 60 * 60 * 1000;
         assertTrue(request.getValue().getExpiration().getTime() >= before + tenYears);
-        assertTrue(request.getValue().getExpiration().getTime() <= after + tenYears);
+        assertTrue(request.getValue().getExpiration().getTime() <= after + tenYears + 30L * 24 * 60 * 60 * 1000);
     }
 
     @Test

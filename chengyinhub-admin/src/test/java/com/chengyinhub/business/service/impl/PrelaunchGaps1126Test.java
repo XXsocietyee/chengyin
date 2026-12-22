@@ -113,7 +113,8 @@ class PrelaunchGaps1126Test {
         MarketingProductPurchaseServiceImpl service = new MarketingProductPurchaseServiceImpl(
                 productMapper, orderMapper, giftMapper, memberMapper, pointsDetailMapper, rules,
                 PointsValuePolicy.codeDefaults(), signer, cashChannel, giftService, fulfillment,
-                extraSeatService, verifiedFacts, wechatPay);
+                extraSeatService, verifiedFacts, wechatPay,
+                new com.chengyinhub.business.platformpass.SelfPlayXpayProperties());
 
         MarketingProductException ex = assertThrows(MarketingProductException.class,
                 () -> service.purchase(990050L, req));

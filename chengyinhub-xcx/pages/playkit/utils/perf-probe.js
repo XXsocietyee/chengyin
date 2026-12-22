@@ -74,14 +74,16 @@ function flush(page, env) {
   const d = page.data || {};
   const top = Object.keys(st.keys).map((k) => [k, st.keys[k]]).sort((a, b) => b[1].ms - a[1].ms).slice(0, 8)
     .map(([k, r]) => k + ':' + r.n + 'x' + Math.round(r.ms) + 'ms(max' + Math.round(r.max) + ')').join(' ');
-  const props = {
-    bizType: 'play_perf', bizId: d.topicId ? Number(d.topicId) : null,
-    env, dev: st.model, seq: ++st.seq, win: Math.round((Date.now() - st.t0) / 1000),
-    lagMax: st.lagMax, lag200: st.lag200, sdN: st.sdN, sdMs: Math.round(st.sdMs), top,
-    lay: layers(d), paras: (d.chapterParas || []).length, plim: d.paraLimit || 0, kit: d.kitReady ? 1 : 0,
-    errs: st.errs.join(' | '),
+  // 1221 审查 E4:analytics.track 只收 payload.properties(平铺的读数全被丢,库里是 {});单个字符串超过 64 字也会被丢,先截断。
+  const cut = (s) => String(s || '').slice(0, 64);
+  const properties = {
+    env, dev: cut(st.model), seq: ++st.seq, win: Math.round((Date.now() - st.t0) / 1000),
+    lagMax: st.lagMax, lag200: st.lag200, sdN: st.sdN, sdMs: Math.round(st.sdMs), top: cut(top),
+    lay: cut(layers(d)), paras: (d.chapterParas || []).length, plim: d.paraLimit || 0, kit: d.kitReady ? 1 : 0,
+    errs: cut(st.errs.join(' | ')),
   };
-  try { analytics.track('client_perf', props); } catch (e) { /* 送不出去就算了 */ }
+  const payload = { bizType: 'play_perf', bizId: d.topicId ? Number(d.topicId) : null, properties };
+  try { analytics.track('client_perf', payload); } catch (e) { /* 送不出去就算了 */ }
   st.lagMax = 0; st.lag200 = 0; st.sdN = 0; st.sdMs = 0; st.keys = {}; st.errs = []; st.t0 = Date.now();
 }
 
@@ -94,4 +96,4 @@ function detach(page) {
   page._perfProbe = null;
 }
 
-module.exports = { attach, record, detach, layers };
+module.exports = { attach, record, detach, layers, _flush: flush };

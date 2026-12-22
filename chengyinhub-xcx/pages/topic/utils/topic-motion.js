@@ -47,11 +47,11 @@ function topicSaleClosed(info, now) {
   return at.getTime() >= deadline.getTime();
 }
 
-/* 顶部那颗主按钮与底栏同口径:已购去票夹;未开售/打烊不放(底栏讲原因);自玩卖通行证;其余报名。 */
+/* 顶部那颗主按钮与底栏同口径:已购写「开始」(进票夹);未开售/打烊不放(底栏讲原因);自玩卖通行证;其余报名。 */
 function buildHeroCta(info, opts) {
   const d = info || {};
   const o = opts || {};
-  if (Number(o.isJoin) === 1) return { kind: 'joined', text: '去票夹' };
+  if (Number(o.isJoin) === 1) return { kind: 'joined', text: '开始' };
   const lc = Number(d.lifecycle);
   if (lc === 1 || lc === 2 || lc === 7) return { kind: 'locked', text: lc === 7 ? '立项待审 · 未开售' : (lc === 1 ? '招募中 · 未开售' : '定价中 · 未开售') };
   if (o.merchantClosed) return { kind: '', text: '' };
@@ -59,6 +59,7 @@ function buildHeroCta(info, opts) {
   if (topicSaleClosed(d, o.now)) return { kind: 'closed', text: '已截止' };
   // j2 F-06:从俱乐部场次卡进来的人是来报这一场的,有可报名场次就先给场次,不推自玩通行证
   if (o.preferSession && Array.isArray(d.activityList) && d.activityList.length) return { kind: 'signup', text: '立即报名' };
+  if (o.passEntitled === true) return { kind: 'selfplay', text: '开始' };   // 通行证已覆盖:点进结算层 ¥0 开始,不写价格
   // review-1221 P2-2:¥0 不写「立即购买」(价格缺省不算免费)
   if (Number(d.selfPlay) === 1) return { kind: 'selfplay', text: d.selfPlayPrice !== '' && d.selfPlayPrice != null && +d.selfPlayPrice === 0 ? '免费领取' : (o.priceText ? o.priceText + ' ' : '') + '立即购买' };
   return { kind: 'signup', text: '立即报名' };

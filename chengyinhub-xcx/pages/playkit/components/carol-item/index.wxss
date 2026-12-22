@@ -6,7 +6,7 @@
 .ci.up .ci__f { transform: translateY(-5%) rotate(2.2deg); }
 .ci__mesh { position:absolute; width:100%; height:100%; }
 .ci__i { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transition: filter var(--cy-motion-celebrate), opacity var(--cy-motion-celebrate); }
-.ci__poster { -webkit-mask-image: radial-gradient(circle, #000 46%, transparent 70%); mask-image: radial-gradient(circle, #000 46%, transparent 70%); }
+.ci__poster { -webkit-mask-image: radial-gradient(circle, #000 46%, transparent 70%); mask-image: radial-gradient(circle, #000 46%, transparent 70%); } /* ds-ok 遮罩的不透明度,不是颜色 */
 .ci__sh { position: absolute; left: 24%; right: 24%; bottom: 3%; height: 8%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.42), rgba(0,0,0,0)); transition: transform var(--ci-float) var(--cy-ease-standard), opacity var(--ci-float) var(--cy-ease-standard); } /* ds-ok 原型软影 */
 .ci.up .ci__sh { transform: scaleX(.78); opacity: .6; }
 .ci.is-flat .ci__sh { display: none; }

@@ -405,6 +405,8 @@ class ApiTemplateSecretsGateTest {
         ReflectionTestUtils.setField(RegistrationQueryTestFixtures.application(c), "memberTemplateService", memberTplSvc);
         ReflectionTestUtils.setField(RegistrationQueryTestFixtures.application(c), "mmsMerchantService", mock(IMmsMerchantService.class));
         ReflectionTestUtils.setField(RegistrationQueryTestFixtures.application(c), "refundService", refundSvc);
+        ReflectionTestUtils.setField(RegistrationQueryTestFixtures.application(c), "cancellationReadService",
+                mock(com.chengyinhub.business.service.support.RegistrationCancellationReadService.class));
         when(refundSvc.selectRefundList(any())).thenReturn(Collections.emptyList());
 
         CmsRegistration reg = new CmsRegistration();

@@ -40,7 +40,7 @@ const HOME_MENU = [
   { zh: '附近活动', en: 'NEARBY', to: 'sec-nearby' },
   { zh: '成为俱乐部', en: 'CLUBS', to: 'sec-club' },
   { zh: '成为商家', en: 'MERCHANTS', to: 'sec-shop' },
-  XMAS_ON ? { zh: '圣诞颂歌', en: 'CHRISTMAS CAROL', to: 'sec-xmas' } : { zh: 'Mistwalk', en: '', to: 'roam' },
+  XMAS_ON ? { zh: '圣诞颂歌', en: 'CHRISTMAS CAROL', to: 'sec-xmas' } : { zh: '漫游', en: 'MISTWALK', to: 'roam' },
 ];
 // 首屏短片轮播,段间淡出到下一段海报
 const HERO_CLIPS = XMAS_ON ? homeXmas.CLIPS : buildHomeActionBanners().map((b) => ({ src: b.videoSrc, poster: b.poster }));
@@ -163,6 +163,8 @@ function isCurrentLocationRequest(page, scope) {
 
 const homeCity = require('../../utils/index/home-city-location.js');
 const homeCityLists = require('../../utils/index/home-city-lists.js');
+const { priceFrom } = require('../../utils/topic-price.js');
+const { decimalText } = require('../../utils/money-format.js');
 const COUNTDOWN_INTERVAL_MS = 60000; // 即将上线倒计时每分钟刷新一次
 /** D-72:没有历史定位/识别失败时的统一收口 —— 有玩家自己的城市就用，没有就露选择器，不再冒充上海。 */
 function applyCityFallback(page) {
@@ -1034,6 +1036,7 @@ Page({
         .filter(function (name) { return name && name !== '城市漫步'; });
       const tags = typeTag ? [typeTag] : rawTags;
       const enroll = item.signupCount || item.enrollCount || item.joinCount || item.signUpCount;
+      const price = priceFrom(item);
       const metaParts = [];
       if (enroll) metaParts.push('🔥 ' + enroll + ' 人已报名');
       if (item.formattedDateTime) metaParts.push(item.formattedDateTime);
@@ -1046,7 +1049,7 @@ Page({
         clubAvatar: item.clubAvatar || item.merchantAvatar || item.cover,
         statusLabel: '',
         betaFlag: item.betaFlag == 1 ? 1 : 0,
-        metaLine: metaParts.join(' · ') || shortPlace(item.addressName),
+        metaLine: [metaParts.join(' · ') || shortPlace(item.addressName), price > 0 ? '¥' + decimalText(price) + ' 起' : ''].filter(Boolean).join(' · '),
       };
     });
     this.setData({

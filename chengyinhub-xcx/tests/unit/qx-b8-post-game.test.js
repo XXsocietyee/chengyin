@@ -50,27 +50,28 @@ test('U08-01 完成页结果行由 finishResult 驱动,不再以本地 allDone �
   assert.match(js, /\/api\/play\/player-journey\/report/)
 })
 
-test('U08-02 已过结束时间的场次不是可报名候选,跳到下一条', () => {
+test('U08-02 已过结束时间的路线不是可买候选,跳到下一条', () => {
   const now = new Date('2026-11-09T12:00:00+08:00').getTime()
+  const paid = { cityCode: '310100', selfPlayPrice: 29 }
+  const here = { id: 9, ...paid }
   const card = rec.pickCandidate([
-    { id: 1, topicId: 2, name: '已结束场', endDate: '2026-11-01 18:00:00' },
-    { id: 3, topicId: 4, name: '进行中', endDate: '2026-12-01 18:00:00' },
-  ], '', '', now)
+    here, { id: 1, ...paid, endDate: '2026-11-01 18:00:00' }, { id: 3, ...paid, endDate: '2026-12-01 18:00:00' },
+  ], 9, null, now)
   assert.equal(card.id, 3)
-  assert.equal(rec.pickCandidate([{ id: 1, endDate: '2026-11-01 18:00:00' }], '', '', now), null, '无候选自然结束')
-  assert.equal(rec.pickCandidate([{ id: 5, endDate: null }], '', '', now).id, 5, '未给结束时间按列表公开闸')
+  assert.equal(rec.pickCandidate([here, { id: 1, ...paid, endDate: '2026-11-01 18:00:00' }], 9, null, now), null, '无候选自然结束')
+  assert.equal(rec.pickCandidate([here, { id: 5, ...paid, endDate: null }], 9, null, now).id, 5, '未给结束时间按列表公开闸')
 })
 
 test('U08-02 曝光与点击共用 impressionId,并带来源局与来源主题', () => {
   const source = rec.impressionSource({ activityId: 10, topicId: 100, runId: 77 }, 1000)
   assert.match(source.impressionId, /^frr-/)
   assert.deepEqual([source.sourceActivityId, source.sourceTopicId, source.sourceRunId], ['10', '100', '77'])
-  const card = { id: 37, source }
+  const card = { kind: 'topic', id: 37, source }
   const events = []
   const scenes = []
-  rec.openCandidate(card, { mode: 1, track: (n, p) => events.push({ n, p }), openScene: (id, params) => scenes.push({ id, params }) })
+  rec.openCandidate(card, { mode: 1, track: (n, p) => events.push({ n, p }), navigate: (url) => scenes.push(url) })
   assert.equal(events[0].p.properties.impressionId, source.impressionId)
   assert.equal(events[0].p.properties.sourceRunId, '77')
-  assert.deepEqual(scenes, [{ id: 'play-activity-detail', params: { id: 37 } }], '点击只打开详情,不算报名')
+  assert.deepEqual(scenes, ['/pages/topic/index/index?id=37'], '点击只打开详情,不算购买')
   assert.equal(rec.impressionSource({}, 1).sourceRunId, null)
 })

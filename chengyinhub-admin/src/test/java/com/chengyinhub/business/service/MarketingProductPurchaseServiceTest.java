@@ -85,6 +85,9 @@ class MarketingProductPurchaseServiceTest {
     private IProductRoleService productRoles;
     private final AtomicReference<MarketingProductOrder> inserted = new AtomicReference<>();
 
+    private final com.chengyinhub.business.platformpass.SelfPlayXpayProperties xpay =
+            new com.chengyinhub.business.platformpass.SelfPlayXpayProperties();
+
     @BeforeEach
     void setUp() {
         products = mock(MarketingProductMapper.class);
@@ -112,7 +115,7 @@ class MarketingProductPurchaseServiceTest {
         verifiedFacts = mock(WechatVerifiedPaymentFactService.class);
         service = new MarketingProductPurchaseServiceImpl(products, orders, gifts, members, points,
                 rules, PointsValuePolicy.codeDefaults(), signer, new MarketingCashChannel(false), giftService,
-                fulfillment, extraSeatService, verifiedFacts, mock(WechatPaymentOperations.class));
+                fulfillment, extraSeatService, verifiedFacts, mock(WechatPaymentOperations.class), xpay);
 
         product = product();
         addOn = extraSeatProduct();
@@ -140,6 +143,24 @@ class MarketingProductPurchaseServiceTest {
             detail.setId(55L);
             return 1;
         });
+    }
+
+    /** C2：买家已经能玩这条路线时，建单前就拒，不落单、不扣积分。 */
+    @Test
+    void purchaseRefusesBeforeAnyOrderOrDeductionWhenTheBuyerCanAlreadyPlayTheRoute() {
+        com.chengyinhub.business.service.support.RouteEntitlementGuard guard =
+                mock(com.chengyinhub.business.service.support.RouteEntitlementGuard.class);
+        org.mockito.Mockito.doThrow(MarketingProductException.conflict("ALREADY_ENTITLED", "你已经可以玩这条路线，不用再买"))
+                .when(guard).requireNotAlreadyEntitled(eq(MEMBER), any(), any(),
+                        eq(MarketingProductOrder.FULFILLMENT_SELF), any());
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "entitlementGuard", guard);
+
+        MarketingProductException rejected = assertThrows(MarketingProductException.class,
+                () -> service.purchase(MEMBER, signed(request(), 120)));
+
+        assertEquals("ALREADY_ENTITLED", rejected.getReasonCode());
+        verify(orders, never()).insert(any());
+        verify(members, never()).deductPoints(anyLong(), anyInt());
     }
 
     @Test
@@ -523,6 +544,15 @@ class MarketingProductPurchaseServiceTest {
                 () -> cashService(pay).prepareCashPayment(MEMBER, order.getOrderNo(), null, "ios"));
         assertEquals("IOS_VIRTUAL_PAY", rejected.getReasonCode());
         verify(pay, never()).createGenericOrder(anyString(), any(), anyString(), anyString());
+
+        // 单人自玩票放行 iOS 普通微信支付时,多人票同样放行。
+        xpay.setIosJsapiAllowed(true);
+        when(pay.createGenericOrder(anyString(), any(), anyString(), anyString())).thenReturn(Map.of("k", "v"));
+        UmsMember buyer = member(500L);
+        buyer.setWxOpenId("openid-7");
+        when(members.selectUmsMemberById(MEMBER)).thenReturn(buyer);
+        assertEquals(Map.of("k", "v"),
+                cashService(pay).prepareCashPayment(MEMBER, order.getOrderNo(), null, "ios").get("payParams"));
     }
 
     @Test
@@ -545,7 +575,7 @@ class MarketingProductPurchaseServiceTest {
         cashRules.setProductRoleService(productRoles);
         MarketingProductPurchaseServiceImpl cash = new MarketingProductPurchaseServiceImpl(
                 products, orders, gifts, members, points, cashRules, PointsValuePolicy.codeDefaults(), signer,
-                new MarketingCashChannel(true), giftService, fulfillment, extraSeatService, verifiedFacts, pay);
+                new MarketingCashChannel(true), giftService, fulfillment, extraSeatService, verifiedFacts, pay, xpay);
 
         MarketingProductException rejected = assertThrows(MarketingProductException.class,
                 () -> cash.prepareCashPayment(MEMBER, order.getOrderNo(), null));
@@ -814,7 +844,7 @@ class MarketingProductPurchaseServiceTest {
         cashRules.setProductRoleService(productRoles);
         return new MarketingProductPurchaseServiceImpl(products, orders, gifts, members, points,
                 cashRules, PointsValuePolicy.codeDefaults(), signer, new MarketingCashChannel(true), giftService,
-                fulfillment, extraSeatService, verifiedFacts, pay);
+                fulfillment, extraSeatService, verifiedFacts, pay, xpay);
     }
 
     private MarketingProduct product() {

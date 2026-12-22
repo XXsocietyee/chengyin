@@ -120,7 +120,7 @@ public class RegistrationQueryApplication {
                             com.chengyinhub.business.util.RefundPolicy.evaluateTopicFulfillmentWindow(
                                     registration.getPaymentStatus(), registration.getVerificationStatus(),
                                     topic, ticket, registration.getRefundPolicyCode(),
-                                    registration.getRefundDeadline(), new java.util.Date()));
+                                    registration.getRefundDeadline(), cancellationReadService.routeStarted(registration), new java.util.Date()));
                 }
 
                 CmsRegistrationScan cmsRegistrationScan = new CmsRegistrationScan();
@@ -729,7 +729,8 @@ public class RegistrationQueryApplication {
                 attachRefundVerdict(registration,
                         com.chengyinhub.business.util.RefundPolicy.evaluateTopicFulfillmentWindow(
                                 registration.getPaymentStatus(), registration.getVerificationStatus(), topic, ticket,
-                                registration.getRefundPolicyCode(), registration.getRefundDeadline(), new Date()));
+                                registration.getRefundPolicyCode(), registration.getRefundDeadline(),
+                                cancellationReadService.routeStarted(registration), new Date()));
             }
             return;
         }

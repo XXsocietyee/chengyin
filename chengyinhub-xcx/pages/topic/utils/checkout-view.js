@@ -150,10 +150,8 @@ function checkoutView(o) {
   const promoApplied = !!(quote && quote.promoCodeApplied === true);
   const bill = [];
   if (pay !== null) {
-    const listAmount = member && isNum(quote.memberDiscountYuan) ? Number(quote.memberDiscountYuan) : (discount ? pay + discount : pay);
-    bill.push({ key: 'pass', k: '标准单人票', v: price(listAmount) });
+    bill.push({ key: 'pass', k: '标准单人票', v: price(pay + discount) });
     if (discount) bill.push({ key: promoApplied ? 'promo' : 'club', k: promoApplied ? '优惠码' : '俱乐部会员', v: '-' + price(discount), minus: true });
-    if (member) bill.push({ key: 'member', k: '通行证', v: '你已可直接游玩', minus: true });
   }
 
   const trust = [];
@@ -165,10 +163,12 @@ function checkoutView(o) {
   const refused = opt.quoteState === 'refused';
   // E-B9:报价请求失败不退回标价(会员减免/通行证覆盖时应付可能是 ¥0),支付置灰,改给「重新获取价格」。
   const failed = opt.quoteState === 'failed';
-  // OR-046:已购买本主题(主题详情 isSignUp=1,或报价 purchased=true)→ 主按钮「继续游玩」,不再卖第二张
+  // OR-046:已购买本主题(主题详情 isSignUp=1,或报价 purchased=true)→ 主按钮「开始」,不再卖第二张
   const purchased = Number(info.isSignUp) === 1 || !!(quote && quote.purchased === true);
   const until = quoteUntilText(quote) || win.untilText || '';
-  const lines = noticeLines(quote, pay);
+  // C2:已经能玩(已购本主题 / 通行证覆盖)只给「开始」,不摆费用明细与购买须知
+  const entitled = purchased || member;
+  const lines = entitled ? [] : noticeLines(quote, pay);
   return {
     pills: headPills(info),
     single: {
@@ -180,18 +180,18 @@ function checkoutView(o) {
     purchased,
     notice: lines.length ? { label: '购买须知与退款规则', lines } : null,
     member,
-    passes: member ? [] : coveringPasses(opt.products, info.id),
-    bill,
+    passes: entitled ? [] : coveringPasses(opt.products, info.id),
+    bill: entitled ? [] : bill,
     totalText: pay === null ? '—' : price(pay),
     peopleText: '1 人',
-    trust,
+    trust: entitled ? [] : trust,
     loading: opt.quoteState === 'loading',
     refused,
     failed,
     refusal: refused ? playerText(opt.refusal) : '',
     free,
     productId: 0,
-    payLabel: purchased ? '开始游戏' : (refused ? '暂不可购买' : (failed ? '重新获取价格' : (free ? '免费领取' : (pay === null ? '支付' : '支付 ' + price(pay)))))
+    payLabel: purchased ? '开始游戏' : (member ? '开始' : (refused ? '暂不可购买' : (failed ? '重新获取价格' : (free ? '免费领取' : (pay === null ? '支付' : '支付 ' + price(pay))))))
   };
 }
 
