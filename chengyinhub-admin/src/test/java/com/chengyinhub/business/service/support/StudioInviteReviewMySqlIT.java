@@ -329,8 +329,21 @@ class StudioInviteReviewMySqlIT {
         assertNull(sql.queryForObject("SELECT listed_at FROM studio_submission WHERE submission_id=?", java.sql.Timestamp.class, id));
         assertEquals("申诉已有结论，无法撤回", refused(() -> inTx(() -> appeals.withdraw(AUTHOR,
                 new StudioReviewAppealService.Withdraw(version, UUID.randomUUID())))).getMessage());
-        // A stale retry of the original return cannot return the reopened version again.
-        assertEquals(409, refused(() -> inTx(() -> judge.decide(RETURNER, new Decision(id, digest, returned, "REJECTED", "请修改")))).getCode());
+        // Neither a stale retry nor a fresh decision by the returning reviewer can return the reopened version again.
+        for (String request : List.of(returned, UUID.randomUUID().toString())) {
+            for (String status : List.of("REJECTED", "APPROVED")) {
+                var refusedAgain = refused(() -> inTx(() -> judge.decide(RETURNER, new Decision(id, digest, request, status,
+                        "REJECTED".equals(status) ? "请修改" : null))));
+                assertEquals(StudioSubmissionReviewService.REOPENED_BY_ME, refusedAgain.getCode());
+                assertEquals("该版本申诉已通过，请由另一位审核员处理", refusedAgain.getMessage());
+            }
+        }
+        var mine = judge.queue(RETURNER, null).items().stream().filter(i -> i.submissionId().equals(id)).findFirst().orElseThrow();
+        assertTrue(mine.reopened() && mine.returnedByMe());
+        var theirs = judge.queue(OTHER_REVIEWER, null).items().stream().filter(i -> i.submissionId().equals(id)).findFirst().orElseThrow();
+        assertTrue(theirs.reopened() && !theirs.returnedByMe());
+        assertTrue(judge.detail(RETURNER, id).returnedByMe());
+        assertFalse(judge.detail(OTHER_REVIEWER, id).returnedByMe());
         assertEquals("PENDING", sql.queryForObject("SELECT status FROM studio_submission WHERE submission_id=?", String.class, id));
         var review = appeals.review(AUTHOR, version);
         assertTrue(review.notes().isEmpty());
@@ -344,6 +357,52 @@ class StudioInviteReviewMySqlIT {
         // A new version does not inherit the old version's appeal.
         UUID next = submission(2);
         assertNull(appeals.review(AUTHOR, next).appeal());
+    }
+
+    /** Reopen a returned version through an accepted appeal and return its id. */
+    private static String reopened() {
+        UUID version = submission(1);
+        String id = version.toString(), digest = CanonicalDigest.sha256Hex(document);
+        inTx(() -> judge.decide(RETURNER, new Decision(id, digest, UUID.randomUUID().toString(), "REJECTED", "请修改")));
+        var appeal = inTx(() -> appeals.submit(AUTHOR, new StudioReviewAppealService.Submit(version, UUID.randomUUID(), "请复核")));
+        inTx(() -> appeals.decide(OTHER_REVIEWER, new StudioReviewAppealService.Decision(
+                appeal.appealId().toString(), UUID.randomUUID().toString(), "ACCEPTED", "退回理由不成立")));
+        return id;
+    }
+
+    @Test void twoReviewersAtOnceOnAReopenedVersionOnlyTheOtherOneDecides() throws Exception {
+        String digest = CanonicalDigest.sha256Hex(document);
+        int otherWon = 0;
+        for (int round = 0; round < 10; round++) {
+            String id = reopened();
+            String status = round % 2 == 0 ? "REJECTED" : "APPROVED";
+            String feedback = "REJECTED".equals(status) ? "仍需修改" : null;
+            var results = race(
+                    () -> inTx(() -> judge.decide(RETURNER, new Decision(id, digest, UUID.randomUUID().toString(), "REJECTED", "再退"))),
+                    () -> inTx(() -> judge.decide(OTHER_REVIEWER, new Decision(id, digest, UUID.randomUUID().toString(), status, feedback))));
+            var returner = (ServiceException) results.get(0);
+            // Either the rule refuses the returner (423), or the other reviewer already decided (409). Never a success.
+            assertTrue(returner.getCode() == StudioSubmissionReviewService.REOPENED_BY_ME || returner.getCode() == 409, returner.getMessage());
+            assertInstanceOf(StudioSubmissionReviewMapper.Receipt.class, results.get(1), results.toString());
+            otherWon++;
+            assertEquals(OTHER_REVIEWER, sql.queryForObject("SELECT reviewer_id FROM studio_submission WHERE submission_id=?", Long.class, id));
+            assertEquals(status, sql.queryForObject("SELECT status FROM studio_submission WHERE submission_id=?", String.class, id));
+        }
+        assertEquals(10, otherWon);
+    }
+
+    @Test void otherVersionsBehaveAsToday() {
+        String digest = CanonicalDigest.sha256Hex(document);
+        // A version that was never appealed: the same reviewer may decide it as before.
+        UUID fresh = submission(1);
+        assertFalse(judge.queue(RETURNER, null).items().stream()
+                .filter(i -> i.submissionId().equals(fresh.toString())).findFirst().orElseThrow().reopened());
+        assertEquals("REJECTED", inTx(() -> judge.decide(RETURNER, new Decision(fresh.toString(), digest,
+                UUID.randomUUID().toString(), "REJECTED", "请修改"))).status());
+        // After another reviewer decided the reopened version, the rule no longer applies to it.
+        String id = reopened();
+        inTx(() -> judge.decide(OTHER_REVIEWER, new Decision(id, digest, UUID.randomUUID().toString(), "REJECTED", "仍需修改")));
+        assertNull(session.getMapper(StudioSubmissionReviewMapper.class).reopenedBy(id));
     }
 
     @Test void withdrawnAppealCountsAsTheOneAppealAndDeclinedKeepsTheReturn() {

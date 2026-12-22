@@ -27,7 +27,14 @@ public class StudioSubmissionReviewService {
         this.origins = origins;
     }
 
-    public record QueuePage(List<Entry> items, String nextBeforeId) {}
+    /**
+     * {@code reopened}: an accepted appeal put the version back into review. {@code returnedByMe}: the caller
+     * returned it before and therefore cannot decide it now. No reviewer identity is exposed.
+     */
+    public record QueueItem(long id, String submissionId, int version, java.time.LocalDateTime submittedAt,
+                            boolean reopened, boolean returnedByMe) {}
+    public record QueuePage(List<QueueItem> items, String nextBeforeId) {}
+    public static final int REOPENED_BY_ME = 423;
     /** {@code notes} is optional. Old clients send the five original fields only. */
     public record Decision(String submissionId, String digest, String requestId, String status, String feedback,
                            List<NoteInput> notes) {
@@ -47,20 +54,31 @@ public class StudioSubmissionReviewService {
         requireReviewer(reviewer);
         if (beforeId != null && beforeId <= 0) throw new ServiceException("分页参数无效", 400);
         var rows = mapper.queue(beforeId, PAGE_SIZE + 1);
-        if (rows.size() <= PAGE_SIZE) return new QueuePage(List.copyOf(rows), null);
-        return new QueuePage(List.copyOf(rows.subList(0, PAGE_SIZE)), Long.toString(rows.get(PAGE_SIZE - 1).id()));
+        var page = rows.subList(0, Math.min(PAGE_SIZE, rows.size()));
+        var returned = new java.util.HashMap<String, Long>();
+        if (!page.isEmpty()) {
+            var found = mapper.reopenedIn(page.stream().map(Entry::submissionId).toList());
+            if (found != null) for (var r : found) returned.put(r.submissionId(), r.reviewerId());
+        }
+        var items = page.stream().map(e -> new QueueItem(e.id(), e.submissionId(), e.version(), e.submittedAt(),
+                returned.containsKey(e.submissionId()), reviewer.equals(returned.get(e.submissionId())))).toList();
+        return new QueuePage(items, rows.size() > PAGE_SIZE ? Long.toString(rows.get(PAGE_SIZE - 1).id()) : null);
     }
 
     public record ReviewDetail(String submissionId, int version, java.time.LocalDateTime submittedAt,
-                               String digest, String document, StudioAdaptationService.Credit source) {}
+                               String digest, String document, StudioAdaptationService.Credit source,
+                               boolean reopened, boolean returnedByMe) {}
 
     public ReviewDetail detail(Long reviewer, String submissionId) {
         requireReviewer(reviewer);
         Detail row = mapper.pending(uuid(submissionId), false);
         if (row == null) throw new ServiceException("待审作品不存在", 404);
         verifyDocument(row);
+        var returned = mapper.reopenedIn(List.of(row.submissionId()));
+        Long by = returned == null || returned.isEmpty() ? null : returned.getFirst().reviewerId();
         return new ReviewDetail(row.submissionId(), row.version(), row.submittedAt(), row.digest(), row.document(),
-                origins.requireSubmission(row.owner(), UUID.fromString(row.submissionId())));
+                origins.requireSubmission(row.owner(), UUID.fromString(row.submissionId())),
+                by != null, reviewer.equals(by));
     }
 
     /** 只结束此版本的送审记录。撤回和其他审核员的结论都不能被覆盖。 */
@@ -94,8 +112,12 @@ public class StudioSubmissionReviewService {
                 return prior;
             throw conflict();
         }
-        if (pending == null || !expected.digest().equals(pending.digest())
-                || mapper.reopened(reviewer, request)) throw conflict();
+        if (pending == null || !expected.digest().equals(pending.digest())) throw conflict();
+        // Same transaction and row lock as the decision below. After an accepted appeal the reviewer who
+        // returned the version cannot return it again; the author has no second appeal.
+        if (Long.valueOf(reviewer).equals(mapper.reopenedBy(submission)))
+            throw new ServiceException("该版本申诉已通过，请由另一位审核员处理", REOPENED_BY_ME);
+        if (mapper.reopened(reviewer, request)) throw conflict();
         verifyDocument(pending);
         List<StudioSubmissionReviewMapper.Note> anchored = anchor(pending.document(), notes);
         if ("APPROVED".equals(expected.status()))

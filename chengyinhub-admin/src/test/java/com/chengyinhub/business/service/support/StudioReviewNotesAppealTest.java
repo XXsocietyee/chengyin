@@ -123,6 +123,44 @@ class StudioReviewNotesAppealTest {
         verify(mapper, never()).decide(anyLong(), anyString(), anyString(), anyString(), anyString(), any());
     }
 
+    @Test void theReturningReviewerCannotDecideAVersionReopenedByAnAcceptedAppeal() {
+        var mapper = mock(StudioSubmissionReviewMapper.class);
+        var service = new StudioSubmissionReviewService(mapper, mock(StudioAdaptationOrigin.class));
+        String submission = UUID.randomUUID().toString();
+        String digest = CanonicalDigest.sha256Hex(DOCUMENT);
+        when(mapper.pending(submission, true)).thenReturn(new StudioSubmissionReviewMapper.Detail(
+                submission, 1, null, digest, DOCUMENT, OWNER));
+        when(mapper.reopenedBy(submission)).thenReturn(RETURNER);
+        when(mapper.decide(anyLong(), anyString(), anyString(), anyString(), anyString(), any())).thenReturn(1);
+        for (String status : new String[] {"REJECTED", "APPROVED"}) {
+            var e = assertThrows(ServiceException.class, () -> service.decide(RETURNER,
+                    new Decision(submission, digest, UUID.randomUUID().toString(), status, "REJECTED".equals(status) ? "再退" : null)));
+            assertEquals(StudioSubmissionReviewService.REOPENED_BY_ME, e.getCode());
+            assertEquals("该版本申诉已通过，请由另一位审核员处理", e.getMessage());
+        }
+        verify(mapper, never()).decide(eq(RETURNER), anyString(), anyString(), anyString(), anyString(), any());
+        // The row lock is taken before the rule is read, inside the same call.
+        var order = inOrder(mapper);
+        order.verify(mapper).pending(submission, true);
+        order.verify(mapper).reopenedBy(submission);
+        assertEquals("APPROVED", service.decide(OTHER, new Decision(submission, digest, UUID.randomUUID().toString(),
+                "APPROVED", null)).status());
+    }
+
+    @Test void theQueueSaysWhichReopenedVersionIsNotTheCallers() {
+        var mapper = mock(StudioSubmissionReviewMapper.class);
+        var service = new StudioSubmissionReviewService(mapper, mock(StudioAdaptationOrigin.class));
+        String a = UUID.randomUUID().toString(), b = UUID.randomUUID().toString();
+        when(mapper.queue(null, 21)).thenReturn(List.of(new StudioSubmissionReviewMapper.Entry(2, a, 1, null),
+                new StudioSubmissionReviewMapper.Entry(1, b, 1, null)));
+        when(mapper.reopenedIn(List.of(a, b))).thenReturn(List.of(new StudioSubmissionReviewMapper.Returned(a, RETURNER)));
+        var mine = service.queue(RETURNER, null).items();
+        assertTrue(mine.get(0).reopened() && mine.get(0).returnedByMe());
+        assertFalse(mine.get(1).reopened() || mine.get(1).returnedByMe());
+        var theirs = service.queue(OTHER, null).items();
+        assertTrue(theirs.get(0).reopened() && !theirs.get(0).returnedByMe());
+    }
+
     // ---------- appeal ----------
 
     private final StudioReviewAppealMapper appeals = mock(StudioReviewAppealMapper.class);

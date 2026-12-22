@@ -27,6 +27,14 @@ public interface StudioSubmissionReviewMapper {
 
     List<Note> notes(@Param("submission") String submission, @Param("request") String request);
 
+    /** A PENDING row carries a reviewer only after an accepted appeal reopened it: that reviewer returned it. */
+    record Returned(String submissionId, long reviewerId) {}
+
+    List<Returned> reopenedIn(@Param("ids") List<String> ids);
+
+    /** Read under the decision's row lock. Null for a version that was never decided. */
+    Long reopenedBy(@Param("submission") String submission);
+
     /** True when an accepted appeal reopened the version this reviewer request returned. */
     boolean reopened(@Param("reviewer") long reviewer, @Param("request") String request);
 }

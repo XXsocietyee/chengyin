@@ -39,6 +39,16 @@
         from studio_review_note where submission_id = #{submission} and review_request_id = #{request}
         order by id
     </select>
+    <select id="reopenedIn" useCache="false" resultType="com.chengyinhub.business.mapper.StudioSubmissionReviewMapper$Returned">
+        select submission_id as submissionId, reviewer_id as reviewerId from studio_submission
+        where <include refid="pendingScope"/> and reviewer_id is not null and submission_id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+    <select id="reopenedBy" useCache="false" flushCache="true" resultType="long">
+        select reviewer_id from studio_submission
+        where submission_id = #{submission} and <include refid="pendingScope"/> and reviewer_id is not null
+        for update
+    </select>
     <!-- An accepted appeal keeps the returning reviewer and request on the PENDING row. A stale retry of that
          request must not return the version a second time. -->
     <select id="reopened" useCache="false" resultType="boolean">
