@@ -63,6 +63,7 @@ class AccountFootprintErasureTest extends AccountFootprintErasureScenarios {
             "roam_poi_reward_log(" + ID + "member_id bigint,poi_id bigint,coupon_id bigint,trigger_lat decimal(10,6),trigger_lng decimal(10,6),"
                     + "photo_url varchar(50),submitted_answer varchar(50))",
             "content_draft(" + ID + "owner_member_id bigint,business_type varchar(20),status varchar(20),version int)",
+            "play_run_feedback(" + ID + "member_id bigint,category varchar(20),status int)",
             "photo_check_intent(" + ID + "member_id bigint,state varchar(20))"};
 
     @BeforeEach

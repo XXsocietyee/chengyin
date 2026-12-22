@@ -76,6 +76,7 @@ abstract class AccountFootprintErasureScenarios {
         SCRUBBED.put("player_growth", List.of("last_checkin_date"));
         SCRUBBED.put("merchant_lead", List.of("phone", "address", "longitude", "latitude"));
 
+        VALUES.put("play_run_feedback", Map.of("category", "OTHER", "status", 0));
         VALUES.put("photo_check_intent", Map.of("state", "PREPARED"));
         VALUES.put("content_draft", Map.of("business_type", "ACTIVITY", "status", "DRAFT", "version", 1));
         VALUES.put("orient_task_attempt", Map.of("status", 0));

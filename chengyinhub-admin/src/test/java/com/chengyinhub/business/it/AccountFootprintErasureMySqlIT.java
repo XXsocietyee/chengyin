@@ -62,6 +62,7 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
     private static final String[] COLUMNS = {
             "player_node_progress ADD COLUMN play_instance_id VARCHAR(64) NOT NULL DEFAULT 'default',"
                     + " ADD COLUMN visit_method TINYINT NULL, ADD COLUMN visit_time DATETIME NULL",
+            "platform_pass_order ADD COLUMN review_status TINYINT NOT NULL DEFAULT 0",
             "roam_poi_reward_log ADD COLUMN photo_url VARCHAR(512) NULL, ADD COLUMN submitted_answer VARCHAR(255) NULL",
             "cms_registration_seat_invitation ADD COLUMN recipient_name VARCHAR(32) NULL,"
                     + " ADD COLUMN recipient_phone_hash CHAR(64) NULL, ADD COLUMN recipient_phone_masked VARCHAR(16) NULL"};
