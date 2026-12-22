@@ -10009,20 +10009,19 @@ Page({
     if (!finishRouteRecommendation.isEnabled(app.globalData && app.globalData.features)
         || this.data.isPreview || this.data.isMock) return Promise.resolve(null);
     const source = finishRouteRecommendation.impressionSource({ activityId, topicId, runId: runSessionId });
-    const show = (key, picked) => {
-      const card = picked && Object.assign(picked, { source });
-      this.setData({ [key]: card }, () => {
-        if (!card || !isCurrent()) return;
-        analytics.track('finish_route_recommendation_shown', {
-          bizType: card.kind, bizId: card.id,
-          properties: finishRouteRecommendation.trackProperties(card, mode)
-        });
+    const shown = (card) => {
+      if (!card || !isCurrent()) return;
+      analytics.track('finish_route_recommendation_shown', {
+        bizType: card.kind, bizId: card.id,
+        properties: finishRouteRecommendation.trackProperties(card, mode)
       });
-      return card;
     };
     // 通行证在售且本人没有时另给一行;读不到就不出
     req('/api/platform-pass', 'GET', {}, undefined, true).then((response) => {
-      if (isCurrent()) show('finishPassOffer', finishRouteRecommendation.passOffer(response && response.code == 200 ? response.data : null));
+      if (!isCurrent()) return;
+      const offer = finishRouteRecommendation.passOffer(response && response.code == 200 ? response.data : null);
+      const card = offer && Object.assign(offer, { source });
+      this.setData({ finishPassOffer: card }, () => shown(card));
     }, () => {});
     return req('/api/topic/list', 'POST', {
       is_my: 0,
@@ -10032,7 +10031,10 @@ Page({
     }).then((response) => this._completedTopicIds().then((completed) => [response, completed])).then(([response, completed]) => {
       if (!isCurrent()) return null;
       const rows = response && response.code == 200 && response.data && response.data.rows;
-      return show('finishRouteRecommendation', finishRouteRecommendation.pickCandidate(Array.isArray(rows) ? rows : [], topicId, completed));
+      const picked = finishRouteRecommendation.pickCandidate(Array.isArray(rows) ? rows : [], topicId, completed);
+      const card = picked && Object.assign(picked, { source });
+      this.setData({ finishRouteRecommendation: card }, () => shown(card));
+      return card;
     });
   },
 
