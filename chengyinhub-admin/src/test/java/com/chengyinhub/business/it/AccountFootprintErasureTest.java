@@ -1,5 +1,6 @@
 package com.chengyinhub.business.it;
 
+import com.chengyinhub.business.service.impl.AccountMediaErasureService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -64,7 +65,16 @@ class AccountFootprintErasureTest extends AccountFootprintErasureScenarios {
                     + "photo_url varchar(50),submitted_answer varchar(50))",
             "content_draft(" + ID + "owner_member_id bigint,business_type varchar(20),status varchar(20),version int)",
             "play_run_feedback(" + ID + "member_id bigint,category varchar(20),status int)",
-            "photo_check_intent(" + ID + "member_id bigint,state varchar(20))"};
+            "photo_check_intent(" + ID + "member_id bigint,state varchar(20))",
+            "app_media_asset(" + ID + "member_id bigint not null,object_key varchar(255) not null unique,media_type varchar(16) not null,"
+                    + "review_state varchar(16) default 'HOLD' not null,review_reason varchar(255),version int default 0 not null,audit_task_id bigint,"
+                    + "owner_type varchar(16) default 'APP' not null,storage_type varchar(16) default 'OSS' not null,public_url varchar(1024),"
+                    + "source_type varchar(32),license_note varchar(2000),attribution varchar(255),ai_model varchar(100),source_created_at datetime,"
+                    + "safety_rejected tinyint default 0 not null,create_time datetime not null,update_time datetime not null)",
+            "account_media_erasure(" + ID + "member_id bigint not null,object_key varchar(255) not null,source varchar(128) not null,"
+                    + "state varchar(16) not null,keep_reason varchar(32),asset_prior_state varchar(16),claim_token varchar(32),"
+                    + "attempt_count int default 0 not null,next_attempt_at datetime,last_error_code varchar(64),completed_at datetime,"
+                    + "create_time datetime not null,update_time datetime not null,unique(object_key,member_id))"};
 
     @BeforeEach
     void open() throws Exception {
@@ -79,6 +89,12 @@ class AccountFootprintErasureTest extends AccountFootprintErasureScenarios {
         }
         for (String table : DELETED.keySet()) {
             ddl.execute("create table if not exists " + table + "(" + ID + "member_id bigint)");
+        }
+        for (AccountMediaErasureService.Source source : AccountMediaErasureService.SOURCES) {
+            ddl.execute("create table if not exists " + source.table() + "(" + ID + "member_id bigint)");
+            for (String column : source.columns()) {
+                ddl.execute("alter table " + source.table() + " add column if not exists " + column + " varchar(2000)");
+            }
         }
         wire(h2);
     }

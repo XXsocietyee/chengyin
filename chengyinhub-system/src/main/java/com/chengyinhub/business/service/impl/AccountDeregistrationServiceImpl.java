@@ -75,6 +75,8 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
     private IImService imService;
     @Autowired
     private AccountFootprintEraser footprintEraser;
+    @Autowired
+    private AccountMediaErasureService mediaErasure;
 
     @Override
     public DeregistrationStatusVO precheck(Long memberId) {
@@ -302,12 +304,14 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         Long memberId = deregistration.getMemberId();
         UmsMember member = memberMapper.selectUmsMemberById(memberId);
         if (member == null) {
+            mediaErasure.collect(memberId);
             deregistrationMapper.deleteMemberAddresses(memberId);
             footprintEraser.erase(memberId);
             return completeDeregistration(deregistration.getId(), now); // 账号已不存在,直接结案
         }
         // 已注销过(幂等):直接结案
         if (Integer.valueOf(2).equals(member.getDelFlag())) {
+            mediaErasure.collect(memberId);
             deregistrationMapper.deleteMemberAddresses(memberId);
             footprintEraser.erase(memberId);
             return completeDeregistration(deregistration.getId(), now);
@@ -325,6 +329,7 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         }
         String mutationId = appSessionRegistryService.beginMemberMutation(memberId);
         try {
+            mediaErasure.collect(memberId);   // 照片文件地址先排队;下面开始清行,清完就再也找不到文件了
             deregistrationMapper.anonymizeMember(memberId);
             deregistrationMapper.anonymizeRegistrations(memberId);
             deregistrationMapper.anonymizeOrders(memberId);

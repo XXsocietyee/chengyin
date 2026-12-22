@@ -104,6 +104,7 @@ class AccountDeregistrationFailureNoticeTest {
         ReflectionTestUtils.setField(service, "communityPostMapper", mock(CommunityPostMapper.class));
         ReflectionTestUtils.setField(service, "roamHangoutService", mock(IRoamHangoutService.class));
         ReflectionTestUtils.setField(service, "footprintEraser", mock(com.chengyinhub.business.service.impl.AccountFootprintEraser.class));
+        ReflectionTestUtils.setField(service, "mediaErasure", mock(com.chengyinhub.business.service.impl.AccountMediaErasureService.class));
         // 修复前服务没有站内信通道;只在字段存在时注入,让修复前的运行落在断言上而不是装配上
         if (ReflectionUtils.findField(AccountDeregistrationServiceImpl.class, "imService") != null) {
             ReflectionTestUtils.setField(service, "imService", im);

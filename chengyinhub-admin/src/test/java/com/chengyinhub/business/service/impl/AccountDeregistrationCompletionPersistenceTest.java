@@ -142,6 +142,7 @@ class AccountDeregistrationCompletionPersistenceTest {
             ReflectionTestUtils.setField(service, "communityPostMapper", mock(CommunityPostMapper.class));
             ReflectionTestUtils.setField(service, "roamHangoutService", mock(IRoamHangoutService.class));
             ReflectionTestUtils.setField(service, "footprintEraser", mock(com.chengyinhub.business.service.impl.AccountFootprintEraser.class));
+            ReflectionTestUtils.setField(service, "mediaErasure", mock(com.chengyinhub.business.service.impl.AccountMediaErasureService.class));
             ReflectionTestUtils.setField(service, "transactionManager", new DataSourceTransactionManager(source));
             ReflectionTestUtils.setField(service, "alarmService", alarm);
         }

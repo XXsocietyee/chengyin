@@ -9,6 +9,7 @@ import com.chengyinhub.business.service.ai.PhotoCheckIntentService;
 import com.chengyinhub.business.service.ai.PhotoCheckVisionService;
 import com.chengyinhub.business.service.impl.AccountDeregistrationServiceImpl;
 import com.chengyinhub.business.service.impl.AccountFootprintEraser;
+import com.chengyinhub.business.service.impl.AccountMediaErasureService;
 import com.chengyinhub.business.service.impl.AlarmService;
 import com.chengyinhub.business.service.impl.CmsSupportTicketServiceImpl;
 import com.chengyinhub.business.service.support.AppMediaReferenceGuard;
@@ -94,6 +95,9 @@ abstract class AccountFootprintErasureScenarios {
     AccountDeregistrationServiceImpl service;
     AccountFootprintEraser eraser;
     AlarmService alarms;
+    AccountMediaErasureService media;
+    FakeAccountMediaStorage storage;
+    ISysConfigService config;
 
     /** 子类建好空库后调用。 */
     void wire(DataSource dataSource) throws Exception {
@@ -131,12 +135,28 @@ abstract class AccountFootprintErasureScenarios {
         ReflectionTestUtils.setField(service, "appSessionRegistryService", sessions);
         alarms = mock(AlarmService.class);
         ReflectionTestUtils.setField(service, "alarmService", alarms);
+        storage = new FakeAccountMediaStorage();
+        config = mock(ISysConfigService.class);
+        media = mediaErasure();
+        ReflectionTestUtils.setField(service, "mediaErasure", media);
+    }
+
+    /** 真实现 + 真 mapper;只有对象存储、开关和告警是替身。每次新建一个,可当成另一台服务器上的进程。 */
+    AccountMediaErasureService mediaErasure() {
+        AccountMediaErasureService created = new AccountMediaErasureService();
+        ReflectionTestUtils.setField(created, "mapper", sql.getMapper(AccountMediaErasureMapper.class));
+        ReflectionTestUtils.setField(created, "assets", sql.getMapper(AppMediaAssetMapper.class));
+        ReflectionTestUtils.setField(created, "storage", storage);
+        ReflectionTestUtils.setField(created, "configService", config);
+        ReflectionTestUtils.setField(created, "alarmService", alarms);
+        ReflectionTestUtils.setField(created, "transactionManager", new DataSourceTransactionManager(source));
+        return created;
     }
 
     /** 清理器依赖的全部 mapper + 注销/登录用到的几份;CmsTopicMapper 提供被跨文件 include 的 SQL 片段。 */
     private static SqlSessionTemplate mappers(DataSource dataSource) throws Exception {
         Set<String> names = new TreeSet<>(List.of("AccountDeregistrationMapper", "UmsMemberMapper", "PhotoCheckIntentMapper",
-                "CmsSupportTicketMapper", "CmsTopicMapper"));
+                "CmsSupportTicketMapper", "CmsTopicMapper", "AccountMediaErasureMapper", "AppMediaAssetMapper"));
         for (Field field : AccountFootprintEraser.class.getDeclaredFields()) {
             if (field.getType().getSimpleName().endsWith("Mapper")) names.add(field.getType().getSimpleName());
         }

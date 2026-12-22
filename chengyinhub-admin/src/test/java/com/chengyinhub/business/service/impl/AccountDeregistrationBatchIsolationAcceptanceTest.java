@@ -109,6 +109,7 @@ class AccountDeregistrationBatchIsolationAcceptanceTest {
         ReflectionTestUtils.setField(s, "communityPostMapper", mock(CommunityPostMapper.class));
         ReflectionTestUtils.setField(s, "roamHangoutService", mock(IRoamHangoutService.class));
         ReflectionTestUtils.setField(s, "footprintEraser", mock(com.chengyinhub.business.service.impl.AccountFootprintEraser.class));
+        ReflectionTestUtils.setField(s, "mediaErasure", mock(com.chengyinhub.business.service.impl.AccountMediaErasureService.class));
         return s;
     }
 }

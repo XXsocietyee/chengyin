@@ -14,6 +14,9 @@ SET @owner_approved = 0;
 -- 执行:用 mysql 客户端在一个会话里整份执行(依赖会话变量与 PREPARE)。每步单独提交,请在低峰执行:
 --   play_attempt_log、cms_registration_scan 等表没有会员索引,会全表扫描并短暂持锁。
 -- 顺序:先发布带 AccountFootprintEraser 的版本,再执行本脚本,避免两者之间完成注销的账号漏掉。
+-- ★ 照片文件:必须先执行 migration_20261222_account_media_erasure.sql。脚本会先把这些账号的文件地址写进删除队列再清行;
+--   如果在建表之前清行,这些地址就永久丢失,对象存储里的文件再也找不到、删不掉。所以没有队列表时本脚本拒绝清理(只读)。
+--   本脚本只排队,不删文件;文件由 accountMediaErasureTask 在开关打开后删除。
 
 SET @done_members = '(SELECT member_id FROM (SELECT DISTINCT d.member_id FROM account_deregistration d LEFT JOIN ums_member m ON m.id = d.member_id WHERE d.status = ''COMPLETED'' AND (m.id IS NULL OR m.del_flag = 2)) AS done_members)';
 
@@ -402,6 +405,292 @@ SET @step = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schem
     AND table_name IN ('player_growth')) = 1,
   REPLACE('SELECT ''player_growth (保留行,清字段)'' AS item, COUNT(*) AS leftover_rows FROM player_growth WHERE member_id IN @D AND (last_checkin_date IS NOT NULL)', '@D', @done_members),
   'SELECT ''player_growth (当前库无所需表)'' AS item, 0 AS leftover_rows');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+SET @step = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()
+    AND table_name IN ('account_media_erasure','app_media_asset')) = 2,
+  REPLACE('SELECT ''app_media_asset (待排队的上传文件)'' AS item, COUNT(*) AS leftover_rows FROM app_media_asset a WHERE a.member_id IN @D AND a.owner_type = ''APP'' AND a.storage_type = ''OSS'' AND NOT EXISTS (SELECT 1 FROM account_media_erasure q WHERE q.object_key = a.object_key AND q.member_id = a.member_id)', '@D', @done_members),
+  'SELECT ''app_media_asset (当前库无所需表)'' AS item, 0 AS leftover_rows');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- ==================== 第二部分之前:照片文件地址先进队列(仅 @owner_approved = 1 时执行) ====================
+-- 行一清,对象存储里的文件就再也找不到了,所以必须排在所有清理之前。来源与 AccountMediaErasureService.SOURCES 相同,
+-- 认地址的规则与 FileAddresses 相同;这里只排队,能不能删由定时任务逐个证明归属和无人使用后决定。
+-- 队列表不存在时强制退回只读:继续清理会永久丢失这些地址。
+
+SELECT IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()
+    AND table_name = 'account_media_erasure') = 0,
+  'BLOCKED: 先执行 migration_20261222_account_media_erasure.sql;本次未改任何数据', 'ok') AS photo_queue_check;
+SET @owner_approved = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()
+    AND table_name = 'account_media_erasure') = 0, 0, @owner_approved);
+
+-- 一格里可能有多个地址:按出现次数逐个取出,最多 1000 个。
+SET @digits = '(SELECT 0 d UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9)';
+SET @numbers = CONCAT('(SELECT a.d + 10 * b.d + 100 * c.d + 1 AS n FROM ', @digits, ' a, ', @digits, ' b, ', @digits, ' c)');
+SET @queue_files = REPLACE('INSERT INTO account_media_erasure(member_id, object_key, source, state, attempt_count, next_attempt_at, create_time, update_time) SELECT DISTINCT found.member_id, found.object_key, ''@SOURCE'', ''PENDING'', 0, NOW(), NOW(), NOW() FROM (SELECT v.member_id, REGEXP_SUBSTR(v.val, ''(/profile/)?upload/([0-9a-f]{32}[.][a-z0-9]{1,10}|[A-Za-z0-9_./-]*[.][A-Za-z0-9]{1,10})'', 1, n.n, ''c'') AS object_key FROM (@VALUES) v JOIN @N n ON n.n <= (CHAR_LENGTH(v.val) - CHAR_LENGTH(REPLACE(v.val, ''upload/'', ''''))) / 7 UNION ALL SELECT v.member_id, a.object_key FROM (@VALUES) v JOIN @N n ON n.n <= (CHAR_LENGTH(v.val) - CHAR_LENGTH(REPLACE(v.val, ''media-asset:'', ''''))) / 12 JOIN app_media_asset a ON a.id = CAST(SUBSTRING(REGEXP_SUBSTR(v.val, ''media-asset:[1-9][0-9]{0,17}'', 1, n.n, ''c''), 13) AS UNSIGNED)) found WHERE found.object_key IS NOT NULL AND CHAR_LENGTH(found.object_key) <= 255 ON DUPLICATE KEY UPDATE id = account_media_erasure.id', '@N', @numbers);
+SET @file_values = 'SELECT @OWNER AS member_id, REPLACE(REPLACE(REPLACE(CAST(t.@COLUMN AS CHAR), CONCAT(CHAR(92 USING utf8mb4), ''/''), ''/''), ''%2F'', ''/''), ''%2f'', ''/'') AS val FROM @TABLE t @VIA WHERE @OWNER IN @D AND t.@COLUMN IS NOT NULL';
+
+-- 照片来源: ums_member.avatar
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('ums_member','avatar'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'ums_member.avatar'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'avatar'), '@TABLE', 'ums_member'), '@VIA', ''), '@OWNER', 't.id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: ums_member.hero_bg
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('ums_member','hero_bg'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'ums_member.hero_bg'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'hero_bg'), '@TABLE', 'ums_member'), '@VIA', ''), '@OWNER', 't.id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: ums_member.case_pics
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('ums_member','case_pics'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'ums_member.case_pics'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'case_pics'), '@TABLE', 'ums_member'), '@VIA', ''), '@OWNER', 't.id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: ums_member.wechat
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('ums_member','wechat'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'ums_member.wechat'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'wechat'), '@TABLE', 'ums_member'), '@VIA', ''), '@OWNER', 't.id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: ums_member_profile_version.avatar_ref
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('ums_member_profile_version','avatar_ref'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'ums_member_profile_version.avatar_ref'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'avatar_ref'), '@TABLE', 'ums_member_profile_version'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: roam_stamp.pic_url
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('roam_stamp','pic_url'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'roam_stamp.pic_url'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'pic_url'), '@TABLE', 'roam_stamp'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: roam_poi_reward_log.photo_url
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('roam_poi_reward_log','photo_url'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'roam_poi_reward_log.photo_url'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'photo_url'), '@TABLE', 'roam_poi_reward_log'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: roam_share_snapshot.snapshot_json
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('roam_share_snapshot','snapshot_json'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'roam_share_snapshot.snapshot_json'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'snapshot_json'), '@TABLE', 'roam_share_snapshot'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: track_draft.raw_oss_url
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('track_draft','raw_oss_url'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'track_draft.raw_oss_url'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'raw_oss_url'), '@TABLE', 'track_draft'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: play_attempt_log.result_json
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('play_attempt_log','result_json'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'play_attempt_log.result_json'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'result_json'), '@TABLE', 'play_attempt_log'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: play_note.content
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('play_note','content'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'play_note.content'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'content'), '@TABLE', 'play_note'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: play_run_feedback.content
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('play_run_feedback','content'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'play_run_feedback.content'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'content'), '@TABLE', 'play_run_feedback'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: player_object_card.source_url
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('player_object_card','source_url'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'player_object_card.source_url'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'source_url'), '@TABLE', 'player_object_card'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: player_object_card.cutout_url
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('player_object_card','cutout_url'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'player_object_card.cutout_url'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'cutout_url'), '@TABLE', 'player_object_card'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: player_object_card.model_url
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('player_object_card','model_url'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'player_object_card.model_url'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'model_url'), '@TABLE', 'player_object_card'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: member_collectible.content
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('member_collectible','content'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'member_collectible.content'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'content'), '@TABLE', 'member_collectible'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: content_draft.payload_json
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('content_draft','payload_json'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'content_draft.payload_json'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'payload_json'), '@TABLE', 'content_draft'), '@VIA', ''), '@OWNER', 't.owner_member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: photo_check_intent.image_reference
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('photo_check_intent','image_reference'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'photo_check_intent.image_reference'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'image_reference'), '@TABLE', 'photo_check_intent'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: photo_check_intent.context_json
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('photo_check_intent','context_json'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'photo_check_intent.context_json'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'context_json'), '@TABLE', 'photo_check_intent'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: player_node_progress.pic_url
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('player_node_progress','pic_url'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'player_node_progress.pic_url'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'pic_url'), '@TABLE', 'player_node_progress'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: topic_route_session.state_json
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('topic_route_session','state_json'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'topic_route_session.state_json'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'state_json'), '@TABLE', 'topic_route_session'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: topic_route_action.response_json
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('topic_route_action','response_json'),('topic_route_session','member_id'))) = 2,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'topic_route_action.response_json'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'response_json'), '@TABLE', 'topic_route_action'), '@VIA', 'JOIN topic_route_session via ON via.id = t.session_id'), '@OWNER', 'via.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: orient_task_attempt.pic_url
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('orient_task_attempt','pic_url'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'orient_task_attempt.pic_url'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'pic_url'), '@TABLE', 'orient_task_attempt'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: game_task_submission.evidence_json
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('game_task_submission','evidence_json'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'game_task_submission.evidence_json'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'evidence_json'), '@TABLE', 'game_task_submission'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: cms_registration_scan.question_answer
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('cms_registration_scan','question_answer'),('cms_registration','member_id'))) = 2,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'cms_registration_scan.question_answer'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'question_answer'), '@TABLE', 'cms_registration_scan'), '@VIA', 'JOIN cms_registration via ON via.id = t.registration_id'), '@OWNER', 'via.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: cms_registration_scan.feedback_text
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('cms_registration_scan','feedback_text'),('cms_registration','member_id'))) = 2,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'cms_registration_scan.feedback_text'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'feedback_text'), '@TABLE', 'cms_registration_scan'), '@VIA', 'JOIN cms_registration via ON via.id = t.registration_id'), '@OWNER', 'via.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: roam_hangout.cover_url
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('roam_hangout','cover_url'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'roam_hangout.cover_url'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'cover_url'), '@TABLE', 'roam_hangout'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: ums_creative_square.route_preview_img
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND (table_name, column_name) IN (('ums_creative_square','route_preview_img'))) = 1,
+  REPLACE(REPLACE(@queue_files, '@SOURCE', 'ums_creative_square.route_preview_img'), '@VALUES', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@file_values, '@COLUMN', 'route_preview_img'), '@TABLE', 'ums_creative_square'), '@VIA', ''), '@OWNER', 't.member_id'), '@D', @done_members)),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- 照片来源: app_media_asset.object_key(本人在 App 里上传过的全部文件;早先注销的账号主要靠它找回)
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()
+    AND table_name IN ('account_media_erasure','app_media_asset')) = 2,
+  REPLACE('INSERT INTO account_media_erasure(member_id, object_key, source, state, attempt_count, next_attempt_at, create_time, update_time) SELECT a.member_id, a.object_key, ''app_media_asset.object_key'', ''PENDING'', 0, NOW(), NOW(), NOW() FROM app_media_asset a WHERE a.member_id IN @D AND a.owner_type = ''APP'' AND a.storage_type = ''OSS'' ON DUPLICATE KEY UPDATE id = account_media_erasure.id', '@D', @done_members),
+  'DO 0');
 PREPARE footprint_step FROM @step;
 EXECUTE footprint_step;
 DEALLOCATE PREPARE footprint_step;
