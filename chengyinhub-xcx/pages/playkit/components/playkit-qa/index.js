@@ -201,8 +201,7 @@ Component({
     litBars: 0,
     audioPos: '0:00',
     audioTotal: '',
-    // 2026-12-07 原型 gameApi:判错那句 2.2s 后淡出(fbFade);判对 750ms 后收成「只留答对的一行 + 一句话」(won,原型 gk-won)
-    fbFade: false,
+    // 判对 750ms 后收成「只留答对的一行 + 一句话」(won,原型 gk-won)
     fbGone: false,
     won: false,
     hasRight: false,
@@ -252,7 +251,7 @@ Component({
     /* 判错那句留到玩家再动手(_onPick 等处收 fbGone);判对那句一直留着 */
     'feedback, attempts, passed': function (feedback, attempts, passed) {
       clearTimeout(this._fbT1); clearTimeout(this._fbT2);
-      if (this.data.fbFade || this.data.fbGone) this.setData({ fbFade: false, fbGone: false });
+      if (this.data.fbGone) this.setData({ fbGone: false });
       if (passed || !(attempts > 0) || !feedback) return;
       // 真机 1219 R6(洋楼怪谈 st2):判错那句排在卡底,一进来(重进已判错 / 冷却中)就压在屏底和右下圆钮下面;
       // 只有当场判错的那一下(台面 ring)才推过 —— 判错句一出现就让台面把卡底推进可见范围
@@ -261,7 +260,6 @@ Component({
       const stage = sig !== this._revealSig && this.selectComponent('#cy-play-stage');
       this._revealSig = sig;
       if (stage && typeof stage._revealSoon === 'function') stage._revealSoon();
-      // 判错那句不定时淡掉:留到下一次作答(真机 1219 文字题;review-1221 K-P1-1 选择题同样 —— 作者回复里常带着真正的提示)
     },
     /* 原型 gk-won:判对 750ms 后卡收起,只留答对的一行和一句话;重进时已答对就直接是收起的样子 */
     'passed, show': function (passed, show) {

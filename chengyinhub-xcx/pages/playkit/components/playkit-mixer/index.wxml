@@ -17,7 +17,6 @@
       <view class="gres__t mx__cap" wx:if="{{gres.ok && captionAfter}}">{{captionAfter}}</view>
       <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
-    <!-- review-1221 K-P2-2:同问答 / 排序 / 连线 / 分类 / 填字,卡里有「要个提示」(页面开提示弹层),不用去找顶栏帮助 -->
     <view class="gk-hint" wx:if="{{hintOn && !passed}}" bindtap="onHint" aria-role="button" aria-label="要个提示" hover-class="gk-hint--press" hover-stay-time="80">要个提示</view>
     <view class="acts mx__acts">
       <view class="sbtn2 {{hasAudio ? '' : 'sbtn2--off'}}" bindtap="onPlay"

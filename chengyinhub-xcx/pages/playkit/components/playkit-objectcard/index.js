@@ -14,7 +14,7 @@ const reveal = require('../../../../utils/object-card-reveal.js');
 const liveCam = require('../../utils/live-cam.js');
 const mediaDenied = require('../../utils/media-denied.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');   // 原型 photoCheck verify → api.ok:✓ 那一行出来时判对触感(轻 + 55ms 后中)
-const { photoReason } = require('../../utils/photo-reason.js');   // review-1221 K-P2-9
+const { photoReason } = require('../../utils/photo-reason.js');
 
 /** 等结果的上限:视觉审核 + 铸卡最坏十来秒,过了这个数还没回来就放玩家回取景,别让他对着转圈干等。 */
 const WAIT_MS = 45000;
@@ -323,7 +323,6 @@ Component({
         const why = photoReason(this.data.lastReason);
         // 1.06 安卓走查:位置不对被退回时不是「差一点」—— 标题直说是位置
         const head = /需要打开定位/.test(why) ? '需要打开定位' : /找树区域/.test(why) ? '不在找树区域' : '还差一点，再拍一张';
-        // review-1221 K-P1-2:说还能拍几次(同拍照审核「还能重拍 N 次」),玩家知道该不该接着拍
         const total = Number(this.data.maxTries) || 0;
         const left = total > 0 ? Math.max(0, total - (Number(this.data.tries) || 0)) : 0;
         this.setData({ phase: 'retry', head, sub: [why, left > 0 ? '还能重拍 ' + left + ' 次' : ''].filter(Boolean).join(' · ') });
@@ -334,7 +333,6 @@ Component({
     },
     // 「这张先算过」放到副行:两句挤成两行标题会顶到右上角的「继续」胶囊(实走 A33)
     _noteFlagged() {
-      // review-1221 K-P1-2:兜底放行不是失败,标题不说「机会用完了」
       if (this.data.fallback === 'pass') this._note('这张先收下了'); else this._note('机会用完了');
     },
     _note(title, sub) {

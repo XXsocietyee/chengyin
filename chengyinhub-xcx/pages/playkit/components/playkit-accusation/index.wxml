@@ -42,7 +42,6 @@
       <!-- 嫌疑人翻页卡:一次一张;点卡片 / 右下箭头 / 「再想想」翻到下一张;D-56 左右滑也翻 -->
       <view class="ac__err {{wrongAttempt && errOn ? 'is-show' : ''}}" aria-live="polite"><text wx:if="{{wrongAttempt}}" class="ac__err-t">{{retryShown || '还不是这个人，继续调查'}}</text></view>
 
-      <!-- review-1221 K-P2-2:同问答 / 排序 / 连线 / 分类 / 填字,卡里有「要个提示」(页面开提示弹层),不用去找顶栏帮助 -->
       <view class="gk-hint" wx:if="{{hintOn && (!outcome || outcome === 'WRONG') && !pending}}" bindtap="onHint" aria-role="button" aria-label="要个提示" hover-class="gk-hint--press" hover-stay-time="80">要个提示</view>
       <view class="ac__deck" wx:if="{{susCount}}">
         <view wx:for="{{suspects}}" wx:key="id"

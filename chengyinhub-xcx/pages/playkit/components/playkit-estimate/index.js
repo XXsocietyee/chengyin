@@ -243,7 +243,6 @@ Component({
       if (!this.data.moved) this.setData({ moved: true });
     },
 
-    /** review-1221 K-P2-10:−1 / +1 一格(超宽量程一格是 stepFor 的步长);到头不动、不算挪过 */
     onNudge(e) {
       if (this.data.locked || !this._ticks) return;
       const d = Number(e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.d) || 0;

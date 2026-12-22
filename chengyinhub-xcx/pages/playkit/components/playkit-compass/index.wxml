@@ -36,8 +36,7 @@
     <view wx:elif="{{noData && !done}}" class="cp__s">这台手机读不到方向</view>
     <view wx:elif="{{!done}}" class="cp__s">正在读方向…{{waiting ? ' 转一转手机' : ''}}</view>
 
-    <!-- 原型 .cp__skip「已经看到它了」:跳过由服务端放行(P-23:读取失败两次 + 作者允许或队长放行)。
-         review-1221 K-P2-7:还没放行时它跳不过去 —— 不再写「已经看到它了」:读不到 / 没在读时写「再读一次方向」,罗盘在读时不摆 -->
+    <!-- 原型 .cp__skip「已经看到它了」:跳过由服务端放行(P-23:读取失败两次 + 作者允许或队长放行) -->
     <view wx:if="{{!done && (canSkip || manual || phase !== 'run')}}" class="cp__skip" bindtap="onSkip"
           aria-role="button" aria-label="{{canSkip ? '跳过这一站' : '再读一次方向'}}"
           hover-class="cp__skip--press" hover-stay-time="80">{{canSkip ? '已经看到它了' : '再读一次方向'}}</view>

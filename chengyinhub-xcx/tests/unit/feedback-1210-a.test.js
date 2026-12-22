@@ -125,23 +125,22 @@ test('playkit-qa:判定那一句按「第几次判 / 判对」换键重建(原�
   const enter = css.match(/\.qa__fb-enter \{ animation: ([^;]+);/)[1];
   assert.equal(enter, 'qa-fb .4s ease');
   assert.doesNotMatch(enter, /both|forwards/, '填充 both 会把 opacity:1 压在 .qa__fb--fade 上');
-  assert.match(css, /\.qa__fb \{[\s\S]*?transition: opacity \.45s ease;/);
-  assert.match(css, /\.qa__fb--fade \{ opacity: 0; \}/);
+  assert.doesNotMatch(css, /\.qa__fb--fade/, 'review-1221 K-P1-1:判错那句不再淡出,淡出样式一并去掉');
   // review-1221 K-P1-1:选择题判错那句不再 2.2s 淡 / 2.7s 收,留到玩家再动手
   const def = load(KIT + 'playkit-qa/index.js');
   const t = timers();
   try {
-    const c = inst(def, { fbFade: false, fbGone: false, mode: 'pick' });
+    const c = inst(def, { fbGone: false, mode: 'pick' });
     def.observers['feedback, attempts, passed'].call(c, '不是这首，再听听。', 1, false);
-    t.run(5000); assert.equal(c.data.fbFade, false); assert.equal(c.data.fbGone, false, '判错那句不定时收');
+    t.run(5000); assert.equal(c.data.fbGone, false, '判错那句不定时收');
     def.observers['feedback, attempts, passed'].call(c, '不是这首，再听听。', 2, false);
     assert.equal(c.data.fbGone, false, '第二次判错那一句还在');
     def.observers['feedback, attempts, passed'].call(c, '对。', 2, true);
-    t.run(9999); assert.equal(c.data.fbFade, false, '判对那一句一直留着');
+    t.run(9999); assert.equal(c.data.fbGone, false, '判对那一句一直留着');
     // 真机 1219:文字题判错那句不定时淡掉,留到玩家再输入(onInput 收掉)
-    const ty = inst(def, { fbFade: false, fbGone: false, mode: 'type' });
+    const ty = inst(def, { fbGone: false, mode: 'type' });
     def.observers['feedback, attempts, passed'].call(ty, '不对，再想想', 1, false);
-    t.run(9999); assert.equal(ty.data.fbFade, false); assert.equal(ty.data.fbGone, false);
+    t.run(9999); assert.equal(ty.data.fbGone, false);
   } finally { t.restore(); }
 });
 

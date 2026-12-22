@@ -10,7 +10,6 @@
     <view class="gk__k">猜数字</view>
     <view class="gk__t">{{title}}</view>
 
-    <!-- review-1221 K-P2-10:数字两边 −1 / +1 微调(窄的通过区间不用靠拇指一点点拖);交过就收起 -->
     <view class="est">
       <view class="est__nb" wx:if="{{!locked}}" bindtap="onNudge" data-d="-1" aria-role="button" aria-label="减一" hover-class="est__nb--press" hover-stay-time="80"><text class="est__ar">−</text></view>
       <text class="est__v" aria-role="text" aria-label="{{curText}}{{unit}}">{{curText}}</text><text class="est__u" wx:if="{{unit}}">{{unit}}</text>

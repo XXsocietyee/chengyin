@@ -55,7 +55,7 @@ function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 Component({
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
-    hintOn: { type: Boolean, value: false },   // review-1221 K-P2-2
+    hintOn: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
     imageUrl: { type: String, value: '' },
@@ -199,7 +199,7 @@ Component({
 
     onVerdict(e) { this.triggerEvent('verdict', e.detail); },
     // 「继续」与退出同一个出口:宿主收起玩法
-    onHint() { this.triggerEvent('hint'); },   // review-1221 K-P2-2:页面开提示弹层
+    onHint() { this.triggerEvent('hint'); },
     onClose() { this.triggerEvent('close'); },
   },
 });

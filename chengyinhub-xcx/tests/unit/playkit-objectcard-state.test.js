@@ -102,7 +102,7 @@ test('★没过:理由 + 还能重拍 N 次(maxTries 由分发器 max-tries 传�
 })
 
 test('★模型理由是英文或太长:换成写好的一句;位置类中文理由照原样', () => {
-  const { PHOTO_REASON_FALLBACK } = require('../../pages/playkit/utils/photo-reason.js')
+  const PHOTO_REASON_FALLBACK = '换个角度，让要拍的东西占满取景框'
   assert.equal(judged({}, { tries: 1, lastReason: 'The image does not show a plaque.' }).data.sub, PHOTO_REASON_FALLBACK + ' · 还能重拍 2 次')
   assert.equal(judged({}, { tries: 1, lastReason: '画'.repeat(41) }).data.sub, PHOTO_REASON_FALLBACK + ' · 还能重拍 2 次')
   const loc = judged({}, { tries: 1, lastReason: '需要打开定位' })

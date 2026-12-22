@@ -34,7 +34,7 @@ function receipt(data) {
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
-    hintOn: { type: Boolean, value: false },   // review-1221 K-P2-2
+    hintOn: { type: Boolean, value: false },
     inline: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
@@ -155,7 +155,7 @@ Component({
       this.setData({ submitting: true });
       this.triggerEvent('submit', { order: (this._order || []).slice() });
     },
-    onHint() { this.triggerEvent('hint'); },   // review-1221 K-P2-2:页面开提示弹层
+    onHint() { this.triggerEvent('hint'); },
     onClose() { this._signature = ''; this.triggerEvent('close'); },
   },
 });

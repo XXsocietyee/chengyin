@@ -35,7 +35,7 @@ const { toList } = require('../../utils/kit-list.js');
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
-    hintOn: { type: Boolean, value: false },   // review-1221 K-P2-2
+    hintOn: { type: Boolean, value: false },
     inline: { type: Boolean, value: false },   // 故事流里就地玩:标对 / 次数用完后卡里一颗「继续」(原型 api.ok / api.done)
     show: { type: Boolean, value: false },
     prompt: { type: String, value: '' },
@@ -43,7 +43,7 @@ Component({
     right: { type: Object, value: {} },
     lastMarked: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     attempts: { type: Number, value: 0 },
-    maxAttempts: { type: Number, value: 0 },   // review-1221 B#14:没标对时说还能交几次
+    maxAttempts: { type: Number, value: 0 },
     passed: { type: Boolean, value: false },
     finished: { type: Boolean, value: false },
     lastCorrect: { type: Boolean, value: false },
@@ -115,7 +115,7 @@ Component({
       this._submitted = true;
       this.triggerEvent('submit', { marked: markedIds(this.data.sides) });
     },
-    onHint() { this.triggerEvent('hint'); },   // review-1221 K-P2-2:页面开提示弹层
+    onHint() { this.triggerEvent('hint'); },
     onClose() { this._configSignature = ''; this.triggerEvent('close'); },
   },
 });

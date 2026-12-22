@@ -98,21 +98,9 @@ function bad(comp, text, opts) {
   comp._gresDrop = setTimeout(() => { comp._gresDrop = null; if (comp.data.gres && !comp.data.gres.ok) comp.setData({ gres: null }); }, ms(DROP_MS));
 }
 
-/** 自己摆判错句的玩法(排序 / 连线 / 分类,用 data.verdict + fbFade):2.2s 淡、2.7s 收(原型 games.js api.bad)。
- *  still = 判错那一档的 verdict 值('no' / 'inc');到点时 verdict 已变(重排 / 又交了一次)就不动。定时器挂 comp._fadeT。 */
-function fadeBad(comp, still) {
-  if (!comp) return;
-  clearTimeout(comp._fadeT);
-  comp._fadeT = setTimeout(() => {
-    if (comp.data.verdict !== still) return;
-    comp.setData({ fbFade: true });
-    comp._fadeT = setTimeout(() => { comp._fadeT = null; if (comp.data.verdict === still) comp.setData({ verdict: '', fbFade: false }); }, ms(DROP_MS - FADE_MS));
-  }, ms(FADE_MS));
-}
-
 function reset(comp) {
   clearTimers(comp);
   if (comp && comp.data && (comp.data.gres || comp.data.gkWon)) comp.setData({ gres: null, gkWon: '', gkFlash: false });
 }
 
-module.exports = { reveal, ok, bad, fadeBad, judge, reset, clearTimers, wave, slowMs: ms, hapticOk, hapticBad, OK_PATTERN, BAD_PULSE, FADE_MS, DROP_MS, WON_MS };
+module.exports = { reveal, ok, bad, judge, reset, clearTimers, wave, slowMs: ms, hapticOk, hapticBad, OK_PATTERN, BAD_PULSE, FADE_MS, DROP_MS, WON_MS };
