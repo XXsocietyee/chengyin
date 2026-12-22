@@ -9,10 +9,17 @@ const ROOT = path.resolve(__dirname, '../..')
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 const pf = require('../../pages/play/utils/paper-font.js')
 
-test('只有纸本外观才载,只载一次,global 注册 CyWenKai', () => {
+test('只有纸本外观才载,只载一次,global 注册 CyWenKai(地址填上之后)', () => {
+  // 1221 审查 E3:wenkai-sub.woff2 没上传(OSS 404),地址先空着 —— 空 = 不发请求,系统楷体
   pf._reset()
   const calls = []
   const api = { loadFontFace(o) { calls.push(o); o.success() } }
+  if (!pf.URL) {
+    assert.equal(pf.ensurePaperFont('play look--paper pal--sepia', api), false)
+    assert.equal(calls.length, 0, '地址空着不发请求')
+    return
+  }
+  assert.match(pf.URL, /^https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\//)
   assert.equal(pf.ensurePaperFont('look--stardust pal--x', api), false)
   assert.equal(pf.ensurePaperFont('look--paper-x', api), false, '只认整词 look--paper')
   assert.equal(pf.ensurePaperFont('play look--paper pal--sepia', api), true)
@@ -20,14 +27,14 @@ test('只有纸本外观才载,只载一次,global 注册 CyWenKai', () => {
   assert.equal(calls.length, 1)
   assert.equal(calls[0].global, true)
   assert.equal(calls[0].family, 'CyWenKai')
-  assert.match(calls[0].source, /^url\("https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261208\/audit-system\/wenkai-sub\.woff2"\)$/)
+  assert.equal(calls[0].source, 'url("' + pf.URL + '")')
   assert.equal(pf._state(), 'loaded')
 })
 
-test('载入失败 / 没有 loadFontFace 不抛,状态 failed', () => {
+test('载入失败 / 没有 loadFontFace 不抛', () => {
   pf._reset()
-  assert.equal(pf.ensurePaperFont('look--paper', { loadFontFace(o) { o.fail() } }), true)
-  assert.equal(pf._state(), 'failed')
+  pf.ensurePaperFont('look--paper', { loadFontFace(o) { o.fail() } })
+  assert.notEqual(pf._state(), 'loaded')
   pf._reset()
   assert.equal(pf.ensurePaperFont('look--paper', {}), false)
   pf._reset()
@@ -49,6 +56,7 @@ test('纸本字体栈:CyWenKai 在 "Kaiti SC" 前;外观一换上就调用', () 
   })
   assert.match(read('pages/play/utils/play-look.js'), /paperFont\.ensurePaperFont\(this\.data\.lookClass\);/)
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, '../docs/handoff/xfer-20261208-oss-manifest-audit-system.json'), 'utf8'))
-  assert.equal(man.base + man.files['assets/xfer-20261208/audit-system/wenkai-sub.woff2'], pf.URL)
+  // 1221 审查 E3:清单里的地址就是要上传到的位置;上传前 pf.URL 空着,上传后必须正好填它
+  if (pf.URL) assert.equal(man.base + man.files['assets/xfer-20261208/audit-system/wenkai-sub.woff2'], pf.URL)
   assert.ok(fs.existsSync(path.join(ROOT, '../assets/xfer-20261208/audit-system/wenkai-sub.woff2')))
 })

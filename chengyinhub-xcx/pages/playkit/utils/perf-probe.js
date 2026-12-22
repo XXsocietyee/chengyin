@@ -95,4 +95,4 @@ function detach(page) {
   page._perfProbe = null;
 }
 
-module.exports = { attach, record, detach, layers };
+module.exports = { attach, record, detach, layers, _flush: flush };

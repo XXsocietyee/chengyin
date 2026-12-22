@@ -50,6 +50,43 @@ class WechatMemberRegistrationTest {
         when(settings.selectCmsPointsSettingById(1L)).thenReturn(welcome);
     }
 
+    /** App 先用同一微信登录过:小程序登录认回那个账号,不新建。 */
+    @Test void miniLoginReusesTheAppMemberWithTheSameUnionId() {
+        UmsMember appMember = new UmsMember();
+        appMember.setId(9L);
+        appMember.setUnionId("union");
+        appMember.setDelFlag(0);
+        when(mapper.selectUmsMemberList(any())).thenAnswer(invocation ->
+                "union".equals(((UmsMember) invocation.getArgument(0)).getUnionId())
+                        ? Collections.singletonList(appMember) : Collections.emptyList());
+        when(mapper.bindWxOpenIdIfBlank(9L, "wx-id")).thenReturn(1);
+        assertSame(appMember, service.getOrCreateWechatMember("wx-id", "union"));
+        assertEquals("wx-id", appMember.getWxOpenId());
+        verify(mapper, never()).insertUmsMember(any());
+    }
+
+    /** 老会员第一次带到 unionid 就补上;别的账号已占用时不动。 */
+    @Test void existingMemberGainsUnionIdOnlyWhenNobodyElseHoldsIt() {
+        UmsMember member = new UmsMember();
+        member.setId(5L);
+        member.setWxOpenId("wx-id");
+        member.setDelFlag(0);
+        UmsMember holder = new UmsMember();
+        holder.setId(6L);
+        holder.setDelFlag(0);
+        when(mapper.selectUmsMemberList(any())).thenAnswer(invocation -> {
+            String union = ((UmsMember) invocation.getArgument(0)).getUnionId();
+            return union == null ? Collections.singletonList(member)
+                    : "taken".equals(union) ? Collections.singletonList(holder) : Collections.emptyList();
+        });
+        assertSame(member, service.getOrCreateWechatMember("wx-id", "taken"));
+        verify(mapper, never()).bindUnionIdIfBlank(any(), any());
+        when(mapper.bindUnionIdIfBlank(5L, "free")).thenReturn(1);
+        assertSame(member, service.getOrCreateWechatMember("wx-id", "free"));
+        assertEquals("free", member.getUnionId());
+        verify(mapper, never()).insertUmsMember(any());
+    }
+
     @Test void createsOneMemberAndGiftThenRetryOnlyReads() {
         CmsPointsSetting setting = new CmsPointsSetting();
         setting.setValue(new java.math.BigDecimal("73"));

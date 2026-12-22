@@ -74,6 +74,9 @@ public class ApiRegistrationController extends BaseController {
     private IRegistrationCheckoutService registrationCheckoutService;
 
     @Autowired
+    private com.chengyinhub.business.service.IProductRoleService productRoleService;
+
+    @Autowired
     private IConsentRecordService consentRecordService;
 
     @Autowired
@@ -150,7 +153,8 @@ public class ApiRegistrationController extends BaseController {
             if (member_id <= 0) {
                 return error("请先登录");
             }
-            if (!hasCurrentSignupDataSharingConsent(member_id)) {
+            if (!isPlatformRoute(param.getOwnerType() == null ? null : param.getOwnerType().longValue(), param.getOwnerId())
+                    && !hasCurrentSignupDataSharingConsent(member_id)) {
                 return error("请先完成报名信息提供的单独同意");
             }
             RegistrationCheckoutResult result = registrationCheckoutService.createOrReplay(member_id, param);
@@ -202,7 +206,7 @@ public class ApiRegistrationController extends BaseController {
             if (member_id <= 0) {
                 return error("请先登录");
             }
-            if (!hasCurrentSignupDataSharingConsent(member_id)) {
+            if (!signupConsentSatisfied(member_id, id)) {
                 return error("请先完成报名信息提供的单独同意");
             }
             // OR-004：id 非法不再抛 NumberFormatException 原文
@@ -272,7 +276,7 @@ public class ApiRegistrationController extends BaseController {
                 return error("请先登录");
             }
             // 与 /pay 同一道合规闸:没有当前版本的报名信息单独同意,一律拒。
-            if (!hasCurrentSignupDataSharingConsent(member_id)) {
+            if (!signupConsentSatisfied(member_id, id)) {
                 return error("请先完成报名信息提供的单独同意");
             }
 
@@ -308,7 +312,7 @@ public class ApiRegistrationController extends BaseController {
             if (member_id <= 0) {
                 return error("请先登录");
             }
-            if (!hasCurrentSignupDataSharingConsent(member_id)) {
+            if (!signupConsentSatisfied(member_id, id)) {
                 return error("请先完成报名信息提供的单独同意");
             }
 
@@ -325,6 +329,18 @@ public class ApiRegistrationController extends BaseController {
             logger.warn("Web Native 支付二维码获取失败 id={}", id, e);
             return AjaxResult.error(UserSafeMessage.of(e.getMessage()));
         }
+    }
+
+    /** 平台自己的路线没有第三方主办方,报名信息不外发 ⇒ 不要求「提供给主办方」的单独同意。 */
+    private boolean isPlatformRoute(Long ownerType, Long ownerId) {
+        return Long.valueOf(1L).equals(ownerType) && ownerId != null && productRoleService.isPlatformOwned(ownerId);
+    }
+
+    private boolean signupConsentSatisfied(Long memberId, String registrationId) {
+        long id = Convert.toLong(registrationId, 0L);
+        CmsRegistration registration = id > 0 ? registrationService.selectCmsRegistrationById(id) : null;
+        return registration != null && isPlatformRoute(registration.getOwnerType(), registration.getOwnerId())
+                || hasCurrentSignupDataSharingConsent(memberId);
     }
 
     private boolean hasCurrentSignupDataSharingConsent(Long memberId) {

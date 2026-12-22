@@ -174,6 +174,7 @@ test('下单请求体口径共用:通行证详情页 market-view 与主题页同
   const memberPo = require('../../subpackageMember/shared/utils/commerce/product-order.js');
   assert.equal(mv.orderRequest, memberPo.orderRequest);
   assert.equal(mv.reasonText, memberPo.reasonText);
+  assert.equal(memberPo.reasonText('ALREADY_ENTITLED'), '你已经可以玩这条路线，不用再买');
   const fsx = require('node:fs'), px = require('node:path');
   const src = (rel) => fsx.readFileSync(px.join(__dirname, '../..', rel), 'utf8').replace(/require\('[^']*'\)/g, "require('…')"); // 两个分包目录深度不同,相对路径不比
   assert.equal(src('subpackageMember/shared/utils/commerce/product-order.js'), src('pages/topic/shared/utils/commerce/product-order.js'));

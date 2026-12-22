@@ -183,6 +183,9 @@ public interface ICmsRegistrationService
             com.chengyinhub.business.domain.dto.RegistrationRequest request
     );
 
+    /** 别人买的多人票席位、收到的礼品、兑换码都能玩这条路线 ⇒ 不再向他卖同一条(详情页与单人票建单同一判定)。 */
+    boolean holdsSharedPlayRight(Long memberId, Long topicId);
+
     /**
      * M2 自玩票:购买主题通行证(owner_type=1 + topic_id,不走 ticket,用 topic.self_play_price)。
      * 复用现有 pay/回调/退款通道;expires_at = 购后 90 天。返回待支付 registration。

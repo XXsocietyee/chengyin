@@ -108,7 +108,7 @@ class MarketingCashOriginalRefundMySqlIT {
         set(fulfillment,"marketingRevenuePostingService",posting); set(fulfillment,"pointsValuePolicy",PointsValuePolicy.codeDefaults());
         purchases = transactional(new MarketingProductPurchaseServiceImpl(products,orders,gifts,null,null,
                 new MarketingProductRules(products,orders,topics,null),PointsValuePolicy.codeDefaults(),null,
-                new MarketingCashChannel(false),giftService,transactional(fulfillment),null,facts,null));
+                new MarketingCashChannel(false),giftService,transactional(fulfillment),null,facts,null,null));
         var inboxRows = sql.getMapper(WxPaymentCallbackInboxMapper.class);
         var mutation = new WxPaymentCallbackMutationService();
         set(mutation,"mapper",inboxRows); set(mutation,"registrationMapper",registrations);

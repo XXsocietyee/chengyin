@@ -86,6 +86,8 @@ public interface UmsMemberMapper
      *
      * @return 1=本次绑定成功；0=会员不存在或已被其他请求先行绑定
      */
+    public int bindUnionIdIfBlank(@Param("id") Long id, @Param("unionId") String unionId);
+
     public int bindWxOpenIdIfBlank(@Param("id") Long id, @Param("wxOpenId") String wxOpenId);
 
     /** 仅当数据库仍是本次认证读到的旧明文时升级口令，避免覆盖并发改密。 */

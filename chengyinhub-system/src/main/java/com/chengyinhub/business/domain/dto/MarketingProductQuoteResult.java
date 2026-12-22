@@ -45,6 +45,11 @@ public class MarketingProductQuoteResult {
     private List<Integer> availablePayModes;
     private String cashUnavailableReason;
     private String giftClaimMode;
+    /** 购买须知与退款规则;目前只有长期开放路线的多人票下发,其余为 null。 */
+    private List<String> terms;
+    private Boolean refundableNow;
+    private Integer refundPercentNow;
+    private Date refundDeadline;
 
     public String getQuoteSign() { return quoteSign; }
     public void setQuoteSign(String quoteSign) { this.quoteSign = quoteSign; }
@@ -135,6 +140,18 @@ public class MarketingProductQuoteResult {
 
     public String getCashUnavailableReason() { return cashUnavailableReason; }
     public void setCashUnavailableReason(String cashUnavailableReason) { this.cashUnavailableReason = cashUnavailableReason; }
+
+    public List<String> getTerms() { return terms; }
+    public void setTerms(List<String> terms) { this.terms = terms; }
+
+    public Boolean getRefundableNow() { return refundableNow; }
+    public void setRefundableNow(Boolean refundableNow) { this.refundableNow = refundableNow; }
+
+    public Integer getRefundPercentNow() { return refundPercentNow; }
+    public void setRefundPercentNow(Integer refundPercentNow) { this.refundPercentNow = refundPercentNow; }
+
+    public Date getRefundDeadline() { return refundDeadline; }
+    public void setRefundDeadline(Date refundDeadline) { this.refundDeadline = refundDeadline; }
 
     public String getGiftClaimMode() { return giftClaimMode; }
     public void setGiftClaimMode(String giftClaimMode) { this.giftClaimMode = giftClaimMode; }

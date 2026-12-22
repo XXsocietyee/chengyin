@@ -41,6 +41,8 @@ test('卡片字段:封面/状态章/标题/档期/主题信息;无票数、无�
   assert.match(verify.timeText, /^10月22日 10:00 – 10月22日 22:00$/)
   assert.equal(wait.statusText, '待开始')
   assert.equal(wait.actionText, undefined)
+  const [pass] = buildOrderPreviewList([Object.assign({ id: 4, ownerType: 1, purchaseKind: 2 }, paid, { cmsTopic: { name: '自玩路线' } })], null, NOW, 8)
+  assert.equal(pass.statusText, '可使用', '没开始的自玩票与订单列表同词')
   const [topic] = buildOrderPreviewList([
     Object.assign({ id: 3 }, paid, { cmsTopic: { name: '老城', productType: 2, startDate: '2026-10-30 10:00:00', endDate: '2026-10-30 22:00:00',
       sysCategoryList: [{ categoryName: '' }, { categoryName: '美食' }] } }),

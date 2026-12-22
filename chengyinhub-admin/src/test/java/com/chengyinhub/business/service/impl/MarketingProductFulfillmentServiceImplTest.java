@@ -952,15 +952,13 @@ class MarketingProductFulfillmentServiceImplTest {
 
     @Test
     void cashSelfPlayPassOnOpenEndedRouteFulfilsLikeTheSingleSelfPlayTicket() {
-        // 1130 P1:无日期(start/end 都为空)的自玩路线与单人自玩票同口径 —— 不打快照、退款转人工,不再拒售。
+        // 1130 P1:无日期(start/end 都为空)的自玩路线与单人自玩票同口径 —— 同样冻「购买后 7 天内未开始可全额退」。
         Fixture fixture = cashFixture(2, "49.90");   // 快照无多人票条款版本
-        CmsTopic open = topicWithDates(fixture, null, null);
+        topicWithDates(fixture, null, null);
         List<CmsRegistration> rows = fixture.captureInserts();
         fixture.service.grant(cashCommand(2, "49.90"));
         assertEquals(1, rows.size());
-        assertNull(rows.get(0).getRefundDeadline());
-        assertNull(rows.get(0).getRefundPolicyCode());
-        assertNull(RefundPolicy.snapshotSelfPlayPass(open), "单人自玩票同样不打快照");
+        assertPurchaseWindow(rows.get(0));
     }
 
     @Test
@@ -1045,24 +1043,20 @@ class MarketingProductFulfillmentServiceImplTest {
         CmsRegistration row = rows.get(0);
         assertEquals((long) seats, row.getOrderNum().longValue());
         assertEquals(0, new BigDecimal(paid).compareTo(row.getPayableAmount()), "退款上限 = 实付，不变");
-        assertNull(row.getRefundDeadline(), "开放式路线不造截止点");
-        assertNull(row.getRefundPolicyCode());
-        assertNull(row.getRefundPolicyVersion());
+        assertPurchaseWindow(row);
         assertNull(row.getExpiresAt(), "多人票 VALIDITY_NONE");
 
-        // 同路线单人自玩票：snapshotSelfPlayPass 不打快照 ⇒ code/deadline 都为空。
-        assertNull(RefundPolicy.snapshotSelfPlayPass(open));
         java.util.Date now = new java.util.Date();
-        RefundPolicy.Verdict seat = RefundPolicy.evaluateTopicFulfillmentWindow(2, row.getVerificationStatus(),
-                open, null, row.getRefundPolicyCode(), row.getRefundDeadline(), now);
-        RefundPolicy.Verdict single = RefundPolicy.evaluateTopicFulfillmentWindow(2, null, open, null, null, null, now);
-        assertFalse(seat.refundable);
-        assertTrue(seat.manualReview, "转人工，与单人票一致");
-        assertNull(seat.deadline);
-        assertEquals(single.reason, seat.reason);
-        assertEquals(single.refundable, seat.refundable);
-        assertEquals(single.manualReview, seat.manualReview);
-        assertEquals(single.deadline, seat.deadline);
+        assertTrue(RefundPolicy.evaluateTopicFulfillmentWindow(2, row.getVerificationStatus(), open, null,
+                row.getRefundPolicyCode(), row.getRefundDeadline(), false, now).refundable);
+        assertFalse(RefundPolicy.evaluateTopicFulfillmentWindow(2, row.getVerificationStatus(), open, null,
+                row.getRefundPolicyCode(), row.getRefundDeadline(), true, now).refundable);
+    }
+
+    private static void assertPurchaseWindow(CmsRegistration row) {
+        assertEquals(com.chengyinhub.common.constant.RefundPolicyCode.PURCHASE_7D_UNSTARTED, row.getRefundPolicyCode());
+        long left = row.getRefundDeadline().getTime() - System.currentTimeMillis();
+        assertTrue(Math.abs(left - 7L * 86_400_000L) < 60_000L, "截止点 = 购买后 7 天");
     }
 
     private Fixture seatTicketFixture(int seats, String paid) {
@@ -1119,6 +1113,7 @@ class MarketingProductFulfillmentServiceImplTest {
     private Fixture cashFixture(int seats, String paid) {
         Fixture fixture = fixture(seats, 1);
         fixture.order.setPayMode(MarketingProductOrder.PAY_MODE_CASH);
+        fixture.order.setFulfillmentKind(MarketingProductOrder.FULFILLMENT_SELF);
         fixture.order.setTotalCashAmount(new BigDecimal(paid));
         fixture.order.setTotalPointsAmount(null);
         long fen = new BigDecimal(paid).movePointRight(2).longValueExact();

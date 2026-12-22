@@ -49,6 +49,8 @@ class RegistrationConsentGateTest {
         versions.put(DOC, VERSION);
         properties.setDocVersions(versions);
         ReflectionTestUtils.setField(controller, "registrationCheckoutService", checkoutService);
+        ReflectionTestUtils.setField(controller, "registrationService",
+                mock(com.chengyinhub.business.service.ICmsRegistrationService.class));
         ReflectionTestUtils.setField(controller, "consentRecordService", consentService);
         ReflectionTestUtils.setField(controller, "complianceProperties", properties);
         request = new RegistrationRequest();
@@ -83,6 +85,21 @@ class RegistrationConsentGateTest {
 
         assertEquals("请先完成报名信息提供的单独同意", result.get("msg"));
         verify(checkoutService, never()).createOrReplay(any(), any());
+    }
+
+    @Test
+    void platformRouteNeedsNoHostSharingConsentButMemberRouteStillDoes() {
+        com.chengyinhub.business.service.IProductRoleService roles =
+                mock(com.chengyinhub.business.service.IProductRoleService.class);
+        when(roles.isPlatformOwned(42L)).thenReturn(true);
+        ReflectionTestUtils.setField(controller, "productRoleService", roles);
+        request.setOwnerType(1);
+
+        assertEquals("下单成功", controller.createRegistration(request).get("msg"));
+
+        when(roles.isPlatformOwned(42L)).thenReturn(false);
+        assertEquals("请先完成报名信息提供的单独同意", controller.createRegistration(request).get("msg"));
+        verify(checkoutService).createOrReplay(7L, request);
     }
 
     @Test

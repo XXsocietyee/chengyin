@@ -210,6 +210,8 @@ const MATRIX = [
   ['pages/play/utils/fe-story-gate.js', "req('/api/play/history'", 'required', 'member', 'current-session'],
   // qx-b1 UG-05/07:提示阶梯层级与只读分数明细。服务端按 topic_route_session.id 解析原局并校验本人、主题与节点,不含正文。
   ['pages/play/index.js', "req('/api/play/help', 'GET'", 'required', 'member', 'current-session'],
+  // 审查 A3:完成页通行证行读一次通行证概览(游客 / 本人皆可,只读在售与本人持有)。
+  ['pages/play/index.js', "req('/api/platform-pass', 'GET'", 'optional', 'visitor/member', 'public-detail+viewer-personalization'],
   ['pages/play/index.js', "req('/api/play/help/receipt', 'GET'", 'required', 'member', 'current-session'],
   /* 2026-09-18 R14/故事变量:profile 提交成功后的补拉 —— 与首屏同端点同权限档,只是第二处调用点。
      行尾「// 补拉」让 marker 唯一,不然两条都会 resolve 到首屏那一处。 */
@@ -610,8 +612,9 @@ test('全部 GET 调用点都有 URL + method + auth/角色/scope 分类，新�
   // 2026-11-18 FE-STORY 7.4:自由探索票过期后读只读历史一处(同 /api/play/history 权限档,已入 MATRIX),51 → 52。
   // 2026-11-19 角色 Cast v1:游玩页点台词才读一次配音地址 /api/topic/cast/voice(已入 MATRIX),52 → 53。
   // 2026-11-24 L05-026/038 业主默认项 A:漫游页进页那次 /api/roam/badge/shop-streak 随三店徽章弹窗删除(矩阵同删),53 → 52。
-  // 2026-12-22 r17-L10 角色反应 /api/play/companionLine?event(同会话档,已入 MATRIX),52 → 53。
-  assert.equal(wrapperCount, 53, 'req 包装 GET 数量变化时必须逐条复核权限并更新矩阵');
+  // 2026-12-21 审查 A3:完成页读通行证概览一处(已入 MATRIX),52 → 53。
+  // 2026-12-22 r17-L10 角色反应 /api/play/companionLine?event(同会话档,已入 MATRIX),53 → 54。
+  assert.equal(wrapperCount, 54, 'req 包装 GET 数量变化时必须逐条复核权限并更新矩阵');
   assert.equal(ownMediaWrapperCount, 5, '作者媒体实际GET调用点变化需显式复核');
   assert.equal(MATRIX.length, directCount + wrapperCount + ownMediaWrapperCount);
 

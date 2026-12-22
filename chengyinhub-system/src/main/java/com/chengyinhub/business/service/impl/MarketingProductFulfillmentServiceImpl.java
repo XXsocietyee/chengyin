@@ -943,7 +943,7 @@ public class MarketingProductFulfillmentServiceImpl implements IMarketingProduct
         row.setExpiresAt(expiresAtOverride == null ? expiresAtOf(line) : expiresAtOverride);
         // 退款快照:只有 ③ 探索票能由既有 RefundPolicy 生成;其它 SKU 必须由商品配置给 code/version,
         // 否则拒绝 —— 不能用 NULL 让读侧回落现取(会追溯改写已售单的退款窗口)。
-        applyRefundSnapshot(row, line, topic);
+        applyRefundSnapshot(row, line, topic, selfServiceRefundable(command, order));
         row.setPointUsed(firstRow ? pointsOf(command) : 0L);
         row.setPointDeductAmount(BigDecimal.ZERO);
         row.setPointDeductRate(pointsValuePolicyRate());
@@ -1040,10 +1040,10 @@ public class MarketingProductFulfillmentServiceImpl implements IMarketingProduct
      *
      * <p>履约窗缺失(主题 start/end 未配)⇒ 原政策也判不了(会转人工),此时**该 SKU 不可售**并报精确缺口。
      * 唯一例外(2026-11-24 SEATS2,1130 扩到所有 ② 自玩/pass 行):主题是开放式路线(start/end 都为空)⇒ 与同路线单人自玩票({@link RefundPolicy#snapshotSelfPlayPass} 返回 null)
-     * 完全一致:不打快照、deadline 留空,读侧 {@code evaluateTopicFulfillmentWindow} 给"履约窗缺失,转人工"。
-     * 不新造退期;只填一端/倒置的主题仍拒绝。
+     * 完全一致:能整单原路退的冻「购买后 7 天内未开始可全额退」,其余不打快照、读侧转人工。只填一端/倒置的主题仍拒绝。
      */
-    private void applyRefundSnapshot(CmsRegistration row, GrantLine line, CmsTopic topic) {
+    private void applyRefundSnapshot(CmsRegistration row, GrantLine line, CmsTopic topic,
+                                     boolean selfServiceRefundable) {
         Integer purchaseKind = row.getPurchaseKind();
         if (Integer.valueOf(PurchaseKind.EXPLORE_PASS).equals(purchaseKind)) {
             RefundPolicy.Snapshot snapshot = RefundPolicy.snapshotOnPurchase(purchaseKind, null, row.getExpiresAt());
@@ -1067,7 +1067,14 @@ public class MarketingProductFulfillmentServiceImpl implements IMarketingProduct
             // 1130 P1：多路线现金通票含无日期路线时也走这条，不再整单报 REFUND_DECISION_POINT_MISSING。
             // 只填一端或倒置仍拒绝。
             if (com.chengyinhub.business.service.support.FulfillmentWindowResolver.isOpenEnded(topic)) {
-                return;   // 与单人自玩票同口径:无快照,退款转人工
+                if (selfServiceRefundable) {
+                    // 2026-12-21 业主:长期开放路线的多人票与单人票同一条规则。
+                    RefundPolicy.Snapshot policy = RefundPolicy.snapshotPurchaseWindow(new Date());
+                    row.setRefundPolicyCode(policy.code);
+                    row.setRefundPolicyVersion(policy.version);
+                    row.setRefundDeadline(policy.deadline);
+                }
+                return;   // 其余(多路线通票/积分单/礼品/渠道单):无快照,退款转人工
             }
             throw new IllegalStateException(REFUND_DECISION_POINT_MISSING
                     + ":主题履约窗(startDate/endDate)未配置,退款判定只能转人工,该商品暂不可售 topicId="
@@ -1075,6 +1082,13 @@ public class MarketingProductFulfillmentServiceImpl implements IMarketingProduct
         }
         row.setRefundDeadline(window.getStartInclusive());
         // code/version 留空:政策真源里没有 ② 的码,不伪造(见 {@link RefundPolicyCode} 注释)。
+    }
+
+    /** 能整单原路退的只有:站内现金单、自己用、只含一条路线。 */
+    private static boolean selfServiceRefundable(FulfillmentCommand command, MarketingProductOrder order) {
+        return order != null && command.lines != null && command.lines.size() == 1
+                && command.payment != null && command.payment.mode == PaymentFacts.MODE_CASH
+                && Integer.valueOf(MarketingProductOrder.FULFILLMENT_SELF).equals(order.getFulfillmentKind());
     }
 
     private FulfillmentOutcome replay(MarketingProductOrder order) {

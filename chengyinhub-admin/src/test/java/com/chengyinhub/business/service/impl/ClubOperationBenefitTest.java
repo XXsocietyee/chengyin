@@ -233,7 +233,12 @@ class ClubOperationBenefitTest {
                 - pass.getExpiresAt().getTime()) < 60_000L, "报价可玩至必须与下单到期一致");
         org.junit.jupiter.api.Assertions.assertFalse(quote.getTerms().isEmpty());
         // 下单冻结了通行证三档快照(钟 = 主题履约窗开始);报价说的截止点/比例取同一口钟
-        if (pass.getRefundDeadline() != null) {
+        if (com.chengyinhub.business.util.RefundPolicy.isPurchaseWindowSnapshot(pass.getRefundPolicyCode())) {
+            org.junit.jupiter.api.Assertions.assertTrue(Math.abs(quote.getRefundDeadline().getTime()
+                    - pass.getRefundDeadline().getTime()) < 60_000L, "报价与下单同一个 7 天截止点");
+            assertEquals(Integer.valueOf(100), quote.getRefundPercentNow());
+            assertEquals(Boolean.TRUE, quote.getRefundableNow());
+        } else if (pass.getRefundDeadline() != null) {
             assertEquals(com.chengyinhub.business.util.RefundPolicy.sessionRefundDeadline(pass.getRefundDeadline()),
                     quote.getRefundDeadline());
             java.math.BigDecimal ratio = com.chengyinhub.business.util.RefundPolicy

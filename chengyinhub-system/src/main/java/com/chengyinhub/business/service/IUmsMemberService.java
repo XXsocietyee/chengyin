@@ -89,6 +89,12 @@ public interface IUmsMemberService
     UmsMember getOrCreateWechatMember(String openid);
 
     /**
+     * 同上,并保存微信统一身份:老会员首次带到就补上;没有小程序身份、但 App 已用同一微信登录过的,
+     * 直接认回 App 那个账号,不再新建。unionid 为空(未绑定开放平台)时与单参数版一致。
+     */
+    UmsMember getOrCreateWechatMember(String openid, String unionid);
+
+    /**
      * 修改用户
      * 
      * @param umsMember 用户

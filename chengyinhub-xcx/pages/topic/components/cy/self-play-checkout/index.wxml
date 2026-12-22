@@ -103,7 +103,7 @@
     <!-- 10/11 正常文档流排布：单独同意 + 合计与支付按钮直接排在页面下方，绝不悬浮遮挡 -->
     <view class="ck__bar">
       <view class="ck__consent">
-        <cy-consent-check checked="{{consentChecked}}" alert="{{!!consentHint && !consentChecked}}" text="同意将姓名、手机号提供给主办方，用于报名核验" bind:change="onConsent" />
+        <cy-consent-check checked="{{consentChecked}}" alert="{{!!consentHint && !consentChecked}}" wx:if="{{consentRequired}}" text="同意将姓名、手机号提供给主办方，用于报名核验" bind:change="onConsent" />
         <view class="ck__err" wx:if="{{consentError}}" aria-role="alert">
           <text>{{consentError}}</text>
           <text class="ck__err-act" bindtap="onPay" aria-role="button" aria-label="重试" hover-class="ck-pressed" hover-stay-time="80">重试</text>

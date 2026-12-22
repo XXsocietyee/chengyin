@@ -56,7 +56,6 @@ public class ApiConfigController extends BaseController {
             // 要重新启用某个开关,先接上判断点再加回来。
             "drops",              // 服务端 RewardDropServiceImpl 读
             "roamDemoPois",       // 小程序 utils/roam-demo-gate.js 读(开发版演示种子门)
-            "finishNearbyRoute",  // 小程序 play/index.js 读
             "clubMembership",     // 两端都读(ClubMembershipFeatureGate + club 页)
             "merchantDeskProducts" // 两端都读(MerchantDeskSwitch 写入口 + 商家工作台商品与履约段),D2 默认关
     };
@@ -90,13 +89,20 @@ public class ApiConfigController extends BaseController {
         // 2026-12-09 业主开启城市迷雾:小程序默认开,只有后台建了 feature.flag.roamMistV2 这一行才下发(远程关停用)
         Boolean mist = roamMistV2();
         if (mist != null) data.put("roamMistV2", mist);
+        // 完成页「下一条路线」:同样默认开,建了 feature.flag.finishNextRoute 才下发(远程关停用)
+        Boolean nextRoute = optionalFlag("feature.flag.finishNextRoute");
+        if (nextRoute != null) data.put("finishNextRoute", nextRoute);
         return success(data);
     }
 
     /** 城市迷雾远程开关:sys_config 没有这一行 / 读失败 → null(不下发,小程序按默认开);有就按 flagOn 判定 */
     Boolean roamMistV2() {
+        return optionalFlag(ROAM_MIST_V2_KEY);
+    }
+
+    private Boolean optionalFlag(String key) {
         try {
-            String value = configService.selectConfigByKey(ROAM_MIST_V2_KEY);
+            String value = configService.selectConfigByKey(key);
             if (value == null || value.trim().isEmpty()) return null;
             return NpcFeatureFlags.flagOn(value);
         } catch (RuntimeException e) {

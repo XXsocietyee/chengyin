@@ -76,7 +76,7 @@ class MarketingBundleRefundMySqlIT {
         var giftService = new GiftEntitlementServiceImpl(gifts, null, registrations, progress,
                 "bundle-refund-test-only");
         var purchases = new MarketingProductPurchaseServiceImpl(null, orders, gifts, null, null, null,
-                null, null, new MarketingCashChannel(false), giftService, null, null, null, null);
+                null, null, new MarketingCashChannel(false), giftService, null, null, null, null, null);
         productConsumer = new MarketingProductRefundConsumer(orders, purchases, registrations, refunds, gifts, progress);
         var manager = new DataSourceTransactionManager(source);
         tx = new TransactionTemplate(manager);
