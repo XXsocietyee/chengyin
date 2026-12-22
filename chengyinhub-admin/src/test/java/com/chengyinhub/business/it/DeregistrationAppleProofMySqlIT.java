@@ -107,6 +107,8 @@ class DeregistrationAppleProofMySqlIT {
         when(sessions.beginMemberMutation(anyLong())).thenReturn("apple-proof-mutation");
         deregistration = new AccountDeregistrationServiceImpl();
         ReflectionTestUtils.setField(deregistration, "deregistrationMapper", sql.getMapper(AccountDeregistrationMapper.class));
+        ReflectionTestUtils.setField(deregistration, "joinedAccounts",
+                new com.chengyinhub.business.service.impl.JoinedAccounts(sql.getMapper(AccountDeregistrationMapper.class)));
         ReflectionTestUtils.setField(deregistration, "memberMapper", sql.getMapper(UmsMemberMapper.class));
         ReflectionTestUtils.setField(deregistration, "orderMapper", sql.getMapper(OmsOrderMapper.class));
         ReflectionTestUtils.setField(deregistration, "registrationMapper", sql.getMapper(CmsRegistrationMapper.class));
