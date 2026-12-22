@@ -73,6 +73,7 @@ test('iPhone 由 Apple 收款:退款规则写由 Apple 处理,不出平台的退
   const withTerms = Object.assign({}, ov, { terms: ['不自动续费', '退款为整单退款，领取过主题需人工审核'] });
   const refund = (platform) => pp.passView(withTerms, '', platform, true).facts.filter((f) => f.k === '退款规则').map((f) => f.v);
   assert.deepEqual(refund('ios'), ['退款由 Apple 处理']);
+  assert.equal(pp.passView(withTerms, '', 'ios', true).agreeText, '已阅读并同意购买须知：不自动续费、退款由 Apple 处理');
   assert.deepEqual(refund('android'), ['退款为整单退款，领取过主题需人工审核']);
 });
 

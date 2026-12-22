@@ -260,7 +260,8 @@ test('OR-018 / OR-026 / OR-047 / OR-048:通行证视图词表与定稿文案', (
 test('OR-019 / OR-024:续买放底栏,开通按钮上方固定同意须知', () => {
   const wxml = read('subpackageMember/market/membership/index.wxml')
   const foot = wxml.slice(wxml.indexOf('<view class="pp__foot"'))
-  assert.match(foot, /<cy-consent-check[^>]*text="已阅读并同意购买须知：不自动续费、退款为整单"/)
+  assert.match(foot, /<cy-consent-check[^>]*text="\{\{view\.agreeText\}\}"/)
+  assert.equal(require('../../subpackageMember/utils/platform-pass.js').passView({ enabled: true }, '', 'android', true).agreeText, '已阅读并同意购买须知：不自动续费、退款为整单')
   assert.ok(foot.indexOf('cy-consent-check') < foot.indexOf('bindtap="onBuy"'))
   assert.doesNotMatch(wxml, /pp__renew/)
   assert.match(read('subpackageMember/market/membership/index.js'), /if \(!this\.data\.agreed\) \{ this\.setData\(\{ agreeAlert: true \}\); return \}/)

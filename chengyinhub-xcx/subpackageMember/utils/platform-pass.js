@@ -6,6 +6,9 @@ const moneyFormat = require('../../utils/money-format.js')
 
 const { PASS_REFUND_TEXT, PASS_RENEWAL_TEXT } = require('./refund-tiers.js')
 
+// 业主 2026-12-22:iPhone 上由 Apple 收款,平台退不了,购买页不写平台的退款规则
+const APPLE_REFUND_TEXT = '退款由 Apple 处理'
+
 function isNum(v) {
   return v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v))
 }
@@ -146,6 +149,7 @@ function passView(o, selected, platform, canVirtual) {
     channel,
     buyLabel: !cards.length ? '暂未开售' : (!channel ? ch.reason : (active ? '续买' + days + '天 ' : '开通通行证 ') + priceText),
     buyOff: !cards.length || !channel,
+    agreeText: '已阅读并同意购买须知：' + PASS_RENEWAL_TEXT + '、' + (platform === 'ios' ? APPLE_REFUND_TEXT : PASS_REFUND_TEXT),
     facts: factRows(ov, count, chosen, platform)
   }
 }
@@ -191,8 +195,7 @@ function factRows(ov, count, plan, platform) {
   const period = (ov.plans && ov.plans.length === 1 && txt(t.period)) || (plan && isNum(plan.validDays) ? Number(plan.validDays) + ' 天' : '')
   if (period) rows.push({ k: '有效期', v: period })
   // OR-024:须知固定出「不自动续费、退款为整单」;服务端 terms 下发后以服务端文本为准
-  // 业主 2026-12-22:iPhone 上由 Apple 收款,平台退不了,购买页不写平台的退款规则
-  return rows.concat(termRows(ov).map((row) => (platform === 'ios' && row.k === '退款规则' ? { k: row.k, v: '退款由 Apple 处理' } : row)))
+  return rows.concat(termRows(ov).map((row) => (platform === 'ios' && row.k === '退款规则' ? { k: row.k, v: APPLE_REFUND_TEXT } : row)))
 }
 
 const ORDER_STATE = { PENDING: WORDS.PENDING, PAID: '已开通', CANCELLED: '已取消', REFUNDING: WORDS.REFUNDING, REFUNDED: WORDS.REFUNDED }

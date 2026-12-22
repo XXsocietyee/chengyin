@@ -68,7 +68,7 @@
         <view class="pp__pill pp__secondary" bindtap="openSheet" data-sheet="renew" aria-role="button" aria-label="{{view.buyLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{view.buyOff ? view.buyLabel : '续 ' + view.days + ' 天 ' + view.price}}</view>
       </block>
       <block wx:else>
-        <cy-consent-check wx:if="{{view.plans.length}}" class="pp__agree" checked="{{agreed}}" alert="{{agreeAlert && !agreed}}" text="已阅读并同意购买须知：不自动续费、退款为整单" bind:change="onAgree" />
+        <cy-consent-check wx:if="{{view.plans.length}}" class="pp__agree" checked="{{agreed}}" alert="{{agreeAlert && !agreed}}" text="{{view.agreeText}}" bind:change="onAgree" />
         <view class="pp__pill {{view.buyOff || buying ? 'is-off' : ''}}" bindtap="onBuy" aria-role="button" aria-disabled="{{view.buyOff || buying}}" aria-label="{{view.buyLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{buying ? '处理中…' : view.buyOff ? view.buyLabel : '开通 ' + view.price}}</view>
       </block>
     </view>
@@ -127,7 +127,7 @@
     </view>
     <view slot="footer" wx:if="{{sheet === 'renew'}}">
       <cy-inline-error wx:if="{{buyError}}" kind="field" title="{{buyError}}" />
-      <cy-consent-check wx:if="{{view.plans.length}}" checked="{{agreed}}" alert="{{agreeAlert && !agreed}}" text="已阅读并同意购买须知：不自动续费、退款为整单" bind:change="onAgree" />
+      <cy-consent-check wx:if="{{view.plans.length}}" checked="{{agreed}}" alert="{{agreeAlert && !agreed}}" text="{{view.agreeText}}" bind:change="onAgree" />
       <view class="pp__pill {{view.buyOff || buying ? 'is-off' : ''}}" bindtap="onBuy" aria-role="button" aria-disabled="{{view.buyOff || buying}}" aria-label="{{view.buyLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{buying ? '处理中…' : view.buyOff ? view.buyLabel : '微信支付 ' + view.price}}</view>
     </view>
   </cy-sheet>
