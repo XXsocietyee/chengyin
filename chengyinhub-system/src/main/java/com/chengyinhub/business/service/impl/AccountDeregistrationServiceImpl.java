@@ -76,6 +76,9 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
     /** 一起玩在场名单:注销时删回答 + 摘名单。只装配部分组件的测试上下文没有它。 */
     @Autowired(required = false)
     private com.chengyinhub.business.service.IPlayPresenceService playPresenceService;
+    /** 一起玩邀请:注销时删本人发出与收到的邀请行。只装配部分组件的测试上下文没有它。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.IPlayInviteService playInviteService;
 
     @Override
     public DeregistrationStatusVO precheck(Long memberId) {
@@ -359,6 +362,7 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
             deregistrationMapper.deleteMemberAddresses(memberId);
             roamHangoutService.closeAllByMember(memberId);   // 附近的局:局主没了,局转关、群转关
             if (playPresenceService != null) playPresenceService.eraseMember(memberId);   // 一起玩:回答行 + 在场名单
+            if (playInviteService != null) playInviteService.eraseMember(memberId);   // 一起玩:发出与收到的邀请
             appSessionRegistryService.revokeAll(memberId);
             appSessionRegistryService.finishMemberMutationAfterTransaction(memberId, mutationId);
             return completeDeregistration(deregistration.getId(), now);

@@ -153,6 +153,51 @@ public class PlayCrewService {
         return view(locked(id), member);
     }
 
+    /**
+     * 邀请被接受(PlayInviteServiceImpl.accept):guest 进 host 现在的免费队;host 没有队就以他为队长新建一个。
+     * 与 join 同一套检查(队还活着、退出过不能回来、被举报的队不收人、与任一队员有拉黑、满员)。
+     * request 由邀请编号推出,重放不会多建队。调用方已按 id 升序锁好两人账号行。
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public View admit(Long host, Long guest, UUID request) {
+        requireOn();
+        if (host == null || guest == null || host.equals(guest) || request == null) throw invalid();
+        lock(host);
+        lock(guest);
+        Date now = new Date();
+        Long hostTeam = crews.currentTeam(host, now);
+        Long guestTeam = crews.currentTeam(guest, now);
+        if (guestTeam != null) {
+            if (guestTeam.equals(hostTeam)) return view(locked(guestTeam), guest);
+            throw alreadyInCrew();
+        }
+        Long id = hostTeam != null ? hostTeam : create(host, request).teamId();
+        PlayTeam team = locked(id);
+        if (!permits(team, team.getLeaderMemberId())) throw unavailable();
+        if (teams.selectMemberRow(id, guest) != null || teams.countOpenReports(id) > 0) throw unavailable();
+        for (var active : teams.selectActiveMembers(id)) {
+            if (channels.isBlockedBetween(guest, active.getMemberId())) throw unavailable();
+        }
+        if (!Integer.valueOf(LIMIT).equals(team.getMaxMembers()) || teams.reserveSlot(id) != 1) throw full();
+        enroll(id, guest, 0);
+        return view(locked(id), guest);
+    }
+
+    /** 任意队伍(免费队或活动队)里本人的队伍视图;不是在队成员 → CREW_GONE。只给邀请接受后回显用。 */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public View anyTeamView(Long member, Long id) {
+        if (member == null || id == null || id <= 0) throw unavailable();
+        PlayTeam team = teams.selectPlayTeamById(id);
+        if (team == null || !id.equals(team.getId())) throw unavailable();
+        if (PlayTeam.isCrew(team)) return view(locked(id), member);
+        var row = teams.selectActiveMember(id, member);
+        Long conversation = crews.conversation(id, member);
+        if (row == null || conversation == null || conversation <= 0) throw unavailable();
+        boolean leader = member.equals(team.getLeaderMemberId());
+        long expires = team.getExpireTime() == null ? 0L : team.getExpireTime().getTime();
+        return new View(id, conversation, leader, teams.countActiveMembers(id), null, expires);
+    }
+
     private void enroll(Long team, Long member, int role) {
         PlayTeamMember seat = new PlayTeamMember();
         seat.setTeamId(team);
