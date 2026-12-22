@@ -24,8 +24,10 @@ Component({
   properties: {
     info: { type: Object, value: null },
     reducedMotion: { type: Boolean, value: false },
+    sky: Boolean,
   },
   data: { show: false, out: false, night: NIGHT_LINES, pulse: null, pulseFailed: false },
+  observers: { show(on) { this.triggerEvent('night', { on }); } },   // Skyline:收尾页只在卡开着时把宿主铺满,关掉后不挡下面的按钮
   lifetimes: {
     attached() { this._pulse(); this._t = setTimeout(() => this.setData({ show: true }), this.data.reducedMotion ? 0 : 900); },
     detached() { clearTimeout(this._t); },

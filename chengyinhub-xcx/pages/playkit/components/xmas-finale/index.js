@@ -137,6 +137,7 @@ Component({
     },
     onGold() { this.triggerEvent('gold'); },
     onReplay() { this.triggerEvent('replay'); },
+    onNight(e) { this.setData({ nightOn: e.detail.on }); },
     onWallet() {
       const url = ticketWalletUrl(this.data.info.topicId);
       // 整页返回守卫(page-container)还挂着时 navigateBack 只退掉守卫、页面不动:先撤守卫再走

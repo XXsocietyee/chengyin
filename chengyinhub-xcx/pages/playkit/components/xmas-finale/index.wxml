@@ -69,7 +69,7 @@
       </view>
     </proto-sheet>
     <block wx:if="{{!lotShow && !nightSeen && !saveNotice}}">
-    <cy-xmas-wish wx:if="{{stage === 'done' && info.night}}" id="xmasWish" info="{{info}}" reduced-motion="{{reducedMotion}}" /><!-- 12-13 完成时弹窗;12-14 留一句挪到结尾三页之后,这里只剩 21:00 以后的「钟敲十二下」 -->
+    <cy-xmas-wish wx:if="{{stage === 'done' && info.night}}" id="xmasWish" class="{{nightOn ? 'xf-fill xf-fill--top' : ''}}" sky="{{!!_sky}}" bind:night="onNight" info="{{info}}" reduced-motion="{{reducedMotion}}" /><!-- 12-13 完成时弹窗;12-14 留一句挪到结尾三页之后,这里只剩 21:00 以后的「钟敲十二下」 -->
     </block>
     <!-- 我的圣诞卡(原型 xmCards → listSheet):玻璃底板压在完成面板上,领取码在右边 -->
     <view wx:if="{{stage === 'cards'}}" class="xshw {{cardsOn ? 'on' : ''}} {{cardsOut ? 'out' : ''}}" catchtouchmove="noop">

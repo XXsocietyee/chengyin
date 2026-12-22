@@ -18,15 +18,12 @@ function areasOf(topicId) {
   const g = CITY_AREAS.find((x) => x.some((a) => a[0] === String(topicId)));
   return g ? g.map((a) => ({ topicId: a[0], name: a[1] })) : [];
 }   // 每局选的那一带(只是指引;同城几个区域拍的都算)
-const CATALOG_URL = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/catalog.json';
 const TREE_ART = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas-map/tree3d.png';
 const DEFAULT_PRIZE = '集齐 5 棵、走完全程，截图圣诞树合集，小红书私信「城⁠瘾」参加千元抽奖（1 月 3 日抽出 1 位）';
 // 2026-12-18 业主:每条路线都找 5 棵圣诞树(任意圣诞树都算,须在本路线这一带现场拍),集齐 + 走完 = 参加千元抽奖
 const DEFAULT_SH_TREES = [1, 2, 3, 4, 5].map((n) => ({ id: 'sh-t' + n, img: TREE_ART, look: '' }));
 
 const NO_RUN = '这一局还没连上，稍后再试';
-
-let _remoteCache = null;
 
 function readMap(key) {
   try {
@@ -78,7 +75,6 @@ Component({
       if (v) {
         this.setData({ keep: true, pick: -1, rulesOn: false });
         this._refresh();
-        this._loadRemote();
         this._syncServer();
         // 开局自动弹:等章节入场、转场与返回守卫都落定再弹(真机上同一刻叠加会让整页点不动)
         const wait = this._opened ? 0 : 1200;
@@ -106,7 +102,6 @@ Component({
       this._refresh();
       this._area();
       if (this.data.inline) {
-        this._loadRemote();
         this._syncServer();
       }
     },
@@ -152,22 +147,6 @@ Component({
         return { trees: this.data.customTrees, prize: DEFAULT_PRIZE };
       }
       return { trees: DEFAULT_SH_TREES, prize: DEFAULT_PRIZE };   // 每条路线同一套:5 个空格,拍到哪棵放哪格
-    },
-    _loadRemote() {
-      return;   // 2026-12-18:不再读远端神秘树清单(任意圣诞树都算)
-      wx.request({
-        url: CATALOG_URL,
-        dataType: 'json',
-        timeout: 4000,
-        success: (res) => {
-          if (this._gone) return;
-          if (res && res.statusCode === 200 && res.data && Array.isArray(res.data.cities)) {
-            _remoteCache = res.data;
-            this._refresh();
-          }
-        },
-        fail: () => {},
-      });
     },
     _syncServer() {
       const runId = this.data.routeSessionId;
