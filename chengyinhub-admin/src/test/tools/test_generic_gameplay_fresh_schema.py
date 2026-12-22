@@ -258,9 +258,10 @@ class NoticeForwardCallerTest(unittest.TestCase):
         self.assertNotIn(old_path, policy['dataOnlyMigrations'])
         self.assertEqual(len(self.manifest['migrations']), plan['manifest']['migrationCount'])
         self.assertEqual('PLANNED_UNAPPLIED', plan['noticeForward']['state'])
+        dynamic = tool.dynamic_cleanup_policy({row['path'] for row in self.manifest['migrations']})
         for index, file in enumerate(plan['files']):
             self.assertEqual(tool.plan_file(tool.ROOT / file['path'], index >= 2,
-                file['path'] in policy['dataOnlyMigrations']), file)
+                file['path'] in policy['dataOnlyMigrations'], dynamic.get(file['path'], frozenset())), file)
         self.assertEqual(sum(len(f['apply']) for f in plan['files']), plan['appliedStatements'])
         self.assertEqual(sum(len(f['skipped']) for f in plan['files']), plan['skippedStatements'])
 
