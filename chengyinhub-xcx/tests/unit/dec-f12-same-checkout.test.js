@@ -156,7 +156,9 @@ test('单人自玩门票仍走原报价;从多人票回到单人时选项被清�
   h.vm.onCheckoutBack();
   h.vm.onSelfPlayGoCheckout({ type: 'tap', currentTarget: {} });
   const reg = h.last('/api/registration/quote');
-  assert.deepEqual(reg.data, { ownerType: 1, ownerId: TOPIC });
+  const { clientPlatform, ...rest } = reg.data; // r17 L12 自检:报价随平台,与建单同口径(D9)
+  assert.deepEqual(rest, { ownerType: 1, ownerId: TOPIC });
+  assert.equal(typeof clientPlatform, 'string');
   assert.equal(h.vm.data.checkout.view.single.title, '标准单人票');
   assert.equal(h.vm.data.checkout.view.peopleText, '1 人');
 });

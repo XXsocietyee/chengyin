@@ -7,11 +7,12 @@ function isEnabled(features) {
 }
 
 // r17 L12:下一条路线由服务端战报 nextRoute 给(同城、在售、没买过、没走过;第二条折后价也由服务端算),端上只渲染。
-function fromServer(next, now) {
+// D9:iPhone 与原价单同一条普通支付路;服务端说折后价在 iOS 付不了(iosPayable:false)就不在 iOS 上展示优惠。
+function fromServer(next, now, ios) {
   if (!next || next.topicId == null || !(Number(next.price) > 0)) return null
   const o = next.offer
   const left = o ? toTimestamp(o.expiresAt) - (now || Date.now()) : 0
-  const offer = o && o.percentOff > 0 && Number(o.price) > 0 && left > 0
+  const offer = o && o.percentOff > 0 && Number(o.price) > 0 && left > 0 && !(ios && o.iosPayable === false)
   return {
     kind: 'topic',
     id: next.topicId,
@@ -22,6 +23,10 @@ function fromServer(next, now) {
     listText: offer ? '¥' + moneyFormat.decimalText(next.price) : '',
     offerText: offer ? '第二条 ' + (100 - o.percentOff) / 10 + ' 折 · 还剩 ' + Math.ceil(left / 3600000) + ' 小时' : ''
   }
+}
+
+function isIos(w) {
+  try { return String(((w.getDeviceInfo ? w.getDeviceInfo() : w.getSystemInfoSync()) || {}).platform || '').toLowerCase() === 'ios' } catch (e) { return false }
 }
 
 /** 通行证:在售、本人未持有、月卡(没有就年卡)可付才给。 */
@@ -60,4 +65,4 @@ function openCandidate(card, dependencies) {
   return true
 }
 
-module.exports = { isEnabled, fromServer, passOffer, openCandidate, impressionSource, trackProperties }
+module.exports = { isEnabled, fromServer, isIos, passOffer, openCandidate, impressionSource, trackProperties }

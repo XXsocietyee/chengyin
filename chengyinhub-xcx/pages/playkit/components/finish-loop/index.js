@@ -5,6 +5,7 @@ Component({
   properties: {
     grid: { type: null, value: null },
     gallery: { type: null, value: null },
+    rating: { type: null, value: null },
   },
   methods: {
     onCopy() { this.triggerEvent('copy'); },

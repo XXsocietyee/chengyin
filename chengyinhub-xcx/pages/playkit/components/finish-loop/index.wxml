@@ -1,3 +1,10 @@
+<view class="fl" wx:if="{{rating && rating.grade}}">
+  <view class="fl__row fl__row--end">
+    <text class="fl__k">路线评级</text>
+    <text class="fl__g">{{rating.grade}}</text>
+  </view>
+  <text class="fl__n" wx:if="{{rating.percent != null}}">谜题得分 {{rating.percent}}%</text>
+</view>
 <view class="fl" wx:if="{{grid && grid.cells.length}}">
   <view class="fl__row">
     <text class="fl__k">战绩</text>

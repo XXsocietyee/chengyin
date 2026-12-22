@@ -1007,7 +1007,8 @@ Page({
         ? candidatePromo.trim().toUpperCase()
         : ((this.data.checkout && this.data.checkout.promoApplied) || '');
       const isPromoAttempt = typeof candidatePromo === 'string' && activePromo.length > 0;
-      const quoteBody = { ownerType: 1, ownerId: Number(topicId) };
+      // D9:平台随报价一起报,iPhone 付不了的折扣(第二条 8 折)报价与建单同口径地不给
+      const quoteBody = { ownerType: 1, ownerId: Number(topicId), clientPlatform: (() => { try { return wx.getSystemInfoSync().platform || ''; } catch (e) { return ''; } })() };
       if (activePromo) quoteBody.promoCode = activePromo;
       app.sendRequest({ url: '/api/registration/quote', method: 'POST', hideLoading: true, autoErrorToast: false,
         header: { 'content-type': 'application/json' },

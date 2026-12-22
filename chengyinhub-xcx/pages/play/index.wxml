@@ -1475,7 +1475,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     <view class="finish-route-recommendation__action">
       <text wx:if="{{finishRouteRecommendation.offerText}}" class="finish-route-recommendation__offer">{{finishRouteRecommendation.offerText}}</text>
       <text wx:if="{{finishRouteRecommendation.priceText}}">{{finishRouteRecommendation.priceText}}<text wx:if="{{finishRouteRecommendation.listText}}" class="finish-route-recommendation__list"> {{finishRouteRecommendation.listText}}</text></text>
-      <view><text>查看票价并购票</text><cy-icon name="arrow-right" size="24" /></view>
+      <view class="finish-route-recommendation__go"><text>查看票价并购票</text><cy-icon name="arrow-right" size="24" /></view>
     </view>
   </view>
   <view class="finish-route-recommendation" wx:if="{{finishPassOffer}}" bindtap="goFinishRouteRecommendation" data-k="pass" aria-role="button" aria-label="{{finishPassOffer.title}} {{finishPassOffer.priceText}}" hover-class="cy-pressed" hover-stay-time="80">
@@ -1484,10 +1484,10 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       <view class="finish-route-recommendation__meta">{{finishPassOffer.meta}}</view>
     </view>
     <view class="finish-route-recommendation__action">
-      <view><text>{{finishPassOffer.priceText}}</text><cy-icon name="arrow-right" size="24" /></view>
+      <view class="finish-route-recommendation__go"><text>{{finishPassOffer.priceText}}</text><cy-icon name="arrow-right" size="24" /></view>
     </view>
   </view>
-  <finish-loop wx:if="{{finishLoop}}" grid="{{finishLoop.grid}}" gallery="{{finishLoop.gallery}}" bind:copy="copyShareGrid" />
+  <finish-loop wx:if="{{finishLoop}}" grid="{{finishLoop.grid}}" gallery="{{finishLoop.gallery}}" rating="{{finishLoop.rating}}" bind:copy="copyShareGrid" />
   <!-- mode2:探索值/徽章数是经典定向的读数(且 total×12 写死),探店日只报真事实 —— 核销与集章 -->
   <view class="finsheet__grid" wx:if="{{mode!=2}}">
     <view class="fst fst--hero" wx:if="{{doneCount > 0}}"><cy-icon class="fst__ic" name="pin-solid" size="36" /><text class="fst__v">{{doneCount}}</text><text class="fst__l">点亮站点</text></view>

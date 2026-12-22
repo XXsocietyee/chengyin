@@ -30,7 +30,11 @@ import java.util.List;
  * </ol>
  * 不建表:次数由 {@code cms_registration} 的已付自玩票推出。读失败一律按无优惠(照原价收,不多收也不少收)。
  *
- * <p>sys_config:{@value #CONFIG_PERCENT}(默认 20,夹在 [0, 50];0 = 关闭)、
+ * <p><b>iPhone(业主 D9:普通微信支付,不做虚拟支付)</b>:小程序 iOS 端的自玩票与原价单走同一条路。
+ * 若服务端开着「iOS 只走虚拟支付」(ios-jsapi-allowed=false),折后价没有对应道具就付不了 ——
+ * 这时 iOS 不给优惠(按原价单的路收原价),完成页也不对 iOS 展示优惠({@link #payableOn})。
+ *
+ * <p>sys_config:{@value #CONFIG_PERCENT}(键缺失 = 0 = 关闭,业主执行 SQL 草稿种入 20 才开;夹在 [0, 50])、
  * {@value #CONFIG_WINDOW_HOURS}(默认 48,夹在 [1, 168])。
  */
 @Component
@@ -38,7 +42,9 @@ public class SecondRouteOffer {
 
     public static final String CONFIG_PERCENT = "play.finish.second_route.percent_off";
     public static final String CONFIG_WINDOW_HOURS = "play.finish.second_route.window_hours";
-    public static final int DEFAULT_PERCENT = 20;
+    /** 自检 2:键缺失 = 关闭。SQL 草稿种入的建议值是 {@link #RECOMMENDED_PERCENT}。 */
+    public static final int DEFAULT_PERCENT = 0;
+    public static final int RECOMMENDED_PERCENT = 20;
     public static final int DEFAULT_WINDOW_HOURS = 48;
     static final String COMPLETION_BADGE_PREFIX = "TOPIC_FINISH_";
     /** 与 XmasCardClaimApplication / 小程序 xmas-gate.js 同一段 id:圣诞颂歌是档期活动,不参加。 */
@@ -52,6 +58,9 @@ public class SecondRouteOffer {
     private PlayerBadgeMapper playerBadgeMapper;
     @Autowired(required = false)
     private CmsRegistrationMapper registrationMapper;
+    @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private com.chengyinhub.business.platformpass.SelfPlayXpayService selfPlayXpay;
 
     /** 一次可用的第二条优惠。 */
     public record Offer(int percentOff, Date expiresAt, Long fromTopicId) {
@@ -131,5 +140,34 @@ public class SecondRouteOffer {
             log.warn("第二条优惠读取失败,按原价 memberId={} topicId={}", memberId, targetTopicId, e);
             return null;
         }
+    }
+
+    /**
+     * 折后价在该端能不能按原价单同一条路付掉。非 iOS / 没上报平台 ⇒ 能(同 PaymentPlatformGuard 对旧客户端的口径)。
+     * iOS:放行普通微信支付(D9,默认)⇒ 能;否则只有折后价也有虚拟支付道具时才能。
+     */
+    public boolean payableOn(String clientPlatform, Long topicId, BigDecimal discounted) {
+        if (!PaymentPlatformGuard.isIos(clientPlatform)) return true;
+        return payableOnIos(topicId, discounted);
+    }
+
+    /** 完成页用:iOS 小程序能不能买到这个折后价(App 走 APP 普通支付,不受此限)。 */
+    public boolean payableOnIos(Long topicId, BigDecimal discounted) {
+        if (selfPlayXpay == null) return true;
+        try {
+            if (selfPlayXpay.isIosJsapiAllowed()) return true;
+            return selfPlayXpay.eligibleForNewOrder(com.chengyinhub.common.constant.PurchaseKind.SELF_PLAY_PASS,
+                    1L, topicId, discounted);
+        } catch (RuntimeException e) {
+            log.warn("第二条优惠 iOS 支付路由读取失败,iOS 不给优惠 topicId={}", topicId, e);
+            return false;
+        }
+    }
+
+    /** 报价与下单的入口:{@link #resolve} 之后再看该端付不付得了折后价;付不了 = 不给优惠(收原价)。 */
+    public Offer resolveFor(Long memberId, Long targetTopicId, Date now, String clientPlatform, BigDecimal price) {
+        Offer offer = resolve(memberId, targetTopicId, now);
+        if (offer == null) return null;
+        return payableOn(clientPlatform, targetTopicId, offer.apply(price)) ? offer : null;
     }
 }

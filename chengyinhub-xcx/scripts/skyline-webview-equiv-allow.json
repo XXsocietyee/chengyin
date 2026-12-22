@@ -1121,55 +1121,55 @@
     "file": "pages/play/index.wxss",
     "selector": ".finish-route-recommendation__offer",
     "decl": "color: var(--cy-color-play-accent)",
-    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
   },
   {
     "file": "pages/play/index.wxss",
     "selector": ".finish-route-recommendation__list",
     "decl": "color: var(--cy-color-text-tertiary)",
-    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
   },
   {
     "file": "pages/play/index.wxss",
     "selector": ".finish-route-recommendation__list",
     "decl": "text-decoration: line-through",
-    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
   },
   {
     "file": "pages/play/index.wxss",
     "selector": ".finish-route-recommendation__list",
     "decl": "font-weight: 400",
-    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
   },
   {
     "file": "pages/playkit/components/medal-screen/index.wxss",
     "selector": ".hex__grade",
     "decl": "position: relative",
-    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
   },
   {
     "file": "pages/playkit/components/medal-screen/index.wxss",
     "selector": ".hex__grade",
     "decl": "z-index: 1",
-    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
   },
   {
     "file": "pages/playkit/components/medal-screen/index.wxss",
     "selector": ".hex__grade",
     "decl": "font-size: 120rpx",
-    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
   },
   {
     "file": "pages/playkit/components/medal-screen/index.wxss",
     "selector": ".hex__grade",
     "decl": "font-weight: 800",
-    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
   },
   {
     "file": "pages/playkit/components/medal-screen/index.wxss",
     "selector": ".hex__grade",
     "decl": "color: #fff",
-    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
   },
   {
     "file": "pages/playkit/components/finish-loop/index.wxss",
@@ -1416,5 +1416,53 @@
     "selector": ".fl__copy:not(.cy-pressed)",
     "decl": "transition: var(--cy-tr-release)",
     "reason": "r17 L12 新组件 finish-loop 的按压回弹(press-release 合同),两种渲染一致"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finish-route-recommendation__go",
+    "decl": "display: flex",
+    "reason": "r17 L12 自检:完成页卡片里「价格/文字 + 箭头」的横排容器。WebView 下内联本就横排,Skyline 的 view 默认纵向 flex 会叠成两行;显式横排后两端一致"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finish-route-recommendation__go",
+    "decl": "flex-direction: row",
+    "reason": "r17 L12 自检:完成页卡片里「价格/文字 + 箭头」的横排容器。WebView 下内联本就横排,Skyline 的 view 默认纵向 flex 会叠成两行;显式横排后两端一致"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finish-route-recommendation__go",
+    "decl": "align-items: center",
+    "reason": "r17 L12 自检:完成页卡片里「价格/文字 + 箭头」的横排容器。WebView 下内联本就横排,Skyline 的 view 默认纵向 flex 会叠成两行;显式横排后两端一致"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finish-route-recommendation__go",
+    "decl": "gap: var(--cy-space-1)",
+    "reason": "r17 L12 自检:完成页卡片里「价格/文字 + 箭头」的横排容器。WebView 下内联本就横排,Skyline 的 view 默认纵向 flex 会叠成两行;显式横排后两端一致"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__g",
+    "decl": "color: var(--cy-color-play-accent)",
+    "reason": "r17 L12 自检:路线评级从退役的勋章页移到 finish-loop 卡,新类,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__g",
+    "decl": "font-size: 64rpx",
+    "reason": "r17 L12 自检:路线评级从退役的勋章页移到 finish-loop 卡,新类,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__g",
+    "decl": "font-weight: 800",
+    "reason": "r17 L12 自检:路线评级从退役的勋章页移到 finish-loop 卡,新类,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__row--end",
+    "decl": "margin-bottom: 0",
+    "reason": "r17 L12 自检:路线评级从退役的勋章页移到 finish-loop 卡,新类,两种渲染都用同一套样式"
   }
 ]

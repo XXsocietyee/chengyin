@@ -9764,10 +9764,9 @@ Page({
     const settle = (report, state) => {
       if (!this._isFinishViewCurrent(finishView) || !this.data.showFinish) return;
       this.setData({ finishResult: finishResult.resolveFinishResult(report, local, state), finishRecap: finishResult.recapRows(report),
-        finishLoop: report && (report.shareGrid || report.endingGallery) ? { grid: report.shareGrid || null, gallery: report.endingGallery || null } : null });
-      // r17 L12:评级、下一条路线都只读服务端战报(单一真源);评级用通关勋章页展示
-      this._finishRating = report && report.rating && report.rating.grade ? report.rating : null;
-      if (this._finishRating && this._medalWanted === this._finishKey()) this._openMedalScreen();
+        finishLoop: report && (report.shareGrid || report.endingGallery || (report.rating && report.rating.grade))
+          ? { grid: report.shareGrid || null, gallery: report.endingGallery || null, rating: report.rating && report.rating.grade ? report.rating : null } : null });
+      // r17 L12:评级、下一条路线都只读服务端战报(单一真源);评级画在完成面板的 finish-loop 卡里(勋章页 g20 已退役,不复活)
       this.loadFinishRouteRecommendation(report);
       const timing = finishResult.reportTiming(report);
       if (timing && timing.elapsedSeconds > 0) {
@@ -10029,7 +10028,7 @@ Page({
       const card = offer && Object.assign(offer, { source });
       this.setData({ finishPassOffer: card }, () => shown(card));
     }, () => {});
-    const card = finishRouteRecommendation.fromServer(report && report.nextRoute);
+    const card = finishRouteRecommendation.fromServer(report && report.nextRoute, Date.now(), finishRouteRecommendation.isIos(wx));
     if (card) card.source = source;
     this.setData({ finishRouteRecommendation: card }, () => shown(card));
     return Promise.resolve(card);
@@ -10624,7 +10623,6 @@ Page({
   // 卡片落到本页只会是空会话;游玩的传播走 onShareAppMessage → 公开主题详情。
 
   /* 2026-12-17 业主:不要通关勋章页和横滑「点或拖动切换」—— 所有路线走完直接是完成面板 */
-  // r17 L12 路线评级 S/A/B:复用通关勋章页;评级只读服务端战报 rating,战报未到时等到了再开(同一局只开一次)
   /** r17 D8:活动局剩 2 小时内在顶栏写「距活动结束 X 分钟」(宽限内写「本局还可玩」),每 30 秒刷新;过点交给服务端判。 */
   _armEndCountdown(d) {
     if (this._endCdT) { clearInterval(this._endCdT); this._endCdT = 0; }
@@ -10633,12 +10631,7 @@ Page({
     this._endCdT = setInterval(() => this.setData({ timeBanner: endCountdown.text(until, grace) }), 30000);
     return endCountdown.text(until, grace);
   },
-  _openMedalScreen() {
-    const r = this._finishRating, key = this._finishKey();
-    if (!r) { this._medalWanted = key; return; }
-    this._medalWanted = null;
-    this.setData({ medalScreen: { show: true, items: [{ key: 'grade', grade: r.grade, name: '路线评级 ' + r.grade, sub: '谜题得分 ' + r.percent + '%' }], title: this.data.topicName || '', sub: '', stats: [], record: null } });
-  },
+  _openMedalScreen() {},
   copyShareGrid() { const g = (this.data.finishLoop || {}).grid; if (g && g.text) wx.setClipboardData({ data: g.text }); },
   onMedalRecords() { this.setData({ 'medalScreen.show': false }); },
   // 2026-10-23 弹层动效:手动关闭的面板先挂 is-out 播退场(full 档 280ms = --cy-motion-sheet-full-out),
