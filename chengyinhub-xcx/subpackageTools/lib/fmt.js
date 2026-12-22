@@ -1,4 +1,4 @@
-// L16 城市日课 / 作者漏斗的纯展示换算(契约 docs/delivery/r17/L16-contract.md §1 §3 §4 §5)
+// L16 城市日课的纯展示换算(契约 docs/delivery/r17/L16-contract.md §1 §3 §4);作者漏斗在 subpackageA/utils/topic-funnel.js
 const n = v => Math.max(0, Math.floor(Number(v) || 0));
 // 秒 → 「3天4小时」「4小时5分」「5分」
 function countdown(sec) {
@@ -26,17 +26,9 @@ function festival(c) {
   return { active: a ? { name: a.name, left: countdown(a.endsInSec) } : null,
     up: (c.upcoming || []).map(u => ({ key: u.key, name: u.name, date: md(u.startAt) })) };
 }
-// 作者漏斗:按节点顺序,条宽 = 到达 / 总局数
-function funnel(d) {
-  d = d || {};
-  const runs = n(d.runs), fin = n(d.finished);
-  return { runs, fin, rate: runs ? Math.round(fin * 100 / runs) + '%' : '-',
-    nodes: (d.nodes || []).slice().sort((a, b) => n(a.order) - n(b.order)).map(x => ({ id: x.nodeId, t: x.title || '节点 ' + n(x.order),
-      r: n(x.reached), p: n(x.passed), h: n(x.hintUsed), d: n(x.dropAfter), w: runs ? Math.min(100, Math.round(n(x.reached) * 100 / runs)) : 0 })) };
-}
 // 读写都走 app.sendRequest;code 200 才 resolve,其余把服务端回包(含 msg)交给 reject
 function req(app, url, data, method) {
   return new Promise((ok, no) => app.sendRequest({ url, data, method: method || 'GET', hideLoading: true, autoErrorToast: false,
     header: { 'Content-Type': 'application/json' }, success: r => r && r.code == 200 ? ok(r.data) : no(r || {}), fail: r => no(r || {}) }));
 }
-module.exports = { countdown, options, streak, festival, funnel, req };
+module.exports = { countdown, options, streak, festival, req };

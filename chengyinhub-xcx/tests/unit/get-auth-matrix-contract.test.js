@@ -300,6 +300,8 @@ const MATRIX = [
   ['pages/templatedetail/templatedetail.js', "url: '/api/v1/community/capabilities'", 'required', 'member', 'global-authenticated-read'],
   // 2026-10-20 FOLLOWUP-A-2:作者本人内容的审核时间线,ApiAuditController.timeline 按内容 owner 校验。
   ['subpackageA/pages/myproject/index.js', "url: '/api/audit/timeline'", 'required', 'author', 'self-publisher'],
+  // 2026-12-22 r17-L16 §5:我的项目操作面板 → 本页节点漏斗面板;服务端只给路线作者本人(非作者 403 原样显示)
+  ['subpackageA/pages/myproject/index.js', "url: '/api/author/topic/' + id + '/funnel'", 'required', 'author', 'self-publisher'],
   // 2026-10-19 Claude 小程序线移植到 master:本线新增 20 处 GET 逐条归类(收藏据点页暂不进 master)。全部不在 SecurityConfig permitAll 清单 ⇒ required;
   //   本人记录(举报/纠错/收藏/通知/审核回读)= self-account;原因表/安全感受摘要/据点公开信息 = global-authenticated-read;
   //   商家触达 = owned-merchant-resource(MARKETING_READ);开通前置 = self-merchant;复盘统计 = self-publisher。
@@ -590,7 +592,8 @@ test('全部 GET 调用点都有 URL + method + auth/角色/scope 分类，新�
   // 2026-12-09 主包瘦身:fe-reference-settlement 下沉成两份副本(同端点同权限档,矩阵逐份登记),155 → 156。
   // 2026-12-09 营销同意入口三份副本 156 → 158;fe-author-sale 下沉到 publish / topic 两份 158 → 159。
   // 2026-12-22 r17-L16:首页 / 官方路线各读一次节日日历(xmasRetired 才收圣诞入口,已入 MATRIX),159 → 161。
-  assert.equal(directCount, 161, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
+  // 2026-12-22 r17-L16 Round-2:作者节点漏斗不再单开页面,改在我的项目页面板里直接读(已入 MATRIX),161 → 162。
+  assert.equal(directCount, 162, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
   // 2026-10-09 U04 只读主题请求增加6处，22 → 28。
   // 2026-10-19 Claude 小程序线移植到 master(用户批准冻结数值更新):漫游 BL-41 可参与官方活动 req 包装 GET +1(已入 MATRIX),28 → 29。
   // 2026-10-22 L21 BL-186:pages/play 本章结算 GET /api/play/journey/stage-end(与 /ending 同档),29 → 30。

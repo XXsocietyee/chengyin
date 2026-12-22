@@ -136,6 +136,22 @@
   </view>
 </cy-sheet>
 
+<!-- r17-L16 §5 作者节点漏斗:操作面板「节点漏斗」打开;不新开页面,行样式沿用审核记录面板 -->
+<cy-sheet show="{{funnelSheet.show}}" title="节点漏斗" bind:close="closeFunnelSheet">
+  <view class="mp-ops-sheet">
+    <view class="mp-ops-row" wx:if="{{funnelSheet.loading}}" aria-role="status" aria-live="polite"><text class="mp-ops-sub">加载中</text></view>
+    <view class="mp-ops-row" wx:elif="{{funnelSheet.error}}" bindtap="loadFunnel" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="重试"><text class="mp-ops-label">{{funnelSheet.error}}</text><text class="mp-ops-sub">重试</text></view>
+    <block wx:elif="{{funnelSheet.d}}">
+      <view class="mp-ops-row"><text class="mp-ops-label">开局 {{funnelSheet.d.runs}} · 完成 {{funnelSheet.d.fin}}</text><text class="mp-ops-sub">完成率 {{funnelSheet.d.rate}}</text></view>
+      <view class="mp-ops-row" wx:if="{{!funnelSheet.d.nodes.length}}"><text class="mp-ops-sub">还没有人玩过</text></view>
+      <view class="mp-ops-row" wx:for="{{funnelSheet.d.nodes}}" wx:key="id">
+        <text class="mp-ops-label">{{index + 1}}. {{item.t}}</text>
+        <text class="mp-ops-sub">到达 {{item.r}} · 通过 {{item.p}} · 提示 {{item.h}} · 流失 {{item.d}} · {{item.w}}%</text>
+      </view>
+    </block>
+  </view>
+</cy-sheet>
+
 <!-- FOLLOWUP-A-2:审核记录(GET /api/audit/timeline)。行样式沿用上面长按面板;申诉只在回包 canAppeal 时出现 -->
 <cy-sheet show="{{auditSheet.show}}" title="审核记录" bind:close="closeAuditSheet">
   <view class="mp-ops-sheet">

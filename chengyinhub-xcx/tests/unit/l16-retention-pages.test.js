@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const f = require('../../subpackageTools/lib/fmt.js');
+const { funnel } = require('../../subpackageA/utils/topic-funnel.js');
 
 const ROOT = path.join(__dirname, '../..');
 const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -46,14 +47,14 @@ test('festival:进行中带倒计时,即将到来只给月日', () => {
 });
 
 test('funnel:按 order 排序,条宽 = 到达/开局,完成率取整;没有开局不除零', () => {
-  const d = f.funnel({ topicId: 1, runs: 120, finished: 40, nodes: [
+  const d = funnel({ topicId: 1, runs: 120, finished: 40, nodes: [
     { nodeId: 12, title: '二', order: 2, reached: 60, passed: 50, hintUsed: 3, dropAfter: 10 },
     { nodeId: 11, title: '一', order: 1, reached: 120, passed: 110, hintUsed: 12, dropAfter: 10 }] });
   assert.equal(d.rate, '33%');
   assert.deepEqual(d.nodes.map(n => n.id), [11, 12]);
   assert.deepEqual(d.nodes[0], { id: 11, t: '一', r: 120, p: 110, h: 12, d: 10, w: 100 });
   assert.equal(d.nodes[1].w, 50);
-  const empty = f.funnel({ runs: 0, nodes: [{ nodeId: 1, order: 3, reached: 5 }] });
+  const empty = funnel({ runs: 0, nodes: [{ nodeId: 1, order: 3, reached: 5 }] });
   assert.equal(empty.rate, '-');
   assert.equal(empty.nodes[0].w, 0);
   assert.equal(empty.nodes[0].t, '节点 3');
@@ -66,32 +67,57 @@ test('req:code 200 才 resolve,其余带服务端 msg reject', async () => {
   await assert.rejects(f.req(app(o => o.fail()), '/x'), r => typeof r === 'object');
 });
 
-test('两页都注册在 subpackageTools 分包,不进主包', () => {
+test('业主规则:不新增页面 —— 日课与漏斗都不在 app.json 路由里', () => {
   const app = JSON.parse(read('app.json'));
-  assert.ok(!app.pages.some(p => /daily|funnel/.test(p)));
-  const tools = app.subPackages.find(p => p.root === 'subpackageTools');
-  assert.ok(tools.pages.includes('daily/index') && tools.pages.includes('funnel/index'));
+  const routes = app.pages.concat(...app.subPackages.map(p => p.pages.map(x => p.root.replace(/\/$/, '') + '/' + x)));
+  assert.ok(!routes.some(r => /(^|\/)(daily|funnel)\//.test(r)), routes.filter(r => /daily|funnel/.test(r)).join());
+  assert.ok(!fs.existsSync(path.join(ROOT, 'subpackageTools/daily')) && !fs.existsSync(path.join(ROOT, 'subpackageTools/funnel')));
 });
 
-test('城市日课:接口、复制无剧透格、连签不卖冻结卡', () => {
-  const js = read('subpackageTools/daily/index.js'), wxml = read('subpackageTools/daily/index.wxml');
+test('城市日课:组件嵌在探索目标页;接口、复制无剧透格、连签不卖冻结卡', () => {
+  const D = 'subpackageTools/components/city-daily/index';
+  const js = read(D + '.js'), wxml = read(D + '.wxml');
+  assert.equal(JSON.parse(read(D + '.json')).component, true);
+  assert.match(js, /styleIsolation: 'apply-shared'/);
+  assert.equal(JSON.parse(read('subpackageTools/exploration-goals/index.json')).usingComponents['cy-city-daily'], '/' + D);
+  assert.match(read('subpackageTools/exploration-goals/index.wxml'), /<cy-city-daily \/>/);
   for (const url of ['/api/retention/daily-question', '/api/retention/daily-question/answer', '/api/retention/daily-question/grid', '/api/retention/streak', '/api/festival/calendar']) assert.ok(js.includes("'" + url + "'"), url);
   assert.match(js, /setClipboardData\(\{ data: this\.data\.grid\.text \}\)/);
   assert.match(js, /JSON\.stringify\(\{ date: q\.date, optionId \}\), 'POST'/);
   assert.match(js, /home_city_last/);
   assert.doesNotMatch(js + wxml, /购买|兑换|充值|pay|buy|purchase/i);
-  assert.match(wxml, /cy-access-gate kind="login"/);
   assert.match(wxml, /bindtap="load"[^>]*>重试/);
 });
 
-test('入口:个人页成就 tab → 城市日课;我的项目操作面板 → 节点漏斗带 topicId', () => {
+test('城市日课组件:登录后才读,换账号重读,失败可重试且不留忙碌态', async () => {
+  let def; const calls = []; let user = '';
+  global.getApp = () => ({ getUserID: () => user, sendRequest: o => { calls.push(o.url); o.fail({ msg: '断网' }); } });
+  global.Component = d => { def = d; };
+  global.wx = { getStorageSync: () => '' };
+  delete require.cache[require.resolve('../../subpackageTools/components/city-daily/index.js')];
+  require('../../subpackageTools/components/city-daily/index.js');
+  const c = Object.assign({ data: JSON.parse(JSON.stringify(def.data)), setData(p) { Object.assign(this.data, p); } }, def.methods);
+  def.lifetimes.attached.call(c);
+  assert.equal(calls.length, 0, '未登录不发请求');
+  user = 'u1'; def.pageLifetimes.show.call(c);
+  await new Promise(r => setImmediate(r));
+  assert.equal(c.data.err, '断网'); assert.equal(c.data.busy, false);
+  const n = calls.length; def.pageLifetimes.show.call(c);
+  assert.equal(calls.length, n, '同一账号回到页面不重复读');
+  delete global.getApp; delete global.Component; delete global.wx;
+});
+
+test('入口:个人页成就 tab → 探索目标页(城市日课);我的项目操作面板 → 本页漏斗面板', () => {
   assert.match(read('subpackageMember/components/cy/profile/index.wxml'), /bindtap="goDaily"/);
-  assert.match(read('subpackageMember/components/cy/profile/index.js'), /goDaily: function \(\) \{ wx\.navigateTo\(\{ url: '\/subpackageTools\/daily\/index' \}\)/);
-  assert.match(read('subpackageA/pages/myproject/index.wxml'), /wx:if="\{\{opsSheet\.funnel\}\}"[^>]*data-k="funnel"/);
+  assert.match(read('subpackageMember/components/cy/profile/index.js'), /goDaily: function \(\) \{ wx\.navigateTo\(\{ url: '\/subpackageTools\/exploration-goals\/index' \}\)/);
+  const wxml = read('subpackageA/pages/myproject/index.wxml');
+  assert.match(wxml, /wx:if="\{\{opsSheet\.funnel\}\}"[^>]*data-k="funnel"/);
+  assert.match(wxml, /<cy-sheet show="\{\{funnelSheet\.show\}\}" title="节点漏斗" bind:close="closeFunnelSheet">/);
   const js = read('subpackageA/pages/myproject/index.js');
   assert.match(js, /funnel: item\.bizType === 'topic' && !!item\._canToggle/);
-  assert.match(js, /'\/subpackageTools\/funnel\/index\?topicId=' \+ p\.id/);
-  assert.match(read('subpackageTools/funnel/index.js'), /'\/api\/author\/topic\/' \+ this\._id \+ '\/funnel'/);
+  assert.match(js, /if \(k === 'funnel'\) return this\.openFunnel\(p\.id, p\.title\)/);
+  assert.match(js, /url: '\/api\/author\/topic\/' \+ id \+ '\/funnel'/);
+  assert.doesNotMatch(js, /subpackageTools\/funnel/);
 });
 
 test('先通关再发布:AUTHOR_CLEAR_REQUIRED 当确定拒绝,弹窗出口直达路线页', () => {
