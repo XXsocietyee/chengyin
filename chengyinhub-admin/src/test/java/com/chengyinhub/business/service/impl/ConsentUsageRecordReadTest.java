@@ -127,6 +127,52 @@ class ConsentUsageRecordReadTest {
         assertEquals(1_700_000_000_000L, d.get("publishedAt"));
     }
 
+    /**
+     * #512:App 可按 compliance.accepted-versions 记下自己展示的版本(此处 v2.2,默认仍 v2.1)。
+     * 只读路线必须原样显示这一版本,并取回 v2.2 的原文,不得换成默认版本的文档。
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void appRecordWithItsOwnAcceptedVersionShowsThatVersionAndItsDocument() {
+        ConsentRecord app = record(30, "privacy_policy", "v2.2", "AGREE");
+        ConsentRecord miniProgram = record(29, "privacy_policy", "v2.1", "AGREE");
+        List<ConsentRecord> rows = new ArrayList<>();
+        rows.add(app);
+        rows.add(miniProgram);
+        when(mapper.selectAppLaunchHistory(7L, 0L, 51)).thenReturn(rows);
+        when(mapper.selectAppLaunchByRequestId(7L, "req-30")).thenReturn(app);
+        when(mapper.selectLatest(7L, "privacy_policy", "app_launch")).thenReturn(app);
+        AgreementDocument current = new AgreementDocument();
+        current.setDocType("privacy");
+        current.setVersion("v2.1");
+        current.setTitle("隐私政策 v2.1");
+        current.setContent("默认版本正文");
+        current.setStatus(1);
+        current.setPublishTime(new Date(1_700_000_000_000L));
+        AgreementDocument appVersion = new AgreementDocument();
+        appVersion.setDocType("privacy");
+        appVersion.setVersion("v2.2");
+        appVersion.setTitle("隐私政策 v2.2");
+        appVersion.setContent("App 版本正文");
+        appVersion.setStatus(1);
+        appVersion.setPublishTime(new Date(1_710_000_000_000L));
+        when(docs.byTypeAndVersion("privacy", "v2.1")).thenReturn(current);
+        when(docs.byTypeAndVersion("privacy", "v2.2")).thenReturn(appVersion);
+
+        List<Map<String, Object>> items = (List<Map<String, Object>>) service().usageRecordPage(7L, 0L).get("items");
+        assertEquals("v2.2", items.get(0).get("docVersion"), "App 记下的版本原样显示");
+        assertEquals("v2.1", items.get(1).get("docVersion"), "小程序记下的默认版本不受影响");
+
+        Map<String, Object> view = service().usageRecordOriginal(7L, "req-30");
+        Map<String, Object> d = (Map<String, Object>) view.get("document");
+        assertEquals("v2.2", d.get("version"));
+        assertEquals("SOURCE_AVAILABLE", d.get("availability"));
+        assertEquals("隐私政策 v2.2", d.get("title"));
+        assertEquals("App 版本正文", d.get("content"), "取回的是 App 当时同意的版本,不是默认版本");
+        assertEquals(1_710_000_000_000L, d.get("publishedAt"));
+        assertEquals(30L, view.get("latestRecordId"));
+    }
+
     @Test
     @SuppressWarnings("unchecked")
     void documentAvailabilityNeverInventsText() {
