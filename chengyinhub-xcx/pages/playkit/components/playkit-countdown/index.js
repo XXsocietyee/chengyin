@@ -69,6 +69,17 @@ Component({
     },
   },
   lifetimes: { detached() { this._stop(); gkResult.clearTimers(this); } },
+  // r17-L07(c5 P1-5):后台不跑每秒一拍;时间按墙钟算(_t0),回前台先对一次时(到点了就在这一拍收尾)再接着走。官方自定义组件 pageLifetimes(developers.weixin.qq.com/miniprogram/dev/framework/custom-component/lifetimes.html)
+  pageLifetimes: {
+    hide() { if (this._timer) { this._stop(); this._hidRunning = true; } },
+    show() {
+      if (!this._hidRunning) return;
+      this._hidRunning = false;
+      if (!this.data.running) return;
+      this._tick();
+      if (this.data.running && !this._timer) this._timer = setInterval(() => this._tick(), 1000);
+    },
+  },
   methods: {
     _stop() { if (this._timer) { clearInterval(this._timer); this._timer = null; } },
 

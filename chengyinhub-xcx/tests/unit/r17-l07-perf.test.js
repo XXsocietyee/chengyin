@@ -219,3 +219,78 @@ test('出发前底图:导成临时文件,data 里只放路径;导出失败退回
     delete require.cache[flyPath]
   }
 })
+
+function loadComp(rel) {
+  const file = require.resolve('../../pages/playkit/components/' + rel + '/index.js')
+  let def
+  const pc = global.Component, pa = global.getApp, pw = global.wx
+  global.Component = (o) => { def = o }
+  global.getApp = () => ({ globalData: {} })
+  global.wx = Object.assign({ getStorageSync: () => '', getWindowInfo: () => ({}), getSystemInfoSync: () => ({}) }, pw || {})
+  delete require.cache[file]
+  try { require(file) } finally { global.Component = pc; global.getApp = pa; global.wx = pw }
+  return def
+}
+function inst(def, data) {
+  const o = { data: Object.assign({}, def.data, data || {}), setData(p, cb) { Object.assign(this.data, p); if (cb) cb() }, triggerEvent() {}, selectComponent: () => null }
+  return Object.assign(o, def.methods)
+}
+
+test('组件 pageLifetimes:切后台停计时 / 画布循环 / 陀螺仪,回前台接上', () => {
+  const realSI = global.setInterval, realCI = global.clearInterval, realST = global.setTimeout, realCT = global.clearTimeout
+  const live = new Set(); let seq = 0
+  global.setInterval = () => { seq += 1; live.add(seq); return seq }
+  global.clearInterval = (id) => live.delete(id)
+  global.setTimeout = () => { seq += 1; live.add(seq); return seq }
+  global.clearTimeout = (id) => live.delete(id)
+  const realWx = global.wx
+  try {
+    // 倒计时:后台不跑,回来先对时
+    let def = loadComp('playkit-countdown')
+    let c = inst(def, { seconds: 60, running: true, left: 60 })
+    c._t0 = Date.now(); c._timer = global.setInterval()
+    def.pageLifetimes.hide.call(c)
+    assert.equal(c._timer, null); assert.equal(live.size, 0)
+    let ticks = 0; c._tick = function () { ticks += 1 }
+    def.pageLifetimes.show.call(c)
+    assert.equal(ticks, 1, '回前台先对一次时'); assert.ok(c._timer)
+    // 没在走:show 不起计时
+    c = inst(def, { running: false }); def.pageLifetimes.hide.call(c); def.pageLifetimes.show.call(c); assert.ok(!c._timer)
+
+    // 边走边听胶囊:后台不取水位
+    live.clear()
+    def = loadComp('walk-player')
+    c = inst(def, { playing: true }); c._live = true; c._poll = global.setInterval()
+    def.pageLifetimes.hide.call(c)
+    assert.equal(c._poll, 0); assert.equal(live.size, 0)
+    let gauged = 0; c._gauge = () => { gauged += 1 }
+    def.pageLifetimes.show.call(c); assert.equal(gauged, 1)
+
+    // 勋章屏:途中切后台直接落定
+    def = loadComp('medal-screen')
+    c = inst(def, { show: true, stats: [{ v: 12 }] }); c._countTimer = global.setInterval()
+    def.pageLifetimes.hide.call(c)
+    assert.equal(c.data.on, true); assert.deepEqual(c.data.shown, ['12'])
+
+    // 章节门:空闲帧计时与陀螺仪
+    let stopped = 0, started = 0
+    global.wx = { stopDeviceMotionListening() { stopped += 1 }, startDeviceMotionListening() { started += 1 }, offDeviceMotionChange() {}, onDeviceMotionChange() {} }
+    def = loadComp('chapter-flip')
+    c = inst(def, { reducedMotion: false }); c._cv = { requestAnimationFrame: () => 99, cancelAnimationFrame() {} }
+    c._slowT = global.setTimeout(); c._tiltOn = true; c._onTilt = () => {}
+    let loops = 0; c._loop = () => { loops += 1 }
+    def.pageLifetimes.hide.call(c)
+    assert.equal(c._slowT, 0); assert.equal(c._tiltOn, false); assert.equal(stopped, 1)
+    def.pageLifetimes.show.call(c)
+    assert.equal(loops, 1, '主循环接上'); assert.equal(started, 1, '陀螺仪接上')
+
+    // 圣诞收尾的雪:后台停,回来接着下
+    def = loadComp('xmas-finale')
+    c = inst(def, {}); let snow = 0; c._snowLoop = () => { snow += 1 }
+    def.pageLifetimes.hide.call(c); assert.equal(c._snowHidden, true)
+    c._snowParked = true
+    def.pageLifetimes.show.call(c); assert.equal(snow, 1)
+  } finally {
+    global.setInterval = realSI; global.clearInterval = realCI; global.setTimeout = realST; global.clearTimeout = realCT; global.wx = realWx
+  }
+})

@@ -129,6 +129,24 @@ Component({
     },
     detached() { this._gone = true; this._clear(); this._tiltStop(); (this._ambTimers || []).forEach(clearTimeout); this._free(); },
   },
+  /* r17-L07(c5 P1-5):切后台 / 锁屏 / 打开相机时停掉画布主循环(含 0.1s 空闲帧)与陀螺仪,回来再接上;
+     原来只在 detached 收,后台一直在画、一直在采样。官方自定义组件 pageLifetimes(developers.weixin.qq.com/miniprogram/dev/framework/custom-component/lifetimes.html) */
+  pageLifetimes: {
+    hide() {
+      if (this._gone) return;
+      this._hidLoop = !!(this._raf || this._slowT);
+      if (this._raf && this._cv && this._cv.cancelAnimationFrame) this._cv.cancelAnimationFrame(this._raf);
+      clearTimeout(this._slowT); this._raf = 0; this._slowT = 0;
+      this._hidTilt = !!this._tiltOn;
+      this._tiltStop();
+    },
+    show() {
+      if (this._gone) return;
+      if (this._hidLoop && this._cv && !this.data.reducedMotion) this._loop();
+      if (this._hidTilt) this._tiltStart();
+      this._hidLoop = this._hidTilt = false;
+    },
+  },
   methods: {
     noop() {},
     /** 画布节点拿不到(Skyline 下开发者工具不支持 canvas、或真机画布初始化失败)时:门照样淡入,章首文字与「开始阅读」照常出,只是没有画布上的粒子 / 章节号。

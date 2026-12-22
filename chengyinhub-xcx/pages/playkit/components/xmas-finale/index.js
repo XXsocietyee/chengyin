@@ -32,6 +32,14 @@ Component({
   lifetimes: {
     detached() { this._detached = true; this._clear(); this._snowOff = true; this._swingOff = true; },
   },
+  // r17-L07(c5 P1-5):雪的画布循环切后台就停,回前台接着下。官方自定义组件 pageLifetimes(developers.weixin.qq.com/miniprogram/dev/framework/custom-component/lifetimes.html)
+  pageLifetimes: {
+    hide() { this._snowHidden = true; },
+    show() {
+      this._snowHidden = false;
+      if (this._snowParked && this._snowLoop && !this._detached) { this._snowParked = false; this._snowLoop(); }
+    },
+  },
   methods: {
     _later(fn, ms) { (this._timers = this._timers || []).push(setTimeout(fn, ms)); },
     _clear() { (this._timers || []).forEach(clearTimeout); this._timers = []; this._swingOff = true; clearTimeout(this._swingT); clearTimeout(this._lotT); },
@@ -93,6 +101,7 @@ Component({
         const f = Array.from({ length: 40 }, () => ({ x: Math.random() * Wc, y: Math.random() * Hc, z: 0.3 + Math.random() * 0.7 }));
         const loop = () => {
           if (this._snowOff || this.data.stage !== 'garland') return;
+          if (this._snowHidden) { this._snowParked = true; return; }   // r17-L07:切后台停雪,回来接着下
           x.clearRect(0, 0, Wc, Hc);
           f.forEach((p) => {
             p.y += 0.5 + p.z * 1.4; p.x += Math.sin((p.y + p.z * 99) / 60) * 0.4;
@@ -102,6 +111,7 @@ Component({
           });
           cv.requestAnimationFrame(loop);
         };
+        this._snowLoop = loop;
         loop();
       });
     },

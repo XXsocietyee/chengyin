@@ -27,6 +27,11 @@ Component({
     },
     detached() { this._live = false; clearTimeout(this._step); clearTimeout(this._wait); clearInterval(this._poll); },
   },
+  // r17-L07(c5 P1-5):后台不再每半秒取水位(旁白照常在后台念),回前台取一次再接着取。官方自定义组件 pageLifetimes(developers.weixin.qq.com/miniprogram/dev/framework/custom-component/lifetimes.html)
+  pageLifetimes: {
+    hide() { clearInterval(this._poll); this._poll = 0; },
+    show() { if (this._live) this._gauge(); },
+  },
   methods: {
     /** 状态变了:算去向,该等的等(胶囊先让人读到字;两段旁白之间不来回变),再一步步走过去。 */
     _sync(waited) {
