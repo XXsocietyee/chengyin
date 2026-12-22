@@ -152,6 +152,60 @@ class R17WeakRoutesDraftLintTest {
             assertEquals(List.of(), findings, "#" + row.templateId() + " " + findings);
         }
     }
+    /**
+     * 业主决策 D5(自检复核):站点回复里的故事句一个字都不能新增或改动。
+     * 答对回复(outcomeRules.pass.reply)、仍是问答站的正确选项回复必须与线上快照逐字一致;
+     * 新玩法自带的到点 / 复原后文字只能是中性的机制说明;线上不是留言站的,不得新增预设短句。
+     */
+    @Test
+    void draftsKeepLiveStoryRepliesVerbatim() throws IOException {
+        JsonNode snapshot = JSON.readTree(repo("docs", "handoff", "official-20-topics-snapshot.json").toFile());
+        Map<Long, JsonNode> live = new LinkedHashMap<>();
+        for (JsonNode topic : snapshot) {
+            for (JsonNode node : topic.path("nodes")) live.put(node.path("tplId").asLong(), node.path("adv"));
+        }
+        int checked = 0;
+        for (String draft : List.of(WEAK5, STOPGAMES)) {
+            for (Row row : rows(draft)) {
+                String adv = row.sets().get("advanced_config_json");
+                JsonNode was = live.get(row.templateId());
+                if (adv == null || was == null) continue;
+                JsonNode cfg = JSON.readTree(adv);
+                String id = draft + " #" + row.templateId();
+                JsonNode livePass = was.path("outcomeRules").path("pass").path("reply");
+                if (livePass.isTextual() && !livePass.asText().isBlank()) {
+                    assertEquals(livePass.asText(), cfg.path("outcomeRules").path("pass").path("reply").asText(null),
+                            "D5:答对回复必须是线上原文 " + id);
+                    checked++;
+                }
+                if (cfg.has("qa") && was.has("qa")) {
+                    String liveCorrect = null;
+                    for (JsonNode o : was.path("qa").path("options")) {
+                        if (o.path("correct").asBoolean() && o.hasNonNull("fb")) { liveCorrect = o.path("fb").asText(); break; }
+                    }
+                    for (JsonNode o : cfg.path("qa").path("options")) {
+                        if (liveCorrect != null && o.path("correct").asBoolean() && o.has("fb")) {
+                            assertEquals(liveCorrect, o.path("fb").asText(), "D5:正确选项回复必须是线上原文 " + id);
+                        }
+                    }
+                }
+                if (cfg.has("countdown")) {
+                    assertEquals("倒计时结束，可以继续了。", cfg.path("countdown").path("doneText").asText(), "D5:到点文字只写机制 " + id);
+                }
+                if (cfg.has("mixer")) {
+                    for (String k : List.of("captionBefore", "captionAfter")) {
+                        String v = cfg.path("mixer").path(k).asText("");
+                        assertTrue(v.length() <= 8, "D5:调音台说明只写轨道名,不写故事句 " + id + " " + v);
+                    }
+                }
+                if (cfg.path("note").has("presets") && !was.has("note")) {
+                    throw new AssertionError("D5:新增留言预设短句等于新增故事句 " + id);
+                }
+            }
+        }
+        assertEquals(60, checked, "两份草稿里有线上答对回复的 60 站全部逐字保留");
+    }
+
     /** 对照组:线上(快照)这 5 条线本身过不了 lint —— 证明这几条规则真能拦住改造前的内容。 */
     @Test
     void liveRoutesBeforeTheDraftFailTheLint() throws IOException {
