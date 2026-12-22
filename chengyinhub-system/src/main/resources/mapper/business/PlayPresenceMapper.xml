@@ -57,6 +57,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select distinct mate.member_id
         from play_team_member me
         join play_team t on t.id = me.team_id and t.status in (0, 1, 2)
+             and (t.expire_time is null or t.expire_time &gt; #{now})
         join play_team_member mate on mate.team_id = t.id and mate.status = 1 and mate.member_id &lt;&gt; #{memberId}
         where me.member_id = #{memberId} and me.status = 1
         order by mate.member_id

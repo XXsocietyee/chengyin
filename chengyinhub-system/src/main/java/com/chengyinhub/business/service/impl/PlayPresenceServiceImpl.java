@@ -110,7 +110,7 @@ public class PlayPresenceServiceImpl implements IPlayPresenceService
         {
             choice = mapper.selectChoice(viewer, scope.getKind().name(), scope.getId());
         }
-        List<Long> teammates = safe(mapper.selectLiveTeammateIds(viewer, TEAMMATE_LIMIT));
+        List<Long> teammates = safe(mapper.selectLiveTeammateIds(viewer, new java.util.Date(clock.millis()), TEAMMATE_LIMIT));
         PlayPresenceRedisStore.Snapshot snapshot =
                 store.heartbeat(scope.listKey(), viewer, teammates, CANDIDATE_LIMIT + 1);
         if (snapshot == null)
@@ -176,7 +176,7 @@ public class PlayPresenceServiceImpl implements IPlayPresenceService
             return null;
         }
         long viewer = viewerId;
-        List<Long> teammates = safe(mapper.selectLiveTeammateIds(viewer, TEAMMATE_LIMIT));
+        List<Long> teammates = safe(mapper.selectLiveTeammateIds(viewer, new java.util.Date(clock.millis()), TEAMMATE_LIMIT));
         PlayPresenceRedisStore.Snapshot snapshot = store.peek(scope.listKey(), teammates, CANDIDATE_LIMIT + 1);
         if (snapshot == null)
         {

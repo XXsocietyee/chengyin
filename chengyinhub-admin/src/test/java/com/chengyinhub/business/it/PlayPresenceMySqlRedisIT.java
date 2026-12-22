@@ -287,6 +287,14 @@ class PlayPresenceMySqlRedisIT
         return teamId;
     }
 
+    /** 带 expire_time 的队伍;时间用服务同一只时钟算。 */
+    private long teamExpiringAt(int status, long expireAtMillis, long... members)
+    {
+        long teamId = team(status, members);
+        db.update("update play_team set expire_time=? where id=?", new java.sql.Timestamp(expireAtMillis), teamId);
+        return teamId;
+    }
+
     private void register(long memberId)
     {
         db.update("insert into cms_registration(registration_no,owner_type,owner_id,ticket_id,ticket_price,member_id,"
@@ -363,6 +371,25 @@ class PlayPresenceMySqlRedisIT
         assertEquals("TEAM", seen.getPeople().get(0).getRelation());
         assertEquals(List.of("r2-a", "r2-stranger"), names(call(mate, topic(), null)), "队友那边也看得到 a(a 说了不让看)");
         assertEquals(List.of(), names(call(stranger, topic(), null)), "陌生人看不到说了不让看的人(队友关系只在队友之间)");
+    }
+
+    @Test
+    void rule2_teamPastExpireTimeNoLongerCountsEvenBeforeTheExpireJobRuns()
+    {
+        long viewer = member("r2x-viewer");
+        long expiredMate = member("r2x-expired-mate");
+        long liveMate = member("r2x-live-mate");
+        // 一秒前就过期、PlayTeamExpireTask 还没跑(status 仍是 0)
+        teamExpiringAt(0, now.get() - 1_000, viewer, expiredMate);
+        teamExpiringAt(0, now.get() + 3_600_000, viewer, liveMate);
+        call(expiredMate, topic(), false);
+        call(liveMate, topic(), false);
+
+        PlayPresenceView view = call(viewer, topic(), null);
+        assertEquals(List.of("r2x-live-mate"), names(view), "过期队伍的队友说了不让看,就不能再看到");
+        assertEquals("TEAM", view.getPeople().get(0).getRelation());
+        assertEquals(1, view.getCount());
+        assertFalse(names(call(expiredMate, topic(), null)).contains("r2x-viewer"), "反方向同样不算队友");
     }
 
     @Test

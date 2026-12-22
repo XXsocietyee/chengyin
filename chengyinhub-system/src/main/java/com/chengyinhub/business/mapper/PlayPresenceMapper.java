@@ -25,8 +25,12 @@ public interface PlayPresenceMapper
     int upsertChoice(@Param("memberId") Long memberId, @Param("scopeKind") String scopeKind,
             @Param("scopeId") String scopeId, @Param("visible") int visible);
 
-    /** 本人当前所在进行中队伍(招募中 / 已锁定 / 进行中)里的其他已加入成员 */
-    List<Long> selectLiveTeammateIds(@Param("memberId") Long memberId, @Param("limit") int limit);
+    /**
+     * 本人当前所在进行中队伍(招募中 / 已锁定 / 进行中,且没过 expire_time)里的其他已加入成员。
+     * now 由服务的时钟给出:PlayTeamExpireTask 晚跑或没跑时,过期队伍也不再算队友。
+     */
+    List<Long> selectLiveTeammateIds(@Param("memberId") Long memberId, @Param("now") java.util.Date now,
+            @Param("limit") int limit);
 
     /**
      * 一次查齐候选人(含观看者本人那一行,用来读观看者自己的年龄):公开昵称/头像、账号状态、该游戏的回答、
