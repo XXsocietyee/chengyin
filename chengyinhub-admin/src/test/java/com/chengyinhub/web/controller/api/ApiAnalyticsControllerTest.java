@@ -103,6 +103,29 @@ class ApiAnalyticsControllerTest {
     }
 
     @Test
+    void appUsageEventsPassWhitelistAndKeepSanitising() {
+        when(analyticsEventService.recordBatch(eq(1001L), org.mockito.ArgumentMatchers.any())).thenReturn(1);
+        AnalyticsEventDTO open = event("app_open", "app-open-1");
+        assertEquals(200, controller.recordBatch(batch(open)).get(AjaxResult.CODE_TAG));
+        AnalyticsEventDTO shareFail = event("content_share_fail", "share-fail-1");
+        shareFail.setBizType("topic");
+        shareFail.setBizId(42L);
+        shareFail.setPropertiesJson("{\"channel\":\"album\"}");
+        assertEquals(200, controller.recordBatch(batch(shareFail)).get(AjaxResult.CODE_TAG));
+        shareFail.setPropertiesJson("{\"title\":\"x\"}");
+        assertEquals("事件属性不得包含敏感个人信息",
+                controller.recordBatch(batch(shareFail)).get(AjaxResult.MSG_TAG));
+    }
+
+    /** 一条未知事件名会让整批被拒且一条不落库：客户端必须等服务端放行后再发新名字。 */
+    @Test
+    void oneUnknownNameRefusesTheWholeBatch() {
+        AnalyticsBatchDTO mixed = batch(List.of(event("content_view", "known-1"), event("unknown_event", "unknown-1")));
+        assertEquals("不支持的埋点事件：unknown_event", controller.recordBatch(mixed).get(AjaxResult.MSG_TAG));
+        verifyNoInteractions(analyticsEventService);
+    }
+
+    @Test
     void recordBatchRejectsUnknownEventName() {
         AnalyticsBatchDTO batch = batch(event("unknown_event", "id-1"));
 
