@@ -74,7 +74,7 @@
 |---|---|---|
 | 小程序 `node --test --test-concurrency=4 'tests/unit/**/*.test.js'`(先 `node ../ci/prepare-mini-artifacts.js`) | **21934 个,21932 过,0 失败,2 跳过**(含 Round-2) | 基线 r16-z25 @9116f7a0:21476 个,1 失败(P1-7 浮点,已被基线修掉) |
 | `skyline-webview-equiv.js --base origin/r16-z25` | **PASS**(59 个文件,910 处按清单放行,0 问题,0 条未用) | — |
-| 后端 `mvn -pl chengyinhub-system,chengyinhub-admin -am test`(`-Xmx3g`) | **20640 个,0 失败,35 错误,679 跳过**;35 个错误全在 15 个 `*MyBatisTest` 集成测试(要 MySQL,本环境没有) | 基线同口径:20262 个,1 失败(`PlayTeamSeatAndScopeTest`,#459 已修),同样 35 个错误、同一批 15 个类 |
+| 后端 `mvn -pl chengyinhub-common,chengyinhub-system,chengyinhub-admin -am test`(`-Xmx3g`,含 Round-2) | **20689 个,35 错误,679 跳过;1 个失败(L18 Round-2 一句玩家提示用了半角标点,已改全角并复跑该测试通过)**;35 个错误全在 15 个 `*MyBatisTest` 集成测试(要 MySQL,本环境没有) | 基线同口径:20262 个,1 失败(`PlayTeamSeatAndScopeTest`,#459 已修),同样 35 个错误、同一批 15 个类 |
 | 后端 r17 相关定向测试(Reactive* / KitManifest* / CmsSupportTicket* / ApiAnalytics* 等) | 122 个全过 | — |
 | 路线走查(L26,按合并后的草稿重建夹具) | 37 条路线全部「每步恰好一个下一步、走得到通关 / 结局」 | — |
 | chein-app 本机可跑的检查(`generate_project --check`、`check_scaffold`、`check_design_lint`、`check_a11y`、`check_a11y_lint`、`check_look_palettes`、`check_look_contrast`、`tools.tests` 单测) | 全过 | `current_ci check` 失败,与 origin/main 相同(清单快照过期,非本次引入);88 个 `tools/check_*.py` 与 main 逐个对比,无新增失败 |

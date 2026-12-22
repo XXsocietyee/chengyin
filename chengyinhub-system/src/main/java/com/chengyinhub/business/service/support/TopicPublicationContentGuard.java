@@ -1571,7 +1571,7 @@ public class TopicPublicationContentGuard {
         } catch (RuntimeException lintFailure) {
             // round-2:自己的码,不再借用「判错回复泄露答案」的码(那会让作者去找一条不存在的泄露)
             problems.add(PublicationProblem.warn(GameplayContentLint.CODE_LINT_UNAVAILABLE, null,
-                    "nodes[].template.advancedConfigJson", "玩法内容检查没有完成(检查程序出错,不代表没有问题),请稍后重新预检"));
+                    "nodes[].template.advancedConfigJson", "玩法内容检查没有完成（检查程序出错，不代表没有问题），请稍后重新预检"));
         }
     }
 }
