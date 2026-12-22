@@ -2128,7 +2128,7 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
                           ("CT_CREATOR_TEMPLATE", "Q_TOPIC_REVISION")},
                          {tuple(e) for e in now["allowed_directions"] if any(n.startswith(("BM_", "BP_", "BC_", "PL_", "CT_")) for n in e)})
         # 2026-12-22 r17 车道登记(业主 2026-12-22 批准;integ/r17 b6820babb 的 NEW_UNOWNED_BOUNDARY):
-        # 19 个职责精确登记 22 个类型;前向边全部取自 b6820babb 源码引用,只新增职责与前向边,不改既有行。
+        # 17 个职责精确登记 19 个类型(L34 已由业主撤下,不登记);前向边全部取自 b6820babb 源码引用,只新增职责与前向边,不改既有行。
         # 每个存储只允许本车道实际消费者;每个职责的禁止回依赖都是其真实调用方或相邻旧控制器。
         r17 = [o for o in now["owners"] if o["id"].startswith("R17_")]
         self.assertEqual(["R17_PLAY_STUCK_STORAGE", "R17_STORY_GRANT_BADGE", "R17_FINISH_LOOP",
@@ -2136,15 +2136,14 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
                           "R17_TEAM_SOCIAL_API", "R17_TEAM_SOCIAL",
                           "R17_RETENTION_API", "R17_RETENTION", "R17_RETENTION_STORAGE",
                           "R17_AUTHOR_FUNNEL_API", "R17_AUTHOR_FUNNEL", "R17_AUTHOR_CLEAR_GATE", "R17_AUTHOR_INSIGHT_STORAGE",
-                          "R17_FESTIVAL_API", "R17_FESTIVAL_CALENDAR",
-                          "R17_TEAM_SIGNAL_API", "R17_TEAM_SIGNAL"], [o["id"] for o in r17])
-        self.assertEqual([1, 1, 1, 1, 1, 2, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2], [len(o["members"]) for o in r17])
-        self.assertEqual(22, len({m for o in r17 for m in o["members"]}))
+                          "R17_FESTIVAL_API", "R17_FESTIVAL_CALENDAR"], [o["id"] for o in r17])
+        self.assertEqual([1, 1, 1, 1, 1, 2, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1], [len(o["members"]) for o in r17])
+        self.assertEqual(19, len({m for o in r17 for m in o["members"]}))
         self.assertEqual(["chengyinhub-system", "chengyinhub-system", "chengyinhub-admin", "chengyinhub-admin", "chengyinhub-admin",
                           "chengyinhub-system", "chengyinhub-admin", "chengyinhub-system", "chengyinhub-admin",
                           "chengyinhub-system", "chengyinhub-system", "chengyinhub-admin", "chengyinhub-system",
-                          "chengyinhub-system", "chengyinhub-system", "chengyinhub-admin", "chengyinhub-system",
-                          "chengyinhub-admin", "chengyinhub-system"], [o["module"] for o in r17])
+                          "chengyinhub-system", "chengyinhub-system", "chengyinhub-admin", "chengyinhub-system"],
+                         [o["module"] for o in r17])
         self.assertTrue(all(o["forbidden_backrefs"] for o in r17))
         members = {m: o["id"] for o in r17 for m in o["members"]}
         self.assertTrue(all(members.get(b) not in {e[1] for e in now["allowed_directions"] if e[0] == o["id"]}
@@ -2159,8 +2158,7 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
                           ("R17_RETENTION_API", "R17_RETENTION"), ("R17_RETENTION", "R17_RETENTION_STORAGE"),
                           ("R17_AUTHOR_FUNNEL_API", "R17_AUTHOR_FUNNEL"), ("R17_AUTHOR_FUNNEL", "R17_AUTHOR_INSIGHT_STORAGE"),
                           ("R17_AUTHOR_CLEAR_GATE", "R17_AUTHOR_INSIGHT_STORAGE"),
-                          ("R17_FESTIVAL_API", "R17_FESTIVAL_CALENDAR"), ("XC_XMAS_CARD_API", "R17_FESTIVAL_CALENDAR"),
-                          ("R17_TEAM_SIGNAL_API", "R17_TEAM_SIGNAL")},
+                          ("R17_FESTIVAL_API", "R17_FESTIVAL_CALENDAR"), ("XC_XMAS_CARD_API", "R17_FESTIVAL_CALENDAR")},
                          {tuple(e) for e in now["allowed_directions"] if any(n.startswith("R17_") for n in e)})
         # 12-01: the fa8a9d00 anchor already contains every later group, so apply the
         # same "pre-dbd12 owners/directions" filter to both sides instead of only `now`.
