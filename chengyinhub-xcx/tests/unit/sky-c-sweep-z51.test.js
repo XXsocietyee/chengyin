@@ -132,3 +132,19 @@ test('类6 · 我的状态:note 只在没有条目(显示规则句)时为真,WXM
   assert.match(src, /log: log\.length \? log : \[CHAR_NOTE\], note: !log\.length \}/);
   assert.doesNotMatch(read('pages/play/play-overlays.wxml'), /\{\{[^}]*\.length/);
 });
+
+// 类 4:Skyline 上 z-index 只比兄弟、var() 层级不认 —— 陪伴角色浮卡画在故事全屏 .chfull(z 106)底下,点空白收起 / 戳角色 / 「回到故事」都点不到。
+// 修法同真机 z50 Q108b 提示弹窗:宿主在 Skyline 且开着时挂 .play--sky.hp-host(fixed 铺满、850),组件里 .cpn 改 absolute(fixed 套 fixed 不上屏)。
+test('类4 · 陪伴角色浮卡在 Skyline 上压过故事全屏', () => {
+  const w = read('pages/play/index.wxml');
+  assert.match(w, /<cy-play-companion class="pk-lookhost \{\{lookClass\}\} \{\{sky && companionOpen \? 'play--sky hp-host' : ''\}\}" show="\{\{companionOpen\}\}"/);
+  const host = tags(w).find((el) => el.tag === 'cy-play-companion');
+  assert.ok(host && !host.inRoot, '宿主在根 .play 外(与提示弹窗宿主同层)');
+  assert.match(read('pages/play/play-help.wxss'), /\.play--sky\.hp-host \{ position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 850; display: block; \}/);
+  const C = 'pages/play/components/play-companion/';
+  assert.match(read(C + 'index.wxml'), /class="cpn \{\{_sky \? 'is-sky' : ''\}\}"/);
+  assert.match(read(C + 'index.wxss'), /\.cpn\.is-sky \{ position: absolute; z-index: 1; \}/);
+  assert.match(read(C + 'index.js'), /attached\(\) \{ if \(this\.renderer === 'skyline'\) this\.setData\(\{ _sky: true \}\); \}/);
+  // 层级:高于 .chfull(106),低于确认框(900)
+  assert.match(read('pages/play/index.wxss'), /\.chfull\{[^}]*z-index:106/);
+});

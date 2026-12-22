@@ -3,7 +3,7 @@
      待机:猫、大钟、电表在 showParts 时改叠 figures.js 切好的矢量层(hop.wxs 只转这些层:右耳在身体后,时分针和电表针在身体前)。
      邮差、爷爷整张图放在 cpn__bob 上轻微上下并点头。点一下仍换开心的静帧,跳在 cpn__actor 上,和待机不抢同一个 transform。 -->
 <wxs module="hop" src="./hop.wxs" />
-<view wx:if="{{show && info}}" class="cpn" catchtouchmove="noop">
+<view wx:if="{{show && info}}" class="cpn {{_sky ? 'is-sky' : ''}}" catchtouchmove="noop">
   <view class="cpn__scrim" bindtap="onClose" aria-role="button" aria-label="收起角色" hover-class="cpn__scrim--press" hover-stay-time="60"></view>
   <view class="cpn__card" aria-role="dialog" aria-label="{{info.name}}">
     <view class="cpn__bub" aria-live="polite">{{line}}</view>

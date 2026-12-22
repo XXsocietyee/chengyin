@@ -3,6 +3,8 @@
    矢量层的盒子按 viewBox 200×230 收进 360×400 的舞台(左右各 1.69%),旋转中心才对得上尾巴根、眼睛、右耳、钟摆轴、时分针和电表针。 */
 .cpn { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: var(--cy-z-sheet); display: flex; align-items: flex-end; justify-content: center;
   padding: 0 var(--cy-page-x) calc(env(safe-area-inset-bottom) + var(--cy-space-5)); box-sizing: border-box; background: var(--cy-color-overlay); }
+/* Skyline:z-index 只比兄弟、var() 层级不认,浮卡画在故事全屏 .chfull(106)底下、点不到(同 z50 Q108b 提示弹窗)。宿主在 Skyline 且开着时挂 .play--sky.hp-host(fixed 铺满、850);这里改 absolute 铺满宿主(fixed 套 fixed 不上屏)。WebView 不挂 is-sky */
+.cpn.is-sky { position: absolute; z-index: 1; }
 .cpn__scrim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }   /* 压暗在 .cpn 自己身上,这一层只接「点空白处收起」 */
 .cpn__card { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--cy-space-3);
   padding: var(--cy-space-5) var(--cy-space-5) var(--cy-space-4); box-sizing: border-box; border-radius: var(--lk-r, var(--cy-radius-xl));
