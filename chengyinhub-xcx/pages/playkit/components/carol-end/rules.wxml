@@ -1,13 +1,16 @@
 <!-- r17-L03(路线图 #3 / c8-P0-1):圣诞颂歌千元抽奖活动规则,carol-end / xmas-finale 两张底部卡 import 同一份。
      口径:业主 12-18(migration_20261218_xmas_draw_xhs.sql:集齐 5 棵 + 走完全程、截图合集、小红书私信「城瘾」、1 月 3 日抽 1 位、每人一次)
-     + 业主 12-22 确认(主办方 / 现金与税费 / 随机抽取 / 截止 / 通知与转账期限 / 凭证用途 / 平台免责声明),逐条见 docs/delivery/r17/L03.md。 -->
+     + 业主 12-22 确认(主办方 / 现金与税费 / 随机抽取 / 截止 / 通知与转账期限 / 凭证用途 / 平台免责声明;同日定稿:每条一行、不到 20 字),逐条见 docs/delivery/r17/L03.md。 -->
 <template name="carolRules"><view class="cr"><view class="cr__t">活动规则</view>
-<text class="cr__r">主办方：城瘾。</text>
-<text class="cr__r">奖品：现金 1000 元，共 1 名；税费由城瘾承担，中奖者实得 1000 元。</text>
-<text class="cr__r">参与资格：在这一带拍 5 棵圣诞树、走完全程；每人一次。</text>
-<text class="cr__r">参与方式：截图圣诞树合集，小红书私信「城瘾」参加；2027 年 1 月 3 日前（不含当日）的私信有效。分享给朋友不是参与条件，也不增加中奖机会。</text>
-<text class="cr__r">抽奖凭证：点「领取抽奖凭证」取得凭证号，再点「保存图片」，合集图上会带凭证号，私信发这张图。</text>
-<text class="cr__r">开奖：2027 年 1 月 3 日，从有效参与者中随机抽出 1 位。</text>
-<text class="cr__r">通知与领奖：开奖后 3 天内，由城瘾小红书账号回复私信通知中奖者；中奖者确认后 7 个工作日内转账。</text>
-<text class="cr__r">本活动与微信、苹果公司无关。</text>
+<text class="cr__r">主办方：城瘾</text>
+<text class="cr__r">奖品：现金1000元，1名，税由城瘾付</text>
+<text class="cr__r">资格：拍5棵树并走完全程，每人1次</text>
+<text class="cr__r">参与：截图合集，小红书私信「城瘾」</text>
+<text class="cr__r">截止：1月2日24点前的私信有效</text>
+<text class="cr__r">分享不是参与条件，不加中奖机会</text>
+<text class="cr__r">凭证：领取凭证→保存图片→私信</text>
+<text class="cr__r">开奖：1月3日随机抽1位</text>
+<text class="cr__r">通知：开奖后3天内私信通知</text>
+<text class="cr__r">领奖：确认后7个工作日内转账</text>
+<text class="cr__r">本活动与微信、苹果公司无关</text>
 <view class="cr__b" catchtap="toggleRules" aria-role="button" hover-class="cr-p">返回</view></view></template>
