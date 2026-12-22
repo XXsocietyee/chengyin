@@ -70,7 +70,7 @@ Fields: `file` (required), `activityId` (required), `nodeId` (optional; must be 
 Returns `data = AlbumPhoto`.
 
 ### `POST /api/meetup/album/delete`
-Body `{ photoId }`. Allowed for the photographer or the host. The photo disappears at once. Its stored file is deleted with the repo's existing stored-file delete (`FileOssUploadUtils.deleteOwnedObjectIfPresent`) right after the change is saved; if that fails, a queued retry deletes it later.
+Body `{ photoId }`. Allowed for the photographer (any state) or the host (only photos the host can see, so not hidden ones; those wait for support). The photo disappears at once. Its stored file is deleted with the repo's existing stored-file delete (`FileOssUploadUtils.deleteOwnedObjectIfPresent`) right after the change is saved; if that fails, a queued retry deletes it later.
 Returns `data = { photoId, deleted: true }`.
 
 ### `POST /api/meetup/album/takedown`
