@@ -16,7 +16,7 @@ class AccountFootprintErasureTest extends AccountFootprintErasureScenarios {
             "ums_member(" + ID + "user_type int,role varchar(20),phone varchar(50),password varchar(255),level_id int,name varchar(255),"
                     + "wechat varchar(255),status int,invite_user_id varchar(50),login_ip varchar(50),login_time datetime,nickname varchar(100),"
                     + "avatar varchar(255),sex tinyint,wx_open_id varchar(64),app_open_id varchar(64),union_id varchar(64),apple_id varchar(255),"
-                    + "area_id bigint,birthday datetime,mark varchar(255),tag_ids varchar(255),case_pics varchar(255),case_introducton varchar(255),"
+                    + "area_id bigint,birthday datetime,mark varchar(255),tag_ids varchar(255),case_pics varchar(255),hero_bg varchar(512),case_introducton varchar(255),"
                     + "website varchar(255),work_address varchar(255),introduction varchar(255),balance decimal(12,2),point int,del_flag int,"
                     + "deregister_status varchar(20),deregister_apply_time datetime,deregister_execute_after datetime,create_by varchar(64),"
                     + "create_time datetime,update_by varchar(64),update_time datetime)",

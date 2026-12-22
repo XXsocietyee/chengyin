@@ -70,12 +70,14 @@
           and (status = 4 or review_status = 1 or status = 0)
     </select>
 
+    <!-- sex 是 tinyint default 0,0 = 未知(1 男 2 女),清成「未知」而不是 null,与新注册账号同一取值。 -->
     <update id="anonymizeMember">
         update ums_member
         set phone = null, password = null, name = null, wechat = null, nickname = '已注销用户', avatar = null,
             wx_open_id = null, app_open_id = null, union_id = null, apple_id = null,
             login_ip = null, login_time = null, area_id = null, mark = null, case_pics = null,
             case_introducton = null, website = null, work_address = null, introduction = null,
+            birthday = null, sex = 0, hero_bg = null,
             deregister_status = 'COMPLETED', del_flag = 2, update_time = now()
         where id = #{memberId}
     </update>

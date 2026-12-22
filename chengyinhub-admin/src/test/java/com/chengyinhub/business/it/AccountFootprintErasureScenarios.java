@@ -168,9 +168,10 @@ abstract class AccountFootprintErasureScenarios {
         assertCleared(A);
         assertEquals(before, snapshot(B), "注销 A 不得改动 B 的任何一行");
         Map<String, Object> member = db.queryForMap("select app_open_id,wx_open_id,union_id,apple_id,login_ip,login_time,"
-                + "area_id,del_flag from ums_member where id=?", A);
+                + "area_id,birthday,hero_bg,sex,del_flag from ums_member where id=?", A);
         assertEquals(2, ((Number) member.remove("del_flag")).intValue());
-        assertTrue(member.values().stream().allMatch(Objects::isNull), "登录标识与登录痕迹必须全空:" + member);
+        assertEquals(0, ((Number) member.remove("sex")).intValue(), "性别回到「未知」");
+        assertTrue(member.values().stream().allMatch(Objects::isNull), "登录标识、登录痕迹、生日和主页背景必须全空:" + member);
     }
 
     @Test
@@ -294,7 +295,8 @@ abstract class AccountFootprintErasureScenarios {
         insert("ums_member", values("id", id, "role", "player", "status", 1, "del_flag", 0, "balance", BigDecimal.ZERO,
                 "point", 0, "nickname", "nick-" + id, "phone", "phone-" + id, "wx_open_id", "wx-" + id,
                 "app_open_id", "app-" + id, "union_id", "union-" + id, "apple_id", "apple-" + id,
-                "login_ip", "fixture-ip", "login_time", new Date(), "area_id", 1, "deregister_status", "NORMAL"));
+                "login_ip", "fixture-ip", "login_time", new Date(), "area_id", 1, "birthday", new Date(0), "sex", 2, "hero_bg", "fixture-hero-" + id,
+                "deregister_status", "NORMAL"));
     }
 
     void seedEverything(long id) throws Exception {

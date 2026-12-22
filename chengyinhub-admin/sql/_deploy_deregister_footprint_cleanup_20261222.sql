@@ -23,8 +23,17 @@ SELECT COUNT(*) AS completed_deregistrations FROM account_deregistration WHERE s
 
 SET @step = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
     AND table_name IN ('ums_member')) = 1,
-  REPLACE('SELECT ''ums_member (保留行,清字段)'' AS item, COUNT(*) AS leftover_rows FROM ums_member WHERE id IN @D AND (app_open_id IS NOT NULL OR wx_open_id IS NOT NULL OR union_id IS NOT NULL OR apple_id IS NOT NULL OR login_ip IS NOT NULL OR login_time IS NOT NULL OR area_id IS NOT NULL)', '@D', @done_members),
+  REPLACE('SELECT ''ums_member (保留行,清字段)'' AS item, COUNT(*) AS leftover_rows FROM ums_member WHERE id IN @D AND (app_open_id IS NOT NULL OR wx_open_id IS NOT NULL OR union_id IS NOT NULL OR apple_id IS NOT NULL OR login_ip IS NOT NULL OR login_time IS NOT NULL OR area_id IS NOT NULL OR birthday IS NOT NULL OR NOT (sex <=> 0))', '@D', @done_members),
   'SELECT ''ums_member (当前库无所需表)'' AS item, 0 AS leftover_rows');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- hero_bg 由 migration_20261217_member_hero_bg.sql 加列;库里还没有这一列时跳过。
+SET @step = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND table_name = 'ums_member' AND column_name = 'hero_bg') = 1,
+  REPLACE('SELECT ''ums_member.hero_bg (保留行,清字段)'' AS item, COUNT(*) AS leftover_rows FROM ums_member WHERE id IN @D AND hero_bg IS NOT NULL', '@D', @done_members),
+  'SELECT ''ums_member.hero_bg (当前库无此列)'' AS item, 0 AS leftover_rows');
 PREPARE footprint_step FROM @step;
 EXECUTE footprint_step;
 DEALLOCATE PREPARE footprint_step;
@@ -401,7 +410,16 @@ DEALLOCATE PREPARE footprint_step;
 
 SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
     AND table_name IN ('ums_member')) = 1,
-  REPLACE('UPDATE ums_member SET app_open_id = NULL, wx_open_id = NULL, union_id = NULL, apple_id = NULL, login_ip = NULL, login_time = NULL, area_id = NULL WHERE id IN @D AND (app_open_id IS NOT NULL OR wx_open_id IS NOT NULL OR union_id IS NOT NULL OR apple_id IS NOT NULL OR login_ip IS NOT NULL OR login_time IS NOT NULL OR area_id IS NOT NULL)', '@D', @done_members),
+  REPLACE('UPDATE ums_member SET app_open_id = NULL, wx_open_id = NULL, union_id = NULL, apple_id = NULL, login_ip = NULL, login_time = NULL, area_id = NULL, birthday = NULL, sex = 0 WHERE id IN @D AND (app_open_id IS NOT NULL OR wx_open_id IS NOT NULL OR union_id IS NOT NULL OR apple_id IS NOT NULL OR login_ip IS NOT NULL OR login_time IS NOT NULL OR area_id IS NOT NULL OR birthday IS NOT NULL OR NOT (sex <=> 0))', '@D', @done_members),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+-- hero_bg 由 migration_20261217_member_hero_bg.sql 加列;库里还没有这一列时跳过。
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND table_name = 'ums_member' AND column_name = 'hero_bg') = 1,
+  REPLACE('UPDATE ums_member SET hero_bg = NULL WHERE id IN @D AND hero_bg IS NOT NULL', '@D', @done_members),
   'DO 0');
 PREPARE footprint_step FROM @step;
 EXECUTE footprint_step;

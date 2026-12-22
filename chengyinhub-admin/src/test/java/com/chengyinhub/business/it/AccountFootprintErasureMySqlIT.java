@@ -83,7 +83,7 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
         for (String[] table : LATER) {
             ddl.execute(createTable(table[0], table[1]));
         }
-        P0AcceptanceSchema.migrations(mysql, "migration_app_open_id.sql");
+        P0AcceptanceSchema.migrations(mysql, "migration_app_open_id.sql", "migration_20261217_member_hero_bg.sql");
         for (String columns : COLUMNS) {
             ddl.execute("ALTER TABLE " + columns);
         }
@@ -116,6 +116,7 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
         runCleanup(true);
         assertCleared(A);
         assertScrubbedMember(A);
+        assertNull(db.queryForObject("select hero_bg from ums_member where id=?", String.class, A));
         assertEquals(beforeB, snapshot(B), "未注销的账号不得被脚本碰到");
         Map<String, String> once = snapshot(A);
 
@@ -126,9 +127,24 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
         assertEquals(once, snapshot(A), "脚本与在线清理结果必须一致");
     }
 
+    /** hero_bg 是 12-17 才加的列;脚本在还没有这一列的库上也要能跑完,其余字段照清。 */
+    @Test
+    void cleanupScriptStillWorksWhenTheHeroBackgroundColumnIsMissing() throws Exception {
+        seedEverything(A);
+        db.update("update ums_member set del_flag=2 where id=?", A);
+        db.update("insert into account_deregistration(id,member_id,status,apply_time,execute_after,complete_time,create_time)"
+                + " values(1,?,'COMPLETED',?,?,?,?)", A, new Date(0), new Date(1000), new Date(2000), new Date(0));
+        db.execute("alter table ums_member drop column hero_bg");
+
+        runCleanup(false);
+        runCleanup(true);
+
+        assertScrubbedMember(A);
+    }
+
     private void assertScrubbedMember(long id) {
         assertEquals(1, db.queryForObject("select count(*) from ums_member where id=? and app_open_id is null and wx_open_id is null"
-                + " and union_id is null and apple_id is null and login_ip is null and area_id is null", Integer.class, id));
+                + " and union_id is null and apple_id is null and login_ip is null and area_id is null and birthday is null and sex=0", Integer.class, id));
     }
 
     private void runCleanup(boolean approved) throws Exception {
