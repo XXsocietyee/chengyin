@@ -203,6 +203,7 @@ wx_verified_payment_fact_rejection: candidate_facts
 
 # 这些列直接存 app_media_asset.id(单个数字或数字数组),不是 media-asset:N 形式。
 [asset-id]
+club_event_photo: media_asset_id
 community_post_appeal: evidence_asset_ids_json
 community_report_case: evidence_asset_ids_json
 merchant_claim_proof: asset_id

@@ -27,7 +27,7 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
             "roam_session", "roam_shop_visit", "track_draft", "tms_browse_record", "play_attempt_log",
             "event_arrival_verification", "biz_event_log", "member_interest_profile", "ums_creative_square",
             "merchant_customer_profile", "player_growth", "member_collectible", "player_badge", "sys_config",
-            "npc_chat_log", "npc_chat_request", "ai_generation_log"};
+            "npc_chat_log", "npc_chat_request", "ai_generation_log", "club_lead_checkin"};
     /** 快照之后才有的表 → 建表的 migration(只截取该表的 CREATE TABLE 原文)。 */
     private static final String[][] LATER = {
             {"member_login_password", "migration_20261222_member_login_password.sql"},
@@ -63,7 +63,11 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
             {"community_post_media", "migration_community_post_platform_20260909.sql"},
             {"play_team", "migration_20260820_play_team_core.sql"},
             {"play_team_member", "migration_20260820_play_team_core.sql"},
-            {"npc_asr_intent", "migration_20261024_d_npc_asr_intent.sql"}};
+            {"npc_asr_intent", "migration_20261024_d_npc_asr_intent.sql"},
+            {"club_event_rsvp", "migration_20261219_club_loop_rsvp.sql"},
+            {"club_event_share_link", "migration_20261219_club_loop_rsvp.sql"},
+            {"club_event_photo", "migration_20261219_club_loop_rsvp.sql"},
+            {"club_calendar_feed", "migration_20261219_club_loop_calendar.sql"}};
     /** 快照之后新增、且被清理或断言用到的列;类型照抄对应 migration。 */
     private static final String[] COLUMNS = {
             "player_node_progress ADD COLUMN play_instance_id VARCHAR(64) NOT NULL DEFAULT 'default',"
@@ -73,7 +77,8 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
             "roam_poi_reward_log ADD COLUMN photo_url VARCHAR(512) NULL, ADD COLUMN submitted_answer VARCHAR(255) NULL",
             "cms_registration_seat_invitation ADD COLUMN recipient_name VARCHAR(32) NULL,"
                     + " ADD COLUMN recipient_phone_hash CHAR(64) NULL, ADD COLUMN recipient_phone_masked VARCHAR(16) NULL",
-            "npc_chat_request ADD COLUMN audio_asset_id BIGINT NULL"};
+            "npc_chat_request ADD COLUMN audio_asset_id BIGINT NULL",
+            "club_lead_checkin ADD COLUMN method VARCHAR(16) NULL DEFAULT NULL, ADD COLUMN distance_m INT NULL DEFAULT NULL"};
 
     private DriverManagerDataSource mysql;
 
@@ -136,6 +141,26 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
         assertEquals(beforeB, snapshot(B));
         eraser.erase(A);
         assertEquals(once, snapshot(A), "脚本与在线清理结果必须一致");
+    }
+
+    /** 已注销账号隐藏过别人的俱乐部照片:脚本与在线清理一样留行、仍隐藏,只清隐藏人。 */
+    @Test
+    void cleanupScriptForgetsWhoHidClubPhotosLikeTheOnlineErasure() throws Exception {
+        member(A);
+        member(B);
+        long photo = insert("club_event_photo", values("member_id", B, "state", "HIDDEN", "hidden_by_member_id", A));
+        db.update("update ums_member set del_flag=2 where id=?", A);
+        db.update("insert into account_deregistration(id,member_id,status,apply_time,execute_after,complete_time,create_time)"
+                + " values(1,?,'COMPLETED',?,?,?,?)", A, new Date(0), new Date(1000), new Date(2000), new Date(0));
+
+        runCleanup(false);
+        assertEquals(A, db.queryForObject("select hidden_by_member_id from club_event_photo where id=?", Long.class, photo));
+        runCleanup(true);
+
+        Map<String, Object> row = db.queryForMap("select member_id,state,hidden_by_member_id from club_event_photo where id=?", photo);
+        assertEquals(B, ((Number) row.get("member_id")).longValue());
+        assertEquals("HIDDEN", row.get("state"));
+        assertNull(row.get("hidden_by_member_id"));
     }
 
     /** hero_bg 是 12-17 才加的列;脚本在还没有这一列的库上也要能跑完,其余字段照清。 */

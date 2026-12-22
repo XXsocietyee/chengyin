@@ -24,6 +24,7 @@ import com.chengyinhub.business.service.IDataRetentionService;
  *      ops-log-days(审计 D2:metrics_snapshot 指标快照,默认 30 天,<=0 跳过;sys_job_log 由调度模块按同一键清理) /
  *      diagnostics-days(be-platform L09:app_diagnostic_report 客户端诊断,默认 90 天,<=0 跳过) /
  *      batch-size / max-batches
+ * 俱乐部活动来宾回复(club_event_rsvp 免登录行):活动结束 30 天后清空称呼/联系方式/盲索引,固定 30 天、不可配置。
  */
 @Component("dataRetentionCleanupTask")
 public class DataRetentionCleanupTask {
@@ -32,6 +33,8 @@ public class DataRetentionCleanupTask {
 
     private static final long DAY_MILLIS = 24L * 60 * 60 * 1000;
     private static final long HOUR_MILLIS = 60L * 60 * 1000;
+    /** 来宾联系方式只为本场变动通知而收,活动结束 30 天后清空。 */
+    static final int CLUB_GUEST_RETENTION_DAYS = 30;
 
     @Value("${chengyin.retention.browse-days:180}")
     private int browseDays;
@@ -79,7 +82,7 @@ public class DataRetentionCleanupTask {
         java.util.List<String> failedSteps = new java.util.ArrayList<>();
         RuntimeException firstFailure = null;
 
-        int browse = -1, event = -1, npcChat = -1, npcChatRequest = -1, roam = -1, aiGeneration = -1, opsLogs = -1;
+        int browse = -1, event = -1, npcChat = -1, npcChatRequest = -1, roam = -1, aiGeneration = -1, opsLogs = -1, clubGuests = -1;
         try {
             browse = dataRetentionService.cleanBrowseRecords(new Date(now - (long) browseDays * DAY_MILLIS), batchSize, maxBatches);
         } catch (RuntimeException e) { firstFailure = record(failedSteps, "browse", e, firstFailure); }
@@ -116,6 +119,11 @@ public class DataRetentionCleanupTask {
                     new Date(now - (long) diagnosticsDays * DAY_MILLIS), batchSize, maxBatches);
             log.info("App 诊断清理完成 删 {} 行(保留{}天)", diagnostics, diagnosticsDays);
         } catch (RuntimeException e) { firstFailure = record(failedSteps, "app_diagnostic_report", e, firstFailure); }
+        try {
+            clubGuests = dataRetentionService.cleanClubGuestDetails(
+                    new Date(now - (long) CLUB_GUEST_RETENTION_DAYS * DAY_MILLIS), batchSize, maxBatches);
+            log.info("俱乐部活动来宾资料清理完成 清空 {} 行(活动结束后{}天)", clubGuests, CLUB_GUEST_RETENTION_DAYS);
+        } catch (RuntimeException e) { firstFailure = record(failedSteps, "club_guest_details", e, firstFailure); }
 
         log.info("留存清理任务结束:浏览记录删 {} 行(保留{}天)、行为事件删 {} 行(保留{}天)、NPC追问删 {} 行(保留{}天)、Chat幂等终态删 {} 行(保留{}小时) 失败步骤={}",
                 browse, browseDays, event, eventDays, npcChat, npcChatDays,
