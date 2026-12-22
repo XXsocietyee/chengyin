@@ -24,6 +24,8 @@ const playShake = require('../../utils/play-shake.js');
 const app = getApp();
 const discoverNav = require('../../utils/discover-nav.js');
 const bgTracker = require('../../utils/location/bg-tracker.js');
+const ROUTE_COPY_RETRY_MS = 30000;
+let playNetOk = null;   // r17-L21 自检 8:本页挂的「服务端回了话」回调(req 任一次不是 netFail 就叫它,清离线副本态)
 let playLocationOwnerSequence = 0; // 每次实际持有使用独立key，旧页面不能释放新会话。
 const analytics = require('../../utils/analytics.js'); const { reportClientError } = require('../../utils/client-error.js'); const b36 = (v) => Number(v).toString(36);   // 实时日志会把 7 位以上数字打码,id 换 36 进制留得住
 const { activityShareFromEvent } = require('../../utils/activity-share.js');
@@ -360,6 +362,7 @@ function req(url, method, data, header, silentError) {
         try { data._bindRouteContext({ routeSessionId: null }); }
         catch (error) { /* 解绑失败仍留原动作号,不把没送达改成待确认 */ }
       }
+      if (playNetOk && response && !response.netFail && !response.obsolete) playNetOk();   // 服务端回了话 = 网是通的
       resolve(response);
     };
     app.sendRequest({
@@ -518,7 +521,7 @@ Page({
     // 自由探索选章弹窗:切换章节=先选章(cur=当前章下标),选完地点卡只出该章的点
     chapterPick: { show: false, cur: 0, states: [], acts: [] },
     // 章节内容全屏态(Figma 3963:14970):一次一段、居中,滚动时按距屏心远近算 scale/opacity/blur
-    kitReady: false, kitGrace: false, bootHold: true, paraLimit: PARA_STEP, chapterFull: false, chapterParas: [], chapterPrior: [], narrKey: '', readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
+    kitReady: false, kitGrace: false, routeCopy: false, routeCopyAt: '', bootHold: true, paraLimit: PARA_STEP, chapterFull: false, chapterParas: [], chapterPrior: [], narrKey: '', readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
     paperCurlB: '0.000', paperCurlBs: '0.350', paperCurlT: '0.000', paperCurlTs: '0.350', paperLift: '0.000',
     // 相册(2026-09-24 用户):故事流里一条一直滚动的圆角照片带,点开是白底全屏(3D 弯折卡 + 彩光 + 倒影)
     album: { show: false, cur: 0, title: '', images: [] },
@@ -671,7 +674,7 @@ Page({
   },
 
   onLoad(options) {
-    playBoot.boot(this); this._skyBoot(); this._packSkyInit(); if (require.async) require.async('../playkit/utils/play-memory.js').then((m) => m.install(), () => {}); /* BUG-17 内存告警(playkit 分包,不占本包) */ this._offNet = getApp().networkStatus && getApp().networkStatus.subscribe((off) => { if (!!off !== !!this.data.netOff) this.setData({ netOff: !!off }); if (!off && this._routeOfflineCopy) { this._routeOfflineCopy = false; this.loadData(); } });   // routes16 N4:本页不挂 cy-nav-bar,离线条自己订(play-topbar.wxml)
+    playBoot.boot(this); this._skyBoot(); this._packSkyInit(); if (require.async) require.async('../playkit/utils/play-memory.js').then((m) => m.install(), () => {}); /* BUG-17 内存告警(playkit 分包,不占本包) */ this._offNet = getApp().networkStatus && getApp().networkStatus.subscribe((off) => { this._netTypeOff = !!off; if (!!off !== !!this.data.netOff) this.setData({ netOff: !!off }); if (!off) this._routeCopyBack(true); }); this._netOk = () => this._routeCopyBack(); playNetOk = this._netOk;   // routes16 N4:本页不挂 cy-nav-bar,离线条自己订(play-topbar.wxml)
     walkingSync.ensureAudioPlaysInSilentMode(wx); try { require('./utils/play-storage-budget.js').evict(wx, { activityId: options && options.activityId, topicId: options && options.topicId }); } catch (e) {}   // r17 L23 c7-I-1 本机缓存超预算先清别的局
     this._armSystemUiCover(); // L01-011:相机 / 扫码 / 预览等短系统界面之后的 onHide 不再写服务端暂停快照
     loadStoryFont(STORY_FONT_URL); /* P-60:故事流手写体(未配置 / 失败时 .cy-story-hand 回落系统字体) */ this._initTopbar(); /* 左上角上次选的显示(罗盘 / 地图) */
@@ -919,8 +922,10 @@ Page({
       && this._storyNarration && typeof this._storyNarration.resume === 'function') {
       this._storyNarration.resumeHidden();   // 只续切后台时停下的(拿不到后台播放器时);悬浮窗 / 边走边听里按的暂停不顶回来
     }
-    const reloadDue = hidden ? (this.data.loading || hidden.leftPage || hidden.interrupted || !!this._pendingStartNode
-      || Date.now() - hidden.at >= PLAY_RELOAD_AFTER_HIDE_MS) : !this.data.loading;
+    // r17-L21 自检 8:隐藏期间(相机 / 扫码)网回来了,订阅里的重读被 _themeHidden 挡掉 —— 还在看离线副本、网络又不是 none,回来就重读
+    const routeCopyStale = !!this._routeOfflineCopy && !this._netTypeOff;
+    const reloadDue = routeCopyStale || (hidden ? (this.data.loading || hidden.leftPage || hidden.interrupted || !!this._pendingStartNode
+      || Date.now() - hidden.at >= PLAY_RELOAD_AFTER_HIDE_MS) : !this.data.loading);
     if (firstLogin && !this.data.isPreview && !this.data.isMock) this.reloadPlay();
     else if (!this.data.isPreview && !this.data.isMock && (this.data.activityId || this.data.topicId) && reloadDue) this.loadData(false);
     else this._consumePendingStart();
@@ -1335,6 +1340,7 @@ Page({
     audioSession.pauseAll(false); this._castStopVoice();
     if (this._storyNarration) { this._storyNarration.destroy(); this._storyNarration = null; }
     if (this._endCdT) { clearInterval(this._endCdT); this._endCdT = 0; }
+    if (playNetOk === this._netOk) playNetOk = null;   // r17-L21 自检 8:摘掉「服务端回了话」回调
     this.finishChapterVideo(null, false);
     if (this._answerRightTimer) { clearTimeout(this._answerRightTimer); this._answerRightTimer = null; }
     this._answerRightPending = null;
@@ -5177,6 +5183,7 @@ Page({
     const onNodes = (res) => {
       settled();
       if (!isCurrent()) return;
+      if (!res.offlineCopy && !res.netFail && that._routeOfflineCopy) { that._routeOfflineCopy = false; if (that.data.routeCopy) that.setData({ routeCopy: false, routeCopyAt: '' }); }   // r17-L21 自检 8:服务端回了话,不再是副本
       if (res.code == 402 || res.code == '402') {
         // C-26:未购/过期自玩通行证 → needPass 空态 + 「获取通行证」按钮(goGetPass 跳主题详情)。
         // 不再落 registered=false 的「你还没有报名这个场次」——自玩没有报名这个动作,那句指引是错的。
@@ -5344,10 +5351,29 @@ Page({
     const d = routeOfflineCache.read(this._runSessionScope());
     if (!d) return false;
     this._routeOfflineEpoch = this._playLoadEpoch; this._routeOfflineCopy = true;
-    this.setData({ netOff: true });
+    // 自检 8:不动「网络断了」条(它只跟网络类型走,弱网时等不到类型变化撤掉);副本条自己一个开关,带「重试」
+    const at = new Date(d.savedAt || Date.now()), pad = (n) => (n < 10 ? '0' : '') + n;
+    this.setData({ routeCopy: true, routeCopyAt: pad(at.getHours()) + ':' + pad(at.getMinutes()) });
     onNodes({ code: 200, data: d, offlineCopy: true });
     return true;
   },
+
+  /** 自检 8:网回来了(force:网络类型恢复;否则:任一请求拿到了服务端回话,30s 节流)。在看副本就重读;页面藏着(相机 / 扫码)时留给 onShow。 */
+  _routeCopyBack(force) {
+    if (!this._routeOfflineCopy || this._playDisposed) return;
+    if (this.data.routeCopy) this.setData({ routeCopy: false, routeCopyAt: '' });   // 网是通的:「加载失败」条立刻撤,提交照常可用
+    if (this._themeHidden || this._playLoadSettled !== this._playLoadStarted) return;   // 藏着交给 onShow;已有一轮在读,等它落地
+    const now = Date.now();
+    const wait = force ? 0 : ROUTE_COPY_RETRY_MS - (now - (this._routeCopyRetryAt || 0));
+    if (wait > 0) {   // 弱网下小请求通、/nodes 不通时别每个回包都整页重读:窗口末尾补一次,副本不会没条又没人重读
+      if (!this._routeCopyRetryT) this._routeCopyRetryT = setTimeout(() => { this._routeCopyRetryT = 0; this._routeCopyBack(); }, wait);
+      return;
+    }
+    this._routeCopyRetryAt = now;
+    this.loadData(false);
+  },
+  /** 副本条上的「重试」(原「加载失败，请重试」的重新加载):不清屏,读到了换成真数据,读不到继续看副本。 */
+  retryRouteCopy() { if (!this._themeHidden) this.loadData(false); },
 
   // 预览态:把 fabu 产出的 previewData 经现有渲染链归一并落到 data(契约字段已对齐 normNode)
   applyPreviewData(data) {
