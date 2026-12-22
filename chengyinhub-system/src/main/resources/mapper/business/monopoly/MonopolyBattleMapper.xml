@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.monopoly.MonopolyBattleMapper">
+
+    <sql id="battleCols">
+        id AS id, shop_id AS shopId, attacker_type AS attackerType, attacker_member_id AS attackerMemberId,
+        defender_member_id AS defenderMemberId, raised AS raised, stake AS stake, attack_roll AS attackRoll,
+        attack_mod AS attackMod, defend_roll AS defendRoll, defend_mod AS defendMod, defend_auto AS defendAuto,
+        status AS status, defend_deadline AS defendDeadline, resolved_at AS resolvedAt, create_time AS createTime
+    </sql>
+
+    <sql id="offerCols">
+        id AS id, shop_id AS shopId, buyer_member_id AS buyerMemberId, holder_member_id AS holderMemberId,
+        price AS price, status AS status, expires_at AS expiresAt, resolved_at AS resolvedAt, create_time AS createTime
+    </sql>
+
+    <insert id="insertBattle" parameterType="com.chengyinhub.business.domain.monopoly.MonopolyBattle"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO monopoly_battle(shop_id, attacker_type, attacker_member_id, defender_member_id, raised, stake,
+                                    attack_roll, attack_mod, status, defend_deadline, create_time)
+        VALUES (#{shopId}, #{attackerType}, #{attackerMemberId}, #{defenderMemberId}, #{raised}, #{stake},
+                #{attackRoll}, #{attackMod}, 'OPEN', #{defendDeadline}, #{createTime})
+    </insert>
+
+    <select id="selectBattleById" resultType="com.chengyinhub.business.domain.monopoly.MonopolyBattle">
+        SELECT <include refid="battleCols"/> FROM monopoly_battle WHERE id = #{id}
+    </select>
+
+    <select id="selectBattleByIdForUpdate" resultType="com.chengyinhub.business.domain.monopoly.MonopolyBattle"
+            useCache="false" flushCache="true">
+        SELECT <include refid="battleCols"/> FROM monopoly_battle WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <select id="countOpenBattles" resultType="int">
+        SELECT COUNT(*) FROM monopoly_battle WHERE shop_id = #{shopId} AND status = 'OPEN'
+    </select>
+
+    <select id="selectOpenBattlesForDefender" resultType="com.chengyinhub.business.domain.monopoly.MonopolyBattle">
+        SELECT <include refid="battleCols"/> FROM monopoly_battle
+        WHERE defender_member_id = #{memberId} AND status = 'OPEN' ORDER BY id
+    </select>
+
+    <select id="selectExpiredOpenBattleIds" resultType="java.lang.Long">
+        SELECT id FROM monopoly_battle WHERE status = 'OPEN' AND defend_deadline &lt; #{now} ORDER BY id LIMIT #{limit}
+    </select>
+
+    <update id="resolveBattle" parameterType="com.chengyinhub.business.domain.monopoly.MonopolyBattle">
+        UPDATE monopoly_battle SET defend_roll = #{defendRoll}, defend_mod = #{defendMod}, defend_auto = #{defendAuto},
+               status = #{status}, resolved_at = #{resolvedAt}
+        WHERE id = #{id} AND status = 'OPEN'
+    </update>
+
+    <select id="selectLastAiAttackAt" resultType="java.time.LocalDateTime">
+        SELECT MAX(create_time) FROM monopoly_battle WHERE attacker_type = 'AI'
+    </select>
+
+    <insert id="insertRoll">
+        INSERT INTO monopoly_dice_roll(purpose, ref_id, member_id, sides, value, modifier, create_time)
+        VALUES (#{purpose}, #{refId}, #{memberId}, #{sides}, #{value}, #{modifier}, #{at})
+    </insert>
+
+    <insert id="insertOffer" parameterType="com.chengyinhub.business.domain.monopoly.MonopolyOffer"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO monopoly_buyout_offer(shop_id, buyer_member_id, holder_member_id, price, status, expires_at, create_time)
+        VALUES (#{shopId}, #{buyerMemberId}, #{holderMemberId}, #{price}, 'PENDING', #{expiresAt}, #{createTime})
+    </insert>
+
+    <select id="selectOfferById" resultType="com.chengyinhub.business.domain.monopoly.MonopolyOffer">
+        SELECT <include refid="offerCols"/> FROM monopoly_buyout_offer WHERE id = #{id}
+    </select>
+
+    <select id="selectOfferByIdForUpdate" resultType="com.chengyinhub.business.domain.monopoly.MonopolyOffer"
+            useCache="false" flushCache="true">
+        SELECT <include refid="offerCols"/> FROM monopoly_buyout_offer WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <select id="countPendingOffers" resultType="int">
+        SELECT COUNT(*) FROM monopoly_buyout_offer
+        WHERE shop_id = #{shopId} AND buyer_member_id = #{buyerId} AND status = 'PENDING'
+    </select>
+
+    <select id="selectPendingOffersByShop" resultType="com.chengyinhub.business.domain.monopoly.MonopolyOffer">
+        SELECT <include refid="offerCols"/> FROM monopoly_buyout_offer
+        WHERE shop_id = #{shopId} AND status = 'PENDING' ORDER BY id
+    </select>
+
+    <select id="selectOffers" resultType="com.chengyinhub.business.domain.monopoly.MonopolyOffer">
+        SELECT <include refid="offerCols"/> FROM monopoly_buyout_offer
+        WHERE <choose><when test="incoming">holder_member_id = #{memberId}</when><otherwise>buyer_member_id = #{memberId}</otherwise></choose>
+        ORDER BY id DESC LIMIT #{limit}
+    </select>
+
+    <select id="selectExpiredOfferIds" resultType="java.lang.Long">
+        SELECT id FROM monopoly_buyout_offer WHERE status = 'PENDING' AND expires_at &lt; #{now} ORDER BY id LIMIT #{limit}
+    </select>
+
+    <update id="updateOfferStatus">
+        UPDATE monopoly_buyout_offer SET status = #{to}, resolved_at = #{at} WHERE id = #{id} AND status = #{from}
+    </update>
+</mapper>

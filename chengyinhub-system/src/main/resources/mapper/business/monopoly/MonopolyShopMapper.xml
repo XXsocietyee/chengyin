@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.monopoly.MonopolyShopMapper">
+
+    <sql id="shopCols">
+        id AS id, source_type AS sourceType, source_id AS sourceId, district_id AS districtId, name AS name,
+        category AS category, tier AS tier, lat AS lat, lng AS lng, cover_url AS coverUrl,
+        holder_member_id AS holderMemberId, level AS level, state AS state, claimed_at AS claimedAt,
+        protected_until AS protectedUntil, shield_until AS shieldUntil, tended_at AS tendedAt, faded_at AS fadedAt,
+        faded_holder_member_id AS fadedHolderMemberId, reclaim_until AS reclaimUntil, status AS status, version AS version
+    </sql>
+
+    <sql id="districtCols">
+        id AS id, city_code AS cityCode, district_code AS districtCode, name AS name, min_lat AS minLat,
+        max_lat AS maxLat, min_lng AS minLng, max_lng AS maxLng, status AS status
+    </sql>
+
+    <select id="selectShopById" resultType="com.chengyinhub.business.domain.monopoly.MonopolyShop">
+        SELECT <include refid="shopCols"/> FROM monopoly_shop WHERE id = #{id}
+    </select>
+
+    <select id="selectShopByIdForUpdate" resultType="com.chengyinhub.business.domain.monopoly.MonopolyShop"
+            useCache="false" flushCache="true">
+        SELECT <include refid="shopCols"/> FROM monopoly_shop WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <select id="selectShopsInBox" resultType="com.chengyinhub.business.domain.monopoly.MonopolyShop">
+        SELECT <include refid="shopCols"/> FROM monopoly_shop
+        WHERE status = 1 AND lat BETWEEN #{minLat} AND #{maxLat} AND lng BETWEEN #{minLng} AND #{maxLng}
+        ORDER BY id LIMIT #{limit}
+    </select>
+
+    <select id="selectShopsByDistrict" resultType="com.chengyinhub.business.domain.monopoly.MonopolyShop">
+        SELECT <include refid="shopCols"/> FROM monopoly_shop WHERE district_id = #{districtId} AND status = 1 ORDER BY id
+    </select>
+
+    <select id="selectShopsByHolder" resultType="com.chengyinhub.business.domain.monopoly.MonopolyShop">
+        SELECT <include refid="shopCols"/> FROM monopoly_shop
+        WHERE holder_member_id = #{memberId} AND status = 1 ORDER BY id
+    </select>
+
+    <select id="selectTendedShops" resultType="com.chengyinhub.business.domain.monopoly.MonopolyShop">
+        SELECT <include refid="shopCols"/> FROM monopoly_shop
+        WHERE state IN ('HELD', 'WEATHERED', 'FADED') AND id &gt; #{afterId}
+        ORDER BY id LIMIT #{limit}
+    </select>
+
+    <select id="selectAiTargets" resultType="com.chengyinhub.business.domain.monopoly.MonopolyShop">
+        SELECT <include refid="shopCols"/> FROM monopoly_shop s
+        WHERE s.status = 1 AND s.holder_member_id IS NOT NULL AND s.state IN ('HELD', 'WEATHERED')
+          AND (s.protected_until IS NULL OR s.protected_until &lt;= #{now})
+          AND (s.shield_until IS NULL OR s.shield_until &lt;= #{now})
+          AND NOT EXISTS (SELECT 1 FROM monopoly_battle b WHERE b.shop_id = s.id AND b.status = 'OPEN')
+          AND NOT EXISTS (SELECT 1 FROM monopoly_battle b WHERE b.shop_id = s.id AND b.attacker_type = 'AI'
+                            AND b.create_time &gt; #{perShopSince})
+        ORDER BY s.id LIMIT #{limit}
+    </select>
+
+    <select id="selectHolderIds" resultType="java.lang.Long">
+        SELECT DISTINCT holder_member_id FROM monopoly_shop
+        WHERE holder_member_id IS NOT NULL AND holder_member_id &gt; #{afterId} AND status = 1
+        ORDER BY holder_member_id LIMIT #{limit}
+    </select>
+
+    <update id="updateShopState" parameterType="com.chengyinhub.business.domain.monopoly.MonopolyShop">
+        UPDATE monopoly_shop SET
+            holder_member_id = #{holderMemberId}, level = #{level}, state = #{state}, claimed_at = #{claimedAt},
+            protected_until = #{protectedUntil}, shield_until = #{shieldUntil}, tended_at = #{tendedAt},
+            faded_at = #{fadedAt}, faded_holder_member_id = #{fadedHolderMemberId}, reclaim_until = #{reclaimUntil},
+            version = version + 1, update_time = NOW()
+        WHERE id = #{id} AND version = #{version}
+    </update>
+
+    <insert id="insertShopIgnore" parameterType="com.chengyinhub.business.domain.monopoly.MonopolyShop">
+        INSERT IGNORE INTO monopoly_shop(source_type, source_id, district_id, name, category, tier, lat, lng, cover_url,
+                                         level, state, status)
+        VALUES (#{sourceType}, #{sourceId}, #{districtId}, #{name}, #{category}, #{tier}, #{lat}, #{lng}, #{coverUrl},
+                1, 'EMPTY', 1)
+    </insert>
+
+    <select id="selectDistrictById" resultType="com.chengyinhub.business.domain.monopoly.MonopolyDistrict">
+        SELECT <include refid="districtCols"/> FROM monopoly_district WHERE id = #{id}
+    </select>
+
+    <select id="selectOpenDistricts" resultType="com.chengyinhub.business.domain.monopoly.MonopolyDistrict">
+        SELECT <include refid="districtCols"/> FROM monopoly_district WHERE status = 1 ORDER BY id
+    </select>
+
+    <select id="selectMerchantSources" resultType="java.util.LinkedHashMap">
+        SELECT id AS sourceId, name AS name, location_lat AS lat, location_lng AS lng, tags AS tags,
+               cover_image AS coverUrl
+        FROM mms_merchant
+        WHERE status = 1 AND (del_flag IS NULL OR del_flag = 0) AND (account_status IS NULL OR account_status != 2)
+          AND location_lat IS NOT NULL AND location_lng IS NOT NULL AND name IS NOT NULL
+          AND location_lat BETWEEN #{d.minLat} AND #{d.maxLat} AND location_lng BETWEEN #{d.minLng} AND #{d.maxLng}
+        ORDER BY id
+    </select>
+
+    <select id="selectPoiSources" resultType="java.util.LinkedHashMap">
+        SELECT id AS sourceId, name AS name, lat AS lat, lng AS lng, tags AS tags, type AS poiType,
+               cover_img AS coverUrl
+        FROM roam_poi
+        WHERE status = 1 AND (audit_status IS NULL OR audit_status = 1)
+          AND lat BETWEEN #{d.minLat} AND #{d.maxLat} AND lng BETWEEN #{d.minLng} AND #{d.maxLng}
+        ORDER BY id
+    </select>
+</mapper>

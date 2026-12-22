@@ -182,6 +182,9 @@ MYBATIS_ITS=(
   # Lane BF4(W48R SHOULD-FIX 1):同意记录 requestId 去重 —— 并发同号重放只落一行、不一致重放 409、
   #   RR 旧快照下必须当前读到原记录。类上门控 CHENGYIN_CONSENT_IDEMPOTENCY_MYSQL_IT=1,下面 mvn 行显式打开。
   ConsentRecordIdempotencyMySqlIT
+  # 城市大富翁(决策 #60):真 migration + 测试种子 + 真 mapper XML + 真事务代理,覆盖租金/风化/色组/d20/收购/
+  #   赛季/过路费/路线/反小号/位置速度守卫/幂等与并发账本。类上门控 CHENGYIN_MYBATIS_IT=1。
+  MonopolyGameMySqlIT
   # BE-13 交付元数据:真 mapper XML 读 cms_topic_template_meta / 章节投入 / topic_sale_snapshot,
   #   并证明商家节点数据层可见性闸仍把未审节点挡在公开交付摘要之外。不点名 = CI 永远跑不到这条边界。
   TopicDeliveryMetadataMySqlIT
