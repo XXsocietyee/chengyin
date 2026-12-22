@@ -40,7 +40,7 @@ class CommunityMaintenanceRoundMySqlIT {
     private static final List<String> TABLES = List.of("community_guideline_version", "community_guideline_ack",
             "community_post", "community_post_media", "community_post_topic", "community_post_enforcement",
             "community_post_outbox", "community_notification", "community_notification_preference",
-            "community_notification_actor", "community_search_document", "community_erasure_job");
+            "community_notification_actor", "community_member_mute", "community_search_document", "community_erasure_job");
     private JdbcTemplate jdbc;
     private CommunityPostServiceImpl service;
     private String database;
@@ -61,6 +61,7 @@ class CommunityMaintenanceRoundMySqlIT {
             jdbc.execute(platform.substring(start, platform.indexOf(";\n", start)));
         }
         jdbc.execute("CREATE TABLE ums_member(id BIGINT PRIMARY KEY) ENGINE=InnoDB");
+        jdbc.execute("CREATE TABLE im_block(member_id BIGINT,blocked_member_id BIGINT) ENGINE=InnoDB");
         SqlSessionFactoryBean factory = new SqlSessionFactoryBean();
         factory.setDataSource(source);
         factory.setTypeAliasesPackage("com.chengyinhub.business.domain");
@@ -212,6 +213,38 @@ class CommunityMaintenanceRoundMySqlIT {
     }
 
     @Test
+    void delayedNotificationKeepsTheTimeOfItsEvent() {
+        governanceEvent(41, 9);
+        jdbc.update("UPDATE community_post_outbox SET create_time=? WHERE id=41", ago(35));
+
+        service.runMaintenance(20);
+
+        assertEquals(Integer.valueOf(1), count("community_notification n JOIN community_post_outbox o ON o.event_id=n.event_id"
+                + " WHERE o.id=41 AND n.create_time=o.create_time AND n.update_time=o.create_time"
+                + " AND o.processed_at>o.create_time"));
+    }
+
+    @Test
+    void olderEventDeliveredLaterDoesNotMoveTheNotificationBackInTime() {
+        for (long member : new long[]{7, 8, 9}) jdbc.update("INSERT INTO ums_member(id) VALUES(?)", member);
+        follow(51, 9, 7, ago(10));
+        follow(52, 9, 8, ago(20));
+
+        assertEquals(Integer.valueOf(2), service.runMaintenance(20).get("outbox"));
+
+        assertEquals(Integer.valueOf(1), count("community_notification n JOIN community_post_outbox o ON o.id=51"
+                + " WHERE n.recipient_member_id=9 AND n.actor_count=2 AND n.update_time=o.create_time"));
+        assertEquals(Integer.valueOf(1), count("community_notification_actor a JOIN community_post_outbox o ON o.id=52"
+                + " WHERE a.actor_member_id=8 AND a.update_time=o.create_time"));
+
+        follow(53, 9, 8, ago(5));
+        service.runMaintenance(20);
+
+        assertEquals(Integer.valueOf(1), count("community_notification n JOIN community_post_outbox o ON o.id=53"
+                + " WHERE n.recipient_member_id=9 AND n.actor_count=2 AND n.update_time=o.create_time"));
+    }
+
+    @Test
     void guidelineNoticeIsQueuedInTheSameRoundAsAWithdrawal() {
         post(1, "PUBLISHED");
         job(11, 1, "LOCATION_WITHDRAW", 0);
@@ -263,6 +296,15 @@ class CommunityMaintenanceRoundMySqlIT {
                         + " VALUES(?,?,'COMMUNITY_NOTIFICATION',?,'NOTIFICATION_REQUESTED',?,?,?,?)",
                 id, eventId, recipientId, "{\"recipientId\":" + recipientId + ",\"actorId\":0,\"notificationType\":"
                         + "\"SYSTEM_GOVERNANCE\",\"aggregateKey\":\"null:IT:" + id + "\"}", ago(1), ago(1), ago(1));
+    }
+
+    private void follow(long id, long recipientId, long actorId, Date occurredAt) {
+        jdbc.update("INSERT INTO community_post_outbox(id,event_id,aggregate_type,aggregate_id,event_type,payload_json,"
+                        + "next_attempt_at,create_time,update_time)"
+                        + " VALUES(?,?,'COMMUNITY_NOTIFICATION',?,'NOTIFICATION_REQUESTED',?,?,?,?)",
+                id, UUID.randomUUID().toString(), recipientId, "{\"recipientId\":" + recipientId + ",\"actorId\":" + actorId
+                        + ",\"postId\":null,\"notificationType\":\"SOCIAL\",\"aggregateKey\":\"null:FOLLOW:it\"}",
+                occurredAt, occurredAt, occurredAt);
     }
 
     private void searchDocument(long postId) {

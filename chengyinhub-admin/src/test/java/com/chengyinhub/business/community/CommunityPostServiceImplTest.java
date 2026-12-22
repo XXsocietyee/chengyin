@@ -1031,6 +1031,30 @@ class CommunityPostServiceImplTest {
     }
 
     @Test
+    void delayedNotificationShowsWhenTheEventHappened() {
+        Date happened = new Date(System.currentTimeMillis() - 35L * 24 * 3600_000L);
+        Map<String, Object> row = new HashMap<>();
+        row.put("id", 65L);
+        row.put("event_id", "event-65");
+        row.put("aggregate_type", "COMMUNITY_NOTIFICATION");
+        row.put("aggregate_id", 9L);
+        row.put("create_time", happened);
+        row.put("payload_json", "{\"recipientId\":9,\"postId\":7,\"actorId\":8,"
+                + "\"notificationType\":\"INTERACTION\",\"aggregateKey\":\"7:LIKE:8:0\"}");
+        when(mapper.selectDueOutbox(any(), anyInt())).thenReturn(Collections.singletonList(row));
+        when(mapper.claimOutbox(eq(65L), any())).thenReturn(1);
+        when(mapper.countNotificationDeliverable(9L, 7L, 8L, null)).thenReturn(1);
+        when(mapper.insertNotification(eq(9L), eq("event-65"), eq(7L), eq(8L), isNull(), eq("INTERACTION"),
+                anyString(), anyString(), eq(happened))).thenReturn(1);
+
+        service.runMaintenance(20);
+
+        verify(mapper).insertNotificationActor(9L, "INTERACTION", "7:LIKE:8:0", 8L, "event-65", happened);
+        verify(mapper).recomputeNotificationActorCount(9L, "INTERACTION", "7:LIKE:8:0", happened);
+        verify(mapper).completeOutbox(eq(65L), argThat(done -> done.after(happened)));
+    }
+
+    @Test
     void malformedNotificationOutboxMovesToRetryInsteadOfWritingNullStrings() {
         Map<String, Object> row = new HashMap<>();
         row.put("id", 63L);

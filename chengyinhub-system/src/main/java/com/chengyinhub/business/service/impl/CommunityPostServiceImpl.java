@@ -2326,6 +2326,9 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
         String aggregateKey = rawAggregateKey == null ? null : rawAggregateKey.toString();
         Long commentId = number(value(event, "commentId"));
         Object eventId = value(row, "event_id");
+        // 通知显示事件发生的时间，不是送达的时间：积压或重试的旧事件不能显示成刚刚发生。
+        Object createdAt = value(row, "create_time");
+        Date occurredAt = createdAt instanceof Date && ((Date) createdAt).before(now) ? (Date) createdAt : now;
         if (!positive(recipientId) || blank(type) || blank(aggregateKey) || eventId == null) {
             throw error("通知事件字段不完整", 500);
         }
@@ -2335,10 +2338,10 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
                 : mapper.countNotificationDeliverable(recipientId, postId, actorId, commentId) == 1);
         if (deliverable) {
             int written = mapper.insertNotification(recipientId, eventId.toString(), postId, actorId, commentId, type,
-                    aggregateKey, json(event), now);
+                    aggregateKey, json(event), occurredAt);
             if (written > 0 && positive(actorId) && !"SYSTEM_GOVERNANCE".equals(type)) {
-                mapper.insertNotificationActor(recipientId, type, aggregateKey, actorId, eventId.toString(), now);
-                mapper.recomputeNotificationActorCount(recipientId, type, aggregateKey, now);
+                mapper.insertNotificationActor(recipientId, type, aggregateKey, actorId, eventId.toString(), occurredAt);
+                mapper.recomputeNotificationActorCount(recipientId, type, aggregateKey, occurredAt);
             }
         }
     }
