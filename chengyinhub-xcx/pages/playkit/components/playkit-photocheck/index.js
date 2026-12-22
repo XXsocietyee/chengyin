@@ -142,6 +142,8 @@ Component({
       this._seenFailSeq = n;
       const submit = kind === 'submit';
       if (typeof this._clearSend === 'function') this._clearSend();
+      // 业主 1221:拒绝了照片识别 —— 不是上传失败;给「不拍照，继续」,也可以再拍一张重新同意
+      if (kind === 'consent') { this.setData({ uploadFail: '没有同意照片识别，可以不拍照继续', resubmit: false, skipOffer: true, busy: false, sending: false, washed: false, sentPath: '' }); return; }
       this.setData({ uploadFail: submit ? '提交失败，照片已保留' : '上传失败，请重拍', resubmit: submit, busy: false, sending: false, washed: false, sentPath: submit ? this.data.sentPath : '' });
     },
     show: function (on) {
@@ -322,7 +324,7 @@ Component({
     onMore() {
       const d = this.data, acts = [];
       if (!d.cameraOnly && !d.judging && !d.busy && !d.resubmit && !d.pendingPath) acts.push(['从相册选', 'onPickAlbum']);
-      if ((d.allowSkip || (d.recordOnly && d.skipOffer)) && !d.passed && !d.judging) acts.push(['不拍照，继续', 'onTextConfirm']);
+      if ((d.allowSkip || d.skipOffer) && !d.passed && !d.judging) acts.push(['不拍照，继续', 'onTextConfirm']);
       if (!acts.length) return;
       this._moreActs = acts;
       this.setData({ moreShow: true, moreItems: acts.map((a) => a[0]) });
@@ -384,7 +386,7 @@ Component({
     },
     /** 「不拍照，继续」:文字确认后页面发 SUBMIT_PHOTO_RECORD {textConfirmed:true},服务端记这一站没拍、照常完成。 */
     onTextConfirm() {
-      if (!(this.data.allowSkip || this.data.recordOnly) || this.data.busy || this.data.judging || this.data.passed) return;
+      if (!(this.data.allowSkip || this.data.recordOnly || this.data.skipOffer) || this.data.busy || this.data.judging || this.data.passed) return;
       // 1219 R6 BUG-16:以前先弹「不拍照，继续？」确认框 —— 框画在页面上、压着原生相机,安卓上点哪都被相机吃掉,玩家卡死只能返回。
       // 照识物卡:链接字本身就说清了,点了就走
       this.triggerEvent('textconfirm');
