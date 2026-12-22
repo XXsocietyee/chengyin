@@ -6,6 +6,7 @@ import com.chengyinhub.business.accountlink.AccountLinkService;
 import com.chengyinhub.business.domain.UmsMember;
 import com.chengyinhub.business.service.IUmsMemberService;
 import com.chengyinhub.common.core.domain.AjaxResult;
+import com.chengyinhub.common.core.domain.model.LoginAppUser;
 import com.chengyinhub.common.core.redis.RedisCache;
 import com.chengyinhub.framework.web.service.AppLoginService;
 import com.chengyinhub.framework.web.service.SmsCodeSender;
@@ -15,6 +16,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -198,14 +201,64 @@ class ApiLoginControllerAccountLinkTest {
         verifyNoInteractions(logins);
     }
 
+    // ---- 绑号后的新登录沿用发起请求的会话渠道（#454 的 iPhone 长会话） ----
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {LoginAppUser.CHANNEL_IOS_APP, LoginAppUser.CHANNEL_MINI_PROGRAM})
+    void linkingAFreeNumberKeepsTheSessionChannel(String channel) {
+        enable();
+        controller.session.setLoginChannel(channel);
+        // 结束旧会话会让服务端会话失效：渠道必须在调用关联服务之前读出
+        when(links.linkPhone(7L, PHONE)).thenAnswer(call -> {
+            controller.session.setLoginChannel("ENDED");
+            return new AccountLinkResult(AccountLinkOutcome.LINKED, 7L, null);
+        });
+        signInWorksFor(7L, channel);
+        assertSignedIn(controller.linkPhone(PHONE, "123456", request), "LINKED", 7L);
+        verify(logins).loginByMember(any(), eq("phone"), eq(PHONE), isNull(), channel == null ? isNull() : eq(channel));
+        verify(logins, never()).loginByMember(any(), any(), any(), any());
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {LoginAppUser.CHANNEL_IOS_APP, LoginAppUser.CHANNEL_MINI_PROGRAM})
+    void confirmingAJoinKeepsTheSessionChannel(String channel) {
+        enable();
+        controller.session.setLoginChannel(channel);
+        when(links.confirmJoin(7L, "ticket")).thenAnswer(call -> {
+            controller.session.setLoginChannel("ENDED");
+            return new AccountLinkResult(AccountLinkOutcome.JOINED, 3L, null);
+        });
+        signInWorksFor(3L, channel);
+        assertSignedIn(controller.confirmPhoneLink("ticket"), "JOINED", 3L);
+        verify(logins).loginByMember(any(), eq("phone"), eq(PHONE), isNull(), channel == null ? isNull() : eq(channel));
+        verify(logins, never()).loginByMember(any(), any(), any(), any());
+    }
+
+    @Test
+    void clientCannotChooseTheChannel() {
+        enable();
+        controller.session.setLoginChannel(LoginAppUser.CHANNEL_MINI_PROGRAM);
+        request.addHeader("X-Login-Channel", LoginAppUser.CHANNEL_IOS_APP);
+        request.addParameter("loginChannel", LoginAppUser.CHANNEL_IOS_APP);
+        when(links.linkPhone(7L, PHONE)).thenReturn(new AccountLinkResult(AccountLinkOutcome.LINKED, 7L, null));
+        signInWorksFor(7L, LoginAppUser.CHANNEL_MINI_PROGRAM);
+        assertSignedIn(controller.linkPhone(PHONE, "123456", request), "LINKED", 7L);
+    }
+
     private void enable() {
         ReflectionTestUtils.setField(controller, "accountLinkEnabled", true);
     }
 
     private void signInWorksFor(Long memberId) {
+        signInWorksFor(memberId, null);
+    }
+
+    private void signInWorksFor(Long memberId, String channel) {
         UmsMember member = member(memberId, PHONE);
         when(members.selectUmsMemberById(memberId)).thenReturn(member);
-        when(logins.loginByMember(member, "phone", PHONE, null)).thenReturn("jwt-" + memberId);
+        when(logins.loginByMember(member, "phone", PHONE, null, channel)).thenReturn("jwt-" + memberId);
     }
 
     private static void assertSignedIn(AjaxResult result, String outcome, Long memberId) {
@@ -231,9 +284,11 @@ class ApiLoginControllerAccountLinkTest {
         return member;
     }
 
-    /** 当前登录会员固定为 7；微信应答固定，不访问网络。 */
+    /** 当前登录会员固定为 7，会话渠道由用例设置；微信应答固定，不访问网络。 */
     private static final class StubWechatController extends ApiLoginController {
+        private final LoginAppUser session = new LoginAppUser();
         @Override public Long getAppUserId() { return 7L; }
+        @Override public LoginAppUser getLoginAppUser() { return session; }
         @Override protected String getWxToken(boolean refresh) { return "wx-token"; }
         @Override protected String sendHttpGet(String url) {
             return "{\"openid\":\"mini-1\",\"unionid\":\"union-1\",\"session_key\":\"k\"}";
