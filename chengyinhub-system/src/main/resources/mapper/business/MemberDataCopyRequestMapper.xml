@@ -44,7 +44,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <!-- 「30 天 3 次」的计数与插入在同一事务里先锁住本会员的 ums_member 行(主键记录锁,与隔离级别无关),
          同一会员的两个并发申请因此排队:后到的那个读到的是前一个提交后的计数。不需要单独的锁表。 -->
-    <select id="lockMember" resultType="java.lang.Long">
+    <select id="lockMember" resultType="java.lang.Long" useCache="false" flushCache="true">
         select id from ums_member where id = #{memberId} for update
     </select>
 
