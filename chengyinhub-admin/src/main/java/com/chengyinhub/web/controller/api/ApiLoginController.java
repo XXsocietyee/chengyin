@@ -18,6 +18,7 @@ import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.core.domain.entity.AppUser;
 import com.chengyinhub.common.core.domain.entity.SysDictData;
+import com.chengyinhub.common.core.domain.model.LoginAppUser;
 import com.chengyinhub.common.core.redis.RedisCache;
 import com.chengyinhub.common.core.text.Convert;
 import com.chengyinhub.common.enums.BusinessType;
@@ -536,7 +537,7 @@ public class ApiLoginController extends BaseController {
             }
 
             // 生成令牌
-            String token = appLoginService.loginByMember(member, "phone", phone, null);
+            String token = appLoginService.loginByMember(member, "phone", phone, null, LoginAppUser.CHANNEL_IOS_APP);
 
             AjaxResult ajax = AjaxResult.success();
             ajax.put(Constants.TOKEN, token);
@@ -564,7 +565,7 @@ public class ApiLoginController extends BaseController {
                 UmsMember member = list.get(0);
 
                 // 生成令牌
-                String token = appLoginService.loginByMember(member, "phone", phone, null);
+                String token = appLoginService.loginByMember(member, "phone", phone, null, LoginAppUser.CHANNEL_IOS_APP);
 
                 AjaxResult ajax = AjaxResult.success();
                 ajax.put(Constants.TOKEN, token);
