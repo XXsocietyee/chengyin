@@ -65,11 +65,12 @@ nonce 判定：`claims.nonce == sha256hex(rawNonce)`，且 Redis 键被本次请
 
 - 表 `ums_member_apple_token`（迁移 `chengyinhub-admin/sql/migration_20261219_apple_token.sql`）：每会员一行，`refresh_token_enc` 为 `PiiCryptoService` 的 `v1:` 密文。新的一次换取覆盖旧值。
 - 换取：`POST https://appleid.apple.com/auth/token`，`grant_type=authorization_code`，`client_secret` 为 ES256 JWT（kid=Key ID，iss=Team ID，sub=`sys_config apple.clientId`，aud=`https://appleid.apple.com`，5 分钟有效）。Apple 回传 `id_token.sub` 必须等于会员 appleId，否则丢弃。
-- 撤销：每次 `AccountDeregistrationJob.executeDueDeregistrations()`（现为每天 03:15）在注销批次之后执行 `AppleTokenService.revokeDue`：挑出 `ums_member.del_flag = 2` 且仍有密文、未结案的行，调用 `POST https://appleid.apple.com/auth/revoke`（`token_type_hint=refresh_token`）。
+- 撤销：每次 `AccountDeregistrationJob.executeDueDeregistrations()`（现为每天 03:15）在注销批次之后执行 `AppleTokenService.revokeDue`：挑出 `ums_member.del_flag = 2` 且仍有密文、未结案、**且没有任何 `del_flag = 0` 的会员仍持有同一 Apple id（`ums_member.apple_id = apple_sub`）** 的行，调用 `POST https://appleid.apple.com/auth/revoke`（`token_type_hint=refresh_token`）。
   - 200 → `REVOKED`，清空密文和 apple_sub；`400 invalid_grant` → 同样结案（令牌已失效，无可撤销）。
   - 其他（网络、5xx、`invalid_client`、未配置密钥）→ `PENDING`，次数 +1，退避 5 分钟 × 2^(n-1)，最长 24 小时；第 10 次仍失败置 `FAILED` 并告警。
   - 每次尝试写一条 `business_audit_event`（domain `ACCOUNT`，action `APPLE_TOKEN_REVOKED` / `APPLE_TOKEN_ALREADY_INVALID` / `APPLE_TOKEN_REVOKE_RETRY` / `APPLE_TOKEN_REVOKE_FAILED`，只含次数和 Apple 错误码，不含令牌或 appleId）。
   - 注销结论先提交，撤销失败从不回滚、不阻塞注销；撤销步骤自身异常被吞掉只记日志。
+  - 账号关联（#455「空账号合并」）：空账号退役时 `del_flag = 2`，`apple_id` 挪到存活账号。这时它的令牌行**不撤销**（撤销会让仍在用 App 的那个人掉 Apple 授权），只是一直跳过；存活账号日后注销（`anonymizeMember` 清空 `apple_id`）后，下一轮作业才撤销这一行，且只撤销一次。真库用例：`AppleTokenRevocationMySqlIT`。
 
 ## 5. JWKS 缓存
 

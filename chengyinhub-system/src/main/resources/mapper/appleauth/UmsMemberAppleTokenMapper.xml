@@ -40,6 +40,14 @@
         join ums_member m on m.id = t.member_id
         where m.del_flag = 2
           and t.refresh_token_enc is not null
+          <!-- 账号关联(合并)会把 apple_id 从退役的空账号挪到存活账号:同一 Apple id 仍被任何 del_flag = 0 的会员持有时
+               不撤销(撤销会让那位仍在用的人掉 Apple 授权);存活账号日后注销时 apple_id 被清空,这一行才进入撤销。 -->
+          and not exists (
+              select 1 from ums_member live
+              where live.del_flag = 0
+                and t.apple_sub is not null
+                and live.apple_id = t.apple_sub
+          )
           and t.revoke_status in ('NONE', 'PENDING')
           and t.revoke_attempts &lt; #{maxAttempts}
           and (t.next_revoke_at is null or t.next_revoke_at &lt;= #{now})
