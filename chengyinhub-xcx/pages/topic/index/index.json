@@ -25,7 +25,8 @@
     "cy-pass-reveal": "/pages/topic/components/cy/pass-reveal/index",
     "cy-share-card": "/subpackageRoam/components/cy/share-card/index",
     "cy-privacy-gate": "/components/cy/privacy-gate/index",
-    "cy-pass-unlock": "/subpackageMember/components/cy/pass-unlock/index"
+    "cy-pass-unlock": "/subpackageMember/components/cy/pass-unlock/index",
+    "team-card": "/pages/topic/components/team-card/index"
   },
   "componentPlaceholder": {
     "cy-share-card": "view",

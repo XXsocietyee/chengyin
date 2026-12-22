@@ -1,14 +1,12 @@
 const teamSeats = require('../utils/team-seats.js');
 const inviteQr = require('../utils/team-invite-qr.js');
 const cyToast = require('../../../utils/toast.js');
-const { enter, beats } = require('../../../utils/page-motion.js');
 const { isLoginRequired, retryLogin } = require('../../../utils/session/login-reload.js');
 const { exactId, reader, sameReader } = require('../../../utils/user-character.js');
 const { createRecovery } = require('../shared/utils/team-event-command.js');
 const { ROAM_SHARE_COVER } = require('../../../utils/roam-menu-share.js');
 const { applicantRows } = require('../utils/team-applicant-rows.js');
-const invitePill = require('../utils/invite-pill.js');
-const { readReducedMotion } = require('../../../utils/motion-preference.js');
+const { classifyAlbumSaveError, ALBUM_SAVE } = require('../../../utils/album-save-outcome.js');
 const app = getApp();
 
 // Preserve numeric IDs for existing callers, but never round a Long string.
@@ -35,9 +33,9 @@ Page({
     navBarHeight: app.globalData.navBarHeight,
     commandRecovery: null, recoveryShown: false, commandReject: null,
     applicants: [], applicantsState: '',
-    seatChips: [], openSeats: [], inviteText: '', inviteShow: false, inviteCard: null,
-    // 邀请码胶囊:0 合着 / 1–3 展开的三拍(节拍见 ../utils/invite-pill.js)
-    invitePh: 0, inviteCopied: false, inviteReduced: false,
+    inviteShow: false, inviteCard: null,
+    // 队伍页一期:背景用路线封面(/api/team/info 的 topic.cover,只给队员);没有或加载失败保持黑底
+    cover: '', coverFailed: false,
     board: null,
     boardState: '',
     boardMessage: '',
@@ -58,8 +56,6 @@ Page({
     errorKind: 'network',
     errorSub: '',
     errorAction: '重新加载',
-    reportShow: false,
-    reportTeamId: '',
     // l-misc:队伍小程序码 + 加入码弹层。state: loading | ready(码 + 加入码)| code(微信不可用,只给加入码)| error
     qrSheet: { show: false, state: '', qr: '', code: '', message: '' }
   },
@@ -83,22 +79,9 @@ Page({
       });
     }
   },
-  onShow() { this._hidden = false; this._syncSeatBreath(); if (this.teamId && !this._left) { this._openRecovery(); this.load(); } },
-  onHide() { this._hidden = true; this._stopSeatBreath(); this._clearEntrance(); this._settleInvitePill(); if (this._recovery) this._recovery.dispose(); this._resetReads(); },
-  onUnload() { this._disposed = true; this._unloaded = true; this._stopSeatBreath(); this._clearEntrance(); this._stopInvitePill(); if (this._recovery) this._recovery.dispose(); this._resetReads(); },
-  _clearEntrance() {
-    const timer = this._seatInTimer;
-    this._seatInTimer = null;
-    if (timer != null && typeof clearTimeout === 'function') clearTimeout(timer);
-    if (!this._unloaded && this.data && this.data.seatIn) this.setData({ seatIn: 0 });
-  },
-
-  _syncSeatBreath() {
-    if (this._hidden || this._unloaded || !(this.data.openSeats || []).length) { this._stopSeatBreath(); return; }
-    if (!this._breath) this._breath = beats(this, 'seatBreath', [[1, 1200], [0, 1200]], { rest: 1 });
-  },
-  _stopSeatBreath() { if (this._breath) { this._breath(); this._breath = null; } },
-
+  onShow() { this._hidden = false; if (this.teamId && !this._left) { this._openRecovery(); this.load(); } },
+  onHide() { this._hidden = true; if (this._recovery) this._recovery.dispose(); this._resetReads(); },
+  onUnload() { this._disposed = true; this._unloaded = true; if (this._recovery) this._recovery.dispose(); this._resetReads(); },
   _openRecovery() {
     if (this._recovery) this._recovery.dispose(); this._freshCommand = false;
     this._recovery = createRecovery({ app, platform: wx, domain: 'TEAM', targetId: this.teamId, settle: true,
@@ -132,9 +115,9 @@ Page({
   },
   _clearMembership() {
     const team = this.data.team ? Object.assign({}, this.data.team, { inviteCode: '' }) : null;
-    this._stopInvitePill();
+    this._openSeats = null;
     this.setData({ team, members: [], joined: false, leader: false, joinModeSaving: false,
-      board: null, boardRanks: [], rankingState: '', invitePh: 0, inviteCopied: false });
+      board: null, boardRanks: [], rankingState: '', cover: '', coverFailed: false });
   },
   _readCurrent(context) {
     if (this._hidden || this._disposed || context.epoch !== this._readEpoch
@@ -150,8 +133,6 @@ Page({
     return true;
   },
   onPullDownRefresh() { this.load(true); },
-  openReport() { this.setData({ reportTeamId: this.teamId, reportShow: true }); },
-  closeReport() { this.setData({ reportShow: false }); },
 
   load(fromPull) {
     const that = this;
@@ -193,7 +174,13 @@ Page({
         if (res && res.code == '200' && res.data && res.data.team && exactId(res.data.team.id) === context.teamId) {
           const team = res.data.team;
           that._seats = !!(res.data.seats && Number.isSafeInteger(res.data.seats.available));
-          enter(that, 'seatIn', { once: true });
+          // 邀请卡「还有 N 个席位」只回放服务端席位投影(页面不再画席位卡)
+          that._openSeats = teamSeats.openSeats(team, res.data.seats);
+          const topic = res.data.joined && res.data.topic && typeof res.data.topic === 'object' ? res.data.topic : null;
+          const rawCover = topic && typeof topic.cover === 'string' ? topic.cover.trim() : '';
+          const cover = rawCover ? (app.getImgUrl ? app.getImgUrl(rawCover) : rawCover) : '';
+          // 背景是静止的:同一张图不重设,刷新不重建
+          if (cover !== that.data.cover) that.setData({ cover, coverFailed: false });
           that.setData({
             loading: false,
             refreshing: false,
@@ -205,14 +192,9 @@ Page({
             statusText: STATUS_TEXT[team.status] || '状态未知',
             expireText: teamSeats.fmt(team.expireTime) || (team.expireTime ? String(team.expireTime) : ''),
             joinModePublic: team.joinMode == 2,
-            // U06-01:席位与邀请期限只回放服务端投影;缺字段整行不画
-            seatChips: teamSeats.seatChips(res.data.seats),
-            openSeats: teamSeats.openSeats(team, res.data.seats),
-            inviteText: teamSeats.inviteText(res.data.invite),
             error: '',
             errorSub: ''
           });
-          that._syncSeatBreath();
           that._loadBoard(context, team, res.data.joined === true);
           that._loadApplicants(context, !!res.data.leader && team.status == 0);
         } else {
@@ -317,7 +299,6 @@ Page({
           memberName: m.name || '城瘾玩家', memberAvatar: m.avatar || '', role: m.role })),
           teamTitle: teamTitleOf(this.data.team, d.members.map(m => ({ name: m.name, role: m.role }))),
           joined: true, leader: self.role == null ? this.data.leader : self.role == 1 });
-        this._syncSeatBreath();
         // Only project server completion facts; never infer team completion from member counts.
         const tasks = d.tasks.map(t => ({ taskId: exactId(t.taskId), name: t.name || '未命名任务',
           completedCount: t.completedCount, teamDone: t.teamDone }));
@@ -450,63 +431,13 @@ Page({
       return;
     }
     const t = this.data.team;
-    const open = Array.isArray(this.data.openSeats) ? this.data.openSeats.length : null;
+    const open = Array.isArray(this._openSeats) ? this._openSeats.length : null;
     // 邀请人写队长昵称(服务端 members 里 role 1 的那位);读不到就不写
     const lead = (this.data.members || []).find(m => m && Number(m.role) === 1) || null;
     const inviter = lead ? String(lead.memberName || '').trim() : ''; // PG-010:members 已映射为 memberName
     this.setData({ inviteShow: true, inviteCard: { kind: 'invite', id: '', title: t.title || '来和我一起组队出发', cover: t.coverUrl || t.topicCover || '', meta: '邀请 · 来和我一起组队出发', inviter, seatsLeft: open } });
   },
   closeInvite() { this.setData({ inviteShow: false }); },
-
-  // ── 邀请码胶囊:点胶囊掀开成两行,点上面那行收起(原型 promo/invite.*,业主已过) ──
-  // 只在「在队 + 招募中 + 服务端给了码」时渲染(见 wxml);位置一开始就留好,三拍都只换类名。
-  _canShowInvitePill() {
-    const team = this.data.team;
-    return !!(this.data.joined && team && team.status == 0 && String(team.inviteCode || '').trim());
-  },
-  openInvitePill() {
-    if (this.data.invitePh || !this._canShowInvitePill() || this._hidden || this._disposed) return;
-    const reduced = readReducedMotion();
-    const run = this._invitePillRun();
-    run.next();
-    const plan = invitePill.openPlan(reduced);
-    this.setData({ invitePh: plan[0].ph, inviteReduced: reduced });
-    plan.slice(1).forEach((beat) => {
-      run.later(() => { if (!this._disposed) this.setData({ invitePh: beat.ph }); }, beat.at);
-    });
-  },
-  foldInvitePill() {
-    if (!this.data.invitePh) return;
-    this._stopInvitePill();
-    this.setData({ invitePh: 0, inviteCopied: false, inviteReduced: readReducedMotion() });
-  },
-  // 系统自带「内容已复制」提示,按钮自己变成「已复制」就是回执,不再补 toast;只在写进剪贴板后才翻。
-  copyInvitePill() {
-    if (!this.data.invitePh || !this._canShowInvitePill()) return;
-    const code = String(this.data.team.inviteCode).trim();
-    wx.setClipboardData({
-      data: code,
-      success: () => {
-        if (this._disposed) return;
-        const run = this._invitePillCopyRun();
-        run.next();
-        this.setData({ inviteCopied: true });
-        run.later(() => { if (!this._disposed) this.setData({ inviteCopied: false }); }, invitePill.COPIED_MS);
-      }
-    });
-  },
-  _invitePillRun() { return this._invitePillBeats || (this._invitePillBeats = invitePill.createBeatRunner()); },
-  _invitePillCopyRun() { return this._invitePillCopyBeats || (this._invitePillCopyBeats = invitePill.createBeatRunner()); },
-  _stopInvitePill() {
-    if (this._invitePillBeats) this._invitePillBeats.next();
-    if (this._invitePillCopyBeats) this._invitePillCopyBeats.next();
-  },
-  // 离开页面:停掉排着的拍,展开到一半的直接落到终态,「已复制」复原 —— 回来时不接着播半截。
-  _settleInvitePill() {
-    this._stopInvitePill();
-    if (!this.data.invitePh && !this.data.inviteCopied) return;
-    this.setData({ invitePh: this.data.invitePh ? 3 : 0, inviteCopied: false });
-  },
 
   goJoin() {
     if (!this.data.team || !this.data.team.inviteCode) {
@@ -531,6 +462,29 @@ Page({
   closeInviteQr() {
     this._qrEpoch = (this._qrEpoch || 0) + 1;
     this.setData({ 'qrSheet.show': false });
+  },
+  onCoverError() { if (!this.data.coverFailed) this.setData({ coverFailed: true }); },
+
+  // 二维码弹窗「下载」:码图先下到本地再存相册;隐私授权走本页 cy-privacy-gate,结果按 album-save-outcome 分类
+  saveInviteQr() {
+    const qr = this.data.qrSheet && this.data.qrSheet.state === 'ready' ? this.data.qrSheet.qr : '';
+    if (!qr || this._qrSaving) return;
+    this._qrSaving = true;
+    const done = (outcome) => {
+      this._qrSaving = false;
+      if (this._disposed) return;
+      if (outcome === ALBUM_SAVE.SAVED) cyToast('已保存到相册');
+      else if (outcome === ALBUM_SAVE.DENIED) cyToast('没有相册权限，可在设置里打开');
+      else if (outcome !== ALBUM_SAVE.CANCELLED) cyToast('没有保存成功，请重试');
+    };
+    wx.downloadFile({
+      url: qr,
+      success: (res) => {
+        if (!res || res.statusCode !== 200 || !res.tempFilePath) { done(ALBUM_SAVE.FAILED); return; }
+        wx.saveImageToPhotosAlbum({ filePath: res.tempFilePath, success: () => done(ALBUM_SAVE.SAVED), fail: (err) => done(classifyAlbumSaveError(err)) });
+      },
+      fail: () => done(ALBUM_SAVE.FAILED)
+    });
   },
   copyJoinCode() {
     const code = this.data.qrSheet && this.data.qrSheet.code;

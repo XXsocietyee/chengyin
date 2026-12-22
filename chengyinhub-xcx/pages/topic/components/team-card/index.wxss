@@ -1,0 +1,21 @@
+/* 主题详情的队伍卡:底色 / 圆角 / 斜体数字取「我的队伍」.mt-* 的数值;展开收起约 420ms,减弱动态直接切换 */
+.tc-hd:not(.cy-pressed), .tc-go:not(.cy-pressed) { transition: var(--cy-tr-release); }
+.tc { margin-top: var(--cy-space-4); padding: 27rpx 31rpx; border-radius: var(--cy-radius-xl); background: var(--cy-comp-sheet-player-bg); } /* ds-ok 内边距同 .mt-card */
+.tc-hd { min-height: 88rpx; display: flex; align-items: center; gap: var(--cy-space-2); }
+.tc-hd__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
+.tc-n { font-size: var(--cy-type-button); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tc-m { display: flex; align-items: center; gap: var(--cy-space-2); }
+.tc-badge { flex: none; padding: 4rpx 15rpx; border-radius: var(--cy-radius-pill); background: var(--cy-comp-sheet-player-surface-strong); font-size: var(--cy-type-label); font-weight: 600; font-style: italic; font-variant-numeric: tabular-nums; } /* ds-ok 同 .mt-badge */
+.tc-badge.is-live { background: var(--cy-brand-soft); color: var(--cy-brand); }
+.tc-t { font-size: var(--cy-type-label); color: var(--cy-comp-sheet-player-text-secondary); }
+.tc-arrow { flex: none; color: var(--cy-comp-sheet-player-text-secondary); transform: rotate(90deg); transition: transform 420ms var(--cy-ease-out); }
+.tc.is-open .tc-arrow { transform: rotate(-90deg); }
+.tc-body { max-height: 0; overflow: hidden; opacity: 0; transition: max-height 420ms var(--cy-ease-out), opacity 420ms var(--cy-ease-out); }
+.tc.is-open .tc-body { max-height: 1400rpx; opacity: 1; }
+.tc--rm .tc-arrow, .tc--rm .tc-body { transition: none; }
+.tc-count { display: block; margin-top: var(--cy-space-3); font-size: var(--cy-type-label); color: var(--cy-comp-sheet-player-text-secondary); font-variant-numeric: tabular-nums; }
+.tc-row { min-height: 96rpx; display: flex; align-items: center; gap: var(--cy-space-2); border-bottom: 1rpx solid var(--cy-border-line); }
+.tc-av { width: 64rpx; height: 64rpx; border-radius: var(--cy-radius-pill); background: var(--cy-bg-elevated); }
+.tc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--cy-type-body); font-weight: 600; }
+.tc-lead { flex: none; padding: 0 var(--cy-space-2); border-radius: var(--cy-radius-pill); background: var(--cy-brand-soft); color: var(--cy-brand); font-size: var(--cy-type-caption); }
+.tc-go { min-height: var(--cy-btn-h); margin-top: var(--cy-space-3); display: flex; align-items: center; justify-content: center; border-radius: var(--cy-radius-sm); background: var(--cy-brand); color: var(--cy-text-inverse); font-size: var(--cy-type-button); font-weight: 600; }

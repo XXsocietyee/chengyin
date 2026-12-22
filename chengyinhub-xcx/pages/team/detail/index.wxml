@@ -1,4 +1,9 @@
-<view class="team-page theme-dark" style="padding-top: {{statusBarHeight + navBarHeight}}px;">
+<view class="team-page theme-dark {{cover && !coverFailed ? 'has-cover' : ''}}" style="padding-top: {{statusBarHeight + navBarHeight}}px;">
+  <!-- 队伍页一期:背景 = 路线封面(铺满、固定,不随内容滚动);虚化直接加在图片上,压暗一层渐变。没有封面 / 封面加载失败保持黑底,不放替代图 -->
+  <view wx:if="{{cover && !coverFailed}}" class="tp-bg" aria-hidden="true">
+    <image class="tp-bg__img" src="{{cover}}" mode="aspectFill" binderror="onCoverError" />
+    <view class="tp-bg__shade"></view>
+  </view>
   <wxs src="../utils/member-count.wxs" module="memberCount" />
   <cy-toast id="cy-toast" />
   <cy-loading-mask id="cy-loading" />
@@ -13,8 +18,7 @@
       <text>终止只针对未执行的原请求；已经提交的业务不会撤销。</text>
     </block>
   </view>
-  <cy-nav-bar back />
-  <cy-page-title title="队伍详情" safe-top="{{false}}" flush="{{true}}" />
+  <cy-nav-bar back overlay />
   <cy-skeleton wx:if="{{loading && !team}}" type="detail" count="{{1}}" loading-label="正在加载队伍详情" />
   <cy-state-shell wx:elif="{{error && !team}}" kind="{{errorKind}}"
                   title="{{error}}" sub="{{errorSub}}" primary="{{errorAction}}"
@@ -25,68 +29,35 @@
     </view>
   <block wx:if="{{team}}">
     <view class="team-head cy-fade-in">
-      <view class="team-status {{team.status < 2 ? 'live' : ''}}">{{statusText}}</view>
       <view class="team-title">{{teamTitle || team.title || '一起出发的玩家队伍'}}</view>
-      <view wx:if="{{!(leader && team.status == 0)}}" class="team-sub">{{team.joinMode == 2 ? '公开招募' : '仅邀请'}}</view>
-      <view class="team-meta">
-        <view class="team-meta-item" wx:if="{{memberCount.text(team)}}"><text class="team-meta-value">{{memberCount.text(team)}}</text><text class="team-meta-key">当前成员</text></view>
-        <view class="team-meta-item"><text class="team-meta-value">{{expireText || '待定'}}</text><text class="team-meta-key">场次开始</text></view>
+      <view class="team-line">
+        <view class="team-status {{team.status < 2 ? 'live' : ''}}">{{statusText}}</view>
+        <text wx:if="{{expireText}}" class="team-time">{{expireText}}</text>
       </view>
     </view>
 
-    <!-- U06-01 席位(r2-join):已入队成员头像 + 空位虚线圈;空位数只来自服务端(seats.available 或 max-joined),
-         读不到不画。下方小标签:持有效票 / 票已失效(红) / 待审申请 / 邀请到期 -->
-    <view class="team-card tm-seats cy-fade-in" wx:if="{{members.length || openSeats.length || seatChips.length || inviteText}}">
-      <view class="tm-seat-strip {{seatIn === 1 ? 'is-pre' : ''}} {{seatBreath === 0 ? '' : 'is-lit'}}" wx:if="{{members.length || openSeats.length}}">
-        <view class="tm-seat-cell" wx:for="{{members}}" wx:key="memberId" style="--tm-d: {{index * 70}}ms">
-          <image class="tm-seat-av" src="{{item.memberAvatar || '/images/d_profile.png'}}" mode="aspectFill" />
-          <view class="tm-seat-crown" wx:if="{{item.role == 1}}">队长</view>
-        </view>
-        <view class="tm-seat-cell" wx:for="{{openSeats}}" wx:key="*this" style="--tm-d: {{(members.length + index) * 70}}ms">
-          <view class="tm-seat-open"><cy-icon name="plus" size="32" /></view>
-        </view>
-      </view>
-      <view class="tm-chips" wx:if="{{seatChips.length || inviteText}}">
-        <view class="tm-chip {{item.bad ? 'is-bad' : ''}}" wx:for="{{seatChips}}" wx:key="key"><text>{{item.label}}</text><text class="tm-chip__v">{{item.value}}</text></view>
-        <view class="tm-chip" wx:if="{{inviteText}}"><cy-icon name="clock" size="24" /><text>{{inviteText}}</text></view>
-      </view>
+    <view class="team-section-title tp-sec cy-fade-in">
+      <text>队伍详情</text>
+      <view wx:if="{{joined && team.status == 0}}" class="tp-qr" bindtap="openInviteQr" aria-role="button" aria-label="队伍二维码与加入码" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="qr" size="36" /></view>
     </view>
-
-    <!-- 邀请码胶囊(原型 promo/invite.*):在队 + 招募中 + 服务端给了码才出现(_clearMembership 会把码清成 '')。
-         点胶囊掀开成两行(上行三拍落定),点上行收起。合着只占一行,展开才让出上行的位置;动效只换类名。 -->
-    <view wx:if="{{joined && team.status == 0 && team.inviteCode}}" class="ivp ivp--ph{{invitePh}} {{invitePh ? 'is-open' : ''}} {{inviteReduced ? 'ivp--reduced cy-motion-reduced' : ''}} cy-fade-in">
-      <view class="ivp-label" bindtap="foldInvitePill" aria-role="button" aria-label="收起邀请码" aria-hidden="{{invitePh !== 3}}" hover-class="cy-pressed" hover-stay-time="80">
-        <view class="ivp-label__face">你的队伍邀请码</view>
-      </view>
-      <view class="ivp-row ivp-code" aria-hidden="{{!invitePh}}">
-        <text class="ivp-code__v {{team.inviteCode.length > 24 ? 'is-xlong' : (team.inviteCode.length > 10 ? 'is-long' : '')}}" user-select>{{team.inviteCode}}</text>
-        <view class="ivp-copy {{inviteCopied ? 'is-copied' : ''}}" bindtap="copyInvitePill" aria-role="button" aria-label="{{inviteCopied ? '已复制' : '复制邀请码'}}" hover-class="cy-pressed" hover-stay-time="80">
-          <view class="ivp-copy__clip">
-            <view class="ivp-copy__t ivp-copy__t--a">复制</view>
-            <view class="ivp-copy__t ivp-copy__t--b"><view class="ivp-tick"></view>已复制</view>
-          </view>
+    <view wx:if="{{memberCount.text(team)}}" class="tp-count cy-fade-in">已加入 {{memberCount.text(team)}}</view>
+    <view class="tp-roster cy-fade-in">
+      <cy-empty wx:if="{{!members.length}}" kind="empty" title="还没有队员" />
+      <view class="team-member tp-row" wx:for="{{members}}" wx:key="memberId">
+        <image class="team-avatar" src="{{item.memberAvatar || '/images/d_profile.png'}}" mode="aspectFill" />
+        <view class="team-member-main tp-row__main">
+          <text class="team-member-name">{{item.memberName || '城瘾玩家'}}</text>
+          <text wx:if="{{item.role == 1}}" class="tp-lead">队长</text>
         </view>
+        <view wx:if="{{leader && item.role != 1}}" class="team-member-op" bindtap="kick" data-id="{{item.memberId}}" data-name="{{item.memberName || '这名队员'}}"
+              aria-role="button" aria-label="移出队员 {{item.memberName || '城瘾玩家'}}" hover-class="cy-pressed" hover-stay-time="80">移出</view>
       </view>
-      <view class="ivp-row ivp-pill" bindtap="openInvitePill" aria-role="button" aria-label="展开队伍邀请码" aria-hidden="{{!!invitePh}}" hover-class="cy-pressed" hover-stay-time="80">
-        <view class="ivp-pill__face">
-          <text class="ivp-pill__t">队伍邀请码已生成</text>
-          <view class="ivp-arrow"><view class="ivp-arrow__i"><cy-icon name="arrow-right" size="32" /></view></view>
-        </view>
-      </view>
-    </view>
-
-    <view class="team-actions cy-fade-in" wx:if="{{team.status == 0}}">
-      <!-- l-after:邀请队友走统一的 Spotify 式邀请页(cy-share-card kind=invite);「发给微信好友」仍走本页 onShareAppMessage(按邀请码落加入页) -->
-      <view class="team-action primary" bindtap="openInvite" aria-role="button" aria-label="邀请队友" hover-class="cy-pressed" hover-stay-time="80">邀请队友</view>
-      <view wx:if="{{joined}}" class="team-action secondary" bindtap="openInviteQr"
-            aria-role="button" aria-label="队伍二维码与加入码" hover-class="cy-pressed" hover-stay-time="80">二维码</view>
-      <view wx:if="{{!joined}}" class="team-action secondary" bindtap="goJoin"
-            aria-role="button" aria-label="加入队伍" hover-class="cy-pressed" hover-stay-time="80">加入队伍</view>
+      <text wx:if="{{commandReject.action === 'kick'}}" class="team-reject" aria-role="alert">{{commandReject.message}}</text>
     </view>
 
     <!-- C-02b:队长在招募中可把「公开招募」改回「仅邀请」(或反向)。后端 join-mode 只认队长,
          UI 只在 status=0 给入口 —— 满员/进行中/已结束的队伍已不在「附近的队伍」里,切了也无处生效。 -->
-    <view class="team-card cy-fade-in" wx:if="{{leader && team.status == 0}}">
+    <view class="tp-plain cy-fade-in" wx:if="{{leader && team.status == 0}}">
       <view class="team-member">
         <view class="team-member-main">
           <view class="team-member-name">公开招募</view>
@@ -101,7 +72,7 @@
       <view class="team-section-title cy-fade-in">入队申请{{applicants.length ? ' · ' + applicants.length : ''}}</view>
       <cy-skeleton wx:if="{{applicantsState === 'loading'}}" type="list" count="1" loading-label="正在读取入队申请" class="cy-fade-in" />
       <cy-inline-error wx:elif="{{applicantsState === 'error'}}" title="入队申请没读到" action="重试" bind:action="retryApplicants" class="cy-fade-in" />
-      <view wx:else class="team-card cy-fade-in">
+      <view wx:else class="tp-plain cy-fade-in">
         <view wx:if="{{!applicants.length}}" class="team-member"><view class="team-member-main"><view class="team-member-role">暂无申请</view></view></view>
         <view class="team-member" wx:for="{{applicants}}" wx:key="memberId">
           <image class="team-avatar" src="{{item.avatar || '/images/d_profile.png'}}" mode="aspectFill" />
@@ -119,21 +90,6 @@
       </view>
     </block>
 
-    <view class="team-section-title cy-fade-in">队伍成员</view>
-    <view class="team-card cy-fade-in">
-      <cy-empty wx:if="{{!members.length}}" kind="empty" title="还没有队员" />
-      <view class="team-member" wx:for="{{members}}" wx:key="memberId">
-        <image class="team-avatar" src="{{item.memberAvatar || '/images/d_profile.png'}}" mode="aspectFill" />
-        <view class="team-member-main">
-          <view class="team-member-name">{{item.memberName || '城瘾玩家'}}</view>
-          <view class="team-member-role">{{item.role == 1 ? '队长' : '队员'}}</view>
-        </view>
-        <view wx:if="{{leader && item.role != 1}}" class="team-member-op" bindtap="kick" data-id="{{item.memberId}}" data-name="{{item.memberName || '这名队员'}}"
-              aria-role="button" aria-label="移出队员 {{item.memberName || '城瘾玩家'}}" hover-class="cy-pressed" hover-stay-time="80">移出</view>
-      </view>
-      <text wx:if="{{commandReject.action === 'kick'}}" class="team-reject" aria-role="alert">{{commandReject.message}}</text>
-    </view>
-
     <!-- 定向开关关闭 / 普通队伍 / 非成员(无法确认是否定向队)不适用看板:整段不渲染,不给普通队伍挂定向提示。
          原型 B T-32:成员 × 节点矩阵(横滑),最后一行写全队是否完成;排名名次按服务端顺排。 -->
     <view wx:if="{{boardState === 'loading' || boardState === 'error' || boardState === 'login' || boardState === 'ready'}}" class="team-section-title cy-fade-in">队伍进度</view>
@@ -141,7 +97,7 @@
     <cy-inline-error wx:if="{{boardState === 'error' || boardState === 'login'}}" class="cy-fade-in"
       title="{{boardState === 'login' ? boardMessage : '队伍进度加载失败'}}" action="{{boardState === 'login' ? '登录' : '重试'}}" bind:action="retryBoard" />
     <block wx:if="{{boardState === 'ready' && board}}">
-      <view class="team-card cy-fade-in">
+      <view class="tp-plain cy-fade-in">
         <view class="team-member tm-sum"><view class="team-member-main"><view class="team-member-name">全队已完成 {{board.summary.teamDoneCount}} / {{board.summary.totalTasks || 0}} 个节点</view></view></view>
         <cy-empty wx:if="{{!board.tasks.length}}" title="暂无节点" />
         <scroll-view wx:else scroll-x class="tm-matrix" enhanced show-scrollbar="{{false}}">
@@ -158,7 +114,7 @@
       <view class="team-section-title cy-fade-in">本场队伍排名</view>
       <cy-skeleton wx:if="{{rankingState === 'loading'}}" type="list" count="2" loading-label="正在加载队伍排名" class="cy-fade-in" />
       <cy-inline-error wx:if="{{rankingState === 'error'}}" title="队伍排名加载失败" action="重试" bind:action="retryBoard" class="cy-fade-in" />
-      <view wx:if="{{rankingState === 'ready'}}" class="team-card cy-fade-in">
+      <view wx:if="{{rankingState === 'ready'}}" class="tp-plain cy-fade-in">
         <cy-empty wx:if="{{!boardRanks.length}}" title="暂无队伍排名" />
         <view class="team-member" wx:for="{{boardRanks}}" wx:key="teamId">
           <text class="tm-rank">{{item.rank}}</text>
@@ -169,14 +125,14 @@
     </block>
 
     <text wx:if="{{commandReject.action === 'quit' || commandReject.action === 'disband'}}" class="team-reject" aria-role="alert">{{commandReject.message}}</text>
-    <view class="team-actions cy-fade-in" wx:if="{{joined && team.status < 2}}">
-      <view class="team-action secondary" bindtap="quit" aria-role="button"
-            aria-label="{{leader ? '退出并移交队长' : '退出队伍'}}" hover-class="cy-pressed" hover-stay-time="80">{{leader ? '退出并移交队长' : '退出队伍'}}</view>
-      <view wx:if="{{leader}}" class="team-action danger" bindtap="disband"
-            aria-role="button" aria-label="解散队伍" hover-class="cy-pressed" hover-stay-time="80">解散队伍</view>
+    <!-- 两个按钮横排:招募中 = 邀请队友 + (队长 解散 / 队员 退出 / 非队员 加入);已满员 = 队长解散 / 队员退出;进行中及以后没有按钮。
+         队长要退出:点「解散队伍」,确认框里的「改为退出队伍」(onDisbandAlt)把队长移交给最早加入的人 -->
+    <view class="team-actions cy-fade-in" wx:if="{{team.status == 0 || (team.status == 1 && joined)}}">
+      <view wx:if="{{team.status == 0}}" class="team-action primary" bindtap="openInvite" aria-role="button" aria-label="邀请队友" hover-class="cy-pressed" hover-stay-time="80">邀请队友</view>
+      <view wx:if="{{!joined}}" class="team-action secondary" bindtap="goJoin" aria-role="button" aria-label="加入队伍" hover-class="cy-pressed" hover-stay-time="80">加入队伍</view>
+      <view wx:elif="{{leader}}" class="team-action danger" bindtap="disband" aria-role="button" aria-label="解散队伍" hover-class="cy-pressed" hover-stay-time="80">解散队伍</view>
+      <view wx:else class="team-action secondary" bindtap="quit" aria-role="button" aria-label="退出队伍" hover-class="cy-pressed" hover-stay-time="80">退出队伍</view>
     </view>
-    <view class="team-note team-report cy-fade-in" wx:if="{{!leader}}" bindtap="openReport" aria-role="button" aria-label="举报这支队伍"
-          hover-class="cy-pressed" hover-stay-time="80">举报队伍</view>
   </block>
   </block>
   <cy-share-card show="{{inviteShow}}" card="{{inviteCard}}" bind:close="closeInvite" />
@@ -189,7 +145,6 @@
 <cy-danger-confirm id="dcKick" bind:confirm="onConfirmKick" />
 <cy-danger-confirm id="dcReject" bind:confirm="onConfirmReject" />
 <cy-danger-confirm id="dcDisband" bind:confirm="onConfirmDisband" bind:alt="onDisbandAlt" />
-<team-report-sheet show="{{reportShow}}" team-id="{{reportTeamId}}" bind:close="closeReport" />
 <!-- l-misc 队伍小程序码:码图白底方块(扫码要白底);微信不可用时只给加入码 -->
 <cy-sheet show="{{qrSheet.show}}" title="队伍二维码" closable maskClosable bind:close="closeInviteQr">
   <view class="tm-qr">
@@ -200,6 +155,10 @@
       <text class="tm-qr__k">加入码</text>
       <text class="tm-qr__v" user-select>{{qrSheet.code}}</text>
       <text class="tm-qr__copy">复制</text>
+    </view>
+    <view wx:if="{{qrSheet.state === 'ready' || qrSheet.state === 'code'}}" class="team-actions tm-qr__acts">
+      <view wx:if="{{qrSheet.state === 'ready'}}" class="team-action secondary" bindtap="saveInviteQr" aria-role="button" aria-label="下载队伍二维码" hover-class="cy-pressed" hover-stay-time="80">下载</view>
+      <button class="team-action primary tm-qr__share" open-type="share" aria-label="分享给微信好友" hover-class="cy-pressed" hover-stay-time="80">分享</button>
     </view>
   </view>
 </cy-sheet>

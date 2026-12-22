@@ -1,0 +1,71 @@
+'use strict'
+// 主题详情的队伍卡(队伍页一期):已登录 + 城市路线 + 本主题有状态 0/1/2 的本人队伍才出现;默认收起,点一下原地展开。
+// 进页只读 /api/team/my(不为头像多发请求);第一次展开才读 /api/team/info,之后展开 / 收起不再请求。
+// 换主题 / 卡片卸载后迟到的回包按 epoch 丢弃,不覆盖新主题的卡。
+const M = require('./model.js')
+const { readReducedMotion } = require('../../../../utils/motion-preference.js')
+
+Component({
+  properties: {
+    topicId: { type: String, value: '' },
+    // 页面按 productType == 1(城市路线)给;登录态组件自己读
+    route: { type: Boolean, value: false },
+  },
+  data: { card: null, open: false, reduced: false, state: '', members: [], countText: '' },
+  observers: {
+    'topicId, route'() { this._load() },
+  },
+  lifetimes: {
+    detached() { this._epoch = (this._epoch || 0) + 1 },
+  },
+  methods: {
+    _load() {
+      const epoch = this._epoch = (this._epoch || 0) + 1
+      this._infoDone = false
+      this.setData({ card: null, open: false, state: '', members: [], countText: '' })
+      const app = getApp()
+      const topicId = M.idOf(this.data.topicId)
+      if (!this.data.route || !topicId || !(typeof app.getUserID === 'function' && app.getUserID())) return
+      app.sendRequest({
+        url: '/api/team/my', method: 'POST', hideLoading: true, autoErrorToast: false,
+        success: (res) => {
+          if (epoch !== this._epoch || topicId !== M.idOf(this.data.topicId)) return
+          const rows = res && (res.code == 200 || res.code == '200') && Array.isArray(res.data) ? res.data : []
+          const team = M.pickTeam(rows, topicId)
+          // 没有队伍(或读不到)不出卡,下面原有的「组队」块照旧
+          if (team) this.setData({ card: M.cardView(team) })
+        },
+      })
+    },
+    onToggle() {
+      if (!this.data.card) return
+      const open = !this.data.open
+      this.setData({ open, reduced: readReducedMotion() })
+      if (open && !this._infoDone && this.data.state !== 'loading') this._loadInfo()
+    },
+    _loadInfo() {
+      const epoch = this._epoch
+      const teamId = this.data.card && this.data.card.teamId
+      if (!teamId) return
+      this.setData({ state: 'loading' })
+      getApp().sendRequest({
+        url: '/api/team/info', method: 'POST', hideLoading: true, autoErrorToast: false,
+        data: JSON.stringify({ teamId: M.requestId(teamId) }),
+        header: { 'Content-Type': 'application/json' },
+        success: (res) => {
+          if (epoch !== this._epoch) return
+          const view = M.infoView(res, teamId)
+          if (!view) { this.setData({ state: 'error' }); return }
+          this._infoDone = true
+          this.setData({ state: 'ready', members: view.members, countText: view.countText })
+        },
+        fail: () => { if (epoch === this._epoch) this.setData({ state: 'error' }) },
+      })
+    },
+    onRetry() { if (this.data.state === 'error') this._loadInfo() },
+    onGoTeam() {
+      const teamId = this.data.card && this.data.card.teamId
+      if (teamId) wx.navigateTo({ url: '/pages/team/detail/index?teamId=' + encodeURIComponent(teamId) })
+    },
+  },
+})
