@@ -136,7 +136,7 @@ test('导航去起点:wx.openLocation 用节点 GCJ-02 坐标,不需要定位权
 
 test('进入 50 米点亮区:震一下 + 顶部提示「你到了：X」4 秒;每站一次;试玩不出;减弱动效不震;不自动到达', () => {
   const toasts = []
-  const undo = [stub('utils/toast.js', Object.assign(() => {}, { success: (t, o) => toasts.push([t, o && o.duration]) }))]
+  const undo = [stub('utils/toast.js', (t, o) => toasts.push([t, o && o.duration]))]
   const p = path.join(ROOT, 'pages/play/utils/play-location-once.js')
   delete require.cache[p]
   const savedWx = global.wx

@@ -211,7 +211,7 @@ function methods() {
       if (this.data.isPreview || this.data.isMock || cued[node.nodeId]) return;
       cued[node.nodeId] = 1;
       motion.haptic({ type: 'heavy', reducedMotion: this.data.reducedMotion });   // 减弱动效不震(全仓触感统一出口)
-      cyToast.success('你到了：' + node.name, { duration: 4000 });
+      cyToast('你到了：' + node.name, { duration: 4000 });
     },
     /** 1.05 carol-taps A1:到达因缺定位被拒 → 取位置后接着到达 */
     _arriveRefix(r) { return needsFreshFix(r) && locStart.refix(this, () => this.onArriveTap()); },
