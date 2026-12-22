@@ -94,6 +94,33 @@ class WechatPayOrderQueryTest {
                 "已付单仍必须明确 CNY");
     }
 
+    /** 事实被拒时日志要说得出微信回的状态与缺的是哪一项(生产单 150 排查了两天才定位),且不带 openid 与金额数值。 */
+    @Test
+    void rejectedOrderFactsAreDescribedByStateAndMissingPartWithoutPayerOrAmounts() {
+        Transaction unpaid = original();
+        unpaid.setTradeState(Transaction.TradeStateEnum.NOTPAY);
+        unpaid.getAmount().setCurrency(null);
+        unpaid.getAmount().setPayerCurrency("CNY");
+        com.wechat.pay.java.service.payments.model.TransactionPayer payer =
+                new com.wechat.pay.java.service.payments.model.TransactionPayer();
+        payer.setOpenid("payer-openid-must-not-appear");
+        unpaid.setPayer(payer);
+
+        String summary = WechatPaymentSdkGateway.describeRejectedOrderFacts(unpaid, "T1", "merchant");
+
+        assertEquals("tradeState=NOTPAY outTradeNoMatches=true mchidMatches=true appidPresent=true "
+                + "amountPresent=true totalPositive=true currency=null payerCurrency=CNY", summary);
+        assertFalse(summary.contains("payer-openid-must-not-appear"));
+        assertFalse(summary.contains("100"), "不带金额数值");
+
+        Transaction bare = new Transaction();
+        bare.setOutTradeNo("OTHER");
+        assertEquals("tradeState=null outTradeNoMatches=false mchidMatches=false appidPresent=false "
+                + "amountPresent=false totalPositive=false currency=null payerCurrency=null",
+                WechatPaymentSdkGateway.describeRejectedOrderFacts(bare, "T1", "merchant"));
+        assertEquals("response=null", WechatPaymentSdkGateway.describeRejectedOrderFacts(null, "T1", "merchant"));
+    }
+
     @Test
     void orderNotExistIsMappedToDedicatedException() {
         WechatPayServiceImpl service = serviceFailingWith(404,

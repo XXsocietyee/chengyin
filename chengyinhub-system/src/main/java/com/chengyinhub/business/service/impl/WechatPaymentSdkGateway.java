@@ -1180,6 +1180,8 @@ public class WechatPaymentSdkGateway implements WechatPaymentOperations {
                 || original.getTradeState() == null || original.getAmount() == null
                 || original.getAmount().getTotal() == null || original.getAmount().getTotal() <= 0
                 || !queriedCurrencyAcceptable(original.getTradeState().name(), original.getAmount().getCurrency())) {
+            // 生产单 150 卡了两天,日志里只有一句「事实缺失/不符」,看不出微信回的是什么状态、缺的是哪一项。
+            logger.warn("微信原单事实核验未过 {}", describeRejectedOrderFacts(original, outTradeNo, clients.mchid()));
             throw new IllegalStateException("微信原单身份或金额事实缺失/不符");
         }
         // 未付款/关闭订单可能尚无交易号和交易类型，不因缺少可选字段改变既有关单策略。
@@ -1212,6 +1214,20 @@ public class WechatPaymentSdkGateway implements WechatPaymentOperations {
      * 已付 / 已退(SUCCESS / REFUND)仍必须明确是 CNY;其它状态 currency 缺省可以,给了就必须是 CNY
      *(金额本身仍按 total 与永久冻结意图逐分核对)。
      */
+    /** 查单事实被拒时的诊断摘要:只有状态与各项是否齐全/相符,不含 openid、金额数值与任何凭证。 */
+    static String describeRejectedOrderFacts(Transaction original, String queriedOutTradeNo, String expectedMchid) {
+        if (original == null) return "response=null";
+        var amount = original.getAmount();
+        return "tradeState=" + (original.getTradeState() == null ? null : original.getTradeState().name())
+                + " outTradeNoMatches=" + (queriedOutTradeNo != null && queriedOutTradeNo.equals(original.getOutTradeNo()))
+                + " mchidMatches=" + (expectedMchid != null && expectedMchid.equals(original.getMchid()))
+                + " appidPresent=" + (original.getAppid() != null && !original.getAppid().trim().isEmpty())
+                + " amountPresent=" + (amount != null)
+                + " totalPositive=" + (amount != null && amount.getTotal() != null && amount.getTotal() > 0)
+                + " currency=" + (amount == null ? null : amount.getCurrency())
+                + " payerCurrency=" + (amount == null ? null : amount.getPayerCurrency());
+    }
+
     static boolean queriedCurrencyAcceptable(String tradeState, String currency) {
         if ("SUCCESS".equals(tradeState) || "REFUND".equals(tradeState)) return "CNY".equals(currency);
         return currency == null || "CNY".equals(currency);
