@@ -1,6 +1,6 @@
 # City review 1221 · cloud-3 · Story and puzzle content (20 routes + carol)
 
-Read-only review, 2026-12-21. Branch reviewed: `origin/r16-z25` @ `84a0ff43`. Live is `origin/master` @ `8026a0c9`. **The route content is byte-identical on both branches**: the r16-z25 diff touches only client code and `draft_20261220_match_fail_reply_count_neutral.sql`. Every content item below is therefore **[LIVE]**.
+Read-only review, 2026-12-21 (first run 05:13 UTC covered 10 routes; **second run ~06:00 UTC completed the other 10 routes and carol: Appendices D–F**). Branch reviewed: `origin/r16-z25` @ `84a0ff43`. Live is `origin/master` @ `8026a0c9`. **The route content is byte-identical on both branches**: the r16-z25 diff touches only client code and `draft_20261220_match_fail_reply_count_neutral.sql`. Every content item below is therefore **[LIVE]**.
 Source of truth: `docs/handoff/official-20-topics-snapshot.json` (production export after the 12-04 overhaul, last changed 12-14), cross-checked against `sql/applied_2026120{3,4}_*.sql` and the reveal/hint code paths.
 
 ## Executive summary (10 lines)
@@ -13,8 +13,8 @@ Source of truth: `docs/handoff/official-20-topics-snapshot.json` (production exp
 6. **Story contradictions** inside routes: 冒牌货 #6 overturns the chapter's key evidence. 陌生同学 #1 shouts the hidden real name 「程予」 five stations early. 毕业清仓 #7 reveals the culprit W03 = 林早 before you deduce it. 蓝宝石's finale hinges on a line the player never says.
 7. **Factual errors in "real history" copy**: 震惊体 #1 credits the 茂根大楼 to an Austrian architect, while its own sources card says 阎子亨/陈炎仲. 洋楼怪谈 #3 says 《雷雨》 was written in Tianjin (it was written at 清华, Beijing). 密信 #2 swaps east and west for 河南中路/江西中路.
 8. Writing quality is genuinely good: 密信, 夜巡, 震惊体 and 陌生同学 all have strong hooks and endings. Pacing is the other weakness: 7 routes have a chapter of more than 1,800 Chinese characters, and several make the player read about 1,100–1,300 characters before the first interaction.
-9. **Weakest routes: 毕业清仓, 消失的她, 冒牌货.** Section 4 gives rewrites. Strongest: 夜巡 and 密信.
-10. **Coverage caveat:** the account hit its weekly API limit mid-run. Full reading covered 10 routes, the automated answer-mismatch scan covered all 20, and **the carol route and 10 routes still need a human or model read** (listed in section 3).
+9. **Weakest routes (all 20 now read): 末日寒冬, 冒牌货, 毕业清仓** (rewrites in §4, Appendix D3, B). 消失的她 is next (rewrites kept in Appendix A). Strongest: 密信, 夜巡, 七封信.
+10. **Coverage complete (2nd run, 12-21 ~06:00 UTC):** the 10 routes the first run could not read are now fully read (Appendices D, E). The **carol route is reviewed too (Appendix F)**: it is on sale until 01-03, and its shared script, used by all 16 cities and recorded as narration, has crude asides (「意淫」「吗的」), duplicated passages, name errors (小芳 at Fezziwig's ball) and an unresolved Tiny Tim. Fix that first, because the season ends in 12 days.
 
 **Fastest high-value fix (S–M, one SQL draft):** for each of the 76 stations in Appendix C, set `hint1` = `hintLadder[0]`, `hint2` = `hintLadder[1]` and `answer_reveal` = the correct option text from `advanced_config_json`. That fixes the visible "wrong answer" on every route in one migration. A follow-up should delete or rewrite the stale kit instructions in chapter blocks (M) and restore real kits per `draft_20261207_stopgames_content.sql` (L).
 
@@ -25,8 +25,9 @@ Source of truth: `docs/handoff/official-20-topics-snapshot.json` (production exp
 | 夜巡 9913001, 密信 9913101, 消失的她 9913201, 洋楼怪谈 9913701, 蓝宝石 9913801 | Full read of every chapter block and station. Appendix A. |
 | 震惊体 9913401, 铅字 9913501, 陌生同学 9914401, 冒牌货 9914501, 毕业清仓 9914801 | Full read. Appendix B. |
 | All 20 routes | Automated check. For every `qa PICK` station, the correct option is compared with `answer_reveal` by bigram overlap. Zero overlap means a mismatch, and spot checks confirmed each one (Appendix C). The heuristic gave exactly the same 6 stations the full read found in the part-1 routes. Also counted: chapter length, game-kind mix, and repeated answers. |
-| 失忆之夜, 抢稿, 替身, 乐队重聚, 末日寒冬, 迟到情书, 七封信, 爷爷的画, 旧物罢工, 一猫三主 | Automated checks only. The full-read reviewers were stopped by the API weekly limit (resets 2026-12-24 05:00 UTC). |
-| Carol 圣诞颂歌 (9920001–9921601, one shared story in `assets/xfer-20261207/xmas/data/story.json`) | **Not reviewed** (same limit). Re-run after the reset. |
+| 失忆之夜 9913901, 抢稿 9914101, 末日寒冬 9915101, 替身 9914201, 乐队重聚 9914701 | Full read, 2nd run. Appendix D. |
+| 迟到情书 9913301, 七封信 9913601, 爷爷的画 9914001, 旧物罢工 9914301, 一猫三主 9914601 | Full read, 2nd run. Appendix E. |
+| Carol 圣诞颂歌 (9920001–9921601) | Full read, 2nd run: shared script parsed from `sql/xmas-script-20261212-applied/` and diffed across the 16 topics, plus per-city stops after the `xmas-routes-20261213-applied` rewrites. Appendix F. |
 
 `sql/draft_20261207_stopgames_content.sql` and `draft_20261207_stop_copy_fixes.sql` are listed in `ops/xfer-20261207/RUNBOOK.md:28`, but they were never renamed `applied_`, so whether they are live is **unknown**. They touch 14 stations in 一猫三主, 迟到情书, 七封信, 爷爷的画 and 旧物罢工, and they *do* rewrite `answer_reveal` for those. If they are live, those stations are already fixed. Check with one read-only query before writing the fix SQL.
 The `SKILL-DRAFT.md` and review checklist named in the brief (`docs/game-design-skill-draft/`) do not exist on master or r16-z25, so the criteria in the brief were used instead.
@@ -47,18 +48,18 @@ The `SKILL-DRAFT.md` and review checklist named in the brief (`docs/game-design-
 | 9914401 陌生同学 | 4 | 2 | 1 | 5 | 5/5 | 5 PICK + 2 photo | Real name 程予 leaked at #1; intro contradicts chapters. |
 | 9914501 冒牌货 | 3 | 2 | 1 | 4 | 5/5 | 5 PICK + 2 photo | **Weak.** Intro tells another story; #6 overturns evidence. |
 | 9914801 毕业清仓 | 4 | 1 | 1 | 3 | 5/5 | 5 PICK + 2 photo | **Weakest.** Culprit revealed at #7; endings spoil 陌生同学. |
-| 9913301 迟到情书 | – | – | ≤2* | – | 5/6 | 6 PICK + 3 photo | Not fully read. |
-| 9913601 七封信 | – | – | ≤2* | – | 3/4 | 4 PICK + 2 photo | Not fully read. |
-| 9913901 失忆之夜 | – | – | ≤2* | – | 4/7 | 7 PICK, compass, note, 2 photo | Not fully read. |
-| 9914001 爷爷的画 | – | – | ≤2* | – | 5/6 | 6 PICK + 3 photo | Not fully read. |
-| 9914101 抢稿 | – | – | ≤3* | – | 3/6 | 6 PICK, compass, 2 photo | Not fully read. |
-| 9914201 替身 | – | – | ≤1* | – | 4/4 | 4 PICK, compass, 2 photo | Not fully read; 2 audio-quiz stations (licence). |
-| 9914301 旧物罢工 | – | – | ≤1* | – | 4/4 | 4 PICK + 2 photo | Not fully read; 《繁花》 audio quiz. |
-| 9914601 一猫三主 | – | – | ≤2* | – | 3/4 | 4 PICK + 2 photo | Not fully read. |
-| 9914701 乐队重聚 | – | – | ≤1* | – | 6/6 | 6 PICK + 1 photo | Not fully read; 9 chapters for 8 stations. |
-| 9915101 末日寒冬 | – | – | ≤2* | – | 7/10 | 10 PICK, 2 compass, note, 4 photo | Not fully read; longest route (12 chapters, 19 stations). |
+| 9913301 迟到情书 | 4 | 2 | 2 | 4 | 5/6 | 6 PICK + 3 photo | Deduction spine replaced by trivia (E). |
+| 9913601 七封信 | 5 | 2 | 3 | 4 | 3/4 | 4 PICK + 2 photo | Best story; postcards differ between chapter and station (E). |
+| 9913901 失忆之夜 | 4 | 2 | 2 | 4 | 4/7 | 7 PICK, compass, note, 2 photo | 曾国藩 fact error; compass direction reversed in chapter (D). |
+| 9914001 爷爷的画 | 4 | 2 | 2 | 4 | 5/6 | 6 PICK + 3 photo | 戒欺 and 城隍山 fact errors; ending clues never played (E). |
+| 9914101 抢稿 | 4 | 1 | 2 | 4 | 3/6 | 6 PICK, compass, 2 photo | Two mutually exclusive plots (D). |
+| 9914201 替身 | 4 | 2 | 2 | 4 | 4/4 | 4 PICK, compass, 2 photo | Core question no longer asked; compass reversed (D). |
+| 9914301 旧物罢工 | 4 | 2 | 2 | 5 | 4/4 | 4 PICK + 2 photo | Best endings; recap lists six actions never done (E). |
+| 9914601 一猫三主 | 4 | 2 | 2 | 4 | 3/4 | 4 PICK + 2 photo | Wrong person moving away at #5/#8 (E). |
+| 9914701 乐队重聚 | 4 | 2 | 2 | 4 | 6/6 | 6 PICK + 1 photo | 《黄土地》 fact error; 6 promised deductions gone (D). |
+| 9915101 末日寒冬 | 3 | 1 | 2 | 2 | 7/10 | 10 PICK, 2 compass, note, 4 photo | **Weakest of 20.** Headcount, names, deadline and branch system contradict (D). |
 
-\* Puzzle ceiling from the automated check only: a route where most stations show a wrong answer cannot score above 2, whatever the prose.
+(Scores for the 10 routes read in the 2nd run come from that full read.)
 
 ## 3. Findings
 
@@ -68,7 +69,7 @@ Severity: **P0** = player sees a wrong answer or contradiction, a factual error 
 
 **P0-1 [LIVE] The hint, done-card answer and give-up answer belong to a different puzzle (76/100 PICK stations, all 20 routes)**
 - Where: every node in Appendix C. Written by `sql/applied_20261204_overhaul_part1_podcast_mysteries_a.sql`, `_part2_podcast_film_music.sql`, `_part3_casual_stroll_couple.sql` and `_part4_comedy_culture_tour.sql`. Each `UPDATE cms_member_template` row sets `title, description, story_text, question_name, question_audio, advanced_config_json` and nothing else (`grep -c answer_reveal` = 0 in all four). The stale texts live only in production; the repo has them in `scripts/i18n/tm/content_zh.json` and the snapshot.
-- Display path: `PuzzlePlayServiceImpl.revealText()` returns `template.getAnswerReveal()` first (`chengyinhub-system/.../PuzzlePlayServiceImpl.java:200`). `pages/play/index.js:5418` feeds `hint1/hint2/answerReveal` into the station sheet, and `:7919` shows `answerReveal` on give-up.
+- Display path (re-verified in the 2nd run): the story-flow done card `chengyinhub-xcx/pages/play/utils/flow-walk.js:164` (`doneStopCard`, master :161) prints `node.reveal` (= `answerReveal`, via `index.js:1081`) as 「答案」 on **every** completed station, kit stations included, even when the new hint panel hides the legacy hints. `PuzzlePlayServiceImpl.revealText()` returns `template.getAnswerReveal()` first (`chengyinhub-system/.../PuzzlePlayServiceImpl.java:200`). `pages/play/index.js:5418` feeds `hint1/hint2/answerReveal` into the station sheet, and `:7919` shows `answerReveal` on give-up.
 - Player experience: 迟到情书 #1 (9913321) asks for the street's nickname, and the done card says 「拨到 8 根（7–9 根容差内）即可核验通过」. 毕业清仓 #7 (9914827) asks which poem names 南薰楼, and the card says 「从字池点选拼出「林早」」, which also spoils the culprit. 末日寒冬 9915132 asks why 林岚 kept the BP-2 valve, and the card says 「投入 1 份燃料并完成 6 次摇动打火」.
 - Why it matters: on a paid product, the core loop contradicts itself on three of every four quiz stations. Players read it as broken or sloppy, and some reveals also spoil later plot.
 - Fix: one SQL draft (`sql/draft_2026122x_fix_stale_hints_reveal.sql`) that, per template id, sets `hint1 = hintLadder[0].payload`, `hint2 = hintLadder[1].payload` and `answer_reveal = correct option label`. Generate the values offline from the snapshot, guard on the current `advanced_config_json` MD5, and back up first. Fix the EN drafts the same way before they are applied. Add a unit test over the snapshot that asserts the reveal mentions the correct option.
@@ -84,6 +85,14 @@ Severity: **P0** = player sees a wrong answer or contradiction, a factual error 
 **P0-3 [LIVE] Story contradictions that break the deduction:** 冒牌货 #6 (9914526) storyText turns the 「愿望小票」 into an authorisation note, which overturns the chapter evidence (B P0-2). The fix text is in B. Effort S, confidence high.
 
 **P0-4 [LIVE] False "real history" in a route whose theme is debunking:** 震惊体 #1 (9913421, overhaul_part4 line 35) credits the 茂根大楼 to an 「奥地利建筑师」, against the route's own sources card (B P0-3). Also P1: 洋楼怪谈 #3 《雷雨》「在天津写就」 (A), and 密信 #2 east and west swapped (A). Effort S, confidence high.
+
+**P0-5 [LIVE] More false "real history" found in the 2nd run** (all S, high confidence; details in D and E):
+- 失忆之夜 9913928 says 曾国藩 sat the exam at 江南贡院. He was from Hunan and sat it in Changsha (part2:26).
+- 乐队重聚 9914726 says 「陈凯歌执导、张艺谋掌镜的《黄土地》和《红高粱》」, presented as 西影 films. 《黄土地》 was made by 广西厂, and 张艺谋 directed 《红高粱》 rather than shooting it (part2:154). The topic description repeats the error.
+- 爷爷的画 9914024: the scored correct answer says 「戒欺」 was painted on the outer wall for customers. The route's own lore, and the real plaque, face the staff inside (part3:71).
+- 爷爷的画 9914029: the fail reply and hint L1 say 吴山 is named after 城隍阁, which was built around 2000. The name comes from the 城隍庙 that honours 周新 (part3:81).
+
+**P0-6 [LIVE] Carol (on sale until 01-03): crude or sexual asides in the shared paid narration script, used by all 16 cities.** Examples: ch1 `t123` 「意淫」, `t151` 「吗的」, `t125` 「（这个马利实在太丑了 ）」, ch2 「戴上绿色帽子」. Found in every `sql/xmas-script-20261212-applied/part-NNb1-*.sql` at L15/L19. This is the owner's own reading script, so confirm intent; but it is a brand and WeChat-review risk in a couples and family product. Rewrite in Appendix F4. Effort S text, M re-record. Confidence high.
 
 ### P1
 - **Spoilers ahead of the reveal [LIVE]:**
@@ -111,6 +120,12 @@ Severity: **P0** = player sees a wrong answer or contradiction, a factual error 
   - Effort S.
 - **Route direction errors:** 消失的她 毕打街→德己立街 likely doubles back, against the 「全程单向不折返」 promise. 消失的她 #6 puts trams on 皇后大道中. Medium confidence; verify on site.
 
+- **2nd-run P1 highlights [LIVE]** (full list in D, E and F):
+  - **Compass contradictions:** the chapter says one direction and the kit expects another. 失忆之夜 `t07` says 「东偏北」 but the kit wants 115° ±30; 替身 says 「283°」 but the kit wants 245° ±30. A player who follows the chapter fails unless they read the kit hint.
+  - **Plot contradictions:** 一猫三主 #5/#8 have the wrong neighbour (陆眉 instead of 小苏) moving away. 旧物罢工 #2's clock complains about running slow, but the chapter's clock runs 17 min fast. 抢稿 tells two plots (1931 bookshop with nine pages vs 1933 newsroom with a swapped front page). 末日寒冬 says 38 people are the 内区 quota in the stations but the whole district in the chapters, uses 林岚 vs 周启明, and gives 05:40 vs 06:00.
+  - **Endings may ignore the player's choice:** the final-branch options in 5 routes (part 3) carry no `ADD_TAG`, and 9914616 has an array-shaped `when`. Both are fixed by unapplied `draft_20261207_theme_fixes.sql`.
+  - **Carol:** duplicated passages and name errors (小芳 replaces 万斯 at Fezziwig's ball; 小丁姆/小提姆); Tiny Tim's fate is never resolved in either ending; the final stop's reply says 「下一站」; no walking directions between stops; a Macau tip on the wrong routes; trees taken down before 01-03 are warned only at the stop; 9921601 is in the client list but in no applied SQL.
+
 ### P2
 - **Walls of text:**
   - 7 routes have a chapter of more than 1,800 Chinese characters: 密信 2,558, 铅字 2,230, 替身 2,120, 陌生同学 1,909, 七封信 1,876, 乐队重聚 1,857, 爷爷的画 1,851.
@@ -128,16 +143,19 @@ Severity: **P0** = player sees a wrong answer or contradiction, a factual error 
 
 ## 4. The 3 weakest routes: worst passages and rewrites
 
-1. **毕业清仓 9914801:** three full Chinese rewrites in Appendix B §3 (chapter 1's missing setup, the #7 storyText that names the culprit, and the endings with a cross-route spoiler and the work-order number).
-2. **消失的她 9913201:** four passages with full rewrites in Appendix A §3 (chapter c1b02 introducing a puzzle that no longer exists, the #1 hint and reveal, chapter c3b02 and the #8 hints, and the c3b04 recap listing answers never given).
-3. **冒牌货 9914501:** the worst passage is #6's storyText (overhaul_part4 line 97). Verbatim: 「你喘着气随手在便利贴上写的一句玩笑：「以后凡是陈谨约饭，我不好意思回的时候，准你替我回个好。」」 Rewrite:
+With all 20 routes read, the three weakest are **末日寒冬 9915101**, **冒牌货 9914501** and **毕业清仓 9914801**. 消失的她, which the first run picked, comes 4th; its rewrites remain in Appendix A §3.
+
+1. **末日寒冬 9915101:** two worst passages, verbatim, with full rewrites in **Appendix D3**: the ch3 `c3open` backpack and branch rules for a system that doesn't exist, and 9915132's 林岚 voicemail with the wrong headcount and name.
+2. **冒牌货 9914501:** the worst passage is #6's storyText (overhaul_part4 line 97). Verbatim: 「你喘着气随手在便利贴上写的一句玩笑：「以后凡是陈谨约饭，我不好意思回的时候，准你替我回个好。」」 Rewrite:
    「顾舟发来一张照片：一张便利店小票，背面是你五年前的字——“十三圈之后：总有一天，我想把那个很糟糕的开头念给朋友听；也想在朋友离开一座城市的时候，能陪他好好走一段。”没有日期，没有写给谁，也没有一个字写着“替我答应”。可他一直把它夹在钱包里，当成了你的委托。」
    Set the PICK correct option to 「那张纸只是写给自己的愿望，他却把它当成了替你答应的许可」. The intro (topic-story-copy.js `9914501`, which currently says 「撤回早过了两分钟……冒牌货顾舟正顶着你的名号到处应局」) should match the chapters: 「一把不是你的伞、一场你没报名的朗读会、一兜你没买的橙子——有人顶着你的名字，替你把每一个“好”都答应了。你得在今晚之前找到他。」
+3. **毕业清仓 9914801:** three full Chinese rewrites in Appendix B §3 (chapter 1's missing setup, the #7 storyText that names the culprit, and the endings with a cross-route spoiler and the work-order number).
 
 ## 5. Next steps (owner)
 1. Run one read-only query to confirm that production `hint1` / `answer_reveal` for template 9913341 match the snapshot, and whether the 12-07 stopgames draft is live.
 2. Approve the P0-1 migration draft (offline generator + guarded SQL + unit test). It is the biggest win for the least effort.
-3. Re-run this review for the carol route and the 10 routes not read in full after 2026-12-24 05:00 UTC.
+3. Carol, before 01-03: owner decides on the crude asides, then fix and re-record the shared script blocks (F2 #1–#5), and fix the 「下一站」 finish replies and the wrong Macau tip (S). Confirm with one read-only query whether 9921601 is listed.
+4. Ship `draft_20261207_theme_fixes.sql` (ending routing) together with the P0-1 migration after the read-only precheck.
 
 
 ---
@@ -788,3 +806,256 @@ Format: topic, route, node, question (first 50 characters), correct option, curr
 == 末日寒冬: 7/10
 TOTAL 76 / 100
 ```
+
+# Appendix D: full review, 失忆之夜 / 抢稿 / 末日寒冬 / 替身 / 乐队重聚 (2nd run, 12-21)
+
+Source: production export `docs/handoff/official-20-topics-snapshot.json` + `sql/applied_20261204_overhaul_part2_podcast_film_music.sql` (written **part2:LINE**). Chapter blocks have no SQL row; cited as snapshot `章节ID/block key`. All items [LIVE] (content identical on master and r16-z25). None of the 12-07 drafts touch these five routes' stations (theme_fixes only fixes 9914701's `when` shape).
+
+Same root cause as Appendix A/B: overhaul part2 rewrote station storyText/kit/hintLadder and chapter name/description only; chapter `blocks` still set up the pre-overhaul puzzles (sort / match / spelling / slider / mixing desk), and recaps/endings list answers the player never produced. hintLadder vs kit was checked station by station: aligned except 9914721 L2 and 9915137 fail reply (below).
+
+## D1. Scores
+
+| topicId | Route | City | Hook | Clarity | Puzzles | Ending | Verdict |
+|---|---|---|---|---|---|---|---|
+| 9913901 | 失忆之夜 | 南京秦淮 | 4 | 2 | 2 | 4 | Atmosphere and ending good; chapter recaps old puzzles; station 06 vs r08 plot contradiction; compass direction reversed in chapter |
+| 9914101 | 抢稿 | 上海虹口 | 4 | 1 | 2 | 4 | Chapters and stations tell two mutually exclusive plots (year, place, method) |
+| 9915101 | 末日寒冬 | 上海静安 | 3 | 1 | 2 | 2 | **Weakest of all 20.** Headcount, names, deadline and branch mechanics all contradict |
+| 9914201 | 替身 | 上海长宁 | 4 | 2 | 2 | 4 | Best chapter prose of the set, but the core "who made the first cut" is no longer asked; compass reversed |
+| 9914701 | 乐队重聚 | 西安雁塔 | 4 | 2 | 2 | 4 | Warm; all 6 deductions the chapters set up are gone; 《黄土地》 fact error |
+
+## D2. Findings
+
+### P0
+- **D-P0-1 失忆之夜 9913928 史实错误**（part2:26）opt_1 fb「唐伯虎、郑板桥、吴敬梓、曾国藩等皆曾在此应考」。曾国藩湖南人，乡试在长沙，未在江南贡院应考。修：删「曾国藩」，与 lore08 一致。S｜high。
+- **D-P0-2 乐队重聚 9914726 史实错误**（part2:154）storyText「早年陈凯歌执导、张艺谋掌镜的《黄土地》和《红高粱》」。《黄土地》（1984）为广西电影制片厂出品；《红高粱》张艺谋是导演不是摄影。topic desc 也把《黄土地》列为「留在西影路的银幕余温」。修：「除了张艺谋 1987 年在西影拍出的《红高粱》，1995 年西影厂还与香港彩星合拍了《大话西游》……」，desc 删《黄土地》。S｜high。
+
+### P1
+- **D-P1-1 失忆之夜 罗盘方向章节与 kit 相反**：章节 9913912 `t07`「用掌中罗盘对准东偏北的夫子庙大成门方向」；kit 9913926 bearing 115 ±30（part2:22），kit 自身 hint 写「东偏南（约 115°）」。照章节转到 ~64° 必失败，要看 kit 提示才能过。修：t07 →「用掌中罗盘对准东偏南（约 115°）的夫子庙方向」。S｜high（已抽查）。
+- **D-P1-2 替身 罗盘方向矛盾**：章节 `l6-text`、`c2-end`「西偏北约 283 度」；kit 9914226 bearing 245 ±30（part2:128，hint「西偏南（约 245°）」）。283 不在 215–275 内。先现场核新华路走向，再统一两处。S｜矛盾 high / 正确值 med。
+- **D-P1-3 失忆之夜 06 站与 r08 情节矛盾**：9913926 storyText「子时初刻，你提着一串铜钥匙离开仓房」，pass「你没有留在巷口等救火，而是径直朝夫子庙河岸走去」；r08（章节 9913913）「等你终于拔开门闩…你冲了进去，后来，你也没能离开那间仓房」，且锁门在「那天傍晚」，9913922 却是「子时初刻落闩」。修 pass：「罗盘稳住了。你记起来了——那一晚你没有走开，就守在侧门外，一遍遍喊‘再等一会儿’。」；r08「那天傍晚」→「子时初刻」。S｜high。
+- **D-P1-4 失忆之夜 章节/终章回顾指向旧谜题**：9913911 `t03`「把…四幕先后理清」（现 PICK）；9913912 `t03`「楹联…四组数码」、`t05`「译出八字符码问句」（现 聚宝门 PICK、拍照）；9913913 `t01`、`ev09`「隔水析字」（现 口供 PICK、听歌题）；终章 9913914 `f07` 回顾「灯影回声…金陵第一园…梁景和」全没玩过；9913924 pass「簿背空缺的那两个字浮了出来」从不说是哪两个字。M｜high。
+- **D-P1-5 抢稿 章节与站点两套剧情**：章节＝1931 初春、夜十点、书店、夕拾把九页稿拆开藏在街上；站点与 subtitle＝1933 深秋、凌晨两点、「编辑部案头」，9914122「十一点停电一刻钟…头版主稿被换成了空白铅版」，9914129 fb「在胁迫下调包了头版主稿」，opt_3 fb「夕拾…转移了三页真清样」。修：以章节为准，改 part2:36 subtitle 为「1931 虹口春夜…」，重写 9914121/22/27/29 storyText。M｜high。
+- **D-P1-6 抢稿 终局指认的证据玩家从未拿到**：c3b08 三人口供要靠「99 号白墙、145 号六个拱、123 号半圆窗」定周砚；9914126 现在是「6 包×50」乘法题，9914125/9914127 只是拍照。修：9914126 恢复数拱（复用 qa TYPE 或 slider），9914129 fb 用街景破绽论证。M｜high。
+- **D-P1-7 抢稿 9914130 同站自相矛盾**：storyText「我到现在也没把印刷所地址交出去」vs branch「我到现在也不知道新印刷所在哪」；storyText「东边天际泛起一丝青白…只剩最后四十分钟」vs branch「天边还是黑的」、c3b13「离五点开机还有两个多钟头」。修 storyText：「他手指发抖：‘我骗了你们，可有一件事是真的——我到现在也不知道新印刷所在哪。’天边还是黑的。」S｜high。
+- **D-P1-8 抢稿 两首藏头诗打架**：c2b02 两行诗藏「左联」，9914124 storyText 四句诗藏「朝花夕拾」，c2b13/c3b12 回顾仍写「砖缝里的‘左联’」。删 c2b02 两行或回顾改「朝花夕拾」。S｜high。
+- **D-P1-9 末日寒冬「三十八人」指代相反**：9915132 林岚语音「只批了三十八人的内区保底指标」（part2:98）、9915129「优先封存内区三十八人名单之外的所有」（part2:92）；章节是全区 38 人（c5end「让三十八个人都暖起来」、e1b01「全区三十八人，一个没少」），9915137 kit 自己也是「内区 24 人与外区 14 人同归 38 人统一名册」。修：站点统一「内区二十四人」。M｜high。
+- **D-P1-10 末日寒冬 人名混乱**：站点「总工程师林岚」（part2:96、98）在章节里是「总工周启明」，「许岚」是许遥的妹妹；9915131 pass 说林岚「签署抽热指令」，c1o6 里 E-17 盖的是顾闻舟的章。林岚→周启明，签字人→顾闻舟。S｜high。
+- **D-P1-11 末日寒冬 窗口时限两套**：标题/站点 05:40，章节 c1o7、c5end、c7end 06:00；c7open「凌晨 05:40，距离维护窗口关闭只剩最后二十分钟」，之后站点时间又回到 05:25。统一 05:40，c7open 改 05:20。S｜high。
+- **D-P1-12 末日寒冬 不存在的系统和分支**：章节写「任选两处」「只够奔赴一处」「18 格背包」「保温储备」「口粮结算」，e2b01「六格硬通货」、e3b01「七格耗材」；实际是线性站点，pass 把三处全串起来（9915129 pass「先去西侧林带哨位」），没有任何库存 kit。终章 9915165「沉默的城市」可能无法到达（branch 4 选项、无超时出口，med）。M｜high。
+- **D-P1-13 末日寒冬 时间轴/求救人不一致**：c1end「03:21 复用 03:10 旧采样、03:17 断崖」vs 9915121 pass「两小时前的预录带」；9915122「03:15 起」vs 9915124「02:55 抽热、02:30 冻裂」；c4open 许遥在梅园呼救 vs 9915128「外区三号巡检组」（改「……我是许遥……盖章原表在我怀里……」）。S｜med–high。
+- **D-P1-14 替身 核心悬念不再出题**：`l1-text` 排通告、`l3-text` 连线、`l4-text`「从胶片字池里把这四个字拼出来」、`l5-text` 分片盒、`l7-text`「发它的人，是谁？」现全为光替/SIFF 年份/拍照/听歌题，`c3-end`「特别鸣谢：…认出第一刀…」成空话。修：至少把 9914227 换回「5 月 3 日留言是谁发的」（许禾／陶然／贺闻／你），《葬心》听歌题挪 9914224。M｜high。
+- **D-P1-15 替身 人物设定矛盾**：9914221 storyText/desc「剪辑师陶然」，章节里陶然是场记、贺闻是「一人剧组」；storyText「‘替身’‘试光’‘场记’三栏全签着…许禾」、fb「就像这部片子里的许禾」把许禾说成替身（玩家才是）；9914228 说 0.9 秒是「许禾…诚实地停顿」，章节里是陶然俯身捡笔。修 9914228：「那 0.9 秒被剪掉的空白其实不是失误——是陶然弯腰捡笔时，没说完的那一口气。」S｜high。
+- **D-P1-16 乐队重聚 章节布置的推理全不存在**：c1b02 排 4 份歌单、c1b05 连四拍、c2b02 ABCD 排序、c3b02 步数滑块、c3b05 调音台取消静音、c4b02 点出「临时协调员」，现全是冷知识题；5 个结局 `deep-e*r` 都写「从四份‘最终版’里认出《新建文档7》……」。修：恢复旧 kit，或改为叙述（「我对着时间戳排了一遍：三个人都点过确认、之后也没人撤销的，只有《新建文档7》。」）。L｜high。
+- **D-P1-17 乐队重聚 远程角色「在场」**：阿柴在仓库、另两人在外地（c1b01n），可 9914727「阿柴把四份歌单摊在吉他箱上」、pass「三个…老队友已经调好音在等你了」；9914723「三个人站在水塔底下争执…甩下一句‘那算了’」（章节里那天没人到场，「那算了」是群聊发的）；9914726 pass「空出来的第二拍…是吉他手故意留给呼吸」（章节里是姜栀人声轨被静音）。修 9914727 pass：「暗号对上，灯廊暖光亮起。群语音里三个人都没挂，在等你开口。」M｜high。
+
+### P2
+- 描述里程与数据不符：抢稿写 1.2km 实 0.62；末日寒冬 2.2 实 1.53；替身 1.4 实 0.70；乐队重聚 0.9 实 0.40。S｜high。
+- 末日寒冬 9915137 fail「回想一下‘地下方舟’章节简介里提到的隔门变化」——章节简介玩家看不到；改「回读终端屏幕上的方舟预案」。S｜high。
+- 乐队重聚 9914721 hint L2「片尾那句‘妹妹你大胆地往前走’」——歌在片中段（med）；黑撒 fb「2007 年成立」通常说 2003（med）；张楚 fb「生于湖南」与题干「西安籍」自相矛盾（med）；「一墙之外就是西影厂」待核（low）。
+- 失忆之夜 9913928 storyText「夫子庙前人如海，江南贡院考天下」无出处，建议删（med）。
+- 抢稿 c3b05「六条…一个要记牢的年份」「稳住三秒」vs storyText 4 个词块、无年份、kit 2 秒；c3b12「倒着读出的 1911」。9914129 opt_1「年轻伙计」vs 章节「临时抄稿人」；9914123「墙脚电表箱缝里摸出」会诱导真去掏电表箱，改「在墙脚摸出」。
+- 替身 9914225 被三份 SQL 写过（part2:126、`applied_20261204_audio_quiz_example_9914245.sql:8`《花样年华》、`applied_20261204_local_shanghai_audio_quiz_9914245.sql:9`《天涯歌女》）；重放顺序一错就回到香港题材（违反在地铁律）。desc 称《葬心》（1992《阮玲玉》主题曲）「老上海银幕金曲」不准，改「致敬老上海的银幕金曲」。
+- 人称不统一：乐队重聚章节「我」、站点「你」。
+- 英文草稿 `draft_20261209_content_en_official_3.sql` 会把上述矛盾一并翻成英文；中文修完再出英文。
+- Legacy hint1/hint2/answerReveal 与 kit 不符（经 `flow-walk.js` 完成卡对玩家可见，见 P0-1）：9913922/24/25/26/27/28/29；9914122/23/24/26/27/28/29；9915121–29、9915131–35、9915137–39；9914221/23/24/25/26/27；9914721/22/23/25/26/27。
+
+## D3. Weakest: 末日寒冬 9915101 — two worst passages
+
+**① 章节 9915113 `c3open`（snapshot）原文：**
+> 成都北路高架方向卷来新一波冻雨，气温跌破零下 29°C。园子边缘的山海关路配给站、石门二路维修站与东北转角后勤箱，还各有一批尚未冻死的应急物资。\n寒夜行动额度有限：在三处补给点中任选两处即可推进（若继续扫荡第三处将占用机动额度）。留心 18 格背包上限——每份燃料占 2 格。
+
+**改写：**
+> 成都北路高架方向卷来新一波冻雨，气温跌破零下二十九度。园子边上还剩三处没冻死的补给点，你得一处一处过：
+> 山海关路配给站只剩三件封好的装备，背囊只装得下一件，带什么你自己定；石门二路维修站的分控屏还在闪报错，得有人去读；东北转角的后勤箱旁，要给电台回一张东北象限平安照。
+> 风越来越硬。先去配给站。
+
+**② 站点 9915132 storyText（part2:98）原文：**
+> 东南侧避风区里的公共供暖炉只剩微弱余温。你点开刚解密的语音附件，里面是总工程师林岚冷静到近乎疲惫的声音：“上面只批了三十八人的内区保底指标。我拦不住主网抽热，只能把 BP-2 旁路阀写成维护窗口隐藏项——如果凌晨五点四十之前，有人冒着零下 28 度走完整个静安环线，就由他来决定要不要推翻这份名单。”
+
+**改写（统一周启明 / 内区 24 人·全区 38 人 / 05:40）：**
+> 东南侧避风区的公共供暖炉只剩一点余温。你点开刚解密的语音附件，先是一声咳嗽——是周启明。
+> 「E-17 是顾闻舟签的，表上只保内区二十四个人。我拦不住主网抽热，只能把 BP-2 旁路写进维护窗口的隐藏项。五点四十之前，要是有人顶着零下二十八度把整个环线走完、自己把账算清，就由他来定：这张表上，该是二十四个人，还是三十八个。」
+
+配套：9915131 pass →「就在顾闻舟签下 E-17 的同一分钟，周启明在底层代码里埋下了 BP-2 旁路豁免口。」；9915132 hint/选项「林岚」→「周启明」、「三十八人名单」→「二十四人名单」；9915129 →「内区二十四人名单之外」；end_sunrise →「二十四人名单作废，三十八个人一个没落下」；c1o7/c5end/c7end「六点」→「五点四十」。
+
+# Appendix E: full review, 迟到情书 / 七封信 / 爷爷的画 / 旧物罢工 / 一猫三主 (2nd run, 12-21)
+
+Source: snapshot + `sql/applied_20261204_overhaul_part3_casual_stroll_couple.sql` (written **part3:LINE**, one template per line). All items [LIVE].
+
+Same root cause (chapter blocks never rewritten). Two 12-07 drafts would partly repair it: `draft_20261207_stopgames_content.sql` + `draft_20261207_stop_copy_fixes.sql` restore the original game type at 14 stations (9913322/28/29, 9913622/23/25, 9914023/27/29, 9914324/25, 9914622/26/27) and rewrite their answer_reveal; ~20 mismatched stations (compass/slider/branch/photo) remain even then. Whether they are live is unknown (one read-only query). hintLadder vs kit: all 39 kit stations aligned; factual errors inside ladders/replies flagged below.
+
+## E1. Scores
+
+| topicId | Route | City | Hook | Clarity | Puzzles | Ending | Verdict |
+|---|---|---|---|---|---|---|---|
+| 9913301 | 迟到情书 | 天津解放北路 | 4 | 2 | 2 | 4 | Strong archive tragedy; its deduction spine (columns, manifest, seven rays, 012) replaced by trivia |
+| 9913601 | 七封信 | 上海外滩—苏州河 | 5 | 2 | 3 | 4 | Best story of the set (1949 post office); stations give each postcard different content from the chapter |
+| 9914001 | 爷爷的画 | 杭州御街—吴山 | 4 | 2 | 2 | 4 | Lovely premise; ending clues never played; two factual errors |
+| 9914301 | 旧物罢工 | 上海武夷路 | 4 | 2 | 2 | 5 | Best chapter writing and endings; every promised puzzle removed; recap lists six things never done |
+| 9914601 | 一猫三主 | 上海徐汇 | 4 | 2 | 2 | 4 | Warm, well paced from ch2; station text names the wrong person moving away |
+
+## E2. Findings
+
+### P0
+- **E-P0-1 爷爷的画 9914024 答案与史实及本路线 lore 相反**（tpl 9914044，part3:71）正确项「把‘戒欺’‘真不二价’等大字直接刷在显眼外墙上…向全城公开亮出诚信底线」；本路线 c1b16：「店堂里另挂着一块「戒欺」匾…这块匾朝着店里的伙计，不朝顾客。」修：题干「胡庆余堂门内那块「戒欺」匾，为什么朝着店里伙计、而不是朝着顾客？」，正确项「它是写给自家人的规矩：药关人命，先管住自己不欺人」；storyText 同步。S｜high。
+- **E-P0-2 爷爷的画 9914029 城隍山因果说反**（tpl 9914049，part3:81）fail「想想吴山山顶最标志性的那座高阁叫什么名字，山也就跟着叫什么山」，L1 与 opt_3 fb 同。城隍阁约 2000 年新建，山名来自供奉周新的城隍庙。fail →「山上供着明代清官周新，杭州人奉他为一城的守护神——那种神叫什么？山就跟着叫什么。」；L1 →「名字来自山上供奉周新的城隍庙（今天山顶的城隍阁是 2000 年前后新建的）。」stopgames 草稿把此站换成 hangman，需复查其文案。S｜high。
+- **E-P0-3（降为待核）七封信 9913623「海关大钟与大本钟出自同一家英国制造商」**（tpl 9913643，part3:46，kit+ladder+storyText）常见资料只说按大本钟式样在英国制造。改「按伦敦大本钟式样在英国定制」，或上 stopgames 排序+stop_copy_fixes。S｜med-low。
+
+### P1
+- **E-P1-1 一猫三主 搬家的人写错**：c2b10 与三个结局：小苏搬去松江，猫是陆眉的；9914625 storyText（tpl 9914645，part3:125）「原本在永嘉路住得最久的街坊陆眉要搬家了」；9914628 nodeDesc/questionName（part3:130–131）「替即将搬家的陆眉」。修 storyText：「…胖猫根本没丢，正在陆眉家沙发上打呼；真正要走的是小苏，她周六就搬去松江，大家不好意思直说舍不得，才借着"找猫"在墙上隔空喊话。」9914628 陆眉→小苏。S｜high（已抽查）。
+- **E-P1-2 旧物罢工 9914322 钟的抱怨说反**（tpl 9914342，part3:96）章节：钟快 17 分钟、被怪害人迟到；站点：「你们人类总嫌我走慢了，其实是我替你们多留了五分钟懒觉」。修：「你们人类总说我害人迟到，其实我天天快十七分钟，是替你们早到！」S｜high（已抽查）。
+- **E-P1-3 爷爷的画 9914021 相遇时城门还没有**（part3:65）storyText「年轻时他和奶奶常在门洞下躲江南的阵雨」；c1b02/c1b04：城楼早拆、2002 年重建。修：「旧信里写，那年这座城楼早拆了，他在空路口边的屋檐下躲雨，遇见了奶奶；如今楼照原样盖了回来，脚下仍是南宋御街的走向。」S｜high。
+- **E-P1-4 爷爷的画 9914031 楹联朝代**（part3:85）「清代名联」vs c3b08「相传出自明代徐渭之手」。改「相传出自明代徐渭的名联」。S｜high。
+- **E-P1-5 一猫三主 9914627 年份位置**（part3:129）fail「在‘步高里’三个字的上方」vs c3b02「下方，和 CITE BOURGOGNE 并排」。改「抬头看"步高里"三个字下方、和法文 CITE BOURGOGNE 并排的那四个数字。」S｜med。
+- **E-P1-6 七封信 站点与章节对明信片内容说法不同**：9913621（part3:42）卡 1「留声机总放着这支曲子」vs c1b02a 十七岁学徒给母亲的电报；9913626（part3:52）卡 6 只写「大门平安」vs c2b06b 无署名长条求照片；9913623 卡 3 大本钟冷知识 vs c1b07 分拣师傅给孙子的字条。各站 storyText 改为引用章节原文。M｜high。
+- **E-P1-7 迟到情书 章节宣布玩家没推出的结果**：c3b06「第54个人，沈泊，四十一岁」（c3b04-list 60 人名单里有两个沈泊 41/27，但 9913329 问的是冬季邮路）；c4b03 依赖「对应七道光的七个字」「五点」信号，只在 legacy hint 里；9913322 说落款画「小圆圈」，c1b01 说落款被海水洗掉。改写见 E3。M｜high。
+- **E-P1-8 爷爷的画 结局引用没玩过的线索**：c1b19、c3b09、e3b01 引「写着 TEA 的纸条」「一百只纸鸦」「这下扯平了」《湖山图画》；对应站是御街冷知识、戒欺、拍照、分支；c3b05「替爷爷数出画名」后直接进结局分支。修：9914031 加 qa TYPE 取右联第 4/5/10/11 字（答案 湖山图画），或改 c3b05 让玩家从柱上读出画名。M｜high。
+- **E-P1-9 旧物罢工 c3b14 回顾六件没做过的事**：「循着东北窗台的微光…顺好…更新年表…挑出两份…新工作…亲手写下…落款——罗准」，站点只有冷知识/分支/拍照，仅 9914327 pass 揭出罗准。按实际玩法重写或恢复谜题（stopgames 恢复 9914324 sort、9914325 classify）。M｜high。
+- **E-P1-10 结局路由可能不按选择**：5 个终局分支（tpl 9913351、9913648、9914051、9914348、9914648）选项不带 `ADD_TAG`；9914616 `e3-gentle-echo` 的 `when` 是数组（对所有人可见）。`draft_20261207_theme_fixes.sql:17–21,155–175` 两处都修了——建议随 P0-1 一起上线。M｜med。
+- **E-P1-11 音频版权**：9913621《四季歌》（贺绿汀 1999 年逝世，保护至 2049）、9914327《繁花》OST（2023）。付费产品需确认授权。S｜med。
+
+### P2
+- 9913622 pass（part3:44）引「平安抵沪勿念」——玩家从未解出。
+- 9913625（part3:50）「白色群像」vs c2b03「青铜群像」（倾向青铜，low-med）。
+- 9913329 opt_1 fb（part3:29）把冬季陆路邮政归大清邮政；路线 lore 是 1878 海关试办邮政（大清邮政 1896）。改「海关（后来的大清邮政）」。med。
+- 9914026（part3:75）「辛弃疾、陆游当年都在这一带眺望过江山」无出处，改「宋人常在这一带登高望江」。low。
+- 9914325（part3:102）「拉毛水泥墙（鹅卵石/水泥拉毛）」——鹅卵石不是拉毛，「吸音」存疑；只写「水泥拉毛墙」。
+- 9914623（part3:121）「石箍门」是石库门名源的说法之一，加「一种流行说法是」。
+- 第一站前必读文字过长：七封信 ch1 ≈1,160 字；旧物罢工 ≈1,430；一猫三主 ≈1,380——作为「轻松逛街」线偏重。合并 c1b01b–c1b01h（9913601）、c1p02–c1p09（9914601）为 3–4 块。
+- 9914625 pass「路上再顺带解开…」但下一站同点。
+- Legacy hint 不符（经完成卡可见，见 P0-1）：9913321–31 全部；9913621/22/23/24/25/27；9914021/23/24/25/26/27/28/30/31；9914321/22/24/25/26/27；9914622/23/24/25/26。
+
+## E3. 迟到情书 9913301 — two worst passages
+
+**① 章节 9913313 `c3b01` 原文：**
+> 核对单第三页，老编目员只写了三步：「先在四行储蓄会数清顶层那排窗、分清档案与暗号，再到151号补回卡的抬头，最后摊开整本航客册。」
+
+三步都不存在（站点是 北四行 PICK、麦加利 PICK、冬季邮路 PICK）。**改写：**
+> 核对单第三页，老编目员只写了两句：「先去147号，认认他当年最羡慕的那几家华资银行；再到151号麦加利门口歇口气，我把航客册的补记念给你听。」
+> 她又补了一句：「他为什么没上岸，补记里有人记着。」
+> 我想起第一段信里那句「等我回去」。船都已经开到天津河口了，怎么会没有登岸？
+
+配套 c3b06 开头改「老编目员把航客册第六行圈出来发给我：自右数第四格，沈泊，四十一岁。」（由「推出」改为「被告知」）；c3b04-list 名单删去或改为可选阅读。
+
+**② 站点 9913322 storyText（tpl 9913342，part3:15）原文：**
+> 信纸第二段笑着写道：「我不敢在信封上写大名，怕同事拿我打趣，就照着正金窗间那块方方正正的饰板，画了个小圆圈当落款。」…其实百年前在天津盖银行大楼，建筑师选花岗岩配古典柱廊，可不光是为了好看。
+
+（与 c1b01 落款被海水洗掉矛盾；「照着方方正正的饰板画小圆圈」不通；小圆圈之后不再出现。）**改写：**
+> 信纸第二段写得有点不好意思：「我不敢在信封上写大名，怕同事拿我打趣，落款只画了个记号——你认得就好。」
+> 隔着马路细看80号立面：青灰色花岗岩墙面压得很稳，一二层窗间嵌着金色饰板，百年风雨也没让它们走样。百年前在天津盖银行大楼，建筑师偏爱花岗岩配古典柱廊，可不光是为了好看。
+
+（若 stop_copy_fixes 上线，它第 6 行会重写此 storyText，只采纳本改写的落款句。）
+
+# Appendix F: carol 圣诞颂歌 (9920001–9921601), 2nd run 12-21
+
+Live state, by SQL run order: `xmas-routes-20261212-applied` (07:35) → `xmas-script-20261212-applied` delete+insert (10:27, so the script supersedes routes for 9921101/201/301/501) → `xmas-routes-20261213-applied` part-1 (every tree stop becomes 「自己找一棵树」), part-2 (Shanghai finish → 兴业太古汇), part-3 (end date 01-03), part-4 (named final tree per finish), part-5 (covers/distances) → `xmas-narration-20261213-applied` (adds `voice` only; MD5 guards prove text unchanged). All items **[LIVE]** and time-critical: the route sells until 01-03.
+
+**Shared vs per-city.** All 16 scripted topics carry the same 6 chapters at the same lines of every `part-NNb1` file (L15/19/23/27 = ch1–4, L31/35 = two endings). Differences: ch2 `t082` 「毕业照」 variant (9920201/401/501, 9921301/401/501); ch3 `t010` drops the photo sentence in 2-stop routes (9920901, 9921001, 9921101, 9921201); 9921401 has two extra tree inserts (ch2 `t047`, ch3 `t063`). City-specific text = topic description, stops, templates, node-block placement. Stops are photoCheck RECORD + the final branch, with no hint1/hint2/answerReveal, so P0-1 does not apply. The known 「tree card tap」 issue is skipped.
+
+## F1. Pacing of the shared story
+
+| Chapter | Text chars | total_time | Stop placement |
+|---|---|---|---|
+| 1 马利的鬼魂 | 11,903 | 48 min | only at the very end |
+| 2 过去之灵 | 10,876 | 44 min | none, except 4–5-stop routes at char 6,176 |
+| 3 现在之灵 | 11,170 | 45 min | char 1,863; 5-stop routes also at 9,026 |
+| 4 未来之灵 | 6,741 | 27 min | final tree + choice at end |
+| Endings | 562 / 671 | – | – |
+
+About 3 h of story against 9–80 min of walking. The description says so (「故事约 3 小时，比走路长，可以找个暖和的地方坐下来听」). Still, a 3-stop route makes the player listen 48 min at the start before the first tree, and the 2-stop routes have a ~2 h gap between trees. Only 天津 9921401 (7 stops) is paced for walking.
+
+## F2. Findings (all [LIVE])
+
+### P1
+1. **Crude or sexual asides in paid narration** (ch1 L15, ch2 L19 of every b1 file; verified in all 16). Examples:
+   - ch1 `t123` 「被我自己意淫出来鬼魂永久迫害」
+   - `t151` 「吗的我受苦受得最厉害」
+   - `t125` 「（这个马利实在太丑了 ）」
+   - `t118` 「阳气很重…鼓风机」, `t146` 「物业…罚款200」
+   - ch2 `t027/t029` 「戴上绿色帽子」 (in Chinese this means cuckold), `t084` 「广场舞」, `t129` 「前男友」
+
+   These are in the owner's own reading script, so they may be intentional humour. But 「意淫」 and 「吗的」 in a couples and family Christmas product are a brand and WeChat-review risk, and the narration audio probably speaks them aloud. Fix: confirm intent with the owner, then rewrite (passage A in F4). Effort S text, M if re-recording. Confidence high (text verified).
+2. **Duplicated passages (two translations stitched together).**
+   - ch1: `t161–t163` repeated by `t165–t167`, with a lone 「“」 block at `t164`; `t043` repeats `t033`'s threat at the nephew (Dickens has 「再见」); `t091` sits inside `t092`; `t176` repeats `t175`.
+   - ch3: `t029` is a stub copy of `t022` with a literal 「……」; `t056` repeats `t055`.
+   - ch4: `t094/t095` repeated by `t096/t097`.
+
+   Fix: delete the second copies. S | high.
+3. **Name errors.**
+   - Fan's name 小芳 replaces Ebenezer at Fezziwig's ball (ch2 `t077`, `t079`, `t087`), so the sister appears at the warehouse dance.
+   - Dick is 瑞克 in `t077` and 迪克 in `t079`/`t081`.
+   - Tiny Tim is 小丁姆 13× in ch3 but 小提姆 in ch4 (`t069`, `t073`).
+   - 马利 is misspelled 马力 in ch1 `t084`.
+   - Belle is 贝儿 (ch2 `t125`) vs 贝尔 (ch2 description).
+   - Bob is 「书记员」 everywhere but 「罗伯特」 in `t051`, and 水槽 vs 水箱.
+   - Scrooge→万斯 is clean.
+
+   S | high.
+4. **Broken pun after the rename**, ch3 `t013`: 「一个礼拜只挣十五个“书记员”；…十五个和他大名相同的东西」 (Dickens's "fifteen Bob"). Rewrite: 「你想想看！书记员一个礼拜只挣十五个先令，可这位‘现在圣诞节之灵’偏偏祝福了他这四间房的小屋！」 S.
+5. **Tiny Tim's fate is never resolved.** ch3 `t041` asks whether he will live and ch4 `t069–t080` mourns him, but neither ending (L31, L35) mentions him, and 「上帝保佑我们每一个人」 never returns. Add to `e001` of both endings: 「小丁姆没有死。万斯成了他的第二个父亲；那年圣诞，小丁姆又举起杯子说：‘上帝保佑我们每一个人！’」 S | high. This is the emotional payoff of the whole book.
+6. **The final stop's pass reply points to a 「下一站」 that doesn't exist.** The replies rotate mechanically: 「收好啦。下一站在前面…」 / 「好，往下一站走吧…」. Finish templates are in `sql/xmas-routes-20261213-applied/part-1-find-trees-shopping-routes.sql` L9, 25, 43, 59, 77, 97, 112, 128, 144, 158, 172, 185, 199, 219, 244, 262. Fix: 「最后一棵树收好啦。站在它跟前，听完最后一段吧。」 S | high.
+7. **No walking directions between stops.** Every mid stop says 「这一段没有指定的树…」 and the fragment 「找个暖和的地方坐下来听吧」. The route lives only in the topic description and the map pins. Add one line per stop to `fragment_text`, e.g. 「听完往东走到嘉里中心一带，路上找下一棵」. M | high.
+8. **Macau tip pasted into the wrong routes:** 「建议：17:00 出发，前地亮灯后转路氹」 (part-1 L104, L120, L136). 9920501 and 9920601 are entirely in Cotai, and 9920701 *ends* at 前地. S | high.
+9. **Trees come down before the 01-03 end date, warned only at the stop.** 青岛 finish 「大树展到 12 月 31 日」 (part-4 L26); K11 「展到 1 月 2 日」 (L8). Fallbacks exist (「别的圣诞树也算」, `fallback:pass`, `allowSkip`). Add to each description: 「部分商场的树 12 月底就撤，找不到大树，拍任何圣诞装饰都算。」 S | high.
+10. **Gated finish trees:** 天环 「关注天环小红书即可入场」 (part-4 L22) and 大仟里 「每 15 分钟放一批人进去拍」 (L20). Following an account is close to the no-staff, no-purchase rule. Point to an outside or free view first. S | med.
+11. **北京 9920801 finish has no big tree** (L16: 「大树在你刚走过的南区」), yet the ending says 「我们也走到了故事的最后一棵圣诞树」. Move the finish to 南区. M | med.
+12. **9921601 上海愚园路 is a loose end.** It is listed client-side in `chengyinhub-xcx/pages/play/utils/xmas-topics.js:4`, but absent from the 12-12 script, `part-17-final-check.sql` and `applied_20261213_xmas_sale_open.sql:4`, and skipped by the 12-13 range `BETWEEN 9920001 AND 9921599`. If it exists in the database, it still has the 12-10 seed copy (`xmas-seed-parts-20261210/part-02.sql:73-80`): 「愚园路 → 愚园路 → 愚园路」, and 「南京西路的橱窗更亮」 (wrong street). Confirm with one read-only query that it is unlisted. S | med.
+
+### P2
+- Unclosed or stray quotation marks: ch1 `t106/t114/t117/t131/t137/t154`; ch2 `t054`, 「。。」 in `t122`, 「，；」 in `t064`; ch3 `t099`; ch4 `t053`.
+- ch2 garbles: `t064` 「女孩拿出…酒」 (in Dickens it is the schoolmaster); `t080` the inserted tree sentence breaks the 「一、二、三」 count; `t113/t114` 「在言语中，没有」 no longer answers the changed question.
+- ch4: 「床上的蚊帐」 (`t046/t047`) vs the description's 「床帷子和衬衫」; 「一根圣诞树」 → 「一棵」 (`t101`).
+- The 5-stop `t082` variant reads clumsily (「仿佛时间定格在毕业照的那天…就拍照一刹那的功夫…把地毯上打扫过了」).
+- ch3 `t072` says 「就拍下来吧」, but the 2- and 3-stop routes have no stop there.
+- Promises that no longer hold: ch1 `t180` 「比万斯那天错过的那棵还要亮」 (it is now any tree the player finds); endings 「明年的今天，它还会在这里等你」 (temporary mall trees).
+- Stale titles and tips: 成都 (L201/207) 「星光树到时光旅行者」; 深圳宝安 (L173) 「星光街到星愿树」 vs 「壹方城L1星辰街」; 深圳福田 (L160) 「屋顶花火」; 西安 SKP (part-4 L30) 「大树 12 月 17 日亮相」.
+- Doubtful facts: 威尼斯人 「东广场大本钟旁」 (the Big Ben replica is at 伦敦人, med); 「18:00 亮灯后看光影秀」 on all 4 Hong Kong routes, though 幻彩咏香江 is at 20:00 (low–med).
+- Data hygiene: choice templates keep old `usage_location` values (「北苏州路470号」, 「亮马河畔」, 「Koala one Coffee」); 天津 9921421/22/25 have a NULL fragment.
+
+## F3. Scores (puzzles = the photo tasks; the shared script caps clarity at 2)
+
+| topicId | City · route | Hook | Clarity | Puzzles | Ending | Verdict |
+|---|---|---|---|---|---|---|
+| 9920001 | 上海 静安寺→兴业太古汇 | 4 | 2 | 3 | 3 | Finish fixed; script needs cleanup |
+| 9920101 | 香港 中环 | 4 | 2 | 3 | 3 | 22 m finish tree good; light-show tip doubtful |
+| 9920201 | 香港 湾仔–铜锣湾 | 4 | 2 | 3 | 3 | 4 stops, better rhythm |
+| 9920301 | 香港 西九–海港城 | 4 | 2 | 3 | 3 | Long walk, fine |
+| 9920401 | 香港 尖沙咀–K11 | 4 | 2 | 3 | 3 | K11 tree ends 01-02 |
+| 9920501 | 澳门 路氹西 | 4 | 2 | 3 | 3 | Wrong 「转路氹」 tip; 大本钟 doubt |
+| 9920601 | 澳门 路氹东 | 4 | 2 | 3 | 3 | Wrong 「前地亮灯」 tip |
+| 9920701 | 澳门 新口岸–前地 | 4 | 2 | 3 | 3 | Tip contradicts finish |
+| 9920801 | 北京 三里屯 | 4 | 2 | 2 | 2 | Finish has no big tree |
+| 9920901 | 深圳 福田 | 3 | 2 | 2 | 3 | 2 h gap; stale title |
+| 9921001 | 深圳 宝安 | 3 | 2 | 2 | 3 | 星光/星辰 mismatch; batch queue |
+| 9921101 | 广州 天河路 | 3 | 2 | 2 | 3 | Must follow an account for the final tree |
+| 9921201 | 成都 春熙路 | 3 | 2 | 2 | 3 | 0.6 km vs 3 h; stale tree names |
+| 9921301 | 青岛 香港中路 | 4 | 2 | 3 | 2 | Final tree gone after 12-31 |
+| 9921401 | 天津 滨江道 | 4 | 2 | 4 | 3 | Best paced |
+| 9921501 | 西安 南门 | 4 | 2 | 3 | 3 | Stale 12-17 note |
+| 9921601 | 上海 愚园路 | – | – | – | – | Not in any 12-12/12-13 SQL; check if live |
+
+## F4. Two worst passages (shared script, all 16 routes)
+
+**A. ch1 `t123` + `t125`** (`part-NNb1` L15), verbatim:
+> “好吧！”万斯把牙签放到嘴巴里回答说。“我只要把这根牙签放到我的胃里去，我这后半生就会被我自己意淫出来鬼魂永久迫害。牙签的材质决定鬼魂的数量和迫害强度……”
+> …
+> 万斯双腿一软直接跪下，双手盖住了自己的脸。（这个马利实在太丑了 ）
+
+Rewrite:
+> “好吧！”万斯说着，把牙签往嘴里一叼，“我只要把它咽下去，下半辈子就得天天被一群我自己想出来的小鬼缠着。胡说八道，我跟你说，全是胡说八道！”
+> …
+> 万斯双腿一软，扑通跪了下去，两只手死死捂住了脸——那副下巴耷拉到胸口的模样，他实在不敢再看第二眼。
+
+**B. ch2 `t077` / `t079` / `t087`** (L19), verbatim:
+> “唷嗬，嗨！小芳！万斯！还有那边的瑞克！一起过来！”
+> “唷嗬，我的孩子们！”费昔威说。“今儿晚上不要再工作了。圣诞节前夜嘛，迪克。圣诞节嘛，小芳！……”
+> …直到这时，当他从前的自己和小芳两人的快乐脸儿转过去的时候，他才记起那幽灵来…
+
+Rewrite:
+> “唷嗬，嗨！万斯！迪克！都过来！”
+> “唷嗬，我的孩子们！”费昔威说，“今儿晚上不干活了。圣诞前夜嘛，迪克！圣诞节嘛，万斯！快把护窗板都上起来！”老费昔威响亮地拍了一下手，“说干就干！”
+> …直到这时，当他从前的自己和迪克两张快乐的脸转过去的时候，他才记起那幽灵来…
+
+Also change `t078` 「他的师兄弟」 to 「他的师兄弟迪克」 so Dick is introduced.
+
+Fixing the text means re-recording the affected narration blocks and regenerating the narration MD5 guards.
