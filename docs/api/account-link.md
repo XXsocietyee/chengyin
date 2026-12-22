@@ -3,7 +3,7 @@
 给 App 和小程序团队。返回统一用 `AjaxResult`（`code` / `msg` / 业务字段），表单编码 `application/x-www-form-urlencoded`。
 
 **开关**：`chengyin.account-link.enabled`，默认 `false`。关闭时两个新接口返回 `ACCOUNT_LINK_DISABLED`，`/api/login/code` 与 `/api/getwxbindphone` 和原来完全一致。
-**打开前**：先执行 `migration_20261222_account_link.sql`（审计表 + `ums_member.phone` 普通索引）。小程序拿到 unionid 的前提是它与 App 绑定在同一个微信开放平台账号下。
+**上线顺序**：先手动执行 `migration_20261222_account_link.sql`（审计表 + `ums_member.phone` 普通索引），再部署 jar（开关保持关闭），最后才打开开关。小程序拿到 unionid 的前提是它与 App 绑定在同一个微信开放平台账号下。
 
 判断失败原因只看 `errorCode`，不要解析 `msg`。
 
