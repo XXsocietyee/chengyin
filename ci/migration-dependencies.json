@@ -2,6 +2,8 @@
   "schemaVersion": 1,
   "dependencies": {
     "20261219_apple_token": [],
+    "20261219_support_tickets": ["20261203_support_ticket"],
+    "20261222_account_link": ["app_open_id", "login_identity", "account_deregister_20260711", "wechat_identity_unique_20261013"],
     "20261210_external_game": ["topic_source_menu_20260722", "20261101_author_write_receipt"],
     "content_i18n_20261209": ["p3_phase_b_player_world_creator"],
     "20261118_family_ticket": ["perk_ledger_20260716"],
@@ -1015,6 +1017,8 @@
     "20261216_xmas_shanghai_route": [],
     "20261217_xmas_sh_ch1_nocoord": ["20261216_xmas_shanghai_route"],
     "20261217_member_hero_bg": [],
+    "20261222_account_media_erasure": ["20261012_app_media_asset", "20261012_app_media_asset_namespaces"],
+    "20261222_account_media_erasure_job_post_deploy": ["20261222_account_media_erasure"],
     "20261218_xmas_station_photo_ai": [],
     "20261218_xmas_station_photo_text": [],
     "20261218_xmas_final_stop_feedback": [],
@@ -1028,6 +1032,7 @@
     "20261218_xmas_short_subtitle": ["20261218_xmas_city_ticket"],
     "20261218_xmas_draw_xhs": ["20261218_xmas_short_subtitle"],
     "20261218_xmas_city_ticket": ["20261218_xmas_sh_yuyuan", "20261218_xmas_areas"],
-    "20261218_xmas_sh_yuyuan": ["20261218_xmas_sh_area", "20261218_xmas_next_tree_text", "20261218_xmas_photo_fallback_pass", "20261218_xmas_carol_replay"]
+    "20261218_xmas_sh_yuyuan": ["20261218_xmas_sh_area", "20261218_xmas_next_tree_text", "20261218_xmas_photo_fallback_pass", "20261218_xmas_carol_replay"],
+    "20261222_apple_pass": ["20261110_platform_pass", "20261113_platform_pass_hardening"]
   }
 }

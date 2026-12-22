@@ -20,6 +20,7 @@ class OWN_C04_09Test {
         when(transactions.getTransaction(any())).thenAnswer(inv -> new SimpleTransactionStatus());
         NpcChatWriteService writes=new NpcChatWriteService(requests,mock(NpcChatLogMapper.class),transactions);
         org.springframework.test.util.ReflectionTestUtils.setField(writes,"asrIntents",mock(com.chengyinhub.business.mapper.NpcAsrIntentMapper.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(writes,"aiLogs",mock(com.chengyinhub.business.mapper.AiGenerationLogMapper.class));
         return writes;
     }
     private NpcChatRequest request() {

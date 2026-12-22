@@ -130,4 +130,7 @@ public interface OfficialEventV2Mapper {
     int insertAuditLog(@Param("eventId") Long eventId, @Param("action") String action,
                        @Param("operatorId") Long operatorId, @Param("summary") String summary,
                        @Param("beforeJson") String beforeJson, @Param("afterJson") String afterJson);
+
+    /** 注销:官方活动到场结论留作到场统计,清距离与定位精度。 */
+    int scrubArrivalByMember(@Param("memberId") Long memberId);
 }

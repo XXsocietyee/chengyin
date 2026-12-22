@@ -87,10 +87,11 @@ class P0DeregistrationMySqlIT {
         P0AcceptanceSchema.baseTables(db, "account_deregistration", "ums_member", "cms_registration", "oms_order",
                 "refund_application", "ums_member_withdrawal", "member_cash_withdraw", "merchant_lead",
                 "ums_member_address", "ums_member_points_detail", "sys_config", "club", "sys_job");
-        P0AcceptanceSchema.migrations(dataSource, "migration_app_open_id.sql",
+        P0AcceptanceSchema.migrations(dataSource, "migration_app_open_id.sql", "migration_20261217_member_hero_bg.sql",
                 // bc27a416:注销阻断项新增「通行证在途订单」(countBlockingPlatformPassOrders),
                 // 走真 platform_pass_order 表;hardening 补 review_status 并注册 sys_job。
                 "migration_20261110_platform_pass.sql", "migration_20261113_platform_pass_hardening.sql",
+                "migration_20261222_apple_pass.sql",
                 "migration_wechat_identity_unique_20261013.sql", "migration_ums_member_identity_20260919.sql",
                 "migration_20260930_registration_first_successful_scan.sql",
                 "migration_20260821_commerce_order_idempotency.sql",
@@ -111,6 +112,7 @@ class P0DeregistrationMySqlIT {
 
         deregistration = new AccountDeregistrationServiceImpl();
         ReflectionTestUtils.setField(deregistration, "deregistrationMapper", sql.getMapper(AccountDeregistrationMapper.class));
+        ReflectionTestUtils.setField(deregistration, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(sql.getMapper(AccountDeregistrationMapper.class)));
         ReflectionTestUtils.setField(deregistration, "memberMapper", sql.getMapper(UmsMemberMapper.class));
         ReflectionTestUtils.setField(deregistration, "orderMapper", sql.getMapper(OmsOrderMapper.class));
         ReflectionTestUtils.setField(deregistration, "registrationMapper", registrations);
@@ -129,6 +131,8 @@ class P0DeregistrationMySqlIT {
         ReflectionTestUtils.setField(deregistration, "appSessionRegistryService", sessions);
         ReflectionTestUtils.setField(deregistration, "communityPostMapper", mock(CommunityPostMapper.class));
         ReflectionTestUtils.setField(deregistration, "roamHangoutService", mock(IRoamHangoutService.class));
+        ReflectionTestUtils.setField(deregistration, "footprintEraser", mock(com.chengyinhub.business.service.impl.AccountFootprintEraser.class));
+        ReflectionTestUtils.setField(deregistration, "mediaErasure", mock(com.chengyinhub.business.service.impl.AccountMediaErasureService.class));
         ReflectionTestUtils.setField(deregistration, "imService", mock(IImService.class));
 
         UmsMemberPointsDetailServiceImpl gifts = new UmsMemberPointsDetailServiceImpl();

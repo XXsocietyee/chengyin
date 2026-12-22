@@ -1,6 +1,7 @@
 package com.chengyinhub.business.service;
 
 import java.util.List;
+import java.util.Map;
 import com.chengyinhub.business.domain.UmsMemberFollow;
 
 /**
@@ -11,6 +12,9 @@ import com.chengyinhub.business.domain.UmsMemberFollow;
  */
 public interface IUmsMemberFollowService 
 {
+    /** 仅登录本人，游标为上一页最后一位对方会员的 id。 */
+    Map<String, Object> selectOwnFollowPage(Long viewer, String kind, String rawCursor, String limit);
+
     /** R10-07:按「期望状态」幂等应用的结果。 */
     enum ApplyResult {
         FOLLOWED,

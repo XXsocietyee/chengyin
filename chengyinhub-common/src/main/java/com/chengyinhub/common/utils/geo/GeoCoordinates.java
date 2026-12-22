@@ -77,6 +77,8 @@ public final class GeoCoordinates {
             case GCJ02:
                 return gcj02ToWgs84(lng, lat);
             case BD09: {
+                // 百度坐标只在中国范围内有偏移；境外点不偏移，否则美国站点会被挪约 700 米。
+                if (outOfChina(lng, lat)) return new Wgs84Point(lng, lat);
                 double[] gcj = bd09ToGcj02(lng, lat);
                 return gcj02ToWgs84(gcj[0], gcj[1]);
             }
