@@ -107,7 +107,8 @@ class AccountLinkMySqlIT {
             }
             for (String migration : List.of("migration_app_open_id.sql", "migration_wechat_identity_unique_20261013.sql",
                     "migration_20261213_newcomer_promo_code.sql", "migration_20261222_account_link.sql",
-                    "migration_20261222_account_link.sql")) {
+                    "migration_20261222_account_link.sql", "migration_20261222_member_login_password.sql",
+                    "migration_20261222_member_login_password.sql")) {
                 ScriptUtils.executeSqlScript(connection,
                         new FileSystemResource(REPO.resolve("chengyinhub-admin/sql/" + migration)));
             }
@@ -243,6 +244,34 @@ class AccountLinkMySqlIT {
         assertRetired(phoneOnly);
         assertEquals(PHONE, column(app, "phone"));
         assertEquals("apple-1", column(app, "apple_id"));
+    }
+
+    /** 登录密码是凭证，不算数据；停用账号的删掉，保留账号的不变，也不转移。 */
+    @Test
+    void loginPasswordOfTheRetiredAccountIsDeletedAndTheOtherStays() {
+        long mini = member(Map.of("phone", PHONE, "wx_open_id", "mini-1"));
+        row("oms_order", Map.of("member_id", mini));
+        long app = member(Map.of("apple_id", "apple-1"));
+        row("member_login_password", Map.of("member_id", mini, "password_hash", "kept"));
+        row("member_login_password", Map.of("member_id", app, "password_hash", "retired"));
+
+        assertEquals(AccountLinkOutcome.JOINED, joinFrom(app, mini).outcome());
+
+        assertEquals(List.of("kept"), jdbc.queryForList("SELECT CAST(password_hash AS CHAR) FROM member_login_password", String.class));
+        assertEquals(mini, jdbc.queryForObject("SELECT member_id FROM member_login_password", Long.class));
+    }
+
+    @Test
+    void joiningStillWorksBeforeTheLoginPasswordTableExists() {
+        long mini = member(Map.of("phone", PHONE));
+        row("oms_order", Map.of("member_id", mini));
+        long app = member(Map.of("apple_id", "apple-1"));
+        jdbc.execute("RENAME TABLE member_login_password TO member_login_password_away");
+        try {
+            assertEquals(AccountLinkOutcome.JOINED, joinFrom(app, mini).outcome());
+        } finally {
+            jdbc.execute("RENAME TABLE member_login_password_away TO member_login_password");
+        }
     }
 
     @Test
@@ -874,6 +903,7 @@ class AccountLinkMySqlIT {
             assertTrue(latches.remove(memberId, mutationId));
         }
         @Override public void revokeAll(Long memberId) { revoked.add(memberId); }
+        @Override public boolean endOtherSessions(com.chengyinhub.common.core.domain.model.LoginAppUser session) { return true; }
         @Override public long currentOrCreateEpoch(Long memberId) { return 1L; }
         @Override public boolean isCurrentEpoch(Long memberId, Long epoch) { return true; }
         @Override public void registerToken(Long memberId, String token, long ttlMillis) { }

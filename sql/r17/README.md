@@ -20,6 +20,7 @@
 | 7c | `chengyinhub-admin/sql/migration_20261219_support_tickets.sql` | master #438 | 登记开关 `feature.flag.supportTickets` = `false`(App「我的工单」只读列表与详情),只有一行配置,无表结构改动 | 与新 jar 无先后关系:没有这一行也按关闭处理;跑了只是让业主能在后台打开。重跑不会改掉业主已调的值。回滚:`DELETE FROM sys_config WHERE config_key = 'feature.flag.supportTickets';`,以后要重新执行,还要先删 `cy_migration_history` 里 `20261219_support_tickets` 那一行 |
 | **7d** | `chengyinhub-admin/sql/migration_20261222_apple_pass.sql` | master #505 | **必须先于新 jar。** 通行证支持 Apple 内购:三张新表,`platform_pass_order` 加 7 列、1 个唯一索引、换两条约束 | 不跑就上新 jar:通行证订单查询全部报错,**每一次账号注销也会失败**。先跑下面的只读预检;低峰执行,换约束时订单表会短暂不能写。旧 jar 在新结构上照常工作。售卖开关 `PLATFORM_PASS_APPLE_ENABLED` 默认关 |
 | 7e | `chengyinhub-admin/sql/migration_20261222_account_link.sql` | master #455 | 账号合并审计表 `account_link_audit`;手机号索引(第 1 步已建则跳过) | **第 1 步先跑**:那份写明了在线建索引,建不成会直接报错,这份没写。开关关闭时新旧 jar 都不读这张表。回滚:先关开关,表保留、禁止删;文件头写的「删手机号索引」**不要做**,它就是第 1 步那条 |
+| **7f** | `chengyinhub-admin/sql/migration_20261222_member_login_password.sql` | master #515 | **必须先于新 jar。** 建表 `member_login_password`(手机号 + 自设密码登录的哈希) | 新 jar 注销账号时会删这张表里的行,没有表**注销会失败**,与登录开关是否打开无关。只建新表,旧 jar 不读。登录开关 `chengyin.password-sign-in.enabled` 默认 `false`,由业主另行决定。回滚:先关开关,表保留 |
 
 第 3a 步的只读预检(看行数和现有索引;应能看到 `uk_member_follow_pair`,没有的话先停下核对,「我关注的」列表靠它):
 

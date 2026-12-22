@@ -90,6 +90,10 @@
         select count(1) from ums_member where invite_user_id = #{memberId}
     </select>
 
+    <delete id="deleteLoginPassword">
+        delete from member_login_password where member_id = #{memberId}
+    </delete>
+
     <update id="pointAppleAccountCodes">
         update platform_pass_apple_account set joined_member_id = #{survivorId}
         where joined_member_id = #{retiredId} or (member_id = #{retiredId} and joined_member_id is null)

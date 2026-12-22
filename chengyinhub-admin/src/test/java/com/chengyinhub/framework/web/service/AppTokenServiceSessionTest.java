@@ -504,6 +504,45 @@ class AppTokenServiceSessionTest {
         }
     }
 
+    /** 设置密码会把保留的会话换到新代次；已读出旧副本的并发请求必须认得它，不能删掉它。 */
+    @Test
+    void requestHoldingTheOldCopyFollowsTheKeptSessionToItsNewEpoch() {
+        LoginAppUser stored = session(2L);
+        RedisCache redisCache = mock(RedisCache.class);
+        when(redisCache.getCacheObject(anyString())).thenReturn(stored);
+        IAppSessionRegistryService registry = mock(IAppSessionRegistryService.class);
+        when(registry.isCurrentEpoch(42L, 2L)).thenReturn(true);
+        LoginAppUser oldCopy = session(1L);
+
+        assertTrue(tokenService(redisCache, registry).verifyToken(oldCopy));
+
+        assertEquals(2L, oldCopy.getSessionEpoch());
+        verify(redisCache, never()).deleteObject(anyString());
+        when(registry.isCurrentEpoch(42L, 2L)).thenReturn(false);
+        assertFalse(tokenService(redisCache, registry).verifyToken(session(1L)), "两个代次都已失效");
+        verify(redisCache).deleteObject(anyString());
+    }
+
+    @Test
+    void endingOtherSessionsFailsWhenTheCurrentOneIsGone() {
+        RedisCache redisCache = mock(RedisCache.class);
+        IAppSessionRegistryService registry = mock(IAppSessionRegistryService.class);
+        ServiceException refused = assertThrows(ServiceException.class,
+                () -> tokenService(redisCache, registry).endOtherSessions(session(1L)));
+        assertEquals(401, refused.getCode());
+        verify(registry, never()).endOtherSessions(any());
+    }
+
+    private static LoginAppUser session(long epoch) {
+        LoginAppUser user = new LoginAppUser();
+        user.setUserId(42L);
+        user.setToken("session-id");
+        user.setSessionEpoch(epoch);
+        user.setExpireTime(System.currentTimeMillis() + IDLE_MINUTES * MINUTE_MILLIS);
+        user.setAbsoluteExpireTime(System.currentTimeMillis() + ABSOLUTE_MINUTES * MINUTE_MILLIS);
+        return user;
+    }
+
     private AppTokenService tokenService(RedisCache redisCache) {
         IAppSessionRegistryService registry = mock(IAppSessionRegistryService.class);
         when(registry.currentOrCreateEpoch(anyLong())).thenReturn(1L);
