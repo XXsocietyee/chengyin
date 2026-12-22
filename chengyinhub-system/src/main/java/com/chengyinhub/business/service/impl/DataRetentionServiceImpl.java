@@ -51,6 +51,10 @@ public class DataRetentionServiceImpl implements IDataRetentionService {
     private RoamOrphanLocationRetentionService roamOrphanLocationRetentionService;
     @Autowired
     private com.chengyinhub.business.mapper.MetricsSnapshotMapper metricsSnapshotMapper;
+    @Autowired
+    private com.chengyinhub.business.mapper.AppDiagnosticReportMapper appDiagnosticReportMapper;
+    @Autowired
+    private com.chengyinhub.business.mapper.ClubEventRsvpMapper clubEventRsvpMapper;
 
     @Override
     public int cleanRoamLocations(Date cutoff, int batchSize, int maxBatches) {
@@ -106,10 +110,28 @@ public class DataRetentionServiceImpl implements IDataRetentionService {
                 (c, l) -> aiGenerationLogMapper.deleteAiGenerationLogsBefore(c, l));
     }
 
+    /** 无 end_date 的活动按开始后 4 小时结束(与 ClubEventRsvpServiceImpl.DEFAULT_DURATION_MS 同口径)。 */
+    private static final long CLUB_EVENT_DEFAULT_DURATION_MS = 4L * 60 * 60 * 1000;
+
+    @Override
+    public int cleanClubGuestDetails(Date cutoff, int batchSize, int maxBatches) {
+        if (cutoff == null || clubEventRsvpMapper.clubRsvpTableExists() == 0) return 0;
+        Date startCutoff = new Date(cutoff.getTime() - CLUB_EVENT_DEFAULT_DURATION_MS);
+        Date now = new Date();
+        return loopDelete("club_event_rsvp_guest", cutoff, batchSize, maxBatches,
+                (c, l) -> clubEventRsvpMapper.eraseExpiredGuestDetails(c, startCutoff, now, l));
+    }
+
     @Override
     public int cleanMetricsSnapshots(Date cutoff, int batchSize, int maxBatches) {
         return loopDelete("metrics_snapshot", cutoff, batchSize, maxBatches,
                 (c, l) -> metricsSnapshotMapper.deleteSnapshotsBefore(c, l));
+    }
+
+    @Override
+    public int cleanAppDiagnostics(Date cutoff, int batchSize, int maxBatches) {
+        return loopDelete("app_diagnostic_report", cutoff, batchSize, maxBatches,
+                (c, l) -> appDiagnosticReportMapper.deleteReportsBefore(c, l));
     }
 
     /** 逐批删除直至某批删除数 &lt; batchSize(删干净)或达到 maxBatches 护栏。 */

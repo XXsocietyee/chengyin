@@ -1,56 +1,19 @@
 package com.chengyinhub.common.utils.ip;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONObject;
-import com.chengyinhub.common.config.RuoYiConfig;
-import com.chengyinhub.common.constant.Constants;
-import com.chengyinhub.common.utils.StringUtils;
-import com.chengyinhub.common.utils.http.HttpUtils;
-
 /**
- * 获取地址类
- * 
+ * 登录 / 操作日志里「地点」一栏的文字。
+ *
+ * <p>不把 IP 发给任何外部服务换地点：隐私政策没有这一项，也没有开关可以打开它。只区分内网与外网。</p>
+ *
  * @author ruoyi
  */
 public class AddressUtils
 {
-    private static final Logger log = LoggerFactory.getLogger(AddressUtils.class);
-
-    // IP地址查询
-    public static final String IP_URL = "http://whois.pconline.com.cn/ipJson.jsp";
-
     // 未知地址
     public static final String UNKNOWN = "XX XX";
 
     public static String getRealAddressByIP(String ip)
     {
-        // 内网不查询
-        if (IpUtils.internalIp(ip))
-        {
-            return "内网IP";
-        }
-        if (RuoYiConfig.isAddressEnabled())
-        {
-            try
-            {
-                String rspStr = HttpUtils.sendGetWithRetry(IP_URL, "ip=" + ip + "&json=true", Constants.GBK);
-                if (StringUtils.isEmpty(rspStr))
-                {
-                    log.error("获取地理位置异常 {}", ip);
-                    return UNKNOWN;
-                }
-                JSONObject obj = JSON.parseObject(rspStr);
-                String region = obj.getString("pro");
-                String city = obj.getString("city");
-                return String.format("%s %s", region, city);
-            }
-            catch (Exception e)
-            {
-                log.error("获取地理位置异常 {}", ip);
-            }
-        }
-        return UNKNOWN;
+        return IpUtils.internalIp(ip) ? "内网IP" : UNKNOWN;
     }
 }

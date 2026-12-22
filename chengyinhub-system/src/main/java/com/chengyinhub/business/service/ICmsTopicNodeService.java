@@ -58,4 +58,7 @@ public interface ICmsTopicNodeService
      * @return 结果
      */
     public int deleteCmsTopicNodeById(Long id);
+
+    /** 一次取多章的玩家侧节点,按章分组;逐章等价于 selectCmsTopicNodeList(chapterId, status)。没有节点的章不在结果里。 */
+    java.util.Map<Long, List<CmsTopicNode>> selectPublicNodesByChapterIds(List<Long> chapterIds, Long status);
 }

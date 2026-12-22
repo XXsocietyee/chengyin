@@ -242,6 +242,11 @@ public class AccountLinkService {
         if (!moved.isEmpty()) {
             requireOne(memberMapper.adoptSignInIdentifiers(adopted));
         }
+        // 登录密码不转移；这张表的迁移可能晚于本功能执行，没有表就没有密码可删。
+        if (!mapper.selectExistingColumns(List.of(
+                new MemberColumn(AccountDataInspector.LOGIN_PASSWORD_TABLE, "member_id"))).isEmpty()) {
+            mapper.deleteLoginPassword(retired.getId());
+        }
         mapper.pointAppleAccountCodes(retired.getId(), survivor.getId());
         requireOne(mapper.insertAudit(new AccountLinkAudit(survivor.getId(), retired.getId(), requestedBy,
                 String.join(",", moved))));

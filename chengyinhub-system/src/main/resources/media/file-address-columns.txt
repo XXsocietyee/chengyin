@@ -154,9 +154,9 @@ player_object_card: cutout_url frames_prefix model_url source_url
 pms_gift: contents pic_url
 pms_product: album_pics detail_html pic
 pms_sku: pic
-preset_route: preview_img
-preset_route_node: img_url
-preset_theme_style: cover_img default_desc tone_tokens
+preset_route: i18n preview_img
+preset_route_node: i18n img_url
+preset_theme_style: cover_img default_desc i18n tone_tokens
 refund_application: payout_receipt_url
 reward_drop_log: param_json
 reward_drop_rule: param_json
@@ -203,6 +203,7 @@ wx_verified_payment_fact_rejection: candidate_facts
 
 # 这些列直接存 app_media_asset.id(单个数字或数字数组),不是 media-asset:N 形式。
 [asset-id]
+club_event_photo: media_asset_id
 community_post_appeal: evidence_asset_ids_json
 community_report_case: evidence_asset_ids_json
 merchant_claim_proof: asset_id
@@ -220,6 +221,7 @@ account_media_erasure: object_key
 ums_member_profile_version: avatar_ref
 
 [skip] 纯操作日志/埋点,不向任何人显示文件
+app_diagnostic_report: payload_json
 biz_event_log: page_path properties_json
 play_arrive_guard_log: detail
 sys_oper_log: json_result oper_url

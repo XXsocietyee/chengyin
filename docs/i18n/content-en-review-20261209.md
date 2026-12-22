@@ -8,7 +8,7 @@ master version 12-08) and the 18 seeded growth badges. Every Chinese display str
 ## How it works
 
 - Storage: one nullable JSON column `i18n` on `cms_topic`, `cms_topic_chapter`, `cms_topic_node`, `cms_member_template`, `growth_badge`,
-  `cms_preset_route`, `cms_preset_route_node`, `cms_preset_theme_style`:
+  `preset_route`, `preset_route_node`, `preset_theme_style`:
   `{"en": {"<column>": "<text>" | <text-only overlay of a JSON column>}, "zhHash": {"<column>": "<sha1(zh)[:8]>"}}`.
   `growth_badge.name_en` (existing) still works; it fills `badge_name` when `i18n` has none.
 - API: `Accept-Language: en` or `lang=en` on `/api/**` ⇒ every topic / chapter / stop / kit / badge / preset-route object in the
@@ -78,9 +78,9 @@ master version 12-08) and the 18 seeded growth badges. Every Chinese display str
 Badges: 18/18 (names, statements, unlock hints) in `draft_20261209_content_en_badges.sql`.
 
 **Not covered (no source in the repo):** official topics that exist only in production and are not in the 12-04 export; club-made badges;
-`cms_preset_route*` / `cms_preset_theme_style` rows (storage and API are ready). Read-only export to translate next:
+`preset_route*` / `preset_theme_style` rows (storage and API are ready). Read-only export to translate next:
 `SELECT id, name FROM cms_topic WHERE member_id = 100000 AND del_flag = 0 AND i18n IS NULL;` and
-`SELECT id, city, name FROM cms_preset_route WHERE del_flag = 0;`. Look/theme names are client enums (no server text).
+`SELECT id, city, name FROM preset_route WHERE del_flag = 0;`. Look/theme names are client enums (no server text).
 
 ## Needs a human (wordplay, character riddles, server-judged answers)
 

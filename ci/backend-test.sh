@@ -133,6 +133,9 @@ MYBATIS_ITS=(
   FreeExploreNodeSupplyMySqlIT
   ClubGatherArrivalMySqlIT
   ClubAttendanceTimeMappingMyBatisIT
+  # 2026-12-22 #426 评审:同一人并发到场签到两真事务交错(READ_COMMITTED 两次都成功、一行、一枚勋章;
+  #   REPEATABLE READ 负控撞键抛出),领队勋章计数的真执行计划不再全表扫 club_lead_checkin。
+  ClubMeetupCheckinConcurrencyMySqlIT
   # 2026-10-22 W3 #334 F7:领队改集合时间/地点=单条「未售出才生效」条件 UPDATE;在途下单/修改在先两种交错都要真库。
   ClubLeadOpsSoldLockMySqlIT
   VerificationRiskQueueMySqlIT
@@ -146,6 +149,10 @@ MYBATIS_ITS=(
   JourneyFullFlowMySqlIT
   # Lane W10b:资料版本号递增 / 头像回执读 inbox / 分享版本 CAS 列与按令牌撤销,真迁移跑两遍证幂等。
   LaneW10bReadbackMySqlIT
+  # be-platform L09:MetricKit 诊断表的 payload_sha256 幂等、UTC 墙钟落库、MEDIUMTEXT 大包与留存分批删除。
+  AppDiagnosticReportMapperMySqlIT
+  # 1222 content-en:i18n 补列迁移三种起点各跑两遍 + 真 mapper 读出建议路线/站点英文(旧名 cms_preset_* 会红)。
+  ContentI18nPresetTablesMigrationMySqlIT
   # 2026-10-22 AC1 发布验收 P0 链(docs/delivery/release-closeout-20261022/acceptance-p0-backend.md):
   #   核销(扫码/团码/撤销/双店员竞态)、跨账号、城市跑恢复竞态与冻结、自由探索供给闸、注销清理范围。
   P0RedemptionChainMySqlIT
@@ -199,6 +206,11 @@ MYBATIS_ITS=(
   # 2026-12-22 隐私政策/用户协议按客户端展示版本:交付配置下小程序原调用不变、两端各自版本互不重问、
   #   一端撤回两端生效、未知版本拒绝且零写入、漫游门禁随 accepted-versions、并发同基线只成一条。
   ConsentVersionPerClientMySqlIT
+  # 2026-12-22 backend-1222 U3 美国自玩路线:建题→选国家→专业版发布→立项审(同事务提开售审)→开售审→SELLING,
+  #   通行证会员 0 元单立即完成、能开局读全章、恰一条领取;无通行证被拒不留半单;无自有俱乐部 / 站点出国 / 日期 的拒绝点。
+  UsRoutePassSaleMySqlIT
+  # 2026-12-22 #506 美国路线发布:未选国家报 NODE_COUNTRY_REQUIRED → 选 US → 专业版发布快照 → 公开列表 → 首站围栏;坐标原文逐字节不变。
+  UsRoutePublicationMySqlIT
   # BE-13 交付元数据:真 mapper XML 读 cms_topic_template_meta / 章节投入 / topic_sale_snapshot,
   #   并证明商家节点数据层可见性闸仍把未审节点挡在公开交付摘要之外。不点名 = CI 永远跑不到这条边界。
   TopicDeliveryMetadataMySqlIT

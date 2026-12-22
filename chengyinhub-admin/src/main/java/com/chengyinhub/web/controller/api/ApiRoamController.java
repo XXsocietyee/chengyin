@@ -1,5 +1,7 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.common.enums.AgeGatedFeature;
+
 import com.chengyinhub.common.utils.GeoDistanceUtils;
 import com.chengyinhub.business.badge.RuleEvaluator;
 import com.chengyinhub.business.domain.CmsRegistrationMerchant;
@@ -68,6 +70,7 @@ public class ApiRoamController extends BaseController {
      *  (现有 ROAM_TILES_50/200/1000 就踩了这个坑)。阈值只活在 growth_badge.unlock_rule_json。 */
     static final String SHOP_STREAK_CODE = "ROAM_SHOP_STREAK";
 
+    @Autowired private com.chengyinhub.framework.aspectj.AgeGateAspect ageGate;
     @Autowired
     private com.chengyinhub.business.service.support.UgcSubmissionSafety submissionSafety;
 
@@ -751,6 +754,7 @@ public class ApiRoamController extends BaseController {
         Long memberId = uid();
         if (memberId <= 0) return error("请先登录");
         if (visible == null) return error("请选择是否公开");
+        if (visible && ageGate != null) ageGate.checkCurrentMember(AgeGatedFeature.PUBLIC_LOCATION); // 只拦打开;关闭永远放行
         Long sid = Convert.toLong(sessionId, 0L);
         if (visible) {
             if (!"roam-presence-v1".equals(consentVersion)) return error("请先单独同意附近的人位置分享");
