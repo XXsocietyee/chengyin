@@ -6,6 +6,7 @@ import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.enums.LimitType;
 import com.chengyinhub.common.exception.ServiceException;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.UUID;
 import java.util.function.Function;
@@ -30,6 +31,9 @@ public class ApiPlayCrewController extends BaseController {
     public record Create(UUID requestId) {}
     public record Join(String code) {}
     public record Leave(Long teamId) {}
+    /** 只收短句 id;请求里多带的文本字段(text、content…)一律忽略,文本只由服务端写。 */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record SendPhrase(Long teamId, Long conversationId, String phraseId, UUID requestId) {}
 
     @PostMapping(path = "/create", consumes = "application/json")
     @RateLimiter(time = 60, count = 6, limitType = LimitType.MEMBER)
@@ -55,6 +59,24 @@ public class ApiPlayCrewController extends BaseController {
         return call(response, member -> crews.leave(member, body == null ? null : body.teamId()));
     }
 
+    /** 四句固定话。开关关着回 404 CREW_OFF。 */
+    @GetMapping("/phrases")
+    @RateLimiter(time = 60, count = 60, limitType = LimitType.MEMBER)
+    public AjaxResult phrases(HttpServletResponse response) {
+        return call(response, member -> crews.phrases());
+    }
+
+    /**
+     * 一键发一句固定话到队伍群。真正的短句限流(每人每分钟 20 条、同一句 5 秒一次,回 429 PHRASE_TOO_FAST)
+     * 在 PlayCrewService 里按已发消息算,同一 requestId 的重试不占名额;这里的 40 次/分钟只是请求总量的外闸。
+     */
+    @PostMapping(path = "/phrases/send", consumes = "application/json")
+    @RateLimiter(time = 60, count = 40, limitType = LimitType.MEMBER)
+    public AjaxResult sendPhrase(@RequestBody(required = false) SendPhrase body, HttpServletResponse response) {
+        return call(response, member -> body == null ? crews.sendPhrase(member, null, null, null, null)
+                : crews.sendPhrase(member, body.teamId(), body.conversationId(), body.phraseId(), body.requestId()));
+    }
+
     private AjaxResult call(HttpServletResponse response, Function<Long, ?> operation) {
         response.setHeader("Cache-Control", "private, no-store");
         try {
@@ -64,7 +86,8 @@ public class ApiPlayCrewController extends BaseController {
         } catch (ServiceException failure) {
             AjaxResult answer = new AjaxResult(failure.getCode() == null ? 500 : failure.getCode(), failure.getMessage());
             String errorCode = failure.getDetailMessage();
-            if (errorCode != null && (errorCode.startsWith("CREW_") || PlayCrewService.ALREADY_IN.equals(errorCode))) {
+            if (errorCode != null && (errorCode.startsWith("CREW_") || errorCode.startsWith("PHRASE_")
+                    || PlayCrewService.ALREADY_IN.equals(errorCode))) {
                 answer.put("errorCode", errorCode);
             }
             return answer;

@@ -40,6 +40,29 @@
         where c.type=4 and c.status=0 and c.biz_key=concat('team_', #{team})
         limit 1
     </select>
+    <!-- 一键短句:同一 requestId 是否已发过(本人账号行锁之后的已提交读,见 PlayCrewService.sendPhrase)。 -->
+    <select id="sentMessage" resultType="long" useCache="false" flushCache="true">
+        select id from im_message
+        where conversation_id=#{conversation} and sender_id=#{member} and client_message_id=#{clientMessageId}
+    </select>
+    <select id="sentAt" resultType="java.util.Date" useCache="false" flushCache="true">
+        select coalesce(visible_at, create_time) from im_message where id=#{message}
+    </select>
+    <!-- 一键短句限流:本人在所有队伍群里、最近 #{seconds} 秒发出的短句条数;phrase 非空时只数这一句且只数这个群。
+         只走 idx_member + uk_im_message_client(conversation_id, sender_id, …) 的前缀;时间用库时钟,与 visible_at 同源。 -->
+    <select id="recentPhrases" resultType="int" useCache="false" flushCache="true">
+        select count(*) from im_conversation_member cm
+        join im_conversation c on c.id=cm.conversation_id and c.type=4 and c.biz_key like 'team\_%'
+        join im_message msg on msg.conversation_id=cm.conversation_id and msg.sender_id=cm.member_id
+        where cm.member_id=#{member} and msg.msg_type=1
+            and msg.visible_at &gt; date_sub(now(6), interval #{seconds} second)
+            <choose>
+                <when test="marker != null">and cm.conversation_id=#{conversation} and msg.extra_json=#{marker}</when>
+                <otherwise>and msg.extra_json in
+                    <foreach collection="markers" item="each" open="(" separator="," close=")">#{each}</foreach>
+                </otherwise>
+            </choose>
+    </select>
     <insert id="bind">
         insert into play_crew(team_id,create_key,join_code)
         select id, #{createKey}, #{code} from play_team

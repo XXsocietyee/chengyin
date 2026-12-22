@@ -1,5 +1,7 @@
 package com.chengyinhub.business.service.support;
 
+import com.chengyinhub.business.domain.CrewPhrase;
+import com.chengyinhub.business.domain.ImMessage;
 import com.chengyinhub.business.domain.PlayTeam;
 import com.chengyinhub.business.domain.PlayTeamMember;
 import com.chengyinhub.business.mapper.PlayCrewMapper;
@@ -10,7 +12,9 @@ import com.chengyinhub.system.service.ISysConfigService;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -40,6 +44,12 @@ public class PlayCrewService {
     public static final String CHANGED = "CREW_CHANGED";
     public static final String BAD_REQUEST = "CREW_BAD_REQUEST";
     public static final String OFF = "CREW_OFF";
+    public static final String PHRASE_UNKNOWN = "PHRASE_UNKNOWN";
+    public static final String PHRASE_TOO_FAST = "PHRASE_TOO_FAST";
+    /** 一键短句:每人每分钟最多 20 条;同一句话在同一队里每人 5 秒内最多一次。 */
+    public static final int PHRASES_PER_MINUTE = 20;
+    public static final int SAME_PHRASE_SECONDS = 5;
+    private static final List<String> PHRASE_MARKERS = Arrays.stream(CrewPhrase.values()).map(CrewPhrase::marker).toList();
 
     private static final String ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -55,6 +65,10 @@ public class PlayCrewService {
         this.channels = channels;
         this.config = config;
     }
+
+    public record Phrase(String phraseId, String zh, String en) {}
+
+    public record Sent(long messageId, long sentAt) {}
 
     public record View(long teamId, long conversationId, boolean leader, int count, String code, long expiresAt) {}
 
@@ -204,6 +218,49 @@ public class PlayCrewService {
             channels.leaveTeamGroup(id, member);
         }
         return Map.of("left", true);
+    }
+
+    /** 四句固定话,顺序固定。开关关着时与 create/join 一样回 404 CREW_OFF。 */
+    public Map<String, List<Phrase>> phrases() {
+        requireOn();
+        return Map.of("phrases", Arrays.stream(CrewPhrase.values())
+                .map(phrase -> new Phrase(phrase.name(), phrase.zh(), phrase.en())).toList());
+    }
+
+    /**
+     * 一键发送固定短句。客户端只给 phraseId,文本由服务端写;走 IImService.sendCrewPhrase,即与普通发送同一条路径
+     * (平台禁言、会话关闭、成员闸 permits、未读与已读都照常),只免文本内容审核。
+     *
+     * <p>先锁本人账号行再锁队伍行(与建队/加入同序)。同一人的并发重试因此排队,READ_COMMITTED 让后到的一方
+     * 在拿到锁后读到先到者已提交的消息,直接回同一条,不会撞唯一键,也不会被 5 秒限流误伤。
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public Sent sendPhrase(Long member, Long teamId, Long conversationId, String phraseId, UUID request) {
+        requireOn();
+        if (teamId == null || teamId <= 0 || conversationId == null || conversationId <= 0 || request == null)
+            throw invalid();
+        CrewPhrase phrase = CrewPhrase.of(phraseId);
+        if (phrase == null) throw new ServiceException("没有这句话", 400).setDetailMessage(PHRASE_UNKNOWN);
+        lock(member);
+        PlayTeam team = locked(teamId);
+        if (!permits(team, member) || !conversationId.equals(crews.conversation(teamId, member))) throw unavailable();
+        String clientMessageId = request.toString();
+        if (crews.sentMessage(conversationId, member, clientMessageId) == null) {
+            if (crews.recentPhrases(member, conversationId, null, PHRASE_MARKERS, 60) >= PHRASES_PER_MINUTE
+                    || crews.recentPhrases(member, conversationId, phrase.marker(), null, SAME_PHRASE_SECONDS) > 0)
+                throw new ServiceException("发得太快了，请稍后再试", 429).setDetailMessage(PHRASE_TOO_FAST);
+        }
+        ImMessage message;
+        try {
+            message = channels.sendCrewPhrase(member, conversationId, phrase, clientMessageId);
+        } catch (DuplicateKeyException race) {
+            // 只会来自同一 requestId 走普通 /api/im/send 的并发;本事务已不可用,让客户端用同一 requestId 重试。
+            throw changed();
+        }
+        if (message == null || message.getId() == null) throw changed();
+        Date sentAt = crews.sentAt(message.getId());
+        if (sentAt == null) throw changed();
+        return new Sent(message.getId(), sentAt.getTime());
     }
 
     private void requireOn() {
