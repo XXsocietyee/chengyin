@@ -73,7 +73,10 @@
 ### GitHub CI
 
 - 第一次(run 51079834022,e3260036):backend 停在 `ci/test_http_e2e_entry.py`(迁移台账),Maven 没有跑到;mini_static 失败项与 `integ/r17` b6820bab 的 run 51075474494 逐条相同。两处都不是本车道引入。
-- 第二次(run 51084641536,e72807c9,台账已修):**还在运行,结果待补**。真 MySQL 上的 `SecondRouteOrderMyBatisTest` 要等它,目前没有验证过。
+- 第二次(run 51084641536,e72807c9,台账已修):
+  - 后端单测 20792 条,0 失败、0 错误、677 跳过。**`SecondRouteOrderMyBatisTest` 在真 MySQL 8 上 8/8 通过**。
+  - 后面的 MySQL 集成步骤 484 条里 4 失败、7 错误,所以 backend 仍是红的:`ThemeRuntimeMySqlIT`(测试反射找不到 `scopedActionKey`,以及限时站结算断言)、`AdvancedGameRuntimeMySqlIT`(并发提交断言)、`NpcCurrentRegistrationMySqlIT`(测试库没建 `topic_route_session`)。这些类和它们测的方法本车道都没有改;之前的运行没有走到这一步,所以没有同一步的基线可比。
+  - mini_static 仍是红的,红项没有指到本车道改的小程序文件。
 
 没有做:微信开发者工具、真机、iOS 模拟器截图(本环境没有)。
 
