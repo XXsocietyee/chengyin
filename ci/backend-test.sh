@@ -211,6 +211,8 @@ MYBATIS_ITS=(
   UsRoutePublicationMySqlIT
   # 12-22 聊天图片第二通道:通过/违规/无结论在真库上的消息行、未读、预览、inbox 与同 clientMessageId 重试。
   ImChatImageFallbackMysqlIntegrationTest
+  # 12-22 发帖图片先审后发(#490):无小程序 openid 的会员,真库上的审核单、发布状态与同图同版本不重审。
+  PostPhotoFallbackMySqlIT
   # BE-13 交付元数据:真 mapper XML 读 cms_topic_template_meta / 章节投入 / topic_sale_snapshot,
   #   并证明商家节点数据层可见性闸仍把未审节点挡在公开交付摘要之外。不点名 = CI 永远跑不到这条边界。
   TopicDeliveryMetadataMySqlIT
