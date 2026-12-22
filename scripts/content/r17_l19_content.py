@@ -30,6 +30,10 @@ SNAPSHOT = os.path.join(ROOT, 'docs/handoff/official-20-topics-snapshot.json')
 OUT = os.path.join(ROOT, 'sql/draft_r17_l19_content.sql')
 L01_PATH = os.path.join(ROOT, 'sql/draft_r17_content_align.sql')
 L01_REF = 'origin/feat/r17-L01:sql/draft_r17_content_align.sql'
+# L02(#14)的两份草稿整段重写其中 59 个模板(守卫只看 question_name)。执行顺序定为 L01 → L02 → L19:
+# 本草稿对这些行再加一道「L02 未执行」守卫(四列不全等于 L02 写入值),L02 跑过就整行让给 L02。
+L02_FILES = ['sql/draft_20261222_r17_l02_stopgames_reviewed.sql', 'sql/draft_20261222_r17_l02_weak5_onsite.sql']
+L02_REF = 'origin/feat/r17-L02'
 
 PREFIX = re.compile(r'^(提示[一二三四]|答案|参考答案)\s*[：:]\s*')
 
@@ -345,6 +349,32 @@ def load_l01():
     return mysql_literals(text)
 
 
+def load_l02():
+    rows = {}
+    for rel in L02_FILES:
+        path = os.path.join(ROOT, rel)
+        text = None
+        if os.path.exists(path):
+            text = open(path, encoding='utf-8').read()
+        else:
+            try:
+                text = subprocess.run(['git', '-C', ROOT, 'show', '%s:%s' % (L02_REF, rel)],
+                                      capture_output=True, text=True, check=True).stdout
+            except Exception:
+                text = None
+        if not text:
+            raise SystemExit('找不到 L02 草稿(%s 或 %s:%s):本草稿要对它重写的行加「L02 未执行」守卫' % (rel, L02_REF, rel))
+        for tid, cols in mysql_literals(text).items():
+            assert tid not in rows, ('L02 两份草稿改同一模板', tid)
+            rows[tid] = {c: v for c, v in cols.items() if c in ('question_name', 'hint1', 'hint2', 'answer_reveal')}
+            assert rows[tid], ('L02 行没有可比对的列', tid)
+    return rows
+
+
+def l02_applied_expr(cols):
+    return '(' + ' AND '.join("MD5(COALESCE(%s, '')) = '%s'" % (c, md5(v)) for c, v in sorted(cols.items())) + ')'
+
+
 # ---------------------------------------------------------------- 生成
 def build():
     topics = json.load(open(SNAPSHOT, encoding='utf-8'))
@@ -354,6 +384,7 @@ def build():
             nodes[n['id']] = n
             route_of[n['id']] = t['name']
     l01 = load_l01()
+    l02 = load_l02()
 
     plans = {}   # node id → {'cols': {}, 'json': [(chain, old, new)], 'notes': []}
 
@@ -435,6 +466,19 @@ def build():
             # 选项题行:L01 改过的列只认 L01 写入值(本草稿必须在 L01 之后);其余认快照原值
             olds = {md5(l01[tpl][col])} if is_pick and col in l01[tpl] else {md5(n[col_old[col]])}
             where.append('MD5(COALESCE(%s, \'\')) IN (%s)' % (col, ', '.join("'%s'" % h for h in sorted(olds))))
+        l02_cols = l02.get(tpl)
+        if l02_cols:
+            # 自检:L02 写入的四列必须与执行前的值(快照 / L01 写入后)不同,否则这道守卫会误伤
+            for col, v in l02_cols.items():
+                pre = {md5(n[col_old[col]])}
+                if is_pick and col in l01[tpl]:
+                    pre.add(md5(l01[tpl][col]))
+                if md5(v) not in pre:
+                    break
+            else:
+                raise AssertionError(('L02 写入值与执行前相同,无法判断 L02 是否已执行', tpl))
+            where.append('NOT ' + l02_applied_expr(l02_cols))
+            p['notes'].append('L02 已执行则整行不动')
         sets.append('update_time = NOW()')
         head = '-- %s %s %s · %s' % (tpl, route_of[nid], n['name'], ';'.join(
             [x for x in p['notes']] + (['C answerSource=' + tags[nid]] if nid in tags else [])))
@@ -442,12 +486,15 @@ def build():
         l01_flag = ''
         if is_pick:
             l01_flag = ", MD5(COALESCE(hint1, '')) = '%s' AS l01_applied" % md5(l01[tpl]['hint1'])
+        if l02_cols:
+            l01_flag += ', %s AS l02_applied' % l02_applied_expr(l02_cols)
         prechecks.append('SELECT %s AS id, (%s) AS guard_ok%s FROM cms_member_template WHERE id = %s;' % (
             tpl, ' AND '.join(w for w in where if not w.startswith('id = ')), l01_flag, tpl))
         checks.append(tpl)
 
     ids = ', '.join(checks)
     n_a = sum(1 for nid in STALE_KIT_HINTS if plans[nid]['cols'])
+    n_l02 = sum(1 for nid in plans if nodes[nid]['tplId'] in l02)
     header = '''-- r17-L19 · c3 内容评审补漏:非选项题旧提示、罗盘方位、题目数据里的史实与指向错误、答案来源标签
 -- 由 scripts/content/r17_l19_content.py 生成,勿手改。未执行。上线走 chengyin-db-migrate 只读预检 + 业主确认;不连生产、不在本仓执行。
 --
@@ -458,8 +505,11 @@ def build():
 --   共 %d 条 UPDATE。
 -- 不改:剧情 / 旁白 / 章节 / 站点 storyText / 过关回复 / 主题简介 / 音乐(D4、D5)。需要改这些的条目列在 docs/delivery/r17/L19.md 给业主。
 --
--- ⚠️ 执行顺序:必须在 L01 草稿 sql/draft_r17_content_align.sql 之后。
---   L01 按整列 MD5 守卫选项题行;先跑本草稿,L01 会把这些行全部跳过。所以本草稿里每条选项题行都多一个守卫
+-- ⚠️ 执行顺序:L01 sql/draft_r17_content_align.sql → L02 sql/draft_20261222_r17_l02_*.sql(若业主采用)→ 本草稿。
+--   L02 整段重写其中 %d 个模板、只按 question_name 守卫:本草稿若先跑,9914345 的新题面会让 L02 跳过该行。
+--   所以本草稿对这些行多一道「L02 未执行」守卫(question_name / hint1 / hint2 / answer_reveal 不全等于 L02 写入值),
+--   L02 跑过的行整行不动(以 L02 为准,answerSource 也不往 L02 的新玩法上贴);L02 没被采用时照常修。
+--   L01:它按整列 MD5 守卫选项题行;先跑本草稿,L01 会把这些行全部跳过。所以本草稿里每条选项题行都多一个守卫
 --   「L01 已执行」:`$.qa.optionOrder IS NOT NULL`(L01 给 99 行写了它;没写的证据表题 9913128 认 L01 写入的 hint1)。
 --   L01 没跑时这些行不动,只改非选项题行。
 -- 守卫:改 JSON 的每条路径当前值必须等于快照原值;改列的 MD5(COALESCE(列,'')) 必须等于快照原值(选项题行里 L01 改过的列只认 L01 写入值)。
@@ -472,7 +522,7 @@ def build():
 --     SET t.question_name = b.question_name, t.hint1 = b.hint1, t.hint2 = b.hint2, t.answer_reveal = b.answer_reveal,
 --         t.advanced_config_json = b.advanced_config_json, t.update_time = NOW();
 ''' % (n_a, len(ITEMS), sum(1 for v in tags.values() if v == 'onsite'), sum(1 for v in tags.values() if v == 'story'),
-       sum(1 for v in tags.values() if v == 'knowledge'), len(stmts), ids)
+       sum(1 for v in tags.values() if v == 'knowledge'), len(stmts), n_l02, ids)
     pre = ('\n-- 预检(只读):guard_ok = 0 的行执行时不会改;选项题行 l01_applied = 0 说明 L01 草稿还没执行'
            '(按 L01 写入的 hint1 判断;本草稿自己改 hint1 的 3 行执行后会变成 0,属正常)。\n' + '\n'.join(prechecks))
     body = '\n\nSTART TRANSACTION;\n\n' + '\n\n'.join(stmts) + '\n\nCOMMIT;\n'
