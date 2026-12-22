@@ -82,6 +82,7 @@ EXPLICIT_AUXILIARY_SQL = {
     "sql/draft_20261207_xmas_tree_hunt_31_topics.sql": "AUXILIARY_NOT_EXECUTED",
     # 2026-12-20 连线判错回复改成不带数目的说法。未执行,业主确认后按 chengyin-db-migrate 手工执行。
     "sql/draft_20261220_match_fail_reply_count_neutral.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261222_kits_photo_allowskip_estimate_tolerance.sql": "AUXILIARY_NOT_EXECUTED",
     # 2026-12-10 圣诞颂歌上线:先删首版 31 主题种子(未上架、零引用),再装 16 主题新版,开售前上架。按 chengyin-db-migrate 手工执行。
     "sql/draft_20261210_xmas_remove_old_31_seed.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261210_xmas_list_for_sale.sql": "AUXILIARY_NOT_EXECUTED",
