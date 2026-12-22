@@ -9,6 +9,7 @@ import com.chengyinhub.business.service.ai.PhotoCheckIntentService;
 import com.chengyinhub.business.service.ai.PhotoCheckVisionService;
 import com.chengyinhub.business.service.impl.AccountDeregistrationServiceImpl;
 import com.chengyinhub.business.service.impl.AccountFootprintEraser;
+import com.chengyinhub.business.service.impl.AccountMediaErasureService;
 import com.chengyinhub.business.service.impl.AlarmService;
 import com.chengyinhub.business.service.impl.CmsSupportTicketServiceImpl;
 import com.chengyinhub.business.service.impl.NpcChatWriteService;
@@ -95,6 +96,9 @@ abstract class AccountFootprintErasureScenarios {
     AccountDeregistrationServiceImpl service;
     AccountFootprintEraser eraser;
     AlarmService alarms;
+    AccountMediaErasureService media;
+    FakeAccountMediaStorage storage;
+    ISysConfigService config;
 
     /** 子类建好空库后调用。 */
     void wire(DataSource dataSource) throws Exception {
@@ -122,6 +126,7 @@ abstract class AccountFootprintErasureScenarios {
         }
         service = new AccountDeregistrationServiceImpl();
         ReflectionTestUtils.setField(service, "deregistrationMapper", sql.getMapper(AccountDeregistrationMapper.class));
+        ReflectionTestUtils.setField(service, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(sql.getMapper(AccountDeregistrationMapper.class)));
         ReflectionTestUtils.setField(service, "footprintEraser", eraser);
         ReflectionTestUtils.setField(service, "memberMapper", sql.getMapper(UmsMemberMapper.class));
         ReflectionTestUtils.setField(service, "transactionManager", tx);
@@ -132,17 +137,42 @@ abstract class AccountFootprintErasureScenarios {
                 {"communityPostMapper", CommunityPostMapper.class}, {"roamHangoutService", IRoamHangoutService.class}}) {
             ReflectionTestUtils.setField(service, (String) stub[0], mock((Class<?>) stub[1]));
         }
+        // 社区擦除是替身,但未挂帖媒体的排队与匿名化走生产 SQL
+        CommunityPostMapper community = sql.getMapper(CommunityPostMapper.class);
+        CommunityPostMapper stubbed = (CommunityPostMapper) ReflectionTestUtils.getField(service, "communityPostMapper");
+        when(stubbed.selectUnattachedAccountMedia(anyLong())).thenAnswer(call -> community.selectUnattachedAccountMedia(call.getArgument(0)));
+        when(stubbed.anonymizeUnattachedAccountMedia(anyLong(), anyList(), any())).thenAnswer(call ->
+                community.anonymizeUnattachedAccountMedia(call.getArgument(0), call.getArgument(1), call.getArgument(2)));
         IAppSessionRegistryService sessions = mock(IAppSessionRegistryService.class);
         when(sessions.beginMemberMutation(anyLong())).thenReturn("fixture-mutation");
         ReflectionTestUtils.setField(service, "appSessionRegistryService", sessions);
         alarms = mock(AlarmService.class);
         ReflectionTestUtils.setField(service, "alarmService", alarms);
+        storage = new FakeAccountMediaStorage();
+        config = mock(ISysConfigService.class);
+        media = mediaErasure();
+        ReflectionTestUtils.setField(service, "mediaErasure", media);
+    }
+
+    /** 真实现 + 真 mapper;只有对象存储、开关和告警是替身。每次新建一个,可当成另一台服务器上的进程。 */
+    AccountMediaErasureService mediaErasure() {
+        AccountMediaErasureService created = new AccountMediaErasureService();
+        ReflectionTestUtils.setField(created, "mapper", sql.getMapper(AccountMediaErasureMapper.class));
+        ReflectionTestUtils.setField(created, "assets", sql.getMapper(AppMediaAssetMapper.class));
+        ReflectionTestUtils.setField(created, "storage", storage);
+        ReflectionTestUtils.setField(created, "configService", config);
+        ReflectionTestUtils.setField(created, "alarmService", alarms);
+        ReflectionTestUtils.setField(created, "transactionManager", new DataSourceTransactionManager(source));
+        ReflectionTestUtils.setField(created, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(
+                sql.getMapper(AccountDeregistrationMapper.class)));
+        return created;
     }
 
     /** 清理器依赖的全部 mapper + 注销/登录用到的几份;CmsTopicMapper 提供被跨文件 include 的 SQL 片段。 */
     private static SqlSessionTemplate mappers(DataSource dataSource) throws Exception {
         Set<String> names = new TreeSet<>(List.of("AccountDeregistrationMapper", "UmsMemberMapper", "PhotoCheckIntentMapper",
-                "CmsSupportTicketMapper", "CmsTopicMapper", "NpcChatRequestMapper", "NpcChatLogMapper", "NpcAsrIntentMapper"));
+                "CmsSupportTicketMapper", "CmsTopicMapper", "AccountMediaErasureMapper", "AppMediaAssetMapper", "CommunityPostMapper",
+                "NpcChatRequestMapper", "NpcChatLogMapper", "NpcAsrIntentMapper"));
         for (Field field : AccountFootprintEraser.class.getDeclaredFields()) {
             if (field.getType().getSimpleName().endsWith("Mapper")) names.add(field.getType().getSimpleName());
         }
@@ -462,8 +492,12 @@ abstract class AccountFootprintErasureScenarios {
     }
 
     void deregister(long member) {
+        deregister(member, new Date());
+    }
+
+    void deregister(long member, Date at) {
         request(member);
-        assertEquals(1, service.executeDue(new Date()), () -> "注销应完成:" + db.queryForList(
+        assertEquals(1, service.executeDue(at), () -> "注销应完成:" + db.queryForList(
                 "select status,failure_reason from account_deregistration") + mockingDetails(alarms).getInvocations());
     }
 

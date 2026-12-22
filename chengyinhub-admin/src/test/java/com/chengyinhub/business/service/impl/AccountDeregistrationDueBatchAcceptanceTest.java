@@ -225,6 +225,7 @@ class AccountDeregistrationDueBatchAcceptanceTest {
             CmsRegistrationMapper registrations = mock(CmsRegistrationMapper.class); when(registrations.selectCmsRegistrationList(any())).thenReturn(Collections.emptyList());
             when(sessions.beginMemberMutation(anyLong())).thenAnswer(call -> "mutation-" + call.getArgument(0));
             ReflectionTestUtils.setField(service, "deregistrationMapper", real);
+            ReflectionTestUtils.setField(service, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(real));
             ReflectionTestUtils.setField(service, "memberMapper", members);
             ReflectionTestUtils.setField(service, "merchantMapper", merchants);
             ReflectionTestUtils.setField(service, "clubMapper", clubs);
@@ -236,6 +237,7 @@ class AccountDeregistrationDueBatchAcceptanceTest {
             ReflectionTestUtils.setField(service, "communityPostMapper", posts);
             ReflectionTestUtils.setField(service, "roamHangoutService", hangouts);
             ReflectionTestUtils.setField(service, "footprintEraser", mock(com.chengyinhub.business.service.impl.AccountFootprintEraser.class));
+            ReflectionTestUtils.setField(service, "mediaErasure", mock(com.chengyinhub.business.service.impl.AccountMediaErasureService.class));
             ReflectionTestUtils.setField(service, "transactionManager", new DataSourceTransactionManager(source));
             ReflectionTestUtils.setField(service, "alarmService", alarm);
         }

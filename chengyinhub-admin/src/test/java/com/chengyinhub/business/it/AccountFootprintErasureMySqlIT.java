@@ -26,7 +26,7 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
             "member_visited_poi", "roam_stamp", "player_node_progress", "roam_fog_tile", "roam_poi_found", "roam_poi_reward_log",
             "roam_session", "roam_shop_visit", "track_draft", "tms_browse_record", "play_attempt_log",
             "event_arrival_verification", "biz_event_log", "member_interest_profile", "ums_creative_square",
-            "merchant_customer_profile", "player_growth", "member_collectible", "player_badge",
+            "merchant_customer_profile", "player_growth", "member_collectible", "player_badge", "sys_config",
             "npc_chat_log", "npc_chat_request", "ai_generation_log"};
     /** 快照之后才有的表 → 建表的 migration(只截取该表的 CREATE TABLE 原文)。 */
     private static final String[][] LATER = {
@@ -56,7 +56,9 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
             {"cms_support_ticket", "migration_20261203_support_ticket.sql"},
             {"fund_action_preflight", "migration_fund_action_preflight_20260828.sql"},
             {"game_task_submission", "migration_20260823_game_session_runtime.sql"},
+            {"ums_member_profile_version", "migration_member_profile_version_20261022.sql"},
             {"gift_entitlement", "migration_marketing_product_20261108.sql"},
+            {"community_post_media", "migration_community_post_platform_20260909.sql"},
             {"play_team", "migration_20260820_play_team_core.sql"},
             {"play_team_member", "migration_20260820_play_team_core.sql"},
             {"npc_asr_intent", "migration_20261024_d_npc_asr_intent.sql"}};
@@ -65,6 +67,7 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
             "player_node_progress ADD COLUMN play_instance_id VARCHAR(64) NOT NULL DEFAULT 'default',"
                     + " ADD COLUMN visit_method TINYINT NULL, ADD COLUMN visit_time DATETIME NULL",
             "platform_pass_order ADD COLUMN review_status TINYINT NOT NULL DEFAULT 0",
+            "play_attempt_log ADD COLUMN result_json JSON NULL",
             "roam_poi_reward_log ADD COLUMN photo_url VARCHAR(512) NULL, ADD COLUMN submitted_answer VARCHAR(255) NULL",
             "cms_registration_seat_invitation ADD COLUMN recipient_name VARCHAR(32) NULL,"
                     + " ADD COLUMN recipient_phone_hash CHAR(64) NULL, ADD COLUMN recipient_phone_masked VARCHAR(16) NULL",
@@ -86,7 +89,10 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
         for (String[] table : LATER) {
             ddl.execute(createTable(table[0], table[1]));
         }
-        P0AcceptanceSchema.migrations(mysql, "migration_app_open_id.sql", "migration_20261217_member_hero_bg.sql");
+        P0AcceptanceSchema.migrations(mysql, "migration_app_open_id.sql", "migration_20261217_member_hero_bg.sql",
+                "migration_20261012_app_media_asset.sql", "migration_20261012_app_media_asset_namespaces.sql",
+                "migration_20261109_app_media_provenance.sql", "migration_20261222_account_media_erasure.sql");
+        ddl.execute("ALTER TABLE app_media_asset ADD COLUMN safety_rejected TINYINT UNSIGNED NOT NULL DEFAULT 0");
         for (String columns : COLUMNS) {
             ddl.execute("ALTER TABLE " + columns);
         }
@@ -150,7 +156,7 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
                 + " and union_id is null and apple_id is null and login_ip is null and area_id is null and birthday is null and sex=0", Integer.class, id));
     }
 
-    private void runCleanup(boolean approved) throws Exception {
+    void runCleanup(boolean approved) throws Exception {
         String script = new String(Files.readAllBytes(P0AcceptanceSchema.repoRoot().resolve("chengyinhub-admin/sql").resolve(CLEANUP)),
                 StandardCharsets.UTF_8);
         String locked = "SET @owner_approved = 0;";

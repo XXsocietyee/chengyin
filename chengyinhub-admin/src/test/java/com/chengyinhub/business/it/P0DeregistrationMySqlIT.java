@@ -111,6 +111,7 @@ class P0DeregistrationMySqlIT {
 
         deregistration = new AccountDeregistrationServiceImpl();
         ReflectionTestUtils.setField(deregistration, "deregistrationMapper", sql.getMapper(AccountDeregistrationMapper.class));
+        ReflectionTestUtils.setField(deregistration, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(sql.getMapper(AccountDeregistrationMapper.class)));
         ReflectionTestUtils.setField(deregistration, "memberMapper", sql.getMapper(UmsMemberMapper.class));
         ReflectionTestUtils.setField(deregistration, "orderMapper", sql.getMapper(OmsOrderMapper.class));
         ReflectionTestUtils.setField(deregistration, "registrationMapper", registrations);
@@ -130,6 +131,7 @@ class P0DeregistrationMySqlIT {
         ReflectionTestUtils.setField(deregistration, "communityPostMapper", mock(CommunityPostMapper.class));
         ReflectionTestUtils.setField(deregistration, "roamHangoutService", mock(IRoamHangoutService.class));
         ReflectionTestUtils.setField(deregistration, "footprintEraser", mock(com.chengyinhub.business.service.impl.AccountFootprintEraser.class));
+        ReflectionTestUtils.setField(deregistration, "mediaErasure", mock(com.chengyinhub.business.service.impl.AccountMediaErasureService.class));
         ReflectionTestUtils.setField(deregistration, "imService", mock(IImService.class));
 
         UmsMemberPointsDetailServiceImpl gifts = new UmsMemberPointsDetailServiceImpl();

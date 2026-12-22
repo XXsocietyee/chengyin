@@ -51,6 +51,17 @@ public interface AccountDeregistrationMapper {
     /** 这些表里当前库实际存在的(部分表随后续 migration 落库,环境之间不一致)。 */
     List<String> selectExistingTables(@Param("tables") java.util.Collection<String> tables);
 
+    /** 直接并入这些会员的账号:id / closed(1=确实是因合并停用的状态,与 UmsMemberMapper.retireJoinedMember 对应;已随注销清理过的也算)。 */
+    List<java.util.Map<String, Object>> selectJoinedInto(@Param("survivorIds") List<Long> survivorIds);
+
+    /** 该会员并入的账号里还没注销的个数。 */
+    int countExistingSurvivors(@Param("memberId") Long memberId);
+
+    List<Long> selectLinkReviewIds(@Param("memberIds") List<Long> memberIds);
+
+    /** 未结的关闭,已结的保持结论;phone_hash 全部换成不对应任何号码的定值。 */
+    int closeLinkReviews(@Param("ids") List<Long> ids, @Param("now") Date now);
+
     /** 清除本人留在路线据点的留言(该表目前没有自己的 Mapper) */
     int deleteXmasTreeLines(@Param("memberId") Long memberId);
 

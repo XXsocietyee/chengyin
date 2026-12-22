@@ -1,5 +1,6 @@
 package com.chengyinhub.business.it;
 
+import com.chengyinhub.business.service.impl.AccountMediaErasureService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -8,7 +9,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import java.util.UUID;
 
 /** H2(MySQL 模式)版:只含被清理 SQL 与断言用到的列;真实表结构由 {@link AccountFootprintErasureMySqlIT} 验证。 */
-class AccountFootprintErasureTest extends AccountFootprintErasureScenarios {
+public class AccountFootprintErasureTest extends AccountFootprintErasureScenarios {
     private static final String ID = "id bigint auto_increment primary key,";
     private static final String[] TABLES = {
             "account_deregistration(id bigint primary key,member_id bigint,status varchar(20),apply_time datetime,execute_after datetime,"
@@ -72,7 +73,22 @@ class AccountFootprintErasureTest extends AccountFootprintErasureScenarios {
             "npc_asr_intent(" + ID + "user_id bigint,request_id varchar(64),state varchar(12),transcript varchar(200),"
                     + "body_erased tinyint default 0,update_time datetime(6))",
             "ai_generation_log(" + ID + "member_id bigint,biz_type varchar(32),input_brief varchar(512),output_brief varchar(512),"
-                    + "safety_flag tinyint default 0,trace_id varchar(40))"};
+                    + "safety_flag tinyint default 0,trace_id varchar(40))",
+            "app_media_asset(" + ID + "member_id bigint not null,object_key varchar(255) not null unique,media_type varchar(16) not null,"
+                    + "review_state varchar(16) default 'HOLD' not null,review_reason varchar(255),version int default 0 not null,audit_task_id bigint,"
+                    + "owner_type varchar(16) default 'APP' not null,storage_type varchar(16) default 'OSS' not null,public_url varchar(1024),"
+                    + "source_type varchar(32),license_note varchar(2000),attribution varchar(255),ai_model varchar(100),source_created_at datetime,"
+                    + "safety_rejected tinyint default 0 not null,create_time datetime not null,update_time datetime not null)",
+            "community_post_media(" + ID + "owner_member_id bigint not null,upload_request_id varchar(96) not null,upload_receipt_hash char(64),"
+                    + "post_id bigint,media_type varchar(20) not null,object_key varchar(500) not null,derived_object_key varchar(500),"
+                    + "mime_type varchar(100) not null,byte_size bigint not null,alt_text varchar(500),content_hash char(64) not null,"
+                    + "upload_state varchar(16) not null,review_state varchar(16) not null,retention_state varchar(16) not null,"
+                    + "delete_after datetime,create_time datetime not null,update_time datetime not null)",
+            "account_media_erasure(" + ID + "member_id bigint not null,object_key varchar(255) not null,source varchar(128) not null,"
+                    + "upload_receipt_proven tinyint default 0 not null,"
+                    + "state varchar(16) not null,keep_reason varchar(32),asset_prior_state varchar(16),claim_token varchar(32),"
+                    + "attempt_count int default 0 not null,next_attempt_at datetime,last_error_code varchar(64),completed_at datetime,"
+                    + "create_time datetime not null,update_time datetime not null,unique(object_key,member_id))"};
 
     @BeforeEach
     void open() throws Exception {
@@ -82,13 +98,26 @@ class AccountFootprintErasureTest extends AccountFootprintErasureScenarios {
                 + ";MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1"
                 + ";INIT=CREATE SCHEMA IF NOT EXISTS " + name + "\\;SET SCHEMA " + name, "sa", "");
         JdbcTemplate ddl = new JdbcTemplate(h2);
+        ddl.execute("create alias sha2 for '" + AccountFootprintErasureTest.class.getName() + ".sha2'");
         for (String table : TABLES) {
             ddl.execute("create table " + table);
         }
         for (String table : DELETED.keySet()) {
             ddl.execute("create table if not exists " + table + "(" + ID + "member_id bigint)");
         }
+        for (AccountMediaErasureService.Source source : AccountMediaErasureService.SOURCES) {
+            ddl.execute("create table if not exists " + source.table() + "(" + ID + "member_id bigint)");
+            for (String column : source.columns()) {
+                ddl.execute("alter table " + source.table() + " add column if not exists " + column + " varchar(2000)");
+            }
+        }
         wire(h2);
+    }
+
+    /** H2 没有 MySQL 的 SHA2 函数。 */
+    public static String sha2(String value, int bits) throws Exception {
+        return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-" + bits)
+                .digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
     }
 
     @AfterEach
