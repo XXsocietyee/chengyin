@@ -130,6 +130,13 @@ EXPLICIT_AUXILIARY_SQL = {
     "sql/draft_20261209_content_en_official_3.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261209_content_en_official_4.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261209_content_en_xmas.sql": "AUXILIARY_NOT_EXECUTED",
+    # 2026-12-22 r17-L16 草稿(未执行;走 chengyin-db-migrate 只读预检 + 业主确认后手工执行,不进发布台账)。
+    "sql/draft_20261222_daily_question_pool_sample.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261222_support_feedback_admin_menu.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261222_author_clear_gate_switch.sql": "AUXILIARY_NOT_EXECUTED",
+    # r16-z25 基线上已有、尚未登记的两份内容草稿(同档;不登记会让 SQL inventory 门禁拦下整个 backend job)。
+    "sql/draft_20261220_match_fail_reply_count_neutral.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261222_kits_photo_allowskip_estimate_tolerance.sql": "AUXILIARY_NOT_EXECUTED",
     # Architecture-day A/D: exact disposable test fixtures and non-executed
     # review proposals; canonical executable migrations remain fully checked.
     "chengyinhub-admin/src/test/resources/architecture-day-a-fixture.sql": "TEST_FIXTURE",
