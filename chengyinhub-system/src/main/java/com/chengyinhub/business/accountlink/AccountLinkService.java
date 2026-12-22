@@ -19,6 +19,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,10 +49,12 @@ public class AccountLinkService {
     private final IAppSessionRegistryService sessions;
     private final RedisCache redisCache;
     private final PlatformTransactionManager transactionManager;
+    private final AccountLinkReviewService reviews;
 
     public AccountLinkService(AccountLinkMapper mapper, UmsMemberMapper memberMapper, IUmsMemberService memberService,
                               AccountDataInspector inspector, IAppSessionRegistryService sessions,
-                              RedisCache redisCache, PlatformTransactionManager transactionManager) {
+                              RedisCache redisCache, PlatformTransactionManager transactionManager,
+                              AccountLinkReviewService reviews) {
         this.mapper = mapper;
         this.memberMapper = memberMapper;
         this.memberService = memberService;
@@ -59,6 +62,7 @@ public class AccountLinkService {
         this.sessions = sessions;
         this.redisCache = redisCache;
         this.transactionManager = transactionManager;
+        this.reviews = reviews;
     }
 
     // ---- 小程序登录 ----
@@ -118,7 +122,14 @@ public class AccountLinkService {
 
     /** 只判断不写入，供小程序换号入口在号码已被占用时返回同一套结论。 */
     public AccountLinkResult check(Long memberId, String phone) {
-        AccountLinkOutcome outcome = evaluate(memberId, phone, null).outcome;
+        Decision decision = evaluate(memberId, phone, null);
+        AccountLinkOutcome outcome = decision.outcome;
+        if (decision.bothHaveData) {
+            // 这里没有短信证明，只能告诉客户端去验证，不能建申请
+            return new AccountLinkResult(outcome, null, null,
+                    reviews.proofOf(memberId, phone) == AccountLinkReviewService.PhoneProof.MATCH
+                            ? AccountLinkResult.Review.OPEN : AccountLinkResult.Review.NEEDS_SMS);
+        }
         // 号码刚被释放：这里没有写入，不能报绑定成功。
         return AccountLinkResult.of(outcome == AccountLinkOutcome.LINKED ? AccountLinkOutcome.BUSY : outcome);
     }
@@ -130,7 +141,7 @@ public class AccountLinkService {
             decision = mutate(memberId, phone, List.of(memberId), AccountLinkOutcome.LINKED);
         }
         if (decision.outcome != AccountLinkOutcome.CONFIRM_REQUIRED) {
-            return result(decision);
+            return provedResult(memberId, phone, decision);
         }
         String ticket = IdUtils.randomUUID();
         redisCache.setCacheObject(TICKET_KEY + ticket, memberId + ":" + decision.other.getId() + ":" + phone,
@@ -161,7 +172,16 @@ public class AccountLinkService {
                 || decision.outcome == AccountLinkOutcome.CONFIRM_REQUIRED) {
             return AccountLinkResult.of(AccountLinkOutcome.TICKET_INVALID);
         }
-        return result(decision);
+        return provedResult(memberId, phone, decision);
+    }
+
+    /** 只在本人刚用短信证明持有号码后调用：两边都有内容时登记客服申请。 */
+    private AccountLinkResult provedResult(Long memberId, String phone, Decision decision) {
+        if (!decision.bothHaveData) {
+            return new AccountLinkResult(decision.outcome, decision.memberId, null);
+        }
+        reviews.open(memberId, decision.other.getId(), phone);
+        return new AccountLinkResult(decision.outcome, null, null, AccountLinkResult.Review.OPEN);
     }
 
     /**
@@ -169,6 +189,17 @@ public class AccountLinkService {
      * 重新核对的结论与预期不同就什么都不写。
      */
     private Decision mutate(Long memberId, String phone, List<Long> memberIds, AccountLinkOutcome expected) {
+        return mutateMembers(memberIds, () -> {
+            Decision decision = evaluate(memberId, phone, new TreeSet<>(memberIds));
+            if (decision.outcome != expected) {
+                return decision;
+            }
+            return expected == AccountLinkOutcome.LINKED ? link(memberId, phone) : join(memberId, decision);
+        }, () -> new Decision(AccountLinkOutcome.BUSY));
+    }
+
+    /** 客服合并共用同一套保护。action 在事务里执行，第一条语句必须是按 id 升序锁会员行。 */
+    <T> T mutateMembers(Collection<Long> memberIds, Supplier<T> action, Supplier<T> busy) {
         Map<Long, String> latches = new LinkedHashMap<>();
         try {
             for (Long id : new TreeSet<>(memberIds)) {
@@ -176,22 +207,16 @@ public class AccountLinkService {
             }
             for (int attempt = 1; ; attempt++) {
                 try {
-                    return inTransaction(() -> {
-                        Decision decision = evaluate(memberId, phone, latches.keySet());
-                        if (decision.outcome != expected) {
-                            return decision;
-                        }
-                        return expected == AccountLinkOutcome.LINKED ? link(memberId, phone) : join(memberId, decision);
-                    });
+                    return inTransaction(action);
                 } catch (PessimisticLockingFailureException conflict) {
                     if (attempt == LOCK_ATTEMPTS) {
-                        return new Decision(AccountLinkOutcome.BUSY);
+                        return busy.get();
                     }
                 }
             }
         } catch (ServiceException latchBusy) {
-            log.warn("账号关联未执行: member={}, type={}", memberId, latchBusy.getClass().getSimpleName());
-            return new Decision(AccountLinkOutcome.BUSY);
+            log.warn("账号关联未执行: members={}, type={}", memberIds, latchBusy.getClass().getSimpleName());
+            return busy.get();
         } finally {
             latches.forEach(this::release);
         }
@@ -212,8 +237,12 @@ public class AccountLinkService {
     }
 
     private Decision join(Long requestedBy, Decision decision) {
-        AccountLinkMember survivor = decision.survivor;
-        AccountLinkMember retired = decision.retired;
+        moveSignIn(requestedBy, decision.survivor, decision.retired);
+        return Decision.written(AccountLinkOutcome.JOINED, decision.survivor.getId());
+    }
+
+    /** 把停用账号的登录标识补给保留账号、停用它并写审计；两行必须已锁定且确认没有冲突。 */
+    void moveSignIn(Long requestedBy, AccountLinkMember survivor, AccountLinkMember retired) {
         UmsMember adopted = new UmsMember();
         adopted.setId(survivor.getId());
         List<String> moved = new ArrayList<>();
@@ -244,7 +273,6 @@ public class AccountLinkService {
         }
         requireOne(mapper.insertAudit(new AccountLinkAudit(survivor.getId(), retired.getId(), requestedBy,
                 String.join(",", moved))));
-        return Decision.written(AccountLinkOutcome.JOINED, survivor.getId());
     }
 
     /**
@@ -295,12 +323,12 @@ public class AccountLinkService {
         List<String> otherData = inspector.findData(other);
         if (!selfData.isEmpty() && !otherData.isEmpty()) {
             log.info("账号关联转人工: member={} {}, other={} {}", self.getId(), selfData, other.getId(), otherData);
-            return new Decision(AccountLinkOutcome.REVIEW_REQUIRED);
+            Decision review = new Decision(AccountLinkOutcome.REVIEW_REQUIRED);
+            review.bothHaveData = true;
+            review.other = other;
+            return review;
         }
-        if (conflicts(self.getPhone(), other.getPhone()) || conflicts(self.getWxOpenId(), other.getWxOpenId())
-                || conflicts(self.getAppOpenId(), other.getAppOpenId())
-                || conflicts(self.getUnionId(), other.getUnionId())
-                || conflicts(self.getAppleId(), other.getAppleId())) {
+        if (identifiersConflict(self, other)) {
             return new Decision(AccountLinkOutcome.IDENTIFIER_CONFLICT);
         }
         // 两边都空时保留先注册的，这样从哪一端发起结论都一样。
@@ -319,7 +347,14 @@ public class AccountLinkService {
         return ids;
     }
 
-    private static boolean deregistering(AccountLinkMember member) {
+    static boolean identifiersConflict(AccountLinkMember left, AccountLinkMember right) {
+        return conflicts(left.getPhone(), right.getPhone()) || conflicts(left.getWxOpenId(), right.getWxOpenId())
+                || conflicts(left.getAppOpenId(), right.getAppOpenId())
+                || conflicts(left.getUnionId(), right.getUnionId())
+                || conflicts(left.getAppleId(), right.getAppleId());
+    }
+
+    static boolean deregistering(AccountLinkMember member) {
         return !"NORMAL".equals(member.getDeregisterStatus());
     }
 
@@ -341,10 +376,6 @@ public class AccountLinkService {
         return new TransactionTemplate(transactionManager).execute(status -> action.get());
     }
 
-    private static AccountLinkResult result(Decision decision) {
-        return new AccountLinkResult(decision.outcome, decision.memberId, null);
-    }
-
     private static final class Decision {
         private final AccountLinkOutcome outcome;
         private AccountLinkMember other;
@@ -352,6 +383,7 @@ public class AccountLinkService {
         private AccountLinkMember retired;
         private Long memberId;
         private boolean written;
+        private boolean bothHaveData;
 
         private Decision(AccountLinkOutcome outcome) {
             this.outcome = outcome;

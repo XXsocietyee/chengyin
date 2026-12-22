@@ -127,6 +127,29 @@ class AccountDataInspectorCoverageTest {
         return found;
     }
 
+    /** 建表与加列语句里所有以 member_id 结尾的列，格式「表.列」；备份表除外。 */
+    static Set<String> memberIdColumns() throws IOException {
+        Pattern statement = Pattern.compile("(create\\s+table\\s+(?:if\\s+not\\s+exists\\s+)?|alter\\s+table\\s+)`?(\\w+)`?",
+                Pattern.CASE_INSENSITIVE);
+        Pattern column = Pattern.compile("(?:^|[(,]|\\bcolumn|\\badd)\\s*`?(\\w*member_id)`?\\s+(?:bigint|int|varchar)\\b",
+                Pattern.CASE_INSENSITIVE);
+        Set<String> found = new TreeSet<>();
+        for (Path file : schemaFiles()) {
+            String sql = Files.readString(file, StandardCharsets.UTF_8).replaceAll("(?m)--.*$", "")
+                    .replaceAll("(?i)comment\\s*=?\\s*'[^']*'", "");
+            Matcher start = statement.matcher(sql);
+            while (start.find()) {
+                String name = start.group(2).toLowerCase(Locale.ROOT);
+                if (name.startsWith("_bak") || name.contains("_bak_") || name.endsWith("_bak")) continue;
+                // 注释已去掉，语句体到分号为止
+                int end = sql.indexOf(';', start.end());
+                Matcher match = column.matcher(sql.substring(start.end(), end < 0 ? sql.length() : end));
+                while (match.find()) found.add(name + "." + match.group(1).toLowerCase(Locale.ROOT));
+            }
+        }
+        return found;
+    }
+
     private static List<Path> schemaFiles() throws IOException {
         List<Path> files = new ArrayList<>(List.of(REPO.resolve("sql/base_schema_20260818.sql")));
         try (var migrations = Files.list(REPO.resolve("chengyinhub-admin/sql"))) {

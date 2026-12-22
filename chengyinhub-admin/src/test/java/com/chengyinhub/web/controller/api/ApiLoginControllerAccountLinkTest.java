@@ -182,6 +182,34 @@ class ApiLoginControllerAccountLinkTest {
         verify(members, never()).updateUmsMember(any());
     }
 
+    /** 两边都有内容：微信换号不算短信证明，先让客户端验证；已有申请则告诉客户端可以继续购买。 */
+    @Test
+    void bothAccountsWithContentAskForSmsThenReportTheOpenReview() throws Exception {
+        enable();
+        when(members.selectUmsMemberList(any())).thenReturn(List.of(member(9L, PHONE)));
+        when(links.check(7L, PHONE)).thenReturn(new AccountLinkResult(AccountLinkOutcome.REVIEW_REQUIRED, null, null,
+                AccountLinkResult.Review.NEEDS_SMS));
+        AjaxResult wechat = controller.getPhoneNumber("code");
+        assertEquals(PHONE, wechat.remove("phone"));
+        assertError("ACCOUNT_LINK_REVIEW_REQUIRED", wechat);
+        assertEquals("VERIFY_SMS", wechat.get("nextStep"));
+        assertNull(wechat.get("reviewOpen"));
+
+        AccountLinkResult open = new AccountLinkResult(AccountLinkOutcome.REVIEW_REQUIRED, null, null,
+                AccountLinkResult.Review.OPEN);
+        when(links.linkPhone(7L, PHONE)).thenReturn(open);
+        AjaxResult proved = controller.linkPhone(PHONE, "123456", request);
+        assertError("ACCOUNT_LINK_REVIEW_REQUIRED", proved);
+        assertEquals(true, proved.get("reviewOpen"));
+        assertNull(proved.get("phone"));
+
+        when(links.check(7L, PHONE)).thenReturn(open);
+        AjaxResult again = controller.getPhoneNumber("code");
+        assertEquals(true, again.get("reviewOpen"));
+        assertEquals(PHONE, again.get("phone"));
+        verifyNoInteractions(logins);
+    }
+
     @ParameterizedTest
     @EnumSource(value = AccountLinkOutcome.class,
             names = {"REVIEW_REQUIRED", "IDENTIFIER_CONFLICT", "ACCOUNT_UNAVAILABLE", "BUSY"})

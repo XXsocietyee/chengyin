@@ -3,7 +3,7 @@
 给 App 和小程序团队。返回统一用 `AjaxResult`（`code` / `msg` / 业务字段），表单编码 `application/x-www-form-urlencoded`。
 
 **开关**：`chengyin.account-link.enabled`，默认 `false`。关闭时两个新接口返回 `ACCOUNT_LINK_DISABLED`，`/api/login/code` 与 `/api/getwxbindphone` 和原来完全一致。
-**上线顺序**：先手动执行 `migration_20261222_account_link.sql`（审计表 + `ums_member.phone` 普通索引），再部署 jar（开关保持关闭），最后才打开开关。小程序拿到 unionid 的前提是它与 App 绑定在同一个微信开放平台账号下。
+**上线顺序**：先手动执行 `migration_20261222_account_link.sql`（审计表 + `ums_member.phone` 普通索引）、`migration_20261222_account_link_support.sql`（客服申请 + 逐行留痕）和 `migration_20261222_account_link_support_permission.sql`（后台权限），再部署 jar（开关保持关闭），最后才打开开关。打开前须已配置 `chengyin.pii.key`，并有两位客服分别拿到提交与复核权限。小程序拿到 unionid 的前提是它与 App 绑定在同一个微信开放平台账号下。
 
 判断失败原因只看 `errorCode`，不要解析 `msg`。
 
@@ -65,7 +65,7 @@ App：    POST /api/sms/send → POST /api/account/phone/link
 
 ## 3. `POST /api/getwxbindphone`（需登录，已有接口）
 
-开关打开后，只有「号码已属于另一账号」这一种情况的返回变化：原来只有 `msg`，现在带下表的 `errorCode`；可以合并时是 `ACCOUNT_LINK_CONFIRM_REQUIRED` 加 `nextStep: "VERIFY_SMS"` 和 `phone`（本人微信刚验证的号码，用来发短信）。其余情况不变。
+开关打开后，只有「号码已属于另一账号」这一种情况的返回变化：原来只有 `msg`，现在带下表的 `errorCode`；可以合并时是 `ACCOUNT_LINK_CONFIRM_REQUIRED` 加 `nextStep: "VERIFY_SMS"` 和 `phone`（本人微信刚验证的号码，用来发短信）。两个账号都有内容时见第 5 节。其余情况不变。
 
 小程序在发短信之前就说明「两个账号会合并」并取得同意，所以验证码通过后拿到 `linkTicket` 可以直接确认，不必再问第二次。
 
@@ -87,12 +87,69 @@ App：    POST /api/sms/send → POST /api/account/phone/link
 | `ACCOUNT_LINK_CODE_INVALID` | 验证码错误、过期或尝试次数过多 | 重新输入或重新获取 |
 | `ACCOUNT_LINK_CONFIRM_REQUIRED` | 号码属于另一账号，可合并 | 按 `nextStep`：`CONFIRM` 让用户确认；`VERIFY_SMS` 先走第 1 步 |
 | `ACCOUNT_LINK_TICKET_INVALID` | 票据过期、已用过、不属于当前账号，或号码归属已变 | 回到第 1 步 |
-| `ACCOUNT_LINK_REVIEW_REQUIRED` | 两个账号都有数据、有账号正在申请注销，或号码下有多个账号 | 引导联系客服；没有任何改动 |
+| `ACCOUNT_LINK_REVIEW_REQUIRED` | 两个账号都有数据、有账号正在申请注销，或号码下有多个账号 | 按第 5 节看 `nextStep` / `reviewOpen`；两者都没有时引导联系客服。没有任何改动 |
 | `ACCOUNT_LINK_IDENTIFIER_CONFLICT` | 两个账号有同类但不同的登录标识（手机号、小程序、App 微信、unionid、Apple） | 引导联系客服 |
 | `ACCOUNT_LINK_ACCOUNT_UNAVAILABLE` | 任一账号已冻结或已删除 | 引导联系客服 |
 | `ACCOUNT_LINK_BUSY` | 同一账号正在进行另一次变更 | 稍后从第 1 步重来；若登录已失效，先重新登录 |
 
+购票接口另有 `ACCOUNT_LINK_REVIEW_PHONE_REQUIRED`（见第 5 节）。
+
 被限频时没有 `errorCode`，返回现有的限频提示。
+
+## 5. 两个账号都有内容：客服处理，期间可以继续购买
+
+业主 2026-12-22 决定：由客服决定保留哪个账号，通常是已有手机号的那个；只在付款时才要手机号；客服处理期间本人可以继续付款；客服工具上线之前开关不打开。
+
+1. `getwxbindphone` 返回 `ACCOUNT_LINK_REVIEW_REQUIRED` + `nextStep: "VERIFY_SMS"` + `phone`：还没有短信证明，此时**没有**建申请。客户端征得同意后向 `phone` 发短信，再调 `/api/account/phone/link`。
+2. `/api/account/phone/link`（或 `confirm`）返回 `ACCOUNT_LINK_REVIEW_REQUIRED` + `reviewOpen: true`：服务端已登记一张客服申请，30 天有效。重复验证沿用同一张。
+3. `reviewOpen: true` 之后登录状态不变，客户端让用户**留在结算页继续付款**：报名请求的 `phone` 必须是刚才验证的号码，姓名仍须是已保存的参与人。之后再进结算页，`getwxbindphone` 会直接返回 `reviewOpen: true` + `phone`，不用再发短信。
+4. 其它号码会被拒：`errorCode: "ACCOUNT_LINK_REVIEW_PHONE_REQUIRED"`。申请过期、被驳回或开关关闭后恢复原规则「请先绑定手机号，再购买」，重新做第 1、2 步即可。继续支付看的是报名单上已保存的号码。
+5. 合并完成后两个账号的登录都会失效。用原来任何一种方式重新登录都会进到保留的账号。
+
+建议文案：标题「客服会帮你合并账号」，正文「两个账号里都有内容，客服会联系你确认保留哪一个。现在可以继续购买，票不会丢。」，按钮「继续购买」「联系客服」。没有 `reviewOpen` 时（注销中、多个账号、标识冲突、账号不可用）不能显示「继续购买」。
+
+付款路上其它用到会员手机号的地方：
+
+| 位置 | 结论 |
+|---|---|
+| 单人/多票报名、自玩票、团体与学校结算 | 都走 `validatePurchaseProfile`，已处理 |
+| 继续支付、扫码支付、幂等重放 | 同上，用报名单上已保存的号码 |
+| 参与人记录 `ums_member_address` | 用用户填写的号码，不读会员手机号，不用改 |
+| 商品订单、通行证、虚拟支付 | 不要求会员手机号，不用改 |
+| 退款与到账通知 | 走站内/微信订阅消息，不读会员手机号 |
+| 发票 | 申请时填写抬头，不读会员手机号 |
+| 按手机号领取转赠席位 `claim-phone` | 需要账号已绑定的手机号；等待期间领不到，合并后可领。不影响付款 |
+
+## 6. 客服工具（后台）
+
+接口在 `/business/accountLink`，全部受开关控制，任何接口都不接收会员号：**本人短信验证后产生的申请是唯一入口。**
+
+| 接口 | 权限 | 作用 |
+|---|---|---|
+| `GET /list?status=` | `business:accountLink:list` | 申请列表 |
+| `GET /{id}/preview?keepSide=` | `business:accountLink:list` | 只读预览；`keepSide` = `PHONE_HOLDER`（默认建议）/ `REQUESTER` |
+| `POST /{id}/prepare` `{keepSide, fingerprint}` | `business:accountLink:prepare` | 提交复核；有拦截项或预览已过时则拒绝 |
+| `POST /{id}/approve` `{fingerprint}` | `business:accountLink:approve` | 另一人复核并执行 |
+| `POST /{id}/reject` `{reason}` | `business:accountLink:reject` | 不转移任何内容，关闭申请 |
+
+预览返回：两个账号（会员号、掩码手机号、有哪些登录方式、积分）、`contents`（每类内容转多少行、留多少行、理由）、`blocks`（哪一方、什么原因）、合并后积分、`fingerprint`。
+
+**分类清单**：`chengyinhub-system/src/main/resources/accountlink/member-columns.tsv` 逐列写明转移 / 合并 / 留下 / 拦截与理由。清单之外的列一律拦截；`AccountMergeRulesTest` 对账建表语句，新增会员列没有分类就不通过。
+
+**执行**：结束两个账号的登录 → 按会员号升序锁行 → 重新核对全部条件与指纹 → 在一个事务里逐行转移、转移登录标识、停用另一个账号。任何一步失败全部回滚。
+
+**合并规则**：
+- 同一枚徽章、同一格地图、同一个赞等，保留账号那条为准，另一条留在停用账号。
+- 同一主题两边都玩过：保留账号的整局为准，另一局整份留下，不拼接，所以成绩与活动名次不变。
+- 积分流水逐条转移，只能领一次的奖励只算一次，两个账号的余额与流水都必须仍然相等；合并前就对不上的会拦截。总积分榜、经验榜是实时个人总值，合并后按新总值排。
+- 经验相加；打卡数与里程相加，连续天数取最近打卡的一方。
+- 单聊与群聊记录、同意记录、通知、浏览与审计留在停用账号。
+
+**退款**：微信退款按订单号找回已验签的原支付事实，用原 `transaction_id` 退，不读会员。虚拟支付退款要用付款时的小程序 openid：报名单与 openid 会转到同一个账号，两边 openid 不同则拦截。
+
+**留痕**：`account_link_review` 记申请、提交人、复核人与时间；`account_link_audit` 记保留与停用的会员号；`account_link_change` 记每一行的表、列、主键和原归属（改数值的记原值）。都不含手机号或第三方标识。
+
+**合错了怎么办**：没有做一键撤销，因为合并后保留账号可能已经用掉积分、退票或再下单，自动改回会弄错账。客服先冻结保留账号，把申请编号交给开发；开发按 `account_link_change` 倒序逐行把 `row_key` 那一行的 `column_name` 改回 `old_member_id`（要求当前仍属于保留账号，否则人工判断），数值列按差额而不是直接覆盖，登录标识按 `account_link_audit.moved_identifiers` 从保留账号移回，最后恢复停用账号。
 
 ## 合并规则
 

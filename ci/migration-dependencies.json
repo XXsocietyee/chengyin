@@ -1015,6 +1015,8 @@
     "20261217_xmas_sh_ch1_nocoord": ["20261216_xmas_shanghai_route"],
     "20261217_member_hero_bg": [],
     "20261222_account_link": ["app_open_id", "login_identity", "account_deregister_20260711", "wechat_identity_unique_20261013"],
+    "20261222_account_link_support": ["20261222_account_link"],
+    "20261222_account_link_support_permission": ["20261222_account_link_support", "20261012_missing_business_menu"],
     "20261218_xmas_station_photo_ai": [],
     "20261218_xmas_station_photo_text": [],
     "20261218_xmas_final_stop_feedback": [],

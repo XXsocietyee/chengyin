@@ -51,6 +51,8 @@ MYBATIS_ITS=(
   WechatMemberRegistrationMySqlIT
   # 2026-12-22 账号关联:「空账号」逐类数据判定、并发绑号/合并、事务回滚与审计脱敏,真表结构 + 真行锁才验得动。
   AccountLinkMySqlIT
+  # 2026-12-22 客服合并两个都有内容的账号:清单里每列真的转移/拦截、积分账实相符、双人复核、并发与回滚,按仓库建表语句建全部相关表。
+  AccountMergeMySqlIT
   # 合成账号/内容：真实HTTP角色幂等与撤权、公开节点计数一致性及分页SQL预算。
   ClubRoleHttpMySqlIT
   PublicTopicStationCountMySqlIT

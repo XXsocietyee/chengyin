@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 public class AccountDataInspector {
     /** 不代表用户数据、且只要登录或浏览就会自动产生的表；增删都要评审。 */
     private static final Set<String> IGNORED_TABLES = Set.of(
-            "account_link_audit",
+            "account_link_audit", "account_link_review", "account_link_change",
             // 单独用 pending_member 判断待注销；已撤销/失败的历史申请不算数据
             "account_deregistration",
             // 单独判断：只有注册赠送流水才算空
@@ -148,10 +148,15 @@ public class AccountDataInspector {
     }
 
     private List<MemberColumn> columnsToCheck() {
+        return allColumns().stream().filter(column -> !IGNORED_TABLES.contains(column.getTableName())
+                && !IGNORED_COLUMNS.contains(column.key()) || OTHER_COLUMNS.contains(column)).toList();
+    }
+
+    /** 当前库里全部会员引用列（备份表除外），不管算不算「有数据」。 */
+    List<MemberColumn> allColumns() {
         List<MemberColumn> columns = new ArrayList<>();
         for (MemberColumn column : mapper.selectMemberColumns()) {
-            if (!IGNORED_TABLES.contains(column.getTableName()) && !IGNORED_COLUMNS.contains(column.key())
-                    && !BACKUP_TABLE.matcher(column.getTableName()).matches()) {
+            if (!BACKUP_TABLE.matcher(column.getTableName()).matches()) {
                 columns.add(column);
             }
         }

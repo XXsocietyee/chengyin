@@ -1,5 +1,6 @@
 package com.chengyinhub.business.service.impl;
 
+import com.chengyinhub.business.accountlink.AccountLinkReviewService;
 import com.chengyinhub.business.domain.CmsActivity;
 import com.chengyinhub.business.domain.CmsTopic;
 import com.chengyinhub.business.domain.MemberCapability;
@@ -33,6 +34,8 @@ public class RegistrationOrderCreateGateImpl implements IRegistrationOrderCreate
     /** 拍板 2026-10-22:商家可以加入俱乐部,但不能报名俱乐部活动。前端「商家不能报名」同源。 */
     public static final String MERCHANT_CLUB_SIGNUP_MESSAGE = "商家不能报名俱乐部活动";
 
+    private static final String PHONE_REQUIRED_MESSAGE = "请先绑定手机号，再购买";
+
     @Autowired
     private ICmsRegistrationService registrationService;
     @Autowired
@@ -51,11 +54,13 @@ public class RegistrationOrderCreateGateImpl implements IRegistrationOrderCreate
     private UmsMemberAddressMapper umsMemberAddressMapper;
     @Autowired(required = false)
     private SelfPlayXpayService selfPlayXpay;
+    @Autowired(required = false)
+    private AccountLinkReviewService accountLinkReviews;
 
     @Override
     public void validate(Long memberId, RegistrationRequest request) {
         validateBuyer(memberId, request);
-        validatePurchaseProfile(memberId, request.getRealName());
+        validatePurchaseProfile(memberId, request.getRealName(), request.getPhone());
         if (Integer.valueOf(1).equals(request.getOwnerType())) {
             CmsTopic topic = topicService.selectCmsTopicById(request.getOwnerId());
             if (topic != null && positive(topic.getSelfPlayPrice())) {
@@ -90,10 +95,13 @@ public class RegistrationOrderCreateGateImpl implements IRegistrationOrderCreate
     }
 
     @Override
-    public void validatePurchaseProfile(Long memberId, String realName) {
+    public void validatePurchaseProfile(Long memberId, String realName, String phone) {
         UmsMember member = memberId == null ? null : umsMemberMapper.selectUmsMemberById(memberId);
-        if (member == null || StringUtils.isBlank(member.getPhone())) {
-            throw new RegistrationCheckoutException(400, "请先绑定手机号，再购买");
+        if (member == null) {
+            throw new RegistrationCheckoutException(400, PHONE_REQUIRED_MESSAGE);
+        }
+        if (StringUtils.isBlank(member.getPhone())) {
+            requireProvedPhone(memberId, phone);
         }
         // 姓名沿用结算页的参与人记录；昵称和自动生成的会员姓名不能证明已补全。
         if (StringUtils.isNotBlank(realName)) {
@@ -109,6 +117,19 @@ public class RegistrationOrderCreateGateImpl implements IRegistrationOrderCreate
             }
         }
         throw new RegistrationCheckoutException(400, "请先补全参与人姓名，再购买");
+    }
+
+    /** 两个账号等待客服合并期间可以继续购买，但只能用本人在申请里验证过的号码。 */
+    private void requireProvedPhone(Long memberId, String phone) {
+        AccountLinkReviewService.PhoneProof proof = accountLinkReviews == null
+                ? AccountLinkReviewService.PhoneProof.NO_REVIEW : accountLinkReviews.proofOf(memberId, phone);
+        if (proof == AccountLinkReviewService.PhoneProof.DIFFERENT) {
+            throw new RegistrationCheckoutException(400, "请使用刚才短信验证过的手机号购买",
+                    "ACCOUNT_LINK_REVIEW_PHONE_REQUIRED");
+        }
+        if (proof != AccountLinkReviewService.PhoneProof.MATCH) {
+            throw new RegistrationCheckoutException(400, PHONE_REQUIRED_MESSAGE);
+        }
     }
 
     private RegistrationQuoteResult validateQuote(Long memberId, RegistrationRequest request) {

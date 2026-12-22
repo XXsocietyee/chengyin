@@ -144,7 +144,7 @@ public class RegistrationCheckoutServiceImpl implements IRegistrationCheckoutSer
             throw new RegistrationCheckoutException(403, "报名不存在或无权操作");
         }
         if (!Integer.valueOf(2).equals(observed.getPaymentStatus())) {
-            registrationOrderCreateGate.validatePurchaseProfile(memberId, observed.getRealName());
+            registrationOrderCreateGate.validatePurchaseProfile(memberId, observed.getRealName(), observed.getPhone());
         }
         List<CmsRegistration> zeroOrder = registrationService.completeZeroAmountPaymentForRetry(
                 registrationId, memberId);
@@ -203,7 +203,7 @@ public class RegistrationCheckoutServiceImpl implements IRegistrationCheckoutSer
             throw new RegistrationCheckoutException(403, "报名不存在或无权操作");
         }
         if (!Integer.valueOf(2).equals(observed.getPaymentStatus())) {
-            registrationOrderCreateGate.validatePurchaseProfile(memberId, observed.getRealName());
+            registrationOrderCreateGate.validatePurchaseProfile(memberId, observed.getRealName(), observed.getPhone());
         }
         List<CmsRegistration> zeroOrder = registrationService.completeZeroAmountPaymentForRetry(
                 registrationId, memberId);
@@ -377,7 +377,7 @@ public class RegistrationCheckoutServiceImpl implements IRegistrationCheckoutSer
             throw new RegistrationCheckoutException(500, "报名记录不存在");
         }
         if (order.isReplayed() && !Integer.valueOf(2).equals(primary.getPaymentStatus())) {
-            registrationOrderCreateGate.validatePurchaseProfile(memberId, primary.getRealName());
+            registrationOrderCreateGate.validatePurchaseProfile(memberId, primary.getRealName(), primary.getPhone());
         }
         List<CmsRegistration> registrations = order.getRegistrations();
         Map<String, Object> data = mapOrder(primary, registrations);

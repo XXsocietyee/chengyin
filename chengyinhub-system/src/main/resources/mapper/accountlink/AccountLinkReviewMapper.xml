@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.accountlink.mapper.AccountLinkReviewMapper">
+    <sql id="reviewColumns">
+        id, requester_member_id as requesterMemberId, other_member_id as otherMemberId, reason_type as reasonType,
+        case when status in ('OPEN', 'PREPARED') and expires_at &lt;= now() then 'EXPIRED' else status end as status,
+        expires_at as expiresAt, keep_side as keepSide, fingerprint, prepared_by as preparedBy,
+        prepared_at as preparedAt, decided_by as decidedBy, decided_at as decidedAt, close_reason as closeReason,
+        create_time as createTime
+    </sql>
+
+    <update id="expire">
+        update account_link_review set status = 'EXPIRED', update_time = now()
+        where requester_member_id = #{requesterId} and other_member_id = #{otherId}
+          and status in ('OPEN', 'PREPARED') and expires_at &lt;= now()
+    </update>
+
+    <insert id="open">
+        insert into account_link_review
+            (requester_member_id, other_member_id, reason_type, phone_hash, status, expires_at, create_time, update_time)
+        values (#{requesterId}, #{otherId}, #{reasonType}, #{phoneHash}, 'OPEN',
+                date_add(now(), interval #{validDays} day), now(), now())
+        on duplicate key update phone_hash = #{phoneHash}, update_time = now()
+    </insert>
+
+    <select id="selectOpenPhoneHashes" resultType="java.lang.String" useCache="false" flushCache="true">
+        select phone_hash from account_link_review
+        where requester_member_id = #{requesterId} and status in ('OPEN', 'PREPARED') and expires_at &gt; now()
+    </select>
+
+    <select id="selectPhoneHash" resultType="java.lang.String" useCache="false" flushCache="true">
+        select phone_hash from account_link_review where id = #{id}
+    </select>
+
+    <select id="selectById" resultType="com.chengyinhub.business.accountlink.AccountLinkReview"
+            useCache="false" flushCache="true">
+        select <include refid="reviewColumns"/> from account_link_review where id = #{id}
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.chengyinhub.business.accountlink.AccountLinkReview"
+            useCache="false" flushCache="true">
+        select <include refid="reviewColumns"/> from account_link_review where id = #{id} for update
+    </select>
+
+    <select id="selectList" resultType="com.chengyinhub.business.accountlink.AccountLinkReview">
+        select <include refid="reviewColumns"/> from account_link_review
+        <where>
+            <choose>
+                <when test="status == 'EXPIRED'">
+                    (status = 'EXPIRED' or (status in ('OPEN', 'PREPARED') and expires_at &lt;= now()))
+                </when>
+                <when test="status == 'OPEN' or status == 'PREPARED'">
+                    status = #{status} and expires_at &gt; now()
+                </when>
+                <when test="status != null and status != ''">status = #{status}</when>
+            </choose>
+        </where>
+        order by id desc
+    </select>
+
+    <update id="prepare">
+        update account_link_review
+        set status = 'PREPARED', keep_side = #{keepSide}, fingerprint = #{fingerprint},
+            prepared_by = #{operator}, prepared_at = now(), update_time = now()
+        where id = #{id} and status in ('OPEN', 'PREPARED') and expires_at &gt; now()
+    </update>
+
+    <update id="complete">
+        update account_link_review
+        set status = 'COMPLETED', decided_by = #{operator}, decided_at = now(), update_time = now()
+        where id = #{id} and status = 'PREPARED' and fingerprint = #{fingerprint} and expires_at &gt; now()
+          and prepared_by != #{operator}
+    </update>
+
+    <update id="reject">
+        update account_link_review
+        set status = 'REJECTED', decided_by = #{operator}, decided_at = now(), close_reason = #{reason},
+            update_time = now()
+        where id = #{id} and status in ('OPEN', 'PREPARED')
+    </update>
+</mapper>

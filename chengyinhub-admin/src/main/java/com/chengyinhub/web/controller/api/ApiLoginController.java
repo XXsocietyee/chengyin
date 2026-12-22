@@ -281,7 +281,14 @@ public class ApiLoginController extends BaseController {
             return result.linkTicket() == null ? ajax : ajax.put("linkTicket", result.linkTicket());
         }
         if (outcome.getErrorCode() != null) {
-            return accountLinkError(outcome);
+            AjaxResult ajax = accountLinkError(outcome);
+            if (result.review() == AccountLinkResult.Review.OPEN) {
+                // 已有客服申请：等待期间可用这个验证过的号码继续购买
+                ajax.put("reviewOpen", true);
+            } else if (result.review() == AccountLinkResult.Review.NEEDS_SMS) {
+                ajax.put("nextStep", "VERIFY_SMS");
+            }
+            return ajax;
         }
         AjaxResult ajax = AjaxResult.success(outcome.getMessage());
         ajax.put("result", outcome.name());
@@ -447,7 +454,8 @@ public class ApiLoginController extends BaseController {
                     AjaxResult ajax = accountLinkResponse(accountLinkService.check(member_id, phone),
                             getLoginAppUser().getLoginChannel());
                     // 微信只把号码给了服务端；小程序要向它发短信，才能走合并。这是本人微信验证过的号码。
-                    return "VERIFY_SMS".equals(ajax.get("nextStep")) ? ajax.put("phone", phone) : ajax;
+                    return "VERIFY_SMS".equals(ajax.get("nextStep")) || ajax.get("reviewOpen") != null
+                            ? ajax.put("phone", phone) : ajax;
                 }
                 return AjaxResult.error("该手机号已被绑定，请联系客服处理");
             }

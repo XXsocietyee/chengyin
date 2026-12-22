@@ -6,12 +6,15 @@ import com.alibaba.druid.wall.WallFilter;
 import com.chengyinhub.business.accountlink.AccountDataInspector;
 import com.chengyinhub.business.accountlink.AccountLinkOutcome;
 import com.chengyinhub.business.accountlink.AccountLinkResult;
+import com.chengyinhub.business.accountlink.AccountLinkReviewService;
 import com.chengyinhub.business.accountlink.AccountLinkService;
 import com.chengyinhub.business.accountlink.mapper.AccountLinkMapper;
+import com.chengyinhub.business.accountlink.mapper.AccountLinkReviewMapper;
 import com.chengyinhub.business.domain.CmsPointsSetting;
 import com.chengyinhub.business.domain.UmsMember;
 import com.chengyinhub.business.mapper.UmsMemberMapper;
 import com.chengyinhub.business.mapper.UmsMemberPointsDetailMapper;
+import com.chengyinhub.business.security.PiiCryptoService;
 import com.chengyinhub.business.service.IAppSessionRegistryService;
 import com.chengyinhub.business.service.ICmsPointsSettingService;
 import com.chengyinhub.business.service.impl.UmsMemberPointsDetailServiceImpl;
@@ -62,6 +65,9 @@ import static org.mockito.Mockito.*;
 /** 账号关联：真 MySQL、真表结构、真 mapper，并经过与生产相同开关的 Druid wall。 */
 class AccountLinkMySqlIT {
     private static final String PHONE = "13800000001";
+    /** 测试专用的全零密钥，不是任何环境的配置。 */
+    static final PiiCryptoService CRYPTO =
+            new PiiCryptoService(java.util.Base64.getEncoder().encodeToString(new byte[32]), "");
     private static final Path REPO = Files.isDirectory(Path.of("sql/xmas-seed-parts-20261210"))
             ? Path.of("") : Path.of("..");
     /** 基线快照里的真实建表语句。 */
@@ -102,7 +108,8 @@ class AccountLinkMySqlIT {
             }
             for (String migration : List.of("migration_app_open_id.sql", "migration_wechat_identity_unique_20261013.sql",
                     "migration_20261213_newcomer_promo_code.sql", "migration_20261222_account_link.sql",
-                    "migration_20261222_account_link.sql")) {
+                    "migration_20261222_account_link.sql", "migration_20261222_account_link_support.sql",
+                    "migration_20261222_account_link_support.sql")) {
                 ScriptUtils.executeSqlScript(connection,
                         new FileSystemResource(REPO.resolve("chengyinhub-admin/sql/" + migration)));
             }
@@ -130,7 +137,8 @@ class AccountLinkMySqlIT {
         factory.setTypeAliasesPackage("com.chengyinhub.business.domain");
         factory.setMapperLocations(new ClassPathResource("mapper/business/UmsMemberMapper.xml"),
                 new ClassPathResource("mapper/business/UmsMemberPointsDetailMapper.xml"),
-                new ClassPathResource("mapper/accountlink/AccountLinkMapper.xml"));
+                new ClassPathResource("mapper/accountlink/AccountLinkMapper.xml"),
+                new ClassPathResource("mapper/accountlink/AccountLinkReviewMapper.xml"));
         sessions = new SqlSessionTemplate(factory.getObject());
     }
 
@@ -173,7 +181,8 @@ class AccountLinkMySqlIT {
                 .thenAnswer(call -> redis.remove(call.<String>getArgument(0), call.<Object>getArgument(1)));
         AccountLinkMapper mapper = sessions.getMapper(AccountLinkMapper.class);
         service = new AccountLinkService(mapper, sessions.getMapper(UmsMemberMapper.class), memberService,
-                new AccountDataInspector(mapper), registry, cache, transactions);
+                new AccountDataInspector(mapper), registry, cache, transactions,
+                new AccountLinkReviewService(sessions.getMapper(AccountLinkReviewMapper.class), CRYPTO, true));
     }
 
     // ---- 绑定手机号 ----
@@ -302,8 +311,18 @@ class AccountLinkMySqlIT {
         row("cms_registration", Map.of("member_id", app));
         List<Map<String, Object>> before = members();
 
-        assertEquals(new AccountLinkResult(AccountLinkOutcome.REVIEW_REQUIRED, null, null), service.linkPhone(app, PHONE));
-        assertEquals(AccountLinkOutcome.REVIEW_REQUIRED, service.check(app, PHONE).outcome());
+        assertEquals(new AccountLinkResult(AccountLinkOutcome.REVIEW_REQUIRED, null, null, AccountLinkResult.Review.NEEDS_SMS),
+                service.check(app, PHONE), "没有短信证明时不建申请");
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM account_link_review", Integer.class));
+        AccountLinkResult open = new AccountLinkResult(AccountLinkOutcome.REVIEW_REQUIRED, null, null,
+                AccountLinkResult.Review.OPEN);
+        assertEquals(open, service.linkPhone(app, PHONE));
+        assertEquals(open, service.linkPhone(app, PHONE), "重复尝试沿用同一张申请");
+        assertEquals(open, service.check(app, PHONE));
+        Map<String, Object> review = jdbc.queryForMap("SELECT * FROM account_link_review");
+        assertEquals(List.of(app, mini), List.of(((Number) review.get("requester_member_id")).longValue(),
+                ((Number) review.get("other_member_id")).longValue()));
+        assertFalse(review.toString().contains(PHONE));
         assertEquals(before, members());
         assertTrue(registry.revoked.isEmpty());
         assertEquals(0, audits());
@@ -720,8 +739,12 @@ class AccountLinkMySqlIT {
         jdbc.execute(insertSql(table, values));
     }
 
-    /** 其余 NOT NULL 且无默认值的列按类型补占位值，让真实表结构接受这一行。 */
     private static String insertSql(String table, Map<String, ?> values) {
+        return insertSql(jdbc, table, values);
+    }
+
+    /** 其余 NOT NULL 且无默认值的列按类型补占位值，让真实表结构接受这一行。 */
+    static String insertSql(JdbcTemplate jdbc, String table, Map<String, ?> values) {
         Map<String, String> columns = new LinkedHashMap<>();
         for (Map<String, Object> column : jdbc.queryForList("SELECT column_name AS name, data_type AS type, "
                 + "column_type AS full_type FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? "
@@ -741,7 +764,7 @@ class AccountLinkMySqlIT {
                 + String.join(",", columns.values()) + ")";
     }
 
-    private static String createTable(String sql, String table) {
+    static String createTable(String sql, String table) {
         Matcher matcher = Pattern.compile("CREATE TABLE (?:IF NOT EXISTS )?`?" + table + "`?\\s*\\(.*?\\n\\)(?:'[^']*'|[^;'])*",
                 Pattern.DOTALL | Pattern.CASE_INSENSITIVE).matcher(sql);
         assertTrue(matcher.find(), "仓库里没有建表语句：" + table);
@@ -769,7 +792,7 @@ class AccountLinkMySqlIT {
         fail("合并没有等待会员行锁");
     }
 
-    private static <T> List<T> together(Callable<T> one, Callable<T> two) throws Exception {
+    static <T> List<T> together(Callable<T> one, Callable<T> two) throws Exception {
         ExecutorService workers = Executors.newFixedThreadPool(2);
         CountDownLatch start = new CountDownLatch(1);
         try {
@@ -783,9 +806,9 @@ class AccountLinkMySqlIT {
     }
 
     /** 只保留门闩语义：同一会员同时只能有一个变更，开启即撤销旧会话。 */
-    private static final class FakeSessions implements IAppSessionRegistryService {
-        private final List<Long> revoked = java.util.Collections.synchronizedList(new ArrayList<>());
-        private final Map<Long, String> latches = new ConcurrentHashMap<>();
+    static final class FakeSessions implements IAppSessionRegistryService {
+        final List<Long> revoked = java.util.Collections.synchronizedList(new ArrayList<>());
+        final Map<Long, String> latches = new ConcurrentHashMap<>();
 
         @Override public String beginMemberMutation(Long memberId) {
             String id = java.util.UUID.randomUUID().toString();
