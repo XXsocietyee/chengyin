@@ -480,7 +480,8 @@ public class PlayJourneyStoryServiceImpl implements IPlayJourneyStoryService {
     }
 
     /** 结局按配置顺序取第一个 when 全通过的;都不中取 fallback(保存期已保证恰好一条)。 */
-    private JourneyStory.EndingCase pickEnding(List<JourneyStory.EndingCase> endings,
+    /** 按本局状态挑结局(r17-L26 路线走查直接调这一个:每条分支走完都要落到恰好一个结局)。 */
+    static JourneyStory.EndingCase pickEnding(List<JourneyStory.EndingCase> endings,
                                               TopicRouteEngine.State state) {
         if (endings == null) {
             return null;
@@ -667,7 +668,7 @@ public class PlayJourneyStoryServiceImpl implements IPlayJourneyStoryService {
     }
 
     /** 条件求值:数组按 conditionsPass 全通过;单条 cond 包一层;null = 无条件成立。 */
-    private boolean conditionsPass(JsonNode conditions, TopicRouteEngine.State state) {
+    private static boolean conditionsPass(JsonNode conditions, TopicRouteEngine.State state) {
         if (conditions == null || conditions.isNull()) {
             return true;
         }

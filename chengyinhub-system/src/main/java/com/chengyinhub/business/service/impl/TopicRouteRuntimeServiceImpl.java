@@ -1557,6 +1557,14 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         return publicationCompiler().linearSnapshot(liveNodes);
     }
 
+    /** 线性局的下一站:游玩顺序(RoutePlayOrder)里第一个还没完成的站;都完成了是 null(本局完成)。r17-L26 路线走查直接调这一个。 */
+    static Long nextLinearNodeId(List<CmsTopicNode> liveNodes, Set<Long> completedNodeIds) {
+        for (CmsTopicNode liveNode : liveNodes) {
+            if (!completedNodeIds.contains(liveNode.getId())) return liveNode.getId();
+        }
+        return null;
+    }
+
     /**
      * 线性主题的节点推进:与分支共用 state_json 与 routeActionId 幂等、version CAS,
      * 但不走 engine.advance(线性快照没有边),只做 requires 判断与 effects 写入。
@@ -1634,10 +1642,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         state.getNodeStates().put(outcome.getNodeId(), TopicRouteState.COMPLETED);
         Long current = state.getCurrentNodeId();
         if (!branchOpening) {
-            current = null;
-            for (CmsTopicNode liveNode : liveNodes) {
-                if (!state.getCompletedNodeIds().contains(liveNode.getId())) { current = liveNode.getId(); break; }
-            }
+            current = nextLinearNodeId(liveNodes, state.getCompletedNodeIds());
             state.setCurrentNodeId(current); state.setRecommendedNodeId(current);
             applyStageRest(session, scope.memberId, state, rules, findNode(liveNodes, current), true);
             state.setStatus(current == null ? TopicRouteState.COMPLETED : "ACTIVE");
