@@ -5,7 +5,7 @@
   <include src="theme-player-ops.wxml" /><wxs src="./utils/wxs/chapter-dissolve.wxs" module="cdis" /><cy-chapter-dissolve id="chDissolve" /><view hidden change:cd="{{cdis.lift}}" cd="{{chDissolve}}"></view><!-- 章末溶解(utils/chapter-dissolve.js):幕与粒子在组件里,行的上提失焦在 wxs -->
   <include src="play-overlays.wxml" />
   <include src="play-topbar.wxml" />
-  <include src="play-help.wxml" />
+  <!-- 提示弹窗 play-help.wxml 挪到整屏玩法 #playKit 那一行后面(真机 z49 Q107c) -->
   <include src="play-stage.wxml" />
   <include src="cast-play.wxml" />
   <cy-loading-mask id="cy-loading" />
@@ -1798,7 +1798,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <view class="rolemask" catchtouchmove="noop" wx:if="{{roleCard.show}}" bindtap="closeRoleCard" aria-role="button" aria-label="关闭身份卡" hover-class="none"></view>
 <!-- v5.1/v5.2 新玩法分发器:kit 由 cy-advanced-game 抛上来的权威会话视图派生
      (见 utils/playkit-view.js)。这些壳是独立 sheet,套不进面板自己那层 sheet,所以渲染在这里。 -->
-<cy-playkit id="playKit" class="pk-lookhost {{lookClass}}" kit="{{playKit.kit}}" show="{{playKit.show && !playKit.pop}}" shell-head="{{playKit.head || null}}" hint-on="{{helpHere.on(helpPanel, advancedPlay, playKit)}}" bind:kitaction="onPlayKitAction" bind:verdicttap="onKitVerdictTap" /><!-- l-play:分支剧情在居中弹窗里(play-stage.wxml),不盖整屏 -->
+<cy-playkit id="playKit" class="pk-lookhost {{lookClass}}" kit="{{playKit.kit}}" show="{{playKit.show && !playKit.pop}}" shell-head="{{playKit.head || null}}" hint-on="{{helpHere.on(helpPanel, advancedPlay, playKit)}}" bind:kitaction="onPlayKitAction" bind:verdicttap="onKitVerdictTap" /><!-- l-play:分支剧情在居中弹窗里(play-stage.wxml),不盖整屏 --><include src="play-help.wxml" /><!-- 真机 z49 Q107c:提示弹窗挂在整屏玩法(#playKit,台面 z 800)之后、页面根上 —— 原来在 .play 里(z 130),整屏玩法开着时「要个提示」开在玩法底下 -->
 <!-- 2026-12-07 陪伴角色浮卡(原型 pet3d.js / character.js):顶栏角色钮打开;静帧 + 戳一下的弹簧跳 + 震动 + 一句话,无声音 -->
 <cy-play-companion class="pk-lookhost {{lookClass}}" show="{{companionOpen}}" info="{{companionInfo}}" bind:close="closeCompanion" />
 <cy-play-verdict class="pk-lookhost {{lookClass}}" show="{{r5Verdict.show}}" kind="{{r5Verdict.kind}}" text="{{r5Verdict.text}}" images="{{r5Verdict.images}}" remember="{{r5Verdict.remember}}" cta-label="{{r5Verdict.cta}}" closable="{{true}}" bind:close="closeR5Verdict" /><cy-back-guard show="{{r5Verdict.show}}" priority="{{1}}" bind:back="closeR5Verdict" /><!-- z25:判定屏(z24 震惊体 st1「继续故事」)按返回 = 点一下继续;它没自带守卫,返回落到下面的守卫,收起 / 确认框都被判定屏盖住 = 看着没反应 -->
