@@ -73,6 +73,8 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
     private com.chengyinhub.business.service.IRoamHangoutService roamHangoutService;
     @Autowired
     private IImService imService;
+    @Autowired
+    private AccountFootprintEraser footprintEraser;
 
     @Override
     public DeregistrationStatusVO precheck(Long memberId) {
@@ -301,11 +303,13 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         UmsMember member = memberMapper.selectUmsMemberById(memberId);
         if (member == null) {
             deregistrationMapper.deleteMemberAddresses(memberId);
+            footprintEraser.erase(memberId);
             return completeDeregistration(deregistration.getId(), now); // 账号已不存在,直接结案
         }
         // 已注销过(幂等):直接结案
         if (Integer.valueOf(2).equals(member.getDelFlag())) {
             deregistrationMapper.deleteMemberAddresses(memberId);
+            footprintEraser.erase(memberId);
             return completeDeregistration(deregistration.getId(), now);
         }
         // ★执行期重校验:冷静期内可能有资金/订单变化
@@ -355,6 +359,7 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
             deregistrationMapper.deleteMemberIdentity(memberId);
             deregistrationMapper.deleteMemberAddresses(memberId);
             roamHangoutService.closeAllByMember(memberId);   // 附近的局:局主没了,局转关、群转关
+            footprintEraser.erase(memberId);   // 到访/坐标/时刻/设备足迹;放在关局之后,关局仍要读原行
             appSessionRegistryService.revokeAll(memberId);
             appSessionRegistryService.finishMemberMutationAfterTransaction(memberId, mutationId);
             return completeDeregistration(deregistration.getId(), now);

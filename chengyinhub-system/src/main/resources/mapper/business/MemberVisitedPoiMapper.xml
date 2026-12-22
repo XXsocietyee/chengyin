@@ -33,4 +33,7 @@
         values (#{memberId}, #{poiKey}, #{poiKey}, #{poiName}, #{lat}, #{lng}, #{firstVisitTime})
     </insert>
 
+    <delete id="eraseByMember">
+        delete from member_visited_poi where member_id = #{memberId}
+    </delete>
 </mapper>

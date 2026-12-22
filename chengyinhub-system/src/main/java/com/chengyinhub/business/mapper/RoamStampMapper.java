@@ -60,4 +60,10 @@ public interface RoamStampMapper {
                                                      @Param("limit") int limit);
 
     int countReceivedByMember(@Param("memberId") Long memberId);
+
+    /** 注销:删除本人的换票记录;别人换到本人票的记录不动。 */
+    int eraseExchangesByMember(@Param("memberId") Long memberId);
+
+    /** 注销:删除本人的票(照片、附言、坐标);别人册子里按已删票处理。 */
+    int eraseStampsByMember(@Param("memberId") Long memberId);
 }
