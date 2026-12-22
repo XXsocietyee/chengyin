@@ -148,7 +148,6 @@ public class PlayPlayerQueryApplication {
         return AjaxResult.success(data);
     }
 
-    /** 原途中进度三档:按 status==1 正式完成数 / 节点总数挑 explore_first / middle / last */
     /** 原途中进度三档的输入 {done, total}:status==1 正式完成数 / 节点总数(与 /nodes 同源) */
     private int[] exploreProgress(Long memberId, Long tId, Long progActId, boolean selfPlay)
     {
