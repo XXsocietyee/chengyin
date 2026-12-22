@@ -59,6 +59,7 @@ public class AccountFootprintEraser {
     @Autowired private PlayerObjectCardMapper objectCardMapper;
     @Autowired private PlayerTopicTagMapper topicTagMapper;
     @Autowired private MemberInterestProfileMapper interestProfileMapper;
+    @Autowired private RecommendationScoreDailyMapper recommendationScoreDailyMapper;
     @Autowired private ContentDraftMapper contentDraftMapper;
     @Autowired private PhotoCheckIntentService photoCheckIntentService;
     @Autowired private MemberCollectibleMapper collectibleMapper;
@@ -132,6 +133,8 @@ public class AccountFootprintEraser {
         s.add(step(objectCardMapper::eraseByMember, "player_object_card"));
         s.add(step(topicTagMapper::eraseByMember, "player_topic_tag"));
         s.add(step(interestProfileMapper::eraseByMember, "member_interest_profile"));
+        s.add(step(recommendationScoreDailyMapper::eraseByMember, "recommendation_score_daily"));
+        s.add(step(deregistrationMapper::deleteAnalyticsPreference, "member_analytics_preference")); // 使用数据开关(本人选择+时间)
         s.add(step(contentDraftMapper::eraseByOwner, "content_draft"));
         s.add(step(photoCheckIntentService::eraseByMember, "photo_check_intent"));
         s.add(step(collectibleMapper::eraseByMember, "member_collectible"));

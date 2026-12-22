@@ -250,6 +250,22 @@ EXECUTE footprint_step;
 DEALLOCATE PREPARE footprint_step;
 
 SET @step = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+    AND table_name IN ('recommendation_score_daily')) = 1,
+  REPLACE('SELECT ''recommendation_score_daily'' AS item, COUNT(*) AS leftover_rows FROM recommendation_score_daily WHERE member_id IN @D', '@D', @done_members),
+  'SELECT ''recommendation_score_daily (当前库无所需表)'' AS item, 0 AS leftover_rows');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+SET @step = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+    AND table_name IN ('member_analytics_preference')) = 1,
+  REPLACE('SELECT ''member_analytics_preference'' AS item, COUNT(*) AS leftover_rows FROM member_analytics_preference WHERE member_id IN @D', '@D', @done_members),
+  'SELECT ''member_analytics_preference (当前库无所需表)'' AS item, 0 AS leftover_rows');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+SET @step = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
     AND table_name IN ('content_draft')) = 1,
   REPLACE('SELECT ''content_draft'' AS item, COUNT(*) AS leftover_rows FROM content_draft WHERE owner_member_id IN @D', '@D', @done_members),
   'SELECT ''content_draft (当前库无所需表)'' AS item, 0 AS leftover_rows');
@@ -1012,6 +1028,22 @@ DEALLOCATE PREPARE footprint_step;
 SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
     AND table_name IN ('member_interest_profile')) = 1,
   REPLACE('DELETE FROM member_interest_profile WHERE member_id IN @D', '@D', @done_members),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+    AND table_name IN ('recommendation_score_daily')) = 1,
+  REPLACE('DELETE FROM recommendation_score_daily WHERE member_id IN @D', '@D', @done_members),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+    AND table_name IN ('member_analytics_preference')) = 1,
+  REPLACE('DELETE FROM member_analytics_preference WHERE member_id IN @D', '@D', @done_members),
   'DO 0');
 PREPARE footprint_step FROM @step;
 EXECUTE footprint_step;

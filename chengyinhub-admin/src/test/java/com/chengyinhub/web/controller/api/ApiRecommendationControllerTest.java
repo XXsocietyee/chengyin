@@ -37,6 +37,11 @@ class ApiRecommendationControllerTest {
         service = new RecommendationServiceImpl();
         ReflectionTestUtils.setField(service, "recommendationScoreDailyMapper", scoreMapper);
         ReflectionTestUtils.setField(service, "memberInterestProfileMapper", profileMapper);
+        com.chengyinhub.business.service.IAnalyticsPreferenceService keep =
+                mock(com.chengyinhub.business.service.IAnalyticsPreferenceService.class);
+        when(keep.gate(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(com.chengyinhub.business.service.IAnalyticsPreferenceService.Gate.KEEP_ALL);
+        ReflectionTestUtils.setField(service, "analyticsPreferenceService", keep);
     }
 
     @Test
@@ -48,7 +53,7 @@ class ApiRecommendationControllerTest {
                 item(4L, 1, 1, 2, "已删除")
         ));
 
-        List<RecommendationItemVO> result = service.listForMember(1001L, "topic", 20);
+        List<RecommendationItemVO> result = service.listForMember(1001L, "topic", 20, com.chengyinhub.common.core.domain.model.LoginAppUser.CHANNEL_MINI_PROGRAM);
 
         assertEquals(1, result.size());
         assertEquals(Long.valueOf(1L), result.get(0).getCandidateId());
@@ -61,7 +66,7 @@ class ApiRecommendationControllerTest {
         IRecommendationService mockService = mock(IRecommendationService.class);
         ApiRecommendationController controller = new TestableApiRecommendationController(1001L);
         ReflectionTestUtils.setField(controller, "recommendationService", mockService);
-        when(mockService.listForMember(1001L, "topic", 10)).thenReturn(Arrays.asList(item(1L, 1, 1, 0, "可推荐")));
+        when(mockService.listForMember(eq(1001L), eq("topic"), eq(10), org.mockito.ArgumentMatchers.any())).thenReturn(Arrays.asList(item(1L, 1, 1, 0, "可推荐")));
 
         AjaxResult result = controller.list("topic", 10);
 
@@ -76,7 +81,7 @@ class ApiRecommendationControllerTest {
         when(scoreMapper.selectCandidateItems(eq(1001L), eq("topic"), eq(20))).thenReturn(Arrays.asList());
         when(scoreMapper.selectColdStartItems(eq("topic"), eq(20))).thenReturn(Arrays.asList(item(9L, 1, 1, 0, "冷启动主题")));
 
-        List<RecommendationItemVO> result = service.listForMember(1001L, "topic", 20);
+        List<RecommendationItemVO> result = service.listForMember(1001L, "topic", 20, com.chengyinhub.common.core.domain.model.LoginAppUser.CHANNEL_MINI_PROGRAM);
 
         assertEquals(1, result.size());
         assertEquals(Long.valueOf(9L), result.get(0).getCandidateId());

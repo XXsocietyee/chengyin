@@ -34,6 +34,8 @@ public class ApiRecommendationController extends BaseController {
         }
         String candidateType = StringUtils.isBlank(candidate_type) ? "topic" : candidate_type;
         int size = limit == null ? 20 : Convert.toInt(limit, 20);
-        return success(recommendationService.listForMember(memberId, candidateType, size));
+        // 使用数据不允许采集时只给通用列表；渠道口径与事件上报、/api/privacy/analytics/state 相同。
+        return success(recommendationService.listForMember(memberId, candidateType, size,
+                ApiPrivacyAnalyticsController.sessionChannel(this)));
     }
 }

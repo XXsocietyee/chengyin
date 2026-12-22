@@ -97,6 +97,7 @@ class ActivityInfoGuestProjectionTest {
                 "orderNo", "paymentStatus", "salesAmout"}) {
             assertFalse(json.contains(forbidden), forbidden + " 不得出现在游客响应里: " + json);
         }
+        verify(browse, never()).recordMemberView(any(), any());
         verify(browse, never()).insertTmsBrowseRecord(any());
     }
 
@@ -122,7 +123,7 @@ class ActivityInfoGuestProjectionTest {
         assertEquals("报名者昵称", vo.getRegistrationList().get(0).getNickname());
         assertNotNull(vo.getCommentList());
         assertNotNull(vo.getOmsTicketList().get(0).getCmsRegistrationList());
-        verify(browse, times(1)).insertTmsBrowseRecord(any());
+        verify(browse, times(1)).recordMemberView(any(), any());
     }
 
     private CmsActivity published() {

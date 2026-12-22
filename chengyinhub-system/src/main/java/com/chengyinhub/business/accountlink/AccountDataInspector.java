@@ -34,6 +34,8 @@ public class AccountDataInspector {
             // 协议同意、埋点、浏览与推荐画像
             "consent_record", "biz_event_log", "tms_browse_record",
             "recommendation_score_daily", "member_interest_profile", "ai_merchant_match_snapshot",
+            // 使用数据开关：本人的选择，不是数据；合并时由 AccountLinkService 经 IAnalyticsPreferenceService.moveChoice 带到保留账号
+            "member_analytics_preference",
             // 系统消息投递与通知偏好；本人发出的私信由 im_message.sender_id 判断
             "im_conversation_member", "official_broadcast_log",
             "community_notification_preference", "member_spoiler_preference",
