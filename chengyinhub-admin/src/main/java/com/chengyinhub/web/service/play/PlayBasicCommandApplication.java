@@ -438,6 +438,10 @@ public class PlayBasicCommandApplication {
                 Map<String, Object> exhausted = answerCostView(memberId, ctx.topicId, node.getId(), actId, wrongStats, maxTries, costNow);
                 exhausted.put("triesExhausted", true);
                 exhausted.put("canReveal", true);
+                // 自检(老客户端):线上小程序只在本地数满 2 次答错后才亮「揭示答案」,不认这个码;
+                // 二选一题(机会 1 次)或重进页面(本地计数归 0)会卡死。带 answerWrong 让老版本照「答错」累计、
+                // 亮出揭示入口;新客户端先认 errorCode,不计答错。不落任何答错事实。
+                exhausted.put("answerWrong", true);
                 return PlayCommandErrorContract.rejected("机会用完了，看答案继续（这一站记 0 分）", PlayCommandErrorContract.ANSWER_TRIES_EXHAUSTED)
                         .put(AjaxResult.DATA_TAG, exhausted);
             }

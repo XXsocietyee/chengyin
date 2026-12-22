@@ -13,4 +13,12 @@ function cooldownSecondsFor(opts) {
   return o.enabled === true ? 3 : 0;
 }
 
-module.exports = { cooldownSecondsFor };
+/** r17 #9:作答回包是服务端冷却 / 机会用完(不是答错、不计数)时给题卡补丁,否则 null。 */
+function answerGate(r, cur) {
+  const cd = r.errorCode === 'ANSWER_COOLDOWN', out = r.errorCode === 'ANSWER_TRIES_EXHAUSTED';
+  if (!cd && !out) return null;
+  return { wait: cd ? r.retryAfterSec : 0, patch: { gWrong: false, gNetErr: out ? r.msg : '', gNetRetryable: false,
+    triesExhausted: out, canReveal: out || cur.canReveal, costLine: (r.data || {}).line || cur.costLine } };
+}
+
+module.exports = { cooldownSecondsFor, answerGate };

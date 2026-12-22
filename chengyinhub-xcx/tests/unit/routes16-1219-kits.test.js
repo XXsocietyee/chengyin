@@ -121,7 +121,8 @@ test('K6:免费提示一点就开;只有作者配了充能挑战才充能,并显
   const wxml = read('pages/play/play-help.wxml');
   assert.doesNotMatch(wxml, /data-charge="\{\{item\.state === 'free'/);
   assert.match(wxml, /\{\{helpPanel\.charge\.taps\}\} \/ \{\{helpPanel\.charge\.target\}\}/);
-  assert.match(read('pages/play/utils/play-help-panel.js'), /if \(row\.hintChallenge\) \{/);
+  // r17 L09 自检:免费 + 作者配了充能才充能,其余免费一点就开(确认后同样走这一支)
+  assert.match(read('pages/play/utils/play-help-panel.js'), /row\.state === 'free' && row\.hintChallenge \? this\._startHintCharge\(row, c\) : this\._helpUse\(row, false\)/);
 });
 
 test('K7 / K4 / N7 / K12:便签按百分比不出板;连线条目可断行;证据表「选」列贴右;拿回小标签 ≥44px;判对记号跟外观', () => {

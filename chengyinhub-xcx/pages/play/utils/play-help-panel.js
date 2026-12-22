@@ -80,6 +80,12 @@ function project(view) {
   return { enabled: rows.length > 0 || !!skip, rows, skip, freeLeft, hintChallenge: rootChallenge, ready: a.ready, readyAfter: a, direction: (view.direction || {}).available };
 }
 
+/** 首次解锁的确认文案:收费写价格,答案再写「这一站记 0 分」(价格永远在扣之前出现)。 */
+function confirmText(row) {
+  const price = row.state === 'cost' ? '查看将消耗 ' + row.cost + ' ' + (row.unit || '积分') : '';
+  return row.answer ? (price ? price + '，' : '') + '这一站记 0 分' : price;
+}
+
 /** helpReceipt → 明细行。只搬服务端数;缺明细只给净分与「明细待补」,不补 0 行。 */
 function receiptView(raw) {
   if (!raw || typeof raw !== 'object') return null;
@@ -290,18 +296,11 @@ function methods(send) {
       if (row.state === 'review') return this._helpUse(row, false);
       if (row.state !== 'free' && row.state !== 'cost') return;
       const c = this._helpCapture();
-      // r17 #9:看答案一律先确认「这一站记 0 分」(免费也问),确认后带 confirmZeroScore 交服务端。
-      if (row.answer) return modal.show({ title: row.label, content: '这一站记 0 分', confirmText: '查看',
-        success: res => { if (res.confirm && this._helpCurrent(c)) this._helpUse(row, false); } });
-      if (row.state === 'free') {
-        if (row.hintChallenge) {   // 真机 1219(K6):只有作者配了充能挑战才充能;免费提示一点就开
-          this._startHintCharge(row, c);
-          return;
-        }
-        return this._helpUse(row, false);
-      }
-      modal.show({ title: row.label, content: '查看将消耗 ' + row.cost + ' ' + (row.unit || '积分'),
-        confirmText: '查看', success: res => { if (res.confirm && this._helpCurrent(c)) this._helpUse(row, false); } });
+      // 真机 1219(K6):只有作者配了充能挑战才充能;免费提示一点就开
+      const go = () => (row.state === 'free' && row.hintChallenge ? this._startHintCharge(row, c) : this._helpUse(row, false));
+      if (row.state === 'free' && !row.answer) return go();
+      // r17 #9:收费的先写明价格;看答案(免费也问)再写明「这一站记 0 分」,确认后才扣、带 confirmZeroScore。
+      modal.show({ title: row.label, content: confirmText(row), confirmText: '查看', success: res => { if (res.confirm && this._helpCurrent(c)) go(); } });
     },
     _helpUse(row, recovering) {
       const c = this._helpCapture();
@@ -422,4 +421,4 @@ function methods(send) {
   return panel;
 }
 
-module.exports = { data, methods, helpNodeId, project, receiptView, chargeLine, TYPE_LABEL };
+module.exports = { data, methods, helpNodeId, project, receiptView, chargeLine, confirmText, TYPE_LABEL };

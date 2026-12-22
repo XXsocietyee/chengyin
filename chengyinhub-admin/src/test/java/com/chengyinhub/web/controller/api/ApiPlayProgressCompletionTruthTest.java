@@ -980,7 +980,12 @@ class ApiPlayProgressCompletionTruthTest
         assertEquals(2, data.get("maxTries"));
         assertEquals(0, data.get("triesLeft"));
         assertEquals(Boolean.TRUE, data.get("canReveal"));
+        assertEquals(Boolean.TRUE, data.get("answerWrong"), "老小程序按答错累计才会亮「揭示答案」,不能卡死");
         verify(progressService, never()).insertPlayerNodeProgress(any());
+        com.chengyinhub.business.mapper.PlayAttemptLogMapper attemptMapper =
+                (com.chengyinhub.business.mapper.PlayAttemptLogMapper)
+                        com.chengyinhub.web.controller.api.PlayNodeAccessTestFixtures.getField(controller, "playAttemptLogMapper");
+        verify(attemptMapper, never()).insertPlayAttemptLog(any());   // 兼容标记不落答错事实
     }
 
     @SuppressWarnings("unchecked")

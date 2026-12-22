@@ -1140,5 +1140,29 @@
     "selector": ".hl__tag",
     "decl": "opacity: .7",
     "reason": "r17 L09 #10 新功能样式,两种渲染都要:提示梯 v2 每层的「级别 · 分类」标签(去哪看 · 地点)弱化显示;只作用于新 .hl__tag 节点,旧节点不变"
+  },
+  {
+    "file": "pages/roam/index.wxss",
+    "selector": "@keyframes r-floatUp > 0%",
+    "decl": "opacity: 0",
+    "reason": "r17 L09 自检:删死代码。@keyframes r-floatUp 全仓库无任何 animation 引用(业主 2026-12-02 已移除漫游入场动画,本组是遗留);两种渲染都不引用,删掉计算值不变。腾出 keyframes 棘轮一格给 L09 提示入口脉动,上限 102 不变"
+  },
+  {
+    "file": "pages/roam/index.wxss",
+    "selector": "@keyframes r-floatUp > 0%",
+    "decl": "transform: translateY(36rpx)",
+    "reason": "r17 L09 自检:删死代码。@keyframes r-floatUp 全仓库无任何 animation 引用(业主 2026-12-02 已移除漫游入场动画,本组是遗留);两种渲染都不引用,删掉计算值不变。腾出 keyframes 棘轮一格给 L09 提示入口脉动,上限 102 不变"
+  },
+  {
+    "file": "pages/roam/index.wxss",
+    "selector": "@keyframes r-floatUp > 100%",
+    "decl": "opacity: 1",
+    "reason": "r17 L09 自检:删死代码。@keyframes r-floatUp 全仓库无任何 animation 引用(业主 2026-12-02 已移除漫游入场动画,本组是遗留);两种渲染都不引用,删掉计算值不变。腾出 keyframes 棘轮一格给 L09 提示入口脉动,上限 102 不变"
+  },
+  {
+    "file": "pages/roam/index.wxss",
+    "selector": "@keyframes r-floatUp > 100%",
+    "decl": "transform: translateY(0)",
+    "reason": "r17 L09 自检:删死代码。@keyframes r-floatUp 全仓库无任何 animation 引用(业主 2026-12-02 已移除漫游入场动画,本组是遗留);两种渲染都不引用,删掉计算值不变。腾出 keyframes 棘轮一格给 L09 提示入口脉动,上限 102 不变"
   }
 ]
