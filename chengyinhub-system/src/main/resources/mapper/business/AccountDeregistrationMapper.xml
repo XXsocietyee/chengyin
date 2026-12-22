@@ -70,6 +70,113 @@
           and (status = 4 or review_status = 1 or status = 0)
     </select>
 
+    <!-- 以下为店铺未了结事项。除 oms_order.mms_merchant_id 是店铺行主键外,各表的商家列存的都是店主会员 ID。 -->
+    <select id="countActiveShopOffers" resultType="int">
+        select count(1) from merchant_chapter_offer
+        where merchant_id = #{memberId} and status = 1
+          and (valid_end is null or valid_end &gt; now())
+    </select>
+
+    <select id="countActiveShopCooperations" resultType="int">
+        select count(1) from coop_order o
+        where o.to_type = 'merchant' and o.to_id = #{memberId}
+          and o.status = 0 and o.del_flag = 0
+          and not exists (select 1 from cms_topic t where t.id = o.topic_id and ifnull(t.is_settlement, 0) != 0)
+    </select>
+
+    <select id="countUnpaidShopCoopSettlements" resultType="int">
+        select count(1) from coop_settlement
+        where merchant_id = #{memberId} and status = 0 and del_flag = 0
+          and (amount is null or amount &gt; 0)
+    </select>
+
+    <select id="countPendingShopDeposits" resultType="int">
+        select count(1) from coop_invite i
+        where i.to_type = 'merchant' and i.to_id = #{memberId}
+          and (i.deposit_status in (1, 2, 5)
+               or (i.deposit_status = 4 and not (
+                   coalesce(i.deposit_refund_state, '') = 'SUCCESS'
+                   and i.deposit_refund_confirmed_at is not null
+                   and trim(coalesce(i.deposit_out_trade_no, '')) != ''
+                   and coalesce(i.deposit_refund_no, '') = concat('R', coalesce(i.deposit_out_trade_no, ''))
+               )))
+    </select>
+
+    <!-- 两个来源按报名单去重:
+         ① 已记账未结的分账行。券核销行(coupon)没有打款路径、已结算主题的行改由 coop_settlement 打款,
+           两者都会一直停在 0,不能算未结;带 club_id 的 merchant 行是俱乐部的钱。
+         ② 本人活动里还没结算或因客诉暂扣的报名。探索票与部分退款留存在结算前没有分账行,只看 ① 会漏。 -->
+    <select id="countUnpaidShopShares" resultType="int">
+        select count(1) from (
+            select d.source_type as source_type, d.source_id as source_id
+            from settlement_detail d
+            where d.receiver_id = #{memberId}
+              and (d.receiver_type = 'coop_merchant' or (d.receiver_type = 'merchant' and d.club_id is null))
+              and d.source_type != 'coupon'
+              and d.status = 0
+              and (d.settlement_amount is null or d.settlement_amount &gt; 0)
+              and not exists (
+                  select 1 from cms_registration tr
+                  join cms_topic t on t.id = tr.owner_id
+                  where d.source_type = 'registration' and tr.id = d.source_id
+                    and tr.owner_type = 1 and t.is_settlement = 1
+              )
+            union
+            select 'registration' as source_type, r.id as source_id
+            from cms_activity a
+            join cms_registration r on r.owner_type = 2 and r.owner_id = a.id
+            where a.member_id = #{memberId} and a.del_flag = 0
+              and (ifnull(a.is_settlement, 0) = 0
+                   or exists (select 1 from cms_activity_settlement_hold h
+                              where h.registration_id = r.id and h.status = 0))
+              and (r.payable_amount is null or r.payable_amount &gt; 0)
+              and ((r.payment_status = 2 and r.registration_status = 2)
+                   or (r.payment_status = 4 and r.registration_status = 3
+                       and (r.payable_amount is null or r.payable_amount &gt; (
+                           select coalesce(sum(ra.refund_amount), 0) from refund_application ra
+                           where ra.source_type = 'registration' and ra.source_id = r.id
+                             and ra.status = 1 and ra.del_flag = 0))))
+        ) unpaid
+    </select>
+
+    <!-- 净额 ≤ 0 的月份不打款也不会再流转,不算未结。 -->
+    <select id="countUnpaidShopPayableMonths" resultType="int">
+        select count(1) from (
+            select min(create_time) as first_time,
+                   sum(case entry_type when 'ACCRUAL' then amount else -amount end) as net
+            from merchant_payable
+            where merchant_member_id = #{memberId}
+            group by year(create_time), month(create_time)
+        ) m
+        left join merchant_payable_batch b
+               on b.merchant_member_id = #{memberId} and b.period_ym = date_format(m.first_time, '%Y-%m')
+        where coalesce(b.amount_total, m.net) &gt; 0
+          and (b.id is null or b.status != 'PAID')
+    </select>
+
+    <select id="countUsableShopCoupons" resultType="int">
+        select count(1) from sms_coupon_history h
+        join sms_coupon c on c.id = h.coupon_id
+        where c.member_id = #{memberId}
+          and ifnull(h.use_status, 0) = 0 and ifnull(h.del_flag, 0) = 0
+          and (h.end_time is null or h.end_time &gt;= now())
+    </select>
+
+    <!-- 三种商业化订单是店铺自己向平台买的,1 就是终态,不是顾客订单。 -->
+    <select id="countUnfinishedShopOrders" resultType="int">
+        select count(1) from oms_order o
+        join mms_merchant m on m.id = o.mms_merchant_id
+        where m.member_id = #{memberId} and m.del_flag = 0
+          and ifnull(o.del_flag, 0) = 0
+          and (o.biz_type is null or o.biz_type not in ('premium_template', 'promotion_slot', 'custom_event'))
+          and (o.status between 0 and 3 or o.aftersale_status in (2, 3))
+    </select>
+
+    <select id="countBookedShopReservations" resultType="int">
+        select count(1) from explore_bundle_reservation
+        where merchant_id = #{memberId} and status = 'BOOKED'
+    </select>
+
     <update id="anonymizeMember">
         update ums_member
         set phone = null, password = null, name = null, wechat = null, nickname = '已注销用户', avatar = null,

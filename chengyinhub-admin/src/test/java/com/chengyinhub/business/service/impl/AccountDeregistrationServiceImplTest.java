@@ -16,6 +16,7 @@ import com.chengyinhub.business.mapper.OmsOrderMapper;
 import com.chengyinhub.business.mapper.UmsMemberMapper;
 import com.chengyinhub.business.service.ICashWithdrawService;
 import com.chengyinhub.business.service.IAppSessionRegistryService;
+import com.chengyinhub.business.service.IMmsMerchantService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
@@ -128,7 +129,7 @@ class AccountDeregistrationServiceImplTest {
     }
 
     @Test
-    void precheckBlocksMerchantAndClubRoles() {
+    void precheckBlocksClubRoleButNotMerchantRoleWithoutShop() {
         AccountDeregistrationMapper deregistrationMapper = mock(AccountDeregistrationMapper.class);
         UmsMemberMapper memberMapper = mock(UmsMemberMapper.class);
         OmsOrderMapper orderMapper = mock(OmsOrderMapper.class);
@@ -152,8 +153,10 @@ class AccountDeregistrationServiceImplTest {
 
         DeregistrationStatusVO status = service.precheck(1001L);
 
-        assertEquals("BLOCKED", status.getStatus());
-        assertEquals("持有商家身份，请先处理商家业务", status.getBlockers().get(0));
+        assertEquals("ELIGIBLE", status.getStatus(), "角色是商家但名下没有店铺,不能拦");
+
+        merchant.setRole("club");
+        assertEquals(java.util.List.of("持有俱乐部身份，请先处理俱乐部业务"), service.precheck(1001L).getBlockers());
     }
 
     /**
@@ -433,7 +436,117 @@ class AccountDeregistrationServiceImplTest {
         AccountDeregistrationServiceImpl service = new AccountDeregistrationServiceImpl();
         ReflectionTestUtils.setField(service, "clubMapper", mock(ClubMapper.class));
         ReflectionTestUtils.setField(service, "merchantMapper", mock(MmsMerchantMapper.class));
+        ReflectionTestUtils.setField(service, "merchantService", mock(IMmsMerchantService.class));
         return service;
+    }
+
+    private static MmsMerchant shop(long id) {
+        MmsMerchant shop = new MmsMerchant();
+        shop.setId(id);
+        shop.setMemberId(1001L);
+        return shop;
+    }
+
+    /** 名下有店的店主:其余阻断项全空。 */
+    private AccountDeregistrationServiceImpl shopOwner(AccountDeregistrationMapper d, PlatformTransactionManager t,
+            MmsMerchant... shops) {
+        UmsMemberMapper m = mock(UmsMemberMapper.class);
+        UmsMember owner = new UmsMember();
+        owner.setId(1001L); owner.setRole("merchant"); owner.setBalance(BigDecimal.ZERO); owner.setDelFlag(0);
+        when(m.selectUmsMemberById(1001L)).thenReturn(owner);
+        when(t.getTransaction(any())).thenReturn(mock(TransactionStatus.class));
+        AccountDeregistration due = new AccountDeregistration();
+        due.setId(9L); due.setMemberId(1001L); due.setStatus("PENDING"); due.setExecuteAfter(new Date(0));
+        when(d.selectDue(any(Date.class))).thenReturn(Collections.singletonList(due));
+        when(d.selectByIdForUpdate(9L)).thenReturn(due);
+        when(d.complete(eq(9L), any(Date.class))).thenReturn(1);
+        when(d.markFailed(eq(9L), anyString(), any(Date.class))).thenReturn(1);
+        AccountDeregistrationServiceImpl service = wired(d, m, mock(OmsOrderMapper.class),
+                mock(CmsRegistrationMapper.class), mock(ICashWithdrawService.class), t, mock(AlarmService.class));
+        ReflectionTestUtils.setField(service, "imService", mock(com.chengyinhub.business.service.IImService.class));
+        MmsMerchantMapper merchants = (MmsMerchantMapper) ReflectionTestUtils.getField(service, "merchantMapper");
+        when(merchants.selectMmsMerchantList(any(MmsMerchant.class))).thenReturn(java.util.List.of(shops));
+        return service;
+    }
+
+    static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments> shopBlockers() {
+        return java.util.stream.Stream.of(
+                shopBlocker("店铺还有 3 个路线承接没退出", d -> d.countActiveShopOffers(1001L)),
+                shopBlocker("店铺还有 3 个合作没结束", d -> d.countActiveShopCooperations(1001L)),
+                shopBlocker("店铺还有 3 笔合作结算没到账", d -> d.countUnpaidShopCoopSettlements(1001L)),
+                shopBlocker("店铺还有 3 笔合作保证金没处理完", d -> d.countPendingShopDeposits(1001L)),
+                shopBlocker("店铺还有 3 笔收入没结算到账", d -> d.countUnpaidShopShares(1001L)),
+                shopBlocker("店铺还有 3 个月的核销款没打款", d -> d.countUnpaidShopPayableMonths(1001L)),
+                shopBlocker("店铺还有 3 张顾客已领取的优惠券没到期", d -> d.countUsableShopCoupons(1001L)),
+                shopBlocker("店铺还有 3 笔订单或退款没完成", d -> d.countUnfinishedShopOrders(1001L)),
+                shopBlocker("店铺还有 3 个顾客预约没完成", d -> d.countBookedShopReservations(1001L)));
+    }
+
+    private static org.junit.jupiter.params.provider.Arguments shopBlocker(String text,
+            java.util.function.ToIntFunction<AccountDeregistrationMapper> count) {
+        return org.junit.jupiter.params.provider.Arguments.of(text, count);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest(name = "{0}")
+    @org.junit.jupiter.params.provider.MethodSource("shopBlockers")
+    void eachOutstandingShopItemBlocksApplyAndExecution(String text,
+            java.util.function.ToIntFunction<AccountDeregistrationMapper> count) {
+        AccountDeregistrationMapper d = mock(AccountDeregistrationMapper.class);
+        AccountDeregistrationServiceImpl service = shopOwner(d, mock(PlatformTransactionManager.class), shop(77L));
+        when(count.applyAsInt(d)).thenReturn(3);
+
+        assertEquals(java.util.List.of(text), service.precheck(1001L).getBlockers());
+        assertEquals("BLOCKED", service.apply(1001L).getStatus());
+        assertEquals(0, service.executeDue(new Date()));
+
+        verify(d).markFailed(eq(9L), eq("执行期阻断:" + text), any(Date.class));
+        verify(d, never()).anonymizeMember(anyLong());
+        IMmsMerchantService shops = (IMmsMerchantService) ReflectionTestUtils.getField(service, "merchantService");
+        verify(shops, never()).deleteMmsMerchantById(anyLong());
+    }
+
+    @Test
+    void executeDueDeletesEveryOwnedShopThenAnonymizesMember() {
+        AccountDeregistrationMapper d = mock(AccountDeregistrationMapper.class);
+        AccountDeregistrationServiceImpl service = shopOwner(d, mock(PlatformTransactionManager.class), shop(77L), shop(78L));
+        IMmsMerchantService shops = (IMmsMerchantService) ReflectionTestUtils.getField(service, "merchantService");
+        when(shops.deleteMmsMerchantById(anyLong())).thenReturn(1);
+
+        assertEquals("ELIGIBLE", service.precheck(1001L).getStatus());
+        assertEquals(1, service.executeDue(new Date()));
+
+        IAppSessionRegistryService registry = (IAppSessionRegistryService)
+                ReflectionTestUtils.getField(service, "appSessionRegistryService");
+        InOrder order = inOrder(registry, shops, d);
+        order.verify(registry).beginMemberMutation(1001L);
+        order.verify(shops).deleteMmsMerchantById(77L);
+        order.verify(shops).deleteMmsMerchantById(78L);
+        order.verify(d).anonymizeMember(1001L);
+        order.verify(registry).finishMemberMutationAfterTransaction(1001L, "mutation-1001");
+        order.verify(d).complete(eq(9L), any(Date.class));
+    }
+
+    @Test
+    void shopDeletionFailureRollsBackAndNeverAnonymizes() {
+        for (boolean throwing : new boolean[] {true, false}) {
+            AccountDeregistrationMapper d = mock(AccountDeregistrationMapper.class);
+            PlatformTransactionManager t = mock(PlatformTransactionManager.class);
+            AccountDeregistrationServiceImpl service = shopOwner(d, t, shop(77L));
+            IMmsMerchantService shops = (IMmsMerchantService) ReflectionTestUtils.getField(service, "merchantService");
+            if (throwing) {
+                when(shops.deleteMmsMerchantById(77L)).thenThrow(new IllegalStateException("synthetic-failure"));
+            }
+
+            assertEquals(0, service.executeDue(new Date()));
+
+            verify(t).rollback(any(TransactionStatus.class));
+            verify(d, never()).anonymizeMember(anyLong());
+            verify(d, never()).complete(anyLong(), any(Date.class));
+            verify(d).markMemberNormal(1001L);
+            IAppSessionRegistryService registry = (IAppSessionRegistryService)
+                    ReflectionTestUtils.getField(service, "appSessionRegistryService");
+            verify(registry).finishMemberMutation(1001L, "mutation-1001");
+        }
     }
 
     @Test
@@ -471,11 +584,12 @@ class AccountDeregistrationServiceImplTest {
         when(clubs.selectClubsByMemberId(1001L)).thenReturn(Collections.singletonList(new Club()));
         when(merchants.selectMmsMerchantList(any(MmsMerchant.class)))
                 .thenReturn(Collections.singletonList(new MmsMerchant()));
+        when(d.countUsableShopCoupons(1001L)).thenReturn(2);
 
         DeregistrationStatusVO precheck = service.precheck(1001L);
         assertEquals("BLOCKED", precheck.getStatus());
-        assertTrue(precheck.getBlockers().contains("持有商家身份，请先处理商家业务"));
-        assertTrue(precheck.getBlockers().contains("持有俱乐部身份，请先处理俱乐部业务"));
+        assertEquals(java.util.List.of("店铺还有 2 张顾客已领取的优惠券没到期", "持有俱乐部身份，请先处理俱乐部业务"),
+                precheck.getBlockers());
         assertEquals("BLOCKED", service.apply(1001L).getStatus());
         verify(d, never()).insert(any(AccountDeregistration.class));
         verify(d, never()).markMemberPending(anyLong(), any(Date.class), any(Date.class));

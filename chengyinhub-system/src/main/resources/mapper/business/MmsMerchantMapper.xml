@@ -405,9 +405,12 @@
           and status in (0, 2)
     </update>
 
-    <delete id="deleteMmsMerchantById" parameterType="Long">
-        delete from mms_merchant where id = #{id}
-    </delete>
+    <!-- 软删并清掉个人联系方式;执照与交易记录保留。 -->
+    <update id="deleteMmsMerchantById" parameterType="Long">
+        update mms_merchant
+        set del_flag = 2, phone = null, wechat = null, wechat_qrcode = null, update_time = now()
+        where id = #{id} and del_flag = 0
+    </update>
 
     <delete id="deleteMmsMerchantByIds" parameterType="String">
         delete from mms_merchant where id in
