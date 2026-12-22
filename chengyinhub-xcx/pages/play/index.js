@@ -3868,7 +3868,7 @@ Page({
       },
     });
   },
-  noop() {}, onAdvancedStartError(e) { if (this.data.advancedPlay.inline) this.setData({ 'advancedPlay.err': e.detail.error || '玩法没打开' }); }, retryAdvancedStart() { this.setData({ 'advancedPlay.err': '' }); const g = this.selectComponent('#advancedGame'); if (g) g.start(); }, // review-1221 P1-9:就地开局失败 → 停骨架,给「重试 / 收起」 _finSeen() { return !!storyResume.read(this._runSessionScope()).finSeen; }, _markFinSeen() { if (this.data.allDone) storyResume.patch(this._runSessionScope(), { finSeen: 1 }); }, // review-1221 P1-6:本局结局 / 纪念卡 / 勋章页已放过(本机按账号 + 局号记)
+  noop() {}, onAdvancedStartError(e) { if (this.data.advancedPlay.inline) this.setData({ 'advancedPlay.err': e.detail.error || '玩法没打开' }); }, retryAdvancedStart() { this.setData({ 'advancedPlay.err': '' }); const g = this.selectComponent('#advancedGame'); if (g) g.start(); }, /* P1-9:就地开局失败 → 停骨架,给「重试 / 收起」 */ _finSeen() { return !this.data.carol && !xmasPlay.isXmas(this._look) && !!storyResume.read(this._runSessionScope()).finSeen; }, _markFinSeen() { if (this.data.allDone) storyResume.patch(this._runSessionScope(), { finSeen: 1 }); }, // P1-6:本局结局 / 纪念卡 / 勋章页已放过(本机按账号 + 局号记);圣诞路线回看照放,礼物页只在那里
   /* 原型 sheet(inner, closeTo) 的 closeTo:能返回上一层就返回,否则整个收掉
      (脏态确认仍归 requestSceneClose)。漫游页同名同逻辑。 */
   onProtoSheetClose() {
