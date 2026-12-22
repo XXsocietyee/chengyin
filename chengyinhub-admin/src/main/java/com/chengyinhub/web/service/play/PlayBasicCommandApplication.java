@@ -56,6 +56,8 @@ public class PlayBasicCommandApplication {
     private com.chengyinhub.business.service.IGameSessionRuntimeService gameSessionRuntimeService;
     @Autowired(required = false)
     private com.chengyinhub.business.service.support.ArriveLocationGuard arriveLocationGuard;
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.ArriveLocationReadingRecorder arriveLocationReadingRecorder;
     @Autowired
     private ICmsTopicNodeService cmsTopicNodeService;
     @Autowired
@@ -587,15 +589,39 @@ public class PlayBasicCommandApplication {
             String routeActionId, Integer expectedRouteVersion, String accuracy, String locationTimestamp, Long routeSessionId,
             String runtimeInstance, Integer authorityEpoch, String startMode, String altStationId)
     {
+        return arriveWithSignals(actorMemberId, activityId, nodeId, longitude, latitude, topicId, routeActionId, expectedRouteVersion,
+                accuracy, locationTimestamp, routeSessionId, runtimeInstance, authorityEpoch, startMode, altStationId,
+                com.chengyinhub.business.service.support.ArrivalClientSignals.NONE);
+    }
+
+    /** L05:端上带了 isSimulated / coordSystem 的到达;只留痕,不改判定。 */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public AjaxResult arrive(Long actorMemberId, String activityId, String nodeId, String longitude, String latitude, String topicId,
+            String routeActionId, Integer expectedRouteVersion, String accuracy, String locationTimestamp, Long routeSessionId,
+            String runtimeInstance, Integer authorityEpoch, String startMode, String altStationId,
+            com.chengyinhub.business.service.support.ArrivalClientSignals signals)
+    {
+        return arriveWithSignals(actorMemberId, activityId, nodeId, longitude, latitude, topicId, routeActionId, expectedRouteVersion,
+                accuracy, locationTimestamp, routeSessionId, runtimeInstance, authorityEpoch, startMode, altStationId, signals);
+    }
+
+    private AjaxResult arriveWithSignals(Long actorMemberId, String activityId, String nodeId, String longitude, String latitude, String topicId,
+            String routeActionId, Integer expectedRouteVersion, String accuracy, String locationTimestamp, Long routeSessionId,
+            String runtimeInstance, Integer authorityEpoch, String startMode, String altStationId,
+            com.chengyinhub.business.service.support.ArrivalClientSignals signals)
+    {
+        com.chengyinhub.business.service.support.ArrivalClientSignals clientSignals =
+                signals == null ? com.chengyinhub.business.service.support.ArrivalClientSignals.NONE : signals;
         java.util.List<String> intentInput = new java.util.ArrayList<>(java.util.Arrays.asList(longitude, latitude, accuracy));
         // 只有端上真的带定位时间才进请求指纹:旧客户端原样重发的指纹与改造前一致,同号重放不受影响。
         if (StringUtils.isNotBlank(locationTimestamp)) intentInput.add(locationTimestamp);
         String normalizedStartMode = com.chengyinhub.business.service.support.RunStartMode.normalize(startMode);
         // 开局方式同样只在真的带了才进指纹，老客户端指纹不变。
         if (normalizedStartMode != null) intentInput.add("startMode:" + normalizedStartMode + ":" + StringUtils.defaultString(altStationId));
+        intentInput.addAll(clientSignals.fingerprintParts());
         return playBasicIntentApplication.executeBasicIntent(actorMemberId, "GPS", activityId, topicId, nodeId, routeActionId, expectedRouteVersion,
                 null, routeSessionId, runtimeInstance, authorityEpoch, intentInput,
-                originalRun -> arriveOnce(actorMemberId, activityId, nodeId, longitude, latitude, topicId, routeActionId, expectedRouteVersion, accuracy, locationTimestamp, runtimeInstance, authorityEpoch, originalRun, normalizedStartMode, altStationId));
+                originalRun -> arriveOnce(actorMemberId, activityId, nodeId, longitude, latitude, topicId, routeActionId, expectedRouteVersion, accuracy, locationTimestamp, runtimeInstance, authorityEpoch, originalRun, normalizedStartMode, altStationId, clientSignals));
     }
 
     /** 兼容旧调用:不带定位时间的旧客户端请求指纹与改造前逐字一致。 */
@@ -623,6 +649,15 @@ public class PlayBasicCommandApplication {
             String routeActionId, Integer expectedRouteVersion, String accuracy, String locationTimestamp, String runtimeInstance, Integer authorityEpoch, PlayOriginalRun originalRun,
             String startModeRaw, String altStationIdRaw)
     {
+        return arriveOnce(actorMemberId, activityId, nodeId, longitude, latitude, topicId, routeActionId, expectedRouteVersion,
+                accuracy, locationTimestamp, runtimeInstance, authorityEpoch, originalRun, startModeRaw, altStationIdRaw,
+                com.chengyinhub.business.service.support.ArrivalClientSignals.NONE);
+    }
+
+    public AjaxResult arriveOnce(Long actorMemberId, String activityId, String nodeId, String longitude, String latitude, String topicId,
+            String routeActionId, Integer expectedRouteVersion, String accuracy, String locationTimestamp, String runtimeInstance, Integer authorityEpoch, PlayOriginalRun originalRun,
+            String startModeRaw, String altStationIdRaw, com.chengyinhub.business.service.support.ArrivalClientSignals signals)
+    {
         Long memberId = actorMemberId;
         if (memberId <= 0) return PlayCommandErrorContract.rejected("请先登录", PlayCommandErrorContract.LOGIN_REQUIRED);
         if (StringUtils.isBlank(nodeId) || (StringUtils.isBlank(activityId) && StringUtils.isBlank(topicId))) return PlayCommandErrorContract.rejected("参数有误", PlayCommandErrorContract.INTENT_INPUT_INVALID);
@@ -641,6 +676,11 @@ public class PlayBasicCommandApplication {
         PlayCtx ctx = playNodeContext.resolveCtx(memberId, activityId, topicId, node);
         if (ctx.error != null) return ctx.error;
         Long actId = ctx.actId;
+        if (arriveLocationReadingRecorder != null && StringUtils.isNotBlank(longitude) && StringUtils.isNotBlank(latitude)) {
+            arriveLocationReadingRecorder.record(memberId, actId, ctx.topicId, nId,
+                    PlayNodeContext.parseGeoCoordinate(accuracy, 0d, Double.MAX_VALUE),
+                    parseLocationTimestamp(locationTimestamp), signals);
+        }
         int mode = playNodeContext.resolveMode(actId, ctx.topicId);
         boolean freeCollectStore = mode == PlayMode.FREE_COLLECT && !playNodeContext.isPureOnlineNode(node);
         if (mode == PlayMode.FREE_COLLECT && !freeCollectStore) {
