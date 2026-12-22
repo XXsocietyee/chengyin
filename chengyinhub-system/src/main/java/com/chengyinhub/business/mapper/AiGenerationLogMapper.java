@@ -36,4 +36,14 @@ public interface AiGenerationLogMapper
      * 留存到期清理:删 create_time 早于 cutoff 的日志,每批 limit 行(dataRetentionCleanupTask 调用)。
      */
     int deleteAiGenerationLogsBefore(@Param("cutoff") Date cutoff, @Param("limit") int limit);
+
+    /**
+     * 清空一个会员在给定场景下的问答摘录(input_brief/output_brief),行本身保留到 180 天到期清理。
+     * 「删除我的 AI 对话」传 {@link com.chengyinhub.business.service.ai.AiSceneRouter#CHAT_BIZ_TYPES}。
+     * safety_flag 非 0(被安全检测拦下)的行不清,见 XML 注释。
+     */
+    int clearBriefsByMemberAndBizTypes(@Param("memberId") Long memberId, @Param("bizTypes") List<String> bizTypes);
+
+    /** 同上,覆盖该会员全部场景;只用于账号注销。 */
+    int clearAllBriefsByMember(@Param("memberId") Long memberId);
 }

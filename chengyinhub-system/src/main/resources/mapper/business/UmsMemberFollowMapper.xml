@@ -14,6 +14,43 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="updateTime"    column="update_time"    />
     </resultMap>
 
+    <resultMap id="OwnFollowRow" type="java.util.HashMap" autoMapping="false">
+        <id property="id" column="id" javaType="java.lang.Long"/>
+        <result property="nickname" column="nickname" javaType="java.lang.String"/>
+        <result property="avatar" column="avatar" javaType="java.lang.String"/>
+        <result property="isFollow" column="followed" javaType="java.lang.Boolean"/>
+    </resultMap>
+
+    <!-- 先按对方会员去重，再过滤不可见关系，最后取一页。粉丝的 isFollow 必须从本人反向查询。 -->
+    <select id="selectOwnFollowRows" resultMap="OwnFollowRow">
+        select m.id, m.nickname, m.avatar,
+        <choose>
+            <when test="following">1</when>
+            <otherwise>
+                exists (select 1 from ums_member_follow r where r.member_id = #{viewer} and r.follow_member_id = m.id)
+            </otherwise>
+        </choose> as followed
+        from (
+            <choose>
+                <when test="following">
+                    select distinct follow_member_id as peer_id from ums_member_follow
+                    where member_id = #{viewer} and follow_member_id &gt; #{cursor}
+                </when>
+                <otherwise>
+                    select distinct member_id as peer_id from ums_member_follow
+                    where follow_member_id = #{viewer} and member_id &gt; #{cursor}
+                </otherwise>
+            </choose>
+        ) peers
+        join ums_member m on m.id = peers.peer_id and m.status = 1 and m.del_flag = 0
+        join ums_member viewer on viewer.id = #{viewer} and viewer.status = 1 and viewer.del_flag = 0
+        where m.id &lt;&gt; #{viewer}
+          and not exists (select 1 from im_block b where b.member_id = #{viewer} and b.blocked_member_id = m.id)
+          and not exists (select 1 from im_block b where b.member_id = m.id and b.blocked_member_id = #{viewer})
+        order by m.id asc
+        limit #{limit}
+    </select>
+
     <sql id="selectUmsMemberFollowVo">
         select id, member_id, follow_member_id, create_by, create_time, update_by, update_time from ums_member_follow
     </sql>

@@ -2,6 +2,7 @@ package com.chengyinhub.business.mapper;
 
 
 import java.util.List;
+import java.util.Map;
 import com.chengyinhub.business.domain.UmsMemberFollow;
 import org.apache.ibatis.annotations.Param;
 
@@ -13,6 +14,11 @@ import org.apache.ibatis.annotations.Param;
  */
 public interface UmsMemberFollowMapper 
 {
+    List<Map<String, Object>> selectOwnFollowRows(@Param("viewer") long viewer,
+                                                   @Param("following") boolean following,
+                                                   @Param("cursor") long cursor,
+                                                   @Param("limit") int limit);
+
     /**
      * 查询用户之间关注
      * 
