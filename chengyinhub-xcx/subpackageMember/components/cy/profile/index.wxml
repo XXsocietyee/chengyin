@@ -62,9 +62,9 @@
                  兜底放在调用方,不动 components/roleBadge -->
             <!-- P-50(2026-10-27):玩家视角不出 BIZ(商家)徽章 —— 视角是玩家,就只按玩家身份展示 -->
             <view class="pc-role-badge"><roleBadge role="{{!isMerchantView && userInfo.role === 'merchant' ? '' : (userInfo.role || '')}}" /></view>
-            <image class="pc-lv-badge" wx:if="{{userInfo.levelId==2}}" src="/subpackageMember/images/group2.png" mode="widthFix" />
-            <image class="pc-lv-badge" wx:if="{{userInfo.levelId==3}}" src="/subpackageMember/images/group3.png" mode="widthFix" />
-            <image class="pc-lv-badge" wx:if="{{userInfo.levelId==4}}" src="/subpackageMember/images/group4.png" mode="widthFix" />
+            <image class="pc-lv-badge" wx:if="{{userInfo.levelId==2}}" src="/subpackageMember/images/group2.webp" mode="widthFix" />
+            <image class="pc-lv-badge" wx:if="{{userInfo.levelId==3}}" src="/subpackageMember/images/group3.webp" mode="widthFix" />
+            <image class="pc-lv-badge" wx:if="{{userInfo.levelId==4}}" src="/subpackageMember/images/group4.webp" mode="widthFix" />
             <image class="pc-lv-badge" wx:if="{{userInfo.levelId==5}}" src="/subpackageMember/images/group5.png" mode="widthFix" />
             <text wx:if="{{growthLevel > 0}}">Lv.{{growthLevel}} 城市探索者</text>
           </view>
@@ -347,25 +347,25 @@
             <!-- 2026-11-09 V3-34:三叠小卡做成真 3D(透视 + 叠层 Z 深度 + 高光),不再垫灰色卡底;按下时卡堆转正并浮起,松手回到静止角度 -->
             <view class="pc-pile" data-reduced="{{reducedMotion}}" bindtouchstart="{{tilt.start}}" bindtouchmove="{{tilt.move}}" bindtouchend="{{tilt.end}}" bindtouchcancel="{{tilt.end}}" bindtap="goWall" hover-class="pc-pile--press" hover-stay-time="80" aria-role="button" aria-label="收集册 · 勋章{{medalCount ? '，已点亮 ' + medalCount + ' 枚' : ''}}">
               <view class="pc-pile-3d">
-                <view class="pc-pile-c pc-pile-c--0"><image class="pc-pile-img" src="{{medals[2].medalImg || '/subpackageMember/images/album/medal-3d.png'}}" mode="aspectFit" /></view>
-                <view class="pc-pile-c pc-pile-c--1"><image class="pc-pile-img" src="{{medals[1].medalImg || '/subpackageMember/images/album/medal-3d.png'}}" mode="aspectFit" /></view>
-                <view class="pc-pile-c pc-pile-c--2"><image class="pc-pile-img" src="{{medals[0].medalImg || '/subpackageMember/images/album/medal-3d.png'}}" mode="aspectFit" /><image class="pc-pile-img pc-pile-sheen" src="{{medals[0].medalImg || '/subpackageMember/images/album/medal-3d.png'}}" mode="aspectFit" aria-hidden="true" /></view>
+                <view class="pc-pile-c pc-pile-c--0"><image class="pc-pile-img" src="{{medals[2].medalImg || '/subpackageMember/images/album/medal-3d.webp'}}" mode="aspectFit" /></view>
+                <view class="pc-pile-c pc-pile-c--1"><image class="pc-pile-img" src="{{medals[1].medalImg || '/subpackageMember/images/album/medal-3d.webp'}}" mode="aspectFit" /></view>
+                <view class="pc-pile-c pc-pile-c--2"><image class="pc-pile-img" src="{{medals[0].medalImg || '/subpackageMember/images/album/medal-3d.webp'}}" mode="aspectFit" /><image class="pc-pile-img pc-pile-sheen" src="{{medals[0].medalImg || '/subpackageMember/images/album/medal-3d.webp'}}" mode="aspectFit" aria-hidden="true" /></view>
               </view>
               <view class="pc-pile-t"><text>勋章</text><text class="pc-pile-n" wx:if="{{medalCount}}">{{medalCount}}</text></view>
             </view>
             <view class="pc-pile" data-reduced="{{reducedMotion}}" bindtouchstart="{{tilt.start}}" bindtouchmove="{{tilt.move}}" bindtouchend="{{tilt.end}}" bindtouchcancel="{{tilt.end}}" bindtap="goAlbum" hover-class="pc-pile--press" hover-stay-time="80" aria-role="button" aria-label="收集册 · 邮票">
               <view class="pc-pile-3d">
-                <view class="pc-pile-c pc-pile-c--0"><image class="pc-pile-img" src="/subpackageMember/images/album/stamp-3d.png" mode="aspectFit" /></view>
-                <view class="pc-pile-c pc-pile-c--1"><image class="pc-pile-img" src="/subpackageMember/images/album/stamp-3d.png" mode="aspectFit" /></view>
-                <view class="pc-pile-c pc-pile-c--2"><image class="pc-pile-img" src="/subpackageMember/images/album/stamp-3d.png" mode="aspectFit" /><image class="pc-pile-img pc-pile-sheen" src="/subpackageMember/images/album/stamp-3d.png" mode="aspectFit" aria-hidden="true" /></view>
+                <view class="pc-pile-c pc-pile-c--0"><image class="pc-pile-img" src="/subpackageMember/images/album/stamp-3d.webp" mode="aspectFit" /></view>
+                <view class="pc-pile-c pc-pile-c--1"><image class="pc-pile-img" src="/subpackageMember/images/album/stamp-3d.webp" mode="aspectFit" /></view>
+                <view class="pc-pile-c pc-pile-c--2"><image class="pc-pile-img" src="/subpackageMember/images/album/stamp-3d.webp" mode="aspectFit" /><image class="pc-pile-img pc-pile-sheen" src="/subpackageMember/images/album/stamp-3d.webp" mode="aspectFit" aria-hidden="true" /></view>
               </view>
               <view class="pc-pile-t"><text>邮票</text></view>
             </view>
             <view class="pc-pile" data-reduced="{{reducedMotion}}" bindtouchstart="{{tilt.start}}" bindtouchmove="{{tilt.move}}" bindtouchend="{{tilt.end}}" bindtouchcancel="{{tilt.end}}" bindtap="goObjectCards" hover-class="pc-pile--press" hover-stay-time="80" aria-role="button" aria-label="收集册 · 藏品">
               <view class="pc-pile-3d">
-                <view class="pc-pile-c pc-pile-c--0"><image class="pc-pile-img" src="/subpackageMember/images/album/object-3d.png" mode="aspectFit" /></view>
-                <view class="pc-pile-c pc-pile-c--1"><image class="pc-pile-img" src="/subpackageMember/images/album/object-3d.png" mode="aspectFit" /></view>
-                <view class="pc-pile-c pc-pile-c--2"><image class="pc-pile-img" src="/subpackageMember/images/album/object-3d.png" mode="aspectFit" /><image class="pc-pile-img pc-pile-sheen" src="/subpackageMember/images/album/object-3d.png" mode="aspectFit" aria-hidden="true" /></view>
+                <view class="pc-pile-c pc-pile-c--0"><image class="pc-pile-img" src="/subpackageMember/images/album/object-3d.webp" mode="aspectFit" /></view>
+                <view class="pc-pile-c pc-pile-c--1"><image class="pc-pile-img" src="/subpackageMember/images/album/object-3d.webp" mode="aspectFit" /></view>
+                <view class="pc-pile-c pc-pile-c--2"><image class="pc-pile-img" src="/subpackageMember/images/album/object-3d.webp" mode="aspectFit" /><image class="pc-pile-img pc-pile-sheen" src="/subpackageMember/images/album/object-3d.webp" mode="aspectFit" aria-hidden="true" /></view>
               </view>
               <view class="pc-pile-t"><text>藏品</text></view>
             </view>

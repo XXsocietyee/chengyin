@@ -70,7 +70,7 @@ test('1.06z 复查:AI 拍照审核打开相机前先问照片处理同意;骨架
   const boot = read('utils/play-boot.js');
   assert.match(boot, /patch\.chapterFull === true \|\| patch\.showFinish === true/);
   assert.match(boot, /page\.setData\(\{ bootHold: false \}\); \}, 3500\)/);
-  assert.match(read('pages/play/index.wxml'), /wx:if="\{\{loading \|\| !kitReady \|\| bootHold\}\}"/);
+  assert.match(read('pages/play/index.wxml'), /wx:if="\{\{loading \|\| \(!kitReady && !kitGrace\) \|\| bootHold\}\}"/);
 });
 
 test('业主 12-18:圣诞颂歌不规定路线 —— 主题页不出「路线」页签,故事里不出罗盘与「本章要走 N 站」;上海先改成区域', () => {

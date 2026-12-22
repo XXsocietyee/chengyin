@@ -48,7 +48,7 @@
               data-i="{{index}}" bindtap="onFlipNext" aria-role="button" aria-hidden="{{index !== cur}}"
               aria-label="{{item.name}}{{item.identity ? '，' + item.identity : ''}}，第 {{index + 1}} / {{susCount}} 位，点一下看下一位"
               hover-class="ac__fcard--press" hover-stay-time="80">
-          <image wx:if="{{item.avatar}}" class="ac__cov" src="{{item.avatar}}" mode="aspectFill" aria-hidden="true" />
+          <image wx:if="{{item.avatar}}" class="ac__cov" src="{{item.avatar}}" mode="aspectFill" webp lazy-load binderror="onKitImgErr" data-i="{{index}}" aria-hidden="true" />
           <view wx:else class="ac__cov ac__cov--none" aria-hidden="true">{{item.initial}}</view>
           <view class="ac__av" aria-hidden="true">{{item.initial}}</view>
           <scroll-view class="ac__fbody" scroll-y type="list">

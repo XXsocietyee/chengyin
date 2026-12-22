@@ -70,9 +70,18 @@ function baseText(ref, rel) {
   catch (e) { return null; }   // 新文件
 }
 
+// r17-L21:整目录搬家(git mv,内容不变)按原路径的基线比,不当成新文件 / 删文件
+const RENAMED = new Map();
 function changedFiles(ref) {
-  const out = execFileSync('git', ['-C', REPO, 'diff', '--name-only', ref, '--', 'chengyinhub-xcx'], { encoding: 'utf8' });
-  return out.split('\n').filter((f) => f.endsWith('.wxss')).map((f) => f.replace(/^chengyinhub-xcx\//, ''));
+  const out = execFileSync('git', ['-C', REPO, 'diff', '-M', '--name-status', ref, '--', 'chengyinhub-xcx'], { encoding: 'utf8' });
+  const strip = (f) => f.replace(/^chengyinhub-xcx\//, '');
+  const files = [];
+  out.split('\n').filter(Boolean).forEach((row) => {
+    const [st, a, b] = row.split('\t');
+    if (/^R/.test(st)) { if (b.endsWith('.wxss')) { RENAMED.set(strip(b), strip(a)); files.push(strip(b)); } return; }
+    if (a && a.endsWith('.wxss')) files.push(strip(a));
+  });
+  return files;
 }
 
 function loadAllow() {
@@ -114,7 +123,7 @@ function main() {
   for (const rel of files) {
     const abs = path.join(ROOT, rel);
     if (!fs.existsSync(abs)) { console.log(`✗ ${rel}: 文件被删了(不许)`); bad++; continue; }
-    const r = compare(baseText(ref, rel), fs.readFileSync(abs, 'utf8'));
+    const r = compare(baseText(ref, RENAMED.get(rel) || rel), fs.readFileSync(abs, 'utf8'));
     r.removed.concat(r.added).forEach((x) => touched.add(rel + '|' + x.selector));
     const issues = [];
     r.errors.forEach((e) => issues.push('编译:' + e));

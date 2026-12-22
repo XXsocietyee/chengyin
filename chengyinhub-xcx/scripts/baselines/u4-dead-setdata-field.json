@@ -229,7 +229,7 @@
     "subpackageRoam/components/cy/scene-roam-stamp-album/index.js::pageNum::A2",
     "subpackageRoam/components/cy/scene-roam-task-list/index.js::all::A2",
     "subpackageRoam/components/cy/scene-roam-task-list/index.js::mine::A2",
-    "subpackageRoam/components/cy/slide-confirm/index.js::pct::A1",
+    "pages/playkit/components/slide-confirm/index.js::pct::A1",
     "subpackageRoam/poi-detail/index.js::poiId::A2"
   ]
 }

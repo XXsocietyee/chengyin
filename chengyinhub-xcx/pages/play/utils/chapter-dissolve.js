@@ -141,7 +141,10 @@ function txBusy(page) {
 function liftAfterTx(page, layer) {
   const tick = () => {
     if (page._playDisposed || !txBusy(page)) { layer.lift(); return; }
-    page._fxTimers = (page._fxTimers || []).concat(setTimeout(tick, 50));
+    // r17-L21(c5 P2-3):等转场的 50ms 轮询原来每拍往 _fxTimers 追加一个句柄(整局只增不减);改成替换上一拍自己的那个
+    const t = setTimeout(tick, 50); const list = page._fxTimers || []; const at = list.indexOf(page._liftTick);
+    if (at >= 0) list[at] = t; else list.push(t);
+    page._fxTimers = list; page._liftTick = t;
   };
   tick();
 }

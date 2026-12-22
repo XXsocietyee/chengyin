@@ -12,13 +12,14 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const gkResult = require('../../utils/gk-result.js');
 const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
 const { toList } = require('../../utils/kit-list.js');
+const kitImg = require('../../utils/kit-img.js');   // r17-L21(c5 P2-1)
 
 /** items → 本地行。就三个字段 —— 对错由 wxml 按 verdict 上色,别把答案状态混进来。 */
 function paint(items) {
   return toList(items).map((it, i) => ({
     id: it.id || ('i' + i),
     label: it.label || '',
-    img: it.img || '',
+    img: kitImg.fit(it.img || '', 'thumb'), raw: it.img || '',   // r17-L21(c5 P2-1):36px 方图出 96 档缩略图
   }));
 }
 
@@ -132,6 +133,12 @@ Component({
   },
   lifetimes: { detached() { clearCooldown(this); clearTimeout(this._fadeT); this._clearWon(); } },
   methods: {
+    /** r17-L21:列表缩略图出错 → 这一张换回原图一次 */
+    onKitImgErr(e) {
+      const i = Number(((e && e.currentTarget && e.currentTarget.dataset) || {}).i); const list = this.data.rows || []; const it = list[i];
+      const next = it && kitImg.fallback(it.img, it.raw);
+      if (next) this.setData({ rows: list.map((row, j) => (j === i ? Object.assign({}, row, { img: next }) : row)) });
+    },
     _moveRow: moveRow,
     _clearWon() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } },
     /** 判对后收起:刚交完的这一次等 750ms(原型),重进旧视图 / 减少动态直接收 */

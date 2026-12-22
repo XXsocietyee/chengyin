@@ -65,7 +65,7 @@ test('页面接线:成功加载后存,断网时读缓存;离线时锁卡不发�
   const js = read('pages/play/index.js');
   assert.match(js, /if \(mode === 2\) that\._saveFeStoryCache\(d\);/);
   assert.match(js, /if \(res\.netFail && that\._applyFeOfflineCache\(\)\) return;/);
-  assert.match(js, /if \(that\._applyFeOfflineCache\(\)\) return;\n\s+that\.setData\(\{ loading: false, emptyTip: '加载失败，请重试'/);
+  assert.match(js, /if \(that\._applyFeOfflineCache\(\)\) return;\n(\s+if \(that\._applyRouteOfflineCache\(onNodes\)\) return;\n)?\s+that\.setData\(\{ loading: false, emptyTip: '加载失败，请重试'/);   // r17-L21:城市定向副本排在自由探索缓存之后
   const gate = read('pages/play/utils/fe-story-gate.js');
   assert.match(gate, /if \(this\.data\.storyOffline\) \{ cyToast\('联网后才能解锁'\); return; \}/);
   assert.match(read('pages/play/index.wxml'), /\{\{storyOffline \? '联网后才能解锁' : item\.visitBtn\}\}/);

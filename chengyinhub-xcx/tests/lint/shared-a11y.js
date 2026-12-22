@@ -6,7 +6,7 @@ const ROOT = path.resolve(__dirname, '../..');
 // 2026-11-22 主包瘦身:非首屏的 slide-confirm 搬进 subpackageRoam、spin-card 搬进 pages/playkit(subpackageP3 留逐字副本),
 // 其余仍在主包 components/cy 下。键名不变,只按这张表找文件。
 const COMPONENT_DIRS = {
-  'slide-confirm': 'subpackageRoam/components/cy/slide-confirm',
+  'slide-confirm': 'pages/playkit/components/slide-confirm',
   'spin-card': 'pages/playkit/components/cy/spin-card',
 };
 const componentDir = (component) => COMPONENT_DIRS[component] || `components/cy/${component}`;

@@ -12,9 +12,9 @@ const { sameMember, shouldPinMe } = require('./view-model.js')
  * 放在 subpackageP3/images/ 而不是主包 images/ —— 排行榜是分包页面,不必占主包体积。
  * ⚠️ 只有三张,名次多时会重复;这是 2026-09-01 用户在两个选项里选的那条,不是遗漏。 */
 const MEMOJI = [
-  '/subpackageP3/images/memoji-1.png',
-  '/subpackageP3/images/memoji-2.png',
-  '/subpackageP3/images/memoji-3.png'
+  '/subpackageP3/images/memoji-1.webp',
+  '/subpackageP3/images/memoji-2.webp',
+  '/subpackageP3/images/memoji-3.webp'
 ]
 // 落回字母时的底色渐变(按名次轮换)。2026-09-01:原第 3、4 条是品牌紫
 // (#9B7BFF/#6C5CE7 与 #9B88FF/#7A5CFF),与 8-01「玩家域全去紫」冲突,换成青与珊瑚。

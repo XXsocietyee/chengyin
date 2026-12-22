@@ -12,6 +12,7 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const motion = require('../../../../utils/motion.js');
 const gkResult = require('../../utils/gk-result.js');
 const { toList } = require('../../utils/kit-list.js');
+const kitImg = require('../../utils/kit-img.js');   // r17-L21(c5 P2-1)
 const { motionScale } = require('../../../../utils/motion-scale.js');
 const { FRESH_MS, openCmd, closeCmd } = require('../../../../components/proto-pop/origin.js');
 
@@ -24,7 +25,8 @@ const PIN_SLOTS = [[6, 36, -4], [40, 120, 3], [62, 32, -2], [17, 136, 4], [50, 4
 const MAX_PINS = 6;
 
 function withInitials(suspects) {
-  return toList(suspects).map((s) => Object.assign({}, s, { initial: Array.from(String(s.name || ''))[0] || '' }));
+  return toList(suspects).map((s) => Object.assign({}, s, { initial: Array.from(String(s.name || ''))[0] || '' },
+    s.avatar ? { avatar: kitImg.fit(s.avatar, 'card'), raw: s.avatar } : {}));   // r17-L21(c5 P2-1):嫌疑人头像出卡片宽缩略图
 }
 
 /** 二次确认文案:必须写明「这是最终指认」(UG-03)。r2 起由本屏自己的确认层展示,不再走系统弹窗。 */
@@ -139,6 +141,12 @@ Component({
   },
   lifetimes: { detached() { this._clearFlip(); this._clearEnd(); this._clearPop(); this._clearOk(); this._clearErr(); releaseSubmit(this); } },
   methods: {
+    /** r17-L21:列表缩略图出错 → 这一张换回原图一次 */
+    onKitImgErr(e) {
+      const i = Number(((e && e.currentTarget && e.currentTarget.dataset) || {}).i); const list = this.data.suspects || []; const it = list[i];
+      const next = it && kitImg.fallback(it.avatar, it.raw);
+      if (next) this.setData({ suspects: list.map((row, j) => (j === i ? Object.assign({}, row, { avatar: next }) : row)) });
+    },
     _animKind: animKind,
     _portalVars: portalVars,
     _pinsOf: pinsOf,

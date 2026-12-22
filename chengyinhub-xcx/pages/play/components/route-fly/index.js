@@ -20,6 +20,7 @@ const TICK = 33;
 const SKY = 150;   // Skyline:逻辑层写帧间隔(ms),视图层 transition 补间
 const SAMPLE = 50;   // this.animate 取样间隔(ms,时间线时间)
 const STATE_MS = 50; // 离散状态循环
+const STATE_MS_LITE = 100; // r17-L21(c5 P1-1):低端机离散状态循环降到 10Hz(相机 / 标记仍在 worklet / animate 上逐帧走)
 /** --s 按约 24% 分档(perf 第五轮:每换一档全条路线重画,档少一半;线宽误差 ±12%) */
 const sQ = (s) => +Math.exp(Math.round(Math.log(Math.max(0.01, s)) / 0.24) * 0.24).toFixed(4);
 // 投影(r7 motion):原型开场 / 章间走的是 vmap.js 的 MapLibre 相机,不是 games.css 那个 820px 的栅格版。MapLibre 视场 36.87°
@@ -55,6 +56,7 @@ Component({
     look: { type: String, value: 'stardust' },
     pal: { type: String, value: 'default' },
     reducedMotion: { type: Boolean, value: false },
+    lite: { type: Boolean, value: false },       // r17-L21(c5 P1-1):低端机(play-look readLiteDevice,benchmarkLevel 1–19):不挂模糊 / 毛玻璃、不放彩纸、状态循环 10Hz
     noClouds: { type: Boolean, value: false },   // 外观「开场云层 · 关」(theme-look INTRO):不穿云
     video: { type: Object, value: null },        // 开场视频 { srcs:[本外观, default], posters:[…] }(utils/fly-video.js clip);章间不传
   },
@@ -233,7 +235,7 @@ Component({
           const t = this._now();
           if (t >= this._tl.T_END) { this._settle(this._tl.T_END); return; }
           if (this._anim) this._state(this._tl.frameAt(t)); else this._safeRender(t);
-          this._timer = setTimeout(loop, this._anim ? STATE_MS : sky ? SKY : TICK);
+          this._timer = setTimeout(loop, this._anim ? (this.data.lite ? STATE_MS_LITE : STATE_MS) : sky ? SKY : TICK);
         };
         loop();
       };
@@ -327,7 +329,7 @@ Component({
     },
     /** 开场彩纸(原型 celebrate):只放一次;章间、减弱动效、对照截图不放。画布按需挂上,放完卸掉 */
     _celebrate() {
-      if (!CF || this._fxDone || this._leg || (this.data.card && this.data.card.leg) || this.data.reducedMotion) return;
+      if (!CF || this._fxDone || this._leg || (this.data.card && this.data.card.leg) || this.data.reducedMotion || this.data.lite) return;
       this._fxDone = true;
       this.setData({ fx: true }, () => this.createSelectorQuery().select('#flyFx').fields({ node: true, size: true }).exec((res) => {
         const r = res && res[0]; const cv = r && r.node; if (!cv || !r.width || this._fxOff) { this.setData({ fx: false }); return; }

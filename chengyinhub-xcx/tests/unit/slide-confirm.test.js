@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
-const COMPONENT_PATH = require.resolve('../../subpackageRoam/components/cy/slide-confirm/index.js')
+const COMPONENT_PATH = require.resolve('../../pages/playkit/components/slide-confirm/index.js')
 
 function loadDefinition() {
   const previous = global.Component
@@ -44,7 +44,7 @@ test('系统取消触摸时必须弹回，不能把不可撤销动作当成松�
     { state: 'default', x: 0 },
   )
   assert.deepEqual(component.events, [])
-  const wxml = fs.readFileSync(path.join(ROOT, 'subpackageRoam/components/cy/slide-confirm/index.wxml'), 'utf8')
+  const wxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/slide-confirm/index.wxml'), 'utf8')
   assert.match(wxml, /bindtouchcancel="onCancel"/)
 })
 

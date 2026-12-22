@@ -218,7 +218,9 @@ test('pages/publishkit 不同步依赖 pages/publish(JS require / WXSS @import /
 test('预下载:进 play / poi-challenge 时预下载 subpackagePlaykit,每页合计 est < 2MB', () => {
   const app = JSON.parse(read('app.json'));
   const rule = app.preloadRule;
-  assert.deepEqual(rule['pages/play/index'], { network: 'all', packages: ['subpackagePlaykit', 'subpackageRoam'] });
+  // r17-L21(c5 P1-3):play 只预下载 playkit(roam 只给半屏场景用,占 2MB 预下载额度一大块);票夹 / 场次大厅 / 选座页先把 playkit 拉下来
+  assert.deepEqual(rule['pages/play/index'], { network: 'all', packages: ['subpackagePlaykit'] });
+  for (const page of ['subpackageMember/signup/index', 'subpackageJourney/pages/landing/index', 'subpackageJourney/pages/seats/index']) assert.ok(rule[page].packages.includes('subpackagePlaykit'), page);
   assert.deepEqual(rule['pages/roam/index'], { network: 'all', packages: ['subpackageRoam'] });
   assert.deepEqual(rule['pages/publish/fabu/index'], { network: 'all', packages: ['subpackagePublishkit'] });
   assert.deepEqual(rule['pages/publish/temp/index'], { network: 'all', packages: ['subpackagePublishkit'] });

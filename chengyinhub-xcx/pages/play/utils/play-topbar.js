@@ -65,7 +65,7 @@ function methods(req) {
       if (PF.has('radar')) on = false;
       // AUDIT-SYSTEM(业主 12-09「照原型」):原型 core.js:123 每局 S.nav='compass' 重来,不记在本机
       this.setData({ navMap: on, navRim: on ? rimPointer(this.data.fmPlayer, this.data.nextNode, this.data.navHeading) : null });
-      if (on) this._startHeading(); else this._stopHeading();
+      if (on) { this._startHeading(); if (this._flushTrail) this._flushTrail(true); } else this._stopHeading();   // r17-L21:雷达一露出就补发轨迹(读正文时不再定时发)
       if (this._radarPaint) this._radarPaint(true);
     },
     // 减少动态效果时地图保持北朝上,不跟朝向转

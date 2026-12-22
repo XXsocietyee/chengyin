@@ -347,7 +347,7 @@ test('主题游玩主数据加载在网络 reject 时落加载失败态而非死
   const loadData = playJs.slice(playJs.indexOf('  loadData(first) {'), playJs.indexOf('  applyPreviewData(data) {'))
   // /api/play/nodes 被 reject(超时/断网/req 抛错)时必须有 .catch 落 emptyKind:'error',
   // 复用「重新加载」(reloadPlay)按钮;否则 .then 不执行、loading 永远为 true=白屏死转。
-  assert.match(loadData, /\}\)\.catch\(/)
+  assert.match(loadData, /(\}\)|\.then\(onNodes\))\.catch\(/)   // r17-L21:成功回调提成 onNodes(离线副本回放同一路径)
   assert.match(loadData, /\.catch\(\(\s*\w*\s*\)\s*=>\s*\{[\s\S]*?emptyKind:\s*'error'/)
   // 成功已落地时不覆盖首屏(2026-09-16),但每轮加载必须重新武装,否则第二轮的真失败会被上一轮的成功吃掉。
   assert.match(loadData, /_loadCommitted = false/)

@@ -22,6 +22,7 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const gkAnswer = require('../../utils/gk-answer.js');
 const gkResult = require('../../utils/gk-result.js');
 const mediaDenied = require('../../utils/media-denied.js');
+const kitImg = require('../../utils/kit-img.js');   // r17-L21(c5 P2-1)
 const cyToast = require('../../../../utils/toast.js');
 const { stripOptionKey } = require('../../utils/playkit-questo.js');
 const { stripLeadingHandMark } = require('../../utils/hand-mark.js');
@@ -91,7 +92,7 @@ const buildOptions = (list) => optionRows(list).map((o, i) => ({
   id: o.id || '',
   t: stripOptionKey(o.t, KEYS[i]) || ('选项 ' + (KEYS[i] || i + 1)),
   // UG-02:选项图与替代文字(pickPlayKit 已滤掉不可显示的引用);加载失败时降级为纯文字
-  img: o.img || '',
+  img: kitImg.fit(o.img || '', 'half'), raw: o.img || '',   // r17-L21(c5 P2-1):选项图出半宽缩略图;出错先换回原图
   alt: o.alt || '',
   state: '',
 }));
@@ -477,8 +478,9 @@ Component({
     /** 选项图读不出来:只撤这一张图,文字照旧 —— 不显示破图(UG-02)。 */
     onOptionImgError(e) {
       const i = Number(e.currentTarget.dataset.i);
-      if (!(this.data.optionList[i] && this.data.optionList[i].img)) return;
-      this.setData({ ['optionList[' + i + '].img']: '' });
+      const o = this.data.optionList[i];
+      if (!(o && o.img)) return;
+      this.setData({ ['optionList[' + i + '].img']: kitImg.fallback(o.img, o.raw) });   // r17-L21:缩略图坏了先换原图,原图也坏才撤图
     },
     /** 证据表派生:行 = 表行 + 对应选项的状态 + 划没划;规则 = 题面 + 判错标红 + 展开。 */
     _paintTable() {

@@ -15,7 +15,7 @@
             data-i="{{index}}" bindtap="onPick"
             aria-role="button" aria-label="{{item.name}}" aria-disabled="{{revealed || submitting}}"
             hover-class="{{revealed ? 'none' : 'pp__press'}}" hover-stay-time="80">
-        <image class="pp__img" wx:if="{{item.imageUrl}}" src="{{item.imageUrl}}" mode="aspectFill" />
+        <image class="pp__img" wx:if="{{item.imageUrl}}" src="{{item.imageUrl}}" mode="aspectFill" webp lazy-load binderror="onKitImgErr" data-i="{{index}}" />
         <view class="pp__ph" wx:else style="background:{{item.tint}}"></view>
       </view>
     </view>
