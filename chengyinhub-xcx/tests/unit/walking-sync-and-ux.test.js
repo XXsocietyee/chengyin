@@ -366,7 +366,7 @@ test('Wave4: 底部悬浮坞已收纳至顶栏、户外浅底高对比与减弱�
 
 test('Wave4: 3D 金属勋章接入结算页与双海报、防孤字换行、评价标签与后端维度、首页筛选', () => {
   const journeyView = require('../../subpackageJourney/utils/journey-view.js');
-  const routeCard = require('../../pages/play/utils/route-card.js');
+  const routeCard = require('../../pages/playkit/utils/route-card.js');
 
   const report = journeyView.reportView({
     scopeKind: 'RUN', runState: 'COMPLETED', completionKind: 'LEGITIMATE_COMPLETION',

@@ -68,7 +68,7 @@ const soundPrefs = require('../../utils/sound-prefs.js');
 const { createPoller } = require('./utils/poller.js');           // 带领场进度:退避轮询
 const { createPlayTrail } = require('./utils/play-trail.js');
 const teamTrailKit = require('./utils/team-trail.js');
-const routeCard = require('./utils/route-card.js'); const routeCardMap = require('./utils/route-card-map.js');
+let routeCard, routeCardMap; const rcKit = () => { try { return Promise.all([require.async('../playkit/utils/route-card.js'), require.async('../playkit/utils/route-card-map.js')]).then(([a, b]) => { routeCard = a; routeCardMap = b; }); } catch (e) { return Promise.reject(e); } };   // 结算分享卡:playkit 分包,结算时才取(取不回走原失败兜底)
 const playAccuracy = require('./utils/play-accuracy.js');       // 到达定位精度阈值(80m)与提示
 const arrivalPolicy = require('./utils/arrival-radius.js'); const { ARRIVAL_RADIUS_METERS, ARRIVAL_START_RADIUS_TEXT } = arrivalPolicy; // 到达判定 v2 合同(开局 300m,精度放宽至多 200m);50m 只点亮「我已到达」,不自动到达
 const START_ACCURACY_LOW_TEXT = '定位不准，再试一次';
@@ -10257,16 +10257,16 @@ Page({
     if (this.data.isPreview || this.data.isMock) return;
     const artwork = this._captureFinishArtwork('_route');
     const current = () => this._isFinishArtworkCurrent(artwork);
-    const model = this._routeCardModel('');
-    this._routeCardFile = '';
-    const points = routeCardMap.includePoints(model.route);
-    if (points.length < 2) { this.setData({ routeCard: { on: false, ready: false } }); return; }
-    const st = routeCardMap.styleFor(this._look);
     const fail = () => {
       if (!current()) return;
       this.setData({ routeCard: { on: true, ready: false, error: true } });
       if (!this.data.finishSnap) this.paintRouteThumb();   // L01-029 失败兜底的连线图到这时才画
     };
+    this._routeCardFile = '';
+    rcKit().then(() => { if (!current()) return; const model = this._routeCardModel('');
+    const points = routeCardMap.includePoints(model.route);
+    if (points.length < 2) { this.setData({ routeCard: { on: false, ready: false } }); return; }
+    const st = routeCardMap.styleFor(this._look);
     // 真实底图优先；SDK 快照失败时由已有 finishSnap 连线图接住，不冒充地图快照成功。
     this._routeMapWait = null;
     this.setData({ routeCard: { on: true, ready: false }, finishSnapError: false,
@@ -10317,7 +10317,7 @@ Page({
           base.src = snapPath;
         });
       }).catch(fail);
-    });
+    }); }, fail);
   },
   onRouteMapUpdated() { const w = this._routeMapWait; this._routeMapWait = null; if (w) w(); },
   _routeCardPath(cb) {
