@@ -875,6 +875,8 @@ class JourneyFullFlowMySqlIT {
         @Override
         public List<TopicRouteSession> selectCompletedByMember(Long memberId) {return real.selectCompletedByMember(memberId);}
         @Override
+        public List<TopicRouteSession> selectTeamRuns(Long activityId, Long topicId, List<Long> memberIds) {return real.selectTeamRuns(activityId, topicId, memberIds);}
+        @Override
         public TopicRouteSession selectById(Long id) {return real.selectById(id);}
         private final TopicRouteSessionMapper real;
         private final String watchedActionId;

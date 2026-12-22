@@ -33,6 +33,7 @@ import com.chengyinhub.common.exception.ServiceException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
@@ -102,7 +103,9 @@ public class TeamSocialServiceImpl implements ITeamSocialService {
     private CmsTopicMapper topicMapper;
     @Autowired(required = false)
     private CmsMemberTemplateMapper templateMapper;
+    /** 路线运行时 → 遭遇服务 → 本服务成环,故 @Lazy 断环;去掉它 jar 起不来。 */
     @Autowired(required = false)
+    @Lazy
     private ITopicRouteRuntimeService topicRouteRuntimeService;
     @Autowired(required = false)
     private PlayerNodeProgressMapper progressMapper;
