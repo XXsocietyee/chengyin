@@ -4,7 +4,7 @@
 </view>
 <view wx:else style="--cy-z-sheet: 960"><!-- 结局(圣诞收尾 z 900)上也要能打开;仍在分档天花板 990 之下 -->
 <cy-sheet show="{{show}}" title="{{done ? '收到了，谢谢' : '遇到问题'}}" footer="{{true}}" bind:close="onClose" bind:requestclose="onClose">
-  <view class="rp" wx:if="{{!done}}" role="radiogroup" aria-label="遇到了什么问题">
+  <view class="rp" wx:if="{{!done}}" aria-role="radiogroup" aria-label="遇到了什么问题">
     <view wx:for="{{choices}}" wx:key="code" class="rp__row {{picked === index ? 'is-on' : ''}}" data-i="{{index}}" bindtap="onPick" aria-role="radio" aria-checked="{{picked === index}}" aria-label="{{item.label}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
     <textarea class="rp__note" value="{{note}}" maxlength="300" placeholder="说说发生了什么（可选）" bindinput="onNote" auto-height disable-default-padding aria-label="补充说明" />
   </view>

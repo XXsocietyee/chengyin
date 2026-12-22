@@ -91,9 +91,10 @@ test('_startRefusal:正文带距离 / 精度不足写误差;另一颗钮 = 导�
     const src = read('pages/play/index.js')
     const start = src.indexOf('  _startRefusal(message, retry) {')
     const body = src.slice(start, src.indexOf('\n  _startTooFar(node) {'))
-    const fn = new Function('cyModal', 'cyLoading', 'keepMeasure', 'START_ACCURACY_LOW_TEXT', 'ARRIVAL_START_RADIUS_TEXT', 'arrivalReading',
+    const playAccuracy = require('../../pages/play/utils/play-accuracy.js'), locOnce = require('../../pages/play/utils/play-location-once.js')   // integ/r17:合 L23 后正文用 playAccuracy.ACCURACY_LOW_ADVICE、拒权走 locOnce.failKind
+    const fn = new Function('cyModal', 'cyLoading', 'keepMeasure', 'START_ACCURACY_LOW_TEXT', 'ARRIVAL_START_RADIUS_TEXT', 'arrivalReading', 'playAccuracy', 'locOnce',
       'return ({' + body.replace(/\s*\/\*\*[^]*$/, '').replace(/,\s*$/, '') + '})._startRefusal')(
-      { show: (o) => shown.push(o) }, { show() {}, hide() {} }, (t) => t, '定位不准，再试一次', '300 米', { stamp: (x) => x })
+      { show: (o) => shown.push(o) }, { show() {}, hide() {} }, (t) => t, '定位不准，再试一次', '300 米', { stamp: (x) => x }, playAccuracy, locOnce)
     let navs = 0, offers = []
     const page = startPage(rsm, { _startRefusal: fn, _isPlayAccountCurrent: () => true, onGoStartNav() { navs++ }, _offerStartModes(r, nav) { offers.push(nav); return true } })
     page._startRefusal('离起点太远，请到起点 300 米内再开始', () => {})
@@ -113,7 +114,7 @@ test('_startRefusal:正文带距离 / 精度不足写误差;另一颗钮 = 导�
     page._loc = { latitude: 0, longitude: 0, accuracy: 260 }
     page._startRefusal('定位不准，再试一次', () => {})
     assert.equal(shown[2].title, '定位不准，再试一次')
-    assert.equal(shown[2].content, '误差约 260 米，到开阔处再试', 'c1 P0-2:精度不足不再是空正文')
+    assert.equal(shown[2].content, '误差约 260 米。' + playAccuracy.ACCURACY_LOW_ADVICE, 'c1 P0-2:精度不足不再是空正文;integ/r17 合 L23 c7-P2-5 精确位置出路')
   } finally { undo.forEach((u) => u()) }
 })
 

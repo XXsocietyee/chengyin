@@ -1142,36 +1142,6 @@
     "reason": "r17-L07 新增「点开回看」的松手回弹(press-release 门禁要求的宿主规则),两端同一元素,行为等价"
   },
   {
-    "file": "pages/playkit/components/carol-end/index.wxss",
-    "selector": ".ce-x__share",
-    "decl": "margin: 0",
-    "reason": "r17-L03 路线图 #3(c8-P0-1 诱导分享合规):「分享给朋友」从主按钮降为次要文字钮,原生 <button open-type=\"share\"> 需去掉默认外边距 / 内边距 / 底色 / 边框才能与旁边「保存图片」同排同样式;两个渲染器都要这个改动(新增元素,不是 Skyline 适配)"
-  },
-  {
-    "file": "pages/playkit/components/carol-end/index.wxss",
-    "selector": ".ce-x__share",
-    "decl": "padding: 0",
-    "reason": "r17-L03 路线图 #3(c8-P0-1 诱导分享合规):「分享给朋友」从主按钮降为次要文字钮,原生 <button open-type=\"share\"> 需去掉默认外边距 / 内边距 / 底色 / 边框才能与旁边「保存图片」同排同样式;两个渲染器都要这个改动(新增元素,不是 Skyline 适配)"
-  },
-  {
-    "file": "pages/playkit/components/carol-end/index.wxss",
-    "selector": ".ce-x__share",
-    "decl": "background: none",
-    "reason": "r17-L03 路线图 #3(c8-P0-1 诱导分享合规):「分享给朋友」从主按钮降为次要文字钮,原生 <button open-type=\"share\"> 需去掉默认外边距 / 内边距 / 底色 / 边框才能与旁边「保存图片」同排同样式;两个渲染器都要这个改动(新增元素,不是 Skyline 适配)"
-  },
-  {
-    "file": "pages/playkit/components/carol-end/index.wxss",
-    "selector": ".ce-x__share",
-    "decl": "line-height: inherit",
-    "reason": "r17-L03 路线图 #3(c8-P0-1 诱导分享合规):「分享给朋友」从主按钮降为次要文字钮,原生 <button open-type=\"share\"> 需去掉默认外边距 / 内边距 / 底色 / 边框才能与旁边「保存图片」同排同样式;两个渲染器都要这个改动(新增元素,不是 Skyline 适配)"
-  },
-  {
-    "file": "pages/playkit/components/carol-end/index.wxss",
-    "selector": ".ce-x__share::after",
-    "decl": "border: none",
-    "reason": "r17-L03 路线图 #3(c8-P0-1 诱导分享合规):「分享给朋友」从主按钮降为次要文字钮,原生 <button open-type=\"share\"> 需去掉默认外边距 / 内边距 / 底色 / 边框才能与旁边「保存图片」同排同样式;两个渲染器都要这个改动(新增元素,不是 Skyline 适配)"
-  },
-  {
     "file": "pages/topic/components/cy/pass-reveal/index.wxss",
     "selector": ".pr__btn--s",
     "decl": "background: var(--cy-color-bg-surface-strong)",

@@ -37,7 +37,8 @@ test('P2-1:每档配色的小字强调色(--lk-a-text,回落 --lk-a)对底与卡
       assert.equal(rule(sel).includes(`--lk-a-text:${t};`), t !== p.a, `${sel}:只在强调色不够时写 --lk-a-text`);
     }
   }
-  assert.equal(gen.all().filter((p) => gen.aText(p) !== p.a).length, 3, '评审表里正好 3 档(牛皮纸 / 雾 / 白天)');
+  // integ/r17:合 r17-L32(主色本身对底 / 卡 ≥ 4.5:1)后,只剩牛皮纸一档主色停在约 4:1(徽章亮度下限)还需要 --lk-a-text
+  assert.equal(gen.all().filter((p) => gen.aText(p) !== p.a).length, 1, '合 L32 后只剩牛皮纸');
 });
 
 test('P2-1:23rpx 小字的强调色都读 --lk-a-text', () => {
