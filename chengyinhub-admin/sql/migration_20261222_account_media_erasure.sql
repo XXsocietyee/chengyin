@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS account_media_erasure (
   UNIQUE KEY uk_account_media_erasure_file (object_key, member_id),
   KEY idx_account_media_erasure_due (next_attempt_at, id),
   KEY idx_account_media_erasure_state (state, keep_reason)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='注销账号的照片文件删除队列';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='注销账号的照片文件删除队列';
 
 INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
 SELECT '注销账号照片文件删除', 'account.media.erasure.enabled', 'false', 'Y', 'admin', NOW(),
