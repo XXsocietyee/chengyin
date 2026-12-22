@@ -1,0 +1,1910 @@
+[
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topbar .nav-content",
+    "decl": "position: absolute",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topbar .nav-content",
+    "decl": "left: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topbar .nav-content",
+    "decl": "right: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topbar .nav-content",
+    "decl": "top: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topbar .nav-content",
+    "decl": "bottom: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topbar .nav-content",
+    "decl": "padding: 0 var(--cy-space-3-5)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topbar .nav-content",
+    "decl": "display: flex",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topbar .nav-content",
+    "decl": "align-items: center",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".back-btn image",
+    "decl": "width: var(--cy-space-2-5)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".back-btn image",
+    "decl": "height: 25rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".btn-signup::after",
+    "decl": "border: none",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .slide1 .slide-txt .txt2",
+    "decl": "font-size: 72rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .slide1 .slide-txt .txt2",
+    "decl": "margin: var(--cy-space-2-5) 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .slide1 .slide-txt .txt3",
+    "decl": "font-size: var(--cy-font-body)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .slide1 .cover-fb-title",
+    "decl": "font-size: var(--cy-font-title)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .slide1 .cover-fb-title",
+    "decl": "font-weight: 700",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .slide1 .cover-fb-title",
+    "decl": "color: var(--cy-text-title)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .slide1 .cover-fb-title",
+    "decl": "text-align: center",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det2",
+    "decl": "position: relative",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det2 .bgt",
+    "decl": "width: 100%",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det2 .bgt",
+    "decl": "height: 106rpx !important",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det2 .txt",
+    "decl": "width: 100%",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det2 .txt",
+    "decl": "height: 100%",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det2 .txt",
+    "decl": "position: absolute",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det2 .txt",
+    "decl": "left: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det2 .txt",
+    "decl": "top: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det2 .txt",
+    "decl": "padding: var(--cy-space-2-5) var(--cy-page-x)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det2 .txt",
+    "decl": "box-sizing: border-box",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det2 .txt",
+    "decl": "font-size: var(--cy-font-label)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det2 .txt .tit",
+    "decl": "font-weight: bold",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det2 .txt .desc",
+    "decl": "color: var(--cy-text-body)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det2 .txt .desc",
+    "decl": "margin-top: var(--cy-legacy-4)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det3 .cont1 .txt2",
+    "decl": "font-size: var(--cy-font-body)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det3 .cont1 .txt2",
+    "decl": "font-weight: bold",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det3 .cont1 .txt2",
+    "decl": "margin-bottom: var(--cy-space-3)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det3 .cont1 .txt3",
+    "decl": "font-size: var(--cy-font-body)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det3 .cont1 .txt3",
+    "decl": "color: var(--cy-text-title)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det3 .cont1 .txt3",
+    "decl": "line-height: var(--cy-leading-normal)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det3 .cont1 .txt3 .li",
+    "decl": "margin: var(--cy-legacy-6) 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det5 .lis1t .li .item",
+    "decl": "width: 176rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det5 .lis1t .li .item",
+    "decl": "height: 216rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det5 .lis1t .li .item",
+    "decl": "background: rgba(79, 79, 79, 0.1)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det5 .lis1t .li .item",
+    "decl": "border-radius: var(--cy-radius-lg)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det5 .lis1t .li .item",
+    "decl": "padding: var(--cy-space-1) var(--cy-space-3-5)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det5 .lis1t .li .item",
+    "decl": "box-sizing: border-box",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det5 .lis1t .li .item",
+    "decl": "text-align: center",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det7",
+    "decl": "padding: var(--cy-space-1-5) 0 var(--cy-space-1-5)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det7",
+    "decl": "box-sizing: border-box",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det7 .share .icon",
+    "decl": "flex-shrink: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det7 .share .icon",
+    "decl": "margin-right: var(--cy-space-5)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det7 .share .icon image",
+    "decl": "width: var(--cy-space-4)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det7 .share .icon image",
+    "decl": "height: var(--cy-space-4)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det7 .share .info .tit",
+    "decl": "font-size: var(--cy-font-body)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det7 .share .info .tit",
+    "decl": "color: var(--cy-brand)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det7 .share .info .tit",
+    "decl": "font-weight: bold",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det7 .share .info .desc",
+    "decl": "color: var(--cy-text-secondary)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det7 .share .info .desc",
+    "decl": "font-size: var(--cy-font-label)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_top_left_tu image",
+    "decl": "width: var(--cy-legacy-72)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_top_left_tu image",
+    "decl": "height: var(--cy-legacy-72)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_top_left_tu image",
+    "decl": "vertical-align: top",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_top_left_add image",
+    "decl": "width: 40rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_top_left_add image",
+    "decl": "height: 40rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_top_left_add image",
+    "decl": "vertical-align: top",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_top_right_name image",
+    "decl": "width: var(--cy-space-3)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_top_right_name image",
+    "decl": "height: var(--cy-space-3)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_top_right_name image",
+    "decl": "margin-left: var(--cy-legacy-10)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_con_title",
+    "decl": "font-size: var(--cy-font-display)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_con_title",
+    "decl": "font-weight: bolder",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_con_title",
+    "decl": "color: var(--cy-text-title)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_con_txt",
+    "decl": "font-size: var(--cy-font-label)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_con_txt",
+    "decl": "color: var(--cy-text-title)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_con_txt",
+    "decl": "line-height: var(--cy-leading-normal)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box",
+    "decl": "overflow: hidden",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li",
+    "decl": "overflow: hidden",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li",
+    "decl": "margin-bottom: var(--cy-legacy-10)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_nbm",
+    "decl": "height: 40rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_nbm",
+    "decl": "overflow: hidden",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_nbm",
+    "decl": "position: relative",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_nbm_x",
+    "decl": "border-bottom: 2rpx solid var(--cy-border-line)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_nbm_x",
+    "decl": "margin-top: var(--cy-space-2-5)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_nbm_t",
+    "decl": "width: 30rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_nbm_t",
+    "decl": "height: 40rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_nbm_t",
+    "decl": "line-height: 40rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_nbm_t",
+    "decl": "background: var(--cy-bg-card)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_nbm_t",
+    "decl": "text-align: center",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_nbm_t",
+    "decl": "position: absolute",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_nbm_t",
+    "decl": "top: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_nbm_t",
+    "decl": "left: 50%",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_nbm_t",
+    "decl": "margin-left: calc(var(--cy-space-2) * -1)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_nbm_t",
+    "decl": "font-style: italic",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_nbm_t",
+    "decl": "color: var(--cy-text-body)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_txt",
+    "decl": "font-size: var(--cy-font-label)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_txt",
+    "decl": "color: var(--cy-text-title)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_txt",
+    "decl": "line-height: var(--cy-leading-normal)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_txt",
+    "decl": "margin: var(--cy-legacy-10) 0 var(--cy-space-2-5) 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_con_top",
+    "decl": "position: relative",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_con_top",
+    "decl": "overflow: hidden",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_con_top",
+    "decl": "margin-bottom: var(--cy-space-3-5)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": "image.david_stu",
+    "decl": "width: 100%",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": "image.david_stu",
+    "decl": "height: 412rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": "image.david_stu",
+    "decl": "vertical-align: top",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": "image.david_stu",
+    "decl": "border-radius: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": "image.david_stu",
+    "decl": "overflow: hidden",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_con_top_xf_pf image",
+    "decl": "width: var(--cy-space-2-5)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_con_top_xf_pf image",
+    "decl": "height: var(--cy-space-2-5)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_con_top_xf_pf image",
+    "decl": "vertical-align: top",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_con_top_xf_pf image",
+    "decl": "margin: var(--cy-space-3-5) var(--cy-legacy-10) 0 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_con_ly_bom_left text",
+    "decl": "display: block",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_con_ly_bom_right image",
+    "decl": "width: 52rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_con_ly_bom_right image",
+    "decl": "height: 52rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tgb_box_li_con_ly_bom_right image",
+    "decl": "vertical-align: top",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .david_span",
+    "decl": "padding: var(--cy-space-4) var(--cy-space-5) var(--cy-space-6) var(--cy-space-5)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det5 .scroll-list .li .daviditem",
+    "decl": "content: \" \"",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det5 .scroll-list .li .daviditem",
+    "decl": "position: absolute",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det5 .scroll-list .li .daviditem",
+    "decl": "width: 100%",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det5 .scroll-list .li .daviditem",
+    "decl": "height: 100%",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det5 .scroll-list .li .daviditem",
+    "decl": "top: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det5 .scroll-list .li .daviditem",
+    "decl": "left: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det5 .scroll-list .li .daviditem",
+    "decl": "backdrop-filter: blur(10rpx)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det5 .scroll-list .li .daviditem",
+    "decl": "padding: var(--cy-space-1-5) 0 0 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".pop-baoming .cont .ul .li .item .item-tit .tit",
+    "decl": "font-size: var(--cy-font-subtitle)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".pop-baoming .cont .ul .li .item .item-tit .tit",
+    "decl": "margin-top: var(--cy-space-3)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".pop-baoming .cont .ul .li .item .item-tit .tit",
+    "decl": "font-weight: bold",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".pop-baoming .cont .ul .li .item .item-price",
+    "decl": "margin: var(--cy-legacy-26) 0 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".pop-baoming .cont .ul .li .item .item-price",
+    "decl": "padding-bottom: var(--cy-legacy-6)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .bm-btn button.david_butfx",
+    "decl": "color: var(--cy-text-inverse)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .bm-btn button.david_butfx",
+    "decl": "width: var(--cy-space-8)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .bm-btn button.david_butfx",
+    "decl": "height: var(--cy-space-8)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .bm-btn button.david_butfx",
+    "decl": "border-radius: 50%",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .bm-btn button.david_butfx",
+    "decl": "flex-shrink: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .bm-btn button.david_butfx",
+    "decl": "margin-right: var(--cy-legacy-6)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .bm-btn button.david_butfx image",
+    "decl": "width: 34rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .bm-btn button.david_butfx image",
+    "decl": "height: 34rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_trights image",
+    "decl": "width: var(--cy-space-4)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_trights image",
+    "decl": "height: var(--cy-space-4)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_trights image",
+    "decl": "border-radius: 50%",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_trights image",
+    "decl": "overflow: hidden",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_trights text",
+    "decl": "margin-left: var(--cy-legacy-10)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_trights text",
+    "decl": "display: block",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_trights text",
+    "decl": "padding-right: var(--cy-legacy-10)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_trights text",
+    "decl": "position: relative",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_trights text",
+    "decl": "margin-left: var(--cy-legacy-6)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_trights text::before",
+    "decl": "content: \"\"",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_trights text::before",
+    "decl": "height: var(--cy-space-3)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_trights text::before",
+    "decl": "width: 3rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_trights text::before",
+    "decl": "background: var(--cy-btn-solid-bg)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_trights text::before",
+    "decl": "position: absolute",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_trights text::before",
+    "decl": "top: var(--cy-legacy-4)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_trights text::before",
+    "decl": "right: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tzr_top_right image",
+    "decl": "width: var(--cy-space-3-5)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tzr_top_right image",
+    "decl": "height: var(--cy-space-3-5)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tzr_top_right image",
+    "decl": "vertical-align: middle",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tzr_top_right text",
+    "decl": "margin: 0 var(--cy-space-2-5) 0 var(--cy-legacy-10)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tzr_box_con.scroll-list",
+    "decl": "padding-bottom: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tzr_box_con.scroll-list",
+    "decl": "padding-left: var(--cy-space-2-5)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tzr_box_con.scroll-list",
+    "decl": "margin-bottom: var(--cy-space-3)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tzr_box_con.scroll-list",
+    "decl": "padding-top: var(--cy-space-3)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tzr_box_con_li image",
+    "decl": "width: var(--cy-space-7)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tzr_box_con_li image",
+    "decl": "height: var(--cy-space-7)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tzr_box_con_li image",
+    "decl": "vertical-align: top",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tzr_box_con_li image",
+    "decl": "border-radius: 50%",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tzr_box_con_li image",
+    "decl": "overflow: hidden",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tzr_box_con_li text",
+    "decl": "font-size: var(--cy-font-caption)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tzr_box_con_li text",
+    "decl": "display: block",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tzr_box_con_li text",
+    "decl": "margin-top: var(--cy-legacy-6)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tzr_box_con_li text",
+    "decl": "overflow: hidden",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tzr_box_con_li text",
+    "decl": "text-overflow: ellipsis",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_tzr_box_con_li text",
+    "decl": "white-space: nowrap",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".davidli",
+    "decl": "width: 332rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".davidli",
+    "decl": "flex-shrink: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".davidli",
+    "decl": "margin-left: var(--cy-space-3)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".davidli_tu",
+    "decl": "width: 100%",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".davidli_tu",
+    "decl": "overflow: hidden",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".davidli_tu image",
+    "decl": "width: 100%",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".davidli_tu image",
+    "decl": "height: 266rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".davidli_tu image",
+    "decl": "vertical-align: top",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".davidli_name",
+    "decl": "width: 100%",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".davidli_name",
+    "decl": "overflow: hidden",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".davidli_name",
+    "decl": "font-size: var(--cy-font-body)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".davidli_name",
+    "decl": "font-weight: bold",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".davidli_name",
+    "decl": "margin: var(--cy-space-1-5) 0 var(--cy-legacy-10) 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".davidli_txt",
+    "decl": "color: var(--cy-text-body)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".davidli_txt",
+    "decl": "font-size: var(--cy-font-label)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_dang",
+    "decl": "position: absolute",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_dang",
+    "decl": "top: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_dang",
+    "decl": "left: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_dang",
+    "decl": "width: 100%",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_dang",
+    "decl": "height: 100%",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_dang",
+    "decl": "background: rgba(0, 0, 0, .5)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_dang",
+    "decl": "display: flex",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_dang",
+    "decl": "justify-content: center",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_dang",
+    "decl": "align-items: center",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_dang",
+    "decl": "font-size: var(--cy-font-subtitle)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_dang",
+    "decl": "font-weight: bold",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_dang",
+    "decl": "color: var(--cy-text-inverse)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".pop-topic .bm-btn1",
+    "decl": "padding: var(--cy-space-4) var(--cy-page-x) var(--cy-space-6) var(--cy-page-x)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".pop-topic .bm-btn1",
+    "decl": "box-sizing: border-box",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".pop-topic .bm-btn1 button",
+    "decl": "width: 100%",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".pop-topic .bm-btn1 button",
+    "decl": "height: var(--cy-space-8)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".pop-topic .bm-btn1 button",
+    "decl": "background: var(--cy-btn-solid-bg)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".pop-topic .bm-btn1 button",
+    "decl": "color: var(--cy-text-inverse)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".pop-topic .bm-btn1 button",
+    "decl": "font-size: var(--cy-font-body)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".pop-topic .bm-btn1 button",
+    "decl": "border-radius: var(--cy-radius-lg)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".pop-topic .bm-btn1 button",
+    "decl": "font-weight: bold",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".pop-topic .bm-btn1 button",
+    "decl": "border: none",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".pop-topic .bm-btn1 button:hover",
+    "decl": "opacity: 0.88",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_gbtu",
+    "decl": "width: 44rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_gbtu",
+    "decl": "height: 44rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_gbtu",
+    "decl": "position: absolute",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_gbtu",
+    "decl": "right: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_gbtu",
+    "decl": "top: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_gbtu",
+    "decl": "display: flex",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_gbtu",
+    "decl": "align-items: center",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_gbtu",
+    "decl": "justify-content: center",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_gbtu",
+    "decl": "color: var(--cy-text-secondary)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_gbtu",
+    "decl": "line-height: 1",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_gbtu",
+    "decl": "z-index: 35",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_gbtu::after",
+    "decl": "content: ''",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_gbtu::after",
+    "decl": "position: absolute",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_gbtu::after",
+    "decl": "left: 50%",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_gbtu::after",
+    "decl": "top: 50%",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_gbtu::after",
+    "decl": "width: 88rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_gbtu::after",
+    "decl": "height: 88rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".david_gbtu::after",
+    "decl": "transform: translate(-50%, -50%)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".bm-btndavid",
+    "decl": "padding: var(--cy-space-4) var(--cy-page-x) var(--cy-space-6) var(--cy-page-x)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".bm-btndavid",
+    "decl": "box-sizing: border-box",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".bm-btndavid button",
+    "decl": "width: 100%",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".bm-btndavid button",
+    "decl": "height: var(--cy-space-8)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".bm-btndavid button",
+    "decl": "background: var(--cy-btn-solid-bg)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".bm-btndavid button",
+    "decl": "color: var(--cy-text-inverse)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".bm-btndavid button",
+    "decl": "font-size: var(--cy-font-body)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".bm-btndavid button",
+    "decl": "border-radius: var(--cy-radius-lg)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".bm-btndavid button",
+    "decl": "font-weight: bold",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".bm-btndavid button:hover",
+    "decl": "opacity: 0.88",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-cover",
+    "decl": "position: relative",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-img",
+    "decl": "display: block",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-img",
+    "decl": "width: 100%",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-img",
+    "decl": "height: 320rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-img",
+    "decl": "background: var(--cy-bg-card-2)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-tag",
+    "decl": "position: absolute",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-tag",
+    "decl": "left: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-tag",
+    "decl": "right: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-tag",
+    "decl": "bottom: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-tag",
+    "decl": "padding: var(--cy-space-2) var(--cy-space-4)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-tag",
+    "decl": "background: var(--cy-comp-scrim)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-tag",
+    "decl": "font-size: var(--cy-font-label)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-tag",
+    "decl": "color: var(--cy-text-inverse)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-who",
+    "decl": "flex: 1",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-who",
+    "decl": "min-width: 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-who",
+    "decl": "display: flex",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-who",
+    "decl": "align-items: baseline",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-who",
+    "decl": "flex-wrap: wrap",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-place",
+    "decl": "font-size: var(--cy-font-caption)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-place",
+    "decl": "color: var(--cy-text-secondary)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-more",
+    "decl": "margin-left: var(--cy-space-2)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-more",
+    "decl": "font-size: var(--cy-font-caption)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-more",
+    "decl": "color: var(--cy-text-secondary)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-go",
+    "decl": "flex: none",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-go",
+    "decl": "display: flex",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-go",
+    "decl": "align-items: center",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-go",
+    "decl": "justify-content: center",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-go",
+    "decl": "width: 88rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-go",
+    "decl": "height: 88rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-go",
+    "decl": "min-width: 88rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-go",
+    "decl": "min-height: 88rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-go",
+    "decl": "border-radius: var(--cy-radius-pill)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-go",
+    "decl": "background: var(--cy-btn-solid-bg)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".node-card-go",
+    "decl": "color: var(--cy-btn-solid-fg)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light",
+    "decl": "padding: var(--cy-space-4) 0 0 0",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__head",
+    "decl": "display: flex",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__head",
+    "decl": "align-items: center",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__head",
+    "decl": "gap: var(--cy-space-3)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__head",
+    "decl": "padding: 0 var(--cy-page-x)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__score",
+    "decl": "font-size: 72rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__score",
+    "decl": "font-weight: bold",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__score",
+    "decl": "color: var(--cy-text-title)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__score",
+    "decl": "line-height: 1",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__stars",
+    "decl": "display: flex",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__stars",
+    "decl": "align-items: center",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__stars",
+    "decl": "gap: var(--cy-space-1)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__sub",
+    "decl": "display: block",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__sub",
+    "decl": "margin-top: var(--cy-space-1)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__sub",
+    "decl": "font-size: var(--cy-font-caption)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__sub",
+    "decl": "color: var(--cy-text-secondary)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__row",
+    "decl": "margin-top: var(--cy-space-3)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__row",
+    "decl": "white-space: nowrap",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__card",
+    "decl": "display: inline-block",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__card",
+    "decl": "width: 516rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__card",
+    "decl": "white-space: normal",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__card",
+    "decl": "vertical-align: top",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__card",
+    "decl": "margin-left: var(--cy-page-x)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__card",
+    "decl": "padding: var(--cy-space-3)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__card",
+    "decl": "background: var(--cy-bg-card)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__card",
+    "decl": "border: 1rpx solid var(--cy-border-card)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__card",
+    "decl": "border-radius: var(--cy-radius-md)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__card:last-child",
+    "decl": "margin-right: var(--cy-page-x)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__card-top",
+    "decl": "display: flex",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__card-top",
+    "decl": "align-items: center",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__card-top",
+    "decl": "justify-content: space-between",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__card-stars",
+    "decl": "display: flex",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__card-stars",
+    "decl": "align-items: center",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__card-stars",
+    "decl": "gap: 2rpx",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__who",
+    "decl": "font-size: var(--cy-font-label)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__who",
+    "decl": "font-weight: 600",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__who",
+    "decl": "color: var(--cy-text-title)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__when",
+    "decl": "display: block",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__when",
+    "decl": "margin-top: var(--cy-space-1)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__when",
+    "decl": "font-size: var(--cy-font-caption)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__when",
+    "decl": "color: var(--cy-text-muted)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__text",
+    "decl": "display: block",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__text",
+    "decl": "margin-top: var(--cy-space-2)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__text",
+    "decl": "font-size: var(--cy-font-label)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__text",
+    "decl": "line-height: var(--cy-leading-normal)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".topic .det6-light__text",
+    "decl": "color: var(--cy-text-body)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".pf-fixed",
+    "decl": "display: block",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".pf-fixed",
+    "decl": "margin-top: var(--cy-space-2)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".pf-fixed",
+    "decl": "font-size: var(--cy-font-caption)",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  },
+  {
+    "file": "pages/topic/merchantinfo/merchantinfo.wxss",
+    "selector": ".pf-fixed",
+    "decl": "opacity: 0.7",
+    "reason": "r17 L23 腾包体(全部包 est 棘轮):选择器里有 class 在全仓 wxml/js/wxs 零引用(含 {{}} 动态前缀检查),整条规则不可能命中任何节点,删除不改变任何渲染;被测试点名的规则保留"
+  }
+]

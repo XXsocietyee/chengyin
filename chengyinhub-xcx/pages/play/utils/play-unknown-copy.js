@@ -12,7 +12,7 @@ function reason(message) {
 function unknownCopy(kind, message) {
   const what = kind === 'arrive' ? '打卡' : '提交';
   const why = reason(message);
-  return (why ? why + '；' : '网络不稳，') + what + '结果确认中，先别重复' + (kind === 'arrive' ? '打卡' : '提交');
+  return (why ? why + '；' : '网络不稳，') + what + '结果待确认，先别重复' + what + '，可点「核对一次」';
 }
 
 module.exports = { unknownCopy };

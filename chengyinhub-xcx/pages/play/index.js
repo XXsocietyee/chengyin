@@ -54,7 +54,7 @@ const storyNarration = require('./utils/story-narration.js'); const tiltKit = re
 const walkingSync = require('./utils/walking-sync.js');     // Wave2: 步行同步走廊叙事 + 静音键穿透 + 闪避压低
 const { cooldownSecondsFor } = require('./utils/mistake-cooldown.js'); // Wave2: 错答分级微冷却
 const { refusalState } = require('./utils/business-refusal.js'); // F4 P0-1: 业务拒绝走整屏状态,不画答错
-const { unknownCopy } = require('./utils/play-unknown-copy.js'); // r17 L23 c7-P2-1: 结果确认中的统一文案
+const { unknownCopy } = require('./utils/play-unknown-copy.js'); const runBgGap = require('./utils/run-background-gap.js'); // r17 L23 c7-P2-1: 结果确认中的统一文案
 // 配乐音量:平时 / 旁白在讲时(压低一档,旁白听得清,音乐不断)
 const BGM_VOLUME = { theme: 0.25, station: 0.35 };
 // 旁白压低照原型 walk.js:.55→.3,0.4s
@@ -665,7 +665,7 @@ Page({
 
   onLoad(options) {
     playBoot.boot(this); this._skyBoot(); this._packSkyInit(); if (require.async) require.async('../playkit/utils/play-memory.js').then((m) => m.install(), () => {}); /* BUG-17 内存告警(playkit 分包,不占本包) */ this._offNet = getApp().networkStatus && getApp().networkStatus.subscribe((off) => { if (!!off !== !!this.data.netOff) this.setData({ netOff: !!off }); });   // routes16 N4:本页不挂 cy-nav-bar,离线条自己订(play-topbar.wxml)
-    walkingSync.ensureAudioPlaysInSilentMode(wx);
+    walkingSync.ensureAudioPlaysInSilentMode(wx); try { require('./utils/play-storage-budget.js').evict(wx, { activityId: options && options.activityId, topicId: options && options.topicId }); } catch (e) {}   // r17 L23 c7-I-1 本机缓存超预算先清别的局
     this._armSystemUiCover(); // L01-011:相机 / 扫码 / 预览等短系统界面之后的 onHide 不再写服务端暂停快照
     loadStoryFont(STORY_FONT_URL); /* P-60:故事流手写体(未配置 / 失败时 .cy-story-hand 回落系统字体) */ this._initTopbar(); /* 左上角上次选的显示(罗盘 / 地图) */
     this._playOwner = this._playMember();
@@ -1449,7 +1449,9 @@ Page({
       this._lastRunServerSave = { scope: scopeKey, paused, at: now };
       this._queueRunSync(() => saveServerPausedRun(req, scope, elapsed, now, wx));
     }
-    return writePausedRun(wx, scope, elapsed, now);
+    const written = writePausedRun(wx, scope, elapsed, now);
+    if (written) { const saved = readPausedRun(wx, scope); runBgGap.mark(wx, scope, saved && saved.savedAt, keepRunning && !paused); }   // r17 L23 c7-I-2
+    return written;
   },
   /** 本机快照作废 + 服务端留结束墓碑:只清本机的话,换台设备又会把已结束的一局恢复回来。
    *  同时作废在途的服务端恢复读 —— 迟到的旧会话不能把刚结束的局拉回暂停态。 */
@@ -1496,7 +1498,7 @@ Page({
       }
       return false;
     }
-    const stored = readPausedRun(wx, scope);
+    const stored = runBgGap.adjust(wx, scope, readPausedRun(wx, scope), Date.now());   // r17 L23 c7-I-2:被回收前的后台时长补回
     const restored = stored ? this._applyRestoredRun(stored) : false;
     const epoch = this._runRestoreEpoch = (this._runRestoreEpoch || 0) + 1;
     readServerPausedRun(req, scope).then((result) => {
@@ -5914,16 +5916,14 @@ Page({
     };
     this._locationRequesting = true;
     this.setData({ gpsHint: '正在请求定位…' });
-    this._locPrimerEpoch = epoch;   // r17 L23 c7-P2-6:说明弹窗开着时切后台,回来点「开启定位」不能没反应
+    this._locPrimerEpoch = epoch;   // r17 L23 c7-P2-6:说明弹窗开着时被切走,回来再点要能重新弹出(迟到的回调仍按原围栏丢弃)
     cyModal.show({
       title: '开启定位',
       content: this._locAsk().content,   // N3 一句理由;12-14 圣诞颂歌不提第一站、不扫码
       confirmText: '开启定位',
       cancelText: this._locAsk().cancel,
       success(result) {
-        const stalePrimer = that._locPrimerEpoch === epoch && epoch !== that._playLocationEpoch;
         if (that._locPrimerEpoch === epoch) that._locPrimerEpoch = null;
-        if (stalePrimer && result && result.confirm && !that._themeHidden && !that._playDisposed && sessionKey === that._sessionKey()) { that._relocateSilently(); return; }
         if (!current()) return;
         if (!result.confirm) {
           unavailable('定位未开启 · 可扫码完成到达');
@@ -5956,7 +5956,7 @@ Page({
   /** 定位精度提示:只在「不足/恢复」翻转时 setData,不随每次定位回调刷新 */
   _noteLocAccuracy(accuracy) {
     // r17 L23 c7-P2-4:开局后不再提示精度;路线没有站点码就不写「可扫码」
-    const ctx = { startNeeded: this._startLocationNeeded(), hasCodes: this._hasStationCodes(), mode: this.data.mode };
+    const f = (k) => typeof this[k] !== 'function' || this[k](), ctx = { startNeeded: f('_startLocationNeeded'), hasCodes: f('_hasStationCodes'), mode: this.data.mode };
     const low = playAccuracy.isLowAccuracy(accuracy) && ctx.startNeeded;
     if (low === !!this.data.gpsLowAcc) return;
     this.setData({ gpsLowAcc: low, gpsHint: playAccuracy.accuracyHint(low, ctx) });
@@ -6152,7 +6152,7 @@ Page({
           }
           that._updateNear();   // routes16 五轮:50 米「我已到达」点亮抽成 _updateNear,一次性取位(首次读数 / 重新定位 / 开局重取)也调
         };
-        wx.onLocationChange(that._playLocationHandler); that._startLocationHealth();   // r17 L23 c7-P2-3:失效回调 + 60 秒看门狗
+        wx.onLocationChange(that._playLocationHandler); if (typeof that._startLocationHealth === 'function') that._startLocationHealth();   // r17 L23 c7-P2-3:失效回调 + 60 秒看门狗
         if (typeof that._startTeamTrail === 'function') that._startTeamTrail();
       }
     });
@@ -7087,10 +7087,10 @@ Page({
     cyToast(message);
   },
   /** E-B2:结果待确认时点到达/扫码不能再静默 —— 重复提示并给「核对一次」(原命令回读,不重发) */
-  _arrivalUnknownPrompt(lead) {
+  _arrivalUnknownPrompt() {
     if (this._arrivalVerifyPrompt) return;
     this._arrivalVerifyPrompt = true;
-    cyModal.show({ title: '打卡结果确认中', content: (lead ? lead + '。' : '上一次打卡还没确认。') + '核对一次，看看有没有记上。', confirmText: '核对一次', cancelText: '知道了',
+    cyModal.show({ title: '打卡结果待确认', content: '上一次打卡还没确认。核对一次，看看有没有记上。', confirmText: '核对一次', cancelText: '知道了',
       success: (result) => { this._arrivalVerifyPrompt = false; if (result && result.confirm) this.verifyArrivalWrite(); },
       fail: () => { this._arrivalVerifyPrompt = false; } });
   },
@@ -7114,9 +7114,8 @@ Page({
     this._arrivalUnknown = { kind: kind || 'arrive', nodeId, via };
     if (this._hasGenericProofFlow()) return this._readGenericProof(nodeId, '打卡结果待确认，请勿重复提交', 'arrive');
     // 结果未知这条尤其不能静默:看不见它的人只会反复点,而 beginArrivalWrite 已经把后续写拦住了。
-    // r17 L23 / c7-P2-1:不再拼「网络异常，请重试」;出路是页内「核对一次」(原号回读),不是重新进入。
-    this._arrivalVerifyPrompt = false;
-    this._arrivalUnknownPrompt(unknownCopy('arrive', message));
+    // r17 L23 c7-P2-1:不再拼「网络异常，请重试」,也不叫人重新进入;再点到达 / 扫码时弹「核对一次」(原号回读)。
+    cyToast(unknownCopy('arrive', message));
   },
   recordGameNetworkFailure(message, attempt) {
     if (this._gameWriteUnknown) return;
@@ -7879,7 +7878,7 @@ Page({
     const recheck = !!(this._hintUnlockUnknown && this._hintUnlockUnknown[g.nodeId]);
     cyModal.show({
       title: recheck ? '核对上次解锁' : '解锁提示',
-      content: recheck ? '上次解锁没等到结果，积分可能已经扣过。核对一次不会重复扣分。' : '解锁本节点提示需 ' + (g.hintCost || 0) + ' 积分，确认解锁？',
+      content: recheck ? '上次没等到结果，核对一次不会重复扣分' : '解锁本节点提示需 ' + (g.hintCost || 0) + ' 积分，确认解锁？',
       confirmText: recheck ? '核对一次' : '解锁',
       cancelText: '再想想',
       success(res) {
@@ -7909,7 +7908,7 @@ Page({
           fail(resp) {
             if (!that._isLegacyHintCurrent(intent)) return;
             (that._hintUnlockUnknown || (that._hintUnlockUnknown = {}))[g.nodeId] = true;
-            cyToast('网络不稳，解锁结果确认中；再点一次提示可核对，不会重复扣分');
+            cyToast('网络不稳，再点一次可核对，不会重复扣分');
           },
           complete() { that._finishLegacyHint(intent); }
         });

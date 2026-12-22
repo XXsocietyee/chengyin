@@ -1,4 +1,3 @@
-const serverClock = require('../../utils/server-clock.js');   // r17 L23 c7-P2-12 倒计时按服务端时钟
 const { applyPreviewAction } = require('../../../../utils/game-preview-action.js');
 const toast = require('../../../../utils/toast.js');
 const { id, integer } = require('../../utils/orient-score-view.js');
@@ -308,7 +307,7 @@ Component({
         return Object.assign({}, member, { roleId,
           roleText: role && role.label || roleId || (roleAssignments ? '待分配' : '角色仅本人可见') });
       });
-      if (state.serverNow) this._clockOffset = serverClock.offsetFrom(state);   // r17 L23 c7-P2-12
+      if (Number(state.serverNow) > 0) this._clockOffset = Number(state.serverNow) - Date.now();   // r17 L23 c7-P2-12:倒计时按服务端时钟(视图带 serverNow)
       this.setData({ state, currentStep, members, error: '' }, () => {
         this.syncTimer();
         this.syncBackgroundMusic(config.backgroundMusic);
@@ -740,7 +739,7 @@ Component({
       const expiryKey = String(this.data.state.sessionId || '') + '@' + deadline;
       const tick = () => {
         if (this._detached) { this.stopTimer(); return; }
-        const left = serverClock.secondsLeft(deadline, this._clockOffset);
+        const left = Math.max(0, Math.ceil((deadline - Date.now() - (this._clockOffset || 0)) / 1000));
         this.setData({ remainingSeconds: left });
         if (left) return;
         this.stopTimer();
@@ -750,7 +749,7 @@ Component({
         this.refreshState();
       };
       tick();
-      if (serverClock.secondsLeft(deadline, this._clockOffset) > 0) this._timer = setInterval(tick, 1000);
+      if (deadline > Date.now() + (this._clockOffset || 0)) this._timer = setInterval(tick, 1000);
     },
     refreshState() {
       const state = this.data.state;

@@ -7,19 +7,19 @@ const { unknownCopy } = require('../../pages/play/utils/play-unknown-copy.js');
 
 test('连接层通用句被丢掉,不再「请重试」+「勿重复提交」同句', () => {
   const arrive = unknownCopy('arrive', '网络异常，请重试');
-  assert.strictEqual(arrive, '网络不稳，打卡结果确认中，先别重复打卡');
+  assert.strictEqual(arrive, '网络不稳，打卡结果待确认，先别重复打卡，可点「核对一次」');
   assert.ok(!/请重试/.test(arrive));
   assert.ok(!/重新进入/.test(unknownCopy('game', '')));
 });
 
 test('服务端给的具体原因保留', () => {
-  assert.strictEqual(unknownCopy('game', '照片还在识别'), '照片还在识别；提交结果确认中，先别重复提交');
+  assert.strictEqual(unknownCopy('game', '照片还在识别'), '照片还在识别；提交结果待确认，先别重复提交，可点「核对一次」');
 });
 
-test('play 页到达未知走「核对一次」弹窗,不再 toast「重新进入后查看」', () => {
+test('play 页到达未知不再写「重新进入后查看」,改指向「核对一次」', () => {
   const src = fs.readFileSync(path.join(__dirname, '../../pages/play/index.js'), 'utf8');
   assert.ok(!src.includes('请重新进入后查看，暂请勿重复提交'));
-  assert.ok(src.includes("this._arrivalUnknownPrompt(unknownCopy('arrive', message))"));
+  assert.ok(src.includes("cyToast(unknownCopy('arrive', message));"));
 });
 
 test('P2-9 提示解锁超时:不叫人「重试」,再点改为「核对一次」(不再问积分)', () => {

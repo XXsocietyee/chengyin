@@ -167,10 +167,10 @@ test('a1-v3-21 / c4-ug-05:提示是居中弹窗(关闭右上);背包是底部弹
   assert.match(read('pages/play/index.wxss'), /\.sheet\.sheet--game\{ top:0; border-radius:0; min-height:100vh;/)
 })
 
-test('a1-v3-21 定位:站点卡不再写定位提示句;问过没开定位时主按钮是「扫码到达」,绑原有 onScanArrive', () => {
+test('a1-v3-21 定位:站点卡不再写定位提示句;问过没开定位时主按钮是「扫码到达」,绑原有 onScanArrive(r17 L23 c7-P2-3:仅开局前)', () => {
   const wxml = read('pages/play/index.wxml').replace(/<!--[\s\S]*?-->/g, '')
   assert.doesNotMatch(wxml, /\{\{gpsHint\}\}<text class="sheet-note-action"/)
-  assert.match(wxml, /<cy-btn wx:elif="\{\{mode!=2 && sheet\.node\.lat && !gpsOk && !isPreview && locAsked\}\}"[^>]*bindtap="onScanArrive">扫码到达<\/cy-btn>/)
+  assert.match(wxml, /<cy-btn wx:elif="\{\{mode!=2 && doneCount==0 && sheet\.node\.lat && !gpsOk && !isPreview && locAsked\}\}"[^>]*bindtap="onScanArrive">扫码到达<\/cy-btn>/)
 })
 
 test('a1-v3-21 定位一局只问一次;系统拒绝时给「怎么打开」并能去设置,打开后静默取位置', () => {

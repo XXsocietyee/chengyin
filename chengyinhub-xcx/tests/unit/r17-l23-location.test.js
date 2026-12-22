@@ -41,12 +41,12 @@ test('P2-3 onLocationChangeError 失效 → 页面关定位并在拒绝时给设
     page._onLocationAlive();
     assert.equal(page.data.gpsOk, true);
     page._stopLocationHealth();
-    assert.equal(page._locWatchdog, null);
+    assert.equal(page._locDog, null);
   });
 });
 
 test('P2-3 play 页接线:注册失效回调,收尾时一并注销,读数回来调恢复', () => {
-  assert.ok(src.includes('wx.onLocationChange(that._playLocationHandler); that._startLocationHealth();'));
+  assert.ok(src.includes("wx.onLocationChange(that._playLocationHandler); if (typeof that._startLocationHealth === 'function') that._startLocationHealth();"));
   assert.ok((src.match(/this\._stopLocationHealth\(\)|that\._stopLocationHealth\(\)/g) || []).length >= 2);
   assert.ok(src.includes("if (typeof that._onLocationAlive === 'function') that._onLocationAlive();"));
   assert.ok(src.includes('...locHealth.methods()'));
@@ -75,10 +75,11 @@ test('P2-5 开局「定位不准」给精确位置的出路;授权被拒走设�
   assert.equal(once.failKind({ errMsg: 'getLocation:fail auth deny' }), 'denied');
 });
 
-test('P2-6 说明弹窗开着时切后台:放开只问一次,回来点「开启定位」静默接着取', () => {
+test('P2-6 说明弹窗开着时被切走:放开只问一次,提示不停在「正在请求定位…」;迟到回调仍被围栏丢弃', () => {
   const stop = src.slice(src.indexOf('  _stopTracking() {'), src.indexOf('  _suspendForeground() {'));
   assert.ok(stop.includes('this._locAsked = false;'));
+  assert.ok(stop.includes("gpsHint: '开始后可开启定位，也可扫码到达'"));
   const req = src.slice(src.indexOf('  requestPlayLocation() {'), src.indexOf('  _noteLocAccuracy(accuracy) {'));
-  assert.ok(req.includes('that._relocateSilently(); return;'));
   assert.ok(req.includes('this._locPrimerEpoch = epoch;'));
+  assert.ok(!req.includes('_relocateSilently'), '迟到的说明弹窗回调不得自行取位(play-location-lifecycle-fence)');
 });

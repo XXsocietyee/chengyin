@@ -41,6 +41,8 @@ function safeUserMessage(input, fallback) {
   if (/^[^，,。;；]*(?:参数错误|参数异常|数据异常|系统错误|系统异常|UNKNOWN|undefined)[^，,。;；]*$/i.test(raw) || /\berrMsg\b/.test(raw)) {
     return safeFallback;
   }
+  // r17 L23 c7-P2-2:基础设施英文原文(Redis / 连接 / 超时 / 解析 / 缺请求体)不给玩家看。
+  if (/\bredis\b|unable to connect|connection (?:refused|reset)|timed out|no value present|cannot parse|required request body/i.test(raw)) return safeFallback;
   var unsafe = raw.length > 60
     || /[\r\n\t]/.test(raw)
     // 微信网络 API 的 errMsg 属于诊断信息，不是可展示的业务文案。
