@@ -16,7 +16,7 @@
 .pcw__c { position: absolute; left: 0; right: 0; top: 44%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; opacity: 0; }
 .pcw--on .pcw__c { opacity: 1; transition: opacity .4s .5s; }
 .pcw--out .pcw__c { transition: opacity .4s; }
-.pcw__spin { width: 50rpx; height: 50rpx; box-sizing: border-box; border-radius: 50%; border: 6rpx solid rgba(11, 42, 16, .2); border-top-color: #0b2a10; } /* ds-ok 原型 .gwash__spin 26px / 3px 深绿 */
+.pcw__spin { width: 50rpx; height: 50rpx; box-sizing: border-box; border-radius: 50%; border: 6rpx solid #0b2a10; border-width: 6rpx 6rpx 2rpx 2rpx; } /* Skyline:圆角元素四边 border-color / border-style 须一致(官方 wxss 属性表),否则画成方括号;Skyline 改成同色、右上两边粗(宽度可不一致)的环照样转;虚线 / 点线环 Skyline 画成方框(DevTools 实测),WebView 由 @supports 还原原样 */ /* ds-ok 原型 .gwash__spin 26px / 3px 深绿 */
 /* 转圈:原型 gspin .8s linear infinite。不加关键帧 —— 挂上 .pcw--on 起一条 80s 的匀速过渡转 100 圈(同样 .8s 一圈;服务端判分 45s 超时,够用) */
 .pcw--on .pcw__spin { transform: rotate(36000deg); transition: transform 80s linear; }
 .pcw__t { margin-top: 19rpx; font-size: var(--cy-type-body); font-weight: 600; line-height: 1; color: #fff; } /* ds-ok 原型 .gwash__c span 白字,上留 10px */
@@ -28,3 +28,4 @@
 .pcw--rm .pcw__dots, .pcw--rm .pcw__c { transition: none; }
 .pcw--rm .pcw__spin { transform: none; transition: none; }
 .pcw--rm .pcw__ring { display: none; }
+@supports (display: block) { .pcw__spin { border: 6rpx solid rgba(11, 42, 16, .2); border-top-color: #0b2a10; } }

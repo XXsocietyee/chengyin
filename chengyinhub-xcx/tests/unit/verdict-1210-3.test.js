@@ -38,7 +38,7 @@ function inst(def, data) {
 }
 const RECEIPT = 'attempts, passed, lastFeedback, failedGoals';
 
-test('判错回执:✗ + 那一句出现,2.2s 加 gres--fade,2.7s 整行收掉', () => {
+test('判错回执:✗ + 那一句出现,留到下一次作答(review-1221 K-P2-1 stay,不淡不收)', () => {
   const t = fakeTimers();
   try {
     const def = load(BARTER + 'index.js');
@@ -47,9 +47,7 @@ test('判错回执:✗ + 那一句出现,2.2s 加 gres--fade,2.7s 整行收掉',
     c.data.attempts = 1; c.data.lastFeedback = '钥匙还没换到';
     def.observers[RECEIPT].call(c, 1, false);
     assert.deepEqual(c.data.gres, { ok: false, t: '钥匙还没换到', quiet: false, fade: false });
-    t.advance(2199); assert.equal(c.data.gres.fade, false);
-    t.advance(1); assert.equal(c.data.gres.fade, true);
-    t.advance(500); assert.equal(c.data.gres, null);
+    t.advance(5000); assert.equal(c.data.gres.fade, false); assert.equal(c.data.gres.t, '钥匙还没换到');
   } finally { t.restore(); }
 });
 

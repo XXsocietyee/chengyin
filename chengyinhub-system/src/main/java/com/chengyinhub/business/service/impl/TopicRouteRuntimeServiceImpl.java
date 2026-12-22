@@ -3378,6 +3378,20 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         return memberId != null && topicId != null && routeStarted(memberId, topicId, activityId == null ? 0L : activityId);
     }
 
+    @Override
+    public boolean playedSince(Long memberId, Long topicId, Date since) {
+        if (memberId == null || topicId == null) return false;
+        TopicRouteSession session = currentSession(memberId, topicId, 0L);
+        if (session != null && memberId.equals(session.getMemberId()) && notBefore(session.getCreateTime(), since)) return true;
+        PlayerNodeProgress probe = new PlayerNodeProgress(); probe.setMemberId(memberId);
+        probe.setActivityId(0L); probe.setTopicId(topicId);
+        List<PlayerNodeProgress> rows = progressMapper.selectPlayerNodeProgressList(probe);
+        if (rows != null) for (PlayerNodeProgress row : rows) if (notBefore(row.getCreateTime(), since)) return true;
+        return false;
+    }
+    /** 时间缺失按「在这张票之后」算:宁可不让自助退,也不让打完再全退。 */
+    private static boolean notBefore(Date at, Date since) { return since == null || at == null || !at.before(since); }
+
     // 已开局：有进行中的路线局；普通线性路线不建局，以本人默认游玩实例下已记的节点进度为准(记进度时已校验当时有效)。
     private boolean routeStarted(Long member, Long topic, long activity) {
         if (runningSession(member, topic, activity) != null) return true;

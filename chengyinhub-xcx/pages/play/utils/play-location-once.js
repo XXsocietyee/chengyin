@@ -146,7 +146,7 @@ function methods() {
       // CG-ALL-11:选了替代站 / 桌面完成开局,距离与定位由到达请求带 startMode 交服务端判
       if (typeof this._chosenStartMode === 'function' && this._chosenStartMode()) return false;
       if (!this.data.gpsOk) {
-        if (this._locAsked) return false;   // 问过没开:走扫码到达
+        if (this._locAsked) return typeof this._declinedDesk === 'function' && this._declinedDesk(resume);   // 问过没开:有站点码走扫码到达;没码可扫 = 先问「按桌面完成?」再开玩法(z49 Q107c,原来玩完才在到达时问)
         this._locateThen(resume); return true;
       }
       const key = this._sessionKey();   // cloud-3 P2:首次读数按局只取一次,走 _freshStartFix(核局号 / 页面卸载)

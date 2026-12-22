@@ -55,24 +55,8 @@ test('问答:冷却走共享模块、原型文案、冷却中与判错那条都�
   assert.match(onPick, /picked\.state === 'is-wrong'\) return/);
 });
 
-test('排序 / 连线 / 分类判错那句 2.2s 淡、2.7s 收(原型 api.bad)', () => {
-  const gk = require('../../pages/playkit/utils/gk-result.js');
-  const realSetTimeout = global.setTimeout;
-  const queue = [];
-  // 假钟:只记下时长,手动一个个跑(不靠真时间,CI 慢机也稳)
-  global.setTimeout = (fn, ms) => { queue.push({ fn, ms }); return queue.length; };
-  try {
-    const comp = { data: { verdict: 'no', fbFade: false }, setData(d) { Object.assign(this.data, d); } };
-    gk.fadeBad(comp, 'no');
-    assert.equal(queue.length, 1);
-    assert.equal(queue[0].ms, 2200);
-    queue[0].fn();
-    assert.equal(comp.data.fbFade, true);
-    assert.equal(queue[1].ms, 500);
-    queue[1].fn();
-    assert.equal(comp.data.verdict, '');
-    assert.equal(comp.data.fbFade, false);
-  } finally { global.setTimeout = realSetTimeout; }
+test('排序 / 连线 / 分类判错那句留到下一次判定;gkResult.fadeBad 已删(review-1221 offset:生产无人调用)', () => {
+  assert.equal(require('../../pages/playkit/utils/gk-result.js').fadeBad, undefined);
   // 真机 1219(K5):排序 / 连线 / 分类判错那句(作者的失败回复或兜底句)不再定时淡掉,留到下一次判定 —— 三个组件都不再调 fadeBad
   for (const k of ['playkit-sort', 'playkit-match', 'playkit-classify']) {
     assert.doesNotMatch(read(KIT + k + '/index.js'), /gkResult\.fadeBad\(/, k);
@@ -88,7 +72,7 @@ test('结果行的时长接慢放钩子 getApp().globalData.motionScale', async 
   global.getApp = () => ({ globalData: { motionScale: 4 } });
   global.setTimeout = (fn, ms) => { fired.push(ms); return 0; };
   try {
-    gk.fadeBad({ data: { verdict: 'no' }, setData() {} }, 'no');
-    assert.deepEqual(fired, [8800]);
+    gk.bad({ data: {}, setData() {} }, '不对', { silent: true });   // 结果行淡出 / 收掉都走 ms():2200 / 2700 × 4
+    assert.deepEqual(fired, [8800, 10800]);
   } finally { global.setTimeout = realSetTimeout; global.getApp = realGetApp; }
 });

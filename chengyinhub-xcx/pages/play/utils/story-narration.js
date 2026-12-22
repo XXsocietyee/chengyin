@@ -268,10 +268,4 @@ function createStoryNarration(opts) {
   };
 }
 
-/** 本局章节里有没有带配音的正文段 / 台词块 / 章节卡(算进「旁白」开关该不该出)。 */
-function hasStoryVoice(chapters) {
-  return (Array.isArray(chapters) ? chapters : []).some((c) => c && Array.isArray(c.blocks)
-    && c.blocks.some((b) => b && (b.type === 'text' || b.type === 'cap' || b.type === 'line') && typeof b.voice === 'string' && b.voice.trim()));
-}
-
-module.exports = { createStoryNarration, hasStoryVoice, narrMeta };
+module.exports = { createStoryNarration, narrMeta };

@@ -15,9 +15,9 @@
       <view class="terminal__message">{{passed ? '输入完成 · 正在启动' : phase === 'arming' ? '正在连接…' : submitting ? '正在确认…' : mistyped ? '输入有误，可退格修改' : attempts > 0 ? '重新输入' : '按下第一个字母开始计时'}}</view>
     </view>
     <view class="terminal__keyboard pe pe--up" aria-label="键盘">
-      <view class="terminal__row" wx:for="{{keyRows}}" wx:for-item="row" wx:for-index="rowIndex" wx:key="index">
+      <view class="terminal__row" wx:for="{{keyRows}}" wx:for-item="row" wx:for-index="rowIndex" wx:key="r">
         <view wx:if="{{rowIndex === 2}}" class="terminal__key terminal__fn" aria-hidden="true">⇧</view>
-        <view class="terminal__key {{nextKey === key ? 'terminal__key--next' : ''}}" wx:for="{{row}}" wx:for-item="key" wx:key="*this" data-key="{{key}}" bindtap="onKey" hover-class="terminal__key--hit" aria-role="button" aria-label="{{key}}">{{key}}</view>
+        <view class="terminal__key {{nextKey === key ? 'terminal__key--next' : ''}}" wx:for="{{row.keys}}" wx:for-item="key" wx:key="*this" data-key="{{key}}" bindtap="onKey" hover-class="terminal__key--hit" aria-role="button" aria-label="{{key}}">{{key}}</view>
         <view wx:if="{{rowIndex === 2}}" class="terminal__key terminal__fn" data-key="back" bindtap="onKey" hover-class="terminal__key--hit" aria-role="button" aria-label="退格">⌫</view>
       </view>
       <view wx:if="{{extraKeys.length}}" class="terminal__row terminal__row--extra">

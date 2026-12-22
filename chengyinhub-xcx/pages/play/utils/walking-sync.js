@@ -89,15 +89,6 @@ function resolveBeatLine(beat, heading) {
   return { text: stripped, aligned: false };
 }
 
-function timeOfDayOpener(date) {
-  const d = date instanceof Date ? date : new Date();
-  const h = d.getHours();
-  if (h >= 5 && h <= 10) return { slot: 'morning', label: '晨', line: '清晨的街面还留着夜露，脚步放轻，故事刚醒。' };
-  if (h >= 11 && h <= 16) return { slot: 'noon', label: '午', line: '午后的梧桐影落在砖墙上，留意抬头与转角的细节。' };
-  if (h >= 17 && h <= 19) return { slot: 'dusk', label: '黄昏', line: '黄昏正把街灯一盏盏点亮，此刻最适合听见旧事。' };
-  return { slot: 'night', label: '夜', line: '夜色收住了白天的喧闹，顺着灯光走，线索就在近处。' };
-}
-
 function ensureAudioPlaysInSilentMode(wxApi) {
   const api = wxApi || (typeof wx !== 'undefined' ? wx : null);
   if (!api || typeof api.setInnerAudioOption !== 'function') return false;
@@ -203,7 +194,6 @@ module.exports = {
   parseCorridorBeats,
   normalizeCorridorBeats: parseCorridorBeats,
   resolveBeatLine,
-  timeOfDayOpener,
   ensureAudioPlaysInSilentMode,
   duckVolume,
   createWalkingSync,

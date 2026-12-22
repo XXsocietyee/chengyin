@@ -4,8 +4,8 @@ const test = require('node:test')
 const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
-const m = require('../../pages/play/utils/route-card-map.js')
-const rc = require('../../pages/play/utils/route-card.js')
+const m = require('../../pages/playkit/utils/route-card-map.js')
+const rc = require('../../pages/playkit/utils/route-card.js')
 
 const route = [{ lat: 31.2, lng: 121.47 }, { lat: 31.21, lng: 121.48 }, { lat: 31.22, lng: 121.47 }]
 
@@ -43,7 +43,7 @@ test('快照成功给临时路径;失败/无 ctx/空结果都 reject,不给占�
 })
 
 test('卡片底图:没有街道格网,有快照才 drawImage 铺底', () => {
-  const src = fs.readFileSync(path.join(__dirname, '../../pages/play/utils/route-card.js'), 'utf8')
+  const src = fs.readFileSync(path.join(__dirname, '../../pages/playkit/utils/route-card.js'), 'utf8')
   assert.doesNotMatch(src, /bezierCurveTo|gridBold|街道/)
   const calls = []
   const g = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 1 }) : k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : (typeof k === 'string' ? (...a) => calls.push([k, a]) : undefined)), set: () => true })

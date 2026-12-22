@@ -582,7 +582,11 @@ public class PlayBasicCommandApplication {
                 accuracy, locationTimestamp, routeSessionId, runtimeInstance, authorityEpoch, null, null);
     }
 
-    /** CG-ALL-11:startMode=DESK(桌面完成)/ALT(替代站开局，配 altStationId);缺省 = 原路径逐字不变。 */
+    /**
+     * CG-ALL-11:startMode=DESK(桌面完成)/ALT(替代站开局，配 altStationId);缺省 = 原路径逐字不变。
+     * 控制器带 startMode/altStationId 时直接调这里，必须自带事务(与 13 参重载同一口径):否则锁、回执、进度、推进、奖励逐条提交，中途失败留半站。
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public AjaxResult arrive(Long actorMemberId, String activityId, String nodeId, String longitude, String latitude, String topicId,
             String routeActionId, Integer expectedRouteVersion, String accuracy, String locationTimestamp, Long routeSessionId,
             String runtimeInstance, Integer authorityEpoch, String startMode, String altStationId)
@@ -728,12 +732,11 @@ public class PlayBasicCommandApplication {
             targetLongitude=target.path("longitude").asText(null);targetLatitude=target.path("latitude").asText(null);
         }
         // BE-09:新发布在站点里冻结到达策略；老局/老发布没有该键时沿原 50m/80m 规则。
+        // review-1221 #12:策略只用于下面的开局闸;坏策略只拦开局那一次,已开局的各站照常到达(以前整局每站都被拒)。
         ArrivalPolicy arrivalPolicy;
+        String invalidPolicyReason = null;
         try { arrivalPolicy=ArrivalPolicy.fromStation(frozenStation); }
-        catch (IllegalArgumentException invalidPolicy) {
-            logger.warn("arrive 冻结到达策略不可用 memberId={} nodeId={} reason={}", memberId, nId, invalidPolicy.getMessage());
-            return PlayCommandErrorContract.rejected("本局到达策略不可用，暂时无法打卡", PlayCommandErrorContract.CONFIG_INVALID);
-        }
+        catch (IllegalArgumentException invalidPolicy) { arrivalPolicy = null; invalidPolicyReason = String.valueOf(invalidPolicy.getMessage()); }
         boolean hasNodeCoord = StringUtils.isNotBlank(targetLongitude) && StringUtils.isNotBlank(targetLatitude);
         boolean gpsNode = Integer.valueOf(5).equals(arriveValidationMethod);
         if (gpsNode && !hasNodeCoord) return arriveRejected(PlayCommandErrorContract.rejected("站点未设坐标，暂时无法打卡", PlayCommandErrorContract.ARRIVE_COORD_NOT_CONFIGURED), frozenStation);
@@ -763,6 +766,10 @@ public class PlayBasicCommandApplication {
         }
         boolean deskStart = com.chengyinhub.business.service.support.RunStartMode.DESK.equals(startMode);
         if (hasNodeCoord && !(freeCollectStore && stationGameProof) && !runStarted && !deskStart) {
+            if (arrivalPolicy == null) {
+                logger.warn("arrive 冻结到达策略不可用 memberId={} nodeId={} reason={}", memberId, nId, invalidPolicyReason);
+                return PlayCommandErrorContract.rejected("本局到达策略不可用，暂时无法打卡", PlayCommandErrorContract.CONFIG_INVALID);
+            }
             if (StringUtils.isBlank(longitude) || StringUtils.isBlank(latitude)) return arriveRejected(PlayCommandErrorContract.retryable("请开启定位", PlayCommandErrorContract.ARRIVE_LOCATION_MISSING), frozenStation);
             // R10-10:Double.parseDouble 接受 "NaN"/"Infinity",而 NaN 与任何数比较恒 false,
             // 旧写法让无效坐标绕过围栏直接落入 advanceProgress 拿进度和奖励。玩家输入与站点配置

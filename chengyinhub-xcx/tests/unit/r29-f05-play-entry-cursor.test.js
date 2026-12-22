@@ -27,7 +27,7 @@ async function enter(routeState, done = []) {
     getStorageSync: () => bookmark,
     setStorageSync: (...args) => writes.push(args),
     removeStorageSync: (...args) => writes.push(args),
-    nextTick: callback => callback(),
+    nextTick: callback => callback(), showToast() {},   // review-1221 P1-2:重进续玩会 toast「从第N站继续」
   };
   const file = require.resolve('../../pages/play/index.js');
   delete require.cache[file];
@@ -76,8 +76,10 @@ async function enter(routeState, done = []) {
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(page._loadCommitted, true);
   assert.equal(JSON.stringify(response), before, 'Returned progress is never rewritten');
-  // r17-L16 §8:定向模式(mode 1)把 /nodes 回包存一份只读离线缓存(cy_orient_nodes:*),不是进度;进度键仍一个都不许写
-  assert.deepEqual(writes.filter(([key]) => !String(key).startsWith('cy_orient_nodes:')), [], 'Selecting entry never clears or replaces stored progress');
+  // r17-L16 §8:定向模式(mode 1)把 /nodes 回包存一份只读离线缓存(cy_orient_nodes:*),不是进度;
+  // review-1221 P1-2:cy_run_progress 只是票夹「进行中 · 已走 N 站」的本机显示缓存,不是局进度。其余进度键一个都不许写
+  const isDisplayCache = (key) => String(key).startsWith('cy_orient_nodes:') || key === 'cy_run_progress';
+  assert.deepEqual(writes.filter(([key]) => !isDisplayCache(key)), [], 'Selecting entry never clears or replaces stored progress');
   assert.ok(writes.every(([key, value]) => !String(key).startsWith('cy_orient_nodes:') || value.d === response.data), 'offline cache stores the untouched payload');
   assert.deepEqual(requests.map(request => [request.url, request.method]),
     [['/api/play/nodes', 'GET'], ['/api/play/history', 'GET']], 'Entry reads never submit tasks, unlocks or rewards');

@@ -3,13 +3,6 @@
 .page { min-height: 100vh; background: var(--cy-bg-page); }
 .body { padding: var(--cy-space-3) var(--cy-page-x) var(--cy-tabbar-h); }
 .rel-tabs { display: block; padding: 0 var(--cy-page-x); }
-.scope-note {
-  padding: var(--cy-space-2-5) var(--cy-space-3);
-  border-radius: var(--cy-radius-md);
-  color: var(--cy-text-secondary);
-  font-size: var(--cy-font-label);
-  line-height: var(--cy-leading-normal);
-}
 .rel-inline-error { display: block; margin-bottom: var(--cy-space-3); }
 .refresh-note {
   display: flex;

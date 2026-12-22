@@ -46,7 +46,7 @@ test('随手抽:抽牌请求失败,点中的那张放回去、能再点;翻牌 0
 
 test('盲品:错 =「不是这一种」就地一句;对 = 就地「继续」(原型 api.bad / api.ok(…, true))', () => {
   const js = read(KIT + 'playkit-blindtaste/index.js');
-  assert.match(js, /gkResult\.bad\(this, '不是这一种', \{ quiet: true, silent: true \}\)/);
+  assert.match(js, /gkResult\.bad\(this, '不是这一种', \{ quiet: true, silent: true, stay: true \}\)/);
   assert.match(js, /gkResult\.ok\(this, '', \{ quiet: true, silent: true \}\)/);
   assert.match(read(KIT + 'playkit-blindtaste/index.wxml'), /class="gres gres--quiet \{\{gres\.ok/);
 });
