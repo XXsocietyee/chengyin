@@ -157,12 +157,11 @@ class DeregistrationAppleProofMySqlIT {
         };
         ReflectionTestUtils.setField(controller, "deregistrationService", deregistration);
         ReflectionTestUtils.setField(controller, "umsMemberService", members);
-        ReflectionTestUtils.setField(controller, "smsVerificationService", mock(SmsVerificationService.class));
-        ReflectionTestUtils.setField(controller, "wechatReconfirmationService", mock(WechatReconfirmationService.class));
+        ReflectionTestUtils.setField(controller, "freshProofService",
+                new com.chengyinhub.framework.web.service.MemberFreshProofService(mock(SmsVerificationService.class), mock(WechatReconfirmationService.class), new AppleDeregistrationProofService(config, nonces)));
         ReflectionTestUtils.setField(controller, "consentRecordService", consents);
         ReflectionTestUtils.setField(controller, "complianceProperties", compliance);
         ReflectionTestUtils.setField(controller, "appleTokenService", mock(AppleTokenService.class));
-        ReflectionTestUtils.setField(controller, "appleProofService", new AppleDeregistrationProofService(config, nonces));
         apple = new FakeAppleIdentity();
     }
 

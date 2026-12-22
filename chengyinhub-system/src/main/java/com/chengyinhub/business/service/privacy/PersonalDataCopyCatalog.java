@@ -1,0 +1,264 @@
+package com.chengyinhub.business.service.privacy;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 「我的数据副本」的唯一白名单：导出哪些表、每张表的每一列放进副本还是不放、为什么。
+ *
+ * <p>每张已登记表的<b>每一列</b>都必须在这里有决定（放入 / 不放 + 原因）。仓库里给这些表新增一列而没人在这里
+ * 表态，{@code PersonalDataCopyCatalogCoverageTest} 就会失败。放入的列必须和
+ * {@code PersonalDataCopyMapper.xml} 里该段 select 的列一一对应（同一测试校验）。
+ * 人能读的完整清单与「注销时动了哪些表」的对照写在 docs/api/personal-data-copy.md。
+ */
+public final class PersonalDataCopyCatalog {
+
+    /** 放入副本时怎么呈现。 */
+    public enum Treatment {
+        /** 原样（含 PiiCryptoTypeHandler 解密后的本人填写内容）。 */
+        PLAIN,
+        /** 手机号只留前 3 后 4。 */
+        MASK_PHONE,
+        /** 第三方账号 id / 支付流水号：只显示「已绑定」与末 4 位。 */
+        MASK_TAIL4
+    }
+
+    /** 不放入副本的原因。 */
+    public enum Reason {
+        OWNER("就是本人的会员 id，整份副本都是本人的"),
+        SECRET("密码、令牌、核销码等凭据：放进文件等于把账号或票交给拿到文件的人"),
+        HASH("哈希、盲索引或指纹：不是本人提供的信息，只用于比对"),
+        INTERNAL_RISK("内部风控、审核、审计或运营字段"),
+        STAFF("后台人员或系统写的字段"),
+        OTHER_PERSON("另一个人的个人信息"),
+        TECHNICAL("技术记账：幂等键、版本号、删除标记、更新时间等");
+
+        private final String why;
+
+        Reason(String why) {
+            this.why = why;
+        }
+
+        public String why() {
+            return why;
+        }
+    }
+
+    public record Column(String name, Treatment treatment, Reason reason) {
+        public boolean included() {
+            return treatment != null;
+        }
+    }
+
+    /**
+     * @param key         副本 JSON 里的段名，也是 mapper 里 select 的 id 后缀
+     * @param table       来源表
+     * @param description 给人看的一句话
+     * @param paged       true = 按 id 分页（多行）；false = 单行
+     */
+    public record Section(String key, String table, String description, boolean paged, List<Column> columns) {
+        public List<String> includedColumns() {
+            List<String> names = new ArrayList<>();
+            for (Column column : columns) {
+                if (column.included()) names.add(column.name());
+            }
+            return names;
+        }
+    }
+
+    private static final List<Section> SECTIONS;
+
+    static {
+        List<Section> sections = new ArrayList<>();
+        sections.add(section("profile", "ums_member", "账号资料", false,
+                in("id", "user_type", "role", "level_id", "name", "wechat", "status", "freeze_end_time", "login_time",
+                        "nickname", "avatar", "sex", "area_id", "birthday", "tag_ids", "case_pics", "case_introducton",
+                        "website", "work_address", "introduction", "point", "balance", "deregister_status",
+                        "create_time", "deregister_apply_time", "deregister_execute_after", "hero_bg"),
+                out(Reason.SECRET, "password"),
+                out(Reason.OTHER_PERSON, "invite_user_id"),
+                out(Reason.INTERNAL_RISK, "login_ip", "mark"),
+                out(Reason.STAFF, "create_by", "update_by"),
+                out(Reason.TECHNICAL, "del_flag", "update_time", "nickname_key")));
+        sections.add(section("signInMethods", "ums_member", "登录方式（脱敏）", false,
+                with(Treatment.MASK_PHONE, "phone"),
+                with(Treatment.MASK_TAIL4, "wx_open_id", "union_id", "apple_id", "app_open_id")));
+        sections.add(section("addresses", "ums_member_address", "收货地址", true,
+                in("id", "del_flag", "full_name", "area_code", "mobile_phone", "province", "detail_address",
+                        "is_default", "create_time"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.STAFF, "create_by", "update_by"),
+                out(Reason.TECHNICAL, "update_time", "request_id")));
+        sections.add(section("consents", "consent_record", "同意与撤回记录", true,
+                in("id", "doc_type", "doc_version", "scene", "event_type", "occurred_at", "scope_type", "scope_id"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.INTERNAL_RISK, "ip_address"),
+                out(Reason.TECHNICAL, "request_id", "create_time")));
+        sections.add(section("tickets", "cms_registration", "报名与门票", true,
+                in("id", "registration_no", "parent_order_no", "owner_type", "owner_id", "activity_title", "ticket_id",
+                        "ticket_name", "ticket_price", "real_name", "phone", "email", "address", "participate_date",
+                        "order_num", "original_amount", "discount_amount", "total_amount", "point_used",
+                        "point_deduct_amount", "payable_amount", "payment_status", "payment_type", "payment_time",
+                        "point_payment_amount", "wechat_payment_amount", "registration_status", "pay_expire_time",
+                        "create_time", "verification_status", "verification_time", "points_returned", "topic_id",
+                        "purchase_kind", "expires_at", "refund_policy_code", "refund_policy_version",
+                        "refund_deadline", "source_club_id", "first_successful_scan_at"),
+                with(Treatment.MASK_TAIL4, "transaction_id"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.SECRET, "verification_code", "qrcode_url"),
+                out(Reason.HASH, "request_fingerprint", "phone_hash"),
+                out(Reason.OTHER_PERSON, "verifier_id", "party_snapshot_json"),
+                out(Reason.INTERNAL_RISK, "point_deduct_rate", "max_point_deduct", "fee_platform_rate",
+                        "source_channel_code"),
+                out(Reason.STAFF, "create_by", "update_by"),
+                out(Reason.TECHNICAL, "request_id", "address_id", "update_time", "source_frozen_at")));
+        sections.add(section("orders", "oms_order", "商城订单", true,
+                in("id", "del_flag", "order_type", "biz_type", "entitlement_max_usage", "entitlement_days", "order_sn",
+                        "mms_merchant_id", "product_quantity", "product_total_amount", "delivery_fee", "pay_amount",
+                        "tax_fee", "order_total_amount", "points_amount", "pay_type", "status", "aftersale_status",
+                        "delivery_company", "delivery_sn", "receiver_name", "receiver_phone", "receiver_phone_code",
+                        "receiver_province", "receiver_detail_address", "order_note", "confirm_status",
+                        "payment_time", "delivery_time", "receive_time", "member_coupon_id", "coupon_amount",
+                        "create_time"),
+                with(Treatment.MASK_TAIL4, "payment_transaction_id"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.HASH, "receiver_phone_hash", "verified_payment_fact_hash"),
+                out(Reason.INTERNAL_RISK, "merchant_note", "auto_confirm_day"),
+                out(Reason.STAFF, "create_by", "update_by"),
+                out(Reason.TECHNICAL, "pay_id", "update_time", "commerce_request_id",
+                        "verified_payment_fact_id")));
+        sections.add(section("points", "ums_member_points_detail", "积分流水", true,
+                in("id", "del_flag", "current_points", "after_points", "change_points", "change_reason", "event_type", "event_id",
+                        "change_type", "create_time"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.INTERNAL_RISK, "points_rule_id", "points_rule_version", "points_rule_value",
+                        "publisher_settlement_topic_id"),
+                out(Reason.STAFF, "create_by", "update_by"),
+                out(Reason.TECHNICAL, "reward_business_key", "update_time")));
+        sections.add(section("stamps", "roam_stamp", "邮票册", true,
+                in("id", "del_flag", "pic_url", "caption", "kind", "geohash7", "lat", "lng", "city_code", "create_time"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.INTERNAL_RISK, "check_state", "check_trace"),
+                out(Reason.TECHNICAL, "idem_key")));
+        sections.add(section("posts", "community_post", "我发的社区帖", true,
+                in("id", "community_id", "post_type", "title", "body", "audience", "comment_policy",
+                        "reply_approval_enabled", "slow_mode_seconds", "lifecycle", "location_precision", "city_code",
+                        "poi_name", "approximate_geohash", "interaction_enabled", "disclosure_type", "like_count",
+                        "comment_count", "bookmark_count", "share_count", "published_at", "edited_at", "deleted_at",
+                        "create_time"),
+                out(Reason.OWNER, "author_id"),
+                out(Reason.INTERNAL_RISK, "recommendation_eligible", "search_eligible", "safety_labels_json",
+                        "guideline_version_id", "audit_level", "audit_before_publish", "review_flag"),
+                out(Reason.TECHNICAL, "client_request_id", "version", "update_time")));
+        sections.add(section("postComments", "community_post_comment", "我写的社区评论", true,
+                in("id", "post_id", "root_id", "parent_id", "body", "lifecycle", "like_count", "published_at",
+                        "deleted_at", "create_time"),
+                out(Reason.OWNER, "author_id"),
+                out(Reason.OTHER_PERSON, "replied_to_member_id"),
+                out(Reason.INTERNAL_RISK, "author_approval_state"),
+                out(Reason.TECHNICAL, "client_request_id", "version", "update_time")));
+        sections.add(section("clubPosts", "club_post", "我发的俱乐部动态", true,
+                in("id", "del_flag", "club_id", "content", "images", "type", "like_count", "comment_count", "repost_count",
+                        "is_pinned", "pinned_at", "ref_type", "ref_id", "create_time"),
+                out(Reason.OWNER, "author_member_id"),
+                out(Reason.INTERNAL_RISK, "hide_lane"),
+                out(Reason.TECHNICAL, "version", "update_time")));
+        sections.add(section("clubPostComments", "club_post_comment", "我写的俱乐部评论", true,
+                in("id", "del_flag", "post_id", "content", "create_time"),
+                out(Reason.OWNER, "member_id")));
+        sections.add(section("reviews", "ums_comment", "我写的评价", true,
+                in("id", "del_flag", "owner_type", "owner_id", "rating", "contents", "reply_id", "img_arr", "status", "create_time"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.STAFF, "create_by", "update_by"),
+                out(Reason.TECHNICAL, "update_time")));
+        sections.add(section("messagesSent", "im_message", "我发出的私信（不含别人写的）", true,
+                in("id", "conversation_id", "msg_type", "content", "extra_json", "status", "create_time", "visible_at"),
+                out(Reason.OWNER, "sender_id"),
+                out(Reason.OTHER_PERSON, "receiver_id"),
+                out(Reason.INTERNAL_RISK, "check_status", "trace_id"),
+                out(Reason.HASH, "request_hash"),
+                out(Reason.TECHNICAL, "client_message_id")));
+        sections.add(section("clubs", "club_member", "我加入的俱乐部", true,
+                in("id", "del_flag", "club_id", "role", "status", "join_time", "join_message"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.OTHER_PERSON, "reviewer_member_id"),
+                out(Reason.INTERNAL_RISK, "review_reason", "reviewed_at")));
+        // 关注关系：只给对方 id 与公开昵称（mapper 里联 ums_member.nickname），不带对方任何其他资料。
+        sections.add(section("following", "ums_member_follow", "我关注的人（id 与公开昵称）", true,
+                in("id", "follow_member_id", "create_time"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.STAFF, "create_by", "update_by"),
+                out(Reason.TECHNICAL, "update_time")));
+        sections.add(section("followers", "ums_member_follow", "关注我的人（id 与公开昵称）", true,
+                in("id", "member_id", "create_time"),
+                out(Reason.OWNER, "follow_member_id"),
+                out(Reason.STAFF, "create_by", "update_by"),
+                out(Reason.TECHNICAL, "update_time")));
+        sections.add(section("reportsMade", "community_report_case", "我提交的举报", true,
+                in("id", "target_type", "target_id", "reason_code", "reason_label_snapshot", "description",
+                        "evidence_asset_ids_json", "stage", "estimated_resolve_at", "decision_summary", "create_time",
+                        "update_time"),
+                out(Reason.OWNER, "reporter_member_id"),
+                out(Reason.INTERNAL_RISK, "anonymity_policy", "policy_version", "priority_snapshot",
+                        "first_response_minutes_snapshot"),
+                out(Reason.HASH, "payload_hash"),
+                out(Reason.TECHNICAL, "request_id", "version")));
+        sections.add(section("shopVisits", "roam_shop_visit", "到店记录", true,
+                in("id", "session_id", "source_type", "source_id", "shop_name", "visited_at"),
+                out(Reason.OWNER, "member_id"),
+                out(Reason.HASH, "claim_fingerprint")));
+        sections.add(section("placesVisited", "member_visited_poi", "去过的地点", true,
+                in("id", "geo_key", "poi_name", "lat", "lng", "first_visit_time", "poi_key"),
+                out(Reason.OWNER, "member_id")));
+        SECTIONS = Collections.unmodifiableList(sections);
+    }
+
+    private PersonalDataCopyCatalog() {
+    }
+
+    public static List<Section> sections() {
+        return SECTIONS;
+    }
+
+    /** 表 → 该表在所有段里的列决定（同一表可被多段读取，如 ums_member 的资料段与登录方式段）。 */
+    public static Map<String, Map<String, Column>> decisionsByTable() {
+        Map<String, Map<String, Column>> byTable = new LinkedHashMap<>();
+        for (Section section : SECTIONS) {
+            Map<String, Column> columns = byTable.computeIfAbsent(section.table(), t -> new LinkedHashMap<>());
+            for (Column column : section.columns()) {
+                Column previous = columns.get(column.name());
+                if (previous == null || (!previous.included() && column.included())) {
+                    columns.put(column.name(), column);
+                }
+            }
+        }
+        return byTable;
+    }
+
+    private static Section section(String key, String table, String description, boolean paged, List<?>... groups) {
+        List<Column> columns = new ArrayList<>();
+        for (List<?> group : groups) {
+            for (Object column : group) columns.add((Column) column);
+        }
+        return new Section(key, table, description, paged, Collections.unmodifiableList(columns));
+    }
+
+    private static List<Column> in(String... names) {
+        return with(Treatment.PLAIN, names);
+    }
+
+    private static List<Column> with(Treatment treatment, String... names) {
+        List<Column> columns = new ArrayList<>();
+        for (String name : names) columns.add(new Column(name, treatment, null));
+        return columns;
+    }
+
+    private static List<Column> out(Reason reason, String... names) {
+        List<Column> columns = new ArrayList<>();
+        for (String name : names) columns.add(new Column(name, null, reason));
+        return columns;
+    }
+}

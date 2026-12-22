@@ -48,6 +48,9 @@ public interface AccountDeregistrationMapper {
 
     int deleteMemberAddresses(@Param("memberId") Long memberId);
 
+    /** 个人数据副本的申请与下载记录,注销后不留。 */
+    int deleteDataCopyRequests(@Param("memberId") Long memberId);
+
     /** 执行期阻断 → 置注销单失败(仅 PENDING 时) */
     int markFailed(@Param("id") Long id, @Param("reason") String reason, @Param("time") Date time);
 

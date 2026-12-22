@@ -253,6 +253,7 @@ class AccountDeregistrationServiceImplTest {
         verify(communityPosts).deleteAccountMentions(1001L);
         verify(d).deleteMemberAddresses(1001L);
         verify(d).deleteMemberIdentity(1001L);      // ★发布者实名(姓名+身份证号密文)整行删掉
+        verify(d).deleteDataCopyRequests(1001L);     // 数据副本申请/下载记录整行删掉
         verify(d).complete(eq(9L), any(Date.class));
         IAppSessionRegistryService registry = (IAppSessionRegistryService)
                 ReflectionTestUtils.getField(service, "appSessionRegistryService");
@@ -317,6 +318,7 @@ class AccountDeregistrationServiceImplTest {
         verify(d).markMemberNormal(1001L);
         verify(d, never()).anonymizeMember(anyLong());
         verify(d, never()).deleteMemberAddresses(anyLong());
+        verify(d, never()).deleteDataCopyRequests(anyLong());
     }
 
     @Test

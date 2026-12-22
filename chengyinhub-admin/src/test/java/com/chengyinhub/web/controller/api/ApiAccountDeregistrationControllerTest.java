@@ -185,8 +185,8 @@ class ApiAccountDeregistrationControllerTest {
                     Collections.singletonMap("account_cancellation_notice", "v2.0"));
             ReflectionTestUtils.setField(controller, "deregistrationService", deregistrationService);
             ReflectionTestUtils.setField(controller, "umsMemberService", memberService);
-            ReflectionTestUtils.setField(controller, "smsVerificationService", smsVerificationService);
-            ReflectionTestUtils.setField(controller, "wechatReconfirmationService", wechat);
+            ReflectionTestUtils.setField(controller, "freshProofService",
+                    new com.chengyinhub.framework.web.service.MemberFreshProofService(smsVerificationService, wechat, null));
             ReflectionTestUtils.setField(controller, "consentRecordService", consentRecordService);
             ReflectionTestUtils.setField(controller, "complianceProperties", complianceProperties);
         }

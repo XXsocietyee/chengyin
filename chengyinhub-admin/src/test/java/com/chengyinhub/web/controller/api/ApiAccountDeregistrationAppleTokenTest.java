@@ -61,8 +61,8 @@ class ApiAccountDeregistrationAppleTokenTest {
         when(deregistration.apply(1001L)).thenReturn(pending);
         ReflectionTestUtils.setField(controller, "deregistrationService", deregistration);
         ReflectionTestUtils.setField(controller, "umsMemberService", members);
-        ReflectionTestUtils.setField(controller, "smsVerificationService", sms);
-        ReflectionTestUtils.setField(controller, "wechatReconfirmationService", mock(WechatReconfirmationService.class));
+        ReflectionTestUtils.setField(controller, "freshProofService",
+                new com.chengyinhub.framework.web.service.MemberFreshProofService(sms, mock(WechatReconfirmationService.class), null));
         ReflectionTestUtils.setField(controller, "consentRecordService", consents);
         ReflectionTestUtils.setField(controller, "complianceProperties", compliance);
         ReflectionTestUtils.setField(controller, "appleTokenService", apple);

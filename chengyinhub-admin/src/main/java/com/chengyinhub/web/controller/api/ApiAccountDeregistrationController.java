@@ -1,6 +1,5 @@
 package com.chengyinhub.web.controller.api;
 
-import com.chengyinhub.business.appleauth.AppleDeregistrationProofService;
 import com.chengyinhub.business.appleauth.AppleTokenService;
 import com.chengyinhub.business.service.DeregistrationVerification;
 import com.chengyinhub.business.service.IAccountDeregistrationService;
@@ -14,8 +13,7 @@ import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.utils.StringUtils;
 import com.chengyinhub.common.utils.ip.TrustedProxyIpResolver;
-import com.chengyinhub.framework.web.service.SmsVerificationService;
-import com.chengyinhub.framework.web.service.WechatReconfirmationService;
+import com.chengyinhub.framework.web.service.MemberFreshProofService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,17 +35,13 @@ public class ApiAccountDeregistrationController extends BaseController {
     @Autowired
     private IUmsMemberService umsMemberService;
     @Autowired
-    private SmsVerificationService smsVerificationService;
-    @Autowired
-    private WechatReconfirmationService wechatReconfirmationService;
+    private MemberFreshProofService freshProofService;
     @Autowired
     private IConsentRecordService consentRecordService;
     @Autowired
     private ComplianceProperties complianceProperties;
     @Autowired
     private AppleTokenService appleTokenService;
-    @Autowired
-    private AppleDeregistrationProofService appleProofService;
 
     @Operation(summary = "注销前置条件检查")
     @PostMapping("/precheck")
@@ -114,33 +108,25 @@ public class ApiAccountDeregistrationController extends BaseController {
             return success(existing);
         }
         String trustedIp = TrustedProxyIpResolver.resolve(request);
-        String verification = DeregistrationVerification.resolve(member, method);
-        if (verification == null) {
-            return error(DeregistrationVerification.METHOD_NOT_AVAILABLE_MSG)
-                    .put("errorCode", DeregistrationVerification.METHOD_NOT_AVAILABLE_CODE);
-        }
-        switch (verification) {
-            case DeregistrationVerification.SMS:
+        // 本人确认与「下载我的数据副本」共用 MemberFreshProofService;下面只把结论映射成注销原有的回答(文案与错误码不变)。
+        MemberFreshProofService.Outcome proof = freshProofService.verify(memberId, member,
+                new MemberFreshProofService.Proof(method, smscode, wxcode, identityToken, rawNonce), trustedIp);
+        switch (proof.result()) {
+            case OK:
+                break;
+            case METHOD_NOT_AVAILABLE:
+                return error(DeregistrationVerification.METHOD_NOT_AVAILABLE_MSG)
+                        .put("errorCode", DeregistrationVerification.METHOD_NOT_AVAILABLE_CODE);
+            case SMS_FAILED:
                 // A supplied WeChat code or Apple proof cannot bypass the bound-phone SMS check.
-                if (!smsVerificationService.verify(member.getPhone(), smscode, trustedIp)) return error("验证码输入有误");
-                break;
-            case DeregistrationVerification.WECHAT_APP:
-                if (!wechatReconfirmationService.verifyApp(memberId, member.getAppOpenId(), wxcode, trustedIp)) {
-                    return error("微信身份确认失败，请重新确认本人").put("errorCode", "DEREGISTER_WECHAT_APP_FAILED");
-                }
-                break;
-            case DeregistrationVerification.APPLE:
-                AppleDeregistrationProofService.Outcome proof =
-                        appleProofService.verify(memberId, member.getAppleId(), identityToken, rawNonce);
-                if (proof != AppleDeregistrationProofService.Outcome.OK) {
-                    return error(proof.getMessage()).put("errorCode", proof.getErrorCode());
-                }
-                break;
+                return error("验证码输入有误");
+            case WECHAT_APP_FAILED:
+                return error("微信身份确认失败，请重新确认本人").put("errorCode", "DEREGISTER_WECHAT_APP_FAILED");
+            case APPLE_FAILED:
+                return error(proof.apple().getMessage()).put("errorCode", proof.apple().getErrorCode());
             default:
-                // WECHAT,以及没有任何可用证明的 UNAVAILABLE(后者 expectedOpenId 为空,必然失败,文案与此前一致)。
-                if (!wechatReconfirmationService.verify(memberId, member.getWxOpenId(), wxcode, trustedIp)) {
-                    return error("微信身份确认失败，请重新确认本人");
-                }
+                // WECHAT,以及没有任何可用证明的 UNAVAILABLE(文案与此前一致)。
+                return error("微信身份确认失败，请重新确认本人");
         }
         DeregistrationStatusVO applied = deregistrationService.apply(memberId);
         if (applied != null && "PENDING".equals(applied.getStatus())
