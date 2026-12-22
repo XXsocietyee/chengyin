@@ -9,7 +9,6 @@ import com.chengyinhub.business.service.IUmsMemberService;
 import com.chengyinhub.common.config.ComplianceProperties;
 import com.chengyinhub.common.constant.HttpStatus;
 import com.chengyinhub.common.core.domain.AjaxResult;
-import com.chengyinhub.framework.web.service.MemberFreshProofService;
 import com.chengyinhub.framework.web.service.SmsVerificationService;
 import com.chengyinhub.framework.web.service.WechatReconfirmationService;
 import org.junit.jupiter.api.Test;
@@ -186,8 +185,8 @@ class ApiAccountDeregistrationControllerTest {
                     Collections.singletonMap("account_cancellation_notice", "v2.0"));
             ReflectionTestUtils.setField(controller, "deregistrationService", deregistrationService);
             ReflectionTestUtils.setField(controller, "umsMemberService", memberService);
-            ReflectionTestUtils.setField(controller, "freshProofService",
-                    new MemberFreshProofService(smsVerificationService, wechat));
+            ReflectionTestUtils.setField(controller, "smsVerificationService", smsVerificationService);
+            ReflectionTestUtils.setField(controller, "wechatReconfirmationService", wechat);
             ReflectionTestUtils.setField(controller, "consentRecordService", consentRecordService);
             ReflectionTestUtils.setField(controller, "complianceProperties", complianceProperties);
         }
