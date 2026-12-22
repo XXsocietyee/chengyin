@@ -77,13 +77,14 @@ function refix(page, retry, now) {
 /** z54:交照片 / 打卡要带位置 → 先问同一张「开启定位」。同一处(host)同一局 / 地点(run)同意过不再问;没同意按取消回 fail,不读 */
 function askedLocation(host, run, o) {
   if (run && host._locOk === run) { wx.getLocation(o); return; }
+  const no = () => { const e = { errMsg: 'getLocation:fail cancel' }; o.fail(e); if (o.complete) o.complete(e); };
   cyModal.show({
-    title: '开启定位', content: '用位置确认你在这一带。', confirmText: '开启定位', cancelText: '暂不开启',
+    title: '开启定位', content: o.why || '用位置确认你在这一带。', confirmText: '开启定位', cancelText: '暂不开启',
     success(r) {
-      if (!r || !r.confirm) { o.fail({ errMsg: 'getLocation:fail cancel' }); return; }
+      if (!r || !r.confirm) { no(); return; }
       host._locOk = run; wx.getLocation(o);
     },
-    fail: o.fail,
+    fail: no,
   });
 }
 

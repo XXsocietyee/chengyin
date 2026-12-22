@@ -95,6 +95,7 @@ test('缓存位置只定位视口，本次定位成功才显示入口距离', ()
   assert.equal(instance._entryOrigin(), null)
   global.wx.setStorageSync = () => {}
   global.wx.getLocation = request => request.success({ latitude: 31, longitude: 121 })
+  global.wx.showModal = o => o.success({ confirm: true })   // z54 Q111e:先问「开启定位」
   instance._loadEntryMap = () => {}
   instance.enableEntryLocation()
   assert.deepEqual(instance._entryOrigin(), { lat: 31, lng: 121 })
