@@ -8,38 +8,34 @@ const fs = require('node:fs')
 const path = require('node:path')
 const test = require('node:test')
 
-const { scratchProgress, shouldReveal, PIXEL_STRIDE } =
+const { sampledAlphaProgress, shouldReveal, PIXEL_STRIDE } =
   require('../../pages/playkit/utils/scratch-progress.js')
 const { stepIcons, stepsA11yLabel, STEPS } = require('../../pages/play/utils/playkit-steps.js')
 
 const ROOT = path.resolve(__dirname, '../..')
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 
-/** 造一张 RGBA 图:前 clearedRatio 比例的像素 alpha=0(已擦),其余 255 */
+/** 造一串抽样 alpha:前 clearedRatio 比例 alpha=0(已擦),其余 255(生产 canvas 走 sampledAlphaProgress;整帧版 scratchProgress 生产无人用,review-1221 删掉) */
 function fakeImage(pixels, clearedRatio) {
-  const data = new Array(pixels * 4).fill(0)
   const clearedUntil = Math.floor(pixels * clearedRatio)
-  for (let i = 0; i < pixels; i++) {
-    data[i * 4 + 3] = i < clearedUntil ? 0 : 255
-  }
-  return data
+  return Array.from({ length: pixels }, (_, i) => (i < clearedUntil ? 0 : 255))
 }
 
 // ==================== C · 刮开揭示 ====================
 
 test('进度按已擦除面积占比算', () => {
   const pixels = PIXEL_STRIDE * 400
-  assert.equal(scratchProgress(fakeImage(pixels, 0)), 0)
-  assert.equal(scratchProgress(fakeImage(pixels, 1)), 1)
-  const half = scratchProgress(fakeImage(pixels, 0.5))
+  assert.equal(sampledAlphaProgress(fakeImage(pixels, 0)), 0)
+  assert.equal(sampledAlphaProgress(fakeImage(pixels, 1)), 1)
+  const half = sampledAlphaProgress(fakeImage(pixels, 0.5))
   assert.ok(half > 0.45 && half < 0.55, '半张擦开应约等于 0.5，实得 ' + half)
 })
 
 test('负控_数据不可用时给 0 而不是 1', () => {
   // 判不出来就当没擦 —— 反过来会「取不到像素就白送」,那是最糟的失败方向
-  assert.equal(scratchProgress(null), 0)
-  assert.equal(scratchProgress([]), 0)
-  assert.equal(scratchProgress(undefined), 0)
+  assert.equal(sampledAlphaProgress(null), 0)
+  assert.equal(sampledAlphaProgress([]), 0)
+  assert.equal(sampledAlphaProgress(undefined), 0)
 })
 
 test('负控_阈值非法时退回 0.45,不能退回 0', () => {

@@ -467,7 +467,7 @@
     <view class="prep">
       <view wx:if="{{prep.windowText}}" class="prep-li {{prep.closed ? 'is-bad' : ''}}"><text>可玩时段</text><text class="prep-li__v">{{prep.windowText}}{{prep.closed ? ' · 当前未开放' : ''}}</text></view>
       <view class="prep-check" wx:for="{{prep.items}}" wx:key="k"><cy-consent-check checked="{{item.on}}" text="{{item.text}}" data-index="{{index}}" bind:change="onPrepTick" /></view>
-      <view class="prep-cta"><cy-btn variant="primary" style="width:100%" disabled="{{!prep.ready || prep.refused || prepBusy}}" bindtap="startPrepPlay">开始游玩</cy-btn></view>
+      <view class="prep-cta"><cy-btn variant="primary" style="width:100%" disabled="{{!prep.ready || prep.refused || prepBusy}}" bindtap="startPrepPlay">开始游戏</cy-btn></view>
       <text wx:if="{{prep.refused}}" class="prep-note">按平台规则，现在不能开始这个主题。</text>
     </view>
   </cy-sheet>
@@ -536,7 +536,7 @@
     <view class="bchips"><text class="bchip" wx:for="{{buyChips}}" wx:key="*this">{{item}}</text></view>
     <text class="bsheet__note">期间可随时开玩本{{info.productType == 2 ? '主题' : '路线'}}。请遵守安全须知，注意交通与人身安全。</text>
     <view class="btotal"><text class="btotal__k">合计</text><text wx:if="{{buyOpts[buySel].perPersonText}}" class="btotal__pp">{{buyOpts[buySel].perPersonText}}</text><text class="btotal__v">{{buyOpts[buySel].priceText}}</text></view>
-    <view class="bsheet__go" bindtap="onBuyGo" aria-role="button" aria-label="{{buyOpts[buySel].kind === 'ticket' ? '选场次' : '去结算'}}" hover-class="cy-pressed" hover-stay-time="80">{{buyOpts[buySel].kind === 'ticket' ? '选场次' : '去结算'}}</view>
+    <view class="bsheet__go" bindtap="onBuyGo" aria-role="button" aria-label="{{buyOpts[buySel].kind === 'ticket' ? '选场次' : (buyOpts[buySel].price === 0 ? '免费领取' : '去结算')}}" hover-class="cy-pressed" hover-stay-time="80">{{buyOpts[buySel].kind === 'ticket' ? '选场次' : (buyOpts[buySel].price === 0 ? '免费领取' : '去结算')}}</view>
   </view>
 
   <cy-self-play-checkout show="{{selfPlayCheckoutShow}}" top-inset="{{statusBarHeight + navBarHeight}}"

@@ -84,7 +84,7 @@ test('开场屏按外观分流:纸本写字 + 盖印,城市站牌,末世雾,圣�
   assert.deepEqual(paper._brush.text, ['第', '三', '章'])
   assert.ok(paper._brush.seal, '石印画好了')
   assert.deepEqual(paper.data.gp.chars.map((c) => c.d), [300, 820, 1340], '原型:第 i 字 300 + i·520ms 起写')
-  assert.deepEqual(paper.data.gp.seal.cols, [['外', '滩'], ['的', '信']], '白文四字两列,自右向左')
+  assert.deepEqual(paper.data.gp.seal.cols.map((col) => col.ch.map((x) => x.c)), [['外', '滩'], ['的', '信']], '白文四字两列,自右向左(真机 Q107c:列 / 字带位次 k 作 wx:key)')
   assert.equal(G.brushTimes(3).seal, 2060); assert.equal(G.captionAt('brush', 3), 2760, '原型:盖印 300+3·520+200,章首 +900')
   assert.equal(paper._brush.done, true, '减动效:直接写好')
   const city = inst(def, { look: { style: 'CYBER' } }); city._v = 'board'; city._gateIntro(city.data.info)

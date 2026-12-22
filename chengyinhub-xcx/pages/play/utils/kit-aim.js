@@ -50,10 +50,6 @@ function liftPlan(block, anchorTop, viewH, fade) {
   const by = Math.min(need, room);
   return { by, rest: need - by };
 }
-/** 兼容旧调用:只要滚多少 */
-function liftBy(block, viewH, fade, anchorTop) {
-  return liftPlan(block, anchorTop == null ? block && block.top : anchorTop, viewH, fade).by;
-}
 /** 中段压到多高(px);0 = 不压 */
 function fitHeight(bodyH, rest) {
   if (!(rest > 0) || !(bodyH > 0)) return 0;
@@ -106,4 +102,4 @@ function liftSoon(page, anchor) {
   arm();
 }
 
-module.exports = { reaimWhenSettled, SKY_AGAIN_MS, liftBy, liftPlan, fitHeight, liftAction, liftSoon, FADE_RPX, LIFT_SOON_MS, FIT_MIN_PX };
+module.exports = { reaimWhenSettled, SKY_AGAIN_MS, liftPlan, fitHeight, liftAction, liftSoon, FADE_RPX, LIFT_SOON_MS, FIT_MIN_PX };

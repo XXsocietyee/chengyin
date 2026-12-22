@@ -19,8 +19,7 @@
   width: 40rpx;
   height: 40rpx;
   box-sizing: border-box;
-  border: 4rpx solid currentColor;
-  border-top-color: transparent;
+  border: 4rpx solid currentColor; border-width: 4rpx 4rpx 1rpx 1rpx;
   border-radius: 50%; /* ds-ok */
   opacity: 0;
   transition: opacity var(--cy-motion-fast) var(--cy-ease-out);
@@ -67,3 +66,4 @@
   .cy-mm__spin, .cy-mm__check, .cy-mm--done .cy-mm__check, .cy-mm--done::after { transition: none; }
   .cy-mm::after { display: none; }
 }
+@supports (display: block) { .cy-mm__spin { border-width: 4rpx; border-top-color: transparent; } }
