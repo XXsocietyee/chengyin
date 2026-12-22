@@ -5,7 +5,6 @@
 //   · 只用于城市定向(mode 1)且本局还没开局;自由探索、预览不出
 // index.js 的 UI 门禁基线按行号登记,这里放方法,index.js 只在原行上挂钩(不增删行)。
 const cyModal = require('../../../utils/modal.js');
-const cyToast = require('../../../utils/toast.js');
 
 const DESK = 'DESK';
 const ALT = 'ALT';
@@ -71,8 +70,11 @@ function methods() {
     _declinedDesk() {
       if (!this._playLocationDeclined || this.data.gpsOk || this._chosenStartMode() || !this._startModesAvailable()
         || (typeof this._hasStationCodes === 'function' && this._hasStationCodes())) return false;
-      this._startChoice = { sessionKey: this._sessionKey(), startMode: DESK };
-      cyToast('没开定位，本局按桌面完成：' + DESK_NOTE.slice(DESK_NOTE.indexOf('只得')));
+      // review-1221 P1-10:奖励会变少,先问一句(与主动选「桌面完成」同一个确认框),点「开始」才按桌面完成接着到达
+      if (this._deskAsking) return true;
+      const sessionKey = this._deskAsking = this._sessionKey();
+      const done = (r) => { this._deskAsking = ''; if (r && r.confirm && sessionKey === this._sessionKey()) { this._startChoice = { sessionKey, startMode: DESK }; this.onArriveTap(); } };
+      cyModal.show({ title: '没开定位，按' + DESK_LABEL + '？', content: DESK_NOTE, confirmText: '开始', cancelText: '再想想', success: done, fail: done });
       return true;
     },
     /** 开局被拦(太远 / 没定位):弹「换个方式开局」。返回 true = 已弹。

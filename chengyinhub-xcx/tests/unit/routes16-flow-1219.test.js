@@ -117,7 +117,8 @@ test('F-R2-6 开场页简介剥掉开头的【…】营销标签,其余保留', 
 test('F-R3-1 P0 拒了定位(暂不开启)、没选开局方式:玩完首站后的到达改成桌面完成发出去,不再卡在 0/N', () => {
   const stub = (rel, exports) => { const p = require.resolve(path.join(ROOT, rel)); const saved = require.cache[p]; require.cache[p] = { id: p, filename: p, loaded: true, exports }; return () => { if (saved) require.cache[p] = saved; else delete require.cache[p] } }
   const toasts = []
-  const undo = [stub('utils/toast.js', (t) => toasts.push(t)), stub('utils/modal.js', { show() {} })]
+  const modals = []
+  const undo = [stub('utils/toast.js', (t) => toasts.push(t)), stub('utils/modal.js', { show(o) { modals.push(o) } })]
   const modPath = path.join(ROOT, 'pages/play/utils/run-start-mode.js')
   delete require.cache[modPath]
   const rsm = require(modPath)
@@ -147,12 +148,18 @@ test('F-R3-1 P0 拒了定位(暂不开启)、没选开局方式:玩完首站后�
 
     const page = make(false)
     page.onArriveTap()
+    // review-1221 P1-10:先问(奖励变少),不再只 toast 一句就悄悄改成桌面完成
+    assert.equal(sent.length, 0, '没点「开始」不到达'); assert.equal(located, 0, '不再落进「开启定位」死循环')
+    assert.equal(modals.length, 1); assert.match(modals[0].content, /只得探索值与徽章/, '告诉玩家奖励口径'); assert.equal(modals[0].confirmText, '开始')
+    page.onArriveTap(); assert.equal(modals.length, 1, '问着的时候再点不重复弹')
+    modals[0].success({ confirm: true })
     assert.deepEqual(sent, [{ id: 1, params: { startMode: 'DESK' } }], '到达带 startMode=DESK(服务端 DESK 开局不要定位)')
     assert.equal(located, 0, '不再落进「开启定位」死循环')
     assert.equal(offered, 0, '不按「离起点太远」拦')
     assert.equal(page._deskStart(), true, '之后整局按桌面完成(不报距离)')
-    assert.equal(toasts.length, 1)
-    assert.match(toasts[0], /桌面完成.*只得探索值与徽章/, '告诉玩家奖励口径')
+    assert.equal(toasts.length, 0)
+    const think = make(false); think.onArriveTap(); modals[1].success({ confirm: false })
+    assert.equal(sent.length, 1, '「再想想」不到达'); assert.equal(think._deskStart(), false)
 
     const scan = make(true)   // 有站点码:照旧走扫码到达,不悄悄降成桌面完成
     scan.onArriveTap()

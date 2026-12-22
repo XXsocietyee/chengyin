@@ -609,6 +609,9 @@ function pickPlayKit(view, now) {
     if (playKit.qa && playKit.qa.finished && playKit.qa.answerText) base.terminalDetail = tidyText(playKit.qa.answerText);
     base.sessionStatus = view.status;
     base.canRetry = view.canRetry === true;
+    // review-1221 P0-3:没有重试钮时别只剩「关闭」—— 队伍局只有队长能重开(服务端 canRetry:非队长恒 false),说清楚等谁;
+    //   单人局失败 / 超时服务端恒给本人重试(AdvancedGameRuntimeServiceImpl.canRetry),不会走到这里
+    base.retryWho = !base.canRetry && view.ownerType === 2 ? '这一关由队长重新开始，队长开局后这里会接着走' : '';
     base.retryLabel = view.challenge ? (view.ownerType === 2 ? '队长再次挑战' : '再次挑战')
       : (view.ownerType === 2 ? '队长重新开始本次玩法' : '重新开始本次玩法');
     if (Number.isFinite(view.score)) base.sessionScore = view.score;

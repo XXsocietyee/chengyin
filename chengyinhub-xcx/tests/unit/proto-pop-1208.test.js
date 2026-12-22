@@ -262,7 +262,7 @@ test('r7 游玩工具:只有一列原型圆角卡(没有带主题名的第二段
   const tw = read('pages/play/components/tools-sheet/index.wxml')
   assert.ok(!tw.includes('tsh-h2') && !/title="\{\{title\}\}"/.test(tw), '不再有带主题名的第二段')
   assert.ok(tw.indexOf('catchtap="openSettings"') < tw.indexOf('catchtap="onLeave"'))
-  assert.match(read('pages/play/components/tools-sheet/index.js'), /title: '回到主题列表？', content: '进度会保存在这一站，回来时从这里继续。', cancelText: '留在故事里', confirmText: '回到主题'/)
+  assert.match(read('pages/play/components/tools-sheet/index.js'), /title: '回到主题列表？', content: '进度已保存，回来后从故事里接着走。', cancelText: '留在故事里', confirmText: '回到主题'/)
 })
 
 test('r2 背包:顶上恒有三格(生命值 / 体力 / 幸运值);这条线没开的一项写「—」,不编数字', () => {

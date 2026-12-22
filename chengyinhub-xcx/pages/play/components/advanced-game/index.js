@@ -222,13 +222,13 @@ Component({
         if (!this.currentRequestContext(context, false)) return;
         if (isOk(res)) return this.hydrate(res.data || {});
         if (left > 0 && transient(res)) return again(left);
-        this.setData({ error: safeUserMessage(res, '高级玩法启动失败') });
+        this.setData({ error: safeUserMessage(res, '高级玩法启动失败') }); this.triggerEvent('starterror', { error: this.data.error }); // review-1221 P1-9:就地开的玩法面板是收起的,告诉页面停掉骨架
       }).catch((res) => {
         if (!this.currentRequestContext(context, false)) return;
         // 409 能力不足也走 successStatusAbnormal:是确定拒绝,给服务端原话,不说成网络错误。
         const unsupported = clientCapabilities.unsupportedNotice(res);
         if (!unsupported && left > 0 && transient(res)) return again(left);
-        this.setData({ error: unsupported ? safeUserMessage(res, unsupported) : '网络错误，请重试' });
+        this.setData({ error: unsupported ? safeUserMessage(res, unsupported) : '网络错误，请重试' }); this.triggerEvent('starterror', { error: this.data.error });
       });
       const again = (left) => new Promise(r => setTimeout(r, 700)).then(() => (this.currentRequestContext(context, false) ? go(left - 1) : null));
       go(1).finally(() => { if (this.currentRequestContext(context, false)) this.setData({ loading: false }); });

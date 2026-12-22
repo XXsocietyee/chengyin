@@ -1188,7 +1188,8 @@ Page({
   openXmasCity(e) {
     const id = e.currentTarget.dataset.id;
     const k = { sh: 0, hk: 1, mo: 5, bj: 8, sz: 9, gz: 11, cd: 12, qd: 13, tj: 14, xa: 15 }[id];
-    if (k >= 0) wx.navigateTo(cyLoading.nav({ url: '/pages/topic/index/index?id=' + (9920001 + 100 * k) }));
+    if (k >= 0) wx.navigateTo(cyLoading.nav({ url: '/pages/topic/index/index?id=' + (9920001 + 100 * k) })); // 一城一票,开局里再选一带(059d5f16)
+    else if (id) wx.navigateTo(cyLoading.nav({ url: '/subpackageJourney/pages/xmas/city/index?city=' + encodeURIComponent(id) })); // review-1221 P1-11:远端目录新加的城不在上表,点了不再没反应
   },
   // 横滑磁吸:步长写在 WXML 的 data-snap(推荐主题 662+27、附近活动 408+46、圣诞 577+27 rpx);首页 data-snap-ms 慢一代
   onRail(e) { railSnap.on(this, e); },
