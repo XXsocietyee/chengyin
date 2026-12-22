@@ -81,6 +81,7 @@ abstract class AccountFootprintErasureScenarios {
         SCRUBBED.put("cms_support_ticket", List.of("source_ip", "contact"));
         SCRUBBED.put("fund_action_preflight", List.of("context_where", "context_device"));
         SCRUBBED.put("player_growth", List.of("last_checkin_date"));
+        SCRUBBED.put("club_lead_checkin", List.of("distance_m"));
         SCRUBBED.put("merchant_lead", List.of("phone", "address", "longitude", "latitude"));
 
         VALUES.put("play_run_feedback", Map.of("category", "OTHER", "status", 0));
@@ -339,6 +340,17 @@ abstract class AccountFootprintErasureScenarios {
         assertEquals(0, count("club_event_photo", "member_id", A));
         assertEquals(1, db.queryForObject("select count(*) from account_media_erasure where member_id=? and object_key=?",
                 Integer.class, A, "app/club-photo-" + A + ".jpg"), "照片墙引用删掉之前,文件已进删除队列");
+    }
+
+    @Test
+    void anOlderDatabaseWithoutTheCheckinDistanceColumnStillDeletesAndKeepsAttendance() throws Exception {
+        seedEverything(A);
+        db.execute("alter table club_lead_checkin drop column distance_m");
+
+        deregister(A);
+
+        assertEquals(1, count("club_lead_checkin", "member_id", A), "到场行保留给领队与结算");
+        assertEquals(0, count("member_visited_poi", "member_id", A), "其余足迹照常清理");
     }
 
     @Test

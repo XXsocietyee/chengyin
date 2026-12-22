@@ -451,6 +451,15 @@ PREPARE footprint_step FROM @step;
 EXECUTE footprint_step;
 DEALLOCATE PREPARE footprint_step;
 
+-- club_lead_checkin:到场行保留给领队与结算,只清签到距离;distance_m 由 migration_20261219_club_loop_checkin.sql 加,没有这一列时跳过。
+SET @step = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND table_name = 'club_lead_checkin' AND column_name = 'distance_m') = 1,
+  REPLACE('SELECT ''club_lead_checkin.distance_m (保留行,清字段)'' AS item, COUNT(*) AS leftover_rows FROM club_lead_checkin WHERE member_id IN @D AND distance_m IS NOT NULL', '@D', @done_members),
+  'SELECT ''club_lead_checkin.distance_m (当前库无此列)'' AS item, 0 AS leftover_rows');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
 SET @step = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()
     AND table_name IN ('account_media_erasure','app_media_asset')) = 2,
   REPLACE('SELECT ''app_media_asset (待排队的上传文件)'' AS item, COUNT(*) AS leftover_rows FROM app_media_asset a WHERE a.member_id IN @D AND a.owner_type = ''APP'' AND a.storage_type = ''OSS'' AND NOT EXISTS (SELECT 1 FROM account_media_erasure q WHERE q.object_key = a.object_key AND q.member_id = a.member_id)', '@D', @done_members),
@@ -1204,6 +1213,14 @@ DEALLOCATE PREPARE footprint_step;
 SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
     AND table_name IN ('club_event_photo')) = 1,
   REPLACE('UPDATE club_event_photo SET hidden_by_member_id = NULL WHERE hidden_by_member_id IN @D', '@D', @done_members),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+    AND table_name = 'club_lead_checkin' AND column_name = 'distance_m') = 1,
+  REPLACE('UPDATE club_lead_checkin SET distance_m = NULL WHERE member_id IN @D AND distance_m IS NOT NULL', '@D', @done_members),
   'DO 0');
 PREPARE footprint_step FROM @step;
 EXECUTE footprint_step;

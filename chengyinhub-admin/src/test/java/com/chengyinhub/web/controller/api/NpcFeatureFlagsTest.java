@@ -118,7 +118,9 @@ class NpcFeatureFlagsTest {
                         // be-platform L09:MetricKit 诊断上报(AppDiagnosticsFeatureGate)
                         "appDiagnostics",
                         // be-clubs:活动回复 / 分享落地页 / 照片墙,默认关
-                        "clubRsvp", "clubCalendarFeed")),
+                        "clubRsvp", "clubCalendarFeed",
+                        // 俱乐部聚会到场签到 / 亲临现场印章 / 勋章(ClubMeetupCheckinFeatureGate)
+                        "clubMeetupCheckin")),
                 new java.util.TreeSet<>(data.keySet()),
                 "下发键集合必须与小程序/App 的受控功能键逐项一致");
         assertFalse(data.containsKey("selfPlay"), "无人读取的假开关不得再下发(X09)");
@@ -129,6 +131,7 @@ class NpcFeatureFlagsTest {
         assertEquals(false, data.get("passwordSignIn"), "密码登录必须默认关闭");
         assertEquals(false, data.get("merchantDeskProducts"), "D2:商家工作台商品与履约必须默认关闭");
         assertEquals(false, data.get("supportTickets"), "我的工单读取必须默认关闭");
+        assertEquals(false, data.get("clubMeetupCheckin"), "到场签到必须默认关闭");
         assertEquals(true, data.get("finishNearbyRoute"), "配置明确为 true 时必须能开启完赛推荐灰度");
         assertEquals("", data.get("aigcFilingNo"), "备案号未配置时下发空串,小程序不显示");
         assertEquals(false, data.get("appDiagnostics"), "be-platform L09:诊断上报必须默认关闭");

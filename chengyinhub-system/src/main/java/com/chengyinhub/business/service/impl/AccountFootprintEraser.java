@@ -80,6 +80,7 @@ public class AccountFootprintEraser {
     @Autowired private MemberLoginPasswordMapper loginPasswordMapper;
     @Autowired private ClubEventRsvpMapper clubEventMapper;
     @Autowired private ClubCalendarFeedMapper clubCalendarMapper;
+    @Autowired private ClubLeadMapper clubLeadMapper;
 
     /** 必须在注销事务内调用。 */
     public void erase(Long memberId) {
@@ -165,6 +166,9 @@ public class AccountFootprintEraser {
         s.add(step(fundPreflightMapper::scrubContextByMember, "fund_action_preflight"));
         s.add(step(playerGrowthMapper::clearLastCheckinByMember, "player_growth"));
         s.add(step(clubEventMapper::forgetPhotoHiderByMember, "club_event_photo")); // 别人的照片仍隐藏,不再记是谁
+        // 俱乐部聚会到场:行保留给领队与结算,只清签到距离;distance_m 是 12-19 才加的列,旧库没有就跳过
+        s.add(step(memberId -> clubLeadMapper.checkinDistanceColumnExists() > 0
+                ? clubLeadMapper.clearCheckinDistanceByMember(memberId) : 0, "club_lead_checkin"));
         // ---- AI 对话:与「删除我的 AI 对话」同一组 SQL、同一顺序,加入本事务(会员锁已在上面取得)。
         //      不直接调 deleteForUser:它要求 ums_member 行存在,而账号行已不存在的注销也要清。
         s.add(step(npcChatWriteService::eraseForDeregistration, "npc_asr_intent", "npc_chat_request", "npc_chat_log"));

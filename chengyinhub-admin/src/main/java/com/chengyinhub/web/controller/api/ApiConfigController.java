@@ -71,7 +71,8 @@ public class ApiConfigController extends BaseController {
             "supportTickets", // 服务端 CmsSupportTicketServiceImpl 读;iOS「我的工单」(POST /api/support/tickets/list|detail),默认关
             "appDiagnostics",      // 服务端 AppDiagnosticsFeatureGate 读(POST /api/app/diagnostics);App 据此决定是否上传 MetricKit
             "clubRsvp",           // be-clubs:ClubRsvpFeatureGate(活动回复/分享落地页/照片墙)+ App 活动页,默认关
-            "clubCalendarFeed"    // be-clubs:ClubCalendarFeedFeatureGate(日历订阅 ICS + 列表)+ App 俱乐部日历,默认关
+            "clubCalendarFeed",    // be-clubs:ClubCalendarFeedFeatureGate(日历订阅 ICS + 列表)+ App 俱乐部日历,默认关
+            "clubMeetupCheckin"   // 服务端 ClubMeetupCheckinFeatureGate(/api/club/lead/checkin* 与 /medals/my)读,默认关
     };
 
     @Operation(summary = "M10 灰度功能开关:返回各特性 on/off")
