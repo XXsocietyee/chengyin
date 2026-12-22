@@ -74,6 +74,19 @@ class ApiMeetupAlbumControllerTest {
         }
     }
 
+    /** 上传按会员限频(与 ApiCommonUploadRateLimitTest 同口径);其余路由不做图片处理,沿用全局保护。 */
+    @Test
+    void uploadIsRateLimitedPerMember() throws Exception {
+        Method upload = ApiMeetupAlbumController.class.getMethod("upload",
+                org.springframework.web.multipart.MultipartFile.class, String.class, String.class);
+        com.chengyinhub.common.annotation.RateLimiter limiter =
+                upload.getAnnotation(com.chengyinhub.common.annotation.RateLimiter.class);
+        assertNotNull(limiter, "相册上传必须限频");
+        assertEquals(com.chengyinhub.common.enums.LimitType.MEMBER, limiter.limitType());
+        assertEquals(60, limiter.time());
+        assertEquals(30, limiter.count());
+    }
+
     @Test
     void supportRoutesHaveTheirOwnPermissions() throws Exception {
         Method decide = MeetupAlbumSupportController.class.getMethod("decide", Long.class, Map.class);

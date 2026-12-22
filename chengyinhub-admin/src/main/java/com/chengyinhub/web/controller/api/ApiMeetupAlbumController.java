@@ -4,8 +4,10 @@ import com.chengyinhub.business.service.album.MeetupAlbumException;
 import com.chengyinhub.business.service.album.MeetupAlbumFeatureGate;
 import com.chengyinhub.business.service.album.MeetupAlbumFiles;
 import com.chengyinhub.business.service.album.MeetupAlbumService;
+import com.chengyinhub.common.annotation.RateLimiter;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
+import com.chengyinhub.common.enums.LimitType;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.Map;
@@ -48,6 +50,8 @@ public class ApiMeetupAlbumController extends BaseController {
 
     @Operation(summary = "上传照片(服务端去元数据、内容检查通过后才保存)")
     @PostMapping("/upload")
+    // 与 /api/common/uploadOSS 同口径按会员限频:每张图都要解码重编码并等内容检查,不限频单个客户端就能占满线程与存储
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
     public AjaxResult upload(@RequestParam(value = "file", required = false) MultipartFile file,
                              @RequestParam(value = "activityId", required = false) String activityId,
                              @RequestParam(value = "nodeId", required = false) String nodeId) {
