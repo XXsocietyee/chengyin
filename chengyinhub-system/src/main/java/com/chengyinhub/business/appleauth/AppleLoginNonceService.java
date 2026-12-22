@@ -104,8 +104,12 @@ public class AppleLoginNonceService {
             return new Decision(mode, Outcome.SKIPPED);
         }
         Outcome outcome = evaluate(rawNonce, claimNonce == null ? null : claimNonce.toString());
-        if (outcome != Outcome.OK) {
-            log.warn("apple login nonce check failed mode={} outcome={}", mode, outcome);
+        // 每次 Apple 登录恰好一行(off 除外),切 enforce 前按它数「不带 nonce 的登录占比」:
+        //   outcome=MISSING 行数 / 全部 "apple login nonce check" 行数。见 docs/api/apple-auth.md 第 7 节。
+        if (outcome == Outcome.OK) {
+            log.info("apple login nonce check mode={} outcome={}", mode, outcome);
+        } else {
+            log.warn("apple login nonce check mode={} outcome={}", mode, outcome);
         }
         return new Decision(mode, outcome);
     }

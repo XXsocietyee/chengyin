@@ -1,6 +1,6 @@
 # Sign in with Apple：nonce、令牌换取与注销撤销 —— 接口契约
 
-依据：`docs/questify-2026/AUTH-PROPOSAL.md`（负责人 2026-12-19 批准 A/B/C/D）。分支 `feature/apple-auth-nonce-revoke`。
+依据：`docs/questify-2026/AUTH-PROPOSAL.md`（负责人 2026-12-19 批准 A/B/C/D）。分支 `feature/apple-auth-1222`（替代 #436 的 `feature/apple-auth-nonce-revoke`）。
 所有接口返回项目统一的 `AjaxResult`（`code` / `msg` / 业务字段）。表单编码：`application/x-www-form-urlencoded`。
 
 ## 1. `POST /api/login/apple/nonce`（匿名）
@@ -91,10 +91,25 @@ Apple 公钥按 kid 进程内缓存 24 小时；kid 未命中或过期时拉一�
 
 ## 7. 上线顺序（shadow → enforce）
 
+**默认且必须先停在 `shadow`。** 切到 `enforce` 后，凡是不带 nonce 的 Apple 登录都会被拒（`APPLE_NONCE_MISSING`）。截至 2026-12-22，`XXsocietyee/chein-app` 的 `native/launch-1217` 与 `ui/preview-1220`（版本 1.0.0，build 24）登录时**都不取 nonce、不传 `rawNonce`**（只传 `identityToken`/`givenName`/`familyName`），带 nonce 的改动在 chein-app#488（`crit/apple-nonce`）里尚未合入。这时开 enforce = 所有 iPhone 用户都无法用 Apple 登录。
+
 1. 执行迁移（chengyin-db-migrate 只读预检 + 负责人确认）；`apple.login.nonce.mode` 写入 `shadow`。
-2. 测试/生产主机配置三项 Apple 密钥环境变量，部署后端。此时旧版 iOS 不受影响；新版 iOS 的 nonce 被校验并消费，失败只出 `apple login nonce check failed mode=SHADOW outcome=…` 日志。
-3. 发布带 nonce 的 iOS 版本。观察 shadow 日志：`outcome=MISSING` 的比例随新版铺开下降，`MISMATCH` / `REPLAYED_OR_EXPIRED` 应接近 0（非 0 先查客户端哈希格式）。
-4. 旧版占比可接受后，把 `apple.login.nonce.mode` 改为 `enforce`（即时生效，无需重启；若 sys_config 有缓存按现有刷新方式刷新）。
-5. 回退：改回 `shadow` 或 `off` 即可，无需发版。
+2. 生产主机配置三项 Apple 密钥（`APPLE_TEAM_ID`、`APPLE_SIGNIN_KEY_ID`、`APPLE_SIGNIN_KEY_P8`），部署后端。旧版 iOS 不受影响。
+3. 发布带 nonce 的 iOS 版本，即**第一个包含 chein-app#488 的版本**（高于 1.0.0 build 24；以 App Store Connect 里实际上架的版本号为准，记入本节）。
+4. 观察日志。每次 Apple 登录（mode 不是 off 时）恰好打一行：
+   ```
+   apple login nonce check mode=SHADOW outcome=<OK|MISSING|MALFORMED|MISMATCH|REPLAYED_OR_EXPIRED|STORE_UNAVAILABLE>
+   ```
+   OK 是 INFO，其余是 WARN（所以日志级别要保留 INFO）。按最近 7 天统计：
+   - 不带 nonce 占比 = `outcome=MISSING` 行数 ÷ 全部 `apple login nonce check` 行数；
+   - `MISMATCH` + `MALFORMED` + `REPLAYED_OR_EXPIRED` 占比（非 0 先查客户端哈希格式或重复提交）。
+   服务端看不到客户端版本号（App 不发版本头），所以只能用 MISSING 占比判断旧版还剩多少。
+5. **同时满足以下全部条件才可改 `enforce`：**
+   - 带 nonce 的 iOS 版本（第 3 步）已上架至少 14 天，并已在 App Store Connect 设为最低支持版本，或旧版有强制升级提示；
+   - 最近 7 天 `outcome=MISSING` 占比 **低于 1%**，且连续 3 天不升；
+   - 最近 7 天 `MISMATCH` + `MALFORMED` + `REPLAYED_OR_EXPIRED` 合计 **低于 0.5%**；
+   - 最近 7 天 `STORE_UNAVAILABLE` 为 0（enforce 下 Redis 不可用即失败关闭）。
+   改动即时生效，无需重启；若 sys_config 有缓存按现有刷新方式刷新。
+6. 回退：改回 `shadow` 或 `off` 即可，无需发版。
 
 验收（TEST 环境）：同一 identityToken + rawNonce 第二次登录被拒（enforce）；enforce 缺 nonce 被拒、shadow 放行留日志；注销 APPLE 账号后作业日志/审计出现 `APPLE_TOKEN_REVOKED`，且「设置 → 使用 Apple 登录的 App」不再列出本 App；断开 Apple JWKS 时缓存期内登录仍成功。
