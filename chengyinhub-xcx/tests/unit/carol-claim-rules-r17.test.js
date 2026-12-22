@@ -36,18 +36,23 @@ test('圣诞礼物卡:领取抽奖凭证是主按钮,分享降为次要文字钮
   assert.ok(!/才能分享/.test(js), '锁着时提示「才能保存」,不暗示分享是奖励')
 })
 
-test('活动规则 = 业主 12-18 口径 + 12-22 确认的条款,逐条在;不写未确认的内容', () => {
+test('活动规则 = 业主 12-22 定稿的十一条,逐字一致、每条不到 20 字', () => {
   const all = read(RULES)
-  const shown = [...all.matchAll(/<text class="cr__r">([^<]*)<\/text>/g)].map((m) => m[1]).join('')
-  for (const k of ['主办方：', '奖品：', '参与资格：', '参与方式：', '抽奖凭证：', '开奖：', '通知与领奖：']) assert.ok(shown.includes(k), k)
-  assert.match(shown, /主办方：城瘾。/)
-  assert.match(shown, /现金 1000 元，共 1 名；税费由城瘾承担，中奖者实得 1000 元/)
-  assert.match(shown, /拍 5 棵圣诞树、走完全程；每人一次/)
-  assert.match(shown, /截图圣诞树合集，小红书私信「城瘾」参加；2027 年 1 月 3 日前（不含当日）的私信有效/)
-  assert.match(shown, /分享给朋友不是参与条件，也不增加中奖机会/)
-  assert.match(shown, /2027 年 1 月 3 日，从有效参与者中随机抽出 1 位/)
-  assert.match(shown, /开奖后 3 天内，由城瘾小红书账号回复私信通知中奖者；中奖者确认后 7 个工作日内转账/)
-  assert.match(shown, /本活动与微信、苹果公司无关/)
+  const rows = [...all.matchAll(/<text class="cr__r">([^<]*)<\/text>/g)].map((m) => m[1])
+  assert.deepEqual(rows, [
+    '主办方：城瘾',
+    '奖品：现金1000元，1名，税由城瘾付',
+    '资格：拍5棵树并走完全程，每人1次',
+    '参与：截图合集，小红书私信「城瘾」',
+    '截止：1月2日24点前的私信有效',
+    '分享不是参与条件，不加中奖机会',
+    '凭证：领取凭证→保存图片→私信',
+    '开奖：1月3日随机抽1位',
+    '通知：开奖后3天内私信通知',
+    '领奖：确认后7个工作日内转账',
+    '本活动与微信、苹果公司无关',
+  ])
+  for (const r of rows) assert.ok(Array.from(r).length < 20, r)
   // 业主 12-22:平实写参与方式,不引导离开微信、不放外链
   assert.ok(!/https?:|xhslink|打开小红书|下载|跳转|复制链接/.test(all.replace(/<!--[\s\S]*?-->/, '')), '规则页不放外链、不引导打开其他应用')
 })
