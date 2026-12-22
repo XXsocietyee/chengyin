@@ -50,6 +50,20 @@ class AnalyticsEventServiceImplTest {
     }
 
     @Test
+    void recordEachRejectsOnlyTheConflictingEventAndKeepsTheRestOfTheBatch() {
+        // r17-L04:同批一条幂等冲突只拒这一条,不再让整批回滚、整批永久重试。
+        ReplayFixture f = new ReplayFixture();
+        AnalyticsBatchDTO first = f.batch("content_view", "same", 42L);
+        f.service.recordBatch(1001L, first);
+        AnalyticsBatchDTO conflict = f.batch("content_view", "same", 43L);
+        AnalyticsBatchDTO fresh = f.batch("chapter_enter", "fresh", 7L);
+        java.util.List<String> codes = f.service.recordEach(1001L,
+                Arrays.asList(conflict.getEvents().get(0), fresh.getEvents().get(0)));
+        assertEquals(Arrays.asList(AnalyticsEventServiceImpl.REJECT_IDEMPOTENCY_CONFLICT, null), codes);
+        assertEquals(2, f.events.size());
+    }
+
+    @Test
     void partialPriorCommitAcknowledgesBothRowsButOnlyCreatesMissingProfileEffect() {
         ReplayFixture f = new ReplayFixture();
         AnalyticsBatchDTO first = f.batch("content_view", "first", 42L);

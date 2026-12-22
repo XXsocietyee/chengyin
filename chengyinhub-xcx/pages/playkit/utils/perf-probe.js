@@ -74,14 +74,15 @@ function flush(page, env) {
   const d = page.data || {};
   const top = Object.keys(st.keys).map((k) => [k, st.keys[k]]).sort((a, b) => b[1].ms - a[1].ms).slice(0, 8)
     .map(([k, r]) => k + ':' + r.n + 'x' + Math.round(r.ms) + 'ms(max' + Math.round(r.max) + ')').join(' ');
+  // r17-L04:指标必须包进 properties —— analytics.js 只读 payload.properties,以前平铺在顶层全被清成 {}。
+  // 字符串值超过 64 字会被埋点通道丢弃,top 截到 64;errs 是自由文本,只报条数。
   const props = {
-    bizType: 'play_perf', bizId: d.topicId ? Number(d.topicId) : null,
     env, dev: st.model, seq: ++st.seq, win: Math.round((Date.now() - st.t0) / 1000),
-    lagMax: st.lagMax, lag200: st.lag200, sdN: st.sdN, sdMs: Math.round(st.sdMs), top,
-    lay: layers(d), paras: (d.chapterParas || []).length, plim: d.paraLimit || 0, kit: d.kitReady ? 1 : 0,
-    errs: st.errs.join(' | '),
+    lagMax: st.lagMax, lag200: st.lag200, sdN: st.sdN, sdMs: Math.round(st.sdMs), top: top.slice(0, 64),
+    lay: layers(d).slice(0, 64), paras: (d.chapterParas || []).length, plim: d.paraLimit || 0, kit: d.kitReady ? 1 : 0,
+    errs: st.errs.length,
   };
-  try { analytics.track('client_perf', props); } catch (e) { /* 送不出去就算了 */ }
+  try { analytics.track('client_perf', { bizType: 'play_perf', bizId: d.topicId ? Number(d.topicId) : null, properties: props }); } catch (e) { /* 送不出去就算了 */ }
   st.lagMax = 0; st.lag200 = 0; st.sdN = 0; st.sdMs = 0; st.keys = {}; st.errs = []; st.t0 = Date.now();
 }
 

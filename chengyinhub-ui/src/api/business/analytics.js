@@ -54,3 +54,11 @@ export function exportRouteVisitorReport(query) {
     responseType: 'blob'
   })
 }
+
+// r17-L04 游玩健康：卡住巡检规则 R1–R5 的即时命中（只读，不告警）。
+export function getPlayHealth() {
+  return request({
+    url: '/business/analytics/play-health',
+    method: 'get'
+  })
+}

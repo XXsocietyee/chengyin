@@ -311,4 +311,23 @@ class AnalyticsControllerTest {
         assertEquals(500, unknown.get(AjaxResult.CODE_TAG));
         assertEquals("复购口径报名事实读取失败", unknown.get(AjaxResult.MSG_TAG));
     }
+
+    @Test
+    void playHealthListsCurrentStuckFindingsReadOnly() {
+        com.chengyinhub.business.task.PlayStuckMonitorTask task = org.mockito.Mockito.mock(com.chengyinhub.business.task.PlayStuckMonitorTask.class);
+        com.chengyinhub.business.task.PlayStuckMonitorTask.Finding finding = org.mockito.Mockito.mock(com.chengyinhub.business.task.PlayStuckMonitorTask.Finding.class);
+        org.mockito.Mockito.when(finding.getRule()).thenReturn("r1");
+        org.mockito.Mockito.when(finding.getKey()).thenReturn("t12:n34");
+        org.mockito.Mockito.when(finding.getLine()).thenReturn("主题12 节点34 停滞3局 最久62分");
+        org.mockito.Mockito.when(task.evaluate(org.mockito.ArgumentMatchers.any())).thenReturn(java.util.Collections.singletonList(finding));
+        AnalyticsController controller = new AnalyticsController();
+        ReflectionTestUtils.setField(controller, "playStuckMonitorTask", task);
+        AjaxResult result = controller.playHealth();
+        assertEquals(200, result.get(AjaxResult.CODE_TAG));
+        @SuppressWarnings("unchecked")
+        java.util.List<java.util.Map<String, Object>> rows = (java.util.List<java.util.Map<String, Object>>)
+                ((java.util.Map<String, Object>) result.get(AjaxResult.DATA_TAG)).get("rows");
+        assertEquals("t12:n34", rows.get(0).get("key"));
+        org.mockito.Mockito.verify(task, org.mockito.Mockito.never()).run();
+    }
 }

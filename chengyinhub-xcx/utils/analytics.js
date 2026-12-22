@@ -93,7 +93,15 @@ const ALLOWED_EVENTS = {
   finish_offer_click: true,
   // 平台兑换码:打开兑换页 / 首次兑换成功(重放不再记);只放 bizType 与作品数,不放码与会员
   code_redeem_open: true,
-  code_redeem_success: true
+  code_redeem_success: true,
+  // r17-L04 让「卡住」看得见(pages/play/utils/chapter-events.js、play-boot.js;chein-app 同名同字段)
+  chapter_enter: true,
+  chapter_end_shown: true,
+  chapter_continue_tap: true,
+  tap_dead: true,
+  kit_fail: true,
+  // 服务端逐条拒收的计数(只带拒收码与条数)
+  analytics_reject: true
 };
 
 let sessionContext = {
@@ -240,6 +248,13 @@ function normalizePayload(eventName, payload) {
   };
 }
 
+// r17-L04:服务端逐条校验。accepted + rejected[] = 批大小 → 整批已有结论(落库或明确拒收),整批出队,被拒的不再重试;
+// 否则(含老服务端短确认)= 未知,整批留在队列下次再试。被拒的另记一条 analytics_reject(只带拒收码与条数,自身被拒不再派生)。
+function settledBatch(body, size) {
+  const data = body && body.code === 200 && body.data || {}, rejected = data.rejected || [];
+  return Number.isInteger(data.accepted) && data.accepted + rejected.length === size && rejected;
+}
+
 function postBatch(events, onDone) {
   const app = getAppSafe();
   if (!app || !app.sendRequest || !app.globalData || !app.globalData.siteBaseUrl) {
@@ -254,12 +269,11 @@ function postBatch(events, onDone) {
       url: '/api/analytics/events/batch',
       method: 'POST',
       header: { 'content-type': 'application/json' },
-      data: { events: events },
+      // r17-L04:clientNowAtSend 让服务端按差值校正手机时钟,不再因手机快 5 分钟整条拒收
+      data: { events: events, clientNowAtSend: Date.now() },
       silentError: true,
       success: function (body) {
-        const accepted = body && body.data && body.data.accepted;
-        typeof onDone === 'function' && onDone(!!(body && body.code === 200
-          && Number.isInteger(accepted) && accepted === batchSize));
+        typeof onDone === 'function' && onDone(settledBatch(body, batchSize));
       },
       successStatusAbnormal: function () {
         typeof onDone === 'function' && onDone(false);
@@ -330,6 +344,8 @@ function flush() {
         return;
       }
       if (ok) {
+        const own = ok.filter((r) => r && r.eventName !== 'analytics_reject');
+        if (own.length) track('analytics_reject', { properties: { n: own.length, code: Array.from(new Set(own.map((r) => r.code))).join().slice(0, 64) } });
         const current = getQueue(accountId);
         if (!current) { flushing = false; return; }
         const remaining = current.filter(function (event) {
@@ -373,5 +389,6 @@ module.exports = {
   track: track,
   flush: flush,
   setSessionContext: setSessionContext,
-  sanitizeProperties: sanitizeProperties
+  sanitizeProperties: sanitizeProperties,
+  settledBatch: settledBatch
 };

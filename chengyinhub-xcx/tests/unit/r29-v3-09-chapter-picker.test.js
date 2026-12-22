@@ -94,7 +94,8 @@ test('V3-09: chapter selection reads server progress without gameplay or reward 
   page.data.reducedMotion = true;
   page._settleStory();
   assert.equal(page._resumeTried, undefined, 'history does not consume the live resume attempt');
-  assert.deepEqual(stored, [], 'history does not replace the live reading bookmark or gates');
+  // r17-L04:翻看历史章时点「继续」会记一条 chapter_continue_tap(blocked=read_cursor)进埋点队列 —— 那不是书签 / 门 / 奖励。
+  assert.deepEqual(stored.filter(([key]) => !String(key).startsWith('p3_analytics_queue_v1')), [], 'history does not replace the live reading bookmark or gates');
   page.data.chapterVideo = { show: true, token: 7 };
   page._chapterVideoToken = 7;
   page._chapterVideoScopeKey = page._chapterVideoScope();
