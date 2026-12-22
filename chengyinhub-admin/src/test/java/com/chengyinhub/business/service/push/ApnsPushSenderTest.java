@@ -94,6 +94,7 @@ class ApnsPushSenderTest
     @AfterEach
     void noSecretsInLogs()
     {
+        sender.shutdown();
         ((Logger) LoggerFactory.getLogger("com.chengyinhub.business.service.push")).detachAppender(logs);
         for (ILoggingEvent e : logs.list)
         {
@@ -376,6 +377,20 @@ class ApnsPushSenderTest
         sender.runOnce();
         assertTrue(server.seen.isEmpty(), "免打扰/拉黑/删会话/审核未过发生在入箱之后,也不推");
         verify(outbox).finish(eq(1L), anyString(), eq("SKIPPED"), eq("CHAT_NOT_DELIVERABLE"), eq(""));
+    }
+
+    @Test
+    void chatInAConversationTheGateExcludesIsSkippedAtSendTime()
+    {
+        row(PushOutboxService.TYPE_CHAT, 1, "");
+        ChatPushGate gate = mock(ChatPushGate.class);
+        when(gate.conversationExcluded(55L)).thenReturn(true);
+        ReflectionTestUtils.setField(sender, "chatGate", gate);
+        when(outbox.chatStillDeliverable(77L, 55L, 9L)).thenReturn(1);
+        tokensOf(token(18, 'a', "PRODUCTION", BUNDLE));
+        sender.runOnce();
+        assertTrue(server.seen.isEmpty(), "入箱后才变成待接受/已拒绝的私信请求,发送前复核也不推");
+        verify(outbox).finish(eq(1L), anyString(), eq("SKIPPED"), eq(ChatPushGate.SKIP_REASON), eq(""));
     }
 
     @Test

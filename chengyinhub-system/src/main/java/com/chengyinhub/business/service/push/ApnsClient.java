@@ -3,7 +3,6 @@ package com.chengyinhub.business.service.push;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 
-import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -11,9 +10,15 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
- * 一次 APNs 请求(HTTP/2,JDK 自带 HttpClient)。只负责发与把苹果的回答归类,不碰数据库。
+ * 一次 APNs 请求(HTTP/2,JDK 自带 HttpClient)。只负责发与把苹果的回答归类,不碰数据库。线程安全:
+ * 发送任务在多个线程上共用同一个实例(HTTP/2 同一连接多路复用)。
+ * 每次 send 最长 requestTimeout(含读正文),超时按 RETRY/TIMEOUT 返回。
  * 设备令牌只出现在请求路径里,不进日志与异常信息。
  */
 public final class ApnsClient
@@ -64,20 +69,28 @@ public final class ApnsClient
                 .POST(HttpRequest.BodyPublishers.ofString(payloadJson, StandardCharsets.UTF_8));
         if (collapseId != null && !collapseId.isEmpty()) request.header("apns-collapse-id", collapseId);
         HttpResponse<String> response;
+        // HttpRequest.timeout 只管到响应头;正文迟迟不来时 send() 可以一直挂着。这里给整个请求(含正文)一个硬上限,
+        // 发送任务的租约计算依赖它(ApnsPushSender.SEND_DEADLINE_MILLIS)。
+        CompletableFuture<HttpResponse<String>> pending =
+                http.sendAsync(request.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         try
         {
-            response = http.send(request.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            response = pending.get(requestTimeout.toMillis(), TimeUnit.MILLISECONDS);
         }
-        catch (HttpTimeoutException timeout)
+        catch (TimeoutException hardTimeout)
         {
+            pending.cancel(true);
             return new Result(Outcome.RETRY, 0, "TIMEOUT", null);
         }
-        catch (IOException connection)
+        catch (ExecutionException failed)
         {
+            pending.cancel(true);
+            if (failed.getCause() instanceof HttpTimeoutException) return new Result(Outcome.RETRY, 0, "TIMEOUT", null);
             return new Result(Outcome.RETRY, 0, "CONNECTION", null);
         }
         catch (InterruptedException interrupted)
         {
+            pending.cancel(true);
             Thread.currentThread().interrupt();
             return new Result(Outcome.RETRY, 0, "INTERRUPTED", null);
         }

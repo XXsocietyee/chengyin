@@ -148,4 +148,24 @@ class ImSendPushOutboxTest
         service.send(1L, 100L, null, ImMessage.MSG_TEXT, TEXT, null);
         verify(push, never()).enqueueChat(any());
     }
+
+    @Test
+    void conversationExcludedByTheChatPushGateQueuesNobody()
+    {
+        com.chengyinhub.business.service.push.ChatPushGate gate = mock(com.chengyinhub.business.service.push.ChatPushGate.class);
+        when(gate.conversationExcluded(100L)).thenReturn(true);
+        ReflectionTestUtils.setField(service, "chatPushGate", gate);
+        when(memberMapper.selectByConversation(100L)).thenReturn(Arrays.asList(part(1, 0, 0), part(2, 0, 0)));
+
+        service.send(1L, 100L, null, ImMessage.MSG_TEXT, TEXT, null);
+
+        ArgumentCaptor<ChatPushPlanner.Plan> plan = ArgumentCaptor.forClass(ChatPushPlanner.Plan.class);
+        verify(push).enqueueChat(plan.capture());
+        assertTrue(plan.getValue().recipients().isEmpty(), "私信请求未接受的会话不推");
+
+        // 判不清(查询失败)也不推,发送照常成功。
+        when(gate.conversationExcluded(100L)).thenThrow(new IllegalStateException("db"));
+        assertDoesNotThrow(() -> service.send(1L, 100L, null, ImMessage.MSG_TEXT, TEXT, null));
+        verify(push, times(1)).enqueueChat(any());
+    }
 }

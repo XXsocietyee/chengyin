@@ -78,4 +78,15 @@ class ChatPushPlannerTest
         assertEquals("一二三四五六七八九十一二三四五六七八九十发来一条消息", ChatPushPlanner.plan(1L, 56L, 78L, false,
                 List.of(part(2, 0, 0)), true, id -> false, longName).lockScreenText());
     }
+
+    @Test
+    void neverForAConversationTheGateExcludes()
+    {
+        // ChatPushGate.conversationExcluded = true(例如私信请求待接受 / 已拒绝):一个都不推。
+        ChatPushPlanner.Plan excluded = ChatPushPlanner.plan(1L, 56L, 78L, false, List.of(part(1, 0, 0), part(2, 0, 0)),
+                true, true, id -> false, "小王");
+        assertTrue(excluded.recipients().isEmpty());
+        assertEquals(List.of(2L), ChatPushPlanner.plan(1L, 56L, 78L, false, List.of(part(1, 0, 0), part(2, 0, 0)),
+                true, false, id -> false, "小王").recipients());
+    }
 }

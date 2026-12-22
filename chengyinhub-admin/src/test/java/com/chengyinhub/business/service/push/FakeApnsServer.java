@@ -43,23 +43,29 @@ import java.util.concurrent.atomic.AtomicInteger;
  *   a… 200        b… 410 Unregistered(带 timestamp)   c… 400 BadDeviceToken   d… 400 DeviceTokenNotForTopic
  *   e… 429        f… 500                               9… 慢于客户端超时         8… 400 PayloadTooLarge
  *   7… 第一次 403 ExpiredProviderToken,之后 200
+ *   6… 一直不回答(挂起,直到 close() 或 releaseHung())
  * </pre>
+ * answerDelayMillis:所有回答前先等这么久(模拟苹果的应答时间);maxInFlight 记录同时在处理的请求数峰值。
  * 每个请求都记录协议、头、正文,并用测试公钥验 provider token 的 ES256 签名。
  */
-final class FakeApnsServer implements AutoCloseable
+public final class FakeApnsServer implements AutoCloseable
 {
-    record Seen(String protocol, String path, String token, Map<String, String> headers, String body, boolean jwtValid) { }
+    public record Seen(String protocol, String path, String token, Map<String, String> headers, String body, boolean jwtValid) { }
 
     static final long GONE_TIMESTAMP_MS = 1_766_000_000_000L;
 
-    final List<Seen> seen = new CopyOnWriteArrayList<>();
+    public final List<Seen> seen = new CopyOnWriteArrayList<>();
+    public volatile long answerDelayMillis;
+    public final AtomicInteger inFlight = new AtomicInteger();
+    public final AtomicInteger maxInFlight = new AtomicInteger();
+    private volatile java.util.concurrent.CountDownLatch hung = new java.util.concurrent.CountDownLatch(1);
     private final Map<String, AtomicInteger> perToken = new ConcurrentHashMap<>();
     private final Tomcat tomcat;
     private final Path dir;
     private final PublicKey jwtKey;
     final int port;
 
-    FakeApnsServer(PublicKey jwtKey) throws Exception
+    public FakeApnsServer(PublicKey jwtKey) throws Exception
     {
         this.jwtKey = jwtKey;
         dir = Files.createTempDirectory("fake-apns");
@@ -111,13 +117,21 @@ final class FakeApnsServer implements AutoCloseable
     private final Path keystorePath;
     private final String keystorePassword;
 
-    String baseUrl()
+    public String baseUrl()
     {
         return "https://localhost:" + port;
     }
 
+    /** 放开所有挂起的 6… 请求(之后新的 6… 请求照样挂起)。 */
+    public void releaseHung()
+    {
+        java.util.concurrent.CountDownLatch old = hung;
+        hung = new java.util.concurrent.CountDownLatch(1);
+        old.countDown();
+    }
+
     /** 只信任本假服务自签证书的客户端;不走任何代理。 */
-    HttpClient trustingClient() throws Exception
+    public HttpClient trustingClient() throws Exception
     {
         KeyStore server = KeyStore.getInstance("PKCS12");
         try (InputStream in = new FileInputStream(keystorePath.toFile()))
@@ -152,8 +166,24 @@ final class FakeApnsServer implements AutoCloseable
         seen.add(new Seen(req.getProtocol(), path, token, headers, body, jwtValid(headers.get("authorization"))));
         int n = perToken.computeIfAbsent(token, k -> new AtomicInteger()).incrementAndGet();
         char kind = token.isEmpty() ? '?' : token.charAt(0);
+        int now = inFlight.incrementAndGet();
+        maxInFlight.accumulateAndGet(now, Math::max);
+        try
+        {
+            if (answerDelayMillis > 0) Thread.sleep(answerDelayMillis);
+            if (kind == '6') hung.await(120, TimeUnit.SECONDS);
+        }
+        catch (InterruptedException e)
+        {
+            Thread.currentThread().interrupt();
+        }
+        finally
+        {
+            inFlight.decrementAndGet();
+        }
         switch (kind)
         {
+            case '6': reply(resp, 200, null, null); break;
             case 'a': reply(resp, 200, null, null); break;
             case 'b': reply(resp, 410, "Unregistered", GONE_TIMESTAMP_MS); break;
             case 'c': reply(resp, 400, "BadDeviceToken", null); break;
@@ -211,6 +241,7 @@ final class FakeApnsServer implements AutoCloseable
     @Override
     public void close() throws Exception
     {
+        hung.countDown();
         tomcat.stop();
         tomcat.destroy();
     }

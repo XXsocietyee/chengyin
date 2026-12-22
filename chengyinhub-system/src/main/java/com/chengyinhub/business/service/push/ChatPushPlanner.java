@@ -15,7 +15,8 @@ import java.util.function.Predicate;
  *   <li>不推给对该会话开了免打扰的人(muted=1);</li>
  *   <li>不推给已删除该会话的人(deleted=1,按本条消息到达前的状态);</li>
  *   <li>发送者与收件人任一方拉黑了对方,不推;</li>
- *   <li>消息还不可见(图片内容审核中/未通过、已撤回/下架),一个都不推。</li>
+ *   <li>消息还不可见(图片内容审核中/未通过、已撤回/下架),一个都不推;</li>
+ *   <li>会话被 {@link ChatPushGate#conversationExcluded} 排除(例如私信请求未接受),一个都不推。</li>
  * </ul>
  *
  * 锁屏文案只有「昵称或群名 + 发来一条消息」,消息正文不经过这里。
@@ -39,7 +40,18 @@ public final class ChatPushPlanner
                             List<ImConversationMember> partsBeforeSend, boolean messageVisible,
                             Predicate<Long> blockedWithSender, String displayName)
     {
-        if (!messageVisible || senderId == null || conversationId == null || messageId == null || partsBeforeSend == null)
+        return plan(senderId, conversationId, messageId, group, partsBeforeSend, messageVisible, false,
+                blockedWithSender, displayName);
+    }
+
+    /**
+     * @param conversationExcluded {@link ChatPushGate#conversationExcluded} 的结果;true 时一个都不推
+     */
+    public static Plan plan(Long senderId, Long conversationId, Long messageId, boolean group,
+                            List<ImConversationMember> partsBeforeSend, boolean messageVisible,
+                            boolean conversationExcluded, Predicate<Long> blockedWithSender, String displayName)
+    {
+        if (!messageVisible || conversationExcluded || senderId == null || conversationId == null || messageId == null || partsBeforeSend == null)
         {
             return new Plan(conversationId, messageId, Collections.emptyList(), "", "");
         }

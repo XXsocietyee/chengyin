@@ -98,6 +98,9 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
     /** APNs 发件箱:只写行,失败不影响发送(见 PushOutboxService)。 */
     @Autowired(required = false)
     private com.chengyinhub.business.service.push.PushOutboxService pushOutbox;
+    /** 聊天推送的会话级排除(私信请求未接受等),与发送前复核同一处。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.push.ChatPushGate chatPushGate;
 
     private String singleBizKey(Long a, Long b)
     {
@@ -1073,8 +1076,10 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
                 UmsMember sender = umsMemberService.selectUmsMemberById(senderId);
                 name = sender == null ? "" : sender.getNickname() != null ? sender.getNickname() : sender.getName();
             }
+            boolean excluded = chatPushGate != null && chatPushGate.conversationExcluded(conv.getId());
             pushOutbox.enqueueChat(com.chengyinhub.business.service.push.ChatPushPlanner.plan(senderId, conv.getId(),
-                    msg.getId(), isGroup, parts, true, other -> blockMapper.existsBetween(senderId, other) > 0, name));
+                    msg.getId(), isGroup, parts, true, excluded,
+                    other -> blockMapper.existsBetween(senderId, other) > 0, name));
         }
         catch (Throwable failure)
         {

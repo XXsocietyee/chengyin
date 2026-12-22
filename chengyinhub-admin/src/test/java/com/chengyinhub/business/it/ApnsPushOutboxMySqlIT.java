@@ -5,7 +5,12 @@ import com.chengyinhub.business.domain.AppPushOutbox;
 import com.chengyinhub.business.domain.ImConversationMember;
 import com.chengyinhub.business.mapper.AppDevicePushTokenMapper;
 import com.chengyinhub.business.mapper.AppPushOutboxMapper;
+import com.chengyinhub.business.service.push.ApnsClient;
+import com.chengyinhub.business.service.push.ApnsPushSender;
+import com.chengyinhub.business.service.push.ApnsSettings;
+import com.chengyinhub.business.service.push.ChatPushGate;
 import com.chengyinhub.business.service.push.ChatPushPlanner;
+import com.chengyinhub.business.service.push.FakeApnsServer;
 import com.chengyinhub.business.service.push.PushOutboxService;
 import com.chengyinhub.system.service.ISysConfigService;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
@@ -28,6 +33,16 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.spec.ECGenParameterSpec;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.Base64;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -48,7 +63,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * 推送发件箱的数据库保证,用真 MySQL 8 与本分支两条原 migration:同一事件只一行、业务回滚则无行、
- * 发件箱坏了业务照常提交、两个工作者不会领到同一行、聊天 30 秒静默窗口、发送前聊天复核、令牌失效时间判断、注销清除。
+ * 发件箱坏了业务照常提交、两个工作者不会领到同一行、两个发送节点同时整轮发送每个设备只收一次、
+ * 聊天会话级排除(有/无 im_dm_request 表)、聊天 30 秒静默窗口、发送前聊天复核、令牌失效时间判断、注销清除。
  */
 class ApnsPushOutboxMySqlIT
 {
@@ -257,7 +273,8 @@ class ApnsPushOutboxMySqlIT
                         mine.addAll(new TransactionTemplate(tm).execute(s -> {
                             List<Long> ids = outbox.selectClaimable(5);
                             if (ids.isEmpty()) return List.<Long>of();
-                            assertEquals(ids.size(), outbox.claim(ids, token + "-" + UUID.randomUUID(), 120));
+                            // claim_token 列是 CHAR(36),与生产一致只放 UUID(之前拼了 "w1-" 前缀,超长被 MySQL 拒绝)。
+                            assertEquals(ids.size(), outbox.claim(ids, UUID.randomUUID().toString(), 120));
                             return ids;
                         }));
                     }
@@ -427,5 +444,97 @@ class ApnsPushOutboxMySqlIT
         assertEquals(0, outbox.pruneFinished(7, 100));
         jdbc.update("update app_push_outbox set update_time = utc_timestamp(3) - interval 8 day");
         assertEquals(1, outbox.pruneFinished(7, 100));
+    }
+
+    static ApnsPushSender realSender(FakeApnsServer apple, Path keyFile) throws Exception
+    {
+        ApnsPushSender sender = new ApnsPushSender();
+        ReflectionTestUtils.setField(sender, "outbox", outbox);
+        ReflectionTestUtils.setField(sender, "tokens", tokens);
+        ReflectionTestUtils.setField(sender, "service", service);
+        ReflectionTestUtils.setField(sender, "settings", new ApnsSettings(keyFile.toString(), "KEYID00001", "TEAMID0001",
+                "com.example.app", apple.baseUrl(), apple.baseUrl()));
+        ReflectionTestUtils.invokeMethod(sender, "setTransactionManager", tm);
+        ReflectionTestUtils.invokeMethod(sender, "use", new ApnsClient(apple.trustingClient(), Duration.ofSeconds(5)),
+                Clock.systemUTC());
+        return sender;
+    }
+
+    /**
+     * 两个节点同时跑整轮(多批 + 批内并行)对真 MySQL:150 行(超过 7 批),每个设备只收到一次,全部 SENT,
+     * 每行 attempts=1(没有被重领)。领取走 FOR UPDATE SKIP LOCKED + 一次性 claim_token。
+     */
+    @Test
+    void twoSendersRunningAtOnceSendEveryRowOnceAgainstRealMySql() throws Exception
+    {
+        KeyPairGenerator g = KeyPairGenerator.getInstance("EC");
+        g.initialize(new ECGenParameterSpec("secp256r1"));
+        KeyPair keys = g.generateKeyPair();
+        Path keyFile = Files.createTempFile("apns-it", ".p8");
+        Files.writeString(keyFile, Base64.getMimeEncoder().encodeToString(keys.getPrivate().getEncoded()),
+                StandardCharsets.US_ASCII);
+        try (FakeApnsServer apple = new FakeApnsServer(keys.getPublic()))
+        {
+            apple.answerDelayMillis = 20;
+            for (long m = 1; m <= 150; m++)
+            {
+                token(m, "a" + String.format("%063x", m), "2026-12-22 09:00:00");
+                service.enqueueSignupSuccess(m, m, "活动" + m);
+            }
+            ApnsPushSender a = realSender(apple, keyFile);
+            ApnsPushSender b = realSender(apple, keyFile);
+            try
+            {
+                CompletableFuture<ApnsPushSender.RunResult> ra = CompletableFuture.supplyAsync(a::runOnce);
+                CompletableFuture<ApnsPushSender.RunResult> rb = CompletableFuture.supplyAsync(b::runOnce);
+                int sent = ra.get(120, TimeUnit.SECONDS).sent() + rb.get(120, TimeUnit.SECONDS).sent();
+                assertEquals(150, sent);
+            }
+            finally
+            {
+                a.shutdown();
+                b.shutdown();
+            }
+            Map<String, Long> perDevice = apple.seen.stream()
+                    .collect(Collectors.groupingBy(FakeApnsServer.Seen::token, Collectors.counting()));
+            assertEquals(150, perDevice.size());
+            assertTrue(perDevice.values().stream().allMatch(c -> c == 1), "同一设备收到两次: " + perDevice);
+            assertEquals(150, rows("state='SENT' and attempts=1 and claim_token is null"));
+        }
+    }
+
+    /** ChatPushGate 对真库:没有 im_dm_request 表时不排除;建表(与 #445 migration 同列)后 PENDING/DECLINED 排除、ACCEPTED 不排除。 */
+    @Test
+    void chatPushGateWorksWithAndWithoutTheMessageRequestTable()
+    {
+        jdbc.execute("drop table if exists im_dm_request");
+        assertFalse(gate().conversationExcluded(55L), "没有 #445 的表:什么都不排除,也不报错");
+        jdbc.execute("create table im_dm_request (id bigint not null auto_increment primary key, conversation_id bigint not null, "
+                + "requester_id bigint not null, recipient_id bigint not null, status varchar(16) not null default 'PENDING', "
+                + "first_message_id bigint null, decided_by bigint null, decision_source varchar(16) null, decided_at datetime(3) null, "
+                + "create_time datetime(3) not null default current_timestamp(3), "
+                + "update_time datetime(3) not null default current_timestamp(3) on update current_timestamp(3), "
+                + "unique key uk_im_dm_request_conversation (conversation_id)) engine=InnoDB");
+        try
+        {
+            jdbc.update("insert into im_dm_request(conversation_id, requester_id, recipient_id, status) values "
+                    + "(55, 1, 2, 'PENDING'), (56, 1, 3, 'DECLINED'), (57, 1, 4, 'ACCEPTED')");
+            ChatPushGate gate = gate();
+            assertTrue(gate.conversationExcluded(55L), "待接受");
+            assertTrue(gate.conversationExcluded(56L), "已拒绝");
+            assertFalse(gate.conversationExcluded(57L), "已接受照推");
+            assertFalse(gate.conversationExcluded(58L), "没有请求照推");
+        }
+        finally
+        {
+            jdbc.execute("drop table if exists im_dm_request");
+        }
+    }
+
+    static ChatPushGate gate()
+    {
+        ChatPushGate gate = new ChatPushGate();
+        ReflectionTestUtils.setField(gate, "outbox", outbox);
+        return gate;
     }
 }

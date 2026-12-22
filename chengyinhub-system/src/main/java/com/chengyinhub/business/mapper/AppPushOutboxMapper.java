@@ -50,6 +50,12 @@ public interface AppPushOutboxMapper
     Integer chatStillDeliverable(@Param("messageId") Long messageId, @Param("conversationId") Long conversationId,
                                  @Param("memberId") Long memberId);
 
+    /** ChatPushGate:当前库里有没有私信消息请求表 im_dm_request(#445 的 migration 建)。返回 1 = 有。 */
+    Integer countDmRequestTable();
+
+    /** ChatPushGate:该会话的私信消息请求处于 PENDING / DECLINED 的行数(>0 = 不推)。只能在表存在时调用。 */
+    Integer countDmRequestNotAccepted(@Param("conversationId") Long conversationId);
+
     Map<String, Object> selectPreference(@Param("memberId") Long memberId);
 
     int upsertPreference(@Param("memberId") Long memberId, @Param("event") boolean event,

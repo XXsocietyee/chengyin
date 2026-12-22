@@ -116,6 +116,16 @@
                  or (b.member_id = 0 and b.blocked_member_id = msg.sender_id))
     </select>
 
+    <select id="countDmRequestTable" resultType="java.lang.Integer" useCache="false" flushCache="true">
+        select count(1) from information_schema.tables
+        where table_schema = database() and table_name = 'im_dm_request'
+    </select>
+
+    <select id="countDmRequestNotAccepted" resultType="java.lang.Integer" useCache="false" flushCache="true">
+        select count(1) from im_dm_request
+        where conversation_id = #{conversationId} and status in ('PENDING', 'DECLINED')
+    </select>
+
     <select id="selectPreference" resultType="java.util.HashMap" useCache="false" flushCache="true">
         select event_enabled as eventEnabled, order_enabled as orderEnabled, chat_enabled as chatEnabled
         from app_push_preference where member_id = #{memberId}
