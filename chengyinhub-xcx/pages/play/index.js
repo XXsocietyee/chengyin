@@ -6940,7 +6940,7 @@ Page({
   /* 业主 2026-11-13:定位只在开局(本局第一次到达)看一次,须在首站约 300 米内;开局之后各站到点不再要定位。
      * 本局已有完成站就是开局校验已过(服务端以进度行为准,这里只是少问一次的提示)。 */
   _startLocationNeeded() {
-    return !this._freeStart() && !(this.data.nodes || []).some((n) => n && n.done);   // 12-14 圣诞颂歌不卡开局
+    return !this._freeStart() && !this._runStartedNow();   // 12-14 圣诞颂歌不卡开局;业主 12-22(z50 Q108h):跳过的站不算开局
   },
   onArriveTap() {
     const node = this._arriveTarget();
@@ -9136,7 +9136,7 @@ Page({
        「已经看到它了」要点两下。跳过排到那一发回来之后再发(最多等 5 秒),同一站同一局才发 */
     // 真机 z37 Q77g:玩家点的「交」同理 —— 猜数字「就猜这个」撞上在途的一发被静默丢掉,组件干等 10 秒(submitting),再点也不理
     if ((action === 'skip' || action === 'submit') && (game.data || {}).acting) { this._queueSkip(kit, detail, 0, action); return; }
-    if (game.retryKitAction && game.retryKitAction(name, payload)) return; game.action(name, payload);   // z49 Q107d:答案没送到时再交 = 原样重发 / 按原版本发新的,不记第二次
+    if (game.resendKit && game.resendKit(name, payload)) return; game.action(name, payload);   // z49 Q107d:答案没送到时再交 = 原样重发 / 按原版本发新的,不记第二次
   },
   _queueSkip(kit, detail, n, action) {
     clearTimeout(this._skipQT);
@@ -9223,7 +9223,7 @@ Page({
        这里原先只在「确定失败」(非 unknown)时放开玩法卡,于是卡一直「提交中…」;联网后自动重发只试一次,
        Android 刚联网那一下常常还没通,再失败就没人管了,再点也被 game.action 的 unknown 锁静默丢掉。
        现在:断网时不发(_submitPlayKitAction 门禁),直接放开按钮,离线条照常提示;
-       答案没送到(NOT_DELIVERED)也放开按钮,玩家再点走 game.retryKitAction —— 同一份答案原样重发同一幂等键,
+       答案没送到(NOT_DELIVERED)也放开按钮,玩家再点走 game.resendKit —— 同一份答案原样重发同一幂等键,
        改了答案按原期望版本发新的一条,服务端按键回放 / 按版本回 409,都不会记两次;
        本地锁解开(LOCK_RELEASED,含 120 秒到期)同样放开;请求永远不回由 advanced-game 20 秒兜底按结果未知处理。
        仍在核对原结果(unknown 且不可重发)时不放开,免得结果未明时换答案再交。 */

@@ -12,7 +12,7 @@ const smoother = (x) => x * x * x * (x * (x * 6 - 15) + 10);
 const sm = (x) => x * x * (3 - 2 * x);
 const Z = 17;
 /** 镜头朝向夹在 ±90°,烘图街名不倒立(P1-7) */
-const upright = (r) => clamp(Math.atan2(Math.sin(r), Math.cos(r)), -Math.PI / 2, Math.PI / 2);
+const upright = (r) => clamp(Math.abs(r) <= Math.PI ? r : Math.atan2(Math.sin(r), Math.cos(r)), -Math.PI / 2, Math.PI / 2);   // 已在 ±π 内就不绕 atan2(sin,cos):那一圈在不同 Node / 基础库的 libm 上会差 1ulp(CI Node 22:0.3 → 0.29999999999999993)
 /** GCJ 经纬度 → 布局像素;烘图清单(WGS-84)先减掉 L.dll(play-fly 按 playkit/utils/fly-geo.js 算好,P0-2) */
 function layoutPx(L, lng, lat) {
   const d = L.dll || [0, 0]; const q = mercPx(L.z || Z, lng - d[0], lat - d[1]);

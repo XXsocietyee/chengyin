@@ -88,6 +88,7 @@ class ShopDayGameThenPhotoH2Test {
         jdbc.execute(DDL);
         jdbc.execute("create table topic_route_session(id bigint primary key,activity_id bigint,topic_id bigint,member_id bigint,play_instance_id varchar(64))");
         jdbc.execute("alter table player_node_progress add column play_instance_id varchar(64) default 'default'");
+        jdbc.execute("alter table player_node_progress add column arrival_source varchar(16)");
 
         SqlSessionFactoryBean factory = new SqlSessionFactoryBean();
         factory.setDataSource(dataSource);
@@ -118,6 +119,35 @@ class ShopDayGameThenPhotoH2Test {
                 MEMBER, 0L, TOPIC, NODE);
         assertTrue(service.runStarted(MEMBER, 0L, TOPIC), "同一主题已有进度即已开局");
         assertFalse(service.runStarted(MEMBER, 0L, TOPIC + 1), "别的主题的进度不能算本路线已开局");
+    }
+
+    /** 业主 2026-12-22(z50 Q108h):只有跳过行的局不算开局 —— 拒了定位跳过首站,后面各站仍须过开局闸。 */
+    @Test
+    void skipOnlyRunIsNotStarted() {
+        jdbc.update("insert into player_node_progress(member_id,activity_id,topic_id,node_id,status,checkin_time,puzzle_score,completion_mode) values(?,?,?,?,1,now(),0,'SKIPPED')",
+                MEMBER, 0L, TOPIC, NODE);
+        assertFalse(service.runStarted(MEMBER, 0L, TOPIC), "只跳过的站不算开局");
+        jdbc.update("insert into player_node_progress(member_id,activity_id,topic_id,node_id,status,checkin_time,puzzle_score,completion_mode) values(?,?,?,?,1,now(),100,'SOLVED')",
+                MEMBER, 0L, TOPIC, NODE + 1);
+        assertTrue(service.runStarted(MEMBER, 0L, TOPIC), "有一站正常完成 = 已开局");
+    }
+
+    /** 先真实到达(记了到达来源)再跳过的站:开局闸已过,照旧算已开局(老局不受影响)。 */
+    @Test
+    void arrivedThenSkippedStillCountsAsStarted() {
+        jdbc.update("insert into player_node_progress(member_id,activity_id,topic_id,node_id,status,checkin_time,puzzle_score,completion_mode,arrival_source) values(?,?,?,?,1,now(),0,'SKIPPED','TAP')",
+                MEMBER, 0L, TOPIC, NODE);
+        assertTrue(service.runStarted(MEMBER, 0L, TOPIC));
+    }
+
+    /** 已删除的行与别的局实例的行都不算本局开局。 */
+    @Test
+    void deletedOrOtherInstanceRowsDoNotStartTheRun() {
+        jdbc.update("insert into player_node_progress(member_id,activity_id,topic_id,node_id,status,checkin_time,del_flag) values(?,?,?,?,1,now(),2)",
+                MEMBER, 0L, TOPIC, NODE);
+        jdbc.update("insert into player_node_progress(member_id,activity_id,topic_id,node_id,status,checkin_time,play_instance_id) values(?,?,?,?,1,now(),'old-run')",
+                MEMBER, 0L, TOPIC, NODE + 1);
+        assertFalse(service.runStarted(MEMBER, 0L, TOPIC));
     }
 
     /**

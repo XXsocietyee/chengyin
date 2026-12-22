@@ -56,6 +56,7 @@ Component({
     reducedMotion: function () { this._syncParts(this._partState()); },
   },
   lifetimes: {
+    attached() { if (this.renderer === 'skyline') this.setData({ _sky: true }); },   // Skyline:宿主是铺满的 fixed 层(.play--sky.hp-host),里面的 .cpn 改 absolute(fixed 套 fixed 不上屏)
     detached() { clearTimeout(this._poseTimer); },
   },
   methods: {

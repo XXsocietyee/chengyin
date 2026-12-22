@@ -102,6 +102,7 @@
 .pc__ai { margin: 0 0 15rpx; display: flex; align-items: baseline; justify-content: center; gap: 15rpx; font-size: var(--cy-type-label); font-weight: 500; line-height: 1.4; color: var(--gk-ink, var(--ink)); }
 .pc__ai-n { padding: 10rpx 19rpx; border-radius: var(--gk-tr, 19rpx); background: var(--gk-tile); font-size: var(--cy-type-label); font-weight: 700; line-height: 1; color: var(--gk-ink); } /* ds-ok 原型 .aicard 控件底 */
 .pc__ai-s { opacity: .85; }
+.k--sky .pc__ai-s { flex: 1 1 0; width: 0; }   /* Skyline:AI 评语(服务端长句)在居中 flex 行里按一行排、冲出屏 → 占满胶囊右边宽度折行;WebView 不挂 k--sky */
 .pc__cont { flex: none; margin-top: 23rpx; height: 96rpx; border-radius: var(--gk-btn-r, 48rpx); display: flex; align-items: center; justify-content: center; /* ds-ok 原型 .gres .sbtn2 胶囊 */
   background: var(--pc-go-bg); color: var(--pc-go-fg); font-size: var(--cy-type-body); font-weight: 700; line-height: 1; box-shadow: 0 12rpx 42rpx rgba(255, 255, 255, .18); } /* ds-ok 原型 .gres .sbtn2.pri.w */
 /* 等完一轮判:结果在绿退场 420ms 后才出来(原型 liquidWash 的 setTimeout(res, 420)) */

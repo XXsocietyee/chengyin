@@ -163,4 +163,5 @@
 .bt .gres { --pk-in-y: 23rpx; --pk-in-f: blur(6px); animation: pk-in .4s ease backwards; } /* ds-ok 原型 gkIn 12px / 6px */
 .bt--reduced .gres { animation: none; }
 .k--sky .bt__goals { display: flex; align-items: center; gap: 0; }   /* Skyline 不认 inline(目标退成一行一个):改成可折行的 flex 行 */
+.k--sky .bt__thing .bt-ic::before { background: linear-gradient(var(--gk-on), var(--gk-on)) center/92% 92% no-repeat; }   /* 背包胶囊里的图标:上面 .bt__thing .bt-ic::before 整块填色压过了 92% 那条 → Skyline 四边又出方框;同 .bt-ic 只填居中 92% */
 @supports (display: block) { .bt-ic::before { background: currentColor; } }

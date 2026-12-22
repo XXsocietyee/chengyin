@@ -139,7 +139,7 @@ function methods() {
      *  改成:还没有任何带坐标的站完成,或服务端刚因缺定位拒过(_forceStartFix),都在打开题目之前问。之后各站照旧不问。 */
     _startAskNeeded() {
       if (this._startLocationNeeded() || this._forceStartFix === true) return true;
-      return !(this.data.nodes || []).some((n) => n && n.done && n.lat && n.lng);
+      return !(this.data.nodes || []).some((n) => n && n.done && n.lat && n.lng && (this._runStartedFact === true || !(n.skipped || /^SKIPPED$/i.test(String(n.completionMode || '')))));   // 业主 12-22:跳过的站不算开局(服务端判已开局的除外)
     },
     /** 开局闸:在打开首站玩法之前就判定位 / 距离,不让玩家答完才被拒。返回 true = 已拦下(resume 会在条件满足后接着做) */
     _startGate(node, resume) {

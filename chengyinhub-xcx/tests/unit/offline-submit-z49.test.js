@@ -125,7 +125,7 @@ test('再交一次(同一份答案):原样重发同一幂等键与原期望版�
   g.action('SUBMIT_MATCH', PAIRS)
   await flush(); await flush()
   const first = g.calls[0].data
-  assert.equal(g.retryKitAction('SUBMIT_MATCH', JSON.parse(JSON.stringify(PAIRS))), true)
+  assert.equal(g.resendKit('SUBMIT_MATCH', JSON.parse(JSON.stringify(PAIRS))), true)
   await flush()
   const again = g.calls[2].data
   assert.equal(g.calls[2].url, '/api/play/advanced/action')
@@ -142,7 +142,7 @@ test('再交一次(改了答案):按原期望版本发新的一条(新键);原�
   g.action('SUBMIT_MATCH', PAIRS)
   await flush(); await flush()
   const first = g.calls[0].data
-  assert.equal(g.retryKitAction('SUBMIT_MATCH', { pairs: [[0, 0], [1, 1]] }), true)
+  assert.equal(g.resendKit('SUBMIT_MATCH', { pairs: [[0, 0], [1, 1]] }), true)
   await flush()
   const next = g.calls[2].data
   assert.equal(next.version, first.version, '仍是原期望版本:服务端只会认其中一条')
@@ -151,15 +151,15 @@ test('再交一次(改了答案):按原期望版本发新的一条(新键);原�
   assert.equal(g.data.acting, false)
 })
 
-test('不在「没送到」状态时 retryKitAction 不接手(在途 / 正在核对 / 别的动作)', async () => {
+test('不在「没送到」状态时 resendKit 不接手(在途 / 正在核对 / 别的动作)', async () => {
   const g = createGame([netErr(), netErr()])
-  assert.equal(g.retryKitAction('SUBMIT_MATCH', PAIRS), false)
+  assert.equal(g.resendKit('SUBMIT_MATCH', PAIRS), false)
   g.action('SUBMIT_MATCH', PAIRS)
-  assert.equal(g.retryKitAction('SUBMIT_MATCH', PAIRS), false, '在途不接手')
+  assert.equal(g.resendKit('SUBMIT_MATCH', PAIRS), false, '在途不接手')
   await flush(); await flush()
-  assert.equal(g.retryKitAction('SUBMIT_SORT', PAIRS), false, '不是原来那个动作')
+  assert.equal(g.resendKit('SUBMIT_SORT', PAIRS), false, '不是原来那个动作')
   g.data.readingBack = true
-  assert.equal(g.retryKitAction('SUBMIT_MATCH', PAIRS), false, '正在核对')
+  assert.equal(g.resendKit('SUBMIT_MATCH', PAIRS), false, '正在核对')
 })
 
 test('本地锁解开(到期 / 确认没写入)时通知页面放开;本来没锁就不发', () => {
@@ -241,7 +241,7 @@ function pageWith(kit, game, netOff) {
 const fakeGame = (data) => {
   const g = { data: Object.assign({ unknown: false, acting: false, originalRetryable: false, state: {} }, data), acts: [], retries: [] }
   g.action = (n, pl) => g.acts.push([n, pl])
-  g.retryKitAction = (n, pl) => { g.retries.push([n, pl]); return !!g.data.originalRetryable }
+  g.resendKit = (n, pl) => { g.retries.push([n, pl]); return !!g.data.originalRetryable }
   return g
 }
 const MATCH = () => ({ type: 'match', sessionId: 42, version: 3, passed: false, failureSeq: 0 })
@@ -256,7 +256,7 @@ test('页面:断网时点「确认连线」不发请求,提示联网后再提交
   assert.ok(p.toasts.some((t) => /网络断了/.test(t)))
 })
 
-test('页面:联网时照常发;答案没送到时再点交给 retryKitAction,不再被 unknown 锁静默丢掉', () => {
+test('页面:联网时照常发;答案没送到时再点交给 resendKit,不再被 unknown 锁静默丢掉', () => {
   const game = fakeGame()
   const p = pageWith(MATCH(), game, false)
   p._submitPlayKitAction('submit', PAIRS)
@@ -265,7 +265,7 @@ test('页面:联网时照常发;答案没送到时再点交给 retryKitAction,�
   game.data.unknown = true; game.data.originalRetryable = true
   p._submitPlayKitAction('submit', PAIRS)
   assert.equal(game.retries.length, 2)
-  assert.equal(game.acts.length, 1, 'retryKitAction 接手后不再走 action')
+  assert.equal(game.acts.length, 1, 'resendKit 接手后不再走 action')
 })
 
 test('页面:NOT_DELIVERED / LOCK_RELEASED 放开玩法卡;仍在核对原结果(不可重发)时不放开', () => {

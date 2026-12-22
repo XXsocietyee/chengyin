@@ -26,17 +26,8 @@ from scripts.e2e.build_schema import (scratch_schema_sql, migrations_after_basel
                                       broadcast_forward_plan, BROADCAST_D, BROADCAST_OLD, BROADCAST_UNION, BROADCAST_FORWARD_FILES)
 
 
-# 逐份读过:动态 UPDATE 与同一份里的 DDL 不可拆,空库上改 0 行。内容一变指纹就失效,重新按未审处理。
-REVIEWED_DYNAMIC_DATA = {
-    'chengyinhub-admin/sql/migration_20261112_template_market_status.sql':
-        'e9f1d2824bda50d70661549056fabbb91fc72ff4866d75f0f6a1a9ceb839dbda',
-}
-
-
-def plan_file(path, migration=False, data_only=False):
+def plan_file(path, migration=False, data_only=False, dynamic_cleanup=frozenset()):
     text = path.read_text(encoding='utf-8')
-    reviewed = (REVIEWED_DYNAMIC_DATA.get(str(path.relative_to(ROOT)))
-                == hashlib.sha256(path.read_bytes()).hexdigest())
     error = unterminated_token(text) or delimiter_error(text)
     if error:
         raise ValueError('Invalid SQL: ' + error)
@@ -45,7 +36,7 @@ def plan_file(path, migration=False, data_only=False):
     persistent = any(re.search(r'''(?is)(?:^\s*(?:/\*!\d+\s*)?|['"])\s*(?:CREATE\s+(?!TEMPORARY\b)|ALTER\s+|DROP\s+(?!TEMPORARY\b)|RENAME\s+)''', executable_statement(s)) for s in parts)
     if data_only and persistent:
         raise ValueError('Data-only policy contains persistent DDL: ' + str(path))
-    applied, skipped, assertions = [], [], []
+    applied, skipped, assertions, dynamic = [], [], [], []
     for index, statement in enumerate(parts, 1):
         assertion = statement_assertion(statement)  # Unknown metadata fails closed.
         sql = scratch_schema_sql(executable_statement(statement).strip())
@@ -64,13 +55,43 @@ def plan_file(path, migration=False, data_only=False):
                 raise ValueError('Unsafe SQL: ' + str(path) + ' #' + str(index))
             if re.search(r'(?i)47\.103\.124\.64|47\.100\.84\.122|\bchengyinhubdb\s*\.', sql):
                 raise ValueError('Production-qualified SQL: ' + str(path))
-            if migration and not reviewed and re.search(r'''(?i)['"](?:UPDATE|DELETE|INSERT|REPLACE|TRUNCATE)\s''', sql):
-                raise ValueError('Dynamic data cleanup needs explicit local policy: ' + str(path))
+            if migration and re.search(r'''(?i)['"](?:UPDATE|DELETE|INSERT|REPLACE|TRUNCATE)\s''', sql):
+                if index not in dynamic_cleanup:
+                    raise ValueError('Dynamic data cleanup needs explicit local policy: ' + str(path))
+                dynamic.append(index)
             applied.append(sql)
-    return {'path': str(path.relative_to(ROOT)), 'apply': applied, 'skipped': skipped,
+    if set(dynamic) != set(dynamic_cleanup):
+        raise ValueError('Dynamic data cleanup policy lists statements without dynamic DML: ' + str(path))
+    result = {'path': str(path.relative_to(ROOT)), 'apply': applied, 'skipped': skipped,
             'assertions': assertions,
             'sourceSha256': hashlib.sha256(path.read_bytes()).hexdigest(),
             'transaction': bool(re.search(r'(?im)^\s*--\s*runner:\s*requires=transaction\s*$', text))}
+    if dynamic:
+        result['dynamicDataCleanup'] = sorted(dynamic)
+    return result
+
+
+LOCAL_POLICY = 'chengyinhub-admin/src/test/tools/generic-gameplay-fresh-schema-policy.json'
+
+
+def dynamic_cleanup_policy(ordered_paths):
+    """Per-file, fingerprint-pinned allowances for migrations whose PREPARE text contains DML."""
+    policy = json.loads((ROOT / LOCAL_POLICY).read_text(encoding='utf-8'))
+    entries = policy.get('dynamicDataCleanup')
+    if policy.get('schemaVersion') != 1 or not policy.get('dynamicDataCleanupReason') or not isinstance(entries, dict):
+        raise ValueError('Invalid fresh-schema local policy')
+    allowed = {}
+    for path, entry in entries.items():
+        statements = entry.get('statements') if isinstance(entry, dict) else None
+        if (not entry.get('reason') or not isinstance(statements, list) or not statements or
+                not all(isinstance(n, int) and n > 0 for n in statements)):
+            raise ValueError('Invalid fresh-schema local policy entry: ' + path)
+        if path not in ordered_paths:
+            raise ValueError('Fresh-schema local policy names a non-ledger migration: ' + path)
+        if hashlib.sha256((ROOT / path).read_bytes()).hexdigest() != entry.get('sha256'):
+            raise ValueError('Fresh-schema local policy fingerprint changed: ' + path)
+        allowed[path] = frozenset(statements)
+    return allowed
 
 
 def build_plan():
@@ -97,10 +118,12 @@ def build_plan():
     selected = notice_forward['selected'] if notice_forward else pending
     broadcast_forward = broadcast_forward_plan(ordered, selected)
     selected = broadcast_forward['selected'] if broadcast_forward else selected
+    dynamic_cleanup = dynamic_cleanup_policy({m['path'] for m in ordered})
     files = [plan_file(ROOT / record['path']) for record in [baseline['baseSchema'], policy['baselineSeed']]]
     # The frozen baseline already contains all 11 Quartz tables and their foreign keys.
     for m in selected:
-        files.append(plan_file(ROOT / m['path'], True, m['path'] in policy['dataOnlyMigrations']))
+        files.append(plan_file(ROOT / m['path'], True, m['path'] in policy['dataOnlyMigrations'],
+                               dynamic_cleanup.get(m['path'], frozenset())))
     result = {'mode': 'DRY_RUN', 'baselineIncluded': sorted(included), 'files': files,
               'ordering': 'existing ledger dependency topology',
               'manifest': {'targetCommit': head, 'migrationCount': len(ordered), 'ordering': manifest['ordering']},

@@ -86,5 +86,6 @@
 .ccp__fact{flex:1;min-width:0;padding:19rpx 12rpx;border-radius:27rpx;background:rgba(127,127,127,.12);text-align:center;font-size:23rpx;line-height:1.3;color:var(--lkp-mute, var(--cy-color-text-secondary))} /* ds-ok 原型 div 10 6 / 圆角 14 / 12px */
 .ccp__fv{display:block;font-size:37rpx;font-weight:700;line-height:1.2;color:var(--lkp-ink, var(--cy-color-text-primary));font-variant-numeric:tabular-nums} /* ds-ok 原型 b 19px */
 .ccp__log{display:flex;flex-wrap:wrap;gap:12rpx}
+.play--sky .ccp__chip--one{flex:1 1 0;width:0} /* Skyline:折行 flex 里只给 max-content 的字不折;没有条目时只有这一枚 27 字规则句(CHAR_NOTE,play-hud-overlays.js 下发 note),冲出弹窗右缘 → 独占一行定宽折行。WebView 不挂 play--sky */
 .ccp__chip{padding:10rpx 17rpx;border-radius:19rpx;background:rgba(127,127,127,.12);font-size:24rpx;line-height:1.3;color:var(--lkp-mute, var(--cy-color-text-secondary))} /* ds-ok 原型 .cc__log span */
 @supports (display:block){.ccp__ic::before{background:currentColor}} /* Skyline 整块丢弃:WebView 照旧满铺;Skyline 只填居中 92%,遮罩外不留抗锯齿方框(sky-c 9bcc1cd5 同法) */

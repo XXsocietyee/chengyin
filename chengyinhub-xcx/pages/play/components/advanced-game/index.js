@@ -524,14 +524,14 @@ Component({
         unknownText: '还没确认答案是否送到，可以再发一次（同一份答案不会重复计）',
       });
       this.armLockExpiry(started);
-      // z49 Q107d:答案没送到、手里有原请求可原样重发 —— 让玩法卡放开按钮,玩家再点一次走 retryKitAction(同一幂等键)
+      // z49 Q107d:答案没送到、手里有原请求可原样重发 —— 让玩法卡放开按钮,玩家再点一次走 resendKit(同一幂等键)
       this.emitActionFail((this._replayCommand || {}).action, null, 'NOT_DELIVERED');
     },
     /** z49 Q107d:玩法卡在「答案没送到」时再交一次。
      *  同一动作、同一份答案 → 原样重发原请求(同一幂等键、原期望版本,服务端按键回放,不会记两次);
      *  玩家改了答案 → 放掉旧锁按原期望版本发新的一条:原请求其实已写入时服务端按版本回 409 + 当前视图,同样不会记两次。
      *  返回 true 表示已接手,调用方不要再发。 */
-    retryKitAction(name, payload) {
+    resendKit(name, payload) {
       const o = this._replayCommand, d = this.data, s = d.state || {};
       if (!d.originalRetryable || d.acting || d.readingBack || !o || o.action !== name || !this.canReplayOriginal()) return false;
       if (JSON.stringify(o.payload) === JSON.stringify(payload || {})) return this.resubmitOriginal(), true;

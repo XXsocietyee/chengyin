@@ -32,6 +32,8 @@
 /* ── 整屏顶栏:与别的整屏玩法同一套(play-stage .st__back / .st__title,样子在 cy-back.wxss):绝对定位在胶囊那一行,不占流(lead 12-11) ── */
 .ds__back, .ds__title { position: absolute; z-index: 2; }
 .ds__back { display: flex; }
+/* Skyline:.cyb::after 遮罩填色铺满整块,四边抗锯齿出一圈方框(同 z50 Q108b 整屏玩法返回钮)→ 同 cy-icon 居中 92% 纯色渐变,四边不着色;WebView 不挂 is-sky */
+.ds__back.is-sky::after { background-color: transparent; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: center; background-size: 92% 92%; }
 
 /* ── 打印机:拉丝银厚板 + 内凹出纸槽 ── */
 .ds__printer {
@@ -130,6 +132,7 @@
 .ds__od { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
 .ds__od-c { display: flex; flex-direction: column; }
 .ds__od-c--r { align-items: flex-end; text-align: right; }
+.ds__od-c.is-sky { flex: 1 1 0; width: 0; }   /* Skyline:出发地址这一列没定宽,break-all 也折不了(列宽按一整行算)→ 地址冲出票右缘;占满签号左边的宽度再折。WebView 不挂 is-sky */
 .ds__k { font-size: var(--cy-type-micro); color: #8A9099; }   /* ds-ok 淡墨回落 #8A9099,与海报 faint 同值 */
 .ds__addr { margin-top: 2rpx; font-size: var(--cy-type-body); font-weight: 700; line-height: 1.3; word-break: break-all; }
 .ds__big { margin-top: 2rpx; font-size: 44rpx; font-weight: 700; letter-spacing: -1rpx; line-height: 1.1; }   /* ds-ok 票面主视觉,稿 26px */
