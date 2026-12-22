@@ -1516,20 +1516,14 @@
   {
     "file": "pages/play/index.wxss",
     "selector": ".gp2__ctl-a--ready",
-    "decl": "animation: gp2Ready 1.6s infinite",
-    "reason": "r17 L09 #10 新功能样式,两种渲染都要:hintReadyAfter 到了「提示」入口脉动(从不自动打开),减动效时关掉;WebView 回落须与 Skyline 同样显示"
+    "decl": "color: #C9D2E3",
+    "reason": "r17 L09 #10 新功能样式(integ/r17 改静态加亮,keyframes 棘轮不升),两种渲染都要:hintReadyAfter 到了「提示」入口加亮(从不自动打开);WebView 回落须与 Skyline 同样显示"
   },
   {
     "file": "pages/play/index.wxss",
-    "selector": ".play--reduced-motion .gp2__ctl-a--ready",
-    "decl": "animation: none",
-    "reason": "r17 L09 #10 新功能样式,两种渲染都要:hintReadyAfter 到了「提示」入口脉动(从不自动打开),减动效时关掉;WebView 回落须与 Skyline 同样显示"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": "@keyframes gp2Ready > 50%",
-    "decl": "opacity: .45",
-    "reason": "r17 L09 #10 新功能样式,两种渲染都要:hintReadyAfter 到了「提示」入口脉动(从不自动打开),减动效时关掉;WebView 回落须与 Skyline 同样显示"
+    "selector": ".gp2__ctl-a--ready",
+    "decl": "font-weight: 600",
+    "reason": "r17 L09 #10 新功能样式(integ/r17 改静态加亮,keyframes 棘轮不升),两种渲染都要:hintReadyAfter 到了「提示」入口加亮(从不自动打开);WebView 回落须与 Skyline 同样显示"
   },
   {
     "file": "pages/play/play-help.wxss",

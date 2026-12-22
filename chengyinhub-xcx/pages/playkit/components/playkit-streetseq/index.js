@@ -10,6 +10,7 @@ Component({
   behaviors: [reducedMotionBehavior, require('../../utils/gk-inline.js'), require('../../utils/deduce-kit.js')],
   data: { steps: [], dots: [], pads: [], sensor: false, noSensor: false, deg: 0, dir: '', holding: false },
   methods: {
+    onClose() { this._close(); },
     _okText() { return '走对了'; },
     _paint(kit, first) {
       const heading = kit.mode !== 'tap';

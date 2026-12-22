@@ -86,6 +86,7 @@ function chapterPage(playKitNodeId) {
   page.data.nodes = [node(85), node(86)]
   page.data.nextNode = { nodeId: 85 }   // r17-L03:真实局里截断的站是下一站(章末行可点);没有 nextNode 时 flow_dead_end 补站卡
   page._inlineKit = () => ({ present: 'inline' })
+  page._startLocationNeeded = () => false   // integ/r17:互斥组有站在玩 = 已开局;不然 r17-L06 会在首站截断处补「去起点」卡
   page._playKitNodeId = playKitNodeId
   page.measureChapter = () => {}; page._resumeStory = () => {}; page._syncStoryScene = () => {}
   page.openChapterFull()

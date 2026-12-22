@@ -79,7 +79,7 @@ function methods() {
       analytics.track('route_finish', { bizType: 'topic', bizId: c.topicId, idempotencyKey: c.runId + ':finish', properties: { topicId: c.topicId } });
     },
     /** c6 C2:故事流在未完成站截断、却没放任何可点的入口。只记录(每局每章每站一次),不改行为。 */
-    _flowDeadEnd(nodeId, lastKind) {
+    _flowDeadEnd(nodeId, lastKind, rtLogged) {
       if (this._fbOff()) return;
       const c = this._fbCtx(), key = [c.runId, c.chapterId, idOf(nodeId)].join(':');
       this._fbDead = this._fbDead || {};
@@ -88,7 +88,7 @@ function methods() {
       const at = Object.assign({}, c, { nodeId: idOf(nodeId) });
       analytics.track('flow_dead_end', { bizType: 'topic_chapter', bizId: c.chapterId || null,
         idempotencyKey: c.runId ? 'dead:' + key : undefined, properties: props(at, { lastKind: String(lastKind || 'none').slice(0, 16) }) });
-      reportClientError('dead_end', 'chapter ' + (c.chapterId || '?') + ' node ' + (at.nodeId || '?'), null, at);
+      if (!rtLogged) reportClientError('dead_end', 'chapter ' + (c.chapterId || '?') + ' node ' + (at.nodeId || '?'), null, at);   // integ/r17:从 L03 _reportFlowDeadEnd 来时那边已写 flow_dead_end 实时日志
     },
     /** c6 C7:切后台时停在哪一章哪一站、这次在屏多久(区分「切走了」和「停在页面上不动」) */
     _fbPlayHide() {

@@ -642,10 +642,8 @@ page { background: var(--cy-color-bg-page); }
 .chfull.has-atmo .chfull__thought::after{ background:linear-gradient(90deg, transparent, var(--atmo-muted), transparent); }
 .gp2__ctl{ margin-top:31rpx; display:flex; justify-content:space-between; }
 .gp2__ctl-a,.gp2__ctl-b{ font-size:25rpx; color:#6A7282; text-decoration:underline; } /* ds-ok Figma 实测(用户裁决字面值) */
-/* r17 #10:hintReadyAfter 到了只让「提示」入口脉动,从不自动打开;减动效时不脉动 */
-.gp2__ctl-a--ready{ animation: gp2Ready 1.6s infinite; } /* ds-ok */
-.play--reduced-motion .gp2__ctl-a--ready{ animation: none; }
-@keyframes gp2Ready{ 50%{ opacity:.45; } }
+/* r17 #10:hintReadyAfter 到了只让「提示」入口加亮,从不自动打开 */
+.gp2__ctl-a--ready{ color:#C9D2E3; font-weight:600; } /* ds-ok integ/r17:原脉动 @keyframes 会顶破 keyframes 棘轮(102),改静态加亮,同样不自动打开 */
 .gp2__ctaw{ padding:15rpx 31rpx calc(31rpx + env(safe-area-inset-bottom)); background:transparent; } /* V3-18 底栏透出弹层同一张灰 */
 /* 底栏上沿渐隐:滚动区下一行字被底栏一刀切成半截,看着像被遮住(2026-10-27 实测),渐隐告诉玩家下面还有内容 */
 .gp2__ctaw{ position:relative; }

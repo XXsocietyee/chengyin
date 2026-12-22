@@ -86,9 +86,13 @@ test('故事流死胡同:每局每章每站只记一次,同时写一条 dead_end
   assert.deepEqual(errors[0][3], { topicId: '42', chapterId: '5', nodeId: '7', runId: '123456789012345678' })
 })
 
-test('故事流截断分支接上了死胡同记录(只记录,不改原来的 break)', () => {
+test('故事流死胡同记录接在 r17-L03 渲染不变量上(integ/r17:同一处判定,埋点照发,实时日志不重复)', () => {
   const src = fs.readFileSync(path.join(ROOT, 'pages/play/index.js'), 'utf8')
-  assert.match(src, /else if \(n && this\.data\.carol && !readOnly\) items\.push\(storyGameEntry\(n, curMood\)\);[^\n]*\n\s*else this\._flowDeadEnd\(b\.nodeId, [^\n]*\n\s*break;/)
+  assert.match(src, /_reportFlowDeadEnd\(nodeId, items, chap\) \{[\s\S]{0,600}?reportClientError\('flow_dead_end'[^\n]*\n\s*this\._flowDeadEnd\(nodeId, [^\n]*, true\);/)
+  const p = page(); const before = errors.length
+  p._flowDeadEnd(8, 'text', true)
+  assert.equal(tracked[tracked.length - 1][0], 'flow_dead_end')
+  assert.equal(errors.length, before, '实时日志已由 L03 写过')
 })
 
 test('满意度:分值 1–3、按局号幂等、不带站;组件选「不太好」请页面打开遇到问题', () => {

@@ -4382,7 +4382,6 @@ Page({
               const entry = Object.assign(storyGameEntry(n, curMood), { auto: true });
               items.push(entry);
             } else if (n && this.data.carol && !readOnly) items.push(storyGameEntry(n, curMood));   // 业主 12-21 西安 / 上海:圣诞颂歌的树站有坐标,不是故事玩法 → 章在这一站截断后下面什么都没有(1.06z 也没有章末提示、罗盘也藏了)。树站照样留一张站卡(xmas-stop:我已到达 / 怎么走),点它走到站流程
-            else this._flowDeadEnd(b.nodeId, items.length ? items[items.length - 1].kind : '');   // r17-L22 c6 C2:截断处什么可点的都没放,只记录
             break;
           }
           if (!readOnly) items.push(flowWalk.doneStopCard(n, nodes, curMood, this._mineFor(n.nodeId))); const kitHere = inlineKit && String(this._playKitNodeId) === String(b.nodeId);   // proto/flow:完成的站留一张卡(原型 paintCard),写着这一站的结果
@@ -8833,6 +8832,7 @@ Page({
   _reportFlowDeadEnd(nodeId, items, chap) {
     const k = String((this._routeState || {}).sessionId || '') + '|' + chap.id, seen = (this._deadEndSeen = this._deadEndSeen || {});
     if (!seen[k]) { seen[k] = 1; reportClientError('flow_dead_end', [b36(this.data.topicId), b36(chap.id), b36(nodeId), (items[items.length - 1] || {}).kind].join(' ')); }
+    this._flowDeadEnd(nodeId, (items[items.length - 1] || {}).kind, true);   // integ/r17:L22 c6 C2 的埋点 flow_dead_end 也从这一处发(L03 的不变量更严:有章末行可点不算死胡同);实时日志上面已写,不重复
   },
   onStoryDone() { if (storyEndReady(this.data.chapterParas)) this.continueChapterStory(); },
   /** 整屏玩法判定通过后点任意处 = 原来的「继续」钮(收起玩法,玩完了就接回故事)。台面 play-stage 抛上来的。 */

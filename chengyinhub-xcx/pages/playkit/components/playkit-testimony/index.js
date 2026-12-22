@@ -9,6 +9,7 @@ Component({
   behaviors: [reducedMotionBehavior, require('../../utils/gk-inline.js'), require('../../utils/deduce-kit.js')],
   data: { pips: [], idx: 0, cur: null, picking: false, note: '' },
   methods: {
+    onClose() { this._close(); },
     _okText() { return '矛盾！'; },
     _paint(kit, first) {
       const list = toList(kit.statements);

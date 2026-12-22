@@ -10,6 +10,7 @@ Component({
   behaviors: [reducedMotionBehavior, require('../../utils/gk-inline.js'), require('../../utils/deduce-kit.js')],
   data: { panels: [], tab: 0, cur: null, sel: '', note: '', can: false },
   methods: {
+    onClose() { this._close(); },
     _okText(kit) { return kit.passed ? '卷宗定稿' : '这一句定稿了'; },
     _paint(kit, first, tab) {
       if (first) this._fills = {};

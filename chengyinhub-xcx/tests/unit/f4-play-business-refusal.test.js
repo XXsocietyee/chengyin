@@ -28,7 +28,7 @@ test('作答处理:红框只给 answerWrong,业务拒绝先走整屏状态', () 
   const src = fs.readFileSync(path.join(__dirname, '../../pages/play/index.js'), 'utf8');
   const i = src.indexOf("const answerWrong = !!(r.data && r.data.answerWrong);");
   assert.ok(i > 0);
-  const block = src.slice(i, i + 2200);
+  const block = src.slice(i, i + 3200);   // integ/r17:L09 冷却分支 + L10 角色时刻都加在这段里,窗口放宽
   assert.match(block, /const refusal = answerWrong \? null : refusalState\(r, !that\.data\.activityId\);/);
   assert.match(block, /if \(answerWrong\) that\.setData\(\{ gWrong: true,/);
   assert.match(block, /else that\.setData\(\{ gWrong: false,/);

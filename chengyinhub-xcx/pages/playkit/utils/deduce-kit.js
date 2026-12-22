@@ -40,6 +40,6 @@ module.exports = (typeof Behavior === 'function' ? Behavior : (o) => o)({
     _ready() { return !this._busy && !this.data.cooldownLeft && !this.data.k.finished && !this.data.k.passed; },
     _send(name, detail) { this._busy = true; this.triggerEvent(name, detail); },
     _halt() { if (this._stop) this._stop(); clearCooldown(this); gkResult.clearTimers(this); },
-    onClose() { this._halt(); this._seen = null; this.triggerEvent('close'); },
+    _close() { this._halt(); this._seen = null; this.triggerEvent('close'); },   // 各组件 onClose 转到这里(台账要在组件自己的文件里找到 bind 的处理函数)
   },
 });

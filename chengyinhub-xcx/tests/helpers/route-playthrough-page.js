@@ -46,6 +46,8 @@ function wxmlModel(text) {
   const endCues = [];
   src.split('\n').forEach((line, i) => {
     if (!/(?:catchtap|bindtap)="onStoryDone"/.test(line)) return;
+    // integ/r17:流里的块卡(wx:elif="{{item.kind === ...}}",如 r17-L06「去起点」卡上的「我到起点了」)是同一 onStoryDone 的第二个按钮,不是章末一行
+    if (/wx:elif="\{\{item\.kind === /.test(line)) return;
     const m = /wx:if="\{\{([^"]*)\}\}"/.exec(line);
     if (!m) return;
     const label = /完成/.test(line) && /chapter\.ending/.test(m[1]) ? '完成' : (/轻点/.test(line) ? '轻点 · 去下一站 / 下一章' : 'onStoryDone@' + (i + 1));

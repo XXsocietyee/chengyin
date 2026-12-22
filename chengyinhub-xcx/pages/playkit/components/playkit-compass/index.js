@@ -34,7 +34,7 @@ function lockOnTick(host) {
   const now = Date.now();
   if (host._lockTickAt && now - host._lockTickAt < LOCK_TICK_GAP_MS) return;
   host._lockTickAt = now;
-  if (typeof wx !== 'undefined' && wx.vibrateShort) wx.vibrateShort({ type: 'light', fail() {} });
+  motion.haptic({ reducedMotion: !!(host.data && host.data.reducedMotion), type: 'light' });   // integ/r17:走 motion.haptic,减动效下不震(haptic 覆盖合同)
 }
 
 const OK_TEXT = '对准了，就是这个方向';   // 原型 api.ok(msg)

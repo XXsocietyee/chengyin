@@ -442,6 +442,45 @@
       "note": "动作 SUBMIT_MIXER;iOS 动作表尚未收录(见 appActionGaps)"
     },
     {
+      "key": "casebook",
+      "role": "kit",
+      "clientType": "casebook",
+      "dispatcher": true,
+      "kind": "reason",
+      "mainGameplay": false,
+      "matrix": [
+        "casebook"
+      ],
+      "actions": [],
+      "note": "r17 #18 推理 kit 家族(L14):动作 SUBMIT_CASEBOOK,完成证明是服务端判定事实;integ/r17 补登清单"
+    },
+    {
+      "key": "testimony",
+      "role": "kit",
+      "clientType": "testimony",
+      "dispatcher": true,
+      "kind": "reason",
+      "mainGameplay": false,
+      "matrix": [
+        "testimony"
+      ],
+      "actions": [],
+      "note": "r17 #18(L14):动作 PRESS_TESTIMONY(追问,不判定)/ SUBMIT_TESTIMONY;integ/r17 补登清单"
+    },
+    {
+      "key": "streetSeq",
+      "role": "kit",
+      "clientType": "streetseq",
+      "dispatcher": true,
+      "kind": "reason",
+      "mainGameplay": false,
+      "matrix": [
+        "streetSeq"
+      ],
+      "actions": [],
+      "note": "r17 #18(L14):动作 SUBMIT_STREET_SEQ;integ/r17 补登清单"
+    },
+    {
       "key": "branch",
       "role": "kit",
       "clientType": "branch",
