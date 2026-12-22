@@ -273,7 +273,7 @@ class ApnsPushOutboxMySqlIT
                         mine.addAll(new TransactionTemplate(tm).execute(s -> {
                             List<Long> ids = outbox.selectClaimable(5);
                             if (ids.isEmpty()) return List.<Long>of();
-                            // claim_token 列是 CHAR(36),与生产一致只放 UUID(之前拼了 "w1-" 前缀,超长被 MySQL 拒绝)。
+                            // 与生产同形:一次性 UUID(36 字符,claim_token CHAR(36))。
                             assertEquals(ids.size(), outbox.claim(ids, UUID.randomUUID().toString(), 120));
                             return ids;
                         }));
