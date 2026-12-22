@@ -26,7 +26,7 @@ class ApiTopicDraftPublisherIdentityTest {
 
     @BeforeEach
     void setUp() {
-        controller = spy(new ApiTopicController());
+        controller = com.chengyinhub.business.service.author.AuthorClearGateFixtures.cleared(spy(new ApiTopicController()));
         doReturn(901L).when(controller).getAppUserId();
         topics = mock(ICmsTopicService.class);
         tickets = mock(IOmsTicketService.class);

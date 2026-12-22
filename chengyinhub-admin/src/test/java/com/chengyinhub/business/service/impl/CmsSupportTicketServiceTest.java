@@ -15,11 +15,13 @@ class CmsSupportTicketServiceTest {
     @Test
     void createsValidTicketAndNormalizesUnknownType() {
         List<CmsSupportTicket> inserted = new ArrayList<>();
-        CmsSupportTicketMapper mapper = ticket -> {
+        CmsSupportTicketMapper mapper = org.mockito.Mockito.mock(CmsSupportTicketMapper.class);
+        org.mockito.Mockito.when(mapper.insertCmsSupportTicket(org.mockito.ArgumentMatchers.any())).thenAnswer(call -> {
+            CmsSupportTicket ticket = call.getArgument(0);
             ticket.setId(1L);
             inserted.add(ticket);
             return 1;
-        };
+        });
         CmsSupportTicketServiceImpl service = new CmsSupportTicketServiceImpl();
         ReflectionTestUtils.setField(service, "ticketMapper", mapper);
 
@@ -35,7 +37,7 @@ class CmsSupportTicketServiceTest {
     @Test
     void rejectsBlankContactOrContent() {
         CmsSupportTicketServiceImpl service = new CmsSupportTicketServiceImpl();
-        ReflectionTestUtils.setField(service, "ticketMapper", (CmsSupportTicketMapper) t -> 1);
+        ReflectionTestUtils.setField(service, "ticketMapper", org.mockito.Mockito.mock(CmsSupportTicketMapper.class));
 
         assertThrows(IllegalArgumentException.class,
                 () -> service.createTicket(1L, "refund", "  ", "", "问题内容", "127.0.0.1"));

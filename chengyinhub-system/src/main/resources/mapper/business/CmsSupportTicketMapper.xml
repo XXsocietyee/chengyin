@@ -12,4 +12,24 @@
         (#{ticketNo}, #{memberId}, #{ticketType}, #{contact}, #{orderNo}, #{content}, #{status}, #{sourceIp})
     </insert>
 
+    <!-- r17-L16 §7 后台工单列表；source_ip 不下发后台列表。 -->
+    <select id="selectCmsSupportTicketList" parameterType="com.chengyinhub.business.domain.CmsSupportTicket"
+            resultType="com.chengyinhub.business.domain.CmsSupportTicket">
+        SELECT id, ticket_no AS ticketNo, member_id AS memberId, ticket_type AS ticketType, contact,
+               order_no AS orderNo, content, status, create_time AS createTime, update_time AS updateTime
+        FROM cms_support_ticket
+        <where>
+            <if test="ticketType != null and ticketType != ''">AND ticket_type = #{ticketType}</if>
+            <if test="status != null">AND status = #{status}</if>
+            <if test="ticketNo != null and ticketNo != ''">AND ticket_no = #{ticketNo}</if>
+            <if test="memberId != null">AND member_id = #{memberId}</if>
+        </where>
+        ORDER BY id DESC
+    </select>
+
+    <update id="updateCmsSupportTicketStatus">
+        UPDATE cms_support_ticket SET status = #{status}, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
 </mapper>

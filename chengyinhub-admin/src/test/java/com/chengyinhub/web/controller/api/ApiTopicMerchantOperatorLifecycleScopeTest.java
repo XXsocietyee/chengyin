@@ -49,7 +49,7 @@ class ApiTopicMerchantOperatorLifecycleScopeTest {
 
     @BeforeEach
     void setUp() {
-        controller = spy(new ApiTopicController());
+        controller = com.chengyinhub.business.service.author.AuthorClearGateFixtures.cleared(spy(new ApiTopicController()));
         topicService = mock(ICmsTopicService.class);
         quotaService = mock(IQuotaService.class);
         IMerchantAccessService accessService = mock(IMerchantAccessService.class);

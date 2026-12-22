@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- r17-L16 §5/§6：作者看自己路线的节点漏斗（只有聚合计数），以及发布前的作者通关检查。只读。 -->
+<mapper namespace="com.chengyinhub.business.mapper.AuthorTopicInsightMapper">
+
+    <select id="selectRunTotals" resultType="java.util.HashMap">
+        select count(*) as runs,
+               coalesce(sum(case when status = 1 then 1 else 0 end), 0) as finished
+          from topic_route_session
+         where topic_id = #{topicId}
+    </select>
+
+    <select id="selectTopicNodes" resultType="java.util.LinkedHashMap">
+        select n.id as nodeId, n.name as title
+          from cms_topic_node n
+          left join cms_topic_chapter c on c.id = n.chapter_id
+         where n.topic_id = #{topicId}
+         order by coalesce(c.sort_id, 0), coalesce(c.id, 0), coalesce(n.sort_id, 0), n.id
+    </select>
+
+    <select id="selectNodeProgressCounts" resultType="java.util.HashMap">
+        select node_id as nodeId,
+               count(distinct member_id, activity_id, coalesce(play_instance_id, 'default')) as reached,
+               count(distinct case when status = 1 and checkin_time is not null
+                                   then concat(member_id, ':', activity_id, ':', coalesce(play_instance_id, 'default')) end) as passed
+          from player_node_progress
+         where topic_id = #{topicId} and del_flag = 0
+         group by node_id
+    </select>
+
+    <select id="selectNodeHintCounts" resultType="java.util.HashMap">
+        select node_id as nodeId,
+               count(distinct member_id, coalesce(activity_id, 0)) as hintUsed
+          from play_attempt_log
+         where topic_id = #{topicId} and attempt_type = 5 and node_id is not null
+         group by node_id
+    </select>
+
+    <select id="countCompletedRunsByMembers" resultType="int">
+        select count(*)
+          from topic_route_session
+         where topic_id = #{topicId}
+           and status = 1
+           and member_id in
+           <foreach collection="memberIds" item="memberId" open="(" separator="," close=")">#{memberId}</foreach>
+    </select>
+</mapper>
