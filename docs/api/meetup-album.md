@@ -66,7 +66,8 @@ Fields: `file` (required), `activityId` (required), `nodeId` (optional; must be 
 - Allowed: real JPEG or PNG only (the file content is checked, not the file name), at most 15 MB and 40 million pixels.
 - The server decodes and re-encodes the image. EXIF, XMP, GPS and all other metadata are dropped whatever the app sends. Only the cleaned copy is stored; the original bytes are never stored or served.
 - The existing image content check (known-bad image library + WeChat `img_sec_check`) runs **before** storing. A photo that fails is not stored. If the check service is unavailable, the upload is refused (`503`) and nothing is stored. So a stored photo has always passed the check before anyone else can see it.
-- At most 100 photos per person per meetup.
+- At most 100 photos per person per meetup (counted under a row lock, so two uploads at once cannot go over).
+- At most 30 uploads per member per minute (repo-wide `@RateLimiter`). Over that, the answer is the repo's shared rate-limit reply `{ code: 500, msg: "访问过于频繁，请稍候再试" }` with **no** `err`. The app should treat it as "try again shortly".
 Returns `data = AlbumPhoto`.
 
 ### `POST /api/meetup/album/delete`
@@ -158,6 +159,10 @@ VISIBLE / HIDDEN ──delete by photographer or host / account deletion──�
 ## Account deletion
 
 When an account deletion runs (`AccountDeregistrationServiceImpl.executeOne`, the step that removes other personal content), the same transaction removes the person's album photos (their files go to the deletion queue), their take-down requests and quota rows, their appeals and the share links they created. A photo that this person's request had hidden stays hidden until support decides.
+
+## Photos of deleted or cancelled meetups
+
+The repo has no existing retention rule for event photos, so the album uses this one: when a meetup is deleted or cancelled, its photos stay for **30 days**. After that a scheduled cleanup removes them, together with their take-down requests and appeals, and hands their files to the same deletion queue. A cancelled meetup counts from `cancel_time`. A deleted meetup counts from the first time the cleanup sees it deleted, because deletion leaves no timestamp. If the meetup is restored, the 30-day clock is dropped. A deleted meetup's album is already closed to everyone (`ALBUM_NOT_ALLOWED`) during those 30 days. A cancelled meetup's album stays open to people who took part until the photos are removed.
 
 ## Routes that should get the age check of draft PR #453 (not on master)
 
