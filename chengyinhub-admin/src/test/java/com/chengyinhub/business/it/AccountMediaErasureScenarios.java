@@ -519,8 +519,20 @@ abstract class AccountMediaErasureScenarios {
         assertEquals("APPROVED", assetState(thumbnail));
         assertNull(f.db.queryForObject("select created_by_member_id from merchant_collectible_item where id=?", Long.class, item));
 
-        com.chengyinhub.business.service.impl.AppMediaAssetService assets = new com.chengyinhub.business.service.impl.AppMediaAssetService(
-                f.sql.getMapper(com.chengyinhub.business.mapper.AppMediaAssetMapper.class), null);
+        // 真 mapper 读登记行;H2 会把列别名转成小写,这里按忽略大小写还原成生产代码读的键名(MySQL 原样通过)
+        com.chengyinhub.business.mapper.AppMediaAssetMapper real = f.sql.getMapper(com.chengyinhub.business.mapper.AppMediaAssetMapper.class);
+        com.chengyinhub.business.mapper.AppMediaAssetMapper rows = mock(com.chengyinhub.business.mapper.AppMediaAssetMapper.class);
+        when(rows.select(anyLong())).thenAnswer(call -> {
+            Map<String, Object> row = new HashMap<>();
+            real.select(call.getArgument(0)).forEach((key, value) -> {
+                for (String name : List.of("id", "memberId", "objectKey", "reviewState", "storageType")) {
+                    if (name.equalsIgnoreCase(key)) row.put(name, value);
+                }
+            });
+            return row;
+        });
+        com.chengyinhub.business.service.impl.AppMediaAssetService assets =
+                new com.chengyinhub.business.service.impl.AppMediaAssetService(rows, null);
         try (org.mockito.MockedStatic<com.chengyinhub.common.utils.file.FileOssUploadUtils> oss =
                      mockStatic(com.chengyinhub.common.utils.file.FileOssUploadUtils.class)) {
             oss.when(() -> com.chengyinhub.common.utils.file.FileOssUploadUtils.generatePresignedUrl(anyString()))

@@ -148,12 +148,14 @@ runner).
   the collectible services would pull media/member services into the deregistration graph).
 - `merchant_collectible_find`: every row of the member is deleted (location included). Collector numbers are not
   reused because `collector_seq` only counts up; proven in `AccountFootprintErasureScenarios` (H2 + MySQL).
-- `merchant_collectible_item`: the row stays with the shop; `created_by_member_id` is now nullable and set to NULL.
-- Items using the member's own model/thumbnail: **chosen behaviour = asset ids set to NULL, `LIVE → PAUSED`,
-  `REVIEW → DRAFT`, reason recorded.** Another staff member can then `update` (allowed for PAUSED items missing a file)
-  and `submit`; `resume` is refused (422) while a file is missing. The member's files are then deleted by
-  `AccountMediaErasureService` because no row references them any more. Players who found such an item stop seeing it
-  until it has approved files again.
+- `merchant_collectible_item`: the row stays with the shop unchanged — status, model and thumbnail included (backend
+  lead's correction: an earlier commit paused items and cleared the two ids; reverted). `created_by_member_id` is now
+  nullable and set to NULL.
+- Files: with `model_asset_id` / `thumbnail_asset_id` under `[asset-id]`, the photo clean-up keeps both files
+  (`STILL_USED`, rows stay `APPROVED`) while an item uses them. Signing still works after the uploader is gone:
+  `AppMediaAssetService.approvedUrl` only needs the asset row to be `APPROVED` and its object key; it never looks up the
+  uploader. Proven in `AccountMediaErasureScenarios.aShopCollectiblesModelAndThumbnailOutliveTheUploaderAndCanStillBeSigned`
+  (H2 + MySQL; the OSS signer is the only stub).
 - `media/file-address-columns.txt`: `model_asset_id`, `thumbnail_asset_id` under `[asset-id]`; `hidden_rule_json` under
   `[skip]` (validated rule JSON: type, minutes, weekdays only).
 - `AccountDataInspector`: no change. `created_by_member_id` and `merchant_collectible_find.member_id` both end in
