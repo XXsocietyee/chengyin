@@ -100,7 +100,6 @@ const EXPECTED_NAV_ROUTES = [
   // 2026-09-19 +1:批复1-a=2 partner 页复活(cy-nav-bar 出标题,无 cy-page-title)。
   'pages/topic/pricing/partner/index',
   'pages/topic/pricing/index',
-  'pages/topic/routes/index',
   'pages/play/circle/index',
   'pages/merchant/apply/index', 'pages/merchant/ledger/index', 'pages/merchant/ledger/order-detail/index', 'pages/merchant/ledger/batch-detail/index', 'pages/merchant/profile/index',
   'pages/merchant/citynode/index', 'pages/merchant/citynode/create/index',
@@ -199,7 +198,6 @@ const EXPECTED_PAGE_TITLE_ROUTES = [
   'pages/club/edit/index', 'pages/club/enroll/index', 'pages/club/checkin-detail/index', 'pages/club/group-code/index', 'pages/club/join-requests/index', 'pages/club/workbench/index', 'pages/club/customers/index', 'pages/club/customer-detail/index', 'pages/club/roles/index', 'pages/club/governance/index', 'pages/club/event-ops/index', 'pages/club/settlement/index', 'pages/club/notify/index',
   'pages/club/badges/index', // 2026-10-15 CL3 俱乐部勋章页:cy-nav-bar + cy-page-title 标准二级页
   'pages/topic/pricing/index',
-  'pages/topic/routes/index',
   'pages/team/detail/index', 'pages/team/join/index',
   // 2026-08-30 用户裁决：这 5 个任务页使用「返回独立行 + L1 大标题」。
   'pages/merchant/ledger/index', 'pages/merchant/ledger/order-detail/index',
@@ -380,8 +378,7 @@ function assertTitleInventory(readSource = read) {
   // 2026-11-22 主包瘦身 +1(custom 导航,无标题):创作组件分包占位页 pages/publishkit/index ⇒ 168。
   // 2026-12-07 圣诞寻树 +2(custom 导航 + cy-nav-bar 标题):subpackageRoam/xmas 城市列表与城市路线地图 ⇒ 170;xfer FLOW +1 pages/topic/tickets(custom 导航 + cy-nav-bar 居中标题「票夹」)⇒ 171。
   // 2026-12-17 −1:业主「那个主题选择页不该出现」,首页「我的票夹」改进真票夹,pages/topic/tickets 删除 ⇒ 170。
-  // 2026-12-22 c1-P1-2 +1(custom 导航 + cy-nav-bar + cy-page-title):城市路线目录 pages/topic/routes ⇒ 171。
-  assert.equal(rows.length, 171, '注册页面盘点数量发生漂移,需重新核对标题规范')
+  assert.equal(rows.length, 170, '注册页面盘点数量发生漂移,需重新核对标题规范')
   // 2026-11-13 pass-mini +1(custom 导航):通行证订单详情 market/pass-order ⇒ 173;custom 172。
   // 2026-11-19 PG-020/PG-021 −2(均 custom 导航)⇒ custom 170。
   // 2026-11-19 PG-034/PG-040/PG-042 −4(均 custom 导航)⇒ custom 166。
@@ -391,8 +388,7 @@ function assertTitleInventory(readSource = read) {
   // 2026-11-22 +1:pages/publishkit/index 占位页 custom 导航 ⇒ 168。
   // 2026-12-07 +2:圣诞寻树两页 custom 导航 ⇒ 170;xfer FLOW +1 pages/topic/tickets(custom 导航 + cy-nav-bar 居中标题「票夹」)⇒ 171。
   // 2026-12-17 −1:pages/topic/tickets 删除(custom 导航)⇒ 170。
-  // 2026-12-22 +1:pages/topic/routes custom 导航 ⇒ 171。
-  assert.equal(rows.filter((row) => row.custom).length, 171)
+  assert.equal(rows.filter((row) => row.custom).length, 170)
   // 2026-09-02:+2 俱乐部客户列表与客户详情(club/customers、club/customer-detail),
   //   均为 custom 导航 + cy-nav-bar + cy-page-title 的普通二级页 = 133；custom 导航 129 + 2 = 131。
   const knownRoutes = new Set(routes)

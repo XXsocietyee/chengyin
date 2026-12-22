@@ -42,8 +42,7 @@ test('2026-12-03 票夹顶栏:仅留左「票夹」大标题，移除右上「+�
   assert.match(wxml, /class="wc__spec" data-i="\{\{index\}\}" aria-hidden="true"/, '拖动时扫过居中卡的高光带')
   assert.doesNotMatch(wxml, /wl-tab|wl-filter|wl-status/)
   const js = read('subpackageMember/signup/index.js')
-  // c1-P2-11:空票夹「去找路线」进本城路线目录,打不开再回首页
-  assert.match(js, /goExplore\(\) \{[\s\S]{0,300}wx\.navigateTo\(\{ url: '\/pages\/topic\/routes\/index\?city=' \+ encodeURIComponent\(city\), fail: \(\) => wx\.switchTab\(\{ url: '\/pages\/index\/index' \}\) \}\);/)
+  assert.match(js, /goExplore\(\) \{ wx\.switchTab\(\{ url: '\/pages\/index\/index' \}\); \}/)
   assert.match(read('subpackageMember/signup/index.wxss'), /\.signup--reduced \.wc \{ transition: none; \}/)
 })
 

@@ -1507,7 +1507,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   <view class="fsec" wx:if="{{finishAchievements.length || finishMedalList.length}}">
     <view class="fsec__h">成就</view>
     <cy-finish-medals items="{{finishMedalList}}" reduced-motion="{{reducedMotion}}" /><!-- 2026-10-22 业主:多枚勋章叠放、可切换 -->
-    <view class="fsec__more" wx:if="{{finishMedalList.length && !isPreview}}" bindtap="openBadgeWall" aria-role="button" aria-label="去徽章墙" hover-class="cy-pressed" hover-stay-time="80">去徽章墙<cy-icon name="chevron-right" size="24" /></view><!-- c1-P2-13 -->
+    <view class="fsec__more" wx:if="{{finishMedalList.length && !isPreview}}" bindtap="openBadgeWall" aria-role="button" aria-label="去徽章墙" hover-class="cy-pressed" hover-stay-time="80"><text class="fsec__more-t">去徽章墙</text><cy-icon name="chevron-right" size="24" /></view><!-- c1-P2-13:Skyline 没有 inline 布局,文字包进 <text> 与图标同一横排 -->
     <view class="fgroup" wx:if="{{finishAchievements.length}}">
       <view class="frow" wx:for="{{finishAchievements}}" wx:key="key">
         <view class="fhex fhex--{{item.kind}}">{{item.glyph}}</view>

@@ -74,7 +74,7 @@
       </view>
 
       <view id="sec-reco" class="hx-page" wx:if="{{recoHero || recoCards.length || listErr.recommendedTopicList || listLoading.recommendedTopicList}}" style="height:{{scrollH}}px;">
-        <view class="hx-head"><text class="hx-zh">推荐主题</text><text class="hx-en">EDITOR'S PICKS</text><view class="hx-all" catchtap="goCityRoutes" aria-role="button" aria-label="{{city || '本城'}}的全部路线" hover-class="cy-pressed" hover-stay-time="80">全部路线</view></view>
+        <view class="hx-head"><text class="hx-zh">推荐主题</text><text class="hx-en">EDITOR'S PICKS</text></view>
         <view class="hx-label"><text>主题 THEMES</text></view>
         <view class="hx-body">
           <view class="v3-sec-state" wx:if="{{listLoading.recommendedTopicList && !recoHero && !listLoaded.recommendedTopicList}}">
