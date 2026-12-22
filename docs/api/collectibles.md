@@ -150,7 +150,8 @@ Rules:
 Response: Item (status `DRAFT`). Errors: `BAD_REQUEST`, `MEDIA_INVALID`, `TEXT_REJECTED`, `LIMIT_REACHED`, `IN_FLIGHT`.
 
 ### POST `/api/merchant/collectible/update`
-Body = create fields + `itemId` + `version`. Only `DRAFT`/`REJECTED`; goes back to `DRAFT` and clears `reviewReason`.
+Body = create fields + `itemId` + `version`. Only `DRAFT`/`REJECTED`, or `PAUSED` with a missing model or thumbnail
+(see "Account deletion"); goes back to `DRAFT` and clears `reviewReason`.
 Page: `sc-make?state=rejected` → edit. Errors: `NOT_FOUND`, `STATE_CONFLICT` (live items can't be edited — retire and
 make a new one), `VERSION_CONFLICT`.
 
@@ -161,7 +162,8 @@ rejected media), `BAD_REQUEST` (limited window already over), `STATE_CONFLICT`, 
 
 ### POST `/api/merchant/collectible/pause` · `/resume` · `/retire`
 Body `{ "itemId": 42, "version": 5 }`. `pause`: `LIVE → PAUSED` ("暂停展示", players can't find it; collected copies
-stay). `resume`: `PAUSED → LIVE` (re-checks media). `retire`: any → `RETIRED` (下架, terminal; idempotent on an
+stay). `resume`: `PAUSED → LIVE` (re-checks media; `MEDIA_INVALID` 422 when the model or thumbnail was removed —
+upload new files with `update`, then `submit`). `retire`: any → `RETIRED` (下架, terminal; idempotent on an
 already-retired item). Pages: `sc-merchant-home?state=live|paused`, sheet 「下架这个收藏品？」.
 
 ### POST `/api/merchant/collectible/hidden-switch`
@@ -267,6 +269,21 @@ Body none → `{ "cleared": 4 }`. Removes the stored location of every find of t
 Linked from the consent sheet → 设置 → 隐私 → 位置记录.
 
 ---
+
+## Account deletion
+
+Runs inside the existing deregistration transaction (`AccountFootprintEraser` → `CollectibleAccountErasure`), whether
+the feature flag is on or off:
+
+- The member's finds (`merchant_collectible_find`, including any stored location) are deleted. Collector numbers are not
+  reused: `collector_seq` only counts up, so the next collector after a deleted #1 still gets the next new number.
+- Items the member created stay with the shop; `created_by_member_id` becomes `null`.
+- Items that use the member's own uploads (model or thumbnail) drop those asset ids: `LIVE → PAUSED`,
+  `REVIEW → DRAFT`, `reviewReason` says the uploader's account was deleted. Another staff member of the shop uploads new
+  files with `update` and submits again. The member's files are then deleted by `AccountMediaErasureService` once no row
+  uses them (`model_asset_id` / `thumbnail_asset_id` are listed under `[asset-id]` in `media/file-address-columns.txt`).
+- Players who had found such an item stop seeing it until it has approved files again (player reads only return items
+  whose model and thumbnail are both `APPROVED`).
 
 ## Not in this contract (on purpose)
 

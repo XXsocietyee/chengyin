@@ -15,7 +15,7 @@ on master as a separately reviewed change, then move the pin in `.github/workflo
 | Owner | Module | Members | Forbidden back-references | Allowed consumers |
 | --- | --- | --- | --- | --- |
 | `BC_COLLECTIBLE_API` | admin | `ApiCollectibleController`, `ApiMerchantCollectibleController` | `ApiMerchantDeskController` | — |
-| `BC_COLLECTIBLE_STORAGE` | system | `CollectibleMapper` | `CollectibleMerchantService`, `CollectiblePlayerService` | those two services only |
+| `BC_COLLECTIBLE_STORAGE` | system | `CollectibleMapper` | `CollectibleMerchantService`, `CollectiblePlayerService` | those two services + `CollectibleAccountErasure` (account deletion) |
 
 No allowed directions are added: the services live in `business/collectible/`, which is outside the boundary scope
 roots, so neither owner depends on another registered owner.
@@ -33,3 +33,7 @@ After the registration merges and the pin moves, re-run #425's CI; the PR itself
 
 The same gate also found a real bug earlier: `member_collectible` already exists on master (FE-01 fragments / eggs /
 badges), so the find table was renamed to `merchant_collectible_find` (commit on #425).
+
+**2026-12-22 update:** #483 reverted the combined 12-18 registration (#439). When it is registered again, the storage
+owner also needs `com.chengyinhub.business.collectible.CollectibleAccountErasure` as an allowed consumer (added to the
+diff above). `AccountFootprintEraser` calls that class, not the mapper.
