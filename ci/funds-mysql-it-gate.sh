@@ -95,6 +95,7 @@ if [ "$MODE" = "atomic-migration" ]; then
     ci.test_community_legacy_owner_mysql_integration.CommunityLegacyOwnerMysqlIntegrationTest \
     ci.test_community_legacy_comment_like_counts_mysql_integration.CommunityLegacyCommentLikesMysqlIntegrationTest \
     ci.test_review_wording_seeded_text_mysql_integration.ReviewWordingSeededTextMysqlIntegrationTest \
+    ci.test_r17_content_sql_rehearsal_mysql_integration.R17ContentSqlRehearsalMysqlIntegrationTest \
     >"$atomic_it_log" 2>&1
   atomic_it_status=$?
   set -e
