@@ -86,8 +86,6 @@ public interface UmsMemberMapper
      *
      * @return 1=本次绑定成功；0=会员不存在或已被其他请求先行绑定
      */
-    public int bindUnionIdIfBlank(@Param("id") Long id, @Param("unionId") String unionId);
-
     public int bindWxOpenIdIfBlank(@Param("id") Long id, @Param("wxOpenId") String wxOpenId);
 
     /** 只给正常会员补空的 unionid / 手机号，不覆盖已有值。 */

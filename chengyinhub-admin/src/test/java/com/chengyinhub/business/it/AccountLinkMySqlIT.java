@@ -97,7 +97,7 @@ class AccountLinkMySqlIT {
             for (String source : List.of("community_post:community_post", "community_post:community_post_comment",
                     "player_run_session:player_run_session", "cms_promo_code:cms_promo_code",
                     "game_runtime_session:game_runtime_session", "platform_pass:platform_pass_order",
-                    "apple_pass:platform_pass_apple_account")) {
+                    "apple_pass:platform_pass_apple_account", "apple_token:ums_member_apple_token")) {
                 String[] parts = source.split(":");
                 statement.execute(createTable(migrationCreating(parts[1]), parts[1]));
             }
@@ -214,10 +214,14 @@ class AccountLinkMySqlIT {
         long mini = member(Map.of("phone", PHONE, "wx_open_id", "mini-1", "union_id", "union-1"));
         row("oms_order", Map.of("member_id", mini));
         long app = member(Map.of("apple_id", "apple-1", "app_open_id", "app-1"));
+        row("ums_member_apple_token", Map.of("member_id", app, "apple_sub", "apple-1")); // 用 Apple 登录就会有
 
         assertEquals(AccountLinkOutcome.JOINED, joinFrom(app, mini).outcome());
 
         assertRetired(app);
+        // 令牌行留在原会员号上，按 apple_sub 等保留账号注销后再撤销（AppleTokenRevocationMySqlIT）
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM ums_member_apple_token WHERE member_id=?",
+                Integer.class, app));
         assertEquals(List.of(PHONE, "mini-1", "union-1", "apple-1", "app-1"), identifiers(mini));
         assertEquals(1, active(mini));
         assertEquals("app_open_id,apple_id", audit().get("moved_identifiers"));
