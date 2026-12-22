@@ -91,7 +91,7 @@ test('P0-2 / KNOWN 11 站号按站编,读数「x / N 站」N = 站数;章间进�
   const L = RF.layoutFromManifest(MAN); const n = L.stopPts.length;
   const fly = mountFly({ layout: Object.assign({}, L, { first: 1 }) });
   assert.deepEqual(fly.data.pins.map((p) => p.n), Array.from({ length: n - 2 }, (x, i) => i + 2), 'stopPts[0] 是第 1 站:站钉从 2 编起');
-  assert.equal(fly.data.pinsN, n);
+  assert.equal(fly.data.pins.at(-1).n + 1, n);   // 终点是最后一个站钉的下一站
   fly.seek(fly._tl.T_END); assert.equal(fly.data.lvN, n, '飞完 N / N');
   fly.seek(fly._tl.rideEnd - 1); assert.ok(fly.data.lvN >= 1 && fly.data.lvN < n, '起点那站一开始就算上');
   assert.match(read('pages/play/components/route-fly/index.wxml'), /<text>第<\/text><text class="m3lv__b">\{\{lvN \|\| 1\}\}<\/text><text>站<\/text>/);   // z53 Q110i:不写「8 / 9 站」,飞越读数会被当成走过的进度
@@ -158,7 +158,7 @@ test('P0-1 第二轮:相机 / 标记 / 光圈 / 旗布各一次 this.animate(50m
     fly.onSkip();
     assert.ok(cleared.includes('.m3__cam') && cleared.includes('#mk0'), '清掉动画');
     assert.notEqual(fly.data.cam, ''); assert.equal(fly.data.litMode, 'byd');
-    assert.equal(fly.data.lvN, fly.data.pinsN); assert.equal(fly.data.cardOn, true);
+    assert.equal(fly.data.lvN, fly.data.pins.at(-1).n + 1); assert.equal(fly.data.cardOn, true);
     // 没有 this.animate 的基础库:退回逐帧写相机
     const old = mountFly({ layout: L }); old.play();
     timers.pop().fn();
