@@ -325,7 +325,8 @@ class RoutePlaythroughHarnessTest {
     }
 
     private static final Set<String> IGNORED_SECTIONS = Set.of("schemaVersion", "hintLadder", "outcomeRules", "mistakeCooldownSec",
-            "backgroundMusic", "present", "answerPolicy", "xp", "accusation", "branchOutcomes");
+            "backgroundMusic", "present", "answerPolicy", "xp", "accusation", "branchOutcomes",
+            "hintChallenge", "clues", "interactionRules", "interactionTools");   // 后四样是提示 / 线索 / 资源结算,不是要玩家作答的玩法(资源够不够不在本走查里)
 
     private StationResult playStation(JsonNode node, BranchPath branchChoice, TopicRouteEngine.State routeState, String where) {
         String at = where + " 站 " + node.path("id").asLong() + "「" + node.path("name").asText() + "」";
@@ -350,6 +351,10 @@ class RoutePlaythroughHarnessTest {
                 case "match" -> r.wrongThenRight += playMatch(config, section, at);
                 case "classify" -> r.wrongThenRight += playClassify(config, section, at);
                 case "hangman" -> r.wrongThenRight += playHangman(config, section, at);
+                case "estimate" -> r.wrongThenRight += playEstimate(config, section, at);
+                case "compare" -> r.wrongThenRight += playCompare(config, section, at);
+                case "mixer" -> r.wrongThenRight += playMixer(config, section, at);
+                case "ballShake" -> { playBallShake(config, section, at); r.skips++; }
                 case "photoCheck", "compass" -> r.skips += escape(config, kind, at);
                 case "note" -> r.freeInputs++;   // 留一句话:没有对错,提交即过
                 case "branch" -> {
@@ -446,6 +451,56 @@ class RoutePlaythroughHarnessTest {
         Plan hit = submit(Action.SUBMIT_HANGMAN, config, state, Map.of("input", answer));
         assertEquals(Boolean.TRUE, AdvancedActionJudgement.passedFact("SUBMIT_HANGMAN", hit.state()), at + ":逐字猜词写对了没过(答错之后就再也过不去 = 死路)");
         return counted;
+    }
+
+    /** 估数:先交一个容差外的数(必须没中;没配次数上限就还能接着猜),再交答案(必须中) */
+    private int playEstimate(JsonNode config, JsonNode estimate, String at) {
+        double min = estimate.path("min").asDouble(), max = estimate.path("max").asDouble();
+        double answer = estimate.path("answer").asDouble(), tolerance = estimate.path("tolerance").asDouble();
+        assertTrue(answer >= min && answer <= max, at + ":估数答案不在可拨范围里(死路)");
+        Double wrong = Math.abs(min - answer) > tolerance ? Double.valueOf(min) : Math.abs(max - answer) > tolerance ? Double.valueOf(max) : null;
+        ObjectNode state = empty();
+        if (wrong != null) {
+            Plan miss = submit(Action.SUBMIT_ESTIMATE, config, state, Map.of("value", wrong));
+            assertFalse(Boolean.TRUE.equals(AdvancedActionJudgement.passedFact("SUBMIT_ESTIMATE", miss.state())), at + ":估数差得远也算中了");
+            if (miss.state().path("estimate").path("finished").asBoolean(false)) {
+                assertTrue(estimate.path("maxTries").asInt(0) > 0, at + ":估数没配次数上限却一次就收了");
+                state = empty();
+            } else state = miss.state();
+        }
+        Plan hit = submit(Action.SUBMIT_ESTIMATE, config, state, Map.of("value", answer));
+        assertEquals(Boolean.TRUE, AdvancedActionJudgement.passedFact("SUBMIT_ESTIMATE", hit.state()), at + ":估数交了答案没中(死路)");
+        return wrong == null ? 0 : 1;
+    }
+
+    private int playCompare(JsonNode config, JsonNode compare, String at) {
+        List<String> right = texts(compare.path("answer"));
+        assertFalse(right.isEmpty(), at + ":对照题没有答案");
+        String other = null;
+        for (String side : List.of("left", "right")) for (JsonNode item : compare.path(side).path("items"))
+            if (other == null && !right.contains(item.path("id").asText())) other = item.path("id").asText();
+        return wrongThenRight(Action.SUBMIT_COMPARE, "compare", config, other == null ? null : Map.of("marked", List.of(other)),
+                Map.of("marked", right), compare, at);
+    }
+
+    private int playMixer(JsonNode config, JsonNode mixer, String at) {
+        String answer = mixer.path("answer").asText(""); String other = null;
+        for (JsonNode t : mixer.path("tracks")) if (other == null && !answer.equals(t.path("id").asText())) other = t.path("id").asText();
+        return wrongThenRight(Action.SUBMIT_MIXER, "mixer", config, other == null ? null : Map.of("trackId", other, "unmuted", List.of(other)),
+                Map.of("trackId", answer, "unmuted", List.of(answer)), mixer, at);
+    }
+
+    /** 摇一摇:摇够必须过;一下没摇也要能交、能走(生产口径「交了就走完」),不然感应器坏的手机卡在这一站 */
+    private void playBallShake(JsonNode config, JsonNode shake, String at) {
+        long goal = shake.path("goal").asLong(0L);
+        assertTrue(goal > 0, at + ":摇一摇没有目标次数");
+        for (long hits : new long[] { 0L, goal }) {
+            ObjectNode state = empty();
+            state.putObject("ballShake").put("startedAtMs", 1_766_000_000_000L - (shake.path("timed").asBoolean(false) ? shake.path("seconds").asLong(0L) * 1000L : 60_000L));
+            Plan done = submit(Action.SUBMIT_BALL_SHAKE, config, state, Map.of("hits", hits));
+            assertEquals(hits >= goal, AdvancedActionJudgement.passedFact("SUBMIT_BALL_SHAKE", done.state()), at + ":摇了 " + hits + " 下的结论");
+            assertTrue(AdvancedActionJudgement.mechanicsReady(config, done.state()), at + ":摇完(" + hits + " 下)还是走不了(死路)");
+        }
     }
 
     /** 先错一次:必须没过且还能再答(或作者配了保底);再对一次:必须过 */
