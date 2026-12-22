@@ -9,6 +9,7 @@
  * 对比:角标图形是非文字元素,高亮色 --lk-a 压在控件底 --lk-ctl 上,外观目录里各配色 ≥ 3:1;填满态反过来是 --lk-bg 压 --lk-a。
  */
 .gk-skin {
+  --cy-type-caption: calc(24rpx * var(--cy-type-scale, 1));   /* review-1221 K-P2-5:玩法里的小字(分类栏计数、题卡提示…)户外读不清,台面内最小 24rpx(全站 token 22rpx 不动) */
   --gk-card: var(--lk-card, var(--soft));
   --gk-tile: var(--lk-ctl, var(--soft));
   --gk-hi: var(--lk-a, var(--accent));

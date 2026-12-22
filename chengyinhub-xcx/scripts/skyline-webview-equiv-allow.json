@@ -1207,5 +1207,11 @@
     "decl": "background: var(--gk-tile)",
     "to": "background: transparent",
     "reason": "review-1221 K-P2-3(业主 12-22「全部修」):种类角标没判对时的圆底像按钮,玩家去点(Q43);两种渲染一起去掉圆底,判对 --done 照旧填满"
+  },
+  {
+    "file": "pages/playkit/style/gameskin.wxss",
+    "selector": ".gk-skin",
+    "decl": "--cy-type-caption: calc(24rpx * var(--cy-type-scale, 1))",
+    "reason": "review-1221 K-P2-5(业主 12-22「全部修」):台面(.gk-skin)内小字 token 22 → 24rpx,户外可读;只在玩法台面里覆盖,全站 token 不动,两种渲染同改"
   }
 ]
