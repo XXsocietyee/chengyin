@@ -20,6 +20,7 @@ const methods = {
   _tiltStart() {
     if (this.data.reducedMotion || !this.data.lookOn || !this.data.chapterFull || this.data.carol) return
     if (PF.has('tilt')) return
+    if (this._lowBat) return   // r17-L33:低电量不开陀螺仪
     if (typeof wx === 'undefined' || typeof wx.onDeviceMotionChange !== 'function' || typeof wx.startDeviceMotionListening !== 'function') return
     // 已在听:只再开一次传感器(章节门 chapter-flip 收起时会 stopDeviceMotionListening,回到阅读面要重新开)
     if (this._tiltCb) { wx.startDeviceMotionListening({ interval: 'ui', fail: () => {} }); return }

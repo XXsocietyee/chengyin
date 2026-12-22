@@ -13,7 +13,10 @@ const num = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 
 function accuracyOf(loc) { return loc ? num(loc.accuracy) : undefined; }
 function isLowAccuracy(accuracy) { const a = num(accuracy); return a !== undefined && a > MAX_ACCURACY_M; }
 /** 自动到达是否值得发:精度必须已知且不超阈值;缺失/非法后端必拒,发了只会每次定位回调刷一次拒绝 */
+/** r17-L33 高楼间精度在 80 米上下跳:提示进「不足」按 >80,退出要回到 ≤60(滞回),不再每秒翻一次 */
+const RECOVER_ACCURACY_M = 60;
+function lowWithHysteresis(wasLow, accuracy) { const a = num(accuracy); return a !== undefined && (wasLow ? a > RECOVER_ACCURACY_M : a > MAX_ACCURACY_M); }
 function canAutoArrive(accuracy) { const a = num(accuracy); return a !== undefined && a <= MAX_ACCURACY_M; }
 function isLowAccuracyMsg(msg) { return typeof msg === 'string' && msg.indexOf(LOW_ACCURACY_KEYWORD) >= 0; }
 
-module.exports = { MAX_ACCURACY_M, LOW_ACCURACY_HINT, accuracyOf, isLowAccuracy, canAutoArrive, isLowAccuracyMsg };
+module.exports = { MAX_ACCURACY_M, RECOVER_ACCURACY_M, LOW_ACCURACY_HINT, accuracyOf, isLowAccuracy, lowWithHysteresis, canAutoArrive, isLowAccuracyMsg };
