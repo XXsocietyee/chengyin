@@ -19,8 +19,8 @@
 | 7b | `chengyinhub-admin/sql/migration_20261222_account_media_erasure.sql` | #465 | 建表 `account_media_erasure`(待删照片文件的队列);登记开关 `account.media.erasure.enabled` = `false` | **必须先于新 jar**:没有这张表时注销照常完成,但照片地址不排队,之后再也找不到这些文件。开关由业主另行决定,打开后删掉的文件不能恢复 |
 | 7c | `chengyinhub-admin/sql/migration_20261219_support_tickets.sql` | master #438 | 登记开关 `feature.flag.supportTickets` = `false`(App「我的工单」只读列表与详情),只有一行配置,无表结构改动 | 与新 jar 无先后关系:没有这一行也按关闭处理;跑了只是让业主能在后台打开。重跑不会改掉业主已调的值。回滚:`DELETE FROM sys_config WHERE config_key = 'feature.flag.supportTickets';`,以后要重新执行,还要先删 `cy_migration_history` 里 `20261219_support_tickets` 那一行 |
 | **7d** | `chengyinhub-admin/sql/migration_20261222_apple_pass.sql` | master #505 | **必须先于新 jar。** 通行证支持 Apple 内购:三张新表,`platform_pass_order` 加 7 列、1 个唯一索引、换两条约束 | 不跑就上新 jar:通行证订单查询全部报错,**每一次账号注销也会失败**。先跑下面的只读预检;低峰执行,换约束时订单表会短暂不能写。旧 jar 在新结构上照常工作。售卖开关 `PLATFORM_PASS_APPLE_ENABLED` 默认关 |
-| 7e | `chengyinhub-admin/sql/migration_20261222_account_link.sql` | master #455 | 账号合并审计表 `account_link_audit`;手机号索引(第 1 步已建则跳过) | **第 1 步先跑**:那份写明了在线建索引,建不成会直接报错,这份没写。开关关闭时新旧 jar 都不读这张表。回滚:先关开关,表保留、禁止删;文件头写的「删手机号索引」**不要做**,它就是第 1 步那条 |
-| **7f** | `chengyinhub-admin/sql/migration_20261222_member_login_password.sql` | master #515 | **必须先于新 jar。** 建表 `member_login_password`(手机号 + 自设密码登录的哈希) | 新 jar 注销账号时会删这张表里的行,没有表**注销会失败**,与登录开关是否打开无关。只建新表,旧 jar 不读。登录开关 `chengyin.password-sign-in.enabled` 默认 `false`,由业主另行决定。回滚:先关开关,表保留 |
+| 7e | `chengyinhub-admin/sql/migration_20261222_account_link.sql` | master #455 | 账号合并审计表 `account_link_audit`;手机号索引(第 1 步已建则跳过) | **第 1 步先跑**:那份写明了在线建索引,建不成会直接报错,这份没写。旧 jar 不读这张表;新 jar 注销账号时会读(查有没有并入的账号),没有表按「没合并过」处理,注销照常完成。回滚:先关开关,表保留、禁止删;文件头写的「删手机号索引」**不要做**,它就是第 1 步那条 |
+| 7f | `chengyinhub-admin/sql/migration_20261222_member_login_password.sql` | master #515 | 建表 `member_login_password`(手机号 + 自设密码登录的哈希) | 排在新 jar 之前;**打开登录开关前必须已跑**。没有这张表时注销照常完成(清理会跳过不存在的表),密码登录不能用。有表时,新 jar 注销账号会删掉本人那一行,与开关无关。只建新表,旧 jar 不读也不删。登录开关 `chengyin.password-sign-in.enabled` 默认 `false`,由业主另行决定。回滚:先关开关,表保留;开关打开过又退回旧 jar 的,见下面「7f 的回滚」 |
 
 第 3a 步的只读预检(看行数和现有索引;应能看到 `uk_member_follow_pair`,没有的话先停下核对,「我关注的」列表靠它):
 
@@ -63,6 +63,15 @@ ALTER TABLE platform_pass_order
 DROP TABLE platform_pass_apple_account, platform_pass_apple_transaction, platform_pass_apple_notification;
 DELETE FROM cy_migration_history WHERE migration_id = '20261222_apple_pass';
 ```
+
+**7f 的回滚:** 登录开关从没打开过,表里就没有数据,关着开关换回旧 jar 即可。打开过的:旧 jar 注销账号时不会删密码哈希,再次上新 jar 并健康之后,先看行数再清掉已注销账号留下的行(新 jar 不会自己补清):
+
+```sql
+SELECT COUNT(*) AS leftover FROM member_login_password p LEFT JOIN ums_member m ON m.id = p.member_id WHERE m.id IS NULL OR m.del_flag = 2;
+DELETE p FROM member_login_password p LEFT JOIN ums_member m ON m.id = p.member_id WHERE m.id IS NULL OR m.del_flag = 2;
+```
+
+业主以后决定删表的,要同时删 `cy_migration_history` 里 `20261222_member_login_password` 那一行;只删表的话,重跑会被台账拒绝,表建不回来。
 
 现在的线上 jar 就能跑、与上面各步无先后关系的两份(L10 / L11 内容,业主 2026-12-22 批准;细节见第 5 节):
 
