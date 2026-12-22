@@ -31,7 +31,7 @@ const nodeGameCatalog = require('../utils/publish/node-game-catalog.js');
 const nodeOutcomeContract = require('../utils/publish/node-outcome-contract.js');
 const supportMatrix = require('../utils/publish/gameplay-support-matrix.js');
 const templateTools = require('../utils/publish/template-tools.js');
-const r5Editor = require('./r5-editor.js'); const questoAuthor = require('./questo-author.js'); const barterMixerAuthor = require('./barter-mixer-author.js'); const checkSection = require('./check-section.js'); const afterSection = require('./after-section.js');
+const r5Editor = require('./r5-editor.js'); const questoAuthor = require('./questo-author.js'); const barterMixerAuthor = require('./barter-mixer-author.js'); const deduceAuthor = require('../utils/publish/deduce-author.js'); const checkSection = require('./check-section.js'); const afterSection = require('./after-section.js');
 const { advancedFieldPatch } = require('./form-patch.js');
 const publishIssueTarget = require('../utils/publish/publish-issue-target.js');
 const templateAuthorFields = require('../utils/publish/template-author-fields.js');
@@ -386,6 +386,7 @@ Page({
     segmentOn: {}, segmentAddOptions: [], clueContent: {},
     // 以物换物 / 调音台的两张静态选项表(barter-mixer-author.js):物品图标、目标两档
     bxIcons: barterMixerAuthor.ICON_OPTIONS, bxGoalKinds: barterMixerAuthor.GOAL_KINDS,
+    dkFields: deduceAuthor.FIELDS, dk: {},   // r17 推理 kit 的文本框(deduce-author.js:文本 ⇄ 配置)
 
     // 校验滚动(scroll-view 内)
     scrollIntoView: '',
@@ -626,6 +627,12 @@ Page({
   onAdvancedToggle: function (e) {
     const key = e.currentTarget.dataset.key;
     this._setFormState({ [`advanced.${key}.enabled`]: !!e.detail.value, advancedConfigError: '' });
+  },
+  /* r17 推理 kit:改文本框 = 整段按文本重建(次数 / 奖励分等标量原样保留),校验交给服务端 DeductionKits */
+  onDkText: function (e) {
+    const { section, f } = e.currentTarget.dataset;
+    const t = Object.assign({}, this.data.dk[section], { [f]: e.detail.value });
+    this._setFormState({ [`dk.${section}`]: t, [`advanced.${section}`]: deduceAuthor.toConfig(section, t, this.data.advanced[section]), advancedConfigError: '' });
   },
   onAdvancedField: function (e) {
     const section = e.currentTarget.dataset.section;
@@ -2404,6 +2411,7 @@ Page({
       gameKey: gameKey,
       gameCurrent: game,
       gameSection: game ? game.section : '',
+      dk: deduceAuthor.texts(advanced),
       timerAvailable: nodeGameCatalog.supportsTimer(gameKey),
     }, this._presentPatch(advanced, game ? game.section : ''));
   },

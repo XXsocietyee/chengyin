@@ -2,7 +2,7 @@ const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const support = require('../../pages/publish/utils/publish/gameplay-support-matrix.js');
 const catalog = require('../../pages/publish/utils/publish/node-game-catalog.js');
-// 从 GameplaySupportMatrix.java 静态表复制的 AjaxResult.view（35 主玩法、10 附加项；
+// 从 GameplaySupportMatrix.java 静态表复制的 AjaxResult.view（38 主玩法、10 附加项;2026-12-22 r17 +卷宗 / 证言 / 街道序列;
 // 2026-11-25 补 hangman / barter / mixer —— 后端早已登记，作者端目录同批补齐）。
 const response = require('./fixtures/gameplay-support-matrix.json');
 const matrix = response.data;
@@ -48,7 +48,7 @@ function page(kind) {
 const tap = key => ({ currentTarget: { dataset: { key } } });
 
 test('endpoint fixture 与当前目录 key/section/mode 一致，完整保留策略与条件字段', () => {
-  assert.equal(matrix.types.length, 35); assert.equal(matrix.addons.length, 10);
+  assert.equal(matrix.types.length, 38); assert.equal(matrix.addons.length, 10);
   for (const row of matrix.types) {
     const game = catalog.findGame(row.key); assert.ok(game, row.key);
     assert.equal(game.section || '', row.section); assert.equal(game.mode, row.mode);

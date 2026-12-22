@@ -21,6 +21,8 @@ const KIT_TYPES = [
   'compare',
   /* 调音台:找出被静音的那一轨 */
   'mixer',
+  /* r17 推理 kit 家族:卷宗 / 证言 / 街道序列(判定在服务端 DeductionKits,只传一个 kit 对象) */
+  'casebook', 'testimony', 'streetseq',
   /* 计步单独一个 'walk':已有的 'steps' 是 v5.1 那批半屏 sheet 的壳,
      与这一批整屏的不是一套东西。同名会让人以为换个 kit 就能切,实际两套壳。 */
   'walk',
@@ -98,6 +100,7 @@ Component({
     onNameChange(e) { this._emit('namechange', e.detail); },
     onSubmit(e) { this._emit('submit', e.detail); },
     onAccuse(e) { this._emit('accuse', e.detail); },   // r17 #12 多槽指认
+    onPress(e) { this._emit('press', e.detail); },   // 证言「追问」:不判定,服务端回下文
     onToggle(e) { this._emit('toggle', e.detail); },
     onRefresh() { this._emit('refresh'); },
     onAccept(e) { this._emit('accept', e.detail); },   // 接力签:detail = { text, photoUrl }

@@ -34,6 +34,9 @@ const RULES_BY_SECTION = {
   // 以物换物 / 调音台:两项都是选填,按主人定稿收进「高级设置 · 作答规则」,不占玩法设置的版面
   barter: [TRIES('maxTries'), XP],
   mixer: [TRIES('maxTries'), XP],
+  casebook: [TRIES('maxTries'), XP],
+  testimony: [XP],
+  streetSeq: [TRIES('maxTries'), XP],
 };
 
 function qaRules(qa) {

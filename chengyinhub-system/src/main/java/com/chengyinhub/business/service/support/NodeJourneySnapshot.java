@@ -210,7 +210,9 @@ public final class NodeJourneySnapshot {
             // 以物换物:同一份名单,漏登记 = 冻结 playables 不含 barter,推导不出 game.barter。
             "barter",
             // 调音台:同一份名单,漏登记 = 客户端到点拿不到入口,也推导不出 game.mixer。
-            "mixer"));
+            "mixer",
+            // r17 推理 kit 家族:同一份名单,漏登记 = 到点拿不到入口,也推导不出 game.casebook 等
+            "casebook", "testimony", "streetSeq"));
 
     /** 块配置里要冻结的旅程相关段;其余玩法段落(如 timeWindow)不冻结,仍读实时配置。 */
     private static final List<String> JOURNEY_SEGMENTS = Collections.unmodifiableList(Arrays.asList(

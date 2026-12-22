@@ -450,6 +450,22 @@
     </view>
     <!-- 调音台:轨道、前后两段音频与两句说明是题面;答案那一轨与答错回复只在服务端
          (AdvancedGamePublicProjection#copyMixer 整项不下发),判定走 SUBMIT_MIXER。 -->
+    <!-- r17 推理 kit 家族:每段两三个多行文本框(格式见 utils/publish/deduce-author.js,新选时带一份样例);答案只进配置,服务端判定 -->
+    <view class="cg-gcfg" wx:if="{{gameSection === 'casebook'}}">
+      <view class="cg-adv-body"><block wx:for="{{dkFields.casebook}}" wx:key="f"><view class="cg-cfg-label">{{item.label}}</view>
+        <input wx:if="{{item.line}}" class="cg-cfg-input" maxlength="40" value="{{dk.casebook[item.f]}}" aria-label="{{item.label}}" data-section="casebook" data-f="{{item.f}}" bindinput="onDkText" />
+        <textarea wx:else class="cg-cfg-textarea" auto-height maxlength="1200" value="{{dk.casebook[item.f]}}" aria-label="{{item.label}}" data-section="casebook" data-f="{{item.f}}" bindinput="onDkText" /></block></view>
+    </view>
+    <view class="cg-gcfg" wx:if="{{gameSection === 'testimony'}}">
+      <view class="cg-adv-body"><block wx:for="{{dkFields.testimony}}" wx:key="f"><view class="cg-cfg-label">{{item.label}}</view>
+        <input wx:if="{{item.line}}" class="cg-cfg-input" maxlength="40" value="{{dk.testimony[item.f]}}" aria-label="{{item.label}}" data-section="testimony" data-f="{{item.f}}" bindinput="onDkText" />
+        <textarea wx:else class="cg-cfg-textarea" auto-height maxlength="1200" value="{{dk.testimony[item.f]}}" aria-label="{{item.label}}" data-section="testimony" data-f="{{item.f}}" bindinput="onDkText" /></block></view>
+    </view>
+    <view class="cg-gcfg" wx:if="{{gameSection === 'streetSeq'}}">
+      <view class="cg-adv-body"><block wx:for="{{dkFields.streetSeq}}" wx:key="f"><view class="cg-cfg-label">{{item.label}}</view>
+        <input wx:if="{{item.line}}" class="cg-cfg-input" maxlength="40" value="{{dk.streetSeq[item.f]}}" aria-label="{{item.label}}" data-section="streetSeq" data-f="{{item.f}}" bindinput="onDkText" />
+        <textarea wx:else class="cg-cfg-textarea" auto-height maxlength="1200" value="{{dk.streetSeq[item.f]}}" aria-label="{{item.label}}" data-section="streetSeq" data-f="{{item.f}}" bindinput="onDkText" /></block></view>
+    </view>
     <view class="cg-gcfg" wx:if="{{gameSection === 'mixer'}}">
       <view class="cg-adv-body">
     <view class="cg-cfg-label">标题 <text class="req" aria-hidden="true">*</text></view>

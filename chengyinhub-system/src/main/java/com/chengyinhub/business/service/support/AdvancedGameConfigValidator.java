@@ -278,7 +278,7 @@ public class AdvancedGameConfigValidator {
             "hangman",
             "reaction", "ballShake", "countdown", "stopwatch", "coinFlip", "hiddenObject", "scan", "steps",
             "compass", "shout", "blindTaste", "silentOrder", "sort", "match", "classify", "compare", "photoCheck", "album",
-            "barter", "mixer");
+            "barter", "mixer", "casebook", "testimony", "streetSeq");
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     /** 空配置代表未启用；非空配置经校验后返回紧凑、稳定的 JSON。 */
@@ -408,6 +408,10 @@ public class AdvancedGameConfigValidator {
         }
         // 调音台:答案(哪一轨)与答错回复留在服务端,投影只给轨道与前后两段音频。
         validateMixer(root.get("mixer"));
+        // r17 推理 kit 家族:卷宗 / 证言 / 街道序列的答案只在冻结配置里,投影见 DeductionKits#copyPublic
+        DeductionKits.validateCasebook(root.get("casebook"));
+        DeductionKits.validateTestimony(root.get("testimony"));
+        DeductionKits.validateStreet(root.get("streetSeq"));
         if (enabled(root.get("hangman"))) {
             validateSectionExperienceMetadata(root.get("hangman"), "逐字猜词");
         }
@@ -712,6 +716,8 @@ public class AdvancedGameConfigValidator {
                     || enabled(root.get("compare"))
                     // 调音台同一条前科口径:漏这一行 = 只配它的节点 hasAdvanced 仍是 false。
                     || enabled(root.get("mixer"))
+                    // r17 推理 kit 同一条前科口径:漏这一行 = 只配它们的节点 hasAdvanced 仍是 false
+                    || DeductionKits.anyEnabled(root)
                     /* 预制人生四个新玩法同样必须在册。漏一行 = 只配了建档/拍照/留言/打字的节点
                        hasAdvanced 仍是 false,玩家到点直接打卡,玩法静默不存在
                        (现码注释里已有两次前科,别成为第三次)。 */

@@ -1093,12 +1093,14 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
         // 以物换物每条换物的 fb(答错提示)同样被投影剥掉,采用后从源模板按 id 补回。
         boolean needBarterFeedback = sectionEnabled(root.get("barter"))
                 && missingTextField(root.path("barter").path("offers"), "fb");
+        // r17 推理 kit:投影剥掉了答案、隐藏证言、追问台词、各版图与没到手的卡名 —— 结构性缺口,采用时整段从源模板补回。
+        boolean needDeduction = deductionProjected(root);
         if (!needAnswerKey && !needPoems && !needEstimate && !needPrices && !needSpots
                 && !needSortOrder && !needPairs && !needClassifyAnswer && !needQaCorrect
                 && !needCompareAnswer && !needMixer && !needD20Text && !needAnswerPolicy
                 && !needHangman && !needHintLadder
                 && !needAccusation && !needClueTransform && !needQaFeedback
-                && !needBarterFeedback) return;
+                && !needBarterFeedback && !needDeduction) return;
         final String sourceConfig;
         if (existing != null) {
             // 该行已由当前 owner 锁定；副本缺失字段只可从自己的原内容补回。
@@ -1197,6 +1199,12 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
             if (answer.isArray() && answer.size() > 0) {
                 ((com.fasterxml.jackson.databind.node.ObjectNode) root.get("compare"))
                         .set("answer", answer.deepCopy());
+            }
+        }
+        if (needDeduction) {
+            for (String section : com.chengyinhub.business.service.support.DeductionKits.SECTIONS) {
+                if (sectionEnabled(root.get(section)) && sectionEnabled(sourceRoot.path(section)))
+                    ((com.fasterxml.jackson.databind.node.ObjectNode) root).set(section, sourceRoot.path(section).deepCopy());
             }
         }
         if (needMixer && sectionEnabled(sourceRoot.path("mixer"))) {
@@ -1706,5 +1714,15 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
     private void cancelOpenTemplateTasks(String bizType, Long bizId) {
         auditTaskService.withdrawOpenAppeal(bizType, bizId, APPEAL_WITHDRAWN_BY_AUTHOR);
         auditTaskMapper.cancelOpenTemplateTasks(bizType, bizId);
+    }
+
+    /** 推理 kit 段是否是公开投影的样子(卷宗句子没 answer / 证言没 accept / 街道序列没 variants)。 */
+    static boolean deductionProjected(com.fasterxml.jackson.databind.JsonNode root) {
+        if (root == null) return false;
+        com.fasterxml.jackson.databind.JsonNode cb = root.path("casebook");
+        if (cb.path("enabled").asBoolean(false)) for (com.fasterxml.jackson.databind.JsonNode p : cb.path("panels"))
+            if (!p.path("answer").isObject()) return true;
+        if (root.path("testimony").path("enabled").asBoolean(false) && !root.path("testimony").path("accept").isArray()) return true;
+        return root.path("streetSeq").path("enabled").asBoolean(false) && !root.path("streetSeq").path("variants").isArray();
     }
 }

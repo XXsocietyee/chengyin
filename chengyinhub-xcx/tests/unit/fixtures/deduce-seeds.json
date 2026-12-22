@@ -1,0 +1,135 @@
+{
+  "casebook": {
+    "maxTries": 0,
+    "xp": 0,
+    "enabled": true,
+    "title": "账本去哪了",
+    "chips": [
+      {
+        "id": "c1",
+        "label": "王掌柜",
+        "kind": "person"
+      },
+      {
+        "id": "c2",
+        "label": "李更夫",
+        "kind": "person"
+      },
+      {
+        "id": "c3",
+        "label": "老井",
+        "kind": "place"
+      },
+      {
+        "id": "c4",
+        "label": "桥头",
+        "kind": "place"
+      },
+      {
+        "id": "c5",
+        "label": "铜钥匙",
+        "kind": "object"
+      },
+      {
+        "id": "c6",
+        "label": "油灯",
+        "kind": "object"
+      }
+    ],
+    "panels": [
+      {
+        "id": "p1",
+        "text": "{b1}在{b2}用{b3}拿走了账本",
+        "blanks": [
+          {
+            "id": "b1",
+            "accepts": [
+              "person"
+            ]
+          },
+          {
+            "id": "b2",
+            "accepts": [
+              "place"
+            ]
+          },
+          {
+            "id": "b3",
+            "accepts": [
+              "object"
+            ]
+          }
+        ],
+        "answer": {
+          "b1": "c1",
+          "b2": "c3",
+          "b3": "c5"
+        }
+      }
+    ]
+  },
+  "testimony": {
+    "maxTries": 0,
+    "xp": 0,
+    "enabled": true,
+    "speaker": {
+      "name": "更夫老李"
+    },
+    "statements": [
+      {
+        "id": "t1",
+        "text": "我三更时一直在桥头打更。",
+        "press": "那晚雾大，啥也看不清。"
+      },
+      {
+        "id": "t2",
+        "text": "我没见过那把铜钥匙。",
+        "press": "钥匙？我哪知道什么钥匙。",
+        "unlocks": [
+          "t3"
+        ]
+      },
+      {
+        "id": "t3",
+        "text": "我只是捡了个东西交给了掌柜。",
+        "hidden": true
+      }
+    ],
+    "evidence": [
+      {
+        "id": "e1",
+        "label": "铜钥匙"
+      },
+      {
+        "id": "e2",
+        "label": "雾"
+      }
+    ],
+    "accept": [
+      {
+        "statement": "t2",
+        "evidence": "e1"
+      }
+    ]
+  },
+  "streetSeq": {
+    "maxTries": 0,
+    "xp": 0,
+    "enabled": true,
+    "prompt": "照着壁画走",
+    "mode": "heading",
+    "variants": [
+      {
+        "id": "v1",
+        "pictogram": "/pages/publish/images/sample-window.svg",
+        "answer": [
+          "N",
+          "E",
+          "E",
+          "S"
+        ]
+      }
+    ],
+    "directions": 4
+  }
+}

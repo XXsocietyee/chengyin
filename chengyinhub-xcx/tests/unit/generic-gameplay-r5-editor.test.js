@@ -43,7 +43,7 @@ test('编辑一个字段仍保留 timer/variants 和未知选项键；新增列�
 });
 
 test('目录仅基础项、形式全部映射到现有存储段，扫码/移除规则不进入 picker', () => {
-  assert.equal(catalog.BASE_GAMES.length, 25); // r2 b2-x-cat:逐字猜词并入文字问答的表单,不再单列一枚(qx-b2 曾 +1 到 24);2026-11-25 +以物换物 / 调音台
+  assert.equal(catalog.BASE_GAMES.length, 28); // 2026-12-22 r17 +卷宗 / 证言 / 街道序列; r2 b2-x-cat:逐字猜词并入文字问答的表单,不再单列一枚(qx-b2 曾 +1 到 24);2026-11-25 +以物换物 / 调音台
   const expected = { choice: ['qaPick', 'pricePair', 'blindTaste', 'predict'], photo: ['qaShot', 'photoCheck', 'objectCard'], random: ['coin', 'dice', 'random'], check: ['check', 'd20'], sign: ['note', 'dailySign'] };
   for (const [key, forms] of Object.entries(expected)) {
     assert.deepEqual(catalog.BASE_GAMES.find(row => row.key === key).forms.map(row => row.gameKey), forms);

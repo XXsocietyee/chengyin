@@ -423,6 +423,8 @@ const SCREEN_OF = {
   sort: 'sort', match: 'match', classify: 'classify',
   /* 以物换物 / 调音台:各自一屏(playkit-barter / playkit-mixer),判定都在服务端 */
   barter: 'barter', mixer: 'mixer',
+  /* r17 推理 kit 家族:各自一屏(playkit-casebook / testimony / streetseq),判定在服务端 DeductionKits */
+  casebook: 'casebook', testimony: 'testimony', streetSeq: 'streetseq',
   hiddenObject: 'hidden', predict: 'predict', random: 'random', blindTaste: 'blindtaste', dailySign: 'dailysign',
   steps: 'walk',
   reaction: 'reaction', ballShake: 'ballshake', quietHold: 'quiethold',

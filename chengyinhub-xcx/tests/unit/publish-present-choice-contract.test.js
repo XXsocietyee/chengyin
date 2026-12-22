@@ -24,7 +24,7 @@ const ALL_SECTIONS = ['qa', 'branch', 'predict', 'pricePair', 'random', 'profile
   'hangman',
   'reaction', 'ballShake', 'countdown', 'stopwatch', 'coinFlip', 'hiddenObject', 'scan', 'steps',
   'compass', 'shout', 'blindTaste', 'silentOrder', 'sort', 'match', 'classify', 'compare', 'photoCheck', 'album',
-  'barter', 'mixer']
+  'barter', 'mixer', 'casebook', 'testimony', 'streetSeq']
 const DICE = 'diceRoll'
 
 test('★默认表:每个玩法段默认内嵌,没有任何段被锁在整屏', () => {

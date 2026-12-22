@@ -36,6 +36,8 @@ const KIT_PRIORITY = [
   'compare',
   /* 调音台:找出被静音的那一轨,判定在服务端(SUBMIT_MIXER),答案与答错回复不下发。 */
   'mixer',
+  /* r17 推理 kit 家族:答案不下发,判定在服务端 DeductionKits */
+  'casebook', 'testimony', 'streetSeq',
   'hiddenObject', 'scan',
   /* 《预制人生》那批(2026-09-17 契约 §2)。profile 排最前:它是这一场的开档,
      后面的故事变量要靠它;其余三个里 photoCheck/note 要玩家当场动手,typeIn 是限时挑战。
@@ -104,6 +106,9 @@ const TYPE_OF = {
   bingo: 'bingo',
   compare: 'compare',
   mixer: 'mixer',
+  casebook: 'casebook',
+  testimony: 'testimony',
+  streetSeq: 'streetseq',
 };
 
 function pad4(n) { return String(Number(n) || 0).padStart(4, '0'); }
@@ -242,6 +247,9 @@ function segmentComplete(name, seg) {
   if (name === 'compare') return !!seg.finished;
   // 调音台同排序:找对或次数用尽(finished)才算完
   if (name === 'mixer') return !!seg.finished;
+  // 卷宗 / 街道序列收摊才算完;证言只有戳穿才算完(它从不失败)
+  if (name === 'casebook' || name === 'streetSeq') return !!seg.finished;
+  if (name === 'testimony') return !!seg.passed;
   // 找东西反过来:有确定答案,必须全找齐才算过
   if (name === 'hiddenObject') return ((seg.foundIds || []).length >= (seg.total || 0));
   if (name === 'blindTaste') return !!seg.solved;
@@ -934,6 +942,10 @@ function pickPlayKit(view, now) {
       mistakeCooldownSec: cooldownOf(seg, view),
     });
   }
+  /* r17 推理 kit:服务端视图原样搬(已剥答案),只补冷却与解锁序号 */
+  if (name === 'casebook' || name === 'testimony' || name === 'streetSeq') {
+    return Object.assign(base, seg, { type: base.type, failureSeq: 0, mistakeCooldownSec: cooldownOf(seg, view) });
+  }
   if (name === 'match') {
     return Object.assign(base, {
       prompt: seg.prompt || '',
@@ -1126,6 +1138,10 @@ const ACTION_OF = {
   'barter:submit': 'SUBMIT_BARTER',
   'compare:submit': 'SUBMIT_COMPARE',
   'mixer:submit': 'SUBMIT_MIXER',
+  'casebook:submit': 'SUBMIT_CASEBOOK',
+  'testimony:press': 'PRESS_TESTIMONY',
+  'testimony:submit': 'SUBMIT_TESTIMONY',
+  'streetseq:submit': 'SUBMIT_STREET_SEQ',
   'hidden:submit': 'SUBMIT_HIDDEN_OBJECT',
   'predict:submit': 'SUBMIT_PREDICT',
   'predict:skip': 'SKIP_CLOSED_PREDICT',
@@ -1263,6 +1279,10 @@ function serverPayload(type, action, detail) {
     case 'barter:submit': return { order: Array.isArray(d.order) ? d.order : [] };
     case 'compare:submit': return { marked: d.marked || [] };
     case 'mixer:submit': return { trackId: d.trackId || '', unmuted: d.unmuted || [] };
+    case 'casebook:submit': return d.fills ? { fills: d.fills } : { panelId: d.panelId || '', fill: d.fill || {} };
+    case 'testimony:press': return { statementId: d.statementId || '' };
+    case 'testimony:submit': return { statementId: d.statementId || '', evidenceId: d.evidenceId || '' };
+    case 'streetseq:submit': return d.bearings ? { bearings: d.bearings } : { seq: d.seq || [] };
     /* ★ 单位在这儿换:组件按**百分比**报(0–100,它的定位样式就是百分比),
        服务端按**比例**收(0–1,热区配置也是比例)。不换的话每一次点击都会被
        「点击位置必须是 0 到 1 之间的比例值」打回来,这个玩法整个玩不了。 */

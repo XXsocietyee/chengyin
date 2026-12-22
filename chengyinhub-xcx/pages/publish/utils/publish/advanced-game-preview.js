@@ -25,7 +25,7 @@ const PREVIEW_PRIORITY = [
   /* R3 排序 / 连线 / 分类:与猜图同档的「要玩家动手」—— 预览先演它们 */
   'sort', 'match', 'classify',
   /* 以物换物与调音台:与排序同档的「要玩家动手」(排法同玩家页 playkit-view 的 KIT_PRIORITY) */
-  'barter', 'mixer',
+  'barter', 'mixer', 'casebook', 'testimony', 'streetSeq',
   'hiddenObject', 'predict',
   'reaction', 'ballShake', 'quietHold', 'compass', 'shout', 'stopwatch', 'countdown', 'steps',
   'coinFlip', 'diceRoll', 'random', 'bingo',
@@ -199,6 +199,15 @@ const BUILDERS = {
   }),
   /* 调音台:轨道、两段音频与两句说明照演。★ answer(哪一轨)与 wrongReply 一个字不带 ——
      与玩家侧同一条规矩,那两项正是这一屏要听出来的东西。 */
+  /* r17 推理 kit:试玩演题面(卡全当已到手、只演第一版图),答案与隐藏句不带 */
+  casebook: (c) => ({ type: 'casebook', title: orBlank(c.title), attempts: 0,
+    chips: (c.chips || []).map((x) => ({ id: x.id, label: x.label, kind: x.kind, owned: true })),
+    panels: (c.panels || []).map((p) => ({ id: p.id, text: p.text, blanks: p.blanks })) }),
+  testimony: (c) => ({ type: 'testimony', speaker: c.speaker || {}, attempts: 0, credibility: num(c.credibility, 3), credibilityMax: num(c.credibility, 3),
+    statements: (c.statements || []).filter((s) => !s.hidden).map((s) => ({ id: s.id, text: s.text })),
+    evidence: (c.evidence || []).map((e) => ({ id: e.id, label: e.label, owned: true })) }),
+  streetSeq: (c) => ({ type: 'streetseq', mode: c.mode, directions: c.directions, icons: c.icons || [], attempts: 0, sensorFallback: 'tap',
+    pictogram: orBlank(((c.variants || [])[0] || {}).pictogram), length: (((c.variants || [])[0] || {}).answer || []).length }),
   mixer: (c) => ({
     type: 'mixer',
     title: orBlank(c.title),
