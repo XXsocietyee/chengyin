@@ -163,7 +163,10 @@ Page({
   _goTarget() {
     const t = this._target || {};
     if (!view.isId(t.id)) return;
-    wx.navigateTo({ url: t.type === 2 ? '/pages/activity/detail/index?id=' + t.id : '/pages/topic/index/index?id=' + t.id });
+    // r17-L05 ①:推荐卡的凭据跟着走到详情页(详情页 onLoad 用 referral.capture 存下,下单后认领);
+    // 打开链接仍不归因,只有用户点「去看看」才带上。
+    const base = t.type === 2 ? '/pages/activity/detail/index?id=' + t.id : '/pages/topic/index/index?id=' + t.id;
+    wx.navigateTo({ url: this._kind === 'referral' ? base + '&ref=' + encodeURIComponent(this._token) : base });
   },
 
   _claimSeat() {

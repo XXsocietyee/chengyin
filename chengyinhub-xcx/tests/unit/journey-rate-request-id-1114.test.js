@@ -59,7 +59,9 @@ test('L09-059 去分享再返回仍是谢谢，且不再发第二条', async () 
   assert.equal(h.page.data.step, 'rate');
   assert.equal(h.page.data.thanks, true);
   h.page.submitRate(); await settleTick();
-  assert.equal(h.sent.length, 1);
+  // r17-L05 ①:进分享步会要一次推广凭据(朋友圈卡 / 好友卡共用);评价仍只发一条
+  assert.equal(h.sent.filter((d) => d && d.owner_id).length, 1);
+  assert.equal(h.sent.filter((d) => d && d.targetType === 1 && d.targetId === 9).length, 1);
 });
 
 test('L09-059 失败后改了内容换新 request_id,没改则复用', async () => {

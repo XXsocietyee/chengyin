@@ -11,6 +11,8 @@ public class MarketingProductQuoteRequest {
     private String originalOrderNo;
     /** 礼品可选：预绑定领取人。 */
     private Long recipientMemberId;
+    /** r17-L05 ②:可选,ios / android / devtools…。只用来在报价时提前说明 iPhone 能不能付现金;不参与签名。 */
+    private String clientPlatform;
 
     public Long getProductId() { return productId; }
     public void setProductId(Long productId) { this.productId = productId; }
@@ -26,4 +28,7 @@ public class MarketingProductQuoteRequest {
 
     public Long getRecipientMemberId() { return recipientMemberId; }
     public void setRecipientMemberId(Long recipientMemberId) { this.recipientMemberId = recipientMemberId; }
+
+    public String getClientPlatform() { return clientPlatform; }
+    public void setClientPlatform(String clientPlatform) { this.clientPlatform = clientPlatform; }
 }

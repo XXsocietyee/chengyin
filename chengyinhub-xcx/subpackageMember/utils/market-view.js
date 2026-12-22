@@ -22,7 +22,7 @@ const KIND_TEXT = {
   1: '单关票', 2: '城市包', 3: '时限通票', 4: '固定期年卡',
   5: '团体票', 6: '学校团体票', 7: '礼品通行证', 8: '加座'
 };
-const { PAY_MODE, FULFILLMENT, REASON_TEXT, reasonText, orderRequest } = require('../shared/utils/commerce/product-order.js');
+const { PAY_MODE, FULFILLMENT, REASON_TEXT, reasonText, orderRequest, quoteRequest } = require('../shared/utils/commerce/product-order.js');
 const ROUTE = { SELF_PLAY: 1, TICKET: 2, EXTRA_SEAT: 3 };
 
 /** 期限文案:固定期是固定有效期,不写订阅;首次使用型写「首次游玩起」。 */
@@ -238,6 +238,6 @@ module.exports = {
   orderFailureText,
   checkoutRows,
   KIND_TEXT, PAY_MODE, FULFILLMENT, ROUTE,
-  validityText, priceText, productCard, purchaseView, orderRequest,
+  validityText, priceText, productCard, purchaseView, orderRequest, quoteRequest,
   orderStateText, orderRow, giftRow, reasonText, claimReasonText
 };

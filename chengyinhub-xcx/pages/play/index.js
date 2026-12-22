@@ -9711,7 +9711,9 @@ Page({
     const finishStamps = isShopDay
       ? this.data.nodes.filter((n) => n.done).map((n) => ({ nodeId: n.nodeId, name: n.name })) : [];
     const puzzleSummary = summarizePuzzleScores(this.data.nodes);
-    this._finishMedals = this.data.nodes.filter((n) => n.medalName || n.medalImg).length; this.setData({ finishMedalList: buildFinishMedals({ ending: isShopDay ? null : this._endingBadge, allDone: !!this.data.allDone && !isShopDay, reward: this._themeReward, won: this._wonMedals, nodes: this.data.nodes, theme: isShopDay ? [] : themeMedals(this.data.themeBag) }) });
+    // r17-L05 ⑤:海报「获得徽章」= 屏幕徽章堆同一份(玩家实际拿到的),不是路线配置了几枚
+    const finishMedalList = buildFinishMedals({ ending: isShopDay ? null : this._endingBadge, allDone: !!this.data.allDone && !isShopDay, reward: this._themeReward, won: this._wonMedals, nodes: this.data.nodes, theme: isShopDay ? [] : themeMedals(this.data.themeBag) });
+    this.setData({ finishMedalList });
     // ⚠️ 别在这里加「通关奖励已发放」行:后端对 FREE_COLLECT 不下发 themeReward(B5 剥离),
     //    前端拿不到真数据,写了就是恒空的死 UI。奖励到账明细归修C后端(grantOnce 结果上凭证面)。
     const earnedXp = (this.data.nodes || []).reduce(function (sum, node) {
@@ -10156,7 +10158,7 @@ Page({
       sequenceKey, sequence, mode: this.data.mode, chapter: Object.assign({}, this.data.chapter),
       nodes: (this.data.nodes || []).map(node => Object.assign({}, node)),
       routeState: JSON.parse(JSON.stringify(this._routeState || {})), doneCount: this.data.doneCount,
-      finishScore: this.data.finishScore, medals: this._finishMedals,
+      finishScore: this.data.finishScore, medals: (this.data.finishMedalList || []).length, topicName: this.data.topicName,
       lead: Object.assign({}, this.data.lead), milestone: this.data.milestone ? JSON.parse(JSON.stringify(this.data.milestone)) : null };
   },
   _isFinishArtworkCurrent(artwork) {
@@ -10362,7 +10364,7 @@ Page({
       g.fillStyle = PLAY_STORY_CARD.muted; g.font = '600 22px Menlo, monospace'; g.textAlign = 'left';
       g.fillText(artwork.mode === 2 ? 'C H E N G Y I N · 我 的 探 索 顺 序' : 'C H E N G Y I N · 主 题 通 关', 56, 88);
       g.fillStyle = PLAY_STORY_CARD.text; g.font = '500 52px Georgia, serif';
-      g.fillText(String(artwork.chapter.name || '城市探索').slice(0, 12), 56, 160);
+      g.fillText(String(artwork.topicName || artwork.chapter.name || '城市探索').slice(0, 12), 56, 160); // r17-L05 ⑤:标题是路线名,不是最后一章章名
       const bx = 56, by = 210, bw = W - 112, bh = 380;
       g.fillStyle = PLAY_STORY_CARD.surface; that._rr(g, bx, by, bw, bh, 24); g.fill();
       that._drawRoute(g, artwork.nodes || [], bx, by, bw, bh, artwork);

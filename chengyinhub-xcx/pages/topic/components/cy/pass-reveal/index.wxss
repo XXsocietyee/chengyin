@@ -79,6 +79,7 @@
   opacity: 0; transform: translateY(40rpx); transition: opacity .5s, transform .5s cubic-bezier(.2, .82, .2, 1); pointer-events: none; }
 .pr__btns.is-on { opacity: 1; transform: none; pointer-events: auto; }
 .pr__btn { flex: 1; height: var(--cy-btn-h); border-radius: 999rpx; display: flex; align-items: center; justify-content: center; font-size: 30rpx; font-weight: 600; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
+.pr__btn--s { background: var(--cy-color-bg-surface-strong); color: var(--cy-color-text-primary); }
 .pr__btn--w { background: var(--cy-color-action-primary-bg); color: var(--cy-color-action-primary-fg); }
 
 /* 减少动态效果:不升光、不长卡、不旋转、不飞走,直接给落定终态(JS 侧同时跳过时间线) */

@@ -1249,6 +1249,8 @@ Page({
         name: info.name || '',
         kindText: '城瘾 · ' + (Number(info.productType) === 2 ? '自由探索' : '城市定向') + '主题门票',
         untilText: win.untilText, daysText: win.daysText, line: win.line,
+        // r17-L05 ③:有报名号就直接「开始游戏」;圣诞颂歌一城一票要在票夹选一带、播开场,仍只给「查看票夹」
+        canPlay: !!registrationId && !xmasGate.isCarol(topicId),
       },
     });
     // 期限口径同后端建单(CmsRegistrationServiceImpl:购买后 90 天,主题先结束则以主题为准),本地即可算准
@@ -1261,6 +1263,7 @@ Page({
   },
 
   onRevealWallet() { this._finishReveal('wallet'); },
+  onRevealPlay() { this._finishReveal('play'); },
 
   _finishReveal(kind) {
     if (this._navigating || !this.data.reveal.show) return; // 连点「开始游戏」/「放进票夹」只走一次
@@ -1456,8 +1459,9 @@ Page({
     });
   },
 
+  // r17-L05 ④:分享卡 / 二维码冷启动没有上一页 ⇒ 回首页 tab(玩家的路线入口),不是创作者的「模板」tab
   goTopicList() {
-    wx.reLaunch({ url: '/pages/template/index' });
+    wx.switchTab({ url: '/pages/index/index' });
   },
   
   // 评价成功后只更新评价区。列表接口与主题详情同一批可见评论,最多展示 5 条。

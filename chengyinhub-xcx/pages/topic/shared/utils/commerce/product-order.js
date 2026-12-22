@@ -37,15 +37,20 @@ const REASON_TEXT = {
   GIFT_NOT_ALLOWED: '该商品不支持赠送',
   USE_REGISTRATION_CHECKOUT: '该商品需在报名结算中购买',
   EXTRA_SEAT_REQUIRES_ORIGINAL_ORDER: '加座需从原订单发起，暂不可直接购买',
-  REQUEST_CONFLICT: '同一请求内容不一致，请重新确认'
+  REQUEST_CONFLICT: '同一请求内容不一致，请重新确认',
+  // r17-L05 ②:报价阶段就告诉 iPhone 用户(下单前),积分方式不受影响
+  IOS_CASH_UNAVAILABLE: 'iPhone 暂不支持，可在安卓或电脑微信购买'
 };
 function reasonText(code) {
   return REASON_TEXT[code] || '暂不可购买';
 }
 
-/** 报价请求体:只说买哪件、几份、给谁用。 */
-function quoteRequest(productId, fulfillmentKind) {
-  return { productId: Number(productId), quantity: 1, fulfillmentKind: fulfillmentKind || FULFILLMENT.SELF };
+/** 报价请求体:只说买哪件、几份、给谁用;带上平台,iPhone 付不了现金时报价就说明(r17-L05 ②)。 */
+function quoteRequest(productId, fulfillmentKind, platform) {
+  const body = { productId: Number(productId), quantity: 1, fulfillmentKind: fulfillmentKind || FULFILLMENT.SELF };
+  if (platform === undefined) { try { platform = wx.getDeviceInfo().platform; } catch (e) { platform = ''; } }
+  if (platform) body.clientPlatform = String(platform).toLowerCase();
+  return body;
 }
 
 /** 下单请求:只回传服务端报价;金额不由客户端提交。 */

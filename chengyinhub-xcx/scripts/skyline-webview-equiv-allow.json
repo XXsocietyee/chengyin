@@ -1116,5 +1116,17 @@
     "decl": "margin-top: var(--pk-btn-mt, 0)",
     "to": "margin: var(--pk-btn-mt, 0) var(--pk-btn-mx, 0) var(--pk-btn-mb, 0)",
     "reason": "等价改写:--pk-btn-mx / --pk-btn-mb 只在 Skyline 整屏(.st.st--sky.st--skyfull)里给值,其余处缺省 0,与原「只写 margin-top、其余 margin 为 0」逐字同值;WebView / 内嵌档(chfull__kit 只给 --pk-btn-mt)计算值不变。真机 z43 Q95b:Skyline 整屏主钮进正常流需要左右 / 底边距"
+  },
+  {
+    "file": "pages/topic/components/cy/pass-reveal/index.wxss",
+    "selector": ".pr__btn--s",
+    "decl": "background: var(--cy-color-bg-surface-strong)",
+    "reason": "r17-L05 ③ 有意新增:付款后揭晓层恢复「放进票夹」次按钮(主按钮「开始游戏」),与 e2cf7a06 之前的 .pr__btn--s 原值逐字相同;主题页不是 Skyline 页,两种渲染一致"
+  },
+  {
+    "file": "pages/topic/components/cy/pass-reveal/index.wxss",
+    "selector": ".pr__btn--s",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "r17-L05 ③ 有意新增:付款后揭晓层恢复「放进票夹」次按钮(主按钮「开始游戏」),与 e2cf7a06 之前的 .pr__btn--s 原值逐字相同;主题页不是 Skyline 页,两种渲染一致"
   }
 ]

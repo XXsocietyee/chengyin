@@ -86,7 +86,7 @@ Page({
     this.setData({ buy: { state: 'loading', reason: '', payModes: [] }, buyError: '', checkout: mv.checkoutRows(null, this.data.card) })
     app.sendRequest({
       url: '/api/marketing/product/quote', method: 'POST', header: { 'Content-Type': 'application/json' },
-      data: JSON.stringify({ productId: Number(this._id), quantity: 1, fulfillmentKind }),
+      data: JSON.stringify(mv.quoteRequest(Number(this._id), fulfillmentKind)),
       hideLoading: true, autoErrorToast: false,
       success: (res) => {
         if (seq !== this._quoteSeq || this._unloaded || owner !== session.identity(app)) return

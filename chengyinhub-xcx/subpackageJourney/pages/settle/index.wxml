@@ -8,7 +8,7 @@
   <view class="st-dots" wx:if="{{state === 'ready'}}" aria-label="第 {{stepIndex + 1}} 步，共 4 步">
     <view class="st-dot {{index <= stepIndex ? 'is-on' : ''}}" wx:for="{{steps}}" wx:key="*this"></view>
   </view>
-  <cy-empty wx:if="{{state !== 'ready'}}" kind="{{stateKind}}" title="{{stateTitle}}" cta="{{stateCta}}" bind:cta="onStateCta" fill size="lg" />
+  <cy-empty wx:if="{{state !== 'ready'}}" kind="{{stateKind}}" title="{{stateTitle}}" sub="{{stateSub}}" cta="{{stateCta}}" bind:cta="onStateCta" fill size="lg" />
 
   <block wx:else>
     <!-- 1 总览:奖杯插图 + 闪光,已通关 / 主题名 / 本关名次 / 两格(分数 · 节点);全是战报事实,没有的格子不出 -->

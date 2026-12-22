@@ -22,6 +22,8 @@ Component({
     skuText: { type: String, value: '标准单人票' },
     durationLine: { type: String, value: '' },
     reducedMotion: { type: Boolean, value: false },
+    // r17-L05 ③:付款后主按钮「开始游戏」(页面已判好能直接开局:有报名号、不是圣诞颂歌——颂歌要在票夹选一带、播开场)
+    canPlay: { type: Boolean, value: false },
   },
   data: { phase: '', title: [], sub: [], tierColor: TIERS[0], btns: false, fly: false },
   observers: {
@@ -57,6 +59,12 @@ Component({
       if (this.data.fly) return;
       this.setData({ fly: true, btns: false });
       this._at(900, () => this.triggerEvent('wallet'));
+    },
+    onMain() {
+      if (!this.data.canPlay) { this.onWallet(); return; }
+      if (this.data.fly) return;
+      this.setData({ btns: false });
+      this.triggerEvent('play');
     },
 
     /* —— 3D 烟花:碎片从「眼前」(z 很小 → 画得很大)出发,翻转着飞远、越来越小 —— */
