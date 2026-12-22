@@ -5907,10 +5907,10 @@ Page({
       success(result) {
         if (!current()) return;
         if (!result.confirm) {
-          unavailable('定位未开启 · 可扫码完成到达');
+          const resume = that._pendingStart; unavailable('定位未开启 · 可扫码完成到达');
           that._playLocationDeclined = true; that._loc = null;
           storyResume.patch(that._runSessionScope(), { locationDeclined: true });
-          that._stopTracking(); that._scanInstead();
+          that._stopTracking(); that._scanInstead(); if (resume && that._declinedDesk) that._declinedDesk(resume);   // 真机 z53 Q110g:同一次点按里接着问「按桌面完成？」
           return;
         }
         that._playLocationDeclined = false;
