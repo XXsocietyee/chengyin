@@ -1,0 +1,224 @@
+# Studio: tester invites, review notes, appeals
+
+Contract version: 2026-12-22 (draft 1). Base branch: `feature/questify-login-validation-1220`.
+
+Same deployment guard as every other studio route: the beans load only with the `studio-test`
+profile, without `prod` / `production`, and with `chengyin.studio.preview-enabled=true`.
+Nothing here exists in production.
+
+Conventions shared with the existing `/api/studio` routes (see `docs/studio-test.md`):
+
+- Member routes are relative to `/api/studio`, use the App member token, and answer with `AjaxResult`
+  (`{code, msg, data}`). `code` is `200` on success; failures use the numeric codes listed below with the
+  exact `msg` text. Every response carries `Cache-Control: private, no-store`.
+- Writes are `POST` with `Content-Type: application/json`. Reads are `GET` with query parameters.
+- `requestId` is a client UUID. Retrying with the same `requestId` and the same body returns the same
+  result; reusing a `requestId` for a different body is `409`.
+- The author is always the session member. No route accepts an author, owner or reviewer id from the client.
+- A "version" is one frozen submission (`submissionId` from `POST submissions/submit` or `submissions/revise`).
+- All times in new fields are epoch milliseconds (`long`).
+- Text lengths are counted in Unicode code points (an emoji such as 😀 counts as 1, not 2).
+
+Reviewer routes are relative to `/business/studio`, use the back-office token and the existing permissions
+(`business:audit:list` to read, plus `business:audit:review` to decide). App members cannot call them.
+
+Not covered: the block-based story format `chein.studio/3`. Notes only use the scene `id` values and
+text fields that `chein.studio/1` and `chein.studio/2` snapshots already have.
+
+---
+
+## 1. Tester invites
+
+One invite per version. The author shares a six-character code; people who enter it join that version's
+test run. Joining only records membership in the test run; it grants no release, team, payment or score.
+
+### Code
+
+- 6 characters from `23456789ABCDEFGHJKMNPQRSTUVWXYZ` (no `0 O 1 I L`), generated with `SecureRandom`.
+- Input is trimmed and upper-cased before lookup, so `abc234` and `ABC234` are the same code.
+- A code is unique while it is live. After a withdrawal or expiry the code is dead for good on that
+  version; a dead code may later be reissued to another version.
+
+### Limits
+
+| Limit | Value |
+| --- | --- |
+| Testers per version | 36 (same as the largest trial sample in `StudioTrialService`: 24 roster slots, 36 distinct players). The author is never counted |
+| Expiry | `expiresInDays` 1 to 30, default 7, counted from the create or renew call |
+| Wrong-code tries | 5 failed joins per member per 15 minutes, and 20 failed joins per client address per 15 minutes. While a counter is over its limit every join answers `429`, even for a correct code |
+| Join call rate | 10 per member per minute (existing `@RateLimiter`; its usual "访问过于频繁，请稍候再试" answer) |
+
+### States (`state`)
+
+| state | meaning |
+| --- | --- |
+| `NONE` | no invite was ever created for this version |
+| `LIVE` | code can be used; `code` and `expiresAt` are set |
+| `EXPIRED` | `expiresAt` has passed; `code` is `null` |
+| `WITHDRAWN` | the author withdrew it; `code` is `null` |
+
+People who joined stay in the test run after a withdrawal or expiry.
+
+### Routes
+
+| Method | Route | Body / query | Result `data` |
+| --- | --- | --- | --- |
+| POST | `testers/invite` | `{submissionId, requestId, expiresInDays?}` | `InviteView` |
+| POST | `testers/renew` | `{submissionId, requestId, expiresInDays?}` | `InviteView` |
+| POST | `testers/withdraw` | `{submissionId, requestId}` | `InviteView` |
+| GET | `testers/status` | `submissionId` | `InviteView` (with `testers`) |
+| POST | `testers/join` | `{code}` | `Joined` |
+| GET | `testers/joined` | none | `{items: Joined[]}`, newest first, at most 50 |
+
+- `testers/invite`: author only. The version must be the author's own and not `WITHDRAWN`. Fails with `409`
+  if the version already has a `LIVE` invite (use `renew`). After `EXPIRED` or `WITHDRAWN` it behaves like `renew`.
+- `testers/renew`: author only. Sets a new expiry. If the invite is still `LIVE` the code stays the same;
+  otherwise a new code is issued and the state becomes `LIVE`.
+- `testers/withdraw`: author only. Idempotent; withdrawing a non-`LIVE` invite returns the current view.
+- `testers/status`: author only.
+- `testers/join`: any signed-in member. Joining twice returns the first `joinedAt` and changes nothing.
+
+```
+InviteView {
+  submissionId: UUID, version: int,
+  state: "NONE" | "LIVE" | "EXPIRED" | "WITHDRAWN",
+  code: string | null,          // only while LIVE
+  expiresAt: long | null,
+  testerCount: int, maxTesters: 36,
+  testers: [{ nickname: string, avatar: string | null, joinedAt: long }]   // status only, oldest first
+}
+Joined { submissionId: UUID, version: int, joinedAt: long }
+```
+
+`testers` shows only the public nickname and avatar of active accounts; nothing else about a tester is returned.
+`testerCount` counts every joined row, including accounts that are no longer active.
+
+### Errors
+
+| code | msg | when |
+| --- | --- | --- |
+| 401 | 请先登录 | no member session or the account is disabled |
+| 400 | 请核对邀请参数 | missing `submissionId` / `requestId`, `expiresInDays` outside 1..30 |
+| 404 | 送审版本不可用 | the version is not the caller's own, or does not exist |
+| 409 | 该版本已有有效邀请码，请续期或撤回 | `testers/invite` while `LIVE` |
+| 409 | 邀请状态已变化，请刷新后重试 | version withdrawn, `requestId` reused with another body |
+| 404 | 邀请码无效或已失效 | `testers/join`: wrong, malformed, expired or withdrawn code, withdrawn version, unavailable author, or a block between the caller and the author in either direction. One answer for all of these |
+| 409 | 不能加入自己作品的试玩 | `testers/join`: the author entered their own code |
+| 409 | 试玩名额已满 | `testers/join`: 36 testers already joined |
+| 429 | 尝试次数过多，请稍后再试 | `testers/join`: wrong-code limit reached |
+
+---
+
+## 2. Review notes
+
+When a reviewer returns a version (`REJECTED`) they may add per scene ("chapter") one note anchored to a
+marked range of one text field of that scene. The single `feedback` text stays required for `REJECTED`
+and is still returned by `GET submissions/status` for old clients.
+
+### Reviewer: `POST /business/studio/submission-review/decide`
+
+Existing body `{submissionId, digest, requestId, status, feedback}` gains an optional `notes` array:
+
+```
+notes: [{
+  sceneId: UUID,      // a scene "id" in the reviewed snapshot
+  field: "prompt" | "items" | "payoff" | "hint" | "clueA" | "clueB",
+  start: int,         // >= 0, Unicode code points from the start of that field's text
+  length: int,        // 1..200 code points; start + length <= code point length of the field
+  note: string        // 1..300 code points, no control characters except line breaks
+}]
+```
+
+- Only with `status: "REJECTED"`. At most one note per `sceneId`, at most 128 notes.
+- The server stores `quote`, the exact marked text (`length` code points from `start`), so the note still reads
+  correctly after the draft changes. Clients do not send `quote`.
+- Old clients that send no `notes` keep working unchanged. The decide result is unchanged
+  (`{submissionId, digest, status, feedback}`).
+
+| code | msg | when |
+| --- | --- | --- |
+| 400 | 只有退回时可以附批注 | `notes` with `APPROVED` |
+| 400 | 审核批注无效 | bad field name, duplicate scene, empty or too long note, `length` out of 1..200, more than 128 notes |
+| 400 | 批注场景不存在于该版本 | `sceneId` is not in the reviewed snapshot |
+| 400 | 批注范围超出该段原文 | `start + length` is past the end of the field text, or the field is absent / not text |
+
+### Author: `GET /api/studio/submissions/review?submissionId=`
+
+Own versions only (`404 送审版本不可用` otherwise).
+
+```
+ReviewResult {
+  submissionId: UUID, version: int,
+  status: "PENDING" | "WITHDRAWN" | "APPROVED" | "REJECTED",
+  feedback: string | null,
+  notes: [{ sceneId, field, start, length, quote, note }],   // notes of the current decision, in scene order
+  appeal: Appeal | null
+}
+```
+
+`notes` belong to the decision currently shown. After an accepted appeal the version is `PENDING` again and
+`notes` is empty until the next decision.
+
+---
+
+## 3. Appeal
+
+For one `REJECTED` version the author can send one appeal. A withdrawn appeal uses up the one appeal.
+A new version (`submissions/revise`) starts without an appeal.
+
+### States (`Appeal.status`)
+
+| status | meaning |
+| --- | --- |
+| `PENDING` | waiting for a decision; the author may withdraw |
+| `WITHDRAWN` | withdrawn by the author |
+| `ACCEPTED` | accepted; the version is back to `PENDING` review. It is not approved or published |
+| `DECLINED` | declined; the version stays `REJECTED` |
+
+```
+Appeal { appealId: UUID, submissionId: UUID, status, text: string, reason: string | null,
+         createdAt: long, decidedAt: long | null }
+```
+
+### Author routes
+
+| Method | Route | Body | Result `data` |
+| --- | --- | --- | --- |
+| POST | `appeals/submit` | `{submissionId, requestId, text}` | `Appeal` |
+| POST | `appeals/withdraw` | `{submissionId, requestId}` | `Appeal` |
+
+The result is also part of `GET submissions/review`.
+
+`text`: 1..1000 code points, no control characters except line breaks.
+
+| code | msg | when |
+| --- | --- | --- |
+| 401 | 请先登录 | no member session |
+| 400 | 请核对申诉参数 | missing ids, bad `text` |
+| 404 | 送审版本不可用 | not the caller's own version |
+| 409 | 只有被退回的版本可以申诉 | version is not `REJECTED` |
+| 409 | 该版本已申诉过 | an appeal already exists (any status) with another `requestId` |
+| 409 | 申诉已有结论，无法撤回 | withdraw after `ACCEPTED` / `DECLINED` |
+| 404 | 申诉不存在 | withdraw without an appeal |
+
+### Reviewer routes: `/business/studio/appeal-review`
+
+| Method | Route | Body / query | Result `data` |
+| --- | --- | --- | --- |
+| GET | `queue` | `beforeId?` | `{items: [{id, appealId, submissionId, version, createdAt}], nextBeforeId}`, 20 per page, `PENDING` only |
+| GET | `detail` | `appealId` | `{appeal, version, feedback, notes, document, digest, returnedByMe}` |
+| POST | `decide` | `{appealId, requestId, outcome: "ACCEPTED" \| "DECLINED", reason}` | `Appeal` |
+
+`reason`: 1..200 code points. The reviewer who returned the version cannot decide its appeal; the server
+enforces it with `MakerCheckerGuard.requireDistinct(returnedBy, decider)`.
+
+| code | msg | when |
+| --- | --- | --- |
+| 401 | 请先登录后台 | no back-office session |
+| 400 | 申诉结论参数无效 | bad ids, outcome or reason |
+| 403 | 退回该版本的审核员不能处理此申诉 | the decider returned this version |
+| 404 | 申诉不存在 | unknown `appealId` |
+| 409 | 申诉状态或请求不匹配，请刷新队列 | appeal no longer `PENDING`, version no longer `REJECTED`, `requestId` reused |
+
+A stale retry of the original return decision cannot re-reject a version that an accepted appeal put back into
+review (`409 送审状态或请求不匹配，请刷新队列`).
