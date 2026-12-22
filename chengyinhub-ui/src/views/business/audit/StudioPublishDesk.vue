@@ -235,6 +235,57 @@ function clipScene(scene, receipts) {
   return { ...shown, '素材类型': parts[0] === 'audio' ? '音频' : '视频',
     '素材编号': parts[1], '素材版本': parts[2], '玩家可见的等价文字': clueB }
 }
+// chein.studio/3 display fields are published text. Show every one, payoff-side entries included,
+// with the exact passage each range marks, so the reviewer checks them like prompt and payoff.
+const displayFields = ['chapter', 'place', 'styles', 'lines', 'pictures', 'clues']
+const sides = { prompt: '剧情', payoff: '回应（解题后才给玩家）' }
+const styleNames = { title: '标题', heading: '小标题', narration: '旁白', letter: '信件',
+  bold: '加粗', italic: '斜体', underline: '下划线', strike: '删除线' }
+const plainText = (v, max) => typeof v === 'string' && v.trim() && v === v.trim() && Array.from(v).length <= max
+const whole = (v, min, max) => Number.isInteger(v) && v >= min && v <= max
+function marked(scene, entry) {
+  check(owns(sides, entry.in) && whole(entry.from, 0, 4095) && whole(entry.length, 1, 4096))
+  const chars = Array.from(scene[entry.in])
+  check(entry.from + entry.length <= chars.length)
+  return sides[entry.in] + '第' + (entry.from + 1) + '至' + (entry.from + entry.length) + '字「' +
+    chars.slice(entry.from, entry.from + entry.length).join('') + '」'
+}
+function displayOf(s) {
+  const shown = {}
+  if (owns(s, 'chapter')) {
+    check(exact(s.chapter, ['number', 'title']) && whole(s.chapter.number, 1, 128) && plainText(s.chapter.title, 96))
+    shown['章节'] = '第' + s.chapter.number + '章　' + s.chapter.title
+  }
+  if (owns(s, 'place')) {
+    const p = s.place
+    check(exact(p, ['name', 'latitude', 'longitude', 'radius']) && plainText(p.name, 64) && whole(p.radius, 20, 200))
+    check(Number.isFinite(p.latitude) && Number.isFinite(p.longitude))
+    shown['地点（仅用于地图和距离）'] = { '名称': p.name, '纬度': String(p.latitude), '经度': String(p.longitude), '半径（米）': String(p.radius) }
+  }
+  if (owns(s, 'styles')) {
+    check(Array.isArray(s.styles) && s.styles.length <= 64)
+    shown['排版'] = s.styles.map(e => {
+      check(exact(e, ['in', 'from', 'length', 'style']) && owns(styleNames, e.style))
+      return styleNames[e.style] + '　' + marked(s, e)
+    })
+  }
+  if (owns(s, 'lines')) {
+    check(Array.isArray(s.lines) && s.lines.length <= 16)
+    shown['对白'] = s.lines.map(e => {
+      check(exact(e, ['in', 'from', 'length', 'speaker']) && plainText(e.speaker, 16))
+      return '说话人　' + e.speaker + '　' + marked(s, e)
+    })
+  }
+  if (owns(s, 'pictures')) check(Array.isArray(s.pictures) && s.pictures.length === 0)
+  if (owns(s, 'clues')) {
+    check(Array.isArray(s.clues) && s.clues.length <= 4)
+    shown['线索卡'] = s.clues.map(e => {
+      check(exact(e, ['in', 'title', 'body']) && owns(sides, e.in) && plainText(e.title, 48) && plainText(e.body, 300))
+      return { '出现于': sides[e.in], '标题': e.title, '正文': e.body }
+    })
+  }
+  return shown
+}
 function studioText(doc, expectedTitle, task) {
   check(exact(doc, ['format', 'story']) && exact(doc.story, ['title', 'style', 'scenes']))
   const { title, style, scenes } = doc.story
@@ -242,20 +293,24 @@ function studioText(doc, expectedTitle, task) {
   if (expectedTitle !== undefined) check(title === expectedTitle)
   check(Array.isArray(scenes) && scenes.length > 0 && scenes.length <= 128)
   const v2 = doc.format === 'chein.studio/2'
-  check(v2 || doc.format === 'chein.studio/1')
+  const v3 = doc.format === 'chein.studio/3'
+  check(v2 || v3 || doc.format === 'chein.studio/1')
   const ids = new Set()
   const forks = new Map()
   const receipts = []
   let linked = false
   const displayed = scenes.map((s, i) => {
     const hasEcho = s && owns(s, 'echo')
-    check(exact(s, hasEcho ? sceneFields.concat('echo') : sceneFields) && sceneFields.every(k => typeof s[k] === 'string'))
+    const extra = v3 && s ? displayFields.filter(k => owns(s, k)) : []
+    check(exact(s, (hasEcho ? sceneFields.concat('echo') : sceneFields).concat(extra)) && sceneFields.every(k => typeof s[k] === 'string'))
     check(uuid(s.id) && !ids.has(s.id.toLowerCase()))
     ids.add(s.id.toLowerCase())
     if (s.game === 'fork' && s.route === 'both') forks.set(s.id.toLowerCase(), i + 1)
-    const shown = s.game === 'field' && s.items === 'clip' ? clipScene(s, receipts) : s
+    const plain = extra.length ? Object.fromEntries(Object.entries(s).filter(([k]) => !extra.includes(k))) : s
+    const base = s.game === 'field' && s.items === 'clip' ? clipScene(plain, receipts) : plain
+    const shown = extra.length ? { ...base, ...displayOf(s) } : base
     if (!hasEcho) return shown
-    check(v2 && s.route === 'both' && s.game !== 'fork' && exact(s.echo, ['source', 'first', 'second']))
+    check((v2 || v3) && s.route === 'both' && s.game !== 'fork' && exact(s.echo, ['source', 'first', 'second']))
     const { source, first, second } = s.echo
     check(uuid(source) && forks.has(source.toLowerCase()))
     check(validEchoLine(first) && validEchoLine(second) && first.trim().normalize() !== second.trim().normalize())
@@ -263,7 +318,7 @@ function studioText(doc, expectedTitle, task) {
     return { ...shown, echo: { '关联分支': '第' + forks.get(source.toLowerCase()) + '场　' + source,
       '选择第一项后的回应': first, '选择第二项后的回应': second } }
   })
-  check(linked === v2)
+  check(v3 || linked === v2)
   const story = { title, style, scenes: displayed }
   const text = describe(expectedTitle === undefined ? { format: doc.format, story } : story)
   check(!receipts.some(receipt => text.includes(receipt)))
