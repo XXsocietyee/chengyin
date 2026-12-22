@@ -98,7 +98,45 @@ A team counts as live only while `status` is 0 or 1, `expire_time` is still ahea
 
 - When someone joins, only the new member's inbox entry is created. A chat another member hid stays hidden.
 - No polls in a crew chat. `requireActiveGroupMembership` answers 403.
-- Text and photo checks are the normal send path, unchanged.
+- Text and photo checks are the normal send path, unchanged. The only exception is the four fixed phrases (see Phrases).
+
+## Phrases
+
+Members of a live team can send one of four fixed sentences into the team chat with one tap. This is for people who cannot send free text yet: someone who only uses the iPhone app has no WeChat openid, so the server cannot check their free text and refuses it.
+
+Code: `ApiPlayCrewController` → `PlayCrewService.phrases` / `sendPhrase` → `IImService.sendCrewPhrase`. The sentences live in `CrewPhrase` (code, not a table). No migration.
+
+| Route | Body / query | Limit per member | `data` on success |
+|---|---|---|---|
+| `GET /api/play/crew/phrases` | — | 60 requests / min | `{"phrases": [{"phraseId", "text", "textEn"}]}` |
+| `POST /api/play/crew/phrases/send` | `{"teamId", "conversationId", "phraseId", "requestId": "<UUID>"}` | 40 requests / min (outer guard); phrase limits below | `{"messageId", "sentAt"}` |
+
+The list is always in this order:
+
+| `phraseId` | `text` | `textEn` |
+|---|---|---|
+| `READY` | 准备好了 | I'm ready |
+| `WAIT` | 等我一下 | Wait for me |
+| `ARRIVED` | 我到了 | I'm here |
+| `HELP` | 需要帮忙 | I need help |
+
+Rules:
+- The client sends only `phraseId` (upper or lower case). The server writes the text. Any other field in the body (`text`, `content`, …) is ignored. An unknown id answers `400 PHRASE_UNKNOWN`.
+- The message is a normal text message (`msg_type = 1`) in `im_message`, stored in Chinese, with `extra_json = {"phraseId":"READY"}`. It goes through the same send code as `/api/im/send`, so unread counts, the conversation list, reply, delete, report, platform mute and closed chats all work as usual.
+- Clients may show `textEn` instead of the Chinese text, but only if `content` equals the `text` of that `phraseId`. Anyone can put any `extra_json` on a normal text message, so the marker alone proves nothing.
+- Only the text check is skipped, and only on this path. The one place that decides it is `ImServiceImpl.textCheckWaived(CrewPhrase)`. It takes the enum, never a string, and the text and marker are rewritten from the enum right before it is used.
+- `teamId` and `conversationId` must be the same team's chat, and the caller must be in the live team (`PlayCrewService.permits`) with an active account. Otherwise `404 CREW_GONE`.
+- `requestId` becomes the chat's `client_message_id`. The same `requestId` returns the same message, also for concurrent retries: the call first locks the caller's account row and runs in READ_COMMITTED, so a second request waits and then sees the first one's committed message. The same `requestId` with another phrase answers `409` (the chat's normal rule).
+- Limits, counted from messages already sent (database clock, `visible_at`): at most 20 phrases per minute per member, and the same phrase at most once every 5 seconds per member and team. Either one answers `429 PHRASE_TOO_FAST`. A retry of an already sent `requestId` never counts.
+- `sentAt` is in epoch milliseconds.
+- Switch off: both routes answer `404 CREW_OFF`, like `create` and `join`. Sending is new activity, not a way out of a team.
+
+| `errorCode` | HTTP `code` | Text | When |
+|---|---|---|---|
+| `PHRASE_UNKNOWN` | 400 | 没有这句话 | `phraseId` is missing or not one of the four |
+| `PHRASE_TOO_FAST` | 429 | 发得太快了，请稍后再试 | 20 per minute, or the same phrase within 5 seconds |
+
+Refusals from the normal send code (for example `账号已被限制发言`) are passed on as they are, without `errorCode`.
 
 ## Not covered by crews
 

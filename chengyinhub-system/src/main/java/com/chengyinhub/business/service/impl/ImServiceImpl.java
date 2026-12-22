@@ -23,6 +23,7 @@ import com.alibaba.fastjson2.JSONObject;
 import com.chengyinhub.business.domain.Club;
 import com.chengyinhub.business.domain.ClubMember;
 import com.chengyinhub.business.domain.CmsTopic;
+import com.chengyinhub.business.domain.CrewPhrase;
 import com.chengyinhub.business.domain.ImBlock;
 import com.chengyinhub.business.security.PiiCryptoService;
 import com.chengyinhub.business.domain.ImConversation;
@@ -857,6 +858,35 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
     public ImMessage send(Long memberId, Long conversationId, Long targetMemberId, Integer msgType,
                           String content, String extraJson, String clientMessageId)
     {
+        return send(memberId, conversationId, targetMemberId, msgType, content, extraJson, clientMessageId, null);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ImMessage sendCrewPhrase(Long memberId, Long conversationId, CrewPhrase phrase, String clientMessageId)
+    {
+        if (phrase == null || conversationId == null || conversationId <= 0 || clientMessageId == null)
+        {
+            throw new ServiceException("消息参数有误", 400);
+        }
+        return send(memberId, conversationId, null, ImMessage.MSG_TEXT, phrase.zh(), phrase.marker(), clientMessageId, phrase);
+    }
+
+    /** 唯一的免审决定:只看固定短句枚举,不看任何字符串。文本与标记都由枚举重写,调用方传不进自由文本。 */
+    private static boolean textCheckWaived(CrewPhrase phrase)
+    {
+        return phrase != null;
+    }
+
+    private ImMessage send(Long memberId, Long conversationId, Long targetMemberId, Integer msgType,
+                           String content, String extraJson, String clientMessageId, CrewPhrase phrase)
+    {
+        if (phrase != null)
+        {
+            msgType = ImMessage.MSG_TEXT;
+            content = phrase.zh();
+            extraJson = phrase.marker();
+        }
         if (clientMessageId != null && !clientMessageId.matches("[A-Za-z0-9_-]{16,64}"))
         {
             throw new ServiceException("消息标识格式不正确", 400);
@@ -970,7 +1000,7 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
         String traceId = null;
         if (type == ImMessage.MSG_TEXT)
         {
-            String secMsg = wxContentSecurityService.checkText(content, openid);
+            String secMsg = textCheckWaived(phrase) ? null : wxContentSecurityService.checkText(content, openid);
             if (secMsg != null)
             {
                 throw new ServiceException(secMsg);

@@ -29,6 +29,10 @@ public interface IImService
     ImMessage send(Long memberId, Long conversationId, Long targetMemberId, Integer msgType,
                    String content, String extraJson, String clientMessageId);
 
+    /** 一起玩的队伍一键短句:文本由 phrase 决定,走与 send 相同的发送路径,只免文本内容审核。 */
+    ImMessage sendCrewPhrase(Long memberId, Long conversationId, com.chengyinhub.business.domain.CrewPhrase phrase,
+                             String clientMessageId);
+
     /** 群功能共用的实时成员闸；会话索引行不能独立授权。 */
     void requireActiveGroupMembership(Long memberId, Long conversationId);
 

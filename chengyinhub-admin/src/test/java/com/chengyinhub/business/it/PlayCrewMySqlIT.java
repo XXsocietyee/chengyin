@@ -1,5 +1,7 @@
 package com.chengyinhub.business.it;
 
+import com.chengyinhub.business.domain.CrewPhrase;
+import com.chengyinhub.business.domain.ImMessage;
 import com.chengyinhub.business.domain.PlayTeam;
 import com.chengyinhub.business.mapper.ImBlockMapper;
 import com.chengyinhub.business.mapper.ImConversationMapper;
@@ -7,6 +9,7 @@ import com.chengyinhub.business.mapper.ImConversationMemberMapper;
 import com.chengyinhub.business.mapper.ImMessageMapper;
 import com.chengyinhub.business.mapper.PlayCrewMapper;
 import com.chengyinhub.business.mapper.PlayTeamMapper;
+import com.chengyinhub.business.service.IAuditTaskService;
 import com.chengyinhub.business.service.IImService;
 import com.chengyinhub.business.service.IPlayTeamService;
 import com.chengyinhub.business.service.IUmsMemberService;
@@ -76,6 +79,9 @@ class PlayCrewMySqlIT {
     private IImService im;
     private IPlayTeamService events;
     private ISysConfigService config;
+    /** 内容审核:一键短句不调它,普通发送照常调它。 */
+    private final IWxContentSecurityService textCheck = mock(IWxContentSecurityService.class);
+    private final IAuditTaskService audits = mock(IAuditTaskService.class);
     /** 并发用例的交汇点:两个事务都过了「本人是否已在队里」后,在查拉黑时互等。锁住时第二个事务到不了这里。 */
     private final AtomicReference<CyclicBarrier> rendezvous = new AtomicReference<>();
 
@@ -150,7 +156,8 @@ class PlayCrewMySqlIT {
         ReflectionTestUtils.setField(imTarget, "blockMapper", blocks);
         ReflectionTestUtils.setField(imTarget, "playTeamMapper", teamMapper);
         ReflectionTestUtils.setField(imTarget, "umsMemberService", mock(IUmsMemberService.class));
-        ReflectionTestUtils.setField(imTarget, "wxContentSecurityService", mock(IWxContentSecurityService.class));
+        ReflectionTestUtils.setField(imTarget, "wxContentSecurityService", textCheck);
+        ReflectionTestUtils.setField(imTarget, "auditTaskService", audits);
         ReflectionTestUtils.setField(imTarget, "wxContentCallbackInboxService", mock(IWxContentCallbackInboxService.class));
         im = (IImService) transactional(imTarget, transactions, false);
 
@@ -181,6 +188,7 @@ class PlayCrewMySqlIT {
             db.update("insert into ums_member(id,name,nickname,status,del_flag) values(?,?,?,1,0)", member, "m" + member, "m" + member);
         }
         when(config.selectConfigByKey(PlayCrewService.SWITCH_KEY)).thenReturn("true");
+        clearInvocations(textCheck, audits);
     }
 
     @AfterAll
@@ -370,6 +378,153 @@ class PlayCrewMySqlIT {
         assertEquals(legacy, db.queryForObject("select invite_code from play_team where id=?", String.class, team.teamId()));
         ServiceException poll = assertThrows(ServiceException.class, () -> im.requireActiveGroupMembership(A, team.conversationId()));
         assertEquals(403, poll.getCode());
+    }
+
+    // ===== 一键固定短句 =====
+
+    @Test
+    void eachPhraseArrivesAsANormalTextMessageUnreadForTheOthersWithoutTheTextCheck() {
+        PlayCrewService.View team = crews.create(A, UUID.randomUUID());
+        crews.join(B, team.code());
+        crews.join(C, team.code());
+        assertEquals(List.of("READY", "WAIT", "ARRIVED", "HELP"), crews.phrases().get("phrases").stream()
+                .map(PlayCrewService.Phrase::phraseId).toList());
+        List<Long> sent = new ArrayList<>();
+        for (CrewPhrase phrase : CrewPhrase.values()) {
+            PlayCrewService.Sent answer = crews.sendPhrase(A, team.teamId(), team.conversationId(), phrase.name(), UUID.randomUUID());
+            long dbNow = db.queryForObject("select now(6)", java.sql.Timestamp.class).getTime();
+            assertTrue(Math.abs(answer.sentAt() - dbNow) < 60_000, "sentAt 是库里的发送时间");
+            sent.add(answer.messageId());
+            assertEquals(1, count("select count(*) from im_message where id=? and conversation_id=? and sender_id=? and msg_type=1"
+                    + " and status=0 and check_status=1 and content=? and extra_json=?", answer.messageId(),
+                    team.conversationId(), A, phrase.zh(), "{\"phraseId\":\"" + phrase.name() + "\"}"));
+        }
+        verify(textCheck, never()).checkText(anyString(), any());
+        for (long other : List.of(B, C)) {
+            assertEquals(4, count("select unread_count from im_conversation_member where conversation_id=? and member_id=?",
+                    team.conversationId(), other));
+            // 群聊不进角标总数(sumInboxUnread 排除 type=4),会话列表里的未读照常
+            assertEquals(4, im.listConversations(other).stream()
+                    .filter(row -> Long.valueOf(team.conversationId()).equals(row.get("conversationId")))
+                    .map(row -> ((Number) row.get("unread")).intValue()).findFirst().orElse(-1));
+        }
+        assertEquals(0, count("select unread_count from im_conversation_member where conversation_id=? and member_id=?",
+                team.conversationId(), A));
+        @SuppressWarnings("unchecked")
+        List<ImMessage> seen = (List<ImMessage>) im.listMessages(B, team.conversationId(), null, 10).get("list");
+        assertTrue(seen.stream().map(ImMessage::getContent).toList().containsAll(List.of("准备好了", "等我一下", "我到了", "需要帮忙")),
+                seen.toString());
+        assertEquals("需要帮忙", db.queryForObject("select last_msg_text from im_conversation where id=?", String.class,
+                team.conversationId()));
+        // 举报照常:B 举报 A 的短句进普通审核单
+        im.report(B, sent.get(3), "test");
+        verify(audits).reportContent("IM_MESSAGE", sent.get(3), B, "test");
+        // 普通发送路径仍然调内容审核
+        im.send(B, team.conversationId(), null, ImMessage.MSG_TEXT, "随便说点什么", null, null);
+        verify(textCheck).checkText(eq("随便说点什么"), any());
+    }
+
+    @Test
+    void notAMemberLeftExpiredAndWrongConversationAllReadCrewGone() {
+        PlayCrewService.View team = crews.create(A, UUID.randomUUID());
+        crews.join(B, team.code());
+        PlayCrewService.View other = crews.create(D, UUID.randomUUID());
+        rejected(404, PlayCrewService.GONE, () -> crews.sendPhrase(C, team.teamId(), team.conversationId(), "READY", UUID.randomUUID()));
+        // 队伍和会话对不上:别的队的会话、或别的队配自己的会话
+        rejected(404, PlayCrewService.GONE, () -> crews.sendPhrase(A, team.teamId(), other.conversationId(), "READY", UUID.randomUUID()));
+        rejected(404, PlayCrewService.GONE, () -> crews.sendPhrase(A, other.teamId(), team.conversationId(), "READY", UUID.randomUUID()));
+        crews.leave(B, team.teamId());
+        rejected(404, PlayCrewService.GONE, () -> crews.sendPhrase(B, team.teamId(), team.conversationId(), "READY", UUID.randomUUID()));
+        db.update("update play_team set expire_time=date_sub(now(), interval 1 minute) where id=?", team.teamId());
+        rejected(404, PlayCrewService.GONE, () -> crews.sendPhrase(A, team.teamId(), team.conversationId(), "READY", UUID.randomUUID()));
+        assertEquals(0, count("select count(*) from im_message"));
+    }
+
+    @Test
+    void unknownPhraseIsRefusedAndNothingIsStored() {
+        PlayCrewService.View team = crews.create(A, UUID.randomUUID());
+        for (String id : java.util.Arrays.asList("HELLO", "准备好了", "", null)) {
+            rejected(400, PlayCrewService.PHRASE_UNKNOWN, () -> crews.sendPhrase(A, team.teamId(), team.conversationId(), id, UUID.randomUUID()));
+        }
+        assertEquals(0, count("select count(*) from im_message"));
+    }
+
+    @Test
+    void sameRequestIdIsTheSameMessageAlsoWhenConcurrent() throws Exception {
+        PlayCrewService.View team = crews.create(A, UUID.randomUUID());
+        crews.join(B, team.code());
+        UUID request = UUID.randomUUID();
+        List<Object> answers = race(() -> crews.sendPhrase(A, team.teamId(), team.conversationId(), "READY", request),
+                () -> crews.sendPhrase(A, team.teamId(), team.conversationId(), "READY", request));
+        assertEquals(answers.get(0), answers.get(1), answers.toString());
+        PlayCrewService.Sent first = (PlayCrewService.Sent) answers.get(0);
+        // 5 秒内再用同一 requestId:是重试,不是太快
+        assertEquals(first, crews.sendPhrase(A, team.teamId(), team.conversationId(), "READY", request));
+        assertEquals(1, count("select count(*) from im_message"));
+        assertEquals(1, count("select unread_count from im_conversation_member where conversation_id=? and member_id=?",
+                team.conversationId(), B));
+        assertEquals(request.toString(), db.queryForObject("select client_message_id from im_message where id=?",
+                String.class, first.messageId()));
+        // 同一 requestId 换一句话:走聊天原有的冲突判定
+        ServiceException reused = assertThrows(ServiceException.class,
+                () -> crews.sendPhrase(A, team.teamId(), team.conversationId(), "WAIT", request));
+        assertEquals(409, reused.getCode());
+        assertEquals(1, count("select count(*) from im_message"));
+    }
+
+    @Test
+    void samePhraseOncePerFiveSecondsAndTwentyPerMinute() {
+        PlayCrewService.View team = crews.create(A, UUID.randomUUID());
+        crews.sendPhrase(A, team.teamId(), team.conversationId(), "WAIT", UUID.randomUUID());
+        rejected(429, PlayCrewService.PHRASE_TOO_FAST, () -> crews.sendPhrase(A, team.teamId(), team.conversationId(), "WAIT", UUID.randomUUID()));
+        crews.sendPhrase(A, team.teamId(), team.conversationId(), "READY", UUID.randomUUID());
+        db.update("update im_message set visible_at=date_sub(now(6), interval 6 second)");
+        crews.sendPhrase(A, team.teamId(), team.conversationId(), "WAIT", UUID.randomUUID());
+        // 每人每分钟 20 条:把已发的都挪到 10 秒前,避开 5 秒规则,只剩分钟名额
+        CrewPhrase[] all = CrewPhrase.values();
+        for (int i = count("select count(*) from im_message"); i < PlayCrewService.PHRASES_PER_MINUTE; i++) {
+            db.update("update im_message set visible_at=date_sub(now(6), interval 10 second)");
+            crews.sendPhrase(A, team.teamId(), team.conversationId(), all[i % all.length].name(), UUID.randomUUID());
+        }
+        db.update("update im_message set visible_at=date_sub(now(6), interval 10 second)");
+        assertEquals(20, count("select count(*) from im_message"));
+        rejected(429, PlayCrewService.PHRASE_TOO_FAST, () -> crews.sendPhrase(A, team.teamId(), team.conversationId(), "HELP", UUID.randomUUID()));
+        // 名额只数短句:普通消息不占
+        assertEquals(0, count("select count(*) from im_message where extra_json is null"));
+        db.update("update im_message set visible_at=date_sub(now(6), interval 61 second)");
+        crews.sendPhrase(A, team.teamId(), team.conversationId(), "HELP", UUID.randomUUID());
+        // 名额按人算,别人不受影响
+        PlayCrewService.View joined = crews.join(B, team.code());
+        crews.sendPhrase(B, team.teamId(), joined.conversationId(), "HELP", UUID.randomUUID());
+    }
+
+    @Test
+    void platformMutedMemberIsRefusedByTheNormalSendRule() {
+        PlayCrewService.View team = crews.create(A, UUID.randomUUID());
+        db.update("insert into im_block(member_id, blocked_member_id, create_time) values(0, ?, now())", A);
+        ServiceException muted = assertThrows(ServiceException.class,
+                () -> crews.sendPhrase(A, team.teamId(), team.conversationId(), "READY", UUID.randomUUID()));
+        assertEquals("账号已被限制发言", muted.getMessage());
+        assertEquals(0, count("select count(*) from im_message"));
+    }
+
+    @Test
+    void closedChatIsRefusedByTheNormalSendRule() {
+        PlayCrewService.View team = crews.create(A, UUID.randomUUID());
+        db.update("update im_conversation set status=1 where id=?", team.conversationId());
+        assertThrows(ServiceException.class,
+                () -> crews.sendPhrase(A, team.teamId(), team.conversationId(), "READY", UUID.randomUUID()));
+        assertEquals(0, count("select count(*) from im_message"));
+    }
+
+    @Test
+    void switchOffStopsPhrasesAndSendingButNotStatus() {
+        PlayCrewService.View team = crews.create(A, UUID.randomUUID());
+        when(config.selectConfigByKey(PlayCrewService.SWITCH_KEY)).thenReturn("false");
+        rejected(404, PlayCrewService.OFF, crews::phrases);
+        rejected(404, PlayCrewService.OFF, () -> crews.sendPhrase(A, team.teamId(), team.conversationId(), "READY", UUID.randomUUID()));
+        assertEquals(1, crews.status(A, 0L).count());
+        assertEquals(0, count("select count(*) from im_message"));
     }
 
     private List<Object> race(Callable<Object> left, Callable<Object> right) throws Exception {
