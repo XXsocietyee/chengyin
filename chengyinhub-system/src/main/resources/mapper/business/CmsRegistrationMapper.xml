@@ -333,15 +333,26 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         ORDER BY participate_date
     </select>
 
-    <select id="countPaidSelfPlayPassesSince" resultType="int">
+    <!--
+      第二条路线优惠的占用数(一次通关最多一张):通关之后本人已付的自玩票,或还能被付款的折扣待付单。
+      待付(0)过了付款窗口就付不了,立刻释放;支付中(1)过期后仍可能到账,等关单任务确认关闭才释放;
+      取消 / 过期 / 退款(3、4)都不占。quoteTopicId 只在报价时传:本人在这条路线上还活着的待付单,
+      下单会回到同一张(selectLiveSelfPlayPasses),不算「另一张」。
+    -->
+    <select id="countHeldSecondRouteOrders" resultType="int" useCache="false" flushCache="true">
         SELECT COUNT(1)
         FROM cms_registration
         WHERE member_id = #{memberId}
           AND owner_type = 1
           AND purchase_kind = 2
-          AND payment_status = 2
           AND payable_amount &gt; 0
           AND create_time &gt;= #{since}
+          AND (payment_status = 2
+               OR (registration_status = 1 AND discount_amount &gt; 0
+                   AND (payment_status = 1 OR (payment_status = 0 AND pay_expire_time &gt; now()))
+                   <if test="quoteTopicId != null">
+                   AND NOT (owner_id = #{quoteTopicId} AND pay_expire_time &gt; now())
+                   </if>))
     </select>
 
     <!-- 自玩配额占位：待支付(1)照旧占位(由 orderCloseTask 释放);已支付(2)只算 90 天有效期内的，过期通行证不再永久占名额。 -->

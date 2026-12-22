@@ -73,7 +73,7 @@ class R17L12SecondRouteOfferTest {
         recent.setObtainTime(new Date(System.currentTimeMillis() - 3 * HOUR));
         when(badges.selectListByMember(7L)).thenReturn(List.of(recent));
         CmsRegistrationMapper regs = mock(CmsRegistrationMapper.class);
-        when(regs.countPaidSelfPlayPassesSince(eq(7L), any())).thenReturn(0);
+        when(regs.countHeldSecondRouteOrders(eq(7L), any(), any())).thenReturn(0);
         ReflectionTestUtils.setField(offer, "configService", config);
         ReflectionTestUtils.setField(offer, "playerBadgeMapper", badges);
         ReflectionTestUtils.setField(offer, "registrationMapper", regs);
