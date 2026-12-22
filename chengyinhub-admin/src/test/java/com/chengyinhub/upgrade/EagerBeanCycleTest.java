@@ -22,11 +22,16 @@ import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.AnnotatedGenericBeanDefinition;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.config.BeanDefinition;
+import org.springframework.beans.factory.support.SimpleBeanDefinitionRegistry;
+import org.springframework.context.annotation.AnnotationBeanNameGenerator;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.context.annotation.Primary;
 import org.springframework.core.ResolvableType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.ClassUtils;
@@ -73,13 +78,17 @@ class EagerBeanCycleTest
             Set<Class<?>> targets = new LinkedHashSet<>();
             if (!bean.isAnnotationPresent(Lazy.class))
             {
-                for (ResolvableType wanted : eagerDependencies(bean))
+                for (Dependency dependency : eagerDependencies(bean))
                 {
+                    ResolvableType wanted = dependency.type;
                     Class<?> raw = wanted.toClass();
+                    boolean all = Collection.class.isAssignableFrom(raw) || Map.class.isAssignableFrom(raw);
                     if (Collection.class.isAssignableFrom(raw)) raw = wanted.getGeneric(0).toClass();
                     else if (Map.class.isAssignableFrom(raw)) raw = wanted.getGeneric(1).toClass();
                     if (raw == Object.class) continue;
-                    for (Class<?> candidate : beans) if (candidate != bean && raw.isAssignableFrom(candidate)) targets.add(candidate);
+                    List<Class<?>> candidates = new ArrayList<>();
+                    for (Class<?> candidate : beans) if (candidate != bean && raw.isAssignableFrom(candidate)) candidates.add(candidate);
+                    targets.addAll(all ? candidates : chosen(candidates, dependency));
                 }
             }
             graph.put(bean, targets);
@@ -87,24 +96,61 @@ class EagerBeanCycleTest
         return graph;
     }
 
-    private static List<ResolvableType> eagerDependencies(Class<?> bean)
+    /** 和 Spring 一样挑:@Qualifier 指名的那个;多个候选时先 @Primary,再按字段 / 参数名。都定不了就全算。 */
+    private static List<Class<?>> chosen(List<Class<?>> candidates, Dependency dependency)
     {
-        List<ResolvableType> out = new ArrayList<>();
+        if (dependency.qualifier != null) return named(candidates, dependency.qualifier);
+        if (candidates.size() < 2) return candidates;
+        List<Class<?>> primary = new ArrayList<>();
+        for (Class<?> candidate : candidates) if (candidate.isAnnotationPresent(Primary.class)) primary.add(candidate);
+        if (primary.size() == 1) return primary;
+        List<Class<?>> byName = named(candidates, dependency.name);
+        return byName.isEmpty() ? candidates : byName;
+    }
+
+    private static List<Class<?>> named(List<Class<?>> candidates, String name)
+    {
+        List<Class<?>> out = new ArrayList<>();
+        for (Class<?> candidate : candidates)
+            if (NAMES.generateBeanName(new AnnotatedGenericBeanDefinition(candidate), new SimpleBeanDefinitionRegistry()).equals(name)) out.add(candidate);
+        return out;
+    }
+
+    private static final AnnotationBeanNameGenerator NAMES = AnnotationBeanNameGenerator.INSTANCE;
+
+    private static final class Dependency
+    {
+        private final ResolvableType type;
+        private final String qualifier;
+        private final String name;
+
+        private Dependency(ResolvableType type, AnnotatedElement at, String name)
+        {
+            Qualifier wanted = at.getAnnotation(Qualifier.class);
+            this.type = type;
+            this.qualifier = wanted == null || wanted.value().isEmpty() ? null : wanted.value();
+            this.name = name;
+        }
+    }
+
+    private static List<Dependency> eagerDependencies(Class<?> bean)
+    {
+        List<Dependency> out = new ArrayList<>();
         for (Class<?> type = bean; type != null && type != Object.class; type = type.getSuperclass())
         {
             for (Field field : type.getDeclaredFields())
-                if (injected(field) && !field.isAnnotationPresent(Lazy.class)) out.add(ResolvableType.forField(field, bean));
+                if (injected(field) && !field.isAnnotationPresent(Lazy.class)) out.add(new Dependency(ResolvableType.forField(field, bean), field, field.getName()));
             for (Method method : type.getDeclaredMethods())
                 if (injected(method) && !method.isAnnotationPresent(Lazy.class))
                     for (int i = 0; i < method.getParameterCount(); i++)
-                        if (eager(method.getParameters()[i])) out.add(ResolvableType.forMethodParameter(method, i, bean));
+                        if (eager(method.getParameters()[i])) out.add(new Dependency(ResolvableType.forMethodParameter(method, i, bean), method.getParameters()[i], method.getParameters()[i].getName()));
         }
         Constructor<?>[] constructors = bean.getDeclaredConstructors();
         for (Constructor<?> constructor : constructors)
             if ((constructors.length == 1 || constructor.isAnnotationPresent(Autowired.class))
                     && !constructor.isAnnotationPresent(Lazy.class))
                 for (int i = 0; i < constructor.getParameterCount(); i++)
-                    if (eager(constructor.getParameters()[i])) out.add(ResolvableType.forConstructorParameter(constructor, i));
+                    if (eager(constructor.getParameters()[i])) out.add(new Dependency(ResolvableType.forConstructorParameter(constructor, i), constructor.getParameters()[i], constructor.getParameters()[i].getName()));
         return out;
     }
 
