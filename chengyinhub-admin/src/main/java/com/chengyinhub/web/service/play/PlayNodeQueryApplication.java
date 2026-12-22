@@ -164,9 +164,10 @@ public class PlayNodeQueryApplication {
             try {
                 read.puzzleHintLevelByNode = puzzlePlayService.selectHintLevels(read.memberId, read.tId, read.progActId);
                 if (read.puzzleHintLevelByNode == null) read.puzzleHintLevelByNode = new HashMap<>();
-                if (answerCostReader != null) {
+                com.chengyinhub.business.domain.TopicRouteSession run = answerCostReader == null ? null : currentRun(read);
+                if (run != null && answerCostReader.charges(run)) {
                     read.answerWrongByNode = answerCostReader.statsByNode(read.memberId, read.tId, read.progActId,
-                            runStart(read));
+                            run.getCreateTime());
                 }
             } catch (Exception e) {
                 logger.error("谜题提示状态批量读取失败 member={} topic={} activity={}", read.memberId, read.tId, read.progActId, e);
@@ -470,11 +471,14 @@ public class PlayNodeQueryApplication {
                         int maxTries = validationMethod == 3 ? PuzzleScorePolicy.pickMaxTries(
                                 com.chengyinhub.business.service.support.AnswerCostReader.optionCount(
                                         tpl.getQuestionA(), tpl.getQuestionB(), tpl.getQuestionC(), tpl.getQuestionD())) : 0;
-                        m.put("answerCost", com.chengyinhub.business.service.support.AnswerCostReader.view(
+                        Map<String, Object> cost = com.chengyinhub.business.service.support.AnswerCostReader.view(
                                 PuzzleScorePolicy.solvedScore(usedHintLevel),
                                 read.answerWrongByNode.getOrDefault(n.getId(),
                                         com.chengyinhub.business.service.support.AnswerCostReader.WrongStats.NONE),
-                                maxTries, System.currentTimeMillis()));
+                                maxTries, System.currentTimeMillis());
+                        m.put("answerCost", cost);
+                        // 线上老小程序只读 puzzleScoreCap(「当前最高 N 解谜分」):同样要扣掉已答错的代价。
+                        m.put("puzzleScoreCap", cost.get("scoreIfCorrect"));
                     }
                     m.put("usedHints", usedHints);
                 }
@@ -1122,13 +1126,15 @@ public class PlayNodeQueryApplication {
     }
 
     /** Request-owned projection values only: no service references or executable continuations. */
-    /** r17 #9:与作答入口同一口径,只数本局开局之后的答错(本局 = 路线状态里的个人局)。 */
-    private Date runStart(NodeProjection read) {
+    /** r17 #9:与作答入口同一个个人局(路线状态里的局);共享局的编号不属于个人局表,核不上主题 / 场次就当没有。 */
+    private com.chengyinhub.business.domain.TopicRouteSession currentRun(NodeProjection read) {
         if (answerCostSessionMapper == null || read.routeState == null || read.routeState.getSessionId() == null) return null;
         try {
             com.chengyinhub.business.domain.TopicRouteSession session =
                     answerCostSessionMapper.selectAccessibleById(read.routeState.getSessionId(), read.memberId);
-            return session == null ? null : session.getCreateTime();
+            long activity = read.progActId == null ? 0L : read.progActId;
+            return session == null || !java.util.Objects.equals(session.getTopicId(), read.tId)
+                    || (session.getActivityId() == null ? 0L : session.getActivityId()) != activity ? null : session;
         } catch (RuntimeException unavailable) {
             return null;
         }
@@ -1162,7 +1168,7 @@ public class PlayNodeQueryApplication {
         final boolean bargainOffered;
         final TopicRouteState routeState;
         Map<Long, Integer> puzzleHintLevelByNode;
-        /** r17 #9:本局各站答错事实;{@code null} = 代价读侧未装配(不下发 answerCost)。 */
+        /** r17 #9:本局各站答错事实;{@code null} = 本局不收代价(不下发 answerCost,两端回到原本地口径)。 */
         Map<Long, com.chengyinhub.business.service.support.AnswerCostReader.WrongStats> answerWrongByNode;
         Map<Long, Integer> inStoreLoadByChapter;
         Map<Long, com.chengyinhub.business.domain.CmsTopicChapterTemplateMeta> capacityByChapter;

@@ -39,6 +39,9 @@ public class PlayPuzzleCommandApplication {
     private com.chengyinhub.business.service.support.AnswerCostReader answerCostReader;
     @Autowired(required = false)
     private com.chengyinhub.business.service.IShopDayProofService shopDayProofService;
+    /** r17 R3A:提示回包的「当前最高分」与判题同口径时要读本人当前局;可缺省。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.mapper.TopicRouteSessionMapper topicRouteSessionMapper;
 
     /** 查看答案以 0 解谜分辅助完成；仅适用于城市定向文字/单选谜题。 */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
@@ -94,7 +97,8 @@ public class PlayPuzzleCommandApplication {
         if (StringUtils.isBlank(reveal)) return error("该谜题未配置答案解析");
 
         // r17 #9:看答案须先作答 1 次,或到站满 90 秒(到站时间未知时只认作答次数)。
-        if (answerCostReader != null) {
+        // 只对收代价的局设门槛:老局、没有个人局的老路径照旧随时可看。
+        if (answerCostReader != null && originalRun != null && answerCostReader.charges(originalRun.session())) {
             Long since = null;
             java.util.Date runStart = originalRun == null || originalRun.session() == null ? null : originalRun.session().getCreateTime();
             int wrongs = answerCostReader.stats(memberId, ctx.topicId, node.getId(), ctx.actId, runStart).wrongCount();
@@ -171,8 +175,22 @@ public class PlayPuzzleCommandApplication {
         data.put("hint", hint.getHint());
         data.put("hints", hint.getHints());
         data.put("hintCount", hint.getHintCount());
-        data.put("scoreCap", hint.getScoreCap());
+        data.put("scoreCap", scoreCap(memberId, ctx, node.getId(), hint.getScoreCap()));
         return AjaxResult.success(data);
+    }
+
+    /** 看完提示后的最高可得分:收代价的局再减去本站已答错的部分,与答对结算同一个公式。 */
+    private Integer scoreCap(Long memberId, PlayCtx ctx, Long nodeId, Integer hintCap) {
+        if (hintCap == null || answerCostReader == null || topicRouteSessionMapper == null) return hintCap;
+        com.chengyinhub.business.domain.TopicRouteSession run;
+        try {
+            run = topicRouteSessionMapper.selectCurrentByOwner(ctx.actId == null ? 0L : ctx.actId, ctx.topicId, memberId);
+        } catch (RuntimeException unavailable) {
+            return hintCap;   // 只影响展示的最高分,结算仍按锁内读数
+        }
+        if (!answerCostReader.charges(run)) return hintCap;
+        return PuzzleScorePolicy.applyWrongCost(hintCap,
+                answerCostReader.stats(memberId, ctx.topicId, nodeId, ctx.actId, run.getCreateTime()).wrongCount());
     }
 
     /**

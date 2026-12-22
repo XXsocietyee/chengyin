@@ -3611,6 +3611,7 @@ class GameSessionRuntimeServiceImplTest {
         com.chengyinhub.business.service.ITopicRouteRuntimeService routeRuntime = mock(com.chengyinhub.business.service.ITopicRouteRuntimeService.class);
         ReflectionTestUtils.setField(service, "topicRouteRuntimeService", routeRuntime);
         when(routeRuntime.freezePublishedJourney(topic)).thenReturn("{\"schemaVersion\":1,\"journeyRules\":{\"schemaVersion\":1}}");
+        when(routeRuntime.answerCostSwitchOn()).thenReturn(true);
         when(runtimeMapper.insertSession(any())).thenAnswer(call -> {
             GameSession inserted = call.getArgument(0);
             inserted.setId(SESSION);
@@ -3626,6 +3627,7 @@ class GameSessionRuntimeServiceImplTest {
         verify(runtimeMapper).insertSession(inserted.capture());
         GameSession session = inserted.getValue();
         assertTrue(session.getModuleConfigSnapshotJson().contains("\"freeCollect\":true"));
+        assertTrue(session.getModuleConfigSnapshotJson().contains("\"answerScoringVersion\":1"), "r17 R3A:新场次盖计分版本号");
         assertNull(session.getCurrentChapterId());
         when(runtimeMapper.selectSessionByActivity(ACTIVITY)).thenReturn(session);
         when(runtimeMapper.countActiveTeams(ACTIVITY)).thenReturn(1);

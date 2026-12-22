@@ -20,6 +20,10 @@ public interface ITopicRouteRuntimeService {
     default boolean completeCompassCheckArrival(Long memberId,Long topicId,Long activityId,Long nodeId,
             Integer puzzleScore,String completionMode) { return false; }
     default boolean genericPlayer(Long memberId, Long topicId, Long activityId) { return false; }
+    /** r17 R3A:代价总开关(sys_config,没有这一行 = 开)。只在开局盖章时读。 */
+    default boolean answerCostSwitchOn() { return false; }
+    /** r17 R3A:本人当前路线局(或本队共享局)开局时有没有盖上计分版本号;没有局 = 没有。 */
+    default boolean scoringVersioned(Long memberId, Long topicId, Long activityId) { return false; }
     default JsonNode zeroChallenge(Long memberId,Long topicId,Long activityId,Long nodeId) { return null; }
     default JsonNode recordZeroChallengeResult(Long memberId,Long topicId,Long activityId,Long nodeId,String instance,String submissionId,boolean passed,Long hits,boolean retry) { throw new UnsupportedOperationException(); }
     default Map<String,Object> gameplayAction(Long memberId,Long sessionId,Integer version,String actionId,String operation,String contentId,String choiceKey) { throw new UnsupportedOperationException(); }

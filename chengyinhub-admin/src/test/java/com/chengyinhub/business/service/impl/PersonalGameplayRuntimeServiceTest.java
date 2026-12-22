@@ -135,6 +135,15 @@ class PersonalGameplayRuntimeServiceTest {
         assertEquals("此主题未开放重玩",assertThrows(ServiceException.class,()->service.replayTheme(7L,99L)).getMessage());
         assertEquals(before,session.getStateJson());verify(mapper,never()).updateStateCas(any());
     }
+    /** r17 R3A:重玩是新局,按当时的规则盖计分版本号;原局(没有版本号)不影响重玩局。 */
+    @Test void replayRunIsStampedEvenWhenTheFinishedRunPredatesTheRule() throws Exception {
+        finishForReplay();
+        ObjectNode old=(ObjectNode)json.readTree(session.getConfigSnapshotJson());old.remove("answerScoringVersion");
+        session.setConfigSnapshotJson(old.toString());
+        service.replayTheme(7L,99L);
+        assertEquals("replay:99",session.getPlayInstanceId());
+        assertEquals(1,json.readTree(session.getConfigSnapshotJson()).path("answerScoringVersion").asInt());
+    }
     @Test void replayReadbackAndCommandShareLatestSessionAndIdempotentChildRules() throws Exception {
         finishForReplay();TopicRouteSession other=new TopicRouteSession();other.setId(100L);
         when(mapper.selectCurrentByOwner(0L,10L,7L)).thenReturn(other);

@@ -2221,6 +2221,61 @@ class TopicRouteRuntimeServiceImplTest {
         assertEquals(Integer.valueOf(TopicRouteSession.STATUS_RUNNING), stored[0].getStatus());
     }
 
+    // ---------------------------------------------------------------- r17 R3A 计分版本号(开局时由服务端盖)
+
+    private int scoringVersion() throws Exception {
+        return json.readTree(stored[0].getConfigSnapshotJson()).path("answerScoringVersion").asInt(0);
+    }
+
+    private com.chengyinhub.system.service.ISysConfigService costSwitch(String value) {
+        com.chengyinhub.system.service.ISysConfigService config = mock(com.chengyinhub.system.service.ISysConfigService.class);
+        when(config.selectConfigByKey("play.answer_cost.enabled")).thenReturn(value);
+        org.springframework.test.util.ReflectionTestUtils.setField(runtime, "sysConfigService", config);
+        return config;
+    }
+
+    @Test
+    void newBranchRunIsStampedAndReentryNeverRestampsAnOldRun() throws Exception {
+        runtime.state(7L, 10L, null);
+        assertEquals(1, scoringVersion());
+        assertTrue(runtime.scoringVersioned(7L, 10L, 0L));
+        // 上线前开的局:快照里没有这个键,重进不会补上
+        com.fasterxml.jackson.databind.node.ObjectNode old = (com.fasterxml.jackson.databind.node.ObjectNode)
+                json.readTree(stored[0].getConfigSnapshotJson());
+        old.remove("answerScoringVersion");
+        stored[0].setConfigSnapshotJson(old.toString());
+        runtime.state(7L, 10L, null);
+        assertEquals(0, scoringVersion());
+        assertFalse(runtime.scoringVersioned(7L, 10L, 0L));
+    }
+
+    @Test
+    void missingSwitchRowMeansOnAndSwitchedOffRunsAreNotStamped() throws Exception {
+        costSwitch("");
+        runtime.state(7L, 10L, null);
+        assertEquals(1, scoringVersion());
+        stored[0] = null;
+        costSwitch("false");
+        runtime.state(7L, 10L, null);
+        assertEquals(0, scoringVersion());
+    }
+
+    @Test
+    void newLinearJourneyRunIsStampedButARunAlreadyUnderWayIsNot() throws Exception {
+        useLinearJourneyTopic();
+        when(nodeMapper.selectCmsTopicNodeList(any(CmsTopicNode.class)))
+                .thenReturn(Arrays.asList(node(1L, 1L), node(2L, 2L)));
+        topicMapper.selectCmsTopicById(10L).setJourneyRulesJson("{\"schemaVersion\":1,\"checkEnabled\":true}");
+        runtime.state(7L, 10L, 0L);
+        assertEquals(1, scoringVersion());
+        stored[0] = null;
+        PlayerNodeProgress completed = new PlayerNodeProgress(); completed.setNodeId(1L); completed.setStatus(1);
+        when(progressMapper.selectPlayerNodeProgressList(any(PlayerNodeProgress.class)))
+                .thenReturn(Collections.singletonList(completed));
+        runtime.state(7L, 10L, 0L);
+        assertEquals(0, scoringVersion(), "已经走过一站才补建的局 = 早就开始了");
+    }
+
     // ---------------------------------------------------------------- qx-c4 自玩局帮助身份
 
     @Test
