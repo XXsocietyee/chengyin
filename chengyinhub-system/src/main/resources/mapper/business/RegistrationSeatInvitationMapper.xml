@@ -139,27 +139,35 @@
     </select>
 
     <!-- 任一开局/到站记录都算开始过,不限最新一局;到站记录与退款到账核对(MarketingProductRefundConsumer)同口径。 -->
+    <!-- 只算这张票付款之后的游玩:以前用旧票玩过、票过期后再买的人,新票照样 7 天内没开始可退。时间缺失按开始过算。 -->
     <select id="hasOrderStarted" resultType="java.lang.Boolean" useCache="false" flushCache="true">
         select exists (
             select 1 from (
-                select member_id, coalesce(topic_id, case when owner_type = 1 then owner_id end) as topic_id
+                select member_id, coalesce(topic_id, case when owner_type = 1 then owner_id end) as topic_id,
+                       coalesce(payment_time, create_time) as bought_at
                 from cms_registration where id = #{registrationId}
                 union
-                select i.invitee_member_id, coalesce(r.topic_id, case when r.owner_type = 1 then r.owner_id end)
+                select i.invitee_member_id, coalesce(r.topic_id, case when r.owner_type = 1 then r.owner_id end),
+                       coalesce(r.payment_time, r.create_time)
                 from cms_registration_seat_invitation i
                 join cms_registration r on r.id = i.registration_id
                 where i.registration_id = #{registrationId} and i.status = 1
             ) holder
             where exists (select 1 from topic_route_session s
-                    where s.member_id = holder.member_id and s.topic_id = holder.topic_id)
+                    where s.member_id = holder.member_id and s.topic_id = holder.topic_id
+                      and coalesce(s.update_time >= holder.bought_at, true))
                or exists (select 1 from player_node_progress p
-                    where p.member_id = holder.member_id and p.topic_id = holder.topic_id)
+                    where p.member_id = holder.member_id and p.topic_id = holder.topic_id
+                      and coalesce(greatest(p.create_time, coalesce(p.checkin_time, p.create_time)) >= holder.bought_at, true))
                or exists (select 1 from orient_task_attempt a
-                    where a.member_id = holder.member_id and a.topic_id = holder.topic_id)
+                    where a.member_id = holder.member_id and a.topic_id = holder.topic_id
+                      and coalesce(a.create_time >= holder.bought_at, true))
                or exists (select 1 from orient_task_completion c
-                    where c.member_id = holder.member_id and c.topic_id = holder.topic_id)
+                    where c.member_id = holder.member_id and c.topic_id = holder.topic_id
+                      and coalesce(c.completed_time >= holder.bought_at, true))
                or exists (select 1 from game_runtime_session g
-                    where g.owner_type = 1 and g.owner_id = holder.member_id and g.topic_id = holder.topic_id)
+                    where g.owner_type = 1 and g.owner_id = holder.member_id and g.topic_id = holder.topic_id
+                      and coalesce(g.update_time >= holder.bought_at, true))
         )
     </select>
 

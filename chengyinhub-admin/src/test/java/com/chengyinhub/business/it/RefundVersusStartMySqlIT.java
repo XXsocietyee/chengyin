@@ -57,10 +57,12 @@ class RefundVersusStartMySqlIT {
             ItSchema.apply(c, "it-schema/complaint-it-schema.sql");
             for (String table : new String[]{"topic_route_session", "player_node_progress", "orient_task_attempt", "orient_task_completion"}) {
                 st.execute("drop table if exists " + table);
-                st.execute("create table " + table + " (id bigint primary key auto_increment, member_id bigint, topic_id bigint)");
+                st.execute("create table " + table + " (id bigint primary key auto_increment, member_id bigint, topic_id bigint,"
+                        + " create_time datetime default current_timestamp, update_time datetime default current_timestamp,"
+                        + " checkin_time datetime, completed_time datetime default current_timestamp)");
             }
             st.execute("drop table if exists game_runtime_session");
-            st.execute("create table game_runtime_session (id bigint primary key, owner_type int, owner_id bigint, topic_id bigint)");
+            st.execute("create table game_runtime_session (id bigint primary key, owner_type int, owner_id bigint, topic_id bigint, update_time datetime)");
             st.execute("drop table if exists cms_registration_seat_invitation");
             st.execute("create table cms_registration_seat_invitation (id bigint primary key, registration_id bigint, invitee_member_id bigint, status int)");
             st.execute("insert into cms_registration (id,registration_no,owner_type,owner_id,topic_id,activity_title,member_id,ticket_id,"

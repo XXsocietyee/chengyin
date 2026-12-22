@@ -48,6 +48,9 @@ public class RefundReconcileTask {
     @Autowired
     private com.chengyinhub.business.service.ICoopInviteService coopInviteService;
 
+    @Autowired
+    private com.chengyinhub.business.service.ITeamGroupService teamGroupService;
+
     private long scanCursor;
 
     public synchronized void reconcile() {
@@ -60,6 +63,14 @@ public class RefundReconcileTask {
         catch (Exception e) {
             log.error("保证金退款对账失败", e);
             depositFailure = new IllegalStateException("保证金退款对账失败，报名退款已继续处理", e);
+        }
+
+        try {
+            teamGroupService.refundDuplicatePayments();
+        } catch (RestoreDispatchGuard.Blocked paused) {
+            log.info("重复付款自动退款暂停 reason=RECOVERY_DISPATCH_BLOCKED");
+        } catch (Exception e) {
+            log.error("重复付款自动退款扫描失败", e);
         }
 
         // [H-B] 卡滞计数必须先于重试:下面的补派会经 claim/release/markPayoutResult 把 update_time

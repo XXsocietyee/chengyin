@@ -56,7 +56,7 @@ class MarketingCashRefundOriginalSupportTest {
         when(facts.findPaymentSuccess("MKO10")).thenReturn(new WechatVerifiedPaymentFactService.Stored(
                 new WechatVerifiedPaymentFact.Reference(11, payment.factHash()), payment));
         when(refunds.selectRegistrationHistoryForUpdate(anyLong())).thenReturn(List.of());
-        when(db.queryForList(anyString(), eq(Long.class), anyLong(), anyLong())).thenReturn(List.of());
+        when(db.queryForList(anyString(), eq(Long.class), anyLong(), anyLong(), any(), any())).thenReturn(List.of());
     }
 
     @Test void bothLinesResolveSameParentPaymentWithoutCopyingCashOrConsumption() {
@@ -163,9 +163,47 @@ class MarketingCashRefundOriginalSupportTest {
         when(gifts.selectByTokenHashForUpdate(gift.getClaimTokenHash())).thenReturn(gift);
         var original = support.find(102L).orElseThrow();
         support.requireRefund(original, refund(second,6000), false);
-        verify(db).queryForList(anyString(), eq(Long.class), eq(9L), eq(42L));
-        when(db.queryForList(anyString(), eq(Long.class), eq(9L), eq(42L))).thenReturn(List.of(88L));
+        verify(db).queryForList(anyString(), eq(Long.class), eq(9L), eq(42L), any(), any());
+        when(db.queryForList(anyString(), eq(Long.class), eq(9L), eq(42L), any(), any())).thenReturn(List.of(88L));
         assertThrows(IllegalStateException.class, () -> support.requireRefund(original, refund(second,6000), false));
+    }
+
+    @Test void onlyPlayBetweenThisPaymentAndTheApprovedRefundCounts() {
+        Date paid = new Date(1_000_000L), approved = new Date(3_000_000L);
+        assertFalse(MarketingCashRefundOriginalSupport.playedUnder(played(500_000L, null), paid, null), "旧票玩的");
+        assertFalse(MarketingCashRefundOriginalSupport.playedUnder(played(500_000L, 600_000L), paid, null));
+        assertTrue(MarketingCashRefundOriginalSupport.playedUnder(played(500_000L, 2_000_000L), paid, null), "旧记录在付款后又打了卡");
+        assertTrue(MarketingCashRefundOriginalSupport.playedUnder(played(2_000_000L, null), paid, approved));
+        assertFalse(MarketingCashRefundOriginalSupport.playedUnder(played(4_000_000L, null), paid, approved), "退款批准后玩的是别的票");
+        assertTrue(MarketingCashRefundOriginalSupport.playedUnder(played(null, 500_000L), paid, approved), "时间缺失按用过算");
+        assertTrue(MarketingCashRefundOriginalSupport.playedUnder(played(500_000L, null), null, null));
+    }
+
+    @Test void refundChecksPlayAgainstThePaymentTimeAndTheApprovalTime() {
+        var original = support.find(102L).orElseThrow();
+        support.requireRefund(original, refund(second,6000), false);
+        verify(db).queryForList(anyString(), eq(Long.class), eq(7L), eq(42L), eq(order.getPaidAt()), isNull());
+        RefundApplication approved = refund(second,6000);
+        approved.setId(60L); approved.setRefundNo("RF102"); approved.setStatus(1); approved.setReviewedAt(new Date());
+        second.setPaymentStatus(4); second.setRegistrationStatus(3);
+        when(refunds.selectRegistrationHistoryForUpdate(102L)).thenReturn(List.of(approved));
+        support.requireRefund(original, approved, true);
+        verify(db).queryForList(anyString(), eq(Long.class), eq(7L), eq(42L), eq(order.getPaidAt()), eq(approved.getReviewedAt()));
+    }
+
+    @Test void secondPaymentForTheSameTicketIsNotBlockedByPlayUnderTheFirst() {
+        when(db.queryForList(anyString(), eq(Long.class), eq(7L), eq(42L), any(), any())).thenReturn(List.of(88L));
+        var original = support.find(102L).orElseThrow();
+        assertThrows(IllegalStateException.class, () -> support.requireRefund(original, refund(second,6000), false));
+        when(orders.isDuplicatePayment("MKO10", true)).thenReturn(true);
+        support.requireRefund(original, refund(second,6000), false);
+    }
+
+    private static PlayerNodeProgress played(Long created, Long checkin) {
+        PlayerNodeProgress row = new PlayerNodeProgress();
+        row.setCreateTime(created == null ? null : new Date(created));
+        row.setCheckinTime(checkin == null ? null : new Date(checkin));
+        return row;
     }
 
     @Test void missingGiftOrMissingClaimedRegistrationBlocksBeforePayout() {

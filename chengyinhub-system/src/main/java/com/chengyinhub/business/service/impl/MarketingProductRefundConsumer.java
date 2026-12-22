@@ -14,6 +14,7 @@ import com.chengyinhub.business.domain.dto.RefundSettledFact;
 import com.chengyinhub.business.mapper.MarketingProductOrderMapper;
 import com.chengyinhub.business.service.IMarketingProductPurchaseService;
 import com.chengyinhub.business.service.IRefundSettledConsumer;
+import com.chengyinhub.business.service.support.MarketingCashRefundOriginalSupport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -151,7 +152,7 @@ public class MarketingProductRefundConsumer implements IRefundSettledConsumer {
             if (settledFen != lineFen || !rowRevoked) {
                 throw gap("MARKETING_PARTIAL_REFUND_REQUIRES_LINE_HANDLING", fact);
             }
-            requireUnused(order, row, fact);
+            requireUnused(order, row, current, fact);
         }
         if (!foundTarget || allocatedFen != expectedFen || !frozenTopics.containsAll(byTopic.keySet())) {
             throw gap("MARKETING_REFUND_LINE_AMBIGUOUS", fact);
@@ -164,7 +165,7 @@ public class MarketingProductRefundConsumer implements IRefundSettledConsumer {
                 order.getOrderNo(), fact.registrationId(), allSettled, fact.idempotencyKey());
     }
 
-    private void requireUnused(MarketingProductOrder order, CmsRegistration row, RefundSettledFact fact) {
+    private void requireUnused(MarketingProductOrder order, CmsRegistration row, RefundApplication refund, RefundSettledFact fact) {
         Long beneficiary = row.getMemberId();
         if (Integer.valueOf(MarketingProductOrder.FULFILLMENT_GIFT).equals(order.getFulfillmentKind())) {
             GiftEntitlement gift = giftMapper.selectByOrderId(order.getId());
@@ -183,12 +184,14 @@ public class MarketingProductRefundConsumer implements IRefundSettledConsumer {
                 || row.getFirstSuccessfulScanAt() != null) {
             throw gap("USED_CONTENT_NOT_REVOCABLE", fact);
         }
+        if (Boolean.TRUE.equals(orderMapper.isDuplicatePayment(order.getOrderNo(), false))) return;
         PlayerNodeProgress probe = new PlayerNodeProgress();
         probe.setMemberId(beneficiary);
         probe.setTopicId(row.getTopicId());
-        // 不限最新 playInstance：旧局已用也不能因新开空局而被判成未使用。
+        // 不限最新 playInstance：本单付款后的旧局已用，也不能因新开空局而被判成未使用。
         List<PlayerNodeProgress> progress = progressMapper.selectPlayerNodeProgressList(probe);
-        if (progress == null || !progress.isEmpty()) throw gap("USED_CONTENT_NOT_REVOCABLE", fact);
+        if (progress == null || progress.stream().anyMatch(played -> MarketingCashRefundOriginalSupport.playedUnder(
+                played, order.getPaidAt(), refund.getReviewedAt()))) throw gap("USED_CONTENT_NOT_REVOCABLE", fact);
     }
 
     private static long fen(BigDecimal amount) {

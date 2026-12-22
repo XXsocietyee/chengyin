@@ -792,7 +792,7 @@
       "note": "Questo post-game outcome mapper (PostGameOutcomeMapper.xml) on real MySQL/MyBatis with its verbatim it-schema extract; previously in no CI list. Source registration 20261110 (qx-c3), execution evidence is the dispatched run receipt only."
     },
     "com.chengyinhub.business.it.MarketingCashOriginalRefundMySqlIT": {
-      "tests": 10,
+      "tests": 12,
       "storage": [
         "mysql"
       ],
@@ -2156,7 +2156,7 @@
       "note": "G7 actual MySQL quota row lock/last-slot race, rollback, request conflict, frozen total and caller isolation. Original wallet debit is a same-transaction test substitute: does not prove real points ledger integration. Per-class scratch schema dropped via shared P0AcceptanceSchema with information_schema readback. Gate is explicit loopback fixture host, not provider/production approval. Source registered, execution NOT_RUN."
     },
     "com.chengyinhub.business.it.RegistrationSeatInvitationMySqlIT": {
-      "tests": 12,
+      "tests": 13,
       "storage": [
         "mysql"
       ],

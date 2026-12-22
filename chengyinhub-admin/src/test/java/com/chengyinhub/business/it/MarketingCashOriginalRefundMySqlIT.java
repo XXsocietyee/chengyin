@@ -46,6 +46,9 @@ class MarketingCashOriginalRefundMySqlIT {
     private GiftEntitlementServiceImpl giftService;
     private RefundServiceImpl refunds;
     private RefundPayoutServiceImpl payout;
+    private TeamGroupServiceImpl tickets;
+    private RegistrationSeatInvitationMapper seats;
+    private AlarmService alarm;
     private IWechatPayService provider;
     private WechatVerifiedPaymentFact.Reference paymentRef;
     private Long first, second;
@@ -138,10 +141,17 @@ class MarketingCashOriginalRefundMySqlIT {
         set(payout,"wechatPayService",provider); set(payout,"marketingCashRefunds",original);
         set(payout,"paymentConsumption",new RegistrationPaymentConsumptionReadService(ordinaryReceipts));
         set(payout,"payoutTransactions",manager);
+        seats = mock(RegistrationSeatInvitationMapper.class); alarm = mock(AlarmService.class);
+        tickets = new TeamGroupServiceImpl();
+        set(tickets,"cmsRegistrationMapper",registrations); set(tickets,"cmsActivityMapper",activities);
+        set(tickets,"cmsTopicMapper",topics); set(tickets,"seatInvitationMapper",seats);
+        set(tickets,"refundService",refunds); set(tickets,"refundPayoutService",payout);
+        set(tickets,"perkLedgerService",mock(IPerkLedgerService.class)); set(tickets,"alarmService",alarm);
+        set(tickets,"marketingCashRefunds",original); set(tickets,"cancellationTransactions",manager);
     }
 
     @BeforeEach void pendingOrderThenConsumeOriginalPayment(TestInfo test) {
-        reset(provider);
+        reset(provider,seats,alarm);
         for (String table : List.of("wx_payment_callback_fact_link","wx_payment_callback_inbox","wx_payment_callback_outbox",
                 "wx_verified_payment_fact_rejection","wx_verified_payment_fact","wx_pay_order_intent",
                 "marketing_revenue_posting_task","gift_entitlement","marketing_product_order_line","marketing_product_order",
@@ -334,6 +344,79 @@ class MarketingCashOriginalRefundMySqlIT {
         assertEquals(3,db.queryForObject("SELECT status FROM gift_entitlement",Integer.class));
         assertEquals(9L,db.queryForObject("SELECT claimed_member_id FROM gift_entitlement",Long.class));
         assertEquals(7L,refundRows.selectRefundApplicationById(b.getId()).getMemberId());
+    }
+
+    @Test void secondPaymentForTheSameGroupTicketIsRefundedOnceEvenWhileTheFirstIsBeingPlayed() {
+        groupTicketProduct(5);
+        MarketingProductOrder a = groupOrder("MKO-DUP-A"), b = groupOrder("MKO-DUP-B");
+        payGroup(a); payGroup(b);
+        long kept = orders.selectByOrderNo("MKO-DUP-A").getPrimaryRegistrationId();
+        long duplicate = orders.selectByOrderNo("MKO-DUP-B").getPrimaryRegistrationId();
+        db.update("INSERT INTO player_node_progress(member_id,activity_id,topic_id,node_id,status,play_instance_id,create_time)"
+                + " VALUES(7,0,41,1,1,'first-ticket',DATE_ADD(NOW(),INTERVAL 2 SECOND))");
+        when(provider.submitRefund(any(),any(),any(),any(),any(),any())).thenReturn(RefundRequestResult.ACCEPTED);
+
+        assertEquals(1,tickets.refundDuplicatePayments());
+        assertEquals(0,tickets.refundDuplicatePayments());
+
+        assertEquals(2,registrations.selectCmsRegistrationById(kept).getPaymentStatus());
+        assertEquals(4,registrations.selectCmsRegistrationById(duplicate).getPaymentStatus());
+        assertEquals(1,count("refund_application"));
+        assertEquals(duplicate,db.queryForObject("SELECT source_id FROM refund_application",Long.class));
+        assertEquals(0,money(4000).compareTo(db.queryForObject("SELECT refund_amount FROM refund_application",BigDecimal.class)));
+        verify(provider,times(1)).submitRefund(any(),eq("MKO-DUP-B"),eq("RF"+duplicate),
+                argThat(v -> v.compareTo(money(4000))==0),argThat(v -> v.compareTo(money(4000))==0),any());
+        verifyNoInteractions(alarm);
+        // 先付的那张正在玩:玩家自己也退不掉
+        assertThrows(RuntimeException.class,() -> apply(kept,4000));
+    }
+
+    @Test void deliberateSecondPurchaseAndUsedSeatAreLeftAlone() {
+        groupTicketProduct(5);
+        MarketingProductOrder a = groupOrder("MKO-DUP-A"); payGroup(a);
+        db.update("UPDATE marketing_product_order SET paid_at=DATE_SUB(NOW(),INTERVAL 1 HOUR) WHERE order_no='MKO-DUP-A'");
+        MarketingProductOrder b = groupOrder("MKO-DUP-B"); payGroup(b);
+        assertEquals(0,tickets.refundDuplicatePayments(),"先买完一张之后再下的单不是重复付款");
+
+        db.update("UPDATE marketing_product_order SET paid_at=create_time WHERE order_no='MKO-DUP-A'");
+        db.update("UPDATE marketing_product_order SET create_time=DATE_SUB(NOW(),INTERVAL 1 HOUR) WHERE order_no='MKO-DUP-B'");
+        db.update("UPDATE marketing_product SET product_kind=2 WHERE id=2");
+        assertEquals(0,tickets.refundDuplicatePayments(),"多路线套票可以合理买两份");
+
+        db.update("UPDATE marketing_product SET product_kind=5 WHERE id=2");
+        RegistrationSeatInvitation taken = new RegistrationSeatInvitation(); taken.setStatus(RegistrationSeatInvitation.STATUS_CLAIMED);
+        when(seats.selectActiveByRegistrationForUpdate(anyLong())).thenReturn(List.of(taken));
+        assertEquals(0,tickets.refundDuplicatePayments());
+        verify(alarm).alarmThrottled(eq("refund.duplicate_payment.failed"),any(),any());
+        assertEquals(0,count("refund_application")); verifyNoInteractions(provider);
+    }
+
+    private void groupTicketProduct(int kind) {
+        db.update("INSERT INTO marketing_product(id,product_code,product_name,product_kind,purchase_kind,cash_price,"
+                + "validity_kind,seat_count,gift_allowed,status,terms_version,revision,create_time,update_time)"
+                + " VALUES(2,'group-ticket','group',?,2,40,0,1,1,1,'test-v1',1,NOW(),NOW())",kind);
+        db.update("INSERT INTO marketing_product_item(product_id,topic_id,topic_title,content_revision,sort_no,create_time) VALUES(2,41,'one',1,1,NOW())");
+    }
+    private MarketingProductOrder groupOrder(String no) {
+        MarketingProductOrder order = new MarketingProductOrder(); order.setOrderNo(no); order.setMemberId(7L);
+        order.setProductId(2L); order.setProductRevision(1L); order.setFulfillmentKind(1); order.setPayMode(1);
+        order.setQuantity(1); order.setUnitCashPrice(money(4000)); order.setTotalCashAmount(money(4000));
+        order.setCurrency("CNY"); order.setProductSnapshotJson("{\"seatCount\":1,\"quantity\":1}");
+        order.setQuoteSign("a".repeat(64)); order.setQuoteExpiresAt(new Date(System.currentTimeMillis()+86400000));
+        order.setStatus(0); order.setFulfillmentState(0); order.setRequestId(no); order.setRequestFingerprint("b".repeat(64));
+        order.setCreateTime(new Date()); order.setUpdateTime(new Date());
+        assertEquals(1,orders.insert(order)); return order;
+    }
+    private void payGroup(MarketingProductOrder order) {
+        String no = order.getOrderNo();
+        db.update("INSERT INTO wx_pay_order_intent(mchid,out_trade_no,business_out_trade_no,biz_type,biz_id,attempt_no,appid,trade_type,"
+                + "currency,total_fen,payer_openid,request_description,notify_url,request_hash)"
+                + " VALUES('merchant',?,?,'MARKETING',?,1,'appid','JSAPI','CNY',4000,'fixture','fixture','https://example.invalid',?)",
+                "WX-"+no,no,order.getId(),"c".repeat(64));
+        var paid = facts.recordVerified(new WechatVerifiedPaymentFact(WechatVerifiedPaymentFact.Kind.PAYMENT,
+                "merchant","appid",no,"WX-"+no,"WX-"+no,"TX-"+no,"TX-"+no,"JSAPI","CNY",4000,4000,
+                Instant.parse("2026-11-09T00:00:00Z"),"c".repeat(64),"SUCCESS"));
+        assertTrue(purchases.handlePaidOrder(no,true,4000,"TX-"+no,paid));
     }
 
     private RefundApplication apply(long id,long amount) {

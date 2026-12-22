@@ -106,4 +106,10 @@ public interface ITeamGroupService {
      * 返回登记条数(同一张票重复登记不会重发)。
      */
     int remindExpiringRouteTickets(java.time.Instant now);
+
+    /**
+     * 同一多人票被付了两次时,把后付的那笔原路全额退回,先付的票照常可用。由退款对账任务带着跑。
+     * 只看最近 7 天付的单;返回本次发起退款的张数。
+     */
+    int refundDuplicatePayments();
 }

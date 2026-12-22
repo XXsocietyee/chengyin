@@ -68,6 +68,33 @@ class RefundReconcileTaskTest {
     }
 
     @Test
+    void duplicatePaymentScanFailureDoesNotStopRefundRetries() {
+        RefundApplicationMapper mapper = mock(RefundApplicationMapper.class);
+        IRefundPayoutService payoutService = mock(IRefundPayoutService.class);
+        com.chengyinhub.business.service.ITeamGroupService tickets = mock(com.chengyinhub.business.service.ITeamGroupService.class);
+        when(tickets.refundDuplicatePayments()).thenThrow(new IllegalStateException("scan failed"));
+        RefundApplication dispatchPending = new RefundApplication();
+        dispatchPending.setId(7L);
+        dispatchPending.setStatus(1);
+        dispatchPending.setPayoutStatus(RefundApplication.PAYOUT_DISPATCH_PENDING);
+        when(mapper.selectStalePayoutScanUpperBound(anyInt())).thenReturn(100L);
+        when(mapper.selectStalePayoutProcessingAfter(anyInt(), eq(0L), anyLong(), eq(200))).thenReturn(Collections.singletonList(dispatchPending));
+
+        RefundReconcileTask task = new RefundReconcileTask();
+        ReflectionTestUtils.setField(task, "teamGroupService", tickets);
+        ReflectionTestUtils.setField(task, "coopInviteService", mock(com.chengyinhub.business.service.ICoopInviteService.class));
+        ReflectionTestUtils.setField(task, "refundApplicationMapper", mapper);
+        ReflectionTestUtils.setField(task, "refundPayoutService", payoutService);
+        ReflectionTestUtils.setField(task, "wechatPayService", mock(IWechatPayService.class));
+        ReflectionTestUtils.setField(task, "alarmService", mock(AlarmService.class));
+
+        task.reconcile();
+
+        verify(tickets).refundDuplicatePayments();
+        verify(payoutService).payoutAfterReview(7L);
+    }
+
+    @Test
     void stuckDispatchBacklogRaisesItsOwnAlarm() {
         // M2:卡在 5/6 的退款单同样是"钱没退",却不在 (2,3) 的人工队列里 —— 只数人工积压等于对它们零告警。
         RefundApplicationMapper mapper = mock(RefundApplicationMapper.class);

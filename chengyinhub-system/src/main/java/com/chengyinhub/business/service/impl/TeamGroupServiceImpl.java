@@ -156,6 +156,7 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
     @Autowired private com.chengyinhub.business.service.support.CommittedOfficialNoticeService officialNotices;
     @Autowired private com.chengyinhub.business.service.IMarketingGiftPlayEligibility giftPlayEligibility;
     @Autowired private WechatVerifiedPaymentFactService verifiedPaymentFacts;
+    @Autowired private com.chengyinhub.business.service.support.MarketingCashRefundOriginalSupport marketingCashRefunds;
 
     @Override
     // 读已提交:等报名行锁期间对方可能刚提交「开始路线」,可重复读只看得见本事务开头的旧快照,会一边在玩一边全额退。
@@ -1928,6 +1929,40 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
             }
         }
         return submitted;
+    }
+
+    private static final long DUPLICATE_PAYMENT_LOOKBACK_MS = 7L * 86_400_000L;
+
+    @Override
+    public int refundDuplicatePayments() {
+        RestoreDispatchGuard.requireDispatchAllowed();
+        Date paidSince = new Date(System.currentTimeMillis() - DUPLICATE_PAYMENT_LOOKBACK_MS);
+        org.springframework.transaction.support.TransactionTemplate each =
+                new org.springframework.transaction.support.TransactionTemplate(cancellationTransactions);
+        // 与玩家取消同一隔离级别:等锁期间对方刚提交的退款和核销都要看得见
+        each.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_READ_COMMITTED);
+        int refunded = 0;
+        for (Long registrationId : marketingCashRefunds.duplicatePaidRegistrations(paidSince, null)) {
+            try {
+                if (Boolean.TRUE.equals(each.execute(tx -> refundDuplicatePayment(registrationId, paidSince)))) refunded++;
+            } catch (RuntimeException failure) {
+                logger.error("重复付款自动退款失败 registrationId={}", registrationId, failure);
+                alarmService.alarmThrottled("refund.duplicate_payment.failed", "重复付款自动退款失败",
+                        "registrationId=" + registrationId + "，请核对后人工退款");
+            }
+        }
+        return refunded;
+    }
+
+    private boolean refundDuplicatePayment(Long registrationId, Date paidSince) {
+        CmsRegistration duplicate = RegistrationTopicFence.lock(cmsRegistrationMapper.selectCmsRegistrationById(registrationId),
+                cmsRegistrationMapper, cmsActivityMapper, cmsTopicMapper).registration();
+        if (!marketingCashRefunds.duplicatePaidRegistrations(paidSince, registrationId).contains(registrationId)) return false;
+        boolean seatTaken = seatInvitationMapper.selectActiveByRegistrationForUpdate(registrationId).stream()
+                .anyMatch(com.chengyinhub.business.domain.RegistrationSeatInvitation::claimed);
+        // 同伴已经用后付的这张领了席位:自动退会让他们玩不了,交给人工
+        if (seatTaken) throw new IllegalStateException("重复付款的票已有同伴领取席位");
+        return refundResolvingOrder(duplicate, null, "重复付款，自动退款", duplicate.getMemberId());
     }
 
     private void enqueueRouteTicketNotice(String key, CmsRegistration ticket, String title, String body) {
