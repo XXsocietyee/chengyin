@@ -101,7 +101,7 @@
 
 ## 5. SQL
 
-全部草稿按执行顺序收在 [`sql/r17/`](../../../sql/r17/README.md)(逐字副本 + 顺序 README;迁移留在 `chengyinhub-admin/sql/`,README 里列出)。**都未执行。**
+执行顺序、可选项和「不要执行」名单只看 [`sql/r17/README.md`](../../../sql/r17/README.md)。**都未执行。**
 
 ## 6. 仍是 BLOCKED 的事项
 
@@ -139,7 +139,7 @@
 
 **上传 / 配置(上线前)**
 5. **CDN 上传**:L07 的 142 个文件,清单与目标路径见 [`L07-cdn-upload/UPLOAD.md`](L07-cdn-upload/UPLOAD.md);传完跑 `node chengyinhub-xcx/scripts/check-remote-assets.js`。不传的话钥匙开场帧图、货架封面 / 道具图会是空白。
-6. **SQL**:按 `sql/r17/README.md` 的顺序,每份先走 chengyin-db-migrate 只读预检再执行。特别注意:06 每日城谜题库是占位样例,必须先替换;13(终局 meta)与 14(沿途语音台词)要先审内容;03 Quartz 任务前确认告警 webhook。
+6. **SQL**:按 `sql/r17/README.md` 的顺序,每份先走 chengyin-db-migrate 只读预检再执行。特别注意:L01 / L02 / L10 / L11 终局 / L18 / L19 的内容草稿**不要执行**(线上内容 12-19 已替换);L04 巡检任务只能在新 jar 健康之后跑,且注册为暂停;L12 第二条折扣种入 0,iOS 新版发布后再调高。
 7. **微信后台**
    - 小程序隐私保护指引按 L27 文档更新(到点语音 / 定位用途、防作弊记录、游玩反馈等新用途),审核前提交。
    - 订阅消息模板:L24 召回模板建好后配到 `wx.subscribe.tplRoamRecall`(不配就不下发、不出订阅入口)。

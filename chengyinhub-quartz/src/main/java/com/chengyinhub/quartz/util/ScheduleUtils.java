@@ -45,6 +45,7 @@ public class ScheduleUtils
             Map.entry("orderCloseTask.closeExpired()", "com.chengyinhub.business.task.OrderCloseTask"),
             Map.entry("orderCloseTask.reconcileExpiredPaying()", "com.chengyinhub.business.task.OrderCloseTask"),
             Map.entry("piiBackfillTask.run()", "com.chengyinhub.business.task.PiiBackfillTask"),
+            Map.entry("playStuckMonitorTask.run()", "com.chengyinhub.business.task.PlayStuckMonitorTask"),
             Map.entry("refundReconcileTask.reconcile()", "com.chengyinhub.business.task.RefundReconcileTask"),
             Map.entry("registrationAutoVerifyTask.run()", "com.chengyinhub.business.task.RegistrationAutoVerifyTask"),
             Map.entry("roamRewardDeliveryTask.run()", "com.chengyinhub.business.task.RoamRewardDeliveryTask"),
