@@ -3,8 +3,8 @@
   "kind": "release-migration-pack",
   "releaseCloseout": "release-closeout-20261222",
   "generatedFor": {
-    "masterCommit": "75b1cde2b17872a612a4e4d8ca291f6971b1d8d1",
-    "sourceTree": "0d56db6cb6ccf4dee8410a9fadcd91a36b87050c",
+    "masterCommit": "f3d92393a3ebcbda99b6cb5ca1e01f846d166dff",
+    "sourceTree": "4a47dd016a6e5ce2935a5d836ee3b1910725505e",
     "migrationTree": "26a480fc63346954ca3ddd341c33f2f050087cef",
     "dependencySha256": "31f89e433d10fa6f495f8606bd76113852b8210020a971c65df77e153065363a",
     "date": "2026-12-22"
@@ -1080,7 +1080,7 @@
       "idempotencyGuard": "Yes: renames only when the outcome column is missing; otherwise no change. Its read-back requires exactly the 6 new columns.",
       "lockRisk": "None: RENAME + CREATE on a small table.",
       "oldCode": "Not affected.",
-      "newCode": "Apple notifications cannot be stored without the new shape; run directly after 20261222_apple_pass and before the code.",
+      "newCode": "NEEDED BEFORE the new code: Apple notifications cannot be stored without the new shape; run directly after 20261222_apple_pass.",
       "undo": "Not needed; the old table stays as platform_pass_apple_notification_r6a.",
       "verifySelectOnly": [
         "SELECT GROUP_CONCAT(column_name ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'platform_pass_apple_notification'; -- expect notification_uuid,notification_type,transaction_id,environment,outcome,create_time"

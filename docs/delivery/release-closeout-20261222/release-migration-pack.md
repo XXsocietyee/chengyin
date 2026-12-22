@@ -10,8 +10,8 @@
 | 项 | 值 |
 |---|---|
 | 仓库参考基线 | `fa8a9d00021969371333cc3142fc1b59eb93f6fb`；不声明生产已执行 |
-| 源提交 | `75b1cde2b17872a612a4e4d8ca291f6971b1d8d1` |
-| 源 tree | `0d56db6cb6ccf4dee8410a9fadcd91a36b87050c` |
+| 源提交 | `f3d92393a3ebcbda99b6cb5ca1e01f846d166dff` |
+| 源 tree | `4a47dd016a6e5ce2935a5d836ee3b1910725505e` |
 | SQL 子树 | `26a480fc63346954ca3ddd341c33f2f050087cef` |
 | 依赖台账 SHA-256 | `31f89e433d10fa6f495f8606bd76113852b8210020a971c65df77e153065363a` |
 | 发布集 | 42 项；新增 42、修改 0、删除 0 |
@@ -191,7 +191,7 @@
 | 26 | `20261222_account_media_erasure` | Not affected. | Tolerated (checks information_schema) but then nothing is queued and file addresses of accounts deleted meanwhile are lost: run before the code. |
 | 27 | `20261222_account_media_erasure_job_post_deploy` | BREAKS the old code: fa8a9d00 has no accountMediaErasureTask bean. The scheduler checks every sys_job row at start and every 2 seconds on the leader: an old jar would not start, or would stop ALL timed jobs. Before any code rollback: DELETE FROM sys_job WHERE invoke_target = 'accountMediaErasureTask.run()'. | Run only AFTER the new code is up and healthy (bean exists in the new build; check b1). |
 | 28 | `20261222_apple_pass` | Not affected: old inserts list columns and only use JSAPI/XPAY with price_fen > 0; the new CHECK accepts those rows (is_test defaults to 0). | NEEDED BEFORE the new code: every pass order select (orderColumns) lists the 7 new columns, including GET /api/platform-pass/orders with all pass switches off; daily account deletion deletes from platform_pass_apple_account. |
-| 29 | `20261222_apple_pass_notification_shape` | Not affected. | Apple notifications cannot be stored without the new shape; run directly after 20261222_apple_pass and before the code. |
+| 29 | `20261222_apple_pass_notification_shape` | Not affected. | NEEDED BEFORE the new code: Apple notifications cannot be stored without the new shape; run directly after 20261222_apple_pass. |
 | 30 | `20261222_member_age_band` | Not affected. | NEEDED BEFORE the new code: AgeGateAspect reads both columns on every @AgeGated call (registration create/pay, pass orders, IM start) whatever the age switch says. |
 | 31 | `20261222_member_login_password` | Not affected. | Behind chengyin.password-sign-in.enabled (default off); account deletion tolerates the missing table. |
 | 32 | `20261222_read_path_indexes` | Not affected. | Not needed to start (no index hints); only faster reads. |
