@@ -16,6 +16,9 @@ function pageLook() {
 }
 
 Component({
+  properties: {
+    hosted: Boolean,
+  },
   data: {
     show: false,
     look: '',

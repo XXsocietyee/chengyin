@@ -7,7 +7,7 @@ const path = require('path')
 const read = (p) => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8')
 
 test('确认弹窗:原型 pop() 的小标(leaveConfirm k=暂停)经 modal-host 传到按外观换皮的 proto-pop', () => {
-  assert.match(read('components/cy/modal-host/index.wxml'), /<proto-pop wx:if="\{\{look\}\}"[^>]* kicker="\{\{kicker\}\}"/)
+  assert.match(read('components/cy/modal-host/index.wxml'), /<proto-pop hosted="\{\{hosted\}\}"[^>]* kicker="\{\{kicker\}\}"/)
   assert.match(read('components/cy/modal-host/index.js'), /kicker: look && opts\.kicker \? String\(opts\.kicker\) : ''/)
   assert.match(read('pages/play/components/tools-sheet/index.js'), /modal\.show\(\{ kicker: '暂停', title: '回到主题列表？'/)
 })

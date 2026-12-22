@@ -50,7 +50,8 @@ test('不带 ms / plain 的页面行为不变:2000ms、成功带勾', (t) => {
 
 test('游玩页挂的是 ms 2200 + plain', () => {
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxml'), 'utf8')
-  assert.match(wxml, /<cy-toast id="cy-toast" lift ms="\{\{2200\}\}" plain stacked \/>/)
+  assert.match(wxml, /<cy-toast wx:if="\{\{!sky\}\}" id="cy-toast" lift ms="\{\{2200\}\}" plain stacked \/>/)
+  assert.match(wxml, /<view wx:if="\{\{sky\}\}" class="pk-lookhost \{\{lookClass\}\}"><cy-modal-host id="cy-modal-host" hosted="\{\{true\}\}" \/><cy-toast id="cy-toast" lift ms="\{\{2200\}\}" plain stacked \/><\/view>/, 'Skyline 那份同参数')
 })
 
 test('stacked:每条各自计时,新的不顶掉旧的(原型 core.js:70 每次 append 一个 .toast)', (t) => {
