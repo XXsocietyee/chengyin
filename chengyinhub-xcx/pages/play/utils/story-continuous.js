@@ -63,6 +63,17 @@ function chapterItems(card, nodes, vars, mine) {
  *  官方内存指引:及时释放可重建的图片等资源(developers.weixin.qq.com/miniprogram/dev/framework/performance/tips/runtime_memory.html)。 */
 const PRIOR_FULL = 2
 
+/** r17-L07 自检(评审):章里还有任何没完成的站 → 这一章永远不收起(否则那一站的卡被藏在「已完成 · 点开回看」后面)。
+ *  口径从严:块流里的站在本局节点 / 历史里查不到或没完成、或本局节点里归这一章的站没完成,都算没完成。 */
+function hasUnfinishedStop(card, nodes, history) {
+  const byId = new Map()
+  ;(history || []).forEach((n) => { if (n && n.done === true) byId.set(String(n.nodeId), n) })
+  ;(nodes || []).forEach((n) => { if (n) byId.set(String(n.nodeId), n) })
+  const blocks = (card && card.blocks) || []
+  if (blocks.some((b) => b && b.type === 'node' && !(byId.has(String(b.nodeId)) && byId.get(String(b.nodeId)).done === true))) return true
+  return (nodes || []).some((n) => n && n.done !== true && card && card.id != null && String(n.chapterId) === String(card.id))
+}
+
 /** 页面 data.chapterPrior:每章 { id, k(眉标), t(章名), items };收起的章 items 为空、fold = 原条目数 */
 function priorView(cards, currentId, nodes, opts) {
   const o = opts || {}
@@ -72,7 +83,7 @@ function priorView(cards, currentId, nodes, opts) {
     const id = String(c.id)
     const head = { id, k: c.meta || '', t: c.title || '' }
     const items = chapterItems(c, nodes, o.vars || null, o.mine)
-    if (i >= list.length - PRIOR_FULL || open[id]) return Object.assign(head, { items })
+    if (i >= list.length - PRIOR_FULL || open[id] || hasUnfinishedStop(c, nodes, o.history)) return Object.assign(head, { items })
     return Object.assign(head, { items: [], fold: items.length || 1 })
   })
 }
@@ -231,4 +242,4 @@ const methods = {
   },
 }
 
-module.exports = { mineMap, noteMine, kitMine, priorCards, chapterItems, priorView, landTop, chapterStarted, seen, markSeen, readMax, noteRead, methods }
+module.exports = { mineMap, noteMine, kitMine, priorCards, chapterItems, priorView, hasUnfinishedStop, landTop, chapterStarted, seen, markSeen, readMax, noteRead, methods }
