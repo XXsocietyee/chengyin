@@ -1784,7 +1784,11 @@ class CommunityPostServiceImplTest {
 
         service.runMaintenance(20);
 
-        verify(mapper).retryErasureJob(eq(33L), eq("BLOCKED_LEGAL_HOLD"), eq("LEGAL_HOLD"), any(), any());
+        // master 98a8ef362:法律保留不再写死 BLOCKED_LEGAL_HOLD(解除后没人再领),改为 RETRY、隔天再看;保留期间照样什么都不删
+        verify(mapper).retryErasureJob(eq(33L), eq("RETRY"), eq("LEGAL_HOLD"), any(), any());
+        verify(mapper, never()).selectDueMediaForErasure(eq(9L), any());
+        verify(mapper, never()).eraseDueMedia(eq(9L), any());
+        verify(mapper, never()).deletePostNotifications(9L);
         verify(mapper, never()).deletePostSearchDocument(9L);
         verify(mapper, never()).completeErasureJob(eq(33L), any());
     }
