@@ -73,4 +73,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
           order by created_at, id
     </select>
 
+    <select id="selectIdsByMember" resultType="java.lang.Long" useCache="false">
+        select id from play_attempt_log where member_id = #{memberId}
+    </select>
+
+    <delete id="eraseByIds">
+        delete from play_attempt_log where id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
 </mapper>

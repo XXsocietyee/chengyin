@@ -380,6 +380,9 @@ class PlayHelpCostApplicationTest {
     private static final class FakeAttemptLogMapper implements PlayAttemptLogMapper {
         private final Ledger ledger;
 
+        @Override public List<Long> selectIdsByMember(Long memberId) { throw new UnsupportedOperationException(); }
+        @Override public int eraseByIds(List<Long> ids) { throw new UnsupportedOperationException(); }
+
         FakeAttemptLogMapper(Ledger ledger) {
             this.ledger = ledger;
         }

@@ -96,4 +96,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where id = #{id} and member_id = #{memberId}
     </select>
 
+    <delete id="eraseByMember">
+        delete from player_object_card where member_id = #{memberId}
+    </delete>
 </mapper>
