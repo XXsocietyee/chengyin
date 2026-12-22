@@ -17,6 +17,10 @@
         <result property="conversationId"   column="conversation_id"    />
         <result property="messageId"        column="message_id"         />
         <result property="collapseId"       column="collapse_id"        />
+        <result property="activityId"       column="activity_id"        />
+        <result property="ticketId"         column="ticket_id"          />
+        <result property="startsAtMs"       column="starts_at_ms"       />
+        <result property="placeName"        column="place_name"         />
         <result property="state"            column="state"              />
         <result property="attempts"         column="attempts"           />
         <result property="claimToken"       column="claim_token"        />
@@ -32,9 +36,11 @@
 
     <insert id="insertIgnore">
         insert ignore into app_push_outbox (event_key, member_id, push_type, kind, title, body, page, conversation_id,
-            message_id, collapse_id, state, attempts, next_attempt_at, expires_at, create_time, update_time)
+            message_id, collapse_id, activity_id, ticket_id, starts_at_ms, place_name,
+            state, attempts, next_attempt_at, expires_at, create_time, update_time)
         values (#{row.eventKey}, #{row.memberId}, #{row.pushType}, #{row.kind}, #{row.title}, #{row.body}, #{row.page},
-            #{row.conversationId}, #{row.messageId}, #{row.collapseId}, 'PENDING', 0, utc_timestamp(3),
+            #{row.conversationId}, #{row.messageId}, #{row.collapseId},
+            #{row.activityId}, #{row.ticketId}, #{row.startsAtMs}, #{row.placeName}, 'PENDING', 0, utc_timestamp(3),
             date_add(utc_timestamp(3), interval #{ttlSeconds} second), utc_timestamp(3), utc_timestamp(3))
     </insert>
 
@@ -74,7 +80,7 @@
 
     <select id="selectClaimed" resultMap="AppPushOutboxResult" useCache="false" flushCache="true">
         select id, event_key, member_id, push_type, kind, title, body, page, conversation_id, message_id, collapse_id,
-            state, attempts, claim_token, sent_token_ids,
+            activity_id, ticket_id, starts_at_ms, place_name, state, attempts, claim_token, sent_token_ids,
             greatest(0, timestampdiff(second, utc_timestamp(3), expires_at)) as expires_in_seconds
         from app_push_outbox where claim_token = #{claimToken} and state = 'SENDING' order by id
     </select>

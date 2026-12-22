@@ -1827,7 +1827,9 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
                     String key = "team:beforenotify:" + t.getId() + ":" + r.getMemberId();
                     if (pushOutbox != null) {
                         // 同一 24 小时窗口、同一张票与收件人;开始时间即过期时间。幂等键保证每人每场只推一次。
-                        pushOutbox.enqueueBeforeStart(t.getId(), r.getMemberId(), t.getName(), t.getStartTime());
+                        pushOutbox.enqueueBeforeStart(t.getId(),
+                                Long.valueOf(2L).equals(t.getOwnerType()) ? t.getOwnerId() : null,
+                                r.getMemberId(), t.getName(), t.getStartTime(), t.getMeetingPoint());
                     }
                     // Keep pre-cutover positive success keys; never manufacture a durable acceptance from them.
                     // New delivery identity/receipt lives permanently in the existing notice ledger, not this TTL.

@@ -393,6 +393,72 @@ class ApnsPushSenderTest
         verify(outbox).finish(eq(1L), anyString(), eq("SKIPPED"), eq(ChatPushGate.SKIP_REASON), eq(""));
     }
 
+    AppPushOutbox reminderRow(Long activityId, long startsAtMs, String place)
+    {
+        AppPushOutbox r = row(PushOutboxService.TYPE_EVENT, 1, "");
+        r.setKind(PushOutboxService.KIND_BEFORE_START);
+        r.setTitle("外滩夜行");
+        r.setBody("");
+        r.setActivityId(activityId);
+        r.setTicketId(31L);
+        r.setStartsAtMs(startsAtMs);
+        r.setPlaceName(place);
+        return r;
+    }
+
+    @Test
+    void startReminderIsWordedAtSendTimeAndCarriesItsIdsAsStrings()
+    {
+        // 发送时钟 2026-12-22T10:00:00.5Z = 上海 18:00;开始上海 19:30。
+        reminderRow(21L, Instant.parse("2026-12-22T11:30:00Z").toEpochMilli(), "外滩观景台");
+        tokensOf(token(19, 'a', "PRODUCTION", BUNDLE));
+        sender.runOnce();
+        JSONObject payload = JSON.parseObject(server.seen.get(0).body());
+        JSONObject alert = payload.getJSONObject("aps").getJSONObject("alert");
+        assertEquals("外滩夜行", alert.getString("title"));
+        assertEquals("今天 19:30 开始 · 外滩观景台", alert.getString("body"));
+        assertEquals("event.start", payload.getJSONObject("aps").getString("category"));
+        assertEquals("21", payload.get("activityId"));
+        assertEquals("31", payload.get("ticketId"));
+        assertInstanceOf(String.class, payload.get("activityId"));
+        assertInstanceOf(String.class, payload.get("ticketId"));
+        assertEquals(java.util.Set.of("aps", "page", "activityId", "ticketId"), payload.keySet(), "不带其他个人信息");
+        verify(outbox).finish(eq(1L), anyString(), eq("SENT"), isNull(), eq("s19"));
+    }
+
+    @Test
+    void startReminderForTomorrowWithoutAPlaceAndWithoutAnActivity()
+    {
+        reminderRow(null, Instant.parse("2026-12-23T02:00:00Z").toEpochMilli(), "");
+        tokensOf(token(20, 'a', "PRODUCTION", BUNDLE));
+        sender.runOnce();
+        JSONObject payload = JSON.parseObject(server.seen.get(0).body());
+        assertEquals("明天 10:00 开始", payload.getJSONObject("aps").getJSONObject("alert").getString("body"));
+        assertFalse(payload.containsKey("activityId"), "主题票没有活动 id,不编一个");
+        assertEquals("31", payload.get("ticketId"));
+    }
+
+    @Test
+    void startReminderThatWouldGoOutAfterTheStartIsNotSent()
+    {
+        reminderRow(21L, clock.millis() - 1, "外滩观景台");
+        tokensOf(token(21, 'a', "PRODUCTION", BUNDLE));
+        sender.runOnce();
+        assertTrue(server.seen.isEmpty());
+        verify(outbox).finish(eq(1L), anyString(), eq("SKIPPED"), eq("STARTED"), eq(""));
+    }
+
+    @Test
+    void startReminderRespectsTheEventReminderSwitch()
+    {
+        reminderRow(21L, Instant.parse("2026-12-22T11:30:00Z").toEpochMilli(), "外滩观景台");
+        when(prefs.allows(9L, PushOutboxService.TYPE_EVENT)).thenReturn(false);
+        tokensOf(token(22, 'a', "PRODUCTION", BUNDLE));
+        sender.runOnce();
+        assertTrue(server.seen.isEmpty());
+        verify(outbox).finish(eq(1L), anyString(), eq("SKIPPED"), eq("PREFERENCE_OFF"), eq(""));
+    }
+
     @Test
     void onlyTheReminderBeforeAnEventCarriesTheEventStartCategory()
     {

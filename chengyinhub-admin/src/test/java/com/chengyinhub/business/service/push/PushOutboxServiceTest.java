@@ -73,16 +73,23 @@ class PushOutboxServiceTest
     @Test
     void startReminderExpiresAtTheStartAndIsNotWrittenAfterIt()
     {
-        service.enqueueBeforeStart(3L, 9L, "城市漫游", new Date(System.currentTimeMillis() + 3_600_000));
+        Date start = new Date(System.currentTimeMillis() + 3_600_000);
+        service.enqueueBeforeStart(3L, 11L, 9L, "城市漫游", start, "外滩观景台");
         ArgumentCaptor<Long> ttl = ArgumentCaptor.forClass(Long.class);
         ArgumentCaptor<AppPushOutbox> row = ArgumentCaptor.forClass(AppPushOutbox.class);
         verify(mapper).insertIgnore(row.capture(), ttl.capture());
         assertTrue(ttl.getValue() > 3590 && ttl.getValue() <= 3600);
         assertEquals("before-start:3:9", row.getValue().getEventKey());
         assertEquals(PushOutboxService.TYPE_EVENT, row.getValue().getPushType());
+        assertEquals("城市漫游", row.getValue().getTitle(), "标题 = 活动名");
+        assertEquals("", row.getValue().getBody(), "正文发送时才算");
+        assertEquals(11L, row.getValue().getActivityId());
+        assertEquals(3L, row.getValue().getTicketId());
+        assertEquals(start.getTime(), row.getValue().getStartsAtMs());
+        assertEquals("外滩观景台", row.getValue().getPlaceName());
 
         reset(mapper);
-        service.enqueueBeforeStart(3L, 9L, "城市漫游", new Date(System.currentTimeMillis() - 1000));
+        service.enqueueBeforeStart(3L, 11L, 9L, "城市漫游", new Date(System.currentTimeMillis() - 1000), "外滩观景台");
         verifyNoInteractions(mapper);
     }
 

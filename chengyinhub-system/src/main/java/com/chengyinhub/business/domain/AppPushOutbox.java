@@ -16,6 +16,11 @@ public class AppPushOutbox
     private Long conversationId;
     private Long messageId;
     private String collapseId;
+    /** 出发前提醒:活动 id(活动票才有)、票 id、开始时刻(epoch 毫秒)、集合点名称。 */
+    private Long activityId;
+    private Long ticketId;
+    private Long startsAtMs;
+    private String placeName;
     private String state;
     private Integer attempts;
     private String claimToken;
@@ -45,6 +50,14 @@ public class AppPushOutbox
     public void setMessageId(Long messageId) { this.messageId = messageId; }
     public String getCollapseId() { return collapseId; }
     public void setCollapseId(String collapseId) { this.collapseId = collapseId; }
+    public Long getActivityId() { return activityId; }
+    public void setActivityId(Long activityId) { this.activityId = activityId; }
+    public Long getTicketId() { return ticketId; }
+    public void setTicketId(Long ticketId) { this.ticketId = ticketId; }
+    public Long getStartsAtMs() { return startsAtMs; }
+    public void setStartsAtMs(Long startsAtMs) { this.startsAtMs = startsAtMs; }
+    public String getPlaceName() { return placeName; }
+    public void setPlaceName(String placeName) { this.placeName = placeName; }
     public String getState() { return state; }
     public void setState(String state) { this.state = state; }
     public Integer getAttempts() { return attempts; }

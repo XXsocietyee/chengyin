@@ -7,7 +7,8 @@
 --     语义(一次投递、UNKNOWN 不重发)与 APNs(按设备多令牌、429/5xx 退避重试、过期丢弃)不同,不能合并。
 --   app_push_preference —— community_notification_preference 只管社区互动/提及/关注三类站内通知,不是推送类型;
 --     不同业务合同不合并。无行 = 全部开启。
--- 时间一律 UTC(写入用 UTC_TIMESTAMP(3));不存消息正文、设备令牌或手机号。
+-- 时间一律 UTC(写入用 UTC_TIMESTAMP(3);starts_at_ms 为开始时刻 epoch 毫秒);不存消息正文、设备令牌或手机号。
+-- 出发前提醒的「今天/明天 HH:mm 开始 · 集合点」在发送时按活动时区现算,所以只存开始时刻与集合点名称。
 -- 生产执行须负责人另行授权(push ≠ 部署);须在 jar 部署前执行(账号注销会删除本表中该会员的行)。
 -- 回滚(仅在开关仍为 false、发送任务仍暂停时):
 --   DELETE FROM sys_job WHERE CAST(invoke_target AS BINARY) = CAST('apnsPushSenderTask.run()' AS BINARY) AND status = '1';
@@ -27,6 +28,10 @@ CREATE TABLE IF NOT EXISTS app_push_outbox (
   conversation_id BIGINT NULL,
   message_id BIGINT NULL,
   collapse_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  activity_id BIGINT NULL,
+  ticket_id BIGINT NULL,
+  starts_at_ms BIGINT NULL,
+  place_name VARCHAR(64) NULL,
   state VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'PENDING',
   attempts INT NOT NULL DEFAULT 0,
   next_attempt_at DATETIME(3) NOT NULL,

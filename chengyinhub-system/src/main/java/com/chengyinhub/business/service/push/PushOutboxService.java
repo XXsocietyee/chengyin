@@ -88,13 +88,32 @@ public class PushOutboxService
 
     // ---- 业务事件(只写行) ----
 
-    /** 出发前提醒:沿用 BeforeStartNotifyTask 的 24 小时窗口;开始时间一过就作废。 */
-    public void enqueueBeforeStart(Long ticketId, Long memberId, String topicName, java.util.Date startsAt)
+    /**
+     * 出发前提醒:沿用 BeforeStartNotifyTask 的 24 小时窗口;开始时间一过就作废。
+     * 锁屏正文「今天/明天 HH:mm 开始 · 集合点」在发送时按活动时区现算(见 {@link BeforeStartText}),这里只存原料。
+     *
+     * @param activityId 活动 id;主题票(没有活动)传 null,载荷里就不带这个键
+     */
+    public void enqueueBeforeStart(Long ticketId, Long activityId, Long memberId, String eventName,
+                                   java.util.Date startsAt, String meetingPoint)
     {
         long ttl = secondsUntil(startsAt);
-        if (ticketId == null || ttl <= 0) return;
-        enqueue(TYPE_EVENT, KIND_BEFORE_START, "before-start:" + ticketId + ":" + memberId, memberId,
-                "活动即将开始", clip(topicName, 60) + " 即将开始，请准时到场", ORDER_PAGE, ttl);
+        if (ticketId == null || ttl <= 0 || memberId == null || memberId <= 0) return;
+        guarded(KIND_BEFORE_START, () -> {
+            AppPushOutbox row = new AppPushOutbox();
+            row.setEventKey("before-start:" + ticketId + ":" + memberId);
+            row.setMemberId(memberId);
+            row.setPushType(TYPE_EVENT);
+            row.setKind(KIND_BEFORE_START);
+            row.setTitle(BeforeStartText.title(eventName));
+            row.setBody("");
+            row.setPage(ORDER_PAGE);
+            row.setActivityId(activityId);
+            row.setTicketId(ticketId);
+            row.setStartsAtMs(startsAt.getTime());
+            row.setPlaceName(BeforeStartText.place(meetingPoint));
+            mapper.insertIgnore(row, ttl);
+        });
     }
 
     /** 候补/主持预约给到名额:截止时间一过就作废。title/content 与站内通知同一句;键 = 候补行 + 截止时刻。 */

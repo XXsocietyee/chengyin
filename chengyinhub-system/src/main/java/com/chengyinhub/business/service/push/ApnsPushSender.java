@@ -298,6 +298,14 @@ public class ApnsPushSender
     {
         if (!service.allows(row.getMemberId(), row.getPushType()))
             return finish(row, claimToken, "SKIPPED", "PREFERENCE_OFF", nz(row.getSentTokenIds()));
+        if (PushOutboxService.KIND_BEFORE_START.equals(row.getKind()))
+        {
+            // 「今天/明天」按发送这一刻算;开始后才轮到发送的提醒一条都不发。
+            String body = row.getStartsAtMs() == null ? null
+                    : BeforeStartText.body(row.getStartsAtMs(), row.getPlaceName(), clock.instant());
+            if (body == null) return finish(row, claimToken, "SKIPPED", "STARTED", nz(row.getSentTokenIds()));
+            row.setBody(body);
+        }
         if (PushOutboxService.TYPE_CHAT.equals(row.getPushType()))
         {
             if (chatGate != null && chatGate.conversationExcluded(row.getConversationId()))
@@ -403,7 +411,7 @@ public class ApnsPushSender
         return state;
     }
 
-    /** 锁屏载荷。只有 aps.alert(标题/短句)、page、conversationId;聊天正文从不进来。 */
+    /** 锁屏载荷。只有 aps.alert(标题/短句)、page、conversationId(聊天)、activityId/ticketId(出发前提醒);聊天正文从不进来。 */
     static String payload(AppPushOutbox row)
     {
         JSONObject alert = new JSONObject();
@@ -425,6 +433,12 @@ public class ApnsPushSender
         root.put("aps", aps);
         root.put("page", row.getPage());
         if (row.getConversationId() != null) root.put("conversationId", String.valueOf(row.getConversationId()));
+        if (PushOutboxService.KIND_BEFORE_START.equals(row.getKind()))
+        {
+            // 只有两个 id(字符串),App 据此显示集合点、导航过去、打开票;不带其他个人信息。
+            if (row.getActivityId() != null) root.put("activityId", String.valueOf(row.getActivityId()));
+            if (row.getTicketId() != null) root.put("ticketId", String.valueOf(row.getTicketId()));
+        }
         return root.toJSONString();
     }
 
