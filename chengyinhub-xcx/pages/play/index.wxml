@@ -2050,9 +2050,11 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 
 <!-- Wave2: 步行同步走廊叙事字幕胶囊 -->
 <view class="corridor-cue" wx:if="{{corridorCue.show}}" style="top:calc({{chrome.contentTop}}px + 148rpx)" bindtap="dismissCorridorCue" hover-class="cy-pressed" hover-stay-time="80" aria-live="polite" aria-role="button" aria-label="关闭走廊字幕">
-  <text class="corridor-cue__spk" wx:if="{{corridorCue.speaker}}">{{corridorCue.speaker}}</text>
+  <text class="corridor-cue__spk" wx:if="{{corridorCue.speaker}}" style="{{corridorCue.color ? 'color:' + corridorCue.color : ''}}">{{corridorCue.speaker}}</text>
   <text class="corridor-cue__txt">{{corridorCue.text}}</text>
+  <text class="corridor-cue__spk" wx:if="{{corridorCue.ai}}">AI 合成</text>
 </view>
+<cy-cast-moment wx:if="{{castMoment.show}}" moment="{{castMoment}}" top="{{chrome.contentTop + 8}}" bind:close="onMomentClose" bind:answer="onMomentAnswer"></cy-cast-moment>
 
 <!-- 底部悬浮操作坞已移除：地图在左上角、线索册与提示按主题实际配置收纳在右上角顶栏，彻底不遮挡故事流阅读 -->
 

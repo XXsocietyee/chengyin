@@ -181,6 +181,15 @@
         <view class="cast-card__switch"><cy-switch checked="{{castCard.on}}" bindchange="onCastSwitch" accessibility-label="角色" /></view>
       </view>
     </cy-card>
+    <!-- r17-L10 #11 沿途语音:走到某处自动念一句(只前台);点卡打开列表 -->
+    <cy-card class="pd-entry-card" wx:if="{{editorPage === 1 && formData.productType === 1 && editScope !== 'WHITELIST'}}">
+      <view class="pd-entry-card__row">
+        <view class="pd-entry-card__main" bindtap="openCorridorSheet" aria-role="button" aria-label="打开沿途语音" hover-class="cy-pressed" hover-stay-time="80">
+          <text class="pd-entry-card__title">沿途语音</text>
+          <text class="cast-faces__n" wx:if="{{corridorCount}}">{{corridorCount}} 条</text>
+        </view>
+      </view>
+    </cy-card>
 
     <!-- 第 1 页 · 创作:章节与节点。剧情已移入章节弹窗(§4.5),这里只留状态标记。 -->
     <block wx:if="{{editorPage === 1}}">
@@ -2016,6 +2025,7 @@
 <include src="zero-hp-editor.wxml" /> <!-- R5 HP 归零 -->
 <include src="look-sheet.wxml" /> <!-- 画面风格 -->
 <include src="cast-sheet.wxml" /> <!-- 角色(cast-contract-1119) -->
+<include src="corridor-sheet.wxml" /> <!-- r17-L10 沿途语音 -->
   </block>
 </view>
 <cy-privacy-gate show="{{privacyGateShow}}" bind:settled="onPrivacyGateSettled" />

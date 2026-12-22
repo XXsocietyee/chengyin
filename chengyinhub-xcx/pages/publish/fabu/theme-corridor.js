@@ -1,0 +1,123 @@
+// r17-L10 #11 编辑器「沿途语音」(cloud-9 §2.5):选站 / 选点、说话人(Cast,可选旁白)、台词、上传录音或生成配音,
+// 高级(半径 / 进圈停留 / 时机)默认收起。保存进 journeyStory.corridorBeats,服务端同一校验器。
+// 只前台触发(D2);生成配音只念已保存的那一条(服务端不收客户端文本),配好的句子标「AI 合成」(D7)。
+const storyCorridor = require('../utils/publish/story-corridor.js');
+const cyToast = require('../../../utils/toast.js');
+const { pickLocation } = require('../../../utils/location/location-manager.js');
+
+const PHASES = [['enroute', '去这一站的路上'], ['station', '到站时'], ['after', '这站完成后']];
+const data = { corridorSheetShow: false, corridorView: { rows: [], stationNames: [], speakerNames: [], phaseNames: PHASES.map((p) => p[1]), errs: {}, more: -1, count: 0 } };
+
+const methods = {
+  _corridorCast() { return this._castConfig ? this._castConfig() : null; },
+  openCorridorSheet() {
+    const { root, beats } = storyCorridor.parse(this.data.formData.journeyStory);
+    if (!root) { cyToast('剧情配置读不出来，先别改沿途语音'); return; }
+    this._corridor = beats.map((b) => Object.assign({}, b));
+    this.setData({ corridorSheetShow: true, 'mounted.corridor': true });
+    this._corridorRender();
+  },
+  closeCorridorSheet() { this._corridorGenToken = (this._corridorGenToken || 0) + 1; this.setData({ corridorSheetShow: false }); },
+  doneCorridorSheet() {
+    const list = this._corridor || [];
+    const errs = storyCorridor.issues(list);
+    if (errs.length) { this._corridorRender(errs); return; }
+    let next;
+    try { next = storyCorridor.serialize(this.data.formData.journeyStory, list); } catch (e) { cyToast(e.message); return; }
+    this.setData({ 'formData.journeyStory': next, corridorCount: list.length });
+    this.closeCorridorSheet();
+  },
+  _corridorRender(errs) {
+    const stations = this._corridorStations = storyCorridor.stationsOf(this.data.formData.chapters);
+    const cast = this._corridorCast();
+    const sp = this._corridorSpeakers = [{ id: '', name: '旁白' }].concat(((cast && cast.cast) || []).map((c) => ({ id: c.id, name: c.name, color: c.color })));
+    const map = {};
+    (errs || []).forEach((x) => { if (!map[x.index]) map[x.index] = x.message; });
+    const rows = this._corridor.map((b, i) => {
+      const si = stations.findIndex((s) => s.id === Number(b.nodeId)), ci = Math.max(0, sp.findIndex((s) => s.id === (b.castId || '')));
+      return { i, id: b.id, text: b.text || '', station: si >= 0 ? stations[si].name : (b.lat != null ? '地图上的点' : '还没选点'), stationIdx: Math.max(0, si),
+        speaker: sp[ci].name, color: sp[ci].color || '', speakerIdx: ci, phaseIdx: Math.max(0, PHASES.findIndex((p) => p[0] === b.phase)),
+        hasAudio: !!b.audioUrl, ai: !!b.aiVoice, radiusM: b.radiusM || 35, dwellSec: b.dwellSec || 0 };
+    });
+    this.setData({ corridorView: Object.assign({}, this.data.corridorView, {
+      rows, errs: map, count: rows.length, atMax: rows.length >= storyCorridor.MAX,
+      stationNames: stations.map((s) => s.name).concat(['地图上选点']), speakerNames: sp.map((s) => s.name),
+    }) });
+  },
+  _corridorPatch(i, fn) {
+    const b = (this._corridor || [])[i];
+    if (!b) return;
+    fn(b);
+    this._corridorRender();
+  },
+  addCorridorBeat() {
+    if ((this._corridor || []).length >= storyCorridor.MAX) return;
+    const stations = storyCorridor.stationsOf(this.data.formData.chapters);
+    this._corridor = (this._corridor || []).concat([storyCorridor.newBeat(stations[0], Date.now().toString(36) + (this._corridor || []).length)]);
+    this._corridorRender();
+  },
+  removeCorridorBeat(e) { const i = Number(e.currentTarget.dataset.i); this._corridor.splice(i, 1); this._corridorRender(); },
+  toggleCorridorMore(e) { const i = Number(e.currentTarget.dataset.i); this.setData({ 'corridorView.more': this.data.corridorView.more === i ? -1 : i }); },
+  onCorridorStation(e) {
+    const i = Number(e.currentTarget.dataset.i), k = Number(e.detail.value);
+    const st = (this._corridorStations || [])[k];
+    if (st) { this._corridorPatch(i, (b) => { b.nodeId = st.id; b.phase = b.phase || 'enroute'; b.lat = Number(st.latitude) || b.lat; b.lng = Number(st.longitude) || b.lng; }); return; }
+    const b = this._corridor[i], id = b && b.id;
+    pickLocation({ latitude: b && b.lat, longitude: b && b.lng, onPick: (poi) => {
+      const j = (this._corridor || []).findIndex((x) => x.id === id);
+      if (this._unloaded || j < 0) return;
+      this._corridorPatch(j, (x) => { x.lat = Number(poi.latitude); x.lng = Number(poi.longitude); delete x.nodeId; delete x.phase; });
+    } });
+  },
+  onCorridorSpeaker(e) {
+    const sp = (this._corridorSpeakers || [])[Number(e.detail.value)];
+    this._corridorPatch(Number(e.currentTarget.dataset.i), (b) => { b.castId = sp ? sp.id : ''; });
+  },
+  onCorridorPhase(e) {
+    const p = PHASES[Number(e.detail.value)];
+    this._corridorPatch(Number(e.currentTarget.dataset.i), (b) => { if (b.nodeId && p) b.phase = p[0]; });
+  },
+  onCorridorInput(e) {
+    const i = Number(e.currentTarget.dataset.i), field = e.currentTarget.dataset.field;
+    const b = (this._corridor || [])[i];
+    if (!b || ['text', 'radiusM', 'dwellSec'].indexOf(field) < 0) return;
+    const v = e.detail.value;
+    b[field] = field === 'text' ? v : (v === '' ? '' : Number(v));
+    if (field === 'text' && b.aiVoice) { delete b.audioUrl; delete b.aiVoice; this._corridorRender(); }   // 改了字,旧配音就不对了
+  },
+  uploadCorridorAudio(e) {
+    const i = Number(e.currentTarget.dataset.i), id = (this._corridor[i] || {}).id;
+    if (typeof wx.chooseMessageFile !== 'function') return;
+    wx.chooseMessageFile({ count: 1, type: 'file', extension: ['mp3', 'm4a', 'aac'], success: (res) => {
+      const f = res && res.tempFiles && res.tempFiles[0];
+      if (!f || this._unloaded) return;
+      getApp().getUploadClient().uploadOne(f.path, { fileSize: f.size, timeoutMs: 60000, formData: { fileName: 'beat.mp3', fileType: 'mp3' }, onDone: (up) => {
+        const j = (this._corridor || []).findIndex((x) => x.id === id);
+        if (this._unloaded || j < 0) return;
+        if (!up.ok || !up.data || !up.data.assetId) { cyToast(up.msg || '录音上传失败，请重试'); return; }
+        this._corridorPatch(j, (x) => { x.audioUrl = 'media-asset:' + up.data.assetId; delete x.aiVoice; });
+      } });
+    } });
+  },
+  genCorridorVoice(e) {
+    const i = Number(e.currentTarget.dataset.i), b = this._corridor[i];
+    if (!b || !this.data.editingTopicId) { cyToast('先保存主题，再生成配音'); return; }
+    if (!b.castId) { cyToast('旁白没有预设声音，选个角色或上传录音'); return; }
+    const token = this._corridorGenToken = (this._corridorGenToken || 0) + 1;
+    getApp().sendRequest({
+      url: '/api/topic/cast/voice', method: 'GET', autoErrorToast: false,
+      data: { topicId: this.data.editingTopicId, beatId: b.id },
+      success: (res) => {
+        if (this._unloaded || token !== this._corridorGenToken) return;
+        const url = res && Number(res.code) === 200 && res.data && res.data.url;
+        if (!url) { cyToast((res && res.msg) || '配音没有生成，请稍后再试'); return; }
+        const j = (this._corridor || []).findIndex((x) => x.id === b.id);
+        if (j >= 0) this._corridorPatch(j, (x) => { x.audioUrl = url; x.aiVoice = true; });
+      },
+      fail: () => { if (!this._unloaded) cyToast('配音没有生成，请稍后再试'); },
+    });
+  },
+  clearCorridorAudio(e) { this._corridorPatch(Number(e.currentTarget.dataset.i), (b) => { delete b.audioUrl; delete b.aiVoice; }); },
+};
+
+module.exports = { data, methods, PHASES };

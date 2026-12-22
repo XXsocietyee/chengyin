@@ -81,13 +81,14 @@ test('walking-sync: LANDMARK / PROGRESS / DWELL 触发、去重与实时钟开�
   assert.equal(hit1.speaker, '沈青');
   assert.equal(engine.update({ lat: 31.2304, lng: 121.4737, heading: 0, progress: 0.2, now: 3000 }), null, '同一节拍不重复触发');
 
-  // 进度达标触发 PROGRESS
-  const hit2 = engine.update({ lat: 31.2304, lng: 121.4737, progress: 0.55, now: 4000 });
+  // 进度达标触发 PROGRESS(r17-L10:两条之间全局冷却 90s,所以放在 95s)
+  assert.equal(engine.update({ lat: 31.2304, lng: 121.4737, progress: 0.55, now: 4000 }), null, '冷却期内只排队');
+  const hit2 = engine.update({ lat: 31.2304, lng: 121.4737, progress: 0.55, now: 95000 });
   assert.ok(hit2);
   assert.equal(hit2.id, 'pr1');
 
-  // 原地驻留 > 45s 触发 DWELL
-  const hit3 = engine.update({ lat: 31.2304, lng: 121.4737, progress: 0.55, now: 48000 });
+  // 原地驻留 > 45s 触发 DWELL(上一条之后再等满冷却)
+  const hit3 = engine.update({ lat: 31.2304, lng: 121.4737, progress: 0.55, now: 190000 });
   assert.ok(hit3);
   assert.equal(hit3.id, 'dw1');
 

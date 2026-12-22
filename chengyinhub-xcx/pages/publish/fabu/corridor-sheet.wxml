@@ -1,0 +1,46 @@
+<!-- r17-L10 #11 沿途语音:逻辑在 theme-corridor.js;写进 formData.journeyStory.corridorBeats。只复用现有 node-sheet / node-card / cast-* 样式。 -->
+<cy-sheet show="{{corridorSheetShow}}" back-guard="{{false}}" fixed="full" bind:close="closeCorridorSheet">
+  <block wx:if="{{mounted.corridor}}">
+  <view class="node-sheet cast-sheet">
+    <view class="node-sheet__top">
+      <view class="node-sheet__close" bindtap="closeCorridorSheet" aria-role="button" aria-label="关闭沿途语音" hover-class="cy-pressed" hover-stay-time="80">关闭</view>
+      <view class="node-sheet__done" bindtap="doneCorridorSheet" aria-role="button" aria-label="完成沿途语音" hover-class="cy-pressed" hover-stay-time="80">完成</view>
+    </view>
+    <view class="node-sheet__titlebar"><text class="node-sheet__name node-sheet__name--static">沿途语音</text></view>
+    <view class="node-card" wx:for="{{corridorView.rows}}" wx:key="id">
+      <cy-dropdown topic-editor range="{{corridorView.stationNames}}" value="{{item.stationIdx}}" data-i="{{item.i}}" bind:change="onCorridorStation">
+        <view class="node-card__row"><view class="node-card__main"><text class="node-card__title">{{item.station}}</text></view><cy-icon name="chevron-right" size="28" /></view>
+      </cy-dropdown>
+      <view class="node-card__hr"></view>
+      <cy-dropdown topic-editor range="{{corridorView.speakerNames}}" value="{{item.speakerIdx}}" data-i="{{item.i}}" bind:change="onCorridorSpeaker">
+        <view class="node-card__row"><view class="node-card__main"><text class="node-card__title" style="{{item.color ? 'color:' + item.color : ''}}">{{item.speaker}}</text></view><cy-icon name="chevron-right" size="28" /></view>
+      </cy-dropdown>
+      <view class="node-card__hr"></view>
+      <textarea class="cast-ident__sub" value="{{item.text}}" data-i="{{item.i}}" data-field="text" bindinput="onCorridorInput" maxlength="500" auto-height placeholder="走到这里时听到的一句" placeholder-class="ed-cap__ph" aria-label="台词" />
+      <cy-inline-error wx:if="{{corridorView.errs[item.i]}}" kind="field" title="{{corridorView.errs[item.i]}}" />
+      <view class="node-card__hr"></view>
+      <view class="node-card__row">
+        <view class="node-card__main"><text class="node-card__title">{{item.hasAudio ? (item.ai ? '已配音 · AI 合成' : '已配录音') : '只出字幕'}}</text></view>
+        <view wx:if="{{item.hasAudio}}" class="cast-add" data-i="{{item.i}}" bindtap="clearCorridorAudio" aria-role="button" aria-label="去掉配音" hover-class="cy-pressed" hover-stay-time="80">去掉</view>
+        <block wx:else>
+          <view class="cast-add" data-i="{{item.i}}" bindtap="uploadCorridorAudio" aria-role="button" aria-label="上传录音" hover-class="cy-pressed" hover-stay-time="80">上传</view>
+          <view class="cast-add" data-i="{{item.i}}" bindtap="genCorridorVoice" aria-role="button" aria-label="生成配音" hover-class="cy-pressed" hover-stay-time="80">生成配音</view>
+        </block>
+      </view>
+      <view class="node-card__hr"></view>
+      <view class="node-card__row" data-i="{{item.i}}" bindtap="toggleCorridorMore" aria-role="button" aria-label="更多设置" hover-class="cy-pressed" hover-stay-time="80">
+        <view class="node-card__main"><text class="node-card__title">半径 {{item.radiusM}} 米{{item.dwellSec ? ' · 停留 ' + item.dwellSec + ' 秒' : ''}}</text></view><cy-icon name="chevron-right" size="28" />
+      </view>
+      <block wx:if="{{corridorView.more === item.i}}">
+        <input class="cast-ident__title" type="number" value="{{item.radiusM}}" data-i="{{item.i}}" data-field="radiusM" bindinput="onCorridorInput" placeholder="半径(米)" placeholder-class="ed-cap__ph" aria-label="半径" />
+        <input class="cast-ident__title" type="number" value="{{item.dwellSec || ''}}" data-i="{{item.i}}" data-field="dwellSec" bindinput="onCorridorInput" placeholder="进圈停留(秒)" placeholder-class="ed-cap__ph" aria-label="进圈停留秒数" />
+        <cy-dropdown topic-editor range="{{corridorView.phaseNames}}" value="{{item.phaseIdx}}" data-i="{{item.i}}" bind:change="onCorridorPhase">
+          <view class="node-card__row"><view class="node-card__main"><text class="node-card__title">{{corridorView.phaseNames[item.phaseIdx]}}</text></view><cy-icon name="chevron-right" size="28" /></view>
+        </cy-dropdown>
+        <view class="sx-br__x" data-i="{{item.i}}" catchtap="removeCorridorBeat" aria-role="button" aria-label="删除这条" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view>
+      </block>
+    </view>
+    <view class="cast-add {{corridorView.atMax ? 'is-off' : ''}}" bindtap="addCorridorBeat" aria-role="button" aria-label="加一条沿途语音" aria-disabled="{{corridorView.atMax}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="28" />加一条</view>
+  </view>
+  </block>
+</cy-sheet>

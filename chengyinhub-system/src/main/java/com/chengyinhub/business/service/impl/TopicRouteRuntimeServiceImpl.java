@@ -4378,6 +4378,35 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                 castSynthesize(voiceId, preset, com.chengyinhub.business.service.support.CastVoicePresets.SAMPLE_LINE, "sample"));
     }
 
+    @Override
+    public Map<String, Object> castBeatVoice(Long memberId, Long topicId, String beatId) {
+        castRequireLogin(memberId);
+        if (topicId == null || topicId <= 0 || beatId == null || beatId.trim().isEmpty()) throw new ServiceException("参数有误", 400);
+        CmsTopic topic = topicMapper.selectCmsTopicById(topicId);
+        if (topic == null) throw new ServiceException("主题不存在", 404);
+        if (!memberId.equals(topic.getMemberId())) throw new ServiceException("无权访问", 403);
+        JsonNode beat = null;
+        try {
+            for (JsonNode one : JSON.readTree(topic.getJourneyStoryJson() == null ? "{}" : topic.getJourneyStoryJson()).path("corridorBeats")) {
+                if (beatId.trim().equals(one.path("id").asText(""))) { beat = one; break; }
+            }
+        } catch (Exception unreadable) {
+            beat = null;
+        }
+        if (beat == null) throw new ServiceException("先保存这条沿途语音再生成配音", 409);
+        JsonNode cfg = com.chengyinhub.business.service.support.CastConfigSupport.parse(topicMapper.selectCastConfigById(topicId));
+        if (cfg == null || !cfg.path("enabled").asBoolean(false))
+            throw castCoded("本主题没有开启角色", 409, com.chengyinhub.business.service.support.CastRunRules.ERR_CAST_DISABLED);
+        JsonNode speaker = com.chengyinhub.business.service.support.CastConfigSupport.findCast(cfg, beat.path("castId").asText(null));
+        String preset = speaker == null ? null : speaker.path("voice").path("preset").asText(null);
+        String voiceId = speaker != null && "preset".equals(speaker.path("voice").path("mode").asText())
+                ? com.chengyinhub.business.service.support.CastVoicePresets.voiceId(preset) : null;
+        if (voiceId == null) throw castCoded("这个角色没有预设声音", 409, com.chengyinhub.business.service.support.CastRunRules.ERR_VOICE_NONE);
+        String text = beat.path("text").asText("").trim();
+        if (text.isEmpty()) throw new ServiceException("这条沿途语音没有文字", 400);
+        return Collections.<String, Object>singletonMap("url", castSynthesize(voiceId, preset, text, "topicId=" + topicId + " beat=" + beatId));
+    }
+
     /** sha256(preset + text) 命中缓存直接回;没命中才合成一次并落 OSS。TTS 没配齐 = 503 CAST_TTS_NOT_CONFIGURED。 */
     private String castSynthesize(String voiceId, String preset, String text, String what) {
         String sha = com.chengyinhub.business.service.support.CastRunRules.sha256Hex(preset + text);

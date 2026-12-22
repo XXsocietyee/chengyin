@@ -1,0 +1,464 @@
+{
+  "note": "r17-L10 #11 沿途语音内容槽(草稿,待业主审)。每站 2 条:enroute = 前往该站、离站 120 米内;after = 该站完成后仍在 80 米内。坐标在落库时从 cms_topic_node 取(SQL 草稿 sql/draft_20261222_r17_l10_corridor_beats.sql),这里不写死。D5:不改任何现有剧情 / 旁白文字,这些是新增内容。TTS:业主审定后在编辑器「沿途语音」里选角色点「生成配音」,或上传录音;合成句会标「AI 合成」(D7)。",
+  "review": "owner",
+  "routes": [
+    {
+      "topicId": 9920001,
+      "title": "圣诞颂歌 · 上海",
+      "beats": [
+        {
+          "id": "r17l10-9920021-e",
+          "nodeId": 9920021,
+          "station": "静安寺 · 久光一带",
+          "phase": "enroute",
+          "radiusM": 120,
+          "minAccuracyM": 60,
+          "text": "雾快散了。前面灯最亮的那片街角，就是马利的鬼魂要你等的地方。慢一点走，别错过任何一棵树。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9920021-a",
+          "nodeId": 9920021,
+          "station": "静安寺 · 久光一带",
+          "phase": "after",
+          "radiusM": 80,
+          "minAccuracyM": 60,
+          "text": "第一棵树记下了。顺着南京西路走下去，下一个幽灵已经在灯底下等你。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9920022-e",
+          "nodeId": 9920022,
+          "station": "南京西路 · 嘉里中心一带",
+          "phase": "enroute",
+          "radiusM": 120,
+          "minAccuracyM": 60,
+          "text": "现在之灵喜欢热闹。听，人声越来越近了，它就在人群里看着你。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9920022-a",
+          "nodeId": 9920022,
+          "station": "南京西路 · 嘉里中心一带",
+          "phase": "after",
+          "radiusM": 80,
+          "minAccuracyM": 60,
+          "text": "这一棵也找到了。把刚才看见的那一家人记在心里，最后一段路，会有一个不说话的身影陪你。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9920023-e",
+          "nodeId": 9920023,
+          "station": "兴业太古汇",
+          "phase": "enroute",
+          "radiusM": 120,
+          "minAccuracyM": 60,
+          "text": "最后一段了。未来之灵不说话，只抬起一只手，指向前面那片更亮的光。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9920023-a",
+          "nodeId": 9920023,
+          "station": "兴业太古汇",
+          "phase": "after",
+          "radiusM": 80,
+          "minAccuracyM": 60,
+          "text": "三棵树都找齐了。今晚的故事还没讲完，找个暖和的地方坐下，听它说完吧。",
+          "review": "owner",
+          "tts": "pending"
+        }
+      ]
+    },
+    {
+      "topicId": 9913001,
+      "title": "大鹏所城海防悬案播客",
+      "beats": [
+        {
+          "id": "r17l10-9913021-e",
+          "nodeId": 9913021,
+          "station": "第一令 · 南门外",
+          "phase": "enroute",
+          "radiusM": 120,
+          "minAccuracyM": 60,
+          "text": "城门的影子已经能看见了。抄本上的第一处破绽，就藏在你待会儿抬头看到的地方。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913021-a",
+          "nodeId": 9913021,
+          "station": "第一令 · 南门外",
+          "phase": "after",
+          "radiusM": 80,
+          "minAccuracyM": 60,
+          "text": "第一令破了。把笔记收好，下一处在赖府门前，三张夹页在等人认领。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913022-e",
+          "nodeId": 9913022,
+          "station": "第二令 · 赖府门前",
+          "phase": "enroute",
+          "radiusM": 120,
+          "minAccuracyM": 60,
+          "text": "前面就是赖府。三张夹页，三个嫌疑人，先别下结论，看清门口守着的是什么。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913022-a",
+          "nodeId": 9913022,
+          "station": "第二令 · 赖府门前",
+          "phase": "after",
+          "radiusM": 80,
+          "minAccuracyM": 60,
+          "text": "夹页配上了主人。别走远，门上那块旧匾，有一个字被人刮掉了。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913023-e",
+          "nodeId": 9913023,
+          "station": "第三令 · 旧匾残名",
+          "phase": "enroute",
+          "radiusM": 120,
+          "minAccuracyM": 60,
+          "text": "还在赖府门口。这一次不看门，看门上头的老匾，记得从右往左读。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913023-a",
+          "nodeId": 9913023,
+          "station": "第三令 · 旧匾残名",
+          "phase": "after",
+          "radiusM": 80,
+          "minAccuracyM": 60,
+          "text": "府号补上了。接下来去东门，六条夜巡记录，真假参半。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913024-e",
+          "nodeId": 9913024,
+          "station": "第四令 · 东门外",
+          "phase": "enroute",
+          "radiusM": 120,
+          "minAccuracyM": 60,
+          "text": "东门快到了。站正了再看，石墙会替你分辨哪条夜巡记录是编的。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913024-a",
+          "nodeId": 9913024,
+          "station": "第四令 · 东门外",
+          "phase": "after",
+          "radiusM": 80,
+          "minAccuracyM": 60,
+          "text": "多出来的那个年份，你已经知道它是怎么来的了。下一处在正街，记得带上罗盘。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913025-e",
+          "nodeId": 9913025,
+          "station": "第五令 · 正街口令",
+          "phase": "enroute",
+          "radiusM": 120,
+          "minAccuracyM": 60,
+          "text": "正街到了。先找那块红底的横匾，再把罗盘拿出来。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913025-a",
+          "nodeId": 9913025,
+          "station": "第五令 · 正街口令",
+          "phase": "after",
+          "radiusM": 80,
+          "minAccuracyM": 60,
+          "text": "暗线指向了旧粮仓。顺着它走，那扇红门就是匿名者留下的接头凭证。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913026-e",
+          "nodeId": 9913026,
+          "station": "第六令 · 旧仓红门",
+          "phase": "enroute",
+          "radiusM": 120,
+          "minAccuracyM": 60,
+          "text": "红门就在前面。这一站不用解，只要把门和门匾一起收进镜头。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913026-a",
+          "nodeId": 9913026,
+          "station": "第六令 · 旧仓红门",
+          "phase": "after",
+          "radiusM": 80,
+          "minAccuracyM": 60,
+          "text": "凭证存好了。还剩两站，一处在庙门台阶下，一处在西北村巷。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913027-e",
+          "nodeId": 9913027,
+          "station": "第七令 · 庙门台阶下",
+          "phase": "enroute",
+          "radiusM": 120,
+          "minAccuracyM": 60,
+          "text": "听得见海风了吗？庙门的台阶下，是出海人世代抬头的地方。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913027-a",
+          "nodeId": 9913027,
+          "station": "第七令 · 庙门台阶下",
+          "phase": "after",
+          "radiusM": 80,
+          "minAccuracyM": 60,
+          "text": "庙名确认了。最后一程去西北村巷，梅姑的家书在那里。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913028-e",
+          "nodeId": 9913028,
+          "station": "第八令 · 西北村巷",
+          "phase": "enroute",
+          "radiusM": 120,
+          "minAccuracyM": 60,
+          "text": "巷子窄了，灯也暗了。名单和家书都在这里，把四件旧事按先后排好。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913028-a",
+          "nodeId": 9913028,
+          "station": "第八令 · 西北村巷",
+          "phase": "after",
+          "radiusM": 80,
+          "minAccuracyM": 60,
+          "text": "夜巡册的真相揭开了。三更的城墙记得一切，谢谢你陪它把这一夜走完。",
+          "review": "owner",
+          "tts": "pending"
+        }
+      ]
+    },
+    {
+      "topicId": 9913101,
+      "title": "1949 外滩背街谍战播客",
+      "beats": [
+        {
+          "id": "r17l10-9913131-e",
+          "nodeId": 9913131,
+          "station": "第 1 站 · 镜像双楼",
+          "phase": "enroute",
+          "radiusM": 120,
+          "minAccuracyM": 60,
+          "text": "离开江边了，灰鹭还跟着你。前面路口四个角，有一对楼像照镜子一样站着。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913131-a",
+          "nodeId": 9913131,
+          "station": "第 1 站 · 镜像双楼",
+          "phase": "after",
+          "radiusM": 80,
+          "minAccuracyM": 60,
+          "text": "方向定下来了。别停，去工部局街区，那里有一边被人涂掉了。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913132-e",
+          "nodeId": 9913132,
+          "station": "第 2 站 · 工部局街区",
+          "phase": "enroute",
+          "radiusM": 120,
+          "minAccuracyM": 60,
+          "text": "工部局街区到了。留意哪一边干净得不自然，那就是被涂掉的地方。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913132-a",
+          "nodeId": 9913132,
+          "station": "第 2 站 · 工部局街区",
+          "phase": "after",
+          "radiusM": 80,
+          "minAccuracyM": 60,
+          "text": "涂掉的一边找回来了。下一处是红礼拜堂，号外是假的，窗户不会说谎。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913133-e",
+          "nodeId": 9913133,
+          "station": "第 3 站 · 红礼拜堂的窗",
+          "phase": "enroute",
+          "radiusM": 120,
+          "minAccuracyM": 60,
+          "text": "红砖礼拜堂就在前面。先看窗，再看手里的号外，哪里对不上，一眼就知道。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913133-a",
+          "nodeId": 9913133,
+          "station": "第 3 站 · 红礼拜堂的窗",
+          "phase": "after",
+          "radiusM": 80,
+          "minAccuracyM": 60,
+          "text": "假号外拆穿了。接下来三条马路，从南往北数，密电就排在路名里。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913134-e",
+          "nodeId": 9913134,
+          "station": "第 4 站 · 三条马路的序数",
+          "phase": "enroute",
+          "radiusM": 120,
+          "minAccuracyM": 60,
+          "text": "这一段要数路。三条马路，从南往北，一条都不能漏。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913134-a",
+          "nodeId": 9913134,
+          "station": "第 4 站 · 三条马路的序数",
+          "phase": "after",
+          "radiusM": 80,
+          "minAccuracyM": 60,
+          "text": "密电排好了。有些路后来换了名字，下一站把新旧名对上。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913135-e",
+          "nodeId": 9913135,
+          "station": "第 5 站 · 换了名字的路",
+          "phase": "enroute",
+          "radiusM": 120,
+          "minAccuracyM": 60,
+          "text": "眼前这条路，以前不叫这个名字。对照表上缺的那一格，在等你填。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913135-a",
+          "nodeId": 9913135,
+          "station": "第 5 站 · 换了名字的路",
+          "phase": "after",
+          "radiusM": 80,
+          "minAccuracyM": 60,
+          "text": "对照表补齐了。虎丘路二十号快到了，博物院的旧名在那里等你。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913136-e",
+          "nodeId": 9913136,
+          "station": "第 6 站 · 虎丘路 20 号",
+          "phase": "enroute",
+          "radiusM": 120,
+          "minAccuracyM": 60,
+          "text": "虎丘路二十号。抬头看看，这栋楼最早叫什么，它自己会告诉你。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913136-a",
+          "nodeId": 9913136,
+          "station": "第 6 站 · 虎丘路 20 号",
+          "phase": "after",
+          "radiusM": 80,
+          "minAccuracyM": 60,
+          "text": "旧名记下了。下一站要用眼睛对账：两扇窗，一条边界。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913137-e",
+          "nodeId": 9913137,
+          "station": "第 7 站 · 两扇窗的边界",
+          "phase": "enroute",
+          "radiusM": 120,
+          "minAccuracyM": 60,
+          "text": "停一下，比一比这两扇窗。边界就在它们中间，凭眼睛，不凭记忆。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913137-a",
+          "nodeId": 9913137,
+          "station": "第 7 站 · 两扇窗的边界",
+          "phase": "after",
+          "radiusM": 80,
+          "minAccuracyM": 60,
+          "text": "账对平了。圆明园路上，第十六号密页还没人取走。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913138-e",
+          "nodeId": 9913138,
+          "station": "第 8 站 · 圆明园路",
+          "phase": "enroute",
+          "radiusM": 120,
+          "minAccuracyM": 60,
+          "text": "圆明园路到了。这条路不长，第十六号密页就在这一段。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913138-a",
+          "nodeId": 9913138,
+          "station": "第 8 站 · 圆明园路",
+          "phase": "after",
+          "radiusM": 80,
+          "minAccuracyM": 60,
+          "text": "密页到手。最后一站是滇池路窄街，进去之前，回头看三秒。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913139-e",
+          "nodeId": 9913139,
+          "station": "第 9 站 · 滇池路窄街",
+          "phase": "enroute",
+          "radiusM": 120,
+          "minAccuracyM": 60,
+          "text": "窄街到了。灰鹭跟了你一路，现在，回头三秒。",
+          "review": "owner",
+          "tts": "pending"
+        },
+        {
+          "id": "r17l10-9913139-a",
+          "nodeId": 9913139,
+          "station": "第 9 站 · 滇池路窄街",
+          "phase": "after",
+          "radiusM": 80,
+          "minAccuracyM": 60,
+          "text": "甩掉了。九处石墙铁证都在你手里，一九四九年的这一夜，你走完了。",
+          "review": "owner",
+          "tts": "pending"
+        }
+      ]
+    }
+  ]
+}

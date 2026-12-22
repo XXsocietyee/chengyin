@@ -316,6 +316,16 @@ public interface ITopicRouteRuntimeService {
     Map<String, Object> castPresetSample(Long memberId, String preset);
 
     /**
+     * r17-L10 #11 编辑器「沿途语音」· 生成配音:按已保存的 journey_story_json.corridorBeats[id] 的文字与 castId 角色的预设声音
+     * 预合成(同一缓存 / 同一 TTS),只给主题主人;客户端不能指定文本。返回的地址由作者写回该条的 audioUrl(并标 aiVoice)。
+     *
+     * @return {url}
+     */
+    default Map<String, Object> castBeatVoice(Long memberId, Long topicId, String beatId) {
+        throw new UnsupportedOperationException("castBeatVoice");
+    }
+
+    /**
      * 角色(Cast)v1 · 玩家侧下发的 castConfig(契约 E4):未解锁线索不下发正文,只给 cast[].lockedCount。
      * 解锁 = 线索 chapterId 为 null,或调用者在该主题的当前局已到过那一章(按主题章节顺序,到过的最远一章及之前)。
      * 游客 / 没有本局:只解锁 chapterId 为 null 的线索。stored 为 null 时回 null(功能关闭)。

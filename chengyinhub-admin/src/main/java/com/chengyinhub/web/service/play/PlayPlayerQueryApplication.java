@@ -19,6 +19,7 @@ import com.chengyinhub.business.service.IPlayerNodeProgressService;
 import com.chengyinhub.business.service.IPlayerProgressionService;
 import com.chengyinhub.business.util.PlayNarrativeSupport;
 import com.chengyinhub.common.core.domain.AjaxResult;
+import com.chengyinhub.common.utils.StringUtils;
 
 import org.springframework.stereotype.Service;
 import org.slf4j.Logger;
@@ -62,7 +63,25 @@ public class PlayPlayerQueryApplication {
      */
     public AjaxResult companionLine(Long actorMemberId, Long activityId, Long topicId)
     {
+        return companionLine(actorMemberId, activityId, topicId, null, null, null);
+    }
+
+    /**
+     * r17-L10 #15 角色一体化(脚本化,D7=B):主题开了 Cast 时先读 journey_story_json.lines[castId][slot],
+     * 查不到再回落 npc_line_cache(原逻辑)。event 为空 = 原来的途中进度三档;event 给出时只认
+     * {@link com.chengyinhub.business.service.support.CorridorBeatRules#SLOTS} 里的反应档
+     * (near / dwell / wrong1 / wrong2 / trust / offroute),客户端只在拿到服务端事实后才请求;这里只挑台词,
+     * 不发奖励、不改进度。反应档查不到台词时 line 为空串(客户端不显示),不拿通用兜底文案凑数。
+     */
+    public AjaxResult companionLine(Long actorMemberId, Long activityId, Long topicId, String event, Long nodeId, String castId)
+    {
         Long memberId = actorMemberId;
+        String reactSlot = null;
+        if (StringUtils.isNotBlank(event)) {
+            String ev = event.trim();
+            if (!com.chengyinhub.business.service.support.CorridorBeatRules.SLOTS.contains(ev) || ev.startsWith("explore_")) return error("参数有误");
+            reactSlot = ev;
+        }
         if (memberId <= 0) return error("请先登录");
 
         // 会话解析(镜像 /nodes):活动会话(activityId>0)或自玩会话(topicId,activity_id=0 主题通行证)
@@ -81,6 +100,30 @@ public class PlayPlayerQueryApplication {
             progActId = 0L;
         }
 
+        String slot = reactSlot != null ? reactSlot : exploreSlot(memberId, tId, progActId, selfPlay);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("slot", slot);
+        data.put("line", reactSlot != null ? "" : defaultCompanionLine(slot));
+        if (nodeId != null && nodeId > 0) data.put("nodeId", nodeId);
+
+        // Cast 唯一真源:主题有人物表且 lines 里写了这一档
+        try {
+            com.chengyinhub.business.domain.CmsTopic topic = cmsTopicService == null ? null : cmsTopicService.selectCmsTopicById(tId);
+            Map<String, Object> cast = topic == null ? null : castLine(topic.getCastConfigJson(), topic.getJourneyStoryJson(), slot, castId);
+            if (cast != null) {
+                data.putAll(cast);
+                return AjaxResult.success(data);
+            }
+        } catch (Exception ignore) {
+            // 读主题 / 解析失败:回落下面的 npc_line_cache
+        }
+        fillFromNpcCache(data, slot, progActId);
+        return AjaxResult.success(data);
+    }
+
+    /** 原途中进度三档:按 status==1 正式完成数 / 节点总数挑 explore_first / middle / last */
+    private String exploreSlot(Long memberId, Long tId, Long progActId, boolean selfPlay)
+    {
         // 进度(与 /nodes 里 doneCount/total 同源)
         CmsTopicNode nodeProbe = new CmsTopicNode();
         nodeProbe.setTopicId(tId);
@@ -100,8 +143,12 @@ public class PlayPlayerQueryApplication {
             if (doneRow.getStatus() != null && doneRow.getStatus() == 1) done++;
         }
 
-        String slot = PlayNarrativeSupport.pickExploreSlot(done, total);
+        return PlayNarrativeSupport.pickExploreSlot(done, total);
+    }
 
+    /** npc_line_cache 回落(原逻辑):活动剧本角色 → 全局 NPC;查不到保留 data 里的文案 */
+    private void fillFromNpcCache(Map<String, Object> data, String slot, Long progActId)
+    {
         // profile 解析:活动会话取剧本角色(取 sort 最小=主角),否则/查不到则兜底全局 NPC
         Long profileId = null;
         try {
@@ -118,10 +165,6 @@ public class PlayPlayerQueryApplication {
             // 查表失败:profileId 留空,走下面的默认文案兜底
         }
 
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("slot", slot);
-        data.put("line", defaultCompanionLine(slot));
-
         if (profileId != null) {
             try {
                 List<com.chengyinhub.business.domain.NpcLineCache> caches =
@@ -137,7 +180,54 @@ public class PlayPlayerQueryApplication {
                 // 查表/解析 variants_json 失败:保留上面的默认兜底文案,不 500
             }
         }
-        return AjaxResult.success(data);
+    }
+
+    /**
+     * 从主题 lines[castId][slot] 取一句。castId 指定且有这一档就用它(信任变化时「被选中的角色说一句」),
+     * 否则按人物表顺序取第一个写了这一档的角色。Cast 没开 / 角色已删 / 没写 → null。
+     */
+    static Map<String, Object> castLine(String castConfig, String journeyStoryJson, String slot, String preferCastId)
+    {
+        com.fasterxml.jackson.databind.JsonNode cfg = com.chengyinhub.business.service.support.CastConfigSupport.parse(castConfig);
+        if (cfg == null || !cfg.path("enabled").asBoolean(false) || StringUtils.isBlank(journeyStoryJson)) return null;
+        com.fasterxml.jackson.databind.JsonNode lines;
+        try {
+            lines = new com.fasterxml.jackson.databind.ObjectMapper().readTree(journeyStoryJson).path("lines");
+        } catch (Exception unreadable) {
+            return null;
+        }
+        if (!lines.isObject()) return null;
+        java.util.List<String> order = new ArrayList<>();
+        if (StringUtils.isNotBlank(preferCastId)) order.add(preferCastId.trim());
+        for (com.fasterxml.jackson.databind.JsonNode one : cfg.path("cast")) order.add(one.path("id").asText(""));
+        for (String id : order) {
+            com.fasterxml.jackson.databind.JsonNode cast = com.chengyinhub.business.service.support.CastConfigSupport.findCast(cfg, id);
+            com.fasterxml.jackson.databind.JsonNode variants = lines.path(id).path(slot);
+            if (cast == null || variants.isMissingNode() || variants.isNull()) continue;
+            java.util.List<com.fasterxml.jackson.databind.JsonNode> pool = new ArrayList<>();
+            if (variants.isArray()) variants.forEach(pool::add); else pool.add(variants);
+            pool.removeIf(v -> lineText(v).isEmpty());
+            if (pool.isEmpty()) continue;
+            com.fasterxml.jackson.databind.JsonNode pick = pool.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(pool.size()));
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("line", lineText(pick));
+            out.put("castId", id);
+            out.put("speaker", cast.path("name").asText(""));
+            if (pick.isObject()) {
+                String audio = pick.path("audioUrl").asText("").trim();
+                if (audio.startsWith("https://")) out.put("audioUrl", audio);
+                if ("call".equals(pick.path("as").asText(""))) out.put("as", "call");
+                if (pick.path("ai").asBoolean(false)) out.put("ai", true);
+            }
+            return out;
+        }
+        return null;
+    }
+
+    private static String lineText(com.fasterxml.jackson.databind.JsonNode v)
+    {
+        String text = v == null ? "" : (v.isObject() ? v.path("text").asText("") : (v.isTextual() ? v.asText() : ""));
+        return text.trim();
     }
 
     /** S3 途中台词兜底默认文案(查不到 npc_line_cache 或未配 NPC 时使用,别 500) */

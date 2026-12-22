@@ -3491,7 +3491,8 @@ public class ApiTopicController extends BaseController {
     @Operation(summary = "台词配音地址(块自带配音优先，否则按角色预设声音合成并缓存);只给 preset 不给 chapterId/blockKey 时为编辑器试听")
     @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
     @GetMapping("/cast/voice")
-    public AjaxResult castVoice(Long topicId, Long chapterId, String blockKey, Long runId, String preset)
+    public AjaxResult castVoice(Long topicId, Long chapterId, String blockKey, Long runId, String preset,
+            @RequestParam(required = false) String beatId)
     {
         Long memberId;
         try { memberId = getAppUserId(); } catch (Exception e) { memberId = 0L; }
@@ -3501,6 +3502,9 @@ public class ApiTopicController extends BaseController {
             // 编辑器「试听」:念服务端固定示例句,客户端不能指定文本。
             if (chapterId == null && (blockKey == null || blockKey.trim().isEmpty()) && preset != null && !preset.trim().isEmpty())
                 return success(topicRouteRuntimeService.castPresetSample(memberId, preset.trim()));
+            // r17-L10 编辑器「沿途语音」生成配音:按已保存的那一条合成,只给主题主人
+            if (beatId != null && !beatId.trim().isEmpty())
+                return success(topicRouteRuntimeService.castBeatVoice(memberId, topicId, beatId.trim()));
             return success(topicRouteRuntimeService.castLineVoice(memberId, topicId, chapterId, blockKey, runId));
         }
         catch (ServiceException e)

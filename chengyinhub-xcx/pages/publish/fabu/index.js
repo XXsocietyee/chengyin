@@ -305,9 +305,10 @@ const initialCarry = require('./theme-initial-carry.js'); // 文档二 L1;L2 线
 const themeMedia = require('./theme-media.js');
 const imageUrl = require('../../../utils/image-url.js'); // L03-099:编辑器缩略图按槽位出图(img.wxs fit)
 const themeCast = require('./theme-cast.js');
+const themeCorridor = require('./theme-corridor.js');   // r17-L10 沿途语音
 const storyCast = require('../utils/publish/story-cast.js'); // 角色(cast-contract-1119)
 Page({
-  ...themeMedia.methods, ...themeCast.methods,
+  ...themeMedia.methods, ...themeCast.methods, ...themeCorridor.methods,
   ...runtimeEditor.methods, ...routeNames.methods,
   ...structure.methods, // structure
   ...survivalEditor.methods, // survival
@@ -325,7 +326,7 @@ Page({
     ...structure.data, // structure
     ...survivalEditor.data, /* survival */ ...lookEditor.data, /* 画面风格 */
     ...ownership.data, ...feVisitConfig.data, ...d20Page.data, ...keysItems.data, ...initialCarry.data,
-    ...themeCast.data,
+    ...themeCast.data, ...themeCorridor.data, corridorCount: 0,
     // 氛围块的选择器:cy-dropdown 吃 {value,label} 数组(全仓禁原生 picker),块上回显要 key→中文的映射。
     storyWhenOptions: [], storyWhenLabelOf: {},
     voiceNames: ['规矩', '窗外', '心', '精密', '咔哒'],
@@ -3201,6 +3202,7 @@ Page({
       'formData.themeRuntimeConfig': detail.themeRuntimeConfig || topic.themeRuntimeConfigJson || '', 'formData.look': detail.look || '',
       'formData.journeyRules': detail.journeyRules || topic.journeyRulesJson || '',
       'formData.journeyStory': detail.journeyStory || topic.journeyStoryJson || '',
+      corridorCount: require('../utils/publish/story-corridor.js').parse(detail.journeyStory || topic.journeyStoryJson || '').beats.length,   // r17-L10
       'formData.castConfig': storyCast.parseCastConfig(detail.castConfig || topic.castConfig),
       // 思维阁入口卡的副标题要跟着回填 —— 不然编辑已有主题时明明配过念头,卡上却写「还没配」
       'thoughtsEditor.count': thoughtCountOf(detail.journeyRules || topic.journeyRulesJson),

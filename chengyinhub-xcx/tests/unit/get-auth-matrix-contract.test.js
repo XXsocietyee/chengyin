@@ -238,6 +238,8 @@ const MATRIX = [
   ['pages/play/index.js', "req('/api/play/route-state'", 'required', 'member', 'current-session'],
   ['pages/play/index.js', "req('/api/club/lead/team-progress'", 'required', 'leader/paid-member', 'activity-lead-access'],
   ['pages/play/index.js', "req('/api/play/companionLine'", 'required', 'member', 'current-session'],
+  // 2026-12-22 r17-L10 #15 角色反应:同一 /api/play/companionLine(只多可选 event/nodeId/castId,只挑台词),同会话档
+  ['pages/play/utils/cast-moments.js', "req('/api/play/companionLine', 'GET', params)", 'required', 'member', 'current-session'],
   ['pages/play/index.js', "req('/api/play/preference/' + nodeId", 'required', 'member', 'current-session'],
   ['pages/play/index.js', "req('/api/play/ending'", 'required', 'member', 'current-session'],
   ['pages/play/index.js', "req('/api/play/leaderboard'", 'required', 'member', 'current-session'],
@@ -266,6 +268,8 @@ const MATRIX = [
   ['pages/publish/fabu/theme-route-names.js', "url: '/api/topic/state-keys', method: 'GET'", 'required', 'publisher', 'self-publisher'],
   // 2026-11-19 cast-contract-1119:编辑角色弹窗「试听」预设声音。同一 GET /api/topic/cast/voice 的试听模式(只给 preset):登录即可,念服务端固定示例句(ApiTopicController.castVoice,MEMBER 限流)。
   ['pages/publish/fabu/theme-cast.js', "url: '/api/topic/cast/voice', method: 'GET'", 'required', 'publisher', 'self-publisher'],
+  // 2026-12-22 r17-L10 #11 沿途语音「生成配音」:同一 GET /api/topic/cast/voice 的 beatId 模式,只给主题主人(castBeatVoice 校验 memberId == topic.memberId),不收客户端文本
+  ['pages/publish/fabu/theme-corridor.js', "url: '/api/topic/cast/voice', method: 'GET'", 'required', 'publisher', 'self-publisher'],
   ['pages/publish/fabu/theme-d20-page.js', "url: '/api/topic/play-setup', method: 'GET'", 'required', 'publisher', 'self-publisher'],
   // 2026-11-04 第九轮 m4(owner 批准):官方路线列表与详情游客可读,只回已上架路线,游客走 PresetRouteGuestProjection。
   // f-pages P0-79:漫游护照探一次官方路线目录决定是否摆「官方路线」大卡;同一公开只读端点(permitAll,只回已上架路线)。
@@ -584,7 +588,8 @@ test('全部 GET 调用点都有 URL + method + auth/角色/scope 分类，新�
   // 2026-11-30 合流 wave1-integration:节点 NPC 试听回查已保存文件(5b29f5a7,node-npc-form,同权限档),154 → 155。
   // 2026-12-09 主包瘦身:fe-reference-settlement 下沉成两份副本(同端点同权限档,矩阵逐份登记),155 → 156。
   // 2026-12-09 营销同意入口三份副本 156 → 158;fe-author-sale 下沉到 publish / topic 两份 158 → 159。
-  assert.equal(directCount, 159, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
+  // 2026-12-22 r17-L10 沿途语音「生成配音」GET /api/topic/cast/voice?beatId(主题主人,已入 MATRIX),159 → 160。
+  assert.equal(directCount, 160, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
   // 2026-10-09 U04 只读主题请求增加6处，22 → 28。
   // 2026-10-19 Claude 小程序线移植到 master(用户批准冻结数值更新):漫游 BL-41 可参与官方活动 req 包装 GET +1(已入 MATRIX),28 → 29。
   // 2026-10-22 L21 BL-186:pages/play 本章结算 GET /api/play/journey/stage-end(与 /ending 同档),29 → 30。
@@ -605,7 +610,8 @@ test('全部 GET 调用点都有 URL + method + auth/角色/scope 分类，新�
   // 2026-11-18 FE-STORY 7.4:自由探索票过期后读只读历史一处(同 /api/play/history 权限档,已入 MATRIX),51 → 52。
   // 2026-11-19 角色 Cast v1:游玩页点台词才读一次配音地址 /api/topic/cast/voice(已入 MATRIX),52 → 53。
   // 2026-11-24 L05-026/038 业主默认项 A:漫游页进页那次 /api/roam/badge/shop-streak 随三店徽章弹窗删除(矩阵同删),53 → 52。
-  assert.equal(wrapperCount, 52, 'req 包装 GET 数量变化时必须逐条复核权限并更新矩阵');
+  // 2026-12-22 r17-L10 角色反应 /api/play/companionLine?event(同会话档,已入 MATRIX),52 → 53。
+  assert.equal(wrapperCount, 53, 'req 包装 GET 数量变化时必须逐条复核权限并更新矩阵');
   assert.equal(ownMediaWrapperCount, 5, '作者媒体实际GET调用点变化需显式复核');
   assert.equal(MATRIX.length, directCount + wrapperCount + ownMediaWrapperCount);
 
