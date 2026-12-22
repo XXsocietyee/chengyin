@@ -51,6 +51,19 @@
         select <include refid="orderColumns"/> from platform_pass_order where order_no = #{orderNo}
     </select>
 
+    <select id="selectXpayOrderByTransaction" resultMap="orderRow">
+        select <include refid="orderColumns"/> from platform_pass_order
+        where transaction_id = #{transactionId} and channel = 'XPAY' limit 1
+    </select>
+
+    <select id="selectApplePaid" resultType="java.lang.Integer">
+        select apple_paid from platform_pass_order where id = #{id}
+    </select>
+
+    <update id="markApplePaid">
+        update platform_pass_order set apple_paid = 1 where id = #{id} and apple_paid = 0
+    </update>
+
     <select id="selectOrderByNoForUpdate" resultMap="orderRow" useCache="false" flushCache="true">
         select <include refid="orderColumns"/> from platform_pass_order where order_no = #{orderNo} for update
     </select>

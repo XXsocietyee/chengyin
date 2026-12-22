@@ -234,6 +234,7 @@ function orderRow(o) {
     refundDetail: refundDetail(o),
     state: orderStateText(o),
     refund: refundText(o),
+    appleNotice: (o.refund && o.refund.appleNotice) || '',
     amount: yuanFen(o.priceFen),
     time: dateText(o.paidTime || o.createdTime),
     status: String(o.status || ''),

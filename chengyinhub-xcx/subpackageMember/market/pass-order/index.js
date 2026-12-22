@@ -6,6 +6,7 @@ const modal = require('../../../utils/modal.js')
 const subscribe = require('../../../utils/subscribe.js')
 const { isBizOk } = require('../../../utils/response-shape.js')
 const pp = require('../../utils/platform-pass.js')
+const { showAppleRefund } = require('../../utils/apple-refund.js')
 const payFlow = require('../../utils/platform-pass-pay.js')
 
 function request(opts) {
@@ -100,6 +101,7 @@ Page({
     wx.navigateTo({ url: '/subpackageB/pages/im/list/index', complete: () => { this._navigating = false } })
   },
   onRefund() {
+    if (this.data.row && this.data.row.appleNotice) { showAppleRefund(this.data.row.appleNotice); return }
     this.setData({ refunding: true, notice: '' })
     if (!this.data.terms.length) this._loadTerms()
   },

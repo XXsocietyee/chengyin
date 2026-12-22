@@ -115,4 +115,88 @@ class RegistrationCancelRefundAmountTest {
         one.put("cnt", 2L);
         assertNull(detail(12 * HOUR, "39.00", "P1").getCancelRefundAmount(), "多票单整单退,不在读侧推算");
     }
+
+    /** Apple 收款的自玩票:不再承诺「原路退回 ¥X」,改成去找 Apple 的那句话;安卓单与读不到标记时照旧。 */
+    @Test
+    void applePaidPassShowsWhereToAskInsteadOfPromisingMoney() {
+        com.chengyinhub.business.platformpass.SelfPlayXpayService xpay =
+                mock(com.chengyinhub.business.platformpass.SelfPlayXpayService.class);
+        when(xpay.appleRefundText()).thenReturn("去找 Apple");
+        when(xpay.isApplePaid(REG)).thenReturn(true);
+        CmsRegistration apple = selfPlayDetail(xpay, true, false);
+        assertEquals("去找 Apple", apple.getRefundInfo().reason);
+        assertEquals(false, apple.getRefundInfo().refundable);
+        assertEquals(true, apple.getAppleRefund());
+        assertNull(apple.getCancelRefundAmount());
+
+        CmsRegistration started = selfPlayDetail(xpay, true, true);
+        assertEquals("已开始游玩，不可退款", started.getRefundInfo().reason, "本来就不可退的单不改说法");
+        assertNull(started.getAppleRefund());
+
+        when(xpay.isApplePaid(REG)).thenReturn(false);
+        assertEquals(true, selfPlayDetail(xpay, true, false).getRefundInfo().refundable);
+        when(xpay.isApplePaid(REG)).thenThrow(new IllegalStateException("column missing"));
+        assertEquals(new BigDecimal("29.00"), selfPlayDetail(xpay, true, false).getCancelRefundAmount());
+    }
+
+    private CmsRegistration selfPlayDetail(com.chengyinhub.business.platformpass.SelfPlayXpayService xpay,
+                                           boolean inWindow, boolean routeStarted) {
+        ICmsRegistrationService registrations = mock(ICmsRegistrationService.class);
+        com.chengyinhub.business.service.ICmsTopicService topics =
+                mock(com.chengyinhub.business.service.ICmsTopicService.class);
+        com.chengyinhub.business.service.ICmsRegistrationScanService scans =
+                mock(com.chengyinhub.business.service.ICmsRegistrationScanService.class);
+        com.chengyinhub.business.service.support.RegistrationCancellationReadService facts =
+                mock(com.chengyinhub.business.service.support.RegistrationCancellationReadService.class);
+        ApiRegistrationController controller = new ApiRegistrationController() {
+            @Override public Long getAppUserId() { return MEMBER; }
+        };
+        CmsRegistration row = new CmsRegistration();
+        row.setId(REG);
+        row.setMemberId(MEMBER);
+        row.setOwnerType(1L);
+        row.setOwnerId(500L);
+        row.setPurchaseKind(com.chengyinhub.common.constant.PurchaseKind.SELF_PLAY_PASS);
+        row.setRegistrationStatus(2);
+        row.setPaymentStatus(2);
+        row.setVerificationStatus(0);
+        row.setPayableAmount(new BigDecimal("29.00"));
+        row.setWechatPaymentAmount(new BigDecimal("29.00"));
+        row.setRefundPolicyCode(com.chengyinhub.common.constant.RefundPolicyCode.PURCHASE_7D_UNSTARTED);
+        row.setRefundDeadline(new Date(System.currentTimeMillis() + (inWindow ? HOUR : -HOUR)));
+        com.chengyinhub.business.domain.CmsTopic topic = new com.chengyinhub.business.domain.CmsTopic();
+        topic.setId(500L);
+        when(registrations.selectCmsRegistrationById(REG)).thenReturn(row);
+        when(topics.selectCmsTopicById(500L)).thenReturn(topic);
+        when(facts.routeStarted(row)).thenReturn(routeStarted);
+        Object application = RegistrationQueryTestFixtures.application(controller);
+        ReflectionTestUtils.setField(application, "registrationService", registrations);
+        ReflectionTestUtils.setField(application, "topicService", topics);
+        ReflectionTestUtils.setField(application, "registrationScanService", scans);
+        ReflectionTestUtils.setField(application, "refundService", mock(IRefundService.class));
+        ReflectionTestUtils.setField(application, "cancellationReadService", facts);
+        ReflectionTestUtils.setField(application, "selfPlayXpay", xpay);
+        assertEquals(200, RegistrationQueryTestFixtures.wire(controller).getRegistrationDetail(String.valueOf(REG)).get("code"));
+        return row;
+    }
+
+    /** 点退款:Apple 收款的单在进入取消事务之前就被拦下,报名资格不动。 */
+    @Test
+    void cancelRefundStopsBeforeTheCancellationTransactionForAppleOrders() {
+        com.chengyinhub.business.platformpass.SelfPlayXpayService xpay =
+                mock(com.chengyinhub.business.platformpass.SelfPlayXpayService.class);
+        com.chengyinhub.business.service.ITeamGroupService teams =
+                mock(com.chengyinhub.business.service.ITeamGroupService.class);
+        ApiRegistrationController controller = new ApiRegistrationController() {
+            @Override public Long getAppUserId() { return MEMBER; }
+        };
+        ReflectionTestUtils.setField(controller, "selfPlayXpay", xpay);
+        ReflectionTestUtils.setField(controller, "teamGroupService", teams);
+        ReflectionTestUtils.setField(controller, "cancellationReadService",
+                mock(com.chengyinhub.business.service.support.RegistrationCancellationReadService.class));
+        org.mockito.Mockito.doThrow(new com.chengyinhub.business.platformpass.SelfPlayXpayException(
+                "APPLE_REFUND", "去找 Apple")).when(xpay).requirePlayerRefundAllowed(MEMBER, REG);
+        assertEquals("去找 Apple", controller.cancelRefund(String.valueOf(REG)).get("msg"));
+        org.mockito.Mockito.verifyNoInteractions(teams);
+    }
 }

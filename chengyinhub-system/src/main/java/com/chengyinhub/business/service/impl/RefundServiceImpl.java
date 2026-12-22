@@ -163,6 +163,10 @@ public class RefundServiceImpl implements IRefundService {
     @Autowired
     private com.chengyinhub.business.service.ICoopSettlementClaimService coopSettlementClaimService;
 
+    @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private com.chengyinhub.business.platformpass.SelfPlayXpayService selfPlayXpay;
+
     /**
      * best-effort 告警,失败不影响主流程 —— 但不能静默:资金类告警(待人工/接管/ABNORMAL/冲销失败)
      * 投递挂了若无痕迹,线上等于"没人知道有单待处理"。
@@ -684,6 +688,16 @@ public class RefundServiceImpl implements IRefundService {
         });
     }
 
+    /** Apple 收款的单平台退不了:建单 / 批准会先把票作废、标成已退,钱却永远出不去。所有退款入口都经过这里。 */
+    private void rejectApplePaidRefund(RefundApplication refund) {
+        if (selfPlayXpay == null || !"registration".equals(refund.getSourceType())) return;
+        try {
+            selfPlayXpay.requireRefundableByPlatform(refund.getSourceId());
+        } catch (com.chengyinhub.business.platformpass.SelfPlayXpayException apple) {
+            throw new ServiceException(apple.getMessage(), HttpStatus.CONFLICT);
+        }
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int saveRefund(RefundApplication refund) {
@@ -692,6 +706,7 @@ public class RefundServiceImpl implements IRefundService {
                 || refund.getRefundAmount() == null || refund.getRefundAmount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("source and refundAmount are required");
         }
+        rejectApplePaidRefund(refund);
         // DECIMAL(18,2) must not silently round the request before the provider's exact-cent guard.
         // Trailing zeroes (1.230) are valid; fractional cents (1.001) must fail before any insert.
         try {
@@ -830,6 +845,7 @@ public class RefundServiceImpl implements IRefundService {
             throw new IllegalStateException("退款申请已处理，不能改变审核结果");
         }
         if (Integer.valueOf(1).equals(request.getStatus())) {
+            rejectApplePaidRefund(refund);
             if (registration != null) {
                 List<RefundApplication> history = registrationRefundHistory(registration.getId());
                 if (Integer.valueOf(4).equals(registration.getPaymentStatus())

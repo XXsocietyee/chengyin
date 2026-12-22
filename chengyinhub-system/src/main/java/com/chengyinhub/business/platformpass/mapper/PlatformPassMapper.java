@@ -33,6 +33,14 @@ public interface PlatformPassMapper {
     int markXpayPaid(@Param("id") long id, @Param("wxOrderId") String wxOrderId, @Param("env") int env,
                      @Param("paidTime") Date paidTime, @Param("deliveryStatus") int deliveryStatus);
 
+    /** Apple 退款问询可能带微信单号而不是我们的单号。 */
+    Map<String, Object> selectXpayOrderByTransaction(@Param("transactionId") String transactionId);
+
+    /** 1 = Apple 收款。单独取，不进 orderColumns：迁移没执行时只影响这一项判断。 */
+    Integer selectApplePaid(@Param("id") long id);
+
+    int markApplePaid(@Param("id") long id);
+
     int freezeXpayIntent(@Param("id") long id, @Param("productId") String productId,
                          @Param("offerId") String offerId, @Param("env") int env);
 

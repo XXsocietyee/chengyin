@@ -61,6 +61,17 @@ public interface SelfPlayXpayMapper {
     @Update("update cms_registration_xpay set state = 3, refunded_time = #{at} where id = #{id} and state in (1, 2, 4)")
     int markRefunded(@Param("id") long id, @Param("at") Date at);
 
+    /** Apple 退款问询可能带微信单号而不是我们的单号。 */
+    @Select("select " + COLS + " from cms_registration_xpay where wx_order_id = #{wxOrderId} limit 1")
+    Map<String, Object> selectByWxOrderId(@Param("wxOrderId") String wxOrderId);
+
+    /** 1 = Apple 收款。单独取，不进 COLS：迁移没执行时只影响这一项判断。 */
+    @Select("select apple_paid from cms_registration_xpay where id = #{id}")
+    Integer selectApplePaid(@Param("id") long id);
+
+    @Update("update cms_registration_xpay set apple_paid = 1 where id = #{id} and apple_paid = 0")
+    int markApplePaid(@Param("id") long id);
+
     /** 对账候选：未付已签发且超过宽限、已付未确认发货、退款中、已付但订单已关。 */
     @Select("select " + COLS + " from cms_registration_xpay where id > #{afterId} and ("
             + "(state = 0 and create_time < #{graceBefore}) or (state in (1, 2) and delivery_confirmed = 0) "

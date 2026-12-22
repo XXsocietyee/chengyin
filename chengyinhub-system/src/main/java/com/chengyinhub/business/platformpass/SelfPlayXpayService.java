@@ -3,16 +3,21 @@ package com.chengyinhub.business.platformpass;
 import com.alibaba.fastjson2.JSONObject;
 import com.chengyinhub.business.domain.CmsRegistration;
 import com.chengyinhub.business.domain.UmsMember;
+import com.chengyinhub.business.mapper.RegistrationSeatInvitationMapper;
 import com.chengyinhub.business.mapper.UmsMemberMapper;
 import com.chengyinhub.business.platformpass.mapper.SelfPlayXpayMapper;
 import com.chengyinhub.business.service.IProductRoleService;
 import com.chengyinhub.business.service.ICmsRegistrationService;
+import com.chengyinhub.business.service.IImService;
 import com.chengyinhub.business.service.IRefundService;
+import com.chengyinhub.business.service.ITopicRouteRuntimeService;
 import com.chengyinhub.business.service.IWeChatMiniSessionService;
 import com.chengyinhub.common.constant.PurchaseKind;
 import com.chengyinhub.business.service.impl.AlarmService;
+import com.chengyinhub.business.util.RefundPolicy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -55,6 +60,9 @@ public class SelfPlayXpayService {
     @Autowired(required = false) @Lazy private ICmsRegistrationService registrations;
     @Autowired(required = false) @Lazy private IRefundService refunds;
     @Autowired(required = false) private AlarmService alarm;
+    @Autowired(required = false) private RegistrationSeatInvitationMapper seatInvitations;
+    @Autowired(required = false) @Lazy private ITopicRouteRuntimeService routeRuntime;
+    @Autowired(required = false) private ObjectProvider<IImService> imServiceProvider;
 
     private long reconcileCursor;
 
@@ -226,6 +234,7 @@ public class SelfPlayXpayService {
         if (wxOrderId == null || wxOrderId.isBlank()) {
             throw new SelfPlayXpayException("PAYMENT_FACT_CONFLICT", "支付事实缺少微信单号");
         }
+        if (AppleXpay.isApple(remote)) rememberApple(row);
         String result = registrations.completeXpayPayment(no, wxOrderId, price);
         if ("SUCCESS".equals(result)) {
             mapper.markPaid(num(row.get("id")), wxOrderId, new Date(), 0);
@@ -239,9 +248,12 @@ public class SelfPlayXpayService {
         }
         if ("CLOSED".equals(result)) {
             // 钱已收但订单已关闭/取消：不开通，登记并自动全额退款（可补偿）。
-            mapper.markPaidOrphan(num(row.get("id")), wxOrderId, new Date());
+            int recorded = mapper.markPaidOrphan(num(row.get("id")), wxOrderId, new Date());
             warn("selfplay.xpay.paid_closed", "自玩票虚拟支付已付但报名已关闭 reg=" + no);
-            if (!PlatformPassService.XPAY_REFUNDED.contains(remoteStatus)) {
+            if (AppleXpay.isApple(remote)) {
+                // Apple 收的款我们退不了：留在「已付但订单已关闭」，告诉用户怎么找 Apple，对账只回查。
+                if (recorded == 1 && !PlatformPassService.XPAY_REFUNDED.contains(remoteStatus)) notifyAppleOrphan(row);
+            } else if (!PlatformPassService.XPAY_REFUNDED.contains(remoteStatus)) {
                 refundOrphan(mapper.selectByRegistrationId(num(row.get("registration_id"))));
             }
             return true;
@@ -280,13 +292,112 @@ public class SelfPlayXpayService {
     public boolean handleXpayPush(JSONObject event) {
         if (event == null || !canSign()) return false;
         String type = event.getString("Event");
-        String no = event.getString("OutTradeNo");
+        String no = AppleXpay.orderNo(event);
         if (no == null || no.startsWith(PlatformPassService.ORDER_PREFIX)) return false;
         Map<String, Object> row = mapper.selectByRegistrationNo(no);
         if (row == null) return false;
         if ("xpay_goods_deliver_notify".equals(type)) return confirmInternal(row, true);
-        if ("xpay_refund_notify".equals(type)) return refreshRefund(row);
+        if ("xpay_refund_notify".equals(type)) {
+            boolean closed = refreshRefund(row);
+            if (!closed) log.warn("[自玩票XPAY] 收到退款推送但回查还不是已退款，票未收回，等微信重推 reg={}", no);
+            return closed;
+        }
         return false;
+    }
+
+    // ------------------------------------------------------------------ Apple 收款
+
+    /** 已记下的事实：这张报名是不是 Apple 收的款。没有虚拟支付冻结行恒为 false；读库失败照常抛出，不当成「不是」。 */
+    public boolean isApplePaid(Long registrationId) {
+        Map<String, Object> row = registrationId == null ? null : rowOf(registrationId);
+        return row != null && knownApple(row);
+    }
+
+    /** 后台 / 主理人侧要给这张报名建退款单前调用：Apple 收款的单建了也永远退不出去。 */
+    public void requireRefundableByPlatform(Long registrationId) {
+        if (isApplePaid(registrationId)) throw new SelfPlayXpayException("APPLE_REFUND", AppleXpay.OPERATOR_TEXT);
+    }
+
+    /** 给用户看的一句话。 */
+    public String appleRefundText() { return AppleXpay.REFUND_TEXT; }
+
+    /**
+     * 玩家点退款时、取消事务之前调用。没记下收款方的旧单当场向微信回查；查不到就不受理，
+     * 不能先把票作废再发现钱退不了。
+     */
+    public void requirePlayerRefundAllowed(long memberId, long registrationId) {
+        Map<String, Object> row = rowOf(registrationId);
+        if (row == null || num(row.get("member_id")) != memberId || num(row.get("state")) != PAID) return;
+        if (!knownApple(row)) {
+            JSONObject remote = null;
+            try {
+                JSONObject response = canSign() ? xpay.queryOrder(openId(memberId), (String) row.get("registration_no"),
+                        num(row.get("xpay_env")).intValue()) : null;
+                if (response != null && response.getIntValue("errcode", -1) == 0) remote = response.getJSONObject("order");
+            } catch (RuntimeException e) {
+                log.warn("[自玩票XPAY] 退款前回查收款方失败 reg={}", row.get("registration_no"));
+            }
+            if (remote == null) throw new SelfPlayXpayException("REFUND_PAYEE_UNCONFIRMED", AppleXpay.UNCONFIRMED_TEXT);
+            if (!AppleXpay.isApple(remote)) return;
+            rememberApple(row);
+        }
+        throw new SelfPlayXpayException("APPLE_REFUND", AppleXpay.REFUND_TEXT);
+    }
+
+    private boolean knownApple(Map<String, Object> row) {
+        return Integer.valueOf(1).equals(mapper.selectApplePaid(num(row.get("id"))));
+    }
+
+    /** 记不下来不影响开通：退款前还会再回查一次。 */
+    private void rememberApple(Map<String, Object> row) {
+        try {
+            mapper.markApplePaid(num(row.get("id")));
+        } catch (RuntimeException e) {
+            log.error("[自玩票XPAY] Apple 收款标记写入失败 reg={}", row.get("registration_no"), e);
+        }
+    }
+
+    private void notifyAppleOrphan(Map<String, Object> row) {
+        try {
+            IImService im = imServiceProvider == null ? null : imServiceProvider.getIfAvailable();
+            if (im == null) return;
+            String title = "订单已关闭，这笔付款请向 Apple 申请退款";
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("bizType", "selfplay_apple_refund");
+            result.put("registrationId", row.get("registration_id"));
+            result.put("outcome", AppleXpay.REFUND_TEXT);
+            im.sendSystem(num(row.get("member_id")), com.chengyinhub.business.domain.ImMessage.MSG_CARD, title,
+                    com.chengyinhub.business.service.support.SystemNoticeCard.json(title, AppleXpay.REFUND_TEXT, result));
+        } catch (RuntimeException e) {
+            log.warn("[自玩票XPAY] Apple 退款提示发送失败 reg={}", row.get("registration_no"), e);
+        }
+    }
+
+    /**
+     * Apple 退款问询：3 秒内要答，只读本地事实、不调外部接口。返回 IosRefundQueryResponse；
+     * 不是自玩票的单、或事实读不到时返回 null（不乱答，由 Apple 自行决定）。
+     * 「开始没有」与玩家自助退款同一判据：已核销 / 整单有人开始过（7 天规则的单）/ 购买后开过局。
+     */
+    public Map<String, Object> answerIosRefundQuery(JSONObject event) {
+        String ref = event == null ? null : event.getString("pay_order_id");
+        if (ref == null || ref.isBlank() || ref.startsWith(PlatformPassService.ORDER_PREFIX)) return null;
+        Map<String, Object> row = mapper.selectByRegistrationNo(ref);
+        if (row == null) row = mapper.selectByWxOrderId(ref);
+        if (row == null) return null;
+        rememberApple(row);
+        int state = num(row.get("state")).intValue();
+        if (state != PAID && state != REFUNDING) return AppleXpay.answerNoEntitlement();
+        CmsRegistration reg = registrations.selectCmsRegistrationById(num(row.get("registration_id")));
+        if (reg == null || seatInvitations == null || routeRuntime == null) return null;
+        boolean sevenDay = RefundPolicy.isPurchaseWindowSnapshot(reg.getRefundPolicyCode());
+        boolean started = Integer.valueOf(1).equals(reg.getVerificationStatus())
+                || (sevenDay && !Boolean.FALSE.equals(seatInvitations.hasOrderStarted(reg.getId())))
+                || routeRuntime.playedSince(reg.getMemberId(), reg.getOwnerId(), reg.getPaymentTime());
+        Date paidAt = PlatformPassService.toDate(row.get("paid_time"));
+        if (paidAt == null) paidAt = AppleXpay.orderTime(event);
+        Date deadline = sevenDay && reg.getRefundDeadline() != null ? reg.getRefundDeadline()
+                : paidAt == null ? null : new Date(paidAt.getTime() + AppleXpay.REFUND_WINDOW_MS);
+        return deadline == null ? null : AppleXpay.answer(started, deadline, new Date());
     }
 
     // ------------------------------------------------------------------ 退款
@@ -302,7 +413,7 @@ public class SelfPlayXpayService {
         if (response == null || response.getIntValue("errcode", -1) != 0 || remote == null) return false;
         Integer remoteStatus = remote.getInteger("status");
         if (remoteStatus == null || !PlatformPassService.XPAY_REFUNDED.contains(remoteStatus)) return false;
-        if (remote.getLongValue("refund_fee", -1) != num(row.get("price_fen"))) {
+        if (AppleXpay.refundedFen(remote, num(row.get("price_fen"))) != num(row.get("price_fen"))) {
             warn("selfplay.xpay.partial_refund", "自玩票虚拟支付退款金额与冻结价不一致 reg=" + row.get("registration_no"));
             throw new SelfPlayXpayException("REFUND_FACT_CONFLICT", "退款金额与订单不一致");
         }
@@ -358,6 +469,7 @@ public class SelfPlayXpayService {
             return RefundOutcome.REJECTED;
         }
         if (refundFen != price) return RefundOutcome.REJECTED; // 仅支持整单退
+        if (knownApple(row)) return RefundOutcome.REJECTED;    // Apple 收款：接口不受理，不占退款号
         String no = (String) row.get("registration_no");
         String refundNo = row.get("refund_no") != null ? (String) row.get("refund_no") : "XR" + no;
         if (mapper.markRefundRequested(num(row.get("id")), refundNo) != 1
@@ -434,7 +546,7 @@ public class SelfPlayXpayService {
             case SIGNED -> readyToClose(num(row.get("registration_id")));
             case PAID -> { if (num(row.get("delivery_confirmed")) == 0) deliver(row, null); }
             case REFUNDING -> refreshRefund(row);
-            case PAID_CLOSED -> refundOrphan(row);
+            case PAID_CLOSED -> { if (knownApple(row)) refreshRefund(row); else refundOrphan(row); }
             default -> { }
         }
     }

@@ -142,6 +142,10 @@ public class ApiContentSecurityController
         try
         {
             com.alibaba.fastjson2.JSONObject event = com.alibaba.fastjson2.JSON.parseObject(body);
+            if ("xpay_subscribe_ios_refund_query_notify".equals(event.getString("Event")))
+            {
+                return onIosRefundQuery(event);
+            }
             // 通行证单号(PPO)归通行证;其余按自玩票虚拟支付冻结行认领。互不重叠。
             handled = (platformPassService != null && platformPassService.handleXpayPush(event))
                     || (selfPlayXpayService != null && selfPlayXpayService.handleXpayPush(event));
@@ -153,5 +157,28 @@ public class ApiContentSecurityController
         return handled
                 ? ResponseEntity.ok("{\"ErrCode\":0,\"ErrMsg\":\"success\"}")
                 : ResponseEntity.ok("{\"ErrCode\":1,\"ErrMsg\":\"retry\"}");
+    }
+
+    /**
+     * Apple 退款问询(验签之后):3 秒内用本地事实回答,应答比其它事件多一个 IosRefundQueryResponse。
+     * 认不出单或事实读不到就不给建议(ErrCode=1),微信最多问三次,之后由 Apple 自行决定。
+     */
+    private ResponseEntity<String> onIosRefundQuery(com.alibaba.fastjson2.JSONObject event)
+    {
+        java.util.Map<String, Object> answer = platformPassService == null ? null
+                : platformPassService.answerIosRefundQuery(event);
+        if (answer == null && selfPlayXpayService != null)
+        {
+            answer = selfPlayXpayService.answerIosRefundQuery(event);
+        }
+        if (answer == null)
+        {
+            return ResponseEntity.ok("{\"ErrCode\":1,\"ErrMsg\":\"retry\"}");
+        }
+        java.util.Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("ErrCode", 0);
+        body.put("ErrMsg", "success");
+        body.put("IosRefundQueryResponse", answer);
+        return ResponseEntity.ok(com.alibaba.fastjson2.JSON.toJSONString(body));
     }
 }

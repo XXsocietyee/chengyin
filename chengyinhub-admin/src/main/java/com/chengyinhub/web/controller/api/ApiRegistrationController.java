@@ -415,6 +415,7 @@ public class ApiRegistrationController extends BaseController {
             if (existingCase != null) {
                 return AjaxResult.success(existingCase.getMessage(), existingCase.getData());
             }
+            if (selfPlayXpay != null) selfPlayXpay.requirePlayerRefundAllowed(memberId, registrationId);
             if (teamGroupService.cancelPaidRegistration(registrationId, memberId) == com.chengyinhub.business.service.ITeamGroupService.CANCEL_MANUAL_REVIEW) {
                 return manualReviewFeedback(registrationId, "本单已转平台人工评估，尚未退款");
             }

@@ -71,6 +71,8 @@ public class RegistrationQueryApplication {
     @Autowired(required = false)
     private IClubService clubService;
     @Autowired(required = false)
+    private com.chengyinhub.business.platformpass.SelfPlayXpayService selfPlayXpay;
+    @Autowired(required = false)
     private com.chengyinhub.business.service.IUserInvoiceService userInvoiceService;
     @Autowired(required = false)
     private com.chengyinhub.business.mapper.PlayerBadgeMapper playerBadgeMapper;
@@ -766,6 +768,12 @@ public class RegistrationQueryApplication {
             verdict = new com.chengyinhub.business.util.RefundPolicy.Verdict(false, "免费报名，无需退款",
                     null, false);
         }
+        // Apple 收款的单平台退不了(转人工也退不了):不承诺原路退回,告诉用户去找 Apple。
+        if (verdict != null && (verdict.refundable || verdict.manualReview) && isApplePaid(registration)) {
+            verdict = new com.chengyinhub.business.util.RefundPolicy.Verdict(false, selfPlayXpay.appleRefundText(),
+                    null, false);
+            registration.setAppleRefund(true);
+        }
         if (verdict != null && verdict.manualReview) {
             logger.warn("[退款转人工] registrationId={} ownerType={} ownerId={} reason={}",
                     registration.getId(), registration.getOwnerType(), registration.getOwnerId(),
@@ -789,6 +797,21 @@ public class RegistrationQueryApplication {
         // 新下单路径单票也带 parent_order_no(rig 2026-11-04 实测),父单号非空的由 attachSoleTicketCancelAmounts 按整页一次查张数补。
         registration.setCancelRefundAmount(StringUtils.isEmpty(registration.getParentOrderNo())
                 ? cancelCash(registration, verdict) : null);
+    }
+
+    /** 只有自玩通行证会走虚拟支付,其余不查。读不到按不是处理:真点退款时服务端还会再认一次。 */
+    private boolean isApplePaid(CmsRegistration registration) {
+        if (selfPlayXpay == null || !Long.valueOf(1L).equals(registration.getOwnerType())
+                || !Integer.valueOf(com.chengyinhub.common.constant.PurchaseKind.SELF_PLAY_PASS)
+                        .equals(registration.getPurchaseKind())) {
+            return false;
+        }
+        try {
+            return selfPlayXpay.isApplePaid(registration.getId());
+        } catch (RuntimeException e) {
+            logger.warn("Apple 收款标记读取失败 registrationId={}", registration.getId(), e);
+            return false;
+        }
     }
 
     /** 已支付的单张单(无父单号)实付 0 元且没用积分;金额缺失不下「零元」结论。 */
