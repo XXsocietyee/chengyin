@@ -15,7 +15,7 @@ function project(response, nodeId, arrivalRequestId) {
     message: typeof r.msg === 'string' && r.msg.length <= 160 ? r.msg : '本次到达未通过平台核验',
     next: reason === 'ARRIVE_ACCURACY_MISSING' || reason === 'ARRIVE_ACCURACY_INVALID'
       ? '请重新获取定位，或使用现场扫码。此结果不是作弊判定。'
-      : r.appealable === true ? '可读取原局申诉资格并提交理由；当前尚未提交申诉。'
-        : '请按提示重新现场核验；此结果没有在线申诉入口。' };
+      : r.appealable === true ? '觉得判错了可以申诉：写一句理由，人工复核；目前未提交申诉。'
+        : '靠近站点再点一次到达；这一次不能在线申诉。' };
 }
 module.exports = { project };

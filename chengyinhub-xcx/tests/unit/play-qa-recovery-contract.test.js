@@ -363,7 +363,7 @@ test('unknown 回读失败后再次恢复(点再核对一次),期间不得提交
 
   assert.equal(advanced.data.unknown, true, '刷新失败必须保持 unknown')
   assert.equal(advanced.data.readingBack, false)
-  assert.match(advanced.data.unknownText, /还没送到/)   // 真机 1219(K14)文案
+  assert.match(advanced.data.unknownText, /答案是否送到/)   // 真机 1219(K14)文案
   assert.equal(advanced.data.state.version, 1, '未知态不得伪装完成')
   assert.equal(server.persisted.length, 1)
   assert.equal(server.persisted[0].payload.imageUrl, 'https://cdn/d.jpg')

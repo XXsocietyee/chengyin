@@ -57,7 +57,7 @@ test('首页编辑精选按城市取主题(无城市=上海)，正常回包生�
   assert.equal(page.data.recoHero.id, 31);
   assert.equal(page.data.recoHero.cover, 'route.jpg');
   assert.deepEqual(page.data.recoHero.tags, ['夜游']);
-  assert.match(page.data.recoHero.metaLine, /3 人已报名/);
+  assert.match(page.data.recoHero.metaLine, /3 人已参与/);
   assert.equal(page.data.recoHero.statusLabel, '');
   page.goTopic({ currentTarget: { dataset: { id: page.data.recoCards[0].id } } }); // 2026-12-08 推荐主题横滑整卡,点卡直达详情
   assert.deepEqual(routes, ['/pages/topic/index/index?id=31']);

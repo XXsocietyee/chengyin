@@ -383,6 +383,7 @@ Page({
     heroVideoOn: false, // 横幅实拍视频:减弱动态 / 弱网 / 地址不受信 / 加载失败 → 只显示包内海报
     heroVisible: true,  // 页面隐藏时卸掉视频,不在后台解码
     xmasOn: XMAS_ON,
+    xmasPopSpan: homeXmas.POP_SPAN,
     homeMenu: HOME_MENU,
     heroPoster: HERO_CLIPS[0].poster,
     // 两层视频交替:下一段在另一层先起播,快结束前交叉淡入
@@ -1035,7 +1036,7 @@ Page({
       const tags = typeTag ? [typeTag] : rawTags;
       const enroll = item.signupCount || item.enrollCount || item.joinCount || item.signUpCount;
       const metaParts = [];
-      if (enroll) metaParts.push('🔥 ' + enroll + ' 人已报名');
+      if (enroll) metaParts.push('🔥 ' + enroll + ' 人已参与');
       if (item.formattedDateTime) metaParts.push(item.formattedDateTime);
       return {
         id: item.id,
@@ -1181,6 +1182,8 @@ Page({
   },
 
   goRoam() { wx.switchTab({ url: '/pages/roam/index' }); },
+  /** c1-P1-2:本城全部路线(只读目录,pages/topic 分包) */
+  goCityRoutes() { wx.navigateTo({ url: '/pages/topic/routes/index?city=' + encodeURIComponent(homeCityLists.cityForLists(this.data.city).key) }); },
   goClubs() { wx.switchTab({ url: '/pages/talent/list/index' }); },
   goMerchantApply() { wx.navigateTo({ url: '/pages/merchant/apply/index' }); },
   goPublish() { wx.switchTab({ url: '/pages/template/index' }); },

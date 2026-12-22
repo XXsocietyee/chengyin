@@ -29,9 +29,18 @@ test('mock / 非法主题 id 落首页,仍带固定封面', () => {
 
 test('游玩页 onShareAppMessage 走 playMenuShare,每条返回都有 imageUrl;固定插画在仓内', () => {
   const src = fs.readFileSync(path.join(root, 'pages/play/index.js'), 'utf8');
-  assert.match(src, /onShareAppMessage\(event\) \{\n\s*return activityShareFromEvent\(event\) \|\| playMenuShare\(this\.data\);/);
+  // c1-P1-8:活动卡优先;其余走 playMenuShare,主题落点再异步挂分享人凭据(ref),失败静默回原卡
+  assert.match(src, /onShareAppMessage\(event\) \{\n\s*const activity = activityShareFromEvent\(event\);\n\s*if \(activity\) return activity;[\s\S]{0,200}const share = playMenuShare\(this\.data\);/);
+  assert.match(src, /promise: referral\.sharePathPromise\(app, 1, this\.data\.topicId, share\.path\)/);
   assert.doesNotMatch(src, /path: '\/pages\/play\/index\?activityId=' \+ this\.data\.activityId/);
   assert.ok(fs.existsSync(path.join(root, ROAM_SHARE_COVER.slice(1))));
+});
+
+test('c1-P1-8:走完以后分享标题写「我走完了」,读不到城市 / 用时就少写一段', () => {
+  assert.equal(playMenuShare({ topicId: 9, topicName: '老城夜行', topicCover: 'https://img.example/c.jpg', topicCity: '上海市', topicCompleted: true, sessStats: { elapsed: '1小时12分' } }).title,
+    '我在上海走完了《老城夜行》 · 用时 1小时12分');
+  assert.equal(playMenuShare({ topicId: 9, topicName: '老城夜行', allDone: true }).title, '我走完了《老城夜行》');
+  assert.equal(playMenuShare({ topicId: 9, topicName: '老城夜行' }).title, '老城夜行');
 });
 
 test('「我的参与」不再定义转发', () => {

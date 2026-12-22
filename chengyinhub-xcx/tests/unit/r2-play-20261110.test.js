@@ -170,7 +170,9 @@ test('a1-v3-21 / c4-ug-05:提示是居中弹窗(关闭右上);背包是底部弹
 test('a1-v3-21 定位:站点卡不再写定位提示句;问过没开定位时主按钮是「扫码到达」,绑原有 onScanArrive', () => {
   const wxml = read('pages/play/index.wxml').replace(/<!--[\s\S]*?-->/g, '')
   assert.doesNotMatch(wxml, /\{\{gpsHint\}\}<text class="sheet-note-action"/)
-  assert.match(wxml, /<cy-btn wx:elif="\{\{mode!=2 && sheet\.node\.lat && !gpsOk && !isPreview && locAsked\}\}"[^>]*bindtap="onScanArrive">扫码到达<\/cy-btn>/)
+  // c1-P2-3:只有路线里有站点码(合作商家站)时主按钮才是「扫码到达」;街面路线改成「开启定位」
+  assert.match(wxml, /<cy-btn wx:elif="\{\{mode!=2 && sheet\.node\.lat && !gpsOk && !isPreview && locAsked && merchantCount > 0\}\}"[^>]*bindtap="onScanArrive">扫码到达<\/cy-btn>/)
+  assert.match(wxml, /<cy-btn wx:elif="\{\{mode!=2 && sheet\.node\.lat && !gpsOk && !isPreview && locAsked\}\}"[^>]*bindtap="onEnableLocation">开启定位<\/cy-btn>/)
 })
 
 test('a1-v3-21 定位一局只问一次;系统拒绝时给「怎么打开」并能去设置,打开后静默取位置', () => {

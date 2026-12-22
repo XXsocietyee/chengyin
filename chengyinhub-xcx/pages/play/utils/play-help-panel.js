@@ -345,7 +345,7 @@ function methods(send) {
       if (!panelState.skip || panelState.busy) return;
       if (panelState.skipPending) return this._helpSkip();
       const c = this._helpCapture();
-      modal.show({ title: '跳过这一关', content: '这一关记 0 分', confirmText: '跳过', confirmColor: '#E5484D', /* ds-ok: 上线波次原型逐值(装饰 / 品牌色块) */
+      modal.show({ title: '跳过这一站', content: '这一站记 0 分', confirmText: '跳过', confirmColor: '#E5484D', /* ds-ok: 上线波次原型逐值(装饰 / 品牌色块) */
         success: res => { if (res.confirm && this._helpCurrent(c)) this._helpSkip(); } });
     },
     _helpSkip() {

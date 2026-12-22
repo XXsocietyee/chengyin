@@ -6,6 +6,9 @@
 const MAX_ACCURACY_M = 80;
 const LOW_ACCURACY_KEYWORD = '定位精度不足';
 const LOW_ACCURACY_HINT = '定位精度不足 · 可扫码完成';
+// c1-P2-3:街面路线没有站点码，不提扫码，改成能做的那一步
+const LOW_ACCURACY_HINT_NO_CODE = '定位精度不足 · 走到开阔处再试';
+const lowAccuracyHint = (hasStationCodes) => (hasStationCodes ? LOW_ACCURACY_HINT : LOW_ACCURACY_HINT_NO_CODE);
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined);
 
@@ -16,4 +19,4 @@ function isLowAccuracy(accuracy) { const a = num(accuracy); return a !== undefin
 function canAutoArrive(accuracy) { const a = num(accuracy); return a !== undefined && a <= MAX_ACCURACY_M; }
 function isLowAccuracyMsg(msg) { return typeof msg === 'string' && msg.indexOf(LOW_ACCURACY_KEYWORD) >= 0; }
 
-module.exports = { MAX_ACCURACY_M, LOW_ACCURACY_HINT, accuracyOf, isLowAccuracy, canAutoArrive, isLowAccuracyMsg };
+module.exports = { MAX_ACCURACY_M, LOW_ACCURACY_HINT, LOW_ACCURACY_HINT_NO_CODE, lowAccuracyHint, accuracyOf, isLowAccuracy, canAutoArrive, isLowAccuracyMsg };

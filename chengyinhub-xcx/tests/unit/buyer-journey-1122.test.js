@@ -118,7 +118,7 @@ test('场次结算支付结果待确认:有单号时唯一按钮「查看订单�
 // ---------- 3. 票夹空态 ----------
 test('票夹空态给一个「去探索」,不是一句话的死胡同', () => {
   const wxml = read('subpackageMember/signup/index.wxml')
-  assert.match(wxml, /walletState === 'empty'[\s\S]{0,200}title="还没有票" primary="去探索"[^>]*bind:primary="goExplore"/)
+  assert.match(wxml, /walletState === 'empty'[\s\S]{0,200}title="还没有票" primary="去找路线"[^>]*bind:primary="goExplore"/)
 })
 
 // ---------- 4. 好友领取礼品 ----------

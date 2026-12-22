@@ -1,0 +1,20 @@
+<view class="cr theme-dark" style="padding-top: {{statusBarHeight + navBarHeight}}px;">
+  <cy-nav-bar custom-back bind:back="goBack" />
+  <cy-page-title title="{{city}}的全部路线" safe-top="{{false}}" />
+  <scroll-view scroll-y class="cr-scroll" enhanced show-scrollbar="{{false}}" bindscrolltolower="loadMore">
+    <cy-skeleton wx:if="{{loading}}" type="card" count="{{3}}" />
+    <cy-error class="cy-fade-in" wx:elif="{{error}}" fill title="路线没取回来" sub="{{error}}" retry="重试" bind:retry="retry" />
+    <cy-empty class="cy-fade-in" wx:elif="{{!list.length}}" fill size="lg" title="{{city}}还没有上线的路线" />
+    <block wx:else>
+      <view wx:for="{{list}}" wx:key="id" class="cr-card cy-fade-in" data-id="{{item.id}}" bindtap="openRoute" aria-role="button" aria-label="{{item.name}}，{{item.facts}}，{{item.price}}" hover-class="cy-pressed" hover-stay-time="80">
+        <image wx:if="{{item.cover}}" class="cr-cover" src="{{item.cover}}" mode="aspectFill" lazy-load="true" aria-hidden="true" />
+        <view class="cr-body">
+          <text class="cr-name">{{item.name}}</text>
+          <text class="cr-facts" wx:if="{{item.facts}}">{{item.facts}}</text>
+          <view class="cr-foot"><text class="cr-price" wx:if="{{item.price}}">{{item.price}}</text><view class="cr-rating" wx:if="{{item.rating}}"><cy-icon name="star" size="22" /><text>{{item.rating}}</text></view></view>
+        </view>
+      </view>
+      <view class="cr-more cy-fade-in" wx:if="{{loadingMore}}" aria-role="status">加载中…</view>
+    </block>
+  </scroll-view>
+</view>

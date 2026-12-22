@@ -28,6 +28,9 @@ function sessionWindowsText(activities) {
   return rows.length > 3 ? shown + ' 等 ' + rows.length + ' 场' : shown
 }
 
+/* c1-P1-3 / P1-2:难度三档的玩家说法;城市路线目录卡与详情数据条共用 */
+const DIFFICULTY_TEXT = { easy: '轻松', medium: '适中', hard: '烧脑' }
+
 function positiveNumber(value) {
   const number = Number(value)
   return Number.isFinite(number) && number > 0 ? number : 0
@@ -89,6 +92,10 @@ function buildTopicStatBar(info, opts) {
 
   const mileage = positiveNumber(data.totalMileage)
   if (mileage) cells.push({ key: 'mileage', label: '总里程', value: String(mileage), sub: '公里' })
+
+  // c1-P1-3:付款前「我能不能完成」—— 服务端给了难度(easy/medium/hard)才出这一格
+  const level = DIFFICULTY_TEXT[String(data.difficulty || '').toLowerCase()]
+  if (level) cells.push({ key: 'difficulty', label: '难度', value: level })
 
   const stations = Math.floor(positiveNumber(data.locationCount))
   // 1.06z 业主:圣诞颂歌不规定路线,「4 站」把故事里的岔路也算成一站,和「自己找 3 棵树」对不上 —— 不出这一格
@@ -155,4 +162,4 @@ function placeLine(addressName) {
   return m ? m[1] + (m[2] ? ' · ' + m[2] : '') : ''
 }
 
-module.exports = { buildTopicStatBar, sessionWindowsText, buildContentIncludes, durationText, placeLine }
+module.exports = { buildTopicStatBar, sessionWindowsText, buildContentIncludes, durationText, placeLine, DIFFICULTY_TEXT }

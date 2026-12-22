@@ -30,6 +30,9 @@ public class TopicInfoVO {
     private String addressName;
     private Long totalTime;
     private BigDecimal totalMileage;
+    /** c1-P1-3:玩家详情页「难度」格 —— easy / medium / hard,与公开列表同一推导(PublicTopicListVO.resolveTierAndDifficulty);推不出为 null 不下发 */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String difficulty;
     private Long locationCount;
     private Long templateCount;
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
@@ -180,6 +183,8 @@ public class TopicInfoVO {
     public void setTotalTime(Long totalTime) { this.totalTime = totalTime; }
     public BigDecimal getTotalMileage() { return totalMileage; }
     public void setTotalMileage(BigDecimal totalMileage) { this.totalMileage = totalMileage; }
+    public String getDifficulty() { return difficulty; }
+    public void setDifficulty(String difficulty) { this.difficulty = difficulty; }
     public Long getLocationCount() { return locationCount; }
     public void setLocationCount(Long locationCount) { this.locationCount = locationCount; }
     public Long getTemplateCount() { return templateCount; }

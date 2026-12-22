@@ -66,7 +66,7 @@ function toTicket(item, i) {
     kind: '',   // 原型这里是外观名,由 withInfo 补;详情没到之前只出城市,不放「城市定向 / 自由探索」(原型没有这个词)
     sub: x.subtitle || x.introduction || x.description || '',
     stats: stats.slice(0, 4),
-    live: seen > 0 ? seen + ' 人已报名' : (views > 0 ? views + ' 人看过' : ''),
+    live: seen > 0 ? seen + ' 人已参与' : (views > 0 ? views + ' 人看过' : ''),
     route: '一条步行路线' + (city ? ' · ' + city : ''),
     faced,
   }
