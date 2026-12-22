@@ -88,7 +88,7 @@ public class ApiConfigController extends BaseController {
         // P0-14 / P2-020:生成式 AI 算法备案号公示位;未配置为空串,小程序据此不显示
         data.put("aigcFilingNo", aigcFilingNo());
         // 2026-12-09 业主开启城市迷雾:小程序默认开,只有后台建了 feature.flag.roamMistV2 这一行才下发(远程关停用)
-        // r17-L24 c8 P1-6:只下发已配置的召回类订阅模板 ID(与后端发送同一个配置值);没配就不出这个键,小程序不弹授权
+        // r17-L24 c8 P1-6:只下发已配置、且召回任务开着的订阅模板 ID(与后端发送同一个配置值);没配或任务关着就不出这个键,小程序不弹授权
         Map<String, String> tpl = subscribeTemplates();
         if (!tpl.isEmpty()) data.put("subscribeTpl", tpl);
         Boolean mist = roamMistV2();
@@ -119,10 +119,14 @@ public class ApiConfigController extends BaseController {
     @org.springframework.beans.factory.annotation.Value("${wx.subscribe.tplRoamRecall:}")
     String tplRoamRecall;
 
-    /** 召回类模板:公众平台建好后填 application.yml / 环境变量即可两端生效;空串不下发。 */
+    /** 与发送端 RoamRecallService 同一个配置键:任务关着就没人发,不能让小程序承诺「明天提醒你」。 */
+    @org.springframework.beans.factory.annotation.Value("${feature.roamRecall.enabled:false}")
+    boolean roamRecallEnabled;
+
+    /** 召回类模板:公众平台建好填 application.yml、并打开 feature.roamRecall.enabled 才两端生效;缺一样都不下发。 */
     Map<String, String> subscribeTemplates() {
         Map<String, String> out = new LinkedHashMap<>();
-        if (tplRoamRecall != null && tplRoamRecall.trim().matches("[\\w-]{20,64}")) out.put("roamRecall", tplRoamRecall.trim());
+        if (roamRecallEnabled && tplRoamRecall != null && tplRoamRecall.trim().matches("[\\w-]{20,64}")) out.put("roamRecall", tplRoamRecall.trim());
         return out;
     }
 
