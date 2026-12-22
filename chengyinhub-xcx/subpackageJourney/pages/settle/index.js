@@ -10,6 +10,7 @@ const analytics = require('../../../utils/analytics.js');
 const { isMerchantView } = require('../../../utils/roleGuard.js');
 const toast = require('../../../utils/toast.js');
 const modal = require('../../../utils/modal.js');
+const settlePublic = require('../../utils/settle-public.js');
 const app = getApp();
 
 function queryText(value) {
@@ -64,6 +65,8 @@ Page({
       runId: view.isId(o.runId) ? o.runId : ''
     };
     this.setData({ topicName: queryText(o.topicName), navTop: navTopPx(), reduced: !!readReducedMotion() });
+    // r17-L05 ①:朋友圈卡(pub=1)或单页模式不读需要登录的战报:单页显示公开纪念卡,完整模式转到公开详情页
+    if (settlePublic.isPublicOpen(o)) { this._openPublic(o); return; }
     if (!this._query.activityId && !this._query.topicId) {
       this.setData({ state: 'missing', stateKind: 'missing-param', stateTitle: '链接已失效', stateCta: '返回' });
       return;
@@ -71,6 +74,26 @@ Page({
     // L09-159:只有战报页刚交来的同一局结束战报才直接用;直链没有交接时仍去读。
     if (this._applyReportHandoff(o)) return;
     this.reload();
+  },
+
+  _openPublic(o) {
+    const url = settlePublic.publicTarget(o);
+    if (!url) { this.setData({ state: 'missing', stateKind: 'missing-param', stateTitle: '链接已失效', stateCta: '返回' }); return; }
+    if (!settlePublic.isSinglePage()) { wx.redirectTo({ url }); return; }
+    const c = settlePublic.publicCard(this.data.topicName);
+    this.setData({ state: 'public', stateKind: 'success', stateTitle: c.title, stateSub: c.sub });
+  },
+
+  /** 分享步骤进场时要一次推广凭据,朋友圈卡(同步 query)和好友卡共用;失败就是普通分享 */
+  _ensureShareRef() {
+    const r = this.data.report || {}, id = r.activityId || r.topicId;
+    if (!this._refAsk && view.isId(id) && app.getUserID && app.getUserID()) {
+      this._refAsk = api.issueReferral(app, r.activityId ? 2 : 1, id).then((res) => {
+        if (api.ok(res) && res.data && res.data.token) this._shareRef = String(res.data.token); else this._refAsk = null;
+        return res;
+      }, () => { this._refAsk = null; });
+    }
+    return this._refAsk || Promise.resolve(null);
   },
 
   _applyReportHandoff(options) {
@@ -258,9 +281,8 @@ Page({
       this.setData({ rankOn: this.data.reduced });
       if (!this.data.reduced) this._later(() => this.setData({ rankOn: true }), ENTER_MS);
     }
-    if (step === 'share') this._paintCard();
+    if (step === 'share') { this._paintCard(); this._ensureShareRef(); }
   },
-  _next() { this._go(STEPS[Math.min(STEPS.length - 1, this.data.stepIndex + 1)]); },
   // 导航返回:流程内退一步;第一步退出页面。
   onBack() {
     if (this.data.stepIndex > 0) { this._go(STEPS[this.data.stepIndex - 1]); return; }
@@ -489,15 +511,10 @@ Page({
     const report = this.data.report || {};
     const title = (this.data.topicName ? this.data.topicName + ' · ' : '') + (report.shareTitle || '城瘾探索纪念');
     const q = this._query || {};
-    const parts = [];
-    const activityId = report.activityId || q.activityId;
-    const topicId = report.topicId || q.topicId;
-    const runId = report.runId || q.runId;
-    if (view.isId(activityId)) parts.push('activityId=' + activityId);
-    if (view.isId(topicId)) parts.push('topicId=' + topicId);
-    if (view.isId(runId)) parts.push('runId=' + runId);
-    if (this.data.topicName) parts.push('topicName=' + encodeURIComponent(this.data.topicName));
-    const out = { title, query: parts.join('&') };
+    // r17-L05 ①:朋友圈卡打开公开纪念 / 详情页,不带分享人自己的 runId(那一页要登录)
+    const out = { title, query: settlePublic.timelineQuery({
+      activityId: report.activityId || q.activityId, topicId: report.topicId || q.topicId,
+      topicName: this.data.topicName, ref: this._shareRef }) };
     const img = this._cardImage || this.data.shareImage;
     if (img) out.imageUrl = img;
     return out;
@@ -506,14 +523,13 @@ Page({
   onShareAppMessage() {
     const report = this.data.report || {};
     const title = (this.data.topicName ? this.data.topicName + ' · ' : '') + (report.shareTitle || '一起来玩');
-    const targetType = report.activityId ? 2 : 1;
     const targetId = report.activityId || report.topicId;
     // L09-156:战报还没读到(菜单分享先于数据)⇒ 没有有效 id 时只分享首页,不签发推广凭据、不拼 id=undefined
     if (!view.isId(targetId)) return { title, path: '/pages/index/index' };
     const fallback = view.isId(report.topicId) ? '/pages/topic/index/index?id=' + report.topicId : '/pages/index/index';
     return {
       title, path: fallback,
-      promise: Promise.all([api.issueReferral(app, targetType, targetId), this._cardImageUrl()]).then(([res, imageUrl]) => {
+      promise: Promise.all([this._ensureShareRef(), this._cardImageUrl()]).then(([res, imageUrl]) => {
         const out = { title, path: api.ok(res) && res.data && res.data.token ? landingPath(res.data.token) : fallback };
         if (imageUrl) out.imageUrl = imageUrl;
         return out;

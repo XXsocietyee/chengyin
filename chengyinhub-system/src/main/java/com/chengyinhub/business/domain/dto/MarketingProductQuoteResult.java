@@ -40,6 +40,8 @@ public class MarketingProductQuoteResult {
     private Integer seatCount;
     private String termsVersion;
     private List<PassBundleView.Item> items;
+    /** r17-L05 ②:iPhone 上这张票不能付现金(报价请求带了 clientPlatform=ios 才可能为 true)。 */
+    private Boolean iosBlocked;
     private List<Integer> availablePayModes;
     private String cashUnavailableReason;
     private String giftClaimMode;
@@ -137,4 +139,6 @@ public class MarketingProductQuoteResult {
     public String getGiftClaimMode() { return giftClaimMode; }
     public void setGiftClaimMode(String giftClaimMode) { this.giftClaimMode = giftClaimMode; }
 
+    public Boolean getIosBlocked() { return iosBlocked; }
+    public void setIosBlocked(Boolean iosBlocked) { this.iosBlocked = iosBlocked; }
 }

@@ -247,8 +247,8 @@ function assertTopicMissingIdGuard(js, wxml) {
   assert.match(js, /onRetryLoad: function \(\) \{[\s\S]*?setData\(\{[^}]*topicLoaded:\s*false/, '重试时必须先撤销旧详情渲染标记')
   assert.match(
     js,
-    /goTopicList\(\) \{[\s\S]*?wx\.reLaunch\(\{\s*url:\s*'\/pages\/template\/index'\s*\}\)/,
-    '缺参态 CTA 必须回到一个可打开的发布广场页面'
+    /goTopicList\(\) \{[\s\S]*?wx\.switchTab\(\{\s*url:\s*'\/pages\/index\/index'/,
+    '缺参态 / 冷启动返回必须回到首页 tab(r17-L05 ④)'
   )
 }
 

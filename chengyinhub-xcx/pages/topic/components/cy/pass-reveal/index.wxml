@@ -29,6 +29,7 @@
     </view>
   </view>
   <view class="pr__btns {{btns ? 'is-on' : ''}}">
-    <view class="pr__btn pr__btn--w" bindtap="onWallet" aria-role="button" aria-label="查看票夹" hover-class="pr-pressed" hover-stay-time="80">查看票夹</view>
+    <view wx:if="{{canPlay}}" class="pr__btn pr__btn--s" bindtap="onWallet" aria-role="button" hover-class="pr-pressed" hover-stay-time="80">放进票夹</view>
+    <view class="pr__btn pr__btn--w" bindtap="onMain" aria-role="button" hover-class="pr-pressed" hover-stay-time="80">{{canPlay ? '开始游戏' : '查看票夹'}}</view>
   </view>
 </view>

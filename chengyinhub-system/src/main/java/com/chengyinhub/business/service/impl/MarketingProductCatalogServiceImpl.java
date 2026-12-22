@@ -13,6 +13,9 @@ import com.chengyinhub.business.service.support.MarketingCashChannel;
 import com.chengyinhub.business.service.support.MarketingProductRules;
 import com.chengyinhub.business.service.support.MarketingQuotePayload;
 import com.chengyinhub.business.service.support.MarketingQuoteSigner;
+import com.chengyinhub.business.platformpass.SelfPlayXpayProperties;
+import com.chengyinhub.business.service.support.PaymentPlatformGuard;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,11 +32,25 @@ import java.util.concurrent.TimeUnit;
 public class MarketingProductCatalogServiceImpl implements IMarketingProductCatalogService {
 
     private static final long QUOTE_TTL_MILLIS = TimeUnit.MINUTES.toMillis(10);
+    /** r17-L05 ②:iPhone 上现金付不了时,报价阶段就讲清楚(下单前)。与 cashUnavailableReason 其它值一样是码,文案在客户端。 */
+    public static final String IOS_CASH_UNAVAILABLE = "IOS_CASH_UNAVAILABLE";
 
     private final MarketingProductMapper productMapper;
     private final MarketingProductRules rules;
     private final MarketingQuoteSigner signer;
     private final MarketingCashChannel cashChannel;
+    /** 与付款口(MarketingProductPurchaseServiceImpl)同一个 iOS 开关;没注入按「不放行」算,与付款口拒绝一致。 */
+    private SelfPlayXpayProperties selfPlayXpay;
+
+    @Autowired(required = false)
+    public void setSelfPlayXpay(SelfPlayXpayProperties selfPlayXpay) { this.selfPlayXpay = selfPlayXpay; }
+
+    /** 客户端报了 iOS、iOS 普通微信支付没放行、且要付现金 ⇒ 这单在 iPhone 上付不了现金。没报平台的旧客户端不受影响。 */
+    boolean iosCashBlocked(String clientPlatform, BigDecimal totalCash) {
+        return PaymentPlatformGuard.isIos(clientPlatform)
+                && (selfPlayXpay == null || !selfPlayXpay.isIosJsapiAllowed())
+                && totalCash != null && totalCash.signum() > 0;
+    }
 
     public MarketingProductCatalogServiceImpl(MarketingProductMapper productMapper,
                                               MarketingProductRules rules,
@@ -148,6 +165,7 @@ public class MarketingProductCatalogServiceImpl implements IMarketingProductCata
         Integer totalPoints = MarketingQuotePayload.pointsTotal(product.getPointsPrice(), quantity);
         int seatTotal = MarketingQuotePayload.seatTotal(product, quantity);
         long expiresAt = now.getTime() + QUOTE_TTL_MILLIS;
+        boolean iosBlocked = iosCashBlocked(request.getClientPlatform(), totalCash);
 
         MarketingProductQuoteResult result = new MarketingProductQuoteResult();
         result.setQuoteExpiresAt(new Date(expiresAt));
@@ -177,6 +195,7 @@ public class MarketingProductCatalogServiceImpl implements IMarketingProductCata
         result.setTermsVersion(product.getTermsVersion());
         result.setGiftClaimMode(giftClaimMode);
         result.setItems(itemViews(items));
+        result.setIosBlocked(iosBlocked && product.getCashPrice() != null && !product.usesTicketRegistration());
 
         List<Integer> payModes = new ArrayList<>();
         if (product.usesTicketRegistration()) {
@@ -190,13 +209,15 @@ public class MarketingProductCatalogServiceImpl implements IMarketingProductCata
             result.setPurchaseRouteReason("EXTRA_SEAT_REQUIRES_ORIGINAL_ORDER");
             if (product.getPointsPrice() != null) payModes.add(MarketingProductOrder.PAY_MODE_POINTS);
             if (product.getCashPrice() != null) {
-                if (cashChannel.enabled()) payModes.add(MarketingProductOrder.PAY_MODE_CASH);
+                if (iosBlocked) result.setCashUnavailableReason(IOS_CASH_UNAVAILABLE);
+                else if (cashChannel.enabled()) payModes.add(MarketingProductOrder.PAY_MODE_CASH);
                 else result.setCashUnavailableReason(cashChannel.unavailableReason());
             }
         } else {
             if (product.getPointsPrice() != null) payModes.add(MarketingProductOrder.PAY_MODE_POINTS);
             if (product.getCashPrice() != null) {
-                if (cashChannel.enabled()) payModes.add(MarketingProductOrder.PAY_MODE_CASH);
+                if (iosBlocked) result.setCashUnavailableReason(IOS_CASH_UNAVAILABLE);
+                else if (cashChannel.enabled()) payModes.add(MarketingProductOrder.PAY_MODE_CASH);
                 else result.setCashUnavailableReason(cashChannel.unavailableReason());
             }
         }
