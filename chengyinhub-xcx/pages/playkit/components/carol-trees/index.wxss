@@ -1,3 +1,4 @@
+@import "../carol-end/rules.wxss";
 :host { display: block; }
 .ct-task { margin-bottom: 24rpx; }
 .ct-task__hd { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8rpx; }
@@ -47,3 +48,6 @@
 .ct-area__list { display: flex; flex-direction: column; gap: 12rpx; margin: -6rpx 0 20rpx; } /* ds-ok */
 .ct-area__opt { padding: 22rpx 24rpx; border-radius: 24rpx; background: rgba(255,255,255,.06); color: rgba(255,255,255,.8); font-size: 26rpx; } /* ds-ok */
 .ct-area__opt.on { background: rgba(255,255,255,.18); color: #fff; font-weight: 600; } /* ds-ok */
+/* 活动规则在深色弹窗里:链接与返回键换成弹窗自己的墨色(底色 / 字色同「去拍一棵」) */
+.cr__l { color: var(--lk-mute, rgba(235, 236, 245, .76)); } /* ds-ok */
+.cr__b { color: var(--lk-bg, #0B0B10); background: var(--lk-ink, #FFFFFF); } /* ds-ok 主题配色药丸 */

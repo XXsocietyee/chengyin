@@ -60,6 +60,8 @@ Component({
     acts: [{ text: '收到', value: 'go' }],
     trees: [],
     pick: -1,
+    rulesOn: false,
+    noActs: [],
     areas: [],
     areaName: '',
     areaIdx: -1,
@@ -75,7 +77,7 @@ Component({
       if (this.data.inline) return;
       clearTimeout(this._pt);
       if (v) {
-        this.setData({ keep: true, pick: -1 });
+        this.setData({ keep: true, pick: -1, rulesOn: false });
         this._refresh();
         this._loadRemote();
         this._syncServer();
@@ -333,6 +335,7 @@ Component({
       if (this.data.inline) this.triggerEvent('camera', { idx });
       else this.openCamera(idx);
     },
+    toggleRules() { this.setData({ rulesOn: !this.data.rulesOn }); },   // z53:没走完也看得到活动规则,同一个弹窗里换页
     onAct() { this._dismiss(); },
     onClose() { this._dismiss(); },
     _dismiss() {
