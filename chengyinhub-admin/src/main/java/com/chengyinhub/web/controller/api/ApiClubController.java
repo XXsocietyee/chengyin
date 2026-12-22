@@ -1,5 +1,7 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.common.annotation.AgeGated;
+import com.chengyinhub.common.enums.AgeGatedFeature;
 import com.chengyinhub.common.annotation.Anonymous;
 import com.chengyinhub.common.core.text.Convert;
 import java.util.ArrayList;
@@ -957,6 +959,7 @@ public class ApiClubController extends BaseController {
     }
 
     @Operation(summary = "申请加入俱乐部(公开直进/主理人审批)")
+    @AgeGated(AgeGatedFeature.CLUB_JOIN)
     @PostMapping("/join")
     public AjaxResult join(@RequestBody Club body,
                            @RequestHeader(value = ClubAdmissionReceiptService.HEADER_REQUEST_ID, required = false) String admissionRequestId,
