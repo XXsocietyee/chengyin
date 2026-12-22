@@ -2661,8 +2661,7 @@ page { background: var(--cy-color-bg-page); }
 .play--sky.play--reduced-motion .flyscore, .play--sky.play--reduced-motion .cover-stamp, .play--sky.play--reduced-motion .ending__frag, .play--sky.play--reduced-motion .navbubble, .play--sky.play--reduced-motion .woo, .play--sky.play--reduced-motion .woo__hero, .play--sky.play--reduced-motion .fx-pack__flap--l, .play--sky.play--reduced-motion .fx-pack__flap--r, .play--sky.play--reduced-motion .fx-bloom, .play--sky.play--reduced-motion .fx-ray__b, .play--sky.play--reduced-motion .fx-shard, .play--sky.play--reduced-motion .rolecard, .play--sky.play--reduced-motion .rdrop, .play--sky.play--reduced-motion .fx-card3d__float, .play--sky.play--reduced-motion .fx-npc__ring--o, .play--sky.play--reduced-motion .drow__hold--run, .play--sky.play--reduced-motion .drow { animation-duration: .01ms; animation-iteration-count: 1; }
 /* z54 业主(结局一屏、顶上不留黑带、真图不要字形徽章):Skyline 下勋章区按屏高收,徽章改圆形真图(六边形 clip-path Skyline 不认,原来画成方块),返回钮恒白(结局底恒黑) */
 .play--sky .pv-ending__hero{ height:22vh; margin-bottom:16rpx; }
-.play--sky .pv-ending__medal{ width:18vh; height:18vh; clip-path:none; border-radius:50%; overflow:hidden; box-shadow:0 0 0 6rpx rgba(var(--pe-rgb), 1); }
-.play--sky .pv-ending__medal-img{ width:100%; height:100%; clip-path:none; border-radius:50%; }
+.play--sky .pv-ending__medal{ width:18vh; height:18vh; }
 .play--sky .pv-ending__body--real{ padding-bottom:0; }
 .play--sky .life-arc{ margin-top:40rpx; padding-top:28rpx; }
 .play--sky .pv-ending__go{ margin:40rpx 0 calc(env(safe-area-inset-bottom) + 24rpx); }

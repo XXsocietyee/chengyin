@@ -167,7 +167,7 @@ test('玻璃序列帧在用它的分包里,每枚 24 帧 112px、6 列,单枚不
   for (const f of ['glass-badge.webp', 'glass-success.webp']) {
     const st = fs.statSync(path.join(ROOT, '../assets/xfer-20261207/play', f))
     assert.ok(st.size > 10000 && st.size <= 65536, f + ' ' + st.size)
-    assert.ok(read('pages/play/index.wxml').includes('upload/xfer-20261207/play/' + f), '游玩页用 OSS 上的 ' + f)
+    assert.ok(!read('pages/play/index.wxml').includes('upload/xfer-20261207/play/' + f), 'z54 业主(Q110j):结局主视觉必须是真图,不要图标式插图 —— 玻璃序列帧 / 闪光不再上结局,圆形徽章里是真图(没图才是字形)')
   }
   // 第六轮共用钥匙开场的待机帧，无需会员分包再打包玻璃钥匙和播放器。
   assert.ok(!fs.existsSync(path.join(ROOT, 'subpackageMember/images/frames/glass-key.webp')))
@@ -179,8 +179,8 @@ test('玻璃序列帧在用它的分包里,每枚 24 帧 112px、6 列,单枚不
   assert.ok(!fs.existsSync(path.join(ROOT, 'subpackageMember/images/frames/glass-pass.webp')), 'glass-pass 已无调用者,不留孤儿资产')
   assert.ok(!fs.existsSync(path.join(ROOT, 'images/frames')), '主包里没有序列帧')
   const idx = read('pages/play/index.wxml')
-  assert.match(idx, /<cy-frames sheets="\{\{\[\{ src: previewEnding\.reward \? 'https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261207\/play\/glass-badge\.webp' : 'https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261207\/play\/glass-success\.webp', n: 24 \}\]\}\}" cols="\{\{6\}\}" fw="\{\{112\}\}" fh="\{\{112\}\}" w="\{\{340\}\}" h="\{\{340\}\}"/)
-  assert.equal(JSON.parse(read('pages/play/index.json')).usingComponents['cy-frames'], '/pages/play/components/cy-frames/index')
+  assert.doesNotMatch(idx, /<cy-frames/)
+  assert.equal(JSON.parse(read('pages/play/index.json')).usingComponents['cy-frames'], undefined, '游玩页不再挂 cy-frames(规范实现文件留在 pages/play 给 subpackagePass 副本比对,不可达不计包体)')
 })
 
 test('钥匙开场:subpackagePass 一页 + 序列帧清单里的每张图都在、总量 ≤ 2 MB;完整版只在首次 / 开通成功;商家只给一句原因;减少动态效果直接终态', () => {

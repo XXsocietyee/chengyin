@@ -35,11 +35,13 @@ test('结局主视觉:徽章没配图时借路线真图(封面 → 章节封面 
 test('结局:顶上只留胶囊那一行(padding-top = contentTop)、勋章区按屏高收、有 ‹;字形闪光只在没真图时出', () => {
   const w = read('pages/play/index.wxml');
   assert.match(w, /style="padding-top:\{\{previewEnding\.real \? chrome\.contentTop \+ 'px' :/);
-  assert.match(w, /<block wx:if="\{\{!previewEnding\.medal\}\}"><view class="pv-ending__spk pv-ending__spk--a">/);
+  assert.doesNotMatch(w, /pv-ending__spk|<cy-frames/, '结局不再叠闪光 / 玻璃序列帧')
   assert.match(w, /<view class="play-back cyb cyb--at pv-ending__back" wx:if="\{\{previewEnding\.show && previewEnding\.real\}\}" style="top:\{\{chrome\.backMid\}\}px;[^"]*" bindtap="continueLifeEnding" aria-role="button" aria-label="返回"/);
   const css = read('pages/play/index.wxss');
   assert.match(css, /\.play--sky \.pv-ending__hero\{ height:22vh;/);
-  assert.match(css, /\.play--sky \.pv-ending__medal\{[^}]*clip-path:none; border-radius:50%;/);
+  assert.match(css, /\.play--sky \.pv-ending__medal\{ width:18vh; height:18vh; \}/);
+  assert.match(read('pages/play/play-stage.wxss'), /\.pv-ending__medal \{[^}]*border-radius: 50%; overflow: hidden;/);
+  assert.doesNotMatch(read('pages/play/play-stage.wxss'), /clip-path: polygon/)
   assert.match(css, /\.play--sky \.pv-ending__back\{ --sky-back:url\("data:image\/svg\+xml,[^"]*%23FFFFFF/);
 });
 

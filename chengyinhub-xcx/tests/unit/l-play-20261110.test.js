@@ -278,7 +278,8 @@ test('本局完成屏:整屏泛绿 + 勋章 / 成功插图;「获得勋章」只
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /\{\{previewEnding\.real \? 'pv-ending--run' : ''\}\}/)
   // 2026-11-11 l-icons:奖励时刻的插图换成 3D 玻璃序列帧(cy-frames),勋章 / 成功仍按 previewEnding.reward 二选一
-  assert.match(wxml, /<cy-frames sheets="\{\{\[\{ src: previewEnding\.reward \? 'https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261207\/play\/glass-badge\.webp' : 'https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261207\/play\/glass-success\.webp', n: 24 \}\]\}\}"[^>]*w="\{\{340\}\}"/)
+  // z54 业主(Q110j):结局主视觉必须是真图,不要图标式插图 —— 玻璃序列帧 / 闪光不再上结局,圆形徽章里是真图(没图才是字形)
+  assert.doesNotMatch(wxml, /<cy-frames|cy-illus name="sparkles"/)
   assert.match(wxml, /previewEnding\.reward \? '本局完成 · 获得勋章' : \(previewEnding\.archive\.identity\.length \? '这一生的结局' : '本局完成'\)/)
   assert.doesNotMatch(wxml, /pv-ending__seal|pv-ending__tick/)
   const js = read('pages/play/index.js')

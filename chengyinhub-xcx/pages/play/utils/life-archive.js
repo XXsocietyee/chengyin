@@ -44,7 +44,6 @@ function fromPreview(nodes) {
 
 /** 档案里有没有东西可看(全空就不画这一块) */
 function withWalk(a) {
-  a.walkText = a.stations.join(' · ');
   // z54 业主:结局一屏放下,档案压成一行摘要(不删数据,完整的在完成页 / 手记)
   const s = a.stations, n = s.length;
   a.idText = a.identity.map((r) => r.label + ' ' + r.value).join(' · ');
