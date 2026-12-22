@@ -497,6 +497,7 @@ class AccountMediaErasureMySqlIT extends AccountMediaErasureScenarios {
         community = new CommunityPostServiceImpl(mapper, new CommunityPostLifecyclePolicy(), mock(IContentSafetyGate.class),
                 mock(IAuditTaskService.class), mock(CommunityTrustService.class), mock(ICommunityMediaReceiptService.class));
         ReflectionTestUtils.setField(community, "mediaErasure", f.media);
+        community.setTransactionManager(new DataSourceTransactionManager(f.source)); // 每行一个保存点,与生产一样
         ReflectionTestUtils.setField(community, "maintenanceClock", (Supplier<Date>) () -> new Date(now));
     }
 

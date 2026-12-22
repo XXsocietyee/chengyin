@@ -55,6 +55,8 @@ MYBATIS_ITS=(
   PublicMemberFriendCountMySqlIT
   CommunityActivityReferenceMySqlIT
   CommunityMediaEditMySqlIT
+  # 广场每分钟维护轮次：一行失败不得让通知、搜索、处置、删除编排一起回滚。
+  CommunityMaintenanceRoundMySqlIT
   LegacyReplyCountMySqlIT
   AppMediaAssetMySqlIT
   # 2026-08-19:类间隔离契约本身也点名跑 —— 它有三条负控(共用必撞 / 真查 information_schema /
