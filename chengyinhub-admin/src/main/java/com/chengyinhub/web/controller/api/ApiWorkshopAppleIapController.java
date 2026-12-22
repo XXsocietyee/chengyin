@@ -1,5 +1,6 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.business.appleiap.AppleNotificationRouter;
 import com.chengyinhub.business.appleiap.WorkshopAppleIapService;
 import com.chengyinhub.common.annotation.RateLimiter;
 import com.chengyinhub.common.core.controller.BaseController;
@@ -13,7 +14,10 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/workshop/v2/apple-iap")
 public class ApiWorkshopAppleIapController extends BaseController {
     private final WorkshopAppleIapService service;
-    public ApiWorkshopAppleIapController(WorkshopAppleIapService service) { this.service = service; }
+    private final AppleNotificationRouter notifications;
+    public ApiWorkshopAppleIapController(WorkshopAppleIapService service, AppleNotificationRouter notifications) {
+        this.service = service; this.notifications = notifications;
+    }
     public record Transaction(String orderNo, String signedTransactionInfo) { }
     public record Query(String orderNo, String transactionId) { }
     public record Notification(String signedPayload) { }
@@ -33,10 +37,11 @@ public class ApiWorkshopAppleIapController extends BaseController {
     public AjaxResult reconcile(@RequestBody Query command) {
         return success(service.reconcile(actor(), command.orderNo(), command.transactionId()));
     }
+    /** The app's single Apple notification address: creator goods and platform passes, told apart by product. */
     @com.chengyinhub.common.annotation.Anonymous
     @PostMapping("/notifications")
     public AjaxResult notification(@RequestBody Notification command) {
-        return success(service.notification(command.signedPayload()));
+        return success(notifications.route(command.signedPayload()));
     }
     @ExceptionHandler(ServiceException.class)
     public ResponseEntity<AjaxResult> rejected(ServiceException e) {

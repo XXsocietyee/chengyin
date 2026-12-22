@@ -94,6 +94,18 @@ class AppSessionRegistryServiceTest {
     }
 
     @Test
+    void shorterSessionNeverShortensTheSharedIndexLifetime() {
+        String indexKey = CacheConstants.LOGIN_APP_MEMBER_TOKENS_KEY + "42";
+        when(redisTemplate.getExpire(indexKey, TimeUnit.MILLISECONDS)).thenReturn(180_000L);
+        when(redisTemplate.expire(indexKey, 180_000L, TimeUnit.MILLISECONDS)).thenReturn(true);
+
+        registry.registerToken(42L, "short-session", 60_000L);
+
+        verify(redisTemplate).expire(indexKey, 180_000L, TimeUnit.MILLISECONDS);
+        verify(sets, never()).remove(indexKey, "short-session");
+    }
+
+    @Test
     void revokeAllRedisFailureStopsBeforeTokenCleanup() {
         String epochKey = CacheConstants.LOGIN_APP_MEMBER_EPOCH_KEY + "42";
         when(values.increment(epochKey)).thenThrow(new IllegalStateException("redis unavailable"));

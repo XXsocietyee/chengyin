@@ -413,6 +413,7 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         communityPostMapper.deleteAccountMentions(memberId);
         // ★清发布者实名登记(姓名+身份证号):注销后人已经不是人了,这行密文没有留存理由
         deregistrationMapper.deleteMemberIdentity(memberId);
+        deregistrationMapper.deleteAppleAccountCodes(memberId);
         deregistrationMapper.deleteMemberAddresses(memberId);
         // ★推送:设备令牌、发件箱(含未发出的)与推送开关一并删除;失败即整笔注销回滚重试。
         if (pushOutbox != null) pushOutbox.eraseMember(memberId);

@@ -20,7 +20,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.transaction.annotation.Transactional;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -460,6 +463,22 @@ public class ApiUmsMemberController extends BaseController {
             logger.error("获取品牌参与列表失败", e);
             return error("获取品牌参与列表失败");
         }
+    }
+
+    @Operation(summary = "本人的关注或粉丝列表")
+    @GetMapping("/follow-list")
+    public AjaxResult followList(@RequestParam MultiValueMap<String, String> query, HttpServletResponse response) {
+        response.setHeader("Cache-Control", "private, no-store");
+        Long viewer = getAppUserId();
+        if (viewer == null || viewer <= 0) {
+            return AjaxResult.error(401, "请先登录");
+        }
+        // 只认单值原生查询参数，不能从链接指定本人身份。
+        if (query.size() != 3 || query.values().stream().anyMatch(values -> values.size() != 1)) {
+            return AjaxResult.error(400, "关注列表参数无效");
+        }
+        return success(umsMemberFollowService.selectOwnFollowPage(viewer, query.getFirst("kind"),
+                query.getFirst("cursor"), query.getFirst("limit")));
     }
 
     @Operation(summary = "用户列表")
