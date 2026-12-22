@@ -23,7 +23,7 @@ function assertAgreementContract(docs, source, wxml) {
   assert.match(docs, /上海城瘾科技有限公司/);
   assert.match(docs, /上海市浦东新区龙东大道6111号1幢C303室/);
   assert.match(docs, /15229020419/);
-  assert.match(docs, /2026-08-12/);
+  assert.match(docs, /2026-12-22/);
   assert.match(docs, /version:\s*'v2\.2'/);
   assert.match(docs, /version:\s*'v2\.1'/);
   assert.match(docs, /未满十八周岁/);
