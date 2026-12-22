@@ -71,6 +71,29 @@ class TopicPublicationContentSnapshotTest {
         assertFalse(legacy.has("answerPolicy"), "没配别名就不写键,旧局口径不变");
     }
 
+    /** r17-L01(c3-P0-1):qa PICK 的提示 / 揭晓在发布时由高级配置派生,模板列里过期的旧句不再冻结。 */
+    @Test void qaPickHintsAndRevealAreDerivedFromTheAdvancedConfigAtPublishTime() throws Exception {
+        Fixture f = new Fixture();
+        f.template.setHint1("拖滑块到 480 年"); f.template.setHint2("十六辈 × 三十年"); f.template.setAnswerReveal("滑块 420–540");
+        f.template.setAdvancedConfigJson("{\"schemaVersion\":1,\"qa\":{\"enabled\":true,\"mode\":\"PICK\",\"title\":\"建于何时\","
+                + "\"options\":[{\"id\":\"opt_1\",\"label\":\"明洪武二十七年\",\"correct\":true},{\"id\":\"opt_2\",\"label\":\"清乾隆年间\"}]},"
+                + "\"hintLadder\":[{\"level\":1,\"type\":\"TEXT\",\"payload\":\"提示一：卫所制\"},"
+                + "{\"level\":2,\"type\":\"ANSWER\",\"payload\":\"答案：明洪武二十七年\"},{\"level\":3,\"type\":\"SKIP\"}]}");
+        JsonNode answer = JSON.readTree(f.compiler.freezePublication(f.topic, null)).path("nodeAnswers").path("11");
+        assertEquals("卫所制", answer.path("hint1").asText());
+        assertFalse(answer.has("hint2"), "阶梯只有一级文字提示:不冻结旧 hint2,也不回落到模板");
+        assertEquals("明洪武二十七年", answer.path("answerReveal").asText());
+    }
+
+    @Test void nonQaTemplatesKeepTheirAuthoredHintsAndReveal() throws Exception {
+        Fixture f = new Fixture();
+        f.template.setAdvancedConfigJson("{\"schemaVersion\":1,\"match\":{\"enabled\":true}}");
+        JsonNode answer = JSON.readTree(f.compiler.freezePublication(f.topic, null)).path("nodeAnswers").path("11");
+        assertEquals("hint-one", answer.path("hint1").asText());
+        assertEquals("hint-two", answer.path("hint2").asText());
+        assertEquals("private-reveal", answer.path("answerReveal").asText());
+    }
+
     /** m6 M2:自由探索开放招商可零节点发布进招商,商家建点过审后再刷新快照;其余零节点仍拒。 */
     @Test void freeExploreRecruitmentPublishesWithoutNodesButOtherThemesStillNeedOne() throws Exception {
         Fixture f = new Fixture();

@@ -1238,8 +1238,17 @@ final class TopicRoutePublicationCompiler {
             if (chapter == null || chapter.getAudioUrl() == null) target.putNull("chapterAudioUrl");
             else target.put("chapterAudioUrl", chapter.getAudioUrl());
             if (template != null) {
-                putAnswerText(target, "hint1", template.getHint1());
-                putAnswerText(target, "hint2", template.getHint2());
+                // r17-L01:qa PICK 的提示以高级配置 hintLadder 为准派生,模板列的旧提示答的可能是另一道题
+                com.chengyinhub.business.service.support.QaContentAlignment.Derived derived =
+                        com.chengyinhub.business.service.support.QaContentAlignment.derive(template.getAdvancedConfigJson());
+                if (derived != null && derived.hint1() != null) {
+                    // 阶梯只有一个 TEXT 级时 hint2 派生为空:不冻结这一键(=没有二级提示),也不回落到模板里过期的那句
+                    putAnswerText(target, "hint1", derived.hint1());
+                    putAnswerText(target, "hint2", derived.hint2().isEmpty() ? null : derived.hint2());
+                } else {
+                    putAnswerText(target, "hint1", template.getHint1());
+                    putAnswerText(target, "hint2", template.getHint2());
+                }
             }
             // 绑定 / 媒体一致性:同一模板在多个站点必须呈现同一份内容,同章节点必须挂同一段章节音频。
             // 对不上就不再是「同一版内容的重复引用」,发布直接拒绝,读侧不需要猜。
@@ -1289,7 +1298,11 @@ final class TopicRoutePublicationCompiler {
             }
             putAnswerText(target, "questionAnswer", template.getQuestionAnswer());
             putAnswerText(target, "correctAnswer", template.getCorrectAnswer());
-            putAnswerText(target, "answerReveal", template.getAnswerReveal());
+            // r17-L01:qa PICK 的揭晓 = 正确选项文案(由高级配置派生),不再冻结模板列里可能过期的那句
+            com.chengyinhub.business.service.support.QaContentAlignment.Derived derived =
+                    com.chengyinhub.business.service.support.QaContentAlignment.derive(template.getAdvancedConfigJson());
+            putAnswerText(target, "answerReveal", derived != null && derived.answerReveal() != null
+                    ? derived.answerReveal() : template.getAnswerReveal());
             putAnswerText(target, "questionA", template.getQuestionA());
             putAnswerText(target, "questionB", template.getQuestionB());
             putAnswerText(target, "questionC", template.getQuestionC());

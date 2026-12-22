@@ -41,6 +41,8 @@ public class PublicationProblem {
     public static final String CODE_ROUTE_MODE_INVALID = "ROUTE_MODE_INVALID";
     public static final String CODE_LOCATION_BINDING_INVALID = "LOCATION_BINDING_INVALID";
     /** f-money3:自由探索主题设了非零自玩票价(没有结算出口)。 */
+    /** r17-L01:选项问答正确项在同一位置过多(warn,只提示)。 */
+    public static final String CODE_QA_ANSWER_POSITION_SKEW = "QA_ANSWER_POSITION_SKEW";
     public static final String CODE_FREE_EXPLORE_SELF_PLAY_PRICED = "FREE_EXPLORE_SELF_PLAY_PRICED";
 
     private final String level;

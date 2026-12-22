@@ -1416,6 +1416,10 @@ public class AdvancedGameConfigValidator {
                 throw new IllegalArgumentException("判断答案对错格式不正确");
             }
             boolean judge = qa.path("judge").asBoolean(true);
+            // r17-L01:选项展示顺序缺省由服务端洗牌;作者只能显式写 false 保留原顺序
+            if (qa.has("shuffle") && !qa.get("shuffle").isNull() && !qa.get("shuffle").isBoolean()) {
+                throw new IllegalArgumentException("选项乱序格式不正确");
+            }
             JsonNode options = qa.get("options");
             // 证据表(qa.table):选项与表行一一对应,上限跟着表行走(2..12);没表仍是原来的 2..4
             boolean evidenceTable = QaEvidenceTableSupport.declared(qa);
@@ -1449,6 +1453,19 @@ public class AdvancedGameConfigValidator {
                 }
             } else if (correct != 1) {
                 throw new IllegalArgumentException("选项问答必须指定且只指定一个正确答案");
+            }
+            // r17-L01:服务端私有的固定展示顺序,写了就必须是全部选项 id 的一个排列
+            JsonNode optionOrder = qa.get("optionOrder");
+            if (optionOrder != null && !optionOrder.isNull()) {
+                Set<String> remaining = new HashSet<>(ids);
+                if (!optionOrder.isArray() || optionOrder.size() != ids.size()) {
+                    throw new IllegalArgumentException("选项展示顺序须列出全部选项");
+                }
+                for (JsonNode id : optionOrder) {
+                    if (!id.isTextual() || !remaining.remove(id.asText())) {
+                        throw new IllegalArgumentException("选项展示顺序须列出全部选项");
+                    }
+                }
             }
         }
         // 拍照模式没有正确答案 —— 交上来就算做到了,判不了照片内容
