@@ -78,7 +78,7 @@ An invite in a list:
   - If the sender is in a live free team, the invited person joins it. A full team → `409 TEAM_FULL`.
   - If not, a new free team is created with the sender as leader, then the invited person joins it. The team gets the usual 12 hours.
   - The invited person is already in another live free team → `409 ALREADY_IN_TEAM`. No team is created for the sender in that case.
-  - All checks of `crew/join` still apply: someone who left that team cannot come back, a team with an open report takes nobody, and a block with any member → `INVITE_GONE`.
+  - All checks of `crew/join` still apply: someone who left that team or was removed from it (`crew/remove`, `docs/api/play-open-teams.md`) cannot come back, a team with an open report takes nobody, and a block with any member → `INVITE_GONE`.
 - `EVENT`: the invited person joins the sender's event team through the existing `IPlayTeamService.join` with all of its checks (ticket, review, block with the leader, seats). Its `TEAM_FULL` → `TEAM_FULL`, `ALREADY_JOINED` → `ALREADY_IN_TEAM`, everything else → `INVITE_GONE`. If the sender's team filled up in the meantime → `TEAM_FULL`; if the sender has no live event team any more → `INVITE_GONE`. Event teams and free teams are never mixed.
 - The answer is the team view of `play-crew.md`. For an event team, `code` is always `null` and `expiresAt` is the team's `expire_time` (0 if it has none).
 - Double taps and two devices: the second accept returns the same team view. There is exactly one team and one seat.
