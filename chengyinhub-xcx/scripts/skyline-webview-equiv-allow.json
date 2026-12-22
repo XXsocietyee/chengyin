@@ -1116,5 +1116,89 @@
     "decl": "margin-top: var(--pk-btn-mt, 0)",
     "to": "margin: var(--pk-btn-mt, 0) var(--pk-btn-mx, 0) var(--pk-btn-mb, 0)",
     "reason": "等价改写:--pk-btn-mx / --pk-btn-mb 只在 Skyline 整屏(.st.st--sky.st--skyfull)里给值,其余处缺省 0,与原「只写 margin-top、其余 margin 为 0」逐字同值;WebView / 内嵌档(chfull__kit 只给 --pk-btn-mt)计算值不变。真机 z43 Q95b:Skyline 整屏主钮进正常流需要左右 / 底边距"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb",
+    "decl": "align-self: center",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮,两种渲染都要有;新类名只挂在新节点上,不碰原有节点"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb",
+    "decl": "display: flex",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮,两种渲染都要有;新类名只挂在新节点上,不碰原有节点"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb",
+    "decl": "align-items: center",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮,两种渲染都要有;新类名只挂在新节点上,不碰原有节点"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb",
+    "decl": "justify-content: center",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮,两种渲染都要有;新类名只挂在新节点上,不碰原有节点"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb",
+    "decl": "width: 88rpx",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮,两种渲染都要有;新类名只挂在新节点上,不碰原有节点"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb",
+    "decl": "height: 88rpx",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮,两种渲染都要有;新类名只挂在新节点上,不碰原有节点"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb",
+    "decl": "margin: 0 24rpx",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮,两种渲染都要有;新类名只挂在新节点上,不碰原有节点"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb",
+    "decl": "border-radius: 25rpx",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮,两种渲染都要有;新类名只挂在新节点上,不碰原有节点"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb",
+    "decl": "background: var(--gk-card)",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮,两种渲染都要有;新类名只挂在新节点上,不碰原有节点"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__nb--press",
+    "decl": "transform: scale(.93, .9)",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮,两种渲染都要有;新类名只挂在新节点上,不碰原有节点"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__ar",
+    "decl": "font-size: var(--cy-type-card-title)",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮,两种渲染都要有;新类名只挂在新节点上,不碰原有节点"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__ar",
+    "decl": "font-weight: 600",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮,两种渲染都要有;新类名只挂在新节点上,不碰原有节点"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__ar",
+    "decl": "line-height: 1",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮,两种渲染都要有;新类名只挂在新节点上,不碰原有节点"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__ar",
+    "decl": "color: var(--gk-ink)",
+    "reason": "review-1221 K-P2-10(业主 12-22「全部修」):猜数字 −1 / +1 微调钮,两种渲染都要有;新类名只挂在新节点上,不碰原有节点"
   }
 ]

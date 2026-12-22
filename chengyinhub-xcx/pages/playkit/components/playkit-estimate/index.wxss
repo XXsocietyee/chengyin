@@ -63,3 +63,7 @@
 .gk .sbtn2--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
 .gk.gk--reduced .sbtn2 { transition: none; }
 .gk.gk--reduced .sbtn2--press { transform: none; opacity: .85; }
+/* review-1221 K-P2-10:数字两边的 −1 / +1(同排序 ↑ ↓ 钮:44px 命中区、台面上抬一级) */
+.est__nb { align-self: center; display: flex; align-items: center; justify-content: center; width: 88rpx; height: 88rpx; margin: 0 24rpx; border-radius: 25rpx; background: var(--gk-card); } /* ds-ok 同 .so__mv */
+.est__nb--press { transform: scale(.93, .9); }
+.est__ar { font-size: var(--cy-type-card-title); font-weight: 600; line-height: 1; color: var(--gk-ink); } /* ds-ok 同 .so__ar */
