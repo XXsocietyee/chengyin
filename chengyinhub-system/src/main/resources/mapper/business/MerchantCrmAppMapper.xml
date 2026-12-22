@@ -756,4 +756,15 @@
           and member_id = #{customerMemberId}
           and id = #{noteId} and hidden = 0 and version = #{expectedVersion}
     </update>
+
+    <select id="selectCustomerProfileIdsByMember" resultType="java.lang.Long" useCache="false">
+        select id from merchant_customer_profile where member_id = #{memberId}
+    </select>
+
+    <update id="scrubCustomerProfilesByIds">
+        update merchant_customer_profile
+        set member_nickname = '已注销用户', member_phone = null, city_code = null
+        where id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
 </mapper>

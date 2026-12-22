@@ -186,4 +186,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where data_type = 2 and data_id = #{topicId} and del_flag = 0 and status = 3
           and (check_status is null or check_status &lt;&gt; 2)
     </update>
+
+    <update id="scrubLocationByMember">
+        update ums_creative_square
+        set address = null, longitude = null, latitude = null, route_preview_img = null
+        where member_id = #{memberId}
+    </update>
 </mapper>

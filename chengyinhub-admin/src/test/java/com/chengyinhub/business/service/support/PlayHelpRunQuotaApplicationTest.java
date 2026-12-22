@@ -934,6 +934,9 @@ class PlayHelpRunQuotaApplicationTest {
     }
 
     private static final class FakeAttempts implements PlayAttemptLogMapper {
+        @Override public List<Long> selectIdsByMember(Long memberId) { throw new UnsupportedOperationException(); }
+        @Override public int eraseByIds(List<Long> ids) { throw new UnsupportedOperationException(); }
+
         private final Map<String, PlayAttemptLog> byKey = new LinkedHashMap<>();
 
         @Override

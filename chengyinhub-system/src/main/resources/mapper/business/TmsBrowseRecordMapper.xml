@@ -155,4 +155,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where browse_time &lt; #{cutoff}
         limit #{limit}
     </delete>
+
+    <delete id="eraseByMember">
+        delete from tms_browse_record where member_id = #{memberId}
+    </delete>
 </mapper>
