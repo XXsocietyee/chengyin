@@ -183,6 +183,8 @@ public class ApiLoginController extends BaseController {
     }
 
     @Operation(summary = "微信code快捷登录")
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 30,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/login/code")
     @Parameters({
             @Parameter(name = "code", description = "小程序端获取用户的微信code")
@@ -419,6 +421,8 @@ public class ApiLoginController extends BaseController {
         return access_token;
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/register")
     @Operation(summary = "注册")
     @Parameters({
@@ -504,6 +508,8 @@ public class ApiLoginController extends BaseController {
         return result.isSuccess() ? success(result.getMessage()) : error(result.getMessage());
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 20,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/login/phone")
     @Operation(summary = "手机号验证码登录")
     @Parameters({
@@ -579,6 +585,8 @@ public class ApiLoginController extends BaseController {
         }
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/register/web")
     @Operation(summary = "Web 端手机号短信验证码注册")
     @Parameters({
@@ -646,6 +654,8 @@ public class ApiLoginController extends BaseController {
     }
 
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 30,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/login/wechat/app")
     @Operation(summary = "原生微信App登录")
     @Parameters({
@@ -786,6 +796,8 @@ public class ApiLoginController extends BaseController {
         return ajax;
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 30,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/login/apple")
     @Operation(summary = "Sign in with Apple 登录")
     @Parameters({
@@ -903,6 +915,8 @@ public class ApiLoginController extends BaseController {
         umsMemberPointsDetailService.insertUmsMemberPointsDetail(umsMemberPointsDetail);
     }
 
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
+            limitType = com.chengyinhub.common.enums.LimitType.IP)
     @PostMapping("/findpass")
     @Operation(summary = "找回密码")
     @Parameters({
