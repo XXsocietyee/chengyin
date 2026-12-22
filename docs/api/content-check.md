@@ -40,7 +40,26 @@ Long texts are split at grapheme-cluster boundaries (`java.text.BreakIterator`).
 - `none` and `low` count as pass, like a WeChat pass callback: no-op for most types, `APPROVED` for private media assets. `high` and `medium` count as risky, the same as the Round5C rule that WeChat `review` = risky.
 - No answer (off, timeout, unknown, over limit) means nothing is registered. The picture stays exactly as today: not machine-checked, held or waiting for a person.
 - `canSubmitMedia` is unchanged, so publish-then-review gates still HOLD posts with pictures from members without an openid. Only private uploads (`AppMediaAssetService`, never public before `APPROVED`) now also ask `canMachineCheckMedia`.
-- Not covered: IM chat pictures. `ImServiceImpl` calls the bare `checkMediaAsync` and waits for a WeChat callback, so pictures from app-only members are still refused there.
+
+### Chat pictures (`POST /api/im/send`, `msg_type=2`)
+
+Same switches: `enabled` **and** `images-enabled`, the market rule and the daily maximum. The WeChat master switch must be on too.
+
+- People WeChat can check: unchanged. The message is stored as pending and the WeChat callback decides.
+- WeChat gives no trace because there is no openid, or it answered `61010` / `40003`: `ImServiceImpl.send` asks `checkChatImageWithoutWechat`. The picture is checked synchronously, inside the send.
+  - This happens after the blocked-account, blocked-pair, club, group and membership checks and after the `clientMessageId` look-up. Someone who may not write here never causes a call.
+  - Only addresses from the upload chain go to the provider: `http(s)`, the own OSS bucket host, no port, no user info, no fragment, and an object key `upload/<32 hex>.(jpg|jpeg|png|gif)`. Signing query parameters are allowed. Anything else is refused with today's text, and nothing is sent.
+- **Pass:** the message is stored exactly like a WeChat-pending picture, with the trace `fallback-media:<uuid>` and the inbox row. After commit, `handleMediaCheckResult(trace, false)` runs, which is the approved-callback path. That sets `visible_at`, adds the unread count, unhides a hidden private chat, and the preview follows. The response is returned after that, but its `checkStatus` still reads `0`; reading it again shows `1`.
+- **Violation or review** (`high`, `medium`): stored the same way. After commit, `handleMediaCheckResult(trace, true)` blocks it (`status=2`, `check_status=2`), which is what a WeChat risky callback leaves. Nobody sees it, no unread count is added, and the preview stays empty. The sender gets `内容包含违规信息，请修改后重试`. A retry with the same `clientMessageId` gets `该消息未通过审核` (409) and is not checked again.
+- **No answer** (timeout, HTTP error, unknown answer, daily maximum, Redis counter unavailable): `内容审核服务繁忙，请稍后重试`, the transaction rolls back and nothing is stored. The same `clientMessageId` can be sent again.
+- **Off, not configured, market not allowed, address refused, or other WeChat errors:** exactly today's behaviour and text, with no call to the provider.
+- The outside call runs inside `send()`'s transaction. At that point `send()` already holds the conversation row lock, the sender's member row lock and the `clientMessageId` lock. The WeChat call already ran at the same point. Worst case is about 4.6 s (connect 800 ms + read 1500 ms, twice). Other sends to the same conversation wait for that long.
+- If applying the verdict after commit fails, the message stays pending. The recipient does not see it, the same as when a WeChat callback never arrives. An error line is logged for manual review.
+
+Other callers that still need a mini-program openid for pictures (not changed here):
+
+- `ClubPostMediaReviewServiceImpl` (club post pictures outbox): with a blank openid the task is marked `SUBMITTER_IDENTITY_UNAVAILABLE` before any check. The second checker is never asked.
+- `ContentSafetyGateImpl`, `ContentSafetyRecheckServiceImpl` and `ApiTopicController.mediaUncheckable` use `canSubmitMedia`. Posts, topics and activities with pictures from these members are held (`MEDIA_UNCHECKED` / `MEDIA_UNCHECKABLE`).
 
 ## What is sent to the provider
 
