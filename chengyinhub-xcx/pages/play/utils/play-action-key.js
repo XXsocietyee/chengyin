@@ -28,7 +28,8 @@ function digest(text) {
   return ('0000000' + hash.toString(16)).slice(-8);
 }
 
-function buildActionKey(sessionId, version, action, payload) {
+// r17 #8: team mates share session+version; memberId keeps keys per member (omitted = legacy key).
+function buildActionKey(sessionId, version, action, payload, memberId) {
   var session = String(sessionId || '');
   var normalizedAction = String(action || '').trim().toUpperCase();
   if (!session || session === '0' || !normalizedAction) return '';
@@ -36,7 +37,8 @@ function buildActionKey(sessionId, version, action, payload) {
   var normalizedVersion = Number(version);
   if (!isFinite(normalizedVersion)) return '';
   var key = 'adv-' + session + '-v' + normalizedVersion + '-'
-    + digest(normalizedAction + '|' + canonical(payload === undefined ? {} : payload));
+    + digest(normalizedAction + '|' + canonical(payload === undefined ? {} : payload)
+      + (memberId ? '|m:' + String(memberId) : ''));
   // session/version 再长也得压回 64 位：摘要在尾部，截断会毁掉唯一性，
   // 所以超长时改成整串摘要，仍然是纯函数、仍然可重放。
   return key.length <= 64 ? key : 'adv-' + digest(key);

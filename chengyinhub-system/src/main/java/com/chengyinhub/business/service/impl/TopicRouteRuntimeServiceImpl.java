@@ -179,6 +179,10 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
     @Autowired(required = false)
     private ITopicCompletionAwardService topicCompletionAwardService;
 
+    /** r17 #8 剧情徽章桥;手工 new 的单测不注入 = 不落徽章(与老行为一致)。 */
+    @Autowired(required = false)
+    private StoryGrantBadgeBridge storyGrantBadgeBridge;
+
     /**
      * #478-3 开局通关奖封顶的判据来源。高级玩法运行时反向依赖本类,故 @Lazy 打破循环;
      * 手工 new 的单测不注入 = 不按节点封顶(与老行为一致)。
@@ -385,7 +389,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             session.setCompletedAt(session.getStatus() == TopicRouteSession.STATUS_COMPLETED ? new Date() : null);
             session.setUpdateTime(new Date());
             if (scoreActive) orientRouteSettlement.beforePersist(session, state);
-            if (routeMapper.updateStateCas(session) != 1) {
+            if (persistStateCas(session) != 1) {
                 throw new ServiceException("路线状态已更新，请刷新后重试", HttpStatus.CONFLICT);
             }
             session.setVersion(session.getVersion() + 1);
@@ -479,7 +483,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
 
         session.setStateJson(writeSettled(session, state));
         session.setUpdateTime(new Date());
-        if (routeMapper.updateStateCas(session) != 1) {
+        if (persistStateCas(session) != 1) {
             throw new ServiceException("路线状态已更新，请刷新后重试", HttpStatus.CONFLICT);
         }
         session.setVersion(session.getVersion() + 1);
@@ -496,6 +500,18 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
     }
 
     /** 本局状态写回前先结算伏笔:选项标签、判定成败、到站都可能刚让某个伏笔满足条件。 */
+    /**
+     * r17 #8:路线状态 CAS 写入 + storyGrants → player_badge 桥。写入成功才发,同一事务;
+     * CAS 失败调用方抛 409 回滚。未装配桥(手工 new 的单测)= 只写状态,与老行为一致。
+     */
+    private int persistStateCas(TopicRouteSession session) {
+        int rows = routeMapper.updateStateCas(session);
+        if (rows == 1 && storyGrantBadgeBridge != null) {
+            storyGrantBadgeBridge.deliver(session.getMemberId(), session.getTopicId(), session.getStateJson(), new Date(clock.millis()));
+        }
+        return rows;
+    }
+
     private String writeSettled(TopicRouteSession session, TopicRouteEngine.State state) {
         JourneyRules rules = sessionRules(session);
         if (rules.getThoughts().size() > 0) settleThoughts(state, rules);
@@ -677,7 +693,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         session.setUpdateTime(new Date());
         int oldVersion = session.getVersion();
         if (scoreActive) orientRouteSettlement.beforePersist(session, next);
-        if (routeMapper.updateStateCas(session) != 1) throw new ServiceException("路线状态已更新，请刷新后重试", HttpStatus.CONFLICT);
+        if (persistStateCas(session) != 1) throw new ServiceException("路线状态已更新，请刷新后重试", HttpStatus.CONFLICT);
         session.setVersion(oldVersion + 1);
         if (scoreActive) orientRouteSettlement.complete(session, next);
         TopicRouteState view = toView(session, next);
@@ -1657,7 +1673,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         session.setUpdateTime(new Date());
         int oldVersion = session.getVersion();
         if (scoreActive) orientRouteSettlement.beforePersist(session, state);
-        if (routeMapper.updateStateCas(session) != 1) throw new ServiceException("路线状态已更新，请刷新后重试", HttpStatus.CONFLICT);
+        if (persistStateCas(session) != 1) throw new ServiceException("路线状态已更新，请刷新后重试", HttpStatus.CONFLICT);
         session.setVersion(oldVersion + 1);
         if (scoreActive) orientRouteSettlement.complete(session, state);
         TopicRouteState view = branchOpening ? toAvailableView(session, liveNodes) : toLinearView(session, scope, liveNodes);
@@ -2204,7 +2220,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         syncTheme(session, state);
         session.setStateJson(writeSettled(session, state));
         session.setUpdateTime(new Date());
-        if (routeMapper.updateStateCas(session) != 1) {
+        if (persistStateCas(session) != 1) {
             throw new ServiceException("路线状态已更新，请刷新后重试", HttpStatus.CONFLICT);
         }
     }
@@ -2305,7 +2321,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         syncTheme(session, state);
         session.setStateJson(writeSettled(session, state));
         session.setUpdateTime(new Date());
-        if (routeMapper.updateStateCas(session) != 1) {
+        if (persistStateCas(session) != 1) {
             throw new ServiceException("路线状态已更新，请刷新后重试", HttpStatus.CONFLICT);
         }
     }
@@ -2613,7 +2629,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         session.setRecommendedNodeId(state.getRecommendedNodeId());
         session.setUpdateTime(new Date());
         if (scoreActive) orientRouteSettlement.beforePersist(session, state);
-        if (routeMapper.updateStateCas(session) != 1) {
+        if (persistStateCas(session) != 1) {
             throw new ServiceException("路线状态已更新，请刷新后重试", HttpStatus.CONFLICT);
         }
         if (scoreActive) orientRouteSettlement.complete(session, state);
@@ -2966,7 +2982,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         session.setRecommendedNodeId(state.getRecommendedNodeId());
         session.setUpdateTime(new Date());
         if (scoreActive) orientRouteSettlement.beforePersist(session, state);
-        if (routeMapper.updateStateCas(session) != 1) {
+        if (persistStateCas(session) != 1) {
             throw new ServiceException("路线状态已更新，请刷新后重试", HttpStatus.CONFLICT);
         }
         if (scoreActive) orientRouteSettlement.complete(session, state);
@@ -3566,7 +3582,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             String after=write(live);if(!before.equals(after)) {
                 session.setStateJson(after);session.setCurrentNodeId(live.getCurrentNodeId());session.setRecommendedNodeId(live.getRecommendedNodeId());session.setUpdateTime(new Date(clock.millis()));
                 if (scoreActive) orientRouteSettlement.beforePersist(session, live);
-                if(routeMapper.updateStateCas(session)!=1)throw new ServiceException("本局已更新，请刷新",409);session.setVersion(session.getVersion()+1);
+                if(persistStateCas(session)!=1)throw new ServiceException("本局已更新，请刷新",409);session.setVersion(session.getVersion()+1);
                 if (scoreActive) orientRouteSettlement.complete(session, live);
             }
         }
@@ -3823,7 +3839,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         try {if(routeMapper.insertAction(action)!=1)throw new IllegalStateException("扫码回执登记失败");}
         catch(DuplicateKeyException duplicate){TopicRouteAction winner=routeMapper.selectActionByAction(session.getId(),memberId,key);if(winner==null || !receiptId.equals(winner.getReceiptId()))throw new ServiceException("动作标识已用于其他输入",409);return JSON.convertValue(validator.readTree(winner.getResponseJson()),new TypeReference<Map<String,Object>>(){});}
         Integer version=session.getVersion();session.setStateJson(write(state));session.setUpdateTime(new Date(clock.millis()));
-        if(routeMapper.updateStateCas(session)!=1)throw new ServiceException("本局已更新，请刷新",409);
+        if(persistStateCas(session)!=1)throw new ServiceException("本局已更新，请刷新",409);
         session.setVersion(version+1);Map<String,Object> view=themeViewOf(session);
         String savedResponse=write(view);
         if(routeMapper.updateActionResponse(action.getId(),savedResponse)!=1)throw new IllegalStateException("扫码回执保存失败");
@@ -3985,7 +4001,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         try{if(routeMapper.insertAction(action)!=1)throw new IllegalStateException("动作回执创建失败");}
         catch(DuplicateKeyException duplicate){TopicRouteAction winner=routeMapper.selectActionByAction(sessionId,memberId,key);if(winner==null || !receiptId.equals(winner.getReceiptId()))throw new ServiceException("动作标识已用于其他操作",409);return JSON.convertValue(validator.readTree(winner.getResponseJson()),new TypeReference<Map<String,Object>>(){});}
         if (scoreActive) orientRouteSettlement.beforePersist(session, state);
-        if(routeMapper.updateStateCas(session)!=1)throw new ServiceException("本局已更新，请刷新",409);
+        if(persistStateCas(session)!=1)throw new ServiceException("本局已更新，请刷新",409);
         if (scoreActive) orientRouteSettlement.complete(session, state);
         if ("QUEST_RESOLVE".equals(operation)) {
             long nodeId = gameplayTasks.quest(config, contentId).path("nodeId").asLong();
@@ -4069,7 +4085,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             return JSON.convertValue(validator.readTree(winner.getResponseJson()),new TypeReference<Map<String,Object>>(){});
         }
         if (scoreActive) orientRouteSettlement.beforePersist(session, state);
-        if(routeMapper.updateStateCas(session)!=1)throw new ServiceException("本局已更新，请刷新",409);
+        if(persistStateCas(session)!=1)throw new ServiceException("本局已更新，请刷新",409);
         session.setVersion(version+1);
         if (scoreActive) orientRouteSettlement.complete(session, state);
         Map<String,Object> result=themeViewOf(session);
@@ -4520,7 +4536,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             throw new IllegalStateException("本局状态序列化失败", e);
         }
         session.setUpdateTime(new Date());
-        if (routeMapper.updateStateCas(session) != 1) throw new ServiceException("本局状态已变化，请刷新后重试", 409);
+        if (persistStateCas(session) != 1) throw new ServiceException("本局状态已变化，请刷新后重试", 409);
     }
 
     private static void castRequireLogin(Long memberId) {

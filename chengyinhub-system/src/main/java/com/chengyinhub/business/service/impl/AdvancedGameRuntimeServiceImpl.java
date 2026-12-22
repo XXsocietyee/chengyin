@@ -476,9 +476,13 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         String requestFingerprint = commandFingerprint(session, memberId, expectedVersion,
                 idempotencyKey, normalizedAction, commandPayload);
         boolean zeroChallengeSession = objectState(session.getStateJson()).has("zeroChallengeInstance");
-        if (zeroChallengeSession) idempotencyKey = themeActionKey(sessionId, memberId + ":" + idempotencyKey);
+        // r17 #8:组队会话(owner_type=2)队友共用一个 session/version,同一动作的客户端键会撞上;
+        // 与零挑战局一样按成员分键,队友 B 的同一动作不再撞上 A 的回执。
+        if (zeroChallengeSession || teamOwned(session)) idempotencyKey = themeActionKey(sessionId, memberId + ":" + idempotencyKey);
         else if (themeScoped(memberId, session)) idempotencyKey = themeActionKey(sessionId, idempotencyKey);
         PlayAttemptLog replay = attemptMapper.selectByIdempotencyKey(idempotencyKey);
+        // 别的成员的回执(升级前的旧键):给 409 + 最新视图让客户端自愈,不再回 400「幂等键已被占用」。
+        if (replay != null && !memberId.equals(replay.getMemberId())) throw versionConflict(session, memberId);
         if (replay != null) return replay(replay, memberId, sessionId, requestFingerprint);
 
 
@@ -943,7 +947,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
     }
 
     private String scopedActionKey(GameRuntimeSession session, Long memberId, String clientKey) {
-        if (objectState(session.getStateJson()).has("zeroChallengeInstance")) {
+        if (objectState(session.getStateJson()).has("zeroChallengeInstance") || teamOwned(session)) {
             return themeActionKey(session.getId(), memberId + ":" + clientKey);
         }
         return themeScoped(memberId, session) ? themeActionKey(session.getId(), clientKey) : clientKey;
@@ -1996,6 +2000,10 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                 else if(runtimeEpoch(session)!=null)gameSessionRuntimeService.recordSharedGameplayOutcome(memberId,session.getTopicId(),session.getActivityId(),session.getNodeId(),session.getPlayInstanceId(),attempt,decision,Collections.emptyList(),runtimeEpoch(session));else topicRouteRuntimeService.recordGameplayOutcome(memberId,session.getTopicId(),session.getActivityId(),session.getNodeId(),session.getPlayInstanceId(),attempt,decision,Collections.emptyList());}
         } else if(r5)throw new IllegalStateException("本次限时结果正在结算，请刷新");
         return session;
+    }
+
+    private static boolean teamOwned(GameRuntimeSession session) {
+        return session.getOwnerType() != null && session.getOwnerType() == GameRuntimeSession.OWNER_TEAM;
     }
 
     private boolean themeScoped(Long memberId, GameRuntimeSession session) {

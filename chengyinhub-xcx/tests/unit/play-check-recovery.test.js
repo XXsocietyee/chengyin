@@ -29,16 +29,21 @@ test('actual Page stores exact original run before write and rejects double clic
   requests[0].success({code:200,data:receipt()}); await pending;
   assert.equal(storage.size,0); assert.equal(p.data.journeyCheck.receipt.total,12);
 });
-test('network UNKNOWN survives close/reentry; 404 cannot release original action', async () => {
+// r17 #8:404 不释放原动作,而是用同一身份(原 actionId)原样重发;只有回显同一 actionId 的回执才释放。
+test('network UNKNOWN survives close/reentry; 404 resends the original action without releasing it', async () => {
   let p=page();const pending=act(p,'settle'); requests[0].fail(); await pending;
   const original=structuredClone([...storage.values()][0]); p.closeJourneyCheck();p=page();p._restoreJourneyCheck();
   assert.equal(p.data.journeyCheck.unknown,true);act(p,'roll');assert.equal(requests.length,1);
   const read=act(p,'recover');assert.equal(requests[1].method,'GET');assert.equal(requests[1].url,'/api/play/check/receipt');
-  assert.equal(requests[1].data.action,'settle');requests[1].success({code:404});await read;
-  assert.deepEqual([...storage.values()][0],original);assert.equal(p.data.journeyCheck.unknown,true);
-  const found=act(p,'recover');requests[2].success({code:200,data:receipt('settle')});await found;
+  assert.equal(requests[1].data.action,'settle');requests[1].success({code:404});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(requests[2].method,'POST');assert.equal(requests[2].url,requests[0].url);
+  assert.deepEqual(requests[2].data,requests[0].data);
+  const kept=[...storage.values()][0];assert.equal(kept.actionId,original.actionId);assert.equal(kept.resends,1);
+  assert.equal(p.data.journeyCheck.unknown,true);
+  requests[2].success({code:200,data:receipt('settle')});await read;
   assert.equal(storage.size,0);assert.equal(p.data.journeyCheck.receipt.settled,true);
-  assert.equal(requests.filter(r=>r.method==='POST').length,1);
+  assert.equal(requests.filter(r=>r.method==='POST').length,2);
 });
 test('late response cannot update a different account or original run', async () => {
   for(const change of [p=>{owner='10';},p=>{p._routeState.sessionId='88';}]) {

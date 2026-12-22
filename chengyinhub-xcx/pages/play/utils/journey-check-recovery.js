@@ -1,6 +1,7 @@
 'use strict';
 const { id } = require('./orient-score-view.js');
 const { checkReceiptView } = require('./playkit-view.js');
+const MAX_RESENDS = 3;
 const URLS = { roll: '/api/play/check/roll', reroll: '/api/play/check/reroll', settle: '/api/play/check/settle' };
 module.exports.methods = send => ({
   _journeyOriginal() {
@@ -50,26 +51,35 @@ module.exports.methods = send => ({
     this._checkActing = true;
     this.setData({ 'journeyCheck.loading': true, 'journeyCheck.unknown': true });
     const read = action === 'recover';
-    const body = read ? { sessionId: scope.sessionId, nodeId: scope.nodeId, checkId: scope.checkId, action: pending.action }
-      : { topicId: scope.topicId, activityId: scope.activityId, sessionId: scope.sessionId, nodeId: scope.nodeId, checkId: scope.checkId };
-    return send(read ? '/api/play/check/receipt' : URLS[action], read ? 'GET' : 'POST', body).then(response => {
+    const readBody = { sessionId: scope.sessionId, nodeId: scope.nodeId, checkId: scope.checkId, action: pending.action };
+    const writeBody = { topicId: scope.topicId, activityId: scope.activityId, sessionId: scope.sessionId, nodeId: scope.nodeId, checkId: scope.checkId };
+    const done = patch => {
+      wx.removeStorageSync(key);
+      this._checkActing = false; this._checkWriteIntent = null;
+      this.setData(Object.assign({ 'journeyCheck.loading': false, 'journeyCheck.unknown': false }, patch));
+    };
+    // r17 #8: receipt 404 / intentNotExecuted -> resend same actionId (server-idempotent); give up after MAX_RESENDS.
+    const resend = () => {
+      const resends = (pending.resends || 0) + 1;
+      if (resends > MAX_RESENDS) return done({ 'journeyCheck.disabledReason': '检定没有送达，请重新操作' });
+      pending = Object.assign({}, pending, { resends });
+      try { wx.setStorageSync(key, pending); } catch (_) { return unknown(); }
+      return send(URLS[pending.action], 'POST', writeBody).then(r => handle(r, false)).catch(unknown);
+    };
+    const handle = (response, wasRead) => {
       if (!current()) return;
-      if (!read && response && ['CHECK_REJECTED', 'CHECK_BAD_REQUEST'].includes(response.errorCode)) {
-        wx.removeStorageSync(key);
-        this._checkActing = false; this._checkWriteIntent = null;
-        this.setData({ 'journeyCheck.loading': false, 'journeyCheck.unknown': false,
-          'journeyCheck.disabledReason': response.msg || '本次检定未被接受，请确认后重新操作' });
-        return;
+      if (!wasRead && response && ['CHECK_REJECTED', 'CHECK_BAD_REQUEST'].includes(response.errorCode)) {
+        return done({ 'journeyCheck.disabledReason': response.msg || '本次检定未被接受，请确认后重新操作' });
       }
-      const receipt = response && response.data;
-      if (Number(response && response.code) !== 200 || !receipt || id(receipt.sessionId) !== scope.sessionId
+      const code = Number(response && response.code), receipt = response && response.data;
+      if (wasRead ? code === 404 : receipt && receipt.intentNotExecuted === true) return resend();
+      if (code !== 200 || !receipt || id(receipt.sessionId) !== scope.sessionId
           || id(receipt.nodeId) !== scope.nodeId || receipt.checkId !== scope.checkId || receipt.actionId !== pending.actionId) {
         unknown(); return;
       }
-      wx.removeStorageSync(key);
-      this._checkActing = false; this._checkWriteIntent = null;
-      this.setData({ 'journeyCheck.receipt': checkReceiptView(receipt), 'journeyCheck.loading': false,
-        'journeyCheck.unknown': false, 'journeyCheck.disabledReason': '' });
-    }).catch(unknown);
+      done({ 'journeyCheck.receipt': checkReceiptView(receipt), 'journeyCheck.disabledReason': '' });
+    };
+    return send(read ? '/api/play/check/receipt' : URLS[action], read ? 'GET' : 'POST', read ? readBody : writeBody)
+      .then(response => handle(response, read)).catch(unknown);
   }
 });
