@@ -26,8 +26,17 @@ from scripts.e2e.build_schema import (scratch_schema_sql, migrations_after_basel
                                       broadcast_forward_plan, BROADCAST_D, BROADCAST_OLD, BROADCAST_UNION, BROADCAST_FORWARD_FILES)
 
 
+# 逐份读过:动态 UPDATE 与同一份里的 DDL 不可拆,空库上改 0 行。内容一变指纹就失效,重新按未审处理。
+REVIEWED_DYNAMIC_DATA = {
+    'chengyinhub-admin/sql/migration_20261112_template_market_status.sql':
+        'e9f1d2824bda50d70661549056fabbb91fc72ff4866d75f0f6a1a9ceb839dbda',
+}
+
+
 def plan_file(path, migration=False, data_only=False):
     text = path.read_text(encoding='utf-8')
+    reviewed = (REVIEWED_DYNAMIC_DATA.get(str(path.relative_to(ROOT)))
+                == hashlib.sha256(path.read_bytes()).hexdigest())
     error = unterminated_token(text) or delimiter_error(text)
     if error:
         raise ValueError('Invalid SQL: ' + error)
@@ -55,7 +64,7 @@ def plan_file(path, migration=False, data_only=False):
                 raise ValueError('Unsafe SQL: ' + str(path) + ' #' + str(index))
             if re.search(r'(?i)47\.103\.124\.64|47\.100\.84\.122|\bchengyinhubdb\s*\.', sql):
                 raise ValueError('Production-qualified SQL: ' + str(path))
-            if migration and re.search(r'''(?i)['"](?:UPDATE|DELETE|INSERT|REPLACE|TRUNCATE)\s''', sql):
+            if migration and not reviewed and re.search(r'''(?i)['"](?:UPDATE|DELETE|INSERT|REPLACE|TRUNCATE)\s''', sql):
                 raise ValueError('Dynamic data cleanup needs explicit local policy: ' + str(path))
             applied.append(sql)
     return {'path': str(path.relative_to(ROOT)), 'apply': applied, 'skipped': skipped,

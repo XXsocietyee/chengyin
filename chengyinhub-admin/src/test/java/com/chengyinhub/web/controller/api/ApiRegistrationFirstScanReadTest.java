@@ -113,6 +113,8 @@ class ApiRegistrationFirstScanReadTest {
         ReflectionTestUtils.setField(RegistrationQueryTestFixtures.application(controller), "topicService", topics);
         ReflectionTestUtils.setField(RegistrationQueryTestFixtures.application(controller), "registrationScanService", scans);
         ReflectionTestUtils.setField(RegistrationQueryTestFixtures.application(controller), "memberTemplateService", templates);
+        ReflectionTestUtils.setField(RegistrationQueryTestFixtures.application(controller), "cancellationReadService",
+                mock(com.chengyinhub.business.service.support.RegistrationCancellationReadService.class));
         CmsTopic topic = new CmsTopic();
         topic.setId(100L);
         when(topics.selectCmsTopicById(100L)).thenReturn(topic);
