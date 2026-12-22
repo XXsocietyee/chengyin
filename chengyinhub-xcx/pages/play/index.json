@@ -18,7 +18,7 @@
     "cy-celebrate": "/components/cy/celebrate/index",
     "cy-slide-confirm": "/pages/playkit/components/slide-confirm/index",
     "cy-fragment": "/pages/play/components/fragment/index",
-    "cy-finish-medals": "/pages/play/components/finish-medals/index",
+    "cy-finish-medals": "/pages/playkit/components/finish-medals/index",
     "cy-medal-screen": "/pages/playkit/components/medal-screen/index",
     "cy-modal": "/components/cy/modal/index",
     "cy-scene-play-activity-detail": "/subpackageMember/components/cy/scene-play-activity-detail/index",
@@ -131,6 +131,7 @@
     "cy-play-report": "/pages/playkit/components/play-report/index"
   },
   "componentPlaceholder": {
+    "cy-finish-medals": "view",
     "cy-illus": "view",
     "cy-team-social": "view",
     "cy-medal-screen": "view",

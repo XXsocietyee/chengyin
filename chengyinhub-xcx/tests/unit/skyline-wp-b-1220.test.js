@@ -190,7 +190,7 @@ test('pages/play/components 接手(2026-12-21):em 字距换同值、两处 grid 
   const tb = read('pages/play/theme-backpack.wxss');
   assert.match(tb, /\.pb-clues \{ display: flex; flex-wrap: wrap; gap: 19rpx; \}/);
   assert.match(tb, /\.pb-clue \{ width: calc\(50% - 9\.5rpx\);/);
-  const hex = read('pages/play/components/finish-medals/index.wxss');
+  const hex = read('pages/playkit/components/finish-medals/index.wxss');
   assert.doesNotMatch(hex, /repeating-linear-gradient\(100deg|background-blend-mode/);
   assert.match(hex, /background: #C9A54E;[^\n]*\n\s*background: conic-gradient\(from 20deg/);
   const wxml = read('pages/play/index.wxml');

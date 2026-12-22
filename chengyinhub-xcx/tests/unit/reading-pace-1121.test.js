@@ -102,7 +102,7 @@ test('② 章节门 / 登场人物 / 角色卡 / 结局 / 判定 / 勋章 / 碎�
     ['pages/play/components/look-transition/index.wxss', /lt/],
     ['pages/play/components/play-verdict/index.wxss', /pv__(fill|body)/],
     ['pages/playkit/components/medal-screen/index.wxss', /^\.(md__rays|hexw|hex|fade)$/],
-    ['pages/play/components/finish-medals/index.wxss', /ms__card/],
+    ['pages/playkit/components/finish-medals/index.wxss', /ms__card/],
     ['pages/play/components/fragment/index.wxss', /frag/],
   ]
   let n = 0

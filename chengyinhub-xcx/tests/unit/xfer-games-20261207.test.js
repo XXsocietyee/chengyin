@@ -27,11 +27,11 @@ function mountComponent(rel, props = {}) {
 }
 
 test('完成页勋章堆:没有拖动手势,上一枚 / 下一枚按钮轮转', () => {
-  const wxml = read('pages/play/components/finish-medals/index.wxml')
+  const wxml = read('pages/playkit/components/finish-medals/index.wxml')
   assert.doesNotMatch(wxml, /bindtouchmove|catchtouchmove|bindtouchstart/, '勋章堆不再接滑动')
   assert.match(wxml, /bindtap="onPrev"[^>]*aria-label="上一枚"/)
   assert.match(wxml, /bindtap="onNext"[^>]*aria-label="下一枚"/)
-  const vm = mountComponent('pages/play/components/finish-medals/index.js')
+  const vm = mountComponent('pages/playkit/components/finish-medals/index.js')
   vm.def.observers.items.call(vm, [{ key: 'a' }, { key: 'b' }, { key: 'c' }])
   assert.deepEqual(vm.data.order, [0, 1, 2])
   vm.onNext(); assert.deepEqual(vm.data.order, [1, 2, 0])

@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const DIR = path.resolve(__dirname, '../../pages/play/components/finish-medals');
+const DIR = path.resolve(__dirname, '../../pages/playkit/components/finish-medals');
 const read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8');
 
 function load() {
