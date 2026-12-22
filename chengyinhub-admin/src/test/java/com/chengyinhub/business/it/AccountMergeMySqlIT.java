@@ -79,7 +79,8 @@ class AccountMergeMySqlIT {
     private static DruidDataSource pool;
     private static SqlSessionTemplate sessions;
     private static int sequence = 1000;
-    private static final Set<String> TOUCHED = new TreeSet<>(List.of("account_link_review", "account_link_change", "account_link_audit"));
+    private static final Set<String> TOUCHED = new TreeSet<>(List.of("account_link_review", "account_link_change", "account_link_audit",
+            "ums_member_points_detail"));
 
     private final AccountLinkMySqlIT.FakeSessions registry = new AccountLinkMySqlIT.FakeSessions();
     private AccountLinkReviewService reviews;
@@ -564,7 +565,31 @@ class AccountMergeMySqlIT {
         assertEquals(before, members());
         assertEquals(0, count("cms_registration", "member_id", mini));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM account_link_change", Integer.class));
+        assertTrue(registry.revoked.isEmpty(), "没有合并就不必让人退出登录");
         assertTrue(registry.latches.isEmpty());
+    }
+
+    /** 只读核对之后、拿到会员行锁之前才提交的新数据，也要被锁内的重新核对看到。 */
+    @Test
+    void dataCommittedWhileTheRunWaitsForTheLockIsSeen() throws Exception {
+        row("cms_registration.member_id", app);
+        long review = open();
+        String fingerprint = merges.preview(review, HOLDER).fingerprint();
+        merges.prepare(review, HOLDER, fingerprint, "alice");
+        var worker = java.util.concurrent.Executors.newSingleThreadExecutor();
+        try (Connection checkout = pool.getConnection(); Statement statement = checkout.createStatement()) {
+            checkout.setAutoCommit(false);
+            statement.execute("SELECT id FROM ums_member WHERE id=" + mini + " FOR UPDATE");
+            var run = worker.submit(() -> attempt(review, fingerprint, "bob"));
+            AccountLinkMySqlIT.awaitLockWait(jdbc);
+            statement.executeUpdate("INSERT INTO ums_member_points_detail(member_id) VALUES(" + app + ")");
+            checkout.commit();
+            assertTrue(run.get(30, java.util.concurrent.TimeUnit.SECONDS).contains("资料已变化"));
+        } finally {
+            worker.shutdownNow();
+        }
+        assertEquals(1, active(app));
+        assertEquals(0, count("cms_registration", "member_id", mini));
     }
 
     @Test

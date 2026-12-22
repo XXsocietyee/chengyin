@@ -115,6 +115,11 @@ public class AccountMergeService {
     public void approve(Long reviewId, String fingerprint, String operator) {
         AccountLinkReview review = requirePending(reviewId);
         requireApprovable(review, fingerprint, operator);
+        // 先只读核对一遍：已经变化的就不必让两个账号白白退出登录
+        MergePreview current = inspect(review, review.getKeepSide(), false).preview;
+        if (!current.blocks().isEmpty() || !current.fingerprint().equals(fingerprint)) {
+            throw new ServiceException(CHANGED);
+        }
         String refusal = links.mutateMembers(
                 List.of(review.getRequesterMemberId(), review.getOtherMemberId()),
                 () -> run(reviewId, review, fingerprint, operator),
@@ -186,16 +191,16 @@ public class AccountMergeService {
                 continue;
             }
             AccountMergeRules.Rule rule = column.rule();
-            MergeRows rows2 = mapper.summarize(column, closedId, survivorId);
-            facts.append(column.key()).append(':').append(rows2.getTotal()).append(':').append(rows2.getStays())
-                    .append(':').append(rows2.getChecksum()).append('\n');
-            plan.moves.put(column, rows2.getTotal() - rows2.getStays());
-            if (rule.action() == Action.MOVE && rows2.getStays() > 0 && !column.isInvitee()) {
+            MergeRows found = mapper.summarize(column, closedId, survivorId);
+            facts.append(column.key()).append(':').append(found.getTotal()).append(':').append(found.getStays())
+                    .append(':').append(found.getChecksum()).append('\n');
+            plan.moves.put(column, found.getTotal() - found.getStays());
+            if (rule.action() == Action.MOVE && found.getStays() > 0 && !column.isInvitee()) {
                 blocks.add(new MergePreview.Block(BOTH, "两个账号在同一项里都有记录，不能合成一条：" + rule.kind()));
             }
             long[] count = contents.computeIfAbsent(List.of(rule.kind(), rule.reason()), key -> new long[2]);
-            count[0] += rows2.getTotal() - rows2.getStays();
-            count[1] += rows2.getStays();
+            count[0] += found.getTotal() - found.getStays();
+            count[1] += found.getStays();
         }
         checkPairs(plan, closedId, survivorId, blocks);
         checkPoints(plan, closedId, survivorId, requester, blocks);

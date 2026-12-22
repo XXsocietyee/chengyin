@@ -783,6 +783,10 @@ class AccountLinkMySqlIT {
     }
 
     private static void awaitLockWait() throws InterruptedException {
+        awaitLockWait(jdbc);
+    }
+
+    static void awaitLockWait(JdbcTemplate jdbc) throws InterruptedException {
         // innodb_trx 的内部缓存只在 100ms 内没人读时才刷新，轮询间隔必须更长。
         for (int i = 0; i < 50; i++) {
             if (jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.innodb_trx WHERE trx_state='LOCK WAIT'",
