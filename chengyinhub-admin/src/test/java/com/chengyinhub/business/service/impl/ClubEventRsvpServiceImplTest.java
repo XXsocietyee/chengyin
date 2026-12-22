@@ -499,6 +499,16 @@ class ClubEventRsvpServiceImplTest {
     }
 
     @Test
+    void eventWithoutASeriesTimezoneSaysUnknownInsteadOfGuessing() {
+        when(mapper.selectEventTimezone(ACTIVITY)).thenReturn(null);
+        assertNull(((Map<?, ?>) service.summary(VIEWER, ACTIVITY, null).get("event")).get("timezone"));
+        when(mapper.selectEventTimezone(ACTIVITY)).thenReturn("Not/AZone");
+        assertNull(((Map<?, ?>) service.summary(VIEWER, ACTIVITY, null).get("event")).get("timezone"));
+        when(mapper.selectEventTimezone(ACTIVITY)).thenReturn("Europe/Berlin");
+        assertEquals("Europe/Berlin", ((Map<?, ?>) service.summary(VIEWER, ACTIVITY, null).get("event")).get("timezone"));
+    }
+
+    @Test
     void helpersAreStable() {
         assertEquals("*", ClubEventRsvpServiceImpl.maskName(null));
         assertEquals("🦌*", ClubEventRsvpServiceImpl.maskName("🦌鹿"));

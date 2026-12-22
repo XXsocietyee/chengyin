@@ -58,7 +58,6 @@ public class ClubCalendarFeedServiceImpl implements IClubCalendarFeedService {
     static final int LIST_MAX = 50;
     static final long TOUCH_EVERY_MS = 60L * 60 * 1000;
     static final String FEED_PATH_PREFIX = "/api/club/calendar/feed/";
-    static final String DEFAULT_TIMEZONE = "Asia/Shanghai";
 
     private static final Pattern TOKEN = Pattern.compile("^[A-Za-z0-9_-]{32}$");
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -274,14 +273,18 @@ public class ClubCalendarFeedServiceImpl implements IClubCalendarFeedService {
         return place + ", " + address;
     }
 
-    private static String timezone(Object value) {
+    /**
+     * 系列场次登记的 IANA 时区;没有或无效时返回 null(不猜):俱乐部/活动没有国家字段,猜 Asia/Shanghai
+     * 会把海外活动显示错。客户端用设备时区显示 UTC 时间。
+     */
+    static String timezone(Object value) {
         String tz = value == null ? null : String.valueOf(value).trim();
-        if (tz == null || tz.isEmpty()) return DEFAULT_TIMEZONE;
+        if (tz == null || tz.isEmpty()) return null;
         try {
             ZoneId.of(tz);
             return tz;
         } catch (RuntimeException invalid) {
-            return DEFAULT_TIMEZONE;
+            return null;
         }
     }
 

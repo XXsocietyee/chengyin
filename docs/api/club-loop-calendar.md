@@ -13,7 +13,8 @@ sheet (Subscribe / webcal) and the "添加到日历" action sheet on `club-event
 - **Visibility:** the same rule as the existing month calendar (`ClubCalendarMapper`): approved and published, parent
   topic live, and the members-only topic gate. Cancelled events are still returned, flagged, so subscribed calendars
   mark them cancelled instead of silently dropping them.
-- **Times:** ISO-8601 in UTC plus an IANA `timezone` (from the event's series, defaulting to `Asia/Shanghai`). The
+- **Times:** ISO-8601 in UTC plus an IANA `timezone` (from the event's series; `null` when the event has no series or
+  the zone is invalid, because neither club nor event has a country field). The
   ICS uses UTC `DTSTART`/`DTEND` only, so it doesn't depend on `VTIMEZONE` and works the same in cn and us
   calendars.
 - **Envelope:** `AjaxResult`. Errors carry `data.reason`.
@@ -78,7 +79,9 @@ Drives the `subscribed` state ("已订阅 · 新活动会自动出现在你的�
   `REFRESH-INTERVAL` / `X-PUBLISHED-TTL` of 6 hours.
 - **Failures:** HTTP `404` with an empty body when the flag is off, or the token is malformed, unknown, revoked or
   rotated. A club feed also turns 404 once the subscriber can no longer see that club (for example, they left a
-  members-only club). The endpoint is rate-limited to 120 requests a minute per IP.
+  members-only club). Every feed also turns 404 once the subscriber has deregistered (`ums_member.del_flag = 2`) or
+  the member row is gone. Account deletion deletes the member's `club_calendar_feed` rows as well
+  (`AccountFootprintEraser`). The endpoint is rate-limited to 120 requests a minute per IP.
 - **Window:** from 30 days ago to 180 days ahead, at most 500 events.
 
 ```

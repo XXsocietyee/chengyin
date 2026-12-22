@@ -154,6 +154,14 @@ class ClubCalendarFeedServiceImplTest {
     }
 
     @Test
+    void timezoneIsNullWhenTheSeriesHasNone() {
+        assertNull(ClubCalendarFeedServiceImpl.timezone(null));
+        assertNull(ClubCalendarFeedServiceImpl.timezone(" "));
+        assertNull(ClubCalendarFeedServiceImpl.timezone("Not/AZone"));
+        assertEquals("America/New_York", ClubCalendarFeedServiceImpl.timezone("America/New_York"));
+    }
+
+    @Test
     void feedOfADeregisteredSubscriberIsNotFound() {
         String token = "g".repeat(32);
         ClubCalendarFeed gone = feed(token, 0L);

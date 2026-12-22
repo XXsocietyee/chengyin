@@ -60,7 +60,6 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
     static final long DEFAULT_DURATION_MS = 4L * 60 * 60 * 1000;
     /** 活动结束后 30 天内还能往照片墙上传。 */
     static final long PHOTO_UPLOAD_GRACE_MS = 30L * 24 * 60 * 60 * 1000;
-    static final String DEFAULT_TIMEZONE = "Asia/Shanghai";
     static final String SHARE_PATH_PREFIX = "/e/";
 
     private static final Pattern TOKEN = Pattern.compile("^[A-Za-z0-9_-]{22}$");
@@ -502,9 +501,10 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
                 return tz.trim();
             }
         } catch (RuntimeException invalid) {
-            log.warn("活动时区读取失败，按默认时区 activityId={}", activityId);
+            log.warn("活动时区无效，按未知返回 activityId={}", activityId);
         }
-        return DEFAULT_TIMEZONE;
+        // 俱乐部/活动没有国家字段，不猜时区:返回 null，客户端按设备时区显示 UTC 时间
+        return null;
     }
 
     private Date endOf(CmsActivity a) {
