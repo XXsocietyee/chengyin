@@ -1982,9 +1982,10 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
         self.assertEqual(144, len({m for o in q_owners for m in o["members"]}))
         self.assertTrue(all(o["forbidden_backrefs"] and "allowed_consumers" not in o for o in q_owners))
         # 原 60 条 Q_ 边保持冻结;与 PC_(平台自发兑换码,2026-11-23)相连的 4 条在下方 PC_ 段逐条断言,
-        # 与 CT_(创作者模板,2026-12-19)相连的 1 条在下方 12-18 车道段逐条断言。
+        # 与 CT_(创作者模板,2026-12-19)相连的 1 条在下方 12-18 车道段逐条断言,
+        # 与 R17_(r17 车道,2026-12-22)相连的 2 条在下方 r17 段逐条断言。
         self.assertEqual(60, len([e for e in now["allowed_directions"] if any(n.startswith("Q_") for n in e)
-                                  and not any(n.startswith(("PC_", "CT_")) for n in e)]))
+                                  and not any(n.startswith(("PC_", "CT_", "R17_")) for n in e)]))
         # 上线候选新增边界(业主 2026-11-10/11 批准上线):8 个 P_ 职责各登记 1 个类型,只有反馈链 2 条前向边。
         p_owners = [o for o in now["owners"] if o["id"].startswith("P_")]
         self.assertEqual(8, len(p_owners))
@@ -2056,7 +2057,8 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
         self.assertEqual({"chengyinhub-admin"}, {o["module"] for o in xmas})
         self.assertTrue(all(o["forbidden_backrefs"] and "allowed_consumers" not in o for o in xmas))
         self.assertEqual({("XC_XMAS_CARD", "SHARED_BUSINESS_AUDIT_PORT"), ("XC_XMAS_CARD_API", "XC_XMAS_CARD")},
-                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("XC_XMAS_CARD") for n in e)})
+                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("XC_XMAS_CARD") for n in e)
+                          and not any(n.startswith("R17_") for n in e)})
         # 2026-12-10 cloud-1209-content-en(#250):官方内容英文新增 3 个边界类型,登记 2 个职责;
         # 前向边取自源码 import:玩法节点查询 → 内容译文服务,服务 → 译文存储。
         i18n = [o for o in now["owners"] if o["id"].startswith("CI_")]
@@ -2125,15 +2127,50 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
                           ("CT_CREATOR_TEMPLATE", "CT_CREATOR_TEMPLATE_LINEAGE_STORAGE"),
                           ("CT_CREATOR_TEMPLATE", "Q_TOPIC_REVISION")},
                          {tuple(e) for e in now["allowed_directions"] if any(n.startswith(("BM_", "BP_", "BC_", "PL_", "CT_")) for n in e)})
+        # 2026-12-22 r17 车道登记(业主 2026-12-22 批准;integ/r17 b6820babb 的 NEW_UNOWNED_BOUNDARY):
+        # 19 个职责精确登记 22 个类型;前向边全部取自 b6820babb 源码引用,只新增职责与前向边,不改既有行。
+        # 每个存储只允许本车道实际消费者;每个职责的禁止回依赖都是其真实调用方或相邻旧控制器。
+        r17 = [o for o in now["owners"] if o["id"].startswith("R17_")]
+        self.assertEqual(["R17_PLAY_STUCK_STORAGE", "R17_STORY_GRANT_BADGE", "R17_FINISH_LOOP",
+                          "R17_PLAY_REACTIVE_API", "R17_TOPIC_REACTIVE_API", "R17_REACTIVE_LINE",
+                          "R17_TEAM_SOCIAL_API", "R17_TEAM_SOCIAL",
+                          "R17_RETENTION_API", "R17_RETENTION", "R17_RETENTION_STORAGE",
+                          "R17_AUTHOR_FUNNEL_API", "R17_AUTHOR_FUNNEL", "R17_AUTHOR_CLEAR_GATE", "R17_AUTHOR_INSIGHT_STORAGE",
+                          "R17_FESTIVAL_API", "R17_FESTIVAL_CALENDAR",
+                          "R17_TEAM_SIGNAL_API", "R17_TEAM_SIGNAL"], [o["id"] for o in r17])
+        self.assertEqual([1, 1, 1, 1, 1, 2, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2], [len(o["members"]) for o in r17])
+        self.assertEqual(22, len({m for o in r17 for m in o["members"]}))
+        self.assertEqual(["chengyinhub-system", "chengyinhub-system", "chengyinhub-admin", "chengyinhub-admin", "chengyinhub-admin",
+                          "chengyinhub-system", "chengyinhub-admin", "chengyinhub-system", "chengyinhub-admin",
+                          "chengyinhub-system", "chengyinhub-system", "chengyinhub-admin", "chengyinhub-system",
+                          "chengyinhub-system", "chengyinhub-system", "chengyinhub-admin", "chengyinhub-system",
+                          "chengyinhub-admin", "chengyinhub-system"], [o["module"] for o in r17])
+        self.assertTrue(all(o["forbidden_backrefs"] for o in r17))
+        members = {m: o["id"] for o in r17 for m in o["members"]}
+        self.assertTrue(all(members.get(b) not in {e[1] for e in now["allowed_directions"] if e[0] == o["id"]}
+                            for o in r17 for b in o["forbidden_backrefs"]))
+        self.assertEqual(["R17_PLAY_STUCK_STORAGE", "R17_RETENTION_STORAGE", "R17_AUTHOR_INSIGHT_STORAGE"],
+                         [o["id"] for o in r17 if "allowed_consumers" in o])
+        self.assertTrue(all(set(o["allowed_consumers"]) <= set(o["forbidden_backrefs"]) for o in r17 if "allowed_consumers" in o))
+        self.assertEqual({("R17_FINISH_LOOP", "Q_CONTENT_CATALOG"), ("R17_FINISH_LOOP", "C_PLAY_COMPLETION_FACTS"),
+                          ("Q_PLAYER_JOURNEY_API", "R17_FINISH_LOOP"),
+                          ("R17_PLAY_REACTIVE_API", "R17_REACTIVE_LINE"), ("C_PLAY_PLAYER_QUERY", "R17_REACTIVE_LINE"),
+                          ("R17_TEAM_SOCIAL_API", "R17_TEAM_SOCIAL"),
+                          ("R17_RETENTION_API", "R17_RETENTION"), ("R17_RETENTION", "R17_RETENTION_STORAGE"),
+                          ("R17_AUTHOR_FUNNEL_API", "R17_AUTHOR_FUNNEL"), ("R17_AUTHOR_FUNNEL", "R17_AUTHOR_INSIGHT_STORAGE"),
+                          ("R17_AUTHOR_CLEAR_GATE", "R17_AUTHOR_INSIGHT_STORAGE"),
+                          ("R17_FESTIVAL_API", "R17_FESTIVAL_CALENDAR"), ("XC_XMAS_CARD_API", "R17_FESTIVAL_CALENDAR"),
+                          ("R17_TEAM_SIGNAL_API", "R17_TEAM_SIGNAL")},
+                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("R17_") for n in e)})
         # 12-01: the fa8a9d00 anchor already contains every later group, so apply the
         # same "pre-dbd12 owners/directions" filter to both sides instead of only `now`.
         def pre_owners(owners):
-            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "BM_", "BP_", "BC_", "PL_", "CT_"))
+            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "BM_", "BP_", "BC_", "PL_", "CT_", "R17_"))
                     and o["id"] not in l8_owners and o["id"] not in r9_owners
                     and o["id"] not in r28_owners and o["id"] not in entitlement_owners]
         def pre_directions(directions):
             return [e for e in directions
-                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "BM_", "BP_", "BC_", "PL_", "CT_")) for n in e) and tuple(e) not in self.original_intent_edges
+                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "BM_", "BP_", "BC_", "PL_", "CT_", "R17_")) for n in e) and tuple(e) not in self.original_intent_edges
                     and tuple(e) not in l8_edges and not any(n in r28_owners or n in entitlement_owners for n in e)]
         self.assertTrue(pre_owners(old["owners"]) and pre_directions(old["allowed_directions"]))
         self.assertEqual(pre_owners(old["owners"]), pre_owners(now["owners"]))

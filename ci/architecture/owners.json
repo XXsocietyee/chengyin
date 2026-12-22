@@ -2503,6 +2503,123 @@
         "members": ["com.chengyinhub.business.creator.mapper.CreatorTemplateLineageMapper"],
         "forbidden_backrefs": ["com.chengyinhub.business.creator.CreatorTemplateService"],
         "allowed_consumers": ["com.chengyinhub.business.creator.CreatorTemplateService"]
+      },
+      {
+        "id": "R17_PLAY_STUCK_STORAGE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.PlayStuckMonitorMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.task.PlayStuckMonitorTask"],
+        "allowed_consumers": ["com.chengyinhub.business.task.PlayStuckMonitorTask"]
+      },
+      {
+        "id": "R17_STORY_GRANT_BADGE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.impl.StoryGrantBadgeBridge"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiMedalController", "com.chengyinhub.business.service.impl.TopicRouteRuntimeServiceImpl"]
+      },
+      {
+        "id": "R17_FINISH_LOOP",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.service.play.FinishLoopProjection"],
+        "forbidden_backrefs": ["com.chengyinhub.web.service.play.PlayerRunReportApplication"]
+      },
+      {
+        "id": "R17_PLAY_REACTIVE_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiPlayReactiveController"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiPlayProgressController"]
+      },
+      {
+        "id": "R17_TOPIC_REACTIVE_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiTopicReactiveController"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiTopicController"]
+      },
+      {
+        "id": "R17_REACTIVE_LINE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.IReactiveLineService", "com.chengyinhub.business.service.impl.ReactiveLineServiceImpl"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiPlayReactiveController", "com.chengyinhub.web.service.play.PlayPlayerQueryApplication"]
+      },
+      {
+        "id": "R17_TEAM_SOCIAL_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiTeamSocialController"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiPlayTeamController"]
+      },
+      {
+        "id": "R17_TEAM_SOCIAL",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.ITeamSocialService", "com.chengyinhub.business.service.impl.TeamSocialServiceImpl"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiTeamSocialController"]
+      },
+      {
+        "id": "R17_RETENTION_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiRetentionController"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiUmsMemberController"]
+      },
+      {
+        "id": "R17_RETENTION",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.retention.RetentionService"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiRetentionController"]
+      },
+      {
+        "id": "R17_RETENTION_STORAGE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.RetentionActivityMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.retention.RetentionService"],
+        "allowed_consumers": ["com.chengyinhub.business.service.retention.RetentionService"]
+      },
+      {
+        "id": "R17_AUTHOR_FUNNEL_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiAuthorTopicFunnelController"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiTopicController"]
+      },
+      {
+        "id": "R17_AUTHOR_FUNNEL",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.author.AuthorTopicFunnelService"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiAuthorTopicFunnelController"]
+      },
+      {
+        "id": "R17_AUTHOR_CLEAR_GATE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.author.AuthorClearGate"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiTopicController"]
+      },
+      {
+        "id": "R17_AUTHOR_INSIGHT_STORAGE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.AuthorTopicInsightMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.author.AuthorClearGate", "com.chengyinhub.business.service.author.AuthorTopicFunnelService"],
+        "allowed_consumers": ["com.chengyinhub.business.service.author.AuthorClearGate", "com.chengyinhub.business.service.author.AuthorTopicFunnelService"]
+      },
+      {
+        "id": "R17_FESTIVAL_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiFestivalController"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiXmasCardController"]
+      },
+      {
+        "id": "R17_FESTIVAL_CALENDAR",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.support.festival.FestivalCalendarService"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiFestivalController", "com.chengyinhub.web.controller.api.ApiXmasCardController"]
+      },
+      {
+        "id": "R17_TEAM_SIGNAL_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiTeamSignalController"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiPlayTeamController"]
+      },
+      {
+        "id": "R17_TEAM_SIGNAL",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.ITeamSignalService", "com.chengyinhub.business.service.impl.TeamSignalServiceImpl"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiTeamSignalController"]
       }
     ],
     "allowed_directions": [
@@ -3076,7 +3193,21 @@
       ["PL_APP_DIAGNOSTICS_API", "PL_APP_DIAGNOSTICS"],
       ["PL_APP_DIAGNOSTICS", "PL_APP_DIAGNOSTICS_STORAGE"],
       ["CT_CREATOR_TEMPLATE", "CT_CREATOR_TEMPLATE_LINEAGE_STORAGE"],
-      ["CT_CREATOR_TEMPLATE", "Q_TOPIC_REVISION"]
+      ["CT_CREATOR_TEMPLATE", "Q_TOPIC_REVISION"],
+      ["R17_FINISH_LOOP", "Q_CONTENT_CATALOG"],
+      ["R17_FINISH_LOOP", "C_PLAY_COMPLETION_FACTS"],
+      ["Q_PLAYER_JOURNEY_API", "R17_FINISH_LOOP"],
+      ["R17_PLAY_REACTIVE_API", "R17_REACTIVE_LINE"],
+      ["C_PLAY_PLAYER_QUERY", "R17_REACTIVE_LINE"],
+      ["R17_TEAM_SOCIAL_API", "R17_TEAM_SOCIAL"],
+      ["R17_RETENTION_API", "R17_RETENTION"],
+      ["R17_RETENTION", "R17_RETENTION_STORAGE"],
+      ["R17_AUTHOR_FUNNEL_API", "R17_AUTHOR_FUNNEL"],
+      ["R17_AUTHOR_FUNNEL", "R17_AUTHOR_INSIGHT_STORAGE"],
+      ["R17_AUTHOR_CLEAR_GATE", "R17_AUTHOR_INSIGHT_STORAGE"],
+      ["R17_FESTIVAL_API", "R17_FESTIVAL_CALENDAR"],
+      ["XC_XMAS_CARD_API", "R17_FESTIVAL_CALENDAR"],
+      ["R17_TEAM_SIGNAL_API", "R17_TEAM_SIGNAL"]
     ],
     "exact_directions": [
       {
