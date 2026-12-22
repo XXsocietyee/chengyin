@@ -53,6 +53,7 @@ public class PlayOpenTeamService {
     private final PlayPresenceRefCodec refs;
     private final boolean teenAccessEnabled;
     private Clock clock = Clock.systemUTC();
+    private int candidateLimit = CANDIDATE_LIMIT;
 
     public PlayOpenTeamService(PlayCrewService crews, PlayCrewMapper rows, PlayTeamMapper teams,
                                PlayPresenceMapper facts, PlayPresenceRefCodec refs,
@@ -68,6 +69,11 @@ public class PlayOpenTeamService {
     /** 测试拨钟用(teamRef 的 10 分钟窗口)。 */
     void setClock(Clock clock) {
         this.clock = clock;
+    }
+
+    /** 测试用小上限。 */
+    void setCandidateLimit(int limit) {
+        this.candidateLimit = limit;
     }
 
     /** 建队。不带 scope、open=false 时原样走 {@link PlayCrewService#create(Long, UUID)}。 */
@@ -87,7 +93,7 @@ public class PlayOpenTeamService {
         PlayPresenceScope scope = scope(rawScope);
         Date now = new Date(clock.millis());
         List<PlayCrewOpen> open = rows.openTeams(scope.getKind().name(), scope.getId(), city(scope), viewer, now,
-                true, CANDIDATE_LIMIT);
+                true, candidateLimit);
         List<Map<String, Object>> out = new ArrayList<>();
         if (open != null && !open.isEmpty()) {
             Map<Long, List<Long>> members = members(open.stream().map(PlayCrewOpen::getTeamId).toList());
@@ -175,12 +181,20 @@ public class PlayOpenTeamService {
         return crews.remove(leader, teamId, target);
     }
 
+    /**
+     * 先在列表同一个查询(有空位、我没进过)里找,保证列表里的每支队都认得出;再看我现在的队(连点回自己的视图,
+     * 不受上限影响);最后看更宽的集合(含满员),为了回 CREW_FULL。列表与宽集合都只在最新 candidateLimit 支里找。
+     */
     private Long resolve(long viewer, PlayPresenceScope scope, String ref) {
-        List<PlayCrewOpen> open = rows.openTeams(scope.getKind().name(), scope.getId(), city(scope), viewer,
-                new Date(clock.millis()), false, CANDIDATE_LIMIT);
         long now = clock.millis();
-        for (PlayCrewOpen team : open == null ? List.<PlayCrewOpen>of() : open) {
-            if (refs.matchesTeam(ref, viewer, team.getTeamId(), scope.listKey(), now)) return team.getTeamId();
+        Long mine = rows.currentTeam(viewer, new Date(now));
+        for (boolean listing : new boolean[] { true, false }) {
+            if (!listing && mine != null && refs.matchesTeam(ref, viewer, mine, scope.listKey(), now)) return mine;
+            List<PlayCrewOpen> open = rows.openTeams(scope.getKind().name(), scope.getId(), city(scope), viewer,
+                    new Date(now), listing, candidateLimit);
+            for (PlayCrewOpen team : open == null ? List.<PlayCrewOpen>of() : open) {
+                if (refs.matchesTeam(ref, viewer, team.getTeamId(), scope.listKey(), now)) return team.getTeamId();
+            }
         }
         return null;
     }

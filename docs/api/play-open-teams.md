@@ -63,6 +63,7 @@ The team view of every crew route (create, join, status, open, join-open, and in
 - `CREW_GONE` for all of these, with the same text: team closed, ended or expired; `teamRef` expired, made for another viewer or another game, or invented; a team this viewer may not see now; a team I left or was removed from; a team with an open report.
 - `CREW_FULL` when the last seat is gone. `ALREADY_IN_CREW` when I am in another live team.
 - A second tap after joining returns the same view.
+- The `teamRef` is looked up first among the same teams the list shows, then in my current team, then among the newest 100 open teams including full ones (for `CREW_FULL`). A listed team is therefore always found. A full team older than those 100 answers `CREW_GONE` instead of `CREW_FULL`.
 
 ### remove
 - Leader only, and not the leader (`personRef` of the leader → `CREW_GONE`). Another member → `403 CREW_NOT_LEADER`.

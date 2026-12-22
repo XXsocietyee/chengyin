@@ -113,6 +113,7 @@ class PlayOpenTeamMySqlRedisIT
     private IPlayInviteService invites;
     private PlayCrewService crews;
     private PlayOpenTeamService open;
+    private PlayOpenTeamService openTarget;
     private long nextId;
 
     private static String env(String name, String fallback)
@@ -230,6 +231,7 @@ class PlayOpenTeamMySqlRedisIT
         PlayOpenTeamService openTarget = new PlayOpenTeamService(crews, session.getMapper(PlayCrewMapper.class),
                 teamMapper, session.getMapper(PlayPresenceMapper.class), codec, false);
         ReflectionTestUtils.invokeMethod(openTarget, "setClock", new MutableClock(now));
+        this.openTarget = openTarget;
         open = (PlayOpenTeamService) transactional(openTarget, true);
     }
 
@@ -514,6 +516,28 @@ class PlayOpenTeamMySqlRedisIT
         assertEquals(4, count("select joined_count from play_team where id=?", team.teamId()));
         assertEquals(4, count("select count(*) from play_team_member where team_id=? and status=1", team.teamId()));
         assertTrue(list(member("ls2-late")).isEmpty(), "满了就不在列表里");
+    }
+
+    /** 列表与加入看的范围必须一致:新的满员队把老队挤出「最新 N 支」时,列表里的老队仍要加得进去。 */
+    @Test
+    void aListedTeamStaysJoinableWhenNewerFullTeamsFillTheCandidateLimit()
+    {
+        ReflectionTestUtils.invokeMethod(openTarget, "setCandidateLimit", 2);
+        try
+        {
+            long viewer = member("cl-viewer");
+            openTeam(member("cl-old"));
+            openTeam(member("cl-full-1"), member("cl-a1"), member("cl-a2"), member("cl-a3"));
+            openTeam(member("cl-full-2"), member("cl-b1"), member("cl-b2"), member("cl-b3"));
+            String ref = refOf(viewer, "cl-old");
+            assertTrue(ref != null, "老队在列表里");
+            assertEquals(2, open.joinOpen(viewer, topic(), ref).count(), "列表里的队加得进去");
+            assertEquals(2, open.joinOpen(viewer, topic(), ref).count(), "连点:自己的队从更宽的集合里认出");
+        }
+        finally
+        {
+            ReflectionTestUtils.invokeMethod(openTarget, "setCandidateLimit", PlayOpenTeamService.CANDIDATE_LIMIT);
+        }
     }
 
     // ---------------------------------------------------------------- remove
