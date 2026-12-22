@@ -1,0 +1,6 @@
+<web-view wx:if="{{state === 'ready'}}" src="{{src}}" binderror="onWebError" />
+<view wx:else class="gw theme-dark">
+  <cy-error wx:if="{{state === 'error'}}" load-failure fill class="cy-fill-state" size="lg" retry="重试" bind:retry="retry" />
+  <cy-empty wx:elif="{{state === 'off'}}" fill class="cy-fill-state" size="lg" kind="not-started" cta="返回" bind:cta="goBack" />
+  <cy-empty wx:else fill class="cy-fill-state" size="lg" kind="missing-param" cta="返回" bind:cta="goBack" />
+</view>

@@ -1,0 +1,3 @@
+/* games-1222:只有空态 / 错误态用到本页样式;web-view 自己铺满整页。cy-fill-state 要父级是 flex 列。 */
+page { background: var(--cy-bg-page); }
+.gw { display: flex; flex-direction: column; min-height: 100vh; background: var(--cy-bg-page); }

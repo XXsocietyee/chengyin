@@ -360,6 +360,13 @@
       "pages": [
         "reveal/index"
       ]
+    },
+    {
+      "root": "subpackageGames",
+      "name": "subpackageGames",
+      "pages": [
+        "web/index"
+      ]
     }
   ],
   "preloadRule": {

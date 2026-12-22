@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>城瘾</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000}
+iframe{position:fixed;top:0;left:0;width:100%;height:100%;border:0;display:block}
+</style>
+</head>
+<body>
+<script>
+/* games-1222 托管页:按 ?g= 从固定白名单里选一款原样不动的成品游戏,放进同源 iframe。
+   必须套这一层:游戏只有在 window !== top 时才切到手机版式(与 chein-app proto/pages/core/zz-games.js 同法)。
+   这里不带任何游戏代码,也不往地址里加任何参数。 */
+(function () {
+  var GAMES = {
+    monopoly: { src: 'games/monopoly.html', title: '城市大富翁' },
+    mist: { src: 'games/mist.html', title: '城市迷雾' },
+    world: { src: 'games/world/index.html', title: '城市定向' }
+  };
+  var m = /[?&]g=([^&#]*)/.exec(location.search);
+  var key = m ? m[1] : '';
+  if (!Object.prototype.hasOwnProperty.call(GAMES, key)) return;
+  var game = GAMES[key];
+  document.title = game.title;
+  var frame = document.createElement('iframe');
+  frame.setAttribute('src', game.src);
+  frame.setAttribute('title', game.title);
+  frame.setAttribute('allow', 'autoplay; fullscreen');
+  document.body.appendChild(frame);
+})();
+</script>
+</body>
+</html>
