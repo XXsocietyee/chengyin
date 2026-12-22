@@ -1,0 +1,470 @@
+[
+ {
+  "file": "pages/playkit/components/playkit-casebook/index.wxss",
+  "selector": ".cb__b",
+  "decl": "padding: 0 8rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-casebook/index.wxss",
+  "selector": ".cb__b",
+  "decl": "border-bottom: 3rpx dashed currentColor",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-casebook/index.wxss",
+  "selector": ".cb--lock",
+  "decl": "color: var(--pk-gold, #e9c46a)",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-casebook/index.wxss",
+  "selector": ".cb--lock .cb__b",
+  "decl": "border-bottom-style: solid",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-casebook/index.wxss",
+  "selector": ".cb--lock .cb__b",
+  "decl": "color: inherit",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__pic",
+  "decl": "width: 100%",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__pic",
+  "decl": "height: 360rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__pic",
+  "decl": "margin-top: 20rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__pic",
+  "decl": "border-radius: 20rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__c",
+  "decl": "justify-content: center",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__c",
+  "decl": "text-align: center",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__ring",
+  "decl": "position: relative",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__ring",
+  "decl": "width: 300rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__ring",
+  "decl": "height: 300rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__ring",
+  "decl": "margin: 28rpx auto 0",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__ring",
+  "decl": "border-radius: 50%",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__ring",
+  "decl": "border: 4rpx solid currentColor",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__ring",
+  "decl": "display: flex",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__ring",
+  "decl": "align-items: center",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__ring",
+  "decl": "justify-content: center",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__ring",
+  "decl": "font-size: var(--cy-type-section-title)",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__n",
+  "decl": "position: absolute",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__n",
+  "decl": "top: 14rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__n",
+  "decl": "bottom: 50%",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__n",
+  "decl": "left: 48%",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__n",
+  "decl": "width: 6rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__n",
+  "decl": "background: currentColor",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-streetseq/index.wxss",
+  "selector": ".sq__n",
+  "decl": "transform-origin: 50% 100%",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-testimony/index.wxss",
+  "selector": ".ts__h",
+  "decl": "display: flex",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-testimony/index.wxss",
+  "selector": ".ts__h",
+  "decl": "align-items: center",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-testimony/index.wxss",
+  "selector": ".ts__h",
+  "decl": "gap: 16rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-testimony/index.wxss",
+  "selector": ".ts__av",
+  "decl": "width: 88rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-testimony/index.wxss",
+  "selector": ".ts__av",
+  "decl": "height: 88rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-testimony/index.wxss",
+  "selector": ".ts__av",
+  "decl": "border-radius: 50%",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-testimony/index.wxss",
+  "selector": ".ts__who",
+  "decl": "flex: 1",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/playkit-testimony/index.wxss",
+  "selector": ".ts__who",
+  "decl": "margin: 0",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__row",
+  "decl": "display: flex",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__row",
+  "decl": "flex-wrap: wrap",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__row",
+  "decl": "gap: 14rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__row",
+  "decl": "margin-top: 24rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__card",
+  "decl": "margin-top: 24rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__card",
+  "decl": "padding: 28rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__card",
+  "decl": "border-radius: 20rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__card",
+  "decl": "background: var(--pk-card, rgba(255,255,255,.06))",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__card",
+  "decl": "line-height: 1.9",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__card",
+  "decl": "font-size: 32rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__chip",
+  "decl": "padding: 12rpx 22rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__chip",
+  "decl": "border-radius: 999rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__chip",
+  "decl": "border: 2rpx solid currentColor",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__chip",
+  "decl": "font-size: 28rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__chip.is-sel",
+  "decl": "background: currentColor",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__chip.is-sel .dk__in",
+  "decl": "color: var(--pk-bg, #000)",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__chip.is-off",
+  "decl": "opacity: .35",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__chip.is-q",
+  "decl": "border-style: dashed",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__chip.is-q",
+  "decl": "opacity: .6",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".k-person",
+  "decl": "color: var(--pk-blue, #6aa8ff)",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".k-object",
+  "decl": "color: var(--pk-amber, #f2b544)",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".k-place",
+  "decl": "color: var(--pk-green, #5fcf8a)",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".k-time",
+  "decl": "color: var(--pk-violet, #b39bff)",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".k-motive",
+  "decl": "color: var(--pk-red, #ff6b6b)",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__tabs",
+  "decl": "display: flex",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__tabs",
+  "decl": "gap: 12rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__tabs",
+  "decl": "margin-top: 20rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__tab",
+  "decl": "width: 18rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__tab",
+  "decl": "height: 18rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__tab",
+  "decl": "border-radius: 50%",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__tab",
+  "decl": "border: 2rpx solid currentColor",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__tab",
+  "decl": "opacity: .5",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__tab.is-on",
+  "decl": "background: currentColor",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__tab.is-on",
+  "decl": "opacity: 1",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__note",
+  "decl": "margin-top: 16rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__note",
+  "decl": "font-size: 26rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__note",
+  "decl": "opacity: .7",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__acts",
+  "decl": "display: flex",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__acts",
+  "decl": "gap: 16rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__acts",
+  "decl": "margin-top: 28rpx",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__acts .sbtn2",
+  "decl": "flex: 1",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk--on",
+  "decl": "opacity: .6",
+  "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ }
+]
