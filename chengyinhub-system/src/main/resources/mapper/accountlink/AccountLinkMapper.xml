@@ -90,6 +90,11 @@
         select count(1) from ums_member where invite_user_id = #{memberId}
     </select>
 
+    <update id="pointAppleAccountCodes">
+        update platform_pass_apple_account set joined_member_id = #{survivorId}
+        where joined_member_id = #{retiredId} or (member_id = #{retiredId} and joined_member_id is null)
+    </update>
+
     <insert id="insertAudit">
         insert into account_link_audit
             (survivor_member_id, retired_member_id, requested_by_member_id, moved_identifiers, create_time)

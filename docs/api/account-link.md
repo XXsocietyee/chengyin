@@ -2,7 +2,7 @@
 
 给 App 和小程序团队。返回统一用 `AjaxResult`（`code` / `msg` / 业务字段），表单编码 `application/x-www-form-urlencoded`。
 
-**开关**：`chengyin.account-link.enabled`，默认 `false`。关闭时两个新接口返回 `ACCOUNT_LINK_DISABLED`，`/api/login/code` 与 `/api/getwxbindphone` 和原来完全一致。
+**开关**：`chengyin.account-link.enabled`，默认 `false`。关闭时两个新接口返回 `ACCOUNT_LINK_DISABLED`，`/api/login/code` 与 `/api/getwxbindphone` 和原来完全一致。App 从 `POST /api/config/features` 的 `accountLink` 读同一个开关：没有这个键或为 `false` 时不显示入口。
 **上线顺序**：先手动执行 `migration_20261222_account_link.sql`（审计表 + `ums_member.phone` 普通索引）、`migration_20261222_account_link_support.sql`（客服申请 + 逐行留痕）和 `migration_20261222_account_link_support_permission.sql`（后台权限），再部署 jar（开关保持关闭），最后才打开开关。打开前须已配置 `chengyin.pii.key`，并有两位客服分别拿到提交与复核权限。小程序拿到 unionid 的前提是它与 App 绑定在同一个微信开放平台账号下。
 
 判断失败原因只看 `errorCode`，不要解析 `msg`。
@@ -156,5 +156,5 @@ App：    POST /api/sms/send → POST /api/account/phone/link
 - 只有一方被查询证明为空才自动合并；有数据的一方保留。两方都空时保留先注册的（会员号较小的）。
 - 保留账号只补上自己缺少的登录标识。昵称、头像、密码和注册赠送积分不转移。
 - 「空」是默认拦截：数据库里每个以 `member_id` 结尾的列，加上登记过的、列名不同的会员引用（如单人关卡进度 `game_runtime_session.owner_id`），都查一遍，任何一行都算有数据（含已取消、已删除的记录）。点赞、关注、购物车、收货地址也算。
-- 不算数据的只有：注册赠送积分、协议同意、浏览与埋点、推荐画像、收到的系统消息、通知偏好、头像等资料附件、已撤销的注销申请。完整名单与理由在 `AccountDataInspector`；`AccountDataInspectorCoverageTest` 逐列对账建表语句，新增的会员引用列没有登记就不通过。
+- 不算数据的只有：注册赠送积分、协议同意、打开通行证页面时自动发的 Apple 账号码（合并时改指保留账号；买过的通行证算数据）、浏览与埋点、推荐画像、收到的系统消息、通知偏好、头像等资料附件、已撤销的注销申请。完整名单与理由在 `AccountDataInspector`；`AccountDataInspectorCoverageTest` 逐列对账建表语句，新增的会员引用列没有登记就不通过。
 - 被合并账号标记为已删除并清空登录标识，记录本身保留。审计表 `account_link_audit` 只记会员号和转移的标识类型。

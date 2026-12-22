@@ -59,6 +59,8 @@ MYBATIS_ITS=(
   PublicMemberFriendCountMySqlIT
   CommunityActivityReferenceMySqlIT
   CommunityMediaEditMySqlIT
+  # 广场每分钟维护轮次：一行失败不得让通知、搜索、处置、删除编排一起回滚。
+  CommunityMaintenanceRoundMySqlIT
   LegacyReplyCountMySqlIT
   AppMediaAssetMySqlIT
   # 2026-08-19:类间隔离契约本身也点名跑 —— 它有三条负控(共用必撞 / 真查 information_schema /
@@ -149,6 +151,10 @@ MYBATIS_ITS=(
   P0CityRunChainMySqlIT
   P0FreeExploreSupplyGateMySqlIT
   P0DeregistrationMySqlIT
+  # 2026-12-22 注销足迹清理:真实 DDL 上逐表核对删除/匿名化、队友成绩不变、可重跑,并核对存量清理脚本默认只读且与在线清理一致。
+  AccountFootprintErasureMySqlIT
+  # 2026-12-22 会员照片文件删除(注销、已删广场帖):真实 DDL 上逐来源排队、归属证明、在用则保留、两进程抢占、广场任务只排队不删、存量脚本排队与在线一致。
+  AccountMediaErasureMySqlIT
   # P0-23 需补供给恢复:必选章退出停售 → 批准补位并生效 → 仅主办显式恢复;未补/过期/越权/重放均不恢复。
   P0FreeExploreSupplyRecoveryMySqlIT
   # 2026-10-22 发布验收 P1 玩家念头(领取/步数基线/达成加运气上限仅一次)与隐私(按用途撤回、到访头像窗口、

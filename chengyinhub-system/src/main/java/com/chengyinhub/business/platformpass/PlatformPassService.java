@@ -59,6 +59,7 @@ public class PlatformPassService {
     public static final String REFUND_PREFIX = "RPP";
     public static final String CHANNEL_JSAPI = "JSAPI";
     public static final String CHANNEL_XPAY = "XPAY";
+    public static final String CHANNEL_APPLE = "APPLE";
     /** 售出时的退款条款引用；具体条款文案由业主确认（T08）。 */
     public static final String REFUND_TERMS_REF = "PASS-REFUND-V1";
     public static final int PENDING = 0, PAID = 1, CANCELLED = 2, REFUNDED = 3, REFUNDING = 4;
@@ -102,6 +103,10 @@ public class PlatformPassService {
         out.put("enabled", properties.isEnabled());
         if (!properties.isEnabled()) {
             out.put("unavailableReason", "PLATFORM_PASS_DISABLED");
+            // 小程序停售时，从 Apple 买的通行证仍要看得到
+            if (memberId != null && memberId > 0 && properties.getApple().hasCredentials()) {
+                out.put("holding", holding(memberId, new Date()));
+            }
             return out;
         }
         List<Map<String, Object>> plans = new ArrayList<>();
@@ -249,23 +254,50 @@ public class PlatformPassService {
 
     /**
      * 自玩票报价 / 下单时调用：本人此刻持有有效通行证、且已发布主题在配置覆盖范围内时返回覆盖段。
-     * 总开关关闭时恒为 null（既有结果不变）。
+     * 总开关关闭时只认从 Apple 买的段（见 {@link #honoured}），其余恒为 null（既有结果不变）。
      */
     public Coverage coverage(Long memberId, Long topicId, Date now) {
         if (!properties.coversTopic(topicId)) return null;
-        if (!properties.isEnabled() || memberId == null || memberId <= 0 || topicId == null || topicId <= 0) return null;
+        if (!passesOpen() || memberId == null || memberId <= 0 || topicId == null || topicId <= 0) return null;
         Map<String, Object> active = row(mapper.selectActiveMembership(memberId, now));
-        if (active == null) return null;
+        if (!honoured(active)) return null;
         if (!claimableTopics(List.of(topicId), now).contains(topicId)) return null;
         return new Coverage(num(active.get("id")), toDate(active.get("valid_to")));
     }
 
     /** 按页批量取覆盖事实；匿名/开关关闭/无有效段均不查询主题，也不影响目录可读性。 */
     public Set<Long> coveredTopics(Long memberId, Collection<Long> topicIds, Date now) {
-        if (!properties.isEnabled() || memberId == null || memberId <= 0 || topicIds == null || topicIds.isEmpty()) return Set.of();
+        if (!passesOpen() || memberId == null || memberId <= 0 || topicIds == null || topicIds.isEmpty()) return Set.of();
         List<Long> eligible = topicIds.stream().filter(properties::coversTopic).distinct().toList();
-        if (eligible.isEmpty() || row(mapper.selectActiveMembership(memberId, now)) == null) return Set.of();
+        if (eligible.isEmpty() || !honoured(row(mapper.selectActiveMembership(memberId, now)))) return Set.of();
         return claimableTopics(eligible, now);
+    }
+
+    /** 主题详情页的通行证投影：included 通行证能开这条路线；covered 本人此刻持有的段能开。 */
+    public record RouteAccess(boolean included, boolean covered) {
+        static final RouteAccess NONE = new RouteAccess(false, false);
+    }
+
+    /**
+     * 与 {@link #coverage} 同一规则，但主题与本人有效段一次查出：最多一条查询；没有任何渠道、
+     * 不在名单内或非自玩主题不查库。结果含本人事实，不得写入共享缓存。
+     */
+    public RouteAccess routeAccess(Long memberId, CmsTopic topic, Date now) {
+        if (topic == null || !passesOpen() || !properties.coversTopic(topic.getId())
+                || !Integer.valueOf(1).equals(topic.getSelfPlay())) return RouteAccess.NONE;
+        Map<String, Object> found = row(mapper.selectRouteAccess(
+                memberId != null && memberId > 0 ? memberId : null, topic.getId(), now));
+        if (found == null || !selfPlayAvailable(found, now)) return RouteAccess.NONE;
+        return new RouteAccess(true, found.get("membership_id") != null && honoured(found));
+    }
+
+    private boolean passesOpen() {
+        return properties.isEnabled() || properties.getApple().hasCredentials();
+    }
+
+    /** 总开关管微信渠道的通行证；从 Apple 买的段不受它影响，Apple 停售后也照常可用。 */
+    private boolean honoured(Map<String, Object> active) {
+        return active != null && (properties.isEnabled() || CHANNEL_APPLE.equals(active.get("channel")));
     }
 
     /** 覆盖 / 报价 / 下单 / 主题库共用的唯一规则：已发布 + 自玩可领（未停售、未过期）。 */
@@ -725,6 +757,7 @@ public class PlatformPassService {
         Map<String, Object> order = tx.execute(s -> {
             Map<String, Object> locked = orderNo == null ? null : row(mapper.selectOrderByNoForUpdate(orderNo.trim()));
             if (locked == null) throw PlatformPassException.notFound("ORDER_NOT_FOUND", "订单不存在");
+            refuseAppleRefund(locked);
             if (num(locked.get("status")) != PAID) {
                 throw PlatformPassException.conflict("ORDER_NOT_REFUNDABLE", "订单当前不可退款");
             }
@@ -782,6 +815,7 @@ public class PlatformPassService {
     /** 玩家申请整单退款并看进度。只登记申请与使用事实，真正出款由后台复核通过后触发。 */
     public Map<String, Object> applyRefund(long memberId, String orderNo, String reason) {
         Map<String, Object> order = ownedOrder(memberId, orderNo);
+        refuseAppleRefund(order);
         if (num(order.get("status")) != PAID) {
             throw PlatformPassException.conflict("ORDER_NOT_REFUNDABLE", "订单当前不可申请退款");
         }
@@ -795,6 +829,13 @@ public class PlatformPassService {
         return orderView(mapper.selectOrderByNo((String) order.get("order_no")));
     }
 
+    /** Apple 单只能由 Apple 退款，结果经 Apple 消息回来。 */
+    private static void refuseAppleRefund(Map<String, Object> order) {
+        if (CHANNEL_APPLE.equals(order.get("channel"))) {
+            throw PlatformPassException.conflict("APPLE_REFUND_VIA_APPLE", "该通行证由 Apple 收款，请向 Apple 申请退款");
+        }
+    }
+
     /** 后台处理申请：通过则立即走原整单退款链路（渠道回执 = 退款单号）；驳回只记决定。 */
     public Map<String, Object> reviewRefund(String orderNo, String operator, boolean approve, String note) {
         String decision = note == null ? "" : note.trim();
@@ -803,6 +844,7 @@ public class PlatformPassService {
         Map<String, Object> order = tx.execute(s -> {
             Map<String, Object> locked = orderNo == null ? null : row(mapper.selectOrderByNoForUpdate(orderNo.trim()));
             if (locked == null) throw PlatformPassException.notFound("ORDER_NOT_FOUND", "订单不存在");
+            refuseAppleRefund(locked);
             if (mapper.decideReview(num(locked.get("id")), approve ? 2 : 3, operator, finalDecision, new Date()) != 1) {
                 throw PlatformPassException.conflict("REVIEW_NOT_PENDING", "该申请当前不可处理");
             }
@@ -856,6 +898,17 @@ public class PlatformPassService {
             view.put("reviewChannelReceipt", row.get("review_channel_receipt"));
             view.put("coverageSnapshot", row.get("coverage_snapshot"));
             view.put("refundTermsRef", row.get("refund_terms_ref"));
+            view.put("test", row.get("is_test") != null && num(row.get("is_test")) == 1);
+            if (CHANNEL_APPLE.equals(row.get("channel"))) {
+                Map<String, Object> apple = new LinkedHashMap<>();
+                apple.put("transactionId", row.get("apple_transaction_id"));
+                apple.put("productId", row.get("apple_product_id"));
+                apple.put("priceMilliunits", num(row.get("apple_price_milliunits")));
+                apple.put("currency", row.get("apple_currency"));
+                apple.put("storefront", row.get("apple_storefront"));
+                apple.put("environment", row.get("apple_environment"));
+                view.put("apple", apple);
+            }
             out.add(view);
         }
         return out;
@@ -948,7 +1001,7 @@ public class PlatformPassService {
 
     /** 在调用方事务内：订单置已退，撤销这一段，并把它之后的段前移（不白送也不吞时长）；派生免费票同事务停用 / 回收。 */
     private void finalizeRefund(Map<String, Object> order, Long factId, String factHash, Date refundedAt,
-                                long amount, String source) {
+                                Long amount, String source) {
         long orderId = num(order.get("id"));
         long memberId = num(order.get("member_id"));
         if (mapper.markRefundedFromChannel(orderId, factId, factHash, refundedAt, amount, source) != 1) {
@@ -966,6 +1019,38 @@ public class PlatformPassService {
         mapper.revokeMembership(orderId);
         if (seconds > 0) mapper.shiftLaterMemberships(memberId, to, seconds);
         recheckClaimTickets(memberId, num(membership.get("id")), now);
+    }
+
+    /** 在调用方事务内：Apple 已退款 / 撤销，立即收回（领取过主题也一样，不走人工复核）。 */
+    void revokeApple(Map<String, Object> order, Date now) {
+        finalizeRefund(order, null, null, now, null, "CHANNEL");
+    }
+
+    /** 在调用方事务内：Apple 撤回了退款，把收回时还剩的时长接在本人最后一段之后，并恢复这一段领取的票。 */
+    void restoreApple(Map<String, Object> order, Date now) {
+        long orderId = num(order.get("id"));
+        long memberId = num(order.get("member_id"));
+        lockMember(memberId);
+        Map<String, Object> membership = row(mapper.selectMembershipByOrder(orderId));
+        if (membership == null || mapper.markAppleRestored(orderId) != 1) {
+            throw new IllegalStateException("通行证退款撤回写入失败");
+        }
+        Date from = toDate(membership.get("valid_from")), to = toDate(membership.get("valid_to"));
+        Date takenAt = toDate(order.get("refunded_time"));
+        long remainingMs = to.getTime() - Math.max(from.getTime(), takenAt.getTime());
+        if (remainingMs > 0) {
+            Date latest = mapper.selectLatestValidToForUpdate(memberId, now);
+            from = latest != null && latest.after(now) ? latest : now;
+            to = new Date(from.getTime() + remainingMs);
+        }
+        if (mapper.restoreMembership(orderId, from, to) != 1) throw new IllegalStateException("通行证有效期恢复失败");
+        long membershipId = num(membership.get("id"));
+        for (Long registrationId : mapper.selectStoppedClaimRegistrations(membershipId)) {
+            // 只动当时因退款被截止的票（到期时刻 = 收回时刻）
+            extendTicket(registrationId, new Date(takenAt.getTime() - 2000), new Date(takenAt.getTime() + 2000), to);
+        }
+        mapper.markClaimsResumed(membershipId);
+        extendClaimTickets(memberId);
     }
 
     /** 连续段（间隔 ≤1 秒）合成一条覆盖链，返回每段所属链的结束时刻。 */
@@ -1024,7 +1109,7 @@ public class PlatformPassService {
         if (registrationMapper != null) registrationMapper.extendPassDerivedTicket(registrationId, lo, hi, newEnd);
     }
 
-    private void lockMember(long memberId) {
+    void lockMember(long memberId) {
         mapper.insertMemberLock(memberId);
         mapper.lockMember(memberId);
     }
@@ -1041,7 +1126,8 @@ public class PlatformPassService {
         Map<String, Object> view = new LinkedHashMap<>();
         view.put("orderNo", row.get("order_no"));
         view.put("planCode", row.get("plan_code"));
-        view.put("priceFen", num(row.get("price_fen")));
+        // price_fen 是人民币分；Apple 单没有人民币价格
+        view.put("priceFen", CHANNEL_APPLE.equals(row.get("channel")) ? null : num(row.get("price_fen")));
         view.put("validDays", num(row.get("valid_days")));
         view.put("channel", row.get("channel"));
         int status = num(row.get("status")).intValue();
@@ -1092,7 +1178,7 @@ public class PlatformPassService {
     }
 
     /** 售出时的覆盖范围：空配置 = 全部已发布；否则排序后的主题 ID 列表（超长截断，仅作留痕）。 */
-    private String coverageSnapshot() {
+    String coverageSnapshot() {
         Set<Long> ids = properties.getCoverageTopicIds();
         if (ids.isEmpty()) return "ALL";
         String text = "IDS:" + ids.stream().sorted().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
@@ -1168,7 +1254,7 @@ public class PlatformPassService {
     }
 
     /** MyBatis 查不到返回 null；空行同样视为不存在。 */
-    private static Map<String, Object> row(Map<String, Object> value) {
+    static Map<String, Object> row(Map<String, Object> value) {
         return value == null || value.isEmpty() ? null : value;
     }
 

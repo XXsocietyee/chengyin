@@ -2307,6 +2307,19 @@
         "members": ["com.chengyinhub.business.mapper.CmsPromoCodeMapper"],
         "forbidden_backrefs": ["com.chengyinhub.business.service.ICmsPromoCodeService", "com.chengyinhub.business.service.impl.CmsPromoCodeServiceImpl"],
         "allowed_consumers": ["com.chengyinhub.business.service.impl.CmsPromoCodeServiceImpl"]
+      },
+      {
+        "id": "ME_MEDIA_ERASURE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.impl.AccountMediaErasureService"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.AccountDeregistrationServiceImpl", "com.chengyinhub.business.service.impl.CommunityPostServiceImpl", "com.chengyinhub.business.task.AccountMediaErasureTask"]
+      },
+      {
+        "id": "ME_MEDIA_ERASURE_STORAGE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.AccountMediaErasureMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.AccountMediaErasureService"],
+        "allowed_consumers": ["com.chengyinhub.business.service.impl.AccountMediaErasureService"]
       }
     ],
     "allowed_directions": [
@@ -2859,7 +2872,8 @@
       ["SUP_TICKET", "SUP_TICKET_PORT"],
       ["SUP_TICKET", "SUP_TICKET_STORAGE"],
       ["PROMO_CODE", "PROMO_CODE_PORT"],
-      ["PROMO_CODE", "PROMO_CODE_STORAGE"]
+      ["PROMO_CODE", "PROMO_CODE_STORAGE"],
+      ["ME_MEDIA_ERASURE", "ME_MEDIA_ERASURE_STORAGE"]
     ],
     "exact_directions": [
       {

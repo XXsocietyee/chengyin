@@ -87,10 +87,11 @@ class P0DeregistrationMySqlIT {
         P0AcceptanceSchema.baseTables(db, "account_deregistration", "ums_member", "cms_registration", "oms_order",
                 "refund_application", "ums_member_withdrawal", "member_cash_withdraw", "merchant_lead",
                 "ums_member_address", "ums_member_points_detail", "sys_config", "club", "sys_job");
-        P0AcceptanceSchema.migrations(dataSource, "migration_app_open_id.sql",
+        P0AcceptanceSchema.migrations(dataSource, "migration_app_open_id.sql", "migration_20261217_member_hero_bg.sql",
                 // bc27a416:注销阻断项新增「通行证在途订单」(countBlockingPlatformPassOrders),
                 // 走真 platform_pass_order 表;hardening 补 review_status 并注册 sys_job。
                 "migration_20261110_platform_pass.sql", "migration_20261113_platform_pass_hardening.sql",
+                "migration_20261222_apple_pass.sql",
                 "migration_wechat_identity_unique_20261013.sql", "migration_ums_member_identity_20260919.sql",
                 "migration_20260930_registration_first_successful_scan.sql",
                 "migration_20260821_commerce_order_idempotency.sql",
@@ -111,6 +112,7 @@ class P0DeregistrationMySqlIT {
 
         deregistration = new AccountDeregistrationServiceImpl();
         ReflectionTestUtils.setField(deregistration, "deregistrationMapper", sql.getMapper(AccountDeregistrationMapper.class));
+        ReflectionTestUtils.setField(deregistration, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(sql.getMapper(AccountDeregistrationMapper.class)));
         ReflectionTestUtils.setField(deregistration, "memberMapper", sql.getMapper(UmsMemberMapper.class));
         ReflectionTestUtils.setField(deregistration, "orderMapper", sql.getMapper(OmsOrderMapper.class));
         ReflectionTestUtils.setField(deregistration, "registrationMapper", registrations);
@@ -129,6 +131,8 @@ class P0DeregistrationMySqlIT {
         ReflectionTestUtils.setField(deregistration, "appSessionRegistryService", sessions);
         ReflectionTestUtils.setField(deregistration, "communityPostMapper", mock(CommunityPostMapper.class));
         ReflectionTestUtils.setField(deregistration, "roamHangoutService", mock(IRoamHangoutService.class));
+        ReflectionTestUtils.setField(deregistration, "footprintEraser", mock(com.chengyinhub.business.service.impl.AccountFootprintEraser.class));
+        ReflectionTestUtils.setField(deregistration, "mediaErasure", mock(com.chengyinhub.business.service.impl.AccountMediaErasureService.class));
         ReflectionTestUtils.setField(deregistration, "imService", mock(IImService.class));
 
         UmsMemberPointsDetailServiceImpl gifts = new UmsMemberPointsDetailServiceImpl();
@@ -211,6 +215,29 @@ class P0DeregistrationMySqlIT {
                 Integer.class, again.getId()), "新账号只有自己的注册赠送积分流水");
         assertEquals(everythingB, everything(B));
         assertEquals(0, deregistration.executeDue(new Date()), "已完成的申请不得被再次执行");
+    }
+
+    /** docs/api/contactless-start.md:没有姓名和电话的自玩单与普通票同一规则:有效期内未用完挡注销,过期后可注销,行保留且仍无联系方式。 */
+    @Test
+    void closingAnAccountWithAContactlessSelfPlayOrder() {
+        long member = 4303L;
+        db.update("insert into ums_member(id,user_type,role,nickname,apple_id,status,balance,point,del_flag,"
+                + "deregister_status,create_time) values (?,1,'player','fixture','fixture-apple',1,0,0,0,'PENDING',now())", member);
+        db.update("insert into cms_registration(registration_no,owner_type,owner_id,topic_id,ticket_id,ticket_price,member_id,"
+                + "original_amount,total_amount,payable_amount,payment_status,registration_status,pay_expire_time,"
+                + "expires_at,verification_status,purchase_kind,create_time)"
+                + " values ('CONTACTLESS-DEREG',1,501,501,0,0,?,0,0,0,2,2,now(),now()+interval 30 day,0,2,now())", member);
+        assertEquals(List.of("存在待支付或未核销的有效报名"), deregistration.precheck(member).getBlockers());
+        db.update("update cms_registration set expires_at=now()-interval 1 day where member_id=?", member);
+        db.update("insert into account_deregistration(id,member_id,status,apply_time,execute_after,create_time)"
+                + " values (78,?,'PENDING',now()-interval 8 day,now()-interval 1 minute,now()-interval 8 day)", member);
+
+        deregistration.executeDue(new Date());
+
+        assertEquals("COMPLETED", db.queryForObject("select status from account_deregistration where id=78", String.class),
+                () -> db.queryForList("select * from account_deregistration where id=78").toString());
+        assertEquals(1, db.queryForObject("select count(*) from cms_registration where member_id=? and phone is null"
+                + " and phone_hash is null and real_name='已注销用户' and payment_status=2", Integer.class, member));
     }
 
     private void seedMember(long id, String openid, int balanceFen) {

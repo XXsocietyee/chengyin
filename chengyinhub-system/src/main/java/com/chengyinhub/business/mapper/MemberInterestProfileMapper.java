@@ -20,4 +20,7 @@ public interface MemberInterestProfileMapper {
                                       @Param("lastEventAt") Date lastEventAt,
                                       @Param("createTime") Date createTime,
                                       @Param("updateTime") Date updateTime);
+
+    /** 注销:删除本人的兴趣画像(含城市)。 */
+    int eraseByMember(@Param("memberId") Long memberId);
 }

@@ -23,6 +23,7 @@ import com.chengyinhub.business.service.support.PaymentPlatformGuard;
 import com.chengyinhub.common.constant.PurchaseKind;
 import com.chengyinhub.common.utils.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -35,6 +36,10 @@ public class RegistrationOrderCreateGateImpl implements IRegistrationOrderCreate
     public static final String MERCHANT_CLUB_SIGNUP_MESSAGE = "商家不能报名俱乐部活动";
 
     private static final String PHONE_REQUIRED_MESSAGE = "请先绑定手机号，再购买";
+
+    /** 不留姓名和电话的自玩开局。默认关。 */
+    @Value("${self-play.contactless.enabled:false}")
+    private boolean contactlessEnabled;
 
     @Autowired
     private ICmsRegistrationService registrationService;
@@ -59,6 +64,15 @@ public class RegistrationOrderCreateGateImpl implements IRegistrationOrderCreate
 
     @Override
     public void validate(Long memberId, RegistrationRequest request) {
+        if (request.startsWithoutContact()) {
+            // 不收联系方式,所以不查绑定手机号和参与人姓名;0 元单也不看微信支付是否可用。
+            // 价格只在建单事务的锁内判一次(SELF_PLAY_NOT_FREE),这里不预判。
+            if (!contactlessEnabled) {
+                throw new RegistrationCheckoutException(403, "暂不支持免填信息开始", "SELF_PLAY_CONTACTLESS_DISABLED");
+            }
+            validateBuyer(memberId, request);
+            return;
+        }
         validateBuyer(memberId, request);
         validatePurchaseProfile(memberId, request.getRealName(), request.getPhone());
         if (Integer.valueOf(1).equals(request.getOwnerType())) {

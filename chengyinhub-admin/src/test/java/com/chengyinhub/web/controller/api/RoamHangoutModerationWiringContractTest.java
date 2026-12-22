@@ -36,7 +36,10 @@ class RoamHangoutModerationWiringContractTest {
         String s = src("chengyinhub-system/src/main/java/com/chengyinhub/business/service/impl/AccountDeregistrationServiceImpl.java");
         int at = s.indexOf("private boolean executeOne(");
         String body = s.substring(at, s.indexOf("\n    private ", at + 1));
-        assertTrue(body.contains("roamHangoutService.closeAllByMember(memberId)"), "注销执行期必须关掉该成员的局");
+        assertTrue(body.contains("            eraseAccount(memberId, "), "注销执行期必须清本人账号");
+        int erase = s.indexOf("private void eraseAccount(");
+        String erased = s.substring(erase, s.indexOf("\n    private ", erase + 1));
+        assertTrue(erased.contains("roamHangoutService.closeAllByMember(memberId)"), "注销执行期必须关掉该成员的局");
     }
 
     @Test

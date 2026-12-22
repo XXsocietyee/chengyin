@@ -20,5 +20,10 @@ public class CommunityPostMaintenanceTask {
         Map<String, Integer> result = communityPostService.runMaintenance(50);
         log.info("广场维护完成 enforcements={} outbox={} erasures={}",
                 result.get("enforcements"), result.get("outbox"), result.get("erasures"));
+        // 其他行此时已提交；抛出只为让 sys_job_log 记失败，坏行不被静默跳过。
+        Integer failures = result.get("failures");
+        if (failures != null && failures > 0) {
+            throw new IllegalStateException("广场维护有 " + failures + " 行处理失败，已跳过并等待下一轮，详见日志");
+        }
     }
 }

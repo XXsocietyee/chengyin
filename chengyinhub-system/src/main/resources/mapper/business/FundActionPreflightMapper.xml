@@ -89,4 +89,9 @@
         where id=#{id} and member_id=#{memberId} and action_type=#{actionType} and request_id=#{requestId}
           and request_fingerprint=#{requestFingerprint} and state=1 and expires_at&gt;#{now}
     </update>
+
+    <update id="scrubContextByMember">
+        update fund_action_preflight set context_where = null, context_device = null
+        where member_id = #{memberId}
+    </update>
 </mapper>

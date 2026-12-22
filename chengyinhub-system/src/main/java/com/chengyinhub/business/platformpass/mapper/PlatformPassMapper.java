@@ -50,7 +50,7 @@ public interface PlatformPassMapper {
     Long lockMember(@Param("memberId") long memberId);
 
     int markRefundedFromChannel(@Param("id") long id, @Param("factId") Long factId, @Param("factHash") String factHash,
-                                @Param("refundedTime") Date refundedTime, @Param("amount") long amount,
+                                @Param("refundedTime") Date refundedTime, @Param("amount") Long amount,
                                 @Param("source") String source);
 
     int recordPartialChannelRefund(@Param("id") long id, @Param("amount") long amount, @Param("facts") String facts);
@@ -97,6 +97,9 @@ public interface PlatformPassMapper {
     /** now 落在 [valid_from, valid_to) 内的有效段。 */
     Map<String, Object> selectActiveMembership(@Param("memberId") long memberId, @Param("now") Date now);
 
+    /** 主题详情页一次查出：已发布主题的可领列 + 本人有效段（memberId 为空时不带段列）；主题未发布返回空。 */
+    Map<String, Object> selectRouteAccess(@Param("memberId") Long memberId, @Param("topicId") long topicId, @Param("now") Date now);
+
     /** 首次开通后保留编号，包括过期或已退款的首段。 */
     Long selectFirstMembershipId(@Param("memberId") long memberId);
 
@@ -120,6 +123,43 @@ public interface PlatformPassMapper {
     List<Map<String, Object>> selectLibrary(@Param("productType") Integer productType, @Param("limit") int limit);
 
     int countLibrary(@Param("topicIds") Set<Long> topicIds);
+
+    // ---------------------------------------------------------------- Apple 内购
+
+    /** 每人固定一个账号码；已有则不变。 */
+    int insertAppleAccountCode(@Param("memberId") long memberId, @Param("code") String code);
+
+    String selectAppleAccountCode(@Param("memberId") long memberId);
+
+    /** 账号码 → 现在归谁（合并后的保留账号优先）。唯一调用方是 ApplePassService.memberByAccountCode。 */
+    Long selectMemberIdByAppleAccountCode(@Param("code") String code);
+
+    /** 同一笔 Apple 交易的串行锁：先占行再 for update。锁序：交易 → 订单 → 会员锁 → 段。 */
+    int insertAppleTransaction(@Param("transactionId") String transactionId);
+
+    Map<String, Object> lockAppleTransaction(@Param("transactionId") String transactionId);
+
+    int updateAppleTransactionState(@Param("transactionId") String transactionId, @Param("revoked") boolean revoked,
+                                    @Param("signedAt") long signedAt);
+
+    Map<String, Object> selectOrderByAppleTransaction(@Param("transactionId") String transactionId);
+
+    int insertAppleOrder(Map<String, Object> row);
+
+    int markAppleRestored(@Param("id") long id);
+
+    int restoreMembership(@Param("orderId") long orderId, @Param("validFrom") Date validFrom,
+                          @Param("validTo") Date validTo);
+
+    List<Long> selectStoppedClaimRegistrations(@Param("membershipId") long membershipId);
+
+    int markClaimsResumed(@Param("membershipId") long membershipId);
+
+    /** 返回 0 = 这条 Apple 消息已处理过。 */
+    int insertAppleNotification(@Param("uuid") String uuid, @Param("type") String type,
+                                @Param("transactionId") String transactionId, @Param("environment") String environment);
+
+    int updateAppleNotificationOutcome(@Param("uuid") String uuid, @Param("outcome") String outcome);
 
     /** 公开目录中、在覆盖范围内且此刻自玩可领的主题数（与服务内 selfPlayAvailable 同口径）。 */
     int countIncludedLibrary(@Param("topicIds") Set<Long> topicIds, @Param("now") Date now);

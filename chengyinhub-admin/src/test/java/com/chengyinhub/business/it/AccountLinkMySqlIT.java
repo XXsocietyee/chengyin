@@ -102,7 +102,8 @@ class AccountLinkMySqlIT {
             }
             for (String source : List.of("community_post:community_post", "community_post:community_post_comment",
                     "player_run_session:player_run_session", "cms_promo_code:cms_promo_code",
-                    "game_runtime_session:game_runtime_session")) {
+                    "game_runtime_session:game_runtime_session", "platform_pass:platform_pass_order",
+                    "apple_pass:platform_pass_apple_account")) {
                 String[] parts = source.split(":");
                 statement.execute(createTable(migrationCreating(parts[1]), parts[1]));
             }
@@ -505,6 +506,40 @@ class AccountLinkMySqlIT {
         assertEquals(0L, ((Number) column(mini, "point")).longValue(), "注册赠送不重复计入保留账号");
     }
 
+    @Test
+    void appleAccountCodeAloneCountsAsEmptyAndFollowsTheKeptAccount() {
+        long mini = member(Map.of("phone", PHONE));
+        row("oms_order", Map.of("member_id", mini));
+        long app = member(Map.of("apple_id", "apple-1"));
+        long earlier = member(Map.of("del_flag", 2));
+        long other = member(Map.of("apple_id", "apple-3"));
+        appleCode("code-app", app, null);
+        appleCode("code-earlier", earlier, app);
+        appleCode("code-mini", mini, null);
+        appleCode("code-other", other, null);
+
+        assertEquals(AccountLinkOutcome.JOINED, joinFrom(app, mini).outcome());
+
+        assertEquals(mini, codeHolder("code-app"));
+        assertEquals(mini, codeHolder("code-earlier"), "更早合并进来的码一起走");
+        assertEquals(mini, codeHolder("code-mini"));
+        assertEquals(other, codeHolder("code-other"));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM platform_pass_apple_account WHERE account_code='code-mini' "
+                + "AND joined_member_id IS NOT NULL", Integer.class), "保留账号自己的码不动");
+    }
+
+    @Test
+    void aBoughtPassStillBlocksTheAutomaticJoin() {
+        long mini = member(Map.of("phone", PHONE));
+        row("oms_order", Map.of("member_id", mini));
+        long app = member(Map.of("apple_id", "apple-1"));
+        appleCode("code-app", app, null);
+        row("platform_pass_order", Map.of("member_id", app, "channel", "JSAPI"));
+
+        assertBlocked(app);
+        assertEquals(app, codeHolder("code-app"));
+    }
+
     // ---- 并发与原子性 ----
 
     @Test
@@ -733,6 +768,17 @@ class AccountLinkMySqlIT {
         jdbc.update("INSERT INTO ums_member(" + String.join(",", row.keySet()) + ") VALUES("
                 + String.join(",", java.util.Collections.nCopies(row.size(), "?")) + ")", row.values().toArray());
         return jdbc.queryForObject("SELECT MAX(id) FROM ums_member", Long.class);
+    }
+
+    private static void appleCode(String code, long memberId, Long joinedMemberId) {
+        jdbc.update("INSERT INTO platform_pass_apple_account(account_code,member_id,joined_member_id) VALUES(?,?,?)",
+                code, memberId, joinedMemberId);
+    }
+
+    /** 与 PlatformPassMapper.selectMemberIdByAppleAccountCode 同一口径。 */
+    private static long codeHolder(String code) {
+        return jdbc.queryForObject("SELECT COALESCE(joined_member_id, member_id) FROM platform_pass_apple_account "
+                + "WHERE account_code=?", Long.class, code);
     }
 
     private static void row(String table, Map<String, ?> values) {
