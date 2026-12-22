@@ -177,6 +177,12 @@ public final class MediaFixtures
         public byte[] trakExtra = new byte[0];
         public byte[] mdiaExtra = new byte[0];
         public byte[] stblExtra = new byte[0];
+        /** stsd 的样本描述条目;null 时写 0 条。 */
+        public List<byte[]> stsdEntries;
+        /** 非空时替换默认的自包含 dref。 */
+        public byte[] dref;
+        /** >0:QuickTime PCM,每个"样本"是一帧这么多字节,stsz 写固定大小 1。 */
+        public int pcmFrameBytes;
         /** 非负时与该轨共用 chunk 偏移(制造样本区间重叠)。 */
         public int shareOffsetsWith = -1;
         public long offsetDelta;
@@ -202,6 +208,8 @@ public final class MediaFixtures
         public boolean mdatSizeZero;
         public int mvhdVersion;
         public int timeSeconds = 1;
+        /** 追加在 mdat 末尾、不属于任何样本的残留字节。 */
+        public byte[] mdatExtra = new byte[0];
 
         public Track track(String handler)
         {
@@ -239,6 +247,7 @@ public final class MediaFixtures
                 }
             }
             byte[] moov = moov(1);
+            mdat.writeBytes(mdatExtra);
             byte[] payload = mdat.toByteArray();
             byte[] mdatBox = largeMdat ? cat(be32(1), text("mdat"), be64(16 + payload.length), payload)
                     : cat(be32(mdatSizeZero ? 0 : 8 + payload.length), text("mdat"), payload);
@@ -276,8 +285,10 @@ public final class MediaFixtures
             byte[] hdlr = full("hdlr", 0, 0, be32(0), text(t.handler), new byte[12], name);
             byte[] header = "vide".equals(t.handler) ? full("vmhd", 0, 1, new byte[8])
                     : "soun".equals(t.handler) ? full("smhd", 0, 0, new byte[4]) : full("nmhd", 0, 0);
-            byte[] dinf = box("dinf", full("dref", 0, 0, be32(1), full("url ", 0, 1)));
-            byte[] stbl = box("stbl", full("stsd", 0, 0, be32(0)),
+            byte[] dinf = box("dinf", t.dref != null ? t.dref : full("dref", 0, 0, be32(1), full("url ", 0, 1)));
+            byte[] stsd = t.stsdEntries == null ? full("stsd", 0, 0, be32(0))
+                    : full("stsd", 0, 0, be32(t.stsdEntries.size()), cat(t.stsdEntries.toArray(new byte[0][])));
+            byte[] stbl = box("stbl", stsd,
                     full("stts", 0, 0, be32(1), be32(t.samples.size()), be32(1)),
                     stsc(t), stsz(t), stco(t, pass), t.stblExtra);
             byte[] minf = box("minf", header, dinf, stbl);
@@ -296,6 +307,7 @@ public final class MediaFixtures
 
         private static byte[] stsz(Track t)
         {
+            if (t.pcmFrameBytes > 0) return full("stsz", 0, 0, be32(1), be32(t.samples.size()));
             ByteArrayOutputStream sizes = new ByteArrayOutputStream();
             for (byte[] s : t.samples) sizes.writeBytes(be32(s.length));
             return full("stsz", 0, 0, be32(0), be32(t.samples.size()), sizes.toByteArray());
@@ -312,6 +324,24 @@ public final class MediaFixtures
             }
             return full(t.co64 ? "co64" : "stco", 0, 0, be32(chunks), offsets.toByteArray());
         }
+    }
+
+    /** 画面样本描述(VisualSampleEntry),compressorname 32 字节。 */
+    public static byte[] visualEntry(String format, String compressorName)
+    {
+        byte[] name = new byte[32];
+        name[0] = (byte) compressorName.length();
+        System.arraycopy(text(compressorName), 0, name, 1, compressorName.length());
+        return box(format, new byte[6], be16(1), be16(0), be16(0), new byte[12], be16(320), be16(240),
+                be32(0x480000), be32(0x480000), be32(0), be16(1), name, be16(0x18), be16(0xFFFF),
+                box("avcC", new byte[] { 1, 0x42, 0, 0x1E, (byte) 0xFF }));
+    }
+
+    /** QuickTime 声音描述 v0。 */
+    public static byte[] soundEntry(String format, int channels, int bits)
+    {
+        return box(format, new byte[6], be16(1), be16(0), be16(0), be32(0), be16(channels), be16(bits),
+                be16(0), be16(0), be32(8000L << 16));
     }
 
     static final int[] ROTATE_IDENTITY = { 0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000 };

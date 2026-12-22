@@ -392,14 +392,145 @@ class MediaMetadataStripperTest
     }
 
     @Test
-    void secondCheckRefusesLocationLeftInAKeptNonAvTrack()
+    void textAndTimecodeTracksAreRemovedWithTheirSamplesAndTheTrefPointingAtThem()
+    {
+        Movie movie = new Movie();
+        Track video = movie.track("vide").samples(4, 40, 1);
+        movie.track("soun").samples(3, 20, 2);
+        Track gps = movie.track("text");
+        gps.handlerName = "DataHandler";
+        for (int i = 0; i < 3; i++) gps.samples.add(text("GPS (0.1234, -20.5678, 15) #" + i));
+        Track timecode = movie.track("tmcd");
+        timecode.samples.add(be32(123456));
+        video.trakExtra = box("tref", box("chap", be32(gps.id)));
+        byte[] original = movie.build();
+        assertTrue(contains(original, "GPS (0.1234"));
+
+        byte[] cleaned = clean(original, "mp4");
+
+        assertFalse(contains(cleaned, "GPS"));
+        assertFalse(contains(cleaned, "-20.5678"));
+        for (Track removed : new Track[] { gps, timecode })
+        {
+            for (int i = 0; i < removed.samples.size(); i++)
+            {
+                int at = (int) removed.positions[i];
+                assertTrue(MediaMetadataStripper.allZero(cleaned, at, at + removed.samples.get(i).length));
+            }
+        }
+        int traks = 0;
+        for (int at = find(cleaned, "trak", 0); at >= 0; at = find(cleaned, "trak", at + 8)) traks++;
+        assertEquals(2, traks);
+        assertEquals(-1, find(cleaned, "tref", 0));
+        assertEquals(-1, find(cleaned, "chap", 0));
+        assertSamplesIdentical(movie, original, cleaned);
+    }
+
+    @Test
+    void trefToAKeptTrackStays()
     {
         Movie movie = new Movie();
         movie.track("vide").samples(2, 30, 1);
-        Track text = movie.track("text");
-        text.handlerName = "DataHandler";
-        text.samples.add(cat(text("ISO6709"), text(SEA)));
-        assertThrows(IllegalArgumentException.class, () -> clean(movie.build(), "mp4"));
+        Track sound = movie.track("soun").samples(2, 20, 2);
+        sound.trakExtra = box("tref", box("sync", be32(1)));
+        byte[] original = movie.build();
+        byte[] cleaned = clean(original, "mp4");
+        assertTrue(find(cleaned, "tref", 0) > 0);
+        assertSamplesIdentical(movie, original, cleaned);
+    }
+
+    @Test
+    void leftoverBytesInMdatAreZeroedAndTheFileIsAccepted()
+    {
+        Movie movie = iphoneLikeMovie();
+        byte[] leftover = cat(box("moov", appleUdta()), pattern(17, 3));
+        movie.mdatExtra = leftover;
+        byte[] original = movie.build();
+        int at = indexOf(original, leftover);
+        assertTrue(at > 0);
+
+        byte[] cleaned = clean(original, "mp4");
+
+        assertTrue(MediaMetadataStripper.allZero(cleaned, at, at + leftover.length));
+        assertNoPersonalData(cleaned);
+        assertSamplesIdentical(movie, original, cleaned);
+    }
+
+    @Test
+    void pcmSoundWithStszSizeOneStaysByteIdentical()
+    {
+        Movie movie = new Movie();
+        movie.track("vide").samples(3, 30, 1);
+        Track pcm = movie.track("soun");
+        pcm.pcmFrameBytes = 4;
+        pcm.perChunk = 6;
+        pcm.stsdEntries = java.util.List.of(soundEntry("sowt", 2, 16));
+        for (int i = 0; i < 12; i++) pcm.samples.add(pattern(4, 40 + i));
+        movie.mdatExtra = text("\u00a9xyz" + SEA);
+        byte[] original = movie.build();
+
+        byte[] cleaned = clean(original, "mp4");
+
+        int from = (int) pcm.positions[0];
+        assertArrayEquals(Arrays.copyOfRange(original, from, from + 48), Arrays.copyOfRange(cleaned, from, from + 48));
+        assertNoPersonalData(cleaned); // 帧长算得出:空隙照常清零
+        assertSamplesIdentical(movie, original, cleaned);
+
+        // 帧长算不出(12 位样本):空隙原样保留,只做特征串检索
+        Movie unknown = new Movie();
+        Track odd = unknown.track("soun");
+        odd.pcmFrameBytes = 3;
+        odd.perChunk = 4;
+        odd.stsdEntries = java.util.List.of(soundEntry("twos", 2, 12));
+        for (int i = 0; i < 8; i++) odd.samples.add(pattern(3, 60 + i));
+        byte[] unknownOriginal = unknown.build();
+        byte[] unknownCleaned = clean(unknownOriginal, "mp4");
+        int start = (int) odd.positions[0];
+        assertArrayEquals(Arrays.copyOfRange(unknownOriginal, start, start + 24),
+                Arrays.copyOfRange(unknownCleaned, start, start + 24));
+        unknown.mdatExtra = text("\u00a9xyz" + SEA);
+        assertThrows(IllegalArgumentException.class, () -> clean(unknown.build(), "mp4"));
+    }
+
+    @Test
+    void externalDataReferenceIsRefusedSelfContainedEntryIsZeroed()
+    {
+        Movie external = new Movie();
+        external.track("vide").samples(2, 30, 1).dref = full("dref", 0, 0, be32(1),
+                full("url ", 0, 0, text("file:///Users/" + AUTHOR + "/clip.mov\0")));
+        assertThrows(IllegalArgumentException.class, () -> clean(external.build(), "mp4"));
+
+        Movie alias = new Movie();
+        alias.track("vide").samples(2, 30, 1).dref = full("dref", 0, 0, be32(1), full("alis", 0, 0, text(AUTHOR)));
+        assertThrows(IllegalArgumentException.class, () -> clean(alias.build(), "mp4"));
+
+        Movie self = new Movie();
+        self.track("vide").samples(2, 30, 1).dref = full("dref", 0, 0, be32(1),
+                full("url ", 0, 1, text("file:///Users/" + AUTHOR + "/clip.mov\0")));
+        byte[] original = self.build();
+        byte[] cleaned = clean(original, "mp4");
+        assertFalse(contains(cleaned, AUTHOR));
+        assertTrue(contains(cleaned, "url "));
+        assertSamplesIdentical(self, original, cleaned);
+    }
+
+    @Test
+    void compressorNameInPictureEntriesIsZeroed()
+    {
+        Movie movie = new Movie();
+        movie.track("vide").samples(2, 30, 1).stsdEntries = java.util.List.of(visualEntry("avc1", DEVICE));
+        byte[] original = movie.build();
+        assertTrue(contains(original, DEVICE));
+
+        byte[] cleaned = clean(original, "mp4");
+
+        assertFalse(contains(cleaned, DEVICE));
+        int entry = find(cleaned, "avc1", 0);
+        assertArrayEquals(Arrays.copyOfRange(original, entry, entry + 50), Arrays.copyOfRange(cleaned, entry, entry + 50));
+        assertTrue(MediaMetadataStripper.allZero(cleaned, entry + 50, entry + 82));
+        int end = MediaMetadataStripper.i32(original, entry) + entry;
+        assertArrayEquals(Arrays.copyOfRange(original, entry + 82, end), Arrays.copyOfRange(cleaned, entry + 82, end));
+        assertSamplesIdentical(movie, original, cleaned);
     }
 
     @Test
@@ -439,7 +570,14 @@ class MediaMetadataStripperTest
     void mp3FailsClosed()
     {
         assertThrows(IllegalArgumentException.class, () -> clean(cat(id3v23(), text("not audio at all")), "mp3"));
-        assertThrows(IllegalArgumentException.class, () -> clean(cat(mp3Frames(), pattern(40, 1), mp3Frame(5)), "mp3"));
+        // 帧链断开后剩下的太多:拒
+        assertThrows(IllegalArgumentException.class,
+                () -> clean(cat(mp3Frames(), pattern(MediaMetadataStripper.MAX_JUNK + 1, 1)), "mp3"));
+        // 只读到不足 3 帧就断:拒
+        assertThrows(IllegalArgumentException.class, () -> clean(cat(mp3Frame(1), mp3Frame(2), pattern(40, 1)), "mp3"));
+        // 开头 64 KiB 内找不到连续两帧:拒
+        assertThrows(IllegalArgumentException.class,
+                () -> clean(cat(pattern(MediaMetadataStripper.MAX_JUNK + 2, 3), mp3Frames()), "mp3"));
         byte[] lyingId3 = id3v23();
         System.arraycopy(syncsafe(0x0FFFFFFF), 0, lyingId3, 6, 4);
         assertThrows(IllegalArgumentException.class, () -> clean(cat(lyingId3, mp3Frames()), "mp3"));
@@ -448,6 +586,17 @@ class MediaMetadataStripperTest
         assertThrows(IllegalArgumentException.class, () -> clean(lyingApe, "mp3"));
         assertEquals(MediaMetadataStripper.AUDIO_REJECTED, assertThrows(IllegalArgumentException.class,
                 () -> clean(new byte[] { 'I', 'D', '3' }, "mp3")).getMessage());
+    }
+
+    @Test
+    void mp3CutsJunkAfterTheTagAndAfterTheLastFrame()
+    {
+        assertArrayEquals(mp3Frames(), clean(cat(id3v23(), pattern(100, 7), mp3Frames(), new byte[300]), "mp3"));
+        assertArrayEquals(mp3Frames(), clean(cat(mp3Frames(), pattern(40, 1), mp3Frame(5)), "mp3"));
+        assertArrayEquals(mp3Frames(), clean(cat(mp3Frames(), Arrays.copyOf(mp3Frame(9), 100)), "mp3"));
+        // 单个假帧头后面不是帧:不当作起点
+        byte[] fakeSync = cat(new byte[] { (byte) 0xFF, (byte) 0xFB, (byte) 0x90, 0x40 }, pattern(30, 2));
+        assertArrayEquals(mp3Frames(), clean(cat(id3v23(), fakeSync, mp3Frames()), "mp3"));
     }
 
     @Test
@@ -487,7 +636,9 @@ class MediaMetadataStripperTest
         assertArrayEquals(adtsFrames(), cleaned);
         assertNoPersonalData(cleaned);
         assertArrayEquals(adtsFrames(), clean(adtsFrames(), "aac"));
-        assertThrows(IllegalArgumentException.class, () -> clean(cat(adtsFrames(), text("junk junk")), "aac"));
+        assertArrayEquals(adtsFrames(), clean(cat(adtsFrames(), text("junk junk")), "aac"));
+        assertArrayEquals(adtsFrames(), clean(cat(id3v23(), new byte[40], adtsFrames(), new byte[9]), "aac"));
+        assertThrows(IllegalArgumentException.class, () -> clean(cat(adtsFrame(30, 1), pattern(50, 1)), "aac"));
     }
 
     // ------------------------------------------------------------------ upload wrapper

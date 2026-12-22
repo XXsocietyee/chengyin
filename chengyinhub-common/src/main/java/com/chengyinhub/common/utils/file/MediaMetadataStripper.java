@@ -261,7 +261,15 @@ public final class MediaMetadataStripper
             STSZ = fourcc("stsz"), STZ2 = fourcc("stz2"), STSC = fourcc("stsc"), STCO = fourcc("stco"),
             CO64 = fourcc("co64"), MFHD = fourcc("mfhd"), TRAF = fourcc("traf"), TFHD = fourcc("tfhd"),
             TRUN = fourcc("trun"), CMOV = fourcc("cmov"), UDTA = fourcc("udta"), META = fourcc("meta"),
-            UUID = fourcc("uuid"), VIDE = fourcc("vide"), SOUN = fourcc("soun");
+            UUID = fourcc("uuid"), VIDE = fourcc("vide"), SOUN = fourcc("soun"), AUXV = fourcc("auxv"),
+            STSD = fourcc("stsd"), DREF = fourcc("dref");
+
+    /** 只保留真实画面/声音轨;其它 handler(meta/text/sbtl/subt/tmcd/fdsc/未知)样本清零、整轨改 free。 */
+    static final Set<Integer> KEPT_HANDLERS = Set.of(VIDE, SOUN, AUXV);
+    /** QuickTime 未压缩声音:stsz 里的样本大小可能是 1,真实帧长要从声音描述里算。 */
+    static final Set<Integer> PCM_FORMATS = Set.of(fourcc("sowt"), fourcc("twos"), fourcc("raw "), fourcc("lpcm"),
+            fourcc("in24"), fourcc("in32"), fourcc("fl32"), fourcc("fl64"), fourcc("ulaw"), fourcc("alaw"),
+            fourcc("NONE"));
 
     /** 任何层级都要清掉的元数据 box。 */
     static final Set<Integer> METADATA_BOXES = Set.of(UDTA, META, UUID, fourcc("XMP_"), fourcc("ID32"),
@@ -363,7 +371,11 @@ public final class MediaMetadataStripper
         final java.util.Map<Integer, Integer> trackKinds = new java.util.HashMap<Integer, Integer>();
         final java.util.Map<Integer, Long> trexDefaultSize = new java.util.HashMap<Integer, Long>();
         final java.util.List<Box> metadataTraks = new java.util.ArrayList<Box>();
+        final java.util.Set<Integer> removedTrackIds = new java.util.HashSet<Integer>();
+        final java.util.List<Box> keptTrefs = new java.util.ArrayList<Box>();
         final Ranges ranges = new Ranges();
+        /** 有 PCM 轨的真实帧长算不出时为 true:mdat 空隙不清零,只做特征串检索。 */
+        boolean gapsUnknown;
 
         Mp4(byte[] bytes, boolean mutate)
         {
@@ -421,6 +433,13 @@ public final class MediaMetadataStripper
             if (mutate) Arrays.fill(b, box.data(), box.end, (byte) 0);
         }
 
+        /** 清零;只读复检模式下改为要求这段已经全是零。 */
+        void clear(int from, int to)
+        {
+            if (mutate) Arrays.fill(b, from, to, (byte) 0);
+            else if (!allZero(b, from, to)) throw new Malformed("content left");
+        }
+
         byte[] clean()
         {
             java.util.List<Box> top = new java.util.ArrayList<Box>();
@@ -466,16 +485,51 @@ public final class MediaMetadataStripper
                     blank(box);
                 }
             }
-            ranges.sortedCheckedNoOverlap();
-            if (mutate)
+            int[] order = ranges.sortedCheckedNoOverlap();
+            for (int i = 0; i < ranges.size; i++)
             {
-                for (int i = 0; i < ranges.size; i++)
-                {
-                    if (ranges.kind[i] == 2) Arrays.fill(b, ranges.start[i], ranges.end[i], (byte) 0);
-                }
-                for (Box trak : metadataTraks) blank(trak);
+                if (ranges.kind[i] == 2) clear(ranges.start[i], ranges.end[i]);
             }
+            for (Box trak : metadataTraks) blank(trak);
+            for (Box tref : keptTrefs)
+            {
+                if (referencesRemoved(tref)) blank(tref);
+            }
+            if (!gapsUnknown) clearGaps(order);
             return b;
+        }
+
+        /** mdat 里不属于任何保留样本的字节(旧 moov、被编辑器删掉的轨的样本等)清零。 */
+        void clearGaps(int[] order)
+        {
+            int next = 0;
+            for (int[] mdat : mdats)
+            {
+                int cursor = mdat[0];
+                while (next < order.length && ranges.start[order[next]] < mdat[1])
+                {
+                    int index = order[next++];
+                    if (ranges.kind[index] != 0) continue;
+                    if (ranges.start[index] > cursor) clear(cursor, ranges.start[index]);
+                    cursor = Math.max(cursor, ranges.end[index]);
+                }
+                if (cursor < mdat[1]) clear(cursor, mdat[1]);
+            }
+        }
+
+        /** tref 子 box 里的 track_ID 只要有一个指向被删的轨,就整个 tref 改 free。 */
+        boolean referencesRemoved(Box tref)
+        {
+            for (int at = tref.data(); at < tref.end; )
+            {
+                Box child = read(at, tref.end, false);
+                for (int p = child.data(); p + 4 <= child.end; p += 4)
+                {
+                    if (removedTrackIds.contains(i32(b, p))) return true;
+                }
+                at = child.end;
+            }
+            return false;
         }
 
         void moov(Box moov)
@@ -508,10 +562,15 @@ public final class MediaMetadataStripper
 
         void trak(Box trak)
         {
-            Box tkhd = null, mdia = null;
+            Box tkhd = null, mdia = null, tref = null;
             for (Box box : children(trak, 2))
             {
-                if (box.type == TKHD)
+                if (box.type == TREF)
+                {
+                    if (tref != null) throw new Malformed("two tref");
+                    tref = box;
+                }
+                else if (box.type == TKHD)
                 {
                     if (tkhd != null) throw new Malformed("two tkhd");
                     tkhd = box;
@@ -534,10 +593,68 @@ public final class MediaMetadataStripper
             zeroTimes(tkhd);
             Track track = new Track();
             mdia(mdia, track);
-            int kind = track.handler == META ? 2 : (track.handler == VIDE || track.handler == SOUN) ? 0 : 1;
+            int kind = KEPT_HANDLERS.contains(track.handler) ? 0 : 2;
             if (trackKinds.put(trackId, kind) != null) throw new Malformed("duplicate track id");
+            if (kind == 0) sampleEntries(track);
             track.addRanges(this, kind);
-            if (kind == 2) metadataTraks.add(trak);
+            if (kind == 2)
+            {
+                metadataTraks.add(trak);
+                removedTrackIds.add(trackId);
+            }
+            else if (tref != null)
+            {
+                keptTrefs.add(tref);
+            }
+        }
+
+        /**
+         * 画面样本描述的 32 字节 compressorname(常写相机品牌)清零;
+         * PCM 声音按声音描述算真实帧长,算不出就不清 mdat 空隙。
+         */
+        void sampleEntries(Track track)
+        {
+            if (track.stsd == null) return;
+            Box stsd = track.stsd;
+            if (stsd.end - stsd.data() < 8) throw new Malformed("stsd");
+            long count = u32(b, stsd.data() + 4);
+            long seen = 0;
+            for (int at = stsd.data() + 8; at < stsd.end; seen++)
+            {
+                Box entry = read(at, stsd.end, false);
+                int data = entry.data();
+                if (track.handler == VIDE || track.handler == AUXV)
+                {
+                    if (entry.end - data < 78) throw new Malformed("visual sample entry");
+                    clear(data + 42, data + 74);
+                }
+                else if (seen == 0 && PCM_FORMATS.contains(entry.type))
+                {
+                    track.pcmFrameBytes = pcmFrameBytes(entry);
+                    track.pcm = true;
+                }
+                at = entry.end;
+            }
+            if (seen != count) throw new Malformed("stsd count");
+            if (track.pcm && (count != 1 || track.pcmFrameBytes <= 0)) gapsUnknown = true;
+        }
+
+        /** QuickTime 声音描述 v0/v1/v2 的每帧字节数;不认识返回 0。 */
+        long pcmFrameBytes(Box entry)
+        {
+            int d = entry.data();
+            if (entry.end - d < 28) return 0;
+            int version = (b[d + 8] & 255) << 8 | (b[d + 9] & 255);
+            if (version == 0)
+            {
+                int channels = (b[d + 16] & 255) << 8 | (b[d + 17] & 255);
+                int bits = (b[d + 18] & 255) << 8 | (b[d + 19] & 255);
+                if (entry.type == fourcc("ulaw") || entry.type == fourcc("alaw")) return channels;
+                return bits % 8 == 0 ? (long) channels * (bits / 8) : 0;
+            }
+            if (version == 1 && entry.end - d >= 44) return u32(b, d + 36);
+            if (version == 2 && entry.end - d >= 64 && u32(b, d + 60) == 1) return u32(b, d + 56);
+            return 0;
         }
 
         void mdia(Box mdia, Track track)
@@ -584,6 +701,15 @@ public final class MediaMetadataStripper
                 {
                     plain(box, depth + 1, track);
                 }
+                else if (box.type == DREF)
+                {
+                    dref(box);
+                }
+                else if (box.type == STSD)
+                {
+                    if (track.stsd != null) throw new Malformed("two stsd");
+                    track.stsd = box;
+                }
                 else if (box.type == STBL)
                 {
                     if (track.stbl) throw new Malformed("two stbl");
@@ -608,6 +734,23 @@ public final class MediaMetadataStripper
             }
         }
 
+        /** 只接受自包含的数据引用;外部引用(alis/url 带路径)可能含人名,直接拒。自包含条目 flags 后清零。 */
+        void dref(Box dref)
+        {
+            if (dref.end - dref.data() < 8) throw new Malformed("dref");
+            long count = u32(b, dref.data() + 4);
+            long seen = 0;
+            for (int at = dref.data() + 8; at < dref.end; seen++)
+            {
+                Box entry = read(at, dref.end, false);
+                if (entry.end - entry.data() < 4) throw new Malformed("dref entry");
+                if ((b[entry.data() + 3] & 1) == 0) throw new Malformed("external data reference");
+                clear(entry.data() + 4, entry.end);
+                at = entry.end;
+            }
+            if (seen != count) throw new Malformed("dref count");
+        }
+
         /** 读 handler_type;handler 名不是常见固定串就清零(保留尺寸)。 */
         int handler(Box hdlr)
         {
@@ -615,9 +758,9 @@ public final class MediaMetadataStripper
             if (hdlr.end - data < 24) throw new Malformed("hdlr");
             int type = i32(b, data + 8);
             int nameFrom = data + 24;
-            if (!FIXED_HANDLER_NAMES.contains(handlerName(b, nameFrom, hdlr.end)) && mutate)
+            if (!FIXED_HANDLER_NAMES.contains(handlerName(b, nameFrom, hdlr.end)))
             {
-                Arrays.fill(b, nameFrom, hdlr.end, (byte) 0);
+                clear(nameFrom, hdlr.end);
             }
             return type;
         }
@@ -631,7 +774,7 @@ public final class MediaMetadataStripper
             if (version > 1) throw new Malformed("version");
             int length = version == 1 ? 16 : 8;
             if (data + 4 + length > box.end) throw new Malformed("times");
-            if (mutate) Arrays.fill(b, data + 4, data + 4 + length, (byte) 0);
+            clear(data + 4, data + 4 + length);
         }
 
         void inMdat(long from, long to)
@@ -788,8 +931,9 @@ public final class MediaMetadataStripper
     static final class Track
     {
         int handler;
-        boolean stbl;
-        Box stsz, stsc, stco;
+        boolean stbl, pcm;
+        long pcmFrameBytes;
+        Box stsz, stsc, stco, stsd;
 
         void addRanges(Mp4 mp4, int kind)
         {
@@ -805,6 +949,8 @@ public final class MediaMetadataStripper
             {
                 fixedSize = u32(b, z + 4);
                 if (fixedSize == 0 && 12 + sampleCount * 4 > stsz.end - z) throw new Malformed("stsz");
+                // QuickTime PCM:stsz 写 1,真实每帧字节数来自声音描述
+                if (pcm && fixedSize != 0 && pcmFrameBytes > fixedSize) fixedSize = pcmFrameBytes;
             }
             else
             {
@@ -987,33 +1133,74 @@ public final class MediaMetadataStripper
 
         static byte[] clean(byte[] b)
         {
-            int start = skipLeadingId3(b);
-            int end = stripTrailingTags(b, start, b.length);
-            walkFrames(b, start, end);
-            return Arrays.copyOfRange(b, start, end);
+            return cleanFrames(b, Mp3::frameLength, 4);
         }
 
         static void verify(byte[] b)
         {
-            if (ascii(b, 0, "ID3")) throw new Malformed("id3 left");
-            if (stripTrailingTags(b, 0, b.length) != b.length) throw new Malformed("tail tag left");
-            walkFrames(b, 0, b.length);
+            verifyFrames(b, Mp3::frameLength, 4);
         }
+    }
 
-        static void walkFrames(byte[] b, int start, int end)
+    /** 帧长函数:不是合法帧头返回负数。 */
+    interface FrameLength
+    {
+        int of(byte[] b, int at, int end, int[] key);
+    }
+
+    static final int MAX_JUNK = 64 * 1024;
+    static final int MIN_FRAMES_BEFORE_TAIL_CUT = 3;
+
+    /**
+     * mp3/aac 共用:去首尾标签;起点在 64 KiB 内找"连续两个合法帧";帧链断开时,
+     * 已读够几帧且剩余不多就截掉剩余(含被截断的末帧),否则拒。只截不留。
+     */
+    static byte[] cleanFrames(byte[] b, FrameLength frame, int minLength)
+    {
+        int start = skipLeadingId3(b);
+        int end = stripTrailingTags(b, start, b.length);
+        int from = -1;
+        for (int p = start; p <= end - minLength && p - start <= MAX_JUNK; p++)
         {
             int[] key = { -1 };
-            int frames = 0;
-            for (int at = start; at < end; )
+            int length = frame.of(b, p, end, key);
+            if (length < minLength || length > end - p) continue;
+            if (p + length == end || frame.of(b, p + length, end, key) >= minLength)
             {
-                int length = frameLength(b, at, end, key);
-                if (length < 4) throw new Malformed("not an mp3 frame");
-                frames++;
-                if (length > end - at) break; // 末帧被截断:保留
-                at += length;
+                from = p;
+                break;
             }
-            if (frames == 0) throw new Malformed("no frames");
         }
+        if (from < 0) throw new Malformed("no frames");
+        int[] key = { -1 };
+        int at = from, frames = 0;
+        while (at < end)
+        {
+            int length = frame.of(b, at, end, key);
+            if (length < minLength || length > end - at) break;
+            at += length;
+            frames++;
+        }
+        if (at < end && (frames < MIN_FRAMES_BEFORE_TAIL_CUT || end - at > MAX_JUNK))
+            throw new Malformed("data after frames");
+        return Arrays.copyOfRange(b, from, at);
+    }
+
+    /** 复检:无首尾标签,帧链从第 0 字节起正好覆盖到文件末尾。 */
+    static void verifyFrames(byte[] b, FrameLength frame, int minLength)
+    {
+        if (ascii(b, 0, "ID3")) throw new Malformed("id3 left");
+        if (stripTrailingTags(b, 0, b.length) != b.length) throw new Malformed("tail tag left");
+        int[] key = { -1 };
+        int at = 0, frames = 0;
+        while (at < b.length)
+        {
+            int length = frame.of(b, at, b.length, key);
+            if (length < minLength || length > b.length - at) throw new Malformed("not a frame");
+            at += length;
+            frames++;
+        }
+        if (frames == 0) throw new Malformed("no frames");
     }
 
     /** 开头连续的 ID3v2(含 v2.4 footer),再跳过标签后的零填充。 */
@@ -1193,32 +1380,12 @@ public final class MediaMetadataStripper
 
         static byte[] clean(byte[] b)
         {
-            int start = skipLeadingId3(b);
-            int end = stripTrailingTags(b, start, b.length);
-            walk(b, start, end);
-            return Arrays.copyOfRange(b, start, end);
+            return cleanFrames(b, Adts::frameLength, 7);
         }
 
         static void verify(byte[] b)
         {
-            if (ascii(b, 0, "ID3")) throw new Malformed("id3 left");
-            if (stripTrailingTags(b, 0, b.length) != b.length) throw new Malformed("tail tag left");
-            walk(b, 0, b.length);
-        }
-
-        static void walk(byte[] b, int start, int end)
-        {
-            int[] key = { -1 };
-            int frames = 0;
-            for (int at = start; at < end; )
-            {
-                int length = frameLength(b, at, end, key);
-                if (length < 0) throw new Malformed("not an adts frame");
-                frames++;
-                if (length > end - at) break;
-                at += length;
-            }
-            if (frames == 0) throw new Malformed("no frames");
+            verifyFrames(b, Adts::frameLength, 7);
         }
     }
 
