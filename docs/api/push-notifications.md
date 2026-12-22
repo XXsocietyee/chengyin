@@ -117,7 +117,7 @@ Chat:
 | `conversationId` | string (digits) | Chat pushes only. The conversation to reply into. |
 | `activityId` | string (digits) | `BEFORE_START` only, and only when the ticket belongs to an activity (`oms_ticket.owner_type = 2`, the id is `owner_id`). A ticket that belongs to a topic has no activity id and the key is left out. For the app's meeting place, 导航过去 and 打开票. |
 | `ticketId` | string (digits) | `BEFORE_START` only. The ticket (`oms_ticket.id`). |
-| `aps.category` | string | `im.message.reply` on chat pushes, `event.start` on the reminder before an event (`BEFORE_START`). No other push has one. |
+| `aps.category` | string | `im.message.reply` on chat pushes; on the reminder before an event (`BEFORE_START`) `event.start` when the payload has `activityId`, `ticket.start` when it has none (a topic ticket). No other push has one. |
 | `aps.thread-id` | string | `im-<conversationId>`, groups one conversation in Notification Center. |
 
 HTTP headers sent to Apple: `apns-topic` = the stored `bundleId`, `apns-push-type: alert`, `apns-priority: 10`,
@@ -137,6 +137,7 @@ HTTP headers sent to Apple: `apns-topic` = the stored `bundleId`, `apns-push-typ
 |---|---|---|
 | `im.message.reply` | chat pushes | a `UNTextInputNotificationAction` (reply). The reply is sent with the normal `POST /api/im/send` (`conversationId` from the payload, `msgType` 1, a fresh `clientMessageId`); there is no push-specific send route. |
 | `event.start` | the reminder before an event | the app decides, for example opening the ticket or the route. All of them open the app; there is no push-specific route. |
+| `ticket.start` | the reminder before an event whose ticket belongs to a topic (no `activityId`) | same as `event.start` but without navigation to a meeting place; iOS fixes the buttons per category, so this needs its own identifier. Everything else in the payload is the same. |
 
 ## Routes
 

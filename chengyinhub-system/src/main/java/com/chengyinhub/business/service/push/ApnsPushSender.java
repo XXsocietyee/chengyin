@@ -61,6 +61,8 @@ public class ApnsPushSender
     public static final String CHAT_CATEGORY = "im.message.reply";
     /** 出发前提醒的类目;App 据此显示这一类通知自己的按钮。 */
     public static final String EVENT_START_CATEGORY = "event.start";
+    /** 出发前提醒,但票属于主题、没有 activityId:App 不显示「导航过去」。 */
+    public static final String TICKET_START_CATEGORY = "ticket.start";
 
     static final int BATCH = 20;
     /** 一批里同时在发的行数。HTTP/2 一条连接多路复用,苹果允许并发流;小而固定,不按积压放大。 */
@@ -427,7 +429,8 @@ public class ApnsPushSender
         }
         else if (PushOutboxService.KIND_BEFORE_START.equals(row.getKind()))
         {
-            aps.put("category", EVENT_START_CATEGORY);
+            // iOS 按类目固定按钮:有活动(可导航到集合点)用 event.start,主题票没有活动 id 用 ticket.start。
+            aps.put("category", row.getActivityId() != null ? EVENT_START_CATEGORY : TICKET_START_CATEGORY);
         }
         JSONObject root = new JSONObject();
         root.put("aps", aps);

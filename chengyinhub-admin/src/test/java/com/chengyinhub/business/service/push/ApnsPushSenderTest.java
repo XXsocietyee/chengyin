@@ -417,7 +417,7 @@ class ApnsPushSenderTest
         JSONObject alert = payload.getJSONObject("aps").getJSONObject("alert");
         assertEquals("外滩夜行", alert.getString("title"));
         assertEquals("今天 19:30 开始 · 外滩观景台", alert.getString("body"));
-        assertEquals("event.start", payload.getJSONObject("aps").getString("category"));
+        assertEquals("event.start", payload.getJSONObject("aps").getString("category"), "有 activityId → event.start");
         assertEquals("21", payload.get("activityId"));
         assertEquals("31", payload.get("ticketId"));
         assertInstanceOf(String.class, payload.get("activityId"));
@@ -435,6 +435,7 @@ class ApnsPushSenderTest
         JSONObject payload = JSON.parseObject(server.seen.get(0).body());
         assertEquals("明天 10:00 开始", payload.getJSONObject("aps").getJSONObject("alert").getString("body"));
         assertFalse(payload.containsKey("activityId"), "主题票没有活动 id,不编一个");
+        assertEquals("ticket.start", payload.getJSONObject("aps").getString("category"), "没有 activityId → ticket.start");
         assertEquals("31", payload.get("ticketId"));
     }
 
@@ -464,9 +465,16 @@ class ApnsPushSenderTest
     {
         AppPushOutbox reminder = row(PushOutboxService.TYPE_EVENT, 1, "");
         reminder.setKind(PushOutboxService.KIND_BEFORE_START);
+        reminder.setActivityId(21L);
+        reminder.setTicketId(31L);
         JSONObject payload = JSON.parseObject(ApnsPushSender.payload(reminder));
-        assertEquals("event.start", payload.getJSONObject("aps").getString("category"));
-        assertEquals(java.util.Set.of("aps", "page"), payload.keySet());
+        assertEquals("event.start", payload.getJSONObject("aps").getString("category"), "活动票");
+        assertEquals(java.util.Set.of("aps", "page", "activityId", "ticketId"), payload.keySet());
+
+        reminder.setActivityId(null);
+        JSONObject theme = JSON.parseObject(ApnsPushSender.payload(reminder));
+        assertEquals("ticket.start", theme.getJSONObject("aps").getString("category"), "主题票:没有 activityId");
+        assertEquals(java.util.Set.of("aps", "page", "ticketId"), theme.keySet(), "其余载荷不变");
 
         reminder.setKind(PushOutboxService.KIND_WAITLIST_OFFER);
         assertNull(JSON.parseObject(ApnsPushSender.payload(reminder)).getJSONObject("aps").get("category"));
