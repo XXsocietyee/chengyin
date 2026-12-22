@@ -14,7 +14,7 @@ Component({
     activityId: { type: Number, value: 0 },
     nodeId: { type: Number, value: 0 },
   },
-  data: { v: { show: false }, open: false, peek: false, busy: false, bodyH: 0, sg: { show: false }, mate: false, says: false },
+  data: { v: { show: false }, open: false, peek: false, busy: false, bodyH: 0, sg: { show: false }, mate: false, says: false, said: '' },
   observers: {
     activityId() { this._restart(); },
     nodeId(id) {
@@ -74,7 +74,7 @@ Component({
       this._view(this.data.v);
     },
     /** 写互动:没收到服务端答复时留着同一个请求号,再点一次不会发两条 */
-    _act(path, body, ok) {
+    _act(path, body) {
       if (this.data.busy) return;
       const activityId = this.data.activityId, key = path + activityId + JSON.stringify(body);
       if (!this._rq || this._rq.key !== key) this._rq = { key, id: requestId() };
@@ -85,18 +85,17 @@ Component({
         if (activityId !== this.data.activityId) return;
         if (r.code != 200) { toast(r.msg || '没有成功，请重试'); return; }
         this._rep = '';
-        if (path !== '/phrase') this._mate(r);
-        if (ok) toast.success(ok);
+        if (path === '/phrase') this.setData({ said: body.phraseId }); else this._mate(r);   // 结果就地显示:短句行打勾,互动进记录
       });
     },
-    onMate() { this.setData({ mate: !this.data.mate, says: false }); this._rep = ''; this._sig(); },
+    onMate() { this.setData({ mate: !this.data.mate, says: false, said: '' }); this._rep = ''; this._sig(); },
     onPick(e) { this._slot = e.currentTarget.dataset.slot; this._sig(); },
-    onSignal(e) { const { kind, label } = e.currentTarget.dataset; this._act('/send', { toSlot: this.data.sg.slot, kind }, '已' + label); },
+    onSignal(e) { this._act('/send', { toSlot: this.data.sg.slot, kind: e.currentTarget.dataset.kind }); },
     onMute() { const g = this.data.sg; this._act('/mute', { slot: g.slot, muted: !g.muted, expectedRevision: this._mates.muteRevision }); },
     onReport(e) { const id = e.currentTarget.dataset.id; this._rep = this._rep === id ? '' : id; this._sig(); },
-    onReason(e) { const { id, code } = e.currentTarget.dataset; this._act('/report', { signalId: id, reason: code }, '已举报'); },
+    onReason(e) { const { id, code } = e.currentTarget.dataset; this._act('/report', { signalId: id, reason: code }); },
     onSays() { this.setData({ says: !this.data.says }); this._sig(); },
-    onSay(e) { this._act('/phrase', { phraseId: e.currentTarget.dataset.id }, '已发到本队群聊'); },
+    onSay(e) { this.setData({ said: '' }); this._act('/phrase', { phraseId: e.currentTarget.dataset.id }); },
     _post(path, body, quiet) {
       if (this.data.busy && !quiet) return;
       if (!quiet) this.setData({ busy: true });

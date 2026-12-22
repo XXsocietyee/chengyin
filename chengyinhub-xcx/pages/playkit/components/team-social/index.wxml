@@ -15,11 +15,11 @@
           <view wx:for="{{sg.peers}}" wx:key="slot" class="ts-chip ts-peer {{item.slot === sg.slot ? 'ts-chip--hot' : ''}}" data-slot="{{item.slot}}" catchtap="onPick" aria-role="button" hover-class="ts--press" hover-stay-time="80">{{item.name}}</view>
         </view>
         <view class="ts-wrap ts-duo">
-          <view wx:for="{{sg.acts}}" wx:key="kind" class="ts-btn ts-half" data-kind="{{item.kind}}" data-label="{{item.label}}" catchtap="onSignal" aria-role="button" hover-class="ts--press" hover-stay-time="80">{{item.label}}</view>
+          <view wx:for="{{sg.acts}}" wx:key="kind" class="ts-btn ts-half" data-kind="{{item.kind}}" catchtap="onSignal" aria-role="button" hover-class="ts--press" hover-stay-time="80">{{item.label}}</view>
         </view>
         <view wx:if="{{sg.phrases.length}}" class="ts-btn" catchtap="onSays" aria-role="button" hover-class="ts--press" hover-stay-time="80">发短句到本队群聊</view>
         <block wx:if="{{says}}">
-          <view wx:for="{{sg.phrases}}" wx:key="id" class="ts-opt" data-id="{{item.id}}" catchtap="onSay" aria-role="button" aria-label="发到本队群聊：{{item.text}}" hover-class="ts--press" hover-stay-time="80">{{item.text}}</view>
+          <view wx:for="{{sg.phrases}}" wx:key="id" class="ts-opt {{said === item.id ? 'ts-opt--on' : ''}}" data-id="{{item.id}}" catchtap="onSay" aria-role="button" aria-label="发到本队群聊：{{item.text}}" hover-class="ts--press" hover-stay-time="80">{{item.text}}{{said === item.id ? ' · 已发' : ''}}</view>
         </block>
         <block wx:for="{{sg.log}}" wx:key="id" wx:for-item="s">
           <view class="ts-row ts-log">

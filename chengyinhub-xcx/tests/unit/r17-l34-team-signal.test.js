@@ -85,10 +85,10 @@ test('组件:没收到答复再点用同一个请求号,服务端答复后换新
   try {
     m.c._read()
     const posts = () => m.sent.filter((o) => o.method === 'POST')
-    m.c.onSignal(tap({ kind: 'help', label: '向乙求助' }))
+    m.c.onSignal(tap({ kind: 'help' }))
     mode = 'ok'
-    m.c.onSignal(tap({ kind: 'help', label: '向乙求助' }))
-    m.c.onSignal(tap({ kind: 'help', label: '向乙求助' }))
+    m.c.onSignal(tap({ kind: 'help' }))
+    m.c.onSignal(tap({ kind: 'help' }))
     const [a, b, c] = posts()
     assert.equal(a.url, '/api/team/signal/send')
     assert.equal(a.data.requestId, b.data.requestId)
@@ -97,6 +97,7 @@ test('组件:没收到答复再点用同一个请求号,服务端答复后换新
     m.c.onSay(tap({ id: 'need-hint' }))
     assert.deepEqual(Object.keys(posts()[3].data).sort(), ['activityId', 'phraseId', 'requestId'])
     assert.equal(m.c.data.sg.show, true, '短句回包不覆盖互动状态')
+    assert.equal(m.c.data.said, 'need-hint', '发出的那句就地标「已发」')
     m.c.onMute()
     assert.deepEqual([posts()[4].url, posts()[4].data.muted, posts()[4].data.expectedRevision], ['/api/team/signal/mute', true, 0])
     m.c.onReason(tap({ id: '13', code: 'SPAM' }))
