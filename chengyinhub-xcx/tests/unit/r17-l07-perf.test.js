@@ -138,3 +138,45 @@ test('预发开局:到站 / 进一屏时先发 /advanced/start,开局直接用�
   assert.match(js, /that\.onComplete\(nodeId, r\.data\);\n\s*that\._prefetchKit\(nodeId\);/, '到站成功即预发')
   assert.match(js, /list\[i\]\.top < box\.bottom \+ box\.height[^\n]*\n\s*if \(soonGame\) that\._prefetchKit\(soonGame\.nodeId\);/, '玩法行进下方一屏内预发')
 })
+
+test('前几章封顶:只完整铺最近 2 章,更早的只留章名 +「已完成 · 点开回看」,点开 / 从目录跳回才铺', () => {
+  const trail = require.resolve('../../pages/play/utils/chapter-trail.js')
+  const sc = require.resolve('../../pages/play/utils/story-continuous.js')
+  const saved = require.cache[trail]
+  require(trail)
+  const real = require.cache[trail].exports
+  require.cache[trail].exports = Object.assign({}, real, { chapterReadState: () => 'completed' })
+  delete require.cache[sc]
+  try {
+    const S = require(sc)
+    const card = (id) => ({ id, title: '第' + id + '章', meta: '第 ' + id + ' 章', blocks: [{ type: 'text', content: '第' + id + '章的正文' }, { type: 'image', url: 'https://www.chengyinhub.com/prod-api/profile/x' + id + '.jpg' }] })
+    const cards = [card(1), card(2), card(3), card(4), card(5)]
+    const v = S.priorView(cards, 5, [], {})
+    assert.deepEqual(v.map((c) => c.id), ['1', '2', '3', '4'], '章名行都在(目录跳转锚点不丢)')
+    assert.deepEqual(v.map((c) => c.items.length), [0, 0, 2, 2], '只有最近 2 章带正文和图')
+    assert.deepEqual(v.map((c) => c.fold || 0), [2, 2, 0, 0])
+    const o = S.priorView(cards, 5, [], { open: { 1: 1 } })
+    assert.equal(o[0].items.length, 2, '点开的章铺开')
+    assert.equal(o[1].items.length, 0)
+
+    // 页面:点「点开回看」/ 目录跳回收起的章 → 铺开
+    const page = Object.assign(Object.create(S.methods), {
+      data: { chapter: { id: 5 }, chapterCards: cards, nodes: [], chapterPrior: [], chapterFull: true, isPreview: false },
+      _runSessionScope: () => null,
+      setData(p, cb) { Object.assign(this.data, p); if (cb) cb() },
+      _landAt() {},
+    })
+    page._syncPrior(false)
+    assert.equal(page.data.chapterPrior[0].items.length, 0)
+    page.onPriorUnfold({ currentTarget: { dataset: { id: '1' } } })
+    assert.equal(page.data.chapterPrior[0].items.length, 2)
+    assert.equal(page._scrollToChapter({ id: 2 }), true)
+    assert.equal(page.data.chapterPrior[1].items.length, 2, '目录跳回收起的章先铺开')
+  } finally {
+    require.cache[trail].exports = real
+    delete require.cache[sc]
+    if (!saved) delete require.cache[trail]
+  }
+  const wxml = read('pages/play/index.wxml')
+  assert.match(wxml, /<view wx:if="\{\{c\.fold\}\}" class="chprior__fold" data-id="\{\{c\.id\}\}" catchtap="onPriorUnfold" aria-role="button"/)
+})
