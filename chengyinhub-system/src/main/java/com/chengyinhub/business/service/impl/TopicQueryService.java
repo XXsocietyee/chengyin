@@ -115,14 +115,14 @@ public class TopicQueryService {
     //
     // 做法:先在内存索引里把命中的主题 id 解出来,再作为 `or id in (...)` 交给原来那条公开列表 SQL。
     // 可见性、分页和总数仍全部由那条 SQL 决定(隐藏/未发布/已删除照旧挡在 SQL 里),不在某一页之后再过滤。
-    // 索引只放 {id, 全拼, 首字母, 英文名},过期后由下一次拉丁搜索懒重建(主题写入点有二十多处、分散在
+    // 索引只放 {id, 分音节全拼, 首字母, 英文名},过期后由下一次拉丁搜索懒重建(主题写入点有二十多处、分散在
     // 六个服务里,逐个挂作废钩子改动面太大;删除/下架不依赖重建,因为可见性始终由 SQL 判)。
     // ---------------------------------------------------------------------
 
     /** 索引最长存活时间:新建/改名的主题最迟这么久后能被拼音/英文名搜到;中文搜索不受影响。 */
     static final long LATIN_INDEX_TTL_MS = 60_000L;
 
-    private record LatinEntry(long id, String full, String initials, String english) { }
+    record LatinEntry(long id, String pinyin, String initials, String english) { }
 
     private volatile List<LatinEntry> latinIndex;
     private volatile long latinIndexBuiltAt;
@@ -151,7 +151,7 @@ public class TopicQueryService {
     List<Long> latinTopicIds(String latinQuery) {
         List<Long> ids = new java.util.ArrayList<>();
         for (LatinEntry e : latinIndex()) {
-            if (com.chengyinhub.common.utils.PinyinUtils.matchesLatin(latinQuery, e.full(), e.initials(), e.english())) {
+            if (com.chengyinhub.common.utils.PinyinUtils.matchesLatin(latinQuery, e.pinyin(), e.initials(), e.english())) {
                 ids.add(e.id());
             }
         }
@@ -182,7 +182,7 @@ public class TopicQueryService {
                     row.get("i18n") == null ? null : String.valueOf(row.get("i18n")),
                     com.chengyinhub.common.i18n.ContentI18nResolver.EN).text("name", name);
             out.add(new LatinEntry(((Number) id).longValue(), keys[0], keys[1],
-                    com.chengyinhub.common.utils.PinyinUtils.latinKey(english)));
+                    com.chengyinhub.common.utils.PinyinUtils.latinWords(english)));
         }
         return java.util.Collections.unmodifiableList(out);
     }

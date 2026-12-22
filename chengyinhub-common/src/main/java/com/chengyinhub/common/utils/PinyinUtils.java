@@ -62,11 +62,6 @@ public class PinyinUtils {
 
     /** 一次算两路并缓存 —— 调用方总是两个都要,分两次算等于把字典查两遍。 */
     private static String[] convert(String text) {
-        return convert(text, true);
-    }
-
-    /** useCache=false 给批量建索引用:几千个主题名一次过,不该把地图那份有界缓存冲掉。 */
-    private static String[] convert(String text, boolean useCache) {
         if (text == null) {
             return new String[] { "", "" };
         }
@@ -74,12 +69,10 @@ public class PinyinUtils {
         if (key.isEmpty()) {
             return new String[] { "", "" };
         }
-        if (useCache) {
-            synchronized (CACHE) {
-                String[] hit = CACHE.get(key);
-                if (hit != null) {
-                    return hit;
-                }
+        synchronized (CACHE) {
+            String[] hit = CACHE.get(key);
+            if (hit != null) {
+                return hit;
             }
         }
         StringBuilder full = new StringBuilder(key.length() * 4);
@@ -111,10 +104,8 @@ public class PinyinUtils {
             // 其余(标点、空格、生僻符号)整个丢掉:用户不会连标点一起敲
         }
         String[] result = new String[] { full.toString(), initials.toString() };
-        if (useCache) {
-            synchronized (CACHE) {
-                CACHE.put(key, result);
-            }
+        synchronized (CACHE) {
+            CACHE.put(key, result);
         }
         return result;
     }
@@ -133,11 +124,11 @@ public class PinyinUtils {
      * 词出现在更长的名字里(「重庆夜游」)同样按这里读。
      */
     private static final Map<String, String[]> SEARCH_PHRASE_READINGS = Map.of(
-            "重庆", new String[] { "chongqing", "cq" },
-            "长沙", new String[] { "changsha", "cs" },
-            "长春", new String[] { "changchun", "cc" },
-            "厦门", new String[] { "xiamen", "xm" },
-            "成都", new String[] { "chengdu", "cd" });
+            "重庆", new String[] { "chong qing", "cq" },
+            "长沙", new String[] { "chang sha", "cs" },
+            "长春", new String[] { "chang chun", "cc" },
+            "厦门", new String[] { "xia men", "xm" },
+            "成都", new String[] { "cheng du", "cd" });
 
     /**
      * 用户输入是不是「拉丁字母关键词」;是就返回规范化后的查询串(小写、只留 a-z0-9),否则 null。
@@ -174,59 +165,112 @@ public class PinyinUtils {
     }
 
     /**
-     * 搜索用的两路键:{全拼, 首字母},都是小写 a-z0-9。与 toPinyin/toInitials 的区别只有一处:
-     * {@link #SEARCH_PHRASE_READINGS} 里的多音字地名按正确读音出。不走地图那份缓存。
+     * 搜索用的两路键:{按音节空格分隔的全拼, 首字母},如「上海外滩」→ {"shang hai wai tan", "shwt"}。
+     * 与 toPinyin/toInitials 的区别:保留音节边界(给 {@link #matchesLatin} 用),
+     * {@link #SEARCH_PHRASE_READINGS} 里的多音字地名按正确读音出,且不走地图那份缓存。
+     * 名字里本来就有的拉丁字母/数字串(「B1」)算一个音节。
      */
     public static String[] toSearchKeys(String text) {
-        if (text == null || text.isEmpty()) {
+        StringBuilder spaced = new StringBuilder();
+        StringBuilder initials = new StringBuilder();
+        if (text == null) {
             return new String[] { "", "" };
         }
-        StringBuilder full = new StringBuilder(text.length() * 4);
-        StringBuilder initials = new StringBuilder(text.length());
-        int from = 0;
-        while (from < text.length()) {
-            int at = -1;
+        StringBuilder run = new StringBuilder();
+        int i = 0;
+        while (i < text.length()) {
             String phrase = null;
             for (String candidate : SEARCH_PHRASE_READINGS.keySet()) {
-                int found = text.indexOf(candidate, from);
-                if (found >= 0 && (at < 0 || found < at)) {
-                    at = found;
+                if (text.startsWith(candidate, i)) {
                     phrase = candidate;
+                    break;
                 }
             }
-            String[] plain = convert(at < 0 ? text.substring(from) : text.substring(from, at), false);
-            full.append(plain[0]);
-            initials.append(plain[1]);
-            if (at < 0) {
-                break;
+            if (phrase != null) {
+                flushRun(run, spaced, initials);
+                for (String syllable : SEARCH_PHRASE_READINGS.get(phrase)[0].split(" ")) {
+                    appendSyllable(syllable, spaced, initials);
+                }
+                i += phrase.length();
+                continue;
             }
-            String[] fixed = SEARCH_PHRASE_READINGS.get(phrase);
-            full.append(fixed[0]);
-            initials.append(fixed[1]);
-            from = at + phrase.length();
+            char c = text.charAt(i++);
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) {
+                run.append(Character.toLowerCase(c));
+                continue;
+            }
+            flushRun(run, spaced, initials);
+            String[] readings = null;
+            try {
+                readings = PinyinHelper.toHanyuPinyinStringArray(c, FORMAT);
+            } catch (Exception e) {
+                readings = null;
+            }
+            if (readings != null && readings.length > 0 && readings[0] != null) {
+                appendSyllable(keepAlnum(readings[0]), spaced, initials);
+            }
         }
-        return new String[] { full.toString(), initials.toString() };
+        flushRun(run, spaced, initials);
+        return new String[] { spaced.toString(), initials.toString() };
     }
 
-    /** 英文名的比较键:小写、只留 a-z0-9(「Hong Kong」→ hongkong),与 {@link #latinQuery} 同口径。 */
-    public static String latinKey(String text) {
-        return text == null ? "" : keepAlnum(text.toLowerCase(java.util.Locale.ROOT));
+    private static void flushRun(StringBuilder run, StringBuilder spaced, StringBuilder initials) {
+        if (run.length() > 0) {
+            appendSyllable(run.toString(), spaced, initials);
+            run.setLength(0);
+        }
+    }
+
+    private static void appendSyllable(String syllable, StringBuilder spaced, StringBuilder initials) {
+        if (syllable.isEmpty()) {
+            return;
+        }
+        if (spaced.length() > 0) {
+            spaced.append(' ');
+        }
+        spaced.append(syllable);
+        initials.append(syllable.charAt(0));
+    }
+
+    /** 英文名的比较键:小写、按词空格分隔、只留 a-z0-9(「Night Walk, Bund」→ "night walk bund")。 */
+    public static String latinWords(String text) {
+        if (text == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder(text.length());
+        boolean gap = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = Character.toLowerCase(text.charAt(i));
+            if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
+                if (gap && sb.length() > 0) {
+                    sb.append(' ');
+                }
+                sb.append(c);
+                gap = false;
+            } else {
+                gap = true;
+            }
+        }
+        return sb.toString();
     }
 
     /**
-     * 一个规范化后的拉丁查询是否命中某个名字。
+     * 一个规范化后的拉丁查询({@link #latinQuery})是否命中某个名字。
      *
      * <ul>
-     *   <li>一个字母:只看首字母串的开头(「s」命中「上海 sh」,不命中「青岛 qd」里的任何位置)。</li>
-     *   <li>两个及以上:首字母串以它开头,或全拼包含它,或英文名(latinKey)包含它。</li>
+     *   <li>一个字母:只看首字母串的开头(「s」命中「上海 sh」,不命中「重庆 cq」里的 q)。</li>
+     *   <li>两个及以上:首字母串以它开头;或全拼从名字开头匹配(边打边搜,「shang」命中上海);
+     *       或从名字中间某个音节开头匹配且至少盖住这个完整音节(「waitan」「wai」命中上海外滩,「sh」「wa」不命中
+     *       重庆山城、上海外滩 —— 否则两个字母会扫出所有带「山/沙/市」的名字);
+     *       或英文名从任意一个词开头匹配(「bund」「night walk」)。查询里没有空格,跨音节/跨词连着比。</li>
      * </ul>
      *
      * @param query    {@link #latinQuery} 的结果
-     * @param full     全拼
-     * @param initials 首字母
-     * @param english  英文名的 {@link #latinKey},没有就传 null / ""
+     * @param pinyin   {@link #toSearchKeys} 的第 0 项(空格分隔的音节)
+     * @param initials {@link #toSearchKeys} 的第 1 项
+     * @param english  英文名的 {@link #latinWords},没有就传 null / ""
      */
-    public static boolean matchesLatin(String query, String full, String initials, String english) {
+    public static boolean matchesLatin(String query, String pinyin, String initials, String english) {
         if (query == null || query.isEmpty()) {
             return false;
         }
@@ -236,8 +280,46 @@ public class PinyinUtils {
         if (query.length() == 1) {
             return false;
         }
-        return (full != null && full.contains(query))
-                || (english != null && !english.isEmpty() && english.contains(query));
+        return matchesFromSegmentStart(query, pinyin, true) || matchesFromSegmentStart(query, english, false);
+    }
+
+    /**
+     * query 能否从 spaced 某个段(音节/词)的开头起、跳过段间空格连续比上。
+     * wholeSegmentInside=true 时,除第一段外的起点要求至少盖住起点那一整段。
+     */
+    private static boolean matchesFromSegmentStart(String query, String spaced, boolean wholeSegmentInside) {
+        if (spaced == null || spaced.isEmpty()) {
+            return false;
+        }
+        for (int start = 0; start < spaced.length(); start++) {
+            if (start > 0 && spaced.charAt(start - 1) != ' ') {
+                continue;
+            }
+            int i = start;
+            int k = 0;
+            boolean leftFirstSegment = false;
+            while (k < query.length() && i < spaced.length()) {
+                char c = spaced.charAt(i);
+                if (c == ' ') {
+                    leftFirstSegment = true;
+                    i++;
+                    continue;
+                }
+                if (c != query.charAt(k)) {
+                    break;
+                }
+                i++;
+                k++;
+            }
+            if (k < query.length()) {
+                continue;
+            }
+            if (start == 0 || !wholeSegmentInside || leftFirstSegment
+                    || i == spaced.length() || spaced.charAt(i) == ' ') {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
