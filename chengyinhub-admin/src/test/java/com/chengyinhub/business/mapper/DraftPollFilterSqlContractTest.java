@@ -63,7 +63,7 @@ class DraftPollFilterSqlContractTest {
     void removingCityFilterFromSharedTopicWhereFailsTheContract() throws Exception {
         String activity = read("../chengyinhub-system/src/main/resources/mapper/business/CmsActivityMapper.xml");
         String topic = read("../chengyinhub-system/src/main/resources/mapper/business/CmsTopicMapper.xml");
-        String mutated = topic.replaceAll("(?s)<if test=\"cityKeyword != null and cityKeyword != ''\">.*?</if>", "");
+        String mutated = topic.replaceAll("(?s)<if test=\"cityKeyword != null and cityKeyword != ''\">(?:<if .*?</if>|(?!</if>).)*</if>", "");
         assertFalse(mutated.equals(topic), "负控必须确实摘掉城市筛选");
         assertThrows(AssertionError.class, () -> assertPublicLocationBoundSql(activity, mutated));
     }
