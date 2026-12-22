@@ -2332,6 +2332,12 @@
         "module": "chengyinhub-system",
         "members": ["com.chengyinhub.business.service.impl.TrustedPublisherServiceImpl"],
         "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiPricingController", "com.chengyinhub.web.controller.api.ApiTopicController"]
+      },
+      {
+        "id": "PS_PASSWORD_SIGN_IN_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiPasswordSignInController"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiLoginController"]
       }
     ],
     "allowed_directions": [

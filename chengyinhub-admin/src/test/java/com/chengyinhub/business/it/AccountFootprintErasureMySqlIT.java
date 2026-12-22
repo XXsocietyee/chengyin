@@ -30,6 +30,7 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
             "npc_chat_log", "npc_chat_request", "ai_generation_log"};
     /** 快照之后才有的表 → 建表的 migration(只截取该表的 CREATE TABLE 原文)。 */
     private static final String[][] LATER = {
+            {"member_login_password", "migration_20261222_member_login_password.sql"},
             {"ums_member_identity", "migration_ums_member_identity_20260919.sql"},
             {"platform_pass_order", "migration_20261110_platform_pass.sql"},
             {"platform_pass_apple_account", "migration_20261222_apple_pass.sql"},

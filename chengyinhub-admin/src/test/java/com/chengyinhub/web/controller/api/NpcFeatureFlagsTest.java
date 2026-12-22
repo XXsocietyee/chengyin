@@ -111,6 +111,8 @@ class NpcFeatureFlagsTest {
                         "userInvoice", "freeExploreBundle",
                         // 账号关联:App 凭它决定是否显示绑定手机号 / 微信入口,与接口闸同一个配置键
                         "accountLink",
+                        // 密码登录:App 凭它决定是否显示密码登录与设置密码入口,与接口闸同一个配置键
+                        "passwordSignIn",
                         // P0-14:「关于」页与 AI 生成入口的算法备案号公示位(字符串,未配置为空串)
                         "aigcFilingNo",
                         // be-platform L09:MetricKit 诊断上报(AppDiagnosticsFeatureGate)
@@ -122,6 +124,7 @@ class NpcFeatureFlagsTest {
         assertEquals(false, data.get("merchantNpcChat"), "门店主页对话必须默认关闭");
         assertEquals(false, data.get("clubMembership"), "会员收费功能必须默认关闭");
         assertEquals(false, data.get("accountLink"), "账号关联必须默认关闭");
+        assertEquals(false, data.get("passwordSignIn"), "密码登录必须默认关闭");
         assertEquals(false, data.get("merchantDeskProducts"), "D2:商家工作台商品与履约必须默认关闭");
         assertEquals(false, data.get("supportTickets"), "我的工单读取必须默认关闭");
         assertEquals(true, data.get("finishNearbyRoute"), "配置明确为 true 时必须能开启完赛推荐灰度");

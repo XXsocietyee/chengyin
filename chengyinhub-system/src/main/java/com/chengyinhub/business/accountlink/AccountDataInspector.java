@@ -20,9 +20,13 @@ import java.util.stream.Collectors;
  */
 @Component
 public class AccountDataInspector {
+    static final String LOGIN_PASSWORD_TABLE = "member_login_password";
+
     /** 不代表用户数据、且只要登录或浏览就会自动产生的表；增删都要评审。 */
     private static final Set<String> IGNORED_TABLES = Set.of(
             "account_link_audit",
+            // 登录凭证，不是数据；合并时停用账号的那一行由 AccountLinkService 删除
+            LOGIN_PASSWORD_TABLE,
             // 单独用 pending_member 判断待注销；已撤销/失败的历史申请不算数据
             "account_deregistration",
             // 单独判断：只有注册赠送流水才算空

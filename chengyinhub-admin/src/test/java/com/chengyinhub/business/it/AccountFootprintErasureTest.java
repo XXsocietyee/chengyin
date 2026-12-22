@@ -21,6 +21,7 @@ public class AccountFootprintErasureTest extends AccountFootprintErasureScenario
                     + "website varchar(255),work_address varchar(255),introduction varchar(255),balance decimal(12,2),point int,del_flag int,"
                     + "deregister_status varchar(20),deregister_apply_time datetime,deregister_execute_after datetime,create_by varchar(64),"
                     + "create_time datetime,update_by varchar(64),update_time datetime)",
+            "member_login_password(member_id bigint primary key,password_hash varbinary(100) not null,create_time datetime,update_time datetime)",
             "ums_member_address(" + ID + "member_id bigint)", "ums_member_identity(" + ID + "member_id bigint)",
             "ums_member_withdrawal(" + ID + "member_id bigint,realname varchar(9),bank_name varchar(9),bank_account varchar(9),mobilephone varchar(9),"
                     + "realname_enc varchar(9),bank_name_enc varchar(9),bank_account_enc varchar(9),mobilephone_enc varchar(9),"
