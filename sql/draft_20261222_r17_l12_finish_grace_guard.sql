@@ -27,10 +27,12 @@ SELECT '活动结束宽限(分钟)', 'play.activity.end_grace_minutes', '120', '
        'r17 D8:活动 end_date 前已开局的本局可继续到 end_date + 本值;上限 120;0=关闭(一刀切)'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'play.activity.end_grace_minutes');
 
--- #16:完成路线后第二条自玩票折扣。代码里键缺失 = 0 = 关闭;执行本句种入 20(8 折)才生效。窗口默认 48 小时;百分比夹在 0–50。
+-- #16:完成路线后第二条自玩票折扣。代码里键缺失 = 0 = 关闭;本句只种入 0(仍然关闭),让业主能在后台「参数设置」里直接改。
+--   ★ iOS 新版发布之后再由业主把值调高(20 = 8 折);旧版 App 要求实付 == 票面,提前打折会让 iPhone 下单卡在「结果未知」。
+--   窗口默认 48 小时;百分比夹在 0–50。
 INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
-SELECT '第二条路线-折扣百分比', 'play.finish.second_route.percent_off', '20', 'N', 'admin', NOW(),
-       'r17 #16:通关后窗口内买第二条自玩票减免的百分比;20=8折;0=关闭;上限 50'
+SELECT '第二条路线-折扣百分比', 'play.finish.second_route.percent_off', '0', 'N', 'admin', NOW(),
+       'r17 #16:通关后窗口内买第二条自玩票减免的百分比;0=关闭(默认);20=8折;上限 50;iOS 新版发布后再调高'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'play.finish.second_route.percent_off');
 INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
 SELECT '第二条路线-窗口(小时)', 'play.finish.second_route.window_hours', '48', 'N', 'admin', NOW(),

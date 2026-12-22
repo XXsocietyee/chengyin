@@ -179,6 +179,7 @@ class ScheduleUtilsTest
                 Arguments.of("orderCloseTask.closeExpired()", "com.chengyinhub.business.task.OrderCloseTask"),
                 Arguments.of("orderCloseTask.reconcileExpiredPaying()", "com.chengyinhub.business.task.OrderCloseTask"),
                 Arguments.of("piiBackfillTask.run()", "com.chengyinhub.business.task.PiiBackfillTask"),
+                Arguments.of("playStuckMonitorTask.run()", "com.chengyinhub.business.task.PlayStuckMonitorTask"),
                 Arguments.of("refundReconcileTask.reconcile()", "com.chengyinhub.business.task.RefundReconcileTask"),
                 Arguments.of("registrationAutoVerifyTask.run()", "com.chengyinhub.business.task.RegistrationAutoVerifyTask"),
                 Arguments.of("roamRewardDeliveryTask.run()", "com.chengyinhub.business.task.RoamRewardDeliveryTask"),

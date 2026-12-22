@@ -775,6 +775,26 @@ class HistoryPlanning(RepoFixture):
             self.assertIn(target, job_text)
         self.assertEqual(2, job_text.count("'3', '1', '1', 'admin'"), "both rows stay registered paused")
 
+    def test_play_stuck_job_is_post_deploy_paused_and_its_indexes_are_pre_deploy(self):
+        job_id, index_id = "20261222_play_stuck_monitor_job", "20261222_play_stuck_monitor_indexes"
+        for migration_id in (job_id, index_id):
+            self.write("chengyinhub-admin/sql/migration_" + migration_id + ".sql")
+        manifest = build_manifest(self.tmp, TARGET, dependencies={job_id: [index_id]})
+        phases = {m["migrationId"]: m.get("executionPhase") for m in manifest["migrations"]}
+        self.assertEqual("POST_DEPLOY", phases[job_id])
+        self.assertIsNone(phases[index_id])
+        plan = plan_release(manifest, [], bootstrap=self.fresh)
+        states = {row["migrationId"]: row["state"] for row in plan["migrations"]}
+        self.assertEqual("DEFERRED_POST_DEPLOY", states[job_id])
+        self.assertEqual("PENDING", states[index_id])
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "ci", "migration-dependencies.json"), encoding="utf-8") as handle:
+            self.assertEqual([index_id], json.load(handle)["dependencies"][job_id])
+        with open(os.path.join(root, "chengyinhub-admin", "sql", "migration_" + job_id + ".sql"), encoding="utf-8") as handle:
+            job_text = handle.read()
+        self.assertEqual(1, job_text.count("'3', '1', '1', 'admin'"), "row stays registered paused")
+        self.assertNotRegex(job_text, r"(?im)^\s*(delete|update)\b")
+
     def test_demo_seed_is_inventory_only_and_never_a_pending_release_write(self):
         self.write("chengyinhub-admin/sql/seed_preset_demo.sql")
         manifest = build_manifest(self.tmp, TARGET, dependencies={"beta": ["alpha"]})

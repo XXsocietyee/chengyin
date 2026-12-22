@@ -26,6 +26,8 @@ MIGRATION_PREFIX = "migration_"
 # 20261104_content_safety_jobs_post_deploy: ROUND10 r1 F1/F2 - two sys_job rows whose beans only the new jar has.
 POST_DEPLOY_MIGRATIONS = {"20261012_merchant_commerce_reconcile_job", "20261012_monitor_missing_jobs", "20261012_roam_presence_revoke_job",
                           "20261104_content_safety_jobs_post_deploy",
+                          # r17-L04:sys_job 一行,bean playStuckMonitorTask 只有新 jar 才有(同上一条的理由)
+                          "20261222_play_stuck_monitor_job",
                           # 第十二轮 k1 第 10 项(r1 F2):旧 jar 编辑器仍按分钟写,必须等新 jar 起来再换算
                           "20261104_topic_total_time_seconds"}
 BOOTSTRAP_SQL = {
@@ -77,11 +79,10 @@ EXPLICIT_AUXILIARY_SQL = {
     "sql/draft_20261207_parity2_look_story.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261207_parity_proto_images.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261207_stop_copy_fixes.sql": "AUXILIARY_NOT_EXECUTED",
+    # 下一行已被 draft_20261222_r17_l02_stopgames_reviewed 取代,两份都不要执行(见 sql/r17/README.md)。
     "sql/draft_20261207_stopgames_content.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261207_theme_fixes.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261207_xmas_tree_hunt_31_topics.sql": "AUXILIARY_NOT_EXECUTED",
-    # 2026-12-20 连线判错回复改成不带数目的说法。未执行,业主确认后按 chengyin-db-migrate 手工执行。
-    "sql/draft_20261220_match_fail_reply_count_neutral.sql": "AUXILIARY_NOT_EXECUTED",
     # 2026-12-10 圣诞颂歌上线:先删首版 31 主题种子(未上架、零引用),再装 16 主题新版,开售前上架。按 chengyin-db-migrate 手工执行。
     "sql/draft_20261210_xmas_remove_old_31_seed.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261210_xmas_list_for_sale.sql": "AUXILIARY_NOT_EXECUTED",
@@ -136,9 +137,6 @@ EXPLICIT_AUXILIARY_SQL = {
     "sql/draft_20261222_daily_question_pool_sample.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261222_support_feedback_admin_menu.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261222_author_clear_gate_switch.sql": "AUXILIARY_NOT_EXECUTED",
-    # r16-z25 基线上已有、尚未登记的两份内容草稿(同档;不登记会让 SQL inventory 门禁拦下整个 backend job)。
-    "sql/draft_20261220_match_fail_reply_count_neutral.sql": "AUXILIARY_NOT_EXECUTED",
-    "sql/draft_20261222_kits_photo_allowskip_estimate_tolerance.sql": "AUXILIARY_NOT_EXECUTED",
     # Architecture-day A/D: exact disposable test fixtures and non-executed
     # review proposals; canonical executable migrations remain fully checked.
     "chengyinhub-admin/src/test/resources/architecture-day-a-fixture.sql": "TEST_FIXTURE",
@@ -289,6 +287,20 @@ EXPLICIT_AUXILIARY_SQL = {
     "sql/xmas-script-20261212-applied/part-17-final-check.sql": "AUXILIARY_NOT_EXECUTED",
     # 2026-12-13 圣诞颂歌开售时间改为 12-12(业主),已在生产执行并回读。
     "sql/applied_20261213_xmas_sale_open.sql": "AUXILIARY_NOT_EXECUTED",
+    # 2026-12-22 r17 各车道草稿(顺序、可选项与「不要执行」名单见 sql/r17/README.md)。runner 不执行、不进发布台账。
+    # 可上线的开关 / 数据列:
+    "sql/draft_20261222_r17_l12_finish_grace_guard.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261222_r17_l24_gift_buy_entry_flag.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261222_r17_branch_choice_lint_on.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_r17_L31_route_pacing.sql": "AUXILIARY_NOT_EXECUTED",
+    # 不要执行:按 12-04 的路线内容写,线上内容 12-19 已整体替换。
+    "sql/draft_20261222_r17_l02_stopgames_reviewed.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261222_r17_l02_weak5_onsite.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_r17_content_align.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_r17_l19_content.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261222_r17_mystery_meta_finale.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_r17_L18_hangman_pool.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261222_r17_l10_corridor_beats.sql": "AUXILIARY_NOT_EXECUTED",
 }
 IGNORED_DIRS = {".git", "node_modules", "target"}
 MIGRATION_ID = re.compile(r"^[a-z0-9][a-z0-9_]*$")

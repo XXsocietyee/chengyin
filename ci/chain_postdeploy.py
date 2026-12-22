@@ -33,6 +33,8 @@ BEANS = {
     # ROUND10 f4 第 5 项:migration_20261104_content_safety_jobs_post_deploy.sql 的两个 bean 也必须在新 jar 里。
     "contentSafetyRecheckTask": "com.chengyinhub.business.task.ContentSafetyRecheckTask",
     "sensitiveContentRescanTask": "com.chengyinhub.business.task.SensitiveContentRescanTask",
+    # r17-L04:migration_20261222_play_stuck_monitor_job.sql 的 bean,同样必须先在新 jar 里。
+    "playStuckMonitorTask": "com.chengyinhub.business.task.PlayStuckMonitorTask",
 }
 # group, cron, misfire, concurrent, status; existing operator-owned rows must stay byte-for-byte equal.
 NEW_ROWS = {
