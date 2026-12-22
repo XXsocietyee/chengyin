@@ -880,6 +880,12 @@ public class PlayNodeQueryApplication {
         if (read.selfPlay) {
             data.put("expiresAt", read.passExpiresAt);
         }
+        // r17 D8:play 顶栏「距活动结束 X 分钟」只读这两个字段;inGrace = 已过活动结束时间、本局在宽限内继续。
+        if (!read.selfPlay && read.playUntil != null) {
+            data.put("playUntil", read.playUntil);
+            data.put("playUntilInGrace", read.timeErr == null && read.activityEndDate != null
+                    && !new Date().before(read.activityEndDate));
+        }
         if (read.playMode == PlayMode.FREE_COLLECT) {
             chapters = gateFreeExploreChapters(chapters, read.placeChapterIds, read.visitedChapterIds);
             data.put("storyUnlocked", read.visitedChapterIds.size());
@@ -1086,6 +1092,9 @@ public class PlayNodeQueryApplication {
     /** Request-owned projection values only: no service references or executable continuations. */
     static final class NodeProjection {
         com.fasterxml.jackson.databind.JsonNode contentSnapshot;
+        /** r17 D8:活动局可玩到的时刻(活动结束,或结束前已开局 = 结束 + 宽限);自玩/无结束时间为 null。 */
+        Date playUntil;
+        Date activityEndDate;
         final Map<Long,com.fasterxml.jackson.databind.JsonNode> presentedContents = new LinkedHashMap<>();
         final Long memberId;
         final boolean selfPlay;

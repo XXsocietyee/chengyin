@@ -90,7 +90,7 @@ public class PlayContentManifestApplication {
             // 活动路径的准入与原 /nodes 同源:报名成功=已支付。未报名者读不到清单。
             if (!playCompletionFacts.isRegistered(memberId, activityId))
                 return new AjaxResult(402, "请先报名并完成支付");
-            String timeErr = playNodeContext.activityTimeError(activity);
+            String timeErr = playNodeContext.activityTimeError(activity, memberId);
             if (timeErr != null) return error(timeErr);
         } else {
             if (topicId == null || topicId <= 0L) return error("参数有误");

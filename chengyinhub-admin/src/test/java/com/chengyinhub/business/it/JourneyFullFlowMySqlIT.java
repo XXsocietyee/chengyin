@@ -928,6 +928,8 @@ class JourneyFullFlowMySqlIT {
         @Override
         public List<TopicRouteSession> selectHistoryPage(Long memberId,Long topicId,Long beforeSessionId,int limit) {return real.selectHistoryPage(memberId,topicId,beforeSessionId,limit);}
         public List<String> selectEndingResults(Long memberId,Long topicId) {return real.selectEndingResults(memberId,topicId);}
+        public List<java.util.Map<String,Object>> selectEndingShares(Long topicId) {return real.selectEndingShares(topicId);}
+        public int countEndingPlayers(Long topicId) {return real.countEndingPlayers(topicId);}
         public List<TopicRouteSession> selectHistory(Long memberId, Long topicId) { return real.selectHistory(memberId,topicId); }
 
         @Override

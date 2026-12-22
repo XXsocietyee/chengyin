@@ -88,6 +88,10 @@ public class PlayNodeCompletionApplication {
     private ITopicCompletionAwardService topicCompletionAwardService;
     @Autowired
     private IShopDayProofService shopDayProofService;
+
+    /** r17 D10 守卫奖励封顶读侧;直接 new 的存量单测为 null(= 不封顶)。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.ArriveLocationGuard arriveLocationGuard;
     @Autowired
     private com.chengyinhub.business.mapper.MemberCollectibleMapper memberCollectibleMapper;
     @Autowired
@@ -307,6 +311,11 @@ public class PlayNodeCompletionApplication {
         // CG-ALL-11:桌面完成的局没有任何到场事实 ⇒ 节点与通关奖励都只发探索值与徽章(读失败同样封顶)。
         if (rewardPolicy == RewardPolicy.FULL && shopDayProofService != null
                 && shopDayProofService.deskRun(memberId, actId, node.getTopicId())) {
+            rewardPolicy = RewardPolicy.XP_BADGE_ONLY;
+        }
+        // r17 D10:守卫 reward 模式判过的开局(位移/速度异常)只罚奖励 —— 节点与通关都只发探索值与徽章,不拦、不封号。
+        if (rewardPolicy == RewardPolicy.FULL && arriveLocationGuard != null
+                && arriveLocationGuard.rewardCapped(memberId, actId, node.getTopicId())) {
             rewardPolicy = RewardPolicy.XP_BADGE_ONLY;
         }
         RewardPolicy topicRewardPolicy = rewardPolicy;

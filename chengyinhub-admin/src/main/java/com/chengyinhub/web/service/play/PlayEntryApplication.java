@@ -99,6 +99,8 @@ public class PlayEntryApplication {
         boolean registered;
         boolean leadSpectator = false;
         Date passExpiresAt = null;
+        Date activityEndDate = null;
+        Date playUntil = null; // r17 D8:活动局可玩到的时刻(结束时间或宽限结束),play 顶栏倒计时读它
         Long clubId = null; // 升级2:俱乐部局判据,响应尾部按它发 myRole
         if (!selfPlay) {
             if (activityId == null) return error("参数有误");
@@ -106,7 +108,9 @@ public class PlayEntryApplication {
             if (activity == null || activity.getTopicId() == null) return error("活动或主题不存在");
             tId = activity.getTopicId();
             progActId = activityId;
-            timeErr = playNodeContext.activityTimeError(activity);
+            timeErr = playNodeContext.activityTimeError(activity, memberId);
+            playUntil = playNodeContext.playUntil(activity, memberId);
+            activityEndDate = activity.getEndDate();
             registered = playCompletionFacts.isRegistered(memberId, activityId);
             clubId = activity.getClubId();
             // [F-37] 俱乐部领队可能没报名本场(运营身份,不是玩家)。原先它和普通路人一样被
@@ -232,6 +236,8 @@ public class PlayEntryApplication {
                 memberId, selfPlay, tId, progActId, timeErr, registered, leadSpectator, passExpiresAt,
                 nodeList, doneNodeIds, doneAtMap, progressByNode, completedNodeIds, hintCost,
                 hintUnlockedNodeIds, nodes, spoilerAccess, playMode, routeTopic, bargainOffered, routeState);
+        read.playUntil = playUntil;
+        read.activityEndDate = activityEndDate;
         read.contentSnapshot = com.chengyinhub.business.service.support.NodeJourneySnapshot.hasContentSnapshots(contentSnapshot)
                 ? contentSnapshot : null;
         read.capabilityDeclaration = com.chengyinhub.business.service.support.ContentCapabilityRequirements.Declaration

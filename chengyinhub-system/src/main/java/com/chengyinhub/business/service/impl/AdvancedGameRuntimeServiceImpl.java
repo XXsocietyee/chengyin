@@ -493,7 +493,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         com.chengyinhub.business.service.support.CurrentPlayRegistration.requireToContinue(activityMapper,registrationMapper,
                 memberId,session.getActivityId()!=null && session.getActivityId()>0 ? 2L : 1L,
                 session.getActivityId()!=null && session.getActivityId()>0 ? session.getActivityId() : session.getTopicId(),null,clock.now(),giftPlayEligibility,seatRecipientEligibility,codeGrantPlayEligibility);
-        requireActivityWindow(session.getActivityId(), session.getTopicId());
+        requireActivityWindow(memberId, session.getActivityId(), session.getTopicId());
         if (gameSessionRuntimeService != null) gameSessionRuntimeService.assertRoutePlayable(session.getActivityId(), session.getNodeId());
         // 第十三轮 m1 P6:已结束的玩法只会回放原结果或报「已结束」,不写任何东西;这时本局可能已通关,
         // 路线闸会误报「请先完成上一站」。只在还要写(进行中或重试)时过路线闸。
@@ -978,7 +978,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         com.chengyinhub.business.service.support.CurrentPlayRegistration.requireToContinue(activityMapper, registrationMapper,
                 memberId, session.getActivityId() != null && session.getActivityId() > 0 ? 2L : 1L,
                 session.getActivityId() != null && session.getActivityId() > 0 ? session.getActivityId() : session.getTopicId(), null, clock.now(), giftPlayEligibility, seatRecipientEligibility, codeGrantPlayEligibility);
-        requireActivityWindow(session.getActivityId(), session.getTopicId());
+        requireActivityWindow(memberId, session.getActivityId(), session.getTopicId());
         if (gameSessionRuntimeService != null) gameSessionRuntimeService.assertRoutePlayable(session.getActivityId(), session.getNodeId());
         requireRouteNodeAccess(memberId, session.getActivityId(), session.getTopicId(), session.getNodeId());
         JsonNode shared = gameSessionRuntimeService == null ? null : gameSessionRuntimeService.sharedRouteSnapshot(memberId,
@@ -1178,7 +1178,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             com.chengyinhub.business.service.support.CurrentPlayRegistration.require(activityMapper,registrationMapper,
                     memberId,actId>0 ? 2L : 1L,actId>0 ? actId : topicId,null,clock.now(),false,giftPlayEligibility,seatRecipientEligibility,codeGrantPlayEligibility);
         }
-        requireActivityWindow(actId, topicId);
+        requireActivityWindow(memberId, actId, topicId);
         if (gameSessionRuntimeService != null) gameSessionRuntimeService.assertRoutePlayable(actId, nodeId);
         requireRouteNodeAccess(memberId, actId, topicId, nodeId);
         if (gameSessionRuntimeService != null && gameSessionRuntimeService.sharedRouteSnapshot(memberId, topicId, actId, null) != null) {
@@ -1616,7 +1616,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                 throw new IllegalStateException("请先报名并完成支付");
             if(newUse) com.chengyinhub.business.service.support.CurrentPlayRegistration.require(
                     activityMapper,registrationMapper,memberId,2L,actId,null,clock.now(),true,giftPlayEligibility,seatRecipientEligibility,codeGrantPlayEligibility);
-            requireActivityWindow(actId, topicId);
+            requireActivityWindow(memberId, actId, topicId);
         } else {
             // 本路线已开局：通行证开局时有效即可打完，站内玩法同样不因中途到期被拦。
             boolean started = routeStarted(memberId, 0L, topicId);
@@ -4617,7 +4617,11 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         }
     }
 
-    private void requireActivityWindow(Long activityId, Long topicId) {
+    /** r17 D8:结束前已开局的本局可在宽限内继续(上限 sys_config,默认 2 小时);未开局照旧「活动已结束」。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.support.ActivityEndGrace activityEndGrace;
+
+    private void requireActivityWindow(Long memberId, Long activityId, Long topicId) {
         if (activityId == null || activityId <= 0) return;
         CmsActivity activity = activityMapper.selectCmsActivityById(activityId);
         if (activity == null || !topicId.equals(activity.getTopicId())) {
@@ -4627,7 +4631,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         if (activity.getStartDate() != null && now.before(activity.getStartDate())) {
             throw new IllegalStateException("活动未开始");
         }
-        if (activity.getEndDate() != null && !now.before(activity.getEndDate())) {
+        if (activity.getEndDate() != null && !now.before(activity.getEndDate())
+                && (activityEndGrace == null || !activityEndGrace.allowsAfterEnd(activity, memberId, topicId, now))) {
             throw new IllegalStateException("活动已结束");
         }
     }

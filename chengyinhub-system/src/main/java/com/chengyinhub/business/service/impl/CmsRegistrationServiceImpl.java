@@ -216,6 +216,10 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
     @Autowired(required = false)
     private com.chengyinhub.business.platformpass.PlatformPassService platformPassService;
 
+    /** r17 L12 第二条 8 折的唯一取价点;直接 new 的存量单测为 null(= 原价)。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.SecondRouteOffer secondRouteOffer;
+
     @Autowired(required = false)
     @org.springframework.context.annotation.Lazy
     private com.chengyinhub.business.service.IRegistrationSeatRecipientEligibility seatRecipientEligibility;
@@ -1066,6 +1070,10 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         }
         BigDecimal originalPrice = topic.getSelfPlayPrice();
         BigDecimal price = passCoverage != null ? BigDecimal.ZERO : clubBenefit.effectivePrice(originalPrice);
+        // r17 L12:完成路线 48 小时内的第二条 8 折 —— 报价与下单同一个取价点(SecondRouteOffer),优惠码仍按「更低才用」。
+        com.chengyinhub.business.service.support.SecondRouteOffer.Offer secondRoute = secondRouteOffer == null
+                || price.signum() <= 0 ? null : secondRouteOffer.resolve(memberId, topic.getId(), new Date());
+        if (secondRoute != null) price = secondRoute.apply(price);
         // 价格本来就不高于一口价(含通行证覆盖 / 免费主题的 0 元)⇒ 码不起作用,不套用也不核销。
         boolean promoApplied = promoLowers(price, promoCode);
         if (promoApplied) {
@@ -1481,6 +1489,10 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         com.chengyinhub.business.platformpass.PlatformPassService.Coverage passCoverage =
                 platformPassCoverage(memberId, topic, freeTopic);
         BigDecimal price = passCoverage != null ? BigDecimal.ZERO : clubBenefit.effectivePrice(originalPrice);
+        // r17 L12:完成路线 48 小时内的第二条 8 折 —— 报价与下单同一个取价点(SecondRouteOffer),优惠码仍按「更低才用」。
+        com.chengyinhub.business.service.support.SecondRouteOffer.Offer secondRoute = secondRouteOffer == null
+                || price.signum() <= 0 ? null : secondRouteOffer.resolve(memberId, topic.getId(), new Date());
+        if (secondRoute != null) price = secondRoute.apply(price);
         com.chengyinhub.business.domain.CmsPromoCode promo = resolvePromoCode(promoCodeRaw, memberId);
         boolean promoApplied = promoLowers(price, promo);
         if (promoApplied) {
@@ -1512,6 +1524,13 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
                 BigDecimal.ZERO.setScale(2, BigDecimal.ROUND_HALF_UP), couponDeductYuan, quoteSign,
                 originalPrice.subtract(price).setScale(2, BigDecimal.ROUND_HALF_UP), clubBenefit.isMember,
                 clubBenefit.prioritySignupEnabled);
+        if (secondRoute != null) {
+            Map<String, Object> offer = new java.util.LinkedHashMap<>();
+            offer.put("percentOff", secondRoute.percentOff());
+            offer.put("expiresAt", secondRoute.expiresAt());
+            offer.put("fromTopicId", secondRoute.fromTopicId());
+            result.setSecondRouteOffer(offer);
+        }
         if (promoApplied) {
             result.setPromoCodeApplied(Boolean.TRUE);
             result.setPromoCode(promo.getCode());

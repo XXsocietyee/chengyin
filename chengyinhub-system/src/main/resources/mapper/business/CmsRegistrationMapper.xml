@@ -333,6 +333,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         ORDER BY participate_date
     </select>
 
+    <select id="countPaidSelfPlayPassesSince" resultType="int">
+        SELECT COUNT(1)
+        FROM cms_registration
+        WHERE member_id = #{memberId}
+          AND owner_type = 1
+          AND purchase_kind = 2
+          AND payment_status = 2
+          AND payable_amount &gt; 0
+          AND create_time &gt;= #{since}
+    </select>
+
     <select id="countActiveSelfPlayPasses" resultType="int">
         SELECT COUNT(1)
         FROM cms_registration

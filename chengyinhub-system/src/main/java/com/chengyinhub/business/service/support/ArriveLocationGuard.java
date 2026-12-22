@@ -21,7 +21,12 @@ import java.util.Locale;
  * O-01 /api/play/arrive 位置守卫(第 4–7 层,判定见 {@link ArriveLocationGuardPolicy})。
  *
  * <p>sys_config 开关 {@value #CONFIG_MODE}(键缺失、读取异常按 off):off(默认,不读不写守卫表,
- * 与改动前逐字等价)/ shadow(照常放行,只把「本应拒绝」记成 SHADOW 供评估误伤)/ enforce(拒绝并记 REJECT)。
+ * 与改动前逐字等价)/ shadow(照常放行,只把「本应拒绝」记成 SHADOW 供评估误伤)/ reward(照常放行,
+ * 记 REWARD_CAP,本局节点与通关奖励只发探索值和徽章)/ enforce(拒绝并记 REJECT)。
+ *
+ * <p>r17 D10(业主 2026-12-21 选 B):先开 shadow 只记录 2–4 周,看清真实的作弊与漂移分布;
+ * 之后要罚也只罚奖励(reward 模式),不封号、不拦人、不收紧半径。enforce 保留原语义只为兼容旧配置,
+ * 按 D10 不应再启用。
  *
  * <p>空精度:原「空精度放行」与开关 play.arrive.require_accuracy 已删除(owner 2026-10-23 拍板,
  * 尚无真实用户,不设过渡期)。控制器对未上报 / 非法精度一律拒绝({@link #ACCURACY_MISSING} /
@@ -44,10 +49,12 @@ public class ArriveLocationGuard
     static final String VERDICT_PASS = "PASS";
     static final String VERDICT_REJECT = "REJECT";
     static final String VERDICT_SHADOW = "SHADOW";
+    /** r17 D10:本应拒绝,实际放行,本局奖励封顶为探索值 + 徽章。 */
+    static final String VERDICT_REWARD_CAP = "REWARD_CAP";
     /** 窗口查询行数上限:节流 5s ⇒ 60 分钟最多 720 次评估,放行行远少于此 */
     static final int WINDOW_ROW_LIMIT = 800;
 
-    enum Mode { OFF, SHADOW, ENFORCE }
+    enum Mode { OFF, SHADOW, REWARD, ENFORCE }
 
     /** errorCode 为 null = 放行。 */
     public record Result(String errorCode, String message, Long guardLogId, boolean appealable)
@@ -76,6 +83,7 @@ public class ArriveLocationGuard
             switch (value.trim().toLowerCase(Locale.ROOT)) {
                 case "enforce": return Mode.ENFORCE;
                 case "shadow": return Mode.SHADOW;
+                case "reward": return Mode.REWARD;
                 default: return Mode.OFF;
             }
         } catch (RuntimeException e) {
@@ -123,16 +131,17 @@ public class ArriveLocationGuard
             row.setNodeLat(BigDecimal.valueOf(nodeLat));
             row.setNodeLng(BigDecimal.valueOf(nodeLng));
             row.setAccuracyM(accuracyM == null ? null : BigDecimal.valueOf(accuracyM));
-            row.setVerdict(decision.pass() ? VERDICT_PASS : mode == Mode.ENFORCE ? VERDICT_REJECT : VERDICT_SHADOW);
+            row.setVerdict(decision.pass() ? VERDICT_PASS : mode == Mode.ENFORCE ? VERDICT_REJECT
+                    : mode == Mode.REWARD ? VERDICT_REWARD_CAP : VERDICT_SHADOW);
             row.setReasonCode(decision.reasonCode());
             row.setDetail(decision.detail());
             row.setCreatedAt(new Date(now));
             guardLogMapper.insertGuardLog(row);
 
             if (decision.pass()) return PASS;
-            if (mode == Mode.SHADOW) {
-                logger.warn("arrive 位置守卫(shadow)本应拒绝 memberId={} nodeId={} reason={} detail={}",
-                        memberId, nodeId, decision.reasonCode(), decision.detail());
+            if (mode == Mode.SHADOW || mode == Mode.REWARD) {
+                logger.warn("arrive 位置守卫({})本应拒绝 memberId={} nodeId={} reason={} detail={}",
+                        mode == Mode.SHADOW ? "shadow" : "reward", memberId, nodeId, decision.reasonCode(), decision.detail());
                 return PASS;
             }
             boolean throttle = ArriveLocationGuardPolicy.THROTTLE.equals(decision.reasonCode());
@@ -140,6 +149,23 @@ public class ArriveLocationGuard
         } catch (RuntimeException e) {
             logger.error("arrive 位置守卫不可用,按放行处理 memberId={} nodeId={}", memberId, nodeId, e);
             return PASS;
+        }
+    }
+
+    /**
+     * r17 D10:本人本场本主题最近一次开局到达是否被守卫判成 REWARD_CAP(本局奖励只发探索值与徽章)。
+     * 只认守卫表事实;开关 off/shadow 时不会有 REWARD_CAP 行,读失败按未封顶(不因守卫故障扣玩家奖励)。
+     */
+    public boolean rewardCapped(Long memberId, Long activityId, Long topicId)
+    {
+        if (memberId == null || topicId == null) return false;
+        try {
+            PlayArriveGuardLog latest = guardLogMapper.selectLatestForScope(memberId,
+                    activityId == null ? 0L : activityId, topicId);
+            return latest != null && VERDICT_REWARD_CAP.equals(latest.getVerdict());
+        } catch (RuntimeException e) {
+            logger.error("arrive 位置守卫奖励封顶读取失败,按未封顶处理 memberId={} topicId={}", memberId, topicId, e);
+            return false;
         }
     }
 
