@@ -141,6 +141,25 @@ runner).
 - The same gate caught a real bug: `member_collectible` already exists (FE-01 fragments/eggs/badges). The find table is
   now `merchant_collectible_find`; the migration's read-back assertion checks columns so a name clash would go red.
 
+## Account deletion (added 2026-12-22, backend lead's review on #425)
+
+- `AccountFootprintEraser` → `CollectibleAccountErasure` (depends only on `CollectibleMapper`; the eraser does not call
+  the mapper directly because the storage owner allows only collectible classes to use it, and a direct dependency on
+  the collectible services would pull media/member services into the deregistration graph).
+- `merchant_collectible_find`: every row of the member is deleted (location included). Collector numbers are not
+  reused because `collector_seq` only counts up; proven in `AccountFootprintErasureScenarios` (H2 + MySQL).
+- `merchant_collectible_item`: the row stays with the shop; `created_by_member_id` is now nullable and set to NULL.
+- Items using the member's own model/thumbnail: **chosen behaviour = asset ids set to NULL, `LIVE → PAUSED`,
+  `REVIEW → DRAFT`, reason recorded.** Another staff member can then `update` (allowed for PAUSED items missing a file)
+  and `submit`; `resume` is refused (422) while a file is missing. The member's files are then deleted by
+  `AccountMediaErasureService` because no row references them any more. Players who found such an item stop seeing it
+  until it has approved files again.
+- `media/file-address-columns.txt`: `model_asset_id`, `thumbnail_asset_id` under `[asset-id]`; `hidden_rule_json` under
+  `[skip]` (validated rule JSON: type, minutes, weekdays only).
+- `AccountDataInspector`: no change. `created_by_member_id` and `merchant_collectible_find.member_id` both end in
+  `member_id`, so the inspector's default rule already checks them (the coverage test excludes such columns from
+  `OTHER_COLUMNS`).
+
 ## Proposals that need the owner (not done)
 
 1. **Upload size.** `spring.servlet.multipart.max-file-size = 10MB` (request 20MB) is the real cap today, and contract
