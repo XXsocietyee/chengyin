@@ -128,6 +128,7 @@
       <view class="tm-row" wx:if="{{opsSheet.canCancel}}" bindtap="onOpsPick" data-k="cancel" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{opsSheet.biz === 'topic' ? '取消主题并退款' : '取消活动'}}"><text class="tm-label">{{opsSheet.biz === 'topic' ? '取消主题并退款' : '取消活动'}}</text><cy-icon class="tm-ico" name="close" size="40" /></view>
       <view class="tm-row" wx:if="{{opsSheet.canAudit}}" bindtap="onOpsPick" data-k="audit" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="审核记录"><text class="tm-label">审核记录</text><cy-icon class="tm-ico" name="info" size="40" /></view>
       <view class="tm-row" wx:if="{{opsSheet.canSaveAsTemplate}}" bindtap="onOpsPick" data-k="saveAsTemplate" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="另存为模板"><text class="tm-label">另存为模板</text><cy-icon class="tm-ico" name="draft" size="40" /></view>
+      <view class="tm-row" wx:if="{{opsSheet.funnel}}" bindtap="onOpsPick" data-k="funnel" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="节点漏斗"><text class="tm-label">节点漏斗</text><cy-icon class="tm-ico" name="filter-lines" size="40" /></view>
     </view>
     <view class="tm-group" wx:if="{{opsSheet.canDelete}}">
       <view class="tm-row tm-row--danger" bindtap="onOpsPick" data-k="delete" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="删除"><text class="tm-label">删除</text><cy-icon class="tm-ico" name="trash" size="40" /></view>

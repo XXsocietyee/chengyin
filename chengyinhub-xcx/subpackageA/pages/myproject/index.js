@@ -495,6 +495,7 @@ Page({
         canEdit: item.bizType !== 'topic' && !!item._canEdit,
         canCancel: !!item._canCancel, canAudit: !!item._canAudit, state: item.state,
         canSaveAsTemplate: !!item._canSaveAsTemplate,
+        funnel: item.bizType === 'topic' && !!item._canToggle,
         sold: !!item._sold || soldCount > 0,
         signupCount: soldCount,
         toggleLabel: item._toggleLabel || '下架',
@@ -533,6 +534,7 @@ Page({
     this.setData({ 'opsSheet.show': false });
     const ds = { id: p.id, biz: p.biz, online: p.online, title: p.title };
     if (k === 'received') return this.goReceivedApplies();
+    if (k === 'funnel') return wx.navigateTo({ url: '/subpackageTools/funnel/index?topicId=' + p.id });
     if (k === 'edit' && p.biz === 'topic') return this.editTopic(p.id);
     if (k === 'edit') {
       const signupCount = Number(p.signupCount);

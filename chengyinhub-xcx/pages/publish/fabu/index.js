@@ -3,6 +3,7 @@ const checkContext = require('../utils/publish/check-context.js');
 const { readReducedMotion } = require('../../../utils/motion-preference.js');
 const morph = require('../../../utils/morph-success.js');
 const modal = require('../../../utils/modal.js');
+const CLEAR = 'AUTHOR_CLEAR_REQUIRED'; // L16 §6 作者本人没完整通关过,服务端拒发布
 const feAuthorSale = require('../shared/utils/fe-author-sale.js');
 const subscribe = require('../../../utils/subscribe.js'); // 订阅授权契约测试按 subscribe.request([...]) 字面量扫描,保持顶层引用
 const cyLoading = require('../../../utils/loading.js');
@@ -720,6 +721,11 @@ Page({
         if (res.confirm) this._exitEditor();
       }
     });
+  },
+
+  // L16 §6:先自己完整玩一遍 —— 出口直达这条路线的详情页开局
+  _clearRequired(id) {
+    modal.show({ content: '请先自己完整玩一遍这条路线再发布', confirmText: '去玩一遍', success: r => { if (r.confirm && id) wx.navigateTo({ url: '/pages/topic/index/index?id=' + id }); } });
   },
 
   // 唯一离场口:根栈直链进入时 navigateBack 会 fail,落回模板库而不是卡死。
@@ -7996,6 +8002,7 @@ Page({
                   || confirmedPublication(res.data, id));
                 cb(confirmed ? { ok: true, data: res.data } : { ok: false, networkError: true });
               }
+              else if (res && res.data && res.data.code === CLEAR) cb({ ok: false, msg: res.msg, errorCode: CLEAR });
               else if (res && /^4\d\d$/.test(String(res.code))) cb({ ok: false, msg: res.msg, errorCode: res.errorCode || res.data && res.data.errorCode });
               else cb({ ok: false, networkError: true });
             },
@@ -8113,6 +8120,7 @@ Page({
           that._showPublishUnknown();
           return;
         }
+        if (res && res.errorCode === CLEAR) that._clearRequired(that.data.editingTopicId);
         that._publishAttempt = null;
         const persisted = that._persistDraftEnvelope();
         const message = (res && res.msg) || '发布失败，当前内容已保留，请重试';
@@ -8169,6 +8177,7 @@ Page({
       const reply = (cb, check) => ({
         success: (res) => {
           if (res && res.code == '200' && (!check || check(res.data))) cb({ ok: true, data: res.data });
+          else if (res && res.data && res.data.code === CLEAR) cb({ ok: false, msg: res.msg, errorCode: CLEAR });
           else if (res && /^4\d\d$/.test(String(res.code)) && Number(res.code) !== 408) cb({ ok: false, msg: res.msg, errorCode: res.errorCode || res.data && res.data.errorCode });
           else cb({ ok: false, networkError: true, msg: res && res.msg });
         },
@@ -8450,6 +8459,7 @@ Page({
   },
 
   _onServerDraftFailed(res, publish, owner, automatic) {
+    if (res.errorCode === CLEAR) this._clearRequired(res.topicId || this.data.editingTopicId);
     if (res.errorCode && /^(ATTRIBUTE_|STATE_KEY_)/.test(res.errorCode)) {
       this._attributeRegistryWriteReady = false;
       this.setData({ attributeRegistrySnapshot: null,

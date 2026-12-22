@@ -334,6 +334,7 @@
           </view>
           <view class="pc-compare"><text>查看详情</text><cy-icon name="arrow-right" size="28" /></view>
         </view>
+        <view class="pc-gs-row" bindtap="goDaily" hover-class="pc-tap-text" hover-stay-time="80" aria-role="button" aria-label="城市日课"><text class="pc-gs-link">城市日课</text><cy-icon name="arrow-right" size="28" /></view>
 
         <!-- 2026-10-30 业主定稿 P-3:「勋章墙 / 集邮册 / 藏品册」三行合成一本「收集册」;这块原来是黄色纸页,按业主给的 mymind 视频改成
              浅色底 + 三叠小卡片(勋章 / 邮票 / 藏品),点哪一叠进收集册的哪一段。原来下面那张「城市勋章」列表删掉 ——
