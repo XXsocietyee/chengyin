@@ -678,6 +678,8 @@ public class TopicPublicationService {
      * 冻结图里已有地理或没有 themeConfig 时原串不变(理由见 {@link TopicContentGeography#decoratePublication})。
      */
     public int persistRouteSnapshot(Long topicId, String snapshot, Date publishedAt, String publishRequestId) {
+        // QA-407:让路线公开的唯一写口;有一站问答谁都答不出来就整笔拒绝。已发布头与开局冻结不经过这里。
+        com.chengyinhub.business.service.support.AnswerableStopRule.assertAnswerable(snapshot);
         // 主题行已被本事务的发布入口锁住,这里只做只读取属性;没有主题时按原串继续。
         String publishSnapshot = TopicContentGeography.decoratePublication(
                 snapshot, cmsTopicMapper.selectCmsTopicById(topicId));
