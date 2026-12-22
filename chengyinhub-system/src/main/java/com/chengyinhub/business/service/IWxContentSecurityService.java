@@ -217,6 +217,18 @@ public interface IWxContentSecurityService
         return false;
     }
 
+    /**
+     * 聊天图片:同一线程上一次 {@link #checkMediaAsync} 没拿到微信 trace(缺小程序 openid,或微信答 61010/40003)时,
+     * 交第二审核通道同步审。只给 IM 发送用,必须在调用方的事务里、且在权限/成员/拉黑/重试回读之后调用。
+     *
+     * @return 有结论时返回一个 trace:调用方按微信 trace 原样落「待审」消息并登记 inbox;外层事务提交后结论经
+     *         {@link #handleMediaCheckResult}(与微信回调同一条路)落地。违规/需复核时落地后向调用方抛出违规文案。
+     *         返回 null = 第二通道关着、不可用、地址不是本站聊天图或没有结论,调用方保持改动前的拒绝。
+     */
+    default String checkChatImageWithoutWechat(String mediaUrl, String openid) {
+        return null;
+    }
+
     /** 获取小程序 access_token(复用内容安全的 token+redis 缓存);未配置/失败返回 ""。供订阅消息等复用,避免另起 token 管理。 */
     String getAccessToken();
 
