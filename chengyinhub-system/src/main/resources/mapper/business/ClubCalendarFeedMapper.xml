@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.ClubCalendarFeedMapper">
+
+    <resultMap id="FeedResult" type="com.chengyinhub.business.domain.clubloop.ClubCalendarFeed">
+        <id property="id" column="id"/>
+        <result property="memberId" column="member_id"/>
+        <result property="clubKey" column="club_key"/>
+        <result property="tokenHash" column="token_hash"/>
+        <result property="createTime" column="create_time"/>
+        <result property="revokedAt" column="revoked_at"/>
+        <result property="lastFetchedAt" column="last_fetched_at"/>
+        <result property="subscriberGone" column="subscriber_gone"/>
+    </resultMap>
+
+    <select id="selectFeedByHash" resultMap="FeedResult">
+        select f.id, f.member_id, f.club_key, f.token_hash, f.create_time, f.revoked_at, f.last_fetched_at,
+               case when m.id is null or m.del_flag = 2 then 1 else 0 end as subscriber_gone
+        from club_calendar_feed f
+        left join ums_member m on m.id = f.member_id
+        where f.token_hash = #{tokenHash}
+    </select>
+
+    <select id="selectFeedByScope" resultMap="FeedResult">
+        select id, member_id, club_key, token_hash, create_time, revoked_at, last_fetched_at
+        from club_calendar_feed
+        where member_id = #{memberId} and club_key = #{clubKey}
+    </select>
+
+    <insert id="insertFeed" parameterType="com.chengyinhub.business.domain.clubloop.ClubCalendarFeed"
+            useGeneratedKeys="true" keyProperty="id">
+        insert into club_calendar_feed (member_id, club_key, token_hash, create_time)
+        values (#{memberId}, #{clubKey}, #{tokenHash}, #{createTime})
+    </insert>
+
+    <update id="rotateFeed">
+        update club_calendar_feed
+        set token_hash = #{tokenHash}, create_time = #{now}, revoked_at = null, last_fetched_at = null
+        where id = #{id} and member_id = #{memberId}
+    </update>
+
+    <update id="revokeFeed">
+        update club_calendar_feed
+        set revoked_at = #{now}
+        where member_id = #{memberId} and club_key = #{clubKey} and revoked_at is null
+    </update>
+
+    <update id="touchFeed">
+        update club_calendar_feed
+        set last_fetched_at = #{now}
+        where id = #{id} and (last_fetched_at is null or last_fetched_at &lt; #{threshold})
+    </update>
+
+    <!--
+      公开口径与 ClubCalendarMapper.selectClubSessionsInRange 一致(status=1 · publish_status=1 · 未删 ·
+      父主题在架 · CmsTopicMapper.clubMemberOnlyGate),唯一差别:已取消的场次也返回并带 cancelled=1,
+      好让已订阅的日历 App 把它标成 STATUS:CANCELLED,而不是悄悄消失。子查询别名必须叫 cms_topic。
+      别名全小写:H2(DATABASE_TO_LOWER)与 MySQL 取键一致。
+    -->
+    <select id="selectCalendarEvents" resultType="java.util.LinkedHashMap">
+        select a.id as activity_id,
+               a.name as name,
+               a.club_id as club_id,
+               c.name as club_name,
+               a.start_date as start_date,
+               a.end_date as end_date,
+               a.address_name as address_name,
+               a.address as address,
+               case when a.cancel_time is null then 0 else 1 end as cancelled,
+               coalesce(a.update_time, a.create_time) as updated_at,
+               r.response as my_response,
+               (select s.timezone from club_event_occurrence o
+                  join club_event_series s on s.id = o.series_id
+                 where o.activity_id = a.id
+                 limit 1) as timezone
+               <if test="withPhotos">,
+               (select count(1) from club_event_photo p
+                  join app_media_asset m on m.id = p.media_asset_id and m.review_state = 'APPROVED'
+                 where p.activity_id = a.id and p.state = 'VISIBLE') as photo_count
+               </if>
+        from cms_activity a
+        join club c on c.id = a.club_id and c.del_flag = 0
+        left join club_event_rsvp r on r.activity_id = a.id and r.member_id = #{memberId}
+        where a.club_id is not null
+          and a.del_flag = 0
+          and a.status = 1 and a.publish_status = 1
+          and a.start_date &gt;= #{rangeStart}
+          and a.start_date &lt; #{rangeEnd}
+          and (a.topic_id is null or a.topic_id = 0 or exists (
+              select 1 from cms_topic cms_topic
+              where cms_topic.id = a.topic_id and cms_topic.del_flag = 0
+                and cms_topic.status = 1 and cms_topic.user_status = 1
+                and <include refid="com.chengyinhub.business.mapper.CmsTopicMapper.clubMemberOnlyGate"/>
+          ))
+          <choose>
+            <when test="clubId != null">
+              and a.club_id = #{clubId}
+            </when>
+            <otherwise>
+              and (c.member_id = #{memberId}
+                   or exists (select 1 from club_member cm
+                              where cm.club_id = a.club_id and cm.member_id = #{memberId}
+                                and cm.status = 1 and cm.del_flag = 0)
+                   or (r.response in ('GOING', 'INTERESTED') and coalesce(c.public_visible, 1) &lt;&gt; 0))
+            </otherwise>
+          </choose>
+        <choose>
+          <when test="newestFirst">order by a.start_date desc, a.id desc</when>
+          <otherwise>order by a.start_date asc, a.id asc</otherwise>
+        </choose>
+        limit #{limit}
+    </select>
+
+    <!-- 注销:订阅人的全部订阅源整行删除(AccountFootprintEraser) -->
+    <delete id="eraseFeedsByMember">
+        delete from club_calendar_feed where member_id = #{memberId}
+    </delete>
+</mapper>

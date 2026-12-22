@@ -53,6 +53,14 @@ public interface IDataRetentionService {
     int cleanAiGenerationLogs(Date cutoff, int batchSize, int maxBatches);
 
     /**
+     * 俱乐部活动来宾回复:活动结束早于 cutoff(默认结束后 30 天)的,清空称呼、联系方式密文与盲索引,
+     * 保留行和回复(人数不变)。club_event_rsvp 还没建时返回 0。
+     *
+     * @return 本次清空的来宾行数
+     */
+    int cleanClubGuestDetails(Date cutoff, int batchSize, int maxBatches);
+
+    /**
      * 审计 D2：删 cutoff 之前的 metrics_snapshot 指标快照(默认保留 30 天)。
      * sys_job_log 由调度模块自己的 SysJobLogRetention 按同一保留天数清理。
      *

@@ -63,7 +63,11 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
             {"community_post_media", "migration_community_post_platform_20260909.sql"},
             {"play_team", "migration_20260820_play_team_core.sql"},
             {"play_team_member", "migration_20260820_play_team_core.sql"},
-            {"npc_asr_intent", "migration_20261024_d_npc_asr_intent.sql"}};
+            {"npc_asr_intent", "migration_20261024_d_npc_asr_intent.sql"},
+            {"club_event_rsvp", "migration_20261219_club_loop_rsvp.sql"},
+            {"club_event_share_link", "migration_20261219_club_loop_rsvp.sql"},
+            {"club_event_photo", "migration_20261219_club_loop_rsvp.sql"},
+            {"club_calendar_feed", "migration_20261219_club_loop_calendar.sql"}};
     /** 快照之后新增、且被清理或断言用到的列;类型照抄对应 migration。 */
     private static final String[] COLUMNS = {
             "player_node_progress ADD COLUMN play_instance_id VARCHAR(64) NOT NULL DEFAULT 'default',"
@@ -136,6 +140,26 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
         assertEquals(beforeB, snapshot(B));
         eraser.erase(A);
         assertEquals(once, snapshot(A), "脚本与在线清理结果必须一致");
+    }
+
+    /** 已注销账号隐藏过别人的俱乐部照片:脚本与在线清理一样留行、仍隐藏,只清隐藏人。 */
+    @Test
+    void cleanupScriptForgetsWhoHidClubPhotosLikeTheOnlineErasure() throws Exception {
+        member(A);
+        member(B);
+        long photo = insert("club_event_photo", values("member_id", B, "state", "HIDDEN", "hidden_by_member_id", A));
+        db.update("update ums_member set del_flag=2 where id=?", A);
+        db.update("insert into account_deregistration(id,member_id,status,apply_time,execute_after,complete_time,create_time)"
+                + " values(1,?,'COMPLETED',?,?,?,?)", A, new Date(0), new Date(1000), new Date(2000), new Date(0));
+
+        runCleanup(false);
+        assertEquals(A, db.queryForObject("select hidden_by_member_id from club_event_photo where id=?", Long.class, photo));
+        runCleanup(true);
+
+        Map<String, Object> row = db.queryForMap("select member_id,state,hidden_by_member_id from club_event_photo where id=?", photo);
+        assertEquals(B, ((Number) row.get("member_id")).longValue());
+        assertEquals("HIDDEN", row.get("state"));
+        assertNull(row.get("hidden_by_member_id"));
     }
 
     /** hero_bg 是 12-17 才加的列;脚本在还没有这一列的库上也要能跑完,其余字段照清。 */

@@ -116,7 +116,9 @@ class NpcFeatureFlagsTest {
                         // P0-14:「关于」页与 AI 生成入口的算法备案号公示位(字符串,未配置为空串)
                         "aigcFilingNo",
                         // be-platform L09:MetricKit 诊断上报(AppDiagnosticsFeatureGate)
-                        "appDiagnostics")),
+                        "appDiagnostics",
+                        // be-clubs:活动回复 / 分享落地页 / 照片墙,默认关
+                        "clubRsvp", "clubCalendarFeed")),
                 new java.util.TreeSet<>(data.keySet()),
                 "下发键集合必须与小程序/App 的受控功能键逐项一致");
         assertFalse(data.containsKey("selfPlay"), "无人读取的假开关不得再下发(X09)");
@@ -130,6 +132,8 @@ class NpcFeatureFlagsTest {
         assertEquals(true, data.get("finishNearbyRoute"), "配置明确为 true 时必须能开启完赛推荐灰度");
         assertEquals("", data.get("aigcFilingNo"), "备案号未配置时下发空串,小程序不显示");
         assertEquals(false, data.get("appDiagnostics"), "be-platform L09:诊断上报必须默认关闭");
+        assertEquals(false, data.get("clubRsvp"), "be-clubs 活动回复必须默认关闭");
+        assertEquals(false, data.get("clubCalendarFeed"), "be-clubs 日历订阅必须默认关闭");
     }
 
     @Test

@@ -6,6 +6,8 @@
     "20261222_account_link": ["app_open_id", "login_identity", "account_deregister_20260711", "wechat_identity_unique_20261013"],
     "20261222_read_path_indexes": [],
     "20261219_platform_diagnostics": [],
+    "20261219_club_loop_calendar": [],
+    "20261219_club_loop_rsvp": ["20261012_app_media_asset", "20261012_app_media_asset_namespaces"],
     "20261210_external_game": ["topic_source_menu_20260722", "20261101_author_write_receipt"],
     "content_i18n_20261209": ["p3_phase_b_player_world_creator"],
     "content_i18n_preset_tables_20261222": ["preset_route", "p3_phase_b_player_world_creator"],
