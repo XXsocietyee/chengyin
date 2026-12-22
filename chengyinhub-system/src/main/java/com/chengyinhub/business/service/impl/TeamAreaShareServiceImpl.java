@@ -93,7 +93,7 @@ public class TeamAreaShareServiceImpl implements ITeamAreaShareService {
                 c.myUntil = null;
             }
         } catch (RuntimeException e) {
-            throw new ServiceException("位置共享设置未保存,请重试");
+            throw new ServiceException("位置共享设置未保存，请重试");
         }
         c.decided = true;
         return reply(c, Collections.emptyList(), false);
@@ -143,7 +143,7 @@ public class TeamAreaShareServiceImpl implements ITeamAreaShareService {
                 throw new IllegalStateException();
             }
         } catch (RuntimeException e) {
-            throw new ServiceException("位置共享未能停止,请重试");
+            throw new ServiceException("位置共享未能停止，请重试");
         }
     }
 
@@ -295,7 +295,7 @@ public class TeamAreaShareServiceImpl implements ITeamAreaShareService {
             long ttlSec = Math.max(60L, Math.min(left, SALT_MAX_MS) / 1000L);
             redisCache.setIfAbsent(key, HexFormat.of().formatHex(b), (int) ttlSec, TimeUnit.SECONDS);
             raw = redisCache.getCacheObject(key);
-            if (raw == null) throw new ServiceException("位置共享暂不可用,请重试");
+            if (raw == null) throw new ServiceException("位置共享暂不可用，请重试");
         }
         return String.valueOf(raw).getBytes(StandardCharsets.UTF_8);
     }
@@ -307,7 +307,7 @@ public class TeamAreaShareServiceImpl implements ITeamAreaShareService {
             byte[] h = mac.doFinal(("team-area|" + activityId + "|" + memberId).getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(h).substring(0, 16);
         } catch (java.security.GeneralSecurityException e) {
-            throw new ServiceException("位置共享暂不可用,请重试");
+            throw new ServiceException("位置共享暂不可用，请重试");
         }
     }
 
