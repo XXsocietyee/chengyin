@@ -18,4 +18,15 @@ public interface StudioSubmissionReviewMapper {
     int decide(@Param("reviewer") long reviewer, @Param("request") String request,
                @Param("submission") String submission, @Param("digest") String digest,
                @Param("status") String status, @Param("feedback") String feedback);
+
+    /** One note per scene, bound to the decision that returned the version. Offsets are Unicode code points. */
+    record Note(String sceneId, String field, int start, int length, String quote, String note) {}
+
+    int insertNote(@Param("owner") long owner, @Param("reviewer") long reviewer, @Param("request") String request,
+                   @Param("submission") String submission, @Param("n") Note note);
+
+    List<Note> notes(@Param("submission") String submission, @Param("request") String request);
+
+    /** True when an accepted appeal reopened the version this reviewer request returned. */
+    boolean reopened(@Param("reviewer") long reviewer, @Param("request") String request);
 }

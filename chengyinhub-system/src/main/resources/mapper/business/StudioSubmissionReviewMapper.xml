@@ -28,4 +28,21 @@
         where submission_id = #{submission} and digest = #{digest} and <include refid="pendingScope"/>
           and #{status} in ('APPROVED', 'REJECTED')
     </update>
+    <insert id="insertNote">
+        insert into studio_review_note(submission_id, owner_id, reviewer_id, review_request_id, scene_id, field,
+                                       start_cp, length_cp, quote, note)
+        values (#{submission}, #{owner}, #{reviewer}, #{request}, #{n.sceneId}, #{n.field},
+                #{n.start}, #{n.length}, #{n.quote}, #{n.note})
+    </insert>
+    <select id="notes" useCache="false" resultType="com.chengyinhub.business.mapper.StudioSubmissionReviewMapper$Note">
+        select scene_id as sceneId, field, start_cp as start, length_cp as length, quote, note
+        from studio_review_note where submission_id = #{submission} and review_request_id = #{request}
+        order by id
+    </select>
+    <!-- An accepted appeal keeps the returning reviewer and request on the PENDING row. A stale retry of that
+         request must not return the version a second time. -->
+    <select id="reopened" useCache="false" resultType="boolean">
+        select exists(select 1 from studio_submission
+                      where reviewer_id = #{reviewer} and review_request_id = #{request} and <include refid="pendingScope"/>)
+    </select>
 </mapper>
