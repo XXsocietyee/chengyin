@@ -266,8 +266,9 @@ Component({
             }
           }
           if (!node.merchantId) {
-            this.setData({ gallery: node.coverImg && !node.photoCredit ? [] : placeMedia.galleryKeys(node).map(u => app.getImgUrl(u)),
-              tags: placeMedia.visibleTags(node.tagsJson || node.tags) })
+            // 真机 Q107c:图 / 标签按值本身作 wx:key(*this),去空去重
+            this.setData({ gallery: node.coverImg && !node.photoCredit ? [] : Array.from(new Set(placeMedia.galleryKeys(node).map(u => app.getImgUrl(u)).filter(Boolean))),
+              tags: Array.from(new Set(placeMedia.visibleTags(node.tagsJson || node.tags).filter(Boolean))) })
           }
           try {
             const saved = !pending && !storageError && context && wx.getStorageSync(context.key + ':photo')
@@ -294,7 +295,8 @@ Component({
         // L09-075
         if (this.data.state !== 'ready') pageMotion.enter(this, 'pmPage')
         this.setData({ node: row, isCatalog: true, state: 'ready', reverifyChecking: false,
-          gallery: placeMedia.galleryKeys(row).map(key => app.getImgUrl(key)), tags: placeMedia.visibleTags(row.tags),
+          gallery: Array.from(new Set(placeMedia.galleryKeys(row).map(key => app.getImgUrl(key)).filter(Boolean))), tags: placeMedia.visibleTags(row.tags),   // 真机 Q107c:去空去重(*this 作 key)
+         
           photoCredit: placeMedia.credit(row), catalogReason: placeMedia.reasonFor(row, null), hasLocation: !!this._coordinates(row, null) })
         this._emitPlaceTitle(row.name)
       } catch (error) {
@@ -343,6 +345,7 @@ Component({
           // L09-081:商家图库与据点/目录图库同口径过 getImgUrl(相对路径补域名、http→https、不可信外链丢弃)
           gallery = Array.isArray(gallery) ? gallery.map(nonEmptyString).filter(Boolean).map(key => app.getImgUrl(key)).filter(Boolean) : []
           tags = Array.isArray(tags) ? tags.map(nonEmptyString).filter(Boolean) : []
+          gallery = Array.from(new Set(gallery)); tags = Array.from(new Set(tags))   // 真机 Q107c:图 / 标签按值本身作 wx:key,去重
           const rawFeatured = isRecord(rawMerchant.featured) ? rawMerchant.featured : (isRecord(res.featured) ? res.featured : null)
           const featuredType = rawFeatured && typeof rawFeatured.featuredType === 'number' ? rawFeatured.featuredType : null
           const featured = rawFeatured ? {

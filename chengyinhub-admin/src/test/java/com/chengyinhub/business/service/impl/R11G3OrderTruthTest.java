@@ -35,8 +35,12 @@ class R11G3OrderTruthTest {
         Date now = at("2026-11-03 23:10:00");
         CmsTopic longTopic = new CmsTopic();
         longTopic.setEndDate(at("2027-06-30 00:00:00"));
-        assertEquals(at("2027-02-01 23:10:00"), CmsRegistrationServiceImpl.selfPlayPassExpiry(longTopic, now));
-        assertEquals(at("2027-02-01 23:10:00"), CmsRegistrationServiceImpl.selfPlayPassExpiry(new CmsTopic(), now));
+        // review-1221 #9:第 90 天(2月1日)整天可玩,到期收到次日上海零点
+        assertEquals(at("2027-02-02 00:00:00"), CmsRegistrationServiceImpl.selfPlayPassExpiry(longTopic, now));
+        assertEquals(at("2027-02-02 00:00:00"), CmsRegistrationServiceImpl.selfPlayPassExpiry(new CmsTopic(), now));
+        assertEquals("2月1日", CmsRegistrationServiceImpl.selfPlayLastDayText(CmsRegistrationServiceImpl.selfPlayPassExpiry(new CmsTopic(), now)));
+        // 恰好零点购买:不再多进一天
+        assertEquals(at("2027-02-01 00:00:00"), CmsRegistrationServiceImpl.selfPlayPassExpiry(new CmsTopic(), at("2026-11-03 00:00:00")));
     }
 
     @Test

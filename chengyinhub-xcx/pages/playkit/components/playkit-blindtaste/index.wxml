@@ -37,7 +37,7 @@
         <text class="bt__opt-t">{{item.label}}</text>
       </view>
       <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
-        <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次作答</text>
+        <text class="pk-cd__t">先别急，{{cooldownLeft}} 秒后再试</text>
         <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
       </view>
       <!-- FEEDBACK 1210-A:原型 api.bad 摘旧行再追加(gkIn 重播);按「第几次判 / 判对」换键重建,入场(.gres.pk-in = gkIn)每次都播 -->

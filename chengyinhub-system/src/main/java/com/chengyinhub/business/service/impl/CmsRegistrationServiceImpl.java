@@ -1134,11 +1134,14 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
      * 购买半屏承诺的「可玩至 X(主题结束)」与订单详情「权益到期」、扫码/开玩闸读的 expires_at 是同一个日子(R11 j3 F9)。
      */
     static Date selfPlayPassExpiry(CmsTopic topic, Date now) {
-        Date ninety = DateUtils.addDays(now, 90);
+        java.time.ZoneId shanghai = java.time.ZoneId.of("Asia/Shanghai");
+        // review-1221 #9:90 天收到第 90 天结束(次日上海零点)—— 「可玩至 M月D日」那一整天都能开局,不再是付款那个钟点就截止
+        java.time.ZonedDateTime rawNinety = DateUtils.addDays(now, 90).toInstant().atZone(shanghai);
+        java.time.ZonedDateTime dayStart = rawNinety.toLocalDate().atStartOfDay(shanghai);
+        Date ninety = Date.from((rawNinety.equals(dayStart) ? dayStart : dayStart.plusDays(1)).toInstant());
         if (topic == null || topic.getEndDate() == null) {
             return ninety;
         }
-        java.time.ZoneId shanghai = java.time.ZoneId.of("Asia/Shanghai");
         Date windowEnd = Date.from(topic.getEndDate().toInstant().atZone(shanghai).toLocalDate()
                 .plusDays(1).atStartOfDay(shanghai).toInstant());
         return windowEnd.after(now) && windowEnd.before(ninety) ? windowEnd : ninety;

@@ -198,7 +198,7 @@ test('组件规矩:每个可点处都有 aria-label 与 hover-class;不新增 @k
   const dir = path.join(ROOT, 'pages/playkit/components/playkit-barter');
   const wxml = fs.readFileSync(path.join(dir, 'index.wxml'), 'utf8');
   const taps = wxml.match(/<view[^>]*bindtap[^>]*>/g) || [];
-  assert.equal(taps.length, 3);
+  assert.equal(taps.length, 4);   // review-1221 K-P2-2:多一颗「要个提示」
   taps.forEach((tag) => { assert.ok(/aria-label="/.test(tag), tag); assert.ok(/hover-class="/.test(tag), tag); });
   // 2026-12-08 第二轮:原型 KIT.barter 的次钮是「重来」(背包回到开局),不是「撤回上一步」
   assert.ok(wxml.includes('>重来<') && !wxml.includes('撤回上一步') && wxml.includes('就这样换') && wxml.includes('就不在背包里了'));

@@ -131,6 +131,9 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
 
     @Autowired(required = false)
     private com.chengyinhub.business.service.IGameSessionRuntimeService gameSessionRuntimeService;
+    /** review-1221 #16:审核站「不拍照继续」只给作者允许跳过的站，或本人确实没同意照片模型处理的玩家(业主 A)。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.ConsentGuard consentGuard;
 
     private java.util.function.BiConsumer<String,Long> photoEvidenceVerifier = com.chengyinhub.common.utils.file.FileOssUploadUtils::verifyUploadedPhoto;
     @Autowired
@@ -840,6 +843,10 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                 }
                 intent = photoCheckIntentService.executeOnce(memberId, intent.intentId(), command.requestFingerprint());
             }
+            // 业主 1221(review backend #2):原意图悬空超过 60 秒(重启 / 恢复闸 / 结果不明)→ 记成降级结果,按作者 fallback 结算
+            if (intent.state() == PhotoCheckIntentState.IN_FLIGHT || intent.state() == PhotoCheckIntentState.UNKNOWN) {
+                intent = photoCheckIntentService.resolveStale(memberId, intent.intentId(), command.requestFingerprint());
+            }
             if (intent.state() != PhotoCheckIntentState.RESULT_READY || intent.result() == null) {
                 throw photoUnknown(null);
             }
@@ -852,6 +859,13 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             throw photoUnknown(failure);
         }
     }
+
+    /** 业主 1221(review backend #15):拍照提交的拒绝原因直接给玩家看 —— 技术句 / 英文内部句一律换成可读的一句。 */
+    public static String photoPlayerText(String raw) {
+        String safe = com.chengyinhub.common.utils.UserSafeMessage.of(raw, PHOTO_FALLBACK_TEXT);
+        return safe.codePoints().anyMatch(c -> Character.UnicodeScript.of(c) == Character.UnicodeScript.HAN) ? safe : PHOTO_FALLBACK_TEXT;
+    }
+    public static final String PHOTO_FALLBACK_TEXT = "照片暂时无法审核，请稍后重试";
 
     private PhotoAdmission admitPhoto(Long memberId, Long sessionId, Integer expectedVersion,
             String clientKey, Map<String, Object> payload) {
@@ -886,7 +900,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                 }
                 data.put("intentNotExecuted", true);
                 Integer code = refusal instanceof ServiceException failure ? failure.getCode() : Integer.valueOf(400);
-                throw new ServiceException(refusal.getMessage(), code == null ? 400 : code).setData(data);
+                throw new ServiceException(photoPlayerText(refusal.getMessage()), code == null ? 400 : code).setData(data);
             }
         }
         requirePhotoBinding(command, intent);
@@ -1656,6 +1670,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         // 只在新建局时求值(已有局走上面的快照分支)—— 局内不可变,重放 / CAS / 幂等一行都不用改;
         // 在 AdvancedGamePublicProjection 之前,下发白名单仍是唯一出口,放宽绕不过它。
         configJson = applyRelax(configJson, memberId, topicId, actId);
+        configJson = adoptLiveAllowSkip(configJson, templateId);
         return new GameInput(actId, templateId, configJson, null, content);
     }
 
@@ -2620,6 +2635,17 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
     }
 
     /** photoCheck.mode=RECORD:拍照只做留念记录(CG-ALL-12 / CG-02-D-4)。 */
+    /** fallback=retake 的站被判没过几次后放开跳过:作者配了 maxTries 用它,没配(0)按 3 次。 */
+    static int retakeSkipAfter(JsonNode cfg) {
+        int max = cfg == null ? 0 : cfg.path("maxTries").asInt(0);
+        return max > 0 ? max : 3;
+    }
+
+    /** 本人当前有照片模型处理同意 = 拒绝同意的理由不成立;查不到同意服务时按旧口径(不拦)。 */
+    private boolean photoConsentGranted(Long memberId) {
+        return consentGuard != null && consentGuard.hasCurrentAgreement(memberId, "photo_model_processing", "object_photo");
+    }
+
     static boolean recordPhotoMode(JsonNode photoCheck) {
         return photoCheck != null && "RECORD".equals(photoCheck.path("mode").asText(""));
     }
@@ -2639,6 +2665,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         boolean textConfirmed = Boolean.TRUE.equals(confirm) || "true".equalsIgnoreCase(String.valueOf(confirm));
         // 1.06 安卓走查(业主选 A):审核站拒了照片模型处理同意,可以不拍照继续;不交照片、不算核验、不计入集树
         if (!recordPhotoMode(cfg) && (!textConfirmed || !imageUrl.isEmpty())) throw new IllegalArgumentException("这一站拍照需要审核");
+        if (!recordPhotoMode(cfg) && !AdvancedActionJudgement.photoSkipOpen(config, state) && photoConsentGranted(memberId))
+            throw new IllegalArgumentException("这一站需要拍照");
         if (imageUrl.length() > 512) throw new IllegalArgumentException("照片地址不能超过 512 字");
         if (imageUrl.isEmpty() && !textConfirmed) throw new IllegalArgumentException("请先拍一张，或确认不拍继续");
         if (!imageUrl.isEmpty()) {
@@ -2697,7 +2725,9 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
 
         boolean r5=config.path("outcomeRules").path("version").asInt()==1;
         if (review == null) throw new IllegalStateException("照片原结果尚未保存");
-        int tries = node.path("tries").asInt(0) + 1;
+        /* 业主 1221(review backend #7):审核通道降级(超时 / 读不出 / 额度)不是玩家的错 —— 不占重拍机会(tries),
+           另记 outages;连续降级到 maxTries 次才按作者兜底处理,且永不记成没过(REJECT)。 */
+        int tries = node.path("tries").asInt(0) + (review != null && review.isDegraded() ? 0 : 1);
         node.put("tries", tries);
         node.put("lastUrl", imageUrl);
 
@@ -2706,12 +2736,15 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         boolean triesUsed = tries >= Math.max(1, cfg.path("maxTries").asInt(1));
 
         if (review.isDegraded()) {
+            int outages = node.path("outages").asInt(0) + 1;
+            node.put("outages", outages);
+            boolean outagesUsed = outages >= Math.max(1, cfg.path("maxTries").asInt(1));
             node.put("degraded", true);
             node.put("verdict", "DEGRADED");
             node.put("flagged", true);
             node.put("lastReason", review.getReason());
             node.put("lastConfidence", 0);
-            if (r5 && "pass".equals(cfg.path("fallback").asText("")) && triesUsed) {
+            if (r5 && "pass".equals(cfg.path("fallback").asText("")) && outagesUsed) {
                 /* 2026-11-13 走查:按结果分支的站也要认作者配的 fallback=pass —— 审核通道不可用就放行这一站,
                    记成 FALLBACK_PASS(兜底放行,不是 AI 通过:photoVerified=false ⇒ 奖励封顶、不发本段 xp、不铸卡)。
                    routes16 K1(2026-12-19 真机):第一次降级(超时/黑图读不出)就放行 = 全黑照片能过;
@@ -2723,12 +2756,13 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                 node.put("passed", false);
             } else if (fallbackPass) {
                 node.put("passed", true);
-            } else if (tries >= Math.max(1, cfg.path("maxTries").asInt(1))) {
+            } else if (outagesUsed) {
                 /* R11 g1 F3:审核通道不可用且重拍机会用完 —— 不把玩家留在这一站。
-                   普通站放行(verdict 仍是 DEGRADED:photoVerified=false ⇒ 奖励封顶、不发本段 xp);
-                   按结果分支的站记成没过,走作者配的「没通过之后」。 */
-                if (r5) node.put("verdict", "REJECT");
-                else node.put("passed", true);
+                   普通站放行(verdict 仍是 DEGRADED:photoVerified=false ⇒ 奖励封顶、不发本段 xp)。
+                   业主 1221(#7):按结果分支的站以前记成没过(REJECT)走「没通过之后」= 审核通道坏了算玩家输;
+                   现在同样兜底放行(FALLBACK_PASS:不是 AI 通过,不铸卡、不发 xp),不再判输。 */
+                node.put("passed", true);
+                if (r5) { node.put("verdict", "FALLBACK_PASS"); }
             }
             return null;
         }
@@ -2764,6 +2798,9 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             node.put("passed", true);
             node.put("flagged", true);
             node.put("verdict", "FALLBACK_PASS");
+        } else if (!fallbackPass && tries >= retakeSkipAfter(cfg)) {
+            // review-1221 #8:fallback=retake 的站以前 maxTries 不生效、只能无限重拍;够次数后放开「不拍照，继续」(不放行、不算核验)
+            node.put("skipUnlocked", true);
         }
         return null;
     }
@@ -2977,7 +3014,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             value.put("openTo", cfg.path("openTo").asText(""));
             putText(value, "eyebrow", cfg);
             putText(value, "title", cfg);
-            putText(value, "subscribeTmplId", cfg);
+            // review-1221 #17:服务端没有到点发送订阅消息的任务,下发模板 id 只会让客户端许诺「到点会提醒你」却什么也不发。
+            // 不再下发:新客户端不出提醒按钮,旧客户端点了得到「提醒暂不可用」。作者配置照存,接上发送任务后恢复这一句即可。
             // 订过没有要回带:没这一句,玩家每次重进这一屏都要被"开启提醒"再问一遍
             value.put("subscribed", state.path("timeWindow").path("subscribed").asBoolean(false));
             kit.put("timeWindow", value);
@@ -3626,7 +3664,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             value.put("fallback", cfg.path("fallback").asText("retake"));
             // routes16 K1/N8:作者允许不拍照跳过;canSkip 只在拍照是唯一主玩法且还没拍过/跳过时为真。
             // 不另投 skipped:跳过即本局 COMPLETED,客户端照完成态演(object-card-config-contract 三表全等)
-            value.put("allowSkip", cfg.path("allowSkip").asBoolean(false));
+            // review-1221 #8:重拍够次数后服务端放开的跳过(skipUnlocked)与作者勾选同样下发,客户端照常亮「不拍照，继续」
+            value.put("allowSkip", cfg.path("allowSkip").asBoolean(false) || st.path("skipUnlocked").asBoolean(false));
             value.put("canSkip", AdvancedActionJudgement.canSkip(config, state, "photoCheck", actorMemberId));
             /* 拍物成卡(立体藏品卡契约 §2.4):这三个键必须投影 —— 漏一个,组件收到空值、
                静默退回普通拍照审核,不报错也不打日志。putText 只写非空,所以老模板(mode 空)
@@ -4630,6 +4669,27 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         }
         if (activity.getEndDate() != null && !now.before(activity.getEndDate())) {
             throw new IllegalStateException("活动已结束");
+        }
+    }
+
+    /**
+     * review-1221 #5:路线开局冻结的站配置早于作者加 allowSkip 时(冻结里根本没有这个键),新开的拍照局按模板现行配置补上
+     * 「允许不拍照跳过」。只补这一个放宽键、只在冻结里缺键且现行为 true 时补;冻结里写了 false 的照旧。
+     */
+    String adoptLiveAllowSkip(String configJson, Long templateId) {
+        if (configJson == null || templateId == null || templateMapper == null) return configJson;
+        try {
+            JsonNode config = objectMapper.readTree(configJson);
+            JsonNode photo = config == null ? null : config.get("photoCheck");
+            if (!(photo instanceof ObjectNode) || !enabled(photo) || photo.has("allowSkip")) return configJson;
+            CmsMemberTemplate template = templateMapper.selectCmsMemberTemplateById(templateId);
+            String live = template == null ? null : template.getAdvancedConfigJson();
+            if (live == null || live.isBlank()) return configJson;
+            if (!objectMapper.readTree(live).path("photoCheck").path("allowSkip").asBoolean(false)) return configJson;
+            ((ObjectNode) photo).put("allowSkip", true);
+            return writeJson(config);
+        } catch (Exception e) {
+            return configJson;
         }
     }
 

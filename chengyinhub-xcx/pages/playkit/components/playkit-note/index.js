@@ -7,7 +7,7 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const gkInline = require('../../utils/gk-inline.js');
 const kitDraft = require('../../utils/kit-draft.js');
 const gkResult = require('../../utils/gk-result.js');
-const { toList } = require('../../utils/kit-list.js');
+const { toList, keyed } = require('../../utils/kit-list.js');
 
 Component({
   behaviors: [reducedMotionBehavior, gkInline],
@@ -35,8 +35,8 @@ Component({
     gkFlash: false,
   },
   observers: {
-    previous(v) { this.setData({ prevList: toList(v) }); },   /* 渲染用归一后的副本 prevList(不写回被监听的 previous:那是自触发 observer) */
-    presets(v) { this.setData({ presetList: toList(v) }); },   /* 渲染用归一后的副本 presetList(不写回被监听的 presets:那是自触发 observer) */
+    previous(v) { this.setData({ prevList: keyed(v) }); },   // 真机 Q107c:_k 作 wx:key   /* 渲染用归一后的副本 prevList(不写回被监听的 previous:那是自触发 observer) */
+    presets(v) { this.setData({ presetList: Array.from(new Set(toList(v).filter(Boolean))) }); },   // 真机 Q107c:短语本身作 wx:key(*this),去空去重   /* 渲染用归一后的副本 presetList(不写回被监听的 presets:那是自触发 observer) */
     failureSeq(value) { if (value && !this.data.done) this._dupMaybe = true; },
     'show, done, mine, maxLength': function (show, done, mine, maxLength) {
       // L02-040: 这一层收起时立刻落盘。只等停手的话，关掉再打开会读到少几个字的旧稿

@@ -208,7 +208,7 @@ test('⑩ 该钩子只声明一次且指向品牌紫 —— 任何一档都不�
 })
 
 test('负控:改回 --cy-color-brand 或在深色档覆盖它,都必须判红', () => {
-  const mutated = SHEET_WXSS.replace('var(--cy-comp-result-spinner)', 'var(--cy-color-brand)')
+  const mutated = SHEET_WXSS.split('var(--cy-comp-result-spinner)').join('var(--cy-color-brand)')   // sky-b 1222:转圈弧色出现两处(Skyline 虚线环 + WebView @supports 还原),全部改回才是负控
   assert.notEqual(mutated, SHEET_WXSS, '负控变异注入失败')
   assert.throws(() => assert.match(mutated, /border-top-color:\s*var\(--cy-comp-result-spinner\)/))
 

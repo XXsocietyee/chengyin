@@ -75,6 +75,7 @@ def extract(html):
 
 def main(path):
     ico = extract(io.open(path, encoding='utf-8').read())
+    sup = []
     lines = [
         '/* ══ 原型自带的图标集(IC / DIC)══════════════════════════════════════════════',
         ' * ⚠️ 本文件由 scripts/gen-proto-icons.py 从原型 HTML 生成,别手改;要改先改原型。',
@@ -93,9 +94,13 @@ def main(path):
         if masked:
             url = 'url("data:image/svg+xml,%s")' % enc
             # 遮罩画在 ::before 上:Skyline 下凡是带 animation-* 声明的节点(app.wxss 减弱动态块对所有 view 写)遮罩失效、整块填色;view 选择器不命中伪元素(sky-c 1220 实测,WebView 逐像素同)
-            lines.append('.pic--%s::before{ content:""; display:block; width:100%%; height:100%%; background-color:currentColor; -webkit-mask:%s center/100%% 100%% no-repeat; mask:%s center/100%% 100%% no-repeat; }' % (cls, url, url))
+            lines.append('.pic--%s::before{ content:""; display:block; width:100%%; height:100%%; background:linear-gradient(currentColor,currentColor) center/92%% 92%% no-repeat; -webkit-mask:%s center/100%% 100%% no-repeat; mask:%s center/100%% 100%% no-repeat; }' % (cls, url, url))
+            # Skyline 填色区四边抗锯齿像素不受遮罩 → 方框(sky-c 9bcc1cd5):只填居中 92%,文件末 @supports 给 WebView 还原满铺
+            sup.append('.pic--%s::before' % cls)
         else:
             lines.append('.pic--%s{ background-image:url("data:image/svg+xml,%s"); }' % (cls, enc))
+    if sup:
+        lines.append('@supports (display:block){ %s{ background:currentColor; } }' % ', '.join(sup))
     out = pathlib.Path(__file__).resolve().parent.parent / 'style' / 'proto-icons.wxss'
     io.open(out, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
     print('写了 %d 枚 → %s' % (len(WANT), out))

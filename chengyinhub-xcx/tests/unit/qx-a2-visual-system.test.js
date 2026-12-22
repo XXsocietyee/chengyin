@@ -52,7 +52,8 @@ test('V3-19 扫码图标跟宿主文字色走(mask + currentColor),不再烤死 
   // sky-d 1220:遮罩挪到 ::before(Skyline 带 animation-* 的节点遮罩失效,伪元素不被 view 选择器命中;WebView 逐像素同)
   const line = icons.split('\n').find((l) => l.startsWith('.pic--scan::before{'))
   assert.ok(line, '缺 .pic--scan')
-  assert.match(line, /background-color:currentColor;/)
+  assert.match(line, /background:linear-gradient\(currentColor,currentColor\) center\/92% 92% no-repeat;/)   // sky-b 1222:Skyline 去方框;WebView 由 @supports 还原 background:currentColor
+  assert.match(icons, /@supports \(display:block\)\{ \.pic--scan::before\{ background:currentColor; \} \}/)
   assert.match(line, /-webkit-mask:url\("data:image\/svg\+xml,/)
   assert.doesNotMatch(line, /1A1A1A/i)
   assert.doesNotMatch(line, /background-image:/)
