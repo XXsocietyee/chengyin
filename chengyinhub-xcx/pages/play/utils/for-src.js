@@ -39,6 +39,7 @@ module.exports = Object.freeze([
   'helpPanel.rows',
   'hero.node.gameMeta',
   'hudChar.attrs',
+  'hudClocks',
   'hudRpg',
   'journalCards',
   'journeyAttributes',

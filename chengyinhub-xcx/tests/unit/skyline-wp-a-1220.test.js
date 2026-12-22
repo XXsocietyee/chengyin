@@ -201,7 +201,8 @@ test('章节门:Skyline 下不调 this.animate,走原有的无动画分支(印�
   assert.match(js, /if \(noAnim\(this\)\) \{ this\.setData\(\{ 'gp\.press': true \}\); return; \}/);
   assert.match(amb, /noAnim\(comp\)\) return;/);
   assert.match(read('pages/play/utils/menu-open.js'), /ctx\.renderer === 'skyline'\) return false;/);
-  assert.match(read('pages/play/utils/game-shell.js'), /this\.renderer === 'skyline'\) return;/);
+  // r17-L16 c4 P1-3:Skyline 回故事流改走 worklet 淡入(story-sky.js _skyFade),仍不调 this.animate
+  assert.match(read('pages/play/utils/game-shell.js'), /if \(this\.renderer === 'skyline'\) \{ if \(this\._skyFade\) this\._skyFade\('\.chfull', FADE_MS\); return; \}/);
 });
 
 test('章节门:拿不到画布(或 1.5s 不回)也照样淡入、出章首与「开始阅读」,只起一次', () => {

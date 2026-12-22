@@ -76,7 +76,9 @@ async function enter(routeState, done = []) {
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(page._loadCommitted, true);
   assert.equal(JSON.stringify(response), before, 'Returned progress is never rewritten');
-  assert.deepEqual(writes, [], 'Selecting entry never clears or replaces stored progress');
+  // r17-L16 §8:定向模式(mode 1)把 /nodes 回包存一份只读离线缓存(cy_orient_nodes:*),不是进度;进度键仍一个都不许写
+  assert.deepEqual(writes.filter(([key]) => !String(key).startsWith('cy_orient_nodes:')), [], 'Selecting entry never clears or replaces stored progress');
+  assert.ok(writes.every(([key, value]) => !String(key).startsWith('cy_orient_nodes:') || value.d === response.data), 'offline cache stores the untouched payload');
   assert.deepEqual(requests.map(request => [request.url, request.method]),
     [['/api/play/nodes', 'GET'], ['/api/play/history', 'GET']], 'Entry reads never submit tasks, unlocks or rewards');
   assert.deepEqual(requests[1].data, { activityId: '0', topicId: '8', routeSessionId: routeState.sessionId },

@@ -1,5 +1,5 @@
 <!-- 故事流顶栏的两张半屏(play-topbar.js):案件册、各站奖励。背包仍是定稿的 theme-backpack,这里不碰。 -->
-<view wx:if="{{netOff}}" style="position:fixed;left:var(--cy-space-4);right:var(--cy-space-4);top:{{chrome.contentTop}}px;z-index:850;pointer-events:none"><cy-offline-banner message="网络断了，联网后再提交" /></view><!-- routes16 N4:断网时顶栏下一条(全局离线条同一个组件);不接点击,压在整屏玩法上也不挡操作 -->
+<view wx:if="{{netOff}}" style="position:fixed;left:var(--cy-space-4);right:var(--cy-space-4);top:{{chrome.contentTop}}px;z-index:850;pointer-events:none"><cy-offline-banner message="网络断了，联网后再提交" /></view><!-- routes16 N4:断网时顶栏下一条(全局离线条同一个组件);不接点击,压在整屏玩法上也不挡操作 --><view wx:if="{{festLine}}" class="fest-line" style="top:calc({{chrome.contentTop}}px + 128rpx)" aria-live="polite">{{festLine}}</view><!-- r17-L16 §1 节日旁白条(festival-overlay.js):进局 / 到站 / 通关各一句,不进剧情正文,不接点击 --><cy-option-sheet immediate="{{true}}" show="{{issueSheet}}" title="遇到问题" items="{{issueItems}}" bind:select="onIssuePick" bind:cancel="onIssueCancel" /><!-- r17-L16 §7「遇到问题」类别(playkit/utils/play-issue.js) -->
 <cy-sheet show="{{casebook.show}}" title="" closable="{{false}}" handle="{{true}}" footer="{{false}}" bind:close="closeCasebook">
   <view class="tb-sheet ptb">
     <view class="tb-close" bindtap="closeCasebook" aria-role="button" aria-label="关闭案件册" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="32" /></view>
