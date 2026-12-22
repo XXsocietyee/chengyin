@@ -9730,7 +9730,7 @@ Page({
     const finishResultLocal = { topicCompleted: !!this.data.topicCompleted, allDone: !!this.data.allDone, chapterDone: finishChapterDone };
     this._finishShownKey = this._finishKey();
     this.setData({
-      showFinish: true,
+      showFinish: true, finTab: 'rec', finAll: false,   // z54 结算分页回到「战绩」、半屏收起
       finishResult: finishResult.resolveFinishResult(null, finishResultLocal, 'pending'),
       finishScore: earnedXp,
       finishPuzzleScore: puzzleSummary.score,
