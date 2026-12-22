@@ -284,3 +284,6 @@ chengyinhub-xcx/pages/playkit/components/xmas-wish/index.js 1  # 2026-12-13 收�
 chengyinhub-xcx/pages/playkit/utils/carol-items.js 1  # 2026-12-14 圣诞颂歌 /api/xmas-card/items|item|wishes|ending|pulse|wish 共用请求(carol-pick / carol-end):网络失败本函数提示一次,业务拒绝把原话交回调用方由其 toast(留一句)或不出那一行(读数 / 祝福 / 排程退避重试),关自动 toast 免双弹。
 chengyinhub-xcx/subpackageMember/components/cy/profile/index.js 2  # 2026-12-13 新人 1 元券 ① 状态读取 /api/coupon/newcomer:读不到就不出这张卡(不冒充「没有资格」),下次进页再读;② 领取 /api/coupon/newcomer/claim:业务拒绝与网络失败都由本组件 toast 并解除在途,关自动 toast 免双弹。
 chengyinhub-xcx/pages/topic/index/index.js 2  # 2026-12-13 结算页新人券自动填入 /api/coupon/newcomer + /claim:只是替玩家预填优惠码,失败时结算页照常(玩家可自己输码),报价与下单链路的错误提示不受影响。
+chengyinhub-xcx/pages/club/topic-detail/director.js 1  # 2026-12-22 r17-L15 导演台组队社交层 /api/team/social/director:读取失败不出这一块(导演台其余部分照常,下次刷新再读);接管操作的业务拒绝、HTTP 异常、断网都由本页 toast,关自动 toast 免双弹。
+chengyinhub-xcx/pages/playkit/components/play-report/index.js 2  # 2026-12-22 r17-L22 「遇到问题」:① /api/play/feedback/submit 拒绝 / 异常 / 断网都由本组件 toast 并解除在途,沿用原 requestId 重试,关自动 toast 免双弹;② /api/support/ticket 是点原生客服时顺手落的背景工单,失败不挡客服会话,断网时放开重试标记。
+chengyinhub-xcx/pages/playkit/components/team-social/index.js 1  # 2026-12-22 r17-L15/L34 组队社交层共用请求:状态是轮询,失败下一轮重来;玩家操作失败由本组件给出提示,关自动 toast 免双弹。

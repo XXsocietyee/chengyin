@@ -320,7 +320,7 @@ Component({
     keepGoing: function () {
       if (this._qaVisible) this._syncProps(this.data.show, this.data.options, this.data.mode, this.data.multi, this.data.passed, this.data.finished);
     },
-    /* r17-L18(G2 #8):中间答案命中次数涨了 = 刚又命中一次。不描红、不震错、不起冷却,保留输入全选方便接着改 */
+    /* r17-L18(G2 #8):中间答案命中次数涨了 = 刚又命中一次。不描红、不震错、不起冷却,保留输入方便接着改(输入框不绑 selection-*,真机 1219 P0) */
     keepGoingSeq: function (value) {
       const now = Number(value) || 0;
       const seen = this._seenKeepGoing;
@@ -328,7 +328,7 @@ Component({
       if (seen == null || now <= seen || this.data.passed || this.data.finished || this.data.mode !== 'type') return;
       clearCooldown(this);
       const kept = String(typedNow(this, true));
-      this.setData({ submitted: false, typed: kept, typeWrong: false, selectAll: kept.length, ctaDisabled: !kept.trim(),
+      this.setData({ submitted: false, typed: kept, typeWrong: false, ctaDisabled: !kept.trim(),
         kgOn: true, cooldownLeft: 0, feedback: qaFeedback(this.data.feedbackText || '') });
       if (this.data.poolOn) this._paintQaPool();
     },

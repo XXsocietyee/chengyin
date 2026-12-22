@@ -8,7 +8,7 @@
   --cy-color-action-primary-bg: var(--cy-comp-sheet-role-btn-bg); --cy-color-action-primary-fg: var(--cy-comp-sheet-role-btn-fg); --cy-btn-solid-bg: var(--cy-comp-sheet-role-btn-bg); --cy-btn-solid-fg: var(--cy-comp-sheet-role-btn-fg); }
 .rpw__hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--cy-space-2); }
 .rpw__t { font-size: var(--cy-comp-sheet-title-size); font-weight: 700; color: var(--cy-color-text-primary); }
-.rpw__x { width: 64rpx; height: 64rpx; display: flex; align-items: center; justify-content: center; color: var(--cy-color-text-secondary); }
+.rpw__x { width: 88rpx; height: 88rpx; margin: -12rpx -24rpx -12rpx 0; display: flex; align-items: center; justify-content: center; color: var(--cy-color-text-secondary); }
 .rp { display: block; }
 .rp__row:not(.cy-pressed), .rp__lnk:not(.cy-pressed), .rps__o:not(.cy-pressed), .rpw__x:not(.cy-pressed), .rpw__mask:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .rp__row { display: flex; align-items: center; min-height: 112rpx; box-sizing: border-box; border-bottom: 1rpx solid var(--cy-comp-sheet-role-divider); font-size: var(--cy-type-body); color: var(--cy-color-text-secondary); }

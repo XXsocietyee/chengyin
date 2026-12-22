@@ -41,6 +41,6 @@ page { background: var(--cy-color-bg-page); }
 .mk-balance__k,
 .mk-balance__go { font-variant-numeric: tabular-nums; }
 /* r17-L24 礼品行尾「再次发送 / 发给好友」:次级文字按钮 */
-.mk-row__act { flex: none; margin: 0; padding: 0 var(--cy-space-3, 16rpx); line-height: 56rpx; font-size: var(--cy-type-caption); font-weight: 600; color: var(--cy-color-text-primary); background: transparent; border: none; border-radius: 999rpx; }
+.mk-row__act { flex: none; margin: 0; padding: 0 var(--cy-space-3, 16rpx); line-height: 56rpx; font-size: var(--cy-type-caption); font-weight: 600; color: var(--cy-color-text-primary); background: transparent; border: none; border-radius: var(--cy-radius-pill); }
 .mk-row__act::after { border: none; }
 .mk-row__act:not(.cy-pressed) { transition: var(--cy-tr-release); } /* r17-L24 新按钮松手回弹 */

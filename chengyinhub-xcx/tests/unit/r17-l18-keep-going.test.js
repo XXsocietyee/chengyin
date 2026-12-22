@@ -1,5 +1,5 @@
 // r17-L18(G2 #8「接着走」):qa 打字题命中作者标的中间答案(wrongReplies 行 keepGoing:true)——
-// 服务端不计次、不用掉 maxTries;客户端显示中性 ◐,不描红、不起冷却,输入保留全选。
+// 服务端不计次、不用掉 maxTries;客户端显示中性 ◐,不描红、不起冷却,输入保留。
 const assert = require('node:assert/strict')
 const { test } = require('node:test')
 const path = require('node:path')

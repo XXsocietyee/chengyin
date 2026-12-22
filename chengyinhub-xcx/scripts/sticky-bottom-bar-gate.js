@@ -53,6 +53,8 @@ const ALLOW = new Set([
   'pages/play/index.wxss::.cf-host',                          // 章节门宿主,底色在 chapter-flip 的 .cf
   // ↓ 2026-12-22 z51 CI:Skyline 提示弹窗宿主(z50 Q108b),只在弹窗开着时挂,满屏(top:0 且 bottom:0)只为在 Skyline 上压过 #playKit;压暗在内层 proto-pop 遮罩
   'pages/play/play-help.wxss::.play--sky.hp-host',                          // 提示弹窗满屏宿主,压暗在 proto-pop(hosted)遮罩
+  // ↓ 2026-12-22 r17:「遇到问题」半屏根(top:0 且 bottom:0),压暗在 .rpw__mask,底色在 .rpw__panel
+  'pages/playkit/components/play-report/index.wxss::.rpw',
 ]);
 
 function scanText(text) {

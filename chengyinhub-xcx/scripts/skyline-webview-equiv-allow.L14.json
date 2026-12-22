@@ -50,7 +50,7 @@
  {
   "file": "pages/playkit/components/playkit-streetseq/index.wxss",
   "selector": ".sq__pic",
-  "decl": "border-radius: 20rpx",
+  "decl": "border-radius: var(--cy-radius-md)",
   "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
  },
  {
@@ -466,5 +466,53 @@
   "selector": ".dk--on",
   "decl": "opacity: .6",
   "reason": "r17 L14 新增推理 kit 屏(卷宗 / 证言 / 街道序列)的样式:新组件新选择器,Skyline 与 WebView 回退必须同样式,不改任何既有屏"
+ },
+ {
+  "file": "pages/playkit/components/play-report/index.wxss",
+  "selector": ".rpw__x",
+  "decl": "margin: -12rpx -24rpx -12rpx 0",
+  "reason": "r17 新组件的命中区补到 88rpx(a11y-tap 门):图形大小不变,Skyline 与 WebView 同样式"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__tabs--tap",
+  "decl": "gap: 0",
+  "reason": "r17 新组件的命中区补到 88rpx(a11y-tap 门):图形大小不变,Skyline 与 WebView 同样式"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__tabs--tap",
+  "decl": "margin: -15rpx 0 -35rpx -35rpx",
+  "reason": "r17 新组件的命中区补到 88rpx(a11y-tap 门):图形大小不变,Skyline 与 WebView 同样式"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__hit",
+  "decl": "width: 88rpx",
+  "reason": "r17 新组件的命中区补到 88rpx(a11y-tap 门):图形大小不变,Skyline 与 WebView 同样式"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__hit",
+  "decl": "height: 88rpx",
+  "reason": "r17 新组件的命中区补到 88rpx(a11y-tap 门):图形大小不变,Skyline 与 WebView 同样式"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__hit",
+  "decl": "display: flex",
+  "reason": "r17 新组件的命中区补到 88rpx(a11y-tap 门):图形大小不变,Skyline 与 WebView 同样式"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__hit",
+  "decl": "align-items: center",
+  "reason": "r17 新组件的命中区补到 88rpx(a11y-tap 门):图形大小不变,Skyline 与 WebView 同样式"
+ },
+ {
+  "file": "pages/playkit/style/deduce.wxss",
+  "selector": ".dk__hit",
+  "decl": "justify-content: center",
+  "reason": "r17 新组件的命中区补到 88rpx(a11y-tap 门):图形大小不变,Skyline 与 WebView 同样式"
  }
 ]

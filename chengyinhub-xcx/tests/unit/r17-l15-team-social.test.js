@@ -127,8 +127,9 @@ test('接线:指认组件只翻到全队选的那一位,结案仍走原 submit;�
 
 test('接线:导演台读写同一个 /api/team/social/director,改目标走 modal 校验 60 字', () => {
   const js = read('pages/club/topic-detail/director.js')
-  assert.match(js, /'\/director\?clubId=' \+ clubId \+ '&activityId=' \+ activityId/)
-  assert.match(js, /this\._socialSend\('POST', '\/director', body\)/)
+  assert.match(js, /url: '\/api\/team\/social\/director', method: method, data: data/)
+  assert.match(js, /this\._socialSend\('GET', \{ clubId: clubId, activityId: activityId \}\)/)
+  assert.match(js, /this\._socialSend\('POST', body\)/)
   assert.match(js, /t\.length <= 60/)
   const wxml = read('pages/club/topic-detail/index.wxml')
   for (const act of ["item.on ? 'OFF' : 'ON'", 'GOAL', 'OPEN_VOTE', 'CLOSE_VOTE', 'RESUME', 'ASSIGN']) assert.ok(wxml.includes('data-act="' + (act.includes('?') ? '{{' + act + '}}' : act) + '"'), act)
