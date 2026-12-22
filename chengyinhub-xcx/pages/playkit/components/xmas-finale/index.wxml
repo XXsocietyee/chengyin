@@ -95,6 +95,6 @@
       </view>
     </view>
   </view>
-  <cy-carol-end wx:if="{{stage === 'pages'}}" class="xf-fill" info="{{info}}" line="{{pagesLine}}" nav-top="{{navTop}}" reduced-motion="{{reducedMotion}}" bind:gold="onGold" bind:wallet="onWallet" bind:replay="onReplay" bind:done="keepCard" />
+  <cy-carol-end wx:if="{{stage === 'pages'}}" class="xf-fill" info="{{info}}" line="{{pagesLine}}" nav-top="{{navTop}}" reduced-motion="{{reducedMotion}}" bind:gold="onGold" bind:wallet="onWallet" bind:replay="onReplay" bind:done="keepCard" bind:back="goBack" />
   <canvas type="2d" id="xfCanvas" class="xf-canvas" />
 </view>

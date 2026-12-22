@@ -20,7 +20,7 @@ Component({
     navTop: { type: Number, value: 52 },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { pg: 'items', loadFail: false, noGift: false, moving: false, code: '', redeemed: false, walletBg: gate.MEDIA + 'wallet.jpg', at: 0, shelf: [], got: 0, left: 6, lit: 0, rows: [], wishes: [], pulse: '', km: '', time: '', meta: '', logo: '',
+  data: { pg: 'items', loadFail: false, noGift: false, moving: false, code: '', redeemed: false, walletBg: gate.MEDIA + 'wallet.jpg', shelf: [], got: 0, left: 6, lit: 0, rows: [], wishes: [], pulse: '', km: '', time: '', meta: '', logo: '',
     treeMode: false, treeCards: [], treeGot: 0, treeLeft: 5,
     view: null, viewOn: false, msgShow: false, to: 'other', text: '', picks: [], pick: '', busy: false,
     shareShow: false, shareOut: false, shareLit: 0, locked: true, pop: false },
@@ -94,7 +94,8 @@ Component({
       if (this.data.moving || this.data.busy) return;
       const show = () => {
         const pg = (this._steps || [])[at] || 'message';
-        this.setData({ at, pg, moving: false, msgShow: pg === 'message' });
+        this._at = at;   // z54 U4:第几步只给 js 用,不进视图层
+        this.setData({ pg, moving: false, msgShow: pg === 'message' });
         if (pg === 'items') this._light();
         this._buzz();
       };
@@ -105,10 +106,14 @@ Component({
     next() {
       if (this.data.loadFail && this._load) { this.setData({ loadFail: false }); this._load(false); return; }
       if (!this.data.shelf.length || this._sharing) return;
-      this._go(this.data.at + 1);
+      this._go((this._at || 0) + 1);
     },
     back() {
-      if (this.data.at && !this._sharing) this._go(this.data.at - 1);
+      // z54 Q110j:‹ = 安卓返回 —— 流程中退一页;第一页 / 小结 / 圣诞快乐 / 票根上离开(交给收尾页的返回)
+      const at = this._at || 0, pg = this.data.pg;
+      if (this._sharing) return;
+      if (at && pg !== 'summary' && pg !== 'gold' && pg !== 'ticket') this._go(at - 1);
+      else this.triggerEvent('back');
     },
     /* ---------- 点一件转着看 / 看大图 ---------- */
     openItem(e) {

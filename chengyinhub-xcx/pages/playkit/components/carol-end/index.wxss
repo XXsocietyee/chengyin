@@ -6,7 +6,8 @@
 .ce-track { position: absolute; bottom: calc(178rpx + env(safe-area-inset-bottom)); height: auto; width: 100%; mask-image: linear-gradient(transparent, var(--xe-black) 24rpx, var(--xe-black) calc(100% - 28rpx), transparent); }
 .ce-track, .ce-foot { transition: opacity var(--cy-motion-sheet-out), transform var(--cy-motion-slow) var(--cy-ease-out); }
 .ce-track.out, .ce-foot.out { opacity: 0; transform: translateY(-28rpx); pointer-events: none; }
-.ce-back { position: absolute; left: 28rpx; width: 88rpx; height: 88rpx; display: flex; justify-content: center; align-items: center; z-index: 2; }
+.ce-back { position: absolute; left: 12rpx; width: 88rpx; height: 88rpx; margin-top: -12rpx; display: flex; justify-content: center; align-items: center; z-index: 4; }
+.ce-backc { width: 62rpx; height: 62rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--xe-white); background: var(--xe-w12); }
 .ce-badge { background: var(--xe-w07); border-radius: var(--xe-r26); padding: 20rpx 40rpx; font-size: var(--xe-f16); margin-bottom: 32rpx; }
 .ce-badge .ce-k { margin-bottom: 12rpx; }
 .ce-hero { width: 290rpx; height: 310rpx; margin: 50rpx 0; }

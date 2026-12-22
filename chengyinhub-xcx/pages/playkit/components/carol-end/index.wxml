@@ -18,7 +18,6 @@
     <view class="ce-foot"><view class="ce-go ce-nudge" bindtap="wallet" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">返回票夹</view><view wx:if="{{info.replay}}" class="ce-m__skip ce-nudge" bindtap="replay" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">再玩一次</view></view>
   </view>
   <block wx:else>
-    <view wx:if="{{at && pg !== 'summary'}}" class="ce-back ce-nudge" style="top:{{navTop}}px" bindtap="back" aria-role="button" aria-label="上一步" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80"><cy-icon name="back" size="32" /></view>
     <scroll-view type="list" scroll-y enhanced show-scrollbar="{{false}}" class="ce-track {{moving ? 'out' : ''}}" style="top:{{navTop + 44}}px" scroll-into-view="{{'ce-' + pg}}">
       <view class="ce-in" id="ce-{{pg}}">
         <block wx:if="{{pg === 'items'}}">
@@ -87,6 +86,9 @@
       <view wx:else class="ce-go ce-nudge" bindtap="next" aria-role="button" aria-disabled="{{!shelf.length && !loadFail}}" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{shelf.length ? '继续' : (loadFail ? '重试' : '正在整理…')}}</view>
     </view>
   </block>
+  <!-- z54 业主 Q110j:收尾每一页胶囊那一行都有 ‹,和安卓返回同一件事(流程中退一页,否则离开) -->
+  <view wx:if="{{!view}}" class="ce-back ce-nudge" style="top:{{navTop}}px" bindtap="back" aria-role="button" aria-label="返回" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80"><view class="ce-backc"><cy-icon name="back" size="36" /></view></view>
+  <cy-back-guard show="{{pg !== 'items' && pg !== 'summary' && pg !== 'gold' && pg !== 'ticket' && !view}}" bind:back="back" />
   <!-- 点一件 → 整屏转着看 -->
   <view wx:if="{{view}}" class="ce-v {{viewOn ? 'on' : ''}}" role="dialog" aria-label="{{view.name}}">
     <view class="ce-v__x ce-nudge" style="top:{{navTop + 44}}px" bindtap="closeItem" aria-role="button" aria-label="关闭" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80"><view class="ce-v__xc"><cy-icon name="close" size="26" /></view></view>
