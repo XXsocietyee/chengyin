@@ -46,7 +46,8 @@
   <!-- 玩法卡框(2026-12-07 原型 inlineShell):内嵌时眉标写玩法名,右上角种类角标(判对后填满高亮色) -->
   <view class="gk-k" wx:if="{{card && cardLabel}}">{{cardLabel}}</view>
   <view wx:if="{{card && cardKind}}" class="gk-badge gk-badge--card gk-badge--{{cardKind}} {{verdict === 'win' || doneTap || (rcpt && rcpt.ok) ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
-  <view wx:if="{{skyFull}}" class="st__band" aria-hidden="true"></view>
+  <!-- 有世界底图时顶条画同一张图的最上一截 + 同一层压色(sky-b 复审 P2-2),不再是一条纯色 -->
+  <view wx:if="{{skyFull}}" class="st__band" style="{{worldBg ? 'background-image:url(' + worldBg + ')' : ''}}" aria-hidden="true"><view wx:if="{{worldBg}}" class="st__world-tint"></view></view>
   <scroll-view wx:if="{{skyFull}}" class="st__body" scroll-y type="list"><slot></slot></scroll-view><view wx:else class="st__body"><slot></slot></view>
   <!-- 回执兜底(VERDICT.md S2) -->
   <view wx:if="{{rcpt}}" class="st__rcpt pk-in {{rcpt.inl ? 'st__rcpt--in' : ''}} {{rcpt.fade ? 'st__rcpt--fade' : ''}}" aria-role="alert" aria-label="{{(rcpt.ok ? '正确' : '不对') + (rcpt.t ? '。' + rcpt.t : '')}}"><cy-gk-mark ok="{{rcpt.ok}}" size="big" /><view class="st__rcpt-t" wx:if="{{rcpt.t}}">{{rcpt.t}}</view></view>

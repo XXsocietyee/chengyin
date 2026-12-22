@@ -1,4 +1,4 @@
-const playBoot = require('./play-boot.js');
+const playBoot = require('./play-boot.js'); const carolBoot = require('./carol-boot.js');
 // 圣诞寻树在玩家页上的专属收尾(原型 xmasgame.js xmBaubles → xmCard → xmDone,2026-12-06 终审版):
 // 故事最后一行 → 圣诞球花环 → 圣诞卡
 // → 安静的完成面板(我的圣诞卡 · 本机存着,可以重开)。无声音(只震动),无分数,无第二张卡。
@@ -123,7 +123,7 @@ function finaleModel(page, now) {
     show: true, runKey, routeSessionId: String((page._routeState || {}).sessionId || ''),
     endingKey: code === 'XMAS_FUTURE' ? 'future' : code === 'XMAS_PAST' ? 'past' : '',
     night: gate.isNight(at), no: sn.no, code: sn.code, date: old ? old.date : dateLabel(now),
-    city: info ? info.cityName : '', cityId: info ? info.city : '', route: playBoot.areaPicked(page) || (info ? info.routeName : String(d.topicName || '')),
+    city: info ? info.cityName : '', cityId: info ? info.city : '', route: carolBoot.areaPicked(page) || (info ? info.routeName : String(d.topicName || '')),
     ending, endingShort: ending.replace(/^结局[一二]\s*·\s*/, ''), plate: TOPICS.card, prize: PRIZE,
     tiles: ts, cols, rows: n === 5 ? 2 : Math.max(1, Math.ceil(n / cols)), got, total: info ? info.trees || 0 : 0, walked: ts.length, stops: d.doneCount != null ? Number(d.doneCount) || 0 : (d.nodes || []).filter((x) => x && x.done).length, shot: ts.filter((t) => t.own).length, photos: ownPhotos(d.nodes), earned: ts.filter((t) => t.earned).map((t) => t.badge),
   };
@@ -285,10 +285,10 @@ function methods() {
       try { seen = wx.getStorageSync('cy_carol_trees_seen_v1') || {}; } catch (e) {}
       if (!d.carolBag) this.setData({ carolBag: { cap: 6, used: 0, bag: [], found: [], shCamera: true } });
       if (seen[String(d.topicId || 'sh')]) return;
-      if (CAROL_TREES_AUTO_POP) playBoot.scheduleTrees(this);
+      if (CAROL_TREES_AUTO_POP) carolBoot.scheduleTrees(this);
     },
     openCarolTrees() { this.setData({ carolTreesShow: true }); },
-    onBagCamera() { playBoot.bagCamera(this); },
+    onBagCamera() { carolBoot.bagCamera(this); },
 
     closeCarolTrees() { this.setData({ carolTreesShow: false }); },
     closeXmasFinale() {

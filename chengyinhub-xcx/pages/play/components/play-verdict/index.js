@@ -41,10 +41,15 @@ Component({
     rising: false,
     word: '失败',
     shownText: '',
+    imgRows: [],
     leaving: false,
   },
   observers: {
-    images(v) { Array.isArray(v) || this.setData({ images: Object.values(v || {}) }); },
+    images(v) {
+      const list = Array.isArray(v) ? v : Object.values(v || {});
+      // 真机 Q107c:配图 URL 可能为空 / 重复,画面用去空的带位次副本(k 作 wx:key)
+      this.setData({ imgRows: list.filter(Boolean).map((u, k) => ({ k, u })) });
+    },
     text(text) { this.setData({ shownText: tidyText(text) }); },
     'show, kind, timedOut': function (show, kind, timedOut) {
       this.setData({ word: failWord(timedOut) });

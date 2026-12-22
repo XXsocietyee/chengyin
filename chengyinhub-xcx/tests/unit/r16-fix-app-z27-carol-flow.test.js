@@ -80,7 +80,7 @@ test('(1) 拒了照片处理同意、确认框点「继续」:服务端记完这
     const { page, continued } = treeStop();
     const sent = [];
     page._submitPlayKitAction = (action) => { sent.push(action); };
-    require(path.join(ROOT, 'pages/play/utils/play-boot.js')).skipPhoto(page, new Error('用户拒绝了照片处理'));
+    require(path.join(ROOT, 'pages/play/utils/carol-boot.js')).skipPhoto(page, new Error('用户拒绝了照片处理'));
     assert.deepEqual(sent, ['textconfirm']);
     assert.equal(page._skipPhotoNode, '61');
     page.onAdvancedSession({ detail: passedView });
@@ -101,7 +101,7 @@ test('(1) 「再想想」不提交、不挂接走', () => {
     const { page } = treeStop();
     const sent = [];
     page._submitPlayKitAction = (action) => { sent.push(action); };
-    require(path.join(ROOT, 'pages/play/utils/play-boot.js')).skipPhoto(page, new Error('用户拒绝了照片处理'));
+    require(path.join(ROOT, 'pages/play/utils/carol-boot.js')).skipPhoto(page, new Error('用户拒绝了照片处理'));
     assert.deepEqual(sent, []);
     assert.equal(page._skipPhotoNode, undefined);
   } finally {

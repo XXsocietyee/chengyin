@@ -93,8 +93,6 @@ page {
   font-weight: bold;
 }
 
-
-
 .topic .slide1 .slide-txt .jt {
   margin-top: var(--cy-space-8);
 }
@@ -214,7 +212,6 @@ page {
   height: 25rpx;
 }
 
-
 .sticky-tab-wrapper.sticky {
   /* 吸顶时的样式 */
   position: fixed;
@@ -229,8 +226,6 @@ page {
   /*box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.08);*/
   animation: tabSlideDown 0.3s ease-out;
 }
-
-
 
 .sticky-nav-bar .sticky-back button {
   width: 66rpx;
@@ -469,17 +464,6 @@ page {
   margin-left: var(--cy-space-2-5);
 }
 
-
-
-
-
-
-
-
-
-
-
-
 .topic .det-type {
   font-size: var(--cy-font-subtitle);
   font-weight: bold;
@@ -496,9 +480,6 @@ page {
   margin-bottom: var(--cy-space-4);
   padding: 0 var(--cy-legacy-14);
 }
-
-
-
 
 .topic .det3 .cont2 {
   padding: var(--cy-space-3-5) 0;
@@ -537,13 +518,6 @@ page {
   border-radius: var(--cy-radius-lg);
   background: var(--cy-bg-card);
 }
-
-.topic .muban .temp-list2 .li {
-  margin-left: 0;
-  padding-bottom: var(--cy-space-2-5);
-}
-
-
 
 .topic .det5 .list .li .item .icon image {
   width: 112rpx;
@@ -650,11 +624,6 @@ page {
   white-space: normal;
 }
 
-
-
-
-
-
 .topic .bm-btn {
   padding: var(--cy-space-4) var(--cy-page-x) var(--cy-space-6) var(--cy-page-x);
   box-sizing: border-box;
@@ -710,22 +679,6 @@ page {
   overflow: hidden;
 }
 
-
-
-
-
-
-
-
-
-
-
-.david_tgb_con {
-  overflow: hidden;
-  margin: 0 0 var(--cy-legacy-10) 0;
-}
-
-
 .david_tgb_con_3s {
   overflow: hidden;
   margin: var(--cy-space-3-5) 0 var(--cy-legacy-10) 0;
@@ -746,28 +699,6 @@ page {
   margin-top: var(--cy-space-1);
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 .topic-list .list .li .item .item-box1 {
   padding: var(--cy-legacy-10);
   min-height: 160rpx;
@@ -777,7 +708,6 @@ page {
   position: relative;
 }
 
-
 .topic .det5 .item {
   background: rgba(79, 79, 79, 0.1);
   border-radius: var(--cy-radius-lg);
@@ -785,46 +715,13 @@ page {
   text-align: center;
 }
 
-
-
 .davidxian {
   display: none;
 }
 
-
-
-
-
-
-
-
-
-
 .david_sti {
   margin: var(--cy-space-4) 0 var(--cy-space-2-5) var(--cy-space-3);
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 .davidxfxi {
   width: 100%;
@@ -849,9 +746,6 @@ page {
 .scroll-list {
   margin-bottom: var(--cy-space-2);
 }
-
-
-
 
 /* 原有的 tab2 样式 */
 .tab2 {
@@ -1055,16 +949,6 @@ page {
   border-color: var(--cy-text-title);
 }
 
-/* 底部按钮区域 */
-
-
-
-/* 关闭按钮:纯字形 ✕(close-sm 44rpx),无圆底无透明度蒙版 —— 弱化交给次级文字色,
-   与 cy-sheet / cy-scene-sheet 同口径(2026-09-19 收编,原 del.png 40rpx 图 + .45 透明度作废)。 */
-
-/* 触控热区:字形 44rpx,低于 88rpx 最小可点(DS §3.2)。透明 ::after 居中撑到 88rpx。
-   同层只有 .col1 里的封面图,没有 tap,不存在偷点击。 */
-
 /* 问号图标 */
 .david_wh {
   position: absolute;
@@ -1081,11 +965,6 @@ page {
   height: var(--cy-space-4);
   vertical-align: middle;
 }
-
-
-/* 底部按钮 */
-
-
 
 /* 相对定位辅助类 */
 .david_pr {
@@ -1184,9 +1063,6 @@ page {
   margin-top: var(--cy-space-2);
 }
 
-/* 稿 181:687 / 181:696「评价」：大分数 + 星 + 「基于 N 条评论」，下面一排横滑评价卡。
-   与玩家版 214:542/551 同一块，这里是浅色域的镜像。 */
-
 /* 稿 181:644 / 214:499「活动内容」：主题介绍下面的一串「这趟里都有什么」，
    一行一条、行首一个点。内容全部来自后端真字段，缺就少一条、都缺整块不出。 */
 .topic-includes { margin-top: var(--cy-space-3); }
@@ -1209,7 +1085,6 @@ page {
   position: absolute;
   left: var(--cy-space-2);
 }
-
 
 /* ===== 稿 181:575 数据条(商家浅色;玩家深色版 214:384 是同一块) =====
    稿上的死数:格宽 104、格内 gap 4、小标题 11、大数字 19、格间一条 1×32 竖线。 */

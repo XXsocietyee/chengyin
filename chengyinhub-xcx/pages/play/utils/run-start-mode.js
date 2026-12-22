@@ -74,6 +74,20 @@ function methods() {
       return !!choice && choice.startMode === DESK && choice.sessionKey === this._sessionKey();
     },
     _startModeParams() { return arriveParams(this._chosenStartMode()); },
+    /** routes16 三轮 P0:玩家点了「暂不开启」又没选开局方式 → 开局那次到达在端上永远发不出去(缺定位),玩完首站故事卡死在 0/N。
+     *  没有站点码可扫的路线(扫码到达也没有)把拒绝定位当作桌面完成:记下 DESK,到达带 startMode=DESK,服务端照桌面完成开局。
+     *  有站点码的路线不动(还能扫码到达,不悄悄降成只发探索值)。返回 true = 已改成桌面完成 */
+    _declinedDesk(resume) {
+      if (!this._playLocationDeclined || this.data.gpsOk || this._chosenStartMode() || !this._startModesAvailable()
+        || (typeof this._hasStationCodes === 'function' && this._hasStationCodes())) return false;
+      // review-1221 P1-10:奖励会变少,先问一句(与主动选「桌面完成」同一个确认框),点「开始」才按桌面完成接着做被拦下的那一步
+      // z49 Q107c:首站开局闸(_startGate,点「开始任务」)就问,不再等玩完这一站、到达时才问;resume = 被拦下的动作(开玩法),缺省 = 到达
+      if (this._deskAsking) return true;
+      const sessionKey = this._deskAsking = this._sessionKey();
+      const done = (r) => { this._deskAsking = ''; if (r && r.confirm && sessionKey === this._sessionKey()) { this._startChoice = { sessionKey, startMode: DESK }; if (typeof resume === 'function') resume(); else this.onArriveTap(); } };
+      cyModal.show({ title: '没开定位，按' + DESK_LABEL + '？', content: DESK_NOTE, confirmText: '开始', cancelText: '再想想', success: done, fail: done });
+      return true;
+    },
     /** 开局被拦(太远 / 没定位):弹「换个方式开局」。返回 true = 已弹。
      *  resume = 被拦下的那个动作(如站点卡「开始任务」→ startGame);选好方式后直接接着做,不退回站点卡让玩家再点一次(routes16 真机) */
     _offerStartModes(resume, nav) {

@@ -200,7 +200,8 @@ function blockSwatch() {
   const L = [];
   STYLES.forEach((s) => Object.keys(PAL[s]).forEach((k) => {
     const p = get(s, k);
-    L.push(`.look-pal--${s.toLowerCase()} .atmosphere-swatch--${k.toLowerCase()}{ background:${p.bg}; color:${p.ink}; } /* ds-ok ${STYLE_NAME[s]} · ${p.label} */`);
+    // 色卡字用主色(sky-b 复审 P2-1:配色名「黄 / 红」与主色是补色,真机测出「颜色不对」—— 让作者在选的地方就看到这一档的主色)
+    L.push(`.look-pal--${s.toLowerCase()} .atmosphere-swatch--${k.toLowerCase()}{ background:${p.bg}; color:${p.a}; } /* ds-ok ${STYLE_NAME[s]} · ${p.label} */`);
   }));
   return L.join('\n');
 }

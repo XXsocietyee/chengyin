@@ -1012,6 +1012,9 @@ test('真机 1219(K14):断网 → 联网那一下自动重发一次原请求(同
     listeners[0](true);    // 断网
     listeners[0](false);   // 联网
     await flush();
+    // z49 Q107d:Android 刚联网那一下常常还没通,等 1 秒再发
+    assert.equal(game.calls.filter(call => call.method === 'POST').length, 1, '刚联网那一下不发');
+    await new Promise(r => setTimeout(r, 1050)); await flush();
     const posts = game.calls.filter(call => call.method === 'POST');
     assert.equal(posts.length, 2);
     assert.equal(posts[1].data.idempotencyKey, first.idempotencyKey);

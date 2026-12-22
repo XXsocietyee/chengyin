@@ -76,6 +76,7 @@ Component({
       src.kind = lk;
       const make = { record: B.recordView, rewards: B.rewardsView, hints: B.hintsView, recap: B.recapView, share: Poster.posterModel, settings: B.settingsView }[kind];
       const v = make ? make(src) : null;
+      if (v && Array.isArray(v.rows)) v.rows = v.rows.map((r, _k) => Object.assign({}, r, { _k }));   // 真机 Q107c:行的 i 是图标字(✓ 会重),带位次 _k 作 wx:key
       if (!v) {
         if (kind === 'hints' && page && typeof page.diegetic === 'function') page.diegetic('没有进行中的站');
         this.triggerEvent('close', {});

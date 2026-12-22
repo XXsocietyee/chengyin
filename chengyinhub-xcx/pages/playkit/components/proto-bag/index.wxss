@@ -115,6 +115,8 @@
 .pb-empty { display: flex; flex-direction: column; align-items: center; padding: 35rpx 15rpx 15rpx; text-align: center; }
 .pb-empty__b { font-size: 31rpx; font-weight: 700; line-height: 1.4; margin-bottom: 8rpx; } /* ds-ok 原型 16px */
 .pb-empty__s { font-size: 26rpx; font-weight: 500; line-height: 1.6; color: var(--pb-mute); } /* ds-ok 原型 13.5px */
+/* 真机 Q107d(z49 Skyline):居中 flex 列里没宽度的 text 排成一整行不折,空背包那句说明冲出两边留白。Skyline 下给定宽(撑满 .pb-empty 内容盒,含 15rpx 左右内边距),仍居中折行;WebView 不挂 k--sky */
+.pb-empty.k--sky .pb-empty__b, .pb-empty.k--sky .pb-empty__s { width: 100%; box-sizing: border-box; }
 
 /* 物品详情 .bag2__det */
 .pb-det { display: flex; flex-direction: column; align-items: center; gap: 12rpx; padding: 12rpx 0 23rpx; text-align: center; }

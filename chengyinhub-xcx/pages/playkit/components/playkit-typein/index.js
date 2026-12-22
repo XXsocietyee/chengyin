@@ -45,7 +45,7 @@ Component({
   data: {
     phase: 'intro',                            // intro | run
     extraKeys: [],                             // 目标里键盘上没有的字符
-    keyRows: ['qwertyuiop'.split(''), 'asdfghjkl'.split(''), 'zxcvbnm'.split('')],
+    keyRows: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map((s, r) => ({ r, keys: s.split('') })),   // 真机 Q107c:行带位次 r 作 wx:key;键是不重的字母,用 *this
     ghost: '',
     nextKey: '',
     mistyped: false,

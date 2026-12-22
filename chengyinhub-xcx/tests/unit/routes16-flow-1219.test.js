@@ -116,7 +116,8 @@ test('F-R2-6 开场页简介剥掉开头的【…】营销标签,其余保留', 
 
 test('F-R3-1 P0 → r17 #6(c1 P0-1):拒了定位(暂不开启)不再悄悄、永久降成桌面完成;到达时交给「换个方式开局」表,开启定位排第一', () => {
   const stub = (rel, exports) => { const p = require.resolve(path.join(ROOT, rel)); const saved = require.cache[p]; require.cache[p] = { id: p, filename: p, loaded: true, exports }; return () => { if (saved) require.cache[p] = saved; else delete require.cache[p] } }
-  const toasts = [], modals = []
+  const toasts = []
+  const modals = []
   const undo = [stub('utils/toast.js', (t) => toasts.push(t)), stub('utils/modal.js', { show(o) { modals.push(o) } })]
   const modPath = path.join(ROOT, 'pages/play/utils/run-start-mode.js')
   delete require.cache[modPath]
@@ -148,29 +149,26 @@ test('F-R3-1 P0 → r17 #6(c1 P0-1):拒了定位(暂不开启)不再悄悄、永
 
     const page = make(false)
     page.onArriveTap()
-    assert.deepEqual(sent, [], '不再自动带 startMode=DESK 发出去')
-    assert.equal(located, 1, '走 _locateThen(问过没开 → _locationDeclinedToast → 换个方式开局)')
-    assert.equal(page._deskStart(), false, '奖励口径没被悄悄锁成桌面完成')
-    assert.equal(toasts.length, 0)
-
-    // _locationDeclinedToast 落到的那张表:开启定位第一,桌面完成写明奖励口径
-    assert.equal(page._offerStartModes(), true)
-    assert.deepEqual(page.data.startModeSheetItems, ['我已在现场 · 开启定位', '桌面完成 · 只得探索值与徽章'])
-    page.onStartModeSelect({ detail: { index: 0 } })
-    assert.equal(enabled, 1, '选「开启定位」= 走开启定位(系统拒过就去设置)')
-    assert.equal(typeof pending, 'function', '拿到定位后接着到达')
-    pending()
-    assert.equal(located, 2)
-    // 玩家明确选桌面完成(确认后)才按桌面完成开局
-    page._offerStartModes()
-    page.onStartModeSelect({ detail: { index: 1 } })
-    assert.equal(modals.length, 1)
-    page._startTooFar = () => ''
+    // review-1221 P1-10:先问(奖励变少),不再只 toast 一句就悄悄改成桌面完成
+    assert.equal(sent.length, 0, '没点「开始」不到达'); assert.equal(located, 0, '不再落进「开启定位」死循环')
+    assert.equal(modals.length, 1); assert.match(modals[0].content, /只得探索值与徽章/, '告诉玩家奖励口径'); assert.equal(modals[0].confirmText, '开始')
+    page.onArriveTap(); assert.equal(modals.length, 1, '问着的时候再点不重复弹')
     modals[0].success({ confirm: true })
-    assert.deepEqual(sent, [{ id: 1, params: { startMode: 'DESK' } }])
-    assert.equal(page._deskStart(), true)
+    assert.deepEqual(sent, [{ id: 1, params: { startMode: 'DESK' } }], '到达带 startMode=DESK(服务端 DESK 开局不要定位)')
+    assert.equal(located, 0, '不再落进「开启定位」死循环')
+    assert.equal(offered, 0, '不按「离起点太远」拦')
+    assert.equal(page._deskStart(), true, '之后整局按桌面完成(不报距离)')
+    assert.equal(toasts.length, 0)
+    const think = make(false); think.onArriveTap(); modals[1].success({ confirm: false })
+    assert.equal(sent.length, 1, '「再想想」不到达'); assert.equal(think._deskStart(), false)
 
-    const asked = make(false)   // 还没拒(没问过 / 开着定位等):照旧
+    const scan = make(true)   // 有站点码:照旧走扫码到达,不悄悄降成桌面完成
+    scan.onArriveTap()
+    assert.equal(located, 1)
+    assert.equal(sent.length, 1)
+    assert.equal(scan._deskStart(), false)
+
+    const asked = make(false)   // 还没拒(没问过 / 开着定位等):不改
     asked._playLocationDeclined = false
     asked.onArriveTap()
     assert.equal(located, 3)
@@ -352,7 +350,7 @@ test('12-21 热修:点圣诞树站卡 /「我已到达」走地图同一张到�
 test('真机 Q104a 圣诞颂歌:点树站卡后故事流里出「拍照审核」入口卡时左上故事返回照常在、点它收回入口卡;站卡卡钩里的整句不当标签(描述空才用它)', () => {
   const back = read('pages/play/index.wxml').split('\n').find((l) => l.includes('class="rd-back cyb'))
   assert.match(back, /\(!\(playKit\.show && !playKit\.pop\) \|\| playKit\.card\)/, '入口卡在流里时故事返回照常在(同一时刻只有这一枚返回)')
-  assert.match(read('pages/play/utils/play-look.js'), /if \(this\._passBackContinue && this\._passBackContinue\(\)\) return;[^\n]*\n\s*if \(this\.data\.chapterFull && this\.data\.playKit\.show && this\.data\.playKit\.card\) \{ this\.closePlayKit\(\); return; \}/, '故事返回在入口卡时 = 收回入口卡回故事')
+  assert.match(read('pages/play/utils/play-look.js'), /if \(!leg && this\._passBackContinue && this\._passBackContinue\(\)\) return;[^\n]*\n\s*if \(!leg && this\.data\.chapterFull && this\.data\.playKit\.show && this\.data\.playKit\.card\) \{ this\.closePlayKit\(\); return; \}/, '故事返回在入口卡时 = 收回入口卡回故事')
   const xp = read('pages/play/utils/xmas-play.js')
   assert.match(xp, /else if \(\/\[。，：；！？\]\/\.test\(ln\)\) line = line \|\| ln; else if \(!tags\.length\) parseTags\(ln\)/)
   assert.match(xp, /say: String\(n\.description \|\| ''\)\.split\('\\n'\)\[0\] \|\| line,/)
@@ -476,7 +474,7 @@ test('z22/z23 站点过关屏按返回 = 「继续故事」:弹层守卫(onAdvan
   assert.ok(line, 'onAdvancedClose 仍在原行')
   assert.match(line, /^  onAdvancedClose\(\) \{ if \(this\._passBackContinue\(\)\) return;/, '玩完了:关 / 返回 = 继续故事')
   const look = read('pages/play/utils/play-look.js')
-  assert.match(look, /openLeaveConfirm\(\) \{\n      if \(this\._passBackContinue && this\._passBackContinue\(\)\) return;/, '内嵌玩法过关后整页守卫也接走')
+  assert.match(look, /openLeaveConfirm\(\) \{\n(?:\s*\/\/[^\n]*\n)*\s*const rf = this\.data\.routeFly, leg = [^\n]*\n\s*if \(!leg && this\._passBackContinue && this\._passBackContinue\(\)\) return;/, '内嵌玩法过关后整页守卫也接走(章间路线卡在屏时除外,真机 Q107e)')
   const w = read('pages/play/index.wxml')
   assert.match(w, /<cy-back-guard show="\{\{advancedPlay\.show && !advancedPlay\.inline && !playKit\.show && screen !== 'gamePlay'\}\}" bind:back="onAdvancedClose" \/>/, '安卓返回走 onAdvancedClose')
   // 整屏 kit 的返回(closePlayKit / 收回入口卡)本来就在 readyForBase 时 continueStoryGame

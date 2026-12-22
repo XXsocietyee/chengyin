@@ -17,6 +17,8 @@ const LC = require('../../utils/look-colors.js');
 const RM = require('../../utils/reading-motion.js');   // 2026-11-21 阅读面提速:章节门 / 通关的计时都按阅读档
 const AUTO_GO_MS = 4000;   // 1.06:第一章三棱锥升起 + 章名浮现(约 1.1s)后再停一会儿,自动进正文
 const G = require('../../utils/flip-gates.js');   // xfer-20261207:每种外观一道章节门 + 通关纪念卡(原型 gates.js / paper.js / finale.js)
+/** 真机 Q107c:印章字按列排(flip-gates sealLayout 给字符串二维数组)。字可能重字,wx:key 不能用 *this;列 / 字都带位次 k */
+const keyedSeal = (lay) => Object.assign({}, lay, { cols: (lay.cols || []).map((col, k) => ({ k, ch: col.map((c, i) => ({ k: i, c })) })) });
 const flipData = require('../../utils/chapter-flip-data.js');
 const { motionScale, ms: msScaled, noAnim } = require('../../utils/motion-scale.js');   // motion-finale-1210 慢放   // motion-gates-1210:章节门的计时、过渡、三棱锥转面也乘它
 const { toList } = require('../../utils/kit-list.js');
@@ -432,12 +434,12 @@ Component({
       const C = RM.READ_CHAR_MS, G = RM.READ_STAGGER_MS, NOISE_MS = 60;   // 2026-11-21:原每字 22 / 38 / 14ms、行距 60、乱码 150ms
       const fields = [['k', info.kicker, C], ['t', info.title, C], ['d', info.desc, C]];
       const stats = (info.stats || []).filter((s) => s && s.v !== '' && s.v != null);
-      const plan = { k: [], t: [], d: [], stats: stats.map(() => ({ v: [], k: [] })) };
+      const plan = { k: [], t: [], d: [], stats: stats.map((_, j) => ({ j, v: [], k: [] })) };
       const jobs = [];
-      fields.forEach(([key, text, step], f) => chars(text).forEach((c, i) => jobs.push({ set: (v) => { plan[key][i] = v; }, c, at: delay + f * G + i * step })));
+      fields.forEach(([key, text, step], f) => chars(text).forEach((c, i) => jobs.push({ set: (v) => { v.i = i; plan[key][i] = v; }, c, at: delay + f * G + i * step })));   // 真机 Q107c:每字带位次 i 作 wx:key(原 wx:key="index" 取 item.index,全是 "",45ms 一刷满屏重复 key 告警)
       stats.forEach((s, j) => {
-        chars(s.v).forEach((c, i) => jobs.push({ set: (v) => { plan.stats[j].v[i] = v; }, c, at: delay + 3 * G + j * G + i * C }));
-        chars(s.k).forEach((c, i) => jobs.push({ set: (v) => { plan.stats[j].k[i] = v; }, c, at: delay + 4 * G + j * G + i * C }));
+        chars(s.v).forEach((c, i) => jobs.push({ set: (v) => { v.i = i; plan.stats[j].v[i] = v; }, c, at: delay + 3 * G + j * G + i * C }));
+        chars(s.k).forEach((c, i) => jobs.push({ set: (v) => { v.i = i; plan.stats[j].k[i] = v; }, c, at: delay + 4 * G + j * G + i * C }));
       });
       const endAt = jobs.reduce((m, j) => Math.max(m, j.at + NOISE_MS), 0);
       clearInterval(this._decodeTimer);
@@ -694,7 +696,7 @@ Component({
         try { const sz = Math.round(92 * S), oc = this._off(sz, sz); G.drawSeal(oc.getContext('2d'), (name || chars.join('')).slice(0, 4), sz); seal = oc; } catch (e) { seal = null; }
         this._brush = { text: chars, t0: now, per: T.per, start: T.start, seal, sealAt: T.seal, done: true };
         const dark = String((this.data.look && this.data.look.palette) || '').toUpperCase() === 'DEFAULT';
-        this.setData({ gp: { chars: chars.map((c, i) => ({ i, c, d: Math.round(msScaled(T.start + i * T.per)) })), seal: G.sealLayout(name || chars.join('')), dark, on: rm, press: rm } });
+        this.setData({ gp: { chars: chars.map((c, i) => ({ i, c, d: Math.round(msScaled(T.start + i * T.per)) })), seal: keyedSeal(G.sealLayout(name || chars.join(''))), dark, on: rm, press: rm } });
         if (!rm) {
           this._at(() => this.setData({ 'gp.on': true }), 30);
           this._at(() => {
@@ -818,11 +820,12 @@ Component({
       // finale-r7:属性里的 [] 会变 {},.slice 抛错 → 通关页空白
       const arr = (v) => (Array.isArray(v) ? v : []);
       const list = arr(c.chapters).slice(0, 8);
-      const chapters = list.map((t, i) => ({ n: G.chineseNo(i + 1), t, x: list.length <= 1 ? 50 : Math.round(8 + (84 * i) / (list.length - 1)) }));
+      const chapters = list.map((t, i) => ({ k: i, n: G.chineseNo(i + 1), t, x: list.length <= 1 ? 50 : Math.round(8 + (84 * i) / (list.length - 1)) }));
       const sheet = flipData.sheetFrom(c, info, this._v);
+      if (sheet) { sheet.achRows = sheet.achievements.map((t, k) => ({ k, t })); sheet.keepRows = sheet.keeps.map((t, k) => ({ k, t })); }   // 真机 Q107c:字符串清单配位次作 wx:key
       // souvenirOn 先落 false,节点挂上后再置 true,change:prop 才会从 -540° 起弹簧(同一次 setData 里视图层不一定收到变化)
       this._coverAlts = arr(c.covers).slice();
-      this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', take: c.take || '', ending: c.ending || '完成', stats: arr(c.stats).slice(0, 4), chapters, photos: arr(c.photos).slice(0, 3), no: c.no || '', bg: c.bg || '', city: c.city || '', credit: c.credit || '' }, sheet, ms: motionScale(), gp: null, fogView: null, boardView: null, souvenirOn: false, quiet: true }, () => {
+      this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', take: c.take || '', ending: c.ending || '完成', stats: arr(c.stats).slice(0, 4), chapters, photos: arr(c.photos).slice(0, 3).map((u, k) => ({ k, u })), no: c.no || '', bg: c.bg || '', city: c.city || '', credit: c.credit || '' }, sheet, ms: motionScale(), gp: null, fogView: null, boardView: null, souvenirOn: false, quiet: true }, () => {
         if (this._gone) return;
         this.setData({ souvenirOn: true });
         this._confettiUntil = 0;

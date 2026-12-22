@@ -158,7 +158,7 @@
 @keyframes qa-fb { from { opacity: 0; transform: translateY(23rpx); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }   /* 存量关键帧,数值改成原型 gkIn:12px 上移 + 6px 糊 */
 .qa--reduced .qa__fb-enter { animation: none; }
 
-/* 2026-12-07 原型就地判定 .gres--quiet:没有底块,居中一句 15.5px / 1.7;错的那句是次要灰,2.2s 后淡出(qa__fb--fade) */
+/* 2026-12-07 原型就地判定 .gres--quiet:没有底块,居中一句 15.5px / 1.7;错的那句是次要灰,留到下一次作答 */
 .qa__fb {
   flex: none;
   width: 100%;
@@ -168,10 +168,7 @@
   line-height: 1.7;
   color: var(--gk-ink);
   text-align: center;
-  opacity: 1;
-  transition: opacity .45s ease;
 }
-.qa__fb--fade { opacity: 0; }
 .qa__fb-t { margin: 4rpx 15rpx 12rpx; }   /* ds-ok 原型 .gres__t 2px 8px 6px */
 .qa__fb-m { display: block; width: 108rpx; height: 108rpx; margin: 8rpx auto 19rpx; }   /* 原型 .gmark--d 4px 0 10px,56px 章居中;宿主不给宽时 auto 边距贴左 */
 .qa__fb-h {
