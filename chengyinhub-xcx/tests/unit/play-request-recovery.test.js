@@ -2,6 +2,8 @@ const { beforeEach, test } = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+// r17-L22 久等计时(30s / 120s)由 r17-l22-feedback-loop 单独测;这里有「永不回包」的假请求,不起真表,否则进程等满 120s 被判超时。
+require('../../pages/play/utils/play-feedback.js').watchVerdict = () => () => {}
 
 const PLAY_PAGE = '../../pages/play/index.js'
 const ROAM_PAGE = '../../pages/roam/index.js'

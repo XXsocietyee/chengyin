@@ -3,6 +3,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+// r17-L22 久等计时(30s / 120s)由 r17-l22-feedback-loop 单独测;这里有「永不回包」的假请求,不起真表,否则进程等满 120s 被判超时。
+require('../../pages/play/utils/play-feedback.js').watchVerdict = () => () => {};
 // W8 起登录态写意图按账号/场次持久化到本机(play-route-state scopedRouteActionStore → wx storage),
 // 模块级按作用域缓存;每个用例给新存储并重载该模块。基础写载荷须已绑定原局 routeSessionId,
 // 服务端终态回执带 intentTerminal(PlayBasicIntentApplication)。
