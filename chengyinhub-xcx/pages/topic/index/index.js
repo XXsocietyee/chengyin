@@ -2131,12 +2131,12 @@ Page({
     if (this._reviewPhone && this._reviewPhone.owner !== this._uid()) this._dropReviewPhone();
   },
 
-  /* 下单被拒:号码不是申请里验证过的那个(errorCode),或客服申请已失效、规则退回「先绑定手机号」(400,没有 errorCode)。
+  /* 下单被拒:号码不是申请里验证过的那个(errorCode),或客服申请已失效、规则退回「先绑定手机号」(400,没有 errorCode,只能认文案;缺姓名、缺报价签名也是 400,不能当成号码问题)。
      收掉号码、重新给出绑定按钮;姓名、优惠码和同意都不动。这次没有建成单,换新的幂等键。 */
   _onReviewPhoneRefused(res) {
     const code = res && res.errorCode;
     const using = !!(this._signupParts && this._signupParts.fromReview);
-    if (code !== 'ACCOUNT_LINK_REVIEW_PHONE_REQUIRED' && !(using && !code && res && Number(res.code) === 400)) return;
+    if (code !== 'ACCOUNT_LINK_REVIEW_PHONE_REQUIRED' && !(using && !code && res && Number(res.code) === 400 && /手机号/.test(res.msg || ''))) return;
     this._selfPlayReqId = null;
     this._phoneRefused = true;
     this._reviewPhone = null;

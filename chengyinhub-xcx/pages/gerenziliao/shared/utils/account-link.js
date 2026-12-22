@@ -150,7 +150,7 @@ function offerAccountLink(app, res, done, opts) {
     title: '合并到一个账号？',
     content: maskPhone(phone) + (review
       ? ' 已有一个城瘾账号。验证短信后，客服会帮你合并，两边都会保留。'
-      : ' 已有一个城瘾账号。验证短信后,两个账号合并成一个:有内容的账号保留,空账号停用。'),
+      : ' 已有一个城瘾账号。验证短信后，两个账号合并成一个：有内容的账号保留，空账号停用。'),
     confirmText: '获取验证码', cancelText: '取消',
   }, sendCode);
   return true;

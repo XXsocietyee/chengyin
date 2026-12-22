@@ -629,6 +629,17 @@ for (const [label, reply] of [
   });
 }
 
+test('客服处理期间下单缺姓名(也是 400):只提示补姓名,号码留着,不再要求绑定手机号', () => {
+  const h = loadPage();
+  openWith(h, { realName: '张三', phone: '' });
+  payDuringReview(h, '张三');
+  h.vm._createSelfPlayOrder(77);
+  creates(h)[0].success({ code: 400, msg: '请先补全参与人姓名，再购买' });
+  assert.ok(!h.vm.data.checkout.profile.phoneAlert);
+  assert.ok(!h.vm.data.checkout.profile.needPhone);
+  assert.equal(h.vm.data.checkoutError, '请先补全参与人姓名，再购买');
+});
+
 test('开关关闭:资料里有号码的人遇到 400,号码和提示都与原来一样', () => {
   const h = loadPage();
   openWith(h, { realName: '张三', phone: PHONE });
