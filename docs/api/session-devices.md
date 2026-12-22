@@ -56,7 +56,7 @@
 
 ## 设备名与系统版本从哪来（App 需要加）
 
-现有 App 登录请求只有默认的 `CFNetwork/Darwin` User-Agent，没有设备型号或系统版本，所以服务端不猜。所有建立会话的登录请求现在都多收两个**可选**表单字段（multipart 或 urlencoded 均可）；App 在三个 iPhone 登录端点（`/api/login/phone`、`/api/login/apple`、`/api/login/wechat/app`）带上即可：
+现有 App 登录请求只有默认的 `CFNetwork/Darwin` User-Agent，没有设备型号或系统版本，所以服务端不猜。所有建立会话的登录请求现在都多收两个**可选**表单字段（multipart 或 urlencoded 均可）；App 在三个 iPhone 登录端点（`/api/login/phone`、`/api/login/apple`、`/api/login/wechat/app`）带上即可；JSON 的 `/api/login/password` 放在请求体里，规则相同：
 
 | 字段 | 规则 | 例 |
 |---|---|---|

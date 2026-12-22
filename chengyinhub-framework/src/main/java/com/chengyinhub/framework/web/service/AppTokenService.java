@@ -311,17 +311,17 @@ public class AppTokenService
     }
 
     /**
-     * 记录登录设备的展示信息：优先取登录请求的可选字段 deviceName / systemVersion，
+     * 记录登录设备的展示信息：优先取登录请求的可选字段 deviceName / systemVersion（表单字段，或 JSON 登录接口放进的请求属性），
      * 其次解析小程序 UA。都没有就留空（列表显示为未知设备），旧客户端照常登录。
      */
     private void setDevice(LoginAppUser loginAppUser, HttpServletRequest request) {
         if (request == null) {
             return;
         }
-        String deviceName = AppSessionDeviceLabels.cleanDeviceName(
-                request.getParameter(AppSessionDeviceLabels.FIELD_DEVICE_NAME));
-        String version = AppSessionDeviceLabels.cleanVersion(
-                request.getParameter(AppSessionDeviceLabels.FIELD_SYSTEM_VERSION));
+        String deviceName = AppSessionDeviceLabels.cleanDeviceName(AppSessionDeviceLabels.fromRequest(request,
+                AppSessionDeviceLabels.FIELD_DEVICE_NAME, AppSessionDeviceLabels.ATTR_DEVICE_NAME));
+        String version = AppSessionDeviceLabels.cleanVersion(AppSessionDeviceLabels.fromRequest(request,
+                AppSessionDeviceLabels.FIELD_SYSTEM_VERSION, AppSessionDeviceLabels.ATTR_SYSTEM_VERSION));
         String system = version == null ? null : (isIphoneSession(loginAppUser) ? "iOS " + version : version);
         String[] fromUserAgent = AppSessionDeviceLabels.fromMiniProgramUserAgent(request.getHeader("User-Agent"));
         loginAppUser.setDeviceName(deviceName != null ? deviceName : fromUserAgent[0]);

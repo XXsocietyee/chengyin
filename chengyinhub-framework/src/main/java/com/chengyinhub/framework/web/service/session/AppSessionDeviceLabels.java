@@ -15,6 +15,14 @@ public final class AppSessionDeviceLabels
     /** 登录表单可选字段：系统版本号，如 "18.2"。 */
     public static final String FIELD_SYSTEM_VERSION = "systemVersion";
 
+    /**
+     * JSON 登录接口（如 /api/login/password）把请求体里的同名字段放进这两个请求属性；
+     * 建会话时与表单字段同样清洗、限长。
+     */
+    public static final String ATTR_DEVICE_NAME = "chengyin.session.deviceName";
+
+    public static final String ATTR_SYSTEM_VERSION = "chengyin.session.systemVersion";
+
     public static final int DEVICE_NAME_MAX_LENGTH = 40;
 
     private static final Pattern VERSION = Pattern.compile("^\\d{1,3}(\\.\\d{1,3}){0,2}$");
@@ -66,6 +74,18 @@ public final class AppSessionDeviceLabels
         }
         String trimmed = raw.trim();
         return VERSION.matcher(trimmed).matches() ? trimmed : null;
+    }
+
+    /** 先取表单字段，没有再取 JSON 登录接口放进的请求属性。 */
+    public static String fromRequest(jakarta.servlet.http.HttpServletRequest request, String field, String attribute)
+    {
+        String value = request.getParameter(field);
+        if (value != null)
+        {
+            return value;
+        }
+        Object fromBody = request.getAttribute(attribute);
+        return fromBody instanceof String ? (String) fromBody : null;
     }
 
     /** 微信小程序请求的 UA 才解析：返回 {设备名, 系统}，认不出的项为 null。 */
