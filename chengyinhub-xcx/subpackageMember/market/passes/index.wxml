@@ -88,7 +88,9 @@
               <text class="mk-row__sub" wx:if="{{item.name}}">{{item.state}}</text>
               <text class="mk-row__sub" wx:if="{{item.expires}}">{{item.expires}}</text>
             </view>
-            <text class="mk-row__sub" wx:if="{{item.time}}">{{item.time}}</text>
+            <button wx:if="{{item.resendable && resendReady[item.giftId]}}" class="mk-row__act" open-type="share" data-gift-id="{{item.giftId}}" aria-label="发给好友">发给好友</button>
+            <view wx:elif="{{item.resendable}}" class="mk-row__act" data-gift-id="{{item.giftId}}" bindtap="onGiftResend" aria-role="button" aria-label="再次发送领取链接" hover-class="cy-pressed" hover-stay-time="80">再次发送</view>
+            <text class="mk-row__sub" wx:elif="{{item.time}}">{{item.time}}</text>
           </view>
         </view>
         <text class="mk-group__title" wx:if="{{giftsReceived.length}}">我领取的</text>

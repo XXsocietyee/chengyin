@@ -79,6 +79,39 @@ class MarketingProductCatalogServiceTest {
     }
 
     @Test
+    void detailCarriesStandaloneTotalAndSavingOnlyWhenEveryTopicHasPrice() {
+        CmsTopic a = new CmsTopic(); a.setId(100L); a.setSelfPlayPrice(new BigDecimal("29"));
+        CmsTopic b = new CmsTopic(); b.setId(101L); b.setSelfPlayPrice(new BigDecimal("29"));
+        when(products.selectSelfPlayPrices(org.mockito.ArgumentMatchers.anyList())).thenReturn(Arrays.asList(a, b));
+
+        com.chengyinhub.business.domain.PassBundleView view = service.detail(PRODUCT);
+
+        assertEquals(new BigDecimal("58"), view.getStandaloneTotal());
+        assertEquals(new BigDecimal("18.01"), view.getSavingAmount());
+        assertEquals(new BigDecimal("29"), view.getItems().get(0).getStandalonePrice());
+
+        when(products.selectSelfPlayPrices(org.mockito.ArgumentMatchers.anyList())).thenReturn(Arrays.asList(a));
+        com.chengyinhub.business.domain.PassBundleView partial = service.detail(PRODUCT);
+        assertEquals(null, partial.getStandaloneTotal());
+        assertEquals(null, partial.getSavingAmount());
+        assertEquals(new BigDecimal("29"), partial.getItems().get(0).getStandalonePrice());
+    }
+
+    @Test
+    void seatProductsAndNonSavingPassesDoNotShowSaving() {
+        CmsTopic a = new CmsTopic(); a.setId(100L); a.setSelfPlayPrice(new BigDecimal("19"));
+        CmsTopic b = new CmsTopic(); b.setId(101L); b.setSelfPlayPrice(new BigDecimal("19"));
+        when(products.selectSelfPlayPrices(org.mockito.ArgumentMatchers.anyList())).thenReturn(Arrays.asList(a, b));
+        assertEquals(null, service.detail(PRODUCT).getSavingAmount());
+
+        MarketingProduct duo = passProduct();
+        duo.setSeatCount(2);
+        duo.setCashPrice(new BigDecimal("10"));
+        when(products.selectById(PRODUCT)).thenReturn(duo);
+        assertEquals(null, service.detail(PRODUCT).getSavingAmount());
+    }
+
+    @Test
     void exploreProductMustDeclarePurchaseKindThree() {
         MarketingProduct invalid = passProduct();
         invalid.setPurchaseKind(2);

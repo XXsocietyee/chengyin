@@ -33,8 +33,9 @@
           </view>
         </view>
         <view class="hx-ctas">
+          <text class="hx-value" data-to="sec-reco" bindtap="onHomeMenuTap" aria-role="button" aria-label="{{heroValue}}" hover-class="cy-pressed" hover-stay-time="80">{{heroValue}}</text>
           <view class="hx-cta" bindtap="goRoam" aria-role="button" aria-label="开始探索" hover-class="cy-pressed" hover-stay-time="80"><text class="hx-cta-zh">开始探索</text><text class="hx-cta-en">START EXPLORING</text></view>
-          <view class="hx-cta" bindtap="goTickets" aria-role="button" aria-label="我的票夹" hover-class="cy-pressed" hover-stay-time="80"><text class="hx-cta-zh">我的票夹</text><text class="hx-cta-en">MY TICKETS</text></view>
+          <view wx:if="{{userInfo.nickname}}" class="hx-cta" bindtap="goTickets" aria-role="button" aria-label="我的票夹" hover-class="cy-pressed" hover-stay-time="80"><text class="hx-cta-zh">我的票夹</text><text class="hx-cta-en">MY TICKETS</text></view>
         </view>
         <view class="hx-city">
           <view wx:if="{{userInfo.nickname}}" class="v3-hero-mem flex-ac">

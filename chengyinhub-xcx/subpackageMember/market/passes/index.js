@@ -38,6 +38,7 @@ Page({
     passOrders: [], // 平台通行证订单(/api/platform-pass/orders);读不到不影响其他订单
     giftsBought: [],
     giftsReceived: [],
+    resendReady: {}, // r17-L24:已取回领取链接的礼品 id → true(链接本身只放在 this._resendTokens,不进 data)
     member: null, // l-pass 通行证入口;服务端未开放为 null,不出
     redeemEnabled: false, // 平台兑换码入口:只看服务端开关,关闭/读不到都不出
     pointBalance: null, // r2-store:/api/user/info.point;读不到为 null,整卡不出(不写 0)
@@ -186,6 +187,30 @@ Page({
         giftsReceived: received.map((g) => mv.giftRow(g, 'received', nameById)).filter(Boolean)
       })
     })
+  },
+  // r17-L24 c8 P2-2:再次发送礼品领取链接。服务端重新算出同一条码(不换码),拿到后这一行变成「发给好友」转发按钮
+  onGiftResend(e) {
+    const id = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.giftId
+    if (!id || this._resendBusy) return
+    this._resendBusy = true
+    app.sendRequest({
+      url: '/api/marketing/product/gifts/' + encodeURIComponent(id) + '/resend', method: 'POST', hideLoading: false, autoErrorToast: false,
+      success: (res) => {
+        const token = isBizOk(res) && res.data && res.data.claimToken
+        if (!token) { cyToast(mv.claimReasonText(res && res.reasonCode)); return }
+        this._resendTokens = Object.assign({}, this._resendTokens, { [id]: token })
+        this.setData({ ['resendReady.' + id]: true })
+      },
+      fail: () => cyToast('网络异常，请重试'),
+      complete: () => { this._resendBusy = false }
+    })
+  },
+  onShareAppMessage(res) {
+    const id = res && res.target && res.target.dataset && res.target.dataset.giftId
+    const token = id && this._resendTokens && this._resendTokens[id]
+    if (!token) return { title: '城瘾通行证', path: '/subpackageMember/market/passes/index' }
+    const row = (this.data.giftsBought || []).find((g) => g.giftId === String(id))
+    return { title: '送你一份「' + ((row && row.name) || '城瘾礼品') + '」', path: '/subpackageMember/market/gift/index?token=' + encodeURIComponent(token) }
   },
   onTab(e) {
     const key = e && e.detail && e.detail.key

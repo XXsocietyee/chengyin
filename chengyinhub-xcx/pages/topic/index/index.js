@@ -60,6 +60,7 @@ const contentReport = require('../utils/content-report.js');
 const reportSheet = require('../../../utils/community-report-sheet.js');
 const mediaPreview = require('../../../utils/media-preview.js');
 const motion = require('../utils/topic-motion.js');
+const growthLines = require('../utils/growth-lines.js');
 const chapterCards = require('../utils/chapter-cards.js'); const departNotes = require('../utils/depart-notes.js'); const stationImage = require('../utils/station-image.js');
 const topicStoryCopy = require('../utils/topic-story-copy.js');
 const stylizedCovers = require('../utils/topic-stylized-covers.js');
@@ -595,6 +596,10 @@ Page({
       success: (res) => {
         if (seq !== this._seatSeq || this._unloaded || !res || String(res.code) !== '200' || !Array.isArray(res.data)) return;
         this._seatProducts = res.data;
+        const anchor = growthLines.passAnchor(res.data, topicId); // r17-L24 c8 P1-4:详情页通票省钱行
+        if (anchor || this.data.passAnchor) this.setData({ passAnchor: anchor });
+        const gift = giftProductId(res.data, String(topicId)); // r17-L24 c8 P2-2:购买层「送给好友」,只认服务端可赠送商品
+        if (gift !== (this.data.buyGiftId || '')) this.setData({ buyGiftId: gift });
         if (!this.data.selfPlayConfirmShow) return;
         const cur = (this.data.buyOpts || [])[this.data.buySel];
         const opts = motion.buyOptions(this.data.info || info, this._seatProducts);
@@ -1177,6 +1182,13 @@ Page({
     wx.navigateTo({ url: '/subpackageMember/market/passes/index?tab=orders' });
   },
 
+  onBuyGift() {
+    const id = this.data.buyGiftId;
+    if (!id) return;
+    this.setData({ selfPlayConfirmShow: false, buyIn: false });
+    this.onCheckoutPass({ detail: { id } });
+  },
+  onPassAnchor() { const a = this.data.passAnchor; if (a && a.id) this.onCheckoutPass({ detail: { id: a.id } }); },
   onCheckoutPass(e) {
     const id = e && e.detail && e.detail.id;
     if (!id || this._navigating) return;
@@ -2763,6 +2775,7 @@ Page({
 
           res.data['venue'] = that.buildVenue(res.data);
           res.data['heroIntro'] = heroIntro(res.data.subtitle);
+          res.data['proofLine'] = growthLines.proofLine(res.data); // r17-L24:评分 / 评价数 / 玩过人数,只读服务端
           const rounded = Math.max(0, Math.min(5, Math.round(Number(res.data.averageRating) || 0)));
           const ratingStars = [];
           for (let i = 1; i <= rounded; i++) ratingStars.push({ star: i });

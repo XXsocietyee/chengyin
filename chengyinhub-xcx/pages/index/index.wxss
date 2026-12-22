@@ -257,6 +257,7 @@ page {
 .hx-mi-en { font-size: 38rpx; }
 .hx-ctas { position: absolute; left: 42rpx; top: 54.5%; display: flex; flex-direction: column; gap: 80rpx; color: #fff; z-index: 2; } /* ds-ok */
 .hx-cta { display: flex; flex-direction: column; }
+.hx-value { margin-bottom: -48rpx; font-size: 28rpx; line-height: 1.4; color: rgba(255,255,255,.88); } /* ds-ok: r17-L24 首屏价值行 */
 .hx-cta-zh { font-size: 54rpx; font-weight: 800; line-height: 1.1; }
 .hx-cta-en { font-size: 38rpx; margin-top: 4rpx; }
 .hx-city { position: absolute; left: 42rpx; top: 81.7%; z-index: 2; }
@@ -332,3 +333,4 @@ page {
 .hx-pop-btn { height: 92rpx; border-radius: 46rpx; background: #2340A8; color: #F3EBDD; display: flex; align-items: center; justify-content: center; font-size: 31rpx; font-weight: 700; } /* ds-ok */
 .hx-pop-x { width: 88rpx; height: 88rpx; border-radius: 44rpx; border: 4rpx solid #fff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 50rpx; line-height: 1; } /* ds-ok */
 .v3--reduced-motion .hx-flake { animation: none; }
+.hx-value:not(.cy-pressed) { transition: var(--cy-tr-release); } /* r17-L24 新按钮松手回弹 */

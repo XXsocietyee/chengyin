@@ -22,6 +22,15 @@ public interface IGiftEntitlementService {
 
     List<Map<String, Object>> giftsBoughtBy(long callerMemberId, int limit);
 
+    /**
+     * r17-L24 c8 P2-2：买家在「我送出的礼品」里再次发送同一条领取链接。
+     * 码是 HMAC(publicId, exp) 的确定值，重新算出来就是原码（库里哈希必须一致），不换码、不改库；
+     * 只限买家本人、待领取、未过领取期。默认实现拒绝，旧实现不受影响。
+     */
+    default Map<String, Object> resendClaimToken(long callerMemberId, Long giftId) {
+        throw com.chengyinhub.business.exception.MarketingProductException.conflict("GIFT_RESEND_UNSUPPORTED", "暂不支持再次发送");
+    }
+
     List<Map<String, Object>> giftsClaimedBy(long callerMemberId, int limit);
 
     /** 退款撤销：码作废/未使用可撤销；原 registration 撤销由 M2-F 权威服务执行。 */

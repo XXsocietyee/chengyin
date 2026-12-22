@@ -119,6 +119,12 @@ public class ApiMarketingProductController extends BaseController {
         return success(giftService.giftsBoughtBy(requireAppMemberId(), limit == null ? 20 : limit));
     }
 
+    @Operation(summary = "再次发送礼品领取链接（买家本人、待领取；同一条码，不换码）")
+    @PostMapping("/gifts/{giftId}/resend")
+    public AjaxResult resendGift(@PathVariable Long giftId) {
+        return success(giftService.resendClaimToken(requireAppMemberId(), giftId));
+    }
+
     @Operation(summary = "我领取的礼品")
     @GetMapping("/gifts/received")
     public AjaxResult giftsReceived(@RequestParam(required = false, defaultValue = "20") Integer limit) {

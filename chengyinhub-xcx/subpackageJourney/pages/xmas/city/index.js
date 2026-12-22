@@ -185,6 +185,11 @@ Page({
     const c = this._city
     return { title: c ? c.name + ' · 圣诞寻树' : '圣诞寻树', path: '/subpackageJourney/pages/xmas/city/index?city=' + (c ? c.id : ''), imageUrl: c ? c.cover : picker.cover }
   },
+  // r17-L24 c8 P2-4:城市圣诞页是公开内容,朋友圈单页模式可直接打开
+  onShareTimeline() {
+    const c = this._city
+    return { title: c ? c.name + ' · 圣诞寻树' : '圣诞寻树', query: c ? 'city=' + c.id : '', imageUrl: c ? c.cover : picker.cover }
+  },
   goBack() {
     if (this.data.bookOpen && !this._solo) { this.closeBook(); return }
     if (getCurrentPages().length > 1) wx.navigateBack()

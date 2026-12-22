@@ -414,6 +414,7 @@ Page({
     reducedMotion: false,  // 读玩家路径共享的动效偏好;true 时 hero 入场不播
     recoHero: null,
     recoCards: [],
+    heroValue: '城市剧情定向 · 边走边解谜',
     activeTab: '0',
   },
 
@@ -485,7 +486,7 @@ Page({
     // 典型被邀请人=新用户,onLoad 时还没有会话;当场调用会被 handleInviter 的登录闸挡掉,
     // 且此后无人重试 → 邀请关系永久丢失(A-01)。
     const inviterId = poster || readInviterId(options);
-    if (inviterId) that._pendingInviter = inviterId;
+    if (inviterId) { that._pendingInviter = inviterId; try { wx.setStorageSync('pending_inviter', { id: String(inviterId), at: Date.now() }); } catch (e) { /* 存不下只是这次不跨启动 */ } }
 
     app.waitForAppReady().then(() => {
       // 登录落地后才知道真实身份
@@ -613,12 +614,17 @@ Page({
 
   // A-01:登录落地后补发一次邀请关系(onLoad 时新用户还没有 currentUserId)。
   retryPendingInviter() {
-    const inviterId = this._pendingInviter;
+    // r17-L24 c8 P2-3:内存里没有时读存储(游客没登录就退出,下次启动登录后仍补发),7 天后作废
+    let saved = null;
+    try { saved = wx.getStorageSync('pending_inviter'); } catch (e) { saved = null; }
+    if (saved && !(Date.now() - Number(saved.at) < 7 * 864e5)) { saved = null; try { wx.removeStorageSync('pending_inviter'); } catch (e) { /* ignore */ } }
+    const inviterId = this._pendingInviter || (saved && saved.id) || '';
     if (!inviterId || this._unloaded) return;
     // 2026-10-24 游客可浏览:打开不再建号
     // 没身份时留着 pending,回到首页 onShow 再补发
     if (!app.getUserID()) return;
     this._pendingInviter = '';
+    try { wx.removeStorageSync('pending_inviter'); } catch (e) { /* ignore */ }
     this.handleInviter(inviterId);
   },
 
@@ -739,7 +745,7 @@ Page({
     const poster = app.pendingPlayerInvite;
     app.pendingPlayerInvite = '';
     if (poster && !isMerchantView()) this._pendingInviter = poster;
-    if (this._pendingInviter) this.retryPendingInviter();
+    this.retryPendingInviter();
     // 热启动扫小程序码只在 App.onShow 收下 pending。这里消费一次就清掉。
     if (this.consumeDoorScene()) {
       this._bootstrapPrivateEpoch = null;
@@ -1019,6 +1025,9 @@ Page({
   _buildRecoHero() {
     const rawItems = (this.data.recommendedTopicList || []).slice(0, 10);
     const items = rawItems.slice(0, 5);
+    // r17-L24 c8 P1-1:首屏一句话说清是什么 + 真实起价(推荐里最低的正票价/自玩价;读不到就不写价)
+    const from = rawItems.reduce(function (m, it) { [it.minAmout, it.selfPlayPrice].forEach(function (v) { v = Number(v); if (v > 0 && (!m || v < m)) m = v; }); return m; }, 0);
+    this.setData({ heroValue: '城市剧情定向 · 边走边解谜' + (from ? ' · ¥' + (Math.round(from * 100) / 100) + ' 起' : '') });
     if (!items.length) {
       this.setData({
         recoHero: null,
@@ -1369,27 +1378,11 @@ Page({
         title = activityShare.title;
       }
       
-      return {
-        title: title,
-        path: path,
-        imageUrl: imageUrl,
-        success: function (res) {
-          cyToast.success('分享成功');
-        },
-        fail: function (res) {
-          // 原文案「分享取消」把失败说成用户主动取消 —— 这是 fail 分支
-          cyToast('没能分享出去，请重试');
-        }
-      };
+      // r17-L24 c8 P2-4:当前基础库不再回调 success / fail,删掉不会触发的「分享成功」提示
+      return { title: title, path: path, imageUrl: imageUrl };
     }
-    
-    return { // 第七轮 C 第 3 项:固定卡片图,不让微信截首页(按本人定位排的附近活动与地图)
-      title: '城瘾Hub',
-      path: '/pages/index/index', imageUrl: ROAM_SHARE_COVER,
-      success: function (res) {
-        cyToast.success('分享成功');
-      }
-    };
+    // 第七轮 C 第 3 项:固定卡片图,不让微信截首页;r17-L24:标题说清是什么(不附任何分享奖励)
+    return { title: '城瘾 · 城市剧情定向，边走边解谜', path: '/pages/index/index', imageUrl: ROAM_SHARE_COVER };
   },
 
   goActivity: function (e) {

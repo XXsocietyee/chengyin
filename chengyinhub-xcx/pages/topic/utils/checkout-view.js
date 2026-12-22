@@ -11,6 +11,7 @@ const { chapterCountText } = require('./chapter-count.js');
 const { yuan, yuanTrim } = require('../../../utils/money-format.js');
 const { refundRuleText } = require('./refund-tiers.js');
 const { cashQuote } = require('../shared/utils/commerce/product-order.js');
+const { passCompare } = require('./growth-lines.js');
 
 // 2026-11-22 业主定稿一位小数(取代 OR-046 不补零):结算页价格 ¥29.9 / ¥30(2026-11-30 起整元不带小数),与票种半屏同一入口 money-format.
 const price = yuanTrim;
@@ -71,7 +72,10 @@ function coveringPasses(products, topicId) {
       // 期限只写天数(固定期/首用起算的完整文案在通行证详情页,出自 market-view.validityText)
       if ((Number(p.validityKind) === 1 || Number(p.validityKind) === 3) && isNum(p.validDays)) meta.push(Number(p.validDays) + ' 天有效');
       const price = isNum(p.cashPrice) ? yuan(p.cashPrice) : (isNum(p.pointsPrice) ? Number(p.pointsPrice) + ' 积分' : '');
-      return { id: String(p.productId), name: p.productName || '', meta: meta.join(' · '), price };
+      const row = { id: String(p.productId), name: p.productName || '', meta: meta.join(' · '), price };
+      const cmp = passCompare(p); // r17-L24 c8 P1-4:服务端算好的单买合计(划线)与省多少;没给就不加字段
+      if (cmp.save) { row.strike = cmp.strike; row.save = cmp.save; }
+      return row;
     })
     .filter((p) => p.name)
     .slice(0, 3);

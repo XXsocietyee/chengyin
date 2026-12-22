@@ -237,11 +237,11 @@ Page({
     wx.navigateTo({ url: '/pages/activity/baoming/baoming?activityId=' + encodeURIComponent(checkout.activityId)
       + (checkout.ticketId ? '&ticketId=' + encodeURIComponent(checkout.ticketId) : '') })
   },
-  // 买家走查 1122:领取链接只在这次回包里出现一次;还没发给好友就关掉,先确认,别让付了钱的礼品发不出去
+  // 买家走查 1122 / r17-L24:还没发给好友就关掉时提醒一次;待领取期间可在「礼品」里再次发送同一条链接
   closeGiftSheet() {
     if (this.data.giftShared) { this._leaveGiftSheet(); return }
     modal.show({
-      title: '礼品还没发给好友', content: '离开后无法再次发送领取链接', confirmText: '仍要离开', cancelText: '去发送',
+      title: '礼品还没发给好友', content: '之后可以在「礼品」里再次发送领取链接', confirmText: '稍后再发', cancelText: '去发送',
       success: (r) => { if (r && r.confirm) this._leaveGiftSheet() }
     })
   },

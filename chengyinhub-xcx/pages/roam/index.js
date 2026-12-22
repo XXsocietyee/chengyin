@@ -10,6 +10,7 @@ const cyModal = require('../../utils/modal.js');
 const { releaseNativeBackGuards } = require('../../utils/native-back-guard.js');
 const cyLoading = require('../../utils/loading.js');
 const cyToast = require('../../utils/toast.js');
+const subscribe = require('../../utils/subscribe.js');
 const publishIntent = require('../../utils/publish/publish-intent.js');
 const { readPageStyle, readFontScale, mapFontSize } = require('../../utils/font-scale.js');
 const motion = require('../../utils/motion.js');
@@ -1130,6 +1131,7 @@ Page({
     if (this._clock) this._syncStats(); // P1-6:兜里短接的读数立即补一次,不等下一拍 1s
     this.setData({ fontScaleStyle: readPageStyle(), roamPageShown: true });
     this._syncRoamPermission();
+    this.setData({ recallAsk: !this._recallAsked && !!subscribe.configuredTemplateId('roamRecall') }); // r17-L24 召回模板由服务端下发才出
     this._syncPresencePrivacy(); this._eventNavigating = false; this._navigating = false; // 返回时兜底清「官方活动」与其余入口的跳转锁
     const _roamApp = getApp();
     const _latestMember = identitySync.latestIdentity('member');
@@ -2148,6 +2150,12 @@ Page({
     return pending;
   },
 
+  // r17-L24 c8 P1-6:结算页一次性订阅「明天提醒我回来」;模板没配(服务端未下发)时这一行不出现
+  askRecall() {
+    this._recallAsked = true;
+    this.setData({ recallAsk: false });
+    subscribe.request(['roamRecall']).then((r) => { if (r && r.acceptedKeys && r.acceptedKeys.length) cyToast('好，明天提醒你'); });
+  },
   continueUnstartedRoam() {
     if (!this.data.recoveryCanContinue || exactSessionId(this._roamSid) || this._pendingTiles.length) return false;
     this._finishRequested = false;
