@@ -34,7 +34,7 @@
 | 16 | 完局循环 + D8 活动结束宽限 + D10 守卫 shadow | L12 + R3B | 完成 | `r17-l12-finish-loop.test.js`;`R17L12FinishLoopProjectionTest`、`R17L12ActivityEndGraceTest`、`R17L12GuardRewardModeTest`、`R17L12SecondRouteOfferTest`;R3B:`R17R3BSecondRouteOrderTest`、`SecondRouteOrderMyBatisTest` | R3B:第二条路线优惠一次通关只给一张单(待付也占位,取消 / 过期 / 退款释放,并发下单按会员串行)。结局图鉴不给未达成结局的 hint;带队共享局场次窗口未接宽限(有意) |
 | 17 | 反应式内容系统 + 单一 `kits.json` | L13 + R3A | 完成(服务端 / 小程序)· App 编译待 CI | `ReactiveLineEngineTest`、`ReactiveLineServiceImplTest`、`KitManifestDriftTest`、`ApiPlayReactiveControllerTest` 等 9 个;小程序请求在 `pages/playkit/utils/cast-moment-rules.js`;R3A:`ReactiveLineServiceImplTest` 加客户端反复触发不刷计数 / 好感 / 标签 | App 端源码在,Swift 编译在 chein-app CI 上跑(结果待 CI);答错回复 / 提示框架运行期接线留给 owner 车道 |
 | 18 | 推理 kit 家族(卷宗 / 证言 / 街序) | L14 | 完成 | `deduction-kits-r17.test.js`;`DeductionKitsTest`(组件 `playkit-casebook` / `-testimony` / `-streetseq`) | 卡与证据是否按队共享、证人退场后能否重开,待业主定 |
-| 19 | 组队社交层 | L15(+ L34 定向互动)+ R3B | 完成 · App 编译待 CI | `r17-l15-team-social.test.js`、`r17-l34-team-signal.test.js`;`TeamSocialServiceImplTest`、`ApiPlayEncounterTeamSocialTest`;R3B:`r17-r3b-team-pause-growth.test.js`、`GameRuntimeRunningDeadlineSqlTest` | R3B:全队暂停 10 分钟到点由服务端失效、队员可在自己手机「继续」、限时站走时不被盖;连点发起投票不清空选票、单人不轮询队伍接口。夜间路线不开内鬼、中立「记者」未做;iOS 暂停层在其他 sheet 上弹不出(App 侧已知);Swift 编译结果待 chein-app CI |
+| 19 | 组队社交层 | L15 + R3B | 完成 · App 编译待 CI | `r17-l15-team-social.test.js`;`TeamSocialServiceImplTest`、`ApiPlayEncounterTeamSocialTest`;R3B:`r17-r3b-team-pause-growth.test.js`、`GameRuntimeRunningDeadlineSqlTest` | R3B:全队暂停 10 分钟到点由服务端失效、队员可在自己手机「继续」、限时站走时不被盖;连点发起投票不清空选票、单人不轮询队伍接口。夜间路线不开内鬼、中立「记者」未做;iOS 暂停层在其他 sheet 上弹不出(App 侧已知);Swift 编译结果待 chein-app CI |
 | 20 | 留存运营层 + extras | L16 | 完成(部分取已合实现) | `l16-festival-overlay.test.js`、`l16-heads-up-safety.test.js`、`l16-play-clocks-issue.test.js`、`l16-retention-pages.test.js`;`RetentionServiceTest`、`FestivalCalendarServiceTest`、`AuthorTopicFunnelServiceTest` 等 11 个 | 徽章 set 的 `card:` / `stamp:` 未接;开关草稿未执行(先通关再发布默认关);见 §2 X2–X4 |
 
 ### 1.1 #3 规则页:未经业主确认、因此没显示的条款(逐条)
@@ -102,12 +102,16 @@
 | L31 | 20 条城市路线几何与节奏 | `r17-L31-route-pacing.test.js` |
 | L32 | 户外可读 + 无障碍 | `outdoor-a11y-r17-L32.test.js`(牛皮纸主色已定:保留基线色,INTEGRATION.md §2-11) |
 | L33 | 弱网 / 断网 / 低电量 | `r17-l33-street-conditions.test.js` |
-| L34 | 队友定向互动 + 本队短句 | `r17-l34-team-signal.test.js` |
+| L34 | 队友定向互动 + 本队短句 | **已撤除**:业主 12-22 定「游玩页不要快捷动作」。小程序、App、后端接口、后台举报类型全部删掉;短句的入口只有同一个面板,一并删 |
 
-## 5. 仍然开着的(只列真没定的)
+## 5. 业主 12-22 已定与仍开着的
 
-- **L02**:内容 lint(`RouteContentLint`)是否接成发布硬闸。
-- **L14**:卡与证据是否按队共享;证人退场后拿到证据能否重开(默认 `giveUpAfter=2`)。
-- **L11 / L10**:终局文本与沿途台词按现在的线上内容重写,经业主批准(旧草稿不要执行)。
-- **L04**:卡住巡检任务启用(迁移 `migration_20261222_play_stuck_monitor_job.sql` 为 POST_DEPLOY、默认暂停)。
-- **L16**:开关与配置 —— 先通关再发布闸门(`sql/draft_20261222_author_clear_gate_switch.sql`,`chengyin.author.clear.required`)、每日城谜题库(`sql/draft_20261222_daily_question_pool_sample.sql`,示例题待内容组替换)、工单 / 反馈后台菜单(`sql/draft_20261222_support_feedback_admin_menu.sql`,未授权任何角色)。
+已定(按默认做):
+- **L02**:内容 lint 只出报告,不做发布硬闸。
+- **L14**:线索按人不按队共享;证人问错 2 次退场(`giveUpAfter=2`)。
+- **L04**:卡住巡检上线后先稳定一天再启用。
+- **L16**:先通关再发布闸门保持关闭;反馈后台菜单只给管理员;每日城谜等有真题再开。
+- **L34**:撤除(见 §4)。
+
+仍开着:
+- **L11 / L10**:终局新题与沿途台词草稿已按现在的线上内容重写,待业主逐条审;批准前不写 SQL、不上线。

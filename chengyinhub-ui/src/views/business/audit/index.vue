@@ -137,7 +137,6 @@
             <el-button size="mini" @click="investigateSameTarget">查看同队伍审核历史</el-button>
             <el-button size="mini" :disabled="Number(detailTask.status) !== 0" @click="openReview(detailTask, 3)" v-hasPermi="['business:audit:review']">缺证，升级审核</el-button>
           </template>
-          <el-alert v-if="detailTask.bizType === 'TEAM_SIGNAL'" title="队友互动举报：拒绝=成立，通过=不成立；两种结论都只留痕并通知举报人，不改队伍、玩法和群聊。" type="info" :closable="false" />
           <template v-if="detailTask.bizType === 'MEDIA_ASSET'">
             <el-alert title="文件在审核通过前仅作者可见。请实际检查图片、音频、视频或模型；无法检查时请拒绝并填写原因，作者可重新提审。" type="info" :closable="false" />
             <el-image v-if="mediaType === 'IMAGE' && mediaPreviewUrl" :src="mediaPreviewUrl" fit="contain" style="max-width: 100%; max-height: 480px" :preview-src-list="[mediaPreviewUrl]" />
@@ -315,7 +314,6 @@ export default {
         { label: '俱乐部动态', value: 'CLUB_POST' },
         { label: '动态评论', value: 'CLUB_POST_COMMENT' },
         { label: '玩家队伍', value: 'TEAM' },
-        { label: '队友互动', value: 'TEAM_SIGNAL' },
         { label: '私信消息', value: 'IM_MESSAGE' }
       ],
       queryParams: { pageNum: 1, pageSize: 10, bizType: null, bizId: null, status: null },
@@ -357,8 +355,7 @@ export default {
       if (!this.detailTask) return []
       const bizType = this.detailTask.bizType
       const render = bizType === 'HANGOUT' ? (value, label) => this.hangoutEvidence(value, label)
-        : bizType === 'TEAM' ? (value, label) => this.teamEvidence(value, label)
-          : bizType === 'TEAM_SIGNAL' ? (value, label) => this.signalEvidence(value, label) : null
+        : bizType === 'TEAM' ? (value, label) => this.teamEvidence(value, label) : null
       if (!render) {
         const items = this.detailTask.snapshotJson
           ? [{ kind: 'text', content: this.snapshotText(this.detailTask.snapshotJson) }] : []
@@ -572,21 +569,6 @@ export default {
       const lines = this.flatSnapshotLines(snapshot, labels)
       if (!snapshot || !snapshot.content || snapshot.content.available === false) lines.unshift('原始内容证据缺失，请查看同队伍审核历史、补充材料或升级审核。')
       return [{ kind: 'text', label, content: lines.join('\n') }]
-    },
-    signalEvidence(value, label) {
-      let snapshot
-      try { snapshot = JSON.parse(value) } catch (error) {
-        return [{ kind: 'text', label, content: `证据格式无法解析，请补充调查。原文：${value}` }]
-      }
-      const content = snapshot && snapshot.content
-      if (content) {
-        content.kind = { help: '求助', hint: '请提示', ready: '准备好', thanks: '感谢星' }[content.kind] || content.kind
-        if (Number(content.sentAt) > 0) content.sentAt = new Date(Number(content.sentAt)).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
-      }
-      const labels = { bizType: '业务类型', bizId: '互动编号', reason: '举报原因', content: '被举报的互动',
-        available: '原始内容可用', evidenceStatus: '证据状态', teamId: '队伍编号', activityId: '场次编号',
-        senderMemberId: '发送人编号', kind: '互动种类', sentAt: '发送时间' }
-      return [{ kind: 'text', label, content: this.flatSnapshotLines(snapshot, labels).join('\n') }]
     },
     snapshotText(value) {
       if (!value) return '当前任务没有附带内容快照'

@@ -702,48 +702,6 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
         memberMapper.markAllDeleted(locked.getId());
     }
 
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public Long sendTeamPhrase(Long memberId, Long teamId, String phraseId, java.util.UUID requestId)
-    {
-        String text = com.chengyinhub.business.service.support.TeamPhrases.text(phraseId);
-        if (text == null || requestId == null || teamId == null || teamId <= 0) throw new ServiceException("短句无效", 400);
-        // 锁序与 getOrCreateTeamGroup / send 相同:先队伍,后会话。
-        PlayTeam team = playTeamMapper.selectPlayTeamByIdForUpdate(teamId);
-        if (team == null || Integer.valueOf(PlayTeam.STATUS_DISBANDED).equals(team.getStatus())
-                || Integer.valueOf(PlayTeam.STATUS_ENDED).equals(team.getStatus()))
-        {
-            throw new ServiceException("队伍已结束，群聊不可用", 409);
-        }
-        if (memberId == null || playTeamMapper.selectActiveMember(teamId, memberId) == null)
-        {
-            throw new ServiceException("加入队伍后才能进群聊", 403);
-        }
-        ImConversation conversation = conversationMapper.selectByTypeAndBizKey(
-                ImConversation.TYPE_GROUP, "team_" + teamId);
-        if (conversation != null && !Integer.valueOf(0).equals(conversation.getStatus())) throw closedConversationError();
-        Long conversationId;
-        if (conversation == null)
-        {
-            conversationId = getOrCreateTeamGroup(teamId, memberId);
-        }
-        else
-        {
-            conversationId = conversation.getId();
-            List<PlayTeamMember> members = playTeamMapper.selectActiveMembers(teamId);
-            for (PlayTeamMember m : members == null ? Collections.<PlayTeamMember>emptyList() : members)
-            {
-                // 只补建群后才入队的人,和发送者本人;队友自己收起的群不替他翻出来。
-                if (m != null && m.getMemberId() != null && (memberId.equals(m.getMemberId())
-                        || memberMapper.selectByConvAndMember(conversationId, m.getMemberId()) == null))
-                {
-                    ensureMember(conversationId, m.getMemberId(), Integer.valueOf(1).equals(m.getRole()) ? 1 : 0);
-                }
-            }
-        }
-        return send(memberId, conversationId, null, ImMessage.MSG_TEXT, text, null, "tphrase_" + requestId).getId();
-    }
-
     private void ensureMember(Long convId, Long memberId, int role)
     {
         ImConversationMember m = memberMapper.selectByConvAndMember(convId, memberId);

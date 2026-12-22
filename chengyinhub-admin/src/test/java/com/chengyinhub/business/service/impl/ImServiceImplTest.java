@@ -354,69 +354,6 @@ class ImServiceImplTest {
     }
 
     @Test
-    void teamPhraseUsesServerTextAndIsIdempotentPerRequest() {
-        ImServiceImpl service = service();
-        teamChat(PlayTeam.STATUS_RECRUITING);
-        java.util.concurrent.atomic.AtomicReference<ImMessage> stored = new java.util.concurrent.atomic.AtomicReference<>();
-        when(messageMapper.insertImMessage(any())).thenAnswer(call -> {
-            ImMessage msg = call.getArgument(0);
-            msg.setId(61L);
-            stored.set(msg);
-            return 1;
-        });
-        when(messageMapper.selectByClientMessageIdForUpdate(eq(100L), eq(8L), any())).thenAnswer(call -> stored.get());
-        java.util.UUID request = java.util.UUID.randomUUID();
-
-        assertEquals(61L, service.sendTeamPhrase(8L, 31L, "need-hint", request));
-        assertEquals(61L, service.sendTeamPhrase(8L, 31L, "need-hint", request));
-
-        verify(messageMapper).insertImMessage(any());
-        assertEquals("这一步我需要一点提示。", stored.get().getContent());
-        assertEquals("tphrase_" + request, stored.get().getClientMessageId());
-        verify(wxContentSecurityService).checkText(eq("这一步我需要一点提示。"), any());
-        assertThrows(com.chengyinhub.common.exception.ServiceException.class,
-                () -> service.sendTeamPhrase(8L, 31L, "ready-next", request));
-        assertThrows(com.chengyinhub.common.exception.ServiceException.class,
-                () -> service.sendTeamPhrase(8L, 31L, "随便写的", java.util.UUID.randomUUID()));
-    }
-
-    @Test
-    void teamPhraseKeepsBanMembershipAndEndedChecks() {
-        ImServiceImpl service = service();
-        teamChat(PlayTeam.STATUS_RECRUITING);
-        when(blockMapper.existsBetween(0L, 8L)).thenReturn(1);
-        assertThrows(com.chengyinhub.common.exception.ServiceException.class,
-                () -> service.sendTeamPhrase(8L, 31L, "my-turn", java.util.UUID.randomUUID()));
-        assertThrows(com.chengyinhub.common.exception.ServiceException.class,
-                () -> service.sendTeamPhrase(9L, 31L, "my-turn", java.util.UUID.randomUUID()));
-        teamChat(PlayTeam.STATUS_ENDED);
-        when(blockMapper.existsBetween(0L, 8L)).thenReturn(0);
-        assertThrows(com.chengyinhub.common.exception.ServiceException.class,
-                () -> service.sendTeamPhrase(8L, 31L, "my-turn", java.util.UUID.randomUUID()));
-        verify(messageMapper, never()).insertImMessage(any());
-    }
-
-    private void teamChat(int status) {
-        PlayTeam team = new PlayTeam();
-        team.setId(31L);
-        team.setStatus(status);
-        PlayTeamMember mine = new PlayTeamMember();
-        mine.setTeamId(31L);
-        mine.setMemberId(8L);
-        mine.setStatus(PlayTeamMember.STATUS_JOINED);
-        when(playTeamMapper.selectPlayTeamByIdForUpdate(31L)).thenReturn(team);
-        when(playTeamMapper.selectActiveMember(31L, 8L)).thenReturn(mine);
-        when(playTeamMapper.selectActiveMembers(31L)).thenReturn(Collections.singletonList(mine));
-        ImConversation conversation = groupConv(100L, "team_31");
-        conversation.setStatus(0);
-        when(conversationMapper.selectByTypeAndBizKey(ImConversation.TYPE_GROUP, "team_31")).thenReturn(conversation);
-        when(conversationMapper.selectImConversationById(100L)).thenReturn(conversation);
-        when(conversationMapper.selectImConversationByIdForUpdate(100L)).thenReturn(conversation);
-        when(memberMapper.selectByConvAndMember(100L, 8L)).thenReturn(member(8L));
-        when(memberMapper.selectByConversation(100L)).thenReturn(Collections.singletonList(member(8L)));
-    }
-
-    @Test
     void formerTeamMemberCannotSendThroughStaleImMembership() {
         ImServiceImpl service = service();
         ImConversation observed = groupConv(100L, "team_31");

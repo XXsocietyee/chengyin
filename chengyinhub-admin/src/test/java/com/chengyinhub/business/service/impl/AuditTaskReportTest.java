@@ -197,31 +197,6 @@ class AuditTaskReportTest {
     }
 
     @Test
-    void teamSignalReportFreezesServerEvidenceAndReplayReusesOpenTask() {
-        when(auditTaskMapper.selectAuditTaskList(any())).thenReturn(Collections.emptyList());
-        when(auditTaskMapper.insertAuditTask(any())).thenAnswer(call -> {
-            call.<AuditTask>getArgument(0).setId(7L);
-            return 1;
-        });
-        assertEquals(Long.valueOf(7L), svc.reportTeamSignal(123L, 100L, "HARASSMENT",
-                Collections.singletonMap("senderMemberId", 71L)));
-        ArgumentCaptor<AuditTask> task = ArgumentCaptor.forClass(AuditTask.class);
-        verify(auditTaskMapper).insertAuditTask(task.capture());
-        assertEquals("TEAM_SIGNAL", task.getValue().getBizType());
-        assertEquals(Long.valueOf(123L), task.getValue().getBizId());
-        assertEquals("report", task.getValue().getSourceType());
-        org.junit.jupiter.api.Assertions.assertTrue(task.getValue().getSnapshotJson().contains("\"senderMemberId\":71"));
-
-        AuditTask open = new AuditTask();
-        open.setId(7L);
-        open.setStatus(AuditTask.STATUS_PENDING);
-        when(auditTaskMapper.selectAuditTaskList(any())).thenReturn(Collections.singletonList(open));
-        assertEquals(Long.valueOf(7L), svc.reportTeamSignal(123L, 100L, "HARASSMENT", Collections.emptyMap()));
-        verify(auditTaskMapper, times(1)).insertAuditTask(any());
-        verify(auditRecordMapper, times(1)).insertAuditRecord(any());
-    }
-
-    @Test
     void listAuditRecords_queriesByTaskId() {
         AuditRecord r = new AuditRecord();
         r.setAction("REPORT");

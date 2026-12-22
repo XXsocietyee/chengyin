@@ -210,3 +210,10 @@ test('自检:集合卡重问 —— 还在等且站卡开着才 8 秒再问(失�
     assert.equal(timers.length, 1, '到齐 / 收起 / 换站 / 没有集合卡都不再问')
   } finally { global.setTimeout = realSet; global.clearTimeout = realClear }
 })
+
+test('业主 12-22:游玩页不要快捷动作 —— 队伍层只问同步状态,没有求助 / 感谢星 / 短句入口', () => {
+  const dir = 'pages/playkit/components/team-social/index'
+  const src = read(dir + '.js') + read(dir + '.wxml')
+  assert.doesNotMatch(src, /team\/signal|找队友|求助|请提示|感谢星|短句/)
+  assert.equal(fs.existsSync(path.join(REPO, 'chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiTeamSignalController.java')), false)
+})

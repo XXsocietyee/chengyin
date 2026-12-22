@@ -57,7 +57,7 @@ test('1 · 遮罩判定:被暂停才盖;本人限时站在走不盖;同一次暂
 })
 
 test('1 · 点「继续」:只改自己这台手机,不发写请求;轮询回来 / 重新进页都不再盖;新的暂停再盖', () => {
-  const replies = { '/social/state': ok(paused('p1')), '/signal/state': NONE }, storage = {}
+  const replies = { '/social/state': ok(paused('p1')) }, storage = {}
   let e = mount(replies, storage)
   try {
     assert.equal(e.c.data.v.mask, true)
@@ -97,26 +97,24 @@ test('1 · 遮罩结构:一句话 + 一个「继续」按钮,没有别的字;不
 })
 
 test('2 · 单人 / 不在队伍:问过一次就停,不 6 秒一轮;打开一站再问一次,有队友了才恢复轮询', () => {
-  const replies = { '/social/state': NONE, '/signal/state': NONE }
+  const replies = { '/social/state': NONE }
   const e = mount(replies)
   try {
     assert.equal(e.timers.size, 0)
-    assert.equal(e.sent.length, 2)
+    assert.equal(e.sent.length, 1)
     e.node(12)
-    assert.equal(e.sent.length, 4)
+    assert.equal(e.sent.length, 2)
     assert.equal(e.timers.size, 0)
     replies['/social/state'] = ok(state({}))
     e.node(13)
     assert.equal(e.timers.size, 1)
     e.node(14)
-    assert.equal(e.sent.length, 6, '在轮询时开站不额外请求')
+    assert.equal(e.sent.length, 3, '在轮询时开站不额外请求')
   } finally { e.restore() }
 })
 
-test('2 · 请求失败不当成单人:继续轮询;局结束只剩感谢星时也继续', () => {
-  let e = mount({})
-  try { assert.equal(e.timers.size, 1) } finally { e.restore() }
-  e = mount({ '/social/state': NONE, '/signal/state': ok({ available: true, ended: true, mySlot: 1, peers: [{ slot: 2, name: '乙' }], signals: [], remaining: 1, mutedSlots: [] }) })
+test('2 · 请求失败不当成单人:继续轮询', () => {
+  const e = mount({})
   try { assert.equal(e.timers.size, 1) } finally { e.restore() }
 })
 
