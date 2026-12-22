@@ -9,6 +9,9 @@
     <view class="tu-btn tu-btn--w" bindtap="retryOriginal" aria-role="button" aria-label="以原操作重试" hover-class="cy-pressed" hover-stay-time="80">以原操作重试</view>
   </view>
 
+  <!-- r17-L16 城市日课(今日城谜 / 无剧透格 / 每周连签 / 节日日历):不开新页,嵌在本页顶部 -->
+  <cy-city-daily />
+
   <!-- 选中的目标 -->
   <view class="tu-card gl-detail" wx:if="{{detail && detail.target}}">
     <text class="gl-k">{{detail.metricText}} · {{detail.stateText}}</text>

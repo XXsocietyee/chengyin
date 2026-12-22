@@ -133,6 +133,9 @@ jobs:
               - 'ci/o14_backfill_rollback.py'
               - 'ci/test_o14_backfill_rollback.py'
               - 'ci/test_o14_backfill_rollback_mysql_integration.py'
+              - 'ci/test_daily_question_pool_draft.py'
+              - 'ci/test_daily_question_pool_draft_mysql_integration.py'
+              - 'sql/draft_20261222_daily_question_pool_sample.sql'
               - 'ci/test_wechat_registration_ci_contract.py'
               - 'ci/upgrade-startup-smoke.sh'
               - 'ci/upgrade-startup/**'
@@ -546,6 +549,17 @@ jobs:
             sleep 2
           done
           echo "::error::MySQL 90 次主机侧握手探活仍未就绪(或 $IT_PORT 上不是 mysql:8.0.45)"; docker logs --tail 40 "$IT_NAME"; exit 1
+      # r17-L16:草稿 SQL 的真库演练放在 Maven 之前,不受后面 Java 单测结果影响(仍是同一个一次性 mysql:8.0.45)。
+      - name: Rehearse r17-L16 sys_config drafts on isolated MySQL
+        run: |
+          python3 -m pip install --disable-pip-version-check PyMySQL==1.1.1
+          python3 -m unittest ci.test_daily_question_pool_draft ci.test_daily_question_pool_draft_mysql_integration -v
+        env:
+          CHENGYIN_MYSQL_IT: '1'
+          CHENGYIN_MYSQL_IT_HOST: 127.0.0.1
+          CHENGYIN_MYSQL_IT_PORT: ${{ env.IT_PORT }}
+          CHENGYIN_MYSQL_IT_USER: root
+          CHENGYIN_MYSQL_IT_PASSWORD: root
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

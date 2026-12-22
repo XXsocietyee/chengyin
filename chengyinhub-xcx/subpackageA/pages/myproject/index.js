@@ -8,6 +8,7 @@ const merchantAccessPolicy = require('../../../utils/merchant-access-policy.js')
 const { openScene } = require('../../../utils/scene-entry.js');
 const { isRecordList } = require('../../../utils/response-shape.js');
 const { marketView } = require('../../utils/template-market.js');
+const { funnel } = require('../../utils/topic-funnel.js');
 const cancellationIntent = require('../../utils/topic-cancellation-intent.js');
 const modal = require('../../../utils/modal.js');
 const { memberId, isLoginRequired, failureStatus, retryLogin, waitForInitialSession, recoverReadSession } = require('../../../utils/session/login-reload.js');
@@ -103,6 +104,7 @@ Page({
        只存这张卡自己的判定结果,不存整条 item —— 面板开着的时候列表可能已经刷新了。 */
     opsSheet: { show: false, title: '', id: '', biz: '', online: false,
                 canToggle: false, canDelete: false, canViewApplies: false, canSaveAsTemplate: false, toggleLabel: '' },
+    funnelSheet: { show: false, id: '', title: '', loading: false, error: '', d: null },
     loading: false,
     loaded: false,
     authRequired: false,
@@ -214,7 +216,7 @@ Page({
     this.setData({ authRequired: !!authRequired, list: [], loaded: false, loading: false,
       projectState: 'loading', projectErrorMsg: '', projectAccessDenied: false,
       capped: false, topicTemplates: [], tplList: [], tplLoaded: false, tplLoading: false,
-      tplErrorMsg: '', tplAccessDenied: false, canPublishActivity: false, 'opsSheet.show': false,
+      tplErrorMsg: '', tplAccessDenied: false, canPublishActivity: false, 'opsSheet.show': false, 'funnelSheet.show': false,
       auditSheet: { show: false, loading: false, error: '', title: '', bizType: '', bizId: '',
         rows: [], appealText: '', canAppeal: false } });
   },
@@ -534,7 +536,7 @@ Page({
     this.setData({ 'opsSheet.show': false });
     const ds = { id: p.id, biz: p.biz, online: p.online, title: p.title };
     if (k === 'received') return this.goReceivedApplies();
-    if (k === 'funnel') return wx.navigateTo({ url: '/subpackageTools/funnel/index?topicId=' + p.id });
+    if (k === 'funnel') return this.openFunnel(p.id, p.title);
     if (k === 'edit' && p.biz === 'topic') return this.editTopic(p.id);
     if (k === 'edit') {
       const signupCount = Number(p.signupCount);
@@ -845,6 +847,32 @@ Page({
         toast('网络异常，请重试');
       }
     });
+  },
+
+  // r17-L16 §5 作者节点漏斗:不开新页,在本页底部面板里读 GET /api/author/topic/{id}/funnel;服务端只给作者本人
+  openFunnel(id, title) {
+    if (!/^\d+$/.test(String(id || ''))) return;
+    this.setData({ funnelSheet: { show: true, id: String(id), title: title || '', loading: true, error: '', d: null } });
+    this.loadFunnel();
+  },
+
+  loadFunnel() {
+    const that = this, id = this.data.funnelSheet.id, read = this._funnelRead = (this._funnelRead || 0) + 1;
+    const same = () => read === that._funnelRead && that.data.funnelSheet.show && that.data.funnelSheet.id === id;
+    this.setData({ 'funnelSheet.loading': true, 'funnelSheet.error': '' });
+    app.sendRequest({
+      hideLoading: true, silentError: true, url: '/api/author/topic/' + id + '/funnel', method: 'GET',
+      success(res) {
+        if (!same()) return;
+        if (res && res.code == '200') that.setData({ 'funnelSheet.loading': false, 'funnelSheet.d': funnel(res.data) });
+        else that.setData({ 'funnelSheet.loading': false, 'funnelSheet.error': app.getRequestErrorMessage(res, '节点漏斗加载失败') });
+      },
+      fail() { if (same()) that.setData({ 'funnelSheet.loading': false, 'funnelSheet.error': '网络异常，请重试' }); }
+    });
+  },
+
+  closeFunnelSheet() {
+    this.setData({ 'funnelSheet.show': false });
   },
 
   closeAuditSheet() {
