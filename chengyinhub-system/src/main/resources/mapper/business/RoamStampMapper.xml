@@ -134,4 +134,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         from roam_stamp_exchange e join roam_stamp s on s.id = e.received_stamp_id
         where e.member_id = #{memberId} and s.del_flag = 0 and s.check_state != 2
     </select>
+
+    <delete id="eraseExchangesByMember">
+        delete from roam_stamp_exchange where member_id = #{memberId}
+    </delete>
+
+    <delete id="eraseStampsByMember">
+        delete from roam_stamp where member_id = #{memberId}
+    </delete>
 </mapper>

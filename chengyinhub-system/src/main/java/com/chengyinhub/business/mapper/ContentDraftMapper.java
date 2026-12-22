@@ -21,4 +21,7 @@ public interface ContentDraftMapper {
     int countOwnedResource(@Param("businessType") String businessType,
                            @Param("resourceId") Long resourceId,
                            @Param("ownerMemberId") Long ownerMemberId);
+
+    /** 注销:删除本人的草稿(含设备标识)。 */
+    int eraseByOwner(@Param("memberId") Long memberId);
 }

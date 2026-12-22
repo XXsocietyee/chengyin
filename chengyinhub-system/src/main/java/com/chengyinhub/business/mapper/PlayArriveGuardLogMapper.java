@@ -24,4 +24,7 @@ public interface PlayArriveGuardLogMapper {
     /** 窗口累计:since 之后被放行的到达,按时间倒序取最近 limit 行(调用方自行转升序)。 */
     List<PlayArriveGuardLog> selectAcceptedSince(@Param("memberId") Long memberId, @Param("since") Date since,
                                                  @Param("limit") int limit);
+
+    /** 注销:删除本人的到达校验记录。 */
+    int eraseByMember(@Param("memberId") Long memberId);
 }

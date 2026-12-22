@@ -19,4 +19,7 @@ public interface PlayNoteMapper {
 
     /** 本人在这一站那一行(含仅本人可见 del_flag=2);没有返回 null。 */
     PlayNote selectOwnNote(@Param("nodeId") Long nodeId, @Param("memberId") Long memberId);
+
+    /** 注销:删除本人在站点的留言。 */
+    int eraseByMember(@Param("memberId") Long memberId);
 }

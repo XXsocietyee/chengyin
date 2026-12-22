@@ -87,7 +87,7 @@ class P0DeregistrationMySqlIT {
         P0AcceptanceSchema.baseTables(db, "account_deregistration", "ums_member", "cms_registration", "oms_order",
                 "refund_application", "ums_member_withdrawal", "member_cash_withdraw", "merchant_lead",
                 "ums_member_address", "ums_member_points_detail", "sys_config", "club", "sys_job");
-        P0AcceptanceSchema.migrations(dataSource, "migration_app_open_id.sql",
+        P0AcceptanceSchema.migrations(dataSource, "migration_app_open_id.sql", "migration_20261217_member_hero_bg.sql",
                 // bc27a416:注销阻断项新增「通行证在途订单」(countBlockingPlatformPassOrders),
                 // 走真 platform_pass_order 表;hardening 补 review_status 并注册 sys_job。
                 "migration_20261110_platform_pass.sql", "migration_20261113_platform_pass_hardening.sql",
@@ -129,6 +129,7 @@ class P0DeregistrationMySqlIT {
         ReflectionTestUtils.setField(deregistration, "appSessionRegistryService", sessions);
         ReflectionTestUtils.setField(deregistration, "communityPostMapper", mock(CommunityPostMapper.class));
         ReflectionTestUtils.setField(deregistration, "roamHangoutService", mock(IRoamHangoutService.class));
+        ReflectionTestUtils.setField(deregistration, "footprintEraser", mock(com.chengyinhub.business.service.impl.AccountFootprintEraser.class));
         ReflectionTestUtils.setField(deregistration, "imService", mock(IImService.class));
 
         UmsMemberPointsDetailServiceImpl gifts = new UmsMemberPointsDetailServiceImpl();

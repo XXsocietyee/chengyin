@@ -81,6 +81,7 @@ class AccountDeregistrationServiceImplTest {
         ReflectionTestUtils.setField(service, "memberWithdrawalService", mock(com.chengyinhub.business.service.IUmsMemberWithdrawalService.class));
         ReflectionTestUtils.setField(service, "appSessionRegistryService", registry);
         ReflectionTestUtils.setField(service, "roamHangoutService", mock(com.chengyinhub.business.service.IRoamHangoutService.class));
+        ReflectionTestUtils.setField(service, "footprintEraser", mock(com.chengyinhub.business.service.impl.AccountFootprintEraser.class));
 
         DeregistrationStatusVO status = service.apply(1001L);
 
@@ -121,6 +122,7 @@ class AccountDeregistrationServiceImplTest {
         ReflectionTestUtils.setField(service, "memberWithdrawalService", mock(com.chengyinhub.business.service.IUmsMemberWithdrawalService.class));
         ReflectionTestUtils.setField(service, "appSessionRegistryService", registry);
         ReflectionTestUtils.setField(service, "roamHangoutService", mock(com.chengyinhub.business.service.IRoamHangoutService.class));
+        ReflectionTestUtils.setField(service, "footprintEraser", mock(com.chengyinhub.business.service.impl.AccountFootprintEraser.class));
 
         assertThrows(IllegalStateException.class, () -> service.apply(1001L));
 
@@ -429,6 +431,7 @@ class AccountDeregistrationServiceImplTest {
         ReflectionTestUtils.setField(s, "appSessionRegistryService", registry);
         ReflectionTestUtils.setField(s, "communityPostMapper", mock(CommunityPostMapper.class));
         ReflectionTestUtils.setField(s, "roamHangoutService", mock(com.chengyinhub.business.service.IRoamHangoutService.class));
+        ReflectionTestUtils.setField(s, "footprintEraser", mock(com.chengyinhub.business.service.impl.AccountFootprintEraser.class));
         return s;
     }
 

@@ -67,13 +67,19 @@ public interface AccountDeregistrationMapper {
     /** 清除快速提现(通道A)的 openid */
     int anonymizeCashWithdraw(@Param("memberId") Long memberId);
 
-    /** 清除商家 lead 目录里的玩家 PII(电话/名称/地址) */
+    /** 清除商家 lead 目录里的玩家 PII(电话/名称/地址/坐标) */
     int anonymizeMerchantLead(@Param("memberId") Long memberId);
 
     /** 清除发布者实名登记(姓名+身份证号密文+盲索引)。人不在了,这行没有留存的道理。 */
     int deleteMemberIdentity(@Param("memberId") Long memberId);
 
     int deleteMemberAddresses(@Param("memberId") Long memberId);
+
+    /** 这些表里当前库实际存在的(部分表随后续 migration 落库,环境之间不一致)。 */
+    List<String> selectExistingTables(@Param("tables") java.util.Collection<String> tables);
+
+    /** 清除本人留在路线据点的留言(该表目前没有自己的 Mapper) */
+    int deleteXmasTreeLines(@Param("memberId") Long memberId);
 
     /** 执行期阻断 → 置注销单失败(仅 PENDING 时) */
     int markFailed(@Param("id") Long id, @Param("reason") String reason, @Param("time") Date time);

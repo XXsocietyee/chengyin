@@ -168,4 +168,10 @@ public interface GameSessionRuntimeMapper {
                                                          @Param("teamId") Long teamId);
     List<Map<String, Object>> selectMySubmissionProjection(@Param("sessionId") Long sessionId,
                                                            @Param("memberId") Long memberId);
+
+    /** 注销:本人在队伍任务里提交的内容;核验结论是队伍成绩,不动。先无锁取主键(该表没有会员索引,直接按会员改会锁全表)。 */
+    List<Long> selectSubmissionIdsByMember(@Param("memberId") Long memberId);
+
+    /** 按主键处理 selectSubmissionIdsByMember 取到的行。 */
+    int scrubSubmissionEvidenceByIds(@Param("ids") List<Long> ids);
 }

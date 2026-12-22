@@ -10,4 +10,7 @@ public interface PlayRunFeedbackMapper {
     int insertFeedback(Map<String, Object> row);
 
     Long selectRevisionIdBySnapshot(@Param("topicId") long topicId, @Param("contentSha256") String contentSha256);
+
+    /** 注销:删除本人的路线反馈。 */
+    int eraseByMember(@Param("memberId") Long memberId);
 }
