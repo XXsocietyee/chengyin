@@ -178,7 +178,7 @@ test('前几章封顶:只完整铺最近 2 章,更早的只留章名 +「已完�
     if (!saved) delete require.cache[trail]
   }
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /<view wx:if="\{\{c\.fold\}\}" class="chprior__fold" data-id="\{\{c\.id\}\}" catchtap="onPriorUnfold" aria-role="button"/)
+  assert.match(wxml, /<view wx:if="\{\{c\.fold\}\}" class="chprior__fold" data-id="\{\{c\.id\}\}" catchtap="onPriorUnfold" hover-class="cy-pressed" hover-stay-time="80" aria-role="button"/)
 })
 
 test('出发前底图:导成临时文件,data 里只放路径;导出失败退回 dataURL;画布都缩 0', () => {
