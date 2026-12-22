@@ -2518,6 +2518,24 @@
         "members": ["com.chengyinhub.business.mapper.ClubCalendarFeedMapper"],
         "forbidden_backrefs": ["com.chengyinhub.business.service.impl.ClubCalendarFeedServiceImpl", "com.chengyinhub.business.service.impl.AccountFootprintEraser"],
         "allowed_consumers": ["com.chengyinhub.business.service.impl.ClubCalendarFeedServiceImpl", "com.chengyinhub.business.service.impl.AccountFootprintEraser"]
+      },
+      {
+        "id": "TA_TEAM_AREA_PORT",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.ITeamAreaShareService"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.TeamAreaShareServiceImpl", "com.chengyinhub.web.controller.api.ApiPlayTeamController"]
+      },
+      {
+        "id": "TA_TEAM_AREA",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.impl.TeamAreaShareServiceImpl"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiPlayTeamController"]
+      },
+      {
+        "id": "TA_SESSION_DEVICE_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiSessionDeviceController"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiPasswordSignInController"]
       }
     ],
     "allowed_directions": [
@@ -3095,7 +3113,9 @@
       ["CE_CLUB_EVENT", "L8_SENSITIVE_LIBRARY"],
       ["CE_CLUB_CALENDAR_API", "CE_CLUB_CALENDAR_PORT"],
       ["CE_CLUB_CALENDAR", "CE_CLUB_CALENDAR_PORT"],
-      ["CE_CLUB_CALENDAR", "CE_CLUB_CALENDAR_STORAGE"]
+      ["CE_CLUB_CALENDAR", "CE_CLUB_CALENDAR_STORAGE"],
+      ["TA_TEAM_AREA", "R9_TEAM_TRAIL"],
+      ["TA_TEAM_AREA", "TA_TEAM_AREA_PORT"]
     ],
     "exact_directions": [
       {

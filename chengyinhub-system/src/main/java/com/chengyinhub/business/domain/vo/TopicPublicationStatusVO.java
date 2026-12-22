@@ -118,18 +118,34 @@ public class TopicPublicationStatusVO {
      * ({@code SaleAvailabilityPolicy#sellableBlockReason},内部调原 assert),文案与下单时同一句。
      */
     public static final class Sale {
+        /** 立项审核中(PENDING_REVIEW)。 */
+        public static final String NEXT_STEP_PROJECT_REVIEW = "PROJECT_REVIEW";
+        /** 招募中(RECRUITING)。 */
+        public static final String NEXT_STEP_RECRUITING = "RECRUITING";
+        /** 定价中(PRICING),还没有未结的开售审核单:要保存完整开售参数。 */
+        public static final String NEXT_STEP_PRICING_NEEDED = "PRICING_NEEDED";
+        /** 定价中(PRICING),开售审核单已开着:等平台审核。 */
+        public static final String NEXT_STEP_SALE_REVIEW = "SALE_REVIEW";
+
         private final boolean onSale;
         private final boolean lifecycleSaleOpen;
         private final boolean awaitingReview;
         private final String nextStep;
+        private final String nextStepCode;
         private final String blockReason;
 
         public Sale(boolean onSale, boolean lifecycleSaleOpen, boolean awaitingReview,
                     String nextStep, String blockReason) {
+            this(onSale, lifecycleSaleOpen, awaitingReview, nextStep, null, blockReason);
+        }
+
+        public Sale(boolean onSale, boolean lifecycleSaleOpen, boolean awaitingReview,
+                    String nextStep, String nextStepCode, String blockReason) {
             this.onSale = onSale;
             this.lifecycleSaleOpen = lifecycleSaleOpen;
             this.awaitingReview = awaitingReview;
             this.nextStep = nextStep;
+            this.nextStepCode = nextStepCode;
             this.blockReason = blockReason;
         }
 
@@ -139,6 +155,11 @@ public class TopicPublicationStatusVO {
         public boolean isLifecycleSaleOpen() { return lifecycleSaleOpen; }
         public boolean isAwaitingReview() { return awaitingReview; }
         public String getNextStep() { return nextStep; }
+        /**
+         * {@link #getNextStep()} 的机器码(不随文案变,英文客户端按它显示):
+         * PROJECT_REVIEW / RECRUITING / PRICING_NEEDED / SALE_REVIEW;没有下一步时为 null。
+         */
+        public String getNextStepCode() { return nextStepCode; }
         public String getBlockReason() { return blockReason; }
     }
 

@@ -214,8 +214,15 @@ public class ContentSafetyRecheckServiceImpl implements IContentSafetyRecheckSer
             }
         }
         if (!media.isEmpty() && !wx.canSubmitMedia(openid)) {
-            code[0] = "MEDIA_UNCHECKABLE";
-            return Outcome.UNAVAILABLE;
+            // 没有小程序 openid:第二审核通道可用时在发布前审图;违规/需复核 = RISKY(驳回并通知作者),
+            // 没结论 = 与改动前一样按 MEDIA_UNCHECKABLE 重试。
+            IWxContentSecurityService.PictureCheck pictures =
+                    wx.checkPicturesWithoutWechat(row.getMemberId(), media, openid);
+            if (pictures == IWxContentSecurityService.PictureCheck.RISKY) return Outcome.RISKY;
+            if (pictures != IWxContentSecurityService.PictureCheck.PASS) {
+                code[0] = "MEDIA_UNCHECKABLE";
+                return Outcome.UNAVAILABLE;
+            }
         }
         return Outcome.PASS;
     }

@@ -19,6 +19,8 @@
 { "phone": "13800000000", "password": "..." }
 ```
 
+可选 `deviceName`、`systemVersion`（与其他登录相同的清洗和长度限制）只用于登录设备列表，见 [session-devices.md](session-devices.md)；不传照常登录。
+
 成功与 `/api/login/phone` 完全相同，会话时长也相同：
 
 ```json

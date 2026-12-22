@@ -558,6 +558,12 @@ public class ApiTopicController extends BaseController {
             if (textVerdict.isBlocked()) {
                 return AjaxResult.error(HttpStatus.BAD_REQUEST, textVerdict.getBlockMessage());
             }
+            // 图片在建题(事务)之前审:没有小程序 openid 时由第二审核通道同步审,违规 = 不保存并按违规拒绝。
+            IWxContentSecurityService.PictureCheck pictures =
+                    topicPictures(principalMemberId, dto.getImgUrl(), dto.getImgArr(), openid);
+            if (pictures == IWxContentSecurityService.PictureCheck.RISKY) {
+                return AjaxResult.error(HttpStatus.BAD_REQUEST, TopicTextSafety.BLOCK_MESSAGE);
+            }
             // P-17(owner 2026-11-02「封面应该是必须的 不能有没有封面的活动」):发布必须带封面。
             // D-78(owner 2026-11-11「没有封面不能保存」):存草稿同样必须带封面。
             // 只看作者提交的封面地址是否为空;封面已上传、仍在内容安全复核中的照常放行(读侧会先隐藏它)。
@@ -613,7 +619,7 @@ public class ApiTopicController extends BaseController {
             if (textVerdict.isFlagged()) {
                 held = flagForSpotCheck(topicId, memberId, textVerdict.getFlagReason(),
                         recheckText(secText, topicReviewTexts(dto, chapterFlowV2)), dto.getImgUrl(), dto.getImgArr());
-            } else if (mediaUncheckable(dto.getImgUrl(), dto.getImgArr(), openid)) {
+            } else if (pictures == IWxContentSecurityService.PictureCheck.UNAVAILABLE) {
                 held = flagForSpotCheck(topicId, memberId, "MEDIA_UNCHECKED", null, dto.getImgUrl(), dto.getImgArr());
             }
             if (held && !saveDraft && v2Result != null) v2Result.markHeldForReview();
@@ -818,6 +824,11 @@ public class ApiTopicController extends BaseController {
         if (textVerdict.isBlocked()) {
             return AjaxResult.error(HttpStatus.BAD_REQUEST, textVerdict.getBlockMessage());
         }
+        IWxContentSecurityService.PictureCheck pictures =
+                topicPictures(principalMemberId, dto.getImgUrl(), dto.getImgArr(), openid);
+        if (pictures == IWxContentSecurityService.PictureCheck.RISKY) {
+            return AjaxResult.error(HttpStatus.BAD_REQUEST, TopicTextSafety.BLOCK_MESSAGE);
+        }
         // D-78(owner 2026-11-11「没有封面不能保存」):编辑保存同样要有封面。本次没传封面(null)按「不改」处理,
         // 看已存的封面;只对本人主题判定,归属校验仍由 service 负责。
         if (ownPrevious) {
@@ -873,7 +884,7 @@ public class ApiTopicController extends BaseController {
         if (textVerdict.isFlagged()) {
             held = flagForSpotCheck(topicId, memberId, textVerdict.getFlagReason(), recheckText(secText, storyTexts),
                     dto.getImgUrl(), dto.getImgArr());
-        } else if (mediaUncheckable(dto.getImgUrl(), dto.getImgArr(), openid)) {
+        } else if (pictures == IWxContentSecurityService.PictureCheck.UNAVAILABLE) {
             held = flagForSpotCheck(topicId, memberId, "MEDIA_UNCHECKED", null, dto.getImgUrl(), dto.getImgArr());
         }
         if (held && v2Result != null) v2Result.markHeldForReview();
@@ -1332,10 +1343,19 @@ public class ApiTopicController extends BaseController {
         return out;
     }
 
-    /** Round5B-3:带封面/图集但图片送不了检(总开关关 / 缺 openid)= 没人审过这张图,不能直接公开。 */
-    private boolean mediaUncheckable(String imgUrl, String imgArr, String openid) {
+    /**
+     * Round5B-3:带封面/图集但图片送不了检(总开关关 / 缺 openid)= 没人审过这张图,不能直接公开(UNAVAILABLE → 留置)。
+     * 没有图或微信能送检 = PASS(与改动前一样照常发布、异步送检);缺 openid 时交第二审核通道在建题前同步审。
+     */
+    private IWxContentSecurityService.PictureCheck topicPictures(Long operatorMemberId, String imgUrl, String imgArr,
+                                                                 String openid) {
         boolean hasMedia = StringUtils.isNotEmpty(imgUrl) || StringUtils.isNotEmpty(imgArr);
-        return hasMedia && !wxContentSecurityService.canSubmitMedia(openid);
+        if (!hasMedia || wxContentSecurityService.canSubmitMedia(openid)) {
+            return IWxContentSecurityService.PictureCheck.PASS;
+        }
+        IWxContentSecurityService.PictureCheck checked = wxContentSecurityService.checkPicturesWithoutWechat(
+                operatorMemberId, recheckMedia(imgUrl, imgArr), openid);
+        return checked == null ? IWxContentSecurityService.PictureCheck.UNAVAILABLE : checked;
     }
 
     private String resolveOpenid(Long memberId) {

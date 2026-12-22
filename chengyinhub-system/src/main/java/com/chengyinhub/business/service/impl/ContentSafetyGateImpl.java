@@ -26,7 +26,7 @@ import org.springframework.stereotype.Service;
  *     进 IContentSafetyRecheckService 自动复检队列,通过自动发布、违规/耗尽自动驳回并通知作者
  *  3) 带结构化商业字段(点位/价格/报名)→ PRE: HOLD(强制人工复核后上架);POST: 放行
  *  4) 含图片                  → PRE: HOLD(仅作者可见,Round5C 自动复检后发布);POST: 图片能送检则放行(异步检测 + 违规回调下架),
- *                               送不了检(总开关关 / 缺 openid)→ HOLD
+ *                               缺 openid 时第二审核通道先审:全过放行、违规 BLOCK(MEDIA_RISK)、没结论 / 送不了检 → HOLD
  *  5) 文本检测被关闭          → HOLD(两种模式)
  *  6) 纯文本且通过            → PASS
  * reviewMode 为空或无法识别 → 按 PRE_REVIEW:门禁分不出调用方,PRE_REVIEW 是全部存量调用方今天的语义,
@@ -106,7 +106,17 @@ public class ContentSafetyGateImpl implements IContentSafetyGate {
         // 3') Round5B-3:先发后审带图,但图片送不了检(总开关关 / 缺 openid)→ 没人能审这张图,HOLD 进人工审核
         boolean hasMedia = req.getMediaUrls() != null && !req.getMediaUrls().isEmpty();
         if (!pre && hasMedia && !wxContentSecurityService.canSubmitMedia(req.getOpenid())) {
-            return hold(req, "MEDIA_UNCHECKED", "NORMAL");
+            // 没有小程序 openid:第二审核通道开着时先审图再公开;违规/需复核 = 不公开并拒绝(与文本违规同口径),
+            // 没结论(关着/不可用/超限/超时)= 与改动前一样 HOLD 进人工。
+            IWxContentSecurityService.PictureCheck pictures = wxContentSecurityService.checkPicturesWithoutWechat(
+                    req.getMemberId(), req.getMediaUrls(), req.getOpenid());
+            if (pictures == IWxContentSecurityService.PictureCheck.RISKY) {
+                logger.info("UGC门禁 BLOCK 图片风险 contentType={} id={}", req.getContentType(), req.getContentId());
+                return SafetyDecision.block("MEDIA_RISK");
+            }
+            if (pictures != IWxContentSecurityService.PictureCheck.PASS) {
+                return hold(req, "MEDIA_UNCHECKED", "NORMAL");
+            }
         }
 
         // 3) 结构化商业字段 → 先审模式强制人工复核

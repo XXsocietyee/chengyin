@@ -307,4 +307,84 @@ class ContentSafetyRecheckServiceImplTest {
         assertFalse(IContentSafetyRecheckService.needsRecheck(SafetyDecision.hold("STRUCTURED_REVIEW", 1L)));
         assertFalse(IContentSafetyRecheckService.needsRecheck(SafetyDecision.pass()));
     }
+
+    // ---------- 12-22:无小程序 openid 的作者,等图片审核的行由第二通道审图后放行或驳回 ----------
+
+    private ContentSafetyRecheck photoRowWithoutOpenid(String bizType) {
+        UmsMemberMapper members = mock(UmsMemberMapper.class);
+        UmsMember appOnly = new UmsMember();
+        appOnly.setWxOpenId("");
+        when(members.selectUmsMemberById(7L)).thenReturn(appOnly);
+        ReflectionTestUtils.setField(service, "memberMapper", members);
+        when(wx.canSubmitMedia("")).thenReturn(false);
+        ContentSafetyRecheck r = row(bizType, null, 3, 0);
+        r.setMediaJson("[\"https://cdn.example/a.jpg\",\"https://cdn.example/b.jpg\"]");
+        when(mapper.selectDue(any(), anyInt())).thenReturn(Collections.singletonList(r));
+        return r;
+    }
+
+    @Test
+    void photosPassedBySecondCheckerArePublishedAndThenSubmittedAsUsual() {
+        photoRowWithoutOpenid(AuditTask.BIZ_ACTIVITY);
+        when(wx.checkPicturesWithoutWechat(7L, java.util.List.of("https://cdn.example/a.jpg", "https://cdn.example/b.jpg"), ""))
+                .thenReturn(IWxContentSecurityService.PictureCheck.PASS);
+
+        service.runDue();
+
+        assertEquals(AuditTask.STATUS_APPROVED, reviewed().getStatus());
+        verify(wx).submitMediaCheck(IWxContentSecurityService.BIZ_TYPE_ACTIVITY, 31L,
+                "https://cdn.example/a.jpg,https://cdn.example/b.jpg", "");
+        verify(mapper).finish(55L, 3, ContentSafetyRecheck.STATE_PASSED, "PASS", new Date(NOW));
+    }
+
+    @Test
+    void riskyPhotoFromSecondCheckerIsRejectedLikeAnyRiskyAnswer() {
+        photoRowWithoutOpenid(AuditTask.BIZ_COMMUNITY_POST);
+        when(wx.checkPicturesWithoutWechat(eq(7L), any(), eq(""))).thenReturn(IWxContentSecurityService.PictureCheck.RISKY);
+
+        service.runDue();
+
+        AuditReviewDTO dto = reviewed();
+        assertEquals(AuditTask.STATUS_REJECTED, dto.getStatus());
+        assertEquals(ContentSafetyRecheckServiceImpl.REASON_RISKY, dto.getReasonText());
+        verify(mapper).finish(55L, 3, ContentSafetyRecheck.STATE_REJECTED, "RISKY", new Date(NOW));
+        verify(wx, never()).submitMediaCheck(anyInt(), any(), any(), any());
+    }
+
+    @Test
+    void noAnswerFromSecondCheckerKeepsTodaysRetry() {
+        photoRowWithoutOpenid(AuditTask.BIZ_TOPIC);
+        when(wx.checkPicturesWithoutWechat(eq(7L), any(), eq(""))).thenReturn(IWxContentSecurityService.PictureCheck.UNAVAILABLE);
+
+        service.runDue();
+
+        verify(mapper).reschedule(eq(55L), eq(3), eq(4), any(), eq("MEDIA_UNCHECKABLE"), any());
+        verify(audits, never()).review(anyLong(), anyLong(), any());
+    }
+
+    @Test
+    void secondCheckerOffBehavesExactlyAsTodayIncludingTheFinalAutoReject() {
+        ContentSafetyRecheck r = photoRowWithoutOpenid(AuditTask.BIZ_TOPIC);
+        r.setAttemptCount(11); // 下一次就是第 12 次:今天的耗尽驳回
+        // 未打桩 = 接口默认 UNAVAILABLE(关着)
+
+        service.runDue();
+
+        AuditReviewDTO dto = reviewed();
+        assertEquals(AuditTask.STATUS_REJECTED, dto.getStatus());
+        assertEquals(ContentSafetyRecheckServiceImpl.REASON_EXHAUSTED, dto.getReasonText());
+        verify(mapper).finish(55L, 11, ContentSafetyRecheck.STATE_EXHAUSTED, "MEDIA_UNCHECKABLE", new Date(NOW));
+    }
+
+    @Test
+    void authorWithOpenidNeverUsesTheSecondCheckerForPhotos() {
+        ContentSafetyRecheck r = row(AuditTask.BIZ_ACTIVITY, null, 0, 0);
+        r.setMediaJson("[\"https://cdn.example/a.jpg\"]");
+        when(mapper.selectDue(any(), anyInt())).thenReturn(Collections.singletonList(r));
+
+        service.runDue();
+
+        verify(wx, never()).checkPicturesWithoutWechat(any(), any(), any());
+        assertEquals(AuditTask.STATUS_APPROVED, reviewed().getStatus());
+    }
 }

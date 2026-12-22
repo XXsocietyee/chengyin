@@ -360,8 +360,12 @@ public class WxContentSecurityServiceImpl implements IWxContentSecurityService
     {
         MediaSend sent = sendMediaCheck(mediaUrl, openid, mediaType);
         LAST_MEDIA_ERRCODE.set(sent.errcode());
+        LAST_MEDIA_URL.set(mediaUrl);
         return sent.traceId();
     }
+
+    /** 与 LAST_MEDIA_ERRCODE 同时写:聊天图片按「同一张图」认这个错误码,线程复用时不会认到别的请求留下的码。 */
+    private static final ThreadLocal<String> LAST_MEDIA_URL = new ThreadLocal<>();
 
     /**
      * 本线程上一次 checkMediaAsync 的微信错误码,供 submitMediaCheckOne 判 61010/40003。
@@ -583,7 +587,20 @@ public class WxContentSecurityServiceImpl implements IWxContentSecurityService
             log.error("[内容安全] 图片微信审不了且第二通道不可用,未送检,需人工复审: bizType={}, bizId={}", bizType, bizId);
             return null;
         }
-        FallbackContentChecker.ImageResult result = fallbackChecker.checkImage(fetchUrl, reason);
+        // 只拉本站认可的图片,抓取地址由服务端按稳定身份重新生成;去重按「对象 key + 版本」,
+        // 发布前已审过的同一张图在这里直接复用结论,不再发出去。本版本已 APPROVED 的私有上传算已审。
+        FallbackPicture picture = fallbackPicture(identity);
+        if (picture == null)
+        {
+            fallbackChecker.record("none", "image-address-rejected", reason);
+            log.error("[内容安全] 图片不是本站认可的图片地址,不交第二通道拉取,需人工复审: bizType={}, bizId={}",
+                    bizType, bizId);
+            return null;
+        }
+        FallbackContentChecker.ImageResult result = picture.known() != null && bizType != BIZ_TYPE_MEDIA_ASSET
+                ? picture.known()
+                : picture.fetchUrl() == null ? FallbackContentChecker.ImageResult.UNAVAILABLE
+                : fallbackChecker.checkImage(picture.fetchUrl(), picture.identity(), reason);
         if (result == FallbackContentChecker.ImageResult.UNAVAILABLE)
         {
             log.error("[内容安全] 第二通道图片无结论,未登记,需人工复审: bizType={}, bizId={}", bizType, bizId);
@@ -635,6 +652,350 @@ public class WxContentSecurityServiceImpl implements IWxContentSecurityService
     {
         return canSubmitMedia(openid)
                 || (isEnabled() && fallbackChecker != null && fallbackChecker.imagesUsable());
+    }
+
+    /** 本站聊天图来源判定(本桶主机);测试替换成固定答案,生产即 OSS 配置。 */
+    java.util.function.Predicate<String> ownPhotoAddress =
+            com.chengyinhub.common.utils.file.FileOssUploadUtils::isChengyinPhotoAddress;
+
+    private static final java.util.regex.Pattern CHAT_IMAGE_PATH =
+            java.util.regex.Pattern.compile("/upload/[0-9a-f]{32}\\.(?:jpg|jpeg|png|gif)");
+
+    /**
+     * 第二通道只拉上传链生成的聊天图:http(s)、本桶主机、默认端口、无用户信息/片段、对象 key 为
+     * upload/&lt;32 位十六进制&gt;.&lt;图片扩展名&gt;(预签名参数照带)。其它地址一律不交服务商拉取。
+     */
+    boolean isOwnChatImageAddress(String url)
+    {
+        if (StringUtils.isBlank(url)) return false;
+        java.net.URI uri;
+        try
+        {
+            uri = new java.net.URI(url.trim());
+        }
+        catch (java.net.URISyntaxException e)
+        {
+            return false;
+        }
+        String scheme = uri.getScheme();
+        return ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))
+                && uri.getRawUserInfo() == null && uri.getRawFragment() == null && uri.getPort() == -1
+                && uri.getRawPath() != null && CHAT_IMAGE_PATH.matcher(uri.getRawPath()).matches()
+                && ownPhotoAddress.test(url.trim());
+    }
+
+    /**
+     * 聊天图片第二通道(见接口说明)。调用方(ImServiceImpl.send)已做完拉黑/群规/成员/重试回读,
+     * 并在自己的事务里;外层提交后才能按 trace 认领 inbox(认领是 REQUIRES_NEW,看不到未提交的登记行)。
+     * 违规/需复核:提交后按微信 risky 回调同路下架,再把违规文案抛给发送者 —— 与微信 risky 一样留下一条
+     * 已拦截的消息,同一 clientMessageId 重试只会读到它(「该消息未通过审核」),不会再审一次。
+     */
+    @Override
+    public String checkChatImageWithoutWechat(String mediaUrl, String openid)
+    {
+        Integer wxErrcode = LAST_MEDIA_ERRCODE.get();
+        String wxUrl = LAST_MEDIA_URL.get();
+        LAST_MEDIA_ERRCODE.remove();
+        LAST_MEDIA_URL.remove();
+        if (fallbackChecker == null || !isEnabled() || StringUtils.isBlank(mediaUrl))
+        {
+            return null;
+        }
+        FallbackContentChecker.Reason reason;
+        if (StringUtils.isBlank(openid))
+        {
+            reason = FallbackContentChecker.Reason.NO_OPENID;
+        }
+        else if (wxErrcode != null && mediaUrl.equals(wxUrl) && (wxErrcode == 61010 || wxErrcode == 40003))
+        {
+            reason = wxErrcode == 61010 ? FallbackContentChecker.Reason.WX_61010 : FallbackContentChecker.Reason.WX_40003;
+        }
+        else
+        {
+            return null; // 微信能审却没给 trace(token/网络/其它错误码):不绕过微信,保持改动前的拒绝。
+        }
+        if (!fallbackChecker.imagesUsable())
+        {
+            fallbackChecker.record("none", "image-unavailable", reason);
+            return null;
+        }
+        if (!org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive())
+        {
+            log.error("[内容安全] 聊天图片第二通道需要在发送事务内调用,未送检");
+            return null;
+        }
+        if (!isOwnChatImageAddress(mediaUrl))
+        {
+            fallbackChecker.record("none", "image-address-rejected", reason);
+            log.warn("[内容安全] 聊天图片地址不是本站上传链,不交第二通道拉取 mediaLength={}", mediaUrl.length());
+            return null;
+        }
+        FallbackContentChecker.ImageResult result = fallbackChecker.checkImage(mediaUrl.trim(), reason);
+        if (result == FallbackContentChecker.ImageResult.UNAVAILABLE)
+        {
+            return null;
+        }
+        boolean risky = result != FallbackContentChecker.ImageResult.PASS;
+        String traceId = "fallback-media:" + UUID.randomUUID();
+        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                new org.springframework.transaction.support.TransactionSynchronization()
+                {
+                    @Override
+                    public void afterCommit()
+                    {
+                        boolean applied;
+                        try
+                        {
+                            applied = handleMediaCheckResult(traceId, risky);
+                        }
+                        catch (RuntimeException e)
+                        {
+                            applied = false;
+                        }
+                        if (!applied)
+                        {
+                            // 消息仍是「待审」:收件人看不到,与微信回调没到时相同,留人工处理。
+                            log.error("[内容安全] 聊天图片第二通道结论未落地,消息保持待审,需人工复审 risky={}", risky);
+                        }
+                        if (risky)
+                        {
+                            // Spring 把 afterCommit 的异常原样抛给发送调用方:消息已按违规落库,发送者拿到违规文案。
+                            throw new com.chengyinhub.common.exception.ServiceException(
+                                    FallbackContentChecker.VIOLATION_MESSAGE);
+                        }
+                    }
+                });
+        return traceId;
+    }
+
+    /** 第二通道要审的一张图:fetchUrl 由服务端生成;identity = 去重用的稳定身份;known = 不必再审的已知结论。 */
+    record FallbackPicture(String fetchUrl, String identity, FallbackContentChecker.ImageResult known)
+    {
+        @Override
+        public String toString()
+        {
+            return "FallbackPicture[known=" + known + "]";
+        }
+    }
+
+    private static final java.util.regex.Pattern OWN_PICTURE_KEY =
+            java.util.regex.Pattern.compile("upload/[0-9a-f]{32}\\.(?:jpg|jpeg|png|gif|webp)");
+    private static final java.util.regex.Pattern LOCAL_PICTURE_KEY = java.util.regex.Pattern.compile(
+            "/profile/upload/[0-9]{4}/[0-9]{2}/[0-9]{2}/[A-Za-z0-9_-]+\\.(?:jpg|jpeg|png|gif)");
+    private static final java.util.regex.Pattern VERSIONED_KEY = java.util.regex.Pattern.compile("(.+)#v=([0-9]{1,9})");
+
+    /** 本桶主机判定;测试替换成固定答案,生产即 OSS 配置。 */
+    java.util.function.Predicate<String> ownPictureAddress =
+            com.chengyinhub.common.utils.file.FileOssUploadUtils::isChengyinPhotoAddress;
+
+    /** 本桶对象的服务端抓取地址(5 分钟短签名);测试替换。 */
+    java.util.function.Function<String, String> ownPictureFetchUrl =
+            key -> com.chengyinhub.common.utils.file.FileOssUploadUtils.generateShortLivedPresignedUrl(key, 300);
+
+    /**
+     * 服务端今天就接受为内容图片的地址,才交第二通道:登记过的图片媒体(media-asset:N、对象 key、key#v=版本),
+     * 或本桶 upload/&lt;32 位十六进制&gt;.&lt;图片扩展名&gt;(裸 key 或本桶 http(s) 地址,默认端口、无用户信息/片段)、
+     * 本地 /profile/upload 图。其它一律 null(不拉取,留给人工)。抓取地址永远由服务端生成,不用客户端给的。
+     */
+    FallbackPicture fallbackPicture(String reference)
+    {
+        if (StringUtils.isBlank(reference))
+        {
+            return null;
+        }
+        String value = reference.trim();
+        try
+        {
+            Map<String, Object> asset;
+            String key = null;
+            if (value.matches("media-asset:[1-9][0-9]{0,18}"))
+            {
+                asset = assetFacts(value);
+                if (asset == null)
+                {
+                    return null;
+                }
+            }
+            else
+            {
+                java.util.regex.Matcher versioned = VERSIONED_KEY.matcher(value);
+                Integer version = null;
+                if (versioned.matches())
+                {
+                    key = ownPictureKey(versioned.group(1));
+                    version = Integer.valueOf(versioned.group(2));
+                }
+                else
+                {
+                    key = ownPictureKey(value);
+                }
+                if (key == null)
+                {
+                    return null;
+                }
+                asset = assetFacts(key);
+                if (version != null && (asset == null || !(asset.get("version") instanceof Number)
+                        || ((Number) asset.get("version")).intValue() != version))
+                {
+                    return null; // 不是当前版本:那一版的结论不能套到现在这张上
+                }
+            }
+            if (asset != null)
+            {
+                if (!"IMAGE".equals(asset.get("mediaType")) || !(asset.get("id") instanceof Number)
+                        || !(asset.get("version") instanceof Number))
+                {
+                    return null;
+                }
+                String identity = asset.get("objectKey") + "#v=" + asset.get("version");
+                String state = String.valueOf(asset.get("reviewState"));
+                if ("APPROVED".equals(state))
+                {
+                    return new FallbackPicture(null, identity, FallbackContentChecker.ImageResult.PASS);
+                }
+                if ("REJECTED".equals(state))
+                {
+                    return new FallbackPicture(null, identity, FallbackContentChecker.ImageResult.RISKY);
+                }
+                String fetch = mediaAssets().securityCheckFetchUrl(((Number) asset.get("id")).longValue());
+                return StringUtils.isBlank(fetch) ? null : new FallbackPicture(fetch.trim(), identity, null);
+            }
+            String fetch = key.startsWith("/profile/") ? mediaAssets().systemImageUrl(key) : ownPictureFetchUrl.apply(key);
+            return StringUtils.isBlank(fetch) ? null : new FallbackPicture(fetch.trim(), key, null);
+        }
+        catch (RuntimeException unresolved)
+        {
+            log.warn("[内容安全] 图片引用无法解析,不交第二通道 exceptionType={}", unresolved.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    private String ownPictureKey(String value)
+    {
+        if (OWN_PICTURE_KEY.matcher(value).matches() || LOCAL_PICTURE_KEY.matcher(value).matches())
+        {
+            return value;
+        }
+        java.net.URI uri;
+        try
+        {
+            uri = new java.net.URI(value);
+        }
+        catch (java.net.URISyntaxException e)
+        {
+            return null;
+        }
+        String scheme = uri.getScheme();
+        String path = uri.getRawPath();
+        if (!("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) || uri.getRawUserInfo() != null
+                || uri.getRawFragment() != null || uri.getPort() != -1 || path == null || !path.startsWith("/")
+                || !OWN_PICTURE_KEY.matcher(path.substring(1)).matches() || !ownPictureAddress.test(value))
+        {
+            return null;
+        }
+        return path.substring(1);
+    }
+
+    private Map<String, Object> assetFacts(String reference)
+    {
+        AppMediaAssetService assets = appMediaAssets == null ? null : appMediaAssets.getIfAvailable();
+        if (assets == null)
+        {
+            if (reference.startsWith("media-asset:"))
+            {
+                throw new IllegalStateException("media assets unavailable");
+            }
+            return null;
+        }
+        return assets.safetyFacts(reference);
+    }
+
+    /**
+     * 发布前审图(见接口说明)。微信能审的人(有 openid)永远不走这里;第二通道关着或不可用时立即返回 UNAVAILABLE,
+     * 不发请求、不计数、不打日志 —— 与改动前完全一样。
+     */
+    @Override
+    public PictureCheck checkPicturesWithoutWechat(Long memberId, java.util.List<String> pictures, String openid)
+    {
+        if (fallbackChecker == null || !isEnabled() || StringUtils.isNotBlank(openid) || !fallbackChecker.imagesUsable())
+        {
+            return PictureCheck.UNAVAILABLE;
+        }
+        FallbackContentChecker.Reason reason = FallbackContentChecker.Reason.NO_OPENID;
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
+        {
+            // 外部调用期间不得占着事务或行锁;调用方要把审图挪到事务之前。
+            log.error("[内容安全] 发布前审图在数据库事务内被调用,未送检,留给人工");
+            fallbackChecker.record("none", "image-in-transaction", reason);
+            return PictureCheck.UNAVAILABLE;
+        }
+        java.util.LinkedHashSet<String> distinct = new java.util.LinkedHashSet<>();
+        if (pictures != null)
+        {
+            for (String picture : pictures)
+            {
+                if (picture != null && !picture.trim().isEmpty())
+                {
+                    distinct.add(picture.trim());
+                }
+            }
+        }
+        if (distinct.isEmpty())
+        {
+            return PictureCheck.PASS;
+        }
+        if (distinct.size() > FallbackContentChecker.MAX_PICTURES)
+        {
+            fallbackChecker.record("none", "image-too-many", reason);
+            return PictureCheck.UNAVAILABLE;
+        }
+        java.util.List<FallbackContentChecker.ImageJob> jobs = new java.util.ArrayList<>();
+        java.util.Set<String> queued = new java.util.HashSet<>();
+        for (String reference : distinct)
+        {
+            FallbackPicture picture = fallbackPicture(reference);
+            if (picture == null)
+            {
+                fallbackChecker.record("none", "image-address-rejected", reason);
+                return PictureCheck.UNAVAILABLE;
+            }
+            FallbackContentChecker.ImageResult known = picture.known() != null ? picture.known()
+                    : fallbackChecker.cachedImage(picture.identity());
+            if (known == FallbackContentChecker.ImageResult.PASS)
+            {
+                continue;
+            }
+            if (known == FallbackContentChecker.ImageResult.RISKY || known == FallbackContentChecker.ImageResult.REVIEW)
+            {
+                return PictureCheck.RISKY;
+            }
+            if (picture.fetchUrl() == null)
+            {
+                return PictureCheck.UNAVAILABLE;
+            }
+            if (queued.add(picture.identity()))
+            {
+                jobs.add(new FallbackContentChecker.ImageJob(picture.fetchUrl(), picture.identity()));
+            }
+        }
+        if (jobs.isEmpty())
+        {
+            return PictureCheck.PASS;
+        }
+        if (!fallbackChecker.reservePersonImages(memberId, jobs.size()))
+        {
+            return PictureCheck.UNAVAILABLE;
+        }
+        boolean unanswered = false;
+        for (FallbackContentChecker.ImageResult result : fallbackChecker.checkImages(jobs, reason))
+        {
+            if (result == FallbackContentChecker.ImageResult.RISKY || result == FallbackContentChecker.ImageResult.REVIEW)
+            {
+                return PictureCheck.RISKY;
+            }
+            unanswered |= result != FallbackContentChecker.ImageResult.PASS;
+        }
+        return unanswered ? PictureCheck.UNAVAILABLE : PictureCheck.PASS;
     }
 
     /** Round5D:异步图片路径的本地已知违规图比对;命中即按 risky 自动下架并记命中。 */

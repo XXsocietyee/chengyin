@@ -127,7 +127,8 @@ public class TopicCommercialReviewServiceImpl implements ITopicCommercialReviewS
         }
         Long taskId = submitSaleReview(topicId, submitterId);
         return new com.chengyinhub.business.domain.vo.TopicSaleReviewProgress(taskId,
-                taskId == null ? "请完成开售确认" : "已提交开售审核，审核通过前尚未开售");
+                taskId == null ? "请完成开售确认"
+                        : com.chengyinhub.business.domain.vo.TopicSaleReviewProgress.NEXT_STEP_SALE_REVIEW_SUBMITTED);
     }
 
     /** 只认显式 product_type=1；存量 NULL 仍走严格的 canonical15 路径。 */

@@ -7,6 +7,9 @@ import ch.qos.logback.classic.spi.ThrowableProxyUtil;
 import ch.qos.logback.core.read.ListAppender;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
+import com.chengyinhub.business.service.support.AppMediaReferenceGuard;
+import com.chengyinhub.framework.config.AppMediaOutputConfiguration;
+import com.chengyinhub.framework.config.ApplicationConfig;
 import com.chengyinhub.framework.config.FilterConfig;
 import com.chengyinhub.framework.config.SecurityConfig;
 import com.chengyinhub.framework.config.properties.PermitAllUrlProperties;
@@ -25,7 +28,14 @@ import com.chengyinhub.web.controller.api.ApiPasswordSignInController;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.Filter;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.boot.http.converter.autoconfigure.HttpMessageConvertersAutoConfiguration;
+import org.springframework.boot.http.converter.autoconfigure.ServerHttpMessageConvertersCustomizer;
+import org.springframework.boot.jackson2.autoconfigure.Jackson2AutoConfiguration;
+import org.springframework.boot.jackson2.autoconfigure.Jackson2ObjectMapperBuilderCustomizer;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -33,6 +43,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.HttpMessageConverters;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockServletContext;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -45,6 +56,7 @@ import org.springframework.web.context.support.AnnotationConfigWebApplicationCon
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.nio.charset.StandardCharsets;
 import java.util.EnumSet;
@@ -159,10 +171,29 @@ final class PasswordSignInWeb implements AutoCloseable {
     @Configuration
     @EnableWebMvc
     @EnableWebSecurity
+    @ImportAutoConfiguration({Jackson2AutoConfiguration.class, HttpMessageConvertersAutoConfiguration.class})
     @Import({SecurityConfig.class, PermitAllUrlProperties.class, JwtAuthenticationTokenFilter.class,
             AuthenticationEntryPointImpl.class, FilterConfig.class, GlobalExceptionHandler.class,
             AppTokenService.class, PasswordSignInService.class, ApiPasswordSignInController.class})
-    static class Web {
+    static class Web implements WebMvcConfigurer {
+        @Autowired private ObjectProvider<ServerHttpMessageConvertersCustomizer> json;
+
+        /** 与 Spring Boot 相同：转换器由 application.yml 的 preferred-json-mapper 决定，不用测试默认的 Jackson 3。 */
+        @Override
+        public void configureMessageConverters(HttpMessageConverters.ServerBuilder builder) {
+            json.orderedStream().forEach(customizer -> customizer.customize(builder));
+        }
+
+        @Bean
+        Jackson2ObjectMapperBuilderCustomizer applicationJson() {
+            return new ApplicationConfig().jacksonObjectMapperCustomization();
+        }
+
+        @Bean
+        Jackson2ObjectMapperBuilderCustomizer reviewedMediaOutput() {
+            return new AppMediaOutputConfiguration(mock(AppMediaReferenceGuard.class)).reviewedMediaOutput();
+        }
+
         @Bean TokenService tokenService() { return mock(TokenService.class); }
         @Bean UserDetailsService userDetailsService() { return username -> null; }
         @Bean LogoutSuccessHandlerImpl logoutSuccessHandler() { return mock(LogoutSuccessHandlerImpl.class); }

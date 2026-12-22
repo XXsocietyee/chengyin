@@ -3,8 +3,6 @@ package com.chengyinhub.business.service.impl;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
-import com.chengyinhub.business.domain.CmsActivity;
-import com.chengyinhub.business.domain.CmsTopic;
 import com.chengyinhub.business.mapper.CmsActivityMapper;
 import com.chengyinhub.business.mapper.CmsTopicMapper;
 import com.chengyinhub.business.mapper.PlayTeamMapper;
@@ -184,27 +182,12 @@ public class TeamTrailServiceImpl implements ITeamTrailService {
      * 能用就返回存储过期毫秒数,不能用返回 0:未登录、不是这一场已付费的人、场次还没开始、场次已结束、作者关掉了都算不能用。
      */
     long eligibleTtl(Long memberId, Long activityId) {
-        if (memberId == null || memberId <= 0L || activityId == null || activityId <= 0L) return 0L;
-        CmsActivity activity = activityMapper.selectCmsActivityById(activityId);
-        if (activity == null || (activity.getDelFlag() != null && !"0".equals(String.valueOf(activity.getDelFlag())))) return 0L;
-        if (activity.getTopicId() == null) return 0L;
-        CmsTopic topic = topicMapper.selectCmsTopicById(activity.getTopicId());
-        if (topic == null) return 0L;
-        if (!authorAllows(topic.getPublishedThemeRuntimeConfigJson())) {
-            // 第十二轮 k7(j4 N10):作者关掉后,调用者自己已存的点当场删掉,不等过期。
-            redisCache.deleteCacheMapValue(PTS + activityId, String.valueOf(memberId));
-            return 0L;
-        }
-        long now = System.currentTimeMillis();
+        // 第十二轮 k7(j4 N10):作者关掉后,调用者自己已存的点当场删掉,不等过期。
         // 第十二轮 k2(j6 N5):开场前不收也不回别队轨迹(集合前的位置不是游戏进度)。
-        if (activity.getStartDate() != null && now < activity.getStartDate().getTime()) return 0L;
-        long ttl = MAX_TTL_MS;
-        if (activity.getEndDate() != null) {
-            ttl = Math.min(ttl, activity.getEndDate().getTime() + AFTER_END_MS - now);
-            if (ttl <= 0) return 0L;
-        }
-        if (playTeamMapper.hasPaidRegistration(memberId, 2, activityId) <= 0) return 0L;
-        return ttl;
+        long left = TeamEventEligibility.remainingMs(activityMapper, topicMapper, playTeamMapper, memberId, activityId,
+                AFTER_END_MS, System.currentTimeMillis(),
+                () -> redisCache.deleteCacheMapValue(PTS + activityId, String.valueOf(memberId)));
+        return left <= 0 ? 0L : Math.min(MAX_TTL_MS, left);
     }
 
     /** 作者在主题配置里 teamTrail=false 时整场关掉。没配置:写明个人独立进行(PLAYER,单人主题) = 关,作者显式打开 teamTrail=true 才开;其余 = 开。 */

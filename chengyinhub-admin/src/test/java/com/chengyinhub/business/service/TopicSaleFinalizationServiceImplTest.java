@@ -309,6 +309,23 @@ class TopicSaleFinalizationServiceImplTest {
         org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> service.finalizeForSale(TOPIC_ID));
     }
 
+    /**
+     * selling_started_at 是 DATETIME(0):毫秒 .999 交给 MySQL 会进位到下一秒,开售后近 1 秒内售卖闸拒卖。
+     * 开售时刻先截到整秒:写库与返回都是 01:00:00.000,不是 .999,也不是进位后的 01:00:01。
+     */
+    @Test
+    void sellingStartedAtIsCutToWholeSecondsBeforeItIsWritten() {
+        service.setClock(Clock.fixed(NOW.plusMillis(999), ZoneId.of("UTC")));
+        when(topicMapper.selectCmsTopicByIdForUpdate(TOPIC_ID)).thenReturn(pricingTopic(ProductType.ORIENTEERING));
+        when(lineupSource.readEffectiveLineup(TOPIC_ID)).thenReturn(new CoopOrderLineupSource.ReadResult(
+                Collections.singletonList(organizer(7L)), Collections.emptyList()));
+
+        Date started = service.finalizeForSale(TOPIC_ID);
+
+        assertEquals(Date.from(NOW), started);
+        verify(topicMapper).finalizeForSale(eq(TOPIC_ID), eq(Date.from(NOW)), eq(Date.from(NOW)));
+    }
+
     @Test
     void guidedTopicRejectsZeroAndMultipleOrganizers() {
         when(topicMapper.selectCmsTopicByIdForUpdate(TOPIC_ID)).thenReturn(pricingTopic(ProductType.ORIENTEERING));
