@@ -106,6 +106,8 @@ class PlayCrewMySqlIT {
         for (int run = 0; run < 2; run++) {
             new ResourceDatabasePopulator(new FileSystemResource(sql.resolve("migration_20261222_play_crew.sql"))).execute(source);
         }
+        // 公开队伍(队伍视图里的 open 读这张表)
+        new ResourceDatabasePopulator(new FileSystemResource(sql.resolve("migration_20261222_play_open_team.sql"))).execute(source);
         assertEquals(1, db.queryForObject("select count(*) from sys_config where config_key='feature.flag.playTogether'"
                 + " and config_value='false'", Integer.class), "迁移重跑不重复插开关,默认关");
         assertEquals(List.of("create_key", "created_at", "join_code", "team_id"), db.queryForList(

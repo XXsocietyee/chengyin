@@ -99,10 +99,11 @@ class AccountDeregistrationPlayPresenceMySqlIT
                 "migration_20261024_clm_commerce_payment_proof.sql",
                 "migration_20260820_play_team_core.sql",
                 "migration_20261217_member_hero_bg.sql", "migration_20261222_member_age_band.sql",
-                "migration_20261222_play_presence_choice.sql", "migration_20261222_play_invite.sql");
+                "migration_20261222_play_presence_choice.sql", "migration_20261222_play_invite.sql",
+                "migration_20261222_play_crew.sql", "migration_20261222_play_open_team.sql");
 
         SqlSessionTemplate sql = P0AcceptanceSchema.sql(dataSource, "AccountDeregistrationMapper", "UmsMemberMapper",
-                "CmsRegistrationMapper", "OmsOrderMapper", "PlayPresenceMapper", "PlayInviteMapper");
+                "CmsRegistrationMapper", "OmsOrderMapper", "PlayPresenceMapper", "PlayInviteMapper", "PlayCrewMapper");
 
         RedisStandaloneConfiguration config = new RedisStandaloneConfiguration("127.0.0.1",
                 Integer.parseInt(env("CHENGYIN_PRESENCE_REDIS_IT_PORT", "6379")));
@@ -149,6 +150,8 @@ class AccountDeregistrationPlayPresenceMySqlIT
         ReflectionTestUtils.setField(deregistration, "playInviteService", new PlayInviteServiceImpl(
                 sql.getMapper(PlayInviteMapper.class), sql.getMapper(PlayPresenceMapper.class), null, presence, gate,
                 null, null, null, null, false));
+        ReflectionTestUtils.setField(deregistration, "playCrewService", new com.chengyinhub.business.service.support.PlayCrewService(
+                sql.getMapper(com.chengyinhub.business.mapper.PlayCrewMapper.class), null, null, configService));
     }
 
     @AfterAll
@@ -194,6 +197,9 @@ class AccountDeregistrationPlayPresenceMySqlIT
         invite("ppA2B", A, B);
         invite("ppB2A", B, A);
         invite("ppB2X", B, 4803L);
+        // 一起玩公开队伍:A 当队长的队与 B 当队长的队各一行
+        long teamOfA = crew(A);
+        long teamOfB = crew(B);
 
         assertEquals(1, deregistration.executeDue(new Date()));
         assertEquals("COMPLETED", db.queryForObject("select status from account_deregistration where id=88", String.class));
@@ -207,6 +213,11 @@ class AccountDeregistrationPlayPresenceMySqlIT
                 Integer.class, A, A), "注销删掉这个人发出与收到的邀请");
         assertEquals(1, db.queryForObject("select count(*) from play_invite", Integer.class), "与他无关的邀请不动");
 
+        assertEquals(0, db.queryForObject("select count(*) from play_crew_open where team_id=?", Integer.class, teamOfA),
+                "注销删掉此人当队长的公开队行");
+        assertEquals(1, db.queryForObject("select count(*) from play_crew_open where team_id=?", Integer.class, teamOfB),
+                "别人的公开队不动");
+
         assertEquals(1, choices(B), "别人的回答不动");
         assertNotNull(redis.opsForZSet().score(PlayPresenceRedisStore.listKey(topic.listKey()), String.valueOf(B)));
     }
@@ -218,6 +229,17 @@ class AccountDeregistrationPlayPresenceMySqlIT
                 + "title,state,created_ms,expires_ms) values (?,?,?,?,'TOPIC',?,'x','SENT',?,?)",
                 (ref + "0000000000000000000000").substring(0, 22), String.format("%064d", ref.hashCode() & 0xffffff),
                 sender, receiver, String.valueOf(TOPIC_ID), now, now + 600_000L);
+    }
+
+    private long crew(long leader)
+    {
+        db.update("insert into play_team(owner_type,owner_id,leader_member_id,title,join_mode,max_members,"
+                + "joined_count,status,expire_time,create_time,update_time) values (91,?,?,'一起玩的队伍',1,4,1,0,"
+                + "now() + interval 1 hour,now(),now())", -leader, leader);
+        long team = db.queryForObject("select max(id) from play_team", Long.class);
+        db.update("insert into play_crew_open(team_id,scope_kind,scope_id,scope_city,is_open,updated_ms)"
+                + " values (?,'TOPIC',?,'',1,0)", team, String.valueOf(TOPIC_ID));
+        return team;
     }
 
     private int choices(long member)

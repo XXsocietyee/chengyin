@@ -168,7 +168,7 @@ class PlayInviteMySqlRedisIT
                 "migration_20260822_play_team_invite_code.sql", "migration_20260915_play_team_public_apply.sql",
                 "migration_20261112_dec_c_team_codes.sql", "migration_20261217_member_hero_bg.sql",
                 "migration_20261222_member_age_band.sql", "migration_20261222_play_presence_choice.sql",
-                "migration_20261222_play_crew.sql",
+                "migration_20261222_play_crew.sql", "migration_20261222_play_open_team.sql",
                 // 本 PR 的迁移跑两遍:可重复执行
                 "migration_20261222_play_invite.sql", "migration_20261222_play_invite.sql");
         db.execute("CREATE TABLE audit_task (id BIGINT PRIMARY KEY AUTO_INCREMENT, biz_type VARCHAR(32), biz_id BIGINT,"
