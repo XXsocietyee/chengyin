@@ -97,7 +97,7 @@ test('P2-3 / P2-4:纪念卡用时拿不到写「—」、日期取最后一站�
   const play = read('pages/play/index.js')
   assert.match(play, /km: this\.data\.reviewDistance \|\| meta\.totalMileage,/)
   assert.match(play, /if \(this\.setData\) this\.setData\(\{ finishEnding: d && d\.title \? \{ title: String\(d\.title\) \} : null \}\);/)
-  assert.match(read('pages/play/index.wxml'), /wx:if="\{\{gameModule\.story\.ending \|\| finishEnding\}\}">\s*<text class="finsheet__game-ending-k">本局结局<\/text>\s*<text class="finsheet__game-ending-title">\{\{\(gameModule\.story\.ending \|\| finishEnding\)\.title\}\}<\/text>/)
+  assert.match(read('pages/play/index.wxml'), /wx:if="\{\{gameModule\.story\.ending \|\| finishEnding\}\}">\s*<text class="finsheet__game-ending-k">本局结局<\/text>\s*<text class="finsheet__game-ending-title">\{\{gameModule\.story\.ending \? gameModule\.story\.ending\.title : finishEnding\.title\}\}<\/text>/)
 })
 
 test('P2-6 / P2-7:故事流里「前往下一站」打开小地图;开局距离出发前就说,后面的站被拒不再写「还没到起点」', () => {

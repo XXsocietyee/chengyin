@@ -1473,7 +1473,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   </view>
   <view class="finsheet__game-ending" wx:if="{{gameModule.story.ending || finishEnding}}">
     <text class="finsheet__game-ending-k">本局结局</text>
-    <text class="finsheet__game-ending-title">{{(gameModule.story.ending || finishEnding).title}}</text>
+    <text class="finsheet__game-ending-title">{{gameModule.story.ending ? gameModule.story.ending.title : finishEnding.title}}</text>
     <text class="finsheet__game-ending-copy">{{gameModule.story.ending.summary}}</text>
   </view>
   <!-- 角色 Cast v1 · E6「他们怎么看你」:书页式,名字在页边,每人一句收尾 + 五格信任;脚注说这是谁的结局 -->
