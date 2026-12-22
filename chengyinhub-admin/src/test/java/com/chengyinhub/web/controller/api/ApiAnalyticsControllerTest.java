@@ -87,26 +87,26 @@ class ApiAnalyticsControllerTest {
 
     @Test
     void feedbackLoopEventsPassWhitelistAndStuckIsAnIssueKind() {
-        when(analyticsEventService.recordBatch(eq(1001L), org.mockito.ArgumentMatchers.any())).thenReturn(1);
+        stubAllStored();
         for (String name : new String[] { "play_hide", "verdict_wait", "flow_dead_end", "client_error" }) {
             AnalyticsEventDTO item = event(name, "loop-" + name);
             item.setBizType("topic_node");
             item.setBizId(7L);
             item.setPropertiesJson("{\"topicId\":\"42\",\"kind\":\"photo\"}");
-            assertEquals(200, controller.recordBatch(batch(item)).get(AjaxResult.CODE_TAG), name);
+            assertEquals(1, data(controller.recordBatch(batch(item))).get("accepted"), name);
         }
         AnalyticsEventDTO stuck = event("stage_issue_report", "issue-stuck");
         stuck.setBizType("topic_chapter");
         stuck.setPropertiesJson("{\"issueKind\":\"STUCK\",\"surface\":\"chapter_end\"}");
-        assertEquals(200, controller.recordBatch(batch(stuck)).get(AjaxResult.CODE_TAG));
+        assertEquals(1, data(controller.recordBatch(batch(stuck))).get("accepted"));
     }
 
     @Test
     void routeSurveyRequiresScoreOneToThree() {
-        when(analyticsEventService.recordBatch(eq(1001L), org.mockito.ArgumentMatchers.any())).thenReturn(1);
+        stubAllStored();
         AnalyticsEventDTO ok = event("route_survey", "survey-1");
         ok.setPropertiesJson("{\"score\":3,\"topicId\":\"42\"}");
-        assertEquals(200, controller.recordBatch(batch(ok)).get(AjaxResult.CODE_TAG));
+        assertEquals(1, data(controller.recordBatch(batch(ok))).get("accepted"));
         for (String bad : new String[] { null, "{}", "{\"score\":0}", "{\"score\":4}", "{\"score\":\"3\"}" }) {
             AnalyticsEventDTO item = event("route_survey", "survey-bad");
             item.setPropertiesJson(bad);
@@ -125,7 +125,7 @@ class ApiAnalyticsControllerTest {
             item.setPropertiesJson("{\"step\":1}");
             stubAllStored();
             AjaxResult result = controller.recordBatch(batch(item));
-            assertEquals(200, result.get(AjaxResult.CODE_TAG), name);
+            assertEquals(1, data(result).get("accepted"), name);
         }
         // 既有属性清洗规则不因新事件放宽：敏感键仍整条拒绝。
         AnalyticsEventDTO sensitive = event("pay_fail", "funnel-sensitive");
@@ -136,14 +136,14 @@ class ApiAnalyticsControllerTest {
 
     @Test
     void appUsageEventsPassWhitelistAndKeepSanitising() {
-        when(analyticsEventService.recordBatch(eq(1001L), org.mockito.ArgumentMatchers.any())).thenReturn(1);
+        stubAllStored();
         AnalyticsEventDTO open = event("app_open", "app-open-1");
-        assertEquals(200, controller.recordBatch(batch(open)).get(AjaxResult.CODE_TAG));
+        assertEquals(1, data(controller.recordBatch(batch(open))).get("accepted"));
         AnalyticsEventDTO shareFail = event("content_share_fail", "share-fail-1");
         shareFail.setBizType("topic");
         shareFail.setBizId(42L);
         shareFail.setPropertiesJson("{\"channel\":\"album\"}");
-        assertEquals(200, controller.recordBatch(batch(shareFail)).get(AjaxResult.CODE_TAG));
+        assertEquals(1, data(controller.recordBatch(batch(shareFail))).get("accepted"));
         shareFail.setPropertiesJson("{\"title\":\"x\"}");
         assertEquals("事件属性不得包含敏感个人信息",
                 controller.recordBatch(batch(shareFail)).get(AjaxResult.MSG_TAG));
@@ -151,7 +151,7 @@ class ApiAnalyticsControllerTest {
 
     @Test
     void cityGameEventsAcceptOnlyTheAgreedCodes() {
-        when(analyticsEventService.recordBatch(eq(1001L), org.mockito.ArgumentMatchers.any())).thenReturn(1);
+        stubAllStored();
         for (String[] ok : new String[][] {
                 {"city_game_start", "{\"game\":\"monopoly\"}"},
                 {"city_game_start", "{\"game\":\"mist\",\"resumed\":true}"},
@@ -162,7 +162,7 @@ class ApiAnalyticsControllerTest {
             item.setBizType("city_game");
             item.setBizId(null);
             item.setPropertiesJson(ok[1]);
-            assertEquals(200, controller.recordBatch(batch(item)).get(AjaxResult.CODE_TAG), ok[0] + ok[1]);
+            assertEquals(1, data(controller.recordBatch(batch(item))).get("accepted"), ok[0] + ok[1]);
         }
         for (String[] bad : new String[][] {
                 {"city_game_start", "city_game", "{\"game\":\"chess\"}"},
@@ -188,12 +188,20 @@ class ApiAnalyticsControllerTest {
                 controller.recordBatch(batch(linked)).get(AjaxResult.MSG_TAG));
     }
 
-    /** 一条未知事件名会让整批被拒且一条不落库：客户端必须等服务端放行后再发新名字。 */
+    /** r17-L04:一条未知事件名只拒收它自己,同批合法事件照常落库 —— App 先发新名字也不会卡住整批。 */
     @Test
-    void oneUnknownNameRefusesTheWholeBatch() {
-        AnalyticsBatchDTO mixed = batch(List.of(event("content_view", "known-1"), event("unknown_event", "unknown-1")));
-        assertEquals("不支持的埋点事件：unknown_event", controller.recordBatch(mixed).get(AjaxResult.MSG_TAG));
-        verifyNoInteractions(analyticsEventService);
+    void oneUnknownNameIsRefusedAloneAndTheRestIsStored() {
+        when(analyticsEventService.recordEach(eq(1001L), org.mockito.ArgumentMatchers.argThat(
+                events -> events != null && events.size() == 1 && "content_view".equals(events.get(0).getEventName()))))
+                .thenReturn(java.util.Collections.singletonList(null));
+        AjaxResult result = controller.recordBatch(batch(List.of(
+                event("content_view", "known-1"), event("unknown_event", "unknown-1"))));
+        assertEquals("不支持的埋点事件：unknown_event", result.get(AjaxResult.MSG_TAG));
+        java.util.Map<?, ?> data = (java.util.Map<?, ?>) result.get(AjaxResult.DATA_TAG);
+        assertEquals(1, data.get("accepted"));
+        List<?> rejected = (List<?>) data.get("rejected");
+        assertEquals(1, rejected.size());
+        assertEquals("UNKNOWN_EVENT", ((java.util.Map<?, ?>) rejected.get(0)).get("code"));
     }
 
     @Test
