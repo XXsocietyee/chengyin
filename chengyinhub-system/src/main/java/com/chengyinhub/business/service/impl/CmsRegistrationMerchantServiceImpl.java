@@ -57,6 +57,12 @@ public class CmsRegistrationMerchantServiceImpl implements ICmsRegistrationMerch
         return cmsRegistrationMerchantMapper.selectCmsRegistrationMerchantList(cmsRegistrationMerchant);
     }
 
+    @Override
+    public int countCmsRegistrationMerchantList(CmsRegistrationMerchant cmsRegistrationMerchant)
+    {
+        return cmsRegistrationMerchantMapper.countCmsRegistrationMerchantList(cmsRegistrationMerchant);
+    }
+
     /**
      * 新增商家主题报名
      * 
