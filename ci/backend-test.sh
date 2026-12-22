@@ -47,6 +47,9 @@ mvn -B clean test
 # ⚠️ 不在此清单里的三套 Explore*RealDbIT 连的是 chengyin_explore_it,
 #   由自托管的 ci/funds-mysql-it-gate.sh 负责;CoopServiceRealDbIT 已烂透,见其类注释。
 MYBATIS_ITS=(
+  # 一起玩的队伍:抢最后一席、同一人同时进两队、同 requestId 重试建队、退出后旧码、到期、队长退出、开关关 ——
+  #   真 InnoDB 行锁(先锁本人再锁队伍,READ_COMMITTED)+ 真迁移连跑两遍。
+  PlayCrewMySqlIT
   AuthorWriteReceiptMySqlIT
   WechatMemberRegistrationMySqlIT
   # 合成账号/内容：真实HTTP角色幂等与撤权、公开节点计数一致性及分页SQL预算。
