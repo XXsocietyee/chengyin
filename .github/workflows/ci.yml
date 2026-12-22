@@ -395,7 +395,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: XXsocietyee/chengyin
-          ref: 499464e74d0336deafa1907f6a5fe53d7fd76813
+          ref: 12326e93492640aa1c815ec6e9b20074601404a7
           path: .architecture-gate
           fetch-depth: 0
           persist-credentials: false
@@ -684,7 +684,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: XXsocietyee/chengyin
-          ref: 499464e74d0336deafa1907f6a5fe53d7fd76813
+          ref: 12326e93492640aa1c815ec6e9b20074601404a7
           path: chengyinhub-admin/target/f-private-port-verifier
           fetch-depth: 1
           persist-credentials: false
