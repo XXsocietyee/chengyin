@@ -189,7 +189,7 @@ const storyScene = require('./utils/story-scene.js'); const themeLook = require(
 const lifeArchive = require('./utils/life-archive.js');
 const playBoot = require('../../utils/play-boot.js');   // 1.06 分批渲染 / 分包等待 / 体验版自报(放主包,省 pages/play 体积)
 const PARA_STEP = playBoot.PARA_STEP;
-const storyResume = require('./utils/story-resume.js'); const xmasPlay = require('./utils/xmas-play.js'); /* 圣诞寻树收尾(花环 → 圣诞卡 → 完成面板),挂钩见 _openFinale / _saveReadingPos */ const runProgress = require('../../utils/run-progress.js'); /* review-1221 P1-2 票夹「进行中」/ 重进「从第N站继续」 */
+const storyResume = require('./utils/story-resume.js'); const xmasPlay = require('./utils/xmas-play.js'); /* 圣诞寻树收尾(花环 → 圣诞卡 → 完成面板),挂钩见 _openFinale / _saveReadingPos */ const runProgress = require('./utils/run-progress.js'); /* review-1221 P1-2 票夹「进行中」/ 重进「从第N站继续」 */
 const { rightMoment, RIGHT_AUTO_MS } = require('./utils/answer-right-moment');
 const { leadHoldsChapter, releaseCue, sameLeadSnapshot } = require('./utils/lead-chapter-hold'); const chapterTrail = require('./utils/chapter-trail.js');   /* P-29:换章前先读完本章收尾 */
 const { puzzleHintLabel } = require('./utils/puzzle-hint-label');

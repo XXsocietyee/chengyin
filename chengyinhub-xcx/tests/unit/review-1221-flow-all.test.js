@@ -15,7 +15,7 @@ function withStorage(fn) {
 }
 
 test('P1-2:游玩页按报名号记已走站数,走完 / 一站未走清掉;票夹读同一个键写「进行中 · 已走 N 站」+「继续游戏」', () => {
-  const rp = require(path.join(ROOT, 'utils/run-progress.js'))
+  const rp = require(path.join(ROOT, 'pages/play/utils/run-progress.js'))
   withStorage((store) => {
     rp.save('', 3, false); assert.equal(store[rp.KEY], undefined, '没有报名号不记')
     rp.save(41, 2, false); assert.deepEqual(store[rp.KEY], { 41: 2 })

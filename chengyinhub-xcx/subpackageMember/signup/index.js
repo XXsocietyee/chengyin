@@ -964,7 +964,7 @@ function walletCard(item) {
     wGate: gate, wGateText: gate ? xmasGate.countdown(walletNow()) : '',
     wExpiry: item.topicCompleted === true || upcoming ? '' : passExpiryText(item.wUntil) });
 }
-/* review-1221 P1-2:游玩页按报名号记在本机的已走站数(utils/run-progress.js 写,键同 KEY);读不到当 0 */
+/* review-1221 P1-2:游玩页按报名号记在本机的已走站数(pages/play/utils/run-progress.js 写,键同 KEY);读不到当 0 */
 function runDone(id) {
   try { return Number((wx.getStorageSync('cy_run_progress') || {})[id]) || 0; } catch (e) { return 0; }
 }
