@@ -35,7 +35,7 @@ test('提示弹窗挂在整屏玩法 #playKit 之后、页面根 .play 之外', 
   assert.equal(insidePlayRoot(wxml, help), false, '在 .play 里就出不了 .play 的层');
 });
 
-test('提示弹窗宿主 z-index 高过整屏玩法台面(--cy-z-sheet),且自带外观 token 与减弱动态类', () => {
+test('Skyline:提示弹窗宿主 z-index 高过整屏玩法台面(--cy-z-sheet);WebView 不加(画面不变);宿主自带外观 token 与减弱动态类', () => {
   const help = read('pages/play/play-help.wxml');
   const tag = help.match(/<proto-pop [^>]*show="\{\{helpPanel\.show\}\}"[^>]*>/)[0];
   const z = Number((tag.match(/z-index:(\d+)/) || [])[1]);
@@ -44,7 +44,7 @@ test('提示弹窗宿主 z-index 高过整屏玩法台面(--cy-z-sheet),且自�
   assert.match(read('pages/playkit/components/play-stage/index.wxss'), /z-index: var\(--cy-z-sheet\);/, '整屏台面的层级');
   assert.ok(z > sheet, '提示弹窗 z ' + z + ' 必须高过整屏玩法 ' + sheet);
   assert.ok(z < modal, '仍在居中确认框(' + modal + ')之下');
-  assert.match(tag, /position:relative/);
+  assert.match(tag, /style="\{\{sky \? 'position:relative;z-index:\d+' : ''\}\}"/, '只在 Skyline(页面 data.sky)抬层;WebView 不改');
   // 挪出 .play 以后,--lk-* 外观 token 与 .play--reduced-motion 祖先类要挂在宿主上(同 #playKit 的 pk-lookhost)
   assert.match(tag, /class="pk-lookhost \{\{lookClass\}\} \{\{reducedMotion \? 'play--reduced-motion' : ''\}\}"/);
 });
