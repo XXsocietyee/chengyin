@@ -38,9 +38,9 @@ test('章首分钟 = 原型 st.min 之和(5 条路线逐章)', () => {
   }
 });
 
-test('同一个公里数:出发前、飞越路线卡、章首都读 _routeKm(清单 → 服务端沿路里程 → 现算)', () => {
+test('同一个公里数:出发前、飞越路线卡、章首都读 _routeKm(r17-L31:服务端里程 → 清单 → 现算)', () => {
   const src = fs.readFileSync(path.join(ROOT, 'pages/play/utils/play-fly.js'), 'utf8');
-  assert.match(src, /_routeKm\(\) \{[\s\S]*?L && L\.baked && L\.km[\s\S]*?parseFloat\(meta\.totalMileage\)/);
+  assert.match(src, /_routeKm\(\) \{[\s\S]*?parseFloat\(meta\.totalMileage\)[\s\S]*?L && L\.baked && L\.km/);
   assert.match(src, /const stats = \[\{ v: String\(this\._routeKm\(\) \|\| ''\), k: '公里' \}/);
   assert.doesNotMatch(src, /String\(L\.km\)/);
   const idx = fs.readFileSync(path.join(ROOT, 'pages/play/index.js'), 'utf8');

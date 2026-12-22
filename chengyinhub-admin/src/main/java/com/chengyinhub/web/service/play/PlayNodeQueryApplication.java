@@ -725,6 +725,13 @@ public class PlayNodeQueryApplication {
         return out;
     }
 
+    /** r17-L31:主题级 totalTime(秒)/ totalMileage(公里)只在为正数时下发。 */
+    static void putRoutePacing(Map<String, Object> data, Long totalTimeSec, java.math.BigDecimal totalMileageKm) {
+        if (data == null) return;
+        if (totalTimeSec != null && totalTimeSec > 0) data.put("totalTime", totalTimeSec);
+        if (totalMileageKm != null && totalMileageKm.signum() > 0) data.put("totalMileage", totalMileageKm);
+    }
+
     private static Long parseLongOrNull(String raw) {
         try { return Long.valueOf(raw.trim()); }
         catch (NumberFormatException e) { return null; }
@@ -841,6 +848,9 @@ public class PlayNodeQueryApplication {
                 com.chengyinhub.business.service.support.AigcLabel.isAiGenerated(topicForFlow.getPublishMode()));
         // 主题配乐(作者媒体,详情页同一条):游玩页作循环底乐,#659 移除的是合成环境音,不是作者音频。
         if (topicForFlow != null) data.put("topicAudioUrl", topicForFlow.getAudioUrl());
+        // r17-L31:主题级时长 / 里程(与详情页同一列 cms_topic.total_time / total_mileage)。游玩页「出发前」读数据此显示,
+        // 两端与详情页同一个数;加字段,旧客户端不读即无影响;空值 / 非正数不下发
+        if (topicForFlow != null) putRoutePacing(data, topicForFlow.getTotalTime(), topicForFlow.getTotalMileage());
         // 故事开局的「初始状态」页只列作者真开了的精力 / 幸运:回执里的 hp/luck 没开也有值(取配置初始值),看不出开没开
         Map<String, Object> vitalsOn = read.contentSnapshot != null
                 ? vitalsOn(com.chengyinhub.business.service.support.NodeJourneySnapshot.journeyRules(read.contentSnapshot.toString()))
