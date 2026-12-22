@@ -47,6 +47,8 @@ public class MmsMerchantServiceImpl implements IMmsMerchantService
 {
     private static final String OWNER_CHANGE_REASON = "MERCHANT_OWNER_CHANGED";
     private static final String OWNER_CHANGE_ACTOR = "SYSTEM_OWNER_CHANGE";
+    private static final String DELETE_REASON = "MERCHANT_DELETED";
+    private static final String DELETE_ACTOR = "SYSTEM_MERCHANT_DELETE";
     /** 与 mms_merchant.disable_reason 的 varchar(500) 对齐。 */
     private static final int PLATFORM_DISABLE_REASON_MAX_LENGTH = 500;
 
@@ -577,10 +579,14 @@ public class MmsMerchantServiceImpl implements IMmsMerchantService
         }
         MmsMerchant existing = mmsMerchantMapper.selectMmsMerchantById(id);
         Long memberId = existing != null ? existing.getMemberId() : null;
+        // 与其他商家写入同序:先会员后商家。
+        if (memberId != null) umsMemberMapper.lockMemberById(memberId);
         int deleted = mmsMerchantMapper.deleteMmsMerchantById(id);
-        if (deleted > 0 && memberId != null)
+        if (deleted > 0)
         {
-            downgradeDeletedMerchantOwner(memberId);
+            merchantOperatorMapper.revokeAllActiveByMerchantId(id, DELETE_REASON, DELETE_ACTOR);
+            merchantOperatorInviteMapper.revokeAllPendingByMerchantId(id, DELETE_REASON);
+            if (memberId != null) downgradeDeletedMerchantOwner(memberId);
         }
         return deleted;
     }
@@ -599,10 +605,5 @@ public class MmsMerchantServiceImpl implements IMmsMerchantService
         {
             capabilityService.revoke(memberId, MemberCapability.CAP_MERCHANT);
         }
-        UmsMember identity = new UmsMember();
-        identity.setId(memberId);
-        identity.setRole("player");
-        identity.setUserType(1L);
-        umsMemberMapper.updateUmsMember(identity);
     }
 }

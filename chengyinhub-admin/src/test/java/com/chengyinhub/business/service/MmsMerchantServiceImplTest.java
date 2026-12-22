@@ -316,6 +316,31 @@ class MmsMerchantServiceImplTest {
     }
 
     @Test
+    void deleteLocksOwnerFirstRevokesTeamAndReturnsOwnerToPlayer() {
+        ICapabilityService capabilities = mock(ICapabilityService.class);
+        ReflectionTestUtils.setField(service, "capabilityService", capabilities);
+        when(merchants.deleteMmsMerchantById(MERCHANT)).thenReturn(1);
+
+        assertEquals(1, service.deleteMmsMerchantById(MERCHANT));
+
+        InOrder writes = inOrder(members, merchants, operators, invites, capabilities);
+        writes.verify(members).lockMemberById(OLD_OWNER);
+        writes.verify(merchants).deleteMmsMerchantById(MERCHANT);
+        writes.verify(operators).revokeAllActiveByMerchantId(MERCHANT, "MERCHANT_DELETED", "SYSTEM_MERCHANT_DELETE");
+        writes.verify(invites).revokeAllPendingByMerchantId(MERCHANT, "MERCHANT_DELETED");
+        writes.verify(capabilities).revoke(OLD_OWNER, com.chengyinhub.business.domain.MemberCapability.CAP_MERCHANT);
+        verify(members, never()).updateUmsMember(any()); // 角色只由 revoke 改;updateUmsMember 不认 role,空 SET 会报错
+    }
+
+    @Test
+    void deleteMissKeepsTeamAndOwnerRole() {
+        assertEquals(0, service.deleteMmsMerchantById(MERCHANT));
+
+        verify(operators, never()).revokeAllActiveByMerchantId(any(), any(), any());
+        verify(invites, never()).revokeAllPendingByMerchantId(any(), any());
+    }
+
+    @Test
     void missingMerchantReturnsZeroWithoutDelegationWrites() {
         when(merchants.selectMmsMerchantByIdForUpdate(MERCHANT)).thenReturn(null);
         MmsMerchant patch = ownerChangePatch();

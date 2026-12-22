@@ -28,6 +28,33 @@ public interface AccountDeregistrationMapper {
     /** 通行证待支付、退款中，或退款复核未完成。已支付/已取消/已退款的历史单不挡注销。 */
     int countBlockingPlatformPassOrders(@Param("memberId") Long memberId);
 
+    /** 店铺仍生效的路线供给(status=1 且未过期)。 */
+    int countActiveShopOffers(@Param("memberId") Long memberId);
+
+    /** 店铺作为受邀方仍生效的合作单;口径同 ClubMapper.countActiveCooperationsByClub。 */
+    int countActiveShopCooperations(@Param("memberId") Long memberId);
+
+    /** 店主名下未打款的合作结算;金额未知也算未结。 */
+    int countUnpaidShopCoopSettlements(@Param("memberId") Long memberId);
+
+    /** 未到确认终态的合作保证金;口径同 ClubMapper.selectPendingDepositsByClub。 */
+    int countPendingShopDeposits(@Param("memberId") Long memberId);
+
+    /** 店主应得、还没进余额的报名收入(按报名单去重)。 */
+    int countUnpaidShopShares(@Param("memberId") Long memberId);
+
+    /** 平台应付(核销计酬)还没打款的月份数;口径同商家结算概览 publicPayablePending。 */
+    int countUnpaidShopPayableMonths(@Param("memberId") Long memberId);
+
+    /** 顾客已领、未用、未过期的店铺券。 */
+    int countUsableShopCoupons(@Param("memberId") Long memberId);
+
+    /** 顾客在店铺下的未完成订单或售后。 */
+    int countUnfinishedShopOrders(@Param("memberId") Long memberId);
+
+    /** 套票里仍在约的到店预约。 */
+    int countBookedShopReservations(@Param("memberId") Long memberId);
+
     int anonymizeMember(@Param("memberId") Long memberId);
 
     int anonymizeRegistrations(@Param("memberId") Long memberId);

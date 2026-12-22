@@ -114,7 +114,7 @@ public interface MmsMerchantMapper
                                            @Param("updateTime") Date updateTime);
 
     /**
-     * 删除商家
+     * 软删商家并清空联系方式(电话/微信/二维码)
      * 
      * @param id 商家主键
      * @return 结果
