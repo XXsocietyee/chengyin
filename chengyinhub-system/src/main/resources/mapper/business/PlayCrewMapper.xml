@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 一起玩的队伍。owner_type=91 = PlayTeam.OWNER_TYPE_CREW;owner_id 固定为 -队长 id,不指向任何场次或主题。 -->
+<mapper namespace="com.chengyinhub.business.mapper.PlayCrewMapper">
+    <select id="lockActiveAccount" resultType="long" flushCache="true" useCache="false">
+        select id from ums_member where id=#{member} and status=1 and del_flag=0 for update
+    </select>
+    <select id="created" resultType="long" useCache="false" flushCache="true">
+        select team_id from play_crew where create_key=#{createKey}
+    </select>
+    <sql id="membership">
+        from play_team_member m
+        join play_team t on t.id=m.team_id and t.owner_type=91 and t.owner_id=-t.leader_member_id
+        join play_crew c on c.team_id=t.id
+        join play_team_member captain on captain.team_id=t.id and captain.member_id=t.leader_member_id
+            and captain.status=1 and captain.role=1
+        join ums_member u on u.id=m.member_id and u.status=1 and u.del_flag=0
+        join ums_member leader on leader.id=t.leader_member_id and leader.status=1 and leader.del_flag=0
+        where m.member_id=#{member} and m.status=1 and t.status in (0,1) and t.join_mode=1
+            and t.expire_time &gt; #{now}
+    </sql>
+    <select id="currentTeam" resultType="long" useCache="false" flushCache="true">
+        select t.id <include refid="membership"/> order by t.id limit 1
+    </select>
+    <select id="allowed" resultType="boolean" useCache="false" flushCache="true">
+        select exists(select 1 <include refid="membership"/> and t.id=#{team})
+    </select>
+    <select id="lookup" resultType="long" useCache="false" flushCache="true">
+        select team_id from play_crew where join_code=#{code}
+    </select>
+    <select id="leaderCode" resultType="string" useCache="false" flushCache="true">
+        select c.join_code from play_crew c
+        join play_team t on t.id=c.team_id and t.owner_type=91 and t.leader_member_id=#{member}
+        where c.team_id=#{team}
+    </select>
+    <!-- 自己的群会话编号(含自己隐藏过的),只用于回显与退出,不恢复会话、不读消息。 -->
+    <select id="conversation" resultType="long" useCache="false" flushCache="true">
+        select c.id from im_conversation c
+        join im_conversation_member m on m.conversation_id=c.id and m.member_id=#{member}
+        where c.type=4 and c.status=0 and c.biz_key=concat('team_', #{team})
+        limit 1
+    </select>
+    <insert id="bind">
+        insert into play_crew(team_id,create_key,join_code)
+        select id, #{createKey}, #{code} from play_team
+        where id=#{team} and owner_type=91 and owner_id=-#{member} and leader_member_id=#{member}
+            and join_mode=1 and status=0
+    </insert>
+</mapper>
