@@ -70,6 +70,11 @@
           and (status = 4 or review_status = 1 or status = 0)
     </select>
 
+    <!-- 删掉后旧账号码再也对不上任何人：Apple 迟到的购买或恢复不会落到别的账号 -->
+    <delete id="deleteAppleAccountCodes">
+        delete from platform_pass_apple_account where member_id = #{memberId} or joined_member_id = #{memberId}
+    </delete>
+
     <update id="anonymizeMember">
         update ums_member
         set phone = null, password = null, name = null, wechat = null, nickname = '已注销用户', avatar = null,
