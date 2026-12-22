@@ -808,9 +808,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="cityKeyword != null and cityKeyword != ''">
                 <bind name="cityKeywordLike" value="@com.chengyinhub.common.utils.PinyinUtils@escapeLike(cityKeyword)"/>
                 and (address_name like concat('%', #{cityKeywordLike}, '%') escape '\\'
-                    <if test="params.latinCityKeywordNames != null">
+                    <!-- 这里用 choose 而非嵌套 if:城市块内只能有它自己那一个 if 结尾,DraftPollFilterSqlContractTest 的负控才能整块摘掉 -->
+                    <choose><when test="params.latinCityKeywordNames != null">
                         <foreach collection="params.latinCityKeywordNames" item="latinCityKeywordName"> or address_name like concat('%', #{latinCityKeywordName}, '%')</foreach>
-                    </if>)
+                    </when></choose>)
             </if>
             <if test="productType != null"> and product_type = #{productType}</if>
             <if test="selfPlay != null"> and self_play = #{selfPlay}</if>

@@ -63,7 +63,10 @@ class TopicLatinSearchTest {
     void cityListMatchesFullPinyinInitialsAndOneLetterOnlyAtTheStart() {
         assertEquals(List.of("上海"), PublicTopicListVO.cityNamesMatchingLatin(PinyinUtils.latinQuery("shanghai")));
         assertEquals(List.of("上海"), PublicTopicListVO.cityNamesMatchingLatin(PinyinUtils.latinQuery("Shanghai")));
-        assertEquals(List.of("上海"), PublicTopicListVO.cityNamesMatchingLatin(PinyinUtils.latinQuery("sh")));
+        // 名字开头允许只打半个音节(边打边搜):sh 是 上海 的首字母,也是 shen yang / shen zhen / shi jia zhuang 的开头
+        assertEquals(List.of("上海", "沈阳", "深圳", "石家庄"),
+                PublicTopicListVO.cityNamesMatchingLatin(PinyinUtils.latinQuery("sh")));
+        assertEquals(List.of("沈阳", "深圳"), PublicTopicListVO.cityNamesMatchingLatin("shen"));
         assertEquals(List.of("重庆"), PublicTopicListVO.cityNamesMatchingLatin("chongqing"));
         assertEquals(List.of("重庆"), PublicTopicListVO.cityNamesMatchingLatin("cq"));
         assertEquals(List.of(), PublicTopicListVO.cityNamesMatchingLatin("zhongqing"));
@@ -144,6 +147,57 @@ class TopicLatinSearchTest {
                 System.currentTimeMillis() - TopicQueryService.LATIN_INDEX_TTL_MS - 1);
         service.applyLatinSearch(latin);
         verify(mapper, times(2)).selectLatinSearchIndexRows();
+    }
+
+    @Test
+    void clientSuppliedLatinParamsAreAlwaysDiscarded() {
+        TopicQueryService service = new TopicQueryService();
+        CmsTopicMapper mapper = mock(CmsTopicMapper.class);
+        ReflectionTestUtils.setField(service, "cmsTopicMapper", mapper);
+        when(mapper.selectLatinSearchIndexRows()).thenReturn(List.of(row(1L, "上海外滩", null)));
+
+        // 中文关键词 / 没有关键词:同名参数整个删掉(相当于 params[latinTopicIds]=9 被带进来)
+        for (String keyword : new String[]{"上海", null, "%"}) {
+            CmsTopic forged = forged();
+            forged.setName(keyword);
+            service.applyLatinSearch(forged);
+            assertFalse(forged.getParams().containsKey("latinTopicIds"), String.valueOf(keyword));
+            assertFalse(forged.getParams().containsKey("latinCityNames"), String.valueOf(keyword));
+            assertFalse(forged.getParams().containsKey("latinCityKeywordNames"), String.valueOf(keyword));
+            assertEquals("keep", forged.getParams().get("unrelated"), "别的参数不动");
+        }
+        // 拉丁关键词:服务端算出的值覆盖伪造值
+        CmsTopic forged = forged();
+        forged.setName("shanghai");
+        service.applyLatinSearch(forged);
+        assertEquals(List.of(1L), forged.getParams().get("latinTopicIds"));
+        assertEquals(List.of("上海"), forged.getParams().get("latinCityNames"));
+        assertFalse(forged.getParams().containsKey("latinCityKeywordNames"), "没传 city_keyword 就不留伪造的城市名");
+    }
+
+    @Test
+    void callingAfterStartPageFailsInsteadOfCachingAPagedIndex() {
+        TopicQueryService service = new TopicQueryService();
+        CmsTopicMapper mapper = mock(CmsTopicMapper.class);
+        ReflectionTestUtils.setField(service, "cmsTopicMapper", mapper);
+        CmsTopic query = new CmsTopic();
+        query.setName("shanghai");
+        com.github.pagehelper.PageHelper.startPage(1, 3);
+        try {
+            assertThrows(IllegalStateException.class, () -> service.applyLatinSearch(query));
+        } finally {
+            com.github.pagehelper.PageHelper.clearPage();
+        }
+        verifyNoInteractions(mapper);
+    }
+
+    private static CmsTopic forged() {
+        CmsTopic topic = new CmsTopic();
+        topic.getParams().put("latinTopicIds", List.of(9L));
+        topic.getParams().put("latinCityNames", List.of("x' or 1=1"));
+        topic.getParams().put("latinCityKeywordNames", List.of("上海"));
+        topic.getParams().put("unrelated", "keep");
+        return topic;
     }
 
     @Test

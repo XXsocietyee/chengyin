@@ -103,9 +103,11 @@ class PublicTopicLatinSearchMyBatisTest {
     @Test void pagesAndTotalAgreeForLatinKeyword() {
         List<Long> all = new ArrayList<>();
         for (int pageNum = 1; pageNum <= 3; pageNum++) {
+            // 与控制器同一顺序:先 applyLatinSearch(可能重建索引,是一条 SQL),再 startPage
+            CmsTopic query = latin("Shanghai", null);
             PageHelper.startPage(pageNum, 3);
             List<CmsTopic> page;
-            try { page = service.selectPublicCmsTopicList(latin("Shanghai", null)); }
+            try { page = service.selectPublicCmsTopicList(query); }
             finally { PageHelper.clearPage(); }
             assertEquals(7L, ((Page<?>) page).getTotal(), "每一页的总数都一样;page=" + pageNum);
             assertEquals(pageNum == 3 ? 1 : 3, page.size(), "page=" + pageNum);
@@ -129,6 +131,21 @@ class PublicTopicLatinSearchMyBatisTest {
         assertEquals(List.of(17L, 13L), ids(latin("cs", null)), "长沙 cs / 城市夜行 csyx");
         assertEquals(List.of(13L), ids(latin("night walk", null)), "库里已有的英文名");
         assertEquals(List.of(13L), ids(latin("Night", null)));
+    }
+
+    @Test void forgedLatinParamsCannotRevealHiddenTopics() {
+        // 客户端若能把 params[latinTopicIds]=9 之类塞进来:applyLatinSearch 每次都先清掉
+        for (String keyword : new String[]{"上海", "shanghai", null}) {
+            CmsTopic forged = new CmsTopic();
+            forged.setName(keyword);
+            forged.getParams().put("latinTopicIds", List.of(8L, 9L, 10L, 11L, 12L));
+            forged.getParams().put("latinCityNames", List.of("北京"));
+            forged.getParams().put("latinCityKeywordNames", List.of("北京"));
+            service.applyLatinSearch(forged);
+            List<Long> found = ids(forged);
+            assertTrue(found.stream().noneMatch(NEVER_VISIBLE::contains), keyword + " -> " + found);
+            if (keyword != null) assertFalse(found.contains(8L), keyword + " 不该因伪造参数带出北京主题");
+        }
     }
 
     @Test void hiddenUnreleasedDeletedAndTemplateTopicsStayInvisible() {

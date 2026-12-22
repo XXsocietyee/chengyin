@@ -131,10 +131,19 @@ public class TopicQueryService {
      * 关键词是拉丁字母时,把命中的主题 id 与城市名放进查询参数,供 publicTopicListWhere 使用;
      * 中文或含其它符号的关键词什么都不放,SQL 与今天完全一样。
      *
-     * <p>⚠️ 必须在 startPage() 之前调用:索引重建本身是一条 SQL,放在 startPage 之后会被 PageHelper 分页。
+     * <p>三个参数键每次先清掉再按需写入:它们只能由服务端算出,调用方对象里带进来的同名值一律作废。
+     *
+     * <p>⚠️ 必须在 startPage() 之前调用:索引重建本身是一条 SQL,放在 startPage 之后会被 PageHelper 分页、
+     * 把不完整的索引缓存一分钟。所以这里发现已有待用分页就直接报错,不静默算错。
      */
     public void applyLatinSearch(CmsTopic query) {
         if (query == null) return;
+        if (com.github.pagehelper.PageHelper.getLocalPage() != null) {
+            throw new IllegalStateException("applyLatinSearch 必须在 startPage() 之前调用");
+        }
+        query.getParams().remove("latinTopicIds");
+        query.getParams().remove("latinCityNames");
+        query.getParams().remove("latinCityKeywordNames");
         String keyword = com.chengyinhub.common.utils.PinyinUtils.latinQuery(query.getName());
         if (keyword != null) {
             query.getParams().put("latinTopicIds", latinTopicIds(keyword));
