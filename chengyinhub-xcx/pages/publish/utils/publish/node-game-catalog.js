@@ -4,6 +4,7 @@
  */
 
 const advancedGameConfig = require('./advanced-game-config.js');
+const deduceAuthor = require('./deduce-author.js');
 
 const GROUPS = [
   {
@@ -34,6 +35,10 @@ const GROUPS = [
       /* 以物换物:换法本身是题面(物品、背包、目标、换物全公开),只有每条换物的 fb 留在服务端;
          判定是服务端从初始背包重放整条换法(SUBMIT_BARTER)。 */
       { key: 'barter', icon: 'repost', label: '以物换物', sub: '用手上的东西一步步换到目标', section: 'barter', validationMethod: 0 },
+      /* r17 #18 推理 kit 家族:答案只在服务端 DeductionKits;新选时由 deduce-author 铺一份能玩通的样例 */
+      { key: 'casebook', icon: 'edit', label: '卷宗', sub: '把沿途拿到的词卡填进句子', section: 'casebook', validationMethod: 0 },
+      { key: 'testimony', icon: 'mic', label: '证言', sub: '追问证人，出示证据戳穿一句', section: 'testimony', validationMethod: 0 },
+      { key: 'streetSeq', icon: 'flag', label: '街道序列', sub: '照着现场读出一串方向或地标', section: 'streetSeq', validationMethod: 0 },
     ],
   },
   {
@@ -115,7 +120,7 @@ const BASE_GAMES = [
   { key: 'photo', label: '拍照', category: '问答', icon: 'camera', forms: [form('checkin', '拍照打卡', 'qaShot'), form('review', '拍照审核', 'photoCheck'), form('card', '拍物成卡', 'objectCard')] },
   { key: 'random', label: '随机结果', category: '互动', icon: 'gift', forms: [form('coin', '抛硬币', 'coin'), form('dice', '掷骰子', 'dice'), form('cards', '翻卡', 'random')] },
   { key: 'check', label: 'D20', category: '挑战', icon: 'star', forms: [form('tier', 'D20 三档难度', 'check'), form('d20', 'D20 自定难度', 'd20')] },
-  ...['sort', 'match', 'classify', 'barter'].map(key => Object.assign({}, ALL.find(item => item.key === key), { category: '推理', gameKey: key })),
+  ...['sort', 'match', 'classify', 'barter', 'casebook', 'testimony', 'streetSeq'].map(key => Object.assign({}, ALL.find(item => item.key === key), { category: '推理', gameKey: key })),
   ...['estimate', 'hidden', 'profile', 'mixer'].map(key => Object.assign({}, ALL.find(item => item.key === key), { category: '互动', gameKey: key })),
   { key: 'sign', label: '签名留存', category: '互动', icon: 'edit', forms: [form('note', '一句留言', 'note'), form('citySign', '今日城市签', 'dailySign')] },
   Object.assign({}, ALL.find(item => item.key === 'album'), { category: '互动', gameKey: 'album' }),
@@ -305,6 +310,8 @@ function applyToConfig(advanced, key, options) {
   if (!game || !advanced || typeof advanced !== 'object') return null;
   const next = JSON.parse(JSON.stringify(advanced));
   if (key === 'scan') { next.scan = Object.assign({}, next.scan, { enabled: true }); return next; }
+  const dk = deduceAuthor.SECTIONS.indexOf(game.section) >= 0 && (next[game.section] || {});
+  if (dk && !(dk.chips || dk.statements || dk.variants)) next[game.section] = deduceAuthor.seed(game.section, dk);
   GAME_SECTIONS.forEach((name) => {
     if (!next[name] || typeof next[name] !== 'object') return;
     if (name === 'branch' && game.section !== 'branch' && next.outcomeRules?.version === 1) return;

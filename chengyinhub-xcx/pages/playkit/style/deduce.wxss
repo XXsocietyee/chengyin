@@ -1,0 +1,20 @@
+/* r17 推理 kit 家族共用(卷宗 / 证言 / 街道序列)。颜色全走 gameskin / play-surface 的变量,不写死。 */
+.dk__row { display: flex; flex-wrap: wrap; gap: 14rpx; margin-top: 24rpx; }
+.dk__card { margin-top: 24rpx; padding: 28rpx; border-radius: 20rpx; background: var(--pk-card, rgba(255,255,255,.06)); line-height: 1.9; font-size: 32rpx; } /* ds-ok 卡面兜底 */
+.dk__chip { padding: 12rpx 22rpx; border-radius: 999rpx; border: 2rpx solid currentColor; font-size: 28rpx; }
+.dk__chip.is-sel { background: currentColor; }
+.dk__chip.is-sel .dk__in { color: var(--pk-bg, #000); } /* ds-ok 反白 */
+.dk__chip.is-off { opacity: .35; }
+.dk__chip.is-q { border-style: dashed; opacity: .6; }
+.k-person { color: var(--pk-blue, #6aa8ff); } /* ds-ok 人 蓝 */
+.k-object { color: var(--pk-amber, #f2b544); } /* ds-ok 物 琥珀 */
+.k-place { color: var(--pk-green, #5fcf8a); } /* ds-ok 地 绿 */
+.k-time { color: var(--pk-violet, #b39bff); } /* ds-ok 时 紫 */
+.k-motive { color: var(--pk-red, #ff6b6b); } /* ds-ok 因 红 */
+.dk__tabs { display: flex; gap: 12rpx; margin-top: 20rpx; }
+.dk__tab { width: 18rpx; height: 18rpx; border-radius: 50%; border: 2rpx solid currentColor; opacity: .5; }
+.dk__tab.is-on { background: currentColor; opacity: 1; }
+.dk__note { margin-top: 16rpx; font-size: 26rpx; opacity: .7; }
+.dk__acts { display: flex; gap: 16rpx; margin-top: 28rpx; }
+.dk__acts .sbtn2 { flex: 1; }
+.dk--on { opacity: .6; }

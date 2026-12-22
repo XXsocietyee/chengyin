@@ -19,8 +19,8 @@ test('R5选择器仅基础玩法，附加规则三项可编辑且多人只读', 
   };
   page._setFormState = page.setData;
   const items = catalog.PICKER_GROUPS.flatMap(group => group.items);
-  assert.equal(new Set(items.map(item => item.key)).size, 25); // r2 b2-x-cat:逐字猜词并入文字问答的表单;2026-11-25 +以物换物 / 调音台
-  assert.equal(catalog.ALL.length, 36);
+  assert.equal(new Set(items.map(item => item.key)).size, 28); // 2026-12-22 r17 +卷宗 / 证言 / 街道序列; r2 b2-x-cat:逐字猜词并入文字问答的表单;2026-11-25 +以物换物 / 调音台
+  assert.equal(catalog.ALL.length, 39);
   page.data.advanced = catalog.applyToConfig(config.defaultConfig(), 'qaText');
   page.data.gameKey = 'qaText'; page.data.timerAvailable = true;
   page.data.formData.validationMethod = 1;

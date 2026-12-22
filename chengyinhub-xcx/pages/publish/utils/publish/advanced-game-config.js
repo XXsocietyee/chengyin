@@ -41,9 +41,11 @@ const INFERENCE_SECTIONS = ['sort', 'match', 'classify'];
    ★ 秘密字段:barter 每条换物的 fb(答错提示)、mixer 的 answer 与 wrongReply ——
      都只在作者配置与服务端,公开投影一个字不下发。 */
 const EXCHANGE_SECTIONS = ['barter', 'mixer'];
+/* r17 #18 推理 kit 家族(服务端 DeductionKits):默认只占位 {enabled:false},选中时由 deduce-author 铺样例,文本框重建整段 */
+const DEDUCTION_SECTIONS = ['casebook', 'testimony', 'streetSeq'];
 const SECTIONS = CORE_SECTIONS.concat(KIT_SECTIONS).concat(PLAY_SECTIONS)
   .concat(DECIDE_SECTIONS).concat(STORY_SECTIONS).concat(INFERENCE_SECTIONS)
-  .concat(EXCHANGE_SECTIONS);
+  .concat(EXCHANGE_SECTIONS).concat(DEDUCTION_SECTIONS);
 
 /** 找东西的判定半径:系统定,商家不填。服务端只收 0.03–0.15,取中间值。 */
 const HOTSPOT_RADIUS = 0.08;
@@ -95,7 +97,7 @@ const PRESENT_INLINE_DEFAULT = ['qa', 'branch', 'predict', 'pricePair', 'random'
   'hangman',
   'reaction', 'ballShake', 'countdown', 'stopwatch', 'coinFlip', 'hiddenObject', 'scan', 'steps',
   'compass', 'shout', 'blindTaste', 'silentOrder', 'sort', 'match', 'classify', 'compare', 'photoCheck', 'album',
-  'barter', 'mixer'];
+  'barter', 'mixer', 'casebook', 'testimony', 'streetSeq'];
 /* 2026-10-30 起没有「只能全屏」的段,锁表与判据随之删除(L04-070):任何玩法段都能配内嵌。 */
 
 /** 段的默认呈现方式:玩法段一律内嵌;不是玩法段(timer 等)→ fullscreen,与服务端回退一致。 */
@@ -677,7 +679,8 @@ function defaultConfig() {
       tracks: [{ id: 'track_1', label: '', muted: false }, { id: 'track_2', label: '', muted: true }],
       answer: '', wrongReply: '', captionBefore: '', captionAfter: '',
       audioBefore: '', audioAfter: '', maxTries: 0, xp: 0
-    }
+    },
+    casebook: { enabled: false, maxTries: 0, xp: 0 }, testimony: { enabled: false, xp: 0 }, streetSeq: { enabled: false, maxTries: 0, xp: 0 }
   };
 }
 

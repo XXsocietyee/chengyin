@@ -305,6 +305,10 @@
   last-correct="{{kit.lastCorrect}}" last-track-id="{{kit.lastTrackId}}" last-feedback="{{kit.lastFeedback}}" failure-seq="{{kit.failureSeq}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
   bind:submit="onSubmit" bind:close="onClose" />
 
+<cy-playkit-casebook wx:elif="{{kit.type === 'casebook'}}" inline="{{inline}}" show="{{show}}" kit="{{kit}}" bind:submit="onSubmit" bind:close="onClose" />
+<cy-playkit-testimony wx:elif="{{kit.type === 'testimony'}}" inline="{{inline}}" show="{{show}}" kit="{{kit}}" bind:press="onPress" bind:submit="onSubmit" bind:close="onClose" />
+<cy-playkit-streetseq wx:elif="{{kit.type === 'streetseq'}}" inline="{{inline}}" show="{{show}}" kit="{{kit}}" bind:submit="onSubmit" bind:close="onClose" />
+
 <cy-playkit-classify wx:elif="{{kit.type === 'classify'}}"
   show="{{show}}" prompt="{{kit.prompt}}" bins="{{kit.bins}}" items="{{kit.items}}"
   attempts="{{kit.attempts}}" passed="{{kit.passed}}" last-correct="{{kit.lastCorrect}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"

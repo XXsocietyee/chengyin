@@ -1,0 +1,6 @@
+@import "/pages/playkit/style/play-surface.wxss";
+@import "/pages/playkit/style/gk-kit.wxss";
+@import "/pages/playkit/style/deduce.wxss";
+.cb__b { padding: 0 8rpx; border-bottom: 3rpx dashed currentColor; }
+.cb--lock { color: var(--pk-gold, #e9c46a); } /* ds-ok 永久铅字 金 */
+.cb--lock .cb__b { border-bottom-style: solid; color: inherit; }

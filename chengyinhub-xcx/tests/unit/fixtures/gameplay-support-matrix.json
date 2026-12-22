@@ -857,6 +857,81 @@
           "decidesEnding": "WORLD_SHARED_ONLY",
           "zeroChallenge": "UNSUPPORTED"
         }
+      },
+      {
+        "key": "casebook",
+        "section": "casebook",
+        "category": "PROOF",
+        "r5CompletionProof": true,
+        "completionProof": true,
+        "requiresProof": false,
+        "effectSlotSupport": true,
+        "effectSlotScopes": [
+          "OWNER",
+          "WORLD",
+          "PARTICIPANTS"
+        ],
+        "tools": {
+          "costs": "OWNER_OR_TEAM",
+          "costOptions": "OWNER_OR_TEAM",
+          "limitsScope": "OWNER_OR_TEAM",
+          "targetScope": "OWNER_OR_TEAM",
+          "resourceSlots": "OWNER_OR_TEAM",
+          "trade": "WORLD_SHARED_ONLY",
+          "vote": "WORLD_SHARED_ONLY",
+          "decidesEnding": "WORLD_SHARED_ONLY",
+          "zeroChallenge": "UNSUPPORTED"
+        }
+      },
+      {
+        "key": "testimony",
+        "section": "testimony",
+        "category": "PROOF",
+        "r5CompletionProof": true,
+        "completionProof": true,
+        "requiresProof": false,
+        "effectSlotSupport": true,
+        "effectSlotScopes": [
+          "OWNER",
+          "WORLD",
+          "PARTICIPANTS"
+        ],
+        "tools": {
+          "costs": "OWNER_OR_TEAM",
+          "costOptions": "OWNER_OR_TEAM",
+          "limitsScope": "OWNER_OR_TEAM",
+          "targetScope": "OWNER_OR_TEAM",
+          "resourceSlots": "OWNER_OR_TEAM",
+          "trade": "WORLD_SHARED_ONLY",
+          "vote": "WORLD_SHARED_ONLY",
+          "decidesEnding": "WORLD_SHARED_ONLY",
+          "zeroChallenge": "UNSUPPORTED"
+        }
+      },
+      {
+        "key": "streetSeq",
+        "section": "streetSeq",
+        "category": "PROOF",
+        "r5CompletionProof": true,
+        "completionProof": true,
+        "requiresProof": false,
+        "effectSlotSupport": true,
+        "effectSlotScopes": [
+          "OWNER",
+          "WORLD",
+          "PARTICIPANTS"
+        ],
+        "tools": {
+          "costs": "OWNER_OR_TEAM",
+          "costOptions": "OWNER_OR_TEAM",
+          "limitsScope": "OWNER_OR_TEAM",
+          "targetScope": "OWNER_OR_TEAM",
+          "resourceSlots": "OWNER_OR_TEAM",
+          "trade": "WORLD_SHARED_ONLY",
+          "vote": "WORLD_SHARED_ONLY",
+          "decidesEnding": "WORLD_SHARED_ONLY",
+          "zeroChallenge": "UNSUPPORTED"
+        }
       }
     ],
     "addons": [

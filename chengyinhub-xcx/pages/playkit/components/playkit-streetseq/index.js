@@ -1,0 +1,69 @@
+// cy-playkit-streetseq · 街道序列(r17 #18,G2 kit C · Witness / Tunic 式「地点即谜题」)
+// 方向模式:转身对准,按住 holdSeconds 秒记下一步,读数原样交给服务端按容差复核;读不到方向可改用点选(sensorFallback=tap)。
+// 点选模式:按顺序点地标。填满自动交;「重来」只清本地。★ 答案与没抽到的那几版图都不在客户端。
+const D = require('../../utils/deduce.js');
+const motion = require('../../../../utils/motion.js');
+const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
+const { toList } = require('../../utils/kit-list.js');
+
+Component({
+  behaviors: [reducedMotionBehavior, require('../../utils/gk-inline.js'), require('../../utils/deduce-kit.js')],
+  data: { steps: [], dots: [], pads: [], sensor: false, noSensor: false, deg: 0, dir: '', holding: false },
+  methods: {
+    _okText() { return '走对了'; },
+    _paint(kit, first) {
+      const heading = kit.mode !== 'tap';
+      if (first) { this._fb = false; this._steps([]); }
+      else if ((kit.attempts || 0) !== this._seen) this._steps([]);
+      const sensor = heading && !this._fb && !kit.finished;
+      this.setData({ sensor, pads: heading ? D.rose(kit.directions) : toList(kit.icons) });
+      this._steps(this.data.steps, kit.length);
+      if (sensor) this._start(); else this._stop();
+    },
+    _steps(steps, n) {
+      const dots = [];
+      for (let i = 0; i < (n || this.data.k.length || 0); i++) dots.push(i < steps.length);
+      this.setData({ steps, dots });
+    },
+    _start() {
+      if (this._cb) return;
+      if (typeof wx === 'undefined' || !wx.onCompassChange || !wx.startCompass) { this.setData({ noSensor: true }); return; }
+      this._got = false;
+      this._cb = (r) => {
+        const d = Number(r && r.direction);
+        if (!isFinite(d)) return;
+        this._got = true;
+        this._deg = d;
+        this.setData({ deg: Math.round(d), dir: D.DIR_ZH[D.dirOf(d, this.data.k.directions)], noSensor: false });
+      };
+      wx.onCompassChange(this._cb);
+      wx.startCompass({});
+      this._noT = setTimeout(() => { if (!this._got) this.setData({ noSensor: true }); }, 3000);
+    },
+    _stop() {
+      clearTimeout(this._noT); clearTimeout(this._holdT);
+      if (!this._cb) return;
+      try { wx.offCompassChange(this._cb); wx.stopCompass(); } catch (e) { /* 已停 */ }
+      this._cb = null;
+    },
+    _push(step) {
+      if (!this._ready()) return;
+      const steps = this.data.steps.concat([step]);
+      this._steps(steps);
+      if (steps.length >= this.data.k.length) this._send('submit', D.streetPayload(steps, this.data.sensor));
+    },
+    onHold() {
+      if (!this._got) return;
+      this.setData({ holding: true });
+      this._holdT = setTimeout(() => {
+        this.setData({ holding: false });
+        motion.haptic({ type: 'light', reducedMotion: this.data.reducedMotion });   // 记下一步
+        this._push({ deg: this._deg });
+      }, (+this.data.k.holdSeconds || 0) * 1000);
+    },
+    onRelease() { clearTimeout(this._holdT); if (this.data.holding) this.setData({ holding: false }); },
+    onPad(e) { this._push({ id: e.currentTarget.dataset.id }); },
+    onReset() { if (!this._busy) this._steps([]); },
+    onFallback() { this._fb = true; this._stop(); this._steps([]); this.setData({ sensor: false }); },
+  },
+});

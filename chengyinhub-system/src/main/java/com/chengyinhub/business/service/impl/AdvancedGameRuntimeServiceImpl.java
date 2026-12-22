@@ -585,7 +585,9 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             if (AdvancedActionJudgement.handles(normalizedAction)) {
                 AdvancedActionJudgement.Plan plan = actionJudgement().evaluate(
                         AdvancedActionJudgement.Action.valueOf(normalizedAction),
-                        new AdvancedActionJudgement.Input(config, state, safePayload, session.getScore(), memberId));
+                        new AdvancedActionJudgement.Input(config, state, safePayload, session.getScore(), memberId,
+                                com.chengyinhub.business.service.support.DeductionKits.needsOwnedNodes(config)
+                                        ? deductionOwnedNodes(session, memberId) : Collections.emptySet()));
                 // Upload-reference I/O remains in this transaction owner, before any proposed state is applied.
                 if (plan.photoEvidence() != null) {
                     photoEvidenceVerifier.accept(plan.photoEvidence().imageUrl(), plan.photoEvidence().memberId());
@@ -1854,6 +1856,11 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         }
         if (LetterPoolSupport.qaPool(config.path("qa"))) {
             state.with("qa").put(LetterPoolSupport.STATE_SEED, random.nextInt(Integer.MAX_VALUE));
+        }
+        // r17 街道序列:多版题时开局抽一版(每局种子),只下发这一版的图,别处分享的答案对本局无效
+        if (com.chengyinhub.business.service.support.DeductionKits.enabled(config.get(com.chengyinhub.business.service.support.DeductionKits.STREET))) {
+            state.set(com.chengyinhub.business.service.support.DeductionKits.STREET,
+                    com.chengyinhub.business.service.support.DeductionKits.streetInitial(config.path(com.chengyinhub.business.service.support.DeductionKits.STREET), random));
         }
         return state;
     }
@@ -3496,6 +3503,33 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             putExperienceMetadata(value, cfg, actorMemberId, false);
             kit.put("mixer", value);
         }
+        /* r17 推理 kit 家族:卷宗 / 证言 / 街道序列。答案、隐藏证言、未追问的台词、没抽到的那几版图一律不下发;
+           带来源站点的卡与证据只在本人完成那一站后给字,之前是「?」卡(DeductionKits)。 */
+        if (com.chengyinhub.business.service.support.DeductionKits.anyEnabled(config)) {
+            Set<Long> owned = com.chengyinhub.business.service.support.DeductionKits.needsOwnedNodes(config)
+                    ? deductionOwnedNodes(session, actorMemberId) : Collections.emptySet();
+            JsonNode cb = config.path(com.chengyinhub.business.service.support.DeductionKits.CASEBOOK);
+            if (enabled(cb)) kit.put("casebook", withCooldown(com.chengyinhub.business.service.support.DeductionKits
+                    .casebookView(cb, state.path("casebook"), owned), cb));
+            JsonNode ts = config.path(com.chengyinhub.business.service.support.DeductionKits.TESTIMONY);
+            if (enabled(ts)) {
+                Map<String, Object> value = withCooldown(com.chengyinhub.business.service.support.DeductionKits
+                        .testimonyView(ts, state.path("testimony"), owned), ts);
+                Object speaker = value.get("speaker");
+                if (speaker instanceof Map && ((Map<?, ?>) speaker).get("avatar") != null) {
+                    @SuppressWarnings("unchecked") Map<String, Object> sp = (Map<String, Object>) speaker;
+                    sp.put("avatar", playMediaUrl(String.valueOf(sp.get("avatar")), actorMemberId));
+                }
+                kit.put("testimony", value);
+            }
+            JsonNode sq = config.path(com.chengyinhub.business.service.support.DeductionKits.STREET);
+            if (enabled(sq)) {
+                Map<String, Object> value = withCooldown(com.chengyinhub.business.service.support.DeductionKits
+                        .streetView(sq, state.path("streetSeq")), sq);
+                value.put("pictogram", playMediaUrl(String.valueOf(value.get("pictogram")), actorMemberId));
+                kit.put("streetSeq", value);
+            }
+        }
         /* 分支剧情:只给**当前这一步**。整棵树下发等于把所有结局提前剧透,
            而 nextStepId / score 更是「选了会去哪、值多少分」—— 那正是玩家要猜的东西。 */
         if (enabled(config.path("branch"))) {
@@ -4605,6 +4639,35 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         if (number instanceof Number) return ((Number) number).longValue();
         try { return Long.parseLong(String.valueOf(number)); }
         catch (Exception e) { return 0L; }
+    }
+
+    /** 推理 kit 的答错冷却:与其余玩法同一夹取 0–15 秒,下发给客户端显示(服务端不另存)。 */
+    private static Map<String, Object> withCooldown(Map<String, Object> view, JsonNode cfg) {
+        view.put("mistakeCooldownSec", Math.max(0, Math.min(15, cfg.path("mistakeCooldownSec").asInt(0))));
+        return view;
+    }
+
+    /**
+     * r17 推理 kit:本人在这一场次这条路线上已完成的站点 = 打卡进度 status=1 ∪ 本人已通关的玩法会话。
+     * 只读;读失败按「一张都没到手」处理(卡显示为「?」、提交被拒),不把整屏带走。
+     */
+    Set<Long> deductionOwnedNodes(GameRuntimeSession session, Long memberId) {
+        Set<Long> out = new java.util.HashSet<>();
+        if (memberId == null || session == null || session.getTopicId() == null) return out;
+        try {
+            if (progressMapper != null) {
+                for (com.chengyinhub.business.domain.PlayerNodeProgress row
+                        : progressMapper.selectOwnVisits(memberId, session.getActivityId(), session.getTopicId())) {
+                    if (row.getNodeId() != null && Integer.valueOf(1).equals(row.getStatus())) out.add(row.getNodeId());
+                }
+            }
+            for (GameRuntimeSession one : sessionMapper.selectPlayerSessionsByTopic(session.getActivityId(), session.getTopicId(), memberId)) {
+                if (one.getNodeId() != null && Integer.valueOf(GameRuntimeSession.STATUS_COMPLETED).equals(one.getStatus())) out.add(one.getNodeId());
+            }
+        } catch (RuntimeException unreadable) {
+            logger.warn("推理 kit 读已完成站点失败 member={} topic={},按未到手处理", memberId, session.getTopicId(), unreadable);
+        }
+        return out;
     }
 
     private void requireRouteNodeAccess(Long memberId, Long activityId, Long topicId, Long nodeId) {

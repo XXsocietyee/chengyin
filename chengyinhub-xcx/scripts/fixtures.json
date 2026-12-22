@@ -17309,6 +17309,153 @@
   "dropped": [],
   "switchKeys": []
  },
+ "F204": {
+  "data": {
+   "show": true,
+   "kit": {
+    "type": "casebook",
+    "title": "账本去哪了",
+    "chips": [
+     {
+      "id": "p1",
+      "label": "王掌柜",
+      "kind": "person",
+      "owned": true
+     },
+     {
+      "id": "l1",
+      "label": "老井",
+      "kind": "place",
+      "owned": true
+     },
+     {
+      "id": "o1",
+      "kind": "object",
+      "owned": false,
+      "rumor": "听说桥头有人捡到过什么"
+     }
+    ],
+    "panels": [
+     {
+      "id": "s1",
+      "text": "{b1}在{b2}用{b3}拿走了账本",
+      "blanks": [
+       {
+        "id": "b1",
+        "accepts": [
+         "person"
+        ]
+       },
+       {
+        "id": "b2",
+        "accepts": [
+         "place"
+        ]
+       },
+       {
+        "id": "b3",
+        "accepts": [
+         "object"
+        ]
+       }
+      ],
+      "locked": false
+     }
+    ],
+    "closeWithin": 2,
+    "confirmInSets": 0,
+    "maxTries": 0,
+    "attempts": 0,
+    "finished": false,
+    "passed": false,
+    "lastCorrect": false
+   }
+  },
+  "target": "cy-playkit",
+  "dropped": [],
+  "switchKeys": []
+ },
+ "F205": {
+  "data": {
+   "show": true,
+   "kit": {
+    "type": "testimony",
+    "speaker": {
+     "name": "更夫老李"
+    },
+    "statements": [
+     {
+      "id": "t1",
+      "text": "我三更时一直在桥头打更。",
+      "pressed": false
+     },
+     {
+      "id": "t2",
+      "text": "我没见过那把铜钥匙。",
+      "pressed": true,
+      "press": "钥匙？我哪知道什么钥匙。"
+     }
+    ],
+    "evidence": [
+     {
+      "id": "e1",
+      "label": "雾",
+      "owned": true
+     },
+     {
+      "id": "e2",
+      "owned": false,
+      "rumor": "老井边上"
+     }
+    ],
+    "credibility": 2,
+    "credibilityMax": 3,
+    "restarts": 0,
+    "attempts": 1,
+    "finished": false,
+    "passed": false,
+    "lastCorrect": false
+   }
+  },
+  "target": "cy-playkit",
+  "dropped": [],
+  "switchKeys": []
+ },
+ "F206": {
+  "data": {
+   "show": true,
+   "kit": {
+    "type": "streetseq",
+    "mode": "tap",
+    "prompt": "照着壁画走",
+    "icons": [
+     {
+      "id": "i1",
+      "label": "石狮"
+     },
+     {
+      "id": "i2",
+      "label": "牌坊"
+     },
+     {
+      "id": "i3",
+      "label": "古井"
+     }
+    ],
+    "pictogram": "",
+    "length": 3,
+    "closeWithin": 0,
+    "maxTries": 0,
+    "attempts": 0,
+    "finished": false,
+    "passed": false,
+    "lastCorrect": false
+   }
+  },
+  "target": "cy-playkit",
+  "dropped": [],
+  "switchKeys": []
+ },
  "F92": {
   "data": {
    "show": true,

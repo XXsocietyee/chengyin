@@ -6,7 +6,7 @@
 const KIND_OF_TYPE = {};
 [
   ['qa', 'qa musiccorner hangman branch accusation blindtaste'],
-  ['reason', 'sort match classify barter compare'],
+  ['reason', 'sort match classify barter compare casebook testimony streetseq'],
   ['play', 'estimate pricepair hidden predict random profile note mixer objectcard bingo album diyname silentorder timewindow'],
   ['challenge', 'steps walk reaction ballshake quiethold compass shout countdown stopwatch photocheck journeycheck typein dailysign slowtask'],
   ['luck', 'coinflip diceroll'],

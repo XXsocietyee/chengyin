@@ -65,9 +65,11 @@ public final class GameplaySupportMatrix {
         // 调音台:完成证明是服务端比对冻结配置 mixer.answer 后的 correct 事实(SUBMIT_MIXER),答案不下发。
         // 同 barter:不进归零挑战客观题组(challenge=false)。
         add("mixer", "mixer", null, "PROOF", false, false);
+        // r17 推理 kit 家族:完成证明都是服务端判定事实(SUBMIT_CASEBOOK / SUBMIT_TESTIMONY / SUBMIT_STREET_SEQ),不进归零挑战客观题组
+        for (String key : Arrays.asList("casebook", "testimony", "streetSeq")) add(key, key, null, "PROOF", false, false);
         for (String key : Arrays.asList("timer", "leaderboard", "multiplayer", "timeWindow", "blindTaste", "silentOrder", "diyName", "musicCorner", "dailySign", "slowTask"))
             add(key, key, null, "PRESENTATION", false, true);
-        for(String key:Arrays.asList("qaText","qaPick","sort","match","classify","estimate","pricePair","random","blindTaste","react","shake","quiet","compass","shout","countdown","stopwatch","typeIn","check","d20","coin","dice","profile","note","dailySign","hidden","steps","qaShot","photoCheck","objectCard","album","predict","hangman","barter","mixer"))((ObjectNode)TYPES.get(key)).put("r5CompletionProof",true);
+        for(String key:Arrays.asList("qaText","qaPick","sort","match","classify","estimate","pricePair","random","blindTaste","react","shake","quiet","compass","shout","countdown","stopwatch","typeIn","check","d20","coin","dice","profile","note","dailySign","hidden","steps","qaShot","photoCheck","objectCard","album","predict","hangman","barter","mixer","casebook","testimony","streetSeq"))((ObjectNode)TYPES.get(key)).put("r5CompletionProof",true);
         MATRIX.putObject("outcomeRules").put("version",1).put("nextStepId","SETTLED_FEEDBACK").put("failParticipants","UNSUPPORTED").put("vote","TEAM_PASS_OWNER_AFTER");
         MATRIX.putObject("legacyProofs").put("GPS", 5).put("qaText", 1).put("qaPick", 3).put("scan", 4);
         ObjectNode constraints = MATRIX.putObject("constraints");
@@ -268,7 +270,7 @@ public final class GameplaySupportMatrix {
             {"shout","喊一嗓子"},{"countdown","倒计时"},{"stopwatch","精准停表"},{"photoCheck","拍照审核"},{"check","D20 检定"},{"d20","D20 加值"},
             {"typeIn","输入挑战"},{"coin","抛硬币"},{"dice","掷骰子"},{"scan","扫码"},{"album","相册"},{"branch","分支剧情"},{"GPS","定位到达"},
             {"blindTaste","闭眼盲品"},{"dailySign","今日城市签"},{"timer","计时"},{"leaderboard","排行榜"},{"multiplayer","多人协作"},{"timeWindow","限时开放"},
-            {"silentOrder","默契点单"},{"diyName","起名"},{"musicCorner","音乐角"},{"slowTask","慢任务"},{"barter","以物换物"},{"mixer","调音台"},{"none","这一站"}};
+            {"silentOrder","默契点单"},{"diyName","起名"},{"musicCorner","音乐角"},{"slowTask","慢任务"},{"barter","以物换物"},{"mixer","调音台"},{"casebook","卷宗"},{"testimony","证言"},{"streetSeq","街道序列"},{"none","这一站"}};
         for (String[] row : labels) GAME_LABELS.put(row[0], row[1]);
         REASONS.put("尚无通用结算完成证明", "这种玩法还不能确认玩家是否完成，请换一种玩法");
         REASONS.put("没有归零挑战恢复桥", "这种玩法不能用作归零挑战");

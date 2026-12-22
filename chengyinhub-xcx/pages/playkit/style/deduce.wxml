@@ -1,0 +1,12 @@
+<!-- 推理 kit 家族共用的判定行与冷却条(卷宗 / 证言 / 街道序列) -->
+<template name="dk-end">
+  <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
+    <cy-gk-mark class="gres__m" ok="{{gres.ok}}" size="big" seq="{{k.attempts}}" />
+    <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
+    <view class="sbtn2 pri" wx:if="{{k.finished || k.passed}}" bindtap="onClose" hover-class="dk--on" aria-role="button">继续</view>
+  </view>
+  <view class="pk-cd" wx:if="{{cooldownLeft && !k.passed}}" aria-live="polite">
+    <text class="pk-cd__t">{{cooldownLeft}} 秒后可再试</text>
+    <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
+  </view>
+</template>

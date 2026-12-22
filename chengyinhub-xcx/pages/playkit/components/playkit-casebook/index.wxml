@@ -1,0 +1,23 @@
+<!-- cy-playkit-casebook · 卷宗(r17 #18,G2 kit A):前几站拿到的词卡填进句子;没到手的卡是「?」卡,只给传闻。
+     判定在服务端(SUBMIT_CASEBOOK),答对的句子定稿成永久铅字。 -->
+<import src="/pages/playkit/style/deduce.wxml" />
+<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出" tries="{{k.maxTries}}" used="{{k.passed ? 0 : k.attempts}}" bind:back="onClose">
+  <view class="gk {{gkInl ? 'gk--inl' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
+    <view class="gk__k">卷宗</view>
+    <view class="gk__t">{{k.title}}</view>
+    <view class="dk__tabs" wx:if="{{panels.length > 1}}">
+      <view wx:for="{{panels}}" wx:key="id" class="dk__tab {{index === tab ? 'is-on' : ''}}" data-i="{{index}}" bindtap="onTab" hover-class="dk--on" aria-role="tab" aria-label="第{{index + 1}}句"></view>
+    </view>
+    <view class="dk__card {{cur.locked ? 'cb--lock' : ''}}">
+      <block wx:for="{{cur.segs}}" wx:key="index"><text wx:if="{{!item.b}}">{{item.t}}</text><text wx:else class="cb__b k-{{item.kind}}" data-b="{{item.b}}" bindtap="onBlank" hover-class="dk--on" aria-role="button">{{item.label || '＿＿'}}</text></block>
+    </view>
+    <template is="dk-end" data="{{gres, k, cooldownLeft, cooldownPct}}" />
+    <block wx:if="{{!k.finished}}">
+      <view class="dk__row">
+        <view wx:for="{{k.chips}}" wx:key="id" class="dk__chip k-{{item.kind}} {{item.owned ? '' : 'is-q'}} {{sel === item.id ? 'is-sel' : ''}}" data-id="{{item.id}}" bindtap="onChip" hover-class="dk--on" aria-role="button"><text class="dk__in">{{item.owned ? item.label : '?'}}</text></view>
+      </view>
+      <view class="dk__note" wx:if="{{note}}">{{note}}</view>
+      <view class="dk__acts"><view class="sbtn2 pri {{can ? '' : 'sbtn2--off'}}" bindtap="onSubmit" hover-class="dk--on" aria-role="button">合上卷宗</view></view>
+    </block>
+  </view>
+</cy-play-stage>

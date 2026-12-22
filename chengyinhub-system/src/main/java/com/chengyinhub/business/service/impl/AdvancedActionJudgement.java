@@ -3,6 +3,7 @@ package com.chengyinhub.business.service.impl;
 import com.chengyinhub.business.service.support.AdvancedGameClock;
 import com.chengyinhub.business.service.support.AdvancedGameRandom;
 import com.chengyinhub.business.service.support.BarterGameplay;
+import com.chengyinhub.business.service.support.DeductionKits;
 import com.chengyinhub.business.service.support.HangmanGameplay;
 import com.chengyinhub.common.utils.StringUtils;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -67,10 +68,20 @@ public final class AdvancedActionJudgement {
         SUBMIT_BARTER,
         /** 调音台:指认哪一轨 + 打开了哪些轨,答案 mixer.answer 只在冻结配置里。 */
         SUBMIT_MIXER,
+        /** r17 #18 推理 kit 家族(DeductionKits):卷宗填句、证言追问 / 出示、街道序列。答案只在冻结配置里。 */
+        SUBMIT_CASEBOOK,
+        PRESS_TESTIMONY,
+        SUBMIT_TESTIMONY,
+        SUBMIT_STREET_SEQ,
         REPORT_SENSOR_FAILURE,
         SKIP_SENSOR_STATION
     }
-    record Input(JsonNode config, ObjectNode state, Map<String,Object> payload, Integer score, Long memberId) {}
+    /** ownedNodes:本人(或本队)在这条路线已完成的站点 id,只给卷宗 / 证言判「卡和证据是否到手」用;其余玩法不读。 */
+    record Input(JsonNode config, ObjectNode state, Map<String,Object> payload, Integer score, Long memberId, Set<Long> ownedNodes) {
+        Input(JsonNode config, ObjectNode state, Map<String,Object> payload, Integer score, Long memberId) {
+            this(config, state, payload, score, memberId, Collections.emptySet());
+        }
+    }
     record ChoiceRef(String stepOrKit, String optionId) {}
     record PhotoEvidence(String imageUrl, Long memberId) {}
     record Plan(ObjectNode state, Integer score, boolean scoreAssigned, List<ChoiceRef> choices, PhotoEvidence photoEvidence) {}
@@ -120,6 +131,10 @@ public final class AdvancedActionJudgement {
             case SUBMIT_HANGMAN -> submitHangman(config, state, payload);
             case SUBMIT_BARTER -> submitBarter(config, state, payload, score);
             case SUBMIT_MIXER -> submitMixer(config, state, payload, score);
+            case SUBMIT_CASEBOOK -> addXp(score, DeductionKits.submitCasebook(config.get(DeductionKits.CASEBOOK), state.with(DeductionKits.CASEBOOK), payload, input.ownedNodes()));
+            case PRESS_TESTIMONY -> DeductionKits.pressTestimony(config.get(DeductionKits.TESTIMONY), state.with(DeductionKits.TESTIMONY), payload);
+            case SUBMIT_TESTIMONY -> addXp(score, DeductionKits.submitTestimony(config.get(DeductionKits.TESTIMONY), state.with(DeductionKits.TESTIMONY), payload, input.ownedNodes()));
+            case SUBMIT_STREET_SEQ -> addXp(score, DeductionKits.submitStreet(config.get(DeductionKits.STREET), state.with(DeductionKits.STREET), payload));
             case REPORT_SENSOR_FAILURE -> reportSensorFailure(config, state, payload, input.memberId());
             case SKIP_SENSOR_STATION -> skipSensorStation(config, state, payload, input.memberId());
         }
@@ -347,7 +362,12 @@ public final class AdvancedActionJudgement {
         /* 以物换物与排序同口径:换对了,或有次数上限且用完了,才算走完;不限次时必须换对。 */
         if (enabled(config.get(BarterGameplay.SECTION))
                 && !state.path(BarterGameplay.STATE_KEY).path("finished").asBoolean(false)) return false;
-        return true;
+        // r17 推理 kit:卷宗 / 街道序列收摊才算走完;证言只有戳穿才算(它从不失败,见 DeductionKits)
+        return DeductionKits.mechanicsReady(config, state);
+    }
+
+    private static void addXp(ScoreChange score, int xp) {
+        if (xp > 0) score.setScore(value(score.getScore()) + xp);
     }
 
     private static boolean rolesMeetMinimum(JsonNode config, JsonNode assigned) {
@@ -392,6 +412,8 @@ public final class AdvancedActionJudgement {
                 : "SUBMIT_CLASSIFY".equals(action) ? "classify"
                 : "SUBMIT_BARTER".equals(action) ? BarterGameplay.STATE_KEY
                 : "SUBMIT_MIXER".equals(action) ? "mixer"
+                : "SUBMIT_CASEBOOK".equals(action) ? DeductionKits.CASEBOOK
+                : "SUBMIT_STREET_SEQ".equals(action) ? DeductionKits.STREET
                 : "SUBMIT_ESTIMATE".equals(action) ? "estimate" : null;
         if (retryKit != null && Boolean.FALSE.equals(passed) && !state.path(retryKit).path("finished").asBoolean(false)) return null;
         if ("SUBMIT_QA".equals(action)) kit = "qa";
@@ -438,6 +460,8 @@ public final class AdvancedActionJudgement {
             case "SUBMIT_BARTER": return lastCorrect(state, BarterGameplay.STATE_KEY);
             case "SUBMIT_COMPARE": return lastCorrect(state, "compare");
             case "SUBMIT_MIXER": return lastCorrect(state, "mixer");
+            case "SUBMIT_CASEBOOK": return lastCorrect(state, DeductionKits.CASEBOOK);
+            case "SUBMIT_STREET_SEQ": return lastCorrect(state, DeductionKits.STREET);
             case "SUBMIT_PRICE_PAIR": return lastCorrect(state, "pricePair");
             case "SUBMIT_HIDDEN_OBJECT":
                 JsonNode hit = state.path("hiddenObject").path("lastHit");
@@ -454,6 +478,8 @@ public final class AdvancedActionJudgement {
     static Boolean passedFact(String action, ObjectNode state) {
         switch (action) {
             case "SUBMIT_REACTION": return flag(state, "reaction", "passed");
+            /* 证言从不判 FAIL、不扣路线血量(不在 judgedOutcome 里):戳穿才写 PASS,答错只扣本段可信度。 */
+            case "SUBMIT_TESTIMONY": return state.path(DeductionKits.TESTIMONY).path("passed").asBoolean(false) ? Boolean.TRUE : null;
             case "SUBMIT_BALL_SHAKE": return flag(state, "ballShake", "passed");
             case "SUBMIT_QUIET_HOLD": return flag(state, "quietHold", "passed");
             case "SUBMIT_SHOUT": return flag(state, "shout", "passed");

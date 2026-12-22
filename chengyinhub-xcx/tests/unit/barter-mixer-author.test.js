@@ -249,8 +249,8 @@ test('编辑流:从空白起一路填到可存,结果过服务端校验', () => 
   assert.equal(mp.data.advanced.mixer.answer, '');
 });
 
-test('发布闸镜像:fixture 与后端矩阵同为 35 行,两者都可证明完成', () => {
-  assert.equal(matrix.types.length, 35);
+test('发布闸镜像:fixture 与后端矩阵同为 38 行,两者都可证明完成', () => {
+  assert.equal(matrix.types.length, 38);   // 2026-12-22 r17 +卷宗 / 证言 / 街道序列
   for (const key of ['hangman', 'barter', 'mixer']) {
     const row = matrix.types.find((r) => r.key === key);
     assert.ok(row, key);

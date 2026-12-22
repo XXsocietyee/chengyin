@@ -128,6 +128,8 @@ public final class AdvancedGamePublicProjection {
             }
             // 调音台:轨道、标题、两段音频与说明下发;answer(哪一轨)与 wrongReply 留在服务端。
             copyMixer(safe, config.path("mixer"));
+            // r17 推理 kit 家族:只给题面,答案 / 隐藏证言 / 追问台词 / 各版图与答案一律不下发
+            com.chengyinhub.business.service.support.DeductionKits.copyPublic(safe, config);
             // 预制人生四个新玩法。建档的加成(effects)、拍照审核的判定、留言的跨玩家内容
             // 都不在这一层的下发范围里 —— 白名单逐字段 copy,没写进来的默认不下发。
             copyProfile(safe, config.path("profile"));

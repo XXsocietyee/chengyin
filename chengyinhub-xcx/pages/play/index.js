@@ -9073,6 +9073,7 @@ Page({
       || (action === 'SUBMIT_HIDDEN_OBJECT' && kit.type === 'hidden')
       || (action === 'DRAW' && kit.type === 'random')
       || (action === 'SUBMIT_MIXER' && kit.type === 'mixer' && !kit.finished && !kit.passed)
+      || (/^(SUBMIT_CASEBOOK|PRESS_TESTIMONY|SUBMIT_TESTIMONY|SUBMIT_STREET_SEQ)$/.test(action) && !kit.finished && !kit.passed)
       || (action === 'SUBMIT_NOTE' && kit.type === 'note' && !kit.done);
     if (retryableSubmit && (detail.sessionId == null || String(detail.sessionId) === String(kit.sessionId))) {
       const game = this.selectComponent('#advancedGame');

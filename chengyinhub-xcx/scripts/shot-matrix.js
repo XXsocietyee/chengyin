@@ -585,6 +585,9 @@ const RAW = [
   ['F202', 'F202-playkit-compare.png', '/pages/play/index?mock=1', 'player', 'normal', { show: true, kit: { type: 'compare', prompt: '对照两条时间线：标出右侧所有发生在1943年以前的事。', left: { label: '世界', items: [{ id: 'w1938', time: '1938', text: '奥地利被德国吞并' }, { id: 'w1939', time: '1939', text: '第二次世界大战爆发' }] }, right: { label: '上海', items: [{ id: 's1938', time: '1938', text: '难民乘船抵达上海' }, { id: 's1943', time: '1943', text: '无国籍难民限定居住区设立' }] }, attempts: 0, passed: false, finished: false, lastCorrect: false, lastMarked: [] } }, undefined, { selector: 'cy-playkit-compare', min: 1 }, 'setData', 'P1', '', '时间轴对照:两条时间线逐条并排，点行标出，标好了提交。', 'cy-playkit'],
   // 2026-11-24 调音台:三条轨、人声那一轨开局静音;示例内容与音频地址为虚构占位,答案不下发。
   ['F203', 'F203-playkit-mixer.png', '/pages/play/index?mock=1', 'player', 'normal', { show: true, kit: { type: 'mixer', title: '谁把声音删掉了', tracks: [{ id: 'drum', label: '鼓', muted: false }, { id: 'gtr', label: '吉他', muted: false }, { id: 'voc', label: '人声', muted: true }], audioBefore: 'https://example.invalid/mixer/before.mp3', audioAfter: 'https://example.invalid/mixer/after.mp3', captionBefore: '只有鼓和吉他', captionAfter: '人声回来了', maxTries: 0, attempts: 0, finished: false, passed: false, lastCorrect: false, lastTrackId: '', lastFeedback: '' } }, undefined, { selector: 'cy-playkit-mixer', min: 1 }, 'setData', 'P1', '', '调音台:几条轨各一行,静音那一行变淡并写「静音」,选中开着的轨才能确认。', 'cy-playkit'],
+  ['F204', 'F204-playkit-casebook.png', '/pages/play/index?mock=1', 'player', 'normal', { show: true, kit: { type: 'casebook', title: '账本去哪了', chips: [{ id: 'p1', label: '王掌柜', kind: 'person', owned: true }, { id: 'l1', label: '老井', kind: 'place', owned: true }, { id: 'o1', kind: 'object', owned: false, rumor: '听说桥头有人捡到过什么' }], panels: [{ id: 's1', text: '{b1}在{b2}用{b3}拿走了账本', blanks: [{ id: 'b1', accepts: ['person'] }, { id: 'b2', accepts: ['place'] }, { id: 'b3', accepts: ['object'] }], locked: false }], closeWithin: 2, confirmInSets: 0, maxTries: 0, attempts: 0, finished: false, passed: false, lastCorrect: false } }, undefined, { selector: 'cy-playkit-casebook', min: 1 }, 'setData', 'P1', '', '卷宗:一句带空的句子,下面一排词卡,没到手的是「?」卡。', 'cy-playkit'],
+  ['F205', 'F205-playkit-testimony.png', '/pages/play/index?mock=1', 'player', 'normal', { show: true, kit: { type: 'testimony', speaker: { name: '更夫老李' }, statements: [{ id: 't1', text: '我三更时一直在桥头打更。', pressed: false }, { id: 't2', text: '我没见过那把铜钥匙。', pressed: true, press: '钥匙？我哪知道什么钥匙。' }], evidence: [{ id: 'e1', label: '雾', owned: true }, { id: 'e2', owned: false, rumor: '老井边上' }], credibility: 2, credibilityMax: 3, restarts: 0, attempts: 1, finished: false, passed: false, lastCorrect: false } }, undefined, { selector: 'cy-playkit-testimony', min: 1 }, 'setData', 'P1', '', '证言:证人一句一句说,追问 / 出示两个动作,右上可信度。', 'cy-playkit'],
+  ['F206', 'F206-playkit-streetseq.png', '/pages/play/index?mock=1', 'player', 'normal', { show: true, kit: { type: 'streetseq', mode: 'tap', prompt: '照着壁画走', icons: [{ id: 'i1', label: '石狮' }, { id: 'i2', label: '牌坊' }, { id: 'i3', label: '古井' }], pictogram: '', length: 3, closeWithin: 0, maxTries: 0, attempts: 0, finished: false, passed: false, lastCorrect: false } }, undefined, { selector: 'cy-playkit-streetseq', min: 1 }, 'setData', 'P1', '', '街道序列:一张现场图,下面几个点,按顺序点地标。', 'cy-playkit'],
   ['F92', 'F92-playkit-scan-overlay.png', '/pages/play/index?mock=1', 'player', 'normal', { show: true, kit: { type: 'scan', title: '让墙上的画活过来', kind: '显形', scanned: false, overlayUrl: IMG, overlayScale: 60 } }, undefined, { selector: 'cy-playkit-scan', min: 1 }, 'setData', 'P1', '', '扫码显形档:页内相机取景 + 扫中后叠加层;权限/设备不配合时落回「用微信扫一扫」旁路。', 'cy-playkit'],
   ['F63', 'F63-playkit-branch.png', '/pages/play/index?mock=1', 'player', 'normal', { show: true, kit: { type: 'branch', title: '钟楼下的岔路', body: '雨停了。左边巷子传来烤面包的味道,右边是往河堤去的石阶。', options: [{ t: '拐进巷子', fb: '面包房还亮着灯。', next: 2 }, { t: '走上石阶', fb: '河风比想象中大。', next: 3 }], limitSeconds: 0 } }, undefined, { selector: 'cy-playkit-branch', min: 1 }, 'setData', 'P1', '', '分支剧情:界面和问答一样,但不判对错,所以没有次数、没有对错色。', 'cy-playkit'],
   ['F64', 'F64-playkit-estimate.png', '/pages/play/index?mock=1', 'player', 'normal', { show: true, kit: { type: 'estimate', title: '这棵树有多少岁?', unit: '年', min: 0, max: 400, limitSeconds: 0, maxTries: 3 } }, undefined, { selector: 'cy-playkit-estimate', min: 1 }, 'setData', 'P1', '', '猜数字:答案与容差都不下发,判定在服务端;揭晓时间写在屏上。', 'cy-playkit'],
@@ -691,11 +694,12 @@ const countBy = (pred) => SHOTS.filter(pred).length;
 // 2026-11-24 调音台:新增 F203(playkit-mixer 填充态,setData 一行),total 355→356、P1 217→218、actionable P1 210→211 / total 335→336、F 112→113、setData 183→184。
 // 2026-12-07 xfer/xmas:新增 F317 / F318 圣诞寻树两页(P1 real-data normal),total 357→359、P1 219→221、actionable P1 212→214 / total 337→339、F 114→116、real-data 56→58。
 // 2026-12-17 业主「那个主题选择页不该出现」:C64(pages/topic/tickets 票夹叠卡,P1 setData)随页删除:total 360→359、P1 222→221、actionable P1 215→214 / total 340→339、C 58→57、setData 186→185。
+// 2026-12-22 r17 L14 推理 kit 家族:新增 F204 / F205 / F206(卷宗 / 证言 / 街道序列填充态,setData 三行),total 359→362、P1 221→224、actionable P1 214→217 / total 339→342、F 116→119、setData 185→188。
 const STATS = {
-  "total": 359,
+  "total": 362,
   "byPriority": {
     "P0": 129,
-    "P1": 221,
+    "P1": 224,
     "P2": 9
   },
   "blockedByPriority": {
@@ -705,9 +709,9 @@ const STATS = {
   },
   "actionable": {
     "P0": 123,
-    "P1": 214,
+    "P1": 217,
     "P2": 2,
-    "total": 339
+    "total": 342
   },
   "blocked": 20,
   "domains": {
@@ -716,10 +720,10 @@ const STATS = {
     "C": 57,
     "D": 47,
     "E": 21,
-    "F": 116
+    "F": 119
   },
   "control": {
-    "setData": 185,
+    "setData": 188,
     "identity+setData": 110,
     "real-data": 58,
     "real-device": 6

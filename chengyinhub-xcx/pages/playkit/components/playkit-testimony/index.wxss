@@ -1,0 +1,6 @@
+@import "/pages/playkit/style/play-surface.wxss";
+@import "/pages/playkit/style/gk-kit.wxss";
+@import "/pages/playkit/style/deduce.wxss";
+.ts__h { display: flex; align-items: center; gap: 16rpx; }
+.ts__av { width: 88rpx; height: 88rpx; border-radius: 50%; }
+.ts__who { flex: 1; margin: 0; }

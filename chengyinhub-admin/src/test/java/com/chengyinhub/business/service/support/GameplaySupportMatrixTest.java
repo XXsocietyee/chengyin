@@ -121,7 +121,8 @@ public class GameplaySupportMatrixTest {
         // 2026-11-10 qx-final:客户端目录已由 qx-b2 补上逐字猜词(hangman),32 → 33 行,与服务端矩阵逐行对齐;
         // 原先「矩阵只能多出 hangman」的过渡断言收紧为「矩阵与客户端目录完全一致」,任何多行都算漂移。
         // 2026-11-25 F16-6:以物换物(barter)与调音台(mixer)进作者目录,33 → 35 行;不再有「服务端独有」行。
-        assertEquals(35, count);
+        // 2026-12-22 r17 L14:推理 kit 家族(卷宗 / 证言 / 街道序列)进作者目录,35 → 38 行。
+        assertEquals(38, count);
         assertEquals(new LinkedHashSet<String>(), rows.keySet(),
                 "矩阵相对客户端目录不能多出行:" + rows.keySet());
         Set<String> addons = new LinkedHashSet<>(); for (JsonNode row : GameplaySupportMatrix.view().path("addons")) addons.add(row.path("key").asText());
@@ -132,7 +133,7 @@ public class GameplaySupportMatrixTest {
         assertEquals(4, count);
         for (String form : java.util.Arrays.asList("blindTaste", "dailySign")) assertTrue(source.contains("{ key: '" + form + "', section: '" + form + "'"), form);
         assertEquals(new LinkedHashSet<>(java.util.Arrays.asList("blindTaste", "silentOrder", "diyName", "musicCorner", "dailySign", "slowTask")), addons);
-        GameplaySupportMatrix.view().remove("types"); assertEquals(35, GameplaySupportMatrix.view().path("types").size());
+        GameplaySupportMatrix.view().remove("types"); assertEquals(38, GameplaySupportMatrix.view().path("types").size());
     }
 
     @Test void originalEffectDeclarationsDoNotInventACompletionProofBridge() {
