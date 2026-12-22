@@ -6,6 +6,10 @@ import com.chengyinhub.business.domain.CoopClubApply;
 import com.chengyinhub.business.domain.CoopInvite;
 import com.chengyinhub.business.domain.CoopOrder;
 import com.chengyinhub.business.mapper.AuditTaskMapper;
+import com.chengyinhub.business.domain.Club;
+import com.chengyinhub.business.domain.ClubLeader;
+import com.chengyinhub.business.mapper.ClubLeaderMapper;
+import com.chengyinhub.business.mapper.ClubMapper;
 import com.chengyinhub.business.mapper.CmsTopicMapper;
 import com.chengyinhub.business.mapper.CoopClubApplyMapper;
 import com.chengyinhub.business.mapper.CoopInviteMapper;
@@ -53,6 +57,8 @@ class TrustedPublisherServiceImplTest {
     CoopOrderMapper orderMapper;
     CommercialTopicPolicy commercial;
     IAuditTaskService audit;
+    ClubMapper clubMapper;
+    ClubLeaderMapper leaderMapper;
     CmsTopic topic;
     List<AuditTask> publicationTasks;
     List<AuditTask> contentTasks;
@@ -66,6 +72,8 @@ class TrustedPublisherServiceImplTest {
         orderMapper = mock(CoopOrderMapper.class);
         commercial = mock(CommercialTopicPolicy.class);
         audit = mock(IAuditTaskService.class);
+        clubMapper = mock(ClubMapper.class);
+        leaderMapper = mock(ClubLeaderMapper.class);
         topic = new CmsTopic();
         topic.setId(TOPIC);
         topic.setMemberId(OWNER);
@@ -102,7 +110,7 @@ class TrustedPublisherServiceImplTest {
 
     TrustedPublisherServiceImpl service(String list) {
         return new TrustedPublisherServiceImpl(new TrustedPublisherList(list), topicMapper, auditTaskMapper,
-                inviteMapper, applyMapper, orderMapper, commercial, audit);
+                inviteMapper, applyMapper, orderMapper, commercial, audit, clubMapper, leaderMapper);
     }
 
     void assertManual(Denial expected, Consumer<TrustedPublisherServiceImplTest> breakOne) {
@@ -150,7 +158,34 @@ class TrustedPublisherServiceImplTest {
         assertManual(Denial.MERCHANT_INVOLVED, t -> when(t.commercial.evaluate(TOPIC))
                 .thenReturn(CommercialTopicPolicy.Evaluation.commercial("merchantSupply", 1L)));
     }
-    @Test void clubOwned() { assertManual(Denial.CLUB_INVOLVED, t -> t.topic.setClubId(701L)); }
+    @Test void someoneElsesClub() {
+        assertManual(Denial.CLUB_INVOLVED, t -> { t.topic.setClubId(701L); t.ownClub(701L, OTHER_MEMBER, true); });
+    }
+    @Test void ownClubButNoLongerAnActiveLeader() {
+        assertManual(Denial.CLUB_INVOLVED, t -> { t.topic.setClubId(701L); t.ownClub(701L, OWNER, false); });
+    }
+    @Test void unknownClub() { assertManual(Denial.CLUB_INVOLVED, t -> t.topic.setClubId(701L)); }
+
+    @Test
+    void thePublishersOwnClubIsNotAnotherParty() {
+        // 与 finalizeForSale 的 P-01 主办方判定同一口径:俱乐部归发布者本人且本人是在任主理人。
+        topic.setClubId(701L);
+        ownClub(701L, OWNER, true);
+        assertTrue(service(OWNER + "").afterPublish(TOPIC, OWNER).isApproved());
+    }
+
+    static final long OTHER_MEMBER = 7199L;
+
+    void ownClub(long clubId, long clubOwner, boolean activeLeader) {
+        Club club = new Club();
+        club.setId(clubId);
+        club.setMemberId(clubOwner);
+        club.setDelFlag(0);
+        when(clubMapper.selectClubById(clubId)).thenReturn(club);
+        ClubLeader leader = new ClubLeader();
+        leader.setStatus(activeLeader ? 1 : 0);
+        when(leaderMapper.selectClubLeaderByMemberId(clubOwner)).thenReturn(leader);
+    }
     @Test void openClubPool() { assertManual(Denial.CLUB_INVOLVED, t -> t.topic.setOpenClubPool(1)); }
     @Test void clubApplication() {
         assertManual(Denial.CLUB_INVOLVED, t -> when(t.applyMapper.selectCoopClubApplyList(any(CoopClubApply.class)))

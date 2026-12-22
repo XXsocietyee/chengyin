@@ -33,7 +33,7 @@ public final class TrustedPublisherPolicy {
         public boolean paidSelfPlay;
         /** 进商家池 / 有商家供给位。 */
         public boolean merchantInvolved;
-        /** 挂俱乐部 / 开放俱乐部承接 / 有俱乐部承接申请。 */
+        /** 挂了不归发布者本人的俱乐部 / 开放俱乐部承接 / 有俱乐部承接申请(发布者本人名下的俱乐部不算他方)。 */
         public boolean clubInvolved;
         /** 有合作邀约或生效合作单。 */
         public boolean cooperationInvolved;

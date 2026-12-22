@@ -6,6 +6,8 @@ import com.chengyinhub.business.domain.CoopClubApply;
 import com.chengyinhub.business.domain.CoopInvite;
 import com.chengyinhub.business.domain.enums.TopicLifecycleState;
 import com.chengyinhub.business.mapper.AuditTaskMapper;
+import com.chengyinhub.business.mapper.ClubLeaderMapper;
+import com.chengyinhub.business.mapper.ClubMapper;
 import com.chengyinhub.business.mapper.CmsTopicMapper;
 import com.chengyinhub.business.mapper.CoopClubApplyMapper;
 import com.chengyinhub.business.mapper.CoopInviteMapper;
@@ -51,12 +53,15 @@ public class TrustedPublisherServiceImpl implements ITrustedPublisherService {
     private final CoopOrderMapper coopOrderMapper;
     private final CommercialTopicPolicy commercialTopicPolicy;
     private final IAuditTaskService auditTaskService;
+    private final ClubMapper clubMapper;
+    private final ClubLeaderMapper clubLeaderMapper;
 
     public TrustedPublisherServiceImpl(TrustedPublisherList list, CmsTopicMapper topicMapper,
                                        AuditTaskMapper auditTaskMapper, CoopInviteMapper coopInviteMapper,
                                        CoopClubApplyMapper coopClubApplyMapper, CoopOrderMapper coopOrderMapper,
                                        CommercialTopicPolicy commercialTopicPolicy,
-                                       IAuditTaskService auditTaskService) {
+                                       IAuditTaskService auditTaskService,
+                                       ClubMapper clubMapper, ClubLeaderMapper clubLeaderMapper) {
         this.list = list;
         this.topicMapper = topicMapper;
         this.auditTaskMapper = auditTaskMapper;
@@ -65,6 +70,8 @@ public class TrustedPublisherServiceImpl implements ITrustedPublisherService {
         this.coopOrderMapper = coopOrderMapper;
         this.commercialTopicPolicy = commercialTopicPolicy;
         this.auditTaskService = auditTaskService;
+        this.clubMapper = clubMapper;
+        this.clubLeaderMapper = clubLeaderMapper;
     }
 
     @Override
@@ -170,7 +177,10 @@ public class TrustedPublisherServiceImpl implements ITrustedPublisherService {
 
         CoopClubApply applyQuery = new CoopClubApply();
         applyQuery.setTopicId(topicId);
-        f.clubInvolved = (topic.getClubId() != null && topic.getClubId() > 0L)
+        // 只有「发布者本人名下、本人是在任主理人」的俱乐部不算他方(与 finalizeForSale 的 P-01 主办方判定同一口径);
+        // 其余任何俱乐部挂载、开放俱乐部承接、俱乐部承接申请都算俱乐部参与。
+        boolean foreignClub = topic.getClubId() != null && topic.getClubId() > 0L && !publisherOwnsClub(topic);
+        f.clubInvolved = foreignClub
                 || Integer.valueOf(1).equals(topic.getOpenClubPool())
                 || notEmpty(coopClubApplyMapper.selectCoopClubApplyList(applyQuery));
 
@@ -205,6 +215,17 @@ public class TrustedPublisherServiceImpl implements ITrustedPublisherService {
         Integer reviewFlag = topicMapper.selectReviewFlag(topicId);
         f.textFlagged = flaggedTask || Integer.valueOf(1).equals(reviewFlag);
         return f;
+    }
+
+    /** 与 TopicSaleFinalizationServiceImpl#publishingClubOwnsTopic 同一判据:俱乐部在、归发布者、发布者是在任主理人。 */
+    private boolean publisherOwnsClub(CmsTopic topic) {
+        Long publisher = topic.getMemberId();
+        if (publisher == null || publisher <= 0L) return false;
+        com.chengyinhub.business.domain.Club club = clubMapper.selectClubById(topic.getClubId());
+        if (club == null || (club.getDelFlag() != null && club.getDelFlag() != 0)) return false;
+        if (!publisher.equals(club.getMemberId())) return false;
+        com.chengyinhub.business.domain.ClubLeader leader = clubLeaderMapper.selectClubLeaderByMemberId(publisher);
+        return leader != null && (leader.getStatus() == null || leader.getStatus() == 1);
     }
 
     private static boolean notEmpty(Collection<?> rows) {
