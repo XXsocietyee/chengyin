@@ -89,7 +89,13 @@ public class AccountFootprintErasureTest extends AccountFootprintErasureScenario
                     + "upload_receipt_proven tinyint default 0 not null,"
                     + "state varchar(16) not null,keep_reason varchar(32),asset_prior_state varchar(16),claim_token varchar(32),"
                     + "attempt_count int default 0 not null,next_attempt_at datetime,last_error_code varchar(64),completed_at datetime,"
-                    + "create_time datetime not null,update_time datetime not null,unique(object_key,member_id))"};
+                    + "create_time datetime not null,update_time datetime not null,unique(object_key,member_id))",
+            "merchant_collectible_item(" + ID + "merchant_id bigint not null,created_by_member_id bigint,status varchar(12) not null,"
+                    + "review_reason varchar(255),model_asset_id bigint,model_format varchar(8),thumbnail_asset_id bigint,"
+                    + "collector_seq int default 0 not null,version int default 0 not null,updated_at_utc datetime)",
+            "merchant_collectible_find(" + ID + "member_id bigint not null,item_id bigint not null,merchant_id bigint not null,"
+                    + "collector_no int not null,found_lat decimal(10,7),found_lng decimal(10,7),unique(member_id,item_id),"
+                    + "unique(item_id,collector_no))"};
 
     @BeforeEach
     void open() throws Exception {

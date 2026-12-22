@@ -1,5 +1,6 @@
 package com.chengyinhub.business.it;
 
+import com.chengyinhub.business.collectible.CollectibleAccountErasure;
 import com.chengyinhub.business.domain.UmsMember;
 import com.chengyinhub.business.domain.vo.LeaderboardItemVO;
 import com.chengyinhub.business.mapper.*;
@@ -117,7 +118,9 @@ abstract class AccountFootprintErasureScenarios {
         for (Field field : AccountFootprintEraser.class.getDeclaredFields()) {
             if (field.isAnnotationPresent(org.springframework.beans.factory.annotation.Autowired.class)) {
                 ReflectionTestUtils.setField(eraser, field.getName(), field.getType() == NpcChatWriteService.class
-                        ? chats : field.getType() == ICmsSupportTicketService.class
+                        ? chats : field.getType() == CollectibleAccountErasure.class
+                        ? new CollectibleAccountErasure(sql.getMapper(CollectibleMapper.class))
+                        : field.getType() == ICmsSupportTicketService.class
                         ? tickets : field.getType() == PhotoCheckIntentService.class
                         ? new PhotoCheckIntentService(sql.getMapper(PhotoCheckIntentMapper.class), mock(AiGatewayService.class),
                                 mock(PhotoCheckVisionService.class), mock(ConsentGuard.class),
@@ -173,7 +176,7 @@ abstract class AccountFootprintErasureScenarios {
     private static SqlSessionTemplate mappers(DataSource dataSource) throws Exception {
         Set<String> names = new TreeSet<>(List.of("AccountDeregistrationMapper", "UmsMemberMapper", "PhotoCheckIntentMapper",
                 "CmsSupportTicketMapper", "CmsTopicMapper", "AccountMediaErasureMapper", "AppMediaAssetMapper", "CommunityPostMapper",
-                "NpcChatRequestMapper", "NpcChatLogMapper", "NpcAsrIntentMapper"));
+                "NpcChatRequestMapper", "NpcChatLogMapper", "NpcAsrIntentMapper", "CollectibleMapper"));
         for (Field field : AccountFootprintEraser.class.getDeclaredFields()) {
             if (field.getType().getSimpleName().endsWith("Mapper")) names.add(field.getType().getSimpleName());
         }
@@ -225,6 +228,68 @@ abstract class AccountFootprintErasureScenarios {
         assertEquals(firstA, snapshot(A));
         assertEquals(firstB, snapshot(B));
         verifyNoInteractions(alarms);
+    }
+
+    /**
+     * 扫码收藏品:找到记录整行删除;收藏品归门店,行留下、创建人置空;用到本人文件的收藏品放下文件并暂停。
+     * 收藏编号只增不减:删掉 A 的第 1 号之后,下一位拿到的是 3 号,不会重发 1 号。
+     */
+    @Test
+    void collectibleFindsAreDeletedAndShopItemsKeepRunningWithoutTheMember() throws Exception {
+        member(A);
+        member(B);
+        long modelA = insert("app_media_asset", values("member_id", A, "object_key", "upload/" + "a".repeat(32) + ".usdz",
+                "media_type", "MODEL3D", "review_state", "APPROVED"));
+        long thumbA = insert("app_media_asset", values("member_id", A, "object_key", "upload/" + "b".repeat(32) + ".png",
+                "media_type", "IMAGE", "review_state", "APPROVED"));
+        long modelB = insert("app_media_asset", values("member_id", B, "object_key", "upload/" + "c".repeat(32) + ".usdz",
+                "media_type", "MODEL3D", "review_state", "APPROVED"));
+        long thumbB = insert("app_media_asset", values("member_id", B, "object_key", "upload/" + "d".repeat(32) + ".png",
+                "media_type", "IMAGE", "review_state", "APPROVED"));
+        // A 做的、用 A 的文件、已上线;B 做的、用 B 的文件;A 做的、但文件已换成 B 的(只置空创建人)
+        long byA = insert("merchant_collectible_item", values("merchant_id", MERCHANT, "created_by_member_id", A, "status", "LIVE",
+                "model_asset_id", modelA, "model_format", "USDZ", "thumbnail_asset_id", thumbA, "collector_seq", 2, "version", 4));
+        long byB = insert("merchant_collectible_item", values("merchant_id", MERCHANT, "created_by_member_id", B, "status", "LIVE",
+                "model_asset_id", modelB, "model_format", "USDZ", "thumbnail_asset_id", thumbB, "collector_seq", 1, "version", 1));
+        long reworked = insert("merchant_collectible_item", values("merchant_id", MERCHANT, "created_by_member_id", A,
+                "status", "LIVE", "model_asset_id", modelB, "model_format", "USDZ", "thumbnail_asset_id", thumbB, "version", 2));
+        insert("merchant_collectible_find", values("member_id", A, "item_id", byA, "merchant_id", MERCHANT, "collector_no", 1,
+                "found_lat", new BigDecimal("31.2400000"), "found_lng", new BigDecimal("121.4700000")));
+        insert("merchant_collectible_find", values("member_id", A, "item_id", byB, "merchant_id", MERCHANT, "collector_no", 1));
+        insert("merchant_collectible_find", values("member_id", B, "item_id", byA, "merchant_id", MERCHANT, "collector_no", 2));
+
+        deregister(A);
+
+        assertEquals(0, count("merchant_collectible_find", "member_id", A), "找到记录(含坐标)必须整行删除");
+        assertEquals(1, count("merchant_collectible_find", "member_id", B), "别人的找到记录不动");
+        Map<String, Object> released = db.queryForMap("select created_by_member_id,status,model_asset_id,model_format,"
+                + "thumbnail_asset_id,collector_seq,version from merchant_collectible_item where id=?", byA);
+        assertNull(released.get("created_by_member_id"));
+        assertEquals("PAUSED", released.get("status"), "没了文件不能继续上线");
+        assertNull(released.get("model_asset_id"));
+        assertNull(released.get("model_format"));
+        assertNull(released.get("thumbnail_asset_id"));
+        assertEquals(2, ((Number) released.get("collector_seq")).intValue(), "收藏编号计数不回退");
+        assertEquals(5, ((Number) released.get("version")).intValue(), "改动要让并发编辑的旧版本失效");
+        Map<String, Object> other = db.queryForMap("select created_by_member_id,status,model_asset_id,thumbnail_asset_id"
+                + " from merchant_collectible_item where id=?", byB);
+        assertEquals(B, ((Number) other.get("created_by_member_id")).longValue());
+        assertEquals("LIVE", other.get("status"));
+        assertEquals(modelB, ((Number) other.get("model_asset_id")).longValue());
+        Map<String, Object> kept = db.queryForMap("select created_by_member_id,status,model_asset_id from merchant_collectible_item"
+                + " where id=?", reworked);
+        assertNull(kept.get("created_by_member_id"), "创建人置空");
+        assertEquals("LIVE", kept.get("status"), "文件是别人的,照常上线");
+        assertEquals(modelB, ((Number) kept.get("model_asset_id")).longValue());
+
+        CollectibleMapper collectibles = sql.getMapper(CollectibleMapper.class);
+        assertEquals(1, collectibles.bumpCollectorSeq(byA, 2));
+        assertEquals(3, db.queryForObject("select collector_seq from merchant_collectible_item where id=?", Integer.class, byA),
+                "下一位是 3 号,A 删掉的 1 号不会再发出去");
+
+        deregister(A); // 已注销过:清理再跑一遍,不再改动收藏品
+        assertEquals(5, db.queryForObject("select version from merchant_collectible_item where id=?", Integer.class, byA));
+        assertEquals("PAUSED", db.queryForObject("select status from merchant_collectible_item where id=?", String.class, byA));
     }
 
     @Test

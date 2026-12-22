@@ -25,6 +25,9 @@ public class AppMediaAssetService {
     private org.springframework.beans.factory.ObjectProvider<com.chengyinhub.business.service.IImService> notices;
     @org.springframework.beans.factory.annotation.Autowired
     private org.springframework.transaction.PlatformTransactionManager transactionManager;
+    /** 审核态改写后通知订阅方(扫码收藏品在事务提交后对账);可缺省,单测里为 null。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.context.ApplicationEventPublisher events;
     public AppMediaAssetService(AppMediaAssetMapper mapper,ObjectProvider<IAuditTaskService> audits) {
         this.mapper=mapper; this.audits=audits;
     }
@@ -236,6 +239,7 @@ public class AppMediaAssetService {
         if(risky && (Boolean.TRUE.equals(row.get("safetyRejected")) || "1".equals(String.valueOf(row.get("safetyRejected")))))return true;
         if(mapper.machineDecide(id,((Number)row.get("version")).intValue(),risky?"REJECTED":"APPROVED",
                 risky?"媒体未通过内容安全检测":null,risky)!=1)return false;
+        publishReviewed(id,risky?"REJECTED":"APPROVED");
         if(risky) {
             Map<String,Object> card=new LinkedHashMap<>();card.put("bizType","MEDIA_ASSET");card.put("bizId",id);
             card.put("reason","媒体未通过内容安全检测");card.put("followUp","请更换媒体后重新上传；如有异议请联系客服");
@@ -253,6 +257,10 @@ public class AppMediaAssetService {
         Object version=snapshot==null?null:snapshot.get("assetVersion");
         if(!(version instanceof Number) || mapper.decide(task.getBizId(),((Number)version).intValue(),task.getId(),approved?"APPROVED":"REJECTED",reason)!=1)
             throw new ServiceException("媒体版本已变化，审核未提交");
+        publishReviewed(task.getBizId(),approved?"APPROVED":"REJECTED");
+    }
+    private void publishReviewed(Long id,String state) {
+        if(events!=null && id!=null)events.publishEvent(new com.chengyinhub.business.collectible.MediaAssetReviewedEvent(id,state));
     }
     private static Map<String,Object> owned(Map<String,Object> row,Long memberId) {
         if(row==null || memberId==null || !"APP".equals(row.get("ownerType")) || !(row.get("memberId") instanceof Number)

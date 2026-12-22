@@ -76,6 +76,7 @@ public class AccountFootprintEraser {
     @Autowired private CmsRegistrationScanMapper registrationScanMapper;
     @Autowired private NpcChatWriteService npcChatWriteService;
     @Autowired private AiGenerationLogMapper aiGenerationLogMapper;
+    @Autowired private com.chengyinhub.business.collectible.CollectibleAccountErasure collectibleErasure;
 
     /** 必须在注销事务内调用。 */
     public void erase(Long memberId) {
@@ -129,6 +130,7 @@ public class AccountFootprintEraser {
         s.add(step(contentDraftMapper::eraseByOwner, "content_draft"));
         s.add(step(photoCheckIntentService::eraseByMember, "photo_check_intent"));
         s.add(step(collectibleMapper::eraseByMember, "member_collectible"));
+        s.add(step(collectibleErasure::eraseFinds, "merchant_collectible_find"));
         s.add(batch(routeSessionMapper::selectActionIdsByMember, routeSessionMapper::eraseActionsByIds,
                 "topic_route_action", "topic_route_session"));
         // 自玩进度要先查报名/席位/礼物/队伍才知道是否只属于本人;任一依据表不在就不删,只走下面的清坐标
@@ -154,6 +156,8 @@ public class AccountFootprintEraser {
         s.add(step(supportTicketService::scrubByMember, "cms_support_ticket"));
         s.add(step(fundPreflightMapper::scrubContextByMember, "fund_action_preflight"));
         s.add(step(playerGrowthMapper::clearLastCheckinByMember, "player_growth"));
+        // 扫码收藏品归门店:行留下,创建人置空;用到本人文件的先放下文件并暂停,等店里另一人重新上传
+        s.add(step(collectibleErasure::detachItems, "merchant_collectible_item", "app_media_asset"));
         // ---- AI 对话:与「删除我的 AI 对话」同一组 SQL、同一顺序,加入本事务(会员锁已在上面取得)。
         //      不直接调 deleteForUser:它要求 ums_member 行存在,而账号行已不存在的注销也要清。
         s.add(step(npcChatWriteService::eraseForDeregistration, "npc_asr_intent", "npc_chat_request", "npc_chat_log"));

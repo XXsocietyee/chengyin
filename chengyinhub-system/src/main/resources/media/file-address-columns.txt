@@ -206,6 +206,7 @@ wx_verified_payment_fact_rejection: candidate_facts
 community_post_appeal: evidence_asset_ids_json
 community_report_case: evidence_asset_ids_json
 merchant_claim_proof: asset_id
+merchant_collectible_item: model_asset_id thumbnail_asset_id
 merchant_contribution: evidence_asset_ids_json
 merchant_contribution_supplement: evidence_asset_ids_json
 npc_chat_request: audio_asset_id
@@ -260,6 +261,7 @@ cms_topic: finish_medal_name
 community_erasure_job: checklist_json
 coop_order: eligible_purchase_kinds_snapshot fulfillment_evidence_rule_snapshot
 member_interest_profile: category_weights_json creator_weights_json
+merchant_collectible_item: hidden_rule_json
 oms_order: receiver_detail_address
 preset_route: route_geometry
 roam_ai_content: content_key

@@ -1,0 +1,69 @@
+diff --git a/ci/architecture/owners.json b/ci/architecture/owners.json
+index eaed3b26..8cddeedd 100644
+--- a/ci/architecture/owners.json
++++ b/ci/architecture/owners.json
+@@ -158,6 +158,33 @@
+           "com.chengyinhub.business.service.support.AuthorWriteReceiptService"
+         ]
+       },
++      {
++        "id": "BC_COLLECTIBLE_API",
++        "module": "chengyinhub-admin",
++        "members": [
++          "com.chengyinhub.web.controller.api.ApiCollectibleController",
++          "com.chengyinhub.web.controller.api.ApiMerchantCollectibleController"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.web.controller.api.ApiMerchantDeskController"
++        ]
++      },
++      {
++        "id": "BC_COLLECTIBLE_STORAGE",
++        "module": "chengyinhub-system",
++        "members": [
++          "com.chengyinhub.business.mapper.CollectibleMapper"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.business.collectible.CollectibleMerchantService",
++          "com.chengyinhub.business.collectible.CollectiblePlayerService"
++        ],
++        "allowed_consumers": [
++          "com.chengyinhub.business.collectible.CollectibleAccountErasure",
++          "com.chengyinhub.business.collectible.CollectibleMerchantService",
++          "com.chengyinhub.business.collectible.CollectiblePlayerService"
++        ]
++      },
+       {
+         "id": "CR_EXTERNAL_GAME_API",
+         "module": "chengyinhub-admin",
+diff --git a/ci/architecture/test_gate.py b/ci/architecture/test_gate.py
+index 58422e15..f0a87d3b 100644
+--- a/ci/architecture/test_gate.py
++++ b/ci/architecture/test_gate.py
+@@ -2105,15 +2105,24 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
+                          {o["id"]: sorted(m.rsplit(".", 1)[1] for m in o["allowed_consumers"]) for o in tp if "allowed_consumers" in o})
+         self.assertEqual({("TP_TRUSTED_PUBLISHER", "TP_TRUSTED_PUBLISHER_PORT")},
+                          {tuple(e) for e in now["allowed_directions"] if any(n.startswith("TP_") for n in e)})
++        # 2026-12-19 cloud-1218 be-collectibles(bet ② 扫码收藏品):新增 3 个边界类型,登记 2 个职责;
++        # 服务在 business/collectible(不在边界作用域),存储只许三项收藏品类消费(含注销清理);无跨职责前向边。
++        bc = [o for o in now["owners"] if o["id"].startswith("BC_COLLECTIBLE")]
++        self.assertEqual(["BC_COLLECTIBLE_API", "BC_COLLECTIBLE_STORAGE"], [o["id"] for o in bc])
++        self.assertEqual(["chengyinhub-admin", "chengyinhub-system"], [o["module"] for o in bc])
++        self.assertEqual(3, len({m for o in bc for m in o["members"]}))
++        self.assertTrue(all(o["forbidden_backrefs"] for o in bc))
++        self.assertEqual(3, len(bc[1]["allowed_consumers"]))
++        self.assertEqual(set(), {tuple(e) for e in now["allowed_directions"] if any(n.startswith("BC_COLLECTIBLE") for n in e)})
+         # 12-01: the fa8a9d00 anchor already contains every later group, so apply the
+         # same "pre-dbd12 owners/directions" filter to both sides instead of only `now`.
+         def pre_owners(owners):
+-            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "TP_"))
++            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "TP_", "BC_COLLECTIBLE"))
+                     and o["id"] not in l8_owners and o["id"] not in r9_owners
+                     and o["id"] not in r28_owners and o["id"] not in entitlement_owners]
+         def pre_directions(directions):
+             return [e for e in directions
+-                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "TP_")) for n in e) and tuple(e) not in self.original_intent_edges
++                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "TP_", "BC_COLLECTIBLE")) for n in e) and tuple(e) not in self.original_intent_edges
+                     and tuple(e) not in l8_edges and not any(n in r28_owners or n in entitlement_owners for n in e)]
+         self.assertTrue(pre_owners(old["owners"]) and pre_directions(old["allowed_directions"]))
+         self.assertEqual(pre_owners(old["owners"]), pre_owners(now["owners"]))
