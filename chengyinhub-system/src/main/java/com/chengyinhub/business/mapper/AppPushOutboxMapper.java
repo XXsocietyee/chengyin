@@ -59,6 +59,17 @@ public interface AppPushOutboxMapper
     /** 出发前提醒标题兜底:owner_type=2 取 cms_activity.name,owner_type=1 取 cms_topic.name。 */
     String selectEventTitle(@Param("ownerType") Long ownerType, @Param("ownerId") Long ownerId);
 
+    /**
+     * 出发前提醒(只给推送用):start_time 在 [from, to] 的未删除票,任何 mode;活动票(owner_type=2)要求活动已发布、
+     * 未删除、未取消。按 id 升序分页。微信出发提醒仍用 OmsTicketMapper.selectTeamFormedStartingSoon,不受影响。
+     */
+    List<Map<String, Object>> selectStartReminderTickets(@Param("from") java.util.Date from, @Param("to") java.util.Date to,
+                                                         @Param("afterId") long afterId, @Param("limit") int limit);
+
+    /** 该票已支付报名(与 CmsRegistrationMapper.selectPaidByTicket 同一判据),按 id 升序分页。 */
+    List<Map<String, Object>> selectPaidSignupsPage(@Param("ticketId") Long ticketId, @Param("afterId") long afterId,
+                                                    @Param("limit") int limit);
+
     Map<String, Object> selectPreference(@Param("memberId") Long memberId);
 
     int upsertPreference(@Param("memberId") Long memberId, @Param("event") boolean event,

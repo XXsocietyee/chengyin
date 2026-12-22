@@ -394,6 +394,8 @@ class ApnsPushSenderBatchTest
         @Override public Integer countDmRequestTable() { return 0; }
         @Override public Integer countDmRequestNotAccepted(Long conversationId) { throw new UnsupportedOperationException(); }
         @Override public String selectEventTitle(Long ownerType, Long ownerId) { return null; }
+        @Override public List<Map<String, Object>> selectStartReminderTickets(java.util.Date from, java.util.Date to, long afterId, int limit) { return List.of(); }
+        @Override public List<Map<String, Object>> selectPaidSignupsPage(Long ticketId, long afterId, int limit) { return List.of(); }
         @Override public Map<String, Object> selectPreference(Long memberId) { return null; }
         @Override public int upsertPreference(Long memberId, boolean event, boolean order, boolean chat) { return 0; }
         @Override public int deleteByMember(Long memberId) { return 0; }

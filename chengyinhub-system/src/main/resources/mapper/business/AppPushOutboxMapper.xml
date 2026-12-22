@@ -138,6 +138,26 @@
                end
     </select>
 
+    <select id="selectStartReminderTickets" resultType="java.util.HashMap" useCache="false" flushCache="true">
+        select t.id as ticketId, t.owner_type as ownerType, t.owner_id as ownerId, t.name as ticketName,
+               t.start_time as startTime, t.meeting_point as meetingPoint
+        from oms_ticket t
+        left join cms_activity a on t.owner_type = 2 and a.id = t.owner_id
+        where t.del_flag = 0 and t.start_time is not null
+          and t.start_time &gt;= #{from} and t.start_time &lt;= #{to}
+          and t.id &gt; #{afterId}
+          and (t.owner_type is null or t.owner_type != 2
+               or (a.id is not null and a.status = 1 and a.publish_status = 1 and a.del_flag = 0 and a.cancel_time is null))
+        order by t.id limit #{limit}
+    </select>
+
+    <select id="selectPaidSignupsPage" resultType="java.util.HashMap" useCache="false" flushCache="true">
+        select id, member_id as memberId, activity_title as activityTitle
+        from cms_registration
+        where ticket_id = #{ticketId} and payment_status = 2 and id &gt; #{afterId}
+        order by id limit #{limit}
+    </select>
+
     <select id="selectPreference" resultType="java.util.HashMap" useCache="false" flushCache="true">
         select event_enabled as eventEnabled, order_enabled as orderEnabled, chat_enabled as chatEnabled
         from app_push_preference where member_id = #{memberId}

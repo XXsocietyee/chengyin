@@ -75,6 +75,7 @@ class ApnsPushOutboxMySqlIT
     static AppPushOutboxMapper outbox;
     static AppDevicePushTokenMapper tokens;
     static PushOutboxService service;
+    static com.chengyinhub.business.mapper.OmsTicketMapper wechatTickets;
 
     static Path sql(String name)
     {
@@ -105,6 +106,21 @@ class ApnsPushOutboxMySqlIT
                 + "status int, check_status int) engine=InnoDB");
         jdbc.execute("create table im_block (id bigint primary key auto_increment, member_id bigint, "
                 + "blocked_member_id bigint) engine=InnoDB");
+        // 出发前提醒扫描读的三张原表(只含两条查询与 OmsTicketMapper.selectOmsTicketVo 用到的列)。
+        jdbc.execute("create table oms_ticket (id bigint primary key, member_id bigint, owner_type bigint, owner_id bigint, "
+                + "source_ticket_id bigint, name varchar(100), price decimal(10,2), start_time datetime, end_time datetime, "
+                + "sale_start_time datetime, sale_end_time datetime, total_inventory bigint, remaining_inventory bigint, "
+                + "mode int, sub_type varchar(20), meeting_point varchar(200), meeting_point_address varchar(255), "
+                + "team_size int, min_people int, max_people int, signup_deadline datetime, gather_lng decimal(12,8), "
+                + "gather_lat decimal(12,8), team_status int, refund_rule varchar(255), refund_supported tinyint(1), "
+                + "sync_with_theme tinyint(1), need_audit int, adult_count int, child_count int, child_age_min int, "
+                + "child_age_max int, del_flag int default 0, create_by varchar(64), create_time datetime, "
+                + "update_by varchar(64), update_time datetime) engine=InnoDB");
+        jdbc.execute("create table cms_activity (id bigint primary key, member_id bigint, name varchar(100), status int, "
+                + "publish_status int, del_flag int, cancel_time datetime, topic_id bigint, club_id bigint) engine=InnoDB");
+        jdbc.execute("create table cms_topic (id bigint primary key, member_id bigint, name varchar(100), del_flag int) engine=InnoDB");
+        jdbc.execute("create table cms_registration (id bigint primary key, ticket_id bigint, member_id bigint, "
+                + "payment_status int, activity_title varchar(100)) engine=InnoDB");
         ResourceDatabasePopulator migrations = new ResourceDatabasePopulator(
                 new FileSystemResource(sql("migration_20261219_device_push_token.sql")),
                 new FileSystemResource(sql("migration_20261222_apns_push_outbox.sql")));
@@ -116,7 +132,9 @@ class ApnsPushOutboxMySqlIT
 
         Configuration config = new Configuration(new Environment("apns-it", new SpringManagedTransactionFactory(), ds));
         config.getTypeAliasRegistry().registerAlias("AppDevicePushToken", AppDevicePushToken.class);
-        for (String xml : List.of("mapper/business/AppPushOutboxMapper.xml", "mapper/business/AppDevicePushTokenMapper.xml"))
+        config.getTypeAliasRegistry().registerAlias("OmsTicket", com.chengyinhub.business.domain.OmsTicket.class);
+        for (String xml : List.of("mapper/business/AppPushOutboxMapper.xml", "mapper/business/AppDevicePushTokenMapper.xml",
+                "mapper/business/OmsTicketMapper.xml"))
         {
             try (InputStream in = Resources.getResourceAsStream(xml))
             {
@@ -126,6 +144,7 @@ class ApnsPushOutboxMySqlIT
         SqlSessionTemplate session = new SqlSessionTemplate(new SqlSessionFactoryBuilder().build(config));
         outbox = session.getMapper(AppPushOutboxMapper.class);
         tokens = session.getMapper(AppDevicePushTokenMapper.class);
+        wechatTickets = session.getMapper(com.chengyinhub.business.mapper.OmsTicketMapper.class);
         tm = new DataSourceTransactionManager(ds);
         ISysConfigService flags = mock(ISysConfigService.class);
         when(flags.selectConfigByKey(PushOutboxService.FLAG_KEY)).thenReturn("true");
@@ -147,6 +166,7 @@ class ApnsPushOutboxMySqlIT
     void clean()
     {
         for (String t : List.of("app_push_outbox", "app_push_preference", "app_device_push_token", "business_fact",
+                "oms_ticket", "cms_activity", "cms_topic", "cms_registration",
                 "im_conversation", "im_conversation_member", "im_message", "im_block"))
             jdbc.execute("delete from " + t);
     }
@@ -325,6 +345,56 @@ class ApnsPushOutboxMySqlIT
         assertEquals("城".repeat(63) + "…", activity.getTitle(), "64 字、以 … 结尾,能放进 title 列");
         assertNull(claimed.get(1).getActivityId());
         assertEquals("", claimed.get(1).getPlaceName());
+    }
+
+    void ticket(long id, Integer mode, long ownerType, long ownerId, java.util.Date start, int delFlag)
+    {
+        jdbc.update("insert into oms_ticket(id, owner_type, owner_id, name, start_time, mode, meeting_point, del_flag) "
+                + "values (?, ?, ?, '早鸟票', ?, ?, '外滩观景台', ?)", id, ownerType, ownerId,
+                new java.sql.Timestamp(start.getTime()), mode, delFlag);
+        jdbc.update("insert into cms_registration values (?, ?, ?, 2, ?)", 1000 + id, id, 900 + id, id == 3 ? "" : "外滩夜行");
+    }
+
+    @Test
+    void startReminderPushCoversEveryModeOncePerTicketAndMemberButWechatKeepsOnlyClassicTickets()
+    {
+        java.util.Date now = new java.util.Date();
+        java.util.Date soon = new java.util.Date(now.getTime() + 3_600_000);
+        jdbc.update("insert into cms_topic values (1, 1, '城市漫游主题', 0)");
+        jdbc.update("insert into cms_activity values (11, 1, '外滩夜行', 1, 1, 0, null, 1, null)");
+        jdbc.update("insert into cms_activity values (12, 1, '已取消', 1, 1, 0, now(), 1, null)");
+        jdbc.update("insert into cms_activity values (13, 1, '未发布', 1, 0, 0, null, 1, null)");
+        jdbc.update("insert into cms_activity values (14, 1, '已删除', 1, 1, 2, null, 1, null)");
+        ticket(1, 1, 2, 11, soon, 0);    // 经典定向:推送 + 微信
+        ticket(2, 2, 2, 11, soon, 0);    // mode=2:只推送
+        ticket(3, null, 1, 1, soon, 0);  // 主题票、无 mode、报名单无活动名:只推送,标题 = 主题名
+        ticket(4, 2, 2, 12, soon, 0);    // 活动已取消
+        ticket(5, 2, 2, 13, soon, 0);    // 活动未发布
+        ticket(6, 2, 2, 14, soon, 0);    // 活动已删除
+        ticket(7, 2, 2, 11, soon, 1);    // 票已删除
+        ticket(8, 2, 2, 11, new java.util.Date(now.getTime() + 30L * 3600_000), 0); // 超出 24 小时
+        jdbc.update("insert into cms_registration values (2999, 2, 777, 1, '未付款')");
+
+        com.chengyinhub.business.service.push.StartReminderPushSweep sweep =
+                new com.chengyinhub.business.service.push.StartReminderPushSweep();
+        ReflectionTestUtils.setField(sweep, "mapper", outbox);
+        ReflectionTestUtils.setField(sweep, "outbox", service);
+        sweep.run(now);
+        sweep.run(now);
+
+        assertEquals(List.of("before-start:1:901", "before-start:2:902", "before-start:3:903"),
+                jdbc.queryForList("select event_key from app_push_outbox order by event_key", String.class),
+                "每张票每人一行;取消/未发布/已删除的活动、已删除的票、窗口外的票、未付款都没有");
+        assertEquals("外滩夜行", jdbc.queryForObject("select title from app_push_outbox where ticket_id=2", String.class));
+        assertEquals("城市漫游主题", jdbc.queryForObject("select title from app_push_outbox where ticket_id=3", String.class),
+                "报名单没活动名 → 主题名");
+        assertNull(jdbc.queryForObject("select activity_id from app_push_outbox where ticket_id=3", Long.class));
+        assertEquals(11L, jdbc.queryForObject("select activity_id from app_push_outbox where ticket_id=1", Long.class));
+
+        List<Long> wechat = new ArrayList<>();
+        for (com.chengyinhub.business.domain.OmsTicket t : wechatTickets.selectTeamFormedStartingSoon(now,
+                new java.util.Date(now.getTime() + 24L * 3600_000))) wechat.add(t.getId());
+        assertEquals(List.of(1L), wechat, "微信出发提醒的原查询不变:只有 mode=1");
     }
 
     static ImConversationMember part(long id)
