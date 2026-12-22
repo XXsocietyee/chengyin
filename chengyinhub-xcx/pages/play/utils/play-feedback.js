@@ -15,6 +15,11 @@ const ID = /^[1-9]\d{0,18}$/;
 const WAIT_MS = [30000, 120000];
 let current = {};   // 当前游玩页的 id 上下文:模块级 req 的网络失败与判定久等用
 
+/** round-2:幂等键每次发生各自唯一(服务端 uk = 事件 + 会员 + 键,重复发生不能被当重发吞掉);
+ *  断网重发走埋点队列里那条原对象,键不变,仍幂等。「每局一次」靠页内去重,不靠服务端撞键 */
+let seq = 0;
+function occKey(base) { seq += 1; return base + ':' + Date.now().toString(36) + seq.toString(36) + Math.floor(Math.random() * 1296).toString(36); }
+
 function idOf(v) { const s = String(v == null ? '' : v); return ID.test(s) ? s : ''; }
 
 /** 页面 data → { topicId, chapterId, nodeId, runId }(都是数字串或空串) */
@@ -44,12 +49,21 @@ function netFail(url) {
 function watchVerdict(url, data, deps) {
   const timer = (deps && deps.setTimeout) || setTimeout, clear = (deps && deps.clearTimeout) || clearTimeout;
   const c = Object.assign({}, current), nodeId = idOf(data && data.nodeId) || c.nodeId, kind = verdictKind(url);
+  const base = c.runId && nodeId ? occKey(['vw', c.runId, nodeId, kind].join(':')) : '';   // 同站同类再提交一次 = 新的一次久等
   const ids = WAIT_MS.map((ms) => timer(() => {
     analytics.track('verdict_wait', { bizType: 'topic_node', bizId: nodeId || null,
-      idempotencyKey: c.runId && nodeId ? ['vw', c.runId, nodeId, kind, ms].join(':') : undefined,
+      idempotencyKey: base ? base + ':' + ms : undefined,
       properties: props(Object.assign({}, c, { nodeId }), { kind, waitedMs: ms }) });
   }, ms));
   return () => ids.forEach((t) => clear(t));
+}
+
+/** 故事流在这站截断,但流外还有入口 → 不算死胡同(round-2:GPS 站走罗盘 / 到站流程,原来每个 GPS 站都误报)。
+ *  有坐标的站:非圣诞颂歌时左上角罗盘常驻(圣诞树站上游已放站卡);到站核验卡 / 玩法层正开着也算有路。 */
+function reachable(node, d) {
+  d = d || {};
+  if (node && node.lat && node.lng && !d.carol) return true;
+  return !!((d.journeyCheck && d.journeyCheck.show) || (d.playKit && d.playKit.show));
 }
 
 function methods() {
@@ -70,24 +84,24 @@ function methods() {
       const c = this._fbCtx();
       if (this._fbOff() || !c.runId || this._fbStarted === c.runId) return;
       this._fbStarted = c.runId;
-      analytics.track('play_start', { bizType: 'topic', bizId: c.topicId, idempotencyKey: c.runId + ':start', properties: { topicId: c.topicId } });
+      analytics.track('play_start', { bizType: 'topic', bizId: c.topicId, idempotencyKey: occKey(c.runId + ':start'), properties: { topicId: c.topicId } });
     },
     _fbRunFinish() {
       const c = this._fbCtx();
       if (this._fbOff() || !c.runId || this._fbFinished === c.runId || !(this.data.allDone || this.data.topicCompleted)) return;
       this._fbFinished = c.runId;
-      analytics.track('route_finish', { bizType: 'topic', bizId: c.topicId, idempotencyKey: c.runId + ':finish', properties: { topicId: c.topicId } });
+      analytics.track('route_finish', { bizType: 'topic', bizId: c.topicId, idempotencyKey: occKey(c.runId + ':finish'), properties: { topicId: c.topicId } });
     },
     /** c6 C2:故事流在未完成站截断、却没放任何可点的入口。只记录(每局每章每站一次),不改行为。 */
-    _flowDeadEnd(nodeId, lastKind) {
-      if (this._fbOff()) return;
+    _flowDeadEnd(nodeId, lastKind, node) {
+      if (this._fbOff() || reachable(node, this.data)) return;
       const c = this._fbCtx(), key = [c.runId, c.chapterId, idOf(nodeId)].join(':');
       this._fbDead = this._fbDead || {};
       if (this._fbDead[key]) return;
       this._fbDead[key] = true;
       const at = Object.assign({}, c, { nodeId: idOf(nodeId) });
       analytics.track('flow_dead_end', { bizType: 'topic_chapter', bizId: c.chapterId || null,
-        idempotencyKey: c.runId ? 'dead:' + key : undefined, properties: props(at, { lastKind: String(lastKind || 'none').slice(0, 16) }) });
+        idempotencyKey: c.runId ? occKey('dead:' + key) : undefined, properties: props(at, { lastKind: String(lastKind || 'none').slice(0, 16) }) });
       reportClientError('dead_end', 'chapter ' + (c.chapterId || '?') + ' node ' + (at.nodeId || '?'), null, at);
     },
     /** c6 C7:切后台时停在哪一章哪一站、这次在屏多久(区分「切走了」和「停在页面上不动」) */
@@ -110,4 +124,4 @@ function methods() {
   return api;
 }
 
-module.exports = { methods, ctxOf, netFail, watchVerdict, verdictKind, WAIT_MS, data: { rpt: { show: false, surface: '', nodeId: '', chapterId: '' } } };
+module.exports = { methods, reachable, occKey, ctxOf, netFail, watchVerdict, verdictKind, WAIT_MS, data: { rpt: { show: false, surface: '', nodeId: '', chapterId: '' } } };
