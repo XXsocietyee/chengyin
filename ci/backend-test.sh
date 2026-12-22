@@ -137,6 +137,8 @@ MYBATIS_ITS=(
   AccountDeregistrationRaceMySqlIT
   # Apple 令牌撤销 × 账号关联:普通注销撤销;合并后存活账号仍持有同一 Apple id 不撤销;存活账号再注销只撤销一次。
   AppleTokenRevocationMySqlIT
+  # r17:队友注销后,剧情徽章不再写回已注销账号(真注销语句 + 真队伍名单查询 + 真 player_badge 唯一键)。
+  StoryBadgeDeregisteredTeammateMySqlIT
   # R12-E2E 旅程全链路:建局→到店→问问题→判错→检定→推进→阶段结算→结局全走真库真 mapper;
   #   并发 settle 幂等另有一条负控(测试内临时摘掉动作/回执两把唯一键,断言并发重放消失后再还原)。
   JourneyFullFlowMySqlIT

@@ -28,6 +28,8 @@ public interface PlayTeamMapper {
     PlayTeamMember selectEarliestOtherActiveMember(@Param("teamId") Long teamId,
                                                     @Param("memberId") Long memberId);
     List<PlayTeamMember> selectActiveMembers(Long teamId);
+    /** 队伍里账号仍在的有效成员 id。注销后成员行仍是 status 1,会员行缺失或 del_flag 不为 0 的不返回。 */
+    List<Long> selectLivingActiveMemberIds(@Param("teamId") Long teamId);
     int countActiveMembers(Long teamId);
     int reserveSlot(Long teamId);
     int releaseSlot(Long teamId);

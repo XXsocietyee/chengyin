@@ -65,6 +65,16 @@ class PlayTeamMapperSqlTest {
     }
 
     @Test
+    void livingActiveMemberIdsExcludeDeregisteredAccountsInOneQuery() throws Exception {
+        String sql = sql("selectLivingActiveMemberIds", Collections.singletonMap("teamId", 1L));
+        assertTrue(sql.contains("join ums_member u on u.id = m.member_id and u.del_flag = 0"), sql);
+        assertFalse(sql.contains("left join"), sql);
+        assertTrue(sql.contains("m.team_id = ? and m.status = 1"), sql);
+        // 其他调用方的名单口径不变。
+        assertFalse(sql("selectActiveMembers", Collections.singletonMap("teamId", 1L)).contains("del_flag"));
+    }
+
+    @Test
     void memberRosterSelectsNicknameAndAvatarButNoPrivateProfileFields() throws Exception {
         String sql = sql("selectActiveMembers", Collections.singletonMap("teamId", 1L));
         assertTrue(sql.contains("u.nickname as member_name"), sql);

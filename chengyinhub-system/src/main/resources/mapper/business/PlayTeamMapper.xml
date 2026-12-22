@@ -227,6 +227,15 @@
         order by m.role desc, m.create_time asc, m.id asc
     </select>
 
+    <!-- 给成员落个人资产(剧情徽章)用:注销账号的成员行仍是 status 1,这里按会员行排除,一次查完 -->
+    <select id="selectLivingActiveMemberIds" resultType="java.lang.Long">
+        select m.member_id
+        from play_team_member m
+        join ums_member u on u.id = m.member_id and u.del_flag = 0
+        where m.team_id = #{teamId} and m.status = 1
+        order by m.id asc
+    </select>
+
     <select id="countActiveMembers" resultType="int">
         select count(1) from play_team_member where team_id = #{teamId} and status = 1
     </select>

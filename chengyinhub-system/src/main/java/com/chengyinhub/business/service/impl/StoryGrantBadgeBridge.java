@@ -3,7 +3,6 @@ package com.chengyinhub.business.service.impl;
 import com.chengyinhub.business.domain.CmsTopic;
 import com.chengyinhub.business.domain.CmsTopicNode;
 import com.chengyinhub.business.domain.PlayTeam;
-import com.chengyinhub.business.domain.PlayTeamMember;
 import com.chengyinhub.business.domain.PlayerBadge;
 import com.chengyinhub.business.mapper.CmsTopicMapper;
 import com.chengyinhub.business.mapper.CmsTopicNodeMapper;
@@ -39,7 +38,8 @@ import java.util.Set;
  *   <li>徽章码 = {@code STORY_<作者代码>},来源类型 6(剧情),来源 id = 主题 id;幂等靠既有唯一键
  *       uk_member_badge(member, badge_code, source_id),撞键视为重放;</li>
  *   <li>徽章名给玩家看,不露代码:「主题名 · 发放站名」(作者没有为徽章配名字字段;站名取不到时用「主题名 · 剧情徽章」);</li>
- *   <li>组队:本局属于某场活动且本人在该场的有效队伍里 ⇒ 队伍里每个有效成员各发一枚(不只发给本局归属人);</li>
+ *   <li>组队:本局属于某场活动且本人在该场的有效队伍里 ⇒ 队伍里每个有效成员各发一枚(不只发给本局归属人;
+ *       已注销账号的成员行仍是有效状态,不发);</li>
  *   <li>落库成功的台账项就地标 {@code "saved":true} 并随这次 CAS 一起写回,以后的写入看到标记即跳过 ——
  *       平时的每次路线写入零查库(round-2:原来每次写入每个代码一次 selectOne);</li>
  *   <li>任何一枚徽章写失败只记日志,不抛、不影响站点写入(round-2:原来非撞键异常会把整笔站点写入回滚);
@@ -180,7 +180,7 @@ public class StoryGrantBadgeBridge {
         }
     }
 
-    /** 本人 + 本场有效队伍里的其他有效成员。查不到队伍 / 非活动场次 = 只发本人。 */
+    /** 本人 + 本场有效队伍里账号仍在的其他有效成员。查不到队伍 / 非活动场次 = 只发本人。 */
     List<Long> recipients(Long memberId, Long activityId) {
         Set<Long> out = new LinkedHashSet<>(Collections.singletonList(memberId));
         if (teams == null || activityId == null || activityId <= 0) return new ArrayList<>(out);
@@ -190,9 +190,9 @@ public class StoryGrantBadgeBridge {
                 if (!Integer.valueOf(2).equals(team.getOwnerType()) || !activityId.equals(team.getOwnerId())
                         || team.getStatus() == null || team.getStatus() > PlayTeam.STATUS_STARTED) continue;
                 if (teams.selectActiveMember(team.getId(), memberId) == null) continue;
-                List<PlayTeamMember> members = teams.selectActiveMembers(team.getId());
-                if (members != null) for (PlayTeamMember m : members) {
-                    if (m != null && m.getMemberId() != null && m.getMemberId() > 0) out.add(m.getMemberId());
+                List<Long> living = teams.selectLivingActiveMemberIds(team.getId());
+                if (living != null) for (Long id : living) {
+                    if (id != null && id > 0) out.add(id);
                 }
             }
         } catch (RuntimeException e) {
