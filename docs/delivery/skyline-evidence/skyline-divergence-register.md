@@ -1,0 +1,39 @@
+# Skyline / WebView 分歧登记表（r17-L20，c4 P2-5）
+
+`pages/play` 跑 Skyline，WebView 是回落（`node chengyinhub-xcx/scripts/skyline-webview-equiv.js` 守住样式等价）。下表把代码里每一处 `renderer === 'skyline'` / `renderer !== 'skyline'` 分支登记成「玩家少了什么 / 是否接受」。
+`tests/unit/r17-l20-skyline-divergence-register.test.js` 扫描源码：新增分支没进这张表（文件名 + 处数）就判红。改表时同步更新「处数」列。
+
+来源：Skyline 不支持组件 `this.animate`（官方 framework/runtime/skyline/migration/compatibility.html），替代是 worklet（framework/runtime/skyline/worklet.html）；Skyline 不判 `prefers-reduced-motion` 以外的媒体条件见 `sky-c-1220-probe.md`。
+
+状态：**接受** = 两端体验等价或 Skyline 更好；**已补** = r17-L20 用 worklet 补上；**暂接受** = 少一点动效，不影响功能，有移植计划。
+
+| 文件 | 处数 | 分支做什么 | Skyline 玩家少了什么 | 状态 |
+|---|---|---|---|---|
+| `pages/play/utils/game-shell.js` | 1 | 整屏玩法收起、故事流淡入 | 无：r17-L20 改用 `story-sky.js skyFade`（200ms ease-out worklet） | 已补 |
+| `pages/play/utils/play-look.js` | 1 | 大图从缩略图长出来 | 大图直接出现，不从缩略图长出 | 暂接受（计划：`share-element` 或复用 `story-sky.js skyTween` 做位移 + 缩放；r17-L20 因包体棘轮余量不足暂未合入） |
+| `pages/play/utils/story-sky.js` | 1 | `skyOn()`：worklet 能用才走 Skyline 路径 | 无（判定函数本身） | 接受 |
+| `pages/play/utils/menu-open.js` | 1 | 菜单缩放弹出 | 菜单直接出现，没有缩放 | 暂接受（计划：worklet scale） |
+| `pages/play/utils/play-stage-pops.js` | 1 | 地点卡逐行入场节奏 | 卡片各行同时出现 | 暂接受 |
+| `pages/play/utils/pack-detail.js` | 1 | 卡包待机「呼吸」挤压 | 卡包静止 | 暂接受（省电；减弱动态下两端都静止） |
+| `pages/play/components/story-sheet/index.js` | 1 | 打 `.sky` 样式门 | 无：Skyline 专用样式补齐 | 接受 |
+| `pages/play/components/route-fly/index.js` | 2 | 开场路线飞越：`.op--sky` 门 + worklet 驱动 | 无：fly-sky.js 在 UI 线程逐帧走 | 接受 |
+| `pages/play/components/route-fly/fly-sky.js` | 1 | worklet 可用判定 | 无 | 接受 |
+| `pages/playkit/components/chapter-flip/index.js` | 1 | 章节门 `.sky` 样式门（印章 / 出发直接落定） | 章节门少了印章压下动效 | 暂接受 |
+| `pages/playkit/components/play-stage/index.js` | 1 | Skyline 上玩法整屏打开（WebView 内嵌） | 无：整屏空间更大，`_withShellHead` 保留故事抬头 | 接受 |
+| `pages/playkit/components/playkit-objectcard/index.js` | 1 | `_sky` 样式门 | 无 | 接受 |
+| `pages/playkit/components/playkit-photocheck/index.js` | 2 | Skyline 上相机按点按才开、拍完收起 | 取景框不常驻 | 接受（Skyline camera 同层限制） |
+| `pages/playkit/components/playkit-scan/index.js` | 2 | Skyline 走 `wx.scanCode`，不开常驻相机 | 不能对着取景框连续扫 | 接受（z34 Q73） |
+| `pages/playkit/components/playkit-shout/index.js` | 2 | `_sky` 样式门 | 无 | 接受 |
+| `pages/playkit/utils/motion-scale.js` | 1 | `noAnim()`：没有 `animate` 的组件走无动画分支 | 各 kit 的 `this.animate` 小动效（反馈波纹等） | 暂接受 |
+| `behaviors/reduced-motion.js` | 1 | 组件共用 behavior 打 `_sky` 样式门 | 无 | 接受 |
+| `components/cy/sheet/index.js` | 2 | Skyline 上翻页直接定位、弹簧入场改 CSS | 半屏弹层少一点弹簧过冲 | 暂接受 |
+| `utils/native-back-guard.js` | 1 | 只在 Skyline 上拦原生返回手势 | 无（Skyline 才有的手势返回） | 接受 |
+| `subpackageMember/components/cy/scene-play-activity-detail/index.js` | 1 | 票种提醒的抖动 | 提醒只变色不抖 | 暂接受 |
+| `subpackageRoam/components/cy/route-thumb/index.js` | 1 | 路线缩略图 `_sky` 样式门 | 无 | 接受 |
+
+## 不走 `renderer` 字面量、但同样是分歧的地方
+| 位置 | Skyline 玩家少了什么 | 状态 |
+|---|---|---|
+| `pages/play/index.js` 故事行 `in: true`（Q84a：列表回收行在 Skyline 上不能补测量） | 段落没有「读入上浮」节奏 | 暂接受（计划：只给本次会话新追加的行挂 worklet 透明度 / 位移） |
+| `app.wxss` `prefers-reduced-motion` 块包在 `@supports` 里（Skyline 整块丢弃） | 系统「减弱动态效果」不生效 | 已补：出发前页问一次「减少动态效果」（`pages/play/utils/motion-ask.js`），存同一个 `play_reduced_motion` 键；系统字号调大时默认打开 |
+| 卡包撕口：Skyline pan 手势 / WebView touch | 无（同一套进度与画面，`pack-tear-sky.js`） | 接受 |

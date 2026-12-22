@@ -231,7 +231,7 @@ test('L01-146 默认 A:卡片漂浮播三次停在静止位;低端手机外圈�
   assert.match(css, /\.fx-card3d__float\.is-settled\{ animation:fxCardFloat 5\.6s ease-in-out 3 forwards; \}/)
   assert.match(css, /@keyframes fxCardFloat\{ 0%,100%\{ transform:translateY\(0\) rotateX\(2deg\); \}/, '首末帧相同,停住不跳')
   assert.match(css, /\.play--lite \.fx-npc__ring--o\{ animation:none; \}/)
-  assert.ok(css.indexOf('.play--lite .fx-npc__ring--o') > css.indexOf('animation:npcRingSpin 14s linear infinite'))
+  assert.ok(css.indexOf('.play--lite .fx-npc__ring--o') > css.indexOf('animation:npcRingSpin 14s linear 2'))   // r17-L20 P2-3:两圈后停
 })
 
 test('L01-043 默认 A:故事流滚动区不再挂 mask-image;上方固定一条按氛围配色的底色遮罩,高度同裁切线', () => {

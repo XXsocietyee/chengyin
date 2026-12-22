@@ -78,7 +78,7 @@ test('Skyline:拖动过程零 setData,只在起手 / 咬住 / 松手回逻辑层
   page.onPackPan({ state: 1, absoluteX: 104, deltaX: 4 })
   const afterBegin = log.setData.length
   assert.deepEqual(log.setData[0], ['tearPct'], '起手只挂撕口节点(tearPct > 0 同时是 openPack 重入守卫)')
-  assert.deepEqual(log.styles.map((s) => s.sel), ['.fx-pack__rip', '.fx-pack__mouth'])
+  assert.deepEqual(log.styles.map((s) => s.sel), ['.fx-pack__rip', '.fx-pack__mouth', '.fx-pack__teeth'])
   for (let x = 110; x <= 230; x += 4) page.onPackPan({ state: 2, absoluteX: x, deltaX: 4 })
   const grabs = log.setData.slice(afterBegin)
   assert.deepEqual(grabs, [['packGrab']], '拖动 30 步只多一次咬住反馈,没有逐帧 setData')
@@ -135,7 +135,7 @@ test('WebView:不建共享变量,手势回调空转,touch 路径照旧', (t) => 
 
 test('updater 画面与 _applyTear 逐值相同(rpx 按窗宽换 px)', (t) => {
   const { page } = loadPage(t, 'webview')
-  const { sealUpdater, mouthUpdater } = require(SKY)
+  const { sealUpdater, mouthUpdater, teethUpdater } = require(SKY)
   const k = 390 / 750
   for (const p of [0, 12.5, 30, 47.3, 60, 88.8, 100]) {
     page._applyTear(p)
@@ -146,8 +146,10 @@ test('updater 画面与 _applyTear 逐值相同(rpx 按窗宽换 px)', (t) => {
     assert.ok(Math.abs(Number(n[2]) - Number(m[2]) * k) < 0.01, 'y @' + p)
     assert.ok(Math.abs(Number(n[3]) - Number(m[3])) < 0.01, 'rotate @' + p)
     assert.ok(Math.abs(s.opacity - Number(m[4])) < 0.006, 'opacity @' + p)
-    assert.equal(mouthUpdater({ value: p })().width, p + '%')
-    assert.equal(page.data.tearMouthStyle, 'width:' + p + '%')
+    // r17-L20 P2-3:撕口改动 transform(反向平移裁出同一段),不再动 width
+    assert.equal('transform:' + mouthUpdater({ value: p })().transform, page.data.tearMouthStyle)
+    assert.equal('transform:' + teethUpdater({ value: p })().transform, page.data.tearTeethStyle)
+    assert.equal(page.data.tearMouthStyle, 'transform:translateX(' + (p - 100) + '%)')
   }
 })
 

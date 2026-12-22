@@ -103,6 +103,11 @@ function resolve(style, key) {
   const light = luminance(bg) > luminance(ink);
   return { style, key, label: LABELS[style][key], bg, ink, mute, a, b, card, pop, ctl, dim, onA: onFill(a), light };
 }
+/** r17-L20(c4 P2-1):--lk-a 只按 3:1(大字 / 图形)校正,却被 23rpx 小字(章名眉标、说话人)拿去用。小字用的强调色:
+ *  对底与卡面都 ≥ 4.5:1(WCAG 1.4.3),同色相往墨色推;已达标就是 --lk-a 本身。只在不达标的配色写 --lk-a-text(并进页面的配色规则,
+ *  不另开选择器),小字 var(--lk-a-text, var(--lk-a)) 回落。 */
+const aText = (p) => ensure(p.a, [p.bg, p.card], 4.5);
+const aTextVar = (p) => (aText(p) === p.a ? '' : ` --lk-a-text:${aText(p)};`);
 function all() {
   const out = [];
   STYLES.forEach((s) => Object.keys(PAL[s]).forEach((k) => out.push(resolve(s, k))));
@@ -156,13 +161,13 @@ function blockColors() {
 function blockAtmo() {
   const L = [];
   ['PAPER', 'SURVIVAL', 'CYBER'].forEach((s) => KEYS.forEach((k) => {
-    const p = get(s, k), la = s === 'CYBER' ? '' : ` --look-a:${p.a};`;
+    const p = get(s, k), la = (s === 'CYBER' ? '' : ` --look-a:${p.a};`) + aTextVar(p);
     L.push(`.look--${s.toLowerCase()} .atmosphere--${k.toLowerCase()}{ --atmo-bg:${p.bg}; --atmo-card:${p.card}; --atmo-control:${p.ctl}; --atmo-text:${p.ink}; --atmo-muted:${p.mute};${la} } /* ds-ok ${STYLE_NAME[s]} · ${p.label} */`);
   }));
   const x = get('STARDUST', 'XMAS');
   L.push(`.look--stardust .atmosphere--xmas{ --atmo-bg:${x.bg}; --atmo-card:${x.card}; --atmo-control:${x.ctl}; --atmo-text:${x.ink}; --atmo-muted:${x.mute}; --look-a:${x.a}; } /* ds-ok 圣诞 */`);
   STYLES.forEach((s) => Object.keys(PAL[s]).forEach((k) => {
-    const p = get(s, k), ab = s === 'CYBER' ? '' : ` --look-a:${p.a}; --look-b:${p.b};`;
+    const p = get(s, k), ab = (s === 'CYBER' ? '' : ` --look-a:${p.a}; --look-b:${p.b};`) + aTextVar(p);
     L.push(`.look--${s.toLowerCase()}.look-palette--${k.toLowerCase()}{ --look-bg:${p.bg};${ab} } /* ds-ok ${STYLE_NAME[s]} · ${p.label} */`);
   }));
   return L.join('\n');
@@ -228,4 +233,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { PAL, LABELS, STYLES, KEYS, resolve, all, contrast, luminance, ensure, plan };
+module.exports = { aText, PAL, LABELS, STYLES, KEYS, resolve, all, contrast, luminance, ensure, plan };

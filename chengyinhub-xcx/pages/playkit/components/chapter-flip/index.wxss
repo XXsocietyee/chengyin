@@ -112,7 +112,7 @@
 .cfs { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .cfs__bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-size: 100% 100%; }
 .cfs__cy { opacity: .66; } /* 压在深色底上 = 阅读面 .look-city__veil 中段那层暗 */
-.cfs__cr { position: absolute; right: 24rpx; bottom: 6rpx; font-size: 18rpx; color: rgba(255,255,255,.5); } /* ds-ok CC BY 署名,压在三颗钮下面的底边 */
+.cfs__cr { position: absolute; right: 24rpx; bottom: 6rpx; font-size: var(--cy-type-caption); color: rgba(255,255,255,.86); background: rgba(0,0,0,.4); } /* ds-ok CC BY 署名,压在三颗钮下面的底边 */
 .cfs__top { position: absolute; left: 0; right: 0; top: 200rpx; text-align: center; color: var(--lk-ink, #F3EFE6); opacity: 0; transform: translateY(19rpx); transition: opacity calc(.9s*var(--ms,1)) calc(.4s*var(--ms,1)), transform calc(.9s*var(--ms,1)) calc(.4s*var(--ms,1)); } /* ds-ok 原型定值 */
 .cfs.is-on .cfs__top { opacity: 1; transform: none; }
 .cfs__tk { font-size: 23rpx; line-height: 1; font-weight: 600; letter-spacing: 6.9rpx; color: var(--lk-mute, rgba(243,239,230,.6)); } /* ds-ok 原型定值 */

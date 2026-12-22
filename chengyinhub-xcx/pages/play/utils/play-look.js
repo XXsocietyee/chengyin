@@ -12,6 +12,7 @@ const paperFont = require('./paper-font.js');
 const { holdAccelerometer } = require('../../../utils/play-shake.js');
 const PF = require('./perf-flags.js');   // 阅读面效果构建期开关(textfx / bgfx)
 const { motionScale } = require('../../../utils/motion-scale.js');   // 慢放:页根写 --mk,故事正文的显形时长 × 它
+const motionAsk = require('./motion-ask.js');
 const TYPED_MAX = 400;
 const FLY_HOLD_MS = 700;
 /** 同一批显形逐条错开(秒,写进 --d):阅读面 read-stagger 档。 */
@@ -60,8 +61,9 @@ function methods() {
     /** parity-20261207 原型 showBrief(出发前):有外观的主题,开场页换成原型的「出发前」版式 —— 眉标「出发前 · 午后」、
      *  大标题、副标题、一排读数(分钟 / 公里 / 站 / 章)、第一站;没外观(老主题)仍是封面版。只放拿得到的真读数。 */
     _introBrief() {
-      const look = this._look;
-      if (!look || look.legacy || !look.style) return { brief: false };
+      const look = this._look, rmAsk = motionAsk.ask();   // r17-L20 P1-4:没存过动效偏好就在出发前问一次(utils/motion-ask.js);建议打开时本局先按减少
+      if (rmAsk && rmAsk.on && !this.data.reducedMotion) this.setData({ reducedMotion: true });
+      if (!look || look.legacy || !look.style) return { brief: false, rmAsk };
       const nodes = this.data.nodes || [], meta = this._topicMeta || {}, first = nodes[0] || null;
       const chapters = (this.data.chapterCards || []).filter((c) => c && !c.opening && !c.ending).length;
       const stats = [
@@ -77,6 +79,7 @@ function methods() {
       const base = { brief: true, sky: sky ? 'background:linear-gradient(180deg,' + sky.join(',') + ');' : '', kick: '出发前 · ' + when + (meta.city ? ' · ' + meta.city : ''), stats, firstName: first ? String(first.name || '') : '', firstAddr: first && !first.addressHidden ? String(first.address || '') : '' };
       // parity2:原型 showBrief 的读数(年 / 视角 / 领路角色)与路线清单的 km;顺手去取路线清单、画背景
       if (this._flyPrep) this._flyPrep();
+      base.rmAsk = rmAsk;
       return Object.assign(base, this._briefExtra ? this._briefExtra(look, base) : {});
     },
     // BUG-17 2026-12-20:远景画布逐帧(_protoWorldFrame / _wxLive / _fallWx)早已没有调用方(index.wxml 无远景画布),删掉;playkit 活天气模块随之不再随包

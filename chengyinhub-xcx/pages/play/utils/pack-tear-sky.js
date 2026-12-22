@@ -29,10 +29,17 @@ function sealUpdater(p, k) {
     };
   };
 }
+// r17-L20(c4 P2-3):撕口与齿边反向平移(index.wxss .fx-pack__mouth 注释),与 _applyTear 的内联 style 同值;不再动 width
 function mouthUpdater(p) {
   return () => {
     'worklet';
-    return { width: p.value + '%' };
+    return { transform: 'translateX(' + (p.value - 100) + '%)' };
+  };
+}
+function teethUpdater(p) {
+  return () => {
+    'worklet';
+    return { transform: 'translateX(' + (100 - p.value) + '%)' };
   };
 }
 
@@ -83,6 +90,7 @@ function methods(cfg) {
         this.clearAnimatedStyle('.fx-pack__rip', []);
         this.applyAnimatedStyle('.fx-pack__rip', sealUpdater(this._tearP, k));
         this.applyAnimatedStyle('.fx-pack__mouth', mouthUpdater(this._tearP));
+        this.applyAnimatedStyle('.fx-pack__teeth', teethUpdater(this._tearP));
       });
     },
     _packPanGrab() {
@@ -121,4 +129,4 @@ function methods(cfg) {
   };
 }
 
-module.exports = { methods, sealUpdater, mouthUpdater };
+module.exports = { methods, sealUpdater, mouthUpdater, teethUpdater };

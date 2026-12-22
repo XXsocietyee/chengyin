@@ -20,7 +20,7 @@
   color:var(--cy-color-text-primary); } /* ds-ok 商家名是这一页的主角 */
 .mp-meta{ margin-top:var(--cy-space-3); display:flex; flex-direction:column; gap:12rpx; }
 .mp-mc{ display:flex; align-items:baseline; gap:12rpx; }
-.mp-mc__k{ flex:none; font-size:18rpx; font-weight:700; letter-spacing:3rpx; /* ds-ok 字距标签,比 caption 小 */
+.mp-mc__k{ flex:none; font-size:var(--cy-type-caption); font-weight:700; letter-spacing:3rpx; /* ds-ok 字距标签,比 caption 小 */
   color:var(--cy-color-text-tertiary); } /* ds-ok 字距标签,比 caption 小 */
 .mp-mc__v{ flex:1; min-width:0; font-size:28rpx; font-weight:600; /* ds-ok 与字距标签配对的值 */
   color:var(--cy-color-text-primary); } /* ds-ok 与标签配对的值 */
@@ -76,7 +76,7 @@
 .mp-cta__ghost{ flex:none; width:108rpx; height:100rpx; border-radius:var(--cy-radius-lg);
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4rpx;
   background:var(--cy-color-play-surface-solid); border:1rpx solid var(--cy-color-play-line);
-  font-size:18rpx; color:var(--cy-color-text-tertiary); } /* ds-ok 次级键 */
+  font-size:var(--cy-type-caption); color:var(--cy-color-text-tertiary); } /* ds-ok 次级键 r17-L20 P2-2 */
 .mp-cta__main{ flex:1; height:100rpx; border-radius:var(--cy-radius-lg);
   display:flex; align-items:center; justify-content:center;
   font-size:var(--cy-type-button); font-weight:700;
