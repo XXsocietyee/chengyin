@@ -10,6 +10,7 @@ import com.chengyinhub.business.service.ai.PhotoCheckVisionService;
 import com.chengyinhub.business.service.impl.AccountDeregistrationServiceImpl;
 import com.chengyinhub.business.service.impl.AccountFootprintEraser;
 import com.chengyinhub.business.service.impl.AlarmService;
+import com.chengyinhub.business.service.impl.CmsSupportTicketServiceImpl;
 import com.chengyinhub.business.service.support.AppMediaReferenceGuard;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.framework.web.service.AppLoginService;
@@ -101,9 +102,12 @@ abstract class AccountFootprintErasureScenarios {
         sql = mappers(dataSource);
         DataSourceTransactionManager tx = new DataSourceTransactionManager(dataSource);
         eraser = new AccountFootprintEraser();
+        CmsSupportTicketServiceImpl tickets = new CmsSupportTicketServiceImpl();
+        ReflectionTestUtils.setField(tickets, "ticketMapper", sql.getMapper(CmsSupportTicketMapper.class));
         for (Field field : AccountFootprintEraser.class.getDeclaredFields()) {
             if (field.isAnnotationPresent(org.springframework.beans.factory.annotation.Autowired.class)) {
-                ReflectionTestUtils.setField(eraser, field.getName(), field.getType() == PhotoCheckIntentService.class
+                ReflectionTestUtils.setField(eraser, field.getName(), field.getType() == ICmsSupportTicketService.class
+                        ? tickets : field.getType() == PhotoCheckIntentService.class
                         ? new PhotoCheckIntentService(sql.getMapper(PhotoCheckIntentMapper.class), mock(AiGatewayService.class),
                                 mock(PhotoCheckVisionService.class), mock(ConsentGuard.class),
                                 mock(AppMediaReferenceGuard.class), tx)
@@ -132,7 +136,7 @@ abstract class AccountFootprintErasureScenarios {
     /** 清理器依赖的全部 mapper + 注销/登录用到的几份;CmsTopicMapper 提供被跨文件 include 的 SQL 片段。 */
     private static SqlSessionTemplate mappers(DataSource dataSource) throws Exception {
         Set<String> names = new TreeSet<>(List.of("AccountDeregistrationMapper", "UmsMemberMapper", "PhotoCheckIntentMapper",
-                "CmsTopicMapper"));
+                "CmsSupportTicketMapper", "CmsTopicMapper"));
         for (Field field : AccountFootprintEraser.class.getDeclaredFields()) {
             if (field.getType().getSimpleName().endsWith("Mapper")) names.add(field.getType().getSimpleName());
         }

@@ -1,6 +1,7 @@
 package com.chengyinhub.business.service.impl;
 
 import com.chengyinhub.business.mapper.*;
+import com.chengyinhub.business.service.ICmsSupportTicketService;
 import com.chengyinhub.business.service.ai.PhotoCheckIntentService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -66,7 +67,7 @@ public class AccountFootprintEraser {
     @Autowired private UmsCreativeSquareMapper creativeSquareMapper;
     @Autowired private MerchantCrmAppMapper merchantCrmMapper;
     @Autowired private RegistrationSeatInvitationMapper seatInvitationMapper;
-    @Autowired private CmsSupportTicketMapper supportTicketMapper;
+    @Autowired private ICmsSupportTicketService supportTicketService;
     @Autowired private FundActionPreflightMapper fundPreflightMapper;
     @Autowired private PlayerGrowthMapper playerGrowthMapper;
     @Autowired private OfficialEventV2Mapper officialEventMapper;
@@ -148,7 +149,7 @@ public class AccountFootprintEraser {
         s.add(batch(merchantCrmMapper::selectCustomerProfileIdsByMember,
                 merchantCrmMapper::scrubCustomerProfilesByIds, "merchant_customer_profile"));
         s.add(step(seatInvitationMapper::scrubInviteeContact, "cms_registration_seat_invitation"));
-        s.add(step(supportTicketMapper::scrubByMember, "cms_support_ticket"));
+        s.add(step(supportTicketService::scrubByMember, "cms_support_ticket"));
         s.add(step(fundPreflightMapper::scrubContextByMember, "fund_action_preflight"));
         s.add(step(playerGrowthMapper::clearLastCheckinByMember, "player_growth"));
         return s;
