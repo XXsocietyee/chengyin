@@ -176,6 +176,8 @@ class RegistrationSeatInvitationMySqlIT {
             assertFalse(invitations.hasOrderStarted(31L));
             jdbc.update("INSERT INTO game_runtime_session (id,owner_type,owner_id,topic_id,status) VALUES (1,1,51,41,1)");
             assertTrue(invitations.hasOrderStarted(31L));
+            jdbc.update("UPDATE cms_registration SET topic_id=NULL,owner_type=1,owner_id=41 WHERE id=31");
+            assertTrue(invitations.hasOrderStarted(31L), "没存 topic_id 的路线票按 owner_id 认路线,不能当成没开始");
         } finally {
             jdbc.execute("ALTER TABLE cms_registration DROP COLUMN topic_id");
         }

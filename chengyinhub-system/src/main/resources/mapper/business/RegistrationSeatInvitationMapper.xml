@@ -142,9 +142,10 @@
     <select id="hasOrderStarted" resultType="java.lang.Boolean" useCache="false" flushCache="true">
         select exists (
             select 1 from (
-                select member_id, topic_id from cms_registration where id = #{registrationId}
+                select member_id, coalesce(topic_id, case when owner_type = 1 then owner_id end) as topic_id
+                from cms_registration where id = #{registrationId}
                 union
-                select i.invitee_member_id, r.topic_id
+                select i.invitee_member_id, coalesce(r.topic_id, case when r.owner_type = 1 then r.owner_id end)
                 from cms_registration_seat_invitation i
                 join cms_registration r on r.id = i.registration_id
                 where i.registration_id = #{registrationId} and i.status = 1

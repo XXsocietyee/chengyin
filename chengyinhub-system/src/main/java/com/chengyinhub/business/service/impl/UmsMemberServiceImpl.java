@@ -466,7 +466,9 @@ public class UmsMemberServiceImpl implements IUmsMemberService
                 || update.getDelFlag() != null && !Objects.equals(update.getDelFlag(), current.getDelFlag())
                 || update.getPhone() != null && !Objects.equals(update.getPhone(), current.getPhone())
                 || update.getWxOpenId() != null && !Objects.equals(update.getWxOpenId(), current.getWxOpenId())
-                || update.getUnionId() != null && !Objects.equals(update.getUnionId(), current.getUnionId())
+                // unionid 首次补存（原来为空）只是多认出一个身份，不改变已有登录凭证，不踢其它设备；改成别的值仍算变更。
+                || update.getUnionId() != null && StringUtils.isNotEmpty(current.getUnionId())
+                        && !Objects.equals(update.getUnionId(), current.getUnionId())
                 || update.getAppleId() != null && !Objects.equals(update.getAppleId(), current.getAppleId());
     }
 

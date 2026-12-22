@@ -80,6 +80,24 @@ class UmsMemberSessionRevocationTest {
         assertSensitiveChangeRevokes(current, update);
     }
 
+    /** L1：App 微信登录给老账号补存 unionid 走的就是 updateUmsMember；首次补存不能把小程序那边踢下线。 */
+    @Test
+    void firstUnionIdFillIsNotAnAuthenticationChange() {
+        for (String empty : new String[] {null, ""}) {
+            UmsMember current = member("password", 1L, 0);
+            current.setUnionId(empty);
+            UmsMember update = member(null, null, null);
+            update.setUnionId("first-unionid");
+            when(memberMapper.selectUmsMemberById(42L)).thenReturn(current);
+
+            memberService.updateUmsMember(update);
+
+            verify(memberMapper).updateUmsMember(update);
+        }
+        verify(registry, never()).beginMemberMutation(anyLong());
+        verify(registry, never()).revokeAll(42L);
+    }
+
     @Test
     void appleIdChangeRevokesAllSessionsBeforeDatabaseWrite() {
         UmsMember current = member("password", 1L, 0);
