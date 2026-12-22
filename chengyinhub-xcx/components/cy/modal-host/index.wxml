@@ -11,7 +11,7 @@
     <!-- CU-C-56/58/M-49:校验不过的提示贴在输入框下,面板不关、输入不丢 -->
     <cy-inline-error wx:if="{{inputError}}" class="mh__error" kind="field" title="{{inputError}}" />
   </view>
-  <!-- contact:正文下就地放一颗微信客服会话按钮(open-type="contact"),如提现需在客服会话确认 -->
+  <!-- contact:正文下放微信客服会话按钮 -->
   <view wx:elif="{{contact}}" class="mh__editable">
     <text wx:if="{{content}}" class="mh__content">{{content}}</text>
     <button class="mh__contact" open-type="contact" bindtap="onContact" hover-class="cy-pressed" aria-label="联系客服">联系客服</button>
