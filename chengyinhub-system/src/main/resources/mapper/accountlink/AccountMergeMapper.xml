@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.accountlink.mapper.AccountMergeMapper">
+    <!-- ${} 只出现在表名、列名：取值来自 information_schema 与代码内清单，AccountMergeService 先按 [A-Za-z0-9_] 校验。 -->
+
+    <select id="selectTableColumns" resultType="com.chengyinhub.business.accountlink.MergeRows"
+            useCache="false" flushCache="true">
+        select c.table_name as tableName, c.column_name as columnName,
+               case when c.extra like '%on update%' then 1 else 0 end as autoTime,
+               case when c.extra like '%GENERATED%' and c.extra not like '%DEFAULT_GENERATED%' then 1 else 0 end as `generated`
+        from information_schema.columns c
+        where c.table_schema = database() and c.table_name in
+        <foreach item="table" collection="tables" open="(" separator="," close=")">#{table}</foreach>
+        order by c.table_name, c.ordinal_position
+    </select>
+
+    <select id="selectUniqueKeys" resultType="com.chengyinhub.business.accountlink.MergeRows"
+            useCache="false" flushCache="true">
+        select s.table_name as tableName, s.index_name as name, s.column_name as columnName
+        from information_schema.statistics s
+        where s.table_schema = database() and s.non_unique = 0 and s.table_name in
+        <foreach item="table" collection="tables" open="(" separator="," close=")">#{table}</foreach>
+        order by s.table_name, s.index_name, s.seq_in_index
+    </select>
+
+    <select id="countRows" resultType="com.chengyinhub.business.accountlink.MergeRows" useCache="false" flushCache="true">
+        <foreach item="column" collection="columns" separator=" union all ">
+            select '${column.tableName}.${column.columnName}' as name, count(1) as total
+            from `${column.tableName}` where `${column.columnName}` = #{memberId}
+            <if test="column.typeColumn != null">
+                and <if test="column.typeExcluded">not</if> (`${column.typeColumn}` &lt;=&gt; #{column.typeValue})
+            </if>
+        </foreach>
+    </select>
+
+    <!-- 保留账号在同一主题、同一场次玩过。x 是要判断的那一行。 -->
+    <sql id="survivorPlayed">
+        exists (select 1 from topic_route_session a where a.member_id = #{survivor}
+                and a.topic_id = ${x}.topic_id and coalesce(a.activity_id, 0) = coalesce(${x}.activity_id, 0))
+        or exists (select 1 from player_run_session a where a.member_id = #{survivor}
+                and a.topic_id = ${x}.topic_id and coalesce(a.activity_id, 0) = coalesce(${x}.activity_id, 0))
+        or exists (select 1 from player_node_progress a where a.member_id = #{survivor} and a.del_flag = 0
+                and a.topic_id = ${x}.topic_id and coalesce(a.activity_id, 0) = coalesce(${x}.activity_id, 0))
+    </sql>
+
+    <sql id="stays">
+        <trim prefixOverrides="or">
+            <if test="c.pairStays">
+                <foreach item="other" collection="c.pairColumns">or t.`${other}` &lt;=&gt; #{survivor} </foreach>
+            </if>
+            <foreach item="rest" collection="c.uniqueKeys">
+                or exists (select 1 from `${c.table}` s where s.`${c.column}` = #{survivor}
+                <foreach item="part" collection="rest"> and s.`${part}` = t.`${part}`</foreach>)
+            </foreach>
+            <if test="c.sameTopic">
+                or <include refid="survivorPlayed"><property name="x" value="t"/></include>
+            </if>
+            <if test="c.routeColumn != null">
+                or exists (select 1 from topic_route_session r where r.id = t.`${c.routeColumn}`
+                    and r.member_id = #{closed}
+                    and (<include refid="survivorPlayed"><property name="x" value="r"/></include>))
+            </if>
+            <if test="c.invitee">or t.id in (#{closed}, #{survivor})</if>
+        </trim>
+    </sql>
+
+    <sql id="closedRows">
+        from `${c.table}` t where t.`${c.column}` = #{closed}
+        <if test="c.typeColumn != null">
+            and <if test="c.typeExcluded">not</if> (t.`${c.typeColumn}` &lt;=&gt; #{c.typeValue})
+        </if>
+    </sql>
+
+    <select id="summarize" resultType="com.chengyinhub.business.accountlink.MergeRows" useCache="false" flushCache="true">
+        select count(1) as total,
+               <choose>
+                   <when test="c.alwaysMoves">0</when>
+                   <otherwise>coalesce(sum(case when <include refid="stays"/> then 1 else 0 end), 0)</otherwise>
+               </choose> as stays,
+               cast(coalesce(sum(crc32(concat_ws('|',
+               <foreach item="name" collection="c.columns" separator=",">quote(t.`${name}`)</foreach>))), 0) as char) as checksum
+        <include refid="closedRows"/>
+    </select>
+
+    <select id="selectMovingKeys" resultType="java.lang.String" useCache="false" flushCache="true">
+        select cast(json_array(<foreach item="key" collection="c.primaryKey" separator=",">t.`${key}`</foreach>) as char)
+        <include refid="closedRows"/>
+        <if test="!c.alwaysMoves">and not (<include refid="stays"/>)</if>
+        order by <foreach item="key" collection="c.primaryKey" separator=",">t.`${key}`</foreach>
+    </select>
+
+    <select id="countPairRows" resultType="int" useCache="false" flushCache="true">
+        select count(1) from `${table}`
+        where (`${left}` = #{one} and `${right}` = #{two}) or (`${left}` = #{two} and `${right}` = #{one})
+    </select>
+
+    <!-- 每一项都对两个账号各查一次。状态取值见各表注释；拿不准的状态按未了结处理。 -->
+    <select id="selectBlockers" resultType="java.lang.String" useCache="false" flushCache="true">
+        select b.reason from (
+        select '余额不为零，请先提现或核对' as reason, count(1) as n from ums_member
+            where id = #{memberId} and coalesce(balance, 0) != 0
+        <if test="tables.contains('cms_registration')">
+            union all select '有未支付或支付中的报名', count(1) from cms_registration
+            where member_id = #{memberId} and (registration_status = 1 or payment_status = 1)
+        </if>
+        <if test="tables.contains('oms_order')">
+            union all select '有未支付的订单', count(1) from oms_order
+            where member_id = #{memberId} and status = 0 and coalesce(del_flag, 0) = 0
+            union all select '有订单正在售后或退款', count(1) from oms_order
+            where member_id = #{memberId} and aftersale_status in (2, 3) and coalesce(del_flag, 0) = 0
+        </if>
+        <if test="tables.contains('refund_application')">
+            union all select '有未完成的退款', count(1) from refund_application
+            where member_id = #{memberId} and coalesce(del_flag, 0) = 0
+              and (coalesce(status, 0) = 0
+                   or status = 1 and coalesce(refund_amount, 0) > 0 and coalesce(payout_status, 0) not in (1, 4))
+        </if>
+        <if test="tables.contains('cms_registration_xpay')">
+            union all select '有虚拟支付未完成或正在退款', count(1) from cms_registration_xpay
+            where member_id = #{memberId} and state not in (1, 3, 5)
+        </if>
+        <if test="tables.contains('platform_pass_order')">
+            union all select '有通行证订单未支付、退款中或待复核', count(1) from platform_pass_order
+            where member_id = #{memberId} and (status not in (1, 2, 3) or review_status = 1)
+        </if>
+        <if test="tables.contains('marketing_product_order')">
+            union all select '有未支付的商品订单', count(1) from marketing_product_order
+            where member_id = #{memberId} and status = 0
+        </if>
+        <if test="tables.contains('host_tip_intent')">
+            union all select '有未完成的小费支付', count(1) from host_tip_intent
+            where payer_member_id = #{memberId} and status in (0, 1)
+        </if>
+        <if test="tables.contains('ums_member_withdrawal')">
+            union all select '有未完成的提现', count(1) from ums_member_withdrawal
+            where member_id = #{memberId} and coalesce(del_flag, 0) = 0 and coalesce(status, 0) not in (2, 3)
+        </if>
+        <if test="tables.contains('member_cash_withdraw')">
+            union all select '有未完成的提现', count(1) from member_cash_withdraw
+            where member_id = #{memberId} and coalesce(status, 0) not in (1, 2)
+        </if>
+        <if test="tables.contains('user_invoice_application')">
+            union all select '有处理中的发票申请', count(1) from user_invoice_application
+            where member_id = #{memberId} and status not in ('ISSUED', 'REJECTED', 'CANCELLED')
+        </if>
+        <if test="tables.contains('club_member')">
+            union all select '是俱乐部管理员，请先卸任', count(1) from club_member
+            where member_id = #{memberId} and coalesce(role, 0) != 0 and coalesce(del_flag, 0) = 0
+        </if>
+        ) b where b.n > 0
+    </select>
+
+    <select id="countActivePasses" resultType="int" useCache="false" flushCache="true">
+        select count(distinct member_id) from platform_pass_membership
+        where member_id in (#{one}, #{two}) and status = 1 and valid_to > now()
+    </select>
+
+    <sql id="signedPoints">
+        coalesce(sum(case when t.change_type = 2 then -abs(t.change_points) else t.change_points end), 0)
+    </sql>
+
+    <select id="sumPointLedger" resultType="long" useCache="false" flushCache="true">
+        select <include refid="signedPoints"/> from ums_member_points_detail t
+        where t.member_id = #{memberId} and coalesce(t.del_flag, 0) = 0
+    </select>
+
+    <select id="sumMovingPoints" resultType="long" useCache="false" flushCache="true">
+        select <include refid="signedPoints"/> <include refid="closedRows"/>
+          and coalesce(t.del_flag, 0) = 0
+        <if test="!c.alwaysMoves">and not (<include refid="stays"/>)</if>
+    </select>
+
+    <select id="selectGrowth" resultType="com.chengyinhub.business.accountlink.MergeGrowth"
+            useCache="false" flushCache="true">
+        select m.id as memberId, g.id as expRowId, g.exp_value as exp, p.id as growthRowId, p.level, p.total_checkins as checkins,
+               p.total_mileage as mileage, p.streak_days as streak, p.last_checkin_date as lastCheckin
+        from ums_member m
+        left join member_growth g on g.member_id = m.id
+        left join player_growth p on p.member_id = m.id
+        where m.id = #{memberId}
+    </select>
+
+    <insert id="insertChanges">
+        insert into account_link_change
+            (review_id, table_name, column_name, row_key, old_member_id, create_time) values
+        <foreach item="key" collection="keys" separator=",">
+            (#{reviewId}, #{c.table}, #{c.column}, #{key}, #{oldMemberId}, now())
+        </foreach>
+    </insert>
+
+    <insert id="insertValueChange">
+        insert into account_link_change
+            (review_id, table_name, column_name, row_key, old_member_id, old_value, create_time)
+        values (#{reviewId}, #{table}, #{column}, concat('[', #{rowId}, ']'), #{memberId}, #{oldValue}, now())
+    </insert>
+
+    <update id="moveRows">
+        update `${c.table}` set `${c.column}` = #{survivor}
+        <foreach item="name" collection="c.autoTimeColumns">, `${name}` = `${name}`</foreach>
+        where `${c.column}` = #{closed} and
+        <foreach item="name" collection="c.primaryKey" open="(" separator="," close=")">`${name}`</foreach> in
+        <foreach item="key" collection="keys" open="(" separator="," close=")">
+            <foreach item="part" collection="key" open="(" separator="," close=")">#{part}</foreach>
+        </foreach>
+    </update>
+</mapper>

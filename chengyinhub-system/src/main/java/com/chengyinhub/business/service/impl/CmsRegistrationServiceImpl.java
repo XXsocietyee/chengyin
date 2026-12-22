@@ -988,13 +988,14 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
     @Override
     @Transactional
     public CmsRegistration createSelfPlayPass(Long memberId, Long topicId, String realName, String phone) {
-        return createSelfPlayPassInternal(memberId, topicId, realName, phone, null, null, null);
+        return createSelfPlayPassInternal(memberId, topicId, realName, phone, null, null, null, false);
     }
 
     private CmsRegistration createSelfPlayPassInternal(Long memberId, Long topicId,
                                                        String realName, String phone, String requestId,
                                                        String requestFingerprint,
-                                                       com.chengyinhub.business.domain.CmsPromoCode promoCode) {
+                                                       com.chengyinhub.business.domain.CmsPromoCode promoCode,
+                                                       boolean contactless) {
         RestoreDispatchGuard.requireDispatchAllowed();
         // 自玩配额没有独立库存列，锁主题行作为同主题建单的串行点；不能先做普通读再计数，
         // 否则并发非会员会同时看见同一个剩余名额并绕过会员保留规则。
@@ -1007,6 +1008,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
             assertFreeTopicOpen(topic, new Date());
             // 免费判定(evaluate)是另一次读;按加锁行复核真正要收的自玩价,收费即回「刷新重下」。
             if (topic.getSelfPlayPrice() != null && topic.getSelfPlayPrice().signum() != 0) {
+                if (contactless) throw selfPlayNotFree();
                 throw new RuntimeException("票价已变更,请刷新后重新下单");
             }
         } else {
@@ -1025,7 +1027,9 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         // H2 兼容边界:旧客户端不带 requestId 时，维持会员级复用，避免连点产生两张待支付单。
         // 新客户端一旦带 requestId，只能重放同一 requestId + 指纹；不能借用旧客户端或另一请求的
         // 待支付单，否则会把“不同请求”伪装为成功重放。查询在主题行锁之后，查已有→建新单仍串行。
-        CmsRegistration reusable = findLiveSelfPlayPass(topicId, memberId);
+        // 不留联系方式的同一请求并发到达时,先到的一笔可能已经完成(0 元单随即置已付):后到的要拿回同一张。
+        CmsRegistration reusable = findLiveSelfPlayPass(topicId, memberId,
+                contactless ? requestId : null, requestFingerprint);
         if (reusable != null) {
             if (requestId != null && (requestFingerprint == null || !requestId.equals(reusable.getRequestId())
                     || !requestFingerprint.equals(reusable.getRequestFingerprint()))) {
@@ -1055,6 +1059,11 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         boolean promoApplied = promoLowers(price, promoCode);
         if (promoApplied) {
             price = applyPromoCap(price, promoCode);
+        }
+
+        // 不留联系方式只允许 0 元单:同一把主题锁、同一次取价,判定后不再变。抛出即整笔回滚,不留订单行。
+        if (contactless && price.signum() != 0) {
+            throw selfPlayNotFree();
         }
 
         // [#22 二清闸] 自玩恒收费(上面 :509 已强制 selfPlayPrice > 0)且 ② 的 CONTENT 槽恒为第三方
@@ -1113,10 +1122,21 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
             throw new IllegalStateException("自玩报名原订单写入失败");
         }
         if (passCoverage != null) {
-            platformPassService.recordClaim(passCoverage, memberId, topicId, r.getId());
+            try {
+                platformPassService.recordClaim(passCoverage, memberId, topicId, r.getId());
+            } catch (com.chengyinhub.business.platformpass.PlatformPassException lost) {
+                // 取价之后通行证刚好到期或退款:本单不再是 0 元。
+                if (contactless && "PASS_COVERAGE_LOST".equals(lost.getReasonCode())) throw selfPlayNotFree();
+                throw lost;
+            }
         }
         r.setPromoCodeApplied(promoApplied);
         return r;
+    }
+
+    private static com.chengyinhub.business.service.RegistrationCheckoutException selfPlayNotFree() {
+        return new com.chengyinhub.business.service.RegistrationCheckoutException(
+                409, "这条路线需要购票或通行证才能开始", "SELF_PLAY_NOT_FREE");
     }
 
     /**
@@ -1169,13 +1189,18 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
      *
      * @return 可以直接复用的待支付通行证；已持有有效权益时抛业务异常；都没有时返回 null 让调用方建新单。
      */
-    private CmsRegistration findLiveSelfPlayPass(Long topicId, Long memberId) {
+    private CmsRegistration findLiveSelfPlayPass(Long topicId, Long memberId,
+                                                 String sameRequestId, String sameFingerprint) {
         List<CmsRegistration> live = cmsRegistrationMapper.selectLiveSelfPlayPasses(topicId, memberId);
         if (live == null || live.isEmpty()) {
             return null;
         }
         for (CmsRegistration pass : live) {
             if (pass != null && Integer.valueOf(2).equals(pass.getRegistrationStatus())) {
+                if (sameRequestId != null && sameFingerprint != null && sameRequestId.equals(pass.getRequestId())
+                        && sameFingerprint.equals(pass.getRequestFingerprint())) {
+                    return pass;
+                }
                 // 已经买过且还在 90 天有效期内:再卖一张就是重复权益 + 重复扣款。
                 throw new RuntimeException("你已持有该主题的自玩通行证,可直接开玩");
             }
@@ -2339,6 +2364,11 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
             originalActivity = cmsActivityMapper.selectCmsActivityById(request.getOwnerId());
             RegistrationTopicFence.lockActivityTopic(originalActivity, cmsTopicMapper);
         }
+        if (Integer.valueOf(1).equals(request.getOwnerType())) {
+            // 自玩单先锁主题再做任何普通读:可重复读的快照在第一次普通读时定格,放在锁之前的话,
+            // 等到锁以后数到的仍是旧名额,并发开局会超过自玩配额。锁序与支付回调一致:主题 → 会员。
+            cmsTopicMapper.selectCmsTopicByIdForUpdate(request.getOwnerId());
+        }
         rejectWhileChargeablePendingOrder(memberId, request.getOwnerType(), request.getOwnerId(), normalizedRequestId);
         ClubWaitlistClaim waitlistClaim;
         if (clubWaitlistOrderBridge == null) {
@@ -2356,7 +2386,8 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         if (Integer.valueOf(1).equals(request.getOwnerType())) {
             if (waitlistClaim != null) throw new RuntimeException("自玩通行证不支持候补 offer");
             created.add(createSelfPlayPassInternal(memberId, request.getOwnerId(),
-                    request.getRealName(), request.getPhone(), normalizedRequestId, requestFingerprint, promoCode));
+                    request.getRealName(), request.getPhone(), normalizedRequestId, requestFingerprint, promoCode,
+                    request.startsWithoutContact()));
         } else if (request.getTickets() != null && !request.getTickets().isEmpty()) {
             if (waitlistClaim != null) throw new RuntimeException("多票报名不支持候补 offer");
             created = createMultiTicketRegistrationsInternal(memberId, request.getOwnerType(),

@@ -1,5 +1,6 @@
 package com.chengyinhub.business.service.impl;
 
+import com.chengyinhub.business.accountlink.AccountLinkReviewService;
 import com.chengyinhub.business.domain.CmsRegistration;
 import com.chengyinhub.business.domain.CmsTopic;
 import com.chengyinhub.business.domain.UmsMember;
@@ -91,6 +92,68 @@ class RegistrationPurchaseProfileEligibilityTest {
         }
         verifyNoInteractions(creation, payment);
         verify(registrations, never()).completeZeroAmountPayment(anyString());
+    }
+
+    // ---- 等待客服合并账号期间 ----
+
+    @Test
+    void openReviewAllowsBuyingAndPayingWithTheProvedNumberOnly() {
+        AccountLinkReviewService reviews = waitingForSupport();
+        original.setPayableAmount(new BigDecimal("19.90"));
+        original.setPhone("13800001111");
+        assertEquals(Map.of("channel", "JSAPI"), checkout.createOrReplay(MEMBER, request).getData().get("payParams"));
+        original.setPaymentStatus(1);
+        assertEquals(Map.of("channel", "APP"), checkout.retryPayment(MEMBER, REG, true).getData().get("payParams"));
+        verify(reviews, times(2)).proofOf(MEMBER, "13800001111");
+
+        request.setPhone("13900002222");
+        RegistrationCheckoutException create = assertThrows(RegistrationCheckoutException.class,
+                () -> checkout.createOrReplay(MEMBER, request));
+        assertEquals("ACCOUNT_LINK_REVIEW_PHONE_REQUIRED", create.getErrorCode());
+        // 继续支付看的是已落库报名单上的号码，不看客户端
+        original.setPhone("13900002222");
+        assertEquals("ACCOUNT_LINK_REVIEW_PHONE_REQUIRED", assertThrows(RegistrationCheckoutException.class,
+                () -> checkout.retryPayment(MEMBER, REG)).getErrorCode());
+        assertThrows(RegistrationCheckoutException.class, () -> checkout.retryNativePayment(MEMBER, REG));
+        verify(creation, times(1)).create(any(), any(), any(), any());
+    }
+
+    @Test
+    void openReviewStillNeedsASavedParticipant() {
+        waitingForSupport();
+        when(participants.selectOwnedAddressList(MEMBER)).thenReturn(List.of());
+        assertEquals("请先补全参与人姓名，再购买", assertThrows(RegistrationCheckoutException.class,
+                () -> checkout.createOrReplay(MEMBER, request)).getMessage());
+    }
+
+    /** 没有申请、已关闭、已过期、开关关闭在服务层都是 NO_REVIEW，见 AccountMergeMySqlIT。 */
+    @Test
+    void withoutAnOpenReviewTheNormalRuleApplies() {
+        AccountLinkReviewService reviews = waitingForSupport();
+        when(reviews.proofOf(any(), any())).thenReturn(AccountLinkReviewService.PhoneProof.NO_REVIEW);
+        RegistrationCheckoutException refused = assertThrows(RegistrationCheckoutException.class,
+                () -> checkout.createOrReplay(MEMBER, request));
+        assertEquals("请先绑定手机号，再购买", refused.getMessage());
+        assertNull(refused.getErrorCode());
+        verifyNoInteractions(creation, payment);
+    }
+
+    @Test
+    void aBoundPhoneNeverConsultsTheReview() {
+        AccountLinkReviewService reviews = waitingForSupport();
+        member.setPhone("13800001111");
+        request.setPhone("13900002222");
+        checkout.createOrReplay(MEMBER, request);
+        verifyNoInteractions(reviews);
+    }
+
+    private AccountLinkReviewService waitingForSupport() {
+        member.setPhone("");
+        AccountLinkReviewService reviews = mock(AccountLinkReviewService.class);
+        when(reviews.proofOf(any(), any())).thenReturn(AccountLinkReviewService.PhoneProof.DIFFERENT);
+        when(reviews.proofOf(MEMBER, "13800001111")).thenReturn(AccountLinkReviewService.PhoneProof.MATCH);
+        ReflectionTestUtils.setField(gate, "accountLinkReviews", reviews);
+        return reviews;
     }
 
     @Test

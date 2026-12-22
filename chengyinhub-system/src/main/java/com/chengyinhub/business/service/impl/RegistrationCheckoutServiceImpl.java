@@ -110,7 +110,7 @@ public class RegistrationCheckoutServiceImpl implements IRegistrationCheckoutSer
             throw new RegistrationCheckoutException(409, pending.getMessage(), pending.getErrorCode(),
                     pending.getRegistrationId());
         }
-        return finishOrder(memberId, order, isAppChannel(request));
+        return finishOrder(memberId, order, isAppChannel(request), request.startsWithoutContact());
     }
 
     @Override
@@ -144,7 +144,7 @@ public class RegistrationCheckoutServiceImpl implements IRegistrationCheckoutSer
             throw new RegistrationCheckoutException(403, "报名不存在或无权操作");
         }
         if (!Integer.valueOf(2).equals(observed.getPaymentStatus())) {
-            registrationOrderCreateGate.validatePurchaseProfile(memberId, observed.getRealName());
+            registrationOrderCreateGate.validatePurchaseProfile(memberId, observed.getRealName(), observed.getPhone());
         }
         List<CmsRegistration> zeroOrder = registrationService.completeZeroAmountPaymentForRetry(
                 registrationId, memberId);
@@ -203,7 +203,7 @@ public class RegistrationCheckoutServiceImpl implements IRegistrationCheckoutSer
             throw new RegistrationCheckoutException(403, "报名不存在或无权操作");
         }
         if (!Integer.valueOf(2).equals(observed.getPaymentStatus())) {
-            registrationOrderCreateGate.validatePurchaseProfile(memberId, observed.getRealName());
+            registrationOrderCreateGate.validatePurchaseProfile(memberId, observed.getRealName(), observed.getPhone());
         }
         List<CmsRegistration> zeroOrder = registrationService.completeZeroAmountPaymentForRetry(
                 registrationId, memberId);
@@ -371,13 +371,13 @@ public class RegistrationCheckoutServiceImpl implements IRegistrationCheckoutSer
     }
 
     private RegistrationCheckoutResult finishOrder(Long memberId, RegistrationOrderResult order,
-                                                    boolean appChannel) {
+                                                    boolean appChannel, boolean contactless) {
         CmsRegistration primary = order == null ? null : order.getPrimary();
         if (primary == null) {
             throw new RegistrationCheckoutException(500, "报名记录不存在");
         }
-        if (order.isReplayed() && !Integer.valueOf(2).equals(primary.getPaymentStatus())) {
-            registrationOrderCreateGate.validatePurchaseProfile(memberId, primary.getRealName());
+        if (!contactless && order.isReplayed() && !Integer.valueOf(2).equals(primary.getPaymentStatus())) {
+            registrationOrderCreateGate.validatePurchaseProfile(memberId, primary.getRealName(), primary.getPhone());
         }
         List<CmsRegistration> registrations = order.getRegistrations();
         Map<String, Object> data = mapOrder(primary, registrations);

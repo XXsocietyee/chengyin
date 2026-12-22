@@ -50,6 +50,8 @@ security:
 logging:
   level:
     com.chengyinhub: ${CHENGYIN_LOG_LEVEL:info}
+    # debug 会打印 SQL 参数，这里含 Apple 账号码，不随上面放开
+    com.chengyinhub.business.platformpass.mapper: info
     org.springframework: warn
 
 # 用户配置
@@ -122,6 +124,12 @@ token:
     idleTime: 1440
     # 小程序会话绝对有效期：7 天
     absoluteTime: 10080
+    # iPhone App 会话单独时限（App 无法像小程序那样静默重新登录）
+    iphone:
+      # 空闲有效期：30 天
+      idleTime: 43200
+      # 绝对有效期：180 天
+      absoluteTime: 259200
 
 # 优惠券出示码使用独立密钥；缺少配置时仅关闭签发/核验入口，不能借用 JWT 密钥。
 coupon:
@@ -175,6 +183,26 @@ platform-pass:
     offer-id: ${PLATFORM_PASS_XPAY_OFFER_ID:${PLATFORM_PASS_XPAY_OFFERID:}}
     app-key: ${PLATFORM_PASS_XPAY_APP_KEY:${PLATFORM_PASS_XPAY_APPKEY:}}
     env: ${PLATFORM_PASS_XPAY_ENV:1}
+  # App 内经 Apple 内购售卖通行证（docs/api/apple-pass.md）。根证书是 Apple 官网公开文件，放服务器本地，这里只填路径。
+  apple:
+    enabled: ${PLATFORM_PASS_APPLE_ENABLED:false}
+    # 关闭时只向 sandbox-member-ids 里的会员出售（Apple 审核早于美国路线上线）；已付款的照常交付
+    open: ${PLATFORM_PASS_APPLE_OPEN:false}
+    bundle-id: ${PLATFORM_PASS_APPLE_BUNDLE_ID:}
+    app-apple-id: ${PLATFORM_PASS_APPLE_APP_APPLE_ID:}
+    root-certificate-paths: ${PLATFORM_PASS_APPLE_ROOT_CERTIFICATE_PATHS:}
+    products:
+      MONTH: ${PLATFORM_PASS_APPLE_PRODUCT_MONTH:com.chengyinhub.chengyinApp.pass.month}
+      YEAR: ${PLATFORM_PASS_APPLE_PRODUCT_YEAR:com.chengyinhub.chengyinApp.pass.year}
+    storefronts: ${PLATFORM_PASS_APPLE_STOREFRONTS:USA}
+    # 可用沙箱购买的会员 ID，逗号分隔（审核账号、测试员）；其他人的沙箱购买一律拒绝
+    sandbox-member-ids: ${PLATFORM_PASS_APPLE_SANDBOX_MEMBER_IDS:}
+
+# 自玩开局
+self-play:
+  contactless:
+    # App 里不留姓名和电话开始 0 元自玩（docs/api/contactless-start.md），默认关
+    enabled: ${SELF_PLAY_CONTACTLESS_ENABLED:false}
 
 # MyBatis配置
 mybatis:
