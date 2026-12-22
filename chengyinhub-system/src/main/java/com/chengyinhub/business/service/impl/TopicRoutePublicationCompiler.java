@@ -1066,7 +1066,7 @@ final class TopicRoutePublicationCompiler {
             frozen.put("atmospherePreset", opening.getAtmospherePreset());
             frozen.set("blocks", JSON.valueToTree(ChapterBlockReadSupport.resolveFromTopicNodes(opening, liveNodes)));
         }
-        freezeNodeAnswers(root.putObject(NodeJourneySnapshot.NODE_ANSWERS_KEY), liveNodes, templatesById);
+        freezeNodeAnswers(root.putObject(NodeJourneySnapshot.NODE_ANSWERS_KEY), topic == null ? null : topic.getId(), liveNodes, templatesById);
         if (selectedTheme != null) {
             ObjectNode frozen = selectedTheme;
             for(JsonNode ch:frozen.path("chapters")) {
@@ -1238,9 +1238,9 @@ final class TopicRoutePublicationCompiler {
             if (chapter == null || chapter.getAudioUrl() == null) target.putNull("chapterAudioUrl");
             else target.put("chapterAudioUrl", chapter.getAudioUrl());
             if (template != null) {
-                // r17-L01:qa PICK 的提示以高级配置 hintLadder 为准派生,模板列的旧提示答的可能是另一道题
+                // r17-L01:仅 20 条官方路线;qa PICK 的提示以高级配置 hintLadder 为准派生,模板列的旧提示答的可能是另一道题
                 com.chengyinhub.business.service.support.QaContentAlignment.Derived derived =
-                        com.chengyinhub.business.service.support.QaContentAlignment.derive(template.getAdvancedConfigJson());
+                        com.chengyinhub.business.service.support.QaContentAlignment.deriveForTopic(topic.getId(), template.getAdvancedConfigJson());
                 if (derived != null && derived.hint1() != null) {
                     // 阶梯只有一个 TEXT 级时 hint2 派生为空:不冻结这一键(=没有二级提示),也不回落到模板里过期的那句
                     putAnswerText(target, "hint1", derived.hint1());
@@ -1280,7 +1280,7 @@ final class TopicRoutePublicationCompiler {
      * 传感器配置。每个在架节点写一条(没绑定模板也写空对象,封死新局回退);模板行取不到时
      * 只留空对象。奖励字段(券 / 探索值 / 条件奖励规则)不在此列,仍读实时。
      */
-    private void freezeNodeAnswers(ObjectNode nodeAnswers, List<CmsTopicNode> liveNodes,
+    private void freezeNodeAnswers(ObjectNode nodeAnswers, Long topicId, List<CmsTopicNode> liveNodes,
                                    Map<Long, CmsMemberTemplate> templates) {
         Map<Long, CmsMemberTemplate> byId = templates == null
                 ? Collections.<Long, CmsMemberTemplate>emptyMap() : templates;
@@ -1298,9 +1298,9 @@ final class TopicRoutePublicationCompiler {
             }
             putAnswerText(target, "questionAnswer", template.getQuestionAnswer());
             putAnswerText(target, "correctAnswer", template.getCorrectAnswer());
-            // r17-L01:qa PICK 的揭晓 = 正确选项文案(由高级配置派生),不再冻结模板列里可能过期的那句
+            // r17-L01:仅 20 条官方路线,qa PICK 的揭晓 = 正确选项文案(由高级配置派生);其它作者的路线原样冻结
             com.chengyinhub.business.service.support.QaContentAlignment.Derived derived =
-                    com.chengyinhub.business.service.support.QaContentAlignment.derive(template.getAdvancedConfigJson());
+                    com.chengyinhub.business.service.support.QaContentAlignment.deriveForTopic(topicId, template.getAdvancedConfigJson());
             putAnswerText(target, "answerReveal", derived != null && derived.answerReveal() != null
                     ? derived.answerReveal() : template.getAnswerReveal());
             putAnswerText(target, "questionA", template.getQuestionA());

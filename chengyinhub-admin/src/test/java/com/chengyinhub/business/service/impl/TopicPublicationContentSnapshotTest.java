@@ -72,8 +72,8 @@ class TopicPublicationContentSnapshotTest {
     }
 
     /** r17-L01(c3-P0-1):qa PICK 的提示 / 揭晓在发布时由高级配置派生,模板列里过期的旧句不再冻结。 */
-    @Test void qaPickHintsAndRevealAreDerivedFromTheAdvancedConfigAtPublishTime() throws Exception {
-        Fixture f = new Fixture();
+    @Test void officialRouteQaPickHintsAndRevealAreDerivedFromTheAdvancedConfigAtPublishTime() throws Exception {
+        Fixture f = new Fixture(9913001L);
         f.template.setHint1("拖滑块到 480 年"); f.template.setHint2("十六辈 × 三十年"); f.template.setAnswerReveal("滑块 420–540");
         f.template.setAdvancedConfigJson("{\"schemaVersion\":1,\"qa\":{\"enabled\":true,\"mode\":\"PICK\",\"title\":\"建于何时\","
                 + "\"options\":[{\"id\":\"opt_1\",\"label\":\"明洪武二十七年\",\"correct\":true},{\"id\":\"opt_2\",\"label\":\"清乾隆年间\"}]},"
@@ -83,6 +83,20 @@ class TopicPublicationContentSnapshotTest {
         assertEquals("卫所制", answer.path("hint1").asText());
         assertFalse(answer.has("hint2"), "阶梯只有一级文字提示:不冻结旧 hint2,也不回落到模板");
         assertEquals("明洪武二十七年", answer.path("answerReveal").asText());
+    }
+
+    /** r17-L01 自检(审阅意见):派生只对 20 条官方路线生效;其它作者的路线发布时原样冻结模板列。 */
+    @Test void nonOfficialRoutesKeepTheirAuthoredHintsAndRevealEvenForQaPick() throws Exception {
+        Fixture f = new Fixture(424242L);
+        f.template.setHint1("作者的提示一"); f.template.setHint2("作者的提示二"); f.template.setAnswerReveal("作者的揭晓");
+        f.template.setAdvancedConfigJson("{\"schemaVersion\":1,\"qa\":{\"enabled\":true,\"mode\":\"PICK\",\"title\":\"建于何时\","
+                + "\"options\":[{\"id\":\"opt_1\",\"label\":\"明洪武二十七年\",\"correct\":true},{\"id\":\"opt_2\",\"label\":\"清乾隆年间\"}]},"
+                + "\"hintLadder\":[{\"level\":1,\"type\":\"TEXT\",\"payload\":\"提示一：卫所制\"},"
+                + "{\"level\":2,\"type\":\"ANSWER\",\"payload\":\"答案：明洪武二十七年\"},{\"level\":3,\"type\":\"SKIP\"}]}");
+        JsonNode answer = JSON.readTree(f.compiler.freezePublication(f.topic, null)).path("nodeAnswers").path("11");
+        assertEquals("作者的提示一", answer.path("hint1").asText());
+        assertEquals("作者的提示二", answer.path("hint2").asText());
+        assertEquals("作者的揭晓", answer.path("answerReveal").asText());
     }
 
     @Test void nonQaTemplatesKeepTheirAuthoredHintsAndReveal() throws Exception {
@@ -213,11 +227,12 @@ class TopicPublicationContentSnapshotTest {
         final CmsMemberTemplateMapper templates = mock(CmsMemberTemplateMapper.class);
         final ThemeStateKeyMapper keys = mock(ThemeStateKeyMapper.class);
         final TopicRoutePublicationCompiler compiler;
-        Fixture() {
-            topic.setId(10L); topic.setRouteMode("LINEAR");
-            node.setId(11L); node.setTopicId(10L); node.setChapterId(20L); node.setTemplateId(701L);
+        Fixture() { this(10L); }
+        Fixture(long topicId) {
+            topic.setId(topicId); topic.setRouteMode("LINEAR");
+            node.setId(11L); node.setTopicId(topicId); node.setChapterId(20L); node.setTemplateId(701L);
             node.setStatus(1L); node.setName("station"); node.setHookText("station hook"); node.setCheckinCode("private-scan");
-            chapter.setId(20L); chapter.setTopicId(10L); chapter.setAudioUrl("chapter-audio");
+            chapter.setId(20L); chapter.setTopicId(topicId); chapter.setAudioUrl("chapter-audio");
             template.setId(701L); template.setValidationMethod(1); template.setQuestionAnswer("secret");
             template.setTitle("original title"); template.setQuestionName("original question"); template.setQuestionImg("question-image");
             template.setQuestionA("option-a"); template.setInteractionType("hidden_menu"); template.setCouponId(88L);
@@ -225,7 +240,7 @@ class TopicPublicationContentSnapshotTest {
             when(nodes.selectCmsTopicNodeList(any())).thenReturn(Collections.singletonList(node));
             when(chapters.selectCmsTopicChapterList(any())).thenReturn(Collections.singletonList(chapter));
             when(templates.selectCmsMemberTemplateByIds(any())).thenReturn(Collections.singletonList(template));
-            when(keys.selectByTopicId(10L)).thenReturn(Collections.emptyList());
+            when(keys.selectByTopicId(topicId)).thenReturn(Collections.emptyList());
             compiler = new TopicRoutePublicationCompiler(nodes, templates, chapters, keys, Clock.systemUTC(), JSON,
                     new TopicRouteConfigValidator(), mock(CmsTopicMapper.class));
         }
