@@ -116,6 +116,16 @@ class PublicReadEndpointsSecurityChainTest {
     }
 
     @Test
+    void sessionDeviceEndpointsRequireAuthentication() throws Exception {
+        for (String route : new String[]{"/api/session/devices/list", "/api/session/devices/revoke",
+                "/api/session/devices/revoke-others"}) {
+            mockMvc.perform(post(route))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.code").value(401));
+        }
+    }
+
+    @Test
     void officialEventsAreAnonymousOnlyForGet() throws Exception {
         for (String route : new String[]{"/api/official/events", "/api/official/events/123"}) {
             mockMvc.perform(get(route)).andExpect(status().isOk());

@@ -58,6 +58,21 @@ public class LoginAppUser implements UserDetails
     private String loginChannel;
 
     /**
+     * 会话建立时间（首次登录）；loginTime 随续期改写，不能当首次登录用。旧会话为空。
+     */
+    private Long firstLoginTime;
+
+    /**
+     * 设备名称（登录时由客户端字段或小程序 UA 推出，已清洗、限长）；旧会话或未提供时为空。
+     */
+    private String deviceName;
+
+    /**
+     * 系统版本，如 "iOS 18.2"；旧会话或未提供时为空。
+     */
+    private String systemVersion;
+
+    /**
      * 登录IP地址
      */
     private String ipaddr;
@@ -233,6 +248,30 @@ public class LoginAppUser implements UserDetails
 
     public void setLoginChannel(String loginChannel) {
         this.loginChannel = loginChannel;
+    }
+
+    public Long getFirstLoginTime() {
+        return firstLoginTime;
+    }
+
+    public void setFirstLoginTime(Long firstLoginTime) {
+        this.firstLoginTime = firstLoginTime;
+    }
+
+    public String getDeviceName() {
+        return deviceName;
+    }
+
+    public void setDeviceName(String deviceName) {
+        this.deviceName = deviceName;
+    }
+
+    public String getSystemVersion() {
+        return systemVersion;
+    }
+
+    public void setSystemVersion(String systemVersion) {
+        this.systemVersion = systemVersion;
     }
 
     public AppUser getAppUser() {

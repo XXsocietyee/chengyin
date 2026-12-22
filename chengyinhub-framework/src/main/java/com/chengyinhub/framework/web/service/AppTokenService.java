@@ -11,6 +11,7 @@ import com.chengyinhub.common.utils.StringUtils;
 import com.chengyinhub.common.utils.ip.AddressUtils;
 import com.chengyinhub.common.utils.ip.IpUtils;
 import com.chengyinhub.common.utils.uuid.IdUtils;
+import com.chengyinhub.framework.web.service.session.AppSessionDeviceLabels;
 import eu.bitwalker.useragentutils.UserAgent;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -151,6 +152,8 @@ public class AppTokenService
         String token = IdUtils.fastUUID();
         loginAppUser.setToken(token);
         setUserAgent(loginAppUser);
+        setDevice(loginAppUser, ServletUtils.getRequest());
+        loginAppUser.setFirstLoginTime(System.currentTimeMillis());
         long epoch = appSessionRegistryService.currentOrCreateEpoch(loginAppUser.getUserId());
         if (credentialEpoch.longValue() != epoch) {
             throw new com.chengyinhub.common.exception.ServiceException("登录状态已变更，请重新登录");
@@ -277,6 +280,46 @@ public class AppTokenService
         loginAppUser.setLoginLocation(AddressUtils.getRealAddressByIP(ip));
         loginAppUser.setBrowser(userAgent.getBrowser().getName());
         loginAppUser.setOs(userAgent.getOperatingSystem().getName());
+    }
+
+    /**
+     * 记录登录设备的展示信息：优先取登录请求的可选字段 deviceName / systemVersion，
+     * 其次解析小程序 UA。都没有就留空（列表显示为未知设备），旧客户端照常登录。
+     */
+    private void setDevice(LoginAppUser loginAppUser, HttpServletRequest request) {
+        if (request == null) {
+            return;
+        }
+        String deviceName = AppSessionDeviceLabels.cleanDeviceName(
+                request.getParameter(AppSessionDeviceLabels.FIELD_DEVICE_NAME));
+        String version = AppSessionDeviceLabels.cleanVersion(
+                request.getParameter(AppSessionDeviceLabels.FIELD_SYSTEM_VERSION));
+        String system = version == null ? null : (isIphoneSession(loginAppUser) ? "iOS " + version : version);
+        String[] fromUserAgent = AppSessionDeviceLabels.fromMiniProgramUserAgent(request.getHeader("User-Agent"));
+        loginAppUser.setDeviceName(deviceName != null ? deviceName : fromUserAgent[0]);
+        loginAppUser.setSystemVersion(system != null ? system : fromUserAgent[1]);
+    }
+
+    /** 读取会话缓存；不存在（已退出、已撤销或已过期）时返回 null。 */
+    public LoginAppUser readSession(String token) {
+        if (StringUtils.isEmpty(token)) {
+            return null;
+        }
+        return redisCache.getCacheObject(getTokenKey(token));
+    }
+
+    /**
+     * 会话建立时间。新会话取 firstLoginTime；本功能上线前建立的会话没有该字段，
+     * 由绝对过期时间减去该渠道的绝对有效期推出（建会话时正是这样算出绝对过期时间的）。
+     */
+    public Long sessionStartedAt(LoginAppUser loginAppUser) {
+        if (loginAppUser.getFirstLoginTime() != null) {
+            return loginAppUser.getFirstLoginTime();
+        }
+        if (loginAppUser.getAbsoluteExpireTime() == null) {
+            return null;
+        }
+        return loginAppUser.getAbsoluteExpireTime() - absoluteMinutes(loginAppUser) * MILLIS_MINUTE;
     }
 
     /**
