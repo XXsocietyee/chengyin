@@ -202,8 +202,6 @@
 .qa__fb--ok { background: transparent; color: var(--gk-ink); }
 .qa__fb--ok .qa__fb-h { color: var(--cy-color-status-success); }   /* 2026-11-24 主人规则:「答对了」恒为成功绿,不读外观墨色 / 皮肤灰 */
 .qa__fb--no { background: transparent; color: var(--gk-mute); }
-.qa__fb-kg { font-size: 96rpx; line-height: 108rpx; text-align: center; color: var(--gk-ink, currentColor); }   /* r17-L18 中间答案:中性半圆,不是 ✗ */
-.qa__fb--keep { background: transparent; }
 
 /* P-10 打字题答错:下划线变红,反馈条用同一套红;下一次输入即清。只做颜色过渡,不抖动 */
 .qa__input--wrong { box-shadow: var(--gk-opt-sh, none); }   /* 2026-12-08 原型 qaText 判错不动输入框(.gin.err 只属于输入挑战);对错落在下面的点阵 ✗ 和那一句上 */

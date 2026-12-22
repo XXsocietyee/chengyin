@@ -60,5 +60,5 @@ test('wxml 把 keep-going 接到 qa 组件,◐ 只在 kgOn 时出现', () => {
   const dispatcher = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit/index.wxml'), 'utf8')
   assert.match(dispatcher, /keep-going="\{\{kit\.keepGoing\}\}" keep-going-seq="\{\{kit\.keepGoingSeq\}\}"/)
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-qa/index.wxml'), 'utf8')
-  assert.match(wxml, /wx:if="\{\{kgOn\}\}" class="qa__fb-m qa__fb-kg"/)
+  assert.match(wxml, /wx:if="\{\{kgOn\}\}" class="qa__fb-m" style="font-size: 96rpx/)
 })
