@@ -104,6 +104,9 @@ class ApiClubLifecycleTest {
         for (boolean supported : new boolean[] {true, false}) {
             when(clubService.isJoinPolicySupported()).thenReturn(supported);
             when(clubService.selectJoinPolicy(anyLong())).thenReturn(1);
+            // K1:目录走批量读加入方式(同一口径)。
+            when(clubService.selectJoinPolicies(org.mockito.ArgumentMatchers.anyList()))
+                    .thenReturn(java.util.Collections.singletonMap(74L, 1));
             int expected = supported ? 1 : 0;
             nearby.setJoinPolicy(null);
             List<?> listed = (List<?>) controller.list(new Club()).get("data");
@@ -230,6 +233,9 @@ class ApiClubLifecycleTest {
         when(clubService.selectClubList(org.mockito.ArgumentMatchers.any(Club.class)))
                 .thenReturn(new java.util.ArrayList<>(java.util.Arrays.asList(stored)));
         when(clubService.ownerDisplayName(stored)).thenReturn("夜跑阿舟");
+        // K1:目录走批量主理人展示名(同一口径)。
+        when(clubService.ownerDisplayNames(org.mockito.ArgumentMatchers.anyList()))
+                .thenReturn(java.util.Collections.singletonMap(stored.getId(), "夜跑阿舟"));
 
         com.chengyinhub.business.service.IClubLeaderService leaderService =
                 mock(com.chengyinhub.business.service.IClubLeaderService.class);
@@ -237,6 +243,8 @@ class ApiClubLifecycleTest {
         leader.setMemberId(9L);
         leader.setLeaderName("执行俱乐部主理人");
         when(leaderService.selectClubLeaderByMemberId(9L)).thenReturn(leader);
+        when(leaderService.selectClubLeadersByMemberIds(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(java.util.Collections.singletonMap(9L, leader));
         ReflectionTestUtils.setField(controller, "clubLeaderService", leaderService);
 
         List<?> rows = (List<?>) controller.list(new Club()).get("data");

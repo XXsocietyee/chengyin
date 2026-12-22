@@ -28,6 +28,9 @@ public interface ICmsRegistrationMerchantService
      */
     public List<CmsRegistrationMerchant> selectCmsRegistrationMerchantList(CmsRegistrationMerchant cmsRegistrationMerchant);
 
+    /** 与 {@link #selectCmsRegistrationMerchantList} 同一筛选条件,只返回条数。 */
+    public int countCmsRegistrationMerchantList(CmsRegistrationMerchant cmsRegistrationMerchant);
+
     /**
      * 新增商家主题报名
      * 

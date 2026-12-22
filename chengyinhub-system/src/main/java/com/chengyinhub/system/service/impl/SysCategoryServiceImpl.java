@@ -21,6 +21,40 @@ public class SysCategoryServiceImpl implements ISysCategoryService
     private SysCategoryMapper sysCategoryMapper;
 
     /**
+     * K1:按 id 取分类的进程内只读缓存。主题列表 / 活动列表 / 主题详情每次请求都按 id 读分类,
+     * 分类只在后台增删改。显式 TTL {@value #BY_ID_TTL_MS} ms;本类任何写操作立即清空。
+     * 写只经本服务(SysCategoryMapper 无其它调用方),多实例部署时别的实例最多滞后一个 TTL。
+     * 出参一律是副本,调用方改字段(如翻译)不会污染缓存。
+     */
+    static final long BY_ID_TTL_MS = 5 * 60_000L;
+    private final java.util.concurrent.ConcurrentHashMap<Long, CachedCategory> byIdCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private java.util.function.LongSupplier clock = System::currentTimeMillis;
+
+    private static final class CachedCategory
+    {
+        final SysCategory value;
+        final long expiresAt;
+        CachedCategory(SysCategory value, long expiresAt) { this.value = value; this.expiresAt = expiresAt; }
+    }
+
+    /** 测试钩子:注入时钟以验证 TTL。 */
+    void setClock(java.util.function.LongSupplier clock) { this.clock = clock; }
+
+    private void invalidateByIdCache()
+    {
+        byIdCache.clear();
+    }
+
+    private static SysCategory copyOf(SysCategory source)
+    {
+        SysCategory copy = new SysCategory();
+        org.springframework.beans.BeanUtils.copyProperties(source, copy);
+        if (source.getSubCategoryList() != null) copy.setSubCategoryList(new java.util.ArrayList<>(source.getSubCategoryList()));
+        if (!source.getParams().isEmpty()) copy.setParams(new java.util.HashMap<>(source.getParams()));
+        return copy;
+    }
+
+    /**
      * 查询活动、主题等分类
      * 
      * @param id 活动、主题等分类主键
@@ -54,7 +88,7 @@ public class SysCategoryServiceImpl implements ISysCategoryService
     public int insertSysCategory(SysCategory sysCategory)
     {
         sysCategory.setCreateTime(DateUtils.getNowDate());
-        return sysCategoryMapper.insertSysCategory(sysCategory);
+        try { return sysCategoryMapper.insertSysCategory(sysCategory); } finally { invalidateByIdCache(); }
     }
 
     /**
@@ -67,7 +101,7 @@ public class SysCategoryServiceImpl implements ISysCategoryService
     public int updateSysCategory(SysCategory sysCategory)
     {
         sysCategory.setUpdateTime(DateUtils.getNowDate());
-        return sysCategoryMapper.updateSysCategory(sysCategory);
+        try { return sysCategoryMapper.updateSysCategory(sysCategory); } finally { invalidateByIdCache(); }
     }
 
     /**
@@ -79,7 +113,7 @@ public class SysCategoryServiceImpl implements ISysCategoryService
     @Override
     public int deleteSysCategoryByIds(Long[] ids)
     {
-        return sysCategoryMapper.deleteSysCategoryByIds(ids);
+        try { return sysCategoryMapper.deleteSysCategoryByIds(ids); } finally { invalidateByIdCache(); }
     }
 
     /**
@@ -91,7 +125,7 @@ public class SysCategoryServiceImpl implements ISysCategoryService
     @Override
     public int deleteSysCategoryById(Long id)
     {
-        return sysCategoryMapper.deleteSysCategoryById(id);
+        try { return sysCategoryMapper.deleteSysCategoryById(id); } finally { invalidateByIdCache(); }
     }
 
     /**
@@ -101,6 +135,50 @@ public class SysCategoryServiceImpl implements ISysCategoryService
      */
     @Override
     public List<SysCategory> selectSysCategoryListByIds(String[] categoryIds) {
-        return sysCategoryMapper.selectSysCategoryListByIds(categoryIds);
+        if (categoryIds == null || categoryIds.length == 0) {
+            return sysCategoryMapper.selectSysCategoryListByIds(categoryIds);
+        }
+        java.util.TreeSet<Long> ids = new java.util.TreeSet<>();
+        for (String raw : categoryIds) {
+            if (raw == null) continue;
+            try {
+                ids.add(Long.valueOf(raw.trim()));
+            } catch (NumberFormatException e) {
+                // 非数字 id 不进缓存,整次原样交给 SQL(保持旧行为)。
+                return sysCategoryMapper.selectSysCategoryListByIds(categoryIds);
+            }
+        }
+        long now = clock.getAsLong();
+        java.util.Map<Long, SysCategory> found = new java.util.HashMap<>();
+        List<String> missing = new java.util.ArrayList<>();
+        for (Long id : ids) {
+            CachedCategory hit = byIdCache.get(id);
+            if (hit != null && hit.expiresAt > now) { if (hit.value != null) found.put(id, hit.value); }
+            else missing.add(String.valueOf(id));
+        }
+        if (!missing.isEmpty()) {
+            List<SysCategory> rows = sysCategoryMapper.selectSysCategoryListByIds(missing.toArray(new String[0]));
+            long expiresAt = now + BY_ID_TTL_MS;
+            if (rows != null) {
+                for (SysCategory row : rows) {
+                    if (row == null || row.getId() == null) continue;
+                    SysCategory snapshot = copyOf(row);
+                    byIdCache.put(row.getId(), new CachedCategory(snapshot, expiresAt));
+                    found.put(row.getId(), snapshot);
+                }
+            }
+            // 不存在的 id 也记一个 TTL(负缓存),免得引用了已删分类的主题每次都回源;新增分类会清空缓存。
+            for (String raw : missing) {
+                Long id = Long.valueOf(raw);
+                if (!found.containsKey(id)) byIdCache.put(id, new CachedCategory(null, expiresAt));
+            }
+        }
+        // 与 `id in (...)` 主键扫描同序(升序);不存在的 id 照旧不出现。
+        List<SysCategory> out = new java.util.ArrayList<>();
+        for (Long id : ids) {
+            SysCategory hit = found.get(id);
+            if (hit != null) out.add(copyOf(hit));
+        }
+        return out;
     }
 }

@@ -55,6 +55,12 @@ public interface IClubService
     /** join_policy 列是否已落库；缺列时所有调用降级为公开直进。 */
     public boolean isJoinPolicySupported();
 
+    /** 批量读加入方式(clubId → 0 公开 / 1 需审批);列不存在或读失败时返回空表,调用方按 0 处理。 */
+    public java.util.Map<Long, Integer> selectJoinPolicies(List<Long> clubIds);
+
+    /** 批量版 {@link #ownerDisplayName(Club)}:clubId → 主理人展示名,一条 SQL 取全部主理人昵称。 */
+    public java.util.Map<Long, String> ownerDisplayNames(List<Club> clubs);
+
     /** 读取加入策略；迁移未落库或值异常一律返回 0（公开直进）。 */
     public int selectJoinPolicy(Long clubId);
 
