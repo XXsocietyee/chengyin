@@ -1799,8 +1799,8 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <!-- v5.1/v5.2 新玩法分发器:kit 由 cy-advanced-game 抛上来的权威会话视图派生
      (见 utils/playkit-view.js)。这些壳是独立 sheet,套不进面板自己那层 sheet,所以渲染在这里。 -->
 <cy-playkit id="playKit" class="pk-lookhost {{lookClass}}" kit="{{playKit.kit}}" show="{{playKit.show && !playKit.pop}}" shell-head="{{playKit.head || null}}" hint-on="{{helpHere.on(helpPanel, advancedPlay, playKit)}}" bind:kitaction="onPlayKitAction" bind:verdicttap="onKitVerdictTap" /><!-- l-play:分支剧情在居中弹窗里(play-stage.wxml),不盖整屏 -->
-<!-- r17 L15 组队社交层:只在组队场次出现(服务端 available=false 整块不画);领队暂停 / 跟上领队 / 内鬼 / 全队投票 -->
-<cy-team-social wx:if="{{activityId && !isPreview && !isMock}}" id="teamSocial" activity-id="{{activityId * 1}}" node-id="{{sheet.show && sheet.node ? sheet.node.nodeId * 1 : 0}}" bind:follow="onTeamFollow" bind:vote="onTeamVote" bind:state="onTeamState" />
+<!-- r17 L15 组队社交层(宿主 .ts-host 见 index.wxss) -->
+<cy-team-social wx:if="{{activityId && !isPreview && !isMock}}" id="teamSocial" class="ts-host ts-host--{{teamLayer || 'none'}}" activity-id="{{activityId * 1}}" node-id="{{sheet.show && sheet.node ? sheet.node.nodeId * 1 : 0}}" bind:follow="onTeamFollow" bind:vote="onTeamVote" bind:state="onTeamState" bind:layer="onTeamLayer" />
 <!-- 2026-12-07 陪伴角色浮卡(原型 pet3d.js / character.js):顶栏角色钮打开;静帧 + 戳一下的弹簧跳 + 震动 + 一句话,无声音 -->
 <cy-play-companion class="pk-lookhost {{lookClass}}" show="{{companionOpen}}" info="{{companionInfo}}" bind:close="closeCompanion" />
 <cy-play-verdict class="pk-lookhost {{lookClass}}" show="{{r5Verdict.show}}" kind="{{r5Verdict.kind}}" text="{{r5Verdict.text}}" images="{{r5Verdict.images}}" remember="{{r5Verdict.remember}}" cta-label="{{r5Verdict.cta}}" closable="{{true}}" bind:close="closeR5Verdict" /><cy-back-guard show="{{r5Verdict.show}}" priority="{{1}}" bind:back="closeR5Verdict" /><!-- z25:判定屏(z24 震惊体 st1「继续故事」)按返回 = 点一下继续;它没自带守卫,返回落到下面的守卫,收起 / 确认框都被判定屏盖住 = 看着没反应 -->

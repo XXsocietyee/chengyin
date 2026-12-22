@@ -55,4 +55,15 @@ function socialView(state, nodeId) {
   return out;
 }
 
-module.exports = { socialView, resultView };
+/** 宿主层级:full 遮罩 / 面板铺满;bar 右下按钮条;none 不占位。 */
+const layerOf = (v, open) => (!v || !v.show ? 'none' : (v.paused && !v.isLeader) || open ? 'full' : 'bar');
+
+/** 面板 scroll-view 高度(px):按行估(rpx 同 index.wxss 间距),封顶窗口 58%(小屏也露出标题),最少一行。 */
+function panelBodyHeight(v, win) {
+  const R = 116, imp = v.imp || {}, vote = v.vote, res = vote && vote.closed && vote.result;
+  let r = [v.isLeader, imp.on, imp.canToggle, imp.canVote].filter(Boolean).length * R;
+  if (vote) r += 88 + (res ? 60 * (res.imposter ? 2 : 1) + 44 * (res.tally.length + res.ballots.length) : vote.closed ? 0 : (vote.options.length + (vote.canClose ? 1 : 0)) * R + 44);
+  return Math.floor(Math.min(Math.max(R, r + 24) * ((win && win.windowWidth) || 375) / 750, ((win && win.windowHeight) || 667) * 0.58));
+}
+
+module.exports = { socialView, resultView, layerOf, panelBodyHeight };

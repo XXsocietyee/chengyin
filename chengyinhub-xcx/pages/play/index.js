@@ -6674,6 +6674,7 @@ Page({
     const kit = (this.data.playKit || {}).kit;
     if (kit && kit.type === 'accusation' && !!kit.teamVote !== this._teamLeader) this.setData({ 'playKit.kit.teamVote': this._teamLeader });
   },
+  onTeamLayer(e) { const l = (e.detail && e.detail.layer) || 'none'; if (l !== this.data.teamLayer) this.setData({ teamLayer: l }); },
   onTeamVote(e) {
     const d = e.detail || {};
     const kit = (this.data.playKit || {}).kit;
@@ -9273,14 +9274,13 @@ Page({
           || params.topicId !== this.data.topicId || params.activityId !== (this.data.activityId || 0)
           || !sheet.show || !sheet.node || String(sheet.node.nodeId) !== String(node.nodeId)
           || !currentNode || currentNode.done) return;
-      if (!(r.code == 200 || r.code == '200') || !r.data) return;
+      if (!(r.code == 200 || r.code == '200') || !r.data) return this._meetRetry(node);
       // F05 角色卡:roleView 与检定无关,先落(没配 roleViews 时服务端不给,这里清掉上一站的)
       this.setData({ stationRole: r.data.roleView && typeof r.data.roleView === 'object' ? { nodeId: node.nodeId, view: r.data.roleView } : null });
       // r17 L15 集合点:没到齐时服务端不给玩法入口;8 秒再问一次,到齐 / 等满就放出正文与玩法
       const meet = meetView(r.data.rendezvous);
       this.setData({ stationMeet: meet ? Object.assign({ nodeId: node.nodeId }, meet) : null });
-      clearTimeout(this._meetT);
-      if (meet && !meet.open) this._meetT = setTimeout(() => { this._meetT = null; this._probeJourneyCheck(node); }, 8000);
+      clearTimeout(this._meetT); this._meetRetry(node);
       if (r5PlayerRuntime.isR5(r.data)) {
         if ((r.data.allowedActions || []).includes('check')) this.setData({
           'sheet.show': false, journeyCheck: { show: false }, advancedPlay: { show: true, node },
@@ -9298,7 +9298,12 @@ Page({
         this.setData({ 'sheet.show': false });
         this.openChapterFull(); this._guardInlineCheck();   // 第十二轮 k7 N4:量不到就换整屏检定卡
       }
-    }).catch(() => {});
+    }).catch(() => this._meetRetry(node));
+  },
+  // r17 L15 自检:集合卡还在等、站卡还开着就 8 秒再问;请求失败也接着问,不会停在「还在路上」
+  _meetRetry(node) {
+    const m = this.data.stationMeet, s = this.data.sheet || {};
+    if (m && !m.open && m.nodeId == node.nodeId && s.show && s.node && s.node.nodeId == node.nodeId) { clearTimeout(this._meetT); this._meetT = setTimeout(() => { this._meetT = null; this._probeJourneyCheck(node); }, 8000); }
   },
 
   _isJourneyCheckIntentCurrent(intent) {
