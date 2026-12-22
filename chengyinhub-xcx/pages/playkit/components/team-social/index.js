@@ -20,7 +20,7 @@ Component({
     activityId() { this._restart(); },
     nodeId(id) {
       // 领队打开哪一站就上报哪一站,队员据此「跟上领队」
-      if (id > 0 && this._state && this._state.isLeader && id !== this._lead) { this._lead = id; this._post('/sync', { action: 'LEAD', nodeId: id }, true); }
+      if (id > 0 && this._state && this._state.isLeader && id !== this._lead) { this._lead = id; this._post('/api/team/social/sync', { action: 'LEAD', nodeId: id }, true); }
       if (this._state) this._view(this._social(id));
       if (id > 0 && this._idle) this._restart();   // 单人时已停轮询:开站再问一次,有队友了就恢复
     },
@@ -46,9 +46,9 @@ Component({
       this._t = setInterval(() => this._read(), POLL_MS);
       this._read();
     },
-    _send(path, method, data, done) {
+    _send(url, method, data, done) {
       const app = getApp();
-      app.sendRequest({ url: (path.startsWith('/api/') ? '' : '/api/team/social') + path, method, data, header: method === 'POST' ? JSON_HEADER : undefined, hideLoading: true, silentError: true,
+      app.sendRequest({ url, method, data, header: method === 'POST' ? JSON_HEADER : undefined, hideLoading: true, silentError: true,
         success: (r) => done(r || {}), successStatusAbnormal: () => done({}), fail: () => done({}) });
     },
     _apply(r) {
@@ -62,7 +62,7 @@ Component({
     },
     _read() {
       const id = this.data.activityId;
-      this._send('/state?activityId=' + id, 'GET', undefined, (r) => { if (id === this.data.activityId) { this._apply(r); this._solo(); } });
+      this._send('/api/team/social/state?activityId=' + id, 'GET', undefined, (r) => { if (id === this.data.activityId) { this._apply(r); this._solo(); } });
       this._send('/api/team/signal/state?activityId=' + id, 'GET', undefined, (r) => { if (id === this.data.activityId) { this._mate(r); this._solo(); } });
     },
     /** 两边都答「不在队伍 / 只剩自己」才停轮询;请求失败不算 */
@@ -84,39 +84,39 @@ Component({
       this._view(this.data.v);
     },
     /** 写互动:没收到服务端答复时留着同一个请求号,再点一次不会发两条 */
-    _act(path, body) {
+    _act(url, body) {   // 接口写全路径:api-existence-gate 逐条核对后端有没有
       if (this.data.busy) return;
-      const activityId = this.data.activityId, key = path + activityId + JSON.stringify(body);
+      const activityId = this.data.activityId, key = url + activityId + JSON.stringify(body);
       if (!this._rq || this._rq.key !== key) this._rq = { key, id: requestId() };
       this.setData({ busy: true });
-      this._send('/api/team/signal' + path, 'POST', Object.assign({ activityId, requestId: this._rq.id }, body), (r) => {
+      this._send(url, 'POST', Object.assign({ activityId, requestId: this._rq.id }, body), (r) => {
         this.setData({ busy: false });
         if (r.code) this._rq = null;
         if (activityId !== this.data.activityId) return;
         if (r.code != 200) { toast(r.msg || '没有成功，请重试'); return; }
         this._rep = '';
-        if (path === '/phrase') this.setData({ said: body.phraseId }); else this._mate(r);   // 结果就地显示:短句行打勾,互动进记录
+        if (body.phraseId) this.setData({ said: body.phraseId }); else this._mate(r);   // 结果就地显示:短句行打勾,互动进记录
       });
     },
     onMate() { this.setData({ mate: !this.data.mate, says: false, said: '' }); this._rep = ''; this._sig(); },
     onPick(e) { this._slot = e.currentTarget.dataset.slot; this._sig(); },
-    onSignal(e) { this._act('/send', { toSlot: this.data.sg.slot, kind: e.currentTarget.dataset.kind }); },
-    onMute() { const g = this.data.sg; this._act('/mute', { slot: g.slot, muted: !g.muted, expectedRevision: this._mates.muteRevision }); },
+    onSignal(e) { this._act('/api/team/signal/send', { toSlot: this.data.sg.slot, kind: e.currentTarget.dataset.kind }); },
+    onMute() { const g = this.data.sg; this._act('/api/team/signal/mute', { slot: g.slot, muted: !g.muted, expectedRevision: this._mates.muteRevision }); },
     onReport(e) { const id = e.currentTarget.dataset.id; this._rep = this._rep === id ? '' : id; this._sig(); },
-    onReason(e) { const { id, code } = e.currentTarget.dataset; this._act('/report', { signalId: id, reason: code }); },
+    onReason(e) { const { id, code } = e.currentTarget.dataset; this._act('/api/team/signal/report', { signalId: id, reason: code }); },
     onSays() { this.setData({ says: !this.data.says }); this._sig(); },
-    onSay(e) { this.setData({ said: '' }); this._act('/phrase', { phraseId: e.currentTarget.dataset.id }); },
-    _post(path, body, quiet) {
+    onSay(e) { this.setData({ said: '' }); this._act('/api/team/signal/phrase', { phraseId: e.currentTarget.dataset.id }); },
+    _post(url, body, quiet) {
       if (this.data.busy && !quiet) return;
       if (!quiet) this.setData({ busy: true });
-      this._send(path, 'POST', Object.assign({ activityId: this.data.activityId }, body), (r) => {
+      this._send(url, 'POST', Object.assign({ activityId: this.data.activityId }, body), (r) => {
         if (!quiet) this.setData({ busy: false });
         if (!this._apply(r) && !quiet) toast((r && r.msg) || '没有成功，请重试');
       });
     },
     onToggle() { this._view(this.data.v, !this.data.open); },
     onPeek() { this.setData({ peek: !this.data.peek }); },
-    onPause() { this._post('/sync', { action: this.data.v.paused ? 'RESUME' : 'PAUSE' }); },
+    onPause() { this._post('/api/team/social/sync', { action: this.data.v.paused ? 'RESUME' : 'PAUSE' }); },
     /** 队员在自己手机上接着玩:不发请求、不替全队解除;同一次暂停不再盖 */
     onPlayOn() {
       this._playOn = this.data.v.pauseId || '';
@@ -124,13 +124,13 @@ Component({
       this._view(this._social(this.data.nodeId));
       this.triggerEvent('state', { available: true, isLeader: false, paused: false });
     },
-    onImposter() { this._post('/imposter', { on: !this.data.v.imp.on }); },
-    onImposterVote() { this._post('/vote/open', { kind: 'IMPOSTER' }); },
-    onCast(e) { const v = this.data.v.vote; if (v && !v.closed) this._post('/vote/cast', { voteId: v.id, choice: e.currentTarget.dataset.id }); },
-    onClose() { const v = this.data.v.vote; if (v) this._post('/vote/close', { voteId: v.id }); },
+    onImposter() { this._post('/api/team/social/imposter', { on: !this.data.v.imp.on }); },
+    onImposterVote() { this._post('/api/team/social/vote/open', { kind: 'IMPOSTER' }); },
+    onCast(e) { const v = this.data.v.vote; if (v && !v.closed) this._post('/api/team/social/vote/cast', { voteId: v.id, choice: e.currentTarget.dataset.id }); },
+    onClose() { const v = this.data.v.vote; if (v) this._post('/api/team/social/vote/close', { voteId: v.id }); },
     onFollow() { const f = this.data.v.follow; if (f) this.triggerEvent('follow', { nodeId: f.nodeId }); },
     /** 页面转来的「全队指认」:选项就是指认组件里服务端给的嫌疑人。 */
-    openAccuse(options, nodeId) { this._view(this.data.v, true); this._post('/vote/open', { kind: 'ACCUSE', nodeId, options }); },
+    openAccuse(options, nodeId) { this._view(this.data.v, true); this._post('/api/team/social/vote/open', { kind: 'ACCUSE', nodeId, options }); },
     noop() {},
   },
 });

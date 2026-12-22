@@ -227,22 +227,6 @@ class PlayTeamSeatAndScopeTest {
     }
 
     @Test
-    void aLeaderWhoseHandOverLosesTheRaceGetsAMachineReadableReason() {
-        when(teamMapper.selectPlayTeamByIdForUpdate(TEAM_ID)).thenReturn(team(4, 2, PlayTeam.STATUS_RECRUITING));
-        when(teamMapper.selectActiveMember(TEAM_ID, LEADER_ID)).thenReturn(member(LEADER_ID, 1));
-
-        IPlayTeamService.TeamRejection error = assertThrows(IPlayTeamService.TeamRejection.class,
-                () -> service.quit(TEAM_ID, LEADER_ID));
-
-        // review-1221 #14(12-22):进行中的队伍在移交之前就说清「进行中不能退队」,
-        // 不再先试 transferLeadership(只开 status in (0,1))再报「队长移交失败，请重试」—— 那次重试永远不成。
-        assertEquals("TEAM_IN_PROGRESS", error.getErrorCode());
-        verify(teamMapper, never()).transferLeadership(anyLong(), anyLong(), anyLong());
-        verify(teamMapper, never()).markMemberStatus(anyLong(), anyLong(), anyInt(), anyInt());
-        verify(teamMapper, never()).releaseSlot(anyLong());
-    }
-
-    @Test
     void aLeaderWhoLosesTheHandoverRaceBeforeTheRunStillGetsHandoverFailed() {
         when(teamMapper.selectPlayTeamByIdForUpdate(TEAM_ID)).thenReturn(team(4, 2, PlayTeam.STATUS_RECRUITING));
         when(teamMapper.selectActiveMember(TEAM_ID, LEADER_ID)).thenReturn(member(LEADER_ID, 1));

@@ -126,7 +126,7 @@ test('契约:服务端路径 / 短句逐字对齐;不加页面;Skyline 规则', 
   const ctl = fs.readFileSync(path.join(REPO, 'chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiTeamSignalController.java'), 'utf8')
   assert.match(ctl, /@RequestMapping\("\/api\/team\/signal"\)/)
   const js = read('pages/playkit/components/team-social/index.js')
-  for (const p of ['/send', '/mute', '/report', '/phrase']) { assert.ok(ctl.includes('Mapping("' + p + '")'), p); assert.ok(js.includes("_act('" + p + "'"), p) }
+  for (const p of ['/send', '/mute', '/report', '/phrase']) { assert.ok(ctl.includes('Mapping("' + p + '")'), p); assert.ok(js.includes("_act('/api/team/signal" + p + "'"), p) }
   assert.ok(!js.includes('我们先对照两条线索'), '短句正文只从服务端来')
   const phrases = fs.readFileSync(path.join(REPO, 'chengyinhub-system/src/main/java/com/chengyinhub/business/service/support/TeamPhrases.java'), 'utf8')
   assert.equal((phrases.match(/all\.put\(/g) || []).length, 6)
