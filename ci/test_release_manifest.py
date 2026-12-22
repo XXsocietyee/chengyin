@@ -224,7 +224,7 @@ class RealRepoSmokeTest(unittest.TestCase):
 
     def test_current_release_pack_is_diff_from_production_baseline(self):
         # 生产 master fa8a9d00（11-26 部署）是当前发布包的基线；发布集只能是其后新增的迁移（只增规则）。
-        pack_path = REPO_ROOT / 'docs/delivery/release-closeout-20261201/release-migration-pack.json'
+        pack_path = REPO_ROOT / 'docs/delivery/release-closeout-20261222/release-migration-pack.json'
         pack = json.loads(pack_path.read_text(encoding='utf-8'))
         self.assertEqual('fa8a9d00021969371333cc3142fc1b59eb93f6fb', pack['baseline']['commit'])
         diff = rm.migration_diff(str(REPO_ROOT), pack['baseline']['commit'], pack['generatedFor']['masterCommit'])
