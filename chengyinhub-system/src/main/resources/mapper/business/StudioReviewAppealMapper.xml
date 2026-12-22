@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.StudioReviewAppealMapper">
+    <sql id="appeal">
+        id, appeal_id as appealId, submission_id as submissionId, owner_id as ownerId, request_id as requestId,
+        appeal_text as text, status, returned_by as returnedBy, returned_request_id as returnedRequestId,
+        withdraw_request_id as withdrawRequestId, decider_id as deciderId, decide_request_id as decideRequestId,
+        reason, created_at as createdAt, decided_at as decidedAt
+    </sql>
+    <select id="lockMember" resultType="long" flushCache="true" useCache="false">
+        select id from ums_member where id=#{member} and status=1 and del_flag=0 for update
+    </select>
+    <select id="ownVersion" useCache="false" flushCache="true"
+            resultType="com.chengyinhub.business.mapper.StudioReviewAppealMapper$Version">
+        select submission_id as submissionId, version, status, feedback, reviewer_id as reviewerId,
+               review_request_id as reviewRequestId
+        from studio_submission where owner_id=#{owner} and submission_id=#{submission}
+        <if test="lock">for update</if>
+    </select>
+    <select id="bySubmission" useCache="false" flushCache="true"
+            resultType="com.chengyinhub.business.mapper.StudioReviewAppealMapper$Appeal">
+        select <include refid="appeal"/> from studio_review_appeal where submission_id=#{submission}
+        <if test="lock">for update</if>
+    </select>
+    <select id="byRequest" useCache="false" flushCache="true"
+            resultType="com.chengyinhub.business.mapper.StudioReviewAppealMapper$Appeal">
+        select <include refid="appeal"/> from studio_review_appeal where owner_id=#{owner} and request_id=#{request}
+    </select>
+    <select id="byId" useCache="false" flushCache="true"
+            resultType="com.chengyinhub.business.mapper.StudioReviewAppealMapper$Appeal">
+        select <include refid="appeal"/> from studio_review_appeal where appeal_id=#{appeal}
+        <if test="lock">for update</if>
+    </select>
+    <select id="byDecision" useCache="false" flushCache="true"
+            resultType="com.chengyinhub.business.mapper.StudioReviewAppealMapper$Appeal">
+        select <include refid="appeal"/> from studio_review_appeal
+        where decider_id=#{decider} and decide_request_id=#{request}
+    </select>
+    <insert id="insert">
+        insert into studio_review_appeal(appeal_id, submission_id, owner_id, request_id, appeal_text, status,
+                                         returned_by, returned_request_id)
+        select #{appeal}, s.submission_id, s.owner_id, #{request}, #{text}, 'PENDING', s.reviewer_id, s.review_request_id
+        from studio_submission s
+        where s.submission_id=#{submission} and s.owner_id=#{owner} and s.status='REJECTED'
+          and s.reviewer_id=#{returnedBy} and s.review_request_id=#{returnedRequest}
+    </insert>
+    <update id="withdraw">
+        update studio_review_appeal
+        set status='WITHDRAWN', withdraw_request_id=#{request}, updated_at=current_timestamp(3)
+        where appeal_id=#{appeal} and owner_id=#{owner} and status='PENDING'
+    </update>
+    <!-- The decider can never be the reviewer who returned the version, also when the service is bypassed. -->
+    <update id="decide">
+        update studio_review_appeal
+        set status=#{status}, decider_id=#{decider}, decide_request_id=#{request}, reason=#{reason},
+            decided_at=current_timestamp(3), updated_at=current_timestamp(3)
+        where appeal_id=#{appeal} and status='PENDING' and returned_by &lt;&gt; #{decider}
+          and #{status} in ('ACCEPTED', 'DECLINED')
+    </update>
+    <!-- Keep reviewer_id / review_request_id: a stale retry of that decision is then refused (see reopened). -->
+    <update id="reopen">
+        update studio_submission
+        set status='PENDING', feedback=null, reviewed_at=null, updated_at=current_timestamp(3)
+        where submission_id=#{submission} and status='REJECTED'
+          and reviewer_id=#{reviewer} and review_request_id=#{request}
+    </update>
+    <select id="source" useCache="false" flushCache="true"
+            resultType="com.chengyinhub.business.mapper.StudioReviewAppealMapper$Source">
+        select submission_id as submissionId, version, status, feedback, digest, document,
+               reviewer_id as reviewerId, review_request_id as reviewRequestId
+        from studio_submission where submission_id=#{submission}
+        <if test="lock">for update</if>
+    </select>
+    <select id="queue" useCache="false" flushCache="true"
+            resultType="com.chengyinhub.business.mapper.StudioReviewAppealMapper$Entry">
+        select a.id, a.appeal_id as appealId, a.submission_id as submissionId, s.version, a.created_at as createdAt
+        from studio_review_appeal a join studio_submission s on s.submission_id=a.submission_id
+        where a.status='PENDING'
+        <if test="before != null">and a.id &lt; #{before}</if>
+        order by a.id desc limit #{limit}
+    </select>
+</mapper>

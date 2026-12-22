@@ -56,6 +56,7 @@ MYBATIS_ITS=(
   StudioFinishCardMySqlIT
   StudioAdaptationMySqlIT
   StudioTrialMapperMySqlIT
+  StudioInviteReviewMySqlIT
   AuthorWriteReceiptMySqlIT
   WechatMemberRegistrationMySqlIT
   # 合成账号/内容：真实HTTP角色幂等与撤权、公开节点计数一致性及分页SQL预算。

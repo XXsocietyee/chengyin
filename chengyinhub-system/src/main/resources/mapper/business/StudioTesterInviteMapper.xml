@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.StudioTesterInviteMapper">
+    <select id="lockMember" resultType="long" flushCache="true" useCache="false">
+        select id from ums_member where id=#{member} and status=1 and del_flag=0 for update
+    </select>
+    <select id="activeMember" resultType="long" flushCache="true" useCache="false">
+        select id from ums_member where id=#{member} and status=1 and del_flag=0
+    </select>
+    <!-- Preview: the same rows as byLiveCode, read without a lock. Title and chapter count come from the frozen
+         version the invite names, never from a newer draft. The block test is the same as ImBlockMapper.existsBetween. -->
+    <select id="look" useCache="false" flushCache="true"
+            resultType="com.chengyinhub.business.mapper.StudioTesterInviteMapper$Look">
+        select i.submission_id as submissionId, i.owner_id as ownerId, s.version, i.status, i.expires_at as expiresAt,
+               if(json_valid(s.document), json_unquote(json_extract(s.document, '$.story.title')), null) as title,
+               if(json_valid(s.document), json_length(s.document, '$.story.scenes'), null) as chapterCount,
+               u.nickname as authorNickname, u.avatar as authorAvatar,
+               (select count(*) from studio_tester t where t.submission_id=i.submission_id) as testerCount,
+               exists(select 1 from studio_tester t where t.submission_id=i.submission_id and t.member_id=#{viewer}) as joined,
+               exists(select 1 from im_block b
+                      where (b.member_id=#{viewer} and b.blocked_member_id=i.owner_id)
+                         or (b.member_id=i.owner_id and b.blocked_member_id=#{viewer})) as blocked
+        from studio_tester_invite i
+        join studio_submission s on s.submission_id=i.submission_id and s.owner_id=i.owner_id
+            and s.status &lt;&gt; 'WITHDRAWN'
+        join ums_member u on u.id=i.owner_id and u.status=1 and u.del_flag=0
+        where i.live_code=#{code}
+    </select>
+    <select id="recentTesters" useCache="false" flushCache="true"
+            resultType="com.chengyinhub.business.mapper.StudioTesterInviteMapper$Tester">
+        select u.nickname, u.avatar, t.joined_at as joinedAt
+        from studio_tester t
+        join studio_tester_invite i on i.submission_id=t.submission_id and i.owner_id &lt;&gt; t.member_id
+        join ums_member u on u.id=t.member_id and u.status=1 and u.del_flag=0
+        where t.submission_id=#{submission}
+          and not exists(select 1 from im_block b
+                         where (b.member_id=#{viewer} and b.blocked_member_id=t.member_id)
+                            or (b.member_id=t.member_id and b.blocked_member_id=#{viewer}))
+        order by t.joined_at desc, t.member_id desc
+        limit #{limit}
+    </select>
+    <!-- The author row is the owner check. The version row is locked so a withdrawal cannot race an invite. -->
+    <select id="ownVersion" useCache="false" flushCache="true"
+            resultType="com.chengyinhub.business.mapper.StudioTesterInviteMapper$Version">
+        select submission_id as submissionId, version, status from studio_submission
+        where owner_id=#{owner} and submission_id=#{submission} for update
+    </select>
+    <select id="invite" useCache="false" flushCache="true"
+            resultType="com.chengyinhub.business.mapper.StudioTesterInviteMapper$Invite">
+        select submission_id as submissionId, owner_id as ownerId, code, live_code as liveCode, status,
+               expires_at as expiresAt
+        from studio_tester_invite where submission_id=#{submission} for update
+    </select>
+    <select id="requestIntent" resultType="string" useCache="false" flushCache="true">
+        select concat(submission_id, ':', intent_hash) from studio_tester_invite_request
+        where owner_id=#{owner} and request_id=#{request}
+    </select>
+    <insert id="recordRequest">
+        insert into studio_tester_invite_request(owner_id, request_id, submission_id, intent_hash)
+        values (#{owner}, #{request}, #{submission}, #{hash})
+    </insert>
+    <update id="releaseExpiredCode">
+        update studio_tester_invite set live_code=null
+        where live_code=#{code} and expires_at &lt;= #{now}
+    </update>
+    <insert id="insertInvite">
+        insert into studio_tester_invite(submission_id, owner_id, code, live_code, status, expires_at)
+        select s.submission_id, s.owner_id, #{code}, #{code}, 'ACTIVE', #{expiresAt}
+        from studio_submission s
+        where s.submission_id=#{submission} and s.owner_id=#{owner} and s.status &lt;&gt; 'WITHDRAWN'
+    </insert>
+    <update id="reissue">
+        update studio_tester_invite
+        set code=#{code}, live_code=#{code}, status='ACTIVE', expires_at=#{expiresAt}, updated_at=current_timestamp(3)
+        where submission_id=#{submission} and owner_id=#{owner}
+    </update>
+    <update id="extend">
+        update studio_tester_invite set expires_at=#{expiresAt}, updated_at=current_timestamp(3)
+        where submission_id=#{submission} and owner_id=#{owner} and status='ACTIVE'
+          and live_code=#{code} and expires_at &gt; #{now}
+    </update>
+    <update id="withdraw">
+        update studio_tester_invite set status='WITHDRAWN', live_code=null, updated_at=current_timestamp(3)
+        where submission_id=#{submission} and owner_id=#{owner} and status='ACTIVE' and expires_at &gt; #{now}
+    </update>
+    <select id="byLiveCode" useCache="false" flushCache="true"
+            resultType="com.chengyinhub.business.mapper.StudioTesterInviteMapper$Target">
+        select i.submission_id as submissionId, i.owner_id as ownerId, s.version, i.status, i.expires_at as expiresAt
+        from studio_tester_invite i
+        join studio_submission s on s.submission_id=i.submission_id and s.owner_id=i.owner_id
+            and s.status &lt;&gt; 'WITHDRAWN'
+        join ums_member u on u.id=i.owner_id and u.status=1 and u.del_flag=0
+        where i.live_code=#{code}
+    </select>
+    <select id="countTesters" resultType="int" useCache="false" flushCache="true">
+        select count(*) from studio_tester where submission_id=#{submission}
+    </select>
+    <select id="joinedAt" resultType="java.util.Date" useCache="false" flushCache="true">
+        select joined_at from studio_tester where submission_id=#{submission} and member_id=#{member}
+    </select>
+    <!-- The owner check lives in SQL as well: the author can never be stored as a tester of their own version. -->
+    <insert id="join">
+        insert into studio_tester(submission_id, member_id, joined_at)
+        select i.submission_id, #{member}, #{now} from studio_tester_invite i
+        where i.submission_id=#{submission} and i.owner_id &lt;&gt; #{member}
+    </insert>
+    <select id="testers" useCache="false" flushCache="true"
+            resultType="com.chengyinhub.business.mapper.StudioTesterInviteMapper$Tester">
+        select u.nickname, u.avatar, t.joined_at as joinedAt
+        from studio_tester t
+        join studio_tester_invite i on i.submission_id=t.submission_id and i.owner_id &lt;&gt; t.member_id
+        join ums_member u on u.id=t.member_id and u.status=1 and u.del_flag=0
+        where t.submission_id=#{submission}
+        order by t.joined_at, t.member_id
+    </select>
+    <select id="joined" useCache="false" flushCache="true"
+            resultType="com.chengyinhub.business.mapper.StudioTesterInviteMapper$Joined">
+        select t.submission_id as submissionId, s.version, t.joined_at as joinedAt
+        from studio_tester t join studio_submission s on s.submission_id=t.submission_id
+        where t.member_id=#{member}
+        order by t.joined_at desc, t.submission_id limit #{limit}
+    </select>
+</mapper>
