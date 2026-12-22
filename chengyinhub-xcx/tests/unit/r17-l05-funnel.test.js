@@ -71,8 +71,13 @@ test('④ 冷启动返回 / 缺参 CTA 回首页 tab,不再 reLaunch 创作者�
 
 test('⑤ 海报标题用路线名,「获得徽章」= 屏上徽章堆(实际拿到的)', () => {
   const js = read('pages/play/index.js');
-  assert.match(js, /medals: \(this\.data\.finishMedalList \|\| \[\]\)\.length, topicName: this\.data\.topicName,/);
-  assert.match(js, /g\.fillText\(String\(artwork\.topicName \|\| artwork\.chapter\.name \|\| '城市探索'\)/);
+  assert.match(js, /finishScore: this\.data\.finishScore, poster: posterFacts\(this\.data\),/);
+  assert.match(js, /g\.fillText\(String\(artwork\.poster\.title\)\.slice\(0, 12\)/);
+  assert.match(js, /\[String\(artwork\.poster\.medals\), '获得徽章'\]/);
+  const { posterFacts } = require('../../pages/play/utils/finish-medals.js');
+  assert.deepEqual(posterFacts({ topicName: '大鹏所城', chapter: { name: '第三章' }, finishMedalList: [{}, {}] }), { title: '大鹏所城', medals: 2 });
+  assert.deepEqual(posterFacts({ chapter: { name: '第三章' } }), { title: '第三章', medals: 0 }, '缺路线名退回章名,没有徽章写 0');
+  assert.deepEqual(posterFacts(null), { title: '城市探索', medals: 0 });
   assert.doesNotMatch(js, /nodes\.filter\(\(n\) => n\.medalName \|\| n\.medalImg\)\.length/);
 });
 
