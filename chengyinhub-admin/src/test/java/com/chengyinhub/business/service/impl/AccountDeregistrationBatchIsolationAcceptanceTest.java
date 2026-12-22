@@ -107,6 +107,7 @@ class AccountDeregistrationBatchIsolationAcceptanceTest {
         when(registry.beginMemberMutation(anyLong())).thenAnswer(inv -> "mutation-" + inv.getArgument(0));
         ReflectionTestUtils.setField(s, "appSessionRegistryService", registry);
         ReflectionTestUtils.setField(s, "communityPostMapper", mock(CommunityPostMapper.class));
+        ReflectionTestUtils.setField(s, "meetupAlbumErasure", org.mockito.Mockito.mock(com.chengyinhub.business.service.album.MeetupAlbumErasure.class));
         ReflectionTestUtils.setField(s, "roamHangoutService", mock(IRoamHangoutService.class));
         return s;
     }

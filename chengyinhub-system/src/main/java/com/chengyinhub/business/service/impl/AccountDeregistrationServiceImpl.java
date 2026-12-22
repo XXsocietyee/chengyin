@@ -73,6 +73,9 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
     private com.chengyinhub.business.service.IRoamHangoutService roamHangoutService;
     @Autowired
     private IImService imService;
+    /** 活动相册:照片(对象入删除队列)、下架请求与额度、申诉、分享链接,与其他个人内容同一事务清除。 */
+    @Autowired
+    private com.chengyinhub.business.service.album.MeetupAlbumErasure meetupAlbumErasure;
 
     @Override
     public DeregistrationStatusVO precheck(Long memberId) {
@@ -351,6 +354,7 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
             communityPostMapper.deleteAccountCommandReceipts(memberId);
             communityPostMapper.deleteAccountGuidelineAcks(memberId);
             communityPostMapper.deleteAccountMentions(memberId);
+            meetupAlbumErasure.eraseMember(memberId, now);
             // ★清发布者实名登记(姓名+身份证号):注销后人已经不是人了,这行密文没有留存理由
             deregistrationMapper.deleteMemberIdentity(memberId);
             deregistrationMapper.deleteMemberAddresses(memberId);

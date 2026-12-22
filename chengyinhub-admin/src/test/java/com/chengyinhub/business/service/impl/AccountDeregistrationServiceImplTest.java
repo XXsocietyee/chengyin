@@ -230,6 +230,11 @@ class AccountDeregistrationServiceImplTest {
         CommunityPostMapper communityPosts = (CommunityPostMapper)
                 ReflectionTestUtils.getField(service, "communityPostMapper");
         verify(communityPosts).prepareAccountPostsForErasure(eq(1001L), any(Date.class));
+        // backend-1222:活动相册内容与其他个人内容同一步清除
+        com.chengyinhub.business.service.album.MeetupAlbumErasure albumErasure =
+                (com.chengyinhub.business.service.album.MeetupAlbumErasure)
+                        ReflectionTestUtils.getField(service, "meetupAlbumErasure");
+        verify(albumErasure).eraseMember(eq(1001L), any(Date.class));
         verify(communityPosts).scrubAccountPostRevisions(1001L);
         verify(communityPosts).scrubAccountAppeals(1001L);
         verify(communityPosts).scrubAccountGovernanceContent(1001L);
@@ -425,6 +430,7 @@ class AccountDeregistrationServiceImplTest {
                 "mutation-" + invocation.getArgument(0));
         ReflectionTestUtils.setField(s, "appSessionRegistryService", registry);
         ReflectionTestUtils.setField(s, "communityPostMapper", mock(CommunityPostMapper.class));
+        ReflectionTestUtils.setField(s, "meetupAlbumErasure", org.mockito.Mockito.mock(com.chengyinhub.business.service.album.MeetupAlbumErasure.class));
         ReflectionTestUtils.setField(s, "roamHangoutService", mock(com.chengyinhub.business.service.IRoamHangoutService.class));
         return s;
     }

@@ -1,0 +1,434 @@
+package com.chengyinhub.business.it;
+
+import com.chengyinhub.business.domain.ImBlock;
+import com.chengyinhub.business.mapper.BusinessAuditEventMapper;
+import com.chengyinhub.business.mapper.ImBlockMapper;
+import com.chengyinhub.business.mapper.MeetupAlbumMapper;
+import com.chengyinhub.business.service.album.MeetupAlbumErasure;
+import com.chengyinhub.business.service.album.MeetupAlbumException;
+import com.chengyinhub.business.service.album.MeetupAlbumFilePurger;
+import com.chengyinhub.business.service.album.MeetupAlbumFiles;
+import com.chengyinhub.business.service.album.MeetupAlbumService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import org.apache.ibatis.builder.xml.XMLMapperBuilder;
+import org.apache.ibatis.io.Resources;
+import org.apache.ibatis.mapping.Environment;
+import org.apache.ibatis.session.Configuration;
+import org.apache.ibatis.session.SqlSessionFactoryBuilder;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mybatis.spring.SqlSessionTemplate;
+import org.mybatis.spring.transaction.SpringManagedTransactionFactory;
+import org.springframework.aop.framework.ProxyFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
+import org.springframework.transaction.interceptor.TransactionInterceptor;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * 活动相册真库 IT:真实 MySQL + 真实 MeetupAlbumMapper.xml + 本仓库迁移里的建表语句 + Spring 事务。
+ * 参与者口径、拉黑、下架即时隐藏、并发、额度、分享链接与注销清除都在这里对真 SQL 断言。
+ * 只有存储(OSS)换成内存替身。
+ */
+class MeetupAlbumMySqlIT {
+    private static final String MIGRATION = "sql/migration_20261222_meetup_album.sql";
+
+    // 会员号取不易与其他数字撞上的值,便于断言「回包/审计/日志里不出现请求人」
+    static final long HOST = 7_710_001L;
+    static final long ALICE = 7_710_011L;      // 已核销的付费参与者(拍摄者)
+    static final long BOB = 7_710_022L;        // 免费报名、打过卡的参与者
+    static final long CAROL = 7_710_033L;      // 已核销参与者(请求下架的人)
+    static final long DAVE = 7_710_044L;       // 已核销参与者
+    static final long REFUNDED = 7_710_055L;   // 核销过但已退款
+    static final long REFUND_APPROVED = 7_710_066L; // 退款申请已通过
+    static final long NO_SHOW = 7_710_077L;    // 付了钱没到场
+    static final long STRANGER = 7_710_088L;
+    static final long BLOCKED = 7_710_099L;    // 参与者,但与 ALICE 互相拉黑
+    static final long ACT = 9_100L;
+    static final long OTHER_ACT = 9_200L;
+
+    private JdbcTemplate jdbc;
+    private MeetupAlbumService album;
+    private MeetupAlbumErasure erasure;
+    private FakeFiles files;
+    private DataSourceTransactionManager tx;
+
+    static final class FakeFiles implements MeetupAlbumFiles {
+        final List<String> deleted = Collections.synchronizedList(new ArrayList<>());
+        volatile boolean failDeletes;
+        @Override public String previewUrl(String key) { return "https://files.test/preview/" + key + "?sig=p"; }
+        @Override public String originalUrl(String key) { return "https://files.test/original/" + key + "?sig=o"; }
+        @Override public void delete(String key) {
+            if (failDeletes) throw new IllegalStateException("storage down");
+            deleted.add(key);
+        }
+    }
+
+    @BeforeEach
+    void setUp() throws Exception {
+        DriverManagerDataSource ds = new DriverManagerDataSource(MybatisItDatabase.url("meetup_album"),
+                MybatisItDatabase.user(), MybatisItDatabase.password());
+        jdbc = new JdbcTemplate(ds);
+        tx = new DataSourceTransactionManager(ds);
+        schema();
+        fixtures();
+
+        Configuration config = new Configuration(new Environment("meetup-album-it", new SpringManagedTransactionFactory(), ds));
+        config.getTypeAliasRegistry().registerAlias("ImBlock", ImBlock.class);
+        for (String xml : new String[] { "mapper/business/MeetupAlbumMapper.xml", "mapper/business/ImBlockMapper.xml",
+                "mapper/business/BusinessAuditEventMapper.xml" }) {
+            try (InputStream input = Resources.getResourceAsStream(xml)) {
+                new XMLMapperBuilder(input, config, xml, config.getSqlFragments()).parse();
+            }
+        }
+        SqlSessionTemplate sql = new SqlSessionTemplate(new SqlSessionFactoryBuilder().build(config));
+        MeetupAlbumMapper mapper = sql.getMapper(MeetupAlbumMapper.class);
+        files = new FakeFiles();
+        MeetupAlbumFilePurger purger = new MeetupAlbumFilePurger(mapper, files);
+        MeetupAlbumService target = new MeetupAlbumService(mapper, sql.getMapper(ImBlockMapper.class),
+                sql.getMapper(BusinessAuditEventMapper.class), files, purger);
+        album = transactional(target, MeetupAlbumService.class);
+        erasure = new MeetupAlbumErasure(mapper, purger);
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> T transactional(T target, Class<T> type) {
+        ProxyFactory proxy = new ProxyFactory(target);
+        proxy.setProxyTargetClass(true);
+        proxy.addAdvice(new TransactionInterceptor(tx, new AnnotationTransactionAttributeSource()));
+        return (T) proxy.getProxy();
+    }
+
+    private void schema() throws Exception {
+        for (String t : new String[] { "meetup_album_photo", "meetup_album_takedown", "meetup_album_takedown_quota",
+                "meetup_album_appeal", "meetup_album_share", "meetup_album_file_purge", "cms_activity",
+                "cms_registration", "refund_application", "player_node_progress", "cms_topic_node", "ums_member",
+                "im_block", "business_audit_event" }) {
+            jdbc.execute("DROP TABLE IF EXISTS " + t);
+        }
+        // 相册表直接取仓库迁移里的 CREATE TABLE 原文(迁移里的 sys_config / sys_menu 段不在本 IT 范围)
+        String text = new String(Files.readAllBytes(Paths.get(MIGRATION)), StandardCharsets.UTF_8);
+        StringBuilder noComments = new StringBuilder();
+        for (String line : text.split("\n")) {
+            if (!line.trim().startsWith("--")) noComments.append(line).append('\n');
+        }
+        int creates = 0;
+        for (String statement : ItSchema.splitStatements(noComments.toString())) {
+            if (statement.toUpperCase().startsWith("CREATE TABLE")) {
+                jdbc.execute(statement);
+                creates++;
+            }
+        }
+        assertEquals(6, creates, "迁移应建 6 张相册表");
+        jdbc.execute("CREATE TABLE cms_activity (id BIGINT PRIMARY KEY, member_id BIGINT, topic_id BIGINT, "
+                + "title VARCHAR(100), del_flag INT DEFAULT 0) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+        jdbc.execute("CREATE TABLE cms_registration (id BIGINT PRIMARY KEY AUTO_INCREMENT, owner_type INT, owner_id BIGINT, "
+                + "member_id BIGINT, registration_status INT, payment_status INT, verification_status INT DEFAULT 0, "
+                + "total_amount DECIMAL(10,2)) ENGINE=InnoDB");
+        jdbc.execute("CREATE TABLE refund_application (id BIGINT PRIMARY KEY AUTO_INCREMENT, source_type VARCHAR(32), "
+                + "source_id BIGINT, status TINYINT, del_flag TINYINT DEFAULT 0) ENGINE=InnoDB");
+        jdbc.execute("CREATE TABLE player_node_progress (id BIGINT PRIMARY KEY AUTO_INCREMENT, member_id BIGINT, "
+                + "activity_id BIGINT, node_id BIGINT, status TINYINT DEFAULT 1, del_flag INT DEFAULT 0) ENGINE=InnoDB");
+        jdbc.execute("CREATE TABLE cms_topic_node (id BIGINT PRIMARY KEY, topic_id BIGINT, name VARCHAR(255), "
+                + "longitude VARCHAR(32), latitude VARCHAR(32)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+        jdbc.execute("CREATE TABLE ums_member (id BIGINT PRIMARY KEY, nickname VARCHAR(50), avatar VARCHAR(255)) "
+                + "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+        jdbc.execute("CREATE TABLE im_block (id BIGINT PRIMARY KEY AUTO_INCREMENT, member_id BIGINT, blocked_member_id BIGINT, "
+                + "create_time DATETIME, UNIQUE KEY uk (member_id, blocked_member_id)) ENGINE=InnoDB");
+        jdbc.execute("CREATE TABLE business_audit_event (id BIGINT PRIMARY KEY AUTO_INCREMENT, domain_type VARCHAR(32), "
+                + "domain_id BIGINT, owner_member_id BIGINT, actor_type VARCHAR(16), actor_member_id BIGINT, "
+                + "actor_role_code VARCHAR(32), action VARCHAR(64), target_type VARCHAR(32), target_id BIGINT, "
+                + "relation_id BIGINT, before_json TEXT, after_json TEXT, reason VARCHAR(500), request_id VARCHAR(128), "
+                + "create_time DATETIME, UNIQUE KEY uk_req (domain_type, domain_id, action, request_id)) "
+                + "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+    }
+
+    private void fixtures() {
+        jdbc.update("INSERT INTO cms_activity VALUES (?, ?, 501, '城市夜跑', 0)", ACT, HOST);
+        jdbc.update("INSERT INTO cms_activity VALUES (?, ?, 502, '别的场次', 0)", OTHER_ACT, HOST);
+        jdbc.update("INSERT INTO cms_topic_node VALUES (61, 501, '第一站', '121.4', '31.2'), (62, 502, '别处', '0', '0')");
+        for (long m : new long[] { HOST, ALICE, BOB, CAROL, DAVE, REFUNDED, REFUND_APPROVED, NO_SHOW, STRANGER, BLOCKED }) {
+            jdbc.update("INSERT INTO ums_member VALUES (?, ?, '')", m, "n" + m);
+        }
+        registration(ALICE, 2, 2, 1);
+        registration(BOB, 2, 2, 0);                  // 免费:零元单同样落 payment_status=2
+        jdbc.update("INSERT INTO player_node_progress (member_id, activity_id, node_id, status) VALUES (?, ?, 61, 1)", BOB, ACT);
+        registration(CAROL, 2, 2, 1);
+        registration(DAVE, 2, 2, 1);
+        registration(REFUNDED, 3, 4, 1);             // 核销过,后来退款(取消 + 已退款)
+        long approved = registration(REFUND_APPROVED, 2, 2, 1);
+        jdbc.update("INSERT INTO refund_application (source_type, source_id, status) VALUES ('registration', ?, 1)", approved);
+        registration(NO_SHOW, 2, 2, 0);
+        registration(BLOCKED, 2, 2, 1);
+        jdbc.update("INSERT INTO im_block (member_id, blocked_member_id, create_time) VALUES (?, ?, now())", BLOCKED, ALICE);
+        // 另一场的有效参与者,不该看得到本场
+        jdbc.update("INSERT INTO cms_registration (owner_type, owner_id, member_id, registration_status, payment_status, verification_status) "
+                + "VALUES (2, ?, ?, 2, 2, 1)", OTHER_ACT, STRANGER);
+    }
+
+    private long registration(long member, int registrationStatus, int paymentStatus, int verified) {
+        jdbc.update("INSERT INTO cms_registration (owner_type, owner_id, member_id, registration_status, payment_status, verification_status) "
+                + "VALUES (2, ?, ?, ?, ?, ?)", ACT, member, registrationStatus, paymentStatus, verified);
+        return jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+    }
+
+    private long upload(long member) {
+        return upload(member, null);
+    }
+
+    private long upload(long member, Long node) {
+        String key = "upload/" + java.util.UUID.randomUUID().toString().replace("-", "") + ".jpg";
+        Map<String, Object> view = album.createPhoto(member, ACT, node, key, "image/jpeg", 1000, 640, 480);
+        return Long.parseLong((String) view.get("photoId"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> rows(long viewer) {
+        return (List<Map<String, Object>>) album.list(viewer, ACT, 1, 50).get("rows");
+    }
+
+    private static String json(Object value) throws Exception {
+        return new ObjectMapper().writeValueAsString(value);
+    }
+
+    private static String err(Runnable action) {
+        return assertThrows(MeetupAlbumException.class, action::run).getErr();
+    }
+
+    @Test
+    void participantRuleLetsInOnlyPeopleWhoTookPartAndTheHost() {
+        assertEquals(MeetupAlbumService.Access.HOST, album.access(HOST, ACT));
+        assertEquals(MeetupAlbumService.Access.PARTICIPANT, album.access(ALICE, ACT), "付费且已核销");
+        assertEquals(MeetupAlbumService.Access.PARTICIPANT, album.access(BOB, ACT), "免费报名、打过卡");
+        assertEquals(MeetupAlbumService.Access.NONE, album.access(REFUNDED, ACT), "核销过但已退款的不算");
+        assertEquals(MeetupAlbumService.Access.NONE, album.access(REFUND_APPROVED, ACT), "退款申请已通过的不算");
+        assertEquals(MeetupAlbumService.Access.NONE, album.access(NO_SHOW, ACT), "付了钱没到场的不算");
+        assertEquals(MeetupAlbumService.Access.NONE, album.access(STRANGER, ACT), "别的场次的参与者不算");
+        assertEquals(MeetupAlbumService.Access.NONE, album.access(ALICE, 999_999L), "不存在的场次");
+    }
+
+    @Test
+    void strangerRefundedAndBlockedPeopleSeeNothing() throws Exception {
+        long photo = upload(ALICE, 61L);
+        upload(BOB);
+        for (long outsider : new long[] { STRANGER, REFUNDED, REFUND_APPROVED, NO_SHOW }) {
+            assertEquals("ALBUM_NOT_ALLOWED", err(() -> album.list(outsider, ACT, 1, 20)));
+            assertEquals("PHOTO_NOT_FOUND", err(() -> album.takedown(outsider, photo)));
+            assertEquals("PHOTO_NOT_FOUND", err(() -> album.delete(outsider, photo)));
+        }
+        assertEquals("ALBUM_NOT_ALLOWED", err(() -> album.list(STRANGER, 999_999L, 1, 20)),
+                "不存在的场次与无权限回同一个错误");
+
+        // 拉黑是双向的:BLOCKED 拉黑了 ALICE,两人都看不到对方的照片
+        List<Map<String, Object>> blockedView = rows(BLOCKED);
+        assertEquals(1, blockedView.size(), "BLOCKED 只看得到 BOB 的照片");
+        assertFalse(json(blockedView).contains(String.valueOf(ALICE)));
+        assertEquals("PHOTO_NOT_FOUND", err(() -> album.takedown(BLOCKED, photo)));
+        long blockedPhoto = upload(BLOCKED);
+        assertTrue(rows(ALICE).stream().noneMatch(r -> String.valueOf(blockedPhoto).equals(r.get("photoId"))),
+                "反方向:ALICE 也看不到 BLOCKED 的照片");
+        assertTrue(rows(CAROL).stream().anyMatch(r -> String.valueOf(blockedPhoto).equals(r.get("photoId"))));
+
+        Map<String, Object> carolSees = rows(CAROL).stream()
+                .filter(r -> String.valueOf(photo).equals(r.get("photoId"))).findFirst().orElseThrow();
+        assertFalse(carolSees.containsKey("originalUrl"), "别人只拿缩小版");
+        assertTrue(((String) carolSees.get("previewUrl")).contains("/preview/"));
+        assertEquals("第一站", ((Map<?, ?>) carolSees.get("stop")).get("name"));
+        assertFalse(json(carolSees).contains("121.4"), "站点不带坐标");
+        Map<String, Object> aliceSees = rows(ALICE).stream()
+                .filter(r -> String.valueOf(photo).equals(r.get("photoId"))).findFirst().orElseThrow();
+        assertTrue(((String) aliceSees.get("originalUrl")).contains("/original/"), "拍摄者本人拿原文件");
+    }
+
+    @Test
+    void stopMustBeOnThisMeetupsRoute() {
+        assertEquals("STOP_INVALID", err(() -> album.checkUpload(ALICE, ACT, 62L)));
+        assertEquals(MeetupAlbumService.Access.PARTICIPANT, album.checkUpload(ALICE, ACT, 61L));
+    }
+
+    @Test
+    void takedownHidesAtOnceAndNothingNamesTheRequester() throws Exception {
+        long photo = upload(ALICE);
+        Map<String, Object> answer = album.takedown(CAROL, photo);
+        assertEquals(Map.of("photoId", String.valueOf(photo), "accepted", true), answer);
+        assertFalse(json(answer).contains(String.valueOf(CAROL)));
+
+        for (long viewer : new long[] { HOST, BOB, DAVE, CAROL }) {
+            assertTrue(rows(viewer).isEmpty(), "隐藏立即对所有人生效: " + viewer);
+        }
+        List<Map<String, Object>> photographer = rows(ALICE);
+        assertEquals("HIDDEN", photographer.get(0).get("state"));
+        String mine = json(album.mine(ALICE, 1, 20));
+        assertTrue(mine.contains("\"status\":\"PENDING\""));
+        assertFalse(json(photographer).contains(String.valueOf(CAROL)));
+        assertFalse(mine.contains(String.valueOf(CAROL)), "拍摄者看不到是谁请求的");
+        assertEquals("HIDDEN", jdbc.queryForObject("SELECT state FROM meetup_album_photo WHERE id=?", String.class, photo));
+        assertEquals("PHOTO_NOT_FOUND", err(() -> album.delete(HOST, photo)), "主办方也看不到被隐藏的照片");
+
+        // 申诉一次,第二次 409
+        album.appeal(ALICE, photo, "这是我们自己的合影");
+        assertEquals("APPEAL_EXISTS", err(() -> album.appeal(ALICE, photo, "再申诉")));
+        assertEquals("APPEAL_NOT_ALLOWED", err(() -> album.appeal(BOB, photo, "不是我的")));
+
+        // 客服裁决写审计,审计不含请求人
+        album.decide(photo, "KEEP_HIDDEN", "含他人清晰正脸", 1L, "support");
+        String audit = json(jdbc.queryForList("SELECT * FROM business_audit_event WHERE target_id=?", photo));
+        assertTrue(audit.contains("ALBUM_PHOTO_KEEP_HIDDEN"));
+        assertFalse(audit.contains(String.valueOf(CAROL)), "审计行不记请求人");
+        String result = json(album.mine(ALICE, 1, 20));
+        assertTrue(result.contains("KEPT_HIDDEN") && result.contains("含他人清晰正脸"), "拍摄者能读到结果和理由");
+    }
+
+    @Test
+    void hostCannotRestoreOnlySupportCan() throws Exception {
+        long photo = upload(ALICE);
+        album.takedown(CAROL, photo);
+        // 主办方能做的所有 App 动作都不会让照片回来
+        assertEquals("PHOTO_NOT_FOUND", err(() -> album.takedown(HOST, photo)));
+        album.list(HOST, ACT, 1, 20);
+        album.createShare(HOST, ACT, 1);
+        assertEquals("HIDDEN", jdbc.queryForObject("SELECT state FROM meetup_album_photo WHERE id=?", String.class, photo));
+        album.decide(photo, "RESTORE", "经核实无问题", 1L, "support");
+        assertEquals(1, rows(DAVE).size());
+        assertEquals("PHOTO_NOT_HIDDEN", err(() -> album.decide(photo, "RESTORE", "再来", 1L, "support")));
+
+        // 客服恢复后:同一人再请求不再隐藏;另一位参与者的首次请求会再次隐藏
+        assertEquals(true, album.takedown(CAROL, photo).get("accepted"));
+        assertEquals("VISIBLE", jdbc.queryForObject("SELECT state FROM meetup_album_photo WHERE id=?", String.class, photo));
+        album.takedown(DAVE, photo);
+        assertEquals("HIDDEN", jdbc.queryForObject("SELECT state FROM meetup_album_photo WHERE id=?", String.class, photo));
+    }
+
+    @Test
+    void twoSimultaneousRequestsBothCountAndHideOnce() throws Exception {
+        long photo = upload(ALICE);
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        try {
+            CountDownLatch start = new CountDownLatch(1);
+            List<Future<Map<String, Object>>> results = new ArrayList<>();
+            for (long member : new long[] { CAROL, DAVE, CAROL, DAVE }) {
+                results.add(pool.submit(() -> { start.await(); return album.takedown(member, photo); }));
+            }
+            start.countDown();
+            for (Future<Map<String, Object>> r : results) assertEquals(true, r.get().get("accepted"));
+        } finally {
+            pool.shutdownNow();
+        }
+        assertEquals("HIDDEN", jdbc.queryForObject("SELECT state FROM meetup_album_photo WHERE id=?", String.class, photo));
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM meetup_album_takedown WHERE photo_id=?", Integer.class, photo),
+                "同一人同一张的重复请求只记一次");
+        assertEquals(1, jdbc.queryForObject("SELECT used FROM meetup_album_takedown_quota WHERE member_id=? AND activity_id=?",
+                Integer.class, CAROL, ACT));
+        assertEquals(1, jdbc.queryForObject("SELECT used FROM meetup_album_takedown_quota WHERE member_id=? AND activity_id=?",
+                Integer.class, DAVE, ACT));
+    }
+
+    @Test
+    void perPersonLimitStopsEmptyingTheAlbum() {
+        List<Long> photos = new ArrayList<>();
+        for (int i = 0; i < MeetupAlbumService.TAKEDOWN_LIMIT + 2; i++) photos.add(upload(ALICE));
+        for (int i = 0; i < MeetupAlbumService.TAKEDOWN_LIMIT; i++) {
+            album.takedown(CAROL, photos.get(i));
+            album.takedown(CAROL, photos.get(i)); // 同一张重复请求不计数
+        }
+        assertEquals("TAKEDOWN_LIMIT", err(() -> album.takedown(CAROL, photos.get(MeetupAlbumService.TAKEDOWN_LIMIT))));
+        assertEquals(2, rows(BOB).size(), "超出额度的照片仍然可见");
+    }
+
+    @Test
+    void shareLinkExpiredOrRevokedOrStrangerLearnsNothing() throws Exception {
+        assertEquals("SHARE_NOT_ALLOWED", err(() -> album.createShare(ALICE, ACT, 24)), "只有主办方能建");
+        Map<String, Object> share = album.createShare(HOST, ACT, 24);
+        String token = (String) share.get("token");
+        assertEquals(String.valueOf(ACT), album.openShare(BOB, token).get("activityId"));
+        assertFalse(jdbc.queryForList("SELECT token_sha256 FROM meetup_album_share").toString().contains(token),
+                "库里只存令牌哈希");
+
+        MeetupAlbumException stranger = assertThrows(MeetupAlbumException.class, () -> album.openShare(STRANGER, token));
+        MeetupAlbumException refunded = assertThrows(MeetupAlbumException.class, () -> album.openShare(REFUNDED, token));
+        MeetupAlbumException unknown = assertThrows(MeetupAlbumException.class,
+                () -> album.openShare(STRANGER, "A".repeat(43)));
+        for (MeetupAlbumException e : new MeetupAlbumException[] { stranger, refunded, unknown }) {
+            assertEquals("SHARE_UNAVAILABLE", e.getErr());
+            assertEquals(stranger.getMessage(), e.getMessage(), "无论原因,陌生人收到的回答完全一样");
+        }
+
+        jdbc.update("UPDATE meetup_album_share SET expires_at = now() - interval 1 second WHERE id=?",
+                Long.parseLong((String) share.get("shareId")));
+        assertEquals("SHARE_UNAVAILABLE", err(() -> album.openShare(BOB, token)), "过期");
+
+        Map<String, Object> second = album.createShare(HOST, ACT, 24);
+        assertEquals("SHARE_NOT_ALLOWED", err(() -> album.revokeShare(ALICE, Long.parseLong((String) second.get("shareId")))));
+        album.revokeShare(HOST, Long.parseLong((String) second.get("shareId")));
+        assertEquals("SHARE_UNAVAILABLE", err(() -> album.openShare(BOB, (String) second.get("token"))), "撤回");
+    }
+
+    @Test
+    void deleteRemovesTheFileAndQueuesWhenStorageFails() {
+        long mine = upload(ALICE);
+        long other = upload(BOB);
+        assertEquals("DELETE_NOT_ALLOWED", err(() -> album.delete(CAROL, mine)));
+        String key = jdbc.queryForObject("SELECT object_key FROM meetup_album_photo WHERE id=?", String.class, mine);
+        album.delete(ALICE, mine);
+        assertTrue(files.deleted.contains(key), "提交后立即删存储对象");
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM meetup_album_photo WHERE id=?", Integer.class, mine));
+
+        files.failDeletes = true;
+        String otherKey = jdbc.queryForObject("SELECT object_key FROM meetup_album_photo WHERE id=?", String.class, other);
+        album.delete(HOST, other); // 主办方可删
+        assertEquals("PENDING", jdbc.queryForObject("SELECT state FROM meetup_album_file_purge WHERE object_key=?", String.class, otherKey),
+                "存储失败时留在队列里");
+        files.failDeletes = false;
+        jdbc.update("UPDATE meetup_album_file_purge SET next_attempt_at = now() - interval 1 second WHERE object_key=?", otherKey);
+        new TransactionTemplate(tx).executeWithoutResult(s -> upload(DAVE)); // 下一次相册写操作顺带重试
+        assertTrue(files.deleted.contains(otherKey));
+        assertEquals("DONE", jdbc.queryForObject("SELECT state FROM meetup_album_file_purge WHERE object_key=?", String.class, otherKey));
+    }
+
+    @Test
+    void accountDeletionRemovesPhotosRequestsAppealsAndShares() {
+        long alicePhoto = upload(ALICE);
+        long bobPhoto = upload(BOB);
+        album.takedown(CAROL, alicePhoto);
+        album.appeal(ALICE, alicePhoto, "申诉");
+        album.takedown(ALICE, bobPhoto);     // ALICE 发出的请求让 BOB 的照片隐藏
+        String aliceKey = jdbc.queryForObject("SELECT object_key FROM meetup_album_photo WHERE id=?", String.class, alicePhoto);
+
+        new TransactionTemplate(tx).executeWithoutResult(s -> erasure.eraseMember(ALICE, new Date()));
+
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM meetup_album_photo WHERE photographer_member_id=?", Integer.class, ALICE));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM meetup_album_takedown WHERE requester_member_id=? OR photo_id=?",
+                Integer.class, ALICE, alicePhoto));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM meetup_album_appeal WHERE photographer_member_id=?", Integer.class, ALICE));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM meetup_album_takedown_quota WHERE member_id=?", Integer.class, ALICE));
+        assertTrue(files.deleted.contains(aliceKey), "照片文件提交后删除");
+        assertEquals("HIDDEN", jdbc.queryForObject("SELECT state FROM meetup_album_photo WHERE id=?", String.class, bobPhoto),
+                "被此人请求隐藏的照片保持隐藏,直到客服裁决");
+
+        Map<String, Object> share = album.createShare(HOST, ACT, 24);
+        assertNotNull(share.get("token"));
+        new TransactionTemplate(tx).executeWithoutResult(s -> erasure.eraseMember(HOST, new Date()));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM meetup_album_share WHERE created_by_member_id=?", Integer.class, HOST));
+    }
+}

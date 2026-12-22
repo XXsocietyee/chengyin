@@ -128,6 +128,7 @@ class P0DeregistrationMySqlIT {
         ReflectionTestUtils.setField(deregistration, "alarmService", alarms);
         ReflectionTestUtils.setField(deregistration, "appSessionRegistryService", sessions);
         ReflectionTestUtils.setField(deregistration, "communityPostMapper", mock(CommunityPostMapper.class));
+        ReflectionTestUtils.setField(deregistration, "meetupAlbumErasure", org.mockito.Mockito.mock(com.chengyinhub.business.service.album.MeetupAlbumErasure.class));
         ReflectionTestUtils.setField(deregistration, "roamHangoutService", mock(IRoamHangoutService.class));
         ReflectionTestUtils.setField(deregistration, "imService", mock(IImService.class));
 

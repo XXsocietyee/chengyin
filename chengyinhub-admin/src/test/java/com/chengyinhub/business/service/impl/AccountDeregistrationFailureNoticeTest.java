@@ -102,6 +102,7 @@ class AccountDeregistrationFailureNoticeTest {
         when(registry.beginMemberMutation(anyLong())).thenAnswer(inv -> "mutation-" + inv.getArgument(0));
         ReflectionTestUtils.setField(service, "appSessionRegistryService", registry);
         ReflectionTestUtils.setField(service, "communityPostMapper", mock(CommunityPostMapper.class));
+        ReflectionTestUtils.setField(service, "meetupAlbumErasure", org.mockito.Mockito.mock(com.chengyinhub.business.service.album.MeetupAlbumErasure.class));
         ReflectionTestUtils.setField(service, "roamHangoutService", mock(IRoamHangoutService.class));
         // 修复前服务没有站内信通道;只在字段存在时注入,让修复前的运行落在断言上而不是装配上
         if (ReflectionUtils.findField(AccountDeregistrationServiceImpl.class, "imService") != null) {
