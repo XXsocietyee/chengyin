@@ -41,3 +41,14 @@ L01 #1 #2 · L02 #14 · L03 #3 · L04 #4 · L05 #5 · L06 #6 · L07 #7 · L08 #8
 - A NEW page (new entry in chengyinhub-xcx/app.json pages/subpackages, or a new iOS screen/route) needs the owner's explicit approval. No r17 lane has that approval.
 - Lanes: do not add new pages; put the content in an existing page/sheet, or leave it as a proposal in your report.
 - Integrator: if a lane branch adds an app.json page route (e.g. pages/topic/routes from L17), merge the rest but keep the new route OUT (revert just that part), and list it under "Owner decisions needed" in INTEGRATION.md.
+
+## Self-check standard (every lane, before reporting DONE) — added 2026-12-22
+1. Owner decisions D1–D10 respected: no script/story text change (D5), no music change (D4), ordinary pay on iPhone (D9), no new pages, earlier owner decisions not reversed (e.g. 「开始游戏」 stays off the purchase reveal; the retired medal screen stays retired).
+2. New behaviour that needs config/SQL defaults OFF until the owner runs that SQL.
+3. Old clients (live mini-program build, chein-app main) keep working against the new backend (e.g. plain answers still accepted).
+4. Every write endpoint checks owner/scope; idempotent; transactions correct; prices shown before anything is charged.
+5. Both clients (mini program + chein-app) consume every new API field identically; iPhone purchase paths work for every new price.
+6. Skyline rules: no root-portal for tappable UI, no min()/max() for sizes, no position:fixed inside scroll-view, unique wx:key, no overflow-y:auto scroll panels (use scroll-view), overlays that must cover the story proven to draw above it on Skyline, no unverified CSS-variable tricks on shared icons; scripts/skyline-webview-equiv.js --base origin/r16-z25 PASS.
+7. Package ratchet A3 + main-package guard + pages/play 25 KB headroom never raised; full unit suite green except the known float test P1-7.
+8. Network edge cases: a failed load never leaves a permanent "don't submit" state; offline caches are bounded.
+9. Tests for every behaviour change; docs/delivery/r17/<lane>.md gets a "Self-check" section listing items 1–8 as PASS / FIXED / N/A with evidence.
