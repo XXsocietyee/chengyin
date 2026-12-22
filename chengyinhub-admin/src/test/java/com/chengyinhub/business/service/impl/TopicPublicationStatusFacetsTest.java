@@ -216,6 +216,78 @@ class TopicPublicationStatusFacetsTest {
         assertEquals(0, result.getCheckStatus());
         assertEquals(topic.getConfigVersion(), result.getReviewConfigVersion());
     }
+
+    /** 每个生命周期的下一步机器码;文案不变(PRICING 未提审时仍是定价工作台那句)。 */
+    @Test
+    void nextStepCodeFollowsTheLifecycle() {
+        when(topicMapper.selectTopicIsDraft(TOPIC_ID)).thenReturn(0);
+        Object[][] cases = {
+                {TopicLifecycleState.DRAFT, null, null},
+                {TopicLifecycleState.PENDING_REVIEW, "PROJECT_REVIEW", "已提交立项审核，审核与定价完成前尚未开售"},
+                {TopicLifecycleState.RECRUITING, "RECRUITING", "请先完成招募，招募结束后完成定价并自动提交开售审核"},
+                {TopicLifecycleState.PRICING, "PRICING_NEEDED", "请在定价工作台保存完整开售参数，保存后自动提交开售审核"},
+                {TopicLifecycleState.SELLING, null, null}};
+        for (Object[] c : cases) {
+            CmsTopic topic = topic(1, 1, 0);
+            topic.setLifecycle(((TopicLifecycleState) c[0]).getCode());
+            TopicPublicationStatusVO.Sale sale = service.publicationStatus(topic).getSale();
+            assertEquals(c[1], sale.getNextStepCode(), String.valueOf(c[0]));
+            assertEquals(c[2], sale.getNextStep(), String.valueOf(c[0]));
+        }
+    }
+
+    /** PRICING 且开售审核单未结(待审或升级人工):说「已提交开售审核」,码 = SALE_REVIEW;审完的单不算。 */
+    @Test
+    void pricingWithAnOpenSaleReviewSaysTheSaleReviewIsSubmitted() {
+        when(topicMapper.selectTopicIsDraft(TOPIC_ID)).thenReturn(0);
+        CmsTopic topic = topic(1, 1, 0);
+        topic.setLifecycle(TopicLifecycleState.PRICING.getCode());
+        for (Integer open : new Integer[]{AuditTask.STATUS_PENDING, AuditTask.STATUS_ESCALATED}) {
+            when(auditTaskService.selectAuditTaskList(any(AuditTask.class)))
+                    .thenReturn(Collections.singletonList(saleReview(open)));
+            TopicPublicationStatusVO.Sale sale = service.publicationStatus(topic).getSale();
+            assertEquals(TopicPublicationStatusVO.Sale.NEXT_STEP_SALE_REVIEW, sale.getNextStepCode());
+            assertEquals("已提交开售审核，审核通过前尚未开售", sale.getNextStep());
+            assertEquals(com.chengyinhub.business.domain.vo.TopicSaleReviewProgress.NEXT_STEP_SALE_REVIEW_SUBMITTED,
+                    sale.getNextStep(), "与 submitSaleReviewIfReady 同一句");
+            assertTrue(sale.isAwaitingReview());
+            assertFalse(sale.isOnSale());
+        }
+        when(auditTaskService.selectAuditTaskList(any(AuditTask.class)))
+                .thenReturn(Collections.singletonList(saleReview(AuditTask.STATUS_REJECTED)));
+        assertEquals("PRICING_NEEDED", service.publicationStatus(topic).getSale().getNextStepCode(), "已驳回的开售审核单不算未结");
+        // 只有 PRICING 才看开售审核单
+        topic.setLifecycle(TopicLifecycleState.PENDING_REVIEW.getCode());
+        when(auditTaskService.selectAuditTaskList(any(AuditTask.class)))
+                .thenReturn(Collections.singletonList(saleReview(AuditTask.STATUS_PENDING)));
+        assertEquals("PROJECT_REVIEW", service.publicationStatus(topic).getSale().getNextStepCode());
+    }
+
+    /** 发布回执顶层的 commercialNextStepCode 与状态投影同源。 */
+    @Test
+    void publishResultCarriesTheNextStepCode() {
+        CmsTopic topic = topic(1, 1, 0);
+        topic.setLifecycle(TopicLifecycleState.PRICING.getCode());
+        when(topicMapper.selectCmsTopicById(TOPIC_ID)).thenReturn(topic);
+        when(topicMapper.selectTopicIsDraft(TOPIC_ID)).thenReturn(0);
+        when(auditTaskService.selectAuditTaskList(any(AuditTask.class)))
+                .thenReturn(Collections.singletonList(saleReview(AuditTask.STATUS_PENDING)));
+
+        TopicBundleSubmitResultVO result = service.noBundleReview(TOPIC_ID, "NOT_REQUIRED");
+
+        assertEquals("SALE_REVIEW", result.getCommercialNextStepCode());
+        assertEquals(result.getPublicationStatus().getSale().getNextStepCode(), result.getCommercialNextStepCode());
+        assertEquals(result.getPublicationStatus().getSale().getNextStep(), result.getCommercialNextStep());
+    }
+
+    private static AuditTask saleReview(Integer status) {
+        AuditTask task = new AuditTask();
+        task.setId(9100L);
+        task.setBizType(AuditTask.BIZ_TOPIC_SALE_REVIEW);
+        task.setBizId(TOPIC_ID);
+        task.setStatus(status);
+        return task;
+    }
     /**
      * simple / ai_simple 没有豁免:{@code currentScope} 对所有 routeMode 都要求
      * {@code publishedConfigVersion>0}(或本局已存在),所以没版本就不能开局。

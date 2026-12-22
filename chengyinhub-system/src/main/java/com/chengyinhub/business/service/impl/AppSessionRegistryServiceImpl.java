@@ -110,6 +110,24 @@ public class AppSessionRegistryServiceImpl implements IAppSessionRegistryService
     }
 
     @Override
+    public Set<String> listTokens(Long memberId)
+    {
+        Set<Object> members = redisTemplate.opsForSet().members(memberTokensKey(memberId));
+        Set<String> tokens = new java.util.LinkedHashSet<>();
+        if (members != null)
+        {
+            for (Object token : members)
+            {
+                if (token != null)
+                {
+                    tokens.add(token.toString());
+                }
+            }
+        }
+        return tokens;
+    }
+
+    @Override
     public void revokeAll(Long memberId)
     {
         String epochKey = epochKey(memberId);

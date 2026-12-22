@@ -2141,15 +2141,27 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
                           ("CE_CLUB_CALENDAR", "CE_CLUB_CALENDAR_PORT"),
                           ("CE_CLUB_CALENDAR", "CE_CLUB_CALENDAR_STORAGE")},
                          {tuple(e) for e in now["allowed_directions"] if any(n.startswith("CE_") for n in e)})
+        # 2026-12-22 队内大致位置分享(#466)与登录设备列表(#470):接口、端口、实现各登记 1 个职责;均不新增存储。
+        ta = [o for o in now["owners"] if o["id"].startswith("TA_")]
+        self.assertEqual(["TA_TEAM_AREA_PORT", "TA_TEAM_AREA", "TA_SESSION_DEVICE_API"], [o["id"] for o in ta])
+        self.assertEqual(["chengyinhub-system", "chengyinhub-system", "chengyinhub-admin"], [o["module"] for o in ta])
+        self.assertEqual([["ITeamAreaShareService"], ["TeamAreaShareServiceImpl"], ["ApiSessionDeviceController"]],
+                         [[m.rsplit(".", 1)[1] for m in o["members"]] for o in ta])
+        self.assertTrue(all(o["forbidden_backrefs"] for o in ta))
+        self.assertEqual({},
+                         {o["id"]: sorted(m.rsplit(".", 1)[1] for m in o["allowed_consumers"]) for o in ta if "allowed_consumers" in o})
+        self.assertEqual({("TA_TEAM_AREA", "R9_TEAM_TRAIL"),
+                          ("TA_TEAM_AREA", "TA_TEAM_AREA_PORT")},
+                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("TA_") for n in e)})
         # 12-01: the fa8a9d00 anchor already contains every later group, so apply the
         # same "pre-dbd12 owners/directions" filter to both sides instead of only `now`.
         def pre_owners(owners):
-            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "TP_", "PS_", "DX_", "CE_"))
+            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "TP_", "PS_", "DX_", "CE_", "TA_"))
                     and o["id"] not in l8_owners and o["id"] not in r9_owners
                     and o["id"] not in r28_owners and o["id"] not in entitlement_owners]
         def pre_directions(directions):
             return [e for e in directions
-                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "TP_", "PS_", "DX_", "CE_")) for n in e) and tuple(e) not in self.original_intent_edges
+                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "TP_", "PS_", "DX_", "CE_", "TA_")) for n in e) and tuple(e) not in self.original_intent_edges
                     and tuple(e) not in l8_edges and not any(n in r28_owners or n in entitlement_owners for n in e)]
         self.assertTrue(pre_owners(old["owners"]) and pre_directions(old["allowed_directions"]))
         self.assertEqual(pre_owners(old["owners"]), pre_owners(now["owners"]))

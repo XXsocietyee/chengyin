@@ -104,7 +104,9 @@ public class ClubPostMediaReviewServiceImpl implements IClubPostMediaReviewServi
             }
             UmsMember member = memberMapper.selectUmsMemberById(task.getSubmitterMemberId());
             openid = member == null ? null : member.getWxOpenId();
-            if (openid == null || openid.trim().isEmpty()) {
+            // 没有小程序 openid:第二审核通道能审图时照常送检(submitMediaCheckOne 内部走第二通道,
+            // 本版本已审核通过的上传图算已审、不再发出去);不能审时与改动前一样标记。
+            if ((openid == null || openid.trim().isEmpty()) && !securityService.canMachineCheckMedia(openid)) {
                 transactionService.markPoisoned(task, "SUBMITTER_IDENTITY_UNAVAILABLE");
                 return DispatchOutcome.SKIPPED;
             }
