@@ -64,9 +64,16 @@ test('按钮写服务端金额(OR-047 定稿):未持有「开通通行证 ¥39�
 });
 
 test('购买前须知:可玩主题 / 有效期取服务端,适用范围与退款规则取 terms,缺项不出', () => {
-  const v = pp.passView(Object.assign({}, ov, { terms: { seat: '仅限本人席位', refund: '开通后 7 天内可申请退款' } }), '', 'ios', true);
+  const v = pp.passView(Object.assign({}, ov, { terms: { seat: '仅限本人席位', refund: '开通后 7 天内可申请退款' } }), '', 'android', true);
   assert.deepEqual(v.facts.map((f) => [f.k, f.v]), [['可玩主题', '12 个主题'], ['适用范围', '仅限本人席位'], ['有效期', '30 天'], ['续费', '不自动续费'], ['退款规则', '开通后 7 天内可申请退款']]);
   assert.deepEqual(pp.passView(Object.assign({}, ov, { libraryCount: null }), '', 'ios', true).facts.map((f) => f.k), ['有效期', '续费', '退款规则'], 'OR-024:续费与退款两条固定出');
+});
+
+test('iPhone 由 Apple 收款:退款规则写由 Apple 处理,不出平台的退款承诺;安卓照旧', () => {
+  const withTerms = Object.assign({}, ov, { terms: ['不自动续费', '退款为整单退款，领取过主题需人工审核'] });
+  const refund = (platform) => pp.passView(withTerms, '', platform, true).facts.filter((f) => f.k === '退款规则').map((f) => f.v);
+  assert.deepEqual(refund('ios'), ['退款由 Apple 处理']);
+  assert.deepEqual(refund('android'), ['退款为整单退款，领取过主题需人工审核']);
 });
 
 test('数量未知不写 0;没有在售套餐按钮不可点', () => {
