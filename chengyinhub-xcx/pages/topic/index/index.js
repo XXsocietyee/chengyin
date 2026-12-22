@@ -1007,7 +1007,7 @@ Page({
         ? candidatePromo.trim().toUpperCase()
         : ((this.data.checkout && this.data.checkout.promoApplied) || '');
       const isPromoAttempt = typeof candidatePromo === 'string' && activePromo.length > 0;
-      const quoteBody = { ownerType: 1, ownerId: Number(topicId) };
+      const quoteBody = { ownerType: 1, ownerId: Number(topicId), clientPlatform: xpayPay.clientPlatform(wx) };   // r17 L12 复核:与下单同一平台,第二条优惠在 iPhone 上的取价才一致(quoteSign)
       if (activePromo) quoteBody.promoCode = activePromo;
       app.sendRequest({ url: '/api/registration/quote', method: 'POST', hideLoading: true, autoErrorToast: false,
         header: { 'content-type': 'application/json' },
