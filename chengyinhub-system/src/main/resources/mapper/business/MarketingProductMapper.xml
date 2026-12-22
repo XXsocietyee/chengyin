@@ -104,6 +104,17 @@
         order by product_id asc, sort_no asc, id asc
     </select>
 
+    <select id="selectSelfPlayPrices" resultType="com.chengyinhub.business.domain.CmsTopic" useCache="false">
+        select id as id, self_play_price as selfPlayPrice
+        from cms_topic
+        where coalesce(self_play, 0) = 1
+          and self_play_price is not null
+          and id in
+        <foreach item="tid" collection="topicIds" open="(" separator="," close=")">
+            #{tid}
+        </foreach>
+    </select>
+
     <insert id="insertProduct" parameterType="com.chengyinhub.business.domain.MarketingProduct"
             useGeneratedKeys="true" keyProperty="id">
         insert into marketing_product

@@ -2610,5 +2610,245 @@
     "selector": ".st-intro__steps",
     "decl": "opacity: .78",
     "reason": "c1-IMPROVE-2 首次三步说明(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/index/index.wxss",
+    "selector": ".hx-value",
+    "decl": "margin-bottom: -48rpx",
+    "reason": "r17-L24 c8 P1-1 首屏价值行 .hx-value 新增样式;有意改两种渲染(本页不跑 Skyline,WebView 是唯一渲染)"
+  },
+  {
+    "file": "pages/index/index.wxss",
+    "selector": ".hx-value",
+    "decl": "font-size: 28rpx",
+    "reason": "r17-L24 c8 P1-1 首屏价值行 .hx-value 新增样式;有意改两种渲染(本页不跑 Skyline,WebView 是唯一渲染)"
+  },
+  {
+    "file": "pages/index/index.wxss",
+    "selector": ".hx-value",
+    "decl": "line-height: 1.4",
+    "reason": "r17-L24 c8 P1-1 首屏价值行 .hx-value 新增样式;有意改两种渲染(本页不跑 Skyline,WebView 是唯一渲染)"
+  },
+  {
+    "file": "pages/index/index.wxss",
+    "selector": ".hx-value",
+    "decl": "color: rgba(255,255,255,.88)",
+    "reason": "r17-L24 c8 P1-1 首屏价值行 .hx-value 新增样式;有意改两种渲染(本页不跑 Skyline,WebView 是唯一渲染)"
+  },
+  {
+    "file": "pages/topic/components/cy/self-play-checkout/index.wxss",
+    "selector": ".ck__save",
+    "decl": "display: flex",
+    "reason": "r17-L24 c8 P1-4 确认订单通票行的划线单买合计 / 省钱数,新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/components/cy/self-play-checkout/index.wxss",
+    "selector": ".ck__save",
+    "decl": "gap: 16rpx",
+    "reason": "r17-L24 c8 P1-4 确认订单通票行的划线单买合计 / 省钱数,新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/components/cy/self-play-checkout/index.wxss",
+    "selector": ".ck__strike",
+    "decl": "text-decoration: line-through",
+    "reason": "r17-L24 c8 P1-4 确认订单通票行的划线单买合计 / 省钱数,新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/components/cy/self-play-checkout/index.wxss",
+    "selector": ".ck__save-t",
+    "decl": "color: var(--cy-color-accent, var(--cy-color-text-primary))",
+    "reason": "r17-L24 c8 P1-4 确认订单通票行的划线单买合计 / 省钱数,新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/components/cy/self-play-checkout/index.wxss",
+    "selector": ".ck__save-t",
+    "decl": "font-weight: 600",
+    "reason": "r17-L24 c8 P1-4 确认订单通票行的划线单买合计 / 省钱数,新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-proof",
+    "decl": "display: block",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-proof",
+    "decl": "margin-top: 12rpx",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-proof",
+    "decl": "font-size: 24rpx",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-proof",
+    "decl": "line-height: 1.5",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-proof",
+    "decl": "color: rgba(255,255,255,.72)",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-pass",
+    "decl": "margin-top: 12rpx",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-pass",
+    "decl": "font-size: 24rpx",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-pass",
+    "decl": "line-height: 1.5",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-pass",
+    "decl": "color: rgba(255,255,255,.88)",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-pass",
+    "decl": "text-decoration: underline",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-pass",
+    "decl": "text-underline-offset: 6rpx",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".bsheet__gift",
+    "decl": "margin-top: 20rpx",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".bsheet__gift",
+    "decl": "text-align: center",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".bsheet__gift",
+    "decl": "font-size: 26rpx",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".bsheet__gift",
+    "decl": "line-height: 64rpx",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".bsheet__gift",
+    "decl": "color: rgba(255,255,255,.8)",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act",
+    "decl": "flex: none",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act",
+    "decl": "margin: 0",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act",
+    "decl": "padding: 0 var(--cy-space-3, 16rpx)",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act",
+    "decl": "line-height: 56rpx",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act",
+    "decl": "font-weight: 600",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act",
+    "decl": "background: transparent",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act",
+    "decl": "border: none",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act",
+    "decl": "border-radius: 999rpx",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act::after",
+    "decl": "border: none",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "pages/index/index.wxss",
+    "selector": ".hx-value:not(.cy-pressed)",
+    "decl": "transition: var(--cy-tr-release)",
+    "reason": "r17-L24 新增按钮的松手回弹(press-release-coverage 契约要求),只作用于新节点,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-pass:not(.cy-pressed)",
+    "decl": "transition: var(--cy-tr-release)",
+    "reason": "r17-L24 新增按钮的松手回弹(press-release-coverage 契约要求),只作用于新节点,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".bsheet__gift:not(.cy-pressed)",
+    "decl": "transition: var(--cy-tr-release)",
+    "reason": "r17-L24 新增按钮的松手回弹(press-release-coverage 契约要求),只作用于新节点,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act:not(.cy-pressed)",
+    "decl": "transition: var(--cy-tr-release)",
+    "reason": "r17-L24 新增按钮的松手回弹(press-release-coverage 契约要求),只作用于新节点,两种渲染都要"
   }
 ]

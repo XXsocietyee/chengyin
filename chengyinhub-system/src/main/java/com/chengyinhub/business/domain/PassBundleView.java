@@ -33,6 +33,10 @@ public class PassBundleView {
     private Integer seatCount;
     /** 服务端算的人均现金价（仅 seatCount &gt; 1 时非空）。 */
     private BigDecimal perPersonCashPrice;
+    /** r17-L24 通票省钱行：覆盖主题单买价合计；任一主题没有单买价时不下发。 */
+    private BigDecimal standaloneTotal;
+    /** 单买合计 − 通票现金价；只在 &gt; 0 时下发。 */
+    private BigDecimal savingAmount;
     /** 现金可付：商品有现金价且 marketing.product.cash-enabled 打开。 */
     private Boolean cashAvailable;
     private Integer giftAllowed;
@@ -95,6 +99,12 @@ public class PassBundleView {
     public BigDecimal getPerPersonCashPrice() { return perPersonCashPrice; }
     public void setPerPersonCashPrice(BigDecimal perPersonCashPrice) { this.perPersonCashPrice = perPersonCashPrice; }
 
+    public BigDecimal getStandaloneTotal() { return standaloneTotal; }
+    public void setStandaloneTotal(BigDecimal standaloneTotal) { this.standaloneTotal = standaloneTotal; }
+
+    public BigDecimal getSavingAmount() { return savingAmount; }
+    public void setSavingAmount(BigDecimal savingAmount) { this.savingAmount = savingAmount; }
+
     public Boolean getCashAvailable() { return cashAvailable; }
     public void setCashAvailable(Boolean cashAvailable) { this.cashAvailable = cashAvailable; }
 
@@ -118,6 +128,8 @@ public class PassBundleView {
         private Long topicId;
         private String topicTitle;
         private Long contentRevision;
+        /** r17-L24 这一主题的单买价（自玩票面）；没有时不下发。 */
+        private BigDecimal standalonePrice;
 
         public Item() { }
 
@@ -135,5 +147,8 @@ public class PassBundleView {
 
         public Long getContentRevision() { return contentRevision; }
         public void setContentRevision(Long contentRevision) { this.contentRevision = contentRevision; }
+
+        public BigDecimal getStandalonePrice() { return standalonePrice; }
+        public void setStandalonePrice(BigDecimal standalonePrice) { this.standalonePrice = standalonePrice; }
     }
 }

@@ -29,6 +29,7 @@
         <view class="ck__opt-p"><text class="ck__price">{{item.price}}</text><cy-icon class="ck__more" name="chevron-right" size="28" /></view>
       </view>
       <text class="ck__opt-l" wx:if="{{item.meta}}">{{item.meta}}</text>
+      <view class="ck__opt-l ck__save" wx:if="{{item.save}}"><text class="ck__strike">{{item.strike}}</text><text class="ck__save-t">{{item.save}}</text></view>
     </view>
 
     <!-- 参与人(建单必填):两样都有 ⇒ 只读 + 原编辑入口;缺哪样就在本层补哪样(2026-11-22 业主:不跳页) -->

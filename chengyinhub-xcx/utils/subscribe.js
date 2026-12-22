@@ -35,7 +35,18 @@ const warnedUnconfigured = Object.create(null);
 
 // 未知业务 key 不得命中 Object.prototype 的继承成员。
 function configuredTemplateId(key) {
-  return Object.prototype.hasOwnProperty.call(TEMPLATES, key) ? TEMPLATES[key] : undefined;
+  if (!Object.prototype.hasOwnProperty.call(TEMPLATES, key)) return undefined;
+  return TEMPLATES[key] || serverTemplateId(key);
+}
+
+// r17-L24 c8 P1-6:本地留空的模板改读服务端 /api/config/features.subscribeTpl(与后端 wx.subscribe.* 同一个值),
+// 公众平台建好模板后只改后端配置,两端就一起生效,不必再发小程序版本。
+function serverTemplateId(key) {
+  try {
+    var tpl = getApp().globalData.features.subscribeTpl;
+    var id = tpl && tpl[key];
+    return typeof id === 'string' && /^[\w-]{20,64}$/.test(id) ? id : '';
+  } catch (e) { return ''; }
 }
 
 // 按调用方顺序选择前 3 个不同的已配置模板；重复 key/别名不占授权名额。
@@ -126,4 +137,4 @@ function request(keys) {
   });
 }
 
-module.exports = { request: request, STATUS: STATUS, TEMPLATES: TEMPLATES };
+module.exports = { request: request, STATUS: STATUS, TEMPLATES: TEMPLATES, configuredTemplateId: configuredTemplateId };

@@ -1,5 +1,6 @@
 package com.chengyinhub.business.mapper;
 
+import com.chengyinhub.business.domain.CmsTopic;
 import com.chengyinhub.business.domain.MarketingProduct;
 import com.chengyinhub.business.domain.MarketingProductItem;
 import org.apache.ibatis.annotations.Param;
@@ -29,6 +30,9 @@ public interface MarketingProductMapper {
     List<MarketingProductItem> selectItems(@Param("productId") Long productId);
 
     List<MarketingProductItem> selectItemsByProductIds(@Param("productIds") List<Long> productIds);
+
+    /** r17-L24 通票省钱行：只读 id + 自玩单买价（只取开了自玩的主题），不拉主题大字段。 */
+    List<CmsTopic> selectSelfPlayPrices(@Param("topicIds") List<Long> topicIds);
 
     int insertProduct(MarketingProduct product);
 

@@ -86,10 +86,11 @@ public class MarketingProductCatalogServiceImpl implements IMarketingProductCata
         Map<Long, List<MarketingProductItem>> itemsByProduct = groupItems(
                 productMapper.selectItemsByProductIds(ids));
         Date now = new Date();
+        Map<Long, BigDecimal> prices = selfPlayPrices(itemsByProduct.values());
         List<PassBundleView> out = new ArrayList<>();
         for (MarketingProduct product : products) {
             List<MarketingProductItem> items = itemsByProduct.getOrDefault(product.getId(), new ArrayList<>());
-            if (!items.isEmpty() && rules.isSellable(product, now)) out.add(view(product, items));
+            if (!items.isEmpty() && rules.isSellable(product, now)) out.add(view(product, items, prices));
         }
         return out;
     }
@@ -98,7 +99,8 @@ public class MarketingProductCatalogServiceImpl implements IMarketingProductCata
     @Transactional(readOnly = true)
     public PassBundleView detail(Long productId) {
         MarketingProduct product = rules.requireProduct(productId);
-        return view(product, rules.items(product.getId()));
+        List<MarketingProductItem> items = rules.items(product.getId());
+        return view(product, items, selfPlayPrices(java.util.Collections.singletonList(items)));
     }
 
     @Override
@@ -256,7 +258,29 @@ public class MarketingProductCatalogServiceImpl implements IMarketingProductCata
         return grouped;
     }
 
-    private PassBundleView view(MarketingProduct product, List<MarketingProductItem> items) {
+    /** 一次查出这些通票覆盖主题的自玩单买价；查询失败只是不出省钱行，不影响可售读面。 */
+    private Map<Long, BigDecimal> selfPlayPrices(java.util.Collection<List<MarketingProductItem>> groups) {
+        Map<Long, BigDecimal> out = new java.util.HashMap<>();
+        java.util.Set<Long> ids = new java.util.LinkedHashSet<>();
+        for (List<MarketingProductItem> group : groups) {
+            if (group == null) continue;
+            for (MarketingProductItem item : group) if (item != null && item.getTopicId() != null) ids.add(item.getTopicId());
+        }
+        if (ids.isEmpty()) return out;
+        try {
+            List<com.chengyinhub.business.domain.CmsTopic> rows = productMapper.selectSelfPlayPrices(new ArrayList<>(ids));
+            if (rows != null) {
+                for (com.chengyinhub.business.domain.CmsTopic row : rows) {
+                    if (row != null && row.getId() != null) out.put(row.getId(), row.getSelfPlayPrice());
+                }
+            }
+        } catch (RuntimeException unavailable) {
+            out.clear();
+        }
+        return out;
+    }
+
+    private PassBundleView view(MarketingProduct product, List<MarketingProductItem> items, Map<Long, BigDecimal> prices) {
         PassBundleView view = new PassBundleView();
         view.setProductId(product.getId());
         view.setProductCode(product.getProductCode());
@@ -282,7 +306,38 @@ public class MarketingProductCatalogServiceImpl implements IMarketingProductCata
         view.setSaleStartAt(product.getSaleStartAt());
         view.setSaleEndAt(product.getSaleEndAt());
         view.setItems(itemViews(items));
+        List<BigDecimal> single = new ArrayList<>();
+        for (MarketingProductItem item : items) single.add(prices == null ? null : prices.get(item.getTopicId()));
+        applyStandalone(view, product, single);
         return view;
+    }
+
+    /**
+     * r17-L24 通票省钱行（c8 P1-4）：每个覆盖主题的单买价 + 合计 + 省多少，全部由服务端算。
+     * 只对单人多主题通票下发合计（双人 / 小队票是人数折扣，不和单买合计比）；
+     * 任一主题没有单买价、或合计不高于通票价时只给单项价，不给合计和省钱数，客户端不出这一行。
+     */
+    static void applyStandalone(PassBundleView view, MarketingProduct product, List<BigDecimal> prices) {
+        List<PassBundleView.Item> items = view.getItems();
+        if (items == null || prices == null || prices.size() != items.size()) return;
+        BigDecimal total = BigDecimal.ZERO;
+        boolean complete = true;
+        for (int i = 0; i < items.size(); i++) {
+            BigDecimal price = prices.get(i);
+            if (price != null && price.signum() > 0) {
+                items.get(i).setStandalonePrice(price);
+                total = total.add(price);
+            } else {
+                complete = false;
+            }
+        }
+        Integer seats = product.getSeatCount();
+        BigDecimal cash = product.getCashPrice();
+        if (!complete || items.size() < 2 || (seats != null && seats > 1) || cash == null) return;
+        BigDecimal saving = total.subtract(cash);
+        if (saving.signum() <= 0) return;
+        view.setStandaloneTotal(total);
+        view.setSavingAmount(saving);
     }
 
     /** 人均价只由服务端算：整份现金价 ÷ 每份席位，按分向下取整；只在 seatCount &gt; 1 时下发。 */

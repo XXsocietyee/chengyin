@@ -1723,6 +1723,8 @@ button::after {
 .topic .hero-by__k { font-size: 23rpx; color: rgba(255,255,255,.6); } /* ds-ok */
 .topic .hero-title { font-size: 69rpx; line-height: 1.08; font-weight: 600; letter-spacing: -1rpx; color: #fff; } /* ds-ok */
 .hero-desc { margin-top: 27rpx; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 27rpx; line-height: 1.6; color: rgba(255,255,255,.8); } /* ds-ok: V-23c 主题配置短简介,最多 20 字一行 */
+.hero-proof { display: block; margin-top: 12rpx; font-size: 24rpx; line-height: 1.5; color: rgba(255,255,255,.72); } /* ds-ok: r17-L24 社交证明,同 hero-desc 色阶 */
+.hero-pass { margin-top: 12rpx; font-size: 24rpx; line-height: 1.5; color: rgba(255,255,255,.88); text-decoration: underline; text-underline-offset: 6rpx; } /* ds-ok: r17-L24 通票省钱行,可点进通票详情 */
 .topic .hero-acts { display: flex; align-items: center; gap: 19rpx; margin-top: 42rpx; min-height: 96rpx; }
 .topic .hero-cta { height: 96rpx; min-width: 288rpx; padding: 0 50rpx; border-radius: 48rpx; background: #fff; color: #000; font-size: 29rpx; font-weight: 600; box-sizing: border-box; } /* ds-ok */
 .topic .hero-cta.is-off { background: #2C2C2E; color: #8E8E93; } /* ds-ok */
@@ -1939,6 +1941,7 @@ button::after {
 .btotal__pp { margin-left: auto; margin-right: 16rpx; white-space: nowrap; flex: none; font-size: 25rpx; color: #8E8E93; } /* ds-ok: 与「合计」同色同号 */
 .btotal__v { white-space: nowrap; font-size: 54rpx; font-weight: 800; font-style: italic; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .bsheet__go { height: 96rpx; border-radius: 48rpx; display: flex; align-items: center; justify-content: center; background: #fff; color: #000; font-size: 31rpx; font-weight: 600; } /* ds-ok */
+.bsheet__gift { margin-top: 20rpx; text-align: center; font-size: 26rpx; line-height: 64rpx; color: rgba(255,255,255,.8); } /* ds-ok: r17-L24 送礼次级入口,同 bsheet 文字色阶 */
 /* v13 路线站点:全局 style/common.wxss 里旧时间轴(竖线 / 灰圈编号 / 左缩进)选择器更具体,这里按同级再压一层 */
 .topic .topic-list .davidxfxi .list { margin-top: 0; overflow: visible; }
 .topic .topic-list .davidxfxi .list::before, .topic .topic-list .davidxfxi .list::after { display: none; }
@@ -2054,3 +2057,5 @@ button::after {
 .topic-peek__bar { width: 360rpx; height: 64rpx; margin: 20rpx auto 0; border-radius: 16rpx; background: rgba(255,255,255,.1); } /* ds-ok 骨架 */
 .topic-peek__bar--s { width: 160rpx; height: 44rpx; border-radius: var(--cy-radius-md); }
 .topic-peek__btn { visibility: hidden; }   /* 占住按钮的位置,名字落在与真页同一高度 */
+.hero-pass:not(.cy-pressed) { transition: var(--cy-tr-release); } /* r17-L24 新按钮松手回弹 */
+.bsheet__gift:not(.cy-pressed) { transition: var(--cy-tr-release); } /* r17-L24 新按钮松手回弹 */

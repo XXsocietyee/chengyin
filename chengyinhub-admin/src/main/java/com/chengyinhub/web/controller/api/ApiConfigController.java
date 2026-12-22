@@ -87,6 +87,9 @@ public class ApiConfigController extends BaseController {
         // P0-14 / P2-020:生成式 AI 算法备案号公示位;未配置为空串,小程序据此不显示
         data.put("aigcFilingNo", aigcFilingNo());
         // 2026-12-09 业主开启城市迷雾:小程序默认开,只有后台建了 feature.flag.roamMistV2 这一行才下发(远程关停用)
+        // r17-L24 c8 P1-6:只下发已配置的召回类订阅模板 ID(与后端发送同一个配置值);没配就不出这个键,小程序不弹授权
+        Map<String, String> tpl = subscribeTemplates();
+        if (!tpl.isEmpty()) data.put("subscribeTpl", tpl);
         Boolean mist = roamMistV2();
         if (mist != null) data.put("roamMistV2", mist);
         // 完成页「下一条路线」:同样默认开,建了 feature.flag.finishNextRoute 才下发(远程关停用)
@@ -111,6 +114,16 @@ public class ApiConfigController extends BaseController {
     }
 
     static final String ROAM_MIST_V2_KEY = "feature.flag.roamMistV2";
+
+    @org.springframework.beans.factory.annotation.Value("${wx.subscribe.tplRoamRecall:}")
+    String tplRoamRecall;
+
+    /** 召回类模板:公众平台建好后填 application.yml / 环境变量即可两端生效;空串不下发。 */
+    Map<String, String> subscribeTemplates() {
+        Map<String, String> out = new LinkedHashMap<>();
+        if (tplRoamRecall != null && tplRoamRecall.trim().matches("[\\w-]{20,64}")) out.put("roamRecall", tplRoamRecall.trim());
+        return out;
+    }
 
     private Long viewer() {
         try {

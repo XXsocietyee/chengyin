@@ -99,6 +99,8 @@
         <text class="hero-place" wx:if="{{info.place}}">{{info.place}}</text>
         <view class="hero-title">{{info.name}}</view>
         <view class="hero-desc" wx:if="{{info.heroIntro}}">{{info.heroIntro}}</view>
+        <text class="hero-proof" wx:if="{{info.proofLine}}">{{info.proofLine}}</text>
+        <view class="hero-pass" wx:if="{{passAnchor.text}}" bindtap="onPassAnchor" aria-role="button" aria-label="{{passAnchor.text}}" hover-class="cy-pressed" hover-stay-time="80"><text>{{passAnchor.text}}</text></view>
         <view class="hero-acts" id="heroActs">
           <view wx:if="{{heroCta.text}}" class="hero-cta {{heroCta.kind === 'locked' || heroCta.kind === 'closed' ? 'is-off' : ''}} {{(docked && activeTab == '0') ? 'is-away' : ''}}" bindtap="onHeroCta" aria-role="button" aria-label="{{heroCta.text}}" hover-class="cy-pressed" hover-stay-time="80">{{heroCta.text}}</view>
           <view class="hero-fav {{faved ? 'is-on' : ''}} {{(docked && activeTab == '0') ? 'is-away' : ''}}" bindtap="toggleFav" aria-role="button" aria-label="{{faved ? '取消收藏' : '收藏主题'}}" hover-class="cy-pressed" hover-stay-time="80"><image class="bm-ic" src="{{faved ? '/pages/topic/images/icon_bm_on.svg' : '/pages/topic/images/icon_bm.svg'}}" mode="aspectFit" /></view>
@@ -537,6 +539,7 @@
     <text class="bsheet__note">期间可随时开玩本{{info.productType == 2 ? '主题' : '路线'}}。请遵守安全须知，注意交通与人身安全。</text>
     <view class="btotal"><text class="btotal__k">合计</text><text wx:if="{{buyOpts[buySel].perPersonText}}" class="btotal__pp">{{buyOpts[buySel].perPersonText}}</text><text class="btotal__v">{{buyOpts[buySel].priceText}}</text></view>
     <view class="bsheet__go" bindtap="onBuyGo" aria-role="button" aria-label="{{buyOpts[buySel].kind === 'ticket' ? '选场次' : '去结算'}}" hover-class="cy-pressed" hover-stay-time="80">{{buyOpts[buySel].kind === 'ticket' ? '选场次' : '去结算'}}</view>
+    <view class="bsheet__gift" wx:if="{{buyGiftId}}" bindtap="onBuyGift" aria-role="button" aria-label="买一份送给好友" hover-class="cy-pressed" hover-stay-time="80">买一份送给好友</view>
   </view>
 
   <cy-self-play-checkout show="{{selfPlayCheckoutShow}}" top-inset="{{statusBarHeight + navBarHeight}}"

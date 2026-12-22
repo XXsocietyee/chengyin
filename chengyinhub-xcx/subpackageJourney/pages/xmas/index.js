@@ -45,6 +45,10 @@ Page({
   onShareAppMessage() {
     return { title: '圣诞寻树 · 在城里走一个狄更斯的圣诞故事', path: '/subpackageJourney/pages/xmas/index', imageUrl: picker.cover }
   },
+  // r17-L24 c8 P2-4:内容页,朋友圈单页模式无需登录也能看
+  onShareTimeline() {
+    return { title: '圣诞寻树 · 在城里走一个狄更斯的圣诞故事', imageUrl: picker.cover }
+  },
   goBack() {
     if (getCurrentPages().length > 1) wx.navigateBack()
     else wx.switchTab({ url: '/pages/roam/index' })

@@ -1003,6 +1003,7 @@
                 sub="{{recoveryError || '结果未保存，请重试'}}"
                 retry="{{finish.settleErr === 'unknown' || finish.settleErr === 'bootstrap' || finish.settleErr === 'recovery' ? '确认漫游结果' : '重新提交'}}" bind:retry="retrySettle" />
     </view>
+    <view wx:if="{{recallAsk && !finish.settleErr}}" class="settle__minor-act" bindtap="askRecall" aria-role="button" aria-label="明天提醒我回来看看" hover-class="cy-pressed" hover-stay-time="80">明天提醒我回来看看</view>
     <view wx:if="{{recoveryCanContinue}}" class="settle__minor-act" bindtap="continueUnstartedRoam" aria-role="button" aria-label="继续本次探索" hover-class="cy-pressed" hover-stay-time="80">继续本次探索</view>
     <view class="settle__err" wx:if="{{finish.resultIncomplete}}">已确认本次探索值；历史记录不完整，无法显示当次勋章与回顾</view>
     <view class="settle__err" wx:if="{{finish.eventErr}}">

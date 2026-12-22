@@ -196,6 +196,12 @@ function orderRow(order, nameById) {
 
 const GIFT_STATE = { 0: '待领取', 1: '已领取', 2: '已过期', 3: '已撤销' };
 // 买家走查 1122:礼品行带上商品名(与订单行同源 nameById),只看状态分不清送的是哪张
+function claimExpired(raw, now) {
+  if (raw === null || raw === undefined || raw === '') return false;
+  const t = new Date(typeof raw === 'string' && /^\d{4}-\d{2}-\d{2} /.test(raw) ? raw.replace(' ', 'T') + '+08:00' : raw).getTime();
+  return Number.isFinite(t) && t <= (now || Date.now());
+}
+
 function giftRow(gift, side, nameById) {
   if (!gift || gift.giftId === undefined || gift.giftId === null) return null;
   const status = Number(gift.status);
@@ -207,7 +213,10 @@ function giftRow(gift, side, nameById) {
     name: (nameById && nameById[gift.productId]) || '',
     state,
     expires: status === 0 && day(gift.claimExpiresAt) ? ('领取截止 ' + day(gift.claimExpiresAt)) : '',
-    time: day(gift.claimedAt || gift.createdAt)
+    time: day(gift.claimedAt || gift.createdAt),
+    // r17-L24 c8 P2-2:待领取且没过领取期的礼品,买家可以再次发送同一条领取链接(服务端 /gifts/{id}/resend)
+    giftId: String(gift.giftId),
+    resendable: side === 'bought' && status === 0 && !claimExpired(gift.claimExpiresAt)
   };
 }
 
@@ -226,7 +235,8 @@ const CLAIM_REASON_TEXT = {
   GIFT_SOURCE_EXPIRED: '礼品已过期',
   GIFT_PRODUCT_MISSING: '礼品当前不可领取',
   GIFT_TOPIC_NOT_COVERED: '礼品当前不可领取',
-  GIFT_SOURCE_ALREADY_USED: '礼品已开始使用，不能领取'
+  GIFT_SOURCE_ALREADY_USED: '礼品已开始使用，不能领取',
+  GIFT_RESEND_UNAVAILABLE: '这份礼品的领取链接无法再次发送，请联系客服'
 };
 function claimReasonText(code) {
   return CLAIM_REASON_TEXT[code] || '礼品当前不可领取';

@@ -258,6 +258,7 @@ page {
 .hx-mi-en { font-size: 38rpx; }
 .hx-ctas { position: absolute; left: 42rpx; top: 54.5%; display: flex; flex-direction: column; gap: 80rpx; color: #fff; z-index: 2; } /* ds-ok */
 .hx-cta { display: flex; flex-direction: column; }
+.hx-value { margin-bottom: -48rpx; font-size: 28rpx; line-height: 1.4; color: rgba(255,255,255,.88); } /* ds-ok: r17-L24 首屏价值行 */
 .hx-cta-zh { font-size: 54rpx; font-weight: 800; line-height: 1.1; }
 .hx-cta-en { font-size: 38rpx; margin-top: 4rpx; }
 .hx-city { position: absolute; left: 42rpx; top: 81.7%; z-index: 2; }
@@ -335,3 +336,4 @@ page {
 .v3--reduced-motion .hx-flake { animation: none; }
 /* c1-P1-2:推荐主题标题右侧「全部路线 ›」进本城目录 */
 .hx-all { position: absolute; right: 0; bottom: 0; font-size: 26rpx; opacity: .8; padding: 12rpx 0 12rpx 24rpx; }
+.hx-value:not(.cy-pressed) { transition: var(--cy-tr-release); } /* r17-L24 新按钮松手回弹 */

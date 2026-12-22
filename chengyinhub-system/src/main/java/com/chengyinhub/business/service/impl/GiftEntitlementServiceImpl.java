@@ -260,6 +260,35 @@ public class GiftEntitlementServiceImpl implements IGiftEntitlementService {
 
     @Override
     @Transactional(readOnly = true)
+    public Map<String, Object> resendClaimToken(long callerMemberId, Long giftId) {
+        requireMember(callerMemberId);
+        if (giftId == null || giftId <= 0) throw MarketingProductException.badRequest("GIFT_REQUIRED", "请选择礼品");
+        GiftEntitlement gift = giftMapper.selectById(giftId);
+        // 不是自己买的礼品与不存在同一个回答，不泄露别人礼品是否存在
+        if (gift == null || !Long.valueOf(callerMemberId).equals(gift.getBuyerMemberId())) {
+            throw MarketingProductException.notFound("GIFT_NOT_FOUND", "礼品不存在");
+        }
+        if (Integer.valueOf(GiftEntitlement.STATUS_CLAIMED).equals(gift.getStatus())) {
+            throw MarketingProductException.conflict("GIFT_ALREADY_CLAIMED", "礼品已被领取");
+        }
+        if (!Integer.valueOf(GiftEntitlement.STATUS_PENDING).equals(gift.getStatus())) {
+            throw MarketingProductException.conflict("GIFT_UNAVAILABLE", "礼品当前不可领取");
+        }
+        Date now = new Date();
+        if (gift.getClaimExpiresAt() != null && !gift.getClaimExpiresAt().after(now)) {
+            throw MarketingProductException.conflict("GIFT_CLAIM_EXPIRED", "礼品领取码已过期");
+        }
+        String token = rederiveToken(gift);
+        if (token == null) {
+            throw MarketingProductException.conflict("GIFT_RESEND_UNAVAILABLE", "这份礼品的领取链接无法再次发送，请联系客服");
+        }
+        Map<String, Object> out = giftView(gift);
+        out.put("claimToken", token);
+        return out;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> giftsClaimedBy(long callerMemberId, int limit) {
         requireMember(callerMemberId);
         return project(giftMapper.selectByClaimedMember(callerMemberId, size(limit)));
@@ -277,6 +306,26 @@ public class GiftEntitlementServiceImpl implements IGiftEntitlementService {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /**
+     * 按库里 publicId + 领取截止重新算出原码，并用库里的哈希核对。
+     * MySQL DATETIME 存秒时会把毫秒四舍五入，所以截止秒数前后各试 1 秒；只有哈希一致的那个才算原码。
+     * 密钥轮换等原因算不回时返回 null（如实拒绝，不另签新码）。
+     */
+    String rederiveToken(GiftEntitlement gift) {
+        if (gift == null || gift.getClaimTokenHash() == null || gift.getPublicId() == null) return null;
+        long base = gift.getClaimExpiresAt() == null ? 0L : gift.getClaimExpiresAt().getTime() / 1000L;
+        long[] candidates = base == 0L ? new long[] {0L} : new long[] {base, base - 1, base + 1};
+        for (long exp : candidates) {
+            try {
+                String token = MarketingClaimTokenCodec.issue(MarketingClaimTokenCodec.GIFT_PREFIX, gift.getPublicId(), exp, secret);
+                if (gift.getClaimTokenHash().equalsIgnoreCase(MarketingClaimTokenCodec.sha256Hex(token))) return token;
+            } catch (IllegalArgumentException | IllegalStateException bad) {
+                return null;
+            }
+        }
+        return null;
+    }
 
     private void expireIfFound(String tokenHash) {
         try {
