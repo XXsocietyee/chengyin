@@ -148,13 +148,13 @@ class GuestPublicCatalogSecurityTest {
             mvc(products).perform(get(route)).andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200));
         PlatformPassService passes = mock(PlatformPassService.class);
         when(passes.overview(null)).thenReturn(Map.of("enabled",true,"plans",List.of()));
-        mvc(new ApiPlatformPassController(passes)).perform(get("/api/platform-pass"))
+        mvc(new ApiPlatformPassController(passes, mock(com.chengyinhub.business.platformpass.ApplePassService.class))).perform(get("/api/platform-pass"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200)).andExpect(jsonPath("$.data.holding").doesNotExist());
         verify(passes).overview(null);
         // OR-002：游客读通行证主题库走本来就匿名的精确 GET /api/platform-pass?library=true，无个人覆盖字段；
         // /api/platform-pass/library 不开匿名。
         when(passes.publicLibrary(null, 50)).thenReturn(Map.of("enabled", true, "rows", List.of(Map.of("topicId", 5L))));
-        mvc(new ApiPlatformPassController(passes)).perform(get("/api/platform-pass").param("library", "true"))
+        mvc(new ApiPlatformPassController(passes, mock(com.chengyinhub.business.platformpass.ApplePassService.class))).perform(get("/api/platform-pass").param("library", "true"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.holding").doesNotExist())
                 .andExpect(jsonPath("$.data.library.rows[0].topicId").value(5))

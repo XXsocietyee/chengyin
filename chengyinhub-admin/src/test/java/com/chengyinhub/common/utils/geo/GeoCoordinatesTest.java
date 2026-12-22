@@ -38,6 +38,15 @@ class GeoCoordinatesTest {
     }
 
     @Test
+    void bd09OutsideChinaIsNotShifted() {
+        // 自由女神像：境外没有百度偏移，声明 BD09 也必须原样
+        GeoCoordinates.Parsed parsed = GeoCoordinates.parse("-74.0445", "40.6892", CoordSys.BD09);
+        assertTrue(parsed.clean());
+        assertEquals(-74.0445, parsed.point().lng(), 0.0);
+        assertEquals(40.6892, parsed.point().lat(), 0.0);
+    }
+
+    @Test
     void wgs84InputIsNotShiftedAndOutsideChinaGcjEqualsWgs() {
         GeoCoordinates.Parsed wgs = GeoCoordinates.parse(121.47, 31.23, CoordSys.WGS84);
         assertEquals(121.47, wgs.point().lng(), 0.0);

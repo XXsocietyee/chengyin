@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.AccountMediaErasureMapper">
+
+    <select id="selectLiveColumns" resultType="java.util.HashMap" useCache="false" flushCache="true">
+        select c.table_name as table_name, c.column_name as column_name, c.data_type as data_type,
+               c.character_maximum_length as max_length
+        from information_schema.columns c
+        join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name
+        where c.table_schema = database() and t.table_type = 'BASE TABLE'
+    </select>
+
+    <!-- ${} 只接收 AccountMediaErasureService 的常量来源表,且已与当前库的列取过交集。 -->
+    <select id="selectMemberValues" resultType="java.lang.String" useCache="false" flushCache="true">
+        select ${column} from ${table}
+        where
+        <choose>
+            <when test="via != null">${ownerColumn} in (select v.id from ${via} v where v.member_id = #{memberId})</when>
+            <otherwise>${ownerColumn} = #{memberId}</otherwise>
+        </choose>
+          and (locate('upload', ${column}) &gt; 0 or locate('media-asset:', ${column}) &gt; 0)
+    </select>
+
+    <select id="countQueueTable" resultType="int" useCache="false" flushCache="true">
+        select count(*) from information_schema.tables
+        where table_schema = database() and table_type = 'BASE TABLE' and table_name = 'account_media_erasure'
+    </select>
+
+    <insert id="enqueue">
+        insert into account_media_erasure(member_id, object_key, source, upload_receipt_proven, state, attempt_count,
+            next_attempt_at, create_time, update_time)
+        values (#{memberId}, #{objectKey}, #{source}, #{uploadReceiptProven}, 'PENDING', 0, #{now}, #{now}, #{now})
+        on duplicate key update upload_receipt_proven = greatest(upload_receipt_proven, values(upload_receipt_proven))
+    </insert>
+
+    <!-- 已封口的保留 asset_prior_state:重来时照样先查使用处,仍被使用才能还原登记表。 -->
+    <update id="reopenKeptOrFailed">
+        update account_media_erasure
+        set state = 'PENDING', keep_reason = null, last_error_code = null, attempt_count = 0,
+            next_attempt_at = #{now}, create_time = #{now}, update_time = #{now}
+        where member_id = #{memberId} and state in ('KEPT', 'FAILED')
+        <if test="objectKey != null">and object_key = #{objectKey}</if>
+    </update>
+
+    <select id="countByState" resultType="java.util.HashMap" useCache="false" flushCache="true">
+        select state as state, keep_reason as reason, count(*) as total
+        from account_media_erasure group by state, keep_reason
+    </select>
+
+    <select id="countOverdue" resultType="long" useCache="false" flushCache="true">
+        select count(*) from account_media_erasure e
+        where e.create_time &lt; #{queuedBefore} and e.state &lt;&gt; 'DONE'
+          and not (e.state = 'KEPT' and e.keep_reason in
+            <foreach collection="finalReasons" item="reason" open="(" separator="," close=")">#{reason}</foreach>)
+          and not exists (select 1 from ums_member m where m.id = e.member_id and m.deregister_status &lt;&gt; 'COMPLETED')
+    </select>
+
+    <!-- 处理进程反复中途消失:次数用完也要有看得见的终态。 -->
+    <update id="failAbandoned">
+        update account_media_erasure
+        set state = 'FAILED', last_error_code = 'ABANDONED', claim_token = null, next_attempt_at = null, update_time = #{now}
+        where state = 'PROCESSING' and next_attempt_at &lt;= #{now} and attempt_count &gt;= #{maxAttempts}
+    </update>
+
+    <select id="selectDueIds" resultType="java.lang.Long" useCache="false" flushCache="true">
+        select id from account_media_erasure where next_attempt_at &lt;= #{now} order by next_attempt_at, id limit #{limit}
+    </select>
+
+    <!-- 抢占:处理中的行 next_attempt_at 是租约到期时间,第二个进程的条件不再成立。 -->
+    <update id="claim">
+        update account_media_erasure
+        set state = 'PROCESSING', claim_token = #{token}, next_attempt_at = #{leaseUntil},
+            attempt_count = attempt_count + 1, update_time = #{now}
+        where id = #{id} and next_attempt_at &lt;= #{now}
+    </update>
+
+    <select id="selectClaimed" resultType="com.chengyinhub.business.domain.AccountMediaErasure" useCache="false" flushCache="true">
+        select id, member_id as memberId, object_key as objectKey, upload_receipt_proven as uploadReceiptProven,
+               asset_prior_state as assetPriorState,
+               attempt_count as attemptCount, create_time as createTime
+        from account_media_erasure where id = #{id} and claim_token = #{token} and state = 'PROCESSING'
+    </select>
+
+    <update id="renew">
+        update account_media_erasure set next_attempt_at = #{leaseUntil}, update_time = #{now}
+        where id = #{id} and claim_token = #{token} and state = 'PROCESSING' and next_attempt_at &gt; #{now}
+    </update>
+
+    <update id="seal">
+        update account_media_erasure
+        set state = 'SEALED', asset_prior_state = #{priorState}, keep_reason = null, last_error_code = null,
+            claim_token = null, attempt_count = 0, next_attempt_at = #{nextAttemptAt}, update_time = #{now}
+        where id = #{id} and claim_token = #{token} and state = 'PROCESSING'
+    </update>
+
+    <update id="keep">
+        update account_media_erasure
+        set state = 'KEPT', keep_reason = #{reason}, asset_prior_state = null, last_error_code = null,
+            claim_token = null, attempt_count = 0, next_attempt_at = #{nextAttemptAt}, update_time = #{now}
+        where id = #{id} and claim_token = #{token} and state = 'PROCESSING'
+    </update>
+
+    <update id="done">
+        update account_media_erasure
+        set state = 'DONE', keep_reason = null, last_error_code = null, claim_token = null, next_attempt_at = null,
+            completed_at = #{now}, update_time = #{now}
+        where id = #{id} and claim_token = #{token} and state = 'PROCESSING'
+    </update>
+
+    <update id="postpone">
+        update account_media_erasure
+        set state = #{state}, last_error_code = #{errorCode}, claim_token = null,
+            next_attempt_at = #{nextAttemptAt}, update_time = #{now}
+        where id = #{id} and claim_token = #{token} and state = 'PROCESSING'
+    </update>
+
+    <!-- ${} 只接收 FileAddressColumns 清单里的表列,且已与当前库的列取过交集。 -->
+    <select id="selectMentions" resultType="java.util.HashMap" useCache="false" flushCache="true">
+        select <foreach collection="columns" item="column" separator=",">${column}</foreach>
+        <if test="columns.size() > 0 and idColumns.size() > 0">,</if>
+        <foreach collection="idColumns" item="column" separator=",">${column}</foreach>
+        from ${table}
+        where
+        <foreach collection="columns" item="column" separator=" or ">
+            <foreach collection="needles" item="needle" separator=" or ">locate(#{needle}, ${column}) &gt; 0</foreach>
+        </foreach>
+        <if test="columns.size() > 0 and idColumns.size() > 0">or</if>
+        <foreach collection="idColumns" item="column" separator=" or ">
+            <foreach collection="idNeedles" item="needle" separator=" or ">locate(#{needle}, ${column}) &gt; 0</foreach>
+        </foreach>
+    </select>
+</mapper>

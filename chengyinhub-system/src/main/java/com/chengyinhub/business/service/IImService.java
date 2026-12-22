@@ -97,6 +97,12 @@ public interface IImService
     /** 拉黑 / 取消拉黑 */
     void block(Long memberId, Long targetMemberId);
     void unblock(Long memberId, Long targetMemberId);
+
+    /** 本人主动拉黑的记录；结算与解封共享同一个原请求回执。 */
+    Map<String, Object> blacklistPage(Long actor, long cursor);
+    Map<String, Object> blacklistCurrent(Long actor, long peer);
+    /** 仅在已取得回执的事务内，按本人、对方和原拉黑记录版本解除。 */
+    String unblockVersion(Long actor, long peer, long expected);
     boolean isBlockedBetween(Long memberId, Long targetMemberId);
 
     /** 举报消息(转统一审核) */

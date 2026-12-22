@@ -86,4 +86,8 @@
           )
           else 0 end
     </select>
+
+    <delete id="eraseByOwner">
+        delete from content_draft where owner_member_id = #{memberId}
+    </delete>
 </mapper>

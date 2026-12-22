@@ -82,4 +82,13 @@
         UPDATE circle_explore_session SET status = 'COMPLETED', completed_at = NOW()
         WHERE id = #{sessionId} AND status = 'ACTIVE'
     </update>
+
+    <select id="selectRecordIdsByMember" resultType="java.lang.Long" useCache="false">
+        select r.id from circle_explore_record r where r.member_id = #{memberId} and r.note is not null
+    </select>
+
+    <update id="scrubRecordNotesByIds">
+        update circle_explore_record set note = null where id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
 </mapper>
