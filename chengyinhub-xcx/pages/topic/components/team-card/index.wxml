@@ -1,4 +1,4 @@
-<view wx:if="{{card}}" class="tc {{open ? 'is-open' : ''}} {{reduced ? 'tc--rm' : ''}}">
+<view wx:if="{{card}}" class="tc {{shown ? 'is-open' : ''}} {{reduced ? 'tc--rm' : ''}}">
   <view class="tc-hd" bindtap="onToggle" aria-role="button" aria-expanded="{{open}}" aria-label="{{card.title}} {{card.statusText}}，{{open ? '收起' : '展开'}}" hover-class="cy-pressed" hover-stay-time="80">
     <view class="tc-hd__main">
       <text class="tc-n">{{card.title}}</text>
@@ -9,7 +9,7 @@
     </view>
     <view class="tc-arrow"><cy-icon name="arrow-right" size="32" /></view>
   </view>
-  <view class="tc-body">
+  <view wx:if="{{open}}" class="tc-body">
     <cy-inline-error wx:if="{{state === 'error'}}" title="队伍没读到" action="重试" bind:action="onRetry" />
     <text wx:elif="{{state === 'loading'}}" class="tc-t" aria-role="status">正在读取队伍…</text>
     <block wx:elif="{{state === 'ready'}}">

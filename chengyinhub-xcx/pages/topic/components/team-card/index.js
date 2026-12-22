@@ -11,12 +11,12 @@ Component({
     // 页面按 productType == 1(城市路线)给;登录态组件自己读
     route: { type: Boolean, value: false },
   },
-  data: { card: null, open: false, reduced: false, state: '', members: [], countText: '' },
+  data: { card: null, open: false, shown: false, reduced: false, state: '', members: [], countText: '' },
   observers: {
     'topicId, route'() { this._load() },
   },
   lifetimes: {
-    detached() { this._epoch = (this._epoch || 0) + 1 },
+    detached() { this._epoch = (this._epoch || 0) + 1; clearTimeout(this._fold) },
   },
   // 从队伍页回来(退出 / 解散 / 有人加入)要重读 /my:第一次 show 跳过(attached 时 observer 已读过);
   // 同一支队伍还在就保持展开,名单下次展开再读;队伍没了就不出卡
@@ -30,7 +30,8 @@ Component({
     _load() {
       const epoch = this._epoch = (this._epoch || 0) + 1
       this._infoDone = false
-      this.setData({ card: null, open: false, state: '', members: [], countText: '' })
+      clearTimeout(this._fold)
+      this.setData({ card: null, open: false, shown: false, state: '', members: [], countText: '' })
       const app = getApp()
       const topicId = M.idOf(this.data.topicId)
       if (!this.data.route || !topicId || !(typeof app.getUserID === 'function' && app.getUserID())) return
@@ -59,16 +60,27 @@ Component({
           const card = team ? M.cardView(team) : null
           const same = !!(card && this.data.card && card.teamId === this.data.card.teamId)
           this._infoDone = false   // 名单可能变了:下次展开重读
-          this.setData({ card, open: same && this.data.open, state: '', members: [], countText: '' })
+          const keep = same && this.data.open
+          this.setData({ card, open: keep, shown: keep, state: '', members: [], countText: '' })
           if (same && this.data.open) this._loadInfo()
         },
       })
     },
     onToggle() {
       if (!this.data.card) return
-      const open = !this.data.open
-      this.setData({ open, reduced: readReducedMotion() })
-      if (open && !this._infoDone && this.data.state !== 'loading') this._loadInfo()
+      // 展开 / 收起约 420ms,只动 opacity 与 transform(布局属性动画有棘轮):展开先挂上再淡入,收起先淡出再卸下;减弱动态直接切换
+      const open = !this.data.open, reduced = readReducedMotion()
+      clearTimeout(this._fold)
+      if (open) {
+        this.setData({ open: true, shown: reduced, reduced })
+        if (!reduced) this._fold = setTimeout(() => { if (this.data.open) this.setData({ shown: true }) }, 16)
+        if (!this._infoDone && this.data.state !== 'loading') this._loadInfo()
+      } else if (reduced) {
+        this.setData({ open: false, shown: false, reduced })
+      } else {
+        this.setData({ shown: false, reduced })
+        this._fold = setTimeout(() => { if (!this.data.shown) this.setData({ open: false }) }, 420)
+      }
     },
     _loadInfo() {
       const epoch = this._epoch

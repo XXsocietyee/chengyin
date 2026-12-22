@@ -10,8 +10,8 @@
 .tc-t { font-size: var(--cy-type-label); color: var(--cy-comp-sheet-player-text-secondary); }
 .tc-arrow { flex: none; color: var(--cy-comp-sheet-player-text-secondary); transform: rotate(90deg); transition: transform 420ms var(--cy-ease-out); }
 .tc.is-open .tc-arrow { transform: rotate(-90deg); }
-.tc-body { max-height: 0; overflow: hidden; opacity: 0; transition: max-height 420ms var(--cy-ease-out), opacity 420ms var(--cy-ease-out); }
-.tc.is-open .tc-body { max-height: 1400rpx; opacity: 1; }
+.tc-body { opacity: 0; transform: translateY(-16rpx); transition: opacity 420ms var(--cy-ease-out), transform 420ms var(--cy-ease-out); }
+.tc.is-open .tc-body { opacity: 1; transform: none; }
 .tc--rm .tc-arrow, .tc--rm .tc-body { transition: none; }
 .tc-count { display: block; margin-top: var(--cy-space-3); font-size: var(--cy-type-label); color: var(--cy-comp-sheet-player-text-secondary); font-variant-numeric: tabular-nums; }
 .tc-row { min-height: 96rpx; display: flex; align-items: center; gap: var(--cy-space-2); border-bottom: 1rpx solid var(--cy-border-line); }
