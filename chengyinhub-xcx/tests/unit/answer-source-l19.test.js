@@ -51,3 +51,11 @@ test('台面:内嵌卡的眉标并上答案来源;整屏写在抬头;没配照�
   assert.equal(full.card, false)
   assert.equal(full.srcLabel, '知识题')
 })
+
+test('台面抬头:aria-label 覆盖了子节点,答案来源也要读出来(与 iOS VoiceOver 一致)', () => {
+  const fs = require('node:fs')
+  const path = require('node:path')
+  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/play-stage/index.wxml'), 'utf8')
+  const head = wxml.match(/<view class="st__head"[^>]*>/)[0]
+  assert.match(head, /aria-label="\{\{head\.label\}\}\{\{srcLabel \? '，' \+ srcLabel : ''\}\}"/)
+})

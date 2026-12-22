@@ -19,7 +19,7 @@
   <!-- 2026-12-08 kitsB 原型 fullShell:整屏四个的顶栏写玩法名,右上角种类角标(判对后填满) -->
   <view class="st__title cyb-t" wx:if="{{fullTitle}}" style="top:{{backMid}}px">{{fullTitle}}</view>
   <view wx:if="{{fullTitle && fullKind}}" class="gk-badge st__fullic gk-badge--{{fullKind}} {{verdict === 'win' || doneTap || (rcpt && rcpt.ok) ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" style="top:{{contentTop}}px" aria-hidden="true"><view class="gk-badge__i"></view></view>
-  <view class="st__head" wx:if="{{head && !fullTitle}}" style="top:{{topPad + 12}}px" aria-role="text" aria-label="{{head.label}}">
+  <view class="st__head" wx:if="{{head && !fullTitle}}" style="top:{{topPad + 12}}px" aria-role="text" aria-label="{{head.label}}{{srcLabel ? '，' + srcLabel : ''}}">
     <view class="st__head-k"><view wx:if="{{kind}}" class="gk-badge gk-badge--{{kind}} {{verdict === 'win' || doneTap || (rcpt && rcpt.ok) ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view><text class="st__head-s">{{head.station}}</text><text class="st__head-c" wx:if="{{head.chapter}}">{{head.chapter}}</text><text class="st__head-c" wx:if="{{srcLabel}}">{{srcLabel}}</text></view>
     <view class="st__head-l" wx:if="{{head.lead}}">{{head.lead}}</view>
   </view>
