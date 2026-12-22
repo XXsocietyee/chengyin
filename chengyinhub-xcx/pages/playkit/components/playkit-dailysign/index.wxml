@@ -71,7 +71,7 @@
           </view>
           <view class="ds__hr"></view>
           <view class="ds__barcode" aria-hidden="true">
-            <view class="ds__bar" wx:for="{{bars}}" wx:key="index" style="width:{{item.w}}rpx;margin-right:{{item.g}}rpx"></view>
+            <view class="ds__bar" wx:for="{{bars}}" wx:key="k" style="width:{{item.w}}rpx;margin-right:{{item.g}}rpx"></view>
           </view>
         </view>
       </view>

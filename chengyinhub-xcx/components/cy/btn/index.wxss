@@ -106,7 +106,7 @@
   width: var(--cy-space-3-5);
   height: var(--cy-space-3-5);
   border: 4rpx solid currentColor;
-  border-top-color: transparent;
+  border-width: 4rpx 4rpx 1rpx 1rpx; /* Skyline 圆角四边须同色同型(sky-b 1222);WebView 见文末 @supports */
   border-radius: 50%; /* ds-ok */
   /* 转速走 --cy-motion-spinner-cycle,与 cy-empty 同一入口:两个 spinner 同屏出现时
      转速不一致肉眼可见,字面量散在各组件里则调转速必漏一处。契约有负控盯这一条。 */
@@ -152,3 +152,4 @@
 .btn--reduced-motion .cy-mm__spin { animation: none; }
 .btn--reduced-motion .cy-mm__spin, .btn--reduced-motion .cy-mm__check, .btn--reduced-motion .cy-mm::after { transition: none; }
 .btn--reduced-motion .cy-mm::after { display: none; }
+@supports (display: block) { .btn__spinner { border-width: 4rpx; border-top-color: transparent; } }

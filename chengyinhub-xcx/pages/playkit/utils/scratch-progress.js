@@ -13,23 +13,6 @@ const PIXEL_STRIDE = 16;
 /** alpha 低于这个值就算「已经擦掉了」——擦除边缘是渐变的,不设容差会把半透明边算成没擦 */
 const CLEARED_ALPHA = 32;
 
-/**
- * @param {Uint8ClampedArray|Array} data canvas getImageData().data(RGBA 四字节一组)
- * @returns {number} 0–1 的已擦除占比;数据不可用时给 0(而不是 1 —— 判不出来时不能白送)
- */
-function scratchProgress(data) {
-  if (!data || typeof data.length !== 'number' || data.length < 4) return 0;
-  let cleared = 0;
-  let total = 0;
-  // 从 alpha 通道(下标 3)起步,每次跨 PIXEL_STRIDE 个像素
-  for (let i = 3; i < data.length; i += 4 * PIXEL_STRIDE) {
-    total++;
-    if (data[i] < CLEARED_ALPHA) cleared++;
-  }
-  if (!total) return 0;
-  return cleared / total;
-}
-
 /** 已抽样的 alpha 列表 → 擦除占比。生产 canvas 走这条，避免整帧 getImageData。 */
 function sampledAlphaProgress(alphaSamples) {
   const list = Array.isArray(alphaSamples) ? alphaSamples : [];
@@ -53,4 +36,4 @@ function shouldReveal(progress, threshold) {
   return p >= t;
 }
 
-module.exports = { scratchProgress, sampledAlphaProgress, shouldReveal, PIXEL_STRIDE, CLEARED_ALPHA };
+module.exports = { sampledAlphaProgress, shouldReveal, PIXEL_STRIDE, CLEARED_ALPHA };

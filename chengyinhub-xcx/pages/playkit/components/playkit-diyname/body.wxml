@@ -19,7 +19,7 @@
 
     <view class="dn__sub" wx:if="{{sugCount}}">猫向导递来几个备选：</view>
     <view class="dn__chips {{named ? 'is-lock' : ''}}" wx:if="{{sugCount}}">
-      <view class="dn__chip" wx:for="{{suggestions}}" wx:key="*this"
+      <view class="dn__chip" wx:for="{{sugList}}" wx:key="*this"
             data-name="{{item}}" bindtap="onPickSuggestion"
             aria-role="button" aria-label="用备选名 {{item}}" aria-disabled="{{named}}"
             hover-class="{{named ? 'none' : 'dn__chip--press'}}" hover-stay-time="80">「{{item}}」</view>

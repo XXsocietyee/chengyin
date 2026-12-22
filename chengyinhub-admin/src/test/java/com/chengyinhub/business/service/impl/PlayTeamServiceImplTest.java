@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -524,6 +525,21 @@ class PlayTeamServiceImplTest {
         when(teamMapper.selectActiveMember(TEAM_ID, MEMBER_ID)).thenReturn(member(MEMBER_ID, 0));
         IllegalStateException active = assertThrows(IllegalStateException.class, () -> service.join("secure-invite", MEMBER_ID));
         assertEquals("你已在队伍中", active.getMessage());
+    }
+
+    @Test
+    void quit_startedTeamSaysSoInsteadOfRetryForever() {
+        PlayTeam team = recruitingTeam();
+        team.setStatus(PlayTeam.STATUS_STARTED);
+        when(teamMapper.selectPlayTeamByIdForUpdate(TEAM_ID)).thenReturn(team);
+        when(teamMapper.selectActiveMember(TEAM_ID, MEMBER_ID)).thenReturn(member(MEMBER_ID, 0));
+
+        IPlayTeamService.TeamRejection error = assertThrows(IPlayTeamService.TeamRejection.class,
+                () -> service.quit(TEAM_ID, MEMBER_ID));
+
+        assertEquals("TEAM_IN_PROGRESS", error.getErrorCode());
+        assertEquals("队伍已经开始游戏，进行中不能退队", error.getMessage());
+        verify(teamMapper, never()).markMemberStatus(any(), any(), anyInt(), anyInt());
     }
 
     @Test

@@ -191,7 +191,7 @@ function checkoutView(o) {
     refusal: refused ? playerText(opt.refusal) : '',
     free,
     productId: 0,
-    payLabel: purchased ? '继续游玩' : (refused ? '暂不可购买' : (failed ? '重新获取价格' : (free ? '免费领取' : (pay === null ? '支付' : '支付 ' + price(pay)))))
+    payLabel: purchased ? '开始游戏' : (refused ? '暂不可购买' : (failed ? '重新获取价格' : (free ? '免费领取' : (pay === null ? '支付' : '支付 ' + price(pay)))))
   };
 }
 

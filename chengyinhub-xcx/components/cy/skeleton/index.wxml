@@ -2,7 +2,7 @@
 <!-- 首页/广场 Feed:封面、标题、摘要和标签位与最终卡片同构。 -->
 <view wx:if="{{type === 'feed-card'}}" class="sk sk-feed {{reducedMotion ? 'sk--static' : ''}} {{light ? 'sk--light' : ''}}"
       aria-role="status" aria-live="polite" aria-label="{{loadingLabel}}">
-  <view class="sk-feed-card" wx:for="{{items}}" wx:key="index">
+  <view class="sk-feed-card" wx:for="{{items}}" wx:key="*this">
     <view class="sk-bar sk-feed-cover"></view>
     <view class="sk-feed-copy">
       <view class="sk-bar sk-line sk-w70"></view>
@@ -19,7 +19,7 @@
 <!-- 地图卡:地图画布、地点标题与两行元信息。 -->
 <view wx:elif="{{type === 'map-card'}}" class="sk sk-map-list {{reducedMotion ? 'sk--static' : ''}} {{light ? 'sk--light' : ''}}"
       aria-role="status" aria-live="polite" aria-label="{{loadingLabel}}">
-  <view class="sk-map-card" wx:for="{{items}}" wx:key="index">
+  <view class="sk-map-card" wx:for="{{items}}" wx:key="*this">
     <view class="sk-bar sk-map-canvas"></view>
     <view class="sk-map-copy">
       <view class="sk-bar sk-line sk-w60"></view>
@@ -31,7 +31,7 @@
 <!-- 商家指标:保留标签、主数和趋势三层，加载中不渲染伪金额/伪数值。 -->
 <view wx:elif="{{type === 'merchant-metric'}}" class="sk sk-metric-grid {{reducedMotion ? 'sk--static' : ''}} {{light ? 'sk--light' : ''}}"
       aria-role="status" aria-live="polite" aria-label="{{loadingLabel}}">
-  <view class="sk-metric-card" wx:for="{{items}}" wx:key="index">
+  <view class="sk-metric-card" wx:for="{{items}}" wx:key="*this">
     <view class="sk-bar sk-metric-label"></view>
     <view class="sk-bar sk-metric-value"></view>
     <view class="sk-bar sk-metric-trend"></view>
@@ -66,7 +66,7 @@
 <!-- 表单区:字段标签和输入框同构，避免加载后整页跳位。 -->
 <view wx:elif="{{type === 'form-section'}}" class="sk sk-form {{reducedMotion ? 'sk--static' : ''}} {{light ? 'sk--light' : ''}}"
       aria-role="status" aria-live="polite" aria-label="{{loadingLabel}}">
-  <view class="sk-form-field" wx:for="{{items}}" wx:key="index">
+  <view class="sk-form-field" wx:for="{{items}}" wx:key="*this">
     <view class="sk-bar sk-form-label"></view>
     <view class="sk-bar sk-form-input"></view>
   </view>
@@ -94,7 +94,7 @@
 <!-- 票券骨架:票面 + 撕线 + 票根，与票夹最终卡片同构，避免转圈结束后整块跳位。 -->
 <view wx:elif="{{type === 'ticket'}}" class="sk sk-ticket-list {{reducedMotion ? 'sk--static' : ''}} {{light ? 'sk--light' : ''}}"
       aria-role="status" aria-live="polite" aria-label="{{loadingLabel}}">
-  <view class="sk-ticket" wx:for="{{items}}" wx:key="index">
+  <view class="sk-ticket" wx:for="{{items}}" wx:key="*this">
     <view class="sk-bar sk-ticket-band"></view>
     <view class="sk-ticket-face">
       <view class="sk-bar sk-ticket-cover"></view>
@@ -114,7 +114,7 @@
      线必须长短不一 —— 等长看起来像表格不像文字。 -->
 <view wx:elif="{{type === 'post-card'}}" class="sk sk-post-list {{reducedMotion ? 'sk--static' : ''}} {{light ? 'sk--light' : ''}}"
       aria-role="status" aria-live="polite" aria-label="{{loadingLabel}}">
-  <view class="sk-post" wx:for="{{items}}" wx:key="index">
+  <view class="sk-post" wx:for="{{items}}" wx:key="*this">
     <view class="sk-bar sk-post-avatar"></view>
     <view class="sk-post-main">
       <view class="sk-bar sk-post-line sk-post-l1"></view>
@@ -133,7 +133,7 @@
 <!-- 卡片骨架:图 + 标题 + 元信息 -->
 <view wx:elif="{{type === 'card'}}" class="sk {{reducedMotion ? 'sk--static' : ''}} {{light ? 'sk--light' : ''}}"
       aria-role="status" aria-live="polite" aria-label="{{loadingLabel}}">
-  <view class="sk-card" wx:for="{{items}}" wx:key="index">
+  <view class="sk-card" wx:for="{{items}}" wx:key="*this">
     <view class="sk-bar sk-cover"></view>
     <view class="sk-bar sk-line sk-w60"></view>
     <view class="sk-bar sk-line sk-w35"></view>
@@ -143,7 +143,7 @@
 <!-- 列表骨架:头像 + 两行 -->
 <view wx:else class="sk {{reducedMotion ? 'sk--static' : ''}} {{light ? 'sk--light' : ''}}"
       aria-role="status" aria-live="polite" aria-label="{{loadingLabel}}">
-  <view class="sk-row" wx:for="{{items}}" wx:key="index">
+  <view class="sk-row" wx:for="{{items}}" wx:key="*this">
     <view class="sk-bar sk-avatar"></view>
     <view class="sk-row-main">
       <view class="sk-bar sk-line sk-w50"></view>

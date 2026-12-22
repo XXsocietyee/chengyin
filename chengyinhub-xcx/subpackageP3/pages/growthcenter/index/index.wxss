@@ -13,7 +13,6 @@ page { background: var(--cy-bg-page); }
   padding-bottom: calc(36px + var(--cy-safe-bottom));
   font-family: -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif; color: var(--cy-color-text-primary);
 }
-.gc-row--press { opacity: .72; }
 .gc-muted { color: var(--cy-color-text-secondary); }
 .gc-score-card { margin: 0 var(--gc-page-x); }
 

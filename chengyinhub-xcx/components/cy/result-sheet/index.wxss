@@ -113,8 +113,7 @@
   height: 64rpx;
   box-sizing: border-box;
   border-radius: 50%;
-  border: 9rpx solid var(--cy-color-border-subtle);   /* 稿:描边 4.5px */
-  border-top-color: var(--cy-comp-result-spinner);   /* 稿:活动弧是品牌紫,两档同色 */
+  border: 9rpx solid var(--cy-comp-result-spinner); border-width: 9rpx 9rpx 3rpx 3rpx;   /* 稿:活动弧是品牌紫,两档同色 */
   animation: rs-spin var(--cy-motion-spinner-cycle) linear infinite;
 }
 /* 转圈不停(停下来会读成「卡死」),减动效只放慢 —— 与 cy-modal 同处理 */
@@ -215,3 +214,4 @@
 @keyframes rs-spark { 0%, 22% { opacity: 0; transform: scale(.4); } 36% { opacity: 1; transform: scale(1.18); } 64%, 100% { opacity: 0; transform: scale(1.32); } }
 @keyframes rs-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes rs-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@supports (display: block) { .rs__spinner { border: 9rpx solid var(--cy-color-border-subtle); border-top-color: var(--cy-comp-result-spinner); } }

@@ -7,15 +7,21 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <insert id="upsertPaused">
         insert into player_run_session (member_id, activity_id, topic_id, run_state, elapsed_seconds, saved_at, create_time, update_time)
         values (#{memberId}, #{activityId}, #{topicId}, 'PAUSED', #{elapsedSeconds}, #{savedAt}, now(), now())
-        <!-- Keep saved_at last: MySQL evaluates assignments left-to-right. An ENDED tie wins. -->
+        <!-- Keep saved_at last: MySQL evaluates assignments left-to-right. An ENDED tie wins.
+             review-1221 #13:ENDED 之后的暂停只有「已用时装得进结束以来的时长(+60 秒)」才算新开的一局;
+             另一台设备迟到的后台落盘带着上一局的用时,写不回 PAUSED(已通关不再冒出「继续游戏」)。 -->
         on duplicate key update
-            run_state = if(values(saved_at) &gt; saved_at
+            run_state = if((values(saved_at) &gt; saved_at and (run_state = 'PAUSED'
+                            or values(elapsed_seconds) * 1000 &lt;= values(saved_at) - saved_at + 60000))
                         or (values(saved_at) = saved_at and run_state = 'PAUSED'), values(run_state), run_state),
-            elapsed_seconds = if(values(saved_at) &gt; saved_at
+            elapsed_seconds = if((values(saved_at) &gt; saved_at and (run_state = 'PAUSED'
+                            or values(elapsed_seconds) * 1000 &lt;= values(saved_at) - saved_at + 60000))
                         or (values(saved_at) = saved_at and run_state = 'PAUSED'), values(elapsed_seconds), elapsed_seconds),
-            update_time = if(values(saved_at) &gt; saved_at
+            update_time = if((values(saved_at) &gt; saved_at and (run_state = 'PAUSED'
+                            or values(elapsed_seconds) * 1000 &lt;= values(saved_at) - saved_at + 60000))
                         or (values(saved_at) = saved_at and run_state = 'PAUSED'), values(update_time), update_time),
-            saved_at = if(values(saved_at) &gt; saved_at
+            saved_at = if((values(saved_at) &gt; saved_at and (run_state = 'PAUSED'
+                            or values(elapsed_seconds) * 1000 &lt;= values(saved_at) - saved_at + 60000))
                         or (values(saved_at) = saved_at and run_state = 'PAUSED'), values(saved_at), saved_at)
     </insert>
 
