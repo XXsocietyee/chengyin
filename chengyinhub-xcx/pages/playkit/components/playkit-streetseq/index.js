@@ -8,7 +8,7 @@ const { toList } = require('../../utils/kit-list.js');
 
 Component({
   behaviors: [reducedMotionBehavior, require('../../utils/gk-inline.js'), require('../../utils/deduce-kit.js')],
-  data: { steps: [], dots: [], pads: [], sensor: false, noSensor: false, deg: 0, dir: '', holding: false },
+  data: { dots: [], pads: [], sensor: false, noSensor: false, deg: 0, dir: '', holding: false },
   methods: {
     onClose() { this._close(); },
     onHint() { this._hint(); },
@@ -19,13 +19,14 @@ Component({
       else if ((kit.attempts || 0) !== this._seen) this._steps([]);
       const sensor = heading && !this._fb && !kit.finished;
       this.setData({ sensor, pads: heading ? D.rose(kit.directions) : toList(kit.icons) });
-      this._steps(this.data.steps, kit.length);
+      this._steps(this._st || [], kit.length);
       if (sensor) this._start(); else this._stop();
     },
     _steps(steps, n) {
       const dots = [];
       for (let i = 0; i < (n || this.data.k.length || 0); i++) dots.push({ on: i < steps.length, k: i });   // integ/r17:wx:key 用位次 k(基线 Q107c 扫描器)
-      this.setData({ steps, dots });
+      this._st = steps;   // 已走的步只在逻辑里用;读屏进度挂在每个格子上(死数据字段门禁:只进 aria 不算渲染)
+      this.setData({ dots });
     },
     _start() {
       if (this._cb) return;
@@ -50,7 +51,7 @@ Component({
     },
     _push(step) {
       if (!this._ready()) return;
-      const steps = this.data.steps.concat([step]);
+      const steps = (this._st || []).concat([step]);
       this._steps(steps);
       if (steps.length >= this.data.k.length) this._send('submit', D.streetPayload(steps, this.data.sensor));
     },

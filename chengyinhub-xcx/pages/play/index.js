@@ -7859,7 +7859,7 @@ Page({
           //   等于系统替玩家答错两次。业务拒绝只提示,不计数、不解锁。
           const answerWrong = !!(r.data && r.data.answerWrong);
           const gate = answerGate(r, that.data), d = r.data || {};   // r17 #9 服务端冷却 / 机会用完
-          if (gate) { if (gate.wait) that._startPlayCooldown(gate.wait); return that.setData(gate.patch); }
+          if (gate) { const p = gate.patch; if (gate.wait) that._startPlayCooldown(gate.wait); return that.setData({ gWrong: p.gWrong, gNetErr: p.gNetErr, gNetRetryable: p.gNetRetryable, triesExhausted: p.triesExhausted, canReveal: p.canReveal, costLine: p.costLine }); }   // 字段写全(动态 setData 门禁)
           const refusal = answerWrong ? null : refusalState(r, !that.data.activityId);
           if (refusal) { that.setData({ gWrong: false, gNetErr: '', gNetRetryable: false, emptyTip: refusal.emptyTip, emptyKind: refusal.emptyKind }); return; }
           const wc = answerWrong ? that.data.wrongCount + 1 : that.data.wrongCount;
@@ -8015,7 +8015,7 @@ Page({
           fail(resp) {
             if (!that._isLegacyHintCurrent(intent)) return;
             (that._hintUnlockUnknown || (that._hintUnlockUnknown = {}))[g.nodeId] = true;
-            cyToast('网络不稳，再点一次可核对，不会重复扣分');
+            cyToast('网络不稳，再点不会重复扣分');
           },
           complete() { that._finishLegacyHint(intent); }
         });

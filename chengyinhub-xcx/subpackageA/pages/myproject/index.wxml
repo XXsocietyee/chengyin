@@ -146,7 +146,7 @@
       <view class="mp-ops-row" wx:if="{{!funnelSheet.d.nodes.length}}"><text class="mp-ops-sub">还没有人玩过</text></view>
       <view class="mp-ops-row" wx:for="{{funnelSheet.d.nodes}}" wx:key="id">
         <text class="mp-ops-label">{{index + 1}}. {{item.t}}</text>
-        <text class="mp-ops-sub">到达 {{item.r}} · 通过 {{item.p}} · 提示 {{item.h}} · 流失 {{item.d}} · {{item.w}}%</text>
+        <text class="mp-ops-sub">到达 {{item.r}} · 通过 {{item.p}} · 提示 {{item.h}} · 流失 {{item.d}} · {{item.w || 0}}%</text>
       </view>
     </block>
   </view>

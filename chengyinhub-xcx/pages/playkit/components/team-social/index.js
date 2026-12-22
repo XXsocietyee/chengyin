@@ -13,7 +13,7 @@ Component({
     activityId: { type: Number, value: 0 },
     nodeId: { type: Number, value: 0 },
   },
-  data: { v: { show: false }, open: false, peek: false, busy: false, bodyH: 0 },
+  data: { v: { show: false }, open: false, peek: false, offline: false, bodyH: 0 },
   observers: {
     activityId() { this._state = null; this._restart(); },
     nodeId(id) {
@@ -38,11 +38,6 @@ Component({
       this._t = setInterval(() => this._read(), POLL_MS);
       this._read();
     },
-    _send(url, method, data, done) {
-      const app = getApp();
-      app.sendRequest({ url, method, data, header: method === 'POST' ? JSON_HEADER : undefined, hideLoading: true, silentError: true,
-        success: (r) => done(r || {}), successStatusAbnormal: () => done({}), fail: () => done({}) });
-    },
     _apply(r) {
       if (!(r && (r.code == 200 || r.code == '200') && r.data)) return false;
       // 投票回包 / 收起时的轮询不带 members:留着上一次的,重新打开先看到旧的再刷新
@@ -55,20 +50,26 @@ Component({
     },
     _read() {
       const id = this.data.activityId;
-      this._send('/api/team/social/state?activityId=' + id + (this.data.open ? '&progress=1' : ''), 'GET', undefined, (r) => { if (id === this.data.activityId) { this._apply(r); this._solo(); } });
+      // 轮询:不弹 toast(6 秒一次会刷屏),读失败在面板里写一行「队伍状态稍后更新」,下一轮读到就收;不在队伍由回包 available=false 停轮询
+      const data = this.data.open ? { activityId: id, progress: 1 } : { activityId: id };
+      getApp().sendRequest({ url: '/api/team/social/state', method: 'GET', data, hideLoading: true, silentError: true,
+        success: (r) => { if (id === this.data.activityId) { if (this.data.offline) this.setData({ offline: false }); this._apply(r || {}); this._solo(); } },
+        fail: () => { if (id === this.data.activityId && !this.data.offline) this.setData({ offline: true }); } });
     },
     /** 服务端答「不在队伍」就停轮询;请求失败不算 */
     _solo() {
       if (this._state && this._state.available === false) { this._idle = true; this._stop(); }
     },
     _post(url, body) {
-      if (this.data.busy) return;
-      this.setData({ busy: true });
-      this._send(url, 'POST', Object.assign({ activityId: this.data.activityId }, body), (r) => {
-        this.setData({ busy: false });
-        if (!this._apply(r)) toast((r && r.msg) || '没有成功，请重试');
+      if (this._busy) return;   // 防连点的忙碌位只给逻辑用,不进渲染(死数据字段门禁)
+      this._busy = true;
+      const done = (r) => {
+        this._busy = false;
+        if (!this._apply(r || {})) toast((r && r.msg) || '没有成功，请重试');
         else if (this.data.open && !this._state.members) this._read();   // 从指认卡直接打开面板:补上队友进度
-      });
+      };
+      getApp().sendRequest({ url, method: 'POST', data: Object.assign({ activityId: this.data.activityId }, body), header: JSON_HEADER, hideLoading: true, silentError: true,
+        success: done, successStatusAbnormal: () => done({}), fail: () => { this._busy = false; toast('网络不稳，请重试'); } });
     },
     onToggle() {
       this._view(this.data.v, !this.data.open);

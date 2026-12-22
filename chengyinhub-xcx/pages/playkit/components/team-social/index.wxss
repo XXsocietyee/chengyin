@@ -7,15 +7,15 @@
 .ts-body { width: 100%; }
 /* 队友行:版式照业主审过的「群里组队」队伍卡(头像 + 状态点 / 名字 + 队长 / 状态),颜色用本页 token */
 .ts-m { display: flex; align-items: center; height: 124rpx; }
-.ts-av { position: relative; flex-shrink: 0; width: 88rpx; height: 88rpx; margin-right: var(--cy-space-3); border-radius: 44rpx; background: var(--cy-color-bg-elevated); }
-.ts-av__i { width: 88rpx; height: 88rpx; border-radius: 44rpx; }
-.ts-dot { position: absolute; right: 0; bottom: 0; width: 26rpx; height: 26rpx; box-sizing: border-box; border: 5rpx solid var(--cy-color-bg-surface); border-radius: 13rpx; background: var(--cy-color-text-tertiary); }
+.ts-av { position: relative; flex-shrink: 0; width: 88rpx; height: 88rpx; margin-right: var(--cy-space-3); border-radius: 44rpx; background: var(--cy-color-bg-elevated); } /* ds-ok 圆形头像:半径取边长一半(88rpx);--cy-radius-pill 为 999rpx,不等于原值 */
+.ts-av__i { width: 88rpx; height: 88rpx; border-radius: 44rpx; } /* ds-ok 同 .ts-av 圆形头像 */
+.ts-dot { position: absolute; right: 0; bottom: 0; width: 26rpx; height: 26rpx; box-sizing: border-box; border: 5rpx solid var(--cy-color-bg-surface); border-radius: 13rpx; background: var(--cy-color-text-tertiary); } /* ds-ok 圆点:半径取边长一半(26rpx) */
 .ts-dot--ok { background: var(--cy-color-status-success); }
 .ts-dot--go { background: var(--cy-color-status-warning); }
 .ts-mt { flex: 1; min-width: 0; }
 .ts-n { display: flex; align-items: center; }
 .ts-n__t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--cy-type-body); font-weight: 600; color: var(--cy-color-text-primary); }
-.ts-own { flex-shrink: 0; margin-left: var(--cy-space-2); padding: 2rpx 14rpx; border-radius: 12rpx; background: var(--cy-color-bg-elevated); font-size: var(--cy-type-caption); color: var(--cy-color-text-secondary); }
+.ts-own { flex-shrink: 0; margin-left: var(--cy-space-2); padding: 2rpx 14rpx; border-radius: 12rpx; background: var(--cy-color-bg-elevated); font-size: var(--cy-type-caption); color: var(--cy-color-text-secondary); } /* ds-ok 队伍面板「我」角标 6px;DS 最小圆角 sm 为 8px 会改样子,同 musiccorner 角标 6px */
 .ts-s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 4rpx; font-size: var(--cy-type-caption); color: var(--cy-color-text-secondary); }
 .ts-s--ok { color: var(--cy-color-status-success); }
 .ts-s--go { color: var(--cy-color-status-warning); }

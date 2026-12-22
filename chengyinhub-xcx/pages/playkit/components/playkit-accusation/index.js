@@ -104,7 +104,7 @@ Component({
     teamVote: { type: Boolean, value: false },   // r17 L15:组队领队可把嫌疑人发给全队投票
     teamPick: { type: String, value: '' },   // r17 L15:全队投票结果(嫌疑人 id);只把卡翻到那一位,结案仍由本人确认后交服务端判
   },
-  data: { screenList: [], introList: [], suspects: [], susCount: 0, pins: [], pinCount: 0, cur: 0, outIdx: -1, inIdx: -1, confirmOpen: false, confirmText: '', cfOn: false, cfOut: false, cfCmd: '', cfMs: 1, cfVars: '', clueOpen: -1, illus: '', endOn: false, retryShown: '', errOn: true, slots: [], slotCount: 0, picks: {}, slotsReady: true, slH: 0 },
+  data: { screenList: [], introList: [], suspects: [], susCount: 0, pins: [], pinCount: 0, cur: 0, outIdx: -1, inIdx: -1, confirmOpen: false, confirmText: '', cfOn: false, cfOut: false, cfCmd: '', cfMs: 1, cfVars: '', clueOpen: -1, illus: '', endOn: false, retryShown: '', errOn: true, slots: [], slotCount: 0, slotsReady: true, slH: 0 },
   observers: {
     screen(v) { this.setData({ screenList: keyed(v) }); },   // 真机 Q107c:_k 作 wx:key   /* 渲染用归一后的副本 screenList(不写回被监听的 screen:那是自触发 observer) */
     intro(v) { this.setData({ introList: keyed(v) }); },   /* 渲染用归一后的副本 introList(不写回被监听的 intro:那是自触发 observer) */
@@ -119,7 +119,7 @@ Component({
       this.setData({ errOn: false });
       this._errT = setTimeout(() => { this._errT = null; this.setData({ errOn: true }); }, 34);
     },
-    slotList() { this._slots(this.data.picks); },
+    slotList() { this._slots(this._picks || {}); },
     retryNote(value) {
       const retryShown = stripLeadingHandMark(value);
       if (retryShown !== this.data.retryShown) this.setData({ retryShown });
@@ -253,7 +253,8 @@ Component({
     onConfirmCancel() { if (this.data.confirmOpen && !this.data.cfOut) this._popOut(); },
     _slots(picks) {
       const l = toList(this.properties.slotList);
-      this.setData({ picks, slotCount: l.length, slotsReady: l.every((s) => !!picks[s.id]),
+      this._picks = picks;   // 选中的槽位只在提交时读,不进渲染(死数据字段门禁)
+      this.setData({ slotCount: l.length, slotsReady: l.every((s) => !!picks[s.id]),
         slots: l.map((s) => ({ id: s.id, label: s.label, options: toList(s.options).map((o) => ({ id: o.id, label: o.label, on: picks[s.id] === o.id })) })) });
     },
     /** 陈述槽区定高:先按条数估一个(首帧不空),渲染后量 .ac-sl__in 的真实高度,再与小屏可用高度取小 */
@@ -266,7 +267,7 @@ Component({
         if (h !== this.data.slH) this.setData({ slH: h });
       }).exec();
     },
-    onPickSlot(e) { const d = e.currentTarget.dataset; this._slots(Object.assign({}, this.data.picks, { [d.slot]: d.option })); },
+    onPickSlot(e) { const d = e.currentTarget.dataset; this._slots(Object.assign({}, this._picks, { [d.slot]: d.option })); },
     onConfirmGo() {
       const pick = this.data.suspects[this.data.cur];
       if (!pick || !this.data.confirmOpen || this.data.cfOut) return;
@@ -275,7 +276,7 @@ Component({
       this._popOut();   // 原型 确认指认:close(); vibrate(20); judge(p) —— 收回与提交同时起
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this._submitted = true;
-      this.triggerEvent(n ? 'accuse' : 'submit', n ? { suspectId: pick.id, slots: this.data.picks } : { optionId: pick.id });
+      this.triggerEvent(n ? 'accuse' : 'submit', n ? { suspectId: pick.id, slots: this._picks || {} } : { optionId: pick.id });
     },
     onTeamVote() {
       const options = this.data.suspects.map((x) => ({ id: String(x.id), label: Array.from(String(x.name || '')).slice(0, 24).join('') }));

@@ -59,7 +59,7 @@ Component({
       this._ticketed = true;
       const choice = M.CHOICES[this.data.picked];
       getApp().sendRequest({ url: '/api/support/ticket', method: 'POST', silentError: true, hideLoading: true,
-        data: { type: 'consult', content: M.ticketContent(this._ctx(), choice, this.data.note) }, fail: () => { this._ticketed = false; } });
+        data: { type: 'consult', content: M.ticketContent(this._ctx(), choice, this.data.note) }, fail: () => { this._ticketed = false; cyToast('工单没记上，可直接跟客服说明'); } });
     },
     onComplain() {
       this.triggerEvent('close');

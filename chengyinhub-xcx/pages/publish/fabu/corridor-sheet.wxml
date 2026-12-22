@@ -29,7 +29,7 @@
       </view>
       <view class="node-card__hr"></view>
       <view class="node-card__row" data-i="{{item.i}}" bindtap="toggleCorridorMore" aria-role="button" aria-label="更多设置" hover-class="cy-pressed" hover-stay-time="80">
-        <view class="node-card__main"><text class="node-card__title">半径 {{item.radiusM}} 米{{item.dwellSec ? ' · 停留 ' + item.dwellSec + ' 秒' : ''}}</text></view><cy-icon name="chevron-right" size="28" />
+        <view class="node-card__main"><text class="node-card__title">半径 {{item.radiusM || 0}} 米{{item.dwellSec ? ' · 停留 ' + item.dwellSec + ' 秒' : ''}}</text></view><cy-icon name="chevron-right" size="28" />
       </view>
       <block wx:if="{{corridorView.more === item.i}}">
         <input class="cast-ident__title" type="number" value="{{item.radiusM}}" data-i="{{item.i}}" data-field="radiusM" bindinput="onCorridorInput" placeholder="半径(米)" placeholder-class="ed-cap__ph" aria-label="半径" />

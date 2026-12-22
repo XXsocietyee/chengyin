@@ -104,7 +104,7 @@ const methods = {
   genCorridorVoice(e) {
     const i = Number(e.currentTarget.dataset.i), b = this._corridor[i];
     if (!b || !this.data.editingTopicId) { cyToast('先保存主题，再生成配音'); return; }
-    if (!b.castId) { cyToast('旁白没有预设声音，选个角色或上传录音'); return; }
+    if (!b.castId) { cyToast('旁白无预设声音，请选角色或录音'); return; }
     const token = this._corridorGenToken = (this._corridorGenToken || 0) + 1;
     getApp().sendRequest({
       url: '/api/topic/cast/voice', method: 'GET', autoErrorToast: false,

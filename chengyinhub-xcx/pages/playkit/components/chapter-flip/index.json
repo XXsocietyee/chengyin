@@ -3,8 +3,5 @@
   "usingComponents": {
     "cy-illus": "/pages/playkit/components/cy-illus/index",
     "cy-icon": "/components/cy/icon/index"
-  },
-  "componentPlaceholder": {
-    "cy-illus": "view"
   }
 }
