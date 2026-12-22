@@ -49,6 +49,8 @@ mvn -B clean test
 MYBATIS_ITS=(
   AuthorWriteReceiptMySqlIT
   WechatMemberRegistrationMySqlIT
+  # 2026-12-22 账号关联:「空账号」逐类数据判定、并发绑号/合并、事务回滚与审计脱敏,真表结构 + 真行锁才验得动。
+  AccountLinkMySqlIT
   # 合成账号/内容：真实HTTP角色幂等与撤权、公开节点计数一致性及分页SQL预算。
   ClubRoleHttpMySqlIT
   PublicTopicStationCountMySqlIT
