@@ -22,4 +22,10 @@ public interface CircleExploreMapper {
     List<CircleExploreRecord> selectRecords(@Param("sessionId") Long sessionId);
     List<CircleExploreAnswer> selectAnswers(@Param("sessionId") Long sessionId);
     int completeSession(@Param("sessionId") Long sessionId);
+
+    /** 注销:本人在同组探索里的到店备注。先无锁取主键(该表没有会员索引,直接按会员改会锁全表)。 */
+    List<Long> selectRecordIdsByMember(@Param("memberId") Long memberId);
+
+    /** 按主键处理 selectRecordIdsByMember 取到的行。 */
+    int scrubRecordNotesByIds(@Param("ids") List<Long> ids);
 }

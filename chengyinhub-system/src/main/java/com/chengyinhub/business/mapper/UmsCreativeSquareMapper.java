@@ -75,4 +75,7 @@ public interface UmsCreativeSquareMapper
      * 只恢复 status=3(联动隐藏)且未被自身审核驳回(check_status≠2)且未删(del_flag=0)的行;平台下架的 2 不动。
      */
     int restoreTopicSyncPosts(@Param("topicId") Long topicId);
+
+    /** 注销:清掉本人广场帖的地址、坐标和路线图。 */
+    int scrubLocationByMember(@Param("memberId") Long memberId);
 }
