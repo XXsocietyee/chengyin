@@ -345,7 +345,7 @@ test('12-21 热修:点圣诞树站卡 /「我已到达」走地图同一张到�
 test('真机 Q104a 圣诞颂歌:点树站卡后故事流里出「拍照审核」入口卡时左上故事返回照常在、点它收回入口卡;站卡卡钩里的整句不当标签(描述空才用它)', () => {
   const back = read('pages/play/index.wxml').split('\n').find((l) => l.includes('class="rd-back cyb'))
   assert.match(back, /\(!\(playKit\.show && !playKit\.pop\) \|\| playKit\.card\)/, '入口卡在流里时故事返回照常在(同一时刻只有这一枚返回)')
-  assert.match(read('pages/play/utils/play-look.js'), /if \(this\._passBackContinue && this\._passBackContinue\(\)\) return;[^\n]*\n\s*if \(this\.data\.chapterFull && this\.data\.playKit\.show && this\.data\.playKit\.card\) \{ this\.closePlayKit\(\); return; \}/, '故事返回在入口卡时 = 收回入口卡回故事')
+  assert.match(read('pages/play/utils/play-look.js'), /if \(!leg && this\._passBackContinue && this\._passBackContinue\(\)\) return;[^\n]*\n\s*if \(!leg && this\.data\.chapterFull && this\.data\.playKit\.show && this\.data\.playKit\.card\) \{ this\.closePlayKit\(\); return; \}/, '故事返回在入口卡时 = 收回入口卡回故事')
   const xp = read('pages/play/utils/xmas-play.js')
   assert.match(xp, /else if \(\/\[。，：；！？\]\/\.test\(ln\)\) line = line \|\| ln; else if \(!tags\.length\) parseTags\(ln\)/)
   assert.match(xp, /say: String\(n\.description \|\| ''\)\.split\('\\n'\)\[0\] \|\| line,/)
@@ -469,7 +469,7 @@ test('z22/z23 站点过关屏按返回 = 「继续故事」:弹层守卫(onAdvan
   assert.ok(line, 'onAdvancedClose 仍在原行')
   assert.match(line, /^  onAdvancedClose\(\) \{ if \(this\._passBackContinue\(\)\) return;/, '玩完了:关 / 返回 = 继续故事')
   const look = read('pages/play/utils/play-look.js')
-  assert.match(look, /openLeaveConfirm\(\) \{\n      if \(this\._passBackContinue && this\._passBackContinue\(\)\) return;/, '内嵌玩法过关后整页守卫也接走')
+  assert.match(look, /openLeaveConfirm\(\) \{\n(?:\s*\/\/[^\n]*\n)*\s*const rf = this\.data\.routeFly, leg = [^\n]*\n\s*if \(!leg && this\._passBackContinue && this\._passBackContinue\(\)\) return;/, '内嵌玩法过关后整页守卫也接走(章间路线卡在屏时除外,真机 Q107e)')
   const w = read('pages/play/index.wxml')
   assert.match(w, /<cy-back-guard show="\{\{advancedPlay\.show && !advancedPlay\.inline && !playKit\.show && screen !== 'gamePlay'\}\}" bind:back="onAdvancedClose" \/>/, '安卓返回走 onAdvancedClose')
   // 整屏 kit 的返回(closePlayKit / 收回入口卡)本来就在 readyForBase 时 continueStoryGame
