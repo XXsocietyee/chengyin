@@ -86,8 +86,8 @@ class AccountDeregistrationShopMySqlIT {
                 "migration_merchant_wechat_qrcode_20261022.sql",
                 "migration_merchant_operator_20260823.sql",
                 "migration_coop_deposit_refund_state_20260913.sql",
-                "migration_doc2_f3_bundle_ledger_20261022.sql");
-        P0AcceptanceSchema.createTableFromMigration(db, "migration_complaint_period_funds_gate_20260917.sql");
+                "migration_doc2_f3_bundle_ledger_20261022.sql",
+                "migration_complaint_period_funds_gate_20260917.sql");
 
         SqlSessionTemplate sql = P0AcceptanceSchema.sql(dataSource, "AccountDeregistrationMapper", "UmsMemberMapper",
                 "CmsRegistrationMapper", "OmsOrderMapper", "MmsMerchantMapper", "MerchantOperatorMapper",
