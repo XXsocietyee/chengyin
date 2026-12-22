@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 回顾故事(docs/api/recap.md,迁移 migration_20261219_recap.sql)。只读各来源,只写 recap_* 两张表。
+     不读任何原始坐标列(roam_fog_tile.geohash7、roam_stamp.lat/lng、track_draft)。 -->
+<mapper namespace="com.chengyinhub.business.mapper.RecapMapper">
+
+    <sql id="snapCols">
+        r.id AS id, r.member_id AS memberId, r.kind AS kind, r.period_key AS periodKey, r.source_id AS sourceId,
+        r.time_zone AS timeZone, r.period_start_utc AS periodStartUtc, r.period_end_utc AS periodEndUtc,
+        r.schema_version AS schemaVersion, r.payload_json AS payloadJson, r.trace_json AS traceJson,
+        r.photo_choice_json AS photoChoiceJson, r.computed_at_utc AS computedAtUtc
+    </sql>
+
+    <select id="selectSnapshot" resultType="com.chengyinhub.business.domain.RecapSnapshot">
+        SELECT <include refid="snapCols"/> FROM recap_snapshot r
+        WHERE r.member_id = #{memberId} AND r.kind = #{kind} AND r.period_key = #{periodKey}
+    </select>
+
+    <select id="selectSnapshotsByMembers" resultType="com.chengyinhub.business.domain.RecapSnapshot">
+        SELECT <include refid="snapCols"/> FROM recap_snapshot r
+        WHERE r.kind = #{kind} AND r.period_key = #{periodKey}
+          AND r.member_id IN <foreach collection="memberIds" item="i" open="(" separator="," close=")">#{i}</foreach>
+    </select>
+
+    <select id="selectRecentGames" resultType="com.chengyinhub.business.domain.RecapSnapshot">
+        SELECT <include refid="snapCols"/> FROM recap_snapshot r
+        WHERE r.member_id = #{memberId} AND r.kind = 'GAME'
+        ORDER BY r.period_end_utc DESC, r.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <insert id="upsertSnapshot" parameterType="com.chengyinhub.business.domain.RecapSnapshot">
+        INSERT INTO recap_snapshot (member_id, kind, period_key, source_id, time_zone, period_start_utc, period_end_utc,
+                                    schema_version, payload_json, trace_json, computed_at_utc)
+        VALUES (#{memberId}, #{kind}, #{periodKey}, #{sourceId}, #{timeZone}, #{periodStartUtc}, #{periodEndUtc},
+                #{schemaVersion}, #{payloadJson}, #{traceJson}, #{computedAtUtc})
+        ON DUPLICATE KEY UPDATE
+            source_id = VALUES(source_id), time_zone = VALUES(time_zone), period_start_utc = VALUES(period_start_utc),
+            period_end_utc = VALUES(period_end_utc), schema_version = VALUES(schema_version),
+            payload_json = VALUES(payload_json), trace_json = VALUES(trace_json),
+            computed_at_utc = VALUES(computed_at_utc)
+    </insert>
+
+    <update id="updatePhotoChoice">
+        UPDATE recap_snapshot SET photo_choice_json = #{json}
+        WHERE member_id = #{memberId} AND kind = 'WEEK' AND period_key = #{periodKey}
+    </update>
+
+    <update id="purgeTraces">
+        UPDATE recap_snapshot SET trace_json = NULL WHERE member_id = #{memberId} AND trace_json IS NOT NULL
+    </update>
+
+    <insert id="upsertPurgedAt">
+        INSERT INTO recap_member_setting (member_id, location_purged_at_utc, update_time)
+        VALUES (#{memberId}, #{at}, #{at})
+        ON DUPLICATE KEY UPDATE location_purged_at_utc = VALUES(location_purged_at_utc), update_time = VALUES(update_time)
+    </insert>
+
+    <select id="selectPurgedAt" resultType="java.time.LocalDateTime">
+        SELECT location_purged_at_utc FROM recap_member_setting WHERE member_id = #{memberId}
+    </select>
+
+    <sql id="sessionCols">
+        s.id AS id, s.member_id AS memberId, s.topic_id AS topicId, s.status AS status, s.create_time AS createTime,
+        s.completed_at AS completedAt, t.name AS topicTitle
+    </sql>
+
+    <select id="selectRouteSession" resultType="java.util.LinkedHashMap">
+        SELECT <include refid="sessionCols"/>
+        FROM topic_route_session s LEFT JOIN cms_topic t ON t.id = s.topic_id
+        WHERE s.id = #{id}
+    </select>
+
+    <select id="selectSessionStations" resultType="java.util.LinkedHashMap">
+        SELECT a.session_id AS sessionId, a.node_id AS nodeId, n.name AS name, n.longitude AS lng, n.latitude AS lat,
+               MIN(a.create_time) AS arrivedAt, MIN(a.id) AS seq
+        FROM topic_route_action a
+        JOIN topic_route_session s ON s.id = a.session_id AND s.member_id = a.member_id
+        LEFT JOIN cms_topic_node n ON n.id = a.node_id
+        WHERE a.member_id = #{memberId}
+          AND a.session_id IN <foreach collection="sessionIds" item="i" open="(" separator="," close=")">#{i}</foreach>
+        GROUP BY a.session_id, a.node_id, n.name, n.longitude, n.latitude
+        ORDER BY a.session_id, seq
+    </select>
+
+    <select id="selectCompletedSessions" resultType="java.util.LinkedHashMap">
+        SELECT <include refid="sessionCols"/>
+        FROM topic_route_session s LEFT JOIN cms_topic t ON t.id = s.topic_id
+        WHERE s.member_id = #{memberId} AND s.status = 1
+          AND s.completed_at &gt;= #{startDb} AND s.completed_at &lt; #{endDb}
+        ORDER BY s.completed_at, s.id
+        LIMIT 1000
+    </select>
+
+    <select id="countRoamStamps" resultType="int">
+        SELECT COUNT(*) FROM roam_stamp p
+        WHERE p.member_id = #{memberId} AND p.del_flag = 0 AND p.check_state != 2
+          AND p.create_time &gt;= #{startDb} AND p.create_time &lt; #{endDb}
+    </select>
+
+    <select id="selectApprovedPhotos" resultType="java.util.LinkedHashMap">
+        SELECT p.id AS id, p.create_time AS at FROM roam_stamp p
+        WHERE p.member_id = #{memberId} AND p.del_flag = 0 AND p.check_state = 1
+          AND p.create_time &gt;= #{startDb} AND p.create_time &lt; #{endDb}
+        ORDER BY p.create_time, p.id
+        LIMIT #{limit}
+    </select>
+
+    <select id="countPassportStamps" resultType="int">
+        SELECT COUNT(*) FROM passport_stamp p
+        WHERE p.member_id = #{memberId} AND p.variant = 'BASE'
+          AND p.earned_at_utc &gt;= #{startUtc} AND p.earned_at_utc &lt; #{endUtc}
+    </select>
+
+    <select id="countFogTiles" resultType="int">
+        SELECT COUNT(*) FROM roam_fog_tile f
+        WHERE f.member_id = #{memberId} AND f.revealed_at &gt;= #{startDb} AND f.revealed_at &lt; #{endDb}
+    </select>
+
+    <select id="selectPoiFound" resultType="java.util.LinkedHashMap">
+        SELECT f.poi_id AS poiId, p.name AS name, f.found_at AS at
+        FROM roam_poi_found f LEFT JOIN roam_poi p ON p.id = f.poi_id
+        WHERE f.member_id = #{memberId} AND f.found_at &gt;= #{startDb} AND f.found_at &lt; #{endDb}
+        ORDER BY f.found_at, f.id
+        LIMIT #{limit}
+    </select>
+
+    <select id="countPoiFound" resultType="int">
+        SELECT COUNT(*) FROM roam_poi_found f
+        WHERE f.member_id = #{memberId} AND f.found_at &gt;= #{startDb} AND f.found_at &lt; #{endDb}
+    </select>
+
+    <select id="sumRoamDistance" resultType="java.lang.Long">
+        SELECT COALESCE(SUM(r.distance_m), 0) FROM roam_session r
+        WHERE r.member_id = #{memberId} AND r.status = 1
+          AND r.finished_at &gt;= #{startDb} AND r.finished_at &lt; #{endDb}
+    </select>
+
+    <select id="selectActivityTimes" resultType="java.time.LocalDateTime">
+        SELECT t.at FROM (
+            SELECT s.completed_at AS at FROM topic_route_session s
+            WHERE s.member_id = #{memberId} AND s.status = 1 AND s.completed_at &gt;= #{startDb} AND s.completed_at &lt; #{endDb}
+            UNION ALL
+            SELECT r.finished_at AS at FROM roam_session r
+            WHERE r.member_id = #{memberId} AND r.status = 1 AND r.finished_at &gt;= #{startDb} AND r.finished_at &lt; #{endDb}
+            UNION ALL
+            SELECT p.create_time AS at FROM roam_stamp p
+            WHERE p.member_id = #{memberId} AND p.del_flag = 0 AND p.check_state != 2
+              AND p.create_time &gt;= #{startDb} AND p.create_time &lt; #{endDb}
+        ) t
+        ORDER BY t.at
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectFirstRoamStampAt" resultType="java.time.LocalDateTime">
+        SELECT MIN(p.create_time) FROM roam_stamp p
+        WHERE p.member_id = #{memberId} AND p.del_flag = 0 AND p.check_state != 2
+          AND p.create_time &gt;= #{startDb} AND p.create_time &lt; #{endDb}
+    </select>
+
+    <select id="countClubsJoined" resultType="int">
+        SELECT COUNT(DISTINCT m.club_id) FROM club_member m
+        WHERE m.member_id = #{memberId} AND m.status = 1 AND m.del_flag = 0
+          AND (m.join_time IS NULL OR m.join_time &lt; #{endDb})
+    </select>
+
+    <select id="selectSessionsWithoutRecap" resultType="java.lang.Long">
+        SELECT s.id FROM topic_route_session s
+        WHERE s.status = 1 AND s.completed_at &gt;= #{sinceDb}
+          AND NOT EXISTS (SELECT 1 FROM recap_snapshot r
+                          WHERE r.member_id = s.member_id AND r.kind = 'GAME' AND r.period_key = CONCAT('route:', s.id))
+        ORDER BY s.completed_at, s.id
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectActiveMembersWithoutSnapshot" resultType="java.lang.Long">
+        SELECT a.member_id FROM (
+            SELECT s.member_id FROM topic_route_session s
+            WHERE s.status = 1 AND s.completed_at &gt;= #{startDb} AND s.completed_at &lt; #{endDb}
+            UNION
+            SELECT r.member_id FROM roam_session r
+            WHERE r.status = 1 AND r.finished_at &gt;= #{startDb} AND r.finished_at &lt; #{endDb}
+            UNION
+            SELECT p.member_id FROM roam_stamp p
+            WHERE p.del_flag = 0 AND p.create_time &gt;= #{startDb} AND p.create_time &lt; #{endDb}
+        ) a
+        WHERE NOT EXISTS (SELECT 1 FROM recap_snapshot x
+                          WHERE x.member_id = a.member_id AND x.kind = #{kind} AND x.period_key = #{periodKey})
+        ORDER BY a.member_id
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectClubForMember" resultType="java.util.LinkedHashMap">
+        SELECT c.id AS id, c.name AS name,
+               (SELECT COUNT(*) FROM club_member cm WHERE cm.club_id = c.id AND cm.status = 1 AND cm.del_flag = 0) AS memberCount
+        FROM club c
+        WHERE c.id = #{clubId}
+          AND EXISTS (SELECT 1 FROM club_member me WHERE me.club_id = c.id AND me.member_id = #{memberId}
+                      AND me.status = 1 AND me.del_flag = 0)
+    </select>
+
+    <select id="selectClubMemberIds" resultType="java.lang.Long">
+        SELECT m.member_id FROM club_member m
+        WHERE m.club_id = #{clubId} AND m.status = 1 AND m.del_flag = 0
+        ORDER BY m.id
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectTeamForMember" resultType="java.util.LinkedHashMap">
+        SELECT t.id AS id, t.title AS name,
+               (SELECT COUNT(*) FROM play_team_member tm WHERE tm.team_id = t.id AND tm.status = 1) AS memberCount
+        FROM play_team t
+        WHERE t.id = #{teamId} AND t.status != 4
+          AND EXISTS (SELECT 1 FROM play_team_member me WHERE me.team_id = t.id AND me.member_id = #{memberId} AND me.status = 1)
+    </select>
+
+    <select id="selectTeamMemberIds" resultType="java.lang.Long">
+        SELECT m.member_id FROM play_team_member m
+        WHERE m.team_id = #{teamId} AND m.status = 1
+        ORDER BY m.id
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectMemberCards" resultType="java.util.LinkedHashMap">
+        SELECT u.id AS memberId, u.nickname AS nickname, u.avatar AS avatar
+        FROM ums_member u
+        WHERE u.id IN <foreach collection="ids" item="i" open="(" separator="," close=")">#{i}</foreach>
+          AND (u.del_flag IS NULL OR u.del_flag = 0)
+    </select>
+</mapper>
