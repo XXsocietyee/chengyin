@@ -32,6 +32,12 @@ public interface ClubMemberMapper
 
     public int countByClub(Long clubId);
 
+    /**
+     * K1 批量成员数:每行 club_id, member_count(= countByClub 口径), owner_in(主理人是否已在册,0/1)。
+     * 只返回 del_flag=0 的俱乐部,与 selectByClubAndMember 的 join club 口径一致。
+     */
+    public List<java.util.Map<String, Object>> countEffectiveByClubs(@org.apache.ibatis.annotations.Param("clubIds") List<Long> clubIds);
+
     /** D22:该俱乐部现有管理员数(role=1 且 status=1 正常态)。不含主理人 —— 他不在本表里。 */
     public int countAdminsByClub(Long clubId);
 

@@ -13,6 +13,9 @@ public interface IClubLeaderService
     /** 按会员ID取主理人档案 */
     public ClubLeader selectClubLeaderByMemberId(Long memberId);
 
+    /** 批量按会员ID取主理人档案:memberId → 档案;没有档案的 memberId 不在表里。 */
+    public java.util.Map<Long, ClubLeader> selectClubLeadersByMemberIds(java.util.Collection<Long> memberIds);
+
     public List<ClubLeader> selectClubLeaderList(ClubLeader clubLeader);
 
     public int insertClubLeader(ClubLeader clubLeader);

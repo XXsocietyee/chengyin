@@ -2485,8 +2485,8 @@ public class ApiTopicController extends BaseController {
             CmsRegistrationMerchant cmsRegistrationMerchant = new CmsRegistrationMerchant();
             cmsRegistrationMerchant.setTopicId(topicId);
             cmsRegistrationMerchant.setStatus(1L);
-            List<CmsRegistrationMerchant> cmsRegistrationMerchantList = cmsRegistrationMerchantService.selectCmsRegistrationMerchantList(cmsRegistrationMerchant);
-            topicInfoVO.setRegistrationMerchantCount(cmsRegistrationMerchantList.size());
+            // K1:只用条数,不取整行。
+            topicInfoVO.setRegistrationMerchantCount(cmsRegistrationMerchantService.countCmsRegistrationMerchantList(cmsRegistrationMerchant));
             // P-21:自由探索的商家是以「承接章节的商家节点」加入的,不写 cms_registration_merchant;
             // 按已上架(status=1)且审核通过的商家节点去重计数,与玩家实际能去的店一致。
             if (Integer.valueOf(ProductType.FREE_EXPLORE).equals(cmsTopic.getProductType())) {
@@ -2562,9 +2562,8 @@ public class ApiTopicController extends BaseController {
             CmsRegistrationMerchant registrationMerchant = new CmsRegistrationMerchant();
             registrationMerchant.setTopicId(topicId);
             registrationMerchant.setMemberId(memberId);
-            List<CmsRegistrationMerchant> joinList = cmsRegistrationMerchantService.selectCmsRegistrationMerchantList(registrationMerchant);
             topicInfoVO.setIsRegistrationMerchant(0);
-            if (joinList.size() > 0) {
+            if (cmsRegistrationMerchantService.countCmsRegistrationMerchantList(registrationMerchant) > 0) { // K1:只判存在
                 topicInfoVO.setIsRegistrationMerchant(1);
             }
 

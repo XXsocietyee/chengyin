@@ -73,6 +73,12 @@ public interface ClubMapper
     /** 迁移兼容探针：不引用尚不存在的业务列。 */
     public int countJoinPolicyColumn();
 
+    /** 批量读加入方式:每行 id, join_policy。仅在 {@link #countJoinPolicyColumn()} 为真时调用。 */
+    public List<java.util.Map<String, Object>> selectJoinPolicies(@org.apache.ibatis.annotations.Param("clubIds") List<Long> clubIds);
+
+    /** 批量读主理人昵称:每行 id, nickname(ums_member)。 */
+    public List<java.util.Map<String, Object>> selectOwnerNicknames(@org.apache.ibatis.annotations.Param("memberIds") List<Long> memberIds);
+
     public Integer selectJoinPolicy(@Param("clubId") Long clubId);
 
     public int updateJoinPolicy(@Param("clubId") Long clubId, @Param("joinPolicy") Integer joinPolicy);

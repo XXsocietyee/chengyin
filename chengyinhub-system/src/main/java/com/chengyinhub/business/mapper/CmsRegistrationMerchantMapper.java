@@ -36,6 +36,8 @@ public interface CmsRegistrationMerchantMapper
      * @return 商家主题报名集合
      */
     public List<CmsRegistrationMerchant> selectCmsRegistrationMerchantList(CmsRegistrationMerchant cmsRegistrationMerchant);
+    /** 与 selectCmsRegistrationMerchantList 同口径的计数。 */
+    public int countCmsRegistrationMerchantList(CmsRegistrationMerchant cmsRegistrationMerchant);
 
     /**
      * 新增商家主题报名

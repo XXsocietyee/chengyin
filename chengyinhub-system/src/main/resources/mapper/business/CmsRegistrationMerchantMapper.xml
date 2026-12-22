@@ -53,8 +53,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select id, member_id, topic_id, mode, node_id, address_name, longitude, latitude, address, template_id,pic_url, email, start_date, end_date, cooperate_date,activity_desc, limit_num, rule_instructions, validation_method, question_name, question_answer, feedback_text, coupon_id, question_a, question_b, question_c, question_d, correct_answer,status,audit_status,audit_time,sharing_rate,sharing_amount,reason,del_flag, create_by, create_time, update_by, update_time from cms_registration_merchant
     </sql>
 
-    <select id="selectCmsRegistrationMerchantList" parameterType="CmsRegistrationMerchant" resultMap="CmsRegistrationMerchantResult">
-        <include refid="selectCmsRegistrationMerchantVo"/>
+    <sql id="registrationMerchantListWhere">
         <where>  
             <if test="memberId != null "> and member_id = #{memberId}</if>
             <if test="topicId != null "> and topic_id = #{topicId}</if>
@@ -84,8 +83,19 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="reason != null  and reason != ''"> and reason = #{reason}</if>
 
         </where>
+    </sql>
+
+    <select id="selectCmsRegistrationMerchantList" parameterType="CmsRegistrationMerchant" resultMap="CmsRegistrationMerchantResult">
+        <include refid="selectCmsRegistrationMerchantVo"/>
+        <include refid="registrationMerchantListWhere"/>
 
         order by id desc
+    </select>
+
+    <!-- K1:与 selectCmsRegistrationMerchantList 同一 WHERE,只数不取整行(主题详情只用 size / 是否存在)。 -->
+    <select id="countCmsRegistrationMerchantList" parameterType="CmsRegistrationMerchant" resultType="int">
+        select count(1) from cms_registration_merchant
+        <include refid="registrationMerchantListWhere"/>
     </select>
     
     <select id="selectCmsRegistrationMerchantById" parameterType="Long" resultMap="CmsRegistrationMerchantResult">
