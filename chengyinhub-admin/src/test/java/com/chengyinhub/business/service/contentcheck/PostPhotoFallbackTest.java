@@ -73,6 +73,9 @@ class PostPhotoFallbackTest
     private final Map<String, String> riskByKey = new ConcurrentHashMap<>();
     private volatile String defaultRisk = "none";
     private volatile long delayMillis;
+    /** true = 服务商不回答(挂到测试结束)。 */
+    private volatile boolean hang;
+    private final java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
     private final AtomicInteger inFlight = new AtomicInteger();
     private final AtomicInteger maxInFlight = new AtomicInteger();
     private final AtomicInteger wechatCalls = new AtomicInteger();
@@ -91,7 +94,7 @@ class PostPhotoFallbackTest
     void setUp() throws Exception
     {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.setExecutor(java.util.concurrent.Executors.newFixedThreadPool(12));
+        server.setExecutor(java.util.concurrent.Executors.newFixedThreadPool(96));
         server.createContext("/", exchange -> {
             byte[] raw;
             try (InputStream in = exchange.getRequestBody())
@@ -113,6 +116,10 @@ class PostPhotoFallbackTest
             maxInFlight.accumulateAndGet(now, Math::max);
             try
             {
+                if (hang)
+                {
+                    release.await(60, TimeUnit.SECONDS);
+                }
                 if (delayMillis > 0)
                 {
                     Thread.sleep(delayMillis);
@@ -210,6 +217,7 @@ class PostPhotoFallbackTest
     @AfterEach
     void tearDown()
     {
+        release.countDown();
         server.stop(0);
         TransactionSynchronizationManager.setActualTransactionActive(false);
         if (TransactionSynchronizationManager.isSynchronizationActive())
@@ -396,6 +404,76 @@ class PostPhotoFallbackTest
     }
 
     @Test
+    void tenPublishesWithThreePhotosEachAtTheSameTimeAllPass() throws Exception
+    {
+        delayMillis = 500;
+        java.util.concurrent.ExecutorService people = java.util.concurrent.Executors.newFixedThreadPool(10);
+        try
+        {
+            List<java.util.concurrent.Future<PictureCheck>> publishes = new ArrayList<>();
+            java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+            for (int p = 0; p < 10; p++)
+            {
+                int base = p * 3 + 1;
+                publishes.add(people.submit(() -> {
+                    go.await();
+                    return service.checkPicturesWithoutWechat(MEMBER + base, List.of(photo(base), photo(base + 1),
+                            photo(base + 2)), "");
+                }));
+            }
+            long started = System.nanoTime();
+            go.countDown();
+            for (java.util.concurrent.Future<PictureCheck> publish : publishes)
+            {
+                assertEquals(PictureCheck.PASS, publish.get(10, TimeUnit.SECONDS), "没有一个被留给人工");
+            }
+            long tookMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);
+            assertEquals(30, requests.size());
+            assertTrue(maxInFlight.get() <= 16, "全服务器池子默认 16,实际 " + maxInFlight.get());
+            assertTrue(tookMillis < 6000, "远在总时限内,实际 " + tookMillis + "ms");
+        }
+        finally
+        {
+            people.shutdownNow();
+        }
+    }
+
+    @Test
+    void aProviderThatNeverAnswersReturnsEveryPublishAfterAboutSixSecondsAndTheNextOneStillWorks() throws Exception
+    {
+        hang = true;
+        properties.setReadTimeoutMillis(20000); // 单次读超时比总时限长:只能靠「不超过剩余时间」收住
+        java.util.concurrent.ExecutorService people = java.util.concurrent.Executors.newFixedThreadPool(10);
+        try
+        {
+            List<java.util.concurrent.Future<Long>> publishes = new ArrayList<>();
+            for (int p = 0; p < 10; p++)
+            {
+                int base = p * 3 + 1;
+                publishes.add(people.submit(() -> {
+                    long started = System.nanoTime();
+                    assertEquals(PictureCheck.UNAVAILABLE, service.checkPicturesWithoutWechat(MEMBER + base,
+                            List.of(photo(base), photo(base + 1), photo(base + 2)), ""));
+                    return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);
+                }));
+            }
+            for (java.util.concurrent.Future<Long> publish : publishes)
+            {
+                long took = publish.get(15, TimeUnit.SECONDS);
+                assertTrue(took >= 5500 && took < 7500, "约 6 秒返回,实际 " + took + "ms");
+            }
+        }
+        finally
+        {
+            people.shutdownNow();
+        }
+        hang = false;
+        long started = System.nanoTime();
+        assertEquals(PictureCheck.PASS, check(photo(40), photo(41), photo(42)), "线程已还回,下一次发布照常");
+        assertTrue(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started) < 3000);
+    }
+
+    @Test
     void whatIsNotAnsweredWithinTheTotalLimitCountsAsNoAnswer()
     {
         properties.setImageBatchTimeoutMillis(400);
@@ -413,6 +491,7 @@ class PostPhotoFallbackTest
         FallbackContentCheckProperties defaults = new FallbackContentCheckProperties();
         assertEquals(6000, defaults.getImageBatchTimeoutMillis());
         assertEquals(3, defaults.getImageConcurrency());
+        assertEquals(16, defaults.getImageServerConcurrency());
         assertEquals(100, defaults.getPersonDailyImageLimit());
         assertEquals(9, FallbackContentChecker.MAX_PICTURES);
         String[] ten = new String[10];

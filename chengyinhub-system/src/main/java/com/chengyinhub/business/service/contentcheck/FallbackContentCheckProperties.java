@@ -54,6 +54,8 @@ public class FallbackContentCheckProperties
     private long personDailyImageLimit = 100;
     /** 一次发布的图片同时审几张(固定小并发)。 */
     private int imageConcurrency = 3;
+    /** 全服务器共用的审图线程数(所有发布一起);上限 64。队列有界,满了按无结论留给人工。 */
+    private int imageServerConcurrency = 16;
     /** 一次发布整组图片的总时限(毫秒);到时没回答的按无结论,留给人工。 */
     private int imageBatchTimeoutMillis = 6000;
 
@@ -95,6 +97,8 @@ public class FallbackContentCheckProperties
     public void setPersonDailyImageLimit(long v) { personDailyImageLimit = v; }
     public int getImageConcurrency() { return imageConcurrency; }
     public void setImageConcurrency(int v) { imageConcurrency = v; }
+    public int getImageServerConcurrency() { return imageServerConcurrency; }
+    public void setImageServerConcurrency(int v) { imageServerConcurrency = v; }
     public int getImageBatchTimeoutMillis() { return imageBatchTimeoutMillis; }
     public void setImageBatchTimeoutMillis(int v) { imageBatchTimeoutMillis = v; }
 }

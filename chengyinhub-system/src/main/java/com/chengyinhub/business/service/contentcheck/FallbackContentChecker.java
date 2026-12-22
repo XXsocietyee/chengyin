@@ -72,6 +72,8 @@ public class FallbackContentChecker
     static final String PERSON_IMAGES_KEY = "content-check:fallback:person-images:";
     /** 一次发布最多审几张图(与九宫格同数);超过就不审,留给人工。 */
     public static final int MAX_PICTURES = 9;
+    /** 全服务器审图线程的上限,配置再大也按它算。 */
+    static final int MAX_SERVER_THREADS = 64;
     private static final ZoneId DAY_ZONE = ZoneId.of("Asia/Shanghai");
     private static final DateTimeFormatter DAY = DateTimeFormatter.BASIC_ISO_DATE;
 
@@ -221,6 +223,15 @@ public class FallbackContentChecker
      */
     public ImageResult checkImage(String fetchUrl, String identity, Reason reason)
     {
+        return checkImage(fetchUrl, identity, reason, 0L);
+    }
+
+    /**
+     * 同上,但整次调用(含重试)不超过 deadlineNanos(System.nanoTime 口径;0 = 不限):
+     * 连接/读超时都压到剩余时间以内,剩余不够一次最短调用就不发。被取消的任务因此很快把线程还回池子。
+     */
+    ImageResult checkImage(String fetchUrl, String identity, Reason reason, long deadlineNanos)
+    {
         if (StringUtils.isBlank(identity))
         {
             return checkImage(fetchUrl, reason);
@@ -240,7 +251,8 @@ public class FallbackContentChecker
         String name = provider.name();
         try
         {
-            Verdict verdict = checkOnce(provider, "image", fetchUrl.trim(), settings, imageIdentityKey(provider, identity));
+            Verdict verdict = checkOnce(provider, "image", fetchUrl.trim(), settings, imageIdentityKey(provider, identity),
+                    deadlineNanos);
             record(name, "image-" + verdict.name().toLowerCase(Locale.ROOT), reason);
             return imageResult(verdict);
         }
@@ -271,7 +283,9 @@ public class FallbackContentChecker
     }
 
     /**
-     * 同时审一组图:固定的小并发,整组一个总时限;时限到了还没回答的按「无结论」算(UNAVAILABLE)。
+     * 同时审一组图。两层并发:一次发布最多 image-concurrency 张同时在审(默认 3);全服务器共用一个
+     * image-server-concurrency 线程的池子(默认 16,有界队列)。整组一个总时限,到时没回答的按「无结论」(UNAVAILABLE);
+     * 每次外呼的连接/读超时都不超过本次发布剩下的时间,取消的任务很快把线程还回去。
      * 只在没有数据库事务、没有行锁时调用(调用方负责);返回顺序与 jobs 一致。
      */
     public List<ImageResult> checkImages(List<ImageJob> jobs, Reason reason)
@@ -283,46 +297,62 @@ public class FallbackContentChecker
         }
         long deadline = System.nanoTime()
                 + TimeUnit.MILLISECONDS.toNanos(Math.max(100, properties.getImageBatchTimeoutMillis()));
-        List<Future<ImageResult>> futures = new ArrayList<>();
-        for (ImageJob job : jobs)
+        java.util.concurrent.atomic.AtomicReferenceArray<ImageResult> answers =
+                new java.util.concurrent.atomic.AtomicReferenceArray<>(jobs.size());
+        AtomicInteger next = new AtomicInteger();
+        int perPublish = Math.max(1, Math.min(MAX_PICTURES, properties.getImageConcurrency()));
+        List<Future<?>> workers = new ArrayList<>();
+        Runnable worker = () -> {
+            for (int i = next.getAndIncrement(); i < jobs.size(); i = next.getAndIncrement())
+            {
+                if (Thread.currentThread().isInterrupted() || System.nanoTime() >= deadline)
+                {
+                    return;
+                }
+                ImageJob job = jobs.get(i);
+                answers.set(i, checkImage(job.fetchUrl(), job.identity(), reason, deadline));
+            }
+        };
+        for (int w = 0; w < Math.min(perPublish, jobs.size()); w++)
         {
-            results.add(ImageResult.UNAVAILABLE);
             try
             {
-                futures.add(imagePool().submit(() -> checkImage(job.fetchUrl(), job.identity(), reason)));
+                workers.add(imagePool().submit(worker));
             }
             catch (RejectedExecutionException busy)
             {
-                futures.add(null);
+                record("none", "image-busy", reason);
             }
         }
-        for (int i = 0; i < futures.size(); i++)
+        for (Future<?> future : workers)
         {
-            Future<ImageResult> future = futures.get(i);
-            if (future == null)
-            {
-                record("none", "image-busy", reason);
-                continue;
-            }
             try
             {
-                ImageResult result = future.get(Math.max(0L, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
-                results.set(i, result == null ? ImageResult.UNAVAILABLE : result);
+                future.get(Math.max(0L, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
             }
             catch (TimeoutException late)
             {
-                future.cancel(true);
                 record("none", "image-timeout", reason);
             }
             catch (InterruptedException interrupted)
             {
-                future.cancel(true);
                 Thread.currentThread().interrupt();
+                break;
             }
             catch (ExecutionException | RuntimeException failed)
             {
                 record("none", "image-error", reason);
             }
+        }
+        // 结论按此刻为准:时限后才到的回答不算(仍会进去重缓存,重试时可用)。
+        for (int i = 0; i < answers.length(); i++)
+        {
+            ImageResult answer = answers.get(i);
+            results.add(answer == null ? ImageResult.UNAVAILABLE : answer);
+        }
+        for (Future<?> future : workers)
+        {
+            future.cancel(true);
         }
         return results;
     }
@@ -382,7 +412,7 @@ public class FallbackContentChecker
                 pool = imagePool;
                 if (pool == null)
                 {
-                    int threads = Math.max(1, Math.min(MAX_PICTURES, properties.getImageConcurrency()));
+                    int threads = Math.max(1, Math.min(MAX_SERVER_THREADS, properties.getImageServerConcurrency()));
                     AtomicInteger seq = new AtomicInteger();
                     ThreadPoolExecutor created = new ThreadPoolExecutor(threads, threads, 60, TimeUnit.SECONDS,
                             new LinkedBlockingQueue<>(64), task -> {
@@ -419,6 +449,15 @@ public class FallbackContentChecker
     private Verdict checkOnce(ContentCheckProvider provider, String kind, String payload, Settings settings,
                               String dedupKey) throws Unavailable, LimitReached
     {
+        return checkOnce(provider, kind, payload, settings, dedupKey, 0L);
+    }
+
+    /** 最短一次外呼要留的时间;剩余不够就不再发(连同重试)。 */
+    private static final long MIN_CALL_NANOS = TimeUnit.MILLISECONDS.toNanos(100);
+
+    private Verdict checkOnce(ContentCheckProvider provider, String kind, String payload, Settings settings,
+                              String dedupKey, long deadlineNanos) throws Unavailable, LimitReached
+    {
         Verdict cached = cachedVerdict(dedupKey);
         if (cached != null)
         {
@@ -428,13 +467,27 @@ public class FallbackContentChecker
         Unavailable last = null;
         for (int attempt = 0; attempt < attempts; attempt++)
         {
+            Settings call = settings;
+            if (deadlineNanos != 0L)
+            {
+                long left = deadlineNanos - System.nanoTime();
+                if (left < MIN_CALL_NANOS || Thread.currentThread().isInterrupted())
+                {
+                    throw last != null ? last : new Unavailable("deadline", false);
+                }
+                int leftMillis = (int) Math.min(Integer.MAX_VALUE, TimeUnit.NANOSECONDS.toMillis(left));
+                call = new Settings(settings.endpoint(), settings.regionId(), settings.accessKeyId(),
+                        settings.accessKeySecret(), settings.service(),
+                        Math.min(settings.connectTimeoutMillis(), leftMillis),
+                        Math.min(settings.readTimeoutMillis(), leftMillis));
+            }
             reserveCall(provider.name());
             try
             {
                 String requestId = UUID.randomUUID().toString();
                 Verdict verdict = "image".equals(kind)
-                        ? provider.checkImage(payload, requestId, settings)
-                        : provider.checkText(payload, requestId, settings);
+                        ? provider.checkImage(payload, requestId, call)
+                        : provider.checkText(payload, requestId, call);
                 if (verdict == null)
                 {
                     throw new Unavailable("null", false);
