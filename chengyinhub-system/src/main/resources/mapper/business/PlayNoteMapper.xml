@@ -41,4 +41,8 @@
         where node_id=#{nodeId} and member_id=#{memberId} and del_flag in (0, 2)
         limit 1
     </select>
+
+    <delete id="eraseByMember">
+        delete from play_note where member_id = #{memberId}
+    </delete>
 </mapper>

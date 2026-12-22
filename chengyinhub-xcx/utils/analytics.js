@@ -24,6 +24,9 @@ const ALLOWED_EVENTS = {
   withdrawal_submit: true,
   // M9 埋点与学习飞轮:自玩/游玩/掉落/点亮/轨迹/XP/转化 事件(彩蛋 2026-09-09 整条下线)
   solo_ticket_purchase: true,
+  // 多人票等商品 / 通行证成交(服务端已付才记,统计时按 orderNo 去重——不用固定幂等键,重放内容不同会卡住整批上报);from = 从哪一页进来的
+  product_purchase: true,
+  pass_purchase: true,
   play_arrive_success: true,
   play_arrive_fallback: true,
   node_abandon: true,

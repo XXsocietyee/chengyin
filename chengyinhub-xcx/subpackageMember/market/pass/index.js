@@ -12,6 +12,8 @@ const mv = require('../../utils/market-view.js')
 const { WORDS } = require('../../utils/platform-pass.js')
 const pu = require('../../shared/utils/commerce/pass-unlock-view.js')
 const { readReducedMotion } = require('../../../utils/motion-preference.js')
+const analytics = require('../../../utils/analytics.js')
+const entryFrom = require('../../../utils/entry-from.js')
 
 function newRequestId() {
   return 'mkp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10)
@@ -42,6 +44,7 @@ Page({
   },
   onLoad(options) {
     this._id = options && options.id
+    this._from = entryFrom()
     this._wantGift = !!(options && options.forGift === '1') // R4:主题详情「送礼」进来默认选赠送(商品可赠送时才生效)
     this.setData({ reducedMotion: readReducedMotion() })
     this.load()
@@ -136,6 +139,12 @@ Page({
       success: (r) => { if (r && r.confirm) this._submit(mode) }
     })
   },
+  // 购买过程记录:与主题页多人票同名同口径;送人的单 kind=gift
+  _trackBuy(name, properties) {
+    const props = Object.assign({ kind: this.data.forGift ? 'gift' : 'self' }, properties)
+    if (this._from) props.from = this._from
+    analytics.track(name, { bizType: 'market_product', bizId: Number(this._id) || null, properties: props })
+  },
   _submit(mode) {
     if (!this._reqId || this._reqMode !== mode) { this._reqId = newRequestId(); this._reqMode = mode }
     const body = mv.orderRequest(Number(this._id), this._quote, mode,
@@ -160,6 +169,7 @@ Page({
     this._reqId = null
     const token = order.gift && order.gift.claimToken
     if (order.statusLabel === 'PAID') {
+      this._trackBuy('product_purchase', { productId: Number(this._id), payMode: this._reqMode, orderNo: order.orderNo })
       this.setData({ buying: false })
       if (token) { this._giftToken = token; this.setData({ giftSheet: true }); return }
       // r3-pass:服务端回 PAID 才放到账分步;步数全由真实字段决定,没有的事实没有那一步
@@ -174,7 +184,7 @@ Page({
   // 现金:预下单拿支付参数 → 微信支付 → 只以服务端订单状态为准(SDK 成功 ≠ 已付)
   _payCash(order) {
     const blocked = order.payment && order.payment.blockedReason
-    if (blocked) { this.setData({ buying: false, buyError: mv.reasonText(blocked) }); return }
+    if (blocked) { this._trackBuy('pay_fail', { reason: 'refused' }); this.setData({ buying: false, buyError: mv.reasonText(blocked) }); return }
     var cashPlatform = ''
     try { cashPlatform = wx.getSystemInfoSync().platform || '' } catch (e) { cashPlatform = '' }
     app.sendRequest({
@@ -182,15 +192,16 @@ Page({
       hideLoading: true, autoErrorToast: false,
       success: (res) => {
         const p = isBizOk(res) && res.data && res.data.payParams
-        if (!p) { this.setData({ buying: false, buyError: mv.reasonText(res && res.reasonCode) }); return }
+        if (!p) { this._trackBuy('pay_fail', { reason: 'refused' }); this.setData({ buying: false, buyError: mv.reasonText(res && res.reasonCode) }); return }
         // OR-009:区分结果 —— 取消直接说已取消本次付款;成功按单号回查;其他失败只回查一次(SDK 失败不等于没扣款)
         if (this._unloaded) return
+        this._trackBuy('pay_start', { channel: 'wxpay' })
         wx.requestPayment(Object.assign({}, p, {
           success: () => this._verify(order.orderNo, 0),
           fail: (e) => {
             if (this._unloaded) return
-            if (/cancel/.test(String((e && e.errMsg) || ''))) { this.setData({ buying: false }); cyToast(WORDS.PAY_CANCELLED); return }
-            this._verify(order.orderNo, 2)
+            if (/cancel/.test(String((e && e.errMsg) || ''))) { this._trackBuy('pay_cancel', { reason: 'user_cancel' }); this.setData({ buying: false }); cyToast(WORDS.PAY_CANCELLED); return }
+            this._verify(order.orderNo, 2, true)
           }
         }))
       },
@@ -198,7 +209,7 @@ Page({
     })
   },
   // L09-034:离页后迟到的回包 / 重试计时器不再触发跳转(redirectTo 会顶掉用户当前页)
-  _verify(orderNo, attempt) {
+  _verify(orderNo, attempt, sdkFailed) {
     if (this._unloaded) return
     app.sendRequest({
       // OR-009:按单号查本人这一单(服务端只回本人的单),不再在近 20 单里扫,单多也不会误报「确认中」。
@@ -208,6 +219,7 @@ Page({
         const row = isBizOk(res) && res.data && res.data.orderNo === orderNo ? res.data : null
         if (row && row.statusLabel === 'PAID') { this._afterOrder(row); return }
         if (attempt < 2) { this._verifyT = setTimeout(() => this._verify(orderNo, attempt + 1), 1500); return }
+        if (sdkFailed && row) this._trackBuy('pay_fail', { reason: 'sdk_fail' })
         this.setData({ buying: false, buyError: row ? mv.orderStateText(row) : WORDS.CONFIRMING + '，请到我的订单查看' })
       },
       fail: () => { if (!this._unloaded) this.setData({ buying: false, buyError: WORDS.CONFIRMING + '，请到我的订单查看' }) }

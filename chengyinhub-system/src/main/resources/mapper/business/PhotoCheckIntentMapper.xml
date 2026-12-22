@@ -100,4 +100,8 @@
         UPDATE photo_check_intent SET state='APPLIED', attempt_log_id=#{attemptLogId}, updated_at=NOW(3)
         WHERE id=#{id} AND request_fingerprint=#{fingerprint} AND state='RESULT_READY'
     </update>
+
+    <delete id="eraseByMember">
+        delete from photo_check_intent where member_id = #{memberId}
+    </delete>
 </mapper>

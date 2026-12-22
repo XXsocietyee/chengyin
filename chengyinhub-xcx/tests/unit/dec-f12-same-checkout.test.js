@@ -28,7 +28,7 @@ const pages = [];
 afterEach(() => { for (const p of pages.splice(0)) p.onUnload && p.onUnload(); });
 
 function topicPage() {
-  const requests = []; const navigations = []; const toasts = []; const payments = []; let config = null;
+  const requests = []; const navigations = []; const toasts = []; const payments = []; const tracked = []; let config = null;
   const prev = { getApp: global.getApp, Page: global.Page };
   const app = { globalData: { statusBarHeight: 20, navBarHeight: 44 }, getUserType: () => 1, getUserID: () => 500,
     tips: (t) => toasts.push(t), sendRequest: (o) => { requests.push(o); }, recordConsent: () => Promise.resolve({ code: 200 }) };
@@ -43,7 +43,7 @@ function topicPage() {
   };
   const realAnalytics = require.cache[ANALYTICS_PATH];
   require.cache[ANALYTICS_PATH] = { id: ANALYTICS_PATH, filename: ANALYTICS_PATH, loaded: true,
-    exports: { track: () => true, flush() {}, setSessionContext() {}, sanitizeProperties: (x) => x } };
+    exports: { track: (name, payload) => { tracked.push({ name, bizType: payload.bizType, ...payload.properties }); return true; }, flush() {}, setSessionContext() {}, sanitizeProperties: (x) => x } };
   delete require.cache[TOPIC_PAGE];
   try { require(TOPIC_PAGE); } finally {
     global.getApp = prev.getApp; global.Page = prev.Page; delete require.cache[TOPIC_PAGE];
@@ -56,7 +56,7 @@ function topicPage() {
   vm._initWorkflow();
   pages.push(vm);
   const last = (url) => requests.filter((r) => r.url === url).pop();
-  return { vm, requests, navigations, toasts, payments, last };
+  return { vm, requests, navigations, toasts, payments, tracked, last };
 }
 
 function openTwo(h) {
@@ -117,6 +117,30 @@ test('多人票付款:同意 → 商品下单(只回传报价签名,不带金额
   assert.equal(seats.inviteRegistrationId, 9001);
   h.vm.onSeatUnlockInvite({ detail: { registrationId: 9001 } });
   assert.deepEqual(h.navigations, ['/subpackageJourney/pages/seats/index?registrationId=9001']);
+});
+
+test('多人票与单人票一样记录购买过程:开始付款、取消、核对后确认没付、成交;每条带来源页和 kind=group', async () => {
+  const h = topicPage();
+  h.vm._from = 'pages/index/index';
+  openTwo(h);
+  h.last('/api/marketing/product/quote').success({ code: 200, data: QUOTE });
+  h.vm.data.selfPlayConsentChecked = true;
+  const pay = async (outcome) => {
+    h.tracked.length = 0;
+    h.vm.onSelfPlayConfirm();
+    await new Promise((r) => setImmediate(r));
+    h.last('/api/marketing/product/order').success({ code: 200, data: { orderNo: 'MO1', statusLabel: 'PENDING_CASH' } });
+    h.requests.filter((r) => /MO1\/pay\?/.test(r.url)).pop().success({ code: 200, data: { payParams: { timeStamp: '1', package: 'p' } } });
+    outcome(h.payments[h.payments.length - 1]);
+    return h.tracked.filter((t) => t.name !== 'checkout_open');
+  };
+  const base = { bizType: 'topic', from: 'pages/index/index', kind: 'group' };
+  const start = { name: 'pay_start', channel: 'wxpay', ...base };
+  const answer = (statusLabel) => h.last('/api/marketing/product/orders/MO1').success({ code: 200, data: { orderNo: 'MO1', statusLabel, fulfillmentKind: 1 } });
+  assert.deepEqual(await pay((p) => p.fail({ errMsg: 'requestPayment:fail cancel' })), [start, { name: 'pay_cancel', reason: 'user_cancel', ...base }]);
+  assert.deepEqual(await pay((p) => { p.fail({ errMsg: 'requestPayment:fail' }); answer('PENDING_CASH'); }), [start, { name: 'pay_fail', reason: 'sdk_fail', ...base }]);
+  // SDK 报失败但服务端已付:算成交,不算失败
+  assert.deepEqual(await pay((p) => { p.fail({ errMsg: 'requestPayment:fail' }); answer('PAID'); }), [start, { name: 'product_purchase', productId: 11, orderNo: 'MO1', ...base }]);
 });
 
 test('结果未知重点「支付」复用同一 requestId;报价过期自动重新报价', async () => {

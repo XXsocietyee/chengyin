@@ -49,6 +49,8 @@ mvn -B clean test
 MYBATIS_ITS=(
   AuthorWriteReceiptMySqlIT
   WechatMemberRegistrationMySqlIT
+  # 2026-12-22 账号关联:「空账号」逐类数据判定、并发绑号/合并、事务回滚与审计脱敏,真表结构 + 真行锁才验得动。
+  AccountLinkMySqlIT
   # 合成账号/内容：真实HTTP角色幂等与撤权、公开节点计数一致性及分页SQL预算。
   ClubRoleHttpMySqlIT
   PublicTopicStationCountMySqlIT
@@ -151,6 +153,8 @@ MYBATIS_ITS=(
   P0DeregistrationMySqlIT
   # 商家注销:店铺九类未了结事项的计数 SQL 逐类正反例;到期执行时店铺软删与会员匿名化同事务,失败整体回滚。
   AccountDeregistrationShopMySqlIT
+  # 2026-12-22 注销足迹清理:真实 DDL 上逐表核对删除/匿名化、队友成绩不变、可重跑,并核对存量清理脚本默认只读且与在线清理一致。
+  AccountFootprintErasureMySqlIT
   # P0-23 需补供给恢复:必选章退出停售 → 批准补位并生效 → 仅主办显式恢复;未补/过期/越权/重放均不恢复。
   P0FreeExploreSupplyRecoveryMySqlIT
   # 2026-10-22 发布验收 P1 玩家念头(领取/步数基线/达成加运气上限仅一次)与隐私(按用途撤回、到访头像窗口、

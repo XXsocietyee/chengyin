@@ -11,6 +11,8 @@ const session = require('../../../utils/session/login-reload.js')
 
 const login = require('../../../utils/auth/require-login.js')
 const mv = require('../../utils/market-view.js')
+const analytics = require('../../../utils/analytics.js')
+const entryFrom = require('../../../utils/entry-from.js')
 const rows = (res) => (isBizOk(res) && Array.isArray(res.data) ? res.data : null)
 
 const REVEAL = '/subpackagePass/reveal/index'
@@ -63,6 +65,7 @@ Page({
     reduced: false
   },
   onLoad(options) {
+    this._from = entryFrom()
     this._fromReveal = !!(options && options.arrived === '1')
     let reduced = false
     try { reduced = !!readReducedMotion() } catch (e) { reduced = false }
@@ -134,7 +137,11 @@ Page({
       })
       if (!view.enabled) return
       if (view.active) this.loadCovered()
-      else this.showCovers(ov.data.library, false)
+      else {
+        this.showCovers(ov.data.library, false)
+        // 这一页就是通行证的结算页:没开通的人看到它才算打开结算,一次进页只记一次
+        if (!this._openTracked) { this._openTracked = true; this._trackBuy('checkout_open') }
+      }
       if (arrived && !this.data.reduced) {
         this._landing = setTimeout(() => { if (current()) this.setData({ settled: true }) }, 90)
       }
@@ -230,6 +237,12 @@ Page({
     this._confirmOrderNo = ''
     this.setData({ view, period: view.active ? this.data.period : view.days, agreed: false, agreeAlert: false, buyError: '' })
   },
+  // 通行证购买过程:from = 从哪一页进来的;成交仍以服务端订单为准
+  _trackBuy(name, properties) {
+    const props = Object.assign({}, properties)
+    if (this._from) props.from = this._from
+    analytics.track(name, { bizType: 'platform_pass', properties: props })
+  },
   onAgree(e) {
     const checked = !!(e && e.detail && e.detail.checked)
     this.setData({ agreed: checked, agreeAlert: false })
@@ -245,9 +258,13 @@ Page({
     this._confirmOrderNo = ''
     // 同一次购买意图(套餐不变)重试沿用同一个 requestId,服务端按它幂等,不会重复下单
     if (!this._intent || this._intent.plan !== v.selected || this._intent.owner !== session.memberId(app)) this._intent = { plan: v.selected, requestId: payFlow.newRequestId(), owner: session.memberId(app) }
+    this._trackBuy('pay_start', { channel: 'xpay', plan: v.selected })
     const task = payFlow.purchase({ request, wx }, v.selected, v.channel, { requestId: this._intent.requestId, priceFen: v.priceFen, validDays: v.days })
     this._payTask = task
     task.then((r) => {
+      if (r.state === 'paid') this._trackBuy('pass_purchase', { plan: v.selected, orderNo: r.orderNo })
+      else if (r.state === 'cancelled') this._trackBuy('pay_cancel', { reason: 'user_cancel' })
+      else if (r.state === 'failed') this._trackBuy('pay_fail', { reason: 'failed' })
       if (this._unloaded) return
       this.setData({ buying: false })
       if (this._readOwner !== session.identity(app)) { this.load(); return }

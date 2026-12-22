@@ -81,14 +81,24 @@ public interface UmsMemberMapper
     /** 唯一角色写入口由 RoleService 调用；兼容 user_type 与 role 同语句。 */
     int updateCanonicalRole(@Param("id") Long id, @Param("role") String role, @Param("userType") Long userType);
 
+    /** 只给正常会员补空的 unionid，不覆盖已有值。 */
+    int bindUnionIdIfBlank(@Param("id") Long id, @Param("unionId") String unionId);
+
     /**
      * 仅当会员尚未绑定微信身份时原子绑定 OpenID。
      *
      * @return 1=本次绑定成功；0=会员不存在或已被其他请求先行绑定
      */
-    public int bindUnionIdIfBlank(@Param("id") Long id, @Param("unionId") String unionId);
-
     public int bindWxOpenIdIfBlank(@Param("id") Long id, @Param("wxOpenId") String wxOpenId);
+
+    /** 只给正常会员补空的手机号，不覆盖已有值。 */
+    int bindPhoneIfBlank(@Param("id") Long id, @Param("phone") String phone);
+
+    /** 账号合并：停用被合并的空账号并清空其登录标识；仅 AccountLinkService 在锁行核对后调用。 */
+    int retireJoinedMember(Long id);
+
+    /** 账号合并：把被合并账号的登录标识补到保留账号，只写非空参数。 */
+    int adoptSignInIdentifiers(UmsMember member);
 
     /** 仅当数据库仍是本次认证读到的旧明文时升级口令，避免覆盖并发改密。 */
     public int upgradePasswordIfMatches(@Param("id") Long id,

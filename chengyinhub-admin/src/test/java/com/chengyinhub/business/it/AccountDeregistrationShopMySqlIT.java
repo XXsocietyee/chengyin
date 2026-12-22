@@ -16,6 +16,7 @@ import com.chengyinhub.business.service.IImService;
 import com.chengyinhub.business.service.IRoamHangoutService;
 import com.chengyinhub.business.service.IUmsMemberWithdrawalService;
 import com.chengyinhub.business.service.impl.AccountDeregistrationServiceImpl;
+import com.chengyinhub.business.service.impl.AccountFootprintEraser;
 import com.chengyinhub.business.service.impl.AlarmService;
 import com.chengyinhub.business.service.impl.CapabilityServiceImpl;
 import com.chengyinhub.business.service.impl.MmsMerchantServiceImpl;
@@ -69,7 +70,7 @@ class AccountDeregistrationShopMySqlIT {
         db = new JdbcTemplate(dataSource);
         P0AcceptanceSchema.baseTables(db, TABLES);
         P0AcceptanceSchema.baseTables(db, "club", "sys_job", "sys_config");
-        P0AcceptanceSchema.migrations(dataSource, "migration_app_open_id.sql",
+        P0AcceptanceSchema.migrations(dataSource, "migration_app_open_id.sql", "migration_20261217_member_hero_bg.sql",
                 "migration_20261110_platform_pass.sql", "migration_20261113_platform_pass_hardening.sql",
                 "migration_ums_member_identity_20260919.sql",
                 "migration_20260930_registration_first_successful_scan.sql",
@@ -115,6 +116,8 @@ class AccountDeregistrationShopMySqlIT {
         ReflectionTestUtils.setField(deregistration, "registrationMapper", sql.getMapper(CmsRegistrationMapper.class));
         ReflectionTestUtils.setField(deregistration, "merchantMapper", sql.getMapper(MmsMerchantMapper.class));
         ReflectionTestUtils.setField(deregistration, "merchantService", shops);
+        // 足迹清理的表由 AccountFootprintErasureMySqlIT 验证,这里只看店铺
+        ReflectionTestUtils.setField(deregistration, "footprintEraser", mock(AccountFootprintEraser.class));
         ReflectionTestUtils.setField(deregistration, "clubMapper", mock(ClubMapper.class));
         ReflectionTestUtils.setField(deregistration, "transactionManager", new DataSourceTransactionManager(dataSource));
         ReflectionTestUtils.setField(deregistration, "cashWithdrawService", mock(ICashWithdrawService.class));

@@ -67,6 +67,8 @@ public class ApiAnalyticsController extends BaseController {
             "mission_complete",
             "withdrawal_submit",
             "solo_ticket_purchase",
+            "product_purchase",
+            "pass_purchase",
             "play_arrive_success",
             "play_arrive_fallback",
             "node_abandon",

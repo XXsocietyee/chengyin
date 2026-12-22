@@ -4,6 +4,7 @@ const app = getApp()
 const cyToast = require('../../../utils/toast.js')
 const modal = require('../../../utils/modal.js')
 const subscribe = require('../../../utils/subscribe.js')
+const analytics = require('../../../utils/analytics.js')
 const { isBizOk } = require('../../../utils/response-shape.js')
 const pp = require('../../utils/platform-pass.js')
 const { showAppleRefund } = require('../../utils/apple-refund.js')
@@ -63,6 +64,7 @@ Page({
     const task = payFlow.resume({ request, wx }, this._orderNo, canPay)
     this._payTask = task
     task.then((r) => {
+      if (r.state === 'paid') analytics.track('pass_purchase', { bizType: 'platform_pass', properties: { orderNo: r.orderNo, from: 'order_resume' } })
       if (this._unloaded) return
       this.setData({ busy: false })
       if (r.state === 'cancelled') cyToast(pp.WORDS.PAY_CANCELLED)
