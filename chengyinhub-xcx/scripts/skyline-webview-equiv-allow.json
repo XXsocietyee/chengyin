@@ -1,1 +1,2860 @@
-[]
+[
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac__q",
+    "decl": "letter-spacing: -.005em",
+    "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+    "reason": "em → calc(var(--cy-type-section-title) * -.005):本规则 font-size 就是 var(--cy-type-section-title)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-ballshake/index.wxss",
+    "selector": ".bl__k",
+    "decl": "letter-spacing: .04em",
+    "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+    "reason": "em → calc(var(--cy-type-label) * .04):本规则 font-size 就是 var(--cy-type-label)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-ballshake/index.wxss",
+    "selector": ".bl__t",
+    "decl": "letter-spacing: -.005em",
+    "to": "letter-spacing: calc(var(--cy-type-sheet-title) * -.005)",
+    "reason": "em → calc(var(--cy-type-sheet-title) * -.005):本规则 font-size 就是 var(--cy-type-sheet-title)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__title",
+    "decl": "letter-spacing: -.005em",
+    "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+    "reason": "em → calc(var(--cy-type-section-title) * -.005):本规则 font-size 就是 var(--cy-type-section-title)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__sh",
+    "decl": "letter-spacing: .16em",
+    "to": "letter-spacing: calc(var(--cy-type-caption) * .16)",
+    "reason": "em → calc(var(--cy-type-caption) * .16):本规则 font-size 就是 var(--cy-type-caption)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-blindtaste/index.wxss",
+    "selector": ".bt__title",
+    "decl": "letter-spacing: -.005em",
+    "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+    "reason": "em → calc(var(--cy-type-section-title) * -.005):本规则 font-size 就是 var(--cy-type-section-title)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-branch/index.wxss",
+    "selector": ".br__gn",
+    "decl": "letter-spacing: .06em",
+    "to": "letter-spacing: calc(var(--cy-type-body) * .06)",
+    "reason": "em → calc(var(--cy-type-body) * .06):本规则 font-size 就是 var(--cy-type-body)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__prompt",
+    "decl": "letter-spacing: -.005em",
+    "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+    "reason": "em → calc(var(--cy-type-section-title) * -.005):本规则 font-size 就是 var(--cy-type-section-title)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__stack",
+    "decl": "min-height: calc(62rpx + 2.8em)",
+    "to": "min-height: calc(62rpx + var(--cy-type-section-title) * 2.8)",
+    "reason": "em → var(--cy-type-section-title) * 2.8(同上:本规则 font-size = var(--cy-type-section-title)),计算值相同"
+  },
+  {
+    "file": "pages/playkit/components/playkit-coinflip/index.wxss",
+    "selector": ".cf__big",
+    "decl": "letter-spacing: -.01em",
+    "to": "letter-spacing: calc(var(--cy-type-display) * -.01)",
+    "reason": "em → calc(var(--cy-type-display) * -.01):本规则 font-size 就是 var(--cy-type-display)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-countdown/index.wxss",
+    "selector": ".oc__k",
+    "decl": "letter-spacing: .04em",
+    "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+    "reason": "em → calc(var(--cy-type-label) * .04):本规则 font-size 就是 var(--cy-type-label)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-countdown/index.wxss",
+    "selector": ".oc__t",
+    "decl": "letter-spacing: -.005em",
+    "to": "letter-spacing: calc(var(--cy-type-sheet-title) * -.005)",
+    "reason": "em → calc(var(--cy-type-sheet-title) * -.005):本规则 font-size 就是 var(--cy-type-sheet-title)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-diceroll/index.wxss",
+    "selector": ".dzi__lab",
+    "decl": "letter-spacing: .04em",
+    "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+    "reason": "em → calc(var(--cy-type-label) * .04):本规则 font-size 就是 var(--cy-type-label)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-diceroll/index.wxss",
+    "selector": ".d20__kick",
+    "decl": "letter-spacing: .06em",
+    "to": "letter-spacing: calc(var(--cy-type-label) * .06)",
+    "reason": "em → calc(var(--cy-type-label) * .06):本规则 font-size 就是 var(--cy-type-label)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-diyname/index.wxss",
+    "selector": ".dn__k",
+    "decl": "letter-spacing: .04em",
+    "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+    "reason": "em → calc(var(--cy-type-label) * .04):本规则 font-size 就是 var(--cy-type-label)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__v",
+    "decl": "letter-spacing: -.03em",
+    "to": "letter-spacing: calc(var(--cy-play-display-xl) * -.03)",
+    "reason": "em → calc(var(--cy-play-display-xl) * -.03):本规则 font-size 就是 var(--cy-play-display-xl)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-hangman/index.wxss",
+    "selector": ".hm__in",
+    "decl": "letter-spacing: .3em",
+    "to": "letter-spacing: calc(var(--cy-type-card-title) * .3)",
+    "reason": "em → calc(var(--cy-type-card-title) * .3):本规则 font-size 就是 var(--cy-type-card-title)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-journey-check/index.wxss",
+    "selector": ".jc__k",
+    "decl": "letter-spacing: .04em",
+    "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+    "reason": "em → calc(var(--cy-type-label) * .04):本规则 font-size 就是 var(--cy-type-label)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-journey-check/index.wxss",
+    "selector": ".jc__kick",
+    "decl": "letter-spacing: .06em",
+    "to": "letter-spacing: calc(var(--cy-type-label) * .06)",
+    "reason": "em → calc(var(--cy-type-label) * .06):本规则 font-size 就是 var(--cy-type-label)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__prompt",
+    "decl": "letter-spacing: -.005em",
+    "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+    "reason": "em → calc(var(--cy-type-section-title) * -.005):本规则 font-size 就是 var(--cy-type-section-title)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__wrong",
+    "decl": "margin-top: var(--cy-space-2)",
+    "reason": "死规则:class「bt__wrong」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__wrong",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "死规则:class「bt__wrong」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__wrong",
+    "decl": "font-weight: 700",
+    "reason": "死规则:class「bt__wrong」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__wrong",
+    "decl": "color: var(--gk-mute)",
+    "reason": "死规则:class「bt__wrong」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__wrong",
+    "decl": "text-align: center",
+    "reason": "死规则:class「bt__wrong」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__meta",
+    "decl": "display: flex",
+    "reason": "死规则:class「bt__meta」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__meta",
+    "decl": "align-items: baseline",
+    "reason": "死规则:class「bt__meta」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__meta",
+    "decl": "justify-content: space-between",
+    "reason": "死规则:class「bt__meta」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__meta",
+    "decl": "gap: 12rpx",
+    "reason": "死规则:class「bt__meta」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__card-n",
+    "decl": "font-family: var(--cy-font-numeric)",
+    "reason": "死规则:class「cf__card-n」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__card-n",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "死规则:class「cf__card-n」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__card-n",
+    "decl": "font-style: italic",
+    "reason": "死规则:class「cf__card-n」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__card-n",
+    "decl": "font-weight: 800",
+    "reason": "死规则:class「cf__card-n」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__card-n",
+    "decl": "color: var(--gk-mute)",
+    "reason": "死规则:class「cf__card-n」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__foot",
+    "decl": "margin-top: var(--cy-space-3)",
+    "reason": "死规则:class「cf__foot」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__foot",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "死规则:class「cf__foot」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__foot",
+    "decl": "color: var(--gk-mute)",
+    "reason": "死规则:class「cf__foot」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__foot",
+    "decl": "text-align: center",
+    "reason": "死规则:class「cf__foot」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-hangman/index.wxss",
+    "selector": ".hm__won-a",
+    "decl": "font-size: var(--cy-type-section-title)",
+    "reason": "死规则:class「hm__won-a」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-hangman/index.wxss",
+    "selector": ".hm__won-a",
+    "decl": "font-weight: 700",
+    "reason": "死规则:class「hm__won-a」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-hangman/index.wxss",
+    "selector": ".hm__won-a",
+    "decl": "line-height: 1.4",
+    "reason": "死规则:class「hm__won-a」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-hangman/index.wxss",
+    "selector": ".hm__won-a",
+    "decl": "color: var(--gk-ink)",
+    "reason": "死规则:class「hm__won-a」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-hangman/index.wxss",
+    "selector": ".hm__won-a",
+    "decl": "margin: 4rpx 0 8rpx",
+    "reason": "死规则:class「hm__won-a」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-hangman/index.wxss",
+    "selector": ".hm__won-a",
+    "decl": "text-align: left",
+    "reason": "死规则:class「hm__won-a」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-journey-check/index.wxss",
+    "selector": ".jc__verdict--big",
+    "decl": "margin-top: var(--cy-space-4)",
+    "reason": "死规则:class「jc__verdict--big」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-journey-check/index.wxss",
+    "selector": ".jc__verdict--big",
+    "decl": "font-size: var(--cy-type-sheet-title)",
+    "reason": "死规则:class「jc__verdict--big」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-journey-check/index.wxss",
+    "selector": ".jc__verdict--big",
+    "decl": "font-weight: 900",
+    "reason": "死规则:class「jc__verdict--big」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btns",
+    "decl": "display: flex",
+    "reason": "死规则:class「cp__btns」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btns",
+    "decl": "justify-content: center",
+    "reason": "死规则:class「cp__btns」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btns",
+    "decl": "gap: 19rpx",
+    "reason": "死规则:class「cp__btns」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "box-sizing: border-box",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "min-width: 212rpx",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "height: 92rpx",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "padding: 0 38rpx",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "display: flex",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "align-items: center",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "justify-content: center",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "border-radius: var(--gk-btn-r, 46rpx)",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "background: var(--gk-tile)",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "color: var(--gk-ink)",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "font-weight: 600",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "line-height: 1",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "transition: transform .15s ease, opacity .2s ease",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn--off",
+    "decl": "opacity: .45",
+    "reason": "死规则:class「cp__btn--off」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__tri",
+    "decl": "width: 0",
+    "reason": "死规则:class「cp__tri」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__tri",
+    "decl": "height: 0",
+    "reason": "死规则:class「cp__tri」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__tri",
+    "decl": "border-top: 10rpx solid transparent",
+    "reason": "死规则:class「cp__tri」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__tri",
+    "decl": "border-bottom: 10rpx solid transparent",
+    "reason": "死规则:class「cp__tri」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__tri--l",
+    "decl": "border-right: 17rpx solid currentColor",
+    "reason": "死规则:class「cp__tri--l」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__tri--l",
+    "decl": "margin-right: 8rpx",
+    "reason": "死规则:class「cp__tri--l」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__tri--r",
+    "decl": "border-left: 17rpx solid currentColor",
+    "reason": "死规则:class「cp__tri--r」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__tri--r",
+    "decl": "margin-left: 8rpx",
+    "reason": "死规则:class「cp__tri--r」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn--press",
+    "decl": "transform: scale(.97)",
+    "reason": "死规则:class「cp__btn--press」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn--press",
+    "decl": "opacity: .88",
+    "reason": "死规则:class「cp__btn--press」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp--rm .cp__btn",
+    "decl": "transition: none",
+    "reason": "死规则:class「cp--rm .cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic",
+    "decl": "background-color: currentColor",
+    "reason": "sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic",
+    "decl": "-webkit-mask-image: var(--bt-m)",
+    "reason": "sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic",
+    "decl": "mask-image: var(--bt-m)",
+    "reason": "sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic",
+    "decl": "-webkit-mask-repeat: no-repeat",
+    "reason": "sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic",
+    "decl": "mask-repeat: no-repeat",
+    "reason": "sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic",
+    "decl": "-webkit-mask-position: center",
+    "reason": "sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic",
+    "decl": "mask-position: center",
+    "reason": "sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic",
+    "decl": "-webkit-mask-size: contain",
+    "reason": "sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic",
+    "decl": "mask-size: contain",
+    "reason": "sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic--glyph",
+    "decl": "background-color: transparent",
+    "reason": "挪形状后元素本身不再填色 / 不带 mask,这两条(透明底 / mask:none)不再需要;字形圈的 ::before 由 .bt-ic--glyph::before{display:none} 关掉,WebView 不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic--glyph",
+    "decl": "-webkit-mask-image: none",
+    "reason": "挪形状后元素本身不再填色 / 不带 mask,这两条(透明底 / mask:none)不再需要;字形圈的 ::before 由 .bt-ic--glyph::before{display:none} 关掉,WebView 不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic--glyph",
+    "decl": "mask-image: none",
+    "reason": "挪形状后元素本身不再填色 / 不带 mask,这两条(透明底 / mask:none)不再需要;字形圈的 ::before 由 .bt-ic--glyph::before{display:none} 关掉,WebView 不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__thing .bt-ic",
+    "decl": "background: var(--gk-on)",
+    "reason": "填色随形状挪到 .bt__thing .bt-ic::before;字形圈(无 mask)原来就是整圈 gk-on 底,改由 .bt__thing .bt-ic--glyph 保留(同权重 0,2,0),WebView 不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "content: \"\"",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "display: block",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "width: 100%",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "height: 100%",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "background-color: currentColor",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "-webkit-mask-image: var(--bt-m)",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "mask-image: var(--bt-m)",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "-webkit-mask-repeat: no-repeat",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "mask-repeat: no-repeat",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "-webkit-mask-position: center",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "mask-position: center",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "-webkit-mask-size: contain",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "mask-size: contain",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic--glyph::before",
+    "decl": "display: none",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__thing .bt-ic::before, .bt__thing .bt-ic--glyph",
+    "decl": "background: var(--gk-on)",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp.gk--won > .cp__t, .cp.gk--won > .cp__dial, .cp.gk--won > .cp__s, .cp.gk--won > .cp__btns, .cp.gk--won > .cp__skip, .cp.gk--won > .cp__acc, .cp.gk--won > .cp__drift",
+    "decl": "display: none",
+    "reason": "选择器列表里删掉死的一项「.cp.gk--won > .cp__btns」(转向钮 2026-12-10 起已从 wxml 删掉,匹配不到任何节点);其余各项与声明不变,WebView 不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp.gk--won > .cp__t, .cp.gk--won > .cp__dial, .cp.gk--won > .cp__s, .cp.gk--won > .cp__skip, .cp.gk--won > .cp__acc, .cp.gk--won > .cp__drift",
+    "decl": "display: none",
+    "reason": "同上(列表改写后的新键)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line",
+    "decl": "background: var(--gk-hi)",
+    "reason": "Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line",
+    "decl": "-webkit-mask-size: 100% 100%",
+    "reason": "Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line",
+    "decl": "mask-size: 100% 100%",
+    "reason": "Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line",
+    "decl": "-webkit-mask-repeat: no-repeat",
+    "reason": "Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line",
+    "decl": "mask-repeat: no-repeat",
+    "reason": "Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line",
+    "decl": "background: transparent",
+    "reason": "元素本身不再画(否则 .ma__cN 的配对色会铺满盒子);Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "content: \"\"",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "position: absolute",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "left: 0",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "top: 0",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "right: 0",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "bottom: 0",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "background: var(--gk-hi)",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "-webkit-mask-image: var(--ma-m)",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "mask-image: var(--ma-m)",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "-webkit-mask-size: 100% 100%",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "mask-size: 100% 100%",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "-webkit-mask-repeat: no-repeat",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "mask-repeat: no-repeat",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__c0",
+    "decl": "background: #7C9CFF",
+    "reason": "被覆盖的死声明:.ma__cN 只挂在连线上(wxml 第 14 行,别处无用),连线永远在 .ma__lines 里,其底色一直被后面权重更高的 .ma__lines .ma__line 盖掉(改前 var(--gk-hi)、改后 transparent),从未生效;删掉 WebView 不变,抵消 Q53 改法的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__c1",
+    "decl": "background: #F2A65A",
+    "reason": "被覆盖的死声明:.ma__cN 只挂在连线上(wxml 第 14 行,别处无用),连线永远在 .ma__lines 里,其底色一直被后面权重更高的 .ma__lines .ma__line 盖掉(改前 var(--gk-hi)、改后 transparent),从未生效;删掉 WebView 不变,抵消 Q53 改法的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__c2",
+    "decl": "background: #5BD1B0",
+    "reason": "被覆盖的死声明:.ma__cN 只挂在连线上(wxml 第 14 行,别处无用),连线永远在 .ma__lines 里,其底色一直被后面权重更高的 .ma__lines .ma__line 盖掉(改前 var(--gk-hi)、改后 transparent),从未生效;删掉 WebView 不变,抵消 Q53 改法的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__c3",
+    "decl": "background: #E58BD7",
+    "reason": "被覆盖的死声明:.ma__cN 只挂在连线上(wxml 第 14 行,别处无用),连线永远在 .ma__lines 里,其底色一直被后面权重更高的 .ma__lines .ma__line 盖掉(改前 var(--gk-hi)、改后 transparent),从未生效;删掉 WebView 不变,抵消 Q53 改法的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__c4",
+    "decl": "background: #F2C14E",
+    "reason": "被覆盖的死声明:.ma__cN 只挂在连线上(wxml 第 14 行,别处无用),连线永远在 .ma__lines 里,其底色一直被后面权重更高的 .ma__lines .ma__line 盖掉(改前 var(--gk-hi)、改后 transparent),从未生效;删掉 WebView 不变,抵消 Q53 改法的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__c5",
+    "decl": "background: #9AA0A6",
+    "reason": "被覆盖的死声明:.ma__cN 只挂在连线上(wxml 第 14 行,别处无用),连线永远在 .ma__lines 里,其底色一直被后面权重更高的 .ma__lines .ma__line 盖掉(改前 var(--gk-hi)、改后 transparent),从未生效;删掉 WebView 不变,抵消 Q53 改法的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__res .cf__fb",
+    "decl": "width: calc(100% - 30rpx)",
+    "reason": "sky-b:Skyline 里居中 flex 列中只给 max-width 的文字排成一整行不换行 → 给定宽 calc(100% - 30rpx)(max-width 577rpx 照留)。WebView:父列 align-items:center + text-align:center(diyname 自身 text-align:center、左右外距各 15rpx),长句仍按同一宽度折行,短句框变宽但字居中,观感一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__res .ma__fb",
+    "decl": "width: calc(100% - 30rpx)",
+    "reason": "sky-b:Skyline 里居中 flex 列中只给 max-width 的文字排成一整行不换行 → 给定宽 calc(100% - 30rpx)(max-width 577rpx 照留)。WebView:父列 align-items:center + text-align:center(diyname 自身 text-align:center、左右外距各 15rpx),长句仍按同一宽度折行,短句框变宽但字居中,观感一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-diceroll/index.wxss",
+    "selector": ".gk-res__t",
+    "decl": "width: calc(100% - 30rpx)",
+    "reason": "sky-b:Skyline 里居中 flex 列中只给 max-width 的文字排成一整行不换行 → 给定宽 calc(100% - 30rpx)(max-width 577rpx 照留)。WebView:父列 align-items:center + text-align:center(diyname 自身 text-align:center、左右外距各 15rpx),长句仍按同一宽度折行,短句框变宽但字居中,观感一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-ballshake/index.wxss",
+    "selector": ".bl__res-t",
+    "decl": "width: calc(100% - 30rpx)",
+    "reason": "sky-b:Skyline 里居中 flex 列中只给 max-width 的文字排成一整行不换行 → 给定宽 calc(100% - 30rpx)(max-width 577rpx 照留)。WebView:父列 align-items:center + text-align:center(diyname 自身 text-align:center、左右外距各 15rpx),长句仍按同一宽度折行,短句框变宽但字居中,观感一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-countdown/index.wxss",
+    "selector": ".oc__done",
+    "decl": "width: calc(100% - 30rpx)",
+    "reason": "sky-b:Skyline 里居中 flex 列中只给 max-width 的文字排成一整行不换行 → 给定宽 calc(100% - 30rpx)(max-width 577rpx 照留)。WebView:父列 align-items:center + text-align:center(diyname 自身 text-align:center、左右外距各 15rpx),长句仍按同一宽度折行,短句框变宽但字居中,观感一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac__end--bad .ac__vs",
+    "decl": "color: var(--gk-ink, var(--ink))",
+    "reason": "有意的 WebView 改动(lead ADD z27 真机 夜巡):指认失败那段作者说明原是 --gk-mute,深色外观上发灰难读 → 改外观墨色 --gk-ink;成功结局与其他文字不动"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac--full",
+    "decl": "overflow-y: auto",
+    "to": "overflow-y: var(--pk-col-overflow, auto)",
+    "reason": "与 play-surface 列同一变量(--pk-col-overflow 只由台面 .st--skyfull 在 Skyline 整屏时给 visible):WebView 不设该变量 → 回落 auto,与原值同;Skyline 整屏时列进 <scroll-view type=\"list\"> 正常流,由台面滚(sky-b 机制,sky-b-1220-column-scroll-skyline.png)。原先写死 auto 把这个变量盖掉了"
+  },
+  {
+    "file": "pages/playkit/components/playkit-dailysign/index.wxss",
+    "selector": ".ds__sheen",
+    "decl": "background: repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 2rpx, rgba(0,0,0,.05) 2rpx 4rpx, rgba(255,255,255,0) 4rpx 6rpx), linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,0) 22%, rgba(0,0,0,0) 60%, rgba(0,0,0,.24)), linear-gradient(90deg, rgba(0,0,0,.2), rgba(0,0,0,0) 8%, rgba(0,0,0,0) 92%, rgba(0,0,0,.2))",
+    "to": "background: linear-gradient(0deg, rgba(255,255,255,.07) 33.333%, rgba(0,0,0,.05) 0 66.667%, rgba(255,255,255,0) 0) 0 100% / 100% 6rpx, linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,0) 22%, rgba(0,0,0,0) 60%, rgba(0,0,0,.24)), linear-gradient(90deg, rgba(0,0,0,.2), rgba(0,0,0,0) 8%, rgba(0,0,0,0) 92%, rgba(0,0,0,.2))",
+    "reason": "重复渐变 → 单块 100%×6rpx 平铺、色标 33.333% / 66.667%(= 2rpx / 4rpx),位置 0 100% 从底边起铺(0deg 重复渐变从底边起算),WebView 同条纹同相位;Skyline 只画最后一层,这一层本来在 Skyline 就不出(sky-d 实测),这里是为了去掉 rpx 色标"
+  },
+  {
+    "file": "pages/playkit/components/playkit-dailysign/index.wxss",
+    "selector": ".ds__stub",
+    "decl": "background: linear-gradient(-45deg, transparent 8rpx, #FFFFFF 0) 0 100% / 15rpx 12rpx repeat-x, linear-gradient(45deg, transparent 8rpx, #FFFFFF 0) 8rpx 100% / 15rpx 12rpx repeat-x, linear-gradient(#FFFFFF, #FFFFFF) 0 0 / 100% 4rpx no-repeat",
+    "to": "background: linear-gradient(-45deg, transparent 41.902%, #FFFFFF 0) 0 100% / 15rpx 12rpx repeat-x, linear-gradient(45deg, transparent 41.902%, #FFFFFF 0) 8rpx 100% / 15rpx 12rpx repeat-x, linear-gradient(#FFFFFF, #FFFFFF) 0 0 / 100% 4rpx no-repeat",
+    "reason": "rpx 色标 → 图块内 %(sky-d 1220 实测:rpx 色标在 Skyline 画成柔边,% / px 是硬边)。图块尺寸本就是 rpx 定值:45° 族渐变线长 = (w+h)·sin45,15×12 图块 8rpx = 8/19.092 = 41.902%,23×17 图块 12rpx = 12/28.284 = 42.426%,WebView 同一位置、同像素"
+  },
+  {
+    "file": "pages/playkit/components/playkit-dailysign/index.wxss",
+    "selector": ".ds__slip::after",
+    "decl": "background: linear-gradient(-45deg, transparent 12rpx, #FFFFFF 0) 0 0 / 23rpx 17rpx, linear-gradient(45deg, transparent 12rpx, #FFFFFF 0) 12rpx 0 / 23rpx 17rpx",
+    "to": "background: linear-gradient(-45deg, transparent 42.426%, #FFFFFF 0) 0 0 / 23rpx 17rpx, linear-gradient(45deg, transparent 42.426%, #FFFFFF 0) 12rpx 0 / 23rpx 17rpx",
+    "reason": "rpx 色标 → 图块内 %(sky-d 1220 实测:rpx 色标在 Skyline 画成柔边,% / px 是硬边)。图块尺寸本就是 rpx 定值:45° 族渐变线长 = (w+h)·sin45,15×12 图块 8rpx = 8/19.092 = 41.902%,23×17 图块 12rpx = 12/28.284 = 42.426%,WebView 同一位置、同像素"
+  },
+  {
+    "file": "pages/playkit/components/playkit-dailysign/index.wxss",
+    "selector": ".ds__paper.is-torn .ds__slip::before",
+    "decl": "background: linear-gradient(135deg, transparent 12rpx, #FFFFFF 0) 0 0 / 23rpx 17rpx, linear-gradient(225deg, transparent 12rpx, #FFFFFF 0) 12rpx 0 / 23rpx 17rpx",
+    "to": "background: linear-gradient(135deg, transparent 42.426%, #FFFFFF 0) 0 0 / 23rpx 17rpx, linear-gradient(225deg, transparent 42.426%, #FFFFFF 0) 12rpx 0 / 23rpx 17rpx",
+    "reason": "rpx 色标 → 图块内 %(sky-d 1220 实测:rpx 色标在 Skyline 画成柔边,% / px 是硬边)。图块尺寸本就是 rpx 定值:45° 族渐变线长 = (w+h)·sin45,15×12 图块 8rpx = 8/19.092 = 41.902%,23×17 图块 12rpx = 12/28.284 = 42.426%,WebView 同一位置、同像素"
+  },
+  {
+    "file": "pages/playkit/components/playkit-diceroll/index.wxss",
+    "selector": ".d20",
+    "decl": "overflow-y: auto",
+    "to": "overflow-y: var(--pk-col-overflow, auto)",
+    "reason": "与 play-surface 列同一变量(--pk-col-overflow 只由台面 .st--skyfull 在 Skyline 整屏时给 visible):WebView 不设该变量 → 回落 auto,与原值同;Skyline 整屏时列进 <scroll-view type=\"list\"> 正常流,由台面滚(sky-b 机制,sky-b-1220-column-scroll-skyline.png)。原先写死 auto 把这个变量盖掉了"
+  },
+  {
+    "file": "pages/playkit/components/playkit-diceroll/index.wxss",
+    "selector": ".d20--card",
+    "decl": "overflow-y: visible",
+    "to": "overflow: visible",
+    "reason": "overflow-y: visible → overflow: visible:.d20 本身不设 overflow-x(初值 visible),内嵌卡 y 也是 visible 时 x 计算值同为 visible,两种写法计算值相同;Skyline 不认单独的 overflow-y"
+  },
+  {
+    "file": "pages/playkit/components/playkit-journey-check/index.wxss",
+    "selector": ".jc",
+    "decl": "overflow-y: auto",
+    "to": "overflow-y: var(--pk-col-overflow, auto)",
+    "reason": "与 play-surface 列同一变量(--pk-col-overflow 只由台面 .st--skyfull 在 Skyline 整屏时给 visible):WebView 不设该变量 → 回落 auto,与原值同;Skyline 整屏时列进 <scroll-view type=\"list\"> 正常流,由台面滚(sky-b 机制,sky-b-1220-column-scroll-skyline.png)。原先写死 auto 把这个变量盖掉了"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".pcw__dots",
+    "decl": "background-image: radial-gradient(rgba(255, 255, 255, .6) 2rpx, transparent 3rpx)",
+    "to": "background-image: radial-gradient(rgba(255, 255, 255, .6) 18.856%, transparent 28.284%)",
+    "reason": "radial 默认 ellipse farthest-corner:15rpx 方块里半径 = 7.5·√2 = 10.607rpx,2rpx = 18.856%,3rpx = 28.284%,WebView 同点同柔边;% 色标在 Skyline 不变柔(sky-d 1220)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-quiethold/index.wxss",
+    "selector": ".qt__lvl",
+    "decl": "-webkit-mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx)",
+    "to": "-webkit-mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%",
+    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段。Skyline 上不起作用:sky-a 1220 实测渐变遮罩在 Skyline 一律不裁(线性 / 重复、元素 / ::before、带 mask-size + mask-repeat 都一样),分段条在 Skyline 是整条实心 —— 列在 lead 的业主待定单里;这里只是去掉 rpx 色标、保持 WebView 不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-quiethold/index.wxss",
+    "selector": ".qt__lvl",
+    "decl": "mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx)",
+    "to": "mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%",
+    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段。Skyline 上不起作用:sky-a 1220 实测渐变遮罩在 Skyline 一律不裁(线性 / 重复、元素 / ::before、带 mask-size + mask-repeat 都一样),分段条在 Skyline 是整条实心 —— 列在 lead 的业主待定单里;这里只是去掉 rpx 色标、保持 WebView 不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-shout/index.wxss",
+    "selector": ".sh__lvl",
+    "decl": "-webkit-mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx)",
+    "to": "-webkit-mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%",
+    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段。Skyline 上不起作用:sky-a 1220 实测渐变遮罩在 Skyline 一律不裁(线性 / 重复、元素 / ::before、带 mask-size + mask-repeat 都一样),分段条在 Skyline 是整条实心 —— 列在 lead 的业主待定单里;这里只是去掉 rpx 色标、保持 WebView 不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-shout/index.wxss",
+    "selector": ".sh__lvl",
+    "decl": "mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx)",
+    "to": "mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%",
+    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段。Skyline 上不起作用:sky-a 1220 实测渐变遮罩在 Skyline 一律不裁(线性 / 重复、元素 / ::before、带 mask-size + mask-repeat 都一样),分段条在 Skyline 是整条实心 —— 列在 lead 的业主待定单里;这里只是去掉 rpx 色标、保持 WebView 不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-typein/index.wxss",
+    "selector": ".ti__bar",
+    "decl": "-webkit-mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx)",
+    "to": "-webkit-mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%",
+    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段。Skyline 上不起作用:sky-a 1220 实测渐变遮罩在 Skyline 一律不裁(线性 / 重复、元素 / ::before、带 mask-size + mask-repeat 都一样),分段条在 Skyline 是整条实心 —— 列在 lead 的业主待定单里;这里只是去掉 rpx 色标、保持 WebView 不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-typein/index.wxss",
+    "selector": ".ti__bar",
+    "decl": "mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx)",
+    "to": "mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%",
+    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段。Skyline 上不起作用:sky-a 1220 实测渐变遮罩在 Skyline 一律不裁(线性 / 重复、元素 / ::before、带 mask-size + mask-repeat 都一样),分段条在 Skyline 是整条实心 —— 列在 lead 的业主待定单里;这里只是去掉 rpx 色标、保持 WebView 不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-typein/index.wxss",
+    "selector": ".terminal::after",
+    "decl": "background: repeating-linear-gradient(0deg,var(--cy-color-play-terminal-scanline) 0 2rpx,transparent 2rpx 6rpx)",
+    "to": "background: linear-gradient(0deg,var(--cy-color-play-terminal-scanline) 33.333%,transparent 0) 0 100%/100% 6rpx",
+    "reason": "重复渐变 → 单块 100%×6rpx 平铺、33.333% = 2rpx,位置 0 100% 从底边起(0deg 重复渐变从底边起算),WebView 同扫描线同相位;Skyline 上 rpx 色标是柔边(sky-d 1220)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".pcw__dots",
+    "decl": "background-image: radial-gradient(rgba(255, 255, 255, .6) 18.856%, transparent 28.284%)",
+    "to": "background-image: radial-gradient(rgba(255, 255, 255, .6) 2rpx, transparent 3rpx)",
+    "reason": "P0 Q32 退回 z29 原写法:% 色标版(dd5a2e04)与 z31/z32 模拟器 Skyline 拍照站卡死同期进包,拍物成卡回到 z29 全过时的样子。几何等值(15rpx 方块 farthest-corner 半径 10.607rpx),WebView 同像素"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "box-sizing: border-box",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "min-height: 88rpx",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "padding: 0 12rpx",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "display: flex",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "align-items: center",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "font-weight: 600",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "line-height: 1",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "text-decoration: underline",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "text-underline-offset: 6rpx",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1))",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__bar--cam .oc__lnk",
+    "decl": "color: rgba(255, 255, 255, .88)",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc--reduced .oc__bar .sbtn2, .oc--reduced .oc__shutter, .oc--reduced .oc__lnk",
+    "decl": "transition: none",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc--reduced .oc__bar .sbtn2, .oc--reduced .oc__shutter",
+    "decl": "transition: none",
+    "reason": "原列表「.oc--reduced .oc__bar .sbtn2, .oc--reduced .oc__shutter, .oc--reduced .oc__lnk」去掉已死的 .oc__lnk 一项(见同文件 .oc__lnk 条),另两项选择器与声明原样,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-diceroll/index.wxss",
+    "selector": ".dzi",
+    "decl": "background: var(--pk-embed-bg, radial-gradient(64% 42% at 50% 42%, #f6eaea 0%, #f3f0ee 58%, #f1f1ef 100%))",
+    "reason": "被同文件后一条 .dzi { background: transparent } 盖掉(2026-12-08 kitsB 起内嵌块不刷底色)。同文件同选择器后面还有一条同属性声明(同一上下文、同特异度,后写的恒胜),这条永远被盖掉、删了 WebView 计算值不变;体积抵真机 z37 Q77c 分类框 Skyline 规则(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-diceroll/index.wxss",
+    "selector": ".dzi",
+    "decl": "border-radius: var(--pk-qt-radius, 0)",
+    "reason": "被同文件后一条 .dzi { border-radius: 0 } 盖掉。同文件同选择器后面还有一条同属性声明(同一上下文、同特异度,后写的恒胜),这条永远被盖掉、删了 WebView 计算值不变;体积抵真机 z37 Q77c 分类框 Skyline 规则(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-diyname/index.wxss",
+    "selector": ".dn__res",
+    "decl": "margin: 19rpx 15rpx 12rpx",
+    "reason": "被同文件后一条 .dn__res { margin: 39rpx 15rpx 12rpx } 盖掉。同文件同选择器后面还有一条同属性声明(同一上下文、同特异度,后写的恒胜),这条永远被盖掉、删了 WebView 计算值不变;体积抵真机 z37 Q77c 分类框 Skyline 规则(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".k--sky.cf",
+    "decl": "min-height: 0",
+    "reason": "退回 602672f1 的 Skyline 专用规则(选择器带 k--sky,只在 renderer === skyline 时挂,WebView 从未命中,删了 WebView 不变)。真机 z42 Q91b:Skyline 稳态下台面列是绝对定位(play-stage 的 st--skyfull 只在入场 2.8s 内,减弱动态时从不挂),按钮一进正常流就排到最顶上盖住站名与返回;DevTools 9511 实测复现(按钮 top 18px、分类框底 509px)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".k--sky.cf",
+    "decl": "padding-bottom: 0",
+    "reason": "退回 602672f1 的 Skyline 专用规则(选择器带 k--sky,只在 renderer === skyline 时挂,WebView 从未命中,删了 WebView 不变)。真机 z42 Q91b:Skyline 稳态下台面列是绝对定位(play-stage 的 st--skyfull 只在入场 2.8s 内,减弱动态时从不挂),按钮一进正常流就排到最顶上盖住站名与返回;DevTools 9511 实测复现(按钮 top 18px、分类框底 509px)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".g-btn.gk-btn.k--sky",
+    "decl": "position: relative",
+    "reason": "退回 602672f1 的 Skyline 专用规则(选择器带 k--sky,只在 renderer === skyline 时挂,WebView 从未命中,删了 WebView 不变)。真机 z42 Q91b:Skyline 稳态下台面列是绝对定位(play-stage 的 st--skyfull 只在入场 2.8s 内,减弱动态时从不挂),按钮一进正常流就排到最顶上盖住站名与返回;DevTools 9511 实测复现(按钮 top 18px、分类框底 509px)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".g-btn.gk-btn.k--sky",
+    "decl": "left: auto",
+    "reason": "退回 602672f1 的 Skyline 专用规则(选择器带 k--sky,只在 renderer === skyline 时挂,WebView 从未命中,删了 WebView 不变)。真机 z42 Q91b:Skyline 稳态下台面列是绝对定位(play-stage 的 st--skyfull 只在入场 2.8s 内,减弱动态时从不挂),按钮一进正常流就排到最顶上盖住站名与返回;DevTools 9511 实测复现(按钮 top 18px、分类框底 509px)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".g-btn.gk-btn.k--sky",
+    "decl": "right: auto",
+    "reason": "退回 602672f1 的 Skyline 专用规则(选择器带 k--sky,只在 renderer === skyline 时挂,WebView 从未命中,删了 WebView 不变)。真机 z42 Q91b:Skyline 稳态下台面列是绝对定位(play-stage 的 st--skyfull 只在入场 2.8s 内,减弱动态时从不挂),按钮一进正常流就排到最顶上盖住站名与返回;DevTools 9511 实测复现(按钮 top 18px、分类框底 509px)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".g-btn.gk-btn.k--sky",
+    "decl": "bottom: auto",
+    "reason": "退回 602672f1 的 Skyline 专用规则(选择器带 k--sky,只在 renderer === skyline 时挂,WebView 从未命中,删了 WebView 不变)。真机 z42 Q91b:Skyline 稳态下台面列是绝对定位(play-stage 的 st--skyfull 只在入场 2.8s 内,减弱动态时从不挂),按钮一进正常流就排到最顶上盖住站名与返回;DevTools 9511 实测复现(按钮 top 18px、分类框底 509px)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".g-btn.gk-btn.k--sky",
+    "decl": "margin: 35rpx var(--cy-page-x) calc(env(safe-area-inset-bottom) + 60rpx)",
+    "reason": "退回 602672f1 的 Skyline 专用规则(选择器带 k--sky,只在 renderer === skyline 时挂,WebView 从未命中,删了 WebView 不变)。真机 z42 Q91b:Skyline 稳态下台面列是绝对定位(play-stage 的 st--skyfull 只在入场 2.8s 内,减弱动态时从不挂),按钮一进正常流就排到最顶上盖住站名与返回;DevTools 9511 实测复现(按钮 top 18px、分类框底 509px)"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".g-btn",
+    "decl": "margin-top: var(--pk-btn-mt, 0)",
+    "to": "margin: var(--pk-btn-mt, 0) var(--pk-btn-mx, 0) var(--pk-btn-mb, 0)",
+    "reason": "等价改写:--pk-btn-mx / --pk-btn-mb 只在 Skyline 整屏(.st.st--sky.st--skyfull)里给值,其余处缺省 0,与原「只写 margin-top、其余 margin 为 0」逐字同值;WebView / 内嵌档(chfull__kit 只给 --pk-btn-mt)计算值不变。真机 z43 Q95b:Skyline 整屏主钮进正常流需要左右 / 底边距"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chprior__fold",
+    "decl": "margin-top: var(--cy-space-3)",
+    "reason": "r17-L07 新增元素(收起的前几章「已完成 · 点开回看」),Skyline 与 WebView 同一份数据同一行,两边都要这条样式,行为等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chprior__fold",
+    "decl": "font-size: 26rpx",
+    "reason": "r17-L07 新增元素(收起的前几章「已完成 · 点开回看」),Skyline 与 WebView 同一份数据同一行,两边都要这条样式,行为等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chprior__fold",
+    "decl": "color: var(--cy-color-text-secondary)",
+    "reason": "r17-L07 新增元素(收起的前几章「已完成 · 点开回看」),Skyline 与 WebView 同一份数据同一行,两边都要这条样式,行为等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chprior__fold:not(.cy-pressed)",
+    "decl": "transition: var(--cy-tr-release)",
+    "reason": "r17-L07 新增「点开回看」的松手回弹(press-release 门禁要求的宿主规则),两端同一元素,行为等价"
+  },
+  {
+    "file": "pages/topic/components/cy/pass-reveal/index.wxss",
+    "selector": ".pr__btn--s",
+    "decl": "background: var(--cy-color-bg-surface-strong)",
+    "reason": "r17-L05 ③ 有意新增:付款后揭晓层恢复「放进票夹」次按钮(主按钮「开始游戏」),与 e2cf7a06 之前的 .pr__btn--s 原值逐字相同;主题页不是 Skyline 页,两种渲染一致"
+  },
+  {
+    "file": "pages/topic/components/cy/pass-reveal/index.wxss",
+    "selector": ".pr__btn--s",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "r17-L05 ③ 有意新增:付款后揭晓层恢复「放进票夹」次按钮(主按钮「开始游戏」),与 e2cf7a06 之前的 .pr__btn--s 原值逐字相同;主题页不是 Skyline 页,两种渲染一致"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".fv__skip",
+    "decl": "position: absolute",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".fv__skip",
+    "decl": "right: 16px",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".fv__skip",
+    "decl": "bottom: calc(32px + env(safe-area-inset-bottom))",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".fv__skip",
+    "decl": "z-index: 6",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".fv__skip",
+    "decl": "padding: 6px 16px",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".fv__skip",
+    "decl": "border-radius: 99px",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".fv__skip",
+    "decl": "background: rgba(0,0,0,.45)",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".fv__skip",
+    "decl": "color: #fff",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".fv__skip",
+    "decl": "font-size: 13px",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/flow.wxss",
+    "selector": ".gos__t",
+    "decl": "display: block",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):第一章末「去起点」卡(nxd 外壳内的站名 / 距离行与两颗按钮),纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/flow.wxss",
+    "selector": ".gos__t",
+    "decl": "font-size: 30rpx",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):第一章末「去起点」卡(nxd 外壳内的站名 / 距离行与两颗按钮),纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/flow.wxss",
+    "selector": ".gos__t",
+    "decl": "font-weight: 600",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):第一章末「去起点」卡(nxd 外壳内的站名 / 距离行与两颗按钮),纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/flow.wxss",
+    "selector": ".gos__a",
+    "decl": "display: flex",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):第一章末「去起点」卡(nxd 外壳内的站名 / 距离行与两颗按钮),纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/flow.wxss",
+    "selector": ".gos__a",
+    "decl": "gap: var(--cy-space-3)",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):第一章末「去起点」卡(nxd 外壳内的站名 / 距离行与两颗按钮),纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/flow.wxss",
+    "selector": ".gos__a",
+    "decl": "margin-top: var(--cy-space-4)",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):第一章末「去起点」卡(nxd 外壳内的站名 / 距离行与两颗按钮),纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2.atmosphere--white .gp2__back, .gp2.atmosphere--white .gp2__audio-t, .gp2.atmosphere--white .gp2__input, .gp2.atmosphere--white .gp2__reveal, .gp2.atmosphere--white .gp2__qaudio, .gp2.atmosphere--white .gp2__neterr-r",
+    "decl": "color: var(--atmo-text)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价;新选择器 .gp2.has-atmo .gp2__back, .gp2.has-atmo .gp2__audio-t, .gp2.has-atmo .gp2__input, .gp2.has-atmo .gp2__reveal, .gp2.has-atmo .gp2__qaudio, .gp2.has-atmo .gp2__neterr-r"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2.atmosphere--white .gp2__opt-k, .gp2.atmosphere--white .gp2__audio-s",
+    "decl": "color: var(--atmo-muted)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价;新选择器 .gp2.has-atmo .gp2__opt-k, .gp2.has-atmo .gp2__audio-s"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2.atmosphere--white .gp2__cta",
+    "decl": "background: var(--atmo-text)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价;新选择器 .gp2.has-atmo .gp2__cta"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2.atmosphere--white .gp2__cta",
+    "decl": "color: var(--atmo-bg)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价;新选择器 .gp2.has-atmo .gp2__cta"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chfull.atmosphere--white .chfull__thought-t",
+    "decl": "color: var(--atmo-text)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价;新选择器 .chfull.has-atmo .chfull__thought-t"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chfull.atmosphere--white .chfull__thought-k, .chfull.atmosphere--white .chfull__thought-d, .chfull.atmosphere--white .chfull__thought-e, .chfull.atmosphere--white .chfull__album-k",
+    "decl": "color: var(--atmo-muted)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价;新选择器 .chfull.has-atmo .chfull__thought-k, .chfull.has-atmo .chfull__thought-d, .chfull.has-atmo .chfull__thought-e, .chfull.has-atmo .chfull__album-k"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chfull.atmosphere--white .chfull__thought-orb",
+    "decl": "background: var(--atmo-text)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价;新选择器 .chfull.has-atmo .chfull__thought-orb"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chfull.atmosphere--white .chfull__thought::before, .chfull.atmosphere--white .chfull__thought::after",
+    "decl": "background: linear-gradient(90deg, transparent, var(--atmo-muted), transparent)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价;新选择器 .chfull.has-atmo .chfull__thought::before, .chfull.has-atmo .chfull__thought::after"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2.has-atmo .gp2__back, .gp2.has-atmo .gp2__audio-t, .gp2.has-atmo .gp2__input, .gp2.has-atmo .gp2__reveal, .gp2.has-atmo .gp2__qaudio, .gp2.has-atmo .gp2__neterr-r",
+    "decl": "color: var(--atmo-text)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2.has-atmo .gp2__opt-k, .gp2.has-atmo .gp2__audio-s",
+    "decl": "color: var(--atmo-muted)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2.has-atmo .gp2__cta",
+    "decl": "background: var(--atmo-text)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2.has-atmo .gp2__cta",
+    "decl": "color: var(--atmo-bg)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chfull.has-atmo .chfull__thought-t",
+    "decl": "color: var(--atmo-text)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chfull.has-atmo .chfull__thought-k, .chfull.has-atmo .chfull__thought-d, .chfull.has-atmo .chfull__thought-e, .chfull.has-atmo .chfull__album-k",
+    "decl": "color: var(--atmo-muted)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chfull.has-atmo .chfull__thought-orb",
+    "decl": "background: var(--atmo-text)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".chfull.has-atmo .chfull__thought::before, .chfull.has-atmo .chfull__thought::after",
+    "decl": "background: linear-gradient(90deg, transparent, var(--atmo-muted), transparent)",
+    "reason": "r17 L08 #8(c4 P1-1):浅底不止白档(纸本牛皮纸/红格/旧纸/宣纸、末世雾也是浅底),白字修复从 .atmosphere--white 改挂到 .has-atmo,读色板 --atmo-text/--atmo-muted;深底的 atmo-text 本就近白。Skyline 与 WebView 同改,两端仍等价"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--stardust.look-palette--white, .look--stardust .atmosphere--white",
+    "decl": "--cy-color-status-success: #0C754D",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--stardust.look-palette--white, .look--stardust .atmosphere--white",
+    "decl": "--cy-color-status-danger: #C32338",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
+    "decl": "--cy-color-status-success: #053322",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
+    "decl": "--cy-color-status-danger: #581019",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--red, .look--paper .atmosphere--red",
+    "decl": "--cy-color-status-success: #0C794F",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--red, .look--paper .atmosphere--red",
+    "decl": "--cy-color-status-danger: #CC253A",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--yellow, .look--paper .atmosphere--yellow",
+    "decl": "--cy-color-status-success: #0A6844",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--yellow, .look--paper .atmosphere--yellow",
+    "decl": "--cy-color-status-danger: #AE2032",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--white, .look--paper .atmosphere--white",
+    "decl": "--cy-color-status-success: #0C7A50",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--white, .look--paper .atmosphere--white",
+    "decl": "--cy-color-status-danger: #D2263C",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
+    "decl": "--cy-color-status-success: #0B6B46",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/look-tokens.wxss",
+    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
+    "decl": "--cy-color-status-danger: #B52134",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--stardust.look-palette--white, .look--stardust .atmosphere--white",
+    "decl": "--cy-color-status-success: #0C754D",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--stardust.look-palette--white, .look--stardust .atmosphere--white",
+    "decl": "--cy-color-status-danger: #C32338",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
+    "decl": "--cy-color-status-success: #053322",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
+    "decl": "--cy-color-status-danger: #581019",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--red, .look--paper .atmosphere--red",
+    "decl": "--cy-color-status-success: #0C794F",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--red, .look--paper .atmosphere--red",
+    "decl": "--cy-color-status-danger: #CC253A",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--yellow, .look--paper .atmosphere--yellow",
+    "decl": "--cy-color-status-success: #0A6844",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--yellow, .look--paper .atmosphere--yellow",
+    "decl": "--cy-color-status-danger: #AE2032",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--white, .look--paper .atmosphere--white",
+    "decl": "--cy-color-status-success: #0C7A50",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--paper.look-palette--white, .look--paper .atmosphere--white",
+    "decl": "--cy-color-status-danger: #D2263C",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
+    "decl": "--cy-color-status-success: #0B6B46",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/publish/fabu/look-tokens.wxss",
+    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
+    "decl": "--cy-color-status-danger: #B52134",
+    "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2__ctl-a--ready",
+    "decl": "color: #C9D2E3",
+    "reason": "r17 L09 #10 新功能样式(integ/r17 改静态加亮,keyframes 棘轮不升),两种渲染都要:hintReadyAfter 到了「提示」入口加亮(从不自动打开);WebView 回落须与 Skyline 同样显示"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2__ctl-a--ready",
+    "decl": "font-weight: 600",
+    "reason": "r17 L09 #10 新功能样式(integ/r17 改静态加亮,keyframes 棘轮不升),两种渲染都要:hintReadyAfter 到了「提示」入口加亮(从不自动打开);WebView 回落须与 Skyline 同样显示"
+  },
+  {
+    "file": "pages/play/play-help.wxss",
+    "selector": ".hl__tag",
+    "decl": "opacity: .7",
+    "reason": "r17 L09 #10 新功能样式,两种渲染都要:提示梯 v2 每层的「级别 · 分类」标签(去哪看 · 地点)弱化显示;只作用于新 .hl__tag 节点,旧节点不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl",
+    "decl": "margin-top: 20rpx",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl",
+    "decl": "color: var(--lk-mute, var(--gk-mute))",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__row",
+    "decl": "display: flex",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__row",
+    "decl": "flex-direction: row",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__row",
+    "decl": "flex-wrap: wrap",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__o",
+    "decl": "margin: 12rpx 12rpx 0 0",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__o",
+    "decl": "padding: 10rpx 22rpx",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__o",
+    "decl": "border-radius: 999rpx",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__o",
+    "decl": "font-size: var(--cy-type-label)",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__o",
+    "decl": "color: var(--lk-ink, var(--gk-ink))",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__o",
+    "decl": "border: 2rpx solid",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__o.is-on",
+    "decl": "font-weight: 600",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__o.is-on",
+    "decl": "background: var(--lk-bg, transparent)",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac__close",
+    "decl": "display: block",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-branch/index.wxss",
+    "selector": ".br__remember",
+    "decl": "margin-top: 16rpx",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-branch/index.wxss",
+    "selector": ".br__remember",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-branch/index.wxss",
+    "selector": ".br__remember",
+    "decl": "opacity: .72",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finish-route-recommendation__offer",
+    "decl": "color: var(--cy-color-play-accent)",
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finish-route-recommendation__list",
+    "decl": "color: var(--cy-color-text-tertiary)",
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finish-route-recommendation__list",
+    "decl": "text-decoration: line-through",
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finish-route-recommendation__list",
+    "decl": "font-weight: 400",
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+  },
+  {
+    "file": "pages/playkit/components/medal-screen/index.wxss",
+    "selector": ".hex__grade",
+    "decl": "position: relative",
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+  },
+  {
+    "file": "pages/playkit/components/medal-screen/index.wxss",
+    "selector": ".hex__grade",
+    "decl": "z-index: 1",
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+  },
+  {
+    "file": "pages/playkit/components/medal-screen/index.wxss",
+    "selector": ".hex__grade",
+    "decl": "font-size: 120rpx",
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+  },
+  {
+    "file": "pages/playkit/components/medal-screen/index.wxss",
+    "selector": ".hex__grade",
+    "decl": "font-weight: 800",
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+  },
+  {
+    "file": "pages/playkit/components/medal-screen/index.wxss",
+    "selector": ".hex__grade",
+    "decl": "color: #fff",
+    "reason": "r17 L12 新元素(完成页下一条路线的第二条优惠价 / 勋章页路线评级字母)的新类,Skyline 与 WebView 都要这个样式,两端行为一致"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl",
+    "decl": "margin: 0 var(--cy-space-3) var(--cy-space-3)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl",
+    "decl": "padding: var(--cy-space-3)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl",
+    "decl": "border-radius: var(--cy-radius-md)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl",
+    "decl": "background: var(--cy-color-bg-surface-subtle)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl",
+    "decl": "display: flex",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl",
+    "decl": "flex-direction: column",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__row",
+    "decl": "display: flex",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__row",
+    "decl": "flex-direction: row",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__row",
+    "decl": "align-items: center",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__row",
+    "decl": "justify-content: space-between",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__row",
+    "decl": "margin-bottom: var(--cy-space-2)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__k",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__k",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__k",
+    "decl": "font-weight: 700",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__n, .fl__p",
+    "decl": "color: var(--cy-color-text-tertiary)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__n, .fl__p",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__copy",
+    "decl": "color: var(--cy-color-play-accent)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__copy",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__copy",
+    "decl": "padding: var(--cy-space-1) var(--cy-space-2)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cells",
+    "decl": "display: flex",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cells",
+    "decl": "flex-direction: row",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cells",
+    "decl": "flex-wrap: wrap",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cells",
+    "decl": "gap: 12rpx",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cell",
+    "decl": "width: 44rpx",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cell",
+    "decl": "height: 44rpx",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cell",
+    "decl": "border-radius: 8rpx",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cell",
+    "decl": "background: #4a7dff",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cell--PERFECT",
+    "decl": "background: #3fb950",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cell--HINTED",
+    "decl": "background: #d4a72c",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cell--REVEALED",
+    "decl": "background: #db6d28",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__cell--SKIPPED",
+    "decl": "background: #8b949e",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__end",
+    "decl": "display: flex",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__end",
+    "decl": "flex-direction: row",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__end",
+    "decl": "justify-content: space-between",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__end",
+    "decl": "align-items: center",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__end",
+    "decl": "padding: var(--cy-space-2) 0",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__end",
+    "decl": "opacity: .45",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__end--on",
+    "decl": "opacity: 1",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__t",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__t",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "r17 L12 新组件 finish-loop(完成页战绩格 / 结局图鉴),新文件,两种渲染都用同一套样式"
+  },
+  {
+    "file": "pages/playkit/components/finish-loop/index.wxss",
+    "selector": ".fl__copy:not(.cy-pressed)",
+    "decl": "transition: var(--cy-tr-release)",
+    "reason": "r17 L12 新组件 finish-loop 的按压回弹(press-release 合同),两种渲染一致"
+  },
+  {
+    "file": "pages/club/topic-detail/index.wxss",
+    "selector": ".ctd-social",
+    "decl": "padding: var(--cy-space-2) 0",
+    "reason": "r17 L15 导演台「组队内鬼」新区块的新选择器(此前不存在,不改任何已有元素);俱乐部活动详情页不在 Skyline 渲染范围,WebView 与 Skyline 同一份样式"
+  },
+  {
+    "file": "pages/club/topic-detail/index.wxss",
+    "selector": ".ctd-social__acts",
+    "decl": "display: flex",
+    "reason": "r17 L15 导演台「组队内鬼」新区块的新选择器(此前不存在,不改任何已有元素);俱乐部活动详情页不在 Skyline 渲染范围,WebView 与 Skyline 同一份样式"
+  },
+  {
+    "file": "pages/club/topic-detail/index.wxss",
+    "selector": ".ctd-social__acts",
+    "decl": "flex-wrap: wrap",
+    "reason": "r17 L15 导演台「组队内鬼」新区块的新选择器(此前不存在,不改任何已有元素);俱乐部活动详情页不在 Skyline 渲染范围,WebView 与 Skyline 同一份样式"
+  },
+  {
+    "file": "pages/club/topic-detail/index.wxss",
+    "selector": ".ctd-social__acts",
+    "decl": "gap: var(--cy-space-2)",
+    "reason": "r17 L15 导演台「组队内鬼」新区块的新选择器(此前不存在,不改任何已有元素);俱乐部活动详情页不在 Skyline 渲染范围,WebView 与 Skyline 同一份样式"
+  },
+  {
+    "file": "pages/club/topic-detail/index.wxss",
+    "selector": ".ctd-social__acts",
+    "decl": "padding: 0 var(--cy-space-4) var(--cy-space-2)",
+    "reason": "r17 L15 导演台「组队内鬼」新区块的新选择器(此前不存在,不改任何已有元素);俱乐部活动详情页不在 Skyline 渲染范围,WebView 与 Skyline 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask",
+    "decl": "position: fixed",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask",
+    "decl": "left: 0",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask",
+    "decl": "right: 0",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask",
+    "decl": "top: 0",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask",
+    "decl": "bottom: 0",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask",
+    "decl": "z-index: 900",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask",
+    "decl": "display: flex",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask",
+    "decl": "align-items: center",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask",
+    "decl": "justify-content: center",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask",
+    "decl": "padding: var(--cy-space-6)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask",
+    "decl": "background: var(--cy-color-overlay)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask__t",
+    "decl": "font-size: var(--cy-type-card-title)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask__t",
+    "decl": "font-weight: 700",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask__t",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-mask__t",
+    "decl": "text-align: center",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-bar",
+    "decl": "position: fixed",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-bar",
+    "decl": "right: var(--cy-space-4)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-bar",
+    "decl": "bottom: calc(220rpx + env(safe-area-inset-bottom))",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-bar",
+    "decl": "z-index: 880",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-bar",
+    "decl": "display: flex",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-bar",
+    "decl": "flex-direction: column",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-bar",
+    "decl": "align-items: flex-end",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-bar",
+    "decl": "gap: var(--cy-space-2)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-chip",
+    "decl": "padding: var(--cy-space-2) var(--cy-space-4)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-chip",
+    "decl": "border-radius: 999rpx",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-chip",
+    "decl": "background: var(--cy-color-bg-surface)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-chip",
+    "decl": "box-shadow: inset 0 0 0 1rpx var(--cy-color-border-default)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-chip",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-chip",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-chip--hot",
+    "decl": "box-shadow: inset 0 0 0 2rpx var(--cy-color-text-primary)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-chip--hot",
+    "decl": "font-weight: 700",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-panel",
+    "decl": "position: fixed",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-panel",
+    "decl": "left: var(--cy-space-4)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-panel",
+    "decl": "right: var(--cy-space-4)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-panel",
+    "decl": "bottom: calc(var(--cy-space-4) + env(safe-area-inset-bottom))",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-panel",
+    "decl": "z-index: 890",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-panel",
+    "decl": "max-height: 70vh",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-panel",
+    "decl": "overflow-y: auto",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-panel",
+    "decl": "padding: var(--cy-space-4)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-panel",
+    "decl": "border-radius: var(--cy-radius-lg)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-panel",
+    "decl": "background: var(--cy-color-bg-surface)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-panel",
+    "decl": "box-shadow: inset 0 0 0 1rpx var(--cy-color-border-default)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-row",
+    "decl": "display: flex",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-row",
+    "decl": "justify-content: space-between",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-row",
+    "decl": "align-items: center",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-h",
+    "decl": "font-size: var(--cy-type-label)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-h",
+    "decl": "font-weight: 700",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-h",
+    "decl": "color: var(--cy-color-text-secondary)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-x, .ts-meta",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-x, .ts-meta",
+    "decl": "color: var(--cy-color-text-tertiary)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-meta",
+    "decl": "margin-top: var(--cy-space-1)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-btn, .ts-opt, .ts-secret",
+    "decl": "margin-top: var(--cy-space-3)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-btn, .ts-opt, .ts-secret",
+    "decl": "padding: var(--cy-space-3)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-btn, .ts-opt, .ts-secret",
+    "decl": "border-radius: var(--cy-radius-md)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-btn, .ts-opt, .ts-secret",
+    "decl": "text-align: center",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-btn, .ts-opt, .ts-secret",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-btn, .ts-opt, .ts-secret",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-btn, .ts-opt, .ts-secret",
+    "decl": "box-shadow: inset 0 0 0 1rpx var(--cy-color-border-default)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-btn",
+    "decl": "font-weight: 700",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-btn--ghost",
+    "decl": "font-weight: 400",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-btn--ghost",
+    "decl": "color: var(--cy-color-text-secondary)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-opt--on",
+    "decl": "box-shadow: inset 0 0 0 2rpx var(--cy-color-text-primary)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-opt--on",
+    "decl": "font-weight: 700",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-secret",
+    "decl": "text-align: left",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-vote",
+    "decl": "margin-top: var(--cy-space-4)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-vote",
+    "decl": "padding-top: var(--cy-space-4)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-vote",
+    "decl": "border-top: 1rpx solid var(--cy-color-border-subtle)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-res",
+    "decl": "margin-top: var(--cy-space-2)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-res",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-res",
+    "decl": "font-weight: 700",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts-res",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts--press",
+    "decl": "opacity: .88",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/playkit/components/team-social/index.wxss",
+    "selector": ".ts--press",
+    "decl": "transform: scale(.97)",
+    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
+  },
+  {
+    "file": "pages/index/index.wxss",
+    "selector": ".hx-all",
+    "decl": "position: absolute",
+    "reason": "c1-P1-2 新增「全部路线 ›」入口(新元素,两种渲染同样新增,不改原有元素)"
+  },
+  {
+    "file": "pages/index/index.wxss",
+    "selector": ".hx-all",
+    "decl": "right: 0",
+    "reason": "c1-P1-2 新增「全部路线 ›」入口(新元素,两种渲染同样新增,不改原有元素)"
+  },
+  {
+    "file": "pages/index/index.wxss",
+    "selector": ".hx-all",
+    "decl": "bottom: 0",
+    "reason": "c1-P1-2 新增「全部路线 ›」入口(新元素,两种渲染同样新增,不改原有元素)"
+  },
+  {
+    "file": "pages/index/index.wxss",
+    "selector": ".hx-all",
+    "decl": "font-size: 26rpx",
+    "reason": "c1-P1-2 新增「全部路线 ›」入口(新元素,两种渲染同样新增,不改原有元素)"
+  },
+  {
+    "file": "pages/index/index.wxss",
+    "selector": ".hx-all",
+    "decl": "opacity: .8",
+    "reason": "c1-P1-2 新增「全部路线 ›」入口(新元素,两种渲染同样新增,不改原有元素)"
+  },
+  {
+    "file": "pages/index/index.wxss",
+    "selector": ".hx-all",
+    "decl": "padding: 12rpx 0 12rpx 24rpx",
+    "reason": "c1-P1-2 新增「全部路线 ›」入口(新元素,两种渲染同样新增,不改原有元素)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "margin: 0",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行,只重置原生 button 样式(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "padding: 0",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行,只重置原生 button 样式(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "width: auto",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行,只重置原生 button 样式(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "line-height: inherit",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行,只重置原生 button 样式(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "font-size: inherit",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行,只重置原生 button 样式(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "text-align: left",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行,只重置原生 button 样式(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "background: none",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行,只重置原生 button 样式(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "color: inherit",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行,只重置原生 button 样式(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "border-radius: 0",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行,只重置原生 button 样式(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "display: flex",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行,只重置原生 button 样式(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn",
+    "decl": "align-items: center",
+    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行,只重置原生 button 样式(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".drow--btn::after",
+    "decl": "border: none",
+    "reason": "c1-P1-9 去掉原生 button 边框(新元素)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fsec__more",
+    "decl": "margin-top: 16rpx",
+    "reason": "c1-P2-13 新增「去徽章墙 ›」链接(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fsec__more",
+    "decl": "font-size: 26rpx",
+    "reason": "c1-P2-13 新增「去徽章墙 ›」链接(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fsec__more",
+    "decl": "color: rgba(255,255,255,.72)",
+    "reason": "c1-P2-13 新增「去徽章墙 ›」链接(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fsec__more",
+    "decl": "padding: 12rpx 0",
+    "reason": "c1-P2-13 新增「去徽章墙 ›」链接(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__how",
+    "decl": "display: block",
+    "reason": "c1-P2-1 开始页新增一句「第一章在家听」(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__how",
+    "decl": "margin-top: 20rpx",
+    "reason": "c1-P2-1 开始页新增一句「第一章在家听」(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__how",
+    "decl": "font-size: 26rpx",
+    "reason": "c1-P2-1 开始页新增一句「第一章在家听」(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__how",
+    "decl": "line-height: 1.5",
+    "reason": "c1-P2-1 开始页新增一句「第一章在家听」(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__how",
+    "decl": "opacity: .78",
+    "reason": "c1-P2-1 开始页新增一句「第一章在家听」(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__steps",
+    "decl": "display: flex",
+    "reason": "c1-IMPROVE-2 首次三步说明(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__steps",
+    "decl": "flex-wrap: wrap",
+    "reason": "c1-IMPROVE-2 首次三步说明(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__steps",
+    "decl": "gap: 12rpx 24rpx",
+    "reason": "c1-IMPROVE-2 首次三步说明(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__steps",
+    "decl": "margin-top: 16rpx",
+    "reason": "c1-IMPROVE-2 首次三步说明(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__steps",
+    "decl": "font-size: 24rpx",
+    "reason": "c1-IMPROVE-2 首次三步说明(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".st-intro__steps",
+    "decl": "opacity: .78",
+    "reason": "c1-IMPROVE-2 首次三步说明(新元素,两端同样新增)"
+  },
+  {
+    "file": "pages/index/index.wxss",
+    "selector": ".hx-value",
+    "decl": "margin-bottom: -48rpx",
+    "reason": "r17-L24 c8 P1-1 首屏价值行 .hx-value 新增样式;有意改两种渲染(本页不跑 Skyline,WebView 是唯一渲染)"
+  },
+  {
+    "file": "pages/index/index.wxss",
+    "selector": ".hx-value",
+    "decl": "font-size: 28rpx",
+    "reason": "r17-L24 c8 P1-1 首屏价值行 .hx-value 新增样式;有意改两种渲染(本页不跑 Skyline,WebView 是唯一渲染)"
+  },
+  {
+    "file": "pages/index/index.wxss",
+    "selector": ".hx-value",
+    "decl": "line-height: 1.4",
+    "reason": "r17-L24 c8 P1-1 首屏价值行 .hx-value 新增样式;有意改两种渲染(本页不跑 Skyline,WebView 是唯一渲染)"
+  },
+  {
+    "file": "pages/index/index.wxss",
+    "selector": ".hx-value",
+    "decl": "color: rgba(255,255,255,.88)",
+    "reason": "r17-L24 c8 P1-1 首屏价值行 .hx-value 新增样式;有意改两种渲染(本页不跑 Skyline,WebView 是唯一渲染)"
+  },
+  {
+    "file": "pages/topic/components/cy/self-play-checkout/index.wxss",
+    "selector": ".ck__save",
+    "decl": "display: flex",
+    "reason": "r17-L24 c8 P1-4 确认订单通票行的划线单买合计 / 省钱数,新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/components/cy/self-play-checkout/index.wxss",
+    "selector": ".ck__save",
+    "decl": "gap: 16rpx",
+    "reason": "r17-L24 c8 P1-4 确认订单通票行的划线单买合计 / 省钱数,新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/components/cy/self-play-checkout/index.wxss",
+    "selector": ".ck__strike",
+    "decl": "text-decoration: line-through",
+    "reason": "r17-L24 c8 P1-4 确认订单通票行的划线单买合计 / 省钱数,新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/components/cy/self-play-checkout/index.wxss",
+    "selector": ".ck__save-t",
+    "decl": "color: var(--cy-color-accent, var(--cy-color-text-primary))",
+    "reason": "r17-L24 c8 P1-4 确认订单通票行的划线单买合计 / 省钱数,新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/components/cy/self-play-checkout/index.wxss",
+    "selector": ".ck__save-t",
+    "decl": "font-weight: 600",
+    "reason": "r17-L24 c8 P1-4 确认订单通票行的划线单买合计 / 省钱数,新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-proof",
+    "decl": "display: block",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-proof",
+    "decl": "margin-top: 12rpx",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-proof",
+    "decl": "font-size: 24rpx",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-proof",
+    "decl": "line-height: 1.5",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-proof",
+    "decl": "color: rgba(255,255,255,.72)",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-pass",
+    "decl": "margin-top: 12rpx",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-pass",
+    "decl": "font-size: 24rpx",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-pass",
+    "decl": "line-height: 1.5",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-pass",
+    "decl": "color: rgba(255,255,255,.88)",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-pass",
+    "decl": "text-decoration: underline",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-pass",
+    "decl": "text-underline-offset: 6rpx",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".bsheet__gift",
+    "decl": "margin-top: 20rpx",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".bsheet__gift",
+    "decl": "text-align: center",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".bsheet__gift",
+    "decl": "font-size: 26rpx",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".bsheet__gift",
+    "decl": "line-height: 64rpx",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".bsheet__gift",
+    "decl": "color: rgba(255,255,255,.8)",
+    "reason": "r17-L24 主题详情社交证明 / 通票省钱行 / 购买层「买一份送给好友」新增节点的新样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act",
+    "decl": "flex: none",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act",
+    "decl": "margin: 0",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act",
+    "decl": "padding: 0 var(--cy-space-3, 16rpx)",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act",
+    "decl": "line-height: 56rpx",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act",
+    "decl": "font-weight: 600",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act",
+    "decl": "background: transparent",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act",
+    "decl": "border: none",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act",
+    "decl": "border-radius: 999rpx",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act::after",
+    "decl": "border: none",
+    "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
+  },
+  {
+    "file": "pages/index/index.wxss",
+    "selector": ".hx-value:not(.cy-pressed)",
+    "decl": "transition: var(--cy-tr-release)",
+    "reason": "r17-L24 新增按钮的松手回弹(press-release-coverage 契约要求),只作用于新节点,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".hero-pass:not(.cy-pressed)",
+    "decl": "transition: var(--cy-tr-release)",
+    "reason": "r17-L24 新增按钮的松手回弹(press-release-coverage 契约要求),只作用于新节点,两种渲染都要"
+  },
+  {
+    "file": "pages/topic/index/index.wxss",
+    "selector": ".bsheet__gift:not(.cy-pressed)",
+    "decl": "transition: var(--cy-tr-release)",
+    "reason": "r17-L24 新增按钮的松手回弹(press-release-coverage 契约要求),只作用于新节点,两种渲染都要"
+  },
+  {
+    "file": "subpackageMember/market/passes/index.wxss",
+    "selector": ".mk-row__act:not(.cy-pressed)",
+    "decl": "transition: var(--cy-tr-release)",
+    "reason": "r17-L24 新增按钮的松手回弹(press-release-coverage 契约要求),只作用于新节点,两种渲染都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2__ctl-a--ready",
+    "decl": "animation: gp2Ready 1.6s infinite",
+    "reason": "r17 L09 #10 新功能样式,两种渲染都要:hintReadyAfter 到了「提示」入口脉动(从不自动打开),减动效时关掉;WebView 回落须与 Skyline 同样显示"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".play--reduced-motion .gp2__ctl-a--ready",
+    "decl": "animation: none",
+    "reason": "r17 L09 #10 新功能样式,两种渲染都要:hintReadyAfter 到了「提示」入口脉动(从不自动打开),减动效时关掉;WebView 回落须与 Skyline 同样显示"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": "@keyframes gp2Ready > 50%",
+    "decl": "opacity: .45",
+    "reason": "r17 L09 #10 新功能样式,两种渲染都要:hintReadyAfter 到了「提示」入口脉动(从不自动打开),减动效时关掉;WebView 回落须与 Skyline 同样显示"
+  },
+  {
+    "file": "pages/roam/index.wxss",
+    "selector": "@keyframes r-floatUp > 0%",
+    "decl": "opacity: 0",
+    "reason": "r17 L09 自检:删死代码。@keyframes r-floatUp 全仓库无任何 animation 引用(业主 2026-12-02 已移除漫游入场动画,本组是遗留);两种渲染都不引用,删掉计算值不变。腾出 keyframes 棘轮一格给 L09 提示入口脉动,上限 102 不变"
+  },
+  {
+    "file": "pages/roam/index.wxss",
+    "selector": "@keyframes r-floatUp > 0%",
+    "decl": "transform: translateY(36rpx)",
+    "reason": "r17 L09 自检:删死代码。@keyframes r-floatUp 全仓库无任何 animation 引用(业主 2026-12-02 已移除漫游入场动画,本组是遗留);两种渲染都不引用,删掉计算值不变。腾出 keyframes 棘轮一格给 L09 提示入口脉动,上限 102 不变"
+  },
+  {
+    "file": "pages/roam/index.wxss",
+    "selector": "@keyframes r-floatUp > 100%",
+    "decl": "opacity: 1",
+    "reason": "r17 L09 自检:删死代码。@keyframes r-floatUp 全仓库无任何 animation 引用(业主 2026-12-02 已移除漫游入场动画,本组是遗留);两种渲染都不引用,删掉计算值不变。腾出 keyframes 棘轮一格给 L09 提示入口脉动,上限 102 不变"
+  },
+  {
+    "file": "pages/roam/index.wxss",
+    "selector": "@keyframes r-floatUp > 100%",
+    "decl": "transform: translateY(0)",
+    "reason": "r17 L09 自检:删死代码。@keyframes r-floatUp 全仓库无任何 animation 引用(业主 2026-12-02 已移除漫游入场动画,本组是遗留);两种渲染都不引用,删掉计算值不变。腾出 keyframes 棘轮一格给 L09 提示入口脉动,上限 102 不变"
+  }
+]
