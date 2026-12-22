@@ -219,6 +219,7 @@ function accusationKit(view, qaSeg, resolve) {
     wrongAttempt: outcome === 'WRONG' || (!acc.result && Number(qa.attempts) > 0 && !qa.finished && qa.passed !== true),
     screen: terminal ? screenBlocks(acc.screen, r) : [],
     lastPick: qa.lastOptionId || '',
+    slots: acc.slots || [],   // r17 #12 追加陈述槽:服务端公开面本来就不带 correct,原样给
   };
 }
 

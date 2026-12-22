@@ -150,11 +150,12 @@
   show="{{show}}" title="{{kit.title}}" board-img="{{kit.boardImg}}" board-alt="{{kit.boardAlt}}" intro="{{kit.intro}}"
   suspect-list="{{kit.suspects}}" clues="{{kit.clues}}" outcome="{{kit.outcome}}" outcome-label="{{kit.outcomeLabel}}" pending="{{kit.pending}}"
   wrong-attempt="{{kit.wrongAttempt}}" retry-note="{{kit.retryNote}}" screen="{{kit.screen}}"
-  bind:submit="onSubmit" bind:close="onClose" />
+  slot-list="{{kit.slots}}" close-line="{{kit.closeLine}}"
+  bind:submit="onSubmit" bind:accuse="onAccuse" bind:close="onClose" />
 
 <cy-playkit-branch wx:elif="{{kit.type === 'branch'}}"
   show="{{show}}" title="{{kit.title}}" body="{{kit.body}}" options="{{kit.options}}"
-  ended="{{kit.ended}}" writable="{{kit.writable !== false}}" step-id="{{kit.stepId}}" failure-seq="{{kit.failureSeq}}" limit-seconds="{{kit.limitSeconds}}"
+  ended="{{kit.ended}}" writable="{{kit.writable !== false}}" step-id="{{kit.stepId}}" failure-seq="{{kit.failureSeq}}" limit-seconds="{{kit.limitSeconds}}" remember="{{kit.remember}}"
   bind:choose="onChoose" bind:verdict="onVerdict" bind:close="onClose" />
 
 <cy-playkit-estimate wx:elif="{{kit.type === 'estimate'}}"
