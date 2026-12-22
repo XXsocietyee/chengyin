@@ -208,7 +208,7 @@ test('「就猜这个」:按下抬起没挪动就交(惯性中被吞的那一下
     assert.deepEqual(c.events.filter(e => e[0] === 'submit').map(e => e[1].guess), [1150], '交一次,猜的是当前格');
     const drag = mk(true); down(drag, 100, 500); up(drag, 100, 540); assert.equal(drag.events.length, 0, '竖着挪了 = 在滚,不交');
     // Q77g 原样:拖滑条 → 松手 → 马上点「就猜这个」,第一下就交(拖动的返回缓冲只管返回,不碰点按)
-    const slid = mk(false); slid._rect = { left: 0, width: 300 }; slid._thumbW = 27; slid.data.lastIndex = 2; slid._index = 0;
+    const slid = mk(false); slid._rect = { left: 0, width: 300 }; slid._thumbW = 27; slid._lastIndex = 2; slid._index = 0;
     slid.onTrackStart({ touches: [{ clientX: 280 }] }); slid.onTrackMove({ touches: [{ clientX: 290 }] }); slid.onTrackEnd({ changedTouches: [{ clientX: 290 }] });
     assert.equal(slid.data.moved, true);
     down(slid, 150, 600); up(slid, 151, 601);
