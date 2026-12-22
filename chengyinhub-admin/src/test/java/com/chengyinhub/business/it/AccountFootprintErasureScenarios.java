@@ -12,6 +12,7 @@ import com.chengyinhub.business.service.impl.AccountFootprintEraser;
 import com.chengyinhub.business.service.impl.AccountMediaErasureService;
 import com.chengyinhub.business.service.impl.AlarmService;
 import com.chengyinhub.business.service.impl.CmsSupportTicketServiceImpl;
+import com.chengyinhub.business.service.impl.NpcChatWriteService;
 import com.chengyinhub.business.service.support.AppMediaReferenceGuard;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.framework.web.service.AppLoginService;
@@ -86,6 +87,7 @@ abstract class AccountFootprintErasureScenarios {
         VALUES.put("fund_action_preflight", Map.of("state", 0, "risk_level", "STATIC"));
         VALUES.put("game_task_submission", Map.of("evidence_json", "{\"text\":\"fixture\"}", "status", "APPROVED"));
         VALUES.put("roam_hangout", Map.of("status", 1));
+        VALUES.put("npc_asr_intent", Map.of("state", "RECEIVED")); // ck_npc_asr_state
     }
 
     final AtomicLong sequence = new AtomicLong(10_000);
@@ -108,9 +110,14 @@ abstract class AccountFootprintErasureScenarios {
         eraser = new AccountFootprintEraser();
         CmsSupportTicketServiceImpl tickets = new CmsSupportTicketServiceImpl();
         ReflectionTestUtils.setField(tickets, "ticketMapper", sql.getMapper(CmsSupportTicketMapper.class));
+        NpcChatWriteService chats = new NpcChatWriteService(sql.getMapper(NpcChatRequestMapper.class),
+                sql.getMapper(NpcChatLogMapper.class), tx);
+        ReflectionTestUtils.setField(chats, "asrIntents", sql.getMapper(NpcAsrIntentMapper.class));
+        ReflectionTestUtils.setField(chats, "aiLogs", sql.getMapper(AiGenerationLogMapper.class));
         for (Field field : AccountFootprintEraser.class.getDeclaredFields()) {
             if (field.isAnnotationPresent(org.springframework.beans.factory.annotation.Autowired.class)) {
-                ReflectionTestUtils.setField(eraser, field.getName(), field.getType() == ICmsSupportTicketService.class
+                ReflectionTestUtils.setField(eraser, field.getName(), field.getType() == NpcChatWriteService.class
+                        ? chats : field.getType() == ICmsSupportTicketService.class
                         ? tickets : field.getType() == PhotoCheckIntentService.class
                         ? new PhotoCheckIntentService(sql.getMapper(PhotoCheckIntentMapper.class), mock(AiGatewayService.class),
                                 mock(PhotoCheckVisionService.class), mock(ConsentGuard.class),
@@ -165,7 +172,8 @@ abstract class AccountFootprintErasureScenarios {
     /** 清理器依赖的全部 mapper + 注销/登录用到的几份;CmsTopicMapper 提供被跨文件 include 的 SQL 片段。 */
     private static SqlSessionTemplate mappers(DataSource dataSource) throws Exception {
         Set<String> names = new TreeSet<>(List.of("AccountDeregistrationMapper", "UmsMemberMapper", "PhotoCheckIntentMapper",
-                "CmsSupportTicketMapper", "CmsTopicMapper", "AccountMediaErasureMapper", "AppMediaAssetMapper", "CommunityPostMapper"));
+                "CmsSupportTicketMapper", "CmsTopicMapper", "AccountMediaErasureMapper", "AppMediaAssetMapper", "CommunityPostMapper",
+                "NpcChatRequestMapper", "NpcChatLogMapper", "NpcAsrIntentMapper"));
         for (Field field : AccountFootprintEraser.class.getDeclaredFields()) {
             if (field.getType().getSimpleName().endsWith("Mapper")) names.add(field.getType().getSimpleName());
         }
@@ -318,7 +326,62 @@ abstract class AccountFootprintErasureScenarios {
         assertEquals(2, db.queryForObject("select del_flag from ums_member where id=?", Integer.class, A));
     }
 
+    @Test
+    void aiChatsAndTheAiExcerptsOfAllScenesAreErased() throws Exception {
+        member(A);
+        member(B);
+        aiChats(A);
+        aiChats(B);
+        Map<String, String> before = aiChatRows(B);
+
+        deregister(A);
+
+        assertEquals(0, count("npc_chat_log", "user_id", A), "聊天原文整行删除");
+        assertEquals(1, db.queryForObject("select count(*) from npc_chat_request where user_id=? and safe_text is null",
+                Integer.class, A), "幂等回执留行,只清回答");
+        assertEquals(1, db.queryForObject("select count(*) from npc_asr_intent where user_id=? and transcript is null"
+                + " and body_erased=1", Integer.class, A), "语音识别留身份,只清转写");
+        assertEquals(3, count("ai_generation_log", "member_id", A), "技术记录留到 180 天到期");
+        assertEquals(List.of("npc_chat", "theme_draft"), db.queryForList("select biz_type from ai_generation_log"
+                + " where member_id=? and input_brief is null and output_brief is null order by biz_type", String.class, A),
+                "对话与非对话场景的摘录都清");
+        assertEquals(1, db.queryForObject("select count(*) from ai_generation_log where member_id=? and safety_flag=1"
+                + " and input_brief='private question'", Integer.class, A), "被安全检测拦下的行保留原文到期");
+        assertEquals(before, aiChatRows(B), "注销 A 不得改动 B 的 AI 记录");
+
+        Map<String, String> once = aiChatRows(A);
+        deregister(A); // 第二张申请单走「已注销过」分支,清理再跑一遍
+        assertEquals(once, aiChatRows(A));
+        assertEquals(before, aiChatRows(B));
+        verifyNoInteractions(alarms);
+    }
+
     // ==================== 造数 ====================
+
+    void aiChats(long id) throws Exception {
+        insert("npc_chat_log", values("user_id", id, "profile_id", 1, "activity_id", 99, "user_msg", "private question",
+                "npc_reply", "private answer"));
+        insert("npc_chat_request", values("user_id", id, "request_id", "req-" + id, "session_id", 99, "status", "SUCCEEDED",
+                "safety_decision", "PASS", "retryable", 0, "safe_text", "private answer"));
+        insert("npc_asr_intent", values("user_id", id, "request_id", "asr-" + id, "state", "RECEIVED",
+                "transcript", "private question"));
+        for (Object[] row : new Object[][] {{"npc_chat", 0}, {"theme_draft", 0}, {"npc_chat", 1}}) {
+            insert("ai_generation_log", values("member_id", id, "biz_type", row[0], "safety_flag", row[1],
+                    "input_brief", "private question", "output_brief", "private answer", "trace_id", "trace-" + id + "-" + row[1]));
+        }
+    }
+
+    Map<String, String> aiChatRows(long member) {
+        Map<String, String> rows = new TreeMap<>();
+        for (String table : List.of("npc_chat_log", "npc_chat_request", "npc_asr_intent")) {
+            rows.put(table, db.queryForList("select * from " + table + " where user_id=? order by id", member).toString()
+                    .replaceAll("update_time=[^,}]*", ""));
+        }
+        rows.put("ai_generation_log", db.queryForList("select * from ai_generation_log where member_id=? order by id", member)
+                .toString());
+        return rows;
+    }
+
 
     void member(long id) throws Exception {
         insert("ums_member", values("id", id, "role", "player", "status", 1, "del_flag", 0, "balance", BigDecimal.ZERO,
