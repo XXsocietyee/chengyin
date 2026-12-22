@@ -16,6 +16,7 @@ import com.chengyinhub.common.utils.StringUtils;
 import com.chengyinhub.common.utils.file.FileOssUploadUtils;
 import com.chengyinhub.common.utils.file.FileUploadUtils;
 import com.chengyinhub.common.utils.file.FileUtils;
+import com.chengyinhub.common.utils.file.MediaMetadataStripper;
 import com.chengyinhub.common.utils.http.HttpRequestException;
 import com.chengyinhub.common.utils.http.HttpUtils;
 import java.io.BufferedReader;
@@ -286,7 +287,8 @@ public class AppUploadService
             if ("mp4".equalsIgnoreCase(FileUploadUtils.getExtension(file)))
                 com.chengyinhub.common.utils.file.ChapterVideoPolicy.validate(file);
             UploadImagePolicy.validate(file, bizType);
-            return UploadImagePolicy.sanitizeMetadata(file, bizType);
+            // 图片重编码去 EXIF;音视频原地清掉位置/设备/作者等元数据。之后的检查和存储只用清理后的文件。
+            return MediaMetadataStripper.clean(UploadImagePolicy.sanitizeMetadata(file, bizType));
         }
         catch (InvalidExtensionException | FileSizeLimitExceededException | FileNameLengthLimitExceededException e)
         {
