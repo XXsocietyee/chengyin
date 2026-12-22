@@ -22,6 +22,8 @@ import com.chengyinhub.business.service.ICashWithdrawService;
 import com.chengyinhub.business.service.IAppSessionRegistryService;
 import com.chengyinhub.business.service.IImService;
 import com.chengyinhub.business.service.IUmsMemberWithdrawalService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -33,11 +35,19 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 public class AccountDeregistrationServiceImpl implements IAccountDeregistrationService {
+    private static final Logger log = LoggerFactory.getLogger(AccountDeregistrationServiceImpl.class);
     private static final int COOLING_OFF_DAYS = 7;
+    /** 注销完成后广场帖文媒体再留几天;公示承诺冷静期后 15 个工作日内删完。普通删帖仍是 30 天,不走这里。 */
+    static final int POST_MEDIA_RETENTION_DAYS = 7;
+    private static final String POST_ERASURE_CHECKLIST =
+            "{\"search\":true,\"notifications\":true,\"mediaAfterDays\":" + POST_MEDIA_RETENTION_DAYS + "}";
     /** 注销转 FAILED 时给会员的站内系统消息;不承诺账号状态,解冻失败的行同样适用。 */
     private static final String FAILED_NOTICE = "你的账号注销申请未能完成，本次注销已终止。如仍需注销，可在设置中重新申请；如账号使用异常，请联系客服。";
 
@@ -73,6 +83,12 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
     private com.chengyinhub.business.service.IRoamHangoutService roamHangoutService;
     @Autowired
     private IImService imService;
+    @Autowired
+    private AccountFootprintEraser footprintEraser;
+    @Autowired
+    private AccountMediaErasureService mediaErasure;
+    @Autowired
+    private JoinedAccounts joinedAccounts;
 
     @Override
     public DeregistrationStatusVO precheck(Long memberId) {
@@ -80,14 +96,26 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         if (member == null || Integer.valueOf(2).equals(member.getDelFlag())) {
             return result("BLOCKED", null, Collections.singletonList("账号不存在或已注销"));
         }
-        List<String> blockers = collectBlockers(member, memberId);
+        List<String> blockers = collectBlockers(member, memberId, joinedAccounts.into(memberId).ids());
         DeregistrationStatusVO precheck = result(blockers.isEmpty() ? "ELIGIBLE" : "BLOCKED", null, blockers);
         if ("ELIGIBLE".equals(precheck.getStatus())) {
-            precheck.setVerificationMethod(member.getPhone() != null && !member.getPhone().trim().isEmpty()
-                    ? "SMS" : member.getWxOpenId() != null && !member.getWxOpenId().trim().isEmpty()
-                    ? "WECHAT" : "UNAVAILABLE");
+            precheck.setVerificationMethod(com.chengyinhub.business.service.DeregistrationVerification.methodOf(member));
+            precheck.setAvailableMethods(com.chengyinhub.business.service.DeregistrationVerification.availableMethods(member));
         }
         return precheck;
+    }
+
+    /**
+     * 本人与并入本人的账号任何一个有阻断项都不许注销:合并只在当时拒绝未结款项,之后仍可能有钱入到停用账号。
+     * member 为 null = 本人不用查。
+     */
+    private List<String> collectBlockers(UmsMember member, Long memberId, List<Long> joinedIds) {
+        Set<String> blockers = new LinkedHashSet<>();
+        if (member != null) blockers.addAll(collectBlockers(member, memberId));
+        for (Long joinedId : joinedIds) {
+            blockers.addAll(collectBlockers(memberMapper.selectUmsMemberById(joinedId), joinedId));
+        }
+        return new ArrayList<>(blockers);
     }
 
     /**
@@ -299,62 +327,46 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         }
         Long memberId = deregistration.getMemberId();
         UmsMember member = memberMapper.selectUmsMemberById(memberId);
-        if (member == null) {
-            deregistrationMapper.deleteMemberAddresses(memberId);
-            return completeDeregistration(deregistration.getId(), now); // 账号已不存在,直接结案
+        boolean gone = member == null || Integer.valueOf(2).equals(member.getDelFlag());
+        JoinedAccounts.Joined joined = joinedAccounts.into(memberId);
+        // ★执行期重校验:冷静期内可能有资金/订单变化;本人已注销过或已不存在时,只剩并入的账号要查
+        List<String> blockers = collectBlockers(gone ? null : member, memberId, joined.ids());
+        if (gone && joinedAccounts.survivorExists(memberId)) {
+            blockers.add("账号已并入另一个仍在使用的账号");
         }
-        // 已注销过(幂等):直接结案
-        if (Integer.valueOf(2).equals(member.getDelFlag())) {
-            deregistrationMapper.deleteMemberAddresses(memberId);
-            return completeDeregistration(deregistration.getId(), now);
-        }
-        // ★执行期重校验:冷静期内可能有资金/订单变化
-        List<String> blockers = collectBlockers(member, memberId);
         if (!blockers.isEmpty()) {
             // 有资金/在途 → 中止注销、解冻账号、转人工,绝不匿名化(避免余额冻死)
             deregistrationMapper.markMemberNormal(memberId);
-            if (deregistrationMapper.markFailed(deregistration.getId(), "执行期阻断:" + String.join(";", blockers), now) == 1) {
+            if (deregistrationMapper.markFailed(deregistration.getId(), "执行期阻断:" + String.join(";", blockers), now) == 1 && !gone) {
                 failedMembers.add(memberId);
             }
             alarmService.alarm("注销执行阻断", "member=" + memberId + " 冷静期内出现:" + blockers);
             return false;
         }
+        if (joined.contradictions() > 0) {
+            log.warn("注销:账号合并审计与会员状态对不上,已跳过 deregistrationId={} skipped={}", deregistration.getId(), joined.contradictions());
+            alarmService.alarm("注销执行异常", "并入账号的状态与合并审计对不上,未清理,请人工核对 id=" + deregistration.getId()
+                    + " skipped=" + joined.contradictions());
+        }
+        List<Long> everyone = new ArrayList<>(joined.ids());
+        everyone.add(memberId);
+        if (gone) { // 已注销过(幂等)或会员行已不存在:补清残留,直接结案
+            for (Long joinedId : joined.ids()) {
+                eraseAccount(joinedId, deregistration.getId(), now);
+            }
+            collectFiles(memberId, now);
+            deregistrationMapper.deleteMemberAddresses(memberId);
+            footprintEraser.erase(memberId);
+            joinedAccounts.closeReviews(everyone, now);
+            return completeDeregistration(deregistration.getId(), now);
+        }
         String mutationId = appSessionRegistryService.beginMemberMutation(memberId);
         try {
-            deregistrationMapper.anonymizeMember(memberId);
-            deregistrationMapper.anonymizeRegistrations(memberId);
-            deregistrationMapper.anonymizeOrders(memberId);
-            // ★清最高敏感度 PII:提现姓名/银行卡/手机号(明文+密文+掩码)+ openid
-            deregistrationMapper.anonymizeMemberWithdrawal(memberId);
-            deregistrationMapper.anonymizeCashWithdraw(memberId);
-            deregistrationMapper.anonymizeMerchantLead(memberId);
-            communityPostMapper.prepareAccountPostsForErasure(memberId, now);
-            communityPostMapper.scrubAccountPostRevisions(memberId);
-            communityPostMapper.scrubAccountAppeals(memberId);
-            communityPostMapper.scrubAccountGovernanceContent(memberId);
-            communityPostMapper.anonymizeAccountAppeals(memberId);
-            communityPostMapper.scrubAccountOutbox(memberId);
-            communityPostMapper.orphanAccountMedia(memberId, plusDays(now, 30), now);
-            communityPostMapper.enqueueAccountErasureJobs(memberId,
-                    "account-deregister-" + deregistration.getId(), now);
-            communityPostMapper.anonymizeAccountPostAuthors(memberId, now);
-            communityPostMapper.anonymizeAccountComments(memberId, now);
-            communityPostMapper.clearAccountReplyTargets(memberId, now);
-            communityPostMapper.deleteAccountPostActions(memberId);
-            communityPostMapper.deleteAccountCommentActions(memberId);
-            communityPostMapper.deleteAccountMutes(memberId);
-            communityPostMapper.deleteAccountNotificationActors(memberId);
-            communityPostMapper.reconcileNotificationsAfterActorErasure(memberId, now);
-            communityPostMapper.deleteAccountNotifications(memberId);
-            communityPostMapper.deleteAccountNotificationPreferences(memberId);
-            communityPostMapper.deleteAccountGovernanceState(memberId);
-            communityPostMapper.deleteAccountCommandReceipts(memberId);
-            communityPostMapper.deleteAccountGuidelineAcks(memberId);
-            communityPostMapper.deleteAccountMentions(memberId);
-            // ★清发布者实名登记(姓名+身份证号):注销后人已经不是人了,这行密文没有留存理由
-            deregistrationMapper.deleteMemberIdentity(memberId);
-            deregistrationMapper.deleteMemberAddresses(memberId);
-            roamHangoutService.closeAllByMember(memberId);   // 附近的局:局主没了,局转关、群转关
+            for (Long joinedId : joined.ids()) {
+                eraseAccount(joinedId, deregistration.getId(), now);
+            }
+            eraseAccount(memberId, deregistration.getId(), now);
+            joinedAccounts.closeReviews(everyone, now);
             appSessionRegistryService.revokeAll(memberId);
             appSessionRegistryService.finishMemberMutationAfterTransaction(memberId, mutationId);
             return completeDeregistration(deregistration.getId(), now);
@@ -362,6 +374,74 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
             finishFailedMutation(memberId, mutationId, e);
             throw e;
         }
+    }
+
+    /** 清一个账号:本人,或并入本人的停用账号。 */
+    private void eraseAccount(Long memberId, Long deregistrationId, Date now) {
+        collectFiles(memberId, now);   // 照片文件地址先排队;下面开始清行,清完就再也找不到文件了
+        deregistrationMapper.anonymizeMember(memberId);
+        deregistrationMapper.anonymizeRegistrations(memberId);
+        deregistrationMapper.anonymizeOrders(memberId);
+        // ★清最高敏感度 PII:提现姓名/银行卡/手机号(明文+密文+掩码)+ openid
+        deregistrationMapper.anonymizeMemberWithdrawal(memberId);
+        deregistrationMapper.anonymizeCashWithdraw(memberId);
+        deregistrationMapper.anonymizeMerchantLead(memberId);
+        communityPostMapper.prepareAccountPostsForErasure(memberId, now);
+        communityPostMapper.scrubAccountPostRevisions(memberId);
+        communityPostMapper.scrubAccountAppeals(memberId);
+        communityPostMapper.scrubAccountGovernanceContent(memberId);
+        communityPostMapper.anonymizeAccountAppeals(memberId);
+        communityPostMapper.scrubAccountOutbox(memberId);
+        schedulePostMediaErasure(memberId, deregistrationId, now);
+        communityPostMapper.anonymizeAccountPostAuthors(memberId, now);
+        communityPostMapper.anonymizeAccountComments(memberId, now);
+        communityPostMapper.clearAccountReplyTargets(memberId, now);
+        communityPostMapper.deleteAccountPostActions(memberId);
+        communityPostMapper.deleteAccountCommentActions(memberId);
+        communityPostMapper.deleteAccountMutes(memberId);
+        communityPostMapper.deleteAccountNotificationActors(memberId);
+        communityPostMapper.reconcileNotificationsAfterActorErasure(memberId, now);
+        communityPostMapper.deleteAccountNotifications(memberId);
+        communityPostMapper.deleteAccountNotificationPreferences(memberId);
+        communityPostMapper.deleteAccountGovernanceState(memberId);
+        communityPostMapper.deleteAccountCommandReceipts(memberId);
+        communityPostMapper.deleteAccountGuidelineAcks(memberId);
+        communityPostMapper.deleteAccountMentions(memberId);
+        // ★清发布者实名登记(姓名+身份证号):注销后人已经不是人了,这行密文没有留存理由
+        deregistrationMapper.deleteMemberIdentity(memberId);
+        deregistrationMapper.deleteAppleAccountCodes(memberId);
+        deregistrationMapper.deleteMemberAddresses(memberId);
+        roamHangoutService.closeAllByMember(memberId);   // 附近的局:局主没了,局转关、群转关
+        footprintEraser.erase(memberId);   // 到访/坐标/时刻/设备足迹;放在关局之后,关局仍要读原行
+    }
+
+    /** 必须在清任何一行之前:文件地址先进删除队列;没挂在帖上的广场媒体没有帖文任务会来清,排队后当场匿名化。 */
+    private void collectFiles(Long memberId, Date now) {
+        mediaErasure.collect(memberId);
+        List<Map<String, Object>> unattached = communityPostMapper.selectUnattachedAccountMedia(memberId);
+        if (unattached == null || unattached.isEmpty()) return;
+        // 没排上队就不能匿名化,否则文件地址永久丢失
+        if (mediaErasure.collectPostMedia(unattached)) {
+            List<Long> ids = new ArrayList<>();
+            for (Map<String, Object> media : unattached) ids.add(((Number) media.get("id")).longValue());
+            communityPostMapper.anonymizeUnattachedAccountMedia(memberId, ids, now);
+        }
+    }
+
+    /**
+     * 帖文媒体到期时间改为注销后 {@link #POST_MEDIA_RETENTION_DAYS} 天,注销前已删的帖也提前到这一天。
+     * 每个帖(含已删的)都新建一个任务,它会按最早的 delete_after 自己排期,所以旧的删帖任务不用动。
+     */
+    private void schedulePostMediaErasure(Long memberId, Long deregistrationId, Date now) {
+        Date deleteAfter = plusDays(now, POST_MEDIA_RETENTION_DAYS);
+        List<Long> held = communityPostMapper.selectAccountPostIdsOnLegalHold(memberId);
+        List<Long> waiting = communityPostMapper.selectAccountMediaWaitingAfterPostDelete(memberId);
+        if (waiting != null && !waiting.isEmpty()) {
+            communityPostMapper.bringForwardMedia(waiting, deleteAfter, now);
+        }
+        communityPostMapper.orphanAccountMedia(memberId, held, deleteAfter, now);
+        communityPostMapper.enqueueAccountErasureJobs(memberId, "account-deregister-" + deregistrationId,
+                POST_ERASURE_CHECKLIST, held, now);
     }
 
     private boolean completeDeregistration(Long id, Date now) {

@@ -60,6 +60,7 @@ class AccountDeregistrationRaceMySqlIT {
             AccountDeregistrationServiceImpl service = new AccountDeregistrationServiceImpl();
             UmsMemberMapper members = mock(UmsMemberMapper.class);
             ReflectionTestUtils.setField(service, "deregistrationMapper", mapper);
+            ReflectionTestUtils.setField(service, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(mapper));
             ReflectionTestUtils.setField(service, "memberMapper", members);
             ReflectionTestUtils.setField(service, "transactionManager", tx);
             ReflectionTestUtils.setField(service, "alarmService", mock(AlarmService.class));
@@ -98,6 +99,7 @@ class AccountDeregistrationRaceMySqlIT {
 
             // Positive control: unchanged real mapper and transaction must still allow a legitimate cancellation.
             ReflectionTestUtils.setField(service, "deregistrationMapper", real);
+            ReflectionTestUtils.setField(service, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(real));
             jdbc.update("update account_deregistration set status='PENDING' where id=9");
             assertEquals("CANCELLED", transaction.execute(status -> service.cancel(1001L)).getStatus());
             assertEquals("NORMAL", jdbc.queryForObject("select deregister_status from ums_member where id=1001", String.class));

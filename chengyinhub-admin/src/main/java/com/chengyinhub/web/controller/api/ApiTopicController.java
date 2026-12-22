@@ -89,6 +89,13 @@ public class ApiTopicController extends BaseController {
     @Autowired
     private com.fasterxml.jackson.databind.ObjectMapper responseObjectMapper;
 
+    /** 可信发布者(名单默认空 = 关闭):发布提交后另起事务尝试自动通过立项审核。 */
+    @Autowired
+    private com.chengyinhub.business.service.ITrustedPublisherService trustedPublisherService;
+
+    @Autowired
+    private com.chengyinhub.business.service.impl.TopicPublicationService topicPublicationStatusService;
+
     @Value("${community.post.legacy-writes-enabled:false}")
     private boolean legacyCommunityWritesEnabled;
 
@@ -101,6 +108,11 @@ public class ApiTopicController extends BaseController {
 
     @Autowired
     private ICmsTopicService cmsTopicService;
+    @Autowired(required = false)
+    private com.chengyinhub.business.platformpass.PlatformPassService platformPassService;
+    /** 与建单同一开关(RegistrationOrderCreateGateImpl)。默认关。 */
+    @org.springframework.beans.factory.annotation.Value("${self-play.contactless.enabled:false}")
+    private boolean contactlessStartEnabled;
     @Autowired
     private com.chengyinhub.business.service.IOrientTaskService orientTaskService;
     @Autowired(required = false)
@@ -601,6 +613,10 @@ public class ApiTopicController extends BaseController {
                 held = flagForSpotCheck(topicId, memberId, "MEDIA_UNCHECKED", null, dto.getImgUrl(), dto.getImgArr());
             }
             if (held && !saveDraft && v2Result != null) v2Result.markHeldForReview();
+            // 可信发布者:直接发布(非草稿)且抽检留置已落库之后再判;v1 回执 data 仍是 topicId(形状不变)。
+            if (!saveDraft && trustedPublisherAfterPublish(topicId, principalMemberId) && v2Result != null) {
+                topicPublicationStatusService.refreshCommercialPublicationState(v2Result);
+            }
 
             // UGC 图片内容安全:异步送检封面/图集,命中违规由消息推送回调自动下架(best-effort,不阻断)
             wxContentSecurityService.submitMediaCheck(
@@ -1673,6 +1689,30 @@ public class ApiTopicController extends BaseController {
         return publishDraft(id, scope, null, null, null, null);
     }
 
+    /**
+     * 可信发布者:发布事务(以及其后的抽检留置)已提交后,另起一个事务尝试自动通过本人刚提交的立项审核。
+     * actor 是登录本人(员工代店铺操作时与主题 owner 不同 ⇒ 不算)。名单为空时不读库直接返回 false。
+     * 失败整笔回滚、只记日志:审核单保持待审,后台人工流程照常可走,发布本身不受影响。
+     */
+    private boolean trustedPublisherAfterPublish(Long topicId, Long principalMemberId) {
+        if (topicId == null || trustedPublisherService == null || !trustedPublisherService.isEnabled()) return false;
+        try {
+            return trustedPublisherService.afterPublish(topicId, principalMemberId).isApproved();
+        } catch (RuntimeException e) {
+            logger.warn("可信发布自动通过立项失败,保留人工审核 topicId={}: {}", topicId, e.getMessage());
+            return false;
+        }
+    }
+
+    /** 自动通过后发布回执的商业段按真实状态重读;简易版原本没有 data,这时补上同一份 publicationStatus。 */
+    private java.util.Map<String, Object> trustedPublicationData(Long topicId) {
+        CmsTopic fresh = cmsTopicService.selectCmsTopicById(topicId);
+        java.util.Map<String, Object> data = new java.util.LinkedHashMap<>();
+        data.put("topicId", topicId);
+        data.put("publicationStatus", fresh == null ? null : topicPublicationStatusService.publicationStatus(fresh));
+        return data;
+    }
+
     @Operation(summary = "发布草稿")
     @RateLimiter(time = 60, count = 10, limitType = LimitType.MEMBER)
     @PostMapping("/publish-draft")
@@ -1733,6 +1773,13 @@ public class ApiTopicController extends BaseController {
                 return businessRefusal(conflict, conflict.getMessage());
             }
             if (replayed != null) {
+                // 可信发布:首次回执带了 publicationStatus,重放给同样形状的回执(状态按当前事实重读),不再走任何审核。
+                if (isSimplePublishMode(topic.getPublishMode()) && trustedPublisherService != null
+                        && trustedPublisherService.isEnabled()
+                        && trustedPublisherService.approvedByTrustedPublisher(cid, principalMemberId,
+                                com.chengyinhub.business.domain.AuditTask.BIZ_TOPIC_PROJECT_REVIEW)) {
+                    return AjaxResult.success("已发布", trustedPublicationData(cid));
+                }
                 return isSimplePublishMode(topic.getPublishMode())
                         ? success("已发布")            // 简易版沿用原有标量回执
                         : AjaxResult.success("已发布", replayed);
@@ -1782,6 +1829,9 @@ public class ApiTopicController extends BaseController {
             boolean held = ok != null && ok && templateVerdict.isFlagged()
                     && flagForSpotCheck(cid, memberId, templateVerdict.getFlagReason(), recheckText(null, templateTexts),
                         topic.getImgUrl(), topic.getImgArr());
+            if (ok != null && ok && trustedPublisherAfterPublish(cid, principalMemberId)) {
+                return AjaxResult.success(held ? "已提交审核" : "已发布", trustedPublicationData(cid));
+            }
             return (ok != null && ok) ? success(held ? "已提交审核" : "已发布") : error("该主题不是草稿，无法发布");
         }
         com.chengyinhub.business.domain.vo.TopicBundleSubmitResultVO result =
@@ -1796,6 +1846,9 @@ public class ApiTopicController extends BaseController {
                 && flagForSpotCheck(cid, memberId, templateVerdict.getFlagReason(), recheckText(null, templateTexts),
                     topic.getImgUrl(), topic.getImgArr())) {
             result.markHeldForReview();
+        }
+        if (trustedPublisherAfterPublish(cid, principalMemberId)) {
+            topicPublicationStatusService.refreshCommercialPublicationState(result);
         }
         return AjaxResult.success(result.isPublished() ? "已发布" : "已提交审核", result);
     }
@@ -2360,6 +2413,7 @@ public class ApiTopicController extends BaseController {
                     || !ownFulfillments.isEmpty();
             int unlockedChapterCount = hasFullStoryAccess ? totalChapterCount : 1;
             topicInfoVO.setTotalChapterCount(totalChapterCount);
+            applySelfPlayStart(topicInfoVO, cmsTopic, memberId, listOmsTicket, listCmsTopicChapter);
             topicInfoVO.setUnlockedChapterCount(unlockedChapterCount);
             topicInfoVO.setStoryLocked(unlockedChapterCount < totalChapterCount);
             List<TopicChapterVO> chapterVOList = new ArrayList<>();
@@ -2644,6 +2698,31 @@ public class ApiTopicController extends BaseController {
         return topicInfo(id, null, null, null);
     }
 
+    /** 通行证与「不留联系方式开始」三个字段(docs/api/contactless-start.md)。至多一条查询;读不到通行证按没有处理,不拖垮详情页。 */
+    private void applySelfPlayStart(TopicInfoVO out, CmsTopic topic, Long memberId,
+                                    List<OmsTicket> tickets, List<CmsTopicChapter> chapters) {
+        Date now = new Date();
+        boolean included = false, covered = false;
+        if (platformPassService != null) {
+            try {
+                com.chengyinhub.business.platformpass.PlatformPassService.RouteAccess access =
+                        platformPassService.routeAccess(memberId, topic, now);
+                included = access.included();
+                covered = access.covered();
+            } catch (RuntimeException unavailable) {
+                logger.warn("主题详情通行证覆盖读取失败 topicId={}", topic.getId(), unavailable);
+            }
+        }
+        out.setPlatformPassIncluded(included);
+        out.setPlatformPassCovered(covered);
+        boolean zeroPrice = topic.getSelfPlayPrice() != null && topic.getSelfPlayPrice().signum() == 0;
+        out.setContactlessStart(contactlessStartEnabled && memberId != null && memberId > 0
+                && !Boolean.TRUE.equals(out.getMerchantClosed())
+                && (zeroPrice
+                    ? com.chengyinhub.business.service.support.CommercialTopicPolicy.zeroPriceSelfPlayOpen(topic, tickets, chapters, now)
+                    : covered));
+    }
+
     static int resolveTopicCommentLimit(Integer commentLimit, Integer limit, Integer pageSize) {
         Integer chosen = commentLimit != null && commentLimit > 0 ? commentLimit
                 : limit != null && limit > 0 ? limit
@@ -2768,6 +2847,8 @@ public class ApiTopicController extends BaseController {
         // 闸在 SQL 里(clubMemberOnlyGate),这里只负责告诉它「看的人是谁」;没登录就是 null。
         cmsTopic.setViewerMemberId(member_id > 0 ? member_id : null);
 
+        // QA-223:拉丁关键词(shanghai / sh / 英文名)补命中条件;要在 startPage 前,见方法注释。
+        if (publicList) cmsTopicService.applyLatinSearch(cmsTopic);
         List<CmsTopic> list;
         startPage();
         list = publicList

@@ -83,4 +83,7 @@ public interface TmsBrowseRecordMapper
      * @return 实际删除行数
      */
     public int deleteBrowseRecordsBefore(@Param("cutoff") Date cutoff, @Param("limit") int limit);
+
+    /** 注销:删除本人的浏览记录(含 IP 与终端信息)。 */
+    int eraseByMember(@Param("memberId") Long memberId);
 }

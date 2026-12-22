@@ -12,4 +12,7 @@ public interface TrackDraftMapper {
     TrackDraft selectTrackDraftById(Long id);
     List<TrackDraft> selectTrackDraftList(TrackDraft draft);
     int updateTrackDraft(TrackDraft draft);
+
+    /** 注销:删除本人的轨迹草稿。 */
+    int eraseByMember(@org.apache.ibatis.annotations.Param("memberId") Long memberId);
 }

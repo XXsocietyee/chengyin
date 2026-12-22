@@ -20,4 +20,7 @@ public interface PhotoCheckIntentMapper {
             @Param("attemptLogId") Long attemptLogId);
     int markApplied(@Param("id") Long id, @Param("fingerprint") String fingerprint,
             @Param("attemptLogId") Long attemptLogId);
+
+    /** 注销:删除本人的拍照机审记录(照片引用与时刻)。 */
+    int eraseByMember(@Param("memberId") Long memberId);
 }

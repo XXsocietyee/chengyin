@@ -33,7 +33,7 @@ public class TeamInviteAttemptAspect {
             Long ip = consume("ip:" + IpUtils.getIpAddr(), 60);
             Long member = memberId != null && memberId > 0 ? consume("member:" + memberId, 10) : 0L;
             if (ip == null || ip > 60 || member == null || member > 10) {
-                throw new ServiceException("访问过于频繁，请稍候再试");
+                throw new ServiceException("访问过于频繁，请稍候再试").withErrorCode(com.chengyinhub.common.exception.ErrorCode.RATE_LIMITED);
             }
         } catch (ServiceException refused) {
             throw refused;

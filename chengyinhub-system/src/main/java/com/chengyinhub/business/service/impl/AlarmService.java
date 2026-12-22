@@ -1,6 +1,7 @@
 package com.chengyinhub.business.service.impl;
 
 import java.net.URL;
+import java.time.LocalDate;
 import java.util.concurrent.TimeUnit;
 
 import jakarta.annotation.PostConstruct;
@@ -63,6 +64,9 @@ public class AlarmService {
     /** Redis 租约不可用时的进程内兜底限频:同一事件 10 分钟只尝试一次(event 键为固定集合,不会无限增长)。 */
     private static final long LOCAL_THROTTLE_MS = 600_000L;
     private final java.util.concurrent.ConcurrentHashMap<String, Long> localAttempts =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private final java.util.concurrent.ConcurrentHashMap<String, LocalDate> dailyAttempts =
             new java.util.concurrent.ConcurrentHashMap<>();
 
     public AlarmService() {
@@ -135,6 +139,25 @@ public class AlarmService {
                     event, failure.getClass().getSimpleName());
             if (!claimLocally(event)) return;
         }
+        alarm(title, detail);
+    }
+
+    /** 同一事件每个日历日最多尝试一次;Redis 不可用时退回本进程内限频。 */
+    public void alarmOncePerDay(String event, LocalDate day, String title, String detail) {
+        if (event == null || !event.matches("[a-z][a-z0-9_.-]{0,79}")) {
+            throw new IllegalArgumentException("Invalid alarm event key");
+        }
+        if (day.equals(dailyAttempts.get(event))) return;
+        try {
+            if (Boolean.FALSE.equals(redisCache.setIfAbsent("alarm:attempt:" + event + ":" + day, "1", 48, TimeUnit.HOURS))) {
+                dailyAttempts.put(event, day);
+                return;
+            }
+        } catch (Exception failure) {
+            log.warn("[ALARM] Daily lease failed event={} type={}; falling back to local throttle",
+                    event, failure.getClass().getSimpleName());
+        }
+        if (day.equals(dailyAttempts.put(event, day))) return;
         alarm(title, detail);
     }
 

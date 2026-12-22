@@ -50,6 +50,13 @@ public class ApiPricingController extends BaseController {
     @Autowired
     private com.chengyinhub.business.service.ITopicCommercialReviewService topicCommercialReviewService;
 
+    /** 可信发布者(名单默认空 = 关闭):开售审核提交后另起事务尝试自动通过并开售。 */
+    @Autowired
+    private com.chengyinhub.business.service.ITrustedPublisherService trustedPublisherService;
+
+    @Autowired
+    private com.chengyinhub.business.service.impl.TopicPublicationService topicPublicationStatusService;
+
     @Operation(summary = "定价预览(阵容+成本构成+底价P_min)")
     @PostMapping("/preview")
     public AjaxResult preview(@RequestBody Map<String, Object> body) {
@@ -101,6 +108,11 @@ public class ApiPricingController extends BaseController {
             if ((isPositive(guidedPrice) || isPositive(selfPrice)) && !memberIdentityService.isRegistered(ownerOf(topicId))) {
                 return error("收费主题要先登记发布者实名(姓名与身份证号)，再确认终价");
             }
+            // 可信发布:同一请求重发(已由本人开售、自玩价相同)⇒ 回与首次相同的结果,不再锁价。
+            if (guidedPrice == null && ticketPrices == null && trustedPublisherService != null
+                    && trustedPublisherService.isTrustedSaleReplay(topicId, memberId, selfPrice)) {
+                return AjaxResult.success(TRUSTED_ON_SALE_MESSAGE, trustedSaleData(topicId));
+            }
             if (ticketPrices == null) {
                 pricingService.confirmPrice(topicId, guidedPrice, selfPrice,
                         asInt(body.get("guidedInventory")), asBd(body.get("leadCost")),
@@ -110,7 +122,11 @@ public class ApiPricingController extends BaseController {
                         asInt(body.get("guidedInventory")), asBd(body.get("leadCost")),
                         asInt(body.get("teamSize")), ticketPrices);
             }
-            return AjaxResult.success(afterConfirmMessage(topicId, memberId));
+            String message = afterConfirmMessage(topicId, memberId);
+            if (trustedPublisherAfterConfirm(topicId, memberId)) {
+                return AjaxResult.success(TRUSTED_ON_SALE_MESSAGE, trustedSaleData(topicId));
+            }
+            return AjaxResult.success(message);
         } catch (com.chengyinhub.business.exception.TopicPricingRuleMissingException e) {
             // MC-026:与 preview 同一句,不把内部异常原文透给作者。
             return error("平台费率暂未配置，请联系平台后重试");
@@ -119,6 +135,33 @@ public class ApiPricingController extends BaseController {
         } catch (IllegalStateException e) {
             return error(e.getMessage());
         }
+    }
+
+    static final String TRUSTED_ON_SALE_MESSAGE = "终价已确认，已开售";
+
+    /**
+     * 可信发布者:锁价与开售审核提交都已提交后,另起一个事务尝试自动通过开售审核并开售(finalizeForSale 全部终检)。
+     * actor 是登录本人;员工代店铺(scope=merchant)时与主题 owner 不同 ⇒ 不算。失败整笔回滚、只记日志,
+     * 开售审核单保持待审,后台人工流程照常可走。
+     */
+    private boolean trustedPublisherAfterConfirm(Long topicId, Long principalMemberId) {
+        if (trustedPublisherService == null || !trustedPublisherService.isEnabled()) return false;
+        try {
+            return trustedPublisherService.afterPriceConfirm(topicId, principalMemberId).isApproved();
+        } catch (RuntimeException e) {
+            logger.warn("可信发布自动开售失败,保留人工开售审核 topicId={}: {}", topicId, e.getMessage());
+            return false;
+        }
+    }
+
+    /** 自动开售后的回执:复用发布状态投影(publicationStatus.sale.onSale 等),不另造字段。 */
+    private Map<String, Object> trustedSaleData(Long topicId) {
+        CmsTopic topic = cmsTopicService.selectCmsTopicById(topicId);
+        Map<String, Object> data = new java.util.LinkedHashMap<>();
+        data.put("topicId", topicId);
+        data.put("lifecycle", topic == null ? null : topic.getLifecycle());
+        data.put("publicationStatus", topic == null ? null : topicPublicationStatusService.publicationStatus(topic));
+        return data;
     }
 
     /**

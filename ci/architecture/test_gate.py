@@ -1981,10 +1981,9 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
         self.assertEqual(44, len(q_owners))
         self.assertEqual(144, len({m for o in q_owners for m in o["members"]}))
         self.assertTrue(all(o["forbidden_backrefs"] and "allowed_consumers" not in o for o in q_owners))
-        # 原 60 条 Q_ 边保持冻结;与 PC_(平台自发兑换码,2026-11-23)相连的 4 条在下方 PC_ 段逐条断言,
-        # 与 CT_(创作者模板,2026-12-19)相连的 1 条在下方 12-18 车道段逐条断言。
+        # 原 60 条 Q_ 边保持冻结;与 PC_(平台自发兑换码,2026-11-23)相连的 4 条在下方 PC_ 段逐条断言。
         self.assertEqual(60, len([e for e in now["allowed_directions"] if any(n.startswith("Q_") for n in e)
-                                  and not any(n.startswith(("PC_", "CT_")) for n in e)]))
+                                  and not any(n.startswith("PC_") for n in e)]))
         # 上线候选新增边界(业主 2026-11-10/11 批准上线):8 个 P_ 职责各登记 1 个类型,只有反馈链 2 条前向边。
         p_owners = [o for o in now["owners"] if o["id"].startswith("P_")]
         self.assertEqual(8, len(p_owners))
@@ -2080,60 +2079,41 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
                           ("CR_CLUB_ADMISSION_RECEIPT", "M_AUTHOR_WRITE_RECEIPT"),
                           ("CR_CLUB_ROLE_RECEIPT", "SHARED_BUSINESS_AUDIT_PORT")},
                          {tuple(e) for e in now["allowed_directions"] if any(n.startswith("CR_") for n in e)})
-        # 2026-12-19 12-18 车道合并登记(业主 2026-12-19 批准;合并 #429 / #431 及俱乐部 / 收藏品 / 诊断 / 创作者提案):
-        # 31 个职责精确登记 39 个类型;前向边全部取自各分支源码 import,只新增职责与前向边。
-        # 除诊断存储(沿用 #423 提案)外,每个存储只允许本车道服务消费。
-        lanes = [o for o in now["owners"] if o["id"].startswith(("BM_", "BP_", "BC_", "PL_", "CT_"))]
-        self.assertEqual(["BM_DEVICE_PUSH_API", "BM_DEVICE_PUSH", "BM_DEVICE_PUSH_STORAGE",
-                          "BM_LIVE_ACTIVITY_API", "BM_LIVE_ACTIVITY", "BM_LIVE_ACTIVITY_STORAGE",
-                          "BP_PASSPORT_API", "BP_PASSPORT", "BP_PASSPORT_STORAGE",
-                          "BP_RECAP_API", "BP_RECAP", "BP_RECAP_STORAGE",
-                          "BC_CLUB_EVENT_API", "BC_CLUB_EVENT", "BC_CLUB_EVENT_STORAGE",
-                          "BC_CLUB_CALENDAR_API", "BC_CLUB_CALENDAR", "BC_CLUB_CALENDAR_STORAGE",
-                          "BC_PICKUP_API", "BC_PICKUP_IDENTITY", "BC_PICKUP_STORAGE",
-                          "BC_LEGEND_API", "BC_LEGEND", "BC_LEGEND_STORAGE",
-                          "BC_COLLECTIBLE_API", "BC_COLLECTIBLE_STORAGE",
-                          "PL_APP_DIAGNOSTICS_API", "PL_APP_DIAGNOSTICS", "PL_APP_DIAGNOSTICS_STORAGE",
-                          "CT_CREATOR_TEMPLATE", "CT_CREATOR_TEMPLATE_LINEAGE_STORAGE"], [o["id"] for o in lanes])
-        self.assertEqual([1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 1, 2, 1, 1, 2, 1, 1, 1],
-                         [len(o["members"]) for o in lanes])
-        self.assertEqual(39, len({m for o in lanes for m in o["members"]}))
-        self.assertEqual(["chengyinhub-admin", "chengyinhub-system", "chengyinhub-system"] * 8 + ["chengyinhub-admin", "chengyinhub-system"]
-                         + ["chengyinhub-admin", "chengyinhub-system", "chengyinhub-system"] + ["chengyinhub-system"] * 2,
-                         [o["module"] for o in lanes])
-        self.assertTrue(all(o["forbidden_backrefs"] for o in lanes))
-        # 每个职责的禁止回依赖都不包含自身实际调用的下游(避免 API 禁止自己调用的服务)。
-        members = {m: o["id"] for o in lanes for m in o["members"]}
-        self.assertTrue(all(members.get(b) not in {e[1] for e in now["allowed_directions"] if e[0] == o["id"]}
-                            for o in lanes for b in o["forbidden_backrefs"]))
-        self.assertEqual(["BM_DEVICE_PUSH_STORAGE", "BM_LIVE_ACTIVITY_STORAGE", "BP_PASSPORT_STORAGE", "BP_RECAP_STORAGE",
-                          "BC_CLUB_EVENT_STORAGE", "BC_CLUB_CALENDAR_STORAGE", "BC_PICKUP_STORAGE", "BC_LEGEND_STORAGE",
-                          "BC_COLLECTIBLE_STORAGE", "CT_CREATOR_TEMPLATE_LINEAGE_STORAGE"],
-                         [o["id"] for o in lanes if "allowed_consumers" in o])
-        self.assertTrue(all(set(o["allowed_consumers"]) <= set(o["forbidden_backrefs"]) for o in lanes if "allowed_consumers" in o))
-        self.assertEqual({("BM_DEVICE_PUSH_API", "BM_DEVICE_PUSH"), ("BM_DEVICE_PUSH", "BM_DEVICE_PUSH_STORAGE"),
-                          ("BM_LIVE_ACTIVITY_API", "BM_LIVE_ACTIVITY"), ("BM_LIVE_ACTIVITY", "BM_LIVE_ACTIVITY_STORAGE"),
-                          ("BP_PASSPORT_API", "BP_PASSPORT"), ("BP_PASSPORT", "BP_PASSPORT_STORAGE"),
-                          ("BP_PASSPORT", "SHARED_BUSINESS_AUDIT_PORT"),
-                          ("BP_RECAP_API", "BP_RECAP"), ("BP_RECAP", "BP_RECAP_STORAGE"),
-                          ("BC_CLUB_EVENT_API", "BC_CLUB_EVENT"), ("BC_CLUB_EVENT", "BC_CLUB_EVENT_STORAGE"),
-                          ("BC_CLUB_EVENT", "L8_SENSITIVE_LIBRARY"),
-                          ("BC_CLUB_CALENDAR_API", "BC_CLUB_CALENDAR"), ("BC_CLUB_CALENDAR", "BC_CLUB_CALENDAR_STORAGE"),
-                          ("BC_PICKUP_IDENTITY", "BC_PICKUP_STORAGE"),
-                          ("BC_LEGEND_API", "BC_LEGEND"), ("BC_LEGEND", "BC_LEGEND_STORAGE"),
-                          ("PL_APP_DIAGNOSTICS_API", "PL_APP_DIAGNOSTICS"), ("PL_APP_DIAGNOSTICS", "PL_APP_DIAGNOSTICS_STORAGE"),
-                          ("CT_CREATOR_TEMPLATE", "CT_CREATOR_TEMPLATE_LINEAGE_STORAGE"),
-                          ("CT_CREATOR_TEMPLATE", "Q_TOPIC_REVISION")},
-                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith(("BM_", "BP_", "BC_", "PL_", "CT_")) for n in e)})
+        # 2026-12-22 会员照片文件删除(#465):2 个职责各登记 1 个类型。队列存储只允许删除服务消费;服务不得反向依赖
+        # 交文件给它的注销、广场与定时任务。它引用的其余类型都没有登记职责,所以源码里的前向边只有这一条。
+        me = [o for o in now["owners"] if o["id"].startswith("ME_")]
+        self.assertEqual(["ME_MEDIA_ERASURE", "ME_MEDIA_ERASURE_STORAGE"], [o["id"] for o in me])
+        self.assertEqual({"chengyinhub-system"}, {o["module"] for o in me})
+        self.assertEqual([["com.chengyinhub.business.service.impl.AccountMediaErasureService"],
+                          ["com.chengyinhub.business.mapper.AccountMediaErasureMapper"]], [o["members"] for o in me])
+        self.assertEqual({"com.chengyinhub.business.service.impl.AccountDeregistrationServiceImpl",
+                          "com.chengyinhub.business.service.impl.CommunityPostServiceImpl",
+                          "com.chengyinhub.business.task.AccountMediaErasureTask"}, set(me[0]["forbidden_backrefs"]))
+        self.assertNotIn("allowed_consumers", me[0])
+        self.assertEqual(me[0]["members"], me[1]["allowed_consumers"])
+        self.assertEqual(me[0]["members"], me[1]["forbidden_backrefs"])
+        self.assertEqual({("ME_MEDIA_ERASURE", "ME_MEDIA_ERASURE_STORAGE")},
+                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("ME_") for n in e)})
+        # 2026-12-22 可信发布者(#507,名单默认空):服务接口与实现各登记 1 个职责;实现只经 IAuditTaskService 通过审核。
+        tp = [o for o in now["owners"] if o["id"].startswith("TP_")]
+        self.assertEqual(["TP_TRUSTED_PUBLISHER_PORT", "TP_TRUSTED_PUBLISHER"], [o["id"] for o in tp])
+        self.assertEqual(["chengyinhub-system", "chengyinhub-system"], [o["module"] for o in tp])
+        self.assertEqual([["ITrustedPublisherService"], ["TrustedPublisherServiceImpl"]],
+                         [[m.rsplit(".", 1)[1] for m in o["members"]] for o in tp])
+        self.assertTrue(all(o["forbidden_backrefs"] for o in tp))
+        self.assertEqual({},
+                         {o["id"]: sorted(m.rsplit(".", 1)[1] for m in o["allowed_consumers"]) for o in tp if "allowed_consumers" in o})
+        self.assertEqual({("TP_TRUSTED_PUBLISHER", "TP_TRUSTED_PUBLISHER_PORT")},
+                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("TP_") for n in e)})
         # 12-01: the fa8a9d00 anchor already contains every later group, so apply the
         # same "pre-dbd12 owners/directions" filter to both sides instead of only `now`.
         def pre_owners(owners):
-            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "BM_", "BP_", "BC_", "PL_", "CT_"))
+            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "TP_"))
                     and o["id"] not in l8_owners and o["id"] not in r9_owners
                     and o["id"] not in r28_owners and o["id"] not in entitlement_owners]
         def pre_directions(directions):
             return [e for e in directions
-                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "BM_", "BP_", "BC_", "PL_", "CT_")) for n in e) and tuple(e) not in self.original_intent_edges
+                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "TP_")) for n in e) and tuple(e) not in self.original_intent_edges
                     and tuple(e) not in l8_edges and not any(n in r28_owners or n in entitlement_owners for n in e)]
         self.assertTrue(pre_owners(old["owners"]) and pre_directions(old["allowed_directions"]))
         self.assertEqual(pre_owners(old["owners"]), pre_owners(now["owners"]))

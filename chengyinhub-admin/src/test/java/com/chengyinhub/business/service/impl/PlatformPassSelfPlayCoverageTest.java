@@ -66,7 +66,7 @@ class PlatformPassSelfPlayCoverageTest {
 
     @Test
     void publishedPlayerAndClubTopicsUseRealSharedCoverageAndPersistZeroPriceClaims() {
-        for (String source : List.of("MEMBER", "CLUB")) {
+        for (String source : List.of("MEMBER", "CLUB", "APPLE")) {
             Fixture fixture = fixture();
             CmsTopic topic = fixture.topicMapper.selectCmsTopicByIdForUpdate(TOPIC_ID);
             topic.setMemberId(77L);
@@ -83,10 +83,17 @@ class PlatformPassSelfPlayCoverageTest {
             }
             PlatformPassMapper passMapper = mock(PlatformPassMapper.class);
             PlatformPassProperties props = new PlatformPassProperties();
-            props.setEnabled(true);
+            // APPLE：小程序总开关关闭，只有从 Apple 买的段，走的是同一条下单代码
+            boolean apple = "APPLE".equals(source);
+            props.setEnabled(!apple);
+            if (apple) {
+                props.getApple().setBundleId("com.example.pass");
+                props.getApple().setAppAppleId(1L);
+                props.getApple().setRootCertificatePaths(List.of("/unused/root.cer"));
+            }
             Date validTo = new Date(4_102_444_800_000L);
             when(passMapper.selectActiveMembership(eq(MEMBER_ID), any(Date.class)))
-                    .thenReturn(Map.of("id", 77L, "valid_to", validTo));
+                    .thenReturn(Map.of("id", 77L, "valid_to", validTo, "channel", apple ? "APPLE" : "XPAY"));
             // 覆盖与领取同一口径：已发布 + 自玩可领；领取在事务内按退款同一锁序重验这一段
             when(passMapper.selectCoverageTopics(List.of(TOPIC_ID))).thenReturn(List.of(Map.of("id", TOPIC_ID,
                     "self_play", 1, "self_play_price", new BigDecimal("100.00"), "lifecycle", 3,

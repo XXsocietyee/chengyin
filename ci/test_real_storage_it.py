@@ -494,13 +494,13 @@ class RegistryContractTest(unittest.TestCase):
         # p0-acceptance-ac1(AC1)：核销 5 + 跨账号 3 + 城市跑 2 + 自由探索供给闸 2 + 注销 1 + 需补供给恢复(P0-23) 4。
         # port-*：同批 master 侧移植，类与条数同原批；port-core-funds 27；port-ai-quota 22；port-f3-growth 12；port-f3-evidence 4。
         expected = {"core-funds": 27, "ai-quota": 32, "e04-07-coupon": 10, "community-e02": 14,
-                    "b05-visibility": 3, "f3-growth": 12, "extra-storage": 147,
+                    "b05-visibility": 3, "f3-growth": 12, "extra-storage": 148,
                     "port-e04-07-coupon": 10, "port-community-e02": 14, "port-b05-visibility": 3,
-                    "port-extra-storage": 147,
+                    "port-extra-storage": 148,
                     "port-core-funds": 27, "port-ai-quota": 32,
                     "port-f3-growth": 12, "port-f3-evidence": 4,
                     "funnel-max-date": 4, "port-prelaunch-69": 40,
-                    "p0-acceptance-ac1": 17, "architecture-day-batch1": 79,
+                    "p0-acceptance-ac1": 18, "architecture-day-batch1": 79,
                     "architecture-day-wave2": 87, "architecture-day-photo": 15,
                     "architecture-day-broadcast-migration": 12, "architecture-day-settlement": 7,
                     "architecture-day-state-recovery": 51,
@@ -538,9 +538,9 @@ class RegistryContractTest(unittest.TestCase):
                     "architecture-day-before-start-notice": 12,
                     "architecture-day-commerce-generic-guard": 6,
                     "architecture-day-refund-lifecycle": 76,
-                    "architecture-day-integrated-changes": 982,  # Source counts: D89 adoption +5, AI recovery +8, ASR refund +1
+                    "architecture-day-integrated-changes": 983,  # FreeSelfPlayCreateRealDbIT +1, Source counts: D89 adoption +5, AI recovery +8, ASR refund +1
                     "payment-intent-correctness": 30,
-                    "marketing-db-acceptance": 252,  # whole-yuan SeatProductBackfillMySqlIT 4 -> 5, DEC-F17 PlatformCodeSeatOrderMySqlIT +5, ClubEventTransferCancellation 14 -> 15, PostGameOutcomeMapperMySqlIT +10 (qx-c3), PlatformPassMySqlIT +9 (D108/D113), SeatProductBackfillMySqlIT +4 (seat products 20261124 + SEATS2 open-ended), DEC-F12 RegistrationSeatInvitationMySqlIT 7 -> 11
+                    "marketing-db-acceptance": 291,  # ContactlessStartMySqlIT +14, ApplePassMySqlIT +25, whole-yuan SeatProductBackfillMySqlIT 4 -> 5, DEC-F17 PlatformCodeSeatOrderMySqlIT +5, ClubEventTransferCancellation 14 -> 15, PostGameOutcomeMapperMySqlIT +10 (qx-c3), PlatformPassMySqlIT +9 (D108/D113), SeatProductBackfillMySqlIT +4 (seat products 20261124 + SEATS2 open-ended), DEC-F12 RegistrationSeatInvitationMySqlIT 7 -> 11
                     "launch-l-payout": 9,  # l-payout EcomPayoutMapperMySqlIT
                     "launch-l-payout2": 6,  # l-payout2 EcomPayoutWiringMySqlIT
                     "launch-l-payout3": 9,  # l-payout3 EcomCombineMapperMySqlIT
@@ -554,7 +554,7 @@ class RegistryContractTest(unittest.TestCase):
     def test_reviewed_implicit_it_suites_have_explicit_fresh_storage_routes(self):
         reg = registry()
         expected = {
-            "com.chengyinhub.business.it.FreeSelfPlayCreateRealDbIT": (1, "CHENGYIN_SELFCREATE_IT_MYSQL"),
+            "com.chengyinhub.business.it.FreeSelfPlayCreateRealDbIT": (2, "CHENGYIN_SELFCREATE_IT_MYSQL"),
             "com.chengyinhub.business.service.impl.ImLegacyReadLockMySqlIT": (5, "CHENGYIN_IM_LEGACY_LOCK_MYSQL_IT"),
             "com.chengyinhub.business.it.CoopClubApplyInboxMySqlIT": (1, None),
             "com.chengyinhub.business.it.CoopServiceRealDbIT": (1, None),

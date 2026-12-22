@@ -49,12 +49,16 @@ mvn -B clean test
 MYBATIS_ITS=(
   AuthorWriteReceiptMySqlIT
   WechatMemberRegistrationMySqlIT
+  # 2026-12-22 账号关联:「空账号」逐类数据判定、并发绑号/合并、事务回滚与审计脱敏,真表结构 + 真行锁才验得动。
+  AccountLinkMySqlIT
   # 合成账号/内容：真实HTTP角色幂等与撤权、公开节点计数一致性及分页SQL预算。
   ClubRoleHttpMySqlIT
   PublicTopicStationCountMySqlIT
   PublicMemberFriendCountMySqlIT
   CommunityActivityReferenceMySqlIT
   CommunityMediaEditMySqlIT
+  # 广场每分钟维护轮次：一行失败不得让通知、搜索、处置、删除编排一起回滚。
+  CommunityMaintenanceRoundMySqlIT
   LegacyReplyCountMySqlIT
   AppMediaAssetMySqlIT
   # 2026-08-19:类间隔离契约本身也点名跑 —— 它有三条负控(共用必撞 / 真查 information_schema /
@@ -136,6 +140,10 @@ MYBATIS_ITS=(
   ClubLeadOpsSoldLockMySqlIT
   VerificationRiskQueueMySqlIT
   AccountDeregistrationRaceMySqlIT
+  # Apple 令牌撤销 × 账号关联:普通注销撤销;合并后存活账号仍持有同一 Apple id 不撤销;存活账号再注销只撤销一次。
+  AppleTokenRevocationMySqlIT
+  # 只用 Apple 登录的账号在 App 内注销:precheck 回 APPLE/WECHAT_APP;证明被拒时库里零变化;通过后 7 天冷静期与丢包重放;nonce 一次性。
+  DeregistrationAppleProofMySqlIT
   # R12-E2E 旅程全链路:建局→到店→问问题→判错→检定→推进→阶段结算→结局全走真库真 mapper;
   #   并发 settle 幂等另有一条负控(测试内临时摘掉动作/回执两把唯一键,断言并发重放消失后再还原)。
   JourneyFullFlowMySqlIT
@@ -148,6 +156,10 @@ MYBATIS_ITS=(
   P0CityRunChainMySqlIT
   P0FreeExploreSupplyGateMySqlIT
   P0DeregistrationMySqlIT
+  # 2026-12-22 注销足迹清理:真实 DDL 上逐表核对删除/匿名化、队友成绩不变、可重跑,并核对存量清理脚本默认只读且与在线清理一致。
+  AccountFootprintErasureMySqlIT
+  # 2026-12-22 会员照片文件删除(注销、已删广场帖):真实 DDL 上逐来源排队、归属证明、在用则保留、两进程抢占、广场任务只排队不删、存量脚本排队与在线一致。
+  AccountMediaErasureMySqlIT
   # P0-23 需补供给恢复:必选章退出停售 → 批准补位并生效 → 仅主办显式恢复;未补/过期/越权/重放均不恢复。
   P0FreeExploreSupplyRecoveryMySqlIT
   # 2026-10-22 发布验收 P1 玩家念头(领取/步数基线/达成加运气上限仅一次)与隐私(按用途撤回、到访头像窗口、
@@ -185,6 +197,9 @@ MYBATIS_ITS=(
   # Lane BF4(W48R SHOULD-FIX 1):同意记录 requestId 去重 —— 并发同号重放只落一行、不一致重放 409、
   #   RR 旧快照下必须当前读到原记录。类上门控 CHENGYIN_CONSENT_IDEMPOTENCY_MYSQL_IT=1,下面 mvn 行显式打开。
   ConsentRecordIdempotencyMySqlIT
+  # 2026-12-22 隐私政策/用户协议按客户端展示版本:交付配置下小程序原调用不变、两端各自版本互不重问、
+  #   一端撤回两端生效、未知版本拒绝且零写入、漫游门禁随 accepted-versions、并发同基线只成一条。
+  ConsentVersionPerClientMySqlIT
   # BE-13 交付元数据:真 mapper XML 读 cms_topic_template_meta / 章节投入 / topic_sale_snapshot,
   #   并证明商家节点数据层可见性闸仍把未审节点挡在公开交付摘要之外。不点名 = CI 永远跑不到这条边界。
   TopicDeliveryMetadataMySqlIT

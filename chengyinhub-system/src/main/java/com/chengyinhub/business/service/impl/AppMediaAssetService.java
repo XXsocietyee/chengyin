@@ -86,7 +86,9 @@ public class AppMediaAssetService {
         Runnable dispatch = () -> {
             if (textSecurity == null || members == null || machineCheckType(id) == 0) return;
             com.chengyinhub.business.domain.UmsMember author = members.selectUmsMemberById(((Number)row.get("memberId")).longValue());
-            if (author == null || !textSecurity.canSubmitMedia(author.getWxOpenId())) return;
+            // 微信能送检照旧;没有小程序 openid 时第二通道可审图才送(私有上传在机审/人工通过前本就不公开)。
+            if (author == null || !(textSecurity.canSubmitMedia(author.getWxOpenId())
+                    || textSecurity.canMachineCheckMedia(author.getWxOpenId()))) return;
             textSecurity.submitMediaCheckOne(com.chengyinhub.business.service.IWxContentSecurityService.BIZ_TYPE_MEDIA_ASSET,
                     id, securityCheckFetchUrl(id), machineIdentity(id), author.getWxOpenId());
         };

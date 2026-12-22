@@ -341,4 +341,27 @@
         limit 20
     </select>
 
+    <delete id="eraseSoloProgressByMember">
+        delete from player_node_progress
+        where member_id = #{memberId} and activity_id = 0
+          and not exists (select 1 from cms_registration r where r.member_id = #{memberId}
+                and (r.topic_id = player_node_progress.topic_id
+                  or (r.owner_type = 1 and r.owner_id = player_node_progress.topic_id)))
+          and not exists (select 1 from cms_registration_seat_invitation i
+                where i.invitee_member_id = #{memberId} and i.topic_id = player_node_progress.topic_id)
+          and not exists (select 1 from gift_entitlement g where g.claimed_member_id = #{memberId})
+          and not exists (select 1 from play_team_member tm join play_team t on t.id = tm.team_id
+                where tm.member_id = #{memberId} and t.owner_type = 1
+                  and t.owner_id = player_node_progress.topic_id)
+    </delete>
+
+    <update id="scrubProgressByMember">
+        update player_node_progress
+        set longitude = null, latitude = null, pic_url = null, visit_method = null, visit_time = null
+        where member_id = #{memberId}
+    </update>
+
+    <delete id="eraseRunStartModesByMember">
+        delete from play_run_start_mode where member_id = #{memberId}
+    </delete>
 </mapper>

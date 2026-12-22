@@ -93,6 +93,9 @@ public class RegistrationOrderServiceImpl implements IRegistrationOrderService {
         if (requestId == null) {
             throw new IllegalArgumentException("报名幂等键不能为空");
         }
+        if (request.startsWithoutContact()) {
+            request.dropContact();
+        }
         String requestFingerprint = fingerprint(memberId, request);
         RegistrationOrderResult replay = findReplay(memberId, request, requestId, requestFingerprint);
         if (replay != null) {
