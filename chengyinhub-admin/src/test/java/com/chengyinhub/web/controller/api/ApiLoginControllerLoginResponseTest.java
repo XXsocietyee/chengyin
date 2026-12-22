@@ -3,6 +3,7 @@ package com.chengyinhub.web.controller.api;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.chengyinhub.business.domain.UmsMember;
+import com.chengyinhub.business.service.ICmsPointsSettingService;
 import com.chengyinhub.business.service.IUmsMemberService;
 import com.chengyinhub.common.core.domain.entity.AppUser;
 import com.chengyinhub.common.core.domain.model.LoginAppUser;
@@ -23,7 +24,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -41,15 +46,17 @@ class ApiLoginControllerLoginResponseTest {
 
     private MockMvc mockMvc;
     private LoginAppUser loginAppUser;
+    private AppLoginService loginService;
+    private IUmsMemberService memberService;
 
     @BeforeEach
     void setUp() {
         UmsMember member = memberWithSensitiveFields();
-        IUmsMemberService memberService = mock(IUmsMemberService.class);
+        memberService = mock(IUmsMemberService.class);
         when(memberService.selectUmsMemberList(any(UmsMember.class)))
                 .thenReturn(Collections.singletonList(member));
         when(memberService.getOrCreateWechatMember("existing-openid")).thenReturn(member);
-        AppLoginService loginService = mock(AppLoginService.class);
+        loginService = mock(AppLoginService.class);
         when(loginService.login("13800000000", "password", "existing-openid"))
                 .thenReturn("password-token");
         when(loginService.login("existing-openid")).thenReturn("code-token");
@@ -57,6 +64,7 @@ class ApiLoginControllerLoginResponseTest {
         ApiLoginController controller = new StubOpenIdLoginController(loginAppUser);
         ReflectionTestUtils.setField(controller, "umsMemberService", memberService);
         ReflectionTestUtils.setField(controller, "appLoginService", loginService);
+        ReflectionTestUtils.setField(controller, "cmsPointsSettingService", mock(ICmsPointsSettingService.class));
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 
@@ -82,6 +90,34 @@ class ApiLoginControllerLoginResponseTest {
                 .andReturn().getResponse().getContentAsString();
 
         assertEquals(LOGIN_DATA_KEYS, loginDataKeys(body));
+    }
+
+    @Test
+    void phoneLoginRecordsIphoneChannelRegardlessOfClientSuppliedChannel() throws Exception {
+        when(loginService.loginByMember(any(UmsMember.class), eq("phone"), eq("13800000000"), isNull(),
+                eq(LoginAppUser.CHANNEL_IOS_APP))).thenReturn("phone-token");
+
+        mockMvc.perform(post("/api/login/phone").param("phone", "13800000000").param("code", "123456")
+                        .param("loginChannel", LoginAppUser.CHANNEL_MINI_PROGRAM)
+                        .header("loginChannel", LoginAppUser.CHANNEL_MINI_PROGRAM))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("phone-token"));
+    }
+
+    @Test
+    void webRegistrationDoesNotRecordTheIphoneChannel() throws Exception {
+        when(memberService.selectUmsMemberList(any(UmsMember.class)))
+                .thenReturn(Collections.emptyList())
+                .thenReturn(Collections.singletonList(memberWithSensitiveFields()));
+        when(memberService.insertUmsMember(any(UmsMember.class))).thenReturn(1);
+
+        mockMvc.perform(post("/api/register/web").param("phone", "13800000000")
+                        .param("smscode", "123456").param("password", "password")
+                        .param("loginChannel", LoginAppUser.CHANNEL_IOS_APP))
+                .andExpect(status().isOk());
+
+        verify(loginService).loginByMember(any(UmsMember.class), eq("phone"), eq("13800000000"), isNull());
+        verify(loginService, never()).loginByMember(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -161,6 +197,11 @@ class ApiLoginControllerLoginResponseTest {
         @Override
         protected String getOpenID(String code) {
             return "existing-openid";
+        }
+
+        @Override
+        protected boolean checkMscode(String phone, String code, jakarta.servlet.http.HttpServletRequest request) {
+            return true;
         }
     }
 }
