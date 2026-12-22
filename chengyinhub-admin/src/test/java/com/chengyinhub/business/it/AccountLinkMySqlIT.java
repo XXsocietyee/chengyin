@@ -84,12 +84,13 @@ class AccountLinkMySqlIT {
 
     @BeforeAll
     static void createSchema() throws Exception {
-        fixtures = new DriverManagerDataSource(MybatisItDatabase.url("account_link"),
+        // 夹具只插被测的那一行，不补它引用的其它业务行；被测连接池不关外键检查。
+        fixtures = new DriverManagerDataSource(
+                MybatisItDatabase.url("account_link") + "&sessionVariables=FOREIGN_KEY_CHECKS=0",
                 MybatisItDatabase.user(), MybatisItDatabase.password());
         jdbc = new JdbcTemplate(fixtures);
         String base = Files.readString(REPO.resolve("sql/base_schema_20260818.sql"), StandardCharsets.UTF_8);
         try (Connection connection = fixtures.getConnection(); Statement statement = connection.createStatement()) {
-            statement.execute("SET FOREIGN_KEY_CHECKS=0");
             for (String table : BASE_TABLES) {
                 statement.execute(createTable(base, table));
             }
