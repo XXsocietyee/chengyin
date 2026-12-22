@@ -1512,5 +1512,29 @@
     "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
     "decl": "--cy-color-status-danger: #B52134",
     "reason": "r17 L08 #8(c4 P1-2):浅底配色的「答对了」绿 / 答错红压到 >= 4.5:1(scripts/gen-look-palettes.js 生成,tests/unit/r17-l08-light-palette-contrast.test.js 钉对比度);WCAG 1.4.3,Skyline 与 WebView 同改"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".gp2__ctl-a--ready",
+    "decl": "animation: gp2Ready 1.6s infinite",
+    "reason": "r17 L09 #10 新功能样式,两种渲染都要:hintReadyAfter 到了「提示」入口脉动(从不自动打开),减动效时关掉;WebView 回落须与 Skyline 同样显示"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".play--reduced-motion .gp2__ctl-a--ready",
+    "decl": "animation: none",
+    "reason": "r17 L09 #10 新功能样式,两种渲染都要:hintReadyAfter 到了「提示」入口脉动(从不自动打开),减动效时关掉;WebView 回落须与 Skyline 同样显示"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": "@keyframes gp2Ready > 50%",
+    "decl": "opacity: .45",
+    "reason": "r17 L09 #10 新功能样式,两种渲染都要:hintReadyAfter 到了「提示」入口脉动(从不自动打开),减动效时关掉;WebView 回落须与 Skyline 同样显示"
+  },
+  {
+    "file": "pages/play/play-help.wxss",
+    "selector": ".hl__tag",
+    "decl": "opacity: .7",
+    "reason": "r17 L09 #10 新功能样式,两种渲染都要:提示梯 v2 每层的「级别 · 分类」标签(去哪看 · 地点)弱化显示;只作用于新 .hl__tag 节点,旧节点不变"
   }
 ]

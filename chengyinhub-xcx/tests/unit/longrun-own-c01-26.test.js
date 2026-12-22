@@ -16,7 +16,8 @@ function load() {
   let definition, scan, picked; const requests = [], completed = [];
   global.getApp = () => ({ globalData: {}, getUserID: () => '11', sendRequest: r => requests.push(r), chooseImage: cb => { picked = cb; } });
   global.Page = value => { definition = value; };
-  global.wx = { scanCode: options => { scan = options; }, showToast() {}, ...memoryStorage() };
+  // r17 #9:看答案先确认「这一站记 0 分」,夹具按「确认」走,后续作用域核对不变
+  global.wx = { scanCode: options => { scan = options; }, showToast() {}, showModal: o => o.success({ confirm: true }), ...memoryStorage() };
   const file = path.resolve(__dirname, '../../pages/play/index.js'); delete require.cache[file]; delete require.cache[ROUTE_STATE]; require(file);
   const page = Object.assign({}, definition, { data: { activityId: 9, topicId: 8, mode: 1, game: { nodeId: 31 }, answerInput: 'fixture' },
     _routeState: { sessionId: 's9', version: 4 }, _routeActions: {}, setData(patch) { Object.assign(this.data, patch); },

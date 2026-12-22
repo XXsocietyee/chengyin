@@ -3300,7 +3300,10 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                 options.add(item);
             }
             value.put("options", options);
-            value.put("maxTries", cfg.path("maxTries").asInt(0));
+            // r17 #9:指认的有效机会(1–2)由服务端算;其余问答仍是作者原值。remainingTries 只在有限次时给。
+            int qaTries = AdvancedActionJudgement.qaAllowedTries(config, cfg);
+            value.put("maxTries", qaTries);
+            if (qaTries > 0) value.put("remainingTries", Math.max(0, qaTries - st.path("attempts").asInt(0)));
             value.put("xp", cfg.path("xp").asInt(0));
             value.put("attempts", st.path("attempts").asInt(0));
             value.put("finished", st.path("finished").asBoolean(false));
@@ -4510,7 +4513,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         JsonNode qa = config.path("qa");
         if (!qa.path("enabled").asBoolean(false) || !"PICK".equals(qa.path("mode").asText(""))) return null;
         if (!state.path("qa").path("finished").asBoolean(false)) return null;
-        int maxTries = qa.path("maxTries").asInt(0);
+        // r17 #9:指认机会与判题同一口径(1–2 次),机会用完的错误指认走「指认错误」结局(loseScreen)。
+        int maxTries = AdvancedActionJudgement.qaAllowedTries(config, qa);
         int remaining = maxTries <= 0 ? 1
                 : Math.max(0, maxTries - state.path("qa").path("attempts").asInt(0));
         AccusationOutcomePolicy.Verdict verdict = AccusationOutcomePolicy.judge(

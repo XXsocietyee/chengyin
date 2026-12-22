@@ -1371,9 +1371,9 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       </view>
       <view class="gp2__hint" wx:for="{{lk.rows(shownHints)}}" wx:key="key">{{item.text}}</view>
       <view class="gp2__reveal" wx:if="{{revealed}}">{{game.reveal}}</view>
-      <view class="gp2__scorecap" wx:if="{{game.puzzleScoring}}">当前最高 {{puzzleScoreCap}} 解谜分</view>
+      <view class="gp2__scorecap" wx:if="{{game.puzzleScoring}}">{{costLine || '当前最高 ' + puzzleScoreCap + ' 解谜分'}}</view>
       <view class="gp2__ctl" wx:if="{{!gRight}}">
-        <text class="gp2__ctl-a" wx:if="{{helpPanel.enabled}}" bindtap="openHelpPanel" aria-role="button" aria-label="提示" hover-class="cy-pressed" hover-stay-time="80">提示</text>
+        <text class="gp2__ctl-a {{helpPanel.ready ? 'gp2__ctl-a--ready' : ''}}" wx:if="{{helpPanel.enabled}}" bindtap="openHelpPanel" aria-role="button" aria-label="提示" hover-class="cy-pressed" hover-stay-time="80">提示</text>
         <text class="gp2__ctl-a" wx:elif="{{canHint}}" bindtap="useHint" hover-class="cy-pressed" hover-stay-time="80">看提示（{{hintLabel}}）</text>
         <text class="gp2__ctl-b" wx:if="{{canReveal && !helpPanel.enabled}}" bindtap="revealAnswer" hover-class="cy-pressed" hover-stay-time="80">实在解不出，揭示答案</text>
         <text class="gp2__ctl-ref" wx:if="{{game.remoteFallbackImage || game.qImg || game.photo}}" bindtap="openRemoteFallback" aria-role="button" aria-label="现场被围挡或找不到，查看实景参考图继续" hover-class="cy-pressed" hover-stay-time="80">现场被围挡/找不到？查看实景参考图继续</text>
@@ -1388,7 +1388,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     <view class="gp2__cta" wx:elif="{{game.vm==6 && preference.result}}" bindtap="finishPreferenceResult" hover-class="cy-pressed" hover-stay-time="80">收下本站建议</view>
     <view class="gp2__cta" wx:elif="{{game.vm==6 && (!preference.inheritedTags.length || preference.answerHere)}}" bindtap="nextPreferenceStep" hover-class="cy-pressed" hover-stay-time="80">{{preference.submitting?'正在生成…':(preference.stepIndex < preference.steps.length - 1 ? '下一题':'生成我的结果')}}</view>
     <view class="gp2__cta" wx:if="{{gRight && (game.vm==1 || game.vm==3)}}" bindtap="continueAfterRight" hover-class="cy-pressed" hover-stay-time="80">继续</view>
-    <view class="gp2__cta {{mistakeCooldown.left > 0 ? 'is-disabled' : ''}}" wx:elif="{{game.vm==1 || game.vm==3}}" bindtap="submitGame" hover-class="cy-pressed" hover-stay-time="80">{{mistakeCooldown.left > 0 ? mistakeCooldown.left + ' 秒后重试' : (gWriteUnknown?'结果待确认':'提交')}}</view>
+    <view class="gp2__cta {{mistakeCooldown.left > 0 || triesExhausted ? 'is-disabled' : ''}}" wx:elif="{{game.vm==1 || game.vm==3}}" bindtap="submitGame" hover-class="cy-pressed" hover-stay-time="80">{{mistakeCooldown.left > 0 ? mistakeCooldown.left + ' 秒后重试' : (gWriteUnknown?'结果待确认':'提交')}}</view>
   </view>
 </view>
 

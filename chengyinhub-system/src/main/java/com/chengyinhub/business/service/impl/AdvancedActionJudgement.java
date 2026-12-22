@@ -682,7 +682,7 @@ public final class AdvancedActionJudgement {
             score.setScore(value(score.getScore()) + cfg.path("xp").asInt(0));
             return new ChoiceRef("pricePair", null);
         }
-        int allowed = cfg.path("maxTries").asInt(0);
+        int allowed = qaAllowedTries(config, cfg);
         if (allowed > 0 && attempts >= allowed) {
             node.put("finished", true);
             node.put("passed", false);
@@ -890,7 +890,7 @@ public final class AdvancedActionJudgement {
             score.setScore(value(score.getScore()) + cfg.path("xp").asInt(0));
             return choices;
         }
-        int allowed = cfg.path("maxTries").asInt(0);
+        int allowed = qaAllowedTries(config, cfg);
         if (allowed > 0 && attempts >= allowed) {
             node.put("finished", true);
             node.put("passed", false);
@@ -898,6 +898,20 @@ public final class AdvancedActionJudgement {
             if (cfg.path("reveal").asBoolean(false)) revealQaAnswer(cfg, node);
         }
         return choices;
+    }
+
+    /**
+     * r17 #9:问答的有效机会数。指认结案(accusation 段 + 单选 PICK)固定 1–2 次:作者写 1 用 1,
+     * 没写 / 写 0 / 超过 2 按 2 —— 以前 maxTries 0 = 不限次,猜错的指认永远到不了「指认错误」结局。
+     * 其余问答保持作者原值(0 = 不限次)。
+     */
+    static int qaAllowedTries(JsonNode config, JsonNode qa) {
+        int configured = qa == null ? 0 : qa.path("maxTries").asInt(0);
+        if (qa != null && "PICK".equals(qa.path("mode").asText("")) && !qa.path("multi").asBoolean(false)
+                && com.chengyinhub.business.service.support.AccusationTemplateSupport.isEnabled(config)) {
+            return com.chengyinhub.business.util.PuzzleScorePolicy.accusationMaxTries(configured);
+        }
+        return configured;
     }
 
     /**
@@ -1147,7 +1161,7 @@ public final class AdvancedActionJudgement {
             return;
         }
         node.put("lastFeedback", cfg.path("wrongReply").asText(""));
-        int allowed = cfg.path("maxTries").asInt(0);
+        int allowed = qaAllowedTries(config, cfg);
         if (allowed > 0 && attempts >= allowed) {
             node.put("finished", true);
             node.put("passed", false);

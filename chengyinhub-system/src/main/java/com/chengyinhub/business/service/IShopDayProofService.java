@@ -15,6 +15,9 @@ public interface IShopDayProofService {
     /** 是否已扫店内码进店(B5 收窄:游戏题面与作答都以进店为前置)。 */
     boolean hasArrived(Long memberId, Long activityId, Long nodeId);
 
+    /** r17 #10:本站到达(签到)的服务端时间;没有到达记录返回 {@code null}。用于 ANSWER 门槛与「入口脉动」的 90 秒。 */
+    default java.util.Date arrivedAt(Long memberId, Long activityId, Long nodeId) { return null; }
+
     /**
      * 本局是否已开局(本主题本局已有任一站的进度行,不看其他主题)。业主 2026-11-13:开局一次 300 米定位校验通过后,
      * 本局各站到点不再要求定位;还没有任何进度行的局,首次到达即「开局」,须过开局校验。

@@ -158,7 +158,16 @@ public final class PlayHelpOutcomeSupport {
     public record Receipt(Integer baseScore, int bonus, String bonusSource,
                           int helpDeduction, int skipDeduction, Integer netScore,
                           int pointsCharged, List<LevelEvent> levels,
-                          boolean skipped, boolean assisted, String scoreState) {
+                          boolean skipped, boolean assisted, String scoreState,
+                          int wrongDeduction, int wrongCount) {
+        /** 旧 11 参形状:没有答错代价(r17 #9 之前的口径)。 */
+        public Receipt(Integer baseScore, int bonus, String bonusSource,
+                       int helpDeduction, int skipDeduction, Integer netScore,
+                       int pointsCharged, List<LevelEvent> levels,
+                       boolean skipped, boolean assisted, String scoreState) {
+            this(baseScore, bonus, bonusSource, helpDeduction, skipDeduction, netScore, pointsCharged, levels,
+                    skipped, assisted, scoreState, 0, 0);
+        }
     }
 
     /**
@@ -182,6 +191,34 @@ public final class PlayHelpOutcomeSupport {
      * @param answerRevealed 是否揭示过答案（辅助完成，但不扣满分）
      */
     public static Receipt assemble(Integer baseScore, int hintLevel, int bonus, String bonusSource,
+            List<LevelEvent> levels, boolean skipped, boolean answerRevealed) {
+        return assemble(baseScore, hintLevel, bonus, bonusSource, levels, skipped, answerRevealed, 0);
+    }
+
+    /**
+     * r17 #9:同上,再加答错代价(每次 −15,底分 40,与 {@code PuzzleScorePolicy.applyWrongCost} 同口径)。
+     * 只有真解出(未跳过、未揭示)才扣答错分;跳过 / 揭示另有口径,不叠加。
+     *
+     * @param wrongCount 本局本站答错次数(服务端事实);0 = 与旧口径完全相同
+     */
+    public static Receipt assemble(Integer baseScore, int hintLevel, int bonus, String bonusSource,
+            List<LevelEvent> levels, boolean skipped, boolean answerRevealed, int wrongCount) {
+        Receipt plain = assembleWithoutWrongCost(baseScore, hintLevel, bonus, bonusSource, levels, skipped, answerRevealed);
+        int wrong = Math.max(0, wrongCount);
+        if (plain.baseScore() == null || wrong == 0 || skipped || answerRevealed) {
+            return wrong == 0 ? plain : new Receipt(plain.baseScore(), plain.bonus(), plain.bonusSource(),
+                    plain.helpDeduction(), plain.skipDeduction(), plain.netScore(), plain.pointsCharged(), plain.levels(),
+                    plain.skipped(), plain.assisted(), plain.scoreState(), 0, wrong);
+        }
+        int afterHelp = Math.max(0, plain.baseScore() - plain.helpDeduction());
+        int wrongDeduction = afterHelp - com.chengyinhub.business.util.PuzzleScorePolicy.applyWrongCost(afterHelp, wrong);
+        int net = Math.max(0, plain.netScore() - wrongDeduction);
+        return new Receipt(plain.baseScore(), plain.bonus(), plain.bonusSource(), plain.helpDeduction(),
+                plain.skipDeduction(), net, plain.pointsCharged(), plain.levels(), plain.skipped(), plain.assisted(),
+                plain.scoreState(), wrongDeduction, wrong);
+    }
+
+    private static Receipt assembleWithoutWrongCost(Integer baseScore, int hintLevel, int bonus, String bonusSource,
             List<LevelEvent> levels, boolean skipped, boolean answerRevealed) {
         List<LevelEvent> safeLevels = levels == null ? List.of() : List.copyOf(levels);
         int pointsCharged = 0;

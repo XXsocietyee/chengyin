@@ -34,6 +34,11 @@ public class PlayPuzzleCommandApplication {
     private PlayNodeContext playNodeContext;
     @Autowired
     private PlayBasicIntentApplication playBasicIntentApplication;
+    /** r17 #9:看答案(旧链的 ANSWER 级)门槛的服务端事实;可缺省,缺省时不加门槛(老装配行为不变)。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.AnswerCostReader answerCostReader;
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.IShopDayProofService shopDayProofService;
 
     /** 查看答案以 0 解谜分辅助完成；仅适用于城市定向文字/单选谜题。 */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
@@ -88,6 +93,27 @@ public class PlayPuzzleCommandApplication {
         String reveal = puzzlePlayService.revealText(tpl);
         if (StringUtils.isBlank(reveal)) return error("该谜题未配置答案解析");
 
+        // r17 #9:看答案须先作答 1 次,或到站满 90 秒(到站时间未知时只认作答次数)。
+        if (answerCostReader != null) {
+            Long since = null;
+            java.util.Date runStart = originalRun == null || originalRun.session() == null ? null : originalRun.session().getCreateTime();
+            int wrongs = answerCostReader.stats(memberId, ctx.topicId, node.getId(), ctx.actId, runStart).wrongCount();
+            java.util.Date arrived = null;
+            if (shopDayProofService != null) {
+                try { arrived = shopDayProofService.arrivedAt(memberId, ctx.actId, node.getId()); }
+                catch (RuntimeException unavailable) { arrived = null; }
+            }
+            com.chengyinhub.business.service.support.PlayHelpLadderV2.AnswerGate gate =
+                    com.chengyinhub.business.service.support.PlayHelpLadderV2.AnswerGate.of(
+                            wrongs, arrived == null ? since : Long.valueOf(arrived.getTime()), System.currentTimeMillis());
+            if (!gate.unlocked()) {
+                AjaxResult locked = PlayCommandErrorContract.rejected(gate.unlockInSec() == null
+                        ? "先试一次，再看答案" : "先试一次，或 " + gate.unlockInSec() + " 秒后再看答案",
+                        PlayCommandErrorContract.ANSWER_LOCKED);
+                locked.put(AjaxResult.DATA_TAG, gate.view());
+                return locked;
+            }
+        }
         try {
             puzzlePlayService.recordReveal(memberId, ctx.topicId, node.getId(), ctx.actId, originalRun.progressInstance());
         } catch (IllegalStateException e) {

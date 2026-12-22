@@ -114,6 +114,11 @@ public class PlayNodeQueryApplication {
     private com.chengyinhub.business.mapper.CmsTopicTemplateMetaMapper topicTemplateMetaMapper;
     @Autowired
     private com.chengyinhub.business.mapper.GameRuntimeSessionMapper gameRuntimeSessionMapper;
+    /** r17 #9 代价读侧(可缺省)。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.AnswerCostReader answerCostReader;
+    @Autowired(required = false)
+    private com.chengyinhub.business.mapper.TopicRouteSessionMapper answerCostSessionMapper;
     @Autowired
     private com.chengyinhub.business.service.INodeMerchantOverrideService nodeMerchantOverrideService;
     @Autowired
@@ -159,6 +164,10 @@ public class PlayNodeQueryApplication {
             try {
                 read.puzzleHintLevelByNode = puzzlePlayService.selectHintLevels(read.memberId, read.tId, read.progActId);
                 if (read.puzzleHintLevelByNode == null) read.puzzleHintLevelByNode = new HashMap<>();
+                if (answerCostReader != null) {
+                    read.answerWrongByNode = answerCostReader.statsByNode(read.memberId, read.tId, read.progActId,
+                            runStart(read));
+                }
             } catch (Exception e) {
                 logger.error("谜题提示状态批量读取失败 member={} topic={} activity={}", read.memberId, read.tId, read.progActId, e);
                 return error("谜题提示状态暂时不可用，请重试");
@@ -456,6 +465,17 @@ public class PlayNodeQueryApplication {
                     m.put("hintCount", configuredHintCount);
                     m.put("puzzleHintLevel", usedHintLevel);
                     m.put("puzzleScoreCap", PuzzleScorePolicy.solvedScore(usedHintLevel));
+                    // r17 #9:答前就写明代价(答对得几分 / 再错扣几分 / 冷却 / 剩余机会),全部服务端算。
+                    if (read.answerWrongByNode != null) {
+                        int maxTries = validationMethod == 3 ? PuzzleScorePolicy.pickMaxTries(
+                                com.chengyinhub.business.service.support.AnswerCostReader.optionCount(
+                                        tpl.getQuestionA(), tpl.getQuestionB(), tpl.getQuestionC(), tpl.getQuestionD())) : 0;
+                        m.put("answerCost", com.chengyinhub.business.service.support.AnswerCostReader.view(
+                                PuzzleScorePolicy.solvedScore(usedHintLevel),
+                                read.answerWrongByNode.getOrDefault(n.getId(),
+                                        com.chengyinhub.business.service.support.AnswerCostReader.WrongStats.NONE),
+                                maxTries, System.currentTimeMillis()));
+                    }
                     m.put("usedHints", usedHints);
                 }
                 if (!puzzleScoring) {
@@ -1084,6 +1104,18 @@ public class PlayNodeQueryApplication {
     }
 
     /** Request-owned projection values only: no service references or executable continuations. */
+    /** r17 #9:与作答入口同一口径,只数本局开局之后的答错(本局 = 路线状态里的个人局)。 */
+    private Date runStart(NodeProjection read) {
+        if (answerCostSessionMapper == null || read.routeState == null || read.routeState.getSessionId() == null) return null;
+        try {
+            com.chengyinhub.business.domain.TopicRouteSession session =
+                    answerCostSessionMapper.selectAccessibleById(read.routeState.getSessionId(), read.memberId);
+            return session == null ? null : session.getCreateTime();
+        } catch (RuntimeException unavailable) {
+            return null;
+        }
+    }
+
     static final class NodeProjection {
         com.fasterxml.jackson.databind.JsonNode contentSnapshot;
         final Map<Long,com.fasterxml.jackson.databind.JsonNode> presentedContents = new LinkedHashMap<>();
@@ -1109,6 +1141,8 @@ public class PlayNodeQueryApplication {
         final boolean bargainOffered;
         final TopicRouteState routeState;
         Map<Long, Integer> puzzleHintLevelByNode;
+        /** r17 #9:本局各站答错事实;{@code null} = 代价读侧未装配(不下发 answerCost)。 */
+        Map<Long, com.chengyinhub.business.service.support.AnswerCostReader.WrongStats> answerWrongByNode;
         Map<Long, Integer> inStoreLoadByChapter;
         Map<Long, com.chengyinhub.business.domain.CmsTopicChapterTemplateMeta> capacityByChapter;
         boolean loadUnavailable;

@@ -62,10 +62,16 @@ public class PlayHelpReceiptReadModel {
      */
     public Map<String, Object> receipt(long memberId, PlayHelpUsagePolicy.Scope scope, JsonNode ladder,
             Integer baseScore, boolean skipped, boolean answerRevealed) {
+        return receipt(memberId, scope, ladder, baseScore, skipped, answerRevealed, 0);
+    }
+
+    /** r17 #9:带本局本站答错次数,明细多一行 {@code wrongDeduction},净分与落库的 puzzle_score 同口径。 */
+    public Map<String, Object> receipt(long memberId, PlayHelpUsagePolicy.Scope scope, JsonNode ladder,
+            Integer baseScore, boolean skipped, boolean answerRevealed, int wrongCount) {
         List<PlayHelpOutcomeSupport.LevelEvent> levels = levelEvents(memberId, scope, ladder);
         int hintLevel = legacyHintLevel(memberId, scope);
         PlayHelpOutcomeSupport.Receipt receipt = PlayHelpOutcomeSupport.assemble(
-                baseScore, hintLevel, 0, null, levels, skipped, answerRevealed);
+                baseScore, hintLevel, 0, null, levels, skipped, answerRevealed, wrongCount);
         return toView(receipt, baseScore == null ? NO_BASE_SCORE : null);
     }
 
@@ -143,6 +149,11 @@ public class PlayHelpReceiptReadModel {
         view.put("bonusSource", receipt.bonusSource());
         view.put("helpDeduction", receipt.helpDeduction());
         view.put("skipDeduction", receipt.skipDeduction());
+        // r17 #9:只在真有答错代价时下发,旧形状逐字不变。
+        if (receipt.wrongCount() > 0) {
+            view.put("wrongCount", receipt.wrongCount());
+            view.put("wrongDeduction", receipt.wrongDeduction());
+        }
         view.put("netScore", receipt.netScore());
         view.put("pointsCharged", receipt.pointsCharged());
         view.put("skipped", receipt.skipped());

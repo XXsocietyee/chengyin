@@ -73,4 +73,35 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
           order by created_at, id
     </select>
 
+    <!-- r17 #9 答错代价与服务端冷却:只读既有答错事实,不新建表 -->
+    <select id="selectAnswerWrongStats" resultType="map" useCache="false" flushCache="true">
+        select count(*) as wrongCount, max(created_at) as lastWrongAt
+          from play_attempt_log
+         where member_id = #{memberId}
+           and topic_id = #{topicId}
+           and node_id = #{nodeId}
+           <choose>
+             <when test="activityId != null">and activity_id = #{activityId}</when>
+             <otherwise>and activity_id is null</otherwise>
+           </choose>
+           and attempt_type = 1
+           and result = 0
+           <if test="since != null">and created_at &gt;= #{since}</if>
+    </select>
+
+    <select id="selectAnswerWrongStatsByTopic" resultType="map">
+        select node_id as nodeId, count(*) as wrongCount, max(created_at) as lastWrongAt
+          from play_attempt_log
+         where member_id = #{memberId}
+           and topic_id = #{topicId}
+           <choose>
+             <when test="activityId != null">and activity_id = #{activityId}</when>
+             <otherwise>and activity_id is null</otherwise>
+           </choose>
+           and attempt_type = 1
+           and result = 0
+           <if test="since != null">and created_at &gt;= #{since}</if>
+         group by node_id
+    </select>
+
 </mapper>

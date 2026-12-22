@@ -926,6 +926,99 @@ class ApiPlayProgressCompletionTruthTest
         onlyInsertedProgressRow();
     }
 
+    // ---------- r17 #9 代价与计分:服务端冷却、PICK 机会、答错 -15 / 底分 40 ----------
+
+    private com.chengyinhub.business.service.support.AnswerCostReader costReader(int wrong, Long lastWrongAt) {
+        com.chengyinhub.business.service.support.AnswerCostReader reader =
+                mock(com.chengyinhub.business.service.support.AnswerCostReader.class);
+        when(reader.stats(eq(PLAYER), eq(TOPIC), eq(NODE), eq(ACTIVITY), any()))
+                .thenReturn(new com.chengyinhub.business.service.support.AnswerCostReader.WrongStats(wrong, lastWrongAt));
+        com.chengyinhub.web.controller.api.PlayNodeAccessTestFixtures.setField(controller, "answerCostReader", reader);
+        return reader;
+    }
+
+    private void pickTemplate() {
+        topic.setProductType(ProductType.ORIENTEERING);
+        node.setTemplateId(901L);
+        CmsMemberTemplate tpl = new CmsMemberTemplate();
+        tpl.setValidationMethod(3);
+        tpl.setCorrectAnswer("B");
+        tpl.setQuestionA("甲"); tpl.setQuestionB("乙"); tpl.setQuestionC("丙");
+        when(templateService.selectCmsMemberTemplateById(901L)).thenReturn(tpl);
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void answerDuringServerCooldownIsRefusedWithRetryAfterAndNotJudged() {
+        pickTemplate();
+        costReader(1, System.currentTimeMillis());
+
+        AjaxResult result = BasicPlayCommandFixtures.answer(controller, String.valueOf(ACTIVITY), String.valueOf(NODE), "B", null);
+
+        assertEquals("ANSWER_COOLDOWN", result.get("errorCode"));
+        Object retry = result.get("retryAfterSec");
+        org.junit.jupiter.api.Assertions.assertTrue(retry instanceof Integer && (Integer) retry >= 1 && (Integer) retry <= 2);
+        Map<String, Object> data = (Map<String, Object>) result.get("data");
+        assertEquals(85, data.get("scoreIfCorrect"));
+        verify(progressService, never()).insertPlayerNodeProgress(any());
+        com.chengyinhub.business.mapper.PlayAttemptLogMapper attemptMapper =
+                (com.chengyinhub.business.mapper.PlayAttemptLogMapper)
+                        com.chengyinhub.web.controller.api.PlayNodeAccessTestFixtures.getField(controller, "playAttemptLogMapper");
+        verify(attemptMapper, never()).insertPlayAttemptLog(any());
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void pickTriesAreOptionsMinusOneThenOnlyRevealIsOffered() {
+        pickTemplate();
+        costReader(2, System.currentTimeMillis() - 60_000L);
+
+        AjaxResult result = BasicPlayCommandFixtures.answer(controller, String.valueOf(ACTIVITY), String.valueOf(NODE), "B", null);
+
+        assertEquals("ANSWER_TRIES_EXHAUSTED", result.get("errorCode"));
+        Map<String, Object> data = (Map<String, Object>) result.get("data");
+        assertEquals(2, data.get("maxTries"));
+        assertEquals(0, data.get("triesLeft"));
+        assertEquals(Boolean.TRUE, data.get("canReveal"));
+        verify(progressService, never()).insertPlayerNodeProgress(any());
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void wrongAnswerCarriesServerComputedNextCostCooldownAndTriesLeft() {
+        pickTemplate();
+        costReader(0, null);
+
+        AjaxResult result = BasicPlayCommandFixtures.answer(controller, String.valueOf(ACTIVITY), String.valueOf(NODE), "A", null);
+
+        assertEquals("答案不正确", result.get("msg"));
+        Map<String, Object> data = (Map<String, Object>) result.get("data");
+        assertEquals(Boolean.TRUE, data.get("answerWrong"));
+        assertEquals(1, data.get("wrongCount"));
+        assertEquals(85, data.get("scoreIfCorrect"));
+        assertEquals(15, data.get("nextWrongCost"));
+        assertEquals(2, data.get("retryAfterSec"));
+        assertEquals(1, data.get("triesLeft"));
+    }
+
+    @Test
+    void correctAfterTwoWrongsScoresSeventyNotFullMarks() {
+        pickTemplate();
+        costReader(2, System.currentTimeMillis() - 60_000L);
+        // 4 个选项 → 3 次机会,第 3 次答对仍可提交
+        CmsMemberTemplate tpl = templateService.selectCmsMemberTemplateById(901L);
+        tpl.setQuestionD("丁");
+        com.chengyinhub.business.service.IPuzzlePlayService puzzles =
+                mock(com.chengyinhub.business.service.IPuzzlePlayService.class);
+        when(puzzles.solvedScore(PLAYER, TOPIC, NODE, ACTIVITY)).thenReturn(100);
+        com.chengyinhub.web.controller.api.PlayNodeAccessTestFixtures.setField(controller, "puzzlePlayService", puzzles);
+
+        assertEquals(200, BasicPlayCommandFixtures.answer(controller, String.valueOf(ACTIVITY), String.valueOf(NODE), "B", null).get("code"));
+
+        verify(progressService).insertPlayerNodeProgress(org.mockito.ArgumentMatchers.argThat(row ->
+                row != null && Integer.valueOf(70).equals(row.getPuzzleScore())));
+    }
+
     /** 失败/越权路径对订单只允许 C 包当前资格的两种读(列表、按原ID锁读)；任何写入或其他调用都判红。 */
     private void verifyOnlyEligibilityReads() {
         java.util.List<String> allowed = java.util.Arrays.asList("selectCmsRegistrationList", "selectCmsRegistrationByIdForUpdate");
