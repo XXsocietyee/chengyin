@@ -94,6 +94,30 @@ public class TopicPublishCheckService {
     @Autowired
     private AppMediaPublicationGuard mediaPublicationGuard;
 
+    /*
+     * 城市自玩路线的开售预告(CitySelfPlaySaleReadiness)读的事实:票种、冻结阵容、俱乐部归属。
+     * 都是只读;任何一个没注入(老测试直接 new)时整段不跑,输出与改造前一致。
+     */
+    @Autowired(required = false)
+    private com.chengyinhub.business.mapper.OmsTicketMapper omsTicketMapper;
+    @Autowired(required = false)
+    private CoopOrderLineupSource coopOrderLineupSource;
+    @Autowired(required = false)
+    private com.chengyinhub.business.mapper.ClubMapper clubMapper;
+    @Autowired(required = false)
+    private com.chengyinhub.business.mapper.ClubLeaderMapper clubLeaderMapper;
+
+    /** 开售预告的读源;生产由 Spring 注入,测试按需手工给。 */
+    public void setSaleReadinessSources(com.chengyinhub.business.mapper.OmsTicketMapper omsTicketMapper,
+                                        CoopOrderLineupSource coopOrderLineupSource,
+                                        com.chengyinhub.business.mapper.ClubMapper clubMapper,
+                                        com.chengyinhub.business.mapper.ClubLeaderMapper clubLeaderMapper) {
+        this.omsTicketMapper = omsTicketMapper;
+        this.coopOrderLineupSource = coopOrderLineupSource;
+        this.clubMapper = clubMapper;
+        this.clubLeaderMapper = clubLeaderMapper;
+    }
+
     /** 试检查:error = 发布会被拦,warn = 不拦但有话要说。主题为空返回空列表。 */
     public List<PublishCheckIssue> check(CmsTopic topic) {
         List<PublishCheckIssue> issues = new ArrayList<PublishCheckIssue>();
@@ -155,6 +179,7 @@ public class TopicPublishCheckService {
             issues.addAll(topicAiPrecheckService.check(topic, nodes));
         }
         appendPublicationRuleIssues(topic, issues);
+        appendSaleReadinessIssues(topic, issues);
         appendPlaceholderDescriptionIssues(topic, issues);
         if (mediaPublicationGuard != null) for (String asset : mediaPublicationGuard.missingTopicLicenses(topic)) {
             PublicationProblem problem = mediaPublicationGuard.publicationLicenseProblem(asset);
@@ -164,6 +189,27 @@ public class TopicPublishCheckService {
             issues.add(issue.at("mediaAsset", AppMediaProvenance.LICENSE_MISSING));
         }
         return locate(topic.getId(), issues, nodes);
+    }
+
+    /**
+     * 城市自玩路线:开售审核通过时才会拒绝的日期与主办方问题,提前列成 warn(发布照常放行)。
+     * 判断在 {@link CitySelfPlaySaleReadiness},规则与开售终检同一份。票种与开售终检同一读法(owner_type=1)。
+     */
+    private void appendSaleReadinessIssues(CmsTopic topic, List<PublishCheckIssue> issues) {
+        if (omsTicketMapper == null || coopOrderLineupSource == null || clubMapper == null || clubLeaderMapper == null) {
+            return;
+        }
+        if (!Integer.valueOf(com.chengyinhub.common.constant.ProductType.ORIENTEERING).equals(topic.getProductType())
+                || !Integer.valueOf(1).equals(topic.getSelfPlay())) {
+            return;
+        }
+        com.chengyinhub.business.domain.OmsTicket query = new com.chengyinhub.business.domain.OmsTicket();
+        query.setOwnerType(1L);
+        query.setOwnerId(topic.getId());
+        List<com.chengyinhub.business.domain.OmsTicket> tickets = omsTicketMapper.selectOmsTicketList(query);
+        issues.addAll(CitySelfPlaySaleReadiness.warnings(topic, tickets, new java.util.Date(),
+                () -> SaleOrganizerRule.publishingClubOwnsTopic(topic, clubMapper, clubLeaderMapper),
+                () -> coopOrderLineupSource.readEffectiveLineup(topic.getId()).getEntries()));
     }
 
     /**

@@ -15,6 +15,8 @@ public class TopicBundleSubmitResultVO {
     private boolean published;
     private boolean commercialAwaitingReview;
     private String commercialNextStep;
+    /** = publicationStatus.sale.nextStepCode(与 commercialNextStep 同源)。 */
+    private String commercialNextStepCode;
 
     private boolean reviewPassed;
     private Integer checkStatus;
@@ -53,6 +55,8 @@ public class TopicBundleSubmitResultVO {
     public void setCommercialAwaitingReview(boolean value) { this.commercialAwaitingReview = value; }
     public String getCommercialNextStep() { return commercialNextStep; }
     public void setCommercialNextStep(String value) { this.commercialNextStep = value; }
+    public String getCommercialNextStepCode() { return commercialNextStepCode; }
+    public void setCommercialNextStepCode(String value) { this.commercialNextStepCode = value; }
     public boolean isPublished() { return published; }
     public void setPublished(boolean published) { this.published = published; }
     public boolean isReviewPassed() { return reviewPassed; }
