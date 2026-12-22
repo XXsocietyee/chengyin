@@ -4,6 +4,7 @@ import com.chengyinhub.business.domain.BizEventLog;
 import com.chengyinhub.business.domain.vo.RecommendationItemVO;
 import com.chengyinhub.business.mapper.MemberInterestProfileMapper;
 import com.chengyinhub.business.mapper.RecommendationScoreDailyMapper;
+import com.chengyinhub.business.service.IAnalyticsPreferenceService;
 import com.chengyinhub.business.service.IRecommendationService;
 import com.chengyinhub.common.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +25,10 @@ public class RecommendationServiceImpl implements IRecommendationService {
 
     @Autowired
     private MemberInterestProfileMapper memberInterestProfileMapper;
+
+    /** 会员「使用数据」开关：不允许采集时也不使用此前算出的个人推荐。缺失时按不允许处理。 */
+    @Autowired
+    private IAnalyticsPreferenceService analyticsPreferenceService;
 
     @Override
     public void updateProfileFromEvent(BizEventLog event) {
@@ -47,9 +52,13 @@ public class RecommendationServiceImpl implements IRecommendationService {
     }
 
     @Override
-    public List<RecommendationItemVO> listForMember(Long memberId, String candidateType, int limit) {
+    public List<RecommendationItemVO> listForMember(Long memberId, String candidateType, int limit, String loginChannel) {
         int safeLimit = limit <= 0 || limit > 50 ? 20 : limit;
-        List<RecommendationItemVO> candidates = recommendationScoreDailyMapper.selectCandidateItems(memberId, candidateType, safeLimit);
+        boolean personal = analyticsPreferenceService != null
+                && !analyticsPreferenceService.gate(memberId, loginChannel).dropAll();
+        List<RecommendationItemVO> candidates = personal
+                ? recommendationScoreDailyMapper.selectCandidateItems(memberId, candidateType, safeLimit)
+                : java.util.Collections.emptyList();
         List<RecommendationItemVO> result = new ArrayList<>();
         for (RecommendationItemVO item : candidates) {
             if (isVisible(item)) {
