@@ -1,6 +1,9 @@
 package com.chengyinhub.business.service.impl;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import com.chengyinhub.common.exception.ServiceException;
 import com.chengyinhub.common.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -23,6 +26,34 @@ public class UmsMemberFollowServiceImpl implements IUmsMemberFollowService
     /** 复用既有的会员行锁(select ... for update),不新增表/列。 */
     @Autowired
     private com.chengyinhub.business.mapper.UmsMemberMapper umsMemberMapper;
+
+    private static final int FOLLOW_PAGE_SIZE = 50;
+
+    @Override
+    public Map<String, Object> selectOwnFollowPage(Long viewer, String kind, String rawCursor, String limit) {
+        if (viewer == null || viewer <= 0) throw new ServiceException("请先登录", 401);
+        boolean following = "following".equals(kind);
+        long cursor;
+        try {
+            cursor = Long.parseLong(rawCursor);
+        } catch (NumberFormatException e) {
+            throw new ServiceException("关注列表参数无效", 400);
+        }
+        if (cursor < 0 || !Long.toString(cursor).equals(rawCursor) || !Integer.toString(FOLLOW_PAGE_SIZE).equals(limit)
+                || (!following && !"followers".equals(kind))) {
+            throw new ServiceException("关注列表参数无效", 400);
+        }
+        List<Map<String, Object>> rows = umsMemberFollowMapper.selectOwnFollowRows(
+                viewer, following, cursor, FOLLOW_PAGE_SIZE + 1);
+        boolean more = rows.size() > FOLLOW_PAGE_SIZE;
+        Map<String, Object> page = new HashMap<>();
+        page.put("owner_id", viewer);
+        page.put("kind", kind);
+        page.put("rows", more ? rows.subList(0, FOLLOW_PAGE_SIZE) : rows);
+        page.put("has_more", more);
+        if (more) page.put("next_cursor", rows.get(FOLLOW_PAGE_SIZE - 1).get("id"));
+        return page;
+    }
 
     /**
      * R10-07:先锁 follower 的会员行,再在同一事务内查重 + 写。
