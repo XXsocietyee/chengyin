@@ -332,9 +332,11 @@
 
     <!-- ==================== Apple 内购 ==================== -->
 
+    <!-- 只给在用的会员发码。这里会等账号合并的会员行锁，合并后不会再给停用账号留下没人认的码。 -->
     <insert id="insertAppleAccountCode">
-        insert into platform_pass_apple_account (account_code, member_id) values (#{code}, #{memberId})
-        on duplicate key update member_id = member_id
+        insert into platform_pass_apple_account (account_code, member_id)
+        select #{code}, m.id from ums_member m where m.id = #{memberId} and m.del_flag = 0
+        on duplicate key update account_code = platform_pass_apple_account.account_code
     </insert>
 
     <select id="selectAppleAccountCode" resultType="java.lang.String">
