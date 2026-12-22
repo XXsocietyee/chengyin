@@ -80,7 +80,7 @@ public class AnalyticsEventServiceImpl implements IAnalyticsEventService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int recordBatch(Long memberId, AnalyticsBatchDTO request) {
+    public int recordBatch(Long memberId, AnalyticsBatchDTO request, String loginChannel) {
         if (request == null || request.getEvents() == null || request.getEvents().isEmpty()) {
             return 0;
         }
@@ -88,7 +88,7 @@ public class AnalyticsEventServiceImpl implements IAnalyticsEventService {
         // 丢弃的事件照样计入 accepted，客户端按 accepted == 批大小确认出队，旧版 App 不会无限重试。
         IAnalyticsPreferenceService.Gate gate = analyticsPreferenceService == null
                 ? IAnalyticsPreferenceService.Gate.DROP_ALL
-                : analyticsPreferenceService.gate(memberId);
+                : analyticsPreferenceService.gate(memberId, loginChannel);
         if (gate.dropAll()) {
             return request.getEvents().size();
         }

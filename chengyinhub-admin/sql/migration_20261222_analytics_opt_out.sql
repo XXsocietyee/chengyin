@@ -1,5 +1,7 @@
 -- 2026-12-22 隐私：会员「使用数据」开关（关掉后服务端在写库前丢弃该会员的行为事件）。
--- 只新增一张表，不改既有表；没有行 = 沿用配置 privacy.analytics.default-enabled（缺省 true，即今天的行为）。
+-- 只新增一张表，不改既有表；没有行 = 本人没选过，按会话登录渠道取缺省值：
+--   iPhone App 会话 privacy.analytics.default-enabled-app（缺省 false：先征得同意，没同意就不采集），
+--   小程序与没有渠道的旧会话 privacy.analytics.default-enabled-mini（缺省 true，暂沿用今天的行为）。
 -- 接口合同：docs/api/analytics-opt-out.md。账号注销时整行删除（AccountDeregistrationMapper.deleteAnalyticsPreference）。
 -- 生产执行必须走 chengyin-db-migrate；可重复执行（IF NOT EXISTS）。
 --

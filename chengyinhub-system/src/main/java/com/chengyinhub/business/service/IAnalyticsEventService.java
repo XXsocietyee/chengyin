@@ -10,7 +10,7 @@ import java.util.Map;
  */
 public interface IAnalyticsEventService {
     /** Number of durable request events including matching replays; conflicts roll back the batch. */
-    int recordBatch(Long memberId, AnalyticsBatchDTO request);
+    int recordBatch(Long memberId, AnalyticsBatchDTO request, String loginChannel);
 
     Long visibleCommunityPostAuthor(Long memberId, Long postId);
 

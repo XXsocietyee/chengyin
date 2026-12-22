@@ -340,11 +340,14 @@ tencent:
     key: ${CHENGYIN_TENCENT_MAP_KEY:}
     mode: walking       # 出行方式：walking(步行) / driving / bicycling / transit
 
-# 会员「使用数据」开关的缺省值:本人从未设置时是否采集行为事件。true = 今天的行为。
-# 中国大陆 / 加州能否缺省为开须法务确认后再定,见 docs/api/analytics-opt-out.md。
+# 会员「使用数据」开关:本人从未设置时是否采集行为事件,按发起请求的会话从哪一端登录取值。
+# 本人设置过(member_analytics_preference 有行)则在所有端都按本人的选择。见 docs/api/analytics-opt-out.md。
 privacy:
   analytics:
-    default-enabled: ${CHENGYIN_ANALYTICS_DEFAULT_ENABLED:true}
+    # iPhone App 会话(loginChannel=IOS_APP;读不到渠道也按这里):先征得同意,缺省不采集。
+    default-enabled-app: ${CHENGYIN_ANALYTICS_DEFAULT_ENABLED_APP:false}
+    # 小程序会话与没有渠道的旧会话:暂时沿用今天的行为(采集);是否也改为 false 尚未决定。
+    default-enabled-mini: ${CHENGYIN_ANALYTICS_DEFAULT_ENABLED_MINI:true}
 
 # 合规留痕文档版本映射(配置化):发布新版法律文件时改这里即可,无需改代码。
 # 版本号真源见发布候选包「17_法律文件总目录与发布说明」;05/06 为 v2.0,其余为 v2.1。

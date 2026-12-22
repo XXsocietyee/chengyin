@@ -60,13 +60,23 @@ public class TmsBrowseRecordServiceImpl implements ITmsBrowseRecordService
     @Override
     public int insertTmsBrowseRecord(TmsBrowseRecord tmsBrowseRecord)
     {
-        Long memberId = tmsBrowseRecord.getMemberId();
-        if (memberId != null && (analyticsPreferenceService == null
-                || analyticsPreferenceService.gate(memberId).dropAll())) {
-            return 0;
-        }
         tmsBrowseRecord.setCreateTime(DateUtils.getNowDate());
         return tmsBrowseRecordMapper.insertTmsBrowseRecord(tmsBrowseRecord);
+    }
+
+    /**
+     * 会员打开详情页时服务端自记的浏览记录：属于使用数据，按本人开关与该会话渠道的缺省值决定记不记。
+     * 开关关掉、App 会话里本人没同意过、或读不到开关时不记，返回 0。
+     */
+    @Override
+    public int recordMemberView(TmsBrowseRecord tmsBrowseRecord, String loginChannel)
+    {
+        Long memberId = tmsBrowseRecord.getMemberId();
+        if (memberId == null || analyticsPreferenceService == null
+                || analyticsPreferenceService.gate(memberId, loginChannel).dropAll()) {
+            return 0;
+        }
+        return insertTmsBrowseRecord(tmsBrowseRecord);
     }
 
     /**

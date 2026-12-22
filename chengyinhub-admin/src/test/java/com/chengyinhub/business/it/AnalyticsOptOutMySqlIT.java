@@ -1,5 +1,6 @@
 package com.chengyinhub.business.it;
 
+import com.chengyinhub.common.core.domain.model.LoginAppUser;
 import com.chengyinhub.business.domain.dto.AnalyticsBatchDTO;
 import com.chengyinhub.business.domain.dto.AnalyticsEventDTO;
 import com.chengyinhub.business.mapper.BizEventLogMapper;
@@ -51,6 +52,8 @@ class AnalyticsOptOutMySqlIT {
     private MemberAnalyticsPreferenceMapper preferenceMapper;
     private BizEventLogMapper eventMapper;
     private IRecommendationService recommendation;
+    private com.chengyinhub.business.mapper.MemberInterestProfileMapper interestMapper;
+    private com.chengyinhub.business.mapper.TmsBrowseRecordMapper browseMapper;
 
     @BeforeAll
     void start() throws Exception {
@@ -59,15 +62,18 @@ class AnalyticsOptOutMySqlIT {
         db = new JdbcTemplate(dataSource);
         String version = db.queryForObject("select version()", String.class);
         assertTrue(version != null && version.startsWith("8.0."), "必须使用 MySQL 8.0,实际 " + version);
-        P0AcceptanceSchema.baseTables(db, "biz_event_log");
+        P0AcceptanceSchema.baseTables(db, "biz_event_log", "member_interest_profile", "tms_browse_record");
         // 与 migration_community_post_platform_20260909.sql 中的列定义同文(该文件其余部分依赖社区全套表)。
         db.execute("ALTER TABLE biz_event_log ADD COLUMN actor_scope VARCHAR(96) NOT NULL DEFAULT 'ANONYMOUS' AFTER idempotency_key");
         P0AcceptanceSchema.migrations(dataSource, "migration_20261222_analytics_opt_out.sql");
         // 迁移可重复执行。
         P0AcceptanceSchema.migrations(dataSource, "migration_20261222_analytics_opt_out.sql");
-        SqlSessionTemplate sql = P0AcceptanceSchema.sql(dataSource, "BizEventLogMapper", "MemberAnalyticsPreferenceMapper");
+        SqlSessionTemplate sql = P0AcceptanceSchema.sql(dataSource, "BizEventLogMapper", "MemberAnalyticsPreferenceMapper",
+                "MemberInterestProfileMapper", "TmsBrowseRecordMapper");
         preferenceMapper = sql.getMapper(MemberAnalyticsPreferenceMapper.class);
         eventMapper = sql.getMapper(BizEventLogMapper.class);
+        interestMapper = sql.getMapper(com.chengyinhub.business.mapper.MemberInterestProfileMapper.class);
+        browseMapper = sql.getMapper(com.chengyinhub.business.mapper.TmsBrowseRecordMapper.class);
     }
 
     @AfterAll
@@ -79,11 +85,13 @@ class AnalyticsOptOutMySqlIT {
     void wipe() {
         db.execute("delete from biz_event_log");
         db.execute("delete from member_analytics_preference");
+        db.execute("delete from member_interest_profile");
+        db.execute("delete from tms_browse_record");
         recommendation = mock(IRecommendationService.class);
     }
 
     private AnalyticsPreferenceServiceImpl preferences(boolean defaultEnabled) {
-        return new AnalyticsPreferenceServiceImpl(preferenceMapper, defaultEnabled);
+        return new AnalyticsPreferenceServiceImpl(preferenceMapper, false, defaultEnabled);
     }
 
     private AnalyticsEventServiceImpl events(IAnalyticsPreferenceService preferences) {
@@ -100,8 +108,8 @@ class AnalyticsOptOutMySqlIT {
         AnalyticsEventServiceImpl service = events(prefs);
         assertEquals(Boolean.FALSE, prefs.set(OFF, false).enabled());
 
-        assertEquals(3, service.recordBatch(OFF, batch("off", 3, null)), "丢弃的事件照常计入 accepted");
-        assertEquals(2, service.recordBatch(ON, batch("on", 2, null)));
+        assertEquals(3, service.recordBatch(OFF, batch("off", 3, null), LoginAppUser.CHANNEL_MINI_PROGRAM), "丢弃的事件照常计入 accepted");
+        assertEquals(2, service.recordBatch(ON, batch("on", 2, null), LoginAppUser.CHANNEL_MINI_PROGRAM));
 
         assertEquals(0, count(OFF), "关掉的会员一条都不能落库");
         assertEquals(2, count(ON), "没关的会员照常落库");
@@ -121,7 +129,7 @@ class AnalyticsOptOutMySqlIT {
         items.add(event("server-time", null));
         request.setEvents(items);
 
-        assertEquals(3, service.recordBatch(OFF, request));
+        assertEquals(3, service.recordBatch(OFF, request, LoginAppUser.CHANNEL_MINI_PROGRAM));
         assertEquals(List.of("after-on", "server-time"), db.queryForList(
                 "select idempotency_key from biz_event_log where member_id=? order by idempotency_key", String.class, OFF));
     }
@@ -131,25 +139,25 @@ class AnalyticsOptOutMySqlIT {
         AnalyticsEventServiceImpl service = events(preferences(true));
         db.execute("rename table member_analytics_preference to member_analytics_preference_gone");
         try {
-            assertEquals(2, service.recordBatch(ON, batch("unreadable", 2, null)));
+            assertEquals(2, service.recordBatch(ON, batch("unreadable", 2, null), LoginAppUser.CHANNEL_MINI_PROGRAM));
             assertEquals(0, count(ON), "读不到开关时一条都不能落库");
         } finally {
             db.execute("rename table member_analytics_preference_gone to member_analytics_preference");
         }
-        assertEquals(1, service.recordBatch(ON, batch("readable-again", 1, null)));
+        assertEquals(1, service.recordBatch(ON, batch("readable-again", 1, null), LoginAppUser.CHANNEL_MINI_PROGRAM));
         assertEquals(1, count(ON));
     }
 
     @Test
     void defaultIsOneConfigValueAndMemberChoiceWins() {
-        assertEquals(1, events(preferences(true)).recordBatch(ON, batch("default-on", 1, null)));
+        assertEquals(1, events(preferences(true)).recordBatch(ON, batch("default-on", 1, null), LoginAppUser.CHANNEL_MINI_PROGRAM));
         assertEquals(1, count(ON), "缺省开 = 今天的行为");
-        assertEquals(1, events(preferences(false)).recordBatch(OFF, batch("default-off", 1, null)));
+        assertEquals(1, events(preferences(false)).recordBatch(OFF, batch("default-off", 1, null), LoginAppUser.CHANNEL_MINI_PROGRAM));
         assertEquals(0, count(OFF), "缺省值配置为关时，从未设置的会员不采集");
 
         AnalyticsPreferenceServiceImpl defaultOff = preferences(false);
         defaultOff.set(OFF, true);
-        assertEquals(1, events(defaultOff).recordBatch(OFF, batch("chosen-on", 1, null)));
+        assertEquals(1, events(defaultOff).recordBatch(OFF, batch("chosen-on", 1, null), LoginAppUser.CHANNEL_MINI_PROGRAM));
         assertEquals(1, count(OFF), "本人选择打开后按本人选择");
     }
 
@@ -169,7 +177,7 @@ class AnalyticsOptOutMySqlIT {
         CountDownLatch written = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         CompletableFuture<Integer> batch = CompletableFuture.supplyAsync(() -> tx.execute(status -> {
-            int accepted = service.recordBatch(busy, batch("open-batch", 2, null));
+            int accepted = service.recordBatch(busy, batch("open-batch", 2, null), LoginAppUser.CHANNEL_MINI_PROGRAM);
             written.countDown();
             try {
                 if (!release.await(60, TimeUnit.SECONDS)) throw new IllegalStateException("never released");
@@ -193,14 +201,14 @@ class AnalyticsOptOutMySqlIT {
         }
         assertEquals(2, batch.get(30, TimeUnit.SECONDS));
         assertEquals(2, count(busy));
-        assertEquals(1, service.recordBatch(quitter, batch("after-off", 1, null)));
+        assertEquals(1, service.recordBatch(quitter, batch("after-off", 1, null), LoginAppUser.CHANNEL_MINI_PROGRAM));
         assertEquals(0, count(quitter), "关掉之后的批次照样丢弃");
     }
 
     @Test
     void stateRecordsTheMomentOfARealChangeOnly() {
         AnalyticsPreferenceServiceImpl prefs = preferences(true);
-        IAnalyticsPreferenceService.State never = prefs.state(OFF);
+        IAnalyticsPreferenceService.State never = prefs.state(OFF, LoginAppUser.CHANNEL_MINI_PROGRAM);
         assertEquals("DEFAULT", never.source());
         assertTrue(never.enabled());
         assertEquals(null, never.changedAt());
@@ -209,11 +217,108 @@ class AnalyticsOptOutMySqlIT {
         assertEquals("MEMBER", off.source());
         assertEquals(Boolean.FALSE, off.enabled());
         db.update("update member_analytics_preference set changed_at = changed_at - interval 1 day where member_id=?", OFF);
-        Date backdated = prefs.state(OFF).changedAt();
+        Date backdated = prefs.state(OFF, LoginAppUser.CHANNEL_MINI_PROGRAM).changedAt();
         assertEquals(backdated, prefs.set(OFF, false).changedAt(), "同值重复设置不改 changed_at");
         assertTrue(prefs.set(OFF, true).changedAt().after(backdated), "真正切换才更新 changed_at");
         assertEquals(0, db.queryForObject("select count(*) from member_analytics_preference where member_id=?",
                 Integer.class, ON), "设置只写本人一行");
+    }
+
+    // ── 按会话渠道的缺省值(App 先征得同意;小程序暂沿用今天的行为),真推荐画像与真浏览记录 ──
+
+    /** 生产配置的缺省值:App false、小程序 true。推荐画像与浏览记录走真实现 + 真 mapper。 */
+    private AnalyticsEventServiceImpl productionEvents(AnalyticsPreferenceServiceImpl prefs) {
+        com.chengyinhub.business.service.impl.RecommendationServiceImpl profiles =
+                new com.chengyinhub.business.service.impl.RecommendationServiceImpl();
+        ReflectionTestUtils.setField(profiles, "memberInterestProfileMapper", interestMapper);
+        AnalyticsEventServiceImpl service = new AnalyticsEventServiceImpl();
+        ReflectionTestUtils.setField(service, "bizEventLogMapper", eventMapper);
+        ReflectionTestUtils.setField(service, "recommendationService", profiles);
+        ReflectionTestUtils.setField(service, "analyticsPreferenceService", prefs);
+        return service;
+    }
+
+    private com.chengyinhub.business.service.impl.TmsBrowseRecordServiceImpl browse(AnalyticsPreferenceServiceImpl prefs) {
+        com.chengyinhub.business.service.impl.TmsBrowseRecordServiceImpl service =
+                new com.chengyinhub.business.service.impl.TmsBrowseRecordServiceImpl();
+        ReflectionTestUtils.setField(service, "tmsBrowseRecordMapper", browseMapper);
+        ReflectionTestUtils.setField(service, "analyticsPreferenceService", prefs);
+        return service;
+    }
+
+    private static com.chengyinhub.business.domain.TmsBrowseRecord view(long member) {
+        com.chengyinhub.business.domain.TmsBrowseRecord record = new com.chengyinhub.business.domain.TmsBrowseRecord();
+        record.setMemberId(member);
+        record.setBrowseType(2L);
+        record.setTargetId(77L);
+        record.setTargetTitle("activity");
+        record.setBrowseTime(new Date());
+        return record;
+    }
+
+    private int rows(String table, long member) {
+        return db.queryForObject("select count(*) from " + table + " where member_id=?", Integer.class, member);
+    }
+
+    @Test
+    void appSessionWithoutAChoiceStoresNothingAnywhereButIsAcknowledged() {
+        AnalyticsPreferenceServiceImpl prefs = new AnalyticsPreferenceServiceImpl(preferenceMapper, false, true);
+        for (String channel : new String[] {LoginAppUser.CHANNEL_IOS_APP, IAnalyticsPreferenceService.CHANNEL_UNREADABLE}) {
+            assertEquals(3, productionEvents(prefs).recordBatch(OFF, batch("app-" + channel, 3, null), channel),
+                    "accepted 等于批大小,App 才会出队");
+            assertEquals(0, browse(prefs).recordMemberView(view(OFF), channel));
+        }
+        assertEquals(0, rows("biz_event_log", OFF));
+        assertEquals(0, rows("member_interest_profile", OFF));
+        assertEquals(0, rows("tms_browse_record", OFF));
+        IAnalyticsPreferenceService.State state = prefs.state(OFF, LoginAppUser.CHANNEL_IOS_APP);
+        assertEquals(false, state.enabled());
+        assertEquals(null, state.changedAt());
+        assertEquals("DEFAULT", state.source());
+    }
+
+    @Test
+    void miniProgramAndOldSessionsWithoutAChoiceAreStoredAsToday() {
+        AnalyticsPreferenceServiceImpl prefs = new AnalyticsPreferenceServiceImpl(preferenceMapper, false, true);
+        assertEquals(2, productionEvents(prefs).recordBatch(ON, batch("mini", 2, null), LoginAppUser.CHANNEL_MINI_PROGRAM));
+        assertEquals(1, productionEvents(prefs).recordBatch(ON, batch("old-session", 1, null), null));
+        assertEquals(1, browse(prefs).recordMemberView(view(ON), LoginAppUser.CHANNEL_MINI_PROGRAM));
+        assertEquals(3, rows("biz_event_log", ON));
+        assertEquals(1, rows("member_interest_profile", ON), "content_view 更新推荐画像(一会员一行)");
+        assertEquals(1, rows("tms_browse_record", ON));
+        assertEquals(true, prefs.state(ON, LoginAppUser.CHANNEL_MINI_PROGRAM).enabled());
+    }
+
+    @Test
+    void afterTurningItOnInTheAppOnlyLaterEventsAreStored() {
+        AnalyticsPreferenceServiceImpl prefs = new AnalyticsPreferenceServiceImpl(preferenceMapper, false, true);
+        long before = System.currentTimeMillis() - 60_000L;
+        assertEquals(1, productionEvents(prefs).recordBatch(OFF, batch("before-consent", 1, new Date(before)),
+                LoginAppUser.CHANNEL_IOS_APP));
+        assertEquals(true, prefs.set(OFF, true).enabled());
+        AnalyticsBatchDTO late = batch("queued-before-consent", 1, new Date(before));
+        late.getEvents().add(event("after-consent", null));
+        assertEquals(2, productionEvents(prefs).recordBatch(OFF, late, LoginAppUser.CHANNEL_IOS_APP));
+        assertEquals(1, browse(prefs).recordMemberView(view(OFF), LoginAppUser.CHANNEL_IOS_APP));
+        assertEquals(List.of("after-consent"), db.queryForList(
+                "select idempotency_key from biz_event_log where member_id=?", String.class, OFF));
+        assertEquals(1, rows("member_interest_profile", OFF));
+        assertEquals(1, rows("tms_browse_record", OFF));
+        assertEquals("MEMBER", prefs.state(OFF, LoginAppUser.CHANNEL_IOS_APP).source());
+    }
+
+    @Test
+    void anExplicitOffAlsoAppliesInTheMiniProgram() {
+        AnalyticsPreferenceServiceImpl prefs = new AnalyticsPreferenceServiceImpl(preferenceMapper, false, true);
+        prefs.set(OFF, false);
+        assertEquals(2, productionEvents(prefs).recordBatch(OFF, batch("mini-after-off", 2, null),
+                LoginAppUser.CHANNEL_MINI_PROGRAM));
+        assertEquals(1, productionEvents(prefs).recordBatch(OFF, batch("old-after-off", 1, null), null));
+        assertEquals(0, browse(prefs).recordMemberView(view(OFF), LoginAppUser.CHANNEL_MINI_PROGRAM));
+        assertEquals(0, rows("biz_event_log", OFF));
+        assertEquals(0, rows("member_interest_profile", OFF));
+        assertEquals(0, rows("tms_browse_record", OFF));
+        assertEquals(false, prefs.state(OFF, LoginAppUser.CHANNEL_MINI_PROGRAM).enabled());
     }
 
     private int count(long member) {

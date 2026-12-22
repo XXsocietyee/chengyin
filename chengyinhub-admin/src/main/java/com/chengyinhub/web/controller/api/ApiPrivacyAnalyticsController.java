@@ -4,6 +4,7 @@ import com.chengyinhub.business.service.IAnalyticsPreferenceService;
 import com.chengyinhub.common.annotation.RateLimiter;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
+import com.chengyinhub.common.core.domain.model.LoginAppUser;
 import com.chengyinhub.common.enums.LimitType;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -39,7 +40,7 @@ public class ApiPrivacyAnalyticsController extends BaseController {
         Long memberId = currentMemberId();
         if (memberId == null) return coded("请先登录", LOGIN_REQUIRED);
         try {
-            return success(view(preferenceService.state(memberId)));
+            return success(view(preferenceService.state(memberId, sessionChannel(this))));
         } catch (IllegalStateException e) {
             return coded("使用数据开关暂时读取失败，请稍后重试", UNAVAILABLE);
         }
@@ -57,6 +58,21 @@ public class ApiPrivacyAnalyticsController extends BaseController {
             return success(view(preferenceService.set(memberId, value)));
         } catch (IllegalStateException e) {
             return coded("使用数据开关保存失败，请稍后重试", UNAVAILABLE);
+        }
+    }
+
+    /**
+     * 「使用数据」缺省值用的会话渠道：服务端登录时写进会话的 LoginAppUser.loginChannel，不取客户端参数或请求头。
+     * 读不到（没有会话对象、取会话异常）时返回 CHANNEL_UNREADABLE，按 App 处理（不采集）；
+     * 会话对象在但渠道为空 = 渠道字段上线前的旧会话，原样返回 null（按小程序的缺省值）。
+     * 事件上报与活动详情页的浏览记录也用这里，三处同一口径。
+     */
+    static String sessionChannel(BaseController controller) {
+        try {
+            LoginAppUser session = controller.getLoginAppUser();
+            return session == null ? IAnalyticsPreferenceService.CHANNEL_UNREADABLE : session.getLoginChannel();
+        } catch (RuntimeException unreadable) {
+            return IAnalyticsPreferenceService.CHANNEL_UNREADABLE;
         }
     }
 

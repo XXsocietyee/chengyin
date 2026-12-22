@@ -38,6 +38,14 @@ public interface ITmsBrowseRecordService
     public int insertTmsBrowseRecord(TmsBrowseRecord tmsBrowseRecord);
 
     /**
+     * 会员浏览详情页时记一条（使用数据，受「使用数据」开关约束）。
+     *
+     * @param loginChannel 发起请求的会话渠道（LoginAppUser.loginChannel）；读不到时传 IAnalyticsPreferenceService.CHANNEL_UNREADABLE
+     * @return 写入行数；不采集时为 0
+     */
+    public int recordMemberView(TmsBrowseRecord tmsBrowseRecord, String loginChannel);
+
+    /**
      * 修改主题/活动浏览记录
      * 
      * @param tmsBrowseRecord 主题/活动浏览记录

@@ -1,5 +1,6 @@
 package com.chengyinhub.business.service.impl;
 
+import com.chengyinhub.common.core.domain.model.LoginAppUser;
 import com.chengyinhub.business.domain.BizEventLog;
 import com.chengyinhub.business.domain.MemberAnalyticsPreference;
 import com.chengyinhub.business.domain.dto.AnalyticsBatchDTO;
@@ -34,26 +35,26 @@ class AnalyticsOptOutServiceTest {
     void switchedOffMemberHasNothingWrittenAndNoProfileSideEffect() {
         MemberAnalyticsPreferenceMapper prefs = mock(MemberAnalyticsPreferenceMapper.class);
         when(prefs.selectByMemberId(1001L)).thenReturn(row(false, new Date()));
-        Fixture f = new Fixture(new AnalyticsPreferenceServiceImpl(prefs, true));
+        Fixture f = new Fixture(new AnalyticsPreferenceServiceImpl(prefs, false, true));
 
-        assertEquals(2, f.service.recordBatch(1001L, batch(event("a", new Date()), event("b", null))));
+        assertEquals(2, f.service.recordBatch(1001L, batch(event("a", new Date()), event("b", null)), LoginAppUser.CHANNEL_MINI_PROGRAM));
         verifyNoInteractions(f.events, f.recommendation);
     }
 
     @Test
     void missingSwitchServiceOrUnreadableSwitchDropsInsteadOfStoring() {
         Fixture noService = new Fixture(null);
-        assertEquals(1, noService.service.recordBatch(1001L, batch(event("a", new Date()))));
+        assertEquals(1, noService.service.recordBatch(1001L, batch(event("a", new Date())), LoginAppUser.CHANNEL_MINI_PROGRAM));
         verifyNoInteractions(noService.events);
 
         MemberAnalyticsPreferenceMapper broken = mock(MemberAnalyticsPreferenceMapper.class);
         when(broken.selectByMemberId(anyLong())).thenThrow(new IllegalStateException("db down"));
-        AnalyticsPreferenceServiceImpl prefs = new AnalyticsPreferenceServiceImpl(broken, true);
-        assertTrue(prefs.gate(1001L).dropAll());
+        AnalyticsPreferenceServiceImpl prefs = new AnalyticsPreferenceServiceImpl(broken, false, true);
+        assertTrue(prefs.gate(1001L, LoginAppUser.CHANNEL_MINI_PROGRAM).dropAll());
         Fixture f = new Fixture(prefs);
-        assertEquals(1, f.service.recordBatch(1001L, batch(event("a", new Date()))));
+        assertEquals(1, f.service.recordBatch(1001L, batch(event("a", new Date())), LoginAppUser.CHANNEL_MINI_PROGRAM));
         verifyNoInteractions(f.events);
-        assertThrows(IllegalStateException.class, () -> prefs.state(1001L), "读失败不能冒充缺省值");
+        assertThrows(IllegalStateException.class, () -> prefs.state(1001L, LoginAppUser.CHANNEL_MINI_PROGRAM), "读失败不能冒充缺省值");
     }
 
     @Test
@@ -61,12 +62,12 @@ class AnalyticsOptOutServiceTest {
         long now = System.currentTimeMillis();
         MemberAnalyticsPreferenceMapper prefs = mock(MemberAnalyticsPreferenceMapper.class);
         when(prefs.selectByMemberId(1001L)).thenReturn(row(true, new Date(now - 3600_000L)));
-        Fixture f = new Fixture(new AnalyticsPreferenceServiceImpl(prefs, true));
+        Fixture f = new Fixture(new AnalyticsPreferenceServiceImpl(prefs, false, true));
         when(f.events.insertBizEventLog(any(BizEventLog.class))).thenReturn(1);
 
         int accepted = f.service.recordBatch(1001L, batch(
                 event("queued-while-off", new Date(now - 2 * 3600_000L)),
-                event("after", new Date(now - 60_000L))));
+                event("after", new Date(now - 60_000L))), LoginAppUser.CHANNEL_MINI_PROGRAM);
 
         assertEquals(2, accepted);
         verify(f.events, times(1)).insertBizEventLog(org.mockito.ArgumentMatchers.argThat(
@@ -78,12 +79,12 @@ class AnalyticsOptOutServiceTest {
     @Test
     void defaultComesFromOneConfigValue() {
         MemberAnalyticsPreferenceMapper prefs = mock(MemberAnalyticsPreferenceMapper.class);
-        assertFalse(new AnalyticsPreferenceServiceImpl(prefs, true).gate(1001L).dropAll());
-        assertTrue(new AnalyticsPreferenceServiceImpl(prefs, true).state(1001L).enabled());
-        assertTrue(new AnalyticsPreferenceServiceImpl(prefs, false).gate(1001L).dropAll());
-        assertFalse(new AnalyticsPreferenceServiceImpl(prefs, false).state(1001L).enabled());
-        assertEquals("DEFAULT", new AnalyticsPreferenceServiceImpl(prefs, false).state(1001L).source());
-        assertTrue(new AnalyticsPreferenceServiceImpl(prefs, true).gate(null).dropAll(), "没有会员 id 不落库");
+        assertFalse(new AnalyticsPreferenceServiceImpl(prefs, false, true).gate(1001L, LoginAppUser.CHANNEL_MINI_PROGRAM).dropAll());
+        assertTrue(new AnalyticsPreferenceServiceImpl(prefs, false, true).state(1001L, LoginAppUser.CHANNEL_MINI_PROGRAM).enabled());
+        assertTrue(new AnalyticsPreferenceServiceImpl(prefs, false, false).gate(1001L, LoginAppUser.CHANNEL_MINI_PROGRAM).dropAll());
+        assertFalse(new AnalyticsPreferenceServiceImpl(prefs, false, false).state(1001L, LoginAppUser.CHANNEL_MINI_PROGRAM).enabled());
+        assertEquals("DEFAULT", new AnalyticsPreferenceServiceImpl(prefs, false, false).state(1001L, LoginAppUser.CHANNEL_MINI_PROGRAM).source());
+        assertTrue(new AnalyticsPreferenceServiceImpl(prefs, false, true).gate(null, LoginAppUser.CHANNEL_MINI_PROGRAM).dropAll(), "没有会员 id 不落库");
     }
 
     @Test
@@ -91,7 +92,7 @@ class AnalyticsOptOutServiceTest {
         MemberAnalyticsPreferenceMapper prefs = mock(MemberAnalyticsPreferenceMapper.class);
         Date at = new Date();
         when(prefs.selectByMemberId(1001L)).thenReturn(row(false, at));
-        IAnalyticsPreferenceService.State state = new AnalyticsPreferenceServiceImpl(prefs, true).set(1001L, false);
+        IAnalyticsPreferenceService.State state = new AnalyticsPreferenceServiceImpl(prefs, false, true).set(1001L, false);
         assertFalse(state.enabled());
         assertEquals("MEMBER", state.source());
         assertEquals(at, state.changedAt());
@@ -99,28 +100,50 @@ class AnalyticsOptOutServiceTest {
 
         MemberAnalyticsPreferenceMapper broken = mock(MemberAnalyticsPreferenceMapper.class);
         when(broken.upsert(anyLong(), org.mockito.ArgumentMatchers.anyBoolean(), any())).thenThrow(new IllegalStateException());
-        assertThrows(IllegalStateException.class, () -> new AnalyticsPreferenceServiceImpl(broken, true).set(1001L, false));
+        assertThrows(IllegalStateException.class, () -> new AnalyticsPreferenceServiceImpl(broken, false, true).set(1001L, false));
     }
 
     @Test
     void serverSideBrowseRecordIsUsageDataToo() {
         com.chengyinhub.business.mapper.TmsBrowseRecordMapper browse = mock(com.chengyinhub.business.mapper.TmsBrowseRecordMapper.class);
         IAnalyticsPreferenceService prefs = mock(IAnalyticsPreferenceService.class);
-        when(prefs.gate(1001L)).thenReturn(IAnalyticsPreferenceService.Gate.DROP_ALL);
-        when(prefs.gate(1002L)).thenReturn(IAnalyticsPreferenceService.Gate.KEEP_ALL);
+        when(prefs.gate(1001L, LoginAppUser.CHANNEL_MINI_PROGRAM)).thenReturn(IAnalyticsPreferenceService.Gate.DROP_ALL);
+        when(prefs.gate(1002L, LoginAppUser.CHANNEL_MINI_PROGRAM)).thenReturn(IAnalyticsPreferenceService.Gate.KEEP_ALL);
         TmsBrowseRecordServiceImpl service = new TmsBrowseRecordServiceImpl();
         ReflectionTestUtils.setField(service, "tmsBrowseRecordMapper", browse);
         ReflectionTestUtils.setField(service, "analyticsPreferenceService", prefs);
 
         com.chengyinhub.business.domain.TmsBrowseRecord off = new com.chengyinhub.business.domain.TmsBrowseRecord();
         off.setMemberId(1001L);
-        assertEquals(0, service.insertTmsBrowseRecord(off));
+        assertEquals(0, service.recordMemberView(off, LoginAppUser.CHANNEL_MINI_PROGRAM));
         verify(browse, never()).insertTmsBrowseRecord(off);
 
         com.chengyinhub.business.domain.TmsBrowseRecord on = new com.chengyinhub.business.domain.TmsBrowseRecord();
         on.setMemberId(1002L);
         when(browse.insertTmsBrowseRecord(on)).thenReturn(1);
-        assertEquals(1, service.insertTmsBrowseRecord(on));
+        assertEquals(1, service.recordMemberView(on, LoginAppUser.CHANNEL_MINI_PROGRAM));
+    }
+
+    @Test
+    void defaultDependsOnTheSessionChannelAndAChoiceAlwaysWins() {
+        MemberAnalyticsPreferenceMapper none = mock(MemberAnalyticsPreferenceMapper.class);
+        AnalyticsPreferenceServiceImpl prefs = new AnalyticsPreferenceServiceImpl(none, false, true);
+        assertTrue(prefs.gate(1001L, LoginAppUser.CHANNEL_IOS_APP).dropAll(), "App:没同意过就不采集");
+        assertTrue(prefs.gate(1001L, IAnalyticsPreferenceService.CHANNEL_UNREADABLE).dropAll(), "读不到渠道按 App");
+        assertTrue(prefs.gate(1001L, "SOMETHING_NEW").dropAll(), "不认识的渠道按 App");
+        assertFalse(prefs.gate(1001L, LoginAppUser.CHANNEL_MINI_PROGRAM).dropAll(), "小程序沿用今天的行为");
+        assertFalse(prefs.gate(1001L, null).dropAll(), "没有渠道的旧会话按小程序");
+        assertFalse(prefs.state(1001L, LoginAppUser.CHANNEL_IOS_APP).enabled());
+        assertTrue(prefs.state(1001L, LoginAppUser.CHANNEL_MINI_PROGRAM).enabled());
+
+        MemberAnalyticsPreferenceMapper on = mock(MemberAnalyticsPreferenceMapper.class);
+        when(on.selectByMemberId(1001L)).thenReturn(row(true, new Date(0)));
+        assertFalse(new AnalyticsPreferenceServiceImpl(on, false, false).gate(1001L, LoginAppUser.CHANNEL_IOS_APP).dropAll(),
+                "本人打开过:App 里也采集");
+        MemberAnalyticsPreferenceMapper off = mock(MemberAnalyticsPreferenceMapper.class);
+        when(off.selectByMemberId(1001L)).thenReturn(row(false, new Date(0)));
+        assertTrue(new AnalyticsPreferenceServiceImpl(off, true, true).gate(1001L, LoginAppUser.CHANNEL_MINI_PROGRAM).dropAll(),
+                "本人关掉过:小程序里也不采集");
     }
 
     private static MemberAnalyticsPreference row(boolean enabled, Date changedAt) {

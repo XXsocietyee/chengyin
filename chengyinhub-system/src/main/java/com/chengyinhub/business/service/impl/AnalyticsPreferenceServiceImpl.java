@@ -3,14 +3,16 @@ package com.chengyinhub.business.service.impl;
 import com.chengyinhub.business.domain.MemberAnalyticsPreference;
 import com.chengyinhub.business.mapper.MemberAnalyticsPreferenceMapper;
 import com.chengyinhub.business.service.IAnalyticsPreferenceService;
+import com.chengyinhub.common.core.domain.model.LoginAppUser;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
 
 /**
- * 会员「使用数据」开关。缺省值只有一个来源：配置 privacy.analytics.default-enabled（缺省 true = 今天的行为）。
- * 法务确认中国大陆 / 加州能否缺省为开之前不得改这个缺省值的语义，见 docs/api/analytics-opt-out.md。
+ * 会员「使用数据」开关。本人没选过时的缺省值按会话渠道取两个配置之一：
+ * privacy.analytics.default-enabled-app（iPhone App，缺省 false：先征得同意）与
+ * privacy.analytics.default-enabled-mini（小程序和没有渠道的旧会话，缺省 true）。见 docs/api/analytics-opt-out.md。
  */
 @Service
 public class AnalyticsPreferenceServiceImpl implements IAnalyticsPreferenceService {
@@ -18,16 +20,25 @@ public class AnalyticsPreferenceServiceImpl implements IAnalyticsPreferenceServi
     static final String SOURCE_MEMBER = "MEMBER";
 
     private final MemberAnalyticsPreferenceMapper mapper;
-    private final boolean defaultEnabled;
+    private final boolean defaultEnabledApp;
+    private final boolean defaultEnabledMini;
 
     public AnalyticsPreferenceServiceImpl(MemberAnalyticsPreferenceMapper mapper,
-                                          @Value("${privacy.analytics.default-enabled:true}") boolean defaultEnabled) {
+                                          @Value("${privacy.analytics.default-enabled-app:false}") boolean defaultEnabledApp,
+                                          @Value("${privacy.analytics.default-enabled-mini:true}") boolean defaultEnabledMini) {
         this.mapper = mapper;
-        this.defaultEnabled = defaultEnabled;
+        this.defaultEnabledApp = defaultEnabledApp;
+        this.defaultEnabledMini = defaultEnabledMini;
+    }
+
+    /** 本人没有选择过时的缺省值：只有小程序会话与没有渠道的旧会话用小程序的值，其余（App、读不到、不认识）用 App 的值。 */
+    boolean defaultFor(String loginChannel) {
+        if (loginChannel == null || LoginAppUser.CHANNEL_MINI_PROGRAM.equals(loginChannel)) return defaultEnabledMini;
+        return defaultEnabledApp;
     }
 
     @Override
-    public State state(Long memberId) {
+    public State state(Long memberId, String loginChannel) {
         requireMember(memberId);
         MemberAnalyticsPreference row;
         try {
@@ -35,7 +46,7 @@ public class AnalyticsPreferenceServiceImpl implements IAnalyticsPreferenceServi
         } catch (RuntimeException e) {
             throw new IllegalStateException("使用数据开关读取失败", e);
         }
-        return toState(row);
+        return toState(row, loginChannel);
     }
 
     @Override
@@ -43,14 +54,15 @@ public class AnalyticsPreferenceServiceImpl implements IAnalyticsPreferenceServi
         requireMember(memberId);
         try {
             mapper.upsert(memberId, enabled, new Date());
-            return toState(mapper.selectByMemberId(memberId));
+            // 刚写过行，渠道不影响结果（本人的选择优先）。
+            return toState(mapper.selectByMemberId(memberId), CHANNEL_UNREADABLE);
         } catch (RuntimeException e) {
             throw new IllegalStateException("使用数据开关保存失败", e);
         }
     }
 
     @Override
-    public Gate gate(Long memberId) {
+    public Gate gate(Long memberId, String loginChannel) {
         if (memberId == null || memberId <= 0) return Gate.DROP_ALL;
         MemberAnalyticsPreference row;
         try {
@@ -59,14 +71,14 @@ public class AnalyticsPreferenceServiceImpl implements IAnalyticsPreferenceServi
             // 读不到开关就不知道本人是否同意：宁可丢事件，也不落库。
             return Gate.DROP_ALL;
         }
-        if (row == null) return defaultEnabled ? Gate.KEEP_ALL : Gate.DROP_ALL;
+        if (row == null) return defaultFor(loginChannel) ? Gate.KEEP_ALL : Gate.DROP_ALL;
         if (!Boolean.TRUE.equals(row.getEnabled())) return Gate.DROP_ALL;
         // 重新打开后，打开时刻之前发生的事件（含关闭期间攒在手机上的）一律不收。
         return row.getChangedAt() == null ? Gate.DROP_ALL : new Gate(false, row.getChangedAt());
     }
 
-    private State toState(MemberAnalyticsPreference row) {
-        if (row == null) return new State(defaultEnabled, null, SOURCE_DEFAULT);
+    private State toState(MemberAnalyticsPreference row, String loginChannel) {
+        if (row == null) return new State(defaultFor(loginChannel), null, SOURCE_DEFAULT);
         return new State(Boolean.TRUE.equals(row.getEnabled()), row.getChangedAt(), SOURCE_MEMBER);
     }
 

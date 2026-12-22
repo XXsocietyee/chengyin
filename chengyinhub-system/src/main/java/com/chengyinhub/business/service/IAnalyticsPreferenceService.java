@@ -2,11 +2,21 @@ package com.chengyinhub.business.service;
 
 import java.util.Date;
 
-/** 会员「使用数据」开关：读、写，以及行为事件写库前的放行判定。 */
+/**
+ * 会员「使用数据」开关：读、写，以及行为事件写库前的放行判定。
+ *
+ * <p>本人没有选择过时，缺省值看<b>发起请求的会话</b>是从哪一端登录的（LoginAppUser.loginChannel，
+ * 由服务端在登录时写入）：iPhone App 用 privacy.analytics.default-enabled-app（缺省 false，先征得同意），
+ * 小程序与没有渠道的旧会话用 privacy.analytics.default-enabled-mini（缺省 true）。
+ * 读不到会话渠道（{@link #CHANNEL_UNREADABLE}）或渠道值不认识，一律按 App 处理。本人的选择（表里有行）在所有端都优先。
+ */
 public interface IAnalyticsPreferenceService {
 
-    /** 本人当前状态；没有记录时按配置缺省值。读失败抛 IllegalStateException。 */
-    State state(Long memberId);
+    /** 调用方读不到会话渠道时传这个值：按 App 的缺省值（不采集）处理。 */
+    String CHANNEL_UNREADABLE = "UNREADABLE";
+
+    /** 本人当前状态（以该会话的渠道定缺省值）；读失败抛 IllegalStateException。 */
+    State state(Long memberId, String loginChannel);
 
     /** 本人设置开关；返回设置后的状态。写失败抛 IllegalStateException。 */
     State set(Long memberId, boolean enabled);
@@ -15,7 +25,7 @@ public interface IAnalyticsPreferenceService {
      * 行为事件写库前的判定；读不到开关时返回「全部丢弃」，绝不因为读失败而落库。
      * 普通读、不加锁：多数会员表里没有行，对不存在的行加锁读会拿间隙锁，挡住别人关开关的插入。
      */
-    Gate gate(Long memberId);
+    Gate gate(Long memberId, String loginChannel);
 
     /** @param source DEFAULT = 本人从未设置，沿用配置；MEMBER = 本人设置过 */
     record State(boolean enabled, Date changedAt, String source) {}

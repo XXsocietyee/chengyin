@@ -16,6 +16,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -29,7 +30,7 @@ class AnalyticsOptOutControllerTest {
     void switchedOffMemberIsAcknowledgedWithFullCountAndNothingIsRecorded() {
         IAnalyticsEventService events = mock(IAnalyticsEventService.class);
         IAnalyticsPreferenceService prefs = mock(IAnalyticsPreferenceService.class);
-        when(prefs.gate(1001L)).thenReturn(IAnalyticsPreferenceService.Gate.DROP_ALL);
+        when(prefs.gate(eq(1001L), any())).thenReturn(IAnalyticsPreferenceService.Gate.DROP_ALL);
         ApiAnalyticsController controller = analytics(1001L, events, prefs);
 
         // 社区事件带着别人的 actorScope：开关关掉时连业务读取都不做，直接正常确认。
@@ -48,14 +49,14 @@ class AnalyticsOptOutControllerTest {
     void switchedOnMemberGoesThroughTheNormalWritePath() {
         IAnalyticsEventService events = mock(IAnalyticsEventService.class);
         IAnalyticsPreferenceService prefs = mock(IAnalyticsPreferenceService.class);
-        when(prefs.gate(1001L)).thenReturn(IAnalyticsPreferenceService.Gate.KEEP_ALL);
+        when(prefs.gate(eq(1001L), any())).thenReturn(IAnalyticsPreferenceService.Gate.KEEP_ALL);
         AnalyticsBatchDTO request = batch(event("content_view", "k1"));
-        when(events.recordBatch(1001L, request)).thenReturn(1);
+        when(events.recordBatch(1001L, request, IAnalyticsPreferenceService.CHANNEL_UNREADABLE)).thenReturn(1);
 
         AjaxResult result = analytics(1001L, events, prefs).recordBatch(request);
 
         assertEquals(1, ((Map<?, ?>) result.get(AjaxResult.DATA_TAG)).get("accepted"));
-        verify(events).recordBatch(1001L, request);
+        verify(events).recordBatch(1001L, request, IAnalyticsPreferenceService.CHANNEL_UNREADABLE);
     }
 
     @Test
@@ -64,7 +65,7 @@ class AnalyticsOptOutControllerTest {
         IAnalyticsPreferenceService prefs = mock(IAnalyticsPreferenceService.class);
         AjaxResult result = analytics(null, events, prefs).recordBatch(batch(event("content_view", "k1")));
         assertEquals("行为采集需要登录", result.get(AjaxResult.MSG_TAG));
-        verify(prefs, never()).gate(any());
+        verify(prefs, never()).gate(any(), any());
         verifyNoInteractions(events);
     }
 
@@ -72,7 +73,7 @@ class AnalyticsOptOutControllerTest {
     void stateAndSetOnlyTouchTheSignedInMember() {
         IAnalyticsPreferenceService prefs = mock(IAnalyticsPreferenceService.class);
         Date changed = new Date(1_766_000_000_000L);
-        when(prefs.state(1001L)).thenReturn(new IAnalyticsPreferenceService.State(true, null, "DEFAULT"));
+        when(prefs.state(eq(1001L), any())).thenReturn(new IAnalyticsPreferenceService.State(true, null, "DEFAULT"));
         when(prefs.set(1001L, false)).thenReturn(new IAnalyticsPreferenceService.State(false, changed, "MEMBER"));
         ApiPrivacyAnalyticsController controller = privacy(1001L, prefs);
 
@@ -106,10 +107,81 @@ class AnalyticsOptOutControllerTest {
     void storageFailureIsReportedNotSilentlyTreatedAsSaved() {
         IAnalyticsPreferenceService prefs = mock(IAnalyticsPreferenceService.class);
         when(prefs.set(1001L, false)).thenThrow(new IllegalStateException("down"));
-        when(prefs.state(1001L)).thenThrow(new IllegalStateException("down"));
+        when(prefs.state(eq(1001L), any())).thenThrow(new IllegalStateException("down"));
         ApiPrivacyAnalyticsController controller = privacy(1001L, prefs);
         assertEquals(ApiPrivacyAnalyticsController.UNAVAILABLE, controller.set(Map.of("enabled", false)).get("errorCode"));
         assertEquals(ApiPrivacyAnalyticsController.UNAVAILABLE, controller.state().get("errorCode"));
+    }
+
+    @Test
+    void theSessionChannelDecidesTheDefaultAndStateAnswersForTheCallingSession() {
+        com.chengyinhub.business.mapper.MemberAnalyticsPreferenceMapper none =
+                mock(com.chengyinhub.business.mapper.MemberAnalyticsPreferenceMapper.class);
+        IAnalyticsPreferenceService prefs = new com.chengyinhub.business.service.impl.AnalyticsPreferenceServiceImpl(none, false, true);
+        Map<?, ?> app = (Map<?, ?>) privacyIn(com.chengyinhub.common.core.domain.model.LoginAppUser.CHANNEL_IOS_APP, prefs)
+                .state().get(AjaxResult.DATA_TAG);
+        assertEquals(Boolean.FALSE, app.get("enabled"));
+        assertEquals(null, app.get("changedAt"));
+        assertEquals("DEFAULT", app.get("source"));
+        Map<?, ?> mini = (Map<?, ?>) privacyIn(com.chengyinhub.common.core.domain.model.LoginAppUser.CHANNEL_MINI_PROGRAM, prefs)
+                .state().get(AjaxResult.DATA_TAG);
+        assertEquals(Boolean.TRUE, mini.get("enabled"));
+
+        IAnalyticsEventService events = mock(IAnalyticsEventService.class);
+        ApiAnalyticsController controller = new ApiAnalyticsController() {
+            @Override
+            public Long getAppUserId() {
+                return 1001L;
+            }
+
+            @Override
+            public com.chengyinhub.common.core.domain.model.LoginAppUser getLoginAppUser() {
+                return session(com.chengyinhub.common.core.domain.model.LoginAppUser.CHANNEL_IOS_APP);
+            }
+        };
+        ReflectionTestUtils.setField(controller, "analyticsEventService", events);
+        ReflectionTestUtils.setField(controller, "analyticsPreferenceService", prefs);
+        AjaxResult result = controller.recordBatch(batch(event("content_view", "k1"), event("content_view", "k2")));
+        assertEquals(2, ((Map<?, ?>) result.get(AjaxResult.DATA_TAG)).get("accepted"));
+        verifyNoInteractions(events);
+    }
+
+    @Test
+    void unreadableSessionIsTreatedAsTheApp() {
+        ApiAnalyticsController controller = new ApiAnalyticsController() {
+            @Override
+            public com.chengyinhub.common.core.domain.model.LoginAppUser getLoginAppUser() {
+                throw new IllegalStateException("no session");
+            }
+        };
+        assertEquals(IAnalyticsPreferenceService.CHANNEL_UNREADABLE, ApiPrivacyAnalyticsController.sessionChannel(controller));
+        ApiAnalyticsController oldSession = new ApiAnalyticsController() {
+            @Override
+            public com.chengyinhub.common.core.domain.model.LoginAppUser getLoginAppUser() {
+                return session(null);
+            }
+        };
+        assertEquals(null, ApiPrivacyAnalyticsController.sessionChannel(oldSession), "会话在但没有渠道 = 旧会话");
+    }
+
+    private static com.chengyinhub.common.core.domain.model.LoginAppUser session(String channel) {
+        com.chengyinhub.common.core.domain.model.LoginAppUser session = new com.chengyinhub.common.core.domain.model.LoginAppUser();
+        session.setLoginChannel(channel);
+        return session;
+    }
+
+    private static ApiPrivacyAnalyticsController privacyIn(String channel, IAnalyticsPreferenceService prefs) {
+        return new ApiPrivacyAnalyticsController(prefs) {
+            @Override
+            public Long getAppUserId() {
+                return 1001L;
+            }
+
+            @Override
+            public com.chengyinhub.common.core.domain.model.LoginAppUser getLoginAppUser() {
+                return session(channel);
+            }
+        };
     }
 
     private static ApiAnalyticsController analytics(Long member, IAnalyticsEventService events,
