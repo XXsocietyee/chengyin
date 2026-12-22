@@ -599,6 +599,8 @@ class RoamLocationRetentionMySqlIT {
                 new ClassPathResource("mapper/business/AiGenerationLogMapper.xml"),
                 new ClassPathResource("mapper/business/MetricsSnapshotMapper.xml"),
                 new ClassPathResource("mapper/business/AppDiagnosticReportMapper.xml"),
+                // ClubEventRsvpMapper 复用 CmsTopicMapper.clubMemberOnlyGate,必须先加载它。
+                new ClassPathResource("mapper/business/CmsTopicMapper.xml"),
                 new ClassPathResource("mapper/business/ClubEventRsvpMapper.xml"));
         SqlSessionTemplate extra = new SqlSessionTemplate(extraFactory.getObject());
         var target = new com.chengyinhub.business.service.impl.DataRetentionServiceImpl();
