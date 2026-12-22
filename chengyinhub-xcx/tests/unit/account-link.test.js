@@ -143,7 +143,7 @@ test('其它要客服处理的情况:两个入口同一套标题、文案和按�
       assert.deepEqual(last(h.out), { ok: false, msg: '' })
     }
   }
-  assert.deepEqual([...new Set(shown)], [JSON.stringify([TITLE, '请联系客服处理，现在还没有任何改动。', '知道了', false, true])])
+  assert.deepEqual([...new Set(shown)], [JSON.stringify([TITLE, '请联系客服处理。', '知道了', false, true])])
   assert.equal(h.requests.length, 0)
   assert.deepEqual(h.storage, {}, '没有客服申请就不显示「合并处理中」')
 })

@@ -54,7 +54,7 @@ function offerAccountLink(app, res, done, opts) {
 
   function sendCode() {
     post('/api/sms/send', { phone }, (body) => {
-      if (String(body.code) !== '200') { done({ ok: false, msg: body.msg || '验证码没有发送，请重试' }); return; }
+      if (String(body.code) !== '200') { done({ ok: false, msg: body.msg || '验证码发送失败，请重试' }); return; }
       askCode('验证码已发送到 ' + maskPhone(phone));
     });
   }
@@ -106,7 +106,7 @@ function offerAccountLink(app, res, done, opts) {
   function support(body) {
     // reviewOpen:客服申请已登记,付款时可以先用这个验证过的号码;其余情况服务端会拒绝下单,不给「继续支付」
     const open = body.errorCode === REVIEW && body.reviewOpen === true && !!phone;
-    const text = open ? '合并交给客服，两边都会保留。' : '请联系客服处理，现在还没有任何改动。';
+    const text = open ? '合并交给客服，两边都会保留。' : '请联系客服处理。';
     const options = {
       title: SUPPORT_TITLE, contact: true,
       onContact: () => { if (open && !stale()) markJoining(app); },
