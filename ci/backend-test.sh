@@ -170,6 +170,8 @@ MYBATIS_ITS=(
   #   导出不跨账号且外人游标被拒、注销申请幂等与仅本人可撤)。
   JourneyThoughtProgressMySqlIT
   PrivacyVisibilityExportMySqlIT
+  # 2026-12-22 使用数据开关:关掉的会员一条不落 biz_event_log 且照常确认、重新打开前的旧事件不收、开关表读不到整批丢弃。
+  AnalyticsOptOutMySqlIT
   # Lane DL1:赏金 NESTED savepoint 内真 1213 死锁必须抛给外层 @DeadlockRetry 整笔重试;两笔并发核销赏金只入账一次。
   MerchantReferralBountyDeadlockRetryMySqlIT
   # 2026-10-22 F2 RPG P0:属性定义老注册 upsert 保留扩展列、改 label 不改键名;角色卡台账只随更新的来源前移。
@@ -209,6 +211,10 @@ MYBATIS_ITS=(
   UsRoutePassSaleMySqlIT
   # 2026-12-22 #506 美国路线发布:未选国家报 NODE_COUNTRY_REQUIRED → 选 US → 专业版发布快照 → 公开列表 → 首站围栏;坐标原文逐字节不变。
   UsRoutePublicationMySqlIT
+  # 12-22 聊天图片第二通道:通过/违规/无结论在真库上的消息行、未读、预览、inbox 与同 clientMessageId 重试。
+  ImChatImageFallbackMysqlIntegrationTest
+  # 12-22 发帖图片先审后发(#490):无小程序 openid 的会员,真库上的审核单、发布状态与同图同版本不重审。
+  PostPhotoFallbackMySqlIT
   # BE-13 交付元数据:真 mapper XML 读 cms_topic_template_meta / 章节投入 / topic_sale_snapshot,
   #   并证明商家节点数据层可见性闸仍把未审节点挡在公开交付摘要之外。不点名 = CI 永远跑不到这条边界。
   TopicDeliveryMetadataMySqlIT

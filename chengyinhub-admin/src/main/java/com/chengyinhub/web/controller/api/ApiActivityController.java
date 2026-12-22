@@ -1501,7 +1501,8 @@ public class ApiActivityController extends BaseController {
                 tmsBrowseRecord.setTargetId(activityId);
                 tmsBrowseRecord.setTargetTitle(activityInfoVO.getName());
                 tmsBrowseRecord.setBrowseTime(new Date());
-                tmsBrowseRecordService.insertTmsBrowseRecord(tmsBrowseRecord);
+                // 使用数据：受本人开关与本会话渠道的缺省值约束（App 里没同意过就不记）。
+                tmsBrowseRecordService.recordMemberView(tmsBrowseRecord, ApiPrivacyAnalyticsController.sessionChannel(this));
             }
 
 

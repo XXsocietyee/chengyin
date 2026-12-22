@@ -1,5 +1,6 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.business.service.IAnalyticsPreferenceService;
 import com.chengyinhub.business.domain.dto.AnalyticsBatchDTO;
 import com.chengyinhub.business.domain.dto.AnalyticsEventDTO;
 import com.chengyinhub.business.service.IAnalyticsEventService;
@@ -50,7 +51,7 @@ class ApiAnalyticsControllerTest {
     @Test
     void conflictingIdentityReturnsFailureRatherThanSuccessAcceptedZero() {
         AnalyticsBatchDTO request = batch(event("content_view", "conflict"));
-        when(analyticsEventService.recordBatch(1001L, request))
+        when(analyticsEventService.recordBatch(1001L, request, IAnalyticsPreferenceService.CHANNEL_UNREADABLE))
                 .thenThrow(new IllegalArgumentException("private event details"));
         AjaxResult result = controller.recordBatch(request);
         assertEquals(500, result.get(AjaxResult.CODE_TAG));
@@ -91,7 +92,7 @@ class ApiAnalyticsControllerTest {
             item.setBizType("topic");
             item.setBizId(42L);
             item.setPropertiesJson("{\"step\":1}");
-            when(analyticsEventService.recordBatch(eq(1001L), org.mockito.ArgumentMatchers.any())).thenReturn(1);
+            when(analyticsEventService.recordBatch(eq(1001L), org.mockito.ArgumentMatchers.any(), eq(IAnalyticsPreferenceService.CHANNEL_UNREADABLE))).thenReturn(1);
             AjaxResult result = controller.recordBatch(batch(item));
             assertEquals(200, result.get(AjaxResult.CODE_TAG), name);
         }
@@ -104,7 +105,7 @@ class ApiAnalyticsControllerTest {
 
     @Test
     void appUsageEventsPassWhitelistAndKeepSanitising() {
-        when(analyticsEventService.recordBatch(eq(1001L), org.mockito.ArgumentMatchers.any())).thenReturn(1);
+        when(analyticsEventService.recordBatch(eq(1001L), org.mockito.ArgumentMatchers.any(), eq(IAnalyticsPreferenceService.CHANNEL_UNREADABLE))).thenReturn(1);
         AnalyticsEventDTO open = event("app_open", "app-open-1");
         assertEquals(200, controller.recordBatch(batch(open)).get(AjaxResult.CODE_TAG));
         AnalyticsEventDTO shareFail = event("content_share_fail", "share-fail-1");
@@ -119,7 +120,7 @@ class ApiAnalyticsControllerTest {
 
     @Test
     void cityGameEventsAcceptOnlyTheAgreedCodes() {
-        when(analyticsEventService.recordBatch(eq(1001L), org.mockito.ArgumentMatchers.any())).thenReturn(1);
+        when(analyticsEventService.recordBatch(eq(1001L), org.mockito.ArgumentMatchers.any(), eq(IAnalyticsPreferenceService.CHANNEL_UNREADABLE))).thenReturn(1);
         for (String[] ok : new String[][] {
                 {"city_game_start", "{\"game\":\"monopoly\"}"},
                 {"city_game_start", "{\"game\":\"mist\",\"resumed\":true}"},
@@ -226,14 +227,14 @@ class ApiAnalyticsControllerTest {
     @Test
     void recordBatchReturnsAcceptedCountFromService() {
         AnalyticsBatchDTO batch = batch(event("content_view", "id-1"));
-        when(analyticsEventService.recordBatch(eq(1001L), eq(batch))).thenReturn(1);
+        when(analyticsEventService.recordBatch(eq(1001L), eq(batch), eq(IAnalyticsPreferenceService.CHANNEL_UNREADABLE))).thenReturn(1);
 
         AjaxResult result = controller.recordBatch(batch);
 
         assertEquals(200, result.get(AjaxResult.CODE_TAG));
         Map<String, Object> data = (Map<String, Object>) result.get(AjaxResult.DATA_TAG);
         assertEquals(1, data.get("accepted"));
-        verify(analyticsEventService).recordBatch(1001L, batch);
+        verify(analyticsEventService).recordBatch(1001L, batch, IAnalyticsPreferenceService.CHANNEL_UNREADABLE);
     }
 
     @Test
@@ -248,13 +249,13 @@ class ApiAnalyticsControllerTest {
         }
         AnalyticsBatchDTO batch = batch(events);
         when(analyticsEventService.visibleCommunityPostAuthor(1001L, 10L)).thenReturn(2002L);
-        when(analyticsEventService.recordBatch(eq(1001L), eq(batch))).thenReturn(3);
+        when(analyticsEventService.recordBatch(eq(1001L), eq(batch), eq(IAnalyticsPreferenceService.CHANNEL_UNREADABLE))).thenReturn(3);
 
         AjaxResult result = controller.recordBatch(batch);
 
         assertEquals(200, result.get(AjaxResult.CODE_TAG));
         verify(analyticsEventService).visibleCommunityPostAuthor(1001L, 10L);
-        verify(analyticsEventService).recordBatch(1001L, batch);
+        verify(analyticsEventService).recordBatch(1001L, batch, IAnalyticsPreferenceService.CHANNEL_UNREADABLE);
     }
 
     @Test
@@ -303,7 +304,7 @@ class ApiAnalyticsControllerTest {
         event.setActorScope("member:1001");
         when(analyticsEventService.visibleCommunityPostAuthor(1001L, 42L)).thenReturn(2002L);
         AnalyticsBatchDTO batch = batch(event);
-        when(analyticsEventService.recordBatch(1001L, batch)).thenReturn(1);
+        when(analyticsEventService.recordBatch(1001L, batch, IAnalyticsPreferenceService.CHANNEL_UNREADABLE)).thenReturn(1);
 
         AjaxResult result = controller.recordBatch(batch);
 
@@ -457,12 +458,12 @@ class ApiAnalyticsControllerTest {
         event.setBizId(0L);
         event.setPropertiesJson("{}");
         AnalyticsBatchDTO batch = batch(event);
-        when(analyticsEventService.recordBatch(eq(1001L), eq(batch))).thenReturn(1);
+        when(analyticsEventService.recordBatch(eq(1001L), eq(batch), eq(IAnalyticsPreferenceService.CHANNEL_UNREADABLE))).thenReturn(1);
 
         AjaxResult result = controller.recordBatch(batch);
 
         assertEquals(200, result.get(AjaxResult.CODE_TAG));
-        verify(analyticsEventService).recordBatch(1001L, batch);
+        verify(analyticsEventService).recordBatch(1001L, batch, IAnalyticsPreferenceService.CHANNEL_UNREADABLE);
     }
 
     @Test

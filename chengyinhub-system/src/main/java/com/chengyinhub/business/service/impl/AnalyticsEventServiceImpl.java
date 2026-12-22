@@ -7,6 +7,7 @@ import com.chengyinhub.business.mapper.BizEventLogMapper;
 import com.chengyinhub.business.mapper.BizFunnelDailyMapper;
 import com.chengyinhub.business.mapper.CommunityPostMapper;
 import com.chengyinhub.business.service.IAnalyticsEventService;
+import com.chengyinhub.business.service.IAnalyticsPreferenceService;
 import com.chengyinhub.business.service.IRecommendationService;
 import com.chengyinhub.common.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,6 +58,10 @@ public class AnalyticsEventServiceImpl implements IAnalyticsEventService {
     @Autowired
     private CommunityPostMapper communityPostMapper;
 
+    /** 会员「使用数据」开关；缺失或读失败时整批丢弃（不落库），见 docs/api/analytics-opt-out.md。 */
+    @Autowired
+    private IAnalyticsPreferenceService analyticsPreferenceService;
+
     /** 复用完局/复报报表的只读报名事实源（cms_registration + refund_application），不另写一份口径。 */
     @Autowired
     private PostGameOutcomeMapper postGameOutcomeMapper;
@@ -75,13 +80,25 @@ public class AnalyticsEventServiceImpl implements IAnalyticsEventService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int recordBatch(Long memberId, AnalyticsBatchDTO request) {
+    public int recordBatch(Long memberId, AnalyticsBatchDTO request, String loginChannel) {
         if (request == null || request.getEvents() == null || request.getEvents().isEmpty()) {
             return 0;
+        }
+        // 写库前按本人开关过滤：关掉 = 整批丢弃；重新打开 = 打开之前发生的丢弃。
+        // 丢弃的事件照样计入 accepted，客户端按 accepted == 批大小确认出队，旧版 App 不会无限重试。
+        IAnalyticsPreferenceService.Gate gate = analyticsPreferenceService == null
+                ? IAnalyticsPreferenceService.Gate.DROP_ALL
+                : analyticsPreferenceService.gate(memberId, loginChannel);
+        if (gate.dropAll()) {
+            return request.getEvents().size();
         }
         int accepted = 0;
         for (AnalyticsEventDTO item : request.getEvents()) {
             Date occurredAt = item.getOccurredAt() == null ? new Date() : item.getOccurredAt();
+            if (gate.drops(occurredAt)) {
+                accepted++;
+                continue;
+            }
             BizEventLog event = new BizEventLog();
             event.setEventName(item.getEventName());
             event.setMemberId(memberId);

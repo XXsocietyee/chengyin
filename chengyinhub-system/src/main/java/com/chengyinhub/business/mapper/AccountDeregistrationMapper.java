@@ -51,6 +51,9 @@ public interface AccountDeregistrationMapper {
 
     int deleteMemberAddresses(@Param("memberId") Long memberId);
 
+    /** 使用数据开关(本人选择 + 改动时间),注销后不留。 */
+    int deleteAnalyticsPreference(@Param("memberId") Long memberId);
+
     /** 这些表里当前库实际存在的(部分表随后续 migration 落库,环境之间不一致)。 */
     List<String> selectExistingTables(@Param("tables") java.util.Collection<String> tables);
 

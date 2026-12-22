@@ -10,8 +10,6 @@ import com.chengyinhub.business.domain.TopicSaleSnapshot;
 import com.chengyinhub.business.domain.ProductRole;
 import com.chengyinhub.business.domain.enums.TopicLifecycleState;
 import com.chengyinhub.business.domain.snapshot.TopicSaleCanonicalV1;
-import com.chengyinhub.business.domain.Club;
-import com.chengyinhub.business.domain.ClubLeader;
 import com.chengyinhub.business.mapper.ClubLeaderMapper;
 import com.chengyinhub.business.mapper.ClubMapper;
 import com.chengyinhub.business.mapper.CmsTopicChapterMapper;
@@ -127,7 +125,9 @@ public class TopicSaleFinalizationServiceImpl implements ITopicSaleFinalizationS
     @Transactional(rollbackFor = Exception.class)
     public Date finalizeForSale(Long topicId) {
         if (topicId == null) throw new IllegalArgumentException("topicId 不能为空");
-        Date finalizeNow = Date.from(clock.instant());
+        // selling_started_at 是 DATETIME(0):毫秒交给 MySQL 会四舍五入到下一秒,开售后最多 1 秒内
+        // 售卖闸会说「sellingStartedAt 尚未到达」。这里先截到整秒,校验、写库、返回都是同一个时刻。
+        Date finalizeNow = Date.from(clock.instant().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
         CmsTopic topic = topicMapper.selectCmsTopicByIdForUpdate(topicId);
         if (topic == null || Integer.valueOf(2).equals(topic.getDelFlag())) {
             throw new IllegalStateException("主题不存在");
@@ -492,10 +492,7 @@ public class TopicSaleFinalizationServiceImpl implements ITopicSaleFinalizationS
     }
 
     private void assertOrganizer(CmsTopic topic, List<CoopOrderLineupSource.LineupEntry> orders) {
-        int organizers = 0;
-        for (CoopOrderLineupSource.LineupEntry entry : orders) {
-            if ("ORGANIZER".equals(entry.getRole())) organizers++;
-        }
+        int organizers = com.chengyinhub.business.service.support.SaleOrganizerRule.organizerCount(orders);
         boolean guided = Integer.valueOf(ProductType.ORIENTEERING).equals(topic.getProductType());
         // P-01(2026-11-02 用户批准)：绑了俱乐部、且没有合作俱乐部(冻结阵容里没有 ORGANIZER)的城市定向，
         // 发布它的俱乐部本身算主办方——俱乐部自己的付费城市主题可以走开售审核。只认发布者本人名下的俱乐部；
@@ -541,17 +538,9 @@ public class TopicSaleFinalizationServiceImpl implements ITopicSaleFinalizationS
         }
     }
 
-    /** 主题绑定的俱乐部存在、未删除，且其所有人就是主题发布者本人(主理人身份仍有效)。缺任何事实都不算。 */
+    /** 判据见 {@link com.chengyinhub.business.service.support.SaleOrganizerRule#publishingClubOwnsTopic}(与发布前试检查共用)。 */
     private boolean publishingClubOwnsTopic(CmsTopic topic) {
-        if (clubMapper == null || clubLeaderMapper == null) return false;
-        Long clubId = topic.getClubId();
-        Long publisher = topic.getMemberId();
-        if (clubId == null || clubId <= 0 || publisher == null || publisher <= 0) return false;
-        Club club = clubMapper.selectClubById(clubId);
-        if (club == null || (club.getDelFlag() != null && club.getDelFlag() != 0)) return false;
-        if (!publisher.equals(club.getMemberId())) return false;
-        ClubLeader leader = clubLeaderMapper.selectClubLeaderByMemberId(publisher);
-        return leader != null && (leader.getStatus() == null || leader.getStatus() == 1);
+        return com.chengyinhub.business.service.support.SaleOrganizerRule.publishingClubOwnsTopic(topic, clubMapper, clubLeaderMapper);
     }
 
     private void assertFrozenCommercialFacts(CmsTopic topic, List<OmsTicket> tickets,

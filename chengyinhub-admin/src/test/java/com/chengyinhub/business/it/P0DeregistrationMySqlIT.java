@@ -101,7 +101,8 @@ class P0DeregistrationMySqlIT {
                 "migration_club_role_membership_20260823.sql",
                 "migration_wx_payment_callback_inbox_outbox_20260725.sql",
                 "migration_20261024_wx_verified_payment_fact.sql",
-                "migration_20261024_clm_commerce_payment_proof.sql");
+                "migration_20261024_clm_commerce_payment_proof.sql",
+                "migration_20261222_analytics_opt_out.sql");
 
         SqlSessionTemplate sql = P0AcceptanceSchema.sql(dataSource, "AccountDeregistrationMapper", "UmsMemberMapper",
                 "UmsMemberPointsDetailMapper", "CmsRegistrationMapper", "OmsOrderMapper");
@@ -265,6 +266,7 @@ class P0DeregistrationMySqlIT {
         db.update("insert into ums_member_identity(member_id,real_name,id_card,id_card_hash,source,consent_time,"
                 + "create_time,update_time) values (?,'enc','enc',?,'topic_publish',now(),now(),now())", id, String.format("%064d", id));
         db.update("insert into merchant_lead(member_id,name,phone) values (?,'lead','13800000000')", id);
+        db.update("insert into member_analytics_preference(member_id,enabled,changed_at) values (?,0,now())", id);
     }
 
     private Map<String, String> finance(long member) {
@@ -282,6 +284,8 @@ class P0DeregistrationMySqlIT {
                 "merchant_lead", "account_deregistration"}) {
             rows.put(table, db.queryForList("select * from " + table + " where member_id=? order by id", member).toString());
         }
+        rows.put("member_analytics_preference", db.queryForList(
+                "select * from member_analytics_preference where member_id=?", member).toString());
         return rows;
     }
 

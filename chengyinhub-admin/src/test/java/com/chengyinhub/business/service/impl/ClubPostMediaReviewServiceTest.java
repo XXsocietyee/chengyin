@@ -314,4 +314,46 @@ class ClubPostMediaReviewServiceTest {
         member.setWxOpenId("wx-openid");
         return member;
     }
+
+    // ---------- 12-22:没有小程序 openid 的发帖人 ----------
+
+    private UmsMember appOnlyMember() {
+        UmsMember member = new UmsMember();
+        member.setId(MEMBER_ID);
+        member.setWxOpenId("");
+        return member;
+    }
+
+    @Test
+    void submitterWithoutOpenidIsStillMarkedUnavailableWhileTheSecondCheckerIsOff() {
+        ClubPostMediaReviewOutbox pending = task(1);
+        when(transactionService.claim(TASK_ID)).thenReturn(pending);
+        when(postMapper.selectClubPostById(POST_ID)).thenReturn(currentPost());
+        when(memberMapper.selectUmsMemberById(MEMBER_ID)).thenReturn(appOnlyMember());
+        when(securityService.canMachineCheckMedia("")).thenReturn(false);
+
+        assertFalse(service.dispatchOne(TASK_ID));
+
+        verify(transactionService).markPoisoned(pending, "SUBMITTER_IDENTITY_UNAVAILABLE");
+        verify(securityService, never()).submitMediaCheckOne(org.mockito.ArgumentMatchers.anyInt(),
+                org.mockito.ArgumentMatchers.any(), anyString(), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void submitterWithoutOpenidGoesThroughTheSecondCheckerWhenItCanCheckPictures() {
+        ClubPostMediaReviewOutbox pending = task(1);
+        when(transactionService.claim(TASK_ID)).thenReturn(pending);
+        when(postMapper.selectClubPostById(POST_ID)).thenReturn(currentPost());
+        when(memberMapper.selectUmsMemberById(MEMBER_ID)).thenReturn(appOnlyMember());
+        when(securityService.canMachineCheckMedia("")).thenReturn(true);
+        when(securityService.submitMediaCheckOne(IWxContentSecurityService.BIZ_TYPE_CLUB_POST, POST_ID, MEDIA_URL, ""))
+                .thenReturn("fallback-media:t1");
+        when(callbackInboxService.isRegistered("fallback-media:t1")).thenReturn(true);
+        when(transactionService.markSubmitted(pending, "fallback-media:t1")).thenReturn(true);
+
+        assertTrue(service.dispatchOne(TASK_ID));
+
+        verify(transactionService, never()).markPoisoned(pending, "SUBMITTER_IDENTITY_UNAVAILABLE");
+        verify(transactionService).markSubmitted(pending, "fallback-media:t1");
+    }
 }
