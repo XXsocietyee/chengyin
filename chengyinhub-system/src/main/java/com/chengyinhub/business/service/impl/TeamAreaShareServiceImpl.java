@@ -125,12 +125,40 @@ public class TeamAreaShareServiceImpl implements ITeamAreaShareService {
                 row.put("lng", centre[1]);
                 row.put("t", now);
                 redisCache.setCacheObject(cell, row.toJSONString(), (int) ttl, TimeUnit.MILLISECONDS);
+                if (!keptAfterWrite(memberId, activityId, cell)) {
+                    c.myUntil = null;
+                    return reply(c, Collections.emptyList(), true);
+                }
             } else {
                 // 原地不动时客户端发空 pts:保留已存区域;本人续期后区域跟到新的同意到期(不超过它)。
                 redisCache.expire(cell, ttl, TimeUnit.MILLISECONDS);
             }
         }
         return reply(c, teammates(c, now), true);
+    }
+
+    /**
+     * 写完区域后再按当前事实核一次:写入前后本人已停止(表态没了或过期)、退队或本场不再可用,就把刚写的区域删掉。
+     * 停止是先删表态再删区域,所以写后再读表态,与停止怎么交错都不会留下区域。核对出错也删;删不掉就报错,绝不回在分享。
+     */
+    private boolean keptAfterWrite(Long memberId, Long activityId, String cell) {
+        boolean keep;
+        try {
+            long now = clock.getAsLong();
+            keep = activeUntil(redisCache.getCacheObject(consentKey(activityId, memberId)), now) != null
+                    && TeamEventEligibility.remainingMs(activityMapper, topicMapper, playTeamMapper, memberId, activityId,
+                    0L, now, null) > 0
+                    && teamOf(activityId, memberId) != null;
+        } catch (RuntimeException e) {
+            keep = false;
+        }
+        if (keep) return true;
+        try {
+            redisCache.deleteObject(cell);
+        } catch (RuntimeException e) {
+            throw new ServiceException("位置共享暂不可用，请重试");
+        }
+        return false;
     }
 
     /** 本人停止:表态与区域都删。可重复;Redis 出错时抛错,绝不回成功。 */

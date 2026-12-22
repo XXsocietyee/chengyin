@@ -60,6 +60,12 @@ class TeamAreaShareServiceImplTest {
         long[] clock;
         boolean fail;
         boolean keepOnDelete;
+        /** 写 raceKey 之前 / 之后各跑一次(跑完即清),用来把别的请求塞进「核对之后、写入之前」或写入刚完成时。 */
+        String raceKey;
+        Runnable beforeWrite;
+        Runnable afterWrite;
+        /** true 时只有读失败(写、删照常)。 */
+        boolean failReads;
 
         FakeRedis(long[] clock) { this.clock = clock; }
 
@@ -78,7 +84,9 @@ class TeamAreaShareServiceImplTest {
         @Override public <T> void setCacheObject(String key, T value, Integer timeout, TimeUnit unit) {
             check();
             assertTrue(timeout != null && timeout > 0, "every write here has a real expiry");
+            if (beforeWrite != null && key.equals(raceKey)) { Runnable r = beforeWrite; beforeWrite = null; r.run(); check(); }
             values.put(key, value); expireAt.put(key, clock[0] + unit.toMillis(timeout)); writes.add(key + "=" + value);
+            if (afterWrite != null && key.equals(raceKey)) { Runnable r = afterWrite; afterWrite = null; r.run(); }
         }
 
         @Override public Boolean setIfAbsent(String key, Object value, Integer timeout, TimeUnit unit) {
@@ -88,7 +96,9 @@ class TeamAreaShareServiceImplTest {
             return true;
         }
 
-        @Override @SuppressWarnings("unchecked") public <T> T getCacheObject(String key) { check(); return (T) live(key); }
+        @Override @SuppressWarnings("unchecked") public <T> T getCacheObject(String key) {
+            check(); if (failReads) throw new IllegalStateException("redis down"); return (T) live(key);
+        }
 
         @Override public boolean deleteObject(String key) {
             check();
@@ -647,6 +657,66 @@ class TeamAreaShareServiceImplTest {
             assertNull(cell(2L));
             assertNull(redis.getCacheObject(TeamAreaShareServiceImpl.consentKey(10L, 2L)));
         }
+    }
+
+    // ---------- stop while a sync is running ----------
+
+    /** 1 的 sync 已过核对、还没写区域时,插进另一个请求;写后不能留下区域,也不能回在分享。 */
+    private Map<String, Object> syncRacing(Runnable between) {
+        bothShareAndUpload();
+        redis.raceKey = TeamAreaShareServiceImpl.cellKey(10L, 1L);
+        redis.beforeWrite = between;
+        Map<String, Object> out = service.sync(1L, 10L, at(31.2400, 121.4800), false);
+        assertNull(redis.beforeWrite, "the race really ran between the check and the write");
+        return out;
+    }
+
+    @Test
+    void stopDuringARunningSyncLeavesNothingStored() {
+        Map<String, Object> out = syncRacing(() -> assertEquals(false, service.consent(1L, 10L, false).get("share")));
+        assertNull(cell(1L), "stop deletes the area even if a sync was already running");
+        assertEquals(false, out.get("share"));
+        assertTrue(teams(out).isEmpty());
+    }
+
+    @Test
+    void finishedDuringARunningSyncLeavesNothingStored() {
+        Map<String, Object> out = syncRacing(() -> service.sync(1L, 10L, null, true));
+        assertNull(cell(1L));
+        assertNull(redis.getCacheObject(TeamAreaShareServiceImpl.consentKey(10L, 1L)));
+        assertEquals(false, out.get("share"));
+    }
+
+    @Test
+    void leavingTheTeamDuringARunningSyncLeavesNothingStored() {
+        Map<String, Object> out = syncRacing(() -> teamOf.remove(1L));
+        assertNull(cell(1L));
+        assertEquals(false, out.get("share"));
+        assertTrue(teams(out).isEmpty());
+    }
+
+    @Test
+    void eventEndDuringARunningSyncLeavesNothingStored() {
+        Map<String, Object> out = syncRacing(() -> activity.setEndDate(new Date(now[0] - 1L)));
+        assertNull(cell(1L));
+        assertEquals(false, out.get("share"));
+    }
+
+    @Test
+    void redisReadFailingInTheRecheckDeletesTheArea() {
+        Map<String, Object> out = syncRacing(() -> redis.failReads = true);
+        redis.failReads = false;
+        assertNull(cell(1L), "re-check could not read → the area just written is deleted");
+        assertEquals(false, out.get("share"));
+    }
+
+    @Test
+    void redisDownRightAfterTheWriteIsAnErrorNotSharing() {
+        bothShareAndUpload();
+        redis.raceKey = TeamAreaShareServiceImpl.cellKey(10L, 1L);
+        redis.afterWrite = () -> redis.fail = true;
+        assertThrows(ServiceException.class, () -> service.sync(1L, 10L, at(31.2400, 121.4800), false),
+                "cannot re-check and cannot delete → error, never share=true");
     }
 
     @Test
