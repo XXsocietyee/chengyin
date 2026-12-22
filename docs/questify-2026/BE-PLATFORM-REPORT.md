@@ -9,7 +9,7 @@ migrations must go through chengyin-db-migrate (read-only precheck plus owner co
 | PR | Branch | Content | CI |
 |---|---|---|---|
 | [#416](https://github.com/XXsocietyee/chengyin/pull/416) (draft) | `feature/platform-analytics-metrics` | B06: migration, attribution, test-account flag, `v_qm_*` views, admin metrics read, docs, this report | green |
-| [#423](https://github.com/XXsocietyee/chengyin/pull/423) (draft) | `feature/platform-diagnostics` | L09: `app_diagnostic_report`, `POST /api/app/diagnostics`, retention step, docs | green except architecture gate (needs owners.json on master) |
+| [#423](https://github.com/XXsocietyee/chengyin/pull/423) (**merged** 2026-12-22) | `feature/platform-diagnostics` | L09: `app_diagnostic_report`, `POST /api/app/diagnostics`, retention step, docs | merged after the owner registered `PL_APP_DIAGNOSTICS*` on master (#439/#443) |
 
 The two PRs touch neighbouring lines in `ApiConfigController.FLAG_KEYS`, `NpcFeatureFlagsTest`,
 `ci/backend-test.sh` and `ci/migration-dependencies.json`. Whichever merges second needs a mechanical rebase.
@@ -77,10 +77,10 @@ and `repeat_signup_v1`); `DataRetentionCleanupTask` (diagnostics retention); the
 
 Recorded when this report was last updated. The PR pages show the live status.
 
-- **#416: green.** On 8c9f2ca1b all 31 checks passed (3 skipped): backend tests (20k+ unit tests plus the named
+- **#416: green.** On c60fb0bb2 (master merged after #423) all 31 checks passed (3 skipped); earlier also on 8c9f2ca1b: backend tests (20k+ unit tests plus the named
   MySQL ITs, including `PlatformMetricsViewsMySqlIT`), Funds MySQL IT, fast gates including the architecture gate, the
   migration layout and safety gates, and the mini-program shards. No merge conflict; the PR is still a draft.
-- **#423: green except the architecture gate.** On 1331e31fc the backend tests, Funds MySQL IT, migration
+- **#423: merged on 2026-12-22.** History: green except the architecture gate until the owner landed the registration (#439/#443). On 1331e31fc the backend tests, Funds MySQL IT, migration
   layout/safety and mini static gates all passed. `Fast gates` fails only on `NEW_UNOWNED_BOUNDARY` for its four new
   classes. A PR cannot register those itself: the gate rejects any edit to `ci/architecture/owners.json`. The
   registration needs to land on master as a separately reviewed change. The proposal is in
