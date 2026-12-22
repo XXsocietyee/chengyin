@@ -1,5 +1,8 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.common.annotation.AgeGated;
+import com.chengyinhub.common.enums.AgeGatedFeature;
+
 import com.chengyinhub.business.service.support.MerchantMetricWindow;
 import com.chengyinhub.business.domain.dto.MerchantDashboardIncome;
 import com.chengyinhub.business.access.merchant.IMerchantAccessService;
@@ -2162,6 +2165,7 @@ public class ApiMerchantController extends BaseController {
         return valid == picked.length ? picked : null;
     }
 
+    @AgeGated(AgeGatedFeature.MERCHANT_SIDE)
     @PostMapping("/merchant_registration")
     @Transactional(rollbackFor = Exception.class)
     public AjaxResult merchantRegistration(@Validated @RequestBody MerchantRegistrationDTO request) {

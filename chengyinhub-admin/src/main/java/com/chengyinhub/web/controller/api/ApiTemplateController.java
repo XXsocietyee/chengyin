@@ -54,6 +54,7 @@ import com.chengyinhub.common.enums.LimitType;
 @Tag(name = "模版")
 @RequestMapping("/api/template")
 public class ApiTemplateController extends BaseController {
+    @Autowired private com.chengyinhub.framework.aspectj.AgeGateAspect ageGate;
     @Autowired
     private com.chengyinhub.business.service.support.AuthorWriteReceiptService authorWriteReceipts;
 
@@ -293,6 +294,7 @@ public class ApiTemplateController extends BaseController {
     @Operation(summary = "提交模板广场审核")
     @Log(title = "提交模板广场审核", businessType = BusinessType.INSERT)
     @RateLimiter(time = 60, count = 10, limitType = LimitType.MEMBER)
+    @AgeGated(AgeGatedFeature.STUDIO_PUBLISH)
     @PostMapping("/{memberTemplateId}/market-submit")
     public AjaxResult submitTemplateToMarket(@PathVariable Long memberTemplateId,
                                              @RequestParam(required = false) String scope) {
@@ -357,6 +359,7 @@ public class ApiTemplateController extends BaseController {
             @Parameter(name = "status", description = "状态：1上架 2撤回待审 3下架", required = true)
     })
     public AjaxResult updateTemplateLibraryStatus(String template_id, String status, String scope) {
+        if (Convert.toInt(status, -1) == 1) ageGate.checkCurrentMember(AgeGatedFeature.STUDIO_PUBLISH); // 重新上架 = 再次发布
 
         try {
             // 获取当前登录用户ID

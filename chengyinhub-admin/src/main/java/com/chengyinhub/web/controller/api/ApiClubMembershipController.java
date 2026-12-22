@@ -1,5 +1,8 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.common.annotation.AgeGated;
+import com.chengyinhub.common.enums.AgeGatedFeature;
+
 import com.chengyinhub.business.domain.dto.ClubMembershipActionRequest;
 import com.chengyinhub.business.domain.dto.ClubMembershipClubRequest;
 import com.chengyinhub.business.domain.dto.ClubMembershipPlanRequest;
@@ -94,6 +97,7 @@ public class ApiClubMembershipController extends BaseController {
         catch (ServiceException e) { return serviceError(e); }
     }
 
+    @AgeGated(AgeGatedFeature.PAID_ORDER)
     @PostMapping("/renew")
     public AjaxResult renew(@RequestBody(required = false) ClubMembershipRenewRequest request) {
         Long principal = principal();
@@ -103,6 +107,7 @@ public class ApiClubMembershipController extends BaseController {
         catch (ServiceException e) { return serviceError(e); }
     }
 
+    @AgeGated(AgeGatedFeature.PAID_ORDER)
     @PostMapping("/invoice/resume")
     public AjaxResult resumeInvoice(@RequestBody(required = false) ClubMembershipActionRequest request) {
         Long principal = principal();

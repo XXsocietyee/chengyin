@@ -1,5 +1,8 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.common.annotation.AgeGated;
+import com.chengyinhub.common.enums.AgeGatedFeature;
+
 import com.chengyinhub.business.domain.dto.TeamEventCommand;
 import com.chengyinhub.business.service.impl.TeamEventCommandService;
 import java.util.List;
@@ -56,6 +59,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/official")
 public class ApiOfficialEventController extends BaseController {
 
+    @Autowired private com.chengyinhub.framework.aspectj.AgeGateAspect ageGate;
     @Autowired
     private com.chengyinhub.business.service.impl.OfficialEventAttendanceService attendance;
 
@@ -91,6 +95,7 @@ public class ApiOfficialEventController extends BaseController {
     // Same player authorization as the legacy signup route, never the organizer whitelist.
     @PostMapping("/signup-command")
     public AjaxResult signupCommand(@RequestBody TeamEventCommand input) {
+        if (input != null && "signup".equals(input.getAction())) ageGate.checkCurrentMember(AgeGatedFeature.EVENT_REGISTRATION);
         return AjaxResult.success(commandReceipts.execute(uid(), "SIGNUP", input));
     }
 
@@ -175,6 +180,7 @@ public class ApiOfficialEventController extends BaseController {
     }
 
     @Operation(summary = "报名(一键,不占额度,幂等)")
+    @AgeGated(AgeGatedFeature.EVENT_REGISTRATION)
     @PostMapping("/events/{id}/signup")
     public AjaxResult signup(@PathVariable("id") Long id) {
         Long memberId = uid();

@@ -298,6 +298,7 @@ public class ApiRegistrationController extends BaseController {
     }
 
     @Operation(summary = "获取 Web Native 扫码支付二维码(trade_type=NATIVE)")
+    @AgeGated(AgeGatedFeature.PAID_ORDER)
     @PostMapping("/pay/web")
     @Parameters({
             @Parameter(name = "id", description = "报名id")

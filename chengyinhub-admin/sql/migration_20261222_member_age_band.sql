@@ -2,6 +2,9 @@
 -- ums_member 加 age_band(年龄段,AgeBand 名称)与 adult_from(满 18 周岁当天)。
 -- 只存年龄段 + 满 18 当天,不存完整出生日期。纯新增、可空、无默认值:存量账号保持 NULL(一期按成年处理,行为不变)。
 -- 幂等:列已存在时跳过。
+-- 回滚(先回退依赖这两列的 jar,再执行;会丢弃已写入的年龄段):
+--   ALTER TABLE ums_member DROP COLUMN adult_from;
+--   ALTER TABLE ums_member DROP COLUMN age_band;
 SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ums_member' AND COLUMN_NAME = 'age_band');
 SET @ddl := IF(@col_exists = 0,

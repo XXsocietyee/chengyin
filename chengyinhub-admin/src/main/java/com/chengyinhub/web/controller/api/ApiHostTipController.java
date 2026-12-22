@@ -1,5 +1,8 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.common.annotation.AgeGated;
+import com.chengyinhub.common.enums.AgeGatedFeature;
+
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -54,6 +57,7 @@ public class ApiHostTipController extends BaseController
     }
 
     @Operation(summary = "顾客自愿给主持一笔小费(通道未启用时返回 501,不产生收款)")
+    @AgeGated(AgeGatedFeature.PAID_ORDER)
     @PostMapping("/prepare")
     public AjaxResult prepare(@RequestBody(required = false) HostTipPrepareRequest request) {
         return success(hostTipService.prepare(requireAppMemberId(), request));
