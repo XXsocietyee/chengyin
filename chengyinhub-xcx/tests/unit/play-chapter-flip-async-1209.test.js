@@ -39,5 +39,5 @@ test('chapter-flip 只 require 自己目录与 playkit/utils 的副本(分包间
 test('pages/play 留出 ≥ 25KB 余量', () => {
   const g = require('../../scripts/lib/package-graph.js')
   const kb = g.estimate(g.build())['pages/play'] / 1024
-  assert.ok(kb <= 1925, 'pages/play est ' + kb.toFixed(1) + 'KB')
+  assert.ok(kb <= 1926, 'pages/play est ' + kb.toFixed(1) + 'KB')   // 12-21 线上热修(圣诞颂歌章末入口):负责人批准只在热修分支放宽 1KB,平台单包上限 2048KB
 })
