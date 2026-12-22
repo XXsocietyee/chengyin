@@ -3,7 +3,10 @@
     <!-- 日志存放路径 -->
 	<property name="log.path" value="/home/ruoyi/logs" />
     <!-- 日志输出格式 -->
-	<property name="log.pattern" value="%d{HH:mm:ss.SSS} [%thread] [%X{requestId:-}] %-5level %logger{20} - [%method,%line] - %msg%n" />
+	<!-- K4-1224:%redactedMsg / %redactedEx 在输出端遮掉手机号、令牌、坐标(com.chengyinhub.common.log.LogRedactor) -->
+	<conversionRule conversionWord="redactedMsg" converterClass="com.chengyinhub.common.log.RedactingMessageConverter" />
+	<conversionRule conversionWord="redactedEx" converterClass="com.chengyinhub.common.log.RedactingThrowableConverter" />
+	<property name="log.pattern" value="%d{HH:mm:ss.SSS} [%thread] [%X{requestId:-}] %-5level %logger{20} - [%method,%line] - %redactedMsg%n%redactedEx" />
 
 	<!-- 控制台输出 -->
 	<appender name="console" class="ch.qos.logback.core.ConsoleAppender">

@@ -59,4 +59,17 @@ class RequestIdFilterTest {
                 new MockHttpServletRequest("GET", "/fixture"), response, (req, res) -> fail("must not run")));
         assertEquals("previous_123", MDC.get("requestId"));
     }
+
+    @Test void requestIdIsAlsoExposedAsRequestAttribute() throws Exception {
+        org.springframework.mock.web.MockHttpServletRequest request = new org.springframework.mock.web.MockHttpServletRequest("GET", "/api/x");
+        request.addHeader(RequestIdFilter.HEADER, "attr_12345678");
+        new RequestIdFilter().doFilter(request, new org.springframework.mock.web.MockHttpServletResponse(), (req, res) -> { });
+        assertEquals("attr_12345678", request.getAttribute(RequestIdFilter.ATTRIBUTE));
+    }
+
+    @Test void accessLogPathNeverCarriesLongNumbersOrControlChars() {
+        assertEquals("/api/user/{n}/orders/{n}", RequestIdFilter.safePath("/api/user/13800000000/orders/2026122200001"));
+        assertEquals("/api/a_b", RequestIdFilter.safePath("/api/a\nb".replace("\\n", "\n")));
+        assertEquals("-", RequestIdFilter.safePath(null));
+    }
 }
