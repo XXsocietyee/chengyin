@@ -1,5 +1,7 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.common.annotation.AgeGated;
+import com.chengyinhub.common.enums.AgeGatedFeature;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -211,6 +213,7 @@ public class ApiImController extends BaseController
     @Operation(summary = "发起/获取单聊会话")
     @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10,
             limitType = com.chengyinhub.common.enums.LimitType.MEMBER)
+    @AgeGated(AgeGatedFeature.DM_NON_CONNECTION)
     @PostMapping("/start")
     public AjaxResult start(String target_member_id)
     {

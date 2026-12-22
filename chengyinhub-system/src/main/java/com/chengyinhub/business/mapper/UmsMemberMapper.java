@@ -190,6 +190,9 @@ public interface UmsMemberMapper
     /** 本人主页背景图(单独读) */
     public String selectHeroBgById(@Param("id") Long id);
 
+    /** 年龄记录(age_band + adult_from,单独读,供 AgeGateAspect) */
+    public UmsMember selectAgeRecordById(@Param("id") Long id);
+
     /** 主页背景图违规:只清背景 */
     public int clearRiskyHeroBg(@Param("id") Long id);
 

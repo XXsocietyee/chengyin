@@ -1,6 +1,8 @@
 package com.chengyinhub.web.controller.api;
 
 
+import com.chengyinhub.common.annotation.AgeGated;
+import com.chengyinhub.common.enums.AgeGatedFeature;
 import com.chengyinhub.business.access.merchant.IMerchantAccessService;
 import com.chengyinhub.business.access.merchant.MerchantOperationScope;
 import com.chengyinhub.business.access.merchant.MerchantPermission;
@@ -95,6 +97,7 @@ public class ApiTemplateController extends BaseController {
     @Operation(summary = "发布模板")
     @Log(title = "发布模板", businessType = BusinessType.INSERT)
     @RateLimiter(time = 60, count = 10, limitType = LimitType.MEMBER)
+    @AgeGated(AgeGatedFeature.STUDIO_PUBLISH)
     @PostMapping("/publish")
     public AjaxResult publish(@RequestBody @Validated CmsTemplatePublishRequest request) {
         if (request == null || request.getRequestId() == null || request.getRequestId().isBlank()) return publishOnce(request);
