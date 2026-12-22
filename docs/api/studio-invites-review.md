@@ -1,6 +1,6 @@
 # Studio: tester invites, review notes, appeals
 
-Contract version: 2026-12-22 (draft 3: adds `POST testers/preview`; every earlier route and field is unchanged from draft 2). Base branch: `feature/questify-login-validation-1220`.
+Contract version: 2026-12-22 (draft 4: a reopened version cannot be decided by the reviewer who returned it, new code `423`; `submission-review/queue` and `detail` gain `reopened` and `returnedByMe`. Draft 3 added `POST testers/preview`; every other route and field is unchanged). Base branch: `feature/questify-login-validation-1220`.
 
 Same deployment guard as every other studio route: the beans load only with the `studio-test`
 profile, without `prod` / `production`, and with `chengyin.studio.preview-enabled=true`.
@@ -190,6 +190,19 @@ notes: [{
 | 400 | 审核批注无效 | `sceneId` not a UUID, bad field name, duplicate scene, empty or too long note, control characters, `start` < 0, `length` out of 1..200, more than 128 notes |
 | 400 | 批注场景不存在于该版本 | `sceneId` is not in the reviewed snapshot |
 | 400 | 批注范围超出该段原文 | `start + length` is past the end of the field text, or the field is absent / not text |
+| 423 | 该版本申诉已通过，请由另一位审核员处理 | the version was put back into review by an accepted appeal and the caller is the reviewer who returned it. Applies to `APPROVED` and `REJECTED`, to a retry of the old request and to a new one. Checked inside the decision's transaction, under the same row lock |
+
+#### Reopened versions in the reviewer queue
+
+`GET /business/studio/submission-review/queue` items and `GET .../detail` gain two booleans; no reviewer id is returned:
+
+```
+{ id, submissionId, version, submittedAt, reopened: boolean, returnedByMe: boolean }
+```
+
+- `reopened`: an accepted appeal put this version back into review.
+- `returnedByMe`: the caller returned it before, so `decide` answers `423`. Show it as "needs another reviewer".
+- Once another reviewer decides the version, both flags go away; versions never appealed behave as before.
 
 ### Author: `GET /api/studio/submissions/review?submissionId=`
 
@@ -270,5 +283,6 @@ enforces it with `MakerCheckerGuard.requireDistinct(returnedBy, decider)`.
 | 404 | 申诉不存在 | unknown `appealId` |
 | 409 | 申诉状态或请求不匹配，请刷新队列 | appeal no longer `PENDING`, version no longer `REJECTED`, `requestId` reused |
 
-A stale retry of the original return decision cannot re-reject a version that an accepted appeal put back into
-review (`409 送审状态或请求不匹配，请刷新队列`).
+After an accepted appeal the reviewer who returned the version cannot decide it again, neither with a retry of the
+original request nor with a new one: `submission-review/decide` answers `423 该版本申诉已通过，请由另一位审核员处理`.
+Another reviewer with `business:audit:review` must decide it. There is no bypass.
