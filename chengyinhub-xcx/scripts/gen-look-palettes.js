@@ -7,7 +7,7 @@
 //   夜城 5 档 = 一天的时段(夜晚 / 阴天 / 黎明 / 黄昏 / 白天),末世 5 档 = 天气色(雷暴 / 雪 / 雨 / 晴 / 雾)。
 // 自动对比度(原型 ink.js 的思路,改成生成时算,不在运行时扫 DOM):
 //   正文墨色 ink / 弱字 mute / 次字 dim 对 底 bg、卡片 card、弹窗 pop 都要 ≥ 4.5:1,不够就往黑或白推到够;
-//   主色 a / 次色 b 对底 ≥ 3:1(大字、图形);--lk-on-a = 主色块上的字(黑白里对比更高的那个)。
+//   主色 a 对底与卡片 ≥ 4.5:1(当小字用)、次色 b 对底 ≥ 3:1(图形);--lk-on-a = 主色块上的字(黑白里对比更高的那个)。
 // 写到这些文件的 gen:look-palettes BEGIN/END 段里(段外不动):
 //   pages/play/look-tokens.wxss(+ 逐字复制到 pages/publish/fabu/look-tokens.wxss)
 //   pages/play/utils/look-colors.js、pages/topic/utils/look-preview.js(画布 / 权益卡取色的 JS 镜像)
@@ -98,7 +98,8 @@ function resolve(style, key) {
   const [bg, ink0, mute0, a0, b0, card, pop, ctl, dim0] = PAL[style][key];
   const grounds = [bg, card, pop];
   const ink = ensure(ink0, grounds, 4.5), mute = ensure(mute0, grounds, 4.5), dim = ensure(dim0, grounds, 4.5);
-  const a = ensure(a0, [bg], 3), b = ensure(b0, [bg], 3);
+  // 主色当小字用(章节眉题、站号、计数、选中项):对底与卡片都要 ≥ 4.5:1(sky-b 复审 P1-1/2:牛皮纸 3.04、雾 3.49、白天 3.80);次色只做图形,≥ 3:1
+  const a = ensure(a0, [bg, card], 4.5), b = ensure(b0, [bg], 3);
   // 浅底 = 底比墨亮(深字配浅底;牛皮纸 #B08C62 亮度不到 .5 但仍是深字浅底,原型 PAL_LIGHT 同判)
   const light = luminance(bg) > luminance(ink);
   return { style, key, label: LABELS[style][key], bg, ink, mute, a, b, card, pop, ctl, dim, onA: onFill(a), light };
@@ -182,7 +183,8 @@ function blockSwatch() {
   const L = [];
   STYLES.forEach((s) => Object.keys(PAL[s]).forEach((k) => {
     const p = get(s, k);
-    L.push(`.look-pal--${s.toLowerCase()} .atmosphere-swatch--${k.toLowerCase()}{ background:${p.bg}; color:${p.ink}; } /* ds-ok ${STYLE_NAME[s]} · ${p.label} */`);
+    // 色卡字用主色(sky-b 复审 P2-1:配色名「黄 / 红」与主色是补色,真机测出「颜色不对」—— 让作者在选的地方就看到这一档的主色)
+    L.push(`.look-pal--${s.toLowerCase()} .atmosphere-swatch--${k.toLowerCase()}{ background:${p.bg}; color:${p.a}; } /* ds-ok ${STYLE_NAME[s]} · ${p.label} */`);
   }));
   return L.join('\n');
 }
