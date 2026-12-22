@@ -343,7 +343,7 @@
 
 /* Skyline:没有 clip-path / preserve-3d,mask-image 也抠不出形(实测),三棱锥改成正对那一面的平卡(圆角),不转不压暗 */
 .cf--sky .cfp__rot { transform: translateY(490rpx); }
-.cf--sky .cfp__f { overflow: hidden; border-radius: 24rpx; }
+.cf--sky .cfp__f { overflow: hidden; border-radius: 24rpx; } /* ds-ok 同 .cfp__f 卡面圆角 */
 .cf--sky .cfp__sh, .cf--sky .cfp__ln { display: none; }
 .cf--sky .cfs__back { display: none; } /* z36 Q76:Skyline 不认 backface-visibility,背面镜像字压在正面上 → 背面不画 */
 .cf--sky .cf__end { background: rgba(var(--lk-bg-rgb, 31,31,33), .74); } /* ds-ok Q97a:城市外观章门 slot 街景铺满,完成屏 680rpx 以下的字直接压在亮图上 → 单层压暗(Skyline 多层底只画最后一层) */

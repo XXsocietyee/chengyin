@@ -12,7 +12,7 @@
 .iv-chip { position:absolute; right:20rpx; top:50%; width:100rpx; height:76rpx; margin-top:-38rpx; border-radius:var(--cy-radius-sm); background:var(--iv-ink); overflow:hidden; }
 .iv-chip::before, .iv-chip::after { content:''; position:absolute; border:2rpx solid var(--cy-color-text-tertiary); }
 .iv-chip::before { left:-2rpx; right:-2rpx; top:24rpx; bottom:24rpx; }
-.iv-chip::after { left:30rpx; right:30rpx; top:14rpx; bottom:14rpx; border-radius:10rpx; background:var(--iv-ink); }
+.iv-chip::after { left:30rpx; right:30rpx; top:14rpx; bottom:14rpx; border-radius:10rpx; background:var(--iv-ink); } /* ds-ok 邀请卡芯片纹路 */
 .iv-name { position:absolute; left:48rpx; bottom:44rpx; max-width:60%; letter-spacing:6rpx; opacity:.72; }
 .iv-steps { margin:0 42rpx; background:var(--iv-panel); border-radius:var(--cy-radius-2xl); padding:44rpx 33rpx; }
 .iv-step { display:flex; gap:27rpx; font-size:var(--cy-type-body); font-weight:600; line-height:1.5; }

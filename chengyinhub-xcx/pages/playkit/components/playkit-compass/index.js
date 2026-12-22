@@ -127,7 +127,6 @@ Component({
     driftHint: false,
     rewardNote: '',
     reported: false,     // 本机保持满了、方位已交上去,服务端还没记下:只说「交上去了」,不先摆对勾
-    manual: false,       // 手机报不出方向:按钮 / 拖动转盘面看方位(不交方位)
     gres: null,          // 结果行(utils/gk-result.js)
     gkWon: '',
     gkFlash: false,
@@ -140,7 +139,7 @@ Component({
       this._closed = false;
       // 原型没有「开始」:卡一出来就读罗盘;第一帧先摆手动盘面,不露端正的 N/E/S/W
       // 页面每回写一次 kit 这条都会再跑(同值也跑):已经在读罗盘就别再把盘面拽回手动
-      if (!this.data.done && !this.data.manual && !this._attempt) this._enterManual();
+      if (!this.data.done && !this._manual && !this._attempt) this._enterManual();
       // 真机 1219:上一行刚把 manual 置真,这里原来又要求 !manual —— 卡一出来从不自动读罗盘,只剩「读不到方向」
       if (typeof wx.nextTick === 'function') wx.nextTick(() => { if (this.data.show && !this.data.done && !this._attempt && !this._sent && !this.data.noData) this.onStart({ auto: true }); });
     },
@@ -207,8 +206,9 @@ Component({
       this.setData({
         // L02-035: 只有服务端记下了才停在 done。交出去但没记上，收起后仍是待命，可以再交。
         stageKeys: [this.data.stageKeys[0] + 1], phase: this._sent && this.data.done ? 'done' : 'idle',
-        aligned: false, noData: false, waiting: false, stale: false, hasHeading: false, lowAccuracy: false, driftHint: false, reported: false, manual: false,
+        aligned: false, noData: false, waiting: false, stale: false, hasHeading: false, lowAccuracy: false, driftHint: false, reported: false,
       });
+      this._manual = false;
     },
     _failed(attempt, unsupported) {
       if (!this._current(attempt) || attempt.phase === 'reporting' || attempt.phase === 'done') return;
@@ -408,6 +408,7 @@ Component({
         if (needle !== d.needleDeg || rose !== d.roseDeg) this.setData({ needleDeg: needle, roseDeg: rose });
         return;
       }
+      this._manual = false;   // 罗盘读数接手,手动盘面让位
       this.setData({
         heading,
         needleDeg: needle,
@@ -415,7 +416,6 @@ Component({
         hasHeading: true,
         aligned,
         lowAccuracy: this._lowAccuracy,
-        manual: false,   // 罗盘读数接手,手动盘面让位、左转 / 右转压暗
       });
     },
 
@@ -448,7 +448,7 @@ Component({
       if (!this.data.done && this._sent && !this._attempt) this._sent = false;
       if (this.data.done || this._sent || this._skipping) return;
       if (!this.data.canSkip) {
-        if (this.data.manual || !this._attempt) this.onStart();
+        if (this._manual || !this._attempt) this.onStart();
         else cyToast('转身对准它就行');
         return;
       }
@@ -469,16 +469,17 @@ Component({
       this._paintManual(true);
     },
     _paintManual(enter) {
+      if (enter) this._manual = true;   // 手机报不出方向:手动盘面(只看不交)
       const hd = this._manualHd;
       const needle = continuous(this._target - hd, this._prevNeedle);
       const rose = continuous(-hd, this._prevRose);
       this._prevNeedle = needle; this._prevRose = rose;
       // hasHeading 只指罗盘真读数,手动盘面另走 manual
       this.setData({ heading: normalize(hd), needleDeg: needle, roseDeg: rose,
-        aligned: angleDiff(hd, this._target) <= this._tolerance(), manual: enter ? true : this.data.manual });
+        aligned: angleDiff(hd, this._target) <= this._tolerance() });
     },
     _turn(deg) {
-      if (!this.data.manual) return;
+      if (!this._manual) return;
       this._manualHd = ((this._manualHd + deg) % 360 + 360) % 360;
       this._paintManual();
     },
