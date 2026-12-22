@@ -41,6 +41,10 @@
         select <include refid="columns"/> from play_invite i where i.request_key = #{requestKey}
     </select>
 
+    <select id="selectByRef" resultMap="PlayInviteResult" useCache="false" flushCache="true">
+        select <include refid="columns"/> from play_invite i where i.invite_ref = #{ref}
+    </select>
+
     <select id="selectByRefForUpdate" resultMap="PlayInviteResult" useCache="false" flushCache="true">
         select <include refid="columns"/> from play_invite i where i.invite_ref = #{ref} for update
     </select>

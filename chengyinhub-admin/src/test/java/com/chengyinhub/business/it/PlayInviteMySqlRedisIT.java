@@ -21,6 +21,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -84,6 +85,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
 import org.springframework.transaction.interceptor.TransactionInterceptor;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 一起玩·邀请:真 MySQL 8(base schema 快照 + 原样 migration,本 PR 的迁移跑两遍)+ 真 Redis(在场名单 Lua 原样执行)
@@ -513,6 +515,55 @@ class PlayInviteMySqlRedisIT
                 assertEquals("CANCELLED", state);
                 assertEquals(0, teams, "取消赢了就不建队");
             }
+        }
+    }
+
+    /**
+     * 接受与发起人账号注销同时发生。注销与 AccountDeregistrationServiceImpl.executeOne 同序:先改账号行(anonymizeMember 同一条
+     * UPDATE),再删邀请行(eraseMember)。偶数轮让注销先拿到账号锁再停一会儿 —— 旧锁序(先锁邀请行)在这里必然互等成死锁。
+     */
+    @Test
+    void acceptRacingSenderAccountDeletionNeverDeadlocks() throws Exception
+    {
+        TransactionTemplate tx = new TransactionTemplate(transactions);
+        for (int round = 0; round < 4; round++)
+        {
+            boolean deletionFirst = round % 2 == 0;
+            long a = member("dd-a" + round);
+            long b = member("dd-b" + round);
+            bothHere(topic(), a, b);
+            String invite = id(send(a, b, topic()));
+            CountDownLatch accountLocked = new CountDownLatch(1);
+            List<Object> answers = race(() -> tx.execute(status -> {
+                db.update("update ums_member set phone = null, nickname = '已注销用户', avatar = null,"
+                        + " deregister_status = 'COMPLETED', del_flag = 2, update_time = now() where id = ?", a);
+                accountLocked.countDown();
+                if (deletionFirst)
+                {
+                    try { Thread.sleep(300); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                }
+                invites.eraseMember(a);
+                return "deleted";
+            }), () -> {
+                if (deletionFirst) accountLocked.await(5, TimeUnit.SECONDS);
+                return invites.accept(b, invite);
+            });
+            assertEquals("deleted", answers.get(0), "注销不能因死锁回滚:" + answers);
+            Object accepted = answers.get(1);
+            if (accepted instanceof PlayInviteException refused)
+            {
+                assertEquals(PlayInviteException.GONE, refused.getErrorCode());
+                assertEquals(0, count("select count(*) from play_team where leader_member_id=?", a));
+            }
+            else
+            {
+                assertTrue(accepted instanceof PlayCrewService.View, "只能是队伍或 INVITE_GONE:" + accepted);
+            }
+            if (deletionFirst)
+            {
+                assertTrue(accepted instanceof PlayInviteException, "注销先拿到账号锁:接受只能是 INVITE_GONE");
+            }
+            assertEquals(0, count("select count(*) from play_invite where sender_member_id=? or receiver_member_id=?", a, a));
         }
     }
 

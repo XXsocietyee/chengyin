@@ -46,8 +46,9 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 一起玩·邀请、拉黑、举报。合同见 docs/api/play-invites.md。
  *
- * <p>锁顺序(防死锁,所有写路径一致):先邀请行(accept / decline / cancel),再两个人的账号行按 id 升序,最后队伍行
- * (PlayCrewService / PlayTeamServiceImpl 内部)。发送只锁两个账号行:同一发起人、同一对人的发送因此串行,
+ * <p>锁顺序(防死锁,与账号注销一致):先两个人的账号行按 id 升序,再邀请行,最后队伍行
+ * (PlayCrewService / PlayTeamServiceImpl 内部)。accept 先不加锁读邀请拿到两人 id,锁账号后再锁邀请行重查;
+ * decline / cancel 只锁邀请行。发送只锁两个账号行:同一发起人、同一对人的发送因此串行,
  * READ_COMMITTED 让等锁的一方读到先到者已提交的行 —— 同一 requestId 的并发重试拿回同一条邀请。
  *
  * <p>队伍只在接受时建:免费队走 {@link PlayCrewService#admit},活动队走既有 {@link IPlayTeamService#join}
@@ -334,23 +335,33 @@ public class PlayInviteServiceImpl implements IPlayInviteService
     {
         long me = requireMember(memberId);
         requireOn();
-        PlayInvite invite = lockInvite(inviteId);
-        if (invite.getReceiverMemberId() == null || invite.getReceiverMemberId() != me)
+        // 锁序与账号注销一致:先两个账号行(升序),再邀请行。注销先锁账号再删邀请行,反过来会互等成死锁。
+        // 所以这里先不加锁读一次,只为拿到两人的 id。
+        PlayInvite seen = readInvite(inviteId, false);
+        if (seen.getReceiverMemberId() == null || seen.getReceiverMemberId() != me || seen.getSenderMemberId() == null)
+        {
+            throw PlayInviteException.gone();
+        }
+        if (PlayInvite.ACCEPTED.equals(seen.getState()))
+        {
+            // 连点 / 两台设备:第二次拿回同一支队
+            return alreadyAccepted(seen, me);
+        }
+        long sender = seen.getSenderMemberId();
+        boolean accountsOk = lockPair(sender, me, false);
+        // 锁住账号后再锁邀请行,在这一行上重查状态、收件人与到期(等锁期间可能被撤回、接受或随注销删掉)
+        PlayInvite invite = readInvite(inviteId, true);
+        if (invite.getReceiverMemberId() == null || invite.getReceiverMemberId() != me
+                || !Long.valueOf(sender).equals(invite.getSenderMemberId()))
         {
             throw PlayInviteException.gone();
         }
         if (PlayInvite.ACCEPTED.equals(invite.getState()))
         {
-            // 连点 / 两台设备:第二次拿回同一支队
             return alreadyAccepted(invite, me);
         }
         long now = clock.millis();
-        if (!PlayInviteRules.openFor(invite, false, now))
-        {
-            throw PlayInviteException.gone();
-        }
-        long sender = invite.getSenderMemberId();
-        if (!lockPair(sender, me, false))
+        if (!accountsOk || !PlayInviteRules.openFor(invite, false, now))
         {
             throw PlayInviteException.gone();
         }
@@ -660,11 +671,16 @@ public class PlayInviteServiceImpl implements IPlayInviteService
 
     private PlayInvite lockInvite(String inviteId)
     {
+        return readInvite(inviteId, true);
+    }
+
+    private PlayInvite readInvite(String inviteId, boolean lock)
+    {
         if (inviteId == null || !INVITE_REF.matcher(inviteId.trim()).matches())
         {
             throw PlayInviteException.badRequest();
         }
-        PlayInvite invite = invites.selectByRefForUpdate(inviteId.trim());
+        PlayInvite invite = lock ? invites.selectByRefForUpdate(inviteId.trim()) : invites.selectByRef(inviteId.trim());
         if (invite == null)
         {
             throw PlayInviteException.gone();

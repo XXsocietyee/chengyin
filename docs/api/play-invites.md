@@ -82,7 +82,8 @@ An invite in a list:
 - `EVENT`: the invited person joins the sender's event team through the existing `IPlayTeamService.join` with all of its checks (ticket, review, block with the leader, seats). Its `TEAM_FULL` → `TEAM_FULL`, `ALREADY_JOINED` → `ALREADY_IN_TEAM`, everything else → `INVITE_GONE`. If the sender's team filled up in the meantime → `TEAM_FULL`; if the sender has no live event team any more → `INVITE_GONE`. Event teams and free teams are never mixed.
 - The answer is the team view of `play-crew.md`. For an event team, `code` is always `null` and `expiresAt` is the team's `expire_time` (0 if it has none).
 - Double taps and two devices: the second accept returns the same team view. There is exactly one team and one seat.
-- Accept and cancel at the same time: both lock the invite row first. Exactly one wins. If cancel wins, no team is created.
+- Accept and cancel at the same time: both lock the invite row, and accept checks the state again on the locked row. Exactly one wins. If cancel wins, no team is created.
+- Accept and deletion of the sender's account at the same time: both lock the account first, so they never deadlock. Accept answers either the team or `INVITE_GONE`.
 
 ### decline
 - Only the invited person. Answers `{state: "DECLINED"}`. Declining again also answers `DECLINED`. On an invite that is already accepted, cancelled or run out, the answer is that state (`ACCEPTED`, `CANCELLED` or `EXPIRED`).
@@ -150,7 +151,7 @@ This costs exactly one more SQL statement per presence call (`PlayInviteMapper.s
 
 ## Locks
 
-All write paths lock in the same order: the invite row, then both member rows (`ums_member … FOR UPDATE`) by ascending id, then team rows inside `PlayCrewService` / `PlayTeamServiceImpl`. Send, accept, decline and cancel run with `READ_COMMITTED`: after waiting for a lock they read the rows the other transaction committed. MySQL's default `REPEATABLE READ` would not see the winner of a concurrent same-`requestId` send.
+All write paths lock in the same order as account deletion: both member rows (`ums_member … FOR UPDATE`) by ascending id, then the invite row, then team rows inside `PlayCrewService` / `PlayTeamServiceImpl`. Accept first reads the invite without a lock to learn the two member ids, locks the accounts, then locks the invite row and checks state, receiver and expiry again on it. Decline and cancel lock only the invite row. Send, accept, decline and cancel run with `READ_COMMITTED`: after waiting for a lock they read the rows the other transaction committed. MySQL's default `REPEATABLE READ` would not see the winner of a concurrent same-`requestId` send.
 
 ## Storage
 

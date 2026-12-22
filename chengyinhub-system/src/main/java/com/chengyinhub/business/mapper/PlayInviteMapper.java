@@ -16,6 +16,9 @@ public interface PlayInviteMapper
 
     PlayInvite selectByRequestKey(@Param("requestKey") String requestKey);
 
+    /** 不加锁读一次(accept 先拿两人 id,再按账号 → 邀请行的锁序加锁)。 */
+    PlayInvite selectByRef(@Param("ref") String ref);
+
     PlayInvite selectByRefForUpdate(@Param("ref") String ref);
 
     /**
