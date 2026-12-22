@@ -430,6 +430,13 @@ class UsRoutePassSaleMySqlIT {
                         "sql/migration_20261110_platform_pass.sql",
                         "sql/migration_20261113_platform_pass_hardening.sql");
             }
+            // 全章节可读(hasActiveTopicStoryAccess)引用的权益表:migration_perk_ledger_20260716.sql 原文 CREATE TABLE
+            String perk = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("sql", "migration_perk_ledger_20260716.sql")),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            int from = perk.indexOf("CREATE TABLE IF NOT EXISTS registration_entitlement");
+            int to = perk.indexOf(";\n", perk.indexOf("\n) ENGINE", from));
+            assertTrue(from >= 0 && to > from, "registration_entitlement DDL");
+            db.execute(perk.substring(from, to));
             // migration_approval_governance_20260828.sql 给 business_audit_event 的列(原文还建触发器/改菜单,不整份执行)
             db.execute("alter table business_audit_event add column actor_type VARCHAR(16) NOT NULL DEFAULT 'UNKNOWN',"
                     + " modify column request_id VARCHAR(64) NOT NULL");
