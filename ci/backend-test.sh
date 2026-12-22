@@ -106,6 +106,8 @@ MYBATIS_ITS=(
   CityDirectorConsoleMySqlIT
   HangoutAuditLockMyBatisIT
   ImSendIdempotencyMybatisIntegrationTest
+  # 12-22 聊天图片第二通道:通过/违规/无结论在真库上的消息行、未读、预览、inbox 与同 clientMessageId 重试。
+  ImChatImageFallbackMysqlIntegrationTest
   # R9-02 迟到下注竞态:两个真事务交错(结算等锁定读、锁定读拒已结算),Mock 单测测不到
   PredictLateBetRaceMySqlIT
   # 结算事务兜底:结算中途中断必须整轮回滚(走 @Transactional 真代理),负控=去掉事务边界留孤儿注

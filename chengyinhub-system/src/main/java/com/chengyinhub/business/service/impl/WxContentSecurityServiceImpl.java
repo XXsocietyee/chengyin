@@ -354,8 +354,12 @@ public class WxContentSecurityServiceImpl implements IWxContentSecurityService
     {
         MediaSend sent = sendMediaCheck(mediaUrl, openid, mediaType);
         LAST_MEDIA_ERRCODE.set(sent.errcode());
+        LAST_MEDIA_URL.set(mediaUrl);
         return sent.traceId();
     }
+
+    /** 与 LAST_MEDIA_ERRCODE 同时写:聊天图片按「同一张图」认这个错误码,线程复用时不会认到别的请求留下的码。 */
+    private static final ThreadLocal<String> LAST_MEDIA_URL = new ThreadLocal<>();
 
     /**
      * 本线程上一次 checkMediaAsync 的微信错误码,供 submitMediaCheckOne 判 61010/40003。
@@ -629,6 +633,120 @@ public class WxContentSecurityServiceImpl implements IWxContentSecurityService
     {
         return canSubmitMedia(openid)
                 || (isEnabled() && fallbackChecker != null && fallbackChecker.imagesUsable());
+    }
+
+    /** 本站聊天图来源判定(本桶主机);测试替换成固定答案,生产即 OSS 配置。 */
+    java.util.function.Predicate<String> ownPhotoAddress =
+            com.chengyinhub.common.utils.file.FileOssUploadUtils::isChengyinPhotoAddress;
+
+    private static final java.util.regex.Pattern CHAT_IMAGE_PATH =
+            java.util.regex.Pattern.compile("/upload/[0-9a-f]{32}\\.(?:jpg|jpeg|png|gif)");
+
+    /**
+     * 第二通道只拉上传链生成的聊天图:http(s)、本桶主机、默认端口、无用户信息/片段、对象 key 为
+     * upload/&lt;32 位十六进制&gt;.&lt;图片扩展名&gt;(预签名参数照带)。其它地址一律不交服务商拉取。
+     */
+    boolean isOwnChatImageAddress(String url)
+    {
+        if (StringUtils.isBlank(url)) return false;
+        java.net.URI uri;
+        try
+        {
+            uri = new java.net.URI(url.trim());
+        }
+        catch (java.net.URISyntaxException e)
+        {
+            return false;
+        }
+        String scheme = uri.getScheme();
+        return ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))
+                && uri.getRawUserInfo() == null && uri.getRawFragment() == null && uri.getPort() == -1
+                && uri.getRawPath() != null && CHAT_IMAGE_PATH.matcher(uri.getRawPath()).matches()
+                && ownPhotoAddress.test(url.trim());
+    }
+
+    /**
+     * 聊天图片第二通道(见接口说明)。调用方(ImServiceImpl.send)已做完拉黑/群规/成员/重试回读,
+     * 并在自己的事务里;外层提交后才能按 trace 认领 inbox(认领是 REQUIRES_NEW,看不到未提交的登记行)。
+     * 违规/需复核:提交后按微信 risky 回调同路下架,再把违规文案抛给发送者 —— 与微信 risky 一样留下一条
+     * 已拦截的消息,同一 clientMessageId 重试只会读到它(「该消息未通过审核」),不会再审一次。
+     */
+    @Override
+    public String checkChatImageWithoutWechat(String mediaUrl, String openid)
+    {
+        Integer wxErrcode = LAST_MEDIA_ERRCODE.get();
+        String wxUrl = LAST_MEDIA_URL.get();
+        LAST_MEDIA_ERRCODE.remove();
+        LAST_MEDIA_URL.remove();
+        if (fallbackChecker == null || !isEnabled() || StringUtils.isBlank(mediaUrl))
+        {
+            return null;
+        }
+        FallbackContentChecker.Reason reason;
+        if (StringUtils.isBlank(openid))
+        {
+            reason = FallbackContentChecker.Reason.NO_OPENID;
+        }
+        else if (wxErrcode != null && mediaUrl.equals(wxUrl) && (wxErrcode == 61010 || wxErrcode == 40003))
+        {
+            reason = wxErrcode == 61010 ? FallbackContentChecker.Reason.WX_61010 : FallbackContentChecker.Reason.WX_40003;
+        }
+        else
+        {
+            return null; // 微信能审却没给 trace(token/网络/其它错误码):不绕过微信,保持改动前的拒绝。
+        }
+        if (!fallbackChecker.imagesUsable())
+        {
+            fallbackChecker.record("none", "image-unavailable", reason);
+            return null;
+        }
+        if (!org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive())
+        {
+            log.error("[内容安全] 聊天图片第二通道需要在发送事务内调用,未送检");
+            return null;
+        }
+        if (!isOwnChatImageAddress(mediaUrl))
+        {
+            fallbackChecker.record("none", "image-address-rejected", reason);
+            log.warn("[内容安全] 聊天图片地址不是本站上传链,不交第二通道拉取 mediaLength={}", mediaUrl.length());
+            return null;
+        }
+        FallbackContentChecker.ImageResult result = fallbackChecker.checkImage(mediaUrl.trim(), reason);
+        if (result == FallbackContentChecker.ImageResult.UNAVAILABLE)
+        {
+            return null;
+        }
+        boolean risky = result != FallbackContentChecker.ImageResult.PASS;
+        String traceId = "fallback-media:" + UUID.randomUUID();
+        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                new org.springframework.transaction.support.TransactionSynchronization()
+                {
+                    @Override
+                    public void afterCommit()
+                    {
+                        boolean applied;
+                        try
+                        {
+                            applied = handleMediaCheckResult(traceId, risky);
+                        }
+                        catch (RuntimeException e)
+                        {
+                            applied = false;
+                        }
+                        if (!applied)
+                        {
+                            // 消息仍是「待审」:收件人看不到,与微信回调没到时相同,留人工处理。
+                            log.error("[内容安全] 聊天图片第二通道结论未落地,消息保持待审,需人工复审 risky={}", risky);
+                        }
+                        if (risky)
+                        {
+                            // Spring 把 afterCommit 的异常原样抛给发送调用方:消息已按违规落库,发送者拿到违规文案。
+                            throw new com.chengyinhub.common.exception.ServiceException(
+                                    FallbackContentChecker.VIOLATION_MESSAGE);
+                        }
+                    }
+                });
+        return traceId;
     }
 
     /** Round5D:异步图片路径的本地已知违规图比对;命中即按 risky 自动下架并记命中。 */

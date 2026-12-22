@@ -949,6 +949,11 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             traceId = wxContentSecurityService.checkMediaAsync(content, openid);
             if (traceId == null || traceId.trim().length() == 0)
             {
+                // 微信审不了(无小程序 openid / 61010 / 40003):第二通道同步审,默认关,关着时与改动前一样拒绝。
+                traceId = wxContentSecurityService.checkChatImageWithoutWechat(content, openid);
+            }
+            if (traceId == null || traceId.trim().length() == 0)
+            {
                 throw new ServiceException("内容审核服务繁忙，请稍后重试");
             }
             checkStatus = 0;
