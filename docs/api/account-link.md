@@ -98,7 +98,7 @@ App：    POST /api/sms/send → POST /api/account/phone/link
 
 ## 5. 两个账号都有内容：客服处理，期间可以继续购买
 
-业主 2026-12-22 决定：由客服决定保留哪个账号，通常是已有手机号的那个；只在付款时才要手机号；客服处理期间本人可以继续付款；客服工具上线之前开关不打开。
+业主 2026-12-22 决定：由客服决定保留哪个账号，通常是已有手机号的那个；只在付款时才要手机号；客服处理期间本人可以继续付款；客服工具上线之前开关不打开。实现见 [#468](https://github.com/XXsocietyee/chengyin/pull/468)。
 
 1. `getwxbindphone` 返回 `ACCOUNT_LINK_REVIEW_REQUIRED` + `nextStep: "VERIFY_SMS"` + `phone`：还没有短信证明，此时**没有**建申请。客户端征得同意后向 `phone` 发短信，再调 `/api/account/phone/link`。
 2. `/api/account/phone/link`（或 `confirm`）返回 `ACCOUNT_LINK_REVIEW_REQUIRED` + `reviewOpen: true`：服务端已登记一张客服申请，30 天有效。重复验证沿用同一张。
