@@ -84,6 +84,19 @@ on master. **Master's own run is red the same way** (run 50443075209). Base issu
 lanes land or the verifier is repinned to owner rows that match master. #441 additionally still needs its own three classes
 registered (`NEW_UNOWNED_BOUNDARY`; reproduced against `ab0c282e`, unchanged).
 
+
+### 3b. 2026-12-22 (after master repinned the verifier to `9850b48b`)
+
+Master's compiled-ports step is green again. The owner merged master plus #385 / #386 into #438 and marked it ready for review;
+this lane merged master into #440 / #441 / #442 to pick up the fix (no conflicts).
+
+| PR | Head | Result |
+|---|---|---|
+| #438 | `966b2572` | **green**, ready for review, mergeable `clean`. Backend job was once cancelled at its 20-min `timeout-minutes` with every test passed (master runs 12–19 min); one re-run green. |
+| #440 | `a7d9f99d` | **green** (draft) |
+| #441 | `8b92436c` | green except Fast gates architecture step: still `NEW_UNOWNED_BOUNDARY` for its 3 classes under `9850b48b` (re-verified); "Mini program static checks" only rolls that up. Needs root to register the owners proposed in the PR body. |
+| #442 | `025758fb` | **green** (draft) |
+
 ## 4. Rows not built, and why
 
 ### Excluded by the brief — friend graph (29 rows, product decision)
