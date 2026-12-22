@@ -32,7 +32,7 @@
         <image class="xe-logo" src="{{xe.logoLight}}" mode="aspectFit" aria-label="Merry Christmas" />
         <view class="xy" aria-label="{{ev.year}}"><text class="xy-k" aria-hidden="true">{{ev.kick}}</text><text class="xy-n" aria-hidden="true">{{ev.year}}</text></view>
         <image class="xe-div" src="{{xe.div1}}" mode="aspectFit" aria-hidden="true" />
-        <view class="xe-badge" aria-label="{{ev.badge.k}}，徽章 {{ev.badge.name}}"><text class="xe-badge__g" aria-hidden="true">{{ev.badge.glyph}}</text><view class="xe-badge__t"><text class="xe-badge__k">{{ev.badge.k}}</text><text class="xe-badge__n">{{ev.badge.name}}</text></view></view>
+        <view class="xe-badge" aria-label="{{ev.badge.k}}，徽章 {{ev.badge.name}}"><image wx:if="{{ev.badge.img}}" class="xe-badge__g" src="{{ev.badge.img}}" mode="aspectFill" aria-hidden="true" /><text wx:else class="xe-badge__g" aria-hidden="true">{{ev.badge.glyph}}</text><view class="xe-badge__t"><text class="xe-badge__k">{{ev.badge.k}}</text><text class="xe-badge__n">{{ev.badge.name}}</text></view></view>
         <text class="xe-h">{{ev.head}}</text>
         <text class="xe-p">{{ev.line}}
 {{ev.wish}}</text>
@@ -46,6 +46,7 @@
         </view>
       </view>
     </view>
+    <cy-back-guard show="{{!lotShow}}" bind:back="goBack" /><!-- z54:安卓返回 = 左上返回钮(原来被页面的离开守卫吃掉、确认框压在收尾页下面看不见) -->
     <view class="xe-back" style="top: {{navTop}}px;" bindtap="goBack" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-stay-time="80"><view class="xe-backc"><cy-icon name="back" size="36" /></view></view>
 
     <!-- 圣诞抽奖(xm-pop):app 标准底部卡 proto-sheet(中性浅卡,抓手 / 圆角 / 留白 / 右上关闭与其他底部卡同一套),从「参加圣诞抽奖」长出;

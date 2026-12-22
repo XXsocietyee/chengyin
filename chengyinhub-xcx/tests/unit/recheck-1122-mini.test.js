@@ -64,7 +64,8 @@ test('PG-062 未绑定函数已删', () => {
 })
 
 test('S3 结局「走过」站名列表:key 不撞(真机 Q107c 更新:wx:key="index" 取 item.index,字符串上全是 "";改为站名去空去重后 *this)', () => {
-  assert.match(read('pages/play/index.wxml'), /wx:for="\{\{previewEnding\.archive\.stations\}\}" wx:key="\*this"/)
+  // z54:站名不再逐行列(压成一行摘要),数据侧仍去空去重
+  assert.doesNotMatch(read('pages/play/index.wxml'), /wx:for="\{\{previewEnding\.archive\.stations\}\}"/)
   const nodes = [{ name: '同名站', done: true, lat: 1, lng: 1 }, { name: '同名站', done: true, lat: 1, lng: 1 }, { name: '', done: true, lat: 1, lng: 1 }]
   assert.deepEqual(require('../../pages/play/utils/life-archive.js').fromServer({}, nodes).stations, ['同名站'])
 })

@@ -1,0 +1,488 @@
+[
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__id",
+    "decl": "display: flex",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__id」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__id",
+    "decl": "align-items: center",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__id」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__id",
+    "decl": "gap: 28rpx",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__id」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__id",
+    "decl": "margin-top: 28rpx",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__id」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__ava",
+    "decl": "flex: none",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__ava」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__ava",
+    "decl": "width: 112rpx",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__ava」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__ava",
+    "decl": "height: 112rpx",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__ava」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__ava",
+    "decl": "border-radius: 50%",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__ava」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__rows",
+    "decl": "flex: 1",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__rows」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__rows",
+    "decl": "min-width: 0",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__rows」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__row",
+    "decl": "display: flex",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__row」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__row",
+    "decl": "justify-content: space-between",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__row」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__row",
+    "decl": "gap: 24rpx",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__row」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__row",
+    "decl": "padding: 14rpx 0",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__row」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__row",
+    "decl": "border-bottom: 1rpx solid rgba(255,255,255,.08)",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__row」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__l",
+    "decl": "color: rgba(255,255,255,.55)",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__l」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__l",
+    "decl": "font-size: 26rpx",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__l」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__v",
+    "decl": "color: #FFFFFF",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__v」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__v",
+    "decl": "font-size: 28rpx",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__v」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__v",
+    "decl": "font-weight: 600",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__v」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__v",
+    "decl": "text-align: right",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__v」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__photos",
+    "decl": "display: flex",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__photos」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__photos",
+    "decl": "gap: 16rpx",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__photos」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__photos",
+    "decl": "margin-top: 32rpx",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__photos」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__photos",
+    "decl": "overflow-x: auto",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__photos」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__photos",
+    "decl": "scroll-snap-type: x mandatory",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__photos」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__photo",
+    "decl": "flex: none",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__photo」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__photo",
+    "decl": "width: 220rpx",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__photo」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__photo",
+    "decl": "scroll-snap-align: start",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__photo」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__img",
+    "decl": "display: block",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__img」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__img",
+    "decl": "width: 220rpx",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__img」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__img",
+    "decl": "height: 290rpx",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__img」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__img",
+    "decl": "border-radius: 16rpx",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__img」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__img",
+    "decl": "background: #1C1C1E",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__img」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__cap",
+    "decl": "display: block",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__cap」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__cap",
+    "decl": "margin-top: 10rpx",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__cap」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__cap",
+    "decl": "font-size: 22rpx",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__cap」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__cap",
+    "decl": "color: rgba(255,255,255,.5)",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__cap」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__cap",
+    "decl": "overflow: hidden",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__cap」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__cap",
+    "decl": "text-overflow: ellipsis",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__cap」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__cap",
+    "decl": "white-space: nowrap",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__cap」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__note",
+    "decl": "margin-top: 32rpx",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__note」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__quote",
+    "decl": "display: block",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__quote」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__quote",
+    "decl": "font-size: 32rpx",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__quote」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__quote",
+    "decl": "line-height: 1.7",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__quote」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__quote",
+    "decl": "color: #FFFFFF",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__quote」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__walk",
+    "decl": "display: block",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__walk」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__walk",
+    "decl": "margin-top: 36rpx",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__walk」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__walk",
+    "decl": "font-size: 24rpx",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__walk」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__walk",
+    "decl": "line-height: 1.7",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__walk」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__walk",
+    "decl": "color: rgba(255,255,255,.6)",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「life-arc__walk」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".play--sky .life-arc__photos--sky .life-arc__photo",
+    "decl": "margin-right: 16rpx",
+    "reason": "死规则:z54 业主「结局一屏」把本局档案压成一行后,class「play--sky .life-arc__photos--sky .life-arc__photo」在全仓 wxml / js 已无引用(git grep 核过),删除不改任何画面;同时省体积"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__one",
+    "decl": "display: flex",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__one",
+    "decl": "align-items: center",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__one",
+    "decl": "gap: 20rpx",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__one",
+    "decl": "margin-top: 24rpx",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__one",
+    "decl": "text-align: left",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__th",
+    "decl": "flex: none",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__th",
+    "decl": "width: 112rpx",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__th",
+    "decl": "height: 112rpx",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__th",
+    "decl": "border-radius: var(--cy-radius-sm)",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__th",
+    "decl": "background: #1C1C1E",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__th--ava",
+    "decl": "border-radius: 50%",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__sum",
+    "decl": "flex: 1",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__sum",
+    "decl": "min-width: 0",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__sum",
+    "decl": "display: flex",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__sum",
+    "decl": "flex-direction: column",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__sum",
+    "decl": "gap: 8rpx",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__s1",
+    "decl": "display: block",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__s1",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__s1",
+    "decl": "font-weight: 600",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__s1",
+    "decl": "color: #FFFFFF",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__s1",
+    "decl": "white-space: nowrap",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__s1",
+    "decl": "overflow: hidden",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__s1",
+    "decl": "text-overflow: ellipsis",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__s2",
+    "decl": "display: block",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__s2",
+    "decl": "font-size: var(--cy-type-label)",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__s2",
+    "decl": "color: rgba(255,255,255,.6)",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__s2",
+    "decl": "white-space: nowrap",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__s2",
+    "decl": "overflow: hidden",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".life-arc__s2",
+    "decl": "text-overflow: ellipsis",
+    "reason": "z54 业主:结局页一屏放下、档案压成一行摘要 —— 新元素(WXML 两端共用)的样式,两端都要,所以不挂 Skyline 门;字号色值同原 .life-arc__v / .life-arc__walk"
+  }
+]

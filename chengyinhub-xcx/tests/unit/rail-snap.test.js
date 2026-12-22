@@ -212,6 +212,6 @@ test('接线:卡带都带 id + data-snap + enhanced,三件事件进同一个 onR
   assert.match(merchantWxss, /\.topic \.tabcont \.temp-list \.ul \{ scroll-snap-type: x mandatory; \}/)
   assert.match(merchantWxss, /\.topic \.tabcont \.temp-list \.li \{ scroll-snap-align: start; \}/)
   const playWxss = read('pages/play/index.wxss')
-  assert.match(playWxss, /\.life-arc__photos\{[^}]*scroll-snap-type:x mandatory;/)
-  assert.match(playWxss, /\.life-arc__photo\{[^}]*scroll-snap-align:start;/)
+  // z54 业主「结局一屏」:本局档案照片不再横滑,压成一行最多三张缩略图
+  assert.doesNotMatch(playWxss, /\.life-arc__photos\{/)
 })
