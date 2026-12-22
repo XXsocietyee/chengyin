@@ -57,7 +57,8 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
             {"game_task_submission", "migration_20260823_game_session_runtime.sql"},
             {"gift_entitlement", "migration_marketing_product_20261108.sql"},
             {"play_team", "migration_20260820_play_team_core.sql"},
-            {"play_team_member", "migration_20260820_play_team_core.sql"}};
+            {"play_team_member", "migration_20260820_play_team_core.sql"},
+            {"game_runtime_session", "migration_20260822_advanced_game_runtime.sql"}};
     /** 快照之后新增、且被清理或断言用到的列;类型照抄对应 migration。 */
     private static final String[] COLUMNS = {
             "player_node_progress ADD COLUMN play_instance_id VARCHAR(64) NOT NULL DEFAULT 'default',"
@@ -140,6 +141,35 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
         runCleanup(true);
 
         assertScrubbedMember(A);
+    }
+
+    /** 同伴玩过再注销,多人票仍算已开始、买家不能全额退;只在付款前玩过的,注销也不会让它变成「已开始」。 */
+    @Test
+    void aCompanionDeletingTheirAccountDoesNotChangeWhetherTheGroupTicketWasStarted() throws Exception {
+        member(A);
+        member(B);
+        Date paid = new Date(1_760_000_000_000L);
+        long started = groupTicket(730L, paid, new Date(paid.getTime() + 3_600_000L));
+        long untouched = groupTicket(731L, paid, new Date(paid.getTime() - 3_600_000L));
+        com.chengyinhub.business.mapper.RegistrationSeatInvitationMapper seats =
+                sql.getMapper(com.chengyinhub.business.mapper.RegistrationSeatInvitationMapper.class);
+        assertEquals(true, seats.hasOrderStarted(started));
+        assertEquals(false, seats.hasOrderStarted(untouched));
+
+        deregister(A);
+
+        assertEquals(true, seats.hasOrderStarted(started));
+        assertEquals(false, seats.hasOrderStarted(untouched));
+    }
+
+    private long groupTicket(long topic, Date paid, Date companionPlayedAt) throws Exception {
+        long registration = insert("cms_registration", values("member_id", B, "owner_type", 1, "owner_id", topic,
+                "topic_id", topic, "create_time", paid, "payment_time", paid));
+        insert("cms_registration_seat_invitation", values("registration_id", registration, "seat_no", 2, "owner_member_id", B,
+                "owner_type", 1, "owner_id", topic, "topic_id", topic, "invitee_member_id", A, "status", 1));
+        insert("topic_route_session", values("member_id", A, "topic_id", topic, "status", 0, "state_json", "{}",
+                "create_time", companionPlayedAt, "update_time", companionPlayedAt));
+        return registration;
     }
 
     private void assertScrubbedMember(long id) {

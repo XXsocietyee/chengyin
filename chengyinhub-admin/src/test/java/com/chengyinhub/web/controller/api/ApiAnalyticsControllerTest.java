@@ -86,7 +86,7 @@ class ApiAnalyticsControllerTest {
     void purchaseAndPlayFunnelEventsPassWhitelistAndKeepSanitising() {
         for (String name : new String[] { "checkout_open", "checkout_profile_done", "pay_start", "pay_cancel",
                 "pay_fail", "play_start", "route_finish", "finish_offer_shown", "finish_offer_click",
-                "code_redeem_open", "code_redeem_success" }) {
+                "code_redeem_open", "code_redeem_success", "product_purchase", "pass_purchase" }) {
             AnalyticsEventDTO item = event(name, "funnel-" + name);
             item.setBizType("topic");
             item.setBizId(42L);

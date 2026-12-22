@@ -38,6 +38,7 @@ const xpayPay = require('../../../utils/checkout/selfplay-xpay-pay.js');
 const { createCheckoutWorkflow, hasCompletePaymentParams, isOrderExpiredFailure, isTerminalOrderConflict,
   ORDER_REBUILD_REQUIRED, ORDER_EXPIRED_USER_MESSAGE } = require('../../../utils/checkout/checkout-workflow.js');
 const subscribe = require('../../../utils/subscribe.js');
+const entryFrom = require('../../../utils/entry-from.js');
 const { createRegistrationPaymentVerifier } = require('../../../utils/checkout/registration-payment-verifier.js');
 const { buildTopicStatBar, sessionWindowsText, buildContentIncludes, durationText, placeLine } = require('../utils/topic-detail-facts.js');
 const { isRecordList } = require('../../../utils/response-shape.js');
@@ -251,7 +252,7 @@ Page({
     // 新增：吸顶相关数据
   },
 
-  onLoad(options) { referral.capture(options); // §18 I 落地只存来源凭据
+  onLoad(options) { this._from = entryFrom(); referral.capture(options); // §18 I 落地只存来源凭据
     this.setData({ imgCtx: imageUrl.wxsContext() });
     const that = this;
     const topicId = Number(options.id);
@@ -1147,6 +1148,7 @@ Page({
       const facts = this._checkoutFacts || {};
       const pid = Number(facts.option && facts.option.productId);
       const product = (this._seatProducts || []).find((p) => Number(p && p.productId) === pid) || null;
+      this._trackBuy('product_purchase', { productId: pid, orderNo: order.orderNo });
       const steps = passUnlock.unlockSteps(product, order);
       this.setData({ selfPlayConfirmLoading: false, selfPlayCheckoutShow: false, seatUnlock: { show: steps.length > 0, steps, face: passUnlock.faceText(product) } });
       if (!steps.length) this.onSeatUnlockDone();
@@ -1158,31 +1160,33 @@ Page({
   // 现金:预下单拿支付参数 → 微信支付 → 按单号回查(SDK 成功 ≠ 已付)
   _paySeatOrder(order) {
     const blocked = order.payment && order.payment.blockedReason;
-    if (blocked) { this._seatOrderFail(productOrder.reasonText(blocked)); return; }
+    if (blocked) { this._trackBuy('pay_fail', { reason: 'refused' }); this._seatOrderFail(productOrder.reasonText(blocked)); return; }
     var seatPlatform = '';
     try { seatPlatform = wx.getSystemInfoSync().platform || ''; } catch (e) { seatPlatform = ''; }
     app.sendRequest({ url: '/api/marketing/product/orders/' + encodeURIComponent(order.orderNo) + '/pay?clientPlatform=' + encodeURIComponent(seatPlatform), method: 'POST', hideLoading: true, autoErrorToast: false,
       success: (res) => {
         const p = res && String(res.code) === '200' && res.data && res.data.payParams;
-        if (!p) { this._seatOrderFail(productOrder.reasonText(res && res.reasonCode)); return; }
+        if (!p) { this._trackBuy('pay_fail', { reason: 'refused' }); this._seatOrderFail(productOrder.reasonText(res && res.reasonCode)); return; }
+        this._trackBuy('pay_start', { channel: 'wxpay' });
         wx.requestPayment(Object.assign({}, p, {
           success: () => this._verifySeatOrder(order.orderNo, 0),
           fail: (e) => {
-            if (/cancel/.test(String((e && e.errMsg) || ''))) { this._seatOrderFail('已取消本次付款'); return; }
-            this._verifySeatOrder(order.orderNo, 2);
+            if (/cancel/.test(String((e && e.errMsg) || ''))) { this._trackBuy('pay_cancel', { reason: 'user_cancel' }); this._seatOrderFail('已取消本次付款'); return; }
+            this._verifySeatOrder(order.orderNo, 2, true);
           },
         }));
       },
       fail: () => this._seatOrderFail('结果待确认，请到我的订单查看'),
     });
   },
-  _verifySeatOrder(orderNo, attempt) {
+  _verifySeatOrder(orderNo, attempt, sdkFailed) {
     if (this._unloaded) return;
     app.sendRequest({ url: '/api/marketing/product/orders/' + encodeURIComponent(orderNo), method: 'GET', hideLoading: true, autoErrorToast: false,
       success: (res) => {
         const row = res && String(res.code) === '200' && res.data && res.data.orderNo === orderNo ? res.data : null;
         if (row && row.statusLabel === 'PAID') { this._afterSeatOrder(row); return; }
         if (attempt < 2) { this._later(1500, () => this._verifySeatOrder(orderNo, attempt + 1)); return; }
+        if (sdkFailed && row) this._trackBuy('pay_fail', { reason: 'sdk_fail' });   // 核对后确认没付才记失败
         this._seatOrderFail('支付确认中，请到我的订单查看');
       },
       fail: () => this._seatOrderFail('支付确认中，请到我的订单查看'),
@@ -2214,7 +2218,10 @@ Page({
   _trackBuy(name, properties, eventKey) {
     try {
       const id = Number((this.data.info && this.data.info.id) || this.data.id) || null;
-      analytics.track(name, { bizType: 'topic', bizId: id, properties: properties || {}, eventKey: eventKey });
+      const props = Object.assign({}, properties);
+      if (this._from) props.from = this._from;
+      if (this._checkoutFacts && this._checkoutFacts.option) props.kind = 'group'; // 多人票;单人票不带 kind
+      analytics.track(name, { bizType: 'topic', bizId: id, properties: props, eventKey: eventKey });
     } catch (e) {}
   },
 

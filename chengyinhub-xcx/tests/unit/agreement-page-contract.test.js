@@ -24,7 +24,6 @@ function assertAgreementContract(docs, source, wxml) {
   assert.match(docs, /15229020419/);
   assert.match(docs, /2026-08-12/);
   assert.match(docs, /version:\s*'v2\.2'/);
-  assert.match(docs, /version:\s*'v2\.1'/);
   assert.match(docs, /未满十八周岁/);
   assert.match(docs, /暂不面向未成年人提供注册和使用服务/);
   assert.match(docs, /七日冷静期/);
@@ -118,9 +117,9 @@ test('前后端法律文档版本一致，留痕不会继续记到旧版本', ()
   const docs = fs.readFileSync(DOCS_PATH, 'utf8');
   const backend = fs.readFileSync(BACKEND_CONFIG_PATH, 'utf8');
   assert.match(docs, /user_agreement:\s*\{[\s\S]*?version:\s*'v2\.2'/);
-  assert.match(docs, /cancellation_notice:\s*\{[\s\S]*?version:\s*'v2\.1'/);
+  assert.match(docs, /cancellation_notice:\s*\{[\s\S]*?version:\s*'v2\.2'/);
   assert.match(backend, /user_service_agreement:\s*v2\.2/);
-  assert.match(backend, /account_cancellation_notice:\s*v2\.1/);
+  assert.match(backend, /account_cancellation_notice:\s*v2\.2/);
 });
 
 test('协议路由页通过统一解析器处理 deregister 短别名与 Back caller', () => {
