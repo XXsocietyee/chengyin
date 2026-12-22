@@ -14,7 +14,6 @@
 .gk-look--survival { --gk-r: 19rpx; --gk-tr: 12rpx; --gk-i-r: 50%; --gk-btn-r: 48rpx; } /* ds-ok 原型 --gk-r / --gk-tr;末世的选项圆圈仍是圆的(gameskin.css:160 只改成 16px、3px 环)、按钮仍是 25px 胶囊再切一个角(:159);故事流给内嵌的 --gk-i-r:0 / --gk-btn-r:0 在卡里改回来(games-r4 实拍:方框 + 直角按钮) */
 .gk-look--cyber { --gk-r: 27rpx; --gk-tr: 19rpx; } /* ds-ok 原型 --gk-r / --gk-tr */
 .gk-look--stardust { --gk-r: 50rpx; --gk-tr: 31rpx; --gk-base: var(--lk-bg, #0A0A0A); } /* ds-ok 原型 --gk-r / --gk-tr */
-/* r17-L20(c4 对比度表):--gk-hi 也当小字用(排序序号、天然 20、交换钥匙)。城市·白天 #FF3B4E→#FF6473(卡面 4.31→≥4.5)、纸本·牛皮纸 #8E2A1E→#5F1C14(3.20→≥4.5);同色相往墨色推,填底时 --gk-on 对比只升不降。 */
 .gk-look--cyber.gk-pal--blue { --gk-card: #152641; --gk-tile: #1C3153; --gk-ink: #EEF2F6; --gk-ink-rgb: 238,242,246; --gk-mute: #C9D0D8; --gk-hi: #9FD0FF; --gk-on: #0B0B0F; --gk-yes: #1D5948; --gk-no: #522E3F; } /* ds-ok 原型 gameskin.css cyber·blue */
 .gk-look--cyber, .gk-look--cyber.gk-pal--default { --gk-card: #0D1C36; --gk-tile: #15294A; --gk-ink: #ECEBE4; --gk-ink-rgb: 236,235,228; --gk-mute: #BEBEBF; --gk-hi: #F3E600; --gk-on: #0B0B0F; --gk-yes: #185240; --gk-no: #4C2737; } /* ds-ok 原型 gameskin.css cyber·default */
 .gk-look--cyber.gk-pal--red { --gk-card: #1B274C; --gk-tile: #21325C; --gk-ink: #FFF1EC; --gk-ink-rgb: 255,241,236; --gk-mute: #E4D2D8; --gk-hi: #FF9E7A; --gk-on: #0B0B0F; --gk-yes: #215A50; --gk-no: #562F47; } /* ds-ok 原型 gameskin.css cyber·red */

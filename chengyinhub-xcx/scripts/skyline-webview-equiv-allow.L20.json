@@ -222,13 +222,6 @@
   "reason": "r17-L20 c4 P2-2:信息字不小于 --cy-type-caption(HIG 11pt);照片署名加 40% 黑底、提亮;邮票 5.5pt 装饰行不画,两端同改"
  },
  {
-  "file": "pages/playkit/components/proto-bag/index.wxss",
-  "selector": ".pst__ft",
-  "decl": "display: flex",
-  "to": "display: none",
-  "reason": "r17-L20 c4 P2-2:信息字不小于 --cy-type-caption(HIG 11pt);照片署名加 40% 黑底、提亮;邮票 5.5pt 装饰行不画,两端同改"
- },
- {
   "file": "pages/playkit/style/gk-looks.wxss",
   "selector": ".gk-look--cyber.gk-pal--white",
   "decl": "--gk-hi: #FF3B4E",
@@ -253,30 +246,6 @@
   "selector": "@keyframes cy-pulse > 100%",
   "decl": "box-shadow: 0 0 0 28rpx rgba(122, 92, 255, 0)",
   "reason": "r17-L20:@keyframes cy-pulse 全仓零引用(没有任何 animation 用它),删掉腾出 keyframes 棘轮一格给撕口齿边 fxTeeth;渲染无变化"
- },
- {
-  "file": "components/cy/icon/index.wxss",
-  "selector": ".cyi::before",
-  "decl": "-webkit-mask-image: var(--cyi-m)",
-  "reason": "r17-L20 cy-icon iOS Skyline 方块白框加固:::before 补 -webkit-mask-* 长写法(与简写同值);WebView / Android 像素不变"
- },
- {
-  "file": "components/cy/icon/index.wxss",
-  "selector": ".cyi::before",
-  "decl": "-webkit-mask-repeat: no-repeat",
-  "reason": "r17-L20 cy-icon iOS Skyline 方块白框加固:::before 补 -webkit-mask-* 长写法(与简写同值);WebView / Android 像素不变"
- },
- {
-  "file": "components/cy/icon/index.wxss",
-  "selector": ".cyi::before",
-  "decl": "-webkit-mask-position: center",
-  "reason": "r17-L20 cy-icon iOS Skyline 方块白框加固:::before 补 -webkit-mask-* 长写法(与简写同值);WebView / Android 像素不变"
- },
- {
-  "file": "components/cy/icon/index.wxss",
-  "selector": ".cyi::before",
-  "decl": "-webkit-mask-size: contain",
-  "reason": "r17-L20 cy-icon iOS Skyline 方块白框加固:::before 补 -webkit-mask-* 长写法(与简写同值);WebView / Android 像素不变"
  },
  {
   "file": "pages/play/index.wxss",
@@ -397,5 +366,53 @@
   "selector": ".dsw:not(.cy-pressed)",
   "decl": "transition: var(--cy-tr-release)",
   "reason": "r17-L20:开关 .dsw(工具面板「动态效果」与出发前「减少动态效果」)补松手回弹规则(press-release 契约),两端同改"
+ },
+ {
+  "file": "pages/playkit/components/proto-bag/index.wxss",
+  "selector": ".pst__ft",
+  "decl": "font-size: 11rpx",
+  "reason": "r17-L20 round-2(复核意见 3/4):邮票城市 / 编号行不再隐藏,字号从 11rpx 提到 --cy-type-micro 下限,去掉宽字距以容下,两端同改"
+ },
+ {
+  "file": "pages/playkit/components/proto-bag/index.wxss",
+  "selector": ".pst__ft",
+  "decl": "letter-spacing: .88rpx",
+  "reason": "r17-L20 round-2(复核意见 3/4):邮票城市 / 编号行不再隐藏,字号从 11rpx 提到 --cy-type-micro 下限,去掉宽字距以容下,两端同改"
+ },
+ {
+  "file": "pages/playkit/components/proto-bag/index.wxss",
+  "selector": ".pst__ft",
+  "decl": "gap: 6rpx",
+  "reason": "r17-L20 round-2(复核意见 3/4):邮票城市 / 编号行不再隐藏,字号从 11rpx 提到 --cy-type-micro 下限,单行不换行,两端同改"
+ },
+ {
+  "file": "pages/playkit/components/proto-bag/index.wxss",
+  "selector": ".pst__ft",
+  "decl": "font-size: var(--cy-type-micro)",
+  "reason": "r17-L20 round-2(复核意见 3/4):邮票城市 / 编号行不再隐藏,字号从 11rpx 提到 --cy-type-micro 下限,单行不换行,两端同改"
+ },
+ {
+  "file": "pages/playkit/components/proto-bag/index.wxss",
+  "selector": ".pst__ft",
+  "decl": "white-space: nowrap",
+  "reason": "r17-L20 round-2(复核意见 3/4):邮票城市 / 编号行不再隐藏,字号从 11rpx 提到 --cy-type-micro 下限,单行不换行,两端同改"
+ },
+ {
+  "file": "pages/playkit/components/proto-bag/index.wxss",
+  "selector": ".pst__ft",
+  "decl": "overflow: hidden",
+  "reason": "r17-L20 round-2(复核意见 3/4):邮票城市 / 编号行不再隐藏,字号从 11rpx 提到 --cy-type-micro 下限,单行不换行,两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".st-intro__rm",
+  "decl": "justify-content: space-between",
+  "reason": "r17-L20 round-2(复核意见 3/4):「减少动态效果」行移出按钮组、放在出发前正文末尾(按钮位置与 z25 一致),两端同改"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".st-intro__rm",
+  "decl": "margin-top: 23rpx",
+  "reason": "r17-L20 round-2(复核意见 3/4):「减少动态效果」行移出按钮组、放在出发前正文末尾(按钮位置与 z25 一致),两端同改"
  }
 ]
