@@ -142,7 +142,7 @@ page { background: var(--cy-bg-card); }
 }
 
 /* ===== 安全区 ===== */
-.safe-bottom { height: 140rpx; }
+.safe-bottom { height: calc(var(--cy-tabbar-h) + 88rpx + var(--cy-float-gap) * 2); }   /* 底栏 + 「发帖」药丸 + 上下空隙:末条不被压住 */
 
 /* 漫游地图预览块已随漫游子 tab 拆除 */
 
