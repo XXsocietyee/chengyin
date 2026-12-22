@@ -48,6 +48,12 @@ public interface IAuditTaskService {
     Long reportContent(String bizType, Long bizId, Long reporterId, String reasonText);
 
     /**
+     * r17 L34:举报一条送达本人的队友互动。互动只在 Redis,证据由调用方按服务端记录给出并冻结进快照。
+     * 同一条互动未结时重复举报返回原单。
+     */
+    Long reportTeamSignal(Long signalId, Long reporterId, String reasonText, java.util.Map<String, Object> evidence);
+
+    /**
      * 用户端举报入口(主题/模板广场/个人玩法):同一举报人对同一轮未结单只记一次,其余同 {@link #reportContent}。
      *
      * @return true=本次已记录;false=该举报人本轮已举报过,未重复记录

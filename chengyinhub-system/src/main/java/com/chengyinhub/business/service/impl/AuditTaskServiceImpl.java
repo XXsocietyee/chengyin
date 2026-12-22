@@ -524,7 +524,23 @@ public class AuditTaskServiceImpl implements IAuditTaskService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long reportContent(String bizType, Long bizId, Long reporterId, String reasonText) {
-        String snapshot = buildReportSnapshot(bizType, bizId, reasonText);
+        return recordReport(bizType, bizId, reporterId, reasonText, buildReportSnapshot(bizType, bizId, reasonText));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long reportTeamSignal(Long signalId, Long reporterId, String reasonText, java.util.Map<String, Object> evidence) {
+        Long open = findOpenTaskId(AuditTask.BIZ_TEAM_SIGNAL, signalId);
+        if (open != null) return open;   // 一条互动只有一个接收人能举报,未结单必然是本人这次的重放
+        java.util.Map<String, Object> snap = new java.util.LinkedHashMap<>();
+        snap.put("bizType", AuditTask.BIZ_TEAM_SIGNAL);
+        snap.put("bizId", signalId);
+        snap.put("reason", reasonText);
+        snap.put("content", evidence);
+        return recordReport(AuditTask.BIZ_TEAM_SIGNAL, signalId, reporterId, reasonText, snapshotJson(snap));
+    }
+
+    private Long recordReport(String bizType, Long bizId, Long reporterId, String reasonText, String snapshot) {
         // 幂等:同一内容的多次举报汇聚到同一张未结举报单(独立开放槽,不并进内容审核单),避免刷单顶爆工作台;
         // 但每次举报仍 append 一条 AuditRecord(action=REPORT)留痕 → 举报数=REPORT 记录数、处置记录=记录历史,免迁移。
         Long taskId = findOrCreateOpenTask(bizType, bizId, reporterId, SOURCE_REPORT, "NORMAL", snapshot);
@@ -543,7 +559,8 @@ public class AuditTaskServiceImpl implements IAuditTaskService {
         record.setSnapshotJson(snapshot);
         record.setCreateTime(DateUtils.getNowDate());
         int recorded = auditRecordMapper.insertAuditRecord(record);
-        if ((AuditTask.BIZ_HANGOUT.equals(bizType) || AuditTask.BIZ_TEAM.equals(bizType)) && recorded != 1) {
+        if ((AuditTask.BIZ_HANGOUT.equals(bizType) || AuditTask.BIZ_TEAM.equals(bizType)
+                || AuditTask.BIZ_TEAM_SIGNAL.equals(bizType)) && recorded != 1) {
             throw new ServiceException("举报记录保存失败，请重试");
         }
         escalateOpenRisk(taskId, null);
@@ -785,6 +802,10 @@ public class AuditTaskServiceImpl implements IAuditTaskService {
             }
             snap.put("content", content);
         }
+        return snapshotJson(snap);
+    }
+
+    private static String snapshotJson(java.util.Map<String, Object> snap) {
         try {
             return new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(snap);
         } catch (Exception e) {

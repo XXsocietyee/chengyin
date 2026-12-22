@@ -81,3 +81,18 @@ test('查看同对象审核历史按当前业务类型与对象 id 过滤(不再
   assert.equal(ctx.detailOpen, false);
   assert.equal(ctx.listed, 1);
 });
+
+test('TEAM_SIGNAL(队友互动举报)可筛选,快照写清种类 / 发送人 / 时间', () => {
+  const component = loadComponent();
+  assert.equal(component.data().bizTypeOptions.find(option => option.value === 'TEAM_SIGNAL').label, '队友互动');
+  const items = component.computed.auditEvidenceItems.call({
+    detailTask: { bizType: 'TEAM_SIGNAL', snapshotJson: JSON.stringify({ bizType: 'TEAM_SIGNAL', bizId: 9, reason: 'HARASSMENT',
+      content: { available: true, evidenceStatus: 'CAPTURED', teamId: 660, activityId: 11, senderMemberId: 71, kind: 'help', sentAt: 1000 } }) },
+    detailRecords: [],
+    signalEvidence: component.methods.signalEvidence,
+    flatSnapshotLines: component.methods.flatSnapshotLines
+  });
+  assert.match(items[0].content, /互动种类：求助/);
+  assert.match(items[0].content, /发送人编号：71/);
+  assert.match(items[0].content, /发送时间：1970/);
+});
