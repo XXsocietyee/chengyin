@@ -344,7 +344,7 @@ class RegistrationSeatInvitationMySqlIT {
     @Test
     void originalUseFactsIncludeCompletedAdvancedAndSharedRunsWithoutBorrowingAnotherScope() {
         assertEquals(Boolean.FALSE, invitations.hasOriginalUseFacts(99L, 41L, 61L));
-        jdbc.update("INSERT INTO topic_route_session VALUES (1,99,41,61,0)");
+        jdbc.update("INSERT INTO topic_route_session (id,member_id,topic_id,activity_id,status) VALUES (1,99,41,61,0)");
         assertEquals(Boolean.TRUE, invitations.hasOriginalUseFacts(99L, 41L, 61L));
         jdbc.update("UPDATE topic_route_session SET status=1");
         assertEquals(Boolean.TRUE, invitations.hasOriginalUseFacts(99L, 41L, 61L),
@@ -354,17 +354,17 @@ class RegistrationSeatInvitationMySqlIT {
         jdbc.update("DELETE FROM topic_route_session");
 
         for (String table : List.of("player_node_progress", "orient_task_attempt", "orient_task_completion")) {
-            jdbc.update("INSERT INTO " + table + " VALUES (1,99,41,61)");
+            jdbc.update("INSERT INTO " + table + " (id,member_id,topic_id,activity_id) VALUES (1,99,41,61)");
             assertEquals(Boolean.TRUE, invitations.hasOriginalUseFacts(99L, 41L, 61L), table);
             assertEquals(Boolean.FALSE, invitations.hasOriginalUseFacts(100L, 41L, 61L), table);
             jdbc.update("DELETE FROM " + table);
         }
-        jdbc.update("INSERT INTO player_node_progress VALUES (1,99,41,NULL)");
+        jdbc.update("INSERT INTO player_node_progress (id,member_id,topic_id,activity_id) VALUES (1,99,41,NULL)");
         assertEquals(Boolean.TRUE, invitations.hasOriginalUseFacts(99L, 41L, 0L));
         assertEquals(Boolean.FALSE, invitations.hasOriginalUseFacts(99L, 41L, 61L));
         jdbc.update("DELETE FROM player_node_progress");
 
-        jdbc.update("INSERT INTO game_runtime_session VALUES (1,1,99,41,61,0)");
+        jdbc.update("INSERT INTO game_runtime_session (id,owner_type,owner_id,topic_id,activity_id,status) VALUES (1,1,99,41,61,0)");
         assertEquals(Boolean.TRUE, invitations.hasOriginalUseFacts(99L, 41L, 61L));
         jdbc.update("UPDATE game_runtime_session SET status=1");
         assertEquals(Boolean.TRUE, invitations.hasOriginalUseFacts(99L, 41L, 61L),

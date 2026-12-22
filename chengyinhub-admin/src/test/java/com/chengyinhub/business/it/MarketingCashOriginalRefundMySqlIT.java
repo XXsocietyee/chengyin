@@ -353,7 +353,7 @@ class MarketingCashOriginalRefundMySqlIT {
         long kept = orders.selectByOrderNo("MKO-DUP-A").getPrimaryRegistrationId();
         long duplicate = orders.selectByOrderNo("MKO-DUP-B").getPrimaryRegistrationId();
         db.update("INSERT INTO player_node_progress(member_id,activity_id,topic_id,node_id,status,play_instance_id,create_time)"
-                + " VALUES(7,0,41,1,1,'first-ticket',DATE_ADD(NOW(),INTERVAL 2 SECOND))");
+                + " VALUES(7,0,41,1,1,'first-ticket',?)",new Date(System.currentTimeMillis()+2000));
         when(provider.submitRefund(any(),any(),any(),any(),any(),any())).thenReturn(RefundRequestResult.ACCEPTED);
 
         assertEquals(1,tickets.refundDuplicatePayments());
