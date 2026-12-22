@@ -137,19 +137,17 @@ public enum APIError: Error, Equatable {
 
 在下列 POST 路由带 `Idempotency-Key`（或 `X-Idempotency-Key`）头即启用。不带头的请求行为不变：
 
-```
-/api/registration/create            /api/registration/pay{,/app,/web}
-/api/registration/merchant/create   /api/platform-pass/orders{,/*/pay}
-/api/marketing/product/order        /api/marketing/product/orders/*/pay
-/api/marketing/group-checkout/create /api/merchant/commerce/order
-/api/cart/order/settlement          /api/official/signup-command
-/api/register  /api/register/web    /api/pay/**
-```
+| 路由 | 重放窗口 | 原因 |
+|---|---|---|
+| `/api/registration/create`、`/api/registration/pay{,/app,/web}`、`/api/platform-pass/orders/*/pay`、`/api/marketing/product/orders/*/pay`、`/api/marketing/group-checkout/create`、`/api/merchant/commerce/order` | 5 分钟 | 响应带微信/虚拟支付参数；报名单支付窗自建单起 30 分钟（候补认领可更短） |
+| `/api/registration/merchant/create`、`/api/platform-pass/orders`、`/api/cart/order/settlement`、`/api/official/signup-command` | 24h | 只建单/报名，不带支付参数 |
+
+不覆盖：`/api/register`、`/api/register/web`（响应带登录令牌）、`/api/marketing/product/order`（积分礼品单响应带只下发一次的明文领取码）。这些路由带不带头行为都不变，重复保护靠短信验证码/手机号查重和业务 `requestId`。
 
 - 键格式 `[A-Za-z0-9_-]{8,128}`，格式错误 → HTTP 400 `VALIDATION_FAILED`。
 - 作用域 =（登录主体 `m:<会员>` / `u:<后台用户>` / `anon`）+ 路径 + 键，存 Redis 时用 SHA-256 摘要。
 - 指纹 = 方法 + 路径 + query + 请求体（表单请求用排序后的参数）。
-- 首个请求只有**成功**（HTTP 2xx 且 body `code == 200`）才缓存 24h，之后原样重放首个响应，并带 `Idempotent-Replayed: true`。任何错误都会释放键，客户端可以用同一个键重试。
+- 首个请求只有**成功**（HTTP 2xx 且 body `code == 200`）才缓存，窗口见上表；窗口内原样重放首个响应，并带 `Idempotent-Replayed: true`。窗口过后同键请求重新执行：业务层复用待支付单和已冻结的微信商户单号，不会重复扣款。任何错误都会释放键，客户端可以用同一个键重试。
 - 同一个键配不同的请求体 → HTTP 422 `IDEMPOTENCY_KEY_REUSED`；首个请求仍在处理（处理中记录最多保留 2 分钟）→ HTTP 409 `IDEMPOTENCY_IN_PROGRESS` + `Retry-After: 1`。
 - Redis 不可用时放行并记 WARN，不阻断下单；既有业务级幂等（如报名 `requestId` 的 `createOrReplay`）照常生效。
-- 开关：`chengyin.idempotency.enabled`（默认 true）；`chengyin.idempotency.paths` 可以覆盖路由列表（逗号分隔，Ant 风格）。
+- 开关：`chengyin.idempotency.enabled`（默认 true）；`chengyin.idempotency.paths` 可以覆盖路由列表（逗号分隔，Ant 风格）；覆盖后窗口仍按路径定：命中上表支付参数路由的是 5 分钟，其余 24h。不要把上面「不覆盖」的路由加回去。

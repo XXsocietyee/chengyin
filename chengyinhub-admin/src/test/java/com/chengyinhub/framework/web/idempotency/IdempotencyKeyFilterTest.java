@@ -19,12 +19,13 @@ import org.springframework.mock.web.MockHttpServletResponse;
 class IdempotencyKeyFilterTest {
     static final class MemoryStore implements IdempotencyStore {
         final Map<String, String> data = new ConcurrentHashMap<>();
+        final Map<String, Duration> doneTtl = new ConcurrentHashMap<>();
         boolean broken;
         @Override public String putIfAbsent(String key, String value, Duration ttl) {
             if (broken) throw new IllegalStateException("synthetic outage");
             return data.putIfAbsent(key, value);
         }
-        @Override public void put(String key, String value, Duration ttl) { data.put(key, value); }
+        @Override public void put(String key, String value, Duration ttl) { data.put(key, value); doneTtl.put(key, ttl); }
         @Override public void removeIfEquals(String key, String expected) { data.remove(key, expected); }
     }
 
@@ -85,14 +86,14 @@ class IdempotencyKeyFilterTest {
         FilterChain slow = (req, res) -> {
             executions.incrementAndGet();
             MockHttpServletResponse concurrent;
-            try { concurrent = post("/api/marketing/product/order", "key-00000003", "{\"p\":1}"); }
+            try { concurrent = post("/api/platform-pass/orders", "key-00000003", "{\"p\":1}"); }
             catch (Exception e) { throw new IllegalStateException(e); }
             assertEquals(409, concurrent.getStatus());
             assertTrue(concurrent.getContentAsString().contains("IDEMPOTENCY_IN_PROGRESS"));
             assertEquals("1", concurrent.getHeader("Retry-After"));
             res.getWriter().print("{\"code\":200}");
         };
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/marketing/product/order");
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/platform-pass/orders");
         request.setContentType("application/json");
         request.setContent("{\"p\":1}".getBytes(StandardCharsets.UTF_8));
         request.addHeader("Idempotency-Key", "key-00000003");
@@ -180,6 +181,99 @@ class IdempotencyKeyFilterTest {
         assertFalse(IdempotencyKeyFilter.isSuccess(200, "{\"code\":601}".getBytes()));
         assertFalse(IdempotencyKeyFilter.isSuccess(503, "{}".getBytes()));
         assertTrue(IdempotencyKeyFilter.isSuccess(201, "created".getBytes()));
+    }
+
+    @Test
+    void registerRoutesAreNotCachedAndHeaderChangesNothing() throws Exception {
+        nextBody = "{\"code\":200,\"msg\":\"注册成功\",\"token\":\"SYN-1\"}";
+        subject = "anon";
+        for (String path : List.of("/api/register", "/api/register/web")) {
+            MockHttpServletResponse withKey = post(path, "key-00000020", "{\"phone\":\"x\"}");
+            MockHttpServletResponse again = post(path, "key-00000020", "{\"phone\":\"x\"}");
+            MockHttpServletResponse otherBody = post(path, "key-00000020", "{\"phone\":\"y\"}");
+            assertNull(withKey.getHeader("Idempotent-Replayed"));
+            assertNull(again.getHeader("Idempotent-Replayed"));
+            assertEquals(200, otherBody.getStatus(), "no 422 for a reused key: the filter is not involved");
+            assertTrue(filter.shouldNotFilter(keyed(path, "key-00000020")));
+        }
+        assertEquals(6, executions.get(), "every register call ran the real handler");
+        assertTrue(store.data.isEmpty(), "no response with a login token is stored");
+        assertFalse(IdempotencyKeyFilter.DEFAULT_PATHS.contains("/api/register"));
+        assertFalse(IdempotencyKeyFilter.DEFAULT_PATHS.contains("/api/register/web"));
+    }
+
+    @Test
+    void giftClaimTokenRouteAndDeadPayWildcardAreNotCovered() {
+        // 积分礼品单的建单响应带只下发一次的明文领取码;/api/pay/** 没有任何控制器。
+        assertTrue(filter.shouldNotFilter(keyed("/api/marketing/product/order", "key-00000021")));
+        assertTrue(filter.shouldNotFilter(keyed("/api/pay/anything", "key-00000022")));
+        assertFalse(IdempotencyKeyFilter.DEFAULT_PATHS.contains("/api/pay/**"));
+    }
+
+    @Test
+    void paymentParameterRoutesAreStoredWithTheShortReplayTime() throws Exception {
+        List<String> payRoutes = List.of("/api/registration/create", "/api/registration/pay",
+                "/api/registration/pay/app", "/api/registration/pay/web",
+                "/api/platform-pass/orders/SYN-PP-1/pay", "/api/marketing/product/orders/SYN-MP-1/pay",
+                "/api/marketing/group-checkout/create", "/api/merchant/commerce/order");
+        int n = 0;
+        for (String path : payRoutes) {
+            post(path, "key-0000003" + n++, "{\"id\":1}");
+        }
+        assertEquals(payRoutes.size(), store.doneTtl.size());
+        store.doneTtl.values().forEach(ttl -> assertEquals(IdempotencyKeyFilter.PAYMENT_REPLAY_TTL, ttl));
+        assertTrue(IdempotencyKeyFilter.PAYMENT_REPLAY_TTL.compareTo(Duration.ofMinutes(30)) < 0,
+                "below the 30-minute registration pay window");
+        // 同键同体在窗口内仍原样重放,不再拉一次预下单
+        MockHttpServletResponse replay = post("/api/registration/pay", "key-00000031", "{\"id\":1}");
+        assertEquals("true", replay.getHeader("Idempotent-Replayed"));
+        assertEquals(payRoutes.size(), executions.get());
+    }
+
+    @Test
+    void createOnlyRoutesKeepTheDayLongReplayTime() throws Exception {
+        List<String> createRoutes = List.of("/api/registration/merchant/create", "/api/platform-pass/orders",
+                "/api/cart/order/settlement", "/api/official/signup-command");
+        int n = 0;
+        for (String path : createRoutes) {
+            post(path, "key-0000004" + n++, "{\"requestId\":\"r1\"}");
+        }
+        assertEquals(createRoutes.size(), store.doneTtl.size());
+        store.doneTtl.values().forEach(ttl -> assertEquals(Duration.ofHours(24), ttl));
+    }
+
+    @Test
+    void wildcardsMatchOnlyTheirOwnSegment() {
+        assertFalse(filter.shouldNotFilter(keyed("/api/platform-pass/orders/SYN123/pay", "key-00000050")));
+        assertFalse(filter.shouldNotFilter(keyed("/api/marketing/product/orders/SYN123/pay", "key-00000051")));
+        assertTrue(filter.shouldNotFilter(keyed("/api/platform-pass/orders/SYN123/confirm", "key-00000052")));
+        assertTrue(filter.shouldNotFilter(keyed("/api/platform-pass/orders/a/b/pay", "key-00000053")));
+        assertTrue(filter.shouldNotFilter(keyed("/api/marketing/product/orders/SYN123/cancel", "key-00000054")));
+        assertEquals(IdempotencyKeyFilter.PAYMENT_REPLAY_TTL, filter.replayTtl("/api/platform-pass/orders/SYN123/pay"));
+        assertEquals(IdempotencyKeyFilter.DONE_TTL, filter.replayTtl("/api/platform-pass/orders"));
+        assertEquals(IdempotencyKeyFilter.DONE_TTL, filter.replayTtl("/api/platform-pass/orders/SYN123/confirm"));
+        assertTrue(IdempotencyKeyFilter.DEFAULT_PATHS.containsAll(IdempotencyKeyFilter.PAYMENT_PARAM_PATHS));
+    }
+
+    @Test
+    void overriddenPathListGetsReplayTimeByPath() throws Exception {
+        IdempotencyKeyFilter custom = new IdempotencyKeyFilter(store,
+                List.of("/api/registration/pay", "/api/cart/order/settlement"), r -> subject);
+        for (String path : List.of("/api/registration/pay", "/api/cart/order/settlement")) {
+            MockHttpServletRequest request = keyed(path, "key-00000060");
+            request.setContentType("application/json");
+            request.setContent("{}".getBytes(StandardCharsets.UTF_8));
+            custom.doFilter(request, new MockHttpServletResponse(), chain);
+        }
+        assertTrue(store.doneTtl.containsValue(IdempotencyKeyFilter.PAYMENT_REPLAY_TTL));
+        assertTrue(store.doneTtl.containsValue(Duration.ofHours(24)));
+        assertTrue(custom.shouldNotFilter(keyed("/api/registration/create", "key-00000061")), "override replaces the list");
+    }
+
+    private static MockHttpServletRequest keyed(String path, String key) {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", path);
+        request.addHeader("Idempotency-Key", key);
+        return request;
     }
 
     @Test
