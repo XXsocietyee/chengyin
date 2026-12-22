@@ -110,6 +110,7 @@ public class RetentionService {
             result.put("correct", props.path("correct").asBoolean(false));
             result.put("optionId", props.path("optionId").asText(""));
             result.put("correctOptionId", question.getAnswerId());
+            result.put("teaseTopicId", question.getTeaseTopicId());
             view.put("result", result);
         } else {
             view.put("result", null);

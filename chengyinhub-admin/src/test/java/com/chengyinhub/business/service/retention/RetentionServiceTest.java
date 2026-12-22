@@ -178,6 +178,7 @@ class RetentionServiceTest {
         assertEquals(false, res.get("correct"));
         assertEquals("a", res.get("optionId"));
         assertEquals("b", res.get("correctOptionId"));
+        assertEquals(123L, res.get("teaseTopicId"));
     }
 
     @Test
