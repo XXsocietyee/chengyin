@@ -77,6 +77,10 @@ public interface PlayerNodeProgressMapper
     List<PlayerNodeProgress> selectOwnVisits(@Param("memberId") Long memberId, @Param("activityId") Long activityId,
                                              @Param("topicId") Long topicId);
 
+    /** 业主 2026-12-22:本局开局证明行数(不数纯跳过行:completion_mode=SKIPPED 且没有到达来源)。 */
+    int countRunStartProof(@Param("memberId") Long memberId, @Param("activityId") Long activityId,
+                           @Param("topicId") Long topicId);
+
     /* CG-ALL-11 本局开局方式(play_run_start_mode)与路线替代起点(cms_topic_alt_station)。 */
     String selectRunStartMode(@org.apache.ibatis.annotations.Param("memberId") Long memberId,
             @org.apache.ibatis.annotations.Param("activityId") Long activityId,
