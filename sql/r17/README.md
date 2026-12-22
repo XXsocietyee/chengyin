@@ -16,6 +16,7 @@
 | 7 | `sql/draft_20261222_r17_l24_gift_buy_entry_flag.sql` | L24 | **可选**:购买层送礼入口开关,种入 `false` | 不跑 = 关闭;跑了只是让业主能在后台改 |
 | 7a | `chengyinhub-admin/sql/migration_20261219_apple_token.sql` | L30 | 建表 `ums_member_apple_token`(加密保存 Apple 登录令牌,注销后撤销);登记 `apple.login.nonce.mode` = `shadow` | 旧 jar 不读这张表。这份原来漏列,2026-12-22 补上 |
 | 7b | `chengyinhub-admin/sql/migration_20261222_account_media_erasure.sql` | #465 | 建表 `account_media_erasure`(待删照片文件的队列);登记开关 `account.media.erasure.enabled` = `false` | **必须先于新 jar**:没有这张表时注销照常完成,但照片地址不排队,之后再也找不到这些文件。开关由业主另行决定,打开后删掉的文件不能恢复 |
+| 7c | `chengyinhub-admin/sql/migration_20261219_support_tickets.sql` | master #438 | 登记开关 `feature.flag.supportTickets` = `false`(App「我的工单」只读列表与详情),只有一行配置,无表结构改动 | 与新 jar 无先后关系:没有这一行也按关闭处理;跑了只是让业主能在后台打开。重跑不会改掉业主已调的值。回滚:`DELETE FROM sys_config WHERE config_key = 'feature.flag.supportTickets';`,以后要重新执行,还要先删 `cy_migration_history` 里 `20261219_support_tickets` 那一行 |
 
 现在的线上 jar 就能跑、与上面各步无先后关系的两份(L10 / L11 内容,业主 2026-12-22 批准;细节见第 5 节):
 
