@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.chengyinhub.business.badge.BadgeEvent;
 import com.chengyinhub.business.badge.BadgeRule;
 import com.chengyinhub.business.badge.RuleEvaluator;
 import com.chengyinhub.business.domain.CmsTopicChapter;
@@ -55,6 +56,11 @@ public class PlayerProgressionServiceImpl implements IPlayerProgressionService
 
     @Autowired
     private RuleEvaluator ruleEvaluator;
+
+    static final String TRIGGER_NODE_DONE = "node_done";
+    static final String TRIGGER_TOPIC_COMPLETE = "topic_complete";
+    /** r17-L16 规则引擎 v2 发的章(player_badge.source_type;1首次 2通关 3里程 4连续 5等级 已占用)。 */
+    static final int SOURCE_RULE_V2 = 6;
 
     @Override
     public PlayerGrowth getGrowth(Long memberId)
@@ -141,6 +147,7 @@ public class PlayerProgressionServiceImpl implements IPlayerProgressionService
         awardByThreshold(newly, memberId, "FIRST_STEP", 1, 0L, checkins);
         awardByThreshold(newly, memberId, "STREAK_7", 4, 0L, streak);
         awardByThreshold(newly, memberId, "STREAK_3", 4, 0L, streak);
+        awardByRuleEngineV2(newly, memberId, TRIGGER_NODE_DONE, checkinTime);
         return newly;
     }
 
@@ -171,6 +178,7 @@ public class PlayerProgressionServiceImpl implements IPlayerProgressionService
         awardByThreshold(newly, memberId, "TOPIC_CLEAR", 2, sourceId, 1L);
         awardByThreshold(newly, memberId, "MILE_50", 3, 0L, total.longValue());
         awardByThreshold(newly, memberId, "MILE_10", 3, 0L, total.longValue());
+        awardByRuleEngineV2(newly, memberId, TRIGGER_TOPIC_COMPLETE, new Date());
         return newly;
     }
 
@@ -201,6 +209,60 @@ public class PlayerProgressionServiceImpl implements IPlayerProgressionService
         BadgeRule rule = ruleEvaluator.parse(d.getUnlockRuleJson());
         if (ruleEvaluator.isThresholdMet(rule, observedValue)) {
             addIfNew(newly, memberId, code, sourceType, sourceId);
+        }
+    }
+
+    /**
+     * r17-L16 §2:def 声明了 v2 形状(set / count / distinct_count / iso_week_streak / rolling_days)时按事实求值。
+     * <ul>
+     *   <li>set:items 里的 {@code medal:CODE} 按本人 player_badge 判定;card / stamp 暂无接入,列了即不授予(fail-closed);</li>
+     *   <li>topic_complete:事实 = 本人每条 TOPIC_CLEAR(occurredAt=获得时刻,key=topicId);</li>
+     *   <li>node_done:没有逐次节点事实的只读来源(不新建表),非 set 规则跳过,不授予。</li>
+     * </ul>
+     * 老 def(exists / sum / distinct + natural_day_streak)不进这里,仍走 {@link #awardByThreshold}。
+     * 授予仍走 {@link #addIfNew} 的 (member, code, sourceId=0) 幂等路径。
+     */
+    private void awardByRuleEngineV2(List<PlayerBadge> newly, Long memberId, String trigger, Date at)
+    {
+        List<GrowthBadge> defs = growthBadgeMapper.selectAllActive();
+        if (defs == null || defs.isEmpty()) return;
+        List<GrowthBadge> candidates = new ArrayList<GrowthBadge>();
+        List<BadgeRule> rules = new ArrayList<BadgeRule>();
+        for (GrowthBadge d : defs) {
+            if (d == null || d.getBadgeCode() == null) continue;
+            BadgeRule rule = ruleEvaluator.parse(d.getUnlockRuleJson());
+            if (!ruleEvaluator.isV2(rule)) continue;
+            if (!rule.isSet() && !(TRIGGER_TOPIC_COMPLETE.equals(trigger) && trigger.equals(d.getTriggerEvent()))) continue;
+            candidates.add(d);
+            rules.add(rule);
+        }
+        if (candidates.isEmpty()) return;
+        List<PlayerBadge> mine = playerBadgeMapper.selectListByMember(memberId);
+        Set<String> owned = new LinkedHashSet<String>();
+        List<BadgeEvent> topicClears = new ArrayList<BadgeEvent>();
+        List<PlayerBadge> all = new ArrayList<PlayerBadge>();
+        if (mine != null) all.addAll(mine);
+        all.addAll(newly);
+        Set<Long> seenTopics = new LinkedHashSet<Long>();
+        for (PlayerBadge b : all) {
+            if (b == null || b.getBadgeCode() == null) continue;
+            owned.add("medal:" + b.getBadgeCode());
+            if ("TOPIC_CLEAR".equals(b.getBadgeCode()) && b.getSourceId() != null && b.getObtainTime() != null
+                    && seenTopics.add(b.getSourceId())) {
+                topicClears.add(BadgeEvent.of(b.getObtainTime().toInstant(), String.valueOf(b.getSourceId())));
+            }
+        }
+        Instant now = (at == null ? new Date() : at).toInstant();
+        for (int i = 0; i < candidates.size(); i++) {
+            GrowthBadge d = candidates.get(i);
+            if (owned.contains("medal:" + d.getBadgeCode())) continue;
+            BadgeRule rule = rules.get(i);
+            List<BadgeEvent> events = rule.isSet() ? java.util.Collections.<BadgeEvent>emptyList() : topicClears;
+            if (ruleEvaluator.evaluate(rule, events, owned, now)) {
+                int before = newly.size();
+                addIfNew(newly, memberId, d.getBadgeCode(), SOURCE_RULE_V2, 0L);
+                if (newly.size() > before) owned.add("medal:" + d.getBadgeCode());
+            }
         }
     }
 

@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 @Service
@@ -63,5 +64,21 @@ public class CmsSupportTicketServiceImpl implements ICmsSupportTicketService {
 
         ticketMapper.insertCmsSupportTicket(ticket);
         return ticket;
+    }
+
+    @Override
+    public List<CmsSupportTicket> selectTicketList(CmsSupportTicket query) {
+        return ticketMapper.selectCmsSupportTicketList(query == null ? new CmsSupportTicket() : query);
+    }
+
+    @Override
+    public int updateTicketStatus(Long id, Integer status) {
+        if (id == null || id <= 0) {
+            throw new IllegalArgumentException("缺少工单");
+        }
+        if (status == null || status < 0 || status > 2) {
+            throw new IllegalArgumentException("状态只能是 0 待处理 / 1 处理中 / 2 已关闭");
+        }
+        return ticketMapper.updateCmsSupportTicketStatus(id, status);
     }
 }

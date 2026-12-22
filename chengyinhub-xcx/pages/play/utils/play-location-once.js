@@ -188,7 +188,7 @@ function methods() {
      *  原来只写在持续定位的回调里;一次性取位(首次读数 / 重新定位 / 开局重取 / 开启定位)不算。抽出来,凡是拿到新读数都调。哪些站能点亮照旧 */
     _updateNear() {
       const loc = this._loc;
-      if (!loc || !playAccuracy.canAutoArrive(loc.accuracy)) return;
+      if (!loc || (this._hu && this._hu.paused()) || !playAccuracy.canAutoArrive(loc.accuracy)) return;   // r17-L16 §8:车速过快暂停到站点亮
       // nav 陪伴态下自动到达也要盯 nav.targetNodeId(玩家可能在导航非推荐站的节点);非 nav 时(含 mode1)走 nextNode
       const nav = this.data.nav || {}, nx = this.data.nextNode, nodes = this.data.nodes || [];
       const primary = (nav.active && this._nodeById(nav.targetNodeId)) || (nx && nodes.find((n) => n.nodeId === nx.nodeId));
@@ -212,6 +212,21 @@ function methods() {
       cued[node.nodeId] = 1;
       motion.haptic({ type: 'heavy', reducedMotion: this.data.reducedMotion });   // 减弱动效不震(全仓触感统一出口)
       cyToast('你到了：' + node.name, { duration: 4000 });
+    /** r17-L16 §8 抬头安全层(pages/playkit/utils/heads-up-safety.js):持续定位每次读数喂速度;连续两次 > 25 km/h 暂停点亮「我已到达」并问一次 */
+    _huSample(loc) {
+      const hu = this._hu;
+      if (!hu) {   // 状态机在玩法分包(heads-up-safety.js),第一次读数时按需取
+        if (!this._huAsked && typeof require.async === 'function') { this._huAsked = true; require.async('../../playkit/utils/heads-up-safety.js').then((m) => { this._hu = this._hu || m.create(); }, () => { this._huAsked = false; }); }
+        return;
+      }
+      if (hu.sample({ speed: loc && loc.speed, ts: Date.now() }) !== 'ask') return;
+      if (this.data.nearNodeId != null) this.setData({ nearNodeId: null });
+      cyModal.show({ title: '你是乘客吗？', confirmText: '我是乘客', cancelText: '不是', success: (r) => hu.answer(!!(r && r.confirm)) });
+    },
+    /** 点屏(press.wxs 交来的按下):走路中只提示一次 */
+    _huTap() {
+      const t = this._hu && this._hu.tap(Date.now());
+      if (t) cyToast(t);
     },
     /** 1.05 carol-taps A1:到达因缺定位被拒 → 取位置后接着到达 */
     _arriveRefix(r) { return needsFreshFix(r) && locStart.refix(this, () => this.onArriveTap()); },

@@ -1,0 +1,110 @@
+[
+  {
+    "file": "pages/play/play-topbar.wxss",
+    "selector": ".hud-clk, .fest-b",
+    "decl": "display: flex",
+    "reason": "r17-L16 新增元素(顶栏进度钟 / 节日徽章 / 节日旁白条 / 出发前减少动态效果一行)的样式,WebView 与 Skyline 同写同值,不改任何既有元素"
+  },
+  {
+    "file": "pages/play/play-topbar.wxss",
+    "selector": ".hud-clk, .fest-b",
+    "decl": "align-items: center",
+    "reason": "r17-L16 新增元素(顶栏进度钟 / 节日徽章 / 节日旁白条 / 出发前减少动态效果一行)的样式,WebView 与 Skyline 同写同值,不改任何既有元素"
+  },
+  {
+    "file": "pages/play/play-topbar.wxss",
+    "selector": ".hud-clk, .fest-b",
+    "decl": "gap: var(--cy-space-1)",
+    "reason": "r17-L16 新增元素(顶栏进度钟 / 节日徽章 / 节日旁白条 / 出发前减少动态效果一行)的样式,WebView 与 Skyline 同写同值,不改任何既有元素"
+  },
+  {
+    "file": "pages/play/play-topbar.wxss",
+    "selector": ".hud-clk, .fest-b",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "r17-L16 新增元素(顶栏进度钟 / 节日徽章 / 节日旁白条 / 出发前减少动态效果一行)的样式,WebView 与 Skyline 同写同值,不改任何既有元素"
+  },
+  {
+    "file": "pages/play/play-topbar.wxss",
+    "selector": ".hud-clk, .fest-b",
+    "decl": "white-space: nowrap",
+    "reason": "r17-L16 新增元素(顶栏进度钟 / 节日徽章 / 节日旁白条 / 出发前减少动态效果一行)的样式,WebView 与 Skyline 同写同值,不改任何既有元素"
+  },
+  {
+    "file": "pages/play/play-topbar.wxss",
+    "selector": ".hud-clk__r",
+    "decl": "width: 32rpx",
+    "reason": "r17-L16 新增元素(顶栏进度钟 / 节日徽章 / 节日旁白条 / 出发前减少动态效果一行)的样式,WebView 与 Skyline 同写同值,不改任何既有元素"
+  },
+  {
+    "file": "pages/play/play-topbar.wxss",
+    "selector": ".hud-clk__r",
+    "decl": "height: 32rpx",
+    "reason": "r17-L16 新增元素(顶栏进度钟 / 节日徽章 / 节日旁白条 / 出发前减少动态效果一行)的样式,WebView 与 Skyline 同写同值,不改任何既有元素"
+  },
+  {
+    "file": "pages/play/play-topbar.wxss",
+    "selector": ".fest-line",
+    "decl": "position: fixed",
+    "reason": "r17-L16 新增元素(顶栏进度钟 / 节日徽章 / 节日旁白条 / 出发前减少动态效果一行)的样式,WebView 与 Skyline 同写同值,不改任何既有元素"
+  },
+  {
+    "file": "pages/play/play-topbar.wxss",
+    "selector": ".fest-line",
+    "decl": "left: var(--cy-space-6)",
+    "reason": "r17-L16 新增元素(顶栏进度钟 / 节日徽章 / 节日旁白条 / 出发前减少动态效果一行)的样式,WebView 与 Skyline 同写同值,不改任何既有元素"
+  },
+  {
+    "file": "pages/play/play-topbar.wxss",
+    "selector": ".fest-line",
+    "decl": "right: var(--cy-space-6)",
+    "reason": "r17-L16 新增元素(顶栏进度钟 / 节日徽章 / 节日旁白条 / 出发前减少动态效果一行)的样式,WebView 与 Skyline 同写同值,不改任何既有元素"
+  },
+  {
+    "file": "pages/play/play-topbar.wxss",
+    "selector": ".fest-line",
+    "decl": "z-index: 850",
+    "reason": "r17-L16 新增元素(顶栏进度钟 / 节日徽章 / 节日旁白条 / 出发前减少动态效果一行)的样式,WebView 与 Skyline 同写同值,不改任何既有元素"
+  },
+  {
+    "file": "pages/play/play-topbar.wxss",
+    "selector": ".fest-line",
+    "decl": "padding: var(--cy-space-2) var(--cy-space-4)",
+    "reason": "r17-L16 新增元素(顶栏进度钟 / 节日徽章 / 节日旁白条 / 出发前减少动态效果一行)的样式,WebView 与 Skyline 同写同值,不改任何既有元素"
+  },
+  {
+    "file": "pages/play/play-topbar.wxss",
+    "selector": ".fest-line",
+    "decl": "border-radius: var(--cy-radius-pill)",
+    "reason": "r17-L16 新增元素(顶栏进度钟 / 节日徽章 / 节日旁白条 / 出发前减少动态效果一行)的样式,WebView 与 Skyline 同写同值,不改任何既有元素"
+  },
+  {
+    "file": "pages/play/play-topbar.wxss",
+    "selector": ".fest-line",
+    "decl": "background: var(--cy-color-bg-glass)",
+    "reason": "r17-L16 新增元素(顶栏进度钟 / 节日徽章 / 节日旁白条 / 出发前减少动态效果一行)的样式,WebView 与 Skyline 同写同值,不改任何既有元素"
+  },
+  {
+    "file": "pages/play/play-topbar.wxss",
+    "selector": ".fest-line",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "r17-L16 新增元素(顶栏进度钟 / 节日徽章 / 节日旁白条 / 出发前减少动态效果一行)的样式,WebView 与 Skyline 同写同值,不改任何既有元素"
+  },
+  {
+    "file": "pages/play/play-topbar.wxss",
+    "selector": ".fest-line",
+    "decl": "font-size: var(--cy-type-label)",
+    "reason": "r17-L16 新增元素(顶栏进度钟 / 节日徽章 / 节日旁白条 / 出发前减少动态效果一行)的样式,WebView 与 Skyline 同写同值,不改任何既有元素"
+  },
+  {
+    "file": "pages/play/play-topbar.wxss",
+    "selector": ".fest-line",
+    "decl": "text-align: center",
+    "reason": "r17-L16 新增元素(顶栏进度钟 / 节日徽章 / 节日旁白条 / 出发前减少动态效果一行)的样式,WebView 与 Skyline 同写同值,不改任何既有元素"
+  },
+  {
+    "file": "pages/play/play-topbar.wxss",
+    "selector": ".fest-line",
+    "decl": "pointer-events: none",
+    "reason": "r17-L16 新增元素(顶栏进度钟 / 节日徽章 / 节日旁白条 / 出发前减少动态效果一行)的样式,WebView 与 Skyline 同写同值,不改任何既有元素"
+  }
+]

@@ -471,6 +471,7 @@ Page({
       goMerchantHome();
       return;
     }
+    if (XMAS_ON) app.sendRequest({ url: '/api/festival/calendar', method: 'GET', hideLoading: true, autoErrorToast: false, success: (r) => { if (!that._unloaded && ((r && r.data) || r || {}).xmasRetired === true) that.setData({ xmasOn: false }); }, fail() {}, successStatusAbnormal() {} });   // r17-L16 §1:服务端判圣诞退役才收起;读不到 / 报错都保持原样(fail-open),不给首页叠 toast
     if (XMAS_ON && typeof homeXmas.loadRemoteCities === 'function') {
       homeXmas.loadRemoteCities((remote) => {
         if (!remote || that._unloaded) return;

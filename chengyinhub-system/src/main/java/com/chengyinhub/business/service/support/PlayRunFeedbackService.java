@@ -130,4 +130,11 @@ public class PlayRunFeedbackService {
         out.put("replayed", replayed);
         return out;
     }
+
+    /** r17-L16 §7 后台只读列表(分页由调用方 startPage 决定)。类别非法时当作不过滤。 */
+    public java.util.List<Map<String, Object>> adminList(Long topicId, Long contentRevisionId, String category) {
+        String normalized = category == null ? null : category.trim().toUpperCase(java.util.Locale.ROOT);
+        return feedback.selectFeedbackList(topicId, contentRevisionId,
+                normalized != null && CATEGORIES.contains(normalized) ? normalized : null);
+    }
 }

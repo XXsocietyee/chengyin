@@ -1,0 +1,29 @@
+<view class="tu theme-dark"><cy-access-gate kind="login" />
+  <cy-nav-bar plain />
+  <cy-page-title title="城市日课" />
+  <view class="tu-msg tu-msg--err tu-msg--row" wx:if="{{err}}" aria-role="alert"><text>{{err}}</text><view class="tu-retry" bindtap="load" aria-role="button" aria-label="重试" hover-class="cy-pressed" hover-stay-time="80">重试</view></view>
+  <view class="tu-loading" wx:if="{{busy && !q}}">读取中…</view>
+  <view class="tu-card" wx:if="{{q}}">
+    <text class="tu-row__s">#{{q.no}} · {{q.city}}</text>
+    <text class="dq-p">{{q.prompt}}</text>
+    <view wx:for="{{opts}}" wx:key="id" class="tu-btn tu-btn--s dq-o {{item.st}}" data-id="{{item.id}}" bindtap="pick" aria-role="button" aria-label="{{item.text}}" hover-class="cy-pressed" hover-stay-time="80">{{item.text}}</view>
+    <block wx:if="{{q.answered}}">
+      <text class="dq-p">{{q.result.correct ? '答对了' : '答错了'}}</text>
+      <view class="tu-btn tu-btn--w" wx:if="{{q.result.teaseTopicId}}" bindtap="go" aria-role="button" aria-label="去这条路线" hover-class="cy-pressed" hover-stay-time="80">去这条路线</view>
+    </block>
+  </view>
+  <view class="tu-card tu-msg--row" wx:if="{{grid}}"><text class="dq-g">{{grid.text}}</text><view class="tu-sbtn" bindtap="copy" aria-role="button" aria-label="复制" hover-class="cy-pressed" hover-stay-time="80">复制</view></view>
+  <block wx:if="{{s}}">
+    <view class="tu-sec">连签<text class="tu-sec__aside">{{s.freeze}}</text></view>
+    <text class="tu-hero">{{s.current}}</text>
+    <text class="tu-hero__l">周 · 最佳 {{s.best}} 周 · {{s.done ? '本周已守住' : '本周待守住'}}</text>
+    <view class="dq-w"><view wx:for="{{s.weeks}}" wx:key="k" class="dq-c {{item.s}}"></view></view>
+  </block>
+  <block wx:if="{{fest && (fest.active || fest.up.length)}}">
+    <view class="tu-sec">节日</view>
+    <view class="tu-group">
+      <view class="tu-row" wx:if="{{fest.active}}"><text class="tu-row__t tu-row__body">{{fest.active.name}}</text><text class="tu-badge tu-badge--ok">还剩{{fest.active.left}}</text></view>
+      <view class="tu-row" wx:for="{{fest.up}}" wx:key="key"><text class="tu-row__t tu-row__body">{{item.name}}</text><text class="tu-row__v">{{item.date}}</text></view>
+    </view>
+  </block>
+</view>

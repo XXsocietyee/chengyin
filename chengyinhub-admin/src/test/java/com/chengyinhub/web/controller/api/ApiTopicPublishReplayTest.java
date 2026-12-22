@@ -40,7 +40,7 @@ class ApiTopicPublishReplayTest {
 
     @BeforeEach
     void setUp() {
-        controller = spy(new ApiTopicController());
+        controller = com.chengyinhub.business.service.author.AuthorClearGateFixtures.cleared(spy(new ApiTopicController()));
         doReturn(OWNER).when(controller).getAppUserId();
         topics = mock(ICmsTopicService.class);
         tickets = mock(IOmsTicketService.class);

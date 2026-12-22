@@ -4293,7 +4293,7 @@ Page({
   },
   openChapterFull() {
     this._clearChapterEntrance();
-    this._chEnterGen = (this._chEnterGen || 0) + 1;
+    this._chEnterGen = (this._chEnterGen || 0) + 1; if (this._festLoad) this._festLoad(this.data.topicId, this._festCity);   // r17-L16 §1:进故事流读一次节日覆盖层(失败不提示)
     if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 });
     const readOnly = !!this._chapterReadCursor;
     if (readOnly && this._historyReadAttempted && !this._currentCompletedHistory()) { if (typeof this._afterFinishLeave === 'function') this._afterFinishLeave(); return; }
@@ -5299,7 +5299,7 @@ Page({
         // 中途重进一局(开场已看过 / 卡包已拆):主题配乐接着放,原来只在开场与拆包时起播,重进就没了(实走 A7 复核)
         const resumed = storyResume.read(that._runSessionScope());
         if (resumed.intro || resumed.packOpened) that._startThemeBgm();
-        that.loadHudCharacter(); that.loadSessionStats();   // 文档二 L5:状态栏第二行 / 「…」用时与得分
+        that.loadHudCharacter(); that.loadSessionStats(); that._festCity = d.city || '';   // 文档二 L5:状态栏第二行 / 「…」用时与得分
         // 我的申诉 → layer=scoring:首屏落地后打开本局成绩全屏层,只开一次(L01-005)
         if (that._entryLayer && ['*', String(that._orientSessionId())].includes(that._entryLayer)) that.openScoreOverlay();
         that._entryLayer = '';
@@ -6161,7 +6161,7 @@ Page({
         that._playLocationHandler = (loc) => {
           if (!current() || !that._watching) { release(); return; }
           that._loc = arrivalReading.stamp({ longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy });
-          that._noteLocAccuracy(loc.accuracy);
+          that._noteLocAccuracy(loc.accuracy); if (typeof that._huSample === 'function') that._huSample(loc);   // r17-L16 §8 抬头安全层:读速度
           if (typeof that._noteMyTrail === 'function') that._noteMyTrail(loc);
           if (typeof that._onWalkingLocation === 'function') that._onWalkingLocation(loc);
           if (typeof that._onFlowLocation === 'function') that._onFlowLocation();   // xfer FLOW:罗盘针 / 到了 / 边走边听读数,读同一份定位
@@ -8118,7 +8118,7 @@ Page({
       && context.routeSessionId === String((this._routeState || {}).sessionId || '');
   },
   onComplete(nodeId, data) {
-    const afterProfile = !!this._profileNodeId && String(nodeId) === this._profileNodeId;
+    const afterProfile = !!this._profileNodeId && String(nodeId) === this._profileNodeId; if (this._festLine) this._festLine('checkin_success');
     if (this.data.isPreview) {
       this._completePreviewNode(nodeId);
       if (afterProfile) this._showStartState(this._previewStartRows || []);
@@ -8485,7 +8485,7 @@ Page({
   openStackOrChaptersFromTools() { this.setData({ sessionToolsOpen: false }, () => this.openStackOrChapters()); },
 
   toggleSessionTools() { if (this.data.sessionToolsOpen) this._toolsClose(); else { this._toolsOrigin = this._pressOrigin || null; this.setData({ sessionToolsOpen: true, toolsOut: false }); this.loadSessionStats(); this.loadPlayContact(); } },
-  onPressOrigin(r) { recordPressOrigin(this, r); },   /* xfer-20261207 POP:utils/wxs/press.wxs 交来刚按下的控件矩形,弹层从这里长出来(原型 LAST_PRESS) */
+  onPressOrigin(r) { recordPressOrigin(this, r); if (this._huTap) this._huTap(); },   /* xfer-20261207 POP:utils/wxs/press.wxs 交来刚按下的控件矩形,弹层从这里长出来(原型 LAST_PRESS) */
   closeSessionTools() { this._toolsClose(); },
   /* 定位驱动的两行(自动记录足迹 / 到点提醒)在这一页翻不动:它们跟着系统定位权限走。
    * 没开就去要权限,已经开着就说清楚它由谁决定 —— 不留一枚按下去毫无反应的开关。 */
@@ -9814,7 +9814,7 @@ Page({
       && context.routeSessionId === String((this._routeState || {}).sessionId || '');
   },
   openFinish() {
-    this._endTeamTrail();
+    this._endTeamTrail(); if (this._festLine) this._festLine('finish');
     // R9-21 + R1:通关是会话终点,不管从哪条入口进来都要走统一收尾 —— 只清快照不置 _runStarted,
     // 离页时会被写回;正在跑的那局也在这一刻停表,不能再被当成「暂停中」恢复。
     // (先于下面的结局页:结局页也是通关之后,这一刻就得停表)

@@ -310,7 +310,9 @@
         "monthly-recap/index",
         "exploration-goals/index",
         "anniversary/index",
-        "exploration-export/index"
+        "exploration-export/index",
+        "daily/index",
+        "funnel/index"
       ]
     },
     {

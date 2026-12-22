@@ -375,6 +375,10 @@ const MATRIX = [
   // 2026-10-28 文档二 L5 游玩页:状态栏第二行 / 全屏角色卡读本人角色卡(后端按登录会员只读自己),
   //   「…」用时得分 / 全屏本局成绩读本局计分与本场排名(后端 lockOwned 按本人校验对局归属)。
   ['pages/play/utils/play-hud-overlays.js', "req('/api/play/character'", 'required', 'member', 'self-account'],
+  // r17-L16 §1:节日日历 / 覆盖层后端匿名可读(契约「无需登录也可读」),带不带会话结果相同;只读、不含个人态。
+  ['pages/index/index.js', "url: '/api/festival/calendar'", 'optional', 'visitor/member', 'public-festival-calendar'],
+  ['subpackageRoam/official-routes/index.js', "url: '/api/festival/calendar'", 'optional', 'visitor/member', 'public-festival-calendar'],
+  ['pages/playkit/utils/festival-overlay.js', "req('/api/festival/overlay'", 'optional', 'visitor/member', 'public-festival-calendar'],
   ['pages/play/utils/play-hud-overlays.js', "req(base, 'GET'", 'required', 'member', 'self-account'],
   ['pages/play/utils/play-hud-overlays.js', "req(base + '/leaderboard'", 'required', 'member', 'self-account'],
   ['pages/play/utils/play-hud-overlays.js', "req('/api/play/contact'", 'required', 'member', 'self-account'],
@@ -396,6 +400,7 @@ const MATRIX = [
 ];
 
 const VALID_SCOPES = new Set([
+  'public-festival-calendar',
   'self-account', 'public-list+viewer-personalization', 'self-registration',
   'self-party', 'self-merchant', 'self-capability', 'self-publisher',
   'public-detail+viewer-personalization', 'global-read+viewer-personalization',
@@ -591,7 +596,8 @@ test('全部 GET 调用点都有 URL + method + auth/角色/scope 分类，新�
   // 2026-12-09 主包瘦身:fe-reference-settlement 下沉成两份副本(同端点同权限档,矩阵逐份登记),155 → 156。
   // 2026-12-09 营销同意入口三份副本 156 → 158;fe-author-sale 下沉到 publish / topic 两份 158 → 159。
   // 2026-12-22 r17-L10 沿途语音「生成配音」GET /api/topic/cast/voice?beatId(主题主人,已入 MATRIX),159 → 160。
-  assert.equal(directCount, 160, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
+  // 2026-12-22 r17-L16:首页 / 官方路线各读一次节日日历(xmasRetired 才收圣诞入口,已入 MATRIX),合 L10 后 160 → 162。
+  assert.equal(directCount, 162, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
   // 2026-10-09 U04 只读主题请求增加6处，22 → 28。
   // 2026-10-19 Claude 小程序线移植到 master(用户批准冻结数值更新):漫游 BL-41 可参与官方活动 req 包装 GET +1(已入 MATRIX),28 → 29。
   // 2026-10-22 L21 BL-186:pages/play 本章结算 GET /api/play/journey/stage-end(与 /ending 同档),29 → 30。
@@ -614,7 +620,8 @@ test('全部 GET 调用点都有 URL + method + auth/角色/scope 分类，新�
   // 2026-11-24 L05-026/038 业主默认项 A:漫游页进页那次 /api/roam/badge/shop-streak 随三店徽章弹窗删除(矩阵同删),53 → 52。
   // 2026-12-21 审查 A3:完成页读通行证概览一处(已入 MATRIX),52 → 53。
   // 2026-12-22 r17-L10 角色反应 /api/play/companionLine?event(同会话档,已入 MATRIX),53 → 54。
-  assert.equal(wrapperCount, 54, 'req 包装 GET 数量变化时必须逐条复核权限并更新矩阵');
+  // 2026-12-22 r17-L16:游玩页进故事流读一次节日覆盖层(playkit/utils/festival-overlay.js,已入 MATRIX),52 → 53。
+  assert.equal(wrapperCount, 55, 'req 包装 GET 数量变化时必须逐条复核权限并更新矩阵');
   assert.equal(ownMediaWrapperCount, 5, '作者媒体实际GET调用点变化需显式复核');
   assert.equal(MATRIX.length, directCount + wrapperCount + ownMediaWrapperCount);
 
