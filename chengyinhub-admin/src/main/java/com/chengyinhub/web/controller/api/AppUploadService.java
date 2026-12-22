@@ -143,6 +143,7 @@ public class AppUploadService
                 }
             }
             uploaded.put("byteSize", sanitized.getSize());
+            uploaded.put("contentType", sanitized.getContentType());
             return uploaded;
         }
         catch (IOException | ClientException | ServiceException e)
