@@ -140,6 +140,7 @@ class AccountDeregistrationCompletionPersistenceTest {
             when(sessions.beginMemberMutation(1001L)).thenReturn("fixture-member-mutation");
             ReflectionTestUtils.setField(service, "appSessionRegistryService", sessions);
             ReflectionTestUtils.setField(service, "communityPostMapper", mock(CommunityPostMapper.class));
+            ReflectionTestUtils.setField(service, "meetupAlbumErasure", org.mockito.Mockito.mock(com.chengyinhub.business.service.album.MeetupAlbumErasure.class));
             ReflectionTestUtils.setField(service, "roamHangoutService", mock(IRoamHangoutService.class));
             ReflectionTestUtils.setField(service, "transactionManager", new DataSourceTransactionManager(source));
             ReflectionTestUtils.setField(service, "alarmService", alarm);

@@ -27,7 +27,9 @@ MIGRATION_PREFIX = "migration_"
 POST_DEPLOY_MIGRATIONS = {"20261012_merchant_commerce_reconcile_job", "20261012_monitor_missing_jobs", "20261012_roam_presence_revoke_job",
                           "20261104_content_safety_jobs_post_deploy",
                           # 第十二轮 k1 第 10 项(r1 F2):旧 jar 编辑器仍按分钟写,必须等新 jar 起来再换算
-                          "20261104_topic_total_time_seconds"}
+                          "20261104_topic_total_time_seconds",
+                          # backend-1222 活动相册:sys_job 行指向只有新 jar 才有的 meetupAlbumPurgeTask
+                          "20261222_meetup_album_purge_job_post_deploy"}
 BOOTSTRAP_SQL = {
     "sql/quartz.sql",
     "sql/ry_20250522.sql",

@@ -1,0 +1,369 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.MeetupAlbumMapper">
+
+    <resultMap id="PhotoResult" type="com.chengyinhub.business.domain.MeetupAlbumPhoto">
+        <id property="id" column="id"/>
+        <result property="activityId" column="activity_id"/>
+        <result property="photographerMemberId" column="photographer_member_id"/>
+        <result property="nodeId" column="node_id"/>
+        <result property="objectKey" column="object_key"/>
+        <result property="contentType" column="content_type"/>
+        <result property="byteSize" column="byte_size"/>
+        <result property="width" column="width"/>
+        <result property="height" column="height"/>
+        <result property="state" column="state"/>
+        <result property="hiddenAt" column="hidden_at"/>
+        <result property="reviewStatus" column="review_status"/>
+        <result property="reviewReason" column="review_reason"/>
+        <result property="reviewedBy" column="reviewed_by"/>
+        <result property="reviewedAt" column="reviewed_at"/>
+        <result property="createTime" column="create_time"/>
+        <result property="nodeName" column="node_name"/>
+        <result property="photographerNickname" column="photographer_nickname"/>
+        <result property="photographerAvatar" column="photographer_avatar"/>
+        <result property="askedByViewer" column="asked_by_viewer"/>
+        <result property="appealText" column="appeal_text"/>
+        <result property="appealTime" column="appeal_time"/>
+        <result property="requestCount" column="request_count"/>
+        <result property="activityTitle" column="activity_title"/>
+    </resultMap>
+
+    <resultMap id="ShareResult" type="com.chengyinhub.business.domain.MeetupAlbumShare">
+        <id property="id" column="id"/>
+        <result property="activityId" column="activity_id"/>
+        <result property="tokenSha256" column="token_sha256"/>
+        <result property="createdByMemberId" column="created_by_member_id"/>
+        <result property="expiresAt" column="expires_at"/>
+        <result property="revokedAt" column="revoked_at"/>
+    </resultMap>
+
+    <sql id="photoColumns">
+        p.id, p.activity_id, p.photographer_member_id, p.node_id, p.object_key, p.content_type, p.byte_size,
+        p.width, p.height, p.state, p.hidden_at, p.review_status, p.review_reason, p.reviewed_by, p.reviewed_at,
+        p.create_time
+    </sql>
+
+    <!-- 双向拉黑(im_block,与 ImBlockMapper.existsBetween 同口径):任一方拉黑另一方,彼此看不到对方的照片。 -->
+    <sql id="notBlocked">
+        not exists (
+            select 1 from im_block b
+             where (b.member_id = #{viewerId} and b.blocked_member_id = p.photographer_member_id)
+                or (b.member_id = p.photographer_member_id and b.blocked_member_id = #{viewerId})
+        )
+    </sql>
+
+    <select id="selectActivityHost" resultType="java.lang.Long">
+        select a.member_id from cms_activity a where a.id = #{activityId} and a.del_flag = 0
+    </select>
+
+    <!-- ALBUM_PARTICIPANT(docs/api/meetup-album.md):各列与状态值同 UmsCommentMapper.hasValidParticipation(FX-10),
+         但收紧为「有效且未退款」AND「到过场」:
+         registration_status=2 报名成功(3 取消 / 4 过期不算);payment_status=2 已付(零元单同样落 2;4=已退款);
+         无已通过的退款申请;且 已核销 或 本场打过卡。 -->
+    <select id="isParticipant" resultType="boolean">
+        select exists(
+            select 1
+              from cms_registration r
+             where r.owner_type = 2
+               and r.owner_id = #{activityId}
+               and r.member_id = #{memberId}
+               and r.registration_status = 2
+               and r.payment_status = 2
+               and not exists (
+                   select 1 from refund_application ra
+                    where ra.source_type = 'registration' and ra.source_id = r.id
+                      and ra.status = 1 and ra.del_flag = 0)
+               and (r.verification_status = 1
+                    or exists (
+                        select 1 from player_node_progress pnp
+                         where pnp.member_id = r.member_id and pnp.activity_id = r.owner_id
+                           and pnp.status = 1 and pnp.del_flag = 0))
+        )
+    </select>
+
+    <select id="nodeOnActivityRoute" resultType="boolean">
+        select exists(
+            select 1 from cms_topic_node n
+              join cms_activity a on a.topic_id = n.topic_id
+             where a.id = #{activityId} and a.del_flag = 0 and n.id = #{nodeId}
+        )
+    </select>
+
+    <select id="lockActivityForUpdate" resultType="java.lang.Long">
+        select a.id from cms_activity a where a.id = #{activityId} and a.del_flag = 0 for update
+    </select>
+
+    <select id="countPhotosByPhotographer" resultType="int">
+        select count(1) from meetup_album_photo
+         where activity_id = #{activityId} and photographer_member_id = #{memberId}
+    </select>
+
+    <insert id="insertPhoto" parameterType="com.chengyinhub.business.domain.MeetupAlbumPhoto"
+            useGeneratedKeys="true" keyProperty="id">
+        insert into meetup_album_photo
+            (activity_id, photographer_member_id, node_id, object_key, content_type, byte_size, width, height,
+             state, review_status, create_time, update_time)
+        values
+            (#{activityId}, #{photographerMemberId}, #{nodeId}, #{objectKey}, #{contentType}, #{byteSize},
+             #{width}, #{height}, 'VISIBLE', 'NONE', #{createTime}, #{createTime})
+    </insert>
+
+    <select id="selectPhotoForUpdate" resultMap="PhotoResult">
+        select <include refid="photoColumns"/> from meetup_album_photo p where p.id = #{photoId} for update
+    </select>
+
+    <select id="selectPhotoView" resultMap="PhotoResult">
+        select <include refid="photoColumns"/>,
+               n.name as node_name, m.nickname as photographer_nickname, m.avatar as photographer_avatar,
+               exists(select 1 from meetup_album_takedown t
+                       where t.photo_id = p.id and t.requester_member_id = #{viewerId}) as asked_by_viewer
+          from meetup_album_photo p
+          left join cms_topic_node n on n.id = p.node_id
+          left join ums_member m on m.id = p.photographer_member_id
+         where p.id = #{photoId}
+    </select>
+
+    <select id="selectAlbumPage" resultMap="PhotoResult">
+        select <include refid="photoColumns"/>,
+               n.name as node_name, m.nickname as photographer_nickname, m.avatar as photographer_avatar,
+               exists(select 1 from meetup_album_takedown t
+                       where t.photo_id = p.id and t.requester_member_id = #{viewerId}) as asked_by_viewer
+          from meetup_album_photo p
+          left join cms_topic_node n on n.id = p.node_id
+          left join ums_member m on m.id = p.photographer_member_id
+         where p.activity_id = #{activityId}
+           and (p.state = 'VISIBLE' or p.photographer_member_id = #{viewerId})
+           and <include refid="notBlocked"/>
+         order by p.id desc
+         limit #{offset}, #{limit}
+    </select>
+
+    <select id="selectMinePage" resultMap="PhotoResult">
+        select <include refid="photoColumns"/>, ap.appeal_text, ap.create_time as appeal_time
+          from meetup_album_photo p
+          left join meetup_album_appeal ap on ap.photo_id = p.id
+         where p.photographer_member_id = #{memberId}
+           and (p.state = 'HIDDEN' or p.review_status &lt;&gt; 'NONE')
+         order by p.id desc
+         limit #{offset}, #{limit}
+    </select>
+
+    <update id="hidePhoto">
+        update meetup_album_photo
+           set state = 'HIDDEN', hidden_at = #{now}, review_status = 'PENDING',
+               review_reason = null, reviewed_by = null, reviewed_at = null, update_time = #{now}
+         where id = #{photoId} and state = 'VISIBLE'
+    </update>
+
+    <update id="decidePhoto">
+        update meetup_album_photo
+           set state = #{state}, review_status = #{reviewStatus}, review_reason = #{reason},
+               reviewed_by = #{reviewedBy}, reviewed_at = #{now}, update_time = #{now}
+         where id = #{photoId} and state = 'HIDDEN'
+    </update>
+
+    <delete id="deletePhoto">
+        delete from meetup_album_photo where id = #{photoId}
+    </delete>
+
+    <select id="hasTakedown" resultType="boolean">
+        select exists(select 1 from meetup_album_takedown
+                       where photo_id = #{photoId} and requester_member_id = #{memberId})
+    </select>
+
+    <insert id="insertTakedown">
+        insert ignore into meetup_album_takedown (photo_id, activity_id, requester_member_id, create_time)
+        values (#{photoId}, #{activityId}, #{memberId}, #{now})
+    </insert>
+
+    <delete id="deleteTakedownsOfPhoto">
+        delete from meetup_album_takedown where photo_id = #{photoId}
+    </delete>
+
+    <insert id="ensureQuota">
+        insert ignore into meetup_album_takedown_quota (member_id, activity_id, used)
+        values (#{memberId}, #{activityId}, 0)
+    </insert>
+
+    <update id="consumeQuota">
+        update meetup_album_takedown_quota set used = used + 1
+         where member_id = #{memberId} and activity_id = #{activityId} and used &lt; #{limit}
+    </update>
+
+    <insert id="insertAppeal">
+        insert ignore into meetup_album_appeal (photo_id, photographer_member_id, appeal_text, create_time)
+        values (#{photoId}, #{memberId}, #{text}, #{now})
+    </insert>
+
+    <select id="selectAppeal" resultType="java.util.LinkedHashMap">
+        select appeal_text as text, create_time as createTime from meetup_album_appeal where photo_id = #{photoId}
+    </select>
+
+    <delete id="deleteAppealOfPhoto">
+        delete from meetup_album_appeal where photo_id = #{photoId}
+    </delete>
+
+    <insert id="insertShare" parameterType="com.chengyinhub.business.domain.MeetupAlbumShare"
+            useGeneratedKeys="true" keyProperty="id">
+        insert into meetup_album_share (activity_id, token_sha256, created_by_member_id, expires_at, create_time)
+        values (#{activityId}, #{tokenSha256}, #{createdByMemberId}, #{expiresAt}, now())
+    </insert>
+
+    <select id="selectShareById" resultMap="ShareResult">
+        select id, activity_id, token_sha256, created_by_member_id, expires_at, revoked_at
+          from meetup_album_share where id = #{shareId}
+    </select>
+
+    <select id="selectShareByTokenHash" resultMap="ShareResult">
+        select id, activity_id, token_sha256, created_by_member_id, expires_at, revoked_at
+          from meetup_album_share where token_sha256 = #{tokenSha256}
+    </select>
+
+    <update id="revokeShare">
+        update meetup_album_share set revoked_at = #{now} where id = #{shareId} and revoked_at is null
+    </update>
+
+    <!-- 客服队列:有过下架请求的照片。只出请求数,不出请求人;请求人只在单张详情里给客服看。 -->
+    <select id="selectTakedownQueue" resultMap="PhotoResult">
+        select <include refid="photoColumns"/>, a.title as activity_title,
+               ap.appeal_text, ap.create_time as appeal_time,
+               (select count(1) from meetup_album_takedown t where t.photo_id = p.id) as request_count
+          from meetup_album_photo p
+          left join cms_activity a on a.id = p.activity_id
+          left join meetup_album_appeal ap on ap.photo_id = p.id
+         where <choose>
+                 <when test="decided">p.review_status in ('KEPT_HIDDEN', 'RESTORED')</when>
+                 <otherwise>p.review_status = 'PENDING'</otherwise>
+               </choose>
+         order by p.id
+         limit #{offset}, #{limit}
+    </select>
+
+    <select id="countTakedownQueue" resultType="long">
+        select count(1) from meetup_album_photo p
+         where <choose>
+                 <when test="decided">p.review_status in ('KEPT_HIDDEN', 'RESTORED')</when>
+                 <otherwise>p.review_status = 'PENDING'</otherwise>
+               </choose>
+    </select>
+
+    <select id="selectSupportPhoto" resultMap="PhotoResult">
+        select <include refid="photoColumns"/>, a.title as activity_title,
+               ap.appeal_text, ap.create_time as appeal_time,
+               (select count(1) from meetup_album_takedown t where t.photo_id = p.id) as request_count
+          from meetup_album_photo p
+          left join cms_activity a on a.id = p.activity_id
+          left join meetup_album_appeal ap on ap.photo_id = p.id
+         where p.id = #{photoId}
+    </select>
+
+    <select id="selectTakedownRequests" resultType="java.util.LinkedHashMap">
+        select requester_member_id as requesterMemberId, create_time as createTime
+          from meetup_album_takedown where photo_id = #{photoId} order by id
+    </select>
+
+    <!-- 删除队列只记对象键,不记任何会员。next_attempt_at 回拨 1 秒:DATETIME 会把毫秒四舍五入到未来,
+         提交后那一轮立即删除就会漏掉刚入队的行。 -->
+    <insert id="enqueuePurge">
+        insert into meetup_album_file_purge (object_key, state, attempt_count, next_attempt_at, create_time, update_time)
+        values (#{objectKey}, 'PENDING', 0, date_sub(#{now}, interval 1 second), #{now}, #{now})
+        on duplicate key update state = 'PENDING', next_attempt_at = values(next_attempt_at), update_time = values(update_time)
+    </insert>
+
+    <select id="selectDuePurges" resultType="java.util.LinkedHashMap">
+        select id, object_key as objectKey, attempt_count as attemptCount
+          from meetup_album_file_purge
+         where state = 'PENDING' and next_attempt_at &lt;= #{now}
+         order by next_attempt_at, id
+         limit #{limit}
+    </select>
+
+    <update id="claimPurge">
+        update meetup_album_file_purge
+           set next_attempt_at = #{leaseUntil}, attempt_count = attempt_count + 1, update_time = #{now}
+         where id = #{id} and state = 'PENDING' and next_attempt_at &lt;= #{now}
+    </update>
+
+    <update id="markPurgeDone">
+        update meetup_album_file_purge set state = 'DONE', update_time = #{now} where id = #{id}
+    </update>
+
+    <update id="deferPurge">
+        update meetup_album_file_purge set next_attempt_at = #{nextAttemptAt}, update_time = #{now}
+         where id = #{id} and state = 'PENDING'
+    </update>
+
+    <!-- 保留期:场次被删除(del_flag<>0 或行已不存在)或取消(cancel_time 非空)。删除不留时间戳,以首次看到为起点。 -->
+    <insert id="markEndedActivities">
+        insert ignore into meetup_album_retention (activity_id, ended_at, reason, create_time)
+        select ended.activity_id, ended.ended_at, ended.reason, #{now}
+          from (
+            select p.activity_id,
+                   min(case when a.id is not null and a.del_flag = 0 then a.cancel_time
+                            else coalesce(a.cancel_time, #{now}) end) as ended_at,
+                   min(case when a.id is null or a.del_flag &lt;&gt; 0 then 'DELETED' else 'CANCELLED' end) as reason
+              from meetup_album_photo p
+              left join cms_activity a on a.id = p.activity_id
+             where a.id is null or a.del_flag &lt;&gt; 0 or a.cancel_time is not null
+             group by p.activity_id
+          ) ended
+    </insert>
+
+    <delete id="unmarkRestoredActivities">
+        delete r from meetup_album_retention r
+          join cms_activity a on a.id = r.activity_id
+         where a.del_flag = 0 and a.cancel_time is null
+    </delete>
+
+    <select id="selectExpiredPhotoIds" resultType="java.lang.Long">
+        select p.id from meetup_album_photo p
+          join meetup_album_retention r on r.activity_id = p.activity_id
+         where r.ended_at &lt;= #{cutoff} and p.id &gt; #{afterId}
+         order by p.id
+         limit #{limit}
+    </select>
+
+    <select id="selectExpiredPhotoForUpdate" resultMap="PhotoResult">
+        select <include refid="photoColumns"/>
+          from meetup_album_photo p
+          join meetup_album_retention r on r.activity_id = p.activity_id
+         where p.id = #{photoId} and r.ended_at &lt;= #{cutoff}
+         for update of p
+    </select>
+
+    <insert id="enqueueMemberPhotoPurges">
+        insert into meetup_album_file_purge (object_key, state, attempt_count, next_attempt_at, create_time, update_time)
+        select p.object_key, 'PENDING', 0, date_sub(#{now}, interval 1 second), #{now}, #{now}
+          from meetup_album_photo p where p.photographer_member_id = #{memberId}
+        on duplicate key update state = 'PENDING', next_attempt_at = values(next_attempt_at), update_time = values(update_time)
+    </insert>
+
+    <delete id="deleteMemberPhotoTakedowns">
+        delete t from meetup_album_takedown t
+          join meetup_album_photo p on p.id = t.photo_id
+         where p.photographer_member_id = #{memberId}
+    </delete>
+
+    <delete id="deleteMemberTakedowns">
+        delete from meetup_album_takedown where requester_member_id = #{memberId}
+    </delete>
+
+    <delete id="deleteMemberQuota">
+        delete from meetup_album_takedown_quota where member_id = #{memberId}
+    </delete>
+
+    <delete id="deleteMemberAppeals">
+        delete from meetup_album_appeal where photographer_member_id = #{memberId}
+    </delete>
+
+    <delete id="deleteMemberShares">
+        delete from meetup_album_share where created_by_member_id = #{memberId}
+    </delete>
+
+    <delete id="deleteMemberPhotos">
+        delete from meetup_album_photo where photographer_member_id = #{memberId}
+    </delete>
+</mapper>

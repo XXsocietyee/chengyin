@@ -692,6 +692,29 @@ public class FileOssUploadUtils {
         return generatePresignedUrl(objectName, expiration);
     }
 
+    /**
+     * 活动相册缩小版:对服务端生成的图片键签一条带图片处理参数的短期链接。
+     * 处理参数属于签名子资源,拿到这条链接的人改不掉参数、也换不到原图;有效期同样限 1 小时以内。
+     */
+    public static String generateShortLivedProcessedImageUrl(String objectName, int expirationSeconds, String process) {
+        if (objectName == null || !IMAGE_RENDITION_KEY.matcher(objectName).matches()) {
+            throw new IllegalArgumentException("图片来源无效");
+        }
+        if (StringUtils.isBlank(process) || !process.startsWith("image/")) {
+            throw new IllegalArgumentException("图片处理参数无效");
+        }
+        Date expiration = shortLivedExpiration(new Date(), expirationSeconds);
+        GeneratePresignedUrlRequest request = new GeneratePresignedUrlRequest(requiredEnv(OSS_BUCKET_NAME_ENV), objectName);
+        request.setExpiration(expiration);
+        request.setProcess(process);
+        OSSClient client = createOssClient();
+        try {
+            return resolveGeneratedUrl(client, request);
+        } finally {
+            client.shutdown();
+        }
+    }
+
     /** 社区逐次授权读取只签 300 秒，裸 endpoint 也必须由 SDK 经 HTTPS 生成签名。 */
     public static String generateCommunityMediaPresignedUrl(String objectName) {
         String key = communityMediaObjectKey(objectName);
