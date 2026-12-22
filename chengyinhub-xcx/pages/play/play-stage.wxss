@@ -128,7 +128,7 @@
 /* 本局完成 · 路线徽章(2026-11-22 业主):有徽章时整屏的泛色 / 光晕 / 光环从成功绿换成这条路线外观的主色(纸本红 = 金、牛皮纸 = 朱红、夜城 = 霓虹),
    徽章沿用完成页勋章堆的六边形;只用既有的过渡档,不加关键帧。星尘白的主色是墨黑,在黑底上看不见,取它的纸白。 */
 .pv-ending--medal { --pe-rgb: var(--lk-a-rgb, 255,255,255); background: linear-gradient(180deg, rgba(var(--pe-rgb), .22), rgba(var(--pe-rgb), .22)), #000000; } /* ds-ok 同 .pv-ending--run:主色 22% 叠在玩家黑上 */
-.look--stardust.look-palette--white .pv-ending--medal { --pe-rgb: var(--lk-bg-rgb); }
+.look--stardust.look-palette--white .pv-ending--medal, .look--paper.look-palette--blue .pv-ending--medal { --pe-rgb: var(--lk-bg-rgb); } /* 牛皮纸主色压到深棕(对牛皮纸底 ≥4.5:1,sky-b 复审 P1-1),玩家黑上取牛皮纸色 */
 .pv-ending--medal .pv-ending__glow { background: radial-gradient(closest-side, rgba(var(--pe-rgb), .55), transparent 70%); }
 .pv-ending--medal .pv-ending__ring { border-color: rgba(var(--pe-rgb), 1); }
 .pv-ending__medal { width: 280rpx; height: 320rpx; display: flex; align-items: center; justify-content: center; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);

@@ -16,20 +16,12 @@
               transform 320ms cubic-bezier(.65, 0, .35, 1),
               filter 320ms cubic-bezier(.65, 0, .35, 1);
 }
-.intro__eyebrow { font-size: var(--cy-font-label); color: var(--cy-text-secondary); }
 .intro__title {
   margin-top: var(--cy-space-2);
   font-size: var(--cy-font-page-title, 58rpx); font-weight: 800;
   line-height: 1.22; color: var(--cy-text-title); white-space: pre-line;
 }
 .intro__sub { margin-top: var(--cy-space-3); font-size: var(--cy-font-label); color: var(--cy-color-text-secondary); }
-.intro__points { margin: var(--cy-space-4) 0 var(--cy-space-6); }
-.intro__point { display: flex; align-items: flex-start; gap: var(--cy-space-2); padding: 10rpx 0; }
-.intro__point text { font-size: var(--cy-font-body); color: var(--cy-text-title); line-height: var(--cy-leading-normal); }
-.intro__dot {
-  width: 10rpx; height: 10rpx; border-radius: 50%; flex: none;
-  margin-top: 16rpx; background: var(--cy-text-secondary);
-}
 .intro__fine {
   margin-top: var(--cy-space-3); text-align: center;
   font-size: var(--cy-font-label); color: var(--cy-text-secondary);

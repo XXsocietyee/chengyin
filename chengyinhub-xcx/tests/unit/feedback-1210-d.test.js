@@ -120,7 +120,7 @@ test('变色就点:连着抢跑,每一次都 重震 + 台面 nudge(红波 + 红�
   } finally { Date.now = realNow; t.restore(); w.restore(); }
 });
 
-test('精准停表:没停准 = 重震 + nudge + ✗「差了 X 秒」;再来一次不当场撤掉那一句,再没停准时 ✗ 换号重显', () => {
+test('精准停表:没停准 = 重震 + nudge + ✗「差了 X 秒」;再来一次不撤那一句(review-1221 K-P2-1 留到这一轮结果),再没停准时 ✗ 换号重显', () => {
   const t = fakeTimers(); const w = fakeWx();
   const realNow = Date.now;
   try {
@@ -136,9 +136,8 @@ test('精准停表:没停准 = 重震 + nudge + ✗「差了 X 秒」;再来一�
     assert.ok(st.calls.some((c) => c[0] === 'nudge'));
     vm.onBtn();   // 再来一次
     assert.equal(vm.data.phase, 'run');
-    assert.equal(vm.data.gres && vm.data.gres.ok, false, '原型:那一句照自己的定时器淡掉,不当场撤');
-    t.run(2200); assert.equal(vm.data.gres.fade, true);
-    t.run(2700); assert.equal(vm.data.gres, null);
+    assert.equal(vm.data.gres && vm.data.gres.ok, false, '那一句不当场撤');
+    t.run(5000); assert.equal(vm.data.gres.fade, false, '也不定时淡掉');
     now += 400; vm.onRun(); now += 12000; vm.onBtn();
     assert.equal(vm.data.badN, 2);
     // 停准:✓ + 「差 X 秒」,台面 win + 彩波

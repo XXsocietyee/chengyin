@@ -63,8 +63,10 @@ test('PG-062 未绑定函数已删', () => {
   assert.doesNotMatch(read('subpackageMember/mycanyuinfo/mycanyuinfo.wxml'), /"noop"/)
 })
 
-test('S3 结局「走过」站名列表不用 *this 作 key', () => {
-  assert.match(read('pages/play/index.wxml'), /wx:for="\{\{previewEnding\.archive\.stations\}\}" wx:key="index"/)
+test('S3 结局「走过」站名列表:key 不撞(真机 Q107c 更新:wx:key="index" 取 item.index,字符串上全是 "";改为站名去空去重后 *this)', () => {
+  assert.match(read('pages/play/index.wxml'), /wx:for="\{\{previewEnding\.archive\.stations\}\}" wx:key="\*this"/)
+  const nodes = [{ name: '同名站', done: true, lat: 1, lng: 1 }, { name: '同名站', done: true, lat: 1, lng: 1 }, { name: '', done: true, lat: 1, lng: 1 }]
+  assert.deepEqual(require('../../pages/play/utils/life-archive.js').fromServer({}, nodes).stations, ['同名站'])
 })
 
 test('PART2 RISK:IM 静音/拉黑/解除拉黑/通知已读与申请主理人显式标写', () => {

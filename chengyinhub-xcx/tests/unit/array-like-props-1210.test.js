@@ -59,13 +59,15 @@ const CASES = [
   { rel: 'components/cy/completion-share-card/index', prop: 'kudosAvatars', back: true, rows: ['a.jpg', 'b.jpg', 'c.jpg'], out: (d) => d.kudosAvatars },
   { rel: 'pages/merchant/components/cy/tag-sheet/index', prop: 'items', rows: [{ key: 'a', label: '咖啡' }, { key: 'b', label: '书店' }], out: (d) => JSON.stringify(d._rows) },
   { rel: 'pages/merchant/components/cy/tag-sheet/index', prop: 'value', before: { items: [{ key: 'a', label: '咖啡' }, { key: 'b', label: '书店' }] }, rows: ['a', 'b'], out: (d) => d._sel },
-  { rel: 'pages/playkit/components/playkit-journey-check/index', prop: 'mods', back: true, rows: [{ label: '夜里', value: -1 }, { label: '带伞', value: 2 }], out: (d) => d.mods },
+  // 真机 Q107c:WXML 改画带位次 _k 的 modRows(wx:key="_k"),不再直接 wx:for 属性
+  { rel: 'pages/playkit/components/playkit-journey-check/index', prop: 'mods', rows: [{ label: '夜里', value: -1 }, { label: '带伞', value: 2 }], out: (d) => d.modRows },
   { rel: 'pages/playkit/components/playkit-journey-check/index', prop: 'allowedActions', before: { r5: true }, rows: ['ROLL_CHECK', 'SUBMIT_CHECK'], out: (d) => [d.rollVisible, d.settleVisible], also: (inst) => [inst._canRoll()] },
   { rel: 'pages/playkit/components/chapter-flip/index', prop: 'faces', rows: [{ label: '第一章', cover: 'c1.jpg' }, { label: '第二章' }, { label: '通关 · 三' }],
     out: () => null, also: (inst) => { const seen = []; inst._covers = []; inst._off = () => ({ createImage: () => { const im = {}; seen.push(im); return im; } }); inst._loadFaces(); return seen.map((im) => im.src); } },
   { rel: 'pages/playkit/components/medal-screen/index', prop: 'items', back: true, rows: [{ name: '金' }, { name: '银' }], out: (d) => d.items },
   { rel: 'pages/playkit/components/medal-screen/index', prop: 'stats', back: true, rows: [{ k: '用时', v: 12 }, { k: '线索', v: 4 }], out: (d) => d.stats },
-  { rel: 'pages/play/components/play-verdict/index', prop: 'images', back: true, rows: ['x.jpg', 'y.jpg'], out: (d) => d.images },
+  // 真机 Q107c:WXML 改画去空、带位次 k 的 imgRows(wx:key="k"),不再直接 wx:for 属性
+  { rel: 'pages/play/components/play-verdict/index', prop: 'images', rows: ['x.jpg', 'y.jpg'], out: (d) => d.imgRows },
   { rel: 'pages/playkit/components/playkit-album/index', prop: 'images', rows: ['1.jpg', '2.jpg', '3.jpg'], out: (d) => d.count },
   { rel: 'pages/publish/components/location-todos/index', prop: 'chapters', before: { view: { rows: [{ slotKey: 's1', nodeId: '1', title: '老邮局' }] } },
     rows: [{ nodes: [{ id: '1', name: '老邮局', address: '四川北路 1 号' }] }, { nodes: [] }], out: (d) => d.slots },

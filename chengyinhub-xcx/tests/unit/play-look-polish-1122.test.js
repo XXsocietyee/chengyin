@@ -154,12 +154,12 @@ test('本局完成:有路线徽章用路线徽章(染外观主色),没有才回�
   assert.match(wxml, /<view class="pv-ending__medal" wx:if="\{\{previewEnding\.medal\}\}"><image wx:if="\{\{previewEnding\.medal\.img\}\}" class="pv-ending__medal-img" src="\{\{previewEnding\.medal\.img\}\}" mode="aspectFill" \/><cy-icon wx:else name="\{\{previewEnding\.medal\.glyph\}\}" size="120" \/><\/view><cy-frames [^>]* wx:else \/>/, '通用插图只在没有徽章时出')
   const css = read('pages/play/play-stage.wxss')
   assert.match(css, /\.pv-ending--medal \{ --pe-rgb: var\(--lk-a-rgb, 255,255,255\);/, '染外观主色')
-  assert.match(css, /\.look--stardust\.look-palette--white \.pv-ending--medal \{ --pe-rgb: var\(--lk-bg-rgb\); \}/, '星尘白的主色是墨黑,黑底上取纸白')
+  assert.match(css, /\.look--stardust\.look-palette--white \.pv-ending--medal, \.look--paper\.look-palette--blue \.pv-ending--medal \{ --pe-rgb: var\(--lk-bg-rgb\); \}/, '星尘白的主色是墨黑,黑底上取纸白')
   assert.match(css, /\.pv-ending--reduced \.pv-ending__medal \{ transition: none; opacity: 1; transform: none; \}/, '减弱动态:直接落位')
   assert.doesNotMatch(css.slice(css.indexOf('.pv-ending--medal')), /@keyframes|animation:/, '不加关键帧')
   // 外观主色在玩家黑上要看得见(星尘白除外,已换纸白)
   STYLES.forEach((style) => PALETTES.forEach((palette) => {
-    const c = lc.colorsFor({ style, palette }), tint = style === 'STARDUST' && palette === 'WHITE' ? c.bg : c.a
+    const c = lc.colorsFor({ style, palette }), tint = (style === 'STARDUST' && palette === 'WHITE') || (style === 'PAPER' && palette === 'BLUE') ? c.bg : c.a
     assert.ok(lc.luminance(tint) > 0.035, style + ' × ' + palette + ' 徽章色 ' + tint)
   }))
 })

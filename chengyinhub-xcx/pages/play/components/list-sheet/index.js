@@ -24,7 +24,7 @@ Component({
   },
   data: { _out: false, _kind: 'base', _rough: '', _has: false, _rows: [], _ms: 1 },   /* _has:WXML 里不用 .length(本项目视图层读不到,#148) */
   observers: {
-    rows(v) { const a = Array.isArray(v) ? v : Object.values(v || {}); this.setData({ _rows: a, _has: !!a.length }); },   /* 嵌套数组可能以类数组对象进来:先摊平 */
+    rows(v) { const a = (Array.isArray(v) ? v : Object.values(v || {})).map((r, _k) => Object.assign({}, r, { _k })); this.setData({ _rows: a, _has: !!a.length }); },   // 真机 Q107c:行带位次 _k 作 wx:key(原 wx:key="index" 全是 "")   /* 嵌套数组可能以类数组对象进来:先摊平 */
     look(v) { const k = lookKind(v); this.setData({ _kind: k, _rough: k === 'paper' ? rough(this._seed || (this._seed = 1 + Math.floor(Math.random() * 1e6))) : '' }); },
   },
   lifetimes: { attached() { const m = motionScale(); if (m !== 1) this.setData({ _ms: m }); }, detached() { clearTimeout(this._t); } },

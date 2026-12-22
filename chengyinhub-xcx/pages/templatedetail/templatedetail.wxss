@@ -238,16 +238,6 @@ page {
 }
 .xb-cta .xb-share::after { border: 0; }
 
-/* P-42:举报放在页面末尾,一行弱化文字 */
-.xb-report {
-  min-height: var(--cy-btn-h);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--cy-font-label);
-  color: var(--xb-muted);
-}
-
 /* 关键信息块(Xbox ESRB 块)。⚠️ 不要卡片承托:参考图里这块是**裸在模糊封面底上**、
    靠细分隔线成组的。之前套了 --xb-card(#18151F,偏紫的深灰)当卡底,在模糊底上就是一块
    突兀的紫灰长方形,既盖掉封面色也和参考图不是一回事。分组交给下面 .xb-inforow 的行分隔线。 */
@@ -257,10 +247,6 @@ page {
 
 /* 键值行。分隔线挂在每一行自己头上,不挂容器:每行都是 wx:if 条件渲染,
    线画在容器上时「一行都不满足」会剩一条下面什么都没有的悬空横线。 */
-/* 难度徽标那一列已删,缩进的锚点也就没了,行回到块的左边缘。 */
-.xb-infoblock-rows {
-  margin-top: var(--cy-space-3);
-}
 
 /* 2026-07-31:.xb-rating-meta / .xb-rating-lines / .xb-rating-line 随「四行裸下划线」一起收进
    .xb-infoblock 了,对应选择器已无渲染方,删掉不留死 CSS。 */
@@ -286,12 +272,6 @@ page {
 
 /* 2026-08-04 用户定:tab 下方的分节标题偏大。降到卡片标题档 —— 这一层是「段落名」,
    页面里已经没有比它更高的标题需要它去对齐,36rpx 会跟头部主标题抢层级。 */
-.xb-block-tit {
-  font-size: var(--cy-font-subtitle);
-  font-weight: 700;
-  color: var(--xb-text);
-  margin-bottom: var(--cy-space-3-5);
-}
 .xb-body {
   font-size: var(--cy-font-body);
   line-height: 44rpx;
@@ -702,12 +682,6 @@ page {
 
 /* 输入占位色:原为 WXML 内联 placeholder-style 硬编码灰(WXSS 门禁扫不到),收进类里走 token */
 .fld-ph { color: var(--cy-color-text-placeholder); }
-
-/* 2026-08-05 §4.3 tab2:能力表改成按小标题分组,/* 段距也要跟着降:.xb-block 的 88rpx 底距是给「详情」那种长段落用的,
-   能力表拆成三组后会连吃三次,整屏散架。组间只需要一档呼吸。 */
-.xb-block--cap {
-  padding-bottom: var(--cy-space-5);
-}
 
 /* §4.3 tab1 ④ 难度 · 时长 · 人数 chips */
 .xb-chiprow {

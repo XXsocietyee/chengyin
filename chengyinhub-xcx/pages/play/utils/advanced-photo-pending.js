@@ -1,4 +1,7 @@
 'use strict';
+// 业主 1221(review backend #2):服务端原意图卡在 IN_FLIGHT / UNKNOWN 时,同一把钥匙重试会一直「待确认」。
+// 待确认记录只留 TTL_MS;过期即清掉,玩家能用新钥匙重拍(服务端另把 60 秒前的悬空意图按降级结算,走作者兜底)。
+const TTL_MS = 5 * 60 * 1000;
 
 function scope(context) {
   if (!context || !/^[1-9]\d*$/.test(context.memberId) || !/^[1-9]\d*$/.test(context.nodeId)) throw Error('照片提交记录暂不可用，请重新进入核对');
@@ -21,7 +24,7 @@ function save(storage, context, command) {
   }
   const index = scope(context), key = index + ':s' + command.sessionId + ':' + encodeURIComponent(command.idempotencyKey);
   const value = { memberId: context.memberId, activityId: context.activityId, topicId: context.topicId,
-    nodeId: context.nodeId, command: JSON.parse(JSON.stringify(command)) };
+    nodeId: context.nodeId, command: JSON.parse(JSON.stringify(command)), savedAt: Date.now() };
   const pending = { index, key, value };
   storage.setStorageSync(key, value);
   storage.setStorageSync(index, key);
@@ -38,6 +41,8 @@ function read(storage, context) {
       || key !== index + ':s' + value.command.sessionId + ':' + encodeURIComponent(value.command.idempotencyKey)) {
     throw Error('照片提交记录暂不可用，请稍后核对');
   }
+  // 过期(或旧版本没记时间)的待确认记录作废:清掉后当作没有,不再挡住重拍
+  if (!(Number(value.savedAt) > 0) || Date.now() - Number(value.savedAt) > TTL_MS) { clear(storage, { index, key }); return null; }
   return { index, key, value };
 }
 function clear(storage, pending) {
@@ -52,4 +57,4 @@ function clear(storage, pending) {
     return false;
   }
 }
-module.exports = { save, read, clear, valid };
+module.exports = { save, read, clear, valid, TTL_MS };

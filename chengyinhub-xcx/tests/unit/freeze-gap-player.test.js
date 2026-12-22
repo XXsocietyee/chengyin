@@ -108,7 +108,7 @@ test('线索卡关页重开后重新回读：名称、范围、正文与图片�
   p.changeThemeBackpackTab({ currentTarget: { dataset: { key: 'clues' } } });
   const cards = p.data.themeBag.clues;
   assert.deepEqual(cards.map(row => [row.name, row.scopeText]), [['EV07 许岚留言', '本队线索'], ['EV04 维护规程', '全场公开']]);
-  assert.deepEqual(cards[0].blocks, [{ source: 'L03 求救点', text: '外区还有人活着', images: ['https://cdn.example/ev07.jpg'] }]);
+  assert.deepEqual(cards[0].blocks, [{ k: 0, source: 'L03 求救点', text: '外区还有人活着', images: ['https://cdn.example/ev07.jpg'] }]);   // k:内容块位次作 wx:key(真机 Q107c)
   assert.equal(cards[1].blocks[0].text, procedure);
   assert.deepEqual(cards[1].blocks[0].images, ['https://cdn.example/ev04-a.jpg', 'https://cdn.example/ev04-b.jpg']);
   p.closeThemeBackpack(); await p.openThemeBackpack();

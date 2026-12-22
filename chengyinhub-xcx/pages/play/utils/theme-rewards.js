@@ -32,7 +32,7 @@ function preview(data, view) {
       const drops = owner.discardRewards || pack.discardRewards || [];
       return { ownerId: owner.ownerId, own, label: own ? view.scope === 'TEAM' ? '本队' : '本人' : '队伍 ' + owner.ownerId,
         finalUsed: owner.finalUsed, capacity: owner.capacity, overflow: owner.overflow,
-        sources: (owner.rewardSources || []).map(row => ({ ...row, name: itemName(row.itemId, view), sourceLabel: sourceName(row.source) })),
+        sources: (owner.rewardSources || []).map((row, k) => ({ ...row, k, name: itemName(row.itemId, view), sourceLabel: sourceName(row.source) })),   // 真机 Q107c:k 作 wx:key
         rewards: Object.entries(owner.grants || {}).map(([itemId, quantity]) => ({ itemId, quantity, name: itemName(itemId, view),
           discard: (drops.find(row => row.itemId === itemId) || {}).quantity || 0 })),
       };

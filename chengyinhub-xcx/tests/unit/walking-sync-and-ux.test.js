@@ -91,11 +91,8 @@ test('walking-sync: LANDMARK / PROGRESS / DWELL 触发、去重与实时钟开�
   assert.ok(hit3);
   assert.equal(hit3.id, 'dw1');
 
-  // 四时段真实时钟开场句
-  assert.equal(walkingSync.timeOfDayOpener(new Date(2026, 10, 27, 8, 0)).label, '晨');
-  assert.equal(walkingSync.timeOfDayOpener(new Date(2026, 10, 27, 13, 0)).label, '午');
-  assert.equal(walkingSync.timeOfDayOpener(new Date(2026, 10, 27, 18, 0)).label, '黄昏');
-  assert.equal(walkingSync.timeOfDayOpener(new Date(2026, 10, 27, 22, 0)).label, '夜');
+  // 四时段开场句 timeOfDayOpener 生产无人调用,review-1221 体积抵扣时删掉
+  assert.equal(walkingSync.timeOfDayOpener, undefined);
 });
 
 test('walking-sync & story-narration: 静音键穿透与 0.25 音量闪避闭环', () => {
@@ -369,7 +366,7 @@ test('Wave4: 底部悬浮坞已收纳至顶栏、户外浅底高对比与减弱�
 
 test('Wave4: 3D 金属勋章接入结算页与双海报、防孤字换行、评价标签与后端维度、首页筛选', () => {
   const journeyView = require('../../subpackageJourney/utils/journey-view.js');
-  const routeCard = require('../../pages/play/utils/route-card.js');
+  const routeCard = require('../../pages/playkit/utils/route-card.js');
 
   const report = journeyView.reportView({
     scopeKind: 'RUN', runState: 'COMPLETED', completionKind: 'LEGITIMATE_COMPLETION',
