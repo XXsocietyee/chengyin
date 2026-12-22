@@ -499,7 +499,6 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         narrativeProgress.settleThoughts(state, rules);
     }
 
-    /** 本局状态写回前先结算伏笔:选项标签、判定成败、到站都可能刚让某个伏笔满足条件。 */
     /**
      * r17 #8:路线状态 CAS 写入 + storyGrants → player_badge 桥。写入成功才发,同一事务;
      * CAS 失败调用方抛 409 回滚。未装配桥(手工 new 的单测)= 只写状态,与老行为一致。
@@ -512,6 +511,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         return rows;
     }
 
+    /** 本局状态写回前先结算伏笔:选项标签、判定成败、到站都可能刚让某个伏笔满足条件。 */
     private String writeSettled(TopicRouteSession session, TopicRouteEngine.State state) {
         JourneyRules rules = sessionRules(session);
         if (rules.getThoughts().size() > 0) settleThoughts(state, rules);

@@ -131,6 +131,40 @@ class ApiMedalControllerTest {
         assertEquals("MILE_10", medals.get(1).get("badgeCode"));
     }
 
+    /** r17 #8 自检(老客户端):剧情徽章按 (代码, 主题) 各一枚,只多 source/topicId 增量字段;老字段原样,普通成就仍按代码去重。 */
+    @Test
+    void wall_story_badges_one_per_topic_with_additive_fields_only() {
+        when(playerNodeProgressService.selectPlayerNodeProgressList(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(Collections.emptyList());
+        PlayerBadge storyA = badge("STORY_key", 11L), storyB = badge("STORY_key", 12L), storyAgain = badge("STORY_key", 11L);
+        for (PlayerBadge b : List.of(storyA, storyB, storyAgain)) b.setSourceType(6);
+        PlayerBadge clear = badge("TOPIC_CLEAR", 11L);
+        clear.setSourceType(2);
+        when(playerBadgeMapper.selectListByMember(MEMBER_ID)).thenReturn(java.util.Arrays.asList(
+                storyA, storyB, storyAgain, clear, badge("TOPIC_CLEAR", 12L)));
+
+        ApiMedalController loggedIn = spy(controller);
+        doReturn(MEMBER_ID).when(loggedIn).getAppUserId();
+        @SuppressWarnings("unchecked")
+        Map<String, Object> data = (Map<String, Object>) loggedIn.wall().get("data");
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> medals = (List<Map<String, Object>>) data.get("medals");
+        assertEquals(3, medals.size());
+        assertEquals(3, data.get("count"));
+        for (int i = 0; i < 2; i++) {
+            Map<String, Object> story = medals.get(i);
+            assertEquals("achievement", story.get("kind"), "老客户端按成就徽章展示");
+            assertEquals("STORY_key", story.get("badgeCode"));
+            assertEquals("glow", story.get("style"));
+            assertEquals("story", story.get("source"));
+            assertEquals(i == 0 ? 11L : 12L, story.get("topicId"));
+        }
+        Map<String, Object> plain = medals.get(2);
+        assertEquals("TOPIC_CLEAR", plain.get("badgeCode"));
+        assertFalse(plain.containsKey("source"), "非剧情徽章不带增量字段");
+        assertFalse(plain.containsKey("topicId"));
+    }
+
     @Test
     void wall_arrivalOnly_row_does_not_earn_template_medal() {
         PlayerNodeProgress arrivedOnly = new PlayerNodeProgress();
