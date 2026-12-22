@@ -78,7 +78,9 @@
       lat = #{lat}, lng = #{lng}, coord_system = 'WGS84', radius_m = #{radiusM},
       model_asset_id = #{modelAssetId}, model_format = #{modelFormat}, thumbnail_asset_id = #{thumbnailAssetId},
       status = 'DRAFT', review_reason = null, version = version + 1, updated_at_utc = #{updatedAtUtc}
-  where id = #{id} and merchant_id = #{merchantId} and version = #{version} and status in ('DRAFT', 'REJECTED')
+  where id = #{id} and merchant_id = #{merchantId} and version = #{version}
+    and (status in ('DRAFT', 'REJECTED')
+         or (status = 'PAUSED' and (model_asset_id is null or thumbnail_asset_id is null)))
  </update>
 
  <update id="transition">
@@ -182,6 +184,29 @@
  <delete id="deleteFind">
   delete from merchant_collectible_find where id = #{id} and member_id = #{memberId}
  </delete>
+
+ <delete id="eraseFindsByMember">
+  delete from merchant_collectible_find where member_id = #{memberId}
+ </delete>
+
+ <update id="releaseMediaOfMember">
+  update merchant_collectible_item
+  set status = case when status = 'LIVE' then 'PAUSED' when status = 'REVIEW' then 'DRAFT' else status end,
+      review_reason = '上传模型或缩略图的账号已注销,请重新上传后再提交',
+      model_format = case when model_asset_id in (select a.id from app_media_asset a
+                       where a.member_id = #{memberId} and a.owner_type = 'APP') then null else model_format end,
+      model_asset_id = case when model_asset_id in (select a.id from app_media_asset a
+                       where a.member_id = #{memberId} and a.owner_type = 'APP') then null else model_asset_id end,
+      thumbnail_asset_id = case when thumbnail_asset_id in (select a.id from app_media_asset a
+                       where a.member_id = #{memberId} and a.owner_type = 'APP') then null else thumbnail_asset_id end,
+      version = version + 1, updated_at_utc = #{now}
+  where model_asset_id in (select a.id from app_media_asset a where a.member_id = #{memberId} and a.owner_type = 'APP')
+     or thumbnail_asset_id in (select a.id from app_media_asset a where a.member_id = #{memberId} and a.owner_type = 'APP')
+ </update>
+
+ <update id="detachCreator">
+  update merchant_collectible_item set created_by_member_id = null where created_by_member_id = #{memberId}
+ </update>
 
  <update id="clearFindLocations">
   update merchant_collectible_find set found_lat = null, found_lng = null, coord_system = null, location_consent = 0

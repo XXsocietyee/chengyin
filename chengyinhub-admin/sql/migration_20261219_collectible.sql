@@ -20,7 +20,7 @@ SELECT 'migration_20261219_collectible.sql' AS running;
 CREATE TABLE IF NOT EXISTS merchant_collectible_item (
     id BIGINT NOT NULL AUTO_INCREMENT,
     merchant_id BIGINT NOT NULL COMMENT 'mms_merchant.id,只在这家店能找到',
-    created_by_member_id BIGINT NOT NULL COMMENT '创建它的商家账号(ums_member.id)',
+    created_by_member_id BIGINT NULL COMMENT '创建它的商家账号(ums_member.id),该账号注销后置空,收藏品仍归门店',
     request_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL COMMENT '创建幂等键(客户端生成)',
     name VARCHAR(40) NOT NULL COMMENT '收藏品名',
     story VARCHAR(255) NOT NULL COMMENT '一句故事,不带价格与促销',

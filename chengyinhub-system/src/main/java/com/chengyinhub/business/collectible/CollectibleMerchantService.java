@@ -149,7 +149,8 @@ public class CollectibleMerchantService {
         JsonNode b = JSON.valueToTree(body == null ? Map.of() : body);
         CollectibleItem current = owned(access, mapper.selectItemForUpdate(longValue(b, "itemId")));
         int version = requireVersion(b, current);
-        if (!CollectiblePolicy.DRAFT.equals(current.getStatus()) && !CollectiblePolicy.REJECTED.equals(current.getStatus())) {
+        if (!CollectiblePolicy.DRAFT.equals(current.getStatus()) && !CollectiblePolicy.REJECTED.equals(current.getStatus())
+                && !missingMedia(current)) {
             throw CollectibleException.conflict(CollectibleException.STATE_CONFLICT,
                     "只有草稿或未通过的收藏品能修改;已上线的请先下架再做新的");
         }
@@ -206,6 +207,11 @@ public class CollectibleMerchantService {
 
     @Transactional
     public Map<String, Object> resume(MerchantAccessContext access, Map<String, Object> body) {
+        JsonNode b = JSON.valueToTree(body == null ? Map.of() : body);
+        if (missingMedia(owned(access, mapper.selectItemForUpdate(longValue(b, "itemId"))))) {
+            throw new CollectibleException(422, CollectibleException.MEDIA_INVALID,
+                    "模型或缩略图已被移除(上传的账号已注销),请重新上传后修改并提交");
+        }
         Map<String, Object> view = move(access, body, CollectiblePolicy.PAUSED, CollectiblePolicy.LIVE, "只有暂停中的收藏品能恢复");
         CollectibleItem item = mapper.selectItemForUpdate(((Number) view.get("itemId")).longValue());
         CollectibleItem after = reconcile(item);
@@ -502,6 +508,12 @@ public class CollectibleMerchantService {
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /** 暂停中、且模型或缩略图已被放下(上传的账号注销):允许修改补上文件,不允许直接恢复。 */
+    private static boolean missingMedia(CollectibleItem item) {
+        return CollectiblePolicy.PAUSED.equals(item.getStatus())
+                && (item.getModelAssetId() == null || item.getThumbnailAssetId() == null);
     }
 
     private static CollectibleItem owned(MerchantAccessContext access, CollectibleItem item) {

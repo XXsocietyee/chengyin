@@ -206,6 +206,7 @@ wx_verified_payment_fact_rejection: candidate_facts
 community_post_appeal: evidence_asset_ids_json
 community_report_case: evidence_asset_ids_json
 merchant_claim_proof: asset_id
+merchant_collectible_item: model_asset_id thumbnail_asset_id
 merchant_contribution: evidence_asset_ids_json
 merchant_contribution_supplement: evidence_asset_ids_json
 npc_chat_request: audio_asset_id
