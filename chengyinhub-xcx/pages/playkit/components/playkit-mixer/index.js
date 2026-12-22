@@ -31,6 +31,7 @@ function badLine(label, feedback) { return String(feedback || '').trim() || ((la
 Component({
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
+    hintOn: { type: Boolean, value: false },   // review-1221 K-P2-2
     inline: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
@@ -138,6 +139,7 @@ Component({
       if (!src) return;
       this._play(src);
     },
+    onHint() { this.triggerEvent('hint'); },   // review-1221 K-P2-2:页面开提示弹层
     onClose() { this._signature = ''; this._stopAudio(); this.triggerEvent('close'); },
 
     _audio() {

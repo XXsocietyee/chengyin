@@ -64,6 +64,8 @@
 
     <!-- 原型 .acts 里只有一颗次钮「重来」:背包回到开局(一直是亮的,过了才收)。
          VERDICT 1210-8(lead b14):判定那一行排在它上面 —— 高卡在小屏上「重来」已到屏底,排在下面的 ✗ 只露出半个 -->
+    <!-- review-1221 K-P2-2:同问答 / 排序 / 连线 / 分类 / 填字,卡里有「要个提示」(页面开提示弹层),不用去找顶栏帮助 -->
+    <view class="gk-hint" wx:if="{{hintOn && !passed}}" bindtap="onHint" aria-role="button" aria-label="要个提示" hover-class="gk-hint--press" hover-stay-time="80">要个提示</view>
     <view class="bt__undo" wx:if="{{!passed}}" bindtap="onUndo"
           aria-role="button" aria-label="重来，背包回到开局"
           bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="bt__undo--press" hover-stay-time="80">重来</view>

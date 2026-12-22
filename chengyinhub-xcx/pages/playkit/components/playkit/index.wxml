@@ -150,6 +150,7 @@
   show="{{show}}" title="{{kit.title}}" board-img="{{kit.boardImg}}" board-alt="{{kit.boardAlt}}" intro="{{kit.intro}}"
   suspect-list="{{kit.suspects}}" clues="{{kit.clues}}" outcome="{{kit.outcome}}" outcome-label="{{kit.outcomeLabel}}" pending="{{kit.pending}}"
   wrong-attempt="{{kit.wrongAttempt}}" retry-note="{{kit.retryNote}}" screen="{{kit.screen}}"
+  hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:close="onClose" />
 
 <cy-playkit-branch wx:elif="{{kit.type === 'branch'}}"
@@ -169,12 +170,14 @@
   attempts="{{kit.attempts}}" finished="{{kit.finished}}" passed="{{kit.passed}}" last-pick-id="{{kit.lastPickId}}" answer-id="{{kit.answerId}}"
   show="{{show}}" title="{{kit.title}}" items="{{kit.items}}"
   limit-seconds="{{kit.limitSeconds}}" max-tries="{{kit.maxTries}}" failure-seq="{{kit.failureSeq}}"
+  hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:verdict="onVerdict" bind:close="onClose" />
 
 <cy-playkit-hidden wx:elif="{{kit.type === 'hidden'}}"
   show="{{show}}" title="{{kit.title}}" image-url="{{kit.imageUrl}}"
   targets="{{kit.targets}}" total="{{kit.total}}"
   limit-seconds="{{kit.limitSeconds}}" max-tries="{{kit.maxTries}}" used="{{kit.used}}" hint="{{kit.hint}}" failure-seq="{{kit.failureSeq}}"
+  hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:verdict="onVerdict" bind:close="onClose" />
 
 <!-- 竞猜转盘与抽卡牌堆都是整屏排版(内容绝对定位贴满台面)。故事流里内嵌时台面高度是 auto,
@@ -283,6 +286,7 @@
   show="{{show}}" title="{{kit.title}}" items="{{kit.items}}" start="{{kit.start}}" goals="{{kit.goals}}" offers="{{kit.offers}}" max-tries="{{kit.maxTries}}"
   attempts="{{kit.attempts}}" passed="{{kit.passed}}" finished="{{kit.finished}}" last-correct="{{kit.lastCorrect}}"
   last-order="{{kit.lastOrder}}" last-feedback="{{kit.lastFeedback}}" failed-goals="{{kit.failedGoals}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
+  hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:close="onClose" />
 
 <cy-playkit-match wx:elif="{{kit.type === 'match'}}" inline="{{inline}}"
@@ -295,6 +299,7 @@
   show="{{show}}" prompt="{{kit.prompt}}" left="{{kit.left}}" right="{{kit.right}}"
   attempts="{{kit.attempts}}" passed="{{kit.passed}}" finished="{{kit.finished}}"
   last-correct="{{kit.lastCorrect}}" last-marked="{{kit.lastMarked}}"
+  hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:close="onClose" />
 
 <cy-playkit-mixer wx:elif="{{kit.type === 'mixer'}}" inline="{{inline}}"
@@ -303,6 +308,7 @@
   caption-before="{{kit.captionBefore}}" caption-after="{{kit.captionAfter}}"
   max-tries="{{kit.maxTries}}" attempts="{{kit.attempts}}" finished="{{kit.finished}}" passed="{{kit.passed}}"
   last-correct="{{kit.lastCorrect}}" last-track-id="{{kit.lastTrackId}}" last-feedback="{{kit.lastFeedback}}" failure-seq="{{kit.failureSeq}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
+  hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:close="onClose" />
 
 <cy-playkit-classify wx:elif="{{kit.type === 'classify'}}"

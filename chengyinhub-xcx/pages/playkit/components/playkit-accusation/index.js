@@ -61,6 +61,7 @@ const { stripLeadingHandMark } = require('../../utils/hand-mark.js');
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
+    hintOn: { type: Boolean, value: false },   // review-1221 K-P2-2
     inline: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
@@ -221,6 +222,7 @@ Component({
       this.triggerEvent('submit', { optionId: pick.id });
     },
     noop() {},
+    onHint() { this.triggerEvent('hint'); },   // review-1221 K-P2-2:页面开提示弹层
     onClose() { this.triggerEvent('close'); },
   },
 });

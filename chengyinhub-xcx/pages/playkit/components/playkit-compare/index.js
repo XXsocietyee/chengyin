@@ -35,6 +35,7 @@ const { toList } = require('../../utils/kit-list.js');
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
+    hintOn: { type: Boolean, value: false },   // review-1221 K-P2-2
     inline: { type: Boolean, value: false },   // 故事流里就地玩:标对 / 次数用完后卡里一颗「继续」(原型 api.ok / api.done)
     show: { type: Boolean, value: false },
     prompt: { type: String, value: '' },
@@ -113,6 +114,7 @@ Component({
       this._submitted = true;
       this.triggerEvent('submit', { marked: markedIds(this.data.sides) });
     },
+    onHint() { this.triggerEvent('hint'); },   // review-1221 K-P2-2:页面开提示弹层
     onClose() { this._configSignature = ''; this.triggerEvent('close'); },
   },
 });

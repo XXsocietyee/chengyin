@@ -40,6 +40,7 @@ function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 Component({
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
+    hintOn: { type: Boolean, value: false },   // review-1221 K-P2-2
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
     items: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
@@ -115,6 +116,7 @@ Component({
 
     onVerdict(e) { this.triggerEvent('verdict', e.detail); },
     // 「继续」与退出同一个出口:宿主收起玩法;故事流里已可继续就接着走
+    onHint() { this.triggerEvent('hint'); },   // review-1221 K-P2-2:页面开提示弹层
     onClose() { this.triggerEvent('close'); },
   },
 });
