@@ -44,7 +44,11 @@ function fromPreview(nodes) {
 
 /** 档案里有没有东西可看(全空就不画这一块) */
 function withWalk(a) {
-  a.walkText = a.stations.join(' · ');
+  // z54 业主:结局一屏放下,档案压成一行摘要(不删数据,完整的在完成页 / 手记)
+  const s = a.stations, n = s.length;
+  a.idText = a.identity.map((r) => r.label + ' ' + r.value).join(' · ');
+  a.routeText = n ? s[0] + (n > 1 ? ' → ' + s[n - 1] : '') : '';
+  a.sumText = [n ? '走过 ' + n + ' 站' : '', a.photos.length ? '拍下 ' + a.photos.length + ' 张' : '', a.notes.length ? '写下 ' + a.notes.length + ' 句' : ''].filter(Boolean).join(' · ');
   return a;
 }
 

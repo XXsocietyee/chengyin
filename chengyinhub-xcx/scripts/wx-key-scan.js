@@ -27,7 +27,6 @@ const KNOWN = {
   'pages/play/cast-play.wxml|{{cast.card.clues.open}}|*this': 'clueView:只收非空 k.text,出口 Array.from(new Set(open))',
   'pages/play/components/scene-roam-discover/index.wxml|{{hotTags}}|*this': 'HOT_TAGS 常量,六个不同标签',
   'pages/play/index.wxml|{{item.stars}}|index': 'user-character.js 星级每项 { index, filled }',
-  'pages/play/index.wxml|{{previewEnding.archive.stations}}|*this': 'life-archive stationsOf:去空、去重',
   'pages/play/index.wxml|{{stageEnd.changed}}|*this': 'stage-end:只收非空字符串,Array.from(new Set(...))',
   'pages/play/play-overlays.wxml|{{charOv.view.pop.log}}|*this': 'play-hud-overlays charView:filter(Boolean) + Set 去重',
   'pages/play/theme-backpack.wxml|{{block.images}}|*this': 'theme-backpack.js 内容块图片 filter(Boolean) + Set 去重',

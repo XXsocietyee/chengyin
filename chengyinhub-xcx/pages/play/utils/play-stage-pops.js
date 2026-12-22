@@ -200,7 +200,11 @@ function methods() {
       const medal = pickEndingMedal({ ending: d.mode !== 2 ? this._endingBadge : null, allDone: !!d.allDone && d.mode !== 2, reward: this._themeReward, won: this._wonMedals, nodes: d.nodes, theme: d.mode !== 2 ? themeMedals(d.themeBag) : [] });
       // 2026-11-23:名字跟主视觉是同一枚 —— 主视觉是路线自己的勋章时也写出勋章名(原来只有夺到站点奖牌才写名字,主题勋章只有一枚图)
       const named = medal || first;
-      return { reward: named ? { name: named.name, img: named.img || '', count: Math.max(won.length, 1) } : null, medal };
+      // z54 业主:结局主视觉要真图,不要字形徽章。徽章没配图时借这条路线已有的真图:路线封面 → 章节封面 → 最后走过那站的照片;都没有才回落字形 / 通用插图
+      const done = (d.nodes || []).filter((n) => n && n.done && n.photo);
+      const photo = (medal && medal.img) ? '' : (d.topicCover || (d.chapter || {}).cover || (done.length ? done[done.length - 1].photo : ''));
+      const hero = medal ? Object.assign({}, medal, { img: medal.img || photo }) : (photo ? { name: '', img: photo, glyph: 'flag' } : null);
+      return { reward: named ? { name: named.name, img: named.img || '', count: Math.max(won.length, 1) } : null, medal: hero };
     },
     /** 地点卡玻璃面板上的数字(见 sheetFacts) */
     /* 细节打磨 G4:地点卡的距离 / 步行分钟从 0 滚上来(开放时段是时间段,不滚);入场节奏 G7:卡内块依次浮上 */

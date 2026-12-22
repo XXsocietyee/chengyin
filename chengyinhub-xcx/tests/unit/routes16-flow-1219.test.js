@@ -459,7 +459,7 @@ test('BUG-21 z22 纪念卡:安卓返回 = 收起纪念卡回结算(page-containe
   const w = read('pages/play/index.wxml')
   assert.match(w, /<cy-back-guard show="\{\{showFinish && finale\.show\}\}" bind:back="closeFinale" \/>/)
   assert.match(w, /bind:recap="openPSheet" data-k="share" \/><view class="play-back cyb cyb--at \{\{lookClass\}\}" wx:if="\{\{showFinish && finale\.show\}\}" style="top:\{\{chrome\.backMid\}\}px;z-index:321" bindtap="closeFinale"/, '返回钮压在纪念卡(.cf--finale z320)上')
-  assert.match(w, /!sheet\.show && !\(showFinish && finale\.show\)\}\}" bind:back="openLeaveConfirm"/, '确认框 z135 在纪念卡下面看不见:纪念卡开着时整页守卫让位')
+  assert.match(w, /!sheet\.show && !\(showFinish && finale\.show\) && !previewEnding\.show && !xmasFinale\.show\}\}" bind:back="openLeaveConfirm"/, '确认框 z135 在纪念卡下面看不见:纪念卡开着时整页守卫让位')
   assert.match(read('pages/playkit/components/chapter-flip/index.wxss'), /\.cf--finale \{ z-index: 320;/)
 })
 

@@ -30,8 +30,12 @@ test('汉字数字不断行', () => {
   assert.equal(keepNumerals('一个人'), '一个人')
 })
 
-test('本局档案:站名逐行成列表', () => {
+test('本局档案:站名压成一行「起点 → 终点」+「走过 N 站」摘要(z54 业主:结局一屏,不逐行列)', () => {
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /wx:for="\{\{previewEnding\.archive\.stations\}\}"/)
+  assert.match(wxml, /previewEnding\.archive\.idText \|\| previewEnding\.archive\.routeText/)
+  assert.match(wxml, /\{\{previewEnding\.archive\.sumText\}\}/)
+  const a = require('../../pages/play/utils/life-archive.js').fromServer({ photos: [{ url: 'u' }] }, [{ name: '码头', done: true, lat: 1, lng: 1 }, { name: '钟楼', done: true, lat: 1, lng: 1 }, { name: '大馆', done: true, lat: 1, lng: 1 }])
+  assert.equal(a.routeText, '码头 → 大馆')
+  assert.equal(a.sumText, '走过 3 站 · 拍下 1 张')
   assert.doesNotMatch(wxml, /走过 · \{\{/)
 })
