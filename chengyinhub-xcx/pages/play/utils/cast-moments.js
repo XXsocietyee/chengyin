@@ -8,21 +8,14 @@ const audioSession = require('./audio-session.js');
 const walkingSync = require('./walking-sync.js');
 const storyResume = require('./story-resume.js');
 
+const { lazyMixin } = require('./play-lazy.js');
+// 接近 / 停留 / 答错的角色反应(纯规则 + 请求)在 playkit 分包 cast-moment-track.js,按需 require.async;载不到就不出声
+const track = lazyMixin(() => (typeof require.async === 'function' ? require.async('../../playkit/utils/cast-moment-track.js') : Promise.reject(new Error('async'))), ['_momentTick', '_momentWrong', '_momentReact', '_momentShow']);
 const str = (v) => (v == null ? '' : String(v));
 function methods(req) {
-  const api = {
+  const api = Object.assign({}, track.methods(req), {
     /** #11 导航态不熄屏(cloud-9 §2.3 模式 A):startNav 开,stopNav / 到站 / 切后台放 */
-    _lvAwake(on) { audioSession.keepAwake('walk', !!on); if (on && this._cast) this._cmLoad(); },
-    /** 纯规则在 playkit 分包(预下载),按需 require.async;没加载好之前不出反应 */
-    _cmLoad() {
-      if (this._cmMod) return Promise.resolve(this._cmMod);
-      if (!this._cmP) {
-        this._cmP = (typeof require.async === 'function' ? require.async('../../playkit/utils/cast-moment-rules.js') : Promise.reject(new Error('async')))
-          .then((m) => (this._cmMod = m), (e) => { this._cmP = null; throw e; });
-        this._cmP.catch(() => {});
-      }
-      return this._cmP;
-    },
+    _lvAwake(on) { audioSession.keepAwake('walk', !!on); },
     /** 沿途语音的作用域:导航目标,没有就取第一个没做完的站 */
     _lvTarget() {
       const nav = this.data.nav || {};
@@ -49,25 +42,6 @@ function methods(req) {
       const c = this._cast && hit.castId ? (this._cast.cast || []).find((x) => x.id === hit.castId) : null;
       return { show: true, speaker: c ? c.name : (hit.speaker || ''), color: c ? c.color : '', text: hit.text, ai: !!(hit.beat && hit.beat.aiVoice) };
     },
-    /** GPS 回调里:接近 / 停留 / 走偏 */
-    _momentTick(loc) {
-      if (!this._cast || this.data.isPreview || this.data.isMock || !loc) return;
-      const cm = this._cmMod;
-      if (!cm) { this._cmLoad(); return; }
-      const r = cm.tick(this._momentState || (this._momentState = { seen: {} }), this.data.nodes || [], this._lvTarget(), loc, Date.now());
-      if (r) this._momentReact(r.ev, r.nodeId);
-    },
-    /** 判定回包里的 reactiveLine(L13 §4.1) */
-    _momentWrong(data) { const line = data && data.reactiveLine; if (line && this._cast && !this.data.isPreview && !this.data.isMock) this._cmLoad().then(() => this._momentShow(line), () => {}); },
-    /** 请求逻辑在 playkit 分包(cast-moment-rules.react),不占游玩页包体 */
-    _momentReact(event, nodeId) { const m = this._cmMod; if (m) m.react(this, req, event, nodeId); else this._cmLoad().then((x) => x.react(this, req, event, nodeId), () => {}); },
-    _momentShow(d) {
-      const m = this._cmMod && this._cmMod.momentOf(this._cast, d, this._look && this._look.style);
-      if (!m) return false;
-      clearTimeout(this._momentTimer);
-      this.setData({ castMoment: m });   // 消息条 6 秒后由组件自己收(close 事件)
-      return true;
-    },
     onMomentClose() { clearTimeout(this._momentTimer); this.setData({ 'castMoment.show': false }); },
     onMomentAnswer() {
       const m = this.data.castMoment;
@@ -81,7 +55,7 @@ function methods(req) {
       }
       this._duckBgm('moment', true);
     },
-  };
+  });
   return api;
 }
 

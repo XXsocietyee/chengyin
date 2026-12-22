@@ -16,7 +16,10 @@ global.wx = {
   startDeviceMotionListening() { motion.started += 1; },
   stopDeviceMotionListening() { motion.stopped += 1; },
 };
-const street = require('../../pages/play/utils/street-conditions.js');
+const streetSync = require('../../pages/play/utils/street-conditions.js');
+// r17 包体:联网补读 / 低电量两件在 playkit street-conditions-lazy.js(游玩页经 play-lazy.js 按需载入),这里直接挂真模块
+const streetLazy = require('../../pages/playkit/utils/street-conditions-lazy.js');
+const street = { keepsShownRoute: streetSync.keepsShownRoute, lowBattery: streetLazy.lowBattery, methods: Object.assign({}, streetSync.methods, streetLazy.methods()) };
 const { connectionFailure } = require('../../pages/play/utils/play-net-fail.js');
 const acc = require('../../pages/play/utils/play-accuracy.js');
 const tilt = require('../../pages/play/utils/tilt.js');

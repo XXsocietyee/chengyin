@@ -19,10 +19,11 @@ Module._load = function (req, parent, isMain) {
   return origLoad.apply(this, arguments)
 }
 const fb = require('../../pages/play/utils/play-feedback.js')
+const fbt = require('../../pages/playkit/utils/play-feedback-track.js')   // r17 包体:只记一笔的埋点在 playkit,游玩页经 play-lazy.js 按需载入
 Module._load = origLoad
 
 function page(data) {
-  const p = Object.assign({ data: Object.assign({ topicId: '42', routeSessionId: '123456789012345678', chapter: { id: 5 }, nextNode: { nodeId: 7 } }, data || {}) }, fb.methods())
+  const p = Object.assign({ data: Object.assign({ topicId: '42', routeSessionId: '123456789012345678', chapter: { id: 5 }, nextNode: { nodeId: 7 } }, data || {}) }, fb.methods(), fbt.methods())
   p.setData = (patch) => { for (const k of Object.keys(patch)) { if (k.includes('.')) { const [a, b] = k.split('.'); p.data[a] = Object.assign({}, p.data[a], { [b]: patch[k] }) } else p.data[k] = patch[k] } }
   return p
 }
@@ -194,7 +195,7 @@ test('round-2 自检 2:GPS 站(有坐标、非圣诞颂歌)走罗盘 / 到站流
   assert.equal(tracked.length, 1, '圣诞颂歌罗盘藏着:有坐标也照报(真死胡同)')
   page()._flowDeadEnd(11, 'para', { nodeId: 11 })
   assert.equal(tracked.length, 2, '无坐标、无入口 → 报')
-  assert.equal(fb.reachable(null, {}), false)
+  assert.equal(fbt.reachable(null, {}), false)
   const src = fs.readFileSync(path.join(ROOT, 'pages/play/index.js'), 'utf8')
   assert.match(src, /else this\._flowDeadEnd\(b\.nodeId, [^\n]*, n\);/, '调用处把节点传进去')
 })

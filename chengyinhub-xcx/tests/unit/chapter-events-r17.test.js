@@ -16,7 +16,7 @@ Module._load = function (request, parent, isMain) {
 };
 
 function freshEvents() {
-  const p = require.resolve('../../pages/play/utils/chapter-events.js');
+  const p = require.resolve('../../pages/playkit/utils/chapter-events.js')   // r17 包体:埋点本体在 playkit,游玩页经 play-lazy.js 按需载入;
   delete require.cache[p];
   return require(p);
 }

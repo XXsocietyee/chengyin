@@ -14,7 +14,7 @@ function withWx(fake, fn) {
 }
 
 test('P2-3 失效补丁:gpsOk 关、清 nearNodeId,开局后照实说不需要定位', () => {
-  const { lostPatch, isStale, STALE_MS } = require('../../pages/play/utils/play-location-health.js');
+  const { lostPatch, isStale, STALE_MS } = require('../../pages/playkit/utils/play-location-health.js');
   assert.deepEqual(lostPatch({ startNeeded: true, hasCodes: true }), { gpsOk: false, gpsLowAcc: false, nearNodeId: null, gpsHint: '定位已断开 · 可扫码到达' });
   assert.equal(lostPatch({ startNeeded: true, hasCodes: false }).gpsHint, '定位已断开 · 到开阔处或重新开启定位');
   assert.equal(lostPatch({ startNeeded: false, hasCodes: true }).gpsHint, '定位已断开 · 后续各站无需定位');
@@ -24,7 +24,7 @@ test('P2-3 失效补丁:gpsOk 关、清 nearNodeId,开局后照实说不需要�
 });
 
 test('P2-3 onLocationChangeError 失效 → 页面关定位并在拒绝时给设置引导;新读数回来自动恢复', () => {
-  const health = require('../../pages/play/utils/play-location-health.js');
+  const health = require('../../pages/playkit/utils/play-location-health.js');
   const registered = [];
   withWx({ onLocationChangeError: (fn) => registered.push(fn), offLocationChangeError: () => {} }, () => {
     const guides = [];
