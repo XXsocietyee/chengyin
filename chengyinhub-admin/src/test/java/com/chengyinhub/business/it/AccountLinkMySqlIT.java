@@ -761,6 +761,135 @@ class AccountLinkMySqlIT {
 
     // ---- 夹具 ----
 
+    // ---- 使用数据开关随人走 ----
+
+    private static void choice(long member, boolean enabled, String changedAt) {
+        jdbc.update("INSERT INTO member_analytics_preference(member_id,enabled,changed_at) VALUES(?,?,?)",
+                member, enabled ? 1 : 0, changedAt);
+    }
+
+    private static Map<String, Object> choiceOf(long member) {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT enabled, changed_at FROM member_analytics_preference WHERE member_id=?", member);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    private static void derivedData(long member) {
+        row("member_interest_profile", Map.of("member_id", member));
+        row("recommendation_score_daily", Map.of("member_id", member, "candidate_type", "topic", "candidate_id", 1));
+    }
+
+    private static int derivedRows(long member) {
+        return jdbc.queryForObject("SELECT (SELECT COUNT(*) FROM member_interest_profile WHERE member_id=?)"
+                + " + (SELECT COUNT(*) FROM recommendation_score_daily WHERE member_id=?)", Integer.class, member, member);
+    }
+
+    /** 小程序账号有订单(有数据,保留);App 账号是空的,只动过使用数据开关。 */
+    private long[] miniWithDataAndEmptyApp() {
+        long mini = member(Map.of("phone", PHONE, "wx_open_id", "mini-1"));
+        row("oms_order", Map.of("member_id", mini));
+        long app = member(Map.of("apple_id", "apple-1"));
+        return new long[] {mini, app};
+    }
+
+    @Test
+    void anAppAccountThatOnlyTouchedTheSwitchCanStillBeJoined() {
+        long[] ids = miniWithDataAndEmptyApp();
+        choice(ids[1], true, "2026-12-01 10:00:00");
+        long before = System.currentTimeMillis() - 1000;
+
+        assertEquals(AccountLinkOutcome.JOINED, joinFrom(ids[1], ids[0]).outcome());
+
+        assertRetired(ids[1]);
+        assertNull(choiceOf(ids[1]), "停用账号的行删除");
+        Map<String, Object> kept = choiceOf(ids[0]);
+        assertEquals(1, ((Number) kept.get("enabled")).intValue());
+        assertTrue(((java.time.LocalDateTime) kept.get("changed_at")).atZone(java.time.ZoneId.systemDefault())
+                .toInstant().toEpochMilli() >= before, "「开」从合并时刻算,此前排队的事件不收:" + kept);
+    }
+
+    @Test
+    void offOnTheRetiredAccountTurnsTheKeptAccountOffAndRemovesItsProfile() {
+        long[] ids = miniWithDataAndEmptyApp();
+        derivedData(ids[0]);
+        choice(ids[1], false, "2026-12-20 10:00:00");
+
+        assertEquals(AccountLinkOutcome.JOINED, joinFrom(ids[1], ids[0]).outcome());
+
+        assertEquals(0, ((Number) choiceOf(ids[0]).get("enabled")).intValue());
+        assertEquals(java.time.LocalDateTime.parse("2026-12-20T10:00:00"), choiceOf(ids[0]).get("changed_at"));
+        assertEquals(0, derivedRows(ids[0]), "与 /set false 同一段清理:画像与推荐分删除");
+        assertNull(choiceOf(ids[1]));
+    }
+
+    @Test
+    void whenBothAccountsChoseOffWins() {
+        long[] ids = miniWithDataAndEmptyApp();
+        derivedData(ids[0]);
+        choice(ids[0], true, "2026-12-01 10:00:00");
+        choice(ids[1], false, "2026-12-20 10:00:00");
+        assertEquals(AccountLinkOutcome.JOINED, joinFrom(ids[1], ids[0]).outcome());
+        assertEquals(0, ((Number) choiceOf(ids[0]).get("enabled")).intValue(), "停用账号关、保留账号开 → 关");
+        assertEquals(0, derivedRows(ids[0]));
+        assertNull(choiceOf(ids[1]));
+    }
+
+    @Test
+    void whenTheKeptAccountIsOffItStaysOffWhateverTheOtherChose() {
+        long[] ids = miniWithDataAndEmptyApp();
+        derivedData(ids[0]);
+        choice(ids[0], false, "2026-12-05 10:00:00");
+        choice(ids[1], true, "2026-12-20 10:00:00");
+        assertEquals(AccountLinkOutcome.JOINED, joinFrom(ids[1], ids[0]).outcome());
+        assertEquals(0, ((Number) choiceOf(ids[0]).get("enabled")).intValue(), "保留账号关、停用账号开 → 关");
+        assertEquals(java.time.LocalDateTime.parse("2026-12-05T10:00:00"), choiceOf(ids[0]).get("changed_at"));
+        assertEquals(0, derivedRows(ids[0]));
+        assertNull(choiceOf(ids[1]));
+    }
+
+    @Test
+    void whenOnlyTheKeptAccountChoseNothingChanges() {
+        long[] ids = miniWithDataAndEmptyApp();
+        derivedData(ids[0]);
+        choice(ids[0], true, "2026-12-05 10:00:00");
+        assertEquals(AccountLinkOutcome.JOINED, joinFrom(ids[1], ids[0]).outcome());
+        assertEquals(java.time.LocalDateTime.parse("2026-12-05T10:00:00"), choiceOf(ids[0]).get("changed_at"));
+        assertEquals(1, ((Number) choiceOf(ids[0]).get("enabled")).intValue());
+        assertEquals(2, derivedRows(ids[0]), "停用账号没有行:什么都不动");
+    }
+
+    @Test
+    void withoutTheSwitchTableJoiningWorksAsBefore() {
+        long[] ids = miniWithDataAndEmptyApp();
+        jdbc.execute("RENAME TABLE member_analytics_preference TO member_analytics_preference_later");
+        try {
+            assertEquals(AccountLinkOutcome.JOINED, joinFrom(ids[1], ids[0]).outcome());
+            assertRetired(ids[1]);
+        } finally {
+            jdbc.execute("RENAME TABLE member_analytics_preference_later TO member_analytics_preference");
+        }
+    }
+
+    @Test
+    void ifCarryingTheChoiceFailsTheWholeJoinIsRolledBack() {
+        long[] ids = miniWithDataAndEmptyApp();
+        derivedData(ids[0]);
+        choice(ids[1], false, "2026-12-20 10:00:00");
+        AccountLinkResult asked = service.linkPhone(ids[1], PHONE);
+        assertEquals(AccountLinkOutcome.CONFIRM_REQUIRED, asked.outcome());
+        jdbc.execute("RENAME TABLE recommendation_score_daily TO recommendation_score_daily_gone");
+        try {
+            assertThrows(RuntimeException.class, () -> service.confirmJoin(ids[1], asked.linkTicket()));
+        } finally {
+            jdbc.execute("RENAME TABLE recommendation_score_daily_gone TO recommendation_score_daily");
+        }
+        assertEquals(1, active(ids[1]), "停用没有发生");
+        assertEquals(0, audits());
+        assertEquals(0, ((Number) choiceOf(ids[1]).get("enabled")).intValue(), "停用账号的选择还在");
+        assertNull(choiceOf(ids[0]), "保留账号没有被写");
+        assertEquals(2, derivedRows(ids[0]));
+    }
+
     private AccountLinkResult joinFrom(long memberId, long expectedSurvivor) {
         AccountLinkResult asked = service.linkPhone(memberId, PHONE);
         assertEquals(AccountLinkOutcome.CONFIRM_REQUIRED, asked.outcome());
