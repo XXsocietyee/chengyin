@@ -856,6 +856,17 @@ public class CmsTopic extends BaseEntity
         this.depositStatus = depositStatus;
     }
 
+    /** 仅查询用:cityKeyword 是已知城市名时对应的 4 位城市编码前缀,由公开列表入口填。 */
+    private java.util.List<String> cityCodePrefixes;
+
+    public java.util.List<String> getCityCodePrefixes() {
+        return cityCodePrefixes;
+    }
+
+    public void setCityCodePrefixes(java.util.List<String> cityCodePrefixes) {
+        this.cityCodePrefixes = cityCodePrefixes;
+    }
+
     public String getCityKeyword() {
         return cityKeyword;
     }

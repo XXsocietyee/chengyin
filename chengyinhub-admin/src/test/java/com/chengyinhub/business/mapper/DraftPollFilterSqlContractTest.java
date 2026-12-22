@@ -69,6 +69,22 @@ class DraftPollFilterSqlContractTest {
     }
 
     @Test
+    void knownCityMatchesByCityCodeAndOnlyFallsBackToAddressWhenCodeIsMissing() throws Exception {
+        String topicXml = read("../chengyinhub-system/src/main/resources/mapper/business/CmsTopicMapper.xml");
+        CmsTopic topic = new CmsTopic();
+        topic.setCityKeyword("北京");
+        topic.setCityCodePrefixes(com.chengyinhub.business.domain.vo.PublicTopicListVO.cityCodePrefixes("北京市"));
+        assertEquals(java.util.Arrays.asList("1100", "1101"), topic.getCityCodePrefixes());
+        for (String statement : java.util.Arrays.asList("selectPublicCmsTopicList", "selectPublicCmsTopicList_COUNT")) {
+            String sql = normalized(boundSql("CmsTopic", topicXml, statement, topic).getSql());
+            assertTrue(Pattern.compile("and \\(left\\(city_code, 4\\) in \\( ?\\? ?, ?\\? ?\\) or "
+                    + "\\(city_code is null or city_code = ''\\) and address_name like concat\\('%', \\?, '%'\\)\\)")
+                    .matcher(sql).find(), sql);
+        }
+        assertTrue(com.chengyinhub.business.domain.vo.PublicTopicListVO.cityCodePrefixes("黄浦").isEmpty(), "不是城市名就按地址找");
+    }
+
+    @Test
     void replacingExplicitRadiusWithFixedRadiusFailsTheContract() throws Exception {
         String activity = read("../chengyinhub-system/src/main/resources/mapper/business/CmsActivityMapper.xml");
         String topic = read("../chengyinhub-system/src/main/resources/mapper/business/CmsTopicMapper.xml");

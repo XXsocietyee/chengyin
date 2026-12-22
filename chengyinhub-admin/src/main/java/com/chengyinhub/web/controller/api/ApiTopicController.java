@@ -2728,6 +2728,7 @@ public class ApiTopicController extends BaseController {
         try {
             cmsTopic.setCategoryIds(com.chengyinhub.business.service.DiscoveryFilterContract.categoryId(category_id));
             cmsTopic.setCityKeyword(com.chengyinhub.business.service.DiscoveryFilterContract.cityKeyword(city_keyword));
+            cmsTopic.setCityCodePrefixes(PublicTopicListVO.cityCodePrefixes(cmsTopic.getCityKeyword()));
             cmsTopic.setProductType(com.chengyinhub.business.service.DiscoveryFilterContract.productType(product_type));
         } catch (ServiceException e) {
             return new AjaxResult(e.getCode(), e.getMessage());
