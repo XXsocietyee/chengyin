@@ -36,6 +36,23 @@ class QaContentAlignmentTest {
             + "{\"level\":1,\"type\":\"TEXT\",\"payload\":\"提示一：卫所制\"},"
             + "{\"level\":3,\"type\":\"ANSWER\",\"payload\":\"答案：明洪武二十七年\"}]}";
 
+    /** r17-L01 自检:派生只给 20 条官方路线,其它作者(以及 topicId 缺失)保留自己写的模板列。 */
+    @Test
+    void derivationIsRestrictedToTheTwentyOfficialRoutes() {
+        assertNotNull(QaContentAlignment.deriveForTopic(9913001L, PICK));
+        assertNotNull(QaContentAlignment.deriveForTopic(9915101L, PICK));
+        assertNull(QaContentAlignment.deriveForTopic(424242L, PICK), "普通作者的路线不派生");
+        assertNull(QaContentAlignment.deriveForTopic(null, PICK));
+    }
+
+    @Test
+    void officialRouteIdsMatchTheProductionSnapshotExactly() throws Exception {
+        Set<Long> ids = new HashSet<>();
+        for (JsonNode topic : snapshot()) ids.add(topic.path("id").asLong());
+        assertEquals(20, ids.size());
+        assertEquals(ids, QaContentAlignment.OFFICIAL_ROUTE_TOPIC_IDS);
+    }
+
     @Test
     void picksDeriveHintsFromTheLadderAndRevealFromTheCorrectOption() {
         QaContentAlignment.Derived derived = QaContentAlignment.derive(PICK);
@@ -187,6 +204,7 @@ class QaContentAlignmentTest {
     void officialRoutesAlignAndPassThePositionLintAfterShuffle() throws Exception {
         JsonNode topics = snapshot();
         JsonNode pinned = repoJson("scripts/content/r17_option_order.json");
+        Set<String> draftIds = draftUpdateIds();
         int pick = 0;
         int firstSlot = 0;
         for (JsonNode topic : topics) {
@@ -209,6 +227,9 @@ class QaContentAlignmentTest {
             }
             List<JsonNode> withOrder = new ArrayList<>();
             for (JsonNode node : topic.path("nodes")) {
+                // L02 整段重写的站(草稿里没有它的 UPDATE)不按旧快照统计:它们执行 L02 后已不是这份配置
+                if (QaContentAlignment.derive(node.path("adv")) != null
+                        && !draftIds.contains(node.path("tplId").asText())) continue;
                 ObjectNode adv = node.path("adv").deepCopy();
                 if (pinned.has(node.path("tplId").asText())) {
                     ((ObjectNode) adv.path("qa")).set("optionOrder", pinned.path(node.path("tplId").asText()));
@@ -219,6 +240,62 @@ class QaContentAlignmentTest {
         }
         assertEquals(100, pick);
         assertTrue(firstSlot <= 40, "洗牌后落在第一格的不应再是 99/100,实际 " + firstSlot);
+    }
+
+    /**
+     * r17-L01 自检(审阅意见):本草稿只能在 L02 两份草稿之后执行 —— 每条 UPDATE 都带闸门,闸门数 L02 两个标记行;
+     * L02 整段重写配置的模板不在本草稿里(不互相覆盖)。
+     */
+    @Test
+    void contentDraftRunsOnlyAfterL02AndLeavesL02RowsAlone() throws Exception {
+        String draft = repoText("sql/draft_r17_content_align.sql");
+        String l02 = repoText("sql/draft_20261222_r17_l02_weak5_onsite.sql", "")
+                + repoText("sql/draft_20261222_r17_l02_stopgames_reviewed.sql", "");
+        java.util.regex.Matcher gate = java.util.regex.Pattern.compile("SET @r17_l02_applied := \\(SELECT COUNT\\(\\*\\) FROM cms_member_template WHERE (.*)\\);").matcher(draft);
+        assertTrue(gate.find(), "缺少 L02 执行闸门");
+        assertEquals(2, gate.group(1).split(" OR ").length);
+        assertTrue(draft.indexOf("SET @r17_l02_applied") < draft.indexOf("START TRANSACTION"));
+        int updates = 0;
+        for (String line : draft.split("\n")) {
+            if (line.startsWith("WHERE id = ")) {
+                updates++;
+                assertTrue(line.endsWith("AND @r17_l02_applied = 2;"), line);
+            }
+        }
+        assertEquals(draftUpdateIds().size(), updates);
+        assertTrue(updates > 0);
+        if (!l02.isEmpty()) {
+            // 合流后两份 L02 草稿都在仓库里:标记题面必须真的出自 L02,L02 改配置的模板不得出现在本草稿
+            java.util.regex.Matcher marker = java.util.regex.Pattern.compile("question_name = '([^']+)'").matcher(gate.group(1));
+            while (marker.find()) assertTrue(l02.contains(marker.group(1)), marker.group(1));
+            java.util.regex.Matcher l02Row = java.util.regex.Pattern.compile("UPDATE cms_member_template SET ([^\\n]*)\\nWHERE id = (\\d+)").matcher(l02);
+            while (l02Row.find()) {
+                if (l02Row.group(1).contains("advanced_config_json")) {
+                    assertTrue(!draftUpdateIds().contains(l02Row.group(2)), "L02 已重写 " + l02Row.group(2));
+                }
+            }
+        }
+    }
+
+    private Set<String> draftUpdateIds() throws Exception {
+        Set<String> ids = new HashSet<>();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?m)^WHERE id = (\\d+) ").matcher(repoText("sql/draft_r17_content_align.sql"));
+        while (m.find()) ids.add(m.group(1));
+        return ids;
+    }
+
+    private String repoText(String relative) throws Exception {
+        String text = repoText(relative, null);
+        if (text == null) throw new IllegalStateException(relative + " not found");
+        return text;
+    }
+
+    private String repoText(String relative, String fallback) throws Exception {
+        for (String candidate : new String[]{"../" + relative, relative}) {
+            Path path = Paths.get(candidate);
+            if (Files.exists(path)) return new String(Files.readAllBytes(path), java.nio.charset.StandardCharsets.UTF_8);
+        }
+        return fallback;
     }
 
     private JsonNode snapshot() throws Exception {

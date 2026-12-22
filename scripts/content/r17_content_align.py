@@ -41,6 +41,23 @@ APPLIED = [
     'sql/applied_20261204_overhaul_part3_casual_stroll_couple.sql',
     'sql/applied_20261204_overhaul_part4_comedy_culture_tour.sql',
 ]
+# r17-L02(路线图 #14)两份草稿整段重写的模板(sql/draft_20261222_r17_l02_stopgames_reviewed.sql、
+# sql/draft_20261222_r17_l02_weak5_onsite.sql 里 SET advanced_config_json 的 WHERE id)。这些站的提示 / 揭晓 /
+# 判错回复 / 选项归 L02,L01 不出 UPDATE、也不参与位置均衡,避免两份草稿改同一行、互相覆盖。
+# L02 只同步三列提示、不动配置的 7 站(9913221 9914748 9915159)不在其中:
+# 它们的配置 MD5 在 L02 之后不变,本草稿照常处理(三列与 L02 写的同源,只是去掉「提示一：」前缀)。
+L02_TEMPLATE_IDS = frozenset('''
+9913222 9913223 9913224 9913225 9913226 9913227 9913228 9913229 9913342 9913348 9913349 9913642 9913643
+9913645 9914043 9914047 9914049 9914344 9914345 9914541 9914542 9914543 9914544 9914545 9914546 9914547
+9914642 9914646 9914647 9914741 9914742 9914743 9914744 9914745 9914746 9914747 9914841 9914842 9914843
+9914844 9914845 9914846 9914847 9915141 9915142 9915144 9915145 9915146 9915147 9915148 9915149 9915150
+9915151 9915152 9915153 9915154 9915155 9915156 9915157 9915158
+'''.split())
+# 执行顺序闸门:本草稿只在 L02 已执行后才改任何行。两个标记行 = L02 两份草稿各自写入的新题面。
+L02_MARKERS = (
+    ('9915151', '在长椅旁静听遥测回放：保持安静 15 秒，别让风噪盖住读数。'),  # weak5_onsite
+    ('9914642', '补出永嘉路 1943 年以前的老名字'),  # stopgames_reviewed(或其前身 12-07 稿)
+)
 HINT_PREFIX = re.compile(r'^\s*提示\s*[一二三四五1-5]\s*[：:]\s*')
 PUNCT = re.compile(r'[\s，。、；：！？“”‘’「」『』《》（）()…—,.;:!?\-·]')
 
@@ -118,6 +135,8 @@ def balanced_orders(topic):
     """同一主题的单选题:按站序贪心挑「目前最少用到的格」放正确项,其余错项按模板 id 种子洗牌。"""
     counts, orders = {}, {}
     for node in topic['nodes']:
+        if node['tplId'] in L02_TEMPLATE_IDS:
+            continue
         qa = (node.get('adv') or {}).get('qa') or {}
         if not qa.get('enabled') or qa.get('mode') != 'PICK' or qa.get('multi') or qa.get('judge', True) is False:
             continue
@@ -144,7 +163,7 @@ def build():
     rewrites = {k: v for k, v in json.load(open(REWRITES, encoding='utf-8')).items() if not k.startswith('_')}
     literals = applied_literals()
     rows, problems, used = [], [], set()
-    stats = {'pick': 0, 'hint1': 0, 'hint2': 0, 'reveal': 0, 'fail': 0, 'fb': 0, 'order': 0, 'unchanged': 0}
+    stats = {'pick': 0, 'hint1': 0, 'hint2': 0, 'reveal': 0, 'fail': 0, 'fb': 0, 'order': 0, 'unchanged': 0, 'l02': 0}
     all_orders = {}
     for topic in snapshot:
         orders = balanced_orders(topic)
@@ -153,6 +172,9 @@ def build():
             adv = node.get('adv') or {}
             derived = derive(adv)
             if derived is None:
+                continue
+            if node['tplId'] in L02_TEMPLATE_IDS:
+                stats['l02'] += 1
                 continue
             stats['pick'] += 1
             tid = node['tplId']
@@ -209,6 +231,8 @@ def build():
             rows.append({'topic': topic, 'node': node, 'tid': tid, 'old_md5': old_md5, 'new_md5': new_md5,
                          'sets': sets, 'notes': notes})
     for tid in rewrites:
+        if tid in L02_TEMPLATE_IDS:
+            continue
         if tid not in used:
             problems.append(f'{tid}: 改写清单里的模板不是 qa PICK 站')
     return rows, problems, stats, all_orders
@@ -222,7 +246,7 @@ def render(rows, stats):
     w('-- 由 scripts/content/r17_content_align.py 生成,勿手改;改写文案在 scripts/content/r17_leak_rewrites.json。')
     w('-- 未执行。上线走 chengyin-db-migrate 只读预检 + 业主确认;不连生产、不在本仓执行。')
     w('--')
-    w(f'-- 范围:20 条官方城市路线的 {stats["pick"]} 道 qa PICK 站。')
+    w(f'-- 范围:20 条官方城市路线的 qa PICK 站,共 {stats["pick"]} 道;另 {stats["l02"]} 道由 r17-L02 草稿整段重写,本草稿不碰。')
     w(f'--   hint1 改 {stats["hint1"]} 行、hint2 改 {stats["hint2"]} 行、answer_reveal 改 {stats["reveal"]} 行(由本站 hintLadder 与正确选项派生);')
     w(f'--   泄露答案的答错回复 {stats["fail"]} 条、错选项反馈 {stats["fb"]} 条改成不含答案的方向提示;')
     w(f'--   {stats["order"]} 站写入服务端私有的 qa.optionOrder(同一主题正确项位置均衡,任一格 ≤60%;不下发);')
@@ -232,6 +256,8 @@ def render(rows, stats):
     w('-- 守卫:每行 WHERE id = ? AND MD5(advanced_config_json) = 生成时原值。原值 = 最后写入该列的 applied SQL 字面量,')
     w('--   已逐站核对与生产导出快照解析后完全一致。线上被别处改过(例如 draft_20261207_stopgames_content 已执行)的行')
     w('--   MD5 不等 → 不动;重复执行同样不动(改过的行 MD5 已变)。')
+    w('-- 执行顺序(硬性):先执行 L02 的 draft_20261222_r17_l02_stopgames_reviewed.sql 与 draft_20261222_r17_l02_weak5_onsite.sql,')
+    w('--   再执行本文件。每条 UPDATE 都带 @r17_l02_applied = 2 闸门:L02 两份草稿的标记行没到位时,本文件一行都不改。')
     w('-- 注意:hint2 = NULL 的站,是 hintLadder 只有一个 TEXT 级的站(旧 hint2 属于另一道题,宁缺勿错)。')
     w('--')
     w('-- 备份(执行前,建议):')
@@ -239,6 +265,11 @@ def render(rows, stats):
     w('-- 回滚:')
     w('--   UPDATE cms_member_template t JOIN bak_r17_content_align b ON b.id = t.id')
     w('--     SET t.hint1 = b.hint1, t.hint2 = b.hint2, t.answer_reveal = b.answer_reveal, t.advanced_config_json = b.advanced_config_json, t.update_time = NOW();')
+    w('')
+    w('-- 闸门(只读):L02 两份草稿是否都已执行。必须是 2;不是 2 就先停下去执行 L02,本文件的 UPDATE 不会生效。')
+    conds = ' OR '.join(f"(id = {i} AND question_name = {sql_str(q)})" for i, q in L02_MARKERS)
+    w(f'SET @r17_l02_applied := (SELECT COUNT(*) FROM cms_member_template WHERE {conds});')
+    w('SELECT @r17_l02_applied AS r17_l02_applied_must_be_2;')
     w('')
     w('-- 预检(只读):每行守卫是否命中。guard_ok = 0 的行执行时不会改,需要先查清线上为何不同。')
     w('SELECT t.id, t.title, MD5(t.advanced_config_json) = g.md5 AS guard_ok')
@@ -257,7 +288,7 @@ def render(rows, stats):
         extra = (';另改 ' + '、'.join(r['notes'])) if r['notes'] else ''
         w(f"-- {r['tid']} {r['node']['name']}{extra}")
         w('UPDATE cms_member_template SET ' + ', '.join(r['sets']) + ', update_time = NOW()')
-        w(f"WHERE id = {r['tid']} AND MD5(advanced_config_json) = '{r['old_md5']}';")
+        w(f"WHERE id = {r['tid']} AND MD5(advanced_config_json) = '{r['old_md5']}' AND @r17_l02_applied = 2;")
     w('')
     w('COMMIT;')
     w('')

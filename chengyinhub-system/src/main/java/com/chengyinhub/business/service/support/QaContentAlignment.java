@@ -5,7 +5,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -30,6 +34,14 @@ public final class QaContentAlignment {
     /** 少于这么多道单选题不统计:两道题必有 50%,一道必是 100%,没有意义。 */
     public static final int MIN_QUESTIONS_FOR_POSITION_LINT = 3;
 
+    /**
+     * 只有这 20 条官方城市路线在发布时派生提示 / 揭晓(r17-L01 自检:审阅意见「派生对所有作者的路线都生效」)。
+     * 其它作者的模板列是作者本人写的,发布时原样冻结,不被高级配置覆盖。名单 = docs/handoff/official-20-topics-snapshot.json。
+     */
+    public static final Set<Long> OFFICIAL_ROUTE_TOPIC_IDS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            9913001L, 9913101L, 9913201L, 9913301L, 9913401L, 9913501L, 9913601L, 9913701L, 9913801L, 9913901L,
+            9914001L, 9914101L, 9914201L, 9914301L, 9914401L, 9914501L, 9914601L, 9914701L, 9914801L, 9915101L)));
+
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Pattern HINT_PREFIX = Pattern.compile("^\\s*提示\\s*[一二三四五1-5]\\s*[：:]\\s*");
 
@@ -51,6 +63,12 @@ public final class QaContentAlignment {
         public String hint1() { return hint1; }
         public String hint2() { return hint2; }
         public String answerReveal() { return answerReveal; }
+    }
+
+    /** 只对 20 条官方路线派生;其它主题(含 topicId 为 null)一律返回 null,调用方保留模板原值。 */
+    public static Derived deriveForTopic(Long topicId, String advancedConfigJson) {
+        if (topicId == null || !OFFICIAL_ROUTE_TOPIC_IDS.contains(topicId)) return null;
+        return derive(advancedConfigJson);
     }
 
     /** 由模板私有高级配置派生;坏 JSON / 没有可派生内容返回 null。 */
