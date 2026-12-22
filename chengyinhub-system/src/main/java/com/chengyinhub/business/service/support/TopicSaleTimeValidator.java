@@ -47,18 +47,15 @@ public final class TopicSaleTimeValidator {
         if (topic.getSaleEndAt() == null) {
             throw new IllegalStateException("主题没有售票截止时间");
         }
-        if (!sellingStartedAt.before(topic.getSaleEndAt())) {
+        if (saleEndReached(topic, sellingStartedAt)) {
             throw new IllegalStateException("开售时间必须早于售票截止时间");
         }
 
-        FulfillmentWindowResolver.Window topicWindow = FulfillmentWindowResolver.resolve(topic, null);
-        if (topic.getSaleEndAt().after(topicWindow.getEndExclusive())) {
+        if (saleEndAfterTopicEnd(topic)) {
             throw new IllegalStateException("售票截止时间不能晚于主题结束时间");
         }
 
-        boolean openRecruitment = Integer.valueOf(1).equals(topic.getMerchantStatus())
-                || Integer.valueOf(1).equals(topic.getOpenClubPool())
-                || Integer.valueOf(ProductType.FREE_EXPLORE).equals(topic.getProductType());
+        boolean openRecruitment = isOpenRecruitment(topic);
         if (openRecruitment && topic.getRecruitDeadline() == null) {
             throw new IllegalStateException("开放商家或俱乐部承接的主题必须有招商截止日期");
         }
@@ -72,7 +69,7 @@ public final class TopicSaleTimeValidator {
         boolean hasActiveSku = false;
         if (tickets != null) {
             for (OmsTicket ticket : tickets) {
-                if (ticket == null || Integer.valueOf(2).equals(ticket.getDelFlag())) {
+                if (!isActiveTicket(ticket)) {
                     continue;
                 }
                 hasActiveSku = true;
@@ -88,6 +85,33 @@ public final class TopicSaleTimeValidator {
         if (!hasActiveSku) {
             throw new IllegalStateException("没有可售的票种");
         }
+    }
+
+    /*
+     * 下面四条判据是开售终检(assertValid)与发布前试检查(CitySelfPlaySaleReadiness)共用的同一份规则:
+     * 预检只换成「列出来」,不另写一遍判断。
+     */
+
+    /** 售票截止已到:给定时刻不早于 saleEndAt。调用方保证 saleEndAt 非空。 */
+    public static boolean saleEndReached(CmsTopic topic, Date at) {
+        return !at.before(topic.getSaleEndAt());
+    }
+
+    /** 售票截止晚于主题结束(结束日整天,上海时间)。调用方保证 saleEndAt 非空;缺日期时由履约窗解析抛出。 */
+    public static boolean saleEndAfterTopicEnd(CmsTopic topic) {
+        return topic.getSaleEndAt().after(FulfillmentWindowResolver.resolve(topic, null).getEndExclusive());
+    }
+
+    /** 开放商家或俱乐部承接(商家招募 / 公开承接池 / 自由探索):这类主题必须有招商截止日期。 */
+    public static boolean isOpenRecruitment(CmsTopic topic) {
+        return Integer.valueOf(1).equals(topic.getMerchantStatus())
+                || Integer.valueOf(1).equals(topic.getOpenClubPool())
+                || Integer.valueOf(ProductType.FREE_EXPLORE).equals(topic.getProductType());
+    }
+
+    /** 参与开售终检的票种:非空且未删除(del_flag≠2)。 */
+    public static boolean isActiveTicket(OmsTicket ticket) {
+        return ticket != null && !Integer.valueOf(2).equals(ticket.getDelFlag());
     }
 
     private static String label(OmsTicket ticket) {

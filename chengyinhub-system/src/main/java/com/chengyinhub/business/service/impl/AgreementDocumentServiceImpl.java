@@ -21,6 +21,16 @@ public class AgreementDocumentServiceImpl implements IAgreementDocumentService {
     }
 
     @Override
+    public AgreementDocument byTypeAndVersion(String docType, String version) {
+        return agreementDocumentMapper.selectByTypeAndVersion(docType, version);
+    }
+
+    @Override
+    public boolean hasType(String docType) {
+        return agreementDocumentMapper.countByType(docType) > 0;
+    }
+
+    @Override
     public Map<String, String> activeVersions() {
         List<AgreementDocument> documents = agreementDocumentMapper.selectActiveDocuments();
         Map<String, String> versions = new LinkedHashMap<>();

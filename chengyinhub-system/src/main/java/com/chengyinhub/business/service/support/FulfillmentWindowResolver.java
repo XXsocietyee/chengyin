@@ -23,6 +23,11 @@ public final class FulfillmentWindowResolver {
         return topic != null && topic.getStartDate() == null && topic.getEndDate() == null;
     }
 
+    /** 主题日粒度窗的前提:start_date 与 end_date 都有值(先后顺序由 {@link #resolve} 再判)。 */
+    public static boolean hasTopicDates(CmsTopic topic) {
+        return topic != null && topic.getStartDate() != null && topic.getEndDate() != null;
+    }
+
     public static Window resolve(CmsTopic topic, OmsTicket ticket) {
         if (ticket != null) {
             if (ticket.getStartTime() == null || ticket.getEndTime() == null) {
@@ -33,7 +38,7 @@ public final class FulfillmentWindowResolver {
             }
             return new Window(ticket.getStartTime(), ticket.getEndTime());
         }
-        if (topic == null || topic.getStartDate() == null || topic.getEndDate() == null) {
+        if (!hasTopicDates(topic)) {
             throw new IllegalStateException("topic.startDate 与 topic.endDate 必须同时存在");
         }
         LocalDate startDate = topic.getStartDate().toInstant().atZone(SHANGHAI).toLocalDate();

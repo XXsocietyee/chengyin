@@ -51,6 +51,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter;
 
 import javax.sql.DataSource;
 import java.nio.charset.StandardCharsets;
@@ -259,6 +260,36 @@ class PasswordSignInMySqlRedisIT {
             for (int i = 0; i < 4; i++) assertError("PASSWORD_INCORRECT", web.signIn(PHONE, "wrong password", nextAddress()));
             assertEquals(200, web.signIn(PHONE, PASSWORD, nextAddress()).getIntValue("code"));
         }
+    }
+
+    /** App 还会带 deviceName 与 systemVersion（#470）：记进会话供登录设备列表用，回包与失败计数不变。用应用自己的 Jackson 2 配置。 */
+    @Test
+    void unknownFieldsAreIgnoredAndAWrongPasswordStillCountsOnce() {
+        List<String> json = web.context.getBean(RequestMappingHandlerAdapter.class).getMessageConverters().stream()
+                .map(converter -> converter.getClass().getSimpleName()).toList();
+        assertTrue(json.contains("MappingJackson2HttpMessageConverter") && !json.contains("JacksonJsonHttpMessageConverter"), json.toString());
+        set(smsSession(member), PASSWORD);
+        String counter = "password_sign_in_phone_" + PHONE;
+
+        JSONObject plain = web.signIn(PHONE, PASSWORD, nextAddress());
+        JSONObject extra = web.call(SIGN_IN, null, nextAddress(), Map.of("phone", PHONE, "password", PASSWORD,
+                "deviceName", "iPhone 17", "systemVersion", "27.0"));
+        assertEquals(200, extra.getIntValue("code"), extra.toString());
+        LoginAppUser named = stored(extra.getString("token"));
+        assertEquals("iPhone 17", named.getDeviceName());
+        assertEquals("iOS 27.0", named.getSystemVersion());
+        assertNull(stored(plain.getString("token")).getDeviceName());
+        assertNotNull(extra.remove("token"));
+        plain.remove("token");
+        assertEquals(plain, extra);
+        assertFalse(Boolean.TRUE.equals(redis.hasKey(counter)), "登录成功清零");
+
+        for (int tries = 1; tries <= 5; tries++) {
+            assertError("PASSWORD_INCORRECT", web.call(SIGN_IN, null, nextAddress(), Map.of("phone", PHONE,
+                    "password", "wrong password", "deviceName", "iPhone 17", "systemVersion", "27.0")));
+            assertEquals(Integer.toString(tries), redis.opsForValue().get(counter));
+        }
+        assertError("PASSWORD_LOCKED", web.signIn(PHONE, PASSWORD, nextAddress()));
     }
 
     @Test

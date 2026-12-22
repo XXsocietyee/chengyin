@@ -8,6 +8,7 @@ import com.chengyinhub.common.utils.ip.TrustedProxyIpResolver;
 import com.chengyinhub.framework.web.service.PasswordSignInError;
 import com.chengyinhub.framework.web.service.PasswordSignInException;
 import com.chengyinhub.framework.web.service.PasswordSignInService;
+import com.chengyinhub.framework.web.service.session.AppSessionDeviceLabels;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -38,6 +39,17 @@ public class ApiPasswordSignInController extends BaseController {
     public static class SignInBody {
         private String phone;
         private String password;
+        /** 可选，登录设备列表用；建会话时清洗、限长，见 docs/api/session-devices.md。 */
+        private String deviceName;
+        private String systemVersion;
+
+        public void setDeviceName(String deviceName) {
+            this.deviceName = deviceName;
+        }
+
+        public void setSystemVersion(String systemVersion) {
+            this.systemVersion = systemVersion;
+        }
 
         public void setPhone(String phone) {
             this.phone = phone;
@@ -65,6 +77,8 @@ public class ApiPasswordSignInController extends BaseController {
     @PostMapping(SIGN_IN)
     @Operation(summary = "手机号 + 密码登录")
     public AjaxResult signIn(@RequestBody SignInBody body, HttpServletRequest request) {
+        request.setAttribute(AppSessionDeviceLabels.ATTR_DEVICE_NAME, body.deviceName);
+        request.setAttribute(AppSessionDeviceLabels.ATTR_SYSTEM_VERSION, body.systemVersion);
         PasswordSignInService.SignedIn signedIn = service.signIn(body.phone, body.password,
                 TrustedProxyIpResolver.resolve(request));
         return AjaxResult.success().put(Constants.TOKEN, signedIn.token())

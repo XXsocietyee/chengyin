@@ -59,7 +59,11 @@ import static org.mockito.Mockito.*;
  * 服务层(publishDraftWithReview)、AuditTaskServiceImpl.review(立项审 / 开售审)、TopicCommercialReviewServiceImpl、
  * TopicSaleFinalizationServiceImpl、CmsRegistrationServiceImpl 建单 + 零元完成、RegistrationCheckoutServiceImpl、
  * PlatformPassService(coverage / recordClaim)、CurrentPlayRegistration(开局资格)、
- * CmsRegistrationMapper.hasActiveTopicStoryAccess(全章节可读)、TopicPublicationService.publicationStatus(publish-status)。
+ * CmsRegistrationMapper.hasActiveTopicStoryAccess(全章节可读)、TopicPublicationService.publicationStatus(publish-status),
+ * 以及 TopicPublishCheckService 的开售预告(CitySelfPlaySaleReadiness,读开售终检同一批真表)。
+ *
+ * <p>每个在开售审核通过时才被拒的用例,都先断言 publish-check 恰好报出对应的 SALE_* warn;
+ * 好路线与别的主题一条都没有;publish-status 每一步都给 nextStepCode。
  *
  * <p>Mock 只用于外部系统与本链路不触达的旁支:微信支付 / 虚拟支付网关、通知、内容安全、额度、媒体、IM、
  * 结算/成长/积分等支付后下游、内容修订存档、票种复制(本路线没有票)。建题读俱乐部归属用一个直接转发 ClubMapper 的
@@ -97,8 +101,10 @@ class UsRoutePassSaleMySqlIT {
             assertFalse(draft.getSale().isOnSale());
             assertFalse(draft.getSale().isAwaitingReview());
             assertNull(draft.getSale().getNextStep());
+            assertNull(draft.getSale().getNextStepCode());
             assertTrue(r.publishCheck(id).stream().noneMatch(p -> "error".equals(p.getLevel())),
                     "publish-check 在发布前不报任何 error: " + codes(r.publishCheck(id)));
+            assertEquals(Set.of(), saleWarnings(r.publishCheck(id)), "好路线没有任何开售预告");
 
             // 2) publish-draft(专业版):先公开、内容审核单 + 立项审核单同时开着
             TopicBundleSubmitResultVO published = r.publish(id);
@@ -120,6 +126,8 @@ class UsRoutePassSaleMySqlIT {
             assertEquals("已提交立项审核，审核与定价完成前尚未开售", s2.getSale().getNextStep());
             assertEquals(s2.getSale().isOnSale(), published.isSaleOpen());
             assertEquals(s2.getSale().getNextStep(), published.getCommercialNextStep());
+            assertEquals("PROJECT_REVIEW", s2.getSale().getNextStepCode());
+            assertEquals(s2.getSale().getNextStepCode(), published.getCommercialNextStepCode());
 
             // 3) 立项审核通过 → PRICING,同一事务里按已存价格提交开售审核(不经 pricing/confirm)
             r.approve(project);
@@ -135,8 +143,9 @@ class UsRoutePassSaleMySqlIT {
             TopicPublicationStatusVO s3 = r.status(id);
             assertFalse(s3.getSale().isOnSale());
             assertTrue(s3.getSale().isAwaitingReview());
-            assertEquals("请在定价工作台保存完整开售参数，保存后自动提交开售审核", s3.getSale().getNextStep(),
-                    "PRICING 的文案仍叫作者去定价工作台,而开售审核单其实已开着(见 PR 开放问题)");
+            assertEquals("已提交开售审核，审核通过前尚未开售", s3.getSale().getNextStep(),
+                    "开售审核单已开着:不再叫作者去定价工作台");
+            assertEquals("SALE_REVIEW", s3.getSale().getNextStepCode());
 
             // 4) 开售审核通过 → finalizeForSale → SELLING(fee_platform_rate 仍为空,因为没有门票)
             r.approve(sale);
@@ -144,13 +153,14 @@ class UsRoutePassSaleMySqlIT {
             assertEquals(3, ((Number) selling.get("lifecycle")).intValue(), "SELLING");
             assertNotNull(selling.get("selling_started_at"));
             assertNull(selling.get("fee_platform_rate"));
-            r.awaitSellingStarted(id);
+            r.assertOnSaleAtOnce(id);
             r.record("4 sale approved, selling", id);
             TopicPublicationStatusVO s4 = r.status(id);
             assertTrue(s4.getSale().isOnSale(), "blockReason=" + s4.getSale().getBlockReason() + " row=" + selling);
             assertTrue(s4.getSale().isLifecycleSaleOpen());
             assertFalse(s4.getSale().isAwaitingReview());
             assertNull(s4.getSale().getNextStep());
+            assertNull(s4.getSale().getNextStepCode());
             assertNull(s4.getSale().getBlockReason());
 
             // 5) 通行证会员:coverage 非空 → 0 元单立即完成 → 能开局、能读全部章节,恰好一条领取记录
@@ -175,6 +185,7 @@ class UsRoutePassSaleMySqlIT {
             assertEquals(1, r.count("select count(*) from cms_registration where member_id=? and topic_id=?", PASS_MEMBER, id));
             assertEquals(1, r.count("select count(*) from platform_pass_claim where member_id=? and topic_id=?", PASS_MEMBER, id));
             r.record("5 pass member claimed", id);
+            assertNull(r.status(id).getSale().getNextStepCode());
 
             // 6) 没有通行证的会员:要付 29,被拒且不留半张单
             assertNull(r.pass.coverage(PLAIN_MEMBER, id, new Date()));
@@ -194,39 +205,45 @@ class UsRoutePassSaleMySqlIT {
 
     /**
      * 作者没有自己的俱乐部(普通会员无俱乐部直发):发布与立项都过,开售审核通过时被拒,整笔回滚。
-     * 三种入参各给一句不同的拒绝 —— 没有任何一种能走到 SELLING。
+     * 三种入参各给一句不同的拒绝 —— 没有任何一种能走到 SELLING。publish-check 事先以 SALE_CLUB_REQUIRED 等 warn 预告。
      */
     @Test
     void routeWithoutTheAuthorsClubNeverReachesSelling() throws Exception {
         try (Rig r = new Rig(false)) {
             // a) 不传 openClubPool:服务端默认开公开承接池 ⇒ 要求招商截止
             TopicCreateDTO pool = route(false);
-            refusedAtSaleApproval(r, pool, "no club, pool default", "开放商家或俱乐部承接的主题必须有招商截止日期", 1);
+            refusedAtSaleApproval(r, pool, "no club, pool default", "开放商家或俱乐部承接的主题必须有招商截止日期", 1,
+                    Set.of(CitySelfPlaySaleReadiness.CODE_SALE_CLUB_REQUIRED));
             // b) openClubPool=0:没有合作俱乐部当主办方
             TopicCreateDTO closed = route(false);
             closed.setOpenClubPool(0);
-            refusedAtSaleApproval(r, closed, "no club, pool closed", "GUIDED_TICKET 必须恰好一个 ORGANIZER，当前=0", 0);
+            refusedAtSaleApproval(r, closed, "no club, pool closed", "GUIDED_TICKET 必须恰好一个 ORGANIZER，当前=0", 0,
+                    Set.of(CitySelfPlaySaleReadiness.CODE_SALE_CLUB_REQUIRED));
             // c) 不传 saleEndAt:无俱乐部时服务端不补,先撞售票截止
             TopicCreateDTO noSaleEnd = route(false);
             noSaleEnd.setOpenClubPool(0);
             noSaleEnd.setSaleEndAt(null);
-            refusedAtSaleApproval(r, noSaleEnd, "no club, no saleEndAt", "主题没有售票截止时间", 0);
+            // 两处都要改:先撞售票截止,补上后再撞主办方 —— 预告两条都列
+            refusedAtSaleApproval(r, noSaleEnd, "no club, no saleEndAt", "主题没有售票截止时间", 0,
+                    Set.of(CitySelfPlaySaleReadiness.CODE_SALE_END_MISSING, CitySelfPlaySaleReadiness.CODE_SALE_CLUB_REQUIRED));
             r.print();
         }
     }
 
-    private static void refusedAtSaleApproval(Rig r, TopicCreateDTO dto, String label, String message, int pool) {
+    private static void refusedAtSaleApproval(Rig r, TopicCreateDTO dto, String label, String message, int pool,
+                                              Set<String> warnings) {
         long id = r.createDraft(dto);
         assertNull(r.topicRow(id).get("club_id"), "作者没有自己的俱乐部 ⇒ 主题不挂俱乐部");
         assertEquals(pool, ((Number) r.topicRow(id).get("open_club_pool")).intValue());
         r.placeCountry(id, "US");
         r.facts.put(label + ": publish-check", codes(r.publishCheck(id)));
-        assertTrue(r.publishCheck(id).stream().noneMatch(p -> "error".equals(p.getLevel())),
-                "publish-check 发布前不报: " + issues(r.publishCheck(id)));
+        assertWarnedBeforehand(r, id, warnings);
         r.publish(id);
+        assertEquals("PROJECT_REVIEW", r.status(id).getSale().getNextStepCode());
         r.approve(r.openTask(AuditTask.BIZ_TOPIC_PROJECT_REVIEW, id));
         assertEquals(2, ((Number) r.topicRow(id).get("lifecycle")).intValue(), "立项照样通过,停在 PRICING");
         long sale = r.openTask(AuditTask.BIZ_TOPIC_SALE_REVIEW, id);
+        assertEquals("SALE_REVIEW", r.status(id).getSale().getNextStepCode());
         Map<String, Object> before = r.topicRow(id);
         Map<String, Object> taskBefore = r.db.queryForMap("select status,version from audit_task where id=?", sale);
         RuntimeException refused = assertThrows(RuntimeException.class, () -> r.approve(sale));
@@ -238,6 +255,7 @@ class UsRoutePassSaleMySqlIT {
         TopicPublicationStatusVO s = r.status(id);
         assertFalse(s.getSale().isOnSale());
         assertTrue(s.getSale().isAwaitingReview());
+        assertEquals("SALE_REVIEW", s.getSale().getNextStepCode(), "被拒后开售审核单仍未结");
         r.record(label + ": publish-status after refusal", id);
     }
 
@@ -288,39 +306,59 @@ class UsRoutePassSaleMySqlIT {
             Map<String, Object> created = r.topicRow(id);
             assertEquals(created.get("end_date"), created.get("sale_end_at"), "defaultClubSaleEnd:售票截止 = 结束日");
             r.placeCountry(id, "US");
+            assertEquals(Set.of(), saleWarnings(r.publishCheck(id)), "服务端已补出售票截止,不预告");
             r.publish(id);
             r.approve(r.openTask(AuditTask.BIZ_TOPIC_PROJECT_REVIEW, id));
             r.approve(r.openTask(AuditTask.BIZ_TOPIC_SALE_REVIEW, id));
             assertEquals(3, ((Number) r.topicRow(id).get("lifecycle")).intValue(), "SELLING");
-            r.awaitSellingStarted(id);
+            r.assertOnSaleAtOnce(id);
             assertTrue(r.status(id).getSale().isOnSale());
             r.record("club, no saleEndAt: selling", id);
             r.print();
         }
     }
 
-    /** 日期:作者必须送 startDate / endDate,saleEndAt 不得晚于结束日。两者都要到开售审核通过时才被拒。 */
+    /**
+     * 日期:作者必须送 startDate / endDate,saleEndAt 不得晚于结束日、也不能已过。拒绝仍在开售审核通过时发生
+     * (发布与立项照旧接受),但 publish-check 事先给出对应的 SALE_* warn。另证别的主题不加预告。
+     */
     @Test
     void datesAreOnlyCheckedWhenTheSaleReviewIsApproved() throws Exception {
         try (Rig r = new Rig(true)) {
             TopicCreateDTO noDates = route(true);
             noDates.setStartDate(null); noDates.setEndDate(null); noDates.setSaleEndAt(null);
             // 没有结束日 ⇒ 服务端也补不出售票截止,先撞这一句
-            datesRefused(r, noDates, "club, no dates", "主题没有售票截止时间");
+            datesRefused(r, noDates, "club, no dates", "主题没有售票截止时间",
+                    Set.of(CitySelfPlaySaleReadiness.CODE_SALE_DATES_MISSING));
 
             TopicCreateDTO late = route(true);
             late.setSaleEndAt(day(LocalDate.now(SHANGHAI).plusDays(62)));
-            datesRefused(r, late, "club, saleEndAt after endDate", "售票截止时间不能晚于主题结束时间");
+            datesRefused(r, late, "club, saleEndAt after endDate", "售票截止时间不能晚于主题结束时间",
+                    Set.of(CitySelfPlaySaleReadiness.CODE_SALE_END_AFTER_ROUTE_END));
+
+            TopicCreateDTO passed = route(true);
+            passed.setStartDate(day(LocalDate.now(SHANGHAI).minusDays(5)));
+            passed.setSaleEndAt(day(LocalDate.now(SHANGHAI).minusDays(1)));
+            datesRefused(r, passed, "club, saleEndAt already passed", "开售时间必须早于售票截止时间",
+                    Set.of(CitySelfPlaySaleReadiness.CODE_SALE_END_PASSED));
+
+            // 别的主题(自由探索,同样缺日期、无俱乐部)一条开售预告都没有
+            TopicCreateDTO explore = route(false);
+            explore.setProductType(2);
+            explore.setSelfPlayPrice(BigDecimal.ZERO);
+            explore.setStartDate(null); explore.setEndDate(null); explore.setSaleEndAt(null);
+            long exploreId = r.createDraft(explore);
+            r.facts.put("free explore draft: publish-check", codes(r.publishCheck(exploreId)));
+            assertEquals(Set.of(), saleWarnings(r.publishCheck(exploreId)), "其他主题不加开售预告");
             r.print();
         }
     }
 
-    private static void datesRefused(Rig r, TopicCreateDTO dto, String label, String message) {
+    private static void datesRefused(Rig r, TopicCreateDTO dto, String label, String message, Set<String> warnings) {
         long id = r.createDraft(dto);
         r.placeCountry(id, "US");
         r.facts.put(label + ": publish-check", codes(r.publishCheck(id)));
-        assertTrue(r.publishCheck(id).stream().noneMatch(p -> "error".equals(p.getLevel())),
-                "publish-check 不看日期: " + issues(r.publishCheck(id)));
+        assertWarnedBeforehand(r, id, warnings);
         r.publish(id);
         r.approve(r.openTask(AuditTask.BIZ_TOPIC_PROJECT_REVIEW, id));
         assertEquals(2, ((Number) r.topicRow(id).get("lifecycle")).intValue(), "立项不看日期,停在 PRICING");
@@ -333,6 +371,33 @@ class UsRoutePassSaleMySqlIT {
         assertEquals(AuditTask.STATUS_PENDING,
                 r.db.queryForObject("select status from audit_task where id=?", Integer.class, sale), "开售审核单仍待审");
         assertFalse(r.status(id).getSale().isOnSale());
+    }
+
+    /**
+     * 开售审核会拒的路线:publish-check 事先恰好报出对应的开售预告(warn,不是 error —— publish-draft 照样接受),
+     * 且每条都带字段。
+     */
+    private static void assertWarnedBeforehand(Rig r, long id, Set<String> expected) {
+        List<TopicPublishCheckService.PublishCheckIssue> found = r.publishCheck(id);
+        assertTrue(found.stream().noneMatch(p -> "error".equals(p.getLevel())), "发布不被拦: " + issues(found));
+        assertEquals(expected, saleWarnings(found), issues(found));
+        for (TopicPublishCheckService.PublishCheckIssue p : found) {
+            if (!p.getCode().startsWith("SALE_")) continue;
+            assertEquals("warn", p.getLevel());
+            assertNotNull(p.getField(), p.getCode());
+            assertFalse(p.getMessage().isEmpty(), p.getCode());
+        }
+    }
+
+    /** publish-check 里的开售预告码(五个 SALE_*)。 */
+    private static Set<String> saleWarnings(List<TopicPublishCheckService.PublishCheckIssue> problems) {
+        Set<String> sale = new LinkedHashSet<>();
+        for (TopicPublishCheckService.PublishCheckIssue p : problems) {
+            if (Set.of(CitySelfPlaySaleReadiness.CODE_SALE_DATES_MISSING, CitySelfPlaySaleReadiness.CODE_SALE_END_MISSING,
+                    CitySelfPlaySaleReadiness.CODE_SALE_END_AFTER_ROUTE_END, CitySelfPlaySaleReadiness.CODE_SALE_END_PASSED,
+                    CitySelfPlaySaleReadiness.CODE_SALE_CLUB_REQUIRED).contains(p.getCode())) sale.add(p.getCode());
+        }
+        return sale;
     }
 
     private static void place(TopicCreateDTO dto, String name, String address, String lat, String lng) {
@@ -630,6 +695,8 @@ class UsRoutePassSaleMySqlIT {
             checks = new TopicPublishCheckService(f.nodes, f.templateMapper,
                     new ThemeStateKeyService(f.sql.getMapper(ThemeStateKeyMapper.class)),
                     new TopicStateKeyRefService(f.nodes, f.templateMapper, f.chapters), bundle);
+            // 开售预告读的就是开售终检那几个真源:票种表、冻结阵容、俱乐部 / 主理人表
+            checks.setSaleReadinessSources(tickets, lineup, clubs, m(ClubLeaderMapper.class));
             places = new TopicLocationBindingService();
             ReflectionTestUtils.setField(places, "cmsTopicMapper", f.topics);
             ReflectionTestUtils.setField(places, "cmsTopicNodeMapper", f.nodes);
@@ -736,19 +803,15 @@ class UsRoutePassSaleMySqlIT {
         }
 
         /**
-         * selling_started_at 是 DATETIME(秒):MySQL 把毫秒四舍五入,可能存成下一秒。开售后不到 1 秒内
-         * publish-status 会如实说「sellingStartedAt 尚未到达」。这里记下那一刻的原话,再等到存下的开售时刻过去。
+         * selling_started_at 是 DATETIME(秒)。finalizeForSale 先把开售时刻截到整秒再写,所以存下的时刻不会被
+         * MySQL 进位到「下一秒」:开售审核一通过,publish-status 就是 onSale=true,不用等。
          */
-        void awaitSellingStarted(long id) {
+        void assertOnSaleAtOnce(long id) {
             TopicPublicationStatusVO first = status(id);
-            if (!first.getSale().isOnSale()) {
-                assertEquals("sellingStartedAt 尚未到达，拒绝售卖", first.getSale().getBlockReason());
-                facts.put("right after SELLING (transient)", "onSale=false blockReason=" + first.getSale().getBlockReason());
-            }
+            assertTrue(first.getSale().isOnSale(), "开售后立刻可售, blockReason=" + first.getSale().getBlockReason());
             Date started = f.tx.execute(t -> f.topics.selectCmsTopicById(id)).getSellingStartedAt();  // 与服务同一读法
-            long wait = started.getTime() - System.currentTimeMillis() + 50L;
-            assertTrue(wait < 1100L, "开售时刻最多因取整晚 1 秒: " + wait);
-            if (wait > 0) try { Thread.sleep(wait); } catch (InterruptedException e) { throw new IllegalStateException(e); }
+            assertEquals(0L, started.getTime() % 1000L, "整秒");
+            assertFalse(started.after(new Date()), "存下的开售时刻不在未来");
         }
 
         void activePass(long member) {
@@ -784,6 +847,7 @@ class UsRoutePassSaleMySqlIT {
             TopicPublicationStatusVO s = status(id);
             facts.put(step, "onSale=" + s.getSale().isOnSale() + " lifecycleSaleOpen=" + s.getSale().isLifecycleSaleOpen()
                     + " awaitingReview=" + s.getSale().isAwaitingReview() + " nextStep=" + s.getSale().getNextStep()
+                    + " nextStepCode=" + s.getSale().getNextStepCode()
                     + " blockReason=" + s.getSale().getBlockReason() + " review=" + s.getReview().getState()
                     + " visible=" + s.getVisibility().isVisible() + " playable=" + s.getPlayable().isPlayable());
         }

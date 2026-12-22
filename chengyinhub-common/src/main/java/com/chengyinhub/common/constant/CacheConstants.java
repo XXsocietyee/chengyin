@@ -21,6 +21,9 @@ public class CacheConstants
     /** APP/小程序会员认证状态变更门闩，阻止事务提交窗口内签发会话。 */
     public static final String LOGIN_APP_MEMBER_MUTATION_KEY = "login_app_member_mutation:";
 
+    /** APP/小程序会员「登录设备」查看与下线接口的按会员限频计数。 */
+    public static final String LOGIN_APP_DEVICES_RATE_KEY = "login_app_devices_rate:";
+
     /**
      * 管理后台登录用户 redis key
      */

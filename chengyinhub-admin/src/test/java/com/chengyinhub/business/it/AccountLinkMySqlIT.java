@@ -1052,6 +1052,7 @@ class AccountLinkMySqlIT {
         @Override public boolean isCurrentEpoch(Long memberId, Long epoch) { return true; }
         @Override public void registerToken(Long memberId, String token, long ttlMillis) { }
         @Override public void unregisterToken(Long memberId, String token) { }
+        @Override public java.util.Set<String> listTokens(Long memberId) { return java.util.Set.of(); }
         @Override public void finishMemberMutationAfterTransaction(Long memberId, String mutationId) {
             finishMemberMutation(memberId, mutationId);
         }

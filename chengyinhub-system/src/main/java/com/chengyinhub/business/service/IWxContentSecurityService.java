@@ -209,12 +209,49 @@ public interface IWxContentSecurityService
         return canSubmitMedia(openid);
     }
 
+    /** 发布前同步审图的结论。 */
+    enum PictureCheck
+    {
+        /** 全部通过(或都是本版本已审核通过的私有上传):与微信能审的人同样处理。 */
+        PASS,
+        /** 至少一张违规或需复核:与该类内容「微信判违规」同样处理,不公开。 */
+        RISKY,
+        /** 没有结论(开关关、不可用、超限、超时、地址不认):与改动前一样留给人工。 */
+        UNAVAILABLE
+    }
+
+    /**
+     * 没有小程序 openid 的作者,公开内容带图时在公开之前同步审这组图(第二审核通道)。只在
+     * {@link #canSubmitMedia} 为 false 时调用;微信能审的人永远不走这里。
+     *
+     * <p>只认服务端今天就接受为该内容图片的地址(本站上传登记的媒体、本桶对象 key/地址),抓取地址由服务端生成;
+     * 本版本已 APPROVED 的私有上传算已审。最多 {@code 9} 张,同时审、一个总时限;不得在事务或行锁内调用。
+     * 默认 UNAVAILABLE = 与改动前一致。
+     *
+     * @param memberId 计入单人当日审图额度的会员
+     */
+    default PictureCheck checkPicturesWithoutWechat(Long memberId, java.util.List<String> pictures, String openid) {
+        return PictureCheck.UNAVAILABLE;
+    }
+
     /**
      * 没有小程序 openid 的文本能否交第二审核通道审(默认 false = 与改动前一致:缺 openid 就审不了)。
      * 门禁/复检据此决定是否仍调 {@link #checkText};第二通道关着时必须返回 false。
      */
     default boolean canCheckTextWithoutOpenid() {
         return false;
+    }
+
+    /**
+     * 聊天图片:同一线程上一次 {@link #checkMediaAsync} 没拿到微信 trace(缺小程序 openid,或微信答 61010/40003)时,
+     * 交第二审核通道同步审。只给 IM 发送用,必须在调用方的事务里、且在权限/成员/拉黑/重试回读之后调用。
+     *
+     * @return 有结论时返回一个 trace:调用方按微信 trace 原样落「待审」消息并登记 inbox;外层事务提交后结论经
+     *         {@link #handleMediaCheckResult}(与微信回调同一条路)落地。违规/需复核时落地后向调用方抛出违规文案。
+     *         返回 null = 第二通道关着、不可用、地址不是本站聊天图或没有结论,调用方保持改动前的拒绝。
+     */
+    default String checkChatImageWithoutWechat(String mediaUrl, String openid) {
+        return null;
     }
 
     /** 获取小程序 access_token(复用内容安全的 token+redis 缓存);未配置/失败返回 ""。供订阅消息等复用,避免另起 token 管理。 */

@@ -181,6 +181,61 @@ class PasswordSignInTest {
         verify(web.context.getBean(IUmsMemberService.class), never()).insertUmsMember(any());
     }
 
+    /**
+     * App 在 JSON 请求体里带 deviceName / systemVersion（#470）：经应用自己的 JSON 配置读出，
+     * 与其他登录同样清洗、限长后记进会话，供登录设备列表展示。不带时照常登录、显示为未知设备。
+     */
+    @Test
+    void deviceFieldsInTheJsonBodyReachTheSessionCleanedAndOptional() throws Exception {
+        set("right password");
+        AppLoginService login = web.context.getBean(AppLoginService.class);
+        // 登录服务本身是替身；这里转给真实的 AppTokenService 建会话，与生产 loginByMember 的最后一步相同。
+        // 密码登录调用的重载是包内可见，只能经反射打桩。
+        Method sixArgs = AppLoginService.class.getDeclaredMethod("loginByMember", UmsMember.class, String.class,
+                String.class, String.class, String.class, Long.class);
+        sixArgs.setAccessible(true);
+        sixArgs.invoke(doAnswer(call -> {
+            AppUser appUser = new AppUser();
+            appUser.setUserId(MEMBER);
+            LoginAppUser user = new LoginAppUser(MEMBER, appUser);
+            user.setSessionEpoch(call.getArgument(5));
+            user.setLoginChannel(LoginAppUser.CHANNEL_IOS_APP);
+            return web.context.getBean(AppTokenService.class).createAppToken(user);
+        }).when(login), any(), eq("phone"), eq(PHONE), isNull(), eq(LoginAppUser.CHANNEL_IOS_APP), any());
+        try {
+            JSONObject named = web.call(SIGN_IN, null, "203.0.113.1", Map.of("phone", PHONE, "password", "right password",
+                    "deviceName", "  iPhone\t17 <Pro>\u0000" + "x".repeat(60), "systemVersion", "27.0"));
+            assertEquals(200, named.getIntValue("code"), named.toString());
+            LoginAppUser session = sessionOf(named);
+            assertEquals(("iPhone 17 Pro" + "x".repeat(60)).substring(0, 40), session.getDeviceName());
+            assertEquals("iOS 27.0", session.getSystemVersion());
+
+            JSONObject junk = web.call(SIGN_IN, null, "203.0.113.1", Map.of("phone", PHONE, "password", "right password",
+                    "deviceName", "<>", "systemVersion", "27.0; drop"));
+            assertEquals(200, junk.getIntValue("code"), junk.toString());
+            assertNull(sessionOf(junk).getDeviceName());
+            assertNull(sessionOf(junk).getSystemVersion());
+
+            JSONObject plain = web.signIn(PHONE, "right password", "203.0.113.1");
+            assertEquals(200, plain.getIntValue("code"), plain.toString());
+            assertNull(sessionOf(plain).getDeviceName(), "旧版 App 不带字段：未知设备");
+            assertEquals(java.util.Set.of("code", "msg", "token", "data"), named.keySet(), "回包不变");
+        } finally {
+            org.mockito.Mockito.reset(login);
+        }
+    }
+
+    /** 回包 JWT 指向的会话缓存。 */
+    private static LoginAppUser sessionOf(JSONObject answer) {
+        String jwt = answer.getString("token");
+        assertNotNull(jwt, answer.toString());
+        String claims = new String(java.util.Base64.getUrlDecoder().decode(jwt.split("\\.")[1]), StandardCharsets.UTF_8);
+        String uuid = String.valueOf(com.alibaba.fastjson2.JSON.parseObject(claims).values().iterator().next());
+        LoginAppUser session = (LoginAppUser) CACHE.get(com.chengyinhub.common.constant.CacheConstants.LOGIN_APP_TOKEN_KEY + uuid);
+        assertNotNull(session);
+        return session;
+    }
+
     /** 太长的输入会被 BCrypt 截断成同一个密码，必须拒绝。 */
     @Test
     void aLongerPasswordSharingTheFirst72BytesIsNotAccepted() {
