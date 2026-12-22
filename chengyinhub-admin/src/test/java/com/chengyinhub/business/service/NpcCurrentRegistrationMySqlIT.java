@@ -54,6 +54,8 @@ class NpcCurrentRegistrationMySqlIT {
                     execute(db, "CREATE TABLE cms_registration (id BIGINT AUTO_INCREMENT PRIMARY KEY, "
                             + "member_id BIGINT, owner_type INT, owner_id BIGINT, payment_status INT, "
                             + "registration_status INT, purchase_kind INT, expires_at DATETIME(6), pay_expire_time DATETIME(6))");
+                    execute(db, "CREATE TABLE topic_route_session (id BIGINT AUTO_INCREMENT PRIMARY KEY, member_id BIGINT, topic_id BIGINT, "
+                            + "activity_id BIGINT, status INT, create_time DATETIME(6))");
                     execute(db, "INSERT INTO cms_activity (id,topic_id,del_flag) VALUES (51,31,0),(52,31,1)");
                     execute(db, "INSERT INTO cms_registration "
                             + "(member_id,owner_type,owner_id,payment_status,registration_status,expires_at,pay_expire_time) VALUES "
@@ -75,6 +77,13 @@ class NpcCurrentRegistrationMySqlIT {
                         assertEquals(0, mapper.hasCurrentNpcRegistration(member, 31L), "Rejected member " + member);
                     }
                     assertEquals(0, mapper.hasCurrentNpcRegistration(99L, 31L));
+                    // r17 L23:有效期内已开、还没打完的自玩局,过期后 NPC 照常答话;过期后才开的、已打完的、别的主题的都不算
+                    execute(db, "INSERT INTO topic_route_session (member_id,topic_id,activity_id,status,create_time) VALUES "
+                            + "(1,31,NULL,0,NOW(6)),(1,31,NULL,1,NOW(6)-INTERVAL 2 DAY),(1,32,NULL,0,NOW(6)-INTERVAL 2 DAY),(1,31,51,0,NOW(6)-INTERVAL 2 DAY)");
+                    assertEquals(0, mapper.hasCurrentNpcRegistration(1L, 31L), "Only an unfinished run opened before expiry counts");
+                    execute(db, "INSERT INTO topic_route_session (member_id,topic_id,activity_id,status,create_time) VALUES (1,31,0,0,NOW(6)-INTERVAL 2 DAY)");
+                    assertEquals(1, mapper.hasCurrentNpcRegistration(1L, 31L), "A run opened before expiry can be finished");
+                    execute(db, "DELETE FROM topic_route_session");
                     execute(db, "INSERT INTO cms_registration "
                             + "(member_id,owner_type,owner_id,payment_status,registration_status,expires_at) "
                             + "VALUES (1,1,31,2,2,NOW(6)+INTERVAL 90 DAY)");

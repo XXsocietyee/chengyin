@@ -1183,7 +1183,9 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
      * 客户端直接换上新画面;不再回 400「状态已更新，请刷新后重试」后停在旧画面。
      */
     private ServiceException casConflict(GameRuntimeSession session, Long memberId) {
-        return versionConflict(requireAccessible(session.getId(), memberId), memberId);
+        // 可重复读下普通 SELECT 仍是本事务开头的快照,看不到赢家刚提交的那一版;CAS 已锁过这一行,当前读不会多等锁。
+        GameRuntimeSession latest = sessionMapper.selectByIdForUpdate(session.getId());
+        return versionConflict(latest == null ? requireAccessible(session.getId(), memberId) : latest, memberId);
     }
 
     /** 旧 version 被拒:data 自带当前玩法视图(含本局 stateVersion 与 encounter),客户端免再拉一次。 */

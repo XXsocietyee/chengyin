@@ -418,7 +418,7 @@ class ThemeRuntimeMySqlIT {
                         "loser must read IN_FLIGHT without waiting on provider-held business locks or inventing fallback");
                 sql.clearCache();assertEquals(before.getVersion(),realSessions.selectAccessibleById(sessionId,7L).getVersion());
                 assertEquals(JSON.readTree(routeBefore),JSON.readTree(sql.getMapper(TopicRouteSessionMapper.class).selectAccessibleById(routeId,7L).getStateJson()));
-                String originalKey=ReflectionTestUtils.invokeMethod(advancedTarget,"scopedActionKey",before,7L,"photo-fault");
+                String originalKey=ReflectionTestUtils.invokeMethod(advancedTarget,"scopedActionKey",before,7L,"photo-fault","SUBMIT_PHOTO_CHECK",null);
                 assertNull(realAttempts.selectByIdempotencyKey(originalKey));
                 PhotoCheckIntentRow inFlight=sql.getMapper(PhotoCheckIntentMapper.class).selectByKey(7L,sessionId,originalKey);
                 assertEquals("IN_FLIGHT",inFlight.getState());String originalNonce=inFlight.getNonce();
@@ -437,7 +437,7 @@ class ThemeRuntimeMySqlIT {
         assertEquals(before.getVersion(),rolledBack.getVersion());assertEquals(before.getScore(),rolledBack.getScore());
         assertEquals(JSON.readTree(before.getStateJson()),JSON.readTree(rolledBack.getStateJson()));
         assertEquals(JSON.readTree(routeBefore),JSON.readTree(sql.getMapper(TopicRouteSessionMapper.class).selectAccessibleById(routeId,7L).getStateJson()));
-        String scopedKey=ReflectionTestUtils.invokeMethod(advancedTarget,"scopedActionKey",before,7L,"photo-fault");
+        String scopedKey=ReflectionTestUtils.invokeMethod(advancedTarget,"scopedActionKey",before,7L,"photo-fault","SUBMIT_PHOTO_CHECK",null);
         assertNull(realAttempts.selectByIdempotencyKey(scopedKey));
         PhotoCheckIntentMapper photoRows=sql.getMapper(PhotoCheckIntentMapper.class);
         PhotoCheckIntentRow ready=photoRows.selectByKey(7L,sessionId,scopedKey);
@@ -466,8 +466,8 @@ class ThemeRuntimeMySqlIT {
             Map<String,Object> choicePayload=Collections.singletonMap("optionId","continue");
             GameRuntimeSession originalChoice=sql.getMapper(GameRuntimeSessionMapper.class).selectAccessibleById(advancedId,7L);
             Object advancedTarget=((org.springframework.aop.framework.Advised)advanced).getTargetSource().getTarget();
-            String choiceKey=ReflectionTestUtils.invokeMethod(advancedTarget,"scopedActionKey",originalChoice,7L,"feedback-choice");
             String choiceFingerprint=ReflectionTestUtils.invokeMethod(advancedTarget,"commandFingerprint",originalChoice,7L,choiceExpected,"feedback-choice","CHOOSE",choicePayload);
+            String choiceKey=ReflectionTestUtils.invokeMethod(advancedTarget,"scopedActionKey",originalChoice,7L,"feedback-choice","CHOOSE",choiceFingerprint);
             Map<String,Object> done=advanced.act(7L,advancedId,choiceExpected,"feedback-choice","CHOOSE",choicePayload);
             assertTrue(JSON.valueToTree(done).path("branch").path("ended").asBoolean());
             PlayAttemptLog choiceReceipt=sql.getMapper(PlayAttemptLogMapper.class).selectByIdempotencyKey(choiceKey);
@@ -540,7 +540,7 @@ class ThemeRuntimeMySqlIT {
     }
 
     @Test void r5TimeoutCompletedUsesPassPendingAndRetainsFixedProofWhenBalanceFalls() throws Exception {
-        com.chengyinhub.business.service.IAdvancedGameRuntimeService advanced=readyTimedAdvanced(true);advancedNow.addAndGet(30001);
+        com.chengyinhub.business.service.IAdvancedGameRuntimeService advanced=readyTimedAdvanced(true);advancedNow.addAndGet(30001+com.chengyinhub.business.service.impl.AdvancedGameRuntimeServiceImpl.DEADLINE_GRACE_MS);
         assertEquals(true,advanced.state(7L,advancedId).get("readyForBase"));
         TopicRouteSession row=sql.getMapper(TopicRouteSessionMapper.class).selectAccessibleById(personalId,7L);
         com.fasterxml.jackson.databind.node.ObjectNode state=(com.fasterxml.jackson.databind.node.ObjectNode)JSON.readTree(row.getStateJson());assertEquals(6,state.path("variables").path("sys.hp").asInt());assertFalse(state.path("themeRuntime").path("gameplay").path("slots").has("north"));
@@ -552,12 +552,12 @@ class ThemeRuntimeMySqlIT {
         assertEquals(Integer.valueOf(1),sql.getMapper(com.chengyinhub.business.mapper.GameRuntimeSessionMapper.class).selectAccessibleById(advancedId,7L).getStatus());
     }
     @Test void r5TimedStateSettlesBothSessionsOnceWithoutOpeningAnotherAttempt() throws Exception {
-        com.chengyinhub.business.service.IAdvancedGameRuntimeService advanced=readyTimedAdvanced();advancedNow.addAndGet(30001);advanced.state(7L,advancedId);
+        com.chengyinhub.business.service.IAdvancedGameRuntimeService advanced=readyTimedAdvanced();advancedNow.addAndGet(30001+com.chengyinhub.business.service.impl.AdvancedGameRuntimeServiceImpl.DEADLINE_GRACE_MS);advanced.state(7L,advancedId);
         String settled=sql.getMapper(TopicRouteSessionMapper.class).selectAccessibleById(personalId,7L).getStateJson();assertEquals(3,JSON.readTree(settled).path("variables").path("sys.hp").asInt());advanced.state(7L,advancedId);assertEquals(settled,sql.getMapper(TopicRouteSessionMapper.class).selectAccessibleById(personalId,7L).getStateJson());
         assertEquals(Integer.valueOf(2),sql.getMapper(com.chengyinhub.business.mapper.GameRuntimeSessionMapper.class).selectAccessibleById(advancedId,7L).getStatus());
     }
     @Test void r5TimerDatabaseFailureRollsBackAdvancedCasAndOutcomeFeeTogether() throws Exception {
-        com.chengyinhub.business.service.IAdvancedGameRuntimeService advanced=readyTimedAdvanced();advancedNow.addAndGet(30001);
+        com.chengyinhub.business.service.IAdvancedGameRuntimeService advanced=readyTimedAdvanced();advancedNow.addAndGet(30001+com.chengyinhub.business.service.impl.AdvancedGameRuntimeServiceImpl.DEADLINE_GRACE_MS);
         try(Connection c=ds.getConnection()){exec(c,"CREATE TRIGGER fail_r5_timer BEFORE UPDATE ON topic_route_session FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='local test rollback'");}
         try {assertThrows(RuntimeException.class,()->advanced.state(7L,advancedId));assertEquals(Integer.valueOf(0),sql.getMapper(com.chengyinhub.business.mapper.GameRuntimeSessionMapper.class).selectAccessibleById(advancedId,7L).getStatus());assertEquals(6,JSON.readTree(sql.getMapper(TopicRouteSessionMapper.class).selectAccessibleById(personalId,7L).getStateJson()).path("variables").path("sys.hp").asInt());}
         finally {try(Connection c=ds.getConnection()){exec(c,"DROP TRIGGER fail_r5_timer");}}

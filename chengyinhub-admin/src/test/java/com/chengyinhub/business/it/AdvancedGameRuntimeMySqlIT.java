@@ -534,8 +534,12 @@ class AdvancedGameRuntimeMySqlIT {
                     assertEquals(version + 1, result.get("version"));
                     succeeded++;
                 } catch (ExecutionException failure) {
-                    assertTrue(failure.getCause() instanceof IllegalStateException);
-                    assertEquals("状态已更新，请刷新后重试", failure.getCause().getMessage());
+                    // r17 L23:输的一方拿 409 + 当前视图自愈,不再是裸 IllegalStateException
+                    assertTrue(failure.getCause() instanceof com.chengyinhub.common.exception.ServiceException, String.valueOf(failure.getCause()));
+                    com.chengyinhub.common.exception.ServiceException conflict = (com.chengyinhub.common.exception.ServiceException) failure.getCause();
+                    assertEquals(Integer.valueOf(409), conflict.getCode());
+                    assertEquals("状态已更新，请刷新后重试", conflict.getMessage());
+                    assertEquals(version + 1, ((Map<?, ?>) ((Map<?, ?>) conflict.getData()).get("view")).get("version"), "409 带的必须是赢家写完之后的视图");
                     conflicted++;
                 }
             }
