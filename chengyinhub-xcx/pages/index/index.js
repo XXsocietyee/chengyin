@@ -175,7 +175,7 @@ function applyCityFallback(page) {
   else page.setData({ city: '', cityManual: true });
   page._loadCityLists();
 }
-// 主动定位没成:原来的城市留着,同一处换成可手选的下拉,不把人卡在改不了的城市上
+// 主动定位没成:城市留着,换成可手选的下拉
 function offerCityPicker(page) {
   const city = page.data.city;
   if (city) page.setData({ cityPicker: true, cityPickerIndex: homeCity.CITY_OPTIONS.indexOf(city) });
@@ -995,7 +995,7 @@ Page({
   // 首页定位仅用于确定城市，不把精确坐标用于排序
   _loadCityLists(force) {
     const key = homeCityLists.cityForLists(this.data.city).key;
-    if (!force && this._cityListsKey === key) { if ((this.data.recommendedTopicList || []).length) this._buildRecoHero(); return; } // 列表不变,卡上的城市名要跟着换
+    if (!force && this._cityListsKey === key) { if ((this.data.recommendedTopicList || []).length) this._buildRecoHero(); return; } // 卡上的城市名要跟着换
     this._cityListsKey = key;
     this.getListData('recommendedTopicList', '/api/topic/list', homeCityLists.recommendedParams(this.data.city), homeCityLists.rankCityThemes);
     // 业主 2026-12-09:「附近活动」= 所在城市的主题
@@ -1820,7 +1820,7 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
         if (!res || Number(res.code) !== 200) { showHomeCityLocationError(that, scope, 'consent'); return; }
         const previous = res.data;
         if (previous && previous.docType === 'privacy_policy' && previous.scene === 'home_city_location'
-            && previous.eventType === 'REVOKE' && !scope.userInitiated) {   // 撤回过:不自动定位,露出选城;自己点城市时重新问
+            && previous.eventType === 'REVOKE' && !scope.userInitiated) {   // 撤回过:不自动定位,自己点城市时重新问
           endHomeLocationRequest(that, scope);
           if (!that.data.city) applyCityFallback(that);
           return;
@@ -1892,7 +1892,7 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
     const that = this;
     cyLoading.show('确定城市中...');
     this._locationLoadingEpoch = scope.epoch;
-    // 系统定位可能一直不回:到点收起遮罩、露出选城;迟到的结果照常处理,期间手动选过城市的由 epoch 作废
+    // 系统定位可能一直不回:到点收起遮罩、露出选城;迟到的结果照常处理
     clearTimeout(this._locationSlowTimer);
     this._locationSlowTimer = setTimeout(() => {
       hideLocationLoading(that, scope);
