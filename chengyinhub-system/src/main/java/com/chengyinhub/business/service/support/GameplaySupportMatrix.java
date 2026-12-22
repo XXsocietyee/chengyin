@@ -77,7 +77,7 @@ public final class GameplaySupportMatrix {
         constraints.put("OWNER_OR_TEAM", "个人和独立队伍仅 OWNER 范围和目标；WORLD/PARTICIPANTS 仅 TEAM/WORLD_SHARED");
         constraints.put("WORLD_SHARED_ONLY", "交易与投票仅 TEAM/WORLD_SHARED；投票不能叠加节点费用、次数或独立奖励");
         constraints.put("CHALLENGE_ONLY", "传感器仅归零挑战且须有客观题备选；挑战不收费用、不发普通奖励、不推进章节");
-        constraints.put("FREE_RETRY", "普通 qa TYPE/PICK 的 maxTries、sort 的 maxAttempts 必须为 0");
+        constraints.put("FREE_RETRY", "普通 qa TYPE/PICK 的 maxTries、sort 的 maxAttempts 必须为 0；指认题(accusation)的 maxTries 可为 0(=2 次)、1、2");
     }
     private GameplaySupportMatrix() { }
 
@@ -190,7 +190,7 @@ public final class GameplaySupportMatrix {
             } else if (!proof && !(draft && !game.path("survival").has("zeroChallenge") && row != null
                     && "CHALLENGE_ONLY".equals(row.path("tools").path("zeroChallenge").asText())))
                 fail(nodeId, nodeName, key, tool, "尚无通用结算完成证明");
-            if (!r5 && !challenge && ("qaText".equals(key) || "qaPick".equals(key)) && config.path("qa").path("maxTries").asInt() > 0) fail(nodeId, nodeName, key, "costs", "须允许免费重答 maxTries=0");
+            if (!r5 && !challenge && ("qaText".equals(key) || "qaPick".equals(key)) && !AccusationTemplateSupport.publishableTries(config, config.path("qa"))) fail(nodeId, nodeName, key, "costs", "须允许免费重答 maxTries=0");
             if (!r5 && !challenge && "sort".equals(key) && config.path("sort").path("maxAttempts").asInt() > 0) fail(nodeId, nodeName, key, "costs", "须允许免费重答 maxAttempts=0");
             if ("scan".equals(key) && !challenge && method != 4) fail(nodeId, nodeName, key, tool, "扫码证明须使用 validationMethod=4");
             if (!"TEAM".equals(game.path("runtimeScope").asText()) || !"WORLD_SHARED".equals(game.path("worldMode").asText())) {

@@ -158,6 +158,38 @@ class AccusationRuntimeReceiptTest {
         verify(route).recordPassed(eq(MEMBER), eq(TOPIC), eq(ACTIVITY), eq(NODE), anyString(), eq(false));
     }
 
+    /** r17 R3A:同一道 maxTries=0 的指认 —— 老快照不限次,新快照 2 次;判题、会话视图、结案结论同一个数。 */
+    @Test
+    void maxTriesZeroIsUnlimitedOnOldSnapshotsAndTwoOnVersionedOnes() throws Exception {
+        ObjectNode old = config(false);
+        ((ObjectNode) old.path("qa")).put("maxTries", 0);
+        stored.setConfigSnapshotJson(old.toString());
+        for (int i = 0; i < 4; i++) {
+            JsonNode still = submitAt(i, "old-" + i, "suspect_02");
+            assertEquals(i + 1, still.at("/playKit/qa/attempts").asInt());
+            assertFalse(still.at("/playKit/qa/finished").asBoolean());
+            assertEquals(0, still.at("/playKit/qa/maxTries").asInt());
+            assertTrue(still.at("/playKit/qa/remainingTries").isMissingNode());
+            assertTrue(still.at("/accusation/result").isMissingNode());
+        }
+        assertEquals(GameRuntimeSession.STATUS_RUNNING, stored.getStatus());
+
+        stored.setConfigSnapshotJson(old.put("answerScoringVersion", 1).toString());
+        stored.setStateJson("{}");
+        JsonNode first = submitAt(4, "new-1", "suspect_02");
+        assertEquals(2, first.at("/playKit/qa/maxTries").asInt());
+        assertEquals(1, first.at("/playKit/qa/remainingTries").asInt());
+        assertTrue(first.at("/accusation/result").isMissingNode());
+        JsonNode last = submitAt(5, "new-2", "suspect_02");
+        assertEquals(0, last.at("/playKit/qa/remainingTries").asInt());
+        assertDecision(last, "FAILED", false, false, true);
+        assertEquals("待填：错误指认结局文案", last.at("/accusation/screen").asText());
+    }
+
+    private JsonNode submitAt(int version, String key, String option) throws Exception {
+        return mapper.valueToTree(service.act(MEMBER, SESSION, version, key, "SUBMIT_QA", Map.of("optionId", option)));
+    }
+
     @Test
     void earlyCorrectKeepsAuthorRecordAsAndIgnoresClientVerdictAndProgressClaims() throws Exception {
         stored.setConfigSnapshotJson(config(true).toString());

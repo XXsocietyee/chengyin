@@ -268,6 +268,16 @@ public class GameplaySupportMatrixTest {
         assertEquals("SCAN", GameplaySupportMatrix.basicCompletionKind(config("scan"), 4));
         rejected(theme("PLAYER"), config("scan"), 0, "scan", "genericSettlement");
     }
+    /** r17 R3A:指认题在新局里本来就限 1–2 次,发布闸放行 0 / 1 / 2,写更多仍拒;普通问答照旧必须免费重答。 */
+    @Test void accusationMayStateTheTriesTheJudgeReallyGives() throws Exception {
+        ObjectNode config = config("qaPick");
+        config.with("qa").put("maxTries", 2);
+        rejected(theme("PLAYER"), config, 0, "qaPick", "costs");
+        config.putObject("accusation").put("enabled", true);
+        assertDoesNotThrow(() -> GameplaySupportMatrix.validateNode(theme("PLAYER"), 11, "结案", config, 0));
+        config.with("qa").put("maxTries", 3);
+        rejected(theme("PLAYER"), config, 0, "qaPick", "costs");
+    }
     private static void rejected(JsonNode theme, JsonNode config, int method, String type, String tool) {
         String message = assertThrows(IllegalArgumentException.class, () -> GameplaySupportMatrix.validateNode(theme, 11, "站点", config, method)).toString();
         assertTrue(message.contains("11") && message.contains(type) && message.contains(tool), message);

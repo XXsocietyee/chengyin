@@ -974,17 +974,11 @@ public final class AdvancedActionJudgement {
     }
 
     /**
-     * r17 #9:问答的有效机会数。指认结案(accusation 段 + 单选 PICK)固定 1–2 次:作者写 1 用 1,
-     * 没写 / 写 0 / 超过 2 按 2 —— 以前 maxTries 0 = 不限次,猜错的指认永远到不了「指认错误」结局。
-     * 其余问答保持作者原值(0 = 不限次)。
+     * r17 #9:问答的有效机会数,见 {@link com.chengyinhub.business.service.support.AccusationTemplateSupport#allowedTries}
+     * (R3A:指认 1–2 次只对带计分版本号的快照生效)。
      */
     static int qaAllowedTries(JsonNode config, JsonNode qa) {
-        int configured = qa == null ? 0 : qa.path("maxTries").asInt(0);
-        if (qa != null && "PICK".equals(qa.path("mode").asText("")) && !qa.path("multi").asBoolean(false)
-                && com.chengyinhub.business.service.support.AccusationTemplateSupport.isEnabled(config)) {
-            return com.chengyinhub.business.util.PuzzleScorePolicy.accusationMaxTries(configured);
-        }
-        return configured;
+        return com.chengyinhub.business.service.support.AccusationTemplateSupport.allowedTries(config, qa);
     }
 
     /**
