@@ -7,7 +7,7 @@
 // Each iteration takes a fresh seeded player (ci/load/seed_load.py), so no run state is shared.
 //
 // Env:
-//   PERF_BASE_URL   required, loopback only unless PERF_ALLOW_REMOTE_SCRATCH=1 (never production)
+//   PERF_BASE_URL   required, loopback only unless PERF_ALLOW_REMOTE_SCRATCH=<that exact host> (never production; k6/guard.js)
 //   PERF_ALLOW_WRITE_LOAD=I_UNDERSTAND_THIS_IS_NOT_PRODUCTION   required (the paths write play facts)
 //   LOAD_PROFILE    smoke | peak200 | evening | team   (default smoke)
 //   LOAD_VUS        concurrent players for peak200 (default 200)
@@ -21,6 +21,7 @@ import http from 'k6/http';
 import { check, fail, sleep, group } from 'k6';
 import exec from 'k6/execution';
 import { Counter, Rate, Trend } from 'k6/metrics';
+import { targetRefusal } from './guard.js';
 
 const BASE = (__ENV.PERF_BASE_URL || '').replace(/\/$/, '');
 const PROFILE = __ENV.LOAD_PROFILE || 'smoke';
@@ -36,7 +37,6 @@ const KIT_COORDS = { 72800301: ['121.475000', '31.232000'], 72800303: ['121.4760
 const TEAM_ACTIVITY = 72800500;
 const CAROL_TOPICS = [9920001, 9920101, 9920201, 9920301, 9920401, 9920501, 9920601, 9920701,
   9920801, 9920901, 9921001, 9921101, 9921201, 9921301, 9921401, 9921501];
-const PROD = ['chengyinhub.com', 'chein.ink', 'aliyuncs.com'];
 
 const bizError = new Rate('biz_error_rate');          // HTTP 200 but AjaxResult code != 200 (unexpected)
 const httpFail = new Rate('http_fail_rate');          // non-2xx or transport error
@@ -89,12 +89,8 @@ export const options = {
 };
 
 export function setup() {
-  if (!BASE) fail('PERF_BASE_URL is required');
-  const host = BASE.replace(/^https?:\/\//, '').split(/[/:]/)[0];
-  if (PROD.some((d) => host === d || host.endsWith('.' + d))) fail('PRODUCTION_TARGET_BLOCKED: ' + host);
-  const loopback = ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(host);
-  if (!loopback && __ENV.PERF_ALLOW_REMOTE_SCRATCH !== '1') fail('NON_LOOPBACK_TARGET: set PERF_ALLOW_REMOTE_SCRATCH=1 only for an isolated scratch host');
-  if (__ENV.PERF_ALLOW_WRITE_LOAD !== 'I_UNDERSTAND_THIS_IS_NOT_PRODUCTION') fail('WRITE_LOAD_LOCKED: set PERF_ALLOW_WRITE_LOAD');
+  const refusal = targetRefusal(BASE, __ENV);
+  if (refusal) fail(refusal);
   const r = http.get(BASE + '/actuator/health', { tags: { name: 'health', kind: 'probe' } });
   if (r.status === 0) fail('backend not reachable at ' + BASE);
   return {};

@@ -1,13 +1,15 @@
 # ci/load — r17 player-path load test (L28)
 
 A reproducible k6 suite for the hot player paths, run against a **loopback scratch stack** (MySQL 8 + Redis + the backend jar).
-It never targets production: the k6 script refuses production hosts and non-loopback targets, and it will not start unless
+It never targets production: the k6 script refuses production hosts and non-loopback targets (a remote scratch host only when
+`PERF_ALLOW_REMOTE_SCRATCH` names that exact host; `k6/guard.js`, tested by `node --test ci/load/guard.test.mjs`), and it will not start unless
 `PERF_ALLOW_WRITE_LOAD=I_UNDERSTAND_THIS_IS_NOT_PRODUCTION` is set. The seed refuses anything that is not a loopback `cy_e2e_*`
 schema. Thresholds come from `ci/perf/manifest.json`: read p95/p99 300/800 ms, write 800/2000 ms, business errors under 0.5%.
 
 | File | What it does |
 |---|---|
 | `k6/r17_player_paths.js` | Player runs (login → route start → stations → finale) and team runs; profiles `smoke`, `peak200`, `evening`, `team` |
+| `k6/guard.js` | Target guard used by `setup()`: production domains blocked, loopback only unless the exact scratch host is named, write lock |
 | `seed_load.py` | Seeds synthetic players, paid self-play passes, the kit topic, the team activity and SMS codes; idempotent |
 | `sample_metrics.py` | Samples the Druid pool, Redis and MySQL every 5 s; `--report` adds top statement digests and Redis commandstats |
 | `run-local.sh` | Guard → seed → reset digests → sampler → k6 (docker, host network) → `resources.json` + `summary.json` |
