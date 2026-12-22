@@ -74,6 +74,7 @@ class PlayTeamMybatisIntegrationTest {
         jdbc.execute(base.substring(auditStart, base.indexOf(";", auditStart)));
         jdbc.execute("CREATE TABLE cms_activity (id BIGINT PRIMARY KEY, topic_id BIGINT, name VARCHAR(100), start_date DATETIME, del_flag INT)");
         jdbc.execute("CREATE TABLE ums_member (id BIGINT PRIMARY KEY, nickname VARCHAR(40), avatar VARCHAR(255))");
+        jdbc.execute("CREATE TABLE cms_topic (id BIGINT PRIMARY KEY, name VARCHAR(100), img_url VARCHAR(500), img_arr TEXT)");   // 队伍页一期 selectMyTeamCards 左连接用
         Configuration configuration = new Configuration(new Environment("play-team", new SpringManagedTransactionFactory(), dataSource));
         configuration.addMapper(PlayTeamMapper.class);
         String resource = "mapper/business/PlayTeamMapper.xml";
@@ -110,6 +111,7 @@ class PlayTeamMybatisIntegrationTest {
     @BeforeEach void reset() {
         activity.setStartDate(new Date(System.currentTimeMillis() + 86400000));
         activity.setEndDate(null);
+        jdbc.update("DELETE FROM cms_activity"); jdbc.update("DELETE FROM cms_topic"); jdbc.update("DELETE FROM ums_member");
         jdbc.update("DELETE FROM play_team_member"); jdbc.update("DELETE FROM play_team"); jdbc.update("DELETE FROM cms_registration"); jdbc.update("DELETE FROM audit_task");
     }
 
@@ -540,5 +542,29 @@ class PlayTeamMybatisIntegrationTest {
         PlayTeamMember leader = new PlayTeamMember(); leader.setTeamId(team.getId()); leader.setMemberId(1L); leader.setRole(1); leader.setStatus(1);
         mapper.insertPlayTeamMember(leader);
         return team;
+    }
+
+    // 队伍页一期:同一人在两条路线各有一支队伍时 topic 不串;场次 / 主题缺失或没有封面的行照常返回
+    @Test void myTeamCardsCarryEachTeamsOwnRouteAndKeepRowsWithoutOne() {
+        jdbc.update("INSERT INTO cms_activity (id, topic_id, name) VALUES (10, 20, 'A'), (11, 21, 'B')");
+        jdbc.update("INSERT INTO cms_topic (id, name, img_url, img_arr) VALUES (20, '末日寒冬', 'https://img/winter.jpg', NULL), (21, '夜巡', '', 'https://img/n1.jpg;https://img/n2.jpg')");
+        jdbc.update("INSERT INTO ums_member (id, nickname, avatar) VALUES (1, '阿北', NULL)");
+        PlayTeam winter = team(4), night = team(4), orphan = team(4);
+        jdbc.update("UPDATE play_team SET owner_id = 11 WHERE id = ?", night.getId());
+        jdbc.update("UPDATE play_team SET owner_id = 99 WHERE id = ?", orphan.getId());
+
+        java.util.Map<Long, com.chengyinhub.business.domain.vo.PlayTeamMyVO> byId = new java.util.HashMap<>();
+        for (PlayTeam row : service.my(1L)) byId.put(row.getId(), (com.chengyinhub.business.domain.vo.PlayTeamMyVO) row);
+
+        assertEquals(3, byId.size());
+        assertEquals(20L, byId.get(winter.getId()).getTopicId());
+        assertEquals("末日寒冬", byId.get(winter.getId()).getTopicName());
+        assertEquals("https://img/winter.jpg", byId.get(winter.getId()).getTopicCover());
+        assertEquals("阿北", byId.get(winter.getId()).getLeaderName());
+        assertEquals(21L, byId.get(night.getId()).getTopicId());
+        assertEquals("https://img/n1.jpg", byId.get(night.getId()).getTopicCover());
+        assertEquals(null, byId.get(orphan.getId()).getTopicId());
+        assertEquals(null, byId.get(orphan.getId()).getTopicCover());
+        assertEquals(4, byId.get(orphan.getId()).getMaxMembers());
     }
 }

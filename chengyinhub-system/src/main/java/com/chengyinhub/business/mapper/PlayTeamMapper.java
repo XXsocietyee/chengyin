@@ -43,6 +43,8 @@ public interface PlayTeamMapper {
                             @Param("ownerId") Long ownerId);
     int hasCurrentNpcRegistration(@Param("memberId") Long memberId, @Param("topicId") Long topicId);
     List<PlayTeam> selectMyTeams(Long memberId);
+    /** 队伍页一期:「我的队伍」行带路线 id / 名称 / 封面原始列与队长昵称(左连接,一次查出)。 */
+    List<com.chengyinhub.business.domain.vo.PlayTeamMyVO> selectMyTeamCards(@Param("memberId") Long memberId);
     /** r17 L15 导演台:本场次进行中的队伍(status 0/1/2),只读。 */
     List<PlayTeam> selectActivityTeams(@Param("activityId") Long activityId);
     /** 第九轮 m2:同场路线。给定成员里仍在这一场(已付费、报名有效)的人,带他所在的本场队伍(没有队伍为 null)。 */

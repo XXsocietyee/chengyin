@@ -50,6 +50,20 @@ class PlayTeamMapperSqlTest {
         assertGameLifecycleDeadline(sql("endExpiredTeam", p));
     }
 
+    // 队伍页一期:「我的队伍」一次左连接带出路线与队长昵称;只连本人在队的队伍,场次 / 主题 / 队长缺失时行照常返回
+    @Test
+    void myTeamCardsLeftJoinRouteAndLeaderInOneQueryForOwnMembershipOnly() throws Exception {
+        String sql = sql("selectMyTeamCards", Collections.singletonMap("memberId", 7L));
+        assertTrue(sql.contains("join play_team_member m on m.team_id = t.id and m.member_id = ? and m.status = 1"), sql);
+        assertTrue(sql.contains("left join cms_activity activity on t.owner_type = 2 and activity.id = t.owner_id"), sql);
+        assertTrue(sql.contains("left join cms_topic topic on topic.id = activity.topic_id"), sql);
+        assertTrue(sql.contains("left join ums_member leader on leader.id = t.leader_member_id"), sql);
+        assertTrue(sql.contains("topic.name as topic_name"), sql);
+        assertTrue(sql.contains("leader.nickname as leader_name"), sql);
+        assertFalse(sql.matches(".*(?:phone|mobile|real_name|id_card|openid).*"), sql);
+        assertTrue(sql.contains("order by t.status asc, t.create_time desc"), sql);
+    }
+
     @Test
     void memberRosterSelectsNicknameAndAvatarButNoPrivateProfileFields() throws Exception {
         String sql = sql("selectActiveMembers", Collections.singletonMap("teamId", 1L));

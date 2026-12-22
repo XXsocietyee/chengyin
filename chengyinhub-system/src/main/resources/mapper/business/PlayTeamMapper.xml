@@ -344,6 +344,28 @@
         order by t.status asc, t.create_time desc
     </select>
 
+    <!-- 队伍页一期:「我的队伍」带路线与队长昵称,一次左连接查出(场次 / 主题 / 队长缺失时这些列为空,行照常返回) -->
+    <resultMap id="PlayTeamMyResult" type="com.chengyinhub.business.domain.vo.PlayTeamMyVO" extends="PlayTeamResult">
+        <result property="topicId" column="topic_id"/>
+        <result property="topicName" column="topic_name"/>
+        <result property="topicImgUrl" column="topic_img_url"/>
+        <result property="topicImgArr" column="topic_img_arr"/>
+        <result property="leaderName" column="leader_name"/>
+    </resultMap>
+
+    <select id="selectMyTeamCards" resultMap="PlayTeamMyResult">
+        select t.id, t.owner_type, t.owner_id, t.leader_member_id, t.invite_code, t.title, t.join_mode,
+               t.max_members, t.joined_count, t.status, t.expire_time, t.create_time, t.update_time,
+               topic.id as topic_id, topic.name as topic_name, topic.img_url as topic_img_url, topic.img_arr as topic_img_arr,
+               leader.nickname as leader_name
+        from play_team t
+        join play_team_member m on m.team_id = t.id and m.member_id = #{memberId} and m.status = 1
+        left join cms_activity activity on t.owner_type = 2 and activity.id = t.owner_id
+        left join cms_topic topic on topic.id = activity.topic_id
+        left join ums_member leader on leader.id = t.leader_member_id
+        order by t.status asc, t.create_time desc
+    </select>
+
     <!-- r17 L15 导演台:本场次仍在进行的队伍(招募 / 锁定 / 已出发),只读 -->
     <select id="selectActivityTeams" resultMap="PlayTeamResult">
         select t.id, t.owner_type, t.owner_id, t.leader_member_id, t.invite_code, t.title, t.join_mode,
