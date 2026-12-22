@@ -55,11 +55,81 @@ nonce 判定：`claims.nonce == sha256hex(rawNonce)`，且 Redis 键被本次请
 
 既有错误不变：`参数有误`、`Apple登录未配置`、`Apple 身份校验失败`、`账号已被冻结`、`账号已删除`、`注册失败`。客户端遇到任何 `APPLE_NONCE_*` 应重新取 nonce、重新发起 Apple 授权，不要重放旧 identityToken。
 
-## 3. `POST /api/user/deregister/apply`（需登录，新增可选字段）
+## 3. 账号注销的本人确认（`/api/user/deregister/precheck` 与 `/apply`，需登录）
 
-新增可选字段 `authorizationCode`：Sign in with Apple 账号在注销页重新授权拿到的 code。只作撤销材料，**不是**本人验证方式（验证仍是 SMS / 微信，规则不变）。申请成功（`PENDING`）且会员有 appleId 时，后端立即用它换 refresh_token 并加密保存；换取失败不影响申请结果，响应与现状相同。
+Apple 要求在 App 内创建的账号能在 App 内删除。只用 Apple 登录、或在 iPhone 上用微信登录的账号此前 precheck 回 `UNAVAILABLE`，无法注销；现在分别回 `APPLE`、`WECHAT_APP`。
 
-> 现状缺口（本次未改）：iOS 对「无手机号、无微信」的纯 Apple 账号期待 `verificationMethod == "APPLE"` 并上送 `identityToken`，后端 precheck 目前对这类账号返回 `UNAVAILABLE`，`apply` 也不接受 identityToken 作为验证方式。补齐属于新的验证方式，需另行批准。
+### 3.1 precheck 的 `verificationMethod`
+
+由账号决定（`DeregistrationVerification.methodOf`，precheck 与 apply 共用同一段代码），按顺序取第一个满足的：
+
+| 顺序 | 条件（`ums_member`） | `verificationMethod` | apply 需要的证明 |
+|---|---|---|---|
+| 1 | `phone` 非空 | `SMS` | `smscode`（不变） |
+| 2 | `wx_open_id` 非空 | `WECHAT` | `wxcode` = 小程序 `wx.login` code（不变） |
+| 3 | `app_open_id` 非空 | `WECHAT_APP`（新） | `wxcode` = iPhone App 微信授权 code |
+| 4 | `apple_id` 非空 | `APPLE`（新） | `identityToken` + `rawNonce`（+ 可选 `authorizationCode`） |
+| 5 | 都没有 | `UNAVAILABLE` | — |
+
+只在 `status = ELIGIBLE` 时回报。客户端提交别的证明不能越过排在前面的方式（例如有手机号的账号带 `identityToken` 仍要 `smscode`）。
+
+兼容：老版本小程序只认识 `SMS` / `WECHAT` / `UNAVAILABLE`，其余值按 `UNAVAILABLE` 处理（`deregister-flow.js`）——对这些账号与此前的回报一致，不会出现新的失败。iPhone App（`native/launch-1217`、`ui/preview-1220`）认识 `APPLE`，把不认识的值（含 `WECHAT_APP`）当不可用。
+
+### 3.2 `POST /api/user/deregister/apply`
+
+表单字段（`application/x-www-form-urlencoded` 或 multipart）：
+
+| 字段 | 何时需要 | 说明 |
+|---|---|---|
+| `requestId` | 总是 | ≤ 64 字符（不变） |
+| `smscode` | `SMS` | 不变 |
+| `wxcode` | `WECHAT` / `WECHAT_APP` | `WECHAT`：小程序 `wx.login` code；`WECHAT_APP`：iPhone App 微信 SDK 授权 code（与 `/api/login/wechat/app` 的 `code` 相同类型） |
+| `identityToken` | `APPLE` | 注销页**刚刚**重新发起 Sign in with Apple 拿到的 identityToken |
+| `rawNonce` | `APPLE`，**永远必填** | 先调第 1 节 `POST /api/login/apple/nonce` 拿 rawNonce，`request.nonce = sha256hex(rawNonce)`；这里上送原文。**不看 `apple.login.nonce.mode`**，即使登录处于 off/shadow 也必填 |
+| `authorizationCode` | 可选 | Apple 回传的 code；申请成功（`PENDING`）后换 refresh_token 加密保存，注销完成后撤销（第 4 节）。不是本人证明，换取失败不影响申请 |
+
+服务端顺序（不变部分照旧）：登录 → 同意《账号注销须知》当前版本 → `requestId` 合法 → **已有 PENDING 则直接回放**（回包丢失的重试不再要证明）→ 按 3.1 校验证明 → 阻断项 → 写 PENDING，7 天冷静期。
+
+`APPLE` 证明的判定：
+1. identityToken 验签（RS256 + JWKS 缓存）、`iss`、`aud` = sys_config `apple.clientId`、未过期；
+2. nonce：`claims.nonce == sha256hex(rawNonce)` 且 Redis 键被本次原子删除（一次性）；验签通过即消费；
+3. `sub` 等于本会员 `apple_id`；
+4. `iat` 在最近 5 分钟内（允许 60 秒时钟偏差）。
+
+`WECHAT_APP` 证明：用 `app.wechat.app.appid` / `app.wechat.app.appsecret` 走开放平台 `sns/oauth2/access_token`（与 `/api/login/wechat/app` 同一换取），换出的 openid 必须等于本人 `app_open_id`。code 单次有效；同 IP、同账号各每分钟 10 次。只确认本人，不签发会话。
+
+失败返回（任何一种都不写数据、不改账号）：
+```json
+{ "code": 500, "msg": "Apple 确认已超过 5 分钟，请重新确认本人", "errorCode": "DEREGISTER_APPLE_PROOF_EXPIRED" }
+```
+| errorCode | msg | 含义 |
+|---|---|---|
+| `DEREGISTER_APPLE_PROOF_MISSING` | 请先通过 Apple 重新确认本人 | 没传 identityToken |
+| `DEREGISTER_APPLE_PROOF_INVALID` | Apple 身份校验失败，请重新确认本人 | 验签 / iss / aud / exp 不通过 |
+| `DEREGISTER_APPLE_NONCE_MISSING` | Apple 确认缺少一次性校验，请重新确认本人 | 没传 rawNonce，或 identityToken 里没有 nonce |
+| `DEREGISTER_APPLE_NONCE_INVALID` | Apple 确认校验不通过，请重新确认本人 | sha256hex(rawNonce) 与 claim 不符，或 rawNonce 超长 |
+| `DEREGISTER_APPLE_NONCE_USED` | Apple 确认已使用或已过期，请重新确认本人 | nonce 已用过、已过 5 分钟，或不是本服务下发的 |
+| `DEREGISTER_APPLE_NONCE_UNAVAILABLE` | Apple 确认暂不可用，请稍后重试 | Redis 不可用（失败关闭） |
+| `DEREGISTER_APPLE_WRONG_ACCOUNT` | 该 Apple ID 不是当前账号绑定的，请使用登录本账号的 Apple ID 确认 | sub ≠ 本会员 apple_id |
+| `DEREGISTER_APPLE_PROOF_EXPIRED` | Apple 确认已超过 5 分钟，请重新确认本人 | iat 早于 5 分钟前（或在未来） |
+| `DEREGISTER_APPLE_NOT_CONFIGURED` | Apple 确认暂不可用，请稍后重试 | sys_config 没有 `apple.clientId` |
+| `DEREGISTER_WECHAT_APP_FAILED` | 微信身份确认失败，请重新确认本人 | `WECHAT_APP` 的 code 无效 / 已用 / 不是本人 / 限频 / 未配置 |
+
+`SMS`、`WECHAT` 的失败文案不变（`验证码输入有误`、`微信身份确认失败，请重新确认本人`），不带 errorCode。客户端遇到任何 `DEREGISTER_APPLE_*`：重新取 nonce、重新发起 Apple 授权、换新的 `requestId` 再提交。
+
+日志：每次 Apple 确认一行 `apple deregister proof member=<id> outcome=<OK|…>`，不含令牌、nonce 或 Apple id；不计入第 7 节登录 nonce 占比。
+
+### 3.3 iPhone App 需要改的地方
+
+对照 `XXsocietyee/chein-app` 的 `native/launch-1217` 与 `ui/preview-1220`（两条分支这部分代码相同）：
+
+1. **注销页 Apple 重新授权要带 nonce**：`DeregistrationAppleReauthSection.swift`（及 `CheinDataL15SettingsLive.swift` 的 Apple 重新授权）现在 `request.requestedScopes = []`、不设 `request.nonce`。改为先 `POST api/login/apple/nonce` 取 `rawNonce`，`request.nonce = sha256hex(rawNonce)`，并在 apply 表单里加 `rawNonce`。不带它，后端一律回 `DEREGISTER_APPLE_NONCE_MISSING`。
+2. **apply 的传输白名单放行 Apple 表单**：`AccountComplianceContractGlue.acceptsApply` 只接受键集合恰为 `["requestId","smscode"]` 的表单；`requestId` + `identityToken` + `rawNonce`（+ `authorizationCode`）会被拒在本地（`APIError.notConfigured`），请求根本到不了后端。
+3. **`WECHAT_APP`**：两个解析器（`ComplianceDeregistration` 与 `AccountPublishGapModels.deregisterPrecheck`）把它当 `UNAVAILABLE`。要支持 iPhone 微信账号注销：识别 `WECHAT_APP`，在注销页拉起微信 SDK 授权，把 code 作为 `wxcode` 上送（构造器已有 `wxCode:` 参数，但没有调用者），白名单同样放行 `requestId` + `wxcode`。
+4. **errorCode**：`deregisterApplyRefusal` 只读 `msg`；可直接展示 `msg`（已是给用户看的中文）。若要分支处理（例如 `DEREGISTER_APPLE_NONCE_USED` 自动重新授权），读 `errorCode`。
+5. 字段名已对齐：`identityToken`、`authorizationCode`、`requestId`、`verificationMethod`、`APPLE` 与 App 现有命名一致，后端未改名。
+
+（另见第 7 节：App 登录现在也不发 nonce，切 enforce 前必须先发版。）
 
 ## 4. 令牌存储与撤销（无对外接口）
 
@@ -111,5 +181,7 @@ Apple 公钥按 kid 进程内缓存 24 小时；kid 未命中或过期时拉一�
    - 最近 7 天 `STORE_UNAVAILABLE` 为 0（enforce 下 Redis 不可用即失败关闭）。
    改动即时生效，无需重启；若 sys_config 有缓存按现有刷新方式刷新。
 6. 回退：改回 `shadow` 或 `off` 即可，无需发版。
+
+注销页的 Apple 本人确认（`verificationMethod=APPLE`）**不看这个开关**，nonce 永远必填，见第 3 节。
 
 验收（TEST 环境）：同一 identityToken + rawNonce 第二次登录被拒（enforce）；enforce 缺 nonce 被拒、shadow 放行留日志；注销 APPLE 账号后作业日志/审计出现 `APPLE_TOKEN_REVOKED`，且「设置 → 使用 Apple 登录的 App」不再列出本 App；断开 Apple JWKS 时缓存期内登录仍成功。
