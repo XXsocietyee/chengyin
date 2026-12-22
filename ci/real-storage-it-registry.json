@@ -786,7 +786,7 @@
       "note": "Passes sold through Apple (docs/api/apple-pass.md): migration_20261222_apple_pass.sql run twice, production mappers, real transactions, Apple's own verifier on a certificate chain generated in the test. No network, no Apple call. Source registration, execution evidence is the dispatched run receipt only."
     },
     "com.chengyinhub.business.it.ContactlessStartMySqlIT": {
-      "tests": 13,
+      "tests": 14,
       "storage": [
         "mysql"
       ],
