@@ -436,5 +436,47 @@
     "selector": ".cr-more",
     "decl": "color: var(--cy-color-text-secondary)",
     "reason": "r17-L17 c1-P1-2 本城路线目录页(新文件),两种渲染同一份,新增元素不是 Skyline 适配(integ/r17 补登)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-mixer/index.wxss",
+    "selector": ".mx__m",
+    "decl": "position: relative",
+    "reason": "PR #459(4ddb7e47)调音台静音键热区:::after 把可点区上下撑到 88rpx,外观不变;两种渲染同一行为(integ/r17 补登)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-mixer/index.wxss",
+    "selector": ".mx__m::after",
+    "decl": "content: \"\"",
+    "reason": "PR #459(4ddb7e47)调音台静音键热区:::after 把可点区上下撑到 88rpx,外观不变;两种渲染同一行为(integ/r17 补登)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-mixer/index.wxss",
+    "selector": ".mx__m::after",
+    "decl": "position: absolute",
+    "reason": "PR #459(4ddb7e47)调音台静音键热区:::after 把可点区上下撑到 88rpx,外观不变;两种渲染同一行为(integ/r17 补登)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-mixer/index.wxss",
+    "selector": ".mx__m::after",
+    "decl": "left: 0",
+    "reason": "PR #459(4ddb7e47)调音台静音键热区:::after 把可点区上下撑到 88rpx,外观不变;两种渲染同一行为(integ/r17 补登)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-mixer/index.wxss",
+    "selector": ".mx__m::after",
+    "decl": "right: 0",
+    "reason": "PR #459(4ddb7e47)调音台静音键热区:::after 把可点区上下撑到 88rpx,外观不变;两种渲染同一行为(integ/r17 补登)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-mixer/index.wxss",
+    "selector": ".mx__m::after",
+    "decl": "top: -12rpx",
+    "reason": "PR #459(4ddb7e47)调音台静音键热区:::after 把可点区上下撑到 88rpx,外观不变;两种渲染同一行为(integ/r17 补登)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-mixer/index.wxss",
+    "selector": ".mx__m::after",
+    "decl": "bottom: -12rpx",
+    "reason": "PR #459(4ddb7e47)调音台静音键热区:::after 把可点区上下撑到 88rpx,外观不变;两种渲染同一行为(integ/r17 补登)"
   }
 ]

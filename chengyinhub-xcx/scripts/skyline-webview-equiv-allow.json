@@ -2817,12 +2817,6 @@
   },
   {
     "file": "pages/play/index.wxss",
-    "selector": ".gp2__ctl-a--ready",
-    "decl": "animation: gp2Ready 1.6s infinite",
-    "reason": "r17 L09 #10 新功能样式,两种渲染都要:hintReadyAfter 到了「提示」入口脉动(从不自动打开),减动效时关掉;WebView 回落须与 Skyline 同样显示"
-  },
-  {
-    "file": "pages/play/index.wxss",
     "selector": ".play--reduced-motion .gp2__ctl-a--ready",
     "decl": "animation: none",
     "reason": "r17 L09 #10 新功能样式,两种渲染都要:hintReadyAfter 到了「提示」入口脉动(从不自动打开),减动效时关掉;WebView 回落须与 Skyline 同样显示"

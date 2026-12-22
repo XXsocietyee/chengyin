@@ -1,12 +1,5 @@
 [
  {
-  "file": "pages/playkit/components/playkit-mixer/index.wxss",
-  "selector": ".mx__m",
-  "decl": "box-shadow: inset 0 0 0 2rpx currentColor",
-  "to": "box-shadow: inset 0 0 0 2rpx var(--gk-ink)",
-  "reason": "同值:currentColor = 本规则 color: var(--gk-ink);唯一改色的 .mx__m.is-on 同时 box-shadow:none"
- },
- {
   "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
   "selector": ".gk-look--paper .mc__k",
   "decl": "letter-spacing: .24em",
