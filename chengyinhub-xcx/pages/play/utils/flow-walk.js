@@ -32,6 +32,8 @@ const LEAD_URL = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-
 const leadHeld = (p) => !!p._storyNarration && /\|carol-lead$/.test(p._storyNarration.held())
 const locPoint = (loc) => (loc && num(loc.latitude) !== null && num(loc.longitude) !== null ? { lat: Number(loc.latitude), lng: Number(loc.longitude) } : null)
 
+/** 站名去掉路线序号「1 · 外滩源」→「外滩源」(play-fly / run-start-mode 共用,r17 L06 收口) */
+const stripNo = (s) => String(s || '').replace(/^\s*\d+\s*[·.、]\s*/, '')
 function distanceText(m) {
   if (m == null) return ''
   return m >= 1000 ? (m / 1000).toFixed(1) + ' 公里' : Math.round(m) + ' 米'
@@ -128,7 +130,7 @@ function readingRoute(nodes, chapterId, km) {
     count: stops.length,   // WXML 里 stops.length 在真机渲染层取不到(DevTools 实测为空),条件与「N 站」都读 count
     stops: stops.map((n) => {
       const i = all.findIndex((x) => sameId(x.nodeId, n.nodeId))
-      return { id: n.nodeId, n: n.placeNum != null ? (Number(n.placeNum) || '') : i >= 0 ? i + 1 : 0, name: String(n.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''), done: !!n.done, now: !!(next && sameId(next.nodeId, n.nodeId)) }
+      return { id: n.nodeId, n: n.placeNum != null ? (Number(n.placeNum) || '') : i >= 0 ? i + 1 : 0, name: stripNo(n.name), done: !!n.done, now: !!(next && sameId(next.nodeId, n.nodeId)) }
     }),
   }
 }
@@ -169,7 +171,7 @@ function doneStopCard(n, nodes, mood, mine) {
   return {
     kind: 'stopdone', nodeId: n.nodeId, mood: mood || '',
     k: (n.placeNum != null ? (Number(n.placeNum) > 0 ? '第 ' + Number(n.placeNum) + ' 站 · ' : '') : at >= 0 ? '第 ' + (at + 1) + ' 站 · ' : '') + '已完成',   // 1.06z 复查:与到站半屏、章首清单同一个站号
-    name: String(n.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''),
+    name: stripNo(n.name),
     result: skipped ? '已跳过' : noPhoto ? '没拍照，照样算过' : clip60(answer) || '已完成',
     mine: skipped || same || noPhoto ? '' : clip60(own), mineImg: img, ans: !skipped && !noPhoto && (own && !same || img) ? clip60(answer) : '', same: !skipped && !noPhoto && same,
   }
@@ -392,5 +394,5 @@ function methods() {
 
 module.exports = {
   data, methods, compassView, legView, briefView, pillTuck, chapterStops, needleAngle, walkMinutes,
-  readingRoute, placeRoute, placeChapterCover, flowStep, doneStopCard, opensInPlace, seenParas, attachRide, detachRide, notifyRide, WALK_M_PER_MIN,
+  distanceText, stripNo, readingRoute, placeRoute, placeChapterCover, flowStep, doneStopCard, opensInPlace, seenParas, attachRide, detachRide, notifyRide, WALK_M_PER_MIN,
 }

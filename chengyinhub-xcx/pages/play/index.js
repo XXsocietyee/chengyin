@@ -4460,9 +4460,9 @@ Page({
     if (inlineKit && !kitPlaced && !this._playKitNodeId) items.push({ kind: 'kit', mood: curMood });
     // 存量章节没有块流:检定仍可内嵌;完整块流只在其所属的未完成节点处铺。
     if (inlineCheck && !(blocks && blocks.length)) items.push({ kind: 'journeyCheck', nodeId: check.nodeId, mood: curMood });
-    this._pushStoryTasks(items, nodes, blocks, readOnly, curMood);   // V3-15:故事流只放故事,没写内容不再补一句系统提示;延伸任务收进一行入口
-    // r17-L03 渲染不变量:截断在未完成站时流末必须有站卡或能点的章末行;没有 ⇒ 补这一站的站卡(点它走到站流程)并上报一次
-    if (!readOnly && cutNode && flowDeadEnd(items, cutNode.nodeId, this.data)) { this._reportFlowDeadEnd(cutNode.nodeId, items, chap0); if (cutNode.n) items.push(Object.assign(storyGameEntry(cutNode.n, curMood), { sheet: 1 })); }
+    this._placeGoStart(items, readOnly); this._pushStoryTasks(items, nodes, blocks, readOnly, curMood);   // r17 #6:首站还没开局 → 第一章末「去起点」卡   // V3-15:故事流只放故事,没写内容不再补一句系统提示;延伸任务收进一行入口
+    // r17-L03 渲染不变量:截断在未完成站时流末必须有站卡或能点的章末行;没有 ⇒ 补这一站的站卡(点它走到站流程)并上报一次。r17-L06「去起点」卡本身就是这一站的出口(我到起点了),有它不再补
+    if (!readOnly && cutNode && !items.some((it) => it.kind === 'gostart') && flowDeadEnd(items, cutNode.nodeId, this.data)) { this._reportFlowDeadEnd(cutNode.nodeId, items, chap0); if (cutNode.n) items.push(Object.assign(storyGameEntry(cutNode.n, curMood), { sheet: 1 })); }
     if (holdCover) flowWalk.placeChapterCover(items, { kind: 'cover', text: '', url: String(chap0.cover) });
     if (!readOnly && claims.length) this._claimThoughts(claims);
     // 只读回看一屏可读内容都没有(只有封面或空):不开空故事页,交给回看方按走完离开
@@ -6840,7 +6840,7 @@ Page({
     if (!node) return;
     if (this._arrivalWriteUnknown) { this._arrivalUnknownPrompt(); return; }
     // 开局闸(业主 2026-11-13):只看本局是否已开局,与首站是否用高级玩法无关——解开玩法不等于人在起点。
-    const needsLocation = this._startLocationNeeded() && !this._deskStart() && !this._declinedDesk();   // CG-ALL-11:选了桌面完成就不要定位;routes16 三轮:拒了定位、没码可扫 = 桌面完成
+    const needsLocation = this._startLocationNeeded() && !this._deskStart();   // CG-ALL-11:选了桌面完成就不要定位;r17 #6(c1 P0-1):拒了定位不再悄悄降成桌面完成 —— 走 _locateThen → 「换个方式开局」表(开启定位 / 替代站 / 桌面完成)由玩家选
     if (!this.data.gpsOk && !this._isStoryGame(node) && needsLocation) { this._locateThen(() => this.onArriveTap()); return; }   // a1-v3-21 问过不再弹说明;授权后接着到达
     if (needsLocation && this.data.gpsOk && !this._isStoryGame(node) && locOnce.isStaleFix(this._loc, Date.now(), this._staleFixFailedAt)) { this._freshStartFix(() => this.onArriveTap()); return; }
     const tooFar = this._chosenStartMode() ? '' : this._startTooFar(node);   // 选了替代站 / 桌面完成:距离由服务端按替代站判
@@ -8233,11 +8233,11 @@ Page({
   /** 开局太远:不是一闪而过的 toast,而是停住的弹窗 + 「重新定位」重试(数字不断行) */
   _startRefusal(message, retry) {
     const lowAccuracy = message === START_ACCURACY_LOW_TEXT;
-    const text = lowAccuracy ? '' : keepMeasure(message || ('离起点太远，请到起点 ' + ARRIVAL_START_RADIUS_TEXT + '内再开始'));
+    const acc = Math.round(Number((this._loc || {}).accuracy)) || 0, text = lowAccuracy ? (acc > 0 ? '误差约 ' + acc + ' 米，到开阔处再试' : '') : keepMeasure(this._farNote(message));   // r17 #6(c1 P0-2):写出实际距离;精度不足也写一句为什么
     const session = this._sessionKey(), offer = this._startModesAvailable();   // CG-ALL-11:还没开局时可换替代站 / 桌面完成
-    cyModal.show({ title: lowAccuracy ? START_ACCURACY_LOW_TEXT : '还没到起点', content: text, confirmText: this._playLocationDeclined ? '开启定位' : '重新定位', cancelText: offer ? '换个方式' : '知道了',
+    cyModal.show({ title: lowAccuracy ? START_ACCURACY_LOW_TEXT : '还没到起点', content: text, confirmText: this._playLocationDeclined ? '开启定位' : '重新定位', cancelText: offer ? '导航或换方式' : '导航',
       success: (result) => {
-        if (!this._isPlayAccountCurrent() || session !== this._sessionKey()) return; if (!result.confirm) { if (offer) this._offerStartModes(retry); return; }
+        if (!this._isPlayAccountCurrent() || session !== this._sessionKey()) return; if (!result.confirm) { if (!offer) this.onGoStartNav(); else this._offerStartModes(retry, true); return; }   // r17 #6:另一颗钮 = 腾讯地图导航去起点(还能开局时与替代站 / 桌面完成同一张表)
         if (this._playLocationDeclined) { this._setPendingStart(retry); this.onEnableLocation(); return; }
         cyLoading.show('正在定位');   // routes16 N3:高精度定位要几秒,点了「重新定位」得看得见在定位,最多等 8 秒
         wx.getLocation({ type: 'gcj02', isHighAccuracy: true, highAccuracyExpireTime: 8000,

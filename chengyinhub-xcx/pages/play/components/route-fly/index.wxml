@@ -28,6 +28,8 @@
     <image class="fv__poster" wx:if="{{vposter}}" src="{{vposter}}" mode="aspectFill" aria-hidden="true" />
     <video id="flyVideo" class="fv {{vshow ? 'on' : ''}}" src="{{vsrc}}" poster="{{vposter}}" autoplay="{{!reducedMotion}}" muted="{{true}}" controls="{{false}}" show-center-play-btn="{{false}}" show-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-mute-btn="{{false}}" enable-progress-gesture="{{false}}" object-fit="cover" bindplay="onVPlay" bindtimeupdate="onVPlay" bindended="onVEnd" binderror="onVErr" bindloadedmetadata="onVMeta" aria-label="路线总览"></video>
   </block>
+  <!-- r17 #6(c1 P1-5)常驻「跳过」:开场视频播着 / 飞越动画还没落定时都在右下角(避开胶囊);同级 view,不盖在原生 video 上接点按 -->
+  <view class="fv__skip" wx:if="{{!leg && !cardOn && (vmode === 'video' || ready)}}" catchtap="onSkip" aria-role="button" hover-class="op2__go--on" hover-stay-time="80">跳过</view>
   <view class="m3cloud {{cloudGo ? 'go' : ''}}" wx:if="{{!leg && !reducedMotion && !noClouds && !vmode}}">
     <view class="m3cloud__i"></view>
     <view class="m3cloud__i m3cloud__i--2"></view>

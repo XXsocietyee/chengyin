@@ -114,10 +114,10 @@ test('F-R2-6 开场页简介剥掉开头的【…】营销标签,其余保留', 
 
 // ---- 三轮(1.06z20)----
 
-test('F-R3-1 P0 拒了定位(暂不开启)、没选开局方式:玩完首站后的到达改成桌面完成发出去,不再卡在 0/N', () => {
+test('F-R3-1 P0 → r17 #6(c1 P0-1):拒了定位(暂不开启)不再悄悄、永久降成桌面完成;到达时交给「换个方式开局」表,开启定位排第一', () => {
   const stub = (rel, exports) => { const p = require.resolve(path.join(ROOT, rel)); const saved = require.cache[p]; require.cache[p] = { id: p, filename: p, loaded: true, exports }; return () => { if (saved) require.cache[p] = saved; else delete require.cache[p] } }
-  const toasts = []
-  const undo = [stub('utils/toast.js', (t) => toasts.push(t)), stub('utils/modal.js', { show() {} })]
+  const toasts = [], modals = []
+  const undo = [stub('utils/toast.js', (t) => toasts.push(t)), stub('utils/modal.js', { show(o) { modals.push(o) } })]
   const modPath = path.join(ROOT, 'pages/play/utils/run-start-mode.js')
   delete require.cache[modPath]
   const rsm = require(modPath)
@@ -128,7 +128,7 @@ test('F-R3-1 P0 拒了定位(暂不开启)、没选开局方式:玩完首站后�
   const onArriveTap = new Function('locOnce', 'return ({' + body.replace(/,\s*$/, '') + '}).onArriveTap')(locOnce)
   try {
     const sent = []
-    let located = 0, offered = 0
+    let located = 0, enabled = 0, pending = null
     const make = (codes) => Object.assign({
       data: Object.assign({ mode: 1, isPreview: false, isMock: false, gpsOk: false, nodes: [{ nodeId: 1, done: false, lat: 30, lng: 120 }] }, rsm.data),
       setData(p) { Object.assign(this.data, p) },
@@ -138,33 +138,47 @@ test('F-R3-1 P0 拒了定位(暂不开启)、没选开局方式:玩完首站后�
       _startLocationNeeded() { return !this.data.nodes.some((n) => n.done) },
       _arriveTarget() { return this.data.nodes[0] },
       _isStoryGame: () => false,
-      _startTooFar: () => '150.3 公里',
-      _startRefusal() { offered++ },
+      _startTooFar: () => '',
       _locateThen() { located++ },
+      _setPendingStart(fn) { pending = fn },
+      onEnableLocation() { enabled++ },
       arrive(id) { sent.push({ id, params: this._startModeParams() }) },
       onArriveTap,
     }, rsm.methods())
 
     const page = make(false)
     page.onArriveTap()
-    assert.deepEqual(sent, [{ id: 1, params: { startMode: 'DESK' } }], '到达带 startMode=DESK(服务端 DESK 开局不要定位)')
-    assert.equal(located, 0, '不再落进「开启定位」死循环')
-    assert.equal(offered, 0, '不按「离起点太远」拦')
-    assert.equal(page._deskStart(), true, '之后整局按桌面完成(不报距离)')
-    assert.equal(toasts.length, 1)
-    assert.match(toasts[0], /桌面完成.*只得探索值与徽章/, '告诉玩家奖励口径')
+    assert.deepEqual(sent, [], '不再自动带 startMode=DESK 发出去')
+    assert.equal(located, 1, '走 _locateThen(问过没开 → _locationDeclinedToast → 换个方式开局)')
+    assert.equal(page._deskStart(), false, '奖励口径没被悄悄锁成桌面完成')
+    assert.equal(toasts.length, 0)
 
-    const scan = make(true)   // 有站点码:照旧走扫码到达,不悄悄降成桌面完成
-    scan.onArriveTap()
-    assert.equal(located, 1)
-    assert.equal(sent.length, 1)
-    assert.equal(scan._deskStart(), false)
+    // _locationDeclinedToast 落到的那张表:开启定位第一,桌面完成写明奖励口径
+    assert.equal(page._offerStartModes(), true)
+    assert.deepEqual(page.data.startModeSheetItems, ['我已在现场 · 开启定位', '桌面完成 · 只得探索值与徽章'])
+    page.onStartModeSelect({ detail: { index: 0 } })
+    assert.equal(enabled, 1, '选「开启定位」= 走开启定位(系统拒过就去设置)')
+    assert.equal(typeof pending, 'function', '拿到定位后接着到达')
+    pending()
+    assert.equal(located, 2)
+    // 玩家明确选桌面完成(确认后)才按桌面完成开局
+    page._offerStartModes()
+    page.onStartModeSelect({ detail: { index: 1 } })
+    assert.equal(modals.length, 1)
+    page._startTooFar = () => ''
+    modals[0].success({ confirm: true })
+    assert.deepEqual(sent, [{ id: 1, params: { startMode: 'DESK' } }])
+    assert.equal(page._deskStart(), true)
 
-    const asked = make(false)   // 还没拒(没问过 / 开着定位等):不改
+    const asked = make(false)   // 还没拒(没问过 / 开着定位等):照旧
     asked._playLocationDeclined = false
     asked.onArriveTap()
-    assert.equal(located, 2)
+    assert.equal(located, 3)
     assert.equal(asked._deskStart(), false)
+    assert.equal(asked._offerStartModes(), true)
+    assert.deepEqual(asked.data.startModeSheetItems, ['桌面完成'], '没拒过定位不出「开启定位」')
+    assert.equal(asked._offerStartModes(null, true), true)
+    assert.deepEqual(asked.data.startModeSheetItems, ['导航去起点', '桌面完成'], '开局拦截弹窗的「导航或换方式」:导航排第一')
   } finally { undo.forEach((u) => u()); delete require.cache[modPath] }
 })
 
@@ -390,7 +404,7 @@ test('P2 模拟器 9914001:人在站上 0 米,一次性取位(首次读数 / 重
   const once = require('../../pages/play/utils/play-location-once.js').methods()
   const st1 = { nodeId: 1, lat: 30, lng: 120, vm: 0, done: false }
   const page = Object.assign({}, once, { data: { nextNode: st1, nodes: [st1], nav: {}, nearNodeId: null }, setData(p) { Object.assign(this.data, p) },
-    _questArrivalCandidates: () => [], _questAwaitsArrival: () => false, _nodeById: () => null, haversine: () => 0 })
+    _questArrivalCandidates: () => [], _questAwaitsArrival: () => false, _nodeById: () => null, haversine: () => 0, _arriveCue() {} })   // r17 #6 到站提醒另测(r17-l06-first-arrival)
   page._loc = { latitude: 30, longitude: 120, accuracy: 10 }
   page._updateNear()
   assert.equal(page.data.nearNodeId, 1)
