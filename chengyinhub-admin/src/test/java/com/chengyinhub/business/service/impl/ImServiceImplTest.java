@@ -1059,4 +1059,34 @@ class ImServiceImplTest {
         return row;
     }
 
+
+    // K3-1224:超长私信/附加信息/举报理由在落库前拒绝,且不触达 mapper。
+    @Test
+    void oversizedDmContentIsRejectedBeforeInsert() {
+        ImServiceImpl service = service();
+        when(memberMapper.selectByConvAndMember(100L, 1L)).thenReturn(member(1L));
+        String tooLong = "x".repeat(ImServiceImpl.MAX_CONTENT_LENGTH + 1);
+        assertThrows(com.chengyinhub.common.exception.ServiceException.class,
+                () -> service.send(1L, 100L, null, 1, tooLong, null, null));
+        verify(messageMapper, never()).insertImMessage(any());
+    }
+
+    @Test
+    void oversizedDmExtraJsonIsRejectedBeforeInsert() {
+        ImServiceImpl service = service();
+        when(memberMapper.selectByConvAndMember(100L, 1L)).thenReturn(member(1L));
+        String tooLong = "{\"k\":\"" + "x".repeat(ImServiceImpl.MAX_EXTRA_JSON_LENGTH) + "\"}";
+        assertThrows(com.chengyinhub.common.exception.ServiceException.class,
+                () -> service.send(1L, 100L, null, 1, "hi", tooLong, null));
+        verify(messageMapper, never()).insertImMessage(any());
+    }
+
+    @Test
+    void oversizedReportReasonIsRejectedBeforeAudit() {
+        ImServiceImpl service = service();
+        String tooLong = "x".repeat(ImServiceImpl.MAX_REPORT_REASON_LENGTH + 1);
+        assertThrows(com.chengyinhub.common.exception.ServiceException.class,
+                () -> service.report(1L, 5L, tooLong));
+        verify(auditTaskService, never()).reportContent(any(), any(), any(), any());
+    }
 }

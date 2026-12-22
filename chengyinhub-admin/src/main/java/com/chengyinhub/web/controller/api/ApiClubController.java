@@ -465,6 +465,25 @@ public class ApiClubController extends BaseController {
         club.setLeaderName(clubService.ownerDisplayName(club));
     }
 
+    /**
+     * K3-1224:joined / nearby 列表直接下发 Club 整行,非主理人不得看到建团资料里的联系电话、地点、
+     * 资质/案例图、入驻自述与审核信息(口径与 PublicClubVO 白名单一致)。owned 列表是主理人自己的,不经过这里。
+     */
+    static Club redactForNonOwner(Club club) {
+        if (club == null) return null;
+        club.setPhone(null);
+        club.setAddress(null);
+        club.setExperience(null);
+        club.setJoinReason(null);
+        club.setCaseImages(null);
+        club.setCertImages(null);
+        club.setRejectReason(null);
+        club.setAuditBy(null);
+        club.setAuditTime(null);
+        club.setRemark(null);
+        return club;
+    }
+
     private void attachTopicCounts(List<Club> clubs) {
         if (clubs == null || clubs.isEmpty()) return;
         List<Long> clubIds = new java.util.ArrayList<>();
@@ -1414,7 +1433,7 @@ public class ApiClubController extends BaseController {
                 attachClubDisplay(c);
                 c.setMemberCount(effectiveMemberCount(c));
                 c.setIsJoined(true);
-                joinedClubs.add(c);
+                joinedClubs.add(redactForNonOwner(c));
             }
         }
         data.put("joined", joinedClubs);
@@ -1450,7 +1469,7 @@ public class ApiClubController extends BaseController {
                 attachClubDisplay(c);
                 c.setMemberCount(effectiveMemberCount(c));
                 c.setIsJoined(true);
-                joined.add(c);
+                joined.add(redactForNonOwner(c));
             }
         }
         data.put("joined", joined);
@@ -1467,7 +1486,7 @@ public class ApiClubController extends BaseController {
             if (c.getId() != null && !mine.contains(c.getId()) && canViewClub(c)) {
                 attachClubDisplay(c);
                 c.setMemberCount(effectiveMemberCount(c));
-                nearby.add(c);
+                nearby.add(redactForNonOwner(c));
                 if (nearby.size() >= 10) break;
             }
         }
