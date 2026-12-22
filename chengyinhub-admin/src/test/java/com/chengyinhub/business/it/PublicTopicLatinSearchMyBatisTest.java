@@ -10,6 +10,7 @@ import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInterceptor;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.mybatis.spring.SqlSessionFactoryBean;
@@ -85,6 +86,11 @@ class PublicTopicLatinSearchMyBatisTest {
         service = new TopicQueryService();
         ReflectionTestUtils.setField(service, "cmsTopicMapper", session.getMapper(CmsTopicMapper.class));
         ReflectionTestUtils.setField(service, "cmsTopicNodeMapper", session.getMapper(CmsTopicNodeMapper.class));
+    }
+
+    /** surefire 同一线程跑多个类:别的类遗留的 PageHelper 线程变量会撞上 applyLatinSearch 的防呆(CI 实测)。 */
+    @BeforeEach void noPendingPage() {
+        PageHelper.clearPage();
     }
 
     @AfterAll void cleanup() {
