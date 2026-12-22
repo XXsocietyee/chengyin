@@ -1,0 +1,98 @@
+[
+  {
+    "file": "components/cy/icon/icons.wxss",
+    "selector": ".cyi--filter-lines",
+    "decl": "--cyi-m: url(\"data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20overflow%3D%22visible%22%20style%3D%22display%3A%20block%3B%22%20width%3D%2218%22%20height%3D%2214%22%20viewBox%3D%220%200%2018%2014%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Cg%20id%3D%22Icon%22%20clip-path%3D%22url(%23clip0_0_18)%22%3E%0A%3Cpath%20id%3D%22Vector%22%20d%3D%22M0%202H18%22%20stroke%3D%22%231C1C1E%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%0A%3Cpath%20id%3D%22Vector_2%22%20d%3D%22M0%207H18%22%20stroke%3D%22%231C1C1E%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%0A%3Cpath%20id%3D%22Vector_3%22%20d%3D%22M0%2012H18%22%20stroke%3D%22%231C1C1E%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%0A%3Cpath%20id%3D%22Vector_4%22%20d%3D%22M5%204C6.10457%204%207%203.10457%207%202C7%200.89543%206.10457%200%205%200C3.89543%200%203%200.89543%203%202C3%203.10457%203.89543%204%205%204Z%22%20fill%3D%22white%22%20stroke%3D%22%231C1C1E%22%20stroke-width%3D%221.5%22%2F%3E%0A%3Cpath%20id%3D%22Vector_5%22%20d%3D%22M13%209C14.1046%209%2015%208.10457%2015%207C15%205.89543%2014.1046%205%2013%205C11.8954%205%2011%205.89543%2011%207C11%208.10457%2011.8954%209%2013%209Z%22%20fill%3D%22white%22%20stroke%3D%22%231C1C1E%22%20stroke-width%3D%221.5%22%2F%3E%0A%3Cpath%20id%3D%22Vector_6%22%20d%3D%22M7%2014C8.10457%2014%209%2013.1046%209%2012C9%2010.8954%208.10457%2010%207%2010C5.89543%2010%205%2010.8954%205%2012C5%2013.1046%205.89543%2014%207%2014Z%22%20fill%3D%22white%22%20stroke%3D%22%231C1C1E%22%20stroke-width%3D%221.5%22%2F%3E%0A%3C%2Fg%3E%0A%3Cdefs%3E%0A%3CclipPath%20id%3D%22clip0_0_18%22%3E%0A%3Crect%20width%3D%2218%22%20height%3D%2214%22%20fill%3D%22white%22%2F%3E%0A%3C%2FclipPath%3E%0A%3C%2Fdefs%3E%0A%3C%2Fsvg%3E%0A\")",
+    "reason": "filter-lines 源图 18×14 带固有宽高 + preserveAspectRatio=none:Skyline 不认 mask-size / mask-repeat,按固有比例纵向平铺出横条。Skyline 用补成正方的取景(viewBox 0 -2 18 18,图形不动);原图在 @supports 里给 WebView,DevTools WebView 逐像素比对 bbox=None"
+  },
+  {
+    "file": "components/cy/icon/icons.wxss",
+    "selector": ".cyi--filter-lines",
+    "decl": "--cyi-m: url(\"data:image/svg+xml,%3Csvg%20overflow%3D%22visible%22%20viewBox%3D%220%20-2%2018%2018%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cg%20clip-path%3D%22url(%23clip0_0_18)%22%3E%3Cpath%20d%3D%22M0%202H18%22%20stroke%3D%22%231C1C1E%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%207H18%22%20stroke%3D%22%231C1C1E%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%2012H18%22%20stroke%3D%22%231C1C1E%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M5%204C6.10457%204%207%203.10457%207%202C7%200.89543%206.10457%200%205%200C3.89543%200%203%200.89543%203%202C3%203.10457%203.89543%204%205%204Z%22%20fill%3D%22white%22%20stroke%3D%22%231C1C1E%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M13%209C14.1046%209%2015%208.10457%2015%207C15%205.89543%2014.1046%205%2013%205C11.8954%205%2011%205.89543%2011%207C11%208.10457%2011.8954%209%2013%209Z%22%20fill%3D%22white%22%20stroke%3D%22%231C1C1E%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M7%2014C8.10457%2014%209%2013.1046%209%2012C9%2010.8954%208.10457%2010%207%2010C5.89543%2010%205%2010.8954%205%2012C5%2013.1046%205.89543%2014%207%2014Z%22%20fill%3D%22white%22%20stroke%3D%22%231C1C1E%22%20stroke-width%3D%221.5%22%2F%3E%3C%2Fg%3E%3Cdefs%3E%3CclipPath%3E%3Crect%20width%3D%2218%22%20height%3D%2214%22%20fill%3D%22white%22%2F%3E%3C%2FclipPath%3E%3C%2Fdefs%3E%3C%2Fsvg%3E\")",
+    "reason": "filter-lines 源图 18×14 带固有宽高 + preserveAspectRatio=none:Skyline 不认 mask-size / mask-repeat,按固有比例纵向平铺出横条。Skyline 用补成正方的取景(viewBox 0 -2 18 18,图形不动);原图在 @supports 里给 WebView,DevTools WebView 逐像素比对 bbox=None"
+  },
+  {
+    "file": "components/cy/icon/icons.wxss",
+    "selector": "@supports (display: block) > .cyi--filter-lines",
+    "decl": "--cyi-m: url(\"data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22%20overflow%3D%22visible%22%20style%3D%22display%3A%20block%3B%22%20width%3D%2218%22%20height%3D%2214%22%20viewBox%3D%220%200%2018%2014%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Cg%20id%3D%22Icon%22%20clip-path%3D%22url(%23clip0_0_18)%22%3E%0A%3Cpath%20id%3D%22Vector%22%20d%3D%22M0%202H18%22%20stroke%3D%22%231C1C1E%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%0A%3Cpath%20id%3D%22Vector_2%22%20d%3D%22M0%207H18%22%20stroke%3D%22%231C1C1E%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%0A%3Cpath%20id%3D%22Vector_3%22%20d%3D%22M0%2012H18%22%20stroke%3D%22%231C1C1E%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%0A%3Cpath%20id%3D%22Vector_4%22%20d%3D%22M5%204C6.10457%204%207%203.10457%207%202C7%200.89543%206.10457%200%205%200C3.89543%200%203%200.89543%203%202C3%203.10457%203.89543%204%205%204Z%22%20fill%3D%22white%22%20stroke%3D%22%231C1C1E%22%20stroke-width%3D%221.5%22%2F%3E%0A%3Cpath%20id%3D%22Vector_5%22%20d%3D%22M13%209C14.1046%209%2015%208.10457%2015%207C15%205.89543%2014.1046%205%2013%205C11.8954%205%2011%205.89543%2011%207C11%208.10457%2011.8954%209%2013%209Z%22%20fill%3D%22white%22%20stroke%3D%22%231C1C1E%22%20stroke-width%3D%221.5%22%2F%3E%0A%3Cpath%20id%3D%22Vector_6%22%20d%3D%22M7%2014C8.10457%2014%209%2013.1046%209%2012C9%2010.8954%208.10457%2010%207%2010C5.89543%2010%205%2010.8954%205%2012C5%2013.1046%205.89543%2014%207%2014Z%22%20fill%3D%22white%22%20stroke%3D%22%231C1C1E%22%20stroke-width%3D%221.5%22%2F%3E%0A%3C%2Fg%3E%0A%3Cdefs%3E%0A%3CclipPath%20id%3D%22clip0_0_18%22%3E%0A%3Crect%20width%3D%2218%22%20height%3D%2214%22%20fill%3D%22white%22%2F%3E%0A%3C%2FclipPath%3E%0A%3C%2Fdefs%3E%0A%3C%2Fsvg%3E%0A\")",
+    "reason": "filter-lines 源图 18×14 带固有宽高 + preserveAspectRatio=none:Skyline 不认 mask-size / mask-repeat,按固有比例纵向平铺出横条。Skyline 用补成正方的取景(viewBox 0 -2 18 18,图形不动);原图在 @supports 里给 WebView,DevTools WebView 逐像素比对 bbox=None"
+  },
+  {
+    "file": "components/cy/icon/index.wxss",
+    "selector": ".cyi::before",
+    "decl": "background-color: currentColor",
+    "reason": "iPhone/开发者工具 Skyline:填色区四边抗锯齿像素不受遮罩 → 每个图标外一圈方框(z46 业主)。Skyline 走居中 92% 纯色渐变取色 + 带前缀遮罩展开属性;WebView 由紧随其后的 @supports(Skyline 整块丢弃)还原 background-color,DevTools WebView 78 枚 × 24/32/44/64rpx 新旧逐像素比对 bbox=None(docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md)"
+  },
+  {
+    "file": "components/cy/icon/index.wxss",
+    "selector": ".cyi::before",
+    "decl": "background-image: linear-gradient(currentColor, currentColor)",
+    "reason": "iPhone/开发者工具 Skyline:填色区四边抗锯齿像素不受遮罩 → 每个图标外一圈方框(z46 业主)。Skyline 走居中 92% 纯色渐变取色 + 带前缀遮罩展开属性;WebView 由紧随其后的 @supports(Skyline 整块丢弃)还原 background-color,DevTools WebView 78 枚 × 24/32/44/64rpx 新旧逐像素比对 bbox=None(docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md)"
+  },
+  {
+    "file": "components/cy/icon/index.wxss",
+    "selector": ".cyi::before",
+    "decl": "background-repeat: no-repeat",
+    "reason": "iPhone/开发者工具 Skyline:填色区四边抗锯齿像素不受遮罩 → 每个图标外一圈方框(z46 业主)。Skyline 走居中 92% 纯色渐变取色 + 带前缀遮罩展开属性;WebView 由紧随其后的 @supports(Skyline 整块丢弃)还原 background-color,DevTools WebView 78 枚 × 24/32/44/64rpx 新旧逐像素比对 bbox=None(docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md)"
+  },
+  {
+    "file": "components/cy/icon/index.wxss",
+    "selector": ".cyi::before",
+    "decl": "background-position: center",
+    "reason": "iPhone/开发者工具 Skyline:填色区四边抗锯齿像素不受遮罩 → 每个图标外一圈方框(z46 业主)。Skyline 走居中 92% 纯色渐变取色 + 带前缀遮罩展开属性;WebView 由紧随其后的 @supports(Skyline 整块丢弃)还原 background-color,DevTools WebView 78 枚 × 24/32/44/64rpx 新旧逐像素比对 bbox=None(docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md)"
+  },
+  {
+    "file": "components/cy/icon/index.wxss",
+    "selector": ".cyi::before",
+    "decl": "background-size: 92% 92%",
+    "reason": "iPhone/开发者工具 Skyline:填色区四边抗锯齿像素不受遮罩 → 每个图标外一圈方框(z46 业主)。Skyline 走居中 92% 纯色渐变取色 + 带前缀遮罩展开属性;WebView 由紧随其后的 @supports(Skyline 整块丢弃)还原 background-color,DevTools WebView 78 枚 × 24/32/44/64rpx 新旧逐像素比对 bbox=None(docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md)"
+  },
+  {
+    "file": "components/cy/icon/index.wxss",
+    "selector": ".cyi::before",
+    "decl": "-webkit-mask-image: var(--cyi-m)",
+    "reason": "iPhone/开发者工具 Skyline:填色区四边抗锯齿像素不受遮罩 → 每个图标外一圈方框(z46 业主)。Skyline 走居中 92% 纯色渐变取色 + 带前缀遮罩展开属性;WebView 由紧随其后的 @supports(Skyline 整块丢弃)还原 background-color,DevTools WebView 78 枚 × 24/32/44/64rpx 新旧逐像素比对 bbox=None(docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md)"
+  },
+  {
+    "file": "components/cy/icon/index.wxss",
+    "selector": ".cyi::before",
+    "decl": "-webkit-mask-repeat: no-repeat",
+    "reason": "iPhone/开发者工具 Skyline:填色区四边抗锯齿像素不受遮罩 → 每个图标外一圈方框(z46 业主)。Skyline 走居中 92% 纯色渐变取色 + 带前缀遮罩展开属性;WebView 由紧随其后的 @supports(Skyline 整块丢弃)还原 background-color,DevTools WebView 78 枚 × 24/32/44/64rpx 新旧逐像素比对 bbox=None(docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md)"
+  },
+  {
+    "file": "components/cy/icon/index.wxss",
+    "selector": ".cyi::before",
+    "decl": "-webkit-mask-position: center",
+    "reason": "iPhone/开发者工具 Skyline:填色区四边抗锯齿像素不受遮罩 → 每个图标外一圈方框(z46 业主)。Skyline 走居中 92% 纯色渐变取色 + 带前缀遮罩展开属性;WebView 由紧随其后的 @supports(Skyline 整块丢弃)还原 background-color,DevTools WebView 78 枚 × 24/32/44/64rpx 新旧逐像素比对 bbox=None(docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md)"
+  },
+  {
+    "file": "components/cy/icon/index.wxss",
+    "selector": ".cyi::before",
+    "decl": "-webkit-mask-size: contain",
+    "reason": "iPhone/开发者工具 Skyline:填色区四边抗锯齿像素不受遮罩 → 每个图标外一圈方框(z46 业主)。Skyline 走居中 92% 纯色渐变取色 + 带前缀遮罩展开属性;WebView 由紧随其后的 @supports(Skyline 整块丢弃)还原 background-color,DevTools WebView 78 枚 × 24/32/44/64rpx 新旧逐像素比对 bbox=None(docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md)"
+  },
+  {
+    "file": "components/cy/icon/index.wxss",
+    "selector": ".cyi--copy::before, .cyi--qr-scan::before, .cyi--repost::before, .cyi--scallop::before, .cyi--trash-2::before",
+    "decl": "background-size: 100% 100%",
+    "reason": "iPhone/开发者工具 Skyline:填色区四边抗锯齿像素不受遮罩 → 每个图标外一圈方框(z46 业主)。Skyline 走居中 92% 纯色渐变取色 + 带前缀遮罩展开属性;WebView 由紧随其后的 @supports(Skyline 整块丢弃)还原 background-color,DevTools WebView 78 枚 × 24/32/44/64rpx 新旧逐像素比对 bbox=None(docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md)"
+  },
+  {
+    "file": "components/cy/icon/index.wxss",
+    "selector": ".cyi--filter-lines::before",
+    "decl": "background-size: 100% 92%",
+    "reason": "filter-lines 源图 18×14 带固有宽高 + preserveAspectRatio=none:Skyline 不认 mask-size / mask-repeat,按固有比例纵向平铺出横条。Skyline 用补成正方的取景(viewBox 0 -2 18 18,图形不动);原图在 @supports 里给 WebView,DevTools WebView 逐像素比对 bbox=None"
+  },
+  {
+    "file": "components/cy/icon/index.wxss",
+    "selector": "@supports (display: block) > .cyi::before",
+    "decl": "background-image: none",
+    "reason": "iPhone/开发者工具 Skyline:填色区四边抗锯齿像素不受遮罩 → 每个图标外一圈方框(z46 业主)。Skyline 走居中 92% 纯色渐变取色 + 带前缀遮罩展开属性;WebView 由紧随其后的 @supports(Skyline 整块丢弃)还原 background-color,DevTools WebView 78 枚 × 24/32/44/64rpx 新旧逐像素比对 bbox=None(docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md)"
+  },
+  {
+    "file": "components/cy/icon/index.wxss",
+    "selector": "@supports (display: block) > .cyi::before",
+    "decl": "background-color: currentColor",
+    "reason": "iPhone/开发者工具 Skyline:填色区四边抗锯齿像素不受遮罩 → 每个图标外一圈方框(z46 业主)。Skyline 走居中 92% 纯色渐变取色 + 带前缀遮罩展开属性;WebView 由紧随其后的 @supports(Skyline 整块丢弃)还原 background-color,DevTools WebView 78 枚 × 24/32/44/64rpx 新旧逐像素比对 bbox=None(docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md)"
+  }
+]
