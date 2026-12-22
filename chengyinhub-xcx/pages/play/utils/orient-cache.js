@@ -9,6 +9,7 @@ const { pausedRunStorageKey } = require('./play-run-session.js');
 
 const PREFIX = 'cy_orient_nodes:';
 const MAX_CHARS = 512 * 1024;   // 单键上限 1MB,留一半余量;超了不存
+const IDX = 'cy_orient_idx', KEEP = 3; // 最多留最近 3 局,旧的删掉(本机存储总共 10MB)
 
 function keyOf(scope) {
   const base = pausedRunStorageKey(scope);
@@ -22,6 +23,10 @@ function save(scope, d) {
   try {
     if (JSON.stringify(value).length > MAX_CHARS) return false;
     wx.setStorageSync(key, value);
+    let idx = wx.getStorageSync(IDX);
+    idx = (Array.isArray(idx) ? idx : []).filter(k => k !== key).concat(key);
+    while (idx.length > KEEP) wx.removeStorageSync(idx.shift());
+    wx.setStorageSync(IDX, idx);
     return true;
   } catch (e) { return false; }
 }

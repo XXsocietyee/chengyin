@@ -9,6 +9,7 @@ const store = new Map();
 global.wx = {
   getStorageSync: (k) => (store.has(k) ? store.get(k) : ''),
   setStorageSync: (k, v) => { store.set(k, JSON.parse(JSON.stringify(v))); },
+  removeStorageSync: (k) => { store.delete(k); },
 };
 const cache = require('../../pages/play/utils/orient-cache.js');
 const read = (rel) => fs.readFileSync(path.join(__dirname, '../..', rel), 'utf8');
@@ -34,6 +35,17 @@ test('按账号 + 场次隔离;没有账号 / 局号不存;自由探索不进这
   assert.equal(cache.save({ memberId: 100, topicId: 9, routeSessionId: '' }, d), false);
   assert.equal(cache.save(scope, Object.assign({}, d, { mode: 2 })), false, 'mode 2 走 fe-story-cache');
   assert.equal(cache.save(scope, { mode: 1 }), false, '没有节点不存');
+});
+
+test('有上限:只留最近 3 局,旧局的键被删掉;同一局重存不重复计数', () => {
+  store.clear();
+  for (let t = 1; t <= 5; t++) cache.save({ memberId: 100, topicId: t, routeSessionId: String(t) }, d);
+  cache.save({ memberId: 100, topicId: 5, routeSessionId: '5' }, d);
+  const kept = [...store.keys()].filter(k => k.startsWith('cy_orient_nodes:'));
+  assert.equal(kept.length, 3);
+  assert.equal(cache.read({ memberId: 100, topicId: 1 }), null, '最旧的已删');
+  assert.deepEqual(cache.read({ memberId: 100, topicId: 5 }), d);
+  assert.equal(store.get('cy_orient_idx').length, 3);
 });
 
 test('超大回包不存;存储抛错 / 记录损坏都当没有', () => {
