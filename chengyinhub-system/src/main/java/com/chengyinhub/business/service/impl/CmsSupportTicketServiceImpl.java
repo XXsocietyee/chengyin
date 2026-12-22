@@ -18,6 +18,8 @@ public class CmsSupportTicketServiceImpl implements ICmsSupportTicketService {
 
     private static final Set<String> ALLOWED_TYPES = new HashSet<>(
             Arrays.asList("consult", "refund", "complaint", "report"));
+    /** 登录会员未填联系方式时的占位:回联走 member_id 与小程序客服会话。 */
+    static final String MEMBER_CONTACT = "站内会员";
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.BASIC_ISO_DATE;
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -31,6 +33,11 @@ public class CmsSupportTicketServiceImpl implements ICmsSupportTicketService {
                 ? type.trim().toLowerCase()
                 : "consult";
         String cleanContact = contact == null ? "" : contact.trim();
+        // r17-L22:游玩页「遇到问题」里登录会员提交的工单靠 member_id 回联(客服会话同时打开),不再逼玩家填手机号。
+        // 匿名访客(官网)照旧必须留联系方式。
+        if (cleanContact.isEmpty() && memberId != null && memberId > 0) {
+            cleanContact = MEMBER_CONTACT;
+        }
         String cleanOrderNo = orderId == null ? "" : orderId.trim();
         String cleanContent = content == null ? "" : content.trim();
         if (cleanContact.isEmpty() || cleanContact.length() > 120) {

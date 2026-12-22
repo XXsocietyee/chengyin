@@ -120,7 +120,8 @@
     "cy-scan-ar": "/pages/playkit/components/playkit-scan/ar/index",
     "cy-scratch": "/pages/playkit/components/scratch/index",
     "cy-spin-card": "/pages/playkit/components/cy/spin-card/index",
-    "cy-xmas-wish": "/pages/playkit/components/xmas-wish/index"
+    "cy-xmas-wish": "/pages/playkit/components/xmas-wish/index",
+    "cy-play-report": "/pages/playkit/components/play-report/index"
   },
   "componentPlaceholder": {
     "cy-medal-screen": "view",
@@ -197,6 +198,7 @@
     "cy-scan-ar": "view",
     "cy-scratch": "view",
     "cy-spin-card": "view",
-    "cy-xmas-wish": "view"
+    "cy-xmas-wish": "view",
+    "cy-play-report": "view"
   }
 }

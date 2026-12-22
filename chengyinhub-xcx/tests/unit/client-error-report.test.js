@@ -28,3 +28,26 @@ test('同一消息只报一次,单次启动最多 MAX_REPORTS 条', () => {
 test('没有实时日志能力时静默返回', () => {
   assert.equal(ce.reportClientError('error', 'x', { wx: {} }), false)
 })
+
+test('r17-L22:带路线/站上下文时加路线过滤词、报业务监控、记只带码的 client_error 埋点', () => {
+  const monitors = []
+  const tracked = []
+  const api = Object.assign({}, wxApi, { reportMonitor: (id, v) => monitors.push([id, v]) })
+  const analytics = { track: (name, payload) => tracked.push([name, payload]) }
+  assert.equal(ce.reportClientError('net_fail', 'timeout /api/play/answer', { wx: api, analytics }, { topicId: 42, chapterId: '3', nodeId: '7', note: 'x' }), true)
+  assert.deepEqual(filters, ['client_error', 't42'])
+  assert.deepEqual(logs[0].slice(0, 2), ['client_error', 'net_fail'])
+  assert.deepEqual(logs[0][3], { topicId: '42', chapterId: '3', nodeId: '7' })
+  assert.deepEqual(monitors, [[ce.MONITOR.net_fail, 1]])
+  assert.equal(tracked[0][0], 'client_error')
+  assert.deepEqual(tracked[0][1], { bizType: 'topic_node', bizId: '7', properties: { kind: 'net_fail', topicId: '42', chapterId: '3', nodeId: '7' } })
+  assert.doesNotMatch(JSON.stringify(tracked), /timeout|api\/play/)
+})
+
+test('r17-L22:上下文里的非 id 值被丢弃,没有监控能力也照常写实时日志', () => {
+  const tracked = []
+  ce.reportClientError('error', 'boom', { wx: wxApi, analytics: { track: (n, p) => tracked.push(p) } }, { topicId: '13800138000abc', nodeId: -1 })
+  assert.deepEqual(filters, ['client_error'])
+  assert.deepEqual(tracked[0].properties, { kind: 'error' })
+  assert.equal(logs.length, 1)
+})

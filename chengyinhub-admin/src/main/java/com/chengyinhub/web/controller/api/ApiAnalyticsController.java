@@ -136,11 +136,18 @@ public class ApiAnalyticsController extends BaseController {
             "finish_offer_shown",
             "finish_offer_click",
             "code_redeem_open",
-            "code_redeem_success"
+            "code_redeem_success",
+            // r17-L22 反馈闭环(c6 P1-3/P1-5/P1-6/C2/C7):局后一题满意度 / 切后台 / 判定久等 / 故事流死胡同 / 前端异常计数。
+            // properties 只放 topicId/chapterId/nodeId 与枚举码、整数,不放正文、错误原文或坐标。
+            "route_survey",
+            "play_hide",
+            "verdict_wait",
+            "flow_dead_end",
+            "client_error"
     ));
-    /** stage_issue_report 的分类码:替代材料 / 找不到 / 看不清 / 逻辑有误。 */
+    /** stage_issue_report 的分类码:替代材料 / 找不到 / 看不清 / 逻辑有误 / 卡住了(r17-L22,章末、结局也能报)。 */
     private static final Set<String> STAGE_ISSUE_KINDS = new HashSet<>(Arrays.asList(
-            "ALT_MATERIAL", "NOT_FOUND", "UNREADABLE", "LOGIC_ERROR"
+            "ALT_MATERIAL", "NOT_FOUND", "UNREADABLE", "LOGIC_ERROR", "STUCK"
     ));
     private static final Set<String> ROAM_AI_SURFACE_EVENTS = new HashSet<>(Arrays.asList(
             "roam_route_story_shown",
@@ -270,6 +277,9 @@ public class ApiAnalyticsController extends BaseController {
             if ("stage_issue_report".equals(item.getEventName()) && !hasStageIssueKind(item.getPropertiesJson())) {
                 return "问题分类不合法";
             }
+            if ("route_survey".equals(item.getEventName()) && !hasSurveyScore(item.getPropertiesJson())) {
+                return "满意度不合法";
+            }
             if (ROAM_AI_SURFACE_EVENTS.contains(item.getEventName()) && !isMinimalRoamAiSurfaceEvent(item)) {
                 return "漫游 AI 表面埋点不得关联业务对象或携带属性";
             }
@@ -335,6 +345,19 @@ public class ApiAnalyticsController extends BaseController {
         try {
             JsonNode root = OBJECT_MAPPER.readTree(propertiesJson);
             return root != null && root.isObject() && STAGE_ISSUE_KINDS.contains(root.path("issueKind").asText(""));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** route_survey:score 只能是 1(不满意)/ 2(一般)/ 3(满意)的整数。 */
+    private boolean hasSurveyScore(String propertiesJson) {
+        if (StringUtils.isBlank(propertiesJson)) {
+            return false;
+        }
+        try {
+            JsonNode score = OBJECT_MAPPER.readTree(propertiesJson).path("score");
+            return score.isInt() && score.asInt() >= 1 && score.asInt() <= 3;
         } catch (Exception e) {
             return false;
         }

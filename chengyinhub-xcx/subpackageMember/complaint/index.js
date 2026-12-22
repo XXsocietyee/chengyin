@@ -34,7 +34,8 @@ Page({
     readAccessMessage: '',
   },
 
-  onLoad() {
+  onLoad(query) {
+    this._wantTopic = query && /^[1-9]\d*$/.test(String(query.topicId || '')) ? String(query.topicId) : '';   // r17-L22 游玩页「遇到问题 → 投诉」带上当前路线
     this._hidden = false;
     this.reloadReads();
   },
@@ -199,7 +200,8 @@ Page({
             });
           // L09-035:重读后按「选中的活动 id」重新定位,不能沿用旧下标(会把投诉投到别的活动上)
           const prev = (that.data.topics || [])[that.data.topicIndex];
-          const topicIndex = prev ? topics.findIndex(function (t) { return String(t.id) === String(prev.id); }) : -1;
+          const want = prev ? String(prev.id) : that._wantTopic;
+          const topicIndex = want ? topics.findIndex(function (t) { return String(t.id) === want; }) : -1;
           that.setData({ topics: topics, topicIndex: topicIndex, loading: false, errorMsg: '' }, () => that.refreshSubmitState());
         } else {
           finishLoadError(res, '可投诉活动加载失败，请重试');

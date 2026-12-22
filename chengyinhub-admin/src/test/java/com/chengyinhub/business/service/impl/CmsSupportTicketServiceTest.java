@@ -38,8 +38,24 @@ class CmsSupportTicketServiceTest {
         ReflectionTestUtils.setField(service, "ticketMapper", (CmsSupportTicketMapper) t -> 1);
 
         assertThrows(IllegalArgumentException.class,
-                () -> service.createTicket(1L, "refund", "  ", "", "问题内容", "127.0.0.1"));
+                () -> service.createTicket(0L, "refund", "  ", "", "问题内容", "127.0.0.1"));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.createTicket(null, "refund", null, "", "问题内容", "127.0.0.1"));
         assertThrows(IllegalArgumentException.class,
                 () -> service.createTicket(1L, "refund", "15229077803", "", "  ", "127.0.0.1"));
+    }
+
+    @Test
+    void loggedInMemberMayOmitContactFromPlayPage() {
+        List<CmsSupportTicket> inserted = new ArrayList<>();
+        CmsSupportTicketServiceImpl service = new CmsSupportTicketServiceImpl();
+        ReflectionTestUtils.setField(service, "ticketMapper", (CmsSupportTicketMapper) t -> { inserted.add(t); return 1; });
+
+        CmsSupportTicket ticket = service.createTicket(9L, "consult", "", "", "[路线 42 · 站 7 · menu] 卡住了", "127.0.0.1");
+
+        assertEquals(CmsSupportTicketServiceImpl.MEMBER_CONTACT, ticket.getContact());
+        assertEquals(9L, ticket.getMemberId());
+        assertEquals("consult", ticket.getTicketType());
+        assertEquals(1, inserted.size());
     }
 }

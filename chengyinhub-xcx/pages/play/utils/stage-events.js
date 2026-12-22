@@ -5,7 +5,7 @@
 //   stage_skip          跳过本站(服务端已结算 0 分 + 辅助完成)
 //   assisted_complete   辅助完成(跳过 / 看答案),via 写是哪一种
 //   wrong_answer        服务端判答错
-//   stage_issue_report  玩家报这一站有问题,issueKind 为下面四种之一(服务端 STAGE_ISSUE_KINDS)
+//   stage_issue_report  玩家报这一站有问题,issueKind 为下面五种之一(服务端 STAGE_ISSUE_KINDS)
 //   material_view       看了这一站的资料图
 const analytics = require('../../../utils/analytics.js');
 const cyToast = require('../../../utils/toast.js');
@@ -15,6 +15,7 @@ const ISSUE_CATEGORIES = [
   { code: 'NOT_FOUND', label: '找不到' },
   { code: 'UNREADABLE', label: '看不清' },
   { code: 'LOGIC_ERROR', label: '题目逻辑有误' },
+  { code: 'STUCK', label: '卡住了，点了没反应' },   // r17-L22 c6 P1-2(服务端 STAGE_ISSUE_KINDS 同步加)
 ];
 
 const STAGE_BIZ_TYPE = 'topic_node';

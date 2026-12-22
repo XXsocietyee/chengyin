@@ -83,6 +83,35 @@ class ApiAnalyticsControllerTest {
     }
 
     @Test
+    void feedbackLoopEventsPassWhitelistAndStuckIsAnIssueKind() {
+        when(analyticsEventService.recordBatch(eq(1001L), org.mockito.ArgumentMatchers.any())).thenReturn(1);
+        for (String name : new String[] { "play_hide", "verdict_wait", "flow_dead_end", "client_error" }) {
+            AnalyticsEventDTO item = event(name, "loop-" + name);
+            item.setBizType("topic_node");
+            item.setBizId(7L);
+            item.setPropertiesJson("{\"topicId\":\"42\",\"kind\":\"photo\"}");
+            assertEquals(200, controller.recordBatch(batch(item)).get(AjaxResult.CODE_TAG), name);
+        }
+        AnalyticsEventDTO stuck = event("stage_issue_report", "issue-stuck");
+        stuck.setBizType("topic_chapter");
+        stuck.setPropertiesJson("{\"issueKind\":\"STUCK\",\"surface\":\"chapter_end\"}");
+        assertEquals(200, controller.recordBatch(batch(stuck)).get(AjaxResult.CODE_TAG));
+    }
+
+    @Test
+    void routeSurveyRequiresScoreOneToThree() {
+        when(analyticsEventService.recordBatch(eq(1001L), org.mockito.ArgumentMatchers.any())).thenReturn(1);
+        AnalyticsEventDTO ok = event("route_survey", "survey-1");
+        ok.setPropertiesJson("{\"score\":3,\"topicId\":\"42\"}");
+        assertEquals(200, controller.recordBatch(batch(ok)).get(AjaxResult.CODE_TAG));
+        for (String bad : new String[] { null, "{}", "{\"score\":0}", "{\"score\":4}", "{\"score\":\"3\"}" }) {
+            AnalyticsEventDTO item = event("route_survey", "survey-bad");
+            item.setPropertiesJson(bad);
+            assertEquals("满意度不合法", controller.recordBatch(batch(item)).get(AjaxResult.MSG_TAG), String.valueOf(bad));
+        }
+    }
+
+    @Test
     void purchaseAndPlayFunnelEventsPassWhitelistAndKeepSanitising() {
         for (String name : new String[] { "checkout_open", "checkout_profile_done", "pay_start", "pay_cancel",
                 "pay_fail", "play_start", "route_finish", "finish_offer_shown", "finish_offer_click",

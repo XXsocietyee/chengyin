@@ -1,0 +1,56 @@
+'use strict';
+/* r17-L22「遇到问题」(c6 P1-1 / P1-2 / C5 / P2-1)的纯逻辑:分类、反馈接口请求体、工单正文、客服卡片。
+ * 分类码同时对应两条通道:
+ *   issueKind → stage_issue_report 埋点(服务端 STAGE_ISSUE_KINDS,含 r17 新增 STUCK);OTHER 不发埋点
+ *   fb        → /api/play/feedback/submit 的 category(PLACE / QUESTION / OTHER,play_run_feedback 的 CHECK 约束不改) */
+const CHOICES = [
+  { code: 'STUCK', label: '卡住了，点了没反应', fb: 'OTHER' },
+  { code: 'NOT_FOUND', label: '找不到地方', fb: 'PLACE' },
+  { code: 'ALT_MATERIAL', label: '现场和描述不一样', fb: 'PLACE' },
+  { code: 'LOGIC_ERROR', label: '题目或提示不对', fb: 'QUESTION' },
+  { code: 'OTHER', label: '其他', fb: 'OTHER' },
+];
+const ID = /^[1-9]\d{0,18}$/;
+const SURFACES = { menu: '菜单', chapter_end: '章末', finale: '结局', leave: '离开', survey: '满意度', stage: '本站' };
+
+function id(v) { const s = String(v == null ? '' : v); return ID.test(s) ? s : ''; }
+
+function issueEvent(ctx, choice) {
+  if (!choice || choice.code === 'OTHER') return null;
+  const nodeId = id(ctx.nodeId), chapterId = id(ctx.chapterId), properties = { issueKind: choice.code, surface: String(ctx.surface || 'menu') };
+  if (id(ctx.topicId)) properties.topicId = id(ctx.topicId);
+  if (chapterId) properties.chapterId = chapterId;
+  return { bizType: nodeId ? 'topic_node' : 'topic_chapter', bizId: nodeId || chapterId || null, properties };
+}
+
+/** 反馈接口请求体;没有局号(还没开局 / 预览)时返回 null,只走埋点 */
+function feedbackBody(ctx, choice, note, requestId) {
+  const runId = id(ctx.runId);
+  if (!runId || !choice) return null;
+  const text = String(note || '').trim().slice(0, 500) || choice.label;
+  const body = { runId, category: choice.fb, content: text, requestId };
+  if (id(ctx.nodeId)) body.nodeId = id(ctx.nodeId);
+  return body;
+}
+
+/** 客服工单正文:前缀只放 id 与入口,后面是玩家选的类和写的话 */
+function ticketContent(ctx, choice, note) {
+  const where = ['路线 ' + (id(ctx.topicId) || '?')];
+  if (id(ctx.chapterId)) where.push('章 ' + id(ctx.chapterId));
+  if (id(ctx.nodeId)) where.push('站 ' + id(ctx.nodeId));
+  if (id(ctx.runId)) where.push('局 ' + id(ctx.runId));
+  where.push(SURFACES[ctx.surface] || '游玩');
+  const what = choice ? choice.label : '想联系客服';
+  const text = String(note || '').trim();
+  return ('[' + where.join(' · ') + '] ' + what + (text ? '：' + text : '')).slice(0, 2000);
+}
+
+/** button open-type="contact" 的消息卡片:客服点开落到公开的主题详情(不带局号、位置) */
+function contactCard(ctx) {
+  const topicId = id(ctx.topicId);
+  return { title: '游玩遇到问题' + (topicId ? ' · 路线 ' + topicId : ''), path: topicId ? '/pages/topic/index/index?id=' + topicId : '/pages/index/index' };
+}
+
+function requestId(now, rand) { return 'rpt-' + Number(now || Date.now()).toString(36) + '-' + Math.floor((rand == null ? Math.random() : rand) * 1e8).toString(36); }
+
+module.exports = { CHOICES, issueEvent, feedbackBody, ticketContent, contactCard, requestId };

@@ -1,0 +1,15 @@
+<view style="--cy-z-sheet: 1000"><!-- 结局(圣诞收尾 z 900)上也要能打开 -->
+<cy-sheet show="{{show}}" title="{{done ? '收到了，谢谢' : '遇到问题'}}" footer="{{true}}" bind:close="onClose" bind:requestclose="onClose">
+  <view class="rp" wx:if="{{!done}}" role="radiogroup" aria-label="遇到了什么问题">
+    <view wx:for="{{choices}}" wx:key="code" class="rp__row {{picked === index ? 'is-on' : ''}}" data-i="{{index}}" bindtap="onPick" aria-role="radio" aria-checked="{{picked === index}}" aria-label="{{item.label}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
+    <textarea class="rp__note" value="{{note}}" maxlength="300" placeholder="说说发生了什么（可选）" bindinput="onNote" auto-height disable-default-padding aria-label="补充说明" />
+  </view>
+  <view slot="footer" class="rp__ft">
+    <cy-btn wx:if="{{!done}}" variant="primary" disabled="{{picked < 0 || busy}}" loading="{{busy}}" bindtap="onSubmit">提交</cy-btn>
+    <view class="rp__more">
+      <button class="rp__lnk" open-type="contact" show-message-card="{{true}}" send-message-title="{{card.title}}" send-message-path="{{card.path}}" bindtap="onContact" hover-class="cy-pressed">联系客服</button>
+      <text class="rp__lnk" bindtap="onComplain" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">投诉</text>
+    </view>
+  </view>
+</cy-sheet>
+</view>
