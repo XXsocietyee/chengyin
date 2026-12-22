@@ -10,7 +10,7 @@
 
     <!-- 前面的人留过的(原型没有;线上有这份数据才出,排得安静,不抢文本框) -->
     <view class="nt__prev" wx:if="{{prevCount}}">
-      <view class="nt__prev-i" wx:for="{{prevList}}" wx:key="index">{{item.text}}</view>
+      <view class="nt__prev-i" wx:for="{{prevList}}" wx:key="_k">{{item.text}}</view>
     </view>
 
     <textarea class="gin gin--ta" value="{{text}}" maxlength="{{maxLength}}" disabled="{{done}}"

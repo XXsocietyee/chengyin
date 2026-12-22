@@ -257,17 +257,6 @@
   margin: 120rpx var(--cy-page-x) 0; /* ds-ok: 量表外遗留值,复核保留 */
   text-align: center;
 }
-.load-error-title {
-  font-size: var(--cy-font-title);
-  font-weight: 700;
-  color: var(--cy-text-title);
-}
-.load-error-tip {
-  margin: var(--cy-space-2) 0 var(--cy-space-4);
-  font-size: var(--cy-font-label);
-  color: var(--cy-text-secondary);
-  line-height: var(--cy-leading-normal);
-}
 
 /* ===== 底部操作栏 ===== */
 .bottom-bar {
@@ -301,7 +290,6 @@
   line-height: var(--cy-leading-normal);
 }
 
-.open-node + .open-node { margin-top: var(--cy-space-2-5); }
 .mch + .mch { border-top: 1rpx solid var(--cy-border-card); }
 
 /* ===== 抽屉内容 =====
@@ -406,7 +394,6 @@
   justify-content: center;
   color: var(--cy-text-placeholder);
 }
-.dr-right { flex: none; text-align: right; }
 .dr-state {
   font-size: var(--cy-font-label);
   font-weight: 600;
@@ -415,12 +402,6 @@
 .dr-state--arrived { color: var(--cy-success); }
 /* 已退款:这行不是待办也不是成绩,用危险色标出来,别让它混进「还没来」里 */
 .dr-state--refunded { color: var(--cy-danger); }
-.dr-time {
-  display: block;
-  margin-top: 4rpx;  /* ds-ok: 两行贴合,按稿 */
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-placeholder);
-}
 
 /* 还没人接:白卡里的行,左边一个虚线方框 */
 .dn {
@@ -430,31 +411,11 @@
   padding: var(--cy-space-3);
 }
 .dn + .dn { border-top: 1rpx solid var(--cy-border-card); }
-.dn-plus {
-  width: 112rpx;
-  height: 112rpx;
-  flex: none;
-  border-radius: var(--cy-radius-md);
-  border: 2rpx dashed var(--cy-border-line);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--cy-text-placeholder);
-}
 .dn-name {
   flex: 1;
   min-width: 0;
   font-size: var(--cy-font-body);
   color: var(--cy-text-title);
-}
-.dn-btn {
-  flex: none;
-  padding: var(--cy-space-2) var(--cy-space-3);
-  border-radius: var(--cy-radius-sm);
-  background: var(--cy-btn-solid-bg);
-  font-size: var(--cy-font-label);
-  font-weight: 600;
-  color: var(--cy-btn-solid-fg);
 }
 
 /* 二选一列表 */
@@ -495,10 +456,6 @@
    实拍并排才看见 —— 读代码看不出来,token 名都对,只是配错了语义。
    现在:待核销 = warning(要你去做)、已接洽 = 中性(人已经在店里了,等确认)、
         已核销 = success(做完了)。 */
-.dsum-pending { color: var(--cy-color-status-warning); }
-.dsum-contacted { color: var(--cy-text-secondary); }
-.dsum-redeemed { color: var(--cy-success); }
-.dsum-pending .dsum-n, .dsum-contacted .dsum-n, .dsum-redeemed .dsum-n { color: inherit; }
 .dfil {
   display: flex;
   gap: 34rpx;
@@ -528,18 +485,6 @@
   justify-content: space-between;
   gap: var(--cy-space-2);
   margin: var(--cy-space-4) 0 var(--cy-space-2);
-}
-.drun-when {
-  font-size: var(--cy-font-subtitle);
-  font-weight: 700;
-  color: var(--cy-text-title);
-}
-.drun-src {
-  padding: 2rpx var(--cy-space-2);  /* ds-ok: 小徽标内距,按稿 */
-  border-radius: var(--cy-radius-pill);
-  background: var(--cy-bg-accent-weak);
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
 }
 .dempty {
   padding: var(--cy-space-6) var(--cy-space-3);
@@ -585,9 +530,7 @@
   transform: translate(-50%, -50%);
 }
 .player-row .dr-copy-img { width: 29rpx; height: 29rpx; }
-.player-row .dr-right { margin-top: 16rpx; }
-.player-row .dr-state,
-.player-row .dr-time { font-size: var(--cy-font-label); line-height: 36rpx; }
+.player-row .dr-state { font-size: var(--cy-font-label); line-height: 36rpx; }
 /* ⚠️ 2026-09-08:这三行原来把 pending 涂成 success、arrived/redeemed 涂成 danger,
    跟上面基础规则的 .dr-state--arrived{success} 正好相反 —— 后面的 .player-row 覆盖赢了,
    于是「已核销」在名单里是红的、「待核销」是绿的。实拍并排才看见。
@@ -649,7 +592,6 @@
   color: var(--cy-text-secondary);
 }
 .dpick--off { opacity: .42; }
-.dpick-chev { flex: none; color: var(--cy-text-placeholder); }
 .dpick-name--danger { color: var(--cy-danger); }
 .dpick-tag {
   flex: none;

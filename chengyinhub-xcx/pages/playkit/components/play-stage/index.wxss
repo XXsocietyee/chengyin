@@ -248,6 +248,8 @@
 .st--sky .st__band { position: absolute; left: 0; right: 0; top: 0; height: var(--pk-top, 120rpx); z-index: 11; pointer-events: none; background: var(--pk-stage-bg, var(--bg)); }
 .st--sky.st--fulllook .st__band { background: var(--pk-stage-bg, var(--lk-bg, var(--bg))); }
 .st--sky.gk-look--paper.st--fulllook .st__band { background: var(--pk-stage-bg, var(--gk-card)); }
+.st--sky .st__band { background-size: 100% 100vh; background-position: 0 0; background-repeat: no-repeat; overflow: hidden; } /* 与 .st__world-img 同尺寸同起点(整屏台面 = 一屏高),顶条里的那截与下面对齐 */
+.st--sky.gk-look--cyber .st__band { filter: blur(6px); }
 .st.st--sky.st--skyfull { --pk-col-minh: calc(100vh - 196rpx - env(safe-area-inset-bottom)); --gkb-minh: calc(100vh - 196rpx - env(safe-area-inset-bottom));
   --pk-col-pad: var(--pk-top, 120rpx) 40rpx 0;
   --pk-btn-pos: relative; --pk-btn-x: 0; --pk-btn-bottom: auto; --pk-btn-mt: 24rpx; --pk-btn-mx: var(--cy-page-x); --pk-btn-mb: calc(env(safe-area-inset-bottom) + 60rpx); }

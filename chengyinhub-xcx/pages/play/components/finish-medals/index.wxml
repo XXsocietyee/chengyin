@@ -1,6 +1,6 @@
 <!-- 完成页勋章堆:最前一枚正对你,后面的叠在下面;点勋章或下面的 上一枚 / 下一枚 按钮切换(2026-12-07 按钮,不要滑动)。 -->
 <view class="ms {{reducedMotion ? 'ms--reduced' : ''}} {{tall ? 'ms--tall' : ''}}" wx:if="{{items.length}}">
-  <view class="ms__k">本次获得 · {{items.length}} 枚</view>
+  <view class="ms__k">本局勋章 · {{items.length}} 枚</view>
   <view class="ms__deck">
     <view wx:for="{{items}}" wx:key="key" class="ms__card" style="{{poses[index]}}"
           bindtap="onTap" aria-role="button" aria-label="{{item.name}}，{{item.sub}}{{items.length > 1 ? '，点按看下一枚' : ''}}" hover-class="ms-pressed" hover-stay-time="80">

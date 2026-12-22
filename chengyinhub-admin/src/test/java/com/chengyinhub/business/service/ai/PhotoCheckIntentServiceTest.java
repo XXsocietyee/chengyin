@@ -443,4 +443,42 @@ class PhotoCheckIntentServiceTest {
         verifyNoInteractions(gateway, consent, media); // No replanning, consuming, retaining or refunding through a new quota path.
     }
 
+
+    /** 业主 1221(review backend #2):悬空的原意图(IN_FLIGHT / UNKNOWN)交给 degradeStale 记成降级结果;不调用模型、不动额度。 */
+    @Test void resolveStaleDegradesOnlyDanglingIntentsAndNeverCallsProvider() {
+        when(mapper.degradeStale(1L, 7L, HASH, PhotoCheckIntentService.STALE_SECONDS, PhotoCheckIntentService.STALE_REASON)).thenAnswer(call -> {
+            row.setState("RESULT_READY"); row.setResultPass(false); row.setResultConfidence(0);
+            row.setResultReason(PhotoCheckIntentService.STALE_REASON); row.setResultDegraded(true); return 1;
+        });
+        for (String dangling : new String[]{"IN_FLIGHT", "UNKNOWN"}) {
+            row.setState(dangling);
+            PhotoCheckIntentView view = service.resolveStale(7L, 1L, HASH);
+            assertEquals(PhotoCheckIntentState.RESULT_READY, view.state());
+            assertTrue(view.result().isDegraded());
+        }
+        verify(mapper, times(2)).degradeStale(1L, 7L, HASH, 60, PhotoCheckIntentService.STALE_REASON);
+        verifyNoInteractions(vision, gateway, consent);
+    }
+
+    @Test void resolveStaleLeavesFreshOrTerminalIntentsAlone() {
+        row.setState("IN_FLIGHT");
+        when(mapper.degradeStale(any(), any(), any(), anyInt(), any())).thenReturn(0);   // 60 秒内:SQL 守卫不改
+        assertEquals(PhotoCheckIntentState.IN_FLIGHT, service.resolveStale(7L, 1L, HASH).state());
+        ready(false);
+        assertEquals(PhotoCheckIntentState.RESULT_READY, service.resolveStale(7L, 1L, HASH).state());
+        verify(mapper, times(1)).degradeStale(any(), any(), any(), anyInt(), any());
+        verifyNoInteractions(vision, gateway);
+    }
+
+    @Test void degradeStaleSqlOnlyTouchesDanglingRowsOlderThanTheWindow() throws Exception {
+        String xml = new String(new ClassPathResource("mapper/business/PhotoCheckIntentMapper.xml").getInputStream().readAllBytes(),
+                java.nio.charset.StandardCharsets.UTF_8);
+        int at = xml.indexOf("<update id=\"degradeStale\">");
+        assertTrue(at > 0);
+        String sql = xml.substring(at, xml.indexOf("</update>", at));
+        assertTrue(sql.contains("state IN ('IN_FLIGHT','UNKNOWN')"));
+        assertTrue(sql.contains("updated_at &lt; NOW(3) - INTERVAL #{staleSeconds} SECOND"));
+        assertTrue(sql.contains("result_degraded=1") && sql.contains("result_pass=0") && sql.contains("result_confidence=0"));
+        assertTrue(sql.contains("member_id=#{memberId}") && sql.contains("request_fingerprint=#{fingerprint}"));
+    }
 }

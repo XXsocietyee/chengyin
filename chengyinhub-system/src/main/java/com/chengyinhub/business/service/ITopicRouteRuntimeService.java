@@ -67,6 +67,8 @@ public interface ITopicRouteRuntimeService {
     default String playInstance(Long memberId, Long topicId, Long activityId) { return "default"; }
     /** 本人在该主题/场次是否有进行中的局(用于「已开局可打完」)；默认无。 */
     default boolean hasRunningSession(Long memberId, Long topicId, Long activityId) { return false; }
+    /** review-1221 #10:本人在这条自玩路线上自 since 起开过局或记过站点进度(含已结束的局)。 */
+    default boolean playedSince(Long memberId, Long topicId, java.util.Date since) { return false; }
     TopicRouteState state(Long memberId, Long topicId, Long activityId);
 
     TopicRouteState state(Long memberId, Long topicId, Long activityId,

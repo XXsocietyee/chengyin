@@ -59,7 +59,8 @@ function buildHeroCta(info, opts) {
   if (topicSaleClosed(d, o.now)) return { kind: 'closed', text: '已截止' };
   // j2 F-06:从俱乐部场次卡进来的人是来报这一场的,有可报名场次就先给场次,不推自玩通行证
   if (o.preferSession && Array.isArray(d.activityList) && d.activityList.length) return { kind: 'signup', text: '立即报名' };
-  if (Number(d.selfPlay) === 1) return { kind: 'selfplay', text: (o.priceText ? o.priceText + ' ' : '') + '立即购买' };
+  // review-1221 P2-2:¥0 不写「立即购买」(价格缺省不算免费)
+  if (Number(d.selfPlay) === 1) return { kind: 'selfplay', text: d.selfPlayPrice !== '' && d.selfPlayPrice != null && +d.selfPlayPrice === 0 ? '免费领取' : (o.priceText ? o.priceText + ' ' : '') + '立即购买' };
   return { kind: 'signup', text: '立即报名' };
 }
 

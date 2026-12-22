@@ -25,7 +25,7 @@ test('成功 / 失败反馈不进背包:背包只留结算状态,文字与配图
   const page = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxml'), 'utf8');
   assert.match(page, /<cy-play-verdict class="pk-lookhost \{\{lookClass\}\}" show="\{\{r5Verdict\.show\}\}"[^>]*text="\{\{r5Verdict\.text\}\}" images="\{\{r5Verdict\.images\}\}"[^>]*bind:close="closeR5Verdict"/);
   const verdict = fs.readFileSync(path.join(ROOT, 'pages/play/components/play-verdict/index.wxml'), 'utf8');
-  assert.match(verdict, /wx:for="\{\{images\}\}"/);
+  assert.match(verdict, /wx:for="\{\{imgRows\}\}" wx:key="k"/);   // 真机 Q107c:配图去空、带位次 k(images 属性照旧由页面传入)
 });
 
 function runtimeHost() {

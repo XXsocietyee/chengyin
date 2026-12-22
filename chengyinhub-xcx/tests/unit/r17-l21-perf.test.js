@@ -107,6 +107,22 @@ test('P1-6 接线:/nodes 断网先试自由探索缓存,再试城市定向副本
   assert.match(js, /if \(!res\.offlineCopy && !res\.netFail && that\._routeOfflineCopy\) \{ that\._routeOfflineCopy = false; if \(that\.data\.routeCopy\) that\.setData\(\{ routeCopy: false, routeCopyAt: '' \}\); \}/, '真回包落地撤副本条');
 });
 
+test('Round-2 · 断网提交只有一份实现(z25):门禁只读 netOff(网络类型),副本条 / 副本缓存不另设提交门禁', () => {
+  const js = read('pages/play/index.js');
+  const gates = js.match(/联网后再提交/g) || [];
+  assert.equal(gates.length, 1, '页面里只有 z25 _submitPlayKitAction 那一处断网不发');
+  assert.match(js, /if \(this\.data\.netOff && retryableKitSubmit\(name, kit\)\) \{ cyToast\('网络断了，联网后再提交'\); this\.onAdvancedActionFail\(\{ detail: \{ action: name, reason: 'OFFLINE' \} \}\); return; \}/);
+  // L21 的副本逻辑既不写 netOff,也不碰提交 / failureSeq / retryKitAction
+  for (const m of ['_applyRouteOfflineCache(onNodes)', '_routeCopyBack(force)', 'retryRouteCopy()']) {
+    assert.doesNotMatch(methodSrc(js, m), /netOff|failureSeq|retryKitAction|_submitPlayKitAction|acting/, m);
+  }
+  const cache = read('pages/play/utils/route-offline-cache.js').replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
+  assert.doesNotMatch(cache, /netOff|submit|failureSeq/i, '副本缓存不涉及提交');
+  // 「网络断了」条只跟网络类型走:netOff 只在网络订阅里写
+  const writes = js.match(/netOff: [^,}]+/g) || [];
+  assert.ok(writes.every((w) => /netOff: (!!off|false)/.test(w)), writes.join(' | '));
+});
+
 function methodSrc(js, sig) {
   const at = js.indexOf('\n  ' + sig + ' {');
   assert.ok(at >= 0, sig);

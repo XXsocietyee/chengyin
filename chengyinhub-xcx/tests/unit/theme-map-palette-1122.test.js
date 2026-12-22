@@ -120,7 +120,7 @@ test('接线:play 三张主地图与路线卡、free-map、topic 都把配色交
   assert.equal((wxml.match(/tone="\{\{fmTone\}\}" palette="\{\{fmPalette\}\}"/g) || []).length, 3);
   assert.match(wxml, /tone="\{\{routeMap\.tone\}\}" palette="\{\{routeMap\.palette\}\}"/);
   assert.match(read('pages/play/utils/play-look.js'), /fmPalette: \(look && !look\.legacy && look\.palette\) \|\| ''/);
-  assert.match(read('pages/play/utils/route-card-map.js'), /palette: \(look && !look\.legacy && look\.palette\) \|\| ''/);
+  assert.match(read('pages/playkit/utils/route-card-map.js'), /palette: \(look && !look\.legacy && look\.palette\) \|\| ''/);
   assert.match(read('pages/play/index.js'), /tone: st\.tone, palette: st\.palette/);
   const fm = read('components/cy/free-map/index.js');
   assert.match(fm, /: base, this\.data\.tone, this\.data\.palette\)/);
