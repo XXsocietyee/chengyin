@@ -198,6 +198,8 @@ Body `{ "itemId": 42, "version": 5 }` → Item with a new `shopCode`; the old on
 
 - `locked = true` for a hidden variant the player hasn't found whose condition isn't met now: `name`, `story`,
   `thumbnailUrl` and `model.url` are null, `hint` is set (`sc-collection` locked hidden cell, `sc-item?state=locked-hidden`).
+  `place` then has only `cityName`, `districtName` and `timeZone`; `merchantId`, `merchantName`, `address`, `lat` and
+  `lng` are null, because they are the hiding place.
 - `silhouette = true` when not found: draw the thumbnail as a silhouette.
 - `model.url` is given in the shop/item views only when the item can be collected now or is already found; never in the
   collection grid (keeps the grid light). URLs are short-lived signed OSS URLs; re-fetch the item instead of caching.

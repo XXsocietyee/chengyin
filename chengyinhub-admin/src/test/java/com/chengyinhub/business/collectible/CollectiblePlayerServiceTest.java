@@ -161,6 +161,8 @@ class CollectiblePlayerServiceTest {
         CollectibleItem hidden = live(CollectiblePolicy.HIDDEN);
         hidden.setHiddenRuleJson("{\"type\":\"WEEKDAY\",\"days\":[6]}");
         hidden.setHiddenHint("周六才出现");
+        hidden.setMerchantAddress("静安区南苏州路 1247 号");
+        hidden.setDistrictName("静安");
         when(mapper.selectPublicItem(42L, 7L)).thenReturn(hidden);
         CollectibleException e = assertThrows(CollectibleException.class, () -> service.collect(7L, body("shopCode", "AB3C9D")));
         assertEquals(409, e.getHttpCode());
@@ -174,6 +176,11 @@ class CollectiblePlayerServiceTest {
         assertNull(view.get("thumbnailUrl"));
         assertNull(((Map<?, ?>) view.get("model")).get("url"), "没出现的隐藏款不给模型地址");
         assertEquals("周六才出现", view.get("hint"));
+        Map<?, ?> hiddenPlace = (Map<?, ?>) view.get("place");
+        for (String secret : List.of("merchantId", "merchantName", "address", "lat", "lng")) {
+            assertNull(hiddenPlace.get(secret), "没出现的隐藏款不能带出藏的地方: " + secret);
+        }
+        assertEquals("静安", hiddenPlace.get("districtName"), "区可以给,收藏册要用");
         assertEquals(false, view.get("tradable"));
 
         hidden.setHiddenRuleJson("{\"type\":\"WEEKDAY\",\"days\":[5]}");
@@ -181,6 +188,8 @@ class CollectiblePlayerServiceTest {
         Map<String, Object> shown = ((List<Map<String, Object>>) service.shop(7L, 5L).get("items")).get(0);
         assertEquals("河畔铜壶", shown.get("name"));
         assertEquals("https://oss.example/signed/100", ((Map<?, ?>) shown.get("model")).get("url"));
+        assertEquals("河畔咖啡", ((Map<?, ?>) shown.get("place")).get("merchantName"));
+        assertEquals(new BigDecimal("31.2400000"), ((Map<?, ?>) shown.get("place")).get("lat"));
     }
 
     @Test

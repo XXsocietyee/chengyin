@@ -348,14 +348,15 @@ public class CollectiblePlayerService {
             window.put("endsAt", CollectiblePolicy.iso(item.getWindowEndUtc()));
             v.put("window", window);
         }
+        // 隐藏款没出现前,店、地址和坐标就是藏的地方:只给城市和区,别的一律 null。
         Map<String, Object> place = new LinkedHashMap<>();
-        place.put("merchantId", item.getMerchantId());
-        place.put("merchantName", item.getMerchantName());
-        place.put("address", item.getMerchantAddress());
+        place.put("merchantId", locked ? null : item.getMerchantId());
+        place.put("merchantName", locked ? null : item.getMerchantName());
+        place.put("address", locked ? null : item.getMerchantAddress());
         place.put("cityName", item.getCityName());
         place.put("districtName", item.getDistrictName());
-        place.put("lat", item.getLat());
-        place.put("lng", item.getLng());
+        place.put("lat", locked ? null : item.getLat());
+        place.put("lng", locked ? null : item.getLng());
         place.put("coordSystem", "WGS84");
         place.put("timeZone", item.getTimeZone());
         v.put("place", place);
