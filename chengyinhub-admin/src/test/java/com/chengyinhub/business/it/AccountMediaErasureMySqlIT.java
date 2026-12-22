@@ -360,6 +360,48 @@ class AccountMediaErasureMySqlIT extends AccountMediaErasureScenarios {
         verify(f.alarms, never()).alarm(anyString(), anyString());
     }
 
+    /** A 并入 B、帖子已转给 B(文件上仍写着 A),再注销 B:两个账号的文件同样在第 7 天后删完。 */
+    @Test
+    void everyFileOfTheJoinedAccountIsGoneByDayTenAfterTheKeptAccountIsDeleted() throws Exception {
+        withCommunity();
+        linkTables();
+        now = shanghai("2027-01-15T02:10:00");
+        long start = now;
+        f.member(A);
+        f.member(B);
+        for (long member : new long[] {A, B}) {
+            profile(member, "avatar", upload(member));
+            String posted = upload(member);
+            communityMedia(member, post(member, "PUBLISHED"), posted, posted, "ACTIVE");
+            String unregistered = key("jpg");
+            f.storage.objects.put(unregistered, String.valueOf(member));
+            communityMedia(member, post(member, "PUBLISHED"), unregistered, unregistered, "ACTIVE");
+            String onlyReceipt = key("jpg");
+            f.storage.objects.put(onlyReceipt, "");
+            communityMedia(member, post(member, "PUBLISHED"), onlyReceipt, onlyReceipt, "ACTIVE");
+        }
+        String notMoved = upload(A);                            // 没转走、仍留在停用账号名下的帖
+        long left = post(A, "PUBLISHED");
+        f.db.update("update community_post set author_id=? where author_id=? and id<>?", B, A, left);
+        f.db.update("update community_post_media set owner_member_id=? where owner_member_id=?", B, A);
+        communityMedia(A, left, notMoved, notMoved, "ACTIVE");
+        join(A, B);
+        assertEquals(9, f.storage.objects.size());
+
+        f.deregister(B, new Date(now));
+        for (long hour = shanghai("2027-01-15T03:00:00"); hour < start + 10 * DAY; hour += 3 * 3600_000L) {
+            now = hour;
+            maintenance();
+            now = hour + (23 * 60 + 47) * 1000L;
+            f.media.runOnce();
+        }
+
+        assertEquals(Set.of(), f.storage.objects.keySet());
+        assertEquals(0, f.db.queryForObject("select count(*) from community_post where author_id<>0", Integer.class));
+        assertEquals(0, f.db.queryForObject("select count(*) from community_post_media where owner_member_id<>0", Integer.class));
+        verifyNoInteractions(f.alarms);
+    }
+
     // ==================== 存量脚本:广场媒体 ====================
 
     @Test

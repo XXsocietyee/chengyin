@@ -45,7 +45,8 @@ import java.util.regex.Pattern;
  * <p>删错无法撤回,所以一个文件要全部满足才会删:
  * <ol>
  *   <li>键是服务端随机命名的上传对象(upload/ + 32 位);</li>
- *   <li>对象元数据里由服务端写的会员号就是队列行的会员;登记表有行的话,那一行也必须是他。
+ *   <li>对象元数据里由服务端写的会员号就是队列行的会员,或并入他的账号({@link JoinedAccounts},处理时现查);
+ *       登记表有行的话,那一行也必须是其中之一。
  *       某列里写着这个地址不算证明,谁都能把别人的地址填进自己的资料。
  *       元数据没写会员号时,只认广场登记时验过的上传回执(upload_receipt_proven);写着别人的一律保留;</li>
  *   <li>{@link FileAddressColumns} 登记的每一列里都没有任何一行还在用它,不分是谁的行;</li>
@@ -123,6 +124,7 @@ public class AccountMediaErasureService {
     @Autowired private AccountMediaStorage storage;
     @Autowired private ISysConfigService configService;
     @Autowired private AlarmService alarmService;
+    @Autowired private JoinedAccounts joinedAccounts;
     @Autowired private PlatformTransactionManager transactionManager;
     private Supplier<Date> clock = Date::new;
 
@@ -267,10 +269,12 @@ public class AccountMediaErasureService {
     private Candidate proveOwnership(AccountMediaErasure job, String token) {
         String key = job.getObjectKey();
         if (!FileAddresses.isErasable(key)) return keep(job, null, token, NOT_ERASABLE);
+        Set<Long> owners = new HashSet<>(joinedAccounts.into(job.getMemberId()).ids());
+        owners.add(job.getMemberId());
         Map<String, Object> asset = assets.selectByObjectKey(key);
         if (asset != null && !("APP".equals(value(asset, "ownerType")) && "OSS".equals(value(asset, "storageType"))
-                && number(value(asset, "memberId")) == job.getMemberId())) {
-            return keep(job, null, token, NOT_OWNER);
+                && owners.contains(uploader(asset)))) {
+            return keep(job, asset, token, NOT_OWNER);
         }
         AccountMediaStorage.Owner owner = storage.ownerOf(key);
         if (!owner.exists()) {
@@ -283,7 +287,7 @@ public class AccountMediaErasureService {
         }
         if (owner.memberId() == null || owner.memberId().isEmpty()) {
             if (!job.isUploadReceiptProven()) return keep(job, asset, token, OWNER_UNKNOWN);
-        } else if (!String.valueOf(job.getMemberId()).equals(owner.memberId())) {
+        } else if (owners.stream().noneMatch(id -> String.valueOf(id).equals(owner.memberId()))) {
             return keep(job, asset, token, NOT_OWNER);
         }
         if (asset != null && !"APPROVED".equals(value(asset, "reviewState")) && !"UNAVAILABLE".equals(value(asset, "reviewState"))) {
@@ -301,7 +305,7 @@ public class AccountMediaErasureService {
             requireOwned(mapper.seal(job.getId(), token, prior, minutes(now, SEAL_MINUTES), now));
             requireOwned(candidate.asset == null
                     ? assets.insertSealed(job.getMemberId(), job.getObjectKey(), mediaType(job.getObjectKey()))
-                    : assets.sealForErasure(number(value(candidate.asset, "id")), job.getMemberId()));
+                    : assets.sealForErasure(number(value(candidate.asset, "id")), uploader(candidate.asset)));
         });
     }
 
@@ -322,7 +326,7 @@ public class AccountMediaErasureService {
     private void finish(AccountMediaErasure job, Map<String, Object> asset, String token) {
         inTransaction(() -> {
             requireOwned(mapper.done(job.getId(), token, clock.get()));
-            if (asset != null) assets.anonymizeErased(number(value(asset, "id")), job.getMemberId());
+            if (asset != null) assets.anonymizeErased(number(value(asset, "id")), uploader(asset));
         });
     }
 
@@ -336,9 +340,9 @@ public class AccountMediaErasureService {
             if (prior == null || asset == null) return;
             long assetId = number(value(asset, "id"));
             if (NO_PRIOR_ROW.equals(prior)) {
-                assets.deleteSealed(assetId, job.getMemberId());
+                assets.deleteSealed(assetId, uploader(asset));
             } else {
-                assets.unseal(assetId, job.getMemberId(), prior);
+                assets.unseal(assetId, uploader(asset), prior);
             }
         });
         return null;
@@ -522,6 +526,11 @@ public class AccountMediaErasureService {
 
     private static String text(Map<String, Object> row, String name) {
         return String.valueOf(value(row, name)).toLowerCase(Locale.ROOT);
+    }
+
+    /** 登记表行上的会员号;可能是并入队列行会员的停用账号。 */
+    private static Long uploader(Map<String, Object> asset) {
+        return number(value(asset, "memberId"));
     }
 
     private static long number(Object value) {

@@ -73,6 +73,7 @@ class AccountDeregistrationServiceImplTest {
 
         AccountDeregistrationServiceImpl service = newService();
         ReflectionTestUtils.setField(service, "deregistrationMapper", deregistrationMapper);
+        ReflectionTestUtils.setField(service, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(deregistrationMapper));
         ReflectionTestUtils.setField(service, "memberMapper", memberMapper);
         ReflectionTestUtils.setField(service, "orderMapper", orderMapper);
         ReflectionTestUtils.setField(service, "registrationMapper", registrationMapper);
@@ -115,6 +116,7 @@ class AccountDeregistrationServiceImplTest {
         doThrow(new IllegalStateException("redis unavailable")).when(registry).beginMemberMutation(1001L);
         AccountDeregistrationServiceImpl service = newService();
         ReflectionTestUtils.setField(service, "deregistrationMapper", deregistrationMapper);
+        ReflectionTestUtils.setField(service, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(deregistrationMapper));
         ReflectionTestUtils.setField(service, "memberMapper", memberMapper);
         ReflectionTestUtils.setField(service, "orderMapper", orderMapper);
         ReflectionTestUtils.setField(service, "registrationMapper", registrationMapper);
@@ -148,6 +150,7 @@ class AccountDeregistrationServiceImplTest {
 
         AccountDeregistrationServiceImpl service = newService();
         ReflectionTestUtils.setField(service, "deregistrationMapper", deregistrationMapper);
+        ReflectionTestUtils.setField(service, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(deregistrationMapper));
         ReflectionTestUtils.setField(service, "memberMapper", memberMapper);
         ReflectionTestUtils.setField(service, "orderMapper", orderMapper);
         ReflectionTestUtils.setField(service, "registrationMapper", registrationMapper);
@@ -186,6 +189,7 @@ class AccountDeregistrationServiceImplTest {
 
         AccountDeregistrationServiceImpl service = newService();
         ReflectionTestUtils.setField(service, "deregistrationMapper", deregistrationMapper);
+        ReflectionTestUtils.setField(service, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(deregistrationMapper));
         ReflectionTestUtils.setField(service, "memberMapper", memberMapper);
         ReflectionTestUtils.setField(service, "orderMapper", orderMapper);
         ReflectionTestUtils.setField(service, "registrationMapper", registrationMapper);
@@ -422,6 +426,7 @@ class AccountDeregistrationServiceImplTest {
             PlatformTransactionManager t, AlarmService a) {
         AccountDeregistrationServiceImpl s = newService();
         ReflectionTestUtils.setField(s, "deregistrationMapper", d);
+        ReflectionTestUtils.setField(s, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(d));
         ReflectionTestUtils.setField(s, "memberMapper", m);
         ReflectionTestUtils.setField(s, "orderMapper", o);
         ReflectionTestUtils.setField(s, "registrationMapper", r);
@@ -545,6 +550,7 @@ class AccountDeregistrationServiceImplTest {
 
         AccountDeregistrationServiceImpl service = newService();
         ReflectionTestUtils.setField(service, "deregistrationMapper", deregistrationMapper);
+        ReflectionTestUtils.setField(service, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(deregistrationMapper));
         ReflectionTestUtils.setField(service, "memberMapper", memberMapper);
         ReflectionTestUtils.setField(service, "orderMapper", orderMapper);
         ReflectionTestUtils.setField(service, "registrationMapper", registrationMapper);

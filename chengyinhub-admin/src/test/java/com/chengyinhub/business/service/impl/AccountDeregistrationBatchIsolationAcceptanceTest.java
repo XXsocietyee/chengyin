@@ -96,6 +96,7 @@ class AccountDeregistrationBatchIsolationAcceptanceTest {
         ReflectionTestUtils.setField(s, "clubMapper", mock(ClubMapper.class));
         ReflectionTestUtils.setField(s, "merchantMapper", mock(MmsMerchantMapper.class));
         ReflectionTestUtils.setField(s, "deregistrationMapper", d);
+        ReflectionTestUtils.setField(s, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(d));
         ReflectionTestUtils.setField(s, "memberMapper", m);
         ReflectionTestUtils.setField(s, "orderMapper", o);
         ReflectionTestUtils.setField(s, "registrationMapper", r);

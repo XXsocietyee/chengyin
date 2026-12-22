@@ -225,6 +225,7 @@ class AccountDeregistrationDueBatchAcceptanceTest {
             CmsRegistrationMapper registrations = mock(CmsRegistrationMapper.class); when(registrations.selectCmsRegistrationList(any())).thenReturn(Collections.emptyList());
             when(sessions.beginMemberMutation(anyLong())).thenAnswer(call -> "mutation-" + call.getArgument(0));
             ReflectionTestUtils.setField(service, "deregistrationMapper", real);
+            ReflectionTestUtils.setField(service, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(real));
             ReflectionTestUtils.setField(service, "memberMapper", members);
             ReflectionTestUtils.setField(service, "merchantMapper", merchants);
             ReflectionTestUtils.setField(service, "clubMapper", clubs);

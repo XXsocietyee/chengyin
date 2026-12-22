@@ -516,6 +516,408 @@ abstract class AccountMediaErasureScenarios {
         community.eraseDueMedia(post, new Date(now));
     }
 
+    // ==================== 并入的账号 ====================
+
+    static final long C = 5103L;
+    static final long D = 5104L;
+
+    /** A 并入 B:A 的部分内容已转到 B,文件上写的仍是 A。注销 B,两个账号的资料、足迹和文件都要清掉。 */
+    @Test
+    void deletingTheKeptAccountAlsoErasesTheAccountJoinedIntoIt() throws Exception {
+        linkTables();
+        for (long id : new long[] {A, B, C}) f.seedEverything(id);
+        Set<String> files = new TreeSet<>();
+        for (long id : new long[] {A, B, C}) {
+            personal(id);
+            String avatar = upload(id);
+            profile(id, "avatar", HOST + avatar);
+            if (id != C) files.addAll(List.of(avatar, upload(id)));
+        }
+        String movedRegistered = upload(A);
+        String movedOld = key("jpg");                           // 登记表上线前 A 传的,只有对象上写着 A
+        f.storage.objects.put(movedOld, String.valueOf(A));
+        f.insert("track_draft", values("member_id", B, "raw_oss_url", movedRegistered));
+        f.insert("ums_creative_square", values("member_id", C, "address", "x"));
+        profile(B, "case_pics", movedOld);
+        files.addAll(List.of(movedRegistered, movedOld));
+        join(A, B);
+        Map<String, String> closed = f.snapshot(A);
+        Map<String, String> other = f.snapshot(C);
+
+        run(2);
+        assertEquals(closed, f.snapshot(A), "保留账号还在,停用账号不动");
+        f.deregister(B);
+
+        for (long id : new long[] {A, B}) {
+            f.assertCleared(id);
+            assertErased(id);
+        }
+        assertEquals(other, f.snapshot(C));
+        run(4);
+        assertEquals(files, new TreeSet<>(f.storage.deleted));
+        assertEquals(0, f.db.queryForObject("select count(*) from app_media_asset where member_id in (?,?)", Integer.class, A, B));
+        assertEquals(1, f.count("account_link_audit", "retired_member_id", A), "审计行留着:删文件时要靠它认归属");
+        verifyNoInteractions(f.alarms);
+
+        f.deregister(B);                                        // 重跑不变
+        assertErased(A);
+        verifyNoInteractions(f.alarms);
+    }
+
+    @Test
+    void aChainOfThreeJoinedAccountsIsErasedCompletely() throws Exception {
+        linkTables();
+        Set<String> files = new TreeSet<>();
+        for (long id : new long[] {A, B, C}) {
+            f.member(id);
+            personal(id);
+            files.add(upload(id));
+        }
+        String first = key("jpg");
+        f.storage.objects.put(first, String.valueOf(A));
+        profile(C, "hero_bg", first);
+        files.add(first);
+        join(A, B);
+        join(B, C);
+
+        f.deregister(C);
+        run(4);
+
+        for (long id : new long[] {A, B, C}) assertErased(id);
+        assertEquals(files, new TreeSet<>(f.storage.deleted));
+        verifyNoInteractions(f.alarms);
+    }
+
+    @Test
+    void aCycleInTheAuditTableEndsAndIsReported() throws Exception {
+        linkTables();
+        for (long id : new long[] {A, B, C}) f.member(id);
+        join(A, B);
+        join(C, A);
+        audit(B, C);                                            // B → C → A → B,B 其实还在用
+        String photo = upload(C);
+        assertTimeoutPreemptively(java.time.Duration.ofSeconds(30), () -> {
+            f.deregister(B);
+            run(3);                                             // 注销后 B 自己也是停用状态,认归属时更容易绕回来
+        });
+        for (long id : new long[] {A, B, C}) assertErased(id);
+        assertEquals(List.of(photo), f.storage.deleted);
+        assertContradictionReported(1);
+    }
+
+    /** 停用账号自己名下残留的注销申请,不能绕过「保留账号还在」去清它。 */
+    @Test
+    void aClosedAccountIsNeverTouchedWhileTheAccountItWasJoinedIntoExists() throws Exception {
+        linkTables();
+        for (long id : new long[] {A, B, C, D}) f.seedEverything(id);
+        join(A, B);
+        join(B, C);
+        Map<String, String> first = f.snapshot(A);
+        Map<String, String> second = f.snapshot(B);
+
+        f.deregister(D);
+        for (long closed : new long[] {A, B}) {
+            f.request(closed);
+            assertEquals(0, f.service.executeDue(new Date()));
+            assertEquals("FAILED", f.db.queryForObject("select status from account_deregistration where member_id=?", String.class, closed));
+        }
+
+        assertEquals(first, f.snapshot(A));
+        assertEquals(second, f.snapshot(B));
+        assertEquals(Map.of(), queue(A));
+        assertEquals("nick-" + A, nickname(A));
+        assertEquals("nick-" + B, nickname(B));
+
+        f.deregister(C);
+        for (long id : new long[] {A, B, C}) assertErased(id);
+    }
+
+    @Test
+    void anotherPersonsClosedAccountIsNotTouchedAndItsFilesAreNotOurs() throws Exception {
+        linkTables();
+        for (long id : new long[] {A, B, C, D}) f.seedEverything(id);
+        join(A, B);
+        join(C, D);
+        String registered = upload(C);
+        String old = key("jpg");
+        f.storage.objects.put(old, String.valueOf(C));
+        profile(B, "case_pics", registered + ";" + old);
+        Map<String, String> before = f.snapshot(C);
+
+        f.deregister(B);
+        run(3);
+
+        assertEquals(before, f.snapshot(C));
+        assertEquals("nick-" + C, nickname(C));
+        assertEquals("NOT_OWNER", reason(registered));
+        assertEquals("NOT_OWNER", reason(old));
+        assertEquals(List.of(), f.storage.deleted);
+        assertEquals("APPROVED", assetState(registered));
+    }
+
+    /** 审计行说并入了,会员状态却不是「因合并停用」:连同并入它的账号一起跳过,文件也不算本人的。 */
+    @Test
+    void anAccountWhoseStateContradictsTheAuditIsSkippedAndReported() throws Exception {
+        linkTables();
+        for (String state : List.of("del_flag=0", "phone='still-here'", "wx_open_id='still-here'", "password='x'", "apple_id='x'",
+                "app_open_id='x'", "union_id='x'", "deregister_status='PENDING'")) {
+            f.db.update("delete from ums_member");
+            f.db.update("delete from account_link_audit");
+            f.db.update("delete from account_media_erasure");
+            clearInvocations(f.alarms);
+            for (long id : new long[] {A, B, C}) f.member(id);
+            join(C, A);
+            join(A, B);
+            f.db.update("update ums_member set " + state + " where id=?", A);
+            String photo = upload(A);
+            profile(B, "hero_bg", photo);
+
+            f.deregister(B);
+            run(2);
+
+            assertErased(B);
+            for (long id : new long[] {A, C}) assertEquals("nick-" + id, nickname(id), state);
+            assertEquals("NOT_OWNER", reason(photo), state);
+            assertEquals("APPROVED", assetState(photo), state);
+            assertContradictionReported(1);
+        }
+        assertEquals(List.of(), f.storage.deleted);
+    }
+
+    @Test
+    void anAuditRowWithoutAMemberIsReportedAndTheDeletionStillCompletes() throws Exception {
+        linkTables();
+        f.member(B);
+        audit(A, B);
+        f.deregister(B);
+        assertErased(B);
+        assertContradictionReported(1);
+    }
+
+    /** 会员还在用 B:删帖交来的照片是 A 传的,照样算本人;封口与还原都落在 A 的登记行上。 */
+    @Test
+    void aLivingMembersPostPhotoUploadedByTheJoinedAccountIsHerOwn() throws Exception {
+        linkTables();
+        f.member(A);
+        f.member(B);
+        join(A, B);
+        String unused = upload(A);
+        String pickedUp = upload(A);
+        String unregistered = key("jpg");
+        f.storage.objects.put(unregistered, String.valueOf(A));
+        for (String photo : List.of(unused, pickedUp, unregistered)) communityMedia(B, 7L, photo, photo, "ORPHANED");
+        handOver(7L);
+        f.media.runOnce();
+        for (String photo : List.of(unused, pickedUp, unregistered)) {
+            assertEquals("SEALED", state(photo));
+            assertEquals("UNAVAILABLE", assetState(photo));
+        }
+        profile(B, "avatar", pickedUp);
+
+        run(2);
+
+        assertEquals(Set.of(unused, unregistered), Set.copyOf(f.storage.deleted));
+        assertEquals("STILL_USED", reason(pickedUp));
+        assertEquals("APPROVED", assetState(pickedUp), "还在用的必须照常显示");
+        assertEquals(0, f.db.queryForObject("select count(*) from app_media_asset where object_key in (?,?)", Integer.class, unused, unregistered));
+        verifyNoInteractions(f.alarms);
+    }
+
+    /** 封口之后合并被撤销,A 又能登录了:文件是 A 的,必须还原。 */
+    @Test
+    void aSealIsLiftedWhenTheJoinIsUndoneBeforeTheSecondCheck() throws Exception {
+        linkTables();
+        f.member(A);
+        f.member(B);
+        join(A, B);
+        String photo = upload(A);
+        communityMedia(B, 7L, photo, photo, "ORPHANED");
+        handOver(7L);
+        f.media.runOnce();
+        assertEquals("UNAVAILABLE", assetState(photo));
+        f.db.update("update ums_member set del_flag=0,phone='back' where id=?", A);
+
+        run(2);
+
+        assertEquals("NOT_OWNER", reason(photo));
+        assertEquals("APPROVED", assetState(photo));
+        assertTrue(f.storage.deleted.isEmpty());
+    }
+
+    /** 合并之后才入到停用账号的钱、以及停用账号的提现,与本人的同样阻断注销。 */
+    @Test
+    void moneyOnTheClosedAccountBlocksTheDeletionInsteadOfBeingErased() throws Exception {
+        linkTables();
+        f.member(A);
+        f.member(B);
+        join(A, B);
+        f.db.update("update ums_member set balance=12.5 where id=?", A);
+        Map<String, String> before = f.snapshot(A);
+
+        assertEquals("BLOCKED", f.service.precheck(B).getStatus());
+        assertEquals(List.of("账户余额未处理"), f.service.precheck(B).getBlockers());
+        f.request(B);
+        assertEquals(0, f.service.executeDue(new Date()));
+        assertEquals("FAILED", f.db.queryForObject("select status from account_deregistration where member_id=?", String.class, B));
+        assertEquals(before, f.snapshot(A));
+        assertEquals("nick-" + A, nickname(A));
+        assertEquals("nick-" + B, nickname(B));
+
+        f.db.update("update ums_member set balance=0 where id=?", A);
+        com.chengyinhub.business.service.ICashWithdrawService cash = (com.chengyinhub.business.service.ICashWithdrawService)
+                ReflectionTestUtils.getField(f.service, "cashWithdrawService");
+        when(cash.hasPendingWithdraw(A)).thenReturn(true);
+        assertEquals("BLOCKED", f.service.precheck(B).getStatus());
+        when(cash.hasPendingWithdraw(A)).thenReturn(false);
+        assertEquals("ELIGIBLE", f.service.precheck(B).getStatus());
+        f.deregister(B);
+        assertErased(A);
+    }
+
+    @Test
+    void joinRequestsAreClosedAndTheirPhoneHashNoLongerIdentifiesTheNumber() throws Exception {
+        linkTables();
+        for (long id : new long[] {A, B, C, D}) f.member(id);
+        join(A, B);
+        long requested = review(B, C, "OPEN", null);
+        long received = review(C, B, "PREPARED", null);
+        long joined = review(C, A, "OPEN", null);
+        long completed = review(A, B, "COMPLETED", null);
+        long rejected = review(D, A, "REJECTED", "原有原因");
+        long others = review(C, D, "OPEN", null);
+        Map<String, Object> othersBefore = f.db.queryForMap("select * from account_link_review where id=?", others);
+
+        f.deregister(B);
+
+        for (long id : new long[] {requested, received, joined}) {
+            assertEquals(List.of("REJECTED", "system", "账号已注销"), reviewFacts(id));
+        }
+        assertEquals("COMPLETED", reviewFacts(completed).get(0));
+        assertEquals(List.of("REJECTED", "fixture", "原有原因"), reviewFacts(rejected));
+        assertEquals(List.of("0".repeat(64)), f.db.queryForList("select distinct phone_hash from account_link_review where id<>?", String.class, others));
+        assertEquals(othersBefore, f.db.queryForMap("select * from account_link_review where id=?", others));
+    }
+
+    @Test
+    void withoutTheJoinTablesTheDeletionBehavesAsBefore() throws Exception {
+        f.member(A);
+        f.member(B);
+        closeLikeTheJoin(A);
+        String theirs = upload(A);
+        profile(B, "avatar", theirs);
+        f.deregister(B);
+        run(2);
+        assertErased(B);
+        assertEquals("nick-" + A, nickname(A));
+        assertEquals("NOT_OWNER", reason(theirs));
+        verifyNoInteractions(f.alarms);
+    }
+
+    /**
+     * 账号合并的两张表。建表语句逐字抄自还没合并的两个 PR,本分支没有这些迁移:account_link_audit ← #455
+     * migration_20261222_account_link.sql,account_link_review ← #468 migration_20261222_account_link_support.sql。
+     * 两个 PR 都合并后,应改为直接执行那两份迁移。
+     */
+    private static final List<String> LINK_TABLES = List.of("""
+            CREATE TABLE IF NOT EXISTS account_link_audit (
+              id BIGINT NOT NULL AUTO_INCREMENT,
+              survivor_member_id BIGINT NOT NULL COMMENT '保留的会员',
+              retired_member_id BIGINT NOT NULL COMMENT '被合并停用的空会员',
+              requested_by_member_id BIGINT NOT NULL COMMENT '发起确认时登录的会员',
+              moved_identifiers VARCHAR(100) NOT NULL DEFAULT '' COMMENT '转移的标识类型,逗号分隔;只记类型,不记手机号或第三方标识',
+              create_time DATETIME NOT NULL,
+              PRIMARY KEY (id),
+              UNIQUE KEY uk_account_link_audit_retired (retired_member_id),
+              KEY idx_account_link_audit_survivor (survivor_member_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='账号合并审计'
+            """, """
+            CREATE TABLE IF NOT EXISTS account_link_review (
+              id BIGINT NOT NULL AUTO_INCREMENT,
+              requester_member_id BIGINT NOT NULL COMMENT '用短信验证了号码的会员',
+              other_member_id BIGINT NOT NULL COMMENT '验证时持有该号码的会员',
+              reason_type VARCHAR(32) NOT NULL COMMENT 'BOTH_HAVE_DATA=两边都有内容',
+              phone_hash CHAR(64) NOT NULL COMMENT '已验证号码的 HMAC 盲索引,不存明文',
+              status VARCHAR(16) NOT NULL DEFAULT 'OPEN' COMMENT 'OPEN/PREPARED/COMPLETED/REJECTED/EXPIRED',
+              expires_at DATETIME NOT NULL,
+              keep_side VARCHAR(16) NULL COMMENT '保留哪一方:REQUESTER/PHONE_HOLDER',
+              fingerprint CHAR(64) NULL COMMENT '提交复核时的预览指纹',
+              prepared_by VARCHAR(64) NULL,
+              prepared_at DATETIME NULL,
+              decided_by VARCHAR(64) NULL COMMENT '复核执行人或驳回人',
+              decided_at DATETIME NULL,
+              close_reason VARCHAR(200) NULL COMMENT '驳回原因',
+              create_time DATETIME NOT NULL,
+              update_time DATETIME NOT NULL,
+              open_key VARCHAR(64) GENERATED ALWAYS AS (
+                CASE WHEN status IN ('OPEN', 'PREPARED') THEN CONCAT(requester_member_id, ':', other_member_id) ELSE NULL END) STORED,
+              PRIMARY KEY (id),
+              UNIQUE KEY uk_account_link_review_open (open_key),
+              KEY idx_account_link_review_requester (requester_member_id, status),
+              KEY idx_account_link_review_status (status, id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='账号合并客服申请'
+            """);
+
+    void linkTables() {
+        for (String ddl : LINK_TABLES) {
+            f.db.execute(!(this instanceof AccountMediaErasureTest) ? ddl // H2 不认表选项,也跑不了那个生成列;MySQL 版按原文建
+                    : ddl.replaceAll("\\) ENGINE.*", ")").replaceAll("(?s)  open_key.*?STORED,\n", "")
+                            .replaceAll("  UNIQUE KEY uk_account_link_review_open .*\n", ""));
+        }
+    }
+
+    /** 与 AccountLinkService.join 写的两处相同。 */
+    void join(long closed, long survivor) {
+        closeLikeTheJoin(closed);
+        audit(closed, survivor);
+    }
+
+    /** 与 #455 UmsMemberMapper.retireJoinedMember 逐列相同:注销状态仍是 NORMAL,资料不动。 */
+    private void closeLikeTheJoin(long member) {
+        assertEquals(1, f.db.update("update ums_member set phone=null,password=null,wx_open_id=null,app_open_id=null,union_id=null,"
+                + "apple_id=null,del_flag=2 where id=? and status=1 and del_flag=0", member));
+    }
+
+    private void audit(long closed, long survivor) {
+        f.db.update("insert into account_link_audit(survivor_member_id,retired_member_id,requested_by_member_id,moved_identifiers,create_time)"
+                + " values(?,?,?,'phone',?)", survivor, closed, survivor, new Date(now));
+    }
+
+    private long review(long requester, long other, String status, String reason) throws Exception {
+        return f.insert("account_link_review", values("requester_member_id", requester, "other_member_id", other, "reason_type", "BOTH_HAVE_DATA",
+                "phone_hash", "a".repeat(64), "status", status, "close_reason", reason,
+                "decided_by", "REJECTED".equals(status) ? "fixture" : null));
+    }
+
+    private List<String> reviewFacts(long id) {
+        Map<String, Object> row = f.db.queryForMap("select status,decided_by,close_reason from account_link_review where id=?", id);
+        return Arrays.asList((String) row.get("status"), (String) row.get("decided_by"), (String) row.get("close_reason"));
+    }
+
+    private void personal(long member) {
+        for (String column : List.of("name", "wechat", "introduction", "work_address", "mark")) profile(member, column, "fixture-" + column);
+    }
+
+    private String nickname(long member) {
+        return f.db.queryForObject("select nickname from ums_member where id=?", String.class, member);
+    }
+
+    private void assertErased(long member) {
+        Map<String, Object> row = f.db.queryForMap("select nickname,deregister_status,del_flag,phone,password,name,wechat,avatar,wx_open_id,app_open_id,"
+                + "union_id,apple_id,login_ip,login_time,area_id,mark,case_pics,case_introducton,website,work_address,introduction,birthday,hero_bg"
+                + " from ums_member where id=?", member);
+        assertEquals("已注销用户", row.remove("nickname"));
+        assertEquals("COMPLETED", row.remove("deregister_status"));
+        assertEquals(2, ((Number) row.remove("del_flag")).intValue());
+        assertTrue(row.values().stream().allMatch(Objects::isNull), member + " 仍有资料:" + row);
+    }
+
+    private void assertContradictionReported(int skipped) {
+        org.mockito.ArgumentCaptor<String> detail = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(f.alarms).alarm(eq("注销执行异常"), detail.capture());
+        assertTrue(detail.getValue().endsWith("skipped=" + skipped), detail.getValue());
+        for (long id : new long[] {A, B, C, D}) assertFalse(detail.getValue().contains(String.valueOf(id)), "告警不带会员号");
+    }
+
     // ==================== 复查时间与超期 ====================
 
     @Test

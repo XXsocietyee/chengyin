@@ -120,6 +120,7 @@ abstract class AccountFootprintErasureScenarios {
         }
         service = new AccountDeregistrationServiceImpl();
         ReflectionTestUtils.setField(service, "deregistrationMapper", sql.getMapper(AccountDeregistrationMapper.class));
+        ReflectionTestUtils.setField(service, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(sql.getMapper(AccountDeregistrationMapper.class)));
         ReflectionTestUtils.setField(service, "footprintEraser", eraser);
         ReflectionTestUtils.setField(service, "memberMapper", sql.getMapper(UmsMemberMapper.class));
         ReflectionTestUtils.setField(service, "transactionManager", tx);
@@ -156,6 +157,8 @@ abstract class AccountFootprintErasureScenarios {
         ReflectionTestUtils.setField(created, "configService", config);
         ReflectionTestUtils.setField(created, "alarmService", alarms);
         ReflectionTestUtils.setField(created, "transactionManager", new DataSourceTransactionManager(source));
+        ReflectionTestUtils.setField(created, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(
+                sql.getMapper(AccountDeregistrationMapper.class)));
         return created;
     }
 

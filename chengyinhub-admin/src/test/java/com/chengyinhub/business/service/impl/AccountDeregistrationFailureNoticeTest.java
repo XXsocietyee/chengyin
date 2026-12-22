@@ -91,6 +91,7 @@ class AccountDeregistrationFailureNoticeTest {
         ReflectionTestUtils.setField(service, "clubMapper", mock(ClubMapper.class));
         ReflectionTestUtils.setField(service, "merchantMapper", mock(MmsMerchantMapper.class));
         ReflectionTestUtils.setField(service, "deregistrationMapper", d);
+        ReflectionTestUtils.setField(service, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(d));
         ReflectionTestUtils.setField(service, "memberMapper", m);
         ReflectionTestUtils.setField(service, "orderMapper", o);
         ReflectionTestUtils.setField(service, "registrationMapper", r);

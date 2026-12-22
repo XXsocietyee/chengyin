@@ -129,6 +129,7 @@ class AccountDeregistrationCompletionPersistenceTest {
             OmsOrderMapper orders = mock(OmsOrderMapper.class); when(orders.selectOmsOrderList(any())).thenReturn(Collections.emptyList());
             CmsRegistrationMapper registrations = mock(CmsRegistrationMapper.class); when(registrations.selectCmsRegistrationList(any())).thenReturn(Collections.emptyList());
             ReflectionTestUtils.setField(service, "deregistrationMapper", adapter);
+            ReflectionTestUtils.setField(service, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(adapter));
             ReflectionTestUtils.setField(service, "memberMapper", members);
             ReflectionTestUtils.setField(service, "merchantMapper", merchants);
             ReflectionTestUtils.setField(service, "clubMapper", clubs);
