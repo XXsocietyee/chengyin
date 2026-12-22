@@ -2,6 +2,8 @@ package com.chengyinhub.business.service.support;
 
 import com.chengyinhub.business.domain.CrewPhrase;
 import com.chengyinhub.business.domain.ImMessage;
+import com.chengyinhub.business.domain.PlayCrewOpen;
+import com.chengyinhub.business.domain.PlayPresenceScope;
 import com.chengyinhub.business.domain.PlayTeam;
 import com.chengyinhub.business.domain.PlayTeamMember;
 import com.chengyinhub.business.mapper.PlayCrewMapper;
@@ -18,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -50,6 +53,7 @@ public class PlayCrewService {
     public static final int PHRASES_PER_MINUTE = 20;
     public static final int SAME_PHRASE_SECONDS = 5;
     private static final List<String> PHRASE_MARKERS = Arrays.stream(CrewPhrase.values()).map(CrewPhrase::marker).toList();
+    public static final String NOT_LEADER = "CREW_NOT_LEADER";
 
     private static final String ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -71,7 +75,13 @@ public class PlayCrewService {
 
     public record Sent(long messageId, long sentAt) {}
 
-    public record View(long teamId, long conversationId, boolean leader, int count, String code, long expiresAt) {}
+    /** open:这支队现在是否出现在游戏频道页的公开列表里(docs/api/play-open-teams.md)。 */
+    public record View(long teamId, long conversationId, boolean leader, int count, String code, long expiresAt,
+                       boolean open) {
+        public View(long teamId, long conversationId, boolean leader, int count, String code, long expiresAt) {
+            this(teamId, conversationId, leader, count, code, expiresAt, false);
+        }
+    }
 
     /** 配置缺失、读失败或不是 true/1 时都算关。 */
     public boolean enabled() {
@@ -101,8 +111,17 @@ public class PlayCrewService {
     // 每个写操作都先锁本人账号行,再锁队伍行。同一个人不能同时进两个队;READ_COMMITTED 让等锁之后读到最新名单。
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public View create(Long member, UUID request) {
+        return create(member, request, null, false);
+    }
+
+    /**
+     * scope 为空 = 与原来完全一样。带 scope 时记下这支队属于哪个游戏;open=true 时出现在这个游戏的公开列表里。
+     * 游戏是否存在由调用方(PlayOpenTeamService)先查。同一 requestId 重试回原来那支队,不改它的 scope / open。
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public View create(Long member, UUID request, PlayPresenceScope scope, boolean open) {
         requireOn();
-        if (request == null) throw invalid();
+        if (request == null || (open && scope == null)) throw invalid();
         lock(member);
         String key = createKey(member, request);
         Long existing = crews.created(key);
@@ -125,6 +144,9 @@ public class PlayCrewService {
         if (teams.insertPlayTeam(team) != 1 || team.getId() == null || team.getId() <= 0) throw changed();
         bind(team.getId(), member, key);
         enroll(team.getId(), member, 1);
+        if (scope != null && crews.insertOpen(team.getId(), scope.getKind().name(), scope.getId(),
+                scope.getCity() == null ? "" : scope.getCity(), open ? 1 : 0, System.currentTimeMillis()) != 1)
+            throw changed();
         return view(locked(team.getId()), member);
     }
 
@@ -152,20 +174,90 @@ public class PlayCrewService {
         if (input == null || !input.trim().matches("[2-9A-HJ-NP-Za-hj-np-z]{10}")) throw invalid();
         lock(member);
         Long id = crews.lookup(input.trim().toUpperCase(Locale.ROOT));
+        return seat(member, id, null, null);
+    }
+
+    /**
+     * 从公开列表加入(PlayOpenTeamService.joinOpen,teamRef 已认出 id)。与 join 同一套检查、同一锁序(先本人账号,再队伍行),
+     * 另外在锁住的队伍行上重查:队仍公开、仍是这个游戏(listKey),以及调用方给的可见规则(年龄、与任一队员的拉黑)。
+     * 不公开、不是这个游戏、看不到 —— 都与「队不存在」同一句话。
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public View joinListed(Long member, Long id, String listKey, Predicate<List<Long>> visible) {
+        requireOn();
+        if (listKey == null || visible == null) throw invalid();
+        lock(member);
+        return seat(member, id, listKey, visible);
+    }
+
+    private View seat(Long member, Long id, String listKey, Predicate<List<Long>> visible) {
         PlayTeam team = locked(id);
         if (!permits(team, team.getLeaderMemberId())) throw unavailable();
+        if (listKey != null) {
+            PlayCrewOpen row = crews.openRow(id);
+            if (row == null || !row.open() || !listKey.equals(row.listKey())) throw unavailable();
+        }
         Long current = crews.currentTeam(member, new Date());
         if (id.equals(current)) return view(team, member);
         if (current != null) throw alreadyInCrew();
-        // 退出过的人不能拿旧码回来;被举报的队不再收人。
+        // 退出过、被移出过的人不能拿旧码回来;被举报的队不再收人。
         if (teams.selectMemberRow(id, member) != null || teams.countOpenReports(id) > 0) throw unavailable();
         // 任一方拉黑了对方:与「队不存在」同一句话,不暴露拉黑关系。
-        for (var active : teams.selectActiveMembers(id)) {
+        var actives = teams.selectActiveMembers(id);
+        for (var active : actives) {
             if (channels.isBlockedBetween(member, active.getMemberId())) throw unavailable();
         }
+        if (visible != null && !visible.test(actives.stream().map(PlayTeamMember::getMemberId).toList()))
+            throw unavailable();
         if (!Integer.valueOf(LIMIT).equals(team.getMaxMembers()) || teams.reserveSlot(id) != 1) throw full();
         enroll(id, member, 0);
         return view(locked(id), member);
+    }
+
+    /** 队长打开 / 关上公开列表。重复发同一个值没关系。关(open=false)在开关关着时也能做。 */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public View setOpen(Long member, Long id, Boolean open) {
+        if (open == null || id == null || id <= 0) throw invalid();
+        if (open) requireOn();
+        lock(member);
+        PlayTeam team = locked(id);
+        if (!permits(team, member)) throw unavailable();
+        if (!member.equals(team.getLeaderMemberId())) throw notLeader();
+        PlayCrewOpen row = crews.openRow(id);
+        // 建队时没带游戏的队不能公开:不知道该出现在哪个游戏里。
+        if (row == null) throw invalid();
+        if (row.open() != open && crews.updateOpen(id, open ? 1 : 0, System.currentTimeMillis()) != 1) throw changed();
+        return view(team, member);
+    }
+
+    /**
+     * 队长把一个人移出队。锁序同邀请:两个账号行按 id 升序,再队伍行。被移出的人成员行留着(status=3),
+     * 所以这支队活着的时候他从列表、邀请码、邀请都回不来(都查 selectMemberRow)。重复移出回同样结果。
+     * 开关关着也能移出,免得队长没法处理捣乱的人。
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public Map<String, Boolean> remove(Long leader, Long id, Long target) {
+        if (id == null || id <= 0 || target == null || target <= 0) throw invalid();
+        if (leader == null || leader <= 0) throw new ServiceException("请先登录", 401);
+        if (leader.equals(target)) throw invalid();
+        if (leader < target) { lock(leader); crews.lockAccount(target); }
+        else { crews.lockAccount(target); lock(leader); }
+        PlayTeam team = locked(id);
+        if (!permits(team, leader)) throw unavailable();
+        if (!leader.equals(team.getLeaderMemberId())) throw notLeader();
+        PlayTeamMember row = teams.selectMemberRow(id, target);
+        if (row == null) throw unavailable();
+        if (Integer.valueOf(PlayTeamMember.STATUS_JOINED).equals(row.getStatus())) {
+            if (teams.markMemberStatus(id, target, PlayTeamMember.STATUS_JOINED, PlayTeamMember.STATUS_KICKED) != 1
+                    || teams.releaseSlot(id) != 1) throw changed();
+            channels.leaveTeamGroup(id, target);
+        }
+        return Map.of("removed", true);
+    }
+
+    /** 账号注销:此人当队长的队不再出现在任何公开列表里(这些队本来也已不算活着)。 */
+    public void eraseMember(Long member) {
+        if (member != null && member > 0) crews.eraseLeader(member);
     }
 
     /**
@@ -309,7 +401,7 @@ public class PlayCrewService {
         return new Sent(message.getId(), sentAt.getTime());
     }
 
-    private void requireOn() {
+    public void requireOn() {
         if (!enabled()) throw new ServiceException("一起玩暂未开放", 404).setDetailMessage(OFF);
     }
 
@@ -335,7 +427,9 @@ public class PlayCrewService {
         int count = teams.countActiveMembers(id);
         if ((leader && code == null) || count < 1 || count > LIMIT
                 || !Integer.valueOf(count).equals(team.getJoinedCount())) throw changed();
-        return new View(id, conversation, leader, count, code, team.getExpireTime().getTime());
+        PlayCrewOpen open = crews.openRow(id);
+        return new View(id, conversation, leader, count, code, team.getExpireTime().getTime(),
+                open != null && open.open());
     }
 
     private static ServiceException invalid() {
@@ -348,6 +442,10 @@ public class PlayCrewService {
 
     private static ServiceException full() {
         return new ServiceException("队伍已满", 409).setDetailMessage(FULL);
+    }
+
+    private static ServiceException notLeader() {
+        return new ServiceException("只有队长可以这样做", 403).setDetailMessage(NOT_LEADER);
     }
 
     private static ServiceException alreadyInCrew() {

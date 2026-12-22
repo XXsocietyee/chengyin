@@ -170,7 +170,7 @@ class PlayInviteMySqlRedisIT
                 "migration_20261222_member_age_band.sql", "migration_20261222_play_presence_choice.sql",
                 // game_session + cms_topic.game_module_config_json:#488 的队友「队伍结束」判据要读(与过期任务一致)
                 "migration_20260823_game_session_runtime.sql",
-                "migration_20261222_play_crew.sql",
+                "migration_20261222_play_crew.sql", "migration_20261222_play_open_team.sql",
                 // 本 PR 的迁移跑两遍:可重复执行
                 "migration_20261222_play_invite.sql", "migration_20261222_play_invite.sql");
         db.execute("CREATE TABLE audit_task (id BIGINT PRIMARY KEY AUTO_INCREMENT, biz_type VARCHAR(32), biz_id BIGINT,"

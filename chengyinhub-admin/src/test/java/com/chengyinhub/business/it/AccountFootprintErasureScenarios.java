@@ -486,6 +486,20 @@ abstract class AccountFootprintErasureScenarios {
         progress(id, ACTIVITY, 700L, 11L);
         progress(id, 0L, 704L, 12L);
         insert("play_invite", values("receiver_member_id", id)); // 收到的一起玩邀请,发起人是别人
+        if (hasTable("play_crew_open")) { // 本人当队长的免费队的公开行;H2 不支持清理用的多表 DELETE,只在真 MySQL 上建这张表
+            long crew = insert("play_team", values("owner_type", 91, "owner_id", -id, "leader_member_id", id, "status", 1));
+            insert("play_crew_open", values("team_id", crew, "is_open", 1));
+        }
+    }
+
+    boolean hasTable(String table) {
+        return db.queryForObject("select count(*) from information_schema.tables where table_schema=database()"
+                + " and table_name=?", Integer.class, table) > 0;
+    }
+
+    int crewOpenRows(long leader) {
+        return db.queryForObject("select count(*) from play_crew_open o join play_team t on t.id=o.team_id"
+                + " where t.owner_type=91 and t.leader_member_id=?", Integer.class, leader);
     }
 
     void assertCleared(long id) {
@@ -501,6 +515,11 @@ abstract class AccountFootprintErasureScenarios {
                 List.of("trigger_lat", "trigger_lng", "photo_url", "submitted_answer"));
         assertEquals(1, count("roam_poi_reward_log", "member_id", id), "只留发过券的那条");
         assertEquals(0, count("play_invite", "receiver_member_id", id), "收到的一起玩邀请也整行删除");
+        if (hasTable("play_crew_open")) {
+            assertEquals(0, crewOpenRows(id), "本人当队长的免费队不再公开");
+            assertEquals(1, db.queryForObject("select count(*) from play_team where owner_type=91 and leader_member_id=?",
+                    Integer.class, id), "队伍行本身保留");
+        }
         assertEquals(List.of("TOPIC_FINISH_1"), db.queryForList("select badge_code from player_badge where member_id=?", String.class, id));
         assertScrubbed("cms_registration_scan", "registration_id in (select id from cms_registration where member_id=" + id + ")",
                 List.of("question_answer", "feedback_text", "name", "address", "latitude", "longitude"));
@@ -609,6 +628,10 @@ abstract class AccountFootprintErasureScenarios {
         tables.forEach((table, column) -> rows.put(table, db.queryForList(
                 "select * from " + table + " where " + column + "=?", member).toString()));
         rows.replaceAll((table, value) -> value.replaceAll("update_time=[^,}]*", ""));
+        if (hasTable("play_crew_open")) {
+            rows.put("play_crew_open", db.queryForList("select o.* from play_crew_open o join play_team t on t.id=o.team_id"
+                    + " where t.leader_member_id=?", member).toString());
+        }
         rows.put("cms_registration_scan", db.queryForList("select * from cms_registration_scan where registration_id in"
                 + " (select id from cms_registration where member_id=?)", member).toString());
         return rows;
