@@ -1,0 +1,39 @@
+--- a/Core/CastMomentRules.swift
++++ b/Core/CastMomentRules.swift
+@@ -61,12 +61,15 @@
+ /// `/api/play/companionLine` reply. Old servers send only `{slot, line}`.
+ public struct CompanionLine: Equatable, Sendable {
+     public let slot: String, line: String, castID: String, speaker: String, audioURL: String, asCall: Bool, ai: Bool
++    /// r17-L13: reactive rule hit (`reactiveLine` in the same reply); nil on Cast / cache lines and old servers.
++    public let reactive: ReactiveLine?
+     public init?(_ raw: PlayWireValue) {
+         let text = (raw["line"].text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+         guard !text.isEmpty else { return nil }
+         line = text; slot = raw["slot"].text ?? ""; castID = raw["castId"].text ?? ""; speaker = raw["speaker"].text ?? ""
+         let audio = raw["audioUrl"].text ?? ""; audioURL = audio.hasPrefix("https://") ? audio : ""
+         asCall = raw["as"].text == "call"; ai = raw["ai"].bool == true
++        reactive = ReactiveLine(wire: raw["reactiveLine"])
+     }
+ }
+ 
+--- a/Core/JourneyContentService.swift
++++ b/Core/JourneyContentService.swift
+@@ -39,14 +39,11 @@
+     public func companion(scope: PlaySessionScope, token: String) async throws -> String? {
+         try await companionReactiveLine(scope: scope, token: token)?.bubbleText
+     }
+-    /// L13: same read as `companion`, keeping the reactive speaker / line identity for the renderer.
+-    /// Named apart from r17-L10's `companionLine(scope:event:nodeID:castID:token:)` so the two lanes never
+-    /// produce an ambiguous overload; after the L10 merge this becomes a parse of that single fetch (see L13.md).
++    /// L13 view of the single `/api/play/companionLine` fetch (r17-L10 `companionLine`): the reactive payload
++    /// when a rule hit, otherwise the plain line as a companion bubble.
+     public func companionReactiveLine(scope: PlaySessionScope, token: String) async throws -> ReactiveLine? {
+-        guard readsEnabled else { throw PlayExperienceError.disabled }
+-        guard scope.isValid else { throw APIError.invalidRequest }
+-        let raw = try await api.request("api/play/companionLine", query: scope.fields, capability: .reads, token: token)
+-        return ReactiveLine.companion(raw)
++        guard let line = try await companionLine(scope: scope, token: token) else { return nil }
++        return line.reactive ?? ReactiveLine(wire: .object(["text": .string(line.line), "channel": .string("companion")]))
+     }
+     /// L13 `POST /api/play/reactive/line`: non-judgement concepts only. `nil` = keep the caller's own copy.
+     public func reactiveLine(scope: PlaySessionScope, concept: String, channel: String, nodeID: Int? = nil,
