@@ -28,6 +28,8 @@ function loadQa() {
       if (id.endsWith('/utils/hand-mark.js')) return require('../../pages/playkit/utils/hand-mark.js');
       if (id.endsWith('/utils/gk-result.js')) return { judge() {}, ok() {}, bad() {}, reset() {}, clearTimers() {} };
       if (id.endsWith('/utils/mistake-cooldown.js')) return require('../../pages/playkit/utils/mistake-cooldown.js');
+      // r17-L21:选项图缩略图地址(纯字符串函数,不判题、不发请求);这里原样返回
+      if (id.endsWith('/utils/kit-img.js')) return { fit: (u) => u || '', fallback: () => '' };
       throw new Error('unexpected require ' + id);
     },
   };

@@ -968,22 +968,22 @@
     },
     {
       "from": "components/cy/slide-confirm/index.js",
-      "to": "subpackageRoam/components/cy/slide-confirm/index.js",
+      "to": "pages/playkit/components/slide-confirm/index.js",
       "sourceBlob": "3700c4a9a75b86d9b0b85d020653aa65586fb324"
     },
     {
       "from": "components/cy/slide-confirm/index.json",
-      "to": "subpackageRoam/components/cy/slide-confirm/index.json",
+      "to": "pages/playkit/components/slide-confirm/index.json",
       "sourceBlob": "ec866866033bf45eeda2901428004fc3e346cc07"
     },
     {
       "from": "components/cy/slide-confirm/index.wxml",
-      "to": "subpackageRoam/components/cy/slide-confirm/index.wxml",
+      "to": "pages/playkit/components/slide-confirm/index.wxml",
       "sourceBlob": "8712f54872bf289905f9e7efbe0a817a571e7075"
     },
     {
       "from": "components/cy/slide-confirm/index.wxss",
-      "to": "subpackageRoam/components/cy/slide-confirm/index.wxss",
+      "to": "pages/playkit/components/slide-confirm/index.wxss",
       "sourceBlob": "8aad2d13df3a804f4fee2758055ac66d46aa1f00"
     },
     {

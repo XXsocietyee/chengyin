@@ -2,6 +2,8 @@
 // 视觉真值:设计原型工具「城瘾游玩页.dc.html」;对接说明见 docs/游玩页-深色地图沉浸版-对接说明.md
 // 数据:GET /api/play/nodes(现网) — 缺坐标/章节/模板呈现字段时做降级;扫码 /checkin、答题 /answer、到达 /arrive。
 const imageUrl = require('../../utils/image-url.js');
+const routeOfflineCache = require('./utils/route-offline-cache.js');   // r17-L21(c5 P1-6)
+const { listPatch } = require('./utils/list-patch.js');   // r17-L21(c5 P2-2)
 const stagePops = require('./utils/play-stage-pops.js');   /* V3-10/53/11/15 入口卡整屏 + 延伸任务半屏;l-play 玩法开始弹窗 / 延伸任务翻页卡 / 完成屏奖励 */
 const { stationLabel, playerTitle } = stagePops; const { storyEndReady } = require('./utils/story-tap.js');
 const cyModal = require('../../utils/modal.js');
@@ -511,7 +513,7 @@ Page({
     // 自由探索选章弹窗:切换章节=先选章(cur=当前章下标),选完地点卡只出该章的点
     chapterPick: { show: false, cur: 0, states: [], acts: [] },
     // 章节内容全屏态(Figma 3963:14970):一次一段、居中,滚动时按距屏心远近算 scale/opacity/blur
-    kitReady: false, bootHold: true, paraLimit: PARA_STEP, chapterFull: false, chapterParas: [], chapterPrior: [], narrKey: '', readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
+    kitReady: false, kitGrace: false, bootHold: true, paraLimit: PARA_STEP, chapterFull: false, chapterParas: [], chapterPrior: [], narrKey: '', readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
     paperCurlB: '0.000', paperCurlBs: '0.350', paperCurlT: '0.000', paperCurlTs: '0.350', paperLift: '0.000',
     // 相册(2026-09-24 用户):故事流里一条一直滚动的圆角照片带,点开是白底全屏(3D 弯折卡 + 彩光 + 倒影)
     album: { show: false, cur: 0, title: '', images: [] },
@@ -663,7 +665,7 @@ Page({
   },
 
   onLoad(options) {
-    playBoot.boot(this); this._skyBoot(); this._packSkyInit(); if (require.async) require.async('../playkit/utils/play-memory.js').then((m) => m.install(), () => {}); /* BUG-17 内存告警(playkit 分包,不占本包) */ this._offNet = getApp().networkStatus && getApp().networkStatus.subscribe((off) => { if (!!off !== !!this.data.netOff) this.setData({ netOff: !!off }); });   // routes16 N4:本页不挂 cy-nav-bar,离线条自己订(play-topbar.wxml)
+    playBoot.boot(this); this._skyBoot(); this._packSkyInit(); if (require.async) require.async('../playkit/utils/play-memory.js').then((m) => m.install(), () => {}); /* BUG-17 内存告警(playkit 分包,不占本包) */ this._offNet = getApp().networkStatus && getApp().networkStatus.subscribe((off) => { if (!!off !== !!this.data.netOff) this.setData({ netOff: !!off }); if (!off && this._routeOfflineCopy) { this._routeOfflineCopy = false; this.loadData(); } });   // routes16 N4:本页不挂 cy-nav-bar,离线条自己订(play-topbar.wxml)
     walkingSync.ensureAudioPlaysInSilentMode(wx);
     this._armSystemUiCover(); // L01-011:相机 / 扫码 / 预览等短系统界面之后的 onHide 不再写服务端暂停快照
     loadStoryFont(STORY_FONT_URL); /* P-60:故事流手写体(未配置 / 失败时 .cy-story-hand 回落系统字体) */ this._initTopbar(); /* 左上角上次选的显示(罗盘 / 地图) */
@@ -1364,6 +1366,7 @@ Page({
     this._holdRunServerSave = !leaving && (this._systemUiCover || 0) > 0;
     try { this._persistRunSession(keepsRunningInBackground); }
     finally { this._holdRunServerSave = false; }
+    if (typeof this._skyUnwatch === 'function') this._skyUnwatch();   // r17-L21(c5 P1-5 余项):在屏行观察器切后台就断开,回前台 measureChapter 重挂
   },
 
   /** 「之前的故事」段落:为连续历史渲染器准备,按需从最近一次历史读数算出。 */
@@ -5120,7 +5123,7 @@ Page({
     if (!this.data.activityId && !this.data.topicId) { this.setData({ loading: false, emptyTip: '链接已失效', emptyKind: 'missing' }); return; }
     this._playLoadStarted = loadEpoch;
     const settled = () => { if (loadEpoch === this._playLoadStarted) this._playLoadSettled = loadEpoch; };
-    req('/api/play/nodes', 'GET', this._sessionParams()).then((res) => {
+    const onNodes = (res) => {
       settled();
       if (!isCurrent()) return;
       if (res.code == 402 || res.code == '402') {
@@ -5133,6 +5136,7 @@ Page({
       }
       if (res.code != 200 && res.code != '200') {
         if (res.netFail && that._applyFeOfflineCache()) return;   // 自由探索:断网时读已解锁章节的本地缓存
+        if (res.netFail && that._applyRouteOfflineCache(onNodes)) return;   // r17-L21(c5 P1-6):城市定向断网读本局只读副本
         var isAuth = (res.msg && (res.msg.indexOf('登录') >= 0 || res.msg.indexOf('认证') >= 0));
         that.setData({ loading: false, emptyTip: isAuth ? '登录已过期，请重新登录' : (res.msg || '加载失败，请重试'), emptyKind: isAuth ? 'auth' : 'error' });
         return;
@@ -5255,6 +5259,7 @@ Page({
         that._consumePendingStart();
         that._consumeVisitOpen();
         if (mode === 2) that._saveFeStoryCache(d);   // 已解锁章节离线可读(按账号 + 局号)
+        else if (!res.offlineCopy && !that.data.isPreview && !that.data.isMock) routeOfflineCache.save(that._runSessionScope(), d);   // r17-L21:城市定向同样留一份只读副本
         if (mode === 2 && d.storyTotal != null && d.playable === false) that._loadFeExpiredHistory(isCurrent);   // FE-STORY 7.4:改读只读历史
         // 中途重进一局(开场已看过 / 卡包已拆):主题配乐接着放,原来只在开场与拆包时起播,重进就没了(实走 A7 复核)
         const resumed = storyResume.read(that._runSessionScope());
@@ -5264,7 +5269,8 @@ Page({
         if (that._entryLayer && ['*', String(that._orientSessionId())].includes(that._entryLayer)) that.openScoreOverlay();
         that._entryLayer = '';
       });
-    }).catch(() => {
+    };
+    req('/api/play/nodes', 'GET', this._sessionParams()).then(onNodes).catch(() => {
       settled();
       if (!isCurrent()) return;
       // 网络层 reject(超时/断网/req 抛错):落加载失败态,复用「重新加载」(reloadPlay),避免 loading 死转。
@@ -5275,8 +5281,20 @@ Page({
         return;
       }
       if (that._applyFeOfflineCache()) return;
+      if (that._applyRouteOfflineCache(onNodes)) return;
       that.setData({ loading: false, emptyTip: '加载失败，请重试', emptyKind: 'error' });
     });
+  },
+  /** r17-L21(c5 P1-6):城市定向断网时用本局只读副本走一遍同一条首屏落地路径;离线条常亮,联网后自动重读。
+   *  只读:到站 / 交答案 / 开局仍走网络、由服务端判定,失败照旧提示,不排队补发。没有副本返回 false。 */
+  _applyRouteOfflineCache(onNodes) {
+    if (this.data.isPreview || this.data.isMock || this._routeOfflineEpoch === this._playLoadEpoch) return false;   // 同一轮只回放一次
+    const d = routeOfflineCache.read(this._runSessionScope());
+    if (!d) return false;
+    this._routeOfflineEpoch = this._playLoadEpoch; this._routeOfflineCopy = true;
+    this.setData({ netOff: true });
+    onNodes({ code: 200, data: d, offlineCopy: true });
+    return true;
   },
 
   // 预览态:把 fabu 产出的 previewData 经现有渲染链归一并落到 data(契约字段已对齐 normNode)
@@ -5968,7 +5986,10 @@ Page({
     if (this._playTrail().note(loc)) { this._flushTrail(false); this._carolTick(); }
   },
   _trailVisible() {
-    return !!(this.data.navMap || this.data.storyMap || this.data.chapterFull || (this.data.nav && this.data.nav.active));
+    // r17-L21(c5 P1-4):只在真有地图露出时发——大地图 / 导航态 / 左上角雷达是原生地图(不是烘好的图、不是圣诞颂歌)。
+    // 原来读正文(chapterFull)也算可见,读着读着每 3s 把整条轨迹发一遍,地图根本不在屏上;雷达展开时 _setNav 强制补发一次。
+    const d = this.data;
+    return !!(d.storyMap || (d.nav && d.nav.active) || (d.navMap && !d.radarImg && !d.carol));
   },
   _flushTrail(force) {
     if (!(this._themeHidden || this._playDisposed)) this._playTrail();
@@ -8102,7 +8123,7 @@ Page({
     if (acceptedProjection) this._versionedRouteState = this._routeStateVersionKnown(data.routeState) ? routeState : null;
     const nodesForView = nodes.map((node) => this._nodeForSetData(node));
     this.setData({
-      nodes: nodesForView, routeSessionId: routeState.sessionId,
+      ...listPatch('nodes', this.data.nodes, nodesForView), routeSessionId: routeState.sessionId,   // r17-L21(c5 P2-2):只发变了的站
       routeNotice: returnedRouteState ? this._routeNoticeForState(returnedRouteState) : this.data.routeNotice,
       journeyAttributes: routeState.attributes,
       screen: '',

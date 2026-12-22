@@ -1,0 +1,50 @@
+[
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".is-lite .m3cloud__i, .is-lite .op2__popw.pre .op2__s, .is-lite .op2__pop::after",
+    "decl": "filter: none",
+    "reason": "r17-L21(c5 P1-1):低端机降档,只在 .is-lite(lite=benchmarkLevel 1–19)下生效;Skyline 与 WebView 两种渲染都要去掉移动 3D 相机上的模糊 / 毛玻璃,两边同样生效、行为等价;非低端机两边都不变"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".is-lite .op2__popw.pre",
+    "decl": "--cb: 0px",
+    "reason": "r17-L21(c5 P1-1):低端机降档,只在 .is-lite(lite=benchmarkLevel 1–19)下生效;Skyline 与 WebView 两种渲染都要去掉移动 3D 相机上的模糊 / 毛玻璃,两边同样生效、行为等价;非低端机两边都不变"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".is-lite .op2__pop",
+    "decl": "filter: none",
+    "reason": "r17-L21(c5 P1-1):低端机降档,只在 .is-lite(lite=benchmarkLevel 1–19)下生效;Skyline 与 WebView 两种渲染都要去掉移动 3D 相机上的模糊 / 毛玻璃,两边同样生效、行为等价;非低端机两边都不变"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".is-lite .op2__pop",
+    "decl": "-webkit-backdrop-filter: none",
+    "reason": "r17-L21(c5 P1-1):低端机降档,只在 .is-lite(lite=benchmarkLevel 1–19)下生效;Skyline 与 WebView 两种渲染都要去掉移动 3D 相机上的模糊 / 毛玻璃,两边同样生效、行为等价;非低端机两边都不变"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".is-lite .op2__pop",
+    "decl": "backdrop-filter: none",
+    "reason": "r17-L21(c5 P1-1):低端机降档,只在 .is-lite(lite=benchmarkLevel 1–19)下生效;Skyline 与 WebView 两种渲染都要去掉移动 3D 相机上的模糊 / 毛玻璃,两边同样生效、行为等价;非低端机两边都不变"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".is-lite.look-stardust .op2__pop",
+    "decl": "background-color: rgba(12,13,20,.88)",
+    "reason": "r17-L21(c5 P1-1):低端机降档,只在 .is-lite(lite=benchmarkLevel 1–19)下生效;Skyline 与 WebView 两种渲染都要去掉移动 3D 相机上的模糊 / 毛玻璃,两边同样生效、行为等价;非低端机两边都不变"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".is-lite.look-survival .op2__pop",
+    "decl": "background-color: rgba(30,38,48,.92)",
+    "reason": "r17-L21(c5 P1-1):低端机降档,只在 .is-lite(lite=benchmarkLevel 1–19)下生效;Skyline 与 WebView 两种渲染都要去掉移动 3D 相机上的模糊 / 毛玻璃,两边同样生效、行为等价;非低端机两边都不变"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".is-lite.look-survival.pal-white .op2__pop",
+    "decl": "background-color: rgba(248,242,232,.96)",
+    "reason": "r17-L21(c5 P1-1):低端机降档,只在 .is-lite(lite=benchmarkLevel 1–19)下生效;Skyline 与 WebView 两种渲染都要去掉移动 3D 相机上的模糊 / 毛玻璃,两边同样生效、行为等价;非低端机两边都不变"
+  }
+]

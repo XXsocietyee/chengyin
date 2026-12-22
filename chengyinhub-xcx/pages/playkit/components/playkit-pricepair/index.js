@@ -14,6 +14,7 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
 const { toList } = require('../../utils/kit-list.js');
+const kitImg = require('../../utils/kit-img.js');   // r17-L21(c5 P2-1)
 
 /* 底色按固定顺序轮转,不给商家配:颜色一放开,四张海报会出现十种不搭的组合。
    ⚠️ 顺序照抄原型,别按「红蓝黑紫」的直觉排 —— 实测原型是红、薰衣草、深、蓝,
@@ -28,7 +29,7 @@ const paint = (list) => (list || []).map((it, i) => ({
   id: it.id || ('i' + i),
   name: it.name || ('图 ' + (i + 1)),
   note: it.note || '',
-  imageUrl: it.imageUrl || '',
+  imageUrl: kitImg.fit(it.imageUrl || '', 'half'), raw: it.imageUrl || '',   // r17-L21(c5 P2-1):半宽缩略图,出错换回原图
   tint: TINTS[i % TINTS.length],
   ink: inkOn(i),
   state: '', mark: '',
@@ -99,6 +100,12 @@ Component({
     },
   },
   methods: {
+    /** r17-L21:列表缩略图出错 → 这一张换回原图一次 */
+    onKitImgErr(e) {
+      const i = Number(((e && e.currentTarget && e.currentTarget.dataset) || {}).i); const list = this.data.posters || []; const it = list[i];
+      const next = it && kitImg.fallback(it.imageUrl, it.raw);
+      if (next) this.setData({ posters: list.map((row, j) => (j === i ? Object.assign({}, row, { imageUrl: next }) : row)) });
+    },
     _paint: paint,          // 纯算法出口,供单测
 
     /* 原型:点一张就交(没有「确认」钮)。判定回来之前不再收第二下。 */

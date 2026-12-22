@@ -34,6 +34,8 @@ function componentFactory() {
       if (id.endsWith('/utils/gk-answer.js')) return {};
       // 2026-12-09 AUDIT-GAMES:错答冷却改用共享模块(原来问答里有一份拷贝),纯定时器,不判题
       if (id.endsWith('/utils/mistake-cooldown.js')) return require('../../pages/playkit/utils/mistake-cooldown.js');
+      // r17-L21:选项图缩略图地址(纯字符串函数,不判题、不发请求);这里原样返回
+      if (id.endsWith('/utils/kit-img.js')) return { fit: (u) => u || '', fallback: () => '' };
       throw new Error('Unexpected component port ' + id);
     },
   }, { filename: file });

@@ -154,3 +154,10 @@
 
 /* Skyline:mask-composite 无效,色散边铺成彩虹 */
 .op.op--sky .op2__pop::after { display: none; }
+/* r17-L21(c5 P1-1):低端机(benchmarkLevel 1–19)不在移动的 3D 相机上叠模糊 / 毛玻璃,改不透明底;观感只少一层柔光 */
+.is-lite .m3cloud__i, .is-lite .op2__popw.pre .op2__s, .is-lite .op2__pop::after { filter:none; }
+.is-lite .op2__popw.pre { --cb:0px; }
+.is-lite .op2__pop { filter:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
+.is-lite.look-stardust .op2__pop { background-color:rgba(12,13,20,.88); } /* ds-ok 无毛玻璃时的不透明底 */
+.is-lite.look-survival .op2__pop { background-color:rgba(30,38,48,.92); } /* ds-ok */
+.is-lite.look-survival.pal-white .op2__pop { background-color:rgba(248,242,232,.96); } /* ds-ok */

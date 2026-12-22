@@ -116,7 +116,7 @@
               data-i="{{index}}" bindtap="onPick"
               aria-disabled="{{finished || passed || submitted}}" aria-selected="{{item.state === 'is-on'}}" aria-role="button" aria-label="选项 {{item.key}}:{{item.t}}{{item.alt && item.alt !== item.t ? '，' + item.alt : ''}}"
               hover-class="qa__press" hover-stay-time="80">
-          <image wx:if="{{item.img}}" class="qa__pic-img" src="{{item.img}}" mode="aspectFill" aria-hidden="true" binderror="onOptionImgError" data-i="{{index}}" />
+          <image wx:if="{{item.img}}" class="qa__pic-img" src="{{item.img}}" mode="aspectFill" webp lazy-load aria-hidden="true" binderror="onOptionImgError" data-i="{{index}}" />
           <view wx:else class="qa__pic-img qa__pic-img--none" aria-hidden="true">{{item.key}}</view>
           <view class="qa__pic-ring" aria-hidden="true"></view>
           <view class="qa__pic-lb"><view class="qa__pic-k">{{item.key}}</view><view class="qa__pic-t">{{item.t}}</view></view>

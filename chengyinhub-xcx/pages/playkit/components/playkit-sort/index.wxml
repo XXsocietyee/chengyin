@@ -12,7 +12,7 @@
            2026-12-07 业主规则「按钮,不要滑动」:每行 ↑ / ↓ 两个按钮换位(原型 .srt__b),不再拖动 -->
       <view class="so__row {{verdict === 'ok' ? 'is-right' : ''}} pe pe--up" wx:for="{{rows}}" wx:key="id">
         <view class="so__no">{{index + 1}}</view>
-        <image class="so__img" wx:if="{{item.img}}" src="{{item.img}}" mode="aspectFill" aria-role="img" aria-label="待排项配图" />
+        <image class="so__img" wx:if="{{item.img}}" src="{{item.img}}" mode="aspectFill" webp lazy-load binderror="onKitImgErr" data-i="{{index}}" aria-role="img" aria-label="待排项配图" />
         <view class="so__label">{{item.label}}</view>
         <view class="so__btns" wx:if="{{verdict !== 'ok' || inline}}">
           <view class="so__mv {{index === 0 ? 'so__mv--off' : ''}}" data-i="{{index}}" data-d="up" bindtap="onMove"
