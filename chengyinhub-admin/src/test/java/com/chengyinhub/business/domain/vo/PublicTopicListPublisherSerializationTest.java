@@ -49,6 +49,27 @@ class PublicTopicListPublisherSerializationTest {
         assertNull(vo.getContentPublisherName(), "无槽时来源名必须留空,不得回退成「官方」");
     }
 
+    /** App 靠它把「仅俱乐部成员可见」的主题挡在系统搜索之外:必须到得了客户端,没设置时是 0 而不是 null。 */
+    @Test
+    void clubMemberOnlyReachesTheWireAndIsNeverNull() throws Exception {
+        CmsTopic membersOnly = new CmsTopic();
+        membersOnly.setId(3L);
+        membersOnly.setClubId(9L);
+        membersOnly.setClubMemberOnly(1);
+        CmsTopic unset = new CmsTopic();
+        unset.setId(4L);
+        unset.setClubId(9L);
+        CmsTopic open = new CmsTopic();
+        open.setId(5L);
+        open.setClubId(9L);
+        open.setClubMemberOnly(0);
+
+        ObjectMapper mapper = new ObjectMapper();
+        assertTrue(mapper.writeValueAsString(PublicTopicListVO.from(membersOnly)).contains("\"clubMemberOnly\":1"));
+        assertTrue(mapper.writeValueAsString(PublicTopicListVO.from(unset)).contains("\"clubMemberOnly\":0"));
+        assertTrue(mapper.writeValueAsString(PublicTopicListVO.from(open)).contains("\"clubMemberOnly\":0"));
+    }
+
     /**
      * 顺带守住 P0-5 的边界:公开列表白名单永远不许带出抽成率/保底率公式参数/驳回理由。
      * 本次为了「来源」栏往这个白名单加了字段,这条断言保证加的过程中没把口子开大。
