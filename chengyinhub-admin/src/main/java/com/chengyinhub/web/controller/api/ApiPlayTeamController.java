@@ -4,6 +4,7 @@ import com.chengyinhub.business.domain.dto.TeamEventCommand;
 import com.chengyinhub.business.service.impl.TeamEventCommandService;
 import com.chengyinhub.business.domain.PlayTeam;
 import com.chengyinhub.business.service.IPlayTeamService;
+import com.chengyinhub.business.service.ITeamAreaShareService;
 import com.chengyinhub.business.service.ITeamTrailService;
 import com.chengyinhub.common.annotation.RateLimiter;
 import com.chengyinhub.common.enums.LimitType;
@@ -324,6 +325,54 @@ public class ApiPlayTeamController extends BaseController {
         }
         Integer done = Convert.toInt(body.get("done"), 0);
         return AjaxResult.success(teamTrailService.sync(me, activityId, pts, done, approved(body.get("finished"))));
+    }
+
+    @Autowired
+    private ITeamAreaShareService teamAreaShareService;
+
+    /* 2026-12-22 队内大致位置:约 500 米、只给本队队友、每次 30 分钟。与上面的同场路线是两项功能,表态与存储互不相通。
+       鉴权、参数名、限流与路线接口一致,客户端只换路径。 */
+    @Operation(summary = "队内大致位置:我能否使用、是否在分享、队友是否也在分享")
+    @GetMapping("/area/state")
+    public AjaxResult areaState(Long activityId) {
+        Long me = optionalMemberId();
+        if (me == null || me <= 0L) return error("请先登录");
+        return AjaxResult.success(teamAreaShareService.state(me, activityId));
+    }
+
+    @Operation(summary = "队内大致位置:本人表态(同意 30 分钟;拒绝即删除本人表态与区域)")
+    @PostMapping("/area/consent")
+    @RateLimiter(time = 60, count = 20, limitType = LimitType.MEMBER)
+    public AjaxResult areaConsent(@RequestBody Map<String, Object> body) {
+        Long me = optionalMemberId();
+        if (me == null || me <= 0L) return error("请先登录");
+        Long activityId = body == null ? null : Convert.toLong(body.get("activityId"), null);
+        return AjaxResult.success(teamAreaShareService.consent(me, activityId, body != null && approved(body.get("share"))));
+    }
+
+    @Operation(summary = "队内大致位置:上报本人最新区域并取回正在分享的队友(约 12 秒一次)")
+    @PostMapping("/area/sync")
+    @RateLimiter(time = 60, count = 12, limitType = LimitType.MEMBER)
+    @SuppressWarnings("unchecked")
+    public AjaxResult areaSync(@RequestBody Map<String, Object> body) {
+        Long me = optionalMemberId();
+        if (me == null || me <= 0L) return error("请先登录");
+        if (body == null) return AjaxResult.success(teamAreaShareService.state(me, null));
+        Long activityId = Convert.toLong(body.get("activityId"), null);
+        // 只有最新一个点会用到:保留请求末尾最多 40 个。
+        java.util.ArrayDeque<List<Double>> pts = new java.util.ArrayDeque<>();
+        Object raw = body.get("pts");
+        if (raw instanceof List) {
+            for (Object row : (List<Object>) raw) {
+                if (!(row instanceof List) || ((List<Object>) row).size() < 2) continue;
+                List<Object> pair = (List<Object>) row;
+                Double lat = Convert.toDouble(pair.get(0), null), lng = Convert.toDouble(pair.get(1), null);
+                if (lat == null || lng == null) continue;
+                pts.addLast(java.util.Arrays.asList(lat, lng));
+                if (pts.size() > 40) pts.removeFirst();
+            }
+        }
+        return AjaxResult.success(teamAreaShareService.sync(me, activityId, new java.util.ArrayList<>(pts), approved(body.get("finished"))));
     }
 
     private AjaxResult fail(RuntimeException e) {
