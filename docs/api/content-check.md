@@ -39,7 +39,50 @@ Long texts are split at grapheme-cluster boundaries (`java.text.BreakIterator`).
 - The answer is fed into the **same** path as the WeChat callback. A trace `fallback-media:<uuid>` is registered in the MySQL inbox under the stable media identity, for example the object key `#v=<version>`, never the signed fetch URL. Then `handleMediaCheckResult` runs. The inbox claim gives "only once". The existing `isCurrentSubmittedMedia` check gives "right file, right version". When this runs inside a transaction, the result is applied only after commit.
 - `none` and `low` count as pass, like a WeChat pass callback: no-op for most types, `APPROVED` for private media assets. `high` and `medium` count as risky, the same as the Round5C rule that WeChat `review` = risky.
 - No answer (off, timeout, unknown, over limit) means nothing is registered. The picture stays exactly as today: not machine-checked, held or waiting for a person.
-- `canSubmitMedia` is unchanged, so publish-then-review gates still HOLD posts with pictures from members without an openid. Only private uploads (`AppMediaAssetService`, never public before `APPROVED`) now also ask `canMachineCheckMedia`.
+- Only pictures the server already accepts are fetched, and the server makes the fetch URL itself (see "Which addresses are fetched" below). Anything else is not sent and stays as today.
+- Duplicates are not sent again: the verdict is cached under the stable identity (object key, and `#v=<version>` for a registered upload), not under the signed URL. A registered upload that is already `APPROVED` in its current version counts as checked and costs no call.
+- Only private uploads (`AppMediaAssetService`, never public before `APPROVED`) also ask `canMachineCheckMedia`.
+
+### Posts with pictures from members without an openid: check first, then publish
+
+`canSubmitMedia(openid)` itself is unchanged: it is still true only when WeChat can take the picture. Where a place decided "WeChat cannot take it, so HOLD", it now first asks **one** method, `IWxContentSecurityService.checkPicturesWithoutWechat(memberId, pictures, openid)`:
+
+| Answer | Meaning | What the place does |
+|---|---|---|
+| `PASS` | every picture passed, or is an upload already `APPROVED` in this version | the same as for a member WeChat can check |
+| `RISKY` | at least one picture is `high` or `medium` (`medium` = review = risky, Round5C rule) | not public; the author gets that kind's existing refusal |
+| `UNAVAILABLE` | switch off, checker not usable, address not accepted, more than 9 pictures, over a limit, no answer in time, called inside a transaction | exactly today's HOLD / retry |
+
+Places that use it:
+
+| Kind | Place | `PASS` | `RISKY` | `UNAVAILABLE` |
+|---|---|---|---|---|
+| Event (activity, publish-then-review) | `ContentSafetyGateImpl` step 3' | `PASS` | `BLOCK MEDIA_RISK`, caller says "活动内容包含违规信息，请修改后重试" | `HOLD MEDIA_UNCHECKED` as today |
+| Story (topic) create / edit | `ApiTopicController.topicPictures`, before the topic is written | published directly | not saved, `400` "主题内容包含违规信息，请修改后重试" | saved, then held (`MEDIA_UNCHECKED`) as today |
+| Anything waiting in the recheck queue only for its pictures (community post, activity, topic, official event) | `ContentSafetyRecheckServiceImpl.check` | released (`APPROVED`), then the usual `submitMediaCheck` | rejected with `REASON_RISKY`, author notified as for any risky recheck | `MEDIA_UNCHECKABLE` retry as today |
+
+The club-post picture outbox (`ClubPostMediaReviewServiceImpl`) is a second check after publishing; club-post pictures must already be `APPROVED` uploads. For a member without an openid it no longer marks the task `SUBMITTER_IDENTITY_UNAVAILABLE` when `canMachineCheckMedia` is true; it calls `submitMediaCheckOne` like for everyone, which counts the approved upload as checked (no call). While pictures are off, the task is marked exactly as today.
+
+Comments, profile, club and merchant profile, template, stamp, hangout and NPC pictures do not go through these places. They are published and then sent with `submitMediaCheck` / `submitMediaCheckOne` (publish, then check), as before #480. The rules above about addresses, approved uploads and duplicates apply to them too.
+
+Rules of the method:
+
+- Members with an openid never reach it. With the switch off or the checker unusable it returns `UNAVAILABLE` at once: no request, no counter, no cache write, no log line.
+- At most 9 different pictures per call. They are checked at the same time with a small fixed pool (`image-concurrency`, default 3) and one total limit (`image-batch-timeout-millis`, default 6000). What is not answered by then is no answer.
+- It refuses to run while a database transaction is open (`TransactionSynchronizationManager.isActualTransactionActive()`), so no transaction or row lock is held during outside calls. The topic check runs in the controller before `createTopic` / `updateTopicByOwner`; the activity gate already runs before `publishActivity`; the recheck job has no transaction around `check`.
+- Per-person daily counter: `content-check:fallback:person-images:<yyyyMMdd>:<memberId>`, default `person-daily-image-limit=100` pictures. Only pictures that are really sent count; cached and approved ones do not. Over it = `UNAVAILABLE` (held for a person). The global `daily-limit` still applies.
+- A retry of the same request within `dedup-seconds` costs no call, and the later `submitMediaCheck` of the same request costs no call. With `dedup-seconds=0` both are checked again.
+
+### Which addresses are fetched
+
+The client never chooses what the provider downloads. A picture reference is accepted only if it is:
+
+- `media-asset:<id>` of a registered `IMAGE` upload: fetch URL from `AppMediaAssetService.securityCheckFetchUrl`;
+- `<object key>#v=<version>` of a registered upload, and the version is the current one;
+- `upload/<32 hex>.(jpg|jpeg|png|gif|webp)`, either as a bare key or as an `http(s)` URL on this bucket's host (`FileOssUploadUtils.isChengyinPhotoAddress`), default port, no user info, no fragment. Any query string from the client is dropped; the server signs a new 5-minute URL for the key;
+- a local `/profile/upload/yyyy/mm/dd/<name>.(jpg|jpeg|png|gif)` path, fetched from the configured public base URL.
+
+Everything else (other hosts, other paths, other ports, videos, unknown ids) is not fetched.
 - Not covered: IM chat pictures. `ImServiceImpl` calls the bare `checkMediaAsync` and waits for a WeChat callback, so pictures from app-only members are still refused there.
 
 ## What is sent to the provider
@@ -72,6 +115,9 @@ Prefix `chengyin.content-check.fallback`. `application.yml` maps each setting to
 | `max-retries` | (yml/args only; capped at 1) | `1` |
 | `dedup-seconds` | (yml/args only) | `300` |
 | `max-chunks` | (yml/args only) | `20` |
+| `person-daily-image-limit` | (yml/args only) | `100` pictures per member and day |
+| `image-concurrency` | (yml/args only) | `3` |
+| `image-batch-timeout-millis` | (yml/args only) | `6000` |
 
 Plain `http` is used only for a loopback endpoint (`127.0.0.1:` / `localhost:`, for the local fake in tests). Every other endpoint uses `https`.
 
@@ -84,6 +130,7 @@ The repository has no market or country for a member. `ums_member` only has `are
 - Daily counter in Redis: `content-check:fallback:calls:<provider>:<yyyyMMdd Asia/Shanghai>`. Every attempt counts, retries included. Over `daily-limit` the result is `MSG_BUSY`, and one `ERROR` line `[内容安全告警] 第二通道当日调用已达上限` is written. If Redis is unavailable, or `daily-limit<=0`, the checker fails closed.
 - Same text within `dedup-seconds`: key `content-check:fallback:dedup:<provider>:text:<sha256>`. The value is the verdict only. The text is not stored, and nothing is sent a second time. `checkText` has no member id, so this is per text for **all** members. That is stricter than per member.
 - At most one retry, and only on timeout, network error or HTTP 5xx.
+- Pictures: verdict cache `content-check:fallback:dedup:<provider>:image-id:<sha256 of the stable identity>`, verdict only. Per-member picture counter, see "Posts with pictures" above.
 
 ## Counting and logs
 
