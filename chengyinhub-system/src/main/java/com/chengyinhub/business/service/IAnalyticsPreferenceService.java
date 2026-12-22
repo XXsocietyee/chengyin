@@ -25,6 +25,14 @@ public interface IAnalyticsPreferenceService {
     State set(Long memberId, boolean enabled);
 
     /**
+     * 账号合并（AccountLinkService.join）时把停用账号的选择带到保留账号，须在合并的同一事务里调用：
+     * 停用账号没有行 → 什么都不做；只有停用账号有行 → 保留账号得到同一选择（「开」的时间记为合并时刻，此前排队的事件不收）；
+     * 两边都有行 → 任一方是「关」就是「关」；结果是「关」时像 set(false) 一样删除保留账号的画像与推荐分；最后删除停用账号的行。
+     * 任何一步失败抛异常，由调用方整次回滚。
+     */
+    void moveChoice(Long fromMemberId, Long toMemberId);
+
+    /**
      * 行为事件写库前的判定；读不到开关时返回「全部丢弃」，绝不因为读失败而落库。
      * 普通读、不加锁：多数会员表里没有行，对不存在的行加锁读会拿间隙锁，挡住别人关开关的插入。
      */

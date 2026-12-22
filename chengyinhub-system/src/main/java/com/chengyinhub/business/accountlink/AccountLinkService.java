@@ -3,6 +3,7 @@ package com.chengyinhub.business.accountlink;
 import com.chengyinhub.business.accountlink.mapper.AccountLinkMapper;
 import com.chengyinhub.business.domain.UmsMember;
 import com.chengyinhub.business.mapper.UmsMemberMapper;
+import com.chengyinhub.business.service.IAnalyticsPreferenceService;
 import com.chengyinhub.business.service.IAppSessionRegistryService;
 import com.chengyinhub.business.service.IUmsMemberService;
 import com.chengyinhub.common.core.redis.RedisCache;
@@ -40,6 +41,7 @@ public class AccountLinkService {
     private static final String TICKET_KEY = "account_link_ticket_";
     private static final int TICKET_MINUTES = 10;
     private static final int LOCK_ATTEMPTS = 3;
+    static final String ANALYTICS_PREFERENCE_TABLE = "member_analytics_preference";
 
     private final AccountLinkMapper mapper;
     private final UmsMemberMapper memberMapper;
@@ -48,10 +50,12 @@ public class AccountLinkService {
     private final IAppSessionRegistryService sessions;
     private final RedisCache redisCache;
     private final PlatformTransactionManager transactionManager;
+    private final IAnalyticsPreferenceService analyticsPreferences;
 
     public AccountLinkService(AccountLinkMapper mapper, UmsMemberMapper memberMapper, IUmsMemberService memberService,
                               AccountDataInspector inspector, IAppSessionRegistryService sessions,
-                              RedisCache redisCache, PlatformTransactionManager transactionManager) {
+                              RedisCache redisCache, PlatformTransactionManager transactionManager,
+                              IAnalyticsPreferenceService analyticsPreferences) {
         this.mapper = mapper;
         this.memberMapper = memberMapper;
         this.memberService = memberService;
@@ -59,6 +63,7 @@ public class AccountLinkService {
         this.sessions = sessions;
         this.redisCache = redisCache;
         this.transactionManager = transactionManager;
+        this.analyticsPreferences = analyticsPreferences;
     }
 
     // ---- 小程序登录 ----
@@ -248,6 +253,10 @@ public class AccountLinkService {
             mapper.deleteLoginPassword(retired.getId());
         }
         mapper.pointAppleAccountCodes(retired.getId(), survivor.getId());
+        // 使用数据开关随人走（任一方「关」即「关」）；迁移可能晚于本功能执行，没有表就没有选择可带。
+        if (!mapper.selectExistingColumns(List.of(new MemberColumn(ANALYTICS_PREFERENCE_TABLE, "member_id"))).isEmpty()) {
+            analyticsPreferences.moveChoice(retired.getId(), survivor.getId());
+        }
         requireOne(mapper.insertAudit(new AccountLinkAudit(survivor.getId(), retired.getId(), requestedBy,
                 String.join(",", moved))));
         return Decision.written(AccountLinkOutcome.JOINED, survivor.getId());

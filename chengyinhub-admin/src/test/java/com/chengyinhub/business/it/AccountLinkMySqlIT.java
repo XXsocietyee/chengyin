@@ -1,5 +1,9 @@
 package com.chengyinhub.business.it;
 
+import com.chengyinhub.business.mapper.MemberAnalyticsPreferenceMapper;
+import com.chengyinhub.business.mapper.MemberInterestProfileMapper;
+import com.chengyinhub.business.mapper.RecommendationScoreDailyMapper;
+import com.chengyinhub.business.service.impl.AnalyticsPreferenceServiceImpl;
 import com.alibaba.druid.pool.DruidDataSource;
 import com.alibaba.druid.wall.WallConfig;
 import com.alibaba.druid.wall.WallFilter;
@@ -73,7 +77,8 @@ class AccountLinkMySqlIT {
             "ums_member_balance_detail", "ums_member_withdrawal", "member_cash_withdraw", "club", "club_member",
             "ums_creative_square", "ums_comment", "club_post_comment", "roam_session", "roam_stamp",
             "player_node_progress", "play_attempt_log", "mms_merchant", "member_capability", "consent_record",
-            "tms_browse_record", "im_message", "audit_task", "coop_order", "product_role", "redemption");
+            "tms_browse_record", "im_message", "audit_task", "coop_order", "product_role", "redemption",
+            "member_interest_profile", "recommendation_score_daily");
 
     private static DriverManagerDataSource fixtures;
     private static DruidDataSource pool;
@@ -84,6 +89,7 @@ class AccountLinkMySqlIT {
     private final Map<String, Object> redis = new ConcurrentHashMap<>();
     private UmsMemberServiceImpl memberService;
     private AccountLinkService service;
+    private AnalyticsPreferenceServiceImpl analyticsPreferences;
 
     @BeforeAll
     static void createSchema() throws Exception {
@@ -108,7 +114,7 @@ class AccountLinkMySqlIT {
             for (String migration : List.of("migration_app_open_id.sql", "migration_wechat_identity_unique_20261013.sql",
                     "migration_20261213_newcomer_promo_code.sql", "migration_20261222_account_link.sql",
                     "migration_20261222_account_link.sql", "migration_20261222_member_login_password.sql",
-                    "migration_20261222_member_login_password.sql")) {
+                    "migration_20261222_member_login_password.sql", "migration_20261222_analytics_opt_out.sql")) {
                 ScriptUtils.executeSqlScript(connection,
                         new FileSystemResource(REPO.resolve("chengyinhub-admin/sql/" + migration)));
             }
@@ -137,7 +143,14 @@ class AccountLinkMySqlIT {
         factory.setMapperLocations(new ClassPathResource("mapper/business/UmsMemberMapper.xml"),
                 new ClassPathResource("mapper/business/UmsMemberPointsDetailMapper.xml"),
                 new ClassPathResource("mapper/appleauth/UmsMemberAppleTokenMapper.xml"),
-                new ClassPathResource("mapper/accountlink/AccountLinkMapper.xml"));
+                new ClassPathResource("mapper/accountlink/AccountLinkMapper.xml"),
+                // 合并时带走使用数据开关;关掉的一方要清画像与推荐分(推荐分 mapper 引用后三份的 SQL 片段)
+                new ClassPathResource("mapper/business/MemberAnalyticsPreferenceMapper.xml"),
+                new ClassPathResource("mapper/business/MemberInterestProfileMapper.xml"),
+                new ClassPathResource("mapper/business/RecommendationScoreDailyMapper.xml"),
+                new ClassPathResource("mapper/business/ContentSearchMapper.xml"),
+                new ClassPathResource("mapper/business/CmsTopicMapper.xml"),
+                new ClassPathResource("mapper/business/CmsActivityMapper.xml"));
         sessions = new SqlSessionTemplate(factory.getObject());
     }
 
@@ -179,8 +192,14 @@ class AccountLinkMySqlIT {
         when(cache.compareAndDelete(anyString(), any()))
                 .thenAnswer(call -> redis.remove(call.<String>getArgument(0), call.<Object>getArgument(1)));
         AccountLinkMapper mapper = sessions.getMapper(AccountLinkMapper.class);
+        analyticsPreferences = new AnalyticsPreferenceServiceImpl(
+                sessions.getMapper(MemberAnalyticsPreferenceMapper.class), false, true);
+        ReflectionTestUtils.setField(analyticsPreferences, "interestProfileMapper",
+                sessions.getMapper(MemberInterestProfileMapper.class));
+        ReflectionTestUtils.setField(analyticsPreferences, "recommendationScoreDailyMapper",
+                sessions.getMapper(RecommendationScoreDailyMapper.class));
         service = new AccountLinkService(mapper, sessions.getMapper(UmsMemberMapper.class), memberService,
-                new AccountDataInspector(mapper), registry, cache, transactions);
+                new AccountDataInspector(mapper), registry, cache, transactions, analyticsPreferences);
     }
 
     // ---- 绑定手机号 ----

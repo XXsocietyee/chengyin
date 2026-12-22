@@ -22,4 +22,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             changed_at = if(enabled = values(enabled), changed_at, values(changed_at)),
             enabled = values(enabled)
     </insert>
+
+    <insert id="writeChoice">
+        insert into member_analytics_preference (member_id, enabled, changed_at)
+        values (#{memberId}, #{enabled}, #{changedAt})
+        on duplicate key update enabled = values(enabled), changed_at = values(changed_at)
+    </insert>
+
+    <delete id="deleteByMemberId">
+        delete from member_analytics_preference where member_id = #{memberId}
+    </delete>
 </mapper>

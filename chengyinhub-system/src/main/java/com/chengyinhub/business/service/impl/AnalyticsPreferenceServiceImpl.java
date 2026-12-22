@@ -69,17 +69,47 @@ public class AnalyticsPreferenceServiceImpl implements IAnalyticsPreferenceServi
         try {
             mapper.upsert(memberId, enabled, new Date());
             if (!enabled) {
-                if (interestProfileMapper == null || recommendationScoreDailyMapper == null) {
-                    throw new IllegalStateException("画像清理未接线");
-                }
-                interestProfileMapper.eraseByMember(memberId);
-                recommendationScoreDailyMapper.eraseByMember(memberId);
+                eraseDerivedData(memberId);
             }
             // 刚写过行，渠道不影响结果（本人的选择优先）。
             return toState(mapper.selectByMemberId(memberId), CHANNEL_UNREADABLE);
         } catch (RuntimeException e) {
             throw new IllegalStateException("使用数据开关保存失败", e);
         }
+    }
+
+    /** 由使用数据算出的个人画像与推荐分；关掉时（set 与账号合并）共用这一处。 */
+    private void eraseDerivedData(Long memberId) {
+        if (interestProfileMapper == null || recommendationScoreDailyMapper == null) {
+            throw new IllegalStateException("画像清理未接线");
+        }
+        interestProfileMapper.eraseByMember(memberId);
+        recommendationScoreDailyMapper.eraseByMember(memberId);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void moveChoice(Long fromMemberId, Long toMemberId) {
+        requireMember(fromMemberId);
+        requireMember(toMemberId);
+        MemberAnalyticsPreference retired = mapper.selectByMemberId(fromMemberId);
+        if (retired == null) {
+            return;
+        }
+        MemberAnalyticsPreference kept = mapper.selectByMemberId(toMemberId);
+        Date now = new Date();
+        boolean retiredOn = Boolean.TRUE.equals(retired.getEnabled());
+        boolean keptOn = kept == null || Boolean.TRUE.equals(kept.getEnabled());
+        if (retiredOn && keptOn) {
+            // 「开」从合并这一刻算：任一账号此前排队的事件都不收。
+            mapper.writeChoice(toMemberId, true, now);
+        } else {
+            // 任一方「关」就是「关」；时间取已关一方的选择时间。
+            Date offAt = kept != null && !Boolean.TRUE.equals(kept.getEnabled()) ? kept.getChangedAt() : retired.getChangedAt();
+            mapper.writeChoice(toMemberId, false, offAt == null ? now : offAt);
+            eraseDerivedData(toMemberId);
+        }
+        mapper.deleteByMemberId(fromMemberId);
     }
 
     @Override
