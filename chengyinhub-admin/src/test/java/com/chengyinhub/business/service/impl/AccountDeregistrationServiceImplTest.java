@@ -506,6 +506,27 @@ class AccountDeregistrationServiceImplTest {
     }
 
     @Test
+    void paidShopPurchaseDoesNotBlockButUnpaidOrRefundingOneDoes() {
+        AccountDeregistrationServiceImpl service = shopOwner(mock(AccountDeregistrationMapper.class),
+                mock(PlatformTransactionManager.class), shop(77L));
+        OmsOrderMapper orders = (OmsOrderMapper) ReflectionTestUtils.getField(service, "orderMapper");
+        OmsOrder purchase = new OmsOrder();
+        purchase.setBizType("premium_template");
+        purchase.setStatus(1L);
+        when(orders.selectOmsOrderList(any(OmsOrder.class))).thenReturn(Collections.singletonList(purchase));
+        assertEquals("ELIGIBLE", service.precheck(1001L).getStatus());
+
+        purchase.setAftersaleStatus(2L);
+        assertEquals("BLOCKED", service.precheck(1001L).getStatus());
+        purchase.setAftersaleStatus(null);
+        purchase.setStatus(0L);
+        assertEquals("BLOCKED", service.precheck(1001L).getStatus());
+        purchase.setStatus(1L);
+        purchase.setBizType(null);
+        assertEquals("BLOCKED", service.precheck(1001L).getStatus());
+    }
+
+    @Test
     void executeDueDeletesEveryOwnedShopThenAnonymizesMember() {
         AccountDeregistrationMapper d = mock(AccountDeregistrationMapper.class);
         AccountDeregistrationServiceImpl service = shopOwner(d, mock(PlatformTransactionManager.class), shop(77L), shop(78L));

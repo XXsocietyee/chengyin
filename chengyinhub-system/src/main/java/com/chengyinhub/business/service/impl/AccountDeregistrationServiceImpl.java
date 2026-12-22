@@ -42,6 +42,10 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
     /** 注销转 FAILED 时给会员的站内系统消息;不承诺账号状态,解冻失败的行同样适用。 */
     private static final String FAILED_NOTICE = "你的账号注销申请未能完成，本次注销已终止。如仍需注销，可在设置中重新申请；如账号使用异常，请联系客服。";
 
+    private static final java.util.Set<String> SHOP_PURCHASE_TYPES = java.util.Set.of(
+            MerchantCommerceService.BIZ_PREMIUM_TEMPLATE, MerchantCommerceService.BIZ_PROMOTION_SLOT,
+            MerchantCommerceService.BIZ_CUSTOM_EVENT);
+
     @Autowired
     private AccountDeregistrationMapper deregistrationMapper;
 
@@ -417,7 +421,10 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         for (OmsOrder order : orders) {
             Long status = order.getStatus();
             Long aftersaleStatus = order.getAftersaleStatus();
-            if ((status != null && status >= 0 && status <= 3)
+            // 店铺向平台买的权益,付款即开通,1 就是终态。
+            boolean delivered = Long.valueOf(1L).equals(status) && order.getBizType() != null
+                    && SHOP_PURCHASE_TYPES.contains(order.getBizType());
+            if ((status != null && status >= 0 && status <= 3 && !delivered)
                     || (aftersaleStatus != null && (aftersaleStatus == 2 || aftersaleStatus == 3))) {
                 return true;
             }
