@@ -207,6 +207,17 @@ class CollectibleMerchantServiceTest {
     }
 
     @Test
+    void submitRefusesAThumbnailThatCannotBeTransparentAndChangesNothing() {
+        when(media.select(101L)).thenReturn(asset(101L, 11L, "IMAGE", "upload/0123456789abcdef0123456789abcdef.jpg", "APPROVED"));
+        when(mapper.selectItemForUpdate(42L)).thenReturn(item(42L, 5L, "DRAFT", 3));
+        CollectibleException refused = assertThrows(CollectibleException.class,
+                () -> service.submit(access, Map.of("itemId", 42, "version", 3)));
+        assertEquals(422, refused.getHttpCode());
+        assertEquals("COLLECTIBLE_THUMBNAIL_NOT_PNG", refused.getErrorCode());
+        verify(mapper, never()).transition(eq(42L), any(), any(), any(), anyInt(), any(), any());
+    }
+
+    @Test
     void submitStaysInReviewWhileModelIsHeldAndRejectsStaleVersion() {
         CollectibleItem draft = item(42L, 5L, "DRAFT", 3);
         when(mapper.selectItemForUpdate(42L)).thenReturn(draft, item(42L, 5L, "REVIEW", 4));

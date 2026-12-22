@@ -11,6 +11,7 @@ public class CollectibleException extends RuntimeException {
     public static final String BAD_REQUEST = "COLLECTIBLE_BAD_REQUEST";
     public static final String NOT_FOUND = "COLLECTIBLE_NOT_FOUND";
     public static final String MEDIA_INVALID = "COLLECTIBLE_MEDIA_INVALID";
+    public static final String THUMBNAIL_NOT_PNG = "COLLECTIBLE_THUMBNAIL_NOT_PNG";
     public static final String TEXT_REJECTED = "COLLECTIBLE_TEXT_REJECTED";
     public static final String LIMIT_REACHED = "COLLECTIBLE_LIMIT_REACHED";
     public static final String STATE_CONFLICT = "COLLECTIBLE_STATE_CONFLICT";

@@ -16,7 +16,7 @@ The iOS lanes wire to this document. Field names are stable; Chinese `msg` text 
 | Flag | `POST /api/config/features` → `data.collectibles` (boolean). When false every endpoint below returns `code 404, errorCode COLLECTIBLE_DISABLED` and reads/writes nothing. |
 | Times | ISO-8601 instants in UTC with `Z` (`2026-12-18T07:42:00Z`). Each item also carries its shop `timeZone` (IANA). Requests must send an offset (`2026-12-20T12:00:00+08:00` or `…Z`). |
 | Coordinates | Responses are always WGS-84 with `"coordSystem": "WGS84"`. Requests may send `WGS84` (default), `GCJ02` or `BD09`; the server converts once at the boundary. |
-| Media | 3D model and thumbnail are uploaded first through the existing channel `POST /api/common/uploadOSS` (multipart `file`), which returns `assetId` + `reviewState`. Models (`.usdz` primary, `.glb` accepted) are held for manual review in the existing media review queue (`audit_task` `MEDIA_ASSET`, admin `MediaReviewController`). Thumbnails (`.jpg/.png`) pass synchronous image moderation and come back `APPROVED`. Effective upload limit today is **10 MB per file** (`spring.servlet.multipart.max-file-size`, see report). USDZ acceptance ships in PR #412. |
+| Media | 3D model and thumbnail are uploaded first through the existing channel `POST /api/common/uploadOSS` (multipart `file`), which returns `assetId` + `reviewState`. Models (`.usdz` primary, `.glb` accepted) are held for manual review in the existing media review queue (`audit_task` `MEDIA_ASSET`, admin `MediaReviewController`). Thumbnails are **PNG with a transparent background** (the app draws an object that is not found yet as an outline from the thumbnail); they pass synchronous image moderation and come back `APPROVED`. The upload channel and the image-size links keep PNG transparency. A `.jpg` can be stored on a draft but is refused at submit with `COLLECTIBLE_THUMBNAIL_NOT_PNG`. The server does not look into the alpha channel: a fully opaque PNG is accepted. Effective upload limit today is **10 MB per file** (`spring.servlet.multipart.max-file-size`, see report). USDZ acceptance ships in PR #412. |
 | Guardrails | Not tradable (`"tradable": false` on every item; no sell/transfer/gift endpoint). No random or paid draws: hidden variants appear on fixed conditions only. No reward for sharing (the clip/share flow has no server call). Location of a find is stored only with the player's separate consent and can be deleted. |
 
 ### Status machine (merchant item)
@@ -40,6 +40,7 @@ re-checked whenever the merchant list is read.
 | `COLLECTIBLE_BAD_REQUEST` | 400 | Missing/invalid field (msg says which) |
 | `COLLECTIBLE_NOT_FOUND` | 404 | Item / find not found **or not yours** (no existence leak) |
 | `COLLECTIBLE_MEDIA_INVALID` | 403/422 | Asset not uploaded by this account (403), wrong type, rejected, AI-generated model, or missing at submit (422) |
+| `COLLECTIBLE_THUMBNAIL_NOT_PNG` | 422 | At submit: the thumbnail is not a PNG, so it cannot be drawn as an outline; upload a new one |
 | `COLLECTIBLE_TEXT_REJECTED` | 422 | Name/story/hint has prices or promotions, or failed text moderation |
 | `COLLECTIBLE_LIMIT_REACHED` | 409 | Shop already has 6 non-retired items |
 | `COLLECTIBLE_STATE_CONFLICT` | 409 | Action not allowed in current status |
@@ -155,7 +156,7 @@ make a new one), `VERSION_CONFLICT`.
 
 ### POST `/api/merchant/collectible/submit`
 Body `{ "itemId": 42, "version": 3 }`. `DRAFT`/`REJECTED` → `REVIEW`; if both media are already `APPROVED` the item goes
-`LIVE` in the same call. Page: `sc-make?state=preview` → 提交审核 → `submitted`. Errors: `MEDIA_INVALID` (missing or
+`LIVE` in the same call. Page: `sc-make?state=preview` → 提交审核 → `submitted`. Errors: `THUMBNAIL_NOT_PNG`, `MEDIA_INVALID` (missing or
 rejected media), `BAD_REQUEST` (limited window already over), `STATE_CONFLICT`, `VERSION_CONFLICT`.
 
 ### POST `/api/merchant/collectible/pause` · `/resume` · `/retire`

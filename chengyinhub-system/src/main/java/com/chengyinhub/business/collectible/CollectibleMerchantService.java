@@ -180,6 +180,11 @@ public class CollectibleMerchantService {
         if ("REJECTED".equals(state(model)) || "REJECTED".equals(state(thumb))) {
             throw new CollectibleException(422, CollectibleException.MEDIA_INVALID, "模型或缩略图未通过审核,请换一个再提交");
         }
+        // 没找到时客户端用缩略图的透明轮廓画剪影;JPEG 没有透明通道,会变成一整块黑。
+        // 上传通道按扩展名重编码,所以 .png 的对象键就是真 PNG;这里不为看透明通道去读 OSS。
+        if (!isPng(thumb)) {
+            throw new CollectibleException(422, CollectibleException.THUMBNAIL_NOT_PNG, "缩略图要用透明背景的 PNG,请重新生成一张");
+        }
         if (CollectiblePolicy.LIMITED.equals(item.getRarity())
                 && !clock.instant().isBefore(CollectiblePolicy.toInstant(item.getWindowEndUtc()))) {
             throw CollectibleException.badRequest("限时款的结束时间已经过了");
@@ -527,6 +532,11 @@ public class CollectibleMerchantService {
 
     private static String state(Map<String, Object> media) {
         return media == null ? null : (String) media.get("reviewState");
+    }
+
+    private static boolean isPng(Map<String, Object> media) {
+        Object key = media == null ? null : media.get("objectKey");
+        return key != null && String.valueOf(key).toLowerCase(java.util.Locale.ROOT).endsWith(".png");
     }
 
     private static String firstReason(Map<String, Object> model, Map<String, Object> thumb, String fallback) {
