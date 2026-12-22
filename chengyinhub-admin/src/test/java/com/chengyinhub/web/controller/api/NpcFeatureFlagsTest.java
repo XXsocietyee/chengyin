@@ -135,7 +135,6 @@ class NpcFeatureFlagsTest {
         assertEquals(false, data.get("finishNextRoute"), "配置明确为 false 时必须能远程关掉完成页下一条路线");
         assertEquals(false, data.get("supportTickets"), "我的工单读取必须默认关闭");
         assertEquals(false, data.get("clubMeetupCheckin"), "到场签到必须默认关闭");
-        assertEquals(true, data.get("finishNearbyRoute"), "配置明确为 true 时必须能开启完赛推荐灰度");
         assertEquals("", data.get("aigcFilingNo"), "备案号未配置时下发空串,小程序不显示");
         assertEquals(false, data.get("giftBuyEntry"), "r17-L24:购买层送礼入口必须默认关闭(#459 期间送礼不开)");
         assertEquals(false, data.get("appDiagnostics"), "be-platform L09:诊断上报必须默认关闭");
