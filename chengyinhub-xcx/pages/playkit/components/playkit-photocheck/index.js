@@ -21,6 +21,7 @@ const { tidyText } = require('../../utils/keep-numerals.js');
 const { PHOTO_VERIFIED_NOTE, PHOTO_FALLBACK_VERDICT, rewardNote } = require('../../utils/sensor-contract.js');
 const { darkFrame, canCheck } = require('../../utils/dark-frame.js');   // 1219 R6 BUG-15:与识物卡同一道本机快检
 const liveCam = require('../../utils/live-cam.js');
+const { shrinkPhoto } = require('../../utils/photo-shrink.js');   // review-1221 #7:长边缩到 1280 再传
 
 /* 2026-12-08 kitsB(原型 games.js KIT.photoCheck):
    LEAVE_MS  关掉时取景卡 .36s 滑回去,原型 380ms 后才真的拆层;
@@ -375,7 +376,8 @@ Component({
           onUploadDone: (r) => { if (!(r && r.ok)) { this._clearSend(); this.setData({ uploadFail: '上传失败，请重拍', sending: false, sentPath: '' }); } return false; } });
         return;
       }
-      this.triggerEvent('shoot', { tempFilePath: path, size: this._pendingSize });
+      const size = this._pendingSize;
+      shrinkPhoto(path, (p) => this.triggerEvent('shoot', { tempFilePath: p, size: p === path ? size : undefined }));
     },
     _clearSend() { if (this._sendT) { clearTimeout(this._sendT); this._sendT = null; } },
     /** 预览里「重拍」:丢掉这张(本来就没传),回到拍照。 */
