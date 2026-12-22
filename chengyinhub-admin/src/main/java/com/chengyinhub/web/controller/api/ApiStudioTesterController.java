@@ -62,6 +62,14 @@ public class ApiStudioTesterController extends BaseController {
         return call(response, member -> invites.join(member, body == null ? null : body.code(), address));
     }
 
+    /** Looks at a code before joining. Shares the join route's wrong-try counter and refusals. */
+    @PostMapping(path = "/preview", consumes = "application/json")
+    @RateLimiter(time = 60, count = 20, limitType = LimitType.MEMBER)
+    public AjaxResult preview(@RequestBody Join body, HttpServletRequest request, HttpServletResponse response) {
+        String address = IpUtils.getIpAddr(request);
+        return call(response, member -> invites.preview(member, body == null ? null : body.code(), address));
+    }
+
     @GetMapping("/joined")
     @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
     public AjaxResult joined(HttpServletResponse response) {

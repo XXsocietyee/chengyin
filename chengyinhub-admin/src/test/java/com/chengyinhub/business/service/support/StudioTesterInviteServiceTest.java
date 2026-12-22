@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 
 import com.chengyinhub.business.mapper.StudioTesterInviteMapper;
 import com.chengyinhub.business.mapper.StudioTesterInviteMapper.Invite;
+import com.chengyinhub.business.mapper.StudioTesterInviteMapper.Look;
 import com.chengyinhub.business.mapper.StudioTesterInviteMapper.Target;
 import com.chengyinhub.business.mapper.StudioTesterInviteMapper.Version;
 import com.chengyinhub.business.service.IImService;
@@ -35,6 +36,7 @@ class StudioTesterInviteServiceTest {
 
     @BeforeEach void accounts() {
         when(mapper.lockMember(anyLong())).thenAnswer(call -> call.getArgument(0));
+        when(mapper.activeMember(anyLong())).thenAnswer(call -> call.getArgument(0));
         when(mapper.ownVersion(AUTHOR, id)).thenReturn(new Version(id, 3, "PENDING"));
         // join() locks the invite by primary key after the code lookup; the locked row carries that code.
         when(mapper.invite(id)).thenAnswer(call -> lastCode.get() == null ? null
@@ -194,5 +196,138 @@ class StudioTesterInviteServiceTest {
         var keys = StudioTesterAttempts.keys(12, "198.51.100.7");
         assertEquals("studio:tester:fail:m:12", keys.get(0));
         assertFalse(keys.get(1).contains("198.51"));
+    }
+
+    // ---------- preview ----------
+
+    private Look look(String status, Date expires, int testers, int joined, int blocked) {
+        return new Look(id, AUTHOR, 3, status, expires, " 夜行 ", 4, "作者", "https://img.example/a.png",
+                testers, joined, blocked);
+    }
+
+    private void stubLook(String code, Look look) {
+        when(mapper.look(code, TESTER)).thenReturn(look);
+        when(mapper.look(code, AUTHOR)).thenReturn(look);
+    }
+
+    @Test void previewShowsEachStateWithoutWriting() {
+        when(mapper.recentTesters(id, TESTER, StudioTesterInviteService.PREVIEW_TESTERS)).thenReturn(List.of(
+                new StudioTesterInviteMapper.Tester("新", "media-asset:12", in(-1)),
+                new StudioTesterInviteMapper.Tester(" ", "https://img.example/b.png", in(-2))));
+        when(mapper.recentTesters(id, AUTHOR, StudioTesterInviteService.PREVIEW_TESTERS)).thenReturn(List.of());
+        stubLook("GHJ892", look("ACTIVE", in(60), 2, 0, 0));
+        var open = service.preview(TESTER, " ghj892 ", "a");
+        assertEquals("OPEN", open.state());
+        assertEquals("夜行", open.title());
+        assertEquals(4, open.chapterCount());
+        assertEquals(3, open.version());
+        assertNull(open.cover());
+        assertNull(open.distanceMeters());
+        assertNull(open.durationMinutes());
+        assertEquals(new StudioTesterInviteService.Person("作者", "https://img.example/a.png"), open.author());
+        assertEquals(2, open.testerCount());
+        assertEquals(StudioTesterInviteService.MAX_TESTERS, open.maxTesters());
+        assertEquals(in(60).getTime(), open.expiresAt());
+        assertEquals(List.of(new StudioTesterInviteService.Person("新", null),
+                new StudioTesterInviteService.Person(null, "https://img.example/b.png")), open.testers(),
+                "an unresolved media reference and a blank nickname are left out");
+
+        stubLook("GHJ892", look("ACTIVE", in(60), StudioTesterInviteService.MAX_TESTERS, 0, 0));
+        assertEquals("FULL", service.preview(TESTER, "GHJ892", "a").state());
+        stubLook("GHJ892", look("ACTIVE", in(60), StudioTesterInviteService.MAX_TESTERS, 1, 0));
+        assertEquals("JOINED", service.preview(TESTER, "GHJ892", "a").state(), "a tester of a full version sees JOINED");
+        stubLook("GHJ892", look("ACTIVE", in(60), StudioTesterInviteService.MAX_TESTERS - 1, 0, 0));
+        assertEquals("OPEN", service.preview(TESTER, "GHJ892", "a").state());
+        stubLook("GHJ892", look("ACTIVE", in(60), StudioTesterInviteService.MAX_TESTERS, 0, 0));
+        assertEquals("OWN", service.preview(AUTHOR, "GHJ892", "a").state());
+
+        verify(attempts, never()).fail(anyLong(), any());
+        verify(mapper, never()).lockMember(anyLong());
+        verify(mapper, never()).join(anyString(), anyLong(), any());
+        verify(mapper, never()).invite(anyString());
+        verify(mapper, never()).releaseExpiredCode(anyString(), any());
+        verify(mapper, never()).recordRequest(anyLong(), anyString(), anyString(), anyString());
+    }
+
+    @Test void previewAnswerCarriesNoIdsOrStoryText() throws Exception {
+        when(mapper.recentTesters(id, TESTER, StudioTesterInviteService.PREVIEW_TESTERS))
+                .thenReturn(List.of(new StudioTesterInviteMapper.Tester("新", null, in(-1))));
+        stubLook("GHJ892", look("ACTIVE", in(60), 1, 0, 0));
+        var json = new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(service.preview(TESTER, "GHJ892", "a"));
+        var keys = new java.util.TreeSet<String>();
+        json.fieldNames().forEachRemaining(keys::add);
+        assertEquals(new java.util.TreeSet<>(List.of("state", "title", "cover", "author", "version", "chapterCount",
+                "distanceMeters", "durationMinutes", "testerCount", "maxTesters", "testers", "expiresAt")), keys);
+        var people = new java.util.TreeSet<String>();
+        json.get("author").fieldNames().forEachRemaining(people::add);
+        json.get("testers").get(0).fieldNames().forEachRemaining(people::add);
+        assertEquals(new java.util.TreeSet<>(List.of("nickname", "avatar")), people);
+        assertFalse(json.toString().contains(id), "no submission id");
+    }
+
+    /** Preview refuses exactly like join: one answer, one counted try, the same reads. */
+    @Test void previewRefusalsMatchJoinAndCountAsTries() {
+        stubCode("ABC234", target("ACTIVE", in(-1)));
+        stubCode("DEF567", target("WITHDRAWN", in(60)));
+        stubCode("GHJ892", target("ACTIVE", in(60)));
+        when(channels.isBlockedBetween(TESTER, AUTHOR)).thenReturn(true);
+        stubLook("ABC234", look("ACTIVE", in(-1), 0, 0, 0));
+        stubLook("DEF567", look("WITHDRAWN", in(60), 0, 0, 0));
+        stubLook("GHJ892", look("ACTIVE", in(60), 0, 0, 1));
+        int tries = 0;
+        for (String code : new String[] {"QQQQQQ", "ABC234", "DEF567", "GHJ892", "ABC23O", "", null, "ABCDEFG"}) {
+            var joined = assertThrows(ServiceException.class, () -> service.join(TESTER, code, "198.51.100.7"), code);
+            var looked = assertThrows(ServiceException.class, () -> service.preview(TESTER, code, "198.51.100.7"), code);
+            assertEquals(joined.getCode(), looked.getCode(), code);
+            assertEquals(joined.getMessage(), looked.getMessage(), code);
+            assertEquals(404, looked.getCode(), code);
+            tries += 2;
+            verify(attempts, times(tries)).fail(TESTER, "198.51.100.7");
+        }
+        verify(mapper, never()).recentTesters(anyString(), anyLong(), anyInt());
+    }
+
+    @Test void previewRefusesEveryUnusableCodeWithTheSameReads() {
+        stubLook("ABC234", look("ACTIVE", in(-1), 0, 0, 0));
+        stubLook("DEF567", look("WITHDRAWN", in(60), 0, 0, 0));
+        stubLook("GHJ892", look("ACTIVE", in(60), 0, 0, 1));
+        for (String code : new String[] {"QQQQQQ", "ABC234", "DEF567", "GHJ892"}) {
+            clearInvocations(mapper, attempts);
+            var e = assertThrows(ServiceException.class, () -> service.preview(TESTER, code, "a"), code);
+            assertEquals("邀请码无效或已失效", e.getMessage(), code);
+            verify(mapper).activeMember(TESTER);
+            verify(mapper).look(code, TESTER);
+            verify(attempts).blocked(TESTER, "a");
+            verify(attempts).fail(TESTER, "a");
+            verifyNoMoreInteractions(mapper, attempts);
+        }
+    }
+
+    @Test void previewOverTheLimitIsRefusedBeforeAnyRead() {
+        when(attempts.blocked(TESTER, "a")).thenReturn(true);
+        stubLook("GHJ892", look("ACTIVE", in(60), 0, 0, 0));
+        assertEquals(429, assertThrows(ServiceException.class, () -> service.preview(TESTER, "GHJ892", "a")).getCode());
+        verify(mapper, never()).look(anyString(), anyLong());
+        when(mapper.activeMember(TESTER)).thenReturn(null);
+        assertEquals(401, assertThrows(ServiceException.class, () -> service.preview(TESTER, "GHJ892", "a")).getCode());
+    }
+
+    /** One counter for both routes: any mix of wrong previews and wrong joins reaches the limit together. */
+    @Test void previewAndJoinShareOneWrongTryCounter() {
+        var shared = new StudioInviteReviewMySqlIT.MemoryAttempts();
+        var both = new StudioTesterInviteService(mapper, shared, channels, Clock.fixed(NOW, ZoneOffset.UTC));
+        stubCode("GHJ892", target("ACTIVE", in(60)));
+        stubLook("GHJ892", look("ACTIVE", in(60), 0, 0, 0));
+        when(mapper.recentTesters(anyString(), anyLong(), anyInt())).thenReturn(List.of());
+        for (int i = 0; i < StudioTesterAttempts.MEMBER_LIMIT; i++) {
+            final boolean viaPreview = i % 2 == 0;
+            Executable wrong = viaPreview ? () -> both.preview(TESTER, "QQQQQQ", "a") : () -> both.join(TESTER, "QQQQQQ", "a");
+            var e = assertThrows(ServiceException.class, wrong);
+            assertEquals(404, e.getCode(), "try " + i);
+            if (i == 1) assertEquals("OPEN", both.preview(TESTER, "GHJ892", "a").state(), "a right code does not reset");
+        }
+        assertEquals(429, assertThrows(ServiceException.class, () -> both.preview(TESTER, "GHJ892", "a")).getCode());
+        assertEquals(429, assertThrows(ServiceException.class, () -> both.join(TESTER, "GHJ892", "a")).getCode());
+        verify(mapper, never()).join(anyString(), anyLong(), any());
     }
 }

@@ -11,8 +11,18 @@ public interface StudioTesterInviteMapper {
     record Target(String submissionId, long ownerId, int version, String status, Date expiresAt) {}
     record Tester(String nickname, String avatar, Date joinedAt) {}
     record Joined(String submissionId, int version, Date joinedAt) {}
+    /**
+     * One read for a tester-code preview. Title and chapter count come from the frozen version row; flags are 0/1.
+     * The owner id never leaves the service.
+     */
+    record Look(String submissionId, long ownerId, int version, String status, Date expiresAt, String title,
+                Integer chapterCount, String authorNickname, String authorAvatar, int testerCount, int joined,
+                int blocked) {}
 
     Long lockMember(@Param("member") long member);
+
+    /** Same account check as {@link #lockMember} without a lock. Used by the read-only preview. */
+    Long activeMember(@Param("member") long member);
 
     Version ownVersion(@Param("owner") long owner, @Param("submission") String submission);
 
@@ -47,6 +57,13 @@ public interface StudioTesterInviteMapper {
     int join(@Param("submission") String submission, @Param("member") long member, @Param("now") Date now);
 
     List<Tester> testers(@Param("submission") String submission);
+
+    /** Plain read of what a live code points to, as seen by {@code viewer}. No lock, no write. */
+    Look look(@Param("code") String code, @Param("viewer") long viewer);
+
+    /** Newest current testers other people may see, without anyone blocked either way with {@code viewer}. */
+    List<Tester> recentTesters(@Param("submission") String submission, @Param("viewer") long viewer,
+                               @Param("limit") int limit);
 
     List<Joined> joined(@Param("member") long member, @Param("limit") int limit);
 }

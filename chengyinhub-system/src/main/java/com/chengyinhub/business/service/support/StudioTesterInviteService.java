@@ -2,6 +2,7 @@ package com.chengyinhub.business.service.support;
 
 import com.chengyinhub.business.mapper.StudioTesterInviteMapper;
 import com.chengyinhub.business.mapper.StudioTesterInviteMapper.Invite;
+import com.chengyinhub.business.mapper.StudioTesterInviteMapper.Look;
 import com.chengyinhub.business.mapper.StudioTesterInviteMapper.Target;
 import com.chengyinhub.business.mapper.StudioTesterInviteMapper.Version;
 import com.chengyinhub.business.service.IImService;
@@ -37,6 +38,8 @@ public class StudioTesterInviteService {
     static final String ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
     private static final String CODE = "[" + ALPHABET + "]{6}";
     private static final int JOINED_PAGE = 50;
+    /** How many current testers a preview shows. */
+    public static final int PREVIEW_TESTERS = 3;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     public record TesterView(String nickname, String avatar, long joinedAt) {}
@@ -44,6 +47,15 @@ public class StudioTesterInviteService {
                              int testerCount, int maxTesters, List<TesterView> testers) {}
     public record Joined(UUID submissionId, int version, long joinedAt) {}
     public record JoinedPage(List<Joined> items) {}
+    public record Person(String nickname, String avatar) {}
+    /**
+     * What a code holder may see before joining. No member ids, story text, payoffs, answers or places.
+     * cover, distanceMeters and durationMinutes stay null: the frozen studio format holds only a title, a style
+     * and scenes, and the server keeps no route length or play time for a version.
+     */
+    public record Preview(String state, String title, String cover, Person author, int version, Integer chapterCount,
+                          Integer distanceMeters, Integer durationMinutes, int testerCount, int maxTesters,
+                          List<Person> testers, long expiresAt) {}
 
     private final StudioTesterInviteMapper invites;
     private final StudioTesterAttempts attempts;
@@ -106,7 +118,7 @@ public class StudioTesterInviteService {
     public Joined join(Long member, String input, String address) {
         lock(member);
         if (attempts.blocked(member, address)) throw tooMany();
-        String code = input == null ? "" : input.strip().toUpperCase(Locale.ROOT);
+        String code = normalize(input);
         Target target = code.matches(CODE) ? invites.byLiveCode(code) : null;
         if (target != null) {
             // Lock by primary key, the same row and index order as withdraw and renew, then read again.
@@ -131,6 +143,31 @@ public class StudioTesterInviteService {
             throw changed();
         }
         return new Joined(UUID.fromString(id), target.version(), now.getTime());
+    }
+
+    /**
+     * Looks at a code without joining. Never writes, never locks and never uses up the code. Refusals are the
+     * join route's: the same 404 for every unusable code, counted in the same failed-try counter, and 429 once
+     * that counter is over the limit. The order of the checks is the one join uses.
+     */
+    @Transactional(readOnly = true, isolation = Isolation.READ_COMMITTED)
+    public Preview preview(Long member, String input, String address) {
+        requireMember(member);
+        if (!member.equals(invites.activeMember(member))) throw new ServiceException("请先登录", 401);
+        if (attempts.blocked(member, address)) throw tooMany();
+        String code = normalize(input);
+        Look look = code.matches(CODE) ? invites.look(code, member) : null;
+        Date now = now();
+        if (look == null || !"ACTIVE".equals(look.status()) || look.expiresAt() == null
+                || !look.expiresAt().after(now)) throw failed(member, address);
+        boolean own = member == look.ownerId();
+        if (!own && look.blocked() != 0) throw failed(member, address);
+        String state = own ? "OWN" : look.joined() != 0 ? "JOINED" : look.testerCount() >= MAX_TESTERS ? "FULL" : "OPEN";
+        List<Person> testers = invites.recentTesters(look.submissionId(), member, PREVIEW_TESTERS).stream()
+                .limit(PREVIEW_TESTERS).map(t -> person(t.nickname(), t.avatar())).toList();
+        return new Preview(state, text(look.title()), null, person(look.authorNickname(), look.authorAvatar()),
+                look.version(), look.chapterCount(), null, null, look.testerCount(), MAX_TESTERS, testers,
+                look.expiresAt().getTime());
     }
 
     @Transactional(readOnly = true)
@@ -175,6 +212,21 @@ public class StudioTesterInviteService {
             }
         }
         throw changed();
+    }
+
+    private static String normalize(String input) {
+        return input == null ? "" : input.strip().toUpperCase(Locale.ROOT);
+    }
+
+    /** The stored profile is what other people see: content safety clears a rejected avatar from the account row. */
+    private static Person person(String nickname, String avatar) {
+        String shown = text(avatar);
+        // An unresolved media reference is not an address anyone can open. Show nothing rather than the reference.
+        return new Person(text(nickname), shown == null || shown.startsWith("media-asset:") ? null : shown);
+    }
+
+    private static String text(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 
     static String code() {
