@@ -2362,7 +2362,7 @@ public class AdvancedGameConfigValidator {
             WrongReplies.validate(qa, "问答",
                     text -> policy.isEmpty() ? AnswerPolicy.matchesAdvancedType(answerText, text)
                             : policy.matchesAny(AnswerPolicy.answerTextCandidates(answerText), text),
-                    (a, b) -> AnswerPolicy.legacy().matches(a, b));
+                    (a, b) -> AnswerPolicy.legacy().matches(a, b), true);
         }
         JsonNode typeIn = root.get("typeIn");
         if (typeIn != null && typeIn.isObject() && typeIn.has(WrongReplies.FIELD)) {

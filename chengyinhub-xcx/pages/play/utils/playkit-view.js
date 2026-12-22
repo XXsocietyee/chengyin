@@ -682,6 +682,9 @@ function pickPlayKit(view, now) {
         // 这一屏不再写自己的兜底句;没写时为空串,兜底照旧
         authoredOutcome: view.outcomeFeedback && ['PASS', 'FAIL'].includes(view.outcomeFeedback.outcome) ? view.outcomeFeedback.outcome : '',
         mistakeCooldownSec: cooldownOf(seg, view),
+        // r17-L18(G2 #8):命中作者标的中间答案 —— 不计次、不起冷却,题屏显示中性 ◐。老服务端不给这两个字段 = 照旧
+        keepGoing: seg.lastKeepGoing === true && !seg.passed && !seg.finished,
+        keepGoingSeq: Number.isSafeInteger(seg.keepGoingSeq) && seg.keepGoingSeq > 0 ? seg.keepGoingSeq : 0,
       });
     }
     if (name === 'scan') {

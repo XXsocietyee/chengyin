@@ -17,6 +17,10 @@ import java.util.function.Predicate;
  * <p>只在服务端:配置留在 config_snapshot,玩家只收到命中那一条的 reply。匹配沿用该玩法
  * 现有的归一方法(调用方传入),不做模糊/拼音/简繁。命中只换一段文字:次数、maxTries、
  * 得分、奖励都不变。
+ *
+ * <p>r17-L18(G2 #8「接着走」):问答打字题的一行可以加 {@code "keepGoing":true},表示这是多步谜题的
+ * 中间答案(门牌上的「1923」,真正要填的是由它推出的街名)。命中这一行:不算一次作答、不起冷却、
+ * 不用掉次数,客户端显示中性的 ◐ 而不是 ✗。只在问答打字题生效,别的玩法保存时拒收这个字段。
  */
 public final class WrongReplies {
 
@@ -28,6 +32,11 @@ public final class WrongReplies {
     /** 本局状态:命中第几条(0 起);没命中不写。 */
     public static final String STATE_INDEX = "lastNearMissIndex";
     public static final String STATE_NEAR_MISS = "lastNearMiss";
+    /** r17-L18:中间答案(不计次)。行上的开关与本局状态同名。 */
+    public static final String KEEP_GOING = "keepGoing";
+    public static final String STATE_KEEP_GOING = "lastKeepGoing";
+    /** 本局累计命中中间答案几次:客户端靠它区分「刚又命中一次」与重读。 */
+    public static final String STATE_KEEP_GOING_SEQ = "keepGoingSeq";
 
     private WrongReplies() {
     }
@@ -42,6 +51,12 @@ public final class WrongReplies {
      * 会就拒 —— 否则正确答案会被吞成错答。
      */
     public static void validate(JsonNode section, String label, Predicate<String> acceptedAsCorrect, Matcher matcher) {
+        validate(section, label, acceptedAsCorrect, matcher, false);
+    }
+
+    /** {@code allowKeepGoing}:只有问答打字题传 true,其余玩法见到 keepGoing 就拒收(免得作者以为生效了)。 */
+    public static void validate(JsonNode section, String label, Predicate<String> acceptedAsCorrect, Matcher matcher,
+            boolean allowKeepGoing) {
         if (section == null || !section.isObject()) return;
         JsonNode rows = section.get(FIELD);
         if (rows == null || rows.isNull()) return;
@@ -54,9 +69,13 @@ public final class WrongReplies {
             var names = row.fieldNames();
             while (names.hasNext()) {
                 String name = names.next();
-                if (!"match".equals(name) && !"reply".equals(name) && !"images".equals(name)) {
+                boolean keep = KEEP_GOING.equals(name) && allowKeepGoing;
+                if (!"match".equals(name) && !"reply".equals(name) && !"images".equals(name) && !keep) {
                     throw new IllegalArgumentException(label + "错答回复不支持的字段：" + name);
                 }
+            }
+            if (row.has(KEEP_GOING) && !row.get(KEEP_GOING).isBoolean()) {
+                throw new IllegalArgumentException(label + "错答回复的 keepGoing 只能是 true / false");
             }
             JsonNode match = row.get("match");
             if (match == null || !match.isArray() || match.size() == 0 || match.size() > MAX_MATCHES) {
@@ -108,6 +127,12 @@ public final class WrongReplies {
         return -1;
     }
 
+    /** r17-L18:命中的那一行是不是作者标的中间答案(不计次)。没命中返回 false。 */
+    public static boolean keepGoing(JsonNode section, int index) {
+        if (section == null || index < 0) return false;
+        return section.path(FIELD).path(index).path(KEEP_GOING).asBoolean(false);
+    }
+
     /**
      * 把本次判错的回复写进本局状态:命中写那一条的 reply/images,没命中写通用错答
      * ({@code outcomeRules.fail.reply},没配就清空,由客户端兜底)。
@@ -121,6 +146,12 @@ public final class WrongReplies {
             for (JsonNode image : row.path("images")) if (image.isTextual()) images.add(image.asText().trim());
             kitState.put(STATE_NEAR_MISS, true);
             kitState.put(STATE_INDEX, index);
+            if (row.path(KEEP_GOING).asBoolean(false)) {
+                kitState.put(STATE_KEEP_GOING, true);
+                kitState.put(STATE_KEEP_GOING_SEQ, kitState.path(STATE_KEEP_GOING_SEQ).asInt(0) + 1);
+            } else {
+                kitState.remove(STATE_KEEP_GOING);
+            }
             return;
         }
         String generic = config == null ? "" : config.path("outcomeRules").path("fail").path("reply").asText("");
@@ -133,6 +164,7 @@ public final class WrongReplies {
         }
         kitState.put(STATE_NEAR_MISS, false);
         kitState.remove(STATE_INDEX);
+        kitState.remove(STATE_KEEP_GOING);
     }
 
     /** 答对后清掉上一次错答的痕迹,免得重进时还亮着旧回复。 */
@@ -142,6 +174,7 @@ public final class WrongReplies {
             kitState.remove(STATE_NEAR_MISS);
             kitState.remove(STATE_INDEX);
         }
+        kitState.remove(STATE_KEEP_GOING);
     }
 
     /** 结算 FAIL 时换成命中那一条的话;费用/效果仍按 fail 原样。没命中返回 null。 */

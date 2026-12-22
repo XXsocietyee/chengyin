@@ -184,6 +184,9 @@ Component({
     rules: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     lastRule: { type: Number, value: 0 },
     mistakeCooldownSec: { type: Number, value: 0 },
+    /* r17-L18(G2 #8):服务端说这次命中的是作者标的中间答案(不计次、不起冷却);keepGoingSeq 是本局累计命中次数 */
+    keepGoing: { type: Boolean, value: false },
+    keepGoingSeq: { type: Number, value: 0 },
   },
   data: {
     /* ⚠️ 派生数据必须换个键名。写回被 observer 监听的那个属性(options)
@@ -231,6 +234,7 @@ Component({
     ruleList: [],
     anyStruck: false,
     cooldownLeft: 0,
+    kgOn: false,
   },
   observers: {
     /* 2026-12-07 原型 markIn:某一行刚被判成对 / 错 → 那一行从 .95 弹回;判对再让卡框亮一圈彩虹(错的那圈红由 nudge 出) */
@@ -310,6 +314,22 @@ Component({
       const kept = String(typedNow(this, true));
       this.setData({ submitted: false, typed: kept, typeWrong: true, selectAll: kept.length, ctaDisabled: !kept.trim(), fbHead: HEAD_NO, feedback: qaFeedback(this.data.feedbackText || (this.data.authoredOutcome === 'FAIL' ? '' : RETRY_TEXT)) });
       if (this.data.poolOn) this._paintQaPool();   // 字符池:已放的字不清,按钮按「填满没有」重新亮
+    },
+    /* r17-L18:中间答案标记变了就重排一次(单独一条观察器,不改上面那条的键 —— 测试与页面按键名取它) */
+    keepGoing: function () {
+      if (this._qaVisible) this._syncProps(this.data.show, this.data.options, this.data.mode, this.data.multi, this.data.passed, this.data.finished);
+    },
+    /* r17-L18(G2 #8):中间答案命中次数涨了 = 刚又命中一次。不描红、不震错、不起冷却,保留输入全选方便接着改 */
+    keepGoingSeq: function (value) {
+      const now = Number(value) || 0;
+      const seen = this._seenKeepGoing;
+      this._seenKeepGoing = now;
+      if (seen == null || now <= seen || this.data.passed || this.data.finished || this.data.mode !== 'type') return;
+      clearCooldown(this);
+      const kept = String(typedNow(this, true));
+      this.setData({ submitted: false, typed: kept, typeWrong: false, selectAll: kept.length, ctaDisabled: !kept.trim(),
+        kgOn: true, cooldownLeft: 0, feedback: qaFeedback(this.data.feedbackText || '') });
+      if (this.data.poolOn) this._paintQaPool();
     },
     /* 证据表:选项状态 / 题面 / 判错规则一变就重画表(派生到 tableRows / ruleList,不写回被监听的键) */
     'optionList, table, rules, lastRule, passed, finished': function () { this._paintTable(); },
@@ -391,6 +411,8 @@ Component({
          还没交的本地选中(is-on)与之前判错的(is-wrong)重建时保留,否则页面重赋 options 一次选中就没了。 */
       const prevState = {};
       if (!fresh) (this.data.optionList || []).forEach((o) => { if (o.state === 'is-on' || o.state === 'is-wrong') prevState[o.id] = o.state; });
+      // r17-L18:中间答案只在打字题、还没过的时候亮;它不算作答,attempts 可能还是 0
+      const kgOn = mode === 'type' && !!this.data.keepGoing && !passed && !finished;
       const judged = this.data.judge !== false && mode === 'pick';
       const justWrong = judged && !passed && !finished && Number(this.data.attempts) > 0;
       const opts = buildOptions(options).map(o => {
@@ -412,10 +434,11 @@ Component({
            没有文案就写一句固定的「不对」,输入框描红,下一次输入即清。 */
         typed: passed ? (this.data.acceptedInput || (!fresh && (this._submittedText || typedNow(this))) || '')
           : ((!fresh && typedNow(this, true)) || ''), feedback: qaFeedback((passed || finished)
-          ? (this.data.feedbackText || '') : (this.data.attempts > 0
-          ? (this.data.feedbackText || (mode === 'type' && this.data.authoredOutcome !== 'FAIL' ? RETRY_TEXT : '')) : '')),
-        typeWrong: mode === 'type' && !passed && !finished && this.data.attempts > 0,
-        shownFeedbackImages: (passed || finished || this.data.attempts > 0)
+          ? (this.data.feedbackText || '') : (kgOn ? (this.data.feedbackText || '') : (this.data.attempts > 0
+          ? (this.data.feedbackText || (mode === 'type' && this.data.authoredOutcome !== 'FAIL' ? RETRY_TEXT : '')) : ''))),
+        typeWrong: mode === 'type' && !passed && !finished && this.data.attempts > 0 && !kgOn,
+        kgOn,
+        shownFeedbackImages: (passed || finished || this.data.attempts > 0 || kgOn)
           ? toList(this.data.feedbackImages).slice() : [],
         submitted: false,
         fbHead: passed ? (mode === 'shot' ? HEAD_SHOT : HEAD_OK) : HEAD_NO, playing: false,

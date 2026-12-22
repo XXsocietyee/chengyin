@@ -145,6 +145,41 @@ class AdvancedActionJudgementTest {
         assertFalse(pass.state().path("qa").has("lastNearMiss"),"答对后清掉上一次的错答痕迹");
     }
 
+    // ==================== r17-L18 G2 #8 中间答案「接着走」 ====================
+
+    @Test void keepGoingRowDoesNotCountTheAttemptOrSpendMaxTries() throws Exception {
+        JsonNode config=json.readTree("{\"qa\":{\"enabled\":true,\"mode\":\"TYPE\",\"answerText\":\"愚园路\",\"maxTries\":1,"
+                +"\"wrongReplies\":[{\"match\":[\"1923\"],\"reply\":\"门牌上的年份对了，再想它对应哪条路\",\"keepGoing\":true},"
+                +"{\"match\":[\"南京路\"],\"reply\":\"不是这条\"}]},"
+                +"\"outcomeRules\":{\"version\":1,\"pass\":{},\"fail\":{\"reply\":\"还差一点\"}}}");
+        Plan step=judge().evaluate(Action.SUBMIT_QA,new Input(config,json.createObjectNode(),Map.of("input","1923"),0,7L));
+        JsonNode qa=step.state().path("qa");
+        assertEquals("门牌上的年份对了，再想它对应哪条路",qa.path("lastFeedback").asText());
+        assertEquals(0,qa.path("attempts").asInt(),"中间答案不算一次作答");
+        assertTrue(qa.path("lastKeepGoing").asBoolean());
+        assertEquals(1,qa.path("keepGoingSeq").asInt());
+        assertFalse(qa.path("finished").asBoolean(),"maxTries:1 也没被用掉");
+        assertNull(judge().serverGameplayDecision("SUBMIT_QA",config,step.state()),"不结算");
+
+        Plan again=judge().evaluate(Action.SUBMIT_QA,new Input(config,step.state(),Map.of("input","1923"),0,7L));
+        assertEquals(2,again.state().path("qa").path("keepGoingSeq").asInt(),"再命中一次序号涨,客户端据此重放 ◐");
+
+        Plan wrong=judge().evaluate(Action.SUBMIT_QA,new Input(config,again.state(),Map.of("input","南京路"),0,7L));
+        assertFalse(wrong.state().path("qa").has("lastKeepGoing"),"普通错答摘掉中间答案标记");
+        assertEquals(1,wrong.state().path("qa").path("attempts").asInt());
+        assertTrue(wrong.state().path("qa").path("finished").asBoolean(),"普通错答照常计次");
+    }
+
+    @Test void keepGoingIsClearedOnPass() throws Exception {
+        JsonNode config=json.readTree("{\"qa\":{\"enabled\":true,\"mode\":\"TYPE\",\"answerText\":\"愚园路\","
+                +"\"wrongReplies\":[{\"match\":[\"1923\"],\"reply\":\"接着想\",\"keepGoing\":true}]}}");
+        Plan step=judge().evaluate(Action.SUBMIT_QA,new Input(config,json.createObjectNode(),Map.of("input","1923"),0,7L));
+        Plan pass=judge().evaluate(Action.SUBMIT_QA,new Input(config,step.state(),Map.of("input","愚园路"),0,7L));
+        assertTrue(pass.state().path("qa").path("passed").asBoolean());
+        assertFalse(pass.state().path("qa").has("lastKeepGoing"));
+        assertEquals(1,pass.state().path("qa").path("attempts").asInt(),"只有答对这一次计入");
+    }
+
     @Test void finalNearMissCarriesItsReplyIntoTheFailOutcome() throws Exception {
         JsonNode config=json.readTree("{\"qa\":{\"enabled\":true,\"mode\":\"TYPE\",\"answerText\":\"ABC\",\"maxTries\":1"+WRONG+"},"
                 +"\"outcomeRules\":{\"version\":1,\"pass\":{},\"fail\":{\"reply\":\"还差一点\"}}}");

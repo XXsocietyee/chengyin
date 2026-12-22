@@ -1676,4 +1676,17 @@ class AdvancedGameConfigValidatorTest {
                 + "\"wrongReplies\":[{\"match\":[\"ａｂｃ\"],\"reply\":\"x\"}]}}";
         assertThrows(IllegalArgumentException.class, () -> validator.validateAndNormalize(typeIn));
     }
+
+    // r17-L18 G2 #8:keepGoing 只在问答打字题上收,且只能是布尔
+    @Test
+    void keepGoingIsAcceptedOnlyOnQaTypeRows() throws Exception {
+        String saved = validator.validateAndNormalize(qaWithWrong("[{\"match\":[\"1923\"],\"reply\":\"接着想\",\"keepGoing\":true}]"));
+        assertTrue(objectMapper.readTree(saved).path("qa").path("wrongReplies").get(0).path("keepGoing").asBoolean());
+        assertThrows(IllegalArgumentException.class, () -> validator.validateAndNormalize(
+                qaWithWrong("[{\"match\":[\"1923\"],\"reply\":\"x\",\"keepGoing\":\"yes\"}]")));
+        String typeIn = "{\"schemaVersion\":1,\"typeIn\":{\"enabled\":true,\"title\":\"t\",\"target\":\"ABC\",\"seconds\":30,"
+                + "\"wrongReplies\":[{\"match\":[\"ABD\"],\"reply\":\"x\",\"keepGoing\":true}]}}";
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> validator.validateAndNormalize(typeIn));
+        assertTrue(e.getMessage().contains("keepGoing"));
+    }
 }
