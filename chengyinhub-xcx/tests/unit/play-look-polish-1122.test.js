@@ -151,7 +151,7 @@ test('本局完成:有路线徽章用路线徽章(染外观主色),没有才回�
 
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /\{\{previewEnding\.medal \? 'pv-ending--medal' : ''\}\}/)
-  assert.match(wxml, /<view class="pv-ending__medal" wx:if="\{\{previewEnding\.medal\}\}"><image wx:if="\{\{previewEnding\.medal\.img\}\}" class="pv-ending__medal-img" src="\{\{previewEnding\.medal\.img\}\}" mode="aspectFill" \/><cy-icon wx:else name="\{\{previewEnding\.medal\.glyph\}\}" size="120" \/><\/view><cy-frames [^>]* wx:else \/>/, '通用插图只在没有徽章时出')
+  assert.match(wxml, /<view class="pv-ending__medal"><image wx:if="\{\{previewEnding\.medal\.img\}\}" class="pv-ending__medal-img" src="\{\{previewEnding\.medal\.img\}\}" mode="aspectFill" \/><cy-icon wx:else name="\{\{previewEnding\.medal\.glyph \|\| 'flag'\}\}" size="120" \/><\/view>/)   // z54 业主(Q110j):结局主视觉必须是真图,不要图标式插图 —— 玻璃序列帧 / 闪光不再上结局,圆形徽章里是真图(没图才是字形)
   const css = read('pages/play/play-stage.wxss')
   assert.match(css, /\.pv-ending--medal \{ --pe-rgb: var\(--lk-a-rgb, 255,255,255\);/, '染外观主色')
   assert.match(css, /\.look--stardust\.look-palette--white \.pv-ending--medal, \.look--paper\.look-palette--blue \.pv-ending--medal \{ --pe-rgb: var\(--lk-bg-rgb\); \}/, '星尘白的主色是墨黑,黑底上取纸白')

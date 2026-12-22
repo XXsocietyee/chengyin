@@ -1,0 +1,20 @@
+[
+  {
+    "file": "pages/playkit/components/carol-trees/index.wxss",
+    "selector": ".cr__l",
+    "decl": "color: var(--lk-mute, rgba(235, 236, 245, .76))",
+    "reason": "z53 新功能:寻树弹窗里新加的「活动规则」链接,原页面没有这个元素;深色弹窗里换成弹窗次要字色,WebView 与 Skyline 同一份,不是 Skyline 适配"
+  },
+  {
+    "file": "pages/playkit/components/carol-trees/index.wxss",
+    "selector": ".cr__b",
+    "decl": "color: var(--lk-bg, #0B0B10)",
+    "reason": "z53 新功能:寻树弹窗规则页的「返回」键,原页面没有这个元素;深色弹窗里换成与「去拍一棵」同一对底色 / 字色,WebView 与 Skyline 同一份,不是 Skyline 适配"
+  },
+  {
+    "file": "pages/playkit/components/carol-trees/index.wxss",
+    "selector": ".cr__b",
+    "decl": "background: var(--lk-ink, #FFFFFF)",
+    "reason": "z53 新功能:寻树弹窗规则页的「返回」键,原页面没有这个元素;深色弹窗里换成与「去拍一棵」同一对底色 / 字色,WebView 与 Skyline 同一份,不是 Skyline 适配"
+  }
+]

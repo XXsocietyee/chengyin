@@ -1,3 +1,4 @@
+<import src="../carol-end/rules.wxml" />
 <!-- 上海《圣诞颂歌》5 棵神秘圣诞树：inline=false 为开局提示弹窗（proto-pop「收到」），inline=true 嵌入背包「任务」页签 -->
 <template name="ctDetail">
   <view class="ct-det">
@@ -46,7 +47,9 @@
     <text wx:if="{{feedback}}" class="ct-fb {{feedbackErr ? 'is-err' : ''}}" aria-live="polite">{{feedback}}</text>
   </view>
 </block>
-<proto-pop wx:elif="{{show || keep}}" class="{{look}}" show="{{popOn}}" back-guard="{{false}}" look="{{look}}" kicker="{{kicker}}" title="{{title}}" body="{{body}}" acts="{{acts}}" reduced-motion="{{reducedMotion}}" bind:action="onAct" bind:close="onClose">
+<proto-pop wx:elif="{{show || keep}}" class="{{look}}" show="{{popOn}}" back-guard="{{false}}" look="{{look}}" kicker="{{rulesOn ? '' : kicker}}" title="{{rulesOn ? '' : title}}" body="{{rulesOn ? '' : body}}" acts="{{rulesOn ? [] : acts}}" reduced-motion="{{reducedMotion}}" bind:action="onAct" bind:close="onClose">
+  <template wx:if="{{rulesOn}}" is="carolRules" />
+  <block wx:else>
   <template is="ctArea" data="{{areaName, areas, areaOpen, areaIdx}}" />
   <template wx:if="{{pick >= 0}}" is="ctDetail" data="{{t: trees[pick], n: pick + 1}}" />
   <view wx:else class="ct-grid">
@@ -56,5 +59,7 @@
       <text class="ct-tag">{{item.got ? '已完成' : '第 ' + (index + 1) + ' 棵'}}</text>
     </view>
   </view>
+  <view wx:if="{{pick < 0}}" class="cr__l" bindtap="toggleRules" aria-role="button" hover-class="cr-p">活动规则</view>
+  </block>
 </proto-pop>
 <cy-playkit-photocheck wx:if="{{!inline && cam.show}}" class="pk-lookhost {{look}}" show="{{cam.show}}" title="{{cam.title}}" shot-note="{{cam.note}}" judging="{{cam.judging}}" passed="{{cam.passed}}" flagged="{{cam.flagged}}" degraded="{{cam.degraded}}" tries="{{cam.tries}}" last-reason="{{cam.reason}}" last-url="{{cam.url}}" photo-verified="{{cam.verified}}" upload-direct camera-only bind:uploaded="onCamUploaded" bind:close="onCamClose" />

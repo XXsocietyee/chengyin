@@ -79,5 +79,7 @@ test('拍照检查:新一次尝试与通过都清掉旧的上传失败', () => {
 })
 
 test('本局档案照片说明单行省略,不再孤字换行', () => {
-  assert.match(read('pages/play/index.wxss'), /\.life-arc__cap\{[^}]*text-overflow:ellipsis; white-space:nowrap/)
+  // z54 业主「结局一屏」:照片说明随档案压成一行摘要,摘要两行都单行省略
+  assert.match(read('pages/play/index.wxss'), /\.life-arc__s1\{[^}]*white-space:nowrap; overflow:hidden; text-overflow:ellipsis;/)
+  assert.match(read('pages/play/index.wxss'), /\.life-arc__s2\{[^}]*white-space:nowrap; overflow:hidden; text-overflow:ellipsis;/)
 })

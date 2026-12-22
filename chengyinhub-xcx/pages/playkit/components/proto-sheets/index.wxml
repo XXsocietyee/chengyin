@@ -1,7 +1,7 @@
 <wxs module="press" src="../../../../utils/wxs/press.wxs" />
 <!-- 原型 listSheet / recapSheet:本外观的底部卡(眉标 + 标题 + 行 + 好的);shareCard:浅色中性卡(封面 · 码 · 绿色保存图片) -->
-<view wx:if="{{on}}" class="ps-layer">
-<proto-sheet wx:if="{{on && on !== 'share'}}" show="{{!!on}}" out="{{out}}" look="{{look}}" kicker="{{v.kicker}}" title="{{v.title}}" mask-id="psMask" reduced-motion="{{reducedMotion}}" bind:close="onClose">
+<view wx:if="{{on}}" class="ps-layer {{_sky ? 'is-sky' : ''}}">
+<proto-sheet wx:if="{{on && on !== 'share'}}" class="ps-fill" show="{{!!on}}" out="{{out}}" look="{{look}}" kicker="{{v.kicker}}" title="{{v.title}}" mask-id="psMask" reduced-motion="{{reducedMotion}}" bind:close="onClose">
   <view class="ps ps--{{lk}}">
     <block wx:if="{{on === 'recap'}}">
       <view class="rc__score"><text class="rc__n">{{v.score.total}}</text><text class="rc__u">{{v.score.of}}</text><view class="rc__bar"><view class="rc__fill" style="width:{{v.score.w}}"></view></view></view>
@@ -31,7 +31,7 @@
     <view class="ps__acts"><view class="ps__ok" catchtap="onClose" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}" style="{{rough ? 'clip-path:' + rough + ';-webkit-clip-path:' + rough : ''}}" aria-role="button" aria-label="好的" hover-class="ps__ok--on" hover-stay-time="80">好的</view></view>
   </view>
 </proto-sheet>
-<proto-sheet wx:if="{{on === 'share'}}" show="{{!!on}}" out="{{out}}" look="{{look}}" head="{{false}}" neutral light mask-id="psShare" reduced-motion="{{reducedMotion}}" bind:close="onClose">
+<proto-sheet wx:if="{{on === 'share'}}" class="ps-fill" show="{{!!on}}" out="{{out}}" look="{{look}}" head="{{false}}" neutral light mask-id="psShare" reduced-motion="{{reducedMotion}}" bind:close="onClose">
   <view class="sc">
     <view class="cb">
       <image wx:if="{{v.photoBw}}" class="cb__ph" src="{{v.photoBw}}" mode="scaleToFill" aria-hidden="true" />

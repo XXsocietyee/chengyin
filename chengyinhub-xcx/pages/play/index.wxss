@@ -1723,19 +1723,13 @@ page { background: var(--cy-color-bg-page); }
   background:#FFFFFF; color:#0A0A0A; font-size:32rpx; font-weight:700; } /* ds-ok 白药丸墨字 */
 .life-arc{ margin-top:72rpx; padding-top:40rpx; border-top:1rpx solid rgba(255,255,255,.16); } /* ds-ok 档案与结局之间一道发丝 */
 .life-arc__h{ display:block; font-size:26rpx; letter-spacing:6rpx; color:rgba(255,255,255,.8); } /* ds-ok 眉标;routes16 K12:结局黑底 + 主色泛光上 .55 / 22rpx 几乎看不见 */
-.life-arc__id{ display:flex; align-items:center; gap:28rpx; margin-top:28rpx; }
-.life-arc__ava{ flex:none; width:112rpx; height:112rpx; border-radius:50%; }
-.life-arc__rows{ flex:1; min-width:0; }
-.life-arc__row{ display:flex; justify-content:space-between; gap:24rpx; padding:14rpx 0; border-bottom:1rpx solid rgba(255,255,255,.08); } /* ds-ok 表格发丝 */
-.life-arc__l{ color:rgba(255,255,255,.55); font-size:26rpx; } /* ds-ok */
-.life-arc__v{ color:#FFFFFF; font-size:28rpx; font-weight:600; text-align:right; } /* ds-ok */
-.life-arc__photos{ display:flex; gap:16rpx; margin-top:32rpx; overflow-x:auto; scroll-snap-type:x mandatory; }
-.life-arc__photo{ flex:none; width:220rpx; scroll-snap-align:start; }
-.life-arc__img{ display:block; width:220rpx; height:290rpx; border-radius:16rpx; background:#1C1C1E; } /* ds-ok 照片占位底 */
-.life-arc__cap{ display:block; margin-top:10rpx; font-size:22rpx; color:rgba(255,255,255,.5); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } /* ds-ok */
-.life-arc__note{ margin-top:32rpx; }
-.life-arc__quote{ display:block; font-size:32rpx; line-height:1.7; color:#FFFFFF; } /* ds-ok 留言原话 */
-.life-arc__walk{ display:block; margin-top:36rpx; font-size:24rpx; line-height:1.7; color:rgba(255,255,255,.6); } /* ds-ok */
+/* z54 业主:结局一屏放下 —— 档案压成一行:头像 / 最多三张照片 + 两三行摘要(完整内容在完成页 / 手记),字号不缩 */
+.life-arc__one{ display:flex; align-items:center; gap:20rpx; margin-top:24rpx; text-align:left; }
+.life-arc__th{ flex:none; width:112rpx; height:112rpx; border-radius:var(--cy-radius-sm); background:#1C1C1E; } /* ds-ok 照片占位底(同原 .life-arc__img) */
+.life-arc__th--ava{ border-radius:50%; }
+.life-arc__sum{ flex:1; min-width:0; display:flex; flex-direction:column; gap:8rpx; }
+.life-arc__s1{ display:block; font-size:var(--cy-type-body); font-weight:600; color:#FFFFFF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } /* ds-ok 同原 .life-arc__v */
+.life-arc__s2{ display:block; font-size:var(--cy-type-label); color:rgba(255,255,255,.6); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } /* ds-ok 同原 .life-arc__walk */
 .pv-ending__k{ font-size:21rpx; letter-spacing:4rpx; color:rgba(255,255,255,.6); } /* ds-ok 同伏笔卡 .k */
 .pv-ending__title{ margin-top:19rpx; font-size:56rpx; font-weight:800; color:#FFFFFF; line-height:1.28; } /* ds-ok 原型 chapter-gate h2 29px */
 .pv-ending__copy{ margin-top:19rpx; font-size:29rpx; line-height:1.7; color:rgba(255,255,255,.72); } /* ds-ok 正文 15px */
@@ -2544,7 +2538,6 @@ page { background: var(--cy-color-bg-page); }
    Skyline 下改用盖在正文上的外观底色渐隐:顶部同遮罩几何(227rpx 实底 → 377rpx 透明),底部 135rpx;纸纹 / 街景底图在这两条里被底色盖住 */
 .play--sky .chfull.is-proto .chfull__cap{ display:block; z-index:3; height:377rpx; background:linear-gradient(rgba(var(--lk-bg-rgb), 1) 60%, rgba(var(--lk-bg-rgb), 0)); }
 .play--sky .chfull.is-proto .chfull__stage::after{ content:""; position:absolute; left:0; right:0; bottom:0; height:135rpx; pointer-events:none; background:linear-gradient(rgba(var(--lk-bg-rgb), 0), rgba(var(--lk-bg-rgb), 1)); }
-.play--sky .life-arc__photos--sky .life-arc__photo{ margin-right:16rpx; } /* scroll-view type="list" 横排时 gap 不生效(实测贴紧),换成同值右距 */
 /* 页面壳(sky-a,DevTools Skyline 实测):display:table 不缩、也不靠右 → 聊天气泡放进 flex 列用 align-self 靠右缩到字宽;grid 没有 → flex 两列;
    多层背景只画最后一层 → 城市阅读列压暗(最后一层只是 .3 底色)合成一层;repeating-linear-gradient 整条不画 → 红格信笺的行线改单段渐变 + 按行高平铺(纯 % 色标才是硬边,calc / rpx 色标实测发虚成色带) */
 .play--sky .chfull.is-chat .ch-li{ display:flex; flex-direction:column; }
@@ -2555,9 +2548,9 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .newos__plan{ display:flex; }
 .play--sky .newos__plan-col{ flex:none; width:calc((100% - var(--cy-space-2)) / 2); box-sizing:border-box; }
 .play--sky .look-city__veil{ background:linear-gradient(180deg, rgba(4,6,12,.74), rgba(4,6,12,.54) 20%, rgba(4,6,12,.54) 80%, rgba(4,6,12,.75)); } /* ds-ok = 原三层在阅读列中线的合成值(.3 底 + .34 列压暗;顶 .4 / 底 .45) */
-.play--sky.look--paper.look-palette--red .chprior__p.cy-story-hand, .play--sky.look--paper.look-palette--red .chfull__para.cy-story-hand{ background-image:linear-gradient(180deg, transparent 96%, rgba(178,46,36,.30) 96%); background-size:100% 1.95em; } /* ds-ok 信纸红格线,同 WebView 那条的定值 */
-.play--sky.look--paper.look-palette--red .chfull.is-proto .chprior__p.cy-story-hand, .play--sky.look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-hand{ background-image:linear-gradient(180deg, transparent 96%, rgba(178,46,36,.30) 96%); background-size:100% 1.9em; } /* ds-ok 信纸红格线,同 WebView 那条的定值 */
-.play--sky.play.look--paper.look-palette--red .chfull.is-proto .chprior__p.cy-story-hand, .play--sky.play.look--paper.look-palette--red .chfull.is-proto .chprior__p.cy-story-note, .play--sky.play.look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-hand, .play--sky.play.look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-note{ background-image:linear-gradient(180deg, transparent 96%, rgba(178,46,36,.30) 96%); background-size:100% 1.95em; } /* ds-ok 信纸红格线,同 WebView 那条的定值 */
+.play--sky.look--paper.look-palette--red .chprior__p.cy-story-hand, .play--sky.look--paper.look-palette--red .chfull__para.cy-story-hand{ background-image:linear-gradient(180deg, transparent 96%, rgba(178,46,36,.30) 96%); background-size:100% 1.95em; } /* ds-ok 红笔纸格线,无同值 token */
+.play--sky.look--paper.look-palette--red .chfull.is-proto .chprior__p.cy-story-hand, .play--sky.look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-hand{ background-image:linear-gradient(180deg, transparent 96%, rgba(178,46,36,.30) 96%); background-size:100% 1.9em; } /* ds-ok 红笔纸格线,无同值 token */
+.play--sky.play.look--paper.look-palette--red .chfull.is-proto .chprior__p.cy-story-hand, .play--sky.play.look--paper.look-palette--red .chfull.is-proto .chprior__p.cy-story-note, .play--sky.play.look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-hand, .play--sky.play.look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-note{ background-image:linear-gradient(180deg, transparent 96%, rgba(178,46,36,.30) 96%); background-size:100% 1.95em; } /* ds-ok 红笔纸格线,无同值 token */
 .st-intro__pov{ margin-top:38rpx; font-size:26rpx; font-weight:500; line-height:1.6; color:var(--lk-mute, rgba(255,255,255,.6)); } /* ds-ok 原型 .brief__pov 13.5px */
 .st-intro__povb{ font-weight:700; color:var(--lk-a-text, var(--lk-a, #E9E2D0)); } /* ds-ok 原型 .brief__pov b */
 /* audit AU-01 原型 .pop--chr:角色台 270px(world.css:915),气泡 .cbub(world.css:883-888),弹层本身走 proto-pop 按外观换皮 */
@@ -2703,3 +2696,10 @@ page { background: var(--cy-color-bg-page); }
 /* 减弱动态(sky-b 复审 P2-6):app.wxss 的 prefers-reduced-motion 块在 Skyline 上整块丢弃(@supports),页面里没被 .play--reduced-motion 关掉的位移 / 循环动画在 Skyline 照跑。
  * 同 app.wxss 的做法跳到终帧(不写 animation:none,免得出场动画停在起始帧);只挂在 .play--sky 下,WebView 照旧由 app.wxss 管 */
 .play--sky.play--reduced-motion .flyscore, .play--sky.play--reduced-motion .cover-stamp, .play--sky.play--reduced-motion .ending__frag, .play--sky.play--reduced-motion .navbubble, .play--sky.play--reduced-motion .woo, .play--sky.play--reduced-motion .woo__hero, .play--sky.play--reduced-motion .fx-pack__flap--l, .play--sky.play--reduced-motion .fx-pack__flap--r, .play--sky.play--reduced-motion .fx-bloom, .play--sky.play--reduced-motion .fx-ray__b, .play--sky.play--reduced-motion .fx-shard, .play--sky.play--reduced-motion .rolecard, .play--sky.play--reduced-motion .rdrop, .play--sky.play--reduced-motion .fx-card3d__float, .play--sky.play--reduced-motion .fx-npc__ring--o, .play--sky.play--reduced-motion .drow__hold--run, .play--sky.play--reduced-motion .drow { animation-duration: .01ms; animation-iteration-count: 1; }
+/* z54 业主(结局一屏、顶上不留黑带、真图不要字形徽章):Skyline 下勋章区按屏高收,徽章改圆形真图(六边形 clip-path Skyline 不认,原来画成方块),返回钮恒白(结局底恒黑) */
+.play--sky .pv-ending__hero{ height:22vh; margin-bottom:16rpx; }
+.play--sky .pv-ending__medal{ width:18vh; height:18vh; }
+.play--sky .pv-ending__body--real{ padding-bottom:0; }
+.play--sky .life-arc{ margin-top:40rpx; padding-top:28rpx; }
+.play--sky .pv-ending__go{ margin:40rpx 0 calc(env(safe-area-inset-bottom) + 24rpx); }
+.play--sky .pv-ending__back{ --sky-back:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%3E%3Cpath%20d%3D'M15%205l-7%207%207%207'%20fill%3D'none'%20stroke%3D'%23FFFFFF'%20stroke-width%3D'2.2'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E"); }

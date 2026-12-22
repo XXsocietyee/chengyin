@@ -4,7 +4,7 @@
   flex: none; width: 88rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; isolation: isolate; color: var(--cyb-ink, var(--lk-ink, #F2F2F0)); background: none; transition: transform .12s; } /* ds-ok */
 .cyb::before { content: ""; position: absolute; left: 50%; top: 50%; z-index: -1; width: var(--cyb-d, 80.8rpx); height: var(--cyb-d, 80.8rpx); transform: translate(-50%, -50%);
   border-radius: var(--cyb-r, 50%); clip-path: var(--cyb-clip, none); background: var(--cyb-bg, rgba(var(--cyb-ink-rgb, var(--lk-ink-rgb, 242, 242, 240)), .08)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); } /* ds-ok */
-.cyb::after { content: ""; width: 38.5rpx; height: 38.5rpx; background-color: var(--cyb-ink, var(--lk-ink, #F2F2F0)); /* ds-ok 外观没给字色时的兜底 */
+.cyb::after { content: ""; width: 38.5rpx; height: 38.5rpx; background-color: var(--cyb-ink, var(--lk-ink, #F2F2F0)); /* ds-ok 外观色缺席时的兜底,无同值 token */
   -webkit-mask-image: var(--cyb-m); mask-image: var(--cyb-m); -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; } /* ds-ok Skyline 属性表只有 mask-image(无 mask 简写),拆成与 cy-icon 相同的展开属性;WebView 同义 */
 .cyb--at { left: 27.2rpx; margin-top: -44rpx; } /* ds-ok */
 .cyb--full { --cyb-d: 88rpx; } /* ds-ok */

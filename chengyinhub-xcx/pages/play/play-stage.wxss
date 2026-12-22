@@ -114,9 +114,6 @@
   background: radial-gradient(closest-side, rgba(var(--lk-ok-rgb, 34,197,94), .55), transparent 70%); opacity: 0; transform: scale(.3); transition: opacity var(--cy-motion-read-transition) ease, transform var(--cy-motion-read-transition) ease; } /* ds-ok 原型 .runend .glow */
 .pv-ending--in .pv-ending__glow { opacity: 1; transform: none; }
 .pv-ending__illus { position: relative; z-index: 1; }
-.pv-ending__spk { position: absolute; }
-.pv-ending__spk--a { right: -20rpx; top: 0; }
-.pv-ending__spk--b { left: -12rpx; top: 180rpx; }
 .pv-ending__ring { position: absolute; left: 50%; top: 50%; width: 280rpx; height: 280rpx; margin: -140rpx 0 0 -140rpx; border-radius: 50%; border: 4rpx solid var(--lk-ok, #22C55E); opacity: .9; transform: scale(.6); pointer-events: none; transition: transform var(--cy-motion-read-transition) ease-out var(--cy-motion-read-fade), opacity var(--cy-motion-read-transition) ease-out var(--cy-motion-read-fade); } /* ds-ok 回落成功绿 */
 .pv-ending--in .pv-ending__ring { opacity: 0; transform: scale(2.2); }
 .pv-ending--run .pv-ending__k, .pv-ending--run .pv-ending__title, .pv-ending--run .pv-ending__copy { opacity: 0; transform: translateY(36rpx); transition: opacity var(--cy-motion-read-fade) ease, transform var(--cy-motion-read-rise) cubic-bezier(.16,1,.3,1); }
@@ -131,10 +128,10 @@
 .look--stardust.look-palette--white .pv-ending--medal, .look--paper.look-palette--blue .pv-ending--medal { --pe-rgb: var(--lk-bg-rgb); } /* 牛皮纸主色压到深棕(对牛皮纸底 ≥4.5:1,sky-b 复审 P1-1),玩家黑上取牛皮纸色 */
 .pv-ending--medal .pv-ending__glow { background: radial-gradient(closest-side, rgba(var(--pe-rgb), .55), transparent 70%); }
 .pv-ending--medal .pv-ending__ring { border-color: rgba(var(--pe-rgb), 1); }
-.pv-ending__medal { width: 280rpx; height: 320rpx; display: flex; align-items: center; justify-content: center; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+.pv-ending__medal { width: 280rpx; height: 280rpx; display: flex; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 6rpx rgba(var(--pe-rgb), 1);
   background: linear-gradient(160deg, rgba(var(--pe-rgb), 1), rgba(var(--pe-rgb), .6)); color: rgba(0,0,0,.78); opacity: 0; transform: translateY(-48rpx) scale(.8); /* ds-ok: 完局徽章深字压在主色渐变上 */
-  transition: opacity var(--cy-motion-read-fade) ease, transform var(--cy-motion-read-rise) cubic-bezier(.16,1,.3,1); } /* ds-ok 六边形同 finish-medals .ms__hex;刻在主色上的字形用黑 */
-.pv-ending__medal-img { width: 88%; height: 88%; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+  transition: opacity var(--cy-motion-read-fade) ease, transform var(--cy-motion-read-rise) cubic-bezier(.16,1,.3,1); } /* ds-ok z54 业主:圆形真图(原六边形 clip-path Skyline 不认、画成方块);没有图时刻在主色上的字形用黑 */
+.pv-ending__medal-img { width: 100%; height: 100%; }
 .pv-ending--in .pv-ending__medal { opacity: 1; transform: none; }
 .pv-ending--reduced .pv-ending__medal { transition: none; opacity: 1; transform: none; }
 

@@ -439,7 +439,7 @@ function mountPoiCheckin({ storage = new Map(), owner = 7, poiId = '21', source 
   const absolutePath = path.join(ROOT, relativePath)
   require('../helpers/ui-sandbox-vm.js').runInNewContext(source || read(relativePath), {
     Component(options) { definition = options }, getApp: () => app, wx,
-    require(id) { return require(path.resolve(path.dirname(absolutePath), id)) },
+    require(id) { return id.endsWith('/play-start.js') ? { askedLocation: (h, k, o) => wx.getLocation(o) } /* z54:同意过定位之后的流程 */ : require(path.resolve(path.dirname(absolutePath), id)) },
   }, { filename: absolutePath })
   const instance = {
     data: { ...JSON.parse(JSON.stringify(definition.data)), poiId, merchantId: '' },

@@ -1289,10 +1289,7 @@ Page({
   /** 行程结束的唯一收尾口(通关/退出/离开页面都走它),幂等 */
   _stopTracking() {
     this._playLocationEpoch = (this._playLocationEpoch || 0) + 1;
-    if (this._locationRequesting && this._locPrimerEpoch != null) {   // r17 L23 c7-P2-6:说明弹窗还开着就被切走,放开「只问一次」,提示别停在「正在请求定位…」
-      this._locAsked = false;
-      if (this.data && this.data.gpsHint === '正在请求定位…') this.setData({ gpsHint: '开始后可开启定位，也可扫码到达' });
-    }
+    if (this._locationRequesting && this._locPrimerEpoch != null && this.data && this.data.gpsHint === '正在请求定位…') this.setData({ gpsHint: '开始后可开启定位，也可扫码到达' });   // r17 L23 c7-P2-6:提示别停在「正在请求定位…」;弹窗的回答回前台后照样算(z53 _lateLocAnswer)
     this._locationRequesting = false;
     this._watching = false;
     if (this._playLocationHandler) {
@@ -5993,9 +5990,9 @@ Page({
       that._pendingStart = null;
       that.setData({ gpsOk: false, gpsHint: hint });
     };
-    this._locationRequesting = true;
+    this._locationRequesting = true; this._locWait = epoch;
     this.setData({ gpsHint: '正在请求定位…' });
-    this._locPrimerEpoch = epoch;   // r17 L23 c7-P2-6:说明弹窗开着时被切走,回来再点要能重新弹出(迟到的回调仍按原围栏丢弃)
+    this._locPrimerEpoch = epoch;   // r17 L23 c7-P2-6:说明弹窗还没回答
     cyModal.show({
       title: '开启定位',
       content: this._locAsk().content,   // N3 一句理由;12-14 圣诞颂歌不提第一站、不扫码
@@ -6003,12 +6000,12 @@ Page({
       cancelText: this._locAsk().cancel,
       success(result) {
         if (that._locPrimerEpoch === epoch) that._locPrimerEpoch = null;
-        if (!current()) return;
+        if (!current()) { that._lateLocAnswer(result, epoch, sessionKey); return; } that._locWait = 0; that._locConsent = !!result.confirm;   // z53
         if (!result.confirm) {
-          unavailable(that._hasStationCodes() ? '定位未开启 · 可扫码完成到达' : '定位未开启');
+          const resume = that._pendingStart; unavailable(that._hasStationCodes() ? '定位未开启 · 可扫码完成到达' : '定位未开启');
           that._playLocationDeclined = true; that._loc = null;
           storyResume.patch(that._runSessionScope(), { locationDeclined: true });
-          that._stopTracking(); that._scanInstead();
+          that._stopTracking(); that._scanInstead(); if (resume && that._declinedDesk) that._declinedDesk(resume);   // z53 Q110g
           return;
         }
         that._playLocationDeclined = false;
@@ -6029,7 +6026,7 @@ Page({
           fail(err) { unavailable(that._hasStationCodes() ? '定位未开启 · 可扫码完成到达' : '定位未开启'); that._locationGuide(err); }
         });
       },
-      fail() { unavailable(that._hasStationCodes() ? '定位暂不可用 · 可扫码完成到达' : '定位暂不可用'); }
+      fail() { that._locAsked = false; unavailable(that._hasStationCodes() ? '定位暂不可用 · 可扫码完成到达' : '定位暂不可用'); }
     });
   },
   /** 定位精度提示:只在「不足/恢复」翻转时 setData,不随每次定位回调刷新 */

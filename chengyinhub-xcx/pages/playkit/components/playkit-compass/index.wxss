@@ -157,4 +157,4 @@
 
 /* Skyline(k--sky 只在 Skyline 挂,behaviors/reduced-motion.js _sky):官方 skyline/wxss.html box-shadow「不支持多个叠加」、background-image「不支持多张图片」,
    多层写法在 Skyline 整条不认 → 只给 Skyline 留最要紧的一层。WebView 原样(scripts/skyline-webview-equiv.js 核过) */
-.k--sky.cp::after { box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9); } /* ds-ok 判对的绿圈,= --gk-mark-ok 90% */
+.k--sky.cp::after { box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9); } /* ds-ok 判对绿环 = #34C759 .9,无同值 --cy token */

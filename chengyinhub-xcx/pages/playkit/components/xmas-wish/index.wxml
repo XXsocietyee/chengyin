@@ -1,4 +1,4 @@
-<proto-sheet wx:if="{{show}}" show="{{show}}" out="{{out}}" neutral kicker="钟敲十二下" mask-id="xwMask" reduced-motion="{{reducedMotion}}" bind:close="close">
+<proto-sheet wx:if="{{show}}" class="{{sky ? 'is-sky xw-fill' : ''}}" show="{{show}}" out="{{out}}" neutral kicker="钟敲十二下" mask-id="xwMask" reduced-motion="{{reducedMotion}}" bind:close="close">
 <view class="xw">
 <view class="xw-night"><text wx:for="{{night}}" wx:key="*this" class="xw-p">{{item}}</text></view>
 <view wx:if="{{!pulseFailed && (pulse.lit || pulse.same)}}" class="xw-pulse"><text wx:if="{{pulse.lit}}">{{pulse.lit}}</text><text wx:if="{{pulse.same}}">{{pulse.same}}</text></view>

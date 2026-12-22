@@ -1,6 +1,7 @@
 'use strict';
 const toast = require('../../../../utils/toast.js');
 const { haptic } = require('../../../../utils/motion.js');
+const { askedLocation } = require('../../../../utils/location/play-start.js');
 const C = require('../../utils/carol-items.js');
 
 const STORE_KEY = 'cy_carol_trees_v1';
@@ -18,15 +19,12 @@ function areasOf(topicId) {
   const g = CITY_AREAS.find((x) => x.some((a) => a[0] === String(topicId)));
   return g ? g.map((a) => ({ topicId: a[0], name: a[1] })) : [];
 }   // 每局选的那一带(只是指引;同城几个区域拍的都算)
-const CATALOG_URL = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/catalog.json';
 const TREE_ART = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas-map/tree3d.png';
 const DEFAULT_PRIZE = '集齐 5 棵、走完全程，截图圣诞树合集，小红书私信「城⁠瘾」参加千元抽奖（1 月 3 日抽出 1 位）';
 // 2026-12-18 业主:每条路线都找 5 棵圣诞树(任意圣诞树都算,须在本路线这一带现场拍),集齐 + 走完 = 参加千元抽奖
 const DEFAULT_SH_TREES = [1, 2, 3, 4, 5].map((n) => ({ id: 'sh-t' + n, img: TREE_ART, look: '' }));
 
 const NO_RUN = '这一局还没连上，稍后再试';
-
-let _remoteCache = null;
 
 function readMap(key) {
   try {
@@ -45,10 +43,8 @@ Component({
     topicId: { type: String, value: '' },
     routeSessionId: { type: null, value: null },
     preview: { type: Boolean, value: false },   // 试玩 / 演示:没有局号,本机放行;正式局一律走服务端 /tree-verify
-    city: { type: String, value: 'sh' },
     look: { type: String, value: '' },
     reducedMotion: { type: Boolean, value: false },
-    customTrees: { type: null, value: null },
   },
   data: {
     keep: false,
@@ -60,6 +56,7 @@ Component({
     acts: [{ text: '收到', value: 'go' }],
     trees: [],
     pick: -1,
+    rulesOn: false,
     areas: [],
     areaName: '',
     areaIdx: -1,
@@ -75,9 +72,8 @@ Component({
       if (this.data.inline) return;
       clearTimeout(this._pt);
       if (v) {
-        this.setData({ keep: true, pick: -1 });
+        this.setData({ keep: true, pick: -1, rulesOn: false });
         this._refresh();
-        this._loadRemote();
         this._syncServer();
         // 开局自动弹:等章节入场、转场与返回守卫都落定再弹(真机上同一刻叠加会让整页点不动)
         const wait = this._opened ? 0 : 1200;
@@ -91,8 +87,8 @@ Component({
         this._kt = setTimeout(() => { if (!this._gone && !this.data.show) this.setData({ keep: false }); }, this.data.reducedMotion ? 0 : 280);
       }
     },
-    'topicId, routeSessionId'() { this._area(); },
-    'topicId, city, customTrees, routeSessionId'() {
+    'topicId, routeSessionId'() {
+      this._area();
       if (this.data.show || this.data.inline) {
         this._refresh();
         this._syncServer();
@@ -105,7 +101,6 @@ Component({
       this._refresh();
       this._area();
       if (this.data.inline) {
-        this._loadRemote();
         this._syncServer();
       }
     },
@@ -145,29 +140,7 @@ Component({
       writeMap(AREA_NAME_KEY, names);
       this.setData({ areaIdx: i, areaName: a.name, areaOpen: false });
     },
-    _scopeKey() { return String(this.data.routeSessionId || this.data.topicId || this.data.city || 'sh'); },
-    _baseConfig() {
-      if (Array.isArray(this.data.customTrees) && this.data.customTrees.length) {
-        return { trees: this.data.customTrees, prize: DEFAULT_PRIZE };
-      }
-      return { trees: DEFAULT_SH_TREES, prize: DEFAULT_PRIZE };   // 每条路线同一套:5 个空格,拍到哪棵放哪格
-    },
-    _loadRemote() {
-      return;   // 2026-12-18:不再读远端神秘树清单(任意圣诞树都算)
-      wx.request({
-        url: CATALOG_URL,
-        dataType: 'json',
-        timeout: 4000,
-        success: (res) => {
-          if (this._gone) return;
-          if (res && res.statusCode === 200 && res.data && Array.isArray(res.data.cities)) {
-            _remoteCache = res.data;
-            this._refresh();
-          }
-        },
-        fail: () => {},
-      });
-    },
+    _scopeKey() { return String(this.data.routeSessionId || this.data.topicId || 'sh'); },
     _syncServer() {
       const runId = this.data.routeSessionId;
       if (!runId || this._syncing) return;
@@ -187,12 +160,9 @@ Component({
       });
     },
     _refresh() {
-      const cfg = this._baseConfig();
-      const raw = cfg.trees || [];
-      if (!raw.length) return;
       const saved = readMap(STORE_KEY)[this._scopeKey()] || {};
       const fx = this._fxMap || {};
-      const trees = raw.map((t) => ({
+      const trees = DEFAULT_SH_TREES.map((t) => ({
         id: String(t.id),
         img: typeof saved[String(t.id)] === 'string' && saved[String(t.id)] ? saved[String(t.id)] : t.img,   // 拍到了就放自己的照片
         look: '',
@@ -280,14 +250,18 @@ Component({
         this.setData({ 'cam.judging': false, 'cam.passed': true, 'cam.verified': true, 'cam.reason': '识别通过 · 第 ' + hitIdx + ' 棵' });
         return;
       }
-      // 弱网/电梯断网超时兜底：25s 无回包自动复位 judging，保留已拍图可直接重提
-      this._camGuardT = setTimeout(() => {
-        if (this._gone || seq !== this._camSeq || !(this.data.cam && this.data.cam.judging)) return;
-        this.setData({ 'cam.judging': false, 'cam.degraded': true, 'cam.flagged': true, 'cam.reason': '网络超时，请换个信号好的地方再试' });
-      }, 25000);
       // 须在本路线这一带拍:带上拍照时的位置(WGS-84),服务端按区域核对
-      new Promise((ok) => (typeof wx.getLocation !== 'function' ? ok(null) : wx.getLocation({ type: 'wgs84', isHighAccuracy: true, highAccuracyExpireTime: 3000, success: (p) => ok(p), fail: () => ok(null) })))
-        .then((p) => C.req('/api/xmas-card/tree-verify', Object.assign({ routeSessionId: runId, treeIndex: idx || 0, photo: photoUrl }, p ? { lat: p.latitude, lng: p.longitude } : {}))).then((res) => {
+      // z54:先在游戏里问过;没同意(0)不读、不交,理由与服务端缺位置时同一句
+      new Promise((ok) => askedLocation(this, runId, { type: 'wgs84', isHighAccuracy: true, highAccuracyExpireTime: 3000, success: ok, fail: (e) => ok(/cancel/.test(e.errMsg) ? 0 : null) })).then((p) => {
+        if (p === 0) return { _err: '需要打开定位，确认是在这一带拍的' };
+        if (this._gone || seq !== this._camSeq) return null;
+        // 弱网/电梯断网超时兜底：25s 无回包自动复位 judging，保留已拍图可直接重提(从问完定位起算)
+        this._camGuardT = setTimeout(() => {
+          if (this._gone || seq !== this._camSeq || !(this.data.cam && this.data.cam.judging)) return;
+          this.setData({ 'cam.judging': false, 'cam.degraded': true, 'cam.flagged': true, 'cam.reason': '网络超时，请换个信号好的地方再试' });
+        }, 25000);
+        return C.req('/api/xmas-card/tree-verify', Object.assign({ routeSessionId: runId, treeIndex: idx || 0, photo: photoUrl }, p ? { lat: p.latitude, lng: p.longitude } : {}));
+      }).then((res) => {
         clearTimeout(this._camGuardT);
         if (this._gone || seq !== this._camSeq || !(this.data.cam && this.data.cam.show)) return;
         if (res && /这一带|定位/.test(String(res._err || ''))) {   // 不在本区域 / 没开定位:是明确的不通过,不是网络问题
@@ -333,6 +307,7 @@ Component({
       if (this.data.inline) this.triggerEvent('camera', { idx });
       else this.openCamera(idx);
     },
+    toggleRules() { this.setData({ rulesOn: !this.data.rulesOn }); },   // z53 活动规则
     onAct() { this._dismiss(); },
     onClose() { this._dismiss(); },
     _dismiss() {

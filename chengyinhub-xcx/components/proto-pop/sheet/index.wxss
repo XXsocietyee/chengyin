@@ -1,6 +1,6 @@
 @import "../palette.wxss";
-/* proto-pop/sheet —— 原型 v4.css .shw/.sh/.sh__* + popskin.css 底部卡材质(.sh:not(.neutral))+ games.css .shm 内容清出。1px = 1.923rpx。
- * 卡贴底,左右下各 8px,最高到顶下 100px;没有描边。长出 / 收回 / 拖拽由 components/proto-pop/morph.wxs 在视图层写 clip-path / transform。 */
+/* 原型 v4.css .shw/.sh/.sh__* + popskin.css 底部卡材质(.sh:not(.neutral))+ games.css .shm 内容清出。1px = 1.923rpx。
+ * 卡贴底,左右下各 8px,最高到顶下 100px;没有描边。长出 / 收回 / 拖拽由 morph.wxs 在视图层写 clip-path / transform。 */
 .shw { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 107; background-color: rgba(0,0,0,0); transition: background-color calc(.3s*var(--ms,1)); } /* ds-ok */
 .shw.is-on { background-color: rgba(0,0,0,.45); transition-duration: calc(.35s*var(--ms,1)); } /* ds-ok */
 
@@ -91,4 +91,5 @@
 .sh--neutral.shl--cyber .sh__k { color: #FFFFFF; letter-spacing: 2.76rpx; font-family: Menlo, "SF Mono", ui-monospace, monospace; } /* ds-ok */
 
 /* Skyline 彩虹边 */
+.shw.is-sky{position:var(--shw-pos,fixed)}
 .is-sky .sh--stardust::after { display: none; }

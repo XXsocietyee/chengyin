@@ -8,6 +8,7 @@ const app = getApp();
 const cyToast = require('../../../utils/toast.js');
 const geo = require('../../../utils/geo.js');
 
+const { askedLocation } = require('../../../utils/location/play-start.js');
 const placeMap = require('../../../utils/roam-place-map.js');
 const { safeDecode } = require('../../../utils/safe-decode.js');
 
@@ -139,7 +140,7 @@ Page({
     const end = (ok, msg, extra) => { this._submitting = false; if (!this._unloaded) done(ok, msg, extra); };
     // L02-002
     const unknown = (msg) => { cyToast(msg); end(false, msg, { unknown: true }); };
-    wx.getLocation({
+    askedLocation(this, this._poiId, {
       type: 'gcj02',
       success: (loc) => {
         const n = this.data.node;

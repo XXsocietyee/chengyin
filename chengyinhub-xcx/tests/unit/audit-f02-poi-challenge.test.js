@@ -6,7 +6,7 @@ function mountPoi(sendRequest) {
   let definition;
   global.getApp = () => ({ sendRequest });
   global.getCurrentPages = () => [];
-  global.wx = { getStorageSync() {}, setStorageSync() {}, showToast() {}, nextTick: fn => fn(),
+  global.wx = { getStorageSync() {}, setStorageSync() {}, showToast() {}, showModal: o => o.success({ confirm: true }) /* z54:同意用位置 */, nextTick: fn => fn(),
     getLocation: o => o.success({ latitude: 31.2, longitude: 121.4 }) };
   global.Page = value => { definition = value; };
   const file = require.resolve('../../pages/play/poi-challenge/index.js');

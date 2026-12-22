@@ -98,7 +98,8 @@ function view(info, now) {
     kick: past ? 'LOOKING BACK · MERRY CHRISTMAS' : 'MERRY CHRISTMAS · HAPPY NEW YEAR',
     head: past ? '圣诞快乐，谢谢这一年！' : '圣诞快乐，新年快乐！',
     wish: past ? '回头看看这一年，再接着往前走。' : '愿你和家人平安喜乐，把这一路的灯光带回家。',
-    badge: { glyph: past ? '页' : '灯', name: past ? y + ' 年的一页' : y + ' 年的一盏灯', k: past ? '结局二 · 跟过去之灵' : '结局一 · 跟未来之灵' },
+    // z54 业主:结局徽章要真图不要字形 —— 用这一晚自己拍的第一张(没拍就用走过那棵树的图),都没有才回落字形
+    badge: { img: photos.filter(Boolean)[0] || ((i.tiles || []).find((t) => t && t.src) || {}).src || '', glyph: past ? '页' : '灯', name: past ? y + ' 年的一页' : y + ' 年的一盏灯', k: past ? '结局二 · 跟过去之灵' : '结局一 · 跟未来之灵' },
     line: '这一晚，' + (i.who || '你') + '走过 ' + stops + ' 站' + (shot ? '，拍下 ' + shot + ' 张' : '') + '。',
     meta: [i.city, '圣诞颂歌', i.date].filter(Boolean).join(' · '),
     count: walked + ' 棵树 · ' + shot + ' 张',

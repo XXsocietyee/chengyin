@@ -37,9 +37,6 @@ function isStaleFix(loc, now, failedAt) {
   return t - at > STALE_FIX_MS;
 }
 
-/** 跳过说明弹窗、按「已同意」继续:只给静默重取位置用 */
-function confirmNow(opts) { if (opts && typeof opts.success === 'function') opts.success({ confirm: true, cancel: false }); }
-
 /** 微信里拒绝授权的 errMsg(手机定位关 / 隐私指引另算,见 utils/location/play-start.js) */
 function deniedBySystem(err) { return locStart.failKind(err) === 'denied'; }
 
@@ -52,7 +49,7 @@ function methods() {
       const key = scope && scope.routeSessionId ? JSON.stringify(scope) : '';
       if (key && this._locationPromptScope !== key) {
         this._locationPromptScope = key;
-        this._locAsked = false;
+        this._locAsked = false; this._locConsent = false;
         this._playLocationDeclined = storyResume.read(scope).locationDeclined === true;
       }
       if (this._playLocationDeclined) {
@@ -68,6 +65,7 @@ function methods() {
     _recheckLocationSetting(toastIfOff) {
       if (this._playLocationDeclined) { this._pendingStart = null; if (toastIfOff) this._locationDeclinedToast(); return; }
       if (this._locationRequesting) return;
+      if (!this._locConsent) { this._locWait = -Math.abs(this._locWait); if (toastIfOff) { this._locAsked = false; this.requestPlayLocation(); } return; }   // z53:问过没回答,微信授权过也不静默读;负号 = 切过后台又回来了
       if (typeof wx.getSetting !== 'function') { if (toastIfOff) this._locationDeclinedToast(); return; }
       wx.getSetting({
         success: (r) => {
@@ -77,6 +75,17 @@ function methods() {
         },
         fail() { if (toastIfOff) this._locationDeclinedToast(); },
       });
+    },
+    /** z53:说明开着时切过后台,回前台后的回答照样算 */
+    _lateLocAnswer(r, epoch, key) {
+      if (this._locWait === -epoch && key === this._sessionKey() && !this.data.gpsOk) this._answerLoc(r);
+    },
+    /** requestPlayLocation 同步调 cyModal.show:只顶替这一次,直接按给定的回答往下走;后面再弹的照常弹 */
+    _answerLoc(r) {
+      const show = cyModal.show, restore = () => { cyModal.show = show; this._locSilent = false; };
+      this._locSilent = true;
+      cyModal.show = (o) => { restore(); o.success(r); };
+      try { this.requestPlayLocation(); } finally { restore(); }
     },
     /** 开局动作(开游戏 / 到达 / 提交)缺定位时先挂起,定位拿到后自动接着做;换局就作废 */
     _setPendingStart(resume) {
@@ -91,7 +100,7 @@ function methods() {
     /** 站点卡「开启定位」:系统已拒绝 → 去设置;从没问过系统 → 重新给一次用途说明 */
     onEnableLocation() {
       if (this._isPlayAccountCurrent && !this._isPlayAccountCurrent()) return;
-      this._playLocationDeclined = false;
+      this._playLocationDeclined = false; this._locConsent = true;
       if (this._runSessionScope) storyResume.patch(this._runSessionScope(), { locationDeclined: false });
       if (typeof wx.getSetting !== 'function') return;
       wx.getSetting({
@@ -158,14 +167,8 @@ function methods() {
       if (tooFar) { this._startRefusal(tooFar, resume); return true; }
       return false;
     },
-    /** 系统里已授权时静默取一次:requestPlayLocation 同步调 cyModal.show,这一次换成「已同意」直接往下走,调完立刻还原 */
-    _relocateSilently() {
-      if (this._playLocationDeclined) return;
-      const show = cyModal.show;
-      this._locSilent = true;
-      cyModal.show = confirmNow;
-      try { this.requestPlayLocation(); } finally { cyModal.show = show; this._locSilent = false; }
-    },
+    /** 系统里已授权时静默取一次 */
+    _relocateSilently() { if (!this._playLocationDeclined) this._answerLoc({ confirm: true, cancel: false }); },
     /** 问过、没开定位时点「到达」:不再弹说明,只给一句轻提示;站点卡的主按钮此时已是「扫码到达」 */
     _locationDeclinedToast() {
       // CG-ALL-11:本局还没开局时,给「换个方式开局」(替代站 / 桌面完成),而不只是一句提示
@@ -238,4 +241,4 @@ function methods() {
 
 const data = { locAsked: false };
 
-module.exports = { data, methods, confirmNow, deniedBySystem, failKind: locStart.failKind, GUIDE: locStart.GUIDE, STALE_FIX_MS, needsFreshFix, isStartRefusal, isStaleFix };
+module.exports = { data, methods, deniedBySystem, failKind: locStart.failKind, GUIDE: locStart.GUIDE, STALE_FIX_MS, needsFreshFix, isStartRefusal, isStaleFix };

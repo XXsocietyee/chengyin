@@ -76,11 +76,12 @@ test('P2-5 开局「定位不准」给精确位置的出路;授权被拒走设�
   assert.equal(once.failKind({ errMsg: 'getLocation:fail auth deny' }), 'denied');
 });
 
-test('P2-6 说明弹窗开着时被切走:放开只问一次,提示不停在「正在请求定位…」;迟到回调仍被围栏丢弃', () => {
+test('P2-6 说明弹窗开着时被切走:提示不停在「正在请求定位…」;弹窗的回答回前台后照样算(行为见 location-consent-z53)', () => {
   const stop = src.slice(src.indexOf('  _stopTracking() {'), src.indexOf('  _suspendForeground() {'));
-  assert.ok(stop.includes('this._locAsked = false;'));
+  assert.ok(!stop.includes('this._locAsked = false;'), '放开的话回前台不走 _recheckLocationSetting,迟到的回答会丢');
   assert.ok(stop.includes("gpsHint: '开始后可开启定位，也可扫码到达'"));
   const req = src.slice(src.indexOf('  requestPlayLocation() {'), src.indexOf('  _noteLocAccuracy(accuracy) {'));
   assert.ok(req.includes('this._locPrimerEpoch = epoch;'));
+  assert.ok(req.includes('that._lateLocAnswer(result, epoch, sessionKey)'));
   assert.ok(!req.includes('_relocateSilently'), '迟到的说明弹窗回调不得自行取位(play-location-lifecycle-fence)');
 });

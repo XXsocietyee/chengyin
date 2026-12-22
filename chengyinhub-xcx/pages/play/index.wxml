@@ -544,17 +544,17 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 
 <!-- W-15 试玩末尾的结局卡:只在作者预览出现。默认看兜底那条,chip 切换看每个结局与它的触发条件。
      真实游玩的结局在完成页(finsheet__game-ending),由服务端按本局状态判定。 -->
-<view class="pv-ending {{previewEnding.medal ? 'pv-ending--medal' : ''}} {{previewEnding.in ? 'pv-ending--in' : ''}} {{previewEnding.off ? 'pv-ending--' + previewEnding.off : ''}} {{reducedMotion ? 'pv-ending--reduced' : ''}} {{previewEnding.real ? 'pv-ending--run' : ''}}" wx:if="{{previewEnding.show}}" style="padding-top:calc({{chrome.contentTop}}px + var(--cy-btn-h) + var(--cy-space-5))">
+<view class="pv-ending {{previewEnding.medal ? 'pv-ending--medal' : ''}} {{previewEnding.in ? 'pv-ending--in' : ''}} {{previewEnding.off ? 'pv-ending--' + previewEnding.off : ''}} {{reducedMotion ? 'pv-ending--reduced' : ''}} {{previewEnding.real ? 'pv-ending--run' : ''}}" wx:if="{{previewEnding.show}}" style="padding-top:{{previewEnding.real ? chrome.contentTop + 'px' : 'calc(' + chrome.contentTop + 'px + var(--cy-btn-h) + var(--cy-space-5))'}}">
   <!-- r2-finish s0-b1-run-ending:真玩家通关结局先有庆祝 —— 金色印章落下 + 两圈光环 + 彩旗;整屏居中。减弱动态时静止落位。 -->
   <scroll-view scroll-y class="pv-ending__scroll" enhanced show-scrollbar="{{false}}" type="list">
   <view class="pv-ending__body {{previewEnding.real ? 'pv-ending__body--real' : ''}}">
   <!-- l-play 本局完成(proto gp-run-end,业主「应该是绿色的 不应该是对勾 应该是动画 获得了什么线索或勋章之类的」):整屏泛绿,勋章 / 成功插图落下 + 光环 + 闪光;
        「获得勋章」与勋章名只在这一局真夺到勋章时写(_wonMedals,与完成页勋章堆同口径),没有就只说「本局完成」;2026-11-22 业主:有路线徽章(previewEnding.medal)时主视觉是它、整屏染外观主色,没有才是通用成功插图 -->
-  <view class="pv-ending__hero" wx:if="{{previewEnding.real}}" aria-hidden="true"><view class="pv-ending__glow"></view><view class="pv-ending__illus"><view class="pv-ending__medal" wx:if="{{previewEnding.medal}}"><image wx:if="{{previewEnding.medal.img}}" class="pv-ending__medal-img" src="{{previewEnding.medal.img}}" mode="aspectFill" /><cy-icon wx:else name="{{previewEnding.medal.glyph}}" size="120" /></view><cy-frames sheets="{{[{ src: previewEnding.reward ? 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/play/glass-badge.webp' : 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/play/glass-success.webp', n: 24 }]}}" cols="{{6}}" fw="{{112}}" fh="{{112}}" w="{{340}}" h="{{340}}" fps="{{10}}" delay="{{400}}" reduced-motion="{{reducedMotion}}" wx:else /><view class="pv-ending__spk pv-ending__spk--a"><cy-illus name="sparkles" size="80" bare="{{true}}" delay="{{1000}}" reduced-motion="{{reducedMotion}}" /></view><view class="pv-ending__spk pv-ending__spk--b"><cy-illus name="sparkles" size="60" bare="{{true}}" delay="{{1200}}" reduced-motion="{{reducedMotion}}" /></view><view class="pv-ending__ring"></view></view></view>
+  <view class="pv-ending__hero" wx:if="{{previewEnding.real}}" aria-hidden="true"><view class="pv-ending__glow"></view><view class="pv-ending__illus"><view class="pv-ending__medal"><image wx:if="{{previewEnding.medal.img}}" class="pv-ending__medal-img" src="{{previewEnding.medal.img}}" mode="aspectFill" /><cy-icon wx:else name="{{previewEnding.medal.glyph || 'flag'}}" size="120" /></view><view class="pv-ending__ring"></view></view></view>
   <text class="pv-ending__k">{{previewEnding.real ? (previewEnding.reward ? '本局完成 · 获得勋章' : (previewEnding.archive.identity.length ? '这一生的结局' : '本局完成')) : '本局结局 · 试玩'}}</text>
-  <text class="pv-ending__title">{{previewEnding.real && previewEnding.reward ? previewEnding.reward.name : previewEnding.list[previewEnding.idx].title}}</text>
-  <text class="pv-ending__copy" wx:if="{{previewEnding.real && previewEnding.reward}}">{{previewEnding.list[previewEnding.idx].title}}{{previewEnding.list[previewEnding.idx].summary ? ' · ' + previewEnding.list[previewEnding.idx].summary : ''}}</text>
-  <text class="pv-ending__copy" wx:elif="{{previewEnding.list[previewEnding.idx].summary}}">{{previewEnding.list[previewEnding.idx].summary}}</text>
+  <text class="pv-ending__title" max-lines="2" overflow="ellipsis">{{previewEnding.real && previewEnding.reward ? previewEnding.reward.name : previewEnding.list[previewEnding.idx].title}}</text>
+  <text class="pv-ending__copy" max-lines="4" overflow="ellipsis" wx:if="{{previewEnding.real && previewEnding.reward}}">{{previewEnding.list[previewEnding.idx].title}}{{previewEnding.list[previewEnding.idx].summary ? ' · ' + previewEnding.list[previewEnding.idx].summary : ''}}</text>
+  <text class="pv-ending__copy" max-lines="4" overflow="ellipsis" wx:elif="{{previewEnding.list[previewEnding.idx].summary}}">{{previewEnding.list[previewEnding.idx].summary}}</text>
   <text class="pv-ending__cond" wx:if="{{!previewEnding.real}}">触发：{{previewEnding.list[previewEnding.idx].cond}}</text>
   <view class="pv-ending__chips" wx:if="{{!previewEnding.real && previewEnding.list.length > 1}}">
     <view wx:for="{{previewEnding.list}}" wx:key="code" class="pv-ending__chip {{index === previewEnding.idx ? 'is-on' : ''}}"
@@ -563,32 +563,13 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   <!-- 这一生的档案(2026-09-24):这一局你是谁、拍下了什么、写下了什么、走过哪里 -->
   <view class="life-arc" wx:if="{{previewEnding.hasArchive}}">
     <text class="life-arc__h">{{previewEnding.archive.identity.length ? '这一生的档案' : '本局档案'}}</text>
-    <view class="life-arc__id" wx:if="{{previewEnding.archive.identity.length || previewEnding.archive.avatarUrl}}">
-      <image wx:if="{{previewEnding.archive.avatarUrl}}" class="life-arc__ava" src="{{img.fit(previewEnding.archive.avatarUrl, imgCtx, 'avatar', true)}}" data-raw="{{previewEnding.archive.avatarUrl}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" />
-      <view class="life-arc__rows">
-        <view class="life-arc__row" wx:for="{{previewEnding.archive.identity}}" wx:key="label"><text class="life-arc__l">{{item.label}}</text><text class="life-arc__v">{{item.value}}</text></view>
-      </view>
-    </view>
-    <scroll-view class="life-arc__photos life-arc__photos--sky" wx:if="{{sky && previewEnding.archive.photos.length}}" scroll-x type="list" enhanced show-scrollbar="{{false}}"><view class="life-arc__photo" wx:for="{{previewEnding.archive.photos}}" wx:key="url">
-        <image class="life-arc__img" src="{{img.fit(item.url, imgCtx, 'half', true)}}" data-raw="{{item.url}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" lazy-load="true" />
-        <text class="life-arc__cap">{{item.title}}</text></view></scroll-view><view class="life-arc__photos" wx:elif="{{previewEnding.archive.photos.length}}"><view class="life-arc__photo" wx:for="{{previewEnding.archive.photos}}" wx:key="url">
-        <image class="life-arc__img" src="{{img.fit(item.url, imgCtx, 'half', true)}}" data-raw="{{item.url}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" lazy-load="true" />
-        <text class="life-arc__cap">{{item.title}}</text></view>
-    </view>
-    <view class="life-arc__note" wx:for="{{previewEnding.archive.notes}}" wx:key="text">
-      <text class="life-arc__quote">“{{item.text}}”</text>
-      <text class="life-arc__cap">{{item.title}}</text>
-    </view>
-    <view class="life-arc__walk" wx:if="{{previewEnding.archive.stations.length}}">
-      <text class="life-arc__h">走过</text>
-      <view class="life-arc__row" wx:for="{{previewEnding.archive.stations}}" wx:key="*this"><text class="life-arc__v">{{item}}</text></view>
-    </view>
+    <view class="life-arc__one"><image wx:if="{{previewEnding.archive.avatarUrl}}" class="life-arc__th life-arc__th--ava" src="{{img.fit(previewEnding.archive.avatarUrl, imgCtx, 'avatar', true)}}" data-raw="{{previewEnding.archive.avatarUrl}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" /><image wx:for="{{previewEnding.archive.photos}}" wx:key="url" wx:if="{{index < 3}}" class="life-arc__th" src="{{img.fit(item.url, imgCtx, 'half', true)}}" data-raw="{{item.url}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" /><view class="life-arc__sum"><text class="life-arc__s1" max-lines="1" overflow="ellipsis" wx:if="{{previewEnding.archive.idText || previewEnding.archive.routeText}}">{{previewEnding.archive.idText || previewEnding.archive.routeText}}</text><text class="life-arc__s1" max-lines="1" overflow="ellipsis" wx:if="{{previewEnding.archive.notes.length}}">“{{previewEnding.archive.notes[0].text}}”</text><text class="life-arc__s2" max-lines="1" overflow="ellipsis" wx:if="{{previewEnding.archive.sumText}}">{{previewEnding.archive.sumText}}</text></view></view>
   </view>
   <view class="pv-ending__go" wx:if="{{previewEnding.real}}" bindtap="continueLifeEnding" aria-role="button" aria-label="继续" hover-class="cy-pressed" hover-stay-time="80">继续</view>
   </view>
   </scroll-view>
   <view class="pv-ending__confetti" wx:if="{{previewEnding.real}}"><cy-celebrate event-key="{{previewEnding.in ? 'run-ending' : ''}}" reduced-motion="{{reducedMotion}}" /></view>
-</view>
+</view><view class="play-back cyb cyb--at pv-ending__back" wx:if="{{previewEnding.show && previewEnding.real}}" style="top:{{chrome.backMid}}px;--cyb-ink:#FFFFFF;--cyb-ink-rgb:255,255,255" bindtap="continueLifeEnding" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view>
 <!-- 开场(原型 game-intro,2026-09-24):故事主题开局先看这一页;点「开始游戏」淡出,接开机与第一道开场门。
      9-22 删掉的是通用起始页(play-intro,带路线骨架),这一页只给故事主题,内容全来自主题本身。 -->
 <view class="st-intro {{storyIntro.brief ? chapter.atmosphereClass : 'atmosphere--default'}} {{storyIntro.brief ? 'st-intro--brief' : (topicCover || chapter.cover ? 'st-intro--cover' : '')}} {{storyIntro.out ? 'st-intro--out' : ''}}{{storyIntro.brief && lookCity ? ' st-intro--city' : ''}}" style="{{storyIntro.sky}}{{storyIntro.brief && lookCity ? 'background-image:url(' + lookCity + ');background-size:cover;background-position:center;' : (storyIntro.bg ? 'background-image:url(' + storyIntro.bg + ');background-size:100% 100%;' : '')}}" wx:if="{{storyIntro.show}}"><text class="st-intro__credit" wx:if="{{storyIntro.brief && lookCity}}">{{lookCityCredit}}</text>
@@ -1135,7 +1116,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     
     <view class="cover-photos" wx:if="{{img.list(sheet.node.imgUrl).length > 1}}"><cy-icon name="image" size="22" />{{img.list(sheet.node.imgUrl).length}} 图 · 点击查看</view>
     <!-- 「第 N 站」是城市定向的顺序语义;自由探索没有顺序,这里只说它是哪一家的什么 -->
-    <view class="cover-tag" wx:if="{{mode!=2}}">{{sheet.node.num >= 100 ? '延伸' : (sheet.node.placeNum ? '第 ' + sheet.node.placeNum + ' 站' : (sheet.node.lat && !sheet.node.sameSpot ? '第 ' + sheet.node.num + ' 站' : '故事'))}}</view>
+    <view class="cover-tag" wx:if="{{mode!=2}}" style="top:calc({{chrome.actionTop}}px + 16px - 28rpx)">{{sheet.node.num >= 100 ? '延伸' : (sheet.node.placeNum ? '第 ' + sheet.node.placeNum + ' 站' : (sheet.node.lat && !sheet.node.sameSpot ? '第 ' + sheet.node.num + ' 站' : '故事'))}}</view>
     <view class="cover-tag" wx:else>{{sheet.node.done ? '已体验' : '本站权益'}}</view>
     <view class="cover-open" wx:if="{{sheet.node.openText}}">
       <view class="od od--{{sheet.node.openState}}"></view>
@@ -1562,7 +1543,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       </view>
       <view class="finish-milestone__rail">
         <view class="finish-milestone__progress" style="width:{{milestone.progress}}%"></view>
-        <view class="finish-milestone__tier finish-milestone__tier--{{item.state}}" wx:for="{{milestone.tiers}}" wx:key="value">
+        <view class="finish-milestone__tier finish-milestone__tier--{{item.state}}" wx:for="{{milestone.tiers || []}}" wx:key="value">
           <view class="finish-milestone__dot"></view><text>{{item.value}}</text>
         </view>
       </view>
@@ -1789,8 +1770,8 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <cy-back-guard show="{{sheet.show}}" bind:back="closeSheet" /><cy-back-guard show="{{advancedPlay.show && !advancedPlay.inline && !playKit.show && screen !== 'gamePlay'}}" bind:back="onAdvancedClose" /><cy-back-guard show="{{screen === 'gamePlay'}}" bind:back="closeGame" /><!-- routes16 四轮(安卓真机:站点卡 / 题里按返回直接退回票夹):手写的站点卡、弹层玩法、老任务页都没有自带守卫,整页守卫又给它们让位 ⇒ 没人接返回键。站点卡 = 关卡;玩法 = 关回故事 -->
 <cy-back-guard show="{{playKit.show || (journeyCheck.show && journeyCheck.present !== 'inline')}}" bind:back="onGameStageBack" /><!-- 岔路弹窗开着时系统返回 = 点卡外「先不选，回到故事」 -->
 <!-- AUDIT-SYSTEM:故事页的侧滑 / 安卓返回键与左上返回钮同一出口 —— 先问「回到主题列表？」(原型 core.js leaveConfirm 是唯一出口)。条件 = .rd-back 显示条件 + 别的守卫 / 弹窗都没开。 -->
-<cy-back-guard show="{{heroBox.show}}" bind:back="closeHeroPic" /><cy-back-guard show="{{album.show}}" bind:back="closeAlbum" /><cy-back-guard show="{{showFinish && finale.show}}" bind:back="closeFinale" /><!-- routes16 五轮:大图 / 相册也没有自带守卫,按返回 = 关这一层;BUG-21:纪念卡(z320)同理,返回 = 收起纪念卡回结算(整页守卫的确认框 z135 压在它下面,看不见) -->
-<cy-back-guard show="{{!loading && !isPreview && !storyMap && !(advancedPlay.show && !advancedPlay.inline) && !album.show && !heroBox.show && screen !== 'gamePlay' && !playKit.show && !leavePop.show && !leavePop.leaving && !sceneCurrent && !hero.show && !chapStory.show && !shopNpc.show && !themeBackpackOpen && !sheet.show && !(showFinish && finale.show)}}" bind:back="openLeaveConfirm" /><!-- routes16 真机:不只故事流 —— 地图、站点卡收起后、故事里正开着的内嵌站、没外观的路线,安卓返回键也先问「回到主题列表？」;五轮:章节封面 / 章节门、路线飞越卡、结算页也不再让位(它们没有自带守卫,确认框 z135 压在它们上面) -->
+<cy-back-guard show="{{previewEnding.show && previewEnding.real}}" bind:back="continueLifeEnding" /><cy-back-guard show="{{heroBox.show}}" bind:back="closeHeroPic" /><cy-back-guard show="{{album.show}}" bind:back="closeAlbum" /><cy-back-guard show="{{showFinish && finale.show}}" bind:back="closeFinale" /><!-- routes16 五轮:大图 / 相册也没有自带守卫,按返回 = 关这一层;BUG-21:纪念卡(z320)同理,返回 = 收起纪念卡回结算(整页守卫的确认框 z135 压在它下面,看不见) -->
+<cy-back-guard show="{{!loading && !isPreview && !storyMap && !(advancedPlay.show && !advancedPlay.inline) && !album.show && !heroBox.show && screen !== 'gamePlay' && !playKit.show && !leavePop.show && !leavePop.leaving && !sceneCurrent && !hero.show && !chapStory.show && !shopNpc.show && !themeBackpackOpen && !sheet.show && !(showFinish && finale.show) && !previewEnding.show && !xmasFinale.show}}" bind:back="openLeaveConfirm" /><!-- routes16 真机:不只故事流 —— 地图、站点卡收起后、故事里正开着的内嵌站、没外观的路线,安卓返回键也先问「回到主题列表？」;五轮:章节封面 / 章节门、路线飞越卡、结算页也不再让位(它们没有自带守卫,确认框 z135 压在它们上面) -->
 <!-- L01-123:12 个场景原来各抄一份 dim / 半屏 / 抓手 / 关闭 / 标题外壳;现在一个宿主一份外壳,里面按 sceneCurrent.id 挂对应场景 -->
 <view class="play-scene-host {{sky ? 'is-sky' : ''}}" wx:if="{{sceneCurrent && psheetScene.has(sceneCurrent.id)}}" catchtouchmove="blockSceneTouch">
 <view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="关闭{{sceneCurrent.title}}" hover-class="cy-pressed" hover-stay-time="80"></view>

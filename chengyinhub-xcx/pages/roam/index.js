@@ -125,7 +125,6 @@ const TILE_REVEAL_M = 110;
 // 揭雾边缘羽化倍率:核心全透到 1/FOG_FEATHER,向外渐隐到 FOG_FEATHER×半径。
 // 纯视觉;isPointRevealed / 到店判定仍用 REVEAL_M 硬半径,不受影响。
 const FOG_FEATHER = 1.6;
-const FOG_UPDATE_MS = 2000;  // poly 全量替换有一帧透底(闪白),放宽节流降频
 const PLAYER_MK = 99;
 const STATUS_MARKER_ID = 99997;
 // 业务 POI 的本地身份；原生 marker 另按类型分配，不用业务 ID 推断点击类型。
@@ -160,42 +159,6 @@ const FOG_SCREEN_DPR = 1;
 const LINE_MS = 1500;
 const END_HOLD_MS = 3000;
 const END_HOLD_PAINT_MS = 100; // L05-035:判定仍 40ms 一次,圈的 setData 大约每秒 10 次
-const ROAM_OPENING_MS = 4200;
-const ROAM_OPENING_REDUCED_MS = 220;
-const OPENING_EMOJI_GLYPHS = ['😆', '🤩', '🥳', '😉', '😂', '😇', '🤗'];
-const OPENING_EMOJI_ZONES = [
-  { x: [5, 17], y: [14, 25], s: [76, 96] },
-  { x: [72, 86], y: [9, 23], s: [54, 72] },
-  { x: [11, 29], y: [65, 76], s: [64, 84] },
-  { x: [79, 89], y: [52, 68], s: [78, 98] },
-  { x: [47, 65], y: [13, 24], s: [54, 72] },
-  { x: [3, 14], y: [37, 53], s: [52, 68] },
-  { x: [62, 77], y: [70, 79], s: [72, 90] },
-];
-function openingRandBetween(rand, range) {
-  return range[0] + rand() * (range[1] - range[0]);
-}
-function buildOpeningEmojis(rand) {
-  const rng = typeof rand === 'function' ? rand : Math.random.bind(Math);
-  return OPENING_EMOJI_GLYPHS.map((glyph, index) => {
-    const zone = OPENING_EMOJI_ZONES[index];
-    let rotate = Math.round(openingRandBetween(rng, [-29, 29]) + (index - 3) * 6);
-    if (Math.abs(rotate) < 8) rotate += rotate < 0 ? -11 : 11;
-    return {
-      glyph,
-      x: Number(openingRandBetween(rng, zone.x).toFixed(1)),
-      y: Number(openingRandBetween(rng, zone.y).toFixed(1)),
-      size: Math.round(openingRandBetween(rng, zone.s)),
-      delay: Math.round(openingRandBetween(rng, [800, 1140])),
-      rotate,
-      fromX: Math.round(openingRandBetween(rng, [-30, 30])),
-      fromY: Math.round(openingRandBetween(rng, [-28, 28])),
-      dx: Math.round(openingRandBetween(rng, [-24, 24])),
-      dy: Math.round(openingRandBetween(rng, [-24, 24])),
-      turn: Math.round(openingRandBetween(rng, [-22, 22])),
-    };
-  });
-}
 // 规则改版时递增；说明只在同账号的首次自由漫游展示，玩家可按需展开重看。
 const ROAM_INTRO_RULE_VERSION = '2026-07-22';
 
@@ -370,7 +333,6 @@ Page({
     paused: false,
     roamIdle: false,
     reducedMotion: false, roamPageShown: false, // roamPageShown:地图天气氛围只在本页可见时动画(onShow/onHide)
-    openingEmojis: [],
     sceneStack: [],
     sceneCurrent: null,
     playHeader: null,
@@ -1072,7 +1034,6 @@ Page({
     if (this._zoomAnim) clearInterval(this._zoomAnim);
     if (this._footprintHintTimer) clearTimeout(this._footprintHintTimer);
     if (this._sparkInTimer) clearTimeout(this._sparkInTimer);
-    if (this._roamOpeningTimer) clearTimeout(this._roamOpeningTimer);
     if (this._roamZoomTimer) clearTimeout(this._roamZoomTimer);
     if (this._shootAfterStartTimer) clearTimeout(this._shootAfterStartTimer);
     if (this._shareUploadOperation) this._shareUploadOperation.abort();
@@ -3028,8 +2989,6 @@ Page({
     }
   },
 
-  _buildOpeningEmojis(rand) { return buildOpeningEmojis(rand); },
-
   goStart() {
     if (this.data.entrySheet) this.closeEntrySheet();
     if (this._roamStartPending) return;
@@ -3184,7 +3143,6 @@ Page({
       }
     });
     this._currentAddress = startTracking ? '当前位置' : '尚未开启定位';   // 只作内部状态(L05-042 后无视图读取)
-    if (this._roamOpeningTimer) { clearTimeout(this._roamOpeningTimer); this._roamOpeningTimer = null; }
     if (this._roamZoomTimer) {
       clearTimeout(this._roamZoomTimer);
       this._roamZoomTimer = null;
@@ -5951,8 +5909,7 @@ Page({
     const own = [].concat(cards || [], placeCards || []);
     return own.length ? own : (far || []);
   },
-  _refreshStrip() { this.setData({ entryStrip: this._composeStrip(this._entryCards, this._entryPlaceCards, this._entryFarCards) }); },
-  // L05-050:远处卡落地 + 条带重算一次写(原来先写卡再 _refreshStrip 再写一次)
+  // L05-050:远处卡落地 + 条带重算一次写
   _setFarCards(cards) { this._entryFarCards = cards; this.setData({ entryLoading: false, entryStrip: this._composeStrip(this._entryCards, this._entryPlaceCards, cards) }); },
   _showEntrySheet(entrySheet, entryActivity, entryPlace) {
     this._entryPlaceToken = (this._entryPlaceToken || 0) + 1;
