@@ -84,8 +84,10 @@ class RouteTicketNoticeMySqlIT {
             }
             assertEquals(Arrays.asList(1L, 2L, 4L, 5L), ids(mapper.selectUnexpiredPaidRoutePasses(41L)));
             Date now = new Date();
-            assertEquals(Arrays.asList(1L, 8L), ids(mapper.selectPaidRoutePassesExpiringBetween(
-                    now, new Date(now.getTime() + 7L * 86400_000), 7)));
+            List<CmsRegistration> expiring = mapper.selectPaidRoutePassesExpiringBetween(
+                    now, new Date(now.getTime() + 7L * 86400_000), 7);
+            assertEquals(Arrays.asList(1L, 8L), ids(expiring));
+            assertEquals(Long.valueOf(42L), expiring.get(1).getOwnerId(), "判断票有没有送出去要用路线 id");
         }
     }
 
@@ -99,7 +101,7 @@ class RouteTicketNoticeMySqlIT {
                     CmsTopicMapper.class.getName() + ".selectPublicCmsTopicList_COUNT").getBoundSql(query).getSql();
             String city = sql.substring(sql.indexOf("(left(city_code"));
             city = city.substring(0, city.indexOf("'%'))") + 5)
-                    .replaceFirst("\\?", "'1100'").replaceFirst("\\?", "'1101'").replaceFirst("\\?", "'北京'");
+                    .replaceFirst("\\?", "'1100'").replaceFirst("\\?", "'1101'").replaceFirst("\\?", "'1102'").replaceFirst("\\?", "'北京'");
             try (Statement st = s.getConnection().createStatement()) {
                 st.execute("create temporary table t (id bigint, city_code varchar(20), address_name varchar(200))");
                 st.execute("insert into t values (1,'310100','上海市黄浦区北京西路'),(2,'110100','三里屯一带'),"

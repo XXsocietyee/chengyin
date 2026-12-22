@@ -353,6 +353,11 @@ public class MarketingProductPurchaseServiceImpl implements IMarketingProductPur
         if (!product.usesTicketRegistration()) {
             rules.requireCollectibleTopics(product, rules.items(product.getId()), termsVersionOf(order, product));
         }
+        // 先后建了两张待付单、已付掉一张:另一张不再发支付参数,免得同一条路线扣两次。
+        if (entitlementGuard != null && order.getFulfillmentKind() != null) {
+            entitlementGuard.requireNotAlreadyEntitled(callerMemberId, product, rules.items(product.getId()),
+                    order.getFulfillmentKind(), now);
+        }
         boolean appChannel = payChannel != null && "APP".equalsIgnoreCase(payChannel.trim());
         String description = paymentDescription(order);
         Map<String, String> payParams = appChannel

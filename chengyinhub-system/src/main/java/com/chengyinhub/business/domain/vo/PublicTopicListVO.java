@@ -154,7 +154,10 @@ public class PublicTopicListVO {
         String city = name.endsWith("市") ? name.substring(0, name.length() - 1) : name;
         return CITY_CODE_NAMES.entrySet().stream()
                 .filter(entry -> entry.getValue().equals(city))
-                .map(entry -> entry.getKey().substring(0, 4))
+                // 省级编码(直辖市)还要带上下辖县 xx02xx,与 resolveCityName 按前两位认直辖市一致
+                .flatMap(entry -> entry.getKey().endsWith("0000")
+                        ? java.util.stream.Stream.of(entry.getKey().substring(0, 4), entry.getKey().substring(0, 2) + "02")
+                        : java.util.stream.Stream.of(entry.getKey().substring(0, 4)))
                 .distinct().sorted().collect(java.util.stream.Collectors.toList());
     }
 

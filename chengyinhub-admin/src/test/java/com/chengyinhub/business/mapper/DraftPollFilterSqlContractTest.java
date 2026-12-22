@@ -74,10 +74,13 @@ class DraftPollFilterSqlContractTest {
         CmsTopic topic = new CmsTopic();
         topic.setCityKeyword("北京");
         topic.setCityCodePrefixes(com.chengyinhub.business.domain.vo.PublicTopicListVO.cityCodePrefixes("北京市"));
-        assertEquals(java.util.Arrays.asList("1100", "1101"), topic.getCityCodePrefixes());
+        assertEquals(java.util.Arrays.asList("1100", "1101", "1102"), topic.getCityCodePrefixes());
+        // x1222-L2:直辖市下辖县是 xx02xx(重庆 500231 等),卡片上写「重庆」的路线搜「重庆」必须找得到
+        assertTrue(com.chengyinhub.business.domain.vo.PublicTopicListVO.cityCodePrefixes("重庆").contains("5002"));
+        assertEquals(java.util.Arrays.asList("4401"), com.chengyinhub.business.domain.vo.PublicTopicListVO.cityCodePrefixes("广州"));
         for (String statement : java.util.Arrays.asList("selectPublicCmsTopicList", "selectPublicCmsTopicList_COUNT")) {
             String sql = normalized(boundSql("CmsTopic", topicXml, statement, topic).getSql());
-            assertTrue(Pattern.compile("and \\(left\\(city_code, 4\\) in \\( ?\\? ?, ?\\? ?\\) or "
+            assertTrue(Pattern.compile("and \\(left\\(city_code, 4\\) in \\( ?\\?(?: ?, ?\\?)* ?\\) or "
                     + "\\(city_code is null or city_code = ''\\) and address_name like concat\\('%', \\?, '%'\\)\\)")
                     .matcher(sql).find(), sql);
         }
