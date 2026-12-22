@@ -193,7 +193,6 @@ Component({
     imgFailed: false,
     picGrid: false,
     typed: '',
-    /* F02 答错后全选高亮保留的输入(input selection-end);-1 = 不选 */
     typeWrong: false,
     playing: false,
     waveBars: WAVE_BARS,
@@ -833,7 +832,7 @@ Component({
       const kept = this.data.mode === 'type' ? String(typedNow(this)) : '';
       // 字段写死成字面量,不拼 patch:动态 setData 门禁核不出写了哪些顶层字段
       this.setData({
-        // F02 答错保留输入并全选:玩家直接改,不用重打
+        // F02 答错保留输入:玩家直接改,不用重打
         typed: kept,
         submitted: false,
         typeWrong: this.data.mode === 'type',
