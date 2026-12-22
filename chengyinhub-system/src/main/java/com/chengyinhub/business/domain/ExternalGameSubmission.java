@@ -10,6 +10,15 @@ public class ExternalGameSubmission {
     public static final String CANCELLED = "CANCELLED";
 
     private Long id;
+    /** 业主 12-19 #50:来源 PACKAGE / LINK / AR_MODEL;存量行为 PACKAGE。 */
+    private String sourceKind;
+    /** 种类 HTML5_LINK / WEBGL_LINK / HTML_PACKAGE / STORY_GAME / AR_SCENE;存量行为 HTML_PACKAGE。 */
+    private String gameKind;
+    private String linkUrl;
+    private String linkHost;
+    private String sandboxJson;
+    private String linkMetadataJson;
+    private Long arModelId;
     private Long authorMemberId;
     private String gameId;
     private String version;
@@ -89,4 +98,19 @@ public class ExternalGameSubmission {
     public void setUpdateTime(Date updateTime) { this.updateTime = updateTime; }
     public String getArchive() { return archive; }
     public void setArchive(String archive) { this.archive = archive; }
+
+    public String getSourceKind() { return sourceKind; }
+    public void setSourceKind(String sourceKind) { this.sourceKind = sourceKind; }
+    public String getGameKind() { return gameKind; }
+    public void setGameKind(String gameKind) { this.gameKind = gameKind; }
+    public String getLinkUrl() { return linkUrl; }
+    public void setLinkUrl(String linkUrl) { this.linkUrl = linkUrl; }
+    public String getLinkHost() { return linkHost; }
+    public void setLinkHost(String linkHost) { this.linkHost = linkHost; }
+    public String getSandboxJson() { return sandboxJson; }
+    public void setSandboxJson(String sandboxJson) { this.sandboxJson = sandboxJson; }
+    public String getLinkMetadataJson() { return linkMetadataJson; }
+    public void setLinkMetadataJson(String linkMetadataJson) { this.linkMetadataJson = linkMetadataJson; }
+    public Long getArModelId() { return arModelId; }
+    public void setArModelId(Long arModelId) { this.arModelId = arModelId; }
 }

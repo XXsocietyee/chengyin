@@ -158,8 +158,16 @@ public class RegistrationSeatService {
         } else {
             if (activity.getClubId() == null || activity.getClubId() <= 0 || topic == null) throw denied("该带队场次不可核销");
             Long clubOwner = seats.lockClubOwner(activity.getClubId());
-            if (!actor.equals(clubOwner) || !clubs.isTopicOwner(topic.getId(), activity.getClubId(), actor))
-                throw denied("仅当前承接俱乐部主理人可核销玩家票");
+            if (actor.equals(clubOwner) && clubs.isTopicOwner(topic.getId(), activity.getClubId(), actor)) {
+                verifierOwner = actor;
+            } else if (clubOwner != null
+                    && clubOwner.equals(clubs.topicTicketRedeemerOwner(topic.getId(), activity.getClubId(), actor))) {
+                // 业主 12-19 #43:管理员可核销;席位与结算仍记在主理人名下，审计 actor=管理员。
+                verifierOwner = clubOwner;
+                actorRole = "CLUB_ADMIN";
+            } else {
+                throw denied("仅当前承接俱乐部主理人或管理员可核销玩家票");
+            }
         }
         CmsRegistration current = lockCurrent(seed);
         requireSeatTicket(current, seatNo);
@@ -209,7 +217,10 @@ public class RegistrationSeatService {
             if (anyVerified || Integer.valueOf(1).equals(current.getVerificationStatus())) {
                 throw conflict("历史整单核销缺少逐席位证明，请联系人工核验");
             }
-            if (!registrationService.verifyAndSettleForGroupActivity(current, actor, activityId)) {
+            boolean groupVerified = verifierOwner.equals(actor)
+                    ? registrationService.verifyAndSettleForGroupActivity(current, actor, activityId)
+                    : registrationService.verifyAndSettleForGroupActivity(current, verifierOwner, activityId, actor, actorRole);
+            if (!groupVerified) {
                 throw conflict("原核销状态已变化，请联系人工核验");
             }
             registrationFirstTime = true;

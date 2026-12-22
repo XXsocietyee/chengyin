@@ -134,9 +134,9 @@ class OfficialInviteAcceptanceTest {
     }
 
     @Test
-    void acceptOfficialInvite_created49HoursAgo_isTerminalizedAndRejected() {
+    void acceptOfficialInvite_created73HoursAgo_isTerminalizedAndRejected() {
         CoopInvite invite = pendingOfficialInvite(201L);
-        invite.setCreateTime(new Date(System.currentTimeMillis() - 49L * 60L * 60L * 1000L));
+        invite.setCreateTime(new Date(System.currentTimeMillis() - 73L * 60L * 60L * 1000L)); // 业主 12-19 #44:72h
         invite.setExpireTime(new Date(System.currentTimeMillis() + 24L * 60L * 60L * 1000L));
         when(inviteMapper.selectCoopInviteByIdForUpdate(11L)).thenReturn(invite);
         when(inviteMapper.updateCoopInvite(any())).thenReturn(1);
@@ -305,9 +305,9 @@ class OfficialInviteAcceptanceTest {
         long after = System.currentTimeMillis();
         verify(inviteMapper).insertCoopInvite(inserted.capture());
         long actual = inserted.getValue().getExpireTime().getTime();
-        assertTrue(actual >= before + 48L * 60L * 60L * 1000L
-                        && actual <= after + 48L * 60L * 60L * 1000L,
-                "官方定向邀约也不得信任客户端超过48h的截止时间");
+        assertTrue(actual >= before + 72L * 60L * 60L * 1000L
+                        && actual <= after + 72L * 60L * 60L * 1000L,
+                "官方定向邀约也不得信任客户端超过72h的截止时间");
     }
 
     @Test

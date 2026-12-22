@@ -37,14 +37,59 @@ public class ApiExternalGameController extends BaseController {
     public record TemplateLinkRequest(Long templateId) { }
     public record ReportRequest(String requestId, String gameId, String version, String sha256, String reasonCode,
                                 String detail, Boolean blocked) { }
+    /** 业主 12-19 #50:链接外部游戏(url)或把已导入的 AR 模型发成 AR 场景(arModelId),二选一。 */
+    public record LinkRequest(String requestId, String url, String gameKind, String gameId, String name,
+                              String summary, String contentRating, String arModelId) {
+        ExternalGameService.LinkSubmission toSubmission() {
+            Long model;
+            if (arModelId == null || arModelId.isBlank()) model = null;
+            else if (arModelId.matches("[1-9][0-9]{0,18}")) model = Long.valueOf(arModelId);
+            else throw new ServiceException("AR 模型参数无效", 400);
+            return new ExternalGameService.LinkSubmission(url, gameKind, gameId, name, summary, contentRating, model);
+        }
+    }
 
-    @Operation(summary = "投稿(multipart: requestId, monetization=NONE, archive=游戏 JSON 包 ≤10MB)")
+    @Operation(summary = "游戏种类、来源、沙箱与链接白名单(业主 12-19 #50)")
+    @GetMapping("/kinds")
+    public AjaxResult kinds() {
+        return call(() -> { principal(); return success(service.kinds()); });
+    }
+
+    @Operation(summary = "链接外部游戏 / AR 模型场景投稿(JSON: requestId, url|arModelId, gameKind, gameId?, name?, summary?, contentRating?)")
+    @PostMapping("/submissions/link")
+    @RateLimiter(time = 60, count = 10, limitType = LimitType.MEMBER)
+    public AjaxResult submitLink(@RequestBody(required = false) LinkRequest request) {
+        if (request == null) return new AjaxResult(400, "缺少投稿参数");
+        return call(() -> service.submitLink(principal(), request.requestId(), request.toSubmission()));
+    }
+
+    @Operation(summary = "链接/AR 模型投稿被拒或撤回后重新提交")
+    @PostMapping("/submissions/{id}/resubmit-link")
+    @RateLimiter(time = 60, count = 10, limitType = LimitType.MEMBER)
+    public AjaxResult resubmitLink(@PathVariable("id") Long id, @RequestBody(required = false) LinkRequest request) {
+        if (request == null) return new AjaxResult(400, "缺少投稿参数");
+        return call(() -> service.resubmitLink(principal(), id, request.requestId(), request.toSubmission()));
+    }
+
+    @Operation(summary = "已发布 AR 模型场景:按端取模型短时地址(target=IOS|MINI_PROGRAM)")
+    @GetMapping("/catalog/{gameId}/ar-model")
+    public AjaxResult catalogArModel(@PathVariable("gameId") String gameId, @RequestParam("target") String target) {
+        return call(() -> { principal(); return success(service.catalogArModel(gameId, target)); });
+    }
+
+    @Operation(summary = "投稿游戏包(multipart: requestId, monetization=NONE, archive=游戏 JSON 包 ≤10MB, gameKind=HTML_PACKAGE|STORY_GAME)")
     @PostMapping("/submissions")
     @RateLimiter(time = 60, count = 10, limitType = LimitType.MEMBER)
     public AjaxResult submit(@RequestParam("requestId") String requestId,
                              @RequestParam(value = "monetization", required = false) String monetization,
-                             @RequestParam("archive") MultipartFile archive) {
-        return call(() -> service.submit(principal(), requestId, monetization, bytes(archive)));
+                             @RequestParam("archive") MultipartFile archive,
+                             @RequestParam(value = "gameKind", required = false) String gameKind) {
+        return call(() -> service.submit(principal(), requestId, monetization, bytes(archive), gameKind));
+    }
+
+    /** 源码兼容(旧三参调用者/测试)。 */
+    public AjaxResult submit(String requestId, String monetization, MultipartFile archive) {
+        return submit(requestId, monetization, archive, null);
     }
 
     @Operation(summary = "我的投稿(分页：limit, cursor)")

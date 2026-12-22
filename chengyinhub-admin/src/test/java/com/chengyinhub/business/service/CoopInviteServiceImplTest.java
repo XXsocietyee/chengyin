@@ -661,7 +661,7 @@ class CoopInviteServiceImplTest {
     void accept_legacyType2_isReadOnlyAndNeverTerminalized() {
         CoopInvite legacy = inv(1L, 0);
         legacy.setInviteType(CoopInvite.TYPE_LEGACY_MERCHANT_NODE);
-        legacy.setCreateTime(new Date(System.currentTimeMillis() - 49L * 60L * 60L * 1000L));
+        legacy.setCreateTime(new Date(System.currentTimeMillis() - 73L * 60L * 60L * 1000L)); // 业主 12-19 #44:72h
         when(coopInviteMapper.selectCoopInviteByIdForUpdate(1L)).thenReturn(legacy);
 
         IllegalStateException error = assertThrows(IllegalStateException.class,
@@ -673,14 +673,14 @@ class CoopInviteServiceImplTest {
     }
 
     /**
-     * 48h 终态闸：不能只依赖列表或 Quartz 扫描。用户可以拿旧页面直接点接受，
+     * 72h(业主 12-19 #44,原 48h)终态闸：不能只依赖列表或 Quartz 扫描。用户可以拿旧页面直接点接受，
      * 所以接受事务拿到邀约行锁后必须按服务端时间再次判定，并把待确认原子落成已过期。
      */
     @Test
     void accept_expiredPendingInvite_isTerminalizedAndRejected() {
         CoopInvite expired = inv(1L, 0);
         expired.setGameId(5L);
-        expired.setCreateTime(new Date(System.currentTimeMillis() - 49L * 60L * 60L * 1000L));
+        expired.setCreateTime(new Date(System.currentTimeMillis() - 73L * 60L * 60L * 1000L)); // 业主 12-19 #44:72h
         expired.setExpireTime(new Date(System.currentTimeMillis() + 24L * 60L * 60L * 1000L));
         when(coopInviteMapper.selectCoopInviteByIdForUpdate(1L)).thenReturn(expired);
         when(coopInviteMapper.updateCoopInvite(any())).thenReturn(1);
@@ -690,7 +690,7 @@ class CoopInviteServiceImplTest {
                 () -> svc.acceptInviteWithLock(1L, null));
 
         assertTrue(error.getMessage().contains("已过期"),
-                "该红在【48h 过期】这道闸上，不能被相邻的“已处理”异常接住，实际:" + error.getMessage());
+                "该红在【72h 过期】这道闸上，不能被相邻的“已处理”异常接住，实际:" + error.getMessage());
         ArgumentCaptor<CoopInvite> updateCaptor = ArgumentCaptor.forClass(CoopInvite.class);
         verify(coopInviteMapper).updateCoopInvite(updateCaptor.capture());
         assertEquals(Integer.valueOf(5), updateCaptor.getValue().getStatus(),
@@ -732,7 +732,7 @@ class CoopInviteServiceImplTest {
     }
 
     @Test
-    void insert_pendingInviteCapsDeadlineAt48Hours() {
+    void insert_pendingInviteCapsDeadlineAt72Hours() {
         CoopInvite invite = inv(null, null);
         invite.setExpireTime(new Date(System.currentTimeMillis() + 10L * 24L * 60L * 60L * 1000L));
         long before = System.currentTimeMillis();
@@ -741,9 +741,9 @@ class CoopInviteServiceImplTest {
 
         long after = System.currentTimeMillis();
         long actual = invite.getExpireTime().getTime();
-        assertTrue(actual >= before + 48L * 60L * 60L * 1000L
-                        && actual <= after + 48L * 60L * 60L * 1000L,
-                "待确认邀约最迟应在服务端创建时间+48h过期，实际:" + new Date(actual));
+        assertTrue(actual >= before + 72L * 60L * 60L * 1000L
+                        && actual <= after + 72L * 60L * 60L * 1000L,
+                "待确认邀约最迟应在服务端创建时间+72h过期，实际:" + new Date(actual));
     }
 
     /** 负控：普通 service 入口收到伪造 fromType=official + shareMode=1 必须在落库前拒绝。 */

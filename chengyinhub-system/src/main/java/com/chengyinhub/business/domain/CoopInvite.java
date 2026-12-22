@@ -86,7 +86,7 @@ public class CoopInvite extends BaseEntity {
     /** 受邀方拒绝原因；只在拒绝官方邀约时写入。 */
     private String handleReason;
 
-    /** 邀约自身过期时间(最迟=创建后48h，主题招募更早截止时取更早值) */
+    /** 邀约自身过期时间(最迟=创建后72h(业主 12-19 #44)，主题招募更早截止时取更早值) */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date expireTime;
 
@@ -226,6 +226,9 @@ public class CoopInvite extends BaseEntity {
     public Integer getTargetLevel() { return targetLevel; }
     public void setTargetLevel(Integer targetLevel) { this.targetLevel = targetLevel; }
     public Integer getStatus() { return status; }
+    /** 业主 12-19 #44:命名状态 INVITED/ACCEPTED/DECLINED/EXPIRED/WITHDRAWN(由 status 只读推导)。 */
+    @com.fasterxml.jackson.annotation.JsonProperty(value = "state", access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    public String getState() { return CoopInviteState.nameOf(status); }
     public void setStatus(Integer status) { this.status = status; }
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }

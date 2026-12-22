@@ -94,7 +94,7 @@
         select t.* from (
             select i.*, case when i.status = 0 and i.invite_type != 2
                 and ((i.expire_time is not null and i.expire_time &lt;= #{now})
-                  or (i.create_time is not null and i.create_time &lt;= DATE_SUB(#{now}, INTERVAL 48 HOUR)))
+                  or (i.create_time is not null and i.create_time &lt;= DATE_SUB(#{now}, INTERVAL 72 HOUR)))
                 then 5 else i.status end as effective_status
             from coop_invite i where i.del_flag = 0
         ) t
@@ -205,7 +205,7 @@
         set status = 5, update_time = #{now}
         where del_flag = 0 and status = 0 and invite_type != 2
           and ((expire_time is not null and expire_time &lt;= #{now})
-            or (create_time is not null and create_time &lt;= DATE_SUB(#{now}, INTERVAL 48 HOUR)))
+            or (create_time is not null and create_time &lt;= DATE_SUB(#{now}, INTERVAL 72 HOUR)))
     </update>
 
     <!-- W2 招募窗口关闭:本期还挂着的 pending 邀约。where 与下面 expirePendingInvitesByTopic 逐字同口径,
