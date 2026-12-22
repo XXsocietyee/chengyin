@@ -44,6 +44,12 @@ public class PublicationProblem {
     /** r17-L01:选项问答正确项在同一位置过多(warn,只提示)。 */
     public static final String CODE_QA_ANSWER_POSITION_SKEW = "QA_ANSWER_POSITION_SKEW";
     public static final String CODE_FREE_EXPLORE_SELF_PLAY_PRICED = "FREE_EXPLORE_SELF_PLAY_PRICED";
+    /** 站点不在中国境内且作者没有选国家：先选 placeCountryCode。 */
+    public static final String CODE_NODE_COUNTRY_REQUIRED = "NODE_COUNTRY_REQUIRED";
+    /** 站点不在作者所选国家/地区的合理范围内（含经纬度填反、忘了选点）。 */
+    public static final String CODE_NODE_POSITION_OUTSIDE_COUNTRY = "NODE_POSITION_OUTSIDE_COUNTRY";
+    /** 站点坐标是 0/0（仅在已选非 CN 国家时出现；未选或 CN 仍按原「节点纬度无效」）。 */
+    public static final String CODE_NODE_POSITION_INVALID = "NODE_POSITION_INVALID";
 
     private final String level;
     private final String code;
