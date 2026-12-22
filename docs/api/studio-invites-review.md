@@ -1,6 +1,6 @@
 # Studio: tester invites, review notes, appeals
 
-Contract version: 2026-12-22 (draft 2: routes and fields unchanged from draft 1; clarified wording and one added appeal error row, see PR body). Base branch: `feature/questify-login-validation-1220`.
+Contract version: 2026-12-22 (draft 3: adds `POST testers/preview`; every earlier route and field is unchanged from draft 2). Base branch: `feature/questify-login-validation-1220`.
 
 Same deployment guard as every other studio route: the beans load only with the `studio-test`
 profile, without `prod` / `production`, and with `chengyin.studio.preview-enabled=true`.
@@ -45,8 +45,9 @@ test run. Joining only records membership in the test run; it grants no release,
 | --- | --- |
 | Testers per version | 36 (same as the largest trial sample in `StudioTrialService`: 24 roster slots, 36 distinct players). The author is never counted |
 | Expiry | `expiresInDays` 1 to 30, default 7, counted from the create or renew call |
-| Wrong-code tries | 5 failed joins per member per 15 minutes, and 20 failed joins per client address per 15 minutes. While a counter is over its limit every join answers `429`, even for a correct code |
+| Wrong-code tries | 5 failed tries per member per 15 minutes, and 20 per client address per 15 minutes. Failed previews and failed joins count into the same counters. While a counter is over its limit both `join` and `preview` answer `429`, even for a correct code. A correct code never resets a counter |
 | Join call rate | 10 per member per minute (existing `@RateLimiter`; its usual "访问过于频繁，请稍候再试" answer) |
+| Preview call rate | 20 per member per minute (same `@RateLimiter`, same answer) |
 
 ### States (`state`)
 
@@ -67,6 +68,7 @@ People who joined stay in the test run after a withdrawal or expiry.
 | POST | `testers/renew` | `{submissionId, requestId, expiresInDays?}` | `InviteView` |
 | POST | `testers/withdraw` | `{submissionId, requestId}` | `InviteView` |
 | GET | `testers/status` | `submissionId` | `InviteView` (with `testers`) |
+| POST | `testers/preview` | `{code}` | `Preview` (see below) |
 | POST | `testers/join` | `{code}` | `Joined` |
 | GET | `testers/joined` | none | `{items: Joined[]}`, newest first, at most 50 |
 
@@ -108,6 +110,51 @@ Joined { submissionId: UUID, version: int, joinedAt: long }
 | 409 | 不能加入自己作品的试玩 | `testers/join`: the author entered their own code |
 | 409 | 试玩名额已满 | `testers/join`: 36 testers already joined |
 | 429 | 尝试次数过多，请稍后再试 | `testers/join`: wrong-code limit reached |
+
+### Preview before joining: `POST testers/preview`
+
+Any signed-in member, body `{code}` exactly as for `join`. It shows what the code invites to. It never joins,
+never uses up the code, takes no lock and writes no row; the same code can be joined afterwards.
+
+```
+Preview {
+  state: "OPEN" | "FULL" | "JOINED" | "OWN",
+  title: string | null,          // title of the frozen version the code names
+  cover: null,                   // always null, see below
+  author: { nickname: string | null, avatar: string | null },
+  version: int,
+  chapterCount: int | null,      // number of scenes in that frozen version
+  distanceMeters: null,          // always null, see below
+  durationMinutes: null,         // always null, see below
+  testerCount: int, maxTesters: 36,
+  testers: [{ nickname: string | null, avatar: string | null }],   // up to 3, newest first
+  expiresAt: long
+}
+```
+
+| state | when (first match wins) |
+| --- | --- |
+| `OWN` | the caller is the author of the version |
+| `JOINED` | the caller already joined (also when the run is full) |
+| `FULL` | `testerCount >= maxTesters`; the same count and the same constant `join` compares |
+| `OPEN` | `join` would add the caller |
+
+- `title`, `chapterCount` and `version` come from the frozen version the invite belongs to, never from a newer draft.
+- Nullable fields: `cover`, `distanceMeters` and `durationMinutes` are always `null` today, because the frozen
+  studio format holds only a title, a style and scenes, and the server keeps no route length or play time for a
+  version. They are not guessed. `title` and `chapterCount` are `null` only if the stored version cannot be read.
+  A `nickname` or `avatar` is `null` when the account has none; an avatar that is still an unresolved
+  `media-asset:` reference is `null` as well.
+- Nicknames and avatars are what other members see elsewhere: the account row of an active account, where content
+  safety has already cleared a rejected avatar. No member id, story text, payoff, answer, place or coordinate is returned.
+- `testers` lists only current testers (active accounts, never the author), newest first, without anyone who blocked
+  the caller or whom the caller blocked. `testerCount` counts every joined row, as `join` does.
+- Refusals are the `join` refusals: `401 请先登录`; `429 尝试次数过多，请稍后再试` before any lookup when the shared
+  counter is over its limit; and `404 邀请码无效或已失效` for a wrong, malformed, expired or withdrawn code, a withdrawn
+  version, an unavailable author, or a block in either direction. Each such 404 counts one failed try and does the
+  same reads, so the reasons cannot be told apart. `OWN` is not a failure and does not count.
+- Work per call: one account read, one Redis read, one SQL read for the code and, on success, one SQL read for the
+  three testers. A refusal adds one Redis write (the failed try).
 
 ---
 
