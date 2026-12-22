@@ -3,6 +3,7 @@ package com.chengyinhub.business.service.impl;
 import com.chengyinhub.business.domain.GrowthBadge;
 import com.chengyinhub.business.domain.PlayerBadge;
 import com.chengyinhub.business.domain.PlayerGrowth;
+import com.chengyinhub.business.badge.BadgeEvent;
 import com.chengyinhub.business.badge.BadgeRule;
 import com.chengyinhub.business.badge.RuleEvaluator;
 import com.chengyinhub.business.domain.vo.BadgeWallItemVO;
@@ -14,7 +15,9 @@ import com.chengyinhub.business.service.IBadgeReadModelService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -38,11 +41,17 @@ public class BadgeReadModelServiceImpl implements IBadgeReadModelService {
         if (pbs != null) for (PlayerBadge b : pbs) owned.putIfAbsent(b.getBadgeCode(), b.getObtainTime());
         PlayerGrowth growth = playerGrowthMapper == null ? null : playerGrowthMapper.selectByMember(memberId);
         Set<Long> clearedTopics = new HashSet<>();
+        Set<String> ownedAssets = new HashSet<>();
+        List<BadgeEvent> clearEvents = new ArrayList<>();
         if (pbs != null) for (PlayerBadge b : pbs) {
+            if (b.getBadgeCode() != null) ownedAssets.add("medal:" + b.getBadgeCode());
             if ("TOPIC_CLEAR".equals(b.getBadgeCode()) && b.getSourceId() != null) {
-                clearedTopics.add(b.getSourceId());
+                if (clearedTopics.add(b.getSourceId()) && b.getObtainTime() != null) {
+                    clearEvents.add(BadgeEvent.of(b.getObtainTime().toInstant(), String.valueOf(b.getSourceId())));
+                }
             }
         }
+        V2Facts facts = new V2Facts(ownedAssets, clearEvents, Instant.now());
 
         // 2) 全集定义 -> 按 asset_type 分组 + 标 unlocked
         BadgeWallV2VO vo = new BadgeWallV2VO();
@@ -67,7 +76,7 @@ public class BadgeReadModelServiceImpl implements IBadgeReadModelService {
             boolean has = owned.containsKey(d.getBadgeCode());
             item.setUnlocked(has);
             item.setUnlockTime(has ? owned.get(d.getBadgeCode()) : null);
-            projectProgress(item, d, growth, clearedTopics.size(), has);
+            projectProgress(item, d, growth, clearedTopics.size(), has, facts);
             String t = d.getAssetType() == null ? "" : d.getAssetType();
             switch (t) {
                 case "IDENTITY":   vo.getIdentity().add(item); break;
@@ -82,13 +91,29 @@ public class BadgeReadModelServiceImpl implements IBadgeReadModelService {
     }
 
     private void projectProgress(BadgeWallItemVO item, GrowthBadge definition, PlayerGrowth growth,
-                                 int clearedTopicCount, boolean unlocked) {
+                                 int clearedTopicCount, boolean unlocked, V2Facts facts) {
         if (ruleEvaluator == null) return;
         BadgeRule rule = ruleEvaluator.parse(definition.getUnlockRuleJson());
-        if (rule.getThreshold() == Long.MAX_VALUE || rule.getThreshold() <= 0) return;
-        Long current = observedValue(definition, rule, growth, clearedTopicCount, unlocked);
+        Long current;
+        long target;
+        if (ruleEvaluator.isV2(rule)) {
+            // r17-L16 §2:与 PlayerProgressionServiceImpl 同一事实口径(medal 资产 / TOPIC_CLEAR 事实)
+            if (rule.isSet()) {
+                target = new HashSet<>(rule.getItems()).size();
+                current = target <= 0 ? null : ruleEvaluator.observe(rule, Collections.<BadgeEvent>emptyList(), facts.owned, facts.now);
+            } else if ("topic_complete".equals(definition.getTriggerEvent())
+                    && rule.getThreshold() != Long.MAX_VALUE && rule.getThreshold() > 0) {
+                target = rule.getThreshold();
+                current = ruleEvaluator.observe(rule, facts.topicClears, facts.owned, facts.now);
+            } else {
+                return;
+            }
+        } else {
+            if (rule.getThreshold() == Long.MAX_VALUE || rule.getThreshold() <= 0) return;
+            current = observedValue(definition, rule, growth, clearedTopicCount, unlocked);
+            target = rule.getThreshold();
+        }
         if (current == null) return;
-        long target = rule.getThreshold();
         item.setCurrentValue(Math.min(current, target));
         item.setTargetValue(target);
         item.setProgressPercent((int) Math.min(100L, current * 100L / target));
@@ -118,6 +143,17 @@ public class BadgeReadModelServiceImpl implements IBadgeReadModelService {
             return unlocked ? 1L : null;
         }
         return null;
+    }
+
+    private static final class V2Facts {
+        private final Set<String> owned;
+        private final List<BadgeEvent> topicClears;
+        private final Instant now;
+        private V2Facts(Set<String> owned, List<BadgeEvent> topicClears, Instant now) {
+            this.owned = owned;
+            this.topicClears = topicClears;
+            this.now = now;
+        }
     }
 
     private void markNextMilestone(BadgeWallV2VO wall) {

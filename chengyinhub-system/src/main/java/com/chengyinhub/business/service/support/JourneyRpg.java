@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
  * <p>形状(全部可选,没配 = 关;老主题规范化结果一字不变):
  * <pre>
  * rpg: {
- *   environment: {enabled, keys:[weather|daypart|weekpart|season]},   T06 环境键(ENV_IN 读)
+ *   environment: {enabled, keys:[weather|daypart|weekpart|season|festival]},   T06 环境键(ENV_IN 读;festival 须显式列出)
  *   clocks:      [{var:counter.*, label, segments 2..12, kind danger|progress, visible}],  T08 进度钟
  *   bargain:     {enabled},                                            T09 魔鬼交易(check.bargain 才生效)
  *   momentum:    {enabled, max, init, gainOnFail, gainOnSuccess, maxSpend},  T10 动量(sys.momentum)
@@ -41,8 +41,15 @@ public final class JourneyRpg {
     public static final String ENV_DAYPART = "daypart";
     public static final String ENV_WEEKPART = "weekpart";
     public static final String ENV_SEASON = "season";
+    /** r17-L16:当前覆盖本主题的节日 key(没有 = {@link #ENV_FESTIVAL_NONE});只在 keys 显式列出时写入。 */
+    public static final String ENV_FESTIVAL = "festival";
+    public static final String ENV_FESTIVAL_NONE = "none";
+    /** 未写 keys 时的默认集合;保持 F6 原四个不变,老主题不会因新增环境键多出任何东西。 */
     public static final List<String> ENV_KEYS = Collections.unmodifiableList(
             Arrays.asList(ENV_WEATHER, ENV_DAYPART, ENV_WEEKPART, ENV_SEASON));
+    /** 作者可显式选择的全部环境键(ENV_IN 校验与 keys 校验共用)。 */
+    public static final List<String> ENV_ALLOWED_KEYS = Collections.unmodifiableList(
+            Arrays.asList(ENV_WEATHER, ENV_DAYPART, ENV_WEEKPART, ENV_SEASON, ENV_FESTIVAL));
     /** 环境未知(未开启 / 天气源失败 / 未配城市)时的统一取值:fail-open,玩法照常,条件按「未知」判。 */
     public static final String ENV_UNKNOWN = "unknown";
 
@@ -120,11 +127,11 @@ public final class JourneyRpg {
         }
         Set<String> seen = new LinkedHashSet<String>();
         for (JsonNode key : configured) {
-            if (!key.isTextual() || !ENV_KEYS.contains(key.asText()) || !seen.add(key.asText())) {
-                throw new IllegalArgumentException("rpg.environment.keys 只能是不重复的 weather、daypart、weekpart、season");
+            if (!key.isTextual() || !ENV_ALLOWED_KEYS.contains(key.asText()) || !seen.add(key.asText())) {
+                throw new IllegalArgumentException("rpg.environment.keys 只能是不重复的 weather、daypart、weekpart、season、festival");
             }
         }
-        for (String key : ENV_KEYS) if (seen.contains(key)) keys.add(key);
+        for (String key : ENV_ALLOWED_KEYS) if (seen.contains(key)) keys.add(key);
         return out;
     }
 

@@ -148,8 +148,8 @@ public final class StoryVocabulary {
                 return;
             case ENV_IN: {
                 fields(condition, path, "op", "key", "values");
-                if (!JourneyRpg.ENV_KEYS.contains(condition.path("key").asText(""))) {
-                    throw fail(path, "ENV_IN 的 key 只能是 weather、daypart、weekpart 或 season");
+                if (!JourneyRpg.ENV_ALLOWED_KEYS.contains(condition.path("key").asText(""))) {
+                    throw fail(path, "ENV_IN 的 key 只能是 weather、daypart、weekpart、season 或 festival");
                 }
                 JsonNode values = condition.get("values");
                 if (values == null || !values.isArray() || values.size() < 1 || values.size() > MAX_CHILDREN) {

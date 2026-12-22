@@ -41,3 +41,5 @@ POST /api/team/info  ApiPlayTeamController#info | invite-code landing; service r
 POST /api/topic/info-to-user  ApiTopicController#topicInfo | public content read for guests (catalogue, detail, reviews, community feeds)
 POST /api/userInfo  ApiLoginController#userInfo | returns only the caller's own session user (whitelisted fields); no token -> refused
 POST /api/workshop/v2/apple-iap/notifications  ApiWorkshopAppleIapController#notification | payment/content-security/IAP callback: caller is WeChat/Apple; handler verifies signature or token before acting
+GET /api/festival/calendar  ApiFestivalController#calendar | r17-L16 festival calendar: built-in constants + sys_config override only, no player data
+GET /api/festival/overlay  ApiFestivalController#overlay | r17-L16 festival overlay: public-topic lookup (selectPublicCmsTopicById) for city match, no player data

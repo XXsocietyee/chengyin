@@ -4,6 +4,7 @@ import com.chengyinhub.business.domain.CmsTopic;
 import com.chengyinhub.business.domain.JourneyRules;
 import com.chengyinhub.business.service.support.JourneyRpg;
 import com.chengyinhub.business.service.support.TopicRouteEngine;
+import com.chengyinhub.business.service.support.festival.FestivalCalendarService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,6 +37,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * <ul>
  *   <li>weather:只按主题城市问 {@link TopicWeatherProvider};失败 / 超出取值表 / 没城市 → unknown(fail-open);</li>
  *   <li>daypart / weekpart / season:服务器时钟,按 Asia/Shanghai 计算,不读客户端时间;</li>
+ *   <li>festival(r17-L16,须在 keys 显式列出):同一服务器时刻下覆盖本主题的节日 key,没有 = none;</li>
  *   <li>主题没开 {@code journeyRules.rpg.environment} → 什么都不写,state_json 不变。</li>
  * </ul>
  *
@@ -63,6 +65,7 @@ public class TopicEnvironmentService {
     private final Clock clock;
     private final long weatherTimeoutMillis;
     private final Map<String, Cached> cache = new ConcurrentHashMap<String, Cached>();
+    private FestivalCalendarService festivalCalendar;
 
     public TopicEnvironmentService(TopicWeatherProvider weatherProvider) {
         this(weatherProvider, Clock.systemUTC());
@@ -85,6 +88,12 @@ public class TopicEnvironmentService {
         this.weatherTimeoutMillis = weatherTimeoutMillis > 0L ? weatherTimeoutMillis : DEFAULT_WEATHER_TIMEOUT_MILLIS;
     }
 
+    /** r17-L16 节日日历(可选装配;缺省时 festival 环境键恒为 none)。 */
+    @Autowired(required = false)
+    public void setFestivalCalendar(FestivalCalendarService festivalCalendar) {
+        this.festivalCalendar = festivalCalendar;
+    }
+
     /** 主题开了环境键时刷新本局快照;没开时原样返回,不碰 state。 */
     public void refresh(CmsTopic topic, JourneyRules rules, TopicRouteEngine.State state) {
         if (state == null || !JourneyRpg.environmentEnabled(rules)) return;
@@ -96,9 +105,22 @@ public class TopicEnvironmentService {
                 case JourneyRpg.ENV_DAYPART: value = daypart(now.getHour()); break;
                 case JourneyRpg.ENV_WEEKPART: value = weekpart(now.getDayOfWeek()); break;
                 case JourneyRpg.ENV_SEASON: value = season(now.getMonthValue()); break;
+                case JourneyRpg.ENV_FESTIVAL: value = festival(topic, now); break;
                 default: value = JourneyRpg.ENV_UNKNOWN;
             }
             state.getEnvironment().put(key, value);
+        }
+    }
+
+    /** r17-L16:覆盖本主题的生效节日 key;没装配日历 / 日历出错 → none(fail-open,与天气同理)。 */
+    String festival(CmsTopic topic, ZonedDateTime now) {
+        if (festivalCalendar == null) return JourneyRpg.ENV_FESTIVAL_NONE;
+        try {
+            String key = festivalCalendar.festivalEnvValue(topic, now.toInstant());
+            return key == null || key.isEmpty() ? JourneyRpg.ENV_FESTIVAL_NONE : key;
+        } catch (RuntimeException calendarDown) {
+            log.warn("rpg festival calendar failed, fallback none: {}", calendarDown.toString());
+            return JourneyRpg.ENV_FESTIVAL_NONE;
         }
     }
 
