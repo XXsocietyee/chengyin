@@ -151,9 +151,10 @@ function stopCard(n, info, no, next, ghost) {
   if (!n) return null;
   const hook = String(n.cardHook || '').split('\n').map((x) => x.trim()).filter(Boolean);
   const tips = [], tags = [];
+  let line = '';   // 真机 Q104a:线上卡钩第一行是整句(「终点在星河COCO Park。商场里外…」),被当成一个标签画成框,下面描述又说一遍 → 句子不进标签,描述空时才用它
   hook.forEach((ln) => {
     const m = ln.match(/^(最佳机位[^：]*|顺路暖一暖)：(.+)$/);
-    if (m) tips.push({ b: m[1], s: m[2] }); else if (!tags.length) parseTags(ln).forEach((t) => tags.push(t));
+    if (m) tips.push({ b: m[1], s: m[2] }); else if (/[。，：；！？]/.test(ln)) line = line || ln; else if (!tags.length) parseTags(ln).forEach((t) => tags.push(t));
   });
   const badge = (info && info.badges && info.badges[String(n.nodeId)]) || '';
   const badgeNo = badge ? Object.keys(info.badges).indexOf(String(n.nodeId)) + 1 : 0;
@@ -162,7 +163,7 @@ function stopCard(n, info, no, next, ghost) {
   return {
     nodeId: n.nodeId, name: String(n.name || ''), pic: String(n.imgUrl || '').split(',')[0], credit: n.imgUrl ? n.imgCredit || '' : '',
     k: done ? '第 ' + no + ' 棵 · ' + (pass ? '已路过 · 收进图鉴' : shot ? '已拍下 · 收进图鉴' : '已到过') : (next ? '下一站 · ' : '') + '第 ' + no + ' 站',
-    badge, badgeNo, pass, tags, say: String(n.description || '').split('\n')[0], tips, addr: done ? '' : String(n.address || ''),
+    badge, badgeNo, pass, tags, say: String(n.description || '').split('\n')[0] || line, tips, addr: done ? '' : String(n.address || ''),
     lat: Number(n.lat) || 0, lng: Number(n.lng) || 0, done, okText: pass ? '已路过' : shot ? '已拍下' : '到过了，没拍照',
     // 原型 .xnx__sit:走完这一站,后面一段故事够长就提示坐下来听(生成器把这句写在节点的 fragment_text 里)
     sit: done ? String(n.fragmentText || '').trim().replace(/。$/, '') : '',
