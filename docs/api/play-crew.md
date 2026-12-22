@@ -40,9 +40,12 @@ Team view:
   "leader": true,
   "count": 2,
   "code": "7KQ2MZ9WXA",
-  "expiresAt": 1798000000000
+  "expiresAt": 1798000000000,
+  "open": false
 }
 ```
+
+- `open`: whether the team is in the public list of its game (`docs/api/play-open-teams.md`). `false` for every team created without `scope`.
 
 - `conversationId` is the normal team chat (`im_conversation.biz_key = team_<teamId>`). Use the usual `/api/im/*` routes with it.
 - `code` is sent to the leader only. Everyone else gets `null`.
@@ -92,6 +95,7 @@ A team counts as live only while `status` is 0 or 1, `expire_time` is still ahea
 | `CREW_CHANGED` | 409 | 队伍刚有变化，请重试 | A concurrent change; retry |
 | `CREW_BAD_REQUEST` | 400 | 请检查邀请码或队伍编号 | Missing `requestId`, malformed code, bad `teamId` |
 | `CREW_OFF` | 404 | 一起玩暂未开放 | Switch off (create / join only) |
+| `CREW_NOT_LEADER` | 403 | 只有队长可以这样做 | `open` / `remove` by a member who is not the leader (`docs/api/play-open-teams.md`) |
 | — | 401 | 请先登录 | Not logged in, or the account is disabled or deleted |
 
 ## Chat rules
