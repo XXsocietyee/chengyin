@@ -180,3 +180,42 @@ test('前几章封顶:只完整铺最近 2 章,更早的只留章名 +「已完�
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /<view wx:if="\{\{c\.fold\}\}" class="chprior__fold" data-id="\{\{c\.id\}\}" catchtap="onPriorUnfold" aria-role="button"/)
 })
+
+test('出发前底图:导成临时文件,data 里只放路径;导出失败退回 dataURL;画布都缩 0', () => {
+  const pwPath = require.resolve('../../pages/play/utils/proto-world.js')
+  const flyPath = require.resolve('../../pages/play/utils/play-fly.js')
+  require(pwPath)
+  const realPW = require.cache[pwPath].exports
+  let freed = 0
+  require.cache[pwPath].exports = Object.assign({}, realPW, { handles: () => true, create: () => ({ weather: '' }), backdrop: () => true, draw() {}, free() { freed += 1 } })
+  delete require.cache[flyPath]
+  const realWx = global.wx, realST = global.setTimeout
+  const run = (exportOk) => {
+    const made = []
+    const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true })
+    global.wx = {
+      getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }),
+      createOffscreenCanvas: (o) => { const cv = { width: o.width, height: o.height, getContext: () => ctx, toDataURL: () => 'data:image/jpeg;base64,' + 'A'.repeat(200000) }; made.push(cv); return cv },
+      canvasToTempFilePath: (o) => (exportOk ? o.success({ tempFilePath: 'wxfile://tmp/brief.jpg' }) : o.fail({ errMsg: 'canvasToTempFilePath:fail' })),
+    }
+    global.setTimeout = (fn) => { fn(); return 1 }
+    const { methods } = require(flyPath)
+    const m = typeof methods === 'function' ? methods() : methods
+    const page = Object.assign(Object.create(m), { _look: { style: 'STARDUST' }, data: { storyIntro: { show: true } }, setData(p) { Object.assign(this.data, p) } })
+    page._briefBg()
+    return { page, made }
+  }
+  try {
+    let r = run(true)
+    assert.equal(r.page.data['storyIntro.bg'], 'wxfile://tmp/brief.jpg', '只放临时文件路径')
+    assert.equal(r.made[0].width, 0, '导完缩 0')
+    r = run(false)
+    assert.match(r.page.data['storyIntro.bg'], /^data:image\/jpeg/, '导出失败退回 dataURL')
+    assert.equal(r.made[0].width, 0)
+    assert.equal(freed, 2)
+  } finally {
+    global.wx = realWx; global.setTimeout = realST
+    require.cache[pwPath].exports = realPW
+    delete require.cache[flyPath]
+  }
+})

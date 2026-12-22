@@ -155,7 +155,7 @@ function methods() {
         const pw = protoWorld.create(look, W, H, { canvas: cv });
         const bake = () => {
           ctx.clearRect(0, 0, W, H);
-          if (protoWorld.backdrop(pw, ctx) === false) return;
+          if (protoWorld.backdrop(pw, ctx) === false) return false;
           protoWorld.draw(pw, ctx, Date.now(), true);
           // 雪天:原型 230 片雪(weather.js:40 / 84-87 的大小与透明度),烘成一帧静的,在字的下面
           if (pw.weather === 'snow') for (let i = 0; i < 230; i++) {
@@ -164,10 +164,21 @@ function methods() {
             if (z > 0.55) { const g = ctx.createRadialGradient(x, y, 0, x, y, rad); g.addColorStop(0, 'rgba(255,255,255,' + (z > 0.9 ? 0.55 : 0.8) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; } else ctx.fillStyle = 'rgba(255,255,255,' + (0.55 + z * 0.4).toFixed(2) + ')';
             ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.29); ctx.fill();
           }
-          let url = ''; try { url = cv.toDataURL('image/jpeg', 0.86); } catch (e) { url = ''; }
-          if (url && this.data.storyIntro && this.data.storyIntro.show) this.setData({ 'storyIntro.bg': url });
+          return true;
         };
-        setTimeout(() => { bake(); cv.width = cv.height = 0; protoWorld.free(pw); }, 60);   // storyIntro 还没落;烘完即缩 0
+        const finish = () => { cv.width = cv.height = 0; protoWorld.free(pw); };   // 烘完即缩 0
+        const put = (url) => { if (url && !this._playDisposed && this.data.storyIntro && this.data.storyIntro.show) this.setData({ 'storyIntro.bg': url }); };
+        // r17-L07(c5 P1-2):导成临时文件,data 里只放几十字节的路径;原来 toDataURL 把 100–300KB 的 base64 JPEG 过桥、逻辑层与渲染层各存一份。
+        // 官方 wx.canvasToTempFilePath(developers.weixin.qq.com/miniprogram/dev/api/canvas/wx.canvasToTempFilePath.html)。
+        // 不支持 / 失败(离屏画布导出在个别基础库上不可用)时退回原来的 dataURL。临时文件由微信在小程序退出后清理,不另删。
+        const viaDataUrl = () => { let url = ''; try { url = cv.toDataURL('image/jpeg', 0.86); } catch (e) { url = ''; } put(url); finish(); };
+        setTimeout(() => {   // storyIntro 还没落
+          if (!bake()) { finish(); return; }
+          if (typeof wx.canvasToTempFilePath !== 'function') { viaDataUrl(); return; }
+          wx.canvasToTempFilePath({ canvas: cv, fileType: 'jpg', quality: 0.86,
+            success: (res) => { if (res && res.tempFilePath) { put(res.tempFilePath); finish(); } else viaDataUrl(); },
+            fail: viaDataUrl });
+        }, 60);
       } catch (e) { /* 离屏画布不可用:留外观底色 */ }
     },
     /** 「看路线，出发」之后:有路线就先飞一遍;返回 true = 接管了,done 在「进入第一章」后调 */
