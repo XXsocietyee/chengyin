@@ -165,12 +165,20 @@ page {
 /* 根容器强制可读文字色(防 dark 遗留继承) */
 .rv-merchant,
 .pr-page,
+.coop-page,
 .ledger,
 .page,
 .talent,
 .topic,
 .fabu {
   color: var(--cy-text-title);
+}
+
+/* 返回/导航图标(白箭头 PNG 在白底不可见)。组件 WXSS 禁止 tag/后代选择器,
+   调用方需要此兼容色时显式挂同一个 class hook。 */
+.merchant-nav-icon {
+  filter: brightness(0);
+  opacity: 0.72;
 }
 
 /* 商家首页快捷操作图标(SVG 浅色时在白底加深) */
@@ -180,6 +188,7 @@ page {
 }
 
 /* —— 深色底/黑按钮：白字(勿用 --cy-text-title) —— */
+.coop-save,
 .topic .bm-btn button,
 .pop-topic .dd.check,
 .list .li .item .btns button.btn1 {
@@ -188,7 +197,8 @@ page {
 
 /* —— Hero / 图片叠层：保留白字 —— */
 .topic .slide1 .slide-txt,
-.topic .det1 .cont .row2 {
+.topic .det1 .cont .row2,
+.template-title {
   color: #ffffff;
 }
 
