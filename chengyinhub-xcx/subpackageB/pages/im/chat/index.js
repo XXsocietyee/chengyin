@@ -159,6 +159,9 @@ Page({
     const type = parseInt(options.type) || 1;
     const conversationId = parseInt(options.conversationId) || 0;
     const name = safeDecode(options.name || '');
+    // 队伍页一期:队伍群聊(type 4)从会话列表带 teamId 进来;直达链接没带时,首屏后从会话列表补读(_fillPeerName)
+    const linkTeamId = type === 4 && /^[1-9]\d{0,18}$/.test(String(options.teamId || '')) ? String(options.teamId) : '';
+    this._teamId = linkTeamId;
     // hero 区(顶栏下方居中会话名,不再放头像)高度:先按内容粗估作首屏占位,
     // onReady 里再用 boundingClientRect 实测覆正——避免手工凑 rpx 数字跟 wxss 实际布局对不齐。
     const heroGuessRpx = 96;
@@ -188,6 +191,7 @@ Page({
       myId: app.getUserID(),
       myAvatar: app.getAvatar(),
     }); this._needPeerName = !name && Number(type) === 1; // 第十二轮 k9(p1 N-10):链接没带对方名字时,首屏读完再去会话列表取
+    this._needTeamId = type === 4 && !linkTeamId;   // 群聊直达链接没带 teamId:首屏后同一次会话列表读取里补
     // 坏链接(没有 conversationId)不是「空对话」:不打后端,也不给可用输入栏。
     if (!conversationId) { this.setData({ loadState: 'missing' }); return; }
     /* CU-M-125:系统通知(type=2,后端 ImConversation.TYPE_SYSTEM)没有收件人,走查实测发出去
@@ -397,7 +401,7 @@ Page({
             server.clientMessageId === m.clientMessageId && server.senderId == m.senderId));
           const msgs = list.concat(pending);
           that.setData({ msgs, sending: msgs.some(m => m.sending), hasMore: !!res.data.hasMore, cursor: res.data.nextCursor || 0, loadState: 'ready', loadErrorText: '', loadMoreError: '' });
-          if (that._needPeerName && !that.data.name) that._fillPeerName();
+          if ((that._needPeerName && !that.data.name) || that._needTeamId) { that._needTeamId = false; that._fillPeerName(); }
           // 拉黑只存服务端:重进会话按回包禁用输入框,不然能打字、一发就失败(3-22)
           const blockedByMe = res.data.blockedByMe === true;
           that._blockedByMe = blockedByMe;

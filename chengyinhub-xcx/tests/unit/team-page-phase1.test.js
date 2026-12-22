@@ -172,3 +172,95 @@ test('队伍卡组件:未登录 / 非城市路线不请求;第一次展开才读
   assert.equal(anon.requests.length, 0);
   assert.match(read('pages/topic/index/index.wxml'), /<team-card topic-id="\{\{info\.id \? info\.id \+ '' : ''\}\}" route="\{\{info\.productType == 1\}\}" \/>\n\n        <!-- 2026-10-22 业主:参与品牌下面写组队情况/);
 });
+
+// ---- 评审 1:举报队伍在队伍群聊里真能出现(行为测试,不只匹配源码) ----
+function loadChat() {
+  const requests = [];
+  // 会话页 onShow 起 8 秒轮询:单测里不真起计时器(否则进程不退)
+  global.setInterval = () => 0; global.clearInterval = () => {};
+  global.setTimeout = (fn) => 0; global.clearTimeout = () => {};
+  global.getApp = () => ({ globalData: { user_id: 9, statusBarHeight: 20, navBarHeight: 44, features: {} }, isDevEnv: () => false,
+    getUserID: () => 9, getAvatar: () => '', tips() {}, chooseImage() {}, sendRequest: (o) => { requests.push(o); } });
+  global.getCurrentPages = () => [{}, {}];
+  global.wx = { getStorageSync: () => '', setStorageSync() {}, showLoading() {}, hideLoading() {}, showToast() {}, navigateTo() {}, navigateBack() {}, redirectTo() {},
+    getWindowInfo: () => ({ statusBarHeight: 20, windowWidth: 375, screenHeight: 812, safeArea: { bottom: 800 } }),
+    getSystemInfoSync: () => ({ statusBarHeight: 20, windowWidth: 375, screenHeight: 812, safeArea: { bottom: 800 } }),
+    createSelectorQuery: () => ({ select: () => ({ boundingClientRect: () => ({ exec() {} }) }) }) };
+  let config = null;
+  global.Page = (cfg) => { config = cfg; };
+  const file = require.resolve(path.join(ROOT, 'subpackageB/pages/im/chat/index.js'));
+  delete require.cache[file];
+  require(file);
+  const page = Object.assign({}, config, { data: JSON.parse(JSON.stringify(config.data)) });
+  page.setData = (patch, cb) => { Object.entries(patch).forEach(([k, v]) => { page.data[k] = v; }); if (cb) cb(); };
+  const answer = (url, res) => { const r = requests.filter((o) => o.url === url).pop(); assert.ok(r, url + ' 应已请求'); r.success(res); };
+  return { page, requests, answer };
+}
+const firstScreen = (c) => c.answer('/api/im/messages', { code: 200, data: { list: [], hasMore: false } });
+
+test('评审 1:从会话列表进队伍群聊(带名字 + teamId)首屏就有「举报队伍」,点了打开同一支队伍的举报半屏', () => {
+  const c = loadChat();
+  c.page.onLoad({ type: '4', conversationId: '55', name: '夜行小队', teamId: '31' });
+  c.page.onShow && c.page.onShow();
+  assert.ok(c.page.data.moreSheetItems.includes('举报队伍'));
+  firstScreen(c);
+  assert.deepEqual(c.page.data.moreSheetItems.slice(-2), ['举报队伍', '隐藏会话'], '首屏回包重算菜单后仍在');
+  assert.equal(c.requests.filter((o) => o.url === '/api/im/conversations').length, 0, '已有 teamId:不多读会话列表');
+  c.page.onMoreSelect({ detail: { label: '举报队伍' } });
+  assert.equal(c.page.data.teamReportShow, true);
+  assert.equal(c.page.data.reportTeamId, '31');
+  assert.match(read('subpackageB/pages/im/list/index.js'), /ds\.teamId \? '&teamId=' \+ encodeURIComponent\(ds\.teamId\) : ''/);
+  assert.match(read('subpackageB/pages/im/list/index.wxml'), /data-team-id="\{\{item\.type == 4 && item\.counterparty && item\.counterparty\.teamId \? item\.counterparty\.teamId : ''\}\}"/);
+});
+
+test('评审 1:直达链接(有名字、没 teamId)首屏后补读会话列表拿到 teamId;私信与组局群聊没有「举报队伍」', () => {
+  const c = loadChat();
+  c.page.onLoad({ type: '4', conversationId: '55', name: '夜行小队' });
+  c.page.onShow && c.page.onShow();
+  assert.ok(!c.page.data.moreSheetItems.includes('举报队伍'));
+  firstScreen(c);
+  c.answer('/api/im/conversations', { code: 200, data: [{ conversationId: 55, type: 4, counterparty: { id: 0, nickname: '夜行小队', teamId: 31 } }] });
+  assert.deepEqual(c.page.data.moreSheetItems.slice(-2), ['举报队伍', '隐藏会话']);
+  c.page.onMoreSelect({ detail: { label: '举报队伍' } });
+  assert.equal(c.page.data.reportTeamId, '31');
+
+  const dm = loadChat();
+  dm.page.onLoad({ type: '1', conversationId: '56', name: '阿北', teamId: '31' });
+  firstScreen(dm);
+  assert.ok(!dm.page.data.moreSheetItems.includes('举报队伍'), '私信不出(即使链接带了 teamId)');
+  assert.equal(dm.requests.filter((o) => o.url === '/api/im/conversations').length, 0);
+
+  const hangout = loadChat();
+  hangout.page.onLoad({ type: '4', conversationId: '57', name: '周末组局' });
+  firstScreen(hangout);
+  hangout.answer('/api/im/conversations', { code: 200, data: [{ conversationId: 57, type: 4, counterparty: { id: 0, nickname: '周末组局', bizKey: 'hangout_9' } }] });
+  assert.ok(!hangout.page.data.moreSheetItems.includes('举报队伍'), '组局群聊没有队伍,不出');
+});
+
+// ---- 评审 2:从队伍页回来,主题详情的队伍卡不留旧的 ----
+test('评审 2:回到主题页重读 /my —— 退出后不出卡;同一支队伍人数变了显示新人数,展开的保持展开并重读名单', () => {
+  const c = boot('pages/topic/components/team-card/index.js');
+  const p = c.page;
+  p.data.topicId = '52'; p.data.route = true; c.def.observers['topicId, route'].call(p);
+  c.def.pageLifetimes.show.call(p);   // 第一次 show 跳过
+  assert.equal(c.requests.length, 1);
+  c.requests[0].success({ code: 200, data: [{ id: 7, topicId: 52, status: 0, title: '雪夜', joinedCount: 1, maxMembers: 4 }] });
+  p.onToggle();
+  c.requests[1].success({ code: 200, data: { team: { id: '7', joinedCount: 1, maxMembers: 4 }, members: [{ memberId: '71', role: 1 }] } });
+  // 去队伍页,有人加入后回来
+  c.def.pageLifetimes.show.call(p);
+  assert.equal(c.requests[2].url, '/api/team/my');
+  c.requests[2].success({ code: 200, data: [{ id: 7, topicId: 52, status: 0, title: '雪夜', joinedCount: 2, maxMembers: 4 }] });
+  assert.equal(p.data.card.statusText, '招募中 2/4', '新人数');
+  assert.equal(p.data.open, true, '同一支队伍:保持展开');
+  assert.equal(c.requests[3].url, '/api/team/info', '名单重读');
+  // 退出后回来
+  c.def.pageLifetimes.show.call(p);
+  c.requests[4].success({ code: 200, data: [] });
+  assert.equal(p.data.card, null, '队伍没了不出卡');
+  // 读失败保留上一次
+  p.data.card = { teamId: '7', title: '雪夜' };
+  c.def.pageLifetimes.show.call(p);
+  c.requests[5].success({ code: 500, msg: 'x' });
+  assert.equal(p.data.card.teamId, '7');
+});

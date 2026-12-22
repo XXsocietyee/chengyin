@@ -18,6 +18,14 @@ Component({
   lifetimes: {
     detached() { this._epoch = (this._epoch || 0) + 1 },
   },
+  // 从队伍页回来(退出 / 解散 / 有人加入)要重读 /my:第一次 show 跳过(attached 时 observer 已读过);
+  // 同一支队伍还在就保持展开,名单下次展开再读;队伍没了就不出卡
+  pageLifetimes: {
+    show() {
+      if (!this._shownOnce) { this._shownOnce = true; return }
+      this._refresh()
+    },
+  },
   methods: {
     _load() {
       const epoch = this._epoch = (this._epoch || 0) + 1
@@ -34,6 +42,25 @@ Component({
           const team = M.pickTeam(rows, topicId)
           // 没有队伍(或读不到)不出卡,下面原有的「组队」块照旧
           if (team) this.setData({ card: M.cardView(team) })
+        },
+      })
+    },
+    _refresh() {
+      const app = getApp()
+      const topicId = M.idOf(this.data.topicId)
+      if (!this.data.route || !topicId || !(typeof app.getUserID === 'function' && app.getUserID())) { this._load(); return }
+      const epoch = this._epoch = (this._epoch || 0) + 1
+      app.sendRequest({
+        url: '/api/team/my', method: 'POST', hideLoading: true, autoErrorToast: false,
+        success: (res) => {
+          if (epoch !== this._epoch || topicId !== M.idOf(this.data.topicId)) return
+          if (!(res && (res.code == 200 || res.code == '200') && Array.isArray(res.data))) return   // 读不到:保留上一次确认的卡
+          const team = M.pickTeam(res.data, topicId)
+          const card = team ? M.cardView(team) : null
+          const same = !!(card && this.data.card && card.teamId === this.data.card.teamId)
+          this._infoDone = false   // 名单可能变了:下次展开重读
+          this.setData({ card, open: same && this.data.open, state: '', members: [], countText: '' })
+          if (same && this.data.open) this._loadInfo()
         },
       })
     },
