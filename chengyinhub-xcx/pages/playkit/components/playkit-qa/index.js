@@ -195,8 +195,6 @@ Component({
     imgFailed: false,
     picGrid: false,
     typed: '',
-    /* F02 答错后全选高亮保留的输入(input selection-end);-1 = 不选 */
-    selectAll: -1,
     typeWrong: false,
     playing: false,
     waveBars: WAVE_ROWS,
@@ -310,7 +308,7 @@ Component({
         return;
       }
       const kept = String(typedNow(this, true));
-      this.setData({ submitted: false, typed: kept, typeWrong: true, selectAll: kept.length, ctaDisabled: !kept.trim(), fbHead: HEAD_NO, feedback: qaFeedback(this.data.feedbackText || (this.data.authoredOutcome === 'FAIL' ? '' : RETRY_TEXT)) });
+      this.setData({ submitted: false, typed: kept, typeWrong: true, ctaDisabled: !kept.trim(), fbHead: HEAD_NO, feedback: qaFeedback(this.data.feedbackText || (this.data.authoredOutcome === 'FAIL' ? '' : RETRY_TEXT)) });
       if (this.data.poolOn) this._paintQaPool();   // 字符池:已放的字不清,按钮按「填满没有」重新亮
     },
     /* 证据表:选项状态 / 题面 / 判错规则一变就重画表(派生到 tableRows / ruleList,不写回被监听的键) */
@@ -615,8 +613,8 @@ Component({
       const off = !typed.trim();
       const dropFb = !!this.data.feedback && !this.data.fbGone;   // 判错那句留到玩家再动手
       // P-10:下一次输入即清掉描红。只有按钮亮灭 / 描红 / 判错那句真要变时才 setData,平时按键不碰视图
-      if (this.data.ctaDisabled !== off || this.data.typeWrong || this.data.selectAll !== -1 || dropFb) {
-        this.setData({ ctaDisabled: off, typeWrong: false, selectAll: -1, fbGone: this.data.fbGone || dropFb });
+      if (this.data.ctaDisabled !== off || this.data.typeWrong || dropFb) {
+        this.setData({ ctaDisabled: off, typeWrong: false, fbGone: this.data.fbGone || dropFb });
       }
     },
     onHint() { this.triggerEvent('hint'); },
@@ -836,9 +834,8 @@ Component({
       const kept = this.data.mode === 'type' ? String(typedNow(this)) : '';
       // 字段写死成字面量,不拼 patch:动态 setData 门禁核不出写了哪些顶层字段
       this.setData({
-        // F02 答错保留输入并全选:玩家直接改,不用重打
+        // F02 答错保留输入:玩家直接改,不用重打(全选的 selection 绑定已随 c5b333d02 打字不收键盘拿掉)
         typed: kept,
-        selectAll: kept.length,
         submitted: false,
         typeWrong: this.data.mode === 'type',
         feedback: qaFeedback(d.feedback || (this.data.mode === 'type' ? RETRY_TEXT : '')),

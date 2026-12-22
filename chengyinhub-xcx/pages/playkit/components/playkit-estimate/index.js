@@ -158,7 +158,6 @@ Component({
     hintOn: { type: Boolean, value: false },
   },
   data: {
-    lastIndex: 0,
     ratio: 0,
     curText: '0',
     locked: false,
@@ -208,7 +207,8 @@ Component({
       const keep = this._paintSig === sig && !!this._ticks && !this.data.result;
       this._paintSig = sig;
       this._ticks = ticks;
-      this.setData({ lastIndex: Math.max(0, ticks.length - 1), locked: !!this.data.result, submitting: false });
+      this._lastIndex = Math.max(0, ticks.length - 1);   // 只给轨上手势换算用,不渲染(U4)
+      this.setData({ locked: !!this.data.result, submitting: false });
       if (!keep) {
         const back = !!(this.data.result || this._retry);
         this._paint(back ? nearestIndex(ticks, this.data.guess) : initialIndex(ticks));
@@ -265,7 +265,7 @@ Component({
     },
     _slideTo(x) {
       if (this.data.locked || !this._rect || !Number.isFinite(x)) return;
-      this.onSlide({ detail: { value: xToIndex(x, this._rect, this.data.lastIndex, this._thumbW) } });
+      this.onSlide({ detail: { value: xToIndex(x, this._rect, this._lastIndex, this._thumbW) } });
     },
     // 按在轨上 = 跳到那一格;横拖跟手;松手落在最后一格。locked(交过)一律不接
     onTrackStart(e) {

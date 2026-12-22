@@ -72,7 +72,7 @@ test('作者写了没通过的话:答错描红、保留输入并全选,不叠兜
   def.observers.attempts.call(c, 1)
   assert.equal(c.data.typeWrong, true)
   assert.equal(c.data.typed, '黄浦江', 'F02:保留玩家输入')
-  assert.equal(c.data.selectAll, 3, '全选高亮,玩家可以直接改')
+  assert.equal(c.data.selectAll, undefined, '全选的 selection 绑定已随真机 1219 P0(c5b333d02)拿掉,不再 setData 死字段')
   assert.equal(c.data.ctaDisabled, false, '输入还在,可以改了再交')
   assert.equal(c.data.feedback, '')
 })
@@ -138,10 +138,10 @@ test('文字提交只在非空输入时启用；答错保留输入,改了可以�
   def.methods.onCta.call(c);
   assert.deepEqual(events, [{ name: 'submit', detail: { mode: 'type', input: 'C02、B04' } }]);
   def.methods.settle.call(c, false, {});
-  assert.equal(c.data.typed, 'C02、B04'); assert.equal(c.data.selectAll, 7); assert.equal(c.data.ctaDisabled, false);
+  assert.equal(c.data.typed, 'C02、B04'); assert.equal(c.data.ctaDisabled, false);
   assert.equal(c.data.feedback, '还不对，再看看题面');
   def.methods.settle.call(c, false, { feedback: '前两个对了' });
   assert.equal(c.data.feedback, '前两个对了', '服务端回复替换兜底句');
   def.methods.onInput.call(c, { detail: { value: '' } });
-  assert.equal(c.data.ctaDisabled, true); assert.equal(c.data.selectAll, -1);
+  assert.equal(c.data.ctaDisabled, true);
 });
