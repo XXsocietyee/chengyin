@@ -156,8 +156,8 @@ public class AccountFootprintEraser {
         s.add(step(supportTicketService::scrubByMember, "cms_support_ticket"));
         s.add(step(fundPreflightMapper::scrubContextByMember, "fund_action_preflight"));
         s.add(step(playerGrowthMapper::clearLastCheckinByMember, "player_growth"));
-        // 扫码收藏品归门店:行留下,创建人置空;用到本人文件的先放下文件并暂停,等店里另一人重新上传
-        s.add(step(collectibleErasure::detachItems, "merchant_collectible_item", "app_media_asset"));
+        // 扫码收藏品归门店:行、状态和文件都留下,只置空创建人(文件有人在用,照片删除会保留)
+        s.add(step(collectibleErasure::detachCreator, "merchant_collectible_item"));
         // ---- AI 对话:与「删除我的 AI 对话」同一组 SQL、同一顺序,加入本事务(会员锁已在上面取得)。
         //      不直接调 deleteForUser:它要求 ums_member 行存在,而账号行已不存在的注销也要清。
         s.add(step(npcChatWriteService::eraseForDeregistration, "npc_asr_intent", "npc_chat_request", "npc_chat_log"));

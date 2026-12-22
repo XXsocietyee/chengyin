@@ -490,6 +490,46 @@ abstract class AccountMediaErasureScenarios {
         assertEquals("APPROVED", assetState(registeredByOther));
     }
 
+    /**
+     * 扫码收藏品归门店:上传模型和缩略图的店员注销后,两件文件仍被收藏品引用([asset-id] 登记),
+     * 照片删除只记 STILL_USED、不封口不删;登记表行仍是 APPROVED、对象键不变,签名照常出地址(与上传者是否还在无关)。
+     */
+    @Test
+    void aShopCollectiblesModelAndThumbnailOutliveTheUploaderAndCanStillBeSigned() throws Exception {
+        f.member(A);
+        String model = key("usdz");
+        String thumbnail = key("png");
+        f.db.update("insert into app_media_asset(member_id,object_key,media_type,review_state,version,create_time,update_time)"
+                + " values(?,?,'MODEL3D','APPROVED',0,?,?)", A, model, new Date(now), new Date(now));
+        long modelId = assetId(model);
+        long thumbnailId = register(A, thumbnail, "APPROVED");
+        f.storage.objects.put(model, String.valueOf(A));
+        f.storage.objects.put(thumbnail, String.valueOf(A));
+        long item = f.insert("merchant_collectible_item", values("merchant_id", MERCHANT, "created_by_member_id", A,
+                "status", "LIVE", "model_asset_id", modelId, "model_format", "USDZ", "thumbnail_asset_id", thumbnailId));
+
+        f.deregister(A);
+        assertEquals(Set.of(model, thumbnail), queue(A).keySet(), "本人上传的文件照常排队");
+        run(3);
+
+        assertTrue(f.storage.deleted.isEmpty(), "收藏品还在用,一件都不能删");
+        assertEquals("STILL_USED", reason(model));
+        assertEquals("STILL_USED", reason(thumbnail));
+        assertEquals("APPROVED", assetState(model), "不封口,玩家照常能看到");
+        assertEquals("APPROVED", assetState(thumbnail));
+        assertNull(f.db.queryForObject("select created_by_member_id from merchant_collectible_item where id=?", Long.class, item));
+
+        com.chengyinhub.business.service.impl.AppMediaAssetService assets = new com.chengyinhub.business.service.impl.AppMediaAssetService(
+                f.sql.getMapper(com.chengyinhub.business.mapper.AppMediaAssetMapper.class), null);
+        try (org.mockito.MockedStatic<com.chengyinhub.common.utils.file.FileOssUploadUtils> oss =
+                     mockStatic(com.chengyinhub.common.utils.file.FileOssUploadUtils.class)) {
+            oss.when(() -> com.chengyinhub.common.utils.file.FileOssUploadUtils.generatePresignedUrl(anyString()))
+                    .thenAnswer(call -> "https://signed.example/" + call.getArgument(0));
+            assertEquals("https://signed.example/" + model, assets.approvedUrl(modelId), "签名只看登记行的审核态和对象键");
+            assertEquals("https://signed.example/" + thumbnail, assets.approvedUrl(thumbnailId));
+        }
+    }
+
     /** 注销当天先从头像列排上队(没有证明),7 天后广场行才带着回执来。 */
     @Test
     void aReceiptThatArrivesLaterReopensAFileKeptForLackOfProof() throws Exception {

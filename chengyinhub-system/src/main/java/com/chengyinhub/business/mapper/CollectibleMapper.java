@@ -76,12 +76,7 @@ public interface CollectibleMapper {
     /** 注销:删掉本人全部找到记录(连同地点)。收藏编号不回收:collector_seq 只增不减。 */
     int eraseFindsByMember(@Param("memberId") Long memberId);
 
-    /**
-     * 注销:用到本人上传的模型 / 缩略图的收藏品放下这两件文件(置空),LIVE 转 PAUSED、REVIEW 退回 DRAFT,
-     * 由门店里另一位店员重新上传后再提交;本人的文件随后由 AccountMediaErasureService 删除。
-     */
-    int releaseMediaOfMember(@Param("memberId") Long memberId, @Param("now") LocalDateTime now);
 
-    /** 注销:收藏品归门店,行保留,只把创建人置空。 */
+    /** 注销:收藏品归门店,行、状态和文件都保留,只把创建人置空。 */
     int detachCreator(@Param("memberId") Long memberId);
 }
