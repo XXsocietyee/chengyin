@@ -154,6 +154,10 @@
                     where s.member_id = holder.member_id and s.topic_id = holder.topic_id)
                or exists (select 1 from player_node_progress p
                     where p.member_id = holder.member_id and p.topic_id = holder.topic_id)
+               or exists (select 1 from orient_task_attempt a
+                    where a.member_id = holder.member_id and a.topic_id = holder.topic_id)
+               or exists (select 1 from orient_task_completion c
+                    where c.member_id = holder.member_id and c.topic_id = holder.topic_id)
                or exists (select 1 from game_runtime_session g
                     where g.owner_type = 1 and g.owner_id = holder.member_id and g.topic_id = holder.topic_id)
         )

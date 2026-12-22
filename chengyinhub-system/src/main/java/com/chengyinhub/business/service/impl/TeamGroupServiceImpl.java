@@ -154,10 +154,12 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
     private AlarmService alarmService;
     @Autowired private org.springframework.transaction.PlatformTransactionManager cancellationTransactions;
     @Autowired private com.chengyinhub.business.service.support.CommittedOfficialNoticeService officialNotices;
+    @Autowired private com.chengyinhub.business.service.IMarketingGiftPlayEligibility giftPlayEligibility;
     @Autowired private WechatVerifiedPaymentFactService verifiedPaymentFacts;
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    // 读已提交:等报名行锁期间对方可能刚提交「开始路线」,可重复读只看得见本事务开头的旧快照,会一边在玩一边全额退。
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public int cancelPaidRegistration(Long registrationId, Long operatorMemberId) {
         RestoreDispatchGuard.requireDispatchAllowed();
         CmsRegistration r = cmsRegistrationMapper.selectCmsRegistrationById(registrationId);
@@ -1877,14 +1879,33 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
 
     @Override
     public void notifyRouteDelisted(Long topicId) {
+        List<CmsRegistration> tickets;
         try {
-            for (CmsRegistration ticket : cmsRegistrationMapper.selectUnexpiredPaidRoutePasses(topicId)) {
-                enqueueRouteTicketNotice("route-delisted:" + ticket.getId(), ticket, "你买的路线已停止售卖",
-                        "「" + ticket.getActivityTitle() + "」不再对外售卖，你的票在有效期内仍可使用。");
-            }
+            tickets = cmsRegistrationMapper.selectUnexpiredPaidRoutePasses(topicId);
         } catch (RuntimeException failure) {
             routeTicketNoticeFailed("路线停售通知未登记", "topicId=" + topicId, failure);
+            return;
         }
+        int missed = 0;
+        RuntimeException last = null;
+        for (CmsRegistration ticket : tickets) {
+            // 停售只触发一次、没有补发:一张票失败不能让后面的人都收不到;告警合成一条
+            try {
+                if (givenAway(ticket, topicId)) continue;
+                enqueueRouteTicketNotice("route-delisted:" + ticket.getId(), ticket, "你买的路线已停止售卖",
+                        "「" + ticket.getActivityTitle() + "」不再对外售卖，你的票在有效期内仍可使用。");
+            } catch (RuntimeException failure) {
+                missed++;
+                last = failure;
+            }
+        }
+        if (last != null) routeTicketNoticeFailed("路线停售通知未登记", "topicId=" + topicId + " 未登记 " + missed + " 张", last);
+    }
+
+    /** 买来送人的票:买家自己不能玩,不对买家说「你的票」。 */
+    private boolean givenAway(CmsRegistration ticket, Long topicId) {
+        return giftPlayEligibility.playFacts(ticket.getMemberId(), 1L, topicId).stream()
+                .anyMatch(gift -> ticket.getId().equals(gift.getRegistrationId()) && gift.withholds(ticket.getMemberId()));
     }
 
     @Override
@@ -1897,6 +1918,7 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
             try {
                 // 开过局的不受到期影响,不提醒
                 if (Boolean.TRUE.equals(seatInvitationMapper.hasOrderStarted(ticket.getId()))) continue;
+                if (givenAway(ticket, ticket.getOwnerId())) continue;
                 enqueueRouteTicketNotice("route-expiring:" + ticket.getId() + ":" + ticket.getExpiresAt().getTime(),
                         ticket, "路线票快到期了", "「" + ticket.getActivityTitle() + "」可玩至"
                                 + CmsRegistrationServiceImpl.selfPlayLastDayText(ticket.getExpiresAt()) + "，你还没开始。");

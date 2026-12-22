@@ -176,6 +176,14 @@ class RegistrationSeatInvitationMySqlIT {
             assertFalse(invitations.hasOrderStarted(31L));
             jdbc.update("INSERT INTO game_runtime_session (id,owner_type,owner_id,topic_id,status) VALUES (1,1,51,41,1)");
             assertTrue(invitations.hasOrderStarted(31L));
+            jdbc.update("DELETE FROM game_runtime_session");
+            for (String orient : List.of("orient_task_attempt", "orient_task_completion")) {
+                assertFalse(invitations.hasOrderStarted(31L));
+                jdbc.update("INSERT INTO " + orient + " (id,member_id,topic_id) VALUES (1,51,41)");
+                assertTrue(invitations.hasOrderStarted(31L), "定向任务交过答案也是开始过:" + orient);
+                jdbc.update("DELETE FROM " + orient);
+            }
+            jdbc.update("INSERT INTO game_runtime_session (id,owner_type,owner_id,topic_id,status) VALUES (1,1,51,41,1)");
             jdbc.update("UPDATE cms_registration SET topic_id=NULL,owner_type=1,owner_id=41 WHERE id=31");
             assertTrue(invitations.hasOrderStarted(31L), "没存 topic_id 的路线票按 owner_id 认路线,不能当成没开始");
         } finally {

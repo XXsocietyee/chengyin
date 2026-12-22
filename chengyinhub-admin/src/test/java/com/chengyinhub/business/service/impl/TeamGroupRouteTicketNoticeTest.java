@@ -34,6 +34,8 @@ class TeamGroupRouteTicketNoticeTest {
 
     private final CmsRegistrationMapper registrations = mock(CmsRegistrationMapper.class);
     private final RegistrationSeatInvitationMapper seats = mock(RegistrationSeatInvitationMapper.class);
+    private final com.chengyinhub.business.service.IMarketingGiftPlayEligibility gifts =
+            mock(com.chengyinhub.business.service.IMarketingGiftPlayEligibility.class);
     private final CommittedOfficialNoticeService notices = mock(CommittedOfficialNoticeService.class);
     private final AlarmService alarm = mock(AlarmService.class);
     private final TeamGroupServiceImpl service = new TeamGroupServiceImpl();
@@ -43,6 +45,7 @@ class TeamGroupRouteTicketNoticeTest {
         ReflectionTestUtils.setField(service, "cmsRegistrationMapper", registrations);
         ReflectionTestUtils.setField(service, "seatInvitationMapper", seats);
         ReflectionTestUtils.setField(service, "officialNotices", notices);
+        ReflectionTestUtils.setField(service, "giftPlayEligibility", gifts);
         ReflectionTestUtils.setField(service, "alarmService", alarm);
         ReflectionTestUtils.setField(service, "cancellationTransactions", transactions());
     }
@@ -60,6 +63,7 @@ class TeamGroupRouteTicketNoticeTest {
         CmsRegistration row = new CmsRegistration();
         row.setId(id);
         row.setMemberId(member);
+        row.setOwnerId(41L);
         row.setActivityTitle("七封信");
         row.setExpiresAt(EXPIRES);
         return row;
@@ -84,6 +88,36 @@ class TeamGroupRouteTicketNoticeTest {
         service.notifyRouteDelisted(41L);
 
         verify(alarm).alarm(anyString(), anyString());
+    }
+
+    /** x1222-L2:停售只发生一次,一张票登记失败不能让后面的人都收不到。 */
+    @Test
+    void oneFailedDelistNoticeDoesNotStopTheRest() {
+        when(registrations.selectUnexpiredPaidRoutePasses(41L)).thenReturn(Arrays.asList(ticket(7, 51), ticket(8, 52)));
+        when(notices.enqueueOfficial(any(), eq(51L), any(), any())).thenThrow(new IllegalStateException("db"));
+
+        service.notifyRouteDelisted(41L);
+
+        verify(notices).enqueueOfficial(eq("route-delisted:8"), eq(52L), anyString(), anyString());
+        verify(alarm).alarm(anyString(), anyString());
+    }
+
+    /** x1222-L2:票买来送人了,买家自己不能用,不该对买家说「你的票仍可使用」「你还没开始」。 */
+    @Test
+    void ticketGivenAwayAsAGiftSendsTheBuyerNothing() {
+        com.chengyinhub.business.domain.GiftPlayFact gift = new com.chengyinhub.business.domain.GiftPlayFact();
+        gift.setRegistrationId(7L);
+        gift.setStatus(com.chengyinhub.business.domain.GiftPlayFact.STATUS_CLAIMED);
+        gift.setClaimedMemberId(99L);
+        when(gifts.playFacts(51L, 1L, 41L)).thenReturn(Collections.singletonList(gift));
+        when(registrations.selectUnexpiredPaidRoutePasses(41L)).thenReturn(Arrays.asList(ticket(7, 51), ticket(8, 52)));
+        when(registrations.selectPaidRoutePassesExpiringBetween(any(), any(), anyInt()))
+                .thenReturn(Arrays.asList(ticket(7, 51), ticket(8, 52)));
+
+        service.notifyRouteDelisted(41L);
+        assertEquals(1, service.remindExpiringRouteTickets(NOON));
+
+        verify(notices, never()).enqueueOfficial(any(), eq(51L), any(), any());
     }
 
     @Test

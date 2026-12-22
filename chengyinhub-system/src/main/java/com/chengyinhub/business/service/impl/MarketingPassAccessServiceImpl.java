@@ -21,6 +21,8 @@ import java.util.Set;
 public class MarketingPassAccessServiceImpl implements IMarketingPassAccessService {
 
     private final CmsRegistrationMapper registrationMapper;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.IMarketingGiftPlayEligibility giftPlayEligibility;
 
     public MarketingPassAccessServiceImpl(CmsRegistrationMapper registrationMapper) {
         this.registrationMapper = registrationMapper;
@@ -31,6 +33,14 @@ public class MarketingPassAccessServiceImpl implements IMarketingPassAccessServi
     public boolean hasActiveAccess(long memberId, long topicId) {
         if (memberId <= 0 || topicId <= 0) return false;
         List<CmsRegistration> rows = registrationMapper.selectCmsRegistrationList(probe(memberId, topicId));
+        if (rows != null && !rows.isEmpty() && giftPlayEligibility != null) {
+            // 买来送人的票挂在买家名下,但买家自己开不了局(CurrentPlayRegistration 同口径)
+            Set<Long> givenAway = giftPlayEligibility.playFacts(memberId, 1L, topicId).stream()
+                    .filter(gift -> gift.withholds(memberId))
+                    .map(com.chengyinhub.business.domain.GiftPlayFact::getRegistrationId)
+                    .collect(java.util.stream.Collectors.toSet());
+            rows = rows.stream().filter(row -> row == null || !givenAway.contains(row.getId())).toList();
+        }
         return hasLivePass(rows, new Date());
     }
 

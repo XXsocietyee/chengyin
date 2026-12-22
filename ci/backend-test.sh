@@ -64,6 +64,8 @@ MYBATIS_ITS=(
   ComplaintPickerOwnerType3RealDbIT
   # 路线票停售 / 快到期通知的取数条件,与按城市编号找路线。
   RouteTicketNoticeMySqlIT
+  # 「开始路线」与退款同时发生:退款必须看见刚提交的开局,不能一边在玩一边全额退。
+  RefundVersusStartMySqlIT
   CoopMapperMyBatisIT
   CoopInviteOriginalRequestMySqlIT
   ClubPostLikeAuthorizationMySqlIT
