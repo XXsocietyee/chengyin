@@ -266,8 +266,25 @@ public class ApiLoginController extends BaseController {
     @Anonymous
     public AjaxResult userInfo() {
         AjaxResult ajax = AjaxResult.success();
-        ajax.put("appUser", userInfoView(getLoginAppUser().getAppUser()));
+        java.util.Map<String, Object> view = userInfoView(getLoginAppUser().getAppUser());
+        putMemberRole(view);
+        ajax.put("appUser", view);
         return ajax;
+    }
+
+    /**
+     * App 的 currentAccount 以 appUser.role ∈ {player, club, merchant} 恢复会话；会话对象 AppUser 不带 RBAC 角色，
+     * 这里只读当前登录者本人(userId 来自 token)的 ums_member.role 追加进视图，不接受任何客户端传入的 id。
+     */
+    void putMemberRole(java.util.Map<String, Object> view) {
+        Object userId = view.get("userId");
+        if (!(userId instanceof Long) || umsMemberService == null) {
+            return;
+        }
+        UmsMember member = umsMemberService.selectUmsMemberById((Long) userId);
+        if (member != null && StringUtils.isNotEmpty(member.getRole())) {
+            view.put("role", member.getRole());
+        }
     }
 
     /** 会话对象只按白名单输出，口令/盐/查询参数等内部字段不进响应（与 Codex 90883a923e 字段集一致）。 */
@@ -501,7 +518,14 @@ public class ApiLoginController extends BaseController {
     public AjaxResult smsSend(String phone, HttpServletRequest request) {
         SmsVerificationService.SendResult result = smsVerificationService.send(
                 phone, TrustedProxyIpResolver.resolve(request));
-        return result.isSuccess() ? success(result.getMessage()) : error(result.getMessage());
+        if (result.isSuccess()) {
+            return success(result.getMessage());
+        }
+        AjaxResult failure = error(result.getMessage());
+        if (StringUtils.isNotEmpty(result.getErrorCode())) {
+            failure.put("errorCode", result.getErrorCode());
+        }
+        return failure;
     }
 
     @PostMapping("/login/phone")
