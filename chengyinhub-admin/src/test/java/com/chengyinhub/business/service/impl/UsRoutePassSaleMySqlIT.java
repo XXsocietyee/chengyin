@@ -26,7 +26,6 @@ import com.chengyinhub.business.it.P0AcceptanceSchema;
 import org.apache.ibatis.session.LocalCacheScope;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.mockito.Mockito;
 import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.aop.framework.ProxyFactory;
@@ -63,7 +62,9 @@ import static org.mockito.Mockito.*;
  * CmsRegistrationMapper.hasActiveTopicStoryAccess(全章节可读)、TopicPublicationService.publicationStatus(publish-status)。
  *
  * <p>Mock 只用于外部系统与本链路不触达的旁支:微信支付 / 虚拟支付网关、通知、内容安全、额度、媒体、IM、
- * 结算/成长/积分等支付后下游、内容修订存档。控制器层(登录、实名、内容安全送检)不在本类里,见 docs/api/route-outside-china.md。
+ * 结算/成长/积分等支付后下游、内容修订存档、票种复制(本路线没有票)。建题读俱乐部归属用一个直接转发 ClubMapper 的
+ * IClubService 替身(与 ClubServiceImpl 同一 SQL)。控制器层(登录、实名、封面上传、内容安全送检)不在本类里,
+ * 见 docs/api/route-outside-china.md。
  *
  * <p>两个 MyBatis 工厂共用同一个 Spring 事务连接;本类把两边的一级缓存都设为 STATEMENT,
  * 免得一个工厂里的旧读把另一个工厂刚写的行盖住(生产只有一个工厂,不存在这个问题)。
