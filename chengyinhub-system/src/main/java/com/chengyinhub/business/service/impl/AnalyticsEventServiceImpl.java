@@ -79,49 +79,77 @@ public class AnalyticsEventServiceImpl implements IAnalyticsEventService {
         if (request == null || request.getEvents() == null || request.getEvents().isEmpty()) {
             return 0;
         }
-        int accepted = 0;
-        for (AnalyticsEventDTO item : request.getEvents()) {
-            Date occurredAt = item.getOccurredAt() == null ? new Date() : item.getOccurredAt();
-            BizEventLog event = new BizEventLog();
-            event.setEventName(item.getEventName());
-            event.setMemberId(memberId);
-            // 成员归因使用认证态 memberId，不持久化客户端可控的 openid/anonymousId。
-            event.setAnonymousId("");
-            event.setSessionId(item.getSessionId());
-            event.setSource(item.getSource());
-            event.setPagePath(item.getPagePath());
-            event.setBizType(item.getBizType());
-            event.setBizId(item.getBizId());
-            event.setCityCode(item.getCityCode());
-            event.setPropertiesJson(item.getPropertiesJson());
-            if ("community_post_qualified_view".equals(item.getEventName())) {
-                // 原始事件按 user-post-day 去重；跨日消费保留，试点窗口分母再按 user-post 去重。
-                String statDate = occurredAt.toInstant().atZone(ANALYTICS_ZONE)
-                        .toLocalDate().format(DateTimeFormatter.ISO_LOCAL_DATE);
-                event.setIdempotencyKey("community-post-qualified-" + item.getBizId() + "-" + statDate);
-            } else {
-                event.setIdempotencyKey(item.getIdempotencyKey());
-            }
-            event.setActorScope(memberId == null ? "ANONYMOUS" : "MEMBER:" + memberId);
-            event.setOccurredAt(occurredAt);
-            if (isRegistrationOutcome(item.getEventName())) {
-                bindRegistrationFact(memberId, event);
-            }
-            event.setCreateTime(DateUtils.getNowDate());
-            int inserted = bizEventLogMapper.insertBizEventLog(event);
-            if (inserted == 1) {
-                recommendationService.updateProfileFromEvent(event);
-            }
-            if (inserted != 1) {
-                BizEventLog existing = bizEventLogMapper.selectIdempotentEventForUpdate(event);
-                if (existing == null || !sameEvent(existing, event, item.getOccurredAt() == null)) {
-                    throw new IllegalArgumentException("事件幂等键已用于不同内容或未确认落库");
-                }
-            }
-            // 持久化重复事件同样得到确认，但不重复画像副作用。
-            accepted++;
+        List<String> rejected = recordEach(memberId, request.getEvents());
+        for (String code : rejected) {
+            if (REJECT_REGISTRATION_FACT.equals(code)) throw new IllegalArgumentException("成交埋点必须关联原报名事实");
+            if (code != null) throw new IllegalArgumentException("事件幂等键已用于不同内容或未确认落库");
         }
-        return accepted;
+        return rejected.size();
+    }
+
+    /** 幂等键已用于不同内容(或未确认落库)。 */
+    public static final String REJECT_IDEMPOTENCY_CONFLICT = "IDEMPOTENCY_CONFLICT";
+    /** 成交埋点找不到原报名事实。 */
+    public static final String REJECT_REGISTRATION_FACT = "REGISTRATION_FACT";
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public List<String> recordEach(Long memberId, List<AnalyticsEventDTO> events) {
+        List<String> rejected = new ArrayList<>();
+        if (events == null) return rejected;
+        // 业务拒收(冲突 / 无报名事实)在写入前或 INSERT IGNORE 未写入时判出,本条不落库也不回滚同批;
+        // 数据库异常照常抛出整批回滚,客户端保留队列重试。
+        for (AnalyticsEventDTO item : events) {
+            try {
+                recordOne(memberId, item);
+                rejected.add(null);
+            } catch (IllegalArgumentException e) {
+                rejected.add("成交埋点必须关联原报名事实".equals(e.getMessage())
+                        ? REJECT_REGISTRATION_FACT : REJECT_IDEMPOTENCY_CONFLICT);
+            }
+        }
+        return rejected;
+    }
+
+    private void recordOne(Long memberId, AnalyticsEventDTO item) {
+        Date occurredAt = item.getOccurredAt() == null ? new Date() : item.getOccurredAt();
+        BizEventLog event = new BizEventLog();
+        event.setEventName(item.getEventName());
+        event.setMemberId(memberId);
+        // 成员归因使用认证态 memberId，不持久化客户端可控的 openid/anonymousId。
+        event.setAnonymousId("");
+        event.setSessionId(item.getSessionId());
+        event.setSource(item.getSource());
+        event.setPagePath(item.getPagePath());
+        event.setBizType(item.getBizType());
+        event.setBizId(item.getBizId());
+        event.setCityCode(item.getCityCode());
+        event.setPropertiesJson(item.getPropertiesJson());
+        if ("community_post_qualified_view".equals(item.getEventName())) {
+            // 原始事件按 user-post-day 去重；跨日消费保留，试点窗口分母再按 user-post 去重。
+            String statDate = occurredAt.toInstant().atZone(ANALYTICS_ZONE)
+                    .toLocalDate().format(DateTimeFormatter.ISO_LOCAL_DATE);
+            event.setIdempotencyKey("community-post-qualified-" + item.getBizId() + "-" + statDate);
+        } else {
+            event.setIdempotencyKey(item.getIdempotencyKey());
+        }
+        event.setActorScope(memberId == null ? "ANONYMOUS" : "MEMBER:" + memberId);
+        event.setOccurredAt(occurredAt);
+        if (isRegistrationOutcome(item.getEventName())) {
+            bindRegistrationFact(memberId, event);
+        }
+        event.setCreateTime(DateUtils.getNowDate());
+        int inserted = bizEventLogMapper.insertBizEventLog(event);
+        if (inserted == 1) {
+            recommendationService.updateProfileFromEvent(event);
+        }
+        if (inserted != 1) {
+            BizEventLog existing = bizEventLogMapper.selectIdempotentEventForUpdate(event);
+            if (existing == null || !sameEvent(existing, event, item.getOccurredAt() == null)) {
+                throw new IllegalArgumentException("事件幂等键已用于不同内容或未确认落库");
+            }
+        }
+        // 持久化重复事件同样得到确认，但不重复画像副作用。
     }
 
     private boolean isRegistrationOutcome(String eventName) {

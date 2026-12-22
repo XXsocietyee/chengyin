@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- r17-L04 玩家卡住巡检:只读聚合,不建表、不写库。所有结果只含 topic/node/chapter id 与计数,不带会员身份。 -->
+<mapper namespace="com.chengyinhub.business.mapper.PlayStuckMonitorMapper">
+
+    <resultMap id="HotspotResult" type="com.chengyinhub.business.domain.monitor.PlayStuckHotspot">
+        <result property="topicId" column="topic_id"/>
+        <result property="targetId" column="target_id"/>
+        <result property="cnt" column="cnt"/>
+        <result property="actors" column="actors"/>
+        <result property="peak" column="peak"/>
+        <result property="kind" column="kind"/>
+    </resultMap>
+
+    <!-- R1 节点停滞 -->
+    <select id="selectNodeStalls" resultMap="HotspotResult">
+        select topic_id, ifnull(current_node_id, 0) as target_id, count(*) as cnt, count(distinct member_id) as actors,
+               max(timestampdiff(MINUTE, update_time, #{now})) as peak, 'node_stall' as kind
+        from topic_route_session
+        where status = 0 and completed_at is null
+          and update_time &gt;= #{oldest} and update_time &lt;= #{newest}
+        group by topic_id, current_node_id
+        order by cnt desc, peak desc
+        limit 50
+    </select>
+
+    <!-- R3 动作失败循环:先按局聚合,再按节点聚合 -->
+    <select id="selectFailLoops" resultMap="HotspotResult">
+        select topic_id, node_id as target_id, sum(n) as cnt, count(*) as actors, max(n) as peak, 'fail_loop' as kind
+        from (
+            select s.topic_id, a.node_id, a.session_id, count(*) as n
+            from topic_route_action a
+            join topic_route_session s on s.id = a.session_id
+            where a.create_time &gt;= #{since} and a.outcome_code in ('MISTAKE', 'GAMEPLAY_FAIL')
+            group by s.topic_id, a.node_id, a.session_id
+        ) t
+        group by topic_id, node_id
+        order by cnt desc
+        limit 50
+    </select>
+
+    <!-- R2 章末哑点 / 死胡同(走 idx_biz_event_name_time);chapter_continue_tap 只算 blocked != none -->
+    <select id="selectDeadTaps" resultMap="HotspotResult">
+        select cast(ifnull(topic_ref, '0') as unsigned) as topic_id, ifnull(biz_id, 0) as target_id, count(*) as cnt,
+               count(distinct member_id) as actors, 0 as peak, event_name as kind
+        from (
+            select event_name, biz_id, member_id,
+                   case when json_valid(properties_json) then json_unquote(json_extract(properties_json, '$.topicId')) end as topic_ref,
+                   case when json_valid(properties_json) then json_unquote(json_extract(properties_json, '$.blocked')) end as blocked
+            from biz_event_log
+            where event_name in ('tap_dead', 'chapter_continue_tap', 'flow_dead_end')
+              and occurred_at &gt;= #{since}
+        ) e
+        where event_name &lt;&gt; 'chapter_continue_tap' or (blocked is not null and blocked &lt;&gt; 'none')
+        group by event_name, topic_ref, biz_id
+        order by cnt desc
+        limit 50
+    </select>
+
+    <!-- R4a 照片判定卡住 -->
+    <select id="countStalePhotoIntents" resultType="int">
+        select count(*) from photo_check_intent
+        where state in ('IN_FLIGHT', 'UNKNOWN') and updated_at &lt; #{cutoff} and updated_at &gt;= #{oldest}
+    </select>
+
+    <select id="sampleStalePhotoIntentIds" resultType="java.lang.Long">
+        select id from photo_check_intent
+        where state in ('IN_FLIGHT', 'UNKNOWN') and updated_at &lt; #{cutoff} and updated_at &gt;= #{oldest}
+        order by id asc limit 20
+    </select>
+
+    <!-- R4b 高级玩法超时未收口(走 idx_runtime_deadline) -->
+    <select id="countOverdueRuntimeSessions" resultType="int">
+        select count(*) from game_runtime_session
+        where status = 0 and deadline_at &lt; #{now} and deadline_at &gt;= #{oldest}
+    </select>
+
+    <!-- R5 管道失明 -->
+    <select id="countEventsSince" resultType="int">
+        select count(*) from biz_event_log where event_name = #{eventName} and occurred_at &gt;= #{since}
+    </select>
+
+    <select id="countActiveSessionsSince" resultType="int">
+        select count(*) from topic_route_session
+        where status = 0 and completed_at is null and update_time &gt;= #{since}
+    </select>
+</mapper>

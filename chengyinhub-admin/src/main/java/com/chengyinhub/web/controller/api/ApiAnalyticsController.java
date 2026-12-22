@@ -3,6 +3,7 @@ package com.chengyinhub.web.controller.api;
 import com.chengyinhub.business.domain.dto.AnalyticsBatchDTO;
 import com.chengyinhub.business.domain.dto.AnalyticsEventDTO;
 import com.chengyinhub.business.service.IAnalyticsEventService;
+import static com.chengyinhub.business.service.impl.AnalyticsEventServiceImpl.REJECT_REGISTRATION_FACT;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.annotation.RateLimiter;
@@ -18,12 +19,15 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map.Entry;
 import java.util.regex.Pattern;
@@ -37,6 +41,8 @@ import java.util.regex.Pattern;
 public class ApiAnalyticsController extends BaseController {
 
     private static final int MAX_BATCH_SIZE = 50;
+    /** 服务端没有给出这一条的落库结果(不应发生):按未确认拒收,客户端出队不重试。 */
+    private static final String REJECT_UNCONFIRMED = "UNCONFIRMED";
     private static final int MAX_PROPERTIES_LENGTH = 4000;
     private static final long MAX_EVENT_AGE_MILLIS = 14L * 24 * 60 * 60 * 1000;
     private static final long MAX_FUTURE_SKEW_MILLIS = 5L * 60 * 1000;
@@ -136,7 +142,16 @@ public class ApiAnalyticsController extends BaseController {
             "finish_offer_shown",
             "finish_offer_click",
             "code_redeem_open",
-            "code_redeem_success"
+            "code_redeem_success",
+            // r17-L04 让「卡住」看得见(小程序 pages/play/utils/chapter-events.js 与 chein-app 同名同字段):
+            //   bizType=topic_chapter / topic_node,properties 只放 topicId/runId/chapterIdx/blocked/control/code 这类 id 与枚举码。
+            "chapter_enter",
+            "chapter_end_shown",
+            "chapter_continue_tap",
+            "tap_dead",
+            "kit_fail",
+            // 客户端被本接口拒收的计数(只带拒收码与条数),用来发现「管道失明」。
+            "analytics_reject"
     ));
     /** stage_issue_report 的分类码:替代材料 / 找不到 / 看不清 / 逻辑有误。 */
     private static final Set<String> STAGE_ISSUE_KINDS = new HashSet<>(Arrays.asList(
@@ -155,6 +170,10 @@ public class ApiAnalyticsController extends BaseController {
     @PostMapping("/events/batch")
     @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
     public AjaxResult recordBatch(@RequestBody AnalyticsBatchDTO request) {
+        // r17-L04:只有「整批形状不对 / 未登录」才整批失败;其余逐条校验,不合法的进 rejected[{index,idempotencyKey,eventName,code}],
+        // 合法的照常落库,accepted = 真正落库(含同内容重放)的条数,msg = 第一条拒收的原文案。
+        // 老客户端只认 accepted == 批大小,有拒收时照旧当失败重试(已落库的按幂等键重放确认,不重复计);
+        // 新客户端(小程序 / chein-app)按 accepted + rejected = 批大小 整批出队,一条坏事件不再把整批永久卡在队列里。
         String error = validateBatch(request);
         if (error != null) {
             return error(error);
@@ -169,60 +188,66 @@ public class ApiAnalyticsController extends BaseController {
             return error("行为采集需要登录");
         }
 
+        List<AnalyticsEventDTO> events = request.getEvents();
+        String[][] rejections = new String[events.size()][];
+        long skew = clockSkew(request.getClientNowAtSend());
         String expectedActorScope = "member:" + memberId;
         Map<Long, Long> visiblePostAuthors = new HashMap<>();
         Set<Long> invisiblePostIds = new HashSet<>();
-        for (AnalyticsEventDTO item : request.getEvents()) {
-            boolean namedCommunityEvent = item.getEventName().startsWith("community_post_");
-            if (namedCommunityEvent && !"community_post".equals(item.getBizType())) {
-                return error("社区事件业务类型必须为 community_post");
+        List<AnalyticsEventDTO> valid = new ArrayList<>();
+        List<Integer> validIndexes = new ArrayList<>();
+        for (int i = 0; i < events.size(); i++) {
+            AnalyticsEventDTO item = events.get(i);
+            String[] rejection = validateEvent(item, skew);
+            if (rejection == null) {
+                rejection = validateScope(item, memberId, expectedActorScope, visiblePostAuthors, invisiblePostIds);
             }
-            boolean communityEvent = namedCommunityEvent
-                    || "community_post".equals(item.getBizType());
-            if ((communityEvent || StringUtils.isNotBlank(item.getActorScope()))
-                    && !expectedActorScope.equals(item.getActorScope())) {
-                return error("登录状态已变化，请丢弃旧埋点");
+            if (rejection != null) {
+                rejections[i] = rejection;
+            } else {
+                valid.add(item);
+                validIndexes.add(i);
             }
-            if (communityEvent && StringUtils.isBlank(item.getIdempotencyKey())) {
-                return error("社区埋点必须携带幂等键");
-            }
-            if (communityEvent && (item.getBizId() == null || item.getBizId() <= 0)) {
-                return error("社区埋点必须关联有效帖文");
-            }
-            if (communityEvent
-                    && !visiblePostAuthors.containsKey(item.getBizId())
-                    && !invisiblePostIds.contains(item.getBizId())) {
-                Long authorId = analyticsEventService.visibleCommunityPostAuthor(memberId, item.getBizId());
-                if (authorId == null) {
-                    invisiblePostIds.add(item.getBizId());
-                } else {
-                    visiblePostAuthors.put(item.getBizId(), authorId);
-                }
-            }
-            if (communityEvent && invisiblePostIds.contains(item.getBizId())) {
-                return error("帖文不存在或不可见");
-            }
-            if ("community_post_qualified_view".equals(item.getEventName())) {
-                if (memberId.equals(visiblePostAuthors.get(item.getBizId()))) {
-                    return error("帖文不可见或不能计入合格阅读");
+        }
+
+        if (!valid.isEmpty()) {
+            List<String> stored = analyticsEventService.recordEach(memberId, valid);
+            for (int j = 0; j < valid.size(); j++) {
+                String code = stored == null || j >= stored.size() ? REJECT_UNCONFIRMED : stored.get(j);
+                if (code != null) {
+                    rejections[validIndexes.get(j)] = reject(code, serviceMessage(code));
                 }
             }
         }
 
-        int accepted;
-        try {
-            accepted = analyticsEventService.recordBatch(memberId, request);
-        } catch (IllegalArgumentException conflict) {
-            if ("成交埋点必须关联原报名事实".equals(conflict.getMessage())) {
-                return error("成交埋点必须关联原报名事实");
+        int accepted = 0;
+        String firstMessage = null;
+        List<Map<String, Object>> rejected = new ArrayList<>();
+        for (int i = 0; i < events.size(); i++) {
+            if (rejections[i] == null) {
+                accepted++;
+                continue;
             }
-            return error("事件幂等键已用于不同内容或未确认落库");
+            AnalyticsEventDTO item = events.get(i);
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("index", i);
+            row.put("idempotencyKey", item == null ? null : item.getIdempotencyKey());
+            row.put("eventName", item == null ? null : item.getEventName());
+            row.put("code", rejections[i][0]);
+            rejected.add(row);
+            if (firstMessage == null) firstMessage = rejections[i][1];
         }
         Map<String, Object> data = new HashMap<>();
         data.put("accepted", accepted);
-        return success(data);
+        data.put("rejected", rejected);
+        AjaxResult result = success(data);
+        if (firstMessage != null) {
+            result.put(AjaxResult.MSG_TAG, firstMessage);
+        }
+        return result;
     }
 
+    /** 整批级校验:空批 / 超过 50 条。 */
     private String validateBatch(AnalyticsBatchDTO request) {
         if (request == null || request.getEvents() == null || request.getEvents().isEmpty()) {
             return "事件不能为空";
@@ -230,57 +255,111 @@ public class ApiAnalyticsController extends BaseController {
         if (request.getEvents().size() > MAX_BATCH_SIZE) {
             return "单次最多上报50条事件";
         }
-        for (AnalyticsEventDTO item : request.getEvents()) {
-            if (item == null || StringUtils.isBlank(item.getEventName())) {
-                return "事件名称不能为空";
+        return null;
+    }
+
+    /** 服务端时钟 − 客户端发送时钟;未带或在 1 分钟内视为 0。只用来校正时间窗,不改写落库时间(保持幂等重放一致)。 */
+    static long clockSkew(Long clientNowAtSend) {
+        if (clientNowAtSend == null || clientNowAtSend <= 0) return 0;
+        long skew = System.currentTimeMillis() - clientNowAtSend;
+        return Math.abs(skew) < 60_000L ? 0 : skew;
+    }
+
+    private static String serviceMessage(String code) {
+        return REJECT_REGISTRATION_FACT.equals(code) ? "成交埋点必须关联原报名事实" : "事件幂等键已用于不同内容或未确认落库";
+    }
+
+    private static String[] reject(String code, String message) {
+        return new String[] {code, message};
+    }
+
+    /** 单条事件的字段校验;返回 {拒收码, 原错误文案},合法返回 null。 */
+    private String[] validateEvent(AnalyticsEventDTO item, long skew) {
+        if (item == null || StringUtils.isBlank(item.getEventName())) {
+            return reject("EVENT_NAME", "事件名称不能为空");
+        }
+        if (!ALLOWED_EVENTS.contains(item.getEventName())) {
+            return reject("UNKNOWN_EVENT", "不支持的埋点事件：" + item.getEventName());
+        }
+        if (StringUtils.isBlank(item.getIdempotencyKey())) {
+            return reject("IDEMPOTENCY_KEY", item.getEventName().startsWith("community_post_")
+                    ? "社区埋点必须携带幂等键" : "埋点必须携带幂等键");
+        }
+        if (item.getBizType() != null) {
+            String normalizedBizType = item.getBizType().trim().toLowerCase(Locale.ROOT);
+            if (normalizedBizType.isEmpty()) {
+                item.setBizType(null);
+            } else if (!BIZ_TYPE_PATTERN.matcher(normalizedBizType).matches()) {
+                return reject("BIZ_TYPE", "业务类型格式不合法");
+            } else {
+                item.setBizType(normalizedBizType);
             }
-            if (!ALLOWED_EVENTS.contains(item.getEventName())) {
-                return "不支持的埋点事件：" + item.getEventName();
+        }
+        if (item.getPropertiesJson() != null && item.getPropertiesJson().length() > MAX_PROPERTIES_LENGTH) {
+            return reject("PROPERTIES_TOO_LONG", "事件属性过长");
+        }
+        if (tooLong(item.getAnonymousId(), 80)
+                || tooLong(item.getSessionId(), 80)
+                || tooLong(item.getSource(), 80)
+                || tooLong(item.getPagePath(), 255)
+                || tooLong(item.getBizType(), 40)
+                || tooLong(item.getCityCode(), 40)
+                || tooLong(item.getIdempotencyKey(), 120)
+                || tooLong(item.getActorScope(), 96)) {
+            return reject("FIELD_TOO_LONG", "事件字段超过长度限制");
+        }
+        if (containsSensitiveProperties(item.getPropertiesJson())) {
+            return reject("SENSITIVE", "事件属性不得包含敏感个人信息");
+        }
+        if ("stage_issue_report".equals(item.getEventName()) && !hasStageIssueKind(item.getPropertiesJson())) {
+            return reject("ISSUE_KIND", "问题分类不合法");
+        }
+        if (ROAM_AI_SURFACE_EVENTS.contains(item.getEventName()) && !isMinimalRoamAiSurfaceEvent(item)) {
+            return reject("ROAM_SURFACE", "漫游 AI 表面埋点不得关联业务对象或携带属性");
+        }
+        if (item.getOccurredAt() != null) {
+            long now = System.currentTimeMillis();
+            long occurredAt = item.getOccurredAt().getTime() + skew;
+            if (occurredAt < now - MAX_EVENT_AGE_MILLIS
+                    || occurredAt > now + MAX_FUTURE_SKEW_MILLIS) {
+                return reject("TIME_WINDOW", "事件时间超出允许窗口");
             }
-            if (StringUtils.isBlank(item.getIdempotencyKey())) {
-                return item.getEventName().startsWith("community_post_")
-                        ? "社区埋点必须携带幂等键" : "埋点必须携带幂等键";
+        }
+        return null;
+    }
+
+    /** 身份 / 社区归属校验(原整批循环,改为逐条)。 */
+    private String[] validateScope(AnalyticsEventDTO item, Long memberId, String expectedActorScope,
+                                   Map<Long, Long> visiblePostAuthors, Set<Long> invisiblePostIds) {
+        boolean namedCommunityEvent = item.getEventName().startsWith("community_post_");
+        if (namedCommunityEvent && !"community_post".equals(item.getBizType())) {
+            return reject("COMMUNITY_BIZ_TYPE", "社区事件业务类型必须为 community_post");
+        }
+        boolean communityEvent = namedCommunityEvent
+                || "community_post".equals(item.getBizType());
+        if ((communityEvent || StringUtils.isNotBlank(item.getActorScope()))
+                && !expectedActorScope.equals(item.getActorScope())) {
+            return reject("ACTOR_SCOPE", "登录状态已变化，请丢弃旧埋点");
+        }
+        if (communityEvent && (item.getBizId() == null || item.getBizId() <= 0)) {
+            return reject("COMMUNITY_POST", "社区埋点必须关联有效帖文");
+        }
+        if (communityEvent
+                && !visiblePostAuthors.containsKey(item.getBizId())
+                && !invisiblePostIds.contains(item.getBizId())) {
+            Long authorId = analyticsEventService.visibleCommunityPostAuthor(memberId, item.getBizId());
+            if (authorId == null) {
+                invisiblePostIds.add(item.getBizId());
+            } else {
+                visiblePostAuthors.put(item.getBizId(), authorId);
             }
-            if (item.getBizType() != null) {
-                String normalizedBizType = item.getBizType().trim().toLowerCase(Locale.ROOT);
-                if (normalizedBizType.isEmpty()) {
-                    item.setBizType(null);
-                } else if (!BIZ_TYPE_PATTERN.matcher(normalizedBizType).matches()) {
-                    return "业务类型格式不合法";
-                } else {
-                    item.setBizType(normalizedBizType);
-                }
-            }
-            if (item.getPropertiesJson() != null && item.getPropertiesJson().length() > MAX_PROPERTIES_LENGTH) {
-                return "事件属性过长";
-            }
-            if (tooLong(item.getAnonymousId(), 80)
-                    || tooLong(item.getSessionId(), 80)
-                    || tooLong(item.getSource(), 80)
-                    || tooLong(item.getPagePath(), 255)
-                    || tooLong(item.getBizType(), 40)
-                    || tooLong(item.getCityCode(), 40)
-                    || tooLong(item.getIdempotencyKey(), 120)
-                    || tooLong(item.getActorScope(), 96)) {
-                return "事件字段超过长度限制";
-            }
-            if (containsSensitiveProperties(item.getPropertiesJson())) {
-                return "事件属性不得包含敏感个人信息";
-            }
-            if ("stage_issue_report".equals(item.getEventName()) && !hasStageIssueKind(item.getPropertiesJson())) {
-                return "问题分类不合法";
-            }
-            if (ROAM_AI_SURFACE_EVENTS.contains(item.getEventName()) && !isMinimalRoamAiSurfaceEvent(item)) {
-                return "漫游 AI 表面埋点不得关联业务对象或携带属性";
-            }
-            if (item.getOccurredAt() != null) {
-                long now = System.currentTimeMillis();
-                long occurredAt = item.getOccurredAt().getTime();
-                if (occurredAt < now - MAX_EVENT_AGE_MILLIS
-                        || occurredAt > now + MAX_FUTURE_SKEW_MILLIS) {
-                    return "事件时间超出允许窗口";
-                }
-            }
+        }
+        if (communityEvent && invisiblePostIds.contains(item.getBizId())) {
+            return reject("COMMUNITY_POST_INVISIBLE", "帖文不存在或不可见");
+        }
+        if ("community_post_qualified_view".equals(item.getEventName())
+                && memberId.equals(visiblePostAuthors.get(item.getBizId()))) {
+            return reject("COMMUNITY_OWN_POST", "帖文不可见或不能计入合格阅读");
         }
         return null;
     }

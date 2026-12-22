@@ -220,7 +220,7 @@ function methods() {
       model.who = d.lead && d.lead.exists ? '你们' : '你';
       model.replay = !!d.carol && !(d.lead && d.lead.exists);   // 能不能再开一局由服务端 replayAllowed 定   // 1.06 业主 B:一个人走写「你」,带队局才写「你们」
       model.bag = d.carolBag;   // 结尾读不到 /items 时用游玩页已有的六格
-      this.setData({ xmasFinale: model });
+      this.setData({ xmasFinale: model }); if (this._chapterShown) this._chapterShown(true, true);   // r17-L04 结局屏真放出来
       noteRun({ topicId: String(d.topicId), regId: d.regId ? String(d.regId) : '', chapter: '', done: true });
       return true;
     },

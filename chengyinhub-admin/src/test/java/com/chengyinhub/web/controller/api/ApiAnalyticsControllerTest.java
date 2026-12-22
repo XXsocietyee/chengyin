@@ -42,7 +42,7 @@ class ApiAnalyticsControllerTest {
     @Test
     void recordBatchRejectsUnkeyedGeneralEventBeforePersistence() {
         AjaxResult result = controller.recordBatch(batch(event("content_view", null)));
-        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertRejectedOnly(result);
         assertEquals("埋点必须携带幂等键", result.get(AjaxResult.MSG_TAG));
         verifyNoInteractions(analyticsEventService);
     }
@@ -50,11 +50,12 @@ class ApiAnalyticsControllerTest {
     @Test
     void conflictingIdentityReturnsFailureRatherThanSuccessAcceptedZero() {
         AnalyticsBatchDTO request = batch(event("content_view", "conflict"));
-        when(analyticsEventService.recordBatch(1001L, request))
-                .thenThrow(new IllegalArgumentException("private event details"));
+        when(analyticsEventService.recordEach(1001L, request.getEvents()))
+                .thenReturn(Collections.singletonList("IDEMPOTENCY_CONFLICT"));
         AjaxResult result = controller.recordBatch(request);
-        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertRejectedOnly(result);
         assertEquals("事件幂等键已用于不同内容或未确认落库", result.get(AjaxResult.MSG_TAG));
+        assertEquals("IDEMPOTENCY_CONFLICT", rejected(result).get(0).get("code"));
     }
 
     @Test
@@ -91,7 +92,7 @@ class ApiAnalyticsControllerTest {
             item.setBizType("topic");
             item.setBizId(42L);
             item.setPropertiesJson("{\"step\":1}");
-            when(analyticsEventService.recordBatch(eq(1001L), org.mockito.ArgumentMatchers.any())).thenReturn(1);
+            stubAllStored();
             AjaxResult result = controller.recordBatch(batch(item));
             assertEquals(200, result.get(AjaxResult.CODE_TAG), name);
         }
@@ -108,7 +109,7 @@ class ApiAnalyticsControllerTest {
 
         AjaxResult result = controller.recordBatch(batch);
 
-        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertRejectedOnly(result);
         assertEquals("不支持的埋点事件：unknown_event", result.get(AjaxResult.MSG_TAG));
     }
 
@@ -123,17 +124,67 @@ class ApiAnalyticsControllerTest {
     }
 
     @Test
-    void recordBatchRejectsWholeBatchWhenThirtySeventhEventIsUnknown() {
+    void recordBatchRejectsOnlyTheThirtySeventhUnknownEventAndStoresTheRest() {
+        // r17-L04:以前一条未知事件让整批 50 条全部失败并永久滞留;现在只拒这一条,其余 49 条照常落库。
         List<AnalyticsEventDTO> events = new ArrayList<>();
         for (int i = 0; i < 50; i++) {
             events.add(event(i == 36 ? "client_only_event" : "content_view", "id-" + i));
         }
+        stubAllStored();
 
         AjaxResult result = controller.recordBatch(batch(events));
 
-        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertEquals(200, result.get(AjaxResult.CODE_TAG));
+        assertEquals(49, data(result).get("accepted"));
+        List<Map<String, Object>> rejected = rejected(result);
+        assertEquals(1, rejected.size());
+        assertEquals(36, rejected.get(0).get("index"));
+        assertEquals("id-36", rejected.get(0).get("idempotencyKey"));
+        assertEquals("UNKNOWN_EVENT", rejected.get(0).get("code"));
         assertEquals("不支持的埋点事件：client_only_event", result.get(AjaxResult.MSG_TAG));
-        verifyNoInteractions(analyticsEventService);
+        verify(analyticsEventService).recordEach(eq(1001L), org.mockito.ArgumentMatchers.argThat(list -> list.size() == 49));
+    }
+
+    @Test
+    void serviceConflictRejectsOnlyThatEvent() {
+        AnalyticsBatchDTO request = batch(Arrays.asList(event("content_view", "a"), event("content_view", "b")));
+        when(analyticsEventService.recordEach(1001L, request.getEvents()))
+                .thenReturn(Arrays.asList(null, "REGISTRATION_FACT"));
+        AjaxResult result = controller.recordBatch(request);
+        assertEquals(200, result.get(AjaxResult.CODE_TAG));
+        assertEquals(1, data(result).get("accepted"));
+        assertEquals("b", rejected(result).get(0).get("idempotencyKey"));
+        assertEquals("成交埋点必须关联原报名事实", result.get(AjaxResult.MSG_TAG));
+    }
+
+    @Test
+    void clockFastPhoneIsCorrectedByClientNowAtSendInsteadOfRejected() {
+        // 手机快 10 分钟:occurredAt 和 clientNowAtSend 都快 10 分钟 → 校正后在窗口内。
+        long fast = 10L * 60 * 1000;
+        AnalyticsEventDTO item = event("chapter_enter", "fast-1");
+        item.setOccurredAt(new Date(System.currentTimeMillis() + fast));
+        AnalyticsBatchDTO request = batch(item);
+        stubAllStored();
+        assertEquals("TIME_WINDOW", rejected(controller.recordBatch(request)).get(0).get("code"));
+        request.setClientNowAtSend(System.currentTimeMillis() + fast);
+        AjaxResult result = controller.recordBatch(request);
+        assertEquals(1, data(result).get("accepted"));
+        assertEquals(0, rejected(result).size());
+        // 落库时间不被改写,同一事件重放仍与首次一致。
+        assertEquals(item.getOccurredAt().getTime(), request.getEvents().get(0).getOccurredAt().getTime());
+    }
+
+    @Test
+    void stuckVisibilityEventsAreWhitelisted() {
+        stubAllStored();
+        for (String name : new String[] { "chapter_enter", "chapter_end_shown", "chapter_continue_tap", "tap_dead",
+                "kit_fail", "analytics_reject" }) {
+            AnalyticsEventDTO item = event(name, "stuck-" + name);
+            item.setBizType("topic_chapter");
+            item.setPropertiesJson("{\"topicId\":\"12\",\"runId\":\"34\",\"chapterIdx\":2,\"blocked\":\"read_cursor\",\"control\":\"chapter_continue\",\"code\":\"subpkg_load\",\"attempt\":3}");
+            AjaxResult result = controller.recordBatch(batch(item));
+            assertEquals(1, data(result).get("accepted"), name);
+        }
     }
 
     @Test
@@ -156,7 +207,7 @@ class ApiAnalyticsControllerTest {
 
         AjaxResult result = controller.recordBatch(batch(event));
 
-        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertRejectedOnly(result);
         assertEquals("事件属性不得包含敏感个人信息", result.get(AjaxResult.MSG_TAG));
     }
 
@@ -164,14 +215,14 @@ class ApiAnalyticsControllerTest {
     @Test
     void recordBatchReturnsAcceptedCountFromService() {
         AnalyticsBatchDTO batch = batch(event("content_view", "id-1"));
-        when(analyticsEventService.recordBatch(eq(1001L), eq(batch))).thenReturn(1);
+        stubAllStored();
 
         AjaxResult result = controller.recordBatch(batch);
 
         assertEquals(200, result.get(AjaxResult.CODE_TAG));
         Map<String, Object> data = (Map<String, Object>) result.get(AjaxResult.DATA_TAG);
         assertEquals(1, data.get("accepted"));
-        verify(analyticsEventService).recordBatch(1001L, batch);
+        verify(analyticsEventService).recordEach(eq(1001L), eq(batch.getEvents()));
     }
 
     @Test
@@ -186,13 +237,13 @@ class ApiAnalyticsControllerTest {
         }
         AnalyticsBatchDTO batch = batch(events);
         when(analyticsEventService.visibleCommunityPostAuthor(1001L, 10L)).thenReturn(2002L);
-        when(analyticsEventService.recordBatch(eq(1001L), eq(batch))).thenReturn(3);
+        stubAllStored();
 
         AjaxResult result = controller.recordBatch(batch);
 
         assertEquals(200, result.get(AjaxResult.CODE_TAG));
         verify(analyticsEventService).visibleCommunityPostAuthor(1001L, 10L);
-        verify(analyticsEventService).recordBatch(1001L, batch);
+        verify(analyticsEventService).recordEach(eq(1001L), eq(batch.getEvents()));
     }
 
     @Test
@@ -202,7 +253,7 @@ class ApiAnalyticsControllerTest {
 
         AjaxResult result = controller.recordBatch(batch(event));
 
-        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertRejectedOnly(result);
         assertEquals("事件字段超过长度限制", result.get(AjaxResult.MSG_TAG));
         verifyNoInteractions(analyticsEventService);
     }
@@ -215,7 +266,7 @@ class ApiAnalyticsControllerTest {
 
         AjaxResult result = controller.recordBatch(batch(event));
 
-        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertRejectedOnly(result);
         assertEquals("登录状态已变化，请丢弃旧埋点", result.get(AjaxResult.MSG_TAG));
         verifyNoInteractions(analyticsEventService);
     }
@@ -228,7 +279,7 @@ class ApiAnalyticsControllerTest {
 
         AjaxResult result = controller.recordBatch(batch(event));
 
-        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertRejectedOnly(result);
         assertEquals("社区事件业务类型必须为 community_post", result.get(AjaxResult.MSG_TAG));
         verifyNoInteractions(analyticsEventService);
     }
@@ -241,7 +292,7 @@ class ApiAnalyticsControllerTest {
         event.setActorScope("member:1001");
         when(analyticsEventService.visibleCommunityPostAuthor(1001L, 42L)).thenReturn(2002L);
         AnalyticsBatchDTO batch = batch(event);
-        when(analyticsEventService.recordBatch(1001L, batch)).thenReturn(1);
+        stubAllStored();
 
         AjaxResult result = controller.recordBatch(batch);
 
@@ -257,7 +308,7 @@ class ApiAnalyticsControllerTest {
 
         AjaxResult result = controller.recordBatch(batch(event));
 
-        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertRejectedOnly(result);
         assertEquals("业务类型格式不合法", result.get(AjaxResult.MSG_TAG));
         verifyNoInteractions(analyticsEventService);
     }
@@ -269,7 +320,7 @@ class ApiAnalyticsControllerTest {
 
         AjaxResult result = controller.recordBatch(batch(event));
 
-        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertRejectedOnly(result);
         assertEquals("登录状态已变化，请丢弃旧埋点", result.get(AjaxResult.MSG_TAG));
         verifyNoInteractions(analyticsEventService);
     }
@@ -282,7 +333,7 @@ class ApiAnalyticsControllerTest {
 
         AjaxResult result = controller.recordBatch(batch(event));
 
-        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertRejectedOnly(result);
         assertEquals("社区埋点必须携带幂等键", result.get(AjaxResult.MSG_TAG));
         verifyNoInteractions(analyticsEventService);
     }
@@ -296,7 +347,7 @@ class ApiAnalyticsControllerTest {
 
         AjaxResult result = controller.recordBatch(batch(event));
 
-        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertRejectedOnly(result);
         assertEquals("事件时间超出允许窗口", result.get(AjaxResult.MSG_TAG));
         verifyNoInteractions(analyticsEventService);
     }
@@ -310,7 +361,7 @@ class ApiAnalyticsControllerTest {
 
         AjaxResult result = controller.recordBatch(batch(event));
 
-        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertRejectedOnly(result);
         assertEquals("事件时间超出允许窗口", result.get(AjaxResult.MSG_TAG));
         verifyNoInteractions(analyticsEventService);
     }
@@ -353,7 +404,7 @@ class ApiAnalyticsControllerTest {
 
         AjaxResult result = controller.recordBatch(batch(event));
 
-        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertRejectedOnly(result);
         assertEquals("社区埋点必须关联有效帖文", result.get(AjaxResult.MSG_TAG));
         verifyNoInteractions(analyticsEventService);
     }
@@ -368,7 +419,7 @@ class ApiAnalyticsControllerTest {
 
         AjaxResult result = controller.recordBatch(batch(event));
 
-        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertRejectedOnly(result);
         assertEquals("帖文不存在或不可见", result.get(AjaxResult.MSG_TAG));
         verify(analyticsEventService).visibleCommunityPostAuthor(1001L, 42L);
     }
@@ -383,7 +434,7 @@ class ApiAnalyticsControllerTest {
 
         AjaxResult result = controller.recordBatch(batch(event));
 
-        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertRejectedOnly(result);
         assertEquals("帖文不可见或不能计入合格阅读", result.get(AjaxResult.MSG_TAG));
         verify(analyticsEventService).visibleCommunityPostAuthor(1001L, 42L);
         verifyNoMoreInteractions(analyticsEventService);
@@ -395,12 +446,12 @@ class ApiAnalyticsControllerTest {
         event.setBizId(0L);
         event.setPropertiesJson("{}");
         AnalyticsBatchDTO batch = batch(event);
-        when(analyticsEventService.recordBatch(eq(1001L), eq(batch))).thenReturn(1);
+        stubAllStored();
 
         AjaxResult result = controller.recordBatch(batch);
 
         assertEquals(200, result.get(AjaxResult.CODE_TAG));
-        verify(analyticsEventService).recordBatch(1001L, batch);
+        verify(analyticsEventService).recordEach(eq(1001L), eq(batch.getEvents()));
     }
 
     @Test
@@ -411,7 +462,7 @@ class ApiAnalyticsControllerTest {
 
         AjaxResult result = controller.recordBatch(batch(event));
 
-        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertRejectedOnly(result);
         assertEquals("漫游 AI 表面埋点不得关联业务对象或携带属性", result.get(AjaxResult.MSG_TAG));
     }
 
@@ -423,8 +474,32 @@ class ApiAnalyticsControllerTest {
 
         AjaxResult result = controller.recordBatch(batch(event));
 
-        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertRejectedOnly(result);
         assertEquals("漫游 AI 表面埋点不得关联业务对象或携带属性", result.get(AjaxResult.MSG_TAG));
+    }
+
+    private void stubAllStored() {
+        when(analyticsEventService.recordEach(eq(1001L), org.mockito.ArgumentMatchers.any())).thenAnswer(invocation -> {
+            List<?> events = invocation.getArgument(1);
+            return new ArrayList<String>(Collections.nCopies(events.size(), (String) null));
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> data(AjaxResult result) {
+        return (Map<String, Object>) result.get(AjaxResult.DATA_TAG);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> rejected(AjaxResult result) {
+        return (List<Map<String, Object>>) data(result).get("rejected");
+    }
+
+    /** r17-L04:单条不合法 = 200 + accepted 0 + rejected[该条],msg 保留原拒收文案。 */
+    private static void assertRejectedOnly(AjaxResult result) {
+        assertEquals(200, result.get(AjaxResult.CODE_TAG));
+        assertEquals(0, data(result).get("accepted"));
+        assertEquals(1, rejected(result).size());
     }
 
     private static AnalyticsBatchDTO batch(AnalyticsEventDTO event) {

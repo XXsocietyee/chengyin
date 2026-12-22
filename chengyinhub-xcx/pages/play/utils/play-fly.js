@@ -280,6 +280,7 @@ function methods() {
       storyResume.patch(scope, { ends: ends.concat(key) });
       this._chapterEndThen = then;
       this.setData({ chapterGate: Object.assign(flip, { show: true, endOnly: true, look: this._gateLook() }) }, () => this._gateStatusBar());
+      if (this._chapterShown) this._chapterShown(true, false);   // r17-L04 「第 N 章完成」真放出来
       return true;
     },
     /** routes16 五轮 BUG-5(纪念卡总是「0 一次答对」):玩法站经 arrive 收尾,服务端不给 puzzleScore,原来的 _right 只数老答题页、只在内存。

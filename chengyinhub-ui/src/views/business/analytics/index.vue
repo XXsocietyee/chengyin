@@ -62,6 +62,9 @@
     <el-tab-pane label="路线到访" name="routeVisitor" lazy>
       <route-visitor-report />
     </el-tab-pane>
+    <el-tab-pane label="游玩健康" name="playHealth" lazy>
+      <play-health />
+    </el-tab-pane>
     </el-tabs>
   </div>
 </template>
@@ -69,10 +72,11 @@
 <script>
 import { listFunnel, getRouteFunnel, getRepeatSignup } from '@/api/business/analytics'
 import RouteVisitorReport from './routeVisitor'
+import PlayHealth from './playHealth'
 
 export default {
   name: 'BusinessAnalytics',
-  components: { RouteVisitorReport },
+  components: { RouteVisitorReport, PlayHealth },
   data() {
     return {
       activeTab: 'funnel',

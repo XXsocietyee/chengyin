@@ -52,6 +52,30 @@ public class AnalyticsController extends BaseController {
     @Autowired
     private IAnalyticsEventService analyticsEventService;
 
+    @Autowired
+    private com.chengyinhub.business.task.PlayStuckMonitorTask playStuckMonitorTask;
+
+    /**
+     * r17-L04 游玩健康(只读):即时跑一遍卡住巡检规则 R1–R5,返回当前命中;不告警、不写静默、不带会员身份。
+     */
+    @PreAuthorize("@ss.hasPermi('business:analytics:list')")
+    @GetMapping("/play-health")
+    public AjaxResult playHealth() {
+        java.util.List<java.util.Map<String, Object>> rows = new java.util.ArrayList<>();
+        for (com.chengyinhub.business.task.PlayStuckMonitorTask.Finding f : playStuckMonitorTask.evaluate(new java.util.Date(clock.millis()))) {
+            java.util.Map<String, Object> row = new java.util.LinkedHashMap<>();
+            row.put("rule", f.getRule());
+            row.put("key", f.getKey());
+            row.put("line", f.getLine());
+            row.put("silenceMinutes", f.getSilenceMinutes());
+            rows.add(row);
+        }
+        java.util.Map<String, Object> data = new java.util.LinkedHashMap<>();
+        data.put("generatedAt", java.time.Instant.ofEpochMilli(clock.millis()).toString());
+        data.put("rows", rows);
+        return success(data);
+    }
+
     /** 「今天」按运营所在时区取;单测替换为固定时钟。 */
     private Clock clock = Clock.system(ZoneId.of("Asia/Shanghai"));
 
