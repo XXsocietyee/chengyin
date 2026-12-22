@@ -124,7 +124,10 @@ public class StudioChannelService {
                        StudioSiteBindingService.PublicVisit visit, String lastAnswerRequestId,
                        StudioKitRules.Board kit, Reference publication, String style, String hint, String lastRoute,
                        @JsonInclude(JsonInclude.Include.NON_NULL) Recap recap,
-                       @JsonInclude(JsonInclude.Include.NON_NULL) Boolean discussionEnabled) {}
+                       @JsonInclude(JsonInclude.Include.NON_NULL) Boolean discussionEnabled,
+                       // chein.studio/3 only. Absent for every scene without display fields, so /1, /2 and plain /3 views are unchanged.
+                       @JsonInclude(JsonInclude.Include.NON_NULL) JsonNode display,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) JsonNode feedbackDisplay) {}
 
     private static ServiceException unavailable() { return new ServiceException("频道试局不可用", 404); }
     private static ServiceException conflict() { return new ServiceException("试局状态已变化，请刷新", 409); }
@@ -1026,6 +1029,18 @@ public class StudioChannelService {
                 room.path("mutes").path(String.valueOf(roster.mySlot())).path("revision").asInt(), visit,
                 room.path("lastAnswers").path(member.toString()).textValue(), "kit".equals(game) ? kitBoard(room) : null,
                 reference(room), room.path("story").path("style").asText(), publicHint(s), lastRoute(room), recap(room),
-                "partners".equals(game) ? boardSize > 0 : null);
+                "partners".equals(game) ? boardSize > 0 : null, StudioDisplay.before(s), solvedDisplay(room));
+    }
+
+    // Payoff-side display entries leave only with the payoff of the scene that was just solved.
+    static JsonNode solvedDisplay(JsonNode room) {
+        if (room.path("feedback").asText("").isEmpty()) return null;
+        boolean any = false;
+        for (JsonNode scene : room.path("story").path("scenes")) any |= StudioDisplay.present(scene) > 0;
+        if (!any) return null;
+        var passed = StudioReleaseJournal.passed(room);
+        if (passed.isEmpty()) return null;
+        int number = passed.getLast();
+        return StudioDisplay.after(room.path("story").path("scenes").path(number - 1), number);
     }
 }

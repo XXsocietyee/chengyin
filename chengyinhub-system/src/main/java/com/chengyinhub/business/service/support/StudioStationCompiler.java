@@ -164,6 +164,11 @@ public final class StudioStationCompiler {
         var station = theme.putArray("chapters").addObject().put("id", 1).putArray("stations").addObject()
                 .put("nodeId", index + 1).put("task", task).put("before", StudioPreviewService.publicPrompt(scene))
                 .put("after", room.path("feedback").asText());
+        // chein.studio/3 display fields follow the same release rule as the View; absent otherwise.
+        var display = StudioDisplay.before(scene);
+        if (display != null) station.set("display", display);
+        var solved = StudioChannelService.solvedDisplay(room);
+        if (solved != null) station.set("afterDisplay", solved);
         station.putObject("trigger").put("triggerMode", "manual").put("nonSequential", false);
         // Omit answer lists, branch graph, candidate places and private role data.
         String id = "studio." + uuid(room.path("roomId"));
