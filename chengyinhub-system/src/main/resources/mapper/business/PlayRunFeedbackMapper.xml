@@ -21,4 +21,8 @@
     WHERE topic_id = #{topicId} AND content_sha256 = #{contentSha256}
     ORDER BY revision_no DESC LIMIT 1
   </select>
+
+    <delete id="eraseByMember">
+        delete from play_run_feedback where member_id = #{memberId}
+    </delete>
 </mapper>

@@ -31,4 +31,7 @@ public interface FundActionPreflightMapper {
                            @Param("actionType") String actionType, @Param("requestId") String requestId,
                            @Param("requestFingerprint") String requestFingerprint,
                            @Param("now") Date now);
+
+    /** 注销:清资金动作确认单上的地点与设备;金额和状态不动。 */
+    int scrubContextByMember(@Param("memberId") Long memberId);
 }
