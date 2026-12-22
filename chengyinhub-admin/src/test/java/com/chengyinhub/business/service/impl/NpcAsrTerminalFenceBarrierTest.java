@@ -35,6 +35,7 @@ class NpcAsrTerminalFenceBarrierTest {
         });
         NpcChatWriteService writes=spy(new NpcChatWriteService(f.users,mock(NpcChatLogMapper.class),f.manager));
         ReflectionTestUtils.setField(writes,"asrIntents",f.rows);
+        ReflectionTestUtils.setField(writes,"aiLogs",mock(com.chengyinhub.business.mapper.AiGenerationLogMapper.class));
         NpcChatService text=new NpcChatService();
         ReflectionTestUtils.setField(text,"npcChatWriteService",writes);
         ReflectionTestUtils.setField(text,"npcChatRequestMapper",f.users);

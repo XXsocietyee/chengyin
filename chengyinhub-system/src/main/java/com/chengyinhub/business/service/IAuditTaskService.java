@@ -26,6 +26,17 @@ public interface IAuditTaskService {
      */
     void approveSaleReviewForAuthor(Long taskId, Long topicId, Long authorMemberId);
 
+    /**
+     * 可信发布者(chengyin.trusted-publishers.member-ids):把该主题作者本人刚提交、仍待审的
+     * 立项审核(TOPIC_PROJECT_REVIEW)或开售审核(TOPIC_SALE_REVIEW)记为通过,时间线写一条
+     * reasonCode=TRUSTED_PUBLISHER、operatorId=发起会员的记录,然后执行与后台人工通过完全相同的
+     * 生命周期后果(立项 → PRICING 并提交开售审;开售 → finalizeForSale 全部终检)。
+     * 是否满足可信条件由调用方(TrustedPublisherService)判定;这里只校验审核单与主题、作者一致且仍待审。
+     *
+     * @return true = 本次通过;false = 审核单已不在待审(别人已处理/重复请求),未做任何写入
+     */
+    boolean approveCommercialReviewForTrustedPublisher(Long taskId, Long topicId, Long actorMemberId);
+
     /** 专业主题 V2 组合提审；锁定并刷新唯一开放 TOPIC 任务，终态后新建。 */
     Long submitOrRefreshTopicBundle(Long topicId, Long submitterId, String snapshotJson);
 

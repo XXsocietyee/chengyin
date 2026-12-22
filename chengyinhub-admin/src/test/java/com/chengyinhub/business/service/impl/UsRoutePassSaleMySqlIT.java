@@ -465,7 +465,8 @@ class UsRoutePassSaleMySqlIT {
                         "sql/migration_20260919_cms_registration_selfplay_ticket_columns_nullable.sql",
                         "sql/migration_topic_sale_canonical15_20260815.sql",
                         "sql/migration_20261110_platform_pass.sql",
-                        "sql/migration_20261113_platform_pass_hardening.sql");
+                        "sql/migration_20261113_platform_pass_hardening.sql",
+                        "sql/migration_20261222_apple_pass.sql");
             }
             // 全章节可读(hasActiveTopicStoryAccess)引用的权益表:migration_perk_ledger_20260716.sql 原文 CREATE TABLE
             String perk = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("sql", "migration_perk_ledger_20260716.sql")),

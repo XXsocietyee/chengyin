@@ -727,6 +727,7 @@
         "com.chengyinhub.business.it.MarketingCashOriginalRefundMySqlIT",
         "com.chengyinhub.business.mapper.PostGameOutcomeMapperMySqlIT",
         "com.chengyinhub.business.it.PlatformPassMySqlIT",
+        "com.chengyinhub.business.it.ApplePassMySqlIT",
         "com.chengyinhub.business.it.SeatProductBackfillMySqlIT",
         "com.chengyinhub.business.it.PlatformCodeSeatOrderMySqlIT"
       ]
@@ -781,6 +782,16 @@
     }
   },
   "classes": {
+    "com.chengyinhub.business.it.ApplePassMySqlIT": {
+      "tests": 24,
+      "storage": [
+        "mysql"
+      ],
+      "gates": {
+        "CHENGYIN_MARKETING_DB_IT_APPROVED": "1"
+      },
+      "note": "Passes sold through Apple (docs/api/apple-pass.md): migration_20261222_apple_pass.sql run twice, production mappers, real transactions, Apple's own verifier on a certificate chain generated in the test. No network, no Apple call. Source registration, execution evidence is the dispatched run receipt only."
+    },
     "com.chengyinhub.business.it.PlatformPassMySqlIT": {
       "tests": 9,
       "storage": [

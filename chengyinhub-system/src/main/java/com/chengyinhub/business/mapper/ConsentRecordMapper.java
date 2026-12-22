@@ -21,6 +21,13 @@ public interface ConsentRecordMapper {
                                @Param("docType") String docType,
                                @Param("scene") String scene);
 
+    /** 最新撤回之后、指定版本的最新 AGREE(无 scope);byId 与定位场景的「按 id 判最新」一致。 */
+    ConsentRecord selectLatestAgreeOfVersion(@Param("memberId") Long memberId,
+                                             @Param("docType") String docType,
+                                             @Param("scene") String scene,
+                                             @Param("docVersion") String docVersion,
+                                             @Param("byId") boolean byId);
+
     ConsentRecord selectLatestScoped(@Param("memberId") Long memberId,
                                      @Param("docType") String docType,
                                      @Param("scene") String scene,
