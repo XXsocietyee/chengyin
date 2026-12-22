@@ -39,11 +39,11 @@ public final class ReactiveRulesValidator {
             if (rule == null || !rule.isObject()) throw fail(path, "必须是对象");
             fields(rule, path, ReactiveVocabulary.RULE_FIELDS);
             String id = id(rule, "id", path);
-            if (!ids.add(id)) throw fail(path + ".id", "规则 id 重复:" + id);
+            if (!ids.add(id)) throw fail(path + ".id", "规则 id 重复：" + id);
             String concept = rule.path("concept").asText("");
-            if (!ReactiveVocabulary.CONCEPTS.contains(concept)) throw fail(path + ".concept", "不支持的触发点:" + concept);
+            if (!ReactiveVocabulary.CONCEPTS.contains(concept)) throw fail(path + ".concept", "不支持的触发点：" + concept);
             String channel = rule.path("channel").asText("");
-            if (!ReactiveVocabulary.CHANNELS.contains(channel)) throw fail(path + ".channel", "不支持的出口:" + channel);
+            if (!ReactiveVocabulary.CHANNELS.contains(channel)) throw fail(path + ".channel", "不支持的出口：" + channel);
             String slot = concept + "/" + channel;
             int count = perSlot.merge(slot, 1, Integer::sum);
             if (count > ReactiveVocabulary.MAX_RULES_PER_SLOT) throw fail(path, slot + " 最多 " + ReactiveVocabulary.MAX_RULES_PER_SLOT + " 条");
@@ -52,7 +52,7 @@ public final class ReactiveRulesValidator {
             if (rule.has("nodeId")) {
                 JsonNode node = rule.get("nodeId");
                 if (!node.canConvertToLong() || !node.isIntegralNumber() || node.asLong() <= 0) throw fail(path + ".nodeId", "必须是正整数");
-                if (nodeIds != null && !nodeIds.contains(node.asLong())) throw fail(path + ".nodeId", "不是本主题的节点:" + node.asLong());
+                if (nodeIds != null && !nodeIds.contains(node.asLong())) throw fail(path + ".nodeId", "不是本主题的节点：" + node.asLong());
             }
             optionalInt(rule, "priority", 0, ReactiveVocabulary.MAX_PRIORITY, path);
             optionalInt(rule, "weight", 1, ReactiveVocabulary.MAX_WEIGHT, path);
@@ -84,7 +84,7 @@ public final class ReactiveRulesValidator {
             fields(condition, path, set("op", "value"));
             String tag = condition.path("value").asText("");
             if (!ReactiveVocabulary.AUTHOR_TAG.matcher(tag).matches() && !ReactiveVocabulary.FACT_TAGS.contains(tag)) {
-                throw fail(path, "未知标签:" + tag);
+                throw fail(path, "未知标签：" + tag);
             }
             return;
         }
@@ -92,14 +92,14 @@ public final class ReactiveRulesValidator {
             fields(condition, path, set("op", "nodeId"));
             JsonNode node = condition.get("nodeId");
             if (node == null || !node.isIntegralNumber() || node.asLong() <= 0) throw fail(path, "nodeId 必须是正整数");
-            if (nodeIds != null && !nodeIds.contains(node.asLong())) throw fail(path, "不是本主题的节点:" + node.asLong());
+            if (nodeIds != null && !nodeIds.contains(node.asLong())) throw fail(path, "不是本主题的节点：" + node.asLong());
             return;
         }
         if (COMPARE.contains(op)) {
             fields(condition, path, set("op", "var", "value"));
             String var = condition.path("var").asText("");
-            if (!ReactiveVocabulary.FACT_VAR.matcher(var).matches()) throw fail(path, "未知事实:" + var);
-            if (!ReactiveVocabulary.knownComputedVar(var)) throw fail(path, "未知事实:" + var);
+            if (!ReactiveVocabulary.FACT_VAR.matcher(var).matches()) throw fail(path, "未知事实：" + var);
+            if (!ReactiveVocabulary.knownComputedVar(var)) throw fail(path, "未知事实：" + var);
             if (var.contains(ReactiveVocabulary.NODE_PLACEHOLDER) && !var.startsWith("sys.")) {
                 throw fail(path, "{node} 占位只能用在 sys.* 事实里");
             }
@@ -107,7 +107,7 @@ public final class ReactiveRulesValidator {
             if (value == null || !value.isNumber()) throw fail(path, "value 必须是数字");
             return;
         }
-        throw fail(path, "op 不支持:" + op);
+        throw fail(path, "op 不支持：" + op);
     }
 
     private static void validateLines(JsonNode lines, String path) {
@@ -121,7 +121,7 @@ public final class ReactiveRulesValidator {
             if (line == null || !line.isObject()) throw fail(linePath, "必须是对象");
             fields(line, linePath, ReactiveVocabulary.LINE_FIELDS);
             String id = id(line, "id", linePath);
-            if (!ids.add(id)) throw fail(linePath + ".id", "台词 id 重复:" + id);
+            if (!ids.add(id)) throw fail(linePath + ".id", "台词 id 重复：" + id);
             JsonNode text = line.get("text");
             if (text == null || !text.isTextual() || text.asText().trim().isEmpty()) throw fail(linePath + ".text", "不能为空");
             if (text.asText().codePointCount(0, text.asText().length()) > ReactiveVocabulary.MAX_LINE_TEXT) {
@@ -188,7 +188,7 @@ public final class ReactiveRulesValidator {
         Iterator<String> names = node.fieldNames();
         while (names.hasNext()) {
             String name = names.next();
-            if (!allowed.contains(name)) throw fail(path, "不支持的字段:" + name);
+            if (!allowed.contains(name)) throw fail(path, "不支持的字段：" + name);
         }
     }
 
