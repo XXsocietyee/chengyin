@@ -15,11 +15,20 @@
 | 6 | `sql/draft_r17_L31_route_pacing.sql` | L31 | 官方路线对外时长 / 里程(`cms_topic` 两列) | 与其它文件无先后关系 |
 | 7 | `sql/draft_20261222_r17_l24_gift_buy_entry_flag.sql` | L24 | **可选**:购买层送礼入口开关,种入 `false` | 不跑 = 关闭;跑了只是让业主能在后台改 |
 
+现在的线上 jar 就能跑、与上面七步无先后关系的两份(L10 / L11 内容,业主 2026-12-22 批准;细节见第 5 节):
+
+| 序 | 文件 | 执行方式 | 内容 |
+|---|---|---|---|
+| C-0 | `sql/draft_20261222_r17_l10_l11_0_backup.sql` | **不带** `--transaction`(含建表) | 备份 A / B / C 会动的 9 行到两张 `bak_r17_l10l11_*` 表。A、B、C 之前必须先跑 |
+| C-1 | `sql/draft_20261222_r17_l10_l11_c_photo_title.sql` | `--transaction` | 圣诞颂歌·上海 9920023 拍照题标题改成站名「终点 · 兴业太古汇」。线上站名不是这个就停下 |
+
 ## 2. 新 jar 上线并健康之后(POST_DEPLOY)
 
 | 序 | 文件 | 车道 | 内容 | 注意 |
 |---|---|---|---|---|
 | 8 | `chengyinhub-admin/sql/migration_20261222_play_stuck_monitor_job.sql` | L04 | 卡住巡检定时任务,注册为**暂停** | **不能先于新 jar 跑**:旧 jar 没有这个 bean,会停掉全部定时任务。启用由业主做(先确认告警 webhook)。回滚到旧 jar 前先删这一行 |
+| 9 | `sql/draft_20261222_r17_l10_l11_a_finales.sql` | L11 | 五条悬疑线的终局 | `--transaction`;先跑 C-0。**不能先于新 jar 跑**:旧 jar 会让 9913901、9914101 的终局打不开。回滚到旧 jar 前先跑它的 rollback |
+| 10 | `sql/draft_20261222_r17_l10_l11_b_walking_lines.sql` | L10 | 沿途台词 15 条 | `--transaction`;先跑 C-0。等小程序和 App 也上线,否则有两句会提前说 |
 
 ## 3. 业主开关(默认不跑,想打开时才跑)
 
@@ -49,3 +58,25 @@
 - `sql/draft_20261207_stopgames_content.sql`:已被 L02 那份取代。
 
 不在 r17 范围、按各自上线单处理:`migration_20261222_review1221_route_data.sql`、`draft_20261220_match_fail_reply_count_neutral.sql`、`draft_20261222_kits_photo_allowskip_estimate_tolerance.sql`(r16-z25 基线)。
+
+## 5. L10 / L11 内容(步骤 C-0、C-1、9、10)
+
+文字逐字取自业主批准的审阅页。守卫只认 12-19 恢复后、加上之后已执行补丁的内容(存 MD5,不存原文);任何一条不成立,整份回滚,报错里写明是哪一条。
+
+**先跑只读回读** `sql/draft_20261222_r17_l10_l11_readback.sql`(`--read-only`),执行后再跑一次。执行前应为:
+
+- A、B、C 共 9 行的 `state` 都是 `BEFORE`(出现 `OTHER` 就别跑);
+- 9915101 的 `version_state` 是 `3/3 published NULL`;
+- 圣诞颂歌·上海的顺序是 9920021 → 9920024 → 9920022 → 9920023,9920023 名为「终点 · 兴业太古汇」。
+
+**不点「发布」、不改版本号。** 这七条路线都是线性路线,没有已发布的路线图;玩家打开某一站时直接读模板,台词直接读 `journey_story_json`。9915101 的旧草稿不能发布:A 在改它之前和之后都断言「已发布运行时配置是 NULL」,否则整份回滚。
+
+| 文件 | 线上旧 jar + 旧客户端 | r17 jar + 旧客户端 | 三端都是 r17 |
+|---|---|---|---|
+| A 五条终局 | **不行**。9913901、9914101 开终局报「不支持的配置字段: slots」(旧 `AccusationTemplateSupport.BLOCK_FIELDS`)。另外三条能玩 | 能玩。旧客户端只交「谁」(`SUBMIT_QA`),照旧过关,看不到陈述槽 | 完整 |
+| B 沿途台词 | 不报错,但旧 jar 剥掉 `phase` / `nodeId` / `dwellSec` / `once`,旧 `walking-sync.js` 也不看它们:`r17_n2` 一到站就说(本应停 60 秒),`r17_m6` 会在上一站附近提前说 | 同左(旧客户端不看) | 完整。App 需含 L10 的 `CorridorVoiceEngine`,目前只在 `integ/r17-app` |
+| C 拍照题标题 | **可以** | 可以 | 可以 |
+
+改之前已经开着的局:终局站已打开的,继续用旧内容走完;还没走到终局的,会看到新内容。两种都能通关。
+
+**回滚**:各自的 `*_rollback.sql`(`--transaction`),从备份表原样恢复。若之后有人又改过同一行,回滚会停下,不覆盖别人的改动。备份表确认不再需要后由业主决定删除时间。
