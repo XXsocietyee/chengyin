@@ -37,6 +37,7 @@ test('纸本整屏:台面认出外观且不是内嵌 → 挂 st--fulllook,底 = 
 
 test('主按钮露出来:按钮底落在「屏高 − 135rpx 渐隐 − 8px」之上;不够就多滚,但块顶最多滚到故事流顶', () => {
   const A = require('../../pages/play/utils/kit-aim.js');
+  A.liftBy = (block, viewH, f) => A.liftPlan(block, block && block.top, viewH, f).by;   // liftBy(兼容壳)生产无人调用,review-1221 删掉;这里照原口径走 liftPlan
   const fade = A.FADE_RPX * 390 / 750;   // 390 宽机
   // 截图那张:块顶 172,块底 700(含下内边距 60),可见 676 → 按钮底 640 > 676 − 70 − 8
   const by = A.liftBy({ top: 172, bottom: 700, padBottom: 60 }, 676, fade);
@@ -129,6 +130,7 @@ test('眉题空串也不只剩城市那颗方点:治愈音乐角 / 沉默点单 
 
 test('lead 12-10 回归:卡顶 ≥ 顶栏下沿 —— 抬按钮最多把块内锚点(让出顶栏那条线)滚到故事流顶;还压着就压矮卡中段、在里面滚', () => {
   const A = require('../../pages/play/utils/kit-aim.js');
+  A.liftBy = (block, viewH, f) => A.liftPlan(block, block && block.top, viewH, f).by;   // liftBy(兼容壳)生产无人调用,review-1221 删掉;这里照原口径走 liftPlan
   const fade = A.FADE_RPX * 390 / 750;
   // 截图那张:锚点已对准在顶(0),按钮底压进渐隐 —— 一点都不许往上滚,剩下的全交给中段
   let p = A.liftPlan({ bottom: 700, padBottom: 60 }, 0, 676, fade);
