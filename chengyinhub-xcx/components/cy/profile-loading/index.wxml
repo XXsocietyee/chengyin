@@ -1,11 +1,14 @@
 <view class="profile-loading {{navMode === 'merchant' ? 'theme-merchant' : ''}}">
-  <cy-nav-bar back="{{viewer !== 'self'}}" custom-back bind:back="goBack" />
-  <cy-page-title title="个人主页" safe-top="{{false}}" />
+  <cy-nav-bar title="主页" back="{{viewer !== 'self'}}" custom-back bind:back="goBack" />
   <view class="profile-loading__body">
     <cy-error load-failure wx:if="{{failed}}" title="主页加载失败" retry="重试" bind:retry="retryLoad" />
-    <view wx:else aria-role="status" aria-live="polite" aria-label="主页正在加载">
-      <cy-skeleton wx:if="{{loading}}" />
-      <text class="profile-loading__hint">加载中</text>
+    <view wx:else class="pl pl-skeleton" aria-role="status" aria-live="polite" aria-label="主页正在加载">
+      <view class="pl-row"><view class="pl-av"></view><view class="pl-lines"><view class="pl-b pl-b--l"></view><view class="pl-b pl-b--m"></view><view class="pl-b pl-b--s"></view></view></view>
+      <view class="pl-stats"><view class="pl-b pl-b--n"></view><view class="pl-b pl-b--n"></view></view>
+      <view class="pl-pill"></view>
+      <view class="pl-tabs"><view class="pl-b pl-b--t"></view><view class="pl-b pl-b--t"></view><view class="pl-b pl-b--t"></view><view class="pl-b pl-b--t"></view></view>
+      <view class="pl-b pl-b--h"></view>
+      <view class="pl-cards"><view class="pl-card"></view><view class="pl-card pl-card--peek"></view></view>
     </view>
   </view>
   <tabBar wx:if="{{viewer === 'self'}}" activePath="/pages/member/index/index"

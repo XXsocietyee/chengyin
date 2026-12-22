@@ -4,7 +4,7 @@ const app = getApp();
 Component({
   options: { styleIsolation: 'apply-shared' },
   properties: { viewer: { type: String, value: 'self' } },
-  data: { navMode: 'consumer', failed: false, loading: false },
+  data: { navMode: 'consumer', failed: false },
   lifetimes: {
     attached() {
       this._active = true;
@@ -12,7 +12,8 @@ Component({
       this._onLoadError = (res) => {
         if (this._active && res && res.type === 'subpackage' &&
             Array.isArray(res.subpackage) && res.subpackage.indexOf('subpackageMember') >= 0) {
-          this.setData({ failed: true, loading: false });
+          this._loading = false;
+          this.setData({ failed: true });
         }
       };
       if (typeof wx.onLazyLoadError === 'function' && typeof wx.offLazyLoadError === 'function') {
@@ -36,11 +37,12 @@ Component({
       }) ? 'merchant' : 'consumer' });
     },
     retryLoad() {
-      if (!this._active || this.data.loading) return;
+      if (!this._active || this._loading) return;
       const request = this._request = (this._request || 0) + 1;
-      this.setData({ failed: false, loading: true });
+      this._loading = true;
+      this.setData({ failed: false });
       const finish = (failed) => {
-        if (this._active && request === this._request) this.setData({ failed, loading: false });
+        if (this._active && request === this._request) { this._loading = false; this.setData({ failed }); }
       };
       try {
         require('../../../subpackageMember/profile-load.js', () => finish(false), () => finish(true));

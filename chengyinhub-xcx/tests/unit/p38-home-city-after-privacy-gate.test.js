@@ -83,7 +83,8 @@ test('首页的隐私闸声明 location,弹窗文字写明定位用途,同意事
   const gate = fs.readFileSync(path.join(__dirname, '../../components/cy/privacy-gate/index.wxml'), 'utf8')
   // 2026-12-04 CI 修复:PR #38(459bad0e)「紧凑隐私弹窗」把单段 pg__lead 改成要点卡 pg__item;
   // 意图不变 —— 定位用途只在宿主声明 location 时多出一条,且写明用于确定首页城市;其余要点不提定位。
-  const items = Array.from(gate.matchAll(/<view class="pg__item"([^>]*)>[\s\S]*?<text class="pg__item-tx">([^<]*)<\/text><\/view>/g))
+  // 1.06 业主:隐私弹窗回到底部半屏、Revolut 底卡式居中短正文 —— 要点改成 pg__line 一行字,口径不变
+  const items = Array.from(gate.matchAll(/<text class="pg__line"([^>]*)>([^<]*)<\/text>/g))
   const locItems = items.filter(m => /wx:if="\{\{location\}\}"/.test(m[1]))
   assert.equal(locItems.length, 1, '定位用途必须是且只是一条受 location 控制的要点')
   assert.match(locItems[0][2], /位置[\s\S]*首页城市/)

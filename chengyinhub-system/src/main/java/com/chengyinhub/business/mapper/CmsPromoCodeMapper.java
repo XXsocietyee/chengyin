@@ -34,6 +34,12 @@ public interface CmsPromoCodeMapper {
                   @Param("usedTime") Date usedTime);
 
     /**
+     * 未支付关单时退回本单核销的新人券:仅 status = 1 且本单、本人的绑定码才置回 0(幂等)。
+     */
+    int restoreUsedByRegistration(@Param("registrationId") Long registrationId,
+                                  @Param("memberId") Long memberId);
+
+    /**
      * 作废未使用的优惠码：仅当 status = 0 时置为 2。
      */
     int voidUnusedById(@Param("id") Long id);

@@ -1,5 +1,6 @@
+const playBoot = require('../../../utils/play-boot.js');
 // 圣诞寻树在玩家页上的专属收尾(原型 xmasgame.js xmBaubles → xmCard → xmDone,2026-12-06 终审版):
-// 故事最后一行 → 圣诞球花环(今晚走过的树)→ 一张圣诞卡(唯一的纪念:编号、领取码、拿到的徽章;保存到相册 / 发给朋友 / 收好了)
+// 故事最后一行 → 圣诞球花环 → 圣诞卡
 // → 安静的完成面板(我的圣诞卡 · 本机存着,可以重开)。无声音(只震动),无分数,无第二张卡。
 //
 // 只有一个挂钩:index.js 的 _openFinale 第一句问 _xmasFinale(这里的 methods 混进 Page);另有一个续玩记录挂在
@@ -31,15 +32,26 @@ function fromNodes(nodes) {
   });
   return { badges, choice, any };
 }
-/** 这条圣诞主题的城市 / 路线 / 徽章 / 选择站(AU-X10:不靠 id)。城市 / 路线先查生成的表;徽章与选择站读节点,节点没带时才用表里的。
- *  表里没有的(复制 / 另建的圣诞主题,外观同样是 XMAS)从主题名「圣诞寻树 · 城 · 路线」推出城市与路线名。 */
+/** 这条圣诞主题的城市 / 路线 / 徽章 / 选择站(AU-X10:不靠 id):始终优先以服务端下发的 topicName 与 nodes 为准,
+ *  静态表只做城市 id / 缺省兜底,这样后台更换地点 / 路线名 / 站点数无需重新上传小程序。 */
 function infoFor(topicId, topicName, nodes) {
   const hit = topicInfo(topicId), srv = fromNodes(nodes);
-  if (hit) return srv.any ? Object.assign({}, hit, { badges: srv.badges, choice: srv.choice || hit.choice }) : hit;
-  const parts = String(topicName || '').split(' · ');
-  const cityName = parts.length >= 3 ? parts[1] : '';
-  const known = cityName ? Object.keys(TOPICS.byId).map((k) => TOPICS.byId[k]).find((x) => x.cityName === cityName) : null;
-  return { city: known ? known.city : '', cityName, trees: known ? known.trees : 0, route: '', routeName: cityName ? parts.slice(2).join(' · ') : String(topicName || ''), choice: srv.choice, badges: srv.badges };
+  const parts = String(topicName || '').split(' · ').map((s) => s.trim()).filter(Boolean);
+  const srvCityName = parts.length >= 3 ? parts[1] : '';
+  const srvRouteName = parts.length >= 3 ? parts.slice(2).join(' · ') : '';
+  const choice = srv.choice || (hit ? hit.choice : 0);
+  const srvTrees = Array.isArray(nodes) && nodes.length
+    ? nodes.filter((n) => n && Number(n.nodeId) !== Number(choice)).length
+    : 0;
+  if (hit) {
+    const cityName = srvCityName || hit.cityName;
+    const routeName = srvRouteName || hit.routeName;
+    const trees = Math.max(hit.trees || 0, srvTrees);
+    if (!srv.any && cityName === hit.cityName && routeName === hit.routeName && trees === hit.trees && choice === hit.choice) return hit;
+    return Object.assign({}, hit, { cityName, routeName, trees, choice, badges: srv.any ? srv.badges : hit.badges });
+  }
+  const known = srvCityName ? Object.keys(TOPICS.byId).map((k) => TOPICS.byId[k]).find((x) => x.cityName === srvCityName) : null;
+  return { city: known ? known.city : '', cityName: srvCityName, trees: Math.max(known ? known.trees : 0, srvTrees), route: '', routeName: srvRouteName || String(topicName || ''), choice: srv.choice, badges: srv.badges };
 }
 // parity-20261207 业主「全部按配置走」:只认外观(look.palette = XMAS,圣诞寻树 31 条路线的 look 由 SQL 写入),不再按主题 id 兜底
 /** 本局跟的幽灵(幽灵提前,Lane B):服务端只下发本局标签对得上的条件块(ChapterBlockReadSupport.projectForPlayer),
@@ -98,7 +110,9 @@ function cardForRun(runKey, s) { return runKey ? readCards(s).find((c) => c && c
 /** 城市列表「继续」用:哪一个主题、哪张票、走到哪一节、走完没有。 */
 function noteRun(fields, s) {
   if (!fields || !fields.topicId) return;
-  try { store(s).setStorageSync(RESUME_KEY, Object.assign({ t: Date.now() }, fields)); } catch (e) { /* 记不下就不显示「继续」 */ }
+  let m = '';   // 1.05 carol-taps A11:记下是哪个账号的局,城市页只给本人看「继续」
+  try { const a = getApp(); m = String((a.getUserID && a.getUserID()) || ''); } catch (e) { /* 没有 app:不记 */ }
+  try { store(s).setStorageSync(RESUME_KEY, Object.assign({ t: Date.now(), m }, fields)); } catch (e) { /* 记不下就不显示「继续」 */ }
 }
 
 /** 完成层要的全部数据(页面只 setData 这一份)。 */
@@ -121,7 +135,7 @@ function finaleModel(page, now) {
     show: true, runKey, routeSessionId: String((page._routeState || {}).sessionId || ''),
     endingKey: code === 'XMAS_FUTURE' ? 'future' : code === 'XMAS_PAST' ? 'past' : '',
     night: gate.isNight(at), no: sn.no, code: sn.code, date: old ? old.date : dateLabel(now),
-    city: info ? info.cityName : '', cityId: info ? info.city : '', route: info ? info.routeName : String(d.topicName || ''),
+    city: info ? info.cityName : '', cityId: info ? info.city : '', route: playBoot.areaPicked(page) || (info ? info.routeName : String(d.topicName || '')),
     ending, endingShort: ending.replace(/^结局[一二]\s*·\s*/, ''), plate: TOPICS.card, prize: PRIZE,
     tiles: ts, cols, rows: n === 5 ? 2 : Math.max(1, Math.ceil(n / cols)), got, total: info ? info.trees || 0 : 0, walked: ts.length, shot: ts.filter((t) => t.own).length, photos: XE.ownPhotos(d.nodes), earned: ts.filter((t) => t.earned).map((t) => t.badge),
   };
@@ -206,14 +220,16 @@ function methods() {
       const d = this.data || {};
       if (!d.allDone || isShopDay || d.isPreview || d.isMock || !isXmas(this._look, d.topicId)) return false;
       collect(d.nodes, infoFor(d.topicId, d.topicName, d.nodes));
-      const model = finaleModel(this), c = d.carolCtx, mins = Math.round((this._sessionClock ? this._sessionClock.elapsedSeconds() : 0) / 60);   // 用时 = 这一局的计时(暂停不算)
+      const model = finaleModel(this), c = d.carolCtx, mins = Math.round((this._runElapsedSeconds ? this._runElapsedSeconds() : 0) / 60);   // 1.06 走查:页内时钟只算本次进页(安卓 0:15、iPhone 没有),改用通关页同一个用时(战报 / 首站到末站)
       if (c && c.walked >= 100) model.km = (c.walked / 1000).toFixed(1);   // 结尾第 1 页的公里 / 用时;读不到就是「—」,不写 0
-      if (mins > 0) model.time = Math.floor(mins / 60) + ':' + String(mins % 60).padStart(2, '0');
+      if (mins > 0) model.time = playBoot.mins(mins);
       if (d.carol) {
         model.carol = true;
         model.topicId = String(d.topicId);
         model.cover = d.topicCover || model.plate;
       }
+      model.who = d.lead && d.lead.exists ? '你们' : '你';
+      model.replay = !!d.carol && !(d.lead && d.lead.exists);   // 能不能再开一局由服务端 replayAllowed 定   // 1.06 业主 B:一个人走写「你」,带队局才写「你们」
       model.bag = d.carolBag;   // 结尾读不到 /items 时用游玩页已有的六格
       this.setData({ xmasFinale: model });
       noteRun({ topicId: String(d.topicId), regId: d.regId ? String(d.regId) : '', chapter: '', done: true });
@@ -245,14 +261,14 @@ function methods() {
       this._xmasLight(nodes);
       this.setData({ xmasStops: map, xmasTools: toolsModel(nodes, info) });
     },
-    /** 更多 ·「今天先到这儿」(原型 xmSave → toast → 回首页):记下读到哪一节,离开游玩页;进度本来就在服务端,下次从城市页「继续」接着走 */
+    /** 更多 ·「今天先到这儿」:记下读到哪一节,离开游玩页 */
     xmasPause() {
       const d = this.data || {};
       this._xmasNoted = '';
       this._xmasNote();
       if (d.sessionToolsOpen && this.closeSessionTools) this.closeSessionTools();
       toast('已保存，下次从这里接着走');
-      setTimeout(() => wx.navigateBack({ fail() { wx.switchTab({ url: '/pages/index/index' }); } }), 220);
+      setTimeout(() => this.goBackDetail(), 220);   // 1.05 carol-taps A7:先撤返回守卫再走,不再弹「回到主题列表？」
     },
     /** 更多 ·「下一棵树」(原型 → mapPopup;都走完了只提示) */
     xmasNextTree() {
@@ -261,12 +277,29 @@ function methods() {
       if (!t || !t.hasNext) { toast('这条路线的树都走完了'); return; }
       setTimeout(() => { if (this.openMapPopup) this.openMapPopup(); }, 220);
     },
-    /** 更多 ·「本城图鉴」(原型 xmBook):图鉴在城市页,带 book=1 过去直接打开 */
+    /** 更多 ·「本城图鉴」(原型 xmBook):上海圣诞颂歌直接本页打开 5 棵圣诞树寻宝收集弹窗,其余城进城市页图鉴 */
     xmasBook() {
       const d = this.data || {}, info = infoFor(d.topicId, d.topicName, d.nodes);
       if (d.sessionToolsOpen && this.closeSessionTools) this.closeSessionTools();
+      if (d.carol) { this.openCarolTrees(); return; }
       wx.navigateTo({ url: info.city ? '/subpackageJourney/pages/xmas/city/index?city=' + info.city + '&book=1' : '/subpackageJourney/pages/xmas/index' });
     },
+    /** 2026-12-16 上海圣诞颂歌开局寻树弹窗:首次进入首章正文后自动弹一次(不透露位置,集齐 5 棵可兑换千元礼品) */
+    _maybeOpenCarolTrees() {
+      const d = this.data || {};
+      if (!d.carol || !d.chapterFull || d.isPreview || d.isMock || (d.chapterGate && d.chapterGate.show) || d.carolTreesShow || this._carolTreesAutoTried) return;
+      this._carolTreesAutoTried = true;   // 2026-12-18:每条路线开局都弹「5 棵圣诞树 · 千元抽奖」
+      let seen = {};
+      try { seen = wx.getStorageSync('cy_carol_trees_seen_v1') || {}; } catch (e) {}
+      if (!d.carolBag) this.setData({ carolBag: { cap: 6, used: 0, bag: [], found: [], shCamera: true } });
+      if (seen[String(d.topicId || 'sh')]) return;
+      if (CAROL_TREES_AUTO_POP) playBoot.scheduleTrees(this);
+    },
+    _noOverlayOpen() { return playBoot.noOverlayOpen(this); },
+    openCarolTrees() { this.setData({ carolTreesShow: true }); },
+    onBagCamera() { playBoot.bagCamera(this); },
+
+    closeCarolTrees() { this.setData({ carolTreesShow: false }); },
     closeXmasFinale() {
       if (this._carolCinema && this._storyNarration) this._storyNarration.stop();
       this._carolCinema = null;
@@ -274,7 +307,7 @@ function methods() {
     },
     // 只认服务端本局选中的 A/B。钥匙只控制开门镜头，既不分支也不代玩家提交。
     _prepareCarolEnding(built, current) {
-      const d = this.data, code = (this._lifeEndingMeta || {}).code;
+      const d = this.data, code = String((this._lifeEndingMeta || {}).code || '').toUpperCase();   // 1.06 iPhone 走查:服务端回小写 xmas_past,不转大写结局片和开门镜头整段不放
       const side = code === 'XMAS_FUTURE' ? 'A' : code === 'XMAS_PAST' ? 'B' : '';
       if (!side || !d.carol || d.isPreview || d.isMock || !gate.MEDIA) return;   // 无结局码时不猜玩家选择
       if (this._storyNarration && this._storyNarration.playing()) this._storyNarration.stop();
@@ -288,6 +321,13 @@ function methods() {
       const c = this._carolCinema, b = this.data.carolBag || {};
       if (!c) { this.openChapterFull(); return; }
       if (c.started || !c.current()) return;
+      // 1.06 iPhone 走查:重进已通关的局,结局先于背包回包开演 —— 种子背包没有 shelf,开门镜头被判成「没钥匙」。等背包(最多 3 秒)
+      if (!Array.isArray(b.shelf) && !c.bagWaited) {
+        c.bagWaited = true;
+        clearTimeout(this._carolBagT);
+        this._carolBagT = setTimeout(() => { if (this._carolCinema === c) this._openCarolEnding(); }, 3000);
+        return;
+      }
       if (needsDoor(b)) { this.openChapterFull(); return; }
       c.started = true;
       const door = b.door === 'open' && hasDoorKey(b);
@@ -319,10 +359,19 @@ function methods() {
         }, 1200));
       });
     },
+    /** 1.06 业主 D:收尾页「再玩一次」= 新开一局。走通用重玩:它先重读本局状态,服务端 replayAllowed 为真才开新局,成功后重定向到新局。 */
+    onCarolReplay() {
+      const d = this.data, sid = String((this._routeState || {}).sessionId || '');
+      if (!sid || this._carolReplaying) return;
+      this._carolReplaying = true;
+      this.setData({ themeRecordsState: { topicId: d.topicId, activityId: d.activityId || '', sessionId: sid, replayAllowed: true }, themeRecordsError: '' });
+      Promise.resolve(this.replayThemeSession()).then((ok) => { if (!ok) toast(this.data.themeRecordsError || '这一局暂时不能再玩'); })
+        .catch(() => toast('网络不太好，稍后再试')).then(() => { this._carolReplaying = false; });
+    },
     onCarolGold() {
       if (this._carolCinema && this._storyNarration) this._storyNarration.fadeMix(this.data.reducedMotion ? 0 : 5000);
     },
-    /* 12-14 边走边拾(只圣诞颂歌):把走过的米数 / 路线长 / 走完几站 / 读到哪 / 是否最后一章 / 在哪一带交给 playkit 的 carol-pick,弹哪一件由它定 */
+    /* 12-14 边走边拾:进度交给 carol-pick,弹哪一件由它定 */
     _carolTick(line) {
       const d = this.data || {};
       if (!d.carol || d.isPreview || d.isMock) return;
@@ -381,6 +430,8 @@ function methods() {
     onCarolBag(e) {
       const o = this.data.carolBag || {}, b = e.detail || {};
       this.setData({ carolBag: b });
+      const c = this._carolCinema;
+      if (c && c.bagWaited && !c.started) { clearTimeout(this._carolBagT); this._openCarolEnding(); return; }
       if (((o.door || '') !== (b.door || '') || hasDoorKey(o) !== hasDoorKey(b)) && this.data.chapterFull && (this.data.chapter || {}).ending) this._openCarolEnding();
     },
     _carolParas(items) { const d = this.data; return d.carol && (d.chapter || {}).ending && !this._chapterReadCursor ? doorParas(items, d.carolBag) : items; },
@@ -416,4 +467,5 @@ function methods() {
   return api;
 }
 
+const CAROL_TREES_AUTO_POP = true;
 module.exports = { doorParas, isCarol: gate.isCarol, ghostOf, afterChoice, infoFor, toolsModel, methods, isXmas, topicInfo, tiles, serial, dateLabel, readCards, saveCard, cardForRun, noteRun, finaleModel, parseTags, stopCard, collect, RESUME_KEY, CARDS_KEY, COL_KEY, PRIZE };

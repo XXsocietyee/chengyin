@@ -15,6 +15,8 @@ const { activityHasGame } = require('../utils/ticket-game.js');
 const { haptic } = require('../../utils/motion.js');
 const soundPrefs = require('../../utils/sound-prefs.js');
 const xmasGate = require('../../utils/xmas-gate.js');
+let clockSkew = 0;   // 1.05 carol-taps A14:服务端时刻 − 手机时刻(票夹列表行带 serverNow);开放闸 / 倒计时按服务端时间,手机时间错了也不卡
+const walletNow = () => Date.now() + clockSkew;
 const { GlassDeck } = require('./glass-deck.js'); // 业主 2026-12-13:票夹改玻璃卡带(参考 rit3zh/expo-glass-carousel),WebGL 画;不支持或减动效时回到下面的 WXML 卡带
 // 票夹 peek 卡带:屏幕两侧的镜面玻璃条(业主批准)。要撤掉只把这里改成 false
 const DECK_STRIPS = true;
@@ -116,6 +118,8 @@ Page({
   },
 
   onShow() {
+    this._hidden = false;
+    if (this.data.carolStage === 4) { clearTimeout(this._goTimer); this.setData({ entering: false, carolStage: 0 }); }   // 从游戏回来:收起片尾黑幕
     this._playedIntro = false;
     this._lightStart();
     const rm = readReducedMotion();
@@ -150,6 +154,7 @@ Page({
   },
 
   onHide() {
+    this._hidden = true;
     this._refreshOnShow = true;
     this._invalidateWalletRequests();
     this._gateTick(false); this._clearQrTimer(); this._qrFor = ''; if (this._goTimer) clearTimeout(this._goTimer); if (this._litTimer && typeof clearTimeout === 'function') clearTimeout(this._litTimer);
@@ -163,8 +168,8 @@ Page({
     if (!on || typeof setInterval !== 'function') return;
     this._gateTimer = setInterval(() => {
       if (this._unloaded) return;
-      if (!xmasGate.countdown()) { this.rebuildTicketList(); return; }
-      const text = xmasGate.countdown();
+      const text = xmasGate.countdown(walletNow());
+      if (!text) { this.rebuildTicketList(); return; }
       this.setData({ ticketList: (this.data.ticketList || []).map(t => (t.wGate ? Object.assign({}, t, { wGateText: text }) : t)) });
     }, 30000);
   },
@@ -250,6 +255,8 @@ Page({
   /* 这张票点下去去哪:{ url } 能进,{ msg } 要先告诉玩家,{ silent } 页面此刻不该动。
      动画路径在黑场之前先问一遍,过期/取消不用先看完 900ms 黑场才被告知。 */
   _ticketTarget(item, kind) {
+    // 1.06(业主录屏:先进票夹时还没登录完,之后点「开始游戏」一直没反应):开页时未登录('')、现在登上了 —— 不是换号,认下当前账号
+    if (!this._walletOwner && walletOwner()) this._walletOwner = walletOwner();
     if (this._unloaded || this._refreshOnShow || this._walletOwner !== walletOwner()
         || this.data.focusState === 'loading' || this.data.focusState === 'missing') return { silent: true };
     if (!item || !item.id) return { msg: '跳转失败' };
@@ -285,8 +292,8 @@ Page({
     if (target.msg) { toast(target.msg); return; }
     if (!target.url) return;
     this._navigating = true;
-    wx.navigateTo({ url: target.url, complete: () => { setTimeout(() => { this._navigating = false; }, 600); },
-      fail: () => { this._playedIntro = false; } });
+    wx.navigateTo(require('../../utils/loading.js').nav({ url: target.url, complete: () => { setTimeout(() => { this._navigating = false; }, 600); },
+      fail: () => { this._playedIntro = false; } }));
   },
 
   // FE-19 票夹直连 play(主题/城市路线 ownerType=1):带 topicId + registrationId(供 play 出示入场码)
@@ -306,7 +313,8 @@ Page({
         kind: 'topic',
         wKey: 'topic-' + item.id,
         wTitle: t.name || '—',
-        wImg: t.imgUrl || '', wType: Number(t.productType) === 2 ? '自由探索' : '城市定向', wColor: Number(t.productType) === 2 ? '#7CF0A0' : '#E8C66A', wUntil: item.usableUntil !== undefined ? (item.usableUntil || '') : (item.expiresAt || t.endDate || ''), // ds-ok v13 类型色;F13 到期口径以服务端 usableUntil 为准
+        // 1.06 安卓走查:一城一张圣诞颂歌票,几张卡面一模一样 —— 卡面类型行带上城市(取主题副标题第一段)
+        wImg: t.imgUrl || '', wType: Number(t.productType) === 2 ? '自由探索' : ((xmasGate.isCarol(t.id || item.ownerId) && String(t.subtitle || '').split(' · ')[0]) ? String(t.subtitle).split(' · ')[0] + ' · 城市定向' : '城市定向'), wColor: Number(t.productType) === 2 ? '#7CF0A0' : '#E8C66A', wUntil: item.usableUntil !== undefined ? (item.usableUntil || '') : (item.expiresAt || t.endDate || ''), // ds-ok v13 类型色;F13 到期口径以服务端 usableUntil 为准
       });
     });
     const activities = ((this._activity && this._activity.list) || []).map(function (item) {
@@ -350,6 +358,8 @@ Page({
     else state = 'empty';
     // PR10 F-W1-12:读失败是因为未登录(无会话 / 401)⇒ 登录引导,不是留白的加载失败
     if (state === 'error' && ((this._topic || {}).login || (this._activity || {}).login)) state = 'login';
+    // 1.06(业主录屏:进票夹先闪「登录后查看票夹」两秒再出票):登录还在途时继续显示加载,不出登录引导
+    if (state === 'login') { try { if (app._sessionManager && app._sessionManager.isLoggingIn()) { state = 'loading'; this._waitLogin(); } } catch (e) { /* 取不到按原样 */ } }
     const previous = (this.data.ticketList || [])[this.data.currentSwiperTicket];
     const previousIndex = previous ? list.findIndex(item => item.wKey === previous.wKey) : -1;
     const want = this._wantTopicId && (this._topic || {}).state !== 'loading' ? topicTicketIndex(list, this._wantTopicId) : -2; if (want > -2) this._wantTopicId = ''; const currentIndex = want >= 0 ? want : previousIndex >= 0 ? previousIndex : 0; // 主题票到了才定位,只定一次
@@ -363,6 +373,7 @@ Page({
       walletErrorMsg: (this._topic || {}).err || (this._activity || {}).err || '',
     });
     this._gateTick(list.some(x => x.wGate));
+    if (state === 'ready') this._prefetchPlay(list);   // 1.06:票夹一就绪就预取圣诞开场片与游玩分包,点「开始游戏」立刻有画面、进游玩页不再黑屏转圈
     this._bgTo(cur.wImg); // 卡位由 deck.wxs 跟着 currentSwiperTicket / 票数落位(入场途中重排也一样),这里不再排位
     this._showQrIfNoGame(); this._glassSync(); if (this._focusId) this._tryFocusTicket(); if (state === 'ready' && this._arrive) { this._arrive = false; this._entered = true; this._playArrive(); } else if (state === 'ready' && !this._entered) { this._entered = true; this._playEnter(false); } else if (state === 'ready' && this._entered) this._deckNudge();
   },
@@ -397,9 +408,24 @@ Page({
     }, 900);
   },
 
+  /** 1.06(业主 12-17 录屏:点「开始游戏」没反应、片后黑屏「正在加载」7 秒):开场片下到本机,游玩 / 玩法分包提前下载 */
+  _prefetchPlay(list) {
+    if (!this._playPre && typeof require.async === 'function') {
+      this._playPre = true;   // 小程序没有 wx.loadSubpackage;require.async 分包里任一文件即触发整个分包下载
+      require.async('../../pages/play/utils/reading-motion.js').catch(() => {});
+      require.async('../../pages/playkit/utils/reading-motion.js').catch(() => {});
+    }
+    const t = (list || []).find((x) => x && x.wCarol);
+    if (!t || this._skyFetch || typeof wx.downloadFile !== 'function') return;
+    const url = t.wCarol + 'opening-v2.mp4';
+    this._skyFetch = url;
+    wx.downloadFile({ url, success: (r) => { if (!this._unloaded && r && r.statusCode === 200 && r.tempFilePath) this.setData({ skyLocal: r.tempFilePath }); }, fail: () => { this._skyFetch = ''; } });
+  },
+
+  /* 1.05 carol-taps A13:片子还没起来(弱网)时 5 秒就进游戏,暂停键要等片子起来才出,不会清掉这个计时 */
   _skyWatch() {
     clearTimeout(this._goTimer);
-    if (!this.data.skyPaused) this._goTimer = setTimeout(() => this.finishCarol(), 12000);
+    if (!this.data.skyPaused || !this.data.skyReady) this._goTimer = setTimeout(() => this.finishCarol(), this.data.skyReady ? 12000 : 5000);
   },
   onSkyTime(e) {
     if (!this._carolTicket || this.data.skyPaused) return;
@@ -409,7 +435,7 @@ Page({
     this._skyWatch();
   },
   toggleCarol(e) {
-    if (!this._carolTicket) return;
+    if (!this._carolTicket || !this.data.skyReady) return;
     const paused = e.type === 'pause' || !this.data.skyPaused;
     this.setData({ skyPaused: paused });
     this._skyWatch();
@@ -424,9 +450,10 @@ Page({
       if (!this.data.entering || this._unloaded || this._walletOwner !== walletOwner()) return;
       this._playedIntro = !!e && e.type === 'ended' && !this.data.skyMuted;
       this._openTicket(item, 'topic');
+      // 1.06(业主录屏:片子放完先闪回票夹再进游戏):黑幕留到游玩页真正盖上来(onHide / 回来时 onShow 复位);进不去 4 秒兜底收回
       this._goTimer = setTimeout(() => {
-        if (!this._unloaded) this.setData({ entering: false, carolStage: 0 });
-      }, 400);
+        if (!this._unloaded && !this._hidden) this.setData({ entering: false, carolStage: 0 });
+      }, 4000);
     });
   },
 
@@ -502,6 +529,20 @@ Page({
     }, delay);
   },
   _clearQrTimer() { if (this._qrTimer) { clearTimeout(this._qrTimer); this._qrTimer = null; } },
+
+  /** 1.06:登录已在途(不是我们发起的)时等它落地再重拉,不自己触发登录(游客不静默登录) */
+  _waitLogin(n) {
+    n = n || 0;
+    if (this._loginWaitT || this._unloaded) return;
+    this._loginWaitT = setTimeout(() => {
+      this._loginWaitT = null;
+      if (this._unloaded) return;
+      let busy = false;
+      try { busy = !!(app._sessionManager && app._sessionManager.isLoggingIn()); } catch (e) { busy = false; }
+      if (busy && n < 40) { this._waitLogin(n + 1); return; }
+      this.retryWallet();
+    }, 500);
+  },
 
   /* 重试。哪条支线错了就重拉哪条;两条都错就都拉。 */
   retryWallet() {
@@ -911,9 +952,10 @@ function walletCard(item) {
     : !item.clearState && item.topicCompleted === true ? '已通关' : ''; // 旧响应没有 clearState 时按 topicCompleted 兜底
   // 第十二轮 k4(j2 F-22):已通关的票不再出入场码,也不写「今天过期」
   // 业主 2026-12-13:圣诞颂歌票先卖,游戏到开放日才开 —— 票照常在票夹里,「开始游戏」置灰写倒计时
-  const gate = item.kind === 'topic' && !upcoming && !refunding && xmasGate.closed((item.cmsTopic && item.cmsTopic.id) || item.ownerId);
+  if (Number(item.serverNow) > 0) clockSkew = Number(item.serverNow) - Date.now();
+  const gate = item.kind === 'topic' && !upcoming && !refunding && xmasGate.closed((item.cmsTopic && item.cmsTopic.id) || item.ownerId, walletNow());
   return Object.assign(item, { wSub: head + progress + party, wTag: gate ? xmasGate.OPEN_DAY + '开始' : tag, wLocked: upcoming || refunding,
-    wGate: gate, wGateText: gate ? xmasGate.countdown() : '',
+    wGate: gate, wGateText: gate ? xmasGate.countdown(walletNow()) : '',
     wExpiry: item.topicCompleted === true || upcoming ? '' : passExpiryText(item.wUntil) });
 }
 /* F13:服务端 usableFrom(yyyy-MM-dd HH:mm:ss,北京时间)→「M月D日开始」 */

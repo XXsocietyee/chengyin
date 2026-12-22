@@ -84,6 +84,8 @@ Component({
     aiScore: { type: Object, value: null },
     // camera-r7b:旧版拍照题 / 站点照片凭证 / 到场拍照的宿主没有自己的上传 —— 提交时组件照原路 app.chooseImage(paths 直传、不裁剪)上传,抛 uploaded {urls}
     uploadDirect: { type: Boolean, value: false },
+    // 2026-12-17 上海寻树支线:只许现场拍,藏掉「从相册选」(别的拍照站不受影响)
+    cameraOnly: { type: Boolean, value: false },
   },
   data: {
     moreShow: false, moreItems: [],   // 整屏取景右下 ⋯ 的底部菜单
@@ -127,7 +129,7 @@ Component({
       this._seenFailSeq = Number(this.data.photoFailSeq) || 0;   // 挂上之前的失败序号不再报(同拍物成卡 _failSeen)
       if (this.data.show) this._armCam();
     },
-    detached() { this._clearSend(); this._clearCam(); if (this._leaveT) { clearTimeout(this._leaveT); this._leaveT = null; } },
+    detached() { this._clearSend(); this._clearCam(); clearTimeout(this._shotT); if (this._leaveT) { clearTimeout(this._leaveT); this._leaveT = null; } },
   },
   observers: {
     'photoFailSeq, photoFailKind': function (seq, kind) {
@@ -139,7 +141,8 @@ Component({
       this.setData({ uploadFail: submit ? '提交失败，照片已保留' : '上传失败，请重拍', resubmit: submit, busy: false, sending: false, washed: false, sentPath: submit ? this.data.sentPath : '' });
     },
     show: function (on) {
-      if (on) { if (typeof this._armCam === 'function') this._armCam(); return; }
+      // 1.06(业主真机):第一次之后再开取景卡一直黑 / 占位 —— 上一次的相机报错把 _camErr 永久置上了;每次打开重新来
+      if (on) { this._camErr = false; this._camRetried = false; this._camRetryOnce = false; this._shutterFails = 0; if (typeof this._armCam === 'function') this._armCam(); return; }
       if (typeof this._clearCam === 'function') this._clearCam();
       if (this.data.liveCam || this.data.aim) this.setData({ liveCam: false, aim: false });
       if (typeof this._clearSend === 'function') this._clearSend();
@@ -178,7 +181,7 @@ Component({
       this.setData({
         uploadFail: passed ? '' : this.data.uploadFail,   // 过了就不再留着上一次的失败提示
         verifiedNote: passed && photoVerified === true ? PHOTO_VERIFIED_NOTE : '',
-        rewardNote: passed ? rewardNote(rewardCeiling) : '',
+        rewardNote: passed && !this.data.cameraOnly ? rewardNote(rewardCeiling) : '',   // 圣诞颂歌(只能现场拍)本来就不发券,不写这句
       });
     },
     'show, tries, maxTries, passed, flagged, degraded, fallback, lastReason': function (show, tries, maxTries, passed, flagged, degraded, fallback, lastReason) {
@@ -195,7 +198,7 @@ Component({
         verdict = passed ? '这次没能审，先往下走' : '这次没能审，再拍一张';
         verdictKind = '';
         if (!passed) reason = tidyText(String(lastReason || '').trim());
-      } else if (passed && this.data.recordOnly) {
+      } else if (passed && (this.data.recordOnly || this.data.textConfirmed)) {   // 拒了照片处理同意、文字确认继续的审核站同一句
         // 只记录:没有对错,拍了就是记下了;没拍、文字确认继续的另说一句
         verdict = this.data.textConfirmed ? '没拍照，已继续' : '已记录';
         verdictKind = 'ok';
@@ -207,10 +210,10 @@ Component({
         verdict = '通过审核，照片收进证据卡';   // 原型 photoCheck api.ok
         verdictKind = 'ok';
       } else if (used > 0) {
-        verdict = '还差一点，再拍一张';
         verdictKind = 'no';
         // 真实理由(服务端给的),有就摆给玩家看,别只丢一句「再拍一张」
         reason = tidyText(String(lastReason || '').trim());
+        verdict = /需要打开定位/.test(reason) ? '需要打开定位' : /找树区域/.test(reason) ? '不在找树区域' : '还差一点，再拍一张';   // 1.06 安卓走查:位置不对不是「差一点」
       }
       /* 第二次判定要重播。`wx:if="{{verdict}}"` 一旦为真就恒真,节点复用 ——
          连「这张过了」都不播,判定像是本来就在那。
@@ -249,7 +252,7 @@ Component({
         if (now || this.data.reducedMotion) on(); else this._camT = setTimeout(on, CAM_IN_MS);
       });
     },
-    _clearCam() { this._camSeq = (this._camSeq || 0) + 1; if (this._camT) { clearTimeout(this._camT); this._camT = null; } },
+    _clearCam() { this._camSeq = (this._camSeq || 0) + 1; if (this._camT) { clearTimeout(this._camT); this._camT = null; } if (this._camRetryT) { clearTimeout(this._camRetryT); this._camRetryT = null; } },
     /** 卡里此刻是不是实时取景(与 wxml 里挂 <camera> 的条件同一条) */
     _camShown() {
       const d = this.data;
@@ -257,9 +260,15 @@ Component({
     },
     /** 取景卡里的相机起不来(权限被拒 / 设备不支持 / 被占):回落到占位图标,快门照旧走系统相机 / 相册 */
     onCamError() {
-      this._camErr = true;
       this._clearCam();
       if (this.data.liveCam) this.setData({ liveCam: false });
+      // 1.06:上一台相机还没释放完(微信一页只给一台)时新相机会报错 —— 先等 800ms 再挂一次,还不行才落到占位 + 相册
+      if (!this._camRetryOnce && this.data.show && !this.data.inline) {
+        this._camRetryOnce = true;
+        this._camRetryT = setTimeout(() => { this._camRetryT = null; if (this.data.show) this._armCam(true); }, 800);
+        return;
+      }
+      this._camErr = true;
     },
     /**
      * 拍一张 → 预览 → 「提交」才抛给页面走「上传再提交」两步;判定全在服务端。
@@ -291,14 +300,14 @@ Component({
       wx.authorize({
         scope: 'scope.camera',
         success: () => {
-          if (this._camErr && this._camRetried) { cyToast('相机打不开，可以从相册选一张'); return; }
+          if (this._camErr && this._camRetried) { cyToast(this.data.cameraOnly ? '相机打不开，请稍后再试' : '相机打不开，可以从相册选一张'); return; }
           this._camRetried = !!this._camErr;
           this._camErr = false;
           this._armCam(true);
         },
         fail: (err) => {
           if (this.data.recordOnly) { this.setData({ skipOffer: true }); return; }
-          if (!mediaDenied.guideIfDenied(err || { errMsg: 'authorize:fail auth deny' })) cyToast('相机打不开，可以从相册选一张');
+          if (!mediaDenied.guideIfDenied(err || { errMsg: 'authorize:fail auth deny' })) cyToast(this.data.cameraOnly ? '相机打不开，请稍后再试' : '相机打不开，可以从相册选一张');
         },
       });
     },
@@ -307,7 +316,7 @@ Component({
     /** 整屏取景右下 ⋯:从相册选 / 跳过拍照(只记录站相机被拒后才有),用系统底部菜单 */
     onMore() {
       const d = this.data, acts = [];
-      if (!d.judging && !d.busy && !d.resubmit && !d.pendingPath) acts.push(['从相册选', 'onPickAlbum']);
+      if (!d.cameraOnly && !d.judging && !d.busy && !d.resubmit && !d.pendingPath) acts.push(['从相册选', 'onPickAlbum']);
       if (d.recordOnly && d.skipOffer && !d.passed && !d.judging) acts.push(['跳过拍照', 'onTextConfirm']);
       if (!acts.length) return;
       this._moreActs = acts;
@@ -320,7 +329,7 @@ Component({
     },
     onMoreCancel() { this.setData({ moreShow: false }); },
     onPickAlbum() {
-      if (this.data.busy || this.data.judging || this.data.sending || this.data.passed || this.data.pendingPath) return;
+      if (this.data.cameraOnly || this.data.busy || this.data.judging || this.data.sending || this.data.passed || this.data.pendingPath) return;
       if (this.data.uploadFail) this.setData({ uploadFail: '', resubmit: false });
       this.chooseViaMedia();
     },
@@ -384,15 +393,19 @@ Component({
     _takeLive() {
       if (this.data.busy) return;
       this.setData({ busy: true });
+      // 1.06 安卓真机:takePhoto 偶尔不回调,busy 卡死后快门全失灵 —— 6 秒没回就放开
+      clearTimeout(this._shotT);
+      this._shotT = setTimeout(() => { this._shotT = null; if (this.data.busy) { this.setData({ busy: false }); cyToast('这张没拍上，再按一次'); } }, 6000);
       wx.createCameraContext(this).takePhoto({
         quality: 'high',
-        success: (res) => { this._shutterFails = 0; this._emitShot(res && res.tempImagePath, undefined, false); },
+        success: (res) => { clearTimeout(this._shotT); this._shotT = null; this._shutterFails = 0; this._emitShot(res && res.tempImagePath, undefined, false); },
         fail: () => {
+          clearTimeout(this._shotT); this._shotT = null;
           this.setData({ busy: false });
           this._shutterFails = (this._shutterFails || 0) + 1;
           if (this._shutterFails >= 2) {
             this.onCamError();
-            cyToast('相机拍不出来，可以从相册选一张');
+            cyToast(this.data.cameraOnly ? '相机拍不出来，再按一次快门' : '相机拍不出来，可以从相册选一张');
             return;
           }
           cyToast('这张没拍上，再按一次');

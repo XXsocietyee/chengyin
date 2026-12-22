@@ -1010,6 +1010,23 @@
     "20261201_whole_yuan_prices": ["20261124b_seat_products_open_ended"],
     "20261203_support_ticket": [],
     "20261213_newcomer_promo_code": ["20261202_promo_code"],
-    "xmas_tree_line_20261214": []
+    "xmas_tree_line_20261214": [],
+    "20261216_xmas_shanghai_route": [],
+    "20261217_xmas_sh_ch1_nocoord": ["20261216_xmas_shanghai_route"],
+    "20261217_member_hero_bg": [],
+    "20261218_xmas_station_photo_ai": [],
+    "20261218_xmas_station_photo_text": [],
+    "20261218_xmas_final_stop_feedback": [],
+    "20261218_xmas_carol_replay": [],
+    "20261218_xmas_photo_requirement_short": ["20261218_xmas_station_photo_ai"],
+    "20261218_xmas_photo_plain_ai": ["20261218_xmas_photo_requirement_short"],
+    "20261218_xmas_photo_fallback_pass": ["20261218_xmas_photo_plain_ai"],
+    "20261218_xmas_sh_area": ["20261216_xmas_shanghai_route", "20261217_xmas_sh_ch1_nocoord"],
+    "20261218_xmas_areas": ["20261218_xmas_sh_area"],
+    "20261218_xmas_next_tree_text": ["20261218_xmas_final_stop_feedback"],
+    "20261218_xmas_short_subtitle": ["20261218_xmas_city_ticket"],
+    "20261218_xmas_draw_xhs": ["20261218_xmas_short_subtitle"],
+    "20261218_xmas_city_ticket": ["20261218_xmas_sh_yuyuan", "20261218_xmas_areas"],
+    "20261218_xmas_sh_yuyuan": ["20261218_xmas_sh_area", "20261218_xmas_next_tree_text", "20261218_xmas_photo_fallback_pass", "20261218_xmas_carol_replay"]
   }
 }

@@ -4,6 +4,70 @@
 const DATA = require('../../data/xmas-tree-hunt.js')
 const BOOK = require('./xmas-book.js')
 const mapStyle = require('../../../utils/map-style.js')
+const CATALOG_URL = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/catalog.json'
+const CATALOG_TTL_MS = 5 * 60 * 1000
+let _remoteAt = 0, _remoteBusy = false
+const _remoteWaiters = []
+
+/** 把 OSS 下发的动态城市 / 路线 / 图鉴覆盖到运行时数据(按城 id 局部合并,未下发的城沿用本地兜底)。
+ *  支持两种形态:{ cities: [...], book: { img, cities: { sh: { bt, t } } } }。 */
+function applyCatalog(remote) {
+  if (!remote || typeof remote !== 'object') return false
+  let changed = false
+  if (Array.isArray(remote.cities) && remote.cities.length) {
+    const byId = {}
+    remote.cities.forEach((c) => { if (c && c.id && Array.isArray(c.trees) && Array.isArray(c.routes)) byId[c.id] = c })
+    // 2026-12-18 业主:不再规定路线 —— 远端清单只换图和树,城市一句话与区域名以包内为准(远端还写着旧路线名)
+    // 2026-12-18:包内新加的区域(如上海愚园路)远端清单还没有时照样列出,连同它的树
+    const keep = (own, far) => far.concat(own.filter((x) => !far.some((y) => y.id === x.id)))
+    const next = DATA.cities.map((c) => (byId[c.id] ? Object.assign({}, c, byId[c.id], { blurb: c.blurb,
+      trees: keep(c.trees, byId[c.id].trees),
+      routes: keep(c.routes, byId[c.id].routes.map((r) => { const own = c.routes.find((x) => x.id === r.id); return own ? Object.assign({}, r, { name: own.name }) : r })) }) : c))
+    Object.keys(byId).forEach((id) => { if (!next.some((c) => c.id === id)) next.push(byId[id]) })
+    DATA.cities = next
+    changed = true
+  }
+  if (remote.book && typeof remote.book === 'object') {
+    if (typeof remote.book.img === 'string' && remote.book.img) BOOK.img = remote.book.img
+    if (remote.book.cities && typeof remote.book.cities === 'object') {
+      BOOK.cities = Object.assign({}, BOOK.cities, remote.book.cities)
+    }
+    changed = true
+  }
+  return changed
+}
+
+/** 异步拉取 OSS 动态清单(5 分钟缓存;离线或未传文件时静默使用包内兜底,无需重传小程序即可更换任意城市地点)。 */
+function loadRemoteCatalog(cb, wxApi) {
+  const done = typeof cb === 'function' ? cb : () => {}
+  if (_remoteAt && Date.now() - _remoteAt < CATALOG_TTL_MS) { done(false); return }
+  const api = wxApi || (typeof wx !== 'undefined' ? wx : null)
+  if (!api || typeof api.request !== 'function') { done(false); return }
+  _remoteWaiters.push(done)
+  if (_remoteBusy) return
+  _remoteBusy = true
+  const finish = (ok) => {
+    _remoteBusy = false
+    const list = _remoteWaiters.splice(0)
+    list.forEach((fn) => { try { fn(ok) } catch (_) {} })
+  }
+  try {
+    api.request({
+      url: CATALOG_URL,
+      dataType: 'json',
+      timeout: 5000,
+      success: (res) => {
+        if (res && res.statusCode === 200 && res.data && applyCatalog(res.data)) {
+          _remoteAt = Date.now()
+          finish(true)
+          return
+        }
+        finish(false)
+      },
+      fail: () => finish(false),
+    })
+  } catch (e) { finish(false) }
+}
 
 /* 2026-12-14 业主「路线颜色太亮」:原型 XROUTE_COL(#7CC8FF / #FF8FB1 / #B9A2FF / #7FE3C4,饱和度 100%,外加整圈光晕)
    换成贴深蓝底图与圣诞色(奶油 / 金 / 冬青红)的低饱和档:霜蓝、莓果玫瑰、薰衣草、松针绿、暖金、雾白。按路线序号取,
@@ -34,7 +98,7 @@ function cityCards(collected) {
   const col = collected || {}
   return DATA.cities.map((c, i) => {
     const lit = gotCount(c, col)
-    return { id: c.id, i, name: c.name, cover: c.cover, meta: c.trees.length + ' 棵树 · ' + c.routes.length + ' 条路线', lit: lit ? '已点亮 ' + lit : '' }
+    return { id: c.id, i, name: c.name, cover: c.cover, meta: c.routes.length + ' 个区域', lit: '' }   // 2026-12-18 业主:按区域自己找树,不再数路线和具体的树
   })
 }
 
@@ -47,33 +111,32 @@ function cityHead(c, col) {
 function routeCards(c) {
   return c.routes.map((r, i) => ({
     i, id: r.id, letter: letter(i), colour: tone(i), name: r.name,
-    meta: '走路 ' + r.km + ' 公里 · 约 ' + hm(r.mins) + ' · 自己找 ' + r.stops.length + ' 棵树' + (r.paid.length ? ' · 含 ' + r.paid.length + ' 处收费' : ''),
-    fit: r.fit,
+    // 2026-12-18 业主:不再规定路线,选一个区域自己找树 —— 只写找几棵树,不写走路公里 / 适合谁
+    meta: '自己找 ' + r.stops.length + ' 棵树',
+    fit: '',
   }))
 }
 
 /** 2026-12-14 业主:只有一条路线的城不需要地图选路线 —— 点城直接去这条路线的主题页(和「选择这条路线」同一个地址)。
  *  多条路线返回空串,照旧进城市地图。 */
+// 2026-12-18 业主:每座城一张票(主主题 = 第一条区域),开局在游玩页选一带、随时可换;不再先进地图选区域
 function soloRouteUrl(c) {
-  return c && c.routes.length === 1 && c.routes[0].topicId ? '/pages/topic/index/index?id=' + c.routes[0].topicId : ''
+  return c && c.routes.length && c.routes[0].topicId ? '/pages/topic/index/index?id=' + c.routes[0].topicId : ''
 }
 
 /** 选中路线的说明(原型 pick → .xd__hd / .xd__from / .xd__facts / .xd__stops)。 */
 function routeDetail(c, i) {
   const r = c.routes[i]
   if (!r) return null
-  const facts = [{ k: 'story', t: '故事约 ' + hm(r.story) + '，比走路长，可以坐下来听；中途可「今天先到这儿」，改天接着走' }]
-  if (r.rest) facts.push({ k: 'rest', t: r.rest + ' 处可以歇脚、上洗手间、暖和一下' })
+  const facts = [{ k: 'story', t: '故事约 ' + hm(r.story) + '，可以坐下来听；中途可「今天先到这儿」，改天接着走' }]
   if (c.best) facts.push({ k: 'best', t: '建议：' + c.best })
-  if (r.paid.length) facts.push({ k: 'paid', t: '收费：' + r.paid.join('；'), paid: true })
-  if (r.old) facts.push({ k: 'old', t: r.old + ' 处是往年信息，以现场为准' })
   if (r.cold) facts.push({ k: 'cold', t: r.cold })
   return {
     i, id: r.id, topicId: r.topicId, letter: letter(i), colour: tone(i), name: r.name,
-    meta: '走路 ' + r.km + ' 公里 · 约 ' + hm(r.mins) + ' · 自己找 ' + r.stops.length + ' 棵树',
-    from: '从 ' + r.from + ' 出发' + (r.how ? ' · ' + r.how : ''),
+    meta: '自己找 ' + r.stops.length + ' 棵树',
+    from: '不规定路线：在这一带自己找圣诞树，商场、橱窗、街边的都算',
     facts,
-    stops: r.stops.map((ti, k) => { const t = c.trees[ti], full = (((BOOK.cities[c.id] || { t: {} }).t || {})[t.id] || [])[0]; return { k: k + 1, name: (k === r.stops.length - 1 ? '终点 · ' : '') + (full || t.n), sub: String(t.addr || '').slice(0, 20) + (t.paid ? ' · 需购票' : '') } }),
+    stops: [],
   }
 }
 
@@ -113,15 +176,16 @@ function treeToast(c, t) { const x = ((BOOK.cities[c.id] || { t: {} }).t || {})[
 
 /** 地图层(本地 lane 的 xm-mapslot)要的全部绑定:选中哪条、每条路线的折线与颜色、起点字母、每棵树(经纬度、名字、
  *  第几棵 / 压暗 / 已点亮 / 收费 / 小店)、3D 树图、以及面板盖住的下边距(px)。纯数据,不画图。 */
-function mapSlot(c, sel, col, sheetPx, topPx) {
+/** area=true(2026-12-18 业主:不再规定路线):每个区域只留一个字母,不画折线、不插具体的树。 */
+function mapSlot(c, sel, col, sheetPx, topPx, area) {
   const got = col || {}, s = sel >= 0 && c.routes[sel] ? sel : -1
   const shop = (BOOK.cities[c.id] || { t: {} }).t
   return {
     city: c.id, sel: s, tree3d: TREE3D,
     routes: c.routes.map((r, i) => ({ i, id: r.id, letter: letter(i), colour: tone(i), on: s < 0 || s === i,
-      line: r.line.map(([lng, lat]) => toMap(c, lng, lat)), start: startOf(c, r), stops: r.stops.map((ti) => c.trees[ti].id) })),
+      line: area ? [] : r.line.map(([lng, lat]) => toMap(c, lng, lat)), start: startOf(c, r), stops: area ? [] : r.stops.map((ti) => c.trees[ti].id) })),
     starts: c.routes.map((r, i) => { const q = startOf(c, r), p = [q.lng, q.lat]; return { i, letter: letter(i), colour: tone(i), on: s === i, lng: p[0], lat: p[1] } }),
-    trees: c.trees.map((t, ti) => {
+    trees: (area ? [] : c.trees).map((t, ti) => {
       const n = s >= 0 ? c.routes[s].stops.indexOf(ti) : -1, x = shop[t.id] || [], p = toMap(c, t.lng, t.lat)
       return { id: t.id, name: t.n.slice(0, 10), lng: p[0], lat: p[1], n: n >= 0 ? n + 1 : 0, dim: s >= 0 && n < 0,
         got: !!got[colKey(c, t)], paid: !!t.paid, shop: !!x[3], route: c.routes.findIndex((r) => r.stops.indexOf(ti) >= 0) }
@@ -184,11 +248,13 @@ function center(c) {
   return { longitude: (Math.min(...lng) + Math.max(...lng)) / 2, latitude: (Math.min(...lat) + Math.max(...lat)) / 2 }
 }
 
-/** 续玩(原型 .xcity__resume):玩家页(xmas-play.js)记下的上一局。cityId 给了就只认这座城的(原型 run.city === city.id)。 */
-function readResume(store, cityId) {
+/** 续玩(原型 .xcity__resume):玩家页(xmas-play.js)记下的上一局。cityId 给了就只认这座城的(原型 run.city === city.id)。
+ *  1.05 carol-taps A11:member 给了就只认这个账号记下的(换号后不显示上个账号的「继续」) */
+function readResume(store, cityId, member) {
   try {
     const v = (store || wx).getStorageSync(RESUME_KEY)
     if (!v || typeof v !== 'object' || !v.topicId) return null
+    if (member !== undefined && String(v.m || '') !== String(member || '')) return null
     for (const c of DATA.cities) {
       if (cityId && c.id !== cityId) continue
       const r = c.routes.find((x) => String(x.topicId) === String(v.topicId))
@@ -197,7 +263,7 @@ function readResume(store, cityId) {
   } catch (e) { /* 读不到就当没有 */ }
   return null
 }
-/** 「重新开始」:清掉续玩记录(原型 XRUN.set(null))。 */
+/** 「不再提示」:清掉本机续玩记录(原型 XRUN.set(null));服务端进度不动。 */
 function clearResume(store) { try { (store || wx).removeStorageSync(RESUME_KEY) } catch (e) { /* 清不掉下次再说 */ } }
 /** 第 N 节(原型 C_NO) */
 const chapterNo = (ci) => '第' + (NO[ci] || String(ci + 1)) + '节'
@@ -215,4 +281,4 @@ function cityHidden(c) { return !!(c && (c.hidden || (HIDDEN_PAGE[c.id] && !DATA
 function isHiddenCity(id) { const c = DATA.cities.find((x) => x.id === id); return c ? !!c.hidden : !!HIDDEN_PAGE[id] }
 function listedCities(collected) { return cityCards(collected).filter((c) => !isHiddenCity(c.id)) }
 
-module.exports = { ROUTE_TONES, soloRouteUrl, treeToast, mapBinding, cities, city, cityCards, listedCities, cityHidden, isHiddenCity, cityHead, routeCards, routeDetail, book, mapSlot, gcj2wgs, readCol, clearResume, chapterNo, COL_KEY, TREE3D, routeNear, tapToleranceM, fitPoints, fitPadding, center, readResume, cardCount, hm, RESUME_KEY, CARDS_KEY, credit: DATA.credit, cover: DATA.cover }
+module.exports = { ROUTE_TONES, soloRouteUrl, treeToast, mapBinding, cities, city, cityCards, listedCities, cityHidden, isHiddenCity, cityHead, routeCards, routeDetail, book, mapSlot, gcj2wgs, readCol, clearResume, chapterNo, COL_KEY, TREE3D, routeNear, tapToleranceM, fitPoints, fitPadding, center, readResume, cardCount, hm, RESUME_KEY, CARDS_KEY, CATALOG_URL, applyCatalog, loadRemoteCatalog, credit: DATA.credit, cover: DATA.cover }

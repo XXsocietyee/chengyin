@@ -17,7 +17,8 @@ const KIT_LABELS = {
   scan: '扫码参与', bingo: '九宫格', blindTaste: '闭眼盲品', dailySign: '今日城市签', objectCard: '拍物成卡', check: 'D20', musicCorner: '音乐角',
 };
 const { TYPE_OF } = require('./playkit-view.js');
-const { lkPopIn, lkPopOut } = require('./lk-pop-motion.js');   // 玩法开始卡的开关动效(原型 pop())
+const { lkPopIn, lkPopOut } = require('./lk-pop-motion.js');
+const cyToast = require('../../../utils/toast.js');   // 玩法开始卡的开关动效(原型 pop())
 const SEG_OF_TYPE = {};
 Object.keys(TYPE_OF).forEach((seg) => { if (!SEG_OF_TYPE[TYPE_OF[seg]]) SEG_OF_TYPE[TYPE_OF[seg]] = seg; });
 function kitLabel(key) { return KIT_LABELS[key] || KIT_LABELS[SEG_OF_TYPE[key]] || ''; }
@@ -127,7 +128,16 @@ function methods() {
       const ds = (e && e.currentTarget && e.currentTarget.dataset) || {};
       const origin = ds.origin || 'story';
       const pk = this.data.playKit || {};
-      if (origin === 'card') { this.expandPlayKit(); return; }
+      if (origin === 'card') {
+        // 1.06z 安卓复查:AI 拍照审核的「照片模型处理」单独同意在提交时才弹,会被整屏取景压在底下 —— 打开相机前先问
+        const k = pk.kit || {};
+        if (k.type === 'photocheck' && k.mode !== 'RECORD' && !k.passed && !k.finished && typeof this._ensurePhotoConsent === 'function') {
+          this._ensurePhotoConsent(() => !this._playDisposed).then(() => { if (!this._playDisposed) this.expandPlayKit(); },
+            (err) => { if (!this._playDisposed) require('../../../utils/play-boot.js').skipPhoto(this, err); });
+          return;
+        }
+        this.expandPlayKit(); return;
+      }
       if (origin === 'sheet') { if (this.data.sheet && this.data.sheet.node) this.startGame(); return; }
       const node = (this.data.nodes || []).find((n) => String(n.nodeId) === String(ds.nodeid));
       if (!node) return;

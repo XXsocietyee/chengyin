@@ -22,7 +22,7 @@ const TAGS = [gen.TAG_FUTURE, gen.TAG_PAST]
 
 test('ghosts.json 打开了幽灵提前,16 条路线都生成', () => {
   assert.equal(data.ghosts.early, true)
-  assert.equal(pairs.length, 16)
+  assert.equal(pairs.length, 17)   // 2026-12-18 +上海愚园路
   pairs.forEach(([, e]) => assert.equal(e.early, true))
 })
 
@@ -143,7 +143,7 @@ test('合并工具:拿老种子当线上导出(每站后第一段挂配音),幽�
   const out = carry.buildUpdate(rows, { routes: pairs.map(([, e]) => e) })
   assert.deepEqual(out.lost, [])
   assert.equal((out.sql.match(/"voice":/g) || []).length, voices)
-  assert.equal(out.chapters, 16 * 3, '每条路线改第二、三、四节')
+  assert.equal(out.chapters, 17 * 3, '每条路线改第二、三、四节')
   assert.ok(!/DELETE|INSERT/.test(out.sql), '只 UPDATE')
   out.sql.split('\n').filter((l) => /^UPDATE/.test(l)).forEach((l) => assert.match(l, /create_by = 'seed_xmas_tree_hunt_20261207';$/))
 })
@@ -198,7 +198,7 @@ test('实走 12-14:第二节末的幽灵选择站借上一站坐标 —— 换�
 test('实走 12-14:幽灵选择站借第一棵树的坐标 —— 不占地点号(第二棵树的半屏仍写「第 2 站」),地图不另挂序号,半屏写「故事」', () => {
   const fs = require('node:fs'), path = require('node:path')
   const src = fs.readFileSync(path.join(__dirname, '../../pages/play/index.js'), 'utf8')
-  assert.match(src, /x\.sameSpot = ll === prevLL; prevLL = ll; if \(x\.sameSpot\) \{ x\.placeNum = 0; return; \} placeK \+= 1;/)
+  assert.match(src, /x\.sameSpot = inStory \|\| ll === prevLL; if \(!inStory\) prevLL = ll; if \(x\.sameSpot\) \{ x\.placeNum = 0; return; \} placeK \+= 1;/)
   assert.match(src, /num: mode === 2 \|\| x\.sameSpot \? '' :/)
   assert.match(fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8'), /sheet\.node\.lat && !sheet\.node\.sameSpot \? '第 ' \+ sheet\.node\.num \+ ' 站' : '故事'/)
 })

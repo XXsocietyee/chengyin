@@ -132,10 +132,16 @@ function slotModel(items, capacity) {
   return out;
 }
 
-/** 圣诞颂歌六格 → 背包格子 / 详情同一形状(效果:钥匙 / 收藏;来自:拾到的地方 · 时间) */
-function carolSlots(carol) {
-  return toList(carol && carol.bag).map((it) => ({ id: it.id, name: it.name, carol: true, delay: it.delay, content: it.line, disabledReason: it.hint || '',
+const SH_CAMERA_ART = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/camera-3d.png';
+/** 圣诞颂歌六格 → 背包格子 / 详情同一形状(效果:钥匙 / 收藏;来自:拾到的地方 · 时间);上海线首位配发 3D 胶片相机 */
+function carolSlots(carol, city) {
+  const list = toList(carol && carol.bag).map((it) => ({ id: it.id, name: it.name, carol: true, delay: it.delay, content: it.line, disabledReason: it.hint || '',
     effectText: it.kind === 'key' ? '钥匙' : '收藏', slotCost: 1, from: it.from || '路上', canDiscard: it.kind !== 'key', canUse: false }));
+  if (carol) {   // 2026-12-18:每条圣诞颂歌路线都配相机拍 5 棵圣诞树
+    list.unshift({ id: 'sh-camera', name: '胶片相机', art: SH_CAMERA_ART, content: '在这一带看到圣诞树就取出来拍，集齐 5 棵、走完全程，截图圣诞树合集，小红书私信「城⁠瘾」参加千元抽奖（1 月 3 日抽出 1 位）。',
+      disabledReason: '', effectText: '拍圣诞树', slotCost: 0, from: '开局配发', canDiscard: false, canUse: true });
+  }
+  return list;
 }
 if (typeof Component === 'function') Component({
   options: { multipleSlots: true },
@@ -157,7 +163,7 @@ if (typeof Component === 'function') Component({
   observers: {
     'bag, lookClass, nodes, city': function (bag, lookClass, nodes, city) {
       const carol = this.data.carol;
-      const b = carol ? Object.assign({}, bag, { items: carolSlots(carol), capacity: carol.cap, used: carol.used }) : (bag || {});
+      const b = carol ? Object.assign({}, bag, { items: carolSlots(carol, city), capacity: carol.cap, used: carol.used }) : (bag || {});
       const items = toList(b.items);
       const cap = Number(b.capacity) || 0, used = carol ? toList(carol.found).length : Number(b.used) || 0;
       const pips = [];
@@ -216,6 +222,7 @@ if (typeof Component === 'function') Component({
       const d = e.currentTarget.dataset;
       if (this.data.busy || !d.operation) return;
       if (d.operation === 'KEEP') return this.backToBag();
+      if (d.operation === 'USE' && d.id === 'sh-camera') { this.setData({ detail: null }); this.triggerEvent('camera', {}); return; }   // 1.06 业主:背包里的胶片相机「使用」= 打开取景
       const carolItem = this.data.detail && this.data.detail.carol;
       if (this.data.detail) this.setData({ detail: null });
       if (carolItem) { this.triggerEvent('carol', { id: d.id }); return; }   /* 圣诞颂歌:丢弃交给 carol-pick(丢下也算找到过;钥匙没有丢弃) */

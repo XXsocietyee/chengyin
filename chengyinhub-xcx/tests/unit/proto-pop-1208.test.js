@@ -118,7 +118,7 @@ test('卡高跟内容走:减少动态效果不滑;滑到一半再换从当前可
 test('弹窗 list 模式(原型 games.css .pop.pop--list)+ 禁用行;弹窗 / 底部卡 / 背包 / 导航的按钮接真弹簧而不是 hover 过渡近似', () => {
   const wxml = read('components/proto-pop/index.wxml')
   assert.match(wxml, /class="pp pp--\{\{_kind\}\} \{\{list \? 'pp--list' : ''\}\}"/)
-  assert.match(wxml, /catchtouchstart="\{\{press\.down\}\}" catchtouchend="\{\{press\.up\}\}" catchtouchcancel="\{\{press\.up\}\}" data-press-sel="\.pp__go, \.pp__x" data-press-origin="1"/)
+  assert.match(wxml, /bindtouchstart="\{\{press\.down\}\}" bindtouchend="\{\{press\.up\}\}" bindtouchcancel="\{\{press\.up\}\}" data-press-sel="\.pp__go, \.pp__x" data-press-origin="1"/)
   assert.match(wxml, /data-press-off="\{\{item\.disabled\}\}"/)
   const css = read('components/proto-pop/index.wxss')
   assert.match(css, /\.pp--list \.pp__acts \{ flex-direction: column;[^}]*gap: 15rpx/)
@@ -289,7 +289,8 @@ test('r2 导航弹层:没有烘好的平面图也出(只写站名和定位算得
     assert.deepEqual([c.data.turn, c.data.left, c.data.eta], ['前往下一站', '', '老银行'], '没有定位:不写距离')
   } finally { global.Component = saved.Component; global.getCurrentPages = saved.getCurrentPages }
   assert.match(read('pages/play/components/map-popup/index.wxml'), /<view class="mapv" wx:if="\{\{map\}\}"/)
-  assert.match(read('components/proto-pop/index.wxml'), /<cy-back-guard show="\{\{show\}\}" bind:back="onBack" \/>/)
+  assert.match(read('components/proto-pop/index.wxml'), /<cy-back-guard show="\{\{show\}\}" back-guard="\{\{backGuard\}\}" bind:back="onBack" \/>/)   // 默认开(backGuard 缺省 true),圣诞颂歌弹窗由页面守卫兜底时关
+  assert.match(read('components/proto-pop/index.js'), /backGuard: \{ type: Boolean, value: true \}/)
   assert.match(read('components/proto-pop/sheet/index.wxml'), /<cy-back-guard show="\{\{show && !out\}\}" bind:back="onBack" \/>/)
   assert.match(read('pages/play/components/story-sheet/index.wxml'), /<cy-back-guard show="\{\{show\}\}" bind:back="onClose" \/>/)
 })

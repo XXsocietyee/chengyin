@@ -30,6 +30,8 @@ function typedKey(chapterId, i, text) {
 const PUNCT = /^[,.!?;:，。！？；：、」』）)…—]$/;
 /** L01-037:逐字特效的上限 —— 每章前 CHAR_FX_HEAD 段照旧逐字;之后超过 CHAR_FX_MAX_LEN 字的段改整段浮现。 */
 const CHAR_FX_HEAD = 3, CHAR_FX_MAX_LEN = 120;
+// 1.06(12-17 实测上海圣诞颂歌一章 150 段逐字 = 5899 个字节点,每次 setData 160ms,真机点不动):每章逐字总量封顶,超出的段整段浮现
+const CHAR_FX_BUDGET = 400;
 const GLYPH = 'ｱｲｳｴｵｶｷｸｹｺ01#%&*<>/=+';
 /** 原型 intro.js revealText / paper.js paperWrite:跟随外观(作者没单选动效)时,每种外观只有一种显形 ——
  *  星尘一行一行对焦、纸本一笔一笔写、末世在玻璃上凝出来、城市打字。作者在 look_json 里单选了 textFx 的仍用它选的。
@@ -209,7 +211,7 @@ function methods() {
     /** 故事正文第 i 段的文字动效(选过风格的主题才有):fx = 动效名;逐字类再给 chars(标点粘在前一个字上,不会单独掉到行首)。 */
     _textFx(item, i) {
       const look = this._look;
-      if (i === 0) this._textSeq = -1;   // 每章从第一段重新数(轮换只数正文段)
+      if (i === 0) { this._textSeq = -1; this._textChars = 0; }   // 每章从第一段重新数(轮换只数正文段;逐字总量也从头数)
       if (!look || look.legacy || !item || item.kind !== 'text' || !item.text) return {};
       this._textSeq = (this._textSeq == null ? -1 : this._textSeq) + 1;
       const st = String(look.style || '').toUpperCase(), follow = !look.textFx && LOOK_FX[st];
@@ -220,6 +222,7 @@ function methods() {
       if (fx !== 'mist' && !themeLook.textFxChars(fx)) return { fx, typedKey: tk };
       // L01-037(业主 2026-11-24 默认 A):逐字特效只给每章前几段或较短的段,其余长段改用整段「浮现」,长章节不再每个字一个节点
       if (this._textSeq >= CHAR_FX_HEAD && Array.from(item.text).length > CHAR_FX_MAX_LEN) return { fx: 'rise', typedKey: tk };
+      if (this._textSeq >= CHAR_FX_HEAD && (this._textChars || 0) >= CHAR_FX_BUDGET) return { fx: 'rise', typedKey: tk };
       const parts = Array.from(item.text).reduce((acc, ch) => { if (acc.length && PUNCT.test(ch)) acc[acc.length - 1] += ch; else acc.push(ch); return acc; }, []);
       // 纸本的笔在逗号后停一拍、句号后停更久(原型 paperWrite:， 120ms、。 230ms)。--i 是累计笔划,CSS 乘 46ms。
       const pen = fx === 'type' || fx === 'ink' || fx === 'drop';
@@ -227,6 +230,7 @@ function methods() {
       //   纸本 paperWrite 滑进屏时 speed 2.4 → 每字 50/√2.4 ≈ 32ms × (0.78~1.28),标点 × 0.45 后再停 120 / 230ms ÷ √2.4;
       //   城市 revealText:每字 18~52ms、标点 120ms,÷ 1.8;星尘:整行一起对焦,行间 max(140, 字数 × 14 ÷ 1.6)ms;
       //   末世:整段 span = min(1400, 500 + n × 9) ÷ 1.4,每字在 0.45 顺序 + 0.55 随机里凝出来。
+      this._textChars = (this._textChars || 0) + parts.length;
       const n = parts.length, span = Math.min(1400, 500 + n * 9) / 1.4, lineGap = Math.max(140, LINE_CHARS * 14 / 1.6);
       let acc = 0, ms = 0;
       const chars = parts.map((ch, k) => {
@@ -238,7 +242,7 @@ function methods() {
         else if (follow && st === 'CYBER') { i = ms / 46; ms += (stop || pause ? 120 : 18 + Math.random() * 34) / 1.8; }
         else if (follow && st === 'STARDUST') i = Math.floor(k / LINE_CHARS) * lineGap / 14;
         else if (fx === 'mist') i = (k / n) * span * 0.45 + Math.random() * span * 0.55;
-        const rec = { i: typeof i === 'number' && i % 1 ? +i.toFixed(2) : i, ch, r: Math.random().toFixed(3), dx: (Math.cos(a) * dist).toFixed(1), dy: (Math.sin(a) * dist).toFixed(1), w: +w.toFixed(1) };
+        const rec = { k, i: typeof i === 'number' && i % 1 ? +i.toFixed(2) : i, ch, r: Math.random().toFixed(3), dx: (Math.cos(a) * dist).toFixed(1), dy: (Math.sin(a) * dist).toFixed(1), w: +w.toFixed(1) };
         acc += pen ? (stop ? 6 : pause ? 4 : 1) : 1;
         return rec;
       });
@@ -359,10 +363,10 @@ function methods() {
     },
     closeLeaveConfirm() {
       if (!(this.data.leavePop || {}).show) return;
-      if (!this.data.carol) { this.setData({ 'leavePop.show': false }); return; }
+      if (!this.data.carol) { this.setData({ 'leavePop.show': false }); setTimeout(() => { if (!pageGone(this) && !(this.data.leavePop || {}).show) this.setData({ 'leavePop.keep': false }); }, this.data.reducedMotion ? 0 : 280); return; }
       this.setData({ 'leavePop.show': false, 'leavePop.closing': true });
       setTimeout(() => {
-        if (!pageGone(this)) this.setData({ 'leavePop.closing': false });
+        if (!pageGone(this)) this.setData({ 'leavePop.closing': false, 'leavePop.keep': !!(this.data.leavePop && this.data.leavePop.show) });
       }, this.data.reducedMotion ? 0 : 250); // proto-pop OUT_MS
     },
     onLeaveConfirm(e) {
@@ -449,4 +453,4 @@ function cinHoldMs(fam, n) {
   const k = n > 90 ? 1.8 : 1;
   return 300 + Math.min(900, fam === 'paper' ? n * 46 / k : fam === 'cyber' ? n * 35 / k + 200 : 900);
 }
-module.exports = { methods, typedKey, READ_STAGGER_S, readLiteDevice, CHAR_FX_HEAD, CHAR_FX_MAX_LEN, LOOK_FX, springSamples, cinHoldMs, FLY_HOLD_MS };
+module.exports = { methods, typedKey, READ_STAGGER_S, readLiteDevice, CHAR_FX_HEAD, CHAR_FX_MAX_LEN, CHAR_FX_BUDGET, LOOK_FX, springSamples, cinHoldMs, FLY_HOLD_MS };

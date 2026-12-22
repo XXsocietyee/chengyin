@@ -116,8 +116,12 @@
 }
 
 .order-load-loading {
-  margin-top: 200rpx;
+  display: block;
 }
+/* 1.06 订单详情加载骨架:与真页头图(474rpx)和 .ocard 同一位置 */
+.od-sk__hero { width: 100%; height: 474rpx; background: var(--cy-bg-card); }
+.od-sk__card { margin: 31rpx 31rpx 0; height: 220rpx; border-radius: 31rpx; background: rgba(255, 255, 255, .06); } /* ds-ok */
+.od-sk__card--short { height: 150rpx; }
 
 .order-load-failed {
   margin-top: 200rpx;

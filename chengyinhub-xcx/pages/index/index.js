@@ -399,7 +399,6 @@ Page({
     popOut: false,
     splashOut: false,
     xmasCities: homeXmas.CITIES,
-    xmasTreeTotal: homeXmas.TREE_TOTAL,
     xmasDots: [0].concat(homeXmas.CITIES.map((c) => c.id)),
     xmasPage: 0,
     knitSrc: '',
@@ -467,6 +466,12 @@ Page({
     if (isMerchantView()) {
       goMerchantHome();
       return;
+    }
+    if (XMAS_ON && typeof homeXmas.loadRemoteCities === 'function') {
+      homeXmas.loadRemoteCities((remote) => {
+        if (!remote || that._unloaded) return;
+        that.setData({ xmasCities: remote.cities, xmasDots: remote.dots });
+      });
     }
 
     // data 初值可能在旧角色快照下创建；玩家分支必须显式解除隐藏闸，
@@ -705,6 +710,12 @@ Page({
    * 页面显示时 - 修复返回页面时的问题
    */
   onReady() {
+    // 1.06(业主录屏:进「我的」/ 票夹 / 游戏前都黑屏「正在加载」几秒):首页出来 2.5 秒后后台把常用分包拉下来(require.async 不占 2M 预下载额度)
+    if (typeof require.async === 'function') setTimeout(() => {
+      require.async('../../subpackageMember/utils/pay-fail-text.js').catch(() => {});
+      require.async('../topic/utils/code-text.js').catch(() => {});   // 主题详情分包(原来只在 Wi-Fi 预下载,流量下点进主题要等「正在加载」)
+      require.async('../play/utils/reading-motion.js').catch(() => {});
+    }, 2500);
     this._startHomeCanvases();
   },
 
@@ -1173,7 +1184,8 @@ Page({
   openXmasHub() { wx.navigateTo({ url: '/subpackageJourney/pages/xmas/index' }); },
   openXmasCity(e) {
     const id = e.currentTarget.dataset.id;
-    if (id) wx.navigateTo({ url: '/subpackageJourney/pages/xmas/city/index?city=' + encodeURIComponent(id) });
+    const k = { sh: 0, hk: 1, mo: 5, bj: 8, sz: 9, gz: 11, cd: 12, qd: 13, tj: 14, xa: 15 }[id];
+    if (k >= 0) wx.navigateTo(cyLoading.nav({ url: '/pages/topic/index/index?id=' + (9920001 + 100 * k) }));
   },
   // 横滑磁吸:步长写在 WXML 的 data-snap(推荐主题 662+27、附近活动 408+46、圣诞 577+27 rpx);首页 data-snap-ms 慢一代
   onRail(e) { railSnap.on(this, e); },
@@ -1384,7 +1396,7 @@ Page({
 
   onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e) },
   onImgRenditionError(e) { imageUrl.onImgRenditionError.call(this, e) }, // 缩略图出错退回原图一次 + 会话熔断
-  goTickets() { wx.navigateTo({ url: '/pages/topic/tickets/index?city=' + encodeURIComponent(this.data.city || '') }); }, // xfer FLOW 票夹(分包页)
+  goTickets() { wx.navigateTo({ url: '/subpackageMember/signup/index' }); }, // 1.06 业主:首页「我的票夹」进真正的票夹,不进主题选择页
   goTopic: function (e) {
     wx.navigateTo({
       url: '/pages/topic/index/index?id=' + e.currentTarget.dataset.id,

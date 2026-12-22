@@ -118,6 +118,9 @@ public class UmsMember extends BaseEntity
     /** 作品图片，逗号隔开 */
     private String casePics;
 
+    /** 个人主页背景图(本人自选,2026-12-17 业主:换了背景要跟账号走,不只存在本机) */
+    private String heroBg;
+
     /** 作品介绍 */
     @Excel(name = "作品介绍")
     private String caseIntroducton;
@@ -473,6 +476,14 @@ public class UmsMember extends BaseEntity
         return tagIds;
     }
 
+
+    public String getHeroBg() {
+        return heroBg;
+    }
+
+    public void setHeroBg(String heroBg) {
+        this.heroBg = heroBg;
+    }
 
     public String getCasePics() {
         return casePics;

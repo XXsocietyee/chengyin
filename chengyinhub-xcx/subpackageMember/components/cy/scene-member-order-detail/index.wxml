@@ -2,7 +2,12 @@
 <wxs src="../../../../utils/wxs/img.wxs" module="img" /><wxs src="../../../../utils/wxs/count.wxs" module="cnt" />
 <view class="detail theme-dark">
 
-  <cy-empty class="order-load-loading" wx:if="{{loadState==='loading'}}" kind="loading" title="订单详情加载中" />
+  <!-- 1.06 业主「加载页和真页不像」:按真页排 —— 头图 + 两张卡,不再是一个转圈 -->
+  <view class="order-load-loading od-sk" wx:if="{{loadState==='loading'}}" aria-role="status" aria-live="polite" aria-label="订单详情加载中">
+    <view class="od-sk__hero"></view>
+    <view class="od-sk__card"></view>
+    <view class="od-sk__card od-sk__card--short"></view>
+  </view>
 
   <!-- 稿 356:5220:加载失败 = 零按钮的结果半屏,原因停 2s 后自动回订单列表。
        原来是三颗竖排大钮(重试/返回/客服)的整卡,底下再压一条同义 toast,一件事说两遍。

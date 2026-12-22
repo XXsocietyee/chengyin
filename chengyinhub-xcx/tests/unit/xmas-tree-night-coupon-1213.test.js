@@ -94,7 +94,7 @@ test('新人 1 元券:我的页领取 / 复制,结算页自动填入但不覆盖
   assert.match(profile, /bindtap="copyNewcomer"/)
   const topic = read('pages/topic/index/index.js')
   assert.match(topic, /if \(!option\) this\._prefillNewcomer\(\);/)
-  assert.match(topic, /cur\.promoCode \|\| cur\.promoApplied \|\| cur\.promoLoading\) return;/)
+  assert.match(topic, /if \(!code \|\| cur\.promoCode \|\| cur\.promoApplied \|\| this\._selfPlaySubmitting/)   // 1.05 carol-taps A3/A8:另见 carol-taps-1217-a-fixes
   assert.match(topic, /url: '\/api\/coupon\/newcomer\/claim'/)
 })
 

@@ -1,0 +1,7 @@
+{
+  "component": true,
+  "usingComponents": {
+    "proto-pop": "/components/proto-pop/index",
+    "cy-playkit-photocheck": "/pages/playkit/components/playkit-photocheck/index"
+  }
+}

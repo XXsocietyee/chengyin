@@ -1,5 +1,5 @@
 -- runner: requires=transaction
--- 圣诞颂歌种子 第 1 / 33 部分:由 scripts/xmas/split-xmas-seed.py 从 sql/draft_20261207_xmas_tree_hunt_31_topics.sql 切出,勿手改。
+-- 圣诞颂歌种子 第 1 / 35 部分:由 scripts/xmas/split-xmas-seed.py 从 sql/draft_20261207_xmas_tree_hunt_31_topics.sql 切出,勿手改。
 -- 按顺序逐个以 --transaction 执行;可重跑(INSERT 都以 id 不存在为守卫);最后一部分做图片登记与整体回读。
 
 -- ---------- 0) 号段守卫：9920001–9923100 里只要有一行不是本种子写的，主键冲突中止 ----------
@@ -18,7 +18,7 @@ INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9920001, 100000, 1, 1, '310100', '圣诞颂歌', '上海 · 走路 2.1 公里 · 3 棵树', '路线：南京西路 · 静安寺到兴业太古汇
+SELECT 9920001, 100000, 1, 1, '310100', '圣诞颂歌', '上海 · 走路 2.1 公里 · 3 棵树', '路线：南京西路 · 静安寺一带
 静安寺 → 南京西路 → 兴业太古汇
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从静安寺出发（地铁2/7/14号线静安寺站），走路约 2.1 公里、30 分钟，沿途 3 棵树，其中 3 处拍照得徽章。

@@ -243,7 +243,7 @@
   photo-verified="{{kit.photoVerified}}" reward-ceiling="{{kit.rewardCeiling}}" ai-score="{{kit.aiScore}}"
   frame-url="{{kit.frameUrl}}" frame-opacity="{{kit.frameOpacity}}" inline="{{false}}"
   photo-fail-seq="{{kit.photoFailSeq}}" photo-fail-kind="{{kit.photoFailKind}}" judging="{{kit.photoJudging}}"
-  record-only="{{kit.recordOnly}}" text-confirmed="{{kit.textConfirmed}}"
+  record-only="{{kit.recordOnly}}" text-confirmed="{{kit.textConfirmed}}" camera-only="{{kit.cameraOnly}}"
   bind:shoot="onShoot" bind:resubmit="onResubmit" bind:textconfirm="onTextConfirm" bind:close="onClose" />
 
 <!-- kitsB r6(原型 games.js:qaShot(box, d, api) { KIT.photoCheck(box, d, api) }):拍照打卡盖在故事上时就是拍照审核那一屏取景层,

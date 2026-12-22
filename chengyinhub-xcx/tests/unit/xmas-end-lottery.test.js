@@ -53,10 +53,10 @@ test('照片只取玩家本人这一局拍的(节点 picUrl),计数写进收尾�
   const nodes = [{ nodeId: 1, picUrl: 'a' }, { nodeId: 2, imgUrl: 'tree' }, { nodeId: 3, picUrl: 'b, c' }, null]
   assert.deepEqual(XE.ownPhotos(nodes), ['a', 'b', 'c'])
   const v = XE.view({ walked: 7, photos: ['a', 'b'], city: '上海', date: '2026.12.24' })
-  assert.equal(v.line, '这一晚，你们走过 7 棵圣诞树，拍下 2 张。')
+  assert.equal(v.line, '这一晚，你走过 7 站，拍下 2 张。')   // 1.06 业主 B:一个人走写「你」
   assert.equal(v.meta, '上海 · 圣诞颂歌 · 2026.12.24')
   assert.equal(v.count, '7 棵树 · 2 张')
-  assert.equal(XE.view({ walked: 3 }).line, '这一晚，你们走过 3 棵圣诞树。')
+  assert.equal(XE.view({ walked: 3 }).line, '这一晚，你走过 3 站。'); assert.equal(XE.view({ walked: 3, who: '你们' }).line, '这一晚，你们走过 3 站。')
   global.wx = { getStorageSync() { return null }, setStorageSync() {} }
   try {
     const XP = require('../../pages/play/utils/xmas-play.js')

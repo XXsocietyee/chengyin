@@ -211,6 +211,12 @@ public class UmsMemberServiceImpl implements IUmsMemberService
     }
 
     @Override
+    public String selectHeroBgById(Long id)
+    {
+        return id == null ? null : umsMemberMapper.selectHeroBgById(id);
+    }
+
+    @Override
     public Long lockMemberById(Long id)
     {
         return umsMemberMapper.lockMemberById(id);

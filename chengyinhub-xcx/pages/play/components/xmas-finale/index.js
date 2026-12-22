@@ -133,6 +133,7 @@ Component({
       return navTop;
     },
     onGold() { this.triggerEvent('gold'); },
+    onReplay() { this.triggerEvent('replay'); },
     onWallet() {
       const url = ticketWalletUrl(this.data.info.topicId);
       const stack = getCurrentPages();

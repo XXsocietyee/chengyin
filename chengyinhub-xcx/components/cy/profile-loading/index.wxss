@@ -1,4 +1,15 @@
 :host { display: block; }
 .profile-loading { min-height: 100vh; background: var(--cy-color-bg-page); color: var(--cy-color-text-primary); }
 .profile-loading__body { padding: var(--cy-space-4) var(--cy-page-x); }
-.profile-loading__hint { display: block; margin-top: var(--cy-space-4); font-size: var(--cy-type-body); color: var(--cy-color-text-secondary); }
+/* 1.06:骨架对齐真页(subpackageMember/components/cy/profile):头像 200rpx、名字三行、两格数据、票夹长条、四页签、订单横卡 */
+.pl { padding-top: 150rpx; } /* 真页头像顶在导航下约 112pt */
+.pl-row { display: flex; align-items: center; gap: 32rpx; }
+.pl-av { width: 200rpx; height: 200rpx; border-radius: 50%; background: var(--cy-bg-card); flex: none; }
+.pl-lines { flex: 1; display: flex; flex-direction: column; gap: 20rpx; }
+.pl-b { height: 28rpx; border-radius: var(--cy-radius-sm); background: var(--cy-bg-card); }
+.pl-b--l { width: 70%; height: 44rpx; border-radius: var(--cy-radius-md); } .pl-b--m { width: 52%; } .pl-b--s { width: 40%; }
+.pl-stats { display: flex; justify-content: space-around; margin: 56rpx 0 48rpx; } .pl-b--n { width: 96rpx; height: 64rpx; border-radius: var(--cy-radius-sm); }
+.pl-pill { height: 112rpx; border-radius: var(--cy-radius-pill); background: var(--cy-bg-card); }
+.pl-tabs { display: flex; justify-content: space-around; margin: 56rpx 0; } .pl-b--t { width: 88rpx; height: 36rpx; }
+.pl-b--h { width: 200rpx; height: 40rpx; margin-bottom: 32rpx; }
+.pl-cards { display: flex; gap: 24rpx; overflow: hidden; } .pl-card { flex: none; width: 520rpx; height: 400rpx; border-radius: var(--cy-radius-xl); background: var(--cy-bg-card); } .pl-card--peek { width: 200rpx; }

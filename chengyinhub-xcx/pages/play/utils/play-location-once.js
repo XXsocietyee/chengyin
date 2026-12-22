@@ -174,6 +174,8 @@ function methods() {
     /** 圣诞颂歌:开局不卡定位、没有站点码(2026-12-14 业主) */
     _freeStart() { return locStart.freeStart(this.data.topicId); },
     _locAsk() { return locStart.ask(this.data.topicId); },
+    /** 1.05 carol-taps A1:到达因缺定位被拒 → 取位置后接着到达 */
+    _arriveRefix(r) { return needsFreshFix(r) && locStart.refix(this, () => this.onArriveTap()); },
   };
   return api;
 }

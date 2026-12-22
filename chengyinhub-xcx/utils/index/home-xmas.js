@@ -25,20 +25,88 @@ const ADS_BASE = config.baseImgUrl + 'home-banners/ads/';
 const ADS = [1, 2, 3, 4].map((n) => ({ src: ADS_BASE + 'a' + n + '.mp4', poster: ADS_BASE + 'a' + n + '.jpg' }));
 
 // 2026-12-10 业主:首页只放能买的城(哈尔滨今年没有确认的树,不上);文字与树数照抄 subpackageJourney/data/xmas-tree-hunt.js(tests/unit/xmas-home-cities.test.js 防漂移)
+// 2026-12-18 业主:不再规定路线,每座城按区域选(区域数 = 原路线数)
+const AREAS = { sh: 2, hk: 4, mo: 3, sz: 2 };
 const CITIES = [
-  ['sh', '上海', 3, '南京西路一路逛商场找树，终点兴业太古汇大树', '16:00 出发，天黑后南京西路的橱窗更亮'],
-  ['hk', '香港', 14, '中环、铜锣湾、尖沙咀四条线，一路逛一路找树', '17:00 出发，18:00 亮灯后看光影秀'],
-  ['mo', '澳门', 11, '路氹度假村和半岛前地，三条线各有一棵大树', '17:00 出发，前地亮灯后转路氹'],
-  ['bj', '北京', 3, '三里屯一路找树，南区野兽派门口有大树', '17:00 出发，天黑后太古里整点有灯光秀'],
-  ['sz', '深圳', 4, '福田和宝安两条线，终点 COCO Park 与大仟里', '17:00 出发，天黑亮灯后逛'],
-  ['gz', '广州', 2, '天河路逛商场找树，终点天环时光音乐盒', '16:00 出发，天黑后天河路一路的灯更亮'],
-  ['cd', '成都', 2, '春熙路逛到太古里，边走边找树', '17:00 出发，天黑后星光树更亮'],
-  ['qd', '青岛', 5, '香港中路一路找树，终点万象城大树', '15:30 出发，天黑后五四广场一带亮灯'],
-  ['tj', '天津', 7, '滨江道金街一路找树，终点恒隆广场', '15:00 出发慢慢逛，天黑后金街亮灯'],
-  ['xa', '西安', 4, '南门老街走到 SKP，边逛边找树', '16:30 出发，天黑后南大街灯更亮'],
-].map((c, i) => ({ id: c[0], name: c[1], trees: c[2], blurb: c[3], best: c[4], cover: OSS + c[0] + '-bg-1.jpg', no: i + 1 }));
+  ['sh', '上海', 6, '静安寺、愚园路两个区域，选一带自己找树', '16:00 出发，天黑后南京西路的橱窗更亮'],
+  ['hk', '香港', 14, '中环、铜锣湾、尖沙咀四个区域，选一带自己找树', '17:00 出发，18:00 亮灯后看光影秀'],
+  ['mo', '澳门', 11, '路氹度假村和半岛前地三个区域，选一带自己找树', '17:00 出发，前地亮灯后转路氹'],
+  ['bj', '北京', 3, '三里屯一带自己找树', '17:00 出发，天黑后太古里整点有灯光秀'],
+  ['sz', '深圳', 4, '福田和宝安两个区域，选一带自己找树', '17:00 出发，天黑亮灯后逛'],
+  ['gz', '广州', 2, '天河路一带逛商场，自己找树', '16:00 出发，天黑后天河路一路的灯更亮'],
+  ['cd', '成都', 2, '春熙路、太古里一带自己找树', '17:00 出发，天黑后星光树更亮'],
+  ['qd', '青岛', 5, '香港中路一带自己找树', '15:30 出发，天黑后五四广场一带亮灯'],
+  ['tj', '天津', 7, '滨江道金街一带自己找树', '15:00 出发慢慢逛，天黑后金街亮灯'],
+  ['xa', '西安', 4, '南门、南大街一带自己找树', '16:30 出发，天黑后南大街灯更亮'],
+].map((c, i) => ({ id: c[0], name: c[1], trees: c[2], areas: AREAS[c[0]] || 1, blurb: c[3], best: c[4], cover: OSS + c[0] + '-bg-1.jpg', no: i + 1 }));
 
-const TREE_TOTAL = CITIES.reduce((s, c) => s + c.trees, 0);
+const CATALOG_URL = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/catalog.json';
+const CATALOG_TTL_MS = 5 * 60 * 1000;
+let _remoteCache = null;
+let _remoteAt = 0;
+
+/** 把 OSS 动态 catalog.json 转为首页圣诞城市卡与总棵数(未下发的城沿用本地兜底)。 */
+function citiesFromCatalog(remote) {
+  if (!remote || !Array.isArray(remote.cities) || !remote.cities.length) return null;
+  const byId = {};
+  remote.cities.forEach((c) => { if (c && c.id) byId[c.id] = c; });
+  const list = CITIES.map((base, i) => {
+    const r = byId[base.id];
+    if (!r) return base;
+    if (r.hidden) return null;
+    const trees = Array.isArray(r.trees) ? r.trees.length : (Number(r.trees) || base.trees);
+    return {
+      id: base.id,
+      name: r.name || base.name,
+      trees,
+      areas: base.areas,
+      blurb: base.blurb || r.blurb,   // 2026-12-18 业主:改成区域自己找树,包内一句为准(远端清单还写着旧路线)
+      best: r.best || base.best,
+      cover: r.cover || base.cover,
+      no: i + 1,
+    };
+  }).filter(Boolean);
+  remote.cities.forEach((r) => {
+    if (!r || !r.id || r.hidden || list.some((c) => c.id === r.id)) return;
+    const trees = Array.isArray(r.trees) ? r.trees.length : (Number(r.trees) || 0);
+    if (!trees) return;
+    list.push({
+      id: r.id,
+      name: r.name || r.id,
+      trees,
+      blurb: r.blurb || '',
+      best: r.best || '',
+      cover: r.cover || (OSS + r.id + '-bg-1.jpg'),
+      no: list.length + 1,
+    });
+  });
+  list.forEach((c, i) => { c.no = i + 1; });
+  return {
+    cities: list,
+    dots: [0].concat(list.map((c) => c.id)),
+  };
+}
+
+/** 首页拉取 OSS 动态圣诞城市配置(失败静默沿用本地 CITIES,无需重传小程序即可更换地点介绍)。 */
+function loadRemoteCities(cb, wxApi) {
+  const done = typeof cb === 'function' ? cb : () => {};
+  if (_remoteCache && _remoteAt && Date.now() - _remoteAt < CATALOG_TTL_MS) { done(_remoteCache); return; }
+  const api = wxApi || (typeof wx !== 'undefined' ? wx : null);
+  if (!api || typeof api.request !== 'function') { done(null); return; }
+  try {
+    api.request({
+      url: CATALOG_URL,
+      dataType: 'json',
+      timeout: 5000,
+      success: (res) => {
+        const parsed = res && res.statusCode === 200 ? citiesFromCatalog(res.data) : null;
+        if (parsed) { _remoteCache = parsed; _remoteAt = Date.now(); }
+        done(parsed);
+      },
+      fail: () => done(null),
+    });
+  } catch (e) { done(null); }
+}
 
 function snowFlakes(n) {
   const out = [];
@@ -157,6 +225,6 @@ function sampleText(ctx, w, h, lines, step) {
 }
 
 module.exports = {
-  isXmasOn, CLIPS, ADS, CITIES, TREE_TOTAL, snowFlakes, drawKnit, sampleText, confettiDots,
+  isXmasOn, CLIPS, ADS, CITIES, CATALOG_URL, citiesFromCatalog, loadRemoteCities, snowFlakes, drawKnit, sampleText, confettiDots,
   PAC_W, PAC_H, PAC_DOTS, PAC_STEPS, drawPacBase, drawPacSprite, pacStyle, XMAS_FROM, XMAS_TO,
 };

@@ -54,7 +54,7 @@ test('生成物与生成器一致(改数据请重跑 node scripts/xmas/build-xma
 })
 
 test('16 条路线 = 16 个主题,id 在新号段且不重叠', () => {
-  assert.equal(routes.length, 16)
+  assert.equal(routes.length, 17)
   const all = []
   for (const b of routes) {
     assert.ok(b.T >= gen.ID_BASE && b.T <= gen.ID_LAST)
@@ -63,18 +63,18 @@ test('16 条路线 = 16 个主题,id 在新号段且不重叠', () => {
     for (const n of b.nodes) { assert.ok(n.id < b.T + 40 && n.tplId < b.T + 60) }
   }
   assert.equal(new Set(all).size, all.length)
-  assert.equal(Object.keys(playTopics.byId).length, 16)
+  assert.equal(Object.keys(playTopics.byId).length, 17)
 })
 
 test('SQL:每条 INSERT 的 JSON 字面量都能解析,数量对得上,上架状态为 0,价格 9.90', () => {
   const sql = fs.readFileSync(SQL_FILE, 'utf8')
   const count = (re) => (sql.match(re) || []).length
-  assert.equal(count(/^INSERT INTO cms_topic \(/gm), 16)
-  assert.equal(count(/^INSERT INTO cms_topic_chapter \(/gm), 16 * 6)
+  assert.equal(count(/^INSERT INTO cms_topic \(/gm), 17)
+  assert.equal(count(/^INSERT INTO cms_topic_chapter \(/gm), 17 * 6)
   const stops = routes.reduce((a, b) => a + b.nodes.length, 0)
   assert.equal(count(/^INSERT INTO cms_topic_node \(/gm), stops)
   assert.equal(count(/^INSERT INTO cms_member_template \(/gm), stops)
-  assert.equal(count(/^INSERT INTO product_role \(/gm), 16)
+  assert.equal(count(/^INSERT INTO product_role \(/gm), 17)
   // runner --transaction 包整段;文件内不得自带事务控制,只许 INSERT / UPDATE / 临时表
   assert.match(sql, /^-- runner: requires=transaction$/m)
   assert.doesNotMatch(sql, /^(START TRANSACTION|COMMIT|ROLLBACK|DELETE |TRUNCATE |ALTER |DROP TABLE)/m)
@@ -94,7 +94,7 @@ test('SQL:每条 INSERT 的 JSON 字面量都能解析,数量对得上,上架状
   }
   assert.ok(jsonLiterals > 16 * 6)
   const topicRows = statements(sql, 'cms_topic')
-  assert.equal(topicRows.length, 16)
+  assert.equal(topicRows.length, 17)
   for (const row of topicRows) {
     assert.match(row, /, '0', 0, 0, 0, 0, 1, 9\.90, NULL, /, 'is_template=0 status=0 user_status=0 merchant_status=0 self_play=1 price 9.90')
   }
@@ -104,10 +104,10 @@ test('每个主题:城市 adcode、look STARDUST+XMAS、两结局(结局一带 H
   const sql = fs.readFileSync(SQL_FILE, 'utf8')
   const lits = sqlStrings(sql)
   const looks = lits.filter((s) => s.indexOf('"style"') >= 0).map((s) => JSON.parse(s))
-  assert.equal(looks.length, 16)
+  assert.equal(looks.length, 17)
   for (const l of looks) { assert.equal(l.style, 'STARDUST'); assert.equal(l.palette, 'XMAS') }
   const journeys = lits.filter((s) => s.indexOf('"ending":{"endings"') >= 0).map((s) => JSON.parse(s))
-  assert.equal(journeys.length, 16)
+  assert.equal(journeys.length, 17)
   for (const j of journeys) {
     const [e1, e2] = j.ending.endings
     assert.deepEqual(e1.when, [{ op: 'HAS_TAG', value: gen.TAG_FUTURE }])
@@ -115,7 +115,7 @@ test('每个主题:城市 adcode、look STARDUST+XMAS、两结局(结局一带 H
     assert.ok(e1.chapterId && e2.chapterId && e1.chapterId !== e2.chapterId)
   }
   const runtimes = lits.filter((s) => s.indexOf('"card":{"cover"') >= 0).map((s) => JSON.parse(s))
-  assert.equal(runtimes.length, 32, 'theme_runtime_config_json + published 副本')
+  assert.equal(runtimes.length, 34, 'theme_runtime_config_json + published 副本')
   for (const r of runtimes) {
     // 12-14:运行时结局条件不认 HAS_TAG(整页「op 选项不支持」),结果卡只留 card,结局取 journey
     assert.equal('endings' in r, false)
@@ -125,7 +125,7 @@ test('每个主题:城市 adcode、look STARDUST+XMAS、两结局(结局一带 H
     assert.ok(sql.indexOf(", 1, 1, '" + c + "', ") > 0, 'city_code ' + c)
   }
   // 12-14:开局要求 published_config_version>0;拍照站须有 fail 反馈;站点卡标题不带内部路线号
-  assert.equal((sql.match(/config_version, published_config_version, create_by/g) || []).length, 16)
+  assert.equal((sql.match(/config_version, published_config_version, create_by/g) || []).length, 17)
   const cfgs = lits.filter((s) => s.startsWith('{"schemaVersion":1,"photoCheck"')).map(JSON.parse)
   assert.ok(cfgs.length >= 55)
   for (const c of cfgs) assert.ok(c.outcomeRules.pass && c.outcomeRules.fail && c.outcomeRules.fail.reply)
@@ -178,7 +178,7 @@ test('站点:每站有坐标(内地 GCJ-02 有偏移、港澳 WGS 原值),拍照
   const lits = sqlStrings(sql).filter((s) => /^\{"schemaVersion":1,"(photoCheck|branch)"/.test(s)).map((s) => JSON.parse(s))
   const photos = lits.filter((c) => c.photoCheck), branches = lits.filter((c) => c.branch)
   assert.equal(photos.length, routes.reduce((a, b) => a + b.nodes.filter((n) => n.badge).length, 0))
-  assert.equal(branches.length, 16)
+  assert.equal(branches.length, 17)
   for (const p of photos) {
     assert.equal(p.photoCheck.mode, 'RECORD')
     assert.ok(p.photoCheck.title.length <= 64 && p.photoCheck.requirement.length <= 60 && p.photoCheck.maxTries >= 1)
@@ -225,7 +225,7 @@ test('路线选择数据:16 条路线 topicId 与 SQL 一致,每条有折线与�
     }
     for (const t of c.trees) assert.ok(Number.isFinite(t.lng) && Number.isFinite(t.lat))
   }
-  assert.equal(n, 16)
+  assert.equal(n, 17)
   assert.ok(Buffer.byteLength(fs.readFileSync(require.resolve('../../subpackageJourney/data/xmas-tree-hunt.js'))) < 80 * 1024)
 })
 

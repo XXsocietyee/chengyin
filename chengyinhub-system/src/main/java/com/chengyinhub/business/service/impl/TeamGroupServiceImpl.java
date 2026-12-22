@@ -104,6 +104,10 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
     @Autowired
     private UmsMemberMapper umsMemberMapper;
 
+    /** 新人券退回(可选注入,兼容未注入该 bean 的历史单测)。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.ICmsPromoCodeService promoCodeService;
+
     @Autowired
     private INotifyService notifyService;
 
@@ -893,6 +897,10 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
                 restoreInventory(registration);
                 returnPoints(registration);
                 releasePerks(registration);
+                // 未支付关单:这单核销的新人券退回未使用(条件更新,重复取消只退一次)
+                if (promoCodeService != null) {
+                    promoCodeService.restoreForUnpaidClose(registration.getId(), registration.getMemberId());
+                }
                 closedPendingOrders++;
             }
         }

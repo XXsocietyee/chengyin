@@ -315,30 +315,14 @@ test('被盖住 / 进后台回来(隔了很久才有下一帧):从停下的那�
   } finally { global.wx = prev; Date.now = now; }
 });
 
-test('接线:画布在字下面、封顶 30 帧 / 像素比 2、按需异步载入、不留定时器', () => {
-  const src = read('pages/playkit/utils/weather-live.js'), js = read('pages/play/index.js'), look = read('pages/play/utils/play-look.js'), wxml = read('pages/play/index.wxml'), wxss = read('pages/play/index.wxss');
-  // 模型自己不起定时器、不要帧:帧由粒子循环给,它在 _stopStoryDust / 页面卸载时已经收干净
-  assert.doesNotMatch(src.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, ''), /setTimeout|setInterval|requestAnimationFrame|\bPage\(|\bComponent\(/);
-  assert.doesNotMatch(look.split('_wxLive(ctx, W, H, sky, over) {')[1].split('_applyLook(raw)')[0], /setTimeout|setInterval|requestAnimationFrame/);
-  // 活天气画在远景画布 #stBack 上:z-index 0,在正文 .chfull__stage(z 1)下面
-  assert.match(wxss, /^\.fx-story__dust\{ position:absolute; left:0; right:0; top:0; bottom:0; width:100%; height:100%; z-index:0; \}/m);
-  assert.match(wxss, /^\.chfull__stage\{position:absolute;inset:0;z-index:1;\}/m);
-  assert.ok(wxml.indexOf('id="stBack" class="fx-story__dust"') < wxml.indexOf('class="chfull__stage"'));
-  assert.match(wxss, /^\.pw-glass \{[^}]*z-index: 1;/m, '末世那层玻璃纹压在整张天上面');
-  // 画布接手后,字下的 CSS 雨雪撤掉(星点不撤);接不了(wfxOff 假)照旧
-  assert.match(wxml, /<view class="wfx wfx--\{\{wfxKind\}\}" wx:if="\{\{wfxKind && !\(wfxOff && wfxKind !== 'star'\)\}\}"/);
-  // 30 帧:距上一帧不到 FRAME_MS 就不清、不画
-  assert.equal(WL.FRAME_MS, 30); assert.equal(WL.MAX_DPR, 2);
-  assert.match(js, /const wl = !near && that\._wxl; if \(wl && wl\.on && Date\.now\(\) - wl\.at < 30\) \{ that\['_raf' \+ id\] = cv\.requestAnimationFrame\(loop\); return; \}/);
-  assert.ok(js.indexOf('const wl = !near && that._wxl;') < js.indexOf('ctx.clearRect(0, 0, W, H); if (protoWorld.handles(that._look))'));
-  assert.ok(js.indexOf('if (that._chfullCovered() || that._themeHidden) { that[\'_dustWait\' + id] = setTimeout(loop, 400); return; }') < js.indexOf('const wl = !near && that._wxl;'), '被盖住 / 进后台先停');
-  assert.match(js, /const dpr = Math\.min\(near \? 3 : 2, \(wx\.getWindowInfo && wx\.getWindowInfo\(\)\.pixelRatio\) \|\| 2\);/);
-  // 分包:模型在 playkit,pages/play 只按需异步载入
-  assert.match(look, /require\.async\('\.\.\/\.\.\/playkit\/utils\/weather-live\.js'\)/);
-  assert.ok(!fs.existsSync(path.join(ROOT, 'pages/play/utils/weather-live.js')));
-  for (const m of src.matchAll(/require\(['"]([^'"]+)['"]\)/g)) assert.ok(fs.existsSync(path.join(ROOT, 'pages/playkit/utils', m[1])), m[1] + ' 在 playkit 内');
-  assert.ok(JSON.parse(read('app.json')).preloadRule['pages/play/index'].packages.includes('subpackagePlaykit'));
-});
+test('1.06 业主真机:阅读面不挂 2d 画布(iOS 同层画布吃掉上下滑),活天气不再画、字下的 CSS 雨雪一直在', () => {
+  const src = read('pages/playkit/utils/weather-live.js'), js = read('pages/play/index.js'), wxml = read('pages/play/index.wxml')
+  assert.doesNotMatch(src.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, ''), /setTimeout|setInterval|requestAnimationFrame|\bPage\(|\bComponent\(/)
+  assert.ok(!/id="st(Back|Front)"/.test(wxml), '阅读面没有前后画布')
+  assert.ok(!/paint\('stBack'/.test(js) && !/that\['_raf' \+ id\]/.test(js), '页面不再起画布循环')
+  assert.match(wxml, /<view class="wfx wfx--\{\{wfxKind\}\}" wx:if="\{\{wfxKind && !\(wfxOff && wfxKind !== 'star'\)\}\}"/)
+  assert.equal(WL.FRAME_MS, 30); assert.equal(WL.MAX_DPR, 2)
+})
 
 test('play-look:没载到模型就回落到原来的静帧闪电;载到了末世走活天气,城市等也有 _fallWx', () => {
   const calls = [];

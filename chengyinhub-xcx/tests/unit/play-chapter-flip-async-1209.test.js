@@ -13,7 +13,7 @@ test('chapter-flip 在 pages/playkit,游玩页按 componentPlaceholder 异步引
   const page = JSON.parse(read('pages/play/index.json'))
   assert.equal(page.usingComponents['cy-chapter-flip'], '/pages/playkit/components/chapter-flip/index')
   // 自定义占位须在主包(组件路径门禁),主包 est 不许长;playkit 进游玩页即预下载,门 / 通关卡出现前组件已就绪,占位用 view
-  assert.equal(page.componentPlaceholder['cy-chapter-flip'], 'view')
+  assert.equal(page.componentPlaceholder['cy-chapter-flip'], 'cy-kit-hold')   // 1.06 安卓真机:占位不渲染 slot(章节门底图不裸露)
   assert.ok(!fs.existsSync(path.join(ROOT, 'pages/play/components/chapter-flip')))
   const app = JSON.parse(read('app.json'))
   assert.ok(app.preloadRule['pages/play/index'].packages.includes('subpackagePlaykit'), '进游玩页即预下载 playkit')

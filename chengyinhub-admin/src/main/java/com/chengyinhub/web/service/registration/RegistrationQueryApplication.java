@@ -74,6 +74,8 @@ public class RegistrationQueryApplication {
     private com.chengyinhub.business.service.IUserInvoiceService userInvoiceService;
     @Autowired(required = false)
     private com.chengyinhub.business.mapper.PlayerBadgeMapper playerBadgeMapper;
+    @Autowired(required = false)
+    private com.chengyinhub.business.mapper.TopicRouteSessionMapper topicRouteSessionMapper;
 
     /** 「我参与中」(myJoined)列表:活动/主题结束满 N 天后从列表隐藏该单的窗口(天)。仅影响该列表展示,不删除数据。 */
     public static final int HIDE_AFTER_END_DAYS = 7;
@@ -578,6 +580,13 @@ public class RegistrationQueryApplication {
             if (badge == null) return;
             Date at = badge.getObtainTime() != null ? badge.getObtainTime() : badge.getCreateTime();
             if (at != null && reg.getCreateTime() != null && at.before(reg.getCreateTime())) return;
+            // 1.06z:通关后「再玩一次」开了新局(仍在进行) ⇒ 票夹不再写「已通关 / 查看记录」,按进行中的局给「开始游戏」
+            if (topicRouteSessionMapper != null) {
+                long actId = Long.valueOf(2L).equals(reg.getOwnerType()) && reg.getOwnerId() != null ? reg.getOwnerId() : 0L;
+                com.chengyinhub.business.domain.TopicRouteSession latest = topicRouteSessionMapper.selectCurrentByOwner(actId, topicId, reg.getMemberId());
+                if (latest != null && Integer.valueOf(com.chengyinhub.business.domain.TopicRouteSession.STATUS_RUNNING).equals(latest.getStatus())
+                        && latest.getCreateTime() != null && (at == null || latest.getCreateTime().after(at))) return;
+            }
             reg.setTopicCompleted(Boolean.TRUE);
         } catch (RuntimeException unavailable) {
             reg.setTopicCompleted(null);

@@ -26,6 +26,9 @@ const PILL_ENTER_MS = 3200         // 章节打开 3.2 秒后胶囊才从屏底�
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null }
 const hasXY = (n) => !!n && num(n.lat) !== null && num(n.lng) !== null && !(Number(n.lat) === 0 && Number(n.lng) === 0)
 const sameId = (a, b) => a != null && b != null && String(a) === String(b)
+// 票夹开场片 opening-v2 接着的首章混音(onLoad 就从 10.1 秒起播,/nodes 回来后同一个文件接着念,不换源重播)
+const LEAD_URL = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/narr-1213/xmas-narr-1-91bcda-s1-80k.m4a'
+const leadHeld = (p) => !!p._storyNarration && /\|carol-lead$/.test(p._storyNarration.held())
 const locPoint = (loc) => (loc && num(loc.latitude) !== null && num(loc.longitude) !== null ? { lat: Number(loc.latitude), lng: Number(loc.longitude) } : null)
 
 function distanceText(m) {
@@ -122,7 +125,7 @@ function readingRoute(nodes, chapterId, km) {
     count: stops.length,   // WXML 里 stops.length 在真机渲染层取不到(DevTools 实测为空),条件与「N 站」都读 count
     stops: stops.map((n) => {
       const i = all.findIndex((x) => sameId(x.nodeId, n.nodeId))
-      return { id: n.nodeId, n: i >= 0 ? i + 1 : 0, name: String(n.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''), done: !!n.done, now: !!(next && sameId(next.nodeId, n.nodeId)) }
+      return { id: n.nodeId, n: n.placeNum != null ? (Number(n.placeNum) || '') : i >= 0 ? i + 1 : 0, name: String(n.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''), done: !!n.done, now: !!(next && sameId(next.nodeId, n.nodeId)) }
     }),
   }
 }
@@ -161,7 +164,7 @@ function doneStopCard(n, nodes, mood, mine) {
   const same = !!own && own.toLowerCase() === answer.toLowerCase()
   return {
     kind: 'stopdone', nodeId: n.nodeId, mood: mood || '',
-    k: (at >= 0 ? '第 ' + (at + 1) + ' 站 · ' : '') + '已完成',
+    k: (n.placeNum != null ? (Number(n.placeNum) > 0 ? '第 ' + Number(n.placeNum) + ' 站 · ' : '') : at >= 0 ? '第 ' + (at + 1) + ' 站 · ' : '') + '已完成',   // 1.06z 复查:与到站半屏、章首清单同一个站号
     name: String(n.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''),
     result: skipped ? '已跳过' : clip60(answer) || '已完成',
     mine: skipped || same ? '' : clip60(own), mineImg: img, ans: !skipped && (own && !same || img) ? clip60(answer) : '', same: !skipped && same,
@@ -245,7 +248,7 @@ function methods() {
         flowCompass: compassView(this._loc, d.nextNode, 0),
         storyLeg: Object.assign({}, leg, { all: !!(d.storyLeg && d.storyLeg.all) }),
       }
-      if (d.chapterFull && d.lookOn && d.chapter && !d.chapter.ending) {
+      if (d.chapterFull && d.lookOn && !d.carol && d.chapter && !d.chapter.ending) {   // 1.06z:圣诞颂歌不规定路线,不出「本章要走 N 站」
         patch.chapterRoute = readingRoute(d.nodes, d.chapter.id, this._routeKm && this._routeKm())
         const k = (d.chapterParas || []).findIndex((p) => p && p.routeBefore)   // proto/read-r7b:第一段那一项上的 route 一起刷新
         if (k >= 0) patch['chapterParas[' + k + '].route'] = patch.chapterRoute
@@ -298,6 +301,31 @@ function methods() {
         box.node.scrollTo({ top: box.scrollTop + flowStep(box.width), animated: !this.data.reducedMotion })
       })
     },
+    /** 从票夹播完 opening-v2.mp4 进游玩页:首屏拿到首章混音立刻从 10.1 秒接播,覆盖出发前 / 路线飞越 / 章节门整段,不再等到进正文才起播导致中间断流。 */
+    _resumeCarolLead() {
+      if (!this._carolLead || !this.data.carol || this.data.isPreview || this.data.isMock || this.data.allDone) return
+      const ch = this.data.chapter || {}
+      if (this._leadOff(ch.id)) { this._carolLead = false; return }
+      const hit = (Array.isArray(ch.blocks) ? ch.blocks : []).find((b) => b && typeof b.voice === 'string' && /\/xmas-narr-1-91bcda-s1(?:-80k)?\.m4a(?:\?|$)/.test(b.voice.trim()))
+      if (!hit) return
+      const raw = hit.voice.trim()
+      const url = /^http:\/\//.test(raw) ? raw.replace(/^http:/, 'https:') : raw
+      if (!/^https:\/\//.test(url)) return
+      const key = String(ch.id) + '|' + String(hit.key || url)
+      this._carolLead = false
+      // 1.05 carol-taps A15:onLoad 已经在念同一段混音时用同一个文件,后台播放器接着念,不从 10.1 秒重来
+      if (typeof this._narration === 'function') this._narration().reveal([{ key, url: leadHeld(this) ? LEAD_URL : url, startTime: 10.1 }])
+    },
+    /** 票夹「开始游戏」:onLoad 先按首章起播的混音(还不知道进度) */
+    _leadClip(topicId) { return { key: String(Number(topicId) + 10) + '|carol-lead', url: LEAD_URL, startTime: 10.1 } },
+    /** 1.05 carol-taps A2:这一章不是首章、或首章已有完成站 = 不该接开场混音;onLoad 起播的那段正在念就停掉 */
+    _leadOff(id) {
+      const off = !id || Number(id) !== Number(this.data.topicId) + 10 || (this.data.nodes || []).some((n) => n && n.done && sameId(n.chapterId, id))
+      if (off && leadHeld(this)) this._storyNarration.stop()
+      return off
+    },
+    /** 1.05 carol-taps A6:真的换到下一章时停掉上一章的旁白(包括暂停着的),新章从自己的段落念 */
+    _narrNewChapter() { if (this._storyNarration) this._storyNarration.stop() },
     /** 章节配音这一拍念哪些段,返回 [段, 念过的也再念]。平时 = 视口里带配音的段;刚点了「边走边听」= 从屏上这一段到本章末,
      *  屏上和后面都没有带配音的段就从本章头念。lines = chapterParas,list = 各段的位置,box = 滚动区。 */
     _narrPick(lines, list, box) {
@@ -309,7 +337,7 @@ function methods() {
       if (this._carolLead && tracks.length) {
         this._carolLead = false
         // opening-v2 已播过同一混音的前 10.1 秒，只接这一版首章。
-        if (!again && /\/xmas-narr-1-91bcda-s1\.m4a(?:\?|$)/.test(tracks[0].url)) tracks[0].startTime = 10.1
+        if (!again && /\/xmas-narr-1-91bcda-s1(?:-80k)?\.m4a(?:\?|$)/.test(tracks[0].url)) tracks[0].startTime = 10.1
       }
       return [tracks, again]
     },

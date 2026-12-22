@@ -188,7 +188,9 @@ test('★上传/提交失败时通知拍物成卡那一屏回取景,且这一模
   assert.ok(/'playKit\.kit\.photoFailSeq': this\._photoFailSeq/.test(notify), '_notifyPhotoFail 没把计数送到那一屏')
   // 五处失败出口都走 fail(),不许有漏网的 cyToast 直接 return
   assert.equal((body.match(/\bcyToast\(/g) || []).length, 1, '失败出口里还有直接 cyToast 的，那一屏收不到失败:' + body)
-  assert.ok(/if \(!cardMode\) cyLoading\.show/.test(body), '拍物成卡自己有处理中，不该再盖全屏 loading')
+  assert.ok(/if \(!cardMode && !intent\.loading\) \{ cyLoading\.show/.test(body), '拍物成卡自己有处理中，不该再盖全屏 loading')
+  // 1.06z:全屏 loading 压过 modal-host,必须等照片处理单独同意之后(upload 里)才盖
+  assert.ok(body.indexOf('cyLoading.show') > body.indexOf('const upload = () =>'), '先盖 loading 再弹同意框:同意框被压住,永远转圈')
 })
 
 test('★拍物成卡那一屏:不用 Behavior、不加 keyframes、减弱动效挂在组件自己的根上', () => {

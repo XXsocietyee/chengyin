@@ -1,4 +1,5 @@
 const modal = require('../../../utils/modal.js'); const { safeUserMessage } = require('../../../utils/transport/safe-user-message.js'); const referral = require('../../../utils/commerce/referral.js'); const parallax = require('../utils/parallax.js'); const pageMotion = require('../../../utils/page-motion.js');
+const xmasTicket = require('../utils/xmas-ticket.js');
 const xmasGate = require('../../../utils/xmas-gate.js');
 const loading = require('../../../utils/loading.js');
 const imgFade = require('../../../utils/img-fade.js'); const imageUrl = require('../../../utils/image-url.js'); /* 2026-11-21:封面/章节/站点图按槽位出缩略图(img.wxs fit) */ const castPlay = require('../../../utils/cast-config.js'); // motion-1118 v2:封面 / 头图在占位色上淡入;角色 Cast v1 · E5「人物」(配置顺手缓存给游玩页)
@@ -63,7 +64,7 @@ const chapterCards = require('../utils/chapter-cards.js'); const departNotes = r
 const topicStoryCopy = require('../utils/topic-story-copy.js');
 const stylizedCovers = require('../utils/topic-stylized-covers.js');
 const reviewView = require('../utils/review-view.js');
-const { checkoutView } = require('../utils/checkout-view.js');
+const { checkoutView, playerText } = require('../utils/checkout-view.js');
 const checkoutProfile = require('../utils/checkout-profile.js'); const wxPhoneBind = require('../utils/wx-phone-bind.js'); // 1122:结算层内补姓名/手机号
 const analytics = require('../../../utils/analytics.js');
 const { giftProductId } = require('../utils/gift-entry.js');
@@ -137,6 +138,22 @@ function canReportTopic(info, me) {
   if (!info || Number(info.isOwner) === 1) return false;
   if (me && String(info.memberId || '') === String(me)) return false;
   return Number(info.status) === 1 && Number(info.userStatus) === 1;
+}
+
+/* 1.06:主题封面与名字的本机小缓存(只存展示用的三项、最多 30 个),加载页先铺它 */
+const PEEK_KEY = 'topic_peek_v1';
+function topicPeek(id) {
+  try { const m = wx.getStorageSync(PEEK_KEY) || {}; return m[String(id)] || null; } catch (e) { return null; }
+}
+function savePeek(id, info, covers) {
+  if (!id || !info) return;
+  try {
+    const m = wx.getStorageSync(PEEK_KEY) || {};
+    m[String(id)] = { img: (covers && covers[0]) || info.imgUrl || '', name: info.name || '', type: info.place || (Number(info.productType) === 2 ? '自由探索' : '城市定向'), at: Date.now() };
+    const keys = Object.keys(m).sort((a, b) => (m[b].at || 0) - (m[a].at || 0));
+    keys.slice(30).forEach((k) => { delete m[k]; });
+    wx.setStorageSync(PEEK_KEY, m);
+  } catch (e) { /* 存不上就下次再铺空骨架 */ }
 }
 
 Page({
@@ -245,6 +262,7 @@ Page({
       is_join: options.is_join != undefined ? options.is_join : 0,
       id: validTopicId ? topicId : 0,
       topicLoaded: false,
+      peek: validTopicId ? topicPeek(topicId) : null,   // 1.06 业主「加载页不对」:看过的主题先铺上次的封面与名字,加载页就是这一页的样子
     });
 
     if (!validTopicId) {
@@ -422,7 +440,8 @@ Page({
       merchantCards,
       storyCards: motion.buildStoryCards(data, merchantCards, (src) => (app.getImgUrl ? app.getImgUrl(src) : src)),
       storyMeta: motion.storyMeta(data),
-      'topicTabs[2].label': Number(data.productType) === 2 ? '地点' : '路线',
+      // 1.06z 业主:圣诞颂歌不再规定路线,选一个区域自己找树 —— 不出「路线」页签
+      topicTabs: [{ key: '0', label: '详情' }, { key: '1', label: '剧情' }].concat(xmasTicket.isXmasTopic(data.id) ? [] : [{ key: '2', label: Number(data.productType) === 2 ? '地点' : '路线' }]),
       routeNote: motion.routeNote(data, merchantCards.length), heroIdx: 0, routeReal: sketchPoints.length > 0, // 有坐标默认就是真地图,示意图只在没有任何有效坐标时兜底
       sketchPoints,
     });
@@ -771,7 +790,7 @@ Page({
     const go = () => {
       this.setData({ prepShow: false });
       const name = info.name ? '&topicName=' + encodeURIComponent(info.name) : '';
-      wx.navigateTo({ url: '/pages/play/index?topicId=' + info.id + name });
+      wx.navigateTo(loading.nav({ url: '/pages/play/index?topicId=' + info.id + name }));
     };
     // 预检开关关闭 / 非定向主题时不拦,开局时服务端仍会再判一次
     const skip = (res) => !!(res && ['ORIENT_DISABLED', 'ORIENT_NOT_ORIENTEERING'].includes(res.errorCode));
@@ -875,23 +894,30 @@ Page({
     this._trackBuy('checkout_open');
     this._loadCheckoutFacts(info.id || this.data.id);
     if (!this._signupParts) this._fillCheckoutProfile(); // 进页预取还没回来/失败:结算层自己再取一次
+    this._newcomerSeq = (this._newcomerSeq || 0) + 1; this._newcomerBusy = false;
     if (!option) this._prefillNewcomer();
   },
 
   /* 新人 1 元券(业主 2026-12-13):还没买过票的新用户进结算页,券码自动填好并用上(没领过就先替他领一张,只限本人);
      读不到 / 不是新人就照旧,玩家可以自己输码。 */
+  /* 1.05 carol-taps A8:领券在途(最多连发 3 个请求)到套上为止,优惠码框写「核验中」、支付键置灰(promoLoading),不按原价先下单。 */
   _prefillNewcomer() {
+    const seq = this._newcomerSeq;
+    const end = (code, price) => this._applyNewcomer(code ? String(code) : '', price, seq);
+    this._newcomerBusy = true;   // 报价回包收「核验中」时看它:领券还没完就留着
+    this.setData({ 'checkout.promoLoading': true });
     app.sendRequest({ url: '/api/coupon/newcomer', method: 'POST', hideLoading: true, silentError: true, data: {},
       success: (res) => {
         const d = res && String(res.code) === '200' ? res.data : null;
-        if (!d || this._unloaded || !this.data.selfPlayCheckoutShow) return;
-        if (d.state === 'claimed' && d.code) { this._applyNewcomer(d.code); return; }
-        if (d.state !== 'eligible') return;
-        app.sendRequest({ url: '/api/coupon/newcomer/claim', method: 'POST', hideLoading: true, silentError: true, data: {},
-          success: (r) => { const code = r && String(r.code) === '200' && r.data && r.data.code; if (code) this._applyNewcomer(String(code)); },
-          fail: () => this._newcomerMissed() });
+        if (d && d.state === 'eligible') {
+          app.sendRequest({ url: '/api/coupon/newcomer/claim', method: 'POST', hideLoading: true, silentError: true, data: {},
+            success: (r) => { const ok = r && String(r.code) === '200' && r.data; end(ok && r.data.code, ok && r.data.price); },
+            fail: () => { end(); this._newcomerMissed(); } });
+          return;
+        }
+        end(d && d.state === 'claimed' && d.code, d && d.price);
       },
-      fail: () => this._newcomerMissed() });
+      fail: () => { end(); this._newcomerMissed(); } });
   },
   /* 网络没通:优惠码框里说一声,玩家可以自己输码 */
   _newcomerMissed() {
@@ -899,9 +925,16 @@ Page({
     if (this._unloaded || !this.data.selfPlayCheckoutShow || cur.promoCode || cur.promoApplied) return;
     this.setData({ 'checkout.promoError': '新人券没取到' });
   },
-  _applyNewcomer(code) {
+  /* 1.05 carol-taps A3 / A9:等不带券的报价回来,本单价格高于券的一口价才套用;免费 / 通票覆盖(¥0)/ 报价被拒都不套,券留给下一单 */
+  _applyNewcomer(code, price, seq) {
+    if (seq !== this._newcomerSeq || this._unloaded || !this.data.selfPlayCheckoutShow) return;   // 结算层关过 / 重开过:这一轮作废
+    const facts = this._checkoutFacts || {};
+    if (code && facts.quoteState === 'loading') { setTimeout(() => this._applyNewcomer(code, price, seq), 300); return; }
+    this._newcomerBusy = false;
+    this.setData({ 'checkout.promoLoading': false });
     const cur = this.data.checkout || {};
-    if (this._unloaded || !this.data.selfPlayCheckoutShow || cur.promoCode || cur.promoApplied || cur.promoLoading) return;   // 玩家已经自己输了码:不覆盖
+    const pay = facts.quoteState === 'ready' && facts.quote ? Number(facts.quote.payAmount) : NaN;
+    if (!code || cur.promoCode || cur.promoApplied || this._selfPlaySubmitting || !(pay > (Number(price) || 0))) return;   // 玩家已经自己输了码 / 已在下单:不覆盖
     this.setData({ 'checkout.promoCode': code }, () => this.onCheckoutPromoApply());
   },
 
@@ -968,9 +1001,9 @@ Page({
               this.setData({
                 'checkout.view': checkoutView(facts),
                 'checkout.promoApplied': '',
-                'checkout.promoLoading': false,
+                'checkout.promoLoading': this._newcomerBusy === true,
                 'checkout.promoSuccessText': '',
-                'checkout.promoError': (res.data.promoErrorMsg || res.data.promoMsg || res.msg || '优惠码无效或已使用'),
+                'checkout.promoError': promoText(res.data.promoErrorMsg || res.data.promoMsg || res.msg),
               });
               return;
             }
@@ -985,7 +1018,7 @@ Page({
               'checkout.view': checkoutView(facts),
               'checkout.promoApplied': applied,
               'checkout.promoCode': applied || ((this.data.checkout && this.data.checkout.promoCode) || ''),
-              'checkout.promoLoading': false,
+              'checkout.promoLoading': this._newcomerBusy === true,
               'checkout.promoSuccessText': successText,
               'checkout.promoError': '',
             });
@@ -994,14 +1027,14 @@ Page({
           if (isPromoAttempt) {
             this.setData({
               'checkout.promoApplied': '',
-              'checkout.promoLoading': false,
+              'checkout.promoLoading': this._newcomerBusy === true,
               'checkout.promoSuccessText': '',
-              'checkout.promoError': (res && res.msg) || '优惠码无效或已使用',
+              'checkout.promoError': promoText(res && res.msg),
             });
             return;
           }
           facts.quoteState = 'refused'; facts.refusal = saleRefusal(res && res.msg);
-          this.setData({ 'checkout.promoLoading': false });
+          this.setData({ 'checkout.promoLoading': this._newcomerBusy === true });
           render();
         },
         successStatusAbnormal: (res) => {
@@ -1009,28 +1042,28 @@ Page({
           if (isPromoAttempt) {
             this.setData({
               'checkout.promoApplied': '',
-              'checkout.promoLoading': false,
+              'checkout.promoLoading': this._newcomerBusy === true,
               'checkout.promoSuccessText': '',
-              'checkout.promoError': (res && res.msg) || '优惠码无效或已使用',
+              'checkout.promoError': promoText(res && res.msg),
             });
             return;
           }
           facts.quoteState = 'refused'; facts.refusal = saleRefusal(res && res.msg);
-          this.setData({ 'checkout.promoLoading': false });
+          this.setData({ 'checkout.promoLoading': this._newcomerBusy === true });
           render();
         },
         fail: () => {
           if (seq !== this._checkoutSeq || this._unloaded) return;
           if (isPromoAttempt) {
             this.setData({
-              'checkout.promoLoading': false,
+              'checkout.promoLoading': this._newcomerBusy === true,
               'checkout.promoSuccessText': '',
               'checkout.promoError': '网络异常，请重试',
             });
             return;
           }
           facts.quoteState = 'failed';
-          this.setData({ 'checkout.promoLoading': false });
+          this.setData({ 'checkout.promoLoading': this._newcomerBusy === true });
           render();
         },
       });
@@ -1213,7 +1246,7 @@ Page({
         show: true,
         cover: (this.data.coverImages && this.data.coverImages[0]) || info.imgUrl || '',
         name: info.name || '',
-        kindText: '城瘾 · ' + (Number(info.productType) === 2 ? '自由探索' : '城市定向') + '通行证',
+        kindText: '城瘾 · ' + (Number(info.productType) === 2 ? '自由探索' : '城市定向') + '主题门票',
         untilText: win.untilText, daysText: win.daysText, line: win.line,
       },
     });
@@ -1227,7 +1260,6 @@ Page({
   },
 
   onRevealWallet() { this._finishReveal('wallet'); },
-  onRevealPlay() { this._finishReveal('play'); },
 
   _finishReveal(kind) {
     if (this._navigating || !this.data.reveal.show) return; // 连点「开始游戏」/「放进票夹」只走一次
@@ -1248,10 +1280,10 @@ Page({
     const regId = this._revealRegId; if (this._navigating) return; this._navigating = true;
     if (kind === 'play' && regId && topicId && !xmasGate.closed(topicId)) { // 圣诞颂歌没到开放日:「开始游戏」也去票夹,那里置灰倒计时
       const name = this.data.info && this.data.info.name ? '&topicName=' + encodeURIComponent(this.data.info.name) : '';
-      wx.navigateTo({ url: '/pages/play/index?topicId=' + topicId + '&registrationId=' + regId + '&entry=ticket' + name, success: onGone, complete: () => { this._navigating = false; } });
+      wx.navigateTo(loading.nav({ url: '/pages/play/index?topicId=' + topicId + '&registrationId=' + regId + '&entry=ticket' + name, success: onGone, complete: () => { this._navigating = false; } }));
       return;
     }
-    wx.navigateTo({ url: '/subpackageMember/signup/index?stype=0&arrive=1' + walletTopicQuery(topicId, '&'), success: onGone, complete: () => { this._navigating = false; } });
+    wx.navigateTo(loading.nav({ url: '/subpackageMember/signup/index?stype=0&arrive=1' + walletTopicQuery(topicId, '&'), success: onGone, complete: () => { this._navigating = false; } }));
   },
 
   goLocation(e) {
@@ -1956,6 +1988,7 @@ Page({
     // E-B9:报价没取到不能付(屏上价格不是服务端价),让玩家先重新获取价格。
     const facts = that._checkoutFacts;
     if (that.data.selfPlayCheckoutShow && facts && (facts.quoteState === 'failed' || facts.quoteState === 'refused')) return;
+    if (that.data.selfPlayCheckoutShow && that.data.checkout && that.data.checkout.promoLoading) return;   // A8:优惠码 / 新人券还在核验,价格未定
     // E-B10/D-24:「每次购买意图自动重建一次」——点击确认才是新意图,重建标记在这里复位(重建自己走 _createSelfPlayOrder,不经过这里)。
     that._rebuildUsed = false; that._profileDoneTracked = false;
     if (that.data.checkoutError) that.setData({ checkoutError: '' });
@@ -2250,13 +2283,13 @@ Page({
         that._onSelfPlayPaid(topicId, data);
       },
       onPayVerifying: function (data) {
-        if (!that._unknownPolling) loading.show('确认支付结果...');
+        if (!that._unknownPolling && !that._verifyMask) { that._verifyMask = true; loading.show('确认支付结果...'); }   // A5:核对可能触发两次(20 秒旁路 + 真回调),遮罩只开一层
       },
       onPaySuccess: function (data) {
         that._unknownPolling = false;
         that._selfPlaySubmitting = false;
         that._selfPlayReqId = null;
-        loading.hide();
+        that._hideVerifyMask();
         that._onSelfPlayPaid(topicId, data);
       },
       onPayCancel: function () {
@@ -2264,9 +2297,10 @@ Page({
         that._selfPlaySubmitting = false;
         that._trackBuy('pay_cancel', { reason: 'user_cancel' });
         toast('已取消支付');
+        that._hideVerifyMask();   // A5:收银台停过 20 秒(已转核对)再取消,遮罩跟着收
       },
       onPayFail: function (res) {
-        loading.hide();
+        that._hideVerifyMask();
         that._unknownPolling = false;
         that._selfPlaySubmitting = false;
         // 收银台已拉起后的 SDK 失败不进这里(走 onPayUnknown)。若仍被叫到,也不展示请重试或微信原文。
@@ -2278,7 +2312,7 @@ Page({
         // 付款失败不清幂等键,同一意图重试复用
       },
       onPayUnknown: function (res) {
-        loading.hide();
+        that._hideVerifyMask();
         that._selfPlaySubmitting = false;
         var launchedUnconfirmed = !!(res && res.errMsg === '支付结果未确认，请到订单查看，勿重复支付');
         if (launchedUnconfirmed) that._showCheckoutFailure(res.errMsg);
@@ -2302,6 +2336,13 @@ Page({
    * E-B7:支付结果未知。只提供「刷新订单状态」(核对原订单,不建新单)并在后台轮询一小段时间;
    * 确认已付走 onPaySuccess → _onSelfPlayPaid;SDK 真回调迟到也照常处理(workflow 不再丢它)。
    */
+  /* 1.05 carol-taps A5:「确认支付结果」遮罩是本页开的才由本页关,且只关一次(loading 是全局计数) */
+  _hideVerifyMask() {
+    if (!this._verifyMask) return;
+    this._verifyMask = false;
+    loading.hide();
+  },
+
   _showPaymentUnknown(content) {
     const that = this;
     if (that._unknownPolling) { toast('还在确认支付结果，请稍候'); return; }
@@ -2759,6 +2800,7 @@ Page({
           if (!that._viewTracked) { that._viewTracked = true; that._trackBuy('content_view'); } // 购买漏斗起点:详情首次读成功
           that._favReadAt = favReadAt;
           that._applyMotionData(res.data);
+          savePeek(that.data.id, res.data, that.data.coverImages);   // 1.06:下次进来加载页先铺这张封面与名字
           that._favReadAt = null;
           if (!that._statCounted) { that._statCounted = true; pageMotion.countIn(that, 'statK'); } /* 细节打磨 G4:数据条读数第一次到达时滚上来 */
           that._later(300, () => that._measureHero());
@@ -3000,6 +3042,8 @@ Page({
 })
 
 // 售卖闸原话是给作者看的字段名(SaleAvailabilityPolicy),玩家结账页换成人话
+/* 1.05 carol-taps A9:套券失败的原话先过 saleRefusal(售止 / 未开售)再过 playerText(带字段名的原文不给玩家看) */
+function promoText(msg) { return msg ? playerText(saleRefusal(msg)) : '优惠码无效或已使用'; }
 function saleRefusal(msg) { var m = String(msg || ''); return /^sellingStartedAt /.test(m) ? '还没开售，开售后再来' : /^saleEndAt 已到/.test(m) ? '已停售' : m; }
 function refusalOf(res) { var c = Number(res && res.code), m = String(res && res.msg || ''); return c && c !== 200 && c !== 401 && c !== 2 && m && m !== '系统繁忙，请稍后重试' ? m : ''; }
 // j5 H2:作者看自己没公开的主题要知道它没公开(机审留置 / 待审 = 审核中,人工驳回 = 未通过,其余 = 已下架)。

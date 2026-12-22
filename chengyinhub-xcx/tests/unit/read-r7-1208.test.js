@@ -73,7 +73,7 @@ test('r7b:WXML 严格解析——整页标签逐个配对;路线块是 chapterPa
   assert.ok(route, '有在流里的路线块')
   const loop = route.parent
   assert.equal(loop.tag, 'block')
-  assert.match(loop.attrs, /wx:for="\{\{chapterParas\}\}"/)
+  assert.match(loop.attrs, /wx:for="\{\{(?:chapterParas|plim\.head\(chapterParas, paraLimit\))\}\}"/)
   assert.equal(loop.children.indexOf(route), 0, '循环体里路线块排第一')
   const para = loop.children[1]
   assert.equal(para.tag, 'view')

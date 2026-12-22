@@ -3,12 +3,12 @@
    胶囊 → 下滑 → 圆 → 播放器:胶囊由左右两个圆头 + 中段拼成,收圆只动 transform(圆头并拢、中段 scaleX、图形滑到圆心),不过渡宽度;
    其余只动 transform / opacity;没有 @keyframes,波由 water.wxs 逐帧写。时长都乘慢放钩子 --ms(减少动态效果时模板把它写成 0:只换状态,不演)。
    形态类:is-pill / is-drop / is-dot / is-mini / is-player;is-round = 已收成圆(dot / mini / player)。 */
-/* --d 圆的直径 / 胶囊高;--w 胶囊宽;--o 圆头离圆心;--ix / --tx 胶囊里图形和字离圆心;--wc 水色(取字色:白底上是外观的底色) */
-.wp { --d: 88rpx; --w: 240rpx; --o: calc((var(--w) - var(--d)) / 2); --ix: -72rpx; --tx: 26rpx; --wc: 10,10,10; /* ds-ok 2026-12-14 业主看 HTML 定稿:任何主题都是白底深字,水取深色 */
+/* --d 圆的直径 / 胶囊高;--w 胶囊宽;--o / --no 圆头离圆心(写定值避免 iOS 微信嵌套 calc 失效);--mid 中段宽;--ix / --tx 胶囊里图形和字离圆心;--wc 水色 */
+.wp { --d: 88rpx; --w: 240rpx; --o: 76rpx; --no: -76rpx; --mid: 152rpx; --ix: -72rpx; --tx: 26rpx; --wc: 10,10,10; /* ds-ok 2026-12-14 业主看 HTML 定稿:任何主题都是白底深字,水取深色 */
   position: fixed; left: 50%; bottom: calc(var(--cy-space-6) + env(safe-area-inset-bottom)); z-index: 107; /* 压过 .chfull(106),低于 .story-map(108) */
   width: var(--d); height: var(--d); color: #0A0A0A; /* ds-ok 白底上的深色 ▶ / ❚❚ */
   transform: translateX(-50%); transition: transform calc(.42s * var(--ms, 1)) var(--cy-ease-out); }
-.wp--proto { --d: 92rpx; --ix: -66rpx; --wc: var(--lk-bg-rgb, 10,10,10); bottom: calc(50rpx + env(safe-area-inset-bottom)); color: var(--lk-bg, #0A0A0A); } /* ds-ok 原型 .walkpill 墨色实心上的深字 */
+.wp--proto { --d: 92rpx; --o: 74rpx; --no: -74rpx; --mid: 148rpx; --ix: -66rpx; --wc: var(--lk-bg-rgb, 10,10,10); bottom: calc(50rpx + env(safe-area-inset-bottom)); color: var(--lk-bg, #0A0A0A); } /* ds-ok 原型 .walkpill 墨色实心上的深字 */
 /* 右下角:圆心离右边 88rpx(原型 .walkpill.min) */
 .is-mini, .is-player { transform: translateX(calc(50vw - 88rpx - 50%)); }
 
@@ -27,9 +27,9 @@
 .wp__cap, .wp__mid { background: #F2F2F0; } /* ds-ok 原型 .walkpill 白色实心;原先无外观的主题用 bg-elevated 深灰,黑底上看不见(2026-12-14 业主「看不到按钮」) */
 .wp--proto .wp__cap, .wp--proto .wp__mid { background: var(--lk-ink, #F2F2F0); } /* ds-ok 原型 .walkpill 墨色实心 */
 .wp__cap { left: 0; width: 100%; border-radius: 50%; }
-.wp__cap--l { transform: translateX(calc(var(--o) * -1)); }
+.wp__cap--l { transform: translateX(var(--no)); }
 .wp__cap--r { transform: translateX(var(--o)); }
-.wp__mid { left: calc(50% - var(--o)); width: calc(var(--o) * 2); }
+.wp__mid { left: calc(50% - var(--o)); width: var(--mid); }
 .wp__sh { left: calc(50% - var(--w) / 2); width: var(--w); border-radius: var(--cy-radius-pill); pointer-events: none; box-shadow: 0 19rpx 58rpx rgba(0,0,0,.35); } /* ds-ok 原型 .walkpill */
 .is-round .wp__cap { transform: none; }
 .is-round .wp__mid { transform: scaleX(0); }

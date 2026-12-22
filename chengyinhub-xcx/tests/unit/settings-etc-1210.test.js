@@ -239,9 +239,9 @@ test('C-B11: 本章路线已到的站用 --acc2(--lk-b),正在去的用 --acc(--
 
 test('LEAD-1 星尘岔路弹窗卡 = 原型 --gk-pop(近不透明),故事不从选项后面透出来', () => {
   const stage = read('pages/play/play-stage.wxss')
-  assert.match(stage, /\.look--stardust \.lk-popwrap--branch \.bp__b \{ --gk-pop-card: rgba\(16,18,24,\.9\); \}/)
-  assert.match(stage, /\.look--stardust\.look-palette--white \.lk-popwrap--branch \.bp__b \{ --gk-pop-card: rgba\(250,250,252,\.94\); \}/)
-  assert.match(stage, /\.look--stardust\.look-palette--xmas \.lk-popwrap--branch \.bp__b \{ --gk-pop-card: rgba\(12,20,48,\.9\); \}/)
+  assert.match(stage, /\.look--stardust \.lk-popwrap--branch, \.look--stardust \.lk-popwrap--branch \.bp__b \{ --gk-pop-card: #101218; \}/)   // 1.06 安卓走查:改成不透明
+  assert.match(stage, /\.look--stardust\.look-palette--white \.lk-popwrap--branch, \.look--stardust\.look-palette--white \.lk-popwrap--branch \.bp__b \{ --gk-pop-card: #FAFAFC; \}/)
+  assert.match(stage, /\.look--stardust\.look-palette--xmas \.lk-popwrap--branch, \.look--stardust\.look-palette--xmas \.lk-popwrap--branch \.bp__b \{ --gk-pop-card: #0C1430; \}/)
   // 与玩法卡皮肤里的原型值同源
   const looks = read('pages/playkit/style/gk-looks.wxss')
   assert.match(looks, /\.gk-look--stardust, \.gk-look--stardust\.gk-pal--default \{[^}]*--gk-pop: rgba\(16,18,24,\.9\);/)

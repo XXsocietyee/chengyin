@@ -1,10 +1,8 @@
 <!-- 圣诞颂歌 · 同一收尾画面逐段升起，礼物只在服务端回执到达后显示领取码。 -->
 <wxs module="press" src="../../../../utils/wxs/press.wxs" />
 <view bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" data-press-sel=".ce-nudge" class="ce {{reducedMotion ? 'is-rm' : ''}}" catchtouchmove="noop">
-  <view wx:if="{{pg === 'gold'}}" class="ce-gold">
-    <video wx:if="{{gold}}" class="ce-fill" src="{{gold}}" autoplay muted="{{true}}" object-fit="cover" controls="{{false}}" enable-progress-gesture="{{false}}" show-center-play-btn="{{false}}" bindended="ticket" binderror="goldError" />
-    <text wx:else>圣诞快乐</text>
-  </view>
+  <!-- 2026-12-18 业主:最后的「圣诞快乐」不要手写金字,黑底白字 -->
+  <view wx:if="{{pg === 'gold'}}" class="ce-gold"><text class="ce-merry {{gold ? 'on' : ''}}">圣诞快乐</text></view>
   <view wx:elif="{{pg === 'ticket'}}" class="ce-ticket {{landed ? 'on' : ''}}">
     <image class="ce-fill" src="{{walletBg}}" mode="aspectFill" />
     <view class="ce-stub">
@@ -16,7 +14,7 @@
         <text class="ce-p">{{info.route}}{{info.date ? ' · ' + info.date : ''}}</text>
       </view>
     </view>
-    <view class="ce-foot"><view class="ce-go ce-nudge" bindtap="wallet" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">返回票夹</view></view>
+    <view class="ce-foot"><view class="ce-go ce-nudge" bindtap="wallet" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">返回票夹</view><view wx:if="{{info.replay}}" class="ce-m__skip ce-nudge" bindtap="replay" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">再玩一次</view></view>
   </view>
   <block wx:else>
     <view wx:if="{{at && pg !== 'summary'}}" class="ce-back ce-nudge" style="top:{{navTop}}px" bindtap="back" aria-role="button" aria-label="上一步" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80"><cy-icon name="back" size="32" /></view>
@@ -73,8 +71,8 @@
           <text class="ce-h">圣诞快乐</text>
           <text class="ce-end">{{meta}}</text>
           <text wx:if="{{line}}" class="ce-p">{{line}}</text>
-          <view class="ce-gift ce-nudge" bindtap="openGift" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">
-            <text>圣诞礼物</text><text class="ce-gift__st">{{code || (busy ? '核对中' : (finished && !shelf.length ? '查看' : '拾得 ' + got + ' / 6'))}}</text><cy-icon name="chevron-right" size="26" />
+          <view wx:if="{{!noGift}}" class="ce-gift ce-nudge" bindtap="openGift" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">
+            <text>圣诞礼物</text><text class="ce-gift__st">{{code || (busy ? '核对中' : (treeMode ? '拍对 ' + treeGot + ' / 5 棵' : (finished && !shelf.length ? '查看' : '拾得 ' + got + ' / 6')))}}</text><cy-icon name="chevron-right" size="26" />
           </view>
         </block>
       </view>
@@ -84,15 +82,14 @@
       <view class="ce-m__send ce-nudge {{(text || pick) && !busy ? '' : 'is-busy'}}" catchtap="send" aria-role="button" aria-disabled="{{!(text || pick) || busy}}" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{busy ? '正在放…' : (to === 'self' ? '收好' : '放到树下')}}</view>
       <view class="ce-m__skip ce-nudge" catchtap="skipMsg" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">跳过</view>
       </block>
-      <view wx:elif="{{pg === 'summary'}}" class="ce-go ce-nudge" bindtap="done" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{finished ? '返回票夹' : '结束游戏'}}</view>
-      <view wx:else class="ce-go ce-nudge" bindtap="next" aria-role="button" aria-disabled="{{!shelf.length}}" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{shelf.length ? '继续' : '正在整理…'}}</view>
+      <block wx:elif="{{pg === 'summary'}}"><view class="ce-go ce-nudge" bindtap="done" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{finished ? '返回票夹' : '结束游戏'}}</view><view wx:if="{{finished && info.replay}}" class="ce-m__skip ce-nudge" bindtap="replay" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">再玩一次</view></block>
+      <view wx:else class="ce-go ce-nudge" bindtap="next" aria-role="button" aria-disabled="{{!shelf.length && !loadFail}}" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{shelf.length ? '继续' : (loadFail ? '重试' : '正在整理…')}}</view>
     </view>
   </block>
   <!-- 点一件 → 整屏转着看 -->
   <view wx:if="{{view}}" class="ce-v {{viewOn ? 'on' : ''}}" role="dialog" aria-label="{{view.name}}">
     <view class="ce-v__x ce-nudge" style="top:{{navTop + 44}}px" bindtap="closeItem" aria-role="button" aria-label="关闭" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80"><view class="ce-v__xc"><cy-icon name="close" size="26" /></view></view>
     <cy-carol-item item="{{view.id}}" size="{{577}}" turn reduced-motion="{{reducedMotion}}" />
-    <text class="ce-k ce-v__k">第 {{view.ch}} 章{{view.from ? ' · ' + view.from : ''}}</text>
     <text class="ce-h ce-v__t">{{view.name}}</text>
     <text class="ce-p ce-v__b">{{view.line}}</text>
   </view>
@@ -100,8 +97,13 @@
   <proto-sheet wx:if="{{shareShow}}" show="{{shareShow}}" out="{{shareOut}}" neutral light kicker="圣诞礼物" mask-id="ceShareMask" reduced-motion="{{reducedMotion}}" bind:close="closeGift">
     <view class="ce-x ce-x-tapsurface" catchtap="noop" hover-class="none">
       <view class="ce-x__card">
-        <view class="ce-x__hd"><image class="ce-x__logo" src="{{logo}}" mode="aspectFit" aria-label="Merry Christmas" /><text class="ce-x__t">六件拾得</text><text class="ce-x__n">{{got}} / 6</text></view>
-        <view class="ce-x__grid" role="list">
+        <view class="ce-x__hd"><image class="ce-x__logo" src="{{logo}}" mode="aspectFit" aria-label="Merry Christmas" /><text class="ce-x__t">{{treeMode ? '五棵圣诞树' : '六件拾得'}}</text><text class="ce-x__n">{{treeMode ? (treeGot + ' / 5') : (got + ' / 6')}}</text></view>
+        <view wx:if="{{treeMode}}" class="ce-x__grid ce-x__grid--trees" role="list">
+          <view wx:for="{{treeCards}}" wx:key="id" class="ce-x__c ce-x__c--tree {{item.got ? '' : 'is-miss'}} {{index < shareLit ? 'on' : ''}}" role="listitem" aria-label="{{item.got ? '已拍对圣诞树照片' : '未找到圣诞树'}}">
+            <image class="ce-x__i {{item.got ? '' : 'is-dim'}}" src="{{item.img}}" mode="{{item.hasPhoto ? 'aspectFill' : 'aspectFit'}}" />
+          </view>
+        </view>
+        <view wx:else class="ce-x__grid" role="list">
           <view wx:for="{{shelf}}" wx:key="id" class="ce-x__c {{item.got ? '' : 'is-miss'}} {{index < shareLit ? 'on' : ''}}" role="listitem" aria-label="{{item.got ? item.name : '未拾得'}}">
             <image wx:if="{{item.got}}" class="ce-x__i" src="{{item.hero}}" mode="aspectFit" />
             <cy-carol-item wx:else item="{{item.id}}" size="{{162}}" dark flat reduced-motion="{{reducedMotion}}" />
@@ -109,18 +111,19 @@
         </view>
         <view class="ce-x__meta"><text>{{meta}}</text><text wx:if="{{km}}">{{km}} 公里</text></view>
       </view>
+      <text wx:if="{{treeMode}}" class="ce-x__rule">集齐 5 棵、走完全程，截图圣诞树合集，小红书私信「城⁠瘾」参加千元抽奖（1 月 3 日抽出 1 位）</text>
       <view wx:if="{{locked}}" class="ce-x__go is-locked" aria-disabled="true">
-        <view class="ce-x__l"><cy-icon name="lock" size="30" /><text>{{left ? '还差 ' + left + ' 件' : '正在点亮'}}</text></view>
+        <view class="ce-x__l"><cy-icon name="lock" size="30" /><text>{{treeMode ? (treeLeft ? '还差 ' + treeLeft + ' 棵' : '正在点亮') : (left ? '还差 ' + left + ' 件' : '正在点亮')}}</text></view>
       </view>
       <block wx:else>
         <button class="ce-x__go ce-nudge {{pop ? 'is-pop' : ''}}" open-type="share" aria-label="分享给朋友" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">分享给朋友</button>
         <view class="ce-x__row">
           <view class="ce-x__action ce-nudge" catchtap="share" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">保存图片</view>
-          <view wx:if="{{!code}}" class="ce-x__action ce-nudge" catchtap="claim" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{busy ? '请稍候' : '查看领取码'}}</view>
-          <text wx:else class="ce-receipt" user-select>{{redeemed ? '已领取' : '领取码'}} {{code}}</text>
+          <view wx:if="{{!code}}" class="ce-x__action ce-nudge" catchtap="claim" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{busy ? '请稍候' : (treeMode ? '领取抽奖凭证' : '查看领取码')}}</view>
+          <text wx:else class="ce-receipt" user-select>{{treeMode ? (code === '已参加' ? '已领过凭证' : '抽奖凭证 ' + code) : ((redeemed ? '已领取' : '领取码') + ' ' + code)}}</text>
         </view>
       </block>
-      <view class="ce-x__done ce-nudge" catchtap="closeGift" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{code || locked ? '知道了' : '先不领'}}</view>
+      <view class="ce-x__done ce-nudge" catchtap="closeGift" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{code || locked ? '知道了' : (treeMode ? '稍后再说' : '先不领')}}</view>
     </view>
   </proto-sheet>
   <canvas type="2d" id="ceCanvas" class="ce-canvas" />

@@ -96,6 +96,27 @@ public class ApiXmasCardController extends BaseController {
         return xmasCardClaimApplication.itemEvent(appUid(), routeSessionId, itemId, act, place);
     }
 
+    @Operation(summary = "查询本局 5 棵神秘圣诞树核验进度")
+    @RateLimiter(time = 60, count = 60, limitType = LimitType.MEMBER)
+    @PostMapping("/trees")
+    public AjaxResult trees(Long routeSessionId) {
+        return xmasCardClaimApplication.trees(appUid(), routeSessionId);
+    }
+
+    @Operation(summary = "在本路线这一带拍下一棵圣诞树并进行 AI 视觉核验(须带拍照位置)")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    @PostMapping("/tree-verify")
+    public AjaxResult treeVerify(Long routeSessionId, Integer treeIndex, String photo, Double lat, Double lng) {
+        return xmasCardClaimApplication.verifyTree(appUid(), routeSessionId, treeIndex, photo, lat, lng);
+    }
+
+    @Operation(summary = "登记千元抽奖(需走完全程且 5 棵圣诞树全部核验通过,每人一次)")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    @PostMapping("/tree-claim-code")
+    public AjaxResult treeClaimCode(Long routeSessionId) {
+        return xmasCardClaimApplication.issueTreeGift(appUid(), routeSessionId);
+    }
+
     @Operation(summary = "全国的圣诞树:点亮数(总 / 今天 / 各城)与两个结局的人数(公开,缓存一分钟)")
     @RateLimiter(time = 60, count = 60, limitType = LimitType.IP)
     @PostMapping("/pulse")

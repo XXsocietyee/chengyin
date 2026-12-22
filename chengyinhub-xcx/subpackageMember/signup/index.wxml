@@ -27,7 +27,7 @@
   <!-- 玻璃卡带接管后的背景:两张模糊封面,第二张的不透明度跟着拖动渐变(参考 getBackgroundOpacity) -->
   <image wx:if="{{glassOn && gbgA}}" src="{{gbgA}}" mode="aspectFill" class="ztbg wbg gbg" />
   <image wx:if="{{glassOn && gbgB && gbgB !== gbgA}}" src="{{gbgB}}" mode="aspectFill" class="ztbg wbg gbg" style="opacity: {{gbgMix}};" />
-  <video wx:if="{{carolStage && carolStage < 4 && ticketList[currentSwiperTicket].wCarol}}" id="skyFilm" class="sky sky-film {{skyReady ? 'sky-live' : ''}}" src="{{ticketList[currentSwiperTicket].wCarol}}opening-v2.mp4" autoplay muted="{{skyMuted || skyPaused}}" bindpause="toggleCarol" bindended="finishCarol" controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}" enable-progress-gesture="{{false}}" object-fit="cover" binderror="finishCarol" bindtimeupdate="onSkyTime" />
+  <video wx:if="{{carolStage && carolStage < 4 && ticketList[currentSwiperTicket].wCarol}}" id="skyFilm" class="sky sky-film {{skyReady ? 'sky-live' : ''}}" src="{{skyLocal || ticketList[currentSwiperTicket].wCarol + 'opening-v2.mp4'}}" autoplay muted="{{skyMuted || skyPaused}}" bindpause="toggleCarol" bindended="finishCarol" controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}" enable-progress-gesture="{{false}}" object-fit="cover" binderror="finishCarol" bindtimeupdate="onSkyTime" />
   <view class="signup-scrim wmask"></view>
   <!-- 业主 2026-12-13 玻璃卡带(参考 rit3zh/expo-glass-carousel):背景模糊 / 卡面 / 两侧透镜都在这张 WebGL 画布上(glass-deck.js)。
        画布只占卡带那一条、透明,背景仍是下面两层模糊图;图读完才接管(glassOn),未接管或翻到背面时移出屏(glassAway)。
@@ -57,8 +57,10 @@
   <view class="davidwu" wx:elif="{{focusState === 'missing'}}">
     <cy-state-shell class="fill-slot" kind="error" title="未定位到原报名凭证" sub="{{focusError}}" primary="重试" fill="{{true}}" size="lg" theme="player" bind:primary="retryFocus" />
   </view>
-  <view class="davidwu" wx:elif="{{walletState === 'loading'}}">
-    <cy-skeleton class="fill-slot" type="ticket" count="1" loading-label="正在加载我的票" />
+  <!-- 1.06 业主「加载页和真页不像」:按票夹真页排 —— 居中一张大票 + 底部「开始游戏」长条 -->
+  <view class="davidwu w-sk" wx:elif="{{walletState === 'loading'}}" style="padding-top:{{navTop}}px;" aria-role="status" aria-live="polite" aria-label="正在加载我的票">
+    <view class="w-sk__card"></view>
+    <view class="w-sk__go"></view>
   </view>
   <view class="davidwu" wx:elif="{{walletState === 'error'}}">
     <!-- 2026-12-02 统一反馈组件：与 login/empty/missing 一致使用 cy-state-shell -->
@@ -166,7 +168,6 @@
   <view class="wl-burst {{entering && !carolStage ? 'wl-burst--go' : ''}}" wx:if="{{walletState === 'ready'}}"></view>
   <view wx:if="{{carolStage}}" class="sky sky-cover">
     <view wx:if="{{carolStage === 2}}" class="sky frost" style="animation-play-state:{{skyPaused ? 'paused' : 'running'}}" aria-hidden="true">★</view>
-    <view wx:if="{{carolStage < 4}}" class="sky-control" aria-role="button" hover-class="cy-pressed" hover-stay-time="80" bindtap="toggleCarol">{{skyPaused ? '继续' : '暂停'}}</view>
   </view>
 </view>
 </view>

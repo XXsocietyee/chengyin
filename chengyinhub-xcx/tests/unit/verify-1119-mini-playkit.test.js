@@ -105,8 +105,8 @@ test('CG-ALL-12 只记录拍照(#866):读 photoCheck.mode=RECORD,提交走 SUBMI
   assert.equal(serverAction('photocheck', 'textconfirm'), 'SUBMIT_PHOTO_RECORD')
   assert.deepEqual(serverPayload('photocheck', 'textconfirm', {}), { textConfirmed: true })
   assert.equal(serverAction('photocheck', 'skip'), '')
-  // 运行期视图(AdvancedGameRuntimeServiceImpl 只记录站才 put textConfirmed)同段下发
-  assert.match(runtime, /if \(recordPhotoMode\(cfg\)\) value\.put\("textConfirmed", st\.path\("textConfirmed"\)\.asBoolean\(false\)\);/)
+  // 运行期视图:只记录站,或审核站拒了同意文字确认继续(1.06 业主选 A),才 put textConfirmed
+  assert.match(runtime, /if \(recordPhotoMode\(cfg\) \|\| st\.path\("textConfirmed"\)\.asBoolean\(false\)\) value\.put\("textConfirmed", st\.path\("textConfirmed"\)\.asBoolean\(false\)\);/)
   const confirmed = pickPlayKit({ sessionId: 's1', version: 1, playKit: { photoCheck: { title: '留念', mode: 'RECORD', passed: true, textConfirmed: true } } }, now)
   assert.equal(confirmed.textConfirmed, true)
   assert.equal(kit.textConfirmed, false)
@@ -125,7 +125,7 @@ test('CG-ALL-12 只记录拍照(#866):读 photoCheck.mode=RECORD,提交走 SUBMI
   assert.equal(judge.data.verdict, '通过审核，照片收进证据卡', '审核模式不变')   // 2026-12-09 AUDIT-GAMES:原型 photoCheck 的通过句
   const wxml = read('pages/playkit/components/playkit-photocheck/index.wxml')
   assert.match(wxml, /judging \? \(recordOnly \? '保存中…' : '审核中…'\)/)
-  assert.match(read('pages/playkit/components/playkit/index.wxml'), /record-only="\{\{kit\.recordOnly\}\}" text-confirmed="\{\{kit\.textConfirmed\}\}"\n  bind:shoot="onShoot" bind:resubmit="onResubmit" bind:textconfirm="onTextConfirm"/)
+  assert.match(read('pages/playkit/components/playkit/index.wxml'), /record-only="\{\{kit\.recordOnly\}\}" text-confirmed="\{\{kit\.textConfirmed\}\}" camera-only="\{\{kit\.cameraOnly\}\}"\n  bind:shoot="onShoot" bind:resubmit="onResubmit" bind:textconfirm="onTextConfirm"/)
   assert.match(read('pages/playkit/components/playkit/index.js'), /onTextConfirm\(\) \{ this\._emit\('textconfirm'\); \}/)
   // 页面:拍照提交与重新提交都按站别取动作名;只记录站不走模型同意;失败同样回到那一屏
   const page = read('pages/play/index.js')

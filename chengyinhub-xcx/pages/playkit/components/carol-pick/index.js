@@ -9,6 +9,8 @@ const toast = require('../../../../utils/toast.js');
 const { haptic } = require('../../../../utils/motion.js');
 
 const GAP_MS = 700;   // 一张收回去以后,下一张隔一会儿再弹
+const SPACE_MS = 25000;   // 1.06 走查:章首连弹三张 —— 两张拾得之间至少隔这么久(钥匙不等)
+const KEY_SPACE_MS = 8000;
 const WALK_STEP_M = 20;
 
 Component({
@@ -23,12 +25,12 @@ Component({
   data: { show: false, cur: null, kicker: '', acts: [] },
   observers: {
     ctx(c) { if (c && c.run) this._onCtx(c); },
-    busy(v) { if (!v) this._next(); },
+    busy(v) { if (v) this._park(); else this._next(); },   // 1.06 走查:章节门后到也压不住拾得卡 —— 先收起,门关了再弹同一张
     blocked(v) { if (!v) this._next(); },
     waiting(v) { if (!v) this._next(); },
   },
   lifetimes: {
-    detached() { this._gone = true; clearTimeout(this._t); clearTimeout(this._rt); },
+    detached() { this._gone = true; clearTimeout(this._t); clearTimeout(this._rt); clearTimeout(this._gt); },
   },
   methods: {
     _onCtx(c) {
@@ -43,7 +45,7 @@ Component({
         });
         return;
       }
-      if (!this._res) return;
+      if (!this._res || !this._res.plan) return;   // 排程上线前的旧局没有排程:不弹、不排钥匙(服务端会拒,别 15 秒重试到离开)
       const p = this._prev || {};
       this._prev = Object.assign({}, c);
       const hits = [];
@@ -60,7 +62,9 @@ Component({
       if (this._gone || this.data.blocked) return;
       if (this.data.busy || this._saving || this.data.show || this.data.cur) return;
       if (this.data.waiting) { this.triggerEvent('drain'); return; }
-      const it = this._ready;
+      const it = this._ready, head = it ? it.id : (this._queue || [])[0], wait = (this._quietTill || 0) - Date.now();
+      const hold = head === 'key' ? Math.min(wait, KEY_SPACE_MS) : wait;   // 1.06 安卓走查:第 5 件和钥匙紧挨着弹 —— 钥匙也隔一会儿,只是短些(结局开门前一定到)
+      if (head && hold > 0) { clearTimeout(this._gt); this._gt = setTimeout(() => this._next(), hold); return; }
       if (it) {
         this._ready = null;
         this.triggerEvent('overlay', { active: true });
@@ -84,6 +88,7 @@ Component({
       const place = String(((this.data.ctx || {}).place) || '');
       const seq = this._seq = (this._seq || 0) + 1;   // 先发后到的旧回包不盖新的
       return C.req('/api/xmas-card/item', { routeSessionId: this._run, itemId: id, act, place }, quiet).then((st) => {
+        this._lastErr = st._err || '';
         if (st._err !== undefined || this._gone) return false;
         if (seq !== this._seq) return true;
         this._res = Object.assign({}, this._res, st);
@@ -102,13 +107,21 @@ Component({
           }
         }).exec();
       }
-      if (v === 'drop' && cur) this._post(cur.id, 'drop').then((ok) => { if (ok) toast('已丢下 · ' + cur.name); });
+      if (v === 'drop' && cur) this._post(cur.id, 'drop').then((ok) => toast(ok ? '已丢下 · ' + cur.name : this._lastErr));
       this._close();
     },
     /** 点遮罩 / ✕ / 返回 = 没处理:已经记了拾到,就是放进背包 */
     onClose() { this._close(); },
+    _park() {
+      if (!this.data.show || !this.data.cur) return;
+      clearTimeout(this._t);
+      this._ready = this.data.cur;
+      this.setData({ show: false, cur: null });
+      this.triggerEvent('overlay', { active: false });
+    },
     _close() {
       if (!this.data.show) return;
+      this._quietTill = Date.now() + SPACE_MS;
       this.setData({ show: false });
       clearTimeout(this._t);
       this._t = setTimeout(() => { this.setData({ cur: null }); this.triggerEvent('overlay', { active: false }); this._next(); }, this.data.reducedMotion ? 0 : GAP_MS);
@@ -119,7 +132,8 @@ Component({
     drop(id) {
       const it = (this._res && this._res.items || []).find((x) => x.id === id);
       if (!it || it.kind === 'key') return Promise.resolve(false);
-      return this._post(id, 'drop').then((ok) => { if (ok) toast('已丢下 · ' + it.name); return ok; });
+      // 业务拒绝(例如通关后「这一局已经结束了」)要说出来;网络失败 C.req 已提示过,_lastErr 为空不再弹
+      return this._post(id, 'drop').then((ok) => { toast(ok ? '已丢下 · ' + it.name : this._lastErr); return ok; });
     },
   },
 });

@@ -1115,7 +1115,18 @@ const ACTION_VARIANTS = new Map([
   }]],
   // 2026-11-24 业主:章末不画「继续探索」钮,点故事正文往下走 —— 读到底时就是原 continueChapterStory 那一下;
   // 名字不是角色时 openCastCard 也当正文点一下。没读到底只翻页、刚落定文字不动,都不发请求。
-  ...['onStoryTap', 'openCastCard'].map((handler) => [`pages/play/index.js:${handler}`, [{
+  // 1.06z:AI 拍照审核「打开相机」先走照片处理单独同意(落一条同意记录),同意后才开台面;其余照旧开局
+  ...['openKitStart', 'carolGo', 'onSearchPick', 'goExtTask'].map((handler) => [`pages/play/index.js:${handler}`, [{
+    handler,
+    requiredRequestsByBranch: {
+      'start-game': [{ urlTemplate: '/api/game/session/command', method: 'POST', kind: 'write' }, { urlTemplate: '/api/play/theme/action', method: 'POST', kind: 'write' }],
+      'photo-consent-first': [{ urlTemplate: '/api/compliance/consents', method: 'POST', kind: 'write' }],
+      'open-existing-kit': [],
+    },
+    requiredBranches: ['start-game', 'photo-consent-first', 'open-existing-kit', 'error', 'timeout', 'duplicate-trigger', 'forbidden-owner'],
+  }]]),
+  // 1.06 业主:结局读到底补一颗「完成」(onStoryDone),就是读到底那一下,分支同口径
+  ...['onStoryTap', 'openCastCard', 'onStoryDone'].map((handler) => [`pages/play/index.js:${handler}`, [{
     handler,
     requiredRequestsByBranch: {
       'opening-complete': [{ urlTemplate: '/api/play/journey/opening/complete', method: 'POST', kind: 'write' }],

@@ -62,13 +62,22 @@ Component({
       this.setData({ paused: this._manual });
       if (this._manual) this._pauseVideo();
     },
+    // 1.06 业主:开门那段可以跳过 —— 直接收片回结局正文,配乐由宿主照常接着淡出
+    skip() {
+      if (this._gone || !this._sn || this._skipped) return;
+      this._skipped = true;
+      clearTimeout(this._tick);
+      this._pauseVideo();
+      if (this._manual) this._sn.resume();
+      this.triggerEvent('end');
+    },
     _pauseVideo() {
       if (!this._playing) return;
       this._playing = false;
       wx.createVideoContext('film' + this.data.at, this).pause();
     },
     _step() {
-      if (this._gone) return;
+      if (this._gone || this._skipped) return;
       const now = Date.now(), dt = Math.min(500, now - this._last);
       this._last = now;
       if (!this._hidden) {

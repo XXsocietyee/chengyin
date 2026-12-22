@@ -86,6 +86,8 @@ public class ApiAnalyticsController extends BaseController {
             "become_leader_cta",
             "play_rec_swap",
             "play_rec_accept",
+            // 1.06 体验版真机自报(小程序 pages/play/utils/perf-probe.js,只在体验版 / 开发版发)
+            "client_perf",
             "finish_route_recommendation_shown",
             "finish_route_recommendation_click",
             "roam_start",
