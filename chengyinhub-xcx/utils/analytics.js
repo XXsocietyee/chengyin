@@ -101,7 +101,15 @@ const ALLOWED_EVENTS = {
   tap_dead: true,
   kit_fail: true,
   // 服务端逐条拒收的计数(只带拒收码与条数)
-  analytics_reject: true
+  analytics_reject: true,
+  // r17-L22 反馈闭环(服务端同名白名单):开局 / 完局主漏斗两端、局后一题满意度、切后台、判定久等、故事流死胡同、前端异常计数
+  play_start: true,
+  route_finish: true,
+  route_survey: true,
+  play_hide: true,
+  verdict_wait: true,
+  flow_dead_end: true,
+  client_error: true
 };
 
 let sessionContext = {

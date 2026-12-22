@@ -39,7 +39,7 @@ test('c1-P1-4 结果未知只给一句:不再把「网络异常，请重试」�
 test('c1-P1-8 / P1-9 / P2-13:海报文案不承诺「从第一站开始」;菜单常驻客服行;收尾页链到徽章墙', () => {
   assert.doesNotMatch(read('pages/playkit/components/proto-sheets/index.wxml'), /扫码直接从第一站开始/);
   const wxml = read('pages/play/index.wxml');
-  assert.match(wxml, /<button class="drow drow--btn" open-type="contact"[^>]*>[\s\S]{0,200}遇到问题/);
+  assert.match(wxml, /<button class="drow drow--btn" open-type="contact"[^>]*>[\s\S]{0,200}联系客服/);   // integ/r17:与 L22「遇到问题」反馈行并存,本行改称联系客服
   assert.match(wxml, /bindtap="openBadgeWall"/);
 });
 

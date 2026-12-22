@@ -127,7 +127,8 @@
     "cy-scratch": "/pages/playkit/components/scratch/index",
     "cy-spin-card": "/pages/playkit/components/cy/spin-card/index",
     "cy-xmas-wish": "/pages/playkit/components/xmas-wish/index",
-    "finish-loop": "/pages/playkit/components/finish-loop/index"
+    "finish-loop": "/pages/playkit/components/finish-loop/index",
+    "cy-play-report": "/pages/playkit/components/play-report/index"
   },
   "componentPlaceholder": {
     "cy-team-social": "view",
@@ -210,6 +211,7 @@
     "cy-scratch": "view",
     "cy-spin-card": "view",
     "cy-xmas-wish": "view",
-    "finish-loop": "view"
+    "finish-loop": "view",
+    "cy-play-report": "view"
   }
 }

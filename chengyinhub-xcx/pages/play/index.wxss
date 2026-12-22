@@ -2675,3 +2675,7 @@ page { background: var(--cy-color-bg-page); }
 .st-intro__how { display: block; margin-top: 20rpx; font-size: 26rpx; line-height: 1.5; opacity: .78; }
 /* c1-IMPROVE-2:首次开局的三步说明(每台手机一次) */
 .st-intro__steps { display: flex; flex-wrap: wrap; gap: 12rpx 24rpx; margin-top: 16rpx; font-size: 24rpx; opacity: .78; }
+/* r17-L22 遇到问题:章末 / 结局小旗(返回钮右侧,同一行)、离开确认里的反馈链接 */
+.rpt-flag { position: fixed; left: 136rpx; z-index: 950; height: 64rpx; margin-top: -32rpx; padding: 0 var(--cy-space-3); display: flex; align-items: center; border-radius: var(--cy-radius-pill); background: rgba(var(--lk-ink-rgb, 242, 242, 240), .16); color: var(--lk-ink, #F2F2F0); font-size: var(--cy-type-caption); } /* ds-ok 与 .cyb 同色 */
+.rpt-flag:not(.cy-pressed), .rpt-leave:not(.cy-pressed) { transition: var(--cy-tr-release); }
+.rpt-leave { display: block; margin-top: var(--cy-space-3); text-align: center; font-size: var(--cy-type-caption); opacity: .72; text-decoration: underline; }

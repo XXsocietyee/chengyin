@@ -1,0 +1,14 @@
+/* r17-L22 遇到问题:行样式照 cy-option-sheet(行高 56、发丝线、读 sheet 的 role-* 档,明暗由外层决定) */
+.rp { display: block; }
+.rp__row:not(.cy-pressed), .rp__lnk:not(.cy-pressed), .rps__o:not(.cy-pressed) { transition: var(--cy-tr-release); }
+.rp__row { display: flex; align-items: center; min-height: 112rpx; box-sizing: border-box; border-bottom: 1rpx solid var(--cy-comp-sheet-role-divider); font-size: var(--cy-type-body); color: var(--cy-color-text-secondary); }
+.rp__row.is-on { color: var(--cy-color-text-primary); font-weight: 600; }
+.rp__note { box-sizing: border-box; width: 100%; min-height: 112rpx; margin-top: var(--cy-space-3); padding: var(--cy-space-2); border-radius: var(--cy-comp-card-radius); background: var(--cy-color-input-idle-bg); font-size: var(--cy-type-body); color: var(--cy-color-text-primary); }
+.rp__ft { display: flex; flex-direction: column; gap: var(--cy-space-2); }
+.rp__more { display: flex; justify-content: center; gap: var(--cy-space-5); }
+.rp__lnk { margin: 0; padding: var(--cy-space-1) var(--cy-space-2); background: none; border: 0; line-height: 1.4; font-size: var(--cy-type-caption); color: var(--cy-color-text-secondary); }
+.rp__lnk::after { border: 0; }
+.rps { margin: var(--cy-space-4) var(--cy-page-x, 32rpx) 0; display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-2); }
+.rps__q { font-size: var(--cy-type-body); color: var(--cy-color-text-secondary); }
+.rps__opts { display: flex; gap: var(--cy-space-2); }
+.rps__o { padding: var(--cy-space-1) var(--cy-space-3); border-radius: var(--cy-radius-pill); background: var(--cy-color-bg-surface); font-size: var(--cy-type-caption); color: var(--cy-color-text-primary); }

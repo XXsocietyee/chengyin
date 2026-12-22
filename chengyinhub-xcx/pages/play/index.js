@@ -342,8 +342,10 @@ function req(url, method, data, header, silentError) {
       return req('/api/play/preference/' + data.nodeId + '/submit', 'POST', data, header, silentError);
     });
   }
+  const stopWait = basic ? playFeedback.watchVerdict(url, data) : null;   // r17-L22 判定 30s / 120s 无回包记 verdict_wait
   return new Promise((resolve) => {
     const settle = response => {
+      if (stopWait) stopWait();
       if (basic && !response.intentTerminal && !response.intentNotExecuted && !response.obsolete) {
         response = Object.assign({}, response, { code: 520, httpFail: true, intentUnknown: true,
           msg: response.msg || '结果还没确认，请稍后再查看' });
@@ -369,7 +371,7 @@ function req(url, method, data, header, silentError) {
       successStatusAbnormal: (res) => settle(fromHttpStatusAbnormal(res)),
       // netFail 让调用方能区分「请求没送到」与「服务端说不行」—— 二者都走 code!=200,
       // 光看 code 分不出来(submitGame 曾因此把断网当成答错)。
-      fail: (failData, status) => settle(connectionFailure(failData, status))   // E-B1:证明没送达才可重试
+      fail: (failData, status) => { playFeedback.netFail(url); settle(connectionFailure(failData, status)); }   // E-B1:证明没送达才可重试;r17-L22 带路线 / 站上下文上报
     });
   });
 }
@@ -433,7 +435,7 @@ const themeTrade = require('./utils/theme-trade.js');
 const themePlans = require('./utils/theme-plans.js');
 const playerOps = require('./utils/theme-player-ops.js');
 const { loadStoryFont, handPara } = require('./utils/story-font.js'); const { storyFontUrl: STORY_FONT_URL } = require('../../utils/config.js');
-const flowWalk = require('./utils/flow-walk.js'); /* xfer FLOW:边走边听 / 罗盘针 / 地图这一段 / 出发前读数 */ const playOverlays = require('./utils/play-hud-overlays.js'); const playTopbar = require('./utils/play-topbar.js'); const locOnce = require('./utils/play-location-once.js'); const { connectionFailure, unknownText, UNKNOWN_GAME_TEXT, UNKNOWN_ARRIVE_TEXT } = require('./utils/play-net-fail.js'); const playLook = require('./utils/play-look.js'); const playFly = require('./utils/play-fly.js'); const motionAsk = require('./utils/motion-ask.js'); /* parity2 出发前 + 开场路线飞越 */ const RM = require('./utils/reading-motion.js'); const motionK = () => { let k = 1; try { k = Number(getApp().globalData.motionScale); } catch (e) {} return k > 0 && k <= 50 ? k : 1; };   /* 慢放钩子(MOTION-POP 车道),线上恒为 1 */ const stageEvents = require('./utils/stage-events.js'); const chapterEvents = require('./utils/chapter-events.js'); /* r17-L04 章节层埋点 */ const { perkOnlyOf } = require('./utils/perk-only.js'); const runStartMode = require('./utils/run-start-mode.js'); const evidenceKit = require('./utils/evidence-cards.js'); /* 故事流顶栏:罗盘⇄地图、背包、案件册、各站奖励 */
+const flowWalk = require('./utils/flow-walk.js'); /* xfer FLOW:边走边听 / 罗盘针 / 地图这一段 / 出发前读数 */ const playOverlays = require('./utils/play-hud-overlays.js'); const playTopbar = require('./utils/play-topbar.js'); const locOnce = require('./utils/play-location-once.js'); const { connectionFailure, unknownText, UNKNOWN_GAME_TEXT, UNKNOWN_ARRIVE_TEXT } = require('./utils/play-net-fail.js'); const playLook = require('./utils/play-look.js'); const playFly = require('./utils/play-fly.js'); const motionAsk = require('./utils/motion-ask.js'); /* parity2 出发前 + 开场路线飞越 */ const RM = require('./utils/reading-motion.js'); const motionK = () => { let k = 1; try { k = Number(getApp().globalData.motionScale); } catch (e) {} return k > 0 && k <= 50 ? k : 1; };   /* 慢放钩子(MOTION-POP 车道),线上恒为 1 */ const stageEvents = require('./utils/stage-events.js'); const chapterEvents = require('./utils/chapter-events.js'); /* r17-L04 章节层埋点 */ const playFeedback = require('./utils/play-feedback.js'); /* r17-L22 遇到问题 / 局后满意度 / 卡住与异常上报 */ const { perkOnlyOf } = require('./utils/perk-only.js'); const runStartMode = require('./utils/run-start-mode.js'); const evidenceKit = require('./utils/evidence-cards.js'); /* 故事流顶栏:罗盘⇄地图、背包、案件册、各站奖励 */
 const feStoryGate = require('./utils/fe-story-gate.js'); const feVisit = require('./utils/fe-story-visit.js'); // 自由探索:只读已到访地点的章节
 const { recordPressOrigin } = require('../../components/proto-pop/origin.js'); const chapterVideo = require('./chapter-video.js'); const packDetail = require('./utils/pack-detail.js'); const packTearSky = require('./utils/pack-tear-sky.js'); const menuOpen = require('./utils/menu-open.js'); const castPlay = require('./utils/cast-play.js'); const castMoments = require('./utils/cast-moments.js'); /* r17-L10 角色时刻 + 沿途语音 */ const storyContinuous = require('./utils/story-continuous.js'); /* STORY-FLOW 1211 连续故事 */ /* 角色 Cast v1:页边名字 / 起名 / 人物表 / 角色卡 / 行内选项 */
 Page({
@@ -474,11 +476,11 @@ Page({
   ...themeTrade.methods(req),
   ...themePlans.methods(req),
   ...playerOps.methods(req),
-  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...storySky.methods, ...packTearSky.methods({ maxPx: TEAR_MAX_PX, donePct: TEAR_DONE_PCT, snap: TEAR_SNAP }), ...playLook.methods(), ...motionAsk.methods(), ...playFly.methods(), ...stageEvents.methods(), ...chapterEvents.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
+  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...storySky.methods, ...packTearSky.methods({ maxPx: TEAR_MAX_PX, donePct: TEAR_DONE_PCT, snap: TEAR_SNAP }), ...playLook.methods(), ...motionAsk.methods(), ...playFly.methods(), ...stageEvents.methods(), ...chapterEvents.methods(), ...playFeedback.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
   _routeState: normalizeRouteState(null),
 
   data: {
-    ...castPlay.data, ...castMoments.data, ...evidenceKit.data, ...stageEvents.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...tiltKit.data, ...storySky.data, ...perfFlags.data, ...playFly.data, ...playHelpPanel.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
+    ...castPlay.data, ...castMoments.data, ...evidenceKit.data, ...stageEvents.data, ...playFeedback.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...tiltKit.data, ...storySky.data, ...perfFlags.data, ...playFly.data, ...playHelpPanel.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
     arrivalGuard: NO_GUARD,
     guardAppealView: null,
     communityPostWrite: false,
@@ -874,6 +876,7 @@ Page({
   onShow() {
     if (this.data.chapterFull) this._tiltStart(); if (this._imgSleep) this._imgSleep(false);   // AUDIT-PLAY 2.3:回前台接着听陀螺仪
     this._systemUiCover = 0; // 短系统界面已经关掉,下一回 onHide 按当时是否还盖着判断
+    this._fbPlayShow();   // r17-L22 在屏计时 + 网络失败上下文
     if (this.data.navMap) this._startHeading(); /* 地图档回到前台继续跟朝向 */
     // L01-014:访客在本页(或从本页去的登录页)第一次登录,先认作首次绑定,下面整页重读。
     // 登录若发生在隐藏期间,归属已经接上,回来仍要重读一次。
@@ -1385,6 +1388,7 @@ Page({
     try { this._persistRunSession(keepsRunningInBackground); }
     finally { this._holdRunServerSave = false; }
     if (typeof this._skyUnwatch === 'function') this._skyUnwatch();   // r17-L21(c5 P1-5 余项):在屏行观察器切后台就断开,回前台 measureChapter 重挂
+    this._fbPlayHide();   // r17-L22 c6 C7 play_hide
   },
 
   /** 「之前的故事」段落:为连续历史渲染器准备,按需从最近一次历史读数算出。 */
@@ -4378,6 +4382,7 @@ Page({
               const entry = Object.assign(storyGameEntry(n, curMood), { auto: true });
               items.push(entry);
             } else if (n && this.data.carol && !readOnly) items.push(storyGameEntry(n, curMood));   // 业主 12-21 西安 / 上海:圣诞颂歌的树站有坐标,不是故事玩法 → 章在这一站截断后下面什么都没有(1.06z 也没有章末提示、罗盘也藏了)。树站照样留一张站卡(xmas-stop:我已到达 / 怎么走),点它走到站流程
+            else this._flowDeadEnd(b.nodeId, items.length ? items[items.length - 1].kind : '');   // r17-L22 c6 C2:截断处什么可点的都没放,只记录
             break;
           }
           if (!readOnly) items.push(flowWalk.doneStopCard(n, nodes, curMood, this._mineFor(n.nodeId))); const kitHere = inlineKit && String(this._playKitNodeId) === String(b.nodeId);   // proto/flow:完成的站留一张卡(原型 paintCard),写着这一站的结果
@@ -5253,6 +5258,7 @@ Page({
         screen: that.data.screen
       }, () => {
         if (!isCurrent()) return;
+        that._fbRunStart();   // r17-L22 play_start(按局号幂等,续玩不重复计)
         that._initWalkingSync(that.data.chapter);
         that.rebuild(); that._resumeCarolLead();
         that._loadCompletedHistory(routeInput && routeInput.configVersion);
@@ -5364,6 +5370,7 @@ Page({
       chapterCards,
       doneCount: nodes.filter((n) => n.done).length
     }, () => {
+      that._fbRunStart();   // r17-L22 play_start
       that._initWalkingSync(that.data.chapter);
       that.rebuild();
       that._ensureSessionClock();
@@ -9867,7 +9874,7 @@ Page({
       this.buildReview(); this._startRouteCard();
       // L01-029:连线缩略图只在看得见时画 —— 路线卡没开(点不够 / 预览)或生活圈层在上;路线卡失败时由它的 fail 补画
       if (!(this.data.routeCard || {}).on || (this.data.newLifeOS || {}).show) this.paintRouteThumb();
-      if (!this._openFinale(isShopDay)) this._openMedalScreen(); // g20:通关过场本身就是那一张通关卡,不再在它下面再垫一层勋章页;B:轨迹回顾层(渐进描线 + 成就气泡 + 用时/距离);v13 整个主题走完时盖上通关勋章页
+      this._fbRunFinish(); if (!this._openFinale(isShopDay)) this._openMedalScreen();   /* r17-L22 route_finish 按局号幂等 */ // g20:通关过场本身就是那一张通关卡,不再在它下面再垫一层勋章页;B:轨迹回顾层(渐进描线 + 成就气泡 + 用时/距离);v13 整个主题走完时盖上通关勋章页
     });
     this.loadMilestone(); this.loadStageEnd(); // BL-186 本章结算与里程碑并列读,不挡完成页
     if (!this.data.allDone) { this.loadSessionStats(); this.loadHudCharacter(); } // 文档二 L5:章节结算的本局成绩名次与 RPG 小结
