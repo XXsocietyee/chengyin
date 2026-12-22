@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const cm = Object.assign({}, require('../../pages/playkit/utils/cast-moment-rules.js'), { methods: require('../../pages/play/utils/cast-moments.js').methods });
+const cm = Object.assign({}, require('../../pages/playkit/utils/cast-moment-rules.js'), { methods: (req) => Object.assign({}, require('../../pages/play/utils/cast-moments.js').methods(req), require('../../pages/playkit/utils/cast-moment-track.js').methods(req)) });   // 反应在 playkit cast-moment-track(按需载入),这里直接挂真模块
 const RULES = require('../../pages/playkit/utils/cast-moment-rules.js');
 
 const ROOT = path.resolve(__dirname, '../..');
@@ -60,7 +60,8 @@ test('momentOf:Cast 唯一真源(名字 / 颜色 / 头像),call 只在有音频�
 
 test('纯规则在 playkit 分包,游玩页只 require.async(不同步跨包 require)', () => {
   const src = read('pages/play/utils/cast-moments.js');
-  assert.match(src, /require\.async\('\.\.\/\.\.\/playkit\/utils\/cast-moment-rules\.js'\)/);
+  assert.match(src, /require\.async\('\.\.\/\.\.\/playkit\/utils\/cast-moment-track\.js'\)/);
+  assert.match(read('pages/playkit/utils/cast-moment-track.js'), /require\('\.\/cast-moment-rules\.js'\)/);
   assert.doesNotMatch(src, /require\('\.\.\/\.\.\/playkit/);
   assert.doesNotMatch(src, /reactive\/line/, '请求逻辑也在 playkit(pages/play 25KB 余量)');
   assert.match(read('pages/playkit/utils/cast-moment-rules.js'), /req\('\/api\/play\/reactive\/line', 'POST'/);
