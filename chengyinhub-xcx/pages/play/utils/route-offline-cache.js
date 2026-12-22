@@ -10,12 +10,16 @@
  * · 只存 mode != 2 的回包;超过 MAX_BYTES 不存(本地存储单键 1MB 上限,留余量);
  * · 同一份不重复写(和上次写入的文本一样就跳过),异步写,不卡首屏;
  * · 超过 TTL_MS 或账号不对就当没有。
+ * · 有上限(自检 8):索引键 INDEX_KEY 记每份副本的写入时间;每次写入顺手删掉过期的、超出 MAX_COPIES 份里最旧的,
+ *   读到过期的当场删;每次启动第一次写入时再扫一遍存储里不在索引里的孤儿副本。副本不会无限累积。
  */
 const { pausedRunStorageKey } = require('../../../utils/play-run-session.js');
 
 const PREFIX = 'cy_route_nodes:';
 const MAX_BYTES = 600 * 1024;
 const TTL_MS = 24 * 60 * 60 * 1000;
+const MAX_COPIES = 3;
+const INDEX_KEY = 'cy_route_nodes_idx';
 
 function keyOf(scope) {
   const base = pausedRunStorageKey(scope);
@@ -23,6 +27,33 @@ function keyOf(scope) {
 }
 
 const lastSaved = {};
+let orphanSwept = false;
+
+function drop(key) {
+  delete lastSaved[key];
+  try { if (typeof wx.removeStorage === 'function') wx.removeStorage({ key, fail: () => {} }); else wx.removeStorageSync(key); } catch (e) { /* 删不掉下次再扫 */ }
+}
+
+function readIndex() {
+  try { const v = wx.getStorageSync(INDEX_KEY); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; }
+}
+
+/** 记下 key 的写入时间并修剪:过期的、超出 MAX_COPIES 的最旧几份连同索引一起删。返回被删的 key。 */
+function prune(key, at, now) {
+  const idx = readIndex();
+  if (key) idx[key] = at;
+  const t = typeof now === 'number' ? now : Date.now();
+  const removed = [];
+  Object.keys(idx).forEach((k) => { if (k.indexOf(PREFIX) !== 0 || !(t - Number(idx[k]) < TTL_MS)) { removed.push(k); delete idx[k]; } });
+  Object.keys(idx).sort((a, b) => Number(idx[b]) - Number(idx[a])).slice(MAX_COPIES).forEach((k) => { removed.push(k); delete idx[k]; });
+  if (!orphanSwept && typeof wx.getStorageInfoSync === 'function') {
+    orphanSwept = true;
+    try { (wx.getStorageInfoSync().keys || []).forEach((k) => { if (k.indexOf(PREFIX) === 0 && !(k in idx) && removed.indexOf(k) < 0) removed.push(k); }); } catch (e) { /* 扫不到不影响写入 */ }
+  }
+  removed.forEach((k) => { if (k.indexOf(PREFIX) === 0) drop(k); });   // 索引里混进的别的名字只从索引里去掉,绝不删别人的存储键
+  try { wx.setStorageSync(INDEX_KEY, idx); } catch (e) { /* 索引写失败:下次写入再修 */ }
+  return removed;
+}
 
 /** @returns {boolean} 是否发起了写入 */
 function save(scope, d, now) {
@@ -33,8 +64,10 @@ function save(scope, d, now) {
   if (text.length > MAX_BYTES) return false;
   if (lastSaved[key] === text) return false;
   lastSaved[key] = text;
-  const value = { owner: String(scope.memberId), at: typeof now === 'number' ? now : Date.now(), data: text };
+  const at = typeof now === 'number' ? now : Date.now();
+  const value = { owner: String(scope.memberId), at, data: text };
   try {
+    if (prune(key, at, at).indexOf(key) >= 0) return false;
     if (typeof wx.setStorage === 'function') wx.setStorage({ key, data: value, fail: () => { delete lastSaved[key]; } });
     else wx.setStorageSync(key, value);
     return true;
@@ -49,12 +82,14 @@ function read(scope, now) {
     const v = wx.getStorageSync(key);
     if (!v || typeof v !== 'object' || v.owner !== String(scope.memberId) || typeof v.data !== 'string') return null;
     const t = typeof now === 'number' ? now : Date.now();
-    if (!(t - Number(v.at) < TTL_MS)) return null;
+    if (!(t - Number(v.at) < TTL_MS)) { drop(key); prune('', 0, t); return null; }
     const d = JSON.parse(v.data);
-    return d && Array.isArray(d.nodes) && Number(d.mode) !== 2 ? d : null;
+    if (!(d && Array.isArray(d.nodes) && Number(d.mode) !== 2)) return null;
+    Object.defineProperty(d, 'savedAt', { value: Number(v.at), enumerable: false });   // 离线条上显示「缓存更新于」用,不进 setData
+    return d;
   } catch (e) { return null; }
 }
 
-function resetForTest() { Object.keys(lastSaved).forEach((k) => { delete lastSaved[k]; }); }
+function resetForTest() { Object.keys(lastSaved).forEach((k) => { delete lastSaved[k]; }); orphanSwept = false; }
 
-module.exports = { save, read, keyOf, PREFIX, MAX_BYTES, TTL_MS, resetForTest };
+module.exports = { save, read, keyOf, prune, PREFIX, INDEX_KEY, MAX_BYTES, MAX_COPIES, TTL_MS, resetForTest };

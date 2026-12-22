@@ -91,15 +91,143 @@ test('P1-6 城市定向离线副本:按账号 + 场次存原样回包,同账号�
   delete global.wx;
 });
 
-test('P1-6 接线:/nodes 断网先试自由探索缓存,再试城市定向副本;成功且不是副本才存;联网后自动重读', () => {
+test('P1-6 接线:/nodes 断网先试自由探索缓存,再试城市定向副本;成功且不是副本才存;网回来(类型恢复 / 任一请求成功)重读', () => {
   const js = read('pages/play/index.js');
   assert.match(js, /const onNodes = \(res\) => \{/);
   assert.match(js, /if \(res\.netFail && that\._applyFeOfflineCache\(\)\) return;[^\n]*\n\s*if \(res\.netFail && that\._applyRouteOfflineCache\(onNodes\)\) return;/);
   assert.match(js, /else if \(!res\.offlineCopy && !that\.data\.isPreview && !that\.data\.isMock\) routeOfflineCache\.save\(that\._runSessionScope\(\), d\);/);
   assert.match(js, /req\('\/api\/play\/nodes', 'GET', this\._sessionParams\(\)\)\.then\(onNodes\)\.catch\(/);
   assert.match(js, /if \(that\._applyFeOfflineCache\(\)\) return;\n\s*if \(that\._applyRouteOfflineCache\(onNodes\)\) return;/);
-  assert.match(js, /_applyRouteOfflineCache\(onNodes\) \{[\s\S]*?this\._routeOfflineEpoch === this\._playLoadEpoch\) return false;[\s\S]*?this\.setData\(\{ netOff: true \}\);\n\s*onNodes\(\{ code: 200, data: d, offlineCopy: true \}\);/);
-  assert.match(js, /if \(!off && this\._routeOfflineCopy\) \{ this\._routeOfflineCopy = false; this\.loadData\(\); \}/);
+  // 自检 8:副本不再把 netOff 置真(netOff 只跟网络类型走)
+  const apply = methodSrc(js, '_applyRouteOfflineCache(onNodes)');
+  assert.doesNotMatch(apply, /netOff/);
+  assert.match(js, /subscribe\(\(off\) => \{ this\._netTypeOff = !!off;[^\n]*if \(!off\) this\._routeCopyBack\(true\); \}\); this\._netOk = \(\) => this\._routeCopyBack\(\); playNetOk = this\._netOk;/);
+  assert.match(js, /if \(playNetOk && response && !response\.netFail && !response\.obsolete\) playNetOk\(\);[^\n]*\n\s*resolve\(response\);/, 'req 任一次服务端回话都通知本页');
+  assert.match(js, /if \(playNetOk === this\._netOk\) playNetOk = null;/, '卸载时摘掉');
+  assert.match(js, /if \(!res\.offlineCopy && !res\.netFail && that\._routeOfflineCopy\) \{ that\._routeOfflineCopy = false; if \(that\.data\.routeCopy\) that\.setData\(\{ routeCopy: false, routeCopyAt: '' \}\); \}/, '真回包落地撤副本条');
+});
+
+function methodSrc(js, sig) {
+  const at = js.indexOf('\n  ' + sig + ' {');
+  assert.ok(at >= 0, sig);
+  const end = js.indexOf('\n  },', at);
+  return js.slice(at + 1, end + 4);
+}
+
+function routeCopyPage(opts) {
+  const js = read('pages/play/index.js');
+  const body = ['_applyRouteOfflineCache(onNodes)', '_routeCopyBack(force)', 'retryRouteCopy()'].map((m) => {
+    const src = methodSrc(js, m);
+    return src.endsWith(',') ? src : src.replace(/\}\s*$/, '},');
+  }).join('\n');
+  const methods = new Function('routeOfflineCache', 'ROUTE_COPY_RETRY_MS', 'return {' + body + '};')(opts.cache, 30000);
+  const page = Object.assign(Object.create(methods), {
+    data: { isPreview: false, isMock: false, routeCopy: false, routeCopyAt: '', netOff: false },
+    _playLoadEpoch: 1, _playLoadStarted: 1, _playLoadSettled: 1, loads: 0,
+    setData(p) { Object.assign(this.data, p); },
+    loadData() { this.loads += 1; this._playLoadEpoch += 1; },
+    _runSessionScope: () => ({ memberId: '42', topicId: '7' }),
+  });
+  return page;
+}
+
+test('自检 8 · 弱网:一次加载失败只开副本条(带重试),不碰 netOff;任一请求成功即撤条并重读;30s 节流但窗口末尾补一次', async () => {
+  const d = { mode: 1, nodes: [{ nodeId: 1 }] };
+  Object.defineProperty(d, 'savedAt', { value: new Date(2026, 11, 22, 9, 5).getTime(), enumerable: false });
+  const page = routeCopyPage({ cache: { read: () => d } });
+  const landed = [];
+  assert.equal(page._applyRouteOfflineCache((r) => landed.push(r)), true);
+  assert.equal(landed[0].offlineCopy, true);
+  assert.equal(page.data.netOff, false, '弱网不等于断网:netOff 不被副本置真');
+  assert.equal(page.data.routeCopy, true);
+  assert.equal(page.data.routeCopyAt, '09:05');
+  assert.equal(page._applyRouteOfflineCache(() => {}), false, '同一轮只回放一次');
+  // 重试按钮(原「加载失败，请重试」)
+  page.retryRouteCopy();
+  assert.equal(page.loads, 1);
+  // 任一请求拿到服务端回话:条立刻撤,发起重读
+  page._routeCopyBack();
+  assert.equal(page.data.routeCopy, false, '成功回包撤条');
+  assert.equal(page.loads, 2);
+  // 重读又失败、副本再回放 → 条又亮;紧接着又一个小请求成功:撤条,但 30s 内不再整页重读,而是排一个窗口末尾的补读
+  page._applyRouteOfflineCache(() => {});
+  assert.equal(page.data.routeCopy, true);
+  const timers = [];
+  const realSet = global.setTimeout;
+  global.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return 1; };
+  try {
+    page._routeCopyBack();
+    assert.equal(page.data.routeCopy, false);
+    assert.equal(page.loads, 2, '节流窗口内不整页重读');
+    assert.equal(timers.length, 1);
+    assert.ok(timers[0].ms > 0 && timers[0].ms <= 30000);
+    page._routeCopyBack();
+    assert.equal(timers.length, 1, '只排一个补读');
+    page._routeCopyRetryAt = 0; timers[0].fn();
+    assert.equal(page.loads, 3, '窗口末尾补读');
+    // 网络类型恢复(force)不受节流
+    page._applyRouteOfflineCache(() => {});
+    page._routeCopyBack(true);
+    assert.equal(page.loads, 4);
+  } finally { global.setTimeout = realSet; }
+});
+
+test('自检 8 · 相机 / 扫码期间网回来:订阅里不重读(页面藏着)但撤条;onShow 只要还在看副本且网络不是 none 就重读', () => {
+  const page = routeCopyPage({ cache: { read: () => ({ mode: 1, nodes: [{ nodeId: 1 }] }) } });
+  page._applyRouteOfflineCache(() => {});
+  page._themeHidden = true;
+  page._routeCopyBack(true);
+  assert.equal(page.loads, 0, '藏着不读');
+  assert.equal(page._routeOfflineCopy, true, '副本态留给 onShow');
+  const js = read('pages/play/index.js');
+  const onShow = methodSrc(js, 'onShow()');
+  assert.match(onShow, /const routeCopyStale = !!this\._routeOfflineCopy && !this\._netTypeOff;\n\s*const reloadDue = routeCopyStale \|\| \(hidden \?/);
+  assert.match(onShow, /&& reloadDue\) this\.loadData\(false\);/);
+});
+
+test('自检 8 · 离线条:真断网只出「网络断了」(不接点击);弱网看副本时另出「加载失败，请重试」+ 缓存时间 + 重试(接点击)', () => {
+  const wxml = read('pages/play/play-topbar.wxml');
+  assert.match(wxml, /<view wx:if="\{\{netOff\}\}"[^>]*pointer-events:none"><cy-offline-banner message="网络断了，联网后再提交" \/><\/view>/);
+  const copy = wxml.match(/<view wx:if="\{\{routeCopy && !netOff\}\}"([^>]*)><cy-offline-banner ([^>]*)\/><\/view>/);
+  assert.ok(copy, '副本条');
+  assert.doesNotMatch(copy[1], /pointer-events:none/);
+  assert.match(copy[2], /message="加载失败，请重试" cacheTime="\{\{routeCopyAt\}\}" action="重试" bind:action="retryRouteCopy"/);
+});
+
+test('自检 8 · 离线副本有上限:过期即删、最多 MAX_COPIES 份(删最旧)、读到过期当场删、启动后首写扫孤儿', () => {
+  const store = {};
+  global.wx = {
+    setStorage: ({ key, data }) => { store[key] = JSON.parse(JSON.stringify(data)); },
+    setStorageSync: (key, data) => { store[key] = JSON.parse(JSON.stringify(data)); },
+    getStorageSync: (key) => store[key],
+    removeStorage: ({ key }) => { delete store[key]; },
+    getStorageInfoSync: () => ({ keys: Object.keys(store) }),
+  };
+  const C = require('../../pages/play/utils/route-offline-cache.js');
+  C.resetForTest();
+  store[C.PREFIX + 'orphan'] = { owner: '42', at: 1, data: '{}' };
+  const d = (n) => ({ mode: 1, nodes: [{ nodeId: n }] });
+  const sc = (t) => ({ memberId: '42', topicId: String(t), activityId: '' });
+  const t0 = 10 * C.TTL_MS;
+  for (let i = 1; i <= C.MAX_COPIES + 2; i += 1) assert.equal(C.save(sc(i), d(i), t0 + i), true);
+  const copies = () => Object.keys(store).filter((k) => k.indexOf(C.PREFIX) === 0).sort();
+  assert.equal(copies().length, C.MAX_COPIES, '只留最新几份');
+  assert.ok(!(C.PREFIX + 'orphan' in store), '孤儿副本被扫掉');
+  assert.equal(C.read(sc(1), t0 + 10), null, '最旧的被删');
+  assert.deepEqual(C.read(sc(C.MAX_COPIES + 2), t0 + 10), d(C.MAX_COPIES + 2));
+  assert.equal(Object.keys(store[C.INDEX_KEY]).length, C.MAX_COPIES);
+  // 读到过期:当场删,索引同步修剪
+  const k5 = C.keyOf(sc(C.MAX_COPIES + 2));
+  assert.equal(C.read(sc(C.MAX_COPIES + 2), t0 + C.MAX_COPIES + 2 + C.TTL_MS), null);
+  assert.ok(!(k5 in store), '过期副本被删');
+  assert.equal(Object.keys(store[C.INDEX_KEY]).length, 0, '全部过期 → 索引清空');
+  assert.equal(copies().length, 0);
+  // 索引被写坏混进别的名字:只从索引去掉,不删那个存储键
+  store.token = 'keep'; store[C.INDEX_KEY] = { token: t0 };
+  C.prune('', 0, t0);
+  assert.equal(store.token, 'keep');
+  assert.deepEqual(store[C.INDEX_KEY], {});
+  delete global.wx;
 });
 
 test('P2-3 / P1-5 余项:转场轮询替换自己的句柄;切后台断开在屏观察器', () => {

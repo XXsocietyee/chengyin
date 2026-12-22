@@ -76,8 +76,8 @@ async function enter(routeState, done = []) {
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(page._loadCommitted, true);
   assert.equal(JSON.stringify(response), before, 'Returned progress is never rewritten');
-  // r17-L21:城市定向只读离线副本(cy_route_nodes:,原样存服务端回包)不是进度,不在此列
-  assert.deepEqual(writes.filter((w) => !String(w[0]).startsWith('cy_route_nodes:')), [], 'Selecting entry never clears or replaces stored progress');
+  // r17-L21:城市定向只读离线副本(cy_route_nodes:,原样存服务端回包)及其索引 cy_route_nodes_idx 不是进度,不在此列
+  assert.deepEqual(writes.filter((w) => !String(w[0]).startsWith('cy_route_nodes:') && w[0] !== 'cy_route_nodes_idx'), [], 'Selecting entry never clears or replaces stored progress');
   assert.ok(writes.every((w) => !String(w[0]).startsWith('cy_route_nodes:') || JSON.parse(w[1].data).nodes.length === 2), 'offline copy is the untouched server response');
   assert.deepEqual(requests.map(request => [request.url, request.method]),
     [['/api/play/nodes', 'GET'], ['/api/play/history', 'GET']], 'Entry reads never submit tasks, unlocks or rewards');
