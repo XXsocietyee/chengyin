@@ -3107,4 +3107,44 @@ public class AuditTaskServiceImpl implements IAuditTaskService {
             throw new ServiceException("审批时间线写入失败", HttpStatus.ERROR);
         }
     }
+
+    /** 可信发布者自动通过的时间线原因码;运营在工作台按它筛出这类记录。 */
+    public static final String REASON_TRUSTED_PUBLISHER = "TRUSTED_PUBLISHER";
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean approveCommercialReviewForTrustedPublisher(Long taskId, Long topicId, Long actorMemberId) {
+        if (taskId == null || topicId == null || actorMemberId == null) {
+            throw new IllegalArgumentException("可信发布审核参数不完整");
+        }
+        // 与后台 review() 同一锁序:先锁该主题全部未结发布类审核单,再锁本单。
+        auditTaskMapper.selectTopicPublicationTasksForUpdate(topicId);
+        AuditTask task = auditTaskMapper.selectAuditTaskByIdForUpdate(taskId);
+        if (task == null || !topicId.equals(task.getBizId())
+                || !(AuditTask.BIZ_TOPIC_PROJECT_REVIEW.equals(task.getBizType())
+                        || AuditTask.BIZ_TOPIC_SALE_REVIEW.equals(task.getBizType()))
+                || !actorMemberId.equals(task.getSubmitterId())) {
+            throw new IllegalStateException("审核单与主题或作者不一致");
+        }
+        if (!AuditTask.STATUS_PENDING.equals(task.getStatus())) return false;
+        Date now = DateUtils.getNowDate();
+        if (auditTaskMapper.updateAuditTaskReviewCas(taskId, task.getStatus(), AuditTask.STATUS_APPROVED,
+                actorMemberId, task.getVersion(), now) != 1) {
+            return false;
+        }
+        AuditRecord record = new AuditRecord();
+        record.setTaskId(taskId);
+        record.setAction(statusToAction(AuditTask.STATUS_APPROVED));
+        record.setOperatorId(actorMemberId);
+        record.setReasonCode(REASON_TRUSTED_PUBLISHER);
+        record.setReasonText("可信发布者本人发布的自玩城市定向，自动通过；运营可事后下架");
+        record.setSnapshotJson(task.getSnapshotJson());
+        record.setCreateTime(now);
+        if (auditRecordMapper.insertAuditRecord(record) != 1) {
+            throw new ServiceException("审批时间线写入失败", HttpStatus.ERROR);
+        }
+        // 与人工通过同一后果:立项 → PRICING(+ 提交开售审);开售 → finalizeForSale 全部终检。
+        applyCommercialReviewLifecycle(task, AuditTask.STATUS_APPROVED);
+        return true;
+    }
 }

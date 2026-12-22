@@ -79,6 +79,39 @@ class WechatReconfirmationServiceTest {
             assertThrows(IllegalArgumentException.class, f.service::sessionBaseUrl);
         }
     }
+    /** WECHAT_APP:iPhone App 的微信授权 code 走开放平台 oauth2/access_token(与 /login/wechat/app 同一接口、同一组配置)。 */
+    @Test void appCodeExchangesThroughOpenPlatformAndConfirmsOnlyTheAppOpenIdOnce() throws Exception {
+        AtomicInteger requests = new AtomicInteger();
+        java.util.List<String> queries = new java.util.ArrayList<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/sns/oauth2/access_token", exchange -> {
+            requests.incrementAndGet();
+            queries.add(exchange.getRequestURI().getRawQuery());
+            byte[] body = "{\"access_token\":\"fixture-access\",\"openid\":\"app-owner-seven\"}".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length); exchange.getResponseBody().write(body); exchange.close();
+        });
+        server.createContext("/sns/jscode2session", exchange -> { fail("WECHAT_APP must not use the mini-program exchange"); });
+        server.start();
+        try {
+            Fixture f = new Fixture(new MockEnvironment().withProperty("chengyin.test.wechat-api-base-url", "http://127.0.0.1:" + server.getAddress().getPort()));
+            when(f.config.selectConfigByKey("app.wechat.app.appid")).thenReturn("fixture-open-app");
+            when(f.config.selectConfigByKey("app.wechat.app.appsecret")).thenReturn("fixture-open-secret");
+            assertTrue(f.service.verifyApp(7L, "app-owner-seven", "fresh-app-code", "fixture-ip"));
+            assertFalse(f.service.verifyApp(7L, "app-owner-seven", "fresh-app-code", "fixture-ip"), "code is single use");
+            assertFalse(f.service.verifyApp(8L, "someone-else", "another-app-code", "fixture-ip"));
+            assertFalse(f.service.verify(7L, "app-owner-seven", "mini-code", "fixture-ip"), "mini-program path stays separate");
+            assertEquals(2, requests.get());
+            assertTrue(queries.get(0).contains("appid=fixture-open-app") && queries.get(0).contains("code=fresh-app-code")
+                    && queries.get(0).contains("grant_type=authorization_code"));
+            assertTrue(f.keys.stream().anyMatch(k -> k.startsWith("deregister_wxapp_code_")));
+            assertTrue(f.keys.stream().noneMatch(k -> k.contains("fresh-app-code")));
+        } finally { server.stop(0); }
+    }
+    @Test void appExchangeWithoutOpenPlatformConfigIsClosed() {
+        Fixture f = new Fixture(new MockEnvironment());
+        assertFalse(f.service.verifyApp(7L, "app-owner", "code", "ip"));
+        assertFalse(f.service.verifyApp(7L, "", "code", "ip"));
+    }
     private static class Fixture {
         final RedisCache redis = mock(RedisCache.class);
         final ISysConfigService config = mock(ISysConfigService.class);

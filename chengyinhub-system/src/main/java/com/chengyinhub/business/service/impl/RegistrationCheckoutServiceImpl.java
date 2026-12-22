@@ -110,7 +110,7 @@ public class RegistrationCheckoutServiceImpl implements IRegistrationCheckoutSer
             throw new RegistrationCheckoutException(409, pending.getMessage(), pending.getErrorCode(),
                     pending.getRegistrationId());
         }
-        return finishOrder(memberId, order, isAppChannel(request));
+        return finishOrder(memberId, order, isAppChannel(request), request.startsWithoutContact());
     }
 
     @Override
@@ -371,12 +371,12 @@ public class RegistrationCheckoutServiceImpl implements IRegistrationCheckoutSer
     }
 
     private RegistrationCheckoutResult finishOrder(Long memberId, RegistrationOrderResult order,
-                                                    boolean appChannel) {
+                                                    boolean appChannel, boolean contactless) {
         CmsRegistration primary = order == null ? null : order.getPrimary();
         if (primary == null) {
             throw new RegistrationCheckoutException(500, "报名记录不存在");
         }
-        if (order.isReplayed() && !Integer.valueOf(2).equals(primary.getPaymentStatus())) {
+        if (!contactless && order.isReplayed() && !Integer.valueOf(2).equals(primary.getPaymentStatus())) {
             registrationOrderCreateGate.validatePurchaseProfile(memberId, primary.getRealName());
         }
         List<CmsRegistration> registrations = order.getRegistrations();

@@ -25,7 +25,8 @@
         cancel_time, create_time, xpay_product_id, xpay_offer_id, delivery_status, delivery_attempts,
         delivery_next_time, coverage_snapshot, refund_terms_ref, refund_amount_fen, refund_source,
         review_status, review_apply_reason, review_usage_facts, review_handler, review_decision, review_time,
-        review_channel_receipt
+        review_channel_receipt, apple_transaction_id, apple_product_id, apple_price_milliunits, apple_currency,
+        apple_storefront, apple_environment, is_test
     </sql>
 
     <select id="selectOnSalePlans" resultType="java.util.LinkedHashMap">
@@ -111,8 +112,10 @@
         select <include refid="orderColumns"/> from platform_pass_order where id = #{id} for update
     </select>
 
+    <!-- 不用 insert ignore：行已存在时它只加共享锁，两个事务随后都要排他锁就会互相死锁。 -->
     <insert id="insertMemberLock">
-        insert ignore into platform_pass_member_lock (member_id) values (#{memberId})
+        insert into platform_pass_member_lock (member_id) values (#{memberId})
+        on duplicate key update member_id = values(member_id)
     </insert>
 
     <select id="lockMember" resultType="java.lang.Long" useCache="false" flushCache="true">
@@ -210,7 +213,7 @@
     </select>
 
     <select id="selectActiveMembership" resultMap="membershipRow">
-        select m.id, m.member_id, m.order_id, m.valid_from, m.valid_to, m.status, o.plan_code
+        select m.id, m.member_id, m.order_id, m.valid_from, m.valid_to, m.status, o.plan_code, o.channel
         from platform_pass_membership m
         join platform_pass_order o on o.id = m.order_id and o.status = 1
         where m.member_id = #{memberId} and m.status = 1 and m.valid_from &lt;= #{now} and m.valid_to &gt; #{now}
@@ -281,6 +284,23 @@
         <foreach collection="topicIds" item="id" open="(" separator="," close=")">#{id}</foreach>
     </select>
 
+    <!-- 主题详情页：coverage 的两步（主题可领 + 本人有效段）合成一条；段的取法与 selectActiveMembership 相同。 -->
+    <select id="selectRouteAccess" resultType="java.util.LinkedHashMap">
+        select cms_topic.id, cms_topic.self_play, cms_topic.self_play_price, cast(cms_topic.lifecycle as signed) as lifecycle,
+               cms_topic.selling_started_at, cms_topic.sale_end_at, cms_topic.end_date
+        <if test="memberId != null">, active.id as membership_id, active.channel</if>
+        from cms_topic
+        <if test="memberId != null">
+        left join (
+            select m.id, o.channel from platform_pass_membership m
+            join platform_pass_order o on o.id = m.order_id and o.status = 1
+            where m.member_id = #{memberId} and m.status = 1 and m.valid_from &lt;= #{now} and m.valid_to &gt; #{now}
+            order by m.valid_from limit 1
+        ) active on 1 = 1
+        </if>
+        where <include refid="publishedTopic"/> and cms_topic.id = #{topicId}
+    </select>
+
     <select id="selectLibrary" resultType="java.util.LinkedHashMap">
         select cms_topic.id, cms_topic.name, cms_topic.img_url, cms_topic.product_type,
                cms_topic.total_time, cms_topic.location_count, cms_topic.address_name,
@@ -326,4 +346,80 @@
                 and #{now} &lt; cms_topic.sale_end_at)
         )
     </select>
+
+    <!-- ==================== Apple 内购 ==================== -->
+
+    <!-- 只给在用的会员发码。这里会等账号合并的会员行锁，合并后不会再给停用账号留下没人认的码。 -->
+    <insert id="insertAppleAccountCode">
+        insert into platform_pass_apple_account (account_code, member_id)
+        select #{code}, m.id from ums_member m where m.id = #{memberId} and m.del_flag = 0
+        on duplicate key update account_code = platform_pass_apple_account.account_code
+    </insert>
+
+    <select id="selectAppleAccountCode" resultType="java.lang.String">
+        select account_code from platform_pass_apple_account where member_id = #{memberId}
+    </select>
+
+    <select id="selectMemberIdByAppleAccountCode" resultType="java.lang.Long">
+        select coalesce(joined_member_id, member_id) from platform_pass_apple_account where account_code = #{code}
+    </select>
+
+    <insert id="insertAppleTransaction">
+        insert into platform_pass_apple_transaction (transaction_id) values (#{transactionId})
+        on duplicate key update transaction_id = values(transaction_id)
+    </insert>
+
+    <select id="lockAppleTransaction" resultType="java.util.LinkedHashMap" useCache="false" flushCache="true">
+        select transaction_id, cast(revoked as signed) as revoked, state_signed_at
+        from platform_pass_apple_transaction where transaction_id = #{transactionId} for update
+    </select>
+
+    <update id="updateAppleTransactionState">
+        update platform_pass_apple_transaction set revoked = #{revoked}, state_signed_at = #{signedAt}
+        where transaction_id = #{transactionId}
+    </update>
+
+    <select id="selectOrderByAppleTransaction" resultMap="orderRow" useCache="false" flushCache="true">
+        select <include refid="orderColumns"/> from platform_pass_order where apple_transaction_id = #{transactionId}
+    </select>
+
+    <!-- price_fen 恒为 0：Apple 的金额不是人民币，只写 apple_price_milliunits + apple_currency -->
+    <insert id="insertAppleOrder" parameterType="java.util.Map" useGeneratedKeys="true" keyProperty="id">
+        insert into platform_pass_order (order_no, member_id, request_id, request_fingerprint, plan_id, plan_code,
+            price_fen, valid_days, channel, status, paid_time, coverage_snapshot, refund_terms_ref,
+            apple_transaction_id, apple_product_id, apple_price_milliunits, apple_currency, apple_storefront,
+            apple_environment, is_test)
+        values (#{order_no}, #{member_id}, #{request_id}, #{request_fingerprint}, #{plan_id}, #{plan_code},
+            0, #{valid_days}, 'APPLE', 1, #{paid_time}, #{coverage_snapshot}, #{refund_terms_ref},
+            #{apple_transaction_id}, #{apple_product_id}, #{apple_price_milliunits}, #{apple_currency},
+            #{apple_storefront}, #{apple_environment}, #{is_test})
+    </insert>
+
+    <update id="markAppleRestored">
+        update platform_pass_order set status = 1, refunded_time = null, refund_source = null
+        where id = #{id} and channel = 'APPLE' and status = 3
+    </update>
+
+    <update id="restoreMembership">
+        update platform_pass_membership set status = 1, valid_from = #{validFrom}, valid_to = #{validTo}
+        where order_id = #{orderId} and status = 3
+    </update>
+
+    <select id="selectStoppedClaimRegistrations" resultType="java.lang.Long">
+        select registration_id from platform_pass_claim where membership_id = #{membershipId} and status = 2
+    </select>
+
+    <update id="markClaimsResumed">
+        update platform_pass_claim set status = 1, stopped_time = null
+        where membership_id = #{membershipId} and status = 2
+    </update>
+
+    <insert id="insertAppleNotification">
+        insert ignore into platform_pass_apple_notification (notification_uuid, notification_type, transaction_id, environment)
+        values (#{uuid}, #{type}, #{transactionId}, #{environment})
+    </insert>
+
+    <update id="updateAppleNotificationOutcome">
+        update platform_pass_apple_notification set outcome = #{outcome} where notification_uuid = #{uuid}
+    </update>
 </mapper>

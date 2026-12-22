@@ -137,8 +137,25 @@ public class ApiAnalyticsController extends BaseController {
             "finish_offer_shown",
             "finish_offer_click",
             "code_redeem_open",
-            "code_redeem_success"
+            "code_redeem_success",
+            // App 端使用漏斗：登录会员的一次冷启动；主题海报等内容分享失败（与 content_share 成对），properties 只放渠道码。
+            "app_open",
+            "content_share_fail",
+            // App 内三款城市游戏（大富翁 / 迷雾 / 定向）：开局、终局、加载失败或崩溃；
+            // bizType 固定 city_game，不带 bizId；properties 只放 game / resumed / reason 码，不带位置与文字。
+            "city_game_start",
+            "city_game_finish",
+            "city_game_fail"
     ));
+    private static final Set<String> CITY_GAME_EVENTS = new HashSet<>(Arrays.asList(
+            "city_game_start",
+            "city_game_finish",
+            "city_game_fail"
+    ));
+    private static final Set<String> CITY_GAMES = new HashSet<>(Arrays.asList(
+            "monopoly", "mist", "orienteering"
+    ));
+    private static final Set<String> CITY_GAME_FAIL_REASONS = new HashSet<>(Arrays.asList("load", "crash"));
     /** stage_issue_report 的分类码:替代材料 / 找不到 / 看不清 / 逻辑有误。 */
     private static final Set<String> STAGE_ISSUE_KINDS = new HashSet<>(Arrays.asList(
             "ALT_MATERIAL", "NOT_FOUND", "UNREADABLE", "LOGIC_ERROR"
@@ -285,6 +302,9 @@ public class ApiAnalyticsController extends BaseController {
             if (ROAM_AI_SURFACE_EVENTS.contains(item.getEventName()) && !isMinimalRoamAiSurfaceEvent(item)) {
                 return "漫游 AI 表面埋点不得关联业务对象或携带属性";
             }
+            if (CITY_GAME_EVENTS.contains(item.getEventName()) && !isCityGameEvent(item)) {
+                return "城市游戏埋点只接受约定的游戏与原因码";
+            }
             if (item.getOccurredAt() != null) {
                 long now = System.currentTimeMillis();
                 long occurredAt = item.getOccurredAt().getTime();
@@ -356,6 +376,37 @@ public class ApiAnalyticsController extends BaseController {
     private boolean isMinimalRoamAiSurfaceEvent(AnalyticsEventDTO item) {
         Long bizId = item.getBizId();
         return (bizId == null || bizId == 0L) && hasEmptyProperties(item.getPropertiesJson());
+    }
+
+    /** 只收约定的键与取值：game 必填；resumed 只在开局、且为布尔；reason 只在失败时、且必填。多一个键就拒收。 */
+    private boolean isCityGameEvent(AnalyticsEventDTO item) {
+        Long bizId = item.getBizId();
+        if (!"city_game".equals(item.getBizType()) || (bizId != null && bizId != 0L)
+                || StringUtils.isBlank(item.getPropertiesJson())) {
+            return false;
+        }
+        try {
+            JsonNode root = OBJECT_MAPPER.readTree(item.getPropertiesJson());
+            if (root == null || !root.isObject() || !CITY_GAMES.contains(root.path("game").asText(""))) {
+                return false;
+            }
+            int expected = 1;
+            if ("city_game_start".equals(item.getEventName()) && root.has("resumed")) {
+                if (!root.path("resumed").isBoolean()) {
+                    return false;
+                }
+                expected++;
+            }
+            if ("city_game_fail".equals(item.getEventName())) {
+                if (!CITY_GAME_FAIL_REASONS.contains(root.path("reason").asText(""))) {
+                    return false;
+                }
+                expected++;
+            }
+            return root.size() == expected;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private boolean hasEmptyProperties(String propertiesJson) {

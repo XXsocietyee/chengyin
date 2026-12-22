@@ -189,13 +189,15 @@ class DraftPollFilterSqlContractTest {
         BoundSql topics = boundSql("CmsTopic", topicXml, "selectPublicCmsTopicList", topic);
         BoundSql count = boundSql("CmsTopic", topicXml, "selectPublicCmsTopicList_COUNT", topic);
         assertCityMapping(activities, "addressName");
-        assertCityMapping(topics, "cityKeyword");
-        assertCityMapping(count, "cityKeyword");
+        // QA-223:城市关键词同样经 <bind> 转义,映射属性是 cityKeywordLike
+        assertCityMapping(topics, "cityKeywordLike");
+        assertCityMapping(count, "cityKeywordLike");
         for (BoundSql query : java.util.Arrays.asList(topics, count)) {
             String statement = normalized(query.getSql());
             assertTrue(Pattern.compile("and \\(name like.*? or address_name like.*? or city_code like.*?\\)")
                     .matcher(statement).find(), "公开主题名称搜索也匹配地址与城市，OR 必须括起来");
-            assertEquals(3L, query.getParameterMappings().stream().filter(p -> "name".equals(p.getProperty())).count());
+            // QA-223:关键词先经 <bind> 转义 LIKE 通配符,三处映射的是转义后的 nameLike
+            assertEquals(3L, query.getParameterMappings().stream().filter(p -> "nameLike".equals(p.getProperty())).count());
         }
         assertNoTopicExpiryGate(normalized(topics.getSql()));
         assertNoTopicExpiryGate(normalized(count.getSql()));

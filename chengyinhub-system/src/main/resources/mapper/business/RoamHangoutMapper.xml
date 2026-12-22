@@ -166,4 +166,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         limit 500
     </select>
 
+    <update id="scrubByMember">
+        update roam_hangout
+        set latitude = 0, longitude = 0, address_name = null, description = null, cover_url = null, start_at = null
+        where member_id = #{memberId}
+    </update>
 </mapper>

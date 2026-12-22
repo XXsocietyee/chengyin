@@ -12,4 +12,7 @@ public interface RoamSessionRecordMapper {
     int insertRecords(@Param("memberId") Long memberId, @Param("sessionId") Long sessionId,
             @Param("records") List<Map<String, Object>> records, @Param("receivedAt") Date receivedAt);
     int deleteBySession(@Param("sessionId") Long sessionId, @Param("memberId") Long memberId);
+
+    /** 注销:删除本人上报的格子与时刻。 */
+    int eraseByMember(@Param("memberId") Long memberId);
 }

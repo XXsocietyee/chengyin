@@ -464,4 +464,9 @@
         insert into official_event_audit_log (event_id,action,operator_id,summary,before_json,after_json,create_time)
         values (#{eventId},#{action},#{operatorId},#{summary},#{beforeJson},#{afterJson},now())
     </insert>
+
+    <update id="scrubArrivalByMember">
+        update event_arrival_verification set distance_m = null, accuracy_bucket = null
+        where member_id = #{memberId}
+    </update>
 </mapper>
