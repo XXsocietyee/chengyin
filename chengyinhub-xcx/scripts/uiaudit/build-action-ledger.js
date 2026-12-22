@@ -331,6 +331,15 @@ const ACTION_VARIANTS = new Map([
       ],
     },
   }]],
+  // 结算层「绑定手机号」:绑定成功后若姓名已填就接着存;号码已有账号时改问要不要切换,确认才发切换写。两者互斥。
+  ['pages/topic/index/index.js:onCheckoutPhone', [{
+    id: null, handler: 'onCheckoutPhone',
+    requiredRequestsByBranch: {
+      'cancelled-or-duplicate': [],
+      'bound-name-typed': [{ urlTemplate: '/api/user/address/action', method: 'POST', kind: 'write' }],
+      'account-switch-confirmed': [{ urlTemplate: '/api/member/link/confirm', method: 'POST', kind: 'write' }],
+    },
+  }]],
   // 清本机失败不联网；成功后只作废本人分享，不发布或读取快照。重复确认会再次幂等作废。
   ['pages/roam/index.js:confirmClearRoamLocal', [{
     id: null, handler: 'confirmClearRoamLocal',

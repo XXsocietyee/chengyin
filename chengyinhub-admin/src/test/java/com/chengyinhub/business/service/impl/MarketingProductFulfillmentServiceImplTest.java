@@ -1048,9 +1048,9 @@ class MarketingProductFulfillmentServiceImplTest {
 
         java.util.Date now = new java.util.Date();
         assertTrue(RefundPolicy.evaluateTopicFulfillmentWindow(2, row.getVerificationStatus(), open, null,
-                row.getRefundPolicyCode(), row.getRefundDeadline(), now, false).refundable);
+                row.getRefundPolicyCode(), row.getRefundDeadline(), false, now).refundable);
         assertFalse(RefundPolicy.evaluateTopicFulfillmentWindow(2, row.getVerificationStatus(), open, null,
-                row.getRefundPolicyCode(), row.getRefundDeadline(), now, true).refundable);
+                row.getRefundPolicyCode(), row.getRefundDeadline(), true, now).refundable);
     }
 
     private static void assertPurchaseWindow(CmsRegistration row) {

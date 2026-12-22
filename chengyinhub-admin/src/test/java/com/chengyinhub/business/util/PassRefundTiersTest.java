@@ -110,7 +110,7 @@ class PassRefundTiersTest {
     }
 
     private static RefundPolicy.Verdict purchaseWindow(RefundPolicy.Snapshot s, Boolean started, Date now) {
-        return RefundPolicy.evaluateTopicFulfillmentWindow(2, 0, new CmsTopic(), null, s.code, s.deadline, now, started);
+        return RefundPolicy.evaluateTopicFulfillmentWindow(2, 0, new CmsTopic(), null, s.code, s.deadline, started, now);
     }
 
     @Test
