@@ -154,9 +154,9 @@ player_object_card: cutout_url frames_prefix model_url source_url
 pms_gift: contents pic_url
 pms_product: album_pics detail_html pic
 pms_sku: pic
-preset_route: preview_img
-preset_route_node: img_url
-preset_theme_style: cover_img default_desc tone_tokens
+preset_route: i18n preview_img
+preset_route_node: i18n img_url
+preset_theme_style: cover_img default_desc i18n tone_tokens
 refund_application: payout_receipt_url
 reward_drop_log: param_json
 reward_drop_rule: param_json
@@ -220,6 +220,7 @@ account_media_erasure: object_key
 ums_member_profile_version: avatar_ref
 
 [skip] 纯操作日志/埋点,不向任何人显示文件
+app_diagnostic_report: payload_json
 biz_event_log: page_path properties_json
 play_arrive_guard_log: detail
 sys_oper_log: json_result oper_url
