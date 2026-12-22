@@ -96,15 +96,15 @@ public class TopicPublishCheckService {
 
     /*
      * 城市自玩路线的开售预告(CitySelfPlaySaleReadiness)读的事实:票种、冻结阵容、俱乐部归属。
-     * 都是只读;任何一个没注入(老测试直接 new)时整段不跑,输出与改造前一致。
+     * 都是只读。生产必填注入(缺 bean 时起不来,不会静默少报);老测试直接 new 时为 null,整段不跑,输出与改造前一致。
      */
-    @Autowired(required = false)
+    @Autowired
     private com.chengyinhub.business.mapper.OmsTicketMapper omsTicketMapper;
-    @Autowired(required = false)
+    @Autowired
     private CoopOrderLineupSource coopOrderLineupSource;
-    @Autowired(required = false)
+    @Autowired
     private com.chengyinhub.business.mapper.ClubMapper clubMapper;
-    @Autowired(required = false)
+    @Autowired
     private com.chengyinhub.business.mapper.ClubLeaderMapper clubLeaderMapper;
 
     /** 开售预告的读源;生产由 Spring 注入,测试按需手工给。 */
