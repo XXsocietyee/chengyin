@@ -28,10 +28,12 @@ test('独立发版闸覆盖注册地址和未成年人规则，且删任一项�
   const agreement = fs.readFileSync(AGREEMENT_PATH, 'utf8');
   assert.equal(validateAgreementDocs(agreement), '');
   for (const text of [
-    '陕西省西安市高新区锦业路1号绿地领海B座6层604室A043号',
+    '【待填：注册地址】',
     '暂不面向未成年人提供注册和使用服务',
     '未满十八周岁',
   ]) {
     assert.notEqual(validateAgreementDocs(agreement.split(text).join('')), '', `${text} 被删时必须阻断`);
   }
+  assert.match(validateAgreementDocs(agreement + '西安吾令文化传媒有限公司'), /旧的运营主体|未定稿/, '旧公司名称必须阻断');
+  assert.match(validateAgreementDocs(agreement + '【待填：示例】'), /未定稿/, '没填完的文本必须阻断');
 });
