@@ -31,6 +31,7 @@ Component({
     stepId: { type: String, value: '' },
     failureSeq: { type: Number, value: 0 },
     limitSeconds: { type: Number, value: 0 },
+    remember: { type: String, value: '' },   // r17 #13「X会记住这件事」;空 = 不出
   },
   /* ⚠️ ended 是**属性**,内部要用的那份叫 isEnd —— observer 监听它、内部又写它
      会自己触发自己,死循环把运行时打挂,而且一条错都不报。 */

@@ -8,6 +8,8 @@
   <view class="g-col br {{reducedMotion ? 'pk--reduced br--reduced' : ''}}">
     <view class="br__q gk-t pe pe--blur">{{title}}</view>
     <view class="br__story pe pe--blur">{{body}}</view>
+    <!-- r17 #13 选择可见化:上一个选择有人记下了(与故事流 .chfull__remember 同一句) -->
+    <view class="br__remember" wx:if="{{remember}}" aria-live="polite">{{remember}}</view>
 
     <view class="br__ghosts" wx:if="{{!isEnd && ghosts}}">
       <view wx:for="{{ghosts}}" wx:key="sub" class="br__ghost {{picked === index || (picked < 0 && chosen === index) ? 'is-on' : (picked >= 0 || !writable ? 'is-off' : '')}}" data-i="{{index}}" bindtap="onPick"

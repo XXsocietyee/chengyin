@@ -103,3 +103,6 @@
 .br__gy { font-family: "CyCormorant", "Cormorant Garamond", "Didot", "Songti SC", serif; font-size: var(--cy-type-data-xl); font-weight: 300; line-height: 1; letter-spacing: 8rpx; color: #D9B76A; } /* ds-ok 收尾页 2027 写法 */
 .br__gn { font-size: var(--cy-type-body); font-weight: 600; letter-spacing: calc(var(--cy-type-body) * .06); color: #FFFFFF; } /* ds-ok */
 .br--reduced .br__ghost { transition: none; }
+
+/* r17 #13「X会记住这件事」:一行小字,不抢正文 */
+.br__remember { margin-top: 16rpx; font-size: var(--cy-type-caption); opacity: .72; }

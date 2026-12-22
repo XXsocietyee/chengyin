@@ -98,6 +98,8 @@ public class AdvancedGameConfigValidator {
     private static final Pattern STATE_TAG = Pattern.compile("^tag\\.[a-z][a-z0-9_]{0,47}$");
     /** 条件 op:六种数值比较、HAS_TAG 问 tag 在不在、NODE_COMPLETED 问节点做过没有 */
     private static final Set<String> COMPARISON_OPS = setOf("EQ", "NE", "GT", "GTE", "LT", "LTE");
+    /** r17 #13 分支选项 remember 的 NPC 名长度上限 */
+    public static final int MAX_BRANCH_REMEMBER = 12;
     /** 效果 op:SET 置位、INC 加减、ADD_TAG 挂 tag */
     private static final Set<String> EFFECT_OPS = setOf("SET", "INC", "ADD_TAG");
     /** 判定难度只有三档。禁止任意 DC 数字 —— 数字 DC 会把平衡问题摊给每个商家,三档才是产品能调的 */
@@ -392,6 +394,11 @@ public class AdvancedGameConfigValidator {
         validateSort(root.get("sort"));
         validateMatch(root.get("match"));
         validateClassify(root.get("classify"));
+        // r17 #12「≤N 处错」提示:四个可数错处的玩法共用一个形状闸
+        if (enabled(root.get("sort"))) CloseHintSupport.validate(root.get("sort").get("closeHint"), "排序题");
+        if (enabled(root.get("match"))) CloseHintSupport.validate(root.get("match").get("closeHint"), "连线题");
+        if (enabled(root.get("classify"))) CloseHintSupport.validate(root.get("classify").get("closeHint"), "分类题");
+        if (enabled(root.get("hangman"))) CloseHintSupport.validate(root.get("hangman").get("closeHint"), "逐字猜词");
         // R16 时间轴对照:同一套形状的第四段,答案(标出哪几条)留在服务端。
         validateCompare(root.get("compare"));
         // 以物换物:换法全公开,只有每条换物的 fb(答错提示)留在服务端;判定见 BarterGameplay。
@@ -829,6 +836,8 @@ public class AdvancedGameConfigValidator {
                 validateEffects(option.get("effects"),
                         "分支步骤 " + entry.getKey() + " 选项 " + optionId + " 的 effects");
                 validateOptionTrust(option.get("trust"), "分支步骤 " + entry.getKey() + " 选项 " + optionId);
+                // r17 #13:「{NPC}会记住这件事」里的 NPC 名,可选,最多 12 字
+                optionalText(option, "remember", MAX_BRANCH_REMEMBER, "分支选项「会记住」的角色名最多 " + MAX_BRANCH_REMEMBER + " 个字");
                 targets.add(target);
             }
             edges.put(entry.getKey(), targets);

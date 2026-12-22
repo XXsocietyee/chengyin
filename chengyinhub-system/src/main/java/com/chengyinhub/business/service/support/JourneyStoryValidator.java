@@ -460,6 +460,15 @@ public class JourneyStoryValidator {
         }
     }
 
+    /**
+     * r17 #13:章节条件块(正文 / 内心声音 / 台词的 when / cond)放开为完整 StoryVocabulary ——
+     * 与结局条件同一套写法(HAS_TAG、clue/relation/counter 比较、只读 sys.*、NODE_COMPLETED、物资、
+     * AND/OR/NOT、ENV_IN、VISIT_COUNT…)。保存期拿不到节点集合,nodeId 归属不核对(运行期不属于本主题即不成立)。
+     */
+    public static void validateChapterCondition(JsonNode condition, String path) {
+        new JourneyStoryValidator().requireCondition(condition, path, Context.none());
+    }
+
     // ---------- cond(契约 v3 路线图写法) ----------
 
     private void optionalCondition(JsonNode condition, String path, Context ctx) {

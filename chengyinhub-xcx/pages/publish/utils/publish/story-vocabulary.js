@@ -1,6 +1,8 @@
 'use strict';
 // Author-side shape checks and preview only. Server StoryVocabulary/TopicRouteEngine remain authoritative.
-const conditions = ['AND', 'OR', 'NOT', 'VISIT_COUNT', 'ROLE_IN', 'HAS_CONDITION', 'ITEM_EQUIPPED', 'CHECK_RESULT'];
+const conditions = ['AND', 'OR', 'NOT', 'VISIT_COUNT', 'ROLE_IN', 'HAS_CONDITION', 'ITEM_EQUIPPED', 'CHECK_RESULT', 'ENV_IN'];
+// r17 #13: ENV_IN mirrors server StoryVocabulary.ENV_IN / JourneyRpg.ENV_KEYS; missing snapshot = 'unknown' (fail-open, same as server).
+const envKeys = ['weather', 'daypart', 'weekpart', 'season'];
 const effects = ['ADD_ITEM', 'GRANT_BADGE', 'GRANT_XP', 'ADD_CONDITION', 'REMOVE_CONDITION', 'EQUIP', 'UNEQUIP', 'TICK_CLOCK'];
 const nodeOps = ['NODE_COMPLETED', 'VISIT_COUNT', 'CHECK_RESULT'];
 const compareOps = ['EQ', 'NE', 'GT', 'GTE', 'LT', 'LTE'];
@@ -14,7 +16,7 @@ function fields(row, allowed, path, error) {
 function validateCondition(row, path, depth, nodeIds, error, child) {
   const op = row.op;
   const allowed = { AND: ['conditions'], OR: ['conditions'], NOT: ['condition'], VISIT_COUNT: ['nodeId', 'nodeKey', 'cmp', 'value'],
-    ROLE_IN: ['values'], HAS_CONDITION: ['value'], ITEM_EQUIPPED: ['itemId'], CHECK_RESULT: ['nodeId', 'nodeKey', 'result'] };
+    ROLE_IN: ['values'], HAS_CONDITION: ['value'], ITEM_EQUIPPED: ['itemId'], CHECK_RESULT: ['nodeId', 'nodeKey', 'result'], ENV_IN: ['key', 'values'] };
   fields(row, ['op', ...allowed[op]], path, error);
   if (['AND', 'OR', 'NOT'].includes(op)) {
     if (depth >= 3) { error(path, '条件组合最多嵌套 3 层'); return; }
@@ -36,10 +38,12 @@ function validateCondition(row, path, depth, nodeIds, error, child) {
       if (!integer(row.value, 0, 99)) error(path + '.value', '访问次数须为0至99的整数');
       if (row.cmp !== undefined && !compareOps.includes(row.cmp)) error(path + '.cmp', '不支持的比较运算符');
     } else if (!['PASS', 'FAIL'].includes(row.result)) error(path + '.result', '检定结果须为PASS或FAIL');
-  } else if (op === 'ROLE_IN') {
-    if (!Array.isArray(row.values) || row.values.length < 1 || row.values.length > 10
-        || new Set(row.values).size !== row.values.length || row.values.some(v => !text(v, /^[A-Z][A-Z0-9_]{0,31}$/))) {
-      error(path + '.values', '角色代码须为1至10个不重复的大写代码');
+  } else if (op === 'ROLE_IN' || op === 'ENV_IN') {
+    const v = row.values, env = op === 'ENV_IN';
+    if (env && !envKeys.includes(row.key)) error(path + '.key', '环境键不支持');
+    if (!Array.isArray(v) || !v.length || v.length > 10 || new Set(v).size !== v.length
+        || v.some(x => !text(x, env ? /^[a-z][a-z0-9_]{0,23}$/ : /^[A-Z][A-Z0-9_]{0,31}$/))) {
+      error(path + '.values', env ? '环境取值须为1至10个不重复小写代码' : '角色代码须为1至10个不重复的大写代码');
     }
   } else if (op === 'HAS_CONDITION' && !text(row.value, code)) error(path + '.value', '状态代码格式不正确');
   else if (op === 'ITEM_EQUIPPED' && !text(row.itemId, code)) error(path + '.itemId', '物品代码格式不正确');
@@ -83,6 +87,7 @@ function conditionValue(row, state, child, depth) {
     return row.op === 'AND' ? row.conditions.every(c => child(c, state, depth + 1)) : row.conditions.some(c => child(c, state, depth + 1));
   }
   if (row.op === 'ROLE_IN') return !!state.actorRoleCode && row.values.includes(state.actorRoleCode);
+  if (row.op === 'ENV_IN') return row.values.includes((state.environment || {})[row.key] || 'unknown');
   if (row.op === 'HAS_CONDITION') return (state.statusConditions || []).includes(row.value);
   if (row.op === 'ITEM_EQUIPPED') return Object.values(state.equipped || {}).includes(row.itemId)
     && Number(((state.themeRuntime || {}).inventory || {})[row.itemId] || 0) > 0;
@@ -142,4 +147,4 @@ function applyEffect(effect, state) {
     default: throw Error('不支持的路线效果：' + effect.op);
   }
 }
-module.exports = { conditions, effects, nodeOps, validateCondition, validateEffect, mapNodes, conditionValue, applyEffect };
+module.exports = { conditions, effects, nodeOps, envKeys, validateCondition, validateEffect, mapNodes, conditionValue, applyEffect };

@@ -1536,5 +1536,113 @@
     "selector": ".hl__tag",
     "decl": "opacity: .7",
     "reason": "r17 L09 #10 新功能样式,两种渲染都要:提示梯 v2 每层的「级别 · 分类」标签(去哪看 · 地点)弱化显示;只作用于新 .hl__tag 节点,旧节点不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl",
+    "decl": "margin-top: 20rpx",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl",
+    "decl": "color: var(--lk-mute, var(--gk-mute))",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__row",
+    "decl": "display: flex",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__row",
+    "decl": "flex-direction: row",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__row",
+    "decl": "flex-wrap: wrap",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__o",
+    "decl": "margin: 12rpx 12rpx 0 0",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__o",
+    "decl": "padding: 10rpx 22rpx",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__o",
+    "decl": "border-radius: 999rpx",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__o",
+    "decl": "font-size: var(--cy-type-label)",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__o",
+    "decl": "color: var(--lk-ink, var(--gk-ink))",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__o",
+    "decl": "border: 2rpx solid",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__o.is-on",
+    "decl": "font-weight: 600",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac-sl__o.is-on",
+    "decl": "background: var(--lk-bg, transparent)",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac__close",
+    "decl": "display: block",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-branch/index.wxss",
+    "selector": ".br__remember",
+    "decl": "margin-top: 16rpx",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-branch/index.wxss",
+    "selector": ".br__remember",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
+  },
+  {
+    "file": "pages/playkit/components/playkit-branch/index.wxss",
+    "selector": ".br__remember",
+    "decl": "opacity: .72",
+    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
   }
 ]

@@ -79,7 +79,7 @@ final class TopicRouteNarrativeProgress {
             if (!reached) continue;
             List<Object> blocks = JSON.convertValue(chapter.path("blocks"), new TypeReference<List<Object>>() { });
             for (Object item : ChapterBlockReadSupport.projectForPlayer(blocks,
-                    state.getCompletedNodeIds(), state.getTags())) {
+                    state.getCompletedNodeIds(), state)) {
                 if (!(item instanceof Map)) continue;
                 Map<?, ?> block = (Map<?, ?>) item;
                 if ("thought".equals(block.get("type")) && block.get("thoughtKey") instanceof String) {
@@ -226,7 +226,7 @@ final class TopicRouteNarrativeProgress {
                 lastGame.path("validationMethod").asInt(), lastGame.path("sensorType").asText())
                 ? RewardPolicy.XP_BADGE_ONLY.name() : RewardPolicy.FULL.name());
         List<Object> blocks = JSON.convertValue(frozen.path("blocks"), new TypeReference<List<Object>>() { });
-        opening.put("blocks", ChapterBlockReadSupport.projectForPlayer(blocks, state.getCompletedNodeIds(), state.getTags()));
+        opening.put("blocks", ChapterBlockReadSupport.projectForPlayer(blocks, state.getCompletedNodeIds(), state));
         view.setOpening(opening);
         if (complete) return;
         // A completed route may still await opening confirmation while its session is RUNNING.

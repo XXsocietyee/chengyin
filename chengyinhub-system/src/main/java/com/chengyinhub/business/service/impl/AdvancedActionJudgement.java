@@ -67,6 +67,8 @@ public final class AdvancedActionJudgement {
         SUBMIT_BARTER,
         /** 调音台:指认哪一轨 + 打开了哪些轨,答案 mixer.answer 只在冻结配置里。 */
         SUBMIT_MIXER,
+        /** r17 #12 多槽指认:谁(原 qa 选项)+ 追加陈述槽(怎么 / 为什么)一次交齐,答案仍只在冻结配置。 */
+        SUBMIT_ACCUSATION,
         REPORT_SENSOR_FAILURE,
         SKIP_SENSOR_STATION
     }
@@ -120,6 +122,7 @@ public final class AdvancedActionJudgement {
             case SUBMIT_HANGMAN -> submitHangman(config, state, payload);
             case SUBMIT_BARTER -> submitBarter(config, state, payload, score);
             case SUBMIT_MIXER -> submitMixer(config, state, payload, score);
+            case SUBMIT_ACCUSATION -> choices.addAll(submitAccusation(config, state, payload, score));
             case REPORT_SENSOR_FAILURE -> reportSensorFailure(config, state, payload, input.memberId());
             case SKIP_SENSOR_STATION -> skipSensorStation(config, state, payload, input.memberId());
         }
@@ -373,6 +376,8 @@ public final class AdvancedActionJudgement {
      * 宁可不扣血也不误扣、更不给非判定动作凭空记成败。
      */
     ObjectNode serverGameplayDecision(String action, JsonNode config, ObjectNode state) {
+        // r17 #12:多槽指认判的就是原 qa 这一题(同一状态节点、同一次数口径),结算按 SUBMIT_QA 走。
+        if ("SUBMIT_ACCUSATION".equals(action)) action = "SUBMIT_QA";
         if ("SKIP_SENSOR_STATION".equals(action) && skippedSensorSection(state) != null)
             return objectMapper.createObjectNode().put("outcome", "SKIPPED");
         // 拍照与另一个主玩法同开时只是证据步:结果(PASS/FAIL 与其结果规则)只由主玩法结算,拍照不结算。
@@ -431,7 +436,8 @@ public final class AdvancedActionJudgement {
 
     static Boolean judgedOutcome(String action, ObjectNode state) {
         switch (action) {
-            case "SUBMIT_QA": return lastCorrect(state, "qa");
+            case "SUBMIT_QA":
+            case "SUBMIT_ACCUSATION": return lastCorrect(state, "qa");
             case "SUBMIT_SORT": return lastCorrect(state, "sort");
             case "SUBMIT_MATCH": return lastCorrect(state, "match");
             case "SUBMIT_CLASSIFY": return lastCorrect(state, "classify");
@@ -794,6 +800,9 @@ public final class AdvancedActionJudgement {
         List<ChoiceRef> choices = new ArrayList<>();
         JsonNode cfg = config.get("qa");
         if (!enabled(cfg)) throw new IllegalArgumentException("该玩法未开启问答");
+        // r17 #12:配了追加陈述槽的指认只认一次交齐(SUBMIT_ACCUSATION);只交「谁」会绕过怎么 / 为什么。
+        if (com.chengyinhub.business.service.support.AccusationTemplateSupport.hasSlots(config))
+            throw new IllegalArgumentException("这次指认还要说明怎么做到、为什么，请更新到最新版本后再指认");
         ObjectNode node = state.with("qa");
         if (node.path("finished").asBoolean(false)) throw new IllegalStateException("这一题已经答完了");
 
@@ -992,6 +1001,67 @@ public final class AdvancedActionJudgement {
      * <p>maxAttempts > 0 时,次数用尽即收摊(finished 但 passed=false),与猜图同口径:
      * 卡在一个排不出来的题上,玩家会退出而不是重排,整条路线断了。
      */
+    /**
+     * r17 #12 多槽指认(Obra Dinn / Golden Idol「谁 + 怎么 + 为什么」):
+     * 「谁」仍是原 qa PICK 的 optionId(正确答案唯一真源 qa.options[].correct),
+     * 追加槽的答案只在冻结配置 accusation.slots[].options[].correct。全对才算对;
+     * 次数、揭晓、加分与普通单选同一口径(qa.maxTries / reveal / xp),结论仍由 AccusationOutcomePolicy 出。
+     * 回执只给整体对错 + 可选的 closeHint(≤N 处错),不给哪一槽错。
+     */
+    private static List<ChoiceRef> submitAccusation(JsonNode config, ObjectNode state, Map<String, Object> payload,
+            ScoreChange score) {
+        if (!com.chengyinhub.business.service.support.AccusationTemplateSupport.hasSlots(config))
+            throw new IllegalArgumentException("这一站的指认只需要选人");
+        JsonNode cfg = config.get("qa");
+        if (!enabled(cfg) || !"PICK".equals(cfg.path("mode").asText("")))
+            throw new IllegalArgumentException("指认结案必须复用已启用的选项问答");
+        ObjectNode node = state.with("qa");
+        if (node.path("finished").asBoolean(false)) throw new IllegalStateException("这一题已经答完了");
+        String optionId = text(payload, "suspectId");
+        if (optionId.isEmpty()) optionId = text(payload, "optionId");
+        JsonNode picked = null;
+        for (JsonNode option : cfg.path("options")) {
+            if (!optionId.isEmpty() && optionId.equals(option.path("id").asText())) picked = option;
+        }
+        if (picked == null) throw new IllegalArgumentException("请先选出你要指认的人");
+        Object rawSlots = payload == null ? null : payload.get("slots");
+        if (!(rawSlots instanceof Map)) throw new IllegalArgumentException("请把每一项陈述都选上");
+        Map<String, String> picks = new java.util.LinkedHashMap<>();
+        for (Map.Entry<?, ?> entry : ((Map<?, ?>) rawSlots).entrySet()) {
+            picks.put(String.valueOf(entry.getKey()), entry.getValue() == null ? "" : String.valueOf(entry.getValue()).trim());
+        }
+        // 坏输入(缺槽 / 不认识的槽或选项)在这里抛,不计这次指认
+        int wrongSlots = com.chengyinhub.business.service.support.AccusationTemplateSupport.wrongSlotCount(config, picks);
+        boolean whoRight = picked.path("correct").asBoolean(false);
+        boolean correct = whoRight && wrongSlots == 0;
+
+        int attempts = node.path("attempts").asInt(0) + 1;
+        node.put("attempts", attempts);
+        node.put("lastOptionId", optionId);
+        ObjectNode lastSlots = node.putObject("lastSlots");
+        picks.forEach(lastSlots::put);
+        node.put("lastCorrect", correct);
+        com.chengyinhub.business.service.support.CloseHintSupport.apply(
+                com.chengyinhub.business.service.support.AccusationTemplateSupport.closeHint(config), node,
+                correct ? 0 : (whoRight ? 0 : 1) + wrongSlots);
+        List<ChoiceRef> choices = new ArrayList<>();
+        choices.add(new ChoiceRef("qa", optionId));
+        if (correct) {
+            node.put("finished", true);
+            node.put("passed", true);
+            revealQaAnswer(cfg, node);
+            score.setScore(value(score.getScore()) + cfg.path("xp").asInt(0));
+            return choices;
+        }
+        int allowed = cfg.path("maxTries").asInt(0);
+        if (allowed > 0 && attempts >= allowed) {
+            node.put("finished", true);
+            node.put("passed", false);
+            if (cfg.path("reveal").asBoolean(false)) revealQaAnswer(cfg, node);
+        }
+        return choices;
+    }
+
     private static ChoiceRef submitSort(JsonNode config, ObjectNode state, Map<String, Object> payload,
             ScoreChange score) {
         JsonNode cfg = config.get("sort");
@@ -1019,13 +1089,13 @@ public final class AdvancedActionJudgement {
         }
 
         JsonNode answerOrder = cfg.path("answerOrder");
-        boolean correct = true;
+        int misplaced = 0;
         for (int i = 0; i < answerOrder.size(); i++) {
-            if (!answerOrder.get(i).asText("").equals(order.get(i))) {
-                correct = false;
-                break;
-            }
+            if (!answerOrder.get(i).asText("").equals(order.get(i))) misplaced++;
         }
+        boolean correct = misplaced == 0;
+        // r17 #12 closeHint:只回「≤N 处错」,不回哪几处
+        com.chengyinhub.business.service.support.CloseHintSupport.apply(cfg.get("closeHint"), node, misplaced);
 
         int attempts = node.path("attempts").asInt(0) + 1;
         node.put("attempts", attempts);
@@ -1198,6 +1268,7 @@ public final class AdvancedActionJudgement {
         Set<String> seenLeft = new HashSet<>();
         Set<String> seenRight = new HashSet<>();
         boolean correct = true;
+        int wrongPairs = 0;
         for (Object one : submitted) {
             if (!(one instanceof List) || ((List<?>) one).size() != 2) {
                 throw new IllegalArgumentException("每条连线必须是 [左 id, 右 id] 两个值");
@@ -1209,8 +1280,9 @@ public final class AdvancedActionJudgement {
             if (!rightIds.contains(rightId)) throw new IllegalArgumentException("连线里有不存在的右侧条目");
             if (!seenLeft.add(leftId)) throw new IllegalArgumentException("左侧条目不能重复连线");
             if (!seenRight.add(rightId)) throw new IllegalArgumentException("右侧条目不能重复连线");
-            if (!hasPair(cfg.path("pairs"), leftId, rightId)) correct = false;
+            if (!hasPair(cfg.path("pairs"), leftId, rightId)) { correct = false; wrongPairs++; }
         }
+        com.chengyinhub.business.service.support.CloseHintSupport.apply(cfg.get("closeHint"), node, wrongPairs);
 
         node.put("attempts", node.path("attempts").asInt(0) + 1);
         node.put("lastCorrect", correct);
@@ -1261,6 +1333,7 @@ public final class AdvancedActionJudgement {
 
         JsonNode answer = cfg.path("answer");
         boolean correct = true;
+        int wrongItems = 0;
         for (JsonNode item : items) {
             String itemId = item.path("id").asText("");
             if (!placement.containsKey(itemId)) {
@@ -1269,8 +1342,9 @@ public final class AdvancedActionJudgement {
             Object chosen = placement.get(itemId);
             String binId = chosen == null ? "" : String.valueOf(chosen).trim();
             if (!binIds.contains(binId)) throw new IllegalArgumentException("放进了不存在的分类");
-            if (!binId.equals(answer.path(itemId).asText(""))) correct = false;
+            if (!binId.equals(answer.path(itemId).asText(""))) { correct = false; wrongItems++; }
         }
+        com.chengyinhub.business.service.support.CloseHintSupport.apply(cfg.get("closeHint"), node, wrongItems);
 
         node.put("attempts", node.path("attempts").asInt(0) + 1);
         node.put("lastCorrect", correct);
@@ -1426,6 +1500,10 @@ public final class AdvancedActionJudgement {
                 ? state.with(HangmanGameplay.STATE_KEY)
                 : HangmanGameplay.initialState(cfg);
         HangmanGameplay.judge(cfg, kit, payload == null ? null : objectMapper.valueToTree(payload));
+        // r17 #12 closeHint:补齐后的整词与答案逐位比,错 1..N 位才提示;整词长度对不上(算不出)不提示。
+        com.chengyinhub.business.service.support.CloseHintSupport.apply(cfg.get("closeHint"), kit,
+                kit.path("solved").asBoolean(false) ? 0
+                        : HangmanGameplay.wrongSlotCount(cfg, kit, payload == null ? null : objectMapper.valueToTree(payload)));
         // F02:整词/补齐后的词判错时查错答表;答对清掉旧回复。
         if (kit.path("solved").asBoolean(false)) {
             com.chengyinhub.business.service.support.WrongReplies.clear(kit);

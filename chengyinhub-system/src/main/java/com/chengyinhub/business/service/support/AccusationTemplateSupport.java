@@ -46,7 +46,16 @@ public final class AccusationTemplateSupport {
 
     /** 原文块列出的键;多写一个就拒,避免作者以为生效了却无人读取。 */
     private static final Set<String> BLOCK_FIELDS = Set.of("enabled", "suspects", "introScreens",
-            "winScreen", "loseScreen", "corkboardImage", "earlyAccuse");
+            "winScreen", "loseScreen", "corkboardImage", "earlyAccuse", "slots", "closeHint");
+    /** r17 #12 多槽指认:「谁」仍是原 qa(人物卡);slots 只写「怎么 / 为什么」等追加陈述槽。 */
+    private static final Set<String> SLOT_FIELDS = Set.of("id", "label", "options");
+    private static final Set<String> SLOT_OPTION_FIELDS = Set.of("id", "label", "correct");
+    private static final Pattern SLOT_ID = Pattern.compile("[a-z][a-z0-9_]{0,23}");
+    /** 「谁」由 qa 给,追加槽最多 3 个(谁 + 怎么 + 为什么 + 1 个余量);每槽 2 至 6 个选项。 */
+    public static final int MAX_SLOTS = 3;
+    public static final int MIN_SLOT_OPTIONS = 2;
+    public static final int MAX_SLOT_OPTIONS = 6;
+    public static final int MAX_SLOT_LABEL = 24;
     /** 0.5 人物卡:稳定 ID、头像、姓名、身份、已获证词。 */
     private static final Set<String> SUSPECT_FIELDS = Set.of("id", "avatar", "name", "identity", "testimony");
     private static final Set<String> TESTIMONY_FIELDS = Set.of("key", "text");
@@ -159,6 +168,112 @@ public final class AccusationTemplateSupport {
         requiredScreen(accusation, "loseScreen", "错误指认的结局");
         corkboard(accusation.get("corkboardImage"));
         earlyAccuse(accusation.get("earlyAccuse"));
+        slots(accusation.get("slots"));
+        CloseHintSupport.validate(accusation.get("closeHint"), "指认");
+    }
+
+    /** r17 #12:配了追加陈述槽(怎么 / 为什么)= 必须走 SUBMIT_ACCUSATION 一次交齐。 */
+    public static boolean hasSlots(JsonNode config) {
+        JsonNode accusation = block(config);
+        return accusation != null && accusation.path("slots").isArray() && accusation.path("slots").size() > 0;
+    }
+
+    /** 追加槽的 closeHint 段(可能缺失);判定只回数量,不回位置。 */
+    public static JsonNode closeHint(JsonNode config) {
+        JsonNode accusation = block(config);
+        return accusation == null ? null : accusation.get("closeHint");
+    }
+
+    /**
+     * 追加陈述槽里答错了几个。答案只在冻结配置的 {@code slots[].options[].correct};
+     * 缺槽 / 多槽 / 选项不在册都是坏输入,直接拒(不算一次指认)。
+     *
+     * @param picks 槽 id → 选项 id
+     * @throws IllegalArgumentException 未配槽、缺槽、不认识的槽或选项
+     */
+    public static int wrongSlotCount(JsonNode config, Map<String, String> picks) {
+        JsonNode accusation = block(config);
+        if (accusation == null || !accusation.path("slots").isArray()) {
+            throw new IllegalArgumentException("这一站的指认没有追加陈述");
+        }
+        Map<String, String> given = picks == null ? Map.of() : picks;
+        Set<String> known = new LinkedHashSet<>();
+        int wrong = 0;
+        for (JsonNode slot : accusation.path("slots")) {
+            String id = slot.path("id").asText("");
+            known.add(id);
+            String picked = given.get(id);
+            if (picked == null || picked.trim().isEmpty()) {
+                throw new IllegalArgumentException("请把「" + slot.path("label").asText(id) + "」也选上");
+            }
+            JsonNode hit = null;
+            for (JsonNode option : slot.path("options")) {
+                if (picked.trim().equals(option.path("id").asText(""))) hit = option;
+            }
+            if (hit == null) throw new IllegalArgumentException("「" + slot.path("label").asText(id) + "」里没有这个选项");
+            if (!hit.path("correct").asBoolean(false)) wrong++;
+        }
+        for (String id : given.keySet()) {
+            if (!known.contains(id)) throw new IllegalArgumentException("指认里多了不认识的陈述:" + id);
+        }
+        return wrong;
+    }
+
+    private static void slots(JsonNode slots) {
+        if (slots == null || slots.isNull()) {
+            return;
+        }
+        if (!slots.isArray() || slots.size() < 1 || slots.size() > MAX_SLOTS) {
+            throw new IllegalArgumentException("指认追加陈述须为 1 至 " + MAX_SLOTS + " 个槽");
+        }
+        Set<String> ids = new LinkedHashSet<>();
+        for (JsonNode slot : slots) {
+            if (slot == null || !slot.isObject()) {
+                throw new IllegalArgumentException("指认追加陈述格式不正确");
+            }
+            ThemeRuntimeConfig.fields(slot, SLOT_FIELDS);
+            String id = slot.path("id").asText("").trim();
+            if (!SLOT_ID.matcher(id).matches() || "who".equals(id)) {
+                throw new IllegalArgumentException("指认陈述槽 ID 须为小写代码且不能叫 who(「谁」由人物卡给出):" + id);
+            }
+            if (!ids.add(id)) {
+                throw new IllegalArgumentException("指认陈述槽 ID 重复:" + id);
+            }
+            String label = requiredText(slot, "label", "指认陈述槽 " + id + " 缺少标题");
+            if (label.codePointCount(0, label.length()) > MAX_SLOT_LABEL) {
+                throw new IllegalArgumentException("指认陈述槽 " + id + " 的标题最多 " + MAX_SLOT_LABEL + " 字");
+            }
+            JsonNode options = slot.get("options");
+            if (options == null || !options.isArray()
+                    || options.size() < MIN_SLOT_OPTIONS || options.size() > MAX_SLOT_OPTIONS) {
+                throw new IllegalArgumentException("指认陈述槽 " + id + " 须有 " + MIN_SLOT_OPTIONS + " 至 "
+                        + MAX_SLOT_OPTIONS + " 个选项");
+            }
+            Set<String> optionIds = new LinkedHashSet<>();
+            int correct = 0;
+            for (JsonNode option : options) {
+                if (option == null || !option.isObject()) {
+                    throw new IllegalArgumentException("指认陈述槽 " + id + " 的选项格式不正确");
+                }
+                ThemeRuntimeConfig.fields(option, SLOT_OPTION_FIELDS);
+                String optionId = requiredText(option, "id", "指认陈述槽 " + id + " 的选项缺少 ID");
+                if (!optionIds.add(optionId)) {
+                    throw new IllegalArgumentException("指认陈述槽 " + id + " 的选项 ID 重复:" + optionId);
+                }
+                String optionLabel = requiredText(option, "label", "指认陈述槽 " + id + " 的选项缺少文案");
+                if (optionLabel.codePointCount(0, optionLabel.length()) > MAX_SLOT_LABEL) {
+                    throw new IllegalArgumentException("指认陈述槽 " + id + " 的选项最多 " + MAX_SLOT_LABEL + " 字");
+                }
+                JsonNode flag = option.get("correct");
+                if (flag != null && !flag.isNull() && !flag.isBoolean()) {
+                    throw new IllegalArgumentException("指认陈述槽 " + id + " 的 correct 须为开关");
+                }
+                if (flag != null && flag.asBoolean(false)) correct++;
+            }
+            if (correct != 1) {
+                throw new IllegalArgumentException("指认陈述槽 " + id + " 须有且只有一个正确选项");
+            }
+        }
     }
 
     /**
@@ -232,6 +347,21 @@ public final class AccusationTemplateSupport {
         if (early != null && early.isObject()) {
             view.putObject("earlyAccuse").put("allowed", early.path("allowed").asBoolean(false));
         }
+        // r17 #12 追加陈述槽:只下发槽标题与选项文案,correct 不出服务端。
+        JsonNode slots = accusation.get("slots");
+        if (slots != null && slots.isArray() && slots.size() > 0) {
+            ArrayNode out = view.putArray("slots");
+            for (JsonNode slot : slots) {
+                ObjectNode row = out.addObject();
+                row.put("id", slot.path("id").asText(""));
+                row.put("label", slot.path("label").asText(""));
+                ArrayNode options = row.putArray("options");
+                for (JsonNode option : slot.path("options")) {
+                    options.addObject().put("id", option.path("id").asText("")).put("label", option.path("label").asText(""));
+                }
+            }
+        }
+        // closeHint 配置不下发:运行视图里的 closeHint 是判定后写的「≤N 处错」(整数),与其它玩法同名同义。
         return view;
     }
 

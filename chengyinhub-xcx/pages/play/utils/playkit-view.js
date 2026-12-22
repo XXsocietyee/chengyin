@@ -326,6 +326,8 @@ function buildProfile(seg) {
  *  这一屏与今天逐字相同。映射在 utils/object-card.js,与藏品册那一页共用。 */
 /** 真机 1219(K5):排序 / 连线 / 分类判错可重来时服务端带回的这一站失败回复(lastFeedback);判对 / 没有时为空串 */
 function failReply(seg) { return seg.passed ? '' : tidyText(seg.lastFeedback || ''); }
+/** r17 #12 closeHint:判错后服务端写的「≤N 处错」接在失败回复后面一行(只数量,不位置) */
+const withCloseHint = (text, seg) => [text, !seg.passed && [1, 2, 3].includes(seg.closeHint) && '很接近了：' + seg.closeHint + ' 处或更少错误'].filter(Boolean).join('\n');
 /** 真机 z45 Q98a:分类的答错回复开头常写死「有一条放错了栏」,放错三条也这么说;服务端只给整体对错、不给条数(有意:不许逐条试出答案),
  *  开头那句数条数的换成不数的「有放错栏的」,后面作者的提示原样留着 */
 function countFree(text) {
@@ -620,12 +622,16 @@ function pickPlayKit(view, now) {
     /* UG-03/04 指认结案:配了 accusation 的选项题换成人物卡指认页;提交仍是原 SUBMIT_QA 的 optionId。 */
     if (name === 'qa' && seg.mode === 'PICK' && view.accusation && view.accusation.enabled === true) {
       const accusation = Object.assign(base, { type: 'accusation' },
-        view.nodeId != null ? { nodeId: view.nodeId } : {}, questo.accusationKit(view, seg));
+        view.nodeId != null ? { nodeId: view.nodeId } : {}, questo.accusationKit(view, seg), { closeLine: withCloseHint('', view.accusation) });
       // 服务端已给结论时由指认页自己摆结局段(正常/提前/失败),不再叠通用「本次玩法未通过」
       if (accusation.outcome) accusation.terminal = false;
       return accusation;
     }
-    if (name === 'hangman') return Object.assign(base, questo.hangmanKit(seg, view), { failureSeq: 0, mistakeCooldownSec: cooldownOf(seg, view) });
+    if (name === 'hangman') {
+      const hk = questo.hangmanKit(seg, view);
+      if (!seg.solved) hk.wrongFeedback = withCloseHint(hk.wrongFeedback, seg);   // r17 #12 closeHint
+      return Object.assign(base, hk, { failureSeq: 0, mistakeCooldownSec: cooldownOf(seg, view) });
+    }
     if (name === 'qa') {
       const MODE = { TYPE: 'type', PICK: 'pick', SHOT: 'shot' };
       return Object.assign(base, {
@@ -731,6 +737,8 @@ function pickPlayKit(view, now) {
         writable: feedback ? feedback.writable === true && !feedback.ended && !step.terminal : true,
         feedback: !!feedback,
         stepId: step.id || '',
+        // r17 #13 选择可见化:上一次选择的 remember(NPC 名,服务端判完才给)→「X会记住这件事」
+        remember: (feedback || seg).remember ? (feedback || seg).remember + '会记住这件事' : '',
         faceDownRitual: step.faceDownRitual || seg.faceDownRitual || view.faceDownRitual || null,
       });
     }
@@ -866,7 +874,7 @@ function pickPlayKit(view, now) {
       // 服务端记的上一次提交顺序:排对之后重进 / 静默回来,台面按它摆,不回到题面的打乱序(实走 A14 复核)
       lastOrder: Array.isArray(seg.lastOrder) ? seg.lastOrder : [],
       failureSeq: 0,
-      feedback: failReply(seg),
+      feedback: withCloseHint(failReply(seg), seg),
       mistakeCooldownSec: cooldownOf(seg, view),
     });
   }
@@ -935,7 +943,7 @@ function pickPlayKit(view, now) {
       passed: !!seg.passed,
       lastCorrect: !!seg.lastCorrect,
       failureSeq: 0,
-      feedback: failReply(seg),
+      feedback: withCloseHint(failReply(seg), seg),
       mistakeCooldownSec: cooldownOf(seg, view),
     });
   }
@@ -948,7 +956,7 @@ function pickPlayKit(view, now) {
       passed: !!seg.passed,
       lastCorrect: !!seg.lastCorrect,
       failureSeq: 0,   // N2:提交确定失败时页面加一,放开分类的防重提交锁
-      feedback: countFree(failReply(seg)),
+      feedback: withCloseHint(countFree(failReply(seg)), seg),
       mistakeCooldownSec: cooldownOf(seg, view),
     });
   }
@@ -1167,6 +1175,8 @@ const ACTION_OF = {
   'qa:submit': 'SUBMIT_QA',
   /* UG-03 指认:确认后交的就是原选项题的 optionId,判定与机会仍走原 QA。 */
   'accusation:submit': 'SUBMIT_QA',
+  /* r17 #12 多槽指认:谁 + 怎么 + 为什么一次交齐;配了陈述槽的站服务端拒收 SUBMIT_QA。 */
+  'accusation:accuse': 'SUBMIT_ACCUSATION',
   /* UG-01 逐字猜词:payload 是 {slots} 或 {input},判定在 HangmanGameplay。 */
   'hangman:submit': 'SUBMIT_HANGMAN',
   'scan:scanned': 'SUBMIT_SCAN',
@@ -1265,6 +1275,7 @@ function serverPayload(type, action, detail) {
       if (d.optionIds) return { optionIds: d.optionIds };
       return d.optionId ? { optionId: d.optionId } : { input: d.input };
     case 'accusation:submit': return { optionId: d.optionId };
+    case 'accusation:accuse': return { suspectId: d.suspectId, slots: Object.assign({}, d.slots) };
     case 'hangman:submit': return d.slots ? { slots: d.slots } : { input: d.input };
     case 'scan:scanned': return { code: d.code };
     /* 《预制人生》四个新段:字段名逐条对契约 §2。

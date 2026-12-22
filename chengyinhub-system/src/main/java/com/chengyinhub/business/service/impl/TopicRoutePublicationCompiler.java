@@ -789,7 +789,25 @@ final class TopicRoutePublicationCompiler {
         com.chengyinhub.business.service.support.PublishedHelpDefaults.apply(frozen,
                 Integer.valueOf(com.chengyinhub.common.constant.ProductType.ORIENTEERING).equals(topic.getProductType()));
         validateGameplayRuntime(frozen);
+        assertBranchChoicesEcho(liveNodes, publicationProbe, frozen);
         return write(frozen);
+    }
+
+    /** r17 #13 发布 lint:分支要有效果,终局分支写结局会读的 tag,中途分支至少被 HAS_TAG 回收一次。 */
+    private void assertBranchChoicesEcho(List<CmsTopicNode> liveNodes, JourneyTemplateProbe probe, JsonNode frozen) {
+        List<com.chengyinhub.business.service.support.BranchChoiceLint.Station> stations = new ArrayList<>();
+        for (CmsTopicNode node : liveNodes) {
+            String raw = node.getTemplateId() == null ? null : probe.configs().get(node.getTemplateId());
+            stations.add(new com.chengyinhub.business.service.support.BranchChoiceLint.Station(node.getId(),
+                    raw == null || raw.trim().isEmpty() ? null : validator.readTree(raw)));
+        }
+        try {
+            com.chengyinhub.business.service.support.BranchChoiceLint.assertPublishable(stations,
+                    java.util.Collections.singletonList(frozen),
+                    frozen.path(NodeJourneySnapshot.JOURNEY_STORY_KEY).asText(""));
+        } catch (IllegalArgumentException silentChoice) {
+            throw publicationInvalid(silentChoice);
+        }
     }
 
     /**

@@ -97,6 +97,7 @@ Component({
     onGiveUp(e) { this._emit('giveup', e.detail); },
     onNameChange(e) { this._emit('namechange', e.detail); },
     onSubmit(e) { this._emit('submit', e.detail); },
+    onAccuse(e) { this._emit('accuse', e.detail); },   // r17 #12 多槽指认
     onToggle(e) { this._emit('toggle', e.detail); },
     onRefresh() { this._emit('refresh'); },
     onAccept(e) { this._emit('accept', e.detail); },   // 接力签:detail = { text, photoUrl }

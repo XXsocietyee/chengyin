@@ -1,3 +1,5 @@
+// r17 #12 多槽指认:slotList = 追加陈述槽(怎么 / 为什么),确认层里逐槽选一项(改选不耗机会),全选才能确认,
+// 交 accuse {suspectId, slots};没配槽 = 原 submit {optionId}。closeLine = 服务端「≤N 处错」那一句。
 // cy-playkit-accusation · 指认结案(施工清单 UG-03 / UG-04,§27.9;l-kits 2026-11-10 照 proto/game gp-kit-accuse 改版)
 //
 // 五步固定:看线索板(便签可点开)→ 翻页看嫌疑人(一次一张,只显示服务端给的已获证词)→ 「指认 X」
@@ -48,7 +50,7 @@ function pinsOf(clues) {
 /* .ac-probe 读出的外观 → 挂到页面根的弹窗变量;缺一项返回 ''(留在卡里) */
 const PROBE_FIELDS = ['backgroundColor', 'color', 'borderTopColor', 'borderBottomColor', 'borderTopLeftRadius', 'fontFamily'];
 function portalVars(box) {
-  const v = (k) => String((box && box[k]) || '').replace(/[;"{}]/g, (c) => (c === '"' ? "'" : '')).trim();
+  const v = (k) => String((box && box[k]) || '').replace(/[;\x22{}]/g, (c) => (c === '"' ? "'" : '')).trim();
   const bg = v('backgroundColor'), ink = v('color'), mute = v('borderTopColor'), base = v('borderBottomColor'), r = v('borderTopLeftRadius'), font = v('fontFamily');
   if (!bg || !ink || !mute || !base || !r || /^(transparent|rgba\(0, 0, 0, 0\))$/.test(bg)) return '';
   return '--lk-pop:' + bg + ';--lk-ink:' + ink + ';--gk-ink:' + ink + ';--ink:' + ink + ';--lk-mute:' + mute + ';--gk-mute:' + mute + ';--sub:' + mute
@@ -75,8 +77,10 @@ Component({
     wrongAttempt: { type: Boolean, value: false },
     retryNote: { type: String, value: '' },
     screen: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
+    slotList: { type: null, value: [] },
+    closeLine: { type: String, value: '' },
   },
-  data: { screenList: [], introList: [], suspects: [], susCount: 0, pins: [], pinCount: 0, cur: 0, outIdx: -1, inIdx: -1, confirmOpen: false, confirmText: '', cfOn: false, cfOut: false, cfCmd: '', cfMs: 1, cfVars: '', clueOpen: -1, illus: '', endOn: false, retryShown: '', errOn: true },
+  data: { screenList: [], introList: [], suspects: [], susCount: 0, pins: [], pinCount: 0, cur: 0, outIdx: -1, inIdx: -1, confirmOpen: false, confirmText: '', cfOn: false, cfOut: false, cfCmd: '', cfMs: 1, cfVars: '', clueOpen: -1, illus: '', endOn: false, retryShown: '', errOn: true, slots: [], slotCount: 0, picks: {}, slotsReady: true },
   observers: {
     screen(v) { this.setData({ screenList: toList(v) }); },   /* 渲染用归一后的副本 screenList(不写回被监听的 screen:那是自触发 observer) */
     intro(v) { this.setData({ introList: toList(v) }); },   /* 渲染用归一后的副本 introList(不写回被监听的 intro:那是自触发 observer) */
@@ -91,6 +95,7 @@ Component({
       this.setData({ errOn: false });
       this._errT = setTimeout(() => { this._errT = null; this.setData({ errOn: true }); }, 34);
     },
+    slotList() { this._slots(this.data.picks); },
     retryNote(value) {
       const retryShown = stripLeadingHandMark(value);
       if (retryShown !== this.data.retryShown) this.setData({ retryShown });
@@ -212,13 +217,21 @@ Component({
       });
     },
     onConfirmCancel() { if (this.data.confirmOpen && !this.data.cfOut) this._popOut(); },
+    _slots(picks) {
+      const l = toList(this.properties.slotList);
+      this.setData({ picks, slotCount: l.length, slotsReady: l.every((s) => !!picks[s.id]),
+        slots: l.map((s) => ({ id: s.id, label: s.label, options: toList(s.options).map((o) => ({ id: o.id, label: o.label, on: picks[s.id] === o.id })) })) });
+    },
+    onPickSlot(e) { const d = e.currentTarget.dataset; this._slots(Object.assign({}, this.data.picks, { [d.slot]: d.option })); },
     onConfirmGo() {
       const pick = this.data.suspects[this.data.cur];
-      if (!pick || !this.data.confirmOpen || this.data.cfOut || !holdSubmit(this)) return;
+      if (!pick || !this.data.confirmOpen || this.data.cfOut) return;
+      const n = this.data.slotCount;
+      if (n && !this.data.slotsReady || !holdSubmit(this)) return;
       this._popOut();   // 原型 确认指认:close(); vibrate(20); judge(p) —— 收回与提交同时起
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this._submitted = true;
-      this.triggerEvent('submit', { optionId: pick.id });
+      this.triggerEvent(n ? 'accuse' : 'submit', n ? { suspectId: pick.id, slots: this.data.picks } : { optionId: pick.id });
     },
     noop() {},
     onClose() { this.triggerEvent('close'); },

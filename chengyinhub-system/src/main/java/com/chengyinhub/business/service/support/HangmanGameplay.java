@@ -127,6 +127,31 @@ public final class HangmanGameplay {
     }
 
     /**
+     * r17 #12 closeHint:玩家最近一次**按槽补齐**的提交里,有几个空白槽和答案不同(只算数量,不出位置)。
+     * 整词候选(长度对不上槽位)、没补齐或状态缺失返回 -1 = 算不出,不提示。只比规范答案,不比别名。
+     */
+    public static int wrongSlotCount(JsonNode section, JsonNode kitState, JsonNode payload) {
+        if (!enabled(section) || kitState == null) return -1;
+        Layout layout = layout(section);
+        if (payload == null) return -1;
+        if (!payload.path("slots").isObject()) {
+            int length = payload.path("input").asText("").trim().codePoints().toArray().length;
+            if (length != layout.blankCount() && length != layout.cps.length) return -1;
+        }
+        boolean sensitive = caseSensitive(section);
+        Map<Integer, String> filled = filledFrom(kitState);
+        int wrong = 0;
+        for (int i = 0; i < layout.cps.length; i++) {
+            if (layout.isFixed(i)) continue;
+            String got = filled.get(i);
+            if (got == null || got.isEmpty()) return -1;
+            String want = new String(Character.toChars(layout.cps[i]));
+            if (!(sensitive ? got.equals(want) : got.equalsIgnoreCase(want))) wrong++;
+        }
+        return wrong;
+    }
+
+    /**
      * 模板详情等「整实体下发」出口的白名单摘要：只给开局就该公开的形状，不含答案、别名与预填字符
      * （预填字符本身就是答案的一部分）。
      */
