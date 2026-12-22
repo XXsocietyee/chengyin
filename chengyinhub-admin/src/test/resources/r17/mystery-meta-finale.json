@@ -1,0 +1,1920 @@
+{
+ "9913129": {
+  "topicId": 9913101,
+  "answer": "灰鹭",
+  "positions": [
+   {
+    "stationOrder": 1,
+    "templateId": 9913121,
+    "charIndex": 50,
+    "char": "灰",
+    "hanIndex": 47
+   },
+   {
+    "stationOrder": 3,
+    "templateId": 9913123,
+    "charIndex": 17,
+    "char": "鹭",
+    "hanIndex": 15
+   }
+  ],
+  "config": {
+   "branch": {
+    "enabled": true,
+    "startStepId": "check_shadow",
+    "steps": [
+     {
+      "id": "check_shadow",
+      "title": "回头三秒 · 滇池路窄街暗影",
+      "body": "抬头认清路牌：滇池路。九行真回执一字不错，前方窄街阴影里走来一个戴草帽的人；斜后方街口，报童正高喊晚报最后一份号外。",
+      "terminal": false,
+      "options": [
+       {
+        "id": "opt_probe_extra",
+        "label": "停半步瞥一眼晚报中缝，看破灰鹭最后的底牌",
+        "nextStepId": "handoff_tactical"
+       },
+       {
+        "id": "opt_direct_pass",
+        "label": "不看报童不看脸，直接折好回执迎向草帽人",
+        "nextStepId": "handoff_standard"
+       }
+      ]
+     },
+     {
+      "id": "handoff_standard",
+      "title": "十步之内 · 无声交接",
+      "body": "草帽交通员与你只剩十步。老规矩是手背轻碰、绝不回头。指尖攥着对折两次的九行回执，在交出前的最后一秒，你决定：",
+      "terminal": false,
+      "options": [
+       {
+        "id": "opt_quiet_an",
+        "label": "依约静交：一字不添递出回执，留好他的无杠字条",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r07_ending",
+          "value": 1
+         }
+        ],
+        "nextStepId": "term_e1"
+       },
+       {
+        "id": "opt_red_pencil",
+        "label": "末行补注：添一句「九行无误，不必罚抄」再交出",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r07_ending",
+          "value": 2
+         }
+        ],
+        "nextStepId": "term_e2"
+       }
+      ]
+     },
+     {
+      "id": "handoff_tactical",
+      "title": "看破空局 · 灰鹭最后的叫喊",
+      "body": "你远远瞥清了晚报中缝——只有孤零零三个字：“你在哪。”连小三角图章都没印。灰鹭彻底慌了，仍在江边守着空气。口袋里还剩那只外层空信封，此刻草帽人已走到十步内：",
+      "terminal": false,
+      "options": [
+       {
+        "id": "opt_decoy_bund",
+        "label": "反放空饵：留空信封把灰鹭困死江边，真回执静交",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r07_ending",
+          "value": 3
+         }
+        ],
+        "nextStepId": "term_e3"
+       },
+       {
+        "id": "opt_quiet_an_2",
+        "label": "不节外生枝：依约一字不添静交九行真回执",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r07_ending",
+          "value": 1
+         }
+        ],
+        "nextStepId": "term_e1"
+       },
+       {
+        "id": "opt_red_pencil_2",
+        "label": "末行补注：添一句「九行无误，不必罚抄」再交出",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r07_ending",
+          "value": 2
+         }
+        ],
+        "nextStepId": "term_e2"
+       }
+      ]
+     },
+     {
+      "id": "term_e1",
+      "title": "交接完成 · 依约静交",
+      "body": "手背相擦，九行回执无声落入对方掌心。你目视前方走出窄街，没有回头。袖口里那张左下角没有红铅笔短杠的字条，你一路按着，没舍得扔。",
+      "terminal": true,
+      "outcomeCode": "QUIET_AN",
+      "outcomeLabel": "中缝里的一个安字",
+      "options": []
+     },
+     {
+      "id": "term_e2",
+      "title": "交接完成 · 末行补注",
+      "body": "你在第九行底下用铅笔细细写下“九行无误，不必罚抄”，对折两次。手背擦过，回执离手。你没有看他的脸。",
+      "terminal": true,
+      "outcomeCode": "RED_PENCIL",
+      "outcomeLabel": "红铅笔的回音",
+      "options": []
+     },
+     {
+      "id": "term_e3",
+      "title": "交接完成 · 江边空饵",
+      "body": "草帽人无声接走真回执的同一刻，你抽出外层信封里的纸撕碎，在空信封背面写下四个字：“天台风大。”你把它留在街角报箱旁，替撤离的同志再拖住灰鹭整整一夜。",
+      "terminal": true,
+      "outcomeCode": "DECOY_BUND",
+      "outcomeLabel": "江边空饵",
+      "options": []
+     }
+    ]
+   },
+   "hintLadder": [
+    {
+     "level": 1,
+     "type": "TEXT",
+     "cost": {
+      "points": 0
+     },
+     "payload": "提示一：答案不在这一站，在你一路读过的完成句里 —— 每站通关后那段话。"
+    },
+    {
+     "level": 2,
+     "type": "TEXT",
+     "cost": {
+      "points": 0
+     },
+     "payload": "提示二：依次取第一站完成句的第 47 个汉字、第三站完成句的第 15 个汉字(只数汉字，不算标点、数字和字母)。"
+    },
+    {
+     "level": 3,
+     "type": "ANSWER",
+     "cost": {
+      "points": 0
+     },
+     "payload": "答案：灰鹭"
+    }
+   ],
+   "outcomeRules": {
+    "version": 1,
+    "pass": {
+     "reply": "九行真回执安全送达。本期《沪上密档 1949》播报完毕，外滩背街的风声，替我们记住了这一天。",
+     "nextStepId": "check_shadow"
+    },
+    "fail": {
+     "reply": "还没拼对。回看一路的完成句，按站序把那几个字拼起来。"
+    }
+   },
+   "schemaVersion": 1,
+   "mistakeCooldownSec": 2,
+   "qa": {
+    "enabled": true,
+    "mode": "TYPE",
+    "title": "合上卷宗前最后一核：一路伪造假讯、想把你引去江边的对手，代号是什么？",
+    "lead": "把一路上 2 站完成句里藏着的字按站序拼起来。",
+    "answerText": "灰鹭",
+    "maxTries": 0,
+    "xp": 0
+   }
+  },
+  "original": {
+   "branch": {
+    "enabled": true,
+    "startStepId": "check_shadow",
+    "steps": [
+     {
+      "id": "check_shadow",
+      "title": "回头三秒 · 滇池路窄街暗影",
+      "body": "抬头认清路牌：滇池路。九行真回执一字不错，前方窄街阴影里走来一个戴草帽的人；斜后方街口，报童正高喊晚报最后一份号外。",
+      "terminal": false,
+      "options": [
+       {
+        "id": "opt_probe_extra",
+        "label": "停半步瞥一眼晚报中缝，看破灰鹭最后的底牌",
+        "nextStepId": "handoff_tactical"
+       },
+       {
+        "id": "opt_direct_pass",
+        "label": "不看报童不看脸，直接折好回执迎向草帽人",
+        "nextStepId": "handoff_standard"
+       }
+      ]
+     },
+     {
+      "id": "handoff_standard",
+      "title": "十步之内 · 无声交接",
+      "body": "草帽交通员与你只剩十步。老规矩是手背轻碰、绝不回头。指尖攥着对折两次的九行回执，在交出前的最后一秒，你决定：",
+      "terminal": false,
+      "options": [
+       {
+        "id": "opt_quiet_an",
+        "label": "依约静交：一字不添递出回执，留好他的无杠字条",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r07_ending",
+          "value": 1
+         }
+        ],
+        "nextStepId": "term_e1"
+       },
+       {
+        "id": "opt_red_pencil",
+        "label": "末行补注：添一句「九行无误，不必罚抄」再交出",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r07_ending",
+          "value": 2
+         }
+        ],
+        "nextStepId": "term_e2"
+       }
+      ]
+     },
+     {
+      "id": "handoff_tactical",
+      "title": "看破空局 · 灰鹭最后的叫喊",
+      "body": "你远远瞥清了晚报中缝——只有孤零零三个字：“你在哪。”连小三角图章都没印。灰鹭彻底慌了，仍在江边守着空气。口袋里还剩那只外层空信封，此刻草帽人已走到十步内：",
+      "terminal": false,
+      "options": [
+       {
+        "id": "opt_decoy_bund",
+        "label": "反放空饵：留空信封把灰鹭困死江边，真回执静交",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r07_ending",
+          "value": 3
+         }
+        ],
+        "nextStepId": "term_e3"
+       },
+       {
+        "id": "opt_quiet_an_2",
+        "label": "不节外生枝：依约一字不添静交九行真回执",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r07_ending",
+          "value": 1
+         }
+        ],
+        "nextStepId": "term_e1"
+       },
+       {
+        "id": "opt_red_pencil_2",
+        "label": "末行补注：添一句「九行无误，不必罚抄」再交出",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r07_ending",
+          "value": 2
+         }
+        ],
+        "nextStepId": "term_e2"
+       }
+      ]
+     },
+     {
+      "id": "term_e1",
+      "title": "交接完成 · 依约静交",
+      "body": "手背相擦，九行回执无声落入对方掌心。你目视前方走出窄街，没有回头。袖口里那张左下角没有红铅笔短杠的字条，你一路按着，没舍得扔。",
+      "terminal": true,
+      "outcomeCode": "QUIET_AN",
+      "outcomeLabel": "中缝里的一个安字",
+      "options": []
+     },
+     {
+      "id": "term_e2",
+      "title": "交接完成 · 末行补注",
+      "body": "你在第九行底下用铅笔细细写下“九行无误，不必罚抄”，对折两次。手背擦过，回执离手。你没有看他的脸。",
+      "terminal": true,
+      "outcomeCode": "RED_PENCIL",
+      "outcomeLabel": "红铅笔的回音",
+      "options": []
+     },
+     {
+      "id": "term_e3",
+      "title": "交接完成 · 江边空饵",
+      "body": "草帽人无声接走真回执的同一刻，你抽出外层信封里的纸撕碎，在空信封背面写下四个字：“天台风大。”你把它留在街角报箱旁，替撤离的同志再拖住灰鹭整整一夜。",
+      "terminal": true,
+      "outcomeCode": "DECOY_BUND",
+      "outcomeLabel": "江边空饵",
+      "options": []
+     }
+    ]
+   },
+   "hintLadder": [
+    {
+     "level": 1,
+     "type": "TEXT",
+     "cost": {
+      "points": 0
+     },
+     "payload": "提示一：停半步看一眼报童手里的晚报中缝，会解锁第三条反制灰鹭的战术结局。"
+    },
+    {
+     "level": 2,
+     "type": "TEXT",
+     "cost": {
+      "points": 0
+     },
+     "payload": "提示二：无论选择静交、末行补注还是反放空饵，都会顺利结案并解锁对应归档结局。"
+    },
+    {
+     "level": 3,
+     "type": "ANSWER",
+     "cost": {
+      "points": 0
+     },
+     "payload": "答案：按你的判断完成交接选择即可结案。"
+    }
+   ],
+   "outcomeRules": {
+    "version": 1,
+    "pass": {
+     "reply": "九行真回执安全送达。本期《沪上密档 1949》播报完毕，外滩背街的风声，替我们记住了这一天。"
+    },
+    "fail": {
+     "reply": "请选择你的终局交接方式。"
+    }
+   },
+   "schemaVersion": 1,
+   "mistakeCooldownSec": 2
+  }
+ },
+ "9913747": {
+  "topicId": 9913701,
+  "answer": "红箭头",
+  "positions": [
+   {
+    "stationOrder": 1,
+    "templateId": 9913741,
+    "charIndex": 4,
+    "char": "红",
+    "hanIndex": 4
+   },
+   {
+    "stationOrder": 2,
+    "templateId": 9913742,
+    "charIndex": 22,
+    "char": "箭",
+    "hanIndex": 18
+   },
+   {
+    "stationOrder": 3,
+    "templateId": 9913743,
+    "charIndex": 53,
+    "char": "头",
+    "hanIndex": 45
+   }
+  ],
+  "config": {
+   "branch": {
+    "enabled": true,
+    "startStepId": "r01_look",
+    "steps": [
+     {
+      "id": "r01_look",
+      "title": "第七页 · 水池中央",
+      "body": "站在圆形水池边抬头望向中央石柱顶端，有一张脸正对着你，眼睛不眨。看清它的真实轮廓——它到底是什么？",
+      "terminal": false,
+      "options": [
+       {
+        "id": "opt_dragon",
+        "label": "一条有角有爪的长身龙",
+        "nextStepId": "r01_not_d"
+       },
+       {
+        "id": "opt_lion",
+        "label": "一头生着翅膀的狮子",
+        "nextStepId": "r01_final"
+       },
+       {
+        "id": "opt_goddess",
+        "label": "一位举着枝叶的女神",
+        "nextStepId": "r01_not_g"
+       },
+       {
+        "id": "opt_poet",
+        "label": "一位披着长袍的诗人",
+        "nextStepId": "r01_not_p"
+       }
+      ]
+     },
+     {
+      "id": "r01_not_d",
+      "title": "不是它",
+      "body": "长身铜龙盘在北安桥墩上，第一站就已经认清了。眼前这一位立在一圈水中央的高柱上。",
+      "terminal": false,
+      "options": [
+       {
+        "id": "opt_back_d",
+        "label": "再抬头看一次",
+        "nextStepId": "r01_look"
+       }
+      ]
+     },
+     {
+      "id": "r01_not_g",
+      "title": "不是她",
+      "body": "举着橄榄枝叶的和平女神站在马可波罗广场高柱上，第五站已经看清。这里是另一根柱子。",
+      "terminal": false,
+      "options": [
+       {
+        "id": "opt_back_g",
+        "label": "再抬头看一次",
+        "nextStepId": "r01_look"
+       }
+      ]
+     },
+     {
+      "id": "r01_not_p",
+      "title": "不是他",
+      "body": "诗人但丁站在自由道路口小广场，脚踩地面。眼前这一位立在圆池中央的石柱顶上。",
+      "terminal": false,
+      "options": [
+       {
+        "id": "opt_back_p",
+        "label": "再抬头看一次",
+        "nextStepId": "r01_look"
+       }
+      ]
+     },
+     {
+      "id": "r01_final",
+      "title": "第七份证词 · 结论栏落笔",
+      "body": "是一头生着翅膀的狮子——威尼斯的圣马可飞狮。守门守水的兽，不睡，也不走。外公那句“它还在等她”，从来不是怪谈。电话那头，林澄突然想起来了：中学那晚她在池边苦等，外公赶到时摸着她的头说“看来它替我陪了你一会儿”。如今采访本翻到最后一页，你在结论栏落下哪一句？",
+      "terminal": false,
+      "options": [
+       {
+        "id": "opt_read_back",
+        "label": "先抽出扉页后的那张旧照片",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "tag.read_back_letter",
+          "value": "tag.read_back_letter"
+         }
+        ],
+        "nextStepId": "r01_letter"
+       },
+       {
+        "id": "opt_watch",
+        "label": "替林澄写下约定：下次她回天津，来池边等一会儿",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "tag.ending_keep_watch",
+          "value": "tag.ending_keep_watch"
+         }
+        ],
+        "nextStepId": "end_keep_watch"
+       },
+       {
+        "id": "opt_names",
+        "label": "依外公铁律，把七个怪影的真名工整誊进结论栏",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "tag.ending_name_shadow",
+          "value": "tag.ending_name_shadow"
+         }
+        ],
+        "nextStepId": "end_name_shadow"
+       },
+       {
+        "id": "opt_press",
+        "label": "夹进手绘路线图，把沈既白的名字留给海河",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "tag.ending_haihe_press",
+          "value": "tag.ending_haihe_press"
+         }
+        ],
+        "nextStepId": "end_haihe_press"
+       }
+      ]
+     },
+     {
+      "id": "r01_letter",
+      "title": "扉页后的旧照片",
+      "body": "扉页后夹着一张褪色照片：圆池边，穿校服的女孩抱着书包坐在池沿，身后石柱顶上那头飞狮正好入镜。背面是外公的钢笔字：“澄澄十四岁，手机没电，在这儿等了我一个多钟头，说看见了怪物。我没告诉她，太姥姥说洋楼里夜里会醒的东西，大概就是这样一头兽——它醒着，是在替人守着。”现在，你在结论栏落下哪一句？",
+      "terminal": false,
+      "options": [
+       {
+        "id": "opt_watch_2",
+        "label": "替林澄写下约定：下次她回天津，来池边等一会儿",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "tag.ending_keep_watch",
+          "value": "tag.ending_keep_watch"
+         }
+        ],
+        "nextStepId": "end_keep_watch"
+       },
+       {
+        "id": "opt_names_2",
+        "label": "依外公铁律，把七个怪影的真名工整誊进结论栏",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "tag.ending_name_shadow",
+          "value": "tag.ending_name_shadow"
+         }
+        ],
+        "nextStepId": "end_name_shadow"
+       },
+       {
+        "id": "opt_press_2",
+        "label": "夹进手绘路线图，把沈既白的名字留给海河",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "tag.ending_haihe_press",
+          "value": "tag.ending_haihe_press"
+         }
+        ],
+        "nextStepId": "end_haihe_press"
+       }
+      ]
+     },
+     {
+      "id": "end_keep_watch",
+      "title": "结局一 · 池边赴约",
+      "body": "你在第七份证词最底下写上：“看见的：一尊威尼斯飞狮。以为的：一个怪物。记得的：外公，沈既白。”电话那头安静了很久，林澄轻声说：“下次回天津，我自己坐到池边再等一会儿。这回换我等他。”",
+      "terminal": true,
+      "outcomeCode": "KEEP_WATCH",
+      "outcomeLabel": "池边赴约 · 这回换我等他",
+      "options": []
+     },
+     {
+      "id": "end_name_shadow",
+      "title": "结局二 · 万物有名",
+      "body": "北安桥盘龙、自由道但丁、曹禺《雷雨》、饮冰室红箭头、和平女神橄榄枝、海河长水、圣马可飞狮——七个名字工整排成一列，再没有一个是怪物。外公晚年最怕名字从世上散掉，今天你替他郑重喊了出来。",
+      "terminal": true,
+      "outcomeCode": "NAME_THE_SHADOW",
+      "outcomeLabel": "万物有名 · 七影归真",
+      "options": []
+     },
+     {
+      "id": "end_haihe_press",
+      "title": "结局三 · 津门采风录",
+      "body": "你把七站走过的红箭头草图折进牛皮纸采访本，末页记下一行采风眉批：“北安桥与意风区没有怪影，只有一位怕被外孙女忘记的老人。”海河晚风吹过树梢，这本手记成了天津卫最温柔的一篇城记。",
+      "terminal": true,
+      "outcomeCode": "SEND_TO_HAIHE",
+      "outcomeLabel": "津门采风 · 留给海河的城记",
+      "options": []
+     }
+    ]
+   },
+   "hintLadder": [
+    {
+     "level": 1,
+     "type": "TEXT",
+     "cost": {
+      "points": 0
+     },
+     "payload": "提示一：答案不在这一站，在你一路读过的完成句里 —— 每站通关后那段话。"
+    },
+    {
+     "level": 2,
+     "type": "TEXT",
+     "cost": {
+      "points": 0
+     },
+     "payload": "提示二：依次取第一站完成句的第 4 个汉字、第二站完成句的第 18 个汉字、第三站完成句的第 45 个汉字(只数汉字，不算标点、数字和字母)。"
+    },
+    {
+     "level": 3,
+     "type": "ANSWER",
+     "cost": {
+      "points": 0
+     },
+     "payload": "答案：红箭头"
+    }
+   ],
+   "outcomeRules": {
+    "version": 1,
+    "pass": {
+     "reply": "七个洋楼怪影全部归真。本期《津门异闻录》至此收尾，原来所有吓人的传说，拆到最后都是念念不忘。",
+     "nextStepId": "r01_look"
+    },
+    "fail": {
+     "reply": "还没拼对。回看一路的完成句，按站序把那几个字拼起来。"
+    }
+   },
+   "schemaVersion": 1,
+   "mistakeCooldownSec": 2,
+   "backgroundMusic": {
+    "loop": false,
+    "title": "洋楼怪谈 · 圆池终章配乐",
+    "audioUrl": "media-asset:1133"
+   },
+   "qa": {
+    "enabled": true,
+    "mode": "TYPE",
+    "title": "五桩怪谈拆完：外公一路留给你、指向每一页剪报的记号是什么？",
+    "lead": "把一路上 3 站完成句里藏着的字按站序拼起来。",
+    "answerText": "红箭头",
+    "maxTries": 0,
+    "xp": 0
+   }
+  },
+  "original": {
+   "branch": {
+    "enabled": true,
+    "startStepId": "r01_look",
+    "steps": [
+     {
+      "id": "r01_look",
+      "title": "第七页 · 水池中央",
+      "body": "站在圆形水池边抬头望向中央石柱顶端，有一张脸正对着你，眼睛不眨。看清它的真实轮廓——它到底是什么？",
+      "terminal": false,
+      "options": [
+       {
+        "id": "opt_dragon",
+        "label": "一条有角有爪的长身龙",
+        "nextStepId": "r01_not_d"
+       },
+       {
+        "id": "opt_lion",
+        "label": "一头生着翅膀的狮子",
+        "nextStepId": "r01_final"
+       },
+       {
+        "id": "opt_goddess",
+        "label": "一位举着枝叶的女神",
+        "nextStepId": "r01_not_g"
+       },
+       {
+        "id": "opt_poet",
+        "label": "一位披着长袍的诗人",
+        "nextStepId": "r01_not_p"
+       }
+      ]
+     },
+     {
+      "id": "r01_not_d",
+      "title": "不是它",
+      "body": "长身铜龙盘在北安桥墩上，第一站就已经认清了。眼前这一位立在一圈水中央的高柱上。",
+      "terminal": false,
+      "options": [
+       {
+        "id": "opt_back_d",
+        "label": "再抬头看一次",
+        "nextStepId": "r01_look"
+       }
+      ]
+     },
+     {
+      "id": "r01_not_g",
+      "title": "不是她",
+      "body": "举着橄榄枝叶的和平女神站在马可波罗广场高柱上，第五站已经看清。这里是另一根柱子。",
+      "terminal": false,
+      "options": [
+       {
+        "id": "opt_back_g",
+        "label": "再抬头看一次",
+        "nextStepId": "r01_look"
+       }
+      ]
+     },
+     {
+      "id": "r01_not_p",
+      "title": "不是他",
+      "body": "诗人但丁站在自由道路口小广场，脚踩地面。眼前这一位立在圆池中央的石柱顶上。",
+      "terminal": false,
+      "options": [
+       {
+        "id": "opt_back_p",
+        "label": "再抬头看一次",
+        "nextStepId": "r01_look"
+       }
+      ]
+     },
+     {
+      "id": "r01_final",
+      "title": "第七份证词 · 结论栏落笔",
+      "body": "是一头生着翅膀的狮子——威尼斯的圣马可飞狮。守门守水的兽，不睡，也不走。外公那句“它还在等她”，从来不是怪谈。电话那头，林澄突然想起来了：中学那晚她在池边苦等，外公赶到时摸着她的头说“看来它替我陪了你一会儿”。如今采访本翻到最后一页，你在结论栏落下哪一句？",
+      "terminal": false,
+      "options": [
+       {
+        "id": "opt_read_back",
+        "label": "先抽出扉页后的那张旧照片",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "tag.read_back_letter",
+          "value": "tag.read_back_letter"
+         }
+        ],
+        "nextStepId": "r01_letter"
+       },
+       {
+        "id": "opt_watch",
+        "label": "替林澄写下约定：下次她回天津，来池边等一会儿",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "tag.ending_keep_watch",
+          "value": "tag.ending_keep_watch"
+         }
+        ],
+        "nextStepId": "end_keep_watch"
+       },
+       {
+        "id": "opt_names",
+        "label": "依外公铁律，把七个怪影的真名工整誊进结论栏",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "tag.ending_name_shadow",
+          "value": "tag.ending_name_shadow"
+         }
+        ],
+        "nextStepId": "end_name_shadow"
+       },
+       {
+        "id": "opt_press",
+        "label": "夹进手绘路线图，把沈既白的名字留给海河",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "tag.ending_haihe_press",
+          "value": "tag.ending_haihe_press"
+         }
+        ],
+        "nextStepId": "end_haihe_press"
+       }
+      ]
+     },
+     {
+      "id": "r01_letter",
+      "title": "扉页后的旧照片",
+      "body": "扉页后夹着一张褪色照片：圆池边，穿校服的女孩抱着书包坐在池沿，身后石柱顶上那头飞狮正好入镜。背面是外公的钢笔字：“澄澄十四岁，手机没电，在这儿等了我一个多钟头，说看见了怪物。我没告诉她，太姥姥说洋楼里夜里会醒的东西，大概就是这样一头兽——它醒着，是在替人守着。”现在，你在结论栏落下哪一句？",
+      "terminal": false,
+      "options": [
+       {
+        "id": "opt_watch_2",
+        "label": "替林澄写下约定：下次她回天津，来池边等一会儿",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "tag.ending_keep_watch",
+          "value": "tag.ending_keep_watch"
+         }
+        ],
+        "nextStepId": "end_keep_watch"
+       },
+       {
+        "id": "opt_names_2",
+        "label": "依外公铁律，把七个怪影的真名工整誊进结论栏",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "tag.ending_name_shadow",
+          "value": "tag.ending_name_shadow"
+         }
+        ],
+        "nextStepId": "end_name_shadow"
+       },
+       {
+        "id": "opt_press_2",
+        "label": "夹进手绘路线图，把沈既白的名字留给海河",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "tag.ending_haihe_press",
+          "value": "tag.ending_haihe_press"
+         }
+        ],
+        "nextStepId": "end_haihe_press"
+       }
+      ]
+     },
+     {
+      "id": "end_keep_watch",
+      "title": "结局一 · 池边赴约",
+      "body": "你在第七份证词最底下写上：“看见的：一尊威尼斯飞狮。以为的：一个怪物。记得的：外公，沈既白。”电话那头安静了很久，林澄轻声说：“下次回天津，我自己坐到池边再等一会儿。这回换我等他。”",
+      "terminal": true,
+      "outcomeCode": "KEEP_WATCH",
+      "outcomeLabel": "池边赴约 · 这回换我等他",
+      "options": []
+     },
+     {
+      "id": "end_name_shadow",
+      "title": "结局二 · 万物有名",
+      "body": "北安桥盘龙、自由道但丁、曹禺《雷雨》、饮冰室红箭头、和平女神橄榄枝、海河长水、圣马可飞狮——七个名字工整排成一列，再没有一个是怪物。外公晚年最怕名字从世上散掉，今天你替他郑重喊了出来。",
+      "terminal": true,
+      "outcomeCode": "NAME_THE_SHADOW",
+      "outcomeLabel": "万物有名 · 七影归真",
+      "options": []
+     },
+     {
+      "id": "end_haihe_press",
+      "title": "结局三 · 津门采风录",
+      "body": "你把七站走过的红箭头草图折进牛皮纸采访本，末页记下一行采风眉批：“北安桥与意风区没有怪影，只有一位怕被外孙女忘记的老人。”海河晚风吹过树梢，这本手记成了天津卫最温柔的一篇城记。",
+      "terminal": true,
+      "outcomeCode": "SEND_TO_HAIHE",
+      "outcomeLabel": "津门采风 · 留给海河的城记",
+      "options": []
+     }
+    ]
+   },
+   "hintLadder": [
+    {
+     "level": 1,
+     "type": "TEXT",
+     "cost": {
+      "points": 0
+     },
+     "payload": "提示一：水池中央石柱顶上立着威尼斯标志性的雕塑——一头生着翅膀的狮子（圣马可飞狮）。"
+    },
+    {
+     "level": 2,
+     "type": "TEXT",
+     "cost": {
+      "points": 0
+     },
+     "payload": "提示二：认出飞狮后，强烈建议先点“抽出扉页后的旧照片”，再选择你的终局落笔。"
+    },
+    {
+     "level": 3,
+     "type": "ANSWER",
+     "cost": {
+      "points": 0
+     },
+     "payload": "答案：先选“一头生着翅膀的狮子”，再按心意选择任一结论栏结局即可结案。"
+    }
+   ],
+   "outcomeRules": {
+    "version": 1,
+    "pass": {
+     "reply": "七个洋楼怪影全部归真。本期《津门异闻录》至此收尾，原来所有吓人的传说，拆到最后都是念念不忘。"
+    },
+    "fail": {
+     "reply": "再抬头看一眼圆池中央的石柱顶端，做出你的判断。"
+    }
+   },
+   "schemaVersion": 1,
+   "mistakeCooldownSec": 2,
+   "backgroundMusic": {
+    "loop": false,
+    "title": "洋楼怪谈 · 圆池终章配乐",
+    "audioUrl": "media-asset:1133"
+   }
+  }
+ },
+ "9913952": {
+  "topicId": 9913901,
+  "answer": "林小满",
+  "positions": [
+   {
+    "stationOrder": 3,
+    "templateId": 9913943,
+    "charIndex": 6,
+    "char": "林",
+    "hanIndex": 5
+   },
+   {
+    "stationOrder": 7,
+    "templateId": 9913947,
+    "charIndex": 15,
+    "char": "小",
+    "hanIndex": 14
+   },
+   {
+    "stationOrder": 9,
+    "templateId": 9913949,
+    "charIndex": 55,
+    "char": "满",
+    "hanIndex": 50
+   }
+  ],
+  "config": {
+   "branch": {
+    "enabled": true,
+    "startStepId": "bridge_speak",
+    "steps": [
+     {
+      "id": "bridge_speak",
+      "title": "文德桥头 · 最末一行",
+      "body": "林小满隔着河水看你，没有催促。值夜簿最末一行仍然空着。\\n三句旧话摊在眼前：\\n簿上你的笔迹——“城中不靖，仓门入夜即锁。侧门暂锁，先护仓粮。”\\n你记了百年的借口——“子时，侧门有人叩门，街上乱，没听清。”\\n她隔水的话——“门是你叫人锁的，钥匙一直挂在你腰间。”",
+      "options": [
+       {
+        "id": "opt_confess",
+        "label": "“我是梁景和。那道门，是我叫人锁上的。”",
+        "nextStepId": "bridge_after"
+       },
+       {
+        "id": "opt_excuse",
+        "label": "“我是梁景和。我赶去开门，只是没来得及。”",
+        "nextStepId": "excuse"
+       },
+       {
+        "id": "opt_silent",
+        "label": "什么也不说，只把值夜簿递向河风。",
+        "nextStepId": "silent"
+       }
+      ],
+      "terminal": false
+     },
+     {
+      "id": "excuse",
+      "title": "她转过身",
+      "body": "“你还是这样说。”林小满轻轻转过身去。\\n水面灯影没有散，最末一行依然空着——你承认了名字，却还没承认做过的事。她停了两步，给你一次重来的机会。",
+      "options": [
+       {
+        "id": "opt_back_excuse",
+        "label": "重新开口，直面那一晚",
+        "nextStepId": "bridge_speak"
+       }
+      ],
+      "terminal": false
+     },
+     {
+      "id": "silent",
+      "title": "她没有接",
+      "body": "“这本簿子，从来不是给我看的。”\\n河风把纸页吹回你掌心，最末一行依旧空白。你还可以亲口说出来。",
+      "options": [
+       {
+        "id": "opt_back_silent",
+        "label": "重新开口，亲口说出来",
+        "nextStepId": "bridge_speak"
+       }
+      ],
+      "terminal": false
+     },
+     {
+      "id": "bridge_after",
+      "title": "天亮前的抉择",
+      "body": "值夜簿最末一行缓缓浮出你的笔迹：“当值管事梁景和，下令锁门。”\\n对岸，林小满沉默片刻，轻声说：“往后，别再一回回醒在中华门洞下了。”\\n天色微白。守页人把合上的值夜簿、青铜提灯与那封未寄出的家书并排摆在石栏上。你带走哪一样？",
+      "options": [
+       {
+        "id": "opt_end_dawn",
+        "label": "归还值夜簿，趁晨光走出城门循环",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r03_ending",
+          "value": 0
+         }
+        ],
+        "nextStepId": "end_dawn"
+       },
+       {
+        "id": "opt_end_lantern",
+        "label": "接过青铜提灯，留在秦淮河畔替后来人照亮门闩",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r03_ending",
+          "value": 1
+         }
+        ],
+        "nextStepId": "end_lantern"
+       },
+       {
+        "id": "opt_end_letter",
+        "label": "收好未寄出的家书，替 1853 年春夜补完回音",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r03_ending",
+          "value": 2
+         }
+        ],
+        "nextStepId": "end_letter"
+       }
+      ],
+      "terminal": false
+     },
+     {
+      "id": "end_dawn",
+      "title": "结局 · 天亮前走出城门",
+      "body": "你把写满真相的值夜簿交还守页人，转身走下桥阶。早市的豆浆热气正从老门东方向飘来，这一次，你的名字终于坦坦荡荡留在阳光里。",
+      "options": [],
+      "terminal": true,
+      "outcomeCode": "END_DAWN",
+      "outcomeLabel": "结局 · 天亮前走出城门"
+     },
+     {
+      "id": "end_lantern",
+      "title": "结局 · 替后来人照亮门闩",
+      "body": "你接过守页人的青铜提灯。秦淮河上的夜总会再来，但从今往后，不再有人被锁在门内，你只负责替夜行者照亮门闩。",
+      "options": [],
+      "terminal": true,
+      "outcomeCode": "END_LANTERN",
+      "outcomeLabel": "结局 · 替后来人照亮门闩"
+     },
+     {
+      "id": "end_letter",
+      "title": "结局 · 家书有了回音",
+      "body": "你把林小满的家书妥帖收进衣袋，步过文德桥畔。一百七十年前没能走完的归家路，今晚终于有人替她念到了最后一行。",
+      "options": [],
+      "terminal": true,
+      "outcomeCode": "END_LETTER",
+      "outcomeLabel": "结局 · 家书有了回音"
+     }
+    ]
+   },
+   "hintLadder": [
+    {
+     "level": 1,
+     "type": "TEXT",
+     "cost": {
+      "points": 0
+     },
+     "payload": "提示一：答案不在这一站，在你一路读过的完成句里 —— 每站通关后那段话。"
+    },
+    {
+     "level": 2,
+     "type": "TEXT",
+     "cost": {
+      "points": 0
+     },
+     "payload": "提示二：依次取第三站完成句的第 5 个汉字、第七站完成句的第 14 个汉字、第九站完成句的第 50 个汉字(只数汉字，不算标点、数字和字母)。"
+    },
+    {
+     "level": 3,
+     "type": "ANSWER",
+     "cost": {
+      "points": 0
+     },
+     "payload": "答案：林小满"
+    }
+   ],
+   "outcomeRules": {
+    "version": 1,
+    "pass": {
+     "reply": "《金陵旧档》本集播送完毕。感谢你陪着梁景和走完这一程秦淮夜路。",
+     "nextStepId": "bridge_speak"
+    },
+    "fail": {
+     "reply": "还没拼对。回看一路的完成句，按站序把那几个字拼起来。"
+    }
+   },
+   "schemaVersion": 1,
+   "mistakeCooldownSec": 2,
+   "qa": {
+    "enabled": true,
+    "mode": "TYPE",
+    "title": "走上文德桥前：那一夜被闩在仓房门里、拍着门板的人是谁？",
+    "lead": "把一路上 3 站完成句里藏着的字按站序拼起来。",
+    "answerText": "林小满",
+    "maxTries": 0,
+    "xp": 0
+   }
+  },
+  "original": {
+   "branch": {
+    "enabled": true,
+    "startStepId": "bridge_speak",
+    "steps": [
+     {
+      "id": "bridge_speak",
+      "title": "文德桥头 · 最末一行",
+      "body": "林小满隔着河水看你，没有催促。值夜簿最末一行仍然空着。\\n三句旧话摊在眼前：\\n簿上你的笔迹——“城中不靖，仓门入夜即锁。侧门暂锁，先护仓粮。”\\n你记了百年的借口——“子时，侧门有人叩门，街上乱，没听清。”\\n她隔水的话——“门是你叫人锁的，钥匙一直挂在你腰间。”",
+      "options": [
+       {
+        "id": "opt_confess",
+        "label": "“我是梁景和。那道门，是我叫人锁上的。”",
+        "nextStepId": "bridge_after"
+       },
+       {
+        "id": "opt_excuse",
+        "label": "“我是梁景和。我赶去开门，只是没来得及。”",
+        "nextStepId": "excuse"
+       },
+       {
+        "id": "opt_silent",
+        "label": "什么也不说，只把值夜簿递向河风。",
+        "nextStepId": "silent"
+       }
+      ],
+      "terminal": false
+     },
+     {
+      "id": "excuse",
+      "title": "她转过身",
+      "body": "“你还是这样说。”林小满轻轻转过身去。\\n水面灯影没有散，最末一行依然空着——你承认了名字，却还没承认做过的事。她停了两步，给你一次重来的机会。",
+      "options": [
+       {
+        "id": "opt_back_excuse",
+        "label": "重新开口，直面那一晚",
+        "nextStepId": "bridge_speak"
+       }
+      ],
+      "terminal": false
+     },
+     {
+      "id": "silent",
+      "title": "她没有接",
+      "body": "“这本簿子，从来不是给我看的。”\\n河风把纸页吹回你掌心，最末一行依旧空白。你还可以亲口说出来。",
+      "options": [
+       {
+        "id": "opt_back_silent",
+        "label": "重新开口，亲口说出来",
+        "nextStepId": "bridge_speak"
+       }
+      ],
+      "terminal": false
+     },
+     {
+      "id": "bridge_after",
+      "title": "天亮前的抉择",
+      "body": "值夜簿最末一行缓缓浮出你的笔迹：“当值管事梁景和，下令锁门。”\\n对岸，林小满沉默片刻，轻声说：“往后，别再一回回醒在中华门洞下了。”\\n天色微白。守页人把合上的值夜簿、青铜提灯与那封未寄出的家书并排摆在石栏上。你带走哪一样？",
+      "options": [
+       {
+        "id": "opt_end_dawn",
+        "label": "归还值夜簿，趁晨光走出城门循环",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r03_ending",
+          "value": 0
+         }
+        ],
+        "nextStepId": "end_dawn"
+       },
+       {
+        "id": "opt_end_lantern",
+        "label": "接过青铜提灯，留在秦淮河畔替后来人照亮门闩",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r03_ending",
+          "value": 1
+         }
+        ],
+        "nextStepId": "end_lantern"
+       },
+       {
+        "id": "opt_end_letter",
+        "label": "收好未寄出的家书，替 1853 年春夜补完回音",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r03_ending",
+          "value": 2
+         }
+        ],
+        "nextStepId": "end_letter"
+       }
+      ],
+      "terminal": false
+     },
+     {
+      "id": "end_dawn",
+      "title": "结局 · 天亮前走出城门",
+      "body": "你把写满真相的值夜簿交还守页人，转身走下桥阶。早市的豆浆热气正从老门东方向飘来，这一次，你的名字终于坦坦荡荡留在阳光里。",
+      "options": [],
+      "terminal": true,
+      "outcomeCode": "END_DAWN",
+      "outcomeLabel": "结局 · 天亮前走出城门"
+     },
+     {
+      "id": "end_lantern",
+      "title": "结局 · 替后来人照亮门闩",
+      "body": "你接过守页人的青铜提灯。秦淮河上的夜总会再来，但从今往后，不再有人被锁在门内，你只负责替夜行者照亮门闩。",
+      "options": [],
+      "terminal": true,
+      "outcomeCode": "END_LANTERN",
+      "outcomeLabel": "结局 · 替后来人照亮门闩"
+     },
+     {
+      "id": "end_letter",
+      "title": "结局 · 家书有了回音",
+      "body": "你把林小满的家书妥帖收进衣袋，步过文德桥畔。一百七十年前没能走完的归家路，今晚终于有人替她念到了最后一行。",
+      "options": [],
+      "terminal": true,
+      "outcomeCode": "END_LETTER",
+      "outcomeLabel": "结局 · 家书有了回音"
+     }
+    ]
+   },
+   "hintLadder": [
+    {
+     "cost": {
+      "points": 0
+     },
+     "type": "TEXT",
+     "level": 1,
+     "payload": "直面真相才能翻过循环，逃避或沉默都会让你回到桥头起点。"
+    },
+    {
+     "cost": {
+      "points": 0
+     },
+     "type": "TEXT",
+     "level": 2,
+     "payload": "承认锁门事实后，再从三版结局中任选其一即可通关。"
+    },
+    {
+     "cost": {
+      "points": 0
+     },
+     "type": "ANSWER",
+     "level": 3,
+     "payload": "先选“那道门是我叫人锁上的”，再选择心仪结局完成本案。"
+    }
+   ],
+   "outcomeRules": {
+    "version": 1,
+    "pass": {
+     "reply": "《金陵旧档》本集播送完毕。感谢你陪着梁景和走完这一程秦淮夜路。"
+    },
+    "fail": {
+     "reply": "桥头的风还在吹，再听一次自己内心的声音。"
+    }
+   },
+   "schemaVersion": 1,
+   "mistakeCooldownSec": 2
+  }
+ },
+ "9914150": {
+  "topicId": 9914101,
+  "answer": "电闸",
+  "positions": [
+   {
+    "stationOrder": 2,
+    "templateId": 9914142,
+    "charIndex": 9,
+    "char": "电",
+    "hanIndex": 9
+   },
+   {
+    "stationOrder": 7,
+    "templateId": 9914147,
+    "charIndex": 40,
+    "char": "闸",
+    "hanIndex": 37
+   }
+  ],
+  "config": {
+   "branch": {
+    "enabled": true,
+    "startStepId": "zhou_talk",
+    "steps": [
+     {
+      "id": "zhou_talk",
+      "title": "圆印前 · 周砚",
+      "body": "周砚把交接簿递过来，又缩了回去：“我骗了你们，可有一件事是真的：我到现在也不知道新印刷所在哪。”\\n天边还是黑的。三百本周刊等着五点开机。\\n这个人，你打算怎么办？",
+      "options": [
+       {
+        "id": "opt_ledger",
+        "label": "先翻开他的交接簿看看",
+        "nextStepId": "ledger"
+       },
+       {
+        "id": "opt_decoy",
+        "label": "将计就计：给他一个假地址，让巡捕扑个空",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r05_ending",
+          "value": 1
+         }
+        ],
+        "nextStepId": "end_decoy"
+       },
+       {
+        "id": "opt_free",
+        "label": "放他走：五点后来后门，取一本样刊给表弟",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r05_ending",
+          "value": 2
+         }
+        ],
+        "nextStepId": "end_free"
+       },
+       {
+        "id": "opt_lock",
+        "label": "押他回书店：交给林姐，天亮前谁也别出门",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r05_ending",
+          "value": 0
+         }
+        ],
+        "nextStepId": "end_lock"
+       }
+      ],
+      "terminal": false
+     },
+     {
+      "id": "ledger",
+      "title": "交接簿的最后一页",
+      "body": "交接簿最后一页是一行铅笔字：“窦乐安路，书店后门，三下，停一停，又两下。”底下画着一条线，线那头写着巡捕房探目的名字。\\n暗号记下了，却还没撕下来交出去。周砚低着头：“我表弟才十九岁。”",
+      "options": [
+       {
+        "id": "opt_decoy_after",
+        "label": "将计就计：给他一个假地址，让巡捕扑个空",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r05_ending",
+          "value": 1
+         }
+        ],
+        "nextStepId": "end_decoy"
+       },
+       {
+        "id": "opt_free_after",
+        "label": "放他走：五点后来后门，取一本样刊给表弟",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r05_ending",
+          "value": 2
+         }
+        ],
+        "nextStepId": "end_free"
+       },
+       {
+        "id": "opt_lock_after",
+        "label": "押他回书店：交给林姐，天亮前谁也别出门",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r05_ending",
+          "value": 0
+         }
+        ],
+        "nextStepId": "end_lock"
+       }
+      ],
+      "terminal": false
+     },
+     {
+      "id": "end_lock",
+      "title": "结局 · 门从里面闩上",
+      "body": "你把周砚带回书店，交给林姐从里面落了闩。五点整，三百本周刊准时开机。你在清样末行划掉句号，只留一个空心圆圈——像今夜谁也没说破的沉默。",
+      "options": [],
+      "terminal": true,
+      "outcomeCode": "END_LOCK",
+      "outcomeLabel": "结局 · 门从里面闩上"
+     },
+     {
+      "id": "end_decoy",
+      "title": "结局 · 空弄堂",
+      "body": "你把一条早已搬空的旧弄堂地址写进交接簿。凌晨四点半，巡捕房扑了个空；五点整，另一条弄堂里的滚筒隆隆转动，三百本周刊墨香四溢。",
+      "options": [],
+      "terminal": true,
+      "outcomeCode": "END_DECOY",
+      "outcomeLabel": "结局 · 空弄堂"
+     },
+     {
+      "id": "end_free",
+      "title": "结局 · 三下，停一停",
+      "body": "你合上交接簿，放周砚走进夜雾。五点一刻，书店后门轻轻响起“三下，停一停，又两下”。门缝递出一本尚带余温的样刊，让他带给牢里的表弟。",
+      "options": [],
+      "terminal": true,
+      "outcomeCode": "END_FREE",
+      "outcomeLabel": "结局 · 三下，停一停"
+     }
+    ]
+   },
+   "hintLadder": [
+    {
+     "level": 1,
+     "type": "TEXT",
+     "cost": {
+      "points": 0
+     },
+     "payload": "提示一：答案不在这一站，在你一路读过的完成句里 —— 每站通关后那段话。"
+    },
+    {
+     "level": 2,
+     "type": "TEXT",
+     "cost": {
+      "points": 0
+     },
+     "payload": "提示二：依次取第二站完成句的第 9 个汉字、第七站完成句的第 37 个汉字(只数汉字，不算标点、数字和字母)。"
+    },
+    {
+     "level": 3,
+     "type": "ANSWER",
+     "cost": {
+      "points": 0
+     },
+     "payload": "答案：电闸"
+    }
+   ],
+   "outcomeRules": {
+    "version": 1,
+    "pass": {
+     "reply": "《沪上铅字夜话》本集结束。五点整的滚筒已经转动，多伦路的清晨正在醒来。",
+     "nextStepId": "zhou_talk"
+    },
+    "fail": {
+     "reply": "还没拼对。回看一路的完成句，按站序把那几个字拼起来。"
+    }
+   },
+   "schemaVersion": 1,
+   "mistakeCooldownSec": 2,
+   "qa": {
+    "enabled": true,
+    "mode": "TYPE",
+    "title": "在圆印前听他开口之前：昨晚十一点被人拉下、掩护主稿被抽走的是什么？",
+    "lead": "把一路上 2 站完成句里藏着的字按站序拼起来。",
+    "answerText": "电闸",
+    "maxTries": 0,
+    "xp": 0
+   }
+  },
+  "original": {
+   "branch": {
+    "enabled": true,
+    "startStepId": "zhou_talk",
+    "steps": [
+     {
+      "id": "zhou_talk",
+      "title": "圆印前 · 周砚",
+      "body": "周砚把交接簿递过来，又缩了回去：“我骗了你们，可有一件事是真的：我到现在也不知道新印刷所在哪。”\\n天边还是黑的。三百本周刊等着五点开机。\\n这个人，你打算怎么办？",
+      "options": [
+       {
+        "id": "opt_ledger",
+        "label": "先翻开他的交接簿看看",
+        "nextStepId": "ledger"
+       },
+       {
+        "id": "opt_decoy",
+        "label": "将计就计：给他一个假地址，让巡捕扑个空",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r05_ending",
+          "value": 1
+         }
+        ],
+        "nextStepId": "end_decoy"
+       },
+       {
+        "id": "opt_free",
+        "label": "放他走：五点后来后门，取一本样刊给表弟",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r05_ending",
+          "value": 2
+         }
+        ],
+        "nextStepId": "end_free"
+       },
+       {
+        "id": "opt_lock",
+        "label": "押他回书店：交给林姐，天亮前谁也别出门",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r05_ending",
+          "value": 0
+         }
+        ],
+        "nextStepId": "end_lock"
+       }
+      ],
+      "terminal": false
+     },
+     {
+      "id": "ledger",
+      "title": "交接簿的最后一页",
+      "body": "交接簿最后一页是一行铅笔字：“窦乐安路，书店后门，三下，停一停，又两下。”底下画着一条线，线那头写着巡捕房探目的名字。\\n暗号记下了，却还没撕下来交出去。周砚低着头：“我表弟才十九岁。”",
+      "options": [
+       {
+        "id": "opt_decoy_after",
+        "label": "将计就计：给他一个假地址，让巡捕扑个空",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r05_ending",
+          "value": 1
+         }
+        ],
+        "nextStepId": "end_decoy"
+       },
+       {
+        "id": "opt_free_after",
+        "label": "放他走：五点后来后门，取一本样刊给表弟",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r05_ending",
+          "value": 2
+         }
+        ],
+        "nextStepId": "end_free"
+       },
+       {
+        "id": "opt_lock_after",
+        "label": "押他回书店：交给林姐，天亮前谁也别出门",
+        "effects": [
+         {
+          "op": "SET",
+          "var": "counter.r05_ending",
+          "value": 0
+         }
+        ],
+        "nextStepId": "end_lock"
+       }
+      ],
+      "terminal": false
+     },
+     {
+      "id": "end_lock",
+      "title": "结局 · 门从里面闩上",
+      "body": "你把周砚带回书店，交给林姐从里面落了闩。五点整，三百本周刊准时开机。你在清样末行划掉句号，只留一个空心圆圈——像今夜谁也没说破的沉默。",
+      "options": [],
+      "terminal": true,
+      "outcomeCode": "END_LOCK",
+      "outcomeLabel": "结局 · 门从里面闩上"
+     },
+     {
+      "id": "end_decoy",
+      "title": "结局 · 空弄堂",
+      "body": "你把一条早已搬空的旧弄堂地址写进交接簿。凌晨四点半，巡捕房扑了个空；五点整，另一条弄堂里的滚筒隆隆转动，三百本周刊墨香四溢。",
+      "options": [],
+      "terminal": true,
+      "outcomeCode": "END_DECOY",
+      "outcomeLabel": "结局 · 空弄堂"
+     },
+     {
+      "id": "end_free",
+      "title": "结局 · 三下，停一停",
+      "body": "你合上交接簿，放周砚走进夜雾。五点一刻，书店后门轻轻响起“三下，停一停，又两下”。门缝递出一本尚带余温的样刊，让他带给牢里的表弟。",
+      "options": [],
+      "terminal": true,
+      "outcomeCode": "END_FREE",
+      "outcomeLabel": "结局 · 三下，停一停"
+     }
+    ]
+   },
+   "hintLadder": [
+    {
+     "cost": {
+      "points": 0
+     },
+     "type": "TEXT",
+     "level": 1,
+     "payload": "可以先翻开周砚的交接簿了解隐情，也可以直接做出裁决。"
+    },
+    {
+     "cost": {
+      "points": 0
+     },
+     "type": "TEXT",
+     "level": 2,
+     "payload": "三个选项对应三版独立结局，没有对错之分。"
+    },
+    {
+     "cost": {
+      "points": 0
+     },
+     "type": "ANSWER",
+     "level": 3,
+     "payload": "选择任意一种处置方式即可完成《抢稿》终局。"
+    }
+   ],
+   "outcomeRules": {
+    "version": 1,
+    "pass": {
+     "reply": "《沪上铅字夜话》本集结束。五点整的滚筒已经转动，多伦路的清晨正在醒来。"
+    },
+    "fail": {
+     "reply": "天快亮了，在圆印前替这期周刊做个决定吧。"
+    }
+   },
+   "schemaVersion": 1,
+   "mistakeCooldownSec": 2
+  }
+ },
+ "9915159": {
+  "topicId": 9915101,
+  "answer": "林岚",
+  "positions": [
+   {
+    "stationOrder": 7,
+    "templateId": 9915147,
+    "charIndex": 18,
+    "char": "林",
+    "hanIndex": 16
+   },
+   {
+    "stationOrder": 9,
+    "templateId": 9915149,
+    "charIndex": 28,
+    "char": "岚",
+    "hanIndex": 24
+   }
+  ],
+  "config": {
+   "branch": {
+    "enabled": true,
+    "startStepId": "winter_finale",
+    "steps": [
+     {
+      "id": "winter_finale",
+      "title": "05:40 · 第七避难所终局控制台",
+      "body": "维护窗口即将关闭。BP-2 旁路主阀、南撤调度台、方舟留守台与主网停机台均已就绪。作为今晚走完静安环线的最后一名巡检员，你按下哪一枚确认键？",
+      "options": [
+       {
+        "id": "opt_sunrise",
+        "label": "启动 BP-2 旁路稳压重启（内区降档，全区共同复温）",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "",
+          "value": "tag.end_sunrise"
+         }
+        ],
+        "nextStepId": "end_sunrise"
+       },
+       {
+        "id": "opt_evac",
+        "label": "启动撤离调度（携完整名单与真相档案带队南撤）",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "",
+          "value": "tag.end_evac"
+         }
+        ],
+        "nextStepId": "end_evac"
+       },
+       {
+        "id": "opt_ark",
+        "label": "启用地下方舟（升起内外区隔门，全员短期共保）",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "",
+          "value": "tag.end_ark"
+         }
+        ],
+        "nextStepId": "end_ark"
+       },
+       {
+        "id": "opt_shutdown",
+        "label": "执行平滑离线（终止抽热机器，上传全部真相档案）",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "",
+          "value": "tag.end_shutdown"
+         }
+        ],
+        "nextStepId": "end_shutdown"
+       }
+      ],
+      "terminal": false
+     },
+     {
+      "id": "end_sunrise",
+      "title": "结局 · 第二次日出",
+      "body": "05:40 整，BP-2 旁路主阀平稳开启。滚烫的蒸汽冲破冻土，内区降档、外区复温，三十八人名单作废——这一夜，没有一个人被留在门外。",
+      "options": [],
+      "terminal": true,
+      "outcomeCode": "END_SUNRISE",
+      "outcomeLabel": "结局 · 第二次日出"
+     },
+     {
+      "id": "end_evac",
+      "title": "结局 · 最后的撤离者",
+      "body": "你封存了黑匣子原档与全部核验记录，率领集结完毕的队伍沿北京西路南撤。静安节点暂时沉入风雪，但真相被活着带去了下一座城市。",
+      "options": [],
+      "terminal": true,
+      "outcomeCode": "END_EVAC",
+      "outcomeLabel": "结局 · 最后的撤离者"
+     },
+     {
+      "id": "end_ark",
+      "title": "结局 · 地下方舟",
+      "body": "隔门缓缓升起，内区与外区重新写进同一张短期保障表。零下 28°C 的寒夜里，人们挤在同一束微光下，把这座冰封的公园守成了方舟。",
+      "options": [],
+      "terminal": true,
+      "outcomeCode": "END_ARK",
+      "outcomeLabel": "结局 · 地下方舟"
+     },
+     {
+      "id": "end_shutdown",
+      "title": "结局 · 关闭太阳",
+      "body": "抽热主网平稳离线，全部档案成功上传冰封的上海夜空。你以清醒的代价终止了那台以牺牲他人换取温暖的机器，把黎明交还给醒来的人。",
+      "options": [],
+      "terminal": true,
+      "outcomeCode": "END_SHUTDOWN",
+      "outcomeLabel": "结局 · 关闭太阳"
+     }
+    ]
+   },
+   "hintLadder": [
+    {
+     "level": 1,
+     "type": "TEXT",
+     "cost": {
+      "points": 0
+     },
+     "payload": "提示一：答案不在这一站，在你一路读过的完成句里 —— 每站通关后那段话。"
+    },
+    {
+     "level": 2,
+     "type": "TEXT",
+     "cost": {
+      "points": 0
+     },
+     "payload": "提示二：依次取第七站完成句的第 16 个汉字、第九站完成句的第 24 个汉字(只数汉字，不算标点、数字和字母)。"
+    },
+    {
+     "level": 3,
+     "type": "ANSWER",
+     "cost": {
+      "points": 0
+     },
+     "payload": "答案：林岚"
+    }
+   ],
+   "outcomeRules": {
+    "version": 1,
+    "pass": {
+     "reply": "05:40 维护窗口正式闭合。静安第七避难所应急电台记录归档完毕。",
+     "nextStepId": "winter_finale"
+    },
+    "fail": {
+     "reply": "还没拼对。回看一路的完成句，按站序把那几个字拼起来。"
+    }
+   },
+   "schemaVersion": 1,
+   "mistakeCooldownSec": 2,
+   "qa": {
+    "enabled": true,
+    "mode": "TYPE",
+    "title": "最终落锤之前：在抽热指令底层代码里埋下 BP-2 旁路豁免口的总工程师是谁？",
+    "lead": "把一路上 2 站完成句里藏着的字按站序拼起来。",
+    "answerText": "林岚",
+    "maxTries": 0,
+    "xp": 0
+   }
+  },
+  "original": {
+   "branch": {
+    "enabled": true,
+    "startStepId": "winter_finale",
+    "steps": [
+     {
+      "id": "winter_finale",
+      "title": "05:40 · 第七避难所终局控制台",
+      "body": "维护窗口即将关闭。BP-2 旁路主阀、南撤调度台、方舟留守台与主网停机台均已就绪。作为今晚走完静安环线的最后一名巡检员，你按下哪一枚确认键？",
+      "options": [
+       {
+        "id": "opt_sunrise",
+        "label": "启动 BP-2 旁路稳压重启（内区降档，全区共同复温）",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "",
+          "value": "tag.end_sunrise"
+         }
+        ],
+        "nextStepId": "end_sunrise"
+       },
+       {
+        "id": "opt_evac",
+        "label": "启动撤离调度（携完整名单与真相档案带队南撤）",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "",
+          "value": "tag.end_evac"
+         }
+        ],
+        "nextStepId": "end_evac"
+       },
+       {
+        "id": "opt_ark",
+        "label": "启用地下方舟（升起内外区隔门，全员短期共保）",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "",
+          "value": "tag.end_ark"
+         }
+        ],
+        "nextStepId": "end_ark"
+       },
+       {
+        "id": "opt_shutdown",
+        "label": "执行平滑离线（终止抽热机器，上传全部真相档案）",
+        "effects": [
+         {
+          "op": "ADD_TAG",
+          "var": "",
+          "value": "tag.end_shutdown"
+         }
+        ],
+        "nextStepId": "end_shutdown"
+       }
+      ],
+      "terminal": false
+     },
+     {
+      "id": "end_sunrise",
+      "title": "结局 · 第二次日出",
+      "body": "05:40 整，BP-2 旁路主阀平稳开启。滚烫的蒸汽冲破冻土，内区降档、外区复温，三十八人名单作废——这一夜，没有一个人被留在门外。",
+      "options": [],
+      "terminal": true,
+      "outcomeCode": "END_SUNRISE",
+      "outcomeLabel": "结局 · 第二次日出"
+     },
+     {
+      "id": "end_evac",
+      "title": "结局 · 最后的撤离者",
+      "body": "你封存了黑匣子原档与全部核验记录，率领集结完毕的队伍沿北京西路南撤。静安节点暂时沉入风雪，但真相被活着带去了下一座城市。",
+      "options": [],
+      "terminal": true,
+      "outcomeCode": "END_EVAC",
+      "outcomeLabel": "结局 · 最后的撤离者"
+     },
+     {
+      "id": "end_ark",
+      "title": "结局 · 地下方舟",
+      "body": "隔门缓缓升起，内区与外区重新写进同一张短期保障表。零下 28°C 的寒夜里，人们挤在同一束微光下，把这座冰封的公园守成了方舟。",
+      "options": [],
+      "terminal": true,
+      "outcomeCode": "END_ARK",
+      "outcomeLabel": "结局 · 地下方舟"
+     },
+     {
+      "id": "end_shutdown",
+      "title": "结局 · 关闭太阳",
+      "body": "抽热主网平稳离线，全部档案成功上传冰封的上海夜空。你以清醒的代价终止了那台以牺牲他人换取温暖的机器，把黎明交还给醒来的人。",
+      "options": [],
+      "terminal": true,
+      "outcomeCode": "END_SHUTDOWN",
+      "outcomeLabel": "结局 · 关闭太阳"
+     }
+    ]
+   },
+   "hintLadder": [
+    {
+     "cost": {
+      "points": 0
+     },
+     "type": "TEXT",
+     "level": 1,
+     "payload": "四条终局路线都已通过前序核验，按你的价值观落锤即可。"
+    },
+    {
+     "cost": {
+      "points": 0
+     },
+     "type": "TEXT",
+     "level": 2,
+     "payload": "不同选择对应不同终章结局，不存在错误选项。"
+    },
+    {
+     "cost": {
+      "points": 0
+     },
+     "type": "ANSWER",
+     "level": 3,
+     "payload": "点击任意一枚终局确认键即可完成《末日寒冬》。"
+    }
+   ],
+   "outcomeRules": {
+    "version": 1,
+    "pass": {
+     "reply": "05:40 维护窗口正式闭合。静安第七避难所应急电台记录归档完毕。"
+    },
+    "fail": {
+     "reply": "倒计时仍在跳动，请在四项终局方案中选择其一。"
+    }
+   },
+   "schemaVersion": 1,
+   "mistakeCooldownSec": 2
+  }
+ }
+}
