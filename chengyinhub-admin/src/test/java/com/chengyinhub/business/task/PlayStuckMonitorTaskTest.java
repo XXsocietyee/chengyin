@@ -161,4 +161,19 @@ class PlayStuckMonitorTaskTest {
         when(mapper.selectNodeStalls(any(), any(), any())).thenThrow(new RuntimeException("db"));
         assertThrows(IllegalStateException.class, () -> task.run());
     }
+
+    /** 自检:生产未配 ALARM_WEBHOOK 时,真实 AlarmService 只写 error 日志,巡检照常跑完(不抛、不阻断 Quartz),Redis 故障时也一样。 */
+    @Test
+    void emptyAlarmWebhookStillRunsAndLogsInsteadOfFailing() {
+        AlarmService real = new AlarmService();
+        ReflectionTestUtils.setField(real, "webhook", "");
+        ReflectionTestUtils.setField(real, "failureWebhook", "");
+        ReflectionTestUtils.setField(task, "alarmService", real);
+        when(mapper.selectNodeStalls(any(), any(), any())).thenReturn(Collections.singletonList(h("node_stall", 12, 34, 9, 9, 60)));
+        when(mapper.countStalePhotoIntents(any(), any())).thenReturn(3);
+        task.run();
+        when(redis.setIfAbsent(anyString(), any(), anyInt(), any(TimeUnit.class))).thenThrow(new IllegalStateException("down"));
+        task.run();
+        assertEquals(2, task.evaluate(new Date()).size(), "命中仍可由「游玩健康」看板即时读到");
+    }
 }

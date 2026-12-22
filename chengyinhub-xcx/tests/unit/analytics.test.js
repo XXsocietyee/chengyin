@@ -262,7 +262,7 @@ test('A 报名 producer 的原 eventKey 与报名ID进入现有请求协议，�
 test('失败原批保留且每轮只发一次，不阻断后批独立原事件', () => {
   const events = Array.from({ length: 52 }, (_, i) => ({
     eventName: 'content_view', actorScope: 'member:u1', idempotencyKey: 'original-' + i,
-    occurredAt: '2026-10-13T00:00:00Z', bizId: i
+    occurredAt: new Date(Date.now() - 60000).toISOString(), bizId: i
   }));
   store[QKEY] = events;
   analytics.flush();

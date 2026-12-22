@@ -60,3 +60,67 @@ test('analytics_reject 自己被拒不再派生新的 analytics_reject(不自激
   await tick();
   assert.deepEqual(store[QKEY], []);
 });
+
+// ── r17-L04 自检:发布顺序无关(客户端先于服务端上线也不能卡死队列) ──
+test('老服务端整批拒收新事件名:该事件整类丢弃,同批其余事件本轮立即重发并出队', async () => {
+  analytics.track('content_view', { bizId: 1, idempotencyKey: 'a' });
+  // 首批在途时再排两条
+  analytics.track('chapter_enter', { bizType: 'topic_chapter', bizId: 7, idempotencyKey: 'b' });
+  analytics.track('chapter_enter', { bizType: 'topic_chapter', bizId: 8, idempotencyKey: 'c' });
+  sent[0].success({ code: 200, data: { accepted: 1 } });
+  assert.equal(sent.length, 2);
+  assert.ok(sent[1].data.events.every((e) => JSON.stringify(e).indexOf('_tries') < 0), '本地计次字段不上送');
+  sent[1].success({ code: 500, msg: '不支持的埋点事件：chapter_enter' });
+  await tick();
+  assert.deepEqual(store[QKEY], [], 'chapter_enter 整类丢弃');
+  assert.equal(analytics.track('chapter_enter', { bizId: 9, idempotencyKey: 'd' }), false, '本进程不再排队');
+  assert.equal(analytics.track('content_view', { bizId: 2, idempotencyKey: 'e' }), true, '其它事件照常');
+});
+
+test('老服务端拒收时同批的老事件不被连坐:丢掉新事件名后本轮重发,不计次', async () => {
+  analytics.track('content_view', { bizId: 0, idempotencyKey: 'a0' });
+  analytics.track('content_view', { bizId: 1, idempotencyKey: 'a' });
+  analytics.track('chapter_end_shown', { bizId: 7, idempotencyKey: 'x' });
+  sent[0].success({ code: 200, data: { accepted: 1 } });
+  const mixed = sent[1];
+  assert.deepEqual(mixed.data.events.map((e) => e.idempotencyKey), ['a', 'x']);
+  mixed.success({ code: 500, msg: '不支持的埋点事件：chapter_end_shown' });
+  assert.equal(sent.length, 3, '本轮立即重发');
+  assert.deepEqual(sent[2].data.events.map((e) => e.idempotencyKey), ['a']);
+  assert.equal(store[QKEY][0]._tries, undefined, '未计次');
+  sent[2].success({ code: 200, data: { accepted: 1 } });
+  await tick();
+  assert.deepEqual(store[QKEY], []);
+});
+
+test('接口缺失(HTTP 404)或认不出原因的整批拒收:按条计次,满 3 次丢弃,队列不再永久卡住', async () => {
+  for (let i = 0; i < 3; i++) {
+    analytics.flush();
+    if (i === 0) analytics.track('content_view', { bizId: 1, idempotencyKey: 'a' });
+    const last = sent[sent.length - 1];
+    last.successStatusAbnormal({}, 404);
+    await tick();
+  }
+  assert.deepEqual(store[QKEY], [], '3 次明确拒收后丢弃');
+});
+
+test('网络失败 / 5xx 不计次,事件保留待重试', async () => {
+  analytics.track('content_view', { bizId: 1, idempotencyKey: 'a' });
+  sent[0].fail({});
+  analytics.flush();
+  sent[1].successStatusAbnormal({}, 502);
+  analytics.flush();
+  sent[2].successStatusAbnormal({}, 504);
+  analytics.flush();
+  sent[3].fail({});
+  await tick();
+  assert.equal(store[QKEY].length, 1);
+  assert.equal(store[QKEY][0]._tries, undefined);
+});
+
+test('超过服务端时间窗(14 天)的离线事件丢弃,满队列不再永久拒新事件', () => {
+  const old = new Date(Date.now() - 15 * 24 * 3600 * 1000).toISOString();
+  store[QKEY] = Array.from({ length: 100 }, (_, i) => ({ eventName: 'content_view', idempotencyKey: 'o' + i, occurredAt: old }));
+  assert.equal(analytics.track('content_view', { bizId: 1, idempotencyKey: 'n' }), true);
+  assert.deepEqual(store[QKEY].map((e) => e.idempotencyKey), ['n']);
+});
