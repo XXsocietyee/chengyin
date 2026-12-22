@@ -780,6 +780,17 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             {
                 throw new ServiceException("位置坐标不合法");
             }
+            // 坐标系只如实标注,不换算:小程序 wx.chooseLocation 给的是 GCJ02,App 按地图给的声明。
+            // 没声明 = GCJ02(存量消息与小程序都是)。
+            String coordSystem = in.getString("coordSystem");
+            if (coordSystem == null || coordSystem.isBlank())
+            {
+                coordSystem = "GCJ02";
+            }
+            else if (!"GCJ02".equals(coordSystem) && !"WGS84".equals(coordSystem))
+            {
+                throw new ServiceException("位置坐标系不支持");
+            }
             // 位置名/地址是用户可控文本 —— 这正是现状 type==3 绕过的内容安全
             String secMsg = wxContentSecurityService.checkText(
                     name + " " + (address == null ? "" : address), openid);
@@ -791,6 +802,7 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             out.put("address", address == null ? "" : address);
             out.put("lat", lat);
             out.put("lng", lng);
+            out.put("coordSystem", coordSystem);
             return new SafeCard(out.toJSONString(), "[位置] " + name);
         }
 
