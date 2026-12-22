@@ -1,6 +1,7 @@
 /* 首页深色;2026-12-08 改版,图上白字是刻意字面色(ds-ok) */
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
 .v2-fcard:not(.cy-pressed),
+.hx-all:not(.cy-pressed),
 .v2-status-row.flex-b.last.cy-addr-tap:not(.cy-pressed),
 .v2-status:not(.cy-pressed),
 .v3-avatar:not(.cy-pressed),
@@ -332,3 +333,5 @@ page {
 .hx-pop-btn { height: 92rpx; border-radius: 46rpx; background: #2340A8; color: #F3EBDD; display: flex; align-items: center; justify-content: center; font-size: 31rpx; font-weight: 700; } /* ds-ok */
 .hx-pop-x { width: 88rpx; height: 88rpx; border-radius: 44rpx; border: 4rpx solid #fff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 50rpx; line-height: 1; } /* ds-ok */
 .v3--reduced-motion .hx-flake { animation: none; }
+/* c1-P1-2:推荐主题标题右侧「全部路线 ›」进本城目录 */
+.hx-all { position: absolute; right: 0; bottom: 0; font-size: 26rpx; opacity: .8; padding: 12rpx 0 12rpx 24rpx; }

@@ -71,7 +71,7 @@
     <cy-state-shell class="fill-slot" kind="no-permission" title="登录后查看票夹" primary="登录" fill="{{true}}" size="lg" theme="player" bind:primary="loginWallet" />
   </view>
   <view class="davidwu" wx:elif="{{walletState === 'empty'}}">
-    <cy-state-shell class="fill-slot" kind="empty" title="还没有票" primary="去探索" fill="{{true}}" size="lg" theme="player" bind:primary="goExplore" />
+    <cy-state-shell class="fill-slot" kind="empty" title="还没有票" primary="去找路线" fill="{{true}}" size="lg" theme="player" bind:primary="goExplore" />
   </view>
 
   <view class="flex-a flex-col main" wx:if="{{walletState === 'ready' && (!focusState || focusState === 'ready')}}" style="padding-top:{{navTop}}px;">

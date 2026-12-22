@@ -7,6 +7,9 @@ const OSS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261
 // 业主 2026-12-10:圣诞颂歌卖到 1.5;2026-12-13 改到 1.3(多数商场 1.3 撤树)。主题一发布首页就露出圣诞屏(不等 12.15),到 1.3 收起
 const XMAS_TO = '2027-01-03';
 
+// c1-P2-9:首页弹窗上的活动日期 = 游戏开门日(xmas-gate OPEN_AT,12.15)到首页收起日(XMAS_TO);只在这里拼一次,不再手写
+const POP_SPAN = '12.15 — ' + Number(XMAS_TO.slice(5, 7)) + '.' + Number(XMAS_TO.slice(8, 10));
+
 function ymd(d) {
   const p = (n) => (n < 10 ? '0' : '') + n;
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
@@ -225,5 +228,5 @@ function sampleText(ctx, w, h, lines, step) {
 
 module.exports = {
   isXmasOn, CLIPS, ADS, CITIES, CATALOG_URL, citiesFromCatalog, loadRemoteCities, snowFlakes, drawKnit, sampleText, confettiDots,
-  PAC_W, PAC_H, PAC_DOTS, PAC_STEPS, drawPacBase, drawPacSprite, pacStyle, XMAS_TO,
+  PAC_W, PAC_H, PAC_DOTS, PAC_STEPS, drawPacBase, drawPacSprite, pacStyle, XMAS_TO, POP_SPAN,
 };

@@ -19,4 +19,17 @@ function puzzleHintLabel(used, count) {
   return next + '/' + total + (cost > 0 ? ' · −' + cost + ' 分' : '');
 }
 
-module.exports = { puzzleHintLabel, capAfter };
+/** c1-P2-5:普通作答路径(不计解谜分)同样写「下一条」是第几条,看完最后一条停在 n/n */
+function plainHintLabel(used, count) {
+  const total = Math.max(1, Number(count) || 0);
+  const n = Math.max(0, Number(used) || 0);
+  return Math.min(n + 1, total) + '/' + total;
+}
+
+/** c1-P2-5:积分解锁的价签;服务端没给价(缺失 / 0)时不写「0 积分」 */
+function hintCostLabel(cost) {
+  const c = Number(cost);
+  return c > 0 ? c + '积分' : '解锁';
+}
+
+module.exports = { puzzleHintLabel, capAfter, plainHintLabel, hintCostLabel };

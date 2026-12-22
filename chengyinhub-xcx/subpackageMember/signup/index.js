@@ -893,7 +893,12 @@ Page({
     this.syncCurrentTeam();
     haptic({ type: 'light', reducedMotion: this.data.reduced });
   },
-  goExplore() { wx.switchTab({ url: '/pages/index/index' }); },
+  /** c1-P2-11:空票夹直接进本城路线目录(城市取首页定位过的那座;没有就由目录页按上海兜底) */
+  goExplore() {
+    let city = '';
+    try { city = require('../../utils/index/home-city-location.js').readLastCity(); } catch (e) {}
+    wx.navigateTo({ url: '/pages/topic/routes/index?city=' + encodeURIComponent(city), fail: () => wx.switchTab({ url: '/pages/index/index' }) });
+  },
 })
 
 

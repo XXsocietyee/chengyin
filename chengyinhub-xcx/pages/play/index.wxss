@@ -14,6 +14,7 @@
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract(AUDIT-SYSTEM:更多里的行,含顶栏挪进来的「本局线索」) */
 .drow:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .chprior__fold:not(.cy-pressed) { transition: var(--cy-tr-release); } /* r17-L07 */
+.fsec__more:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 城瘾 · 游玩页(深色地图沉浸版) —— 视觉真值见 docs/游玩页-深色地图沉浸版-对接说明.md
  *
  * DS v2 迁移(Batch 2 · Immersive · 模板库 §7):
@@ -2658,3 +2659,12 @@ page { background: var(--cy-color-bg-page); }
 
 .chfull.is-proto { background-color: var(--lk-bg, #000); } /* ds-ok: 外观底色兜底 */
 .play--sky { --xm-bf: none; } /* Q81a:圣诞颂歌站卡 .xnx 底色不透明,模糊看不见;Skyline 列表行里的背景模糊快滑后整个故事流图层不画 */
+/* c1-P1-9:button 版的菜单行与 view 行同形 —— 去掉原生 button 的边框、背景和行高 */
+.drow--btn { margin: 0; padding: 0; width: auto; line-height: inherit; font-size: inherit; text-align: left; background: none; color: inherit; border-radius: 0; display: flex; align-items: center; }
+.drow--btn::after { border: none; }
+/* c1-P2-13:成就区「去徽章墙 ›」—— 次要链接,不抢「继续」 */
+.fsec__more { margin-top: 16rpx; font-size: 26rpx; color: rgba(255,255,255,.72); padding: 12rpx 0; } /* ds-ok 收尾页次要文字同值 */
+/* c1-P2-1:开始页一句话说清「第一章在家听，之后走到第一站」 */
+.st-intro__how { display: block; margin-top: 20rpx; font-size: 26rpx; line-height: 1.5; opacity: .78; }
+/* c1-IMPROVE-2:首次开局的三步说明(每台手机一次) */
+.st-intro__steps { display: flex; flex-wrap: wrap; gap: 12rpx 24rpx; margin-top: 16rpx; font-size: 24rpx; opacity: .78; }

@@ -253,6 +253,7 @@ function methods() {
       const patch = {
         flowCompass: compassView(this._loc, d.nextNode, 0),
         storyLeg: Object.assign({}, leg, { all: !!(d.storyLeg && d.storyLeg.all) }),
+        remainText: d.carol ? '' : require('./remaining-route.js').remainingText(d.nodes, (this._topicMeta || {}).totalTime),   // c1-IMPROVE-4
       }
       if (d.chapterFull && d.lookOn && !d.carol && d.chapter && !d.chapter.ending) {   // 1.06z:圣诞颂歌不规定路线,不出「本章要走 N 站」
         patch.chapterRoute = readingRoute(d.nodes, d.chapter.id, this._routeKm && this._routeKm())

@@ -2321,6 +2321,8 @@ public class ApiTopicController extends BaseController {
                 topicInfoVO.setContentPublisherType(com.chengyinhub.common.constant.RoleEntityType.PLATFORM);
             }
             topicInfoVO.setCanResubmitSupplyReview(cmsTopicService.canResubmitSupplyReview(topicId, memberId));
+            // c1-P1-3:付款前想确认「我能不能完成」—— 难度与公开列表同一推导,新增字段,老客户端忽略
+            topicInfoVO.setDifficulty(com.chengyinhub.business.domain.vo.PublicTopicListVO.resolveTierAndDifficulty(cmsTopic)[1]);
             // R2-B10 玩家侧只读下发:归一化后的主题数值规则(保存时已归一化,这里原样透传)。
             // 未配置 = null(不下发);作者关了检定 = 下发 checkEnabled=false。新增字段,不改已有字段。
             topicInfoVO.setJourneyRules(com.chengyinhub.business.service.support.JourneyInitialState.publicRules(cmsTopic.getJourneyRulesJson()));

@@ -220,7 +220,7 @@ test('推荐卡报名数读 signupCount，不读对不上后端的 enrollCount',
     signUpCount: undefined,
   }]
   page._buildRecoHero()
-  assert.match(page.data.recoCards[0].metaLine, /28 人已报名/)
+  assert.match(page.data.recoCards[0].metaLine, /28 人已参与/)
 })
 
 // 需求变更(F-L5C-04 / F-W1-14):首页不再主动弹窗索取手机号,原"稍后 24 小时再弹"的口径作废。

@@ -15,11 +15,23 @@ function validTopicId(value) {
   return /^[1-9]\d*$/.test(id) ? id : '';
 }
 
+/** c1-P1-8:走完以后分享卡要说「我走完了」—— 城市 / 路线名 / 用时都只用本页已有的公开读数,读不到就少写一段 */
+function finishedTitle(d) {
+  const name = String(d.topicName || '').trim();
+  if (!name) return '';
+  const city = String(d.topicCity || '').trim().replace(/市$/, '');
+  const elapsed = String((d.sessStats && d.sessStats.elapsed) || '').trim();
+  return (city ? '我在' + city : '我') + '走完了《' + name + '》' + (elapsed ? ' · 用时 ' + elapsed : '');
+}
+
 function playMenuShare(data) {
   const d = data || {};
   const topicId = validTopicId(d.topicId);
   if (!topicId) return { title: FALLBACK_TITLE, path: '/pages/index/index', imageUrl: ROAM_SHARE_COVER };
-  return buildTopicShare({ topicId, name: d.topicName, cover: d.topicCover || ROAM_SHARE_COVER, fallbackTitle: FALLBACK_TITLE });
+  const share = buildTopicShare({ topicId, name: d.topicName, cover: d.topicCover || ROAM_SHARE_COVER, fallbackTitle: FALLBACK_TITLE });
+  const done = (d.topicCompleted || d.allDone) && finishedTitle(d);
+  if (done) share.title = done;
+  return share;
 }
 
-module.exports = { playMenuShare, FALLBACK_TITLE };
+module.exports = { playMenuShare, finishedTitle, FALLBACK_TITLE };

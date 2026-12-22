@@ -25,7 +25,7 @@ const bgTracker = require('../../utils/location/bg-tracker.js');
 let playLocationOwnerSequence = 0; // 每次实际持有使用独立key，旧页面不能释放新会话。
 const analytics = require('../../utils/analytics.js'); const { reportClientError } = require('../../utils/client-error.js'); const b36 = (v) => Number(v).toString(36);   // 实时日志会把 7 位以上数字打码,id 换 36 进制留得住
 const { activityShareFromEvent } = require('../../utils/activity-share.js');
-const { playMenuShare } = require('./utils/play-menu-share.js');
+const INTRO_STEPS_KEY = 'cy_intro_steps_seen_v1'; const introStepsUnseen = () => { try { return !wx.getStorageSync(INTRO_STEPS_KEY); } catch (e) { return false; } }; const { playMenuShare } = require('./utils/play-menu-share.js'); const referral = require('../../utils/commerce/referral.js');   /* c1-P1-8 分享带 ref */
 const { bundledMerchantGameAudioPath, legacyMerchantGameImageUrl } = require('./utils/merchant-game-assets.js');
 const { stripOperatorNotes } = require('../../utils/rule-steps.js');
 const geo = require('../../utils/geo.js'); // 纯地理/时间工具(haversine/营业窗判定),可单测
@@ -194,7 +194,7 @@ const PARA_STEP = playBoot.PARA_STEP;
 const storyResume = require('./utils/story-resume.js'); const xmasPlay = require('./utils/xmas-play.js'); /* 圣诞寻树收尾(花环 → 圣诞卡 → 完成面板),挂钩见 _openFinale / _saveReadingPos */
 const { rightMoment, RIGHT_AUTO_MS } = require('./utils/answer-right-moment');
 const { leadHoldsChapter, releaseCue, sameLeadSnapshot } = require('./utils/lead-chapter-hold'); const chapterTrail = require('./utils/chapter-trail.js');   /* P-29:换章前先读完本章收尾 */
-const { puzzleHintLabel } = require('./utils/puzzle-hint-label');
+const { puzzleHintLabel, plainHintLabel, hintCostLabel } = require('./utils/puzzle-hint-label');
 const { hangmanStationText } = require('./utils/playkit-questo.js');
 const finishShown = require('./utils/finish-shown.js');
 const albumSave = require('./utils/album-save.js');
@@ -431,7 +431,7 @@ const themeTrade = require('./utils/theme-trade.js');
 const themePlans = require('./utils/theme-plans.js');
 const playerOps = require('./utils/theme-player-ops.js');
 const { loadStoryFont, handPara } = require('./utils/story-font.js'); const { storyFontUrl: STORY_FONT_URL } = require('../../utils/config.js');
-const flowWalk = require('./utils/flow-walk.js'); /* xfer FLOW:边走边听 / 罗盘针 / 地图这一段 / 出发前读数 */ const playOverlays = require('./utils/play-hud-overlays.js'); const playTopbar = require('./utils/play-topbar.js'); const locOnce = require('./utils/play-location-once.js'); const { connectionFailure } = require('./utils/play-net-fail.js'); const playLook = require('./utils/play-look.js'); const playFly = require('./utils/play-fly.js'); /* parity2 出发前 + 开场路线飞越 */ const RM = require('./utils/reading-motion.js'); const motionK = () => { let k = 1; try { k = Number(getApp().globalData.motionScale); } catch (e) {} return k > 0 && k <= 50 ? k : 1; };   /* 慢放钩子(MOTION-POP 车道),线上恒为 1 */ const stageEvents = require('./utils/stage-events.js'); const chapterEvents = require('./utils/chapter-events.js'); /* r17-L04 章节层埋点 */ const { perkOnlyOf } = require('./utils/perk-only.js'); const runStartMode = require('./utils/run-start-mode.js'); const evidenceKit = require('./utils/evidence-cards.js'); /* 故事流顶栏:罗盘⇄地图、背包、案件册、各站奖励 */
+const flowWalk = require('./utils/flow-walk.js'); /* xfer FLOW:边走边听 / 罗盘针 / 地图这一段 / 出发前读数 */ const playOverlays = require('./utils/play-hud-overlays.js'); const playTopbar = require('./utils/play-topbar.js'); const locOnce = require('./utils/play-location-once.js'); const { connectionFailure, unknownText, UNKNOWN_GAME_TEXT, UNKNOWN_ARRIVE_TEXT } = require('./utils/play-net-fail.js'); const playLook = require('./utils/play-look.js'); const playFly = require('./utils/play-fly.js'); /* parity2 出发前 + 开场路线飞越 */ const RM = require('./utils/reading-motion.js'); const motionK = () => { let k = 1; try { k = Number(getApp().globalData.motionScale); } catch (e) {} return k > 0 && k <= 50 ? k : 1; };   /* 慢放钩子(MOTION-POP 车道),线上恒为 1 */ const stageEvents = require('./utils/stage-events.js'); const chapterEvents = require('./utils/chapter-events.js'); /* r17-L04 章节层埋点 */ const { perkOnlyOf } = require('./utils/perk-only.js'); const runStartMode = require('./utils/run-start-mode.js'); const evidenceKit = require('./utils/evidence-cards.js'); /* 故事流顶栏:罗盘⇄地图、背包、案件册、各站奖励 */
 const feStoryGate = require('./utils/fe-story-gate.js'); const feVisit = require('./utils/fe-story-visit.js'); // 自由探索:只读已到访地点的章节
 const { recordPressOrigin } = require('../../components/proto-pop/origin.js'); const chapterVideo = require('./chapter-video.js'); const packDetail = require('./utils/pack-detail.js'); const packTearSky = require('./utils/pack-tear-sky.js'); const menuOpen = require('./utils/menu-open.js'); const castPlay = require('./utils/cast-play.js'); const castMoments = require('./utils/cast-moments.js'); /* r17-L10 角色时刻 + 沿途语音 */ const storyContinuous = require('./utils/story-continuous.js'); /* STORY-FLOW 1211 连续故事 */ /* 角色 Cast v1:页边名字 / 起名 / 人物表 / 角色卡 / 行内选项 */
 Page({
@@ -689,6 +689,7 @@ Page({
     }
     // L01-055:首帧前的三次 setData 合成一次
     this.setData({
+      introSteps: introStepsUnseen(),   // c1-IMPROVE-2:首次开局三步说明
       imgCtx: Object.assign(imageUrl.wxsContext(), { dpr: Math.min(2, imageUrl.wxsContext().dpr) }),   // 2026-11-21:站点/章节/剧情/完成页配图按槽位出缩略图(img.wxs fit);routes16 perf 第六轮:游玩页按 ≤2 倍出图(1080→750 宽,解码内存约减半)
       chrome: kitHeadChrome(resolveMenuChrome(win, menu), win, menu),
       activityId: options.activityId || '',
@@ -4716,6 +4717,7 @@ Page({
   },
   startStoryIntro() {
     if (!this.data.storyIntro.show || this.data.storyIntro.out) return;
+    if (this.data.introSteps) { try { wx.setStorageSync(INTRO_STEPS_KEY, 1); } catch (e) {} }   // c1-IMPROVE-2:三步说明每台手机只看一次
     storyResume.patch(this._runSessionScope(), { intro: true });   // AUDIT-PLAY 3.8:配乐不在点「开始」时起,在开章 1.2 秒后(openChapterFull)
     // N3(2026-11-21):故事开场不问定位;到点「我已到达」/ 首站开局闸时才问(_locateThen),原 P-26 进场即问已撤
     // 玩家先看封面与故事,定位弹窗不再压在开场上
@@ -5935,7 +5937,7 @@ Page({
       success(result) {
         if (!current()) return;
         if (!result.confirm) {
-          unavailable('定位未开启 · 可扫码完成到达');
+          unavailable(that._hasStationCodes() ? '定位未开启 · 可扫码完成到达' : '定位未开启');
           that._playLocationDeclined = true; that._loc = null;
           storyResume.patch(that._runSessionScope(), { locationDeclined: true });
           that._stopTracking(); that._scanInstead();
@@ -5948,7 +5950,7 @@ Page({
             if (!current()) return;
             that._loc = arrivalReading.stamp({ longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy }); that._updateNear();
             that._locationRequesting = false;
-            that.setData({ gpsOk: true, gpsHint: Number(that.data.mode) === 1 ? '定位已开启 · 仅开局核验，后续各站无需定位' : '定位已开启' }, () => {
+            that.setData({ gpsOk: true, gpsHint: Number(that.data.mode) === 1 ? '定位已开启 · 后面各站不用再定位' : '定位已开启' }, () => {
               if (!current()) return;
               that._noteLocAccuracy(loc.accuracy);
               that.rebuild();
@@ -5956,18 +5958,18 @@ Page({
               if (current()) that._runPendingStart();   // 授权后接着做刚才被拦下的开局动作
             });
           },
-          fail(err) { unavailable('定位未开启 · 可扫码完成到达'); that._locationGuide(err); }
+          fail(err) { unavailable(that._hasStationCodes() ? '定位未开启 · 可扫码完成到达' : '定位未开启'); that._locationGuide(err); }
         });
       },
-      fail() { unavailable('定位暂不可用 · 可扫码完成到达'); }
+      fail() { unavailable(that._hasStationCodes() ? '定位暂不可用 · 可扫码完成到达' : '定位暂不可用'); }
     });
   },
   /** 定位精度提示:只在「不足/恢复」翻转时 setData,不随每次定位回调刷新 */
   _noteLocAccuracy(accuracy) {
     const low = playAccuracy.isLowAccuracy(accuracy);
     if (low === !!this.data.gpsLowAcc) return;
-    if (low) this.setData({ gpsLowAcc: true, gpsHint: playAccuracy.LOW_ACCURACY_HINT });
-    else this.setData({ gpsLowAcc: false, gpsHint: Number(this.data.mode) === 1 ? '定位已开启 · 仅开局核验，后续各站无需定位' : '定位已开启' });
+    if (low) this.setData({ gpsLowAcc: true, gpsHint: playAccuracy.lowAccuracyHint(this._hasStationCodes()) });
+    else this.setData({ gpsLowAcc: false, gpsHint: Number(this.data.mode) === 1 ? '定位已开启 · 后面各站不用再定位' : '定位已开启' });
   },
   /* 第九轮 m2 第 1 项:我走过的路(亮线 + 光晕),只在地图露出、页面在前台时推给地图 */
   _playTrail() {
@@ -7029,7 +7031,7 @@ Page({
           if (guard && guard.appealable && guard.appealBizType === 'play_arrive_guard') {
             try { that._ensureGuardAppeal().reference(guard); } catch (error) { that.diegetic(error.message); }
           }
-          if (playAccuracy.isLowAccuracyMsg(r.msg)) that.setData({ gpsLowAcc: true, gpsHint: playAccuracy.LOW_ACCURACY_HINT });
+          if (playAccuracy.isLowAccuracyMsg(r.msg)) that.setData({ gpsLowAcc: true, gpsHint: playAccuracy.lowAccuracyHint(that._hasStationCodes()) });
           if (locOnce.isStartRefusal(r)) that._startRefusal(r.msg, () => that.onArriveTap()); else if (that._arriveRefix(r)) that.setData({ arrivalGuard: NO_GUARD, carolSheet: '' });
           else that.diegetic(r.msg || '还没到这一站附近');
           if (that._hasGenericProofFlow()) return that._readGenericProof(nodeId);
@@ -7143,7 +7145,8 @@ Page({
     this._arrivalUnknown = { kind: kind || 'arrive', nodeId, via };
     if (this._hasGenericProofFlow()) return this._readGenericProof(nodeId, '打卡结果待确认，请勿重复提交', 'arrive');
     // 结果未知这条尤其不能静默:看不见它的人只会反复点,而 beginArrivalWrite 已经把后续写拦住了。
-    cyToast((message ? message + '；' : '') + '打卡结果待确认，请重新进入后查看，暂请勿重复提交');
+    // c1-P1-4:结果未知只说一句中性的话，不再把「网络异常，请重试」拼进来（三句互相矛盾的指令）。
+    cyToast(unknownText(message, UNKNOWN_ARRIVE_TEXT));
   },
   recordGameNetworkFailure(message, attempt) {
     if (this._gameWriteUnknown) return;
@@ -7161,7 +7164,8 @@ Page({
   },
   recordGameHttpUnknown(message, nodeId) {
     this._gameWriteUnknown = true;
-    this._gameWriteUnknownMessage = (message ? message + '；' : '') + '提交结果待确认，请重新进入后查看，暂请勿重复提交';
+    // c1-P1-4:旁边就是「核对结果」按钮，只留一句可执行的话。
+    this._gameWriteUnknownMessage = unknownText(message, UNKNOWN_GAME_TEXT);
     // UNKNOWN 保留原局、动作和输入，供原号恢复使用；写入口继续冻结。
     this.setData({ gWrong: false, gNetErr: this._gameWriteUnknownMessage, gNetRetryable: false, gWriteUnknown: true });
     if (this._hasGenericProofFlow()) return this._readGenericProof(nodeId || this.data.game.nodeId, '', 'game');
@@ -7323,9 +7327,9 @@ Page({
       // 锁态:按钮仍显示(文案带积分价),点击走解锁确认;明文态与原逻辑一致(hint2-only 也可看)
       canHint: node.puzzleScoring ? (node.usedHints || []).length < node.hintCount : (!!(node.hint1 || node.hint2) || !!node.hintLocked),
       canReveal: node.puzzleScoring && node.hintCount > 0 && (node.usedHints || []).length >= node.hintCount,
-      hintLabel: node.hintLocked ? (node.hintCost + '积分')
+      hintLabel: node.hintLocked ? hintCostLabel(node.hintCost)
         : node.puzzleScoring ? puzzleHintLabel((node.usedHints || []).length, node.hintCount)   // P-25:下一条是第几条 + 点之前就写代价
-        : (((node.usedHints || []).length || 1) + '/' + (node.hintCount || ((node.hint1 ? 1 : 0) + (node.hint2 ? 1 : 0)) || 1))
+        : plainHintLabel((node.usedHints || []).length, node.hintCount || ((node.hint1 ? 1 : 0) + (node.hint2 ? 1 : 0)))
     }, () => { if (node.vm === 6) this.loadPreference(node); this._autoStationVoice(node); if (!node.done) this.loadHelpLadder(); });
   },
   async onAdvancedReady(e) {
@@ -7902,7 +7906,7 @@ Page({
     const all = [g.hint1, g.hint2].filter(function (t) { return !!t; });
     const hints = this.data.shownHints.slice();
     if (hints.length < all.length) hints.push(all[hints.length]);
-    this.setData({ shownHints: hints, canHint: hints.length < all.length, hintLabel: hints.length + '/' + (all.length || 1) });
+    this.setData({ shownHints: hints, canHint: hints.length < all.length, hintLabel: plainHintLabel(hints.length, all.length) });
   },
   // 积分解锁本节点提示:确认弹窗 → 后端扣分(幂等,重复调不重复扣) → 回填明文继续渐进揭示
   unlockHint() {
@@ -7918,7 +7922,7 @@ Page({
     this.setData({ hintUnlocking: true }); // 弹窗期间即占位:连点不再叠出第二个弹窗
     cyModal.show({
       title: '解锁提示',
-      content: '解锁本节点提示需 ' + (g.hintCost || 0) + ' 积分，确认解锁？',
+      content: Number(g.hintCost) > 0 ? '解锁本节点提示需 ' + g.hintCost + ' 积分，确认解锁？' : '解锁本节点提示？',
       confirmText: '解锁',
       cancelText: '再想想',
       success(res) {
@@ -8357,6 +8361,10 @@ Page({
     });
   },
   closeRewardDrop() { this.setData({ 'rewardDrop.show': false }); },
+  /** c1-P2-13:收尾页成就区「去徽章墙 ›」 */
+  openBadgeWall() {
+    wx.navigateTo({ url: '/subpackageP3/pages/badge-wall/index/index?from=finish', fail: () => this.diegetic('徽章墙无法打开，可以从成长中心进入') });
+  },
 
   // ---------- 章节过场 ----------
   openScene(id, params = {}) {
@@ -10707,7 +10715,14 @@ Page({
 
   // 第七轮 C 第 2 项:菜单转发落到公开的主题详情 + 固定封面(不让微信截屏暴露位置和谜面),见 pages/play/utils/play-menu-share.js
   onShareAppMessage(event) {
-    return activityShareFromEvent(event) || playMenuShare(this.data);
+    const activity = activityShareFromEvent(event);
+    if (activity) return activity;
+    // c1-P1-8:路径带上分享人凭据(ref),主题页 onLoad 已 referral.capture;拿不到凭据静默降级为普通分享
+    const share = playMenuShare(this.data);
+    if (!/^\/pages\/topic\/index\/index\?id=/.test(share.path || '')) return share;
+    return Object.assign({}, share, {
+      promise: referral.sharePathPromise(app, 1, this.data.topicId, share.path).then((r) => Object.assign({}, share, r)),
+    });
   },
   // 第七轮 C 第 1 项:不实现 onShareTimeline。朋友圈单页模式没有登录态、不能开局,
   // 卡片落到本页只会是空会话;游玩的传播走 onShareAppMessage → 公开主题详情。

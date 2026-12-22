@@ -13,6 +13,8 @@ const XC = require('../../utils/xmas-cards.js');
 const XP = { isCarol: require('../../../../utils/xmas-gate.js').isCarol, readCards: XC.readCards, saveCard: XC.saveCard };
 const XE = require('../../utils/xmas-end.js');
 const toast = require('../../../../utils/toast.js');
+const cyModal = require('../../../../utils/modal.js');
+const { ALBUM_SAVE, classifyAlbumSaveError } = require('../../../../utils/album-save-outcome.js');
 const { haptic } = require('../../../../utils/motion.js');
 
 const STEP_MS = 110;      // 圣诞球逐个亮起的间隔(原型 110ms)
@@ -237,7 +239,24 @@ Component({
           this._later(() => this.setData({ saveNotice: false }), 2000);
         }, this.data.reducedMotion ? 0 : LOT_OUT_MS);
       })
-      .catch(() => toast('没能保存，请允许保存到相册')); },
+      .catch((e) => this._albumFail(e, img)); },
+    /** c1-P2-10:与主收尾页同一套 —— 取消 / 画布忙不提示;没有相册权限说明原因、带去设置,回来开了自动重存;其它失败才说再试 */
+    _albumFail(e, img) {
+      if (this._detached || (e && e.message === 'busy')) return;
+      const kind = e && e.errMsg ? classifyAlbumSaveError(e) : ALBUM_SAVE.FAILED;
+      if (kind === ALBUM_SAVE.CANCELLED) return;
+      if (kind !== ALBUM_SAVE.DENIED) { toast('没能保存，再试一次'); return; }
+      cyModal.show({
+        title: '需要相册权限', content: '保存照片卡要用到相册，请在设置里打开「保存到相册」，回来会自动保存。',
+        confirmText: '去设置', cancelText: '先不存',
+        success: (r) => {
+          if (!r || !r.confirm || this._detached) return;
+          wx.openSetting({ success: (st) => {
+            if (!this._detached && st && st.authSetting && st.authSetting['scope.writePhotosAlbum'] === true) this._toAlbum(img);
+          } });
+        },
+      });
+    },
     /** 返回(原型 xe-back):收起收尾层,离开游玩页 */
     goBack() { this.triggerEvent('close'); wx.navigateBack({ fail() { wx.switchTab({ url: '/pages/index/index' }); } }); },
     walkAnother() {

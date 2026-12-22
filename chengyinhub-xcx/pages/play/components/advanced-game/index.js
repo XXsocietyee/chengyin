@@ -478,7 +478,10 @@ Component({
       const epoch = this._requestEpoch || 0;
       this._lockTimer = setTimeout(() => {
         if ((this._requestEpoch || 0) !== epoch) return;
+        // c1-P1-4:到期不再静默收起横幅 —— 说一句为什么能重新作答了。
+        const wasUnknown = !!this.data.unknown;
         this.expireLocalLock();
+        if (wasUnknown) toast('上次的答案仍未确认，可重新作答');
       }, left);
       if (this._lockTimer && typeof this._lockTimer.unref === 'function') this._lockTimer.unref();
     },
@@ -501,7 +504,7 @@ Component({
       if (Date.now() - started >= LOCAL_LOCK_MS) { this.expireLocalLock(); return; }
       this.setData({
         readingBack: false, acting: false, unknown: true, originalRetryable: true,
-        unknownText: '网络断了，答案还没送到',
+        unknownText: '还没确认答案是否送到，可以再发一次（同一份答案不会重复计）',
       });
       this.armLockExpiry(started);
     },

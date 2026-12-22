@@ -154,7 +154,7 @@ test('★负控：响应丢失 ⇒ unknown，不得写成失败，也不得放�
   assert.equal(game.data.unknown, true, 'unknown 必须置位');
   assert.equal(game.data.error, '', 'unknown 不能被写成 error —— 那是在对用户说「失败了」');
   assert.equal(game.data.originalRetryable, true);
-  assert.match(game.data.unknownText, /答案还没送到/);   // 真机 1219(K14):不再说「原请求未核对送达」
+  assert.match(game.data.unknownText, /还没确认答案是否送到/);   // 真机 1219(K14):不再说「原请求未核对送达」
   assert.doesNotMatch(game.data.unknownText, /勿重复提交/);
 
   const before = game.calls.length;
@@ -213,7 +213,7 @@ test('回读本身也失败 ⇒ 保持 unknown 锁定，不猜结论', async () 
   assert.equal(game.data.unknown, true, '没送达仍停在原请求，等玩家决定');
   assert.equal(game.data.readingBack, false, '要能再点一次原请求');
   assert.equal(game.data.originalRetryable, true);
-  assert.match(game.data.unknownText, /答案还没送到/);   // 真机 1219(K14):不再说「原请求未核对送达」
+  assert.match(game.data.unknownText, /还没确认答案是否送到/);   // 真机 1219(K14):不再说「原请求未核对送达」
   assert.equal(game.calls.filter(call => call.method === 'POST').length, 1, '回读失败不得自动再发');
 });
 

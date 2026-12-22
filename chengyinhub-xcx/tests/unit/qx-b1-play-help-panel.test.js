@@ -96,8 +96,8 @@ test('跳过:只在服务端给 SKIP 层时可点;确认文案固定;成功后�
   t.p.onHelpSkipped = (nodeId, body) => { skipped = [nodeId, body.skipped] }
   await t.p.loadHelpLadder()
   t.p.tapHelpSkip(); await new Promise(r => setImmediate(r))
-  assert.equal(modalCalls.at(-1).title, '跳过这一关')
-  assert.equal(modalCalls.at(-1).content, '这一关记 0 分')
+  assert.equal(modalCalls.at(-1).title, '跳过这一站')
+  assert.equal(modalCalls.at(-1).content, '这一站记 0 分')
   assert.equal(t.sent[1].url, '/api/play/help/skip')
   assert.match(t.sent[1].data.requestId, /^[A-Za-z0-9]{16,40}$/)
   assert.deepEqual(skipped, ['11', true])
@@ -144,7 +144,7 @@ test('F01:跳过单独放在面板最底下一行,文案「跳过，继续剧情
   assert.match(wxml, /跳过，继续剧情/)
   const { TYPE_LABEL } = require('../../pages/play/utils/play-help-panel.js')
   assert.equal(TYPE_LABEL.SKIP, '跳过，继续剧情')
-  for (const text of Object.values(TYPE_LABEL).concat(['跳过这一关', '这一关记 0 分'])) assert.doesNotMatch(text, /。$/)
+  for (const text of Object.values(TYPE_LABEL).concat(['跳过这一站', '这一站记 0 分'])) assert.doesNotMatch(text, /。$/)
 })
 
 test('F01:服务端越级拒绝(LEVEL_OUT_OF_ORDER)如实显示,不解锁也不留请求号', async () => {

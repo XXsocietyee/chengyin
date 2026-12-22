@@ -41,7 +41,7 @@
     <view class="slide-txt">
       <block wx:if="{{peek.name}}"><text class="cv-type">{{peek.type}}</text><view class="cover-title">{{peek.name}}</view></block>
       <block wx:else><view class="topic-peek__bar topic-peek__bar--s"></view><view class="topic-peek__bar"></view></block>
-      <view class="cv-btn topic-peek__btn" aria-hidden="true">查看详情与报名</view>
+      <view class="cv-btn topic-peek__btn" aria-hidden="true">查看详情与购票</view>
     </view>
   </view>
 
@@ -69,7 +69,7 @@
         <view class="cover-title">{{info.name}}</view>
         <view class="cover-subtitle" wx:if="{{info.subtitle}}">{{info.subtitle}}</view>
       </block>
-      <view id="topic-cover-details" class="cv-btn" bindtap="scrollToSecond" aria-role="button" aria-label="查看详情与报名" hover-class="cy-pressed" hover-stay-time="80">查看详情与报名</view>
+      <view id="topic-cover-details" class="cv-btn" bindtap="scrollToSecond" aria-role="button" aria-label="查看详情与购票" hover-class="cy-pressed" hover-stay-time="80">查看详情与购票</view>
 
     </view>
   </view>
