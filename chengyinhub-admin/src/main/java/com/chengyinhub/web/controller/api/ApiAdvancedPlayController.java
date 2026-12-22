@@ -135,11 +135,47 @@ public class ApiAdvancedPlayController extends BaseController {
     @GetMapping("/state")
     public AjaxResult state(String sessionId) {
         try {
-            return success(CheckReceiptProjection.response(runtimeService.state(getAppUserId(), Convert.toLong(sessionId, 0L))));
+            Long memberId = getAppUserId();
+            Long id = Convert.toLong(sessionId, 0L);
+            Map<String, Object> view = runtimeService.state(memberId, id);
+            long wait = deadlineGraceWaitMs(view);
+            if (wait > 0) {
+                // r17 L23 自检 P1:倒计时到 0 时客户端来读状态,服务端还在 5 秒收件宽限内,会话仍是 RUNNING。
+                // 只回 RUNNING 的话,线上旧客户端只查这一次,会永远停在「剩余 0 秒」。这里在事务外等完剩余宽限再读一次,
+                // 让这一读就拿到超时结果;最多等 DEADLINE_GRACE_MS + 余量,不占库连接。
+                try {
+                    graceSleeper.sleep(wait);
+                    view = runtimeService.state(memberId, id);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            return success(CheckReceiptProjection.response(view));
         } catch (RuntimeException e) {
             if (!UserSafeMessage.forPlayer(e.getMessage()).equals(e.getMessage())) logger.warn("内部错误已对用户隐藏", e);
             return error(UserSafeMessage.forPlayer(e.getMessage()));
         }
+    }
+
+    /** 等完宽限后多留的余量,避开服务端判定的边界毫秒。 */
+    static final long GRACE_WAIT_SLACK_MS = 300L;
+
+    interface GraceSleeper { void sleep(long millis) throws InterruptedException; }
+
+    /** 测试可替换,不真睡。 */
+    GraceSleeper graceSleeper = Thread::sleep;
+
+    /**
+     * 读到的视图处在「已过截止、仍在收件宽限内」时,返回还要等多少毫秒才能判出超时;其余情况返回 0。
+     * 只看视图里的 status / deadlineAt / serverNow(都是服务端时钟),不信任手机钟。
+     */
+    static long deadlineGraceWaitMs(Map<String, Object> view) {
+        if (view == null || !"RUNNING".equals(String.valueOf(view.get("status")))) return 0L;
+        if (!(view.get("deadlineAt") instanceof Number deadline) || !(view.get("serverNow") instanceof Number now)) return 0L;
+        long graceEnd = deadline.longValue()
+                + com.chengyinhub.business.service.impl.AdvancedGameRuntimeServiceImpl.DEADLINE_GRACE_MS;
+        if (now.longValue() < deadline.longValue() || now.longValue() > graceEnd) return 0L;
+        return graceEnd - now.longValue() + GRACE_WAIT_SLACK_MS;
     }
 
     @Operation(summary = "高级玩法排行榜")
