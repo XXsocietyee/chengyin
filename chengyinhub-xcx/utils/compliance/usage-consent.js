@@ -1,23 +1,34 @@
 'use strict';
 // This stores the device user's choice, never substitutes for server consent readback.
 const KEY = 'cy_usage_choice_v1';
+// 本机记住的「暂不同意」:只用来启动不再问,永远不算同意
+const DECLINED_KEY = 'cy_usage_declined_v1';
 const PENDING_KEY = 'cy_usage_pending_v1:';
 const VERSIONS = { privacy_policy: 'v2.1', user_service_agreement: 'v2.2' };
 function createUsageConsent(options) {
   const waiters = [];
   let choice = null, generation = 0, flight = null;
+  function isCurrentVersion(saved) {
+    return !!saved && saved.privacy_policy === VERSIONS.privacy_policy
+      && saved.user_service_agreement === VERSIONS.user_service_agreement;
+  }
+  function declined() {
+    try { return isCurrentVersion(options.wx.getStorageSync(DECLINED_KEY)); } catch (e) { return false; }
+  }
   function granted() {
-    if (!choice) { try { choice = options.wx.getStorageSync(KEY); } catch (e) {} }
-    return !!choice && choice.privacy_policy === VERSIONS.privacy_policy
-      && choice.user_service_agreement === VERSIONS.user_service_agreement;
+    // 两份并存时以「暂不同意」为准
+    if (!choice && !declined()) { try { choice = options.wx.getStorageSync(KEY); } catch (e) {} }
+    return isCurrentVersion(choice);
   }
   function ensure() {
     if (granted()) return Promise.resolve();
     return new Promise((resolve, reject) => { waiters.push({resolve,reject}); options.openGate(); });
   }
-  function refuse() {
+  // remember:只有亲手点「暂不同意」才记
+  function refuse(remember) {
     generation++;
     choice = null;
+    if (remember) { try { options.wx.setStorageSync(DECLINED_KEY, Object.assign({}, VERSIONS)); } catch (e) {} }
     try { options.wx.removeStorageSync(KEY); } catch (e) {}
     waiters.splice(0).forEach(w => w.reject(new Error('USAGE_CONSENT_DECLINED')));
   }
@@ -79,6 +90,7 @@ function createUsageConsent(options) {
     // Native authorization must settle before wx.login or an authenticated consent write.
     options.resolveNative({event:'agree', buttonId:event && event.detail && event.detail.buttonId});
     choice = Object.assign({}, VERSIONS);
+    try { options.wx.removeStorageSync(DECLINED_KEY); } catch (e) {}
     try { options.wx.setStorageSync(KEY, choice); } catch (e) {}
     waiters.splice(0).forEach(w => w.resolve());
     const login = await options.login();
@@ -88,6 +100,6 @@ function createUsageConsent(options) {
         || !options.getAuthorization() || options.getAuthorization() === 'dev-token') throw new Error('登录未完成，请重试');
     await syncPending();
   }
-  return {granted, ensure, refuse, agree, syncPending};
+  return {granted, declined, ensure, refuse, agree, syncPending};
 }
 module.exports = {createUsageConsent, VERSIONS};

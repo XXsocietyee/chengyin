@@ -1,17 +1,12 @@
 'use strict';
-// 写前登录闸(owner 2026-10-24 拍板):「没登录也能浏览;报名、入会、发帖这类写库动作才弹窗要求登录」。
-// 也是微信审核的要求:游客必须先能看,再谈登录。全仓所有写入口统一走这一处,别在页面里各写一套。
-//
-// requireLogin({ reason }) → Promise<boolean>
-//   - 已有真实会话:直接 true,不弹窗、不发网络登录。
-//   - 游客:用现有 cy-modal(utils/modal.js → cy-modal-host)弹「登录后继续」;
-//     「微信登录」= app.firstLogin()(单航班 wx.login → /api/login/code,账号在这一刻才创建),
-//     成功落地会话才 true;「暂不登录」/失败 = false,调用方原样不动页面。
-//   - 并发:同一时刻只弹一个窗,其余调用共享同一结果。
+// 写前登录闸(owner 2026-10-24):游客能浏览,写入动作才弹窗要求登录;也是微信审核要求。全仓写入口统一走这里。
+// requireLogin({ reason }) → Promise<boolean>:已有会话直接 true;游客弹「登录后继续」,
+//   「微信登录」= app.firstLogin()(账号这一刻才创建),「暂不登录」/失败 = false。并发共用一个窗。
 // withLogin(options, action):登录成功后把原动作**恢复执行一次**;取消则什么都不做。
 const modal = require('../modal.js');
 const singlePage = require('../single-page-mode.js');
 const toast = require('../toast.js');
+const loading = require('../loading.js');
 
 const TITLE = '登录后继续';
 const CANCEL_TEXT = '暂不登录';
@@ -29,6 +24,7 @@ const REASONS = {
   play: '登录后即可开始游玩并保存进度',
   publish: '登录后即可发布作品',
   report: '登录后即可举报',
+  expired: '登录已过期，请重新登录',
 };
 
 function resolveReason(options) {
@@ -54,6 +50,8 @@ function createRequireLogin(deps) {
   const isSinglePage = deps.isSinglePage || function () { return singlePage.isSinglePageMode(); };
   const notifySinglePage = deps.notifySinglePage || singlePage.createNotifier(function (text) { toast(text); });
   let pending = null;
+  let expiry = null; // 续期失败后:{ owner, asked }
+  let expiring = []; // 等续期的写请求:续不上时,趁会话还在先向页面报失败
 
   function sessionStamp(app) {
     try {
@@ -119,12 +117,13 @@ function createRequireLogin(deps) {
     if (pending) return pending.promise;
     const original = sessionStamp(app), attempt = {};
     pending = attempt;
-    attempt.promise = ask(resolveReason(options)).then(function (confirmed) {
+    const expired = expiry && expiry.owner;
+    attempt.promise = ask(resolveReason(expired ? { reason: 'expired' } : options)).then(function (confirmed) {
       if (!confirmed || !sameSession(app, original)) return { ok: false };
       // firstLogin 自带失败 toast(微信登录失败/网络异常),这里不再重复提示。
       return Promise.resolve(app.firstLogin()).then(function (r) {
-        if (!r || !r.ok || typeof r.isCurrentSession === 'function' && !r.isCurrentSession()) return { ok: false };
-        return resultFor(app);
+        if (!r || !r.ok || expired && expired !== String(app.getUserID() || '') || typeof r.isCurrentSession === 'function' && !r.isCurrentSession()) return { ok: false };
+        return Object.assign(resultFor(app), { expired: !!expired });
       }, function () { return { ok: false }; });
     }).then(function (result) { if (pending === attempt) pending = null; return result; },
       function () { if (pending === attempt) pending = null; return { ok: false }; });
@@ -132,7 +131,8 @@ function createRequireLogin(deps) {
   }
 
   function requireLogin(options) {
-    return loginResult(options).then(result => !!result.ok && result.current());
+    // 过期后登录:原动作和原请求(resend)都不续,由本人再点一次
+    return loginResult(options).then(result => !!result.ok && result.current() && !(result.expired && options && options.resend));
   }
 
   function withLogin(options, action) {
@@ -140,13 +140,32 @@ function createRequireLogin(deps) {
     const current = continuation(options);
     if (!current()) return Promise.resolve(false);
     return loginResult(options).then(function (result) {
-      const ok = !!result.ok && result.current() && current();
+      const ok = !!result.ok && !result.expired && result.current() && current();
       if (ok && typeof action === 'function') action();
       return ok;
     });
   }
 
-  return { requireLogin: requireLogin, withLogin: withLogin, isPending: function () { return !!pending; } };
+  // 清会话之前调用:页面核对会员号和 token 此刻还对得上,能解锁按钮
+  function markExpired(owner) {
+    expiring.splice(0).forEach(fn => { try { fn(); } catch (e) { console.error('expired callback failed'); } });
+    if (Number(owner) > 0) expiry = { owner: String(owner), asked: false };
+  }
+  // 会话清空后调用:每次过期只自动弹一次,不重发
+  function promptExpired(owner) {
+    if (!expiry || expiry.asked || owner !== expiry.owner || hasSession(getAppRef())) return;
+    expiry.asked = true;
+    loading.reset();
+    loginResult();
+  }
+  // 登录或续期成功后调用。换了账号就关掉全部页面,前一个账号填的内容不给他看
+  function loggedIn(previous) {
+    const owner = String(previous || expiry && expiry.owner || '');
+    expiry = null; expiring = [];
+    if (owner && owner !== String(getAppRef().getUserID() || '')) wx.reLaunch({ url: '/pages/index/index' });
+  }
+
+  return { onExpiring: fn => { expiring.push(fn); }, markExpired, promptExpired, loggedIn, requireLogin: requireLogin, withLogin: withLogin, isPending: function () { return !!pending; } };
 }
 
 // L10-129(业主 2026-11-24 默认项 A):全仓只有一套登录窗。页面直接 require 本模块与 app.requireLogin /
