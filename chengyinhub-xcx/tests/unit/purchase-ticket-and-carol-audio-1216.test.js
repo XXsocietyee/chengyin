@@ -10,7 +10,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const flow = require('../../pages/play/utils/flow-walk.js');
 const { createStoryNarration } = require('../../pages/play/utils/story-narration.js');
 
-test('购票成功页显示「主题门票已到账」;能直接开局时主按钮「开始游戏」、次按钮「放进票夹」,圣诞颂歌仍只给「查看票夹」(r17-L05 ③)', () => {
+test('购票成功页显示「主题门票已到账」且只保留「查看票夹」单按钮，无「开始游戏」入口', () => {
   const wxml = read('pages/topic/components/cy/pass-reveal/index.wxml');
   const js = read('pages/topic/components/cy/pass-reveal/index.js');
   const topicWxml = read('pages/topic/index/index.wxml');
@@ -18,16 +18,13 @@ test('购票成功页显示「主题门票已到账」;能直接开局时主按�
 
   assert.doesNotMatch(wxml, /通行证已到账/);
   assert.match(wxml, /aria-label="主题门票已到账"/);
-  assert.match(wxml, /<view wx:if="\{\{canPlay\}\}" class="pr__btn pr__btn--s" bindtap="onWallet"[^>]*>放进票夹<\/view>\s*<view class="pr__btn pr__btn--w" bindtap="onMain"[^>]*>\{\{canPlay \? '开始游戏' : '查看票夹'\}\}<\/view>/);
-  assert.match(js, /canPlay: \{ type: Boolean, value: false \}/, '默认不给「开始游戏」,由页面判定');
-  assert.match(js, /onMain\(\) \{\s*if \(!this\.data\.canPlay\) \{ this\.onWallet\(\); return; \}[\s\S]*?triggerEvent\('play'\)/);
+  assert.doesNotMatch(wxml, /开始游戏|onPlay|放进票夹/);
+  assert.match(wxml, /class="pr__btn pr__btn--w"[^>]*bindtap="onWallet"[^>]*aria-label="查看票夹"[^>]*>查看票夹<\/view>/);
 
   assert.doesNotMatch(js, /chars\('通行证已到账'\)/);
   assert.equal((js.match(/chars\('主题门票已到账'\)/g) || []).length, 2, '开场与跳过终态均显示主题门票已到账');
 
-  assert.match(topicWxml, /can-play="\{\{reveal\.canPlay\}\}"[^/]*bind:play="onRevealPlay"/);
-  assert.match(topicJs, /onRevealPlay\(\) \{ this\._finishReveal\('play'\); \}/);
-  assert.match(topicJs, /canPlay: !!registrationId && !xmasGate\.isCarol\(topicId\)/, '颂歌在票夹选一带、播开场');
+  assert.doesNotMatch(topicWxml, /bind:play="onRevealPlay"/);
   assert.match(topicJs, /kindText:\s*'城瘾 · '\s*\+\s*\(Number\(info\.productType\)\s*===\s*2\s*\?\s*'自由探索'\s*:\s*'城市定向'\)\s*\+\s*'主题门票'/);
 });
 

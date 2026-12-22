@@ -549,7 +549,7 @@
 
   <cy-pass-reveal show="{{reveal.show}}" cover="{{reveal.cover}}" name="{{reveal.name}}" kind-text="{{reveal.kindText}}"
     until-text="{{reveal.untilText}}" days-text="{{reveal.daysText}}" duration-line="{{reveal.line}}" reduced-motion="{{reducedMotion}}"
-    can-play="{{reveal.canPlay}}" bind:wallet="onRevealWallet" bind:play="onRevealPlay" />
+    bind:wallet="onRevealWallet" />
   <cy-pass-unlock show="{{seatUnlock.show}}" steps="{{seatUnlock.steps}}" face="{{seatUnlock.face}}" top="{{statusBarHeight + navBarHeight}}"
     reduced-motion="{{reducedMotion}}" bind:done="onSeatUnlockDone" bind:invite="onSeatUnlockInvite" />
 

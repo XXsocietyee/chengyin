@@ -75,3 +75,40 @@ test('⑤ 海报标题用路线名,「获得徽章」= 屏上徽章堆(实际拿
   assert.match(js, /g\.fillText\(String\(artwork\.topicName \|\| artwork\.chapter\.name \|\| '城市探索'\)/);
   assert.doesNotMatch(js, /nodes\.filter\(\(n\) => n\.medalName \|\| n\.medalImg\)\.length/);
 });
+
+// 自检(2026-12-22):业主 12-16(e2cf7a06)去掉了揭晓页「开始游戏」,保持去掉;漏斗目标改由现有票夹完成:
+// 「查看票夹」带刚买的报名号,票夹落在这张新票上(它自己的「开始游戏」长条),找不到就退回主题票、不报错。
+test('③ 揭晓页仍只有「查看票夹」单按钮(不恢复「开始游戏」)', () => {
+  const wxml = read('pages/topic/components/cy/pass-reveal/index.wxml');
+  const js = read('pages/topic/components/cy/pass-reveal/index.js');
+  const topicWxml = read('pages/topic/index/index.wxml');
+  const topicJs = read('pages/topic/index/index.js');
+  assert.doesNotMatch(wxml, /开始游戏|onPlay|onMain|canPlay|放进票夹/);
+  assert.doesNotMatch(js, /canPlay|triggerEvent\('play'\)/);
+  assert.doesNotMatch((topicWxml.match(/<cy-pass-reveal[^>]*>/) || [''])[0], /bind:play=|can-play=/);
+  assert.match(topicWxml, /<cy-pass-reveal[^>]*bind:wallet="onRevealWallet" \/>/);
+  assert.doesNotMatch(topicJs, /onRevealPlay|canPlay:/);
+});
+
+test('③ 「查看票夹」带 regId(只收正整数),票夹按报名号软定位这张新票', () => {
+  const topicJs = read('pages/topic/index/index.js');
+  assert.match(topicJs, /signup\/index\?stype=0&arrive=1' \+ walletTopicQuery\(topicId, '&'\) \+ \(\/\^\[1-9\]\\d\{0,18\}\$\/\.test\(String\(regId \|\| ''\)\) \? '&regId=' \+ regId : ''\)/);
+  const signup = read('subpackageMember/signup/index.js');
+  assert.match(signup, /that\._wantRegId = exactRegistrationId\(options && options\.regId\)/);
+  assert.match(signup, /topicTicketIndex\(list, this\._wantTopicId, this\._wantRegId\)/);
+  assert.doesNotMatch(signup, /_explicitFocus = !!\(focus \|\| /, 'regId 不是 focusId:不进「未定位到原报名凭证」错误态');
+
+  global.getApp = () => ({ globalData: {}, getImgUrl: (x) => x });
+  global.Page = () => {};
+  global.wx = { getStorageSync: () => '' };
+  const { topicTicketIndex } = require('../../subpackageMember/signup/index.js');
+  const list = [
+    { id: 70, kind: 'topic', cmsTopic: { id: 11 } },      // 同主题的旧票
+    { id: 81, kind: 'activity', ownerId: 11 },
+    { id: 90, kind: 'topic', cmsTopic: { id: 11 } },      // 刚买的
+  ];
+  assert.equal(topicTicketIndex(list, '11', '90'), 2, '落在刚买的那张');
+  assert.equal(topicTicketIndex(list, '11', '81'), 0, '场次票的号不算,退回主题票');
+  assert.equal(topicTicketIndex(list, '11', '999'), 0, '新票还没进列表:退回主题票,不报错');
+  assert.equal(topicTicketIndex(list, '11'), 0, '老入口不带 regId 行为不变');
+});

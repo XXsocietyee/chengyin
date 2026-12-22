@@ -1249,8 +1249,6 @@ Page({
         name: info.name || '',
         kindText: '城瘾 · ' + (Number(info.productType) === 2 ? '自由探索' : '城市定向') + '主题门票',
         untilText: win.untilText, daysText: win.daysText, line: win.line,
-        // r17-L05 ③:有报名号就直接「开始游戏」;圣诞颂歌一城一票要在票夹选一带、播开场,仍只给「查看票夹」
-        canPlay: !!registrationId && !xmasGate.isCarol(topicId),
       },
     });
     // 期限口径同后端建单(CmsRegistrationServiceImpl:购买后 90 天,主题先结束则以主题为准),本地即可算准
@@ -1263,7 +1261,6 @@ Page({
   },
 
   onRevealWallet() { this._finishReveal('wallet'); },
-  onRevealPlay() { this._finishReveal('play'); },
 
   _finishReveal(kind) {
     if (this._navigating || !this.data.reveal.show) return; // 连点「开始游戏」/「放进票夹」只走一次
@@ -1287,7 +1284,8 @@ Page({
       wx.navigateTo(loading.nav({ url: '/pages/play/index?topicId=' + topicId + '&registrationId=' + regId + '&entry=ticket' + name, success: onGone, complete: () => { this._navigating = false; } }));
       return;
     }
-    wx.navigateTo(loading.nav({ url: '/subpackageMember/signup/index?stype=0&arrive=1' + walletTopicQuery(topicId, '&'), success: onGone, complete: () => { this._navigating = false; } }));
+    // r17-L05 ③(业主 12-16 去掉揭晓页「开始游戏」,保持):「查看票夹」带上刚买的报名号,票夹直接落在这张新票、它自己的「开始游戏」上
+    wx.navigateTo(loading.nav({ url: '/subpackageMember/signup/index?stype=0&arrive=1' + walletTopicQuery(topicId, '&') + (/^[1-9]\d{0,18}$/.test(String(regId || '')) ? '&regId=' + regId : ''), success: onGone, complete: () => { this._navigating = false; } }));
   },
 
   goLocation(e) {

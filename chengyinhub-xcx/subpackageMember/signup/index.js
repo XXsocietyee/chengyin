@@ -101,7 +101,7 @@ Page({
     that._walletOwner = walletOwner();
     const focus = options && options.focusId;
     that._explicitFocus = !!focus; that._arrive = !!(options && String(options.arrive) === '1') && !readReducedMotion();
-    that._focusId = exactRegistrationId(focus) ? String(focus) : ''; that._wantTopicId = /^[1-9]\d{0,18}$/.test(String((options && options.topicId) || '')) ? String(options.topicId) : ''; // 主题页带 topicId 打开:落在该主题的票上
+    that._focusId = exactRegistrationId(focus) ? String(focus) : ''; that._wantTopicId = /^[1-9]\d{0,18}$/.test(String((options && options.topicId) || '')) ? String(options.topicId) : ''; that._wantRegId = exactRegistrationId(options && options.regId) ? String(options.regId) : ''; // 主题页带 topicId 打开:落在该主题的票上;购票揭晓再带 regId(软定位,找不到退回主题票,不报错)
     that.setData({ focusState: focus ? (that._focusId ? 'loading' : 'missing') : '',
       focusError: focus && !that._focusId ? '原报名编号无效，请返回参与记录重新打开' : '' });
     // 两条支线的原料。data 里没有它们,所以在这里立好,别让后面的 concat 撞上 undefined
@@ -362,7 +362,7 @@ Page({
     if (state === 'login') { try { if (app._sessionManager && app._sessionManager.isLoggingIn()) { state = 'loading'; this._waitLogin(); } } catch (e) { /* 取不到按原样 */ } }
     const previous = (this.data.ticketList || [])[this.data.currentSwiperTicket];
     const previousIndex = previous ? list.findIndex(item => item.wKey === previous.wKey) : -1;
-    const want = this._wantTopicId && (this._topic || {}).state !== 'loading' ? topicTicketIndex(list, this._wantTopicId) : -2; if (want > -2) this._wantTopicId = ''; const currentIndex = want >= 0 ? want : previousIndex >= 0 ? previousIndex : 0; // 主题票到了才定位,只定一次
+    const want = this._wantTopicId && (this._topic || {}).state !== 'loading' ? topicTicketIndex(list, this._wantTopicId, this._wantRegId) : -2; if (want > -2) this._wantTopicId = ''; const currentIndex = want >= 0 ? want : previousIndex >= 0 ? previousIndex : 0; // 主题票到了才定位,只定一次
     const cur = list[currentIndex] || {};
     // L09-040:只交模板和票动作要读的字段;空列表 map 之后仍是空,不补占位票
     this.setData({
@@ -930,9 +930,11 @@ function ticketView(item) {
   return view;
 }
 /* 主题票在票夹里的位置:票是 ownerType=1 的主题票,主题号取 cmsTopic.id,缺了才取 ownerId */
-function topicTicketIndex(list, topicId) {
+function topicTicketIndex(list, topicId, regId) {
   const want = String(topicId || '');
   if (!want) return -1;
+  const exact = regId ? (list || []).findIndex(item => item && item.kind === 'topic' && String(item.id) === String(regId)) : -1;
+  if (exact >= 0) return exact;
   return (list || []).findIndex(item => item && item.kind === 'topic'
     && String((item.cmsTopic && item.cmsTopic.id) || item.ownerId || '') === want);
 }
