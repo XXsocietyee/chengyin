@@ -53,11 +53,22 @@ public class AppTokenService
     @Value("${token.app.absoluteTime}")
     private int absoluteTime;
 
+    // iPhone App 会话空闲有效期（分钟）
+    @Value("${token.app.iphone.idleTime:43200}")
+    private int iphoneIdleTime = 43200;
+
+    // iPhone App 会话绝对有效期（分钟）
+    @Value("${token.app.iphone.absoluteTime:259200}")
+    private int iphoneAbsoluteTime = 259200;
+
     protected static final long MILLIS_SECOND = 1000;
 
     protected static final long MILLIS_MINUTE = 60 * MILLIS_SECOND;
 
     private static final Long MILLIS_MINUTE_TEN = 20 * 60 * 1000L;
+
+    /** 同一会话两次续期写入的最小间隔 */
+    private static final long RENEW_INTERVAL_MILLIS = 60 * MILLIS_MINUTE;
 
     @Resource
     private RedisCache redisCache;
@@ -145,7 +156,7 @@ public class AppTokenService
             throw new com.chengyinhub.common.exception.ServiceException("登录状态已变更，请重新登录");
         }
         loginAppUser.setSessionEpoch(epoch);
-        loginAppUser.setAbsoluteExpireTime(System.currentTimeMillis() + absoluteTime * MILLIS_MINUTE);
+        loginAppUser.setAbsoluteExpireTime(System.currentTimeMillis() + absoluteMinutes(loginAppUser) * MILLIS_MINUTE);
         refreshToken(loginAppUser);
         long registryTtl = loginAppUser.getAbsoluteExpireTime() - System.currentTimeMillis();
         boolean registered = false;
@@ -169,7 +180,7 @@ public class AppTokenService
     }
 
     /**
-     * 验证令牌有效期，相差不足20分钟，自动刷新缓存
+     * 验证令牌有效期；会话有使用即顺延空闲期，每小时最多写一次缓存，且不超过绝对有效期
      *
      * @param loginAppUser
      * @return 当前会话是否仍在绝对有效期内
@@ -187,10 +198,35 @@ public class AppTokenService
             return false;
         }
         long expireTime = loginAppUser.getExpireTime();
-        if (expireTime - currentTime <= MILLIS_MINUTE_TEN) {
-            refreshToken(loginAppUser);
+        if (expireTime <= currentTime) {
+            delLoginAppUser(loginAppUser.getToken());
+            return false;
+        }
+        // 可顺延的时长即距上次写入的时长；已顶到绝对有效期时为 0，不再写。
+        long extension = idleDeadline(loginAppUser, currentTime) - expireTime;
+        if (extension >= RENEW_INTERVAL_MILLIS
+                || extension > 0 && expireTime - currentTime <= MILLIS_MINUTE_TEN) {
+            // 只覆盖仍存在的会话：并发退出/撤销已删除的会话不能被续期写回来。
+            return writeSession(loginAppUser, currentTime, true);
         }
         return true;
+    }
+
+    private long idleDeadline(LoginAppUser loginAppUser, long currentTime) {
+        return Math.min(currentTime + idleMinutes(loginAppUser) * MILLIS_MINUTE,
+                loginAppUser.getAbsoluteExpireTime());
+    }
+
+    private int idleMinutes(LoginAppUser loginAppUser) {
+        return isIphoneSession(loginAppUser) ? iphoneIdleTime : idleTime;
+    }
+
+    private int absoluteMinutes(LoginAppUser loginAppUser) {
+        return isIphoneSession(loginAppUser) ? iphoneAbsoluteTime : absoluteTime;
+    }
+
+    private boolean isIphoneSession(LoginAppUser loginAppUser) {
+        return LoginAppUser.CHANNEL_IOS_APP.equals(loginAppUser.getLoginChannel());
     }
 
     /**
@@ -204,18 +240,29 @@ public class AppTokenService
             delLoginAppUser(loginAppUser.getToken());
             return;
         }
+        writeSession(loginAppUser, currentTime, false);
+    }
+
+    /** @return 会话是否已写入 Redis */
+    private boolean writeSession(LoginAppUser loginAppUser, long currentTime, boolean onlyIfPresent) {
         loginAppUser.setLoginTime(currentTime);
-        loginAppUser.setExpireTime(Math.min(currentTime + idleTime * MILLIS_MINUTE,
-                loginAppUser.getAbsoluteExpireTime()));
+        loginAppUser.setExpireTime(idleDeadline(loginAppUser, currentTime));
         long remainingMillis = loginAppUser.getExpireTime() - currentTime;
         if (remainingMillis <= 0) {
             delLoginAppUser(loginAppUser.getToken());
-            return;
+            return false;
         }
         // 根据uuid将loginUser缓存
         String userKey = getTokenKey(loginAppUser.getToken());
-        redisCache.setCacheObject(userKey, loginAppUser,
-                (int) Math.min(remainingMillis, Integer.MAX_VALUE), TimeUnit.MILLISECONDS);
+        // int 毫秒最多约 24.8 天，装不下 30 天空闲期；超出时改用秒，否则 Redis 会早于 expireTime 过期。
+        boolean fitsMillis = remainingMillis <= Integer.MAX_VALUE;
+        int ttl = (int) (fitsMillis ? remainingMillis : remainingMillis / MILLIS_SECOND);
+        TimeUnit unit = fitsMillis ? TimeUnit.MILLISECONDS : TimeUnit.SECONDS;
+        if (onlyIfPresent) {
+            return Boolean.TRUE.equals(redisCache.setIfPresent(userKey, loginAppUser, ttl, unit));
+        }
+        redisCache.setCacheObject(userKey, loginAppUser, ttl, unit);
+        return true;
     }
 
     /**

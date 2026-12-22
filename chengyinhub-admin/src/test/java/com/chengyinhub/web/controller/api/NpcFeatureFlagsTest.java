@@ -109,6 +109,8 @@ class NpcFeatureFlagsTest {
                         "supportTickets",
                         // R11 p1 F-7:小程序设置页「发票」与参与详情「自由探索权益」入口读这两个键
                         "userInvoice", "freeExploreBundle",
+                        // 账号关联:App 凭它决定是否显示绑定手机号 / 微信入口,与接口闸同一个配置键
+                        "accountLink",
                         // P0-14:「关于」页与 AI 生成入口的算法备案号公示位(字符串,未配置为空串)
                         "aigcFilingNo",
                         // r17-L24 自检:主题购买层送礼入口(小程序读),默认关
@@ -119,6 +121,7 @@ class NpcFeatureFlagsTest {
         assertFalse(data.containsKey("xpBudget"), "无人读取的假开关不得再下发(X09)");
         assertEquals(false, data.get("merchantNpcChat"), "门店主页对话必须默认关闭");
         assertEquals(false, data.get("clubMembership"), "会员收费功能必须默认关闭");
+        assertEquals(false, data.get("accountLink"), "账号关联必须默认关闭");
         assertEquals(false, data.get("merchantDeskProducts"), "D2:商家工作台商品与履约必须默认关闭");
         assertEquals(false, data.get("finishNextRoute"), "配置明确为 false 时必须能远程关掉完成页下一条路线");
         assertEquals(false, data.get("supportTickets"), "我的工单读取必须默认关闭");
