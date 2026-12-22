@@ -101,6 +101,7 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
         seedEverything(B);
         // 旧版本完成的注销:账号已匿名化,但足迹和 App 标识还在;B 仍是正常账号,另有一张已撤销的申请
         db.update("update ums_member set del_flag=2, deregister_status='COMPLETED' where id=?", A);
+        db.update("update merchant_lead set phone=null, address=null where member_id=?", A); // 旧流程本来就清了这两列
         db.update("insert into account_deregistration(id,member_id,status,apply_time,execute_after,complete_time,create_time)"
                 + " values(1,?,'COMPLETED',?,?,?,?),(2,?,'CANCELLED',?,?,null,?)",
                 A, new Date(0), new Date(1000), new Date(2000), new Date(0), B, new Date(0), new Date(1000), new Date(0));

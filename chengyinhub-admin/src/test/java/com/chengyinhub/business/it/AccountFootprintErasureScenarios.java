@@ -483,7 +483,7 @@ abstract class AccountFootprintErasureScenarios {
         String marks = row.keySet().stream().map(key -> "?").collect(Collectors.joining(","));
         org.springframework.jdbc.support.GeneratedKeyHolder keys = new org.springframework.jdbc.support.GeneratedKeyHolder();
         boolean generated = auto && !row.containsKey("id");
-        db.update(connection -> {
+        org.springframework.jdbc.core.PreparedStatementCreator creator = connection -> {
             String statement = "insert into " + table + "(" + names + ") values(" + marks + ")";
             java.sql.PreparedStatement insert = generated ? connection.prepareStatement(statement, new String[] {"id"})
                     : connection.prepareStatement(statement);
@@ -492,8 +492,13 @@ abstract class AccountFootprintErasureScenarios {
                 insert.setObject(index++, value instanceof Date ? new java.sql.Timestamp(((Date) value).getTime()) : value);
             }
             return insert;
-        }, keys);
-        return generated && keys.getKey() != null ? keys.getKey().longValue() : 0L;
+        };
+        if (!generated) {
+            db.update(creator); // MySQL 驱动不允许读取没申请过的自增主键
+            return 0L;
+        }
+        db.update(creator, keys);
+        return keys.getKey().longValue();
     }
 
     private Object sample(int type, String typeName, int size) {
