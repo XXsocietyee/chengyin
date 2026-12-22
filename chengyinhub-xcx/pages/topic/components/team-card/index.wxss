@@ -19,3 +19,5 @@
 .tc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--cy-type-body); font-weight: 600; }
 .tc-lead { flex: none; padding: 0 var(--cy-space-2); border-radius: var(--cy-radius-pill); background: var(--cy-brand-soft); color: var(--cy-brand); font-size: var(--cy-type-caption); }
 .tc-go { min-height: var(--cy-btn-h); margin-top: var(--cy-space-3); display: flex; align-items: center; justify-content: center; border-radius: var(--cy-radius-sm); background: var(--cy-brand); color: var(--cy-text-inverse); font-size: var(--cy-type-button); font-weight: 600; }
+/* isolated 组件取不到全局 .cy-pressed,按压类在组件内定义 */
+.cy-pressed { opacity: .88; }
