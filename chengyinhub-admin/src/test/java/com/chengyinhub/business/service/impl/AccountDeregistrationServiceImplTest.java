@@ -40,6 +40,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.reset;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class AccountDeregistrationServiceImplTest {
@@ -274,6 +275,50 @@ class AccountDeregistrationServiceImplTest {
         order.verify(d).anonymizeMember(1001L);
         order.verify(registry).revokeAll(1001L);
         order.verify(registry).finishMemberMutationAfterTransaction(1001L, "mutation-1001");
+    }
+
+    @Test
+    void executeDueErasesPushTokensUnsentPushesAndSwitches_andFailureStopsCompletion() {
+        AccountDeregistrationMapper d = mock(AccountDeregistrationMapper.class);
+        UmsMemberMapper m = mock(UmsMemberMapper.class);
+        OmsOrderMapper o = mock(OmsOrderMapper.class);
+        CmsRegistrationMapper r = mock(CmsRegistrationMapper.class);
+        ICashWithdrawService c = mock(ICashWithdrawService.class);
+        PlatformTransactionManager t = mock(PlatformTransactionManager.class);
+        AccountDeregistration due = new AccountDeregistration();
+        due.setId(9L); due.setMemberId(1001L);
+        due.setStatus("PENDING"); due.setExecuteAfter(new Date(0));
+        when(d.selectByIdForUpdate(9L)).thenReturn(due);
+        when(d.selectDue(any(Date.class))).thenReturn(Collections.singletonList(due));
+        when(d.complete(eq(9L), any(Date.class))).thenReturn(1);
+        UmsMember member = new UmsMember();
+        member.setId(1001L); member.setBalance(BigDecimal.ZERO); member.setDelFlag(0);
+        when(m.selectUmsMemberById(1001L)).thenReturn(member);
+        when(o.selectOmsOrderList(any(OmsOrder.class))).thenReturn(Collections.emptyList());
+        when(r.selectCmsRegistrationList(any(CmsRegistration.class))).thenReturn(Collections.emptyList());
+        when(t.getTransaction(any())).thenReturn(mock(TransactionStatus.class));
+        com.chengyinhub.business.service.push.PushOutboxService push =
+                mock(com.chengyinhub.business.service.push.PushOutboxService.class);
+
+        AccountDeregistrationServiceImpl service = wired(d, m, o, r, c, t, mock(AlarmService.class));
+        ReflectionTestUtils.setField(service, "pushOutbox", push);
+        assertEquals(1, service.executeDue(new Date()));
+        verify(push).eraseMember(1001L);
+        InOrder order = inOrder(push, d);
+        order.verify(push).eraseMember(1001L);
+        order.verify(d).complete(eq(9L), any(Date.class));
+
+        // 删除失败 = 本笔注销不结案(事务回滚,下批重试),不能带着令牌完成注销。
+        reset(d);
+        when(d.selectByIdForUpdate(9L)).thenReturn(due);
+        when(d.selectDue(any(Date.class))).thenReturn(Collections.singletonList(due));
+        doThrow(new IllegalStateException("synthetic")).when(push).eraseMember(1001L);
+        assertEquals(0, service.executeDue(new Date()));
+        verify(d, never()).complete(eq(9L), any(Date.class));
+        assertTrue(java.util.Arrays.stream(AccountDeregistrationServiceImpl.class.getDeclaredFields())
+                .filter(f -> f.getName().equals("pushOutbox")).findFirst().orElseThrow()
+                .getAnnotation(org.springframework.beans.factory.annotation.Autowired.class).required(),
+                "Spring 下必须注入,不能静默跳过");
     }
 
     @Test

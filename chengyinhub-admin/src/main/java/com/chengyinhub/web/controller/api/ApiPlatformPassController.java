@@ -1,10 +1,13 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.business.platformpass.ApplePassService;
 import com.chengyinhub.business.platformpass.PlatformPassException;
 import com.chengyinhub.business.platformpass.PlatformPassService;
+import com.chengyinhub.common.annotation.RateLimiter;
 import com.chengyinhub.common.constant.HttpStatus;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
+import com.chengyinhub.common.enums.LimitType;
 import com.chengyinhub.common.exception.ServiceException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,7 +24,7 @@ import java.util.Map;
 
 /**
  * 通行证（平台会员）。会员身份只来自登录态；订单号不属于本人一律「订单不存在」。
- * 开通只由已验证支付事实（JSAPI 回调）或服务端回查（虚拟支付）驱动，本控制器没有「标记已付」入口。
+ * 开通只由已验证支付事实（JSAPI 回调）、服务端回查（虚拟支付）或 Apple 签名交易驱动，本控制器没有「标记已付」入口。
  */
 @Tag(name = "通行证")
 @RestController
@@ -29,17 +32,22 @@ import java.util.Map;
 public class ApiPlatformPassController extends BaseController {
 
     private final PlatformPassService service;
+    private final ApplePassService applePass;
 
-    public ApiPlatformPassController(PlatformPassService service) {
+    public ApiPlatformPassController(PlatformPassService service, ApplePassService applePass) {
         this.service = service;
+        this.applePass = applePass;
     }
 
     @Operation(summary = "通行证页：套餐、本人有效期、可玩主题数、支付渠道；library=true 时附公开主题库")
     @GetMapping
     public AjaxResult overview(@RequestParam(required = false) Boolean library,
                                @RequestParam(required = false) Integer productType,
-                               @RequestParam(required = false, defaultValue = "50") Integer limit) {
-        Map<String, Object> out = new java.util.LinkedHashMap<>(service.overview(optionalMemberId()));
+                               @RequestParam(required = false, defaultValue = "50") Integer limit,
+                               @RequestParam(required = false) String storefront) {
+        Long memberId = optionalMemberId();
+        Map<String, Object> out = new java.util.LinkedHashMap<>(service.overview(memberId));
+        out.put("apple", applePass.offer(memberId, storefront));
         // OR-002：游客读公开主题库走本来就匿名的精确 GET /api/platform-pass，不另开 /library 匿名；
         // 这里恒为无个人覆盖字段的公开投影（登录用户的「已覆盖」仍走需登录的 /library）。
         if (Boolean.TRUE.equals(library)) {
@@ -91,6 +99,13 @@ public class ApiPlatformPassController extends BaseController {
     @PostMapping("/orders/{orderNo}/refund-apply")
     public AjaxResult refundApply(@PathVariable String orderNo, @RequestBody(required = false) Map<String, Object> body) {
         return success(service.applyRefund(requireMemberId(), orderNo, body == null ? null : str(body.get("reason"))));
+    }
+
+    @Operation(summary = "交付 Apple 签名交易：新购、未完成交易、恢复购买同一入口，幂等")
+    @PostMapping("/apple/transactions")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    public AjaxResult appleTransaction(@RequestBody(required = false) Map<String, Object> body) {
+        return success(applePass.deliver(requireMemberId(), body == null ? null : str(body.get("signedTransactionInfo"))));
     }
 
     @Operation(summary = "取消待支付单")

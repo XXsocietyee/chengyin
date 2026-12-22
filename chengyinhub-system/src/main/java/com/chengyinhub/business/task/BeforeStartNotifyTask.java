@@ -36,6 +36,10 @@ public class BeforeStartNotifyTask {
     @Autowired
     private AlarmService alarmService;
 
+    /** APNs 出发前提醒:自己的查询(任何 mode),只写发件箱;开关关时什么都不读。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.push.StartReminderPushSweep pushSweep;
+
     public void run() {
         if (com.chengyinhub.common.config.RestoreDispatchGuard.isRestoreMode()) return;
         try {
@@ -55,6 +59,14 @@ public class BeforeStartNotifyTask {
         } catch (Exception e) {
             log.error("出发前提醒任务异常", e);
             alarmService.alarm("出发前提醒任务异常", e.getClass().getSimpleName());
+        }
+        // 推送与微信互不影响:微信批次失败照样扫推送,推送失败不改微信的结果与告警。
+        if (pushSweep != null) {
+            try {
+                pushSweep.run(new java.util.Date());
+            } catch (Exception e) {
+                log.warn("出发前提醒推送扫描异常 reason={}", e.getClass().getSimpleName());
+            }
         }
     }
 }

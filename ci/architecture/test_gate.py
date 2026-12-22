@@ -2094,15 +2094,36 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
         self.assertEqual(me[0]["members"], me[1]["forbidden_backrefs"])
         self.assertEqual({("ME_MEDIA_ERASURE", "ME_MEDIA_ERASURE_STORAGE")},
                          {tuple(e) for e in now["allowed_directions"] if any(n.startswith("ME_") for n in e)})
+        # 2026-12-22 iPhone 推送(#474,含 #414):设备令牌、发件箱、发送与出发前提醒 7 个边界类型各登记 1 个职责;两个存储只允许列出的服务消费。
+        ap = [o for o in now["owners"] if o["id"].startswith("AP_")]
+        self.assertEqual(["AP_DEVICE_PUSH_API", "AP_DEVICE_PUSH", "AP_DEVICE_PUSH_STORAGE", "AP_PUSH_OUTBOX", "AP_PUSH_OUTBOX_STORAGE", "AP_PUSH_SENDER", "AP_PUSH_START_REMINDER"], [o["id"] for o in ap])
+        self.assertEqual(["chengyinhub-admin", "chengyinhub-system", "chengyinhub-system", "chengyinhub-system", "chengyinhub-system", "chengyinhub-system", "chengyinhub-system"], [o["module"] for o in ap])
+        self.assertEqual([["ApiDevicePushController"], ["DevicePushTokenService"], ["AppDevicePushTokenMapper"], ["PushOutboxService"], ["AppPushOutboxMapper"], ["ApnsPushSender"], ["StartReminderPushSweep"]],
+                         [[m.rsplit(".", 1)[1] for m in o["members"]] for o in ap])
+        self.assertTrue(all(o["forbidden_backrefs"] for o in ap))
+        self.assertEqual({"AP_DEVICE_PUSH_STORAGE": ["ApnsPushSender", "DevicePushTokenService", "PushOutboxService"], "AP_PUSH_OUTBOX_STORAGE": ["ApnsPushSender", "ChatPushGate", "PushOutboxService", "StartReminderPushSweep"]},
+                         {o["id"]: sorted(m.rsplit(".", 1)[1] for m in o["allowed_consumers"]) for o in ap if "allowed_consumers" in o})
+        self.assertEqual({("AP_DEVICE_PUSH_API", "AP_DEVICE_PUSH"),
+                          ("AP_DEVICE_PUSH_API", "AP_PUSH_OUTBOX"),
+                          ("AP_DEVICE_PUSH", "AP_DEVICE_PUSH_STORAGE"),
+                          ("AP_PUSH_OUTBOX", "AP_DEVICE_PUSH"),
+                          ("AP_PUSH_OUTBOX", "AP_DEVICE_PUSH_STORAGE"),
+                          ("AP_PUSH_OUTBOX", "AP_PUSH_OUTBOX_STORAGE"),
+                          ("AP_PUSH_SENDER", "AP_DEVICE_PUSH_STORAGE"),
+                          ("AP_PUSH_SENDER", "AP_PUSH_OUTBOX"),
+                          ("AP_PUSH_SENDER", "AP_PUSH_OUTBOX_STORAGE"),
+                          ("AP_PUSH_START_REMINDER", "AP_PUSH_OUTBOX"),
+                          ("AP_PUSH_START_REMINDER", "AP_PUSH_OUTBOX_STORAGE")},
+                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("AP_") for n in e)})
         # 12-01: the fa8a9d00 anchor already contains every later group, so apply the
         # same "pre-dbd12 owners/directions" filter to both sides instead of only `now`.
         def pre_owners(owners):
-            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_"))
+            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "AP_"))
                     and o["id"] not in l8_owners and o["id"] not in r9_owners
                     and o["id"] not in r28_owners and o["id"] not in entitlement_owners]
         def pre_directions(directions):
             return [e for e in directions
-                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_")) for n in e) and tuple(e) not in self.original_intent_edges
+                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "AP_")) for n in e) and tuple(e) not in self.original_intent_edges
                     and tuple(e) not in l8_edges and not any(n in r28_owners or n in entitlement_owners for n in e)]
         self.assertTrue(pre_owners(old["owners"]) and pre_directions(old["allowed_directions"]))
         self.assertEqual(pre_owners(old["owners"]), pre_owners(now["owners"]))

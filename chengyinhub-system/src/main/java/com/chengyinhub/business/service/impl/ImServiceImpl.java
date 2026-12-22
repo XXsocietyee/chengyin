@@ -96,6 +96,12 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
     private PlayTeamMapper playTeamMapper;
     @Autowired
     private RoamHangoutMapper roamHangoutMapper;
+    /** APNs 发件箱:只写行,失败不影响发送(见 PushOutboxService)。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.push.PushOutboxService pushOutbox;
+    /** 聊天推送的会话级排除(私信请求未接受等),与发送前复核同一处。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.push.ChatPushGate chatPushGate;
 
     private String singleBizKey(Long a, Long b)
     {
@@ -1042,7 +1048,45 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             memberMapper.addUnread(convId, receiverId, 1);
         }
         memberMapper.markRead(convId, memberId, msg.getId());
+        enqueueChatPush(memberId, conv, isGroup, parts, msg);
         return projectRouteMessage(msg, memberId);
+    }
+
+    /**
+     * APNs:本事务里给收件人各写一行发件箱(规则见 ChatPushPlanner)。parts 读于本条消息改未读之前,
+     * 所以「已删除会话」按到达前状态判断。消息正文不进发件箱;任何失败都不影响发送。
+     */
+    private void enqueueChatPush(Long senderId, ImConversation conv, boolean isGroup,
+                                 List<ImConversationMember> parts, ImMessage msg)
+    {
+        if (pushOutbox == null || conv == null || msg == null || msg.getId() == null) return;
+        try
+        {
+            if (!pushOutbox.enabled()) return;
+            boolean visible = Integer.valueOf(ImMessage.STATUS_NORMAL).equals(msg.getStatus())
+                    && Integer.valueOf(1).equals(msg.getCheckStatus());
+            if (!visible) return;
+            String name;
+            if (isGroup)
+            {
+                Object n = counterpartyOf(conv, senderId).get("nickname");
+                name = n == null ? "" : String.valueOf(n);
+            }
+            else
+            {
+                UmsMember sender = umsMemberService.selectUmsMemberById(senderId);
+                name = sender == null ? "" : sender.getNickname() != null ? sender.getNickname() : sender.getName();
+            }
+            boolean excluded = chatPushGate != null && chatPushGate.conversationExcluded(conv.getId());
+            pushOutbox.enqueueChat(com.chengyinhub.business.service.push.ChatPushPlanner.plan(senderId, conv.getId(),
+                    msg.getId(), isGroup, parts, true, excluded,
+                    other -> blockMapper.existsBetween(senderId, other) > 0, name));
+        }
+        catch (Throwable failure)
+        {
+            org.slf4j.LoggerFactory.getLogger(ImServiceImpl.class)
+                    .warn("[推送] 聊天发件箱跳过 reason={}", failure.getClass().getSimpleName());
+        }
     }
 
     private Long clubIdOf(ImConversation conversation)

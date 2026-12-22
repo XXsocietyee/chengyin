@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.chengyinhub.business.mapper.AppDevicePushTokenMapper">
+
+    <resultMap type="AppDevicePushToken" id="AppDevicePushTokenResult">
+        <result property="id"          column="id"          />
+        <result property="memberId"    column="member_id"   />
+        <result property="platform"    column="platform"    />
+        <result property="bundleId"    column="bundle_id"   />
+        <result property="environment" column="environment" />
+        <result property="token"       column="token"       />
+        <result property="status"      column="status"      />
+    </resultMap>
+
+    <insert id="upsert" parameterType="AppDevicePushToken">
+        insert into app_device_push_token (member_id, platform, bundle_id, environment, token, status, create_time, update_time)
+        values (#{memberId}, #{platform}, #{bundleId}, #{environment}, #{token}, 'ACTIVE', utc_timestamp(), utc_timestamp())
+        on duplicate key update member_id = values(member_id), platform = values(platform), status = 'ACTIVE',
+            update_time = utc_timestamp()
+    </insert>
+
+    <select id="selectByToken" resultMap="AppDevicePushTokenResult">
+        select id, member_id, platform, bundle_id, environment, token, status from app_device_push_token
+        where token = #{token} and environment = #{environment} and bundle_id = #{bundleId} limit 1
+    </select>
+
+    <select id="countActiveByMember" resultType="java.lang.Integer">
+        select count(1) from app_device_push_token where member_id = #{memberId} and status = 'ACTIVE'
+    </select>
+
+    <select id="selectActiveByMember" resultMap="AppDevicePushTokenResult" useCache="false" flushCache="true">
+        select id, member_id, platform, bundle_id, environment, token, status from app_device_push_token
+        where member_id = #{memberId} and status = 'ACTIVE' order by id
+    </select>
+
+    <!-- 失效与退出登录都删行：不保留用不到的设备标识。 -->
+    <delete id="deleteIfNotRenewed">
+        delete from app_device_push_token
+        where id = #{id} and token = #{token} and update_time &lt; #{notAfterUtc}
+    </delete>
+
+    <delete id="revokeOwn">
+        delete from app_device_push_token
+        where member_id = #{memberId} and token = #{token} and environment = #{environment}
+          and bundle_id = #{bundleId}
+    </delete>
+
+    <delete id="deleteByMember">
+        delete from app_device_push_token where member_id = #{memberId}
+    </delete>
+
+</mapper>

@@ -49,6 +49,8 @@ mvn -B clean test
 MYBATIS_ITS=(
   AuthorWriteReceiptMySqlIT
   WechatMemberRegistrationMySqlIT
+  # 2026-12-22 账号关联:「空账号」逐类数据判定、并发绑号/合并、事务回滚与审计脱敏,真表结构 + 真行锁才验得动。
+  AccountLinkMySqlIT
   # 合成账号/内容：真实HTTP角色幂等与撤权、公开节点计数一致性及分页SQL预算。
   ClubRoleHttpMySqlIT
   PublicTopicStationCountMySqlIT
@@ -177,6 +179,8 @@ MYBATIS_ITS=(
   # 2026-10-23 DOC2 O-06 part 1 券库存守恒:N 个并发领取打在库存 K 上恰好 K 个成功(按 id 发券 / 按来源发券且重放不占库存 /
   #   后台补录),负控=旧的无条件 +1 在同样并发下真超发。行锁串行化只有真 InnoDB 验得动。
   CouponStockConservationMySqlIT
+  # 2026-12-22 APNs 推送发件箱:同一事件一行、业务回滚无行、两工作者不重领(SKIP LOCKED)、聊天复核、注销清除。
+  ApnsPushOutboxMySqlIT
   # BE-14 多作用域榜单:score=完成节点数、有效报名/全额退款撤销、run 重放、城市 adcode 归因、
   #   俱乐部只含在册成员;全部落在真 MySQL 方言上(ONLY_FULL_GROUP_BY / 派生表聚合 / 保留字),
   #   H2 MySQL 模式挡不住这几类差异。不点名 = CI 永远跑不到这条口径。

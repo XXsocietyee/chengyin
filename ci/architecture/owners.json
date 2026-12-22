@@ -2320,6 +2320,50 @@
         "members": ["com.chengyinhub.business.mapper.AccountMediaErasureMapper"],
         "forbidden_backrefs": ["com.chengyinhub.business.service.impl.AccountMediaErasureService"],
         "allowed_consumers": ["com.chengyinhub.business.service.impl.AccountMediaErasureService"]
+      },
+      {
+        "id": "AP_DEVICE_PUSH_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiDevicePushController"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiConfigController"]
+      },
+      {
+        "id": "AP_DEVICE_PUSH",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.push.DevicePushTokenService"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiDevicePushController", "com.chengyinhub.business.service.push.PushOutboxService", "com.chengyinhub.business.service.push.ApnsPushSender"]
+      },
+      {
+        "id": "AP_DEVICE_PUSH_STORAGE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.AppDevicePushTokenMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.push.DevicePushTokenService"],
+        "allowed_consumers": ["com.chengyinhub.business.service.push.DevicePushTokenService", "com.chengyinhub.business.service.push.PushOutboxService", "com.chengyinhub.business.service.push.ApnsPushSender"]
+      },
+      {
+        "id": "AP_PUSH_OUTBOX",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.push.PushOutboxService"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.AccountDeregistrationServiceImpl", "com.chengyinhub.business.service.impl.ImServiceImpl", "com.chengyinhub.business.service.impl.RefundServiceImpl", "com.chengyinhub.business.service.impl.CmsRegistrationServiceImpl", "com.chengyinhub.business.service.impl.ClubWaitlistServiceImpl"]
+      },
+      {
+        "id": "AP_PUSH_OUTBOX_STORAGE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.AppPushOutboxMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.push.PushOutboxService"],
+        "allowed_consumers": ["com.chengyinhub.business.service.push.PushOutboxService", "com.chengyinhub.business.service.push.ApnsPushSender", "com.chengyinhub.business.service.push.StartReminderPushSweep", "com.chengyinhub.business.service.push.ChatPushGate"]
+      },
+      {
+        "id": "AP_PUSH_SENDER",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.push.ApnsPushSender"],
+        "forbidden_backrefs": ["com.chengyinhub.business.task.ApnsPushSenderTask"]
+      },
+      {
+        "id": "AP_PUSH_START_REMINDER",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.push.StartReminderPushSweep"],
+        "forbidden_backrefs": ["com.chengyinhub.business.task.BeforeStartNotifyTask"]
       }
     ],
     "allowed_directions": [
@@ -2873,7 +2917,18 @@
       ["SUP_TICKET", "SUP_TICKET_STORAGE"],
       ["PROMO_CODE", "PROMO_CODE_PORT"],
       ["PROMO_CODE", "PROMO_CODE_STORAGE"],
-      ["ME_MEDIA_ERASURE", "ME_MEDIA_ERASURE_STORAGE"]
+      ["ME_MEDIA_ERASURE", "ME_MEDIA_ERASURE_STORAGE"],
+      ["AP_DEVICE_PUSH_API", "AP_DEVICE_PUSH"],
+      ["AP_DEVICE_PUSH_API", "AP_PUSH_OUTBOX"],
+      ["AP_DEVICE_PUSH", "AP_DEVICE_PUSH_STORAGE"],
+      ["AP_PUSH_OUTBOX", "AP_DEVICE_PUSH"],
+      ["AP_PUSH_OUTBOX", "AP_DEVICE_PUSH_STORAGE"],
+      ["AP_PUSH_OUTBOX", "AP_PUSH_OUTBOX_STORAGE"],
+      ["AP_PUSH_SENDER", "AP_DEVICE_PUSH_STORAGE"],
+      ["AP_PUSH_SENDER", "AP_PUSH_OUTBOX"],
+      ["AP_PUSH_SENDER", "AP_PUSH_OUTBOX_STORAGE"],
+      ["AP_PUSH_START_REMINDER", "AP_PUSH_OUTBOX"],
+      ["AP_PUSH_START_REMINDER", "AP_PUSH_OUTBOX_STORAGE"]
     ],
     "exact_directions": [
       {

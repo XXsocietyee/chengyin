@@ -4,6 +4,7 @@ import com.chengyinhub.business.domain.UmsMember;
 import com.chengyinhub.business.mapper.UmsMemberMapper;
 import com.chengyinhub.business.service.IAppSessionRegistryService;
 import com.chengyinhub.business.service.IUmsMemberService;
+import com.chengyinhub.common.core.domain.model.LoginAppUser;
 import com.chengyinhub.common.core.redis.RedisCache;
 import com.chengyinhub.common.exception.ServiceException;
 import com.chengyinhub.common.utils.SecurityUtils;
@@ -561,6 +562,45 @@ class AppLoginServiceSecurityTest {
                 () -> service.login("13800000000", "correct", "openid"));
         assertTrue(locked.getMessage().contains("10分钟"));
         verify(cache, never()).deleteObject("app_password_fail_13800000000");
+    }
+
+    @Test
+    void sessionChannelIsDecidedByTheServerSideLoginPath() {
+        UmsMember member = new UmsMember();
+        member.setId(42L);
+        member.setStatus(1L);
+        member.setDelFlag(0);
+        member.setPhone("13800000000");
+        member.setPassword(SecurityUtils.encryptPassword("password"));
+        member.setWxOpenId("openid");
+        member.setAppleId("apple-sub");
+        IUmsMemberService members = mock(IUmsMemberService.class);
+        when(members.selectUmsMemberList(any(UmsMember.class))).thenReturn(Collections.singletonList(member));
+        when(members.selectUmsMemberById(42L)).thenReturn(member);
+        RedisCache cache = mock(RedisCache.class);
+        when(cache.incrementWithinWindow(anyString(), any(), any())).thenReturn(1L);
+        AppTokenService tokens = mock(AppTokenService.class);
+        AppLoginService service = new AppLoginService();
+        ReflectionTestUtils.setField(service, "appUserSevice", members);
+        ReflectionTestUtils.setField(service, "appTokenService", tokens);
+        ReflectionTestUtils.setField(service, "redisCache", cache);
+        ReflectionTestUtils.setField(service, "appSessionRegistryService", stableRegistry());
+
+        service.login("openid");
+        service.loginByMember(member, "apple", "apple-sub", null);
+        service.loginByMember(member, "wechat", "openid", null);
+        service.loginByMember(member, "phone", "13800000000", null, LoginAppUser.CHANNEL_IOS_APP);
+        // 网页注册与口令登录不记渠道，沿用默认时限。
+        service.loginByMember(member, "phone", "13800000000", null);
+        service.login("13800000000", "password", "openid");
+
+        ArgumentCaptor<LoginAppUser> sessions = ArgumentCaptor.forClass(LoginAppUser.class);
+        verify(tokens, org.mockito.Mockito.times(6)).createAppToken(sessions.capture());
+        assertEquals(java.util.Arrays.asList(LoginAppUser.CHANNEL_MINI_PROGRAM,
+                        LoginAppUser.CHANNEL_IOS_APP, LoginAppUser.CHANNEL_IOS_APP, LoginAppUser.CHANNEL_IOS_APP,
+                        null, null),
+                sessions.getAllValues().stream().map(LoginAppUser::getLoginChannel)
+                        .collect(java.util.stream.Collectors.toList()));
     }
 
     private AppTokenService realTokenService() {

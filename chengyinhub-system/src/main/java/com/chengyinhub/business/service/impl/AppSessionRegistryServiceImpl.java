@@ -77,7 +77,10 @@ public class AppSessionRegistryServiceImpl implements IAppSessionRegistryService
         String key = memberTokensKey(memberId);
         SetOperations<Object, Object> tokens = redisTemplate.opsForSet();
         tokens.add(key, token);
-        Boolean expires = redisTemplate.expire(key, ttlMillis, TimeUnit.MILLISECONDS);
+        // 索引由该会员全部会话共用：只延长不缩短，避免 7 天的小程序登录让索引早于 180 天的 App 会话过期。
+        Long currentTtl = redisTemplate.getExpire(key, TimeUnit.MILLISECONDS);
+        long indexTtl = currentTtl == null ? ttlMillis : Math.max(ttlMillis, currentTtl);
+        Boolean expires = redisTemplate.expire(key, indexTtl, TimeUnit.MILLISECONDS);
         if (!Boolean.TRUE.equals(expires))
         {
             tokens.remove(key, token);
