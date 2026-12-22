@@ -58,7 +58,8 @@ public class ApiConfigController extends BaseController {
             "roamDemoPois",       // 小程序 utils/roam-demo-gate.js 读(开发版演示种子门)
             "clubMembership",     // 两端都读(ClubMembershipFeatureGate + club 页)
             "giftBuyEntry",       // 小程序主题购买层「买一份送给好友」读(r17-L24),默认关;送礼在 #459 卖票第一批期间不开
-            "merchantDeskProducts" // 两端都读(MerchantDeskSwitch 写入口 + 商家工作台商品与履约段),D2 默认关
+            "merchantDeskProducts", // 两端都读(MerchantDeskSwitch 写入口 + 商家工作台商品与履约段),D2 默认关
+            "supportTickets" // 服务端 CmsSupportTicketServiceImpl 读;iOS「我的工单」(POST /api/support/tickets/list|detail),默认关
     };
 
     @Operation(summary = "M10 灰度功能开关:返回各特性 on/off")

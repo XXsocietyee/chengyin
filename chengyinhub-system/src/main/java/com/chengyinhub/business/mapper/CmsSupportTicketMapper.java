@@ -16,4 +16,12 @@ public interface CmsSupportTicketMapper {
 
     /** 注销:工单清来源 IP;已完结的一并清联系方式,未完结的留到客服处理完。 */
     int scrubByMember(@org.apache.ibatis.annotations.Param("memberId") Long memberId);
+
+    /** 会员自己的工单,id 倒序;beforeId=0 表示从最新开始。member_id=0(匿名提交)永不返回。 */
+    List<CmsSupportTicket> selectOwnTicketPage(@Param("memberId") Long memberId,
+                                               @Param("beforeId") long beforeId,
+                                               @Param("limit") int limit);
+
+    /** 会员自己的一张工单;不属于该会员时为 null。 */
+    CmsSupportTicket selectOwnTicketByNo(@Param("memberId") Long memberId, @Param("ticketNo") String ticketNo);
 }
