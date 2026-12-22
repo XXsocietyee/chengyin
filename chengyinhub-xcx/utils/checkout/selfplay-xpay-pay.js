@@ -47,6 +47,19 @@ function signIntent(app, wxApi, registrationId, cb) {
   });
 }
 
+// 微信文档 wx.requestVirtualPayment 错误码 / 虚拟支付 1.4 iOS 端用户下单条件(2026-12-22 查)。
+var RETRY = '操作过快，请稍后再试', EXPIRED = '订单已失效，请重新购买';
+var REASONS = { 15002: EXPIRED, 15012: EXPIRED, 15007: '登录已过期，请重试', 15003: RETRY, 15020: RETRY, 15021: RETRY };
+var IOS_REASON = 'iPhone 需 iOS 15、微信 8.0.68 以上，并使用中国大陆 App Store 账号';
+
+/** 没付成的原因;-150xx 其余都是商户侧配置问题,用户自己解决不了。 */
+function failReason(e, wxApi) {
+  var code = -Number(e && e.errCode);
+  if (REASONS[code]) return REASONS[code];
+  if (code > 15000 && code < 15100) return '暂时无法收款，请联系客服';
+  return clientPlatform(wxApi) === 'ios' ? IOS_REASON : '支付未完成，请稍后再试';
+}
+
 /** 让服务端向微信回查并开通;尽力而为,cb(paid:boolean)。 */
 function confirm(app, registrationId, cb) {
   if (!registrationId) { cb(false); return; }
@@ -79,7 +92,7 @@ function pay(app, wxApi, orderData, cb) {
       if (cancelled) { cb({ ok: false, cancelled: true, errMsg: e && e.errMsg }); return; }
       confirm(app, orderData.registrationId || orderData.id, function (paid) {
         if (paid) cb({ ok: true });
-        else cb({ ok: false, errMsg: '支付未完成，请稍后在订单中查看' });
+        else cb({ ok: false, errMsg: failReason(e, wxApi) });
       });
     }
   });
@@ -109,6 +122,7 @@ module.exports = {
   needsSigning: needsSigning,
   signIntent: signIntent,
   confirm: confirm,
+  failReason: failReason,
   pay: pay,
   verify: verify
 };
