@@ -34,4 +34,7 @@ public interface PlayerGrowthMapper
 
     /** P-22「累计打卡 N 处」之二:本人完成的城市站点(非商家节点、非自由探索主题,按节点去重)。只读。 */
     Integer countCompletedCityStations(@Param("memberId") Long memberId);
+
+    /** 注销:清最近打卡日期。 */
+    int clearLastCheckinByMember(@Param("memberId") Long memberId);
 }

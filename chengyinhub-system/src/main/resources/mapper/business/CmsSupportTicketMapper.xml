@@ -12,4 +12,38 @@
         (#{ticketNo}, #{memberId}, #{ticketType}, #{contact}, #{orderNo}, #{content}, #{status}, #{sourceIp})
     </insert>
 
+    <update id="scrubByMember">
+        update cms_support_ticket
+        set source_ip = null, contact = case when status = 2 then '' else contact end
+        where member_id = #{memberId}
+    </update>
+
+    <resultMap id="CmsSupportTicketResult" type="com.chengyinhub.business.domain.CmsSupportTicket">
+        <id property="id" column="id"/>
+        <result property="ticketNo" column="ticket_no"/>
+        <result property="memberId" column="member_id"/>
+        <result property="ticketType" column="ticket_type"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="content" column="content"/>
+        <result property="status" column="status"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <!-- routes-v11 support-tickets:会员只读自己的工单。不选 contact / source_ip(不回显联系方式与来源 IP)。 -->
+    <select id="selectOwnTicketPage" resultMap="CmsSupportTicketResult">
+        SELECT id, ticket_no, member_id, ticket_type, order_no, content, status, create_time, update_time
+        FROM cms_support_ticket
+        WHERE member_id = #{memberId} AND member_id &gt; 0
+        <if test="beforeId &gt; 0">AND id &lt; #{beforeId}</if>
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectOwnTicketByNo" resultMap="CmsSupportTicketResult">
+        SELECT id, ticket_no, member_id, ticket_type, order_no, content, status, create_time, update_time
+        FROM cms_support_ticket
+        WHERE ticket_no = #{ticketNo} AND member_id = #{memberId} AND member_id &gt; 0
+        LIMIT 1
+    </select>
 </mapper>

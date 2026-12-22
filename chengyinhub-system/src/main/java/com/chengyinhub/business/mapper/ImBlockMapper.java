@@ -1,5 +1,7 @@
 package com.chengyinhub.business.mapper;
 
+import java.util.List;
+import java.util.Map;
 import org.apache.ibatis.annotations.Param;
 import com.chengyinhub.business.domain.ImBlock;
 
@@ -11,6 +13,12 @@ public interface ImBlockMapper
     public int insertImBlock(ImBlock block);
 
     public int deleteImBlock(@Param("memberId") Long memberId, @Param("blockedMemberId") Long blockedMemberId);
+
+    List<Map<String, Object>> selectOwnedPage(@Param("memberId") Long memberId, @Param("cursor") long cursor,
+                                              @Param("limit") int limit);
+
+    int deleteOwnedVersion(@Param("memberId") Long memberId, @Param("blockedMemberId") long blockedMemberId,
+                           @Param("id") long id);
 
     public ImBlock selectOne(@Param("memberId") Long memberId, @Param("blockedMemberId") Long blockedMemberId);
 

@@ -74,6 +74,7 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
     private ImPollMapper pollMapper;
     @Autowired
     private ImBlockMapper blockMapper;
+    private static final int BLACKLIST_PAGE_SIZE = 50;
     @Autowired
     private IUmsMemberService umsMemberService;
     @Autowired
@@ -1450,6 +1451,55 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             return;
         }
         blockMapper.deleteImBlock(memberId, targetMemberId);
+    }
+
+    @Override
+    public Map<String, Object> blacklistPage(Long actor, long cursor) {
+        requireBlockViewer(actor);
+        if (cursor < 0) throw invalidBlockCommand();
+        List<Map<String, Object>> rows = blockMapper.selectOwnedPage(actor, cursor, BLACKLIST_PAGE_SIZE + 1);
+        boolean more = rows.size() > BLACKLIST_PAGE_SIZE;
+        Map<String, Object> page = new HashMap<>();
+        page.put("viewer_id", actor);
+        page.put("items", more ? rows.subList(0, BLACKLIST_PAGE_SIZE) : rows);
+        page.put("has_more", more);
+        if (more) page.put("next_cursor", rows.get(BLACKLIST_PAGE_SIZE - 1).get("block_id"));
+        page.put("write_enabled", true);
+        return page;
+    }
+
+    @Override
+    public Map<String, Object> blacklistCurrent(Long actor, long peer) {
+        requireBlockPeer(actor, peer);
+        ImBlock row = blockMapper.selectOne(actor, peer);
+        Map<String, Object> result = new HashMap<>();
+        result.put("viewer_id", actor);
+        result.put("peer_id", peer);
+        result.put("blocked", row != null);
+        if (row != null) result.put("block_id", row.getId());
+        return result;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public String unblockVersion(Long actor, long peer, long expected) {
+        requireBlockPeer(actor, peer);
+        if (expected <= 0) throw invalidBlockCommand();
+        if (blockMapper.deleteOwnedVersion(actor, peer, expected) == 1) return "UNBLOCKED";
+        return blockMapper.selectOne(actor, peer) == null ? "BLOCK_ABSENT" : "BLOCK_CHANGED";
+    }
+
+    private static void requireBlockViewer(Long actor) {
+        if (actor == null || actor <= 0) throw new ServiceException("请先登录", 401);
+    }
+
+    private static void requireBlockPeer(Long actor, long peer) {
+        requireBlockViewer(actor);
+        if (peer <= 0 || peer == actor) throw invalidBlockCommand();
+    }
+
+    private static ServiceException invalidBlockCommand() {
+        return new ServiceException("黑名单请求参数无效", 400);
     }
 
     @Override

@@ -11,6 +11,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
+import java.util.List;
 
 /** All cryptographic parsing and certificate-chain verification belongs to Apple's SDK. */
 @Component
@@ -63,19 +64,25 @@ public class AppleSignedData {
         if (verifier != null) return verifier;
         synchronized (this) {
             if (verifier != null) return verifier;
-            var roots = new HashSet<InputStream>();
-            try {
-                if (config.getRootCertificatePaths() == null || config.getRootCertificatePaths().isEmpty())
-                    throw error("APPLE_TRUST_ROOTS_UNAVAILABLE", 503);
-                // Only operator-controlled local files downloaded from Apple's PKI; requests never supply roots/URLs.
-                for (String file : config.getRootCertificatePaths()) roots.add(Files.newInputStream(Path.of(file)));
-                verifier = new SignedDataVerifier(roots, config.getBundleId(), config.getAppAppleId(),
-                        "Sandbox".equals(config.getEnvironment()) ? Environment.SANDBOX : Environment.PRODUCTION, true);
-                return verifier;
-            } catch (ServiceException e) { throw e; }
-            catch (Exception e) { throw error("APPLE_TRUST_ROOTS_UNAVAILABLE", 503); }
-            finally { for (InputStream root : roots) try { root.close(); } catch (Exception ignored) { } }
+            verifier = newVerifier(config.getRootCertificatePaths(), config.getBundleId(), config.getAppAppleId(),
+                    "Sandbox".equals(config.getEnvironment()) ? Environment.SANDBOX : Environment.PRODUCTION, true);
+            return verifier;
         }
+    }
+
+    /** Shared by every Apple product line; each keeps its own settings and environment rules. */
+    public static SignedDataVerifier newVerifier(List<String> rootCertificatePaths, String bundleId, Long appAppleId,
+                                                 Environment environment, boolean onlineChecks) {
+        var roots = new HashSet<InputStream>();
+        try {
+            if (rootCertificatePaths == null || rootCertificatePaths.isEmpty())
+                throw error("APPLE_TRUST_ROOTS_UNAVAILABLE", 503);
+            // Only operator-controlled local files downloaded from Apple's PKI; requests never supply roots/URLs.
+            for (String file : rootCertificatePaths) roots.add(Files.newInputStream(Path.of(file)));
+            return new SignedDataVerifier(roots, bundleId, appAppleId, environment, onlineChecks);
+        } catch (ServiceException e) { throw e; }
+        catch (Exception e) { throw error("APPLE_TRUST_ROOTS_UNAVAILABLE", 503); }
+        finally { for (InputStream root : roots) try { root.close(); } catch (Exception ignored) { } }
     }
 
     private static void bounded(String signed) {

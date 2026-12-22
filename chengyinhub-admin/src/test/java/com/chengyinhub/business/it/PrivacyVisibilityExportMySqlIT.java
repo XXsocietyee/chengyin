@@ -121,7 +121,8 @@ class PrivacyVisibilityExportMySqlIT {
                     "sql/migration_20260823_topic_route_graph.sql",
                     // bc27a416:注销阻断项读真 platform_pass_order(含 hardening 的 review_status)
                     "sql/migration_20261110_platform_pass.sql",
-                    "sql/migration_20261113_platform_pass_hardening.sql");
+                    "sql/migration_20261113_platform_pass_hardening.sql",
+                    "sql/migration_20261222_apple_pass.sql");
         }
         SqlSessionFactoryBean factory = new SqlSessionFactoryBean();
         factory.setDataSource(dataSource);
@@ -482,6 +483,7 @@ class PrivacyVisibilityExportMySqlIT {
             return member;
         });
         ReflectionTestUtils.setField(target, "deregistrationMapper", sql.getMapper(AccountDeregistrationMapper.class));
+        ReflectionTestUtils.setField(target, "joinedAccounts", new com.chengyinhub.business.service.impl.JoinedAccounts(sql.getMapper(AccountDeregistrationMapper.class)));
         ReflectionTestUtils.setField(target, "memberMapper", members);
         ReflectionTestUtils.setField(target, "clubMapper", mock(ClubMapper.class));
         ReflectionTestUtils.setField(target, "merchantMapper", mock(MmsMerchantMapper.class));

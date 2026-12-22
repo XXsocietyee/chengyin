@@ -94,6 +94,19 @@ public class ConsentRecordServiceImpl implements IConsentRecordService {
     }
 
     @Override
+    public ConsentRecord latestForVersion(Long memberId, String docType, String scene, String docVersion) {
+        ConsentRecord newest = latest(memberId, docType, scene);
+        if (newest == null || "REVOKE".equals(newest.getEventType()) || StringUtils.isEmpty(docVersion)
+                || docVersion.equals(newest.getDocVersion()) || "roam_presence".equals(scene)) {
+            return newest;
+        }
+        boolean byId = "privacy_policy".equals(docType)
+                && ("roam_location".equals(scene) || "home_city_location".equals(scene));
+        ConsentRecord agreed = consentRecordMapper.selectLatestAgreeOfVersion(memberId, docType, scene, docVersion, byId);
+        return agreed != null ? agreed : newest;
+    }
+
+    @Override
     public ConsentRecord latest(Long memberId, String docType, String scene, String scopeType, Long scopeId) {
         if (!validScope(scopeType, scopeId)) return null;
         return consentRecordMapper.selectLatestScoped(memberId, docType, scene, scopeType, scopeId);

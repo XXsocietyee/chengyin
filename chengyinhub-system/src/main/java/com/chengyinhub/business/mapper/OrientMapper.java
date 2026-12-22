@@ -95,4 +95,7 @@ public interface OrientMapper {
     int insertSafetyRule(OrientSafetyRule rule);
 
     int updateSafetyRule(OrientSafetyRule rule);
+
+    /** 注销:替代任务提交留作席位已使用的依据,清照片和上报位置;待审的直接驳回,避免审核员面对空照片。 */
+    int scrubAttemptsByMember(@Param("memberId") Long memberId);
 }

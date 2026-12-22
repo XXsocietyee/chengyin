@@ -70,4 +70,24 @@
         limit #{limit}
     </delete>
 
+    <!-- 会员删除 AI 对话 / 注销:只清问答摘录,时间、场景、模型、safety_flag、token 与 trace_id 留作无内容的技术记录,
+         到期仍由 deleteAiGenerationLogsBefore 删除。走 idx_ai_gen_member(member_id 前缀)。
+         safety_flag 非 0(1 输入被拦、2 输出被拦)的行保留原文到正常到期,作违规内容的申诉/取证依据;
+         这条例外待法务确认(PR 未决问题)。已清过的行不再命中,重复调用影响 0 行。 -->
+    <update id="clearBriefsByMemberAndBizTypes">
+        update ai_generation_log set input_brief = null, output_brief = null
+        where member_id = #{memberId}
+          and coalesce(safety_flag, 0) = 0
+          and (input_brief is not null or output_brief is not null)
+          and biz_type in
+        <foreach collection="bizTypes" item="bizType" open="(" separator="," close=")">#{bizType}</foreach>
+    </update>
+
+    <update id="clearAllBriefsByMember">
+        update ai_generation_log set input_brief = null, output_brief = null
+        where member_id = #{memberId}
+          and coalesce(safety_flag, 0) = 0
+          and (input_brief is not null or output_brief is not null)
+    </update>
+
 </mapper>

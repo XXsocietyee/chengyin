@@ -2,6 +2,7 @@ package com.chengyinhub.business.service.ai;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.slf4j.Logger;
@@ -18,6 +19,13 @@ import org.springframework.stereotype.Component;
 public class AiSceneRouter
 {
     private static final Logger log = LoggerFactory.getLogger(AiSceneRouter.class);
+
+    /**
+     * 会员与 NPC 对话的 bizType:「删除我的 AI 对话」按这份清单清 ai_generation_log 摘录。
+     * 新增对话场景必须同时登记在这里。merchant_voice 只是声音克隆的同意场景,不经网关、不写这张表。
+     */
+    public static final List<String> CHAT_BIZ_TYPES =
+            List.of("npc_chat", "npc_shop_chat", "merchant_npc_chat", "npc_event");
 
     /** bizType -> provider name 映射(Java 8 兼容:静态块构建不可变 Map) */
     private static final Map<String, String> ROUTES;
