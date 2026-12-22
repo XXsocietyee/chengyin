@@ -43,23 +43,47 @@ public final class AnswerableStopRule {
 
     /** 正式发布写口:有一站答不出来就整笔拒绝(调用方事务回滚),消息指名第一站。 */
     public static void assertAnswerable(String frozenSnapshot) {
-        if (frozenSnapshot == null || frozenSnapshot.trim().isEmpty()) return;
-        JsonNode frozen;
-        try {
-            frozen = JSON.readTree(frozenSnapshot);
-        } catch (Exception unreadable) {
-            // 坏快照由写口自己的校验拒绝(修订写入要求合法 JSON 对象),这里不另造一种错误。
-            return;
-        }
-        assertAnswerable(frozen);
+        JsonNode frozen = readOrNull(frozenSnapshot);
+        if (frozen != null) assertAnswerable(frozen);
     }
 
     public static void assertAnswerable(JsonNode frozen) {
-        List<PublicationProblem> problems = problems(frozen);
+        refuse(problems(frozen));
+    }
+
+    private static JsonNode readOrNull(String frozenSnapshot) {
+        if (frozenSnapshot == null || frozenSnapshot.trim().isEmpty()) return null;
+        try {
+            return JSON.readTree(frozenSnapshot);
+        } catch (Exception unreadable) {
+            // 坏快照由写口自己的校验拒绝(修订写入要求合法 JSON 对象),这里不另造一种错误。
+            return null;
+        }
+    }
+
+    private static void refuse(List<PublicationProblem> problems) {
         if (problems.isEmpty()) return;
         String first = problems.get(0).getMessage();
         throw new TopicPublicationContentException.InvalidArgument(first,
                 new IllegalArgumentException(first), problems);
+    }
+
+    /**
+     * 自由探索商家点位过审(他人的旧站不该卡住本次过审):只有 {@code approvedNodeIds} 里的站答不出来才拒绝;
+     * 其余站照旧发布,返回给调用方记日志。路线归属者自己发布的各条路径仍用 {@link #assertAnswerable(String)}。
+     */
+    public static List<PublicationProblem> assertApprovedStopsAnswerable(String frozenSnapshot,
+                                                                        java.util.Collection<Long> approvedNodeIds) {
+        JsonNode frozen = readOrNull(frozenSnapshot);
+        if (frozen == null) return Collections.emptyList();
+        List<PublicationProblem> refused = new ArrayList<PublicationProblem>();
+        List<PublicationProblem> tolerated = new ArrayList<PublicationProblem>();
+        for (PublicationProblem problem : problems(frozen)) {
+            if (approvedNodeIds != null && approvedNodeIds.contains(problem.getNodeId())) refused.add(problem);
+            else tolerated.add(problem);
+        }
+        refuse(refused);
+        return tolerated;
     }
 
     /** 逐站列出答不出来的问答站;没有问题返回空表。 */
@@ -99,15 +123,24 @@ public final class AnswerableStopRule {
             return blank(answer.path("questionAnswer").asText(null)) ? where + "是填空题，请填写正确答案" : null;
         }
         if (method != 3) return null;
-        String question = answer.path("templatePresentation").path("questionName").asText(null);
-        if (blank(question)) return where + "是选择题，请填写题目";
+        JsonNode presentation = answer.path("templatePresentation");
+        // 题面:文字、题图或题音任一即可(旧版/后台建的站可能只有图或音,玩家照样答得了)。
+        if (blank(presentation.path("questionName").asText(null))
+                && blank(presentation.path("questionImg").asText(null))
+                && blank(presentation.path("questionAudio").asText(null)))
+            return where + "是选择题，请填写题目";
+        // 选项文字仍必填(两个编辑器同口径);文字相同但图/音不同是真题(「哪张图……」),文字与媒体都相同才算重复。
+        java.util.Map<String, java.util.Map<String, String>> media = com.chengyinhub.business.util.QuestionOptionMedia
+                .parse(presentation.path("questionOptionMediaJson").asText(null));
         Set<String> seen = new HashSet<String>();
         int filled = 0;
         for (String key : OPTION_KEYS) {
             String option = answer.path("question" + key).asText(null);
             if (blank(option)) continue;
             filled++;
-            if (!seen.add(option.trim())) return where + "是选择题，选项不能重复";
+            java.util.Map<String, String> optionMedia = media.get(key);
+            String identity = option.trim() + "\u0000" + (optionMedia == null ? "" : new java.util.TreeMap<String, String>(optionMedia));
+            if (!seen.add(identity)) return where + "是选择题，选项不能重复";
         }
         String correct = answer.path("correctAnswer").asText(null);
         String normalized = correct == null ? "" : correct.trim().toUpperCase(java.util.Locale.ROOT);
@@ -118,7 +151,9 @@ public final class AnswerableStopRule {
     }
 
     private static boolean plainQuestionEmpty(JsonNode answer) {
-        if (!blank(answer.path("templatePresentation").path("questionName").asText(null))) return false;
+        JsonNode presentation = answer.path("templatePresentation");
+        for (String field : new String[]{"questionName", "questionImg", "questionAudio"})
+            if (!blank(presentation.path(field).asText(null))) return false;
         for (String field : new String[]{"questionAnswer", "questionA", "questionB", "questionC", "questionD"})
             if (!blank(answer.path(field).asText(null))) return false;
         return true;

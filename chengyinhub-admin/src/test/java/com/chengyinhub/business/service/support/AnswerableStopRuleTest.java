@@ -45,6 +45,38 @@ class AnswerableStopRuleTest {
         assertEquals("「老邮局」是选择题，选项不能重复", refusal(choice("A", "邮筒", " 邮筒 ", null, null)));
     }
 
+    /** 评审 2:文字相同、图或音不同的选项是真题(「哪张图……」),文字与媒体都相同才算重复。 */
+    @Test void sameTextWithDifferentMediaIsARealQuestion() {
+        ObjectNode pictures = choice("B", "这张", "这张", null, null);
+        ((ObjectNode) pictures.path("templatePresentation")).put("questionOptionMediaJson",
+                "{\"A\":{\"img\":\"media-asset:1\"},\"B\":{\"img\":\"media-asset:2\"}}");
+        assertNull(refusal(pictures));
+        ObjectNode sounds = choice("A", "听", "听", null, null);
+        ((ObjectNode) sounds.path("templatePresentation")).put("questionOptionMediaJson",
+                "{\"A\":{\"audio\":\"media-asset:3\"},\"B\":{\"audio\":\"media-asset:4\"}}");
+        assertNull(refusal(sounds));
+    }
+
+    @Test void sameTextAndSameMediaIsStillADuplicate() {
+        ObjectNode same = choice("A", "这张", "这张", null, null);
+        ((ObjectNode) same.path("templatePresentation")).put("questionOptionMediaJson",
+                "{\"A\":{\"img\":\"media-asset:1\"},\"B\":{\"img\":\"media-asset:1\"}}");
+        assertEquals("「老邮局」是选择题，选项不能重复", refusal(same));
+    }
+
+    /** 评审 3:题面可以只有图或只有音(旧版/后台建的站),选项文字仍必填。 */
+    @Test void questionWithOnlyAPictureOrASoundIsAnswerable() {
+        for (String field : new String[]{"questionImg", "questionAudio"}) {
+            ObjectNode answer = choice("A", "邮筒", "信封", null, null);
+            ((ObjectNode) answer.path("templatePresentation")).put("questionName", "").put(field, "media-asset:9");
+            assertNull(refusal(answer), field);
+        }
+        ObjectNode pictureOnlyChoices = choice("A", null, null, null, null);
+        ((ObjectNode) pictureOnlyChoices.path("templatePresentation")).put("questionOptionMediaJson",
+                "{\"A\":{\"img\":\"media-asset:1\"},\"B\":{\"img\":\"media-asset:2\"}}");
+        assertEquals(PICK, refusal(pictureOnlyChoices), "选项只有图没有文字:两个编辑器都要求文字");
+    }
+
     @Test void lowerCaseOrPaddedCorrectAnswerIsAcceptedLikeTheAnswerRoute() {
         // PlayBasicCommandApplication.answer:correctAnswer.trim().equalsIgnoreCase(ans)
         assertNull(refusal(choice("b", "邮筒", "信封", null, null)));
@@ -89,6 +121,20 @@ class AnswerableStopRuleTest {
         // 高级玩法没开或不是问答:仍按普通选择题提示
         frozen.with("nodeConfigs").set("31", JSON.readTree("{\"qa\":{\"enabled\":false,\"mode\":\"PICK\"}}"));
         assertEquals("「老邮局」是选择题，请填写题目", AnswerableStopRule.problems(frozen).get(0).getMessage());
+    }
+
+    @Test void approvalScopeRefusesOnlyTheStopsBeingApproved() {
+        ObjectNode frozen = route(choice("A", null, null, null, null));
+        ((com.fasterxml.jackson.databind.node.ArrayNode) frozen.path("routeStations")).addObject().put("nodeId", 32).put("nodeName", "钟楼");
+        frozen.with("nodeAnswers").set("32", choice("A", "钟", "鼓", null, null));
+        List<PublicationProblem> tolerated = AnswerableStopRule.assertApprovedStopsAnswerable(
+                frozen.toString(), java.util.Collections.singleton(32L));
+        assertEquals(1, tolerated.size(), "别人的旧站只交回调用方记日志");
+        assertEquals(Long.valueOf(31L), tolerated.get(0).getNodeId());
+        TopicPublicationContentException.InvalidArgument refused = assertThrows(
+                TopicPublicationContentException.InvalidArgument.class,
+                () -> AnswerableStopRule.assertApprovedStopsAnswerable(frozen.toString(), java.util.Collections.singleton(31L)));
+        assertEquals(PICK, refused.getMessage());
     }
 
     /** 通用任务路线:普通答题口本来就拒绝,站点按任务结算判定(validateGameplayRuntime 负责),不在此列。 */

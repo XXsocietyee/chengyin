@@ -82,6 +82,30 @@ class AnswerableStopPublicationPathsTest {
         f.assertNothingPublished();
     }
 
+    /** 评审 1:自由探索商家点位过审,别的商家的旧站答不出来不卡本次过审;路线照常发布,另记日志。 */
+    @Test void merchantApprovalOfAGoodStopPassesAlthoughAnotherOldStopIsBad() {
+        Fixture f = new Fixture(unanswerable(), clockTower(true));
+        f.service.publishApprovedMerchantStops(TOPIC, Collections.singletonList(12L));
+        verify(f.topics).publishRouteSnapshot(eq(TOPIC), any(), any());
+        verify(f.revisions).recordPublishedRevision(any());
+    }
+
+    @Test void merchantApprovalOfABadStopIsRefusedWithItsName() {
+        Fixture f = new Fixture(answerable(), clockTower(false));
+        TopicPublicationContentException.InvalidArgument refused = assertThrows(
+                TopicPublicationContentException.InvalidArgument.class,
+                () -> f.service.publishApprovedMerchantStops(TOPIC, Collections.singletonList(12L)));
+        assertEquals("「钟楼」是填空题，请填写正确答案", refused.getMessage());
+        f.assertNothingPublished();
+    }
+
+    /** 路线归属者自己的发布(含后台审核首发)仍查全部站。 */
+    @Test void ownerPublicationStillChecksEveryStop() {
+        Fixture f = new Fixture(unanswerable(), clockTower(true));
+        assertRefused(() -> f.service.publishApprovedRouteSnapshot(TOPIC));
+        f.assertNothingPublished();
+    }
+
     @Test void answerableRoutePublishesOnEveryPath() {
         Fixture approval = new Fixture(answerable());
         approval.service.publishApprovedRouteSnapshot(TOPIC);
@@ -146,6 +170,14 @@ class AnswerableStopPublicationPathsTest {
         return template;
     }
 
+    private static CmsMemberTemplate clockTower(boolean answerable) {
+        CmsMemberTemplate template = new CmsMemberTemplate();
+        template.setId(702L);
+        template.setValidationMethod(1);
+        if (answerable) template.setQuestionAnswer("1908");
+        return template;
+    }
+
     private static final class Fixture {
         final TopicPublicationService service = new TopicPublicationService();
         final CmsTopicMapper topics = mock(CmsTopicMapper.class);
@@ -159,6 +191,11 @@ class AnswerableStopPublicationPathsTest {
         final String frozen;
 
         Fixture(CmsMemberTemplate template) {
+            this(template, null);
+        }
+
+        /** @param second 非 null 时再挂一站「钟楼」(节点 12),模拟另一位商家的站。 */
+        Fixture(CmsMemberTemplate template, CmsMemberTemplate second) {
             topic.setId(TOPIC);
             topic.setMemberId(OWNER);
             topic.setStatus(1);
@@ -174,9 +211,18 @@ class AnswerableStopPublicationPathsTest {
             CmsTopicChapterMapper chapters = mock(CmsTopicChapterMapper.class);
             CmsMemberTemplateMapper templates = mock(CmsMemberTemplateMapper.class);
             ThemeStateKeyMapper keys = mock(ThemeStateKeyMapper.class);
-            when(nodes.selectCmsTopicNodeList(any())).thenReturn(Collections.singletonList(node));
+            java.util.List<CmsTopicNode> liveNodes = new java.util.ArrayList<>(Collections.singletonList(node));
+            java.util.List<CmsMemberTemplate> liveTemplates = new java.util.ArrayList<>(Collections.singletonList(template));
+            if (second != null) {
+                CmsTopicNode other = new CmsTopicNode();
+                other.setId(12L); other.setTopicId(TOPIC); other.setChapterId(20L); other.setTemplateId(second.getId());
+                other.setStatus(1L); other.setName("钟楼");
+                liveNodes.add(other);
+                liveTemplates.add(second);
+            }
+            when(nodes.selectCmsTopicNodeList(any())).thenReturn(liveNodes);
             when(chapters.selectCmsTopicChapterList(any())).thenReturn(Collections.singletonList(chapter));
-            when(templates.selectCmsMemberTemplateByIds(any())).thenReturn(Collections.singletonList(template));
+            when(templates.selectCmsMemberTemplateByIds(any())).thenReturn(liveTemplates);
             when(keys.selectByTopicId(TOPIC)).thenReturn(Collections.emptyList());
             compiler = new TopicRoutePublicationCompiler(nodes, templates, chapters, keys, Clock.systemUTC(), JSON,
                     new TopicRouteConfigValidator(), mock(CmsTopicMapper.class));
