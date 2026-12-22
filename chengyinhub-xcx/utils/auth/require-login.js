@@ -24,7 +24,7 @@ const REASONS = {
   play: '登录后即可开始游玩并保存进度',
   publish: '登录后即可发布作品',
   report: '登录后即可举报',
-  expired: '登录已过期，内容已保留',
+  expired: '登录已过期，请重新登录',
 };
 
 function resolveReason(options) {
