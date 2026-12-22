@@ -120,7 +120,7 @@ function createUploadClient(deps) {
       for (var i = 0; i < total; i++) {
         if (!settled[i]) {
           settled[i] = true;
-          failures.push({ index: i, filePath: filePaths[i], status: 'failed', reason: 'authExpired', msg: '登录已过期，请重新登录后再试' });
+          failures.push({ index: i, filePath: filePaths[i], status: 'failed', reason: 'authExpired', msg: '登录已过期，请重新登录' });
         }
       }
       settledCount = total;
@@ -246,7 +246,7 @@ function createUploadClient(deps) {
               if (!ok && !finished && !String(getUserID() || '')) { expireAll(); return; }
               if (!isCurrentOwner()) return;
               if (ok) start(index);
-              else settle(index, { status: 'failed', reason: 'authExpired', msg: '登录已过期，请重新登录后再试' });
+              else settle(index, { status: 'failed', reason: 'authExpired', msg: '登录已过期，请重新登录' });
             });
             return;
           }
@@ -353,7 +353,7 @@ function createUploadClient(deps) {
             expired = done = true;
             if (watchdog !== null) clearTimer(watchdog);
             watchdog = null;
-            onDone({ ok: false, reason: 'authExpired', msg: '登录已过期，请重新登录后再试' });
+            onDone({ ok: false, reason: 'authExpired', msg: '登录已过期，请重新登录' });
           };
           onExpiring(expire);
           reLogin(function (ok) {
@@ -363,7 +363,7 @@ function createUploadClient(deps) {
             if (done) return;
             if (String(getUserID() || '') !== member) return;
             if (ok) send();
-            else settle({ ok: false, reason: 'authExpired', msg: '登录已过期，请重新登录后再试' });
+            else settle({ ok: false, reason: 'authExpired', msg: '登录已过期，请重新登录' });
           });
           return;
         }

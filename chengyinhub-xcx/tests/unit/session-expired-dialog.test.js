@@ -62,7 +62,7 @@ test('续期失败才弹;文案与按钮照稿;页面在会话清空前收到失
     assert.equal(busy, false); assert.deepEqual(h.events, ['fail']); assert.deepEqual(h.toasts, [], '不叠提示');
     assert.equal(h.dialogs.length, 1);
     const d = h.dialogs[0];
-    assert.deepEqual([d.title, d.content, d.confirmText, d.cancelText], ['登录后继续', '登录已过期，填写的内容还在', '微信登录', '暂不登录']);
+    assert.deepEqual([d.title, d.content, d.confirmText, d.cancelText], ['登录后继续', '登录已过期，内容已保留', '微信登录', '暂不登录']);
     await h.answer(confirm); if (confirm) await h.exchange('7');
     assert.equal(!!h.app.getUserID(), confirm);
     assert.equal(h.sent(url).length, 1, url + ' 绝不代为重发'); assert.deepEqual(h.events, ['fail']);
@@ -73,7 +73,7 @@ test('续期失败才弹;文案与按钮照稿;页面在会话清空前收到失
 test('过期后点报名/支付:弹窗写明已过期,登录后不自动往下走,再点一次才执行', async () => {
   const h = mount(); await h.expire(h.send('/api/topic/list')); // 只有读请求过期,没弹过
   let paid = 0; const pay = () => { if (h.app.ensureLoginFor('checkout', pay)) paid++; };
-  pay(); assert.equal(h.dialogs[0].content, '登录已过期，填写的内容还在');
+  pay(); assert.equal(h.dialogs[0].content, '登录已过期，内容已保留');
   await h.answer(true); await h.exchange('7'); assert.equal(paid, 0);
   pay(); assert.equal(paid, 1); assert.equal(h.dialogs.length, 1);
 });
@@ -144,7 +144,7 @@ test('静默续期换回另一个账号:同样关掉原页面,请求停止', asy
 
 test('一直没登录的游客照旧:原文案,登录后续上一次;登录不算换账号', async () => {
   const h = mount({ user: '' }); h.send('/api/club/join').success(EXPIRED); await settle();
-  assert.notEqual(h.dialogs[0].content, '登录已过期，填写的内容还在');
+  assert.notEqual(h.dialogs[0].content, '登录已过期，内容已保留');
   await h.answer(true); await h.exchange('8');
   assert.equal(h.sent('/api/club/join').length, 2); assert.deepEqual(h.relaunched, []);
 });
