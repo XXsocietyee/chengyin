@@ -76,9 +76,11 @@ public class ContentSafetyGateImpl implements IContentSafetyGate {
 
         // 1)/2) 文本检测:命中 → BLOCK;异常 → PRE: fail-safe HOLD / POST: 打标放行
         if (hasText && enabled) {
-            if (req.getOpenid() == null || req.getOpenid().trim().isEmpty()) {
+            if ((req.getOpenid() == null || req.getOpenid().trim().isEmpty())
+                    && !wxContentSecurityService.canCheckTextWithoutOpenid()) {
                 // App 用户不一定拥有与小程序 appid 同源的 openid。缺失时不能伪造身份调用
                 // msgSecCheck v2，也不能把供应商参数错误误判成内容违规，统一进入人工复核。
+                // 第二审核通道打开时由 checkText 内部改走第二通道,结论口径不变。
                 return unsure(req, pre, "IDENTITY_REVIEW", "NORMAL");
             }
             try {

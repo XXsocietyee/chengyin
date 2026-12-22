@@ -41,6 +41,12 @@ public class PhotoCheckIntentService {
         independent.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
+    /** 账号注销:在调用方事务内删除本人的全部机审记录。 */
+    @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
+    public int eraseByMember(Long memberId) {
+        return mapper.eraseByMember(memberId);
+    }
+
     @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
     public PhotoCheckIntentView prepare(PhotoCheckIntentCommand command) {
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();

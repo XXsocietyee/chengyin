@@ -153,6 +153,18 @@ chengyin:
       enabled: ${CHENGYIN_SELFPLAY_XPAY_ENABLED:true}
       ios-jsapi-allowed: ${CHENGYIN_SELFPLAY_IOS_JSAPI_ALLOWED:true}
       goods: ${CHENGYIN_SELFPLAY_XPAY_GOODS:2900=routesolo29,4900=routeduo49,8900=routesquad89}
+  # 第二审核通道(微信审不了:无小程序 openid / 61010 / 40003)。默认关,关着时不发任何数据。
+  # 打开前需负责人与律师确认;说明见 docs/api/content-check.md。仓库里不放任何值。
+  content-check:
+    fallback:
+      enabled: ${CHENGYIN_CONTENT_CHECK_FALLBACK_ENABLED:false}
+      images-enabled: ${CHENGYIN_CONTENT_CHECK_FALLBACK_IMAGES_ENABLED:false}
+      provider: ${CHENGYIN_CONTENT_CHECK_FALLBACK_PROVIDER:aliyun}
+      endpoint: ${CHENGYIN_CONTENT_CHECK_FALLBACK_ENDPOINT:}
+      region-id: ${CHENGYIN_CONTENT_CHECK_FALLBACK_REGION_ID:}
+      deployment-region: ${CHENGYIN_CONTENT_CHECK_DEPLOYMENT_REGION:}
+      allowed-regions: ${CHENGYIN_CONTENT_CHECK_FALLBACK_ALLOWED_REGIONS:}
+      daily-limit: ${CHENGYIN_CONTENT_CHECK_FALLBACK_DAILY_LIMIT:20000}
 
 # 通行证与自玩票底层虚拟支付凭据占位（兼容 OFFER_ID/OFFERID、APP_KEY/APPKEY 两种环境变量命名，密钥仅从部署环境注入）
 platform-pass:
