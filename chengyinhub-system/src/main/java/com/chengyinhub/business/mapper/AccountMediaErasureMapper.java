@@ -23,8 +23,8 @@ public interface AccountMediaErasureMapper {
     int enqueue(@Param("memberId") Long memberId, @Param("objectKey") String objectKey, @Param("source") String source,
             @Param("uploadReceiptProven") boolean uploadReceiptProven, @Param("now") Date now);
 
-    /** 该会员已保留的文件重新排队、重新计时;objectKey 为空 = 他的全部。 */
-    int reopenKept(@Param("memberId") Long memberId, @Param("objectKey") String objectKey, @Param("now") Date now);
+    /** 该会员已保留或最终失败的文件重新排队、重新计时计次;objectKey 为空 = 他的全部。 */
+    int reopenKeptOrFailed(@Param("memberId") Long memberId, @Param("objectKey") String objectKey, @Param("now") Date now);
 
     /** state / reason / total。 */
     List<Map<String, Object>> countByState();

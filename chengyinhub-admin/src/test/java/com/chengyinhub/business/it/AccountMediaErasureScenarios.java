@@ -1022,6 +1022,39 @@ abstract class AccountMediaErasureScenarios {
         assertTrue(f.storage.deleted.isEmpty(), "最终失败后等人处理,不再自动删");
     }
 
+    /** 删帖后对象存储坏了一天多,文件停在最终失败。本人后来注销时要重新删、次数重新计;别人的失败行不动。 */
+    @Test
+    void aFileThatFailedForGoodIsTriedAgainWhenTheAccountIsDeleted() throws Exception {
+        f.member(A);
+        f.member(B);
+        String mine = upload(A);
+        String others = upload(B);
+        communityMedia(A, 7L, mine, mine, "ORPHANED");
+        communityMedia(B, 7L, others, others, "ORPHANED");
+        handOver(7L);
+        f.storage.deleteFailure = new IllegalStateException("fixture");
+        for (int round = 0; round < 10; round++) {
+            pass(3 * 24 * 60);
+            f.media.runOnce();
+        }
+        assertEquals("FAILED", state(mine));
+        assertEquals("FAILED", state(others));
+        f.storage.deleteFailure = null;
+        run(2);
+        assertTrue(f.storage.deleted.isEmpty(), "没有人注销时仍然等人处理");
+
+        f.deregister(A);
+        Map<String, Object> row = f.db.queryForMap(
+                "select state,attempt_count,last_error_code from account_media_erasure where object_key=?", mine);
+        assertEquals("PENDING", row.get("state"));
+        assertEquals(0, ((Number) row.get("attempt_count")).intValue());
+        assertNull(row.get("last_error_code"));
+        run(2);
+        assertEquals(List.of(mine), f.storage.deleted);
+        assertEquals("DONE", state(mine));
+        assertEquals("FAILED", state(others));
+    }
+
     @Test
     void aDeleteWhoseAnswerWasLostIsFinishedNextTime() throws Exception {
         String avatar = erasable();

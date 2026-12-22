@@ -130,7 +130,7 @@ public class AccountMediaErasureService {
 
     // ==================== 注销事务内:排队 ====================
 
-    /** 必须在注销事务内、清任何一行之前调用;事务回滚则队列行一起消失。可重复调用,已保留的文件重新查一遍。 */
+    /** 必须在注销事务内、清任何一行之前调用;事务回滚则队列行一起消失。可重复调用,已保留或最终失败的文件重新查一遍。 */
     public void collect(Long memberId) {
         Map<String, Map<String, String>> live = liveColumns();
         if (!live.containsKey(QUEUE)) {
@@ -159,7 +159,7 @@ public class AccountMediaErasureService {
         }
         Date now = clock.get();
         found.forEach((key, source) -> mapper.enqueue(memberId, key, source, false, now));
-        mapper.reopenKept(memberId, null, now);
+        mapper.reopenKeptOrFailed(memberId, null, now);
     }
 
     /**
@@ -183,7 +183,7 @@ public class AccountMediaErasureService {
                 boolean proven = "object_key".equals(column) && value(row, "upload_receipt_hash") != null;
                 for (String key : FileAddresses.objectKeys(address.toString())) {
                     mapper.enqueue(memberId, key, "community_post_media." + column, proven, now);
-                    mapper.reopenKept(memberId, key, now);
+                    mapper.reopenKeptOrFailed(memberId, key, now);
                 }
             }
         }

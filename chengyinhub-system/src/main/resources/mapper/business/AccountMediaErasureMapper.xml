@@ -33,10 +33,12 @@
         on duplicate key update upload_receipt_proven = greatest(upload_receipt_proven, values(upload_receipt_proven))
     </insert>
 
-    <update id="reopenKept">
+    <!-- 已封口的保留 asset_prior_state:重来时照样先查使用处,仍被使用才能还原登记表。 -->
+    <update id="reopenKeptOrFailed">
         update account_media_erasure
-        set state = 'PENDING', keep_reason = null, next_attempt_at = #{now}, create_time = #{now}, update_time = #{now}
-        where member_id = #{memberId} and state = 'KEPT'
+        set state = 'PENDING', keep_reason = null, last_error_code = null, attempt_count = 0,
+            next_attempt_at = #{now}, create_time = #{now}, update_time = #{now}
+        where member_id = #{memberId} and state in ('KEPT', 'FAILED')
         <if test="objectKey != null">and object_key = #{objectKey}</if>
     </update>
 
