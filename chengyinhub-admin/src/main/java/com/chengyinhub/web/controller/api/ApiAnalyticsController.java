@@ -3,6 +3,7 @@ package com.chengyinhub.web.controller.api;
 import com.chengyinhub.business.domain.dto.AnalyticsBatchDTO;
 import com.chengyinhub.business.domain.dto.AnalyticsEventDTO;
 import com.chengyinhub.business.service.IAnalyticsEventService;
+import com.chengyinhub.business.service.IAnalyticsPreferenceService;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.annotation.RateLimiter;
@@ -150,6 +151,8 @@ public class ApiAnalyticsController extends BaseController {
     ));
     @Autowired
     private IAnalyticsEventService analyticsEventService;
+    @Autowired(required = false)
+    private IAnalyticsPreferenceService analyticsPreferenceService;
 
     @Operation(summary = "批量上报行为事件")
     @PostMapping("/events/batch")
@@ -167,6 +170,11 @@ public class ApiAnalyticsController extends BaseController {
         }
         if (memberId == null) {
             return error("行为采集需要登录");
+        }
+        // 本人关掉了使用数据：不做任何业务读取、不落库，按正常确认返回，旧版 App 才不会一直重发。
+        // 写库那一侧（AnalyticsEventServiceImpl.recordBatch）在事务内再判一次，这里只是提前返回。
+        if (analyticsPreferenceService != null && analyticsPreferenceService.gate(memberId, false).dropAll()) {
+            return acceptedResult(request.getEvents().size());
         }
 
         String expectedActorScope = "member:" + memberId;
@@ -218,6 +226,10 @@ public class ApiAnalyticsController extends BaseController {
             }
             return error("事件幂等键已用于不同内容或未确认落库");
         }
+        return acceptedResult(accepted);
+    }
+
+    private AjaxResult acceptedResult(int accepted) {
         Map<String, Object> data = new HashMap<>();
         data.put("accepted", accepted);
         return success(data);

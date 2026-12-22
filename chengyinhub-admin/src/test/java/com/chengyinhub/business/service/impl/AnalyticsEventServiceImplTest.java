@@ -6,6 +6,7 @@ import com.chengyinhub.business.domain.dto.AnalyticsEventDTO;
 import com.chengyinhub.business.mapper.BizEventLogMapper;
 import com.chengyinhub.business.mapper.BizFunnelDailyMapper;
 import com.chengyinhub.business.mapper.CommunityPostMapper;
+import com.chengyinhub.business.service.IAnalyticsPreferenceService;
 import com.chengyinhub.business.service.IRecommendationService;
 import com.chengyinhub.business.domain.community.CommunityPost;
 import org.junit.jupiter.api.Test;
@@ -167,6 +168,7 @@ class AnalyticsEventServiceImplTest {
         ReplayFixture() {
             ReflectionTestUtils.setField(service, "bizEventLogMapper", mapper);
             ReflectionTestUtils.setField(service, "recommendationService", recommendation);
+            ReflectionTestUtils.setField(service, "analyticsPreferenceService", keepAll());
             when(mapper.insertBizEventLog(any(BizEventLog.class))).thenAnswer(invocation -> {
                 BizEventLog event = invocation.getArgument(0);
                 String key = key(event);
@@ -217,6 +219,7 @@ class AnalyticsEventServiceImplTest {
         AnalyticsEventServiceImpl service = new AnalyticsEventServiceImpl();
         ReflectionTestUtils.setField(service, "bizEventLogMapper", eventLogMapper);
         ReflectionTestUtils.setField(service, "recommendationService", recommendationService);
+        ReflectionTestUtils.setField(service, "analyticsPreferenceService", keepAll());
 
         AnalyticsEventDTO item = new AnalyticsEventDTO();
         item.setEventName("community_post_qualified_view");
@@ -263,6 +266,7 @@ class AnalyticsEventServiceImplTest {
         ReflectionTestUtils.setField(service, "bizEventLogMapper", eventLogMapper);
         ReflectionTestUtils.setField(service, "bizFunnelDailyMapper", funnelDailyMapper);
         ReflectionTestUtils.setField(service, "recommendationService", recommendationService);
+        ReflectionTestUtils.setField(service, "analyticsPreferenceService", keepAll());
 
         AnalyticsEventDTO item = new AnalyticsEventDTO();
         item.setEventName("community_post_open");
@@ -272,5 +276,13 @@ class AnalyticsEventServiceImplTest {
         service.recordBatch(1001L, request);
 
         org.mockito.Mockito.verifyNoInteractions(funnelDailyMapper);
+    }
+
+    /** 今天的行为（缺省开）：开关服务放行全部事件。 */
+    static IAnalyticsPreferenceService keepAll() {
+        IAnalyticsPreferenceService preferences = mock(IAnalyticsPreferenceService.class);
+        when(preferences.gate(any(), org.mockito.ArgumentMatchers.anyBoolean()))
+                .thenReturn(IAnalyticsPreferenceService.Gate.KEEP_ALL);
+        return preferences;
     }
 }

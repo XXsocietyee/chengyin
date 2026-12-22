@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.chengyinhub.business.mapper.TmsBrowseRecordMapper;
 import com.chengyinhub.business.domain.TmsBrowseRecord;
+import com.chengyinhub.business.service.IAnalyticsPreferenceService;
 import com.chengyinhub.business.service.ITmsBrowseRecordService;
 
 /**
@@ -21,6 +22,10 @@ public class TmsBrowseRecordServiceImpl implements ITmsBrowseRecordService
 {
     @Autowired
     private TmsBrowseRecordMapper tmsBrowseRecordMapper;
+
+    /** 会员「使用数据」开关：浏览记录也是使用数据，关掉（或读不到开关）时不记。 */
+    @Autowired
+    private IAnalyticsPreferenceService analyticsPreferenceService;
 
     /**
      * 查询主题/活动浏览记录
@@ -55,6 +60,11 @@ public class TmsBrowseRecordServiceImpl implements ITmsBrowseRecordService
     @Override
     public int insertTmsBrowseRecord(TmsBrowseRecord tmsBrowseRecord)
     {
+        Long memberId = tmsBrowseRecord.getMemberId();
+        if (memberId != null && (analyticsPreferenceService == null
+                || analyticsPreferenceService.gate(memberId, false).dropAll())) {
+            return 0;
+        }
         tmsBrowseRecord.setCreateTime(DateUtils.getNowDate());
         return tmsBrowseRecordMapper.insertTmsBrowseRecord(tmsBrowseRecord);
     }
