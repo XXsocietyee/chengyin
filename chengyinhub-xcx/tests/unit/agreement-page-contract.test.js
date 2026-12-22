@@ -20,8 +20,8 @@ function assertAgreementContract(docs, source, wxml) {
   // ② 提审包必须是已定稿文本，不能再把占位说明展示给用户
   assert.doesNotMatch(docs, /占位版本|占位文案|占位说明|正式条款以|最终发布版|法务\/律师最终版本|待填】/);
   assert.doesNotMatch(docs, /吾令|锦业路1号绿地领海/);
-  assert.match(docs, /【公司中文全称待填】/);
-  assert.match(docs, /【注册地址待填】/);
+  assert.match(docs, /上海城瘾科技有限公司/);
+  assert.match(docs, /上海市浦东新区龙东大道6111号1幢C303室/);
   assert.match(docs, /15229020419/);
   assert.match(docs, /2026-08-12/);
   assert.match(docs, /version:\s*'v2\.2'/);
@@ -175,7 +175,7 @@ test('协议契约的变异负控确实能变红', () => {
   // 把占位说明加回提审文本
   assert.throws(() => assertAgreementContract(docs + '\n// 占位版本', source, wxml));
   // 摘掉运营主体
-  assert.throws(() => assertAgreementContract(docs.replace(/【公司中文全称待填】/g, '运营方'), source, wxml));
+  assert.throws(() => assertAgreementContract(docs.replace(/上海城瘾科技有限公司/g, '运营方'), source, wxml));
   // 弹窗改成自己内联抄一份法律文本
   assert.throws(() => assertSheetSharesSource(
     fs.readFileSync(SHEET_JS_PATH, 'utf8') + "\nconst COPY = [{ h: '一、协议的接受与变更' }];\n",
