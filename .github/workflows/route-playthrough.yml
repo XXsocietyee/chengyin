@@ -1,0 +1,84 @@
+name: Route play-through harness
+
+# r17-L26:每条城市路线 / 圣诞颂歌路线在上手机之前先「走一遍」。
+#   1. sql/ 种子与迁移重放出的夹具必须与仓里一致(改了种子忘了重生成就红);
+#   2. 小程序真页面逐状态数下一步入口(含 12-21 颂歌死路的负对照);
+#   3. 后端生产路由内核逐站先错后对、走遍分支到结局。
+# 只读、无密钥、无部署;两个 job 都是 GitHub 托管 ubuntu-latest,几分钟内跑完。
+on:
+  pull_request:
+    paths:
+      - 'sql/**'
+      - 'chengyinhub-admin/sql/**'
+      - 'docs/handoff/official-20-topics-snapshot.json'
+      - 'ci/migration-dependencies.json'
+      - 'ci/route-playthrough/**'
+      - 'chengyinhub-xcx/pages/play/**'
+      - 'chengyinhub-xcx/utils/**'
+      - 'chengyinhub-xcx/components/**'
+      - 'chengyinhub-xcx/tests/helpers/route-playthrough-page.js'
+      - 'chengyinhub-xcx/tests/unit/route-playthrough-harness.test.js'
+      - 'chengyinhub-system/src/main/java/**'
+      - 'chengyinhub-common/src/main/java/**'
+      - 'chengyinhub-admin/src/test/java/com/chengyinhub/business/service/impl/RoutePlaythroughHarnessTest.java'
+      - '.github/workflows/route-playthrough.yml'
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: route-playthrough-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fixture-and-mini:
+    name: Route play-through · fixture + mini program
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fixture matches the sql/ replay
+        run: node ci/route-playthrough/build-fixture.js --check
+      - name: Mini program walks every route (and the 12-21 negative control)
+        working-directory: chengyinhub-xcx
+        run: node --test tests/unit/route-playthrough-harness.test.js
+      - name: Preserve mini coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: route-playthrough-mini-${{ github.run_attempt }}
+          path: ci/route-playthrough/out/mini-coverage.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  backend:
+    name: Route play-through · backend engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Walk every route through the production route engine
+        env:
+          MAVEN_OPTS: -Xmx1536m
+        run: mvn -B -q -pl chengyinhub-admin -am -Dtest=RoutePlaythroughHarnessTest -Dsurefire.failIfNoSpecifiedTests=false test
+      - name: Preserve backend coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: route-playthrough-backend-${{ github.run_attempt }}
+          path: |
+            chengyinhub-admin/target/route-playthrough/backend-coverage.json
+            chengyinhub-admin/target/surefire-reports/*RoutePlaythrough*
+          if-no-files-found: warn
+          retention-days: 14

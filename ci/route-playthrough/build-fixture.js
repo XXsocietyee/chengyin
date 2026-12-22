@@ -5,6 +5,8 @@
  *
  *   node ci/route-playthrough/build-fixture.js          重新生成 ci/route-playthrough/routes.fixture.json
  *   node ci/route-playthrough/build-fixture.js --check  夹具与 SQL 不一致就失败(CI 用:改了种子 / 迁移忘了重生成)
+ *   node ci/route-playthrough/build-fixture.js --app-out <chein-app>/Tests/Fixtures/RoutePlaythrough/routes.app.json
+ *       同时写一份给 chein-app 的精简版(只留章节块流与站点顺序;带主夹具的 sha256,两边对得上)
  *
  * 来源与顺序(与线上执行顺序一致,见 ci/migration_ledger.py 与各文件头注释):
  *   1. 20 条城市路线的线上导出 docs/handoff/official-20-topics-snapshot.json(12-04 大改之后的生产快照,
@@ -213,6 +215,19 @@ function main() {
     return;
   }
   fs.writeFileSync(OUT, text);
+  const appIdx = process.argv.indexOf('--app-out');
+  if (appIdx > 0 && process.argv[appIdx + 1]) {
+    const app = { schema: 'route-playthrough-app/1', note: '由 chengyin 仓 ci/route-playthrough/build-fixture.js --app-out 生成,勿手改',
+      sourceFixtureSha256: crypto.createHash('sha256').update(text).digest('hex'),
+      routes: fixture.routes.map((r) => ({ topicId: r.topicId, kind: r.kind, name: r.name, subtitle: r.subtitle,
+        chapters: r.chapters.map((c) => ({ id: c.id, sortId: c.sortId, name: c.name, ending: c.ending, blocks: c.blocks })),
+        nodes: r.nodes.map((n) => ({ id: n.id, chapterId: n.chapterId, sortId: n.sortId, name: n.name })) })) };
+    const appText = '{\n"schema": ' + JSON.stringify(app.schema) + ',\n"note": ' + JSON.stringify(app.note) + ',\n"sourceFixtureSha256": ' + JSON.stringify(app.sourceFixtureSha256)
+      + ',\n"routes": [\n' + app.routes.map((r) => JSON.stringify(r)).join(',\n') + '\n]}\n';
+    fs.mkdirSync(path.dirname(path.resolve(process.argv[appIdx + 1])), { recursive: true });
+    fs.writeFileSync(path.resolve(process.argv[appIdx + 1]), appText);
+    console.log('写出 chein-app 精简夹具 ' + process.argv[appIdx + 1] + '(主夹具 sha256 ' + app.sourceFixtureSha256.slice(0, 12) + ')');
+  }
   const rolled = fixture.sources.filter((s) => s.rolledBack);
   console.log('写出 ' + path.relative(ROOT, OUT) + ':' + fixture.routes.length + ' 条路线,' + fixture.sources.length + ' 份 SQL' + (rolled.length ? ',其中回滚 ' + rolled.length + ' 份' : ''));
   for (const s of rolled) console.log('  回滚 ' + s.file + ':' + s.rolledBack);
