@@ -52,6 +52,15 @@ test('主题详情挂社交证明与通票行;购买层有「买一份送给好�
   assert.match(js, /giftProductId\(res\.data, String\(topicId\)\)/)
 })
 
+test('自检:购买层送礼入口默认关——只有服务端 giftBuyEntry === true 才算可赠送商品(#459 期间送礼不开)', () => {
+  const js = read('pages/topic/index/index.js')
+  assert.match(js, /\.giftBuyEntry === true \? giftProductId\(res\.data, String\(topicId\)\) : ''/)
+  const ctl = fs.readFileSync(path.join(ROOT, '../chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/api/ApiConfigController.java'), 'utf8')
+  assert.match(ctl, /"giftBuyEntry",/)
+  const sql = fs.readFileSync(path.join(ROOT, '../sql/draft_20261222_r17_l24_gift_buy_entry_flag.sql'), 'utf8')
+  assert.match(sql, /'feature\.flag\.giftBuyEntry', 'false'/)
+})
+
 test('购买层票种图标文件存在(r16 efef5681 误删)', () => {
   for (const k of ['one', 'two', 'team']) assert.ok(fs.existsSync(path.join(ROOT, 'pages/topic/images/icon_' + k + '.svg')), k)
 })

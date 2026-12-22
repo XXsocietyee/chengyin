@@ -14,6 +14,9 @@ public interface GiftEntitlementMapper {
 
     GiftEntitlement selectById(@Param("id") Long id);
 
+    /** r17-L24 自检：买家本人范围内按 id 取礼品（归属写在 WHERE 里，别人的礼品与不存在同为 null）。 */
+    GiftEntitlement selectByIdAndBuyer(@Param("id") Long id, @Param("buyerMemberId") Long buyerMemberId);
+
     GiftEntitlement selectByOrderId(@Param("orderId") Long orderId);
 
     GiftEntitlement selectByTokenHashForUpdate(@Param("tokenHash") String tokenHash);

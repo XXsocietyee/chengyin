@@ -263,8 +263,8 @@ public class GiftEntitlementServiceImpl implements IGiftEntitlementService {
     public Map<String, Object> resendClaimToken(long callerMemberId, Long giftId) {
         requireMember(callerMemberId);
         if (giftId == null || giftId <= 0) throw MarketingProductException.badRequest("GIFT_REQUIRED", "请选择礼品");
-        GiftEntitlement gift = giftMapper.selectById(giftId);
-        // 不是自己买的礼品与不存在同一个回答，不泄露别人礼品是否存在
+        // 归属写在 WHERE 里（id + buyer_member_id）；Java 侧再核一次。不是自己买的与不存在同一个回答，不泄露别人礼品是否存在
+        GiftEntitlement gift = giftMapper.selectByIdAndBuyer(giftId, callerMemberId);
         if (gift == null || !Long.valueOf(callerMemberId).equals(gift.getBuyerMemberId())) {
             throw MarketingProductException.notFound("GIFT_NOT_FOUND", "礼品不存在");
         }

@@ -16,6 +16,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -46,7 +47,7 @@ class GiftResendClaimTokenTest {
         gift.setStatus(GiftEntitlement.STATUS_PENDING);
         gift.setClaimTokenHash(MarketingClaimTokenCodec.sha256Hex(token));
         gift.setClaimExpiresAt(storedExpiry);
-        when(gifts.selectById(1L)).thenReturn(gift);
+        when(gifts.selectByIdAndBuyer(1L, BUYER)).thenReturn(gift);
         return gift;
     }
 
@@ -57,7 +58,7 @@ class GiftResendClaimTokenTest {
         pending(exp, new Date((exp + 1) * 1000L));
         Map<String, Object> out = service.resendClaimToken(BUYER, 1L);
         assertEquals(MarketingClaimTokenCodec.issue(MarketingClaimTokenCodec.GIFT_PREFIX, PUBLIC_ID, exp, SECRET), out.get("claimToken"));
-        verify(gifts).selectById(1L);
+        verify(gifts).selectByIdAndBuyer(1L, BUYER);
         verifyNoMoreInteractions(gifts); // 只读：不改库
     }
 
@@ -86,6 +87,23 @@ class GiftResendClaimTokenTest {
         GiftEntitlement gift = pending(exp, new Date(exp * 1000L));
         gift.setClaimTokenHash("00");
         assertReason("GIFT_RESEND_UNAVAILABLE", () -> service.resendClaimToken(BUYER, 1L));
+    }
+
+    @Test
+    void ownershipIsScopedInTheQueryNotOnlyInJava() {
+        long exp = System.currentTimeMillis() / 1000L + 86400L;
+        pending(exp, new Date(exp * 1000L));
+        // 别人来取：按 (id, 别人的 member id) 查不到 → 与不存在同一个回答；从不按 id 单独加载
+        assertReason("GIFT_NOT_FOUND", () -> service.resendClaimToken(99L, 1L));
+        verify(gifts).selectByIdAndBuyer(1L, 99L);
+        verify(gifts, never()).selectById(org.mockito.ArgumentMatchers.anyLong());
+        // 即使映射层误返回别人的行，Java 侧仍拒绝
+        GiftEntitlement foreign = new GiftEntitlement();
+        foreign.setId(2L);
+        foreign.setBuyerMemberId(BUYER);
+        foreign.setStatus(GiftEntitlement.STATUS_PENDING);
+        when(gifts.selectByIdAndBuyer(2L, 99L)).thenReturn(foreign);
+        assertReason("GIFT_NOT_FOUND", () -> service.resendClaimToken(99L, 2L));
     }
 
     private void assertReason(String reason, Runnable action) {
