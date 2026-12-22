@@ -13,13 +13,24 @@ import org.springframework.stereotype.Component;
 @Component
 public class ClubRsvpFeatureGate {
     static final String CONFIG_KEY = "feature.flag.clubRsvp";
+    /** 来宾(免登录)回复的单独开关;不进 /api/config/features,无此行 = 关。 */
+    static final String GUEST_REPLY_KEY = "feature.flag.clubGuestReply";
 
     @Autowired
     private ISysConfigService configService;
 
     public boolean isEnabled() {
+        return on(CONFIG_KEY);
+    }
+
+    /** 只看来宾开关本身;总闸 clubRsvp 由调用方先判。 */
+    public boolean guestReplyEnabled() {
+        return on(GUEST_REPLY_KEY);
+    }
+
+    private boolean on(String key) {
         try {
-            String value = configService.selectConfigByKey(CONFIG_KEY);
+            String value = configService.selectConfigByKey(key);
             if (value == null) return false;
             String v = value.trim();
             return "true".equalsIgnoreCase(v) || "1".equals(v);

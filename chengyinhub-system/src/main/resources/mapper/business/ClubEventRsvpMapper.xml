@@ -12,7 +12,8 @@
         <result property="shareLinkId" column="share_link_id"/>
         <result property="guestName" column="guest_name"/>
         <result property="guestContactType" column="guest_contact_type"/>
-        <result property="guestContact" column="guest_contact"/>
+        <result property="guestContactEnc" column="guest_contact_enc"/>
+        <result property="guestErasedAt" column="guest_erased_at"/>
         <result property="version" column="version"/>
         <result property="createTime" column="create_time"/>
         <result property="updateTime" column="update_time"/>
@@ -61,13 +62,14 @@
 
     <insert id="upsertGuestRsvp" parameterType="com.chengyinhub.business.domain.clubloop.ClubEventRsvp">
         insert into club_event_rsvp (activity_id, club_id, member_id, response, source, share_link_id, guest_name,
-                                     guest_contact_type, guest_contact, guest_key, version, create_time, update_time)
+                                     guest_contact_type, guest_contact_enc, guest_key, version, create_time, update_time)
         values (#{activityId}, #{clubId}, null, #{response}, 'LINK', #{shareLinkId}, #{guestName},
-                #{guestContactType}, #{guestContact}, #{guestKey}, 0, #{createTime}, #{updateTime})
+                #{guestContactType}, #{guestContactEnc}, #{guestKey}, 0, #{createTime}, #{updateTime})
         on duplicate key update
             version = version + 1,
             update_time = values(update_time),
             guest_name = values(guest_name),
+            guest_contact_enc = values(guest_contact_enc),
             response = values(response)
     </insert>
 
@@ -198,6 +200,33 @@
         update club_event_photo
         set state = 'HIDDEN', hidden_by_member_id = #{actorId}, update_time = #{now}
         where id = #{id} and activity_id = #{activityId} and state = 'VISIBLE'
+    </update>
+
+    <!-- ==== 留存(DataRetentionServiceImpl):活动结束 30 天后清来宾称呼/联系方式/盲索引,保留行与回复(人数不变) ====
+         结束时间 = end_date;无 end_date 按 start_date + 4 小时(调用方传 startCutoff = cutoff - 4h);活动行已没有按回复时间。 -->
+    <select id="clubRsvpTableExists" resultType="int">
+        select count(1) from information_schema.tables
+        where table_schema = database() and table_name = 'club_event_rsvp'
+    </select>
+
+    <update id="eraseExpiredGuestDetails">
+        update club_event_rsvp
+        set guest_name = null, guest_contact_type = null, guest_contact_enc = null, guest_key = null,
+            guest_erased_at = #{now}
+        where id in (
+            select id from (
+                select r.id
+                from club_event_rsvp r
+                left join cms_activity a on a.id = r.activity_id
+                where r.member_id is null and r.guest_erased_at is null
+                  and ((a.end_date is not null and a.end_date &lt; #{cutoff})
+                    or (a.end_date is null and a.start_date is not null and a.start_date &lt; #{startCutoff})
+                    or (a.id is null and r.update_time &lt; #{cutoff})
+                    or (a.id is not null and a.end_date is null and a.start_date is null and r.update_time &lt; #{cutoff}))
+                order by r.id
+                limit #{limit}
+            ) due
+        )
     </update>
 
     <!-- ==== 注销(AccountFootprintEraser):每张表一条,只按会员列 ==== -->

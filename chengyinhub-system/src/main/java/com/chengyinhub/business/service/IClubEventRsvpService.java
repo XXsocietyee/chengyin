@@ -18,6 +18,9 @@ public interface IClubEventRsvpService {
 
     Map<String, Object> invite(String token);
 
+    /** 来宾回复前置检查(不读请求体):总闸关 404;来宾开关关或 PII 密钥缺失 409 GUEST_REPLY_OFF。 */
+    void requireGuestReplyOpen();
+
     Map<String, Object> guestRsvp(String token, String response, String name, String contactType, String contact);
 
     Map<String, Object> photos(Long memberId, Long activityId, Long beforeId);

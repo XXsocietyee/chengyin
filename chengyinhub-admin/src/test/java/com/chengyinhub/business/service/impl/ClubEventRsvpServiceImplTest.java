@@ -11,6 +11,7 @@ import com.chengyinhub.business.mapper.ClubEventRsvpMapper;
 import com.chengyinhub.business.mapper.CmsActivityMapper;
 import com.chengyinhub.business.service.IClubMemberService;
 import com.chengyinhub.business.service.IClubService;
+import com.chengyinhub.business.security.PiiCryptoService;
 import com.chengyinhub.business.service.IUmsMemberService;
 import com.chengyinhub.common.exception.ServiceException;
 import com.chengyinhub.system.service.ISysConfigService;
@@ -33,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
@@ -60,11 +62,17 @@ class ClubEventRsvpServiceImplTest {
     private AppMediaAssetService mediaService;
     private CmsActivity activity;
     private Club club;
+    private PiiCryptoService pii;
 
     @BeforeEach
     void setUp() {
         config = mock(ISysConfigService.class);
         when(config.selectConfigByKey("feature.flag.clubRsvp")).thenReturn("true");
+        when(config.selectConfigByKey("feature.flag.clubGuestReply")).thenReturn("true");
+        pii = mock(PiiCryptoService.class);
+        when(pii.isEnabled()).thenReturn(true);
+        when(pii.encrypt(anyString())).thenAnswer(call -> "v1:enc(" + call.getArgument(0) + ")");
+        when(pii.blindIndex(anyString())).thenAnswer(call -> "bi(" + call.getArgument(0) + ")");
         ClubRsvpFeatureGate gate = new ClubRsvpFeatureGate();
         ReflectionTestUtils.setField(gate, "configService", config);
         mapper = mock(ClubEventRsvpMapper.class);
@@ -82,6 +90,7 @@ class ClubEventRsvpServiceImplTest {
         ReflectionTestUtils.setField(service, "memberService", mock(IUmsMemberService.class));
         ReflectionTestUtils.setField(service, "mediaAssetMapper", media);
         ReflectionTestUtils.setField(service, "mediaAssetService", mediaService);
+        ReflectionTestUtils.setField(service, "pii", pii);
         service.clock = () -> new Date(NOW);
         when(mapper.countVisibleActivity(anyLong(), any())).thenReturn(1);
 
@@ -251,7 +260,7 @@ class ClubEventRsvpServiceImplTest {
         ClubEventRsvp guest = new ClubEventRsvp();
         guest.setId(8L);
         guest.setGuestName("小鹿同学");
-        guest.setGuestContact("13800000000");
+        guest.setGuestContactEnc("v1:enc(13800000000)");
         when(mapper.selectGuests(eq(ACTIVITY), eq("GOING"), isNull(), anyInt())).thenReturn(List.of(guest));
 
         Map<String, Object> out = service.guests(VIEWER, ACTIVITY, "GOING", null);
@@ -259,6 +268,21 @@ class ClubEventRsvpServiceImplTest {
         List<Map<String, Object>> items = (List<Map<String, Object>>) out.get("items");
         assertEquals("小*", items.get(0).get("nickname"));
         assertFalse(items.get(0).containsKey("contact"), "联系方式不出现在名单里");
+    }
+
+    @Test
+    void aGuestWhoseDetailsWereErasedAfterRetentionShowsAsGuest() {
+        ClubEventRsvp mine = new ClubEventRsvp();
+        mine.setMemberId(VIEWER);
+        when(mapper.selectMemberRsvp(ACTIVITY, VIEWER)).thenReturn(mine);
+        ClubEventRsvp erased = new ClubEventRsvp();
+        erased.setId(9L);
+        erased.setGuestErasedAt(new Date(NOW - HOUR));
+        when(mapper.selectGuests(eq(ACTIVITY), eq("GOING"), isNull(), anyInt())).thenReturn(List.of(erased));
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> items = (List<Map<String, Object>>) service.guests(VIEWER, ACTIVITY, "GOING", null).get("items");
+        assertEquals("来宾", items.get(0).get("nickname"));
     }
 
     // ------------------------------------------------------------ share link
@@ -318,6 +342,33 @@ class ClubEventRsvpServiceImplTest {
     }
 
     @Test
+    void guestRepliesAreOffWithoutTheirOwnSwitchOrWithoutThePiiKey() {
+        ClubEventShareLink link = new ClubEventShareLink();
+        link.setId(3L);
+        link.setActivityId(ACTIVITY);
+        link.setToken(TOKEN);
+        when(mapper.selectShareLinkByToken(TOKEN)).thenReturn(link);
+
+        when(config.selectConfigByKey("feature.flag.clubGuestReply")).thenReturn(null);
+        assertEquals(false, service.invite(TOKEN).get("guestReplyAllowed"), "无此行 = 关,落地页照常");
+        ServiceException off = assertThrows(ServiceException.class, service::requireGuestReplyOpen);
+        assertEquals(409, off.getCode().intValue());
+        assertEquals("GUEST_REPLY_OFF", reason(off));
+        assertEquals("GUEST_REPLY_OFF", reason(assertThrows(ServiceException.class,
+                () -> service.guestRsvp(TOKEN, "GOING", "小鹿", "PHONE", "+8613800000000"))));
+
+        when(config.selectConfigByKey("feature.flag.clubGuestReply")).thenReturn("true");
+        when(pii.isEnabled()).thenReturn(false);
+        assertEquals(false, service.invite(TOKEN).get("guestReplyAllowed"));
+        assertEquals("GUEST_REPLY_OFF", reason(assertThrows(ServiceException.class, service::requireGuestReplyOpen)));
+        verify(mapper, never()).upsertGuestRsvp(any());
+        verify(pii, never()).encrypt(anyString());
+
+        when(config.selectConfigByKey("feature.flag.clubRsvp")).thenReturn("false");
+        assertEquals(404, assertThrows(ServiceException.class, service::requireGuestReplyOpen).getCode().intValue(), "总闸关一律 404");
+    }
+
+    @Test
     void guestRsvpNormalizesContactAndKeysOnItsHash() {
         ClubEventShareLink link = new ClubEventShareLink();
         link.setId(3L);
@@ -330,8 +381,8 @@ class ClubEventRsvpServiceImplTest {
         verify(mapper).upsertGuestRsvp(row.capture());
         assertNull(row.getValue().getMemberId());
         assertEquals("小鹿", row.getValue().getGuestName());
-        assertEquals("deer@example.com", row.getValue().getGuestContact());
-        assertEquals(ClubEventRsvpServiceImpl.sha256("EMAIL:deer@example.com"), row.getValue().getGuestKey());
+        assertEquals("v1:enc(deer@example.com)", row.getValue().getGuestContactEnc(), "只存密文");
+        assertEquals("bi(EMAIL:deer@example.com)", row.getValue().getGuestKey(), "盲索引");
         assertEquals(3L, row.getValue().getShareLinkId());
 
         assertEquals("CONTACT_INVALID", reason(assertThrows(ServiceException.class,

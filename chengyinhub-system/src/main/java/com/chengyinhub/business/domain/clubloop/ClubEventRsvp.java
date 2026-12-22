@@ -2,7 +2,7 @@ package com.chengyinhub.business.domain.clubloop;
 
 import java.util.Date;
 
-/** 俱乐部活动回复(意向,非报名)。member_id 与 guest_key 恰有其一。 */
+/** 俱乐部活动回复(意向,非报名)。登录回复只有 member_id;来宾回复有 guest_key,活动结束 30 天后来宾资料清空(guest_erased_at)。 */
 public class ClubEventRsvp {
     public static final String GOING = "GOING";
     public static final String INTERESTED = "INTERESTED";
@@ -19,8 +19,10 @@ public class ClubEventRsvp {
     private Long shareLinkId;
     private String guestName;
     private String guestContactType;
-    private String guestContact;
+    /** PiiCryptoService.encrypt 的密文(v1:…),明文不落库。 */
+    private String guestContactEnc;
     private String guestKey;
+    private Date guestErasedAt;
     private Integer version;
     private Date createTime;
     private Date updateTime;
@@ -50,8 +52,10 @@ public class ClubEventRsvp {
     public void setGuestName(String guestName) { this.guestName = guestName; }
     public String getGuestContactType() { return guestContactType; }
     public void setGuestContactType(String guestContactType) { this.guestContactType = guestContactType; }
-    public String getGuestContact() { return guestContact; }
-    public void setGuestContact(String guestContact) { this.guestContact = guestContact; }
+    public String getGuestContactEnc() { return guestContactEnc; }
+    public void setGuestContactEnc(String guestContactEnc) { this.guestContactEnc = guestContactEnc; }
+    public Date getGuestErasedAt() { return guestErasedAt; }
+    public void setGuestErasedAt(Date guestErasedAt) { this.guestErasedAt = guestErasedAt; }
     public String getGuestKey() { return guestKey; }
     public void setGuestKey(String guestKey) { this.guestKey = guestKey; }
     public Integer getVersion() { return version; }

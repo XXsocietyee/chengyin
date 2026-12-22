@@ -1,5 +1,6 @@
 package com.chengyinhub.web.controller.api;
 
+import com.alibaba.fastjson2.JSON;
 import com.chengyinhub.business.service.IClubEventRsvpService;
 import com.chengyinhub.common.annotation.Anonymous;
 import com.chengyinhub.common.annotation.RateLimiter;
@@ -8,8 +9,10 @@ import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.core.text.Convert;
 import com.chengyinhub.common.enums.LimitType;
+import com.chengyinhub.common.exception.ServiceException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,6 +20,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -75,14 +82,41 @@ public class ApiClubEventRsvpController extends BaseController {
         return success(service.invite(token));
     }
 
-    @Operation(summary = "经分享链接免登录回复(称呼 + 手机号或邮箱)")
+    @Operation(summary = "经分享链接免登录回复(称呼 + 手机号或邮箱)；开关 feature.flag.clubGuestReply 关时 409 GUEST_REPLY_OFF")
     @Anonymous
     @RateLimiter(key = "club_event_guest_rsvp:", time = 60, count = 10, limitType = LimitType.IP)
     @PostMapping("/invite/{token}/rsvp")
-    public AjaxResult guestRsvp(@PathVariable("token") String token,
-                                @RequestBody(required = false) Map<String, Object> body) {
+    public AjaxResult guestRsvp(@PathVariable("token") String token, HttpServletRequest request) {
+        // 先判开关，再读请求体：开关关着时称呼和联系方式不进入任何处理
+        service.requireGuestReplyOpen();
+        Map<String, Object> body = readBody(request);
         return success(service.guestRsvp(token, str(body, "response"), str(body, "name"),
                 str(body, "contactType"), str(body, "contact")));
+    }
+
+    /** 来宾回复的请求体很小(称呼 + 联系方式);超过 GUEST_BODY_LIMIT 直接拒绝。 */
+    static final int GUEST_BODY_LIMIT = 4096;
+
+    static Map<String, Object> readBody(HttpServletRequest request) {
+        byte[] raw;
+        try (InputStream in = request.getInputStream()) {
+            raw = in.readNBytes(GUEST_BODY_LIMIT + 1);
+        } catch (IOException e) {
+            throw badBody();
+        }
+        if (raw.length > GUEST_BODY_LIMIT) throw badBody();
+        if (raw.length == 0) return null;
+        try {
+            return JSON.parseObject(new String(raw, StandardCharsets.UTF_8));
+        } catch (RuntimeException e) {
+            throw badBody();
+        }
+    }
+
+    private static ServiceException badBody() {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("reason", "BODY_INVALID");
+        return new ServiceException("请求内容无效", HttpStatus.BAD_REQUEST).setData(data);
     }
 
     @Operation(summary = "照片墙(来过的人和俱乐部成员可见，只出审核通过的照片)")

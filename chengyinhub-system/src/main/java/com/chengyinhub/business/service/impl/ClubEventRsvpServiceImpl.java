@@ -10,6 +10,7 @@ import com.chengyinhub.business.domain.clubloop.ClubEventShareLink;
 import com.chengyinhub.business.mapper.AppMediaAssetMapper;
 import com.chengyinhub.business.mapper.ClubEventRsvpMapper;
 import com.chengyinhub.business.mapper.CmsActivityMapper;
+import com.chengyinhub.business.security.PiiCryptoService;
 import com.chengyinhub.business.service.IClubEventRsvpService;
 import com.chengyinhub.business.service.IClubMemberService;
 import com.chengyinhub.business.service.IClubService;
@@ -24,16 +25,12 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Date;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -89,6 +86,8 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
     private AppMediaAssetService mediaAssetService;
     @Autowired(required = false)
     private ISensitiveContentLibrary sensitiveLibrary;
+    @Autowired
+    private PiiCryptoService pii;
 
     /** 可替换的时钟,测试用。 */
     Supplier<Date> clock = Date::new;
@@ -154,7 +153,9 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
                 boolean guest = r.getMemberId() == null;
                 item.put("guest", guest);
                 if (guest) {
-                    item.put("nickname", governor ? r.getGuestName() : maskName(r.getGuestName()));
+                    // 活动结束 30 天后来宾称呼已清空(guest_erased_at),只显示「来宾」
+                    String guestName = r.getGuestName();
+                    item.put("nickname", guestName == null ? "来宾" : governor ? guestName : maskName(guestName));
                     item.put("avatar", null);
                 } else {
                     item.put("nickname", r.getNickname());
@@ -238,16 +239,34 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
         out.put("counts", visibleCounts);
         out.put("faces", membersOnly ? new ArrayList<>() : faces(ev.activity.getId()));
         out.put("membersOnly", membersOnly);
-        out.put("guestReplyAllowed", !membersOnly && openForReplies(ev));
+        out.put("guestReplyAllowed", !membersOnly && openForReplies(ev) && guestReplyOn());
         out.put("contactTypes", List.of("PHONE", "EMAIL"));
         return out;
+    }
+
+    @Override
+    public void requireGuestReplyOpen() {
+        gate.requireEnabled();
+        if (!guestReplyOn()) {
+            throw fail(HttpStatus.CONFLICT, "GUEST_REPLY_OFF", "暂不支持免登录回复，请登录后回复");
+        }
+    }
+
+    /** 来宾开关打开且 PII 密钥已配置;没有密钥就不收联系方式(不落明文)。 */
+    private boolean guestReplyOn() {
+        if (!gate.guestReplyEnabled()) return false;
+        if (pii == null || !pii.isEnabled()) {
+            log.warn("feature.flag.clubGuestReply 已打开但 chengyin.pii.key 未配置，来宾回复保持关闭");
+            return false;
+        }
+        return true;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> guestRsvp(String token, String response, String name, String contactType,
                                          String contact) {
-        gate.requireEnabled();
+        requireGuestReplyOpen();
         ClubEventShareLink link = requireLink(token);
         String normalized = normalizeResponse(response);
         EventContext ev = loadPublishedEvent(link.getActivityId(), null);
@@ -272,8 +291,8 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
         row.setShareLinkId(link.getId());
         row.setGuestName(guestName);
         row.setGuestContactType(type);
-        row.setGuestContact(normalizedContact);
-        row.setGuestKey(sha256(type + ":" + normalizedContact));
+        row.setGuestContactEnc(pii.encrypt(normalizedContact));
+        row.setGuestKey(pii.blindIndex(type + ":" + normalizedContact));
         row.setCreateTime(now);
         row.setUpdateTime(now);
         mapper.upsertGuestRsvp(row);
@@ -694,15 +713,6 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
         if (name == null || name.isEmpty()) return "*";
         int first = name.codePointAt(0);
         return new String(Character.toChars(first)) + "*";
-    }
-
-    static String sha256(String value) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            return HexFormat.of().formatHex(digest.digest(value.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     static String newToken() {

@@ -67,6 +67,15 @@ public interface ClubEventRsvpMapper {
     int hidePhoto(@Param("id") Long id, @Param("activityId") Long activityId, @Param("actorId") Long actorId,
                   @Param("now") Date now);
 
+    // ---- 留存(DataRetentionServiceImpl) ----
+
+    /** 1 = 当前库已有 club_event_rsvp(迁移未执行时留存任务跳过这一步,不报错)。 */
+    int clubRsvpTableExists();
+
+    /** 一批:活动结束早于 cutoff 的来宾回复清空称呼/联系方式/盲索引,保留行(人数不变)。返回本批改动行数。 */
+    int eraseExpiredGuestDetails(@Param("cutoff") Date cutoff, @Param("startCutoff") Date startCutoff,
+                                 @Param("now") Date now, @Param("limit") int limit);
+
     // ---- 注销(AccountFootprintEraser) ----
 
     int eraseRsvpsByMember(@Param("memberId") Long memberId);

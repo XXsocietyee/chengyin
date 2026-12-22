@@ -5,6 +5,8 @@
 -- 前置:cms_activity、club、app_media_asset 已存在(base_schema_20260818 / migration_20261012_app_media_asset)。
 -- 幂等:三张新表均 CREATE TABLE IF NOT EXISTS;不改任何既有表、不回填数据;可重复执行。
 -- 开关:feature.flag.clubRsvp(sys_config 无此行 = 关),本文件不写 sys_config。
+-- 来宾(免登录)回复另有开关 feature.flag.clubGuestReply(无此行 = 关),且要求 chengyin.pii.key 已配置:
+--   联系方式只存 PiiCryptoService 密文(guest_contact_enc),guest_key 为盲索引;活动结束 30 天后由留存任务清空来宾资料、保留人数。
 -- 生产落库须走 chengyin-db-migrate 只读预检 + 业主确认;本文件不在任何库上自动执行。
 -- 回滚(仅在新 jar 未上线或已回退后执行;会丢弃回复、分享链接与照片墙引用,媒体文件本身不受影响):
 --   DROP TABLE IF EXISTS club_event_photo;
@@ -21,8 +23,9 @@ CREATE TABLE IF NOT EXISTS club_event_rsvp (
   share_link_id BIGINT DEFAULT NULL COMMENT '经哪条分享链接回复(仅统计,不发奖励)',
   guest_name VARCHAR(32) DEFAULT NULL COMMENT '免登录回复的称呼(机审后入库)',
   guest_contact_type VARCHAR(8) CHARACTER SET ascii DEFAULT NULL COMMENT 'PHONE/EMAIL',
-  guest_contact VARCHAR(128) DEFAULT NULL COMMENT '免登录回复的联系方式,只用于本场变动通知,主理人只见脱敏值',
-  guest_key CHAR(64) CHARACTER SET ascii DEFAULT NULL COMMENT 'SHA-256(规范化联系方式),同场同人唯一',
+  guest_contact_enc VARCHAR(512) CHARACTER SET ascii DEFAULT NULL COMMENT 'PiiCryptoService 密文(v1:…),只用于本场变动通知;明文不落库',
+  guest_key CHAR(64) CHARACTER SET ascii DEFAULT NULL COMMENT 'PiiCryptoService.blindIndex(类型:规范化联系方式),同场同人唯一',
+  guest_erased_at DATETIME DEFAULT NULL COMMENT '活动结束 30 天后清空来宾称呼/联系方式/盲索引的时间;行与回复保留(人数不变)',
   version INT NOT NULL DEFAULT 0,
   create_time DATETIME NOT NULL,
   update_time DATETIME NOT NULL,
@@ -34,7 +37,8 @@ CREATE TABLE IF NOT EXISTS club_event_rsvp (
   CONSTRAINT chk_club_event_rsvp_response CHECK (response IN ('GOING','INTERESTED','CANT')),
   CONSTRAINT chk_club_event_rsvp_source CHECK (source IN ('APP','LINK')),
   CONSTRAINT chk_club_event_rsvp_identity CHECK
-    ((member_id IS NOT NULL AND guest_key IS NULL) OR (member_id IS NULL AND guest_key IS NOT NULL))
+    ((member_id IS NOT NULL AND guest_key IS NULL)
+     OR (member_id IS NULL AND (guest_key IS NOT NULL OR guest_erased_at IS NOT NULL)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='俱乐部活动回复(意向,非报名)';
 
 CREATE TABLE IF NOT EXISTS club_event_share_link (

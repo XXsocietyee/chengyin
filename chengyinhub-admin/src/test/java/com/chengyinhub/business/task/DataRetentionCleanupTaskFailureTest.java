@@ -34,6 +34,7 @@ class DataRetentionCleanupTaskFailureTest {
         verify(service).cleanRoamLocations(any(), anyInt(), anyInt());
         verify(service).cleanAiGenerationLogs(any(), anyInt(), anyInt());
         verify(service).cleanMetricsSnapshots(any(), anyInt(), anyInt());
+        verify(service).cleanClubGuestDetails(any(), anyInt(), anyInt());
         verify(alarm).alarmThrottled(eq("job.data_retention.failed"), anyString(), contains("browse"));
     }
 
@@ -111,5 +112,20 @@ class DataRetentionCleanupTaskFailureTest {
         assertTrue(thrown.getMessage().contains("metrics_snapshot"));
         verify(service).cleanBrowseRecords(any(), anyInt(), anyInt());
         verify(service).cleanAiGenerationLogs(any(), anyInt(), anyInt());
+    }
+
+    @Test
+    void clubGuestDetailsAreClearedThirtyDaysAfterTheEventEnds() {
+        IDataRetentionService service = mock(IDataRetentionService.class);
+        DataRetentionCleanupTask task = new DataRetentionCleanupTask();
+        ReflectionTestUtils.setField(task, "dataRetentionService", service);
+        ReflectionTestUtils.setField(task, "batchSize", 1000);
+        ReflectionTestUtils.setField(task, "maxBatches", 500);
+        long before = System.currentTimeMillis();
+        task.run();
+        org.mockito.ArgumentCaptor<java.util.Date> cutoff = org.mockito.ArgumentCaptor.forClass(java.util.Date.class);
+        verify(service).cleanClubGuestDetails(cutoff.capture(), eq(1000), eq(500));
+        long thirtyDays = 30L * 24 * 60 * 60 * 1000;
+        assertTrue(Math.abs(before - thirtyDays - cutoff.getValue().getTime()) < 60_000L);
     }
 }
