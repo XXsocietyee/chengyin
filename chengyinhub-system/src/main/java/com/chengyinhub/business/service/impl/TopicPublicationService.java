@@ -491,11 +491,14 @@ public class TopicPublicationService {
         String saleBlockReason = SaleAvailabilityPolicy.sellableBlockReason(topic, null, DateUtils.getNowDate());
         // 「在售」= 生命周期放行 且 售卖闸放行,两者不可分开成立:
         // 否则会出现「在售」同时「saleEndAt 已到,不可再售」的自相矛盾。
+        String nextStepCode = commercialNextStepCodeOf(lifecycle,
+                Integer.valueOf(TopicLifecycleState.PRICING.getCode()).equals(lifecycle) && hasOpenSaleReview(topicId));
         TopicPublicationStatusVO.Sale sale = new TopicPublicationStatusVO.Sale(
                 lifecycleSaleOpen && saleBlockReason == null,
                 lifecycleSaleOpen,
                 isCommercialAwaitingReview(lifecycle),
-                commercialNextStepOf(lifecycle),
+                commercialNextStepOf(nextStepCode),
+                nextStepCode,
                 saleBlockReason);
 
         Long publishedConfigVersion = topic.getPublishedConfigVersion();
@@ -554,6 +557,7 @@ public class TopicPublicationService {
         result.setReviewConfigVersion(topic.getConfigVersion());
         result.setCommercialAwaitingReview(status.getSale().isAwaitingReview());
         result.setCommercialNextStep(status.getSale().getNextStep());
+        result.setCommercialNextStepCode(status.getSale().getNextStepCode());
         result.setPublicVisible(status.getVisibility().isVisible());
         result.setPublicReason(status.getVisibility().getReason());
         result.setSaleOpen(status.getSale().isOnSale());
@@ -578,15 +582,50 @@ public class TopicPublicationService {
                 || Integer.valueOf(TopicLifecycleState.PRICING.getCode()).equals(lifecycle);
     }
 
-    private static String commercialNextStepOf(Integer lifecycle) {
+    /**
+     * 下一步的机器码;文案由 {@link #commercialNextStepOf(String)} 按码给出,两者不会分叉。
+     * PRICING 分两档:开售审核单已开着(立项通过时自动提审)= SALE_REVIEW,否则 = PRICING_NEEDED。
+     */
+    private static String commercialNextStepCodeOf(Integer lifecycle, boolean saleReviewOpen) {
         if (!isCommercialAwaitingReview(lifecycle)) return null;
         if (Integer.valueOf(TopicLifecycleState.PENDING_REVIEW.getCode()).equals(lifecycle)) {
-            return "已提交立项审核，审核与定价完成前尚未开售";
+            return TopicPublicationStatusVO.Sale.NEXT_STEP_PROJECT_REVIEW;
         }
         if (Integer.valueOf(TopicLifecycleState.RECRUITING.getCode()).equals(lifecycle)) {
-            return "请先完成招募，招募结束后完成定价并自动提交开售审核";
+            return TopicPublicationStatusVO.Sale.NEXT_STEP_RECRUITING;
         }
-        return "请在定价工作台保存完整开售参数，保存后自动提交开售审核";
+        return saleReviewOpen ? TopicPublicationStatusVO.Sale.NEXT_STEP_SALE_REVIEW
+                : TopicPublicationStatusVO.Sale.NEXT_STEP_PRICING_NEEDED;
+    }
+
+    private static String commercialNextStepOf(String code) {
+        if (code == null) return null;
+        switch (code) {
+            case TopicPublicationStatusVO.Sale.NEXT_STEP_PROJECT_REVIEW:
+                return "已提交立项审核，审核与定价完成前尚未开售";
+            case TopicPublicationStatusVO.Sale.NEXT_STEP_RECRUITING:
+                return "请先完成招募，招募结束后完成定价并自动提交开售审核";
+            case TopicPublicationStatusVO.Sale.NEXT_STEP_SALE_REVIEW:
+                return com.chengyinhub.business.domain.vo.TopicSaleReviewProgress.NEXT_STEP_SALE_REVIEW_SUBMITTED;
+            default:
+                return "请在定价工作台保存完整开售参数，保存后自动提交开售审核";
+        }
+    }
+
+    /** 未结的开售审核单(待审/升级人工)。与主题审核单同一挑选口径;按 bizType 再核一次,不靠查询条件兜底。 */
+    private boolean hasOpenSaleReview(Long topicId) {
+        AuditTask query = new AuditTask();
+        query.setBizType(AuditTask.BIZ_TOPIC_SALE_REVIEW);
+        query.setBizId(topicId);
+        List<AuditTask> tasks = auditTaskService.selectAuditTaskList(query);
+        if (tasks != null) for (AuditTask task : tasks) {
+            if (task != null && AuditTask.BIZ_TOPIC_SALE_REVIEW.equals(task.getBizType())
+                    && (AuditTask.STATUS_PENDING.equals(task.getStatus())
+                        || AuditTask.STATUS_ESCALATED.equals(task.getStatus()))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public TopicBundleSubmitResultVO noBundleReview(Long topicId, String state) {
