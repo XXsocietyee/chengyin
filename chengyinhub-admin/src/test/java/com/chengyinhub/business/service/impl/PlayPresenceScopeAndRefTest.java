@@ -57,6 +57,40 @@ class PlayPresenceScopeAndRefTest
     }
 
     @Test
+    void rule11_idOutOfLongRangeOrWithAFractionIsA400NotA500()
+    {
+        // 19 位但超出 long:以前 Long.valueOf 抛异常 → 500
+        assertNull(PlayPresenceScope.parse(scope("TOPIC", "9999999999999999999", null)));
+        assertNull(PlayPresenceScope.parse(scope("EVENT", new java.math.BigInteger("9999999999999999999"), null)));
+        assertNull(PlayPresenceScope.parse(scope("TOPIC", "9223372036854775808", null)));
+        assertEquals(Long.MAX_VALUE, PlayPresenceScope.parse(scope("TOPIC", "9223372036854775807", null)).numericId());
+        assertEquals(Long.MAX_VALUE, PlayPresenceScope.parse(scope("TOPIC", Long.MAX_VALUE, null)).numericId());
+        // JSON 小数:以前 1.5 被读成 topic 1
+        assertNull(PlayPresenceScope.parse(scope("TOPIC", 1.5d, null)));
+        assertNull(PlayPresenceScope.parse(scope("TOPIC", 1.0d, null)));
+        assertNull(PlayPresenceScope.parse(scope("EVENT", new java.math.BigDecimal("12.0"), null)));
+        assertNull(PlayPresenceScope.parse(scope("TOPIC", "1.5", null)));
+        assertNull(PlayPresenceScope.parse(scope("TOPIC", true, null)));
+        assertEquals(12L, PlayPresenceScope.parse(scope("TOPIC", 12, null)).numericId());
+        assertEquals(12L, PlayPresenceScope.parse(scope("TOPIC", " 12 ", null)).numericId());
+        assertNull(PlayPresenceScope.parse(scope("CITY_GAME", "mist", null)).numericId());
+    }
+
+    @Test
+    void controllerAnswers400ForAnOverflowingOrFractionalIdRealJson() throws Exception
+    {
+        com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
+        for (String body : new String[] {
+                "{\"scope\":{\"kind\":\"TOPIC\",\"id\":9999999999999999999}}",
+                "{\"scope\":{\"kind\":\"TOPIC\",\"id\":1.5}}",
+                "{\"scope\":{\"kind\":\"EVENT\",\"id\":\"99999999999999999999\"}}"})
+        {
+            Map<?, ?> parsed = json.readValue(body, Map.class);
+            assertNull(PlayPresenceScope.parse(parsed.get("scope")), body);
+        }
+    }
+
+    @Test
     void rule8_personRefIsViewerScopeAndWindowBound()
     {
         PlayPresenceRefCodec codec = new PlayPresenceRefCodec("unit-test-secret-not-a-real-one");

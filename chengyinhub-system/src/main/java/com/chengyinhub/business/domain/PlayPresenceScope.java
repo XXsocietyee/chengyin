@@ -23,17 +23,21 @@ public final class PlayPresenceScope
     private final Kind kind;
     private final String id;
     private final String city;
+    /** TOPIC / EVENT 解析一次得到的 id;CITY_GAME 为 null */
+    private final Long numericId;
 
-    private PlayPresenceScope(Kind kind, String id, String city)
+    private PlayPresenceScope(Kind kind, String id, String city, Long numericId)
     {
         this.kind = kind;
         this.id = id;
         this.city = city;
+        this.numericId = numericId;
     }
 
+    /** 服务端 / 测试直接构造;TOPIC / EVENT 的 id 必须是正的 long,否则抛 IllegalArgumentException。 */
     public static PlayPresenceScope of(Kind kind, String id, String city)
     {
-        return new PlayPresenceScope(kind, id, city);
+        return new PlayPresenceScope(kind, id, city, kind == Kind.CITY_GAME ? null : Long.valueOf(id));
     }
 
     /** 解析请求体里的 scope;任何不认识的 kind / 不合法的 id / 城市 → null(调用方回 400)。 */
@@ -60,7 +64,21 @@ public final class PlayPresenceScope
         {
             return null;
         }
-        String id = rawId instanceof Number ? String.valueOf(((Number) rawId).longValue()) : String.valueOf(rawId).trim();
+        String id;
+        if (rawId instanceof Integer || rawId instanceof Long || rawId instanceof Short
+                || rawId instanceof java.math.BigInteger)
+        {
+            id = rawId.toString();
+        }
+        else if (rawId instanceof String)
+        {
+            id = ((String) rawId).trim();
+        }
+        else
+        {
+            // 1.5 / 1.0 / 1e3 之类的小数、布尔、对象一律拒绝,不截断成别的游戏
+            return null;
+        }
         String city = rawCity == null ? null : ((String) rawCity).trim();
         if (city != null && city.isEmpty())
         {
@@ -74,13 +92,22 @@ public final class PlayPresenceScope
                 {
                     return null;
                 }
-                return new PlayPresenceScope(kind, id, null);
+                long numeric;
+                try
+                {
+                    numeric = Long.parseLong(id);
+                }
+                catch (NumberFormatException outOfRange)
+                {
+                    return null;
+                }
+                return new PlayPresenceScope(kind, String.valueOf(numeric), null, numeric);
             case CITY_GAME:
                 if (!CITY_GAMES.contains(id) || (city != null && !CITY_CODE.matcher(city).matches()))
                 {
                     return null;
                 }
-                return new PlayPresenceScope(kind, id, city);
+                return new PlayPresenceScope(kind, id, city, null);
             default:
                 return null;
         }
@@ -103,7 +130,7 @@ public final class PlayPresenceScope
 
     public Long numericId()
     {
-        return kind == Kind.CITY_GAME ? null : Long.valueOf(id);
+        return numericId;
     }
 
     /** 回答按游戏记(不分城市)。 */
