@@ -162,7 +162,7 @@ When an account deletion runs (`AccountDeregistrationServiceImpl.executeOne`, th
 
 ## Photos of deleted or cancelled meetups
 
-The repo has no existing retention rule for event photos, so the album uses this one: when a meetup is deleted or cancelled, its photos stay for **30 days**. After that a scheduled cleanup removes them, together with their take-down requests and appeals, and hands their files to the same deletion queue. A cancelled meetup counts from `cancel_time`. A deleted meetup counts from the first time the cleanup sees it deleted, because deletion leaves no timestamp. If the meetup is restored, the 30-day clock is dropped. A deleted meetup's album is already closed to everyone (`ALBUM_NOT_ALLOWED`) during those 30 days. A cancelled meetup's album stays open to people who took part until the photos are removed.
+The repo has no existing retention rule for event photos, so the album uses this one: when a meetup is deleted or cancelled, its photos stay for **30 days** (the owner still has to confirm this number). After that a scheduled cleanup removes them, together with their take-down requests and appeals, and hands their files to the same deletion queue. A cancelled meetup counts from `cancel_time`. A deleted meetup counts from the first time the cleanup sees it deleted, because deletion leaves no timestamp. If the meetup is restored, the 30-day clock is dropped. A deleted meetup's album is already closed to everyone (`ALBUM_NOT_ALLOWED`) during those 30 days. A cancelled meetup's album stays open to people who took part until the photos are removed.
 
 ## Routes that should get the age check of draft PR #453 (not on master)
 
