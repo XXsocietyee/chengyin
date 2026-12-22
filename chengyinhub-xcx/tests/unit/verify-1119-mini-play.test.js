@@ -308,8 +308,8 @@ test('CG-ALL-11 开局方式(#866 真名):/nodes 读 altStations / runStartMode,
   const js = read('pages/play/index.js')
   assert.match(js, /that\._noteRunStart\(d\);/)
   assert.match(js, /located \? \{ locationTimestamp: located \} : \{\}, this\._startModeParams\(\)\)\);/)
-  assert.match(js, /cancelText: offer \? '导航或换方式' : '导航'/)   // r17 #6:另一颗钮带导航
-  assert.match(js, /if \(!result\.confirm\) \{ if \(!offer\) this\.onGoStartNav\(\); else this\._offerStartModes\(retry, true\); return; \}/)
+  assert.match(js, /cancelText: offer \? '换个方式' : '知道了'/)
+  assert.match(js, /if \(!result\.confirm\) \{ if \(offer\) this\._offerStartModes\(retry, true\); return; \}/)   // r17 #6:表第一项 = 导航去起点;取消不跳地图
   assert.match(read('pages/play/play-help.wxml'), /<cy-option-sheet immediate show="\{\{startModeSheetShow\}\}"[^>]*bind:select="onStartModeSelect" bind:cancel="onStartModeCancel" \/>/)
   const loc = read('pages/play/utils/play-location-once.js')
   assert.match(loc, /if \(typeof this\._chosenStartMode === 'function' && this\._chosenStartMode\(\)\) return false;/)

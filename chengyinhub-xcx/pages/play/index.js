@@ -8362,9 +8362,9 @@ Page({
     const lowAccuracy = message === START_ACCURACY_LOW_TEXT;
     const acc = Math.round(Number((this._loc || {}).accuracy)) || 0, text = lowAccuracy ? (acc > 0 ? '误差约 ' + acc + ' 米。' : '') + playAccuracy.ACCURACY_LOW_ADVICE : keepMeasure(this._farNote(message));   // r17 #6(c1 P0-2):写出实际距离 / 误差;r17 L23 c7-P2-5:iOS 关了微信「精确位置」时说清怎么打开
     const session = this._sessionKey(), offer = this._startModesAvailable();   // CG-ALL-11:还没开局时可换替代站 / 桌面完成
-    cyModal.show({ title: lowAccuracy ? START_ACCURACY_LOW_TEXT : (this._startLocationNeeded() ? '还没到起点' : '还没到这一站'), content: text, confirmText: this._playLocationDeclined ? '开启定位' : '重新定位', cancelText: offer ? '导航或换方式' : '导航',
+    cyModal.show({ title: lowAccuracy ? START_ACCURACY_LOW_TEXT : (this._startLocationNeeded() ? '还没到起点' : '还没到这一站'), content: text, confirmText: this._playLocationDeclined ? '开启定位' : '重新定位', cancelText: offer ? '换个方式' : '知道了',
       success: (result) => {
-        if (!this._isPlayAccountCurrent() || session !== this._sessionKey()) return; if (!result.confirm) { if (!offer) this.onGoStartNav(); else this._offerStartModes(retry, true); return; }   // r17 #6:另一颗钮 = 腾讯地图导航去起点(还能开局时与替代站 / 桌面完成同一张表)
+        if (!this._isPlayAccountCurrent() || session !== this._sessionKey()) return; if (!result.confirm) { if (offer) this._offerStartModes(retry, true); return; }   // r17 #6:「换个方式」表第一项 = 导航去起点;取消 / 「知道了」不跳腾讯地图
         if (this._playLocationDeclined) { this._setPendingStart(retry); this.onEnableLocation(); return; }
         cyLoading.show('正在定位');   // routes16 N3:高精度定位要几秒,点了「重新定位」得看得见在定位,最多等 8 秒
         wx.getLocation({ type: 'gcj02', isHighAccuracy: true, highAccuracyExpireTime: 8000,

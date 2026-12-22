@@ -125,7 +125,7 @@ function methods() {
     /** r17 #6(c1 P0-2):开局拦截弹窗补上实际距离。只改「太远」那一句(或空文案),别的原样 */
     _farNote(message) {
       const n = this._arriveTarget(), far = farText(this._startMeters(n));
-      if (message && !/太远/.test(message)) return message;
+      if ((message && !/太远/.test(message)) || !this._startLocationNeeded()) return message;   // 后面的站不写「起点」
       return '离起点太远' + (far ? '：你离「' + stripNo(n.name) + '」' + far : '') + '，请到起点 ' + ARRIVAL_START_RADIUS_TEXT + '内再开始';
     },
     /** 腾讯地图导航去起点(到达目标那一站;wx.openLocation,节点坐标本来就是 GCJ-02,不需要定位权限)。卡上的钮直接绑它,不读事件参数 */

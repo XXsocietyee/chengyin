@@ -114,7 +114,7 @@ test('F-R2-6 开场页简介剥掉开头的【…】营销标签,其余保留', 
 
 // ---- 三轮(1.06z20)----
 
-test('F-R3-1 P0 拒了定位(暂不开启)、没选开局方式:玩完首站后的到达改成桌面完成发出去,不再卡在 0/N', () => {
+test('F-R3-1 P0 + z49 Q107c + r17 #6:拒了定位、没码可扫 → 先问「按桌面完成?」(开始 / 再想想);有站点码 → 「换个方式开局」表,开启定位排第一', () => {
   const stub = (rel, exports) => { const p = require.resolve(path.join(ROOT, rel)); const saved = require.cache[p]; require.cache[p] = { id: p, filename: p, loaded: true, exports }; return () => { if (saved) require.cache[p] = saved; else delete require.cache[p] } }
   const toasts = []
   const modals = []
@@ -129,7 +129,7 @@ test('F-R3-1 P0 拒了定位(暂不开启)、没选开局方式:玩完首站后�
   const onArriveTap = new Function('locOnce', 'return ({' + body.replace(/,\s*$/, '') + '}).onArriveTap')(locOnce)
   try {
     const sent = []
-    let located = 0, offered = 0
+    let located = 0, offered = 0, enabled = 0, pending = null
     const make = (codes) => Object.assign({
       data: Object.assign({ mode: 1, isPreview: false, isMock: false, gpsOk: false, nodes: [{ nodeId: 1, done: false, lat: 30, lng: 120 }] }, rsm.data),
       setData(p) { Object.assign(this.data, p) },
@@ -142,36 +142,54 @@ test('F-R3-1 P0 拒了定位(暂不开启)、没选开局方式:玩完首站后�
       _startTooFar: () => '150.3 公里',
       _startRefusal() { offered++ },
       _locateThen() { located++ },
+      _setPendingStart(fn) { pending = fn },
+      onEnableLocation() { enabled++ },
       arrive(id) { sent.push({ id, params: this._startModeParams() }) },
       onArriveTap,
     }, rsm.methods())
 
+    // z25(review-1221 P1-10 / z49 Q107c):没码可扫 → 先问(奖励变少),不悄悄改成桌面完成
     const page = make(false)
     page.onArriveTap()
-    // review-1221 P1-10:先问(奖励变少),不再只 toast 一句就悄悄改成桌面完成
     assert.equal(sent.length, 0, '没点「开始」不到达'); assert.equal(located, 0, '不再落进「开启定位」死循环')
     assert.equal(modals.length, 1); assert.match(modals[0].content, /只得探索值与徽章/, '告诉玩家奖励口径'); assert.equal(modals[0].confirmText, '开始')
     page.onArriveTap(); assert.equal(modals.length, 1, '问着的时候再点不重复弹')
     modals[0].success({ confirm: true })
     assert.deepEqual(sent, [{ id: 1, params: { startMode: 'DESK' } }], '到达带 startMode=DESK(服务端 DESK 开局不要定位)')
-    assert.equal(located, 0, '不再落进「开启定位」死循环')
-    assert.equal(offered, 0, '不按「离起点太远」拦')
+    assert.equal(located, 0); assert.equal(offered, 0, '不按「离起点太远」拦')
     assert.equal(page._deskStart(), true, '之后整局按桌面完成(不报距离)')
+    page.onArriveTap(); assert.equal(modals.length, 1, '选过「开始」:到达不再问第二次')
     assert.equal(toasts.length, 0)
     const think = make(false); think.onArriveTap(); modals[1].success({ confirm: false })
-    assert.equal(sent.length, 1, '「再想想」不到达'); assert.equal(think._deskStart(), false)
+    assert.equal(sent.length, 2, '「再想想」不到达'); assert.equal(think._deskStart(), false)
 
-    const scan = make(true)   // 有站点码:照旧走扫码到达,不悄悄降成桌面完成
+    // r17 #6:有站点码的路线不问桌面完成 → 走 _locateThen(问过没开 → _locationDeclinedToast → 换个方式开局)
+    const scan = make(true)
     scan.onArriveTap()
-    assert.equal(located, 1)
-    assert.equal(sent.length, 1)
-    assert.equal(scan._deskStart(), false)
+    assert.equal(located, 1); assert.equal(sent.length, 2); assert.equal(scan._deskStart(), false)
+    assert.equal(scan._offerStartModes(), true)
+    assert.deepEqual(scan.data.startModeSheetItems, ['我已在现场 · 开启定位', '桌面完成 · 只得探索值与徽章'])
+    scan.onStartModeSelect({ detail: { index: 0 } })
+    assert.equal(enabled, 1, '选「开启定位」= 走开启定位(系统拒过就去设置)')
+    assert.equal(typeof pending, 'function', '拿到定位后接着到达')
+    // 玩家明确选桌面完成(确认后)才按桌面完成开局
+    const nm = modals.length
+    scan._offerStartModes()
+    scan.onStartModeSelect({ detail: { index: 1 } })
+    assert.equal(modals.length, nm + 1)
+    scan._startTooFar = () => ''
+    modals[nm].success({ confirm: true })
+    assert.deepEqual(sent[2], { id: 1, params: { startMode: 'DESK' } })
+    assert.equal(scan._deskStart(), true)
 
     const asked = make(false)   // 还没拒(没问过 / 开着定位等):不改
     asked._playLocationDeclined = false
     asked.onArriveTap()
-    assert.equal(located, 2)
     assert.equal(asked._deskStart(), false)
+    assert.equal(asked._offerStartModes(), true)
+    assert.deepEqual(asked.data.startModeSheetItems, ['桌面完成'], '没拒过定位不出「开启定位」')
+    assert.equal(asked._offerStartModes(null, true), true)
+    assert.deepEqual(asked.data.startModeSheetItems, ['导航去起点', '桌面完成'], '开局拦截弹窗的「换个方式」:导航排第一')
   } finally { undo.forEach((u) => u()); delete require.cache[modPath] }
 })
 

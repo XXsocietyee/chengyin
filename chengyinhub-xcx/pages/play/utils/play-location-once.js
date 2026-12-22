@@ -13,6 +13,7 @@ const locStart = require('../../../utils/location/play-start.js');
 const playAccuracy = require('./play-accuracy.js');
 const motion = require('../../../utils/motion.js');
 const { ARRIVAL_RADIUS_METERS } = require('./arrival-radius.js');
+const { stripNo } = require('./flow-walk.js');
 
 /** 开局定位读数超过这个年纪就先重取一次再判 300 米(站着不动的玩家,最近一次定位事件可能是几分钟前) */
 const STALE_FIX_MS = 45000;
@@ -211,7 +212,7 @@ function methods() {
       if (this.data.isPreview || this.data.isMock || cued[node.nodeId]) return;
       cued[node.nodeId] = 1;
       motion.haptic({ type: 'heavy', reducedMotion: this.data.reducedMotion });   // 减弱动效不震(全仓触感统一出口)
-      cyToast('你到了：' + node.name, { duration: 4000 });
+      cyToast('你到了：' + stripNo(node.name), { duration: 4000 });   // 站名去序号(与去起点卡 / 拦截弹窗同一份)
     },
     /** r17-L16 §8 抬头安全层(pages/playkit/utils/heads-up-safety.js):持续定位每次读数喂速度;连续两次 > 25 km/h 暂停点亮「我已到达」并问一次 */
     _huSample(loc) {
