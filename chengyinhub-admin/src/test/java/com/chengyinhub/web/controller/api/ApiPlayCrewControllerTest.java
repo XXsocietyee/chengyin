@@ -20,7 +20,7 @@ import static org.mockito.Mockito.*;
 class ApiPlayCrewControllerTest {
     private static final long MEMBER = 77;
     private final PlayCrewService crews = mock(PlayCrewService.class);
-    private final ApiPlayCrewController controller = spy(new ApiPlayCrewController(crews));
+    private final ApiPlayCrewController controller = spy(new ApiPlayCrewController(crews, mock(com.chengyinhub.business.service.support.PlayOpenTeamService.class)));
 
     @Test void routesKeepTheirNamesAndEveryCallIsRateLimitedPerMember() throws Exception {
         assertArrayEquals(new String[]{"/api/play/crew"},

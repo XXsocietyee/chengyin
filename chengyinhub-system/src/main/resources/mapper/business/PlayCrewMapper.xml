@@ -46,4 +46,58 @@
         where id=#{team} and owner_type=91 and owner_id=-#{member} and leader_member_id=#{member}
             and join_mode=1 and status=0
     </insert>
+    <!-- ===== 公开队伍(play_crew_open)。说明见 docs/api/play-open-teams.md。 ===== -->
+    <select id="lockAccount" resultType="long" flushCache="true" useCache="false">
+        select id from ums_member where id=#{member} for update
+    </select>
+    <insert id="insertOpen">
+        insert into play_crew_open(team_id,scope_kind,scope_id,scope_city,is_open,updated_ms)
+        select id, #{kind}, #{id}, #{city}, #{open}, #{ms} from play_team where id=#{team} and owner_type=91
+    </insert>
+    <select id="openRow" resultType="com.chengyinhub.business.domain.PlayCrewOpen" useCache="false" flushCache="true">
+        select team_id as teamId, scope_kind as scopeKind, scope_id as scopeId, scope_city as scopeCity,
+               is_open as isOpen
+        from play_crew_open where team_id=#{team}
+    </select>
+    <update id="updateOpen">
+        update play_crew_open set is_open=#{open}, updated_ms=#{ms} where team_id=#{team}
+    </update>
+    <!-- 走 idx_play_crew_open_list(scope_kind, scope_id, scope_city, is_open, team_id)倒序。队「活着」的判据与 membership 相同。 -->
+    <select id="openTeams" resultType="com.chengyinhub.business.domain.PlayCrewOpen" useCache="false" flushCache="true">
+        select t.id as teamId, t.joined_count as joinedCount, o.scope_kind as scopeKind, o.scope_id as scopeId,
+               o.scope_city as scopeCity, o.is_open as isOpen
+        from play_crew_open o
+        join play_team t on t.id=o.team_id and t.owner_type=91 and t.owner_id=-t.leader_member_id and t.join_mode=1
+            and t.max_members=4 and t.expire_time &gt; #{now}
+            <choose>
+                <when test="listing">and t.status=0 and t.joined_count &lt; t.max_members</when>
+                <otherwise>and t.status in (0,1)</otherwise>
+            </choose>
+        join play_crew c on c.team_id=t.id
+        join play_team_member captain on captain.team_id=t.id and captain.member_id=t.leader_member_id
+            and captain.status=1 and captain.role=1
+        join ums_member leader on leader.id=t.leader_member_id and leader.status=1 and leader.del_flag=0
+            and (leader.deregister_status is null or leader.deregister_status='NORMAL')
+        where o.scope_kind=#{kind} and o.scope_id=#{id} and o.scope_city=#{city} and o.is_open=1
+        <if test="listing">
+            and not exists (select 1 from play_team_member v where v.team_id=t.id and v.member_id=#{viewer})
+            and not exists (select 1 from audit_task a where a.biz_type='TEAM' and a.biz_id=t.id and a.status in (0,3))
+        </if>
+        order by t.id desc
+        limit #{limit}
+    </select>
+    <select id="activeMembers" resultType="com.chengyinhub.business.domain.PlayTeamMember" useCache="false" flushCache="true">
+        select team_id as teamId, member_id as memberId, role from play_team_member
+        where status=1 and team_id in
+        <foreach item="team" collection="teams" open="(" separator="," close=")">#{team}</foreach>
+        order by team_id, role desc, id
+    </select>
+    <select id="everMemberIds" resultType="long" useCache="false" flushCache="true">
+        select member_id from play_team_member where team_id=#{team} order by id
+    </select>
+    <delete id="eraseLeader">
+        delete o from play_crew_open o
+        join play_team t on t.id=o.team_id and t.owner_type=91
+        where t.leader_member_id=#{member}
+    </delete>
 </mapper>

@@ -104,6 +104,80 @@ public final class PlayPresenceRules
         return out;
     }
 
+    /** 公开队伍在某个观看者眼里的样子(见 {@link #team})。 */
+    public static final class TeamSight
+    {
+        public final boolean visible;
+        public final boolean friend;
+        /** 能叫出名字的队员(顺序同输入);其余队员只计数。 */
+        public final List<PlayPresenceCandidate> named;
+
+        TeamSight(boolean visible, boolean friend, List<PlayPresenceCandidate> named)
+        {
+            this.visible = visible;
+            this.friend = friend;
+            this.named = named;
+        }
+
+        static final TeamSight HIDDEN = new TeamSight(false, false, List.of());
+    }
+
+    /**
+     * 公开队伍(docs/api/play-open-teams.md):把上面一人一人的规则套到整支队。列表与加入(事务里重查)都走这里。
+     *
+     * <ul>
+     *   <li>观看者自己账号不正常,或读不到:看不到。</li>
+     *   <li>观看者与<b>任一</b>队员之间有任一方向的拉黑:整队看不到。</li>
+     *   <li>观看者不是确认成年:只看得到里面有互关好友的队。</li>
+     *   <li>队里有不是确认成年的人:只给他的互关好友看。</li>
+     *   <li>能叫出名字的队员 = 与在场名单同一条:好友,或两边都是确认成年;别的队员只计数、不露名字。</li>
+     * </ul>
+     *
+     * @param members 队员行(selectCandidates 以观看者为 viewer 查出,blocked / friend 都相对观看者);观看者本人会被跳过
+     */
+    public static TeamSight team(long viewerId, PlayPresenceCandidate viewerRow,
+            Collection<PlayPresenceCandidate> members, LocalDate today, boolean teenAccessEnabled)
+    {
+        if (viewerRow == null || !isActiveAccount(viewerRow) || members == null || members.isEmpty())
+        {
+            return TeamSight.HIDDEN;
+        }
+        boolean viewerAdult = isAdult(viewerRow, today, teenAccessEnabled);
+        boolean anyFriend = false;
+        List<PlayPresenceCandidate> named = new ArrayList<>();
+        for (PlayPresenceCandidate row : members)
+        {
+            if (row == null || row.getMemberId() == null || row.getMemberId() == viewerId)
+            {
+                continue;
+            }
+            if (row.flag(row.getBlocked()))
+            {
+                return TeamSight.HIDDEN;
+            }
+            if (!isActiveAccount(row))
+            {
+                continue;
+            }
+            boolean friend = row.flag(row.getFriend());
+            boolean adult = isAdult(row, today, teenAccessEnabled);
+            if (!adult && !friend)
+            {
+                return TeamSight.HIDDEN;
+            }
+            anyFriend |= friend;
+            if (friend || viewerAdult)
+            {
+                named.add(row);
+            }
+        }
+        if (!viewerAdult && !anyFriend)
+        {
+            return TeamSight.HIDDEN;
+        }
+        return new TeamSight(true, anyFriend, named);
+    }
+
     static int rank(String relation)
     {
         switch (relation)

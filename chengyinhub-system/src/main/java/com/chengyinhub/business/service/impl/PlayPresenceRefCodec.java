@@ -20,11 +20,14 @@ public class PlayPresenceRefCodec
 {
     static final String PURPOSE = "chengyin/play-presence/person-ref/v1";
     static final String ORDER_PURPOSE = "chengyin/play-presence/order/v1";
+    static final String TEAM_PURPOSE = "chengyin/play-open-team/team-ref/v1";
     public static final long WINDOW_MS = 600_000L;
     private static final String PREFIX = "pr1.";
+    private static final String TEAM_PREFIX = "tr1.";
 
     private final byte[] refKey;
     private final byte[] orderKey;
+    private final byte[] teamKey;
 
     public PlayPresenceRefCodec(@Value("${token.secret}") String secret)
     {
@@ -35,6 +38,7 @@ public class PlayPresenceRefCodec
         byte[] root = secret.getBytes(StandardCharsets.UTF_8);
         this.refKey = hmac(root, PURPOSE);
         this.orderKey = hmac(root, ORDER_PURPOSE);
+        this.teamKey = hmac(root, TEAM_PURPOSE);
     }
 
     public static long window(long nowMs)
@@ -60,6 +64,35 @@ public class PlayPresenceRefCodec
         return java.security.MessageDigest.isEqual(
                 ref(viewerId, personId, scopeListKey, window).getBytes(StandardCharsets.US_ASCII),
                 candidateRef.getBytes(StandardCharsets.US_ASCII));
+    }
+
+    /** 公开队伍的 teamRef:与 personRef 同样做法(观看者 + 队 + 名单 + 10 分钟窗口),用途标签与前缀不同,两者对不上。 */
+    public String teamRef(long viewerId, long teamId, String scopeListKey, long window)
+    {
+        return TEAM_PREFIX + cut(hmac(teamKey, viewerId + "|" + teamId + "|" + scopeListKey + "|" + window));
+    }
+
+    /** 当前或上一个窗口里给这个观看者、这支队、这个名单发过的 teamRef。定长比较。 */
+    public boolean matchesTeam(String candidateRef, long viewerId, long teamId, String scopeListKey, long nowMs)
+    {
+        if (candidateRef == null)
+        {
+            return false;
+        }
+        byte[] given = candidateRef.getBytes(StandardCharsets.US_ASCII);
+        long window = window(nowMs);
+        boolean current = java.security.MessageDigest.isEqual(
+                teamRef(viewerId, teamId, scopeListKey, window).getBytes(StandardCharsets.US_ASCII), given);
+        boolean previous = java.security.MessageDigest.isEqual(
+                teamRef(viewerId, teamId, scopeListKey, window - 1).getBytes(StandardCharsets.US_ASCII), given);
+        return current | previous;
+    }
+
+    private static String cut(byte[] mac)
+    {
+        byte[] cut = new byte[16];
+        System.arraycopy(mac, 0, cut, 0, cut.length);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(cut);
     }
 
     /** 组内排序键:同一观看者、同一游戏下稳定,不随时间变;不同观看者看到的顺序互不相同,也不按注册先后。 */
