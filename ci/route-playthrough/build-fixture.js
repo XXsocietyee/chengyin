@@ -72,6 +72,9 @@ function sources() {
     // 12-14 之后的颂歌迁移(区域化 / 去坐标 / 拍照判定 / 愚园路新路线 …)
     ...adminXmas(),
     'sql/draft_20261220_match_fail_reply_count_neutral.sql',
+    // r17 各 lane 改路线玩法数据的草稿:在本分支可能还不存在(lane 尚未合入),存在就按这里的顺序重放,不存在跳过。
+    // 合入后夹具会与 --check 不一致,按提示重新生成即可 —— 这正是要的:新草稿上手机之前先被走查一遍。
+    { optional: 'sql/draft_20261222_r17_mystery_meta_finale.sql' },   // L11 #12:5 条悬疑线终局站先过 typein 汇总谜题再进原分支
   ];
 }
 /**
@@ -184,7 +187,9 @@ function build() {
   const db = new Db();
   const cityIds = loadSnapshot(db);
   const applied = [];
-  for (const src of sources()) {
+  for (const entry of sources()) {
+    const src = entry && entry.optional ? (fs.existsSync(path.join(ROOT, entry.optional)) ? entry.optional : null) : entry;
+    if (src == null) continue;
     const rel = typeof src === 'string' ? src : src.label;
     const text = typeof src === 'string' ? fs.readFileSync(path.join(ROOT, src), 'utf8') : src.sql;
     const r = applyFile(db, text, rel);

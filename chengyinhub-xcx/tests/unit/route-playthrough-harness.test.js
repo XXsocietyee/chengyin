@@ -94,3 +94,13 @@ test('流内卡绑 onStoryDone(r17 L06「去起点」卡「我到起点了」):�
   assert.ok(alone[0].alias);
   assert.deepEqual(H.cuesOf(Object.assign({}, base, { paraLimit: 1 }), noK8), [], '卡还没放出来(分页外)时不算');
 });
+
+test('夹具来源:r17 lane 草稿是可选项 —— 本分支没有就跳过(夹具不变),有就按顺序重放', () => {
+  const B = require('../../../ci/route-playthrough/build-fixture.js');
+  const optional = B.sources().filter((s) => s && s.optional);
+  assert.ok(optional.some((s) => /r17_mystery_meta_finale/.test(s.optional)), 'L11 终局汇总谜题草稿在来源里');
+  const replayed = new Set(fixture.sources.map((s) => s.file));
+  for (const s of optional) {
+    assert.equal(replayed.has(s.optional), fs.existsSync(path.resolve(__dirname, '../../..', s.optional)), s.optional + ':在不在仓里决定夹具里有没有它');
+  }
+});
