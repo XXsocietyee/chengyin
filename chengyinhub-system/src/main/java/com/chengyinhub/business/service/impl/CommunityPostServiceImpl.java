@@ -82,6 +82,8 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
     /** 申诉处理时限：与举报首响 SLA 同口径，标准 24 小时；紧急原因(CommunityReportPolicy)15 分钟。 */
     private static final long APPEAL_STANDARD_DUE_MINUTES = 24 * 60L;
     private Supplier<Date> maintenanceClock = Date::new;
+    @Autowired
+    private AccountMediaErasureService mediaErasure;
 
     public CommunityPostServiceImpl(CommunityPostMapper mapper, CommunityPostLifecyclePolicy policy,
                                     IContentSafetyGate safetyGate, IAuditTaskService auditTaskService,
@@ -1623,12 +1625,12 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
                     mapper.retryErasureJob(id, "RETRY", "MEDIA_RETENTION_WINDOW", deleteAfter, now);
                     continue;
                 }
-                for (Map<String, Object> media : mapper.selectDueMediaForErasure(postId, now)) {
-                    Long mediaId = number(value(media, "id"));
-                    String objectKey = String.valueOf(value(media, "object_key"));
-                    if (mapper.countLiveMediaObjectRefs(objectKey, mediaId) == 0) {
-                        FileOssUploadUtils.deleteOwnedObjectIfPresent(objectKey);
-                    }
+                // 这里只排队,不删文件:开关、归属证明和「别处还在用」都由 AccountMediaErasureService 判断
+                List<Map<String, Object>> due = mapper.selectDueMediaForErasure(postId, now);
+                if (!due.isEmpty() && !mediaErasure.collectPostMedia(due)) {
+                    mapper.retryErasureJob(id, "RETRY", "MEDIA_QUEUE_MISSING",
+                            new Date(now.getTime() + 30L * 60_000L), now);
+                    continue;
                 }
                 mapper.eraseDueMedia(postId, now);
                 mapper.completeErasureJob(id, now);

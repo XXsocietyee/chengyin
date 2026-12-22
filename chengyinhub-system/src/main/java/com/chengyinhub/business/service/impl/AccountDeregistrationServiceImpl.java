@@ -33,7 +33,6 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -383,19 +382,10 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         mediaErasure.collect(memberId);
         List<Map<String, Object>> unattached = communityPostMapper.selectUnattachedAccountMedia(memberId);
         if (unattached == null || unattached.isEmpty()) return;
-        List<Long> ids = new ArrayList<>();
-        Map<String, List<String>> addresses = new LinkedHashMap<>();
-        for (Map<String, Object> media : unattached) {
-            ids.add(((Number) media.get("id")).longValue());
-            for (String column : new String[] {"object_key", "derived_object_key"}) {
-                if (media.get(column) != null) {
-                    addresses.computeIfAbsent("community_post_media." + column, key -> new ArrayList<>())
-                            .add(media.get(column).toString());
-                }
-            }
-        }
         // 没排上队就不能匿名化,否则文件地址永久丢失
-        if (mediaErasure.collectAddresses(memberId, addresses)) {
+        if (mediaErasure.collectPostMedia(unattached)) {
+            List<Long> ids = new ArrayList<>();
+            for (Map<String, Object> media : unattached) ids.add(((Number) media.get("id")).longValue());
             communityPostMapper.anonymizeUnattachedAccountMedia(memberId, ids, now);
         }
     }

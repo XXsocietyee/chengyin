@@ -721,6 +721,15 @@ PREPARE footprint_step FROM @step;
 EXECUTE footprint_step;
 DEALLOCATE PREPARE footprint_step;
 
+-- 上传回执证明与 AccountMediaErasureService.collectPostMedia 相同;第二部分会清掉回执哈希,必须先记下来。
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()
+    AND table_name IN ('account_media_erasure','community_post_media')) = 2,
+  REPLACE('UPDATE account_media_erasure q JOIN community_post_media m ON m.owner_member_id = q.member_id AND m.object_key = q.object_key SET q.upload_receipt_proven = 1 WHERE m.owner_member_id IN @D AND m.upload_receipt_hash IS NOT NULL AND m.post_id IS NULL AND m.retention_state IN (''ACTIVE'',''ORPHANED'')', '@D', @done_members),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
 -- 照片来源: app_media_asset.object_key(本人在 App 里上传过的全部文件;早先注销的账号主要靠它找回)
 SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()
     AND table_name IN ('account_media_erasure','app_media_asset')) = 2,

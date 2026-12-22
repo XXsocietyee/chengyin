@@ -10,9 +10,7 @@ import com.chengyinhub.business.service.impl.AccountMediaErasureService.Source;
 import com.chengyinhub.business.service.impl.CommunityPostServiceImpl;
 import com.chengyinhub.business.service.support.CommunityPostLifecyclePolicy;
 import com.chengyinhub.business.service.support.FileAddressColumns;
-import com.chengyinhub.common.utils.file.FileOssUploadUtils;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -87,7 +85,7 @@ class AccountMediaErasureMySqlIT extends AccountMediaErasureScenarios {
         run(3);
         assertEquals("PENDING", state(photo));
         assertTrue(f.storage.looked.isEmpty());
-        verify(f.alarms, times(3)).alarm(eq("注销照片文件删除已暂停"), contains("fixture_new_feature.banner_url"));
+        verify(f.alarms, times(3)).alarm(eq("照片文件删除已暂停"), contains("fixture_new_feature.banner_url"));
 
         f.db.execute("drop table fixture_new_feature");
         run(2);
@@ -189,19 +187,17 @@ class AccountMediaErasureMySqlIT extends AccountMediaErasureScenarios {
         assertEquals(new TreeSet<>(List.of(heldDeleted, heldLive)), new TreeSet<>(f.db.queryForList("select post_id from community_erasure_job"
                 + " where trigger_type='ACCOUNT_DEREGISTER' and legal_hold=1", Long.class)), "保全中的帖,新任务也要按保全登记");
 
-        try (MockedStatic<FileOssUploadUtils> oss = postStorage()) {
-            maintenance();                                      // 第一轮:各任务按最早到期时间排期
-            assertEquals("ORPHANED", retention(late));
-            now += 7 * DAY - 60_000;
-            maintenance();
-            assertEquals("DELETED", retention(early));
-            assertEquals("ORPHANED", retention(late), "差一分钟不删");
-            now += 60_000;
-            maintenance();
-            for (long id : new long[] {liveMedia, late, undated}) assertAnonymised(id);
-            now += 30 * DAY;
-            maintenance();
-        }
+        maintenance();                                      // 第一轮:各任务按最早到期时间排期
+        assertEquals("ORPHANED", retention(late));
+        now += 7 * DAY - 60_000;
+        maintenance();
+        assertEquals("DELETED", retention(early));
+        assertEquals("ORPHANED", retention(late), "差一分钟不删");
+        now += 60_000;
+        maintenance();
+        for (long id : new long[] {liveMedia, late, undated}) assertAnonymised(id);
+        now += 30 * DAY;
+        maintenance();
         assertAnonymised(disputed);                             // 版权移除:按原来的 30 天
         for (long id : new long[] {held, heldActive, theirs}) assertEquals(untouched.get(id), communityRow(id));
         assertEquals(heldJobBefore, f.db.queryForMap("select * from community_erasure_job where id=?", heldJob), "保全任务始终不被领取");
@@ -215,13 +211,101 @@ class AccountMediaErasureMySqlIT extends AccountMediaErasureScenarios {
         long disputed = orphaned(A, copyright, now + 29 * DAY);
         job(copyright, "COPYRIGHT_REMOVE", 0, now + 29 * DAY);
         f.deregister(A, new Date(now));
-        try (MockedStatic<FileOssUploadUtils> oss = postStorage()) {
-            maintenance();
-            now += 29 * DAY - 60_000;
-            maintenance();
-            assertEquals("ORPHANED", retention(disputed));
-            assertTrue(f.storage.deleted.isEmpty());
+        maintenance();
+        now += 29 * DAY - 60_000;
+        maintenance();
+        assertEquals("ORPHANED", retention(disputed));
+        assertTrue(f.storage.deleted.isEmpty());
+    }
+
+    // ==================== 广场任务只排队,不删文件 ====================
+
+    @Test
+    void theMaintenanceJobQueuesTheDueBacklogAndDeletesNothingWhileTheSwitchIsOff() throws Exception {
+        withCommunity();
+        when(f.config.selectConfigByKey(AccountMediaErasureService.SWITCH)).thenReturn("false");
+        f.member(B);
+        Map<String, Long> due = new TreeMap<>();
+        for (String trigger : List.of("POST_DELETE", "COPYRIGHT_REMOVE")) {
+            String photo = upload(B);
+            due.put(photo, orphanedPost(photo, trigger, 0));
         }
+        String held = upload(B);
+        long heldRow = orphanedPost(held, "POST_DELETE", 1);
+        Map<String, Object> heldBefore = communityRow(heldRow);
+
+        maintenance();
+        assertEquals(due.keySet(), queue(B).keySet());
+        for (long row : due.values()) assertAnonymised(row);
+        assertEquals(2, jobs("DONE"));
+        run(3);
+        assertTrue(f.storage.deleted.isEmpty() && f.storage.looked.isEmpty());
+
+        when(f.config.selectConfigByKey(AccountMediaErasureService.SWITCH)).thenReturn("true");
+        run(2);
+        maintenance();
+        assertEquals(due.keySet(), new TreeSet<>(f.storage.deleted));
+        assertEquals(heldBefore, communityRow(heldRow), "法律保全不动");
+        assertEquals(Set.of(held), f.storage.objects.keySet());
+    }
+
+    @Test
+    void withoutTheQueueTableTheMediaRowsKeepTheirAddressAndTheRoundStillFinishes() throws Exception {
+        withCommunity();
+        f.member(B);
+        String photo = upload(B);
+        long row = orphanedPost(photo, "POST_DELETE", 0);
+        Map<String, Object> before = communityRow(row);
+        job(post(B, "PUBLISHED"), "LOCATION_WITHDRAW", 0, now); // 同一轮里排在后面的任务
+        f.db.execute("alter table account_media_erasure rename to account_media_erasure_away");
+
+        maintenance();
+        assertEquals(before, communityRow(row));
+        assertEquals("MEDIA_QUEUE_MISSING", f.db.queryForObject("select last_error_code from community_erasure_job"
+                + " where trigger_type='POST_DELETE' and state='RETRY'", String.class));
+        assertEquals(1, jobs("DONE"), "其余任务照常完成");
+
+        f.db.execute("alter table account_media_erasure_away rename to account_media_erasure");
+        now += 31 * 60_000;
+        maintenance();
+        assertAnonymised(row);
+        assertEquals(Set.of(photo), queue(B).keySet());
+    }
+
+    @Test
+    void oneBrokenJobDoesNotRollBackTheOthers() throws Exception {
+        withCommunity();
+        f.member(B);
+        String first = upload(B);
+        long firstRow = orphanedPost(first, "POST_DELETE", 0);
+        long broken = orphanedPost(upload(B), "POST_DELETE", 0);
+        String last = upload(B);
+        long lastRow = orphanedPost(last, "POST_DELETE", 0);
+        Map<String, Object> before = communityRow(broken);
+        f.db.execute("create trigger fixture_broken before update on community_post_media for each row"
+                + " begin if old.id=" + broken + " then signal sqlstate '45000' set message_text='fixture'; end if; end");
+
+        maintenance();
+
+        assertAnonymised(firstRow);
+        assertAnonymised(lastRow);
+        assertEquals(before, communityRow(broken));
+        assertEquals(2, jobs("DONE"));
+        assertEquals(1, jobs("RETRY"));
+        assertTrue(queue(B).keySet().containsAll(List.of(first, last)));
+    }
+
+    private int jobs(String state) {
+        return f.db.queryForObject("select count(*) from community_erasure_job where state=?", Integer.class, state);
+    }
+
+    /** B 的一个已删帖,带一张已到期的照片和它的擦除任务;返回媒体行。 */
+    private long orphanedPost(String photo, String trigger, int legalHold) throws Exception {
+        long post = post(B, "DELETED");
+        long row = communityMedia(B, post, photo, photo, "ORPHANED");
+        f.db.update("update community_post_media set delete_after=? where id=?", new Date(now), row);
+        job(post, trigger, legalHold, now);
+        return row;
     }
 
     /** 公示承诺的端到端证明:从注销完成起按正常时刻跑两个任务,第 10 天本人的文件全部消失,别人的一个不少。 */
@@ -260,14 +344,12 @@ class AccountMediaErasureMySqlIT extends AccountMediaErasureScenarios {
         f.deregister(A, new Date(now));
 
         Map<Long, Integer> left = new TreeMap<>();
-        try (MockedStatic<FileOssUploadUtils> oss = postStorage()) {
-            for (long hour = shanghai("2027-01-15T03:00:00"); hour < start + 10 * DAY; hour += 3600_000L) {
-                now = hour;                                     // 广场任务每分钟一轮,这里取整点那一轮
-                maintenance();
-                now = hour + (23 * 60 + 47) * 1000L;            // 照片任务每小时 23 分 47 秒
-                f.media.runOnce();
-                left.put((now - start) / DAY, f.storage.objects.size() - theirs.size());
-            }
+        for (long hour = shanghai("2027-01-15T03:00:00"); hour < start + 10 * DAY; hour += 3600_000L) {
+            now = hour;                                     // 广场任务每分钟一轮,这里取整点那一轮
+            maintenance();
+            now = hour + (23 * 60 + 47) * 1000L;            // 照片任务每小时 23 分 47 秒
+            f.media.runOnce();
+            left.put((now - start) / DAY, f.storage.objects.size() - theirs.size());
         }
 
         assertEquals(theirs, new TreeSet<>(f.storage.objects.keySet()), "第 10 天本人的文件必须全部删掉,别人的一个不少;每天剩余=" + left);
@@ -286,6 +368,10 @@ class AccountMediaErasureMySqlIT extends AccountMediaErasureScenarios {
         String photo = key("jpg");
         String thumbnail = key("webp");
         long unattached = communityMedia(A, null, HOST_PREFIX + photo + "?Signature=x", thumbnail, "ACTIVE");
+        String signed = key("jpg");
+        communityMedia(A, null, signed, signed, "ACTIVE");
+        String unsigned = key("jpg");
+        f.db.update("update community_post_media set upload_receipt_hash=null where id=?", communityMedia(A, null, unsigned, unsigned, "ACTIVE"));
         long held = communityMedia(A, null, key("jpg"), null, "LEGAL_HOLD");
         long waiting = communityMedia(A, 77L, key("jpg"), null, "ORPHANED");
         long theirs = communityMedia(B, null, key("jpg"), null, "ACTIVE");
@@ -300,6 +386,8 @@ class AccountMediaErasureMySqlIT extends AccountMediaErasureScenarios {
         assertEquals("community_post_media.object_key", queue(A).get(photo));
         assertEquals("community_post_media.derived_object_key", queue(A).get(thumbnail));
         assertAnonymised(unattached);
+        assertEquals(Map.of(signed, true, unsigned, false), Map.of(signed, proven(signed), unsigned, proven(unsigned)),
+                "回执哈希清掉之前要把证明记进队列");
         for (long id : new long[] {held, waiting, theirs}) assertEquals(before.get(id), communityRow(id));
         Map<String, Object> once = communityRow(unattached);
         fixture.runCleanup(true);
@@ -336,6 +424,10 @@ class AccountMediaErasureMySqlIT extends AccountMediaErasureScenarios {
         assertEquals(0, f.count("roam_stamp", "member_id", A));
     }
 
+    private boolean proven(String key) {
+        return f.db.queryForObject("select upload_receipt_proven from account_media_erasure where object_key=?", Boolean.class, key);
+    }
+
     private static Map<String, Object> restored(Map<String, Object> row) {
         Map<String, Object> copy = new HashMap<>(row);
         copy.replaceAll((column, value) -> value instanceof java.time.LocalDateTime
@@ -362,22 +454,13 @@ class AccountMediaErasureMySqlIT extends AccountMediaErasureScenarios {
         ReflectionTestUtils.setField(f.service, "communityPostMapper", mapper);
         community = new CommunityPostServiceImpl(mapper, new CommunityPostLifecyclePolicy(), mock(IContentSafetyGate.class),
                 mock(IAuditTaskService.class), mock(CommunityTrustService.class), mock(ICommunityMediaReceiptService.class));
+        ReflectionTestUtils.setField(community, "mediaErasure", f.media);
         ReflectionTestUtils.setField(community, "maintenanceClock", (Supplier<Date>) () -> new Date(now));
     }
 
     /** 与生产一样整轮在一个事务里。 */
     private void maintenance() {
         new TransactionTemplate(new DataSourceTransactionManager(f.source)).executeWithoutResult(status -> community.runMaintenance(50));
-    }
-
-    /** 广场任务直接调静态 OSS 工具;换成内存替身,从不连真实存储。 */
-    private MockedStatic<FileOssUploadUtils> postStorage() {
-        MockedStatic<FileOssUploadUtils> oss = mockStatic(FileOssUploadUtils.class);
-        oss.when(() -> FileOssUploadUtils.deleteOwnedObjectIfPresent(anyString())).thenAnswer(call -> {
-            f.storage.delete(call.getArgument(0));
-            return true;
-        });
-        return oss;
     }
 
     private long post(long author, String lifecycle) throws Exception {

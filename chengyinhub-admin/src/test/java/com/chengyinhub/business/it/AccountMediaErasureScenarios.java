@@ -1,5 +1,6 @@
 package com.chengyinhub.business.it;
 
+import com.chengyinhub.business.mapper.CommunityPostMapper;
 import com.chengyinhub.business.service.impl.AccountMediaErasureService;
 import com.chengyinhub.business.service.impl.AccountMediaErasureService.Source;
 import com.chengyinhub.business.service.support.FileAddressColumns;
@@ -24,7 +25,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
- * 注销照片文件删除的用例。同一套跑两遍:{@link AccountMediaErasureTest} 用 H2,{@link AccountMediaErasureMySqlIT} 用真 MySQL。
+ * 会员照片文件删除的用例(注销账号、已删广场帖)。同一套跑两遍:{@link AccountMediaErasureTest} 用 H2,{@link AccountMediaErasureMySqlIT} 用真 MySQL。
  * 库、注销服务、清理器和 mapper 都来自足迹用例的夹具;对象存储是内存替身,从不连真实存储。
  */
 abstract class AccountMediaErasureScenarios {
@@ -407,6 +408,114 @@ abstract class AccountMediaErasureScenarios {
         assertEquals("COMPLETED", f.db.queryForObject("select status from account_deregistration where member_id=?", String.class, A));
     }
 
+    // ==================== 正常会员删帖后到期的广场媒体 ====================
+
+    @Test
+    void aDuePostPhotoWaitsWhileTheSwitchIsOffAndIsDeletedAfterItIsTurnedOn() throws Exception {
+        when(f.config.selectConfigByKey(AccountMediaErasureService.SWITCH)).thenReturn("false");
+        f.member(B);
+        String photo = upload(B);
+        long row = communityMedia(B, 7L, photo, photo, "ORPHANED");
+        handOver(7L);
+        assertAnonymised(row);
+        assertEquals(Map.of(photo, "community_post_media.object_key"), queue(B), "队列行带的是上传者本人");
+        run(3);
+        assertEquals("PENDING", state(photo));
+        assertTrue(f.storage.looked.isEmpty() && f.storage.deleted.isEmpty());
+
+        when(f.config.selectConfigByKey(AccountMediaErasureService.SWITCH)).thenReturn("true");
+        run(2);
+        assertEquals(List.of(photo), f.storage.deleted);
+    }
+
+    /** 会员还在:照片继续正常显示、不告警;他日后注销时重新计时,当天就删,不等 30 天后的复查。 */
+    @Test
+    void aPhotoALivingMemberStillShowsStaysUsableWithoutAnAlarmUntilTheAccountIsDeleted() throws Exception {
+        f.member(A);
+        String avatar = upload(A);
+        String stamp = upload(A);
+        String shared = key("jpg");                             // 没登记过,B 的资料里也有
+        f.storage.objects.put(shared, String.valueOf(A));
+        profile(A, "avatar", HOST + avatar + "?Signature=x");
+        f.insert("roam_stamp", values("member_id", A, "pic_url", stamp));
+        f.member(B);
+        profile(B, "hero_bg", shared);
+        for (String photo : List.of(avatar, stamp, shared)) communityMedia(A, 7L, photo, photo, "ORPHANED");
+        handOver(7L);
+        for (int day = 0; day < 20; day++) {
+            pass(24 * 60);
+            f.media.runOnce();
+            for (String photo : List.of(avatar, stamp, shared)) assertEquals("STILL_USED", reason(photo));
+            assertEquals("APPROVED", assetState(avatar));
+            assertEquals("APPROVED", assetState(stamp));
+        }
+        verifyNoInteractions(f.alarms);
+        assertTrue(f.storage.deleted.isEmpty());
+
+        f.deregister(A);
+        run(3);
+        assertEquals(Set.of(avatar, stamp), Set.copyOf(f.storage.deleted));
+        assertEquals("STILL_USED", reason(shared));
+        verifyNoInteractions(f.alarms);
+        pass(15 * 24 * 60);
+        f.media.runOnce();
+        verify(f.alarms).alarmOncePerDay(eq("account.media.erasure.overdue"), any(), anyString(), eq("count=1"));
+    }
+
+    @Test
+    void anUploadReceiptProvesOwnershipOnlyWhenTheStorageNamesNobody() throws Exception {
+        f.member(A);
+        f.member(B);
+        String proven = key("jpg");
+        String thumbnail = key("webp");                         // 回执只签了原图
+        String noReceipt = key("jpg");
+        String others = key("jpg");
+        String registeredByOther = key("jpg");
+        for (String key : List.of(proven, thumbnail, noReceipt, registeredByOther)) f.storage.objects.put(key, "");
+        f.storage.objects.put(others, String.valueOf(A));
+        register(A, registeredByOther, "APPROVED");
+        communityMedia(B, 7L, proven, thumbnail, "ORPHANED");
+        long legacy = communityMedia(B, 7L, noReceipt, noReceipt, "ORPHANED");
+        f.db.update("update community_post_media set upload_receipt_hash=null where id=?", legacy);
+        communityMedia(B, 7L, others, others, "ORPHANED");
+        communityMedia(B, 7L, registeredByOther, registeredByOther, "ORPHANED");
+        handOver(7L);
+        run(3);
+
+        assertEquals(List.of(proven), f.storage.deleted);
+        assertEquals("OWNER_UNKNOWN", reason(thumbnail));
+        assertEquals("OWNER_UNKNOWN", reason(noReceipt));
+        assertEquals("NOT_OWNER", reason(others), "对象上写着别人,回执也不作数");
+        assertEquals("NOT_OWNER", reason(registeredByOther));
+        assertEquals("APPROVED", assetState(registeredByOther));
+    }
+
+    /** 注销当天先从头像列排上队(没有证明),7 天后广场行才带着回执来。 */
+    @Test
+    void aReceiptThatArrivesLaterReopensAFileKeptForLackOfProof() throws Exception {
+        f.member(A);
+        String photo = key("jpg");
+        f.storage.objects.put(photo, "");
+        profile(A, "avatar", photo);
+        communityMedia(A, 7L, photo, photo, "ORPHANED");
+        f.deregister(A);
+        run(2);
+        assertEquals("OWNER_UNKNOWN", reason(photo));
+
+        pass(7 * 24 * 60);
+        handOver(7L);
+        run(2);
+        assertEquals(List.of(photo), f.storage.deleted);
+    }
+
+    /** 广场任务对一个到期帖文做的两步:先排队,再匿名化。 */
+    private void handOver(long post) {
+        f.db.update("update community_post_media set delete_after=? where post_id=?", new Date(now), post);
+        CommunityPostMapper community = f.sql.getMapper(CommunityPostMapper.class);
+        assertTrue(f.media.collectPostMedia(community.selectDueMediaForErasure(post, new Date(now))));
+        community.eraseDueMedia(post, new Date(now));
+    }
+
     // ==================== 复查时间与超期 ====================
 
     @Test
@@ -503,7 +612,7 @@ abstract class AccountMediaErasureScenarios {
 
         assertEquals("FAILED", state(avatar));
         org.mockito.ArgumentCaptor<String> detail = org.mockito.ArgumentCaptor.forClass(String.class);
-        verify(f.alarms).alarm(eq("注销照片文件删除最终失败"), detail.capture());
+        verify(f.alarms).alarm(eq("照片文件删除最终失败"), detail.capture());
         assertFalse(detail.getValue().contains("upload") || detail.getValue().contains(String.valueOf(A)), "告警不带地址和会员号");
         f.storage.deleteFailure = null;
         pass(365 * 24 * 60);
@@ -539,7 +648,7 @@ abstract class AccountMediaErasureScenarios {
         f.db.update("update account_media_erasure set state='PROCESSING',claim_token='dead',attempt_count=8,next_attempt_at=?", new Date(now));
         f.media.runOnce();
         assertEquals("FAILED", state(avatar));
-        verify(f.alarms).alarm(eq("注销照片文件删除最终失败"), anyString());
+        verify(f.alarms).alarm(eq("照片文件删除最终失败"), anyString());
     }
 
     @Test

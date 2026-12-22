@@ -1,6 +1,6 @@
 # 可能存文件地址的数据库列 —— 唯一清单(2026-12-22)。读它的是 FileAddressColumns。
 #
-# 用途:删除注销账号的照片文件之前,AccountMediaErasureService 在 [search] 与 [asset-id] 的每一列里找这个文件;
+# 用途:删除会员(已注销,或删了广场帖)的照片文件之前,AccountMediaErasureService 在 [search] 与 [asset-id] 的每一列里找这个文件;
 #   任何一行还在用(不论是谁的行)就保留文件。漏登一列 = 可能误删别人正在用的文件,而删除无法撤回。
 # 新增一列时:
 #   存文件地址、富文本或任意 JSON → 登记到 [search](拿不准也登记到这里,多查只会多留文件,不会误删);

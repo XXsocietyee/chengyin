@@ -21,11 +21,24 @@
           and (locate('upload', ${column}) &gt; 0 or locate('media-asset:', ${column}) &gt; 0)
     </select>
 
+    <select id="countQueueTable" resultType="int" useCache="false" flushCache="true">
+        select count(*) from information_schema.tables
+        where table_schema = database() and table_type = 'BASE TABLE' and table_name = 'account_media_erasure'
+    </select>
+
     <insert id="enqueue">
-        insert into account_media_erasure(member_id, object_key, source, state, attempt_count, next_attempt_at, create_time, update_time)
-        values (#{memberId}, #{objectKey}, #{source}, 'PENDING', 0, #{now}, #{now}, #{now})
-        on duplicate key update update_time = update_time
+        insert into account_media_erasure(member_id, object_key, source, upload_receipt_proven, state, attempt_count,
+            next_attempt_at, create_time, update_time)
+        values (#{memberId}, #{objectKey}, #{source}, #{uploadReceiptProven}, 'PENDING', 0, #{now}, #{now}, #{now})
+        on duplicate key update upload_receipt_proven = greatest(upload_receipt_proven, values(upload_receipt_proven))
     </insert>
+
+    <update id="reopenKept">
+        update account_media_erasure
+        set state = 'PENDING', keep_reason = null, next_attempt_at = #{now}, create_time = #{now}, update_time = #{now}
+        where member_id = #{memberId} and state = 'KEPT'
+        <if test="objectKey != null">and object_key = #{objectKey}</if>
+    </update>
 
     <select id="countByState" resultType="java.util.HashMap" useCache="false" flushCache="true">
         select state as state, keep_reason as reason, count(*) as total
@@ -33,10 +46,11 @@
     </select>
 
     <select id="countOverdue" resultType="long" useCache="false" flushCache="true">
-        select count(*) from account_media_erasure
-        where create_time &lt; #{queuedBefore} and state &lt;&gt; 'DONE'
-          and not (state = 'KEPT' and keep_reason in
+        select count(*) from account_media_erasure e
+        where e.create_time &lt; #{queuedBefore} and e.state &lt;&gt; 'DONE'
+          and not (e.state = 'KEPT' and e.keep_reason in
             <foreach collection="finalReasons" item="reason" open="(" separator="," close=")">#{reason}</foreach>)
+          and not exists (select 1 from ums_member m where m.id = e.member_id and m.deregister_status &lt;&gt; 'COMPLETED')
     </select>
 
     <!-- 处理进程反复中途消失:次数用完也要有看得见的终态。 -->
@@ -59,7 +73,8 @@
     </update>
 
     <select id="selectClaimed" resultType="com.chengyinhub.business.domain.AccountMediaErasure" useCache="false" flushCache="true">
-        select id, member_id as memberId, object_key as objectKey, asset_prior_state as assetPriorState,
+        select id, member_id as memberId, object_key as objectKey, upload_receipt_proven as uploadReceiptProven,
+               asset_prior_state as assetPriorState,
                attempt_count as attemptCount, create_time as createTime
         from account_media_erasure where id = #{id} and claim_token = #{token} and state = 'PROCESSING'
     </select>

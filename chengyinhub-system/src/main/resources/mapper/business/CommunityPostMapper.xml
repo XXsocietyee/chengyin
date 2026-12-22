@@ -757,7 +757,7 @@
       <foreach collection="mediaIds" item="mediaId" open="(" separator="," close=")">#{mediaId}</foreach>
     </update>
     <select id="selectUnattachedAccountMedia" resultType="map" useCache="false" flushCache="true">
-      SELECT id,object_key,derived_object_key FROM community_post_media
+      SELECT id,owner_member_id,object_key,derived_object_key,upload_receipt_hash FROM community_post_media
       WHERE owner_member_id=#{memberId} AND post_id IS NULL AND retention_state IN ('ACTIVE','ORPHANED')
       ORDER BY id
     </select>
@@ -814,13 +814,9 @@
       WHERE post_id=#{postId} AND retention_state='ORPHANED'
     </select>
     <select id="selectDueMediaForErasure" resultType="map">
-      SELECT id,object_key FROM community_post_media
+      SELECT id,owner_member_id,object_key,derived_object_key,upload_receipt_hash FROM community_post_media
       WHERE post_id=#{postId} AND retention_state='ORPHANED' AND delete_after&lt;=#{now}
       ORDER BY id
-    </select>
-    <select id="countLiveMediaObjectRefs" resultType="int">
-      SELECT COUNT(*) FROM community_post_media
-      WHERE object_key=#{objectKey} AND id&lt;&gt;#{excludeId} AND retention_state&lt;&gt;'DELETED'
     </select>
     <update id="eraseDueMedia">
       UPDATE community_post_media

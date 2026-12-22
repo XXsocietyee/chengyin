@@ -77,6 +77,7 @@ public class AccountFootprintErasureTest extends AccountFootprintErasureScenario
                     + "upload_state varchar(16) not null,review_state varchar(16) not null,retention_state varchar(16) not null,"
                     + "delete_after datetime,create_time datetime not null,update_time datetime not null)",
             "account_media_erasure(" + ID + "member_id bigint not null,object_key varchar(255) not null,source varchar(128) not null,"
+                    + "upload_receipt_proven tinyint default 0 not null,"
                     + "state varchar(16) not null,keep_reason varchar(32),asset_prior_state varchar(16),claim_token varchar(32),"
                     + "attempt_count int default 0 not null,next_attempt_at datetime,last_error_code varchar(64),completed_at datetime,"
                     + "create_time datetime not null,update_time datetime not null,unique(object_key,member_id))"};

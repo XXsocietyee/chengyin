@@ -35,25 +35,28 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
- * 注销账号的照片文件删除。分两半:
+ * 会员照片文件删除,删会员文件的唯一出口。分两半:
  * <ul>
- *   <li>{@link #collect}:在注销事务里、清行之前,把将被清掉的文件地址和本人上传过的文件写进队列。不碰对象存储。</li>
+ *   <li>排队,不碰对象存储:{@link #collect} 在注销事务里、清行之前,写入将被清掉的文件地址和本人上传过的文件;
+ *       {@link #collectPostMedia} 写入到期的广场媒体,上传者通常还是正常会员。</li>
  *   <li>{@link #runOnce}:定时任务在事务外小批删除。开关默认关,关着时只报数。</li>
  * </ul>
  *
  * <p>删错无法撤回,所以一个文件要全部满足才会删:
  * <ol>
  *   <li>键是服务端随机命名的上传对象(upload/ + 32 位);</li>
- *   <li>对象元数据里由服务端写的会员号就是注销的人;登记表有行的话,那一行也必须是他。
- *       某列里写着这个地址不算证明,谁都能把别人的地址填进自己的资料;</li>
+ *   <li>对象元数据里由服务端写的会员号就是队列行的会员;登记表有行的话,那一行也必须是他。
+ *       某列里写着这个地址不算证明,谁都能把别人的地址填进自己的资料。
+ *       元数据没写会员号时,只认广场登记时验过的上传回执(upload_receipt_proven);写着别人的一律保留;</li>
  *   <li>{@link FileAddressColumns} 登记的每一列里都没有任何一行还在用它,不分是谁的行;</li>
  *   <li>先封口(登记表改成不可引用),隔 {@link #SEAL_MINUTES} 分钟再把 1~3 重查一遍。</li>
  * </ol>
- * 任何一条不满足就保留并记原因。广场帖文媒体仍由 CommunityPostServiceImpl.runMaintenance 负责,
- * 它没清掉的行(注销后 7 天窗口、版权移除的 30 天、法律保全)在这里就是「仍在使用」;没挂在帖上的广场媒体在注销时就排队并匿名化。
+ * 任何一条不满足就保留并记原因。广场帖文媒体何时到期由 CommunityPostServiceImpl.runMaintenance 决定,到期才交来;
+ * 没到期的行(普通删帖 30 天、注销后 7 天、版权移除 30 天、法律保全)在这里就是「仍在使用」。没挂在帖上的广场媒体在注销时就排队并匿名化。
  *
- * <p>公示承诺冷静期后 15 个工作日内删完,所以排队后前 {@link #DAILY_RECHECK_DAYS} 天每晚复查一次,之后每
- * {@link #RECHECK_DAYS} 天一次;超过 {@link #OVERDUE_DAYS} 天还没有结论的每天告警一次。
+ * <p>公示承诺注销冷静期后 15 个工作日内删完,所以排队后前 {@link #DAILY_RECHECK_DAYS} 天每晚复查一次,之后每
+ * {@link #RECHECK_DAYS} 天一次;已注销账号的文件超过 {@link #OVERDUE_DAYS} 天还没有结论的每天告警一次。
+ * 正常会员删了帖、照片还用作头像之类是常态,不计入告警;他日后注销时重新计时、马上重查。
  */
 @Service
 public class AccountMediaErasureService {
@@ -125,7 +128,7 @@ public class AccountMediaErasureService {
 
     // ==================== 注销事务内:排队 ====================
 
-    /** 必须在注销事务内、清任何一行之前调用;事务回滚则队列行一起消失。可重复调用。 */
+    /** 必须在注销事务内、清任何一行之前调用;事务回滚则队列行一起消失。可重复调用,已保留的文件重新查一遍。 */
     public void collect(Long memberId) {
         Map<String, Map<String, String>> live = liveColumns();
         if (!live.containsKey(QUEUE)) {
@@ -153,21 +156,35 @@ public class AccountMediaErasureService {
             assets.selectUploadedKeys(memberId).forEach(key -> found.putIfAbsent(key, ASSETS + ".object_key"));
         }
         Date now = clock.get();
-        found.forEach((key, source) -> mapper.enqueue(memberId, key, source, now));
+        found.forEach((key, source) -> mapper.enqueue(memberId, key, source, false, now));
+        mapper.reopenKept(memberId, null, now);
     }
 
     /**
-     * 把别的业务交来的本人行里的文件地址(来源 表.列 → 值)写进队列。与 {@link #collect} 一样只在注销事务内、清行之前调用。
-     * 返回 false = 没有队列表,调用方不得清掉原地址。
+     * 把 community_post_media 行的文件写进队列,归属是行上的 owner_member_id。必须与匿名化这些行在同一事务里、并在它之前调用。
+     * 返回 false = 没有队列表,调用方不得匿名化,否则地址永久丢失。
+     *
+     * @param media 每行要有 owner_member_id / object_key / derived_object_key / upload_receipt_hash
      */
-    public boolean collectAddresses(Long memberId, Map<String, List<String>> addresses) {
-        if (!liveColumns().containsKey(QUEUE)) {
-            log.warn("注销照片文件:当前库没有删除队列表,这些行保持原样 sources={}", addresses.keySet());
+    public boolean collectPostMedia(List<Map<String, Object>> media) {
+        if (mapper.countQueueTable() == 0) {
+            log.warn("待删照片文件:当前库没有删除队列表,广场媒体保持原样 rows={}", media.size());
             return false;
         }
         Date now = clock.get();
-        addresses.forEach((source, values) -> values.forEach(value ->
-                FileAddresses.objectKeys(value).forEach(key -> mapper.enqueue(memberId, key, source, now))));
+        for (Map<String, Object> row : media) {
+            Long memberId = number(value(row, "owner_member_id"));
+            for (String column : List.of("object_key", "derived_object_key")) {
+                Object address = value(row, column);
+                if (address == null) continue;
+                // 回执签的是 object_key 这一个键(CommunityPostServiceImpl.registerMedia),证明不了另一个文件
+                boolean proven = "object_key".equals(column) && value(row, "upload_receipt_hash") != null;
+                for (String key : FileAddresses.objectKeys(address.toString())) {
+                    mapper.enqueue(memberId, key, "community_post_media." + column, proven, now);
+                    mapper.reopenKept(memberId, key, now);
+                }
+            }
+        }
         return true;
     }
 
@@ -176,12 +193,12 @@ public class AccountMediaErasureService {
     /** 一轮。返回本轮真正删除的文件数。 */
     public int runOnce() {
         if (RestoreDispatchGuard.isRestoreMode()) {
-            log.warn("注销照片文件:恢复模式,本轮不处理");
+            log.warn("待删照片文件:恢复模式,本轮不处理");
             return 0;
         }
         Map<String, Map<String, String>> live = liveColumns();
         if (!live.containsKey(QUEUE) || !live.containsKey(ASSETS)) {
-            log.warn("注销照片文件:当前库缺少队列表或媒体登记表,本轮跳过");
+            log.warn("待删照片文件:当前库缺少队列表或媒体登记表,本轮跳过");
             return 0;
         }
         if (!enabled()) {
@@ -191,14 +208,14 @@ public class AccountMediaErasureService {
         Set<String> unclassified = unclassified(live);
         if (!unclassified.isEmpty()) {
             // 不知道的列里可能正存着别人在用的地址:宁可整轮不删
-            alarmService.alarm("注销照片文件删除已暂停", "有未登记的疑似文件地址列,请登记到 file-address-columns.txt:"
+            alarmService.alarm("照片文件删除已暂停", "有未登记的疑似文件地址列,请登记到 file-address-columns.txt:"
                     + String.join(",", unclassified));
             report(true, 0);
             return 0;
         }
         int abandoned = mapper.failAbandoned(MAX_ATTEMPTS, clock.get());
         if (abandoned > 0) {
-            alarmService.alarm("注销照片文件删除最终失败", "count=" + abandoned + " cause=ABANDONED");
+            alarmService.alarm("照片文件删除最终失败", "count=" + abandoned + " cause=ABANDONED");
         }
         int erased = processBatch(live);
         report(true, erased);
@@ -264,8 +281,11 @@ public class AccountMediaErasureService {
             }
             return keep(job, asset, token, FILE_MISSING);
         }
-        if (owner.memberId() == null || owner.memberId().isEmpty()) return keep(job, asset, token, OWNER_UNKNOWN);
-        if (!String.valueOf(job.getMemberId()).equals(owner.memberId())) return keep(job, asset, token, NOT_OWNER);
+        if (owner.memberId() == null || owner.memberId().isEmpty()) {
+            if (!job.isUploadReceiptProven()) return keep(job, asset, token, OWNER_UNKNOWN);
+        } else if (!String.valueOf(job.getMemberId()).equals(owner.memberId())) {
+            return keep(job, asset, token, NOT_OWNER);
+        }
         if (asset != null && !"APPROVED".equals(value(asset, "reviewState")) && !"UNAVAILABLE".equals(value(asset, "reviewState"))) {
             return keep(job, asset, token, UNDER_REVIEW); // 待审或违规留证
         }
@@ -337,13 +357,13 @@ public class AccountMediaErasureService {
         try {
             int delay = SEAL_MINUTES << Math.min(attempts - 1, 7); // 15 分钟起,每次翻倍
             int changed = mapper.postpone(job.getId(), token, last ? "FAILED" : "RETRY", cause, last ? null : minutes(now, delay), now);
-            log.warn("注销照片文件删除失败 queueId={} attempt={} exceptionType={}", job.getId(), attempts, cause);
+            log.warn("照片文件删除失败 queueId={} attempt={} exceptionType={}", job.getId(), attempts, cause);
             if (last && changed == 1) {
-                alarmService.alarm("注销照片文件删除最终失败", "queueId=" + job.getId() + " attempts=" + attempts + " cause=" + cause);
+                alarmService.alarm("照片文件删除最终失败", "queueId=" + job.getId() + " attempts=" + attempts + " cause=" + cause);
             }
         } catch (RuntimeException unsaved) {
             // 状态没存上:租约到期后会被重新接手
-            log.error("注销照片文件删除失败状态未保存 queueId={} exceptionType={}", job.getId(), unsaved.getClass().getSimpleName());
+            log.error("照片文件删除失败状态未保存 queueId={} exceptionType={}", job.getId(), unsaved.getClass().getSimpleName());
         }
     }
 
@@ -464,8 +484,9 @@ public class AccountMediaErasureService {
             }
         }
         Date now = clock.get();
+        // 只数已注销账号的:正常会员的照片仍在别处使用是常态
         long overdue = mapper.countOverdue(minutes(now, -OVERDUE_DAYS * 24 * 60), FINAL_REASONS);
-        log.info("注销照片文件 开关={} 本轮删除={} 等待={} 已删除={} 保留={} 失败={} 超过{}天未了结={}",
+        log.info("待删照片文件 开关={} 本轮删除={} 等待={} 已删除={} 保留={} 失败={} 已注销账号超过{}天未了结={}",
                 on ? "开" : "关", erased, waiting, done, kept, failed, OVERDUE_DAYS, overdue);
         if (on && overdue > 0) {
             alarmService.alarmOncePerDay("account.media.erasure.overdue", now.toInstant().atZone(ZONE).toLocalDate(),

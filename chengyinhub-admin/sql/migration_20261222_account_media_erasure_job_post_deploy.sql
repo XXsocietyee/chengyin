@@ -15,7 +15,7 @@ SELECT (SELECT COUNT(*) FROM information_schema.tables
 INSERT INTO sys_job
   (job_name, job_group, invoke_target, cron_expression, misfire_policy, concurrent, status,
    create_by, create_time, remark)
-SELECT '注销账号照片文件删除', 'DEFAULT', 'accountMediaErasureTask.run()', '47 23 * * * ?',
+SELECT '会员照片文件删除', 'DEFAULT', 'accountMediaErasureTask.run()', '47 23 * * * ?',
        '3', '1', '0', 'admin', NOW(),
        '每小时一轮，每轮最多 50 个文件；开关 account.media.erasure.enabled 为 false 时只报数'
 WHERE NOT EXISTS (

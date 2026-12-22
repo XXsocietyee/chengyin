@@ -181,7 +181,7 @@ public interface CommunityPostMapper {
     /** 到期时间只提前,不推后。 */
     int bringForwardMedia(@Param("mediaIds") List<Long> mediaIds, @Param("deleteAfter") Date deleteAfter,
                           @Param("now") Date now);
-    /** 没有挂在任何帖上的媒体:id / object_key / derived_object_key。 */
+    /** 没有挂在任何帖上的媒体;列与 selectDueMediaForErasure 相同。 */
     List<Map<String, Object>> selectUnattachedAccountMedia(@Param("memberId") Long memberId);
     /** 与 eraseDueMedia 同样的匿名化;调用前必须先把文件地址写进删除队列。 */
     int anonymizeUnattachedAccountMedia(@Param("memberId") Long memberId, @Param("mediaIds") List<Long> mediaIds,
@@ -197,8 +197,9 @@ public interface CommunityPostMapper {
     List<Map<String, Object>> selectDueErasureJobs(@Param("now") Date now, @Param("limit") int limit);
     int claimErasureJob(@Param("id") Long id, @Param("now") Date now);
     Date selectNextMediaDeleteAfter(@Param("postId") Long postId);
+    /** id / owner_member_id / object_key / derived_object_key / upload_receipt_hash。 */
     List<Map<String, Object>> selectDueMediaForErasure(@Param("postId") Long postId, @Param("now") Date now);
-    int countLiveMediaObjectRefs(@Param("objectKey") String objectKey, @Param("excludeId") Long excludeId);
+    /** 匿名化到期的行;调用前必须先把文件地址写进删除队列。 */
     int eraseDueMedia(@Param("postId") Long postId, @Param("now") Date now);
     int deletePostSearchDocument(@Param("postId") Long postId);
     int deletePostNotifications(@Param("postId") Long postId);

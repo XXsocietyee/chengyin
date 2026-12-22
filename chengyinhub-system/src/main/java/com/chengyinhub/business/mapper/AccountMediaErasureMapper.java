@@ -8,7 +8,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
-/** 注销账号照片文件删除队列。表名、列名参数只来自代码内清单与当前库结构的交集,从不来自请求。 */
+/** 会员照片文件删除队列。表名、列名参数只来自代码内清单与当前库结构的交集,从不来自请求。 */
 public interface AccountMediaErasureMapper {
     /** 当前库全部表的列:table_name / column_name / data_type / max_length。 */
     List<Map<String, Object>> selectLiveColumns();
@@ -17,14 +17,19 @@ public interface AccountMediaErasureMapper {
     List<String> selectMemberValues(@Param("table") String table, @Param("column") String column,
             @Param("ownerColumn") String ownerColumn, @Param("via") String via, @Param("memberId") Long memberId);
 
-    /** 已在队列里则保持原样。 */
-    int enqueue(@Param("memberId") Long memberId, @Param("objectKey") String objectKey,
-            @Param("source") String source, @Param("now") Date now);
+    int countQueueTable();
+
+    /** 已在队列里则只补上传回执证明,其余保持原样。 */
+    int enqueue(@Param("memberId") Long memberId, @Param("objectKey") String objectKey, @Param("source") String source,
+            @Param("uploadReceiptProven") boolean uploadReceiptProven, @Param("now") Date now);
+
+    /** 该会员已保留的文件重新排队、重新计时;objectKey 为空 = 他的全部。 */
+    int reopenKept(@Param("memberId") Long memberId, @Param("objectKey") String objectKey, @Param("now") Date now);
 
     /** state / reason / total。 */
     List<Map<String, Object>> countByState();
 
-    /** 早于 queuedBefore 排队、至今没有最终结论的文件数。 */
+    /** 已注销账号的文件里,早于 queuedBefore 排队、至今没有最终结论的个数。 */
     long countOverdue(@Param("queuedBefore") Date queuedBefore, @Param("finalReasons") Collection<String> finalReasons);
 
     int failAbandoned(@Param("maxAttempts") int maxAttempts, @Param("now") Date now);
