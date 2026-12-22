@@ -47,6 +47,14 @@ for (const route of fixture.routes) {
       endingChaptersShown: r.endingsShown, allDone: r.allDone, violations: r.violations };
     assert.deepEqual(r.violations, [], r.violations.join('\n'));
   });
+  if (route.kind === 'city') {
+    test('走查(补坐标)' + route.topicId + ':站点有坐标时(开局定位 / 第一章末「去起点」卡)仍每一步恰好一个下一步', async () => {
+      const { config, model } = setup();
+      const r = await H.walkRoute(config, model, route, { flush, withCoords: true });
+      coverage[route.topicId].withCoords = { states: r.steps.length, flowAliases: r.flowAliases, violations: r.violations };
+      assert.deepEqual(r.violations, [], r.violations.join('\n'));
+    });
+  }
 }
 
 test('负对照:去掉章末「轻点」那一行(12-21 颂歌热修 / routes16 K8),深圳 9920901 无站章整章读完 → 走查报死路', async () => {

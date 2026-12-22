@@ -84,9 +84,9 @@ function cuesOf(data, model) {
   // 与章末行同一个动作,所以章末行已在时不另算一个下一步;章末行不在时它自己就是那个入口。
   const shown = paras.slice(0, data.paraLimit == null ? paras.length : data.paraLimit);
   const aliases = (model.flowDoneKinds || []).filter((f) => shown.some((p) => p && p.kind === f.kind));
-  if (aliases.length && !cues.some((c) => c.type === 'storyDone')) {
-    cues.push({ type: 'storyDone', label: '流内 · ' + aliases[0].kind + ' → 章末同一动作', line: aliases[0].line, alias: true });
-  }
+  const lineCue = cues.find((c) => c.type === 'storyDone');
+  if (aliases.length && lineCue) lineCue.aliases = aliases.map((f) => f.kind);
+  else if (aliases.length) cues.push({ type: 'storyDone', label: '流内 · ' + aliases[0].kind + ' → 章末同一动作', line: aliases[0].line, alias: true });
   return cues;
 }
 
@@ -218,21 +218,24 @@ function reload(page, route, ordered, doneIds) {
  * 走一条路线。branchPick:分支站选哪个终点不影响小程序故事流(选择在玩法里),只影响结局章;这里按结局章逐个走。
  * 返回 { steps:[{chapterId, done, cues}], violations:[…], endingsShown:[…] }
  */
-async function walkRoute(config, model, route, opts) {
+async function walkRoute(config, model, routeIn, opts) {
   const o = opts || {};
+  // withCoords:夹具里城市站没有坐标(快照不含),给每站补一个假坐标再走一遍,覆盖只在有坐标时才出现的入口(r17 L06「去起点」卡等)
+  const route = o.withCoords ? Object.assign({}, routeIn, { nodes: routeIn.nodes.map((n, i) => Object.assign({}, n, { lat: n.lat || 31.2 + i * 0.001, lng: n.lng || 121.4 })) }) : routeIn;
   const ordered = playOrder(route);
   const page = makePage(config, route);
   page.data.chapterCards = page.buildChapterCards({ chapters: apiChapters(route) }, {});
   const firstCard = page.data.chapterCards.find((c) => c.blocks && c.blocks.some((b) => b && b.type === 'node')) || page.data.chapterCards[0];
   page.data.chapter = page._chapterFromCard(page.data.chapterCards[0] || firstCard);
   const doneIds = new Set();
-  const out = { steps: [], violations: [], chapterEnds: 0, stationCards: 0, sheetHandoffs: 0, chapterTurns: 0, wrongRetries: 0 };
+  const out = { steps: [], violations: [], chapterEnds: 0, stationCards: 0, sheetHandoffs: 0, chapterTurns: 0, wrongRetries: 0, flowAliases: 0 };
   const where = () => route.topicId + ' ' + route.subtitle + ' · 第 ' + ((page.data.chapterCards || []).findIndex((c) => String(c.id) === String((page.data.chapter || {}).id)) + 1) + ' 章 · 已完成 ' + doneIds.size + '/' + ordered.length + ' 站';
   reload(page, route, ordered, doneIds);
   for (let guard = 0; guard < 400; guard += 1) {
     if (doneIds.size === ordered.length) break;
     const cues = cuesOf(page.data, model);
     out.steps.push({ chapterId: (page.data.chapter || {}).id, done: doneIds.size, cues: cues.map((c) => c.label) });
+    if (cues.some((c) => c.alias || (c.aliases && c.aliases.length))) out.flowAliases += 1;
     if (cues.length !== 1) {
       out.violations.push(where() + ':' + (cues.length ? '同时有 ' + cues.length + ' 个下一步(' + cues.map((c) => c.label).join(' / ') + ')' : '章末没有任何下一步入口(死路)'));
       if (!cues.length) break;
