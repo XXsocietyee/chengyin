@@ -101,6 +101,8 @@ Map<String, Object> line = reactiveLineService.query(
 
 服务自己解析本人当前局、组装事实、选句,并把记忆写回本局(CAS 带 `member_id` 与 `version`;冲突时照样返回这句,`remembered=false`)。
 
+**独立调用(陪伴 / 客户端触发点)不递增路线 `version`**:记忆走 `TopicRouteSessionMapper.updateMemoryCas`(条件同 `updateStateCas`:本人 + 读到的 version + 进行中,但只写 `state_json`)。原因:客户端的背包操作 / 章末结算带 `expectedVersion`,一句台词若递增 version,玩家下一步就会拿到「状态已更新」。代价是若玩家的写入与它交错,这次记忆 / 规则效果会被玩家那次写带走(最多重复说一句),玩家状态不会丢。持有本局 state 的调用方(§4.1)仍与回执同一次 `updateStateCas`,那次本来就要递增。
+
 ### 4.3 客户端接口
 
 | 接口 | 说明 |

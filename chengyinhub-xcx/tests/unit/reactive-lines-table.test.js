@@ -40,3 +40,14 @@ test('组件只调真实存在的服务端台词表接口,不在客户端判检�
   assert.equal(fabu.usingComponents['lines-table'], '/pages/publishkit/components/lines-table/index');
   assert.equal(fabu.componentPlaceholder['lines-table'], 'view', '跨分包组件要有占位');
 });
+
+test('L13 自检:读不懂的剧情配置原样保留,台词表绝不拿空壳覆盖(D5)', () => {
+  const { withReactive } = require('../../pages/publish/fabu/theme-lines-table.js')
+  const rules = { rules: [{ id: 'r1' }] }
+  assert.equal(withReactive('{"stages": [', rules), '{"stages": [')
+  assert.equal(withReactive('[1,2]', rules), '[1,2]')
+  const merged = JSON.parse(withReactive('{"schemaVersion":1,"ending":{"text":"原文"}}', rules))
+  assert.equal(merged.ending.text, '原文')
+  assert.deepEqual(merged.reactive.rules, rules.rules)
+  assert.equal(JSON.parse(withReactive('', rules)).reactive.version, 1)
+})

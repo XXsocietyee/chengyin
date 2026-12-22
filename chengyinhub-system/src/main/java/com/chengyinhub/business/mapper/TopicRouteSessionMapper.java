@@ -32,6 +32,13 @@ public interface TopicRouteSessionMapper {
     TopicRouteSession selectById(@Param("id") Long id);
     List<TopicRouteSession> selectByOwners(@Param("scopes") List<TopicRouteSession> scopes);
     int updateStateCas(TopicRouteSession session);
+    /**
+     * L13 反应式台词的「说过了」记忆:只写 state_json,<b>不</b>递增 version。
+     * 条件与 {@link #updateStateCas} 相同(本人、读到的 version、进行中),所以不会盖掉玩家已提交的新状态;
+     * 不递增 version,玩家手上的 expectedVersion 仍然有效,背包操作 / 章末结算不会因为一句台词拿到「状态已更新」。
+     * 代价:若玩家的写入与它交错,玩家那次写会带走这条记忆(只是可能重复说一句),玩家状态永不丢。
+     */
+    int updateMemoryCas(TopicRouteSession session);
     TopicRouteAction selectActionByAction(@Param("sessionId") Long sessionId, @Param("memberId") Long memberId,
                                           @Param("actionId") String actionId);
     TopicRouteAction selectActionByReceipt(@Param("sessionId") Long sessionId, @Param("receiptId") String receiptId);

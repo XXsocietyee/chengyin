@@ -1,0 +1,146 @@
+[
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".node-card__row:not(.cy-pressed), .node-sheet__close:not(.cy-pressed), .node-sheet__done:not(.cy-pressed), .lt-act:not(.cy-pressed)",
+  "decl": "transition: var(--cy-tr-release)",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".cy-pressed",
+  "decl": "opacity: .88",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt",
+  "decl": "padding-top: 0",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt",
+  "decl": "padding-bottom: 0",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt-row",
+  "decl": "display: flex",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt-row",
+  "decl": "flex-direction: column",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt-row",
+  "decl": "gap: 4rpx",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt-row",
+  "decl": "padding: 16rpx 0",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt-row",
+  "decl": "border-top: 1rpx solid var(--cy-color-border-subtle)",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt-row:first-child",
+  "decl": "border-top: 0",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt-sub",
+  "decl": "display: block",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt-sub",
+  "decl": "padding: 0 32rpx 8rpx",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt-sub",
+  "decl": "font-size: var(--cy-type-label)",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt-sub",
+  "decl": "color: var(--cy-color-text-secondary)",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt-row .lt-sub",
+  "decl": "padding: 0",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt-text",
+  "decl": "font-size: var(--cy-type-body)",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt-text",
+  "decl": "color: var(--cy-color-text-primary)",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt--error",
+  "decl": "color: var(--cy-color-status-danger)",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt-acts",
+  "decl": "display: flex",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt-acts",
+  "decl": "gap: 32rpx",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt-acts",
+  "decl": "justify-content: flex-end",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt-acts",
+  "decl": "padding: 16rpx 32rpx",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt-acts",
+  "decl": "font-size: var(--cy-type-button)",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ },
+ {
+  "file": "pages/publishkit/components/lines-table/index.wxss",
+  "selector": ".lt-acts",
+  "decl": "color: var(--cy-color-text-primary)",
+  "reason": "r17-L13 #17 新组件 lines-table(作者端台词表,新文件,无 WebView 旧样式可改);宿主 pages/publish/fabu 未声明 Skyline,两种渲染用同一份样式,渲染等价"
+ }
+]

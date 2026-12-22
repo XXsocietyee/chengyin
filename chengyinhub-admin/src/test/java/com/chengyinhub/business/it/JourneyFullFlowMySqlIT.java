@@ -958,6 +958,11 @@ class JourneyFullFlowMySqlIT {
         }
 
         @Override
+        public int updateMemoryCas(TopicRouteSession session) {
+            return real.updateMemoryCas(session);
+        }
+
+        @Override
         public TopicRouteAction selectActionByReceipt(Long sessionId, String receiptId) {
             return real.selectActionByReceipt(sessionId, receiptId);
         }

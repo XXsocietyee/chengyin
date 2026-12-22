@@ -1,0 +1,192 @@
+diff --git a/chengyinhub-admin/src/main/java/com/chengyinhub/web/service/play/PlayPlayerQueryApplication.java b/chengyinhub-admin/src/main/java/com/chengyinhub/web/service/play/PlayPlayerQueryApplication.java
+index 37bbed5b..78f415da 100644
+--- a/chengyinhub-admin/src/main/java/com/chengyinhub/web/service/play/PlayPlayerQueryApplication.java
++++ b/chengyinhub-admin/src/main/java/com/chengyinhub/web/service/play/PlayPlayerQueryApplication.java
+@@ -53,6 +53,9 @@ public class PlayPlayerQueryApplication {
+     private com.chengyinhub.business.mapper.MemberCollectibleMapper memberCollectibleMapper;
+     @Autowired
+     private PlayCompletionFacts playCompletionFacts;
++    /** L13 反应式台词:主题配了 NAV_PROGRESS×companion 规则时先问它,没命中再走下面的 npc_line_cache 旧逻辑。 */
++    @Autowired(required = false)
++    private com.chengyinhub.business.service.IReactiveLineService reactiveLineService;
+ 
+     /**
+      * S3 自由定向途中台词(v1 纯模板,零 LLM):按玩家进度(doneCount/total,与 /nodes 同源)挑位置槽
+@@ -100,12 +103,23 @@ public class PlayPlayerQueryApplication {
+             progActId = 0L;
+         }
+ 
+-        String slot = reactSlot != null ? reactSlot : exploreSlot(memberId, tId, progActId, selfPlay);
++        int[] progress = reactSlot != null ? null : exploreProgress(memberId, tId, progActId, selfPlay);
++        String slot = reactSlot != null ? reactSlot : PlayNarrativeSupport.pickExploreSlot(progress[0], progress[1]);
+         Map<String, Object> data = new LinkedHashMap<>();
+         data.put("slot", slot);
+         data.put("line", reactSlot != null ? "" : defaultCompanionLine(slot));
+         if (nodeId != null && nodeId > 0) data.put("nodeId", nodeId);
+ 
++        // 唯一实现(L10 × L13 合并):途中进度档先问 L13 反应式规则(作者写了条件的那一句),
++        // 没命中再 L10 Cast 台词表,再 npc_line_cache。反应档(event)只走 Cast,不问 RCS。
++        if (progress != null) {
++            Map<String, Object> reactive = reactiveCompanion(memberId, progActId, tId, progress[0], progress[1]);
++            if (reactive != null) {
++                data.putAll(reactive);
++                return AjaxResult.success(data);
++            }
++        }
++
+         // Cast 唯一真源:主题有人物表且 lines 里写了这一档
+         try {
+             com.chengyinhub.business.domain.CmsTopic topic = cmsTopicService == null ? null : cmsTopicService.selectCmsTopicById(tId);
+@@ -121,8 +135,8 @@ public class PlayPlayerQueryApplication {
+         return AjaxResult.success(data);
+     }
+ 
+-    /** 原途中进度三档:按 status==1 正式完成数 / 节点总数挑 explore_first / middle / last */
+-    private String exploreSlot(Long memberId, Long tId, Long progActId, boolean selfPlay)
++    /** 原途中进度:{done, total},done 只数 status==1 正式完成;挑档用 PlayNarrativeSupport.pickExploreSlot */
++    private int[] exploreProgress(Long memberId, Long tId, Long progActId, boolean selfPlay)
+     {
+         // 进度(与 /nodes 里 doneCount/total 同源)
+         CmsTopicNode nodeProbe = new CmsTopicNode();
+@@ -143,7 +157,7 @@ public class PlayPlayerQueryApplication {
+             if (doneRow.getStatus() != null && doneRow.getStatus() == 1) done++;
+         }
+ 
+-        return PlayNarrativeSupport.pickExploreSlot(done, total);
++        return new int[] {done, total};
+     }
+ 
+     /** npc_line_cache 回落(原逻辑):活动剧本角色 → 全局 NPC;查不到保留 data 里的文案 */
+@@ -230,6 +244,33 @@ public class PlayPlayerQueryApplication {
+         return text.trim();
+     }
+ 
++    /**
++     * L13 反应式台词:主题配了 NAV_PROGRESS×companion 规则且命中时,返回要并进回包的
++     * {@code line}(「说话人：台词」,小程序旧气泡原样显示)与 {@code reactiveLine}(iOS 自己排版);否则 null。
++     * 只读选句 + 「说过了」记忆(不递增路线 version,见 IReactiveLineService);任何异常都当没命中。
++     */
++    Map<String, Object> reactiveCompanion(Long memberId, Long progActId, Long tId, int done, int total)
++    {
++        if (reactiveLineService == null) return null;
++        try {
++            Map<String, Object> reactive = reactiveLineService.query(
++                    com.chengyinhub.business.service.support.reactive.ReactiveLineRequest.of(memberId, progActId, tId,
++                                    com.chengyinhub.business.service.support.reactive.ReactiveVocabulary.NAV_PROGRESS,
++                                    com.chengyinhub.business.service.support.reactive.ReactiveVocabulary.CH_COMPANION)
++                            .event("doneCount", done).event("totalCount", total)
++                            .event("progressPct", total > 0 ? done * 100 / total : 0));
++            if (reactive == null || reactive.get("text") == null) return null;
++            Object speaker = reactive.get("speaker");
++            Map<String, Object> out = new LinkedHashMap<>();
++            out.put("line", speaker == null ? reactive.get("text") : speaker + "：" + reactive.get("text"));
++            out.put("reactiveLine", reactive);
++            return out;
++        } catch (RuntimeException reactiveUnavailable) {
++            logger.debug("companion reactive line unavailable: {}", reactiveUnavailable.getMessage());
++            return null;
++        }
++    }
++
+     /** S3 途中台词兜底默认文案(查不到 npc_line_cache 或未配 NPC 时使用,别 500) */
+     public String defaultCompanionLine(String slot)
+     {
+diff --git a/chengyinhub-admin/src/test/java/com/chengyinhub/web/service/play/CompanionLineMergedPrecedenceTest.java b/chengyinhub-admin/src/test/java/com/chengyinhub/web/service/play/CompanionLineMergedPrecedenceTest.java
+new file mode 100644
+index 00000000..de3c25f5
+--- /dev/null
++++ b/chengyinhub-admin/src/test/java/com/chengyinhub/web/service/play/CompanionLineMergedPrecedenceTest.java
+@@ -0,0 +1,80 @@
++package com.chengyinhub.web.service.play;
++
++import com.chengyinhub.business.domain.CmsTopic;
++import com.chengyinhub.business.service.ICmsTopicNodeService;
++import com.chengyinhub.business.service.ICmsTopicService;
++import com.chengyinhub.business.service.IPlayerNodeProgressService;
++import com.chengyinhub.business.service.IReactiveLineService;
++import com.chengyinhub.business.mapper.NpcProfileMapper;
++import com.chengyinhub.common.core.domain.AjaxResult;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.Test;
++import org.springframework.test.util.ReflectionTestUtils;
++
++import java.util.Collections;
++import java.util.LinkedHashMap;
++import java.util.Map;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.mockito.ArgumentMatchers.any;
++import static org.mockito.Mockito.mock;
++import static org.mockito.Mockito.never;
++import static org.mockito.Mockito.verify;
++import static org.mockito.Mockito.when;
++
++/** L10 × L13 合并后 companionLine 只有一份实现:进度档 反应式 → Cast → 缓存;反应档(event)只走 Cast,不问反应式服务。 */
++class CompanionLineMergedPrecedenceTest {
++    private static final String CAST = "{\"enabled\":true,\"cast\":[{\"id\":\"c_aaa111\",\"name\":\"沈青\",\"color\":\"#3D8BFD\"}]}";
++    private static final String STORY = "{\"schemaVersion\":1,\"lines\":{\"c_aaa111\":{\"explore_first\":\"慢慢走\",\"near\":\"快到了\"}}}";
++    private PlayPlayerQueryApplication app;
++    private IReactiveLineService reactive;
++
++    @BeforeEach
++    void setUp() {
++        app = new PlayPlayerQueryApplication();
++        reactive = mock(IReactiveLineService.class);
++        ICmsTopicService topics = mock(ICmsTopicService.class);
++        CmsTopic topic = new CmsTopic();
++        topic.setCastConfigJson(CAST);
++        topic.setJourneyStoryJson(STORY);
++        when(topics.selectCmsTopicById(3L)).thenReturn(topic);
++        ICmsTopicNodeService nodes = mock(ICmsTopicNodeService.class);
++        when(nodes.selectCmsTopicNodeList(any())).thenReturn(Collections.emptyList());
++        IPlayerNodeProgressService progress = mock(IPlayerNodeProgressService.class);
++        when(progress.selectPlayerNodeProgressList(any())).thenReturn(Collections.emptyList());
++        ReflectionTestUtils.setField(app, "reactiveLineService", reactive);
++        ReflectionTestUtils.setField(app, "cmsTopicService", topics);
++        ReflectionTestUtils.setField(app, "cmsTopicNodeService", nodes);
++        ReflectionTestUtils.setField(app, "playerNodeProgressService", progress);
++        ReflectionTestUtils.setField(app, "npcProfileMapper", mock(NpcProfileMapper.class));
++    }
++
++    @SuppressWarnings("unchecked")
++    private Map<String, Object> data(AjaxResult r) { return (Map<String, Object>) r.get(AjaxResult.DATA_TAG); }
++
++    @Test
++    void progressBeatAsksReactiveFirst() {
++        Map<String, Object> hit = new LinkedHashMap<>();
++        hit.put("text", "老店还开着");
++        hit.put("speaker", "老李");
++        when(reactive.query(any())).thenReturn(hit);
++        Map<String, Object> d = data(app.companionLine(9L, 0L, 3L));
++        assertEquals("老李：老店还开着", d.get("line"));
++        assertEquals(hit, d.get("reactiveLine"));
++    }
++
++    @Test
++    void progressBeatFallsBackToCastWhenNoRuleMatches() {
++        when(reactive.query(any())).thenReturn(null);
++        Map<String, Object> d = data(app.companionLine(9L, 0L, 3L));
++        assertEquals("慢慢走", d.get("line"));
++        assertEquals("c_aaa111", d.get("castId"));
++    }
++
++    @Test
++    void reactionEventNeverAsksReactiveService() {
++        Map<String, Object> d = data(app.companionLine(9L, 0L, 3L, "near", 7L, null));
++        assertEquals("快到了", d.get("line"));
++        verify(reactive, never()).query(any());
++    }
++}
+diff --git a/chengyinhub-system/src/main/java/com/chengyinhub/business/service/support/JourneyStoryValidator.java b/chengyinhub-system/src/main/java/com/chengyinhub/business/service/support/JourneyStoryValidator.java
+index e1cd9100..83e6cfd4 100644
+--- a/chengyinhub-system/src/main/java/com/chengyinhub/business/service/support/JourneyStoryValidator.java
++++ b/chengyinhub-system/src/main/java/com/chengyinhub/business/service/support/JourneyStoryValidator.java
+@@ -173,6 +173,8 @@ public class JourneyStoryValidator {
+         if (enforceEndingLimit) {
+             CorridorBeatRules.validateBeats(parsed.get("corridorBeats"));
+             CorridorBeatRules.validateLines(parsed.get("lines"));
++            // L13 反应式台词(#17,D6=B):同样只在保存 / 发布侧校验
++            com.chengyinhub.business.service.support.reactive.ReactiveRulesValidator.validate(parsed.get("reactive"), ctx.nodeIds);
+         }
+         return trimmed;
+     }

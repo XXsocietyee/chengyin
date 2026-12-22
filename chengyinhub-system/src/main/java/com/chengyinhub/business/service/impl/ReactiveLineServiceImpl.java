@@ -30,7 +30,7 @@ import java.util.Set;
  *
  * <p>规则来源:本局建局时冻结的 journeyStory(与开场通话、结局同一份快照);没有局时读主题实时列。
  * 记忆:本局 state.variables 的 memory.*(零 DDL);once=MEMBER 读本人在本主题的历史局。
- * CAS 冲突时照样返回这句,只是不记(remembered=false)—— 台词是呈现,不能为它让玩家的操作失败。
+ * CAS 冲突时照样返回这句,只是不记(remembered=false);记忆写入不递增 version(见 updateMemoryCas)—— 台词是呈现,不能为它让玩家的操作失败。
  */
 @Service
 public class ReactiveLineServiceImpl implements IReactiveLineService {
@@ -112,8 +112,8 @@ public class ReactiveLineServiceImpl implements IReactiveLineService {
                 engine.commit(state, selection, now);
                 session.setStateJson(JSON.writeValueAsString(state));
                 session.setUpdateTime(new Date());
-                remembered = routeMapper.updateStateCas(session) == 1;
-                if (remembered && session.getVersion() != null) session.setVersion(session.getVersion() + 1);
+                // 不递增 version:台词是呈现,不能让玩家下一次背包操作 / 章末写入因 expectedVersion 过期而 409。
+                remembered = routeMapper.updateMemoryCas(session) == 1;
             } catch (Exception notRemembered) {
                 log.debug("reactive memory not written: {}", notRemembered.getMessage());
             }
