@@ -8,20 +8,21 @@
       <view class="gk__t ts__who">{{k.speaker.name}}</view>
       <view class="dk__tabs" aria-label="可信度 {{k.credibility}}/{{k.credibilityMax}}"><view wx:for="{{pips}}" wx:key="k" class="dk__tab {{item.on ? 'is-on' : ''}}"></view></view>
     </view>
-    <view class="dk__card">{{cur.text}}<view class="dk__note" wx:if="{{cur.press}}">{{cur.press}}</view></view>
+    <view class="dk__card"><text>{{cur.text}}</text><view class="dk__note" wx:if="{{cur.press}}"><text>{{cur.press}}</text></view></view>
     <view class="dk__tabs"><view wx:for="{{k.statements}}" wx:key="id" class="dk__tab {{index === idx ? 'is-on' : ''}}" data-i="{{index}}" bindtap="onGo" hover-class="dk--on" aria-role="tab" aria-label="第{{index + 1}}句"></view></view>
     <template is="dk-end" data="{{gres, k, cooldownLeft, cooldownPct}}" />
-    <block wx:if="{{!k.passed}}">
+    <block wx:if="{{!k.passed && !k.finished}}">
       <view class="dk__acts">
-        <view class="sbtn2" bindtap="onGo" hover-class="dk--on" data-d="-1" aria-role="button">上一句</view>
-        <view class="sbtn2" bindtap="onPress" hover-class="dk--on" aria-role="button">追问</view>
-        <view class="sbtn2 pri" bindtap="onPresent" hover-class="dk--on" aria-role="button">出示</view>
-        <view class="sbtn2" bindtap="onGo" hover-class="dk--on" data-d="1" aria-role="button">下一句</view>
+        <view class="sbtn2" bindtap="onGo" hover-class="dk--on" data-d="-1" aria-role="button" aria-label="上一句">上一句</view>
+        <view class="sbtn2" bindtap="onPress" hover-class="dk--on" aria-role="button" aria-label="追问">追问</view>
+        <view class="sbtn2 pri" bindtap="onPresent" hover-class="dk--on" aria-role="button" aria-label="出示证据">出示</view>
+        <view class="sbtn2" bindtap="onGo" hover-class="dk--on" data-d="1" aria-role="button" aria-label="下一句">下一句</view>
       </view>
       <view class="dk__row" wx:if="{{picking}}">
-        <view wx:for="{{k.evidence}}" wx:key="id" class="dk__chip {{item.owned ? '' : 'is-q'}}" data-id="{{item.id}}" bindtap="onEvidence" hover-class="dk--on" aria-role="button"><text class="dk__in">{{item.owned ? item.label : '?'}}</text></view>
+        <view wx:for="{{k.evidence}}" wx:key="id" class="dk__chip {{item.owned ? '' : 'is-q'}}" data-id="{{item.id}}" bindtap="onEvidence" hover-class="dk--on" aria-role="button" aria-label="{{item.owned ? item.label : '没到手的证据'}}"><text class="dk__in">{{item.owned ? item.label : '?'}}</text></view>
       </view>
       <view class="dk__note" wx:if="{{note}}">{{note}}</view>
     </block>
+    <view class="gk-hint" wx:if="{{hintOn && !k.finished && !k.passed}}" bindtap="onHint" aria-role="button" aria-label="要个提示" hover-class="gk-hint--press" hover-stay-time="80">要个提示</view>
   </view>
 </cy-play-stage>

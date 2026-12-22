@@ -9,6 +9,7 @@ module.exports = (typeof Behavior === 'function' ? Behavior : (o) => o)({
     inline: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
     kit: { type: null, value: null },   // 服务端视图原样(playkit-view.js 已搬好),答案从不在里面
+    hintOn: { type: Boolean, value: false },   // 这一站有提示阶梯:卡里出「要个提示」(同其它 kit,分发器转 hint → 页面开提示弹层)
   },
   data: { k: {}, busy: false, cooldownLeft: 0, cooldownPct: 0, gres: null, gkWon: '', gkFlash: false },
   observers: {
@@ -41,5 +42,6 @@ module.exports = (typeof Behavior === 'function' ? Behavior : (o) => o)({
     _send(name, detail) { this._busy = true; this.triggerEvent(name, detail); },
     _halt() { if (this._stop) this._stop(); clearCooldown(this); gkResult.clearTimers(this); },
     _close() { this._halt(); this._seen = null; this.triggerEvent('close'); },   // 各组件 onClose 转到这里(台账要在组件自己的文件里找到 bind 的处理函数)
+    _hint() { this.triggerEvent('hint'); },   // r17 L14:各组件 onHint 转到这里(同 _close)
   },
 });

@@ -302,6 +302,71 @@ class DeductionKitsTest {
         assertFalse(AdvancedActionJudgement.mechanicsReady(json.readTree(TESTIMONY), w2.state()));
     }
 
+    // ------------------------------------------------------------------ round-2
+
+    @Test void casebookOneLockedSentenceIsNotAPassForTheStop() throws Exception {
+        Set<Long> owned = Set.of(11L, 12L);
+        Plan s1 = act(Action.SUBMIT_CASEBOOK, CASEBOOK, json.createObjectNode(),
+                Map.of("panelId", "s1", "fill", Map.of("b1", "p_wang", "b2", "l_well", "b3", "o_key")), owned);
+        assertTrue(s1.state().path("casebook").path("panels").path("s1").path("locked").asBoolean());
+        assertTrue(s1.state().path("casebook").path("lastCorrect").asBoolean(), "这一句对(给界面)");
+        assertNull(AdvancedActionJudgement.judgedOutcome("SUBMIT_CASEBOOK", s1.state()), "一句对 ≠ 整站过,不写成败");
+        assertNull(AdvancedActionJudgement.passedFact("SUBMIT_CASEBOOK", s1.state()));
+        assertNull(judge().serverGameplayDecision("SUBMIT_CASEBOOK", json.readTree(CASEBOOK), s1.state()), "还有句子没定稿,不结算 PASS");
+        Plan wrong = act(Action.SUBMIT_CASEBOOK, CASEBOOK, s1.state(), Map.of("panelId", "s2", "fill", Map.of("c1", "p_wang", "c2", "l_bridge")), owned);
+        assertEquals(Boolean.FALSE, AdvancedActionJudgement.judgedOutcome("SUBMIT_CASEBOOK", wrong.state()));
+        Plan done = act(Action.SUBMIT_CASEBOOK, CASEBOOK, wrong.state(), Map.of("panelId", "s2", "fill", Map.of("c1", "p_li", "c2", "l_bridge")), owned);
+        assertEquals(Boolean.TRUE, AdvancedActionJudgement.judgedOutcome("SUBMIT_CASEBOOK", done.state()));
+    }
+
+    @Test void testimonyWithdrawsInsteadOfSoftLockingWhenNoAnswerIsReachable() throws Exception {
+        JsonNode state = json.createObjectNode();
+        for (int i = 0; i < 4; i++)   // credibility 2 → 归零两次
+            state = act(Action.SUBMIT_TESTIMONY, TESTIMONY, state, Map.of("statementId", "t1", "evidenceId", "x_fog"), Set.of()).state();
+        JsonNode st = state.path("testimony");
+        assertEquals(2, st.path("restarts").asInt());
+        assertTrue(st.path("finished").asBoolean(), "正解要用的铜钥匙拿不到 → 证人退场");
+        assertFalse(st.path("passed").asBoolean());
+        assertTrue(st.path("withdrawn").asBoolean());
+        assertEquals(DeductionKits.TESTIMONY_WITHDRAW_REPLY, st.path("lastFeedback").asText());
+        assertNull(AdvancedActionJudgement.judgedOutcome("SUBMIT_TESTIMONY", (ObjectNode) state), "不扣路线血量");
+        assertEquals(Boolean.FALSE, AdvancedActionJudgement.passedFact("SUBMIT_TESTIMONY", (ObjectNode) state));
+        assertEquals("SKIPPED", judge().serverGameplayDecision("SUBMIT_TESTIMONY", json.readTree(TESTIMONY), (ObjectNode) state).path("outcome").asText(), "从不判 FAIL");
+        assertTrue(AdvancedActionJudgement.mechanicsReady(json.readTree(TESTIMONY), (ObjectNode) state), "打卡前置放行");
+        assertTrue(json.writeValueAsString(DeductionKits.testimonyView(json.readTree(TESTIMONY).path("testimony"), st, Set.of())).contains("\"withdrawn\":true"));
+        final JsonNode closed = state;
+        assertThrows(IllegalStateException.class, () -> act(Action.SUBMIT_TESTIMONY, TESTIMONY, closed, Map.of("statementId", "t1", "evidenceId", "x_fog"), Set.of()));
+
+        JsonNode solvable = json.createObjectNode();
+        for (int i = 0; i < 6; i++)
+            solvable = act(Action.SUBMIT_TESTIMONY, TESTIMONY, solvable, Map.of("statementId", "t1", "evidenceId", "x_fog"), Set.of(12L)).state();
+        assertFalse(solvable.path("testimony").path("finished").asBoolean(), "有解(钥匙到手、t2 可见)就一直重来,不收摊");
+        assertEquals(3, solvable.path("testimony").path("restarts").asInt());
+        assertThrows(IllegalArgumentException.class, () -> validator.validateAndNormalize(
+                TESTIMONY.replace("\"credibility\":2", "\"credibility\":2,\"giveUpAfter\":0")));
+    }
+
+    @Test void copyRemapsSourceNodesAndDropsOnesThatDidNotComeAlong() throws Exception {
+        JsonNode cb = json.readTree(com.chengyinhub.business.util.StateKeyRefs.remapNodeIds(CASEBOOK, Map.of(11L, 111L)));
+        assertEquals(111L, cb.path("casebook").path("chips").path(0).path("fromNode").asLong(), "映射到新站");
+        assertFalse(cb.path("casebook").path("chips").path(4).has("fromNode"), "来源站没复制过来 → 开局即到手");
+        assertEquals("王掌柜", cb.path("casebook").path("chips").path(0).path("label").asText());
+        JsonNode ts = json.readTree(com.chengyinhub.business.util.StateKeyRefs.remapNodeIds(TESTIMONY, Map.of(12L, 212L)));
+        assertEquals(212L, ts.path("testimony").path("evidence").path(0).path("fromNode").asLong());
+        assertDoesNotThrow(() -> validator.validateAndNormalize(json.writeValueAsString(cb)));
+    }
+
+    @Test void danglingSourcesCountAsOwnedSoAdoptedKitsDoNotLock() throws Exception {
+        JsonNode cfg = json.readTree(CASEBOOK);
+        assertEquals(Set.of(11L, 12L), DeductionKits.sourceNodes(cfg));
+        Set<Long> owned = DeductionKits.withDanglingSources(Set.of(), cfg, id -> id == 11L);   // 11 在本主题,12 不在
+        assertEquals(Set.of(12L), owned, "本主题的站仍要走到;悬空的 12 按到手");
+        Plan ok = act(Action.SUBMIT_CASEBOOK, CASEBOOK, json.createObjectNode(),
+                Map.of("panelId", "s2", "fill", Map.of("c1", "p_li", "c2", "l_bridge")), owned);
+        assertTrue(ok.state().path("casebook").path("panels").path("s2").path("locked").asBoolean());
+        assertEquals(Set.of(), DeductionKits.withDanglingSources(Set.of(), cfg, id -> true));
+    }
+
     // ------------------------------------------------------------------ 街道序列
 
     @Test void streetSeedPicksOneVariantAndOnlyItsPictogramIsShown() throws Exception {
