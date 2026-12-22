@@ -155,6 +155,8 @@ EXPLICIT_AUXILIARY_SQL = {
     "chengyinhub-admin/sql/_四账映射与守恒规则_20260725.sql": "REFERENCE_ONLY",
     "chengyinhub-admin/sql/seed_official_content_template.sql": "REFERENCE_ONLY",
     "chengyinhub-admin/src/test/resources/it-schema/cms-topic-it-schema.sql": "TEST_FIXTURE",
+    # 主题详情读路径 H2 测试的表结构(只有列,合成数据由测试代码写入)。
+    "chengyinhub-admin/src/test/resources/perf/topic-info-read-schema.sql": "TEST_FIXTURE",
     "chengyinhub-admin/src/test/resources/it-schema/wp10-content-copy-scratch.sql": "TEST_FIXTURE",
     "chengyinhub-admin/src/test/resources/it-schema/wp10-content-graph-scratch.sql": "TEST_FIXTURE",
     "chengyinhub-admin/src/test/resources/fixtures/im-club-conversation-batch.sql": "TEST_FIXTURE",
