@@ -1938,7 +1938,7 @@ page { background: var(--cy-color-bg-page); }
    作用在章节的 atmosphere--* 上(主题配色设了就统一成它);星尘 = 原章节配色色板不变。根节点同时给转场层取色。 */
 /* gen:look-palettes BEGIN atmo (scripts/gen-look-palettes.js 生成,勿手改) */
 .look--paper .atmosphere--default{ --atmo-bg:#1C1A18; --atmo-card:#2A2724; --atmo-control:#3A3631; --atmo-text:#EEE6D2; --atmo-muted:#BDB299; --look-a:#D9A93F; } /* ds-ok 纸本 · 乌金笺 */
-.look--paper .atmosphere--blue{ --atmo-bg:#B08C62; --atmo-card:#BC9A70; --atmo-control:#A5845C; --atmo-text:#2A1E12; --atmo-muted:#2A1E12; --look-a:#651E15; --lk-a-text:#521811; } /* ds-ok 纸本 · 牛皮纸 */
+.look--paper .atmosphere--blue{ --atmo-bg:#B08C62; --atmo-card:#BC9A70; --atmo-control:#A5845C; --atmo-text:#2A1E12; --atmo-muted:#2A1E12; --look-a:#521811; } /* ds-ok 纸本 · 牛皮纸 */
 .look--paper .atmosphere--red{ --atmo-bg:#F2EAD8; --atmo-card:#F6F0E2; --atmo-control:#E4DCCB; --atmo-text:#2A2420; --atmo-muted:#5D524C; --look-a:#B02C24; } /* ds-ok 纸本 · 红格信笺 */
 .look--paper .atmosphere--yellow{ --atmo-bg:#E4D0A6; --atmo-card:#EAD8B2; --atmo-control:#D6C196; --atmo-text:#2E2416; --atmo-muted:#47381F; --look-a:#8A2B1C; } /* ds-ok 纸本 · 旧纸 */
 .look--paper .atmosphere--white{ --atmo-bg:#F4F0E6; --atmo-card:#F8F5EE; --atmo-control:#E6E1D6; --atmo-text:#1F1C18; --atmo-muted:#5F5950; --look-a:#B0302A; } /* ds-ok 纸本 · 宣纸 */
@@ -1960,7 +1960,7 @@ page { background: var(--cy-color-bg-page); }
 .look--stardust.look-palette--white{ --look-bg:#F5F6F8; --look-a:#111318; --look-b:#565D6B; } /* ds-ok 星尘 · 白 */
 .look--stardust.look-palette--xmas{ --look-bg:#1A2550; --look-a:#F2E6CF; --look-b:#DE6C72; } /* ds-ok 星尘 · 圣诞 */
 .look--paper.look-palette--default{ --look-bg:#1C1A18; --look-a:#D9A93F; --look-b:#A89C80; } /* ds-ok 纸本 · 乌金笺 */
-.look--paper.look-palette--blue{ --look-bg:#B08C62; --look-a:#651E15; --look-b:#2A1E12; --lk-a-text:#521811; } /* ds-ok 纸本 · 牛皮纸 */
+.look--paper.look-palette--blue{ --look-bg:#B08C62; --look-a:#521811; --look-b:#2A1E12; } /* ds-ok 纸本 · 牛皮纸 */
 .look--paper.look-palette--red{ --look-bg:#F2EAD8; --look-a:#B02C24; --look-b:#5D524C; } /* ds-ok 纸本 · 红格信笺 */
 .look--paper.look-palette--yellow{ --look-bg:#E4D0A6; --look-a:#8A2B1C; --look-b:#55442B; } /* ds-ok 纸本 · 旧纸 */
 .look--paper.look-palette--white{ --look-bg:#F4F0E6; --look-a:#B0302A; --look-b:#5F5950; } /* ds-ok 纸本 · 宣纸 */

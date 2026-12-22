@@ -105,7 +105,8 @@ function resolve(style, key) {
   // r17-L32 户外可读:正文 / 弱字 / 次字也要压得住控件底 ctl;主色 / 次色会当小字用(说话人、标题、强调),按正文 AA 4.5:1 对 底 / 卡 / 弹窗
   const grounds = [bg, card, pop, ctl];
   const ink = ensure(ink0, grounds, 4.5), mute = ensure(mute0, grounds, 4.5), dim = ensure(dim0, grounds, 4.5);
-  const a = ensure(a0, [bg, card, pop], 4.5, ACCENT_FLOOR), b = ensure(b0, [bg, card, pop], 4.5, ACCENT_FLOOR);
+  // integ/r17:主色按基线 sky-b P1-1/2 每档都 ≥ 4.5:1(不留 L32 的牛皮纸亮度下限);次色保留 L32 的对底 / 卡 / 弹窗 ≥ 4.5:1
+  const a = ensure(a0, [bg, card, pop], 4.5), b = ensure(b0, [bg, card, pop], 4.5, ACCENT_FLOOR);
   // 浅底 = 底比墨亮(深字配浅底;牛皮纸 #B08C62 亮度不到 .5 但仍是深字浅底,原型 PAL_LIGHT 同判)
   const light = luminance(bg) > luminance(ink);
   return { style, key, label: LABELS[style][key], bg, ink, mute, a, b, card, pop, ctl, dim, onA: onFill(a), light };

@@ -9,7 +9,7 @@
       <view wx:for="{{panels}}" wx:key="id" class="dk__tab {{index === tab ? 'is-on' : ''}}" data-i="{{index}}" bindtap="onTab" hover-class="dk--on" aria-role="tab" aria-label="第{{index + 1}}句"></view>
     </view>
     <view class="dk__card {{cur.locked ? 'cb--lock' : ''}}">
-      <block wx:for="{{cur.segs}}" wx:key="index"><text wx:if="{{!item.b}}">{{item.t}}</text><text wx:else class="cb__b k-{{item.kind}}" data-b="{{item.b}}" bindtap="onBlank" hover-class="dk--on" aria-role="button">{{item.label || '＿＿'}}</text></block>
+      <block wx:for="{{cur.segs}}" wx:key="k"><text wx:if="{{!item.b}}">{{item.t}}</text><text wx:else class="cb__b k-{{item.kind}}" data-b="{{item.b}}" bindtap="onBlank" hover-class="dk--on" aria-role="button">{{item.label || '＿＿'}}</text></block>
     </view>
     <template is="dk-end" data="{{gres, k, cooldownLeft, cooldownPct}}" />
     <block wx:if="{{!k.finished}}">

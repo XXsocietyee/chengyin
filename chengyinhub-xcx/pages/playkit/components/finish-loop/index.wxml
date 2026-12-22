@@ -11,7 +11,7 @@
     <view class="fl__copy" bindtap="onCopy" aria-role="button" aria-label="复制战绩" hover-class="cy-pressed" hover-stay-time="80">复制</view>
   </view>
   <view class="fl__cells" aria-role="img" aria-label="{{grid.text}}">
-    <view wx:for="{{grid.cells}}" wx:key="index" class="fl__cell fl__cell--{{item}}"></view>
+    <view wx:for="{{cells}}" wx:key="k" class="fl__cell fl__cell--{{item.v}}"></view>
   </view>
 </view>
 <view class="fl" wx:if="{{gallery && gallery.items.length}}">

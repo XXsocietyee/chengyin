@@ -7,6 +7,10 @@ Component({
     gallery: { type: null, value: null },
     rating: { type: null, value: null },
   },
+  data: { cells: [] },
+  observers: {
+    grid(g) { this.setData({ cells: (g && Array.isArray(g.cells) ? g.cells : []).map((v, k) => ({ v, k })) }); },   // integ/r17:战绩格同色会重复,wx:key 用位次 k(基线 Q107c 扫描器)
+  },
   methods: {
     onCopy() { this.triggerEvent('copy'); },
   },

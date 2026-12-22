@@ -64,18 +64,6 @@
   },
   {
     "file": "pages/play/index.wxss",
-    "selector": ".look--survival .atmosphere--white",
-    "decl": "--look-a: #1F7A8C",
-    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".look--survival.look-palette--white",
-    "decl": "--look-a: #1F7A8C",
-    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
-  },
-  {
-    "file": "pages/play/index.wxss",
     "selector": ".look--paper.look-palette--blue",
     "decl": "--look-a: #521811",
     "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
@@ -96,54 +84,6 @@
     "file": "pages/play/index.wxss",
     "selector": ".look--survival.look-palette--white",
     "decl": "--look-a: #1A6676",
-    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
-  },
-  {
-    "file": "pages/play/look-tokens.wxss",
-    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
-    "decl": "--lk-a: #81261B",
-    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
-  },
-  {
-    "file": "pages/play/look-tokens.wxss",
-    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
-    "decl": "--lk-a-rgb: 129,38,27",
-    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
-  },
-  {
-    "file": "pages/play/look-tokens.wxss",
-    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
-    "decl": "--lk-a: #1F7A8C",
-    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
-  },
-  {
-    "file": "pages/play/look-tokens.wxss",
-    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
-    "decl": "--lk-a-rgb: 31,122,140",
-    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
-  },
-  {
-    "file": "pages/play/look-tokens.wxss",
-    "selector": ".look--cyber.look-palette--white, .look--cyber .atmosphere--white",
-    "decl": "--lk-a: #FF3B4E",
-    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
-  },
-  {
-    "file": "pages/play/look-tokens.wxss",
-    "selector": ".look--cyber.look-palette--white, .look--cyber .atmosphere--white",
-    "decl": "--lk-a-rgb: 255,59,78",
-    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
-  },
-  {
-    "file": "pages/play/look-tokens.wxss",
-    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
-    "decl": "--lk-a: #521811",
-    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
-  },
-  {
-    "file": "pages/play/look-tokens.wxss",
-    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
-    "decl": "--lk-a-rgb: 82,24,17",
     "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
   },
   {
@@ -196,54 +136,6 @@
   },
   {
     "file": "pages/publish/fabu/look-tokens.wxss",
-    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
-    "decl": "--lk-a: #81261B",
-    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
-  },
-  {
-    "file": "pages/publish/fabu/look-tokens.wxss",
-    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
-    "decl": "--lk-a-rgb: 129,38,27",
-    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
-  },
-  {
-    "file": "pages/publish/fabu/look-tokens.wxss",
-    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
-    "decl": "--lk-a: #1F7A8C",
-    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
-  },
-  {
-    "file": "pages/publish/fabu/look-tokens.wxss",
-    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
-    "decl": "--lk-a-rgb: 31,122,140",
-    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
-  },
-  {
-    "file": "pages/publish/fabu/look-tokens.wxss",
-    "selector": ".look--cyber.look-palette--white, .look--cyber .atmosphere--white",
-    "decl": "--lk-a: #FF3B4E",
-    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
-  },
-  {
-    "file": "pages/publish/fabu/look-tokens.wxss",
-    "selector": ".look--cyber.look-palette--white, .look--cyber .atmosphere--white",
-    "decl": "--lk-a-rgb: 255,59,78",
-    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
-  },
-  {
-    "file": "pages/publish/fabu/look-tokens.wxss",
-    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
-    "decl": "--lk-a: #521811",
-    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
-  },
-  {
-    "file": "pages/publish/fabu/look-tokens.wxss",
-    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
-    "decl": "--lk-a-rgb: 82,24,17",
-    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
-  },
-  {
-    "file": "pages/publish/fabu/look-tokens.wxss",
     "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
     "decl": "--lk-a: #1A6676",
     "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
@@ -270,12 +162,6 @@
     "file": "pages/publishkit/components/look-preview/index.wxss",
     "selector": ".lpv.look--paper.look-palette--blue",
     "decl": "--lp-acc: #81261B",
-    "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
-  },
-  {
-    "file": "pages/publishkit/components/look-preview/index.wxss",
-    "selector": ".lpv.look--survival.look-palette--white",
-    "decl": "--lp-acc: #1F7A8C",
     "reason": "sky-b 复审 P1-1/P1-2 [LIVE] 对比度:主色当小字用,gen-look-palettes.js 改为对底与卡片 ≥ 4.5:1(牛皮纸 3.04→4.52、雾 3.49→4.59、白天 3.80→4.54),玩法卡高亮 --gk-hi 同理(牛皮纸 3.01、白天 3.70 → ≥4.5)。两种渲染都要改,业主 12-22「全部修」批准"
   },
   {
@@ -376,12 +262,6 @@
   },
   {
     "file": "pages/publish/fabu/look-sheet.wxss",
-    "selector": ".look-pal--survival .atmosphere-swatch--white",
-    "decl": "color: #14202B",
-    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
-  },
-  {
-    "file": "pages/publish/fabu/look-sheet.wxss",
     "selector": ".look-pal--cyber .atmosphere-swatch--default",
     "decl": "color: #ECEBE4",
     "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
@@ -402,12 +282,6 @@
     "file": "pages/publish/fabu/look-sheet.wxss",
     "selector": ".look-pal--cyber .atmosphere-swatch--yellow",
     "decl": "color: #FFEBDD",
-    "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
-  },
-  {
-    "file": "pages/publish/fabu/look-sheet.wxss",
-    "selector": ".look-pal--cyber .atmosphere-swatch--white",
-    "decl": "color: #FFFFFF",
     "reason": "sky-b 复审 P2-1:编辑器色卡字从正文墨色改成该档主色(gen-look-palettes.js blockSwatch),真机测把「黄配蓝主色」当成 bug —— 作者在选配色的地方就看到主色。主色已 ≥ 4.5:1,色卡字仍清楚;编辑页两种渲染同改"
   },
   {

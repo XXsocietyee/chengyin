@@ -6,7 +6,7 @@
     <view class="gk__k">街道序列</view>
     <view class="gk__t" wx:if="{{k.prompt}}">{{k.prompt}}</view>
     <image wx:if="{{k.pictogram}}" class="sq__pic" src="{{k.pictogram}}" mode="aspectFit" />
-    <view class="dk__tabs sq__c" aria-label="{{steps.length}}/{{k.length}}"><view wx:for="{{dots}}" wx:key="index" class="dk__tab {{item ? 'is-on' : ''}}"></view></view>
+    <view class="dk__tabs sq__c" aria-label="{{steps.length}}/{{k.length}}"><view wx:for="{{dots}}" wx:key="k" class="dk__tab {{item.on ? 'is-on' : ''}}"></view></view>
     <template is="dk-end" data="{{gres, k, cooldownLeft, cooldownPct}}" />
     <block wx:if="{{!k.finished}}">
       <block wx:if="{{sensor}}">

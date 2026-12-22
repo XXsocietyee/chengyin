@@ -14,7 +14,7 @@ Component({
     _paint(kit, first) {
       const list = toList(kit.statements);
       const pips = [];
-      for (let i = 0; i < (kit.credibilityMax || 0); i++) pips.push(i < kit.credibility);
+      for (let i = 0; i < (kit.credibilityMax || 0); i++) pips.push({ on: i < kit.credibility, k: i });   // integ/r17:wx:key 用位次 k(基线 Q107c 扫描器)
       const fresh = first || (kit.attempts || 0) !== this._seen;   // 新回执(行为里 _seen 在 _paint 之后才更新)
       let idx = kit.lastRestart && fresh ? 0 : this.data.idx;
       if (!(idx < list.length)) idx = 0;

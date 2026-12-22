@@ -23,7 +23,7 @@ Component({
     },
     _steps(steps, n) {
       const dots = [];
-      for (let i = 0; i < (n || this.data.k.length || 0); i++) dots.push(i < steps.length);
+      for (let i = 0; i < (n || this.data.k.length || 0); i++) dots.push({ on: i < steps.length, k: i });   // integ/r17:wx:key 用位次 k(基线 Q107c 扫描器)
       this.setData({ steps, dots });
     },
     _start() {

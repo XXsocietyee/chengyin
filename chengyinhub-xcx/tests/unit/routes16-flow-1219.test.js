@@ -114,7 +114,7 @@ test('F-R2-6 开场页简介剥掉开头的【…】营销标签,其余保留', 
 
 // ---- 三轮(1.06z20)----
 
-test('F-R3-1 P0 → r17 #6(c1 P0-1):拒了定位(暂不开启)不再悄悄、永久降成桌面完成;到达时交给「换个方式开局」表,开启定位排第一', () => {
+test('F-R3-1 P0 拒了定位(暂不开启)、没选开局方式:玩完首站后的到达改成桌面完成发出去,不再卡在 0/N', () => {
   const stub = (rel, exports) => { const p = require.resolve(path.join(ROOT, rel)); const saved = require.cache[p]; require.cache[p] = { id: p, filename: p, loaded: true, exports }; return () => { if (saved) require.cache[p] = saved; else delete require.cache[p] } }
   const toasts = []
   const modals = []
@@ -129,7 +129,7 @@ test('F-R3-1 P0 → r17 #6(c1 P0-1):拒了定位(暂不开启)不再悄悄、永
   const onArriveTap = new Function('locOnce', 'return ({' + body.replace(/,\s*$/, '') + '}).onArriveTap')(locOnce)
   try {
     const sent = []
-    let located = 0, enabled = 0, pending = null
+    let located = 0, offered = 0
     const make = (codes) => Object.assign({
       data: Object.assign({ mode: 1, isPreview: false, isMock: false, gpsOk: false, nodes: [{ nodeId: 1, done: false, lat: 30, lng: 120 }] }, rsm.data),
       setData(p) { Object.assign(this.data, p) },
@@ -139,10 +139,9 @@ test('F-R3-1 P0 → r17 #6(c1 P0-1):拒了定位(暂不开启)不再悄悄、永
       _startLocationNeeded() { return !this.data.nodes.some((n) => n.done) },
       _arriveTarget() { return this.data.nodes[0] },
       _isStoryGame: () => false,
-      _startTooFar: () => '',
+      _startTooFar: () => '150.3 公里',
+      _startRefusal() { offered++ },
       _locateThen() { located++ },
-      _setPendingStart(fn) { pending = fn },
-      onEnableLocation() { enabled++ },
       arrive(id) { sent.push({ id, params: this._startModeParams() }) },
       onArriveTap,
     }, rsm.methods())
@@ -171,12 +170,8 @@ test('F-R3-1 P0 → r17 #6(c1 P0-1):拒了定位(暂不开启)不再悄悄、永
     const asked = make(false)   // 还没拒(没问过 / 开着定位等):不改
     asked._playLocationDeclined = false
     asked.onArriveTap()
-    assert.equal(located, 3)
+    assert.equal(located, 2)
     assert.equal(asked._deskStart(), false)
-    assert.equal(asked._offerStartModes(), true)
-    assert.deepEqual(asked.data.startModeSheetItems, ['桌面完成'], '没拒过定位不出「开启定位」')
-    assert.equal(asked._offerStartModes(null, true), true)
-    assert.deepEqual(asked.data.startModeSheetItems, ['导航去起点', '桌面完成'], '开局拦截弹窗的「导航或换方式」:导航排第一')
   } finally { undo.forEach((u) => u()); delete require.cache[modPath] }
 })
 

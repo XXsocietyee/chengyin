@@ -39,7 +39,7 @@
 .look-pal--stardust .atmosphere-swatch--white{ background:#F5F6F8; color:#111318; } /* ds-ok 星尘 · 白 */
 .look-pal--stardust .atmosphere-swatch--xmas{ background:#1A2550; color:#F2E6CF; } /* ds-ok 星尘 · 圣诞 */
 .look-pal--paper .atmosphere-swatch--default{ background:#1C1A18; color:#D9A93F; } /* ds-ok 纸本 · 乌金笺 */
-.look-pal--paper .atmosphere-swatch--blue{ background:#B08C62; color:#651E15; } /* ds-ok 纸本 · 牛皮纸 */
+.look-pal--paper .atmosphere-swatch--blue{ background:#B08C62; color:#521811; } /* ds-ok 纸本 · 牛皮纸 */
 .look-pal--paper .atmosphere-swatch--red{ background:#F2EAD8; color:#B02C24; } /* ds-ok 纸本 · 红格信笺 */
 .look-pal--paper .atmosphere-swatch--yellow{ background:#E4D0A6; color:#8A2B1C; } /* ds-ok 纸本 · 旧纸 */
 .look-pal--paper .atmosphere-swatch--white{ background:#F4F0E6; color:#B0302A; } /* ds-ok 纸本 · 宣纸 */

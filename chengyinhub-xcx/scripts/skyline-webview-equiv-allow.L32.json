@@ -22,13 +22,6 @@
   },
   {
     "file": "pages/play/index.wxss",
-    "selector": ".look--survival .atmosphere--white",
-    "decl": "--look-a: #1F7A8C",
-    "to": "--look-a: #185F6D",
-    "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
-  },
-  {
-    "file": "pages/play/index.wxss",
     "selector": ".look--stardust.look-palette--white",
     "decl": "--look-b: #575E6C",
     "to": "--look-b: #565D6B",
@@ -39,13 +32,6 @@
     "selector": ".look--survival.look-palette--default",
     "decl": "--look-b: #8E959A",
     "to": "--look-b: #8F969B",
-    "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".look--survival.look-palette--white",
-    "decl": "--look-a: #1F7A8C",
-    "to": "--look-a: #185F6D",
     "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
   },
   {
@@ -127,20 +113,6 @@
   },
   {
     "file": "pages/play/look-tokens.wxss",
-    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
-    "decl": "--lk-a: #81261B",
-    "to": "--lk-a: #651E15",
-    "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
-  },
-  {
-    "file": "pages/play/look-tokens.wxss",
-    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
-    "decl": "--lk-a-rgb: 129,38,27",
-    "to": "--lk-a-rgb: 101,30,21",
-    "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
-  },
-  {
-    "file": "pages/play/look-tokens.wxss",
     "selector": ".look--survival",
     "decl": "--lk-b: #8E959A",
     "to": "--lk-b: #8F969B",
@@ -165,20 +137,6 @@
     "selector": ".look--survival.look-palette--default, .look--survival .atmosphere--default",
     "decl": "--lk-b-rgb: 142,149,154",
     "to": "--lk-b-rgb: 143,150,155",
-    "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
-  },
-  {
-    "file": "pages/play/look-tokens.wxss",
-    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
-    "decl": "--lk-a: #1F7A8C",
-    "to": "--lk-a: #185F6D",
-    "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
-  },
-  {
-    "file": "pages/play/look-tokens.wxss",
-    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
-    "decl": "--lk-a-rgb: 31,122,140",
-    "to": "--lk-a-rgb: 24,95,109",
     "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
   },
   {
@@ -186,20 +144,6 @@
     "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
     "decl": "--lk-dim: #4B555F",
     "to": "--lk-dim: #49525C",
-    "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
-  },
-  {
-    "file": "pages/play/look-tokens.wxss",
-    "selector": ".look--cyber.look-palette--white, .look--cyber .atmosphere--white",
-    "decl": "--lk-a: #FF3B4E",
-    "to": "--lk-a: #FF7481",
-    "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
-  },
-  {
-    "file": "pages/play/look-tokens.wxss",
-    "selector": ".look--cyber.look-palette--white, .look--cyber .atmosphere--white",
-    "decl": "--lk-a-rgb: 255,59,78",
-    "to": "--lk-a-rgb: 255,116,129",
     "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
   },
   {
@@ -289,20 +233,6 @@
   },
   {
     "file": "pages/publish/fabu/look-tokens.wxss",
-    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
-    "decl": "--lk-a: #81261B",
-    "to": "--lk-a: #651E15",
-    "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
-  },
-  {
-    "file": "pages/publish/fabu/look-tokens.wxss",
-    "selector": ".look--paper.look-palette--blue, .look--paper .atmosphere--blue",
-    "decl": "--lk-a-rgb: 129,38,27",
-    "to": "--lk-a-rgb: 101,30,21",
-    "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
-  },
-  {
-    "file": "pages/publish/fabu/look-tokens.wxss",
     "selector": ".look--survival",
     "decl": "--lk-b: #8E959A",
     "to": "--lk-b: #8F969B",
@@ -327,20 +257,6 @@
     "selector": ".look--survival.look-palette--default, .look--survival .atmosphere--default",
     "decl": "--lk-b-rgb: 142,149,154",
     "to": "--lk-b-rgb: 143,150,155",
-    "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
-  },
-  {
-    "file": "pages/publish/fabu/look-tokens.wxss",
-    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
-    "decl": "--lk-a: #1F7A8C",
-    "to": "--lk-a: #185F6D",
-    "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
-  },
-  {
-    "file": "pages/publish/fabu/look-tokens.wxss",
-    "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
-    "decl": "--lk-a-rgb: 31,122,140",
-    "to": "--lk-a-rgb: 24,95,109",
     "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
   },
   {
@@ -348,20 +264,6 @@
     "selector": ".look--survival.look-palette--white, .look--survival .atmosphere--white",
     "decl": "--lk-dim: #4B555F",
     "to": "--lk-dim: #49525C",
-    "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
-  },
-  {
-    "file": "pages/publish/fabu/look-tokens.wxss",
-    "selector": ".look--cyber.look-palette--white, .look--cyber .atmosphere--white",
-    "decl": "--lk-a: #FF3B4E",
-    "to": "--lk-a: #FF7481",
-    "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
-  },
-  {
-    "file": "pages/publish/fabu/look-tokens.wxss",
-    "selector": ".look--cyber.look-palette--white, .look--cyber .atmosphere--white",
-    "decl": "--lk-a-rgb: 255,59,78",
-    "to": "--lk-a-rgb: 255,116,129",
     "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
   },
   {
@@ -397,13 +299,6 @@
     "selector": ".lpv.look--survival.look-palette--default",
     "decl": "--lp-acc2: #8E959A",
     "to": "--lp-acc2: #8F969B",
-    "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
-  },
-  {
-    "file": "pages/publishkit/components/look-preview/index.wxss",
-    "selector": ".lpv.look--survival.look-palette--white",
-    "decl": "--lp-acc: #1F7A8C",
-    "to": "--lp-acc: #185F6D",
     "reason": "r17-L32 户外可读:scripts/gen-look-palettes.js 生成值,对比度修到 WCAG AA(正文 / 弱字 / 次字对 底·卡·弹窗·控件 ≥ 4.5:1,主色 / 次色当小字用也 ≥ 4.5:1);两种渲染同值,有意同改"
   }
 ]

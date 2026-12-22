@@ -6,7 +6,7 @@
     <view class="ts__h">
       <image wx:if="{{k.speaker.avatar}}" class="ts__av" src="{{k.speaker.avatar}}" mode="aspectFill" />
       <view class="gk__t ts__who">{{k.speaker.name}}</view>
-      <view class="dk__tabs" aria-label="可信度 {{k.credibility}}/{{k.credibilityMax}}"><view wx:for="{{pips}}" wx:key="index" class="dk__tab {{item ? 'is-on' : ''}}"></view></view>
+      <view class="dk__tabs" aria-label="可信度 {{k.credibility}}/{{k.credibilityMax}}"><view wx:for="{{pips}}" wx:key="k" class="dk__tab {{item.on ? 'is-on' : ''}}"></view></view>
     </view>
     <view class="dk__card">{{cur.text}}<view class="dk__note" wx:if="{{cur.press}}">{{cur.press}}</view></view>
     <view class="dk__tabs"><view wx:for="{{k.statements}}" wx:key="id" class="dk__tab {{index === idx ? 'is-on' : ''}}" data-i="{{index}}" bindtap="onGo" hover-class="dk--on" aria-role="tab" aria-label="第{{index + 1}}句"></view></view>

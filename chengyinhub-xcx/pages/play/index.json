@@ -42,7 +42,7 @@
     "cy-playkit": "/pages/playkit/components/playkit/index",
     "cy-play-verdict": "/pages/play/components/play-verdict/index",
     "cy-play-companion": "/pages/play/components/play-companion/index",
-    "cy-ai-score-card": "/pages/play/components/ai-score-card/index",
+    "cy-ai-score-card": "/pages/playkit/components/ai-score-card/index",
     "cy-toast": "/components/cy/toast/index",
     "cy-loading-mask": "/components/cy/loading-mask/index",
     "cy-modal-host": "/components/cy/modal-host/index",
@@ -131,6 +131,7 @@
     "cy-play-report": "/pages/playkit/components/play-report/index"
   },
   "componentPlaceholder": {
+    "cy-ai-score-card": "view",
     "cy-finish-medals": "view",
     "cy-illus": "view",
     "cy-team-social": "view",

@@ -148,7 +148,7 @@ const TESTIMONY = {
 
 test('证言:翻句、追问、出示;没到手的证据只给传闻;归零从第一句重来', () => {
   const t = mount('testimony', TESTIMONY);
-  assert.deepEqual(t.data.pips, [true, true]);
+  assert.deepEqual(t.data.pips.map((p) => p.on), [true, true]);   // integ/r17:每格带位次 k 作 wx:key
   t.onGo(tap({ d: '1' }));
   assert.equal(t.data.cur.id, 't2');
   t.onPress();
@@ -174,9 +174,9 @@ test('街道序列:点选模式填满自动交;方向模式按住记下原始读
   const s = mount('streetseq', tapKit);
   assert.equal(s.data.sensor, false);
   s.onPad(tap({ id: 'i2' }));
-  assert.deepEqual(s.data.dots, [true, false]);
+  assert.deepEqual(s.data.dots.map((d) => d.on), [true, false]);
   s.onReset();
-  assert.deepEqual(s.data.dots, [false, false]);
+  assert.deepEqual(s.data.dots.map((d) => d.on), [false, false]);
   s.onPad(tap({ id: 'i2' })); s.onPad(tap({ id: 'i1' }));
   assert.deepEqual(s.events.pop(), { name: 'submit', detail: { seq: ['i2', 'i1'] } });
 
@@ -195,7 +195,7 @@ test('街道序列:点选模式填满自动交;方向模式按住记下原始读
     h.onHold(); timers.pop()();
     assert.deepEqual(h.events.pop(), { name: 'submit', detail: { bearings: [94, 181] } });
     h.set(Object.assign({}, h.data.kit, { attempts: 1, lastCorrect: false, lastClose: true, lastFeedback: '差一点：最多 1 处不对' }));
-    assert.deepEqual(h.data.dots, [false, false], '回执回来清空本地序列');
+    assert.deepEqual(h.data.dots.map((d) => d.on), [false, false], '回执回来清空本地序列');
     h.onFallback();
     assert.equal(h.data.sensor, false);
     assert.equal(cb, null, '改点选即停罗盘');

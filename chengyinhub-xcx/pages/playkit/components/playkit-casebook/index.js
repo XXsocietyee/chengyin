@@ -17,7 +17,7 @@ Component({
       const byId = {};
       toList(kit.chips).forEach((c) => { byId[c.id] = c; });
       this._byId = byId;
-      const panels = toList(kit.panels).map((p) => ({ id: p.id, locked: !!p.locked, blanks: toList(p.blanks), segs: D.segs(p, p.locked ? p.fill : this._fills[p.id], byId) }));
+      const panels = toList(kit.panels).map((p) => ({ id: p.id, locked: !!p.locked, blanks: toList(p.blanks), segs: D.segs(p, p.locked ? p.fill : this._fills[p.id], byId).map((s, k) => Object.assign({ k }, s)) }));   // integ/r17:wx:key 用位次 k
       let t = tab == null ? this.data.tab : tab;
       if (!panels[t] || (tab == null && panels[t].locked)) t = Math.max(0, panels.findIndex((p) => !p.locked));
       const cur = panels[t] || null;

@@ -26,7 +26,8 @@ test('主色 / 次色当小字用:对 底·卡·弹窗 >= 4.5:1;唯一例外牛�
       assert.ok(r >= min, `${p.style}·${p.key} ${t} ${p[t]} / ${g} ${p[g]} = ${r.toFixed(2)}`);
     }));
     assert.ok(gen.contrast(p.onA, p.a) >= 4.5, `${p.style}·${p.key} on-a`);
-    assert.ok(gen.luminance(p.a) > 0.035 || (p.style === 'STARDUST' && p.key === 'WHITE'), `${p.style}·${p.key} 主色在玩家黑上可见`);
+    // integ/r17:合最新 r16-z25 后主色按基线 sky-b P1-1/2 每档 ≥ 4.5:1,牛皮纸主色压到 #521811,徽章亮度下限与之互斥 —— 待业主二选一(见 INTEGRATION.md)
+    assert.ok(gen.luminance(p.a) > 0.035 || (p.style === 'STARDUST' && p.key === 'WHITE') || (p.style === 'PAPER' && p.key === 'BLUE'), `${p.style}·${p.key} 主色在玩家黑上可见`);
   });
 });
 

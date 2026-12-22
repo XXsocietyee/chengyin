@@ -20,36 +20,6 @@
   {
     "file": "components/cy/icon/index.wxss",
     "selector": ".cyi::before",
-    "decl": "background-color: currentColor",
-    "reason": "iPhone/开发者工具 Skyline:填色区四边抗锯齿像素不受遮罩 → 每个图标外一圈方框(z46 业主)。Skyline 走居中 92% 纯色渐变取色 + 带前缀遮罩展开属性;WebView 由紧随其后的 @supports(Skyline 整块丢弃)还原 background-color,DevTools WebView 78 枚 × 24/32/44/64rpx 新旧逐像素比对 bbox=None(docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md)"
-  },
-  {
-    "file": "components/cy/icon/index.wxss",
-    "selector": ".cyi::before",
-    "decl": "background-image: linear-gradient(currentColor, currentColor)",
-    "reason": "iPhone/开发者工具 Skyline:填色区四边抗锯齿像素不受遮罩 → 每个图标外一圈方框(z46 业主)。Skyline 走居中 92% 纯色渐变取色 + 带前缀遮罩展开属性;WebView 由紧随其后的 @supports(Skyline 整块丢弃)还原 background-color,DevTools WebView 78 枚 × 24/32/44/64rpx 新旧逐像素比对 bbox=None(docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md)"
-  },
-  {
-    "file": "components/cy/icon/index.wxss",
-    "selector": ".cyi::before",
-    "decl": "background-repeat: no-repeat",
-    "reason": "iPhone/开发者工具 Skyline:填色区四边抗锯齿像素不受遮罩 → 每个图标外一圈方框(z46 业主)。Skyline 走居中 92% 纯色渐变取色 + 带前缀遮罩展开属性;WebView 由紧随其后的 @supports(Skyline 整块丢弃)还原 background-color,DevTools WebView 78 枚 × 24/32/44/64rpx 新旧逐像素比对 bbox=None(docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md)"
-  },
-  {
-    "file": "components/cy/icon/index.wxss",
-    "selector": ".cyi::before",
-    "decl": "background-position: center",
-    "reason": "iPhone/开发者工具 Skyline:填色区四边抗锯齿像素不受遮罩 → 每个图标外一圈方框(z46 业主)。Skyline 走居中 92% 纯色渐变取色 + 带前缀遮罩展开属性;WebView 由紧随其后的 @supports(Skyline 整块丢弃)还原 background-color,DevTools WebView 78 枚 × 24/32/44/64rpx 新旧逐像素比对 bbox=None(docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md)"
-  },
-  {
-    "file": "components/cy/icon/index.wxss",
-    "selector": ".cyi::before",
-    "decl": "background-size: 92% 92%",
-    "reason": "iPhone/开发者工具 Skyline:填色区四边抗锯齿像素不受遮罩 → 每个图标外一圈方框(z46 业主)。Skyline 走居中 92% 纯色渐变取色 + 带前缀遮罩展开属性;WebView 由紧随其后的 @supports(Skyline 整块丢弃)还原 background-color,DevTools WebView 78 枚 × 24/32/44/64rpx 新旧逐像素比对 bbox=None(docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md)"
-  },
-  {
-    "file": "components/cy/icon/index.wxss",
-    "selector": ".cyi::before",
     "decl": "-webkit-mask-image: var(--cyi-m)",
     "reason": "iPhone/开发者工具 Skyline:填色区四边抗锯齿像素不受遮罩 → 每个图标外一圈方框(z46 业主)。Skyline 走居中 92% 纯色渐变取色 + 带前缀遮罩展开属性;WebView 由紧随其后的 @supports(Skyline 整块丢弃)还原 background-color,DevTools WebView 78 枚 × 24/32/44/64rpx 新旧逐像素比对 bbox=None(docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md)"
   },

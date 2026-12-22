@@ -39,7 +39,7 @@ test('P1-3 / P1-5 / P1-7 / P2-1 / P2-8:文案照实写(离开不说「这一站�
   assert.match(w, /class="finmask" catchtouchmove="noop" wx:if="\{\{showFinish\}\}" bindtap="\{\{allDone \? 'noop' : 'closeFinish'\}\}"/)
   assert.match(w, /class="finsheet__cta" bindtap="closeFinish" aria-role="button" aria-label="\{\{allDone \? '完成' : '继续'\}\}"/)
   assert.match(read('pages/topic/index/index.wxml'), /bindtap="startPrepPlay">开始游戏<\/cy-btn>/)
-  assert.match(read('pages/play/components/finish-medals/index.wxml'), /本局勋章 · \{\{items\.length\}\} 枚/)
+  assert.match(read('pages/playkit/components/finish-medals/index.wxml'), /本局勋章 · \{\{items\.length\}\} 枚/)
 })
 
 test('P1-8:没通过的结果屏 —— 局还在说「再试一次」,局已终了不能重开说「返回」,没有局状态 / 通过照旧', () => {
