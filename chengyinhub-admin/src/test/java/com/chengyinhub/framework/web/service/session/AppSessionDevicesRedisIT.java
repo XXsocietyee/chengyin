@@ -237,6 +237,26 @@ class AppSessionDevicesRedisIT {
         assertFalse(indexed(me, older.token()) || indexed(me, wx.token()));
     }
 
+    /** 真 Redis 上的 endOtherSessions（#515 设置/修改密码时调用）：两台设备改一次密码，列表只剩这一台。 */
+    @Test
+    void passwordChangeEndingOtherSessionsLeavesOnlyThisDeviceListed() throws Exception {
+        Login phone = app(me);
+        Login other = app(me);
+        Login wx = mini(me);
+        assertEquals(3, devices(fx.devices.list(fx.nextRequest(phone.jwt()))).size());
+
+        fx.tokens.endOtherSessions(fx.nextRequest(phone.jwt()));
+
+        List<Map<String, Object>> list = devices(fx.devices.list(fx.nextRequest(phone.jwt())));
+        assertEquals(1, list.size());
+        assertEquals(Boolean.TRUE, list.get(0).get("current"));
+        assertEquals(fx.devices.deviceId(phone.token()), list.get(0).get("deviceId"));
+        assertNull(fx.nextRequest(other.jwt()));
+        assertNull(fx.nextRequest(wx.jwt()));
+        assertFalse(stored(other.token()) || stored(wx.token()));
+        assertFalse(indexed(me, other.token()) || indexed(me, wx.token()));
+    }
+
     /** 上线前写入的会话（原样的旧 JSON，无新字段、无渠道）照常出现在列表并可下线。 */
     @Test
     void sessionStoredBeforeThisChangeIsListedAndCanBeEnded() throws Exception {

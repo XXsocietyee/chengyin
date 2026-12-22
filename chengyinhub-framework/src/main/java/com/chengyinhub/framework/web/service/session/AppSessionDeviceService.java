@@ -169,8 +169,8 @@ public class AppSessionDeviceService
     }
 
     /**
-     * 只认本人的会话：缓存不存在（过期/已退出）就把索引残留移除；
-     * 缓存的 userId 不是本人（索引被串写等异常）则既不展示也不下线。
+     * 只认本人仍有效的会话：缓存不存在（过期/已退出）就把索引残留移除；
+     * 缓存的 userId 不是本人（索引被串写等异常）或代次已失效，则既不展示也不下线。
      */
     private LoginAppUser ownSession(Long memberId, String token)
     {
@@ -180,7 +180,12 @@ public class AppSessionDeviceService
             appSessionRegistryService.unregisterToken(memberId, token);
             return null;
         }
-        return Objects.equals(memberId, session.getUserId()) ? session : null;
+        if (!Objects.equals(memberId, session.getUserId()))
+        {
+            return null;
+        }
+        // 代次已推进（改密码结束其他会话、撤销全部）的旧会话即使缓存还在也已失效：不展示，也不算在下线数里。
+        return appSessionRegistryService.isCurrentEpoch(memberId, session.getSessionEpoch()) ? session : null;
     }
 
     private Map<String, Object> view(Entry entry, String currentToken, long now)

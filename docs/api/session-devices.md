@@ -2,7 +2,7 @@
 
 给 App 和小程序团队。三个接口都要登录（`Authorization: Bearer <token>`），只作用于当前登录会员自己的会话；未登录返回 HTTP 401。返回统一用 `AjaxResult`（`code` / `msg` / 业务字段）。判断失败原因只看 `errorCode`，不要解析 `msg`。
 
-数据就是现有的登录会话（Redis），没有新表、没有开关：会话过期就自动从列表消失。
+数据就是现有的登录会话（Redis），没有新表、没有开关：会话过期就自动从列表消失。设置或修改登录密码（`/api/user/login-password/set`）结束的其他会话也立即从列表消失。
 
 ## 1. `POST /api/session/devices/list`
 

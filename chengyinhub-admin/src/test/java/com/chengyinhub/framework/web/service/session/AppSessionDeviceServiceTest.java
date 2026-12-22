@@ -237,6 +237,44 @@ class AppSessionDeviceServiceTest {
         assertEquals(1, devices(fx.devices.list(fx.nextRequest(phone.jwt()))).size());
     }
 
+    /** 设置或修改密码（#515）时 AppTokenService.endOtherSessions 结束其他会话：列表随即只剩这一台。 */
+    @Test
+    void afterAPasswordChangeEndsOtherSessionsOnlyThisDeviceIsListed() throws Exception {
+        Login phone = fx.signInApp(ME);
+        Login tablet = fx.signInApp(ME);
+        Login mini = fx.signInMini(ME);
+        LoginAppUser current = fx.nextRequest(phone.jwt());
+
+        fx.tokens.endOtherSessions(current);
+
+        List<Map<String, Object>> list = devices(fx.devices.list(fx.nextRequest(phone.jwt())));
+        assertEquals(1, list.size());
+        assertEquals(Boolean.TRUE, list.get(0).get("current"));
+        assertNull(fx.nextRequest(tablet.jwt()));
+        assertNull(fx.nextRequest(mini.jwt()));
+    }
+
+    /**
+     * 代次推进时缓存没被删掉的旧会话（例如在 endOtherSessions 取名单之后才登记的）已经失效，不能出现在列表里。
+     * 负控：去掉 ownSession 的代次核对，本用例变红。
+     */
+    @Test
+    void sessionOfAnOlderEpochIsNotListedEvenIfItsEntryRemains() throws Exception {
+        Login phone = fx.signInApp(ME);
+        Login stale = fx.signInApp(ME);
+        LoginAppUser keptEntry = (LoginAppUser) store.values.get(store.key(stale.token()));
+        fx.tokens.endOtherSessions(fx.nextRequest(phone.jwt()));
+        // 模拟交错：旧代次的条目仍在缓存与索引里。
+        store.values.put(store.key(stale.token()), keptEntry);
+        store.index.get(ME).add(stale.token());
+
+        AjaxResult result = fx.devices.list(fx.nextRequest(phone.jwt()));
+
+        assertEquals(1, devices(result).size());
+        assertNull(fx.nextRequest(stale.jwt()), "旧代次会话本就无法通过鉴权");
+        assertEquals(0, fx.devices.revokeOthers(fx.nextRequest(phone.jwt())).get("revoked"));
+    }
+
     @Test
     void sessionCreatedBeforeThisChangeIsListedWithLessDetail() throws Exception {
         Login phone = fx.signInApp(ME);
