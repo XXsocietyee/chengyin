@@ -605,10 +605,13 @@ function pickPlayKit(view, now) {
       && (!isR5(view) || !!view.challenge || view.plainOutcome === true)) { // 没有通用局的主题:结果反馈没过就在本站重来
     base.terminal = true;
     base.terminalFeedback = tidyText(view.outcomeFeedback && view.outcomeFeedback.reply || '');
-    base.terminalImages = view.outcomeFeedback && view.outcomeFeedback.images || [];
+    base.terminalImages = Array.from(new Set((view.outcomeFeedback && view.outcomeFeedback.images || []).filter(Boolean)));   // 真机 Q107c:URL 本身作 wx:key,去空去重
     if (playKit.qa && playKit.qa.finished && playKit.qa.answerText) base.terminalDetail = tidyText(playKit.qa.answerText);
     base.sessionStatus = view.status;
     base.canRetry = view.canRetry === true;
+    // review-1221 P0-3:没有重试钮时别只剩「关闭」—— 队伍局只有队长能重开(服务端 canRetry:非队长恒 false),说清楚等谁;
+    //   单人局失败 / 超时服务端恒给本人重试(AdvancedGameRuntimeServiceImpl.canRetry),不会走到这里
+    base.retryWho = !base.canRetry && view.ownerType === 2 ? '这一关由队长重新开始，队长开局后这里会接着走' : '';
     base.retryLabel = view.challenge ? (view.ownerType === 2 ? '队长再次挑战' : '再次挑战')
       : (view.ownerType === 2 ? '队长重新开始本次玩法' : '重新开始本次玩法');
     if (Number.isFinite(view.score)) base.sessionScore = view.score;
@@ -1312,4 +1315,15 @@ function serverPayload(type, action, detail) {
   }
 }
 
-module.exports = { PHOTO_RECORD_MODE, photoSubmitAction, TYPE_OF, pickPlayKit, pickJourneyCheck, checkReceiptView, serverAction, serverPayload, secondsUntilOpen, KIT_PRIORITY, presentOf, dailySignRevealState, applyStoryVars };
+/** 这些「交答案」动作没交成功时,页面把 kit.failureSeq 加一,玩法组件据此放开「提交中…」让玩家再交。
+ *  原样从 pages/play/index.js onAdvancedActionFail 搬出(z49 Q107d:断网时不发也要用同一张表,判定口径只留一份)。 */
+// 每段「动作 玩法类型 字段…」:字段任一为真就不再放开;CHOOSE 另要有作者反馈(与原内联表逐条等价,见 offline-submit-z49 穷举测试)
+const RETRYABLE = {};
+'SUBMIT_QA qa finished passed|CHOOSE branch|SUBMIT_HANGMAN hangman solved|SUBMIT_SORT sort finished passed|SUBMIT_MATCH match passed|SUBMIT_CLASSIFY classify passed|SUBMIT_ESTIMATE estimate submitted|SUBMIT_PRICE_PAIR pricepair finished passed|SUBMIT_PREDICT predict myOptionKey skipped|SKIP_CLOSED_PREDICT predict myOptionKey skipped|SUBMIT_HIDDEN_OBJECT hidden|DRAW random|SUBMIT_MIXER mixer finished passed|SUBMIT_NOTE note done'
+  .split('|').forEach((row) => { const r = row.split(' '); RETRYABLE[r[0]] = r.slice(1); });
+function retryableKitSubmit(action, kit) {
+  const r = RETRYABLE[action], k = kit || {};
+  return !!r && r[0] === k.type && (action !== 'CHOOSE' || !!k.feedback) && r.slice(1).every((f) => !k[f]);
+}
+
+module.exports = { PHOTO_RECORD_MODE, photoSubmitAction, TYPE_OF, pickPlayKit, pickJourneyCheck, checkReceiptView, serverAction, serverPayload, secondsUntilOpen, KIT_PRIORITY, presentOf, dailySignRevealState, applyStoryVars, retryableKitSubmit };

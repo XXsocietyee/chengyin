@@ -10,8 +10,12 @@
     <view class="gk__k">猜数字</view>
     <view class="gk__t">{{title}}</view>
 
-    <view class="est" aria-role="text" aria-label="{{curText}}{{unit}}">
-      <text class="est__v">{{curText}}</text><text class="est__u" wx:if="{{unit}}">{{unit}}</text>
+    <view class="est__row">
+      <view class="est__nb" wx:if="{{!locked}}" bindtap="onNudge" data-d="-1" aria-role="button" aria-label="减一" hover-class="est__nb--press" hover-stay-time="80"></view>
+      <view class="est" aria-role="text" aria-label="{{curText}}{{unit}}">
+        <text class="est__v">{{curText}}</text><text class="est__u" wx:if="{{unit}}">{{unit}}</text>
+      </view>
+      <view class="est__nb est__nb--up" wx:if="{{!locked}}" bindtap="onNudge" data-d="1" aria-role="button" aria-label="加一" hover-class="est__nb--press" hover-stay-time="80"></view>
     </view>
     <!-- 滑条(原型 .est__r:深色胶囊轨 + 亮色圆钮,轨上没有「已滑过」的填色 —— gameskin.css 把 range 设成 appearance:none)。
          真机 1219 R3:以前是透明原生 slider 盖在上面收手势,红米上故事流内嵌时它一下都收不到(拖、点都不动)。

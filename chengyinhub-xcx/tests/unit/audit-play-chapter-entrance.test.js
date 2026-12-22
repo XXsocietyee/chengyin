@@ -81,7 +81,7 @@ test('1.3 顶栏与返回钮放开 450ms 后才淡入 .9s;减弱动态时没有�
   assert.match(css, /\.rd-back\.is-cin-go \{ opacity: 1; transition: opacity 0\.9s 0\.45s, transform \.12s; \}/)
   // 减弱动态时 chEnter 根本不会被置上(_scheduleChapterEntrance 的 eligible 要求 !reducedMotion),返回钮不会藏
   assert.match(js, /const eligible = !!\(\(this\.data\.lookOn \|\| this\.data\.carol\) && !chap\.ending && !readOnly && \(!wasOpen \|\| \(this\.data\.carol && this\.data\.chapterGate && this\.data\.chapterGate\.show\)\) && !this\.data\.reducedMotion\);/)
-  assert.match(wxml, /class="rd-back cyb cyb--at \{\{lookClass\}\} \{\{chEnter \? \(chEnter === 'go' \? 'is-cin-go' : 'is-cin'\) : ''\}\}"/)
+  assert.match(wxml, /class="rd-back cyb cyb--at \{\{lookClass\}\} \{\{sky \? 'is-sky' : ''\}\} \{\{chEnter \? \(chEnter === 'go' \? 'is-cin-go' : 'is-cin'\) : ''\}\}"/)
 })
 
 test('1.5 放开前的停顿按原型:章名 200ms(arm 32 + 168),第一段显形后 300 + min(d,900)', () => {

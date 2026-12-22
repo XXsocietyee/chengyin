@@ -133,9 +133,7 @@ test('D-26 开包播放中再点落定(拖拽中不接管,刚点开的连点不�
   assert.equal(p.isPackPlaying({ tearPct: 30 }), false)
   assert.equal(p.canSkipPack({ packShake: true }, 1000, 1100), false)
   assert.equal(p.canSkipPack({ packShake: true }, 1000, 1400), true)
-  const patch = p.packSettledPatch()
-  assert.equal(patch.packOpen, true)
-  assert.equal(patch.packBurst, false)
+  assert.equal(p.packSettledPatch, undefined)   // 生产无人调用,review-1221 体积抵扣删掉
 })
 
 test('E-D1 票到期按中国自然日,手机在美西也一样', () => {

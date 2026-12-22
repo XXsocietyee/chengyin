@@ -96,7 +96,8 @@ function present(view, nodes) {
     .concat((view.clues || []).map(c => {
       const blocks = [];
       (Array.isArray(c.sources) ? c.sources : []).forEach(source => (Array.isArray(source.blocks) ? source.blocks : []).forEach(block => blocks.push({
-        source: source.title || '', text: block.text || '', images: (Array.isArray(block.images) ? block.images : []).filter(Boolean),
+        k: blocks.length,   // 真机 Q107c:内容块位次作 wx:key;图片去空去重后按 URL 本身作 key
+        source: source.title || '', text: block.text || '', images: Array.from(new Set((Array.isArray(block.images) ? block.images : []).filter(Boolean))),
       })));
       // 没有可显示的内容块时只给中性说明，不推测来源、可见范围或撤回
       const emptyText = blocks.some(block => block.text || block.images.length) ? '' : '暂无可显示的内容';

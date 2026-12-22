@@ -154,10 +154,10 @@ test('负控：越界值未登记必须红，登记完整的 exception 必须绿
 })
 
 test('每枚 cy-icon 都有独立 optical scale/offset 元数据，play 保留相反重心证据', () => {
-  const iconNames = Array.from(
+  const iconNames = Array.from(new Set(Array.from(   // filter-lines 另有一条 @supports 里的 WebView 原图(sky-c 1222),按名去重
     readXcx('components/cy/icon/icons.wxss').matchAll(/\.cyi--([\w-]+)\s*\{/g),
     (match) => match[1],
-  ).sort()
+  ))).sort()
   const metricNames = Object.keys(SPEC.optical.icons).sort()
   assert.deepEqual(metricNames, iconNames, 'icons.wxss 每个 glyph 必须恰有一条 optical 元数据')
   assert.equal(SPEC.optical.offsetUnit, 'percent-of-glyph-box')

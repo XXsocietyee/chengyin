@@ -72,6 +72,10 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
     @Autowired
     private OmsTicketMapper omsTicketMapper;
 
+    @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private com.chengyinhub.business.service.ITopicRouteRuntimeService topicRouteRuntimeService;
+
     /** [P0-15] ③ 退款释放权益容量。 */
     @Autowired
     private com.chengyinhub.business.service.IPerkLedgerService perkLedgerService;
@@ -185,6 +189,11 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
                     r.getRefundPolicyCode(), r.getRefundDeadline(), new Date());
             if (!v.refundable) {
                 rejectRefund(v, r);
+            }
+            // review-1221 #10:自玩通行证这张票之后已开过局 / 记过站点 —— 路线玩过了,不能自助全退(转人工客服)
+            if (selfPlayPassOrder(r) && topicRouteRuntimeService != null
+                    && topicRouteRuntimeService.playedSince(r.getMemberId(), r.getOwnerId(), r.getPaymentTime())) {
+                throw new RuntimeException(PLAYED_PASS_REFUND_TEXT);
             }
             // 2026-11-03:通行证三档,开始前 24 小时内只退实付的 50%。
             if (v.partial()) {
@@ -307,6 +316,15 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
         draft.setStatus(ActivityCancelManualRefundCase.STATUS_PENDING_ASSESSMENT);
         manualRefundCaseService.recordCase(draft);
         return true;
+    }
+
+    static final String PLAYED_PASS_REFUND_TEXT = "这张通行证已经开始游玩，不支持自助退款，如有问题请联系客服";
+
+    /** 自玩通行证订单:purchase_kind=2,或老单没有票档但有 90 天到期(与配额计数同一判据)。 */
+    static boolean selfPlayPassOrder(CmsRegistration r) {
+        return r != null && Long.valueOf(1L).equals(r.getOwnerType())
+                && (Integer.valueOf(2).equals(r.getPurchaseKind())
+                    || (r.getPurchaseKind() == null && r.getTicketId() == null && r.getExpiresAt() != null));
     }
 
     private void rejectRefund(RefundPolicy.Verdict verdict, CmsRegistration registration) {

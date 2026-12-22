@@ -29,6 +29,7 @@ Component({
     openTo:    { type: String,  value: '' },
     remainSeconds: { type: Number, value: 0 },
     subscribed:    { type: Boolean, value: false },
+    remindable:    { type: Boolean, value: false }, // review-1221 #17:有可用的提醒模板才许诺「到点提醒」
   },
   data: {
     clock: '00:00:00',

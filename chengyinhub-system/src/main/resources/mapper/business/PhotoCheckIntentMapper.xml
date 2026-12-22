@@ -79,6 +79,16 @@
             reason_code='EXECUTION_UNCERTAIN', updated_at=NOW(3)
         WHERE id=#{id} AND request_fingerprint=#{fingerprint} AND state='IN_FLIGHT'
     </update>
+    <!-- 业主 1221(review backend #2):原意图悬空(IN_FLIGHT 被重启 / 恢复闸打断、UNKNOWN 调用结果不明)超过 60 秒,
+         记成「降级」结果(不再调用模型、不重发):RESULT_READY + result_degraded=1,由玩法按作者的 fallback 结算。
+         只动悬空且足够旧的那一行;正在执行的(60 秒内)不碰。 -->
+    <update id="degradeStale">
+        UPDATE photo_check_intent
+        SET state='RESULT_READY', provider_state='UNKNOWN', reason_code='STALE_DEGRADED',
+            result_pass=0, result_confidence=0, result_reason=#{reason}, result_degraded=1, updated_at=NOW(3)
+        WHERE id=#{id} AND member_id=#{memberId} AND request_fingerprint=#{fingerprint}
+          AND state IN ('IN_FLIGHT','UNKNOWN') AND updated_at &lt; NOW(3) - INTERVAL #{staleSeconds} SECOND
+    </update>
     <!-- C owns request_fingerprint migration. Only its existing terminal receipt may apply. -->
     <select id="countMatchingReceipt" resultType="int">
         SELECT COUNT(*) FROM photo_check_intent i JOIN play_attempt_log p

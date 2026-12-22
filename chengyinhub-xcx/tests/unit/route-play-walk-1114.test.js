@@ -17,8 +17,9 @@ function routeCardHarness(snapshot) {
   const card = { W: 600, H: 800, drawCard() { drawn++; }, cardModel: i => ({ city: String(i.city || '') }) };   // AUDIT-1122 L01-119:只补城市,不重算整份卡片
   const begin = source.indexOf('  _startRouteCard() {');
   const end = source.indexOf('  onRouteMapUpdated()', begin);
-  const run = new Function('routeCardMap', 'routeCard', 'wx', 'setTimeout', 'return ({' + source.slice(begin, end) + '})._startRouteCard;')(
-    map, card, wx, fn => { queueMicrotask(fn); return 1; });
+  // 分享卡模块在 playkit 分包,_startRouteCard 先 rcKit()(require.async)再走原流程
+  const run = new Function('routeCardMap', 'routeCard', 'wx', 'setTimeout', 'rcKit', 'return ({' + source.slice(begin, end) + '})._startRouteCard;')(
+    map, card, wx, fn => { queueMicrotask(fn); return 1; }, () => Promise.resolve());
   const page = { data: { finishSnap: 'line.png', finishSnapError: false },
     _captureFinishArtwork: () => ({}), _isFinishArtworkCurrent: () => current,
     _routeCardModel: () => ({ route: [{ lat: 31, lng: 121 }, { lat: 32, lng: 122 }] }),

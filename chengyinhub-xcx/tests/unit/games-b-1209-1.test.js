@@ -38,7 +38,9 @@ test('翻卡:抽卡请求失败 → 点中的那张收回,可以再点;页面把
   inst.onPick({ currentTarget: { dataset: { di: 2 } } });
   assert.equal(events.filter((e) => e.name === 'draw').length, 2);
   // master 已有组件侧的 failureSeq;页面要真的在 DRAW 失败时 +1,否则这条恢复永远不触发
-  assert.match(read('pages/play/index.js'), /action === 'DRAW' && kit\.type === 'random'/);
+  // z49 Q107d:放开表搬到 playkit-view.js retryableKitSubmit
+  assert.equal(require('../../pages/play/utils/playkit-view.js').retryableKitSubmit('DRAW', { type: 'random' }), true);
+  assert.match(read('pages/play/index.js'), /const retryableSubmit = retryableKitSubmit\(action, kit\);/);
 });
 
 test('建档:连点两下只交一次;头像被拒给「去设置」引导', () => {

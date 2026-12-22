@@ -46,15 +46,6 @@ page{ background: var(--cy-bg-page);}
   font-weight: bold;
 }
 
-.topic .slide1 .slide-txt .txt2 {
-  font-size: 72rpx; /* ds-ok: hero封面大字,刻意大于data-xl(64)做沉浸式展示 */
-  margin: var(--cy-space-2-5) 0;
-}
-
-.topic .slide1 .slide-txt .txt3 {
-  font-size: var(--cy-font-body);
-}
-
 /* CU-M-191 无封面时首屏的信息锚点。卡片自带不透明底,不去赌那张占位图的明暗:
    icon_line.jpg 是固定白底的黑线画,压深渐变在它上面每一点对比都不一样。
    底与字取同主题的成对档(--cy-bg-card / --cy-text-*),深色页就是深卡白字。 */
@@ -82,14 +73,6 @@ page{ background: var(--cy-bg-page);}
   font-size: var(--cy-font-body);
   line-height: var(--cy-leading-normal);
   color: var(--cy-text-body);
-}
-/* 白色下滑箭头压在那张白底占位图上等于隐形(走查原话「很淡的向下箭头」),
-   给它一枚深色承载底;有真封面时不加,保持稿上封面不压东西。 */
-.topic .slide1 .jt--nocover {
-  display: inline-flex;
-  padding: var(--cy-space-1-5);
-  border-radius: var(--cy-radius-pill);
-  background: var(--cy-color-overlay);
 }
 
 .topic .slide1 .slide-txt .jt {
@@ -199,12 +182,6 @@ page{ background: var(--cy-bg-page);}
   height: auto;
   /*box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.08);*/
   animation: tabSlideDown 0.3s ease-out;
-}
-
-/* 吸顶状态栏样式 */
-.sticky-status-bar {
-  background: var(--cy-bg-card);
-  width: 100%;
 }
 
 /* 吸顶导航栏样式 */
@@ -602,36 +579,6 @@ page{ background: var(--cy-bg-page);}
   display: none;
 }
 
-.topic .det2 {
-  position: relative;
-  border-bottom: 2rpx solid rgba(24, 24, 24, 0.2);
-}
-
-.topic .det2 .bgt {
-  width: 100%;
-  height: 106rpx !important;
-}
-
-.topic .det2 .txt {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  left: 0;
-  top: 0;
-  padding: var(--cy-space-2-5) var(--cy-page-x);
-  box-sizing: border-box;
-  font-size: var(--cy-font-label);
-}
-
-.topic .det2 .txt .tit {
-  font-weight: bold;
-}
-
-.topic .det2 .txt .desc {
-  color: var(--cy-text-body);
-  margin-top: var(--cy-legacy-4);
-}
-
 .topic .det-type {
   font-size: var(--cy-font-subtitle);
   font-weight: bold;
@@ -647,22 +594,6 @@ page{ background: var(--cy-bg-page);}
   line-height: var(--cy-leading-normal);
   margin-bottom: var(--cy-space-4);
   padding: 0 var(--cy-legacy-14);
-}
-
-.topic .det3 .cont1 .txt2 {
-  font-size: var(--cy-font-body);
-  font-weight: bold;
-  margin-bottom: var(--cy-space-3);
-}
-
-.topic .det3 .cont1 .txt3 {
-  font-size: var(--cy-font-body);
-  color: var(--cy-text-title);
-  line-height: var(--cy-leading-normal);
-}
-
-.topic .det3 .cont1 .txt3 .li {
-  margin: var(--cy-legacy-6) 0;
 }
 
 .topic .det3 .cont2 {
@@ -697,16 +628,6 @@ page{ background: var(--cy-bg-page);}
 
 .topic .det4 .tab2 {
   margin-bottom: var(--cy-space-4);
-}
-
-.topic .det5 .lis1t .li .item {
-  width: 176rpx;
-  height: 216rpx;
-  background: rgba(79, 79, 79, 0.1);
-  border-radius: var(--cy-radius-lg);
-  padding: var(--cy-space-1) var(--cy-space-3-5);
-  box-sizing: border-box;
-  text-align: center;
 }
 
 .topic .det5 .list .li .item .icon image {
@@ -815,34 +736,6 @@ page{ background: var(--cy-bg-page);}
   white-space: normal;
 }
 
-.topic .det7 {
-  padding: var(--cy-space-1-5) 0 var(--cy-space-1-5);
-  box-sizing: border-box;
-}
-
-.topic .det7 .share .icon {
-  flex-shrink: 0;
-  margin-right: var(--cy-space-5);
-}
-
-/* 同 activity/detail:icon_lp.png 资源本身是紫的，单色图标用 filter 转中性亮色 */
-.topic .det7 .share .icon image {
-  filter: brightness(0) invert(1) opacity(0.9);
-  width: 32rpx;
-  height: 32rpx;
-}
-
-.topic .det7 .share .info .tit {
-  font-size: var(--cy-font-body);
-  color: var(--cy-brand);
-  font-weight: bold;
-}
-
-.topic .det7 .share .info .desc {
-  color: var(--cy-text-secondary);
-  font-size: var(--cy-font-label);
-}
-
 .topic .bm-btn {
   padding: var(--cy-space-4) var(--cy-page-x) var(--cy-space-6) var(--cy-page-x);
   box-sizing: border-box;
@@ -913,11 +806,6 @@ page{ background: var(--cy-bg-page);}
   overflow: hidden;
 }
 
-.david_tgb_con {
-  overflow: hidden;
-  margin: 0 0 var(--cy-legacy-10) 0;
-}
-
 .david_tgb_con_3s {
   display: flex;
   flex-wrap: wrap;
@@ -966,33 +854,11 @@ page{ background: var(--cy-bg-page);}
   position: relative;
 }
 
-.topic .det5 .scroll-list .li .daviditem {
-  content: " ";
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  top: 0;
-  left: 0;
-  backdrop-filter: blur(10rpx);
-  padding: var(--cy-space-1-5) 0 0 0;
-}
-
 .topic .det5 .item {
   background: rgba(79, 79, 79, 0.1);
   border-radius: var(--cy-radius-lg);
   padding: var(--cy-space-1-5) var(--cy-legacy-26);
   text-align: center;
-}
-
-.pop-baoming .cont .ul .li .item .item-tit .tit {
-  font-size: var(--cy-font-subtitle);
-  margin-top: var(--cy-space-3);
-  font-weight: bold;
-}
-
-.pop-baoming .cont .ul .li .item .item-price {
-  margin: var(--cy-legacy-26) 0 0;
-  padding-bottom: var(--cy-legacy-6);
 }
 
 .davidxian {
@@ -1035,14 +901,6 @@ page{ background: var(--cy-bg-page);}
 
 .row3 .li .rating-stars cy-icon {
   margin: 0 var(--cy-space-1);
-}
-
-.rating-stars--filled {
-  color: var(--cy-color-status-warning);
-}
-
-.rating-stars--empty {
-  color: var(--cy-color-text-tertiary);
 }
 
 .row3 .li::after {
@@ -1199,14 +1057,6 @@ button::after {
   border: none;
 }
 
-.pbn-ticket-card:last-child {
-  border-bottom: none;
-}
-
-.pbn-step-minus.pbn-step-disabled {
-  opacity: 0.5;
-}
-
 .tablist{ margin-top: var(--cy-space-4);}
 /* ===== 路线地图（橙色 polyline） ===== */
 .route-map-wrap {
@@ -1256,7 +1106,6 @@ button::after {
   padding-left: 0;
   padding-right: 0;
 }
-.pop-vote .vote-hint { margin: var(--cy-space-3) 0; color: var(--cy-text-body); font-size: var(--cy-font-body); line-height: var(--cy-leading-normal); }
 .pop-vote .bm-btn { background: transparent; padding: var(--cy-space-4) 0 0; }
 .pop-vote .vote-pic .li .item { position: relative; }
 .delete-btn {
@@ -1460,10 +1309,6 @@ button::after {
   gap: var(--cy-space-3);
   padding-bottom: var(--cy-space-4);
 }
-.det6-empty-s {
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
-}
 
 /* 稿 214:689:站与站之间那行「N min 步行」 */
 .item-walk {
@@ -1581,8 +1426,6 @@ button::after {
 /* 停靠期间原位留空(占位不塌),由停靠层在顶层飞行 */
 .hero-cta.is-away, .hero-fav.is-away { visibility: hidden; }
 .hero-type { font-size: var(--cy-font-body); font-weight: 600; }
-.hero-type--city { color: #4D9BFF; } /* ds-ok:业主定 城市定向=蓝;暗底上可读的蓝,设计系统无此语义色 */
-.hero-type--free { color: #2FD27A; } /* ds-ok:业主定 自由探索=绿;暗底上可读的绿 */
 
 /* 停靠层:价格按钮在右下角,收藏在顶栏胶囊左侧(带胶囊同款描边) */
 .dock-cta { position: fixed; z-index: 60; box-sizing: border-box; border-radius: 999rpx; display: flex; align-items: center; justify-content: center; padding: 0 32rpx; /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
@@ -1676,7 +1519,7 @@ button::after {
 .topbar .tnav__t { opacity: 0; transition: opacity .2s; }
 .topbar.solid .tnav__t { opacity: 1; }
 .sticky-tab-wrapper { background: var(--cy-comp-nav-scrim); backdrop-filter: blur(12rpx); -webkit-backdrop-filter: blur(12rpx); } /* ds-ok */
-.sticky-status-bar, .sticky-nav-bar { background: transparent; } /* ds-ok */
+.sticky-nav-bar { background: transparent; } /* ds-ok */
 .sticky-tab-wrapper.sticky { animation: none; }
 
 /* —— 标签:三格等分,选中白字加粗,底下一根 36px 白短线弹簧滑动 —— */
@@ -1703,7 +1546,6 @@ button::after {
 .topic .slide1 .cover-title { font-size: 65rpx; line-height: 1.15; font-weight: 600; letter-spacing: -1rpx; color: #fff; } /* ds-ok */
 .topic .slide1 .cover-subtitle { margin: 23rpx 0 0; max-width: 519rpx; font-size: 27rpx; line-height: 1.55; color: rgba(255,255,255,.78); } /* ds-ok */
 .cv-btn { margin-top: 50rpx; height: 92rpx; padding: 0 65rpx; border-radius: 46rpx; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.14); border: 1rpx solid rgba(255,255,255,.38); font-size: 29rpx; font-weight: 600; color: #fff; backdrop-filter: blur(31rpx); -webkit-backdrop-filter: blur(31rpx); } /* ds-ok */
-.cv-hint { margin-top: 27rpx; font-size: 21rpx; color: rgba(255,255,255,.5); } /* ds-ok */
 
 /* —— 详情顶部:整屏照片延展到标题背后(86%)+ 标题处向下柔和压黑渐变 —— */
 .topic .slide2 { background: #000; } /* ds-ok */
@@ -1731,8 +1573,6 @@ button::after {
 .bm-ic { width: 35rpx; height: 35rpx; display: block; }
 .topic .hero-share { color: #fff; } /* ds-ok: 与收藏方块同一枚玻璃方块,图标白色 */
 .topic .hero-type { padding-left: 8rpx; font-size: 25rpx; font-weight: 600; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
-.topic .hero-type--city { color: #6FA8FF; } /* ds-ok: 业主 12-11:少用橙,城市定向=蓝(取代 11-24 暖金) */
-.topic .hero-type--free { color: #7CF0A0; } /* ds-ok: v13 自由探索绿 */
 .topic .hero-type--held { color: var(--cy-color-status-warning); white-space: nowrap; flex-shrink: 0; } /* 第十二轮 k9(j5 N10):「审核中」不折成两行 */
 .topic .dt .bm-closed { position: static; margin-top: 19rpx; font-size: 23rpx; color: #FFC46B; } /* ds-ok */ /* L06-011:原 sticky 底栏的绝对定位不再适用,随头图文字块正常排在按钮下方 */
 .topic-transfer-entry { padding: 23rpx 31rpx 0; background: #000; } /* ds-ok */
@@ -1807,7 +1647,6 @@ button::after {
 .topic .det6 { margin: 0; padding: 0; border: 0; }
 .topic .det6-empty { display: flex; flex-direction: column; align-items: center; gap: 8rpx; padding: 42rpx; border-radius: 27rpx; background: #1C1C1E; text-align: center; margin: 0; } /* ds-ok */
 .det6-empty-t { font-size: 29rpx; font-weight: 600; color: #fff; } /* ds-ok */
-.topic .det6-empty-s { font-size: 25rpx; line-height: 1.6; color: #8E8E93; } /* ds-ok */
 .topic .det6 .col3 { font-size: 25rpx; color: #fff; padding: 12rpx 27rpx; border-radius: 30rpx; background: #2C2C2E; } /* ds-ok */
 .topic .topic-audio { margin: 27rpx 0 0; border-radius: 27rpx; background: #1C1C1E; } /* ds-ok */
 .ugc-report { margin-left: 16rpx; font-size: var(--cy-font-caption); line-height: 1.4; color: var(--cy-color-text-tertiary); white-space: nowrap; flex-shrink: 0; }

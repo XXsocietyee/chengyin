@@ -15,7 +15,7 @@ test('服务端回读的线索：范围单列，正文与图片按来源原样�
   ] }), []);
   const [ev07, ev04, ev05] = withClues.clues;
   assert.equal(ev07.scopeText, '本队线索'); assert.equal(ev04.scopeText, '全场公开');
-  assert.deepEqual(ev07.blocks, [{ source: 'L03 求救点', text: '妈妈留下的录音……', images: ['https://cdn.example/ev07.jpg'] }]);
+  assert.deepEqual(ev07.blocks, [{ k: 0, source: 'L03 求救点', text: '妈妈留下的录音……', images: ['https://cdn.example/ev07.jpg'] }]);   // k:内容块位次作 wx:key(真机 Q107c)
   assert.equal(ev04.blocks[0].text, procedure, '完整规程正文不被替换或截断');
   assert.deepEqual(ev04.blocks[0].images, ['https://cdn.example/ev04-1.jpg', 'https://cdn.example/ev04-2.jpg']);
   assert.equal(ev04.blocks.length, 2);

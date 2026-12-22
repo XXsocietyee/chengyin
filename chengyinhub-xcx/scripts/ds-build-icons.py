@@ -27,6 +27,10 @@ OPTICAL_ORIGIN = {
     'turn-right': (0, 0.75),
 }
 import re
+# 非正方源图在 Skyline 上的正方取景(18×14 → viewBox 0 -2 18 18,去掉固有宽高与 preserveAspectRatio)
+SKY_SQUARE = {
+    'filter-lines': lambda svg: re.sub(r' id="[^"]*"| style="[^"]*"|\n', '', svg.replace('preserveAspectRatio="none" ', '').replace('width="18" height="14" viewBox="0 0 18 14"', 'viewBox="0 -2 18 18"')),
+}
 rules, names = [], []
 for f in sorted(glob.glob(f'{SRC}/*.svg')):
     sem = os.path.basename(f)[:-4]
@@ -35,7 +39,14 @@ for f in sorted(glob.glob(f'{SRC}/*.svg')):
         svg = re.sub(r'viewBox="0 0 ', 'viewBox="%s %s ' % OPTICAL_ORIGIN[sem], svg, count=1)
     uri = urllib.parse.quote(svg, safe="~()*!.'")
     # URI 只存一次进 CSS 变量,基类经 var() 双前缀引用 —— icons.wxss 体积减半
-    rules.append(f'.cyi--{sem} {{ --cyi-m: url("data:image/svg+xml,{uri}"); }}')
+    if sem in SKY_SQUARE:
+        # 非正方 + 固有宽高的源图:Skyline 不认 mask-size / mask-repeat,按固有比例纵向平铺成几道横条。
+        # Skyline 用补成正方的取景(图形不动,只扩 viewBox);WebView 在 @supports(Skyline 整块丢弃)里还原原图,像素不变
+        sq = urllib.parse.quote(SKY_SQUARE[sem](svg), safe="~()*!.'")
+        rules.append(f'.cyi--{sem} {{ --cyi-m: url("data:image/svg+xml,{sq}"); }}')
+        rules.append(f'@supports (display: block) {{ .cyi--{sem} {{ --cyi-m: url("data:image/svg+xml,{uri}"); }} }}')
+    else:
+        rules.append(f'.cyi--{sem} {{ --cyi-m: url("data:image/svg+xml,{uri}"); }}')
     names.append(sem)
 header = ('/* 自动生成,勿手改 —— python3 scripts/ds-build-icons.py\n'
           f' * 源:design/icons/coolicons/(coolicons © Kryston Schwarze, CC BY 4.0; category-* 与 mic 项目自绘)\n'
