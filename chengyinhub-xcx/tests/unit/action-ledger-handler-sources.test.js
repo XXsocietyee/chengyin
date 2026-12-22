@@ -243,9 +243,10 @@ test('聊天拉黑选项读取会话对象，清空只打开确认，两者都�
     // loadMessages -> decorate also reaches the canonical cancelled-activity ID target, never a dataset URL.
     // The closure includes card destinations and the allowed generic coupon-wallet URL.
     // extractTargets records route literals in that source closure, not observed navigation destinations;
+    // pages/index/index: a renewal that lands on another account closes every page and opens home (require-login.js loggedIn).
     // neither the block confirmation nor the clear confirmation navigates to these card destinations.
     assert.deepEqual(row.targets.routes, id === 'block'
-      ? ['pages/activity/detail/index?id=', 'pages/privacy/index', 'pages/square/detail/index', 'pages/topic/index/index', 'subpackageB/pages/im/list/index', 'subpackageMember/coupon-wallet/index'] : [])
+      ? ['pages/activity/detail/index?id=', 'pages/index/index', 'pages/privacy/index', 'pages/square/detail/index', 'pages/topic/index/index', 'subpackageB/pages/im/list/index', 'subpackageMember/coupon-wallet/index'] : [])
   }
 })
 

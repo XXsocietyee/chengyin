@@ -1,7 +1,7 @@
 'use strict';
 // This stores the device user's choice, never substitutes for server consent readback.
 const KEY = 'cy_usage_choice_v1';
-// 本机记住的「暂不同意」:只用来不再每次启动都问,永远不算同意。
+// 本机记住的「暂不同意」:只用来启动不再问,永远不算同意
 const DECLINED_KEY = 'cy_usage_declined_v1';
 const PENDING_KEY = 'cy_usage_pending_v1:';
 const VERSIONS = { privacy_policy: 'v2.1', user_service_agreement: 'v2.2' };
@@ -12,12 +12,11 @@ function createUsageConsent(options) {
     return !!saved && saved.privacy_policy === VERSIONS.privacy_policy
       && saved.user_service_agreement === VERSIONS.user_service_agreement;
   }
-  // 只认当前版本文件的「暂不同意」;文件升版后重新问。
   function declined() {
     try { return isCurrentVersion(options.wx.getStorageSync(DECLINED_KEY)); } catch (e) { return false; }
   }
   function granted() {
-    // 两份记录并存(旧同意没删掉)时以「暂不同意」为准。
+    // 两份并存时以「暂不同意」为准
     if (!choice && !declined()) { try { choice = options.wx.getStorageSync(KEY); } catch (e) {} }
     return isCurrentVersion(choice);
   }
@@ -25,7 +24,7 @@ function createUsageConsent(options) {
     if (granted()) return Promise.resolve();
     return new Promise((resolve, reject) => { waiters.push({resolve,reject}); options.openGate(); });
   }
-  // remember 只在用户亲手点「暂不同意」时为 true;打不开弹窗、服务端升版等不是用户的答复。
+  // remember:只有亲手点「暂不同意」才记
   function refuse(remember) {
     generation++;
     choice = null;

@@ -5,9 +5,7 @@ var safeUserMessage = require('./safe-user-message.js').safeUserMessage;
 var normalizeClientVersion = require('../client-version.js').normalizeClientVersion;
 var clientBuildType = require('./request-client.js').clientBuildType;
 
-// 服务端真实单文件限额,与 application.yml 的 spring.servlet.multipart.max-file-size=10MB 同源。
-// 只用于在**共享上传入口**按调用方已经拿到的文件大小提前拒绝,不放宽也不替代服务端拦截:
-// 未超限仍照常上传,size 未知则无法前置判断,只能依赖服务端(其响应体能否回到客户端另见边界)。
+// 与 application.yml 的 multipart.max-file-size=10MB 同源;只提前拒绝已知超限,size 未知交给服务端拦。
 var MAX_UPLOAD_FILE_SIZE = 10 * 1024 * 1024;
 
 function megabytes(bytes) {
@@ -33,6 +31,8 @@ function createUploadClient(deps) {
   var getBuildType = deps.getBuildType || function () { return ''; };
   var getUserID = deps.getUserID || function () { return ''; };
   var reLogin = deps.reLogin || null;
+  var onExpiring = deps.onExpiring || function () {};
+  var promptExpired = deps.promptExpired || function () {};
   var uploadPath = deps.uploadPath || '/api/common/uploadOSS';
   var lateUploads = {}; // 客户端超时后服务端仍存下的文件:同一文件重试直接认这份结果,不再重复上传留孤儿
   var pendingMedia = {}; // Scope by real member and local file; retry checks the original asset, never reuploads it.
@@ -43,9 +43,7 @@ function createUploadClient(deps) {
     throw new Error('upload-client: 缺少 wxUploadFile/getBaseUrl/getAuthorization 依赖');
   }
 
-  /** multipart 的认证头。两条上传通道必须用同一份构造,手拼的那份将来换 token 方案会漏改。
-   *  L10-026(业主 2026-11-24 默认项 A):与 request-client 同一写法(裸 token)。后端 AppTokenService.getToken
-   *  带不带 Bearer 前缀都认(已核对 chengyinhub-framework),两处统一后不再各写一份。 */
+  /** multipart 的认证头,两条上传通道共用;与 request-client 同一写法(裸 token,L10-026)。 */
   function authHeader() {
     var authorization = getAuthorization();
     var header = authorization ? { Authorization: authorization } : {};
@@ -91,6 +89,7 @@ function createUploadClient(deps) {
     var finished = false;
     var active = {};
     var relogged = {};
+    var expired = false;
     var settled = {};
     var deadlineTimer = null;
 
@@ -116,6 +115,8 @@ function createUploadClient(deps) {
     }
 
     function expireAll() {
+      if (finished) return;
+      expired = true;
       for (var i = 0; i < total; i++) {
         if (!settled[i]) {
           settled[i] = true;
@@ -238,8 +239,10 @@ function createUploadClient(deps) {
             if (record.watchdog !== null) clearTimer(record.watchdog);
             record.watchdog = null;
             delete active[index];
+            onExpiring(expireAll);
             reLogin(function (ok) {
-              // 续登失败时 app.reLogin 已清空会话(会员号变空):整批按登录过期回调,别让页面一直等
+              if (!ok && expired) { promptExpired(member); return; }
+              // 会员号已清空:整批按登录过期回调,别让页面一直等
               if (!ok && !finished && !String(getUserID() || '')) { expireAll(); return; }
               if (!isCurrentOwner()) return;
               if (ok) start(index);
@@ -294,17 +297,9 @@ function createUploadClient(deps) {
   }
 
   /**
-   * 单文件上传,把**原始响应体**交回调用方。
-   *
-   * <p>存在的理由:有的上传通道返回的不是文件地址(语音提问返回的是门店分身的回答),
-   * uploadAll 强制要求结果里有 url,套不上。但另起一条裸 wx.uploadFile 会漏掉
-   * **认证头**构造 —— 那才是真正的问题,所以把它收在这里共用。
-   *
-   * @param {string} filePath 本地文件路径
-   * @param {{path:string, name?:string, formData?:object, timeoutMs?:number,
-   *          fileSize?:number, maxFileSize?:number, onDone:function}} opts
-   *        onDone 收 { ok:true, data } 或 { ok:false, msg }
-   * @returns {{abort:function}} 可取消控制器;abort 后不再回调
+   * 单文件上传,把**原始响应体**交回调用方:给返回值不是文件地址的通道用(如语音提问),与 uploadAll 共用认证头。
+   * opts: { path, name?, formData?, timeoutMs?, fileSize?, maxFileSize?, onDone }
+   * onDone 收 { ok:true, data } 或 { ok:false, msg };返回 { abort },abort 后不再回调。
    */
   function uploadOne(filePath, opts) {
     opts = opts || {};
@@ -352,16 +347,20 @@ function createUploadClient(deps) {
         if (authExpired(res, parseBody(res)) && reLogin && member && !reloggedOne) {
           // L10-026:静默续登一次再重传
           reloggedOne = true;
-          reLogin(function (ok) {
+          var expired = false;
+          var expire = function () {
             if (done) return;
-            if (!ok && !String(getUserID() || '')) {
-              // 续登失败时 app.reLogin 已清空会话(会员号变空):仍回调登录过期,别让页面一直等
-              done = true;
-              if (watchdog !== null) clearTimer(watchdog);
-              watchdog = null;
-              onDone({ ok: false, reason: 'authExpired', msg: '登录已过期，请重新登录后再试' });
-              return;
-            }
+            expired = done = true;
+            if (watchdog !== null) clearTimer(watchdog);
+            watchdog = null;
+            onDone({ ok: false, reason: 'authExpired', msg: '登录已过期，请重新登录后再试' });
+          };
+          onExpiring(expire);
+          reLogin(function (ok) {
+            // 会员号已清空:仍回调登录过期,别让页面一直等
+            if (!ok && !String(getUserID() || '')) expire();
+            if (!ok && expired) { promptExpired(member); return; }
+            if (done) return;
             if (String(getUserID() || '') !== member) return;
             if (ok) send();
             else settle({ ok: false, reason: 'authExpired', msg: '登录已过期，请重新登录后再试' });

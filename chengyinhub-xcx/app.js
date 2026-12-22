@@ -138,7 +138,7 @@ App({
     if (!that.getUsageConsent().granted()) {
       that.loadFeatureFlags();
       // Public initialization completes without obtaining an openid or waiting for a choice.
-      if (that.getUsageConsent().declined()) that._usageDeclined = true; // 记住的「暂不同意」:启动不再问
+      if (that.getUsageConsent().declined()) that._usageDeclined = true;
       // 朋友圈单页模式不能跳到隐私页;公开内容照常浏览,进完整小程序后再走同意流程。
       if (!singlePage.isSinglePageMode(wx)) setTimeout(() => { if (!that._usageDeclined) that.openPrivacyAuthorizationPage(); }, 0);
       return Promise.resolve();
@@ -253,6 +253,7 @@ App({
         cyToast(msg);
       }
       if (r && r.ok) {
+        that.getLoginGuard().loggedIn(owner);
         that.loadFeatureFlags();
         that.getUsageConsent().syncPending().catch(function () {
           console.warn('Usage consent remains pending; retry after login');
@@ -295,7 +296,7 @@ App({
     var that = this;
     var owner = String(this.getUserID() || '');
     var authorization = this.getAuthorization();
-    // 记住了「暂不同意」:静默续期不弹隐私闸,按续期失败处理;用户自己点登录时才再问
+    // 记住了「暂不同意」:静默续期不弹隐私闸,按失败处理
     var consent = this.getUsageConsent();
     var silentRefused = !consent.granted() && consent.declined() && !this.getSessionManager().isLoggingIn();
     return (silentRefused ? Promise.resolve({ ok: false, authed: false, reason: 'consentDeclined' })
@@ -308,10 +309,12 @@ App({
         ok = false;
         r = { ok: false, authed: false, reason: 'sessionChanged' };
       } else if (!ok) {
+        that.getLoginGuard().markExpired(owner);
         that.getSession().clearSession();
         r = Object.assign({}, r, { sessionCleared: true });
       }
       if (ok) {
+        that.getLoginGuard().loggedIn(owner);
         that.loadFeatureFlags();
         // F-L5C-10:静默续期成功同样补传待记录的明确同意,不只等下一次冷启动 firstLogin。
         that.getUsageConsent().syncPending().catch(function () {
@@ -408,7 +411,9 @@ App({
         getSessionRevision: function () { return that.getSession().getRevision(); },
         reLogin: function (cb) { that.reLogin(cb); },
         // owner 2026-10-24:游客的写请求被 401 拦下时弹同一个登录窗,登录成功后重发一次;游客读请求不再静默建号。
-        promptLogin: function (param) { return that.requireLogin({ reason: param && param.loginReason }); },
+        promptLogin: function (param) { return that.requireLogin({ reason: param && param.loginReason, resend: true }); },
+        onExpiring: function (fn) { that.getLoginGuard().onExpiring(fn); },
+        promptExpired: function (owner) { that.getLoginGuard().promptExpired(owner); },
         showToast: function (msg) { cyToast(msg); },
         hideToast: function () { that.hideToast(); },
         getErrorMessage: function (res, fallback) { return that.getRequestErrorMessage(res, fallback); },
@@ -432,7 +437,9 @@ App({
         getUserID: function () { return that.getUserID(); },
         getAuthorization: function () { return that.getAuthorization(); },
         // L10-026:上传遇到登录过期时与其他请求一样静默续登一次再重传
-        reLogin: function (callback) { return that.reLogin(callback); }
+        reLogin: function (callback) { return that.reLogin(callback); },
+        onExpiring: function (fn) { that.getLoginGuard().onExpiring(fn); },
+        promptExpired: function (owner) { that.getLoginGuard().promptExpired(owner); }
       });
     }
     return this._uploadClient;
@@ -479,7 +486,7 @@ App({
     return this._usageConsent;
   },
   agreeUsageConsent: function (event, serviceChecked) { return this.getUsageConsent().agree(event, serviceChecked); },
-  // dismissed:系统返回离开,不是亲手点的「暂不同意」,只在本次运行内有效
+  // dismissed:系统返回离开,不记到本机
   declineUsageConsent: function (dismissed) { this._usageDeclined = true; this.getUsageConsent().refuse(!dismissed); },
   requestSeparateConsent: function (feature, isCurrent) { return requestSeparateConsent(this, wx, feature, isCurrent); },
   recordConsent: function (input) {
