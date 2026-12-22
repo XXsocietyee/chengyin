@@ -27,6 +27,20 @@ class PlayHelpLadderV2Test {
             + "{\"level\":4,\"type\":\"ANSWER\",\"topic\":\"MOTIVE\",\"cost\":{\"points\":30}},"
             + "{\"level\":5,\"type\":\"SKIP\"}]";
 
+    /** r17 R3A:第一层就是答案 / 部分答案时没有免费层,后面的层也不顺延;作者把答案类型标成线索级也不送。 */
+    @Test
+    void answerAndLetterLevelsAreNeverGivenAway() throws Exception {
+        for (String first : List.of("{\"level\":1,\"type\":\"ANSWER\"}", "{\"level\":1,\"type\":\"LETTER\"}",
+                "{\"level\":1,\"type\":\"DIGIT\"}", "{\"level\":1,\"type\":\"POOL_TRIM\"}",
+                "{\"level\":1,\"type\":\"ANSWER\",\"kind\":\"WHERE\"}", "{\"level\":1,\"type\":\"LETTER\",\"kind\":\"HOW\"}",
+                "{\"level\":1,\"type\":\"TEXT\",\"kind\":\"ANSWER\"}", "{\"level\":1,\"type\":\"TEXT\",\"kind\":\"PARTIAL\"}")) {
+            JsonNode ladder = json("[{\"level\":9,\"type\":\"SKIP\"}," + first + ",{\"level\":2,\"type\":\"TEXT\"}]");
+            assertFalse(PlayHelpLadderV2.arrivalFree(ladder, 1, Set.of()), first);
+            assertFalse(PlayHelpLadderV2.arrivalFree(ladder, 2, Set.of()), first);
+        }
+        assertTrue(PlayHelpLadderV2.arrivalFree(json("[{\"level\":1,\"type\":\"IMAGE\"}]"), 1, Set.of()));
+    }
+
     @Test
     void fixedFourLevelLadderWithTopicsPasses() throws Exception {
         assertTrue(PlayHelpLadderV2.problems(json(V2)).isEmpty());
@@ -63,7 +77,7 @@ class PlayHelpLadderV2Test {
         List<PlayHelpUsagePolicy.LevelView> raw = PlayHelpUsagePolicy.views(ladder, Set.of(), 0);
         assertEquals(5, raw.get(0).costPoints());
         PlayHelpLadderV2.AnswerGate locked = PlayHelpLadderV2.AnswerGate.of(0, 1_000L, 31_000L);
-        List<PlayHelpUsagePolicy.LevelView> views = PlayHelpLadderV2.annotate(raw, ladder, Set.of(), locked);
+        List<PlayHelpUsagePolicy.LevelView> views = PlayHelpLadderV2.annotate(raw, ladder, Set.of(), locked, true);
         assertTrue(views.get(0).free());
         assertEquals(0, views.get(0).costPoints());
         assertEquals("ARRIVAL", views.get(0).freeReason());
@@ -81,7 +95,7 @@ class PlayHelpLadderV2Test {
 
         // 第一层已用过:重看沿用原事实,不再标到站免费
         List<PlayHelpUsagePolicy.LevelView> after = PlayHelpLadderV2.annotate(
-                PlayHelpUsagePolicy.views(ladder, Set.of(1), 0), ladder, Set.of(1), locked);
+                PlayHelpUsagePolicy.views(ladder, Set.of(1), 0), ladder, Set.of(1), locked, true);
         assertNull(after.get(0).freeReason());
         assertTrue(PlayHelpLadderV2.arrivalFree(ladder, 1, Set.of()));
         assertFalse(PlayHelpLadderV2.arrivalFree(ladder, 1, Set.of(1)));

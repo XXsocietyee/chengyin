@@ -132,7 +132,7 @@ public class PlayHelpApplication {
         com.chengyinhub.business.service.support.PlayHelpLadderV2.AnswerGate gate =
                 answerGate(resolved, facts, now);
         layers = com.chengyinhub.business.service.support.PlayHelpLadderV2.annotate(layers, resolved.ladder,
-                unlocked, gate);
+                unlocked, gate, com.chengyinhub.business.service.support.RunScoringVersion.versioned(resolved.runRoot));
         return new PlayHelpViewVO(resolved.runId, resolved.nodeId, true, List.copyOf(layers), remaining, challenge,
                 ladderVersion(resolved), gate.view(),
                 com.chengyinhub.business.service.support.PlayHelpLadderV2.hintReady(
@@ -282,7 +282,10 @@ public class PlayHelpApplication {
         // 走 G7 的整局额度入口:它先认领请求、再按剩余额度决定免费还是收费、最后把首次免费记进额度池。
         // 同一 requestId 重发只回放,不再消耗额度;本局没有整局 N 时它原样转给 G5(旧逐层口径)。
         // r17 #10 每到一站送一次:本站第一层提示首次解锁不收费、不占整局免费次数(标价 0 不消耗额度)。
-        int chargePoints = firstLevel && com.chengyinhub.business.service.support.PlayHelpLadderV2.arrivalFree(
+        // r17 R3A:只送带计分版本号的局(老局的价格一分不变),且只送线索层,答案 / 首字层永远按作者标价。
+        int chargePoints = firstLevel
+                && com.chengyinhub.business.service.support.RunScoringVersion.versioned(resolved.runRoot)
+                && com.chengyinhub.business.service.support.PlayHelpLadderV2.arrivalFree(
                 resolved.ladder, level, unlockedNow) ? 0 : spec.costPoints();
         PlayHelpRunQuotaApplication.QuotaOutcome outcome = playHelpRunQuotaApplication.use(
                 resolved.memberId, resolved.scope, level, resolved.freeUsesPerRun,

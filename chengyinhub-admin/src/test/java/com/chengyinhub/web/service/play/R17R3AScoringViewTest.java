@@ -271,4 +271,31 @@ class R17R3AScoringViewTest {
         PlayHelpApplication off = help(VERSIONED, ladder);
         assertDoesNotThrow(() -> charged(off, 1), "总开关关");
     }
+
+    @Test
+    void arrivalOfferNeverChangesThePriceOfARunInProgress() {
+        String ladder = "[" + level(1, "TEXT", "") + "," + level(2, "TEXT", "") + "]";
+        PlayHelpApplication old = help("", ladder);
+        assertEquals(30, view(old).layers().get(0).costPoints());
+        assertNull(view(old).layers().get(0).freeReason());
+        assertEquals(30, charged(old, 1), "显示价与扣费价一致");
+        // 新局:第一层线索免费;局中关掉总开关也不涨价
+        PlayHelpApplication fresh = help(VERSIONED, ladder);
+        assertEquals(0, view(fresh).layers().get(0).costPoints());
+        assertEquals("ARRIVAL", view(fresh).layers().get(0).freeReason());
+        assertEquals(30, view(fresh).layers().get(1).costPoints());
+        when(config.selectConfigByKey("play.answer_cost.enabled")).thenReturn("false");
+        assertEquals(0, charged(fresh, 1));
+    }
+
+    @Test
+    void answerOrLetterFirstLadderIsChargedAtTheAuthorsPrice() {
+        when(facts.selectAnswerWrongStats(any(), any(), any(), any(), any())).thenReturn(Map.of("wrongCount", 1L));
+        for (String type : List.of("ANSWER", "LETTER")) {
+            PlayHelpApplication app = help(VERSIONED, "[" + level(1, type, "") + "," + level(2, "TEXT", "") + "]");
+            assertEquals(30, view(app).layers().get(0).costPoints(), type);
+            assertFalse(view(app).layers().get(0).free(), type);
+            assertEquals(30, charged(app, 1), type);
+        }
+    }
 }
