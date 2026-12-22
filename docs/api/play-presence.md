@@ -80,7 +80,7 @@ Presence view:
 A person is listed to a viewer only if all of these hold:
 
 1. They are present: a presence call for this list less than 150 s ago.
-2. They said yes for this game. **Exception:** current members of the same live team. A team is live when `play_team.status` is 0, 1 or 2 and `expire_time` is empty or still ahead, measured by the server clock; this holds even before `PlayTeamExpireTask` runs. They see each other while both are present.
+2. They said yes for this game. **Exception:** current members of the same live team see each other while both are present. A team is live when `play_team.status` is 0, 1 or 2 and it is not over by the same rule as `PlayTeamExpireTask` (`PlayTeamMapper.selectExpiredTeamIds`), evaluated with the server clock, so it also holds before the job runs. A team is over when `expire_time` (the event start) is set and has passed, **and** either the event has no game (no `game_session` row and the topic's `game_module_config_json` is empty) or `cms_activity.end_date` has passed. An empty `end_date` never ends a team by date. Teams without an event (topic teams, free crews) end at `expire_time`.
 3. Their account is active: `status = 1`, `del_flag = 0`, `deregister_status = NORMAL`.
 4. There is no block in either direction (`im_block`). This also applies to teammates.
 5. `EVENT` only: they have a paid, successful registration (`payment_status = 2`, `registration_status = 2`) whose `participate_date` is empty or today (Asia/Shanghai). This also applies to teammates.
