@@ -5,9 +5,10 @@ const RAD = Math.PI / 180;
 const DIR_PHRASE = /(?:在?你的?)?(?:左手边|右手边|左侧|右侧|左边|右边|左手|右手|正前方|前方|身后|背后)[，,、\s]*/g;
 const DUCK_RATIO = 0.25;
 const PHASES = ['enroute', 'station', 'after'];
+const PHASE_ALIAS = { approach: 'enroute', arrival: 'station' };   // L29 叫法
 const DEFAULT_COOLDOWN_SEC = 90;
 const DEFAULT_MIN_ACCURACY_M = 50;
-const CAST_ID = /^c_[a-z0-9]{6,12}$/;
+const CAST_ID = /^[a-z][a-z0-9_]{1,23}$/;   // 含 L29 提议 id
 
 function toNum(v) {
   const n = Number(v);
@@ -68,7 +69,8 @@ function parseCorridorBeats(raw) {
     const nodeId = toNum(b.nodeId);
     const cd = toNum(b.cooldownSec);
     const acc = toNum(b.minAccuracyM);
-    const phase = String(b.phase || '').toLowerCase();
+    const rawPhase = String(b.phase || '').toLowerCase();
+    const phase = PHASE_ALIAS[rawPhase] || rawPhase;
     const castId = String(b.castId || '').trim();
     return {
       id: String(b.id || ('beat_' + i)),

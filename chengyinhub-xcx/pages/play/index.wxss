@@ -2497,6 +2497,8 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .preview-back, .play--sky .lk-popwrap, .play--sky .phl-pop, .play--sky .cstart, .play--sky .rolemask, .play--sky .chapter-video{ z-index:900; }
 .play--sky .rolecard{ z-index:901; }
 .play--sky .corridor-cue{ z-index:850; }
+.cms{position:fixed;left:32rpx;right:32rpx;z-index:850}
+.cms--call{bottom:calc(env(safe-area-inset-bottom) + 160rpx)}
 .play--sky .fd-ritual{ z-index:950; }
 .play--sky .psheet--confirm{ z-index:801; }
 /* Skyline:fixed 兄弟总压在 absolute 之上(z-index 无效,站卡被 .chfull 盖住);.play 铺满不滚,改 fixed 落点不变 */

@@ -1,14 +1,13 @@
 'use strict';
 // r17-L10 #15 角色时刻(D7=B,cloud-9 §3):Cast 是唯一真源;脚本化的「消息条 / 来电卡」画在正文之外
 // (正文仍是书页式,契约 cast-contract-1119 不变),不做 AI 自由聊天,也不仿系统来电界面。
-// 反应只认服务端已下发的事实:节点坐标与完成状态(/nodes)、答错回包 answerWrong、站点回包 trustChanged;
-// 客户端只决定「该说哪一档」,台词由 /api/play/companionLine?event= 从主题 journey_story_json.lines[castId][slot] 取。
+// 台词只走 L13 反应式内容(请求在 playkit cast-moment-rules.react,channel=npc):接近 ARRIVE、停留 IDLE;
+// 答错只认判定回包里的 reactiveLine。没命中 / 接口不在 → 不出声。
 // 同时管 #11 导航态常亮(keepAwake('walk'))与沿途语音的字幕 / 排队 / 存档(index.js 只留挂钩)。
 const audioSession = require('./audio-session.js');
 const walkingSync = require('./walking-sync.js');
 const storyResume = require('./story-resume.js');
 
-const GAP_MS = 60000;
 const str = (v) => (v == null ? '' : String(v));
 function methods(req) {
   const api = {
@@ -58,24 +57,10 @@ function methods(req) {
       const r = cm.tick(this._momentState || (this._momentState = { seen: {} }), this.data.nodes || [], this._lvTarget(), loc, Date.now());
       if (r) this._momentReact(r.ev, r.nodeId);
     },
-    _momentWrong(count, nodeId) { if (count === 1 || count === 2) this._momentReact('wrong' + count, nodeId); },   // 第 3 次起是揭示答案,规则不变
-    _momentTrust(castIds, nodeId) { if (Array.isArray(castIds) && castIds.length) this._momentReact('trust', nodeId, castIds[0]); },
-    _momentReact(event, nodeId, castId) {
-      if (!this._cast || this.data.isPreview || this.data.isMock) return;
-      if (!this._isPlayAccountCurrent || !this._isPlayAccountCurrent()) return;
-      const now = Date.now();
-      if (now - (this._momentAt || 0) < GAP_MS) return;
-      this._momentAt = now;
-      const params = Object.assign({ event }, this._sessionParams());
-      if (nodeId != null) params.nodeId = nodeId;
-      if (castId) params.castId = castId;
-      const key = this._sessionKey();
-      const seq = this._momentSeq = (this._momentSeq || 0) + 1;
-      req('/api/play/companionLine', 'GET', params).then((r) => {
-        if (seq !== this._momentSeq || this._playDisposed || key !== this._sessionKey() || !this._isPlayAccountCurrent()) return;
-        if (r && (r.code == 200 || r.code == '200') && r.data) this._cmLoad().then(() => this._momentShow(r.data), () => {});
-      });
-    },
+    /** 判定回包里的 reactiveLine(L13 §4.1) */
+    _momentWrong(data) { const line = data && data.reactiveLine; if (line && this._cast && !this.data.isPreview && !this.data.isMock) this._cmLoad().then(() => this._momentShow(line), () => {}); },
+    /** 请求逻辑在 playkit 分包(cast-moment-rules.react),不占游玩页包体 */
+    _momentReact(event, nodeId) { const m = this._cmMod; if (m) m.react(this, req, event, nodeId); else this._cmLoad().then((x) => x.react(this, req, event, nodeId), () => {}); },
     _momentShow(d) {
       const m = this._cmMod && this._cmMod.momentOf(this._cast, d, this._look && this._look.style);
       if (!m) return false;
@@ -100,4 +85,4 @@ function methods(req) {
   return api;
 }
 
-module.exports = { methods, data: { castMoment: { show: false } }, GAP_MS };
+module.exports = { methods, data: { castMoment: { show: false } } };

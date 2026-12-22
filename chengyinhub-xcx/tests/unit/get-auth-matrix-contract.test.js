@@ -240,8 +240,6 @@ const MATRIX = [
   ['pages/play/index.js', "req('/api/play/route-state'", 'required', 'member', 'current-session'],
   ['pages/play/index.js', "req('/api/club/lead/team-progress'", 'required', 'leader/paid-member', 'activity-lead-access'],
   ['pages/play/index.js', "req('/api/play/companionLine'", 'required', 'member', 'current-session'],
-  // 2026-12-22 r17-L10 #15 角色反应:同一 /api/play/companionLine(只多可选 event/nodeId/castId,只挑台词),同会话档
-  ['pages/play/utils/cast-moments.js', "req('/api/play/companionLine', 'GET', params)", 'required', 'member', 'current-session'],
   ['pages/play/index.js', "req('/api/play/preference/' + nodeId", 'required', 'member', 'current-session'],
   ['pages/play/index.js', "req('/api/play/ending'", 'required', 'member', 'current-session'],
   ['pages/play/index.js', "req('/api/play/leaderboard'", 'required', 'member', 'current-session'],
@@ -619,9 +617,9 @@ test('全部 GET 调用点都有 URL + method + auth/角色/scope 分类，新�
   // 2026-11-19 角色 Cast v1:游玩页点台词才读一次配音地址 /api/topic/cast/voice(已入 MATRIX),52 → 53。
   // 2026-11-24 L05-026/038 业主默认项 A:漫游页进页那次 /api/roam/badge/shop-streak 随三店徽章弹窗删除(矩阵同删),53 → 52。
   // 2026-12-21 审查 A3:完成页读通行证概览一处(已入 MATRIX),52 → 53。
-  // 2026-12-22 r17-L10 角色反应 /api/play/companionLine?event(同会话档,已入 MATRIX),53 → 54。
-  // 2026-12-22 r17-L16:游玩页进故事流读一次节日覆盖层(playkit/utils/festival-overlay.js,已入 MATRIX),52 → 53。
-  assert.equal(wrapperCount, 55, 'req 包装 GET 数量变化时必须逐条复核权限并更新矩阵');
+  // 2026-12-22 r17-L10 自检:角色反应改走 L13 的 POST /api/play/reactive/line(非 GET),不新增 GET。
+  // 2026-12-22 r17-L16:游玩页进故事流读一次节日覆盖层(playkit/utils/festival-overlay.js,已入 MATRIX),53 → 54。
+  assert.equal(wrapperCount, 54, 'req 包装 GET 数量变化时必须逐条复核权限并更新矩阵');
   assert.equal(ownMediaWrapperCount, 5, '作者媒体实际GET调用点变化需显式复核');
   assert.equal(MATRIX.length, directCount + wrapperCount + ownMediaWrapperCount);
 

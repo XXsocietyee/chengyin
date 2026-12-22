@@ -27,23 +27,38 @@ function serialize(raw, beats) {
   return JSON.stringify(next);
 }
 
-/** 只留合同字段;空值不写键 */
+const PHASES = ['enroute', 'station', 'after', 'approach', 'arrival'];   // approach / arrival = L29 内容稿叫法
+/**
+ * 编辑器改到的字段按合同规整;编辑器不管的键(cooldownSec / minAccuracyM / progressMin / chapterId / once …)原样保留,
+ * 打开再保存不丢 L29 内容稿或别处写进来的字段(自检 2026-12-22)。空值不写键。
+ */
 function clean(b) {
-  const out = { id: str(b.id), triggerType: 'LANDMARK' };
-  const lat = num(b.lat), lng = num(b.lng), node = num(b.nodeId), r = num(b.radiusM), dwell = num(b.dwellSec);
+  const src = b || {};
+  const out = {};
+  Object.keys(src).forEach((k) => { if (k.charAt(0) !== '_' && src[k] !== undefined && src[k] !== null && src[k] !== '') out[k] = src[k]; });
+  out.id = str(src.id);
+  out.triggerType = str(src.triggerType).trim() || 'LANDMARK';
+  const lat = num(src.lat), lng = num(src.lng), node = num(src.nodeId), r = num(src.radiusM), dwell = num(src.dwellSec);
+  delete out.lat; delete out.lng;
   if (lat !== null && lng !== null) { out.lat = lat; out.lng = lng; }
-  if (node !== null && node > 0) out.nodeId = node;
-  if (['enroute', 'station', 'after'].indexOf(b.phase) >= 0) out.phase = b.phase;
-  out.radiusM = r !== null ? r : 35;
-  if (dwell !== null && dwell > 0) out.dwellSec = dwell;
-  if (num(b.bearing) !== null) out.bearing = num(b.bearing);
-  out.text = str(b.text).trim();
-  if (str(b.fallbackText).trim()) out.fallbackText = str(b.fallbackText).trim();
-  if (str(b.castId)) out.castId = str(b.castId);
-  if (str(b.speaker).trim() && !b.castId) out.speaker = str(b.speaker).trim();
-  if (str(b.audioUrl)) out.audioUrl = str(b.audioUrl);
-  if (b.aiVoice === true && out.audioUrl) out.aiVoice = true;
+  delete out.nodeId; if (node !== null && node > 0) out.nodeId = node;
+  delete out.phase; if (PHASES.indexOf(src.phase) >= 0) out.phase = src.phase;
+  if (out.triggerType === 'PROGRESS' && r === null) delete out.radiusM; else out.radiusM = r !== null ? r : 35;
+  delete out.dwellSec; if (dwell !== null && dwell > 0) out.dwellSec = dwell;
+  delete out.bearing; if (num(src.bearing) !== null) out.bearing = num(src.bearing);
+  out.text = str(src.text).trim();
+  delete out.fallbackText; if (str(src.fallbackText).trim()) out.fallbackText = str(src.fallbackText).trim();
+  delete out.castId; if (str(src.castId)) out.castId = str(src.castId);
+  delete out.speaker; if (str(src.speaker).trim() && !/^c_[a-z0-9]{6,12}$/.test(str(src.castId))) out.speaker = str(src.speaker).trim();   // 人物表角色以 Cast 名为准;L29 提议 id(host 等)没有 Cast,靠 speaker 显示
+  delete out.audioUrl; if (str(src.audioUrl)) out.audioUrl = str(src.audioUrl);
+  delete out.aiVoice; if (src.aiVoice === true && out.audioUrl) out.aiVoice = true;
   return out;
+}
+
+/** 按距离触发的条目要有坐标或挂站(坐标落库时按站取);PROGRESS 按本段路程比例,不要点 */
+function needsPoint(b) {
+  const t = str(b.triggerType).trim().toUpperCase() || 'LANDMARK';
+  return t !== 'PROGRESS' && !(num(b.nodeId) > 0);
 }
 
 /** 新的一条:跟着某一站(途中,用该站坐标),或空白待选点 */
@@ -70,7 +85,7 @@ function issues(beats) {
     const text = str(b.text).trim();
     if (!text) out.push({ index, field: 'text', message: '写一句台词' });
     else if (text.length > MAX_TEXT) out.push({ index, field: 'text', message: '台词不能超过 ' + MAX_TEXT + ' 字' });
-    if (num(b.lat) === null || num(b.lng) === null) out.push({ index, field: 'point', message: '在地图上选个点' });
+    if (needsPoint(b) && (num(b.lat) === null || num(b.lng) === null)) out.push({ index, field: 'point', message: '在地图上选个点' });
     const r = num(b.radiusM);
     if (r !== null && (r < 5 || r > 1000)) out.push({ index, field: 'radius', message: '半径 5–1000 米' });
   });

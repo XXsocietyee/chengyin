@@ -1,4 +1,4 @@
--- r17-L10 #11 沿途语音内容槽 · 草稿(draft):3 条线 × 每站 2 条,文字待业主审(见 docs/delivery/r17/L10-corridor-beats-draft.json)。
+-- r17-L10 #11 沿途语音内容槽 · 草稿(draft):3 条线(9913001 夜巡的台词以 L29 为准),文字待业主审(见 docs/delivery/r17/L10-corridor-beats-draft.json)。
 -- 只写 cms_topic.journey_story_json.corridorBeats(零 DDL);不改任何现有剧情 / 旁白 / 题目文字(D5)。
 -- 守卫:该主题还没有 corridorBeats 才写;坐标按节点表实时取(GCJ-02,与到站判定同源);重复执行不生效。
 -- 未经业主确认不得在生产执行。音频为空:审定后在编辑器里生成配音或上传录音。
@@ -26,46 +26,78 @@ JOIN (
 SET t.journey_story_json = JSON_SET(COALESCE(NULLIF(t.journey_story_json, ''), '{"schemaVersion":1}'), '$.corridorBeats', x.beats)
 WHERE t.id = 9920001 AND JSON_EXTRACT(COALESCE(NULLIF(t.journey_story_json, ''), '{}'), '$.corridorBeats') IS NULL;
 
--- 9913001 大鹏所城海防悬案播客
+-- 9913001 夜巡(台词照抄 L29:docs/delivery/r17/L29-corridor-beats.json,30 条;id / castId / speaker / phase / triggerType 与 L29 一致)
+-- castId 是 L29 的提议值(本线还没有人物表),客户端找不到 Cast 时显示 speaker。radiusM / progressMin 只在有值时写键。
 UPDATE cms_topic t
 JOIN (
-  SELECT JSON_ARRAYAGG(JSON_OBJECT('id', b.bid, 'triggerType', 'LANDMARK', 'nodeId', b.nid, 'phase', b.phase,
-           'lat', CAST(n.latitude AS DECIMAL(10,6)), 'lng', CAST(n.longitude AS DECIMAL(10,6)),
-           'radiusM', b.radius, 'minAccuracyM', 60, 'text', b.txt)) AS beats, COUNT(*) AS cnt
+  SELECT JSON_ARRAYAGG(JSON_MERGE_PATCH(
+           JSON_OBJECT('id', b.bid, 'triggerType', b.trig, 'nodeId', b.nid, 'chapterId', b.cid, 'phase', b.phase,
+             'castId', b.cast_id, 'speaker', b.spk, 'lat', CAST(n.latitude AS DECIMAL(10,6)), 'lng', CAST(n.longitude AS DECIMAL(10,6)),
+             'cooldownSec', b.cd, 'minAccuracyM', b.acc, 'text', b.txt),
+           IF(b.radius IS NULL, JSON_OBJECT(), JSON_OBJECT('radiusM', b.radius)),
+           IF(b.pm IS NULL, JSON_OBJECT(), JSON_OBJECT('progressMin', b.pm)))) AS beats, COUNT(*) AS cnt
   FROM (
-    SELECT 0 AS ord, 'r17l10-9913021-e' AS bid, 9913021 AS nid, 'enroute' AS phase, 120 AS radius, '城门的影子已经能看见了。抄本上的第一处破绽，就藏在你待会儿抬头看到的地方。' AS txt
+    SELECT 0 AS ord, 'l29-9913021-approach' AS bid, 9913021 AS nid, 9913011 AS cid, 'approach' AS phase, 'host' AS cast_id, '主播' AS spk, 'APPROACH' AS trig, 150 AS radius, 90 AS cd, 80 AS acc, NULL AS pm, '录音开了。前方就是南门城楼，慢慢走过去。' AS txt
     UNION ALL
-    SELECT 1 AS ord, 'r17l10-9913021-a' AS bid, 9913021 AS nid, 'after' AS phase, 80 AS radius, '第一令破了。把笔记收好，下一处在赖府门前，三张夹页在等人认领。' AS txt
+    SELECT 1 AS ord, 'l29-9913021-arrival' AS bid, 9913021 AS nid, 9913011 AS cid, 'arrival' AS phase, 'zhongbo' AS cast_id, '钟伯' AS spk, 'LANDMARK' AS trig, 35 AS radius, 30 AS cd, 40 AS acc, NULL AS pm, '到了就停脚。先看墙，再翻册，这是梅姑的规矩。' AS txt
     UNION ALL
-    SELECT 2 AS ord, 'r17l10-9913022-e' AS bid, 9913022 AS nid, 'enroute' AS phase, 120 AS radius, '前面就是赖府。三张夹页，三个嫌疑人，先别下结论，看清门口守着的是什么。' AS txt
+    SELECT 2 AS ord, 'l29-9913022-enroute1' AS bid, 9913022 AS nid, 9913011 AS cid, 'enroute' AS phase, 'zhongbo' AS cast_id, '钟伯' AS spk, 'PROGRESS' AS trig, NULL AS radius, 120 AS cd, 60 AS acc, 0.5 AS pm, '穿城洞靠边走，石板滑，别让夜巡册沾了水。' AS txt
     UNION ALL
-    SELECT 3 AS ord, 'r17l10-9913022-a' AS bid, 9913022 AS nid, 'after' AS phase, 80 AS radius, '夹页配上了主人。别走远，门上那块旧匾，有一个字被人刮掉了。' AS txt
+    SELECT 3 AS ord, 'l29-9913022-approach' AS bid, 9913022 AS nid, 9913011 AS cid, 'approach' AS phase, 'host' AS cast_id, '主播' AS spk, 'APPROACH' AS trig, 150 AS radius, 90 AS cd, 80 AS acc, NULL AS pm, '赖府巷到了。老府门就在前头，脚步放轻。' AS txt
     UNION ALL
-    SELECT 4 AS ord, 'r17l10-9913023-e' AS bid, 9913023 AS nid, 'enroute' AS phase, 120 AS radius, '还在赖府门口。这一次不看门，看门上头的老匾，记得从右往左读。' AS txt
+    SELECT 4 AS ord, 'l29-9913022-arrival' AS bid, 9913022 AS nid, 9913011 AS cid, 'arrival' AS phase, 'meigu' AS cast_id, '梅姑' AS spk, 'LANDMARK' AS trig, 35 AS radius, 30 AS cd, 40 AS acc, NULL AS pm, '梅姑字条：门前蹲着什么，你亲眼看了才算数。' AS txt
     UNION ALL
-    SELECT 5 AS ord, 'r17l10-9913023-a' AS bid, 9913023 AS nid, 'after' AS phase, 80 AS radius, '府号补上了。接下来去东门，六条夜巡记录，真假参半。' AS txt
+    SELECT 5 AS ord, 'l29-9913023-approach' AS bid, 9913023 AS nid, 9913011 AS cid, 'approach' AS phase, 'zhongbo' AS cast_id, '钟伯' AS spk, 'APPROACH' AS trig, 150 AS radius, 90 AS cd, 80 AS acc, NULL AS pm, '别挪步，下一令还在这扇门上。' AS txt
     UNION ALL
-    SELECT 6 AS ord, 'r17l10-9913024-e' AS bid, 9913024 AS nid, 'enroute' AS phase, 120 AS radius, '东门快到了。站正了再看，石墙会替你分辨哪条夜巡记录是编的。' AS txt
+    SELECT 6 AS ord, 'l29-9913023-arrival' AS bid, 9913023 AS nid, 9913011 AS cid, 'arrival' AS phase, 'meigu' AS cast_id, '梅姑' AS spk, 'LANDMARK' AS trig, 35 AS radius, 30 AS cd, 40 AS acc, NULL AS pm, '梅姑字条：抬头。被刮掉的，墙上一个字也不少。' AS txt
     UNION ALL
-    SELECT 7 AS ord, 'r17l10-9913024-a' AS bid, 9913024 AS nid, 'after' AS phase, 80 AS radius, '多出来的那个年份，你已经知道它是怎么来的了。下一处在正街，记得带上罗盘。' AS txt
+    SELECT 7 AS ord, 'l29-9913024-enroute1' AS bid, 9913024 AS nid, 9913011 AS cid, 'enroute' AS phase, 'host' AS cast_id, '主播' AS spk, 'PROGRESS' AS trig, NULL AS radius, 120 AS cd, 60 AS acc, 0.3 AS pm, '沿赖府巷往东门去。巷口有车进出，先停一停再过。' AS txt
     UNION ALL
-    SELECT 8 AS ord, 'r17l10-9913025-e' AS bid, 9913025 AS nid, 'enroute' AS phase, 120 AS radius, '正街到了。先找那块红底的横匾，再把罗盘拿出来。' AS txt
+    SELECT 8 AS ord, 'l29-9913024-enroute2' AS bid, 9913024 AS nid, 9913011 AS cid, 'enroute' AS phase, 'zhongbo' AS cast_id, '钟伯' AS spk, 'PROGRESS' AS trig, NULL AS radius, 120 AS cd, 60 AS acc, 0.7 AS pm, '第四路，你小时候跟你爹巡过。脚底下还认得吗？' AS txt
     UNION ALL
-    SELECT 9 AS ord, 'r17l10-9913025-a' AS bid, 9913025 AS nid, 'after' AS phase, 80 AS radius, '暗线指向了旧粮仓。顺着它走，那扇红门就是匿名者留下的接头凭证。' AS txt
+    SELECT 9 AS ord, 'l29-9913024-approach' AS bid, 9913024 AS nid, 9913011 AS cid, 'approach' AS phase, 'host' AS cast_id, '主播' AS spk, 'APPROACH' AS trig, 150 AS radius, 90 AS cd, 80 AS acc, NULL AS pm, '东门快到了。出了门洞，找个不挡路的地方回身站。' AS txt
     UNION ALL
-    SELECT 10 AS ord, 'r17l10-9913026-e' AS bid, 9913026 AS nid, 'enroute' AS phase, 120 AS radius, '红门就在前面。这一站不用解，只要把门和门匾一起收进镜头。' AS txt
+    SELECT 10 AS ord, 'l29-9913024-arrival' AS bid, 9913024 AS nid, 9913011 AS cid, 'arrival' AS phase, 'meigu' AS cast_id, '梅姑' AS spk, 'LANDMARK' AS trig, 35 AS radius, 30 AS cd, 40 AS acc, NULL AS pm, '梅姑字条：漏写算疏忽，多出来的，你要记牢。' AS txt
     UNION ALL
-    SELECT 11 AS ord, 'r17l10-9913026-a' AS bid, 9913026 AS nid, 'after' AS phase, 80 AS radius, '凭证存好了。还剩两站，一处在庙门台阶下，一处在西北村巷。' AS txt
+    SELECT 11 AS ord, 'l29-9913025-enroute1' AS bid, 9913025 AS nid, 9913012 AS cid, 'enroute' AS phase, 'zhongbo' AS cast_id, '钟伯' AS spk, 'PROGRESS' AS trig, NULL AS radius, 120 AS cd, 60 AS acc, 0.3 AS pm, '折回城里走正街。听见梆子声别慌，是我。' AS txt
     UNION ALL
-    SELECT 12 AS ord, 'r17l10-9913027-e' AS bid, 9913027 AS nid, 'enroute' AS phase, 120 AS radius, '听得见海风了吗？庙门的台阶下，是出海人世代抬头的地方。' AS txt
+    SELECT 12 AS ord, 'l29-9913025-enroute2' AS bid, 9913025 AS nid, 9913012 AS cid, 'enroute' AS phase, 'host' AS cast_id, '主播' AS spk, 'PROGRESS' AS trig, NULL AS radius, 120 AS cd, 60 AS acc, 0.7 AS pm, '正街是城里最直的一条路。走慢些，留意两旁门楣。' AS txt
     UNION ALL
-    SELECT 13 AS ord, 'r17l10-9913027-a' AS bid, 9913027 AS nid, 'after' AS phase, 80 AS radius, '庙名确认了。最后一程去西北村巷，梅姑的家书在那里。' AS txt
+    SELECT 13 AS ord, 'l29-9913025-approach' AS bid, 9913025 AS nid, 9913012 AS cid, 'approach' AS phase, 'zhongbo' AS cast_id, '钟伯' AS spk, 'APPROACH' AS trig, 150 AS radius, 90 AS cd, 80 AS acc, NULL AS pm, '前头那扇挂红匾的门，就是今夜的口令。' AS txt
     UNION ALL
-    SELECT 14 AS ord, 'r17l10-9913028-e' AS bid, 9913028 AS nid, 'enroute' AS phase, 120 AS radius, '巷子窄了，灯也暗了。名单和家书都在这里，把四件旧事按先后排好。' AS txt
+    SELECT 14 AS ord, 'l29-9913025-arrival' AS bid, 9913025 AS nid, 9913012 AS cid, 'arrival' AS phase, 'zhongbo' AS cast_id, '钟伯' AS spk, 'LANDMARK' AS trig, 35 AS radius, 30 AS cd, 40 AS acc, NULL AS pm, '有人托我带话，人不肯露脸。先认匾，再找方向。' AS txt
     UNION ALL
-    SELECT 15 AS ord, 'r17l10-9913028-a' AS bid, 9913028 AS nid, 'after' AS phase, 80 AS radius, '夜巡册的真相揭开了。三更的城墙记得一切，谢谢你陪它把这一夜走完。' AS txt
+    SELECT 15 AS ord, 'l29-9913026-enroute1' AS bid, 9913026 AS nid, 9913012 AS cid, 'enroute' AS phase, 'anon' AS cast_id, '匿名者' AS spk, 'PROGRESS' AS trig, NULL AS radius, 120 AS cd, 60 AS acc, 0.5 AS pm, '别回头找我。往前三十来步，红门那儿见。' AS txt
+    UNION ALL
+    SELECT 16 AS ord, 'l29-9913026-approach' AS bid, 9913026 AS nid, 9913012 AS cid, 'approach' AS phase, 'anon' AS cast_id, '匿名者' AS spk, 'APPROACH' AS trig, 150 AS radius, 90 AS cd, 80 AS acc, NULL AS pm, '到红门前，站在街面上，别挡着过路的人。' AS txt
+    UNION ALL
+    SELECT 17 AS ord, 'l29-9913026-arrival' AS bid, 9913026 AS nid, 9913012 AS cid, 'arrival' AS phase, 'anon' AS cast_id, '匿名者' AS spk, 'LANDMARK' AS trig, 35 AS radius, 30 AS cd, 40 AS acc, NULL AS pm, '看清那块黑底金字的匾。留张照片，我就信是你。' AS txt
+    UNION ALL
+    SELECT 18 AS ord, 'l29-9913027-enroute1' AS bid, 9913027 AS nid, 9913012 AS cid, 'enroute' AS phase, 'alian' AS cast_id, '阿廉' AS spk, 'PROGRESS' AS trig, NULL AS radius, 120 AS cd, 60 AS acc, 0.5 AS pm, '是我，阿廉。往西三十步，台阶下等，别上台阶。' AS txt
+    UNION ALL
+    SELECT 19 AS ord, 'l29-9913027-approach' AS bid, 9913027 AS nid, 9913012 AS cid, 'approach' AS phase, 'alian' AS cast_id, '阿廉' AS spk, 'APPROACH' AS trig, 150 AS radius, 90 AS cd, 80 AS acc, NULL AS pm, '台阶就在前面。站在下面看匾就够了。' AS txt
+    UNION ALL
+    SELECT 20 AS ord, 'l29-9913027-arrival' AS bid, 9913027 AS nid, 9913012 AS cid, 'arrival' AS phase, 'host' AS cast_id, '主播' AS spk, 'LANDMARK' AS trig, 35 AS radius, 30 AS cd, 40 AS acc, NULL AS pm, '台阶下风小了些。等人的工夫，先把匾读清。' AS txt
+    UNION ALL
+    SELECT 21 AS ord, 'l29-9913028-enroute1' AS bid, 9913028 AS nid, 9913012 AS cid, 'enroute' AS phase, 'zhongbo' AS cast_id, '钟伯' AS spk, 'PROGRESS' AS trig, NULL AS radius, 120 AS cd, 60 AS acc, 0.5 AS pm, '西北村巷窄，贴墙走。梅姑那封信，到了再拆。' AS txt
+    UNION ALL
+    SELECT 22 AS ord, 'l29-9913028-approach' AS bid, 9913028 AS nid, 9913012 AS cid, 'approach' AS phase, 'meigu' AS cast_id, '梅姑' AS spk, 'APPROACH' AS trig, 150 AS radius, 90 AS cd, 80 AS acc, NULL AS pm, '梅姑字条：过了那两块门牌往西，就归第四路。' AS txt
+    UNION ALL
+    SELECT 23 AS ord, 'l29-9913028-arrival' AS bid, 9913028 AS nid, 9913012 AS cid, 'arrival' AS phase, 'host' AS cast_id, '主播' AS spk, 'LANDMARK' AS trig, 35 AS radius, 30 AS cd, 40 AS acc, NULL AS pm, '两块旧门牌并排钉在灰墙上。信，可以拆了。' AS txt
+    UNION ALL
+    SELECT 24 AS ord, 'l29-9913030-enroute1' AS bid, 9913030 AS nid, 9913013 AS cid, 'enroute' AS phase, 'pan' AS cast_id, '潘掌柜' AS spk, 'PROGRESS' AS trig, NULL AS radius, 120 AS cd, 60 AS acc, 0.5 AS pm, '借过借过，桶沉得很，客官往边上让一让。' AS txt
+    UNION ALL
+    SELECT 25 AS ord, 'l29-9913030-approach' AS bid, 9913030 AS nid, 9913013 AS cid, 'approach' AS phase, 'host' AS cast_id, '主播' AS spk, 'APPROACH' AS trig, 150 AS radius, 90 AS cd, 80 AS acc, NULL AS pm, '西门快到了。出门洞后先退到路边，再回身看拱门。' AS txt
+    UNION ALL
+    SELECT 26 AS ord, 'l29-9913030-arrival' AS bid, 9913030 AS nid, 9913013 AS cid, 'arrival' AS phase, 'meigu' AS cast_id, '梅姑' AS spk, 'LANDMARK' AS trig, 35 AS radius, 30 AS cd, 40 AS acc, NULL AS pm, '梅姑字条：人会说话，墙不会。只信你看见的。' AS txt
+    UNION ALL
+    SELECT 27 AS ord, 'l29-9913031-enroute1' AS bid, 9913031 AS nid, 9913013 AS cid, 'enroute' AS phase, 'zhongbo' AS cast_id, '钟伯' AS spk, 'PROGRESS' AS trig, NULL AS radius, 120 AS cd, 60 AS acc, 0.5 AS pm, '门要落锁了。跟着灯走，脚下有门槛。' AS txt
+    UNION ALL
+    SELECT 28 AS ord, 'l29-9913031-approach' AS bid, 9913031 AS nid, 9913013 AS cid, 'approach' AS phase, 'alian' AS cast_id, '阿廉' AS spk, 'APPROACH' AS trig, 150 AS radius, 90 AS cd, 80 AS acc, NULL AS pm, '往南侧墙根走几步，那儿有灯，能写字。' AS txt
+    UNION ALL
+    SELECT 29 AS ord, 'l29-9913031-arrival' AS bid, 9913031 AS nid, 9913013 AS cid, 'arrival' AS phase, 'meigu' AS cast_id, '梅姑' AS spk, 'LANDMARK' AS trig, 35 AS radius, 30 AS cd, 40 AS acc, NULL AS pm, '梅姑字条：最后一页留给你。落笔前，回头望望南门。' AS txt
   ) b JOIN cms_topic_node n ON n.id = b.nid AND n.topic_id = 9913001 AND n.latitude <> '' AND n.longitude <> ''
-) x ON x.cnt = 16
+) x ON x.cnt = 30
 SET t.journey_story_json = JSON_SET(COALESCE(NULLIF(t.journey_story_json, ''), '{"schemaVersion":1}'), '$.corridorBeats', x.beats)
 WHERE t.id = 9913001 AND JSON_EXTRACT(COALESCE(NULLIF(t.journey_story_json, ''), '{}'), '$.corridorBeats') IS NULL;
 

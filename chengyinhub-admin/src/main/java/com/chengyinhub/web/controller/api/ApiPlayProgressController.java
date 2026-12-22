@@ -112,18 +112,9 @@ public class ApiPlayProgressController extends BaseController {
 
     @Operation(summary = "自由定向途中台词(NPC气泡)")
     @GetMapping("/companionLine")
-    public AjaxResult companionLine(Long activityId, Long topicId,
-            @RequestParam(required = false) String event, @RequestParam(required = false) Long nodeId,
-            @RequestParam(required = false) String castId)
-    {
-        // r17-L10 #15:event / nodeId / castId 都可选,老客户端照旧只按进度挑途中台词
-        return playPlayerQueryApplication.companionLine(currentMemberId(), activityId, topicId, event, nodeId, castId);
-    }
-
-    /** 老调用形状(测试与内部调用):等同不带 event */
     public AjaxResult companionLine(Long activityId, Long topicId)
     {
-        return companionLine(activityId, topicId, null, null, null);
+        return playPlayerQueryApplication.companionLine(currentMemberId(), activityId, topicId);
     }
 
     @GetMapping("/action-context")

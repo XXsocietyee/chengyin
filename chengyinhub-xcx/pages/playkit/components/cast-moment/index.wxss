@@ -1,6 +1,4 @@
-.cm{ position:fixed; left:32rpx; right:32rpx; z-index:860; display:flex; flex-direction:row; align-items:center; padding:20rpx 24rpx; border-radius:24rpx; background:rgba(20,22,30,.92); color:#F2F2F5; box-shadow:0 12rpx 36rpx rgba(0,0,0,.4); } /* ds-ok 角色时刻:主题内卡片,非系统来电 */
-.cm-msg{ top:0; }
-.cm-call{ bottom:calc(env(safe-area-inset-bottom) + 160rpx); }
+.cm{ position:relative; display:flex; flex-direction:row; align-items:center; padding:20rpx 24rpx; border-radius:24rpx; background:rgba(20,22,30,.92); color:#F2F2F5; box-shadow:0 12rpx 36rpx rgba(0,0,0,.4); } /* ds-ok 角色时刻:主题内卡片,非系统来电 */
 .cm-face{ width:72rpx; height:72rpx; border-radius:36rpx; flex-shrink:0; display:flex; align-items:center; justify-content:center; overflow:hidden; }
 .cm-img{ width:72rpx; height:72rpx; }
 .cm-ini{ font-size:32rpx; font-weight:700; color:#FFFFFF; }
