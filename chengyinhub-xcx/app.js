@@ -138,6 +138,7 @@ App({
     if (!that.getUsageConsent().granted()) {
       that.loadFeatureFlags();
       // Public initialization completes without obtaining an openid or waiting for a choice.
+      if (that.getUsageConsent().declined()) that._usageDeclined = true; // 记住的「暂不同意」:启动不再问
       // 朋友圈单页模式不能跳到隐私页;公开内容照常浏览,进完整小程序后再走同意流程。
       if (!singlePage.isSinglePageMode(wx)) setTimeout(() => { if (!that._usageDeclined) that.openPrivacyAuthorizationPage(); }, 0);
       return Promise.resolve();
@@ -294,7 +295,11 @@ App({
     var that = this;
     var owner = String(this.getUserID() || '');
     var authorization = this.getAuthorization();
-    return this.getSessionManager().refresh().then(function (r) {
+    // 记住了「暂不同意」:静默续期不弹隐私闸,按续期失败处理;用户自己点登录时才再问
+    var consent = this.getUsageConsent();
+    var silentRefused = !consent.granted() && consent.declined() && !this.getSessionManager().isLoggingIn();
+    return (silentRefused ? Promise.resolve({ ok: false, authed: false, reason: 'consentDeclined' })
+      : this.getSessionManager().refresh()).then(function (r) {
       var ok = !!(r && r.ok);
       var sessionChanged = (r && r.reason === 'sessionChanged')
         || (!ok && (String(that.getUserID() || '') !== owner || that.getAuthorization() !== authorization))
@@ -474,7 +479,8 @@ App({
     return this._usageConsent;
   },
   agreeUsageConsent: function (event, serviceChecked) { return this.getUsageConsent().agree(event, serviceChecked); },
-  declineUsageConsent: function () { this._usageDeclined = true; this.getUsageConsent().refuse(); },
+  // dismissed:系统返回离开,不是亲手点的「暂不同意」,只在本次运行内有效
+  declineUsageConsent: function (dismissed) { this._usageDeclined = true; this.getUsageConsent().refuse(!dismissed); },
   requestSeparateConsent: function (feature, isCurrent) { return requestSeparateConsent(this, wx, feature, isCurrent); },
   recordConsent: function (input) {
     return this.getConsentClient().record(input);

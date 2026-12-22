@@ -178,6 +178,7 @@ function bindPlayerRoamMemory(holder, app, storage) {
 // OR-038:退出账号只删账号私有键;设备级偏好(隐私同意、动效、地图样式、迷雾、定位提示的选择)属于这台手机,保留。
 const DEVICE_LEVEL_KEYS = new Set([
   'cy_usage_choice_v1',          // 隐私政策/用户协议的本机同意(服务端回读仍是真源)
+  'cy_usage_declined_v1',        // 本机记住的「暂不同意」(只用于启动不再问)
   'play_reduced_motion',
   'roam_reduced_motion',
   'roam_fog_off',
