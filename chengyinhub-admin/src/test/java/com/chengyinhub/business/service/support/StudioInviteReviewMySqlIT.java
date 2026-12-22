@@ -81,6 +81,13 @@ class StudioInviteReviewMySqlIT {
         sql.execute("CREATE TABLE ums_member(id BIGINT PRIMARY KEY, status INT, del_flag INT, nickname VARCHAR(64), avatar VARCHAR(255))");
         for (long id = 11; id < 400; id++) sql.update("INSERT INTO ums_member VALUES (?,1,0,?,NULL)", id, "会员" + id);
         sql.update("UPDATE ums_member SET status=0 WHERE id=399");
+        // Same columns and key as migration_im.sql. Both routes read blocks from this table.
+        sql.execute("CREATE TABLE im_block(id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, member_id BIGINT NOT NULL,"
+                + " blocked_member_id BIGINT NOT NULL, create_time DATETIME NULL, UNIQUE KEY uk_block(member_id, blocked_member_id))");
+        // join asks IImService; answer it from the same rows, as ImBlockMapper.existsBetween does.
+        when(CHANNELS.isBlockedBetween(anyLong(), anyLong())).thenAnswer(call -> sql.queryForObject(
+                "SELECT COUNT(*) FROM im_block WHERE (member_id=? AND blocked_member_id=?) OR (member_id=? AND blocked_member_id=?)",
+                Integer.class, call.getArgument(0), call.getArgument(1), call.getArgument(1), call.getArgument(0)) > 0);
         tx = new TransactionTemplate(new DataSourceTransactionManager(db));
         tx.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
         var factory = new SqlSessionFactoryBean();
@@ -106,6 +113,27 @@ class StudioInviteReviewMySqlIT {
                 UUID.randomUUID().toString(), UUID.randomUUID().toString(), version, document,
                 CanonicalDigest.sha256Hex(document), UUID.randomUUID().toString()));
         return id;
+    }
+
+    private static UUID submission(String vault, String project, int version, String text) {
+        UUID id = UUID.randomUUID();
+        assertEquals(1, session.getMapper(StudioSubmissionMapper.class).insert(AUTHOR, id.toString(), vault, project,
+                version, text, CanonicalDigest.sha256Hex(text), UUID.randomUUID().toString()));
+        return id;
+    }
+
+    private static void block(long who, long whom) {
+        sql.update("INSERT INTO im_block(member_id, blocked_member_id, create_time) VALUES (?,?,NOW())", who, whom);
+    }
+
+    /** Every table preview could touch, as MySQL checksums. Equal before and after means nothing was written. */
+    private static List<Map<String, Object>> tables() {
+        return sql.queryForList("CHECKSUM TABLE studio_tester, studio_tester_invite, studio_tester_invite_request,"
+                + " studio_submission, ums_member, im_block");
+    }
+
+    private static List<String> names(List<StudioTesterInviteService.Person> people) {
+        return people.stream().map(StudioTesterInviteService.Person::nickname).toList();
     }
 
     private static String invite(UUID version) {
@@ -340,6 +368,132 @@ class StudioInviteReviewMySqlIT {
         assertEquals("DECLINED", declined.status());
         assertEquals("REJECTED", appeals.review(AUTHOR, other).status());
         assertEquals(404, refused(() -> appeals.review(70L, other)).getCode());
+    }
+
+    // ---------- preview ----------
+
+    @Test void previewShowsEachStateFromTheFrozenVersionAndWritesNothing() {
+        String vault = UUID.randomUUID().toString(), project = UUID.randomUUID().toString();
+        UUID version = submission(vault, project, 1, document);
+        String code = invite(version);
+        // A newer version of the same project with another title and more chapters. The code still names version 1.
+        submission(vault, project, 2, document.replace("\"title\":\"t\"", "\"title\":\"新稿\"")
+                .replace("]}}", ",{\"id\":\"" + UUID.randomUUID() + "\",\"game\":\"quiz\",\"route\":\"both\","
+                        + "\"prompt\":\"p\",\"items\":\"x\\ny\",\"payoff\":\"p\",\"hint\":\"\",\"clueA\":\"\",\"clueB\":\"\"}]}}"));
+        for (long tester = 201; tester <= 205; tester++) {
+            long who = tester;
+            inTx(() -> invites.join(who, code, "p" + who));
+        }
+        sql.update("UPDATE ums_member SET status=0 WHERE id=205");
+        sql.update("UPDATE ums_member SET avatar='https://img.example/202.png' WHERE id=202");
+        block(200, 203);
+        block(204, 200);
+
+        var before = tables();
+        var open = invites.preview(200L, code.toLowerCase(), "p200");
+        assertEquals("OPEN", open.state());
+        assertEquals("t", open.title());
+        assertEquals(1, open.version());
+        assertEquals(2, open.chapterCount());
+        assertNull(open.cover());
+        assertNull(open.distanceMeters());
+        assertNull(open.durationMinutes());
+        assertEquals(new StudioTesterInviteService.Person("会员11", null), open.author());
+        assertEquals(5, open.testerCount(), "the count is the one join compares with maxTesters");
+        assertEquals(StudioTesterInviteService.MAX_TESTERS, open.maxTesters());
+        assertEquals(List.of("会员202", "会员201"), names(open.testers()),
+                "newest first, without a closed account or anyone blocked in either direction");
+        assertEquals("https://img.example/202.png", open.testers().getFirst().avatar());
+        long expires = sql.queryForObject("SELECT expires_at FROM studio_tester_invite WHERE submission_id=?",
+                java.sql.Timestamp.class, version.toString()).getTime();
+        assertEquals(expires, open.expiresAt());
+
+        var joined = invites.preview(201L, code, "p201");
+        assertEquals("JOINED", joined.state());
+        assertEquals(List.of("会员204", "会员203", "会员202"), names(joined.testers()), "at most three");
+        assertEquals("OWN", invites.preview(AUTHOR, code, "p11").state());
+        assertEquals(before, tables(), "looking writes no row");
+        assertEquals(0, sql.queryForObject("SELECT COUNT(*) FROM studio_tester WHERE member_id=200", Integer.class));
+        // The code is not used up: the person who looked can still join with it.
+        assertEquals(version, inTx(() -> invites.join(200L, code, "p200")).submissionId());
+        assertEquals("JOINED", invites.preview(200L, code, "p200").state());
+    }
+
+    @Test void previewSaysFullAtTheSameLimitJoinUses() {
+        UUID version = submission(1);
+        String code = invite(version);
+        for (long member = 140; member < 140 + StudioTesterInviteService.MAX_TESTERS; member++) {
+            long who = member;
+            inTx(() -> invites.join(who, code, "f" + who));
+        }
+        var before = tables();
+        var full = invites.preview(190L, code, "f190");
+        assertEquals("FULL", full.state());
+        assertEquals(StudioTesterInviteService.MAX_TESTERS, full.testerCount());
+        assertEquals(3, full.testers().size());
+        assertEquals(before, tables());
+        assertEquals("试玩名额已满", refused(() -> inTx(() -> invites.join(190L, code, "f190"))).getMessage());
+        assertEquals("JOINED", invites.preview(140L, code, "f140").state());
+    }
+
+    /** Unknown, withdrawn, expired, a withdrawn story and a block either way: one answer, as join gives. */
+    @Test void previewRefusalsAreEqualAndMatchJoin() {
+        UUID live = submission(1);
+        String code = invite(live);
+        var wrongJoin = refused(() -> inTx(() -> invites.join(240L, wrongCode(code), "e240")));
+        var answers = new java.util.LinkedHashMap<String, ServiceException>();
+        var before = tables();
+        answers.put("unknown", refused(() -> invites.preview(241L, wrongCode(code), "e241")));
+
+        UUID gone = submission(1);
+        String withdrawn = invite(gone);
+        inTx(() -> invites.withdraw(AUTHOR, gone, UUID.randomUUID()));
+        before = tables();
+        answers.put("withdrawn", refused(() -> invites.preview(242L, withdrawn, "e242")));
+
+        UUID deleted = submission(1);
+        String orphan = invite(deleted);
+        sql.update("UPDATE studio_submission SET status='WITHDRAWN' WHERE submission_id=?", deleted.toString());
+        answers.put("story withdrawn", refused(() -> invites.preview(243L, orphan, "e243")));
+
+        block(244, AUTHOR);
+        block(AUTHOR, 245);
+        before = tables();
+        answers.put("caller blocked the author", refused(() -> invites.preview(244L, code, "e244")));
+        answers.put("author blocked the caller", refused(() -> invites.preview(245L, code, "e245")));
+        assertEquals(wrongJoin.getMessage(), refused(() -> inTx(() -> invites.join(244L, code, "e244b"))).getMessage());
+        assertEquals(wrongJoin.getMessage(), refused(() -> inTx(() -> invites.join(245L, code, "e245b"))).getMessage());
+
+        CLOCK.advance(Duration.ofDays(8));
+        try {
+            answers.put("expired", refused(() -> invites.preview(246L, code, "e246")));
+        } finally {
+            CLOCK.reset();
+        }
+        assertEquals(before, tables(), "refused looks write nothing either");
+        answers.forEach((why, e) -> {
+            assertEquals(wrongJoin.getCode(), e.getCode(), why);
+            assertEquals(wrongJoin.getMessage(), e.getMessage(), why);
+        });
+        assertEquals(6, answers.size());
+        assertEquals("OPEN", invites.preview(247L, code, "e247").state(), "the same code is fine for someone else");
+    }
+
+    /** Preview and join count into one counter: a mix of both reaches the limit and then both answer 429. */
+    @Test void previewAndJoinShareTheWrongTryLimit() {
+        UUID version = submission(1);
+        String code = invite(version);
+        for (int i = 0; i < StudioTesterAttempts.MEMBER_LIMIT; i++) {
+            String guess = wrongCode(code);
+            boolean viaPreview = i % 2 == 0;
+            var e = refused(() -> viaPreview ? invites.preview(250L, guess, "s250")
+                    : inTx(() -> invites.join(250L, guess, "s250")));
+            assertEquals(404, e.getCode(), "try " + i);
+            if (i == 2) assertEquals("OPEN", invites.preview(250L, code, "s250").state(), "a right code does not reset");
+        }
+        assertEquals(429, refused(() -> invites.preview(250L, code, "s250b")).getCode());
+        assertEquals(429, refused(() -> inTx(() -> invites.join(250L, code, "s250b"))).getCode());
+        assertEquals(0, sql.queryForObject("SELECT COUNT(*) FROM studio_tester WHERE member_id=250", Integer.class));
     }
 
     private static List<Object> race(Callable<?>... calls) throws Exception {

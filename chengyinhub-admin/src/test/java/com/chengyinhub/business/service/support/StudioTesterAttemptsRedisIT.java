@@ -2,6 +2,7 @@ package com.chengyinhub.business.service.support;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,6 +52,35 @@ class StudioTesterAttemptsRedisIT {
             assertTrue(redis.getExpire(keys.get(1), java.util.concurrent.TimeUnit.MILLISECONDS) > 0);
             redis.opsForValue().set(keys.get(0), "damaged");
             assertTrue(attempts.blocked(member, address), "an unreadable counter fails closed");
+        } finally {
+            redis.delete(keys);
+        }
+    }
+
+    /** The production Lua counter is shared: wrong previews and wrong joins add up to one limit. */
+    @Test void previewAndJoinFailuresShareTheRedisCounter() {
+        long member = 910_000_000L + (System.nanoTime() & 0xffffff);
+        String address = "198.51.100." + (System.nanoTime() & 0x7f);
+        var mapper = org.mockito.Mockito.mock(com.chengyinhub.business.mapper.StudioTesterInviteMapper.class);
+        org.mockito.Mockito.when(mapper.lockMember(member)).thenReturn(member);
+        org.mockito.Mockito.when(mapper.activeMember(member)).thenReturn(member);
+        var service = new StudioTesterInviteService(mapper, new StudioTesterAttempts(redis),
+                org.mockito.Mockito.mock(com.chengyinhub.business.service.IImService.class), java.time.Clock.systemUTC());
+        var keys = StudioTesterAttempts.keys(member, address);
+        try {
+            for (int i = 0; i < StudioTesterAttempts.MEMBER_LIMIT; i++) {
+                boolean viaPreview = i % 2 == 1;
+                var e = assertThrows(com.chengyinhub.common.exception.ServiceException.class, () -> {
+                    if (viaPreview) service.preview(member, "QQQQQQ", address);
+                    else service.join(member, "QQQQQQ", address);
+                });
+                assertEquals(404, e.getCode(), "try " + i);
+            }
+            assertEquals(Integer.toString(StudioTesterAttempts.MEMBER_LIMIT), redis.opsForValue().get(keys.get(0)));
+            for (var route : List.<org.junit.jupiter.api.function.Executable>of(
+                    () -> service.preview(member, "QQQQQQ", address), () -> service.join(member, "QQQQQQ", address))) {
+                assertEquals(429, assertThrows(com.chengyinhub.common.exception.ServiceException.class, route).getCode());
+            }
         } finally {
             redis.delete(keys);
         }
