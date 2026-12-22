@@ -152,4 +152,20 @@
         where member_id=#{memberId} and status=1
         order by completed_at desc, id desc
     </select>
+
+    <select id="selectActionIdsByMember" resultType="java.lang.Long" useCache="false">
+        select a.id from topic_route_action a join topic_route_session s on s.id = a.session_id
+        where s.member_id = #{memberId}
+    </select>
+
+    <delete id="eraseActionsByIds">
+        delete from topic_route_action where id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+    <update id="scrubSessionsByMember">
+        update topic_route_session
+        set state_json = '{}', current_node_id = null, recommended_node_id = null
+        where member_id = #{memberId}
+    </update>
 </mapper>

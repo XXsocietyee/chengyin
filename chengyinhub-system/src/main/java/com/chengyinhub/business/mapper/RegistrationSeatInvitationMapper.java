@@ -59,4 +59,7 @@ public interface RegistrationSeatInvitationMapper {
     List<RegistrationSeatInvitation> selectPendingByPhoneHash(@Param("phoneHash") String phoneHash, @Param("now") Date now);
     /** DEC-F12 B:受让人本人已领取、原单仍已付的席位(收件人字段恒为 null)。 */
     List<RegistrationSeatInvitation> selectClaimedByRecipient(@Param("memberId") Long memberId);
+
+    /** 注销:本人领取过的席位只留席位事实,清掉姓名与手机号指纹。 */
+    int scrubInviteeContact(@Param("memberId") Long memberId);
 }

@@ -28,8 +28,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -42,6 +45,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
@@ -80,8 +84,12 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
     private ObjectProvider<IWxContentSecurityService> wxContentSecurityProvider;
     private IContentSafetyRecheckService recheckService;
     private ObjectProvider<com.chengyinhub.business.service.IImService> imServiceProvider;
+    private PlatformTransactionManager transactionManager;
     /** 申诉处理时限：与举报首响 SLA 同口径，标准 24 小时；紧急原因(CommunityReportPolicy)15 分钟。 */
     private static final long APPEAL_STANDARD_DUE_MINUTES = 24 * 60L;
+    private Supplier<Date> maintenanceClock = Date::new;
+    @Autowired
+    private AccountMediaErasureService mediaErasure;
 
     public CommunityPostServiceImpl(CommunityPostMapper mapper, CommunityPostLifecyclePolicy policy,
                                     IContentSafetyGate safetyGate, IAuditTaskService auditTaskService,
@@ -127,6 +135,12 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
     @Autowired(required = false)
     public void setImServiceProvider(ObjectProvider<com.chengyinhub.business.service.IImService> imServiceProvider) {
         this.imServiceProvider = imServiceProvider;
+    }
+
+    /** 维护轮次按行隔离用(见 isolated)；没有注入时(单元测试)直接执行。 */
+    @Autowired(required = false)
+    public void setTransactionManager(PlatformTransactionManager transactionManager) {
+        this.transactionManager = transactionManager;
     }
 
     @Override
@@ -1591,49 +1605,35 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
                 payload("commentId", commentId), new Date());
     }
 
+    /**
+     * 每分钟一轮：处置开始/到期 → outbox → 删除编排 → 规范更新通知。
+     * 每一行在自己的保存点里执行，坏行只回滚自己；一行失败不得让整轮(通知、搜索、处置)一起回滚。
+     * failures 只计没有错误列可写的行(处置、规范通知)；outbox 与删除编排的失败记在各自行的 last_error_code。
+     */
     @Override
     @Transactional
     public Map<String, Integer> runMaintenance(Integer requestedLimit) {
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
         int limit = boundedLimit(requestedLimit);
-        Date now = new Date();
+        Date now = maintenanceClock.get();
+        int failureCount = 0;
         int enforcementCount = 0;
         for (Long postId : mapper.selectEnforcementBoundaryPostIds(now, limit)) {
-            mapper.activateDueEnforcements(postId, now);
-            mapper.expireDueEnforcements(postId, now);
-            reconcileEnforcements(postId, now);
-            enforcementCount++;
+            try {
+                isolated(() -> applyEnforcementBoundary(postId, now));
+                enforcementCount++;
+            } catch (RuntimeException e) {
+                failureCount++;
+                log.error("广场处置开始/到期处理失败 postId={} error={}", postId, e.getClass().getSimpleName());
+            }
         }
 
         int outboxCount = 0;
         for (Map<String, Object> row : mapper.selectDueOutbox(now, limit)) {
             Long id = number(value(row, "id"));
-            Long aggregateId = number(value(row, "aggregate_id"));
-            String aggregateType = String.valueOf(value(row, "aggregate_type"));
             if (id == null || mapper.claimOutbox(id, now) != 1) continue;
             try {
-                if ("COMMUNITY_NOTIFICATION".equals(aggregateType)) {
-                    deliverNotificationOutbox(row, now);
-                } else if ("COMMUNITY_POST".equals(aggregateType)) {
-                    CommunityPost post = mapper.selectByIdForUpdate(aggregateId);
-                    if (post != null) {
-                        String visibility = CommunityPost.LIFECYCLE_DELETED.equals(post.getLifecycle()) ? "DELETED"
-                                : CommunityPost.LIFECYCLE_PUBLISHED.equals(post.getLifecycle())
-                                && Integer.valueOf(1).equals(post.getSearchEligible()) ? "VISIBLE" : "HIDDEN";
-                        mapper.upsertSearchDocument(aggregateId, visibility, now);
-                    }
-                } else if ("COMMUNITY_MEMBER".equals(aggregateType)) {
-                    Object eventType = value(row, "event_type");
-                    Object payloadJson = value(row, "payload_json");
-                    if (!positive(aggregateId) || eventType == null || payloadJson == null
-                            || mapper.upsertMemberGovernanceProjection(aggregateId, eventType.toString(),
-                            payloadJson.toString(), now) <= 0) {
-                        throw error("账号治理事件投影失败", 500);
-                    }
-                } else {
-                    throw error("未知的社区事件聚合类型", 500);
-                }
-                mapper.completeOutbox(id, now);
+                isolated(() -> deliverOutbox(id, row, now));
                 outboxCount++;
             } catch (RuntimeException e) {
                 mapper.retryOutbox(id, e.getClass().getSimpleName(),
@@ -1644,56 +1644,31 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
         int erasureCount = 0;
         for (Map<String, Object> row : mapper.selectDueErasureJobs(now, limit)) {
             Long id = number(value(row, "id"));
-            Long postId = number(value(row, "post_id"));
-            String triggerType = String.valueOf(value(row, "trigger_type"));
             if (id == null || mapper.claimErasureJob(id, now) != 1) continue;
-            if (Integer.valueOf(1).equals(integer(value(row, "legal_hold")))) {
-                mapper.retryErasureJob(id, "BLOCKED_LEGAL_HOLD", "LEGAL_HOLD", now, now);
-                continue;
-            }
             try {
-                mapper.deletePostSearchDocument(postId);
-                if ("LOCATION_WITHDRAW".equals(triggerType)) {
-                    CommunityPost post = mapper.selectByIdForUpdate(postId);
-                    if (post != null && !CommunityPost.LIFECYCLE_DELETED.equals(post.getLifecycle())) {
-                        mapper.upsertSearchDocument(postId,
-                                CommunityPost.LIFECYCLE_PUBLISHED.equals(post.getLifecycle())
-                                        && Integer.valueOf(1).equals(post.getSearchEligible()) ? "VISIBLE" : "HIDDEN", now);
-                    }
-                    mapper.completeErasureJob(id, now);
-                    erasureCount++;
-                    continue;
-                }
-                mapper.deletePostNotificationActors(postId);
-                mapper.deletePostNotifications(postId);
-                Date deleteAfter = mapper.selectNextMediaDeleteAfter(postId);
-                if (deleteAfter != null && deleteAfter.after(now)) {
-                    mapper.retryErasureJob(id, "RETRY", "MEDIA_RETENTION_WINDOW", deleteAfter, now);
-                    continue;
-                }
-                for (Map<String, Object> media : mapper.selectDueMediaForErasure(postId, now)) {
-                    Long mediaId = number(value(media, "id"));
-                    String objectKey = String.valueOf(value(media, "object_key"));
-                    if (mapper.countLiveMediaObjectRefs(objectKey, mediaId) == 0) {
-                        FileOssUploadUtils.deleteOwnedObjectIfPresent(objectKey);
-                    }
-                }
-                mapper.eraseDueMedia(postId, now);
-                mapper.completeErasureJob(id, now);
-                erasureCount++;
+                if (isolated(() -> runErasureJob(id, row, now))) erasureCount++;
             } catch (RuntimeException e) {
                 mapper.retryErasureJob(id, "RETRY", e.getClass().getSimpleName(),
                         new Date(now.getTime() + 30L * 60_000L), now);
             }
         }
+
         int guidelineNoticeCount = 0;
         Map<String, Object> guideline = mapper.selectActiveGuideline();
         Long guidelineId = guideline == null ? null : number(value(guideline, "id"));
         if (positive(guidelineId)) {
             String aggregateKey = "null:GUIDELINE_UPDATED:" + guidelineId;
             for (Long memberId : mapper.selectGuidelineNoticeRecipients(guidelineId, aggregateKey, limit)) {
-                notifyGovernance(memberId, null, 0L, "GUIDELINE_UPDATED", guidelineId, now);
-                guidelineNoticeCount++;
+                try {
+                    isolated(() -> {
+                        notifyGovernance(memberId, null, 0L, "GUIDELINE_UPDATED", guidelineId, now);
+                        return true;
+                    });
+                    guidelineNoticeCount++;
+                } catch (RuntimeException e) {
+                    failureCount++;
+                    log.error("广场规范更新通知入队失败 guidelineId={} error={}", guidelineId, e.getClass().getSimpleName());
+                }
             }
         }
         Map<String, Integer> result = new HashMap<>();
@@ -1701,7 +1676,93 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
         result.put("outbox", outboxCount);
         result.put("erasures", erasureCount);
         result.put("guidelineNotices", guidelineNoticeCount);
+        result.put("failures", failureCount);
         return result;
+    }
+
+    /** 单行隔离：在当前事务里开保存点执行，抛出时只撤销这一行已写的内容，再把异常交给调用方记录。 */
+    private <T> T isolated(Supplier<T> work) {
+        if (transactionManager == null) return work.get();
+        TransactionTemplate savepoint = new TransactionTemplate(transactionManager);
+        savepoint.setPropagationBehavior(TransactionDefinition.PROPAGATION_NESTED);
+        return savepoint.execute(status -> work.get());
+    }
+
+    private boolean applyEnforcementBoundary(Long postId, Date now) {
+        mapper.activateDueEnforcements(postId, now);
+        mapper.expireDueEnforcements(postId, now);
+        // 作者已删的帖没有可恢复的生命周期：处置照常结束，不再对账(对账的 CAS 排除 DELETED，会永远报 409)。
+        CommunityPost post = mapper.selectByIdForUpdate(postId);
+        if (post != null && !CommunityPost.LIFECYCLE_DELETED.equals(post.getLifecycle())) {
+            reconcileEnforcements(postId, now);
+        }
+        return true;
+    }
+
+    private boolean deliverOutbox(Long id, Map<String, Object> row, Date now) {
+        Long aggregateId = number(value(row, "aggregate_id"));
+        String aggregateType = String.valueOf(value(row, "aggregate_type"));
+        if ("COMMUNITY_NOTIFICATION".equals(aggregateType)) {
+            deliverNotificationOutbox(row, now);
+        } else if ("COMMUNITY_POST".equals(aggregateType)) {
+            CommunityPost post = mapper.selectByIdForUpdate(aggregateId);
+            if (post != null) {
+                String visibility = CommunityPost.LIFECYCLE_DELETED.equals(post.getLifecycle()) ? "DELETED"
+                        : CommunityPost.LIFECYCLE_PUBLISHED.equals(post.getLifecycle())
+                        && Integer.valueOf(1).equals(post.getSearchEligible()) ? "VISIBLE" : "HIDDEN";
+                mapper.upsertSearchDocument(aggregateId, visibility, now);
+            }
+        } else if ("COMMUNITY_MEMBER".equals(aggregateType)) {
+            Object eventType = value(row, "event_type");
+            Object payloadJson = value(row, "payload_json");
+            if (!positive(aggregateId) || eventType == null || payloadJson == null
+                    || mapper.upsertMemberGovernanceProjection(aggregateId, eventType.toString(),
+                    payloadJson.toString(), now) <= 0) {
+                throw error("账号治理事件投影失败", 500);
+            }
+        } else {
+            throw error("未知的社区事件聚合类型", 500);
+        }
+        mapper.completeOutbox(id, now);
+        return true;
+    }
+
+    /** @return true=这一行已完成；false=已改期 */
+    private boolean runErasureJob(Long id, Map<String, Object> row, Date now) {
+        Long postId = number(value(row, "post_id"));
+        if (Integer.valueOf(1).equals(integer(value(row, "legal_hold")))) {
+            // 取行与认领的 SQL 已排除法律保留，这里是最后一道。不写 BLOCKED_LEGAL_HOLD：
+            // 它有 18 个字符，state 列只有 VARCHAR(16)，写入会报错；而且那个状态不会自动恢复。
+            mapper.retryErasureJob(id, "RETRY", "LEGAL_HOLD", new Date(now.getTime() + 24L * 3600_000L), now);
+            return false;
+        }
+        mapper.deletePostSearchDocument(postId);
+        if ("LOCATION_WITHDRAW".equals(String.valueOf(value(row, "trigger_type")))) {
+            CommunityPost post = mapper.selectByIdForUpdate(postId);
+            if (post != null && !CommunityPost.LIFECYCLE_DELETED.equals(post.getLifecycle())) {
+                mapper.upsertSearchDocument(postId,
+                        CommunityPost.LIFECYCLE_PUBLISHED.equals(post.getLifecycle())
+                                && Integer.valueOf(1).equals(post.getSearchEligible()) ? "VISIBLE" : "HIDDEN", now);
+            }
+            mapper.completeErasureJob(id, now);
+            return true;
+        }
+        mapper.deletePostNotificationActors(postId);
+        mapper.deletePostNotifications(postId);
+        Date deleteAfter = mapper.selectNextMediaDeleteAfter(postId);
+        if (deleteAfter != null && deleteAfter.after(now)) {
+            mapper.retryErasureJob(id, "RETRY", "MEDIA_RETENTION_WINDOW", deleteAfter, now);
+            return false;
+        }
+        // 这里只排队,不删文件:开关、归属证明和「别处还在用」都由 AccountMediaErasureService 判断
+        List<Map<String, Object>> due = mapper.selectDueMediaForErasure(postId, now);
+        if (!due.isEmpty() && !mediaErasure.collectPostMedia(due)) {
+            mapper.retryErasureJob(id, "RETRY", "MEDIA_QUEUE_MISSING", new Date(now.getTime() + 30L * 60_000L), now);
+            return false;
+        }
+        mapper.eraseDueMedia(postId, now);
+        mapper.completeErasureJob(id, now);
+        return true;
     }
 
     private void reconcileEnforcements(Long postId, Date now) {
@@ -2361,6 +2422,9 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
         String aggregateKey = rawAggregateKey == null ? null : rawAggregateKey.toString();
         Long commentId = number(value(event, "commentId"));
         Object eventId = value(row, "event_id");
+        // 通知显示事件发生的时间，不是送达的时间：积压或重试的旧事件不能显示成刚刚发生。
+        Object createdAt = value(row, "create_time");
+        Date occurredAt = createdAt instanceof Date && ((Date) createdAt).before(now) ? (Date) createdAt : now;
         if (!positive(recipientId) || blank(type) || blank(aggregateKey) || eventId == null) {
             throw error("通知事件字段不完整", 500);
         }
@@ -2370,10 +2434,10 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
                 : mapper.countNotificationDeliverable(recipientId, postId, actorId, commentId) == 1);
         if (deliverable) {
             int written = mapper.insertNotification(recipientId, eventId.toString(), postId, actorId, commentId, type,
-                    aggregateKey, json(event), now);
+                    aggregateKey, json(event), occurredAt);
             if (written > 0 && positive(actorId) && !"SYSTEM_GOVERNANCE".equals(type)) {
-                mapper.insertNotificationActor(recipientId, type, aggregateKey, actorId, eventId.toString(), now);
-                mapper.recomputeNotificationActorCount(recipientId, type, aggregateKey, now);
+                mapper.insertNotificationActor(recipientId, type, aggregateKey, actorId, eventId.toString(), occurredAt);
+                mapper.recomputeNotificationActorCount(recipientId, type, aggregateKey, occurredAt);
             }
         }
     }
@@ -2459,7 +2523,8 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
     }
     private static Integer integer(Object value) {
         if (value == null) return null;
-        if (value instanceof Boolean) return ((Boolean) value) ? 1 : 0;
+        // MySQL 驱动默认把 TINYINT(1) 读成 Boolean(tinyInt1isBit=true)
+        if (value instanceof Boolean) return Boolean.TRUE.equals(value) ? 1 : 0;
         return value instanceof Number ? Integer.valueOf(((Number) value).intValue()) : Integer.valueOf(value.toString());
     }
     private static Object value(Map<String, Object> map, String key) {

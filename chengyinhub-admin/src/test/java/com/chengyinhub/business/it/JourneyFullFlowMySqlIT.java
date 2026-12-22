@@ -878,6 +878,12 @@ class JourneyFullFlowMySqlIT {
         public List<TopicRouteSession> selectTeamRuns(Long activityId, Long topicId, List<Long> memberIds) {return real.selectTeamRuns(activityId, topicId, memberIds);}
         @Override
         public TopicRouteSession selectById(Long id) {return real.selectById(id);}
+        @Override
+        public List<Long> selectActionIdsByMember(Long memberId) {return real.selectActionIdsByMember(memberId);}
+        @Override
+        public int eraseActionsByIds(List<Long> ids) {return real.eraseActionsByIds(ids);}
+        @Override
+        public int scrubSessionsByMember(Long memberId) {return real.scrubSessionsByMember(memberId);}
         private final TopicRouteSessionMapper real;
         private final String watchedActionId;
         private final CountDownLatch readEmpty;

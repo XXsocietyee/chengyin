@@ -51,4 +51,13 @@ public interface TopicRouteSessionMapper {
     int countDistinctMembersByTopic(@Param("topicId") Long topicId, @Param("status") Integer status);
     /** 本人所有已通关的路线局(status=1)，供勋章墙合并主题级 3D 金属通关勋章。 */
     List<TopicRouteSession> selectCompletedByMember(@Param("memberId") Long memberId);
+
+    /** 注销:本人逐站推进的动作回执。先无锁取主键(该表没有会员索引,直接按会员改会锁全表)。 */
+    List<Long> selectActionIdsByMember(@Param("memberId") Long memberId);
+
+    /** 按主键处理 selectActionIdsByMember 取到的行。 */
+    int eraseActionsByIds(@Param("ids") List<Long> ids);
+
+    /** 注销:路线局留作排行与积分结算的锚点,清掉走过哪些站的状态和当前/推荐站点。 */
+    int scrubSessionsByMember(@Param("memberId") Long memberId);
 }

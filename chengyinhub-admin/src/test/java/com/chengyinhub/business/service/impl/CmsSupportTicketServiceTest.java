@@ -8,6 +8,9 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CmsSupportTicketServiceTest {
@@ -15,11 +18,11 @@ class CmsSupportTicketServiceTest {
     @Test
     void createsValidTicketAndNormalizesUnknownType() {
         List<CmsSupportTicket> inserted = new ArrayList<>();
-        CmsSupportTicketMapper mapper = org.mockito.Mockito.mock(CmsSupportTicketMapper.class);
-        org.mockito.Mockito.when(mapper.insertCmsSupportTicket(org.mockito.ArgumentMatchers.any())).thenAnswer(call -> {
-            CmsSupportTicket ticket = call.getArgument(0);
-            ticket.setId(1L);
-            inserted.add(ticket);
+        CmsSupportTicketMapper mapper = mock(CmsSupportTicketMapper.class);
+        when(mapper.insertCmsSupportTicket(any())).thenAnswer(call -> {
+            CmsSupportTicket saved = call.getArgument(0);
+            saved.setId(1L);
+            inserted.add(saved);
             return 1;
         });
         CmsSupportTicketServiceImpl service = new CmsSupportTicketServiceImpl();
@@ -37,7 +40,7 @@ class CmsSupportTicketServiceTest {
     @Test
     void rejectsBlankContactOrContent() {
         CmsSupportTicketServiceImpl service = new CmsSupportTicketServiceImpl();
-        ReflectionTestUtils.setField(service, "ticketMapper", org.mockito.Mockito.mock(CmsSupportTicketMapper.class));
+        ReflectionTestUtils.setField(service, "ticketMapper", mock(CmsSupportTicketMapper.class));
 
         assertThrows(IllegalArgumentException.class,
                 () -> service.createTicket(0L, "refund", "  ", "", "问题内容", "127.0.0.1"));

@@ -28,4 +28,7 @@ public interface PlayArriveGuardLogMapper {
 
     List<PlayArriveGuardLog> selectAcceptedSince(@Param("memberId") Long memberId, @Param("since") Date since,
                                                  @Param("limit") int limit);
+
+    /** 注销:删除本人的到达校验记录。 */
+    int eraseByMember(@Param("memberId") Long memberId);
 }

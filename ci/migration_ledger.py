@@ -29,7 +29,9 @@ POST_DEPLOY_MIGRATIONS = {"20261012_merchant_commerce_reconcile_job", "20261012_
                           # r17-L04:sys_job 一行,bean playStuckMonitorTask 只有新 jar 才有(同上一条的理由)
                           "20261222_play_stuck_monitor_job",
                           # 第十二轮 k1 第 10 项(r1 F2):旧 jar 编辑器仍按分钟写,必须等新 jar 起来再换算
-                          "20261104_topic_total_time_seconds"}
+                          "20261104_topic_total_time_seconds",
+                          # 注销照片文件删除:accountMediaErasureTask 只有新 jar 才有
+                          "20261222_account_media_erasure_job_post_deploy"}
 BOOTSTRAP_SQL = {
     "sql/quartz.sql",
     "sql/ry_20250522.sql",

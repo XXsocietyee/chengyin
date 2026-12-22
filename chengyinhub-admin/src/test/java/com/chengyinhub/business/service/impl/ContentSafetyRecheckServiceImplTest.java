@@ -199,6 +199,19 @@ class ContentSafetyRecheckServiceImplTest {
     }
 
     @Test
+    void missingOpenidIsCheckedWhenTheSecondCheckerIsAvailable() {
+        ContentSafetyRecheck noOpenid = row(AuditTask.BIZ_TOPIC, "ok", 0, 0);
+        noOpenid.setMemberId(8L);
+        when(wx.canCheckTextWithoutOpenid()).thenReturn(true);
+        when(wx.checkText(eq("ok"), org.mockito.ArgumentMatchers.isNull())).thenReturn(IWxContentSecurityService.MSG_BUSY);
+        when(mapper.selectDue(any(), anyInt())).thenReturn(Collections.singletonList(noOpenid));
+        service.runDue();
+        verify(wx).checkText(eq("ok"), org.mockito.ArgumentMatchers.isNull());
+        verify(mapper).reschedule(eq(55L), eq(0), eq(1), any(), eq("TEXT_UNAVAILABLE"), any());
+        verify(audits, never()).review(anyLong(), anyLong(), any());
+    }
+
+    @Test
     void exhaustedRetriesRejectWithExplanationAndStayHidden() {
         when(mapper.selectDue(any(), anyInt())).thenReturn(Collections.singletonList(row(AuditTask.BIZ_TOPIC, "ok", 11, 0)));
         when(wx.checkText("ok", "openid-author")).thenReturn(IWxContentSecurityService.MSG_UNAVAILABLE);

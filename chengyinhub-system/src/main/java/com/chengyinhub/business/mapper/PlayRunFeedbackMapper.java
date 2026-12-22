@@ -15,4 +15,7 @@ public interface PlayRunFeedbackMapper {
     /** r17-L16 §7 后台只读列表:按主题 / 内容修订 / 类别过滤,新反馈在前。 */
     List<Map<String, Object>> selectFeedbackList(@Param("topicId") Long topicId,
             @Param("contentRevisionId") Long contentRevisionId, @Param("category") String category);
+
+    /** 注销:删除本人的路线反馈。 */
+    int eraseByMember(@Param("memberId") Long memberId);
 }

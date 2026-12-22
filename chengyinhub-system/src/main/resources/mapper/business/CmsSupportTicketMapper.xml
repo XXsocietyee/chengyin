@@ -32,4 +32,9 @@
         WHERE id = #{id}
     </update>
 
+    <update id="scrubByMember">
+        update cms_support_ticket
+        set source_ip = null, contact = case when status = 2 then '' else contact end
+        where member_id = #{memberId}
+    </update>
 </mapper>

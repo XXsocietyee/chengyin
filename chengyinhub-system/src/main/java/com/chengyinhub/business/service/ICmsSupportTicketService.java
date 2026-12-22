@@ -12,4 +12,7 @@ public interface ICmsSupportTicketService {
 
     /** 后台改处理状态:0 待处理 / 1 处理中 / 2 已关闭;其它值拒绝。返回影响行数。 */
     int updateTicketStatus(Long id, Integer status);
+
+    /** 账号注销:清本人工单的来源 IP;已完结的一并清联系方式。在调用方事务内执行。 */
+    int scrubByMember(Long memberId);
 }

@@ -14,6 +14,7 @@ import com.chengyinhub.business.service.CommunityTrustService;
 import com.chengyinhub.business.service.IAuditTaskService;
 import com.chengyinhub.business.service.ICommunityMediaReceiptService;
 import com.chengyinhub.business.service.IContentSafetyGate;
+import com.chengyinhub.business.service.impl.AccountMediaErasureService;
 import com.chengyinhub.business.service.impl.CommunityPostServiceImpl;
 import com.chengyinhub.business.service.support.CommunityPostLifecyclePolicy;
 import com.chengyinhub.common.exception.ServiceException;
@@ -59,6 +60,7 @@ class CommunityPostServiceImplTest {
     private CommunityPostServiceImpl service;
     private ICommunityMediaReceiptService mediaReceiptService;
     private CommunityTrustService communityTrustService;
+    private AccountMediaErasureService mediaErasure;
 
     @BeforeEach
     void setUp() {
@@ -71,6 +73,8 @@ class CommunityPostServiceImplTest {
         communityTrustService = mock(CommunityTrustService.class);
         service = new CommunityPostServiceImpl(mapper, new CommunityPostLifecyclePolicy(), safetyGate,
                 mock(IAuditTaskService.class), communityTrustService, mediaReceiptService);
+        mediaErasure = mock(AccountMediaErasureService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "mediaErasure", mediaErasure);
         when(mapper.countActiveMemberEnforcement(anyLong(), anyList(), any())).thenReturn(0);
         when(mapper.countRecentPosts(anyLong(), any())).thenReturn(0);
         when(mediaReceiptService.verify(anyLong(), anyString(), anyLong(), any())).thenReturn(true);
@@ -1097,6 +1101,30 @@ class CommunityPostServiceImplTest {
     }
 
     @Test
+    void delayedNotificationShowsWhenTheEventHappened() {
+        Date happened = new Date(System.currentTimeMillis() - 35L * 24 * 3600_000L);
+        Map<String, Object> row = new HashMap<>();
+        row.put("id", 65L);
+        row.put("event_id", "event-65");
+        row.put("aggregate_type", "COMMUNITY_NOTIFICATION");
+        row.put("aggregate_id", 9L);
+        row.put("create_time", happened);
+        row.put("payload_json", "{\"recipientId\":9,\"postId\":7,\"actorId\":8,"
+                + "\"notificationType\":\"INTERACTION\",\"aggregateKey\":\"7:LIKE:8:0\"}");
+        when(mapper.selectDueOutbox(any(), anyInt())).thenReturn(Collections.singletonList(row));
+        when(mapper.claimOutbox(eq(65L), any())).thenReturn(1);
+        when(mapper.countNotificationDeliverable(9L, 7L, 8L, null)).thenReturn(1);
+        when(mapper.insertNotification(eq(9L), eq("event-65"), eq(7L), eq(8L), isNull(), eq("INTERACTION"),
+                anyString(), anyString(), eq(happened))).thenReturn(1);
+
+        service.runMaintenance(20);
+
+        verify(mapper).insertNotificationActor(9L, "INTERACTION", "7:LIKE:8:0", 8L, "event-65", happened);
+        verify(mapper).recomputeNotificationActorCount(9L, "INTERACTION", "7:LIKE:8:0", happened);
+        verify(mapper).completeOutbox(eq(65L), argThat(done -> done.after(happened)));
+    }
+
+    @Test
     void malformedNotificationOutboxMovesToRetryInsteadOfWritingNullStrings() {
         Map<String, Object> row = new HashMap<>();
         row.put("id", 63L);
@@ -1635,27 +1663,90 @@ class CommunityPostServiceImplTest {
                 eq("location-withdraw-1"), anyString(), any());
     }
 
+    /** 广场任务只把文件交给删除队列,排上了才匿名化;没有队列表就原样留到下次。 */
     @Test
-    void erasureDoesNotDeleteObjectStillReferencedByAnotherLiveMediaRow() {
-        Map<String, Object> job = new HashMap<>();
-        job.put("id", 31L);
-        job.put("post_id", 7L);
-        job.put("trigger_type", "POST_DELETE");
-        job.put("legal_hold", 0);
-        Map<String, Object> media = new HashMap<>();
-        media.put("id", 41L);
-        media.put("object_key", "https://cdn.example/upload/shared.jpg");
-        when(mapper.selectDueErasureJobs(any(), anyInt())).thenReturn(Collections.singletonList(job));
+    void dueMediaIsHandedToTheDeletionQueueBeforeItsRowsAreAnonymised() {
+        List<Map<String, Object>> due = List.of(Map.of("id", 41L, "object_key", "upload/shared.jpg"));
+        when(mapper.selectDueErasureJobs(any(), anyInt())).thenReturn(Collections.singletonList(
+                erasureJob(31L, "POST_DELETE", Boolean.FALSE)));
         when(mapper.claimErasureJob(eq(31L), any())).thenReturn(1);
-        when(mapper.selectDueMediaForErasure(eq(7L), any())).thenReturn(Collections.singletonList(media));
-        when(mapper.countLiveMediaObjectRefs("https://cdn.example/upload/shared.jpg", 41L)).thenReturn(1);
+        when(mapper.selectDueMediaForErasure(eq(7L), any())).thenReturn(due);
 
         service.runMaintenance(20);
 
-        verify(mapper).deletePostNotificationActors(7L);
-        verify(mapper).deletePostNotifications(7L);
-        verify(mapper).eraseDueMedia(eq(7L), any());
-        verify(mapper).completeErasureJob(eq(31L), any());
+        verify(mapper, never()).eraseDueMedia(anyLong(), any());
+        verify(mapper, never()).completeErasureJob(anyLong(), any());
+        verify(mapper).retryErasureJob(eq(31L), eq("RETRY"), eq("MEDIA_QUEUE_MISSING"), any(), any());
+
+        when(mediaErasure.collectPostMedia(due)).thenReturn(true);
+        service.runMaintenance(20);
+
+        verify(mapper, times(2)).deletePostNotificationActors(7L);
+        verify(mapper, times(2)).deletePostNotifications(7L);
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(mediaErasure, mapper);
+        order.verify(mediaErasure, times(2)).collectPostMedia(due);
+        order.verify(mapper).eraseDueMedia(eq(7L), any());
+        order.verify(mapper).completeErasureJob(eq(31L), any());
+    }
+
+    @Test
+    void legalHoldReadAsBooleanBlocksOnlyThatJob() {
+        when(mapper.selectDueErasureJobs(any(), anyInt())).thenReturn(Arrays.asList(
+                erasureJob(31L, "POST_DELETE", Boolean.TRUE), erasureJob(32L, "LOCATION_WITHDRAW", Boolean.FALSE)));
+        when(mapper.claimErasureJob(anyLong(), any())).thenReturn(1);
+
+        Map<String, Integer> result = service.runMaintenance(20);
+
+        assertEquals(Integer.valueOf(1), result.get("erasures"));
+        verify(mapper).retryErasureJob(eq(31L), eq("RETRY"), eq("LEGAL_HOLD"),
+                argThat(next -> next.getTime() > System.currentTimeMillis() + 23L * 3600_000L), any());
+        verify(mapper, times(1)).deletePostSearchDocument(7L);
+        verify(mapper, never()).completeErasureJob(eq(31L), any());
+        verify(mapper).completeErasureJob(eq(32L), any());
+    }
+
+    @Test
+    void unreadableLegalHoldRetriesThatJobAndTheRoundGoesOn() {
+        when(mapper.selectDueErasureJobs(any(), anyInt())).thenReturn(Arrays.asList(
+                erasureJob(31L, "POST_DELETE", "?"), erasureJob(32L, "LOCATION_WITHDRAW", 0)));
+        when(mapper.claimErasureJob(anyLong(), any())).thenReturn(1);
+
+        service.runMaintenance(20);
+
+        verify(mapper).retryErasureJob(eq(31L), eq("RETRY"), eq("NumberFormatException"), any(), any());
+        verify(mapper).completeErasureJob(eq(32L), any());
+    }
+
+    @Test
+    void penaltyFailureIsCountedAndDoesNotStopTheOtherSteps() {
+        when(mapper.selectEnforcementBoundaryPostIds(any(), anyInt())).thenReturn(Arrays.asList(7L, 8L));
+        CommunityPost stale = draft(7L, 9L, 3);
+        stale.setLifecycle("PUBLISHED");
+        CommunityPost deleted = draft(8L, 9L, 3);
+        deleted.setLifecycle("DELETED");
+        when(mapper.selectByIdForUpdate(7L)).thenReturn(stale);
+        when(mapper.selectByIdForUpdate(8L)).thenReturn(deleted);
+        when(mapper.selectDueErasureJobs(any(), anyInt())).thenReturn(Collections.singletonList(
+                erasureJob(32L, "LOCATION_WITHDRAW", 0)));
+        when(mapper.claimErasureJob(anyLong(), any())).thenReturn(1);
+
+        Map<String, Integer> result = service.runMaintenance(20);
+
+        assertEquals(Integer.valueOf(1), result.get("failures"));
+        assertEquals(Integer.valueOf(1), result.get("enforcements"));
+        verify(mapper).expireDueEnforcements(eq(8L), any());
+        verify(mapper, never()).reconcilePostEnforcementCas(eq(8L), anyInt(), anyString(), anyInt(), anyInt(),
+                anyInt(), any());
+        verify(mapper).completeErasureJob(eq(32L), any());
+    }
+
+    private Map<String, Object> erasureJob(Long id, String trigger, Object legalHold) {
+        Map<String, Object> job = new HashMap<>();
+        job.put("id", id);
+        job.put("post_id", 7L);
+        job.put("trigger_type", trigger);
+        job.put("legal_hold", legalHold);
+        return job;
     }
 
     /**

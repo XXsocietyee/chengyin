@@ -35,4 +35,8 @@
     </where>
     ORDER BY id DESC
   </select>
+
+    <delete id="eraseByMember">
+        delete from play_run_feedback where member_id = #{memberId}
+    </delete>
 </mapper>

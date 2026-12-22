@@ -192,7 +192,10 @@ public class ContentSafetyRecheckServiceImpl implements IContentSafetyRecheckSer
         }
         if (hasText) {
             if (!wx.isEnabled()) { code[0] = "DETECT_DISABLED"; return Outcome.UNAVAILABLE; }
-            if (openid == null || openid.trim().isEmpty()) { code[0] = "NO_OPENID"; return Outcome.UNAVAILABLE; }
+            if ((openid == null || openid.trim().isEmpty()) && !wx.canCheckTextWithoutOpenid()) {
+                code[0] = "NO_OPENID";
+                return Outcome.UNAVAILABLE;
+            }
             for (String chunk : chunks(row.getTextBody())) {
                 String risk;
                 try {

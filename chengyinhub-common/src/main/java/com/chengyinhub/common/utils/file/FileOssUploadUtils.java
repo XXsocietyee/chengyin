@@ -932,6 +932,33 @@ public class FileOssUploadUtils {
     }
 
     /**
+     * 上传时服务端写在对象上的会员号(x-oss-meta-member-id)。对象不存在返回 empty;存在但没写归属返回空串。
+     * 只读元数据,不下载、不修改对象。
+     */
+    public static java.util.Optional<String> uploadedObjectOwner(String objectKey) {
+        com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
+        OSSClient client = createOssClient(verificationClientConfiguration());
+        try {
+            return uploadedObjectOwner(objectKey, client, requiredEnv(OSS_BUCKET_NAME_ENV));
+        } finally {
+            client.shutdown();
+        }
+    }
+
+    static java.util.Optional<String> uploadedObjectOwner(String objectKey, OSSClient client, String bucket) {
+        try {
+            ObjectMetadata metadata = client.getObjectMetadata(bucket, objectKey);
+            if (metadata == null) throw new IllegalStateException("对象存储未返回对象元数据");
+            String owner = metadata.getUserMetadata() == null ? null : metadata.getUserMetadata().get(OWNER_MEMBER_METADATA_KEY);
+            return java.util.Optional.of(owner == null ? "" : owner.trim());
+        } catch (ServiceException e) {
+            // 桶不存在是配置错误,不能当成「文件已经没了」
+            if (OSSErrorCode.NO_SUCH_KEY.equals(e.getErrorCode())) return java.util.Optional.empty();
+            throw e;
+        }
+    }
+
+    /**
      * 删除由本服务上传到当前 OSS bucket 的对象。外部历史 URL 返回 false，绝不越权删除。
      */
     public static boolean deleteOwnedObjectIfPresent(String objectKeyOrUrl) {

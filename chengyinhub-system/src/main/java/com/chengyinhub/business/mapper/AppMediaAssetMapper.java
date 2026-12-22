@@ -17,4 +17,16 @@ public interface AppMediaAssetMapper {
     int retry(@Param("id") Long id,@Param("memberId") Long memberId,@Param("version") Integer version);
 
     int updateProvenance(Map<String,Object> asset);
+
+    /** 注销:本人在 App 里上传过的全部 OSS 对象键。 */
+    java.util.List<String> selectUploadedKeys(@Param("memberId") Long memberId);
+    java.util.List<String> selectObjectKeysByIds(@Param("ids") java.util.Collection<Long> ids);
+    /** 删文件前封口:审核态不再是 APPROVED,别人就不能再把它挂到自己的内容上。 */
+    int sealForErasure(@Param("id") Long id,@Param("memberId") Long memberId);
+    /** 登记表上线前的上传没有行:补一行占位,同样挡住新引用。 */
+    int insertSealed(@Param("memberId") Long memberId,@Param("objectKey") String objectKey,@Param("mediaType") String mediaType);
+    int unseal(@Param("id") Long id,@Param("memberId") Long memberId,@Param("state") String state);
+    int deleteSealed(@Param("id") Long id,@Param("memberId") Long memberId);
+    /** 文件已删:行留给审核记录引用,会员号、对象键与来源声明抹掉。 */
+    int anonymizeErased(@Param("id") Long id,@Param("memberId") Long memberId);
 }

@@ -81,4 +81,9 @@ public class CmsSupportTicketServiceImpl implements ICmsSupportTicketService {
         }
         return ticketMapper.updateCmsSupportTicketStatus(id, status);
     }
+
+    @Override
+    public int scrubByMember(Long memberId) {
+        return ticketMapper.scrubByMember(memberId);
+    }
 }
