@@ -73,6 +73,8 @@ class MeetupAlbumMySqlIT {
     private MeetupAlbumErasure erasure;
     private FakeFiles files;
     private DataSourceTransactionManager tx;
+    private MeetupAlbumFilePurger purger;
+    private MeetupAlbumMapper mapper;
 
     static final class FakeFiles implements MeetupAlbumFiles {
         final List<String> deleted = Collections.synchronizedList(new ArrayList<>());
@@ -103,9 +105,9 @@ class MeetupAlbumMySqlIT {
             }
         }
         SqlSessionTemplate sql = new SqlSessionTemplate(new SqlSessionFactoryBuilder().build(config));
-        MeetupAlbumMapper mapper = sql.getMapper(MeetupAlbumMapper.class);
+        mapper = sql.getMapper(MeetupAlbumMapper.class);
         files = new FakeFiles();
-        MeetupAlbumFilePurger purger = new MeetupAlbumFilePurger(mapper, files, tx);
+        purger = new MeetupAlbumFilePurger(mapper, files, tx);
         MeetupAlbumService target = new MeetupAlbumService(mapper, sql.getMapper(ImBlockMapper.class),
                 sql.getMapper(BusinessAuditEventMapper.class), files, purger);
         album = transactional(target, MeetupAlbumService.class);
@@ -433,5 +435,44 @@ class MeetupAlbumMySqlIT {
         assertNotNull(share.get("token"));
         new TransactionTemplate(tx).executeWithoutResult(s -> erasure.eraseMember(HOST, new Date()));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM meetup_album_share WHERE created_by_member_id=?", Integer.class, HOST));
+    }
+
+    /** 没人再写的相册:定时任务的那一轮也能删掉排队的文件;两个 worker 同时跑,每个对象只删一次。 */
+    @Test
+    void twoParallelPurgeWorkersDeleteEachQueuedFileExactlyOnce() throws Exception {
+        List<String> keys = new ArrayList<>();
+        for (int i = 0; i < 30; i++) {
+            String key = "upload/" + String.format("%032x", 0xA1B000L + i) + ".jpg";
+            keys.add(key);
+            jdbc.update("INSERT INTO meetup_album_file_purge (object_key, state, attempt_count, next_attempt_at) "
+                    + "VALUES (?, 'PENDING', 0, now() - interval 1 minute)", key);
+        }
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            CountDownLatch start = new CountDownLatch(1);
+            List<Future<Integer>> runs = new ArrayList<>();
+            for (int w = 0; w < 2; w++) {
+                runs.add(pool.submit(() -> { start.await(); return purger.drain(new Date(), 50); }));
+            }
+            start.countDown();
+            int total = 0;
+            for (Future<Integer> r : runs) total += r.get();
+            assertEquals(30, total, "两个 worker 合计正好删 30 个");
+        } finally {
+            pool.shutdownNow();
+        }
+        assertEquals(30, files.deleted.size(), "没有对象被删两次: " + files.deleted);
+        assertEquals(new java.util.TreeSet<>(keys), new java.util.TreeSet<>(files.deleted));
+        assertEquals(30, jdbc.queryForObject("SELECT COUNT(*) FROM meetup_album_file_purge WHERE state='DONE'", Integer.class));
+    }
+
+    @Test
+    void purgeRoundRespectsTheBatchLimit() {
+        for (int i = 0; i < 7; i++) {
+            jdbc.update("INSERT INTO meetup_album_file_purge (object_key, state, attempt_count, next_attempt_at) "
+                    + "VALUES (?, 'PENDING', 0, now() - interval 1 minute)", "upload/" + String.format("%032x", 0xB2C000L + i) + ".jpg");
+        }
+        assertEquals(3, purger.drain(new Date(), 3));
+        assertEquals(4, jdbc.queryForObject("SELECT COUNT(*) FROM meetup_album_file_purge WHERE state='PENDING'", Integer.class));
     }
 }

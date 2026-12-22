@@ -73,10 +73,19 @@ public class MeetupAlbumFilePurger {
         }
     }
 
-    /** 返回本轮删除成功的对象数。 */
+    /** 返回本轮删除成功的对象数(写操作后顺带的一轮,最多 {@link #BATCH} 行)。 */
     public int drain(Date now) {
+        return drain(now, BATCH);
+    }
+
+    /**
+     * 定时任务与写操作共用的一轮:最多 limit 行。两台服务器同时跑也安全 —— 每行先用条件 UPDATE 领取
+     * (next_attempt_at 推到租约之后),没领到的跳过,所以同一对象不会被两边同时删。
+     */
+    public int drain(Date now, int limit) {
+        int batch = Math.max(1, Math.min(limit, 200));
         int done = 0;
-        List<Map<String, Object>> due = write(() -> mapper.selectDuePurges(now, BATCH));
+        List<Map<String, Object>> due = write(() -> mapper.selectDuePurges(now, batch));
         for (Map<String, Object> row : due) {
             Long id = ((Number) row.get("id")).longValue();
             String key = (String) row.get("objectKey");

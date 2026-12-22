@@ -218,4 +218,19 @@ class MeetupAlbumServiceTest {
         verify(mapper).deferPurge(eq(2L), any(), any());
         verify(mapper, never()).markPurgeDone(eq(2L), any());
     }
+
+    /** 另一台服务器先领走的行(条件 UPDATE 返回 0)本轮跳过,不会两边同时删同一个对象。 */
+    @Test
+    void purgerSkipsRowsClaimedByAnotherServerAndClampsTheBatch() {
+        MeetupAlbumFilePurger real = new MeetupAlbumFilePurger(mapper, files);
+        when(mapper.selectDuePurges(any(), anyInt())).thenReturn(List.of(
+                Map.of("id", 1L, "objectKey", "upload/k1.jpg", "attemptCount", 0),
+                Map.of("id", 2L, "objectKey", "upload/k2.jpg", "attemptCount", 0)));
+        when(mapper.claimPurge(eq(1L), any(), any())).thenReturn(0);
+        when(mapper.claimPurge(eq(2L), any(), any())).thenReturn(1);
+        assertEquals(1, real.drain(new Date(), 5000));
+        verify(files, never()).delete("upload/k1.jpg");
+        verify(files).delete("upload/k2.jpg");
+        verify(mapper).selectDuePurges(any(), eq(200));
+    }
 }
