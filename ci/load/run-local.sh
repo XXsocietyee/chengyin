@@ -35,7 +35,7 @@ trap 'kill $SAMPLER 2>/dev/null || true' EXIT
 set +e
 docker run --rm --network host -v "$ROOT/ci/load/k6:/scripts:ro" -v "$OUT:/out" \
   -e PERF_BASE_URL="$APP" -e PERF_ALLOW_WRITE_LOAD=I_UNDERSTAND_THIS_IS_NOT_PRODUCTION \
-  -e LOAD_PROFILE="$PROFILE" -e THINK_SCALE="${THINK_SCALE:-1}" -e CAROL_SHARE="${CAROL_SHARE:-0.7}" \
+  -e LOAD_PROFILE="$PROFILE" -e LOAD_VUS="${LOAD_VUS:-200}" -e THINK_SCALE="${THINK_SCALE:-1}" -e CAROL_SHARE="${CAROL_SHARE:-0.7}" \
   -e PLAYER_OFFSET="${PLAYER_OFFSET:-1}" -e TEAM_OFFSET="${TEAM_OFFSET:-3001}" -e LOAD_L13_PATH="${LOAD_L13_PATH:-}" \
   -e LOAD_OUT=/out/summary.json "$K6_IMAGE" run --quiet /scripts/r17_player_paths.js | tee "$OUT/k6.txt"
 K6_RC=${PIPESTATUS[0]}

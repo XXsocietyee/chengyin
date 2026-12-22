@@ -10,6 +10,7 @@
 //   PERF_BASE_URL   required, loopback only unless PERF_ALLOW_REMOTE_SCRATCH=1 (never production)
 //   PERF_ALLOW_WRITE_LOAD=I_UNDERSTAND_THIS_IS_NOT_PRODUCTION   required (the paths write play facts)
 //   LOAD_PROFILE    smoke | peak200 | evening | team   (default smoke)
+//   LOAD_VUS        concurrent players for peak200 (default 200)
 //   THINK_SCALE     multiplier on think times (default 1; 0 = no think time, pure throughput)
 //   CAROL_SHARE     share of players on the carol routes vs the kit route (default 0.7)
 //   PLAYER_OFFSET   first seeded player index used by solo runs (default 1); a run must not reuse played players
@@ -27,6 +28,7 @@ const THINK = Number(__ENV.THINK_SCALE === undefined ? 1 : __ENV.THINK_SCALE);
 const CAROL_SHARE = Number(__ENV.CAROL_SHARE === undefined ? 0.7 : __ENV.CAROL_SHARE);
 const OFFSET = Number(__ENV.PLAYER_OFFSET || 1);
 const TEAM_OFFSET = Number(__ENV.TEAM_OFFSET || 3001);
+const VUS = Number(__ENV.LOAD_VUS || 200);
 const PHONE_BASE = 10028000000;
 const KIT_TOPIC = 72800100;
 const KIT_NODES = [72800301, 72800302, 72800303, 72800304];
@@ -58,9 +60,9 @@ for (const n of NAMES) thresholds[`http_req_duration{name:${n}}`] = ['max>=0'];
 
 function scenarios() {
   switch (PROFILE) {
-    case 'peak200': // 200 players on the road at once (steady), ramp 2 min, hold 6 min
+    case 'peak200': // 200 players on the road at once (steady), ramp 2 min, hold 6 min; LOAD_VUS overrides 200
       return { players: { executor: 'ramping-vus', exec: 'playerRun', startVUs: 0, gracefulRampDown: '60s',
-        stages: [{ duration: '2m', target: 200 }, { duration: '6m', target: 200 }, { duration: '1m', target: 0 }] } };
+        stages: [{ duration: '2m', target: VUS }, { duration: '6m', target: VUS }, { duration: '1m', target: 0 }] } };
     case 'evening': // carol-style evening: arrivals rise from 16:00, spike at dusk (compressed ×~20), team runs mixed in
       return {
         players: { executor: 'ramping-arrival-rate', exec: 'playerRun', startRate: 1, timeUnit: '1s',
