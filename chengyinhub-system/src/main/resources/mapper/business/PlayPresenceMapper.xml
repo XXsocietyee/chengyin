@@ -53,13 +53,31 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         on duplicate key update visible = values(visible), update_time = values(update_time)
     </insert>
 
+    <!--
+      队友 = 本人所在、尚未结束的队伍里的其他已加入成员。
+      「结束」与 PlayTeamMapper.selectExpiredTeamIds / endExpiredTeam(过期任务)同一判据,两处必须保持一致:
+        expire_time 非空且 <= now(expire_time = 活动开始时间),并且
+        (活动没有游戏:game_session 无行且 cms_topic.game_module_config_json 为空) 或 cms_activity.end_date <= now。
+      这里只是写成「not 结束」,让过期任务晚跑 / 没跑时也一样:有游戏的活动,队伍活到 end_date;end_date 为空 = 不按日期结束。
+      每一项都写成非空布尔(is not null / exists),避免 not (… null …) 把队伍误判掉。now 由服务时钟给出。
+      owner_type ≠ 2(主题队伍、#485 的自由队伍 owner_type = 91)没有活动与游戏,按 expire_time 结束,与过期任务一致。
+    -->
     <select id="selectLiveTeammateIds" resultType="java.lang.Long">
         select distinct mate.member_id
         from play_team_member me
         join play_team t on t.id = me.team_id and t.status in (0, 1, 2)
-             and (t.expire_time is null or t.expire_time &gt; #{now})
+        left join cms_activity a on t.owner_type = 2 and a.id = t.owner_id
+        left join cms_topic topic on topic.id = a.topic_id
         join play_team_member mate on mate.team_id = t.id and mate.status = 1 and mate.member_id &lt;&gt; #{memberId}
         where me.member_id = #{memberId} and me.status = 1
+          and not (
+                (t.expire_time is not null and t.expire_time &lt;= #{now})
+            and (
+                  (not exists (select 1 from game_session g where t.owner_type = 2 and g.activity_id = t.owner_id)
+                   and topic.game_module_config_json is null)
+               or (a.end_date is not null and a.end_date &lt;= #{now})
+            )
+          )
         order by mate.member_id
         limit #{limit}
     </select>

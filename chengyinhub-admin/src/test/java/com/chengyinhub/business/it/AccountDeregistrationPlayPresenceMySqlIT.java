@@ -96,6 +96,7 @@ class AccountDeregistrationPlayPresenceMySqlIT
                 "migration_20261024_wx_verified_payment_fact.sql",
                 "migration_20261024_clm_commerce_payment_proof.sql",
                 "migration_20260820_play_team_core.sql",
+                "migration_20260823_game_session_runtime.sql",
                 "migration_20261217_member_hero_bg.sql", "migration_20261222_member_age_band.sql",
                 "migration_20261222_play_presence_choice.sql");
 

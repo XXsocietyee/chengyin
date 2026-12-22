@@ -152,6 +152,8 @@ class PlayPresenceMySqlRedisIT
         // 本 PR 的迁移跑两遍:可重复执行
         P0AcceptanceSchema.migrations(dataSource, "migration_20260820_play_team_core.sql",
                 "migration_20261217_member_hero_bg.sql", "migration_20261222_member_age_band.sql",
+                // game_session + cms_topic.game_module_config_json:队伍「结束」判据与过期任务一致
+                "migration_20260823_game_session_runtime.sql",
                 "migration_20261222_play_presence_choice.sql", "migration_20261222_play_presence_choice.sql");
         assertEquals("false", db.queryForObject(
                 "select config_value from sys_config where config_key='feature.flag.playTogether'", String.class));
@@ -379,7 +381,7 @@ class PlayPresenceMySqlRedisIT
         long viewer = member("r2x-viewer");
         long expiredMate = member("r2x-expired-mate");
         long liveMate = member("r2x-live-mate");
-        // 一秒前就过期、PlayTeamExpireTask 还没跑(status 仍是 0)
+        // 主题队伍(没有活动、没有游戏):一秒前过了 expire_time、PlayTeamExpireTask 还没跑(status 仍是 0)
         teamExpiringAt(0, now.get() - 1_000, viewer, expiredMate);
         teamExpiringAt(0, now.get() + 3_600_000, viewer, liveMate);
         call(expiredMate, topic(), false);
@@ -390,6 +392,86 @@ class PlayPresenceMySqlRedisIT
         assertEquals("TEAM", view.getPeople().get(0).getRelation());
         assertEquals(1, view.getCount());
         assertFalse(names(call(expiredMate, topic(), null)).contains("r2x-viewer"), "反方向同样不算队友");
+    }
+
+    /** 活动队伍:expire_time = 活动开始时间;有游戏的活动队伍活到 end_date(与 PlayTeamMapper.selectExpiredTeamIds 一致)。 */
+    private long eventTeam(boolean withGameSession, String topicConfigJson, Long startAt, Long endAt, long... members)
+    {
+        long topicId = nextId++;
+        long activityId = nextId++;
+        db.update("insert into cms_topic(id,status,user_status,del_flag,game_module_config_json) values (?,1,1,0,?)",
+                topicId, topicConfigJson);
+        db.update("insert into cms_activity(id,topic_id,name,status,publish_status,del_flag,start_date,end_date)"
+                + " values (?,?,'队伍判据',1,1,0,?,?)", activityId, topicId,
+                startAt == null ? null : new java.sql.Timestamp(startAt), endAt == null ? null : new java.sql.Timestamp(endAt));
+        if (withGameSession)
+        {
+            db.update("insert into game_session(activity_id,topic_id,club_id,module_config_snapshot_json,status,prepared_by,"
+                    + "create_time,update_time) values (?,?,1,'{}','RUNNING',?,now(),now())", activityId, topicId, members[0]);
+        }
+        db.update("insert into play_team(owner_type,owner_id,leader_member_id,status,expire_time,create_time,update_time)"
+                + " values (2,?,?,0,?,now(),now())", activityId, members[0], new java.sql.Timestamp(startAt));
+        long teamId = db.queryForObject("select max(id) from play_team", Long.class);
+        for (long m : members)
+        {
+            db.update("insert into play_team_member(team_id,member_id,role,status,create_time,update_time)"
+                    + " values (?,?,0,1,now(),now())", teamId, m);
+        }
+        return teamId;
+    }
+
+    /** 观看者能否把 mate(说了不让看)当队友看到。 */
+    private boolean seesAsTeammate(long viewer, long mate)
+    {
+        call(mate, topic(), false);
+        PlayPresenceView view = call(viewer, topic(), null);
+        return view.getPeople().stream().anyMatch(p -> "TEAM".equals(p.getRelation()));
+    }
+
+    @Test
+    void rule2_eventTeamEndsLikeTheExpireJob_notAtTheStartTime()
+    {
+        long t = now.get();
+        // 1. 有游戏的活动,10 分钟前开始、2 小时后结束,expire_time(=开始时间)已过 → 仍是队友
+        long v1 = member("r2e-v1");
+        long m1 = member("r2e-m1");
+        eventTeam(true, null, t - 600_000, t + 7_200_000, v1, m1);
+        assertTrue(seesAsTeammate(v1, m1), "游戏进行中队友必须仍然互相可见");
+
+        // 2. 同样的活动已过 end_date,过期任务没跑 → 不再是队友
+        long v2 = member("r2e-v2");
+        long m2 = member("r2e-m2");
+        eventTeam(true, null, t - 7_200_000, t - 60_000, v2, m2);
+        assertFalse(seesAsTeammate(v2, m2), "活动结束后不再是队友");
+
+        // 3. 没有游戏的活动,expire_time 已过,过期任务没跑 → 不再是队友
+        long v3 = member("r2e-v3");
+        long m3 = member("r2e-m3");
+        eventTeam(false, null, t - 600_000, t + 7_200_000, v3, m3);
+        assertFalse(seesAsTeammate(v3, m3), "没有游戏的活动开始即结束队伍");
+
+        // 4. end_date 为空、活动有游戏(主题配置了游戏模组,无 game_session 行)→ 仍是队友
+        long v4 = member("r2e-v4");
+        long m4 = member("r2e-m4");
+        eventTeam(false, "{\"module\":\"it\"}", t - 600_000, null, v4, m4);
+        assertTrue(seesAsTeammate(v4, m4), "end_date 为空 = 不按日期结束");
+
+        // 5. 同一活动有多条 game_session(本测试库去掉唯一键模拟):队友只算一次
+        if (db.queryForObject("select count(*) from information_schema.statistics where table_schema=database()"
+                + " and table_name='game_session' and index_name='uk_game_session_activity'", Integer.class) > 0)
+        {
+            db.execute("alter table game_session drop index uk_game_session_activity");
+        }
+        long v5 = member("r2e-v5");
+        long m5 = member("r2e-m5");
+        long team5 = eventTeam(true, null, t - 600_000, t + 7_200_000, v5, m5);
+        long activity5 = db.queryForObject("select owner_id from play_team where id=?", Long.class, team5);
+        db.update("insert into game_session(activity_id,topic_id,club_id,module_config_snapshot_json,status,prepared_by,"
+                + "create_time,update_time) select activity_id,topic_id,club_id,'{}','RUNNING',prepared_by,now(),now()"
+                + " from game_session where activity_id=?", activity5);
+        assertEquals(2, db.queryForObject("select count(*) from game_session where activity_id=?", Integer.class, activity5));
+        assertTrue(seesAsTeammate(v5, m5));
+        assertEquals(1, call(v5, topic(), null).getPeople().stream().filter(p -> "TEAM".equals(p.getRelation())).count());
     }
 
     @Test
