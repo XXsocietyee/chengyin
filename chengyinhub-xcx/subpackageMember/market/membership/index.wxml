@@ -128,7 +128,7 @@
     <view slot="footer" wx:if="{{sheet === 'renew'}}">
       <cy-inline-error wx:if="{{buyError}}" kind="field" title="{{buyError}}" />
       <cy-consent-check wx:if="{{view.plans.length}}" checked="{{agreed}}" alert="{{agreeAlert && !agreed}}" text="{{view.agreeText}}" bind:change="onAgree" />
-      <view class="pp__pill {{view.buyOff || buying ? 'is-off' : ''}}" bindtap="onBuy" aria-role="button" aria-disabled="{{view.buyOff || buying}}" aria-label="{{view.buyLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{buying ? '处理中…' : view.buyOff ? view.buyLabel : '微信支付 ' + view.price}}</view>
+      <view class="pp__pill {{view.buyOff || buying ? 'is-off' : ''}}" bindtap="onBuy" aria-role="button" aria-disabled="{{view.buyOff || buying}}" aria-label="{{view.buyLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{buying ? '处理中…' : view.buyOff ? view.buyLabel : view.payLabel}}</view>
     </view>
   </cy-sheet>
   <!-- 礼品:在售的可送好友的商品(点进商品页购买)+ 我送出的 / 我领取的 -->

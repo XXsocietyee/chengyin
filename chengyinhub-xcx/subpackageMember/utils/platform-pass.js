@@ -149,6 +149,7 @@ function passView(o, selected, platform, canVirtual) {
     channel,
     buyLabel: !cards.length ? '暂未开售' : (!channel ? ch.reason : (active ? '续买' + days + '天 ' : '开通通行证 ') + priceText),
     buyOff: !cards.length || !channel,
+    payLabel: (platform === 'ios' ? '支付 ' : '微信支付 ') + priceText,
     agreeText: '已阅读并同意购买须知：' + PASS_RENEWAL_TEXT + '、' + (platform === 'ios' ? APPLE_REFUND_TEXT : PASS_REFUND_TEXT),
     facts: factRows(ov, count, chosen, platform)
   }
