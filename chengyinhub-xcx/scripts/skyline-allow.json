@@ -817,6 +817,18 @@
         "components/cy/sheet/index.wxss:.sh--fixed-full .sh__panel { height: min(var(--cy-comp-sheet",
         "components/cy/sheet/index.wxss:--sh-page-h: min(var(--cy-comp-sheet-full), var(--cy-comp-sh"
       ]
+    },
+    {
+      "what": "currentColor",
+      "evidence": "sky-b 1222(复审 P0-1 / P1-3):sky-c 9bcc1cd5 在 DevTools Skyline 实测 linear-gradient(currentColor,currentColor) 取色正常、只填居中 92% 后遮罩外方框消失(docs/delivery/skyline-evidence/sky-c-1222-icon-frame.md);同探针第 12–14 格 border 写 currentColor Skyline 与 WebView 同画(sky-proto-1220-probe)。@supports 块 Skyline 整块丢弃,只给 WebView 还原",
+      "at": [
+        "components/cy/modal/index.wxss:border: 4rpx solid currentColor; border-width: 4rpx 4rpx 1rpx 1rpx;",
+        "pages/playkit/components/playkit-barter/index.wxss:background: linear-gradient(currentColor,currentColor) center/92% 92% no-repeat;",
+        "pages/playkit/components/playkit-barter/index.wxss:@supports (display: block) { .bt-ic::before { background: currentColor; }",
+        "pages/play/play-overlays.wxss:@supports (display:block){.ccp__ic::before{background:currentColor}",
+        "style/morph-mark.wxss:border: 4rpx solid currentColor; border-width: 4rpx 4rpx 1rpx 1rpx;",
+        "pages/playkit/style/gameskin.wxss:background: linear-gradient(currentColor,currentColor) center/92% 92% no-repeat;"
+      ]
     }
   ]
 }

@@ -21,7 +21,8 @@ test('currentColor 保留原写法(探针第 12–14 格 Skyline 同画);不改�
   assert.match(read('components/proto-pop/index.wxss'), /\.pp__go::after, \.pp__x::before \{[^}]*background: currentColor;/)
   assert.match(read('components/proto-pop/sheet/index.wxss'), /\.sh__g \{[^}]*background: currentColor;/)
   const mm = read('style/morph-mark.wxss')
-  assert.equal((mm.match(/solid currentColor/g) || []).length, 4)
+  assert.equal((mm.match(/solid currentColor/g) || []).length, 4)   // sky-b 1222:.cy-mm__spin 主规则改四边同色(圆角四边颜色 / 线型须一致),右上两边粗;WebView 由 @supports 还原
+  assert.match(mm, /\.cy-mm__spin \{[^}]*border: 4rpx solid currentColor; border-width: 4rpx 4rpx 1rpx 1rpx;/)
   const allow = JSON.parse(read('scripts/skyline-allow.json')).groups.filter((g) => g.what === 'currentColor')
   assert.ok(allow.some((g) => /sky-proto-1220-probe-skyline\.png/.test(g.evidence) && g.at.includes('style/morph-mark.wxss:border: 4rpx solid currentColor;')))
 })
@@ -73,9 +74,10 @@ test('play 场景半屏:宿主挂 is-sky;min() 高度在 Skyline 换 80vh 单值
 test('扫码图标:遮罩画在 ::before 上(Skyline 下 view 带 animation-* 遮罩失效);生成器同口径', () => {
   const icons = read('style/proto-icons.wxss')
   const line = icons.split('\n').find((l) => l.startsWith('.pic--scan::before{'))
-  assert.match(line, /^\.pic--scan::before\{ content:""; display:block; width:100%; height:100%; background-color:currentColor; -webkit-mask:url\(/)
+  assert.match(line, /^\.pic--scan::before\{ content:""; display:block; width:100%; height:100%; background:linear-gradient\(currentColor,currentColor\) center\/92% 92% no-repeat; -webkit-mask:url\(/)   // sky-b 1222:Skyline 只填居中 92%(方框根因 sky-c 9bcc1cd5),WebView 由文件末 @supports 还原
+  assert.match(icons, /@supports \(display:block\)\{ \.pic--scan::before\{ background:currentColor; \} \}/)
   assert.ok(!icons.split('\n').some((l) => l.startsWith('.pic--scan{')), '宿主节点本身不再挂遮罩')
-  assert.match(read('scripts/gen-proto-icons.py'), /\.pic--%s::before\{ content:""; display:block; width:100%%; height:100%%; background-color:currentColor;/)
+  assert.match(read('scripts/gen-proto-icons.py'), /\.pic--%s::before\{ content:""; display:block; width:100%%; height:100%%; background:linear-gradient\(currentColor,currentColor\) center\/92%% 92%% no-repeat;/)
   assert.match(read('pages/play/index.wxml'), /class="dic pic pic--scan"/)
 })
 
