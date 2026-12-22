@@ -21,6 +21,8 @@ global.wx = {
   vibrateShort() {},
   getStorageSync: (k) => storage[k],
   setStorageSync: (k, v) => { storage[k] = v },
+  showModal: (o) => o.success({ confirm: true }),   // z54:同意用位置
+  getLocation: (o) => o.fail({ errMsg: 'getLocation:fail timeout' }),
   chooseMedia: (o) => calls.push({ chooseMedia: o }),
 }
 global.getApp = () => ({

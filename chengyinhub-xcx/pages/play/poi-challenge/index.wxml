@@ -1,6 +1,7 @@
 <!-- 官方地点挑战:一次一屏。拍照用游玩页的拍照取景层 cy-playkit-photocheck,答题用 cy-playkit-qa,勋章用 v13 cy-medal-screen,不另画。 -->
 <view class="pc-page">
   <cy-toast id="cy-toast" />
+  <cy-modal-host id="cy-modal-host" />
   <cy-loading-mask id="cy-loading" />
   <cy-privacy-gate show="{{privacyGateShow}}" bind:settled="onPrivacyGateSettled" />
   <view wx:if="{{step === 'loading'}}" class="pc-page__state"><cy-skeleton /></view>

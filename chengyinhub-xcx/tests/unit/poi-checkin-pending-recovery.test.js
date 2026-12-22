@@ -10,7 +10,7 @@ function mount(storage = new Map()) {
   const requests = [], locations = [], events = [], notices = []
   const app = { getUserID: () => owner, sendRequest: r => requests.push(r), chooseImage: cb => cb([]) }
   const wx = { getLocation: r => locations.push(r), getStorageSync: k => storage.get(k), setStorageSync: (k,v) => storage.set(k, JSON.parse(JSON.stringify(v))), removeStorageSync: k => storage.delete(k) }
-  vm.runInNewContext(fs.readFileSync(file, 'utf8'), { Component: d => { definition = d }, getApp: () => app, wx, console, require: name => name.endsWith('/modal.js') ? { show() {} } : name.endsWith('/toast.js') ? (...x) => notices.push(x) : require(path.resolve(path.dirname(file), name)) })
+  vm.runInNewContext(fs.readFileSync(file, 'utf8'), { Component: d => { definition = d }, getApp: () => app, wx, console, require: name => name.endsWith('/modal.js') ? { show() {} } : name.endsWith('/play-start.js') ? { askedLocation: (h, k, o) => wx.getLocation(o) } /* z54:这里都是同意过定位之后的流程,问不问见 photo-location-consent-z54 */ : name.endsWith('/toast.js') ? (...x) => notices.push(x) : require(path.resolve(path.dirname(file), name)) })
   const c = { data: { ...definition.data, poiId: '21', merchantId: '' }, ...definition.methods, setData(patch) { for (const [k,v] of Object.entries(patch)) { const keys=k.split('.'); let target=this.data; for(const key of keys.slice(0,-1)) target=target[key]; target[keys.at(-1)]=v } }, triggerEvent: (...e) => events.push(e) }
   const load = (flags = {}) => requests.at(-1).success({code:200,data:{poiId:21,status:1,validationMethod:5,completed:false,needRedeem:false,...flags}})
   definition.lifetimes.attached.call(c); load()

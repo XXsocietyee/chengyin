@@ -61,7 +61,7 @@ function mount({ source = readSource(), storage = new Map(), owner = 7, poiId = 
   }
   vm.runInNewContext(source, {
     Component(options) { definition = options }, getApp: () => app, wx,
-    require(id) { return require(path.resolve(path.dirname(sourcePath), id)) },
+    require(id) { return id.endsWith('/play-start.js') ? { askedLocation: (h, k, o) => wx.getLocation(o) } /* z54:同意过定位之后的流程 */ : require(path.resolve(path.dirname(sourcePath), id)) },
   }, { filename: sourcePath })
   const instance = {
     data: { ...JSON.parse(JSON.stringify(definition.data)), poiId, merchantId: '' },
