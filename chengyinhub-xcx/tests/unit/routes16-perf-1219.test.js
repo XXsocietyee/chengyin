@@ -94,7 +94,7 @@ test('P0-2 / KNOWN 11 站号按站编,读数「x / N 站」N = 站数;章间进�
   assert.equal(fly.data.pinsN, n);
   fly.seek(fly._tl.T_END); assert.equal(fly.data.lvN, n, '飞完 N / N');
   fly.seek(fly._tl.rideEnd - 1); assert.ok(fly.data.lvN >= 1 && fly.data.lvN < n, '起点那站一开始就算上');
-  assert.match(read('pages/play/components/route-fly/index.wxml'), /\{\{lvN\}\}<\/text><text> \/ \{\{pinsN\}\} 站<\/text>/);
+  assert.match(read('pages/play/components/route-fly/index.wxml'), /<text>第<\/text><text class="m3lv__b">\{\{lvN \|\| 1\}\}<\/text><text>站<\/text>/);   // z53 Q110i:不写「8 / 9 站」,飞越读数会被当成走过的进度
   // 章间:下一站是红钉,站号 = 下一站的站号
   const leg = mountFly({ layout: Object.assign({}, L, { first: 1 }), card: { leg: true, a: 2, b: 3, meters: 200, minutes: 3 } });
   leg.seek(1000);

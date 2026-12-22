@@ -106,7 +106,7 @@ test('收尾页取代原完成面板:花环之后直接收尾页(业主 12-14 �
   assert.doesNotMatch(css, /@keyframes|transition:\s*all|transition:[^;]*\b(height|width|top|left|margin|padding)\b/)
   // 业主 12-10:弹窗用 app 标准底部卡(proto-sheet 中性浅卡:抓手 / 圆角 / 内边距 / 标准关闭 / 遮罩点空白与下拖收起 / 减少动态效果都由它管),
   // 不再自画米色底板与 ✕;收尾页在弹窗开着时停止滚动
-  assert.match(wxml, /<proto-sheet wx:if="\{\{lotShow\}\}" show="\{\{lotShow\}\}" out="\{\{lotOut\}\}" neutral light kicker="圣诞照片卡" mask-id="xpMask" reduced-motion="\{\{reducedMotion\}\}" bind:close="closeLottery">/)
+  assert.match(wxml, /<proto-sheet wx:if="\{\{lotShow\}\}" show="\{\{lotShow\}\}" out="\{\{lotOut\}\}" neutral light kicker="圣诞照片卡" mask-id="xpMask" reduced-motion="\{\{reducedMotion\}\}" bind:close="closeLottery" class="xf-fill xf-fill--top">/)
   assert.equal(JSON.parse(read(DIR + 'index.json')).usingComponents['proto-sheet'], '/components/proto-pop/sheet/index')
   assert.doesNotMatch(wxml + css, /xp-mask|xp-x\b|F4F1EA|#f4f1ea/i, '自画的米色底板 / 关闭钮已退场')
   assert.doesNotMatch(wxml.slice(wxml.indexOf('class="xdone xe'), wxml.indexOf('<!-- 我的圣诞卡(原型 xmCards')), /<scroll-view/, '业主 12-14:收尾页一屏放下,不滚')

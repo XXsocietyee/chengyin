@@ -5,3 +5,4 @@
 .xw-night { gap: 12rpx; }
 .xw-p { font-size: var(--xe-f14); line-height: 46rpx; color: var(--xe-w86); }
 .xw-pulse { margin-top: 31rpx; gap: 8rpx; font-size: var(--xe-f14); line-height: 42rpx; color: var(--xe-w80); }
+.is-sky.xw-fill { position: absolute; top: 0; right: 0; bottom: 0; left: 0; } /* fixed 套 fixed(.xf):宿主铺满,同 .xf-fill */

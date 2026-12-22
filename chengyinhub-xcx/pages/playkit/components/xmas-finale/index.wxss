@@ -140,3 +140,6 @@
 .xe-ts { font-size: var(--xe-f10); letter-spacing: 1rpx; color: var(--xe-w60); }
 .xe-tile--gold .xe-ts { color: var(--xe-bg); opacity: .7; }
 .xe-tile:not(.cy-pressed) { transition: var(--cy-tr-release); }
+/* Skyline:position 默认 relative、没有 static(skyline/wxss.html)—— 自定义组件宿主节点自己就是定位父级且高 0,里面 absolute 铺满的 .ce 量成 0 高,只剩 .xf 夜蓝底(真机 z53 Q110b)。宿主铺满 .xf;WebView 不挂 is-sky */
+.is-sky .xf-fill { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.is-sky .xf-fill--top { z-index: 10; --shw-pos: absolute; } /* 底部卡遮罩 fixed 套 fixed 不上屏,改铺满宿主 */

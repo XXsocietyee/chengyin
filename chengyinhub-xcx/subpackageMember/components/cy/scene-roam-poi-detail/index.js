@@ -2,7 +2,7 @@
 const { resolvePlaceMedia } = require('../../../../utils/roam-place-media.js')
 const placeMedia = require('../../../../utils/roam-place-map.js')
 
-const modal = require('../../../../utils/modal.js'); const pageMotion = require('../../../../utils/page-motion.js');
+const { askedLocation } = require('../../../../utils/location/play-start.js'); const modal = require('../../../../utils/modal.js'); const pageMotion = require('../../../../utils/page-motion.js');
 const toast = require('../../../../utils/toast.js');
 const app = getApp()
 const { isRecord, isRecordList, bizFailureMessage } = require('../../../../utils/response-shape.js')
@@ -562,7 +562,7 @@ Component({
     takeChallengePhoto(token) {
       const node = this.data.node, actor = ownerId()
       const current = () => !this._closed && token === this._interactionToken && actor === ownerId()
-      wx.getLocation({ type: 'gcj02', success: loc => {
+      askedLocation(this, positiveId(this.data.poiId), { type: 'gcj02', success: loc => {
         if (!current()) return
         const distance = require('../../../../utils/geo.js').haversine(loc.latitude, loc.longitude, Number(node.lat), Number(node.lng))
         if (!Number.isFinite(distance) || distance > Number(node.radiusM || 80) + 30) {
@@ -695,7 +695,7 @@ Component({
       this._clearInteractionRecovery()
       this.setData({ completing: true })
       let locationSettled = false
-      wx.getLocation({
+      askedLocation(this, positiveId(poiId), {
         type: 'gcj02',
         success: (location) => {
           if (!isCurrent() || locationSettled) return
@@ -765,6 +765,7 @@ Component({
           if (!isCurrent() || locationSettled) return
           locationSettled = true
           this.setData({ completing: false })
+          if (this._isInteractionCancel(error)) { this._handleInteractionFailure('location', error); return }
           if (this._isPermissionDenied(error)) { this._setInteractionRecovery('location-permission', '需要定位权限', '在设置里允许定位，返回后会继续本次打卡。', 'complete'); return }
           this._setInteractionRecovery('retry', '定位没有完成', '暂时无法获取位置，请稍后重试。', 'complete')
         },
