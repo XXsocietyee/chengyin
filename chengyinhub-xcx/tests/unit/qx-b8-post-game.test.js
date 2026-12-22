@@ -66,12 +66,12 @@ test('U08-02 曝光与点击共用 impressionId,并带来源局与来源主题',
   const source = rec.impressionSource({ activityId: 10, topicId: 100, runId: 77 }, 1000)
   assert.match(source.impressionId, /^frr-/)
   assert.deepEqual([source.sourceActivityId, source.sourceTopicId, source.sourceRunId], ['10', '100', '77'])
-  const card = { id: 37, source }
+  const card = { kind: 'topic', id: 37, source }
   const events = []
   const scenes = []
-  rec.openCandidate(card, { mode: 1, track: (n, p) => events.push({ n, p }), openTopic: (id) => scenes.push(id) })
+  rec.openCandidate(card, { mode: 1, track: (n, p) => events.push({ n, p }), navigate: (url) => scenes.push(url) })
   assert.equal(events[0].p.properties.impressionId, source.impressionId)
   assert.equal(events[0].p.properties.sourceRunId, '77')
-  assert.deepEqual(scenes, [37], '点击只打开详情,不算购买')
+  assert.deepEqual(scenes, ['/pages/topic/index/index?id=37'], '点击只打开详情,不算购买')
   assert.equal(rec.impressionSource({}, 1).sourceRunId, null)
 })
