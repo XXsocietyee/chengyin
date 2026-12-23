@@ -200,6 +200,14 @@
         "type": "file"
       },
       {
+        "value": "pages/playrun/components/run-card/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-card/demo.js",
+        "type": "file"
+      },
+      {
         "value": "pages/playrun/components/run-die/API.md",
         "type": "file"
       },
@@ -292,6 +300,22 @@
         "type": "file"
       },
       {
+        "value": "pages/playrun/components/story-ending/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/story-ending/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/story-pic/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/story-pic/demo.js",
+        "type": "file"
+      },
+      {
         "value": "pages/playrun/components/story-side/HOOK.md",
         "type": "file"
       },
@@ -340,11 +364,11 @@
         "type": "folder"
       },
       {
-        "value": "pages/playrun/components/run-win/test",
+        "value": "pages/playrun/components/run-stage/test",
         "type": "folder"
       },
       {
-        "value": "pages/playrun/components/run-stage/test",
+        "value": "pages/playrun/components/run-win/test",
         "type": "folder"
       },
       {
