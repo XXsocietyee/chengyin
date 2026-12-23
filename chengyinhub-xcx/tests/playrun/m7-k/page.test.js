@@ -88,3 +88,10 @@ test('减弱动态：不淡，直接到位；关掉以后不留定时器写页�
   p.onDicePet({ currentTarget: { dataset: { do: 'open' } } }); await w.until(() => w.scene === 'pet', '宠物模式'); assert.equal(p.data.dice.fade, 'transition:none'); assert.ok(!p.data.dice.ghost); p.openLeaveConfirm(); assert.equal(w.scene, 'story', '当场回来')
   p._diceOff(); assert.deepEqual(p.data.dice, { on: false }); await sleep(120); assert.deepEqual(p.data.dice, { on: false })
 })
+
+test('骰子起不来换成按钮路：宠物、头像、顶栏一起收干净，原来的角色按钮回来', async (t) => {
+  const w = await open({ rolls: [15] }); t.after(() => w.close()); await opening(w); const p = w.page; await w.until(() => p.data.dice.name, '资料到了')
+  p.onDicePet({ currentTarget: { dataset: { do: 'open' } } }); await w.until(() => p.data.dice.bar, '宠物模式'); p._diceFail(true); await sleep(80)
+  for (const k of ['face', 'name', 'bar', 'back', 'hud', 'shade', 'ghost', 'fade', 'got']) assert.ok(!p.data.dice[k], k + ' 还留着')
+  assert.equal(p._dicePet, null); assert.equal(find({ ...p.data, companionInfo: { name: '伴' } }, /is-none/).length, 0); p.openLeaveConfirm(); assert.equal(p.data.leavePop.show, true)
+})

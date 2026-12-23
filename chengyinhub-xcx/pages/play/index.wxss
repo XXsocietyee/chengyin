@@ -2741,5 +2741,9 @@ page { background: var(--cy-color-bg-page); }
 .dice-bar .fx-story__act::after { content: ''; position: absolute; left: 50%; top: 50%; width: 88rpx; height: 88rpx; transform: translate(-50%, -50%); }
 .dice-bar .fx-story__act.is-word::after { width: 100%; }
 .dice-ic { width: 38rpx; height: 38rpx; } /* ds-ok 同 .ptb-bag */
+/* 骰子画面起不来:提示条和故事流里的文字按钮 */
+.dice-lost { position: fixed; left: var(--cy-space-4); right: var(--cy-space-4); z-index: 107; }
+.dplain { margin: var(--cy-space-6) 0; }
+.dplain__n { margin: 0 var(--cy-space-6) var(--cy-space-4); text-align: center; font-size: var(--cy-type-data-2xl); line-height: 1.2; font-weight: 700; color: var(--lk-ink, var(--cy-color-text-primary)); }
 .chfull.is-proto .hero.dice-cover { margin: 12rpx -58rpx 65rpx; } /* ds-ok 掷骰主题的章首图：出血到屏边，同 .hero */
 .chfull.is-proto .chfull__para.is-pic:not(.ch-cin__hide) { opacity: 1 !important; } /* 揭开就是它的进场，不再跟着正文变淡（网页 run.css:33） */

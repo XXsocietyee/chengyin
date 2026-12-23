@@ -4,18 +4,11 @@ const flow = require('./flow.js');
 const draw = require('./draw.js');
 const { skin } = require('./deps.js');
 const { lookOf } = require('../../core/look.js');
+const { screenOf } = require('./screen.js');
 
 const FRAME = 33;       // 写字三十帧够用，省安卓的画布
 const NUDGE_MS = 420;
 const px = (n) => Math.round(n * 100) / 100 + 'px';
-
-function screenOf() {
-  let w = {}, cap = null;
-  try { w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(); } catch (e) { w = {}; }
-  try { cap = wx.getMenuButtonBoundingClientRect(); } catch (e) { cap = null; }
-  const H = w.windowHeight || 844, safe = w.safeArea;
-  return { W: w.windowWidth || 390, H, dpr: w.pixelRatio || 2, top: (cap && cap.bottom) || (w.statusBarHeight || 0) + 36, bottom: safe && safe.bottom ? Math.max(0, (w.screenHeight || H) - safe.bottom) : 0 };
-}
 
 Component({
   properties: {

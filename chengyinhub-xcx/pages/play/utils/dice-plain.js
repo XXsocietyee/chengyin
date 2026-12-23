@@ -1,0 +1,206 @@
+'use strict'
+// 骰子画面起不来时的文字按钮路：开局、分点、路上、恢复、支线、结尾都用按钮，点数和输赢只认服务器。没有画布，不取分包。
+// 主包不能同步引用分包：ACTIONS、verdict、isStale、midAt 抄自 pages/playrun 的 core/contract.js、story/place.js，字抄自 run-stage/engine 的 view.js、flow.js。
+// 改了那边要一起改，tests/playrun/m7-t/same.test.js 逐条比对。
+const BASE = '/api/play/check/run/'
+const STATE = BASE + 'state'
+const SLOW = 8000
+
+const ACTIONS = {
+  start: { url: BASE + 'start', params: (run, pet) => ({ pet }) },
+  points: { url: BASE + 'points', params: (run, p) => ({ hp: p.hp, sta: p.sta, luck: p.luck }) },
+  roll: { url: BASE + 'roll', params: (run, at) => ({ at }) },
+  reroll: { url: BASE + 'reroll', params: (run, at) => ({ at }) },
+  accept: { url: BASE + 'accept', params: (run, at) => ({ at }) },
+  heal: { url: BASE + 'heal', params: (run, what) => ({ what, seq: run.heals[what] }) },
+  side: { url: BASE + 'side', params: (run, payload) => ({ seq: run.side.tries, payload: JSON.stringify(payload) }) },
+}
+const WHY = { DR_LOGIN: 'login', DR_NEED_UPDATE: 'update', DR_OFF: 'off', DR_CONFLICT: 'conflict' }
+const NOTE = { slow: '还没回来', net: '断网了', conflict: '刚才有别的操作', login: '登录过期了', update: '小程序要更新', refused: '没办成' }
+const NAMES = { hp: '生命', sta: '体力', luck: '幸运' }
+
+function verdict(body) {
+  if (!body) return 'unknown'
+  const code = Number(body.code)
+  if (code === 200) return body.data ? 'ok' : 'unknown'
+  if (code === 401 || Number(body.upstreamCode) === 401) return 'login'
+  if (body.errorCode) return WHY[body.errorCode] || 'refused'
+  if (body.intentNotExecuted) return 'unsent'
+  if (body.httpFail) {
+    const up = Number(body.upstreamCode)
+    return up >= 400 && up < 500 && up !== 408 ? 'refused' : 'unknown'
+  }
+  return code >= 400 && code < 500 ? 'refused' : 'unknown'
+}
+function isStale(a, b) {
+  if (!b || !b.enabled || !a.enabled) return false
+  if (b.sessionId && !a.sessionId) return true
+  return a.sessionId === b.sessionId && a.stateVersion < b.stateVersion
+}
+
+const same = (a, b) => a != null && b != null && String(a) === String(b)
+const nodeOf = (run, stop) => { const a = run.answers.find((x) => x.stop === stop); return a ? a.nodeId : null }
+const lineIndex = (count, afterLine) => (count > 0 ? Math.min(Math.max(1, Math.floor(+afterLine) || 1), count) - 1 : -1)
+/** 路上那一掷跟在哪一段后面，不在这一章是 -1。走过了还没掷、那一段又不在眼前：放在下一站前面，没有下一站就放章末 */
+function midAt(run, paras, chapterId) {
+  const at = midIn(run, paras, chapterId), p = run.place
+  if (at >= 0 || run.canRoll !== 'mid' || !p || !paras.length) return at
+  const node = nodeOf(run, p.afterStop), here = node != null && paras.some((x) => x.kind === 'stopdone' && same(x.nodeId, node))
+  if (here && p.afterChapter && !same(p.afterChapter, chapterId) && !run.road.over) return -1   // 作者放在下一章开头：读到那里再出
+  const i = paras.findIndex((x) => x.kind !== 'text' && x.kind !== 'stopdone' && x.nodeId != null && !x.done)
+  return i < 1 ? paras.length - 1 : i - 1
+}
+function midIn(run, paras, chapterId) {
+  const p = run.place
+  if (!p || (p.afterChapter && !same(p.afterChapter, chapterId))) return -1
+  if (p.afterKey && p.afterChapter) return paras.reduce((at, x, i) => (x.kind === 'text' && x.bk === p.afterKey ? i : at), -1)
+  const node = nodeOf(run, p.afterStop), from = node == null ? -1 : paras.findIndex((x) => x.kind === 'stopdone' && same(x.nodeId, node))
+  if (from < 0) return -1
+  const rest = paras.slice(from + 1), stop = rest.findIndex((x) => x.kind !== 'text' && x.nodeId != null)
+  const mine = (stop < 0 ? rest : rest.slice(0, stop)).map((x, i) => ({ x, i: from + 1 + i })).filter((q) => q.x.kind === 'text')
+  if (p.afterKey) return mine.reduce((at, q) => (q.x.bk === p.afterKey ? q.i : at), -1)
+  const k = lineIndex(mine.length, p.afterLine)
+  return k < 0 ? from : mine[k].i
+}
+const TAIL = -1
+/** 还没做的那一站前面；没有就是章末 */
+function nextAt(paras) {
+  const i = paras.findIndex((x) => x.kind !== 'text' && x.kind !== 'stopdone' && x.nodeId != null && !x.done)
+  return i < 1 ? TAIL : i - 1
+}
+
+const rows = (stat, keys) => keys.map((k) => ({ k, t: NAMES[k] + ' ' + stat[k] }))
+const face = (d) => ({ num: String(d.kind === 'start' ? d.n : d.total), word: d.ok ? '过了' : '没过' })
+const lines = (...all) => all.reduce((a, x) => a.concat(String(x || '').split('\n')), []).filter(Boolean)
+const btn = (t, op, arg) => ({ t, op, arg })
+
+/** 支线的题：只有「选一个」能用按钮答，别的题型不出按钮（支线不做也走得完） */
+function sideAsk(side) {
+  const q = side.question, c = (q && q.config) || {}
+  const step = q && q.kit === 'branch' && Array.isArray(c.steps) ? c.steps[0] : null
+  if (!step || step.terminal || !Array.isArray(step.options)) return null
+  return { body: step.body, btns: step.options.map((o) => btn(o.label, 'side', { optionId: o.id })) }
+}
+
+/** 现在要做的那一件：{ where, …画什么, btns }，没有就是 null */
+function due(run) {
+  if (run.phase === 'START') return { where: 'next', text: lines(run.say.lead), btns: [btn('掷', 'start')] }
+  if (run.phase === 'POINTS') return { where: 'next', ...face(run.start), text: lines(run.clue), rows: rows(run.suggest, ['hp', 'sta', 'luck']), btns: [btn('就这样分', 'points')] }
+  if (run.phase === 'ASK') {
+    const at = run.end ? 'end' : 'mid'
+    return { where: at, ...face(run[at]), btns: [btn('重掷', 'reroll', at), btn('认了', 'accept', at)] }
+  }
+  if (run.phase === 'DONE') return null
+  const quiet = !run.road.over && ((run.place || {}).noBall || []).includes(run.road.now)   // 作者写了去这一站的路上不弹；要掷的时候照样先恢复
+  if (run.zero.length && (!quiet || run.canRoll)) {
+    return { where: quiet ? run.canRoll : 'next', rows: rows(run.stat, [run.zero[0]]), btns: [btn('恢复', 'heal', run.zero[0])] }
+  }
+  if (run.canRoll) return { where: run.canRoll, text: lines(run.say[run.canRoll]), btns: [btn('掷', 'roll', run.canRoll)] }
+  return null
+}
+
+/** 一局状态 → 故事流里放哪几块。at 是跟在第几段后面，TAIL 是章末；只有一块有按钮 */
+function blocks(run, paras, chapter) {
+  if (chapter.ending) {
+    const dice = [run.start, run.mid, run.end].filter(Boolean).map((d) => face(d).num)
+    return run.card ? [{ k: 'card', at: TAIL, rows: [{ k: 'n', t: '点数 ' + dice.join(' · ') }, { k: 's', t: '编号 ' + run.card.serial }], btns: [] }] : []
+  }
+  const out = [], mid = midAt(run, paras, chapter.id), now = due(run)
+  if (mid >= 0 && run.mid && run.mid.final) out.push({ k: 'mid', at: mid, ...face(run.mid), text: lines(run.miss), btns: [] })
+  const wait = !!now && now.where === 'mid' && mid < 0 && run.canRoll === 'mid' && paras.length > 0   // 作者放在下一章开头：读到那里再出
+  if (now && !wait) out.push({ k: 'now', ...now, at: now.where === 'next' ? nextAt(paras) : now.where === 'mid' ? (mid < 0 ? nextAt(paras) : mid) : TAIL })
+  if (mid >= 0 && run.side && run.mid && run.mid.ok) {
+    const ask = !now && !run.side.done && !run.road.over ? sideAsk(run.side) : null
+    out.push({ k: 'side', at: mid, head: run.side.title, text: lines(...run.side.lines, ask && ask.body, run.side.reply, run.side.gift), btns: ask ? ask.btns : [] })
+  }
+  return out.map((b) => ({ num: '', word: '', head: '', text: [], rows: [], ...b }))
+}
+
+/** 结局当一章讲：原来的结局照讲，后面接这一掷的几句；要换字的只留图 */
+function endingChapter(run, ch, name) {
+  const e = run.ending || { lines: [] }, own = ch && Array.isArray(ch.blocks) ? ch.blocks : []
+  const keep = e.replace ? own.filter((b) => b.type === 'image' || b.type === 'dream') : own
+  return Object.assign({ name }, ch, { chapterId: (ch && ch.id) || 'dice-ending', blocks: keep.concat(e.lines.map((t, i) => ({ type: 'text', key: 'dice-end-' + i, content: t }))) })
+}
+
+const methods = (req, tools) => ({
+  /** 走按钮路。run 是刚读到的那一份，没有就先读 */
+  _plainGo(run) {
+    if (this._plain) return
+    this._plain = { run: null, busy: false, told: false, n: 0 }
+    if (run) this._plainTake(run); else this._plainRead()
+  },
+  _plainStop() { this._plain = null },
+  _plainAsk(url, method, data) {
+    const p = this._plain, run = p && p.run, session = (this._routeState || {}).sessionId || (run && run.sessionId)
+    const body = Object.assign({ topicId: this.data.topicId }, this.data.activityId ? { activityId: this.data.activityId } : null, session ? { sessionId: session } : null, data)
+    let timer
+    const late = new Promise((r) => { timer = setTimeout(() => r({ why: 'slow' }), SLOW) })
+    const job = req(url, method, body, undefined, true).then((r) => {
+      const v = verdict(r)
+      if (v === 'ok') { if (p && p === this._plain) this._plainTake(r.data); return { why: '', run: r.data } }
+      return { why: v === 'unknown' || v === 'unsent' ? 'net' : v, msg: r && r.msg }
+    }, () => ({ why: 'net' }))
+    return Promise.race([job, late]).then((r) => { clearTimeout(timer); return r })
+  },
+  /** 重读一局。读不到又还没有画面，给一个能点的 */
+  _plainRead() {
+    const p = this._plain
+    return this._plainAsk(STATE, 'GET', { pet: this.data.dice.pet }).then((r) => {
+      if (p !== this._plain || !r.why) return r
+      if (r.why === 'off') this._diceOff()
+      else if (!p.run) this._plainShow([this._plainNote(r)])
+      return r
+    })
+  },
+  _plainNote(r) {
+    const b = r.why === 'login' ? btn('重新登录', 'login') : r.why === 'update' ? btn('更新', 'update') : btn('再试一次', 'read')
+    return { k: 'now', at: nextAt(this.data.chapterParas || []), num: '', word: '', head: '', text: [(r.why === 'refused' && r.msg) || NOTE[r.why] || NOTE.refused], rows: [], btns: [b] }
+  },
+  _plainTake(run) {
+    const p = this._plain
+    if (!run.enabled) { this._diceOff(); return }
+    if (this.data.allDone && !run.stat) { this._diceOff(); return }   // 走完了却没掷过开局：老局，照原来的样子到通关
+    if (isStale(run, p.run)) return
+    if (p.run && p.run.sessionId && p.run.sessionId !== run.sessionId) { p.told = false; this._diceEnded = false }
+    p.run = run
+    this._plainPaint()
+    if (run.phase === 'DONE' && !p.told && !this._diceEnded) { p.told = true; this._plainTale(run) }
+  },
+  _plainPaint() {
+    const p = this._plain
+    if (p && p.run) this._plainShow(blocks(p.run, this.data.chapterParas || [], this.data.chapter || {}))
+  },
+  /** 有按钮要点的时候，上面那条「再试一次」才在 */
+  _plainShow(list) { this._diceSet({ plain: list.map((b) => ({ ...b, ps: (b.text || []).map((t, k) => ({ k, t })) })), lost: !this._diceTrying && list.some((b) => b.k === 'now') }) },
+  /** 点了按钮：一次只办一件；没办成就重读，按钮还在，再点就是再来一次 */
+  onPlainTap(e) {
+    const p = this._plain, d = e.currentTarget.dataset, b = p && ((this.data.dice.plain[d.b] || {}).btns || [])[d.i]
+    if (!b || p.busy) return
+    if (b.op === 'login') { Promise.resolve(this.doRelogin()).then(() => { if (p === this._plain) this._plainRead() }); return }
+    if (b.op === 'update') { this._dicePage().update(); return }
+    const arg = b.op === 'start' ? this.data.dice.pet : b.op === 'points' ? p.run.suggest : b.arg
+    this._plainBusy(true)
+    const job = b.op === 'read' ? this._plainRead() : this._plainAsk(ACTIONS[b.op].url, 'POST', ACTIONS[b.op].params(p.run, arg))
+    job.then((r) => {
+      if (p !== this._plain) return null
+      if (!r.why || b.op === 'read') return null
+      if (r.why === 'off') { this._diceOff(); return null }
+      if (r.why === 'login' || r.why === 'update') { this._plainShow([this._plainNote(r)]); return null }
+      const was = p.run.stateVersion
+      if (r.why === 'slow') { tools.toast(NOTE.slow); return null }   // 晚到的回应照样会画出来
+      return this._plainRead().then(() => { if (p === this._plain && p.run.stateVersion === was) tools.toast((r.why === 'refused' && r.msg) || NOTE[r.why] || NOTE.refused) })
+    }).then(() => { if (p === this._plain) this._plainBusy(false) })
+  },
+  _plainBusy(on) { this._plain.busy = on; this._diceSet({ wait: on }) },
+  /** 结尾定了：讲结局，读完点「完成」就是原来的通关 */
+  _plainTale(run) {
+    const p = this._plain
+    this._diceEndingChapter().then((ch) => {
+      if (p !== this._plain || !p.told) return
+      this._playEndingChapter(endingChapter(run, ch, (ch && ch.name) || this.data.topicName || ''), () => { if (p === this._plain) this._diceFinish() })
+    })
+  },
+})
+
+module.exports = { STATE, ACTIONS, WHY, NOTE, TAIL, verdict, isStale, midAt, nextAt, due, blocks, endingChapter, methods }
