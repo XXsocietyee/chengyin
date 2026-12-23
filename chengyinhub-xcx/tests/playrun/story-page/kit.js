@@ -8,11 +8,11 @@ const mock = require(path.join(CT, 'mock-server.js')), { moves } = require(path.
 const { component, fast, sleep, now } = require('./mount.js')
 let users = 0
 
-// 小程序的分包异步加载，只给 dice-run.js 补上，记下取过哪个
+// 小程序的分包异步加载，只给 dice-run.js、play-quiz.js 补上，记下取过哪个
 const fetched = []
 const compile = Module.prototype._compile
 Module.prototype._compile = function (src, file) {
-  if (!file.endsWith('pages/play/utils/dice-run.js')) return compile.call(this, src, file)
+  if (!/pages\/play\/utils\/(dice-run|play-quiz)\.js$/.test(file)) return compile.call(this, src, file)
   global.__fetch = (id) => { fetched.push(id); return Promise.resolve(global.__pack).then(() => require(path.join(path.dirname(file), id))) }
   return compile.call(this, 'require.async = global.__fetch;' + src, file)
 }
@@ -39,6 +39,7 @@ function nodesBody(o, done, run) {
   const d = { mode: 1, topicId: o.topic, topicName: '最后一件失物', productType: 2, registered: true, playable: true, chapters, nodes, look: o.look || null,
     routeState: { routeMode: 'LINEAR', status: next ? 'ACTIVE' : 'COMPLETED', sessionId: 's1', version: done.size + 1, currentNodeId: next ? next.nodeId : null, recommendedNodeId: next ? next.nodeId : null, nodeStates: Object.fromEntries(nodes.map((n) => [n.nodeId, n.done ? 'COMPLETED' : 'PLAYABLE'])), thoughts: [], opening: null } }
   if (o.dice) d.diceRun = { enabled: true, v: 1 }
+  if (o.body) o.body(d)      // 要别的玩法、别的站，用例自己改这一份
   return { code: 200, data: d }
 }
 
@@ -53,6 +54,7 @@ async function open(o = {}) {
   const app = { globalData: {}, getAuthorization: () => 't', getUserID: () => 1, getRequestErrorMessage: (r, m) => m, sendRequest: (r) => {
     log.push(r.method + ' ' + r.url)
     setImmediate(() => {
+      if (o.serve && o.serve(r)) return      // 现有玩法接口的假回应，用例自己给
       if (r.url === '/api/play/nodes') return r.success(nodesBody(o, done))
       if (r.url === '/api/play/journey/ending') return r.success({ code: 200, data: ending ? { title: '结局', chapter: ending } : null })
       if (r.url.startsWith('/api/play/check/run/')) { if (o.net && o.net()) return r.fail({ errMsg: 'request:fail' }); if (o.expired && o.expired()) return r.successStatusAbnormal({ code: 401 }); return r.success(call(r.method, r.url, r.data)) }

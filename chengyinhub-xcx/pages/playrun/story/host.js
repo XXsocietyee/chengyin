@@ -14,7 +14,7 @@ const VEIL = ['ending', 'card', 'pet'];           // 那一页先收起
 const READ = ['story', 'read', 'off'];            // 玩家在读
 
 function createHost({ set, page }) {
-  let run = null, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false;
+  let run = null, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false, asking = false;
 
   function paint() {
     if (!run || !run.enabled) { set({ mid: null, side: null, end: null, echo: null }); return; }
@@ -36,6 +36,7 @@ function createHost({ set, page }) {
   function view(v) {
     const was = scene;
     scene = v.scene;
+    if (scene !== 'quiz') asking = false;
     step = v.step;
     if (scene === 'boot') return;
     opening = scene === 'duel' ? v.kind : '';
@@ -53,9 +54,10 @@ function createHost({ set, page }) {
   const PAGE = {
     'die-idle': () => { opening = ''; paint(); },
     off: () => page.off(),
-    'question-done': (p) => closed(p),
-    'question-closed': (p) => closed(p),
-    'question-fallback': (p) => closed(p),
+    kitaction: (p) => page.quiz('kitaction', p),
+    'question-done': (p) => (p.stop ? page.quiz('done', p) : closed(p)),
+    'question-closed': (p) => (p.stop ? page.quiz('close', p) : closed(p)),
+    'question-fallback': (p) => (p.stop ? page.quiz('fallback', p) : closed(p)),
     drift: () => set({ veil: false }),
     overflow: (p) => set({ more: p.text || '' }),
     share: (p) => page.share(p.path),
@@ -63,7 +65,7 @@ function createHost({ set, page }) {
     again: () => page.again(),
     record: () => page.finish(),
     'pet.hint': () => page.hint(),
-    hint: () => page.hint(),
+    hint: () => (asking ? page.quiz('hint') : page.hint()),
     login: () => page.login(),
     update: () => page.update(),
     leave: () => page.leave(),
@@ -75,6 +77,14 @@ function createHost({ set, page }) {
     run(next) { run = next; paint(); },
     page(type, payload) { if (Object.prototype.hasOwnProperty.call(PAGE, type)) PAGE[type](payload || {}); },
     paint,
+    /** 主线的一站是第几站：现在该去的，或者走过的。这一份状态里没有就是 0 */
+    stopOf(nodeId) {
+      if (!run || !run.enabled) return 0;
+      if (String(run.road.nodeId) === String(nodeId) && run.road.now) return run.road.now;
+      const a = run.answers.find((x) => String(x.nodeId) === String(nodeId));
+      return a ? a.stop : 0;
+    },
+    quiz(p) { asking = true; page.tell('question', p); },
     /** 骰子、支线、下一章这几个组件要做的事 */
     act(type, payload) {
       const p = payload || {};
