@@ -1,15 +1,15 @@
 // 一块画布，浏览器和微信同一套写法。大小走 playrun/core/canvas.js（单边 ≤ 1365）。
 const { sizeCanvas, freeCanvas } = require('../../core/canvas.js');
 
-// 浏览器才有 document 和 Image，小程序里是空的，只在截图和检查时用到
-const web = typeof globalThis === 'undefined' ? {} : globalThis;
+// 截图和检查时在浏览器里跑：从画布节点自己身上找到网页，小程序里一直是空的
+let page = null;
 const inWx = () => typeof wx !== 'undefined' && typeof wx.createOffscreenCanvas === 'function';
 
-// 离屏画布：画字形、做贴图用。没有画布的地方（node）给 null
+// 离屏画布：画字形、做贴图用。没有画布的地方（node，或者浏览器里还没开过 stage）给 null
 function offscreen(w, h) {
   let canvas = null;
   if (inWx()) canvas = wx.createOffscreenCanvas({ type: '2d', width: w, height: h });
-  else if (web.document) canvas = web.document.createElement('canvas');
+  else if (page) canvas = page.createElement('canvas');
   if (!canvas) return null;
   canvas.width = w;
   canvas.height = h;
@@ -20,6 +20,7 @@ function offscreen(w, h) {
 // w、h 是页面像素。返回的 dpr 是真正用上的倍数，可能比给的小。拿不到 webgl 时 gl 是 null，由题自己退成二维。
 function stage(canvas, opts) {
   const o = Object.assign({ w: 0, h: 0, dpr: 1, type: '2d' }, opts);
+  page = canvas.ownerDocument || page;
   const dpr = sizeCanvas(canvas, o.w, o.h, o.dpr);
   let made = [];
   let dead = false;
@@ -38,7 +39,7 @@ function stage(canvas, opts) {
     },
     image(url) {
       return new Promise((resolve, reject) => {
-        const img = typeof canvas.createImage === 'function' ? canvas.createImage() : new web.Image();
+        const img = typeof canvas.createImage === 'function' ? canvas.createImage() : page.createElement('img');
         img.onload = () => (dead ? reject(new Error('画布已经放掉')) : resolve(img));
         img.onerror = () => reject(new Error('图没取到'));
         img.src = url;

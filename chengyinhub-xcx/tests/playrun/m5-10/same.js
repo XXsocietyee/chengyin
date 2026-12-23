@@ -100,6 +100,7 @@ async function pictures(look) {
   };
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const C = colors.colors(look, 'default');
+  stage.stage(canvas(1, 1), { w: 1, h: 1, dpr: 1 }); // 底子要先开过一块画布才找得到网页
   const real = Math.random;
 
   // 字形：原型用 actualBoundingBox，浏览器量出来左右会多 1～2 像素；这里按真的墨迹量，所以比墨占的框和墨有多少

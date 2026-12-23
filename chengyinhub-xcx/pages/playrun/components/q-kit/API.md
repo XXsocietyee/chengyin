@@ -30,6 +30,7 @@ clock.after(0.7, say);                                               // 返回�
 ## 容易踩的
 - `st.dpr` 可能比你给的小（单边不超过 1365），画的时候一律用 `st.dpr`。
 - `Mat` 的画布用 `dpr: 2`，着色器里的粗细是按两倍图写的。`st.gl` 是 `null` 就退成二维画法，`Mat` 会回 `null`。
+- 先开 `stage`，再用 `glyph`、`fit`、`worn`：在浏览器里截图时，离屏画布要靠它找到网页。
 - `glyph` 每个字读两次像素，打开题时全做完（选字题连候选字一起），别留到手动着的时候。
 - `glyph` 默认用手写体 `Rub`，要先 `wx.loadFontFace` 带 `scopes: ['native']` 载进来，不然是系统字。
 - `pack` 的 `text` 会记下小字的位置给 `worn` 躲开，所以每帧先画字再 `worn`。
