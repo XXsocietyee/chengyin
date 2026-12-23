@@ -16,7 +16,9 @@
 - 收题以后按钮是哪一个看 `kit`：`check` 回 `DR_ENDED`，或者回来的 `judges[nodeId].left` 是 0，页面都重新取一次 `kit`。限时到点也要重取。`terminal` 和 `canRetry` 都是真，按钮是「重新来过」；否则是「继续」。3 秒没取到当「继续」。
 - `kit.limitSeconds`：有就出「限时 Ns」，题能动了开始走。剧情选择、问答现在就有；别的题要出，kit 里也得带上。
 - `data.from`：打开那一刻屏幕上正在读的几段，`[{text,x,y,w,z 字号,lh 行高,weight,col,a}]`，px。没有就不演进场。
-- `data.home`（可不给）：成品图在故事里的位置 `{x,y,w}`，收到 `done` 后量好再给。
+- `data.home`：成品图缩回去的那颗行首小记号，`{x,y,w,h}`，收到 `done` 后摆好、量好就给。外壳最多等 0.3 秒，等到才起飞；一直没给就原地淡掉，不飞去空地方。
+- `data.back`：玩家没做完按了返回，给 `true`。外壳马上把进来那一段倒着演，0.6 秒收回 `data.from` 那几行。`from` 要留着，正文的位置别动。和 `show=false` 一样，二选一。
+- `data.kept`：上次 `act keep` 交回来的 `state`，再打开同一题时给。外壳自己也按题记着，不给也行。
 
 **收到什么做什么**
 | 事件 | 做什么 |
@@ -27,9 +29,11 @@
 | `act fallback` | 题组件 2.5 秒没出来：`show=false`，换回 `cy-playkit`，这一站别再换过来。外壳自己都没挂上时不会有这两个信号，所以故事页从 `show=true` 起也数 2.5 秒，没等到 `up` 就当 `fallback` |
 | `act side` | `api.side(payload)` |
 | `act hint` | 开现有提示；文字回来放进 `data.hints` |
-| `act close` | `show=false`，故事显出来。作答清空，判过的进度在 `run.judges` 里 |
+| `act close` | 点了左上角。给 `data.back=true` 或者 `show=false`，故事还不要动，等 `gone` |
+| `act keep` | `{state}`：没做完就走，做到哪。能存就存，`kept` 还回来 |
+| `act gone` | 字已经收回原位，或者成品图已经落在小记号上。这一拍把正文放出来，再拆外壳、放开滚动。自己也数 1.1 秒，没等到就当到了 |
 | `feel` | 查震动表 |
-| `done` | 把 `image` 摆进故事、故事淡入、量好位置给 `data.home`；`said` 存给回声和结局。随后 `show=false`，外壳自己飞完 0.6 秒才拆 |
+| `done` | 把那一站摆成做完的样子（小记号、答案、已完成），量好小记号的位置给 `data.home`；`said` 存给回声和结局。随后 `show=false`，外壳飞完发 `gone` 才拆 |
 
 `show=true` 时把故事里的字藏起来（`opacity:0`），不滚动；外壳是透明底，主题背景留着。
 

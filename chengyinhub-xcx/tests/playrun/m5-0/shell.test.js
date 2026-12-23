@@ -20,7 +20,7 @@ function page(name, opt) {
   const s = env.mount(SH, props(), { act: (e) => P.got.push(e.detail), done: (e) => P.done.push(e.detail), feel() {} });
   P.s = s; P.put = (x) => { Object.assign(o, x); s.setProps(props()); }; P.set = (kit) => { P.kit = kit; s.setProps(props()); };
   P.acts = () => P.got.filter((x) => x.type === 'kitaction').map((x) => x.payload);
-  P.posts = () => P.got.filter((x) => ['hint', 'close', 'up', 'fallback'].indexOf(x.type) < 0);
+  P.posts = () => P.got.filter((x) => ['hint', 'close', 'up', 'fallback', 'gone', 'keep'].indexOf(x.type) < 0);
   P.judge = () => { const a = P.posts().pop(); if (a.type === 'check') { P.st = check(P.st, a.payload.payload, q.answer); s.setProps(props()); return; } P.set(name === 'story' ? { ...P.kit, version: 2, ended: true, title: '结局', body: '天亮了。', options: [] } : whole(name, P.kit, a.payload.detail)); };
   P.kid = () => s.selectComponent('.qs__kid'); P.row = (label) => env.tap(P.kid(), (x) => x.at['aria-label'] === label); P.see = (c) => env.find(s, (x) => (' ' + (x.at.class || '') + ' ').includes(' ' + c + ' ')).length;
   P.txt = (c) => env.find(s, (x) => (' ' + (x.at.class || '') + ' ').includes(' ' + c + ' ')).map((h) => env.text(h.n)).join('\n');
