@@ -504,11 +504,7 @@ public final class AdvancedGamePublicProjection {
             for (JsonNode item : right) seed = seed * 31 + item.path("label").asText("").hashCode();
             java.util.Collections.shuffle(ordered, new java.util.Random(seed));
         }
-        java.util.Map<String, String> pairs = new java.util.HashMap<>();
-        for (JsonNode pair : match.path("pairs")) pairs.put(pair.path(0).asText(""), pair.path(1).asText(""));
-        java.util.List<String> across = new java.util.ArrayList<>();
-        for (JsonNode item : match.path("left")) across.add(pairs.get(item.path("id").asText("")));
-        return awayFrom(ordered, across);
+        return ordered;
     }
 
     /** 排序题摆出来的先后。 */

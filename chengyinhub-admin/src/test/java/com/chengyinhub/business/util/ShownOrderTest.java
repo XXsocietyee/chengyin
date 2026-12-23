@@ -14,7 +14,7 @@ import java.util.TreeSet;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
-/** 打乱以后不能碰巧就是答案;本来不一样的,先后和以前一条不差。 */
+/** 排序题打乱以后不能碰巧就是答案;本来不一样的,先后和以前一条不差。 */
 class ShownOrderTest {
     private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -38,8 +38,9 @@ class ShownOrderTest {
         }
     }
 
+    /** 连线右边的先后不看答案:看了,两对的题一眼就知道该怎么连。 */
     @Test
-    void matchingNeverOpensWithEveryPairFacing() {
+    void matchingOrderDoesNotDependOnTheAnswer() {
         for (int extra = 0; extra <= 2; extra++) {
             ObjectNode match = JSON.createObjectNode().put("enabled", true).put("prompt", "连起来");
             ArrayNode left = match.putArray("left"), right = match.putArray("right"), more = match.putArray("extra");
@@ -51,11 +52,7 @@ class ShownOrderTest {
             List<String> before = ids(AdvancedGamePublicProjection.matchRightOrder(match));
             ArrayNode pairs = match.putArray("pairs");
             for (int i = 0; i < 3; i++) pairs.addArray().add("l" + (i + 1)).add(before.get(i));
-            List<String> after = ids(AdvancedGamePublicProjection.matchRightOrder(match));
-            for (int i = 0; i < 3; i++) assertNotEquals(before.get(i), after.get(i));
-
-            match.putArray("pairs").addArray().add("l1").add(before.get(1));
-            assertEquals(before, ids(AdvancedGamePublicProjection.matchRightOrder(match)), "本来不一样的不动");
+            assertEquals(before, ids(AdvancedGamePublicProjection.matchRightOrder(match)));
         }
     }
 
