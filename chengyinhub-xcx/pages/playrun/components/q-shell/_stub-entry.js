@@ -55,13 +55,24 @@ const E = {
   },
 };
 E['choice-dot'] = E.choice;
-/** 主题的动法：星尘顺滑，纸本一格一格，末世带震，城市会闪 */
+/** 主题的动法：星尘顺滑，纸本一格一格，末世带震，城市会闪。o：C 颜色、W H、y0 题面底边、reduced */
+const gait = (look, o) => Object.assign({ W: 390, H: 844, y0: 155 }, o, { look });
+/** 行 {text,x,y,w,h,z,lh,f,weight,col,a} → 字 {c,x,w,y,t,h,z,f,col,a,ln}；y 是基线，t 是行顶 */
+function chars(ctx, from, C) {
+  const o = []; let ln = -1;
+  from.forEach((l) => {
+    const z = l.z || 17, h = l.lh || l.h || z * 1.8, f = l.f || (l.weight || 400) + ' ' + z + 'px sans-serif', g = Array.from(String(l.text || '')); let x = l.x || 0; ctx.font = f; if (!g.length) return; ln += 1;
+    g.forEach((c) => { const w = ctx.measureText(c).width; if (c.trim() && o.length < 500) o.push({ c, x, w, t: l.y, y: l.y + h / 2 + z * 0.36, h, z, f, col: l.col || C.ink, a: l.a == null ? 1 : l.a, ln }); x += w; });
+  });
+  return o;
+}
 function enter(kind, c, t0, story, g) {
+  if (g.reduced || !story.length) return 2;
   const t = g.look === 'paper' ? Math.floor(t0 * 15) / 15 : t0, last = story.reduce((m, q) => Math.max(m, q.ln), 0), end = story.filter((q) => q.ln === last), mid = end[end.length >> 1];
-  const Z = Object.assign({}, g, { last, end, mid, ly: mid.y, x0: end[0].x, x1: end[end.length - 1].x + end[end.length - 1].w });
+  const Z = { w: g.W, h: g.H, y0: g.y0, ink: g.C.ink, acc: g.C.acc, last, end, mid, ly: mid.y, x0: end[0].x, x1: end[end.length - 1].x + end[end.length - 1].w };
   c.save(); c.globalAlpha = g.look === 'cyber' && t > 0.08 && Math.sin(t * 91) > 0.82 ? 0.45 : 1;
   if (g.look === 'survival') { const k = 3 * Math.max(0, 1 - Math.abs(t - 0.3) * 5); c.translate((Math.random() - 0.5) * k, (Math.random() - 0.5) * k); }
-  if (g.look === 'cyber') { c.shadowColor = g.acc; c.shadowBlur = 14; }
+  if (g.look === 'cyber') { c.shadowColor = Z.acc; c.shadowBlur = 14; }
   const r = E[kind](c, t, story, Z); c.restore(); return r;
 }
-module.exports = { enter };
+module.exports = { enter, gait, chars };

@@ -73,7 +73,7 @@ function expand(ast, s, key) {
     const k = key + '/' + i; if (n.text != null) { out.push({ key: k, text: String(val(n.text, s)) }); return; }
     const a = n.at; if ('wx:if' in a) { hit = !!val(a['wx:if'], s); if (!hit) return; } else if ('wx:elif' in a) { if (hit) return; hit = !!val(a['wx:elif'], s); if (!hit) return; } else if ('wx:else' in a) { if (hit) return; hit = true; }
     const one = (sc, kk) => { const at = {}; Object.keys(a).forEach((x) => { if (!/^wx:/.test(x)) at[x] = /^(bind|catch)/.test(x) ? a[x] : val(a[x], sc); }); out.push({ key: kk, tag: n.tag, at, kids: expand(n.kids, sc, kk) }); };
-    if ('wx:for' in a) { const L = val(a['wx:for'], s) || []; L.forEach((item, index) => one(Object.assign(Object.create(s), { [a['wx:for-item'] || 'item']: item, [a['wx:for-index'] || 'index']: index }), k + '#' + index)); } else one(s, k);
+    if ('wx:for' in a) { const l0 = val(a['wx:for'], s) || [], L = typeof l0 === 'number' ? Array.from({ length: l0 }, (_, x) => x) : l0; L.forEach((item, index) => one(Object.assign(Object.create(s), { [a['wx:for-item'] || 'item']: item, [a['wx:for-index'] || 'index']: index }), k + '#' + index)); } else one(s, k);
   });
   return out;
 }

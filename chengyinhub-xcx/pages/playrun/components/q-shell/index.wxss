@@ -3,16 +3,15 @@
 .qs__kid{position:absolute;left:0;top:0;right:0;bottom:0;z-index:1}
 .qs__q{position:absolute;z-index:2;box-sizing:border-box;transition:opacity .25s}
 .qs__title{font-weight:500}
-.qs__body{margin-top:6px;font-size:16px;line-height:26px;white-space:pre-wrap}
+.qs__body{margin-top:6px;font-size:16px;line-height:26px;white-space:pre-wrap} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
 .qs__m{position:absolute;z-index:2;min-height:44px;pointer-events:none}
-.qs__say{font-size:14.5px;line-height:21px;opacity:.86}
+.qs__say{font-size:14.5px;line-height:21px;opacity:.86} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
 .qs__say.is-bad{opacity:1;font-weight:500}
 .qs__say.is-long{margin:0 -12px;padding:12px;width:auto;box-sizing:content-box;border-radius:14px;background:var(--pr-popc);opacity:1;pointer-events:auto}
 .qs__wait{display:flex;align-items:center;height:22px}
-.qs__dot{width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--qs-k);opacity:.9}
-.qs__dot--b{opacity:.55}
-.qs__dot--c{opacity:.25}
-.qs__retry{display:inline-block;min-width:96px;height:44px;box-sizing:border-box;padding:0 18px;border-radius:22px;background:var(--qs-k);color:var(--pr-bg);font-size:15px;font-weight:600;line-height:44px;text-align:center;pointer-events:auto}
+.qs__dot{width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--qs-k);opacity:.3;transition:opacity .3s,transform .3s}
+.qs__dot.is-on{opacity:1;transform:scale(1.25)}
+.qs__retry{display:inline-block;min-width:96px;height:44px;box-sizing:border-box;padding:0 18px;border-radius:22px;background:var(--qs-k);color:var(--pr-bg);font-size:15px;font-weight:600;line-height:44px;text-align:center;pointer-events:auto} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
 .qs__live{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0}
 .qs__entry{position:absolute;left:0;top:0;width:100%;height:100%;z-index:3;pointer-events:none}
 .qs__back{position:absolute;left:6px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;z-index:4}

@@ -95,6 +95,7 @@ function Machine(opt) {
       if (!same(d, data)) data = d;
     }
     if (ph === 'read' || ph === 'right') { if (r.text && r.all) reply = r.text; return; }
+    if (ph === 'wrong' && r.seq === was.seq && !r.all && r.text) reply = r.text;   // 那句话比判定晚到
     // 判了没有：seq 涨了；没有 seq 的（逐字猜词、剧情）看过没过、看 version、看走到下一步
     const flip = r.all && !was.all, bump = r.seq > was.seq, ver = !!sent && sent.at != null && k2.version != null && old && k2.version !== old.version && r.fail === was.fail, noSeq = k2.attempts == null && !k2.judged;
     if (isStory()) { if (nextStep) verdict({ ok: true, all: storyOver, text: storyOver ? endText(k2) : '', wrong: null }, r); else if (r.fail > was.fail) failed(); return; }

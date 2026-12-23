@@ -67,6 +67,7 @@ t('主题换了，选择题跟着换样子', () => { const s = rig('choice'); s.
 t('重进已答对的题直接是完成的样子', () => {
   const s = rig('order', { stay: true, kit: { passed: true, attempts: 1, lastOrder: ['a1', 'a2', 'a3', 'a4'], feedback: KITS.order.ok } }); eq([s.v().ph, s.v().phase, has(s.pull(), 'skip')], ['right', 'right', 1]); s.go(1600); eq([s.v().ph, s.v().reply], ['read', KITS.order.ok]); s.m.next(s.now); eq(s.pull().find((x) => x.t === 'done').detail.first, true);
 });
+t('反馈那句话比判定晚到也接得上', () => { const s = rig('choice'); s.ans(KITS.choice.wrong); s.set({ ...s.kit, attempts: 1 }); s.set({ ...s.kit, feedback: '晚到的。' }); s.m.settle({ seq: 1 }, s.now); eq(s.v().msg, '晚到的。'); });
 t('机会用完：说完那句话就收，不再让答', () => { const s = rig('choice'); s.ans(KITS.choice.wrong); s.set({ ...s.kit, attempts: 1, finished: true, feedback: '到此为止。' }); s.m.settle({ seq: 1 }, s.now); eq([s.v().ph, s.v().reply], ['read', '到此为止。']); eq(s.ans(KITS.choice.right), false); eq(s.fx.filter((x) => x.m === 'good').length, 0); });
 t('现有接口没有逐项判：靠 attempts、passed、version 也认得出对错', () => {
   let s = rig('order'); s.ans(KITS.order.wrong); s.set({ ...s.kit, attempts: 1, version: 2, feedback: '不对' }); eq([s.v().phase, s.v().receipt.wrong], ['wrong', null]);
@@ -101,6 +102,13 @@ t('剧情选择：走到下一步不关不重来，走到结局才完', () => {
   s.set({ ...s.kit, version: 2, stepId: 's2', title: '桥头', options: [{ id: 'x', t: '等' }, { id: 'y', t: '走' }] }); eq([s.v().phase, s.v().data.stepId, s.v().receipt.ok, s.v().receipt.all], ['play', 's2', true, false]);
   s.ans({ index: 1 }); s.set({ ...s.kit, version: 3, stepId: 'e1', ended: true, title: '结局 · 她自己来拿', body: '你没有锁门。', options: [] }); eq([s.v().phase, s.v().receipt.all], ['right', true]);
   const said = [{ text: '等' }]; s.m.settle({ seq: s.v().receipt.seq, said }, s.now); eq([s.v().ph, s.v().reply], ['read', '结局 · 她自己来拿\n你没有锁门。']); s.m.next(s.now); eq(s.pull().find((x) => x.t === 'done').detail.said, said);
+});
+t('支线那道题走同一个外壳（样子照后端合同 samples.json）', () => {
+  const { sideKit } = require('../../../pages/playrun/components/q-shell/side.js'), { pickPlayKit } = require('../../../pages/play/utils/playkit-view.js');
+  const side = { title: '纸条上的规矩', tries: 0, done: false, reply: null, question: { kind: 'story', kit: 'branch', config: { title: '纸条上的规矩', start: 's1', steps: { s1: { text: '第三样叫墨点盖住了。', options: [{ id: 'a', text: '写上名字' }, { id: 'b', text: '蹲下来问' }] } } } } };
+  const m = Machine(); m.open({ kit: sideKit(side), look: 'paper', reduced: true }, 0); eq([m.view().kind, m.view().data.body, m.view().data.options[1].label], ['story', '第三样叫墨点盖住了。', '蹲下来问']);
+  m.answer({ index: 1 }, 1); eq(acts(m.drain())[0].detail, { index: 1, optionId: 'b' }); m.update({ kit: sideKit({ ...side, tries: 1, done: true, reply: '它把头搁在你脚上。' }), look: 'paper' }, 2); eq([m.view().phase, m.view().receipt.all], ['right', true]); m.settle({ seq: 1 }, 3); eq(m.view().reply, '它把头搁在你脚上。');
+  eq(sideKit({ question: null }), null); const pick = sideKit({ tries: 0, question: { kind: 'choice', kit: 'qa', config: { mode: 'PICK', title: '哪一样？', options: [{ id: 'a', label: '甲' }, { id: 'b', label: '乙' }] } } }, pickPlayKit); const c = Machine(); assert.ok(c.open({ kit: pick, look: 'paper' }, 0)); eq(c.view().kind, 'choice'); eq(c.view().data.options.map((o) => o.label), ['甲', '乙']);
 });
 t('减弱动态：不演进场', () => { const s = rig('choice', { stay: true, extra: { reduced: true } }); eq(s.v().ph, 'play'); });
 t('答案不出现在状态里', () => { const s = rig('choice', { kit: { answerText: '暗号', answerId: 'o3' } }); s.ans(KITS.choice.wrong); s.go(1000); assert.ok(!/暗号|answerId/.test(JSON.stringify(s.v()))); eq(s.v().receipt.answer, ''); });

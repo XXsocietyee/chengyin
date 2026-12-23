@@ -6,7 +6,7 @@ const { judge } = require('../m5/fake-judge.js');
 const { KITS, clone, after } = require('./kits.js');
 const SH = 'pages/playrun/components/q-shell';
 const TELL = { choice: ['十七号的窗户，正对着这间屋子。', '那边亮着一盏灯。'], 'choice-dot': ['对岸那盏灯灭了一下，又亮了。', '她看见这边了。'], image: ['架子上的东西都挂着签。', '只有最里头那一件，没有。'], spell: ['登记簿上有它。', '捡到的地方那一栏，有两个字叫水洇开了。'], order: ['你插上电，声音清楚了一点。', '带子断过，接的时候乱了。'], match: ['来问过的人，簿子上都记着他们说的话，', '却没写丢的是什么。'], sorting: ['阁楼上有一只箱子，装着剩下的东西。', '她的地址应该就在里面。'], story: ['天快亮了。'] };
-const from = (k, w) => (TELL[k] || TELL.choice).reduce((o, s) => { const per = Math.floor((w - 56) / 18); for (let i = 0; i < s.length; i += per) o.push(s.slice(i, i + per)); return o; }, []).map((text, i) => ({ text, x: 28, y: 430 + i * 34, fs: 18, h: 34 }));
+const from = (k, w) => (TELL[k] || TELL.choice).reduce((o, s) => { const per = Math.floor((w - 56) / 18); for (let i = 0; i < s.length; i += per) o.push(s.slice(i, i + per)); return o; }, []).map((text, i) => ({ text, x: 28, y: 430 + i * 34, z: 18, w: w - 56, h: 34, lh: 34 }));
 const CSS = 'mp-view,mp-scroll,mp-host{display:block}mp-scroll{overflow:auto;scrollbar-width:none}#phone *{box-sizing:content-box}#phone.still-css *{transition:none!important;animation:none!important}';
 
 /** 摆一台：o = {name, kit, long, home, img} → 能点、能判 */

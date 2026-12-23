@@ -11,14 +11,15 @@ const secs = (v, d) => (v != null && Number.isFinite(Number(v)) ? Number(v) : d)
 function bad(c, o) {
   if (o.hp != null && o.hp < 1) return null;
   const hint = o.nth > 1 && !!o.hintOn, line = o.hp === 1 ? ONE : pick(c.bad, 'bad');
-  return Object.assign({ nth: o.nth, hp: o.hp, hint }, spotOf(c, o.area, o.box), hint || line === undefined ? {} : { line: petLine(line, o.pet) });
+  const s = spotOf(c, o.area, o.box), mute = s.tight && !hint;                  // 底下没地方，只露头不说话
+  return Object.assign({ nth: o.nth, hp: o.hp, hint }, s, mute ? { line: '' } : hint || line === undefined ? {} : { line: petLine(line, o.pet) });
 }
 /** 答对。first 一次答对：跑进来跳两下；不是：走进来点点头 */
 function good(c, o) {
   const s = o.stand, line = o.first ? pick(c.ok, 'ok') : pick(c.ok2 || OK2, 'ok2');
   return Object.assign({ first: o.first, by: s.by, right: s.right, bottom: s.bottom }, line === undefined ? {} : { line: petLine(line, o.pet) });
 }
-const delay = (c, k, still) => (still ? 0 : secs(c.wait && c.wait[k], k === 'ok' ? 0.64 : 0.52));
+const delay = (c, k, still) => { const w = c.wait || {}; return still ? 0 : secs(k === 'ok2' && w.ok2 == null ? w.ok : w[k], k === 'bad' ? 0.52 : 0.64); };
 /** 剧情选择没有对错：字都出来以后它慢慢走过来，不说话，闻一闻（story/pet.js come） */
 const storyDelay = (paras, still) => (still ? 0 : 1050 + 280 * Math.max(0, paras - 1));
 module.exports = { bad, good, delay, storyDelay, reset() { turn = { ok: 0, ok2: 0, bad: 0 }; } };

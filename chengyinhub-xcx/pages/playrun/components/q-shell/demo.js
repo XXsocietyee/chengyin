@@ -14,7 +14,7 @@ module.exports = {
   scenes: {
     enter: scene([0, 300, 600, 900], (env, k) => ask(env, k, { entry: true }), { from: 'enter' }),
     open: scene([START], (env, k) => ask(env, k)),
-    half: scene([400], (env) => { const P = ask(env, 'match'); P.at(START, () => P.tap('屋里太安静了', '收音机')); P.at(200, () => P.judge()); P.at(300, () => P.tap('夜里看不成书')); return P; }),
+    half: scene([400], (env) => { const P = ask(env, 'match'); P.at(START, () => P.answer({ pairs: [['l1', 'r1']] })); P.at(200, () => P.judge()); return P; }),
     wait: scene([1200], (env, k) => { const P = ask(env, k); P.at(START, () => P.answer(KITS[k].right)); return P; }),
     wrong: scene([1300], (env, k) => { const P = ask(env, k); wrong(P, k, START); return P; }),
     fixed: scene([3200], (env, k) => { const P = ask(env, k); wrong(P, k, START); right(P, k, 1600); return P; }),

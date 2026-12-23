@@ -17,12 +17,12 @@ const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 function colors(look, pal) {
   const s = skin(look, pal), k = s.light ? mix(s.ink, '#0c0a08', 0.55) : mix(s.ink, '#ffffff', 0.25);   // 原型 core.js theme()
   const veil = look === 'cyber' ? s.bg + 'e0' : look === 'survival' ? s.bg + (s.light ? 'a6' : '99') : 'transparent';
-  return { skin: s, vars: `${skinVars(look, pal)};--qs-k:${k};--qs-veil:${veil}` };
+  return { C: { mat: look, pal, bg: s.bg, ink: s.ink, k, acc: s.acc, gold: s.light ? '#B8842B' : '#EDBB5C', lt: s.light, face: look === 'paper' ? '"Kaiti SC", STKaiti, serif' : '"PingFang SC", sans-serif' }, vars: `${skinVars(look, pal)};--qs-k:${k};--qs-veil:${veil}` };
 }
 
 Component({
   behaviors: [base],
-  data: { on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, view: {}, vars: '', msgTop: 0, entering: false, entry: false },
+  data: { on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, view: {}, vars: '', msgTop: 0, beat: 0, entering: false, entry: false },
   observers: { 'show, look, pal, reduced, data.**': function () { this.sync(); } },
   lifetimes: {
     created() { this._clk = this._clk || real; this._m = Machine(); this._offs = {}; this._home = null; },
@@ -42,7 +42,7 @@ Component({
       if (!p.show) { this._doneKey = ''; if (ph === 'closed' || ph === 'fly') return; m.close(now); } else if (ph === 'closed' || ph === 'done') {
         const q = C.question(d.kit, p.look, d), k = q ? keyOf(d.kit, q) : '';
         if (!k || k === this._doneKey) return;                     // 刚做完的这一道，等页面收走
-        this._doneKey = ''; this._key = k; m.open(x, now);
+        this._doneKey = ''; this._key = k; this._petBox = null; m.open(x, now);
       } else m.update(x, now);
       this._flush();
     },
@@ -69,7 +69,12 @@ Component({
       const go = () => this._after(was, v);
       if (Object.keys(n).length) this.setData(n, go); else go();
       m.drain().forEach((x) => this._do(x));
-      this._arm();
+      this._arm(); this._beat(v.wait && !this.properties.reduced);
+    },
+    // 在等：三个点轮着亮。不用 @keyframes
+    _beat(on) {
+      if (!on) { this._off('beat'); return; } if (this._offs.beat) return;
+      this._later('beat', 320, () => { this.setData({ beat: ((this.data.beat || 0) + 1) % 3 }); this._beat(this._m.view().wait); });
     },
     _after(was, v) {
       if (!this._ready || this._ph !== v.ph) return;
@@ -95,11 +100,11 @@ Component({
         if (!this._ready || this._ph !== 'enter') return;
         const ctx = c && c.canvas.getContext('2d'); if (!ctx) { done(); return; }
         const f = this._f, k = sizeCanvas(c.canvas, f.w, f.h, f.dpr), clk = this._clk.frames(c.canvas), t0 = clk.now();
-        const draw = opening({ kind: v.kind, look: p.look, skin: skin(p.look, p.pal), from, w: f.w, h: f.h, y0: f.qTop + this._qh, ctx }); let open = false;
+        const draw = opening({ kind: v.kind, look: p.look, C: colors(p.look, p.pal).C, from, w: f.w, h: f.h, y0: f.qTop + this._qh, dpr: k, ctx, avoid: v.data.pool ? v.data.pool.join('') : '' }); let open = false;
         const end = () => { clk.free(); freeCanvas(c.canvas); if (this._entry === end) this._entry = null; if (this._ready) this.setData({ entry: false }); };
         this._entry = end; this.setData({ entry: true });
         const step = () => { ctx.setTransform(k, 0, 0, k, 0, 0); const r = draw((clk.now() - t0) / 1000); if (r >= 1 && !open) { open = true; done(); } if (r >= 2) end(); else clk.raf(step); };
-        clk.raf(step);
+        step();                                                      // 第一帧马上画，不闪空
       });
     },
 
@@ -129,6 +134,8 @@ Component({
       else if (x.t === 'pet') this._pet(x);
     },
     _kid() { return this.selectComponent('.qs__kid'); },
+    // 站位要的东西由题组件在 settle 里带 box；选字只要知道有几个候选字
+    _boxFor(kind) { const d = this.data.q || {}; return this._petBox || (kind === 'spell' ? { H: this._f.h, n: (d.pool || []).length } : null); },
     _pet(x) {
       const kind = this.data.kind || this._m.view().kind, c = PET[kind] || {}, p = this.properties, still = p.reduced, ph = () => this._m.view().ph;
       this._off('pet'); const who = () => this.selectComponent('.qs__pet');
@@ -137,9 +144,9 @@ Component({
         if (x.m === 'good') this._later('pet', cue.storyDelay(this.data.reply.length, still), () => { const q = who(), s = this._stand; if (ph() === 'read' && q && s && !s.low) Promise.resolve(q.good({ first: false, line: '', by: s.by, right: s.right, bottom: s.bottom })).then(() => { if (ph() === 'read' && q.act) q.act('sniff', 1600); }); });
         return;
       }
-      this._later('pet', cue.delay(c, x.m, still), () => {
+      this._later('pet', cue.delay(c, x.m === 'good' && !x.first ? 'ok2' : x.m === 'good' ? 'ok' : 'bad', still), () => {
         const q = who(), st = (p.run && p.run.stat) || {}; if (!q) return;
-        const o = { pet: p.pet, area: this.data.area, box: null, first: x.first, nth: x.nth, hp: st.hp, hintOn: (p.data || {}).hintOn, stand: this._stand || L.stand(this._f, this._f.readTop) };
+        const o = { pet: p.pet, area: this.data.area, box: this._boxFor(kind), first: x.first, nth: x.nth, hp: st.hp, hintOn: (p.data || {}).hintOn, stand: this._stand || L.stand(this._f, this._f.readTop) };
         if (x.m === 'bad') { if (['play', 'wrong', 'judging', 'off'].indexOf(ph()) < 0) return; const a = cue.bad(c, o); if (a) q.bad(a); return; }
         if (ph() !== 'read') return;
         if (o.stand.low) this.setData({ 'view.right': o.stand.goRight });
@@ -151,7 +158,7 @@ Component({
     _busy(on) { this._m.busy(on, this._clk.now()); this._flush(); },
     onAnswer(e) { this._m.answer((e.detail || {}).answer, this._clk.now()); this._flush(); },
     onStep(e) { this._m.step(e.detail, this._clk.now()); this._flush(); },
-    onSettle(e) { this._m.settle(e.detail, this._clk.now()); this._flush(); },
+    onSettle(e) { if ((e.detail || {}).box) this._petBox = e.detail.box; this._m.settle(e.detail, this._clk.now()); this._flush(); },
     onFeel(e) { this.fireFeel((e.detail || {}).name); },
     onBusy(e) { this._busy(!!(e.detail || {}).on); },
     onTouch() { this._m.touch(this._clk.now()); this._flush(); },

@@ -8,13 +8,14 @@ const { judge } = require('../m5/fake-judge.js');
 const { KITS, clone, after } = require('./kits.js');
 const { stale } = require('./wire.js');
 const eq = assert.deepStrictEqual; let n = 0; const t = (name, f) => { f(); n += 1; console.log('✓ ' + name); };
+// 真题组件并进来以后，这份检查仍用占位题：查的是外壳，不是题
 const SH = 'pages/playrun/components/q-shell';
 
 function clock() { let now = 0, L = []; return { now: () => now, after(ms, fn) { const x = { at: now + Math.max(0, ms), fn }; L.push(x); return () => { L = L.filter((y) => y !== x); }; }, go(ms) { const end = now + ms; for (let g = 0; g < 9999; g++) { const x = L.filter((y) => y.at <= end).sort((a, b) => a.at - b.at)[0]; if (!x) break; L = L.filter((y) => y !== x); now = Math.max(now, x.at); x.fn(); } now = end; }, left: () => L.length }; }
 /** 一页：故事页该做的事都在这里（见 HOOK.md） */
 function page(name, opt) {
   const o = opt || {}, q = KITS[name], clk = clock(), pet = [], P = { clk, pet, got: [], kit: Object.assign(clone(q.kit), o.kit), done: [], hints: [] };
-  const env = world({ load, before(i) { i._clk = clk; }, measure: (i, sel) => ({ left: 0, top: 0, width: 334, height: sel === '.qs__stem' ? 64 : 90 }) });
+  const env = world({ load: (d) => load(/\/q-(?!shell)[a-z]+$/.test(d) ? SH + '/ph' : /\/run-pet$/.test(d) ? SH + '/pet-ph' : d), before(i) { i._clk = clk; }, measure: (i, sel) => ({ left: 0, top: 0, width: 334, height: sel === '.qs__stem' ? 64 : 90 }) });
   P.env = env; const props = () => ({ show: true, look: o.look || q.look, pal: 'default', pet: o.pet || 'peng', run: o.run || { stat: { hp: 5 } }, reduced: !!o.reduced, data: { kit: P.kit, hintOn: true, hints: P.hints, from: [] } });
   const s = env.mount(SH, props(), { act: (e) => P.got.push(e.detail), done: (e) => P.done.push(e.detail), feel() {} });
   P.s = s; P.put = (x) => { Object.assign(o, x); s.setProps(props()); }; P.set = (kit) => { P.kit = kit; s.setProps(props()); };
@@ -49,6 +50,7 @@ t('宠物：第二次错问要不要提示；只剩一颗心换一句；没心�
   P = page('choice', { run: { stat: { hp: 1 } } }); miss(P); eq(P.pet[0][1].line, '只剩一颗心了，慢慢来。'); P = page('choice', { run: { stat: { hp: 0 } } }); miss(P); eq(P.pet.length, 0);
   ['peng', 'douya', 'gudu', 'mashu', 'mian'].forEach((pet) => { const Q = page('choice', { pet }); Q.row('她以为带子没送到'); Q.judge(); Q.clk.go(1600); const g = Q.pet.find((x) => x[0] === 'good')[1]; eq(g.first, true); assert.ok(g.by >= 0.5 && g.by <= 0.92); assert.ok(!/阿蓬/.test(JSON.stringify(g))); });
 });
+t('宠物：站位和时机听各题自己的 pet.js', () => { const cue = require('../../../pages/playrun/components/q-shell/cue.js'), c = { bad: ['甲'], wait: { ok: 1.8, ok2: 0.8, bad: 1.75 }, spot: (a, b) => ({ right: b.n, bottom: 2, by: 0.9, tight: b.tight }) }, o = { nth: 1, hp: 3, area: {}, box: { n: 7 }, pet: 'mian' }; eq(cue.bad(c, o), { nth: 1, hp: 3, hint: false, right: 7, bottom: 2, by: 0.9, tight: undefined, line: '甲' }); eq(cue.bad(c, { ...o, box: { tight: true } }).line, ''); eq(['ok', 'ok2', 'bad'].map((k) => cue.delay(c, k)), [1800, 800, 1750]); eq(cue.delay(c, 'ok', true), 0); });
 t('提示：发 hint，页面把字放进来就显示', () => { const P = page('choice'); P.env.tap(P.s, 'qs__hint'); eq(P.got.map((x) => x.type), ['hint']); P.hints = ['没有人告诉过她后来的事。']; P.put({}); eq(P.txt('qs__say'), '没有人告诉过她后来的事。'); });
 t('返回发 close；页面收走就全放掉', () => { const P = page('choice'); P.env.tap(P.s, 'qs__back'); eq(P.got[0].type, 'close'); P.s.setProps({ show: false }); eq(P.see('qs'), 0); eq(P.clk.left(), 0); P.s.setProps({ show: true }); eq([P.see('qs'), P.s.data.phase], [1, 'play']); });
 t('五秒没动调 demo，手按着不调', () => { const P = page('choice'), k = P.kid(); let d = 0; k.demo = () => { d += 1; }; P.clk.go(10); d = 0; P.s.onTouch(); P.clk.go(5010); eq(d, 1); P.s.onBusy({ detail: { on: true } }); P.clk.go(9000); eq(d, 1); });
@@ -57,5 +59,6 @@ t('连开连关 30 次不留定时器', () => { const P = page('choice'); for (l
 t('同值重复给不多 setData', () => { const P = page('choice'); P.clk.go(20); const a = P.env.sets; for (let i = 0; i < 5; i++) P.set({ ...P.kit, version: 100 + i }); eq(P.env.sets - a, 0); });
 t('有名字、够大：能点的都有读屏的话', () => { const P = page('choice'); P.env.find(P.s, (x) => Object.keys(x.on || {}).includes('tap')).forEach((h) => assert.ok(h.n.at['aria-label'] || P.env.text(h.n), JSON.stringify(h.n.at))); });
 t('接线是新的（题组件推上来以后要跑 wire.js）', () => eq(stale(), []));
+t('截图用的源码副本是新的', () => assert.ok(require('./gen.js').fresh(), '要跑 gen.js'));
 t('源码里没有写死的宠物名', () => { const fs = require('fs'), path = require('path'), d = path.resolve(__dirname, '../../../', SH); fs.readdirSync(d).filter((f) => /\.(js|wxml|wxss)$/.test(f) && f !== 'demo.js').forEach((f) => assert.ok(!/阿蓬|豆芽|咕嘟|麻薯|绵绵/.test(fs.readFileSync(path.join(d, f), 'utf8')), f)); });
 console.log(n + ' 项全过'); process.exit(0);
