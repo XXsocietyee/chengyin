@@ -1,6 +1,7 @@
-const test = require('node:test'), assert = require('node:assert'), demo = require('../demo.js'), { read, key } = require('../engine/fields.js'), { fakeGL } = require('./gl-count.js'), { createScene } = require('../stub/scene.js'), { makeStub } = require('../stub/die.js'), { petAt } = require('../stub/pet.js'), { skin } = require('../stub/skin.js');
+const test = require('node:test'), assert = require('node:assert'), demo = require('../demo.js'), { read, key } = require('../engine/fields.js'), { fakeGL } = require('./gl-count.js'), { createScene } = require('./fake/scene.js'), { makeStub } = require('./fake/die.js'), { petAt } = require('./fake/pet.js'), { skin } = require('./fake/skin.js');
 const vm = require('vm'), fs = require('fs'), path = require('path');
-let def; vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../index.js'), 'utf8'), { require: q => require(q.replace('./', '../')), Component: d => { def = d; }, Promise });
+global.Behavior = d => d;   // 公共属性从 core/base-behavior.js 来
+let def; vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../index.js'), 'utf8'), { require: q => require(path.join(__dirname, '..', q)), Component: d => { def = d; d.properties = Object.assign({}, d.behaviors[0].properties, d.properties); }, Promise });
 /* 够用的假组件：setData 以后把 observers 叫一遍 */
 function mount() {
   let now = 0; const F = fakeGL(), clock = { now: () => now, raf: () => 1, caf() {} }, scene = createScene({ gl: F.gl, W: 390, H: 844, clock }), sk = skin('paper'), ev = [], c = { data: {}, triggerEvent: (n, d) => ev.push([n, d]) };

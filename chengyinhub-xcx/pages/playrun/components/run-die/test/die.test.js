@@ -1,4 +1,4 @@
-const test = require('node:test'), {assert, scene, rival, flush, until, shown, WAIT, makeDie, F} = require('./help'), {performance} = require('node:perf_hooks');
+const test = require('node:test'), {assert, seed, frozen, reach, scene, rival, flush, until, shown, WAIT, makeDie, F} = require('./help'), {performance} = require('node:perf_hooks');
 
 test('等 6 秒：一直在滚，没有两段一样；到了以后 3.2 秒内停', async () => {
   const S = scene(), K = makeDie(S), hop = []; let t = 0; K.on(k => k === 'bounce' && hop.push(t)); K.throw([.4, -1.4]); const P = [];
@@ -45,10 +45,14 @@ test('点一下快进：到了就停好；没到先记着', async () => {
 
 test('减弱动态：不滚不跳，直接到结果，settle 照发', async () => {
   const S = scene({reduced: true}), K = makeDie(S), ev = []; K.on(k => ev.push(k)); K.throw([1, -2]); const p0 = K.body.p.slice(); S.tick(500); assert.deepEqual(K.body.p, p0); const {r, t} = await until(S, K.land(12)); assert.equal(t, 0); assert.equal(r.face, 12); assert.equal(shown(K.body, S.view).num, 12); assert.deepEqual(ev, ['settle']);
-  await K.luck(3); await K.face('27'); K.reset(); assert.equal(K.hint(), true); assert.deepEqual(K.body.p, K.body.p); K.throw(); await K.abort(); assert.equal(K.state, 'idle'); S.free();
+  await K.luck(3); await K.face('27'); K.reset(); await K.turn(0); K.wait(true); S.tick(100); assert.ok(K.body.U.heat > .5); K.wait(false); K.throw(); await K.abort(); assert.equal(K.state, 'idle'); S.free();
 });
 
-test('幸运、换字、转身、拎、对手那颗', async () => {
+/* 175 起的六个种子是以前偶尔失败的那几次：对手那颗原地滚完，量屏幕上挪了多少。
+   一半是测试写错：圈在地上，骰子滚远了，同一个地方在屏幕上本来就会往中间挪几个像素，量屏幕量不准。
+   一半是真的：停稳时要把数字转正，贴着圈边转，有个角会探出去 0.05 个骰子。现在改成量地上：每个角都不许出圈，一点余量不留。 */
+for (const n of [1, 2, 3, 175, 231, 400, 481, 130, 211]) test('幸运、换字、转身、拎、对手那颗（种子 ' + n + '）', () => frozen(async () => {
+  seed(n);
   const S = scene(), K = makeDie(S), R = rival(S); S.tick(1500);
   for (let n = 0; n <= 5; n++) { await until(S, K.luck(n)); assert.equal(K.body.U.lk, n); assert.equal(K.body.U.au > .99, n === 5, '只有满 5 颗是金色'); }
   let v = K.luck(0, {burn: 1}); S.tick(300); assert.ok(K.body.U.burn > .2); await until(S, v); assert.equal(K.body.U.lk, 0); assert.equal(K.body.U.burn, 0);
@@ -56,11 +60,11 @@ test('幸运、换字、转身、拎、对手那颗', async () => {
   await until(S, K.face('27')); assert.equal(K.body.U.hasO, 1); await until(S, K.face(null));
   K.grab(); for (let i = 0; i < 60; i++) { K.spin(6, 2); K.carry({x: 300, y: 500}, 1 / 60); S.tick(1000 / 60); } const a = K.at(); assert.ok(Math.abs(a.x - 300) < 6 && Math.abs(a.y - 500) < 6, JSON.stringify(a)); assert.ok(K.body.U.heat > .3);
   K.throw([0, -1]); assert.equal((await until(S, K.land(20))).r.face, 20); K.glow(true); assert.deepEqual(K.body.U.res.map(q => Math.round(q * 255)), [255, 194, 51]);
-  const x0 = R.at().x; R.hop(9); S.tick(80); assert.ok(R.body.p[1] > 1.34 * 1.7); await until(S, R.roll(5)); assert.equal(R.n, 5); assert.equal(shown(R.body, S.view).num, 5); { const a = R.at(), B = R.body, pen = 1.6 * B.R * S.view.f / (-B.p[2] - B.R); assert.ok(Math.abs(a.x - x0) <= pen + 2, '滚出自己那一圈 ' + (a.x - x0)); assert.ok(Math.min(a.x - a.r, 390 - a.x - a.r) >= 12); } await until(S, R.roll(24)); assert.equal(R.n, 24); S.free();
-});
+  const w0 = R.body.p[0]; R.hop(9); S.tick(80); assert.ok(R.body.p[1] > 1.34 * 1.7); await until(S, R.roll(5)); assert.equal(R.n, 5); assert.equal(shown(R.body, S.view).num, 5); assert.ok(reach(R.body, w0) <= 2.6, '有个角滚出自己那一圈 ' + reach(R.body, w0)); { const a = R.at(); assert.ok(Math.min(a.x - a.r, 390 - a.x - a.r) >= 12); } await until(S, R.roll(24)); assert.equal(R.n, 24); S.free();
+}));
 
 test('该你扔了：自己抬一下、往前送一下，再回原处', () => {
-  const S = scene(), K = makeDie(S); assert.equal(K.hint(), false); S.tick(1500); const p = K.body.p.slice(); assert.equal(K.hint(), true); S.tick(450); assert.ok(K.body.p[1] > p[1] + 1 && K.body.p[2] < p[2] - .8); S.tick(700); assert.deepEqual(K.body.p, p); S.free();
+  const S = scene(), K = makeDie(S); assert.equal(K.hint(.05), false); S.tick(1500); const p = K.body.p.slice(); assert.equal(K.hint(.4), false, '半路不能突然跳上去'); for (let u = 0; u <= .5; u += .05) assert.equal(K.hint(u), true); assert.ok(K.body.p[1] > p[1] + 1 && K.body.p[2] < p[2] - .8); K.hint(0); assert.deepEqual(K.body.p, p); S.free();
 });
 
 test('连建连拆 30 次：贴图、程序、缓冲、钟都不剩', async () => {
