@@ -13,7 +13,7 @@ function frame(win, chrome) {
 /** 题面字号：短的照原型 20，越长越小，再长就在自己那一块里滚 */
 function stem(q, body, f) {
   const n = len(q) + len(body), fs = n <= 40 ? 20 : n <= 70 ? 18 : n <= 110 ? 16.5 : 15;
-  return { fs, lh: Math.round(fs * (n <= 40 ? 1.62 : 1.5)), max: f.qMax };
+  return { fs, lh: Math.round(fs * (n <= 40 ? 1.62 : 1.5) * 10) / 10, max: f.qMax };
 }
 /** 反馈那一两行：照原型 14.5；三行以上铺一层底、往下盖，手一碰题就收起来 */
 function note(text, f) {
@@ -21,8 +21,11 @@ function note(text, f) {
   return { long: rows > 2, max: Math.round(f.h * 0.4) };
 }
 const MSG = 44;
+// 题面底边往下多少才是题组件的 top。原型各题自己定的，组件里又各自加了一段，这里减掉，画出来才和原型同高：
+// 竹简 y0+47；排序的条从 y0+52 起（组件自己加 38）；选字、连线 y0+46；分类 y0+61（组件加 10）；选图 y0+58（组件加 8）
+const BELOW = { choice: 47, order: 14, spell: 46, match: 46, image: 50, sorting: 51 };
 /** 给题组件的那块地方。qh = 题面真正占的高 */
-function area(f, qh) { return { w: f.w, h: f.h, top: Math.round(f.qTop + Math.min(qh, f.qMax) + 8 + MSG), bottom: f.bottom, dpr: f.dpr }; }
+function area(f, qh, kind) { return { w: f.w, h: f.h, top: Math.ceil(f.qTop + Math.min(qh, f.qMax) + (BELOW[kind] || 8 + MSG)), bottom: f.bottom, dpr: f.dpr }; }
 /** 整块都归题组件，只让开返回和提示那一行；高的屏再空一点，标题和原型同高（112） */
 const whole = (f) => ({ w: f.w, h: f.h, top: Math.round(f.headTop + 44 + clamp((f.h - 568) / 276, 0, 1) * 13), bottom: f.bottom, dpr: f.dpr });
 const msgTop = (f, qh) => Math.round(f.qTop + Math.min(qh, f.qMax) + 10);
