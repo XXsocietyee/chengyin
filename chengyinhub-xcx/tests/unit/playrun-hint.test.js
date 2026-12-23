@@ -8,7 +8,7 @@ const RUN = path.resolve(__dirname, '../../pages/playrun');
 const DIR = path.join(RUN, 'components/run-hint');
 const { LOOKS, PALS } = require(path.join(RUN, 'core/look.js'));
 const { skin, contrast } = require(path.join(RUN, 'skins/index.js'));
-const { KINDS, LENGTH, SAY, plan, frame, still } = require(path.join(DIR, 'engine/draw.js'));
+const { KINDS, LENGTH, plan, frame, still } = require(path.join(DIR, 'engine/draw.js'));
 
 const opts = (kind, look = 'stardust', more = {}) => ({
   kind, from: { x: 100, y: 300 }, to: { x: 260, y: 180 }, skin: skin(look, 'default'), ...more,
@@ -36,7 +36,7 @@ test('八种手势 × 四个主题：头尾看不见，中间看得见，没有�
       assert.ok(!hidden(still(o)), `${kind} 不动的样子`);
       assert.doesNotMatch(plan(o).map((x) => x.css).concat(still(o)).join(), /NaN|undefined/);
       assert.doesNotMatch(plan(o).map((x) => x.css).join(), /clip-path|blend|filter/);
-      assert.ok(LENGTH[kind] && SAY[kind]);
+      assert.ok(LENGTH[kind]);
     }
   }
 });
@@ -103,7 +103,6 @@ test('组件：进来示范，手一碰收起，五秒后再来，做完不再�
     const c = mount(t, { show: true, kind, ...AT });
     c.adv(500);
     assert.equal(c.data.on, true, kind);
-    assert.equal(c.data.say, SAY[kind]);
     c.touch();
     assert.equal(c.data.on, false);
     c.adv(4800);
@@ -149,17 +148,15 @@ test('组件：show 关掉、没有 from 都不画；再打开重新示范', (t)
   const c = mount(t, { show: true, kind: 'tap' });
   c.adv(500);
   assert.equal(c.data.on, false);
-  assert.equal(c.data.say, '');
   c.set(AT);
   c.adv(500);
   assert.equal(c.data.on, true);
   c.set({ show: false });
   c.adv(8000);
   assert.equal(c.data.on, false);
-  c.set({ show: true, label: '点这颗骰子' });
+  c.set({ show: true });
   c.adv(500);
   assert.equal(c.data.on, true);
-  assert.equal(c.data.say, '点这颗骰子');
 });
 
 test('组件：上一帧没画完就跳过，收起不受影响', (t) => {
@@ -183,6 +180,16 @@ test('组件：driven 自己不动，听外面的', (t) => {
   assert.equal(c.data.on, true);
   c.still(false);
   assert.equal(c.data.on, false);
+});
+
+test('读屏：每种手势都有一句，能换，没在示范就不念', () => {
+  const mod = { exports: {} };
+  new Function('module', fs.readFileSync(path.join(DIR, 'say.wxs'), 'utf8'))(mod);
+  const { say } = mod.exports;
+  assert.equal(new Set(KINDS.map((kind) => say(true, AT.from, kind, ''))).size, KINDS.length);
+  assert.equal(say(true, AT.from, 'tap', '点这颗骰子'), '点这颗骰子');
+  assert.equal(say(false, AT.from, 'tap', ''), '');
+  assert.equal(say(true, null, 'tap', ''), '');
 });
 
 test('这一层不挡触摸，也没有绑任何手势', () => {

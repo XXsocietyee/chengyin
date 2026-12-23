@@ -5,16 +5,6 @@
 // o = { kind, from, to, skin }，坐标是示范层里的 px
 const KINDS = ['tap', 'drag', 'link', 'swipe', 'hold', 'tilt', 'shake', 'throw'];
 const LENGTH = { tap: 1100, drag: 1600, link: 1600, swipe: 1000, hold: 2000, tilt: 2200, shake: 1400, throw: 1500 };
-const SAY = {
-  tap: '点一下',
-  drag: '按住拖过去',
-  link: '从这一个连到另一个',
-  swipe: '滑一下',
-  hold: '按住不放',
-  tilt: '左右倾斜手机',
-  shake: '摇一摇手机',
-  throw: '按住，往上扔出去',
-};
 // 没给终点时往哪边走
 const REACH = { drag: [96, 0], link: [96, 0], swipe: [-120, 0], throw: [0, -180] };
 // 走的路弯多少，按距离算
@@ -166,10 +156,10 @@ function touchAt(kind, o, p) {
     const fly = span(0.42, 0.8, p) ** 1.6;
     const t = fly > 0 ? -0.12 + 1.12 * fly : -0.12 * back;
     const line = (u) => (u < 0 ? { x: o.from.x + (way.at(0.1).x - o.from.x) * u * 10, y: o.from.y + (way.at(0.1).y - o.from.y) * u * 10 } : way.at(u));
-    const hand = 1 - span(0.62, 0.76, p);
+    const hand = 1 - span(0.7, 0.84, p);
     return {
       tip: tip(line(Math.min(t, 0.6)), { o: on * hand }),
-      ring: t > 0.6 ? ring(way.at(0.6), 0.6, 0.9) : HIDE,
+      ring: t > 0.6 ? ring(way.at(0.6), 0.7, 0.96) : HIDE,
       ...trail(way, t, on, 0.55, b),
     };
   }
@@ -262,4 +252,4 @@ function still(o) {
   return line(o, by);
 }
 
-module.exports = { KINDS, LENGTH, SAY, plan, frame, still };
+module.exports = { KINDS, LENGTH, plan, frame, still };

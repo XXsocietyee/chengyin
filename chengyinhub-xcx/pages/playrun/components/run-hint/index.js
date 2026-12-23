@@ -2,7 +2,7 @@ const base = require('../../core/base-behavior.js');
 const { canvasClock } = require('../../core/clock.js');
 const { createNudge } = require('../../core/nudge.js');
 const { skin } = require('../../skins/index.js');
-const { LENGTH, SAY, plan, frame, still } = require('./engine/draw.js');
+const { LENGTH, plan, frame, still } = require('./engine/draw.js');
 
 // 手势示范。只画，不收触摸，不发任何事件。用法见 API.md。
 Component({
@@ -11,14 +11,14 @@ Component({
     kind: { type: String, value: 'tap' },
     from: { type: Object, value: null },
     to: { type: Object, value: null },
-    // 读屏念的那一句；不写用默认的
+    // 读屏念的那一句，say.wxs 里用；不写用默认的
     label: { type: String, value: '' },
     // 跟着外面的示范一起动时写 true，由外面调 play / still
     driven: { type: Boolean, value: false },
   },
-  data: { on: false, say: '', parts: [], moves: [] },
+  data: { on: false, parts: [], moves: [] },
   observers: {
-    'show, kind, from, to, look, pal, reduced, label, driven': function changed() {
+    'show, kind, from, to, look, pal, reduced, driven': function changed() {
       if (this.live) this.begin();
     },
   },
@@ -47,14 +47,13 @@ Component({
     begin() {
       if (this.nudge) this.nudge.free();
       this.nudge = null;
-      const { show, kind, from, to, look, pal, reduced, label, driven } = this.properties;
+      const { show, kind, from, to, look, pal, reduced, driven } = this.properties;
       this.opt = show && from ? { kind, from, to, skin: skin(look, pal) } : null;
       this.busy = false;
       this.setData({
         on: false,
         moves: [],
         parts: this.opt ? plan(this.opt) : [],
-        say: this.opt ? label || SAY[kind] || SAY.tap : '',
       });
       if (!this.opt || driven) return;
       this.nudge = createNudge({
