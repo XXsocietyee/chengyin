@@ -129,10 +129,8 @@ Component({
         return;
       }
       this.say('圈对了');
-      const done = (image) => { if (this.r === r) this.triggerEvent('settle', { seq, image, at: d.at ? { x: d.at.x, y: top + d.at.y, w: d.at.w, h: d.at.h } : null, box }); };
-      if (!d.canvas) { done(''); return; }
-      const o = { fileType: 'png', success: (x) => done(x.tempFilePath), fail: () => done('') };
-      if (typeof d.canvas.toTempFilePath === 'function') d.canvas.toTempFilePath(o); else wx.canvasToTempFilePath(Object.assign({ canvas: d.canvas }, o));
+      const at = d.at ? { x: d.at.x, y: top + d.at.y, w: d.at.w, h: d.at.h } : null;
+      Promise.resolve(d.image || '').then((image) => { if (this.r === r) this.triggerEvent('settle', { seq, image, at, box }); });
     },
     demo() { if (this.r) this.r.m.demo(); },
     skip() { if (this.r) this.r.m.skip(); },

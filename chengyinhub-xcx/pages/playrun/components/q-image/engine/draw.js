@@ -1,8 +1,9 @@
 'use strict';
 // 选图怎么画。openGl 是原型那四种材料；拿不到 webgl、贴图传不上去时用 openFlat，一样能看、能圈、能做完。
-// 两种都是 { pics(画布们), paint(model), shot(框) → {canvas} | null, free() }
+// 两种都是 { pics(画布们), paint(model), shot(框) → 成品图路径, free() }
 const { hex, lum, mix, smooth, noise } = require('../../q-kit/u.js');
 const { program, quad, tex, uniforms } = require('../../q-kit/gl.js');
+const { shot, save } = require('../../q-kit/shot.js');
 const { colors } = require('../../q-kit/colors.js');
 const { VS, TONE, frag } = require('./glsl.js');
 
@@ -89,32 +90,12 @@ function openGl(st, look, pal) {
     },
     // 成品图：四边化开再画一次，读出来放进刚好那么大的画布。要在画完的同一刻调
     shot(m, box) {
-      const k = st.dpr;
-      const x = Math.max(0, Math.round(box.x * k));
-      const y = Math.max(0, Math.round(box.y * k));
-      const w = Math.min(st.canvas.width - x, Math.round(box.w * k));
-      const h = Math.min(st.canvas.height - y, Math.round(box.h * k));
-      const off = w > 0 && h > 0 ? st.make2d(w, h) : null;
-      if (!off) return null;
-      const px = new Uint8Array(w * h * 4);
       m.g.crop = true;
       this.paint(m);
-      gl.readPixels(x, st.canvas.height - y - h, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const image = shot(st, box);   // 当场就把像素读走了
       m.g.crop = false;
       this.paint(m);
-      const im = off.ctx.createImageData(w, h);
-      for (let r = 0; r < h; r += 1) {
-        for (let c = 0, i = (h - 1 - r) * w * 4, j = r * w * 4; c < w; c += 1, i += 4, j += 4) {
-          const a = px[i + 3];
-          const u = a ? 255 / a : 0;   // 颜色乘过透明度，除回去
-          im.data[j] = px[i] * u;
-          im.data[j + 1] = px[i + 1] * u;
-          im.data[j + 2] = px[i + 2] * u;
-          im.data[j + 3] = a;
-        }
-      }
-      off.ctx.putImageData(im, 0, 0);
-      return off.canvas;
+      return image;
     },
     free() { A.concat(G, F, N).forEach((t) => t.free()); q.free(); prog.free(); tone.free(); },
   };
@@ -204,7 +185,7 @@ function openFlat(st, look, pal) {
     shot(m, box) {
       const k = st.dpr;
       const off = st.make2d(box.w * k, box.h * k);
-      if (!off) return null;
+      if (!off) return Promise.resolve('');
       const { width: w, height: h } = off.canvas;
       off.ctx.drawImage(st.canvas, box.x * k, box.y * k, w, h, 0, 0, w, h);
       off.ctx.globalCompositeOperation = 'destination-in';
@@ -218,7 +199,7 @@ function openFlat(st, look, pal) {
         off.ctx.fillStyle = l;
         off.ctx.fillRect(0, 0, w, h);
       });
-      return off.canvas;
+      return save(off.canvas);   // 二维画布画过别的域名的图，不能读像素，整张搬过来存
     },
     free() { list = []; },
   };

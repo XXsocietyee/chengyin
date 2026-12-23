@@ -10,7 +10,7 @@ const LATE = 8;       // 一张图最多等几秒，等不到先写字；后来�
 
 /**
  * o = { st, clock, look, pal, reduced, options, W, H, seed, say(),
- *       answer(i) settle({ok, at, canvas}) feel(name) busy(on) step(n) loaded({R, plain}) }
+ *       answer(i) settle({ok, at, image 路径的承诺}) feel(name) busy(on) step(n) loaded({R, plain}) }
  * st 是 stage() 的结果，clock 是 q-kit 的 Clock。贴图传不上去会叫 o.flat()，外面换一块二维画布再开。
  */
 function open(o) {
@@ -26,7 +26,7 @@ function open(o) {
     settle(d) {
       if (!d.ok || !d.at) { o.settle(d); return; }
       pen.paint(m);
-      o.settle({ ok: true, at: d.at, canvas: pen.shot(m, d.at) });
+      o.settle({ ok: true, at: d.at, image: pen.shot(m, d.at).catch(() => '') });
     },
   });
   function loop(dt, now) {

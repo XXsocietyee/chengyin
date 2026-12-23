@@ -31,6 +31,8 @@ function scene(at, opt, proto) {
       const data = C.question(kit, env.look);
       const y0 = top - ROOM;
       const H = bottom - y0;
+      // 网页里没有存图的接口，补一个
+      env.root.ownerDocument.defaultView.HTMLCanvasElement.prototype.toTempFilePath = function (o) { o.success({ tempFilePath: this.toDataURL() }); };
       let made;
       let st;
       let r;
@@ -50,7 +52,16 @@ function scene(at, opt, proto) {
             const v = C.receipt(kit, data);
             clock.wait(60).then(() => r.m.receive(v.all ? { kind: 'win', pick: i } : { kind: 'wrong' }));
           },
-          settle(d) { if (x.act === 'keep' && d.canvas) { cv.remove(); d.canvas.style.cssText = `position:absolute;left:${d.at.x}px;top:${y0 + d.at.y}px;width:${d.at.w}px;height:${d.at.h}px;outline:1px dashed #888`; env.root.appendChild(d.canvas); } },
+          settle(d) {
+            if (x.act !== 'keep' || !d.image) return;
+            d.image.then((src) => {
+              cv.remove();
+              const im = env.root.ownerDocument.createElement('img');
+              im.src = src;
+              im.style.cssText = `position:absolute;left:${d.at.x}px;top:${y0 + d.at.y}px;width:${d.at.w}px;height:${d.at.h}px;outline:1px dashed`;
+              env.root.appendChild(im);
+            });
+          },
           feel() {}, busy() {}, step() {}, loaded() { made(); },
         });
       };
