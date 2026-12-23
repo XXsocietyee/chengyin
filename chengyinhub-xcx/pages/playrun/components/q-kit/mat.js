@@ -3,6 +3,7 @@
 const { clamp, mix, hex, mixHex, noise } = require('./u.js');
 const { program, quad, tex, uniforms } = require('./gl.js');
 const { offscreen } = require('./stage.js');
+const pen = require('./pen.js');
 const { NEON } = require('./colors.js');
 const { VS, COM, FS } = require('./mat-glsl.js');
 
@@ -152,7 +153,7 @@ function glyph(ch, w, h, st, font) {
   x.textAlign = 'center';
   x.fillStyle = '#fff';   /* ds-ok 画布里的材料色 */
   const oy = Math.round(z * 1.15);
-  x.fillText(ch, bw / 2, oy);
+  pen.fill(x, ch, bw / 2, oy, face);
   const box = inkBox(x.getImageData(0, 0, bw, bh).data, bw, bh);
   const gw = box.x[1] - box.x[0];
   const gh = box.y[1] - box.y[0];
@@ -169,7 +170,7 @@ function glyph(ch, w, h, st, font) {
     x.fillStyle = '#fff';   /* ds-ok 画布里的材料色 */
     x.translate(w / 2, h / 2);
     x.scale(kx, ky);
-    x.fillText(ch, -cx, -cy);
+    pen.fill(x, ch, -cx, -cy, face);
     const d = x.getImageData(0, 0, w, h).data;
     for (let i = 0; i < a.length; i += 1) a[i] = d[i * 4 + 3] / 255;
   }
