@@ -337,10 +337,46 @@ body.tw{background:#101012}
 .fin-l{position:absolute;inset:0;z-index:80;overflow:hidden;color:var(--ink);opacity:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}.fin-l.on{opacity:1}
 .fin-s{position:absolute;inset:0}
 .fin-b{position:absolute;z-index:9;width:239px;height:54px;border-radius:27px;background:#fff;color:#111;font:700 16px/54px var(--ui);letter-spacing:.12em;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .12s}.fin-b.on{opacity:1;pointer-events:auto}.fin-b:active{transform:scale(.97)}.fin-b:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
-/* map */
-/* keep */
-/* seal */
-/* pass */
+/* 地图走一遍。【map】 */
+.fin-map{background:var(--bg)}
+.fin-map>canvas,.map-k{position:absolute;left:0;top:0;width:100%;height:100%}
+.map-k{background:#000;opacity:0}
+.map-f{position:absolute;left:0;right:0;bottom:0;height:230px;background:linear-gradient(to top,rgba(var(--bg-rgb),1) 0,rgba(var(--bg-rgb),.94) 48%,rgba(var(--bg-rgb),0) 100%)}
+.map-n,.map-p,.map-s{position:absolute;left:0;top:0;will-change:transform,opacity}
+.map-n{width:36px;height:36px;margin:-18px 0 0 -18px}.map-n canvas{position:absolute;inset:0;width:100%;height:100%}
+.map-p{width:58px;height:61px;margin:-57px 0 0 -29px}.map-p canvas{position:absolute;inset:0;width:100%;height:100%}
+.map-p i{position:absolute;left:11px;right:11px;bottom:1px;height:9px;border-radius:50%;background:radial-gradient(closest-side,rgba(20,10,0,.5),rgba(20,10,0,0))}
+.map-p b{position:absolute;left:50%;bottom:-3px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--bg),0 2px 8px rgba(0,0,0,.4)}
+.map-s>*{position:absolute;left:0;top:0;margin:0}
+.map-s>i{border-radius:3px;background:rgba(20,10,0,.5);box-shadow:0 4px 12px 2px rgba(20,10,0,.42)}
+.fin-l[data-look=stardust] .map-s>i{border-radius:50%}
+.map-w{position:absolute;left:26px;font-family:var(--fd);font-weight:700;color:var(--ink);line-height:44px;height:44px;white-space:nowrap;transform-origin:0 50%;will-change:transform,opacity;opacity:0}
+.map-c{position:absolute;right:26px;font:600 17px/44px var(--fd);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kc{position:absolute;left:-140px;top:-196px;width:280px;height:392px;will-change:transform}
+.kc-c{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
+.kc-c>canvas,.kc-f>canvas,.kc-b>canvas{position:absolute;left:0;top:0;width:280px;height:392px}
+.kc-f,.kc-b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.kc-f{transform:translateZ(1.5px)}.kc-b{transform:rotateY(180deg) translateZ(1.5px)}
+.kc-e1{transform:translateZ(.5px)}.kc-e2{transform:translateZ(-.6px)}
+.kc-shadow{position:absolute;left:-30px;top:-22px;width:340px;height:452px}
+.kc-sh{position:absolute;inset:12px;overflow:hidden;pointer-events:none}.kc-sh i{position:absolute;left:-60%;top:-10%;width:220%;height:120%;background:linear-gradient(90deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.55) 45%,rgba(255,255,255,.95) 50%,rgba(255,255,255,.4) 56%,rgba(255,255,255,0) 72%)}
+[data-look=stardust] .kc-sh i,.kc-f[data-look=stardust] .kc-sh i{background:linear-gradient(90deg,rgba(150,190,255,0) 26%,rgba(150,190,255,.5) 40%,rgba(255,255,255,.95) 49%,rgba(255,190,240,.55) 57%,rgba(180,255,226,.35) 64%,rgba(180,255,226,0) 76%)}
+.kc-dice{position:absolute;inset:0}.kc-dice .kc-die.dz-die{position:absolute;width:62px;height:62px;margin:-31px;filter:drop-shadow(0 4px 5px rgba(0,0,0,.4))}.kc-dice .kc-die b{font-size:22px}
+.kc-st{position:absolute;left:0;top:0}.kc-st>*{position:relative;margin:0!important;animation:none!important}
+.kc-die .kc-hx{position:absolute;inset:0;width:100%;height:100%}.kc-hx path{fill:#14181b;stroke:var(--qe);stroke-width:1.2;stroke-linejoin:round}[data-look=paper] .kc-hx,[data-look=stardust] .kc-hx{display:none}
+.kc-f:not([data-look=paper]):not([data-look=stardust]) .kc-die b{-webkit-text-fill-color:color-mix(in srgb,var(--dyn) 55%,#fff)}
+/* 印章：几张烘好的图叠着，每帧只改 transform 和 opacity */
+.seal-t{position:absolute;left:0;top:0;width:200px;height:200px;margin:-100px 0 0 -100px;pointer-events:none}
+.seal-t canvas{position:absolute;left:0;top:0;will-change:transform}
+/* 护照【pass】 */
+.pp-st,.pp-g{position:absolute;left:0;top:0;width:0;height:0}.pp-st{width:100%;height:100%;overflow:hidden}
+.pp-g{transform-origin:0 0;will-change:transform}
+.pp-g>*,.pp-q>*{position:absolute}.pp-q{transform-origin:50% 0;will-change:transform}.pp-q>*{left:0;top:0;width:100%;height:100%;display:block}
+.pp-g canvas,.pp-c canvas{display:block}.pp-sh{background:#000;pointer-events:none}
+.pp-k{overflow:hidden}
+.pp-t{position:absolute;left:0;right:0;display:flex;justify-content:center;align-items:flex-end;white-space:nowrap;font-family:var(--fd);font-weight:700;color:#f6f2e8;line-height:1}.pp-t i{font-style:normal;display:block;transform-origin:50% 100%}
+.fin-l[data-look=stardust] .pp-t,.fin-l[data-look=survival] .pp-t{font-weight:400}
+.pp-pet{position:absolute;left:0;top:0;transform-origin:50% 100%}
+.pp-c{position:absolute}
 .tl-p{position:absolute;inset:0}.tl-i{position:absolute;will-change:transform,opacity}.tl-i>*{position:absolute;margin:0!important}
 .tl-i>.stamp,.tl-i>.tkt{left:0;top:0;animation:none!important;transform:none}
 .tl-ph{inset:0;padding:5% 5% 19%;background:#fbfaf6;box-shadow:0 1px 1px rgba(0,0,0,.25),0 6px 12px rgba(0,0,0,.24)}.tl-ph img{display:block;width:100%;height:100%;object-fit:cover;filter:contrast(.96) saturate(.92)}
@@ -349,10 +385,17 @@ body.tw{background:#101012}
 .tl-it.itile{left:0;top:0;width:58px;height:58px}.tl-it.itile--3d{filter:drop-shadow(0 5px 4px rgba(0,0,0,.34))}
 .tl-die.dz-die{left:0;top:0;width:60px;height:60px}.tl-die.dz-die b{font-size:21px}
 [data-look=cyber] .tl-cl{clip-path:none;border-radius:3px;background:#e9ebee;font-family:var(--ui)}[data-look=cyber] .tl-cl span{font-family:var(--ui)}[data-look=survival] .tl-cl{background:linear-gradient(94deg,rgba(0,0,0,.12),transparent 14%),#cdd0c6}
+/* 「纸本」的变法：票是一封折好的信。morph-a */
+.mo-r{position:absolute;inset:0;z-index:6;overflow:hidden;pointer-events:none}
+.mo-p{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;visibility:hidden}
+.mo-p>i,.mo-p>b{position:absolute;inset:0;display:block}
+.mo-p>.mo-d{background:#120c04;opacity:0}
+.mo-c{position:absolute;left:0;top:0;overflow:hidden}
+.mo-c>*{position:absolute!important;left:0!important;top:0!important;margin:0!important;transform:none!important;opacity:1!important;visibility:inherit!important;box-shadow:none!important}
+.mo-f{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}
+.mo-cv{position:absolute;left:0;top:0;width:100%;height:100%}.mo-bk{position:absolute}.mo-bk>*{position:absolute;inset:0}
 
-
-
-
+/* 「城市」的变法全画在一块画布上，不用样式。morph-a */
 /* 票夹。【卡片手感】纯黑底；卡是画布画的 */
 .wlt{position:absolute;inset:0;overflow:hidden;font-family:var(--ui)}.wlt-scr{background:#050505!important}
 .wlt-gl{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
