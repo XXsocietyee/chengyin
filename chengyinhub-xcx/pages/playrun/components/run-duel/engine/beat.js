@@ -15,6 +15,6 @@ module.exports = {
     walk: 700                                   // 问要不要重掷时，一步多久
   },
   NET: { wait: 8000, hold: 2500, land: 6000, back: 900, limit: 3950 },
-  HINT: { first: 600, again: 5000, taunt: [2000, 2300, 1300] },
+  HINT: { first: 600, taunt: [2000, 2300, 1300] },
   SAY: { fool: n => '才 ' + n + '？', end: '这回，我可不让你。', edge: '别停那儿！', wait: '等等……', ask: '认输？', re: '还来？' }
 };

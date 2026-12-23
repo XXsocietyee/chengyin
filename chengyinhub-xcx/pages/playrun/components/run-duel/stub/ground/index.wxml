@@ -1,1 +1,0 @@
-<view wx:if="{{show}}" class="g look-{{look}}"><view class="p" style="{{s}}"><text class="t">{{name}}</text></view></view>

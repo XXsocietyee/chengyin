@@ -45,7 +45,7 @@ test('点一下快进：到了就停好；没到先记着', async () => {
 
 test('减弱动态：不滚不跳，直接到结果，settle 照发', async () => {
   const S = scene({reduced: true}), K = makeDie(S), ev = []; K.on(k => ev.push(k)); K.throw([1, -2]); const p0 = K.body.p.slice(); S.tick(500); assert.deepEqual(K.body.p, p0); const {r, t} = await until(S, K.land(12)); assert.equal(t, 0); assert.equal(r.face, 12); assert.equal(shown(K.body, S.view).num, 12); assert.deepEqual(ev, ['settle']);
-  await K.luck(3); await K.face('27'); K.reset(); assert.equal(K.hint(), true); assert.deepEqual(K.body.p, K.body.p); K.throw(); await K.abort(); assert.equal(K.state, 'idle'); S.free();
+  await K.luck(3); await K.face('27'); K.reset(); await K.turn(0); K.wait(true); S.tick(100); assert.ok(K.body.U.heat > .5); K.wait(false); K.throw(); await K.abort(); assert.equal(K.state, 'idle'); S.free();
 });
 
 test('幸运、换字、转身、拎、对手那颗', async () => {
@@ -60,7 +60,7 @@ test('幸运、换字、转身、拎、对手那颗', async () => {
 });
 
 test('该你扔了：自己抬一下、往前送一下，再回原处', () => {
-  const S = scene(), K = makeDie(S); assert.equal(K.hint(), false); S.tick(1500); const p = K.body.p.slice(); assert.equal(K.hint(), true); S.tick(450); assert.ok(K.body.p[1] > p[1] + 1 && K.body.p[2] < p[2] - .8); S.tick(700); assert.deepEqual(K.body.p, p); S.free();
+  const S = scene(), K = makeDie(S); assert.equal(K.hint(.05), false); S.tick(1500); const p = K.body.p.slice(); assert.equal(K.hint(.4), false, '半路不能突然跳上去'); for (let u = 0; u <= .5; u += .05) assert.equal(K.hint(u), true); assert.ok(K.body.p[1] > p[1] + 1 && K.body.p[2] < p[2] - .8); K.hint(0); assert.deepEqual(K.body.p, p); S.free();
 });
 
 test('连建连拆 30 次：贴图、程序、缓冲、钟都不剩', async () => {
