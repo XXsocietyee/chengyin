@@ -12,6 +12,7 @@ const T = {
   loose: 700,       // 接不住的那一次答错了，隔多久说话
   wrongMax: 6000,   // 题组件没说演完时的兜底
   rightMax: 14000,
+  holdMax: 60000,   // 手还没放开（排序捋到一半停着），兜底等久一点
   instant: 1500,    // 重进已答对的题：成品图最多等这么久
   fly: 620,         // 飞回故事，原型 core.js done()
 };
@@ -217,7 +218,7 @@ function Machine(opt) {
 
   /* ---------- 手和时间 ---------- */
   function say(t, isBad) { msg = t || ''; bad = !!isBad; }
-  function busy(on, t) { if (t != null) now = t; hold = !!on; if (on) touch(); }
+  function busy(on, t) { if (t != null) now = t; if (hold && !on && (ph === 'wrong' || ph === 'right')) phAt = now; hold = !!on; if (on) touch(); }
   function touch(t) { if (t != null) now = t; if (ph === 'play' && msg) say(''); }
   function onStep(s, t) { if (t != null) now = t; step = s || null; }
   /** 要提示。文字由页面放进 data.hints 再回来 */
@@ -229,7 +230,7 @@ function Machine(opt) {
     if (ph === 'judging') {
       fire();
       if (sent && sent.at != null && now - sent.at >= T.giveup) failed();
-    } else if (ph === 'wrong') { if (instant || now - phAt >= (loose ? T.loose : T.wrongMax)) settle({ seq: rec.seq }); } else if (ph === 'right') { if (now - phAt >= (instant ? T.instant : T.rightMax)) settle({ seq: rec.seq }); } else if (ph === 'fly') { if (now - phAt >= T.fly) go('done'); }
+    } else if (ph === 'wrong') { if (instant || now - phAt >= (hold ? T.holdMax : loose ? T.loose : T.wrongMax)) settle({ seq: rec.seq }); } else if (ph === 'right') { if (now - phAt >= (instant ? T.instant : hold ? T.holdMax : T.rightMax)) settle({ seq: rec.seq }); } else if (ph === 'fly') { if (now - phAt >= T.fly) go('done'); }
   }
   /** 下一次该叫 tick 的时刻；没有就是 0 */
   function due() {
@@ -237,8 +238,8 @@ function Machine(opt) {
   }
   function mine() {
     if (ph === 'judging' && sent) return sent.at == null ? coolUntil : now - sent.at < T.wait ? sent.at + T.wait : sent.at + T.giveup;
-    if (ph === 'wrong') return instant ? now + 1 : phAt + (loose ? T.loose : T.wrongMax);
-    if (ph === 'right') return phAt + (instant ? T.instant : T.rightMax);
+    if (ph === 'wrong') return instant ? now + 1 : phAt + (hold ? T.holdMax : loose ? T.loose : T.wrongMax);
+    if (ph === 'right') return phAt + (instant ? T.instant : hold ? T.holdMax : T.rightMax);
     return ph === 'fly' ? phAt + T.fly : 0;
   }
 
