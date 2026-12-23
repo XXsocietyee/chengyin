@@ -224,16 +224,23 @@ class PersonalDataCopyMySqlIT {
     @Test
     void secretsHashesAndFullProviderIdsNeverAppear() throws Exception {
         String text = new ObjectMapper().writeValueAsString(copyOf(A));
-        for (String forbidden : List.of("A-password", "A-wx-openid-full", "A-union-full", "A-ip", "A-verification_code",
+        for (String forbidden : List.of("A-password", "A-wx-openid-full", "A-union-full", "A-verification_code",
                 "A-qrcode_url", "A-phone_hash", "A-request_hash", "A-payload_hash", "A-claim_fingerprint",
                 "A-request_fingerprint", "A-mark", "A-receiver_id",
                 // 使用记录与工单:设备/网络、他人 id、技术列
-                "A-ip_address", "A-user_agent", "A-source_ip", "A-creator_weights_json", "A-anonymous_id",
+                "A-creator_weights_json", "A-anonymous_id",
                 "A-session_id", "A-event-0", "A-actor_scope",
                 // 页面路径与 JSON 里路径的查询串
                 "INV-SECRET", "fromMember", "SHARE-TOKEN", "JOIN-SECRET", "CARD-SECRET")) {
             assertFalse(text.contains(forbidden), "副本里不得出现 " + forbidden);
         }
+        // 本人自己的 IP 与设备文字:登录 IP、同意时的 IP、浏览详情页的 IP 与设备、提交工单时的 IP 都在副本里。
+        JsonNode own = copyOf(A);
+        assertEquals("A-ip", own.at("/sections/profile/rows/0/login_ip").asText());
+        assertEquals("A-ip_address", own.at("/sections/consents/rows/0/ip_address").asText());
+        assertEquals("A-ip_address", own.at("/sections/pageViews/rows/0/ip_address").asText());
+        assertEquals("A-user_agent", own.at("/sections/pageViews/rows/0/user_agent").asText());
+        assertEquals("A-source_ip", own.at("/sections/supportTickets/rows/0/source_ip").asText());
         JsonNode phone = copyOf(A).at("/sections/signInMethods/rows/0");
         assertEquals("phone", phone.get("method").asText());
         assertEquals("138****5201", phone.get("value").asText());

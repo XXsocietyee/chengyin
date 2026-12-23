@@ -23,7 +23,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
 
     <select id="selectProfile" resultType="java.util.LinkedHashMap">
-        select id, user_type, role, level_id, name, wechat, status, freeze_end_time, login_time, nickname, avatar, sex, area_id, birthday, tag_ids, case_pics, case_introducton, website, work_address, introduction, point, balance, deregister_status, create_time, deregister_apply_time, deregister_execute_after, hero_bg
+        select id, user_type, role, level_id, name, wechat, status, freeze_end_time, login_time, nickname, avatar, sex, area_id, birthday, tag_ids, case_pics, case_introducton, website, work_address, introduction, point, balance, deregister_status, create_time, deregister_apply_time, deregister_execute_after, hero_bg, login_ip
         from ums_member where id = #{memberId}
     </select>
 
@@ -44,7 +44,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
     <select id="selectConsents" resultType="java.util.LinkedHashMap">
-        select id, doc_type, doc_version, scene, event_type, occurred_at, scope_type, scope_id
+        select id, doc_type, doc_version, scene, event_type, occurred_at, scope_type, scope_id, ip_address
         from consent_record
         where member_id = #{memberId} and id &gt; #{afterId}
         order by id limit #{limit}
@@ -245,7 +245,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
     <select id="selectPageViews" resultType="java.util.LinkedHashMap">
-        select id, browse_type, target_id, target_title, browse_time, browse_duration
+        select id, browse_type, target_id, target_title, browse_time, browse_duration, ip_address, user_agent
         from tms_browse_record
         where member_id = #{memberId} and id &gt; #{afterId}
         order by id limit #{limit}
@@ -262,7 +262,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <!-- 同上:索引 idx_support_ticket_member_id (member_id, id) 由同一 migration 建。 -->
     <select id="selectSupportTickets" resultType="java.util.LinkedHashMap">
-        select id, ticket_no, ticket_type, contact, order_no, content, status, create_time, update_time
+        select id, ticket_no, ticket_type, contact, order_no, content, status, create_time, update_time, source_ip
         from cms_support_ticket force index (idx_support_ticket_member_id)
         where member_id = #{memberId} and id &gt; #{afterId}
         order by id limit #{limit}

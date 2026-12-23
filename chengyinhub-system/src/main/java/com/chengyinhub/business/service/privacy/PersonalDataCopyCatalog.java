@@ -81,10 +81,12 @@ public final class PersonalDataCopyCatalog {
                 in("id", "user_type", "role", "level_id", "name", "wechat", "status", "freeze_end_time", "login_time",
                         "nickname", "avatar", "sex", "area_id", "birthday", "tag_ids", "case_pics", "case_introducton",
                         "website", "work_address", "introduction", "point", "balance", "deregister_status",
-                        "create_time", "deregister_apply_time", "deregister_execute_after", "hero_bg"),
+                        "create_time", "deregister_apply_time", "deregister_execute_after", "hero_bg",
+                        // 本人最近一次登录的 IP(只存最新一次;App 登录目前只更新 login_time)
+                        "login_ip"),
                 out(Reason.SECRET, "password"),
                 out(Reason.OTHER_PERSON, "invite_user_id"),
-                out(Reason.INTERNAL_RISK, "login_ip", "mark"),
+                out(Reason.STAFF, "mark"),
                 out(Reason.STAFF, "create_by", "update_by"),
                 out(Reason.TECHNICAL, "del_flag", "update_time", "nickname_key")));
         sections.add(section("signInMethods", "ums_member", "登录方式（脱敏）", false,
@@ -97,9 +99,9 @@ public final class PersonalDataCopyCatalog {
                 out(Reason.STAFF, "create_by", "update_by"),
                 out(Reason.TECHNICAL, "update_time", "request_id")));
         sections.add(section("consents", "consent_record", "同意与撤回记录", true,
-                in("id", "doc_type", "doc_version", "scene", "event_type", "occurred_at", "scope_type", "scope_id"),
+                in("id", "doc_type", "doc_version", "scene", "event_type", "occurred_at", "scope_type", "scope_id",
+                        "ip_address"),
                 out(Reason.OWNER, "member_id"),
-                out(Reason.INTERNAL_RISK, "ip_address"),
                 out(Reason.TECHNICAL, "request_id", "create_time")));
         sections.add(section("tickets", "cms_registration", "报名与门票", true,
                 in("id", "registration_no", "parent_order_no", "owner_type", "owner_id", "activity_title", "ticket_id",
@@ -227,9 +229,9 @@ public final class PersonalDataCopyCatalog {
                 out(Reason.TECHNICAL, "anonymous_id", "session_id", "idempotency_key", "actor_scope", "create_time")));
         // 服务端自记的详情页浏览(目前只有活动详情页写)。
         sections.add(section("pageViews", "tms_browse_record", "浏览过的主题与活动详情页", true,
-                in("id", "browse_type", "target_id", "target_title", "browse_time", "browse_duration"),
+                in("id", "browse_type", "target_id", "target_title", "browse_time", "browse_duration",
+                        "ip_address", "user_agent"),
                 out(Reason.OWNER, "member_id"),
-                out(Reason.INTERNAL_RISK, "ip_address", "user_agent"),
                 out(Reason.STAFF, "create_by", "update_by"),
                 out(Reason.TECHNICAL, "create_time", "update_time")));
         // 由使用记录算出的兴趣画像(一人一行)。创作者权重的键是别的会员的 id,不放。
@@ -241,9 +243,8 @@ public final class PersonalDataCopyCatalog {
         // 不要和上面的 tickets(活动门票)混淆。
         sections.add(section("supportTickets", "cms_support_ticket", "我提交的客服工单", true,
                 in("id", "ticket_no", "ticket_type", "contact", "order_no", "content", "status", "create_time",
-                        "update_time"),
-                out(Reason.OWNER, "member_id"),
-                out(Reason.INTERNAL_RISK, "source_ip")));
+                        "update_time", "source_ip"),
+                out(Reason.OWNER, "member_id")));
         SECTIONS = Collections.unmodifiableList(sections);
     }
 

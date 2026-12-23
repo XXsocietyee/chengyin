@@ -71,8 +71,8 @@ class PersonalDataCopyCatalogCoverageTest {
     void secretsHashesAndRawProviderIdsAreNeverIncludedPlain() {
         // 按下划线分词比对，geohash7（地点精度）这类不是哈希的列不误伤。
         List<String> forbidden = Arrays.asList("password", "token", "hash", "fingerprint", "secret", "open_id",
-                "openid", "union_id", "apple_id", "verification_code", "qrcode", "id_card", "ip_address", "login_ip",
-                "transaction_id");
+                "openid", "union_id", "apple_id", "verification_code", "qrcode", "id_card", "transaction_id");
+        // 本人自己的 IP 与设备文字(登录、同意、浏览、工单)按负责人 2026-12-23 的决定放进副本,不在此列。
         for (Section section : PersonalDataCopyCatalog.sections()) {
             for (Column column : section.columns()) {
                 if (!column.included() || column.treatment() != Treatment.PLAIN) continue;
