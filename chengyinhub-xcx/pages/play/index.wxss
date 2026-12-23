@@ -2737,6 +2737,9 @@ page { background: var(--cy-color-bg-page); }
 .chfull.dice-bar .compass__dial, .chfull.dice-bar .fx-story__act { background: var(--pop); }
 .chfull.dice-bar .fx-story__act { position: relative; border-radius: var(--r); }
 .chfull.dice-bar .is-word { width: auto; padding: 0 31rpx; font-size: 29rpx; font-weight: 600; } /* ds-ok 网页 .pm-st:15px、左右 16 */
+/* 看上去 81rpx，手指按 88rpx；「故事」那颗更宽，按满整颗 */
+.dice-bar .fx-story__act::after { content: ''; position: absolute; left: 50%; top: 50%; width: 88rpx; height: 88rpx; transform: translate(-50%, -50%); }
+.dice-bar .fx-story__act.is-word::after { width: 100%; }
 .dice-ic { width: 38rpx; height: 38rpx; } /* ds-ok 同 .ptb-bag */
 .chfull.is-proto .hero.dice-cover { margin: 12rpx -58rpx 65rpx; } /* ds-ok 掷骰主题的章首图：出血到屏边，同 .hero */
 .chfull.is-proto .chfull__para.is-pic:not(.ch-cin__hide) { opacity: 1 !important; } /* 揭开就是它的进场，不再跟着正文变淡（网页 run.css:33） */

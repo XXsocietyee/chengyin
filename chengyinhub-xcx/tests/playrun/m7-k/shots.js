@@ -32,7 +32,7 @@ const STATES = {
   回故事: { one: 1, prep: start, async mini(m) { await ready(m); await petIn(m); await m.adv(4000, 48); await page(m, '(p) => p.openLeaveConfirm()'); await frames(m, [0, 200, 440, 620, 1000]) }, async web(w) { await story(w); await w.ev(() => openWalk({ pet: true, play: false })); await w.adv(4000); await w.ev(() => PET.w.close()); await frames(w, [0, 200, 440, 620, 1000]) } },
   得到零件: { one: 1, prep: start, async mini(m) { await ready(m); await petIn(m); await m.adv(3000, 48); await page(m, "(p) => p.onDicePage({ detail: { type: 'pet.take', payload: { stop: 1, part: 'key' } } })"); await frames(m, [120, 700, 2500, 3300]) }, async web(w) { await story(w); await w.ev(() => openWalk({ pet: true, play: false })); await w.adv(3000); await w.ev(() => { ITEMS.leg0 = { n: '铜钥匙', g: '铜', fx: '第 1 站用', c: '#e9dcc0', img: '' }; itemGive('leg0', '路上') }); await frames(w, [120, 700, 2500, 3300]) } },
   掷骰的顶栏: { async mini(m) { await m.until('d.storyIntro.show && d.dice.ready', '出发页'); await m.tap('.st-intro__go'); await m.until("d.dice.scene === 'open'", '开局'); await m.adv(5200, 48) }, async web(w) { await w.go('start'); await w.adv(5200) } },
-  下一站卡片: { props: 1, prep: start, async mini(m) { await ready(m); await m.ev(() => { const e = [...document.querySelectorAll('.dice-obj')].find((x) => x.getBoundingClientRect().width); e.scrollIntoView({ block: 'center' }) }); await m.adv(1500, 48) }, async web(w) { await story(w); await w.ev(() => document.querySelector('.rd .nx__obj').scrollIntoView({ block: 'center' })); await w.adv(1500) } },
+  下一站卡片: { props: 1, prep: start, async mini(m) { await ready(m); await page(m, "(p) => p._dicePet.run(Object.assign({}, p._dice && p.data.dice.run, { sessionId: 's1', road: { now: 1, over: false }, deeds: [], leg: { stop: 1, thing: 'radio' } }))"); await m.adv(300); await m.ev(() => { const e = [...document.querySelectorAll('.dice-obj')].find((x) => x.getBoundingClientRect().width); e.scrollIntoView({ block: 'center' }) }); await m.adv(1500, 48) }, async web(w) { await story(w); await w.ev(() => document.querySelector('.rd .nx__obj').scrollIntoView({ block: 'center' })); await w.adv(1500) } },
 }
 for (const id of ['douya', 'gudu', 'mashu', 'mian']) STATES['换成' + id] = { mine: 1, one: 1, prep: (s) => start(s, id), async mini(m) { await ready(m); await m.snap(); await petIn(m); await m.adv(4000, 48); await m.snap() } }
 if (process.argv.includes('--list')) { console.log(Object.keys(STATES).join('\n')); process.exit(0) }
@@ -90,7 +90,8 @@ async function sheet(br, file, rows, w) {
       const arr = (r) => (r && r.png ? [].concat(r.png) : []); rows.push({ cells: [a && ['网页 · ' + n + ' · ' + CN[l], arr(a)], ['小程序 · ' + n + ' · ' + CN[l], arr(b)]].filter(Boolean) })
     }
     const k = Math.max(...rows.map((r) => Math.max(...r.cells.map((c) => c[1].length)))), many = rows.length > 1 && k === 1
-    rows[0].cols = (many ? 2 : 1) * rows[0].cells.length; const f = path.join(dir, n + '.jpg'), q = await sheet(br, f, rows, k > 1 ? (rows.length > 1 ? 130 : 190) : many ? 260 : 390); console.log(f, Math.round(fs.statSync(f).size / 1000) + ' KB', 'q' + q)
+    // 连续的一套主题一张，不连续的四套拼一张
+    for (const part of k > 1 ? rows.map((x) => [x]) : [rows]) { part[0].cols = (many ? 2 : 1) * part[0].cells.length; const f = path.join(dir, n + (part === rows || rows.length === 1 ? '' : '-' + ls[rows.indexOf(part[0])]) + '.jpg'), q = await sheet(br, f, part, k > 1 ? 170 : many ? 260 : 390); console.log(f, Math.round(fs.statSync(f).size / 1000) + ' KB', 'q' + q) }
   }
   await br.close(); process.exit(bad)
 })().catch((e) => { console.error(e); process.exit(1) })
