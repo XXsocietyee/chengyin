@@ -20,11 +20,11 @@ module.exports = K.define('hide', {
       s.at = s.goal; s.pet.v = 0; K.tone(s, 300, .05, .07);
       if (s.left > 0) K.later(s, 90 + K.rnd(s) * 160, 'run'); else { s.st = 'pick'; s.idle = 0; s.touched = 0; s.pet.x = px(s, s.at); K.act(s, 'idle'); K.tone(s, 587, .16, .13); }
     }
-    if (s.st === 'show') s.pet.x += (px(s, s.at) + s.peek * s.gap * .62 - s.pet.x) * Math.min(1, dt * 8);
+    if (s.st === 'show') s.pet.x += (px(s, s.at) + s.peek * s.gap * .45 * s.back / s.d - s.pet.x) * Math.min(1, dt * 8);
     s.w = s.w.map(v => v * Math.exp(-dt * 6));
   },
   view(s) {
-    const o = K.T.O[s.cover], g = K.T.fit(o, s.cover), z = Math.min(s.gap * .76 / (o.w > 5 ? o.w * .55 : o.w), 16 / o.h), show = s.st === 'pick' && K.demoing(s);
+    const o = K.T.O[s.cover], g = K.T.fit(o, s.cover), z = Math.min(s.gap * .62 / (o.w > 5 ? o.w * .55 : o.w), 13 / o.h), show = s.st === 'pick' && K.demoing(s);
     /* 藏好以后再退远一点，直到整个身子比柱身窄：不然胳膊露在外面，等于告诉了答案 */
     const deep = Math.max(s.back, s.cam.tall * s.cam.d1 * 1.35 / ((s.cover === 'column' ? 2.2 : o.w * .7) * z * s.cam.f / s.d)), pet = K.petView(s);
     if (s.st === 'pick') pet.pos = K.C.at(s.cam, deep, bx(s, s.at) * deep / s.d);

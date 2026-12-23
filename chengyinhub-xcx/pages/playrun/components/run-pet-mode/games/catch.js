@@ -1,5 +1,5 @@
 /* 接：风把纸吹散了，带着宠物去接，别让水滴沾上。接到七成就赢。照原型 play3d.js 的 grabs。 */
-const K = require('./_kit.js');
+const K = require('./_kit.js'), W = K.ITEM * 1.15;
 module.exports = K.define('catch', {
   init(s, leg) { const d = K.C.distRow(s.cam, .94); Object.assign(s, { d, lim: s.cam.wide(d) / 2 - 1.4, all: K.clamp(leg.count || 10, 3, 20), tx: 0, n: 0, nx: .7, stun: 0, sent: 0, ids: 0, its: [] }); K.place(s, 31, 0, 1); s.pet.d = d; s.pet.x = 0; },
   on: {},
@@ -22,7 +22,7 @@ module.exports = K.define('catch', {
   },
   view(s) {
     const img = K.T.itemImg(s.leg.item || s.leg.carry || 'card'), things = [K.propView(s)];
-    s.its.forEach(q => things.push(Object.assign({ id: 'i' + q.id, img: q.bad ? 'x:drop' : img, shadow: 1, rot: q.bad ? 0 : +(Math.cos(q.p * 1.9) * .5).toFixed(3) }, K.C.put(s.cam, s.d - .4, q.x, Math.max(.1, q.y - 1), q.bad ? 1.3 : 2.7, q.bad ? 2.1 : 2.7))));
+    s.its.forEach(q => things.push(Object.assign({ id: 'i' + q.id, img: q.bad ? 'x:drop' : img, shadow: 1, rot: q.bad ? 0 : +(Math.cos(q.p * 1.9) * .5).toFixed(3) }, K.C.put(s.cam, s.d - .4, q.x, Math.max(.1, q.y - (q.bad ? .8 : W / 2)), q.bad ? 1.1 : W, q.bad ? 1.9 : W))));
     return { things, prog: { n: s.n, of: s.all, need: Math.ceil(s.all * .7) }, hint: K.hint(s, 'side', K.spotAt(s, s.d - 1, 0, 1.2)) };
   }
 });

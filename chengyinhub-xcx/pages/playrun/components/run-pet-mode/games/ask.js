@@ -5,7 +5,7 @@ const K = require('./_kit.js');
 const list = leg => leg && leg.ask && Array.isArray(leg.ask.items) ? leg.ask.items.filter(q => q && q.q && q.say) : [];
 const options = s => s.back ? s.back.map(b => ({ t: b.t, say: b.say })) : s.left.length ? s.left.slice(0, 3).map(i => ({ t: s.items[i].q, i })) : [{ t: '聊完了', end: 1 }];
 function you(s) { s.st = 'you'; s.idle = 0; }
-function tell(s, a) { s.log.push({ me: 0, t: a.say }); const ms = K.clamp(a.say.length * 120, 1100, 3400); s.st = 'say'; s.talk = s.t + ms; s.prop.hop = .6; K.tone(s, 300, .08, .06); K.buzz(s, 'tick'); K.act(s, 'sniff'); K.later(s, ms, 'said', a.back || null); }
+function tell(s, a) { if (s.log.length) K.buzz(s, 'tick'); s.log.push({ me: 0, t: a.say }); const ms = K.clamp(a.say.length * 120, 1100, 3400); s.st = 'say'; s.talk = s.t + ms; s.prop.hop = .6; K.tone(s, 300, .08, .06); K.act(s, 'sniff'); K.later(s, ms, 'said', a.back || null); }
 module.exports = Object.assign(K.define('ask', {
   init(s, leg) {
     const c = s.cam, low = c.h < 700, D = K.C.distRow(c, low ? .3 : .37), o = K.T.of(leg), z = Math.min(c.h * (low ? .23 : .27) / o.h, c.w * .46 / o.w) * D / c.f, a = leg.ask || {}, items = list(leg);

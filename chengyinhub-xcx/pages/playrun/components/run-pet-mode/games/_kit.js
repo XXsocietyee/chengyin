@@ -19,7 +19,7 @@ const hop = (s, n) => fx(s, 'hop', { n });
 const squash = (s, v) => fx(s, 'squash', { v });
 const puff = (s, d, x, n) => { const p = C.at(s.cam, d, x); fx(s, 'puff', { v: { x: p.x, near: p.near, n } }); };
 /* 东西一震，脚下荡开一圈（网页的 shock） */
-const shock = s => { const q = s.prop, p = C.at(s.cam, q.d, q.x); q.hop = 1; fx(s, 'ripple', { v: { x: p.x, near: p.near, v: 1 } }); };
+const shock = s => { const q = s.prop, p = C.px(s.cam, q.d, q.x, 0), w = 8 * s.cam.f / q.d; q.hop = 1; fx(s, 'ring', { v: { x: p.x, y: p.y, w, h: w * C.EYE / q.d } }); };
 const lean = (s, v) => fx(s, 'lean', { v });
 const act = (s, name, ms) => { const p = s.pet; if (p.act === name && p.frame == null && !ms) return; p.act = name; p.frame = null; p.n++; p.end = ms ? s.t + ms : 0; };
 const pose = (s, name, frame) => { const p = s.pet; p.act = name; p.frame = frame; p.end = 0; };
@@ -46,6 +46,8 @@ const petView = s => { const p = s.pet, pos = C.at(s.cam, p.d, p.x), v = { pos: 
 /* 「现在该做什么」：没动过就一直示范；动过以后停手五秒再示范。at 是在哪示范（可以几处），u 是这一遍走到哪 0～1 */
 function hint(s, kind, at, ms) { if (s.touched && s.idle < IDLE) return null; const a = Array.isArray(at) ? at : [at]; return { kind, at: a, still: s.reduced, u: s.reduced ? 1 : +((s.t % (ms || 1400)) / (ms || 1400)).toFixed(3) }; }
 const demoing = s => !s.reduced && (!s.touched || s.idle >= IDLE);
+/* 手里拿的纸、邮票有多大：网页的纸宽 1.95 */
+const ITEM = 1.95;
 const spotAt = (s, d, x, y) => C.put(s.cam, d, x, y, 0, 0);
 const TUNE = [0, 4, 7, 9, 7, 4, 2, 4, 0, -3, 0, 2, 4, 2, 0, -3], note = (i, k) => 392 * Math.pow(2, TUNE[i % 16] / 12) * (k || 1);
 
@@ -75,4 +77,4 @@ function define(id, def) {
   };
 }
 const wide = s => { const c = s.cam; c.wide = d => c.w * d / c.f; return s; }, strip = s => { delete s.cam.wide; return s; };
-module.exports = { C, T, define, clamp, rnd, later, fx, tone, buzz, say, hop, squash, lean, puff, shock, act, pose, busy, end, go, stand, prop, place, propView, side, petView, hint, demoing, spotAt, note, IDLE };
+module.exports = { C, T, define, clamp, rnd, later, fx, tone, buzz, say, hop, squash, lean, puff, shock, act, pose, busy, end, go, stand, prop, place, propView, side, petView, hint, demoing, spotAt, note, IDLE, ITEM };
