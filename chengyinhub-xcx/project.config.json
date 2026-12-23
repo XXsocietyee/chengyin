@@ -264,6 +264,14 @@
         "type": "file"
       },
       {
+        "value": "pages/playrun/components/run-stage/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-stage/demo.js",
+        "type": "file"
+      },
+      {
         "value": "pages/playrun/components/run-win/demo.js",
         "type": "file"
       },

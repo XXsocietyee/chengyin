@@ -4,6 +4,7 @@
 const { noise, hex, mixHex } = require('../../q-kit/u.js');
 const { program, quad, tex, uniforms } = require('../../q-kit/gl.js');
 const { colors } = require('../../q-kit/colors.js');
+const pen = require('../../q-kit/pen.js');
 const { blur } = require('../../q-kit/mat.js');
 const { VERT, frag } = require('./shaders.js');
 
@@ -46,8 +47,7 @@ function createDraw(o) {
     g.rows.forEach((q) => {
       let y = q.cy - q.h / 2 - o.top;
       q.lines.forEach((l) => {
-        x.font = font(l.z, l.big);
-        x.fillText(l.t, g.mid ? (W - l.w) / 2 : 44, y + l.h * (l.big ? 0.8 : 0.74));
+        pen.fill(x, l.t, g.mid ? (W - l.w) / 2 : 44, y + l.h * (l.big ? 0.8 : 0.74), font(l.z, l.big));
         y += l.h;
       });
     });

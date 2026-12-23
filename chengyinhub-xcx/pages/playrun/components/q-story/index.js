@@ -6,6 +6,7 @@ const { canvasClock } = require('../../core/clock.js');
 const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
 const { colors } = require('../q-kit/colors.js');
+const hand = require('../q-kit/pen.js');
 const { shot } = require('../q-kit/shot.js');
 const { point } = require('../q-kit/touch.js');
 const { toList } = require('../q-shell/contract.js');
@@ -73,7 +74,7 @@ Component({
           this.clk = Clock({ clock: this.tick, reduced });
           this.m = Model({
             W: a.w, top: TOP, bottom: a.bottom, look, reduced, data: this.q, now: this.clk.now, on: (n, x) => this.on(n, x),
-            measure: (t, z, wt) => { pen.font = `${wt} ${z}px ${C.face}`; return pen.measureText(t).width; },
+            measure: (t, z, wt) => hand.width(pen, t, `${wt} ${z}px ${C.face}`),
           });
           if (!this.m.z.fits) { this.toPlain(this.q); return; }
           this.kick();
