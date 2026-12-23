@@ -44,7 +44,7 @@ function mount(rel, user = '7') {
   return { page, log, app, answer: (yes) => log.asks.at(-1).success({ confirm: yes, cancel: !yes }) }
 }
 const sheet = (o) => [o.title, o.content, o.confirmText, o.cancelText]
-const APPROVED = ['用位置确认你在这一带。', '用来显示你附近的活动和距离。']
+const APPROVED = ['用位置确认你在这一带。', '用来显示你附近的活动和距离。', '用来显示你附近的商家和距离。']
 
 /* ---------- 我的队伍 ---------- */
 function teams(user) { const h = mount(TEAMS, user); h.page.reload = () => {}; h.page.reloadTeamCommands = () => {}; h.tab = (tab) => h.page.switchTab({ currentTarget: { dataset: { tab } } }); return h }
@@ -119,7 +119,7 @@ test('附近地图「开始挑战」:暂不开启 → 不读、不开相机,卡�
 /* ---------- 附近商家 ---------- */
 test('附近商家:先问再读;同意后下拉刷新不再问', async () => {
   const h = mount(COOP); h.page.onLoad({})
-  assert.equal(h.log.asks.length, 1); assert.ok(APPROVED.includes(h.log.asks[0].content)); assert.equal(h.log.reads.length, 0)
+  assert.equal(h.log.asks.length, 1); assert.equal(h.log.asks[0].content, APPROVED[2]); assert.equal(h.log.reads.length, 0)
   h.answer(true); h.log.reads[0].success(HERE); h.log.posts[0].success({ code: 200, data: [] }); await flush()
   assert.equal(h.page.data.pageState, 'ready')
   h.page.onPullDownRefresh(); assert.equal(h.log.asks.length, 1); assert.equal(h.log.reads.length, 2)

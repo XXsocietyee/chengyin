@@ -258,7 +258,7 @@ Page({
       refreshErrorKind: '', refreshErrorText: '', errorKind: '', errorText: '',
     });
     askedLocation(this, scope, {
-      type: 'gcj02',
+      type: 'gcj02', why: '用来显示你附近的商家和距离。',
       success(res) {
         if (epoch !== that._locationEpoch || scope !== that._scope()) return;
         that._locating = false;
