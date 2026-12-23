@@ -1,0 +1,4 @@
+/* 能翻的护照。【pass】 */
+@font-face{font-family:BkCity;src:url(assets/book/city.woff2) format("woff2");font-display:block}
+.bk-scr{background:#10121f;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.bk-gl{position:absolute;inset:0;width:100%;height:100%;display:block}
