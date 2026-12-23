@@ -411,35 +411,60 @@ class PhotoWithoutAiCheckOrchestrationTest {
 
     // ---- stops with several outcomes (outcomeRules version 1) ----
 
-    private com.fasterxml.jackson.databind.JsonNode r5Decision(String fallback) {
+    private void r5Stop(String fallback) {
         String fb = fallback == null ? "" : ",\"fallback\":\"" + fallback + "\"";
-        row.get().setConfigSnapshotJson("{\"schemaVersion\":1,\"photoCheck\":{\"enabled\":true,\"maxTries\":3" + fb + "},\"outcomeRules\":{\"version\":1,\"pass\":{},\"fail\":{}}}");
-        gate(false, "unit-key");
+        row.get().setConfigSnapshotJson("{\"schemaVersion\":1,\"photoCheck\":{\"enabled\":true,\"maxTries\":1" + fb + "},\"outcomeRules\":{\"version\":1,\"pass\":{},\"fail\":{}}}");
         // a frozen theme play-through settles the outcome on the route
         when(route.nodeRuntimeConfig(7L, 19L, 29L, 0L)).thenReturn(json.createObjectNode());
         when(route.genericPlayer(7L, 19L, 0L)).thenReturn(true);
         when(route.gameplayInstance(7L, 19L, 0L, 29L)).thenReturn("default");
-        act();
-        org.mockito.ArgumentCaptor<com.fasterxml.jackson.databind.JsonNode> decision = org.mockito.ArgumentCaptor.forClass(com.fasterxml.jackson.databind.JsonNode.class);
+    }
+
+    private JsonNode settledDecision() {
+        org.mockito.ArgumentCaptor<JsonNode> decision = org.mockito.ArgumentCaptor.forClass(JsonNode.class);
         verify(route).recordGameplayOutcome(eq(7L), eq(19L), any(), eq(29L), any(), any(), decision.capture(), any());
-        assertEquals(1, evidenceChecks.get(), "r5 evidence check still runs on the local picture");
         return decision.getValue();
     }
 
-    @Test void severalOutcomesWithFallbackPassGoesToPassBranch() throws Exception {
-        assertEquals("PASS", r5Decision("pass").path("outcome").asText());
-        assertEquals("RECORDED", photoState().path("verdict").asText());
-        assertTrue(photoState().path("passed").asBoolean());
+    /** 不跑 AI 审图时交照片绝不比不交差:四种 fallback × 有照片/没照片 × 美国路线/开关关,一律走通过分支。 */
+    @org.junit.jupiter.params.ParameterizedTest(name = "fallback={0} photo={1} us={2}")
+    @org.junit.jupiter.params.provider.MethodSource("noCheckMatrix")
+    void severalOutcomesWithoutCheckAlwaysTakePassBranch(String fallback, boolean photo, boolean usRoute) throws Exception {
+        r5Stop(fallback);
+        if (usRoute) country = "US"; else gate(false, "unit-key");
+        if (photo) act();
+        else service.act(7L, 51L, 0, "photo-text", "SUBMIT_PHOTO_RECORD", Map.of("textConfirmed", true));
+        assertEquals("PASS", settledDecision().path("outcome").asText());
+        JsonNode state = photoState();
+        assertEquals("RECORDED", state.path("verdict").asText());
+        assertTrue(state.path("passed").asBoolean());
+        assertEquals(photo, !state.path("textConfirmed").asBoolean());
+        assertEquals(0, row.get().getScore(), "no xp");
+        assertEquals(photo ? 1 : 0, evidenceChecks.get(), "only the local provenance check of the picture");
+        verify(intents, never()).prepare(any()); assertEquals(0, providerCalls);
+        verifyNoInteractions(cards);
     }
 
-    @Test void severalOutcomesWithoutFallbackPassGoesToAuthorsFailBranchAtOnce() throws Exception {
-        assertEquals("FAIL", r5Decision(null).path("outcome").asText());
-        assertEquals("RECORDED", photoState().path("verdict").asText());
-        assertFalse(photoState().path("passed").asBoolean());
-        assertEquals(1, photoState().path("tries").asInt());
+    static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments> noCheckMatrix() {
+        List<org.junit.jupiter.params.provider.Arguments> all = new ArrayList<>();
+        for (String fallback : new String[] { "pass", "retake", "reject", null })
+            for (boolean photo : new boolean[] { true, false })
+                for (boolean us : new boolean[] { true, false })
+                    all.add(org.junit.jupiter.params.provider.Arguments.of(fallback, photo, us));
+        return all.stream();
     }
 
-    @Test void severalOutcomesWithRetakeFallbackAlsoGoesToFailBranch() {
-        assertEquals("FAIL", r5Decision("retake").path("outcome").asText());
+    /** 审过但失败(DEGRADED):作者的 fallback 照旧 —— 缺省走「没通过之后」,pass 走通过。 */
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({ "pass,PASS,FALLBACK_PASS", "retake,FAIL,REJECT", "reject,FAIL,REJECT", ",FAIL,REJECT" })
+    void failedAttemptedCheckStillFollowsFallback(String fallback, String outcome, String verdict) throws Exception {
+        r5Stop(fallback);
+        ReflectionTestUtils.setField(service, "photoEvidenceVerifier", (java.util.function.BiConsumer<String, Long>) (url, actor) -> { });
+        providerResult = PhotoCheckVisionResult.degraded("照片暂时无法审核");
+        act();
+        verify(intents).prepare(any()); assertEquals(1, providerCalls);
+        assertEquals(outcome, settledDecision().path("outcome").asText());
+        assertEquals(verdict, photoState().path("verdict").asText());
+        assertTrue(photoState().path("degraded").asBoolean());
     }
 }

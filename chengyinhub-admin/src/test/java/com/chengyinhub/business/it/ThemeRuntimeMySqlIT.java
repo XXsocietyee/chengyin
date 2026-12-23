@@ -385,7 +385,7 @@ class ThemeRuntimeMySqlIT {
             Map<String,Object> recorded=advanced.act(7L,sessionId,version,"photo-off","SUBMIT_PHOTO_CHECK",payload);
             Map<String,Object> replay=advanced.act(7L,sessionId,version,"photo-off","SUBMIT_PHOTO_CHECK",payload);
             assertEquals(JSON.valueToTree(recorded),JSON.valueToTree(replay));
-            assertEquals(true,recorded.get("readyForBase"),"fallback=pass at a stop with several outcomes goes to the pass branch");
+            assertEquals(true,recorded.get("readyForBase"),"a recorded photo at a stop with several outcomes takes the pass branch");
             sql.clearCache();
             GameRuntimeSession saved=sql.getMapper(GameRuntimeSessionMapper.class).selectAccessibleById(sessionId,7L);
             com.fasterxml.jackson.databind.JsonNode photo=JSON.readTree(saved.getStateJson()).path("photoCheck");

@@ -2717,7 +2717,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         if (imageUrl.length() > 512) throw new IllegalArgumentException("照片地址不能超过 512 字");
         if (imageUrl.isEmpty() && !textConfirmed) throw new IllegalArgumentException("请先拍一张，或确认不拍继续");
         if (!imageUrl.isEmpty()) photoEvidenceVerifier.accept(imageUrl, memberId);
-        markPhotoRecorded(config, node, imageUrl, withoutCheck);
+        markPhotoRecorded(node, imageUrl);
     }
 
     /**
@@ -2732,10 +2732,14 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         String imageUrl = text(payload, "imageUrl");
         if (imageUrl.isEmpty()) throw new IllegalArgumentException("请先拍一张");
         if (imageUrl.length() > 512) throw new IllegalArgumentException("照片地址不能超过 512 字");
-        markPhotoRecorded(config, node, imageUrl, true);
+        markPhotoRecorded(node, imageUrl);
     }
 
-    private static void markPhotoRecorded(JsonNode config, ObjectNode node, String imageUrl, boolean withoutCheck) {
+    /**
+     * 记下这一站的照片(或文字确认):这一站算完成。不跑 AI 审图时,交照片绝不比不交差 ——
+     * 按结果分支的站一律走通过分支,与 textConfirmed 相同;作者的 fallback 只管「审过但失败(DEGRADED)」。
+     */
+    private static void markPhotoRecorded(ObjectNode node, String imageUrl) {
         if (!imageUrl.isEmpty()) {
             node.put("lastUrl", imageUrl);
             node.put("textConfirmed", false);
@@ -2744,20 +2748,9 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             node.put("textConfirmed", true);
         }
         node.put("tries", node.path("tries").asInt(0) + 1);
-        node.put("passed", imageUrl.isEmpty() || !withoutCheck || recordedWithoutCheckPasses(config));
+        node.put("passed", true);
         node.put("verdict", "RECORDED");
         node.put("degraded", false);
-    }
-
-    /**
-     * 审核站不跑 AI 审图、交了照片时这一站的结果。普通站与证据步:记下即完成(同次数用完的降级放行)。
-     * 按结果分支的站(outcomeRules v1)沿用「审核通道不可用」的作者口径:fallback=pass 走通过,
-     * 否则直接走作者配的「没通过之后」—— 重拍也不会有审核,不让玩家卡在这一站。
-     */
-    private static boolean recordedWithoutCheckPasses(JsonNode config) {
-        if (config.path("outcomeRules").path("version").asInt() != 1
-                || com.chengyinhub.business.service.support.GameplayOutcomeRules.isEvidenceStep(config, "photoCheck")) return true;
-        return "pass".equals(config.path("photoCheck").path("fallback").asText(""));
     }
 
     /**

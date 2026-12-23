@@ -43,14 +43,11 @@ Clients that do not know the field keep asking for the agreement. That still wor
 
 ### Stops with several outcomes (`outcomeRules.version: 1`)
 
-When no AI check runs, the author's rule for "the check is unavailable" applies at once (retaking cannot help, so there is no retry):
+When no AI check runs, a photo never does worse than no photo: a recorded photo and `textConfirmed: true` both take the **pass branch**, whatever `photoCheck.fallback` says. The result is still `RECORDED`, `photoVerified: false`, `XP_BADGE_ONLY`, with no xp and no card.
 
-| `photoCheck.fallback` | Outcome |
-|---|---|
-| `pass` | Pass branch. |
-| anything else (`retake`, `reject`, missing) | The author's "not passed" branch. |
+`fallback` keeps its meaning only where a check was attempted and failed (`DEGRADED`), as today. When the photo stop is only an evidence step next to another main game, the photo is recorded and the main game decides, as today.
 
-`textConfirmed: true` without a picture keeps today's outcome (pass branch). When the photo stop is only an evidence step next to another main game, the photo is recorded and the main game decides, as today.
+At these stops the server still runs the existing evidence check on the local picture. It only checks where the picture comes from: the link was signed by our storage, the file exists, and its owner tag is this member. It does not look at the content.
 
 ### A request repeated after the switch changed
 
@@ -67,9 +64,9 @@ When no AI check runs, the author's rule for "the check is unavailable" applies 
 |---|---|---|---|---|
 | on (not US) | with photo | yes | AI verdict (`PASS` / `REJECT` / `DEGRADED` / `FALLBACK_PASS`), as today | `FULL` only on `PASS`, else `XP_BADGE_ONLY` |
 | on (not US) | without photo (`SUBMIT_PHOTO_RECORD`, `textConfirmed: true`) | no | `RECORDED`, stop done | `XP_BADGE_ONLY` |
-| off, or no provider | with photo (`SUBMIT_PHOTO_CHECK` or `SUBMIT_PHOTO_RECORD`) | no | `RECORDED`, stop done (several outcomes: see the fallback table) | `XP_BADGE_ONLY` |
+| off, or no provider | with photo (`SUBMIT_PHOTO_CHECK` or `SUBMIT_PHOTO_RECORD`) | no | `RECORDED`, stop done (several outcomes: pass branch) | `XP_BADGE_ONLY` |
 | off, or no provider | without photo (`textConfirmed: true`) | no | `RECORDED`, stop done | `XP_BADGE_ONLY` |
-| US route (AI on) | with photo | no | `RECORDED`, stop done (several outcomes: see the fallback table) | `XP_BADGE_ONLY` |
+| US route (AI on) | with photo | no | `RECORDED`, stop done (several outcomes: pass branch) | `XP_BADGE_ONLY` |
 | US route (AI on) | without photo (`textConfirmed: true`) | no | `RECORDED`, stop done | `XP_BADGE_ONLY` |
 
 A `RECORDED` result at a stop whose `mode` is not `RECORD` must not be shown as "checked" or "passed review". The mini-program treats such a stop as a record-only stop (`agreementRequired: false` ⇒ record mode), so it shows "已记录".
