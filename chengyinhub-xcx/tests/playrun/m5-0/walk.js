@@ -34,7 +34,7 @@ const ROUTE = {
 };
 const GEO = {
   proto: {
-    image: () => { const G = JN.kinds.image._.G(); return G && G.ph === 'play' && G.R && { R: G.R.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h, a: r.a })) }; },
+    image: () => { const G = JN.kinds.image._.G(); return G && G.ph === 'play' && G.R && !G.demo && { R: G.R.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h, a: r.a })) }; },
     story: () => { const z = JN.story.z(); return z && z.st === 'go' && { lh: z.m.o[0].lh, lines: z.m.o[0].lines.map((l) => ({ x: l.x, y: l.y, w: l.w })) }; },
     spell: () => { const G = JN.test.spell.G(), cv = G && G.x.live.querySelector('canvas'); if (!cv || JN.X().ph !== 'play') return null; const r = JN.u.rect(cv), k = r.w / cv.width; return { cells: G.vs.map((v) => ({ x: r.x + v.x * k, y: r.y + v.y * k, w: G.cw * k, h: G.ch * k })) }; },
     sorting: () => { const G = JN.test.sorting.G(); return G && (G.ph === 'draw' || G.ph === 'pull') && { tip: G.tip.slice(), lock: G.lock, rows: G.L.rows.map((r) => ({ y0: r.y0, y1: r.y1, cx: r.cx, w: r.w, ok: r.cls === G.round ? 1 : -1 })) }; },
@@ -118,4 +118,5 @@ async function main() {
   const file = path.join(OUT, NAME || `walk-${kind}-${look}${pal === 'default' ? '' : '-' + pal}.jpg`); let Q = 88; do { await m.screenshot({ path: file, type: 'jpeg', quality: Q, fullPage: true }); Q -= 6; } while (fs.statSync(file).size > 200 * 1024 && Q > 30 && W < 300);
   await b.close(); srv.close(); console.log(file, Math.round(fs.statSync(file).size / 1024) + ' KB', 'Q' + (Q + 6)); console.log('原型 ', JSON.stringify(P.log), JSON.stringify(P.home)); console.log('外壳 ', JSON.stringify(H.log)); if (errs.length) console.log('网页报错：', [...new Set(errs)].join('\n')); if (bad) throw bad;
 }
-main().catch((e) => { console.error(e); process.exit(1); });
+if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
+module.exports = { serve, COMMON, side, PROTO, XCX };   // cmp-image/six.js 用

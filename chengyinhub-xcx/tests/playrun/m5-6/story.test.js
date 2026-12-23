@@ -413,6 +413,10 @@ Object.assign(tests, {
     assert.deepStrictEqual(s.said[1].after, ['好。']);
     q.off();
   },
+  只有一个选项也写得完() {
+    const s = play(S('c', '最后', '门开了。', '走进去')); s.run(3); s.write(0, 1);
+    assert.deepStrictEqual(s.got('answer').length || s.got('pick').length, 1);
+  },
   async 组件_字太多换成能滚的() {
     const q = mount({ data: S('x', '题', '字'.repeat(1000), '走', '留') });
     await run(0.5);

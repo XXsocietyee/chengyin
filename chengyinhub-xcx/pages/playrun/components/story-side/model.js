@@ -1,8 +1,10 @@
 /* 支线和一章尽头的规则，不依赖微信。 */
-const { str, list, saidOf } = require('../story-echo/model.js');
+const { str, list, saidOf, missesOf, cleanOf } = require('../story-echo/model.js');
+const { last } = require('../story-ending/model.js');
+const { skin, contrast, mix } = require('../../skins/index.js');
 
 const STATES = ['idle', 'opening', 'done'];
-const KINDS = ['next', 'end', 'fin'];
+const KINDS = ['next', 'fin'];   // 最后一章的尽头是 story-die 的 end，不在这里
 
 function view(data) {
   const d = data && typeof data === 'object' ? data : {};
@@ -16,9 +18,11 @@ function view(data) {
     state: STATES.indexOf(d.state) >= 0 ? d.state : 'idle',
     said: saidOf(d.said),
     answer: str(d.answer),
+    misses: missesOf(d.misses),
+    clean: cleanOf(d.clean),
     fresh: !!d.fresh,
     /* 下一章没有名字就没有可点的东西：不显示，也不自动走 */
-    way: way && (way.kind === 'end' || way.title) ? way : null,
+    way: way && way.title ? way : null,
   };
 }
 
@@ -81,4 +85,19 @@ const FROM = 0.42;
 const rise = (ratio) => Math.max(0, Math.min(1, ((Number(ratio) || 0) - FROM) / (0.98 - FROM)));
 const STEPS = [0].concat(Array.from({ length: 21 }, (_, i) => +(FROM + (i * (1 - FROM)) / 20).toFixed(3)));
 
-module.exports = { view, gate, arrival, rise, STEPS, STILL, AGAIN };
+/* 「第 N 章」那行的颜色：skins 的强调色（末世是橙）。小字要看得清，不够 4.5:1 就往墨色靠 */
+function eyebrow(look, pal) {
+  const s = skin(look, pal), bg = s.bg;
+  let c = s.acc;
+  for (let t = 0.05; t <= 1 && contrast(c, bg) < 4.5; t += 0.05) c = mix(s.acc, s.ink, t);
+  return c;
+}
+
+/* 「收下…」那一行：字号、折行直接用结局那一屏的算法；位置照网页，844 高时这一行正中离屏底 214 */
+const TAKE_AT = 214 / 844;
+function takeAt(title, W, H) {
+  const l = last({ W, H, take: title, lines: [] });
+  return { show: l.take.show, fs: l.take.fs, lh: l.take.lh, h: l.take.h, base: Math.round(H * TAKE_AT - l.take.h / 2) };
+}
+
+module.exports = { eyebrow, takeAt, view, gate, arrival, rise, STEPS, STILL, AGAIN };

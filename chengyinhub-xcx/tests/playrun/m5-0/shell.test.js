@@ -20,7 +20,7 @@ function page(name, opt) {
   const s = env.mount(SH, props(), { act: (e) => P.got.push(e.detail), done: (e) => P.done.push(e.detail), feel() {} });
   P.s = s; P.put = (x) => { Object.assign(o, x); s.setProps(props()); }; P.set = (kit) => { P.kit = kit; s.setProps(props()); };
   P.acts = () => P.got.filter((x) => x.type === 'kitaction').map((x) => x.payload);
-  P.posts = () => P.got.filter((x) => x.type !== 'hint' && x.type !== 'close');
+  P.posts = () => P.got.filter((x) => ['hint', 'close', 'up', 'fallback'].indexOf(x.type) < 0);
   P.judge = () => { const a = P.posts().pop(); if (a.type === 'check') { P.st = check(P.st, a.payload.payload, q.answer); s.setProps(props()); return; } P.set(name === 'story' ? { ...P.kit, version: 2, ended: true, title: '结局', body: '天亮了。', options: [] } : whole(name, P.kit, a.payload.detail)); };
   P.kid = () => s.selectComponent('.qs__kid'); P.row = (label) => env.tap(P.kid(), (x) => x.at['aria-label'] === label); P.see = (c) => env.find(s, (x) => (' ' + (x.at.class || '') + ' ').includes(' ' + c + ' ')).length;
   P.txt = (c) => env.find(s, (x) => (' ' + (x.at.class || '') + ' ').includes(' ' + c + ' ')).map((h) => env.text(h.n)).join('\n');
@@ -57,8 +57,8 @@ t('宠物：第二次错问要不要提示；只剩一颗心换一句；没心�
   ['peng', 'douya', 'gudu', 'mashu', 'mian'].forEach((pet) => { const Q = page('choice', { pet }); Q.row('她以为带子没送到'); Q.judge(); Q.clk.go(1600); const g = Q.pet.find((x) => x[0] === 'good')[1]; eq(g.first, true); assert.ok(g.by >= 0.5 && g.by <= 0.92); assert.ok(!/阿蓬/.test(JSON.stringify(g))); });
 });
 t('宠物：站位和时机听各题自己的 pet.js', () => { const cue = require('../../../pages/playrun/components/q-shell/cue.js'), c = { bad: ['甲'], wait: { ok: 1.8, ok2: 0.8, bad: 1.75 }, spot: (a, b) => ({ right: b.n, bottom: 2, by: 0.9, tight: b.tight }) }, o = { nth: 1, hp: 3, area: {}, box: { n: 7 }, pet: 'mian' }; eq(cue.bad(c, o), { nth: 1, hp: 3, hint: false, wait: 0, right: 7, bottom: 2, by: 0.9, tight: undefined, line: '甲' }); eq(cue.bad(c, { ...o, box: { tight: true } }).line, ''); eq(['ok', 'ok2', 'bad'].map((k) => cue.delay(c, k)), [1160, 160, 1750]); eq(cue.delay(c, 'ok', true), 0); eq(cue.delay({}, 'ok'), 0); eq(cue.tricks({ tug: { x: [0, 9, 1], turn: 0.5, ms: 200, delay: 400 } }, 'bad', false), [{ ms: 500, m: 'lean', v: 0.9 }, { ms: 600, m: 'lean', v: -0.8 }]); eq(cue.tricks({ hop: { once: true, ms: 100, frames: [[0.2, 1.2, 0.6, 0], [0.7, 1, 1, -26]] } }, 'good', true).map((x) => x.m), ['squash', 'hop']); eq(cue.tricks({ hop: { once: true, ms: 100, frames: [] } }, 'good', false), []); });
-t('提示：发 hint，页面把字放进来就显示', () => { const P = page('choice'); P.env.tap(P.s, 'qs__hint'); eq(P.got.map((x) => x.type), ['hint']); P.hints = ['没有人告诉过她后来的事。']; P.put({}); eq(P.txt('qs__say'), '没有人告诉过她后来的事。'); });
-t('返回发 close；页面收走就全放掉', () => { const P = page('choice'); P.env.tap(P.s, 'qs__back'); eq(P.got[0].type, 'close'); P.s.setProps({ show: false }); eq(P.see('qs'), 0); eq(P.clk.left(), 0); P.s.setProps({ show: true }); eq([P.see('qs'), P.s.data.phase], [1, 'play']); });
+t('提示：发 hint，页面把字放进来就显示', () => { const P = page('choice'); P.env.tap(P.s, 'qs__hint'); eq(P.got.map((x) => x.type).filter((x) => x !== 'up'), ['hint']); P.hints = ['没有人告诉过她后来的事。']; P.put({}); eq(P.txt('qs__say'), '没有人告诉过她后来的事。'); });
+t('返回发 close；页面收走就全放掉', () => { const P = page('choice'); P.env.tap(P.s, 'qs__back'); eq(P.posts().length, 0); eq(P.got.filter((x) => x.type !== 'up')[0].type, 'close'); P.s.setProps({ show: false }); eq(P.see('qs'), 0); eq(P.clk.left(), 0); P.s.setProps({ show: true }); eq([P.see('qs'), P.s.data.phase], [1, 'play']); });
 t('五秒没动调 demo，手按着不调', () => { const P = page('choice'), k = P.kid(); let d = 0; k.demo = () => { d += 1; }; P.clk.go(100); eq(d, 1); P.clk.go(1000); d = 0; P.s.onTouch(); P.clk.go(4900); eq(d, 0); P.clk.go(300); eq(d, 1); eq(P.acts().length, 0); P.s.onBusy({ detail: { on: true } }); P.clk.go(9000); eq(d, 1); P.s.onBusy({ detail: { on: false } }); P.clk.go(5200); eq(d, 2); });
 t('重进答对过的题：叫题组件直接摆成完成的样子', () => { const P = page('choice', { kit: { passed: true, attempts: 1, feedback: KITS.choice.ok } }); P.clk.go(50); eq(P.s.data.phase, 'right'); P.clk.go(1600); eq(P.see('qs__go'), 1); });
 t('连开连关 30 次不留定时器', () => { const P = page('choice'); for (let i = 0; i < 30; i++) { P.s.setProps({ show: false }); P.s.setProps({ show: true }); } P.s.setProps({ show: false }); eq(P.clk.left(), 0); });
@@ -67,4 +67,11 @@ t('有名字、够大：能点的都有读屏的话', () => { const P = page('ch
 t('接线是新的（题组件推上来以后要跑 wire.js）', () => eq(stale(), []));
 t('截图用的源码副本是新的', () => assert.ok(require('./gen.js').fresh(), '要跑 gen.js'));
 t('源码里没有写死的宠物名', () => { const fs = require('fs'), path = require('path'), d = path.resolve(__dirname, '../../../', SH); fs.readdirSync(d).filter((f) => /\.(js|wxml|wxss)$/.test(f) && f !== 'demo.js').forEach((f) => assert.ok(!/阿蓬|豆芽|咕嘟|麻薯|绵绵/.test(fs.readFileSync(path.join(d, f), 'utf8')), f)); });
+t('题出来了报一声 up，只报一次；一直没出来报 fallback', () => {
+  const P = page('choice'), of = (k) => P.got.filter((x) => x.type === k).length; P.clk.go(1500); eq([of('up'), of('fallback')], [1, 0]); P.clk.go(5000); eq([of('up'), of('fallback')], [1, 0]);
+  P.got.length = 0; P.put({}); P.s.setProps({ show: false }); P.s.selectComponent = () => null; P.s.setProps({ show: true }); P.clk.go(2000); eq([of('up'), of('fallback')], [0, 0]); P.clk.go(2500); eq([of('up'), of('fallback')], [0, 1]);
+});
+t('题组件说画布起不来：报 fallback', () => {
+  const P = page('order'); P.clk.go(1500); P.s.onDead(); eq(P.got.filter((x) => x.type === 'fallback').length, 1);
+});
 console.log(n + ' 项全过'); process.exit(0);

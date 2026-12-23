@@ -30,7 +30,7 @@ const meter = {
 };
 
 // 字体只比名字和先后；原型的网络字体叫别的名字
-const same = (v) => (typeof v === 'string' ? v.replace(/["']/g, '').replace(/,\s+/g, ',').replace(/^(CyWenKai|CY WenKai|LXGW WenKai[^,]*),/, '') : v);
+const plain = (v) => (typeof v === 'string' ? v.replace(/["']/g, '').replace(/,\s+/g, ',').replace(/^(CyWenKai|CY WenKai|LXGW WenKai[^,]*),/, '') : v);
 test('u：和原型同输入同输出', () => {
   const xs = Array.from({ length: 41 }, (_, i) => i / 20 - 0.5);
   same('clamp', xs.map(u.clamp));
@@ -45,12 +45,14 @@ test('u：和原型同输入同输出', () => {
   same('noise', [hash(q.fb), hash(q.wn), u.fb(700.5, -3), u.wn(-9.2, 1033)]);
 });
 
+// 纸本蓝这一套故意和故事页一样，不跟原型，原因写在 skins/table.js
+const OWN = { 'paper/blue': { bg: '#b08c62', acc: '#521811' } };
 test('colors：四套主题 × 五种配色，和原型跑出来的一样', () => {
   assert.equal(Object.keys(proto).length, 20);
   Object.keys(proto).forEach((k) => {
     const [look, pal] = k.split('/');
     const c = colors.colors(look, pal);
-    ['bg', 'ink', 'k', 'acc', 'gold', 'lt', 'face', 'veil', 'mat', 'pal'].forEach((f) => assert.equal(same(c[f]), same(proto[k][f]), `${k} ${f}`));
+    ['bg', 'ink', 'k', 'acc', 'gold', 'lt', 'face', 'veil', 'mat', 'pal'].forEach((f) => assert.equal(plain(c[f]), (OWN[k] || {})[f] || plain(proto[k][f]), `${k} ${f}`));
     assert.match(c.neon, /^#[0-9a-f]{6}$/);
   });
   assert.equal(colors.colors('没有', '没有').mat, 'stardust');

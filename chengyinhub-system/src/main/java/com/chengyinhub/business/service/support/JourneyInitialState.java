@@ -271,6 +271,11 @@ public final class JourneyInitialState {
         try {
             ObjectNode root = (ObjectNode) JSON.readTree(raw);
             root.remove("statLinks");
+            // 线索、支线答案、几版收尾都在掷骰配置里:详情只说这条主题有骰子,其余由服务器按进度给。
+            JsonNode dice = root.remove(DiceRunRules.KEY);
+            if (dice != null && dice.path("enabled").asBoolean(false)) {
+                root.putObject(DiceRunRules.KEY).put("enabled", true).put("v", DiceRunRules.VERSION);
+            }
             if (!root.has("attributes")) return root.toString();
             ArrayNode visible = JSON.createArrayNode();
             for (JsonNode row : root.path("attributes")) if (row.path("visible").asBoolean(true)) visible.add(row);
