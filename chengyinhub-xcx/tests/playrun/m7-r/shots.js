@@ -6,7 +6,7 @@ const fs = require('node:fs'), path = require('node:path'), Module = require('no
 const Q = path.join(__dirname, '../m7-q/shoot.js'), X = path.join(__dirname, '../../..')
 const CN = { stardust: '星尘', paper: '纸本', survival: '末世', cyber: '城市' }
 
-const AT = { 抖: [48, 96, 144, 208, 304, 592], 掉心: [160, 320, 464, 640, 960, 1440], 剩一颗: [1808, 1888, 1936, 2096], 得星: [96, 352, 656, 848, 1040, 1600], 来球: [2608, 2784, 2896, 3040, 3328, 4000], 补完: [-400, -16, 32, 160, 320, 640] }
+const AT = { 抖: [48, 96, 144, 208, 304, 592], 掉心: [160, 320, 464, 640, 960, 1440], 剩一颗: [1808, 1888, 1936, 2096], 满五颗: [16, 96, 208, 352, 1200, 1696], 故事来球: [1600, 1760, 1856, 2000, 2304, 3200], 得星: [96, 352, 656, 848, 1040, 1600], 来球: [2608, 2784, 2896, 3040, 3328, 4000], 补完: [-400, -16, 32, 160, 320, 640] }
 // 题壳按主题挑：星尘、末世是圆形句号，纸本、城市是竹简；网页也开同一种、同一道
 const KIND = /stardust|survival/.test(process.argv[process.argv.indexOf('--look') + 1]) ? 'dot' : 'choice'
 
@@ -15,8 +15,8 @@ function states({ STATES, prep, enter, give, web, DEFS, STOP }) {
   const look = () => process.argv[process.argv.indexOf('--look') + 1]
   const save = async (page, clip, name, side, ms) => { await page.evaluate(() => (window.__vt ? window.__vt.paint() : new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)) }))); fs.writeFileSync(`${dir}/raw/${name}-${look()}-${side}-${ms}.png`, await page.screenshot(clip ? { clip } : {})) }
   /** 服务器：照网页的点数 5、8、2，再扣到剩 hp 颗；交错了替现有接口扣一颗 */
-  const ready = (hp) => (srv) => {
-    const op = srv.op; srv.op = (k, q) => op(k, k === 'points' ? { hp: 5, sta: 8, luck: 2, seq: 0 } : q)
+  const ready = (hp, luck = 2) => (srv) => {
+    const op = srv.op; srv.op = (k, q) => op(k, k === 'points' ? { hp: 5, sta: 10 - luck, luck, seq: 0 } : q)
     const stop = srv.stop; srv.stop = (m) => { stop.call(srv, m); }
     prep(KIND, true)(srv)
     const st = () => srv.run().stat; for (let i = 0; st().hp > hp && i < 9; i += 1) srv.call('GET', '/dev/wrong', { stop: 1, kind: 'image' })
@@ -42,6 +42,15 @@ function states({ STATES, prep, enter, give, web, DEFS, STOP }) {
   }
   const add = (name, hp, ok, m, s) => { STATES[name] = { prep: ready(hp), mini: mini(name, hp, ok, m), web: site(name, hp, ok, s) } }
   add('抖', 4, false); add('掉心', 4, false); add('剩一颗', 2, false); add('得星', 4, true); add('来球', 1, false)
+  add('满五颗', 4, true); STATES.满五颗.prep = ready(4, 5); { const w0 = STATES.满五颗.web; STATES.满五颗.web = (w) => { const ev = w.page.evaluate.bind(w.page); w.page.evaluate = (f, a) => (a === 4 ? ev((h) => (0, eval)('Object.assign(ST(),{hp:' + h + ',sta:5,luck:5})'), 4) : ev(f, a)); return w0(w) } }
+  // 体力没了：站在故事里，第 0 毫秒 = 服务器说归零（网页 HEAL.due）
+  STATES.故事来球 = { prep: ready(4, 3), async mini(m) {
+    await m.until('d.storyIntro.show', '出发页'); await m.tap('.st-intro__go'); await m.until("d.dice.scene === 'story' && d.chapterFull", '故事'); await m.ev(() => { const p = window.M7N.self; if (p.data.chapterGate && p.data.chapterGate.show) p.setData({ chapterGate: { show: false } }) }); await m.adv(1500, 32)
+    for (let i = 0; i < 9 && m.srv.run().stat.sta > 0; i += 1) m.srv.call('GET', '/dev/stop', { kind: 'story' }); await m.ev(() => window.M7N.stage().tell('stopped'))
+    const adv = (ms) => m.adv(ms, 16); await fine(() => m.is("M.stage()._s.run.zero.length"), adv, '归零'); await film('故事来球', 'mini', m.page, null, adv)
+  }, async web(w) {
+    await w.go('mid'); await w.adv(2600); await w.page.evaluate(() => (0, eval)("Object.assign(ST(),{hp:4,sta:1,luck:2});statAdd('sta',-1,'走累了');HEAL.due('sta')")); await film('故事来球', 'web', w.page, await w.box(), (ms) => w.page.evaluate((x) => window.__vt.adv(x, 16), ms))
+  } }
   // 球自己朝空心撞，不等手：两边都把球放到空心边上推过去
   const PUSH = (b, T, hits) => { const q = T.find((x) => x.n < hits); if (q) { b.x = q.x; b.y = q.y - 90; b.vx = 0; b.vy = 700 } }
   const back = async (page, clip, side, adv, on, push) => {

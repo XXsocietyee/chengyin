@@ -235,10 +235,16 @@ Component({
     onCue(e) {
       const { who, do: what, args } = e.detail;
       if (who === 'page') {
-        if (what === 'quiet') { this._hush = args[0]; if (this._s && this._s.scene === 'quiz') this._paint(); }
+        if (what === 'quiet') { this._hush = args[0]; if (this._s && this._s.scene === 'quiz') { this._doze(args[0]); this._paint(); } }
         this.triggerEvent('page', { type: what, payload: { on: args[0] } });
       }
       else if (this.data.d['run-duel']) { this._call('run-duel', 'cue', [who, what, args]); this._after(this._v); } else if (who === 'pet') this._pet(what, args);
+    },
+    // 球盖着的时候题别数那五秒，不然一露出来就自己示范；露出来从头数
+    _doze(on) {
+      const shell = this.selectComponent('#q-shell');
+      const nudge = shell && shell._nudge;
+      if (nudge && on) nudge.pause(); else if (nudge) { nudge.resume(); nudge.touch(); }
     },
     noop() {},
   },

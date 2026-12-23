@@ -26,9 +26,10 @@ for (const kind of ['match', 'spell', 'choice']) {
     const kept = done()
     await w.until(() => w.stage.c.kids['run-ball'], '题里当场来球', 6000)
     assert.equal(w.scene, 'quiz'); assert.equal(w.shell, shell, '题拆了')
+    const beats = [], n = w.shell._nudge; if (n) ['pause', 'touch'].forEach((k) => { const f = n[k]; n[k] = (...a) => { beats.push(k); return f.apply(n, a) } })
     await w.until(() => w.stage.c.data.under, '题退下去'); assert.equal(w.page.data.dice.quiet, true)
     await w.tap('run-ball'); await w.until(() => !w.stage.c.kids['run-ball'], '球走了', 9000)
-    assert.equal(w.run.stat.hp, w.run.healTo.hp); assert.equal(w.stage.c.data.under, false); assert.equal(w.page.data.dice.quiet, false)
+    assert.equal(w.run.stat.hp, w.run.healTo.hp); assert.equal(w.stage.c.data.under, false); assert.equal(w.page.data.dice.quiet, false); assert.ok(!n || beats.includes('touch'), '露出来没有从头数五秒')
     assert.equal(w.scene, 'quiz'); assert.equal(w.shell, shell); assert.equal(w.page._quizNow.key, key); assert.equal(done(), kept, '做到哪一步变了')
     await w.until(() => w.ph === 'play', '又能动')
     if (kind === 'match') for (const a of KINDS.match.steps.right.slice(1)) { const q = w.shell._m.view().receipt.seq; w.answer(a); await w.until(() => w.shell._m.view().receipt.seq > q, '接着连') } else await w.give(kind, true)
@@ -43,7 +44,7 @@ test('球到一半杀掉重进：先把球补完，题还在、还能做', async
   await a.until(() => a.stage.c.kids['run-ball'], '来球', 6000); const kept = JSON.stringify(a.run.judges[1].done), store = a.kept(); a.close()
   const w = await open({ kinds: ['match'], dice: true, user: a.user, done: a.done, store }); t.after(() => w.close()); await w.enter()
   await w.until(() => w.scene === 'ball', '重进先补'); await w.tap('run-ball'); await w.until(() => w.scene !== 'ball' && w.run.stat.hp > 0, '补完回故事', 9000)
-  if (w.scene === 'story') await w.start(1); await w.until(() => w.ph === 'play', '题自己又打开了', 6000); assert.equal(JSON.stringify(w.run.judges[1].done), kept)
+  await w.until(() => w.scene === 'quiz' && w.ph === 'play', '题自己又打开', 9000); assert.equal(JSON.stringify(w.run.judges[1].done), kept)
   for (const x of KINDS.match.steps.right.slice(1)) { const q = w.shell._m.view().receipt.seq; w.answer(x); await w.until(() => w.shell._m.view().receipt.seq > q, '接着连') }
   await w.go(); await w.until(() => w.done.has(1), '做完')
 })
@@ -70,8 +71,10 @@ test('答对得星：题收好以后当场拼；满五颗也亮', async (t) => {
     const w = await open({ kinds: ['choice'], dice: true, rolls: [15] }); t.after(() => w.close())
     await w.enter(); await w.tap('run-duel'); await w.until(() => w.run.start, '掷出'); if (!w.run.start.final) await w.tap('run-duel', 1); await w.tap('run-duel'); await w.tap('run-open'); await w.until(() => w.scene === 'points', '分点')
     w.stage.c.onAct({ detail: { type: 'points', payload: { hp: 5, sta: 10 - luck, luck } } }); await w.until(() => w.run.stat, '分好'); await w.tap('run-points'); await w.until(() => w.scene === 'story', '故事'); await w.start(1)
-    w.answer(KINDS.choice.right); let at = 0; await w.until(() => { if (!at && w.ph === 'read') at = Date.now(); return feel(w) && feel(w).event }, '得星', 9000)
-    assert.ok(at && Date.now() - at >= 600, '没等收好'); const e = feel(w).event; assert.deepEqual([e.type, e.k, e.from, e.to], ['gain', 'luck', luck, Math.min(5, luck + 1)]); assert.equal(w.scene, 'quiz'); assert.equal(w.run.stat.luck, luck, '这时服务器还没给，到站才给')
+    // 满五颗那一下很短，机器忙的时候轮询会错过：每次画都记下来
+    const st = w.stage.c, paint = st._paint; let at = 0, e = null, on = 0; st._paint = function () { paint.call(st); const x = feel(w) && feel(w).event; if (x && !e) { e = x; on = Date.now() } }
+    const go = st._go; st._go = function (ev) { if (ev.type === 'seen' && ev.what === 'read') at = Date.now(); return go.call(st, ev) }
+    w.answer(KINDS.choice.right); await w.until(() => e, '得星', 9000); assert.ok(at && on - at >= 600, '没等收好'); assert.deepEqual([e.type, e.k, e.from, e.to], ['gain', 'luck', luck, Math.min(5, luck + 1)]); assert.equal(w.scene, 'quiz'); assert.equal(w.run.stat.luck, luck, '这时服务器还没给，到站才给')
     await w.until(() => !feel(w).event, '拼完', 9000); await w.go(); await w.until(() => w.done.has(1) && w.scene === 'story', '到站'); assert.deepEqual(w.stage.c._s.feels, [], '又演了一遍')
   }
 })
