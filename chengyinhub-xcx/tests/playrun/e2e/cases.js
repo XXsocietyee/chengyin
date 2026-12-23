@@ -23,7 +23,15 @@ module.exports = [
     const s = JSON.stringify(r); (t.whole || []).forEach((l) => must(!s.includes(l), '遗憾版里带出了圆满版的字'))
     return p.log.length + ' 步'
   }],
-  ['2 全输', '作者没写遗憾版（plain）', () => ({ skip: '假服务器的主题都写了遗憾版，走不到' })],
+  ['2 全输', '作者没写遗憾版（plain）：原结局照给，什么都不接', (c, t) => {
+    const r = play(c, 'plain', [3, 5, 4], {}, { topic: 6 }).run; must(r.ending.version === 'plain', '结局是 ' + r.ending.version); must(!r.ending.replace && !(r.ending.lines || []).length, '接了东西或换了结局')
+    const s = JSON.stringify(r); (t.whole || []).forEach((l) => must(!s.includes(l), '带出了圆满版的字'))
+  }],
+  ['2 全输', '走分支绕过骰子那一站：不等它，直接到结尾', (c) => {
+    const p = new Player(c, { user: 'fork', topic: 5 }); p.dice(15, 19); p.get(); p.step({}); p.step({}); let n = 0
+    while (!p.run.road.over) { must(n++ < 12, '一直走不完'); p.run.zero.length ? p.step({}) : p.stop(n === 2 ? { to: 4 } : {}) }
+    p.done = p.stops; while (p.run.phase !== 'DONE') p.step({}); must(!p.run.mid && !p.run.side, '绕过了还有路上那一掷或支线'); return '走了 ' + n + ' 步'
+  }],
   ['2 全输', '四站的短主题也能走完', (c) => { const p = play(c, 'short', [2, 6, 5], {}, { topic: 4 }); must(p.done === 4, '站数不对'); return p.log.length + ' 步' }],
   ['3 骰面', '掷出 20 直接赢', (c) => { const r = play(c, 'crit', [20, 20, 20], {}).run; must(['start', 'mid', 'end'].every((k) => r[k].crit && r[k].ok) && r.end.total === 20, '20 没算赢') }],
   ['3 骰面', '落在幸运面算赢，三颗都带 lucky', (c) => {
