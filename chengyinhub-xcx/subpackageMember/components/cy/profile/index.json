@@ -15,6 +15,7 @@
     "cy-scene-game-coupon-wallet": "/subpackageMember/components/cy/scene-game-coupon-wallet/index",
     "cy-scene-share-invite": "/subpackageMember/components/cy/scene-share-invite/index",
     "cy-scene-roam-stamp-album": "/subpackageRoam/components/cy/scene-roam-stamp-album/index",
+    "cy-pet-picker": "/subpackageMember/components/cy/pet-picker/index",
     "cy-npc-avatar": "/subpackageMember/components/cy/npc-avatar/index",
     "cy-npc-chat": "/subpackageMember/components/cy/npc-chat/index",
     "cy-coop-invite-sheet": "/subpackageMember/components/cy/coop-invite-sheet/index",

@@ -4,176 +4,348 @@
   "packOptions": {
     "ignore": [
       {
-        "type": "folder",
-        "value": "node_modules"
+        "value": "node_modules",
+        "type": "folder"
       },
       {
-        "type": "file",
-        "value": "package-lock.json"
+        "value": "package-lock.json",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "package.json"
+        "value": "package.json",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "eslint.config.js"
+        "value": "eslint.config.js",
+        "type": "file"
       },
       {
-        "type": "folder",
-        "value": "scripts"
+        "value": "scripts",
+        "type": "folder"
       },
       {
-        "type": "file",
-        "value": "style/common.scss"
+        "value": "style/common.scss",
+        "type": "file"
       },
       {
-        "type": "folder",
-        "value": "docs"
+        "value": "docs",
+        "type": "folder"
       },
       {
-        "type": "folder",
-        "value": ".git"
+        "value": ".git",
+        "type": "folder"
       },
       {
-        "type": "folder",
-        "value": ".obsidian"
+        "value": ".obsidian",
+        "type": "folder"
       },
       {
-        "type": "folder",
-        "value": ".serena"
+        "value": ".serena",
+        "type": "folder"
       },
       {
-        "type": "folder",
-        "value": "tests"
+        "value": "tests",
+        "type": "folder"
       },
       {
-        "type": "file",
-        "value": "AGENTS.md"
+        "value": "AGENTS.md",
+        "type": "file"
       },
       {
-        "type": "folder",
-        "value": "artifacts"
+        "value": "artifacts",
+        "type": "folder"
       },
       {
-        "type": "folder",
-        "value": ".mcp-artifacts"
+        "value": ".mcp-artifacts",
+        "type": "folder"
       },
       {
-        "type": "folder",
-        "value": ".impeccable"
+        "value": ".impeccable",
+        "type": "folder"
       },
       {
-        "type": "file",
-        "value": "design-qa.md"
+        "value": "design-qa.md",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "components/cy/free-map/DARK_MAP.md"
+        "value": "components/cy/free-map/DARK_MAP.md",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "style/TOKEN-MAPPING.md"
+        "value": "style/TOKEN-MAPPING.md",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "components/cy/error/README.md"
+        "value": "components/cy/error/README.md",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "components/cy/level-progress/index.js"
+        "value": "components/cy/level-progress/index.js",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "components/cy/level-progress/index.json"
+        "value": "components/cy/level-progress/index.json",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "components/cy/level-progress/index.wxml"
+        "value": "components/cy/level-progress/index.wxml",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "components/cy/level-progress/index.wxss"
+        "value": "components/cy/level-progress/index.wxss",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "components/cy/scene-topic-customers/index.js"
+        "value": "components/cy/scene-topic-customers/index.js",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "components/cy/scene-topic-customers/index.json"
+        "value": "components/cy/scene-topic-customers/index.json",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "components/cy/scene-topic-customers/index.wxml"
+        "value": "components/cy/scene-topic-customers/index.wxml",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "components/cy/scene-topic-customers/index.wxss"
+        "value": "components/cy/scene-topic-customers/index.wxss",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "images/home-banner-2.jpg"
+        "value": "images/home-banner-2.jpg",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "images/home-route-free-placeholder.jpg"
+        "value": "images/home-route-free-placeholder.jpg",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "images/group1.png"
+        "value": "images/group1.png",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "images/icon_air.png"
+        "value": "images/icon_air.png",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "images/publish-sheet-template.svg"
+        "value": "images/publish-sheet-template.svg",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "images/publish-sheet-topic.svg"
+        "value": "images/publish-sheet-topic.svg",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "images/publish-sheet-activity.svg"
+        "value": "images/publish-sheet-activity.svg",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "images/d_ok.png"
+        "value": "images/d_ok.png",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "images/publish-sheet-lock.svg"
+        "value": "images/publish-sheet-lock.svg",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "components/cy/icon/spec.json"
+        "value": "components/cy/icon/spec.json",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "images/publish-quick/README.md"
+        "value": "images/publish-quick/README.md",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "utils/features/capsule-client.js"
+        "value": "utils/features/capsule-client.js",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "utils/roam-poi-filter.js"
+        "value": "utils/roam-poi-filter.js",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": ".gitignore"
+        "value": ".gitignore",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "project.private.config.json"
+        "value": "project.private.config.json",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "project.config.json"
+        "value": "project.config.json",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-choice/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-choice/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-kit/API.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-kit/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-shell/API.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-ball/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-die/API.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-die/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-duel/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-duel/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-feel/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-ground/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-ground/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-hint/API.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-hint/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-open/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-pet-mode/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-pet-mode/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-pet/API.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-pet/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-pet/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-points/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-stage/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-stage/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-win/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/story-die/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/story-die/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/story-echo/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/story-echo/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/story-side/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/story-side/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/skins/README.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-ball/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/run-die/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/run-duel/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/run-feel/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/run-ground/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/run-open/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/run-pet-mode/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/run-pet/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/run-points/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/run-win/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/playrun/core/test",
+        "type": "folder"
       }
     ],
     "include": []
