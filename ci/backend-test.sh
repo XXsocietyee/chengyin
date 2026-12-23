@@ -215,6 +215,9 @@ MYBATIS_ITS=(
   ImChatImageFallbackMysqlIntegrationTest
   # 12-22 发帖图片先审后发(#490):无小程序 openid 的会员,真库上的审核单、发布状态与同图同版本不重审。
   PostPhotoFallbackMySqlIT
+  # 12-22 俱乐部活动时区:迁移只加一列且可重复;不传时区的行逐字同今天;洛杉矶系列跨夏令时落库仍是同一时刻的中国时间;
+  #   「这场活动的时区」(活动列→系列)与月历的洛杉矶月界走真 SQL。
+  ClubEventTimezoneMySqlIT
   # BE-13 交付元数据:真 mapper XML 读 cms_topic_template_meta / 章节投入 / topic_sale_snapshot,
   #   并证明商家节点数据层可见性闸仍把未审节点挡在公开交付摘要之外。不点名 = CI 永远跑不到这条边界。
   TopicDeliveryMetadataMySqlIT
