@@ -1776,7 +1776,7 @@ const FIN = (() => {
   const pile = (i, n) => i === n - 1 ? {x: 0, y: 0, rz: -1.5} : {x: ((i * 53) % 11 - 5) * 1.1, y: ((i * 29) % 9 - 4) * 1.1, rz: ((i * 37) % 23 - 11) * 1.25};
 
   /* ---------- 顺序和时长。wait：停在这一段末尾等玩家按 ---------- */
-  const plan = T => { const n = T.stops.length; return rm() ? [['map', 1500], ['keep', 1500], ['pass', 600, '盖章'], ['press', 500], ['tally', 900, '回到票夹'], ['home', 500]] : [['map', clamp(1100 + n * 610, 3000, 6300)], ['keep', 4300], ['pass', 1700, '盖章'], ['press', 1350], ['tally', 2500, '回到票夹'], ['home', 1400]]; };
+  const plan = T => { const n = T.stops.length; return rm() ? [['map', 1500], ['keep', 1500], ['pass', 600, '盖章'], ['press', 500], ['tally', 900, '回到票夹'], ['home', 500]] : [['map', clamp(1100 + n * 610, 3000, 6300)], ['keep', 4300], ['pass', 1700, '盖章'], ['press', 1350], ['tally', 2500, '回到票夹'], ['home', 1820]]; };
   let run = null;
   const kill = () => { if (run) { run.dead = 1; run.el.remove(); run = null; } };
   /* 出游戏。o.from：从哪一段看起 */
@@ -2455,7 +2455,7 @@ const MORPH = {of: {}, cur: null,
   plain: {build(r, T, c) { const e = h('div', {}); e.style.cssText = 'position:absolute;inset:0;background:var(--bg)'; r.append(e); return {frame(u) { const k = c.hand.ticket, v = FIN.seg(u, .3, 1, FIN.E.io); e.style.clipPath = `inset(${k.y * (1 - v)}px ${k.x * (1 - v)}px ${(c.H - k.y - k.h) * (1 - v)}px ${k.x * (1 - v)}px round ${k.r * (1 - v)}px)`; e.style.opacity = FIN.seg(u, .1, .3); }}; }, out(r, T, c, w) { return {frame(u) { w.card.style.opacity = FIN.seg(u, 0, .5); w.set({s: FIN.mix(.8, 1, FIN.seg(u, 0, .7, FIN.E.out3))}); }}; }},
   build(r, T, c, w) { this.cur = !c.rm && this.of[T.look] || null; const m = this.cur || this.plain; return c.rm ? {frame: (v => u => { v.style.opacity = u; })(r.appendChild(h('div', {style: 'position:absolute;inset:0;background:var(--bg)'})))} : m.build(r, T, c, w); }};
 /* 出：开头是合上的护照（hand.book），结尾是票夹，票上盖着章 */
-FIN.scene('home', {async build(r, T, c) { r.style.background = '#050505'; const w = await WALLET.make(r, {trip: T, done: true}), m = await (!c.rm && (MORPH.of[T.look] || {}).out ? MORPH.of[T.look] : MORPH.plain).out(r, T, c, w); return {frame(t, D) { const u = t / D; w.around(1 - FIN.seg(u, .4, 1, FIN.E.io)); m.frame(u); }}; }});
+FIN.scene('home', {async build(r, T, c) { r.style.background = '#050505'; const w = await WALLET.make(r, {trip: T, done: true}), m = await (!c.rm && (MORPH.of[T.look] || {}).out ? MORPH.of[T.look] : MORPH.plain).out(r, T, c, w); return {frame(t, D) { const u = c.rm ? t / D : FIN.seg(t, 420, D); w.around(1 - FIN.seg(u, .4, 1, FIN.E.io)); m.frame(u); }}; }});
 
 /* 「纸本」的变法。morph-a
    进：票是一封三乘三折好的信。封面往左翻，右边一折翻出来，下面、上面两大折翻开，再走近，铺满，折痕抚平。
