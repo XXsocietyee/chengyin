@@ -1,7 +1,8 @@
 'use strict'
 const { RUN } = require('../../demo.js')
+const { PET_BASE } = require('../../../../skins/assets-manifest.js')
 const lines = ['那天的雨下得很慢，巷子里只剩一盏灯还亮着。', '柜台上放着一把没人来取的伞，伞柄上缠着一圈旧红线。', '你把它拿起来，听见里面有东西轻轻响了一下。']
-const assets = { 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pets5-1/': 'http://dice.shot/pets/' }
+const assets = { [PET_BASE]: 'http://dice.shot/pets/' }
 const ball = (run, more) => ({ component: true, assets, props: { ball: run, lines, ...more } })
 const feel = (type, k, from, to, more) => ({ component: true, assets, props: { lines, feel: { event: { id: type + k + from, type, k, from, to }, ...more } } })
 module.exports = { scenes: {
