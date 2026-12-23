@@ -24,15 +24,15 @@ public final class DiceRunSide {
     public static final class Step {
         /** 选的那句。 */
         public final String text;
-        /** 选完看到的那段。 */
-        public final String reply;
+        /** 选完看到的那段,就是下一步的正文。 */
+        public final String body;
         public final String next;
         /** 走到头了。 */
         public final boolean last;
 
-        private Step(String text, String reply, String next, boolean last) {
+        private Step(String text, String body, String next, boolean last) {
             this.text = text;
-            this.reply = reply;
+            this.body = body;
             this.next = next;
             this.last = last;
         }
@@ -50,14 +50,13 @@ public final class DiceRunSide {
         return out;
     }
 
-    /** 下发给玩家的题;没有题是 null。side 是存着的进度,只有剧情选择要看走到哪一步。 */
+    /** 下发给玩家的题。side 是存着的进度,只有剧情选择要看走到哪一步。 */
     static ObjectNode question(JsonNode question, JsonNode side) {
-        if (!question.isObject()) return null;
         String kit = question.path("kit").asText();
         ObjectNode safe;
         if (STORY_KIT.equals(kit)) {
-            safe = NODES.objectNode();
-            safe.set("currentStep", step(question.path("config"), at(question, side)));
+            safe = NODES.objectNode().put("enabled", true);
+            safe.putArray("steps").add(step(question.path("config"), at(question, side)));
         } else {
             ObjectNode config = config(question);
             if (HangmanGameplay.STATE_KEY.equals(kit)) safe = HangmanGameplay.publicProjection(config.get(kit), null);
@@ -65,7 +64,15 @@ public final class DiceRunSide {
         }
         ObjectNode out = NODES.objectNode().put("kind", question.path("kind").asText()).put("kit", kit);
         out.set("config", safe);
+        if (question.hasNonNull("q")) out.set("q", question.get("q"));
         return out;
+    }
+
+    /** 交完说的那句,没写是空串。选项自己写了 fb 就先用它。 */
+    public static String reply(JsonNode question, JsonNode payload, boolean right) {
+        JsonNode picked = byId(question.path("config").path("options"), payload.path("optionId").asText());
+        String own = picked == null ? "" : picked.path("fb").asText("");
+        return own.isEmpty() ? question.path(right ? "ok" : "no").asText("") : own;
     }
 
     /** 选了一项。选项不在现在这一步里,就是没认出来。 */

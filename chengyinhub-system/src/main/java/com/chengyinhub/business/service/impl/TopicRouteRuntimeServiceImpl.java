@@ -4778,7 +4778,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         }
         ObjectNode run = DiceRunEngine.state(null);
         long first = snapshot.path("startNodeId").asLong(order.get(0).asLong());
-        return DiceRunView.full(rules, snapshot, null, null, run, DiceRunView.road(snapshot, run, first, false), null, pet);
+        return DiceRunView.full(rules, snapshot, null, run, DiceRunView.road(snapshot, run, first, false), null, pet);
     }
 
     /** 照现有办法建局,快照在这时冻住。线性主题直接建,不等 journeyConfigured 认得掷骰。 */
@@ -4869,34 +4869,36 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         ObjectNode run = dice.run;
         JsonNode mine = run.path("side");
         if (mine.path("done").asBoolean() || mine.path("tries").asInt(-1) != seq) return DiceRunEngine.side(dice.rules, run, seq, false, "");
-        JsonNode question = DiceRunView.config(dice.snapshot).path("side").path("question");
+        JsonNode question = dice.rules.sideQuestion();
         String kind = question.path("kind").asText();
         String kit = question.path("kit").asText();
         JsonNode payload = dicePayload(args);
         boolean right;
+        String reply;
         if (DiceRunSide.STORY_KIT.equals(kit)) {
             DiceRunSide.Step step = DiceRunSide.choose(question, mine, payload);
             right = step.last;
-            DiceRunEngine.side(dice.rules, run, seq, right, kind);
-            ((ObjectNode) run.get("side")).put("step", step.next).put("reply", step.reply);
-            ObjectNode echo = run.withArray("echo").addObject().put("stop", 0)
-                    .put("text", dice.rules.text(step.text, run.get("pet").asText()));
-            ArrayNode after = echo.putArray("after");
-            if (!step.reply.isEmpty()) after.add(dice.rules.text(step.reply, run.get("pet").asText()));
+            // 没走到头不用回话:下一步的正文就在题里。
+            reply = !right ? "" : question.path("ok").asText("").isEmpty() ? step.body : question.get("ok").asText();
+            ((ObjectNode) mine).put("step", step.next);
+            String pet = run.get("pet").asText();
+            ArrayNode after = run.withArray("echo").addObject().put("stop", 0).put("text", DiceRunRules.text(step.text, pet))
+                    .putArray("after");
+            if (!step.body.isEmpty()) after.add(DiceRunRules.text(step.body, pet));
         } else {
             AdvancedActionJudgement.Action action = DICE_SIDE_ACTIONS.get(kit);
             if (action == null) throw new IllegalStateException("支线用了还不支持的题：" + kit);
-            ObjectNode judged;
             try {
-                judged = DICE_SIDE_JUDGE.evaluate(action, new AdvancedActionJudgement.Input(DiceRunSide.config(question),
-                        JSON.createObjectNode(), JSON.convertValue(payload, new TypeReference<Map<String, Object>>() { }), 0, null)).state();
+                right = DICE_SIDE_JUDGE.evaluate(action, new AdvancedActionJudgement.Input(DiceRunSide.config(question),
+                        JSON.createObjectNode(), JSON.convertValue(payload, new TypeReference<Map<String, Object>>() { }), 0, null))
+                        .state().path(kit).path("hangman".equals(kit) ? "solved" : "passed").asBoolean();
             } catch (IllegalArgumentException | IllegalStateException unusable) {
                 throw new DiceRunEngine.Refusal("DR_BAD_REQUEST", unusable.getMessage());
             }
-            right = judged.path(kit).path("hangman".equals(kit) ? "solved" : "passed").asBoolean();
-            DiceRunEngine.side(dice.rules, run, seq, right, kind);
-            ((ObjectNode) run.get("side")).put("reply", judged.path(kit).path("lastFeedback").asText(""));
+            reply = DiceRunSide.reply(question, payload, right);
         }
+        ((ObjectNode) mine).put("reply", reply);
+        DiceRunEngine.side(dice.rules, run, seq, right, kind);
         DiceRunExtras.after(dice.rules, run, before, "side", 0, kind, right, false);
         return true;
     }
@@ -4935,7 +4937,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
 
     private ObjectNode diceView(DiceRun dice, String peekPet) {
         String endingId = DiceRunEngine.good(dice.run) == null ? null : diceEndingId(dice);
-        return DiceRunView.full(dice.rules, dice.snapshot, dice.session, dice.state, dice.run, dice.road, endingId, peekPet);
+        return DiceRunView.full(dice.rules, dice.snapshot, dice.session, dice.run, dice.road, endingId, peekPet);
     }
 
     /** 现有的结局代码:归档过的用归档的,没有就按本局状态挑,和结局页同一个函数。没有结局章是 null。 */
