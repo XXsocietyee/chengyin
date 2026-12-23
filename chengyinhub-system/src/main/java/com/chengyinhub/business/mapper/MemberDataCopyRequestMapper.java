@@ -26,7 +26,8 @@ public interface MemberDataCopyRequestMapper {
     MemberDataCopyRequest selectUnusedValid(@Param("memberId") Long memberId, @Param("now") Date now);
 
     /** 把没下载过的申请改绑到新做了本人确认的会话。 */
-    int rebindProofSession(@Param("id") Long id, @Param("memberId") Long memberId, @Param("sessionHash") String sessionHash);
+    int rebindProofSession(@Param("id") Long id, @Param("memberId") Long memberId, @Param("sessionHash") String sessionHash,
+                           @Param("proofMethod") String proofMethod);
 
     /** 原子占用一次下载：本人、做确认的同一会话、未过期、次数未用完才 +1。返回 1 = 占到。 */
     int consumeDownload(@Param("id") Long id, @Param("memberId") Long memberId,

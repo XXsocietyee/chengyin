@@ -10,6 +10,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="requestNo" column="request_no" />
         <result property="clientRequestId" column="client_request_id" />
         <result property="proofSessionHash" column="proof_session_hash" />
+        <result property="proofMethod" column="proof_method" />
         <result property="requestedAt" column="requested_at" />
         <result property="expiresAt" column="expires_at" />
         <result property="maxDownloads" column="max_downloads" />
@@ -18,13 +19,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
 
     <sql id="columns">
-        id, member_id, request_no, client_request_id, proof_session_hash, requested_at, expires_at, max_downloads, download_count, last_downloaded_at
+        id, member_id, request_no, client_request_id, proof_session_hash, proof_method, requested_at, expires_at, max_downloads, download_count, last_downloaded_at
     </sql>
 
     <insert id="insert" parameterType="com.chengyinhub.business.domain.MemberDataCopyRequest" useGeneratedKeys="true" keyProperty="id">
         insert into member_data_copy_request
-            (member_id, request_no, client_request_id, proof_session_hash, requested_at, expires_at, max_downloads, download_count)
-        values (#{memberId}, #{requestNo}, #{clientRequestId}, #{proofSessionHash}, #{requestedAt}, #{expiresAt}, #{maxDownloads}, 0)
+            (member_id, request_no, client_request_id, proof_session_hash, proof_method, requested_at, expires_at, max_downloads, download_count)
+        values (#{memberId}, #{requestNo}, #{clientRequestId}, #{proofSessionHash}, #{proofMethod}, #{requestedAt}, #{expiresAt}, #{maxDownloads}, 0)
     </insert>
 
     <select id="selectByClientRequestId" resultMap="MemberDataCopyRequestResult">
@@ -62,7 +63,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <!-- 重新确认本人之后:这份申请只认新会话。 -->
     <update id="rebindProofSession">
-        update member_data_copy_request set proof_session_hash = #{sessionHash}
+        update member_data_copy_request set proof_session_hash = #{sessionHash}, proof_method = #{proofMethod}
         where id = #{id} and member_id = #{memberId} and download_count = 0
     </update>
 

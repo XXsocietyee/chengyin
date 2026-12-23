@@ -91,7 +91,7 @@ class PersonalDataCopyServiceTest {
 
     @Test
     void requestIsValidForSevenDaysWithThreeDownloadsAndLimitedPerMonth() {
-        IPersonalDataCopyService.Status status = service.request(1001L, "client-req-1", SESSION);
+        IPersonalDataCopyService.Status status = service.request(1001L, "client-req-1", SESSION, "SMS");
         assertEquals("READY", status.state());
         assertEquals(Date.from(NOW.plusSeconds(7L * 24 * 3600)), status.expiresAt());
         assertEquals(3, status.downloadsLeft());
@@ -99,7 +99,7 @@ class PersonalDataCopyServiceTest {
 
         when(requests.countRequestedSince(eq(1001L), any())).thenReturn(3);
         assertEquals("DATA_COPY_REQUEST_LIMIT", assertThrows(PersonalDataCopyException.class,
-                () -> service.request(1001L, "client-req-2", SESSION)).getErrorCode());
+                () -> service.request(1001L, "client-req-2", SESSION, "SMS")).getErrorCode());
     }
 
     @Test
@@ -108,10 +108,10 @@ class PersonalDataCopyServiceTest {
         unused.setProofSessionHash(PersonalDataCopyServiceImpl.sessionHash("old-session"));
         when(requests.selectUnusedValid(eq(1001L), any())).thenReturn(unused);
         when(requests.countRequestedSince(eq(1001L), any())).thenReturn(3); // 满了也不影响:没有新建
-        IPersonalDataCopyService.Status status = service.request(1001L, "client-req-3", SESSION);
+        IPersonalDataCopyService.Status status = service.request(1001L, "client-req-3", SESSION, "SMS");
         assertEquals("n11", status.requestNo());
         assertTrue(status.downloadableHere(), "改绑到这次确认的会话");
-        verify(requests).rebindProofSession(11L, 1001L, PersonalDataCopyServiceImpl.sessionHash(SESSION));
+        verify(requests).rebindProofSession(11L, 1001L, PersonalDataCopyServiceImpl.sessionHash(SESSION), "SMS");
         verify(requests, never()).insert(any());
         verify(requests, never()).countRequestedSince(anyLong(), any());
     }
@@ -368,7 +368,7 @@ class PersonalDataCopyServiceTest {
     @Test
     void theRequestRecordsOnlyAHashOfTheSessionAndLocksTheMemberBeforeCounting() {
         org.mockito.ArgumentCaptor<MemberDataCopyRequest> saved = org.mockito.ArgumentCaptor.forClass(MemberDataCopyRequest.class);
-        service.request(1001L, "client-req-9", SESSION);
+        service.request(1001L, "client-req-9", SESSION, "SMS");
         org.mockito.InOrder order = org.mockito.Mockito.inOrder(requests);
         order.verify(requests).lockMember(1001L);
         order.verify(requests).countRequestedSince(eq(1001L), any());
@@ -376,6 +376,6 @@ class PersonalDataCopyServiceTest {
         assertEquals(64, saved.getValue().getProofSessionHash().length());
         assertFalse(saved.getValue().getProofSessionHash().contains(SESSION));
         assertEquals("DATA_COPY_LOGIN_REQUIRED", assertThrows(PersonalDataCopyException.class,
-                () -> service.request(1001L, "client-req-10", " ")).getErrorCode());
+                () -> service.request(1001L, "client-req-10", " ", "SMS")).getErrorCode());
     }
 }

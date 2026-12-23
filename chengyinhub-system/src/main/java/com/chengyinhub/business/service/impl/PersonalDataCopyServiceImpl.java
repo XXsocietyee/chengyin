@@ -88,11 +88,11 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
     }
 
     @Override
-    public Status request(Long memberId, String clientRequestId, String sessionKey) {
+    public Status request(Long memberId, String clientRequestId, String sessionKey, String proofMethod) {
         String sessionHash = sessionHash(sessionKey);
         if (sessionHash == null) throw new PersonalDataCopyException("DATA_COPY_LOGIN_REQUIRED", "请先登录");
         try {
-            return transaction.execute(tx -> insertWithinLimit(memberId, clientRequestId, sessionHash, sessionKey));
+            return transaction.execute(tx -> insertWithinLimit(memberId, clientRequestId, sessionHash, sessionKey, proofMethod));
         } catch (DuplicateKeyException sameClientRequest) {
             // 并发重试：同一幂等键已有一行，回放那一行。
             Status existing = findReplay(memberId, clientRequestId, sessionKey);
@@ -105,14 +105,16 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
      * 先锁本会员的 ums_member 行（主键记录锁），再计数、再插入，同一事务。两个同时到达的申请因此排队，
      * 后到的那个在前一个提交后才计数，「30 天 3 次」不会被并发冲破；不需要锁表，也不依赖隔离级别。
      */
-    private Status insertWithinLimit(Long memberId, String clientRequestId, String sessionHash, String sessionKey) {
+    private Status insertWithinLimit(Long memberId, String clientRequestId, String sessionHash, String sessionKey,
+                                     String proofMethod) {
         requestMapper.lockMember(memberId);
         Date now = Date.from(clock.instant());
         // 还有一份没下载过、仍有效的申请:不新建第二份,把它改绑到这次做了本人确认的会话(确认照样要做)。
         MemberDataCopyRequest unused = requestMapper.selectUnusedValid(memberId, now);
         if (unused != null) {
-            requestMapper.rebindProofSession(unused.getId(), memberId, sessionHash);
+            requestMapper.rebindProofSession(unused.getId(), memberId, sessionHash, proofMethod);
             unused.setProofSessionHash(sessionHash);
+            unused.setProofMethod(proofMethod);
             return view(unused, sessionKey);
         }
         Date since = Date.from(clock.instant().minusSeconds(30L * 24 * 3600));
@@ -124,6 +126,7 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
         row.setRequestNo(newRequestNo());
         row.setClientRequestId(clientRequestId);
         row.setProofSessionHash(sessionHash);
+        row.setProofMethod(proofMethod);
         row.setRequestedAt(now);
         row.setExpiresAt(Date.from(clock.instant().plusSeconds(VALID_DAYS * 24L * 3600)));
         row.setMaxDownloads(MAX_DOWNLOADS);

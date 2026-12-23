@@ -345,9 +345,9 @@ class PersonalDataCopyMySqlIT {
 
     @Test
     void downloadIsOnlyForTheSameMemberSevenDaysAndThreeTimes() {
-        IPersonalDataCopyService.Status mine = service.request(A, "it-request-a", SESSION_A);
-        IPersonalDataCopyService.Status theirs = service.request(B, "it-request-b", SESSION_B);
-        assertEquals(mine.requestNo(), service.request(A, "it-request-a", SESSION_A).requestNo(), "同一幂等键回放同一申请");
+        IPersonalDataCopyService.Status mine = service.request(A, "it-request-a", SESSION_A, "SMS");
+        IPersonalDataCopyService.Status theirs = service.request(B, "it-request-b", SESSION_B, "SMS");
+        assertEquals(mine.requestNo(), service.request(A, "it-request-a", SESSION_A, "SMS").requestNo(), "同一幂等键回放同一申请");
 
         PersonalDataCopyException foreign = assertThrows(PersonalDataCopyException.class,
                 () -> service.openDownload(A, theirs.requestNo(), SESSION_A));
@@ -373,7 +373,7 @@ class PersonalDataCopyMySqlIT {
     @Test
     void onlyTheSessionThatGaveTheProofDownloadsAndADroppedDownloadIsGivenBack() {
         db.update("delete from member_data_copy_request where member_id=?", C);
-        IPersonalDataCopyService.Status mine = service.request(C, "it-request-c", "c-phone-session");
+        IPersonalDataCopyService.Status mine = service.request(C, "it-request-c", "c-phone-session", "SMS");
         assertEquals(64, db.queryForObject("select length(proof_session_hash) from member_data_copy_request where request_no=?",
                 Integer.class, mine.requestNo()));
         assertEquals(0, db.queryForObject("select count(*) from member_data_copy_request where proof_session_hash like ?",
@@ -398,7 +398,7 @@ class PersonalDataCopyMySqlIT {
         assertEquals(1, downloads(mine.requestNo()));
 
         // 重装 / 重新登录后的新会话：可以重新申请（受 30 天 3 次限制），新申请只给新会话。
-        IPersonalDataCopyService.Status again = service.request(C, "it-request-c-reinstall", "c-new-session");
+        IPersonalDataCopyService.Status again = service.request(C, "it-request-c-reinstall", "c-new-session", "SMS");
         assertTrue(again.downloadableHere());
         assertFalse(again.requestNo().equals(mine.requestNo()));
         service.openDownload(C, again.requestNo(), "c-new-session");
@@ -412,10 +412,10 @@ class PersonalDataCopyMySqlIT {
         seedRequest(member, "used-1", 1, 5);
         seedRequest(member, "used-2", 1, 5);
         seedRequest(member, "expired-unused", 0, -1);
-        IPersonalDataCopyService.Status third = service.request(member, "it-limit-3", "limit-session-1");
+        IPersonalDataCopyService.Status third = service.request(member, "it-limit-3", "limit-session-1", "SMS");
         assertEquals("READY", third.state());
         // 第三份还没下载:再申请(新会话,确认照样做过)回的是同一份,改绑到新会话,不新建。
-        IPersonalDataCopyService.Status again = service.request(member, "it-limit-4", "limit-session-2");
+        IPersonalDataCopyService.Status again = service.request(member, "it-limit-4", "limit-session-2", "SMS");
         assertEquals(third.requestNo(), again.requestNo());
         assertTrue(again.downloadableHere());
         assertEquals("DATA_COPY_OTHER_SESSION", assertThrows(PersonalDataCopyException.class,
@@ -424,11 +424,11 @@ class PersonalDataCopyMySqlIT {
         // 第三份下载过之后就是 3 份:再申请被拒。
         service.openDownload(member, third.requestNo(), "limit-session-2");
         assertEquals("DATA_COPY_REQUEST_LIMIT", assertThrows(PersonalDataCopyException.class,
-                () -> service.request(member, "it-limit-5", "limit-session-2")).getErrorCode());
+                () -> service.request(member, "it-limit-5", "limit-session-2", "SMS")).getErrorCode());
         // 下载断了退回次数:又变成没下载过的那一份,再申请拿回它。
         long id = db.queryForObject("select id from member_data_copy_request where request_no=?", Long.class, third.requestNo());
         service.refundDownload(member, id);
-        assertEquals(third.requestNo(), service.request(member, "it-limit-6", "limit-session-3").requestNo());
+        assertEquals(third.requestNo(), service.request(member, "it-limit-6", "limit-session-3", "SMS").requestNo());
     }
 
     private void seedRequest(long member, String clientRequestId, int downloads, int expiresInDays) {
@@ -478,7 +478,7 @@ class PersonalDataCopyMySqlIT {
             String requestId = "it-race-" + i;
             outcomes.add(pool.submit(() -> {
                 try {
-                    racing.request(member, requestId, "race-session");
+                    racing.request(member, requestId, "race-session", "SMS");
                     return "OK";
                 } catch (PersonalDataCopyException e) {
                     return e.getErrorCode();

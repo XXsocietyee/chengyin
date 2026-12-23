@@ -102,7 +102,7 @@ public class ApiPersonalDataCopyController extends BaseController {
         AjaxResult refused = refusal(proof);
         if (refused != null) return refused;
         try {
-            return success(view(copyService.request(memberId, requestId, sessionKey)));
+            return success(view(copyService.request(memberId, requestId, sessionKey, proof.method())));
         } catch (PersonalDataCopyException e) {
             return coded(e.getMessage(), e.getErrorCode());
         }

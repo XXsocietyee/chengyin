@@ -21,7 +21,7 @@ public interface IPersonalDataCopyService {
      * 30 天内下载过的申请满 3 份抛 PersonalDataCopyException（没下载过的不算）；
      * 同一会员的并发申请在事务里排队，「30 天 3 次」不会被同时到达的两个请求冲破。
      */
-    Status request(Long memberId, String clientRequestId, String sessionKey);
+    Status request(Long memberId, String clientRequestId, String sessionKey, String proofMethod);
 
     /** 最近一次申请；从未申请返回 null。 */
     Status status(Long memberId, String sessionKey);

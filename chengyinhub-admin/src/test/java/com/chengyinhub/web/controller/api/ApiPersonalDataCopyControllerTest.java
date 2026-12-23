@@ -81,7 +81,7 @@ class ApiPersonalDataCopyControllerTest {
         member.setWxOpenId("fixture-openid");
         when(members.selectUmsMemberById(1001L)).thenReturn(member);
         when(sms.verify("13800138000", "123456", "198.51.100.20")).thenReturn(true);
-        when(copy.request(1001L, "client-req-1", SESSION)).thenReturn(READY);
+        when(copy.request(eq(1001L), eq("client-req-1"), eq(SESSION), any())).thenReturn(READY);
         // Apple：与 #473 的注销测试同一套真实 nonce 服务 + 真实验签（假 Apple 密钥）。
         when(config.selectConfigByKey("apple.clientId")).thenReturn(CLIENT_ID);
         when(config.selectConfigByKey(AppleLoginNonceService.CONFIG_KEY)).thenReturn("shadow");
@@ -152,7 +152,7 @@ class ApiPersonalDataCopyControllerTest {
         assertEquals(true, ((Map<?, ?>) result.get(AjaxResult.DATA_TAG)).get("downloadableHere"));
         assertEquals("文件包含个人信息，请妥善保管 / This file contains personal information. Keep it safe.",
                 ((Map<?, ?>) result.get(AjaxResult.DATA_TAG)).get("notice"), "下载页提示语在回答里,App 与小程序同一句");
-        verify(copy).request(1001L, "client-req-1", SESSION);
+        verify(copy).request(1001L, "client-req-1", SESSION, "SMS");
     }
 
     @Test
@@ -165,7 +165,7 @@ class ApiPersonalDataCopyControllerTest {
         when(wechat.verify(anyLong(), anyString(), anyString(), any())).thenReturn(true);
         AjaxResult bypass = controller(1001L).request(body("requestId", "client-req-1", "wxcode", "fresh"), http());
         assertEquals(ApiPersonalDataCopyController.PROOF_SMS_FAILED, bypass.get("errorCode"));
-        verify(copy, never()).request(anyLong(), anyString(), anyString());
+        verify(copy, never()).request(anyLong(), anyString(), anyString(), any());
     }
 
     @Test
@@ -187,14 +187,14 @@ class ApiPersonalDataCopyControllerTest {
         assertEquals(ApiPersonalDataCopyController.PROOF_SMS_FAILED, silent.get("errorCode"));
         verifyNoInteractions(appleProofs);
         verify(wechat, never()).verifyApp(anyLong(), any(), any(), any());
-        verify(copy, never()).request(anyLong(), anyString(), anyString());
+        verify(copy, never()).request(anyLong(), anyString(), anyString(), any());
     }
 
     @Test
     void memberWithoutPhoneUsesAFreshWechatProof() {
         member.setPhone("");
         when(wechat.verify(1001L, "fixture-openid", "fresh", "198.51.100.20")).thenReturn(true);
-        when(copy.request(1001L, "client-req-1", SESSION)).thenReturn(READY);
+        when(copy.request(eq(1001L), eq("client-req-1"), eq(SESSION), any())).thenReturn(READY);
         assertEquals(200, controller(1001L).request(
                 body("requestId", "client-req-1", "wxcode", "fresh"), http()).get(AjaxResult.CODE_TAG));
         assertEquals(ApiPersonalDataCopyController.PROOF_WECHAT_FAILED, controller(1001L).request(
@@ -221,7 +221,7 @@ class ApiPersonalDataCopyControllerTest {
         String token = freshAppleToken(SUB, raw);
         assertEquals(200, controller(1001L).request(body("requestId", "client-req-1", "method", "APPLE",
                 "identityToken", token, "rawNonce", raw), http()).get(AjaxResult.CODE_TAG));
-        verify(copy).request(1001L, "client-req-1", SESSION);
+        verify(copy).request(1001L, "client-req-1", SESSION, "APPLE");
         // 同一个 nonce 不能用第二次。
         assertEquals("DATA_COPY_APPLE_NONCE_USED", controller(1001L).request(body("requestId", "client-req-2",
                 "identityToken", token, "rawNonce", raw), http()).get("errorCode"));
@@ -238,7 +238,7 @@ class ApiPersonalDataCopyControllerTest {
                         AppleLoginNonceService.sha256Hex(old)), "rawNonce", old), http()).get("errorCode"));
         assertEquals("DATA_COPY_APPLE_PROOF_MISSING", controller(1001L).request(body("requestId", "client-req-6"),
                 http()).get("errorCode"));
-        verify(copy, never()).request(anyLong(), eq("client-req-2"), anyString());
+        verify(copy, never()).request(anyLong(), eq("client-req-2"), anyString(), any());
         verifyNoInteractions(sms, wechat);
     }
 
@@ -252,7 +252,7 @@ class ApiPersonalDataCopyControllerTest {
         assertEquals(List.of(), status.get("availableMethods"));
         assertEquals("UNAVAILABLE", status.get("verificationMethod"));
         verifyNoInteractions(sms, wechat, appleProofs);
-        verify(copy, never()).request(anyLong(), anyString(), anyString());
+        verify(copy, never()).request(anyLong(), anyString(), anyString(), any());
     }
 
     @Test
@@ -273,7 +273,7 @@ class ApiPersonalDataCopyControllerTest {
         AjaxResult result = controller(1001L).request(body("requestId", "client-req-1"), http());
         assertEquals(200, result.get(AjaxResult.CODE_TAG));
         verifyNoInteractions(sms, wechat, appleProofs);
-        verify(copy, never()).request(anyLong(), anyString(), anyString());
+        verify(copy, never()).request(anyLong(), anyString(), anyString(), any());
     }
 
     @Test

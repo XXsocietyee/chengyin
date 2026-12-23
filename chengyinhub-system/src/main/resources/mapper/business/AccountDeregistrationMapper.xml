@@ -121,10 +121,13 @@
         delete from ums_member_address where member_id = #{memberId}
     </delete>
 
-    <!-- 个人数据副本的申请/下载记录(member_data_copy_request):注销后整行删除。 -->
-    <delete id="deleteDataCopyRequests">
-        delete from member_data_copy_request where member_id = #{memberId}
-    </delete>
+    <!-- 个人数据副本的申请/下载记录(member_data_copy_request):注销后行留下(证明申请答复过),只去掉与人有关的内容:
+         member_id 改 0、幂等键与会话哈希清空;日期、确认方式、次数不变。保留到申请后三年(清理以后加进留存任务)。 -->
+    <update id="eraseDataCopyRequests">
+        update member_data_copy_request
+           set member_id = 0, client_request_id = null, proof_session_hash = null
+         where member_id = #{memberId}
+    </update>
 
     <update id="markFailed">
         update account_deregistration

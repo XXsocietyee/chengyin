@@ -178,7 +178,14 @@ class P0DeregistrationMySqlIT {
         assertEquals("COMPLETED", db.queryForObject("select status from account_deregistration where id=77", String.class));
         assertEquals(0, count("ums_member_address", A));
         assertEquals(0, count("ums_member_identity", A));
-        assertEquals(0, count("member_data_copy_request", A), "数据副本申请记录注销后整行删除");
+        assertEquals(0, count("member_data_copy_request", A), "数据副本申请记录不再挂在 A 名下");
+        // 行留下(证明申请答复过),只剩日期、确认方式与次数:会员 id 改 0,幂等键与会话哈希清空。
+        assertEquals(List.of(Map.of("member_id", 0L, "proof_method", "SMS", "download_count", 1, "answered", 1L)),
+                db.queryForList("select member_id, proof_method, download_count, (last_downloaded_at is not null) as answered"
+                        + " from member_data_copy_request where request_no=? and client_request_id is null"
+                        + " and proof_session_hash is null and requested_at is not null", String.format("%032d", A)));
+        assertEquals(1, db.queryForObject("select count(*) from member_data_copy_request where member_id=?", Integer.class, B),
+                "B 的申请记录不受影响");
         verify(sessions).revokeAll(A);
         verify(sessions, never()).revokeAll(B);
 
@@ -240,9 +247,9 @@ class P0DeregistrationMySqlIT {
         db.update("insert into ums_member_identity(member_id,real_name,id_card,id_card_hash,source,consent_time,"
                 + "create_time,update_time) values (?,'enc','enc',?,'topic_publish',now(),now(),now())", id, String.format("%064d", id));
         db.update("insert into merchant_lead(member_id,name,phone) values (?,'lead','13800000000')", id);
-        db.update("insert into member_data_copy_request(member_id,request_no,client_request_id,proof_session_hash,requested_at,"
-                + "expires_at,max_downloads,download_count) values (?,?,'copy-1',repeat('0',64),now(),now() + interval 7 day,3,1)",
-                id, String.format("%032d", id));
+        db.update("insert into member_data_copy_request(member_id,request_no,client_request_id,proof_session_hash,proof_method,"
+                + "requested_at,expires_at,max_downloads,download_count,last_downloaded_at) values (?,?,'copy-1',repeat('0',64),'SMS',"
+                + "now(),now() + interval 7 day,3,1,now())", id, String.format("%032d", id));
     }
 
     private Map<String, String> finance(long member) {
