@@ -15,6 +15,7 @@ const buzz = (s, name) => fx(s, 'feel', { name });       // tap | hit | bad | wi
 const say = (s, key) => fx(s, 'say', { say: key });
 const hop = (s, n) => fx(s, 'hop', { n });
 const squash = (s, v) => fx(s, 'squash', { v });
+const puff = (s, d, x, n) => { const p = C.at(s.cam, d, x); fx(s, 'puff', { v: { x: p.x, near: p.near, n } }); };
 const lean = (s, v) => fx(s, 'lean', { v });
 const act = (s, name, ms) => { const p = s.pet; if (p.act === name && p.frame == null && !ms) return; p.act = name; p.frame = null; p.n++; p.end = ms ? s.t + ms : 0; };
 const pose = (s, name, frame) => { const p = s.pet; p.act = name; p.frame = frame; p.end = 0; };
@@ -32,7 +33,8 @@ const stand = s => { s.pet.v = 0; if (/^walk/.test(s.pet.act)) act(s, 'idle'); }
 /* 这一站立着的东西，放在 d、x，k 是再缩放多少 */
 function prop(s, k) { const o = T.of(s.leg), z = o.k * (k || 1), q = s.prop; q.z = z; q.top = o.top * z; q.w = o.w * z; q.spin = o.spin ? [o.spin[0] * z, o.spin[1] * z] : [0, o.top * z * .55]; q.mouth = (o.mouth || o.top * .7) * z; }
 function place(s, d, x, k) { s.prop.to = [d, x]; if (!s.prop.on) { s.prop.d = d; s.prop.x = x; s.prop.on = 1; } prop(s, k); return d; }
-function propView(s, more) { const o = T.of(s.leg), q = s.prop, c = s.cam, z = T.size(o, s.leg.thing); return Object.assign({ id: 'prop', img: s.leg.thing ? 'o:' + s.leg.thing : '', text: s.leg.thing ? '' : s.leg.word || '', shadow: 1, bump: +q.hop.toFixed(3) }, C.put(c, q.d, q.x + o.dx * q.z, 0, z[0] * q.z, z[1] * q.z), more); }
+/* mv：对它做了什么，见 ../move.js */
+function propView(s, more) { const q = s.prop, c = s.cam, g = T.fit(T.of(s.leg), s.leg.thing); return Object.assign({ id: 'prop', img: s.leg.thing ? 'o:' + s.leg.thing : '', text: s.leg.thing ? '' : s.leg.word || '', shadow: 1, bump: +q.hop.toFixed(3) }, C.put(c, q.d, q.x + g.dx * q.z, g.y * q.z, g.w * q.z, g.h * q.z), more); }
 /* 宠物让到左边 */
 const side = (s, d) => { s.pet.d = d; s.pet.x = -(s.cam.wide(d) / 2 - s.cam.pu * .42); };
 const petView = s => { const p = s.pet, pos = C.at(s.cam, p.d, p.x), v = { pos: { x: pos.x, near: Math.min(1.15, pos.near) }, flip: !!p.flip, n: p.n }; if (p.frame == null) v.act = p.act; else v.pose = [p.act, p.frame]; return v; };
@@ -69,4 +71,4 @@ function define(id, def) {
   };
 }
 const wide = s => { const c = s.cam; c.wide = d => c.w * d / c.f; return s; }, strip = s => { delete s.cam.wide; return s; };
-module.exports = { C, T, define, clamp, rnd, later, fx, tone, buzz, say, hop, squash, lean, act, pose, busy, end, go, stand, prop, place, propView, side, petView, hint, demoing, spotAt, note, IDLE, MAX };
+module.exports = { C, T, define, clamp, rnd, later, fx, tone, buzz, say, hop, squash, lean, puff, act, pose, busy, end, go, stand, prop, place, propView, side, petView, hint, demoing, spotAt, note, IDLE, MAX };

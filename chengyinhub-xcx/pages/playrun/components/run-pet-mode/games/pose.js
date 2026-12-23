@@ -18,7 +18,7 @@ module.exports = K.define('pose', {
     return {
       finder: !s.over, prog: { n: s.good, of: 3 }, left: 7 - s.shots, btn: { text: '拍', on: s.st === 'yes' ? 1 : 0, wait: s.st === 'shot' ? 1 : 0 },
       /* 相片：pic 是按下那一刻的样子，frame 是 null 时用 ms 去动作表里算是第几帧 */
-      things: [K.propView(s)].concat(s.pics.map((p, i) => { const e = s.reduced ? 1 : 1 - Math.pow(1 - K.clamp((s.t - p.t) / 520, 0, 1), 3); return Object.assign({ id: 's' + p.id, img: 'x:shot', pic: { act: p.act, frame: p.frame, ms: p.ms }, ok: p.ok, rot: +(p.rot * e).toFixed(3) }, K.C.put(s.cam, 11.5, (-2.35 + i * 2.35) * e, 5 + 2.3 * e, 1.8, 2.04)); })),
+      things: [K.propView(s)].concat(s.pics.map((p, i) => { const e = s.reduced ? 1 : 1 - Math.pow(1 - K.clamp((s.t - p.t) / 520, 0, 1), 3); return Object.assign({ id: 's' + p.id, img: 'x:shot', key: p.id, pic: { act: p.act, frame: p.frame, ms: p.ms }, ok: p.ok, rot: +(p.rot * e).toFixed(3) }, K.C.put(s.cam, 11.5, (-2.35 + i * 2.35) * e, 5 + 2.3 * e, 1.8, 2.04)); })),
       hint: s.st === 'yes' ? K.hint(s, 'btn', []) : null
     };
   }

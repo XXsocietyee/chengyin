@@ -18,7 +18,7 @@ module.exports = K.define('toss', {
     if (s.cur) { const to = s.s0 ? K.C.toX(s.cam, s.s0[s.s0.length - 1][0], NEARD) : 0, k = 1 - Math.pow(s.s0 ? .6 : .8, dt * 60); s.px += (to - s.px) * k; }
     const F = s.fly; if (!F) return; F.u += dt / .72; if (F.u < 1) return;
     s.fly = null; const ok = F.pw === 1 && Math.abs(F.ax) < s.prop.w * .5; s.last = ok ? 'ok' : 'bad';
-    if (ok) { s.n++; s.prop.hop = 1; K.tone(s, K.note(s.n), .22, .16); K.tone(s, 150, .12, .16); K.buzz(s, 'hit'); K.act(s, 'cheer', 800); K.hop(s, 2); } else { K.tone(s, 170, .2, .14); K.act(s, 'sad', 800); K.buzz(s, 'bad'); }
+    if (ok) { s.n++; s.prop.hop = 1; K.tone(s, K.note(s.n), .22, .16); K.tone(s, 150, .12, .16); K.buzz(s, 'hit'); K.act(s, 'cheer', 800); K.hop(s, 2); K.puff(s, s.D, F.ax, 3); } else { K.tone(s, 170, .2, .14); K.act(s, 'sad', 800); K.buzz(s, 'bad'); K.puff(s, NEARD + (s.D - NEARD) * F.pw, F.ax, 3); }
     if (s.n >= s.need || s.left <= 0 || s.n + s.left < s.need) return K.later(s, 700, 'fin');
     s.D = K.place(s, DS[Math.min(2, Math.floor(s.n / 2))], s.lv && s.n > 1 ? (s.n % 2 ? 2.5 : -2.5) : 0, .95); K.later(s, 260, 'cur');
   },

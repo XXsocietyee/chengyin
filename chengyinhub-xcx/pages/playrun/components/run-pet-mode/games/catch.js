@@ -13,8 +13,8 @@ module.exports = K.define('catch', {
     s.stun -= dt; if (s.stun <= 0) { if (Math.abs(s.tx - p.x) > .3) K.go(s, s.tx, s.d, dt, 32); else { p.v = 0; if (!K.busy(s)) K.act(s, 'idle'); } }
     s.its = s.its.filter(q => {
       if (q.bad) q.v += 12 * dt; q.y -= q.v * dt; q.p += dt; q.x = q.bad ? q.x0 : K.clamp(q.x0 + Math.sin(q.p * 1.9) * L * .16, -L, L);
-      const hit = q.y < 4.4 && q.y > .4 && Math.abs(q.x - p.x) < Math.min(2.1, L * .48); if (!hit) return q.y > .3;
-      if (q.bad) { s.stun = .7; s.n = Math.max(0, s.n - 1); K.act(s, 'sad', 700); K.squash(s, -6); K.tone(s, 130, .3, .2); K.buzz(s, 'bad'); } else { s.n++; K.squash(s, -2.6); K.tone(s, K.note(s.n), .16, .14); K.buzz(s, 'tick'); }
+      const hit = q.y < 4.4 && q.y > .4 && Math.abs(q.x - p.x) < Math.min(2.1, L * .48); if (!hit) { if (q.y <= .3 && q.bad) K.puff(s, s.d - .4, q.x, 2); return q.y > .3; }
+      if (q.bad) { s.stun = .7; s.n = Math.max(0, s.n - 1); K.act(s, 'sad', 700); K.squash(s, -6); K.puff(s, s.d - .4, q.x, 4); K.tone(s, 130, .3, .2); K.buzz(s, 'bad'); } else { s.n++; K.squash(s, -2.6); K.tone(s, K.note(s.n), .16, .14); K.buzz(s, 'tick'); }
       return false;
     });
     if (s.sent >= s.all && !s.its.some(q => !q.bad)) K.end(s, s.n >= Math.ceil(s.all * .7));

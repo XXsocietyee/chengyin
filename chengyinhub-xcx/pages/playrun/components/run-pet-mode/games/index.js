@@ -9,8 +9,8 @@
    state.over 没完是 null，完了是 {win, late?}。完了以后 input / step 原样返回
    view       {
      pet:    {act:'idle'} 或 {pose:['cheer', 5]}，加 pos:{x, near}、flip、n（n 变了就重放一遍）。hide:true 不画
-     things: [{id, img:'o:clock', text?, x, near, scale, wide, lift, rot, alpha, shadow, bump}]
-             img：o: 立着的，p: 缺的那块，c: 纸，x:drop 水滴。scale 高、wide 宽、lift 离地，都以「站在同一处的宠物身高」为 1
+     things: [{id, img:'o:clock', text?, x, near, scale, wide, lift, rot, alpha, shadow, bump, mv}]   mv：对它做了什么，见 ../move.js
+             img：o: 立着的，p: 缺的那块，c: 纸，x: 球、水滴和现画的（../sprites.js）。scale 高、wide 宽、lift 离地，都以「站在同一处的宠物身高」为 1
      prog:   {n, of, him?}   bar: 0～1   btn: {text, hold?}
      hint:   现在该做什么的示范 {kind:'turn'|'tap'|'up'|'side', at:[{x, near, lift}], u, still}，没有就是 null
      marks:  敲的那一排长短    dial: 正点的表盘    finder: true 取景框

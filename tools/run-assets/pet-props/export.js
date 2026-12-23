@@ -4,7 +4,7 @@
    灯光、镜头和原型 PROPS.pic 一样；随机的木纹用固定种子，重跑出来一样。会动的部分从底图里拿掉，单独一张。
    list.json：id，kind o 大件 / p 零件 / c 纸 / x 球饼干水滴，name，w h bytes，scale 有几个宠物身高那么高（run-ground things() 的 scale），
      layers [{name, file, x, y, w, px, py}]：字段含义见 run-ground/things.js 文件头；under 没有写就是画在底图前面，按数组先后叠。
-     front 那一层不动，是挡在会动的东西前面的柱子、井沿。怎么动写在 run-pet-mode/move.js。
+     all 是拼好的小整图，托盘里用。front 那一层不动，是挡在会动的东西前面的柱子、井沿。怎么动写在 run-pet-mode/move.js。
    parts.js：同一份数字，外加 u [图宽, 图高, 中心偏右, 底边离地]，单位是原型里的长度。 */
 const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright');
 const SITE = path.resolve(process.argv[2] || '/tmp/proto/proto/run/site'), OUT = __dirname, PARTS = path.resolve(OUT, '../../../chengyinhub-xcx/pages/playrun/components/run-pet-mode/parts.js'), MAX = 700 * 1024;
@@ -34,7 +34,7 @@ async function shoot() {
   /* 哪些会动。at 转轴（一块东西就是它的原点）；face：正对着拍，转起来才不歪；back：转到背面拍；set：拍之前摆好 */
   const kid = (g, ...i) => i.map(k => g.children[k]), glow = (m, v) => { m.material.emissiveIntensity = v; };
   const PART = {
-    gramo: g => { const [cr, horn] = kid(g, 5, 8); return [{ n: 'horn', m: [horn] }, { n: 'arm', m: [cr.children[1]], at: V(4.05, 2.3, .4) }, { n: 'grip', m: [cr.children[2]] }]; },
+    gramo: g => { const [disc, cr, horn] = kid(g, 4, 5, 8), dot = new T.Mesh(new T.BoxGeometry(.62, .02, .3), new T.MeshBasicMaterial({ color: '#f3e7c4' })); dot.position.set(0, .1, 1.6); disc.add(dot); return [{ n: 'shine', m: [dot] }, { n: 'horn', m: [horn] }, { n: 'arm', m: [cr.children[1]], at: V(4.05, 2.3, .4) }, { n: 'grip', m: [cr.children[2]] }]; },
     telegraph: g => { const [lamp, lev] = kid(g, 7, 8); return [{ n: 'lever', m: [lev] }, { n: 'front', m: kid(g, 2, 3), clip: .36, keep: 1 }, { n: 'lamp', m: [lamp], keep: 1, set: v => glow(lamp, v ? 2.2 : .15) }]; },
     clock: g => { const [f, bell] = kid(g, 3, 4), [, hh, mm] = f.children; hh.rotation.z = mm.rotation.z = 0; return [{ n: 'hour', m: [hh], face: 1 }, { n: 'min', m: [mm], face: 1 }, { n: 'bell', m: [bell] }, { n: 'front', m: kid(g, 8, 9), keep: 1 }]; },
     sign: g => { const [p] = kid(g, 3); return [{ n: 'a', m: [p], face: 1 }, { n: 'b', m: [p], face: 1, set: v => { p.rotation.y = v ? Math.PI : 0; } }]; },
@@ -43,7 +43,7 @@ async function shoot() {
     safe: g => { const [a, b] = kid(g, 2, 3); return [{ n: 'wheel', m: [b], face: 1 }, { n: 'dial', m: [a], face: 1 }]; },
     well: (g, o) => { o.lift(0); const [wall, rl, bk, rp] = kid(g, 0, 3, 4, 5); return [{ n: 'rope', m: [rp], at: V(0, 8.2, 0) }, { n: 'bucket', m: [bk] }, { n: 'front', m: [wall, rl], clip: 0, keep: 1 }, { n: 'arm', m: [rl.children[1]], at: V(3.8, 8.4, 0) }, { n: 'grip', m: [rl.children[2]] }]; },
     meter: g => { const [disc, kb] = kid(g, 4, 5); return [{ n: 'mark', m: [disc.children[0]] }, { n: 'knob', m: [kb], face: 1 }]; },
-    radio: g => { const [sp, ring, nd, kb] = kid(g, 2, 3, 5, 6); return [{ n: 'horn', m: [sp, ring], at: sp }, { n: 'needle', m: [nd] }, { n: 'knob', m: [kb], face: 1 }]; },
+    radio: g => { const [sp, ring, nd, kb] = kid(g, 2, 3, 5, 6); nd.position.x = 2.7; return [{ n: 'horn', m: [sp, ring], at: sp }, { n: 'needle', m: [nd] }, { n: 'knob', m: [kb], face: 1 }]; },
     boat: g => { const s = kid(g, 5, 6, 7); s.forEach(m => { m.material.opacity = 1; }); s[1].position.set(-.5, 10.8, 0); return [{ n: 'smoke', m: [s[1]], also: s }]; },
     seal: g => [{ n: 'stamp', m: kid(g, 2) }],
     robot: g => { const [hd, l, r, key] = kid(g, 5, 6, 7, 8), eye = hd.children[1]; return [{ n: 'key', m: [key] }, { n: 'left', m: [l] }, { n: 'right', m: [r] }, ...[0, 1, 2, 3, 4].map(i => ({ n: 'head' + i, m: [hd], set: v => { hd.rotation.y = v ? (i - 2) * .2 : 0; } })), { n: 'eye', m: [eye], face: 1, keep: 1, set: v => glow(eye, v ? 1.2 : .15) }]; },
@@ -53,7 +53,7 @@ async function shoot() {
   for (const id of Object.keys(names.o)) {
     const o = PROPS.O[id] && PROPS.O[id](); if (!o) { out.push({ id, kind: 'o', miss: 1 }); continue; }
     const g = o.g, L = PART[id] ? PART[id](g, o) : []; g.rotation.y = YAW; const { s, c } = stage(g); L.forEach(q => { if (!q.keep) (q.also || q.m).forEach(m => { m.userData.cut = 1; m.traverse(k => { k.userData.cut = 1; }); }); });
-    const b = snap(s, g, c, [g]); g.traverse(m => { m.userData.cut = 0; }); L.forEach(q => q.keep || (q.also || q.m).forEach(m => { m.userData.cut = 0; }));
+    let all = null; const b = snap(s, g, c, [g]); g.traverse(m => { m.userData.cut = 0; }); L.forEach(q => q.keep || (q.also || q.m).forEach(m => { m.userData.cut = 0; }));
     const cutAll = v => L.forEach(q => { if (!q.keep) (q.also || q.m).forEach(m => m.traverse(k => { k.userData.cut = v; })); });
     const zero = at(c, V()), one = Math.hypot(...[0, 1].map(i => at(c, V(1).applyQuaternion(c.quaternion))[i] - zero[i])), k = LONG.o / Math.max(b.w, b.h), base = save(b, k), kk = o.k || 1, u = [b.w / one, b.h / one, (b.l + b.w / 2 - zero[0]) / one, (zero[1] - b.t - b.h) / one];
     const layers = L.map(q => {
@@ -63,7 +63,8 @@ async function shoot() {
       if (q.keep && q.n === 'front') cutAll(0); if (q.set) q.set(0); const X = q.n === 'front' ? pv : P;
       return { name: q.n, as: q.as, x: (X[0] - b.l) / b.w, y: (X[1] - b.t) / b.h, w: r.w / b.w, px: (pv[0] - r.l) / r.w, py: (pv[1] - r.t) / r.h, cut: r.cut, pic: q.as ? null : save(r, k) };
     });
-    out.push({ id, kind: 'o', name: names.o[id], ...base, scale: u[1] * kk / PU, cut: b.cut, u, layers });
+    if (L.length) { if (id === 'projector') g.children[9].visible = false; const f = snap(s, g, c, g.children.filter(m => m.visible)); all = save(f, 200 / Math.max(f.w, f.h)); }
+    out.push({ id, kind: 'o', name: names.o[id], all, ...base, scale: u[1] * kk / PU, cut: b.cut, u, layers });
   }
   /* 球、饼干、水滴：材质照抄 play3d.js */
   const tex = f => { const c = document.createElement('canvas'); c.width = c.height = 256; f(c.getContext('2d'), 256); return new T.CanvasTexture(c); }, lam = o => new T.MeshLambertMaterial(o), ball = (n, o) => new T.Mesh(new T.IcosahedronGeometry(.62, n), lam(o));
@@ -89,10 +90,10 @@ async function shoot() {
     if (bad.length) { console.error('没拍到或被切边：' + bad.map(q => q.kind + ':' + q.id).join(' ')); process.exitCode = 1; }
     let sum = 0; const n3 = v => +v.toFixed(3), put = (file, pic) => { const buf = Buffer.from(pic, 'base64'); fs.writeFileSync(path.join(OUT, file), buf); sum += buf.length; return buf.length; }, parts = {}, ratio = {};
     fs.readdirSync(OUT).filter(f => f.endsWith('.webp')).forEach(f => fs.unlinkSync(path.join(OUT, f)));
-    const list = all.filter(q => !q.miss).map(({ data, cut, u, layers, ...q }) => {
+    const list = all.filter(q => !q.miss).map(({ data, cut, u, layers, all, ...q }) => {
       const file = `${q.kind}-${q.id}.webp`, row = { ...q, scale: +q.scale.toFixed(2), file, bytes: put(file, data) }; if (q.kind !== 'o') { ratio[q.kind + ':' + q.id] = n3(q.w / q.h); return row; }
       const ls = layers.map(l => { const o = { name: l.name, file: `o-${q.id}-${l.as || l.name}.webp`, x: n3(l.x), y: n3(l.y), w: n3(l.w), px: n3(l.px), py: n3(l.py) }; if (l.pic) o.bytes = put(o.file, l.pic.data); return o; });
-      parts[q.id] = { u: u.map(n3), l: ls.map(l => [l.name, l.x, l.y, l.w, l.px, l.py]) }; if (ls.length) row.layers = ls; return row;
+      parts[q.id] = { u: u.map(n3), l: ls.map(l => [l.name, l.x, l.y, l.w, l.px, l.py]) }; if (ls.length) { row.layers = ls; row.all = `o-${q.id}-all.webp`; put(row.all, all.data); } return row;
     });
     fs.writeFileSync(path.join(OUT, 'list.json'), JSON.stringify(list, null, 1) + '\n');
     const js = v => JSON.stringify(v).replace(/"(\w+)":/g, '$1:').replace(/"/g, "'");

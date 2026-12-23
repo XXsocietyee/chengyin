@@ -25,7 +25,7 @@ module.exports = Object.assign(K.define('ask', {
   },
   step() {},
   view(s) {
-    const on = s.t < s.talk, move = on && !s.reduced, q = K.propView(s, { talk: on ? 1 : 0, rot: move ? +(Math.sin(s.t / 90) * .045).toFixed(4) : 0 }); if (move) q.lift += Math.abs(Math.sin(s.t / 130)) * .05;
+    const on = s.t < s.talk, move = on && !s.reduced, q = K.propView(s, { mv: { talk: on ? 1 : 0 }, rot: move ? +(Math.sin(s.t / 90) * .045).toFixed(4) : 0 }); if (move) q.lift += Math.abs(Math.sin(s.t / 130)) * .05;
     const ask = s.st === 'you' && !s.over;
     return { things: [q], log: s.log.slice(-12), dots: s.st === 'think' ? 1 : 0, options: ask ? options(s).map(o => o.t) : [], prog: { n: s.items.length - s.left.length, of: s.items.length }, hint: ask ? K.hint(s, 'pick', []) : null };
   }

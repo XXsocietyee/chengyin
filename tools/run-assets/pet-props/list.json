@@ -10,6 +10,16 @@
   "bytes": 15768,
   "layers": [
    {
+    "name": "shine",
+    "file": "o-gramo-shine.webp",
+    "x": 0.421,
+    "y": 0.345,
+    "w": 0.092,
+    "px": 0.501,
+    "py": 0.5,
+    "bytes": 778
+   },
+   {
     "name": "horn",
     "file": "o-gramo-horn.webp",
     "x": 0.452,
@@ -39,7 +49,8 @@
     "py": 0.5,
     "bytes": 1502
    }
-  ]
+  ],
+  "all": "o-gramo-all.webp"
  },
  {
   "id": "telegraph",
@@ -49,7 +60,7 @@
   "h": 172,
   "scale": 0.94,
   "file": "o-telegraph.webp",
-  "bytes": 6708,
+  "bytes": 6858,
   "layers": [
    {
     "name": "lever",
@@ -81,7 +92,8 @@
     "py": 0.501,
     "bytes": 998
    }
-  ]
+  ],
+  "all": "o-telegraph-all.webp"
  },
  {
   "id": "clock",
@@ -91,7 +103,7 @@
   "h": 480,
   "scale": 2.77,
   "file": "o-clock.webp",
-  "bytes": 11442,
+  "bytes": 11432,
   "layers": [
    {
     "name": "hour",
@@ -133,7 +145,8 @@
     "py": 0.5,
     "bytes": 1250
    }
-  ]
+  ],
+  "all": "o-clock-all.webp"
  },
  {
   "id": "rail",
@@ -143,7 +156,7 @@
   "h": 328,
   "scale": 1.65,
   "file": "o-rail.webp",
-  "bytes": 19102
+  "bytes": 19100
  },
  {
   "id": "portico",
@@ -153,7 +166,7 @@
   "h": 469,
   "scale": 2.35,
   "file": "o-portico.webp",
-  "bytes": 19894
+  "bytes": 19914
  },
  {
   "id": "camera",
@@ -163,7 +176,7 @@
   "h": 480,
   "scale": 2.7,
   "file": "o-camera.webp",
-  "bytes": 13802
+  "bytes": 13936
  },
  {
   "id": "frame",
@@ -173,7 +186,7 @@
   "h": 480,
   "scale": 2.2,
   "file": "o-frame.webp",
-  "bytes": 15768
+  "bytes": 15486
  },
  {
   "id": "mailbox",
@@ -215,7 +228,8 @@
     "py": 0.5,
     "bytes": 1930
    }
-  ]
+  ],
+  "all": "o-sign-all.webp"
  },
  {
   "id": "gate",
@@ -225,7 +239,7 @@
   "h": 462,
   "scale": 2.02,
   "file": "o-gate.webp",
-  "bytes": 23598,
+  "bytes": 23530,
   "layers": [
    {
     "name": "left",
@@ -257,7 +271,8 @@
     "py": 0.5,
     "bytes": 3020
    }
-  ]
+  ],
+  "all": "o-gate-all.webp"
  },
  {
   "id": "tree",
@@ -267,7 +282,7 @@
   "h": 480,
   "scale": 1.48,
   "file": "o-tree.webp",
-  "bytes": 8704,
+  "bytes": 8694,
   "layers": [
    {
     "name": "crown",
@@ -279,7 +294,8 @@
     "py": 1.873,
     "bytes": 12460
    }
-  ]
+  ],
+  "all": "o-tree-all.webp"
  },
  {
   "id": "safe",
@@ -311,7 +327,8 @@
     "py": 0.5,
     "bytes": 5256
    }
-  ]
+  ],
+  "all": "o-safe-all.webp"
  },
  {
   "id": "well",
@@ -321,7 +338,7 @@
   "h": 480,
   "scale": 2.24,
   "file": "o-well.webp",
-  "bytes": 14498,
+  "bytes": 14626,
   "layers": [
    {
     "name": "rope",
@@ -341,7 +358,7 @@
     "w": 0.229,
     "px": 0.5,
     "py": 0.94,
-    "bytes": 3646
+    "bytes": 3620
    },
    {
     "name": "front",
@@ -351,7 +368,7 @@
     "w": 0.721,
     "px": 0.5,
     "py": 0.5,
-    "bytes": 9080
+    "bytes": 8986
    },
    {
     "name": "arm",
@@ -371,9 +388,10 @@
     "w": 0.136,
     "px": 0.501,
     "py": 0.495,
-    "bytes": 852
+    "bytes": 862
    }
-  ]
+  ],
+  "all": "o-well-all.webp"
  },
  {
   "id": "meter",
@@ -405,7 +423,8 @@
     "py": 0.517,
     "bytes": 1662
    }
-  ]
+  ],
+  "all": "o-meter-all.webp"
  },
  {
   "id": "radio",
@@ -415,7 +434,7 @@
   "h": 480,
   "scale": 2.57,
   "file": "o-radio.webp",
-  "bytes": 10448,
+  "bytes": 10172,
   "layers": [
    {
     "name": "horn",
@@ -430,11 +449,11 @@
    {
     "name": "needle",
     "file": "o-radio-needle.webp",
-    "x": 0.427,
-    "y": 0.616,
-    "w": 0.013,
+    "x": 0.659,
+    "y": 0.625,
+    "w": 0.012,
     "px": 0.5,
-    "py": 0.5,
+    "py": 0.498,
     "bytes": 638
    },
    {
@@ -447,7 +466,8 @@
     "py": 0.5,
     "bytes": 2302
    }
-  ]
+  ],
+  "all": "o-radio-all.webp"
  },
  {
   "id": "boat",
@@ -457,7 +477,7 @@
   "h": 317,
   "scale": 1.46,
   "file": "o-boat.webp",
-  "bytes": 7646,
+  "bytes": 7644,
   "layers": [
    {
     "name": "smoke",
@@ -469,7 +489,8 @@
     "py": 0.499,
     "bytes": 1626
    }
-  ]
+  ],
+  "all": "o-boat-all.webp"
  },
  {
   "id": "seal",
@@ -489,9 +510,10 @@
     "w": 0.532,
     "px": 0.5,
     "py": 0.918,
-    "bytes": 8968
+    "bytes": 8900
    }
-  ]
+  ],
+  "all": "o-seal-all.webp"
  },
  {
   "id": "crate",
@@ -501,7 +523,7 @@
   "h": 297,
   "scale": 1.11,
   "file": "o-crate.webp",
-  "bytes": 13124
+  "bytes": 13936
  },
  {
   "id": "column",
@@ -511,7 +533,7 @@
   "h": 480,
   "scale": 2.3,
   "file": "o-column.webp",
-  "bytes": 6996
+  "bytes": 7016
  },
  {
   "id": "doll",
@@ -623,7 +645,8 @@
     "py": 0.5,
     "bytes": 1636
    }
-  ]
+  ],
+  "all": "o-robot-all.webp"
  },
  {
   "id": "projector",
@@ -633,7 +656,7 @@
   "h": 480,
   "scale": 1.57,
   "file": "o-projector.webp",
-  "bytes": 7906,
+  "bytes": 8036,
   "layers": [
    {
     "name": "beam",
@@ -664,7 +687,8 @@
     "py": 0.5,
     "bytes": 11078
    }
-  ]
+  ],
+  "all": "o-projector-all.webp"
  },
  {
   "id": "crank",
@@ -744,7 +768,7 @@
   "h": 162,
   "scale": 0.27,
   "file": "p-stamp.webp",
-  "bytes": 3518
+  "bytes": 3506
  },
  {
   "id": "key",
@@ -794,7 +818,7 @@
   "h": 240,
   "scale": 0.38,
   "file": "p-bucket.webp",
-  "bytes": 7146
+  "bytes": 7316
  },
  {
   "id": "brush",
@@ -804,7 +828,7 @@
   "h": 240,
   "scale": 0.53,
   "file": "p-brush.webp",
-  "bytes": 4634
+  "bytes": 4614
  },
  {
   "id": "coin",
@@ -824,7 +848,7 @@
   "h": 162,
   "scale": 0.26,
   "file": "c-note.webp",
-  "bytes": 4526
+  "bytes": 4578
  },
  {
   "id": "ticket",
@@ -834,7 +858,7 @@
   "h": 162,
   "scale": 0.26,
   "file": "c-ticket.webp",
-  "bytes": 5008
+  "bytes": 5000
  },
  {
   "id": "card",
@@ -844,7 +868,7 @@
   "h": 162,
   "scale": 0.26,
   "file": "c-card.webp",
-  "bytes": 4470
+  "bytes": 4480
  },
  {
   "id": "letter",
@@ -854,7 +878,7 @@
   "h": 162,
   "scale": 0.26,
   "file": "c-letter.webp",
-  "bytes": 2818
+  "bytes": 2856
  },
  {
   "id": "poster",
@@ -864,7 +888,7 @@
   "h": 240,
   "scale": 0.34,
   "file": "c-poster.webp",
-  "bytes": 4308
+  "bytes": 4290
  },
  {
   "id": "sketch",
@@ -874,7 +898,7 @@
   "h": 240,
   "scale": 0.34,
   "file": "c-sketch.webp",
-  "bytes": 3902
+  "bytes": 3934
  },
  {
   "id": "notice",
@@ -884,7 +908,7 @@
   "h": 162,
   "scale": 0.26,
   "file": "c-notice.webp",
-  "bytes": 5004
+  "bytes": 4942
  },
  {
   "id": "ball-paper",
