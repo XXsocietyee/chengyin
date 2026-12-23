@@ -202,6 +202,7 @@
   "bad":["b","3"],
   "done":{"pairs":[["a","1"]]}} // 已经判对的，重进、换手机照它摆回来。分类是 {"placement":{条:类}}，排序是 {"order":[…]}，选字是 {"text":"…"}
 ```
+- 不算进题目自己的冷却和次数上限。
 - 每错一步生命 −1、答错次数 +1，这一站就不算一次答对。`safeStops` 里的不扣生命。重发同一个 `seq` 不多扣，回同一份。
 - 暂时不能交（没到这一站、参数不对、判过的又交）：回错误，不扣东西。
 - `solved` 以后，照现有接口把整份交上去（连线 `pairs`、分类 `placement`、排序 `order`、选字的字，就用 `done` 里的），完成这一站。直接整份交也行，和今天一样判；答错按一次算。
@@ -234,7 +235,7 @@ String text(String raw, String pet);                  // 换掉 {pet}
 
 // service.support.DiceRunEngine（B 写）：rules.js 的 Java 版，状态就是 State.diceRun 那个 ObjectNode
 static ObjectNode state(TopicRouteEngine.State s);    // 没有就建空的
-static boolean start(DiceRunRules c, ObjectNode run, IntSupplier d20);   // 返回有没有改动；出错抛 DiceRunEngine.Refusal(errorCode, 中文)
+static boolean start(DiceRunRules c, ObjectNode run, String pet, IntSupplier d20);   // 返回有没有改动；出错抛 DiceRunEngine.Refusal(errorCode, 中文)
 static boolean points(…); roll(…); reroll(…); accept(…); heal(…); deed(…); side(…);
 static boolean wrong(DiceRunRules c, ObjectNode run, int stop, String kind);   // D 在答错时调
 static boolean stop(DiceRunRules c, ObjectNode run, int stop, String kind, boolean clean, boolean skip);  // D 在到站时调
