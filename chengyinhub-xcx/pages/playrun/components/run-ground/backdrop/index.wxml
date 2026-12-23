@@ -1,0 +1,8 @@
+<wxs src="./drift.wxs" module="air" />
+<view class="bd bd--{{look}} bd-pal--{{pal}}" aria-hidden="true">
+  <image wx:if="{{img}}" class="bd__img" src="{{img}}" mode="aspectFill" />
+  <view class="bd__tex"></view>
+  <view wx:if="{{kind}}" class="bd__air bd__air--{{kind}}" change:kind="{{air.drift}}" kind="{{reduced ? '' : kind}}">
+    <view wx:for="{{dots}}" wx:key="i" class="bd__p" data-z="{{item.z}}" style="left:{{item.x}}%;top:{{item.y}}%;width:{{item.d}}px;height:{{item.d}}px;opacity:{{item.o}}"></view>
+  </view>
+</view>

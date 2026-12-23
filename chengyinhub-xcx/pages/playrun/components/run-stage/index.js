@@ -9,6 +9,9 @@ const flow = require('./engine/flow.js');
 const wire = require('./engine/wire.js');
 const { dress } = require('./engine/dress.js');
 const { haptic } = require('./parts.js');
+const { createReady } = require('./engine/ready.js');
+const duelParts = require('../run-duel/parts.js');
+const { petArt } = require('../../skins/assets-manifest.js');
 
 const SLOW = 8000;
 const MOUNT = 3000; // 子组件这么久还拿不到，当它坏了
@@ -31,14 +34,15 @@ Component({
     page() { if (this._s) this._paint(); },
   },
   lifetimes: {
-    attached() { this._live = true; },
-    detached() { this.stop(); this._live = false; },
+    attached() { this._live = true; this._warm(); },
+    detached() { this.stop(); this._live = false; this._dice.drop(); },
   },
   pageLifetimes: {
-    hide() { this._away = true; this._quiet(); },
+    hide() { this._away = true; this._quiet(); this._dice.pause(); },
     show() {
       if (!this._away) return;
       this._away = false;
+      this._warm();
       if (this._s) { this._ring(); this.tell('stopped'); }
     },
   },
@@ -115,6 +119,45 @@ Component({
       }
       this._reads = this._s.reads;
       this._ring();
+      this._warm();
+    },
+    /* ---------- 骰子提前备好 ---------- */
+    // 出发页开着、或者读到能掷的那一段就备；掷着停手；别的时候放掉
+    _warm() {
+      if (this._away || !this._live) return;
+      if (!this._dice) this._dice = createReady({
+        parts: duelParts,
+        tick: (fn, ms) => { const id = setTimeout(fn, ms || 16); return () => clearTimeout(id); },
+        look: () => this._where(),
+        room: () => !this._v || this._v.canvas < 2,
+        pen: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }),
+        gl: () => wx.createOffscreenCanvas({ type: 'webgl', width: 1, height: 1 }),
+        art: (s) => petArt(s.pet, 'idle', 'stage').url,
+      });
+      const scene = this._v ? this._v.scene : 'boot';
+      const { look, pal } = this.data;
+      if (['open', 'points', 'duel', 'ball'].includes(scene)) this._dice.pause();
+      else if (scene === 'boot' || (scene === 'story' && this._s.run.canRoll)) this._dice.want({ look, pal, pet: this._v ? this._v.pet : this.data.pet });
+      else this._dice.drop();
+    },
+    // 正文里那颗骰子离屏幕几屏、故事在不在滚。量不到就当在眼前、没在滚
+    _where() {
+      const run = this._s && this._s.run;
+      const page = run && getCurrentPages().pop();
+      if (!page || !page.createSelectorQuery) return Promise.resolve({ gap: 0, moving: false });
+      const h = (cachedWindowInfo() || {}).windowHeight || 844;
+      return new Promise((resolve) => {
+        const q = page.createSelectorQuery();
+        q.select('.chfull__scroll').scrollOffset();
+        q.select(`.chfull__scroll >>> .sd__die${run.canRoll === 'end' ? '--end' : ''}`).boundingClientRect();
+        q.exec((r) => {
+          const [at, box] = r || [];
+          const top = at ? at.scrollTop : 0;
+          const moving = this._top !== undefined && top !== this._top;
+          this._top = top;
+          resolve({ gap: box ? Math.max(0, box.top - h, -box.bottom) / h : 0, moving });
+        });
+      });
     },
     _after(v) {
       if (v.fails !== this._fails) {
