@@ -37,4 +37,7 @@ function go(nv, ov, owner, ins) {
   if (st.p) paint(st, st.p);
   tick(owner, ins, st.tok);
 }
-module.exports = { go: go, reveal: reveal, slat: slat };
+/** 图说里的 {pet} 换成玩家选的宠物名 */
+function fillPet(text, name) { return ('' + (text || '')).split('{pet}').join(name || ''); }
+function label(d, name) { return fillPet(d && d.alt, name) || '章节配图'; }
+module.exports = { go: go, fillPet: fillPet, label: label, reveal: reveal, slat: slat };

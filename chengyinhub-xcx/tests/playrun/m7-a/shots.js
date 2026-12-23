@@ -39,7 +39,7 @@ function boot({ files, rt, css, wxml, wxs, state, bg }) {
     while (par.children.length > want.length) par.lastChild.remove() }
   const q = (root, rootEl) => () => { let r; const x = { select: (s) => { r = rootEl || root.querySelector(s); return x }, boundingClientRect: () => x, fields: () => x, exec: (cb) => setTimeout(() => { const b = r.getBoundingClientRect(); cb([{ top: b.top, height: b.height, scrollTop: r.scrollTop }]) }) }; return x }
   req('index.js')
-  const c = window.C = window.RT.make(window.DEF, { render: (k) => patch(host, tpl.children, k.data, k), host: {
+  const c = window.C = window.RT.make(window.DEF, { render: (k) => patch(host, tpl.children, Object.assign({ rv }, k.data), k), host: {
     createSelectorQuery: q(host),
     createIntersectionObserver: () => { let o, mg; return { relativeToViewport(v) { mg = v; return this }, observe(s, cb) { o = new IntersectionObserver((l) => l.forEach((e) => cb({ intersectionRatio: e.intersectionRatio })), { threshold: [0, 0.01], rootMargin: mg.top + 'px 0px ' + mg.bottom + 'px 0px', root: st }); o.observe(host.querySelector(s)) }, disconnect() { o.disconnect() } } } } })
   const { at, ...props } = state
@@ -87,7 +87,7 @@ function boot({ files, rt, css, wxml, wxs, state, bg }) {
     if (name === '揭完') seq.push(0.8, 0.7, 0.6, 0.55)
     for (const v of seq.concat(s.at)) { await mp.evaluate((r) => window.GO(r), v); await mp.waitForTimeout(150) }
     cells[name + look + 'b'] = await mp.screenshot()
-    const info = await mp.evaluate(async () => { const h = () => document.querySelector('.sp').getBoundingClientRect().height, h0 = h(), w = window.WRITES || 0, sd = window.C.log.setData, open = window.C.data.open; if (open) for (let i = 0; i < 200; i++) { window.GO(i % 2 ? 1.1 : -0.1); await new Promise(requestAnimationFrame) } return { open, 写样式: w, 再滚200次多写: (window.WRITES || 0) - w, 再滚200次setData: window.C.log.setData - sd, 事件: window.C.log.events.map((e) => e[1].type || e[0]).join(','), 框高: h0 === h() ? '不变' : '变了' } })
+    const info = await mp.evaluate(async () => { const h = () => document.querySelector('.sp').getBoundingClientRect().height, h0 = h(), w = window.WRITES || 0, sd = window.C.log.setData, open = window.C.data.open; if (open) for (let i = 0; i < 200; i++) { window.GO(i % 2 ? 1.1 : -0.1); await new Promise(requestAnimationFrame) } return { open, 写样式: w, 再滚200次多写: (window.WRITES || 0) - w, 再滚200次setData: window.C.log.setData - sd, 事件: window.C.log.events.map((e) => e[1].type || e[0]).join(','), 框高: h0 === h() ? '不变' : '变了', 读屏: document.querySelector('.sp').getAttribute('aria-label') } })
     cells[name + look + 'i'] = JSON.stringify(info) + ' ' + (err.join('|') || '无报错')
     await mc.close()
   }

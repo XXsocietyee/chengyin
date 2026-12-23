@@ -17,9 +17,9 @@ Component({
     petName: { type: String, value: '' },
     data: { type: null, value: null },   // { id, src, alt, seen, h }
   },
-  data: { sky: false, src: '', alt: '', box: '', open: false, fail: false, plate: '', slats: [], fade: '', go: '' },
+  data: { sky: false, src: '', box: '', open: false, fail: false, plate: '', slats: [], fade: '', go: '' },
   observers: {
-    'show, look, pal, reduced, petName, data': function () { this._sync() },
+    'show, look, pal, reduced, data': function () { this._sync() },
   },
   lifetimes: {
     attached() {
@@ -49,12 +49,11 @@ Component({
     settle() { if (this._near) this._onFull() },
 
     _sync() {
-      const p = this.properties, n = M.norm(p.data, p.petName), d = this.data, next = {}
+      const p = this.properties, n = M.norm(p.data), d = this.data, next = {}
       if (n.id !== this._id) { this._id = n.id; this._sent = n.seen; this._ended = n.seen; this._full = false; this._loaded = false; this._src = ''; next.fail = false; this._unbindCover(); if (this._g) { this._g.p.value = 0; this._g.fin.value = 0 } }
       if (n.seen) this._sent = this._ended = true
       if (n.src !== this._src) { this._src = n.src; this._loaded = false; next.fail = false }   // 卸图(src 空)再装回:_full 还在,不重盖
       next.src = n.src
-      next.alt = n.alt
       next.box = n.h ? 'height:' + n.h + 'px;padding-bottom:0' : ''
       next.open = !!(n.seen || p.reduced || this._full)
       const hex = skin.bg(p.look, p.pal), key = p.look + hex
@@ -66,11 +65,10 @@ Component({
         this._unbindCover()
       }
       if (next.open || !p.show) next.go = ''
-      const diff = {}
-      Object.keys(next).forEach((k) => { if (next[k] !== d[k]) diff[k] = next[k] })
+      const changed = Object.keys(next).some((k) => next[k] !== d[k]), v = Object.assign({}, d, next)
       if (p.reduced) this._stopDrift()
       const after = () => { if (this._near) this._drive(); this._note() }
-      if (Object.keys(diff).length) this.setData(diff, after); else after()
+      if (changed) this.setData({ src: v.src, box: v.box, open: v.open, fail: v.fail, plate: v.plate, slats: v.slats, fade: v.fade, go: v.go }, after); else after()
     },
     _watch() {
       if (this._gone) return
