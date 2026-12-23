@@ -1,0 +1,24 @@
+.rf { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 60; pointer-events: none; }
+.rf__cv { position: absolute; pointer-events: none; }
+.rf__say { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: .01; pointer-events: none; }
+.rf__row { position: absolute; display: flex; flex-direction: row; opacity: 1; pointer-events: none; transition: opacity .3s; }
+.rf__row--hp { animation: rf-in-hp .2s ease-out; }
+.rf__row--luck { animation: rf-in-luck .2s ease-out; }
+.rf__row--sta { animation: rf-in-sta .2s ease-out; }
+.rf__row--bye { opacity: 0; }
+.rf__i { flex-shrink: 0; pointer-events: none; }
+.rf__img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.rf__img--off { opacity: .42; }
+.rf__i--beat { animation: rf-beat 1.05s infinite; }
+.rf__i--big { transform: scale(1.42); }
+.rf__i--pop { animation: rf-pop .34s ease-out; }
+.rf__hit { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; pointer-events: none; }
+.rf__hit--a { animation: rf-hit-a .6s ease-out; }
+.rf__hit--b { animation: rf-hit-b .6s ease-out; }
+@keyframes rf-in-hp { 0% { opacity: 0; transform: translateY(-10px); } 100% { opacity: 1; transform: translateY(0); } }
+@keyframes rf-in-luck { 0% { opacity: 0; transform: translateY(-10px); } 100% { opacity: 1; transform: translateY(0); } }
+@keyframes rf-in-sta { 0% { opacity: 0; transform: translateY(-10px); } 100% { opacity: 1; transform: translateY(0); } }
+@keyframes rf-beat { 0% { transform: scale(1); } 12% { transform: scale(1.42); } 24% { transform: scale(1.04); } 30% { transform: scale(1.26); } 40% { transform: scale(1); } 100% { transform: scale(1); } }
+@keyframes rf-pop { 0% { transform: scale(1.7); } 60% { transform: scale(.9); } 100% { transform: scale(1); } }
+@keyframes rf-hit-a { 0% { opacity: .85; } 100% { opacity: 0; } }
+@keyframes rf-hit-b { 0% { opacity: .85; } 100% { opacity: 0; } }
