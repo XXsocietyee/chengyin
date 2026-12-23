@@ -100,7 +100,7 @@ t('三类分类一轮一轮走完整局，整份只补交一次', () => {
   s.ans({ bin: 'b2', rows: ['i4', 'i2'], in: ['i2'] }); s.judge(); eq([s.v().phase, s.v().wrongs], ['right', 1]); eq(s.sent, [{ type: 'classify', action: 'submit', detail: { placement: { i1: 'b1', i2: 'b2', i3: 'b1', i4: 'b3' } } }]); s.go(3000); eq(s.sent.length, 1); s.judge(); s.m.settle({ seq: 3 }, s.now); s.m.next(s.now); eq(s.pull().find((x) => x.t === 'done').detail.first, false);
 });
 t('排序、选字也逐项判：断缝和错格说得出，答对才有大词', () => {
-  let s = rig('order', { step: true }); s.ans(KITS.order.wrong); s.judge(); eq(s.v().receipt.wrong.length > 0, true); eq('word' in s.v().data, false); s.m.settle({ seq: 1 }, s.now); s.ans(KITS.order.right); s.st.run = { ...s.st.run, words: [{ stop: 3, text: '末班船' }] }; s.judge(); eq([s.v().phase, s.v().data.word], ['right', '末班船']); eq(s.sent[0].detail, KITS.order.right);
+  let s = rig('order', { step: true }); s.ans(KITS.order.wrong); s.judge(); eq(s.v().receipt.wrong.length > 0, true); eq(s.v().data.word, ''); s.m.settle({ seq: 1 }, s.now); s.ans(KITS.order.right); s.st.run = { ...s.st.run, words: [{ stop: 3, text: '末班船' }] }; s.judge(); eq([s.v().phase, s.v().data.word], ['right', '末班船']); eq(s.sent[0].detail, KITS.order.right);
   s = rig('spell', { step: true }); s.ans(KITS.spell.wrong); eq(s.steps()[0], { text: '渡头' }); s.judge(); eq(s.v().receipt.wrong, ['1']); s.m.settle({ seq: 1 }, s.now); s.ans(KITS.spell.right); s.judge(); eq(s.sent[0].detail, { mode: 'type', input: '渡口' });
 });
 t('回应丢了又改了作答：先把旧的问清楚再问新的，旧的错不拿来演', () => {

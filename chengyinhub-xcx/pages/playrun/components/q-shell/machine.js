@@ -51,8 +51,7 @@ function Machine(opt) {
   }
 
   const ext = () => ({ run: x.run, stop: x.stop, hints: x.hints, name: x.name, fail: num(x.checkFail) });
-  /** 题面；排序的大词答对以后才放进来 */
-  function ask(k) { const d = C.question(k, look, ext()); if (d && d.kind === 'order' && C.receipt(k, d, ext()).all) { const w = C.wordOf(ext()); if (w) d.word = w; } return d; }
+  const ask = (k) => C.question(k, look, ext());
   /** 逐项判的题：一路没错的话该判几次。多出来的就是错过的 */
   function slips(d) {
     const j = C.judged(ext()); if (!j) return 0; const done = j.done || {};

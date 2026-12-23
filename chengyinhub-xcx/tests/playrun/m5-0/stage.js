@@ -36,6 +36,7 @@ function open(env, o) {
   P.judge = () => { const a = P.acts[P.acts.length - 1]; if (!a) return; if (a.type === 'check') { P.st = check(P.st, a.payload.payload, q.answer); if (P.st.run.judge.result === 'solved' && o.word) P.st.run.words = [{ stop: 3, text: o.word }]; P.s.setProps(props()); } else P.set(whole(o.name, P.kit, a.payload.detail)); };
   P.fail = () => { if (P.acts.length && P.acts[P.acts.length - 1].type === 'check') { P.bad += 1; P.s.setProps(props()); } else P.set({ ...P.kit, failureSeq: P.kit.failureSeq + 1 }); };
   P.tap = (...L) => L.forEach((x) => w.tap(P.kid(), (n) => n.at['aria-label'] === x));
+  P.tapAt = (i) => { const hit = w.find(P.kid(), (n) => n.on && n.on.tap && n.at['aria-label'])[i]; if (hit) w.tap(P.kid(), (n) => n === hit.n); };
   P.settle = (d) => P.s.onSettle({ detail: Object.assign({ seq: P.s.data.receipt.seq }, d) });
   P.at = (ms, fn) => clk.after(ms, fn); P.free = () => { P.s.detach(); };
   return P;

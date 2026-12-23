@@ -10,7 +10,7 @@
   <q-choice wx:elif="{{kind === 'choice'}}" class="qs__kid" show="{{on}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" data="{{q}}" phase="{{phase}}" receipt="{{receipt}}" area="{{area}}" bind:answer="onAnswer" bind:step="onStep" bind:settle="onSettle" bind:feel="onFeel" bind:busy="onBusy" bind:tone="onTone" />
   <q-dot wx:elif="{{kind === 'choice-dot'}}" class="qs__kid" show="{{on}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" data="{{q}}" phase="{{phase}}" receipt="{{receipt}}" area="{{area}}" bind:answer="onAnswer" bind:step="onStep" bind:settle="onSettle" bind:feel="onFeel" bind:busy="onBusy" bind:tone="onTone" />
   <view wx:if="{{msgTop && !bare}}" class="qs__m" style="top:{{msgTop}}px;left:{{f.side}}px;right:{{f.side}}px">
-    <scroll-view wx:if="{{st.msg}}" scroll-y class="qs__say {{st.bad ? 'is-bad' : ''}} {{st.long ? 'is-long' : ''}}" style="{{st.long ? 'max-height:' + st.noteMax + 'px' : ''}}"><view>{{st.msg}}</view></scroll-view>
+    <scroll-view wx:if="{{st.msg && !st.own}}" scroll-y class="qs__say {{st.bad ? 'is-bad' : ''}} {{st.long ? 'is-long' : ''}}" style="{{st.long ? 'max-height:' + st.noteMax + 'px' : ''}}"><view>{{st.msg}}</view></scroll-view>
     <view wx:elif="{{st.wait}}" class="qs__wait" aria-label="在等结果"><view wx:for="{{3}}" wx:key="*this" class="qs__dot {{index === beat ? 'is-on' : ''}}" /></view>
     <view wx:elif="{{st.off}}" class="qs__retry" bindtap="onRetry" aria-role="button">再交一次</view>
   </view>

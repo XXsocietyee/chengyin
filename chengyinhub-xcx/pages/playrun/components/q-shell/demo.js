@@ -19,6 +19,9 @@ module.exports = {
     wrong: scene([1300], (env, k) => { const P = ask(env, k); wrong(P, k, START); return P; }, { kind: 'choice', play: false, at: 16000 }),
     fixed: scene([3200], (env, k) => { const P = ask(env, k); wrong(P, k, START); right(P, k, 1600); return P; }),
     right: scene([1200], (env) => { const P = ask(env, 'order', { word: '末班船' }), w = env.W - 40; right(P, 'order', START, { image: product(env, FOUR, w, 300), at: { x: 20, y: 300, w, h: 300 } }); return P; }, { kind: 'order', play: true, at: 14000 }),
+    // 真的走一遍：点题组件自己的读屏按钮（竹简要连点两次）
+    hand: scene([1400, 3800], (env, k) => { const P = ask(env, k); [900, 1150].forEach((t) => P.at(t, () => P.tapAt(KITS[k].wrong.index))); P.at(2000, () => P.judge()); return P; }, { kind: 'choice', play: false, at: 16000 }),
+    handok: scene([5200], (env, k) => { const P = ask(env, k); [900, 1150].forEach((t) => P.at(t, () => P.tapAt(KITS[k].right.index))); P.at(2000, () => P.judge()); return P; }),
     off: scene([600], (env, k) => { const P = ask(env, k); P.at(START, () => P.answer(KITS[k].right)); P.at(300, () => P.fail()); return P; }),
     hint: scene([400], (env, k) => ask(env, k, { hints: ['她来问过一次，那天带子还没到。'] })),
     long: scene([400], (env) => ask(env, 'order', { kit: { prompt: Q200, items: Array.from({ length: 8 }, (_, i) => ({ id: 'a' + i, label: T40 })) } })),
