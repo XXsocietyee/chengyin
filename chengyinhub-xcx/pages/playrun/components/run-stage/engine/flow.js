@@ -126,9 +126,10 @@ const DONE = {
   'run-points'(s) { if (s.scene === 'points' && s.run.stat) home(s); },
   'run-ball'(s) { if (s.scene !== 'ball') return; if (s.run.zero.length) s.dirty = true; else home(s); },
   'q-shell'(s, d) {
-    if (s.scene !== 'quiz') return;
+    if (s.scene !== 'quiz' || s.step === 'leave') return;
     s.tell.push({ type: 'question-done', payload: { stop: s.quiz.stop, ...d } });
-    endQuiz(s);
+    s.dirty = true;
+    s.step = 'leave'; // 成品图飞回故事里，飞完再拆
   },
   'run-pet-mode'(s, d) { if (s.scene === 'pet') { s.tell.push({ type: 'pet-done', payload: d }); home(s); } },
   'story-ending'(s) { if (s.scene === 'ending' && s.step === 'solo') afterSolo(s); },
@@ -146,7 +147,7 @@ const ACT = {
   side: (s, p) => send(s, 'side', { payload: p }),
   'pet.play': (s, p) => send(s, 'deed', { stop: p.stop }),
   refresh: (s) => { s.dirty = true; },
-  close: (s) => { if (s.scene === 'quiz') { s.tell.push({ type: 'question-closed', payload: { stop: s.quiz.stop } }); endQuiz(s); } },
+  close: (s) => { if (s.scene === 'quiz' && s.step !== 'leave') { s.tell.push({ type: 'question-closed', payload: { stop: s.quiz.stop } }); endQuiz(s); } },
   memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) go(s, 'card'); },
   'pet.tap': (s) => { if (s.scene === 'story' && !s.broken['run-pet-mode']) go(s, 'pet', { feels: [] }); },
 };
@@ -241,7 +242,7 @@ function settle(s) {
   if (!s.run) return;
   const { broken: b, run } = s;
   if (b['run-feel']) s.feels = [];
-  if (s.scene === 'quiz' && b['q-shell']) {
+  if (s.scene === 'quiz' && s.step !== 'leave' && b['q-shell']) {
     s.tell.push({ type: 'question-fallback', payload: { stop: s.quiz.stop } });
     endQuiz(s);
   }

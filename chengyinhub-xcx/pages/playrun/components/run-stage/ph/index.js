@@ -4,7 +4,7 @@ const { moves, lines } = require('./model.js');
 
 Component({
   behaviors: [base],
-  properties: { geo: { type: Object, value: null }, page: { type: Object, value: null }, part: { type: String, value: '' }, result: { type: Object, value: null }, mode: { type: String, value: '' } },
+  properties: { page: { type: Object, value: null }, part: { type: String, value: '' }, result: { type: Object, value: null }, mode: { type: String, value: '' } },
   data: { rows: [], btns: [], small: false },
   observers: { 'run, data, page'() { this._draw(); } },
   lifetimes: { attached() { this._on = true; this._draw(); } },

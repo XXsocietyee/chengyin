@@ -15,9 +15,7 @@ function quiz(data, run) {
   const { stop } = data;
   if (stop === 0 ? run.side && run.side.done : (run.answers || []).some((a) => a.stop === stop)) return [done('继续', { kind: data.kind || '' })];
   if (stop !== 0) return [act('答对', 'kitaction', { stop, right: true }), act('答错', 'kitaction', { stop, right: false }), act('关', 'close')];
-  const c = data.kit || {};
-  const opts = ((c.steps || {})[c.start] || {}).options || [];
-  return opts.map((o) => act(o.text, 'side', { path: [o.id] })).concat(act('关', 'close'));
+  return ((data.kit || {}).options || []).map((o) => act(o.t, 'side', { optionId: o.id })).concat(act('关', 'close'));
 }
 
 const MOVES = {

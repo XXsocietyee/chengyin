@@ -2,9 +2,18 @@
 // 子组件的 data 里，要从一局状态和故事页资料（page）拼出来的那几份。接口见各组件的 HOOK.md。
 const last = (list) => list[list.length - 1] || null;
 
+// 支线的剧情选择在合同里是整份步骤，外壳要的是现在这一步。q-shell/side.js（dice/m5-0）合进来以后换成它的 sideKit。
+// 别的题型由故事页用现有的 pickPlayKit 转好，放在 question 的 kit 里带进来
 function side(run, d) {
   const q = run.side && run.side.question;
-  return q && !d.kit ? { ...d, kit: { ...q.config, type: q.kit }, name: d.name || run.side.title } : d;
+  if (!q || d.kit || !q.config.steps) return d;
+  const { config } = q;
+  const step = config.steps[config.start] || {};
+  const kit = {
+    type: 'branch', nodeId: 'side', sessionId: 'side', version: run.side.tries, title: config.title || run.side.title, body: step.text || '',
+    stepId: config.start, ended: run.side.done, failureSeq: 0, options: (step.options || []).map((o) => ({ id: o.id, t: o.text })),
+  };
+  return { ...d, kit, name: run.side.title };
 }
 
 function card(run, page) {

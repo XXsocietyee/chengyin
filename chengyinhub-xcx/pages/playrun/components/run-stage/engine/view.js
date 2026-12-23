@@ -38,7 +38,7 @@ function focus(s) {
   if (scene === 'points') return run.stat ? 'watch' : 'points';
   if (scene === 'duel') return step === 'leave' || (die && die.final) ? 'watch' : die ? 'ask' : 'die';
   if (scene === 'ball') return run.zero.length ? 'ball' : 'watch';
-  if (scene === 'quiz') return 'question';
+  if (scene === 'quiz') return step === 'leave' ? 'watch' : 'question';
   if (scene === 'pet') return 'pet';
   if (scene === 'card') return 'card';
   if (scene === 'ending') return step === 'solo' ? 'watch' : 'memento';
@@ -76,6 +76,7 @@ function timers(s) {
   if (s.notice && s.notice.brief) add('notice', 2400, { id: s.notice.id });
   if (!s.run) return out;
   if (s.scene === 'duel' && s.step === 'leave') add('leave', 460); // 大骰子飞回正文里
+  if (s.scene === 'quiz' && s.step === 'leave') add('leave', 640);
   if (s.feels.length) add('feel', 5000, { id: s.feels[0].id });
   // 回执已经到了，组件却迟迟不说演完：换静态画面
   const stuck = (part, ms) => { if (!s.broken[part]) add('stuck', ms, { part, id: part }); };
@@ -99,7 +100,7 @@ function parts(s) {
     put('run-duel', { kind: FIRST });
     put('run-points');
   } else if (scene === 'duel') put('run-duel', { kind: s.kind, from: s.from });
-  else if (scene === 'ball') { put('run-ball'); put('run-pet'); } else if (scene === 'quiz') put('q-shell', { ...s.quiz, checkFail: s.fails });
+  else if (scene === 'ball') { put('run-ball'); put('run-pet'); } else if (scene === 'quiz') put('q-shell', { ...s.quiz, checkFail: s.fails }, { hidden: step === 'leave' });
   else if (scene === 'pet') put('run-pet-mode');
   else if (scene === 'ending') put('story-ending', { part: step, resumed: s.resumed });
   else if (scene === 'card') put('run-card');
