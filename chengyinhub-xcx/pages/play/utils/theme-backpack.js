@@ -24,6 +24,7 @@ function illusFor(name) {
 }
 const themeCommand = require('./theme-command.js');
 const { itemArtFor } = require('./item-art.js');
+const { evidenceCards } = require('./evidence-cards.js');
 const toast = require('../../../utils/toast.js');
 const { haptic } = require('../../../utils/motion.js');
 const gameplay = require('./theme-gameplay.js');
@@ -50,9 +51,13 @@ function bagFeedback(operation, view, contentId, reducedMotion) {
   toast(msg);
   return msg;
 }
+const DICE_FIELDS = ['taskRows', 'healRow'];   // 掷骰局才有(pages/playrun/components/panel-items),没开的主题不出现这两个键
+const GAIN_MS = 3200;   // 一张「获得」小卡停 2.6 秒再滑走,下一张等它走完
+const DICE_WAIT_MS = 9000;   // 总控 8 秒没等到就自己提示,这边随后松开按钮
 function viewBag(source) {
   const bag = {};
   for (const key of BAG_FIELDS) bag[key] = source[key] === undefined ? null : source[key];
+  for (const key of DICE_FIELDS) if (source[key] !== undefined) bag[key] = source[key];
   return bag;
 }
 function retainRaw(bag, view) {
@@ -127,6 +132,59 @@ function present(view, nodes) {
 function methods(req) {
   const client = themeCommand.clientFor(req);   // L02-091:共用一份适配器,一个 methods() 只建一个客户端
   const bagMethods = {
+    /* 掷骰局:页面每次拿到新的一局状态就调;run.enabled 不为真时什么都不做。panel = playrun 分包里的 panel-items */
+    _applyDiceRun(run, panel) {
+      const was = this._dice, on = !!(run && run.enabled === true), job = this._diceJob;
+      if (!on && !was) return;
+      if (!was) this._bagBare = this.data.themeBag;
+      this._dice = on ? { run, panel: panel || was.panel } : null;
+      const same = on && was && was.run.sessionId === run.sessionId;
+      if (this._themeView) this._applyThemeView(this._themeRaw, !same);
+      else {
+        const prev = this.data.themeBag;
+        const next = on ? this._diceBag(present({}, this.data.nodes)) : Object.assign({}, this._bagBare, { taskRows: null, healRow: null });
+        this.setData({ themeBag: viewBag(next) });
+        if (same) this._showGains(gainCards(prev, next));
+      }
+      this.setData({ diceOn: on, evidenceCount: on ? this._dice.panel.photos(run, this.data.nodes).length : evidenceCards(this.data.nodes).length });
+      if (!job) return;
+      this._freeDiceJob();
+      if (on && job.operation !== 'RECEIVE' && !run.items.some(i => i.stop === job.stop)) bagFeedback(job.operation, { items: [job] }, job.id, this.data.reducedMotion);
+    },
+    _diceBag(bag) {
+      const next = this._dice.panel.bag(bag, this._dice.run, { nodes: this.data.nodes, chapterId: (this.data.chapter || {}).id, art: itemArtFor });
+      next.counts = countsOf(next);
+      return next;
+    },
+    /** 用掉、丢掉、装进背包都问服务器,数等新的一局状态回来再变 */
+    _diceItem(operation, id) {
+      const hit = this._dice.panel.itemAct(this._dice.run, id, operation, this.data.themeBag.names);
+      if (!hit) return false;
+      if (hit.say) { toast(hit.say); return true; }
+      if (this._diceJob || typeof this.onDiceAct !== 'function') return true;
+      this._diceJob = { operation, id, stop: hit.payload.stop, name: hit.name, timer: setTimeout(() => this._freeDiceJob(), DICE_WAIT_MS) };
+      this.setData({ themeBagBusy: true });
+      this.onDiceAct({ type: 'item', payload: hit.payload });
+      return true;
+    },
+    _freeDiceJob() {
+      if (!this._diceJob) return;
+      clearTimeout(this._diceJob.timer); this._diceJob = null;
+      if (!this._playDisposed) this.setData({ themeBagBusy: false });
+    },
+    /** 归零:背包收起,进恢复球 */
+    openDiceHeal() {
+      if (!this._dice || typeof this.onDiceAct !== 'function') return;
+      this.setData({ themeBackpackOpen: false });
+      this.onDiceAct({ type: 'heal-open', payload: { zero: this._dice.run.zero } });
+    },
+    /** 一次来几件,一件件提示 */
+    _showGains(cards) {
+      this._gains = (this._gains || []).concat(cards);
+      if (this._gainTimer || !this._gains.length) return;
+      this.setData({ pReward: this._gains.shift() });
+      this._gainTimer = setTimeout(() => { this._gainTimer = null; if (!this._playDisposed) this._showGains([]); }, GAIN_MS);
+    },
     _applyZeroHpView(view) {
       const zero = presentZeroHp(view), key = view.sessionId + ':' + (zero && zero.episodeId || '');
       if (key !== this._zeroHpKey) {
@@ -206,11 +264,15 @@ function methods(req) {
         this.setData({ zeroHpPermissionDenied: !granted, zeroHpError: granted ? '已开启微信运动，请重新同步' : '请开启微信运动权限后重试同步' });
       }, fail: () => { if (epoch === (this._themeEpoch || 0)) this.setData({ zeroHpError: '设置未打开，请重试' }); } });
     },
-    _applyThemeView(view) {
+    _applyThemeView(view, quiet) {
+      this._themeRaw = view;
+      if (this._dice) view = Object.assign({}, view, { awaitingChallenge: false, zeroHp: null });   // 掷骰局归零只有恢复球
       const previous = this.data.themeBag;
       if (previous.sessionId === view.sessionId) { const ids = new Set((previous.events || []).map(e => e.id)); const added = (view.events || []).find(e => !ids.has(e.id)); if (added) toast(added.name || '获得新线索'); }
-      const next = present(view, this.data.nodes);
-      if (previous.sessionId === view.sessionId) { const r = gainCard(previous, next); if (r) this.setData({ pReward: r }); }   // 原型 stats.js rewardCard
+      const bare = present(view, this.data.nodes), next = this._dice ? this._diceBag(bare) : bare;
+      if (!this._dice && this._bagBare) Object.assign(next, { taskRows: null, healRow: null });   // 急停关掉掷骰:清掉上一包留下的两行
+      if (this._dice) { if (!quiet && previous.sessionId === view.sessionId) this._showGains(gainCards(previous, next)); }
+      else if (previous.sessionId === view.sessionId) { const r = gainCard(previous, next); if (r) this.setData({ pReward: r }); }   // 原型 stats.js rewardCard
       if (previous.sessionId && previous.sessionId !== view.sessionId) this.setData({ themeRecoveryText: '', themeQuestReceiptText: '' });  // L02-094
       const sameRound = previous.sessionId === view.sessionId && previous.world && view.world && previous.world.round === view.world.round;
       const acceptKeys = sameRound && this._themePlanAcceptanceDirty ? this.data.themePlanAcceptKeys || [] : view.world && view.world.ownAcceptance && view.world.ownAcceptance.planKeys || [];
@@ -296,14 +358,14 @@ function methods(req) {
           return true;
         }
         // Older themes have no inventory configuration. Retain life HUD from journey rules.
-        if (this.data.themeBackpackOpen) this.setData({ themeBagError: res.msg || '背包暂未加载，点击重试' });
+        if (this.data.themeBackpackOpen && !(this._dice && !this._themeView)) this.setData({ themeBagError: res.msg || '背包暂未加载，点击重试' });
         return false;
       }).finally(() => { if (this._themeLoading === loading) this._themeLoading = null; });
       this._themeLoading = loading;
       return loading;
     },
-    openThemeBackpack() { this.setData({ themeBackpackOpen: true, themeBackpackTab: this.data.themeBag.awaitingChallenge || this.data.zeroHpView ? 'game' : 'items', themeBagError: '' }); return this.refreshThemeBackpack(); },
-    openThemeGameplay() { this.setData({ sessionToolsOpen: false, themeBackpackOpen: true, themeBackpackTab: (this.data.themeBag.planRows || []).length || this.data.themeBag.actionRows.length || this.data.themeBag.tradeTargets.length || this.data.themeBag.tradeRows.length || this.data.themeBag.awaitingChallenge ? 'game' : 'items', themeBagError: '' }); return this.refreshThemeBackpack(); },
+    openThemeBackpack() { if (this._dice) this._applyDiceRun(this._dice.run); this.setData({ themeBackpackOpen: true, themeBackpackTab: this.data.themeBag.awaitingChallenge || this.data.themeBag.healRow || this.data.zeroHpView ? 'game' : 'items', themeBagError: '' }); return this.refreshThemeBackpack(); },
+    openThemeGameplay() { this.setData({ sessionToolsOpen: false, themeBackpackOpen: true, themeBackpackTab: (this.data.themeBag.planRows || []).length || this.data.themeBag.actionRows.length || this.data.themeBag.tradeTargets.length || this.data.themeBag.tradeRows.length || this.data.themeBag.awaitingChallenge || this.data.themeBag.healRow ? 'game' : 'items', themeBagError: '' }); return this.refreshThemeBackpack(); },
     _applyThemeTeamView(player, projection) {
       this._applyThemeView(Object.assign({}, player, { scope: 'TEAM', sessionId: projection.sessionId,
         activityId: projection.activityId, revision: projection.revision, status: projection.status, claimOnly: rewards.ended(player),
@@ -385,6 +447,7 @@ function methods(req) {
         return Promise.resolve(true);
       }
       if (d.operation === 'RECEIVE' && rewards.ended(this.data.themeBag)) return this.openThemePendingClaim(d.id);
+      if (this._dice && this._diceItem(d.operation, d.id)) return Promise.resolve(true);
       const item = this.data.themeBag.items.find(row => row.id === d.id);
       if (item && (d.operation === 'USE' && !item.canUse || d.operation === 'DISCARD' && !item.canDiscard)) return Promise.resolve(false);
       this.setData({ themeItemDetail: null }); return this._themeCommand(d.operation, d.id);
@@ -692,15 +755,15 @@ function methods(req) {
   };
   return bagMethods;
 }
-/* 原型 itemGive → rewardCard:新进背包的第一件物品(装下了 / 背包满了先放待领取) */
-function gainCard(prev, next) {
-  const had = new Set(((prev && prev.items) || []).concat((prev && prev.pendingRows) || []).map(i => String(i.id)));
-  const it = (next.items || []).find(i => !had.has(String(i.id)));
-  const wait = it ? null : (next.pendingRows || []).find(i => !had.has(String(i.id)));
-  const x = it || wait;
-  if (!x || !(prev.items || prev.pendingRows)) return null;
-  const name = x.name || '物品';
-  return { g: String(name).slice(0, 1), t: '获得 ' + name, s: it ? (it.effectText || '随身物资') + ' · 已装进背包' : '背包满了，先放在待领取', k: Date.now() };
+/* 原型 itemGive → rewardCard:新进背包的物品(装下了 / 背包满了先放待领取),一件一张 */
+function gainCards(prev, next) {
+  if (!prev || !(prev.items || prev.pendingRows)) return [];
+  const had = new Set((prev.items || []).concat(prev.pendingRows || []).map(i => String(i.id)));
+  const fresh = rows => (rows || []).filter(i => !had.has(String(i.id)));
+  const card = (x, s) => { const name = x.name || '物品'; return { g: String(name).slice(0, 1), t: '获得 ' + name, s, k: Date.now() }; };
+  return fresh(next.items).map(x => card(x, (x.effectText || '随身物资') + ' · 已装进背包')).concat(fresh(next.pendingRows).map(x => card(x, '背包满了，先放在待领取')));
 }
+/* 没开掷骰:只提示第一件 */
+function gainCard(prev, next) { return gainCards(prev, next)[0] || null; }
 
-module.exports = { gainCard, present, methods, countsOf, bagFeedback, data: Object.assign({}, trade.data, plans.data, { zeroHpView: null, zeroHpCountdown: '', zeroHpBusy: false, zeroHpError: '', zeroHpPermissionDenied: false, themeBag: { contents: [], items: [], clues: [], slots: [], pendingRows: [], actionRows: [], challengeNodes: [], planRows: [], tradeTargets: [], tradeRows: [], used: 0, capacity: 6, hpEnabled: false, counts: countsOf({}) }, themeBackpackOpen: false, themeBackpackTab: 'items', themeBagTabs: [{ key: 'items', label: '物品' }, { key: 'clues', label: '线索' }, { key: 'game', label: '任务' }], themeCostChoice: null, themeRewardPreview: null, themePendingClaim: null, themeItemDetail: null, themeQuestChoice: null, themeBagBusy: false, themeBagUnknown: false, themeBagError: '', themeQuestReceiptText: '', readingBig: false }) };
+module.exports = { gainCard, gainCards, present, methods, countsOf, bagFeedback, data: Object.assign({}, trade.data, plans.data, { zeroHpView: null, zeroHpCountdown: '', zeroHpBusy: false, zeroHpError: '', zeroHpPermissionDenied: false, themeBag: { contents: [], items: [], clues: [], slots: [], pendingRows: [], actionRows: [], challengeNodes: [], planRows: [], tradeTargets: [], tradeRows: [], used: 0, capacity: 6, hpEnabled: false, counts: countsOf({}) }, themeBackpackOpen: false, themeBackpackTab: 'items', themeBagTabs: [{ key: 'items', label: '物品' }, { key: 'clues', label: '线索' }, { key: 'game', label: '任务' }], themeCostChoice: null, themeRewardPreview: null, themePendingClaim: null, themeItemDetail: null, themeQuestChoice: null, themeBagBusy: false, themeBagUnknown: false, themeBagError: '', themeQuestReceiptText: '', readingBig: false, diceOn: false }) };

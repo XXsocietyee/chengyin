@@ -229,6 +229,7 @@ if (typeof Component === 'function') Component({
       this.triggerEvent('action', { operation: d.operation, id: d.id });
     },
     onArtError(e) { this.triggerEvent('arterror', { i: Number(e.currentTarget.dataset.i) }); },
+    onPendingArtError(e) { this.setData({ ['bag.pendingRows[' + Number(e.currentTarget.dataset.i) + '].art']: '' }); },   /* 掷骰局待领取的图没取到:回落字块 */
     /* 页面 show 变假时先收回按钮,再卸卡。减少动效直接卸。 */
     _syncSheet(open) {
       clearTimeout(this._sheetT);

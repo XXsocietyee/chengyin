@@ -117,3 +117,12 @@ image.tb-avatar{background:transparent}
 .tb-root.is-read-big .tb-flow .tb-title, .tb-root.is-read-big .tb-flow .tb-heading, .tb-root.is-read-big .tb-flow .tb-name, .tb-root.is-read-big .tb-flow .tb-purpose, .tb-root.is-read-big .tb-flow .tb-section, .tb-root.is-read-big .tb-flow .tb-detail-row, .tb-root.is-read-big .tb-section.tb-flow { font-size: var(--cy-type-sheet-title); }
 
 .pb-cl-empty__s { font-size: 26rpx; font-weight: 500; line-height: 1.6; color: var(--lk-mute, var(--cy-comp-sheet-player-text-secondary)); } /* ds-ok 原型 13.5px */
+/* 掷骰局的任务页(原型 .bag2__task / .bag2__row):这一章每站一行,归零时最上面多一行恢复 */
+.pb-task { display: flex; align-items: center; gap: 23rpx; padding: 17rpx 0; color: var(--lk-mute, var(--cy-comp-sheet-player-muted)); } /* ds-ok 原型 gap 12 / 上下 9 */
+.pb-task__i { flex: none; width: 50rpx; height: 50rpx; border-radius: 50%; background: rgba(127,127,127,.2); color: var(--lk-ink, var(--cy-comp-sheet-player-text)); font-size: 23rpx; font-weight: 700; line-height: 50rpx; text-align: center; } /* ds-ok 原型 26px 圆 / 12px */
+.pb-task.is-done .pb-task__i { background: #34C759; color: #FFFFFF; } /* ds-ok 原型 .bag2__task.done i */
+.pb-task.is-now .pb-task__i { background: var(--lk-a, var(--cy-comp-sheet-player-text)); color: var(--lk-bg, var(--cy-comp-sheet-player-page)); }
+.pb-task__c { flex: 1; min-width: 0; }
+.pb-task__b { display: block; font-size: 28rpx; font-weight: 600; line-height: 1.3; color: var(--lk-ink, var(--cy-comp-sheet-player-text)); } /* ds-ok 原型 14.5px */
+.pb-task__s { display: block; font-size: 24rpx; font-weight: 500; line-height: 1.4; } /* ds-ok 原型 12.5px */
+.pb-task__go { flex: none; display: flex; align-items: center; justify-content: center; min-width: 169rpx; height: 88rpx; padding: 0 27rpx; box-sizing: border-box; border-radius: 999rpx; background: var(--lk-ink, var(--cy-comp-sheet-player-text)); color: var(--lk-bg, var(--cy-comp-sheet-player-page)); font-size: 26rpx; font-weight: 600; } /* ds-ok 原型 .sbtn2 13.5px,高取 44px 点按区 */

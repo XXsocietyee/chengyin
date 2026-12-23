@@ -126,8 +126,9 @@
       <block wx:if="{{counts.pending > 0}}">
         <text class="pb-h">待领取</text>
         <view class="pb-row" wx:for="{{bag.pendingRows}}" wx:key="id">
-          <text class="pb-tile" aria-hidden="true">{{item.name ? item.name[0] : '礼'}}</text>
-          <view class="pb-row__c"><text class="pb-row__b">{{item.name || '待领奖励'}}</text><text class="pb-row__s">×{{item.quantity}}{{item.slots !== undefined ? ' · 占 ' + item.slots + ' 格' : ''}}</text></view>
+          <image wx:if="{{item.fx && item.art}}" class="pb-row__art" src="{{item.art}}" mode="aspectFit" data-i="{{index}}" binderror="onPendingArtError" aria-hidden="true" />
+          <text wx:else class="pb-tile" aria-hidden="true">{{item.name ? item.name[0] : '礼'}}</text>
+          <view class="pb-row__c"><text class="pb-row__b">{{item.name || '待领奖励'}}</text><text class="pb-row__s">{{item.fx ? item.fx : '×' + item.quantity + (item.slots !== undefined ? ' · 占 ' + item.slots + ' 格' : '')}}</text></view>
           <view class="pb-btn {{!item.canClaim || busy ? 'is-busy' : ''}}" data-operation="RECEIVE" data-id="{{item.id}}" bindtap="onAction" aria-role="button" aria-disabled="{{!item.canClaim || busy}}" aria-label="把{{item.name || '待领奖励'}}装进背包" hover-class="pb-press" hover-stay-time="80">装进背包</view>
         </view>
       </block>

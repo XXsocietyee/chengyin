@@ -11,7 +11,9 @@ function clueText(c) {
   const parts = [String((c && c.content) || '').trim()].concat(((c && c.blocks) || []).map((b) => String((b && b.text) || '').trim()));
   return parts.filter(Boolean).join('\n');
 }
-function clueRows(nodes, clues) {
+/** dice = 页面的 _dice(掷骰局才有):行由 playrun 的 panel-items 排 */
+function clueRows(nodes, clues, dice) {
+  if (dice) return dice.panel.clueRows(dice.run, nodes || [], clues);
   const stops = [];
   (nodes || []).forEach((n, i) => { if (n && n.done) stops.push({ a: String(i + 1), t: String(n.passText || '').trim() || '已完成', d: String(n.name || '') }); });
   return stops.concat((clues || []).map((c) => { const name = String((c && c.name) || '线索'); return { a: name.slice(0, 1), t: name, d: clueText(c) }; }));
@@ -24,8 +26,8 @@ function methods() {
   // 写成 const 对象再返回:台账 / 处理器门禁只扫模块里 `const X = {` 的键
   const api = {
     openEvidenceCards() {
-      const items = evidenceCards(this.data.nodes);
-      this.setData({ sessionToolsOpen: false, evidence: { show: true, items, rows: evidenceRows(items), count: items.length } });
+      const items = this._dice ? this._dice.panel.photos(this._dice.run, this.data.nodes) : evidenceCards(this.data.nodes);   // 掷骰局:拍过的照片
+      this.setData({ sessionToolsOpen: false, evidence: { show: true, items, rows: this._dice ? items : evidenceRows(items), count: items.length } });
     },
     closeEvidenceCards() { this.setData({ 'evidence.show': false }); },
   };
