@@ -217,10 +217,10 @@ columns. Reasons for leaving a column out:
   `pay_start`, `pay_cancel`, `pay_fail` (steps of buying), `play_start` / `route_finish` / `stage_enter` /
   `hint_open` (playing a route), `roam_start` / `roam_poi_found` / `roam_finish` (free walks),
   `community_post_open` (opened a post), `client_perf` (how fast a screen loaded). `source` is the app
-  that sent it (`ios_app` or the mini-program), `page_path` the screen, `biz_type` and `biz_id` what it was
+  that sent it (`ios_app` or the mini-program), `page_path` the screen (only the path: everything from `?` or `#` on is cut when the copy is written, because a stored path can carry invite codes, share tokens or another member's id; the stored row is not changed), `biz_type` and `biz_id` what it was
   about (for example `topic` and the topic id), `city_code` the city chosen in the app,
   `properties_json` extra codes such as a share channel or a problem category (never free text or
-  location; the server refuses those), `occurred_at` when it happened.
+  location; the server refuses those; any value in it that looks like a page path or web address is cut at `?` or `#` the same way), `occurred_at` when it happened. The same cut applies to paths inside `messagesSent.extra_json` (message cards). `pageViews` has no path column.
 - **`pageViews`**: the server's own note that the person opened an activity detail page: `browse_type`
   (1 topic, 2 activity), `target_id` and `target_title` what was opened, `browse_time` when.
 - **`interestProfile`**: what the recommendations learned from those records: `category_weights_json`

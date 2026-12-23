@@ -140,6 +140,12 @@ class PersonalDataCopyMySqlIT {
         List<Object[]> events = new ArrayList<>();
         for (int i = 0; i < 1200; i++) events.add(new Object[] {nextId++, A, "content_view", "A-event-" + i});
         db.batchUpdate("insert into biz_event_log(id,member_id,event_name,idempotency_key,occurred_at) values (?,?,?,?,now())", events);
+        // 路径查询串里的邀请码 / 分享令牌 / 别人的 id:副本只给 ? 与 # 之前的部分。
+        db.update("insert into biz_event_log(id,member_id,event_name,page_path,properties_json,occurred_at) values (?,?,?,?,?,now())",
+                nextId++, A, "content_share", "/pages/topic/detail?inviteCode=INV-SECRET&fromMember=" + B + "#SHARE-TOKEN",
+                "{\"target\":\"/pages/club/join?code=JOIN-SECRET\"}");
+        db.update("insert into im_message(id,sender_id,receiver_id,content,extra_json) values (?,?,?,?,?)",
+                nextId++, A, B, "A-card", "{\"path\":\"/pages/activity/detail?id=9&invite=CARD-SECRET\"}");
         // 分页：A 再发 1100 条，跨过两页边界。
         List<Object[]> batch = new ArrayList<>();
         for (int i = 0; i < 1100; i++) batch.add(new Object[] {nextId++, A, B, "A-bulk-" + i});
@@ -205,8 +211,8 @@ class PersonalDataCopyMySqlIT {
             JsonNode rows = copy.at("/sections/" + section.key() + "/rows");
             int expected = switch (section.key()) {
                 case "signInMethods" -> 5;
-                case "messagesSent" -> 1101;
-                case "usageEvents" -> 1201;
+                case "messagesSent" -> 1102;
+                case "usageEvents" -> 1202;
                 default -> 1;
             };
             assertEquals(expected, rows.size(), "段 " + section.key() + " 行数");
@@ -223,7 +229,9 @@ class PersonalDataCopyMySqlIT {
                 "A-request_fingerprint", "A-mark", "A-receiver_id",
                 // 使用记录与工单:设备/网络、他人 id、技术列
                 "A-ip_address", "A-user_agent", "A-source_ip", "A-creator_weights_json", "A-anonymous_id",
-                "A-session_id", "A-event-0", "A-actor_scope")) {
+                "A-session_id", "A-event-0", "A-actor_scope",
+                // 页面路径与 JSON 里路径的查询串
+                "INV-SECRET", "fromMember", "SHARE-TOKEN", "JOIN-SECRET", "CARD-SECRET")) {
             assertFalse(text.contains(forbidden), "副本里不得出现 " + forbidden);
         }
         JsonNode phone = copyOf(A).at("/sections/signInMethods/rows/0");

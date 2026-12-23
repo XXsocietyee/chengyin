@@ -23,7 +23,11 @@ public final class PersonalDataCopyCatalog {
         /** 手机号只留前 3 后 4。 */
         MASK_PHONE,
         /** 第三方账号 id / 支付流水号：只显示「已绑定」与末 4 位。 */
-        MASK_TAIL4
+        MASK_TAIL4,
+        /** 页面路径：只给 ? 与 # 之前的部分（查询串里可能有邀请码、分享令牌或别的会员 id）。存的行不改。 */
+        PATH_ONLY,
+        /** JSON 文本：其中看起来是页面路径或网址的字符串值，同样去掉 ? 与 # 之后的部分。 */
+        JSON_PATHS
     }
 
     /** 不放入副本的原因。 */
@@ -175,7 +179,8 @@ public final class PersonalDataCopyCatalog {
                 out(Reason.STAFF, "create_by", "update_by"),
                 out(Reason.TECHNICAL, "update_time")));
         sections.add(section("messagesSent", "im_message", "我发出的私信（不含别人写的）", true,
-                in("id", "conversation_id", "msg_type", "content", "extra_json", "status", "create_time", "visible_at"),
+                in("id", "conversation_id", "msg_type", "content", "status", "create_time", "visible_at"),
+                with(Treatment.JSON_PATHS, "extra_json"),
                 out(Reason.OWNER, "sender_id"),
                 out(Reason.OTHER_PERSON, "receiver_id"),
                 out(Reason.INTERNAL_RISK, "check_status", "trace_id"),
@@ -215,8 +220,9 @@ public final class PersonalDataCopyCatalog {
                 out(Reason.OWNER, "member_id")));
         // 使用记录:App 与小程序上报的行为事件(/api/analytics/events/batch),按 (member_id, id) 索引分页。
         sections.add(section("usageEvents", "biz_event_log", "使用记录(App 与小程序上报的行为事件)", true,
-                in("id", "event_name", "source", "page_path", "biz_type", "biz_id", "city_code", "properties_json",
-                        "occurred_at"),
+                in("id", "event_name", "source", "biz_type", "biz_id", "city_code", "occurred_at"),
+                with(Treatment.PATH_ONLY, "page_path"),
+                with(Treatment.JSON_PATHS, "properties_json"),
                 out(Reason.OWNER, "member_id"),
                 out(Reason.TECHNICAL, "anonymous_id", "session_id", "idempotency_key", "actor_scope", "create_time")));
         // 服务端自记的详情页浏览(目前只有活动详情页写)。

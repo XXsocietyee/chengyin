@@ -154,7 +154,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
     <select id="selectMessagesSent" resultType="java.util.LinkedHashMap">
-        select id, conversation_id, msg_type, content, extra_json, status, create_time, visible_at
+        select id, conversation_id, msg_type, content, status, create_time, visible_at, extra_json
         from im_message
         where sender_id = #{memberId} and id &gt; #{afterId}
         order by id limit #{limit}
@@ -234,7 +234,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
          每页都排一次该会员剩下的全部事件。索引由 migration_20261223_personal_data_copy_usage_indexes.sql 建;
          功能开关 feature.flag.personalDataCopy 只能在该 migration 执行之后打开(docs/api/personal-data-copy.md)。 -->
     <select id="selectUsageEvents" resultType="java.util.LinkedHashMap">
-        select id, event_name, source, page_path, biz_type, biz_id, city_code, properties_json, occurred_at
+        select id, event_name, source, biz_type, biz_id, city_code, occurred_at, page_path, properties_json
         from biz_event_log force index (idx_biz_event_member_id)
         where member_id = #{memberId} and id &gt; #{afterId}
         order by id limit #{limit}

@@ -53,6 +53,7 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final JsonFactory JSON = new JsonFactory();
+    private static final com.fasterxml.jackson.databind.ObjectMapper PATH_JSON = new com.fasterxml.jackson.databind.ObjectMapper();
 
     private final MemberDataCopyRequestMapper requestMapper;
     private final PersonalDataCopyMapper copyMapper;
@@ -246,11 +247,70 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
 
     static Object present(Treatment treatment, Object raw) {
         if (raw == null || treatment == Treatment.PLAIN) return raw;
+        if (treatment == Treatment.PATH_ONLY) return pathOnly(String.valueOf(raw));
+        if (treatment == Treatment.JSON_PATHS) return jsonPathsOnly(String.valueOf(raw));
         String text = String.valueOf(raw).trim();
         if (treatment == Treatment.MASK_PHONE) {
             return text.length() >= 7 ? text.substring(0, 3) + "****" + text.substring(text.length() - 4) : "****";
         }
         return text.length() > 4 ? "****" + text.substring(text.length() - 4) : "****";
+    }
+
+    /** 去掉 ? 或 # 起的部分。 */
+    static String pathOnly(String path) {
+        int cut = -1;
+        for (int i = 0; i < path.length(); i++) {
+            char c = path.charAt(i);
+            if (c == '?' || c == '#') {
+                cut = i;
+                break;
+            }
+        }
+        return cut < 0 ? path : path.substring(0, cut);
+    }
+
+    private static boolean looksLikePath(String value) {
+        String v = value.trim().toLowerCase(Locale.ROOT);
+        return v.startsWith("/") || v.startsWith("pages/") || v.startsWith("http://") || v.startsWith("https://")
+                || v.contains("://");
+    }
+
+    /** JSON 里看起来是路径或网址的字符串值去掉 ? 与 # 之后；不是 JSON 时按单个值处理。 */
+    static String jsonPathsOnly(String text) {
+        try {
+            com.fasterxml.jackson.databind.JsonNode root = PATH_JSON.readTree(text);
+            if (root == null || !root.isContainerNode()) {
+                return looksLikePath(text) ? pathOnly(text) : text;
+            }
+            stripPaths(root);
+            return PATH_JSON.writeValueAsString(root);
+        } catch (IOException notJson) {
+            return looksLikePath(text) ? pathOnly(text) : text;
+        }
+    }
+
+    private static void stripPaths(com.fasterxml.jackson.databind.JsonNode node) {
+        if (node instanceof com.fasterxml.jackson.databind.node.ObjectNode object) {
+            List<String> names = new java.util.ArrayList<>();
+            object.fieldNames().forEachRemaining(names::add);
+            for (String name : names) {
+                com.fasterxml.jackson.databind.JsonNode value = object.get(name);
+                if (value.isTextual() && looksLikePath(value.asText())) {
+                    object.put(name, pathOnly(value.asText()));
+                } else {
+                    stripPaths(value);
+                }
+            }
+        } else if (node instanceof com.fasterxml.jackson.databind.node.ArrayNode array) {
+            for (int i = 0; i < array.size(); i++) {
+                com.fasterxml.jackson.databind.JsonNode value = array.get(i);
+                if (value.isTextual() && looksLikePath(value.asText())) {
+                    array.set(i, com.fasterxml.jackson.databind.node.TextNode.valueOf(pathOnly(value.asText())));
+                } else {
+                    stripPaths(value);
+                }
+            }
+        }
     }
 
     private static void writeValue(JsonGenerator json, String name, Object value) throws IOException {

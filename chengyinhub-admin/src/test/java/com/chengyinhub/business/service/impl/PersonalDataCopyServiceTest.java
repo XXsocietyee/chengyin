@@ -152,6 +152,38 @@ class PersonalDataCopyServiceTest {
     }
 
     @Test
+    void pagePathsAndPathsInsideJsonLoseEverythingAfterTheQuestionMarkOrHash() {
+        assertEquals("/pages/topic/detail", PersonalDataCopyServiceImpl.present(Treatment.PATH_ONLY,
+                "/pages/topic/detail?inviteCode=INV-SECRET&memberId=2002"));
+        assertEquals("pages/share/index", PersonalDataCopyServiceImpl.present(Treatment.PATH_ONLY, "pages/share/index#token=abc"));
+        assertEquals("/pages/me", PersonalDataCopyServiceImpl.present(Treatment.PATH_ONLY, "/pages/me"));
+        String json = (String) PersonalDataCopyServiceImpl.present(Treatment.JSON_PATHS,
+                "{\"channel\":\"wechat\",\"target\":\"/pages/club/join?code=JOIN-SECRET\","
+                        + "\"link\":\"https://example.invalid/s?t=SHARE-TOKEN#x\",\"list\":[\"/a?b=1\",\"plain?text\"]}");
+        assertFalse(json.contains("SECRET") || json.contains("SHARE-TOKEN") || json.contains("b=1"), json);
+        assertTrue(json.contains("\"/pages/club/join\"") && json.contains("\"https://example.invalid/s\""), json);
+        assertTrue(json.contains("plain?text"), "不像路径的文字原样保留:" + json);
+        assertEquals("wechat", PersonalDataCopyServiceImpl.present(Treatment.JSON_PATHS, "wechat"));
+    }
+
+    @Test
+    void theWrittenCopyCarriesNoQueryStringButTheStoredRowIsUntouched() throws Exception {
+        Map<String, Object> event = new LinkedHashMap<>();
+        event.put("id", 1L);
+        event.put("event_name", "content_view");
+        event.put("page_path", "/pages/topic/detail?inviteCode=INV-SECRET&fromMember=2002");
+        event.put("properties_json", "{\"target\":\"/pages/club/join?code=JOIN-SECRET\"}");
+        when(copy.selectUsageEvents(1001L, 0L, PersonalDataCopyServiceImpl.PAGE_SIZE)).thenReturn(List.of(event));
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        service.writeCopy(1001L, out);
+        String text = out.toString(StandardCharsets.UTF_8);
+        assertFalse(text.contains("INV-SECRET") || text.contains("JOIN-SECRET") || text.contains("2002"), text);
+        JsonNode root = new ObjectMapper().readTree(text);
+        assertEquals("/pages/topic/detail", root.at("/sections/usageEvents/rows/0/page_path").asText());
+        assertEquals("/pages/topic/detail?inviteCode=INV-SECRET&fromMember=2002", event.get("page_path"), "读出的行本身不改");
+    }
+
+    @Test
     void masking() {
         assertEquals("138****5678", PersonalDataCopyServiceImpl.present(Treatment.MASK_PHONE, "13812345678"));
         assertEquals("****", PersonalDataCopyServiceImpl.present(Treatment.MASK_PHONE, "123"));
