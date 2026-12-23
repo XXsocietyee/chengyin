@@ -30,10 +30,10 @@ function createUi(o) {
     say(t, ms) { bubT = 0; if (!t) { bub.on = false; put('bubOn', false); return; } bub = { on: true, text: t, fit: null, room: -1 }; put('bubOn', true); if (ms !== 0) bubT = clock.now() + (ms || 1600 + t.length * 110); },
     row(list) { row = list; place(); put('row', list.map((b, i) => ({ id: i, k: b.k, n: b.n, src: icons(b) }))); put('fly', list.map(() => '')); put('used', list.map(() => false)); put('rowCls', list.length > 8 ? 'many' : ''); },
     hit(i) { cell('used', i, true); },
-    fly(i, ms, s1, leap, to) { if (leap) put('leapAt', i); if (spots[i]) lob(spots[i], to, ms, s1, 'fly', i); },
+    fly(i, ms, s1, to) { if (spots[i]) lob(spots[i], to, ms, s1, 'fly', i); },
     /* 收回来：每样从它飞到的地方，一样接一样退回原位 */
     refill() {
-      put('leapAt', -1); put('rowCls', row.length > 8 ? 'many' : '');
+      put('rowCls', row.length > 8 ? 'many' : '');
       row.forEach((b, i) => {
         const m = /translate\(([-\d.]+)px,([-\d.]+)px\) rotate\(([-\d.]+)deg\) scale\(([\d.]+)\)/.exec(last.fly[i] || ''); cell('used', i, false); if (still || !m) { cell('fly', i, ''); return; }
         const [x, y, r, s] = m.slice(1).map(Number), at = u => { const e = back(u); cell('fly', i, u === 1 ? '' : `transform:translate(${px(x * (1 - e))},${px(y * (1 - e))}) rotate(${Math.round(r * (1 - e))}deg) scale(${Math.round((s + (1 - s) * e) * 1000) / 1000});opacity:${Math.round(e * 100) / 100}`); };

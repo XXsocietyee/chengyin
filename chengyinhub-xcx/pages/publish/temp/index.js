@@ -741,9 +741,8 @@ Page({
     this._setFormState({ [`advanced.${path}`]: list, advancedConfigError: '' });
   },
   _advancedList: function (path) {
-    const parts = path.split('.');
-    const section = this.data.advanced[parts[0]] || {};
-    return Array.isArray(section[parts[1]]) ? section[parts[1]] : [];
+    const list = path.split(/[.[\]]+/).filter(Boolean).reduce((value, key) => (value == null ? value : value[key]), this.data.advanced);
+    return Array.isArray(list) ? list : [];
   },
   addRandomItem: function () {
     const items = (this.data.advanced.random.items || []).concat({
@@ -789,7 +788,7 @@ Page({
     const id = rowId('step');
     const steps = (this.data.advanced.branch.steps || []).concat({
       id, title: '', body: '', terminal: true,
-      outcomeCode: id, outcomeLabel: '结束本站反馈', options: []
+      outcomeCode: id, outcomeLabel: this.data.gameSection === 'branch' ? '完成节点' : '结束本站反馈', options: []
     });
     this._setBranchSteps(steps);
   },
@@ -1304,10 +1303,31 @@ Page({
     this._setFormState({ 'advanced.sort.items': items.filter((_, i) => i !== index), advancedConfigError: '' });
   },
   /* 连线按「左 | 右」成对录入:增删都成对动 left/right,下标对齐是 pairs 的前提。 */
+  /* 往前挪一条。连线的左右是一对,一起挪 */
+  moveRowUp: function (e) {
+    const path = e.currentTarget.dataset.path;
+    const index = Number(e.currentTarget.dataset.index);
+    if (!(index > 0)) return;
+    const patch = { advancedConfigError: '' };
+    (path === 'match.left' ? ['match.left', 'match.right'] : [path]).forEach((key) => {
+      const list = this._advancedList(key).slice();
+      if (!list[index]) return;
+      list.splice(index - 1, 0, list.splice(index, 1)[0]);
+      patch['advanced.' + key] = list;
+    });
+    this._setFormState(patch);
+  },
+  addMatchExtra: function () {
+    const match = this.data.advanced.match;
+    const extra = match.extra || [];
+    if ((match.right || []).length + extra.length >= 7) { toast('右边最多 7 条'); return; }
+    this._setFormState({ 'advanced.match.extra': extra.concat({ id: rowId('ext'), label: '' }), advancedConfigError: '' });
+  },
   addMatchPair: function () {
     const left = this.data.advanced.match.left || [];
     if (left.length >= 6) { toast('连线最多 6 对'); return; }
     const right = this.data.advanced.match.right || [];
+    if (right.length + (this.data.advanced.match.extra || []).length >= 7) { toast('右边最多 7 条'); return; }
     this._setFormState({
       'advanced.match.left': left.concat({ id: rowId('lft'), label: '' }),
       'advanced.match.right': right.concat({ id: rowId('rgt'), label: '' }),
@@ -1557,7 +1577,7 @@ Page({
   _setFormState: function (patch, callback, options) {
     const previousRefs = Object.keys(patch).some(key => key === 'advanced' || key.startsWith('advanced.'))
       ? templateTools.reservedRefs(this.data.advanced) : null;
-    const next = Object.assign({}, patch);
+    const next = Object.assign({}, patch, advancedGameConfig.answerPatch(this.data.advanced, patch));
     if (Object.prototype.hasOwnProperty.call(next, 'formData.validationMethod')
       && Number(next['formData.validationMethod']) !== Number(this.data.formData.validationMethod)
       && Number(next['formData.validationMethod']) !== 7

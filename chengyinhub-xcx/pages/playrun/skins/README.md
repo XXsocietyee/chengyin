@@ -36,7 +36,7 @@ this.setData({ vars: skinVars(look, pal) });
 ## 画布
 | 函数 | 给什么 |
 |---|---|
-| `skin(look, pal)` | 上面全部，加 `die`、`dieOk`、`dieNo`（各是 `[底, 数字, 棱]`） |
+| `skin(look, pal, dice)` | `dice` 给 `false`：这一局没开掷骰，末世用故事页原来的主色；不传就是掷骰的。上面全部，加 `die`、`dieOk`、`dieNo`（各是 `[底, 数字, 棱]`） |
 | `dieLook(look, pal)` | 立体骰子没亮时的全部颜色和里面的光，字段和网页 `DSKIN.look()` 一样 |
 | `dieResult(die, passed)` | 掷完的三色 |
 | `luckTone(look, n)` | n 颗幸运时那几面的颜色；满 5 颗 `gold` 为真；没有给 `null` |

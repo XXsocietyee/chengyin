@@ -227,7 +227,7 @@ async function main() {
       await p.evaluate((s) => { window.__play = s; }, fs.readFileSync(path.join(dir, '../../kit/play.js'), 'utf8'));
       await p.evaluate(bundle(kit, 'KITS'));
       await p.evaluate(install);
-      await p.evaluate(() => document.fonts.load('80px Rub', '船一Q'));
+      await p.evaluate(() => document.fonts.load('80px CyMaShan', '船一Q'));
       return p;
     };
     const p = await open();

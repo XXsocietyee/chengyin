@@ -131,6 +131,16 @@ class TopicPublishCheckServiceTest {
         assertTrue(service.check(topic).isEmpty(), "没有任何引用与坏配置时,问题列表必须是空的");
     }
 
+    /** 普通站用剧情选择,没写 outcomeRules 也没写结果码:直线、分叉的主题试检查都干净。 */
+    @Test
+    void aStoryChoiceOnAnOrdinaryStationChecksClean() {
+        stubTemplate("{\"schemaVersion\":1,\"branch\":{\"enabled\":true,\"startStepId\":\"s1\",\"steps\":["
+                + "{\"id\":\"s1\",\"body\":\"伞还湿着\",\"options\":[{\"id\":\"a\",\"label\":\"撑开它\",\"nextStepId\":\"s2\"}]},"
+                + "{\"id\":\"s2\",\"body\":\"里面掉出一张票\",\"terminal\":true,\"options\":[]}]}}");
+        assertEquals(java.util.Collections.emptyList(), service.check(linearTopic(node("书房"))));
+        assertEquals(java.util.Collections.emptyList(), service.check(branchTopic(node("书房"))));
+    }
+
     @Test
     void registeredKeyInBranchTopicChecksClean() {
         stubTemplate("{\"schemaVersion\":1,"

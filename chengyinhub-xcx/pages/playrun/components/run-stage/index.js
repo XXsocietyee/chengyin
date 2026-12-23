@@ -35,7 +35,7 @@ Component({
   },
   lifetimes: {
     attached() { this._live = true; this._warm(); },
-    detached() { this.stop(); this._live = false; this._dice.drop(); },
+    detached() { this.stop(); this._live = false; },
   },
   pageLifetimes: {
     hide() { this._away = true; this._quiet(); this._dice.pause(); },
@@ -49,13 +49,13 @@ Component({
   methods: {
     /* ---------- 故事页叫的 ---------- */
     // send(url, method, data) → Promise<回应体>；state 是另一个总控给的那一份，给了就从那一步接着演
-    start({ send, topicId, activityId, sessionId, state }) {
-      this.stop();
+    start({ send, topicId, activityId, sessionId, state, taleDone }) {
+      this._end(); // 不叫 stop：出发页上备好的那颗马上要用
       const w = cachedWindowInfo() || {};
       let menu = null;
       try { menu = wx.getMenuButtonBoundingClientRect(); } catch (e) { menu = null; }
       this.setData({ reduced: readReducedMotion(undefined, { fresh: true }), top: resolveMenuChrome(w, menu).contentTop });
-      this._s = { ...flow.create({ pet: this.data.pet }), ...state, remote: this.data.remote };
+      this._s = { ...flow.create({ pet: this.data.pet, taleDone }), ...state, remote: this.data.remote };
       this._bells = {};
       this._geo = null;
       this._fails = this._s.fails;
@@ -78,6 +78,10 @@ Component({
       this._go({ type: 'resume', state: back, left: !state || !!left });
     },
     stop() {
+      if (this._dice) this._dice.drop();
+      this._end();
+    },
+    _end() {
       if (!this._api) return;
       this._quiet();
       this._deaf();

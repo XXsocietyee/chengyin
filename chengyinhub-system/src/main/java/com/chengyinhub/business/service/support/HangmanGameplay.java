@@ -55,6 +55,9 @@ public final class HangmanGameplay {
 
     private static final int MAX_ANSWER_CODE_POINTS = 40;
     private static final int MAX_ALIASES = 10;
+    /** 题目(选填):答案前面那句话,给玩家看;没写就不下发。 */
+    private static final String PROMPT = "prompt";
+    private static final int MAX_PROMPT = 120;
     private static final int STATE_VERSION = 1;
     /** 未揭示槽位的占位符（实测槽位样式 {@code E____ S}）。 */
     private static final char BLANK = '_';
@@ -79,6 +82,10 @@ public final class HangmanGameplay {
     public static void validate(JsonNode section) {
         if (!enabled(section)) return;
         if (!section.path("answer").isTextual()) throw new IllegalArgumentException("逐字猜词答案必须是文本");
+        JsonNode prompt = section.path(PROMPT);
+        if (!prompt.isMissingNode() && !prompt.isNull() && (!prompt.isTextual() || prompt.asText().length() > MAX_PROMPT)) {
+            throw new IllegalArgumentException("逐字猜词题目不能超过 " + MAX_PROMPT + " 字");
+        }
         Layout layout = layout(section);
         boolean sensitive = caseSensitive(section);
         Set<String> keys = new LinkedHashSet<>();
@@ -166,8 +173,14 @@ public final class HangmanGameplay {
         safe.put("length", layout.cps.length);
         safe.put("blankCount", layout.blankCount());
         safe.put("caseSensitive", caseSensitive(section));
+        copyPrompt(safe, section);
         if (LetterPoolSupport.hangmanPool(section)) safe.put("inputMode", LetterPoolSupport.INPUT_MODE_POOL);
         return safe;
+    }
+
+    private static void copyPrompt(ObjectNode target, JsonNode section) {
+        String prompt = section.path(PROMPT).asText("").trim();
+        if (!prompt.isEmpty()) target.put(PROMPT, prompt);
     }
 
     // ==================== 局状态 ====================
@@ -669,9 +682,11 @@ public final class HangmanGameplay {
         view.put("length", layout.cps.length);
         view.put("blankCount", layout.blankCount());
         view.put("caseSensitive", caseSensitive(section));
+        copyPrompt(view, section);
         view.put("solved", solved);
         StringBuilder display = new StringBuilder();
         ArrayNode slots = view.putArray("slots");
+        boolean tall = java.util.Arrays.stream(layout.cps).allMatch(cp -> cp > 0x20 && cp < 0x7f);
         for (int i = 0; i < layout.cps.length; i++) {
             ObjectNode slot = slots.addObject().put("i", i);
             if (layout.separator[i]) {
@@ -691,6 +706,9 @@ public final class HangmanGameplay {
                 display.append(filledChar);
             } else {
                 slot.put("kind", "BLANK");
+                // 露在缺口外面的那几笔,只有轮廓;字体里没有的字不带
+                ObjectNode stub = SpellStubs.of(layout.cps[i], tall);
+                if (stub != null) slot.set("stub", stub);
                 display.append(BLANK);
             }
         }
