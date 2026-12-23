@@ -1,10 +1,10 @@
 /* 阿蓬的动作表。所有组只从这里取动作名，不自己写字符串以外的东西。
-   n 帧数，fps 帧率，pp 1 = 往返播放。每张图 8 列，从左到右、从上到下。 */
+   n 帧数，fps 帧率，pp 1 = 往返播放（talk 原型是循环，但首尾接不上会跳一下，改成往返）。每张图 8 列，从左到右、从上到下。 */
 const CLIP = {
   idle: { n: 32, fps: 12, pp: 1, still: 12 }, walk: { n: 16, fps: 20, pp: 0 }, walkr: { n: 16, fps: 20, pp: 0 },
   walkf: { n: 16, fps: 20, pp: 0 }, walkb: { n: 16, fps: 20, pp: 0 }, walks: { n: 16, fps: 20, pp: 0 }, walkq: { n: 16, fps: 20, pp: 0 },
   sniff: { n: 24, fps: 15, pp: 0 }, cheer: { n: 14, fps: 15, pp: 0 }, sad: { n: 16, fps: 10, pp: 1 },
-  sleep: { n: 16, fps: 8, pp: 1 }, talk: { n: 24, fps: 15, pp: 0 }, poke: { n: 20, fps: 18, pp: 0 }
+  sleep: { n: 16, fps: 8, pp: 1 }, talk: { n: 24, fps: 15, pp: 1 }, poke: { n: 20, fps: 18, pp: 0 }
 };
 /* 两档切图：stage 用在掷骰和宠物模式，small 用在故事角落和做题。w/h 是一格的像素。 */
 const TIER = { stage: { w: 360, h: 381 }, small: { w: 240, h: 254 } };
