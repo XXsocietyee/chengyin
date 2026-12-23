@@ -3,7 +3,7 @@
    {"step":"out","looks":["paper"],"pal":"","size":[390,844],"seg":"map","fps":8}  一段的连续帧，拼成一张
    {"step":"out","looks":["paper","stardust"],"at":["map:1","keep:.5","pass:1"]}     指定时刻，seg:比例
    {"step":"in","looks":["paper"],"at":[0,.2,.4,.6,.8,1]}                          进游戏，u 从 0 到 1
-   {"dream":"a","looks":["stardust"],"at":[0,300,600],"hands":[[500,195,400,1],[1500,195,500,0]]}   入梦：真的从票夹点「开始游戏」走一遍，at 是毫秒，可写 "every":150,"till":5500
+   {"dream":"a","looks":["stardust"],"at":[0,300,600],"hands":[[500,195,400,1],[1500,195,500,0]]}   入梦：真的从票夹点「开始游戏」走一遍，at 是毫秒，可写 "every":150,"till":5500；换封面 "cover":"portrait"|"poster"|"shop"
    可加 "fake":{"stops":9,"dice":[],"clues":[]}、"rm":true（减弱动态）、"w":宽
    CHROME=浏览器路径，PW=playwright-core 目录，PORT=端口 */
 import {createRequire} from 'module'; import fs from 'fs'; const [,, dir, js] = process.argv, o = JSON.parse(js || '{}'), rq = createRequire(import.meta.url), pw = rq(process.env.PW || 'playwright-core'); fs.mkdirSync(dir, {recursive: true});
@@ -11,7 +11,8 @@ const b = await pw.chromium.launch({executablePath: process.env.CHROME || undefi
 await Promise.all((o.looks || ['paper']).map(async look => { const p = await b.newPage({viewport: {width: 1500, height: Math.max(900, hh + 60)}, deviceScaleFactor: o.dpr || 1.5, reducedMotion: o.rm ? 'reduce' : 'no-preference'}); p.on('pageerror', e => errs.push(look + ' ' + e.message)); p.on('console', m => m.type() === 'error' && !/Failed to load|ERR_/.test(m.text()) && errs.push(look + ' ' + m.text()));
   await p.goto(`http://127.0.0.1:${process.env.PORT || 8811}/index.html`); await p.waitForFunction(() => window.RP && document.fonts.status === 'loaded');
   await p.evaluate(([look, pal, w, hh, fake]) => { FIN.size(w, hh); FIN.fake(fake || null); RP.set(0, look, pal); }, [look, o.pal || '', w, hh, o.fake]); const buf = [];
-  const tag = [look, o.pal, w !== 390 && w, o.rm && '减弱', o.tag].filter(Boolean).join('-'), snap = async (n, run) => { const f = `${dir}/${tag}-${n}.png`; await p.locator('#ph').screenshot({path: f}); buf.push(f); };
+  const tag = [look, o.pal, w !== 390 && w, o.rm && '减弱', o.cover, o.tag].filter(Boolean).join('-'), snap = async (n, run) => { const f = `${dir}/${tag}-${n}.png`; await p.locator('#ph').screenshot({path: f}); buf.push(f); };
+  if (o.cover) await p.evaluate(c => { DREAM.cv = c; }, o.cover);
   if (o.dream) { const ok = await p.evaluate(([k, l, q, hs]) => DREAM.film.start(k, l, q, hs), [o.dream, look, o.pal || '', o.hands || []]); if (!ok) errs.push('没开始'); const ts = o.at || Array.from({length: Math.ceil((o.till || 5500) / (o.every || 200)) + 1}, (_, i) => i * (o.every || 200)); let live = 1; for (const t of ts) { live = await p.evaluate(t => DREAM.film.to(t), t); await p.waitForTimeout(30); await snap(o.dream + '-' + String(t).padStart(5, '0')); if (!live) break; } await p.evaluate(() => DREAM.film.end()); await p.waitForTimeout(900); await snap(o.dream + '-之后'); }
   else if (o.step === 'in') { await p.evaluate(() => { RP.go('wallet', ''); }); await p.waitForSelector('.wlt-go'); await p.waitForTimeout(700); await p.evaluate(async () => { const T = FIN.trip(), r = h('div', {class: 'fin-l on', 'data-look': T.look, 'data-pal': T.pal}); ph().insertBefore(r, document.querySelector('.sb')); const w = await WALLET.make(r, {trip: T}); window.__m = await MORPH.build(r, T, {hand: FIN.hand(), W: ph().offsetWidth, H: ph().offsetHeight, rm: DICE.still()}, w); window.__w = w; });
     for (const u of o.at || Array.from({length: 16}, (_, i) => i / 15)) { await p.evaluate(u => { __w.around(FIN.seg(u, 0, .3, FIN.E.out2)); __m.frame(u); }, u); await snap('in-' + String(Math.round(u * 1000)).padStart(4, '0')); } }
