@@ -183,7 +183,7 @@ Component({
     /* 圆形句号整屏翻色：胶囊和时间跟着换。dark = 这时的底是深的，字用白 */
     onTone(e) { const t = e.detail || {}; this._toned = true; this._bar(!!t.dark, t.ms); if (t.ink) this.setData({ ink: t.ink }); },
     _toneBack() { if (this._toned) { this._toned = false; this.setData({ ink: '' }); this._bar(!palette(this.properties.look, this.properties.pal).lt, 200); } },
-    _bar(dark, ms) { if (typeof wx.setNavigationBarColor === 'function') wx.setNavigationBarColor({ frontColor: dark ? '#ffffff' : '#000000', backgroundColor: dark ? '#000000' : '#ffffff', animation: { duration: Number(ms) || 0, timingFunc: 'linear' }, fail() {} }); },
+    _bar(dark, ms) { if (typeof wx.setNavigationBarColor === 'function') wx.setNavigationBarColor({ frontColor: dark ? '#ffffff' : '#000000', backgroundColor: dark ? '#000000' : '#ffffff', animation: { duration: Number(ms) || 0, timingFunc: 'linear' }, fail() {} }); },   /* ds-ok 微信 API 只收这两个字面色 */
     noop() {},
   },
 });
