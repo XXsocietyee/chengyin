@@ -3,7 +3,7 @@
 形状照 `docs/delivery/dice-run/dice-iface.md` 第 2～4 节；下面只写那里没有、或者要小心的。
 
 ## 场景 `engine/scene.js`
-- `createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, onLost})`。`canvas2d(w, h)` 给一块画字用的二维小画布（小程序传 `wx.createOffscreenCanvas`，浏览器不用传）。`onLost` 在显卡上下文丢掉时叫一次，收掉重建就行。
+- `createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, onLost})`。`canvas2d(w, h)` 给一块画字用的二维小画布，**必须传，不传骰子上没有数字**（小程序照 `index.js` 传 `wx.createOffscreenCanvas`，浏览器照 `test/browser.js`）。`onLost` 在显卡上下文丢掉时叫一次，收掉重建就行。
 - 没有 WebGL 时 `scene.gl` 是 `null`：不画，但 `step` 照走，`land` 照样回结果，不会卡住。自己的 `draw` 不会被叫。
 - `add(layer)`：`z` 小的先画。地上的影子 -2，骰子 0，要压在骰子上面就用正数。`step(dt, t)` 单位是**秒**；`tick(ms)` 是毫秒，一大步会拆成小步。
 - `program(vs, fs)` → `.use().set({uniform 名: 数 | 数组 | texture})`；同样的源码只编一次。`mesh({attrs: {名: [数组, 每点几个]}, index?, mode?, dynamic?})` → `.draw(program, 几个?)`、`.data(名, Float32Array)`。`texture({w, h, data, gray, source})` → `.sub(x, y, w, h, data)`。都有 `.free()`；忘了收，`scene.free()` 会一起收。

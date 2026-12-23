@@ -1,7 +1,7 @@
 /* 数字变成距离图：里面是正的，外面是负的。放大不糊，还能算刻痕、透光、两个数之间怎么变。照搬原型 die.js 76～83 行。
    二十个数不一次画完：每帧画几个，不卡。 */
 const {clamp, NUMF, dot} = require('./geom');
-const now = () => typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+const now = () => Date.now();   // 只用来量「这一帧算了多久」，动画不看它
 const CELL = [128, 160], UNIT = 200, SPR = 32, LIFT = -.062, FS = [116, 122, 146, 116];
 const FONT = [f => `700 ${f}px ui-rounded,"SF Pro Rounded",-apple-system,"PingFang SC",sans-serif`, f => `700 ${f}px "CY WenKai","Songti SC",Georgia,serif`, f => `800 ${f}px "DIN Condensed","Arial Narrow",-apple-system,"PingFang SC",sans-serif`, f => `400 ${f}px ui-rounded,"SF Pro Rounded","PingFang SC",sans-serif`];
 /* 一维距离变换（Felzenszwalb），横一遍竖一遍 */

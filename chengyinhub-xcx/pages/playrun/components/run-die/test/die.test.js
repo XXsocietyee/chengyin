@@ -1,4 +1,4 @@
-const test = require('node:test'), {assert, scene, rival, flush, until, shown, WAIT, makeDie, F} = require('./help');
+const test = require('node:test'), {assert, scene, rival, flush, until, shown, WAIT, makeDie, F} = require('./help'), {performance} = require('node:perf_hooks');
 
 test('等 6 秒：一直在滚，没有两段一样；到了以后 3.2 秒内停', async () => {
   const S = scene(), K = makeDie(S), hop = []; let t = 0; K.on(k => k === 'bounce' && hop.push(t)); K.throw([.4, -1.4]); const P = [];
@@ -49,7 +49,7 @@ test('幸运、换字、转身、拎、对手那颗', async () => {
   await until(S, K.face('27')); assert.equal(K.body.U.hasO, 1); await until(S, K.face(null));
   K.grab(); for (let i = 0; i < 60; i++) { K.spin(6, 2); K.carry({x: 300, y: 500}, 1 / 60); S.tick(1000 / 60); } const a = K.at(); assert.ok(Math.abs(a.x - 300) < 6 && Math.abs(a.y - 500) < 6, JSON.stringify(a)); assert.ok(K.body.U.heat > .3);
   K.throw([0, -1]); assert.equal((await until(S, K.land(20))).r.face, 20); K.glow(true); assert.deepEqual(K.body.U.res.map(q => Math.round(q * 255)), [255, 194, 51]);
-  const x0 = R.at().x; R.hop(9); S.tick(80); assert.ok(R.body.p[1] > 1.34 * 1.7); await until(S, R.roll(5)); assert.equal(R.n, 5); assert.equal(shown(R.body, S.view).num, 5); assert.ok(Math.abs(R.at().x - x0) < 70); await until(S, R.roll(24)); assert.equal(R.n, 24); S.free();
+  const x0 = R.at().x; R.hop(9); S.tick(80); assert.ok(R.body.p[1] > 1.34 * 1.7); await until(S, R.roll(5)); assert.equal(R.n, 5); assert.equal(shown(R.body, S.view).num, 5); { const a = R.at(), B = R.body, pen = 1.6 * B.R * S.view.f / (-B.p[2] - B.R); assert.ok(Math.abs(a.x - x0) <= pen + 2, '滚出自己那一圈 ' + (a.x - x0)); assert.ok(Math.min(a.x - a.r, 390 - a.x - a.r) >= 12); } await until(S, R.roll(24)); assert.equal(R.n, 24); S.free();
 });
 
 test('该你扔了：自己抬一下、往前送一下，再回原处', () => {

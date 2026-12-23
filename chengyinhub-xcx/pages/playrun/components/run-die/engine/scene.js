@@ -92,8 +92,8 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
       else { gl.enable(gl.BLEND); if (blend === 'pre') gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); else if (blend === 'add') gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ZERO, gl.ONE); else gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
       depth ? gl.enable(gl.DEPTH_TEST) : gl.disable(gl.DEPTH_TEST); gl.depthMask(!!write);
     },
-    /* 画字用的二维小画布：小程序由 index.js 传进来，浏览器里自己建 */
-    canvas2d: canvas2d || (typeof document !== 'undefined' ? (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; } : null),
+    /* 画字用的二维小画布：由外面传进来；不传就没有数字 */
+    canvas2d: canvas2d || null,
 
     draw() {
       if (!gl || dead) return;
