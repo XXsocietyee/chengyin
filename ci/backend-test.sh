@@ -221,6 +221,9 @@ MYBATIS_ITS=(
   ImChatImageFallbackMysqlIntegrationTest
   # 12-22 发帖图片先审后发(#490):无小程序 openid 的会员,真库上的审核单、发布状态与同图同版本不重审。
   PostPhotoFallbackMySqlIT
+  # 2026-12-22 群消息修改记录期限:原文 90 天 / 整行 180 天期限两侧、全关与只计数零改动、未结举报(含结案 10 分钟内)挡住、
+  #   结案后下一轮清理、撤回图片文件归发送者排队、重复无害、两台并发、批次上限、变更流旧位置、客服查看、权限迁移不授角色。
+  ChatRevisionRetentionMySqlIT
   # BE-13 交付元数据:真 mapper XML 读 cms_topic_template_meta / 章节投入 / topic_sale_snapshot,
   #   并证明商家节点数据层可见性闸仍把未审节点挡在公开交付摘要之外。不点名 = CI 永远跑不到这条边界。
   TopicDeliveryMetadataMySqlIT

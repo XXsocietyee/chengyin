@@ -499,6 +499,20 @@ class ImSendPolicyServiceImplTest {
         verify(requests, never()).transition(anyLong(), anyList(), anyString(), anyLong(), anyString());
     }
 
+    /** 发起人注销而收尾的请求:与「没有请求」同一回答,不能再被接受,不恢复会话。 */
+    @Test
+    void aRequestClosedBecauseTheRequesterDeletedTheAccountCannotBeAccepted() {
+        ImDmRequest closed = request(ImDmRequest.STATUS_DECLINED);
+        closed.setDecidedBy(0L);
+        closed.setDecisionSource(ImDmRequest.SOURCE_ACCOUNT_DELETED);
+        when(requests.selectByConversationForUpdate(CONV)).thenReturn(closed);
+
+        assertCode(ImSendPolicyServiceImpl.class, IImSendPolicyService.ERR_REQUEST_NOT_FOUND, 404, () -> policy.accept(RECEIVER, CONV));
+        assertCode(ImSendPolicyServiceImpl.class, IImSendPolicyService.ERR_REQUEST_NOT_FOUND, 404, () -> policy.decline(RECEIVER, CONV));
+        verify(requests, never()).transition(anyLong(), anyList(), anyString(), anyLong(), anyString());
+        verify(members, never()).addUnread(anyLong(), anyLong(), anyInt());
+    }
+
     @Test
     void declineHidesTheConversationForTheRecipient() {
         ImDmRequest pending = request(ImDmRequest.STATUS_PENDING);

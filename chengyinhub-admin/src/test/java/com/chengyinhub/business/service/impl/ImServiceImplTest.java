@@ -538,6 +538,28 @@ class ImServiceImplTest {
         verify(messageMapper, never()).insertImMessage(any(ImMessage.class));
     }
 
+    /** 注销完成的账号不再收单聊消息,回答与拉黑相同:注销时收起的消息请求会话不会因此重新打开。 */
+    @Test
+    void cannotSendToOrStartAChatWithADeletedAccount() {
+        ImServiceImpl service = service();
+        when(memberMapper.selectByConvAndMember(100L, 1L)).thenReturn(member(1L));
+        when(memberMapper.selectByConversation(100L)).thenReturn(Arrays.asList(member(1L), member(2L)));
+        when(blockMapper.existsBetween(anyLong(), anyLong())).thenReturn(0);
+        com.chengyinhub.business.domain.UmsMember deleted = new com.chengyinhub.business.domain.UmsMember();
+        deleted.setId(2L);
+        deleted.setDelFlag(2);
+        when(umsMemberService.selectUmsMemberById(2L)).thenReturn(deleted);
+
+        RuntimeException send = assertThrows(RuntimeException.class,
+                () -> service.send(1L, 100L, null, ImMessage.MSG_TEXT, "hi", null));
+        RuntimeException start = assertThrows(RuntimeException.class, () -> service.startSingle(1L, 2L));
+
+        assertEquals("对方暂不可联系", send.getMessage());
+        assertEquals("对方暂不可联系", start.getMessage());
+        verify(messageMapper, never()).insertImMessage(any(ImMessage.class));
+        verify(conversationMapper, never()).insertImConversation(any());
+    }
+
     @Test
     void platformMutedAccountCannotSend() {
         ImServiceImpl service = service();
