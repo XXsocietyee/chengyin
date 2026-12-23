@@ -9,6 +9,8 @@ const { talkAt, petAt } = require('./layout.js')
 const { createNudge } = require('../../../core/nudge.js')
 const { fakeClock } = require('../../../core/clock.js')
 const WAIT = 8000
+// 撞上那一下整屏抖：第几格挪 at × (x, y) 像素，五格匀着走完 ms 毫秒（原型 ball.js score）。index.wxss 的 rb-a、rb-b 是同一组数
+const SHAKE = { ms: 220, x: 5, y: 3, at: [0, 1, -0.7, 0.35, 0] }
 const SAY = {
   hp: ['没心了。摇一摇，撞回来！', '活过来了！'], sta: ['走不动了。摇一摇，撞回来！', '有劲了，走！'], all: ['没心了，也走不动了。\n摇一摇，撞回来！', '活过来了，走！'],
   hand: '按住屏幕，来回晃！', tap: '点一下，撞回来！', retry: '没连上，点一下球！',
@@ -147,4 +149,4 @@ function createGame({ job, lay, reduced, seed, emit }) {
     },
   }
 }
-module.exports = { createGame, SAY, WAIT }
+module.exports = { createGame, SAY, WAIT, SHAKE }

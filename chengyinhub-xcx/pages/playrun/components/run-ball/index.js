@@ -5,7 +5,7 @@
    方法 fail()：页面知道请求没成时叫一声；不叫也行，8 秒后自己转成「再点一下」。 */
 const F = require('./engine/fields.js')
 const { layout } = require('./engine/layout.js')
-const { createGame } = require('./engine/game.js')
+const { createGame, SHAKE } = require('./engine/game.js')
 const { createPainter } = require('./engine/draw.js')
 const { tiltOf, createShake } = require('./engine/sense.js')
 const { tone } = require('./engine/tone.js')
@@ -96,7 +96,11 @@ Component({
       else if (kind === 'cue') this.triggerEvent('cue', v)
       else if (kind === 'say') {
         if (!v) { if (this.data.talk) this.setData({ talk: false }) } else this.setData({ bub: { text: v.text, right: v.at.right, bottom: v.at.bottom, max: v.at.max } }, () => { if (this._game) this.setData({ talk: true }) })
-      } else if (kind === 'hit') { if (!this.data.reduced) this.setData({ shake: this.data.shake === 'a' ? 'b' : 'a' }) }
+      } else if (kind === 'hit') {   // 球这一层自己抖；后面的字、页面、宠物不在这个组件里，把抖多大、多久交出去，让它们同一下一起抖
+        if (this.data.reduced) return
+        this.setData({ shake: this.data.shake === 'a' ? 'b' : 'a' })
+        this._emit('cue', { who: 'page', do: 'shake', args: [{ ...SHAKE }] })
+      }
       else if (kind === 'count') this.setData({ aria: this._label(this._job.job, v) })
       else if (kind === 'bye') this.setData({ vis: false })
       else if (kind === 'done') this._finish()
