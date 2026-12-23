@@ -312,9 +312,8 @@ class DiceRunEngineTest {
         JsonNode sample = JSON.readTree(Files.readAllBytes(contract().resolve("samples.json"))).get("还没掷开局");
         ObjectNode run = DiceRunEngine.state(null);
         ObjectNode view = DiceRunEngine.view(rules(JSON.createObjectNode()), run, new Road(5, 1, false));
-        // road 的 nodeId、chapterId 由调用方补,引擎只给站号
-        ((ObjectNode) sample.get("road")).remove(Arrays.asList("nodeId", "chapterId"));
-        for (Map.Entry<String, JsonNode> field : view.properties()) assertEquals(sample.get(field.getKey()), field.getValue(), field.getKey());
+        // road 里的 nodeId、chapterId 由服务层补,这里只核对引擎给的字段
+        contains(view, sample, "还没掷开局");
         assertNull(DiceRunEngine.good(run));
         assertTrue(run.isEmpty(), "只读不该把状态写出来");
     }
