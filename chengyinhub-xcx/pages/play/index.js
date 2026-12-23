@@ -25,7 +25,7 @@ const app = getApp();
 const discoverNav = require('../../utils/discover-nav.js');
 const bgTracker = require('../../utils/location/bg-tracker.js');
 const ROUTE_COPY_RETRY_MS = 30000;
-let playNetOk = null;   // r17-L21 自检 8:本页挂的「服务端回了话」回调(req 任一次不是 netFail 就叫它,清离线副本态)
+const diceRun = require('./utils/dice-run.js'); let playNetOk = null;   // r17-L21 自检 8:本页挂的「服务端回了话」回调(req 任一次不是 netFail 就叫它,清离线副本态)
 let playLocationOwnerSequence = 0; // 每次实际持有使用独立key，旧页面不能释放新会话。
 const analytics = require('../../utils/analytics.js');
 const { activityShareFromEvent } = require('../../utils/activity-share.js');
@@ -362,7 +362,7 @@ function req(url, method, data, header, silentError) {
         try { data._bindRouteContext({ routeSessionId: null }); }
         catch (error) { /* 解绑失败仍留原动作号,不把没送达改成待确认 */ }
       }
-      if (playNetOk && response && !response.netFail && !response.obsolete) playNetOk();   // 服务端回了话 = 网是通的
+      if (playNetOk && response && !response.netFail && !response.obsolete) playNetOk(); if (method === 'POST' && url.indexOf('/check/run/') < 0) diceRun.ping();   // 服务端回了话 = 网是通的
       resolve(response);
     };
     app.sendRequest({
@@ -480,11 +480,11 @@ Page({
   ...themeTrade.methods(req),
   ...themePlans.methods(req),
   ...playerOps.methods(req),
-  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...storySky.methods, ...packTearSky.methods({ maxPx: TEAR_MAX_PX, donePct: TEAR_DONE_PCT, snap: TEAR_SNAP }), ...playLook.methods(), ...motionAsk.methods(), ...playFly.methods(), ...stageEvents.methods(), ...chapterEvents.methods(), ...playFeedback.methods(), ...feedbackTrack.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...streetKit.methods, ...locHealth.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
+  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...storySky.methods, ...packTearSky.methods({ maxPx: TEAR_MAX_PX, donePct: TEAR_DONE_PCT, snap: TEAR_SNAP }), ...playLook.methods(), ...diceRun.methods(req, { toast: cyToast }), ...motionAsk.methods(), ...playFly.methods(), ...stageEvents.methods(), ...chapterEvents.methods(), ...playFeedback.methods(), ...feedbackTrack.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...streetKit.methods, ...locHealth.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
   _routeState: normalizeRouteState(null),
 
   data: {
-    ...castPlay.data, ...castMoments.data, ...evidenceKit.data, ...stageEvents.data, ...playFeedback.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...tiltKit.data, ...storySky.data, ...perfFlags.data, ...playFly.data, ...playHelpPanel.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
+    ...castPlay.data, ...castMoments.data, ...evidenceKit.data, ...stageEvents.data, ...playFeedback.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...tiltKit.data, ...storySky.data, ...perfFlags.data, ...playFly.data, ...playHelpPanel.data, ...diceRun.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
     arrivalGuard: NO_GUARD,
     guardAppealView: null,
     communityPostWrite: false,
@@ -1327,6 +1327,7 @@ Page({
   },
   onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
+    this._diceFree();
     if (this._skipQT) { clearTimeout(this._skipQT); this._skipQT = null; }
     if (this._meetT) { clearTimeout(this._meetT); this._meetT = null; }
     if (this._treesT) { clearTimeout(this._treesT); this._treesT = null; } if (this._pp) this._pp.detach(this); if (this._offNet) { this._offNet(); this._offNet = null; }
@@ -4312,12 +4313,13 @@ Page({
     return true;
   },
   openChapterFull() {
+    if (this._diceHoldStory()) return;
     this._clearChapterEntrance();
     this._chEnterGen = (this._chEnterGen || 0) + 1; if (this._festLoad) this._festLoad(this.data.topicId, this._festCity);   // r17-L16 §1:进故事流读一次节日覆盖层(失败不提示)
     if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 });
     const readOnly = !!this._chapterReadCursor;
     if (readOnly && this._historyReadAttempted && !this._currentCompletedHistory()) { if (typeof this._afterFinishLeave === 'function') this._afterFinishLeave(); return; }
-    const wasOpen = this.data.chapterFull;
+    const wasOpen = this.data.chapterFull && !this._diceOpenFresh();
     const items = [];
     const claims = [];     // 读到了、但服务端还没下发的伏笔 —— 渲染完再认领
     const chap0 = this.data.chapter || {};
@@ -4338,7 +4340,7 @@ Page({
     // 章节配音:正文段 / 台词块 / 章节卡的 voice 存为 narrationVoice(与 Cast 播音按钮 boolean item.voice 隔离);key 按章 + 块,重铺整章也认得是同一段
     const voiceOf = (b) => { const url = b && typeof b.voice === 'string' ? secureOwnMedia(b.voice.trim()) : '';
       return /^https:\/\//.test(url) ? { narrationVoice: url, voiceKey: String(chap0.id || '') + '|' + String(b.key || url) } : null; };
-    const push = (t, cond, literal, who, b) => { let voice = voiceOf(b); const blk = (this._textBlk = (this._textBlk || 0) + 1); /* proto-1208 同一个文字块拆出的段记同一个号,章节图排在整块之后 */ String(t || '').split(/\n+/).forEach((x, i) => { const p = handPara(x.trim()); const v = p && p.text; if (v) { items.push(Object.assign({ kind: 'text', blk, text: keepNumerals(applyStoryVars(v, literal ? null : vars)), hand: p.hand, mood: curMood, odd: curOdd, cond: i === 0 && cond ? cond : '', who: who || '' }, voice)); who = ''; voice = null; } }); };   // who:说话人画在页边、只标首段(契约 Hard UI rules,不再拼「某某：」)
+    const push = (t, cond, literal, who, b) => { let voice = voiceOf(b); const blk = (this._textBlk = (this._textBlk || 0) + 1); /* proto-1208 同一个文字块拆出的段记同一个号,章节图排在整块之后 */ String(t || '').split(/\n+/).forEach((x, i) => { const p = handPara(x.trim()); const v = p && p.text; if (v) { items.push(Object.assign({ kind: 'text', blk, text: keepNumerals(applyStoryVars(v, literal ? null : vars)), hand: p.hand, mood: curMood, odd: curOdd, cond: i === 0 && cond ? cond : '', who: who || '' }, voice, this.data.dice.on && b && b.key ? { bk: b.key } : null)); who = ''; voice = null; } }); };   // who:说话人画在页边、只标首段(契约 Hard UI rules,不再拼「某某：」)
     const condOf = (b) => (this.data.isPreview && b.when ? String(b.condLabel || '有条件才看到') : '');
     // 真实章节封面必须进入 chapterParas，才能和正文共用近焦/渐隐测量。
     // 外观阅读面照原型 openChapter:不放在章名下,两段正文之后再插入(placeChapterCover)。
@@ -4538,7 +4540,7 @@ Page({
       if (!readOnly && typeof this._noteChapterShown === 'function') this._noteChapterShown();
       if (!readOnly) this.showChapterGate();
       if (!readOnly && !wasOpen) this._resumeStory();
-      this.measureChapter(); this._flowAfterDone(freshOpen || readOnly);   // proto/flow 原型 core.js:320:这一站刚完成 → 下一段露出,正文平滑下滚 240px
+      this._diceLaid(); this.measureChapter(); this._flowAfterDone(freshOpen || readOnly);   // proto/flow 原型 core.js:320:这一站刚完成 → 下一段露出,正文平滑下滚 240px
       this._scheduleChapterEntrance(readOnly, !freshOpen);
       this._walkPillArm(freshOpen);   // AUDIT-PLAY 3.1:边走边听胶囊 3.2 秒后滑上来
       if (freshOpen && !this._themeBgm) { clearTimeout(this._bgmSoonT); this._bgmSoonT = setTimeout(() => this.data.chapterFull && this._startThemeBgm(), 1200); }   // AUDIT-PLAY 3.8:开章 1.2 秒后配乐渐入(原型 music.js:44)
@@ -5216,7 +5218,7 @@ Page({
       /* 故事变量的两个来源之一(另一个是 advanced 会话视图):/api/play/nodes 回包 data.vars。
          章节文本与节点 story 大多数时候在这个点的会话之前就被读到 —— 只从会话视图取的话
          {name} 会一直原样留着,所以这条必须在首屏成功分支里落。 */
-      that._applyStoryVars(d); that._applyLook(d.look); that._probeCasebook(d.routeState); that._applyCast(d);
+      that._applyStoryVars(d); that._applyLook(d.look); that._diceBoot(d); that._probeCasebook(d.routeState); that._applyCast(d);
       that._puzzlePersonalBest = Number(d.puzzlePersonalBest) || 0;
       // 原局历史只认 /history 的冻结快照；/nodes 的当前作者投影不能冒充旧剧情。
       that._noteStationImageContext(d);
@@ -5292,7 +5294,7 @@ Page({
           // 地图没有删 —— 左上角罗盘随时切回去,只是它不再是第一屏。
           /* R11 g1(j3 F5):已通关(rebuild 按服务端路线态算出的 allDone)的主题重开,回到它的结局与通关卡,
              不再当成新开局放「开始游戏」、序章和定位提示。「继续」照旧回详情(closeFinish)。 */
-          if (that.data.allDone) {
+          if (that.data.allDone && !that.data.dice.on) {
             // E-C1:同一局已放过通关页,从结算 / 足迹卡返回只刷新数据,不重放
             that.setData({ screen: '' });
             if (finishShown.shouldAutoOpenFinish(that._finishShownKey, that._finishKey())) that.openFinish();
@@ -8867,7 +8869,7 @@ Page({
       box.node.scrollTo({ top: box.scrollTop + Math.round(box.height * 0.7), animated: !this.data.reducedMotion });
     });
   },
-  onStoryDone() { if (storyEndReady(this.data.chapterParas)) this.continueChapterStory(); },
+  onStoryDone() { if (this._diceTail()) return; if (storyEndReady(this.data.chapterParas)) this.continueChapterStory(); },
   /** 整屏玩法判定通过后点任意处 = 原来的「继续」钮(收起玩法,玩完了就接回故事)。台面 play-stage 抛上来的。 */
   onKitVerdictTap() {
     if (this.data.playKit.show) this.closePlayKit();
@@ -9847,6 +9849,7 @@ Page({
       && context.routeSessionId === String((this._routeState || {}).sessionId || '');
   },
   openFinish() {
+    if (this._diceHoldFinish()) return;
     this._endTeamTrail(); if (this._festLine) this._festLine('finish');
     // R9-21 + R1:通关是会话终点,不管从哪条入口进来都要走统一收尾 —— 只清快照不置 _runStarted,
     // 离页时会被写回;正在跑的那局也在这一刻停表,不能再被当成「暂停中」恢复。
