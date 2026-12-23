@@ -65,3 +65,14 @@ test('玩法卡片跟着换:挂了 look-dice 才有 gk-dice,颜色同值', () =>
   const css = read('pages/playkit/style/gk-looks.wxss')
   Object.entries(LC.DICE_A.SURVIVAL).forEach(([k, a]) => assert.ok(css.includes(`.gk-dice.gk-look--survival.gk-pal--${k.toLowerCase()} { --gk-hi: ${a};`), k))
 })
+
+test('没开掷骰的题面:skin 第三个参数给 false,主色和故事页没开掷骰时一样;其他主题不变', () => {
+  const { skin, skinVars } = require('../../pages/playrun/skins/index.js')
+  PALS.forEach((p) => {
+    assert.equal(skin('survival', p, false).acc.toUpperCase(), LC.colorsFor({ style: 'SURVIVAL', palette: p.toUpperCase() }).a, p)
+    assert.equal(skin('survival', p).acc, SKINS.survival[p].acc)
+    assert.deepEqual(skin('survival', p, true), skin('survival', p))
+    assert.ok(skinVars('survival', p, false).includes('--pr-acc:' + skin('survival', p, false).acc))
+    ;['stardust', 'paper', 'cyber'].forEach((l) => assert.deepEqual(skin(l, p, false), skin(l, p)))
+  })
+})
