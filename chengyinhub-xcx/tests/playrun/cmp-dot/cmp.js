@@ -60,14 +60,14 @@ async function run(S, isP, shared) {
 }
 
 async function first(S, isP) {
-  await S.go(3000); S.g = await S.st();
+  await S.go(5000); S.g = await S.st();   // 等进来那次示范演完
   if (!isP) await S.page.evaluate(() => { window.HOLD = true; });
   await S.arc(0, 0, 1, 700); await S.go(66); await S.up();
   if (!isP) { await S.go(1700); await S.shot('7a'); await S.go(1500); await S.shot('7b'); await S.page.evaluate(() => { window.HOLD = false; }); }
   await S.to('read', 0); for (const [k, ms] of [['8a', 700], ['8b', 1420], ['8c', 1550], ['8d', 1740], ['8e', 2300]]) { S.r0 = S.r0 || S.t; await S.go(ms - (S.t - S.r0)); await S.shot(k); }
 }
 
-const SHEET = FIRST ? { '7-wait': ['7a', '7b'], '8-jump': ['8a', '8b', '8c', '8d', '8e'] } : { '1-open': ['1a', '1b', '1c', '1d'], '1-play': ['1e', '1g', '1f', '2a'], '3-drag': ['3a', '3b', '3c', '3d'], '4-wrong': ['4a', '4b', '4c', '4d'], '4-said': ['4e', '4f', '4g'], '5-burst': ['5a', '5b', '5c'], '5-shrink': ['5d', '5e', '5f'], '6-read': ['6a', '6b', '6e'], '6-pet': ['6c', '6d'], '6-fly': ['6f', '6g'] };
+const SHEET = FIRST ? { '7-wait': ['7a', '7b'], '8-jump': ['8a', '8b', '8c', '8d', '8e'] } : { '1-open': ['1a', '1b', '1c', '1d'], '1-play': ['1e', '1g', '1f', '2a'], '3-drag': ['3a', '3b', '3c', '3d'], '4-wrong': ['4a', '4b', '4c', '4d'], '4-said': ['4e', '4f', '4g'], '5-burst': ['5a', '5b', '5c'], '5-shrink': ['5d', '5e', '5f'], '6-read': ['6a', '6b', '6e'], '6-fly': ['6f', '6g'] };
 const NAMES = { '7a': '等回执 1.7s', '7b': '等回执 3.2s', '8a': '跑来 0.7s', '8b': '站定 1.42s', '8c': '压扁 1.55s', '8d': '弹起 1.74s', '8e': '落定 2.3s', '1a': '开场 0.28s', '1b': '开场 0.66s', '1c': '开场 1.22s', '1d': '开场 1.6s', '1e': '能动', '1g': '进来 3.6s', '1f': '五秒没动', '2a': '按下', '3a': '转到一半', '3b': '到底', '3c': '松手转回', '3d': '胀 0.3s', '4a': '鼓起', '4b': '瘪 0.1s', '4c': '瘪 0.4s', '4d': '让开 0.72s', '4e': '那句话', '4f': '宠物', '4g': '提示', '5a': '胀破 0.2s', '5b': '胀破 0.42s', '5c': '胀破 0.8s', '5d': '海报', '5e': '收回 0.34s', '5f': '收回 0.85s', '6a': '上移 0.26s', '6b': '回复 1s', '6c': '宠物 1.6s', '6d': '宠物 1.77s', '6e': '回复停住', '6f': '飞回 0.23s', '6g': '飞回 0.7s' };
 
 const half = (page, n) => page.evaluate(async (name) => { const i = new Image(); i.src = `/pet/${name}.webp`; await i.decode(); const c = document.createElement('canvas'); c.width = i.width / 2; c.height = i.height / 2; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return c.toDataURL().split(',')[1]; }, n).then((x) => Buffer.from(x, 'base64'));
@@ -83,7 +83,7 @@ async function main() {
   const box = await q.evaluate(() => { const r = document.querySelector('#ph').getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; }), P = await side('proto', q, box);
   const tip = await q.evaluate(() => { const h = JN.X().data.h[0]; return h.text || h; }), from = await q.evaluate(() => JN.X().story.reduce((o, c) => { const l = o[c.ln]; if (l) { l.text += c.c; l.w = c.x + c.w - l.x + 2; } else o[c.ln] = { text: c.c, x: c.x, y: c.t + c.h / 2 - c.z * 0.9, z: c.z, lh: c.z * 1.8, h: c.z * 1.8, f: c.f, col: c.col, w: c.w }; return o; }, []));
   const m = await b.newPage({ viewport: { width: 400, height: 844 } }); await m.goto(`http://127.0.0.1:${srv.address().port}/pet/none`);
-  const html = path.join(os.tmpdir(), `cmp-dot-${look}-${pal}-${process.pid}.html`), page = buildPage(path.join(XCX, 'pages/playrun/components/q-shell')); fs.writeFileSync(html, (page.html || page).replace('<!doctype html>', '<!doctype html><html lang="zh-CN">').replace("from: o.entry ? from(o.name, env.W) : []", 'from: window.WALK_FROM'));   // 故事那几行字用网页量出来的位置
+  const html = path.join(os.tmpdir(), `cmp-dot-${look}-${pal}-${process.pid}.html`), page = buildPage(path.join(XCX, 'pages/playrun/components/q-shell')); fs.writeFileSync(html, (page.html || page).replace('<!doctype html>', '<!doctype html><html lang="zh-CN">').replace("DOT_LOOKS.indexOf(look) >= 0 ? 'choice-dot' : 'choice'", "'choice-dot'").replace("from: o.entry ? from(o.name, env.W) : []", 'from: window.WALK_FROM'));   // 故事那几行字用网页量出来的位置
   const s = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }); watch('小程序', s);
   // 宠物的图在云上，这里连不到：拿网页那一套缩一半顶上，格子和动作一样
   await s.route(/\/peng\/(\w+)@small\.webp/, async (r) => { const n = /peng\/(\w+)@/.exec(r.request().url())[1]; r.fulfill({ contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: await half(m, n) }); });

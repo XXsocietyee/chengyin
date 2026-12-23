@@ -231,6 +231,9 @@ function entry(g, c) {
   if (t > 1.6) stop(g, c, N, back(seg(t, 1.6, 1.95)));
 }
 
+// 抖用的，跟时间走，重放出来一样。-0.5～0.5
+const rand = (t) => { const v = Math.sin(t * 9127.1) * 43758.5; return v - Math.floor(v) - 0.5; };
+
 // 每帧一次。S.D 是「宽 390」里的一格等于多少实际像素；top 是画布左上角在整屏的哪一行（导出成品图用）
 function draw(g, c, words, top) {
   const y0 = top || 0;
@@ -238,6 +241,10 @@ function draw(g, c, words, top) {
   c.setTransform(S.D, 0, 0, S.D, 0, -y0 * S.D);
   c.globalAlpha = 1;
   c.clearRect(0, 0, 390, g.H + 1);
+  if (top == null) {
+    if (g.sh > 0.3) c.translate(rand(g.now) * g.sh * 1.6, rand(g.now + 0.5) * g.sh);
+    if (g.fl > 0.06 && Math.sin(g.now * 80) > 0.2) c.globalAlpha = 0.35;
+  }
   if (g.ph === 'done' || g.ph === 'good') outro(g, c, g.ph === 'done' ? 9 : g.t());
   else if (g.ph === 'in') entry(g, c);
   else {

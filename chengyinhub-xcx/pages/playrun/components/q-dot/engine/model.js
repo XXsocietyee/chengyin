@@ -20,7 +20,7 @@ function Dot(o) {
   const emit = o.emit || (() => {});
   const g = {
     S, H: o.H, top: o.top, q: o.data.q, ph: 'in', now: 0, pt: 0, rot: { x: 0, v: 0 }, hs: { x: 1, v: 0 }, ht: { x: 0, v: 0 },
-    rf: -9, lt: -9, full: 0, held: null, pk: null, arm: null, lost: false, show: null, tone: 0, seq: 0, fail: 0, moving: true,
+    rf: -9, lt: -9, full: 0, held: null, pk: null, arm: null, lost: false, show: null, sh: 0, fl: 0, tone: 0, seq: 0, fail: 0, moving: true,
     o: o.data.options.slice(0, 6).map((q, i) => ({ i, id: q.id, t: q.label, s: { x: 1, v: 0 }, sw: 0, dead: false })),
   };
   let hints = (o.data.hints || []).length;
@@ -36,6 +36,8 @@ function Dot(o) {
   const t = () => g.now - g.pt;
   // 一步里换阶段，等这一步走完才算数，不然后面的判断会拿着旧时间把动画跳过去
   function set(p) { if (stepping) next = p; else { g.ph = p; g.pt = g.now; } }
+  // 对错那一下：错了都抖，末世抖得重、对了也抖；城市的灯闪一下
+  const jolt = (k) => { g.sh = k; g.fl = S.mat === 'cyber' ? 1 : 0; };
   const paint = (k) => { g.tone = k; emit('tone', k); };
 
   // 还剩几个圆，就重新围一圈；字号收齐，最大的不超过最小的 1.35 倍。k 是矮屏上圆缩多少
@@ -247,6 +249,7 @@ function Dot(o) {
     g.ht.v = 2.2;
     g.sv = { x: s0, v: -7 };
     set('bad');
+    jolt(S.mat === 'survival' ? 9 : 4);
     emit('feel', 'wrong');
   }
 
@@ -254,6 +257,8 @@ function Dot(o) {
   function step(dt) {
     stepping = true;
     g.now += dt;
+    g.sh *= Math.exp(-dt * 9);
+    g.fl *= Math.exp(-dt * 5);
     const T = t();
     g.o.forEach((q) => { const on = g.held === q || (g.show && g.show.q === q && g.show.on); spring(q.s, on ? ((g.held ? g.at : g.show.at) ? 1.1 : 1.05) : 1, 300 * S.k, 15 * S.c, dt); });
     spring(g.hs, 1, 210, 11, dt);
@@ -303,13 +308,13 @@ function Dot(o) {
     }
     if (g.ph === 'hit') {
       if (g.tone === 0 && T > 0.3) paint(1);
-      if (T > 1.75) { g.pk.sw = 0; paint(-1); set('good'); emit('feel', 'right'); }
+      if (T > 1.75) { g.pk.sw = 0; paint(-1); set('good'); jolt(S.mat === 'survival' ? 5 : 0); emit('feel', 'right'); }
     }
     if (g.ph === 'good' && T > 1.4) set('done');
     stepping = false;
     if (next) { const p = next; next = ''; set(p); if (p === 'done') emit('settle', { seq: g.seq, at: { x: 0, y: g.py - 6, w: 390, h: g.ch + 12 } }); }
     const calm = (s, to) => Math.abs(s.v) < 0.02 && Math.abs(s.x - to) < 0.002;
-    g.moving = !(g.ph === 'done' || (g.ph === 'play' && !g.held && !g.arm && !g.show && !g.pk && g.now >= g.full && calm(g.rot, 0) && calm(g.hs, 1) && calm(g.ht, 0) && g.o.every((q) => calm(q.s, 1))));
+    g.moving = !(g.ph === 'done' || (g.ph === 'play' && !early && !g.held && !g.arm && !g.show && !g.pk && g.now >= g.full && calm(g.rot, 0) && calm(g.hs, 1) && calm(g.ht, 0) && g.o.every((q) => calm(q.s, 1))));
     if (!g.moving && g.ph === 'play') { g.rot.x = g.rot.v = g.ht.x = 0; g.hs.x = 1; g.o.forEach((q) => { q.s.x = 1; }); }
     return g.moving;
   }
