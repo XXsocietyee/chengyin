@@ -2,6 +2,8 @@
    比 run-pet 多出来的（都可以不用）：
      things([{id, x, near, src, scale, up, rot, layers}])  放东西，会动的部分用 layers，见 things.js；warm([地址]) 先取着
      raise(h)     离地几个身高，给 0 就松手掉下来；carry(地址)  头上顶一张图，不给就拿掉
+     press(x, y) stroke(x, y, dx, dy) loose()  手指按在身上、来回摸、松开，毛跟着陷下去、歪过去、弹回来；prod(x, y) 点一下，返回 head / belly / foot；tuft(x, y) 飘一撮毛
+     hold(x, y)   拎着跟手指走；fling(vx, vy) 松手扔出去 → Promise：fly / drop / land。位置是屏幕 css px，快慢是 px/秒，y 往上为正
      road(n)      镜头往前走 n（原型里一整段路是 130），纹理往后退，宠物自己追上来
      ripple({x, near, v})  地上荡开一圈，骰子落地时用；puff({x, near, n}) 扬尘
      glow({die:{x,near}, pet:{x,near}, dc, da})  掷骰时两摊光照在哪；dc、da 是骰子脚下那一摊要变成的颜色和多实，骰子和地一样亮时用；不传恢复 */
@@ -61,6 +63,8 @@ Component({
     _call(n, a) { const s = this._s; if (!s) return undefined; if (this._off) { this._off = false; this._run(); } return s[n](...a); },
     /* ---- 手指 ---- */
     onTap(e) { const t = (e.changedTouches && e.changedTouches[0]) || e.detail; this._call('tap', [(t.clientX == null ? t.x : t.clientX) - (this._x || 0), (t.clientY == null ? t.y : t.clientY) - (this._y || 0)]); },
+    _at(e) { return [e[0] - (this._x || 0), e[1] - (this._y || 0)].concat(e.slice(2)); },
+    press(...a) { return !!this._call('press', this._at(a)); }, stroke(...a) { return !!this._call('stroke', this._at(a)); }, loose() { this._call('loose', []); }, prod(...a) { return this._call('prod', this._at(a)) || ''; }, tuft(...a) { this._call('tuft', this._at(a)); }, hold(...a) { this._call('hold', this._at(a)); }, fling(...a) { return this._call('fling', a) || NO(); },
     onSay() { this._call('bubble', []); },
     /* ---- 接口 ---- */
     act(...a) { this._call('act', a); }, pose(...a) { this._call('pose', a); }, put(...a) { this._call('put', a); }, shade(...a) { this._call('shade', a); }, hop(...a) { this._call('hop', a); }, squash(...a) { this._call('squash', a); }, lean(...a) { this._call('lean', a); },

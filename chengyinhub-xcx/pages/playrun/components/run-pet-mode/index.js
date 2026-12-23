@@ -54,7 +54,7 @@ Component({
     },
     petId() { const r = this.data.run; return r && r.pet || this.data.pet; },
     /* 叫宠物做事。方法名见 run-pet/API.md */
-    tell(m, a, b, c) { const p = this.selectComponent('#pet'); return p && p[m] ? p[m](a, b, c) : undefined; },
+    tell(m, ...a) { const p = this.selectComponent('#pet'); return p && p[m] ? p[m](...a) : undefined; },
     say(key, line) { this.speak([line || W.pick(this.seq, key)]); },
     speak(lines) { const id = this.talk = (this.talk || 0) + 1, go = i => { if (!this.k || this.talk !== id || i >= lines.length) return; const t = petLine(lines[i], this.petId()), ms = 1700 + t.length * 90; this.tell('say', t, { ms }); if (lines[i + 1]) this.k.after(ms, () => go(i + 1)); }; go(0); },
     leg() { const d = this.data.data || {}; return L.has(d.leg) ? d.leg : null; },
@@ -170,32 +170,34 @@ Component({
     onDown(e) {
       if (!this.k) return; const p = this.pt(e); if (this.gs) { this.feed('down', p); return; } if (this.data.face === 'end') return; this.wake();
       const b = this.body(), on = p.y > b.top - 6 && p.y < b.bottom + 8 && Math.abs(p.x - b.x) < Math.max(26, b.w) && !this.flying; this.touch = { p, l: p, on, mv: 0, rub: 0, h: [p] };
-      if (on && !this.data.held && !this.digging) this.touch.off = this.k.after(330, () => { const t = this.touch; if (t && t.mv < 10 && !t.rubbing) this.lift(t); });
+      if (on && !this.data.held && !this.digging) { this.tell('press', p.x, p.y); this.touch.off = this.k.after(330, () => { const t = this.touch; if (t && t.mv < 10 && !t.rubbing) this.lift(t); }); }
     },
     onMove(e) {
       if (!this.k) return; const p = this.pt(e); if (this.gs) { this.feed('move', p); return; } const t = this.touch; if (!t) return;
       const d = Math.hypot(p.x - t.l.x, p.y - t.l.y); t.mv = Math.max(t.mv, Math.hypot(p.x - t.p.x, p.y - t.p.y)); t.h.push(p); if (t.h.length > 6) t.h.shift(); t.l = p; if (!t.on || this.data.held || this.digging) return;
-      if (t.up) { const c = C.make(this.w, this.h, this.data.mode), b = this.body(), up = clamp((b.bottom - p.y) / c.tall - .8, 0, 1.6); this.high = up; this.tell('put', { x: clamp(p.x / (this.w / 2) - 1, -1, 1), near: .99 }); this.tell('raise', up); this.tell('lean', clamp(d / 60, 0, 1) * (p.x > t.h[0].x ? -.4 : .4)); return; }
-      const b = this.body(); if (p.y < b.top - 10 || p.y > b.bottom + 10 || Math.abs(p.x - b.x) > b.w) return; t.rub += d;
-      if (t.rub > 90 && !t.rubbing) { t.rubbing = 1; this.job++; this.playing = 0; this.tell('act', 'sleep'); } if (t.rub > (t.nx || 200)) { t.nx = t.rub + 150; this.fireFeel('tick'); } if (t.rub > 620 && !t.said) { t.said = 1; this.say('rub'); }
+      if (t.up) return this.tell('hold', p.x, p.y);
+      const a = t.h[t.h.length - 2] || p; if (!this.tell('stroke', p.x, p.y, p.x - a.x, p.y - a.y)) return; t.rub += d;
+      if (t.rub > 90 && !t.rubbing) { t.rubbing = 1; this.job++; this.playing = 0; this.tell('act', 'sleep'); } if (t.rub > (t.nx || 200)) { t.nx = t.rub + 150; this.fireFeel('tick'); this.tell('tuft', p.x, p.y); } if (t.rub > 620 && !t.said) { t.said = 1; this.say('rub'); }
     },
     onUp(e) {
-      if (!this.k) return; const p = this.pt(e); if (this.gs) { this.feed('up', p); return; } const t = this.touch; this.touch = null; if (!t) return; if (t.off) t.off();
+      if (!this.k) return; const p = this.pt(e); if (this.gs) { this.feed('up', p); return; } const t = this.touch; this.touch = null; if (!t) return; if (t.off) t.off(); if (!t.up) this.tell('loose');
       if (t.up) return this.drop(t, p); if (t.rubbing) { this.tell('act', 'cheer', 1100); this.tell('hop', 1); this.busyTill = this.k.now() + 1200; return; }
       if (t.mv > 12) return; if (this.data.held && t.on) return this.take(); if (this.digging) return; if (t.on) return this.poke(p); this.tapGround(p);
     },
     onCancel() { if (this.gs) { this.feed('cancel', { x: 0, y: 0 }); return; } this.lift0(); },
-    lift0() { const t = this.touch; this.touch = null; if (t && t.off) t.off(); if (t && t.up) this.drop(t, t.l); },
+    lift0() { const t = this.touch; this.touch = null; if (t && t.off) t.off(); if (t && t.up) this.drop(t, t.l); else if (t) this.tell('loose'); },
     poke(p) {
-      const b = this.body(), y = (b.bottom - p.y) / b.h, now = this.k.now(); this.taps = now - this.touchAt < 1600 ? this.taps + 1 : 1; this.touchAt = now; this.job++; this.playing = 0;
-      if (y > .74) { this.tell('squash', -3.4); this.say('head'); } else if (y < .2) { this.tell('hop', 2); this.say('foot'); } else { this.tell('lean', p.x > b.x ? -.9 : .9); this.tell('squash', -1.6); this.tell('act', 'poke', 1000); this.tell('hop', this.taps > 2 ? 3 : 0); this.say(this.taps === 1 ? 'poke' : this.taps < 4 ? 'again' : 'lots'); }
+      const z = this.tell('prod', p.x, p.y), now = this.k.now(); this.taps = now - this.touchAt < 1600 ? this.taps + 1 : 1; this.touchAt = now; this.job++; this.playing = 0;
+      if (z === 'head') this.say('head'); else if (z === 'foot') { this.tell('hop', 2); this.say('foot'); } else { this.tell('act', 'poke', 1000); this.tell('hop', this.taps > 2 ? 3 : 0); this.say(this.taps === 1 ? 'poke' : this.taps < 4 ? 'again' : 'lots'); }
       this.fireFeel('tap'); this.busyTill = now + 1300;
     },
-    lift(t) { t.up = 1; this.job++; this.playing = 0; this.high = 0; this.tell('pose', 'cheer', 5); this.tell('squash', 4); this.fireFeel('hit'); this.say('lift'); },
+    lift(t) { t.up = 1; this.job++; this.playing = 0; this.tell('pose', 'cheer', 5); this.tell('hold', t.l.x, t.l.y); this.fireFeel('hit'); this.say('lift'); },
+    /* 松手：照手指最后那一下的快慢飞出去，落地了才知道是摔了、飞远了还是站稳了 */
     async drop(t, p) {
-      const a = t.h[0], T0 = Math.max(30, p.t - a.t), vx = (p.x - a.x) / T0, vy = (a.y - p.y) / T0, far = Math.hypot(vx, vy) > .55, hi = this.high > .6, id = ++this.job, k = this.k; this.tell('raise', 0); this.playing = 1;
-      if (far && vy > .1) await this.tell('to', { x: clamp(vx * .9, -1, 1), near: clamp(.8 - vy * .28, .25, .9) }, { run: true }); if (this.k !== k || this.job !== id) return; this.tell('squash', -7); this.fireFeel('hit');
-      if (hi && !far) { this.tell('act', 'sad', 1100); this.say('drop'); } else { this.tell('act', 'poke', 900); this.say(far ? 'fly' : 'land'); } this.busyTill = k.now() + 1000; await k.wait(this.data.reduced ? 20 : 1000); if (this.k === k && this.job === id) { await this.tell('to', HOME[this.data.mode]); if (this.job === id) this.playing = 0; }
+      const a = t.h[0], b = t.h[t.h.length - 1], T0 = Math.max(.03, (b.t - a.t) / 1000), id = ++this.job, k = this.k; this.playing = 1;
+      const r = await this.tell('fling', (b.x - a.x) / T0, (a.y - b.y) / T0); if (this.k !== k || this.job !== id) return; this.fireFeel('hit');
+      if (r === 'drop') { this.tell('act', 'sad', 1100); this.say('drop'); } else { this.tell('act', 'poke', 900); this.say(r === 'fly' ? 'fly' : 'land'); }
+      this.busyTill = k.now() + 1000; await k.wait(this.data.reduced ? 20 : 1000); if (this.k === k && this.job === id) { await this.tell('to', HOME[this.data.mode]); if (this.job === id) this.playing = 0; }
     },
     tapGround(p) {
       const b = this.propBox(), l = this.leg(); if (b) { const w = Math.max(30, b.w / 2), mid = b.left + b.w / 2; if (Math.abs(p.x - mid) < w && p.y > b.top - 12 && p.y < b.top + b.h + 14) { this.fireFeel('tap'); if (L.here(l)) return this.start(); this.say('far'); return; } }

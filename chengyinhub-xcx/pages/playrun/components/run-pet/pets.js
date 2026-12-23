@@ -15,10 +15,12 @@ const SAY = {
   stop: ['我数完了。'], dig: ['看，我刨到的！', '嘿，这儿有东西！'], far: ['还没到呢，往前走。', '那个？再走走就到了。'], shot: ['这张好看！', '再来一张！'], oops: ['还没摆好呢！', '别拍这张！'], done: ['它动了！', '修好了！']
 };
 const OWN = { peng: {}, douya: {}, gudu: {}, mashu: {}, mian: {} };
+/* 摸的时候飘出来的那一撮是什么颜色，从各自的图上量的；阿蓬照原型 */
+const FUR = { peng: '#ff9a3c', douya: '#f2b61c', gudu: '#3fbcaf', mashu: '#f3a3ad', mian: '#f1eee6' };
 const idOf = pet => petOf(pet).id;
 /* 一只宠物一份：同一类句子轮着说。line('ok') */
 function createLines(pet) {
   const id = idOf(pet), seq = {};
   return k => { const a = OWN[id][k] || SAY[k]; if (!a) return ''; seq[k] = (seq[k] == null ? -1 : seq[k]) + 1; return petLine(a[seq[k] % a.length], id); };
 }
-module.exports = { PETS, SAY, OWN, idOf, createLines };
+module.exports = { PETS, SAY, OWN, FUR, idOf, createLines };

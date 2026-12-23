@@ -5,12 +5,16 @@
      hop     离地多高，按身高算（0.2 = 五分之一个身高）
      squash  压扁（负）拉长（正），按身高算；也可以给 [横, 竖] 两个倍数
      lean    歪多少，头顶往右偏几个身高
+     soft    手指带着的那一块 {x, y, dx, dy}，见 mesh.js
+     swing   拎在手里晃了多少弧度，绕着头顶下面一点转
      shadow  影子深浅 0..1，默认 0 不画
+     pad     { make(w, h), k 清晰度 }，弯着的时候换动作要用；不给就照整块歪
      alpha   整个的透明度；flip 整个再翻一次
    sheets.get(name) 返回图；格子大小按图的实际宽高算。返回是否画了东西。 */
 const { CLIP, COLS } = require('./clips.js');
+const { warp, split, lay } = require('./mesh.js');
 /* 原型的格子 480×508，脚在离底 38 的地方，身高 330 */
-const CW = 480, CH = 508, FOOT = 470, BODY = 330;
+const CW = 480, CH = 508, FOOT = 470, BODY = 330, PIN = .82;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* 脚下的影子 */
@@ -28,6 +32,14 @@ function layer(ctx, im, l, s, alpha, base) {
   ctx.drawImage(im, l.frame % COLS * w, Math.floor(l.frame / COLS) * h, w, h, -CW / 2 * s, -FOOT * s, CW * s, CH * s);
   ctx.restore();
 }
+/* 弯着的时候换动作：接缝要靠重叠藏住，半透明的图一重叠就露线，所以先在小画布上实着画好，再整张淡 */
+const PAD = [2.2, 1.8, .35];   // 小画布多宽、多高、脚底下留多少，按身高算
+function through(ctx, pad, tall, alpha, draw) {
+  const k = Math.min(pad.k || 1, 1300 / (PAD[0] * tall)), W = Math.ceil(PAD[0] * tall * k), H = Math.ceil(PAD[1] * tall * k);
+  if (!pad.c || pad.c.width !== W || pad.c.height !== H) { pad.c = pad.make(W, H); pad.x = pad.c.getContext('2d'); }
+  const x = pad.x, w = W / k, h = H / k, y = h - PAD[2] * tall; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); x.setTransform(k, 0, 0, k, w / 2 * k, y * k); draw(x);
+  const a = ctx.globalAlpha; ctx.globalAlpha = a * alpha; ctx.drawImage(pad.c, -w / 2, -y, w, h); ctx.globalAlpha = a;
+}
 function paint(ctx, st, sheets, rect, opts) {
   const o = opts || {}, im = st && st.name && sheets.get(st.name); if (!im || !(rect.tall > 0)) return false;
   const s = rect.tall / BODY, hop = o.hop || 0, q = clamp(+o.squash || 0, -.4, .35), k = Array.isArray(o.squash) ? o.squash : [1 - q * .7, 1 + q];
@@ -35,13 +47,19 @@ function paint(ctx, st, sheets, rect, opts) {
   if (o.shadow) shade(ctx, rect, hop, o.shadow);
   const base = ctx.globalAlpha;
   ctx.translate(rect.x, rect.y - hop * rect.tall);
-  if (o.lean) ctx.transform(1, 0, -o.lean, 1, 0, 0);
-  ctx.scale((o.flip ? -1 : 1) * k[0], k[1]);
-  const old = st.prev && st.mix < 1 && sheets.get(st.prev.name);
+  if (o.swing) { const t = PIN * rect.tall; ctx.translate(0, -t); ctx.rotate(-o.swing); ctx.translate(0, t); }
+  const old = st.prev && st.mix < 1 && sheets.get(st.prev.name), soft = o.soft && (o.soft.dx || o.soft.dy);
+  if (o.flip) ctx.scale(-1, 1);
+  if ((o.lean || soft) && (!old || o.pad)) {
+    const parts = split(warp(o.soft, o.lean, k), rect.tall), one = (x, i, l) => { const w = i.width / COLS, h = i.height / Math.ceil(CLIP[l.name].n / COLS); lay(x, i, { x: l.frame % COLS * w, y: Math.floor(l.frame / COLS) * h, w, h }, parts, rect.tall, l.flip); };
+    if (old) { through(ctx, o.pad, rect.tall, 1 - st.mix * st.mix, x => one(x, old, st.prev)); through(ctx, o.pad, rect.tall, Math.min(1, st.mix * 1.4), x => one(x, im, st)); } else one(ctx, im, st);
+    ctx.restore(); return true;
+  }
+  if (o.lean) ctx.transform(1, 0, -o.lean, 1, 0, 0); ctx.scale(k[0], k[1]);
   if (old) layer(ctx, old, st.prev, s, 1 - st.mix * st.mix, base);
   layer(ctx, im, st, s, old ? Math.min(1, st.mix * 1.4) : 1, base);
   ctx.restore(); return true;
 }
 /* 身子的矩形，x 是中线。和原型 petBox 一样：高 .98 个身高，宽是高的 .56 */
 function boxOf(rect, hop) { const h = rect.tall * .98, b = rect.y - (hop || 0) * rect.tall; return { x: rect.x, top: b - h, bottom: b, w: h * .56, h }; }
-module.exports = { paint, shade, boxOf, CW, CH, FOOT, BODY };
+module.exports = { paint, shade, boxOf, CW, CH, FOOT, BODY, PIN };
