@@ -89,7 +89,7 @@ function createModel(o) {
     o.feel('snap');
     o.count(n);
     o.moved();
-    if (n === N) { g.fin = T; g.fy = (r.k + 0.5) * H; o.feel('right'); }
+    if (n === N) { g.fin = T; g.fy = (r.k + 0.5) * H; }
   }
   function letGo(r) {
     if (r.ok || r.off) return;
@@ -101,6 +101,7 @@ function createModel(o) {
     if (mat === 'cyber') s.vy += 70;
     g.lv = mat === 'survival' ? -90 : mat === 'cyber' ? -30 : 0;
     drop(o.xs + 6, (r.k + 0.5) * H, 0.9);
+    o.feel('touch');
   }
 
   /* ---------- 服务器 ---------- */
@@ -152,6 +153,7 @@ function createModel(o) {
       drop(x, py, 0.45);
     }
     if (hand.left != null && R[k] && R[k].hold) { resend(); hand.again = true; }
+    if (hand.left != null && !rm) g.lv += 45;     // 按住左边，那张纸跟着动一点
     o.busy(true);
     o.kick();
     return true;
@@ -333,7 +335,7 @@ function createModel(o) {
       }
     } else if (held) {
       q = GRAB[mat];
-      tx = Math.max(s.slot < N ? 0 : -60, hand.gx);
+      tx = Math.max(s.slot < N ? 0 : -60, hand.gx - (hand.mv > 2 || rm ? 0 : 3));     // 一按就往茬口动一点，不等拖开
       ty = hand.gy;
       tr = mat === 'cyber' ? 0 : clamp(Math.abs(s.vy) / 1300) * (s.vy > 0 ? 0.035 : -0.035);
     } else if (nud && nud.s === s) tx = nud.x; else if (s === sel) tx = Math.max(2, lo - 9);   // 点选的往茬口探一点，深底上影子看不见
@@ -352,7 +354,7 @@ function createModel(o) {
         if (s.x < 0 && s.slot < N) { s.x = 0; s.vx *= mat === 'survival' ? -0.15 : 0; }
       }
     }
-    const u = held && hand.go && !(r && r.t) ? 1 : s === sel ? 0.6 : 0;
+    const u = held && !(r && r.t) ? (hand.go ? 1 : 0.6) : s === sel ? 0.6 : 0;     // 一按就拎起来，和点选的一样高
     const wa = g.fin && !s.done ? 0 : g.al;     // 多出来的，左边全连上以后自己淡掉
     s.up += (u - s.up) * Math.min(1, dt * 14);
     if (!u && s.up < 0.01) s.up = 0;
