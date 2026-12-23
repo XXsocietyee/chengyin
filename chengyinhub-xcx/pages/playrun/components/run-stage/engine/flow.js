@@ -22,7 +22,7 @@ const SHOWS_STAT = ['story', 'quiz'];
 function create({ pet = 'peng', remote = false } = {}) {
   return {
     run: null, seen: null, pet, lock: '', scene: 'boot', step: '', visit: 0, kind: '', from: null, want: null, quiz: null, resumed: false,
-    n: 0, flight: null, queue: [], reading: 0, dirty: false, retry: null, fails: 0, why: '', notice: null, broken: {}, feels: [],
+    n: 0, flight: null, queue: [], reading: 0, dirty: false, retry: null, fails: 0, reads: 0, why: '', notice: null, broken: {}, feels: [],
     remote, away: null, parked: null, early: null, // 出去演了 | 玩家中途返回，等再点 | 还没读到这一局就先来的话
   };
 }
@@ -134,7 +134,7 @@ function fail(s, job, res) {
   const held = !read && !['story', 'read'].includes(s.scene); // 手里的东西还在，再做一次就行，不另给按钮
   const n = { id: s.visit + '-' + job.id, why, text: (why === 'refused' && res.msg) || NOTE[why] || NOTE.refused, btn: '', do: '', owed: read ? null : job };
   s.why = why;
-  if (!read) s.fails += 1;
+  if (!read || s.scene === 'open' || s.scene === 'duel') s.fails += 1; // run-duel 在等重读，没读到也要告诉它
   if (why === 'login') Object.assign(n, { btn: '重新登录', do: 'login' });
   else if (why === 'update') Object.assign(n, { btn: '更新', do: 'update' });
   else if (why === 'slow' || why === 'net') { if (!held) Object.assign(n, { btn: '再试一次', do: read ? 'reread' : 'retry' }); }
@@ -255,6 +255,7 @@ const ON = {
     const job = s.flight && s.flight.id === id ? s.flight : s.reading === id ? { id, op: 'state' } : null;
     if (job === s.flight) s.flight = null; else if (job) s.reading = 0;
     take(s, res.run);
+    if (job && job.op === 'state' && res.ok) s.reads += 1;
     if (!job) return; // 同一份回执来第二次
     const again = job.op === 'state' ? s.retry : null;
     if (again) s.retry = null;

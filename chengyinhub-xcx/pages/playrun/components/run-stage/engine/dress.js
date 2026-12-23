@@ -2,16 +2,16 @@
 // 子组件的 data 里，要从一局状态和故事页资料（page）拼出来的那几份。接口见各组件的 HOOK.md。
 const last = (list) => list[list.length - 1] || null;
 
-// 支线的剧情选择在合同里是整份步骤，外壳要的是现在这一步。q-shell/side.js（dice/m5-0）合进来以后换成它的 sideKit。
+// 支线的剧情选择，转成外壳认的 kit。steps 是数组时只有现在这一步（#584），旧格式是整份步骤加 start。q-shell/side.js（dice/m5-0）合进来以后换成它的 sideKit。
 // 别的题型由故事页用现有的 pickPlayKit 转好，放在 question 的 kit 里带进来
 function side(run, d) {
   const q = run.side && run.side.question;
   if (!q || d.kit || !q.config.steps) return d;
   const { config } = q;
-  const step = config.steps[config.start] || {};
+  const step = (Array.isArray(config.steps) ? config.steps[0] : { id: config.start, ...config.steps[config.start] }) || {};
   const kit = {
-    type: 'branch', nodeId: 'side', sessionId: 'side', version: run.side.tries, title: config.title || run.side.title, body: step.text || '',
-    stepId: config.start, ended: run.side.done, failureSeq: 0, options: (step.options || []).map((o) => ({ id: o.id, t: o.text })),
+    type: 'branch', nodeId: 'side', sessionId: 'side', version: run.side.tries, title: step.title || config.title || run.side.title, body: step.body || step.text || '',
+    stepId: step.id, ended: run.side.done, failureSeq: 0, options: (step.options || []).map((o) => ({ id: o.id, t: o.label || o.text })),
   };
   return { ...d, kit, name: run.side.title };
 }

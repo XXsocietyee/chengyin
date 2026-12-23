@@ -760,3 +760,58 @@ test('remote 接线：真的 index.js 不建子组件、不开钟，visit 交给
     q.stage.life('detached');
   } finally { rt.end(); }
 });
+
+// ---------- 逐项判题、剧情选择的新格式 ----------
+test('主线题做一半，去支线做一步，再回主线：序号接得上，做对的还在，能做完', async () => {
+  const t = await opening(table({ topicId: 1 }), 20);
+  for (let i = 0; i < 3; i += 1) await walk(t, { skip: 1 });
+  await throwDie(t, 'mid', 20);
+  await land(t);
+  const step = (stop, payload) => { t.go({ type: 'act', name: 'check', payload: { stop, payload } }); return t.rest(); };
+  await t.page('question', { stop: 4, kit: {} });
+  await step(4, { pair: ['a', '1'] });
+  await step(4, { pair: ['b', '2'] });
+  assert.equal(t.s.run.judges[4].seq, 2);
+  await t.page('question-close');
+  await t.page('question', { stop: 0 });
+  await step(0, { text: '等他来' });
+  assert.equal(t.s.run.judges[0].seq, 1);
+  await t.page('question-close');
+  await t.page('question', { stop: 4, kit: {} });
+  assert.deepEqual(t.s.run.judges[4].done.pairs, [['a', '1'], ['b', '2']]);
+  await step(4, { pair: ['c', '3'] });
+  assert.equal(t.s.run.judges[4].seq, 3);
+  t.net = (op) => (op === 'check' ? 'lost' : '');
+  await step(4, { pair: ['d', '4'] });
+  assert.deepEqual([t.s.run.judges[4].seq, t.s.run.judges[4].result, t.v.notice], [4, 'solved', null], '回应丢了，重读认得出已经做成');
+});
+
+test('支线的剧情选择：合同新旧两种格式都有正文和选项', () => {
+  const kit = (config) => dress({ name: 'q-shell', data: { stop: 0 } }, { side: { title: '支线', tries: 1, done: false, question: { kind: 'story', kit: 'branch', config } } }).kit;
+  const now = kit({ enabled: true, steps: [{ id: 's2', title: '规矩', body: '正文', terminal: false, options: [{ id: 'a', label: '甲' }, { id: 'b', label: '乙' }] }] });
+  assert.deepEqual([now.stepId, now.title, now.body, now.version, now.options], ['s2', '规矩', '正文', 1, [{ id: 'a', t: '甲' }, { id: 'b', t: '乙' }]]);
+  const old = kit({ title: '规矩', start: 's1', steps: { s1: { text: '正文', options: [{ id: 'a', text: '甲' }] } } });
+  assert.deepEqual([old.stepId, old.title, old.body, old.options], ['s1', '规矩', '正文', [{ id: 'a', t: '甲' }]]);
+});
+
+test('接线：重读回来内容没变，也告诉 run-duel 一声；没读到也告诉它', async () => {
+  const rt = runtime();
+  try {
+    let down = false;
+    const q = mountStage(rt, 'wire4', { down: () => down });
+    await q.wait();
+    const duel = q.kids['run-duel'];
+    let heard = 0;
+    let fails = 0;
+    duel.watch = () => { heard += 1; };
+    duel.fail = () => { fails += 1; };
+    duel.fireAct('refresh');
+    await q.wait();
+    assert.equal(heard, 1);
+    down = true;
+    duel.fireAct('refresh');
+    await q.wait();
+    assert.equal(fails, 1);
+    q.stage.life('detached');
+  } finally { rt.end(); }
+});

@@ -10,6 +10,10 @@ const CANVAS = { 'run-duel': 2, 'run-open': 0, 'run-points': 0, 'run-ball': 1, '
 
 const dieOf = (s) => (s.scene === 'duel' ? s.run[s.kind] : s.run.start);
 
+// 逐项判题每一站各记一份进度，支线是 "0"；judge 只是最近判的那一站。
+// core/contract.js（#551）合进来以后引用它的，这里删掉
+const judgeSeq = (r, stop) => ((r.judges || {})[stop] || (r.judge && r.judge.stop === stop ? r.judge : { seq: 0 })).seq;
+
 // 某一步做成了没有的记号：前后不一样就是做成了
 const MARK = {
   start: (r) => !!r.start,
@@ -20,7 +24,7 @@ const MARK = {
   heal: (r) => `${r.heals.hp}-${r.heals.sta}`,
   deed: (r, a) => r.deeds.includes(a.stop),
   side: (r) => (r.side ? r.side.tries : ''),
-  check: (r, a) => (r.judge && r.judge.stop === a.stop ? r.judge.seq : 0),
+  check: (r, a) => judgeSeq(r, a.stop),
   hint: (r) => r.swaps,
   item: (r, a) => (r.items.find((i) => i.stop === a.stop) || {}).in,
 };

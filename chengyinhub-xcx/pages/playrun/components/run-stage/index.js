@@ -54,6 +54,7 @@ Component({
       this._bells = {};
       this._geo = null;
       this._fails = 0;
+      this._reads = 0;
       const api = createRunApi({ send, topicId, activityId, sessionId, slow: SLOW, onRun: (run) => { if (this._api === api) this._go({ type: 'run', run }); } });
       this._api = api;
       this._listen();
@@ -96,7 +97,11 @@ Component({
       const now = { run, d, calm: v.parts.some((p) => p.calm), gone: v.parts.some((p) => p.hidden), who, still, notice, wait };
       const after = () => { if (this._v === v) this._after(v); };
       if (Object.keys(now).some((k) => !same(this.data[k], now[k]))) this.setData({ run, d, calm: now.calm, gone: now.gone, who, still, notice, wait }, after);
-      else after();
+      else {
+        if (d['run-duel'] && this._s.reads !== this._reads) this.setData({ run }); // 重读完了，内容没变也让骰子知道，不用干等
+        after();
+      }
+      this._reads = this._s.reads;
       this._ring();
     },
     _after(v) {

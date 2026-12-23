@@ -10,8 +10,8 @@
 //     login / update / off / refused
 const BASE = '/api/play/check/run/';
 
-// 逐项判题的序号跟着站走，换了站从 0 数
-const judgeSeq = (run, stop) => (run.judge && run.judge.stop === stop ? run.judge.seq : 0);
+// 逐项判题的序号每一站各记一份（judges，支线是 "0"），来回做才接得上
+const judgeSeq = (run, stop) => ((run.judges || {})[stop] || (run.judge && run.judge.stop === stop ? run.judge : { seq: 0 })).seq;
 
 // 回应丢了以后重读一局，看这一步到底做成没有
 const LANDED = {
