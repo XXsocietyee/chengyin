@@ -298,6 +298,7 @@ class DiceRunRuntimeTest {
         when(nodes.selectCmsTopicNodeList(any(CmsTopicNode.class))).thenReturn(Collections.emptyList());
         assertEquals(3, state().path("road").path("now").asInt());
         walk("RIGHT");
+        walk("COMPLETED");
         view = state();
         assertEquals("{\"now\":0,\"over\":true,\"nodeId\":\"10\",\"chapterId\":\"701\"}", view.path("road").toString());
         assertEquals("end", view.path("canRoll").asText());
@@ -310,6 +311,7 @@ class DiceRunRuntimeTest {
         walk("SHORT");
         assertEquals("", state().path("canRoll").asText());
         walk("LEFT");
+        walk("COMPLETED");
         assertEquals("end", state().path("canRoll").asText());
         assertEquals("20", state().path("road").path("nodeId").asText());
     }
@@ -326,6 +328,7 @@ class DiceRunRuntimeTest {
         started(14);
         walk("SHORT");
         walk("LEFT");
+        walk("COMPLETED");
         TopicRouteSession before = row();
         assertEquals(TopicRouteSession.STATUS_COMPLETED, before.getStatus());
         bought.clear(); // 票退了、过期了,不挡结尾
@@ -346,9 +349,12 @@ class DiceRunRuntimeTest {
 
     @Test
     void theOtherEndingComesFromTheEndingCode() {
-        started(1);
+        roll(1);
+        act("start");
+        act("points", "hp", 2, "sta", 3, "luck", 1); // 体力够走到终点,不会先归零
         walk("SHORT");
         walk("LEFT");
+        walk("COMPLETED");
         roll(5);
         JsonNode asked = act("roll", "at", "end");
         assertEquals("ASK", asked.path("phase").asText());
@@ -475,6 +481,7 @@ class DiceRunRuntimeTest {
         started(14);
         walk("SHORT");
         walk("LEFT");
+        walk("COMPLETED");
         roll(20, 1); // 这边先掷出来 20,但另一台先登记
         otherPhone = () -> act("roll", "at", "end");
         JsonNode mine = act("roll", "at", "end");
@@ -532,6 +539,7 @@ class DiceRunRuntimeTest {
 
         walk("SHORT");
         walk("LEFT");
+        walk("COMPLETED");
         roll(20);
         act("roll", "at", "end");
         org.mockito.Mockito.reset(config);
@@ -664,7 +672,7 @@ class DiceRunRuntimeTest {
         jdbc.update("update topic_route_session set state_json=? where id=?", JSON.valueToTree(state).toString(), row().getId());
     }
 
-    /** 正式的路线引擎走一站,再替 M2-d 记一次到站。 */
+    /** 正式的路线引擎走一站,再替 M2-d 记一次到站。终点站自己也要走一次才算走完。 */
     private void walk(String outcome) {
         TopicRouteSession session = row();
         TopicRouteEngine.State now = read(session);
