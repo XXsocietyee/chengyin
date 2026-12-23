@@ -8,7 +8,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.Iterator;
 import java.util.List;
 
 /**
@@ -53,9 +52,9 @@ public final class DiceRunHints {
      */
     public static int seen(JsonNode frozenStop, JsonNode run, int stop, int loggedLevel) {
         JsonNode looked = looked(run, stop);
-        boolean ladder = ladder(frozenStop) != null;
         int count = 0;
-        for (int level : levels(frozenStop)) if (looked.has(String.valueOf(level)) || !ladder && level <= loggedLevel) count++;
+        // 发布时自动补的阶梯和 hint1/hint2 是同一批提示、同样的级号;作者自己配的阶梯不会有旧流水。
+        for (int level : levels(frozenStop)) if (looked.has(String.valueOf(level)) || level <= loggedLevel) count++;
         return count;
     }
 
@@ -121,12 +120,10 @@ public final class DiceRunHints {
                 && !looked(run, stop).has(String.valueOf(level));
     }
 
-    /** 文字/选项题看到第几级了。loggedLevel 只含花了分的。 */
+    /** 文字/选项题看到第几级了,只有两级。loggedLevel 只含花了分的。 */
     public int seenLevel(int loggedLevel) {
-        int max = loggedLevel;
-        Iterator<String> levels = looked(run, stop).fieldNames();
-        while (levels.hasNext()) max = Math.max(max, Integer.parseInt(levels.next()));
-        return max;
+        JsonNode looked = looked(run, stop);
+        return looked.has("2") ? Math.max(loggedLevel, 2) : looked.has("1") ? Math.max(loggedLevel, 1) : loggedLevel;
     }
 
     /** 文字/选项题这一级按第几级扣分:免单看过的不算进去。 */

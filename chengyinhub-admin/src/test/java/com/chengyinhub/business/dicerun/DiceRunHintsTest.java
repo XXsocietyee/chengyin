@@ -114,9 +114,18 @@ class DiceRunHintsTest {
 
         JsonNode ladder = DiceRunHints.frozenStop(JSON.readTree("{" + LADDER + "}"), NODE);
         JsonNode run = JSON.readTree("{\"looked\":{\"2\":{\"1\":true,\"3\":false}}}");
-        assertEquals(1, DiceRunHints.seen(ladder, run, 2, 2), "答案层不算提示;有阶梯时不看旧流水");
+        assertEquals(1, DiceRunHints.seen(ladder, run, 2, 0), "答案层不算提示");
         assertTrue(DiceRunHints.available(ladder, 1));
         assertFalse(DiceRunHints.available(ladder, 2), "只剩答案,就是没有提示了");
+
+        // 发布时自动补的阶梯:在旧入口看过的,这里也算看过。
+        ObjectNode published = (ObjectNode) JSON.readTree("{\"nodeAnswers\":{\"31\":{\"validationMethod\":1,"
+                + "\"questionAnswer\":\"七\",\"hint1\":\"看伞架\",\"hint2\":\"数伞骨\"}}}");
+        PublishedHelpDefaults.apply(published, true);
+        JsonNode filled = DiceRunHints.frozenStop(published, NODE);
+        assertTrue(filled.has("hintLadder"));
+        assertEquals(1, DiceRunHints.seen(filled, none, 2, 1));
+        assertFalse(DiceRunHints.available(filled, DiceRunHints.seen(filled, none, 2, 2)));
 
         JsonNode old = DiceRunHints.frozenStop(JSON.readTree("{\"nodeAnswers\":{\"31\":{\"advancedConfigJson\":"
                 + "\"{\\\"hintLadder\\\":[{\\\"level\\\":1,\\\"type\\\":\\\"TEXT\\\"}]}\"}}}"), NODE);
