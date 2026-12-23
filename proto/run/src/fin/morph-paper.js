@@ -26,7 +26,9 @@ const MO = (() => {
     const b = e.getBoundingClientRect(), k = b.width / c.W || 1, A = chh.getBoundingClientRect(), B = ln.getBoundingClientRect(), dy = (b.top + b.height / 2 - (A.top + B.bottom) / 2) / k; inn.style.transform = `translateY(${dy.toFixed(1)}px)`; return {e, ln, rest: ls.slice(1), k}; };
   /* 铺开以后直接到故事页：标题和第一行已经写好了，别再从头写一遍。中间隔着掷骰的话不算 */
   let landed = -1e9; const _oc = openChapter; openChapter = function () { const r = _oc.apply(this, arguments); if (performance.now() - landed > 900 || !SCR) return r; landed = -1e9; const t = SCR.querySelector('.chh'), l = SCR.querySelector('.ln.cin-f') || SCR.querySelector('.grp .ln'); if (t) { t.style.transition = 'none'; t.classList.add('on'); } if (l) { const rt = revealText; revealText = function (e) { if (e !== l) return rt.apply(this, arguments); revealText = rt; e._revealed = true; return 0; }; } return r; };
-  return {R, mat, front, copy, url, cv, bg, page, land: () => { landed = performance.now(); }};
+  /* 回票夹：护照合好、停下的那一刻才接（BOOK.CLOSE 毫秒，整段 1800，我从 200 算起），它合得快我就接得早 */
+  const from = u => { const a = Math.max(0, ((typeof BOOK === 'object' && BOOK.CLOSE || 260) - 200) / 1600); return u < a ? -1 : clamp((u - a) / (1 - a), 0, 1); };
+  return {R, mat, front, copy, url, cv, bg, page, from, land: () => { landed = performance.now(); }};
 })();
 
 MORPH.of.paper = (() => {
@@ -107,8 +109,8 @@ MORPH.of.paper = (() => {
     const low = piece(w1, hf, half(hf), dark()), fl = piece(w1, hf), cv0 = typeof BOOK === 'object' && BOOK.closed ? await BOOK.closed(T) : h('div', {}), fr = h('i', {}, cv0), bc = h('i', {style: 'transform:scaleY(-1)'}, half(0)), d = dark(), cr = piece(w1, 26, h('i', {style: 'background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.42) 48%,rgba(255,250,235,.4) 54%,rgba(255,250,235,0))'}));
     if (!cv0.children.length && !cv0.style.background) cv0.style.cssText = 'position:absolute;inset:0;border-radius:10px;background:#5b2018'; Object.assign(cv0.style, {position: 'absolute', left: 0, top: 0, margin: 0, transformOrigin: '0 0', transform: `scale(${1 / k0},${hf / bk.h})`, width: bk.w + 'px', height: bk.h + 'px'});
     fl.append(fr, bc, d); r.append(low, fl, cr); w.card.style.visibility = 'hidden'; const X = [1, 0, 0];
-    return {frame(u) {
-      const p = seg(u, 0, .72, q => mix(q, E.io(q), .6)), go = seg(u, 0, .74, q => mix(q, E.io(q), .6)), ink = 1 - seg(u, .7, .94, E.io), V = {cx: mix(bk.x, tk.x + w1 / 2, go), cy: mix(bk.y - bk.h / 2, tk.y + hf, go), p: 1100, s: mix(k0, 1, go), rx: Math.sin(Math.PI * p) * 10, ry: 0}, a = p * 180 * R, kh = mix(bk.h / k0 / hf, 1, go), C = Math.cos(a) * kh, D = Math.sin(a) * kh, end = u > .97;
+    return {frame(u) { u = MO.from(u); r.style.opacity = u < 0 ? 0 : 1; u = Math.max(0, u);   /* 护照还没停稳：先不露面，免得看见两本 */
+      const p = seg(u, 0, .7, q => mix(E.out2(q), E.io(q), .5)), go = seg(u, 0, .74, q => mix(E.out2(q), E.io(q), .5)), ink = 1 - seg(u, .7, .94, E.io), V = {cx: mix(bk.x, tk.x + w1 / 2, go), cy: mix(bk.y - bk.h / 2, tk.y + hf, go), p: 1100, s: mix(k0, 1, go), rx: Math.sin(Math.PI * p) * 10, ry: 0}, a = p * 180 * R, kh = mix(bk.h / k0 / hf, 1, go), C = Math.cos(a) * kh, D = Math.sin(a) * kh, end = u > .97;
       low.style.transform = mat(V, [-w1 / 2, 0, 0], X, [0, kh, 0]).css; const m = mat(V, [-w1 / 2, 0, 1.2], X, [0, C, D]), f = front(m, 20, 20); fl.style.transform = m.css; fr.style.visibility = f ? 'inherit' : 'hidden'; bc.style.visibility = f ? 'hidden' : 'inherit'; d.style.opacity = shade(f ? [0, -D, C] : [0, D, -C]); low.lastChild.style.opacity = .55 * (1 - seg(p, .1, .7));
       [low, bc].forEach(e => { e.querySelector('.mo-c>i').style.opacity = ink; }); cr.style.transform = mat(V, [-w1 / 2, -13, 1.4], X, [0, 1, 0]).css; cr.style.opacity = seg(p, .9, 1) * ink; const q = mix(3, tk.r, 1 - ink) + 'px'; low.style.borderRadius = `0 0 ${q} ${q}`; bc.style.borderRadius = `${q} ${q} 0 0`; bc.style.overflow = 'hidden';
       low.style.visibility = !end && p > .02 ? 'visible' : 'hidden'; fl.style.visibility = cr.style.visibility = end ? 'hidden' : 'visible'; w.card.style.visibility = end ? '' : 'hidden'; if (end) w.set({});
