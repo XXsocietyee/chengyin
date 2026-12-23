@@ -18,7 +18,7 @@ const SAY = {
 function createGame({ job, lay, reduced, seed, emit }) {
   const sim = createSim({ lay, hits: job.hits, seed, on }), T = sim.T, hand = createHand(sim.push), words = SAY[job.what]
   const slots = lay.slots.map((q) => ({ on: q.on, pop: null })), later = []
-  let now = 0, ph = 'play', since = 0, ver = job.version, ok = false, sensor = false, told = false, big = 0, quiet = 0, swayAt = -1e9, shook = -1e9, blind = false, hushAt = 0, hideAt = 0, hint = false, nudge = null, last = null
+  let now = 0, ph = 'play', since = 0, ver = job.version, ok = false, sensor = false, told = false, quiet = 0, swayAt = -1e9, shook = -1e9, blind = false, hushAt = 0, hideAt = 0, hint = false, nudge = null, last = null
   const clock = fakeClock()   // 这一局自己的钟：tick 多少走多少，切后台就停
   const say = (t, ms) => { const n = ms || 1900 + t.length * 120; hushAt = now + n + 300; sim.zone = talkAt(lay, t); hideAt = now + n; emit('say', { text: t, at: sim.zone }) }
   const hush = () => { sim.zone = null; hideAt = 0; emit('say', null) }
@@ -105,7 +105,6 @@ function createGame({ job, lay, reduced, seed, emit }) {
       if (ph !== 'play' || reduced) return
       if (hand.move(x, y, t)) { if (!sim.moved) hush(); sim.moved = true }
       if (hand.on) sim.touch()
-      if (Math.abs(hand.O[0]) > 14 && now - big > 190) { big = now; emit('feel', 'drag') }
     },
     up() {
       if (ph === 'retry') { emit('feel', 'press'); hush(); return submit() }

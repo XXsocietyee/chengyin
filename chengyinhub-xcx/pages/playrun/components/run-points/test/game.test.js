@@ -23,7 +23,7 @@ async function game(topicId, dice, play, size) {
     w, api: slow, dev, posts, dies: n => { dead = n; }, until, put, drop,
     /** 开局掷完 → 纸条／补点 → 分点；回分好的三样 */
     async open(tap) {
-      await slow.state('mian'); A.equal(api.run().phase, 'START'); let m = await put('run-open', { data: { step: 'lead' } }); A.equal(m.data.leadText, '跟我摇骰子，决定你的点数');
+      await slow.state('mian'); A.equal(api.run().phase, 'START'); let m = await put('run-open', { data: { step: 'lead' } }); A.equal(m.data.lead[0].all, '跟我摇骰子，决定你的点数');
       await slow.start('mian'); live.set({ data: { step: 'roll' } }); await w.T.go(400); live.set({ data: { step: 'after' } });
       const t0 = w.T.now(); if (api.run().clue) { await until(() => m.data.btn, '收进背包'); at.clue = w.T.now() - t0; m.call('onKeep'); }
       await until(() => m.of('done').length, '开局演完'); if (!api.run().clue) at.open = w.T.now() - t0; G.said = m.of('cue').filter(c => c.do === 'say').map(c => c.args[0]); m.detach();

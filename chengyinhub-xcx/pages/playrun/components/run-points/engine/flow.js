@@ -112,7 +112,7 @@ function createPoints(o) {
     // 以服务器记下的为准（另一台手机先交了，就显示那一份）
     if (D.fits(r.stat, N, caps) && !D.same(r.stat, v)) { v = { hp: r.stat.hp, sta: r.stat.sta, luck: r.stat.luck }; lucky(v.luck, 170); }
     st = 'done'; draw(); set({ sent: false, gone: true, ready: false });
-    io.feel('right'); cue('pet', 'act', 'poke', 900); cue('pet', 'hop', 1);
+    cue('pet', 'act', 'poke', 900); cue('pet', 'hop', 1);
     L.later(260, () => { flush(); io.done({ hp: v.hp, sta: v.sta, luck: v.luck }); });
   }
 
