@@ -12,3 +12,10 @@
 界面代码在 Linux 编译不了，PR 里写「界面未编译」。交之前逐个核对用到的类型、函数、变量名在现有代码里真的存在，把核对结果列出来。**不要启动任何 Mac 编译或 GitHub Actions 的 Mac 工作流**，不碰 `ui/batch-*` 分支。不加说明性小字，不新增独立页面，右上角不留空。仓库公开：不写密钥、地址、手机号。
 
 算完成：推到 chein-app 的 `dice/p5-c`，开草稿 PR，目标 `dice/app-integ`。PR 正文第一行写 `STATUS: DONE`，或 `STATUS: PARTIAL 还差…`，或 `STATUS: BLOCKED 因为…`；贴出 `swift test` 的真实输出，没跑就说没跑。时间不够就先推能跑的部分。结束时用中文写三五句总结。
+
+---
+## 12-23 补充（和上文冲突时以这里为准）
+- 小程序那一版已经写好，照它做，样子和规则都一样：`git fetch origin dice/pets5-integ`，看 `chengyinhub-xcx/utils/pet-choice.js`（保存规则，测试在 `chengyinhub-xcx/tests/unit/pet-choice.test.js`，十三条逐条搬成 Swift 测试）、`chengyinhub-xcx/subpackageMember/components/cy/pet-picker/`（位置和大小在 `pick.wxs` 的 `R`，播放在 `player.js`）、`chengyinhub-xcx/subpackageMember/components/cy/profile/` 里搜「我的伙伴」。
+- 五个宠物的图都已经上线：前缀看 `pet-picker/pets.js` 的 `ART`，清单看 `chengyinhub-xcx/scripts/pets5-check/manifest.json`。网址只写在一处常量。不要把图提交进仓库。
+- 静止图用 `still@stage.webp`、`still@small.webp`；待机从第 12 帧开始放，前几帧闭着眼。
+- 卡片：两张时并排；三张都在时「我的伙伴」自己占第二行，不让标签和金额被截断。
