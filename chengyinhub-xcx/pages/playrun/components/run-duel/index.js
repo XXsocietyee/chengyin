@@ -25,7 +25,7 @@ Component({
     run(v) { if (!this._s) { if (this.properties.show) this._open(); } else if (v) this._s.flow.receive(v); },
     result(v) { if (v && this._s) this._s.flow.receive(v); },
     hold(v) { if (this._s) this._s.hold(v); },
-    'look, pal': function (l, p) { if (!this._s) return; this.setData(this._paint(l, p)); this._s.dress(l, p, this._cv); }
+    'look, pal': function (l, p) { if (!this._s) return; const c = this._paint(l, p); this.setData({ art: c.art, ink: c.ink }); this._s.dress(l, p, this._cv); }
   },
   lifetimes: { attached() { this._timers = []; if (this.properties.show) this._open(); }, detached() { this._free(); } },
   pageLifetimes: { hide() { if (this._s) this._s.stop(); }, show() { if (this._s) this._s.start(); } },   // stop 会把没松手的骰子放回手里
@@ -39,7 +39,7 @@ Component({
       const d = p.data || {}, kind = SLOT[d.kind] ? d.kind : run.phase === 'START' || run.phase === 'POINTS' ? 'first' : run.canRoll === 'end' || (run.end && !run.end.final) ? 'end' : 'mid';
       if (run.enabled === false) { this.triggerEvent('done', { kind, off: true }); return; }
       this._opening = true; this._token = (this._token || 0) + 1; this._lost = 0; const token = this._token, win = wx.getWindowInfo(), sa = win.safeArea, safe = sa ? Math.max(0, win.screenHeight - sa.bottom) : 0;
-      this.setData(Object.assign({ live: true, out: false, flat: false, cvs: [token], lens: '', safe, clue: run.clue || '', who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '', row: [], lead: [], trails: [], stars: [], ask: 0, askStars: [], askHint: '', hand: false, sr: false, dotOn: false, bubOn: false, bubText: '', bubLines: '', leapAt: -1, rowCls: '' }, this._paint(p.look, p.pal)), () => {
+      const c = this._paint(p.look, p.pal); this.setData({ art: c.art, ink: c.ink, live: true, out: false, flat: false, cvs: [token], lens: '', safe, clue: run.clue || '', who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '', row: [], lead: [], trails: [], stars: [], ask: 0, askStars: [], askHint: '', hand: false, sr: false, dotOn: false, bubOn: false, bubText: '', bubLines: '', leapAt: -1, rowCls: '' }, () => {
         const q = this.createSelectorQuery(); q.select('.dz').boundingClientRect(); q.select('.dz__cv').fields({ node: true });
         q.exec(r => { if (token !== this._token || !this._opening) return; this._start(kind, d, run, r[0] || { left: 0, top: 0, width: win.windowWidth, height: win.windowHeight }, r[1] && r[1].node, win, safe); });
       });
