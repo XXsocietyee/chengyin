@@ -32,9 +32,13 @@ function talkAt(lay, text, bub) {
 function layout(W, H, dpr, job, opt) {
   const { pet: petBox, from } = opt || {}
   const k = Math.min(W / 390, H / 720), w = W / k, h = H / k, ox = (w - 390) / 2
-  const rows = job.parts.length, Y0 = rows > 1 ? 192 : 172, Y1 = h - 28, f = (Y1 - Y0 - (rows > 1 ? 20 : 0)) / 644   // 两排图标时再往上收一点，气泡不压最下面那排
+  const rows = job.parts.length, Y0 = rows > 1 ? 192 : 172, Y1 = h - 28
   const n = job.parts.reduce((a, p) => a + p.n, 0), s = n < 3 ? 5.1 : n < 4 ? 4.4 : n < 6 ? 3.6 : n < 9 ? 2.9 : 2.5
-  const at = spread(n), targets = [], slots = []
+  const pet = petAt(petBox, k, w, h), at = spread(n)
+  // 两排图标时往上收一点；画布盖在气泡前面，所以最低那颗空心也要在气泡上面
+  const talk = talkAt({ k, w, h, pet }, '字'.repeat(rows > 1 ? 18 : 12)), low = Math.max(...at.map((p) => p[1])) - 172
+  const f = Math.min((Y1 - Y0 - (rows > 1 ? 20 : 0)) / 644, Math.max(0.6, (talk.t - 6 - s * 9 - Y0) / low))
+  const targets = [], slots = []
   let i = 0
   job.parts.forEach((p, j) => {
     const many = p.cap > 5, size = many ? 20 : 24, step = many ? 26 : 33, x0 = w / 2 - (p.cap - 1) * step / 2
@@ -42,7 +46,7 @@ function layout(W, H, dpr, job, opt) {
     for (let q = 0; q < p.cap; q++) slots.push({ k: p.k, x: x0 + q * step, y, size, on: q < p.have })
     for (let q = 0; q < p.n; q++, i++) targets.push({ k: p.k, x: at[i][0] + ox, y: Y0 + (at[i][1] - 172) * f, slot: slots.length - p.cap + p.have + q })
   })
-  const pet = petAt(petBox, k, w, h), X0 = 16, X1 = w - 16
+  const X0 = 16, X1 = w - 16
   const start = from && Number.isFinite(from.x) && Number.isFinite(from.y) ? { x: clamp(from.x / k, X0 + R, X1 - R), y: clamp(from.y / k, Y0 + R, Y1 - R) } : { x: w / 2, y: Y0 + R + 3 }
   const ch = H - TOP * k, scale = fitScale(W, ch, dpr)
   return {
