@@ -11,7 +11,7 @@ const MARGIN = 18;     // 成品图四周多带一点影子
 /** 每套主题的用色：plate 底、ink 字、rule 线、mark 选中、bad 错 */
 function palette(look, pal) {
   const c = colors(look, pal);
-  if (look === 'paper') return Object.assign(c, { plate: c.lt ? mixHex(c.bg, '#fffdf4', 0.62) : mixHex(c.bg, '#ffffff', 0.1), mark: Math.abs(lum(c.acc) - lum(c.bg)) < 0.16 ? c.gold : c.acc, on: c.k });
+  if (look === 'paper') return Object.assign(c, { plate: c.lt ? mixHex(c.bg, '#fffdf4', 0.62) : mixHex(c.bg, '#ffffff', 0.1), mark: c.lt && lum(c.acc) < 0.2 ? '#A8321F' : Math.abs(lum(c.acc) - lum(c.bg)) < 0.16 ? c.gold : c.acc, on: c.k });   /* ds-ok 太深的色笔换成红的，和选图一样 */
   if (look === 'survival') { const S = pack(c, look, 1); return Object.assign(c, { face: S.ff, plate: c.lt ? mixHex(c.bg, '#ffffff', 0.26) : mixHex(c.bg, '#8b9390', 0.2), mark: S.hot, on: '#141819' }); }   /* ds-ok 画布里的材料色 */
   if (look === 'cyber') return Object.assign(c, { plate: '#0a0c14', k: '#dfe9f5', mark: c.neon, on: '#ffffff', wire: '#7fd4ff', rim: '#2b303c' });   /* ds-ok 一块关了灯的屏 */
   return Object.assign(c, { plate: '#0f1113', k: '#eef0ee', mark: '#f4f5f2', on: '#0f1113', rim: '#f1f0ea' });   /* ds-ok 相纸：白边、黑底 */

@@ -19,6 +19,13 @@ function createMulti(o) {
   const still = !!o.reduced;
   const avail = o.bottom - o.top - EDGE * 2;
   const plan = layout(o.options.map((q) => q.label), avail, o.W, o.measure, false);
+  // 矮屏加长字：下面还有按钮，放不下就把每根的上下空收紧，不伸到按钮底下
+  if (plan.sum > avail) {
+    const text = plan.rows.reduce((s, q) => s + q.h, 0);
+    const pad = Math.max(3, (avail - text) / plan.rows.length);
+    plan.rows.forEach((q) => { q.need = q.h + pad; });
+    plan.sum = text + pad * plan.rows.length;
+  }
   const n = o.options.length;
   const grow = Math.max(0, Math.min(avail - plan.sum, plan.sum * 0.42));
   const g = {
