@@ -1,0 +1,111 @@
+'use strict'
+/* 编辑页主线的七种题:备选的字、连出来的词、多出来的、先后;打开不改再存,内容一个字不变。 */
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const cfg = require('../../pages/publish/utils/publish/advanced-game-config.js')
+const pool = require('../../utils/letter-pool.js')
+const questo = require('../../pages/publish/temp/questo-author.js')
+
+const get = (o, path) => path.split('.').reduce((v, k) => (v == null ? v : v[k]), o)
+function page(advanced) {
+  const p = Object.assign({ data: { advanced, r5Editor: {} } }, questo.methods)
+  p.setData = (patch) => Object.keys(patch).forEach((path) => {
+    const keys = path.split('.'), last = keys.pop()
+    keys.reduce((o, k) => (o[k] = o[k] || {}), p.data)[last] = patch[path]
+  })
+  p._setFormState = (patch) => { p.setData(patch); p._syncQuesto() }
+  return p
+}
+const typing = (value) => ({ detail: { value }, currentTarget: { dataset: {} } })
+/** 编辑页里保存走的那两步 */
+const save = (advanced, raw) => cfg.serializeChanges(questo.beforeSave(advanced), raw)
+
+const OLD = {
+  选择: { qa: { enabled: true, mode: 'PICK', title: '它去了哪儿？', options: [{ id: 'b', label: '还在路上', fb: '再想想。' }, { id: 'a', label: '回家了', correct: true, mine: 1 }] } },
+  选图: { qa: { enabled: true, mode: 'PICK', title: '哪一张？', options: ['a', 'b'].map((id, i) => ({ id, label: id, img: 'https://x.test/' + id + '.jpg', alt: id, correct: !i })) } },
+  选字键盘: { hangman: { enabled: true, answer: '回家', aliases: ['返家'] } },
+  选字备选: { hangman: { enabled: true, answer: '回家', inputMode: 'pool', pool: ['家', '走', '回'], poolShuffle: false } },
+  排序: { sort: { enabled: true, prompt: '哪件在前？', items: [{ id: 'b', label: '灯亮了' }, { id: 'a', label: '门铃响了' }], answerOrder: ['a', 'b'] } },
+  连线: { match: { enabled: true, prompt: '谁的？', left: [{ id: 'l1', label: '钥匙' }, { id: 'l2', label: '车票' }], right: [{ id: 'r2', label: '孩子' }, { id: 'r1', label: '老周' }], pairs: [['l1', 'r1'], ['l2', 'r2']] } },
+  分类: { classify: { enabled: true, prompt: '分开放。', bins: [{ id: 'x', label: '见过' }, { id: 'y', label: '没见过' }], items: [{ id: '1', label: '星' }, { id: '2', label: '信' }], answer: { 2: 'y', 1: 'x' } } },
+  剧情选择: { branch: { enabled: true, startStepId: 's', steps: [{ id: 's', body: '它停下来。', options: [{ id: 'o', label: '跟上去', nextStepId: 'e' }] }, { id: 'e', body: '到了。', terminal: true }] } },
+}
+for (const name of Object.keys(OLD)) {
+  test('打开不改再存,一个字不变:' + name, () => {
+    const raw = JSON.stringify(Object.assign({ schemaVersion: 1, later: { keep: 1 } }, OLD[name], { hintLadder: [{ level: 1, type: 'TEXT', payload: '看看门口' }] }))
+    const p = page(cfg.parse(raw).value)
+    p._syncQuesto()
+    assert.equal(save(p.data.advanced, raw), raw)
+  })
+}
+
+test('旧排序和连线的答案不照录入顺序时,改题目不会换掉答案', () => {
+  const raw = JSON.stringify(Object.assign({ schemaVersion: 1 }, OLD.排序, OLD.连线))
+  const m = cfg.parse(raw).value
+  assert.deepEqual(m.sort.items.map((x) => x.id), ['a', 'b'], '画面从上到下就是答案')
+  m.sort.prompt = '先后？'
+  const out = JSON.parse(save(m, raw))
+  assert.deepEqual(out.sort.answerOrder, ['a', 'b'])
+  assert.deepEqual(out.match.pairs, [['l1', 'r1'], ['l2', 'r2']])
+})
+
+test('备选的字:补齐答案要的字,重复的字留够份数', () => {
+  assert.deepEqual(pool.poolOf({ answer: '天天' }, '天 地'), ['天', '地', '天'])
+  assert.deepEqual(pool.poolOf({ answer: '回家', format: ['回', '_'] }, '走'), ['走', '家'], '写好的格子不用备')
+  assert.equal(pool.thin({ answer: '回家', pool: ['回', '家', '走'] }), 4)
+  assert.equal(pool.thin({ answer: '回家', pool: ['回', '家', '走', '开'] }), 0)
+})
+
+test('新写选字题带上备选的字;边打边换不攒下半截的字,自己加的干扰字留着', () => {
+  const p = page({ hangman: { enabled: true } })
+  for (const t of ['h', 'hui', '回', '回家']) p.qzHangmanAnswer(typing(t))
+  assert.equal(p.data.advanced.hangman.inputMode, 'pool')
+  assert.deepEqual(p.data.advanced.hangman.pool, ['回', '家'])
+  assert.equal(p.data.qzPoolThin, 4)
+  p.qzHangmanPool(typing('回 家 走 开'))
+  p.qzHangmanPoolBlur()
+  assert.equal(p.data.qzPoolText, '回 家 走 开')
+  p.qzHangmanAnswer(typing('回来'))
+  assert.deepEqual(p.data.advanced.hangman.pool, ['回', '来', '走', '开'])
+})
+
+test('打字时不改输入框,离开才整理;清空就是键盘作答', () => {
+  const p = page({ hangman: { enabled: true, answer: '回家', inputMode: 'pool', pool: ['回', '家'] } })
+  p._syncQuesto()
+  p.qzHangmanPool(typing('回家走，'))
+  assert.equal(p.data.qzPoolText, '回 家')
+  p.qzHangmanPoolBlur()
+  assert.equal(p.data.qzPoolText, '回 家 走')
+  p.qzHangmanPool(typing(' '))
+  assert.equal('pool' in p.data.advanced.hangman, false)
+  assert.equal('inputMode' in p.data.advanced.hangman, false)
+})
+
+test('旧的键盘题改答案还是键盘题', () => {
+  const p = page(cfg.parse(JSON.stringify(Object.assign({ schemaVersion: 1 }, OLD.选字键盘))).value)
+  p.qzHangmanAnswer(typing('回来'))
+  assert.equal('inputMode' in p.data.advanced.hangman, false)
+  assert.equal('pool' in p.data.advanced.hangman, false)
+})
+
+test('连出来的词最多 6 个字,空着不写', () => {
+  const m = cfg.parse(JSON.stringify(Object.assign({ schemaVersion: 1 }, OLD.排序))).value
+  m.sort.word = ' 等她来 '
+  assert.equal(JSON.parse(cfg.serialize(m)).sort.word, '等她来')
+  m.sort.word = ' '
+  assert.equal('word' in JSON.parse(cfg.serialize(m)).sort, false)
+  m.sort.word = '一二三四五六七'
+  assert.match(cfg.validate(m), /最多 6 个字/)
+})
+
+test('连线多出来的:存进 extra,不进答案,右边一共最多 7 条', () => {
+  const m = cfg.parse(JSON.stringify(Object.assign({ schemaVersion: 1 }, OLD.连线))).value
+  m.match.extra = [{ id: 'e1', label: '送报的' }]
+  const out = JSON.parse(cfg.serialize(m)).match
+  assert.deepEqual(out.extra, [{ id: 'e1', label: '送报的' }])
+  assert.deepEqual(out.pairs, [['l1', 'r1'], ['l2', 'r2']])
+  m.match.extra = Array.from({ length: 6 }, (_, i) => ({ id: 'e' + i, label: '多' + i }))
+  assert.match(cfg.validate(m), /最多 7 条/)
+  m.match.extra = []
+  assert.equal('extra' in JSON.parse(cfg.serialize(m)).match, false)
+})

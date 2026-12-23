@@ -1304,10 +1304,31 @@ Page({
     this._setFormState({ 'advanced.sort.items': items.filter((_, i) => i !== index), advancedConfigError: '' });
   },
   /* 连线按「左 | 右」成对录入:增删都成对动 left/right,下标对齐是 pairs 的前提。 */
+  /* 往前挪一条。连线的左右是一对,一起挪 */
+  moveRowUp: function (e) {
+    const path = e.currentTarget.dataset.path;
+    const index = Number(e.currentTarget.dataset.index);
+    if (!(index > 0)) return;
+    const patch = { advancedConfigError: '' };
+    (path === 'match.left' ? ['match.left', 'match.right'] : [path]).forEach((key) => {
+      const list = this._advancedList(key).slice();
+      if (!list[index]) return;
+      list.splice(index - 1, 0, list.splice(index, 1)[0]);
+      patch['advanced.' + key] = list;
+    });
+    this._setFormState(patch);
+  },
+  addMatchExtra: function () {
+    const match = this.data.advanced.match;
+    const extra = match.extra || [];
+    if ((match.right || []).length + extra.length >= 7) { toast('右边最多 7 条'); return; }
+    this._setFormState({ 'advanced.match.extra': extra.concat({ id: rowId('ext'), label: '' }), advancedConfigError: '' });
+  },
   addMatchPair: function () {
     const left = this.data.advanced.match.left || [];
     if (left.length >= 6) { toast('连线最多 6 对'); return; }
     const right = this.data.advanced.match.right || [];
+    if (right.length + (this.data.advanced.match.extra || []).length >= 7) { toast('右边最多 7 条'); return; }
     this._setFormState({
       'advanced.match.left': left.concat({ id: rowId('lft'), label: '' }),
       'advanced.match.right': right.concat({ id: rowId('rgt'), label: '' }),

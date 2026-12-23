@@ -786,6 +786,22 @@ function extraKeys(model) {
   return Object.keys(model).filter(key => key !== 'schemaVersion' && SECTIONS.indexOf(key) < 0);
 }
 
+/** 照答案的顺序排条目,答案没提到的排在后面;答案有重复或指向不存在的条目就原样 */
+function lineUp(list, ids) {
+  if (!Array.isArray(list) || !ids.length || new Set(ids).size !== ids.length) return list;
+  const head = ids.map((id) => list.find((row) => row && row.id === id));
+  return head.every(Boolean) ? head.concat(list.filter((row) => head.indexOf(row) < 0)) : list;
+}
+
+/** 编辑页从上到下就是答案。存的条目可能是另一种顺序,打开时先照存着的答案排好;没存答案的不猜。 */
+function lineUpAnswers(value, source) {
+  if (source.sort && Array.isArray(source.sort.answerOrder)) value.sort.items = lineUp(value.sort.items, source.sort.answerOrder);
+  if (source.match && Array.isArray(source.match.pairs) && Array.isArray(value.match.left)) {
+    value.match.right = lineUp(value.match.right, value.match.left.map((left) =>
+      (source.match.pairs.find((pair) => Array.isArray(pair) && left && pair[0] === left.id) || [])[1]));
+  }
+}
+
 function parse(raw) {
   const fallback = defaultConfig();
   if (!raw) return { value: fallback, error: '' };
@@ -796,6 +812,7 @@ function parse(raw) {
     SECTIONS.forEach((key) => {
       if (source[key] && typeof source[key] === 'object') value[key] = Object.assign(value[key], clone(source[key]));
     });
+    lineUpAnswers(value, source);
     // ★ 未知段透传。以前这里只 copy 五段,其余的读进来就没了,存回去等于把玩法删掉 ——
     //   v5.1 的七款商家游戏就是这么被静默清空的。名单外的段一律原样保留。
     extraKeys(source).forEach((key) => { value[key] = clone(source[key]); });
@@ -1312,6 +1329,8 @@ function normalize(model) {
   if (sort && sort.enabled) {
     sort.prompt = text(sort.prompt);
     sort.items = idLabelList(sort.items);
+    if (sort.word != null) sort.word = text(sort.word);
+    dropIfBlank(sort, ['word']);
     /* 条目顺序就是正确答案。玩家拿到的 items 由服务端打乱,answerOrder 是唯一判定依据;
        所以这里从录入顺序重算,而不是信任模型里可能过期的旧值。 */
     sort.answerOrder = sort.items.map((item) => item.id);
@@ -1322,6 +1341,8 @@ function normalize(model) {
     match.prompt = text(match.prompt);
     match.left = idLabelList(match.left);
     match.right = idLabelList(match.right);
+    if (match.extra) match.extra = idLabelList(match.extra);
+    if (!match.extra || !match.extra.length) delete match.extra;
     // 面板按「左 | 右」成对录入 ⇒ pairs 就是按下标对齐;玩家端 right 会被服务端打乱
     match.pairs = match.left.map((left, i) => [left.id, (match.right[i] || {}).id || '']);
   }
@@ -2129,6 +2150,7 @@ function validateNormalized(model, opts) {
     if (items.length < 2 || items.length > 8) return '排序的条目须为 2 至 8 条';
     const itemIssue = labelList(items, '排序条目');
     if (itemIssue) return itemIssue;
+    if (Array.from(text(sort.word)).length > 6) return '排序题拼出来的词最多 6 个字';
   }
 
   const match = model.match || {};
@@ -2143,6 +2165,10 @@ function validateNormalized(model, opts) {
     if (leftIssue) return leftIssue;
     const rightIssue = labelList(right, '连线右列');
     if (rightIssue) return rightIssue;
+    const extra = Array.isArray(match.extra) ? match.extra : [];
+    if (right.length + extra.length > 7) return '连线右边连同多出来的最多 7 条';
+    const extraIssue = labelList(right.concat(extra), '连线多出来的');
+    if (extraIssue) return extraIssue;
   }
 
   const classify = model.classify || {};

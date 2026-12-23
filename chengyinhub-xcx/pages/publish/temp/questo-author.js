@@ -23,6 +23,7 @@ const HINT_TYPES = [
 ];
 const MAX_HINT_LEVELS = 6;
 const MAX_RUN_FREE_USES = 1000;
+const letterPool = require('../../../utils/letter-pool.js');
 const MAX_HANGMAN_CHARS = 40;
 const MAX_HANGMAN_ALIASES = 10;
 const MAX_ANSWER_ALIASES = 20;
@@ -91,6 +92,21 @@ function hangmanError(section, live) {
   const seen = new Set([norm(answer.trim())]);
   for (const alias of aliases) { if (seen.has(norm(alias))) return '别名与答案或其他别名重复'; seen.add(norm(alias)); }
   return '';
+}
+
+/** 备选的字:空着 = 键盘作答(老题原样)。只挡后端会拒的;不够多只提醒,和后端 GAMEPLAY_LETTER_POOL_THIN 同一个标准。 */
+const pooled = (section) => !!section && section.inputMode === 'pool';
+function poolError(section) {
+  return pooled(section) && (section.pool || []).length > letterPool.POOL_MAX ? '备选的字最多 ' + letterPool.POOL_MAX + ' 个' : '';
+}
+/** 答案、格子、别的写法、大小写变了,备选的字跟着补;键盘作答的不动。第一次写答案就带上备选的字。 */
+function withPool(before, after) {
+  const was = before || {};
+  if (!pooled(was) && String(was.answer || '').trim()) return after;
+  const pool = letterPool.repool(was, after);
+  const next = Object.assign({}, after);
+  if (pool.length) { next.inputMode = 'pool'; next.pool = pool; } else { delete next.inputMode; delete next.pool; }
+  return next;
 }
 
 /** 选项配图(UG-02):替代文字默认取选项文案(存盘时补),不再单独要作者填。
@@ -213,6 +229,9 @@ function view(advanced, submitted) {
   return {
     qzHangmanGroups: hangmanGroups(hangmanCells(a.hangman)),
     qzHangmanError: hangmanError(a.hangman, live),
+    qzPoolText: pooled(a.hangman) ? (a.hangman.pool || []).join(' ') : '',
+    qzPoolError: poolError(a.hangman),
+    qzPoolThin: pooled(a.hangman) ? letterPool.thin(a.hangman) : 0,
     qzOptionErrors: optionMediaErrors(a.qa, live),
     qzAccusationOn: !!(a.accusation && a.accusation.enabled),
     qzSuspects: a.accusation && a.accusation.enabled ? syncSuspects(a.accusation, a.qa && a.qa.options) : [],
@@ -227,7 +246,7 @@ function view(advanced, submitted) {
 
 function hasErrors(advanced) {
   const v = view(advanced, true);
-  return v.qzHangmanError || Object.values(v.qzOptionErrors)[0] || v.qzAccusationError
+  return v.qzHangmanError || v.qzPoolError || Object.values(v.qzOptionErrors)[0] || v.qzAccusationError
     || v.qzHintQuotaError || (v.qzHintRows.find((r) => r.error) || {}).error || v.qzAliasError || '';
 }
 
@@ -240,6 +259,7 @@ const methods = {
   },
   _syncQuesto() {
     const next = view(this.data.advanced, !!this._qzSubmitted);
+    if (this._qzPoolTyping) delete next.qzPoolText;   // 正在打字,不把整理过的字写回输入框
     const patch = {};
     Object.keys(next).forEach((key) => { if (JSON.stringify(next[key]) !== JSON.stringify(this.data[key])) patch[key] = next[key]; });
     if (Object.keys(patch).length) this.setData(patch);
@@ -256,23 +276,33 @@ const methods = {
   /* ---- UG-01 逐字猜词 ---- */
   qzHangmanAnswer(e) {
     const answer = e.detail.value;
-    this._qzAdvanced((a) => { a.hangman = Object.assign({}, a.hangman, { answer, format: reshapeFormat(answer, (a.hangman || {}).format) }); });
+    this._qzAdvanced((a) => { a.hangman = withPool(a.hangman, Object.assign({}, a.hangman, { answer, format: reshapeFormat(answer, (a.hangman || {}).format) })); });
   },
+  qzHangmanPool(e) {
+    const text = e.detail.value;
+    this._qzPoolTyping = true;
+    this._qzAdvanced((a) => {
+      const h = a.hangman || {};
+      if (String(text).trim()) { h.inputMode = 'pool'; h.pool = letterPool.poolOf(h, text); } else { delete h.inputMode; delete h.pool; }
+      a.hangman = h;
+    });
+  },
+  qzHangmanPoolBlur() { this._qzPoolTyping = false; this._syncQuesto(); },
   qzHangmanCell(e) {
     const index = Number(e.currentTarget.dataset.index);
-    this._qzAdvanced((a) => { const format = toggleGiven(a.hangman, index); if (!format) return false; a.hangman.format = format; });
+    this._qzAdvanced((a) => { const format = toggleGiven(a.hangman, index); if (!format) return false; a.hangman = withPool(a.hangman, Object.assign({}, a.hangman, { format })); });
   },
-  qzHangmanCase(e) { this._qzAdvanced((a) => { a.hangman.caseSensitive = !!e.detail.value; }); },
+  qzHangmanCase(e) { this._qzAdvanced((a) => { a.hangman = withPool(a.hangman, Object.assign({}, a.hangman, { caseSensitive: !!e.detail.value })); }); },
   qzHangmanAddAlias() {
     this._qzAdvanced((a) => { const list = (a.hangman.aliases || []).slice(); if (list.length >= MAX_HANGMAN_ALIASES) return false; list.push(''); a.hangman.aliases = list; });
   },
   qzHangmanAlias(e) {
     const i = Number(e.currentTarget.dataset.index);
-    this._qzAdvanced((a) => { a.hangman.aliases[i] = e.detail.value; });
+    this._qzAdvanced((a) => { const aliases = a.hangman.aliases.slice(); aliases[i] = e.detail.value; a.hangman = withPool(a.hangman, Object.assign({}, a.hangman, { aliases })); });
   },
   qzHangmanDelAlias(e) {
     const i = Number(e.currentTarget.dataset.index);
-    this._qzAdvanced((a) => { a.hangman.aliases.splice(i, 1); });
+    this._qzAdvanced((a) => { a.hangman = withPool(a.hangman, Object.assign({}, a.hangman, { aliases: a.hangman.aliases.filter((_, n) => n !== i) })); });
   },
   /* ---- UG-02 选项图 ---- */
   qzOptionImg(e) {
@@ -295,7 +325,7 @@ const methods = {
     const answer = answerText.split((before.qa && before.qa.answerText) || '')[0] || '';
     this.pickGame({ currentTarget: { dataset: { key: on ? 'hangman' : 'qaText', r5: true } } });
     if (on && answer && !String((this.data.advanced.hangman || {}).answer || '').trim()) {
-      this._qzAdvanced((a) => { a.hangman = Object.assign({}, a.hangman, { answer, format: reshapeFormat(answer, []) }); });
+      this._qzAdvanced((a) => { a.hangman = withPool(a.hangman, Object.assign({}, a.hangman, { answer, format: reshapeFormat(answer, []) })); });
     }
   },
   /* ---- UG-03/04 指认结案 ---- */
