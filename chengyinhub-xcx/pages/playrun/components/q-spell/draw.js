@@ -161,14 +161,15 @@ function Play(o) {
   const mine = (x, y) => [(x - B.x) * D, (y - B.y) * D]; // 组件里的 px → 图像素
   const touched = () => { stopDemo(); m.I = 1; G.idle = now(); };
 
-  function put(b, v) {
+  function put(b, v, sure) {
     if (!free()) return;
     const r = m0.put(b, v);
     G.said = false;
     fill(r.from ? [r.v, r.from] : [r.v]);
     out.fire('feel', { name: 'touch' });
     G.idle = now();
-    told(`${b.t}，放进第 ${m0.vs.indexOf(r.v) + 1} 个空`);
+    told(`${b.t}，放进第 ${m0.vs.indexOf(r.v) + 1} 个空`, sure);
+    if (sure) scrub([r.v]);
   }
   function take(v) {
     if (!free() || !v.tile) return;
@@ -180,15 +181,15 @@ function Play(o) {
     if (m0.char(v)) m.soak(round([v])); // 露出服务器揭开的字，本来就看得见
     told(`${t}，拿回来了`);
   }
-  function told(t) {
+  function told(t, sure) {
     paint();
     const n = m0.filled(), all = m0.vs.length;
-    out.set({ said: n < all ? `${t}，还差 ${all - n} 个` : `${t}，点一下匾` });
+    out.set({ said: n < all ? `${t}，还差 ${all - n} 个` : sure ? t : `${t}，点一下匾` });
     out.fire('step', { n, total: all });
   }
-  // 摸不动的人：点一下匾，没摸过的缺口全算摸过
-  function scrub() {
-    m0.vs.filter((v) => !covered(v)).forEach((v) => {
+  // 摸不动的人：点一下匾，没摸过的缺口全算摸过。读屏点字块，放上就算摸过那一格，照网页
+  function scrub(list) {
+    (list || m0.vs).filter((v) => !covered(v)).forEach((v) => {
       if (cy) { m.co.forEach((c) => { const p = c.px[0]; if (c.t0 < 0 && tubeIn([v])(c, B.RW >> 1)) m.touch((p % (B.RW >> 1)) * 2, (p / (B.RW >> 1) | 0) * 2, true); }); return; }
       for (let k = 0; k < 6 && !covered(v); k++) for (let y = 0.08; y < 1; y += 0.1) m.line(v.x, v.y + B.ch * y, v.x + B.cw, v.y + B.ch * (y + 0.05), true);
       m.soak(inGap([v]));
@@ -286,11 +287,11 @@ function Play(o) {
       paint();
       clock.kick(loop);
     },
-    tap(k) {
+    tap(k, read) {
       const b = m0.tiles[k];
       if (!b || !free()) return;
       touched();
-      if (b.v) take(b.v); else put(b);
+      if (b.v) take(b.v); else put(b, null, read);
     },
   };
   // 读屏点缺口：放满了就算摸过，摸过的再点拿回来，空的就选中它
