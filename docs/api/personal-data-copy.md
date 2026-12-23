@@ -16,6 +16,23 @@ Depends on #472 (Apple sign-in nonce) and #473 (account-deletion proof for Apple
 > 4. New error codes: `DATA_COPY_METHOD_NOT_AVAILABLE`, `DATA_COPY_PROOF_WECHAT_APP_FAILED`, `DATA_COPY_APPLE_*`
 >    (one per Apple failure), `DATA_COPY_OTHER_SESSION`, `DATA_COPY_INTERRUPTED`.
 > 5. A download that breaks off (lost connection, server error while writing) does **not** use up a download.
+>
+> **Contract changes on 2026-12-23 (content decisions).** Routes keep their names. Added or changed:
+>
+> 6. Every answer's `data` has `notice`: 文件包含个人信息，请妥善保管 / This file contains personal information. Keep it
+>    safe. Show it on the download page; the file carries the same text.
+> 7. A request that was never downloaded does not count towards "3 in 30 days". Asking again while an unused,
+>    still valid request exists returns **that** request (same `requestNo`) instead of a second one. The fresh
+>    proof is still required, and the request is then bound to the session that gave the new proof.
+> 8. Big accounts are no longer refused (`DATA_COPY_TOO_LARGE` is not returned any more). When a file reaches
+>    its row or size limit it stops and lists every missing section (`missingSections`), and gives
+>    `continueFrom`. Send `continueFrom` back on `/download` to get the next part. Each part counts as one download.
+>    A wrong `continueFrom` gets the new code `DATA_COPY_CONTINUE_INVALID` and uses no download.
+> 9. File content: the member's own phone number is shown in full; provider ids, bank account numbers and payment
+>    references show the last 4 characters, with one line `maskedValues` saying the full value is available on
+>    request. Follows show only the other member's public nickname and the date (no ids). Reports no longer show
+>    who was reported, or the moderators' summary. Messages show `conversation` ("其他用户 / another member", the
+>    group's name, system or customer service) instead of the conversation id. 13 new sections, see the table.
 
 A signed-in member asks for a copy, proves it is really them (the same fresh proof as account
 deletion), and can then download one readable JSON file for 7 days, up to 3 times. The server
@@ -52,9 +69,17 @@ deletion route also calls; which methods an account has comes from `Deregistrati
 - WeChat codes also work once; a failed attempt needs a new code.
 - A member with no method at all gets `DATA_COPY_METHOD_NOT_AVAILABLE`.
 
-Sending the same `requestId` again returns the same request without a new proof (for a lost answer). At most
-3 requests in 30 days. Two requests that arrive at the same moment cannot both slip under that limit: the server
-locks the member's own `ums_member` row, then counts and inserts in one transaction, so they queue.
+Sending the same `requestId` again returns the same request without a new proof (for a lost answer).
+
+Limits:
+
+- At most 3 requests in 30 days, counting only requests that were downloaded at least once. A download that
+  broke off and was given back does not count either.
+- While an unused request (never downloaded, not expired) exists, a new request with a new `requestId` and a
+  fresh proof returns that same request. It is then bound to the session of the new proof; the old session can
+  no longer download it.
+- Two requests that arrive at the same moment cannot both slip under these limits: the server locks the member's
+  own `ums_member` row, then looks for an unused request, counts and inserts in one transaction, so they queue.
 
 Answer (`data`, same shape for `/status`):
 
@@ -65,6 +90,7 @@ Answer (`data`, same shape for `/status`):
 | `requestedAt`, `expiresAt` | times |
 | `maxDownloads`, `downloadCount`, `downloadsLeft` | download counter |
 | `downloadableHere` | `true` only in the signed-in session that gave the proof; elsewhere request a new copy |
+| `notice` | the text for the download page: 文件包含个人信息，请妥善保管 / This file contains personal information. Keep it safe. |
 
 ### `POST /api/privacy/data-copy/status`
 
@@ -81,8 +107,11 @@ is `UNAVAILABLE` when the list is empty. Hide the entry when `availableMethods` 
 ### `POST /api/privacy/data-copy/download`
 
 ```json
-{ "requestNo": "..." }
+{ "requestNo": "...", "continueFrom": { "section": "usageEvents", "afterId": 123456 } }
 ```
+
+`continueFrom` is optional: leave it out for the first file. To get the rest of a file that stopped at a limit,
+send the `continueFrom` object of that file unchanged.
 
 Success: the body **is the file** (`Content-Type: application/json`,
 `Content-Disposition: attachment; filename="chengyin-my-data-<date>.json"`, `Cache-Control: no-store`).
@@ -92,8 +121,9 @@ a failure always has `code` and `errorCode` at the top level, and the file alway
 Checks, in this order; a refused download does not use up a download:
 the request must belong to the signed-in member (another member's `requestNo` gets the same
 `DATA_COPY_NOT_FOUND` as a made-up one), be the signed-in **session** that gave the proof
-(`DATA_COPY_OTHER_SESSION`), not be expired, have downloads left, and the account must not
-be over the size limit. Then one download is taken atomically and the file is streamed.
+(`DATA_COPY_OTHER_SESSION`), not be expired, and have downloads left. A `continueFrom` must name a paged section
+and a whole number from 0 (`DATA_COPY_CONTINUE_INVALID`, checked first). Then one download is taken atomically and
+the file is streamed.
 
 If writing the file fails (the connection drops, the database fails half way), the download is given back. If
 nothing had reached the app yet, it gets `DATA_COPY_INTERRUPTED`; otherwise the file it got is cut off and has no
@@ -135,7 +165,8 @@ error type only (no message, no stack).
 | `DATA_COPY_OTHER_SESSION` | the request is this member's, but was proved in another session: request a new copy |
 | `DATA_COPY_EXPIRED` | more than 7 days after the request |
 | `DATA_COPY_DOWNLOAD_LIMIT` | all 3 downloads used |
-| `DATA_COPY_TOO_LARGE` | more than 200,000 rows; support has to help |
+| `DATA_COPY_CONTINUE_INVALID` | `continueFrom` is not a section and id from a file; no download is used |
+| `DATA_COPY_TOO_LARGE` | not returned any more (2026-12-23): a big account gets the copy in parts |
 | `DATA_COPY_INTERRUPTED` | writing the file failed before anything was sent; the download was given back, try again |
 
 The Apple codes are the deletion codes of #473 with `DEREGISTER_` replaced by `DATA_COPY_`, and the same messages.
@@ -149,20 +180,45 @@ Rate limits: `/request` and `/download` 5 per minute per member.
   "format": "chengyin.personal-data-copy.v1",
   "generatedAt": "2026-12-22T18:00:00+08:00",
   "memberId": 123,
+  "notice": "文件包含个人信息，请妥善保管 / This file contains personal information. Keep it safe.",
+  "maskedValues": "如需完整信息，请联系客服 / Full value on request: contact customer service.",
   "sections": {
     "profile": { "description": "账号资料", "rows": [ { "id": 123, "nickname": "...", "...": "..." } ] },
-    "signInMethods": { "description": "登录方式（脱敏）", "rows": [ { "method": "phone", "linked": true, "value": "138****8000" } ] },
+    "signInMethods": { "description": "登录方式（第三方账号 id 脱敏）", "rows": [ { "method": "phone", "linked": true, "value": "13800138000" } ] },
     "...": {}
   },
   "complete": true
 }
 ```
 
+A file that reached a limit ends like this instead (nothing is cut off silently):
+
+```json
+  "sections": { "...": {}, "usageEvents": { "description": "...", "rows": [ "..." ], "partial": true } },
+  "complete": false,
+  "stoppedAtSection": "usageEvents",
+  "continueFrom": { "section": "usageEvents", "afterId": 123456 },
+  "missingSections": [
+    { "section": "usageEvents", "description": "...", "rows": 250000, "partial": true },
+    { "section": "pageViews", "description": "...", "rows": 12 },
+    { "section": "activeSignIns", "description": "当前仍有效的登录" }
+  ],
+  "howToGetTheRest": "再下载一次并带上 continueFrom 即可拿到其余部分，每一部分计一次下载；下载次数用完时可以重新申请，或联系客服 / Download again with continueFrom to get the rest; each part counts as one download. If no downloads are left, request a new copy or contact customer service."
+```
+
+`missingSections` lists the section where the file stopped, every section after it, and `activeSignIns`; `rows` is
+the number of rows that section has in total. The next part starts with `"continuedFrom": {...}` and that section,
+and is never `complete: true` on its own (the earlier sections are in the earlier file). If the person runs out of
+downloads, a new request or customer service can give the rest.
+
 - Times are ISO-8601 with the +08:00 offset. Columns are the database column names.
 - Each section is read in pages of 500 rows (by id), and written as it is read, so a big account never
-  sits in memory. Above 64 MB the file stops cleanly: `"complete": false, "stoppedAtSection": "<key>"`.
-- Phone numbers in `signInMethods` show the first 3 and last 4 digits; WeChat, Apple and payment
-  provider ids show only "linked" and the last 4 characters.
+  sits in memory. One file holds at most 200,000 rows and 64 MB; then it stops as shown above.
+- The member's own phone number and real name are shown in full. WeChat and Apple ids, payment references and
+  bank account numbers show only the last 4 characters; `maskedValues` says the full value is available on request.
+- Withdrawal name, phone, bank and bank account are stored encrypted (`*_enc`); they are decrypted for the copy
+  (older rows from before the encryption are read as stored). If a value cannot be decrypted, the field is `null`
+  and a field `<name>_unreadable: true` says so.
 - Contact details the member typed into tickets and orders (name, phone, email, address) are stored
   encrypted and are decrypted for the copy; they are the member's own input.
 
@@ -186,7 +242,7 @@ columns. Reasons for leaving a column out:
 | Section | Table | Included | Left out (reason) |
 |---|---|---|---|
 | `profile` | `ums_member` | id, user_type, role, level_id, name, wechat, status, freeze_end_time, login_time, nickname, avatar, sex, area_id, birthday, tag_ids, case_pics, case_introducton, website, work_address, introduction, point, balance, deregister_status, create_time, deregister_apply_time, deregister_execute_after, hero_bg, login_ip (the newest sign-in's address) | password (secret); invite_user_id (other person); mark (staff note); create_by, update_by (staff); del_flag, update_time, nickname_key (technical) |
-| `signInMethods` | `ums_member` | phone (masked), wx_open_id, union_id, apple_id, app_open_id (linked + last 4) | — |
+| `signInMethods` | `ums_member` | phone (in full), wx_open_id, union_id, apple_id, app_open_id (linked + last 4) | — |
 | `addresses` | `ums_member_address` | id, del_flag, full_name, area_code, mobile_phone, province, detail_address, is_default, create_time | member_id (owner); create_by, update_by (staff); update_time, request_id (technical) |
 | `consents` | `consent_record` | id, doc_type, doc_version, scene, event_type, occurred_at, scope_type, scope_id, ip_address (the address the consent was given from) | member_id (owner); request_id, create_time (technical) |
 | `tickets` | `cms_registration` | id, registration_no, parent_order_no, owner_type, owner_id, activity_title, ticket_id, ticket_name, ticket_price, real_name, phone, email, address (decrypted), participate_date, order_num, amounts and points used, payment_status, payment_type, payment_time, registration_status, pay_expire_time, create_time, verification_status, verification_time, points_returned, topic_id, purchase_kind, expires_at, refund_policy_code, refund_policy_version, refund_deadline, source_club_id, first_successful_scan_at, transaction_id (last 4) | member_id (owner); verification_code, qrcode_url (secret); request_fingerprint, phone_hash (hash); verifier_id, party_snapshot_json (other person: staff who scanned, family members on a family ticket); point_deduct_rate, max_point_deduct, fee_platform_rate, source_channel_code (internal); create_by, update_by (staff); request_id, address_id, update_time, source_frozen_at (technical) |
@@ -198,10 +254,10 @@ columns. Reasons for leaving a column out:
 | `clubPosts` | `club_post` | id, del_flag, club_id, content, images, type, like/comment/repost counts, is_pinned, pinned_at, ref_type, ref_id, create_time | author_member_id (owner); hide_lane (internal); version, update_time (technical) |
 | `clubPostComments` | `club_post_comment` | id, del_flag, post_id, content, create_time | member_id (owner) |
 | `reviews` | `ums_comment` | id, del_flag, owner_type, owner_id, rating, contents, reply_id, img_arr, status, create_time | member_id (owner); create_by, update_by (staff); update_time (technical) |
-| `messagesSent` | `im_message` (only `sender_id` = the member) | id, conversation_id, msg_type, content, extra_json, status, create_time, visible_at | sender_id (owner); receiver_id (other person); check_status, trace_id (internal); request_hash (hash); client_message_id (technical). Messages written by others are not read at all. |
+| `messagesSent` | `im_message` (only `sender_id` = the member) | id, `conversation` instead of conversation_id ("其他用户 / another member" for a one-to-one chat, the group's name for a team, hangout or club chat, or system / customer service), msg_type, content, extra_json, status, create_time, visible_at | sender_id (owner); receiver_id (other person); check_status, trace_id (internal); request_hash (hash); client_message_id (technical). Messages written by others are not read at all. |
 | `clubs` | `club_member` | id, del_flag, club_id, role, status, join_time, join_message | member_id (owner); reviewer_member_id (other person); review_reason, reviewed_at (internal) |
-| `following`, `followers` | `ums_member_follow` | id, the other member's id, create_time, plus that member's **public nickname** only | the member's own id (owner); create_by, update_by (staff); update_time (technical) |
-| `reportsMade` | `community_report_case` (only `reporter_member_id` = the member) | id, target_type, target_id, reason_code, reason_label_snapshot, description, evidence_asset_ids_json, stage, estimated_resolve_at, decision_summary, create_time, update_time | reporter_member_id (owner); anonymity_policy, policy_version, priority_snapshot, first_response_minutes_snapshot (internal); payload_hash (hash); request_id, version (technical) |
+| `following`, `followers` | `ums_member_follow` | create_time and the other member's **public nickname** only (the row id is used for paging and not written) | the member's own id (owner); the other member's id (other person); create_by, update_by (staff); update_time (technical) |
+| `reportsMade` | `community_report_case` (only `reporter_member_id` = the member) | id, target_type (kind of target), reason_code, reason_label_snapshot, description (the person's own words), evidence_asset_ids_json, stage (state), estimated_resolve_at, create_time, update_time | reporter_member_id (owner); target_id (other person: who or what was reported); decision_summary (staff: written by moderators, may describe the reported person); anonymity_policy, policy_version, priority_snapshot, first_response_minutes_snapshot (internal); payload_hash (hash); request_id, version (technical) |
 | `shopVisits` | `roam_shop_visit` | id, session_id, source_type, source_id, shop_name, visited_at | member_id (owner); claim_fingerprint (hash) |
 | `placesVisited` | `member_visited_poi` | id, geo_key, poi_name, lat, lng, first_visit_time, poi_key | member_id (owner) |
 | `usageEvents` | `biz_event_log` | id, event_name, source, page_path (path only), biz_type, biz_id, city_code, properties_json (paths cut), occurred_at | member_id (owner); anonymous_id, session_id, idempotency_key, actor_scope, create_time (technical) |
@@ -209,6 +265,19 @@ columns. Reasons for leaving a column out:
 | `interestProfile` | `member_interest_profile` (one row) | city_code, category_weights_json, last_event_at, create_time, update_time | member_id (owner); creator_weights_json (other person: its keys are other members' ids) |
 | `supportTickets` | `cms_support_ticket` (only `member_id` = the member) | id, ticket_no, ticket_type, contact, order_no, content, status, create_time, update_time, source_ip (the address the ticket was sent from) | member_id (owner) |
 
+| `walks` | `roam_session` | id, started_at, finished_at, distance_m, tiles_revealed, pois_found, xp_awarded, status, create_time, location_cleared_at, presence_visible, track_json (the walked track), last_lat, last_lng, last_report_at, finish_result_json | member_id (owner); recall_sent_at, recall_attempts, recall_last_attempt_at, client_session_key (technical: reminder bookkeeping) |
+| `tracks` | `track_draft` | id, name, polyline, distance_m, duration_s, waypoint_json, lit_blocks, status, created_at, updated_at, raw_oss_url (path only, no signature) | member_id (owner) |
+| `timeCapsules` | `member_time_capsule` | id, body, photo_key, unlock_at_ms, created_at_ms, deleted | member_id (owner); payload_hash (hash); request_id (technical) |
+| `withdrawals` | `ums_member_withdrawal` | id, del_flag, withdrawal_amount, service_fee, received_amount, status, create_time, audit_time, handle_time, realname, bank_name, mobilephone (decrypted, in full), bank_account (last 4), payout_reference (last 4) | member_id (owner); the `*_enc` and `*_mask` copies, pii_cipher_version, pii_migrated_at, request_id, pending_member_key, update_time (technical); request_fingerprint (hash); remark, create_by, update_by, audit_by, handle_by (staff) |
+| `wechatWithdrawals` | `member_cash_withdraw` | id, del_flag, amount, status, fail_reason, create_time, submit_time, finish_time, audit_time, openid (last 4) | member_id (owner); out_batch_no, out_detail_no, transfer_batch_id, wechat_detail_id, channel_error_code, wechat_batch_status, last_query_time, balance_deduct_id, balance_refund_id, pending_member_key (technical); trace_id, frozen, frozen_reason, frozen_at (internal: blocking markers); manual_operator, manual_verifier, manual_note, audit_by, frozen_by (staff) |
+| `balance` | `ums_member_balance_detail` | id, del_flag, current_balance, after_balance, change_balance, change_reason, event_type, event_id, change_type, create_time | member_id (owner); coop_settlement_payout_id, update_time (technical); create_by, update_by (staff) |
+| `refunds` | `refund_application` | id, del_flag, refund_no, source_type, source_id, owner_type, owner_id, merchant_id, paid_amount, refund_amount, status, reason (the person's own), reject_reason (the answer the person was shown), reviewed_at, payout_status, payout_method, payout_handled_at, create_time, update_time | member_id (owner); reviewer_id, payout_handler_id, payout_reviewer2_id, payout_reviewed2_at, payout_remark, payout_receipt_url, created_by_user_id (staff); platform_takeover_at (internal); adjustment_created, idempotency_key, payout_submission_state, payout_lease_token, payout_lease_owner, payout_lease_expires_at, fulfillment_sync_queue_at (technical) |
+| `passOrders` | `platform_pass_order` | id, order_no, plan_id, plan_code, price_fen, valid_days, channel, status, paid_time, refund_no, refund_reason, refund_requested_time, refunded_time, cancel_time, create_time, delivery_status, coverage_snapshot, refund_terms_ref, refund_amount_fen, refund_source, review_status, review_apply_reason, review_decision, review_time, transaction_id (last 4) | member_id (owner); request_fingerprint, payment_fact_hash, refund_fact_hash (hash); request_id, payment_fact_id, refund_fact_id, xpay_env, xpay_product_id, xpay_offer_id, delivery_attempts, delivery_next_time, review_channel_receipt, update_time (technical); review_usage_facts (internal: evidence for the refund check); refund_requested_by, review_handler (staff) |
+| `passes` | `platform_pass_membership` | id, order_id, valid_from, valid_to, status, create_time | member_id (owner); update_time (technical) |
+| `workshopOrders` | `workshop_order` | id, order_no, version_id, amount_fen, currency, amount_milliunits, provider, state, license_status, paid_at, refund_no, refund_requested_at, refunded_at, revoked_at, revoke_reason, created_at, apple_transaction_id, apple_original_transaction_id (last 4) | buyer_id (owner); app_account_token (secret); request_hash, payment_fact_hash, refund_fact_hash, apple_fact_hash, apple_revocation_hash, version_review_hash (hash); request_id, payment_fact_id, refund_fact_id, refund_dispatch, apple_bundle_id, apple_environment, apple_product_id (technical) |
+| `bundleOrders` | `explore_bundle_order` | id, registration_id, topic_id, activity_id, paid_amount, valid_from, valid_to, create_time | holder_member_id (owner); snapshot_json, settlement_rule_version, contract_version (internal: the business's contract and settlement terms); product_version, quota_version, policy_version, idempotency_key (technical); request_fingerprint (hash) |
+| `productOrders` | `marketing_product_order` | id, order_no, product_id, product_revision, fulfillment_kind, original_order_id, pay_mode, quantity, unit_cash_price, unit_points_price, total_cash_amount, total_points_amount, currency, product_snapshot_json, status, primary_registration_id, primary_registration_no, registration_ids_json, fulfillment_state, paid_at, refunded_at, revoked_reason, create_time | member_id (owner); gift_recipient_member_id (other person); quote_sign, request_fingerprint (hash); quote_expires_at, payment_fact_type, payment_fact_id, request_id, update_time (technical) |
+| `ticketEntitlements` | `registration_entitlement` (no member column: joined through the member's own `cms_registration` rows) | id, registration_id, chapter_id, topic_id, status, invalid_reason, redeemed_at, create_time, update_time | — |
 | `activeSignIns` | Redis app sessions (not a table) | for each session of this member that is still signed in: loginTime, expireTime, ipaddr, loginLocation, browser, os | the session token and the member id (secret / owner); sessions of other members are never read into the file. If the session store cannot be read, the section says `"unavailable": true` and the rest of the copy is still written. |
 
 ### Own IP addresses and device text
@@ -260,29 +329,34 @@ risk data) and `content_draft.updated_by_device` (draft bookkeeping, not in this
 These sections are read in pages of 500 by `(member, id)` like the others and count towards the same
 row and size limits; `biz_event_log` can be the largest section.
 
-`target_id` of a report and the ids in follows can point at another member; only the id (and, for
-follows, the public nickname) is given, never more.
+Other people appear without any internal id: follows give the public nickname and date, reports the kind of
+target, date, reason and state, and messages "another member" or the group's name.
 
-### Personal data that is NOT in this first copy (needs a decision)
+### Personal data that is NOT in the copy yet
 
-These tables hold data about the member and are **not** read by the copy yet. Each must be either
-added (a new section in `PersonalDataCopyCatalog`) or decided as not needed:
+The decisions of 2026-12-23 are made; the first three groups (walks and tracks; withdrawals, balance and refunds;
+other orders and passes) are built above. These tables hold data about the member and are **not** read by the
+copy yet. They are to be added in this order, the same way (allow-list per column, paging by index, a new index
+migration only where a table is read without one):
 
-| Table(s) | What it is | Proposed |
+| Table(s) | What it is | Decided |
 |---|---|---|
-| `ums_member_identity` | real name and ID card number (encrypted), for publishers | open decision |
-| `ums_member_withdrawal`, `member_cash_withdraw`, `ums_member_balance_detail` | withdrawals with bank details, balance history | add, with bank account masked |
-| `refund_application` | refunds | add |
-| `platform_pass_order`, `platform_pass_membership`, `workshop_order`, `coop_order`, `explore_bundle_order`, `marketing_product_order`, `oms_ticket`, `registration_entitlement` | other order and pass types | add |
-| `member_badge`, `member_collectible`, `member_growth`, `member_exp_earned` | achievements | add |
-| `roam_session`, `track_draft`, `member_time_capsule` | walks, recorded tracks, time capsules (location history) | add |
-| `community_post_member_action`, `cms_topic_like`, `cms_activity_like`, `club_post_like`, `ums_comment_like` | likes and bookmarks | add |
-| `community_post_media`, `app_media_asset` | uploaded photos and media | add (links only) |
-| `community_report_appeal`, `community_post_appeal` | appeals the member made | add |
-| `im_conversation_member`, `play_team_member`, `celebration_board_member` | memberships in chats and teams | add ids only |
 | `merchant_crm_marketing_consent`, `minor_guardian_authorization`, `member_spoiler_preference` | other choices and consents | add |
-| `member_analytics_preference` | the person's usage-data choice | add after `master` is merged into this branch (the table comes with #469, which this branch does not have yet) |
-| `merchant_lead`, merchant and club owner tables | data of members who are also merchants or club hosts | open decision |
+| `community_post_media`, `app_media_asset` | uploaded photos and media | add (links only) |
+| `member_badge`, `member_collectible`, `member_growth`, `member_exp_earned` | achievements and growth | add |
+| `community_post_member_action`, `cms_topic_like`, `cms_activity_like`, `club_post_like`, `ums_comment_like` | likes and bookmarks | add |
+| `community_report_appeal`, `community_post_appeal` | appeals the member made | add |
+| `im_conversation_member`, `play_team_member`, `celebration_board_member` | memberships in chats and teams | add, without other people's ids |
+| `ums_member_identity` | publishers: real name and ID card number (encrypted) | add: real name in full, ID number masked with the "full value on request" line |
+| `merchant_lead`, merchant and club host applications | members who are also merchants or hosts | add only what the person gave about themselves in the application (name, phone, address, ID data under the same rule); never sales, settlement or staff data of the business, never customers |
+| `member_analytics_preference` | the person's usage-data choice | add after `master` is merged into this branch (the table comes with #469) |
+
+Decided as not needed, because they are data of a business, not of the person:
+
+| Table | What it is | Why it is left out |
+|---|---|---|
+| `coop_order` | cooperation and revenue-share orders between a publisher and a partner (`from_id`, `to_id`, share rate, fees, deposit, terms) | sales and settlement data of the business |
+| `oms_ticket` | ticket types a publisher created for an activity (`member_id` is the creator: price, inventory, meeting point, refund rule) | the business's product set-up; the person's own tickets are in `tickets` |
 
 ### Compared with account deletion
 
@@ -293,7 +367,7 @@ added (a new section in `PersonalDataCopyCatalog`) or decided as not needed:
 | `ums_member` | anonymises | yes (`profile`, `signInMethods`) |
 | `cms_registration` | removes personal fields, keeps the money facts | yes (`tickets`) |
 | `oms_order` | removes receiver details, keeps the money facts | yes (`orders`) |
-| `ums_member_withdrawal`, `member_cash_withdraw` | removes name, bank account, phone, openid | **no** (see above) |
+| `ums_member_withdrawal`, `member_cash_withdraw` | removes name, bank account, phone, openid | yes (`withdrawals`, `wechatWithdrawals`) |
 | `merchant_lead` | removes phone, name, address | **no** (see above) |
 | `community_post`, `community_post_revision`, `community_post_appeal`, governance content, outbox, media | prepares erasure, scrubs, orphans media | posts yes; revisions, appeals, media **no** |
 | `community_post_comment` | anonymises | yes (`postComments`) |
@@ -302,13 +376,20 @@ added (a new section in `PersonalDataCopyCatalog`) or decided as not needed:
 | `ums_member_address` | deletes | yes (`addresses`) |
 | roam hangouts | closes | **no** |
 | sessions | revoked | n/a |
-| `member_data_copy_request` | deletes (added here) | n/a (the record of this feature) |
+| `member_data_copy_request` | keeps the row without content: `member_id` becomes 0, the client `requestId` and the session hash are cleared; date, kind of proof, counts and whether it was downloaded stay (added here) | n/a (the record of this feature) |
 
-Tables in the copy that deletion does **not** touch today: `consent_record`, `ums_member_points_detail`,
+Tables in the copy that deletion does **not** touch on this branch: `consent_record`, `ums_member_points_detail`,
 `roam_stamp`, `club_post`, `club_post_comment`, `ums_comment`, `im_message`, `club_member`,
 `ums_member_follow`, `community_report_case`, `roam_shop_visit`, `member_visited_poi`.
 
+This table is older than `master`: `AccountFootprintEraser` on `master` covers more. It is updated after `master`
+is merged into this branch, together with `AccountFootprintErasureScenarios` and `AccountDataInspector` for the
+kept request record.
+
 ## Joined accounts (#468, not built on here)
+
+**Joined accounts must be covered by the copy before accounts can be joined (#468).** Until then a joined
+person's copy would miss the rows listed below.
 
 Draft #468 lets support join two accounts of one person; the closed account keeps some of its rows. The copy reads
 by the signed-in member id only, so today a member whose accounts were joined would **not** get, from the closed
@@ -330,7 +411,7 @@ What the later step has to do, once #468 is merged:
 2. Read each section for the surviving id **and** those closed ids, and mark each row with the account it is
    stored on (`sourceAccount: "current" | "joined"`), so the copy is complete and the person can tell them apart.
 3. Add the closed account's profile and sign-in methods as their own section, masked like today.
-4. Count those rows in the 200,000-row limit, and extend `PersonalDataCopyMySqlIT` with a joined pair.
+4. Count those rows in the per-file limits, and extend `PersonalDataCopyMySqlIT` with a joined pair.
 5. The proof and the download stay with the surviving account; a closed account cannot sign in.
    (Whether account deletion must also clear the closed account's rows is a separate question for #468.)
 
@@ -367,13 +448,33 @@ member with 5,600: before the migration the plain query uses `idx_biz_event_memb
 `tms_browse_record` already has `idx_member_id (member_id)` (InnoDB adds the id), and `member_interest_profile`
 is keyed by `member_id`, so they need nothing.
 
-**Order for switching on:** run both index migrations before setting `feature.flag.personalDataCopy` to
-`true`. Without `idx_biz_event_member_id` and `idx_support_ticket_member_id` the two page queries are refused
-by MySQL, so the download would fail. With the switch off (the default) nothing reads these tables.
+Sections added on 2026-12-23: `refund_application` has no index that starts with `member_id`, so
+`migration_20261224_personal_data_copy_refund_index.sql` adds `idx_refund_application_member_id (member_id, id)`
+the same way (undo steps in its header), and the page query names it. The others already have a member index:
+`roam_session.idx_member`, `track_draft.idx_member (member_id, status)`,
+`member_time_capsule.idx_capsule_member_page`, `ums_member_withdrawal.idx_member_id`, `member_cash_withdraw.idx_cw_member`,
+`ums_member_balance_detail.idx_member_id`, `platform_pass_order.idx_platform_pass_order_member`,
+`platform_pass_membership.idx_platform_pass_membership_member`, `workshop_order.idx_workshop_licenses (buyer_id, id)`,
+`explore_bundle_order.idx_bundle_order_holder`, `marketing_product_order.idx_marketing_order_member`;
+`registration_entitlement` is read through the member's `cms_registration` rows (`idx_reg_member_request`) and its
+`uk_entitlement (registration_id, chapter_id)`. Where a second member-prefixed index exists the withdrawal and
+balance page queries name the plain member index, so the optimizer cannot pick the other one and sort. Indexes
+whose second column is not the id (`track_draft`, the pass, bundle and product orders) sort the person's own rows
+of that table for each page; these tables hold a few rows per person.
+
+**Order for switching on:** run the three index migrations before setting `feature.flag.personalDataCopy` to
+`true`. Without `idx_biz_event_member_id`, `idx_support_ticket_member_id` and `idx_refund_application_member_id`
+those page queries are refused by MySQL, so the download would fail. With the switch off (the default) nothing
+reads these tables.
 
 ## Storage
 
 `member_data_copy_request` (migration `chengyinhub-admin/sql/migration_20261222_personal_data_copy.sql`,
 undo steps in its header): member, random `request_no`, the client `requestId`, the SHA-256 of the session that
-gave the proof (`proof_session_hash`), requested time, expiry, max downloads, download count, last download time.
-Nothing about the content of the copy. Deleted on account deletion.
+gave the proof (`proof_session_hash`), the kind of proof (`proof_method`: `SMS`, `WECHAT`, `WECHAT_APP`, `APPLE`),
+requested time, expiry, max downloads, download count, last download time. Nothing about the content of the copy.
+
+On account deletion the row is kept without content, as the record that the request was answered: `member_id`
+becomes 0, `client_request_id` and `proof_session_hash` are cleared; the dates, the kind of proof, the counts and
+whether it was downloaded stay. Such rows are kept until **three years after the request**. Removing them then is
+to be added to the retention job later; it is not part of this change.
