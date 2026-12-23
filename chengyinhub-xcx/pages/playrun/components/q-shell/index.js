@@ -59,7 +59,7 @@ Component({
       put('on', v.open); put('phase', v.phase); put('receipt', v.receipt); put('q', v.data);
       put('kind', v.open && v.ph !== 'enter' ? v.kind : ''); put('entering', v.ph === 'enter');
       const note = v.msg ? L.note(v.msg, f) : null, r = v.reply;
-      put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: v.msg, bad: v.bad, own: v.bad && v.kind === 'choice', wait: v.wait, off: v.off, long: !!note && note.long, noteMax: note ? note.max : 0, step: v.step, ready: v.ready });
+      put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: v.msg, bad: v.bad, own: v.bad && v.kind === 'choice' && !v.loose, wait: v.wait, off: v.off, long: !!note && note.long, noteMax: note ? note.max : 0, step: v.step, ready: v.ready });
       put('bare', v.kind === 'choice-dot' || v.kind === 'story');   // 圆形句号、剧情选择自己画题面、反馈和等待的样子
       put('pets', v.open && v.ph !== 'enter');
       if (v.data) put('stem', L.stem(v.data.q, v.data.body, f));
@@ -169,7 +169,8 @@ Component({
 
     /* ---------- 题组件和手 ---------- */
     _busy(on) { this._poke(); this._m.busy(on, this._clk.now()); this._flush(); },
-    onAnswer(e) { this._poke(); this._m.answer((e.detail || {}).answer, this._clk.now()); this._flush(); },
+    // 排序现在发的是 {order}，没包 answer 那一层（API.md 是 {answer}）；两种都认，它改好以后这里可以收回去
+    onAnswer(e) { const d = e.detail || {}; this._poke(); this._m.answer(d.answer || d, this._clk.now()); this._flush(); },
     onStep(e) { this._poke(); this._m.step(e.detail, this._clk.now()); this._flush(); },
     onSettle(e) { if ((e.detail || {}).box) this._petBox = e.detail.box; this._m.settle(e.detail, this._clk.now()); this._flush(); },
     onFeel(e) { this.fireFeel((e.detail || {}).name); },
@@ -180,8 +181,8 @@ Component({
     onNext() { this._m.next(this._clk.now()); this._flush(); },
     onClose() { this.fireAct('close'); },
     onPetAct(e) { if ((e.detail || {}).type === 'pet.hint') this.onHint(); },
-    /* 圆形句号整屏翻色：胶囊和时间跟着换。dark = 这时的底是深的，字用白 */
-    onTone(e) { const t = e.detail || {}; this._toned = true; this._bar(!!t.dark, t.ms); if (t.ink) this.setData({ ink: t.ink }); },
+    /* 圆形句号整屏翻色：胶囊和时间跟着换。dark = 这时的底是深的，字用白。bg 是空 = 收尾了，底还给故事，返回按钮的圆底也回来 */
+    onTone(e) { const t = e.detail || {}; this._toned = true; this._bar(!!t.dark, t.ms); this.setData({ ink: t.bg === '' ? '' : t.ink || '' }); },
     _toneBack() { if (this._toned) { this._toned = false; this.setData({ ink: '' }); this._bar(!palette(this.properties.look, this.properties.pal).lt, 200); } },
     _bar(dark, ms) { if (typeof wx.setNavigationBarColor === 'function') wx.setNavigationBarColor({ frontColor: dark ? '#ffffff' : '#000000', backgroundColor: dark ? '#000000' : '#ffffff', animation: { duration: Number(ms) || 0, timingFunc: 'linear' }, fail() {} }); },   /* ds-ok 微信 API 只收这两个字面色 */
     noop() {},
