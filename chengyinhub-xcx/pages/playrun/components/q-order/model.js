@@ -412,8 +412,9 @@ function createModel(o) {
       on('feel', 'end');
       on('settle', { seq: g.seq, ok: true });
     },
-    // 直接到演完的样子。返回 true 说明是答对的，要画面接着合上
-    skip() {
+    // 直接到演完的样子。返回 true 说明是答对的，要画面接着合上。
+    // trace：答错也把痕迹补到底，错位的字才看得全
+    skip(trace) {
       g.demo = null;
       if (g.ph === 'in' || g.ph === 'show') {
         g.ph = 'play';
@@ -426,6 +427,12 @@ function createModel(o) {
         else {
           for (let k = 1; k < n; k += 1) if (g.res.wrong && g.res.wrong.indexOf(at(k).id) >= 0) g.fault[k] = g.T - 9;
           finish(g.T);
+          if (trace) {
+            fx.wipe();
+            g.clr = 0;
+            g.front = g.end + 2;
+            fx.sweep(START, g.front, LX + cx, Math.max(0, g.T - 9), 0);
+          }
         }
       }
       if (settle) settle.at = g.T;

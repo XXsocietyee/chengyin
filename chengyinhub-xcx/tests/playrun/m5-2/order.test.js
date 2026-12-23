@@ -251,4 +251,124 @@ t('大字答对以前不出现在组件的任何文字里', () => {
   assert(/if \(r\.all \|\| \(r\.ok && data\)\) game\.setWord\(data\.word\)/.test(js));
   assert(!/console\./.test(js + fs.readFileSync(require.resolve(DIR + 'draw.js'), 'utf8')));
 });
+// ---- 答错以后露出错位的字：假画布跑真的 draw.js，记下画过哪些字 ----
+const { createOrder } = require(DIR + 'draw.js');
+const { createStrips, palette } = require(DIR + 'strips.js');
+const { colors } = require('../../../pages/playrun/components/q-kit/colors.js');
+const { fakeClock } = require('../../../pages/playrun/core/clock.js');
+const WORD = '末班船';
+const rowOf = (y) => (y * 7) % 251; // 假的字形：每一行一个深浅，裁到哪一段看得出来
+function paper2d(texts) {
+  const img = (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) });
+  const own = {
+    measureText: (s) => ({ width: Array.from(s).length * 14 }),
+    fillText: (s) => texts.push(s),
+    createImageData: img,
+    getImageData(_x, _y, w, h) {
+      const m = img(w, h);
+      for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) m.data[(y * w + x) * 4 + 3] = rowOf(y);
+      return m;
+    },
+    createRadialGradient: () => ({ addColorStop() {} }),
+    createLinearGradient: () => ({ addColorStop() {} }),
+  };
+  return new Proxy(own, { get: (o, k) => (k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+}
+function board(look, over) {
+  const texts = [];
+  const doc = { createElement: () => { const c = { ownerDocument: doc, width: 1, height: 1 }; const x = paper2d(texts); c.getContext = () => x; return c; } };
+  const clock = fakeClock(45);
+  const log = [];
+  const game = createOrder(Object.assign({
+    canvas: doc.createElement(), clock, look, pal: 'default', area: Object.assign(area(320, 480), { dpr: 1 }), on: (n, d) => log.push([n, d]),
+    data: Object.assign({ items: ['d', 'b', 'a', 'c'].map((id) => ({ id, label: `${id}一条` })), word: '', peek: null }, over),
+  }, over && over.reduced ? { reduced: true } : null));
+  const run = (sec) => { for (let i = Math.round(sec / 0.045); i > 0; i -= 1) clock.adv(45); };
+  const until = (f, sec) => { for (let i = Math.round(sec / 0.045); i > 0 && !f(); i -= 1) clock.adv(45); assert(f(), `等不到 ${f}`); };
+  const drew = () => Array.from(WORD).some((c) => texts.includes(c));
+  return { game, g: game.model.g, L: game.layout, log, run, until, drew };
+}
+const PEEK = { text: WORD, at: { a: 0, b: 1, c: 2, d: 3 } };
+const MISS = { ok: false, wrong: ['b', 'a', 'c'], seq: 1 };
+const swept = (b) => { b.until(() => b.g.ph === 'play' && !b.g.clr, 6); b.game.model.run(); b.game.kick(); b.run(1.2); };
+
+['paper', 'survival', 'stardust'].forEach((look) => t(`${look}：每条裁到的是自己该有的那一段`, () => {
+  const lay = layout(['一', '二', '三'], area(), look, 'x', px);
+  const C2 = colors(look, 'default');
+  const make = (w, h) => { const canvas = { width: Math.ceil(w), height: Math.ceil(h) }; return { canvas, ctx: paper2d([]), free() {} }; };
+  const S = createStrips(Object.assign({}, lay, { C: C2, K: palette(C2), make, font: '14px x' }));
+  const parts = lay.L.map((l, i) => S.mk(i, lay.h, [l]));
+  const at = [2, 0, 1];
+  let bloomed = 0;
+  S.wordJobs(WORD, parts.map((p, i) => [() => p, at[i] * lay.h]), () => { bloomed += 1; }).forEach((f) => f());
+  assert.strictEqual(bloomed, 1);
+  parts.forEach((p, i) => {
+    const k = p.rh >> 1;
+    const got = p.M[k * p.rw + (p.rw >> 1)];
+    assert(Math.abs(got - rowOf(at[i] * lay.h * 2 + k) / 255) < 1e-6, `第 ${i} 条裁错了`);
+  });
+}));
+LOOKS.forEach((look) => t(`${look}：第一次错，字浮出来了工具才过第一道缝；判以前一个字都没画`, () => {
+  const b = board(look);
+  swept(b);
+  const line = b.L.top + b.L.h;
+  assert(b.g.waiting && b.g.front < line && !b.drew());
+  b.game.receipt(MISS);
+  b.game.setPeek(PEEK);
+  b.run(0.4);
+  assert(b.drew());
+  assert(b.g.front < line && !Object.keys(b.g.fault).length, '字还没出来就过去了');
+  b.until(() => b.g.over, 6);
+  assert.deepStrictEqual(Object.keys(b.g.fault), ['1', '2', '3']);
+  b.run(1.6);
+  assert.deepStrictEqual(b.log.filter((x) => x[0] === 'settle').map((x) => x[1]), [{ seq: 1, ok: false }]);
+  assert.strictEqual(b.game.word, ''); // 读屏念的那个词，答对才有
+  b.game.model.down([100, b.L.top + 10]);
+  b.game.kick();
+  b.run(0.5);
+  assert(b.g.front < b.L.top && !Object.keys(b.g.fault).length, '手一动没散');
+  b.game.free();
+}));
+t('没有 peek：和以前一样，一个字都不画', () => {
+  const b = board('paper');
+  swept(b);
+  b.game.receipt(MISS);
+  b.game.setPeek(null);
+  b.until(() => b.g.over, 4);
+  b.run(1.6);
+  assert(!b.drew());
+});
+t('重进时已经错过：打开就备好字；再错、再对都接得上', () => {
+  const b = board('paper', { peek: PEEK });
+  b.until(() => b.g.ph === 'play' && !b.g.clr, 6);
+  assert(b.drew());
+  assert.strictEqual(b.game.word, '');
+  swept(b);
+  b.game.receipt(MISS);
+  b.game.setPeek(Object.assign({}, PEEK)); // 同一份重复给，不重做
+  b.until(() => b.g.over, 2);
+  b.run(1.5);
+  b.g.s.forEach((s) => { s.slot = PEEK.at[s.id]; });
+  b.game.model.run();
+  b.game.kick();
+  b.run(2);
+  b.game.receipt({ ok: true, wrong: null, seq: 2 });
+  b.game.setWord(WORD);
+  assert.strictEqual(b.game.word, WORD);
+  b.until(() => b.g.ph === 'done', 9);
+});
+t('减弱动态、跳到演完：错位的字也露得出来', () => {
+  const b = board('survival', { peek: PEEK, reduced: true });
+  swept(b);
+  b.game.receipt(MISS);
+  b.game.skip();
+  b.run(0.2);
+  assert(b.g.over && b.g.front > b.L.top + b.L.H);
+  assert.deepStrictEqual(Object.keys(b.g.fault), ['1', '2', '3']);
+});
+t('错位的字不进读屏和状态', () => {
+  const js = require('node:fs').readFileSync(require.resolve(DIR + 'index.js'), 'utf8');
+  assert.strictEqual((js.match(/peek/gi) || []).length, 2); // 只有 follow() 里转给画布那一行
+  assert(/else if \(data\) game\.setPeek\(data\.peek\);/.test(js));
+});
 console.log(done.map((n) => `✓ ${n}`).join('\n') + `\n${done.length} 项全过`);

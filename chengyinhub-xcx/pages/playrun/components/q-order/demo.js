@@ -20,6 +20,15 @@ function scene(at, steps, over) {
       let state = { run: { enabled: true, words: [] }, stop: 3 };
       if (o.done) state.run.judges = { 3: { stop: 3, kind: 'order', seq: 1, result: 'solved', bad: [], done: { order: o.answer } } };
       if (o.done) state.run.words = [{ stop: 3, text: o.word }];
+      // 服务器答错以后会带 peek；假判题器还没有这个字段，在这里补上
+      const peek = () => {
+        const j = state.run.judges[3];
+        if (o.peek !== false && j.result === 'wrong') j.peek = { text: o.word, at: Object.fromEntries(o.answer.map((id, i) => [id, i])) };
+      };
+      if (o.missed) {
+        state = check(state, { order: o.ids }, o.answer);
+        peek();
+      }
       const data = contract.question(kit, env.look, state);
       const top = o.top || 179;
       const area = { w: env.W, h: env.H, top, bottom: env.H - 40, dpr: env.dpr };
@@ -39,10 +48,13 @@ function scene(at, steps, over) {
         wait(o.wait, () => {
           const s = contract.submit(data, d);
           state = check(state, s.payload, o.answer);
+          peek();
           const r = contract.receipt(kit, data, state);
           if (r.all) state.run.words = [{ stop: 3, text: o.word }];
+          const now = contract.question(kit, env.look, state);
           game.receipt(r);
-          if (r.all) game.setWord(contract.question(kit, env.look, state).word);
+          if (r.all) game.setWord(now.word);
+          else game.setPeek(now.peek);
         });
       };
       game = createOrder({
@@ -92,6 +104,28 @@ module.exports = {
     held: scene([3300], (s) => s.drag(GO, s.row(0), s.row(2.6), 0.8, true)),
     waiting: scene([4200], (s) => s.drag(GO, s.tool, s.foot, 0.9, true), { never: true }),
     wrong: scene([3500, 5600], (s) => s.drag(GO, s.tool, s.foot, 1, false)),
+    // 一条一条露出来 · 手一动条就散
+    peek: scene([2900, 3100, 3300, 3700, 4300], (s) => s.drag(GO, s.tool, s.foot, 1, false)),
+    scatter: scene([5500, 5700, 6100], (s) => {
+      s.drag(GO, s.tool, s.foot, 1, false);
+      s.drag(5.6, s.row(0), s.row(1.4), 0.4, true);
+    }),
+    // 换了顺序再错，字跟着条走
+    wrong2: scene([5600, 10000], (s) => {
+      s.drag(GO, s.tool, s.foot, 1, false);
+      s.drag(6, s.row(0), s.row(3), 0.6);
+      s.at(7.2, () => s.model.run());
+    }),
+    // 上次答错过，重进再捋
+    back: scene([2300, 5600], (s) => s.drag(GO, s.tool, s.foot, 1, false), { missed: true }),
+    // 服务器没给字：只有材料的痕迹
+    nopeek: scene([5600], (s) => s.drag(GO, s.tool, s.foot, 1, false), { peek: false }),
+    // 网很慢，痕迹早就定住了，字照样浮出来
+    slow: scene([8000, 12000], (s) => s.drag(GO, s.tool, s.foot, 1, false), { wait: 6 }),
+    skip: scene([3900], (s) => {
+      s.drag(GO, s.tool, s.foot, 0.6, false);
+      s.at(3.3, () => s.game.skip());
+    }),
     right: scene([3500, 5300, 6200, 9000], (s) => {
       s.at(GO, s.sort);
       s.drag(3, s.tool, s.foot, 1, false);
