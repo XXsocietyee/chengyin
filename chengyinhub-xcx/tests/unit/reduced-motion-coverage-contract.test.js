@@ -19,10 +19,11 @@ const path = require('node:path')
 const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
-const SKIP_DIR = new Set(['node_modules', 'miniprogram_npm', 'tests', 'docs', 'images', '.git'])
+const SKIP_DIR = new Set(['node_modules', 'miniprogram_npm', 'tests', 'scripts', 'docs', 'images', '.git'])
 const KILL = String.raw`(?:animation\s*:\s*none|animation-duration\s*:|animation-iteration-count\s*:|animation-play-state\s*:\s*paused|opacity\s*:\s*0)`
 // 非捕获组:带捕获会把 REDUCED_RULE 的分组序号顶掉,导致规则体读成了这个分组、兜底集合恒为空
-const REDUCED = String.raw`(?:reduced-motion|motion-reduced|--reduced|--static|is-static)`
+// 2026-12-23 掷骰分包把这一态叫 still(.still / .is-still / .xx--still / .rf-still),写法和别处的 --reduced 一样
+const REDUCED = String.raw`(?:reduced-motion|motion-reduced|--reduced|--static|is-static|[.-]still\b)`
 /** 通配式兜底:`.xx--reduced view, .xx--reduced text … { animation: none }` —— 覆盖整页 */
 const BLANKET = new RegExp(String.raw`${REDUCED}[^{]*\b(?:view|text|image|\*)\b[^{]*\{[^}]*${KILL}`, 's')
 /** 逐条兜底:收集所有 reduced 规则命中的类名,animated 选择器必须在里面 */
@@ -68,7 +69,7 @@ function movingUnguarded(source) {
     for (const rule of css.matchAll(REDUCED_RULE)) {
       if (!new RegExp(KILL, 's').test(rule[2])) continue
       for (const cls of rule[1].matchAll(/\.[\w-]+/g)) {
-        if (!/reduc|static/.test(cls[0])) guardedClasses.add(cls[0])
+        if (!/reduc|static|still$/.test(cls[0])) guardedClasses.add(cls[0])
       }
     }
   }
@@ -77,7 +78,7 @@ function movingUnguarded(source) {
   const hits = []
   for (const m of css.matchAll(/([^{}]+)\{([^}]*animation:\s*([a-zA-Z][\w-]*)[^};]*)[;}]/g)) {
     const selector = m[1].trim().split('\n').pop().trim()
-    if (/reduc|static/.test(selector)) continue
+    if (/reduc|static|[.-]still\b/.test(selector)) continue
     const name = m[3]
     const body = frames[name] || ''
     const moves = /transform\s*:\s*[^;]*(translate|scale|rotate)/.test(body)
