@@ -5,7 +5,7 @@ const LOOKS = ['stardust', 'paper', 'survival', 'cyber'], left = c => Object.val
 const deal = (name, o) => { const c = Object.assign({}, CASES[name], o && o.case), v = createServer(c), x = rig(Object.assign({ kind: c.kind, run: v.state(), net: (t, p) => ({ ms: 200, run: v.act(t, p) }) }, o)); x.v = v; return x; };
 /* 走到某一步停下 */
 const to = async (x, st) => { await x.until('wait'); if (st === 'wait') return; x.s.flow.cast([0.2, -1.2]); if (st === 'net') return x.go(60); await x.until(st); if (st === 'roll' || st === 'show') await x.go(300); };
-const finish = async x => { for (let i = 0; i < 4 && x.s.flow.st !== 'done'; i++) { await x.until(['ask', 'done', 'wait']); if (x.s.flow.st === 'ask') x.s.flow.accept(); else if (x.s.flow.st === 'wait') x.s.flow.cast([0, -1]); await x.go(16); } await x.until('done'); };
+const finish = async x => { for (let i = 0; i < 4 && x.s.flow.st !== 'done'; i++) { await x.until(['ask', 'done', 'wait']); if (x.s.flow.st === 'ask') { await x.go(32); x.s.flow.accept(); } else if (x.s.flow.st === 'wait') x.s.flow.cast([0, -1]); await x.go(16); } await x.until('done'); };
 
 test('落定到能点下一步 ≤ 4000 毫秒：每种结局、四套主题，真的骰子真的输赢', async t => {
   const rows = []; for (const k of Object.keys(CASES)) { const look = LOOKS[rows.length % 4], x = deal(k, { look }); await x.until('wait'); x.s.flow.cast([0.2, -1.2]); await x.until(['ask', 'done']); const ms = x.clock.now() - x.s.flow.landed; rows.push(`${k} ${Math.round(ms)}`); assert.ok(ms <= 4000, k + ' ' + ms); x.free(); }

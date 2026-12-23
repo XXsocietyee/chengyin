@@ -33,7 +33,7 @@ const bar = (A, w, by, n) => { for (let y = Math.round(by + 9); y < by + 9 + n; 
 /* 用系统字画：iPhone 上是圆体，和原型一样。没有笔、或者画出来是空的，回 null */
 function pen(S, t, k, f, by) {
   const [w, h] = CELL, c = S.pen; if (!c) return null;
-  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.fillStyle = c.strokeStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.fillStyle = c.strokeStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; /* ds-ok 画的是蒙版，不是颜色 */
   c.font = FONT[k](f);
   const sx = Math.min(1, (t.length > 2 ? 108 : 104) / c.measureText(t).width);
   c.save(); c.translate(w / 2, by); c.scale(sx, 1); c.fillText(t, 0, 0);

@@ -27,7 +27,7 @@ function createUi(o) {
     }, done);
   }
   const ui = {
-    say(t, ms) { bubT = 0; if (!t) { bub.on = false; put('bubOn', false); return; } bub = { on: true, text: t, fit: null, room: -1 }; put('bub', { text: t, lines: '' }); put('bubOn', true); if (ms !== 0) bubT = clock.now() + (ms || 1600 + t.length * 110); },
+    say(t, ms) { bubT = 0; if (!t) { bub.on = false; put('bubOn', false); return; } bub = { on: true, text: t, fit: null, room: -1 }; put('bubOn', true); if (ms !== 0) bubT = clock.now() + (ms || 1600 + t.length * 110); },
     row(list) { row = list; place(); put('row', list.map((b, i) => ({ id: i, k: b.k, n: b.n, src: icons(b) }))); put('fly', list.map(() => '')); put('used', list.map(() => false)); put('rowCls', list.length > 8 ? 'many' : ''); },
     hit(i) { cell('used', i, true); },
     fly(i, ms, s1, leap, to) { if (leap) put('leapAt', i); if (spots[i]) lob(spots[i], to, ms, s1, 'fly', i); },
@@ -69,7 +69,7 @@ function createUi(o) {
       if (trails.length) { const n = trails.length; trails.forEach(t => { t.t += ms; }); trails = trails.filter(t => t.t < 320); if (trails.length !== n && (!trails.length || n - trails.length > 2)) put('trails', trails.map(t => ({ id: t.id, x: t.x, y: t.y }))); }
       if (bubT && clock.now() > bubT) { bubT = 0; bub.on = false; put('bubOn', false); }
       if (bub.on && head) {
-        const room = Math.round((head.top - 12) / 4) * 4; if (room !== bub.room) { bub.room = room; bub.fit = layout(bub.text, { W, bottom: room, top: o.top || 0, cap: o.cap }); put('bub', { text: bub.text, lines: bub.fit.lines.join('\n') }); }
+        const room = Math.round((head.top - 12) / 4) * 4; if (room !== bub.room) { bub.room = room; bub.fit = layout(bub.text, { W, bottom: room, top: o.top || 0, cap: o.cap }); put('bubLines', bub.fit.lines.join('\n')); }
         const f = bub.fit, w = f.w, x = clamp(head.x + 18, w / 2 + 14, Math.max(w / 2 + 14, f.right - w / 2)), y = head.top - 12 - f.h, beak = clamp(head.x - x, -w / 2 + 22, w / 2 - 22), st = `width:${w}px;height:${f.h}px;padding:${f.py}px ${f.px}px;font-size:${f.size}px;line-height:${f.lh}px;`;
         if (Math.abs((ui.bx || 0) - x) + Math.abs((ui.by || 0) - y) > 0.8 || ui.bs !== st) { ui.bx = x; ui.by = y; ui.bs = st; put('bubStyle', `${st}transform:translate(${px(x - w / 2)},${px(y)})`); put('tip', px(w / 2 + beak - 7)); }
       }
