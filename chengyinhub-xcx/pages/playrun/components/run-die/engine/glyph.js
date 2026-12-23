@@ -4,7 +4,7 @@ const {clamp, NUMF, dot} = require('./geom');
 const {fill, width} = require('./digits');
 const now = () => Date.now();   // 只用来量「这一帧算了多久」，动画不看它
 const CELL = [128, 160], UNIT = 200, SPR = 32, LIFT = -.062, FS = [116, 122, 146, 116];
-const FAT = 5;   // 纸本：原型是一种粗细的文楷，浏览器先加粗，再描 6 点宽的边
+const FAT = 3;   // 纸本的字往外描 3 点：原型是 6 点宽的描边，一半在字外面。逐点比过，和浏览器画出来的一样
 const FONT = [f => `700 ${f}px ui-rounded,"SF Pro Rounded",-apple-system,"PingFang SC",sans-serif`, null, f => `800 ${f}px "DIN Condensed","Arial Narrow",-apple-system,"PingFang SC",sans-serif`, f => `400 ${f}px ui-rounded,"SF Pro Rounded","PingFang SC",sans-serif`];
 /* 一维距离变换（Felzenszwalb），横一遍竖一遍 */
 function edt(g, w, h) {
