@@ -8,7 +8,10 @@ const judgeSeq = (run, stop) => {
   const one = (run.judges && run.judges[stop]) || (run.judge && run.judge.stop === stop ? run.judge : null);
   return one ? one.seq : 0;
 };
-const itemAt = (run, stop) => (run.items || []).find((i) => i.stop === stop);
+// 同一站可能有两件：答对送的，和宠物模式里问话送的（from 是 ask）
+const itemAt = (run, stop, from) => (run.items || []).find((i) => i.stop === stop && (i.from || '') === (from || ''));
+// 支线的提示看过几条就是几，不花幸运；主线的看 swaps
+const hintSeq = (run, stop) => (stop === 0 ? ((run.side || {}).hints || []).length : run.swaps || 0);
 
 // params(run, ...参数) → 要交的字段；landed(run, 交过的字段) → 服务器上这一步到底做成没有
 // again：断网没做成时，等玩家再扔一次，不替他补交
@@ -34,14 +37,24 @@ const ACTIONS = {
     params: (run, stop, payload) => ({ stop, seq: judgeSeq(run, stop), payload: JSON.stringify(payload) }),
     landed: (run, p) => judgeSeq(run, p.stop) > p.seq,
   },
-  hint: { url: '/api/play/check/run/hint', params: (run, stop) => ({ stop, seq: run.swaps || 0 }), landed: (run, p) => (run.swaps || 0) > p.seq },
+  hint: {
+    url: '/api/play/check/run/hint',
+    params: (run, stop) => ({ stop, seq: hintSeq(run, stop) }),
+    landed: (run, p) => hintSeq(run, p.stop) > p.seq,
+  },
   item: {
     url: '/api/play/check/run/item',
-    params: (run, what, stop) => ({ do: what, stop }),
+    params: (run, what, stop, from) => ({ do: what, stop, ...(from ? { from } : {}) }),
     landed: (run, p) => {
-      const it = itemAt(run, p.stop);
+      const it = itemAt(run, p.stop, p.from);
       return p.do === 'take' ? !!it && it.in === 'bag' : !it;
     },
+  },
+  // 问了一句：服务器不说哪一句带东西，断网后没看见东西就再问一次，不会多给
+  ask: {
+    url: '/api/play/check/run/ask',
+    params: (run, stop, i) => ({ stop, i }),
+    landed: (run, p) => !!itemAt(run, p.stop, 'ask'),
   },
 };
 
