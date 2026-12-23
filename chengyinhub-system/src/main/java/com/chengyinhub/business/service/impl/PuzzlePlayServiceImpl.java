@@ -11,6 +11,8 @@ import com.chengyinhub.business.service.ICmsTopicNodeService;
 import com.chengyinhub.business.service.ICmsPointsSettingService;
 import com.chengyinhub.business.service.IUmsMemberService;
 import com.chengyinhub.business.service.IUmsMemberPointsDetailService;
+import com.chengyinhub.business.service.support.DiceRunHints;
+import com.chengyinhub.business.service.support.PlayHelpUsagePolicy;
 import com.chengyinhub.business.service.support.PlayNodeAccessService;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,6 +54,11 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
     private final IUmsMemberPointsDetailService detailService;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.chengyinhub.business.service.ITopicRouteRuntimeService topicRouteRuntimeService;
+    /** 下面两个只有掷骰的局才用到。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.mapper.TopicRouteSessionMapper topicRouteSessionMapper;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.system.service.ISysConfigService sysConfigService;
 
     public PuzzlePlayServiceImpl(ICmsMemberTemplateService templateService, PlayAttemptLogMapper attemptLogMapper,
             PlayerNodeProgressMapper progressMapper, UmsMemberMapper memberMapper,
@@ -97,8 +104,11 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
         }
         if (level < 1 || level > configuredHints.size()) throw new IllegalArgumentException("该级提示未配置");
 
+        Long diceRunId = diceRunId(memberId, topicId, node.getId(), activityId);
         lockMember(memberId);
-        int currentLevel = readHintLevel(memberId, topicId, node.getId(), activityId, "提示状态暂时不可用,请重试");
+        int scoredLevel = readHintLevel(memberId, topicId, node.getId(), activityId, "提示状态暂时不可用,请重试");
+        DiceRunHints dice = lockDiceRun(diceRunId, memberId, node.getId());
+        int currentLevel = dice == null ? scoredLevel : dice.seenLevel(scoredLevel);
         int shownCount = 0;
         for (Integer configuredLevel : configuredLevels) {
             if (configuredLevel <= currentLevel) shownCount++;
@@ -106,13 +116,16 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
         if (level > shownCount + 1) throw new IllegalArgumentException("请先查看上一条提示");
         int requestedLevel = level <= shownCount ? currentLevel : configuredLevels.get(level - 1);
         if (requestedLevel > currentLevel) {
+            boolean waived = dice != null && dice.waives(requestedLevel, PlayHelpUsagePolicy.TYPE_TEXT);
+            // 免单的一条照样登记,但 result 留空:算解谜分的读法只看 result,留空就不扣分。
+            Integer scored = waived ? null : Integer.valueOf(dice == null ? requestedLevel : dice.costLevel(requestedLevel));
             PlayAttemptLog attempt = new PlayAttemptLog();
             attempt.setMemberId(memberId);
             attempt.setTopicId(topicId);
             attempt.setNodeId(node.getId());
             attempt.setActivityId(activityId);
             attempt.setAttemptType(PlayAttemptLog.ATTEMPT_TYPE_PUZZLE_HINT);
-            attempt.setResult(requestedLevel);
+            attempt.setResult(scored);
             attempt.setCreatedAt(new Date());
             try {
                 if (attemptLogMapper.insertPlayAttemptLog(attempt) <= 0) {
@@ -125,11 +138,32 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
                         memberId, topicId, node.getId(), activityId, requestedLevel, e);
                 throw new IllegalStateException("提示状态暂时不可用,请重试");
             }
+            if (dice != null) saveDiceRun(dice.look(waived, requestedLevel));
+            if (scored != null) scoredLevel = Math.max(scoredLevel, scored);
             currentLevel = requestedLevel;
         }
         List<String> shownHints = revealedHints(configuredLevels, configuredHints, currentLevel);
         return new PuzzleHintResult(currentLevel, shownHints, configuredHints.size(),
-                PuzzleScorePolicy.solvedScore(currentLevel));
+                PuzzleScorePolicy.solvedScore(scoredLevel));
+    }
+
+    /** 掷骰的个人局的局号,没有是 null。读的是本事务里刚读过的同一份快照(MyBatis 一级缓存),不多查库。 */
+    private Long diceRunId(Long memberId, Long topicId, Long nodeId, Long activityId) {
+        return topicRouteRuntimeService == null || topicRouteSessionMapper == null ? null
+                : DiceRunHints.runId(topicRouteRuntimeService.queryNodeContentSnapshot(memberId, topicId, activityId, nodeId));
+    }
+
+    /** 先锁会员再锁局,和答题结算同一个顺序。 */
+    private DiceRunHints lockDiceRun(Long runId, Long memberId, Long nodeId) {
+        return runId == null ? null : DiceRunHints.open(
+                topicRouteSessionMapper.selectAccessibleByIdForUpdate(runId, memberId), nodeId, sysConfigService);
+    }
+
+    /** 和提示登记同一个事务;写不进去就整笔回滚。 */
+    private void saveDiceRun(DiceRunHints dice) {
+        if (topicRouteSessionMapper.updateStateCas(dice.saved()) != 1) {
+            throw new com.chengyinhub.common.exception.ServiceException("本局刚刚有变化，请再点一次", 409);
+        }
     }
 
     /** Hint/reveal bodies remain server-only and keep the original unlock/attempt ledger. */
@@ -314,6 +348,12 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
         if (alreadyUnlocked(memberId, nodeId)) {
             return hintResult(tpl, 0);
         }
+        Long diceRunId = diceRunId(memberId, ctx.topicId(), nodeId, ctx.activityId());
+        if (diceRunId != null) lockMember(memberId);
+        DiceRunHints dice = lockDiceRun(diceRunId, memberId, nodeId);
+        // 这个入口一次给出两条,一张免单抵这一次;流水照登记一行 0 分,以后重看认得出来。
+        boolean waived = dice != null && dice.waives(1, PlayHelpUsagePolicy.TYPE_TEXT);
+        if (waived) cost = 0;
         UmsMember member = memberService.selectUmsMemberById(memberId);
         long before = (member != null && member.getPoint() != null) ? member.getPoint() : 0L;
         if (before < cost) {
@@ -340,13 +380,14 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
 
         // 原子扣减(point >= cost 才扣)。若并发消费使余额不足，回滚刚抢到的流水后返回业务文案。
         try {
-            memberService.deductPoints(memberId, cost);
+            if (!waived) memberService.deductPoints(memberId, cost);
         } catch (RuntimeException e) {
             if (TransactionSynchronizationManager.isActualTransactionActive()) {
                 TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
             }
             return hintFailure("积分不足,请重试");
         }
+        if (dice != null) saveDiceRun(dice.look(waived, 1, 2));
 
         return hintResult(tpl, cost);
 
