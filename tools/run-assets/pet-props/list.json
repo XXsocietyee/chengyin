@@ -3,11 +3,43 @@
   "id": "gramo",
   "kind": "o",
   "name": "留声机",
-  "w": 364,
+  "w": 477,
   "h": 480,
-  "scale": 1.97,
+  "scale": 1.46,
   "file": "o-gramo.webp",
-  "bytes": 14826
+  "bytes": 15768,
+  "layers": [
+   {
+    "name": "horn",
+    "file": "o-gramo-horn.webp",
+    "x": 0.452,
+    "y": 0.041,
+    "w": 1.008,
+    "px": 0.598,
+    "py": 0.891,
+    "bytes": 14170
+   },
+   {
+    "name": "arm",
+    "file": "o-gramo-arm.webp",
+    "x": 0.994,
+    "y": 0.634,
+    "w": 0.046,
+    "px": 0.52,
+    "py": 0.094,
+    "bytes": 874
+   },
+   {
+    "name": "grip",
+    "file": "o-gramo-grip.webp",
+    "x": 1.064,
+    "y": 0.822,
+    "w": 0.144,
+    "px": 0.5,
+    "py": 0.5,
+    "bytes": 1502
+   }
+  ]
  },
  {
   "id": "telegraph",
@@ -15,9 +47,41 @@
   "name": "电报机",
   "w": 480,
   "h": 172,
-  "scale": 1,
+  "scale": 0.94,
   "file": "o-telegraph.webp",
-  "bytes": 7930
+  "bytes": 6708,
+  "layers": [
+   {
+    "name": "lever",
+    "file": "o-telegraph-lever.webp",
+    "x": 0.606,
+    "y": 0.302,
+    "w": 0.57,
+    "px": 0.457,
+    "py": 0.613,
+    "bytes": 2802
+   },
+   {
+    "name": "front",
+    "file": "o-telegraph-front.webp",
+    "x": 0.586,
+    "y": 0.493,
+    "w": 0.046,
+    "px": 0.5,
+    "py": 0.5,
+    "bytes": 706
+   },
+   {
+    "name": "lamp",
+    "file": "o-telegraph-lamp.webp",
+    "x": 0.417,
+    "y": 0.086,
+    "w": 0.061,
+    "px": 0.496,
+    "py": 0.501,
+    "bytes": 998
+   }
+  ]
  },
  {
   "id": "clock",
@@ -25,9 +89,51 @@
   "name": "大钟",
   "w": 205,
   "h": 480,
-  "scale": 2.5,
+  "scale": 2.77,
   "file": "o-clock.webp",
-  "bytes": 10692
+  "bytes": 11442,
+  "layers": [
+   {
+    "name": "hour",
+    "file": "o-clock-hour.webp",
+    "x": 0.406,
+    "y": 0.551,
+    "w": 0.034,
+    "px": 0.5,
+    "py": 0.918,
+    "bytes": 610
+   },
+   {
+    "name": "min",
+    "file": "o-clock-min.webp",
+    "x": 0.402,
+    "y": 0.552,
+    "w": 0.025,
+    "px": 0.5,
+    "py": 0.924,
+    "bytes": 600
+   },
+   {
+    "name": "bell",
+    "file": "o-clock-bell.webp",
+    "x": 0.518,
+    "y": 0.334,
+    "w": 0.356,
+    "px": 0.5,
+    "py": 0.845,
+    "bytes": 1868
+   },
+   {
+    "name": "front",
+    "file": "o-clock-front.webp",
+    "x": 0.437,
+    "y": 0.301,
+    "w": 0.675,
+    "px": 0.5,
+    "py": 0.5,
+    "bytes": 1250
+   }
+  ]
  },
  {
   "id": "rail",
@@ -35,9 +141,9 @@
   "name": "石桥栏",
   "w": 480,
   "h": 328,
-  "scale": 1.47,
+  "scale": 1.65,
   "file": "o-rail.webp",
-  "bytes": 14150
+  "bytes": 19102
  },
  {
   "id": "portico",
@@ -45,9 +151,9 @@
   "name": "石柱廊",
   "w": 480,
   "h": 469,
-  "scale": 2.09,
+  "scale": 2.35,
   "file": "o-portico.webp",
-  "bytes": 15764
+  "bytes": 19894
  },
  {
   "id": "camera",
@@ -55,9 +161,9 @@
   "name": "老相机",
   "w": 222,
   "h": 480,
-  "scale": 2.33,
+  "scale": 2.7,
   "file": "o-camera.webp",
-  "bytes": 11058
+  "bytes": 13802
  },
  {
   "id": "frame",
@@ -65,49 +171,115 @@
   "name": "画架",
   "w": 380,
   "h": 480,
-  "scale": 2.06,
+  "scale": 2.2,
   "file": "o-frame.webp",
-  "bytes": 12800
+  "bytes": 15768
  },
  {
   "id": "mailbox",
   "kind": "o",
   "name": "绿信筒",
-  "w": 223,
+  "w": 222,
   "h": 480,
-  "scale": 2.08,
+  "scale": 2.25,
   "file": "o-mailbox.webp",
-  "bytes": 6426
+  "bytes": 8642
  },
  {
   "id": "sign",
   "kind": "o",
   "name": "路牌",
-  "w": 340,
+  "w": 103,
   "h": 480,
-  "scale": 2.08,
+  "scale": 2.18,
   "file": "o-sign.webp",
-  "bytes": 6410
+  "bytes": 3656,
+  "layers": [
+   {
+    "name": "a",
+    "file": "o-sign-a.webp",
+    "x": 0.479,
+    "y": 0.175,
+    "w": 3.112,
+    "px": 0.102,
+    "py": 0.5,
+    "bytes": 2008
+   },
+   {
+    "name": "b",
+    "file": "o-sign-b.webp",
+    "x": 0.479,
+    "y": 0.175,
+    "w": 3.112,
+    "px": 0.898,
+    "py": 0.5,
+    "bytes": 1930
+   }
+  ]
  },
  {
   "id": "gate",
   "kind": "o",
   "name": "大门",
   "w": 480,
-  "h": 463,
-  "scale": 2.22,
+  "h": 462,
+  "scale": 2.02,
   "file": "o-gate.webp",
-  "bytes": 20832
+  "bytes": 23598,
+  "layers": [
+   {
+    "name": "left",
+    "file": "o-gate-left.webp",
+    "x": 0.304,
+    "y": 0.623,
+    "w": 0.176,
+    "px": 0.031,
+    "py": 0.488,
+    "bytes": 1650
+   },
+   {
+    "name": "right",
+    "file": "o-gate-right.webp",
+    "x": 0.646,
+    "y": 0.639,
+    "w": 0.184,
+    "px": 0.976,
+    "py": 0.503,
+    "bytes": 1632
+   },
+   {
+    "name": "front",
+    "file": "o-gate-front.webp",
+    "x": 0.465,
+    "y": 0.636,
+    "w": 0.473,
+    "px": 0.5,
+    "py": 0.5,
+    "bytes": 3020
+   }
+  ]
  },
  {
   "id": "tree",
   "kind": "o",
   "name": "梧桐树",
-  "w": 317,
+  "w": 204,
   "h": 480,
-  "scale": 2.28,
+  "scale": 1.48,
   "file": "o-tree.webp",
-  "bytes": 9862
+  "bytes": 8704,
+  "layers": [
+   {
+    "name": "crown",
+    "file": "o-tree-crown.webp",
+    "x": 0.479,
+    "y": 0.971,
+    "w": 2.481,
+    "px": 0.494,
+    "py": 1.873,
+    "bytes": 12460
+   }
+  ]
  },
  {
   "id": "safe",
@@ -115,19 +287,93 @@
   "name": "保险柜",
   "w": 476,
   "h": 480,
-  "scale": 1.76,
+  "scale": 2.04,
   "file": "o-safe.webp",
-  "bytes": 9418
+  "bytes": 5078,
+  "layers": [
+   {
+    "name": "wheel",
+    "file": "o-safe-wheel.webp",
+    "x": 0.609,
+    "y": 0.45,
+    "w": 0.24,
+    "px": 0.5,
+    "py": 0.5,
+    "bytes": 5650
+   },
+   {
+    "name": "dial",
+    "file": "o-safe-dial.webp",
+    "x": 0.317,
+    "y": 0.444,
+    "w": 0.338,
+    "px": 0.5,
+    "py": 0.5,
+    "bytes": 5256
+   }
+  ]
  },
  {
   "id": "well",
   "kind": "o",
   "name": "老井",
-  "w": 392,
+  "w": 383,
   "h": 480,
-  "scale": 2.04,
+  "scale": 2.24,
   "file": "o-well.webp",
-  "bytes": 12828
+  "bytes": 14498,
+  "layers": [
+   {
+    "name": "rope",
+    "file": "o-well-rope.webp",
+    "x": 0.513,
+    "y": 0.274,
+    "w": 0.017,
+    "px": 0.5,
+    "py": 0.001,
+    "bytes": 658
+   },
+   {
+    "name": "bucket",
+    "file": "o-well-bucket.webp",
+    "x": 0.513,
+    "y": 0.822,
+    "w": 0.229,
+    "px": 0.5,
+    "py": 0.94,
+    "bytes": 3646
+   },
+   {
+    "name": "front",
+    "file": "o-well-front.webp",
+    "x": 0.556,
+    "y": 0.597,
+    "w": 0.721,
+    "px": 0.5,
+    "py": 0.5,
+    "bytes": 9080
+   },
+   {
+    "name": "arm",
+    "file": "o-well-arm.webp",
+    "x": 0.895,
+    "y": 0.254,
+    "w": 0.033,
+    "px": 0.514,
+    "py": 0.061,
+    "bytes": 740
+   },
+   {
+    "name": "grip",
+    "file": "o-well-grip.webp",
+    "x": 0.957,
+    "y": 0.391,
+    "w": 0.136,
+    "px": 0.501,
+    "py": 0.495,
+    "bytes": 852
+   }
+  ]
  },
  {
   "id": "meter",
@@ -135,9 +381,31 @@
   "name": "电表",
   "w": 283,
   "h": 480,
-  "scale": 2.22,
+  "scale": 2.38,
   "file": "o-meter.webp",
-  "bytes": 6954
+  "bytes": 7598,
+  "layers": [
+   {
+    "name": "mark",
+    "file": "o-meter-mark.webp",
+    "x": 0.353,
+    "y": 0.516,
+    "w": 0.085,
+    "px": 0.502,
+    "py": 0.48,
+    "bytes": 706
+   },
+   {
+    "name": "knob",
+    "file": "o-meter-knob.webp",
+    "x": 0.425,
+    "y": 0.816,
+    "w": 0.222,
+    "px": 0.5,
+    "py": 0.517,
+    "bytes": 1662
+   }
+  ]
  },
  {
   "id": "radio",
@@ -145,39 +413,258 @@
   "name": "收音机",
   "w": 404,
   "h": 480,
-  "scale": 1.79,
+  "scale": 2.57,
   "file": "o-radio.webp",
-  "bytes": 13196
+  "bytes": 10448,
+  "layers": [
+   {
+    "name": "horn",
+    "file": "o-radio-horn.webp",
+    "x": 0.268,
+    "y": 0.697,
+    "w": 0.352,
+    "px": 0.501,
+    "py": 0.499,
+    "bytes": 7814
+   },
+   {
+    "name": "needle",
+    "file": "o-radio-needle.webp",
+    "x": 0.427,
+    "y": 0.616,
+    "w": 0.013,
+    "px": 0.5,
+    "py": 0.5,
+    "bytes": 638
+   },
+   {
+    "name": "knob",
+    "file": "o-radio-knob.webp",
+    "x": 0.673,
+    "y": 0.826,
+    "w": 0.199,
+    "px": 0.5,
+    "py": 0.5,
+    "bytes": 2302
+   }
+  ]
  },
  {
   "id": "boat",
   "kind": "o",
   "name": "老船",
   "w": 480,
-  "h": 371,
-  "scale": 1.48,
+  "h": 317,
+  "scale": 1.46,
   "file": "o-boat.webp",
-  "bytes": 8342
+  "bytes": 7646,
+  "layers": [
+   {
+    "name": "smoke",
+    "file": "o-boat-smoke.webp",
+    "x": 0.436,
+    "y": -0.033,
+    "w": 0.119,
+    "px": 0.503,
+    "py": 0.499,
+    "bytes": 1626
+   }
+  ]
  },
  {
   "id": "seal",
   "kind": "o",
   "name": "大印章",
-  "w": 416,
-  "h": 480,
-  "scale": 1.61,
+  "w": 480,
+  "h": 152,
+  "scale": 0.48,
   "file": "o-seal.webp",
-  "bytes": 10578
+  "bytes": 5996,
+  "layers": [
+   {
+    "name": "stamp",
+    "file": "o-seal-stamp.webp",
+    "x": 0.5,
+    "y": 0.106,
+    "w": 0.532,
+    "px": 0.5,
+    "py": 0.918,
+    "bytes": 8968
+   }
+  ]
  },
  {
   "id": "crate",
   "kind": "o",
   "name": "木箱",
   "w": 480,
-  "h": 296,
-  "scale": 0.97,
+  "h": 297,
+  "scale": 1.11,
   "file": "o-crate.webp",
-  "bytes": 12896
+  "bytes": 13124
+ },
+ {
+  "id": "column",
+  "kind": "o",
+  "name": "石柱",
+  "w": 163,
+  "h": 480,
+  "scale": 2.3,
+  "file": "o-column.webp",
+  "bytes": 6996
+ },
+ {
+  "id": "doll",
+  "kind": "o",
+  "name": "套娃",
+  "w": 294,
+  "h": 480,
+  "scale": 1.92,
+  "file": "o-doll.webp",
+  "bytes": 19964
+ },
+ {
+  "id": "robot",
+  "kind": "o",
+  "name": "铁皮机器人",
+  "w": 351,
+  "h": 480,
+  "scale": 1.31,
+  "file": "o-robot.webp",
+  "bytes": 6706,
+  "layers": [
+   {
+    "name": "key",
+    "file": "o-robot-key.webp",
+    "x": 1.134,
+    "y": 0.31,
+    "w": 0.465,
+    "px": 0.426,
+    "py": 0.486,
+    "bytes": 4178
+   },
+   {
+    "name": "left",
+    "file": "o-robot-left.webp",
+    "x": 0.048,
+    "y": 0.071,
+    "w": 0.267,
+    "px": 0.685,
+    "py": 0.04,
+    "bytes": 4470
+   },
+   {
+    "name": "right",
+    "file": "o-robot-right.webp",
+    "x": 1.011,
+    "y": 0.084,
+    "w": 0.301,
+    "px": 0.3,
+    "py": 0.037,
+    "bytes": 4992
+   },
+   {
+    "name": "head0",
+    "file": "o-robot-head0.webp",
+    "x": 0.513,
+    "y": -0.209,
+    "w": 0.893,
+    "px": 0.498,
+    "py": 0.676,
+    "bytes": 6114
+   },
+   {
+    "name": "head1",
+    "file": "o-robot-head1.webp",
+    "x": 0.513,
+    "y": -0.209,
+    "w": 0.887,
+    "px": 0.506,
+    "py": 0.676,
+    "bytes": 6372
+   },
+   {
+    "name": "head2",
+    "file": "o-robot-head2.webp",
+    "x": 0.513,
+    "y": -0.209,
+    "w": 0.849,
+    "px": 0.515,
+    "py": 0.677,
+    "bytes": 6420
+   },
+   {
+    "name": "head3",
+    "file": "o-robot-head3.webp",
+    "x": 0.513,
+    "y": -0.209,
+    "w": 0.777,
+    "px": 0.522,
+    "py": 0.678,
+    "bytes": 5880
+   },
+   {
+    "name": "head4",
+    "file": "o-robot-head4.webp",
+    "x": 0.513,
+    "y": -0.209,
+    "w": 0.732,
+    "px": 0.487,
+    "py": 0.679,
+    "bytes": 5594
+   },
+   {
+    "name": "eye",
+    "file": "o-robot-eye.webp",
+    "x": 0.253,
+    "y": -0.249,
+    "w": 0.261,
+    "px": 0.5,
+    "py": 0.5,
+    "bytes": 1636
+   }
+  ]
+ },
+ {
+  "id": "projector",
+  "kind": "o",
+  "name": "放映机",
+  "w": 426,
+  "h": 480,
+  "scale": 1.57,
+  "file": "o-projector.webp",
+  "bytes": 7906,
+  "layers": [
+   {
+    "name": "beam",
+    "file": "o-projector-beam.webp",
+    "x": 0.137,
+    "y": 0.438,
+    "w": 0.962,
+    "px": 1.001,
+    "py": 0.554,
+    "bytes": 5440
+   },
+   {
+    "name": "reel2",
+    "file": "o-projector-reel.webp",
+    "x": 0.848,
+    "y": 0.067,
+    "w": 0.627,
+    "px": 0.5,
+    "py": 0.5
+   },
+   {
+    "name": "reel",
+    "file": "o-projector-reel.webp",
+    "x": 0.304,
+    "y": -0.009,
+    "w": 0.609,
+    "px": 0.5,
+    "py": 0.5,
+    "bytes": 11078
+   }
+  ]
  },
  {
   "id": "crank",
@@ -187,7 +674,7 @@
   "h": 175,
   "scale": 0.29,
   "file": "p-crank.webp",
-  "bytes": 1610
+  "bytes": 1876
  },
  {
   "id": "knob",
@@ -197,7 +684,7 @@
   "h": 217,
   "scale": 0.28,
   "file": "p-knob.webp",
-  "bytes": 3042
+  "bytes": 2876
  },
  {
   "id": "hand",
@@ -207,7 +694,7 @@
   "h": 240,
   "scale": 0.45,
   "file": "p-hand.webp",
-  "bytes": 3922
+  "bytes": 5218
  },
  {
   "id": "rope",
@@ -217,17 +704,17 @@
   "h": 225,
   "scale": 0.37,
   "file": "p-rope.webp",
-  "bytes": 8352
+  "bytes": 8296
  },
  {
   "id": "wing",
   "kind": "p",
   "name": "铜翅膀",
-  "w": 227,
+  "w": 228,
   "h": 240,
   "scale": 0.35,
   "file": "p-wing.webp",
-  "bytes": 6654
+  "bytes": 8608
  },
  {
   "id": "film",
@@ -237,7 +724,7 @@
   "h": 190,
   "scale": 0.41,
   "file": "p-film.webp",
-  "bytes": 4602
+  "bytes": 5722
  },
  {
   "id": "lens",
@@ -247,17 +734,17 @@
   "h": 236,
   "scale": 0.36,
   "file": "p-lens.webp",
-  "bytes": 6162
+  "bytes": 7436
  },
  {
   "id": "stamp",
   "kind": "p",
   "name": "邮票",
   "w": 240,
-  "h": 161,
+  "h": 162,
   "scale": 0.27,
   "file": "p-stamp.webp",
-  "bytes": 3248
+  "bytes": 3518
  },
  {
   "id": "key",
@@ -267,7 +754,7 @@
   "h": 240,
   "scale": 0.52,
   "file": "p-key.webp",
-  "bytes": 6546
+  "bytes": 8192
  },
  {
   "id": "ring",
@@ -277,7 +764,7 @@
   "h": 240,
   "scale": 0.36,
   "file": "p-ring.webp",
-  "bytes": 7390
+  "bytes": 8890
  },
  {
   "id": "leaf",
@@ -287,7 +774,7 @@
   "h": 240,
   "scale": 0.46,
   "file": "p-leaf.webp",
-  "bytes": 5134
+  "bytes": 5360
  },
  {
   "id": "bulb",
@@ -297,7 +784,7 @@
   "h": 240,
   "scale": 0.34,
   "file": "p-bulb.webp",
-  "bytes": 3358
+  "bytes": 3908
  },
  {
   "id": "bucket",
@@ -307,7 +794,7 @@
   "h": 240,
   "scale": 0.38,
   "file": "p-bucket.webp",
-  "bytes": 5872
+  "bytes": 7146
  },
  {
   "id": "brush",
@@ -317,7 +804,7 @@
   "h": 240,
   "scale": 0.53,
   "file": "p-brush.webp",
-  "bytes": 3898
+  "bytes": 4634
  },
  {
   "id": "coin",
@@ -327,76 +814,136 @@
   "h": 234,
   "scale": 0.32,
   "file": "p-coin.webp",
-  "bytes": 4884
+  "bytes": 6280
  },
  {
   "id": "note",
   "kind": "c",
   "name": "便条",
   "w": 240,
-  "h": 161,
+  "h": 162,
   "scale": 0.26,
   "file": "c-note.webp",
-  "bytes": 4328
+  "bytes": 4526
  },
  {
   "id": "ticket",
   "kind": "c",
   "name": "电影票",
   "w": 240,
-  "h": 161,
+  "h": 162,
   "scale": 0.26,
   "file": "c-ticket.webp",
-  "bytes": 4754
+  "bytes": 5008
  },
  {
   "id": "card",
   "kind": "c",
   "name": "明信片",
   "w": 240,
-  "h": 161,
+  "h": 162,
   "scale": 0.26,
   "file": "c-card.webp",
-  "bytes": 4202
+  "bytes": 4470
  },
  {
   "id": "letter",
   "kind": "c",
   "name": "信",
   "w": 240,
-  "h": 161,
+  "h": 162,
   "scale": 0.26,
   "file": "c-letter.webp",
-  "bytes": 2572
+  "bytes": 2818
  },
  {
   "id": "poster",
   "kind": "c",
   "name": "启事",
-  "w": 177,
+  "w": 176,
   "h": 240,
   "scale": 0.34,
   "file": "c-poster.webp",
-  "bytes": 3886
+  "bytes": 4308
  },
  {
   "id": "sketch",
   "kind": "c",
   "name": "画稿",
-  "w": 177,
+  "w": 176,
   "h": 240,
   "scale": 0.34,
   "file": "c-sketch.webp",
-  "bytes": 3540
+  "bytes": 3902
  },
  {
   "id": "notice",
   "kind": "c",
   "name": "告示",
   "w": 240,
-  "h": 161,
+  "h": 162,
   "scale": 0.26,
   "file": "c-notice.webp",
-  "bytes": 4684
+  "bytes": 5004
+ },
+ {
+  "id": "ball-paper",
+  "kind": "x",
+  "name": "纸球",
+  "w": 120,
+  "h": 106,
+  "scale": 0.19,
+  "file": "x-ball-paper.webp",
+  "bytes": 2518
+ },
+ {
+  "id": "ball-cyber",
+  "kind": "x",
+  "name": "霓虹球",
+  "w": 120,
+  "h": 120,
+  "scale": 0.22,
+  "file": "x-ball-cyber.webp",
+  "bytes": 2728
+ },
+ {
+  "id": "ball-survival",
+  "kind": "x",
+  "name": "雪球",
+  "w": 120,
+  "h": 120,
+  "scale": 0.22,
+  "file": "x-ball-survival.webp",
+  "bytes": 2324
+ },
+ {
+  "id": "ball-stardust",
+  "kind": "x",
+  "name": "花皮球",
+  "w": 120,
+  "h": 119,
+  "scale": 0.28,
+  "file": "x-ball-stardust.webp",
+  "bytes": 3510
+ },
+ {
+  "id": "cookie",
+  "kind": "x",
+  "name": "饼干",
+  "w": 120,
+  "h": 117,
+  "scale": 0.27,
+  "file": "x-cookie.webp",
+  "bytes": 3864
+ },
+ {
+  "id": "drop",
+  "kind": "x",
+  "name": "水滴",
+  "w": 69,
+  "h": 120,
+  "scale": 0.34,
+  "file": "x-drop.webp",
+  "bytes": 2912
  }
 ]
