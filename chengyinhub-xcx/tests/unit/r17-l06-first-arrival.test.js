@@ -185,10 +185,10 @@ test('故事流渲染「去起点」卡:导航 / 我到起点了(= 章末那一�
 })
 
 test('开场视频 / 飞越动画:右下角常驻「跳过」(同级 view,有按压态),视频直接当播完、动画落终帧', () => {
-  const wxml = read('pages/play/components/route-fly/index.wxml')
+  const wxml = read('pages/playkit/components/route-fly/index.wxml')
   assert.match(wxml, /<view class="fv__skip" wx:if="\{\{!leg && !cardOn && \(vmode === 'video' \|\| ready\)\}\}" catchtap="onSkip" aria-role="button" hover-class="op2__go--on"/)
   assert.ok(wxml.indexOf('class="fv__skip"') > wxml.indexOf('<video id="flyVideo"'), '画在 video 之后(同级,层级在上)')
-  const js = read('pages/play/components/route-fly/index.js')
+  const js = read('pages/playkit/components/route-fly/index.js')
   const body = js.slice(js.indexOf('    onSkip() {'), js.indexOf('    onGo() {'))
   assert.match(body, /if \(this\._vid\) \{ this\._vEnd\(\); return; \}/)
   assert.doesNotMatch(body, /!this\._begun\) return/, '还没起跑也能跳')
@@ -203,5 +203,5 @@ test('开场视频 / 飞越动画:右下角常驻「跳过」(同级 view,有按
   assert.equal(settled, 9000)
   assert.equal(anim._begun, true)
   assert.equal(anim.data.blackOff, true)
-  assert.match(read('pages/play/components/route-fly/index.wxss'), /\.fv__skip \{[^}]*z-index:6;/)
+  assert.match(read('pages/playkit/components/route-fly/index.wxss'), /\.fv__skip \{[^}]*z-index:6;/)
 })

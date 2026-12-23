@@ -89,7 +89,7 @@ test('同一个说明只认一次回答;换过新说明后,旧弹窗的结算不
 
 test('开场路线飞越上的「我」是沿路线走的小人:飞越组件与数据不碰定位', () => {
   const fs = require('node:fs'), path = require('node:path'), root = path.join(__dirname, '../..')
-  for (const f of ['pages/play/components/route-fly/index.js', 'pages/play/components/route-fly/fly-sky.js', 'pages/play/utils/route-fly.js']) {
+  for (const f of ['pages/playkit/components/route-fly/index.js', 'pages/playkit/components/route-fly/fly-sky.js', 'pages/play/utils/route-fly.js']) {
     assert.doesNotMatch(fs.readFileSync(path.join(root, f), 'utf8'), /getLocation|LocationChange|LocationUpdate|\b_loc\b|fmPlayer/, f)
   }
   const fly = fs.readFileSync(path.join(root, 'pages/play/utils/play-fly.js'), 'utf8')
