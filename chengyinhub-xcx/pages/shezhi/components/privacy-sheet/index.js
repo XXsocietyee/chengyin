@@ -1,6 +1,6 @@
 // cy-privacy-sheet · 隐私与定位设置的半屏弹窗(从设置页发起,不再整页跳走)
 //
-// ⚠️ 只承接「设置」这一路:说明 + 官方指引入口 + 撤回漫游定位同意。
+// ⚠️ 只承接「设置」这一路:说明 + 官方指引入口 + 使用数据开关 + 撤回漫游定位同意。
 //    微信隐私授权待决策那一路(原生 <button open-type="agreePrivacyAuthorization">)
 //    仍留在 pages/privacy 路由页 —— wx.onNeedPrivacyAuthorization 回调靠 navigateTo
 //    压那一页,而且那个原生按钮不能收编成普通 view,搬进弹窗会让授权彻底失效。
@@ -19,6 +19,12 @@ Component({
   },
   data: {
     submitting: false, submitError: '', presenceError: '',
+    // 使用数据开关(/api/privacy/analytics/state 与 /set,docs/api/analytics-opt-out.md):
+    // 开关只显示服务端已保存的值;读取或保存中禁用,失败时保持已保存的值并在下面给一句短错误。
+    usageKnown: false, usageEnabled: false, usageBusy: false, usageError: '',
+  },
+  observers: {
+    show(value) { if (value) this.loadUsageData(); },
   },
   lifetimes: {
     attached() { this._privacyHidden = false; this.setData({ submitting: false }); },
@@ -32,7 +38,53 @@ Component({
     invalidatePrivacyAction() {
       this._privacyHidden = true;
       this._privacyActionEpoch = (this._privacyActionEpoch || 0) + 1;
+      this._usageEpoch = (this._usageEpoch || 0) + 1;
       if (this.data.submitting) this.setData({ submitting: false });
+      if (this.data.usageBusy) this.setData({ usageBusy: false });
+    },
+    // 使用数据请求单独计代:与撤回/位置分享互不作废;离页、换账号后迟到的回包一律丢弃。
+    usageCurrent() {
+      const captured = reader(app);
+      const epoch = this._usageEpoch = (this._usageEpoch || 0) + 1;
+      return () => !this._privacyHidden && epoch === this._usageEpoch && sameReader(app, captured);
+    },
+    usageRequest(url, data, failure) {
+      if (!app || typeof app.sendRequest !== 'function') return;
+      const current = this.usageCurrent();
+      this.setData({ usageBusy: true, usageError: '' });
+      const failed = () => { if (current()) this.setData({ usageBusy: false, usageError: failure }); };
+      app.sendRequest({
+        hideLoading: true,
+        silentError: true,
+        url,
+        method: 'POST',
+        data: JSON.stringify(data || {}),
+        header: { 'Content-Type': 'application/json' },
+        success: (res) => {
+          if (!current()) return;
+          // 没登录:服务端没有这个人的开关,不显示开关也不报错。
+          if (res && res.errorCode === 'ANALYTICS_LOGIN_REQUIRED') {
+            this.setData({ usageKnown: false, usageBusy: false, usageError: '' });
+            return;
+          }
+          const saved = res && (res.code === 200 || res.code === '200') && res.data && typeof res.data.enabled === 'boolean';
+          if (!saved) { failed(); return; }
+          this.setData({ usageKnown: true, usageEnabled: res.data.enabled, usageBusy: false, usageError: '' });
+        },
+        fail: failed,
+      });
+    },
+    loadUsageData() {
+      if (this.data.usageBusy) return;
+      this.usageRequest('/api/privacy/analytics/state', null, '使用数据设置读取失败');
+    },
+    onUsageDataChange(e) {
+      const wanted = !!(e && e.detail && e.detail.value === true);
+      const saved = this.data.usageEnabled;
+      // 原生开关已经自己翻了:先放回已保存的值,服务端确认后才显示新值。
+      this.setData({ usageEnabled: saved });
+      if (this.data.usageBusy || !this.data.usageKnown || wanted === saved) return;
+      this.usageRequest('/api/privacy/analytics/set', { enabled: wanted }, '使用数据设置未保存，请重试');
     },
     privacyActionCurrent() {
       const captured = reader(app);

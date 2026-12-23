@@ -4,6 +4,12 @@
     <text class="pv-sheet__body">定位只在你漫游、游玩或开启首页城市定位时使用；照片、文字和录音只在你单独同意后才会交给第三方模型处理。</text>
     <view class="pv-sheet__link" bindtap="openPrivacyContract" aria-role="button" aria-label="查看用户隐私保护指引" hover-class="cy-pressed" hover-stay-time="80">查看《用户隐私保护指引》</view>
 
+    <view wx:if="{{usageKnown}}" class="pv-sheet__switch">
+      <text class="pv-sheet__title">使用数据</text>
+      <cy-switch checked="{{usageEnabled}}" disabled="{{usageBusy}}" accessibility-label="使用数据" bind:change="onUsageDataChange" />
+    </view>
+    <cy-inline-error wx:if="{{usageError}}" kind="field" title="{{usageError}}" />
+
     <text class="pv-sheet__title">更多隐私设置</text>
     <cy-btn variant="secondary" disabled="{{submitting}}" aria-disabled="{{submitting}}" class="pv-sheet__action" bindtap="openOwnMedia">城市定位与更多隐私设置</cy-btn>
     <text class="pv-sheet__title">附近的人位置分享</text>
