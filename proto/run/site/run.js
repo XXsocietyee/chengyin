@@ -4011,7 +4011,135 @@ DREAM.film = {async start(k, look, pal, hands) { const go = document.querySelect
   async to(ms) { while (this.t < ms && FIN._f) { this.t += 1000 / 60; FIN.clk = 1000 + this.t; while (this.h.length && this.h[0][0] <= this.t) { const [, x, y, d] = this.h.shift(), l = document.querySelector('.fin-l'); if (l) { const b = l.getBoundingClientRect(), k = b.width / l.offsetWidth, ev = n => l.dispatchEvent(new PointerEvent(n, {bubbles: true, pointerId: 1, clientX: b.left + x * k, clientY: b.top + y * k})); if (d && !this.d) ev('pointerdown'); else if (!d && this.d) ev('pointerup'); ev('pointermove'); this.d = d; } } const f = FIN._f; FIN._f = null; f(); await sleep(document.querySelector('.wlt') ? 0 : 12); } return !!document.querySelector('.fin-l'); },
   end() { FIN.clk = null; const f = FIN._f; FIN._f = null; f && f(); }};
 
-/* 入梦 a：还没做 */
+/* 入梦 a 合眼。一块 WebGL1 画布，四步：摆场景（清楚的）→ 光圈散焦 → 眼皮、睫毛 → 残留的光斑。
+   现实 = 票夹的一张快照；故事 = 版画拆成的外景、雁、窗和屋子、猫。换场只发生在眼睛闭上的时候。
+   时间用 τ（毫秒）：平时等于 u × 全长；按住时走得快，松手后慢慢让回来，所以按住眼睛就合得更快。 */
+DREAM.of.a = (() => {
+  const MS = 4500, LAND = .8, L = MS * LAND, IM = {}, BASE = 'assets/dream/a/';
+  const pic = n => IM[n] || (IM[n] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = BASE + n + '.webp'; }));
+  /* 一条轨：[毫秒, 值]，中间缓入缓出 */
+  const track = K => t => { if (t <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (t < K[i][0]) { const a = K[i - 1], b = K[i], u = (t - a[0]) / (b[0] - a[0]), e = b[2] === 1 ? u * u : b[2] === 2 ? 1 - (1 - u) * (1 - u) : u * u * (3 - 2 * u); return a[1] + (b[1] - a[1]) * e; } return K[K.length - 1][1]; };
+  /* 眼睛张多大：1 是平常，0 是合上。每次都是先失守一下、救回来、再真的合上；睁开也要撑两下 */
+  const OPEN = track([[0, 1.3], [330, 1.22], [480, .56, 1], [580, .8, 2], [640, .77], [890, .07, 1], [950, 0, 2], [1070, 0], [1190, .25], [1260, .17], [1500, .84, 2], [1700, .8], [1860, .7], [2130, .08, 1], [2210, 0, 2], [2350, 0], [2470, .3], [2550, .2], [2800, .98, 2], [3060, .94], [3200, .8], [3470, .07, 1], [3550, 0, 2], [3640, 0], [3770, .2], [3850, .12], [4180, .86, 2], [4500, 1.4]]);
+  /* 散焦半径（像素）：每次都比眼皮早一步 */
+  const BLUR = track([[0, 0], [170, 6], [270, 2.2], [470, 11], [900, 24], [1200, 24], [1420, 12], [1640, 0], [1760, 0], [1900, 7], [2160, 24], [2480, 26], [2640, 13], [2800, 0], [3110, 0], [3230, 7], [3500, 25], [4500, 25]]);
+  /* 眼皮后面透进来的光：闭上以后慢慢暗，不到零 */
+  const GLOW = track([[0, 1], [900, 1], [1060, .42], [1150, .8], [2180, 1], [2350, .34], [2450, .8], [3500, 1], [3720, .4], [4500, .1]]);
+  const TURN = track([[2640, 0], [2720, .6], [2960, 7]]), SHUT = track([[3090, 0], [3200, 4]]);
+  /* 雁在原画里的位置；田里那队人手里的灯 */
+  const GEESE = [[637, 580], [652, 570], [676, 558], [660, 503], [680, 495], [678, 514], [703, 482], [757, 467], [752, 452], [782, 439], [810, 432], [834, 421], [840, 399], [856, 394], [790, 369], [810, 361], [812, 372], [834, 374], [830, 356], [856, 364], [920, 337], [938, 330], [956, 323]];
+  const LAMPS = [[446, 948, .9], [492, 962, .6], [533, 941, .75], [604, 955, .8], [640, 938, 1], [676, 964, .55], [764, 950, .95], [806, 936, .6], [838, 960, .8], [927, 944, 1], [963, 958, .6], [1010, 946, .7], [1092, 952, .9], [1142, 940, .6]];
+  const VS = 'attribute vec2 p;uniform vec4 R,U;uniform vec2 S;varying vec2 v,q;void main(){v=U.xy+p*U.zw;q=p;vec2 a=(R.xy+p*R.zw)/S*2.-1.;gl_Position=vec4(a.x,-a.y,0.,1.);}', PH = 'precision highp float;varying vec2 v,q;';
+  const FS = {
+    pic: PH + 'uniform sampler2D T;uniform float A;void main(){gl_FragColor=texture2D(T,v)*A;}',
+    /* 版画化进黑里：边是毛的，像纸上洇开的墨 */
+    edge: PH + `uniform vec4 B;uniform vec2 S;uniform float A,K;float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+      void main(){vec2 p=q*S,c=B.xy+B.zw*.5,d=abs(p-c)-B.zw*.5+K;float e=length(max(d,0.))-K+min(max(d.x,d.y),0.);e+=(n(p*.018)-.5)*K*1.5+(n(p*.06)-.5)*K*.5;gl_FragColor=vec4(.030,.020,.017,1.)*smoothstep(-K*.55,K*.35,e)*A;}`,
+    /* 散焦：圆盘上取 44 点，亮的地方权重大，才会成片成片地亮成圆斑 */
+    disc: PH + 'uniform sampler2D T;uniform vec2 P;uniform float K;void main(){vec3 s=vec3(0.);float w=0.;for(int i=0;i<44;i++){float f=float(i)+.5,r=sqrt(f/44.),a=f*2.39996;vec3 c=texture2D(T,v+vec2(cos(a),sin(a))*r*P).rgb;float l=dot(c,vec3(.3,.5,.2)),k=1.+K*l*l*l*l;s+=c*k;w+=k;}gl_FragColor=vec4(s/w,1.);}',
+    /* 一盏灯的光斑：盘里匀，边上一圈略亮 */
+    lamp: PH + 'uniform vec4 C;uniform float K;void main(){float d=length(q-.5)*2.,e=fwidth_(d);gl_FragColor=vec4(C.rgb*C.a*(1.-smoothstep(1.-e,1.,d))*mix(1.,.72+.5*smoothstep(.55,.95,d),K),0.);}'.replace('fwidth_(d)', '.16'),
+    /* 眼皮 */
+    eye: PH + `uniform sampler2D T,F,H;uniform vec2 S;uniform float A,B,G,N,V,X;
+      float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+      vec3 far(vec2 u){float d=B*.3/S.x;return(texture2D(F,u+vec2(d,0.)).rgb+texture2D(F,u-vec2(d,0.)).rgb)*.5;}
+      void main(){vec2 u=vec2(q.x,1.-q.y),p=q*S;float x=(q.x-.5)*2.+.1,ax=abs(x),hh=S.y;
+        /* 上眼皮走得多，弧高；下眼皮几乎不动，弧平；合拢线偏下，微微往下兜 */
+        float yc=hh*(.695+.026*(1.-x*x)+.006*x),up=yc-A*hh*.86*(1.-.21*pow(ax,2.3)),lo=yc+hh*.36*pow(A,.62)*(1.-.12*pow(ax,2.6)),w=mix(12.,58.,clamp(A*1.7,0.,1.));
+        float s=smoothstep(-w,w,p.y-up)*smoothstep(-w*.75,w*.75,lo-p.y)*smoothstep(0.,.07,A);
+        /* 眯着的时候，泪水把光往上下拉长 */
+        float sq=1.-smoothstep(.1,.75,A);vec2 z=u;vec3 c=texture2D(T,z).rgb;
+        if(B>.05){vec3 m=vec3(0.);float r=min(B,4.5);for(int i=0;i<8;i++){float a=float(i)*2.4,k=sqrt((float(i)+.5)/8.);m+=texture2D(T,u+vec2(cos(a),sin(a))*k*r/S).rgb;}m*=.125;c=mix(c,m,smoothstep(0.,1.2,B));vec3 f=far(z);if(sq>.01){vec3 g=f;for(int i=1;i<5;i++){float d=float(i)*17.*sq/hh;g+=texture2D(F,z+vec2(0.,d)).rgb+texture2D(F,z-vec2(0.,d)).rgb;}f=mix(f,g/9.,sq*.8);}c=mix(c,f,smoothstep(2.2,6.,B));}
+        /* 眼皮本身：背光的薄肉。越靠缝越透，带一点血管 */
+        float d=p.y<yc?max(0.,up-p.y):max(0.,p.y-lo);vec3 b=vec3(0.);b+=texture2D(F,vec2(.3,.72)).rgb+texture2D(F,vec2(.7,.72)).rgb+texture2D(F,vec2(.5,.5)).rgb+texture2D(F,vec2(.25,.4)).rgb+texture2D(F,vec2(.75,.4)).rgb;float lu=dot(b,vec3(.07,.09,.04))*G;
+        vec3 im=texture2D(F,mix(u,vec2(.5,.45),.12)).rgb;float gh=dot(im,vec3(.35,.45,.2))*G;
+        vec2 t=p*vec2(.011,.007)+n(p*.012+7.)*1.7;float vein=pow(1.-abs(n(t)*2.-1.),7.)*.6+pow(1.-abs(n(t*2.3+9.)*2.-1.),9.)*.4,cloud=n(p*.006+vec2(N*.10,-N*.07))*.6+n(p*.015-vec2(N*.05,N*.13))*.4;
+        float fall=.30+.70*exp(-d/(hh*.17));vec3 lid=vec3(.060,.015,.011)+vec3(.46,.082,.034)*lu*fall*(.62+.55*cloud)+vec3(.30,.062,.026)*gh*.55;lid*=1.-.34*vein*(.4+fall);lid*=1.-.42*smoothstep(.35,1.15,length((q-vec2(.5,.56))*vec2(.9,1.15)));
+        lid+=(h(p*1.7+fract(N*3.1)*91.)-.5)*.018;
+        /* 缝边一线湿光 */
+        float wet=exp(-pow((p.y-lo+w*.2)/(w*.22),2.))*A*(1.-smoothstep(.55,1.,A));
+        vec3 view=c*mix(vec3(.86,.30,.20),vec3(1.),smoothstep(.25,.95,s))*(1.-.22*sq);view+=wet*lu*vec3(.5,.3,.22);
+        float a=1.-s+s*V;vec3 o=lid*(1.-s)+view*s*V;
+        /* 睫毛：贴在镜头前，永远对不上焦 */
+        float len=mix(168.,92.,clamp(A,0.,1.)),k=texture2D(H,vec2(q.x*.94+.03+x*.02,(p.y-up+w*.45)/len*.5)).a*step(up-w*.45,p.y)*step(p.y,up-w*.45+len),k2=texture2D(H,vec2(q.x*.94+.03,.5+(lo+w*.3-p.y)/70.*.5)).a*step(p.y,lo+w*.3)*step(lo+w*.3-70.,p.y);
+        k=max(k,k2*.75)*smoothstep(0.,.12,A)*X;o=mix(o,vec3(.050,.016,.012)*(.6+lu),k*.8);a=mix(a,1.,k*.8);
+        o+=(h(p+fract(N)*17.)-.5)*.008*a;gl_FragColor=vec4(o,a);}`};
+  const lash = () => { const cv = h('canvas', {width: 1024, height: 512}), x = cv.getContext('2d'), r = rng(41); x.lineCap = 'round';
+    const one = (bx, y0, len, lean, wd, a) => { for (let k = 5; k > 0; k--) { x.strokeStyle = `rgba(0,0,0,${(a * .2).toFixed(3)})`; for (let i = 0; i < 9; i++) { const u = i / 9, v = (i + 1) / 9, X = q => bx + lean * (q * .45 + q * q * .55), Y = q => y0 + len * (q - .22 * q * q); x.lineWidth = wd * (1 - .8 * u) * .7 + k * 5; x.globalAlpha = 1 - .75 * u; x.beginPath(); x.moveTo(X(u), Y(u)); x.lineTo(X(v), Y(v)); x.stroke(); } } x.globalAlpha = 1; };
+    /* 一簇一簇的，往两边撇，长短不齐 */
+    for (let i = 0; i < 17; i++) { const c = (i + .5 + (r() - .5) * .7) / 17, d = (c - .47) * 2, m = 2 + (r() * 2.4 | 0); for (let j = 0; j < m; j++) one(c * 1024 + (j - m / 2) * 13, 8, 120 + r() * 95 - Math.abs(d) * 20, d * 118 + (j - m / 2 + .5) * 24 + (r() - .5) * 26, 13, .85); }
+    for (let i = 0; i < 15; i++) { const c = (i + r()) / 15; one(c * 1024, 266, 90 + r() * 80, (c - .5) * 120 + (r() - .5) * 30, 9, .55); } return cv; };
+  /* 一只雁四个扇翅的样子，一笔一笔的墨 */
+  const goose = () => { const cv = h('canvas', {width: 256, height: 64}), x = cv.getContext('2d'); x.strokeStyle = x.fillStyle = '#1d1a1a'; x.lineCap = x.lineJoin = 'round'; [-15, -5, 9, -2].forEach((w, i) => { x.save(); x.translate(i * 64 + 32, 34); x.beginPath(); x.ellipse(-1, 0, 12, 3.2, -.08, 0, 7); x.fill(); x.lineWidth = 2.6; x.beginPath(); x.moveTo(8, -1); x.quadraticCurveTo(15, -3, 21, -4); x.stroke(); for (const s of [1, .72]) { x.beginPath(); x.moveTo(5, -1); x.quadraticCurveTo(-1 * s, w * .9 * s, -13 * s + (s < 1 ? 9 : 0), w * 1.25 * s); x.quadraticCurveTo(-3 * s, w * .35 * s, -4, 1); x.fill(); } x.restore(); }); return cv; };
+  /* 票夹此刻的样子，画成一张图。引擎那块画布、标题、按钮、正中的票，一层不少 */
+  async function snap(T, c, w, D) { const cv = h('canvas', {width: Math.round(c.W * D), height: Math.round(c.H * D)}), x = cv.getContext('2d'), k = c.hand.ticket, face = await MORPH.face(T, k.w, k.h, D, false, w); x.fillStyle = '#050505'; x.fillRect(0, 0, cv.width, cv.height); w.deck.draw(); x.scale(D, D); x.drawImage(w.deck.gl ? w.deck.gl.canvas : w.el.querySelector('.wlt-gl'), 0, 0, c.W, c.H); x.save(); rrect(x, k.x, k.y, k.w, k.h, k.r); x.clip(); x.drawImage(face, k.x, k.y, k.w, k.h); x.restore();
+    const tx = (el, X, Y, mid) => { const s = getComputedStyle(el), g = parseFloat(s.letterSpacing) || 0, t = [...el.textContent]; x.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; x.fillStyle = s.color; const m = x.measureText('国'), as = m.fontBoundingBoxAscent, ds = m.fontBoundingBoxDescent, wd = t.reduce((a, q) => a + x.measureText(q).width + g, 0); X -= mid ? wd / 2 : 0; for (const q of t) { x.fillText(q, X, Y + (as - ds) / 2); X += x.measureText(q).width + g; } }, tt = w.el.querySelector('.wlt-t'), b = c.hand.start;
+    if (tt) tx(tt, tt.offsetLeft, tt.offsetTop + tt.offsetHeight / 2); x.fillStyle = '#fff'; rrect(x, b.x, b.y, b.w, b.h, b.h / 2); x.fill(); tx(w.go, b.x + b.w / 2, b.y + b.h / 2, 1); return cv; }
+
+  return {ms: MS, land: LAND, hold: .792, async build(root, T, c, w) {
+    const {W, H} = c, D = Math.min(2, window.devicePixelRatio || 1, 2048 / H), cv = h('canvas', {class: 'dra', width: Math.round(W * D), height: Math.round(H * D), 'aria-hidden': 'true'}), gl = cv.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance'}), around = w.around;
+    let ims = null; try { ims = await Promise.all(['out', 'room', 'cat'].map(pic)); } catch (e) { IM.out = IM.room = IM.cat = null; }
+    /* 画不了就用这个主题原来的开场 */
+    if (!gl || !ims) { const m = await MORPH.build(root, T, c, w), s = {frame(u, n) { m.frame(Math.min(1, u / LAND), n); root.style.opacity = u > LAND ? 1 - (u - LAND) / (1 - LAND) : 1; }, wait(n) { m.wait && m.wait(n); }}; return s; }
+    w.around = () => {}; const shot = await snap(T, c, w, D); root.append(cv);
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error('dream-a ' + gl.getShaderInfoLog(o)); return o; }, P = {}, vs = sh(gl.VERTEX_SHADER, VS);
+    for (const k in FS) { const p = gl.createProgram(); gl.attachShader(p, vs); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS[k])); gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); const u = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i--;) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } P[k] = {p, u}; }
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.enable(gl.BLEND);
+    const tex = (s, ww, hh) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); s ? gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s) : gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ww, hh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(q => gl.texParameteri(gl.TEXTURE_2D, ...q)); return t; };
+    const fbo = (ww, hh) => { const t = tex(null, ww, hh), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return {t, f, w: ww, h: hh}; };
+    const tS = tex(shot), tO = tex(ims[0]), tR = tex(ims[1]), tC = tex(ims[2]), tL = tex(lash()), tG = tex(goose()), A = fbo(cv.width, cv.height), qw = Math.round(W * .6), qh = Math.round(H * .6), B1 = fbo(qw, qh), B2 = fbo(qw, qh), B3 = fbo(qw, qh);
+    let cur = null; const use = k => { if (cur !== P[k]) { cur = P[k]; gl.useProgram(cur.p); } return cur.u; }, to = o => { gl.bindFramebuffer(gl.FRAMEBUFFER, o ? o.f : null); gl.viewport(0, 0, o ? o.w : cv.width, o ? o.h : cv.height); }, bind = (t, i = 0) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); };
+    const rect = (u, x, y, ww, hh) => { gl.uniform4f(u.R, x, y, ww, hh); gl.uniform2f(u.S, W, H); }, over = () => gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA), draw = () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    /* 贴一块：屏幕上的方块，图里的方块（0～1） */
+    const put = (t, x, y, ww, hh, a, b, cc, d, al = 1) => { const u = use('pic'); bind(t); gl.uniform1f(u.A, al); rect(u, x, y, ww, hh); gl.uniform4f(u.U, a, b, cc, d); draw(); };
+    const full = (t, o) => { to(o); gl.disable(gl.BLEND); const u = use('pic'); bind(t); gl.uniform1f(u.A, 1); rect(u, 0, 0, W, H); gl.uniform4f(u.U, 0, 1, 1, -1); draw(); gl.enable(gl.BLEND); };
+    const discs = (s, d, r, k) => { to(d); gl.disable(gl.BLEND); const u = use('disc'); bind(s.t); gl.uniform2f(u.P, r / W, r / H); gl.uniform1f(u.K, k); rect(u, 0, 0, W, H); gl.uniform4f(u.U, 0, 1, 1, -1); draw(); gl.enable(gl.BLEND); };
+    const lamp = (x, y, r, al, i, ring) => { const u = use('lamp'); rect(u, x - r, y - r, r * 2, r * 2); gl.uniform4f(u.U, 0, 0, 1, 1); gl.uniform1f(u.K, ring); gl.uniform4f(u.C, 1, [.72, .60, .80][i % 3], [.40, .27, .56][i % 3], al); draw(); };
+
+    let tau = 0, last = 0, ln = 0, press = 0, held = 0, wake = 0, gx = 0, gy = 0, vx = 0, vy = 0, beat = 0; const lp = LAMPS.map(q => [0, 0, q[2]]), k = c.hand.ticket, S1 = k.w / 300 * .9375 / 4, cy0 = k.y + k.h / 2, touch = c.touch;
+    /* 原画里的 (px,py) 落在屏幕哪儿：{s 倍数, x, y 原点} */
+    const cam = (s, fx, fy, X, Y) => ({s, x: X - fx * s, y: Y - fy * s});
+    function scene(t, n, a) { const z = n / 1000, br = Math.sin(z * 1.9), roll = (1 - clamp(a, 0, 1)) * 34; to(A); gl.clearColor(.02, .02, .02, 1); gl.clear(gl.COLOR_BUFFER_BIT); over();
+      const X = gx * .5, Y = gy * .5 + roll;
+      if (t < 1005) { const s = 1 + .05 * FIN.seg(t, 60, 950, FIN.E.in2), g = FIN.seg(t, 60, 400); put(tS, W / 2 - W / 2 * s + X * g, H * .5 - H * .5 * s + Y * g, W * s, H * s, 0, 0, 1, 1); return; }
+      const two = t >= 2280; let N, F, ge; if (!two) { const v = FIN.seg(t, 1005, 2280), s = S1 * (1.10 + .15 * v); N = cam(s, 690, 900, W / 2 + X, cy0 + Y); F = cam(s * 1.0, 690, 900, W / 2 + X * .55, cy0 + Y * .8); ge = v; }
+      else { const v = FIN.seg(t, 2280, 3600), s = H / 844 * Math.max(.60, .60 * W / 390 * 844 / H) * (1 + .09 * v); N = cam(s, 632, 760, W / 2 + X * 1.5, H * .5 + Y + br * 1.5); F = cam(s * .84, 610, 760, W / 2 + X * .45, H * .5 + Y * .7 + br * .6); ge = v; }
+      /* 外景铺满整屏，图外面用边上的颜色接着 */
+      const ow = 1270 * F.s, oh = 1480 * F.s, ox = F.x + 135 * F.s; put(tO, 0, 0, W, H, -ox / ow, -F.y / oh, W / ow, H / oh);
+      /* 雁：第一次只是动了一点，第二次真的在飞 */
+      const gs = two ? 1.75 : 1; GEESE.forEach((q, i) => { const m = two ? -120 + ge * 210 : 14 + ge * 46, lag = Math.sin(i * 2.1 + z * 1.6) * (two ? 5 : 2), px = 790 + (q[0] - 790) * gs + m + lag, py = (two ? 400 : 450) + (q[1] - 450) * gs - m * .34 + Math.cos(i * 1.7 + z * 2.1) * 3, r = (two ? 58 : 30) * F.s, f = Math.floor(z * 7 + i * 1.37) & 3; put(tG, F.x + px * F.s - r / 2, F.y + py * F.s - r / 4, r, r / 2, f * .25, .125, .25, .75, .92); });
+      /* 田里的灯 */
+      LAMPS.forEach((q, i) => { lp[i][0] = F.x + q[0] * F.s; lp[i][1] = F.y + q[1] * F.s; }); 
+      gl.blendFunc(gl.ONE, gl.ONE); const on = two ? 1 : .5 * FIN.seg(t, 1005, 1900); lp.forEach((q, i) => { const f = q[2] * (.85 + .15 * Math.sin(z * 5 + i * 9)) * on; lamp(q[0], q[1], (two ? 9 : 5) * f + 1, .22 * f, i, 0); lamp(q[0], q[1], two ? 2.1 : 1.1, f, 2, 0); }); over();
+      put(tR, N.x, N.y, 1440 * N.s, 1920 * N.s, 0, 0, 1, 1);
+      const cat = (sx, px, py, ww, hh, sw, shh, sy, al) => put(tC, N.x + px * N.s, N.y + py * N.s, ww * N.s, hh * N.s, sx / 960, sy / 1030, sw / 960, shh / 1030, al);
+      if (!two) cat(0, 380, 1000, 290, 310, 290, 310, 720, 1);
+      else { const f = TURN(t), g = SHUT(t), i = g >= .5 ? 7 + Math.min(4, Math.round(g)) : Math.round(f), lift = Math.sin(clamp(f / 7, 0, 1) * Math.PI) * -5 - br * .8; cat(300, 380, 1000, 290, 310, 290, 310, 720, 1); cat(i % 4 * 240, 585 - 84 + (1 - f / 7) * 7, 1086 - 98 + lift, 168, 168, 240, 240, (i >> 2) * 240, 1); }
+      if (!two) { const u = use('edge'), v = FIN.seg(t, 1005, 2200, FIN.E.io), g = 20 + 62 * v, m = 8 + 34 * v; gl.uniform4f(u.B, k.x - m + X, k.y - m * 1.5 + Y, k.w + m * 2, k.h + m * 3); gl.uniform1f(u.A, 1); gl.uniform1f(u.K, g); rect(u, 0, 0, W, H); gl.uniform4f(u.U, 0, 0, 1, 1); draw(); }
+    }
+    function paint(t, n) {
+      const tr = v => v > .015 && v < .24 && !(t > 3600) ? Math.sin(n * .071) * .022 + Math.sin(n * .113) * .012 : 0; let a = OPEN(t), r = BLUR(t); a += tr(a);
+      if (t < L) { a = a * (1 - .26 * press) + wake * .4 * Math.min(1, a * 4); r = r * (1 - .75 * wake) + press * 5 * clamp(1 - r / 8, 0, 1); } else a -= press * .22 * FIN.seg(t, L + 160, L + 400) * (1 - FIN.seg(t, 4200, 4500)); a = Math.max(0, a);
+      const past = t >= L; if (!past && a > 0) scene(t, n, a); const rr = Math.max(r, 1);
+      if (!past && (a > 0 && r > .02 || a > 0 && a < 1.1)) { full(A.t, B1); discs(B1, B2, Math.max(rr, 3), 9); discs(B2, B3, Math.max(rr, 3) * .24, 0); if (t >= 1005) { to(B3); gl.blendFunc(gl.ONE, gl.ONE); lp.forEach((q, i) => lamp(q[0], q[1], rr * (.7 + .3 * q[2]) + 1.5, clamp(30 / (rr * rr), .1, .8) * q[2] * (t < 2280 ? .35 : 1) * 1.6, i, 1)); over(); } }
+      /* 眼皮、睫毛，盖到屏幕上 */
+      to(null); gl.disable(gl.BLEND); const u = use('eye'); bind(A.t, 0); bind(B3.t, 1); bind(tL, 2); gl.uniform1i(u.T, 0); gl.uniform1i(u.F, 1); gl.uniform1i(u.H, 2); gl.uniform1f(u.A, a); gl.uniform1f(u.B, r); gl.uniform1f(u.G, GLOW(t)); gl.uniform1f(u.N, n / 1000 % 1000); gl.uniform1f(u.V, past ? 1 - FIN.seg(t, L + 60, L + 520, FIN.E.io) : 1); gl.uniform1f(u.X, t < 1 ? 0 : 1); rect(u, 0, 0, W, H); gl.uniform4f(u.U, 0, 0, 1, 1); draw(); gl.enable(gl.BLEND); gl.activeTexture(gl.TEXTURE0);
+      /* 闭着眼，灯还印在眼里；最后一次睁开，光斑对上焦，缩成一点，没了 */
+      if (t >= 2150) { const dark = 1 - FIN.seg(a, .02, .5), f = past ? 1 - FIN.seg(t, L + 420, MS - 60) : 1, rs = past ? 27 * (1 - FIN.seg(t, L + 180, MS - 120, FIN.E.io)) + 1.2 : 25; const al = (past ? .30 * f * (1 + 1.4 * FIN.seg(t, L + 300, MS - 200)) : .26 * dark) * (t < 2280 ? .0 : 1) * (past ? 1 : GLOW(t)); if (al > .004) { gl.blendFunc(gl.ONE, gl.ONE); lp.forEach((q, i) => { const e = n / 1000 + i * 2.4, d = past || a < .05 ? 1 : 0; lamp(q[0] + Math.sin(e * .7) * 4 * d + gx * .3, q[1] + Math.cos(e * .5) * 5 * d + (past ? 34 : 0), rs * (.6 + .4 * q[2]), al * q[2], i, 1); }); over(); } }
+    }
+    const vib = (at, p) => { if (beat < at && tau >= at) { beat = at; c.vib(p); } };
+    const step = n => { const dt = clamp(n - ln, 0, 50) / 1000; ln = n; const dn = touch && touch.down; press += ((dn ? 1 : 0) - press) * Math.min(1, dt * (dn ? 7 : 10)); if (dn) held += dt; else { if (held > .22) { wake = 1; c.vib(16); } held = 0; } wake *= Math.exp(-dt * 5.5);
+      if (touch) { const X = dn ? (touch.x - W / 2) * .16 : touch.tx * 16, Y = dn ? (touch.y - H / 2) * .09 : touch.ty * 10; vx += ((X - gx) * 60 - vx * 11) * dt; vy += ((Y - gy) * 60 - vy * 11) * dt; gx += vx * dt; gy += vy * dt; } };
+    gl.clearColor(0, 0, 0, 0);
+    return {frame(u, n) { const t = u * MS; if (!ln) ln = n; step(n); const d = Math.max(0, t - last); last = t;
+        if (t >= L) tau = Math.max(tau, t); else { const lead = tau - t; tau += lead < 420 && touch && touch.down ? d * (1 + .9 * press) : lead > 0 ? d * .6 : d; tau = clamp(tau, t, L - 1); }
+        /* 合上那一下轻轻一碰；第三次合上以后是一呼一吸 */
+        vib(930, 10); vib(2190, 14); vib(3540, [18, 160, 6, 40, 9, 40, 12, 40, 9, 40, 6]);
+        paint(tau, n); if (u >= 1) { const e = gl.getExtension('WEBGL_lose_context'); e && e.loseContext(); } },
+      /* 网慢：闭着眼，光斑慢慢漂，暗红一呼一吸 */
+      wait(n) {}};
+  }};
+})();
 
 /* 入梦 b：还没做 */
 
