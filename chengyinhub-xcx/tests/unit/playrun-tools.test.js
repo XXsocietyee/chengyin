@@ -7,6 +7,7 @@ const CORE = path.resolve(__dirname, '../../pages/playrun/core');
 const { canvasClock, fakeClock } = require(path.join(CORE, 'clock.js'));
 const { pickCanvas, sizeCanvas, freeCanvas } = require(path.join(CORE, 'canvas.js'));
 const { createTouch, hitRect, swipeOf } = require(path.join(CORE, 'touch.js'));
+const { createNudge } = require(path.join(CORE, 'nudge.js'));
 const { createAssets, loadFont } = require(path.join(CORE, 'assets.js'));
 const config = require('../../utils/config.js');
 
@@ -169,4 +170,60 @@ test('组件底子：七个属性，三种事件', (t) => {
   b.methods.fireAct.call(me, 'roll');
   b.methods.fireFeel.call(me, 'tap');
   assert.deepEqual(out, [['done', {}], ['act', { type: 'roll', payload: {} }], ['feel', { name: 'tap' }]]);
+});
+
+function held(opts) {
+  const clock = fakeClock();
+  const seen = [];
+  const nudge = createNudge({ clock, play: (p) => seen.push(p), still: (on) => seen.push(on), ...opts });
+  const { g } = touch({ nudge: () => nudge });
+  nudge.start();
+  clock.adv(700);
+  return { clock, seen, nudge, g };
+}
+
+test('按住拖 8 秒不出示范，松手后 5 秒才出', () => {
+  const { clock, seen, nudge, g } = held();
+  g.down(ev(0, 0, 0), BOX);
+  nudge.touch(); // 组件里原来就有的调用，留着也不坏事
+  assert.equal(seen[seen.length - 1], 0);
+  const count = seen.length;
+  for (let i = 1; i <= 8; i += 1) {
+    clock.adv(1000);
+    g.move(ev(i * 10, 0, i * 1000));
+  }
+  assert.equal(seen.length, count);
+  g.up(ev(80, 0, 8000));
+  clock.adv(4900);
+  assert.equal(seen.length, count);
+  clock.adv(300);
+  assert.ok(seen.length > count);
+});
+
+test('按住不动被系统打断、来了第二根手指：也从那时起数五秒', () => {
+  const stops = { abort: (g) => g.abort(), second: (g) => g.down(ev(0, 0, 9, 2), BOX) };
+  for (const [name, stop] of Object.entries(stops)) {
+    const { clock, seen, g } = held({ reduced: true });
+    g.down(ev(0, 0, 0), BOX);
+    clock.adv(8000);
+    assert.deepEqual(seen, [true, false], name);
+    stop(g);
+    clock.adv(4900);
+    assert.deepEqual(seen, [true, false], name);
+    clock.adv(300);
+    assert.deepEqual(seen, [true, false, true], name);
+  }
+});
+
+test('松手时这一步做完了，不再示范', () => {
+  const clock = fakeClock();
+  const seen = [];
+  const nudge = createNudge({ clock, play: (p) => seen.push(p) });
+  const { g } = touch({ nudge, end: () => nudge.done() });
+  nudge.start();
+  g.down(ev(0, 0, 0), BOX);
+  g.move(ev(30, 0, 10));
+  g.up(ev(30, 0, 20));
+  clock.adv(20000);
+  assert.equal(seen.length, 0);
 });

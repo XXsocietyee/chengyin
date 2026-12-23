@@ -1,14 +1,28 @@
 // 手势：点、拖。连线和横滑都是拖，由题自己看坐标决定。坐标一律换成组件里的 px。
-// const g = createTouch({ tap, start, move, end, cancel, slop, axis, out })
+// const g = createTouch({ tap, start, move, end, cancel, slop, axis, out, nudge })
 // 组件里：bindtouchstart → g.down(e, box)，touchmove → g.move(e)，touchend → g.up(e)，touchcancel → g.abort()
 //   box 是画面在屏幕上的 {left, top}，用 out 时还要 {width, height}
 //   tap(p)  start(p)  move(p, d)  end(p, v)  cancel()
 //   p={x,y}；d={dx,dy,sx,sy}：这一下的位移、从按下算起的总位移；v={vx,vy}：松手速度 px/ms
 //   axis: 'x' | 'y'  只认这个方向的拖，另一个方向让给页面滚动
 //   out: 拖出画面多少 px 就收场（cancel）；不给就一直跟到松手
+//   nudge: createNudge 的那个，或者 () => this.nudge（每一步换新的时候用）。
+//     按住的时候不示范，松手、被打断以后重新数五秒；给了它就不用自己调 nudge.touch()
 // 有 start 就一定有一个 end 或 cancel，只有一个。
-function createTouch({ tap, start, move, end, cancel, slop = 8, axis, out }) {
+function createTouch({ tap, start, move, end, cancel, slop = 8, axis, out, nudge }) {
   let live = null;
+  let held = null; // 按住时停着的示范
+
+  const hold = () => {
+    held = (typeof nudge === 'function' ? nudge() : nudge) || null;
+    if (held) held.pause();
+  };
+  const letGo = () => {
+    const n = held;
+    held = null;
+    live = null;
+    if (n) n.resume();
+  };
 
   const find = (list, id) => {
     for (let i = 0; i < list.length; i += 1) if (list[i].identifier === id) return list[i];
@@ -21,7 +35,7 @@ function createTouch({ tap, start, move, end, cancel, slop = 8, axis, out }) {
 
   const drop = () => {
     const dragging = live && live.drag;
-    live = null;
+    letGo();
     if (dragging && cancel) cancel();
   };
 
@@ -34,6 +48,7 @@ function createTouch({ tap, start, move, end, cancel, slop = 8, axis, out }) {
       live.from = at(t);
       live.last = live.from;
       live.trail.push({ ...live.from, t: e.timeStamp });
+      hold();
     },
     move(e) {
       if (!live) return;
@@ -49,7 +64,7 @@ function createTouch({ tap, start, move, end, cancel, slop = 8, axis, out }) {
       if (!live.drag) {
         if (Math.hypot(sx, sy) < slop) return;
         if (axis && (axis === 'x') !== (Math.abs(sx) >= Math.abs(sy))) {
-          live = null;
+          letGo();
           return;
         }
         live.drag = true;
@@ -72,7 +87,7 @@ function createTouch({ tap, start, move, end, cancel, slop = 8, axis, out }) {
       if (!t) return;
       const p = at(t);
       const { drag, trail } = live;
-      live = null;
+      letGo();
       if (!drag) {
         if (tap) tap(p);
         return;
