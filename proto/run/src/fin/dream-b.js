@@ -3,12 +3,12 @@
    水面的波是 CPU 上 96×144 的高度场（票边反射），法线和曲率传给着色器；光柱是沿视线一步步量「往光的方向走，能不能走到那个亮口」。
    每帧：光柱（三分之一大小）→ 水下 + 东西 → 水面以上 → 上屏（糊、水纹、退潮）。素材出处见 assets/dream/b/SOURCES.md */
 DREAM.of.b = (() => {
-  const MS = 4700, S = MS / 1000, IN = 1.22, FOOT = 3.36, LAND = .766, DEEP = 9.6, EYE = .62, F = .9, GW = 96, GH = 144, {seg, E, mix} = FIN, DIR = 'assets/dream/b/';
-  const PART = {cat: [4, 4, 358, 428], tow: [390, 4, 438, 538], bowl: [720, 4, 183, 193], bar: [970, 4, 40, 1016], seal: [740, 220, 118, 413], g0: [4, 560, 260, 200], g1: [290, 560, 260, 200]};
+  const MS = 4700, S = MS / 1000, IN = 1.22, FOOT = 3.52, LAND = .762, DEEP = 9.6, EYE = .62, F = .9, GW = 96, GH = 144, {seg, E, mix} = FIN, DIR = 'assets/dream/b/';
+  const PART = {cat: [4, 4, 358, 428], tow: [390, 4, 438, 538], bowl: [600, 600, 168, 193], bar: [976, 4, 40, 1016], seal: [846, 8, 118, 413], g0: [4, 560, 260, 200], g1: [290, 560, 260, 200]};
 
   const HEAD = `precision highp float;
     uniform vec3 C;uniform vec4 V;uniform vec2 Z;uniform float N;uniform sampler2D W;
-    const vec3 L=vec3(.05,-1.,.40);
+    const vec3 L=vec3(.17,-1.,.21);
     float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
     vec3 ray(vec2 s){s=vec2(s.x*V.z-s.y*V.w,s.x*V.w+s.y*V.z);return vec3(s.x,V.x*${F}+V.y*s.y,V.y*${F}-V.x*s.y);}
     float box(vec2 p,float r){vec2 q=abs(p)-Z+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
@@ -24,37 +24,39 @@ DREAM.of.b = (() => {
       float m=11.;if(d.y>.001)m=min(m,-o.y/d.y);if(d.y<-.001)m=min(m,(${DEEP}+o.y)/-d.y);
       float dt=m/18.,t=dt*ign(gl_FragCoord.xy+G),a=0.;
       for(int i=0;i<18;i++){vec3 q=o+d*t;float k=shaft(q);if(k>0.){vec2 p=q.xz-L.xz*q.y/L.y;float c=texture2D(W,p*.30+vec2(N*.016,-N*.011),2.6).r*texture2D(W,p*.17-vec2(N*.010,N*.008),2.2).r;c=smoothstep(.03,.30,c);a+=k*(.05+c*1.5)*exp(q.y*.075-t*.09);}t+=dt;}
-      gl_FragColor=vec4(sqrt(clamp(a*dt*.40*smoothstep(-1.,-.15,d.y),0.,1.)));}`;
+      gl_FragColor=vec4(sqrt(clamp(a*dt*.85*smoothstep(-1.,-.15,d.y),0.,1.)));}`;
 
   /* 水下：亮口、水、沙底 */
   const UNDER = HEAD + `varying vec2 s;uniform vec2 R;uniform sampler2D A,H,Y;uniform vec3 B;uniform float G,Q;
     void main(){vec3 d=normalize(ray(s)),o=C;float up=0.;if(o.y>0.){float t=o.y/max(-d.y,.01);o+=d*t;o.y=-.001;up=1.;}
-      float dep=-o.y;vec3 col=sea(dep-d.y*2.6+.3);col=mix(col,B*.9,Q*.75);
+      float dep=-o.y;vec3 col=sea(dep-d.y*mix(2.6,4.6,up)+.3);col*=1.-up*.35;col=mix(col,B*.9,Q*.75);
       col*=.62+.5*smoothstep(-.7,1.,d.y);
       float r=texture2D(A,gl_FragCoord.xy/R).r;r*=r;
+      /* 光柱里一条一条的：平行的光都朝同一个消失点收，按绕着它的角度分明暗 */
+      vec3 l=normalize(L),e1=normalize(cross(l,vec3(0.,0.,1.))),e2=cross(l,e1);vec2 az=normalize(vec2(dot(d,e1),dot(d,e2)));float st=texture2D(W,az*.55+vec2(N*.012,N*.009),1.).g*.6+texture2D(W,az*1.3-vec2(N*.016,0.),1.).g*.4;r*=.35+2.3*smoothstep(.36,.68,st);
       if(d.y>.02&&up<.5){float t=dep/d.y;vec2 p=o.xz+d.xz*t;
         vec2 u=vec2(p.x/Z.x*.5+.5,.5-p.y/Z.y*.5);vec4 h=texture2D(H,clamp(u,.01,.99));float in1=step(box(p,.1),0.);
-        vec2 e=vec2(.012,0.);vec2 g=p*.3+vec2(N*.02,N*.013);float g0=texture2D(W,g,1.5).g;vec2 n=vec2(texture2D(W,g+e.xy,1.5).g-g0,texture2D(W,g+e.yx,1.5).g-g0)*2.2;
+        vec2 e=vec2(.012,0.);vec2 g=p*.3+vec2(N*.02,N*.013);float g0=texture2D(W,g,3.4).g;vec2 n=vec2(texture2D(W,g+e.xy,3.4).g-g0,texture2D(W,g+e.yx,3.4).g-g0)*3.4;
         vec2 w=n+(h.xy-.5)*vec2(1.,-1.)*.5*in1;p+=w*min(dep*.34+.04,.5);
         float b=box(p,.1),aa=.012+t*.006,m=smoothstep(aa,-aa,b);u=vec2(p.x/Z.x*.5+.5,.5-p.y/Z.y*.5);
         vec3 c=texture2D(Y,clamp(u,.02,.98),clamp(log2(t*.5),-1.,4.)).rgb;c=c*c;float far=smoothstep(.6,6.,t);
         c=mix(c*1.7+.05,vec3(1.15,1.12,.92),.16+.52*far);c*=1.+(h.a-.5)*1.6*in1;
         vec3 T=exp(-t*vec3(.13,.045,.045));
-        float gl=exp(-max(b,0.)*(2.6-far));float ln=pow(texture2D(W,p*.16+w*.3+vec2(N*.01,0.),.5).r,1.6);
+        float gl=exp(-max(b,0.)*(2.6-far));float ln=pow(texture2D(W,p*.13+w*.5+vec2(N*.01,0.),1.6).r,1.4);
         vec3 under=col*(.75+.4*g0)+T*vec3(.55,.9,.85)*(gl*.30+ln*.5*exp(-max(b,0.)*.75));
         col=mix(under,c*T*1.25,m);col=mix(col,sea(dep),.1);}
       else if(d.y<-.02){float t=(${DEEP}-dep)/-d.y;vec2 p=o.xz+d.xz*t;float k=exp(-t*.21);
         if(k>.01){vec2 g=p*.21;float lod=-.6;float a=texture2D(W,g,lod).b,b=texture2D(W,g+vec2(-.004,-.011),lod).b;float sh=.62+(a-b)*2.4+(a-.5)*.35;float f=texture2D(W,p*.9,lod).b;sh*=.86+.28*f;
           vec3 q=vec3(p.x,-${DEEP},p.y);vec2 z=p-L.xz*${DEEP};float li=shaft(q);float ca=texture2D(W,z*.33+vec2(N*.016,-N*.011)).r*.6+texture2D(W,z*.21-vec2(N*.012,N*.007)).r*.6;
-          vec3 sand=vec3(.60,.57,.47)*sh*(vec3(.030,.066,.085)+B*.5*Q+vec3(.42,.62,.60)*li*(.12+ca*1.15)+vec3(.05,.09,.1)*ca*exp(-dot(z,z)*.05));col=mix(col,sand,k);}}
+          vec3 sand=vec3(.60,.57,.47)*sh*(vec3(.030,.066,.085)+B*.5*Q+vec3(.62,.86,.80)*li*(.25+ca*2.6)+vec3(.05,.09,.1)*ca*exp(-dot(z,z)*.05));col=mix(col,sand,k);}}
       vec3 rc=mix(vec3(.92,.85,.58),vec3(.36,.72,.80),smoothstep(0.,3.6,dep));col+=r*rc*(1.-Q*.25);
       gl_FragColor=vec4(sqrt(max(col,0.))+(ign(gl_FragCoord.xy+G)-.5)/160.,1.);}`;
 
   /* 水面以上：封面隔着水 */
-  const OVER = HEAD + `varying vec2 s;uniform vec2 R;uniform sampler2D H,X;uniform vec4 P;uniform float G,K;
+  const OVER = HEAD + `varying vec2 s;uniform vec2 R;uniform sampler2D H,X;uniform vec4 P;uniform float G,K,Q;
     void main(){vec3 d=ray(s);float t=C.y/max(-d.y,.001);vec2 p=C.xz+d.xz*t;vec2 u=vec2(p.x/Z.x*.5+.5,.5-p.y/Z.y*.5);
       float px=t/R.y;vec4 h=texture2D(H,clamp(u,.004,.996));vec2 n=(h.xy-.5)*vec2(1.,-1.);float hh=h.z-.5;
-      float b=box(p,K),m=smoothstep(px*.75,-px*.75,b);if(m<=0.){gl_FragColor=vec4(0.);return;}
+      float b=box(p,K),m=smoothstep(px*.75,-px*.75,b);if(m<=0.){gl_FragColor=vec4(0.,0.,0.,Q);return;}   /* 破开以后，票外面还是票夹的黑 */
       vec2 v=p-P.xy;float q=length(v);v/=max(q,.001);
       float wob=texture2D(W,p*.6+v*.05+N*.02,1.).g-.5;float e=q-P.z*(1.+wob*.7);
       float lip=exp(-e*e/(.0009+P.z*P.z*.03))*P.w,dent=P.w*exp(-max(e,0.)*7.);
@@ -66,7 +68,7 @@ DREAM.of.b = (() => {
       float sp=dot(normalize(vec3(n*3.2,1.)),normalize(vec3(-.42,.62,.66)));c+=vec3(1.,.96,.86)*(pow(max(sp,0.),42.)*.55*wet+smoothstep(.02,.2,n.y-n.x*.6)*.10);
       c+=vec3(.9,1.,.96)*pow(lip,3.)*(.25+.75*smoothstep(-.2,.9,dot(v,normalize(vec2(-.5,.8)))))*.55;
       float open=smoothstep(-px*2.-.004,px*2.+.012,e)*1.;open=mix(1.,open,step(.0005,P.z));
-      float a=m*open;gl_FragColor=vec4(c*a,a);}`;
+      float a=m*open;gl_FragColor=vec4(c*a,max(a,(1.-m)*Q));}`;
 
   /* 浮着的东西：每件一张四边形，在镜头前面转 */
   const TV = `attribute vec2 a;uniform vec3 O,T;uniform vec4 U;uniform vec2 E,J;uniform mat3 M;varying vec2 q;varying float z;
@@ -112,8 +114,8 @@ DREAM.of.b = (() => {
   /* 镜头：t 秒 → 位置、俯仰、滚转 */
   function path(t, st, P, o) {
     if (t < IN) { const a = clamp(t / IN, 0, 1), k = .05 * E.io(clamp(a / .75, 0, 1)) + .95 * Math.pow(clamp((a - .52) / .48, 0, 1), 2.3), g = Math.pow(a, 2.2); o.y = st.y * (1 - k) + .0005; o.x = mix(st.x, P.x, g); o.z = mix(st.z, P.z, g); o.p = -Math.PI / 2; o.r = 0; return o; }
-    const s = clamp((t - IN) / (FOOT - IN), 0, 1), q = 1 - Math.pow(1 - s, 1.75), k = E.io(s); o.y = -.02 - (DEEP - EYE - .02) * q; o.x = mix(P.x, -.55, k); o.z = mix(P.z, -3.3, k);
-    const tum = E.io(clamp((t - IN + .06) / .66, 0, 1)), lev = E.io(clamp((t - 2.12) / (FOOT - 2.12), 0, 1)); o.p = mix(mix(-90, 74, tum), -7, lev) * Math.PI / 180; o.r = .34 * Math.sin(Math.PI * clamp((t - IN) / 1.25, 0, 1)) * (1 - lev) - .05 * Math.sin(Math.PI * clamp((t - 2) / 1.3, 0, 1));
+    const s = clamp((t - IN) / (FOOT - IN), 0, 1), q = 1 - Math.pow(1 - s, 1.75), k = E.io(s); o.y = -.02 - (DEEP - EYE - .02) * q; o.x = mix(P.x, 1.15, k); o.z = mix(P.z, -2.5, k);
+    const tum = E.io(clamp((t - IN + .06) / .60, 0, 1)), lev = E.io(clamp((t - 2.12) / (FOOT - 2.12), 0, 1)); o.p = mix(mix(-90, 74, tum), -7, lev) * Math.PI / 180; o.r = .34 * Math.sin(Math.PI * clamp((t - IN) / 1.25, 0, 1)) * (1 - lev) - .05 * Math.sin(Math.PI * clamp((t - 2) / 1.3, 0, 1));
     if (t > FOOT) { const e = t - FOOT; o.y -= .05 * Math.exp(-e * 5) * Math.sin(e * 11); } return o;
   }
 
@@ -138,17 +140,17 @@ DREAM.of.b = (() => {
     const by = v => v < 0 ? 0 : v > 255 ? 255 : v, wave = () => { for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const n = j * GW + i, a = A[n], l = A[i ? n - 1 : n], r = A[i < GW - 1 ? n + 1 : n], u = A[j ? n - GW : n], d = A[j < GH - 1 ? n + GW : n], m = n * 4; px[m] = by(128 + (l - r) * 300); px[m + 1] = by(128 + (u - d) * 300); px[m + 2] = by(128 + a * 100); px[m + 3] = by(128 - (l + r + u + d - 4 * a) * 420); } gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, wt); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GW, GH, gl.RGBA, gl.UNSIGNED_BYTE, px); };
 
     /* 镜头起点：正好让水面上的票和票夹里那张重合 */
-    const st = {y: F * c.H / k.w, x: -(k.x + k.w / 2 - c.W / 2) / k.w, z: (k.y + k.h / 2 - c.H / 2) / k.w}, P = {x: .04, z: .1}, cam = {}, sway = {x: 0, y: 0, r: 0}, R = rng(101), tmp = {};
+    const snap = v => Math.round(v * dp) / dp, st = {y: F * c.H / k.w, x: -(snap(k.x) + k.w / 2 - c.W / 2) / k.w, z: (snap(k.y) + k.h / 2 - c.H / 2) / k.w}, P = {x: .04, z: .1}, cam = {}, sway = {x: 0, y: 0, r: 0}, R = rng(101), tmp = {};
     const basis = o => { o.sp = Math.sin(o.p); o.cp = Math.cos(o.p); return o; };
     const view = (o, x, y, z, v) => { x -= o.x; y -= o.y; z -= o.z; v[0] = x; v[1] = y * o.cp - z * o.sp; v[2] = y * o.sp + z * o.cp; return v; };
     /* 东西按「第几秒在屏幕哪里、多远」摆，再倒推它在水里的位置；drag：被人带着一起沉多少（1 就是跟着走） */
-    const put = (n, t, sx, sy, z, size, rot, spin, drag, flap = 0) => { const o = basis(path(t, st, P, {})), vx = sx * asp / F * z, vy = sy / F * z, q = PART[n]; return {n, t, x: o.x + vx, y: o.y + vy * o.cp + z * o.sp, z: o.z - vy * o.sp + z * o.cp, w: size * q[2] / q[3], h: size, rot, spin, drag, flap, ph: R() * 6, ox: 0, oy: 0, vx: 0, vy: 0, cy: o.y}; };
+    const put = (n, t, sx, sy, z, size, rot, spin, drag, flap = 0) => { const o = basis(path(t, st, P, {})), vx = sx * asp / F * z, vy = sy / F * z, q = PART[n]; return {n, t, x: o.x + vx, y: o.y + vy * o.cp + z * o.sp, z: o.z - vy * o.sp + z * o.cp, w: size * q[2] / q[3], h: size, rot, spin, drag, flap, ph: R() * 6, ox: 0, oy: 0, vx: 0, vy: 0, cy: o.y, cx: o.x, cz: o.z}; };
     const things = [put('cat', 2.02, -.10, -.12, 1.15, .52, [.1, -.3, .25], [.12, .35, -.42], .74, .015), put('tow', 2.36, .24, .02, 1.7, .78, [.2, .2, -.5], [.1, .3, .38], .66, .09), put('bowl', 2.5, -.30, .16, 2.4, .26, [0, 0, .5], [.1, .2, .9], .5),
-      put('bar', 1.78, .30, .1, .62, 1.7, [.5, .2, .5], [.25, .1, .35], .35), put('bar', 2.2, -.36, .05, 1.5, 2.1, [.3, .5, -.62], [.2, .15, -.22], .55), put('bar', 2.5, .16, .24, 3.4, 2.2, [.3, .1, 1.1], [.1, .2, .2], .5),
+      put('bar', 1.78, .30, .1, .62, 1.7, [.5, .2, .5], [.25, .1, .35], .35), put('bar', 2.2, -.36, .05, 1.5, 2.1, [.3, .5, -.62], [.2, .15, -.22], .55), 
       put('seal', 2.66, .30, -.16, 1.9, .42, [.1, .5, -.3], [.2, .9, -.3], .62, .03), ...[[0, 0], [-.10, -.045], [.11, -.05], [-.2, -.085], [.215, -.1]].map(([x, y], i) => put('g0', 2.3, .06 + x, .13 + y, 3.6 + i * .16, .3, [0, .15 * i, .5], [0, 0, .03], .42))];
 
     /* 气泡、浮尘、沙：都预先分好，每帧只改数 */
-    const NB = 74, NM = 64, NS = 46, ND = NB + NM + NS, db = new Float32Array(ND * 6 * 8), dbuf = gl.createBuffer(), seq = [0, 1, 2, 2, 1, 3]; gl.bindBuffer(gl.ARRAY_BUFFER, dbuf); gl.bufferData(gl.ARRAY_BUFFER, db.byteLength, gl.DYNAMIC_DRAW);
+    const NB = 120, NM = 64, NS = 46, ND = NB + NM + NS, db = new Float32Array(ND * 6 * 8), dbuf = gl.createBuffer(), seq = [0, 1, 2, 2, 1, 3]; gl.bindBuffer(gl.ARRAY_BUFFER, dbuf); gl.bufferData(gl.ARRAY_BUFFER, db.byteLength, gl.DYNAMIC_DRAW);
     const bub = Array.from({length: NB}, () => ({on: 0, x: 0, y: 0, z: 0, r: 0, ph: R() * 6, v: 0, a: 0, vx: 0, vz: 0})), mote = Array.from({length: NM}, () => ({x: (R() - .5) * 5, y: R() * 5, z: (R() - .5) * 5, r: .003 + .006 * R() * R(), a: .3 + .5 * R()})), sand = Array.from({length: NS}, (_, i) => ({a: R() * 6.283, v: .1 + .75 * R() * R(), u: .02 + .26 * R() * R(), r: .05 + R() * .10, s: R(), t: R(), d: R()})); let bi = 0, qn = 0;
     const bubble = (x, y, z, r, v) => { const b = bub[bi++ % NB]; b.on = 1; b.x = x; b.y = y; b.z = z; b.r = r; b.v = v; b.a = 1; b.vx = (R() - .5) * .5; b.vz = (R() - .5) * .5; };
     const quad = (sx, sy, rx, ry, a, p1, p2, kind) => { const ro = cam.cr, so = cam.sr, X = (sx * ro + sy * so) * 2 / asp, Y = (-sx * so + sy * ro) * 2; let m = qn++ * 48; for (let i = 0; i < 6; i++) { const q = seq[i], a0 = (q & 1) * 2 - 1, b0 = (q >> 1) * 2 - 1; db[m++] = X + a0 * rx * 2 / asp; db[m++] = Y + b0 * ry * 2; db[m++] = a0; db[m++] = b0; db[m++] = a; db[m++] = p1; db[m++] = p2; db[m++] = kind; } };
@@ -171,7 +173,9 @@ DREAM.of.b = (() => {
         once('d1', t > .1, () => { if (!tc.down) poke(P.x, P.z, -.55, 4.2); }); once('d2', t > .56, () => { poke(P.x, P.z, -.7, 5); c.vib(8); }); once('d3', t > .94, () => poke(P.x, P.z, -1.1, 7)); }
       else { cam.x += sway.x * .22 * seg(t, IN, IN + .5, E.io); cam.p += sway.y * .05 * seg(t, IN + .6, IN + 1, E.io); cam.r += sway.x * .05 + sway.r; if (Math.floor(sec / .5) !== Math.floor((sec - dt) / .5)) poke((R() - .5) * .8, (R() - .5) * HZ * 1.6, -.35, 6); }
       was = tc.down; basis(cam); cam.cr = Math.cos(cam.r); cam.sr = Math.sin(cam.r); acc = Math.min(.05, acc + dt); while (acc > 1 / 240) { step(); acc -= 1 / 240; } if (t < FOOT - .2) wave();
-      once('in', t >= IN - .03, () => { inN = sec; c.vib([16, 40, 9]); for (let i = 0; i < 56; i++) { const a = R() * 6.283, q = .05 + R() * .5, s = .008 + .034 * Math.pow(R(), 3); bubble(P.x + Math.cos(a) * q, -.25 - R() * 2.3, P.z + Math.sin(a) * q, s, .5 + s * 14); } });
+      once('in', t >= IN - .03, () => c.vib([16, 40, 9])); once('rise', t >= .98, () => { inN = sec; for (let i = 0; i < 56; i++) { const a = R() * 6.283, q = .05 + R() * .5, s = .008 + .034 * Math.pow(R(), 3); bubble(P.x + Math.cos(a) * q, -.25 - R() * 2.3, P.z + Math.sin(a) * q, s, .5 + s * 14); } });
+      /* 翻身那一下：自己带下来的气从眼前往上跑，一串一串，不是撒一把 */
+      once('gulp', t >= IN + .16, () => { for (let g = 0; g < 5; g++) { const z = .5 + g * .32, vx = (R() - .5) * asp / F * z * .8, vy = -(.1 + R() * .35) / F * z, q = basis(path(IN + .42, st, P, tmp)); for (let i = 0; i < 9; i++) bubble(q.x + vx + (R() - .5) * .16 * z, q.y + vy * q.cp + z * q.sp - .05 * i, q.z - vy * q.sp + z * q.cp + (R() - .5) * .16 * z, .004 + .03 * Math.pow(R(), 3), .5 + R() * .5); } });
       once('foot', t >= FOOT, () => { footN = sec; c.vib([10, 34, 24]); });
       if (!above && tc.down && t < FOOT && fr % 5 === 0) { const z = 1 + R() * .5, vx = fx / F * z, vy = fy / F * z; bubble(cam.x + vx, cam.y + vy * cam.cp + z * cam.sp, cam.z - vy * cam.sp + z * cam.cp, .006 + R() * .012, .5); }
 
@@ -181,37 +185,37 @@ DREAM.of.b = (() => {
         gl.bindFramebuffer(gl.FRAMEBUFFER, lo.f); gl.viewport(0, 0, lo.w, lo.h); bind(pr.rays); full();
         gl.bindFramebuffer(gl.FRAMEBUFFER, hi.f); gl.viewport(0, 0, RW, RH); let x = bind(pr.under); gl.uniform3f(x.B, BG[0], BG[1], BG[2]); gl.uniform1f(x.Q, calm * .8); full();
         gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        const s0 = sea(dep - .4), l0 = (s0[0] + s0[1] + s0[2]) / 3, li = s0.map((v, i) => mix(v * 2.3, l0 * [2.5, 2.3, 1.9][i], .55) + [.15, .15, .13][i] * Math.exp(-Math.max(0, dep) * .13)), fog = s0.map((v, i) => mix(v, BG[i], calm * .6));
+        const s0 = sea(dep - .4), l0 = (s0[0] + s0[1] + s0[2]) / 3, li = s0.map((v, i) => mix(v * 2.3, l0 * [2.5, 2.3, 1.9][i], .55) * 1.35 + [.26, .245, .20][i] * Math.exp(-Math.max(0, dep) * .13)), fog = s0.map((v, i) => mix(v, BG[i], calm * .6));
         if (!above) {
           /* 远的先画 */
-          const ord = things; for (const o of ord) { const e = t - o.t, y = o.y + (cam.y - o.cy) * o.drag + .1 * e + .025 * Math.sin(sec * 1.1 + o.ph); view(cam, o.x + .03 * Math.sin(sec * .8 + o.ph * 2), y, o.z, v3); o.v0 = v3[0]; o.v1 = v3[1]; o.v2 = v3[2]; }
+          const ord = things; for (const o of ord) { const e = t - o.t, y = o.y + (cam.y - o.cy) * o.drag + .1 * e + .025 * Math.sin(sec * 1.1 + o.ph); view(cam, o.x + (cam.x - o.cx) * .8 + .03 * Math.sin(sec * .8 + o.ph * 2), y, o.z + (cam.z - o.cz) * .5, v3); o.v0 = v3[0]; o.v1 = v3[1]; o.v2 = v3[2]; }
           ord.sort((a, b) => b.v2 - a.v2); x = bind(pr.thing); gl.uniform3f(x.S1, li[0], li[1], li[2]); gl.uniform3f(x.S2, fog[0], fog[1], fog[2]); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.uniform3f(x.T, cam.cr, cam.sr, asp);
           for (const o of ord) { if (o.v2 < .1 || o.v2 > 11) continue; const e = t - o.t;
             /* 手指经过就被推开，松了慢慢漂回来 */
-            if (tc.down) { const dx = o.v0 / o.v2 * F - fx, dy = o.v1 / o.v2 * F - fy, d = Math.exp(-(dx * dx + dy * dy) * 34) * dt; o.vx += (tc.vx / c.H * 5 + dx * 9) * d * o.v2; o.vy += (-tc.vy / c.H * 5 + dy * 9) * d * o.v2; } o.vx *= Math.exp(-dt * 1.7); o.vy *= Math.exp(-dt * 1.7); o.ox += o.vx * dt; o.oy += o.vy * dt;
-            const turn = e + (sec - n0 / 1e9) * 0, a = o.rot[0] + o.spin[0] * turn + .12 * Math.sin(sec * .9 + o.ph), b = o.rot[1] + o.spin[1] * turn, g = o.rot[2] + o.spin[2] * turn + .05 * Math.sin(sec * .7 + o.ph) + (o.ox - o.oy) * .8, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
+            if (tc.down) { const dx = o.v0 / o.v2 * F - fx, dy = o.v1 / o.v2 * F - fy, d = Math.exp(-(dx * dx + dy * dy) * 34) * dt; o.vx += (tc.vx / c.H * 9 + dx * 14) * d * o.v2; o.vy += (-tc.vy / c.H * 9 + dy * 14) * d * o.v2; } o.vx *= Math.exp(-dt * 1.7); o.vy *= Math.exp(-dt * 1.7); o.ox += o.vx * dt; o.oy += o.vy * dt;
+            const turn = e, a = o.rot[0] + o.spin[0] * turn + .12 * Math.sin(sec * .9 + o.ph), b = o.rot[1] + o.spin[1] * turn, g = o.rot[2] + o.spin[2] * turn + .05 * Math.sin(sec * .7 + o.ph) + (o.ox - o.oy) * .8, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
             m3[0] = cb * cg; m3[1] = ca * sg + sa * sb * cg; m3[2] = sa * sg - ca * sb * cg; m3[3] = -cb * sg; m3[4] = ca * cg - sa * sb * sg; m3[5] = sa * cg + ca * sb * sg; m3[6] = sb; m3[7] = -sa * cb; m3[8] = ca * cb;
             const nm = o.n === 'g0' && Math.sin(sec * 5.2 + o.ph) < 0 ? 'g1' : o.n, q = PART[nm], z = o.v2, blur = Math.min(.16, Math.max(0, 1 / z - .62) * .07 + Math.max(0, z - 5) * .003), hp = o.h, lx = -.25 * cg + .97 * sg, ly = .25 * sg + .97 * cg;
-            gl.uniform3f(x.O, o.v0 + o.ox, o.v1 + o.oy, z); gl.uniformMatrix3fv(x.M, false, m3); gl.uniform2f(x.J, o.w, o.h); gl.uniform2f(x.E, o.n === 'bar' ? 4 : 1.36, 1.36); gl.uniform4f(x.U, q[0] / 1024, q[1] / 1024, q[2] / 1024, q[3] / 1024); gl.uniform4f(x.K, sec + o.ph, o.flap, blur, blur > .004 ? 1.2 + blur * 14 : -.3); gl.uniform2f(x.I, Math.min(4, hp / o.w) * (o.n === 'bar' ? .45 : 1), o.n === 'bar' ? .1 : 1); gl.uniform3f(x.S3, lx, ly * (o.n === 'bar' ? .1 : 1), seg(t, IN, IN + .3) * (1 - .9 * seg(t, FOOT - .25, FOOT + .35))); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+            gl.uniform3f(x.O, o.v0 + o.ox, o.v1 + o.oy, z); gl.uniformMatrix3fv(x.M, false, m3); gl.uniform2f(x.J, o.w, o.h); gl.uniform2f(x.E, o.n === 'bar' ? 4 : 1.36, 1.36); gl.uniform4f(x.U, q[0] / 1024, q[1] / 1024, q[2] / 1024, q[3] / 1024); gl.uniform4f(x.K, sec + o.ph, o.flap, blur, blur > .004 ? clamp(Math.log2(blur * 330) + 1, 0, 6) : -.3); gl.uniform2f(x.I, Math.min(4, hp / o.w) * (o.n === 'bar' ? .45 : 1), o.n === 'bar' ? .1 : 1); gl.uniform3f(x.S3, lx, ly * (o.n === 'bar' ? .1 : 1), seg(t, IN, IN + .3) * (1 - .9 * seg(t, FOOT - .25, FOOT + .35))); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
         }
         /* 气泡往上，浮尘跟着水 */
-        qn = 0; if (!above) {
-          for (const o of mote) { const wr = (v, c0, s) => c0 - s / 2 + ((v - c0 + s / 2) % s + s) % s; view(cam, wr(o.x + .03 * sec, cam.x, 5), wr(o.y + .05 * sec, cam.y, 5), wr(o.z, cam.z, 5), v3); if (v3[2] < .18) continue; const z = v3[2], bl = Math.max(0, 1 / z - .8) * .006, r = o.r / z * F + bl; quad(v3[0] / z * F, v3[1] / z * F, r, r, o.a * Math.min(1, z * 2) * Math.pow(o.r / z * F / r, 1.2) * Math.exp(-z * .3), 0, 0, 0); }
+        qn = 0; {
+          if (!above) for (const o of mote) { const wr = (v, c0, s) => c0 - s / 2 + ((v - c0 + s / 2) % s + s) % s; view(cam, wr(o.x + .03 * sec, cam.x, 5), wr(o.y + .05 * sec, cam.y, 5), wr(o.z, cam.z, 5), v3); if (v3[2] < .18) continue; const z = v3[2], bl = Math.max(0, 1 / z - .8) * .006, r = o.r / z * F + bl; quad(v3[0] / z * F, v3[1] / z * F, r, r, o.a * Math.min(1, z * 2) * Math.pow(o.r / z * F / r, 1.2) * Math.exp(-z * .3), 0, 0, 0); }
           for (const b of bub) { if (!b.on) continue; b.y += (b.v + (t < FOOT ? 0 : .2)) * dt; b.x += (b.vx * Math.exp(-(sec - inN) * 2) + Math.sin(sec * 5 + b.ph) * .06) * dt; b.z += b.vz * Math.exp(-(sec - inN) * 2) * dt; if (b.y > -.02) { b.on = 0; continue; } view(cam, b.x, b.y, b.z, v3); const z = v3[2]; if (z < .1) continue; const r = b.r / z * F, sq = 1 + .16 * Math.sin(sec * 11 + b.ph); quad(v3[0] / z * F, v3[1] / z * F, r * sq, r / sq, Math.min(1, (z - .1) * 5) * Math.exp(-z * .22) * .9, 0, 0, 1); }
         }
-        const ft = did.foot ? sec - footN : -1; if (ft >= 0) for (const g of sand) { const q = 1 - Math.exp(-ft * 2.6), rr = .12 + g.v * q, x0 = cam.x + Math.cos(g.a) * rr, z0 = cam.z + 1.15 + Math.sin(g.a) * rr * .8, y0 = -DEEP + .03 + g.u * (1 - Math.exp(-ft * 3.4)) - .05 * ft * ft; view(cam, x0, y0, z0, v3); const z = v3[2]; if (z < .2) continue; const r = (g.r * (.5 + 1.7 * q)) / z * F; quad(v3[0] / z * F, v3[1] / z * F, r * 1.5, r, .30 * Math.min(1, ft * 9) * Math.exp(-ft * .75) * Math.min(1, z * 1.6), g.s, g.t + ft * .012, 2); }
+        const ft = did.foot ? sec - footN : -1; if (ft >= 0) for (const g of sand) { const q = 1 - Math.exp(-ft * 2.6), rr = .12 + g.v * q, x0 = cam.x + Math.cos(g.a) * rr, z0 = cam.z + 1.15 + Math.sin(g.a) * rr * .8, y0 = -DEEP + .03 + g.u * (1 - Math.exp(-ft * 3.4)) - .05 * ft * ft; view(cam, x0, y0, z0, v3); const z = v3[2]; if (z < .2) continue; const r = (g.r * (.5 + 1.7 * q)) / z * F; quad(v3[0] / z * F, v3[1] / z * F, r * 1.5, r, .40 * Math.min(1, ft * 9) * Math.exp(-ft * 1.05) * Math.min(1, z * 1.6), g.s, g.t + ft * .012, 2); }
         if (qn) { x = bind(pr.dots); gl.uniform3f(x.S1, li[0] * 1.5, li[1] * 1.5, li[2] * 1.5); gl.uniform3f(x.S2, .060 + BG[0] * .8, .088 + BG[1] * .8, .094 + BG[2] * .8); gl.bindBuffer(gl.ARRAY_BUFFER, dbuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, db); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16); gl.drawArrays(gl.TRIANGLES, 0, qn * 6); gl.disableVertexAttribArray(1); }
       } else { gl.bindFramebuffer(gl.FRAMEBUFFER, hi.f); gl.viewport(0, 0, RW, RH); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
       if (above) {
-        if (wet) { /* 票外面还是票夹的黑，水只在破口里看得见：先把破口以外抹掉 */ gl.enable(gl.BLEND); }
-        else gl.disable(gl.BLEND);
-        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const x = bind(pr.over); gl.uniform4f(x.P, P.x, P.z, hole, dent); gl.uniform1f(x.K, k.r / k.w); full();
+        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const x = bind(pr.over); gl.uniform4f(x.P, P.x, P.z, hole, dent); gl.uniform1f(x.K, k.r / k.w); gl.uniform1f(x.Q, wet ? 1 : 0); full();
       }
       gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, RW, RH);
       const x = bind(pr.post, 6), e = t - IN, soft = e < -.1 ? 0 : e < .05 ? seg(e, -.1, .05) : Math.exp(-(e - .05) * 5.5), td = seg(u, LAND + .015, 1);
       gl.uniform4f(x.K, soft > .015 ? soft : 0, above ? 0 : 1 - .3 * calm, u > LAND ? -.08 + 1.2 * (.5 - .5 * Math.cos(Math.PI * Math.pow(td, .92))) : -2, 1 - .5 * seg(td, .25, .95)); gl.uniform4f(x.I, .4 * Math.sin(sec * 2.1) * (1 - td), above ? 0 : .55, 0, 0); full();
       if (u >= 1) { gone = true; const q = gl.getExtension('WEBGL_lose_context'); q && q.loseContext(); }
     }
+    /* 六个着色器先各画一次，免得水面破开那一下才去编译，卡住 */
+    basis(path(0, st, P, cam)); cam.cr = 1; cam.sr = 0; gl.viewport(0, 0, 1, 1); Object.values(pr).forEach(p => { gl.bindFramebuffer(gl.FRAMEBUFFER, p === pr.post || p === pr.over ? lo.f : hi.f); bind(p, p === pr.post ? 6 : 4); full(); });
     return {frame, wait() {}};
   }
   return {ms: MS, land: LAND, hold: .5, build};
