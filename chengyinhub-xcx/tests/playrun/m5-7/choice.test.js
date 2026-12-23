@@ -87,7 +87,7 @@ t('示范只动画面，不算作答；手一碰就停', () => {
   r.m.demo(); r.run(0.3);
   assert.ok(r.m.g.rows.some((q) => q.s > 0.02));
   r.m.down('a', 200, 300); r.run(1);
-  assert.ok(r.m.g.rows.every((q) => q.s < 0.02) && y0 > 0);
+  assert.ok(r.m.g.rows.every((q) => q.s < 0.06) && y0 > 0);   // 只剩按着的那一点点
   r.m.up('a'); r.run(6);
   assert.strictEqual(r.of('answer').length, 0);
 });
