@@ -1,0 +1,81 @@
+/* 支线和一章尽头的规则，不依赖微信。 */
+const { str, list, saidOf } = require('../story-echo/model.js');
+
+const STATES = ['idle', 'opening', 'done'];
+const KINDS = ['next', 'end', 'fin'];
+
+function view(data) {
+  const d = data && typeof data === 'object' ? data : {};
+  const w = d.way && typeof d.way === 'object' ? d.way : null;
+  const title = str(d.title);
+  const way = w && KINDS.indexOf(w.kind) >= 0 ? { kind: w.kind, k: str(w.k), title: str(w.title), hold: !!w.hold } : null;
+  return {
+    title,
+    lines: list(d.lines).map(str).filter(Boolean),
+    gift: str(d.gift),
+    state: STATES.indexOf(d.state) >= 0 ? d.state : 'idle',
+    said: saidOf(d.said),
+    fresh: !!d.fresh,
+    /* 下一章没有名字就没有可点的东西：不显示，也不自动走 */
+    way: way && (way.kind === 'end' || way.title) ? way : null,
+  };
+}
+
+/* 支线入口：连点只算一次；页面把 state 从 opening 改回 idle 才能再点。
+   页面没来得及改成 opening 就失败、又写了一次 idle：至少隔 quiet 毫秒才放开，挡住连点 */
+function gate(quiet) {
+  const Q = quiet || 800;
+  let last = 'idle', sent = -1;
+  return {
+    /* 页面写来一次状态，返回还要等多久才放开（0 = 已经放开或本来就没锁） */
+    state(s, now) {
+      const back = last !== 'idle' && s === 'idle';
+      last = s;
+      if (s !== 'idle' || sent < 0) return 0;
+      if (back || now - sent >= Q) { sent = -1; return 0; }
+      return Q - (now - sent);
+    },
+    tap(now) {
+      if (last !== 'idle' || sent >= 0) return false;
+      sent = now;
+      return true;
+    },
+    get locked() { return sent >= 0 || last !== 'idle'; },
+  };
+}
+
+/* 一章滑到底：到底以后停稳 still 毫秒才走，一次到底只走一次；离开底部再回来才算下一次。
+   一打开就已经在底部（恢复进度、章太短）不算滑到底，得先离开过。 */
+const STILL = 170, AGAIN = 1200;
+function arrival() {
+  let away = false, bottom = false, since = 0, fired = false, sent = -1e9;
+  return {
+    /* 底线进出屏幕 */
+    see(on, now) {
+      if (!on) { away = true; fired = false; } else if (!bottom) since = now;
+      bottom = on;
+    },
+    /* 又滑动了（页面愿意告诉的话）：重新数 */
+    move(now) { if (bottom && !fired) since = now; },
+    /* 到点了没有 */
+    due(now, hold) {
+      if (!bottom || !away || fired || hold || now - since < STILL || now - sent < AGAIN) return false;
+      fired = true; sent = now;
+      return true;
+    },
+    /* 直接点：和自动走共用一次 */
+    tap(now) {
+      if (now - sent < AGAIN) return false;
+      fired = true; sent = now;
+      return true;
+    },
+    get waiting() { return bottom && away && !fired; },
+  };
+}
+
+/* 那一段空白露出来多少（0–1）→ 名字升到哪里（0–1）。名字挂在这一段的中间偏下，露出四成才开始看得见 */
+const FROM = 0.42;
+const rise = (ratio) => Math.max(0, Math.min(1, ((Number(ratio) || 0) - FROM) / (0.98 - FROM)));
+const STEPS = [0].concat(Array.from({ length: 21 }, (_, i) => +(FROM + (i * (1 - FROM)) / 20).toFixed(3)));
+
+module.exports = { view, gate, arrival, rise, STEPS, STILL, AGAIN };

@@ -1,0 +1,110 @@
+const model = require('./model.js');
+const { tone } = require('../story-echo/ink.js');
+const d20 = require('./d20.js');
+
+const now = () => Date.now();
+
+Component({
+  properties: {
+    show: { type: Boolean, value: true },
+    look: { type: String, value: 'stardust' },
+    pal: { type: String, value: 'default' },
+    run: { type: null, value: null },
+    reduced: { type: Boolean, value: false },
+    font: { type: String, value: '' },
+    data: { type: null, value: null },
+  },
+  data: { m: null, lk: 'stardust', echo: null, on: true, live: false, p: 0, die: '' },
+  observers: {
+    'show, look, pal, data, reduced': function () { this._sync(); },
+  },
+  pageLifetimes: {
+    hide() { this._stop(); },
+    show() { if (this._up && this.data.m) this._watch(this.data.m, this.properties.reduced); },
+  },
+  lifetimes: {
+    created() { this._gate = model.gate(); this._end = model.arrival(); },
+    ready() { this._up = true; this._sync(); },
+    detached() { this._up = false; this._stop(); clearTimeout(this._tGate); clearTimeout(this._tIn); },
+  },
+  methods: {
+    _sync() {
+      if (!this._up) return;
+      const p = this.properties, m = p.show ? model.view(p.data) : null, lk = ['stardust', 'paper', 'survival', 'cyber'].indexOf(p.look) >= 0 ? p.look : 'stardust';
+      if (!m) { this._stop(); this._eyes = ''; this.setData({ m: null }); return; }
+      clearTimeout(this._tGate);
+      const wait = this._gate.state(m.state, now());
+      if (wait > 0) this._tGate = setTimeout(() => this._gate.state('idle', now() + 1), wait);
+      const way = m.way ? m.way.kind + '|' + m.way.k + '|' + m.way.title : '';
+      if (way !== this._way) { this._way = way; this._end = model.arrival(); }
+      const first = !this.data.m, d = { m, lk, echo: m.state === 'done' && m.said.length ? { station: m.title, kind: 'said', said: m.said } : null };
+      d.die = m.way && m.way.kind === 'end' ? d20(tone(lk, p.pal).ink) : '';
+      if (first) d.on = !(m.fresh && !p.reduced);
+      if (p.reduced) { d.on = true; d.p = 1; d.live = false; }
+      this.setData(d, () => {
+        if (!this.data.on) { clearTimeout(this._tIn); this._tIn = setTimeout(() => this._up && this.setData({ on: true }), 60); }
+        this._watch(m, p.reduced);
+        if (m.state === 'done' && !d.echo) this.told();
+      });
+    },
+    /* 看得见才动：入口那道线、章末的名字、最底下那条底线 */
+    _watch(m, reduced) {
+      const want = [m.title && m.state !== 'done' ? 'line' : '', m.way ? 'way' : '', reduced ? 'still' : ''].join('|');
+      if (want === this._eyes) { this._settle(); return; }
+      this._stop();
+      this._eyes = want;
+      this._io = [];
+      const eye = (sel, th, fn) => {
+        const io = this.createIntersectionObserver({ thresholds: th });
+        io.relativeToViewport().observe(sel, fn);
+        this._io.push(io);
+      };
+      if (m.title && m.state !== 'done' && !reduced) {
+        eye('.sd__go', [0, 0.5], (r) => {
+          clearInterval(this._beat);
+          if (r.intersectionRatio > 0) this._beat = setInterval(() => this.setData({ live: !this.data.live }), 2600);
+        });
+      }
+      if (m.way) {
+        if (!reduced) eye('.sd__way', model.STEPS, (r) => { const v = Math.round(model.rise(r.intersectionRatio) * 100) / 100; if (v !== this.data.p) this.setData({ p: v }); });
+        eye('.sd__end', [0, 0.5, 1], (r) => { this._end.see(r.intersectionRatio > 0, now()); this._settle(); });
+      }
+    },
+    /* 停稳了就走。弹层开着（way.hold）先不走，关了再数 */
+    _settle() {
+      clearTimeout(this._tEnd);
+      const m = this.data.m;
+      if (!m || !m.way || m.way.hold || !this._end.waiting) return;
+      this._tEnd = setTimeout(() => {
+        const w = this.data.m && this.data.m.way;
+        if (!this._up || !w) return;
+        if (this._end.due(now(), w.hold)) this._leave(); else if (!w.hold && this._end.waiting) this._settle();
+      }, model.STILL + 10);
+    },
+    /* 页面愿意的话，滚动时叫一下：手还在动就重新数。不叫也能用 */
+    moved() { this._end.move(now()); this._settle(); },
+    _stop() {
+      clearInterval(this._beat); clearTimeout(this._tEnd);
+      (this._io || []).forEach((io) => io.disconnect());
+      this._io = []; this._eyes = '';
+    },
+    open() {
+      const m = this.data.m;
+      if (!m || m.state !== 'idle' || !this._gate.tap(now())) return;
+      this.triggerEvent('feel', { name: 'tap' });
+      this.triggerEvent('act', { type: 'open-question', payload: { where: 'side' } });
+    },
+    go() { if (this.data.m && this.data.m.way && this._end.tap(now())) this._leave(); },
+    /* 名字此刻在哪儿一起报上去，下一页的标题从这里走起（carry.js） */
+    _leave() {
+      const kind = this.data.m.way.kind;
+      this.triggerEvent('feel', { name: 'next' });
+      this.createSelectorQuery().select('.sd__name').fields({ rect: true, size: true, computedStyle: ['fontSize'] }, (r) => {
+        const from = r && Number.isFinite(r.left) ? { x: r.left, y: r.top, w: r.width, h: r.height, fs: parseFloat(r.fontSize) || 0 } : null;
+        this.triggerEvent('act', { type: 'next', payload: { kind, from } });
+      }).exec();
+    },
+    noDie() { this.setData({ die: '' }); },
+    told() { if (this._told) return; this._told = true; this.triggerEvent('done', {}); },
+  },
+});

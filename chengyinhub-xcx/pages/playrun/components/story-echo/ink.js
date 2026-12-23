@@ -49,6 +49,9 @@ function tone(look, pal, colors) {
   };
 }
 
+/* 小程序里没有分词。只护住最常见的两字词，别把它们拆到两行 */
+const PAIR = new RegExp('^(' + '自己 什么 怎么 这么 那么 我们 你们 他们 她们 它们 咱们 大家 一个 一起 一直 一样 一下 没有 不要 不是 不会 不能 不用 可以 可是 但是 只是 还是 就是 如果 因为 所以 已经 以前 以后 以为 时候 现在 今天 明天 昨天 晚上 早上 天亮 起来 出来 出去 回来 回去 过来 过去 进来 进去 下来 下去 上来 上去 这里 那里 哪里 这儿 那儿 这个 那个 知道 觉得 喜欢 等等 旁边 地方 东西 朋友 故事 声音 名字 窗台 纸条 录音'.split(' ').join('|') + ')$');
+
 /* ---------- 断行：行数最少，尽量断在标点后面，长短差不多，标点不在行首，最后一行不剩一个字 ---------- */
 function wrap(cs, W) {
   const n = cs.length, sum = [0], best = [0], from = [0];
@@ -65,6 +68,7 @@ function wrap(cs, W) {
         if (NOHEAD.indexOf(b) >= 0 || NOTAIL.indexOf(a) >= 0) cost += 40;
         else if (word(a) && word(b)) cost += 12;
         else if (b === ' ') cost += 8;
+        else if (PAIR.test(a + b)) cost += 0.8;
         else if (/[，。：；！？—、,.;:!?]/.test(a)) cost -= 0.7;
         if (i > 1 && i - j > 1 && /[，。：；！？]/.test(cs[i - 2].c)) cost += 0.6;
       } else if (j) {
