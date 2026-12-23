@@ -1,0 +1,5 @@
+.qso{position:absolute;left:0;top:0;right:0;bottom:0}
+.qso__can{position:absolute;left:0}
+.qso__hits{position:absolute;left:24px;right:24px;overflow:hidden}
+.qso__hit{position:absolute;left:0;right:0}
+.qso__live{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0}
