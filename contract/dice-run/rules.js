@@ -119,7 +119,7 @@ function judgeSort(answer, done, p) {
   const last = n === answer.cats.length - 2; if (last) p.rows.forEach(i => { if (!done.placement[i]) done.placement[i] = answer.cats[n + 1] })
   return { bad: [], solved: last }
 }
-/** 排序：回每一条接不上的缝，用缝下面那一条的 id。填了大词的，排错以后多给一眼 peek：
+/** 排序：回每一条接不上的缝，用缝下面那一条的 id。只有填了大词、并且这一次排错了才多给一眼 peek，别的情况都不给：
     几条连着接得上的算一截，只说每一截头一条该在第几（从 0 数），后面的手机顺着往下数 */
 function judgeOrder(answer, done, p) {
   bad(!Array.isArray(p.order) || p.order.length !== answer.length || new Set(p.order).size !== answer.length || p.order.some(i => !answer.includes(i)))

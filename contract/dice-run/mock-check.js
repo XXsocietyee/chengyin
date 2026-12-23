@@ -41,6 +41,11 @@ server.listen(0, '127.0.0.1', async () => {
       ok('重新来过：冷却没过先等；清空从头做，再错才再算一次', w.errorCode === 'DR_WAIT' && n.data.judges[7002].done.pairs.length === 0 && n.data.judges[7002].seq === 5 && c2.data.judges[7002].left === 1)
       const o1 = await post('check', { topicId: 0, nodeId: 7003, seq: 0, payload: '{"order":["c","d","a","b"]}' }), o2 = await post('check', { topicId: 0, nodeId: 7003, seq: 1, payload: '{"order":["a","b","c","d"]}' })
       ok('排序排错才给一眼，只说每一截头一条该在第几；排对就没有了', JSON.stringify(o1.data.judges[7003].peek) === '{"text":"末班船","at":{"c":2,"a":0}}' && !('peek' in o2.data.judges[7003]))
+      { const ord = (nodeId, seq, order, x) => post('check', { topicId: 0, nodeId, seq, payload: JSON.stringify(order ? { order } : { again: true }), ...x }), none = r => !JSON.stringify(r).includes('peek')
+        const p0 = await get('topicId=0&nodeId=7004'), n1 = await ord(7004, 0, ['c', 'd', 'a', 'b'], { word: 0 }), n2 = await ord(7004, 1, ['b', 'a', 'c', 'd'], { word: 0 }), n3 = await get('topicId=0&nodeId=7004')
+        ok('没填大词，排错几次、重进都不给那一眼；没排过也不给', none(p0) && n1.data.judges[7004].result === 'wrong' && n2.data.judges[7004].result === 'wrong' && none(n1) && none(n2) && none(n3))
+        const w1 = await ord(7005, 0, ['c', 'd', 'a', 'b']), w2 = await get('topicId=0&nodeId=7005'), w3 = await ord(7005, 1), w4 = await get('topicId=0&nodeId=7005')
+        ok('填了大词：排错以后重进还在，重新来过就收掉', !none(w1) && !none(w2) && w3.data.judges[7005].seq === 2 && none(w3) && none(w4)) }
       await again(6); const e = await pl(7, ['a', '2'], q3)
       ok('次数用完就不能再判，也不能再来', e.data.judges[7002].left === 0 && (await pl(8, ['a', '1'], q3)).errorCode === 'DR_ENDED' && (await again(8)).errorCode === 'DR_ENDED') }
     ok('没开掷骰的主题', (await get('topicId=0')).data.enabled === false && (await post('start', { topicId: 0 })).errorCode === 'DR_OFF')
