@@ -2,7 +2,7 @@
   <run-ground id="pet" class="rm__gnd" show="{{true}}" pet="{{run.pet || pet}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" mode="{{mode}}" data="{{home}}" bind:act="onPetAct" bind:feel="onPetFeel"/>
   <canvas wx:if="{{dieOn}}" type="webgl" id="die" class="rm__die" aria-hidden="true"/>
   <view class="rm__touch" hover-class="{{hit ? 'is-press' : 'none'}}" hover-stay-time="80" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
-    <view wx:if="{{prop}}" class="rm__thing has-sh is-prop {{prop.far ? 'is-far' : ''}} {{hit === 'prop' ? 'is-hit' : ''}}" style="{{prop.st}}"><text class="rm__word">{{prop.text || ''}}</text></view>
+    <view wx:if="{{prop}}" class="rm__thing has-sh is-prop {{prop.far ? 'is-far' : ''}} {{hit === 'prop' ? 'is-hit' : ''}}" style="{{prop.st}}"><view class="rm__word">{{prop.text || ''}}</view></view>
     <view wx:if="{{!held && (face === 'road' || face === 'arrive')}}" class="rm__poke" aria-role="button" aria-label="戳一下{{name || ''}}"/>
     <view wx:for="{{things}}" wx:key="id" class="rm__thing {{item.cls}}" style="{{item.st}}"><text class="rm__word">{{item.text || ''}}</text></view>
     <view wx:for="{{marks}}" wx:key="id" class="rm__mark {{item.cls}}" style="{{item.st}}"/>

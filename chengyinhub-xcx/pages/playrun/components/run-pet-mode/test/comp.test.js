@@ -107,4 +107,15 @@ it('问一句：先想 450 毫秒再答，连点只算一次；在外面先回�
   const x = open(road()); await hear(x); await x.e.clock.wait(3000); const l = track(x), a = () => x.cls('rm__ask').find(n => n.at['data-id'] === 'spin'); x.i.said.length = 0; x.i.tap(a()); x.i.tap(a()); assert.deepStrictEqual(x.i.said, ['…']); await x.e.clock.wait(500); assert.deepStrictEqual(x.i.said, ['…', '看好了！']); assert(l.some(q => q[1] === 'cheer' && q[2] === 1900));
   await x.e.clock.wait(3000); l.length = 0; press(x, { x: 60, y: 430 }); await x.e.clock.wait(500); x.i.tap(a()); await x.e.clock.wait(3000); const h = l.findIndex(q => q[0] === 'to' && q[2].home), c = l.findIndex(q => q[1] === 'cheer'); assert(h >= 0 && c > h, JSON.stringify(l)); await free(x);
 });
+/* ---- 按下去、读屏（M4-i） ---- */
+it('整屏那一层：按到宠物、按到东西才有按下去的样子，空地没有，松手就收', async () => {
+  const x = open({ data: arrive() }); await x.e.clock.wait(4000); const hv = () => stage(x).at['hover-class'], b = x.i.self.propBox(), at = { x: b.left + b.w / 2, y: b.top + b.h * .3 };
+  fire(x, 'start', { x: 385, y: 830 }); assert.strictEqual(hv(), 'none'); fire(x, 'end', { x: 385, y: 830 }); fire(x, 'start', mid(x)); assert.strictEqual(hv(), 'is-press'); fire(x, 'cancel', mid(x)); assert.strictEqual(hv(), 'none');
+  const tall = () => x.drawn.find(q => q.id === 'prop').sy, h0 = tall(); fire(x, 'start', at); assert.strictEqual(hv(), 'is-press'); await x.e.clock.wait(150); assert(tall() < h0 * .97, '东西没压扁'); fire(x, 'cancel', at); await x.e.clock.wait(300); assert.strictEqual(tall(), h0); clean(x);
+});
+it('读屏：念的是这一只自己的名字，要做的事写得出来，没有空着的', async () => {
+  const lab = (x, c) => x.cls(c)[0].at['aria-label'];
+  for (const [pet, name] of [['peng', '阿蓬'], ['mian', '绵绵']]) { const x = open({ run: Object.assign({}, RUN, { pet }), data: arrive() }); await x.e.clock.wait(2500); assert.strictEqual(lab(x, 'rm__poke'), '戳一下' + name); assert.strictEqual(lab(x, 'rm__part'), '把指针装上去'); assert.strictEqual(lab(x, 'rm__ck'), '喂一块饼干，还有 3 块'); assert.deepStrictEqual(x.cls('rm__tab').map(n => String(n.at['aria-selected'])), ['false', 'true']); x.i.find(n => n.at['aria-label'] != null).forEach(n => assert(String(n.at['aria-label']).trim() && !/undefined|null|NaN/.test(n.at['aria-label']), n.at.class)); clean(x); }
+  const y = open({ data: arrive({ play: 'ask', thing: 'radio', part: '' }) }); await y.e.clock.wait(2500); assert.strictEqual(lab(y, 'rm__part'), '跟收音机聊聊'); clean(y);
+});
 (async () => { let bad = 0; for (const [n, f] of list) { try { await f(); console.log('过\t' + n); } catch (e) { bad++; console.log('没过\t' + n + '\t' + String(e.stack || e).split('\n').slice(0, 3).join(' | ')); } } process.exit(bad ? 1 : 0); })();
