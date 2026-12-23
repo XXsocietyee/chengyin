@@ -168,3 +168,35 @@ test('道具：用掉、丢掉，丢了回应也认得做成了', async () => {
   assert.ok(!r.run.items.some((i) => i.stop === one.stop));
   assert.equal((await s.api.item('drop', two.stop)).run.items.length, 0);
 });
+
+test('支线提示：点一次多一条，不花幸运', async () => {
+  const s = setup();
+  await toPlay(s);
+  for (let i = 0; i < 4 && !(s.api.run().side || {}).question; i += 1) {
+    s.dev('stop', { clean: '1' });
+    if ((await s.api.state()).canRoll === 'mid') {
+      s.dev('dice', { n: 20 });
+      await s.api.roll('mid');
+    }
+  }
+  const { stat, side } = s.api.run();
+  assert.equal(side.hints.length, 0);
+  const all = side.hintLeft;
+  assert.ok(all > 1);
+  for (let i = 1; i <= all; i += 1) {
+    const r = await s.api.hint(0);
+    assert.deepEqual([r.ok, r.run.side.hints.length, r.run.side.hintLeft], [true, i, all - i]);
+  }
+  assert.equal(s.api.run().stat.luck, stat.luck);
+});
+
+test('问话送的东西和答对送的分开认；问了没东西也算问过', () => {
+  const { ACTIONS } = require(path.resolve(__dirname, '../../pages/playrun/core/contract.js'));
+  const run = { items: [{ stop: 2, in: 'bag' }, { stop: 2, from: 'ask', in: 'over' }] };
+  assert.deepEqual(ACTIONS.item.params(run, 'take', 2, 'ask'), { do: 'take', stop: 2, from: 'ask' });
+  assert.deepEqual(ACTIONS.item.params(run, 'use', 2), { do: 'use', stop: 2 });
+  assert.equal(ACTIONS.item.landed(run, { do: 'take', stop: 2, from: 'ask' }), false);
+  assert.equal(ACTIONS.item.landed(run, { do: 'take', stop: 2 }), true);
+  assert.equal(ACTIONS.ask.landed(run, { stop: 2, i: 0 }), true);
+  assert.equal(ACTIONS.ask.landed(run, { stop: 3, i: 0 }), false);
+});

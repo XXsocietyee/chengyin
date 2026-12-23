@@ -124,7 +124,7 @@ while IFS= read -r f; do
     *.js)
       case "$f" in
         # 工具/测试/生成物不是运行时界面:审计脚本、夹具、契约测试里天然大量色值
-        */scripts/*|*/tests/*|*/node_modules/*|*/miniprogram_npm/*) continue ;;
+        */scripts/*|*/tests/*|*/test/*|*/node_modules/*|*/miniprogram_npm/*) continue ;;
       esac
       # JS 的行注释 // 不在块注释掩码的覆盖里,单独抹掉,避免「注释里写了个颜色」误报。
       # ⚠️ 只抹【整行注释】。抹「行内 // 起到行尾」会被 URL 里的 // 骗到:

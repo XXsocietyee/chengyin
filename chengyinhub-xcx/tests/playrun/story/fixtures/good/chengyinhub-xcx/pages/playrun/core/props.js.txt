@@ -1,0 +1,1 @@
+module.exports = () => ({ show: { type: Boolean, value: true }, look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' }, run: { type: null, value: null }, reduced: { type: Boolean, value: false }, pet: { type: String, value: 'peng' }, petName: { type: String, value: '' }, data: { type: null, value: null } });

@@ -259,7 +259,10 @@ public class TopicPublicationContentGuard {
                 () -> assertStateKeysRegistered(topic));
         // 5. 剧情念头定义
         collect(problems, PublicationProblem.CODE_THOUGHT_REF_UNRESOLVED, "journeyRulesJson.thoughts",
-                () -> assertThoughtRefsResolvable(topic));
+                () -> assertThoughtRefs(topic));
+        // 5b. 掷骰:站号 / 终点站 / 绕回 / 骰子放的那一段 / 结局代码
+        collect(problems, PublicationProblem.CODE_JOURNEY_RULES_INVALID, "journeyRulesJson.diceRun",
+                () -> assertDiceRunPublishable(topic));
         // 6. 主题剧情配置引用
         collect(problems, PublicationProblem.CODE_JOURNEY_STORY_INVALID, "journeyStoryJson",
                 () -> assertJourneyStoryReferences(topic));
@@ -583,7 +586,29 @@ public class TopicPublicationContentGuard {
 
 
 
+    /** 两个发布入口都走这里:掷骰先查,再查念头引用。预检把两样分开列,一次说全。 */
     public void assertThoughtRefsResolvable(CmsTopic topic) {
+        assertDiceRunPublishable(topic);
+        assertThoughtRefs(topic);
+    }
+
+    /** 掷骰配置和路线、故事、结局对得上才能发。没有掷骰的主题在第一行就返回,不多查库。 */
+    private void assertDiceRunPublishable(CmsTopic topic) {
+        if (DiceRunRules.published(topic.getJourneyRulesJson()) == null) return;
+        CmsTopicChapter chapterProbe = new CmsTopicChapter();
+        chapterProbe.setTopicId(topic.getId());
+        List<CmsTopicChapter> chapters = nullToEmpty(cmsTopicChapterMapper.selectCmsTopicChapterList(chapterProbe));
+        CmsTopicNode nodeProbe = new CmsTopicNode();
+        nodeProbe.setTopicId(topic.getId());
+        nodeProbe.setStatus(1L);
+        List<CmsTopicNode> stops = RoutePlayOrder.sort(nullToEmpty(cmsTopicNodeMapper.selectCmsTopicNodeList(nodeProbe)), chapters);
+        List<String> problems = DiceRunRules.publishProblems(topic, stops, chapters);
+        if (problems.isEmpty()) return;
+        throw contentFailure(PublicationProblem.CODE_JOURNEY_RULES_INVALID, "journeyRulesJson.diceRun",
+                new ServiceException("掷骰还不能发布：" + String.join("；", problems)));
+    }
+
+    private void assertThoughtRefs(CmsTopic topic) {
         if (cmsTopicChapterMapper == null) return;
         CmsTopicChapter probe = new CmsTopicChapter();
         probe.setTopicId(topic.getId());

@@ -273,6 +273,17 @@ test('看得清：正文和按钮 4.5，没亮的骰子数字 3', () => {
   });
 });
 
+test('对、错、提示写成字：浅底用加深的，深底还是亮的', () => {
+  all((l, p, web, at) => {
+    const s = skin(l, p);
+    const words = [s.goodText, s.badText, s.tipText];
+    if (web.light) for (const w of words) assert.ok(contrast(s.bg, w) >= 4.5, `${at} ${w} ${contrast(s.bg, w).toFixed(2)}`);
+    assert.equal(web.light, words[0] !== s.good, at);
+    assert.ok(skinVars(l, p).includes(`--pr-good:${words[0]};--pr-bad:${words[1]};--pr-tip:${words[2]}`), at);
+    assert.deepEqual([s.good, s.bad], ['#22b455', '#ff3b30'], at); // 图形和发光不变
+  });
+});
+
 test('红骰子没过、绿骰子过了，都先翻白', () => {
   assert.equal(dieResult(['#b3322b', '#ffffff', '#ffffff'], false)[0], '#f3f1ed');
   assert.equal(dieResult(['#1f6a30', '#ffffff', '#ffffff'], true)[0], '#f3f1ed');
