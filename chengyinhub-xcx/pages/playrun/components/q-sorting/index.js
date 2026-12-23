@@ -1,7 +1,7 @@
 // 分类：一笔从上划到下，再用手把它分成两半。只做接线，手在 model.js，画在 draw.js。
 // 给外壳：keep() → 箱名那条的上沿（页面像素，没开着回 null）。提示、反馈的底板最低只能到这里，箱名要一直看得到。
 const { pick, dead } = require('../q-kit/pick.js');
-const { point } = require('../q-kit/touch.js');
+const { point, edge } = require('../q-kit/touch.js');
 const { toList } = require('../q-shell/contract.js');
 const { createEngine, boxOf } = require('./engine.js');
 
@@ -36,7 +36,7 @@ Component({
     detached() { this._in = false; this._free(); },
   },
   pageLifetimes: { hide() { this._lift(); } },
-  methods: {
+  methods: edge({
     _sync() {
       if (!this._in) return;
       const p = this.properties;
@@ -140,5 +140,5 @@ Component({
     keep() { return this._e ? this._e.model.keep() : null; },
     demo() { if (this._e) this._e.model.demo(); },
     skip() { if (this._e) this._e.model.finish(); },
-  },
+  }, ['onDown', 'onMove', 'onUp', 'onUp']),
 });

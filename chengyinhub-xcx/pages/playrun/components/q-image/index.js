@@ -5,6 +5,7 @@ const { pick, dead } = require('../q-kit/pick.js');
 const { canvasClock } = require('../../core/clock.js');
 const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
+const { edge } = require('../q-kit/touch.js');
 const { open, ROOM } = require('./engine/run.js');
 
 const SKY = 78;                                          // 镜片最高到这里，再往上是返回和提示
@@ -14,13 +15,14 @@ const foot = (a) => Math.min(a.h, low(a) + ROOM);         // 画布的底边：�
 Component({
   behaviors: [base],
   properties: {
+    dice: { type: Boolean, value: true },   // 这一局开没开掷骰，末世的主色跟着变
     phase: { type: String, value: 'play' },
     receipt: { type: Object, value: null },
     area: { type: Object, value: null },
   },
   data: { gl: true, cv: '', rows: [], live: '', reader: false },
   observers: {
-    'show, look, pal, reduced, area, data.**': function () { this.open(); },
+    'show, look, pal, dice, reduced, area, data.**': function () { this.open(); },
     receipt(r) { this.hear(r); },
     // 外壳的「再交一次」：松开的圈重新合上
     phase(p) { if (this.r && p === 'judging') this.r.m.rejoin(false); },
@@ -39,13 +41,13 @@ Component({
     hide() { if (this.r) this.r.m.cancel(); },
     show() { if (this.r) this.r.kick(); },
   },
-  methods: {
+  methods: edge({
     open() {
-      const { show, area: a, look, pal, reduced, data: q } = this.data;
+      const { show, area: a, look, pal, dice, reduced, data: q } = this.data;
       if (!this.on) return;
       if (!show || !q || !a || !a.w) { this.close(); return; }
       const ask = JSON.stringify([q.q, q.multi, q.options]);
-      const key = [ask, look, pal, reduced, a.w, a.top, a.bottom, this.data.gl].join('|');
+      const key = [ask, look, pal, dice, reduced, a.w, a.top, a.bottom, this.data.gl].join('|');
       if (key === this.key) return;
       if (ask !== this.ask) { this.bad = {}; this.kept = null; this.ask = ask; }   // 换了题；只是转屏、换配色，圈错过的还在
       this.close();
@@ -58,7 +60,7 @@ Component({
       });
     },
     start(canvas, top, up) {
-      const { area: a, look, pal, reduced, data: q, gl } = this.data;
+      const { area: a, look, pal, dice, reduced, data: q, gl } = this.data;
       const H = foot(a) - top;
       const st = stage(canvas, { w: a.w, h: H + up, dpr: Math.min(2, a.dpr || 2), type: gl ? 'webgl' : '2d' });
       const flat = () => { this.close(); this.setData({ gl: false }, () => this.open()); };
@@ -69,7 +71,7 @@ Component({
       if (gl && !st.gl) { flat(); return; }
       try {
         this.r = open({
-          st, clock: this.clk, look, pal, reduced, multi: q.multi, options: q.options, W: a.w, H, up, top, y1: low(a) - top, peak: a.peak ? a.peak - top : null, room: a.h - 228, flat,
+          st, clock: this.clk, look, pal, dice, reduced, multi: q.multi, options: q.options, W: a.w, H, up, top, y1: low(a) - top, peak: a.peak ? a.peak - top : null, room: a.h - 228, flat,
           say: () => this.room(),
           answer: (i) => { this.say('在等结果'); this.triggerEvent('answer', { answer: q.multi ? { indexes: i } : { index: i } }); },
           ready: (label) => this.triggerEvent('ready', { on: !!label, label }),
@@ -158,5 +160,5 @@ Component({
     onUp(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.up(t.identifier)); },
     onCancel() { if (this.r) this.r.m.cancel(); },
     onPick(e) { if (this.r) this.r.m.choose(Number(e.currentTarget.dataset.i)); },
-  },
+  }, ['onDown', 'onMove', 'onUp', 'onCancel']),
 });

@@ -16,11 +16,11 @@ function open(o) {
   const { st, clock } = o;
   const N = Math.min(6, o.left.length);
   const right = o.right.slice(0, 7);
-  const { mat, face } = colors(o.look, o.pal);
+  const { mat, face } = colors(o.look, o.pal, o.dice);
   const T = o.left.slice(0, N).concat(right);
   const even = layout(Math.max(N, right.length), o.W, ROOM, o.H);
   const L = split(o.W < SMALL && st.make2d(1, 1).ctx, T, N, mat, Object.assign({ lw: even.half, rw: even.half }, even), o.W, face);
-  const pen = openPen({ st, look: o.look, pal: o.pal, T, N, H: L.H, xs: L.xs, sw: L.sw, half: L.half, side: { N, lw: L.lw, rw: L.rw, small: o.W < SMALL }, y: L.y });
+  const pen = openPen({ st, look: o.look, pal: o.pal, dice: o.dice, T, N, H: L.H, xs: L.xs, sw: L.sw, half: L.half, side: { N, lw: L.lw, rw: L.rw, small: o.W < SMALL }, y: L.y });
   let dead = false;
   const kick = () => { if (!dead) clock.kick(loop); };
   // 最下面那行字的底边：宠物露头要避开它
