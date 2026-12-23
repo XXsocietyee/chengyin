@@ -90,7 +90,7 @@ function question(kit, look, extra) {
   }
   if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: wordOf(e), peek: base.step ? peekOf(e, rows(k.items)) : null, first: k.first || null, done: { order: toList(done.order).slice() } });
   if (kind === 'match') return Object.assign(base, { left: rows(k.left), right: rows(k.right), done: { pairs: toList(done.pairs).map((p) => [str(p[0]), str(p[1])]) } });
-  if (kind === 'sorting') return Object.assign(base, { bins: rows(k.bins), items: rows(k.items), done: { placement: Object.assign({}, done.placement), cats: Object.assign({}, done.cats), rounds: done.rounds } });
+  if (kind === 'sorting') return Object.assign(base, { bins: rows(k.bins), items: rows(k.items), done: Object.assign({ placement: Object.assign({}, done.placement), cats: Object.assign({}, done.cats) }, done.rounds == null ? {} : { rounds: done.rounds }) });
   if (kind === 'story') return Object.assign(base, { q: str(k.title || e.stem), body: str(k.body), stepId: str(k.stepId), options: opts(k.options) });
   return Object.assign(base, { judge: k.judge !== false, options: opts(k.options) });
 }
