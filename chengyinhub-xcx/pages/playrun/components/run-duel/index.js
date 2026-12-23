@@ -9,7 +9,7 @@ const { art } = require('./engine/art.js');
 const { tint, readable } = require('./engine/tint.js');
 const { nameOf } = require('./engine/pets.js');
 const { canvasClock } = require('../../core/clock.js');
-const base = require('../../core/base-behavior.js');
+const base = require('../../core/base-behavior.js'), { petOf } = require('../../core/pet.js');
 const SLOT = { first: 'start', mid: 'mid', end: 'end' }, RETRY = 2;
 
 Component({
@@ -48,7 +48,7 @@ Component({
       const p = this.properties, icons = d.icons || {}; this._box = box; this._cv = canvas || null;
       const clock = this._clock = relay(canvasClock(canvas)); let cap = null; try { const m = wx.getMenuButtonBoundingClientRect(); if (m && m.width) cap = { left: m.left - box.left, bottom: m.bottom - box.top }; } catch (e) { cap = null; }
       const stage = this._s = createStage({
-        parts, canvas: this._cv, clock, kind, run, look: p.look, pal: p.pal, reduced: p.reduced, hold: p.hold, from: d.from || null, W: box.width, H: box.height, safe, top: Math.max(0, (win.statusBarHeight || 0) - box.top) + 4, cap, dpr: Math.min(win.pixelRatio || 2, 2), pet: this.selectComponent('#pet'),
+        parts, canvas: this._cv, clock, kind, run, look: p.look, pal: p.pal, reduced: p.reduced, hold: p.hold, who: petOf(p.pet).id, from: d.from || null, W: box.width, H: box.height, safe, top: Math.max(0, (win.statusBarHeight || 0) - box.top) + 4, cap, dpr: Math.min(win.pixelRatio || 2, 2), pet: this.selectComponent('#pet'),
         canvas2d: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
         icons: b => (b.k === 'hp' ? this.data.art.heart : b.k === 'deed' ? (icons.deed && icons.deed[b.stop]) || this.data.art.paw : icons[b.k] || (b.k === 'clue' && run.clue ? '' : this.data.art.paw)),
         set: q => { ['flatA', 'flatB'].forEach(k => { if (q[k] !== undefined) q[k] = this._flat(q[k]); }); this.setData(q); },

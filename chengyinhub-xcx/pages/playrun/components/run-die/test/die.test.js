@@ -19,7 +19,8 @@ test('接上去、停下来都没有硬扭：每帧位置和朝向都连着', as
   assert.ok(worst < .5, '跳了一下 ' + worst); assert.ok(last < .06, '最后扭了一下 ' + last); S.free();
 });
 
-test('算得快：平均每帧 ≤ 2 毫秒，一次不超过 16 毫秒', async () => {
+test('算得快：平均每帧 ≤ 2 毫秒，一次不超过 16 毫秒', () => frozen(async () => {
+  // 引擎自己看表限时，电脑忙时每帧少算几步，三遍帧数就对不上。表停住，只剩步数上限：每帧都算满，量出来只会更慢
   // 同一套输入跑三遍，每一帧取最快的那次：引擎真慢，三遍都慢；电脑忙被抢走的只慢一遍
   const best = [], rnd = Math.random; let seed = 1;
   Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -30,7 +31,7 @@ test('算得快：平均每帧 ≤ 2 毫秒，一次不超过 16 毫秒', async 
     if (r) assert.equal(id, best.length, '每遍帧数一样'); S.free();
   } } finally { Math.random = rnd; }
   const sum = best.reduce((a, d) => a + d, 0), top = Math.max(...best); console.log('每帧平均', (sum / best.length).toFixed(2), '最慢', top.toFixed(1), '毫秒'); assert.ok(sum / best.length <= 2); assert.ok(top <= 16);
-});
+}));
 
 test('太久没回来：弹回手里，能再扔；点数到了就不收', async () => {
   const S = scene(), K = makeDie(S), set = []; K.on((k, d) => k === 'settle' && set.push(d.n)); K.throw(); S.tick(8000); assert.equal(K.state, 'roll');

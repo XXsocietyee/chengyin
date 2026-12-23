@@ -29,7 +29,7 @@ function createStage(o) {
   const see = (k, f) => { const s = k + f; if (seen === s) return; seen = s; pet.pose(k, f); };
   const eyes = () => { const d = die.at().x - pet.box().x; see(d < -34 ? 'walk' : d > 46 ? 'walkr' : 'walkf', 1); };
   const step = (d, x, v) => { pose.d = d; pose.x = x; pose.v = v || 5; };
-  const jolt = v => { if (still) return; pet.squash(-3.2 * v); flip = -flip; pet.lean(flip * 0.8 * v); };
+  const jolt = v => { if (still) return; pet.squash(-3.2 * v); flip = -flip; pet.lean(flip * 0.8 * v / 2.4); };   // 2.4：run-pet 的 lean 自己会乘，原型这里是直接给速度
   /* 可以在自己那颗后面、旁边，不许走到前面挡住它：走得比那颗近的时候，身子靠左让开 */
   const clear = (d, x) => { if (d > Rd + 2) return x; const k = Math.min(1, (Rd + 2 - d) / 2), R = rival.body && rival.body.R || 2.75, m = view.dx + (d - view.dz) * (rx - R - 0.4 - view.dx) / (Rd - view.dz) - 6.6; return x > m ? x + (m - x) * k : x; };
 
@@ -55,7 +55,7 @@ function createStage(o) {
       puff: n => { dust.add(at.x, -at.d, n); }, puffAt: n => { const p = die.pos; dust.add(p.x, p.z, n); }, _() {}
     },
     win: {
-      play: q => { ui.calm(); if (past) past.free(); const w = win = past = parts.playWin(Object.assign({ scene, die, rival, pet, clock, look, pal, feel: o.feel, lens: l => ui.lens(l), org: [0, -130] }, q)); w.promise.then(() => { if (!off && win === w) flow.won(); }); },   // -130：run-ground 的砖缝从那儿数起
+      play: q => { ui.calm(); if (past) past.free(); const w = win = past = parts.playWin(Object.assign({ scene, die, rival, pet, clock, look, pal, who: o.who, feel: o.feel, lens: l => ui.lens(l), org: [0, -130] }, q)); w.promise.then(() => { if (!off && win === w) flow.won(); }); },   // -130：run-ground 的砖缝从那儿数起
       /* 慢慢收灯；画面一直留到收完 */
       skip: () => win && win.skip(), leave: () => { const w = win; win = null; if (w) w.leave(); theirs = false; }
     },
@@ -93,8 +93,8 @@ function createStage(o) {
   /* ---------- 每一帧 ---------- */
   function frame(ms) {
     if (off) return; const dt = Math.min(0.05, ms / 1000), t = clock.now(); flow.tick(); if (off) return;
-    if (++frames === 3 && scene.gl && !warm) try { warm = parts.prepareWin({ scene, look, pal }); } catch (e) { warm = null; }   // 先把输赢那几个程序编好，分出高下那一刻不卡
-    if (spare && /^(wait|ask|done)$/.test(flow.st) && !flow.held && !win) { const c = spare; spare = null; swap(c); }
+    if (++frames === 3 && scene.gl && !warm) try { warm = parts.prepareWin({ scene, look, pal, who: o.who }); } catch (e) { warm = null; }   // 先把输赢那几个程序编好，分出高下那一刻不卡
+    if (spare && (/^(wait|ask)$/.test(flow.st) || (flow.st === 'done' && kind === 'first')) && !flow.held) { const c = spare; spare = null; swap(c); }
     if (flow.held && finger) die.carry(finger, dt);
     view.dz += (cz - view.dz) * soft(dt, cz <= 0 ? 5 : 3.2); view.dx += (cx - view.dx) * soft(dt, 5);
     charge *= Math.exp(-dt * 1.1); if (flow.held) hotTo = 0.14 + 0.7 * Math.min(1, charge);
@@ -104,7 +104,7 @@ function createStage(o) {
       const tx = clear(pose.d, pose.x), ex = tx - at.x, ed = pose.d - at.d, L = Math.hypot(ex, ed), m = still ? L : Math.min(L, dt * pose.v * (1 + L)); if (L > 0.001) { at.x += ex / L * m; at.d += ed / L * m; }
       pet.place({ x: at.x, d: at.d });
       if (!still && (flow.st === 'net' || flow.st === 'roll')) { const e = Math.min(1, (t - rollAt) / 2600); sway += (5 + e * 9) * dt; pose.ln = Math.sin(sway) * (0.05 + 0.1 * e); if (t > shuf) { shuf = t + 420 - 200 * e; const c = HOME[1] - 0.4; pose.x = c + (pose.x > c ? -0.55 : 0.55); pet.squash(-0.9 - e); } }   // 越滚越坐不住
-      if (!still) { if (pose.sq) pet.squash(pose.sq * 210 * dt); if (pose.ln) pet.lean(pose.ln * 150 * dt); }
+      if (!still) { if (pose.sq) pet.squash(pose.sq * 210 * dt); if (pose.ln) pet.lean(pose.ln * 150 * dt / 2.4); }
       if (pose.eye && t > busy) eyes();
     }
     scene.tick(ms); if (off) return; lamp.step(dt, die.pos, at);

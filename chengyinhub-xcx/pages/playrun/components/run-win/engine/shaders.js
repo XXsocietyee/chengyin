@@ -1,5 +1,5 @@
 /* 着色器。从原型 win.js 照搬，改了四处：
-   1 阿蓬不在这块画布里，所以它的影子用一个差不多的轮廓（sil）算；光照到它身上的地方让开（pm），不糊住它。
+   1 宠物不在这块画布里，所以它的影子用缩小的轮廓（sil）算；光照到它身上的地方让开（pm），不糊住它。
    2 天只画在地平线以上，地面那一段原来由地面盖住，这里由 ga 让出来。
    （它那一块的暗跟着它自己受不受光走，不跟着地上的缝和影子走。）
    3 最后一行都过一遍 fin：不透明度至少和颜色一样大，叠到下面那块画布上才对。
@@ -8,8 +8,13 @@ const SPREAD = 620, FAR = 150;   // 光从骰子走到天边要多久、多远�
 const NOISE = 'float H(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1,0)),f.x),mix(H(i+vec2(0,1)),H(i+vec2(1,1)),f.x),f.y);}float grain(vec2 p,float s,float th){vec2 z=floor(p/s),f=fract(p/s)-.5-.5*(vec2(H(z+5.),H(z+9.))-.5);return step(th,H(z))*smoothstep(.34,.12,length(f))*(.45+.55*H(z+2.));}float gon(vec2 q,float n,float r){float a=atan(q.y,q.x)+r,s=6.2832/n;return length(q)*cos(mod(a,s)-s*.5);}vec3 vor(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.,e=9.,h=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y)),o=vec2(H(i+g),H(i+g+17.));float d=length(g+o-f);if(d<a){e=b;b=a;a=d;h=H(i+g+5.);}else if(d<b){e=b;b=d;}else if(d<e)e=d;}return vec3(b-a,h,e-a);}';
 const UNI = 'uniform float dim,ka,kb,t,R,lit,glo,gain,au,aR,aP,full;uniform vec3 A,B,cA,cF,cB;uniform vec4 petBox;uniform vec2 res;uniform float vh,onp;';
 /* 一个坐着的身子：u 0～1 从左到右，y 0～1 从脚到头 */
-/* 宠物的大概样子：两个椭圆。照亮以后往里收一圈，宁可让光蹭到毛边，也不在它外面留一圈没照到的暗影 */
-const SIL = 'float body(vec2 q){return min(length((q-vec2(.5,.36))/vec2(.50,.40)),length((q-vec2(.5,.70))/vec2(.34,.30)));}float sil(vec2 q){return 1.-smoothstep(.86,1.06,body(q));}float petAt(){vec2 p=vec2(gl_FragCoord.x*res.x,vh-gl_FragCoord.y*res.y);float k=.2*clamp(onp,0.,1.);return petBox.w<1.?0.:1.-smoothstep(.86-k,1.06-k,body(vec2((p.x-petBox.x)/petBox.z+.5,(petBox.y-p.y)/petBox.w)));}';
+/* 宠物的轮廓。有切图缩出来的小轮廓（mask.js）就用它：cell 是贴图里哪一格、朝哪边，bend 是压扁和歪了多少；没有就两个椭圆。
+   q：横 0～1 是框宽，竖 0～1 是框高 */
+const SIL = `uniform sampler2D mask;uniform vec4 cell;uniform vec3 bend;
+float body(vec2 q){return min(length((q-vec2(.5,.36))/vec2(.50,.40)),length((q-vec2(.5,.70))/vec2(.34,.30)));}
+float sil(vec2 q){if(cell.z<.5)return 1.-smoothstep(.86,1.06,body(q));vec2 u=vec2((q.x-.5)*petBox.z/petBox.w,q.y)*.98;u.y/=bend.y;u.x=(u.x-bend.z*u.y*bend.y)/bend.x*cell.w;u=vec2(u.x/1.5+.5,u.y/1.5);
+  if(u.x<.02||u.x>.98||u.y<0.||u.y>.98)return 0.;u.y=clamp(u.y,.02,.98);return smoothstep(.42,.8,texture2D(mask,cell.xy+vec2(u.x,1.-u.y)*.25).r);}
+float petAt(){vec2 p=vec2(gl_FragCoord.x*res.x,vh-gl_FragCoord.y*res.y);return petBox.w<1.?0.:sil(vec2((p.x-petBox.x)/petBox.z+.5,(petBox.y-p.y)/petBox.w));}`;
 const FIN = 'vec4 fin(vec3 c,float a){c=clamp(c,0.,1.);return vec4(c,clamp(max(a,max(c.r,max(c.g,c.b))),0.,1.));}';
 const FRONT = `
 float since(float d){return t-${(SPREAD / 1000).toFixed(3)}*pow(max(d,.001)/${FAR}.,.4545);}
