@@ -404,15 +404,51 @@ class PersonalDataCopyMySqlIT {
         service.openDownload(C, again.requestNo(), "c-new-session");
     }
 
+    @Test
+    void onlyDownloadedRequestsCountAndAnUnusedOneIsGivenAgainForTheNewSession() {
+        long member = 5298L;
+        insert("ums_member", Map.of("id", member, "nickname", "A-limits"));
+        // 两份下载过的 + 一份过期没下载过的:后者不算,还能再申请一份。
+        seedRequest(member, "used-1", 1, 5);
+        seedRequest(member, "used-2", 1, 5);
+        seedRequest(member, "expired-unused", 0, -1);
+        IPersonalDataCopyService.Status third = service.request(member, "it-limit-3", "limit-session-1");
+        assertEquals("READY", third.state());
+        // 第三份还没下载:再申请(新会话,确认照样做过)回的是同一份,改绑到新会话,不新建。
+        IPersonalDataCopyService.Status again = service.request(member, "it-limit-4", "limit-session-2");
+        assertEquals(third.requestNo(), again.requestNo());
+        assertTrue(again.downloadableHere());
+        assertEquals("DATA_COPY_OTHER_SESSION", assertThrows(PersonalDataCopyException.class,
+                () -> service.openDownload(member, third.requestNo(), "limit-session-1")).getErrorCode(), "旧会话不再能下");
+        assertEquals(4, db.queryForObject("select count(*) from member_data_copy_request where member_id=?", Integer.class, member));
+        // 第三份下载过之后就是 3 份:再申请被拒。
+        service.openDownload(member, third.requestNo(), "limit-session-2");
+        assertEquals("DATA_COPY_REQUEST_LIMIT", assertThrows(PersonalDataCopyException.class,
+                () -> service.request(member, "it-limit-5", "limit-session-2")).getErrorCode());
+        // 下载断了退回次数:又变成没下载过的那一份,再申请拿回它。
+        long id = db.queryForObject("select id from member_data_copy_request where request_no=?", Long.class, third.requestNo());
+        service.refundDownload(member, id);
+        assertEquals(third.requestNo(), service.request(member, "it-limit-6", "limit-session-3").requestNo());
+    }
+
+    private void seedRequest(long member, String clientRequestId, int downloads, int expiresInDays) {
+        db.update("insert into member_data_copy_request(member_id,request_no,client_request_id,proof_session_hash,requested_at,"
+                        + "expires_at,max_downloads,download_count) values (?,?,?,?,now(3) - interval 1 day,"
+                        + "now(3) + interval ? day,3,?)", member, String.format("%032d", nextId++), clientRequestId,
+                "0".repeat(64), expiresInDays, downloads);
+    }
+
     /**
-     * 同一会员的 N 个申请同时到达：每个都先计数（读到 0..2）再插入。没有 ums_member 行锁时它们会一起读到「不到 3」，
-     * 一起插入；有锁时排队，只有 3 个成功。用栅栏把它们卡在「计数之后、插入之前」：有锁时后到的根本到不了计数，
-     * 栅栏等满 2 秒后放行。
+     * 同一会员的 N 个申请同时到达(已有两份下载过的):每个都先找「没下载过的那一份」再计数、插入。没有 ums_member
+     * 行锁时它们会一起找不到、一起读到「不到 3」,各插一份;有锁时排队:第一个插入第三份,其余拿回这同一份。
+     * 用栅栏把它们卡在「查找之后、插入之前」:有锁时后到的根本到不了查找,栅栏等满 2 秒后放行。
      */
     @Test
     void concurrentRequestsCannotPassTheThirtyDayLimitTogether() throws Exception {
         long member = 5299L;
         insert("ums_member", Map.of("id", member, "nickname", "A-race"));
+        seedRequest(member, "race-used-1", 1, 5);
+        seedRequest(member, "race-used-2", 1, 5);
         int parallel = 6;
         java.util.concurrent.CyclicBarrier afterCount = new java.util.concurrent.CyclicBarrier(parallel);
         MemberDataCopyRequestMapper paused = (MemberDataCopyRequestMapper) java.lang.reflect.Proxy.newProxyInstance(
@@ -424,7 +460,7 @@ class PersonalDataCopyMySqlIT {
                     } catch (java.lang.reflect.InvocationTargetException e) {
                         throw e.getCause();
                     }
-                    if ("countRequestedSince".equals(method.getName())) {
+                    if ("selectUnusedValid".equals(method.getName())) {
                         try {
                             afterCount.await(2, java.util.concurrent.TimeUnit.SECONDS);
                         } catch (java.util.concurrent.TimeoutException | java.util.concurrent.BrokenBarrierException e) {
@@ -453,9 +489,10 @@ class PersonalDataCopyMySqlIT {
         for (java.util.concurrent.Future<String> outcome : outcomes) results.add(outcome.get(60, java.util.concurrent.TimeUnit.SECONDS));
         pool.shutdown();
         assertEquals(3, db.queryForObject("select count(*) from member_data_copy_request where member_id=?",
-                Integer.class, member), "同时到达也只能有 3 个申请：" + results);
-        assertEquals(3, results.stream().filter("OK"::equals).count(), String.valueOf(results));
-        assertEquals(parallel - 3, results.stream().filter("DATA_COPY_REQUEST_LIMIT"::equals).count(), String.valueOf(results));
+                Integer.class, member), "同时到达也只多出一份申请：" + results);
+        assertEquals(1, db.queryForObject("select count(*) from member_data_copy_request where member_id=? and download_count=0",
+                Integer.class, member), "没下载过的只有一份");
+        assertEquals(parallel, results.stream().filter("OK"::equals).count(), String.valueOf(results));
     }
 
     private int downloads(String requestNo) {

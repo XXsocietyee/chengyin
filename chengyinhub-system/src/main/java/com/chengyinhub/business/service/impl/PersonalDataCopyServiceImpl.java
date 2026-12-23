@@ -66,7 +66,7 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
     /** 脱敏字段旁边的一句说明(文件顶层 maskedValues)。 */
     static final String MASKED_NOTE = "如需完整信息，请联系客服 / Full value on request: contact customer service.";
     /** 下载页与文件里的提示(App 与小程序显示同一句)。 */
-    public static final String SAFETY_NOTICE = "文件包含个人信息，请妥善保管 / This file contains personal information. Keep it safe.";
+    public static final String SAFETY_NOTICE = PersonalDataCopyCatalog.SAFETY_NOTICE;
 
     private final MemberDataCopyRequestMapper requestMapper;
     private final PersonalDataCopyMapper copyMapper;
@@ -108,6 +108,13 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
     private Status insertWithinLimit(Long memberId, String clientRequestId, String sessionHash, String sessionKey) {
         requestMapper.lockMember(memberId);
         Date now = Date.from(clock.instant());
+        // 还有一份没下载过、仍有效的申请:不新建第二份,把它改绑到这次做了本人确认的会话(确认照样要做)。
+        MemberDataCopyRequest unused = requestMapper.selectUnusedValid(memberId, now);
+        if (unused != null) {
+            requestMapper.rebindProofSession(unused.getId(), memberId, sessionHash);
+            unused.setProofSessionHash(sessionHash);
+            return view(unused, sessionKey);
+        }
         Date since = Date.from(clock.instant().minusSeconds(30L * 24 * 3600));
         if (requestMapper.countRequestedSince(memberId, since) >= MAX_REQUESTS_PER_30_DAYS) {
             throw new PersonalDataCopyException("DATA_COPY_REQUEST_LIMIT", "30 天内最多申请 " + MAX_REQUESTS_PER_30_DAYS + " 次");
@@ -149,9 +156,6 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
         if (row.getDownloadCount() >= row.getMaxDownloads()) {
             throw new PersonalDataCopyException("DATA_COPY_DOWNLOAD_LIMIT", "下载次数已用完，请重新申请");
         }
-        if (countRows(memberId) > maxRows) {
-            throw new PersonalDataCopyException("DATA_COPY_TOO_LARGE", "数据量超过在线下载上限，请联系客服");
-        }
         if (requestMapper.consumeDownload(row.getId(), memberId, sessionHash, now) != 1) {
             throw new PersonalDataCopyException("DATA_COPY_DOWNLOAD_LIMIT", "下载次数已用完，请重新申请");
         }
@@ -163,16 +167,12 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
         requestMapper.refundDownload(requestId, memberId);
     }
 
-    long countRows(Long memberId) {
-        long total = 0;
-        for (Section section : PersonalDataCopyCatalog.sections()) {
-            if (section.paged()) total += count(section.key(), memberId);
-        }
-        return total;
-    }
+    static final String HOW_TO_GET_THE_REST = "再下载一次并带上 continueFrom 即可拿到其余部分，每一部分计一次下载；"
+            + "下载次数用完时可以重新申请，或联系客服 / Download again with continueFrom to get the rest; each part "
+            + "counts as one download. If no downloads are left, request a new copy or contact customer service.";
 
     @Override
-    public void writeCopy(Long memberId, OutputStream out) throws IOException {
+    public void writeCopy(Long memberId, OutputStream out, String fromSection, long fromId) throws IOException {
         CountingStream counted = new CountingStream(out);
         JsonGenerator json = JSON.createGenerator(counted, JsonEncoding.UTF8);
         json.useDefaultPrettyPrinter();
@@ -184,32 +184,97 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
         json.writeStringField("maskedValues", MASKED_NOTE);
         json.writeObjectFieldStart("sections");
         Map<Long, String> conversations = new java.util.HashMap<>();
-        String stoppedAt = null;
-        for (Section section : PersonalDataCopyCatalog.sections()) {
+        Limits limits = new Limits(counted);
+        List<Section> all = PersonalDataCopyCatalog.sections();
+        int start = 0;
+        if (fromSection != null) {
+            while (start < all.size() && !all.get(start).key().equals(fromSection)) start++;
+            if (start == all.size() || !all.get(start).paged()) throw new PersonalDataCopyException("DATA_COPY_CONTINUE_INVALID", "续下的位置不对，请重新下载");
+        }
+        int stoppedIndex = -1;
+        for (int i = start; i < all.size(); i++) {
+            Section section = all.get(i);
             json.writeObjectFieldStart(section.key());
             json.writeStringField("description", section.description());
             json.writeArrayFieldStart("rows");
-            boolean full = writeSection(json, counted, section, memberId, conversations);
+            boolean full = writeSection(json, section, memberId, conversations, i == start && fromSection != null ? fromId : 0L, limits);
             json.writeEndArray();
+            if (!full) json.writeBooleanField("partial", true);
             json.writeEndObject();
             if (!full) {
-                stoppedAt = section.key();
+                stoppedIndex = i;
                 break;
             }
         }
-        if (stoppedAt == null) {
+        if (stoppedIndex < 0) {
             writeActiveSignIns(json, memberId);
         }
         json.writeEndObject();
-        json.writeBooleanField("complete", stoppedAt == null);
-        if (stoppedAt != null) json.writeStringField("stoppedAtSection", stoppedAt);
+        boolean complete = stoppedIndex < 0 && fromSection == null;
+        json.writeBooleanField("complete", complete);
+        if (fromSection != null) {
+            json.writeObjectFieldStart("continuedFrom");
+            json.writeStringField("section", fromSection);
+            json.writeNumberField("afterId", fromId);
+            json.writeEndObject();
+            json.writeStringField("earlierParts", "本文件是续下的一部分，前面的段在之前下载的文件里 / This file continues an earlier part.");
+        }
+        if (stoppedIndex >= 0) {
+            Section stopped = all.get(stoppedIndex);
+            json.writeStringField("stoppedAtSection", stopped.key());
+            json.writeObjectFieldStart("continueFrom");
+            json.writeStringField("section", stopped.key());
+            json.writeNumberField("afterId", limits.lastId);
+            json.writeEndObject();
+            // 没写全与没写到的段一个不落地列出来(含当前登录会话),不悄悄截断。
+            json.writeArrayFieldStart("missingSections");
+            for (int i = stoppedIndex; i < all.size(); i++) {
+                Section missing = all.get(i);
+                json.writeStartObject();
+                json.writeStringField("section", missing.key());
+                json.writeStringField("description", missing.description());
+                if (missing.paged()) {
+                    Long rows = null;
+                    try {
+                        rows = count(missing.key(), memberId);
+                    } catch (RuntimeException uncountable) {
+                        // 计数失败不影响文件:只是不写行数。
+                    }
+                    if (rows == null) json.writeNullField("rows");
+                    else json.writeNumberField("rows", rows);
+                }
+                if (i == stoppedIndex) json.writeBooleanField("partial", true);
+                json.writeEndObject();
+            }
+            json.writeStartObject();
+            json.writeStringField("section", ACTIVE_SIGN_INS);
+            json.writeStringField("description", "当前仍有效的登录");
+            json.writeEndObject();
+            json.writeEndArray();
+            json.writeStringField("howToGetTheRest", HOW_TO_GET_THE_REST);
+        }
         json.writeEndObject();
         json.flush();
     }
 
+    /** 一个文件的行数与字节上限;lastId 是停下时最后写出的那一行的 id(续下从它之后开始)。 */
+    private final class Limits {
+        final CountingStream counted;
+        long rows;
+        long lastId;
+
+        Limits(CountingStream counted) {
+            this.counted = counted;
+        }
+
+        boolean reached() {
+            return rows >= maxRows || counted.count > maxBytes;
+        }
+    }
+
     /** @return false = 达到字节上限，已停止 */
-    private boolean writeSection(JsonGenerator json, CountingStream counted, Section section, Long memberId,
-                                 Map<Long, String> conversations) throws IOException {
+    private boolean writeSection(JsonGenerator json, Section section, Long memberId,
+                                 Map<Long, String> conversations, long startAfterId, Limits limits) throws IOException {
         if (!section.paged()) {
             for (Map<String, Object> row : page(section.key(), memberId, 0L)) {
                 if ("signInMethods".equals(section.key())) {
@@ -220,14 +285,18 @@ public class PersonalDataCopyServiceImpl implements IPersonalDataCopyService {
             }
             return true;
         }
-        long afterId = 0L;
+        long afterId = startAfterId;
+        limits.lastId = afterId;
         while (true) {
+            if (limits.reached()) return false;
             List<Map<String, Object>> rows = page(section.key(), memberId, afterId);
             for (Map<String, Object> row : rows) {
                 writeRow(json, section, row, conversations);
                 afterId = ((Number) value(row, "id")).longValue();
+                limits.lastId = afterId;
+                limits.rows++;
                 json.flush();
-                if (counted.count > maxBytes) return false;
+                if (limits.reached()) return false;
             }
             if (rows.size() < PAGE_SIZE) return true;
         }

@@ -17,7 +17,8 @@ public interface IPersonalDataCopyService {
     Status findReplay(Long memberId, String clientRequestId, String sessionKey);
 
     /**
-     * 新建申请（调用方已验过本人），绑定到 sessionKey。超过申请次数抛 PersonalDataCopyException；
+     * 新建申请（调用方已验过本人），绑定到 sessionKey。还有一份没下载过、仍有效的申请时不新建，改绑到 sessionKey 后返回它。
+     * 30 天内下载过的申请满 3 份抛 PersonalDataCopyException（没下载过的不算）；
      * 同一会员的并发申请在事务里排队，「30 天 3 次」不会被同时到达的两个请求冲破。
      */
     Status request(Long memberId, String clientRequestId, String sessionKey);
@@ -26,7 +27,7 @@ public interface IPersonalDataCopyService {
     Status status(Long memberId, String sessionKey);
 
     /**
-     * 占用一次下载：只认本人的申请编号、做确认的同一会话、未过期、次数未用完、内容不超上限。先查后占，被拒不消耗次数。
+     * 占用一次下载：只认本人的申请编号、做确认的同一会话、未过期、次数未用完。先查后占，被拒不消耗次数。
      *
      * @return 申请行 id，文件没写完时交给 {@link #refundDownload}
      */
@@ -36,7 +37,15 @@ public interface IPersonalDataCopyService {
     void refundDownload(Long memberId, long requestId);
 
     /** 现查现写：按白名单分页读取本人数据，流式写出一个 JSON 文件。 */
-    void writeCopy(Long memberId, OutputStream out) throws IOException;
+    default void writeCopy(Long memberId, OutputStream out) throws IOException {
+        writeCopy(memberId, out, null, 0L);
+    }
+
+    /**
+     * 同上，从分页段 fromSection 里 id 大于 fromId 的行开始（续下上一份没写完的文件；fromSection 为 null = 从头）。
+     * 一个文件到行数或字节上限时停下，并在文件里列出全部没写到的段与续下位置 continueFrom。
+     */
+    void writeCopy(Long memberId, OutputStream out, String fromSection, long fromId) throws IOException;
 
     /**
      * @param state            READY / EXPIRED / USED_UP

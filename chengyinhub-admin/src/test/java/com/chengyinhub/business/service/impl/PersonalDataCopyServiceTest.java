@@ -61,18 +61,19 @@ class PersonalDataCopyServiceTest {
     }
 
     @Test
-    void expiredUsedUpAndTooLargeAreRefusedWithoutConsumingADownload() {
+    void expiredAndUsedUpAreRefusedWithoutConsumingADownloadAndABigAccountIsNotRefused() {
         when(requests.selectByRequestNo(1001L, "old")).thenReturn(row(1L, 1001L, 0, -1));
         assertEquals("DATA_COPY_EXPIRED", assertThrows(PersonalDataCopyException.class,
                 () -> service.openDownload(1001L, "old", SESSION)).getErrorCode());
         when(requests.selectByRequestNo(1001L, "used")).thenReturn(row(2L, 1001L, 3, 5));
         assertEquals("DATA_COPY_DOWNLOAD_LIMIT", assertThrows(PersonalDataCopyException.class,
                 () -> service.openDownload(1001L, "used", SESSION)).getErrorCode());
+        verify(requests, never()).consumeDownload(anyLong(), anyLong(), any(), any());
+        // 行数多不再拒绝下载:文件到上限时停下并列出其余部分(见 rowLimit… / sizeLimit…)。
         when(requests.selectByRequestNo(1001L, "big")).thenReturn(row(3L, 1001L, 0, 5));
         when(copy.countMessagesSent(1001L)).thenReturn(PersonalDataCopyServiceImpl.MAX_ROWS + 1);
-        assertEquals("DATA_COPY_TOO_LARGE", assertThrows(PersonalDataCopyException.class,
-                () -> service.openDownload(1001L, "big", SESSION)).getErrorCode());
-        verify(requests, never()).consumeDownload(anyLong(), anyLong(), any(), any());
+        when(requests.consumeDownload(eq(3L), eq(1001L), any(), any())).thenReturn(1);
+        assertEquals(3L, service.openDownload(1001L, "big", SESSION));
     }
 
     @Test
@@ -99,6 +100,20 @@ class PersonalDataCopyServiceTest {
         when(requests.countRequestedSince(eq(1001L), any())).thenReturn(3);
         assertEquals("DATA_COPY_REQUEST_LIMIT", assertThrows(PersonalDataCopyException.class,
                 () -> service.request(1001L, "client-req-2", SESSION)).getErrorCode());
+    }
+
+    @Test
+    void anUnusedValidRequestIsReturnedAgainAndBoundToTheNewSessionInsteadOfASecondOne() {
+        MemberDataCopyRequest unused = row(11L, 1001L, 0, 5);
+        unused.setProofSessionHash(PersonalDataCopyServiceImpl.sessionHash("old-session"));
+        when(requests.selectUnusedValid(eq(1001L), any())).thenReturn(unused);
+        when(requests.countRequestedSince(eq(1001L), any())).thenReturn(3); // 满了也不影响:没有新建
+        IPersonalDataCopyService.Status status = service.request(1001L, "client-req-3", SESSION);
+        assertEquals("n11", status.requestNo());
+        assertTrue(status.downloadableHere(), "改绑到这次确认的会话");
+        verify(requests).rebindProofSession(11L, 1001L, PersonalDataCopyServiceImpl.sessionHash(SESSION));
+        verify(requests, never()).insert(any());
+        verify(requests, never()).countRequestedSince(anyLong(), any());
     }
 
     @Test
@@ -154,7 +169,60 @@ class PersonalDataCopyServiceTest {
         JsonNode root = new ObjectMapper().readTree(out.toByteArray());
         assertFalse(root.get("complete").asBoolean());
         assertEquals("messagesSent", root.get("stoppedAtSection").asText());
-        assertTrue(root.at("/sections/messagesSent/rows").size() < 50);
+        int written = root.at("/sections/messagesSent/rows").size();
+        assertTrue(written < 50);
+        assertTrue(root.at("/sections/messagesSent/partial").asBoolean());
+        assertMissingListsEverythingFrom("messagesSent", root);
+        assertEquals("messagesSent", root.at("/continueFrom/section").asText());
+        assertEquals(written, root.at("/continueFrom/afterId").asLong(), "从最后写出的那一行之后续下");
+        assertTrue(root.get("howToGetTheRest").asText().contains("continueFrom"));
+        assertFalse(root.at("/sections").has("activeSignIns"), "没写到的段不出现,只在清单里");
+    }
+
+    @Test
+    void rowLimitStopsTheFileAndTheNextPartContinuesAfterTheLastRow() throws Exception {
+        ReflectionTestUtils.setField(service, "maxRows", 3L);
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (long i = 1; i <= 5; i++) rows.add(message(i));
+        when(copy.selectMessagesSent(1001L, 0L, PersonalDataCopyServiceImpl.PAGE_SIZE)).thenReturn(rows);
+        when(copy.selectMessagesSent(1001L, 3L, PersonalDataCopyServiceImpl.PAGE_SIZE)).thenReturn(rows.subList(3, 5));
+        when(copy.countMessagesSent(1001L)).thenReturn(5L);
+        ByteArrayOutputStream first = new ByteArrayOutputStream();
+        service.writeCopy(1001L, first);
+        JsonNode one = new ObjectMapper().readTree(first.toByteArray());
+        assertFalse(one.get("complete").asBoolean());
+        assertEquals(3, one.at("/sections/messagesSent/rows").size());
+        assertEquals(3, one.at("/continueFrom/afterId").asLong());
+        assertEquals(5, one.at("/missingSections/0/rows").asLong(), "清单里带该段总行数");
+        assertMissingListsEverythingFrom("messagesSent", one);
+
+        ByteArrayOutputStream second = new ByteArrayOutputStream();
+        service.writeCopy(1001L, second, "messagesSent", 3L);
+        JsonNode two = new ObjectMapper().readTree(second.toByteArray());
+        assertEquals(2, two.at("/sections/messagesSent/rows").size());
+        assertEquals(4, two.at("/sections/messagesSent/rows/0/id").asLong());
+        assertFalse(two.at("/sections").has("profile"), "前面的段在第一份里");
+        assertEquals("messagesSent", two.at("/continuedFrom/section").asText());
+        assertFalse(two.get("complete").asBoolean(), "续下的一份单独看不是全部");
+        assertFalse(two.has("missingSections"), "续下的这一份写到了结尾");
+        assertTrue(two.at("/sections").has("activeSignIns"));
+        assertEquals("DATA_COPY_CONTINUE_INVALID", assertThrows(PersonalDataCopyException.class,
+                () -> service.writeCopy(1001L, new ByteArrayOutputStream(), "profile", 0L)).getErrorCode());
+    }
+
+    /** 清单 = 停下的那一段 + 它后面的每一段 + 当前登录会话,一个不少。 */
+    private static void assertMissingListsEverythingFrom(String stopped, JsonNode root) {
+        List<String> expected = new ArrayList<>();
+        boolean from = false;
+        for (com.chengyinhub.business.service.privacy.PersonalDataCopyCatalog.Section section
+                : com.chengyinhub.business.service.privacy.PersonalDataCopyCatalog.sections()) {
+            if (section.key().equals(stopped)) from = true;
+            if (from) expected.add(section.key());
+        }
+        expected.add("activeSignIns");
+        List<String> listed = new ArrayList<>();
+        for (JsonNode missing : root.get("missingSections")) listed.add(missing.get("section").asText());
+        assertEquals(expected, listed);
     }
 
     @Test

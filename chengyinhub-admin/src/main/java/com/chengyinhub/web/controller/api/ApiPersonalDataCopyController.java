@@ -5,6 +5,7 @@ import com.chengyinhub.business.service.DeregistrationVerification;
 import com.chengyinhub.business.service.IPersonalDataCopyService;
 import com.chengyinhub.business.service.IUmsMemberService;
 import com.chengyinhub.business.service.compliance.ComplianceFeatureSwitches;
+import com.chengyinhub.business.service.privacy.PersonalDataCopyCatalog;
 import com.chengyinhub.business.service.privacy.PersonalDataCopyException;
 import com.chengyinhub.common.annotation.RateLimiter;
 import com.chengyinhub.common.core.controller.BaseController;
@@ -50,6 +51,7 @@ public class ApiPersonalDataCopyController extends BaseController {
     /** Apple 失败码 = 注销的 DEREGISTER_APPLE_* 换前缀，例如 DATA_COPY_APPLE_NONCE_USED。 */
     static final String APPLE_PREFIX = "DATA_COPY_";
     static final String INTERRUPTED = "DATA_COPY_INTERRUPTED";
+    static final String CONTINUE_INVALID = "DATA_COPY_CONTINUE_INVALID";
     private static final Logger log = LoggerFactory.getLogger(ApiPersonalDataCopyController.class);
     private static final Pattern CLIENT_REQUEST_ID = Pattern.compile("[A-Za-z0-9_-]{8,64}");
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -139,6 +141,21 @@ public class ApiPersonalDataCopyController extends BaseController {
             writeResult(response, coded("请先登录", LOGIN_REQUIRED));
             return;
         }
+        // 续下:上一份文件里的 continueFrom 原样带回来。先校验再占次数,写错不消耗下载。
+        String fromSection = null;
+        long fromId = 0L;
+        Object continueFrom = body == null ? null : body.get("continueFrom");
+        if (continueFrom != null) {
+            Object section = continueFrom instanceof Map<?, ?> map ? map.get("section") : null;
+            Object afterId = continueFrom instanceof Map<?, ?> map ? map.get("afterId") : null;
+            if (!(section instanceof String key) || !PersonalDataCopyCatalog.isContinuableSection(key)
+                    || !(afterId instanceof Number n) || n.longValue() < 0 || n.doubleValue() != n.longValue()) {
+                writeResult(response, coded("续下的位置不对，请重新下载", CONTINUE_INVALID));
+                return;
+            }
+            fromSection = key;
+            fromId = n.longValue();
+        }
         long requestId;
         try {
             requestId = copyService.openDownload(memberId, text(body, "requestNo"), currentSessionKey());
@@ -153,7 +170,7 @@ public class ApiPersonalDataCopyController extends BaseController {
         response.setHeader("Content-Disposition", "attachment; filename=\"chengyin-my-data-"
                 + LocalDate.now(ZoneId.of("Asia/Shanghai")) + ".json\"");
         try {
-            copyService.writeCopy(memberId, response.getOutputStream());
+            copyService.writeCopy(memberId, response.getOutputStream(), fromSection, fromId);
             response.flushBuffer();
         } catch (IOException | RuntimeException interrupted) {
             // 连接断开或读库失败：文件没写完，退回这一次下载，会员可以再下。日志只记会员与异常类型，
@@ -211,6 +228,8 @@ public class ApiPersonalDataCopyController extends BaseController {
         data.put("downloadCount", status.downloadCount());
         data.put("downloadsLeft", status.downloadsLeft());
         data.put("downloadableHere", status.downloadableHere());
+        // 下载页提示语:App 与小程序显示同一句。
+        data.put("notice", PersonalDataCopyCatalog.SAFETY_NOTICE);
         return data;
     }
 

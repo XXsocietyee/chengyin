@@ -150,6 +150,8 @@ class ApiPersonalDataCopyControllerTest {
         assertEquals(200, result.get(AjaxResult.CODE_TAG));
         assertEquals("READY", ((Map<?, ?>) result.get(AjaxResult.DATA_TAG)).get("state"));
         assertEquals(true, ((Map<?, ?>) result.get(AjaxResult.DATA_TAG)).get("downloadableHere"));
+        assertEquals("文件包含个人信息，请妥善保管 / This file contains personal information. Keep it safe.",
+                ((Map<?, ?>) result.get(AjaxResult.DATA_TAG)).get("notice"), "下载页提示语在回答里,App 与小程序同一句");
         verify(copy).request(1001L, "client-req-1", SESSION);
     }
 
@@ -298,15 +300,34 @@ class ApiPersonalDataCopyControllerTest {
         doAnswer(call -> {
             ((java.io.OutputStream) call.getArgument(1)).write("{\"format\":\"chengyin.personal-data-copy.v1\"}".getBytes());
             return null;
-        }).when(copy).writeCopy(eq(1001L), any());
+        }).when(copy).writeCopy(eq(1001L), any(), any(), anyLong());
         MockHttpServletResponse response = new MockHttpServletResponse();
         controller(1001L).download(body("requestNo", "0123456789abcdef0123456789abcdef"), response);
         verify(copy).openDownload(1001L, "0123456789abcdef0123456789abcdef", SESSION);
-        verify(copy).writeCopy(eq(1001L), any());
+        verify(copy).writeCopy(eq(1001L), any(), any(), anyLong());
         verify(copy, never()).refundDownload(anyLong(), anyLong());
         assertTrue(response.getHeader("Content-Disposition").startsWith("attachment; filename=\"chengyin-my-data-"));
         assertEquals("no-store", response.getHeader("Cache-Control"));
         assertTrue(response.getContentAsString().contains("chengyin.personal-data-copy.v1"));
+    }
+
+    @Test
+    void continueFromIsPassedOnAndAWrongOneIsRefusedBeforeADownloadIsUsed() throws Exception {
+        when(copy.openDownload(1001L, "mine", SESSION)).thenReturn(7L);
+        Map<String, Object> next = body("requestNo", "mine");
+        next.put("continueFrom", Map.of("section", "usageEvents", "afterId", 4200));
+        controller(1001L).download(next, new MockHttpServletResponse());
+        verify(copy).writeCopy(eq(1001L), any(), eq("usageEvents"), eq(4200L));
+
+        for (Object wrong : new Object[] {Map.of("section", "profile", "afterId", 0), Map.of("section", "nope", "afterId", 1),
+                Map.of("section", "usageEvents", "afterId", -1), Map.of("section", "usageEvents"), "usageEvents"}) {
+            Map<String, Object> bad = body("requestNo", "mine");
+            bad.put("continueFrom", wrong);
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            controller(1001L).download(bad, response);
+            assertTrue(response.getContentAsString().contains(ApiPersonalDataCopyController.CONTINUE_INVALID), String.valueOf(wrong));
+        }
+        verify(copy, org.mockito.Mockito.times(1)).openDownload(anyLong(), any(), any());
     }
 
     @Test
@@ -321,7 +342,7 @@ class ApiPersonalDataCopyControllerTest {
         MockHttpServletResponse other = new MockHttpServletResponse();
         controller(1001L, "another-session").download(body("requestNo", "mine"), other);
         assertTrue(other.getContentAsString().contains("DATA_COPY_OTHER_SESSION"));
-        verify(copy, never()).writeCopy(anyLong(), any());
+        verify(copy, never()).writeCopy(anyLong(), any(), any(), anyLong());
     }
 
     @Test
@@ -331,7 +352,7 @@ class ApiPersonalDataCopyControllerTest {
         doAnswer(call -> {
             ((java.io.OutputStream) call.getArgument(1)).write(("{\"rows\":[\"" + secret + "\"").getBytes());
             throw new IOException("Broken pipe while writing " + secret);
-        }).when(copy).writeCopy(eq(1001L), any());
+        }).when(copy).writeCopy(eq(1001L), any(), any(), anyLong());
         Logger root = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
         ListAppender<ILoggingEvent> logs = new ListAppender<>();
         logs.start();
@@ -350,7 +371,7 @@ class ApiPersonalDataCopyControllerTest {
                 ((java.io.OutputStream) call.getArgument(1)).write(("{\"rows\":[\"" + secret + "\"").getBytes());
                 ((java.io.OutputStream) call.getArgument(1)).flush();
                 throw new IllegalStateException("db failed near " + secret);
-            }).when(copy).writeCopy(eq(1001L), any());
+            }).when(copy).writeCopy(eq(1001L), any(), any(), anyLong());
             MockHttpServletResponse committed = new MockHttpServletResponse();
             committed.setBufferSize(8);
             controller(1001L).download(body("requestNo", "mine"), committed);

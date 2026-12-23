@@ -380,6 +380,17 @@ public final class PersonalDataCopyCatalog {
         return SECTIONS;
     }
 
+    /** 下载页与文件里的提示(App 与小程序显示同一句,接口回答的 notice 字段)。 */
+    public static final String SAFETY_NOTICE = "文件包含个人信息，请妥善保管 / This file contains personal information. Keep it safe.";
+
+    /** 续下的起点必须是一个分页段的名字。 */
+    public static boolean isContinuableSection(String key) {
+        for (Section section : SECTIONS) {
+            if (section.key().equals(key)) return section.paged();
+        }
+        return false;
+    }
+
     /** 表 → 该表在所有段里的列决定（同一表可被多段读取，如 ums_member 的资料段与登录方式段）。 */
     public static Map<String, Map<String, Column>> decisionsByTable() {
         Map<String, Map<String, Column>> byTable = new LinkedHashMap<>();

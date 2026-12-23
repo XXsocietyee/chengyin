@@ -49,8 +49,22 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
     <select id="countRequestedSince" resultType="int">
-        select count(*) from member_data_copy_request where member_id = #{memberId} and requested_at &gt;= #{since}
+        select count(*) from member_data_copy_request
+        where member_id = #{memberId} and requested_at &gt;= #{since} and download_count &gt; 0
     </select>
+
+    <!-- 没下载过、仍有效的那一份(在 lockMember 之后读,与插入同一事务)。 -->
+    <select id="selectUnusedValid" resultMap="MemberDataCopyRequestResult" useCache="false" flushCache="true">
+        select <include refid="columns"/> from member_data_copy_request
+        where member_id = #{memberId} and download_count = 0 and expires_at &gt; #{now}
+        order by id desc limit 1
+    </select>
+
+    <!-- 重新确认本人之后:这份申请只认新会话。 -->
+    <update id="rebindProofSession">
+        update member_data_copy_request set proof_session_hash = #{sessionHash}
+        where id = #{id} and member_id = #{memberId} and download_count = 0
+    </update>
 
     <update id="consumeDownload">
         update member_data_copy_request
