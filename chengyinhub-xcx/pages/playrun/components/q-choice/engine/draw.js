@@ -16,6 +16,7 @@ const BIG = 'CyMaShan,"STKaiti"';   // 短句用的大字
 function palette(look, pal) {
   const c = colors(look, pal);
   if (c.mat === 'cyber') return Object.assign(c, { board: mixHex('#101219', c.lt ? '#2a2c36' : c.bg, 0.3), lamp: c.neon, wire: WIRE, reply: '#b9bfca' });
+  if (c.pal === 'blue') c.bg = '#d2b286';   // 纸色照网页的底来调；skins 里的底是跟故事页的，只差这一种   ds-ok 画布里的材料色
   return Object.assign(c, { board: c.lt ? mixHex(c.bg, '#fffdf4', 0.62) : mixHex(c.bg, '#ffffff', 0.1), lamp: c.gold, wire: c.gold, reply: c.k });
 }
 
