@@ -81,7 +81,7 @@ function question(kit, look, extra) {
     if (text.length === slots.length) cells.forEach((s) => { picks[s.i] = text[slots.indexOf(s)]; });
     return Object.assign(base, { from: k.type, slots, pool: toList(qa ? k.letterPool.chars : k.pool).slice(), done: { picks } });
   }
-  if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: base.step ? wordOf(e) : '', done: { order: toList(done.order).slice() } });
+  if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: base.step ? wordOf(e) : '', peek: base.step ? peekOf(e, rows(k.items)) : null, done: { order: toList(done.order).slice() } });
   if (kind === 'match') return Object.assign(base, { left: rows(k.left), right: rows(k.right), done: { pairs: toList(done.pairs).map((p) => [str(p[0]), str(p[1])]) } });
   if (kind === 'sorting') return Object.assign(base, { bins: rows(k.bins), items: rows(k.items), done: { placement: Object.assign({}, done.placement) } });
   if (kind === 'story') return Object.assign(base, { q: str(k.title), body: str(k.body), stepId: str(k.stepId), options: opts(k.options) });
@@ -184,6 +184,13 @@ function receipt(kit, data, extra) {
   return { seq: Number(d.step ? j && j.seq : k.attempts) || 0, ok: all || (!!j && j.result === 'step'), all, over: !!k.finished && !all, text: typeof text === 'string' ? text : '',
     pick: str(k.lastOptionId), answer: k.reveal ? str(k.answerId) : '', wrong: wrong && wrong.length ? wrong : null,
     cool: Number(k.mistakeCooldownSec) || 0, fail: (Number(k.failureSeq) || 0) + (Number(extra && extra.fail) || 0) };
+}
+/** 排序答错过以后：大词和每条该在第几条（从 0 数），用来露出错位的大字。没错过、作者没填、对不上都是 null */
+function peekOf(extra, items) {
+  const p = (judged(extra) || {}).peek, at = {};
+  if (!p || !str(p.text) || !items.every((x) => Number.isInteger((p.at || {})[x.id]) && p.at[x.id] >= 0 && p.at[x.id] < items.length)) return null;
+  items.forEach((x) => { at[x.id] = p.at[x.id]; });
+  return { text: str(p.text), at };
 }
 /** 排序答对以后的大词，作者没填就是空，不许自己编 */
 function wordOf(extra) {

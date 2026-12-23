@@ -145,4 +145,9 @@ t('支线的题从 run.side 变成 kit：选择、选字、剧情，答完那句
   const m = C.sideKit(side('match', { left: rows('ab'), right: rows('xyz') })), md = C.question(m, 'paper', { run: run(), stop: 0 });
   assert.strictEqual(C.submit(md, { pairs: [['a', 'x']] }).via, 'check');
 });
+t('排序答错过才有错位的大字；对不上的不给', () => {
+  const k = { type: 'sort', items: rows('ab') }, at = (peek) => C.question(k, 'paper', { stop: 6, run: { enabled: true, judges: { 6: { kind: 'order', seq: 1, result: 'wrong', bad: ['b'], peek } } } }).peek;
+  assert.deepStrictEqual(at({ text: '灯塔', at: { a: 1, b: 0 } }), { text: '灯塔', at: { a: 1, b: 0 } });
+  assert.deepStrictEqual([at(undefined), at({ text: '', at: { a: 1, b: 0 } }), at({ text: '灯塔', at: { a: 2, b: 0 } }), C.question(k, 'paper').peek], [null, null, null, null]);
+});
 console.log(ok.map((n) => '✓ ' + n).join('\n') + '\n' + ok.length + ' 项全过');
