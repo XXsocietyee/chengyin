@@ -58,6 +58,7 @@ const methods = (req, tools) => ({
       paras: () => this.data.chapterParas || [],
       prior: () => (this.data.chapterPrior || []).reduce((a, c) => a.concat(c.items || []), []),
       chapterId: () => (this.data.chapter || {}).id,
+      who: () => { const user = this._boundPlayOwner(); return user && user === this._playMember() ? { user, topic: this.data.topicId } : null },
       tale: () => this._diceTale(),
       finish: () => this._diceFinish(),
       tilt: () => this._tiltStart(),

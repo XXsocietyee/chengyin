@@ -118,7 +118,7 @@ Component({
       }
       if (d.sideSaid) {
         share.layer(268, 74, want, (ctx, t) => {
-          const m = draw.INK.measurer(ctx, d.font);
+          const m = draw.INK.measurer(ctx, d.font, plan.skin.look);
           const fs = draw.INK.fit(m, d.sideSaid, { width: 240, height: 60, max: 26, min: 14 });
           const l = draw.INK.layout(m, d.sideSaid, { fs, width: 240 });
           ctx.translate(14, 7 + (60 - l.h) / 2);
