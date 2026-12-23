@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "dependencies": {
+    "20261222_account_relation_followup": [],
     "20261222_analytics_opt_out": [],
     "20261219_apple_token": [],
     "20261219_support_tickets": ["20261203_support_ticket"],

@@ -857,6 +857,8 @@ public class CommunityTrustServiceImpl implements CommunityTrustService {
     }
 
     private void enqueueReportProgress(CommunityReportCase row, String action, String publicNote, Date now) {
+        // 已注销举报人的已结案举报,举报人编号已置 0(AccountRelationEraser):被举报方申诉重开后没有人可通知
+        if (!positive(row.getReporterMemberId())) return;
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("recipientId", row.getReporterMemberId());
         payload.put("postId", null);

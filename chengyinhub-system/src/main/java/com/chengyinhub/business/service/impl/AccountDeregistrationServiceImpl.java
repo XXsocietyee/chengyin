@@ -92,6 +92,9 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
     /** 一起玩在场名单:注销时摘 Redis 名单条目(回答行 play_presence_choice 由 AccountFootprintEraser 按表删)。只装配部分组件的测试上下文没有它。 */
     @Autowired(required = false)
     private PlayPresenceRedisStore playPresenceStore;
+    /** 关注、俱乐部成员行、积分流水、已结案举报、时光胶囊;开关默认关。只装配部分组件的测试上下文没有它,等同开关关。 */
+    @Autowired(required = false)
+    private AccountRelationEraser relationEraser;
 
     @Override
     public DeregistrationStatusVO precheck(Long memberId) {
@@ -360,6 +363,7 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
             collectFiles(memberId, now);
             deregistrationMapper.deleteMemberAddresses(memberId);
             footprintEraser.erase(memberId);
+            eraseRelations(memberId);
             joinedAccounts.closeReviews(everyone, now);
             return completeDeregistration(deregistration.getId(), now);
         }
@@ -418,6 +422,37 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         // 一起玩:从 Redis 在场名单摘掉本人(尽力而为,条目 150 秒内也会自行过期);回答行由下面的 footprintEraser 删
         if (playPresenceStore != null) playPresenceStore.eraseMember(memberId);
         footprintEraser.erase(memberId);   // 到访/坐标/时刻/设备足迹;放在关局之后,关局仍要读原行
+        eraseRelations(memberId);          // 会员行锁已由上一步取得
+    }
+
+    private void eraseRelations(Long memberId) {
+        if (relationEraser != null) relationEraser.erase(memberId);
+    }
+
+    /**
+     * 补完已注销账号剩下的关系清理(主理人俱乐部已移交或关闭、举报已结案)。开关关着或只报数时什么也不做。
+     * 逐账号独立事务,先锁会员行(与注销同一把锁),一个失败只告警、不牵连其他账号。
+     */
+    @Override
+    public int finishRelations(Date now) {
+        if (relationEraser == null) return 0;
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        int done = 0;
+        for (Long memberId : relationEraser.followUpCandidates()) {
+            try {
+                Boolean finished = tx.execute(status -> {
+                    if (memberMapper.lockMemberById(memberId) == null) return false;
+                    UmsMember member = memberMapper.selectUmsMemberById(memberId); // 锁后再读:只补完仍是已注销的账号
+                    if (member == null || !Integer.valueOf(2).equals(member.getDelFlag())) return false;
+                    AccountRelationEraser.Result result = relationEraser.finish(memberId);
+                    return result != null && !result.pending();
+                });
+                if (Boolean.TRUE.equals(finished)) done++;
+            } catch (RuntimeException e) {
+                alarmService.alarm("注销关系补完失败", "member=" + memberId + " type=" + e.getClass().getSimpleName());
+            }
+        }
+        return done;
     }
 
     /** 必须在清任何一行之前:文件地址先进删除队列;没挂在帖上的广场媒体没有帖文任务会来清,排队后当场匿名化。 */

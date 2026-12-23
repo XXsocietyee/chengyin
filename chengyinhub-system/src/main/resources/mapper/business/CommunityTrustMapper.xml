@@ -523,4 +523,26 @@
         group by d.dimension_code
         order by d.dimension_code
     </select>
+
+    <!-- 注销(本人是举报人):未结案(不是 CLOSED)的举报一律不动;已结案的去掉举报人编号与本人写的文字,
+         举报单、阶段、结论和被举报方都留下。0 不对应任何会员;request_id 改成按行唯一的值,避免与 (reporter, request_id) 唯一键冲突。 -->
+    <select id="countReportsByReporter" resultType="java.util.HashMap" useCache="false" flushCache="true">
+        select coalesce(sum(case when stage = 'CLOSED' then 1 else 0 end), 0) as closed_count,
+               coalesce(sum(case when stage &lt;&gt; 'CLOSED' then 1 else 0 end), 0) as open_count
+        from community_report_case where reporter_member_id = #{memberId}
+    </select>
+
+    <!-- 先于 eraseClosedReportsByReporter:要靠 reporter_member_id 认出「举报人本人提的申诉」。被举报方的申诉不动。 -->
+    <update id="eraseClosedReportAppealsByReporter">
+        update community_report_appeal a
+        join community_report_case c on c.id = a.report_id
+        set a.appellant_member_id = 0, a.reason = '', a.request_id = concat('erased-report-appeal-', a.id)
+        where a.appellant_member_id = #{memberId} and c.reporter_member_id = #{memberId} and c.stage = 'CLOSED'
+    </update>
+
+    <update id="eraseClosedReportsByReporter">
+        update community_report_case
+        set reporter_member_id = 0, description = '', request_id = concat('erased-report-', id), update_time = now()
+        where reporter_member_id = #{memberId} and stage = 'CLOSED'
+    </update>
 </mapper>

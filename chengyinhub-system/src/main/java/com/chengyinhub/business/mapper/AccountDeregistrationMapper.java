@@ -75,4 +75,11 @@ public interface AccountDeregistrationMapper {
     int markFailed(@Param("id") Long id, @Param("reason") String reason, @Param("time") Date time);
 
     int complete(@Param("id") Long id, @Param("completeTime") Date completeTime);
+
+    int upsertRelationFollowup(@Param("memberId") Long memberId, @Param("ownedClubs") int ownedClubs,
+                               @Param("openReports") int openReports, @Param("now") Date now);
+
+    int deleteRelationFollowup(@Param("memberId") Long memberId);
+
+    List<Long> selectRelationFollowupMembers(@Param("limit") int limit);
 }

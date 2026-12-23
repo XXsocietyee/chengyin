@@ -20,4 +20,13 @@
     <if test="beforeId != null">and id &lt; #{beforeId}</if> order by id desc limit #{limit}
   </select>
   <update id="delete">update member_time_capsule set deleted=1,body=null,photo_key=null where member_id=#{memberId} and id=#{id} and deleted=0</update>
+
+  <!-- Account deletion: photo keys go to the media erasure queue first, then the member's capsules are deleted. -->
+  <select id="selectPhotoKeysByMember" resultType="java.lang.String" useCache="false" flushCache="true">
+    select photo_key from member_time_capsule where member_id=#{memberId} and photo_key is not null order by id
+  </select>
+  <select id="countByMember" resultType="int" useCache="false" flushCache="true">
+    select count(*) from member_time_capsule where member_id=#{memberId}
+  </select>
+  <delete id="eraseByMember">delete from member_time_capsule where member_id=#{memberId}</delete>
 </mapper>

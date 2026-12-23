@@ -8,4 +8,8 @@ public interface CapsuleMapper {
     CapsuleRecord byId(@Param("memberId") Long memberId, @Param("id") Long id);
     List<CapsuleRecord> page(@Param("memberId") Long memberId, @Param("beforeId") Long beforeId, @Param("limit") int limit);
     int delete(@Param("memberId") Long memberId, @Param("id") Long id);
+
+    List<String> selectPhotoKeysByMember(@Param("memberId") Long memberId);
+    int countByMember(@Param("memberId") Long memberId);
+    int eraseByMember(@Param("memberId") Long memberId);
 }

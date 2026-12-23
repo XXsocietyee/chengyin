@@ -35,6 +35,12 @@ public class AccountDeregistrationJob {
             } catch (RuntimeException e) {
                 log.warn("apple token revoke step failed type={}", e.getClass().getSimpleName());
             }
+            // 可重试步骤:已注销账号剩下的关系清理(开关默认关);失败留待下一轮。
+            try {
+                deregistrationService.finishRelations(now);
+            } catch (RuntimeException e) {
+                log.warn("relation follow-up step failed type={}", e.getClass().getSimpleName());
+            }
         }
     }
 }
