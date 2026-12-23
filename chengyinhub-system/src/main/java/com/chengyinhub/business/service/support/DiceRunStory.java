@@ -263,7 +263,7 @@ public final class DiceRunStory {
         if (good == null) return null;
         List<String> own = good ? null : rules.bad.get(endingId);
         List<String> lines = good ? rules.win : own != null ? own : rules.lose;
-        ObjectNode out = JSON.createObjectNode().put("version", lines.isEmpty() ? "plain" : good ? "whole" : "regret")
+        ObjectNode out = JSON.createObjectNode().put("version", good ? "whole" : lines.isEmpty() ? "plain" : "regret")
                 .put("endingId", endingId).put("replace", own != null && !lines.isEmpty());
         ArrayNode shown = out.putArray("lines");
         for (String line : lines) shown.add(DiceRunRules.text(line, run.path("pet").asText()));

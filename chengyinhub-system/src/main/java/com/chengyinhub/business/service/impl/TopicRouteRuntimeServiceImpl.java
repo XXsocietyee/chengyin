@@ -4861,6 +4861,8 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         if (DiceRunView.order(dice.snapshot).isEmpty()) return null;
         dice.state = readEngineState(session.getStateJson());
         dice.run = DiceRunEngine.state(dice.state.getDiceRun());
+        // 没掷过开局就已经走过站:照没有掷骰的样子走完,不再请他掷
+        if (!dice.run.hasNonNull("points") && !dice.state.getCompletedNodeIds().isEmpty()) return null;
         dice.road = diceRoad(session, dice.state, dice.run);
         return dice;
     }
