@@ -147,7 +147,7 @@ function methods() {
     },
     /** 卸载:画布缩 0、图解掉、放掉模块里挂的本页(原生内存不等 GC) */
     _flyFree() {
-      clearTimeout(this._flyWT);
+      if (this._flyWT) clearTimeout(this._flyWT);
       flowWalk.detachRide(this);
       const z = (c) => { try { if (c) { c.width = 0; c.height = 0; } } catch (e) { /* 已释放 */ } };
       const r = this._flatImgObj; if (r) { try { r.img.src = ''; } catch (e) { /* 已释放 */ } z(r.cv); }
