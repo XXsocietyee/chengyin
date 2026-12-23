@@ -14,6 +14,7 @@ import com.chengyinhub.business.service.ISettlementEntryService;
 import com.chengyinhub.business.service.ISystemNotificationIntentService;
 import com.chengyinhub.business.service.MysqlIntegrationTestConfig;
 import com.chengyinhub.business.service.impl.CmsRegistrationServiceImpl;
+import com.chengyinhub.business.service.impl.WechatVerifiedPaymentFactService;
 import com.chengyinhub.business.service.support.CommittedBusinessNotice;
 import com.chengyinhub.framework.config.DeadlockRetryConfig;
 import java.util.ArrayList;
@@ -28,9 +29,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.dao.PessimisticLockingFailureException;
@@ -59,7 +61,7 @@ import static org.mockito.Mockito.when;
  * <p>成因:{@code CmsRegistrationScanMapper.insertMissingScansForTopic} 先查「这一单还没有站点记录」,再插入。
  * 两笔新报名都查到表尾、各自拿到同一段间隙的共享锁,随后互相等对方放锁才能插入。
  *
- * <p>真实的部分:{@link CmsRegistrationServiceImpl#completeZeroAmountPayment}、报名与站点记录的 mapper XML、
+ * <p>真实的部分:{@link CmsRegistrationServiceImpl#completeZeroAmountPayment} 与 completeZeroAmountPaymentForRetry、报名与站点记录的 mapper XML、
  * 仓库 DDL、Spring 事务、{@link DeadlockRetryConfig} 的切面。积分、结算、通知是替身。
  * 触发器只让插入前停一秒,保证两笔都已查完,死锁每次都出现;它不改变加锁顺序。
  *
@@ -120,9 +122,26 @@ class FreeSignupDeadlockRetryMySqlIT {
         if (db != null) P0AcceptanceSchema.drop(db, SUITE);
     }
 
-    @Test
-    void twoParallelFreeSignupsBothSucceedAfterOneRetry() throws Exception {
-        List<Object> results = signUpInParallel(service(true));
+    /** 报名时的确认,和之后从订单页重试,是两个入口、同一段落库。 */
+    enum Entry {
+        SIGN_UP {
+            @Override Object call(CmsRegistrationServiceImpl service, long id) {
+                return service.completeZeroAmountPayment("FREE" + id);
+            }
+        },
+        RETRY_FROM_ORDER_PAGE {
+            @Override Object call(CmsRegistrationServiceImpl service, long id) {
+                return service.completeZeroAmountPaymentForRetry(id, 10 + id).size() == 1 ? "SUCCESS" : "INCOMPLETE";
+            }
+        };
+
+        abstract Object call(CmsRegistrationServiceImpl service, long id);
+    }
+
+    @ParameterizedTest
+    @EnumSource(Entry.class)
+    void twoParallelFreeSignupsBothSucceedAfterOneRetry(Entry entry) throws Exception {
+        List<Object> results = signUpInParallel(entry, service(true));
 
         assertEquals(List.of("SUCCESS", "SUCCESS"), results);
         assertEquals(3, scanInserts.get(), "两笔各一次,加上死锁牺牲者重来的一次");
@@ -132,9 +151,10 @@ class FreeSignupDeadlockRetryMySqlIT {
     }
 
     /** 负控:同一段代码、同样的交错,去掉重试切面就必有一位玩家报名失败。 */
-    @Test
-    void withoutTheRetryAdviceOnePlayerLosesTheSignup() throws Exception {
-        List<Object> results = signUpInParallel(service(false));
+    @ParameterizedTest
+    @EnumSource(Entry.class)
+    void withoutTheRetryAdviceOnePlayerLosesTheSignup(Entry entry) throws Exception {
+        List<Object> results = signUpInParallel(entry, service(false));
 
         assertEquals(1, results.stream().filter("SUCCESS"::equals).count(), results.toString());
         Object failure = results.stream().filter(result -> !"SUCCESS".equals(result)).findFirst().orElseThrow();
@@ -143,11 +163,11 @@ class FreeSignupDeadlockRetryMySqlIT {
         assertEquals(1, count("SELECT COUNT(*) FROM cms_registration_scan"));
     }
 
-    private List<Object> signUpInParallel(CmsRegistrationServiceImpl service) throws Exception {
-        List<Future<String>> calls = new ArrayList<>();
-        for (String no : List.of("FREE1", "FREE2")) calls.add(pool.submit(() -> service.completeZeroAmountPayment(no)));
+    private List<Object> signUpInParallel(Entry entry, CmsRegistrationServiceImpl service) throws Exception {
+        List<Future<Object>> calls = new ArrayList<>();
+        for (long id : new long[]{1, 2}) calls.add(pool.submit(() -> entry.call(service, id)));
         List<Object> results = new ArrayList<>();
-        for (Future<String> call : calls) {
+        for (Future<Object> call : calls) {
             try {
                 results.add(call.get(60, TimeUnit.SECONDS));
             } catch (ExecutionException failed) {
@@ -190,6 +210,7 @@ class FreeSignupDeadlockRetryMySqlIT {
         ReflectionTestUtils.setField(target, "cmsTopicMapper", topics);
         ReflectionTestUtils.setField(target, "cmsRegistrationScanMapper", scans);
         ReflectionTestUtils.setField(target, "umsMemberMapper", members);
+        ReflectionTestUtils.setField(target, "verifiedPaymentFacts", mock(WechatVerifiedPaymentFactService.class));
         ReflectionTestUtils.setField(target, "settlementEntryService", mock(ISettlementEntryService.class));
         ReflectionTestUtils.setField(target, "marketingRevenuePostingService", mock(IMarketingRevenuePostingService.class));
         ReflectionTestUtils.setField(target, "cmsPointsSettingService", mock(ICmsPointsSettingService.class));

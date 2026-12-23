@@ -3457,7 +3457,9 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         return "FAIL";
     }
 
+    /** 玩家从订单页重试免费报名,死锁成因与重试条件同 {@link #completeZeroAmountPayment}。 */
     @Override
+    @DeadlockRetry
     @Transactional(rollbackFor = Exception.class)
     public List<CmsRegistration> completeZeroAmountPaymentForRetry(Long registrationId, Long memberId) {
         RestoreDispatchGuard.requireDispatchAllowed();

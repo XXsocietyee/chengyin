@@ -63,7 +63,8 @@ class DeadlockRetryEntryPointContractTest {
                 Arrays.asList("checkin", "answer", "revealPuzzle", "sensorResult", "arrive", "photo"));
         entries.put(PreferencePlayService.class, Arrays.asList("submit"));
         entries.put(TopicRouteRuntimeServiceImpl.class, Arrays.asList("completeOpening"));
-        entries.put(CmsRegistrationServiceImpl.class, Arrays.asList("redeemExploreChapterAndRecord", "completeZeroAmountPayment"));
+        entries.put(CmsRegistrationServiceImpl.class, Arrays.asList("redeemExploreChapterAndRecord",
+                "completeZeroAmountPayment", "completeZeroAmountPaymentForRetry"));
         entries.put(TopicCompletionAwardServiceImpl.class, Arrays.asList("grantOnce"));
 
         List<String> missing = new ArrayList<>();
@@ -100,9 +101,9 @@ class DeadlockRetryEntryPointContractTest {
         assertEquals(List.of(), missing, "这些原重试入口缺 @DeadlockRetry 或所属应用/服务事务");
         // W8 审计：PreferencePlayService.submit 新增带 originalPlayInstance 的重载（生产唯一调用方
         // PlayPreferenceApplication 走它），旧重载以 "default" 自调用委托，副作用集合不变。
-        // 2026-12-22 加入 completeZeroAmountPayment:写库都在同一事务内,通知在提交后才发,重试不会重复。
+        // 2026-12-22 加入 completeZeroAmountPayment 与它的重试入口:写库都在同一事务内,通知在提交后才发,重试不会重复。
         // 真库复现见 FreeSignupDeadlockRetryMySqlIT。
-        assertEquals(14, checked, "入口数与 #294 审计口径不符：新增/删除重载需重新做副作用审计");
+        assertEquals(15, checked, "入口数与 #294 审计口径不符：新增/删除重载需重新做副作用审计");
     }
 
     /** review-1221 backend #3:带 startMode/altStationId 的到达直接进 15 参入口，它也必须自带同口径事务。 */
