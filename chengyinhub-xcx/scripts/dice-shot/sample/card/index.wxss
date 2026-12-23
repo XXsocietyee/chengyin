@@ -1,0 +1,19 @@
+@import "./more.wxss";
+.card { position: absolute; left: 30rpx; right: 30rpx; padding: 30rpx; border-radius: 24rpx; background: rgba(120, 120, 120, .2); }
+.title { font-size: 36rpx; font-weight: 700; }
+.state { margin-top: 10rpx; }
+.grid, .chips, .art { display: flex; margin-top: 16rpx; }
+.gi { padding: 0 8rpx; }
+.dot { width: 20rpx; height: 20rpx; margin: 10rpx; border-radius: 50%; background: #fc0; }
+.pic { width: 100rpx; height: 100rpx; }
+.cv { width: 200px; height: 60px; margin-left: 20rpx; }
+.bar { width: 300px; height: 20px; margin-top: 16rpx; background: #555; }
+.knob { width: 20px; height: 20px; background: #fff; }
+.say { height: 60rpx; }
+.sv { height: 40px; background: #246; }
+.tall { height: 200px; }
+.mut, .mut2 { width: 40px; height: 20px; background: #642; }
+.go { margin-top: 20rpx; }
+.go.is-down { opacity: .5; }
+.fade { width: 40px; height: 10px; background: #f60; transition: opacity 400ms linear; }
+.fade.is-gone { opacity: 0; }
