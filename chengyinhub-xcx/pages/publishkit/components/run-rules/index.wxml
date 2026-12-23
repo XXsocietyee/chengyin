@@ -18,7 +18,7 @@
 <!-- 挂到页面根:外层主题详情退到下面时会缩小、不接点击,嵌在里面的半屏会跟着点不动。 -->
 <root-portal enable="{{true}}">
 <view class="theme-topic-editor">
-<cy-sheet variant="full" show="{{open}}" bind:close="onClose" class="rr-host">
+<cy-sheet fixed="full" show="{{open}}" bind:close="onClose" class="rr-host">
   <view class="rr" wx:if="{{m}}">
     <cy-sheet-nav back="主题详情" title="掷骰设定" bind:back="onClose" />
 

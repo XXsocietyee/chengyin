@@ -1,4 +1,5 @@
 /* 底色、行高、分隔线、字号照 d20-settings / list-row,不另起一套 */
+.node-card__row:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .rr-host { --cy-comp-sheet-role-glass: var(--cy-comp-sheet-role-page); }
 .rr { padding-bottom: var(--cy-space-3); }
 .rr-pill--bad { color: var(--cy-color-status-danger); }
