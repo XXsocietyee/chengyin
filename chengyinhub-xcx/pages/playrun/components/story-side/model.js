@@ -13,7 +13,7 @@ function view(data) {
   const way = w && KINDS.indexOf(w.kind) >= 0 ? { kind: w.kind, k: str(w.k), title: str(w.title), hold: !!w.hold } : null;
   return {
     title,
-    lines: list(d.lines).map(str).filter(Boolean),
+    lines: list(d.lines).map(str).filter(Boolean).map((t, k) => ({ k, t })),
     gift: str(d.gift),
     state: STATES.indexOf(d.state) >= 0 ? d.state : 'idle',
     said: saidOf(d.said),

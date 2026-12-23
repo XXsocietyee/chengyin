@@ -43,7 +43,7 @@ function createUi(o) {
     hush() { put('rowCls', (row.length > 8 ? 'many ' : '') + 'hush'); }, bye() { put('rowCls', (row.length > 8 ? 'many ' : '') + 'bye'); },
     hand(on) { put('hand', on); put('sr', on); if (on) put('arrow', true); else if (last.arrow) tween(220, () => {}, () => { if (!last.hand) put('arrow', false); }); },
     cast() { ui.hand(false); },
-    ask(n) { put('ask', n || 0); put('askStars', Array.from({ length: n || 0 }, (_, i) => i)); if (!n) put('askHint', ''); },
+    ask(n) { put('ask', n || 0); put('askStars', Array.from({ length: n || 0 }, (_, i) => ({ id: `s${i}` }))); if (!n) put('askHint', ''); },
     askHint(on) { if (still) put('askHint', on ? 'still' : ''); else put('askHint', last.askHint === 'a' ? 'b' : 'a'); },
     burn(n, gap, ms, to) {
       /* 从按钮上那几颗原来的位置出发：和 index.wxss 里 dz__stars 的大小、换行对应 */

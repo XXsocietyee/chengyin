@@ -1,13 +1,14 @@
-<view wx:if="{{live}}" class="dz look-{{look}} {{reduced ? 'dz--reduced' : ''}} {{out ? 'out' : ''}}" style="{{ink}}" hover-class="{{sr ? 'dz--on' : 'none'}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
+<view wx:if="{{live}}" class="dz look-{{look}} {{reduced ? 'dz--reduced' : ''}} {{out ? 'out' : ''}}" style="{{ink}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
   <view class="dz__lens" style="{{lens}}">
     <run-ground id="pet" class="dz__ground" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" mode="duel" />
-    <canvas wx:for="{{cvs}}" wx:key="*this" class="dz__cv" type="webgl" aria-hidden="{{true}}"></canvas>
+    <canvas wx:for="{{cvs}}" wx:key="id" class="dz__cv" type="webgl" aria-hidden="{{true}}"></canvas>
     <block wx:if="{{flat}}">
       <view wx:if="{{flatB.on}}" class="dz__dot {{flatB.cls}}" style="{{flatB.s}}"><image class="dz__d20" src="{{art[flatB.pic]}}" /><text class="dz__num">{{flatB.num}}</text></view>
       <view wx:if="{{flatA.on}}" class="dz__dot {{flatA.cls}}" style="{{flatA.s}}"><image class="dz__d20" src="{{art[flatA.pic]}}" /><text class="dz__num">{{flatA.num}}</text></view>
     </block>
   </view>
 
+  <view wx:if="{{sr}}" class="dz__sr" style="{{arrowStyle}}" hover-class="{{hand ? 'dz--press' : 'none'}}" aria-role="button" bindtap="onCast"><text>掷骰，{{who}}掷了 {{need}}</text></view>
   <view wx:if="{{arrow}}" class="dz__arrow {{hand ? '' : 'off'}}" style="{{arrowStyle}}" aria-hidden="{{true}}"><view class="dz__up"><image class="dz__upic" src="{{art.arrow}}" /></view></view>
   <view class="dz__bub {{bubOn ? '' : 'off'}}" style="{{bubStyle}}" aria-role="status" aria-label="{{bubOn ? bubLines : ''}}"><text class="dz__say">{{bubLines}}</text><view class="dz__tip" style="left:{{tip}}"></view></view>
   <view wx:for="{{trails}}" wx:key="id" class="dz__tr" style="left:{{item.x}}px;top:{{item.y}}px"></view>
@@ -21,10 +22,9 @@
       </view>
     </view>
     <view class="dz__act">
-      <view wx:if="{{sr}}" class="dz__sr" hover-class="{{hand ? 'dz--press' : 'none'}}" aria-role="button" bindtap="onCast"><text>掷骰，{{who}}掷了 {{need}}</text></view>
       <block wx:if="{{ask}}">
         <view class="dz__star2 {{askHint ? 'show-' + askHint : ''}}" hover-class="dz--press" hover-stay-time="80" aria-role="button" aria-label="花光 {{ask}} 颗幸运，再掷一次" catchtap="onAgain">
-          <view class="dz__stars n{{ask}}"><image wx:for="{{askStars}}" wx:key="*this" class="dz__star" src="{{art.star}}" /></view>
+          <view class="dz__stars n{{ask}}"><image wx:for="{{askStars}}" wx:key="id" class="dz__star" src="{{art.star}}" /></view>
           <text class="dz__word">再掷</text>
         </view>
         <view class="dz__quit" hover-class="dz--press" hover-stay-time="80" aria-role="button" aria-label="认了" catchtap="onAccept"><text>认了</text></view>
