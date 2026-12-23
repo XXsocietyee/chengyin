@@ -3,7 +3,7 @@
 // 把 q-shell 里的占位换成已经推上来的真组件：node chengyinhub-xcx/tests/playrun/m5-0/wire.js（加 --check 只查不改）
 const fs = require('fs'), path = require('path');
 const DIR = path.resolve(__dirname, '../../../pages/playrun/components'), SH = path.join(DIR, 'q-shell');
-const KID = { 'q-spell': 'spell', 'q-order': 'order', 'q-match': 'match', 'q-image': 'image', 'q-sorting': 'sorting', 'q-story': 'story', 'q-choice': 'choice', 'q-dot': 'choice-dot' };
+const KID = { 'q-spell': 'spell', 'q-order': 'order', 'q-match': 'match', 'q-image': 'image', 'q-sorting': 'sorting', 'q-story': 'story', 'q-choice': 'choice', 'q-dot': 'choice-dot', 'q-table': 'table' };
 const has = (f) => fs.existsSync(path.join(DIR, f));
 function wired() {
   const using = {}, pets = [];

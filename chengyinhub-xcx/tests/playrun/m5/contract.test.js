@@ -18,7 +18,7 @@ t('单选与选图', () => {
   assert.deepStrictEqual(C.submit(C.question(pick(img), 'paper'), { index: 0 }).detail, { mode: 'pick', index: 0, optionId: 'a' });
 });
 t('新题不接的，回到现有组件', () => {
-  [pick(txt, { multi: true }), pick(txt, { table: {} }), pick([img[0], txt[1]]), pick(txt, { audioUrl: 'x' }), { type: 'qa', mode: 'type' }, { type: 'qa', mode: 'shot' },
+  [pick([img[0], txt[1]]), pick(txt, { audioUrl: 'x' }), { type: 'qa', mode: 'type' }, { type: 'qa', mode: 'shot' },
     { type: 'hangman', inputMode: 'keyboard', slots: [{ i: 0, kind: 'BLANK' }] }, { type: 'branch', ended: true, options: txt }, { type: 'walk' }, null]
     .forEach((k) => assert.strictEqual(C.kindOf(k, 'paper'), ''));
 });

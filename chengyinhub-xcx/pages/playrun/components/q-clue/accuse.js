@@ -43,7 +43,7 @@ module.exports = (toList) => {
   function receipt(k, fail) {
     const all = k.outcome === 'SOLVED' || k.outcome === 'EARLY', lose = k.outcome === 'FAILED', bad = !k.pending && !all && !lose && (k.outcome === 'WRONG' || !!k.wrongAttempt);
     const text = all || lose ? words(k.screen) || str(k.outcomeLabel) : bad ? [str(k.retryNote) || AGAIN, str(k.closeLine)].filter(Boolean).join('\n') : '';
-    return { seq: Number(k.attempts) || 0, ok: all, all, over: !all && (lose || !!k.terminal), text, pick: str(k.lastPick), answer: '', wrong: null, cool: Number(k.mistakeCooldownSec) || 0, fail };
+    return { seq: Number(k.attempts) || 0, ok: all, all, over: !all && (lose || !!k.terminal), text, pick: str(k.lastPick), answer: '', picks: [], answers: [], rule: 0, wrong: null, cool: Number(k.mistakeCooldownSec) || 0, fail };
   }
 
   /**

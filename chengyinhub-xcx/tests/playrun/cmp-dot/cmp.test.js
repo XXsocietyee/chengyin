@@ -5,14 +5,14 @@ const D = '../../../pages/playrun/components/q-dot/';
 const { Dot, holes } = require(D + 'engine/model.js');
 const { pack } = require('../../../pages/playrun/components/q-kit/pack.js');
 const { colors } = require('../../../pages/playrun/components/q-kit/colors.js');
-const { tricks } = require('../../../pages/playrun/components/q-shell/cue.js');
+const { good } = require('../../../pages/playrun/components/q-shell/cue.js');
 const S = (look) => Object.assign(pack(colors(look, 'default'), look, 2), { mc: { font: '', measureText(t) { return { width: [...t].length * Number(/([\d.]+)px/.exec(this.font)[1]) }; } } });
 const make = (look) => Dot({ S: S(look), H: 844, top: 112, data: { q: '哪一样，只有她认得？', options: ['甲', '乙', '丙', '丁'].map((label, i) => ({ id: 'o' + i, label })) } });
 const go = (g, sec) => { for (let i = 0; i < sec * 60; i += 1) g.step(1 / 60); };
 
 let g = make('stardust');
 assert.ok(g.demo(), '圆还没长好就叫示范，记着');
-go(g, 1.15); assert.strictEqual(g.ph, 'in'); go(g, 0.9); assert.ok(g.show && Math.abs(g.rot.x) > 0.05, '长好了马上演');
+go(g, 0.95); assert.strictEqual(g.ph, 'in'); go(g, 1.1); assert.ok(g.show && Math.abs(g.rot.x) > 0.05, '长好了马上演');
 g = make('stardust'); g.demo(); go(g, 0.5); g.down(g.pos(g.o[0])); g.up(); go(g, 2); assert.strictEqual(g.show, null, '手先碰了就不演');
 
 g = make('stardust'); go(g, 2);
@@ -25,6 +25,7 @@ holes(4, 390, 844).forEach((p, i) => { const q = g.pos(g.o[i]); assert.ok(Math.h
 });
 
 const pet = require(D + 'pet.js');
-assert.deepStrictEqual(tricks(pet, 'good', true).map((t) => t.m), ['squash', 'hop']);
-assert.deepStrictEqual(tricks(pet, 'good', false), [], '试过才对的不跳');
+const jump = (first) => good(pet, { pet: 'peng', first, stand: { by: 0.9, right: 4, bottom: 96 } }).frames;   // 压扁再弹起是一段 frames，交给 run-pet 播
+assert.deepStrictEqual(jump(true), { ms: pet.hop.ms, list: pet.hop.frames });
+assert.strictEqual(jump(false), undefined, '试过才对的不跳');
 console.log('全过');

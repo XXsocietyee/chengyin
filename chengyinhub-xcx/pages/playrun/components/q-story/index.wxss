@@ -5,10 +5,10 @@
 .qst__key { position: absolute; pointer-events: none; }
 .qst__plain { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: auto; }
 .qst__in { box-sizing: border-box; }
-.qst__t { font-size: 20px; line-height: 1.5; font-weight: 600; }
-.qst__b { margin-top: 6px; font-size: 16px; line-height: 1.68; }
+.qst__t { font-size: var(--cy-type-section-title); line-height: 1.5; font-weight: 600; }
+.qst__b { margin-top: 6px; font-size: var(--cy-type-card-title); line-height: 1.68; }
 .qst__h { color: var(--qst-hint); font-weight: 500; }
-.qst__o { margin-top: 18px; padding: 10px 0; border-bottom: 1px solid currentColor; font-size: 18px; line-height: 1.42; transition: opacity 0.3s, color 0.2s; }
+.qst__o { margin-top: 18px; padding: 10px 0; border-bottom: 1px solid currentColor; font-size: var(--cy-type-section-title); line-height: 1.42; transition: opacity 0.3s, color 0.2s; }
 .qst__o.is-on { color: var(--qst-acc); border-bottom-width: 3px; font-weight: 600; }
 .qst__o.is-gone { opacity: 0.25; }
 .qst__o.is-sent { color: var(--qst-acc); opacity: 0.7; font-weight: 600; }
