@@ -12,6 +12,7 @@ const { clock } = require('./play-board-view.js');
 const { toTimestamp, chinaParts } = require('../../../utils/datetime.js');
 const cyModal = require('../../../utils/modal.js');
 const cyToast = require('../../../utils/toast.js');
+const { itemArtFor } = require('./item-art.js');
 
 const REASON_MAX = 500;
 
@@ -83,6 +84,16 @@ function protoChar(card, prog, you) {
   const facts = [{ v: String(p.act || 0), k: '行动次数' }, { v: (p.done || 0) + '/' + (p.total || 0), k: '走过的站' }, { v: String(p.right || 0), k: '一次答对' }];
   const log = Array.from(new Set((rpg ? rpg.facets.concat(rpg.aspects) : []).map(t => t.label).filter(Boolean))).slice(0, 4);   // 真机 Q107c:按词本身作 wx:key,去重
   return { title: you || '行路人', radar: protoRadar(card.attributes, p), bars, facts, log: log.length ? log : [CHAR_NOTE], note: !log.length };   // 原型 .cc__log:没有条目时是这一句规则
+}
+
+/* 掷骰局:三项数值、走过几站、一次答对、最近四次变化都用服务器的(dice = 页面的 _runPanels) */
+function diceCharView(dice, name, src, you) {
+  const c = dice.mod.char(dice.run, src);
+  const view = charView({ attributes: c.attributes }, name, c.prog, you), pop = view.pop;
+  pop.bars.forEach((bar, i) => { bar.k = c.kinds[i]; });
+  pop.facts = c.facts;
+  if (c.log.length) Object.assign(pop, { log: c.log, note: false });
+  return view;
 }
 
 const CHAR_ACTS = [{ text: '好的', value: 'ok' }];
@@ -231,6 +242,7 @@ function methods(req, keyFactory) {
     openCharOverlay() {
       if (!this._overlayLive()) return;
       if (this.data.sessionToolsOpen) this.toggleSessionTools();
+      if (this._runPanels) { if (this._runPanels.run.stat) this.setData({ charOv: { show: true, state: 'ok', view: this._charView() } }); return; }   // 掷骰局:分点以前还没有数
       // L02-069: 状态栏已读好这张卡(同一主题)就直接摆出来,不再发一次 GET
       const cached = this._hudCard;
       if (cached && cached.attributes && cached.attributes.length && this.data.hudChar && this.data.hudChar.state === 'ok') {
@@ -244,9 +256,24 @@ function methods(req, keyFactory) {
         this.setData({ charOv: { show: true, state: 'ok', view: this._charView(card) } });
       });
     },
+    /** 掷骰局:页面每次拿到新的一局状态就调;run.enabled 不为真、以前也没开过时什么都不做。
+     *  mod = playrun 分包的 panel-run,只有第一次要带 */
+    _applyRunPanels(run, mod) {
+      const was = this._runPanels, on = !!(run && run.enabled === true);
+      if (!on && !was) return;
+      this._runPanels = on ? { run, mod: mod || was.mod, art: itemArtFor } : null;
+      if (this.data.charOv.show) { if (on && run.stat) this.setData({ 'charOv.view': this._charView() }); else this.closeCharOverlay(); }
+      if (!this.data.helpPanel) return;
+      if (!on) { this._luckFree(); this._helpSet({ now: '' }); this.loadHelpLadder(); return; }   // 急停:回到老样子
+      this._helpSet({});
+      if (this._luckJob) return this._luckSettle();
+      if (was && this.data.helpPanel.show && JSON.stringify(was.run.passes) !== JSON.stringify(run.passes)) return this.loadHelpCounter(this._helpCapture());   // 开着提示时宠物刚送来一条
+    },
     closeCharOverlay() { this.setData({ 'charOv.show': false }); },
     _charView(card) {
-      const v = charView(card, this.data.topicName, this._charProg(), this._charYou());
+      const dice = this._runPanels, bag = this.data.themeBag || {};
+      const v = dice ? diceCharView(dice, this.data.topicName, { names: bag.names, actions: bag.actions, total: (this.data.nodes || []).length }, this._charYou())
+        : charView(card, this.data.topicName, this._charProg(), this._charYou());
       v.pop.acts = (this.data.themeBag || {}).inventoryEnabled ? CHAR_ACTS_BAG : CHAR_ACTS;
       return v;
     },

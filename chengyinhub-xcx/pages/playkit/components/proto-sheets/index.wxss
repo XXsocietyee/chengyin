@@ -1,3 +1,4 @@
+@import "../chapter-flip/keep.wxss";
 /* proto-sheets 内容 —— 原型 v4.css .row/.row__i/.row__b/.row__r/.sub/.acts/.sbtn2、games.css .sh__h/.rc__*、world.css .sharecard/.sbtn.g。
  * 1px = 1.923rpx(390 宽稿)。卡壳与材质在 proto-pop/sheet;没有描边。 */
 /* 底部卡要压在通关卡(chapter-flip finale z 320)上面:外包一层固定定位的层,里面的卡在这层里排 */
@@ -42,6 +43,7 @@
 .rc__facts { display: flex; flex-wrap: wrap; gap: 15rpx; margin-bottom: 12rpx; } /* ds-ok 原型 gap 8 / 下 6 */
 .rc__f { padding: 19rpx 8rpx; border-radius: 27rpx; background: rgba(127,127,127,.12); text-align: center; font-weight: 500; font-size: 23rpx; line-height: 1.3; color: var(--tsh-mute); } /* ds-ok 原型 10px 4px / 14 / 12px */
 .rc__fv { display: block; font-weight: 700; font-size: 35rpx; line-height: 1.2; color: var(--lkp-ink); font-variant-numeric: tabular-nums; } /* ds-ok 原型 18px */
+.rc__dice { display: block; margin: 23rpx 0; } /* ds-ok 原型 .dz-trio 上 12 */
 .rc__end { display: block; font-weight: 700; font-size: 35rpx; line-height: 1.4; } /* ds-ok 原型 18px */
 .rc__say { padding: 23rpx 27rpx; border-radius: 35rpx 35rpx 35rpx 12rpx; background: rgba(127,127,127,.12); } /* ds-ok 原型 12 14 / 18 18 18 6 */
 .rc__who { display: block; margin-bottom: 8rpx; font-weight: 700; font-size: 24rpx; line-height: 1.2; color: var(--lk-a, #D9A93F); } /* ds-ok 原型 12.5px / --acc */
@@ -76,6 +78,7 @@
 .rwd.is-rm { transition: opacity .2s; transform: none; }
 .rwd__g { flex: none; display: flex; align-items: center; justify-content: center; width: 85rpx; height: 85rpx; border-radius: 27rpx; background: var(--lk-a, #D9A93F); color: #1B1206; /* ds-ok 原型 .itile 44 / 14 */
   font-family: "Songti SC", "Noto Serif SC", serif; font-weight: 800; font-size: 38rpx; line-height: 1; box-shadow: inset 0 -6rpx 0 rgba(0,0,0,.14), inset 0 2rpx 0 rgba(255,255,255,.35); } /* ds-ok 原型 20px 字块 */
+.rwd__art { flex: none; width: 85rpx; height: 85rpx; } /* ds-ok 原型 .itile 44 */
 .rwd__b { min-width: 0; }
 .rwd__t { display: block; font-weight: 700; font-size: 29rpx; line-height: 1.3; } /* ds-ok 原型 15px */
 .rwd__s { display: block; font-weight: 500; font-size: 24rpx; line-height: 1.4; color: var(--lk-mute, #9AA0AA); } /* ds-ok 原型 12.5px */

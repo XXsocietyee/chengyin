@@ -1,0 +1,17 @@
+/* 收藏一排:通关结算单和 proto-sheets「这一趟」共用一份 */
+.stamprow { width: 100%; height: 200rpx; margin-top: 23rpx; white-space: nowrap; }
+.stamprow__l { display: flex; flex-direction: row; align-items: flex-start; gap: 15rpx; height: 200rpx; padding: 12rpx 4rpx 23rpx; box-sizing: border-box; }
+.keep { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; }
+.keep__n { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.keep--paper { width: 138rpx; height: 169rpx; padding: 16rpx 12rpx 12rpx; justify-content: flex-end; background: #faf6ec; color: #1d1a16; border: 2rpx dashed rgba(138,43,28,0.45); } /* ds-ok 纸本邮票 */
+.keep--paper .keep__mark { position: absolute; right: 8rpx; top: 8rpx; width: 36rpx; height: 36rpx; border-radius: 50%; border: 3rpx solid #8a2b1c; } /* ds-ok 邮戳 */
+.keep--paper .keep__n { font-size: 20rpx; font-weight: 700; line-height: 1.25; font-family: "Songti SC", "STSong", serif; color: #8a2b1c; } /* ds-ok */
+.keep--token { width: 154rpx; }
+.keep--token .keep__mark { width: 131rpx; height: 131rpx; border-radius: 50%; background: radial-gradient(circle at 50% 38%, rgba(90,110,190,0.45), #0d0f18 72%); box-shadow: inset 0 0 0 6rpx rgba(201,210,232,0.75); } /* ds-ok 星图徽章 */
+.keep--token .keep__n { margin-top: 8rpx; font-size: 22rpx; font-weight: 600; line-height: 1.3; } /* ds-ok 原型徽章名 */
+.keep--pin { width: 158rpx; }
+.keep--pin .keep__mark { width: 124rpx; height: 124rpx; border-radius: 50%; background: linear-gradient(180deg, #5d707d, #3a4851 55%, #2e3a44); box-shadow: inset 0 0 0 8rpx #c5cdd3; } /* ds-ok 天气徽章 */
+.keep--pin .keep__n { margin-top: -18rpx; max-width: 140rpx; padding: 8rpx 16rpx; border-radius: 8rpx; background: linear-gradient(180deg, #26303a, #161d24); color: #fff; font-size: 22rpx; font-weight: 700; line-height: 1.25; } /* ds-ok */
+.keep--ticket { width: 180rpx; height: 113rpx; border-radius: 9rpx; overflow: hidden; align-items: stretch; background: #eeece5; color: #111216; } /* ds-ok 车票 */
+.keep--ticket .keep__mark { height: 27rpx; background: var(--lk-a, #F3E600); } /* ds-ok */
+.keep--ticket .keep__n { padding: 12rpx 12rpx 0; font-size: 22rpx; font-weight: 800; line-height: 1.15; color: #111216; text-align: left; } /* ds-ok 车票深字 */

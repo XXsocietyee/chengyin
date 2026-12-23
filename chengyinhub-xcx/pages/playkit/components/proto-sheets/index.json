@@ -2,6 +2,10 @@
   "component": true,
   "styleIsolation": "isolated",
   "usingComponents": {
-    "proto-sheet": "/components/proto-pop/sheet/index"
+    "proto-sheet": "/components/proto-pop/sheet/index",
+    "run-trio": "/pages/playrun/components/panel-run/_stub-trio/index"
+  },
+  "componentPlaceholder": {
+    "run-trio": "view"
   }
 }
