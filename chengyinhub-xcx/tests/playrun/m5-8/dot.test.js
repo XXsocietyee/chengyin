@@ -168,9 +168,9 @@ const tests = {
     assert.strictEqual(s.q.got('settle').length, 2);
     s.close();
   },
-  async 示范不作答手一碰就停() {
+  async 示范不作答手一碰就停() {   // 没碰过之前，叫了以后等 1.03 秒才动（见 cmp-dot/diff.md）
     const s = shell();
-    await run(1.5); assert.ok(s.q.demo()); await run(0.6); assert.ok(Math.abs(s.q.scene.g.rot.x) > 0.1);
+    await run(3.4); assert.ok(s.q.demo()); await run(1.6); assert.ok(Math.abs(s.q.scene.g.rot.x) > 0.1);
     await s.drag('b', 0.3); assert.strictEqual(s.q.scene.g.show, null); await run(2);
     s.q.demo(); let most = 0; for (let i = 0; i < 20; i += 1) { await run(0.05); most = Math.max(most, Math.abs(s.q.scene.g.rot.x)); }
     assert.ok(most > 0.25 && most < 0.5, `只晃一截，不转到底：${most}`); await run(2); assert.strictEqual(s.q.scene.g.show, null);

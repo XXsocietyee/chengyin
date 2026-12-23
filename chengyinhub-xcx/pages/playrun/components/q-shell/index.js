@@ -14,6 +14,11 @@ const C = require('./contract.js');
 const L = require('./layout.js');
 const cue = require('./cue.js');
 const { SAY } = require('../run-pet/pets.js');
+const { warm } = require('../q-kit/u.js');
+
+// 题的底子要一张噪声图，手机上算要几百毫秒：外壳的代码一到（玩家还在读故事）就一小段一小段算好，点题时现成
+const soon = (ms) => (fn) => { const id = setTimeout(fn, ms); if (id && id.unref) id.unref(); };
+soon(800)(() => warm(soon(16)));
 
 const real = { now: () => Date.now(), after(ms, fn) { const id = setTimeout(fn, Math.max(0, ms)); return () => clearTimeout(id); }, frames: canvasClock };
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
@@ -52,20 +57,21 @@ Component({
   pageLifetimes: { hide() { this._busy(false); if (this._nudge) this._nudge.pause(); }, show() { this._aim(this._m.view()); }, resize() { this._f = null; this.sync(); } },
   methods: {
     /* ---------- 页面 → 状态机 ---------- */
-    sync() {
+    sync() { this._sync(); const x = this._more; if (x) { this._more = null; this.setData(x); } },
+    _sync() {
       if (!this._ready) return;
       const p = this.properties, d = p.data || {}, m = this._m, now = this._clk.now();
       if (!this._f) this._measure();
       const show = p.show && !d.back;                                 // data.back：玩家按了返回，倒着收回去，外面到时间再拆
       if (this._back) { if (!show) return; this._gone(); }          // 正往回收，又点开了
-      const dice = !!(p.run && p.run.enabled), lk = [p.look, p.pal, dice].join('|'); if (lk !== this._lk) { this._lk = lk; this.setData({ dice, vars: vars(p.look, p.pal, dice) }); }   // 开没开掷骰只在这里认一次，题跟着
+      const dice = !!(p.run && p.run.enabled), lk = [p.look, p.pal, dice].join('|'); if (lk !== this._lk) { this._lk = lk; this._pre({ dice, vars: vars(p.look, p.pal, dice) }); }   // 开没开掷骰只在这里认一次，题跟着
       const ph = m.view().ph, x = Object.assign({}, d, { look: p.look, reduced: p.reduced, run: p.run });
       this._home = d.home || null;
       if (!show) { this._doneKey = ''; if (ph === 'closed' || ph === 'fly') return; if (ph !== 'done') { this._leave(); return; } m.close(now); } else if (ph === 'closed' || ph === 'done') {
         const q = C.question(d.kit, p.look, { run: p.run, stop: d.stop, node: d.node, name: d.name, stem: d.stem }), k = q ? keyOf(d.kit, q, d.stop) : '';
         if (!k && !this._doneKey && d.stop === 0 && d.kit && !d.kit.ended) this.fireAct('fallback');   // 支线的题新画面不接
         if (!k || k === this._doneKey) return;                     // 刚做完的这一道，等页面收走
-        this._doneKey = ''; this._key = k; this._petBox = null; m.open(x, now);
+        this._doneKey = ''; this._key = k; this._petBox = null; this._up = this._hand = false; this._off('alive'); this._stem = ''; m.open(x, now);   // 关和开可能挤在同一拍，上一道的记号在这里清
       } else m.update(x, now);
       this._flush();
     },
@@ -81,29 +87,32 @@ Component({
     },
     // 题组件说画布起不来
     onDead() { if (this._m.view().open) this.fireAct('fallback'); },
+    // 开题前要给的，和第一屏并成一次 setData；这一次没有第一屏就自己发
+    _pre(x) { this._more = Object.assign(this._more || {}, x); },
     _measure() {
       const w = cachedWindowInfo() || {}; let menu = null;
       try { menu = wx.getMenuButtonBoundingClientRect(); } catch (_) { menu = null; }
       const W = w.windowWidth || 375, H = w.windowHeight || 667, safe = w.safeArea && w.screenHeight ? Math.max(0, w.screenHeight - w.safeArea.bottom) : 0;
       this._f = L.frame({ w: W, h: H, dpr: w.pixelRatio || 2, safe }, resolveMenuChrome(w, menu)); this._qh = 0;
-      this.setData({ f: this._f });
+      this._pre({ f: this._f });
     },
 
     /* ---------- 状态机 → 画面 ---------- */
     _flush() {
       if (this._back) return;
-      const m = this._m, v = m.view(), f = this._f, d = this.data, n = {}, put = (k, x) => { if (!same(d[k], x)) n[k] = x; };
-      const was = this._ph; this._ph = v.ph;
+      const m = this._m, v = m.view(), f = this._f, d = this.data, n = this._more || {}, put = (k, x) => { if (!same(d[k], x)) n[k] = x; };
+      const was = this._ph; this._ph = v.ph; this._more = null;
       put('on', v.open); put('phase', v.phase); put('receipt', v.receipt); put('q', v.data);
       put('leaving', false); put('keep', v.open ? KEPT.get(this._key) || (this.properties.data || {}).kept || null : null); put('kind', v.open && v.ph !== 'enter' ? v.kind : ''); put('entering', v.ph === 'enter');
       if (d.tip && ['play', 'wrong', 'judging', 'off'].indexOf(v.ph) < 0) put('tip', '');
       if (v.ph !== 'right' && v.ph !== 'read' && v.ph !== 'fly') { if (!(v.kind === 'sorting' && v.ph === 'judging')) put('won', false); put('shut', false); }
-      const said = v.msg || (v.ph === 'wrong' && this._soon && v.receipt ? v.receipt.text : ''), bad = v.bad || (!v.msg && !!said), own = bad && v.kind === 'choice' && !(v.data && v.data.multi), r = v.reply;
+      const said = L.tail(v.msg || (v.ph === 'wrong' && this._soon && v.receipt ? v.receipt.text : ''), f.w - f.side * 2, 14.5), bad = v.bad || (!v.msg && !!said), own = bad && v.kind === 'choice' && !(v.data && v.data.multi), r = v.reply;
       if (said !== this._words) { this._words = said; this._rows = 0; }
-      const note = said && !own ? L.note(said, f, this._qh || 0, v.kind, this._rows, ((v.data || {}).right || []).length) : {};
+      const note = said && !own ? L.note(said, f, this._qh || 0, v.kind, this._rows, ((v.data || {}).right || []).length, v.kind === 'spell' ? petOf('spell').sheet && petOf('spell').sheet(d.area) : null) : {};
+      put('squeeze', note.fit && !this._held && v.ph !== 'right' && v.ph !== 'read' ? note.fit : { k: 1, y: (d.squeeze || {}).y || 0 });
       put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: said, bad, own, wait: v.wait, off: v.off, plate: !!note.plate, long: !!note.long, noteH: note.h || 0, top: note.top || 0, push: this._held || v.ph === 'right' || v.ph === 'read' ? 0 : note.push || 0, zoom: note.zoom || 1, from: note.from || 0, step: v.step, ready: v.ready, time: v.secs == null ? '' : `限时 ${v.secs}s`, redo: v.redo, redoOff: v.redoOff, btn: v.btn, end: v.over ? r : '', over: v.over && !BARE(v.kind) });
       put('bare', BARE(v.kind));   // 圆形句号、剧情选择自己画题面、反馈和等待的样子
-      put('pets', v.open && v.ph !== 'enter' && !this._entry);       // 同屏最多两块画布：进场那块收掉，宠物再出来
+      put('pets', v.open && v.ph !== 'enter' && !this._entry && !(this.properties.data || {}).petOff);       // 同屏最多两块画布：进场那块收掉，宠物再出来
       if (v.data) { const z = L.stem(v.data.q, v.data.body, f), w = f.w - f.side * 2; put('stem', Object.assign(z, { q: L.tail(v.data.q, w, z.fs) })); }
       const paras = String(r || '').split('\n').filter(Boolean).map((t, i) => ({ k: i, t: L.tail(t, f.w - f.side * 2, 16.5), d: (0.45 + i * 0.28).toFixed(2) })); put('reply', paras);
       if (v.ph === 'closed' || v.ph === 'done' || v.ph === 'enter') put('go', ''); if (v.ph === 'closed' || v.ph === 'done') { put('img', null); put('view', {}); if (was !== v.ph && v.ph === 'done') { this._doneKey = this._key; KEPT.delete(this._key); if (was === 'fly') this.fireAct('gone'); } this._drop(); this._toneBack(); }
