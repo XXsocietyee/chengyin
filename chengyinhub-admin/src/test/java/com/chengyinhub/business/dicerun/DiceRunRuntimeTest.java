@@ -448,6 +448,10 @@ class DiceRunRuntimeTest {
         JsonNode config = question.path("config");
         assertEquals("pool", config.path("inputMode").asText());
         assertEquals(5, config.path("pool").size());
+        for (JsonNode slot : config.path("slots")) {
+            assertTrue(slot.path("stub").path("d").size() > 0, "支线也有露在缺口外面的那几笔");
+            ((com.fasterxml.jackson.databind.node.ObjectNode) slot).remove("stub");
+        }
         assertEquals("[{\"i\":0,\"kind\":\"BLANK\"},{\"i\":1,\"kind\":\"BLANK\"},{\"i\":2,\"kind\":\"BLANK\"}]", config.path("slots").toString());
         assertFalse(question.toString().contains("等她来"));
         assertFalse(question.toString().contains("听见了"));
