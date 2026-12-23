@@ -1,0 +1,14 @@
+# run-ball 怎么接
+
+```xml
+<run-pet id="pet" mode="corner" … />
+<run-ball id="run-ball" show look pal pet reduced run="{{run}}" data="{{ {from, marks} }}" geo="{{ {pet: pet.box(), bub} }}" bind:act bind:cue bind:feel bind:done />
+```
+- `run.zero` 不空就放上来。走到终点站不会归零，不用管。
+- `data.from`：`{x, y}`，屏幕像素，球从这儿掉（段尾那个字、骰子的位置）。不给就从场地上边中间掉。**要在 `show` 之前给好。**
+- `data.marks`：`{bad: 答错几次, ok: 一次答对的比例 0～1}`，画在球上，可不给。用 `run.tally` 算：`bad = tally.wrong`，`ok = tally.first ÷ 做过的有对错的题数`。
+- `geo.pet`：`run-pet` 的 `box()` 原样给，晚一点到也行。`geo.bub`：气泡 `{x, y, w, h}`，不给就估一块。球画在气泡前面，不会停在气泡底下。
+- `act`：`heal {what:'hp'|'sta'|'all', seq}`；没等到时 `refresh {}`。没成就叫 `fail()`，球回到中间等人点；不叫 8 秒后自己来。
+- `cue`：`pet` 的 `act say hush hop`；`page.quiet(true|false)` 让正文、题目的字先退下去、再回来。
+- `feel`：`wall hit heal kick gain drag press`。`done {what, stat}`：`stat` 是服务器最后给的数。
+- 一块画布，z-index 45，比 `run-pet` 高。感应自己开自己关；没有感应、玩家拒绝，用手指按住晃或点都能玩完。

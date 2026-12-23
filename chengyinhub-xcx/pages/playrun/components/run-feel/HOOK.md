@@ -1,0 +1,14 @@
+# run-feel 怎么接
+
+```xml
+<run-feel show look pal reduced data="{{ {event, over, tint, bg, duel} }}" bind:feel bind:stage bind:done />
+```
+- `event`：`{id, type, k, from, to, at}`。`type`：`lose` 掉、`gain` 得、`last` 只剩一颗（重进时用）、`nova` 掷出 20。`k`：`hp luck sta`。`from`、`to` 照抄服务器前后两份的数；`at` 屏幕像素，可不给。同一个 `id` 只演一次，接连给会排队。
+- `over: true`：这道题做完了，剩一颗的那颗不再跳。
+- `tint`、`bg`（`#rrggbb`）：题目自己换了字色、底色时**两个一起给**，心和星跟着字色走，浅底也看得清。圆形句号那种选择题要给。
+- **掷骰画面里别给 `nova`**：那二十道光归 run-win。怕误发就给 `duel: true`，会直接回 `done`，不画也不震。
+- `stage {type:'shake', ms}` 题目自己抖一下；`{type:'dim', ms}` 题目的字先让开。组件碰不到题目，要接。
+- `feel`：`loss`、`crack`（心裂开）、`last`、`gain`、`crit`。`done {id}`。
+- 题里已经有两块画布时把 `reduced` 设成真：只动那排图标，不开画布。平时只开一块，演完就还。
+- z-index 60，自己不挡点击。
+- 用了 `../run-ball/engine/shape.js` 和 `../run-open/engine/hold.js`，三个目录要一起带。

@@ -1,5 +1,5 @@
 // 替身：run-duel 还没到，先用它给 geo、收 cue。宠物是一个同样大小的色块，骰子是一个圆加数字，不画新形象。
-const { createView, restGeo, REST, RAD } = require('../engine/view.js');
+const { createView, restGeo, REST, RAD } = require('../../engine/view.js');
 
 function createDuel({ W, H, n, need }) {
   const view = createView({ W, H }), cam = { dz: 0, dx: 0 }, to = { dz: 0, dx: 0 };

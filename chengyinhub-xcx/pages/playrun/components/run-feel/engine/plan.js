@@ -16,7 +16,7 @@ function rowBox(k, view) {
 const join = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
 const around = (p, r) => [p[0] + r[0], p[1] + r[1], p[0] + r[2], p[1] + r[3]];
 
-/* view = {H, right, top}，都是设计稿像素；skin 见 stub/skin.js；返回 {ms, hold, last, row, marks:[{at, do, …}], paint, box, wait} */
+/* view = {H, right, top}，都是设计稿像素；skin 见 tone.js；返回 {ms, hold, last, row, marks:[{at, do, …}], paint, box, wait} */
 function plan(ev, { view, skin, reduced }) {
   const type = ev.type, look = skin.look, marks = [], P = [], still = !!reduced; let box = null;
   const cut = b => { const q = [Math.max(0, b[0]), Math.max(0, b[1]), Math.min(390, b[2]), Math.min(view.H, b[3])].map(Math.round); return q[2] > q[0] && q[3] > q[1] ? { x: q[0], y: q[1], w: q[2] - q[0], h: q[3] - q[1] } : null; };
@@ -39,7 +39,7 @@ function plan(ev, { view, skin, reduced }) {
     const X = SX, Y = view.top + DROP, brk = BREAK[look] * q;
     for (let i = from - 1; i >= to; i--) {
       const [x0, y0] = R.at(i), a = T + LEAD * q, b = a + FLY * q; T = b + brk;
-      marks.push({ at: a - LEAD * q, do: 'hit' }, { at: a - LEAD * q, do: 'feel', name: 'loss' }, { at: a, do: 'icon', n: i }, { at: b, do: 'dim', ms: brk * .6 }, { at: b, do: 'feel', name: 'slam' });
+      marks.push({ at: a - LEAD * q, do: 'hit' }, { at: a - LEAD * q, do: 'feel', name: 'loss' }, { at: a, do: 'icon', n: i }, { at: b, do: 'dim', ms: brk * .6 }, { at: b, do: 'feel', name: 'crack' });
       P.push({ from: a, to: b, draw: (c, t) => { const u = ez(t); solid(c, k, x0 + (X - x0) * u, y0 + (Y - y0) * u, R.s + (BIG - R.s) * u, col); } }, { from: b, to: T, draw: (c, t, px) => paint(c, t, X, Y, px) });
       box = join(box || around([x0, y0], [-14, -14, 14, 14]), join(around([x0, y0], [-14, -14, 14, 14]), around([X, Y], reach)));
     }
