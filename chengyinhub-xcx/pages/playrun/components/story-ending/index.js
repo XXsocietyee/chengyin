@@ -50,6 +50,7 @@ Component({
       // 页面按路径更新时会把同一份数据再传一遍：没换内容就不重演
       if (key !== this._key) { this._drop(); this._key = key; this._m = m; this._told = ''; this._face = ''; }
       if (!m) { if (this.data.on) this.setData({ on: false }); return; }
+      if (p.part !== this._part) { if (this._flow) this._drop(); this._part = p.part; }   // 作者整段换掉：同一个组件从那句话接着出最后几行，要重新开演
       if (face !== this._face) { this._face = face; this._lay(); if (this._flow) this._paintAll(); }
       if (!p.show && this._flow) this._drop();
       const on = p.part === 'last' || (p.show && !this._gone());
@@ -63,7 +64,7 @@ Component({
       out.root = 'height:' + px(s.H) + ';--se-ink:' + c.ink;
       const hasSolo = !!m.said && p.part !== 'last', hasLast = p.part !== 'solo';
       if (hasSolo) {
-        const box = model.soloBox(s), b = this._ink = draw.inkBox(m.said, box, m.version === 'regret');
+        const box = model.soloBox(s), b = this._ink = draw.inkBox(m.said, box, m.version === 'regret', draw.ruler(m.font, look));
         out.solo = { text: b.l.lines.map((l) => l.text).join('\n'), label: '你写的：' + m.said.text, box: 'height:' + px(s.H) + ';padding:' + px(box.top) + ' 0 ' + px(box.bottom + box.top * 1.2), canvas: 'width:' + px(b.w) + ';height:' + px(b.h), plain: 'font-size:' + px(b.l.fs) + ';line-height:1.42' };
       } else this._ink = null;
       const l = hasLast ? model.last(Object.assign({}, s, { lines: m.lines, version: m.version, die: m.die, take: m.take })) : null;
@@ -114,7 +115,7 @@ Component({
     _tell(e) {
       if (e === 'done') this.triggerEvent('done');
       else if (e === 'drift') this.triggerEvent('act', { type: 'drift' });
-      else if (e === 'memento') { this.triggerEvent('feel', { name: 'take' }); this.triggerEvent('act', { type: 'memento' }); }
+      else if (e === 'memento') { this.triggerEvent('feel', { name: 'press' }); this.triggerEvent('act', { type: 'memento' }); }
     },
 
     onTouchStart(e) { const t = e.touches && e.touches[0]; this._from = t ? { x: t.clientX, y: t.clientY } : null; if (this._flow) { this._armed = this._flow.s.ready; clearTimeout(this._nt); if (this.data.nudge) this.setData({ nudge: '' }); this._run(this._flow.touch(Date.now())); } },

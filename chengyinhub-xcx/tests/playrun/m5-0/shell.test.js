@@ -1,0 +1,70 @@
+'use strict';
+// node chengyinhub-xcx/tests/playrun/m5-0/shell.test.js
+// 真的加载 q-shell 的 index.js / wxml，用占位题点着做完八种题：点的都是有名字的透明按钮，页面只收发 kit。
+const assert = require('assert');
+const { load } = require('./load.js');
+const { world } = require('./wx.js');
+const { KITS, clone, whole, run, check } = require('./kits.js');
+const { stale } = require('./wire.js');
+const eq = assert.deepStrictEqual; let n = 0; const t = (name, f) => { f(); n += 1; console.log('✓ ' + name); };
+// 真题组件并进来以后，这份检查仍用占位题：查的是外壳，不是题
+const SH = 'pages/playrun/components/q-shell';
+const { PET } = require('../../../pages/playrun/components/q-shell/kinds.js'); Object.keys(PET).forEach((k) => delete PET[k]);   // 各题自己的时机不影响这里
+
+function clock() { let now = 0, L = []; return { now: () => now, after(ms, fn) { const x = { at: now + Math.max(0, ms), fn }; L.push(x); return () => { L = L.filter((y) => y !== x); }; }, go(ms) { const end = now + ms; for (let g = 0; g < 9999; g++) { const x = L.filter((y) => y.at <= end).sort((a, b) => a.at - b.at)[0]; if (!x) break; L = L.filter((y) => y !== x); now = Math.max(now, x.at); x.fn(); } now = end; }, left: () => L.length }; }
+/** 一页：故事页该做的事都在这里（见 HOOK.md） */
+function page(name, opt) {
+  const o = opt || {}, q = KITS[name], clk = clock(), pet = [], P = { clk, pet, got: [], st: { run: Object.assign(run(), o.run), stop: o.stop == null ? 3 : o.stop }, bad: 0, kit: Object.assign(clone(q.kit), o.kit), done: [], hints: [] };
+  const env = world({ load: (d) => load(/\/q-(?!shell)[a-z]+$/.test(d) ? SH + '/ph' : /\/run-pet$/.test(d) ? SH + '/pet-ph' : d), before(i) { i._qsClock = clk; }, measure: (i, sel) => ({ left: 0, top: 0, width: 334, height: sel === '.qs__stem' ? 64 : 90 }) });
+  P.env = env; const props = () => ({ show: true, look: o.look || q.look, pal: 'default', pet: o.pet || 'peng', run: o.step || o.run ? P.st.run : { stat: { hp: 5 } }, reduced: !!o.reduced, data: { kit: P.kit, stop: o.step ? P.st.stop : undefined, checkFail: P.bad, hintOn: true, hints: P.hints, from: [] } });
+  const s = env.mount(SH, props(), { act: (e) => P.got.push(e.detail), done: (e) => P.done.push(e.detail), feel() {} });
+  P.s = s; P.put = (x) => { Object.assign(o, x); s.setProps(props()); }; P.set = (kit) => { P.kit = kit; s.setProps(props()); };
+  P.acts = () => P.got.filter((x) => x.type === 'kitaction').map((x) => x.payload);
+  P.posts = () => P.got.filter((x) => x.type !== 'hint' && x.type !== 'close');
+  P.judge = () => { const a = P.posts().pop(); if (a.type === 'check') { P.st = check(P.st, a.payload.payload, q.answer); s.setProps(props()); return; } P.set(name === 'story' ? { ...P.kit, version: 2, ended: true, title: '结局', body: '天亮了。', options: [] } : whole(name, P.kit, a.payload.detail)); };
+  P.kid = () => s.selectComponent('.qs__kid'); P.row = (label) => env.tap(P.kid(), (x) => x.at['aria-label'] === label); P.see = (c) => env.find(s, (x) => (' ' + (x.at.class || '') + ' ').includes(' ' + c + ' ')).length;
+  P.txt = (c) => env.find(s, (x) => (' ' + (x.at.class || '') + ' ').includes(' ' + c + ' ')).map((h) => env.text(h.n)).join('\n');
+  const p = s.selectComponent('.qs__pet'); if (p) ['good', 'bad', 'gone'].forEach((m) => { p[m] = (a) => { pet.push([m, a]); return Promise.resolve(true); }; });
+  return P;
+}
+const TAPS = {
+  choice: ['她以为带子没送到'], 'choice-dot': ['带子里的那句话'], image: ['录音机'], spell: ['渡', '口'], hangman: ['渡', '口'],
+  order: ['姑娘坐下来，按了录音', '船笛响了，她跑下船去', '座位空了，带子还在转', '有人捡起它，送到这儿'],
+  match: ['屋里太安静了', '收音机', '夜里看不成书', '台灯', '信写好了，寄不出去', '邮票', '那句话只录过一遍', '录音带'],
+  sorting: ['写着名字的课本', '找得到', '磨花了的硬币', '找不到', '绣着地址的手帕', '找得到', '单只的旧手套', '说不准'], story: ['把门留着，等她自己来拿'],
+};
+const walk = (k, step) => {
+  const P = page(k, { step }); eq(P.s.data.phase, 'play'); assert.ok(P.s.data.area.bottom > P.s.data.area.top); let sent = 0;
+  TAPS[k].forEach((x) => { P.row(x); while (P.posts().length > sent) { sent += 1; P.judge(); P.clk.go(1); } });
+  eq(P.s.data.phase, 'right'); P.clk.go(800); eq(P.see('qs__go'), 1); assert.ok(P.txt('qs__r').length > 1); P.env.tap(P.s, 'qs__go'); eq(P.done.length, 1); eq(P.done[0].first, true); eq(P.done[0].kind, k === 'hangman' ? 'spell' : k);
+  eq(P.acts().length, 1); P.clk.go(1000); eq(P.see('qs'), 0); eq(P.clk.left(), 0); P.set({ ...P.kit, version: 77 }); eq(P.see('qs'), 0); return P;
+};
+Object.keys(TAPS).forEach((k) => t('点着做完，整份交：' + k, () => walk(k, false)));
+['spell', 'hangman', 'order', 'match', 'sorting'].forEach((k) => t('点着做完，逐项判：' + k, () => assert.ok(walk(k, true).posts().some((x) => x.type === 'check'))));
+t('整份补交没成，「继续」不出来，三个点亮着；成了就出来', () => { const P = page('order', { step: true }); TAPS.order.forEach((x) => P.row(x)); P.judge(); P.clk.go(800); eq([P.see('qs__go'), P.see('qs__late')], [0, 1]); P.set({ ...P.kit, failureSeq: 1 }); P.clk.go(1700); eq(P.acts().length, 2); eq(P.see('qs__retry'), 0); P.judge(); eq([P.see('qs__go'), P.see('qs__late')], [1, 0]); assert.ok(P.txt('qs__r').includes('她下船太急')); });
+t('圆形句号换色：胶囊跟着换，关掉换回来', () => { const c = []; global.wx.setNavigationBarColor = (o) => c.push(o.frontColor); const P = page('choice-dot'); eq([P.see('is-bare'), P.see('qs__m')], [1, 0]); eq(P.s.data.area.top, 112);   /* 原型标题的顶 */ P.s.onTone({ detail: { dark: false, ms: 300, ink: '#123456' } }); eq(P.s.data.ink, '#123456'); P.s.onTone({ detail: { dark: true, ms: 200, bg: '', ink: '#ffffff' } }); eq([P.s.data.ink, P.see('is-clear')], ['', 0]); P.s.setProps({ show: false }); eq(c, ['#000000', '#ffffff', '#ffffff']); });
+t('等过 0.4 秒才显出在等；断网出「再交一次」，点了逐字节一样', () => {
+  const P = page('choice'); P.row('她早就忘了这件事'); P.clk.go(300); eq(P.see('qs__wait'), 0); P.clk.go(150); eq(P.see('qs__wait'), 1); P.set({ ...P.kit, failureSeq: 1 }); eq([P.see('qs__retry'), P.see('qs__wait')], [1, 0]); P.env.tap(P.s, 'qs__retry'); const a = P.acts(); eq(a.length, 2); eq(JSON.stringify(a[0]), JSON.stringify(a[1])); eq(P.see('qs__retry'), 0);
+});
+t('错：先演完再说那句话，宠物探头；手一碰话就收', () => {
+  const P = page('order'); TAPS.order.slice().reverse().forEach((x) => P.row(x)); P.judge(); eq(P.txt('qs__say'), ''); P.clk.go(700); eq(P.txt('qs__say'), KITS.order.no); eq(P.pet.map((x) => x[0]), ['bad']); eq([P.pet[0][1].nth, P.pet[0][1].hp, P.pet[0][1].hint], [1, 5, false]); P.s.onTouch(); eq(P.txt('qs__say'), '');
+});
+t('竹简自己把那句话写在坏掉的那一项上：外壳不再写一遍，读屏照说，提示照出', () => { const P = page('choice'); P.row('她早就忘了这件事'); P.judge(); P.clk.go(700); eq([P.txt('qs__say'), P.txt('qs__live')], ['', KITS.choice.no]); P.hints = ['有人问过。']; P.put({}); eq(P.txt('qs__say'), '有人问过。'); });
+t('宠物：第二次错问要不要提示；只剩一颗心换一句；没心了不来；答对站位；换谁都不写死名字', () => {
+  const miss = (P) => { P.row('她早就忘了这件事'); P.judge(); P.clk.go(900); };
+  let P = page('choice'); miss(P); miss(P); eq(P.pet[1][1].hint, true); P.s.onPetAct({ detail: { type: 'pet.hint' } }); eq(P.got.filter((x) => x.type === 'hint').length, 1);
+  P = page('choice', { run: { stat: { hp: 1 } } }); miss(P); eq(P.pet[0][1].line, '只剩一颗心了，慢慢来。'); P = page('choice', { run: { stat: { hp: 0 } } }); miss(P); eq(P.pet.length, 0);
+  ['peng', 'douya', 'gudu', 'mashu', 'mian'].forEach((pet) => { const Q = page('choice', { pet }); Q.row('她以为带子没送到'); Q.judge(); Q.clk.go(1600); const g = Q.pet.find((x) => x[0] === 'good')[1]; eq(g.first, true); assert.ok(g.by >= 0.5 && g.by <= 0.92); assert.ok(!/阿蓬/.test(JSON.stringify(g))); });
+});
+t('宠物：站位和时机听各题自己的 pet.js', () => { const cue = require('../../../pages/playrun/components/q-shell/cue.js'), c = { bad: ['甲'], wait: { ok: 1.8, ok2: 0.8, bad: 1.75 }, spot: (a, b) => ({ right: b.n, bottom: 2, by: 0.9, tight: b.tight }) }, o = { nth: 1, hp: 3, area: {}, box: { n: 7 }, pet: 'mian' }; eq(cue.bad(c, o), { nth: 1, hp: 3, hint: false, wait: 0, right: 7, bottom: 2, by: 0.9, tight: undefined, line: '甲' }); eq(cue.bad(c, { ...o, box: { tight: true } }).line, ''); eq(['ok', 'ok2', 'bad'].map((k) => cue.delay(c, k)), [1160, 160, 1750]); eq(cue.delay(c, 'ok', true), 0); eq(cue.delay({}, 'ok'), 0); eq(cue.tricks({ tug: { x: [0, 9, 1], turn: 0.5, ms: 200, delay: 400 } }, 'bad', false), [{ ms: 500, m: 'lean', v: 0.9 }, { ms: 600, m: 'lean', v: -0.8 }]); eq(cue.tricks({ hop: { once: true, ms: 100, frames: [[0.2, 1.2, 0.6, 0], [0.7, 1, 1, -26]] } }, 'good', true).map((x) => x.m), ['squash', 'hop']); eq(cue.tricks({ hop: { once: true, ms: 100, frames: [] } }, 'good', false), []); });
+t('提示：发 hint，页面把字放进来就显示', () => { const P = page('choice'); P.env.tap(P.s, 'qs__hint'); eq(P.got.map((x) => x.type), ['hint']); P.hints = ['没有人告诉过她后来的事。']; P.put({}); eq(P.txt('qs__say'), '没有人告诉过她后来的事。'); });
+t('返回发 close；页面收走就全放掉', () => { const P = page('choice'); P.env.tap(P.s, 'qs__back'); eq(P.got[0].type, 'close'); P.s.setProps({ show: false }); eq(P.see('qs'), 0); eq(P.clk.left(), 0); P.s.setProps({ show: true }); eq([P.see('qs'), P.s.data.phase], [1, 'play']); });
+t('五秒没动调 demo，手按着不调', () => { const P = page('choice'), k = P.kid(); let d = 0; k.demo = () => { d += 1; }; P.clk.go(100); eq(d, 1); P.clk.go(1000); d = 0; P.s.onTouch(); P.clk.go(4900); eq(d, 0); P.clk.go(300); eq(d, 1); eq(P.acts().length, 0); P.s.onBusy({ detail: { on: true } }); P.clk.go(9000); eq(d, 1); P.s.onBusy({ detail: { on: false } }); P.clk.go(5200); eq(d, 2); });
+t('重进答对过的题：叫题组件直接摆成完成的样子', () => { const P = page('choice', { kit: { passed: true, attempts: 1, feedback: KITS.choice.ok } }); P.clk.go(50); eq(P.s.data.phase, 'right'); P.clk.go(1600); eq(P.see('qs__go'), 1); });
+t('连开连关 30 次不留定时器', () => { const P = page('choice'); for (let i = 0; i < 30; i++) { P.s.setProps({ show: false }); P.s.setProps({ show: true }); } P.s.setProps({ show: false }); eq(P.clk.left(), 0); });
+t('同值重复给不多 setData', () => { const P = page('choice'); P.clk.go(20); const a = P.env.sets; for (let i = 0; i < 5; i++) P.set({ ...P.kit, version: 100 + i }); eq(P.env.sets - a, 0); });
+t('有名字、够大：能点的都有读屏的话', () => { const P = page('choice'); P.env.find(P.s, (x) => Object.keys(x.on || {}).includes('tap')).forEach((h) => assert.ok(h.n.at['aria-label'] || P.env.text(h.n), JSON.stringify(h.n.at))); });
+t('接线是新的（题组件推上来以后要跑 wire.js）', () => eq(stale(), []));
+t('截图用的源码副本是新的', () => assert.ok(require('./gen.js').fresh(), '要跑 gen.js'));
+t('源码里没有写死的宠物名', () => { const fs = require('fs'), path = require('path'), d = path.resolve(__dirname, '../../../', SH); fs.readdirSync(d).filter((f) => /\.(js|wxml|wxss)$/.test(f) && f !== 'demo.js').forEach((f) => assert.ok(!/阿蓬|豆芽|咕嘟|麻薯|绵绵/.test(fs.readFileSync(path.join(d, f), 'utf8')), f)); });
+console.log(n + ' 项全过'); process.exit(0);

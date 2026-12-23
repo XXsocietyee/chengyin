@@ -9,7 +9,7 @@ const { VERT, frag } = require('./shaders.js');
 
 const D = 2;
 const WIRE = '#7fd4ff';
-const BIG = '"CY MaShan","Ma Shan Zheng","STKaiti"';   // 短句用的大字
+const BIG = 'CyMaShan,"STKaiti"';   // 短句用的大字
 
 /** 这一题要用的颜色，照原型本题的 build */
 function palette(look, pal) {
@@ -42,7 +42,7 @@ function createDraw(o) {
     const full = o.make2d(w, h);
     const x = full.ctx;
     x.setTransform(o.k, 0, 0, o.k, 0, 0);
-    x.fillStyle = '#fff';
+    x.fillStyle = '#fff';   /* ds-ok 画布里的材料色 */
     g.rows.forEach((q) => {
       let y = q.cy - q.h / 2 - o.top;
       q.lines.forEach((l) => {

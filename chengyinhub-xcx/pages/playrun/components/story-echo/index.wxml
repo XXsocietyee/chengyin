@@ -6,7 +6,7 @@
       <text class="ec__a" wx:elif="{{m.kind === 'text'}}">{{m.answer}}</text>
       <text class="ec__k">已完成</text>
     </view>
-    <block wx:for="{{rows}}" wx:key="index">
+    <block wx:for="{{rows}}" wx:key="k">
       <view class="ec__ink" style="min-height:{{item.h}}px" aria-role="text" aria-label="你写的：{{item.text}}">
         <image class="ec__img" wx:if="{{item.img}}" src="{{item.img}}" style="width:{{item.w}}px;height:{{item.ih}}px" data-i="{{index}}" binderror="lost" aria-hidden="true" />
         <text class="ec__plain" wx:else aria-hidden="true">{{item.text}}</text>

@@ -122,6 +122,27 @@ class TopicPublicationProblemCollectorTest {
                 preview.toString());
     }
 
+    /** 掷骰:预检和正式发布说同一句话;没有掷骰的主题走同一个入口,一次节点都不多查。 */
+    @Test
+    void diceProblemsBlockPublishingWithTheSameWords() {
+        CmsTopicNode stop = new CmsTopicNode();
+        stop.setId(1L);
+        stop.setName("失物招领处");
+        lenient().when(nodeMapper.selectCmsTopicNodeList(any(CmsTopicNode.class))).thenReturn(Collections.singletonList(stop));
+        CmsTopic topic = topic();
+        topic.setJourneyRulesJson("{\"schemaVersion\":1,\"diceRun\":{\"enabled\":true,\"afterStop\":1}}");
+        RuntimeException thrown = assertThrows(RuntimeException.class, () -> guard.assertThoughtRefsResolvable(topic));
+        assertTrue(thrown.getMessage().contains("骰子不能放在终点站「失物招领处」之后"), thrown.getMessage());
+        PublicationProblem shown = only(guard.collectPublicationProblems(topic), PublicationProblem.CODE_JOURNEY_RULES_INVALID);
+        assertEquals("journeyRulesJson.diceRun", shown.getField());
+        assertTrue(thrown.getMessage().contains(shown.getMessage()), shown.getMessage());
+
+        org.mockito.Mockito.clearInvocations(nodeMapper);
+        topic.setJourneyRulesJson("{\"schemaVersion\":1}");
+        guard.assertThoughtRefsResolvable(topic);
+        org.mockito.Mockito.verifyNoInteractions(nodeMapper);
+    }
+
     /**
      * 块内 NODE_COMPLETED 的坏引用:发布闸把定位尾巴拼进消息,预检把它拆成结构化定位,
      * 作者端才能跳到「哪一站、哪个玩法块、哪个字段」。

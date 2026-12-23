@@ -1,10 +1,10 @@
 'use strict'
 // 真的 pages/play 页面 + 真的 run-stage + 真的请求和流程，对着合同里的假服务器走。
-// 子组件照 run-stage/index.json 和 index.wxml 挂：路径指到真组件就挂真的，手指按在它自己的按钮上；还指着 ph 的才用占位动作。时间走得快十倍。
+// 子组件照 run-stage/index.json 和 index.wxml 挂：路径指到真组件就挂真的，手指按在它自己的按钮上。时间走得快十倍。
 const fs = require('node:fs'), path = require('node:path'), Module = require('node:module')
 const X = path.join(__dirname, '../../..'), RUN = path.join(X, 'pages/playrun'), H = require(path.join(X, 'tests/helpers/route-playthrough-page.js'))
 const CT = process.env.DICE_CONTRACT || path.join(X, '../contract/dice-run')
-const mock = require(path.join(CT, 'mock-server.js')), { moves } = require(path.join(RUN, 'components/run-stage/ph/model.js'))
+const mock = require(path.join(CT, 'mock-server.js')), { moves } = require(path.join(RUN, 'components/run-stage/test/moves.js'))
 const { component, fast, sleep, now } = require('./mount.js')
 let users = 0
 
@@ -24,6 +24,10 @@ const HAND = {
   'run-points': (c) => () => c.onGo(),
   // 恢复球：这里没有画布，它自己补满，手指不用动
   'run-ball': () => () => {},
+  // 题：外壳收题组件的作答；这里直接交第 i 个，剩下的（发、等、演、回复、继续）都是真的
+  'q-shell': (c, i) => () => { const p = c._m.view().ph; if (p === 'read') c.onNext(); else if (p === 'play') c.onAnswer({ detail: { answer: { index: i } } }) },
+  'run-pet': (c) => () => c.onTap(),
+  'run-pet-mode': (c) => () => c.close(),
   // 结局：点一下快进，再点「收下」；那句话单独一屏时往上滑
   'story-ending': (c) => () => { const at = (y) => ({ touches: [{ clientX: 195, clientY: y }], changedTouches: [{ clientX: 195, clientY: y }] }); c.onTouchStart(at(600)); c.onTouchEnd(at(600)); if (c.data.at === 'last') c.onTake(); else { c.onTouchStart(at(600)); c.onTouchEnd(at(300)) } },
 }

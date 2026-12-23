@@ -123,6 +123,11 @@ public class TopicEditionReopenServiceImpl implements ITopicEditionReopenService
         Map<Long, Long> nodeIds = copyNodes(nodes, newTopic.getId(), chapterIds, target.getPayeeMemberId(), npcIdMap);
         remapBlocks(chapters, chapterIds, nodeIds, npcIdMap);
         remapJourneyStory(newTopic, chapterIds, npcIdMap);
+        // 新期章节是新 id,骰子放的那一章跟着换;没有掷骰、没写章的不多写一次库
+        String diceRules = com.chengyinhub.business.service.support.DiceRunRules.remapChapters(newTopic.getJourneyRulesJson(), chapterIds);
+        if (!java.util.Objects.equals(diceRules, newTopic.getJourneyRulesJson())) {
+            requireOne(reopenMapper.updateReopenedJourneyRules(newTopic.getId(), diceRules), "新期掷骰配置回填失败");
+        }
 
         if(workshopLicenses!=null)workshopLicenses.requireTheme(newTopic);
         requireOne(reopenMapper.completeReopenRequest(request.getId(), newTopic.getId()), "REOPEN 请求回填新期失败");
