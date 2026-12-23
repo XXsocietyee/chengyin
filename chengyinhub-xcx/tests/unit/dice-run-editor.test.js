@@ -12,9 +12,9 @@ const refs = require('../../pages/publish/fabu/theme-dice-refs.js');
 const form = require('../../pages/publishkit/components/run-rules/form.js');
 const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/publish/fabu/topic-detail-sheet.wxml'), 'utf8');
 
-let toasts = [], storage = {}, config = null;
+let toasts = [], storage = {}, config = null, requests = [];
 global.getApp = () => ({
-  globalData: { statusBarHeight: 20, navBarHeight: 44 }, sendRequest: () => {}, tips: (m) => toasts.push(m), chooseImage: () => {},
+  globalData: { statusBarHeight: 20, navBarHeight: 44 }, sendRequest: (o) => requests.push(o), tips: (m) => toasts.push(m), chooseImage: () => {},
   getRequestErrorMessage: (e, fallback) => (e && (e.message || e.msg)) || fallback,
   getUserID: () => 7, getAuthorization: () => 's', getSession: () => ({ getRevision: () => 1 }), getNickname: () => '', getAvatar: () => '', getUserInfo: () => null, getToken: () => '',
 });
@@ -24,7 +24,7 @@ global.wx = {
   createMapContext: () => ({}), pageScrollTo() {}, nextTick: (f) => f(),
 };
 beforeEach(() => {
-  toasts = []; storage = {};
+  toasts = []; storage = {}; requests = [];
   global.Page = (c) => { config = c; };
   delete require.cache[require.resolve(PAGE)];
   require(PAGE);
@@ -241,6 +241,83 @@ test('存完核对能过:服务端把章号换了、空栏不存,都不算对不
   const issue = (r) => readbackIssue({ name: 'x', chapters: [], journeyRules: rulesOf(r) }, { chapters: [], topic: { name: 'x', journeyRulesJson: rulesOf(stored(r)) } });
   assert.match(issue(run), /旅程规则与本机不一致/, '不整理就对不上');
   assert.equal(issue(sent), '');
+});
+
+/** 假服务器:照存、章和站全换新号、版本加一、空栏不存、骰子的章号跟着换(后端 normalize + remapChapters)。tweak 改存下来的规则。 */
+function serve(body, tweak) {
+  const base = 170, at = (body.chapters || []).map((c, i) => [String(c.id), String(base + i)]);
+  const rules = JSON.parse(body.journeyRules, (k, v) => (v === '' ? undefined : v)), run = rules.diceRun;
+  const now = at.find((x) => x[0] === run.afterChapter);
+  if (now) run.afterChapter = now[1];
+  if (tweak) tweak(run);
+  let nid = 900;
+  return {
+    isDraft: true, editScope: 'FULL', tickets: [], collaboratorIds: body.collaboratorIds,
+    topic: Object.assign({}, body, { id: 77, chapters: undefined, tickets: undefined, configVersion: body.configVersion + 1, status: 0, journeyRulesJson: JSON.stringify(rules), journeyStoryJson: story() }),
+    chapters: body.chapters.map((c, i) => {
+      const nodes = c.nodes.map((n) => ({ id: ++nid, chapterId: base + i, topicId: 77, name: n.name, address: n.address, nodeTime: n.nodeTime, templateId: n.templateId || 0 }));
+      return { id: base + i, topicId: 77, name: c.name, cmsTopicNodeList: nodes, blocks: c.blocks.map((b) => (b.type === 'node' ? { type: 'node', key: b.key, nodeId: nodes[b.nodeIndex].id } : b)) };
+    }),
+  };
+}
+/** 真的点「保存草稿」:真的保存流程、真的回读核对 */
+function save(page, tweak) {
+  requests = [];
+  page.saveServerDraft();
+  const write = requests.find((q) => /v2\/update$/.test(q.url));
+  assert.ok(write, toasts.join());
+  const body = JSON.parse(write.data);
+  write.success({ code: 200, data: { topicId: 77 } });
+  requests.find((q) => /author-saved-detail$/.test(q.url)).success({ code: 200, data: serve(body, tweak) });
+  return body;
+}
+// 结语先去掉:server-draft.js 的 storedBlock 还不认 cap,有结语的章在主线上本来就核对不过,和掷骰无关(见 PR)
+function openSaved(run) {
+  const page = open(rulesOf(run));
+  Object.assign(page.data, { editIsDraft: true, editLoaded: true });
+  Object.assign(page.data.formData, { imgUrl: 'media-asset:1', configVersion: 5, chapters: page.data.formData.chapters.map((c) => Object.assign(c, { _capEnd: '' })) });
+  return page;
+}
+
+test('真的保存一遍:骰子在下一章,服务端把章号换了也认得,连着存两次都行', () => {
+  const page = openSaved(Object.assign({}, RUN, { afterKey: 't1', afterChapter: '72', lead: '', clue: '' }));
+  assert.equal(JSON.parse(save(page).journeyRules).diceRun.afterChapter, '72', '送出去的是本机的章号,服务端照它换');
+  assert.equal(page.data.themeSaveState, 'saved', JSON.stringify(page.data.submitError));
+  assert.equal(JSON.parse(page.data.formData.journeyRules).diceRun.afterChapter, '171', '编辑器换上了新章号');
+  page.setData({ 'formData.name': '最后一件失物·改' });
+  assert.equal(JSON.parse(save(page).journeyRules).diceRun.afterChapter, '171');
+  assert.equal(page.data.themeSaveState, 'saved', JSON.stringify(page.data.submitError));
+});
+
+test('真的保存一遍:同一章的、空栏,也都过', () => {
+  const page = openSaved(Object.assign({}, RUN, { afterChapter: '71', lead: '', side: Object.assign({}, RUN.side, { gift: '' }) }));
+  save(page);
+  assert.equal(page.data.themeSaveState, 'saved', JSON.stringify(page.data.submitError));
+});
+
+test('服务端把骰子存到别的章、改了门槛,照样核对不过', () => {
+  for (const tweak of [(run) => { run.afterChapter = '170'; }, (run) => { run.startNeed = 12; }]) {
+    storage = {};
+    const page = openSaved(Object.assign({}, RUN, { afterKey: 't1', afterChapter: '72' }));
+    save(page, tweak);
+    assert.notEqual(page.data.themeSaveState, 'saved');
+    assert.match(page.data.submitError, /旅程规则与本机不一致/);
+  }
+});
+
+test('骰子在还没存过的新章:存草稿行,发布先拦下;存过就放行', () => {
+  const page = open(rulesOf(Object.assign({}, RUN, { afterKey: 't1', afterChapter: '72' })));
+  const { placeIssue } = require('../../pages/publish/fabu/theme-dice-run.js');
+  assert.equal(placeIssue(page.data.formData), '');
+  const fresh = JSON.parse(JSON.stringify(page.data.formData));
+  delete fresh.chapters[1].id;
+  fresh.journeyRules = rulesOf(Object.assign({}, RUN, { afterKey: 't1' }));
+  assert.match(placeIssue(fresh), /先存一次草稿/);
+  fresh.journeyRules = rulesOf(Object.assign({}, RUN, { enabled: false, afterKey: 't1' }));
+  assert.equal(placeIssue(fresh), '', '关着的不拦');
+  fresh.journeyRules = rulesOf(RUN);
+  delete fresh.chapters[0].id;
+  assert.equal(placeIssue(fresh), '', '和那一站同一章的不用章号');
 });
 
 test('骰子跨到下一章的要写章;新章第一次存还没有章号,读回来补上', () => {

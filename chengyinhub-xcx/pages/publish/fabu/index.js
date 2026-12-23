@@ -7839,7 +7839,7 @@ Page({
     }));
 
     // 准备API数据
-    const runtimeIssue = draft ? '' : (this._structureIssue() || {}).error || this._validateRuntimeConfig(); // structure
+    const runtimeIssue = draft ? '' : (this._structureIssue() || {}).error || this._validateRuntimeConfig() || diceRun.placeIssue(this.data.formData, this._routeGraph); // structure
     if (runtimeIssue) { cyToast(runtimeIssue); return null; }
     let apiData = {
       name: this.data.formData.name,
@@ -8238,6 +8238,7 @@ Page({
                 }
               } catch (invalid) { cb({ ok: false, msg: invalid.message }); return; }
             }
+            if (result.ok && this._diceFollow) this._diceFollow(result.data); // 章号换了,核对前跟上
             cb(result);
           }, isEditingTopicPayload);
           app.sendRequest({ url: '/api/topic/author-saved-detail', hideLoading: true,
@@ -8441,6 +8442,8 @@ Page({
         }), publish, owner, automatic);
       }
     };
+    apiData = Object.assign({}, apiData);
+    if (!saver.isBusy()) this._diceFollow = diceRun.follower(apiData);
     const started = publish ? saver.saveAndPublish(apiData, handlers) : saver.save(apiData, handlers);
     if (!started) {
       if (!automatic) cyLoading.hide();

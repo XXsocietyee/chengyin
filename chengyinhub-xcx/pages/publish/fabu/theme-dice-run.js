@@ -33,6 +33,29 @@ function rulesForSave(form, graph) {
   return withRun(raw, refs.outgoing(now, stopsOf(form.chapters, endsOf(form, graph))));
 }
 
+/**
+ * 骰子在下一章的要写章号,可服务端每存一次章号都换新的,逐字核对必然对不上。
+ * payload 是只拿来保存和核对的那一份;读回来以后把里面的章号换成「同一位置那一章」的新号再比,放错章照样对不上。
+ */
+function follower(payload) {
+  const raw = payload.journeyRules, run = runOf(raw);
+  const at = run && run.afterChapter ? (payload.chapters || []).findIndex(ch => ch && ch.id != null && String(ch.id) === String(run.afterChapter)) : -1;
+  return detail => {
+    const chapter = at >= 0 && ((detail && detail.chapters) || [])[at];
+    if (chapter && chapter.id != null) payload.journeyRules = withRun(raw, Object.assign({}, run, { afterChapter: String(chapter.id) }));
+  };
+}
+
+/** 发布前:骰子在下一章,而那一章还没存过、没有章号,发出去玩家那边找不到它。 */
+function placeIssue(form, graph) {
+  const run = runOf(form.journeyRules);
+  if (!run || run.enabled !== true) return '';
+  const chapters = (form.chapters || []).map((ch, i) => (ch && !ch.id ? Object.assign({}, ch, { id: 'new-' + i }) : ch));
+  const now = refs.align(run, form.diceRefs, chapters, form.themeRuntimeConfig).run;
+  return /^new-/.test(refs.outgoing(now, stopsOf(chapters, endsOf(form, graph))).afterChapter || '')
+    ? '骰子放在还没存过的新章里，换一段，或先存一次草稿再发布' : '';
+}
+
 /** 复制草稿用:号换好,写回这一份 formData。 */
 function settle(form) {
   const run = runOf(form.journeyRules);
@@ -109,4 +132,4 @@ const methods = {
   onDiceTry(e) { this.setData({ diceTryOpen: !!e.detail.open }); },
 };
 
-module.exports = { data, methods, picsOf, rulesForSave, settle };
+module.exports = { data, methods, picsOf, rulesForSave, settle, follower, placeIssue };
