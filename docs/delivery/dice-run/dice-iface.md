@@ -82,7 +82,7 @@ playWin({scene, die, rival, pet, clock, look, pal, kind:'first'|'mid'|'end', ok,
 - run-open、run-points 不拿画布：它们是盖在 run-duel 上面的普通视图，收 `geo = {die:{x,y,r}, rival:{x,y,r}, pet:{x,t,b,w,h}}`，要骰子或阿蓬做事就发 `cue {who:'die'|'rival'|'pet', do, args}`，由 run-duel 执行。run-duel 对外给两个方法：`geo()`、`cue(who, do, args)`。
 
 ## 8. 震动名（m6-c 管轻重，其他人只管发名字）
-`grab shake bounce slam crit luck tick leap win lose loss gain last right burn hit kick heal press drag`
+`grab shake bounce slam crit luck tick leap win lose loss gain last right burn hit kick heal press drag big close stomp clue crack wall`
 要加名字就写进汇报，由 m6-c 补。
 
 ## 9. 减弱动态
@@ -128,3 +128,23 @@ playWin({scene, die, rival, pet, clock, look, pal, kind:'first'|'mid'|'end', ok,
 - 归零只做恢复球，不做旧的「原地休息」。
 - 没掷路上那一掷就掷不了结尾：看 `run.canRoll`，本组不自己判断。
 - 结尾掷完，4 秒内要看明白输赢。
+
+## 14. 第二轮（优先于前面任何一条）
+**从 `origin/dice/dice-integ` 拉分支**，不是 `feat/dice-run`：第一轮七个组件、底座、合同都已经合在里面。PR 目标也是 `dice/dice-integ`。
+
+1. **换掉替身。** `stub/` 不进小程序包，谁的 `index.js`、`engine/`、`index.json` 还引用它，一打包就加载失败。颜色用 `skins/index.js`，画布用 `core/canvas.js`，时钟用 `core/clock.js`，公共属性用 `core/base-behavior.js`，宠物图和名字用 `skins/assets-manifest.js`、`core/pet.js`。换完删掉 `stub/`；测试要用的替身放 `test/`。
+2. **示范用 `core/nudge.js`**：进来一次，五秒没动再一次，手一碰就回原位，减弱动态给不动的样子。自己写的那套计时删掉，不要两套。
+3. **合同最新**（`contract/dice-run/README.md`，83 条考题），新加的字段：
+   - `canRoll`：能不能掷一律看它，不自己数站数。有分支时骰子那站可能被绕过，这一局 `mid`、`side` 一直是 null，`canRoll` 直接到 `end`，画面不要等它。
+   - `road:{now, over, nodeId, chapterId}`、`place.afterKey`、`place.afterChapter`、`answers`、`judge`、`log`、`tally`：给总控和故事页用，本组组件不处理，也不能因为多了字段就出错。
+   - 走到终点站不扣体力，那里不会出恢复球。
+   - 重掷用第一次的加成，不重算。
+4. **震动名又加六个**（`core/haptic.js`）：`big` 大胜、`close` 险胜、`stomp` 结尾掷骰前跺一脚、`clue` 线索递过来、收起来、掉下来、`crack` 心裂开、`wall` 球撞墙。对应的地方改用新名字；球撞墙每 60 毫秒最多一次。
+5. **配色**：`pal` 传什么就用什么，组件里不换算。和原型截图比纸本时，原型用的是 `yellow`（旧纸）；`default` 是乌金笺，深底金字，两种都对过，没有错。
+6. **宠物是五个里的一个**：台词用 `{pet}`，过 `petLine(text, pet)`；图用 `petArt`、`petStill`。代码里搜不到「阿蓬」和写死的 `peng`（默认值除外）。
+7. **截图只能停稳以后拍**：淡入时会偏暗，被当成颜色错。
+8. **`HOOK.md`**：一页以内，总控怎么接：属性、事件、方法、先后顺序。已有的更新。
+9. **网页对照表**：`docs/delivery/dice-run/compare/<组件>.md`，把原型那几个文件里的每一样逐条列出：图、字、按钮、动效、震动、状态、台词、手势、读屏。写原型 `文件:行`、小程序文件、做到没有、差在哪。声音单列「先不做」。**没做到的现在就补上**，补不了的写原因。
+10. **用假服务器走完整局**：`contract/dice-run/mock-server.js`。至少四局：全过；开局没过、路上没过、重掷后过；两样都归零再撞回来；网断、服务器做了没回、同一步点两次。另跑一局 `topicId=5`（骰子那站被绕过）。
+11. **落定到能点下一步 ≤ 4000 毫秒**，开局险胜和掷出 20 也算，用假时钟量，写进对照表。
+12. 体积不许靠删功能、降画面来压。用不到的代码、重复的小工具可以删，写清删了什么。
