@@ -11,7 +11,7 @@
 const BASE = '/api/play/check/run/';
 
 // 逐项判题的序号跟着站走，换了站从 0 数
-const judgeSeq = (run, stop) => (run.judge && run.judge.stop === stop ? run.judge.seq : 0);
+const judgeSeq = (run, stop) => ((run.judges || {})[stop] || {}).seq || 0;
 
 // 回应丢了以后重读一局，看这一步到底做成没有
 const LANDED = {
