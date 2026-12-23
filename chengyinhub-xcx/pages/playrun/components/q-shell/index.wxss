@@ -11,6 +11,7 @@
 .qs__wait{display:flex;align-items:center;height:22px}
 .qs__dot{width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--qs-k);opacity:.3;transition:opacity .3s,transform .3s}
 .qs__dot.is-on{opacity:1;transform:scale(1.25)}
+.qs__late{position:absolute;left:0;right:0;justify-content:center;z-index:2}
 .qs__retry{display:inline-block;min-width:96px;height:44px;box-sizing:border-box;padding:0 18px;border-radius:22px;background:var(--qs-k);color:var(--pr-bg);font-size:15px;font-weight:600;line-height:44px;text-align:center;pointer-events:auto} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
 .qs__live{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0}
 .qs__entry{position:absolute;left:0;top:0;width:100%;height:100%;z-index:3;pointer-events:none}

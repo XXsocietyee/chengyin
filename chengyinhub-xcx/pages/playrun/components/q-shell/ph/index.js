@@ -9,7 +9,7 @@ Component({
     _draw() { const d = this.properties.data; if (d) this.setData({ rows: M.rowsOf(d).map((r, i) => ({ label: r.label, alt: !!r.alt, on: M.picked(d, this._s, r, i) })) }); },
     _got(r) {
       const o = this._r; this._r = r; if (!r || !o || r.seq <= o.seq) return;
-      if (r.ok && !r.all) return;
+      if (r.ok && !r.all) { const d = this.properties.data; if (d.kind === 'sorting') { const a = M.round(d, this._s); if (a) this._off = this._clk.after(0, () => this.triggerEvent('answer', { answer: a })); } return; }
       if (!r.ok) { this._s = M.wrong(this.properties.data, this._s, r.wrong); this._draw(); }
       this.triggerEvent('feel', { name: r.ok ? 'right' : 'wrong' }); if (this._off) this._off();
       this._off = this._clk.after(this.properties.reduced ? 0 : 700, () => this.triggerEvent('settle', { seq: r.seq }));

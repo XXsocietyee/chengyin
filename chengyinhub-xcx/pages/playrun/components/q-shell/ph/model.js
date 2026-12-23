@@ -27,9 +27,15 @@ function tap(d, s0, i) {
   }
   if (id[0] === 'i') { s.hand = s.hand === id.slice(1) ? '' : id.slice(1); return { s }; }
   if (!s.hand) return { s }; s.placement[s.hand] = id.slice(1); s.hand = '';
-  const n = Object.keys(s.placement).length; return { s, n, total: d.items.length, answer: n === d.items.length ? { placement: s.placement } : null };
+  const n = Object.keys(s.placement).length, full = n === d.items.length;
+  return { s, n, total: d.items.length, answer: full ? (d.step ? round(d, s) : { placement: s.placement }) : null };
+}
+/** 逐项判的分类：全摆好以后，一轮一轮往外交；这一轮是还没判过的第一个箱 */
+function round(d, s) {
+  const done = d.done.placement, left = d.items.filter((x) => !done[x.id]).map((x) => x.id), had = Object.keys(done).map((k) => done[k]), bin = d.bins.map((b) => b.id).find((b) => had.indexOf(b) < 0);
+  return left.length && bin ? { bin, rows: left, in: left.filter((id) => s.placement[id] === bin) } : null;
 }
 const picked = (d, s, r, i) => s.used.indexOf(i) >= 0 || s.order.indexOf(r.id) >= 0 || s.hand === r.id.slice(1) && 'li'.indexOf(r.id[0]) >= 0 || s.pairs.some((p) => 'l' + p[0] === r.id || 'r' + p[1] === r.id) || !!s.placement[r.id.slice(1)] && r.id[0] === 'i';
 /** 错了：连线只松开错的那条，其余留着；别的题全放开重来 */
 function wrong(d, s, bad) { if (d.kind !== 'match' || !bad) return fresh(); const o = JSON.parse(JSON.stringify(s)); o.pairs = o.pairs.filter((p) => bad.indexOf(p[0]) < 0); return o; }
-module.exports = { rowsOf, fresh, tap, picked, wrong };
+module.exports = { round, rowsOf, fresh, tap, picked, wrong };

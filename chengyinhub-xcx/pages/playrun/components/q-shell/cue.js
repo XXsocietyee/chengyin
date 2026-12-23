@@ -22,4 +22,11 @@ function good(c, o) {
 const delay = (c, k, still) => { const w = c.wait || {}; return still ? 0 : secs(k === 'ok2' && w.ok2 == null ? w.ok : w[k], k === 'bad' ? 0.52 : 0.64); };
 /** 剧情选择没有对错：字都出来以后它慢慢走过来，不说话，闻一闻（story/pet.js come） */
 const storyDelay = (paras, still) => (still ? 0 : 1050 + 280 * Math.max(0, paras - 1));
-module.exports = { bad, good, delay, storyDelay, reset() { turn = { ok: 0, ok2: 0, bad: 0 }; } };
+/** 题自己写在 pet.js 里的小动作，换成 run-pet 有的方法：tug 答错跟着拽两下；hop 答对先压扁再弹起。→ [{ms, m, v}] */
+function tricks(c, when, first) {
+  const g = c.tug, h = c.hop, r = [];
+  if (when === 'bad' && g && g.x) g.x.forEach((v, i) => { const d = i ? (v - g.x[i - 1]) * (g.turn || 0) : 0; if (d) r.push({ ms: (g.delay || 0) + g.ms * i / (g.x.length - 1), m: 'lean', v: d }); });
+  if (when === 'good' && h && h.frames && (first || !h.once)) { const low = h.frames.find((f) => f[2] < 0.8), up = h.frames.find((f) => f[3] < 0); if (low) r.push({ ms: 0, m: 'squash', v: Math.round((low[2] - 1) * 100) / 10 }); if (up) r.push({ ms: h.ms * 0.42, m: 'hop', v: 1 }); }
+  return r;
+}
+module.exports = { tricks, bad, good, delay, storyDelay, reset() { turn = { ok: 0, ok2: 0, bad: 0 }; } };

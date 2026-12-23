@@ -22,7 +22,7 @@ const cases = [
   ['选字 = 打字题字符池', 'spell', 'playkit-qa', (c, e) => { c.onPickPool(e({ k: 0 })); c.onPickPool(e({ k: 1 })); c.onCta(); }, [{ picks: { 0: '渡', 1: '口' } }]],
   ['选字 = 逐字猜词字母池', 'hangman', 'playkit-hangman', (c, e) => { c.onPickPool(e({ k: 0 })); c.onPickPool(e({ k: 2 })); if (!c._pending) c.onSubmit(); }, [{ picks: { 0: '渡', 1: '山' } }]],
   ['排序', 'order', 'playkit-sort', (c, e) => { c.onMove(e({ i: 0, d: 'down' })); c.onSubmit(); }, [{ order: ['a1', 'a3', 'a4', 'a2'] }]],
-  ['连线，整份交', 'match', 'playkit-match', (c, e) => { [['l1', 'r2'], ['l2', 'r1'], ['l3', 'r3'], ['l4', 'r4']].forEach(([l, r]) => { c.onTapLeft(e({ id: l })); c.onTapRight(e({ id: r })); }); c.onSubmit(); }, [{ pairs: [['l1', 'r2'], ['l2', 'r1'], ['l3', 'r3'], ['l4', 'r4']] }], { stepJudge: false }],
+  ['连线，整份交', 'match', 'playkit-match', (c, e) => { [['l1', 'r2'], ['l2', 'r1'], ['l3', 'r3'], ['l4', 'r4']].forEach(([l, r]) => { c.onTapLeft(e({ id: l })); c.onTapRight(e({ id: r })); }); c.onSubmit(); }, [{ pairs: [['l1', 'r2'], ['l2', 'r1'], ['l3', 'r3'], ['l4', 'r4']] }]],
   ['分类，整份交', 'sorting', 'playkit-classify', (c, e) => { ['b1', 'b2', 'b1', 'b3'].forEach((b) => c.onDropTop(e({ b }))); }, [{ placement: { i1: 'b1', i2: 'b2', i3: 'b1', i4: 'b3' } }]],
   ['剧情选择', 'story', 'playkit-branch', (c, e) => { c.onPick(e({ i: 1 })); c.onConfirm(); }, [{ index: 1 }]],
 ];

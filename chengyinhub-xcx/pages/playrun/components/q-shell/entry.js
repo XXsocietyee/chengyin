@@ -1,6 +1,6 @@
 'use strict';
 // 进场：页面给的「正在读的那几行字」→ 公用底子的进题动画。
-const kit = require('./_stub-entry.js');   // wire:entry q-kit/entry.js 到了由 wire.js 换掉
+const kit = require('../q-kit/entry.js');
 
 /** → draw(秒)：0 还在演，1 题可以出来了，2 演完 */
 function opening(o) {

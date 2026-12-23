@@ -6,7 +6,7 @@ const scene = (at, fn, proto) => ({ at, proto, mount(env) { return fn(env, lookK
 const START = 40;   // 进场不演时，几十毫秒后就能动
 const ask = (env, k, o) => open(env, Object.assign({ name: k }, o));
 const wrong = (P, k, t) => { P.at(t, () => P.answer(KITS[k].wrong)); P.at(t + 200, () => P.judge()); };
-const right = (P, k, t, d) => { P.at(t, () => P.answer(KITS[k].right)); P.at(t + 200, () => { P.judge(); if (d) P.settle(d); }); };
+const right = (P, k, t, d) => { P.at(t, () => P.answer(KITS[k].right)); P.at(t + 200, () => { P.judge(); if (d) P.settle(d); }); P.at(t + 260, () => { if (P.acts[P.acts.length - 1].type === 'kitaction' && !P.kit.passed) P.judge(); }); };
 const FOUR = ['姑娘坐下来，按了录音', '船笛响了，她跑下船去', '座位空了，带子还在转', '有人捡起它，送到这儿'];
 const Q200 = '四截声音，先后是什么？'.repeat(19).slice(0, 200), T40 = '那天夜里最后一班船靠岸的时候，码头上只剩下一个抱着录音机等人的姑娘，灯还亮着。'.slice(0, 40);
 
@@ -18,11 +18,11 @@ module.exports = {
     wait: scene([1200], (env, k) => { const P = ask(env, k); P.at(START, () => P.answer(KITS[k].right)); return P; }),
     wrong: scene([1300], (env, k) => { const P = ask(env, k); wrong(P, k, START); return P; }, { kind: 'choice', play: false, at: 16000 }),
     fixed: scene([3200], (env, k) => { const P = ask(env, k); wrong(P, k, START); right(P, k, 1600); return P; }),
-    right: scene([1200], (env) => { const P = ask(env, 'order'), w = env.W - 40; right(P, 'order', START, { image: product(env, FOUR, w, 300), at: { x: 20, y: 300, w, h: 300 } }); return P; }, { kind: 'order', play: true, at: 14000 }),
+    right: scene([1200], (env) => { const P = ask(env, 'order', { word: '末班船' }), w = env.W - 40; right(P, 'order', START, { image: product(env, FOUR, w, 300), at: { x: 20, y: 300, w, h: 300 } }); return P; }, { kind: 'order', play: true, at: 14000 }),
     off: scene([600], (env, k) => { const P = ask(env, k); P.at(START, () => P.answer(KITS[k].right)); P.at(300, () => P.fail()); return P; }),
     hint: scene([400], (env, k) => ask(env, k, { hints: ['她来问过一次，那天带子还没到。'] })),
     long: scene([400], (env) => ask(env, 'order', { kit: { prompt: Q200, items: Array.from({ length: 8 }, (_, i) => ({ id: 'a' + i, label: T40 })) } })),
-    longwrong: scene([1300], (env) => { const P = ask(env, 'order', { kit: { prompt: Q200 } }); P.at(START, () => P.answer(KITS.order.wrong)); P.at(200, () => { P.judge(); P.set({ ...P.kit, feedback: Q200 }); }); return P; }),
+    longwrong: scene([1300], (env) => { const P = ask(env, 'order', { kit: { prompt: Q200 } }); P.at(START, () => P.answer(KITS.order.wrong)); P.at(200, () => { P.judge(); P.set({ ...P.kit, feedback: Q200 }); }); P.at(500, () => P.settle({})); return P; }),
     longread: scene([1200], (env) => { const P = ask(env, 'order'), w = env.W - 40; P.at(START, () => P.answer(KITS.order.right)); P.at(200, () => { P.set({ ...P.kit, passed: true, attempts: 1, feedback: Q200 + Q200 }); P.settle({ image: product(env, FOUR, w, 300), at: { x: 20, y: 300, w, h: 300 } }); }); return P; }),
   },
 };

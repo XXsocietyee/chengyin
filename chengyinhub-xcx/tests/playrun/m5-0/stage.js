@@ -2,8 +2,7 @@
 // 浏览器里把真的 q-shell 跑起来（截图和 demo.js 用）。时间走 env.clock。
 const W = require('./wx.js');
 const src = require('./src.gen.js');
-const { judge } = require('../m5/fake-judge.js');
-const { KITS, clone, after } = require('./kits.js');
+const { KITS, clone, whole, run, check } = require('./kits.js');
 const SH = 'pages/playrun/components/q-shell';
 const TELL = { choice: ['十七号的窗户，正对着这间屋子。', '那边亮着一盏灯。'], 'choice-dot': ['对岸那盏灯灭了一下，又亮了。', '她看见这边了。'], image: ['架子上的东西都挂着签。', '只有最里头那一件，没有。'], spell: ['登记簿上有它。', '捡到的地方那一栏，有两个字叫水洇开了。'], order: ['你插上电，声音清楚了一点。', '带子断过，接的时候乱了。'], match: ['来问过的人，簿子上都记着他们说的话，', '却没写丢的是什么。'], sorting: ['阁楼上有一只箱子，装着剩下的东西。', '她的地址应该就在里面。'], story: ['天快亮了。'] };
 const from = (k, w) => (TELL[k] || TELL.choice).reduce((o, s) => { const per = Math.floor((w - 56) / 18); for (let i = 0; i < s.length; i += per) o.push(s.slice(i, i + per)); return o; }, []).map((text, i) => ({ text, x: 28, y: 430 + i * 34, z: 18, w: w - 56, h: 34, lh: 34 }));
@@ -29,13 +28,13 @@ function open(env, o) {
   const st = document.createElement('style'); st.textContent = CSS + Object.keys(src.js).map((d) => scope(src[d].wxss, d)).join('\n'); root.appendChild(st);
   const pr = root.getBoundingClientRect(), el = (i, sel) => { for (const e of i._els.values()) if (e && e.classList && (sel[0] === '#' ? e._n && e._n.at.id === sel.slice(1) : e.classList.contains(sel.slice(1)))) return e; return null; };
   const w = W.world({ load: (d) => files[d], before(i) { i._qsClock = clk; }, measure(i, sel, t) { const e = el(i, sel); if (!e) return null; const r = e.getBoundingClientRect(); return t === 'rect' ? { left: r.left - pr.left, top: r.top - pr.top, width: r.width, height: r.height } : { node: e, width: r.width, height: r.height }; } });
-  const P = { env: w, kit: Object.assign(clone(q.kit), o.kit), acts: [], done: null, hints: o.hints || [] }, box = document.createElement('div'); box.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0'; root.appendChild(box);
-  const props = () => ({ show: true, look: env.look, pal: env.pal, pet: env.pet, reduced: env.reduced, run: { stat: { hp: 4 } }, data: { kit: P.kit, hintOn: true, hints: P.hints, from: o.entry ? from(o.name, env.W) : [], home: o.home } });
-  P.s = w.mount(SH, props(), { act: (e) => { if (e.detail.type === 'kitaction') P.acts.push(e.detail.payload); }, done: (e) => { P.done = e.detail; } }, box);
+  const P = { env: w, kit: Object.assign(clone(q.kit), o.kit), acts: [], done: null, st: { run: Object.assign(run(4), { words: [] }), stop: 3 }, bad: 0, hints: o.hints || [] }, box = document.createElement('div'); box.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0'; root.appendChild(box);
+  const props = () => ({ show: true, look: env.look, pal: env.pal, pet: env.pet, reduced: env.reduced, run: P.st.run, data: { kit: P.kit, stop: P.st.stop, checkFail: P.bad, hintOn: true, hints: P.hints, from: o.entry ? from(o.name, env.W) : [], home: o.home } });
+  P.s = w.mount(SH, props(), { act: (e) => { if (e.detail.type === 'kitaction' || e.detail.type === 'check') P.acts.push(e.detail); }, done: (e) => { P.done = e.detail; } }, box);
   P.set = (kit) => { P.kit = kit; P.s.setProps(props()); }; P.kid = () => P.s.selectComponent('.qs__kid');
   P.answer = (a) => P.s.onAnswer({ detail: { answer: a } });
-  P.judge = () => { const a = P.acts[P.acts.length - 1], k = judge(P.kit, a.detail, q.key); P.set(after(o.name, k, k.judged.ok)); };
-  P.fail = () => P.set({ ...P.kit, failureSeq: P.kit.failureSeq + 1 });
+  P.judge = () => { const a = P.acts[P.acts.length - 1]; if (!a) return; if (a.type === 'check') { P.st = check(P.st, a.payload.payload, q.answer); if (P.st.run.judge.result === 'solved' && o.word) P.st.run.words = [{ stop: 3, text: o.word }]; P.s.setProps(props()); } else P.set(whole(o.name, P.kit, a.payload.detail)); };
+  P.fail = () => { if (P.acts.length && P.acts[P.acts.length - 1].type === 'check') { P.bad += 1; P.s.setProps(props()); } else P.set({ ...P.kit, failureSeq: P.kit.failureSeq + 1 }); };
   P.tap = (...L) => L.forEach((x) => w.tap(P.kid(), (n) => n.at['aria-label'] === x));
   P.settle = (d) => P.s.onSettle({ detail: Object.assign({ seq: P.s.data.receipt.seq }, d) });
   P.at = (ms, fn) => clk.after(ms, fn); P.free = () => { P.s.detach(); };
