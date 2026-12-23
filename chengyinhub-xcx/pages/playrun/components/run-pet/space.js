@@ -5,10 +5,15 @@
    组件铺满整屏。身高跟着屏高缩放（原型 clamp(h/844, .62, 1.05)）。竖向换算照原型 play3d.js：y = 200 + (h - 350) × r。 */
 const VIEW = {
   duel: { hor: .10, foot: .96, tall: 530 },   // 掷骰。宠物站在 r=.40 时身高约 186
-  free: { hor: .20, foot: .99, tall: 232 }, arrive: { hor: .20, foot: .99, tall: 186 }
+  free: { hor: .20, foot: .99, tall: 232 }, arrive: { hor: .20, foot: .99, tall: 186 },
+  play: { hor: .10, foot: .96, tall: 170 }     // 小游戏。写成 play:3.4 就是这个玩法里宠物有 3.4 那么高（原型的 g.pu，地面长度），不跟屏高缩
 };
 const rowY = (h, r) => 200 + (h - 350) * r;
-function view(name, w, h) { const o = VIEW[name] || VIEW.free; return { w, h, hor: rowY(h, o.hor), foot: rowY(h, o.foot), tall: o.tall * Math.max(.62, Math.min(1.05, h / 844)) }; }
+const EYE = 9.6;   // 眼睛离地多高，和 run-ground/lens.js 一份
+function view(name, w, h) {
+  const [k, pu] = String(name || '').split(':'), o = VIEW[k] || VIEW.free, hor = rowY(h, o.hor), foot = rowY(h, o.foot);
+  return { w, h, hor, foot, tall: pu > 0 ? pu * (foot - hor) / EYE : o.tall * Math.max(.62, Math.min(1.05, h / 844)) };
+}
 function toScreen(v, p) { const k = Math.max(.04, Math.min(1.2, p.near)), y = v.hor + (v.foot - v.hor) * k; return { x: v.w / 2 * (1 + p.x), y, k, tall: v.tall * k }; }
 function toGround(v, x, y) { return { x: x / (v.w / 2) - 1, near: Math.max(.04, (y - v.hor) / (v.foot - v.hor)) }; }
 /* 往哪边走用哪一组图。dx 右为正，dn 走近为正（两者都用地面上的距离）。返回 {act, flip} */
