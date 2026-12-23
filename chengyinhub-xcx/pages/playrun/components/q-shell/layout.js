@@ -76,10 +76,10 @@ function home(f, at, to) {
   const t = to && to.w > 0 ? to : { x: f.side, y: 156, w: f.w - f.side * 2 };
   return { x: t.x - at.x, y: t.y - at.y, k: t.w / at.w };
 }
-/** 答对时宠物站哪：回复下面有地方就站在「继续」上面；没地方就站到它右边，按钮让开（buddy.js good） */
+/** 答对时宠物站哪：回复下面有地方就站在「继续」上面；没地方就站到它右边，按钮让开（buddy.js good）。mute：那时话在按钮底下那条空里，要 32 高，没有就不说 */
 function stand(f, textBottom) {
   const by0 = clamp((f.goTop - 8 - textBottom) / 150, 0.5, 0.92), low = by0 <= 0.7, by = low ? 0.5 : by0;
-  return { low, by: Math.round(by * 100) / 100, right: 4, bottom: low ? f.goBottom - 4 : Math.round(f.h - f.goTop - by * 9), goRight: low ? 98 : f.side };
+  return { low, mute: low && f.goBottom < 36, by: Math.round(by * 100) / 100, right: 4, bottom: low ? f.goBottom - 4 : Math.round(f.h - f.goTop - by * 9), goRight: low ? 98 : f.side };
 }
 const move = (m) => 'translate(' + m.x.toFixed(1) + 'px,' + m.y.toFixed(1) + 'px) scale(' + m.k.toFixed(4) + ')';
 
