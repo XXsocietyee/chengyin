@@ -20,11 +20,10 @@ function timeline(y0, h, H) {
   return b > a ? { start: Math.round(a), end: Math.round(b), from: drift(y0 - a, h, H), to: drift(y0 - b, h, H) } : null
 }
 
-const fillPet = (text, name) => String(text == null ? '' : text).replace(/\{pet\}/g, name || '')
 /** 页面按路径更新时对象会临时缺字段,读的时候归一 */
-function norm(data, petName) {
+function norm(data) {
   const d = data && typeof data === 'object' ? data : {}
-  return { id: d.id == null ? '' : String(d.id), src: String(d.src || ''), alt: fillPet(d.alt, petName) || '章节配图', seen: !!d.seen, h: d.h > 0 ? Math.round(d.h) : 0 }
+  return { id: d.id == null ? '' : String(d.id), src: String(d.src || ''), seen: !!d.seen, h: d.h > 0 ? Math.round(d.h) : 0 }
 }
 
-module.exports = { SLATS, DRIFT, clamp, reveal, step, slat, drift, timeline, fillPet, norm }
+module.exports = { SLATS, DRIFT, clamp, reveal, step, slat, drift, timeline, norm }

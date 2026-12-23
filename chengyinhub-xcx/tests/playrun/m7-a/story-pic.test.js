@@ -169,8 +169,8 @@ test('settle:滑到底了直接揭完', () => { const { c, S } = web(); S.near(t
 test('换一张图:从头揭', () => { const { c, S } = web(); S.near(true); S.scroll(at(0.3)); S.top = at(0.9); c.set({ data: pic({ id: 'c1-1' }) }); assert.equal(c.data.open, false); S.scroll(at(0.3)); assert.equal(c.data.open, true) })
 test('detached:观察器断开', () => { const { c, S } = web(); S.near(true); c.detach(); assert.equal(S.dead, true); const n = c.log.setData; c._onFull(); assert.equal(c.log.setData, n) })
 test('数据缺字段不抛;宠物名由外面给', () => {
-  assert.deepEqual(M.norm(undefined), { id: '', src: '', alt: '章节配图', seen: false, h: 0 })
-  assert.equal(M.norm({ alt: '{pet}趴在柜台上' }, '豆芽').alt, '豆芽趴在柜台上')
+  assert.deepEqual(M.norm(undefined), { id: '', src: '', seen: false, h: 0 })
+  const w = wxs(); assert.equal(w.label({ alt: '{pet}趴在柜台上' }, '豆芽'), '豆芽趴在柜台上'); assert.equal(w.label(null, ''), '章节配图')
   assert.equal(Object.keys(demo.states).length, 6)
 })
 test('盖层底色和故事页 --lk-bg 一致', () => {
