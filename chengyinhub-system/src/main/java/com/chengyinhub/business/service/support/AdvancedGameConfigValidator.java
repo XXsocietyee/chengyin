@@ -1484,7 +1484,7 @@ public class AdvancedGameConfigValidator {
                 String id = requiredId(option, "id", "问答选项 id 不能为空");
                 if (!ids.add(id)) throw new IllegalArgumentException("问答选项 id 不能重复");
                 requiredText(option, "label", 32, "问答选项文案不能为空", "问答选项文案不能超过 32 字");
-                optionalText(option, "fb", 120, "问答选项反馈不能超过 120 字");
+                optionalText(option, "fb", 300, "问答选项反馈不能超过 300 字");
                 validateFeedbackImages(option.get("fbImgs"));
                 // R14:玩家提交这个选项时当场写本局状态(无论对错 —— 代价也可以挂在错项上)。
                 validateEffects(option.get("effects"), "问答选项 " + id + " 的 effects");

@@ -526,4 +526,21 @@ class HangmanGameplayTest {
         assertEquals(HangmanGameplay.VERDICT_CORRECT,
                 HangmanGameplay.judge(latin, latinState, input("ＡＢＣ")).path("verdict").asText());
     }
+
+    @Test void theQuestionIsShownAndLeavingItOutChangesNothing() {
+        ObjectNode plain = config("渡口");
+        assertFalse(HangmanGameplay.safeConfig(plain).has("prompt"));
+        assertFalse(HangmanGameplay.publicProjection(plain, null).has("prompt"));
+
+        ObjectNode asked = config("渡口").put("prompt", "捡到的地方：□□，末班船。");
+        HangmanGameplay.validate(asked);
+        assertEquals("捡到的地方：□□，末班船。", HangmanGameplay.safeConfig(asked).path("prompt").asText());
+        ObjectNode view = HangmanGameplay.publicProjection(asked, null);
+        assertEquals("捡到的地方：□□，末班船。", view.path("prompt").asText());
+        view.remove("prompt");
+        assertEquals(HangmanGameplay.publicProjection(plain, null), view, "别的字段不变");
+
+        assertThrows(IllegalArgumentException.class, () -> HangmanGameplay.validate(config("渡口").put("prompt", "字".repeat(121))));
+        assertThrows(IllegalArgumentException.class, () -> HangmanGameplay.validate(config("渡口").put("prompt", 3)));
+    }
 }
