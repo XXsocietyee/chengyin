@@ -46,4 +46,54 @@
         WHERE ticket_no = #{ticketNo} AND member_id = #{memberId} AND member_id &gt; 0
         LIMIT 1
     </select>
+
+    <!-- 留存到期(dataRetentionEndDateTask)。所有写都显式保留 update_time(该列带 ON UPDATE CURRENT_TIMESTAMP),
+         不让留存作业冒充一次工单处理。 -->
+    <update id="stampRetentionClosedTime">
+        update cms_support_ticket
+        set closed_time = #{now}, update_time = update_time
+        where status = 2 and closed_time is null
+        order by id
+        limit #{limit}
+    </update>
+
+    <select id="countClosedWithoutTime" resultType="int">
+        select count(*) from (
+            select id from cms_support_ticket where status = 2 and closed_time is null limit #{cap}
+        ) t
+    </select>
+
+    <!-- 完结满期:完结时间与最后更新都早于 cutoff(重开再完结的单按最后一次更新算),且还有联系方式或来源 IP。 -->
+    <sql id="closedContactExpired">
+        status = 2 and closed_time is not null and closed_time &lt; #{cutoff} and update_time &lt; #{cutoff}
+        and (contact &lt;&gt; '' or (source_ip is not null and source_ip &lt;&gt; ''))
+    </sql>
+
+    <select id="countClosedContactCandidates" resultType="int">
+        select count(*) from (
+            select id from cms_support_ticket where <include refid="closedContactExpired"/> limit #{cap}
+        ) t
+    </select>
+
+    <!-- contact 为 NOT NULL:与 scrubByMember 一样置空串;source_ip 置 NULL。 -->
+    <update id="clearClosedContact">
+        update cms_support_ticket
+        set contact = '', source_ip = null, update_time = update_time
+        where <include refid="closedContactExpired"/>
+        order by id
+        limit #{limit}
+    </update>
+
+    <!-- 未完结、最后更新早于 cutoff 的工单数;onlyTypes 非空时只数这些类型。只计数,作业不会关单。 -->
+    <select id="countOpenInactive" resultType="int">
+        select count(*) from (
+            select id from cms_support_ticket
+            where status in (0, 1) and update_time &lt; #{cutoff}
+            <if test="onlyTypes != null and onlyTypes.size() &gt; 0">
+                and ticket_type in
+                <foreach collection="onlyTypes" item="t" open="(" separator="," close=")">#{t}</foreach>
+            </if>
+            limit #{cap}
+        ) t
+    </select>
 </mapper>

@@ -134,4 +134,59 @@
         order by occurred_at desc, id desc
         limit 1
     </select>
+
+    <!-- 留存到期(dataRetentionEndDateTask)。行保留,只清 ip_address(usage_data 行例外,见下)。
+         撤回满期:撤回行本身,以及同一条同意链(会员 + 协议类型 + 场景 + 范围)里排在它之前的同意行;
+         「之前」同时按 id 与 occurred_at 判,两种判先后口径都认它在前才算。之后又同意的新行不在其中。 -->
+    <select id="selectWithdrawnIpCandidateIds" resultType="long" useCache="false" flushCache="true">
+        select distinct c.id
+        from consent_record r
+        join consent_record c
+          on c.member_id = r.member_id and c.doc_type = r.doc_type and c.scene = r.scene
+         and c.scope_type &lt;=&gt; r.scope_type and c.scope_id &lt;=&gt; r.scope_id
+         and c.id &lt;= r.id and c.occurred_at &lt;= r.occurred_at
+         and (c.id = r.id or c.event_type = 'AGREE')
+        where r.event_type = 'REVOKE' and r.occurred_at &lt; #{cutoff} and r.create_time &lt; #{cutoff}
+          and c.ip_address is not null and c.id &gt; #{afterId}
+        order by c.id
+        limit #{limit}
+    </select>
+
+    <!-- 注销满期:注销完成早于 cutoff,且注销完成之后该会员没有任何新记录。 -->
+    <sql id="deletedAccountConsent">
+        from account_deregistration d
+        join consent_record c on c.member_id = d.member_id
+        where d.status = 'COMPLETED' and d.complete_time &lt; #{cutoff}
+          and not exists (select 1 from consent_record newer
+                          where newer.member_id = d.member_id and newer.create_time &gt; d.complete_time)
+    </sql>
+
+    <select id="selectDeletedAccountIpCandidateIds" resultType="long" useCache="false" flushCache="true">
+        select distinct c.id
+        <include refid="deletedAccountConsent"/>
+          and c.ip_address is not null and c.id &gt; #{afterId}
+        order by c.id
+        limit #{limit}
+    </select>
+
+    <!-- usage_data 行(使用数据同意)注销满期后整行删除;其他类型的行永远保留。 -->
+    <select id="selectDeletedAccountUsageDataIds" resultType="long" useCache="false" flushCache="true">
+        select distinct c.id
+        <include refid="deletedAccountConsent"/>
+          and c.doc_type = 'usage_data' and c.id &gt; #{afterId}
+        order by c.id
+        limit #{limit}
+    </select>
+
+    <update id="clearIpByIds">
+        update consent_record set ip_address = null
+        where ip_address is not null and id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
+
+    <delete id="deleteUsageDataByIds">
+        delete from consent_record
+        where doc_type = 'usage_data' and id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
 </mapper>

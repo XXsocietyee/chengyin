@@ -360,4 +360,65 @@
          where id = #{id} and del_flag = 0 and frozen = 1
     </update>
 
+    <!-- 留存到期(dataRetentionEndDateTask):终态且无任何未了事项、最后一次事件早于 cutoff 的提现单,只清收款 openid。
+         终态 = 1 成功(且有微信批次号)/ 2 失败已回补;冻结、处理中 / 待人工 / 待复核、成功无批次号、
+         扣了余额未回补、资金事实里有未决(UNKNOWN 无后续)或晚于 cutoff 的事实,一律不算完结。
+         金额、时间、单号、微信批次 / 明细号一概不动。 -->
+    <sql id="openidRetentionFinished">
+        w.openid is not null
+        and w.status in (1, 2)
+        and (w.frozen is null or w.frozen = 0)
+        and w.finish_time is not null and w.finish_time &lt; #{cutoff}
+        and coalesce(w.create_time, w.finish_time) &lt; #{cutoff}
+        and coalesce(w.submit_time, w.finish_time) &lt; #{cutoff}
+        and coalesce(w.last_query_time, w.finish_time) &lt; #{cutoff}
+        and coalesce(w.audit_time, w.finish_time) &lt; #{cutoff}
+        and coalesce(w.frozen_at, w.finish_time) &lt; #{cutoff}
+        and (w.status &lt;&gt; 1 or (w.transfer_batch_id is not null and w.transfer_batch_id &lt;&gt; ''))
+        and (w.status &lt;&gt; 2 or w.balance_deduct_id is null or w.balance_refund_id is not null)
+        and not exists (select 1 from member_cash_withdraw_fund_fact late
+                        where late.withdrawal_id = w.id and late.create_time &gt;= #{cutoff})
+        and not exists (select 1 from member_cash_withdraw_fund_fact unknown_fact
+                        where unknown_fact.withdrawal_id = w.id and unknown_fact.kind = 'UNKNOWN'
+                          and not exists (select 1 from member_cash_withdraw_fund_fact settled
+                                          where settled.withdrawal_id = w.id
+                                            and settled.kind in ('SUCCESS', 'FINAL_FAIL', 'REFUND')))
+        and not (w.status = 2
+                 and exists (select 1 from member_cash_withdraw_fund_fact debit
+                             where debit.withdrawal_id = w.id and debit.kind = 'DEBIT')
+                 and not exists (select 1 from member_cash_withdraw_fund_fact refund
+                                 where refund.withdrawal_id = w.id and refund.kind = 'REFUND'))
+    </sql>
+
+    <select id="fundFactTableExists" resultType="int">
+        select count(*) from information_schema.tables
+        where table_schema = database() and table_name = 'member_cash_withdraw_fund_fact'
+    </select>
+
+    <select id="countOpenidRetentionCandidates" resultType="int">
+        select count(*) from (
+            select w.id from member_cash_withdraw w
+            where <include refid="openidRetentionFinished"/>
+            limit #{cap}
+        ) candidate
+    </select>
+
+    <!-- 提交时间早于 cutoff、仍留着 openid、却不满足完结条件的单(未完结 / 有未了事项):只计数,作业报 skipped。 -->
+    <select id="countOpenidRetentionNotFinished" resultType="int">
+        select count(*) from (
+            select w.id from member_cash_withdraw w
+            where w.status in (0, 1, 2, 3, 4) and w.openid is not null and w.create_time &lt; #{cutoff}
+              and not (<include refid="openidRetentionFinished"/>)
+            limit #{cap}
+        ) open_row
+    </select>
+
+    <update id="clearFinishedOpenid">
+        update member_cash_withdraw w
+        set w.openid = null
+        where <include refid="openidRetentionFinished"/>
+        order by w.id
+        limit #{limit}
+    </update>
+
 </mapper>

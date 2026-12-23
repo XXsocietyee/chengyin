@@ -42,4 +42,22 @@ public interface ConsentRecordMapper {
                                      @Param("scene") String scene,
                                      @Param("scopeType") String scopeType,
                                      @Param("scopeId") Long scopeId);
+
+    /** 留存到期:撤回早于 cutoff 的撤回行及其之前的同意行中,仍有 IP 的 id(大于 afterId,升序,最多 limit 个)。 */
+    List<Long> selectWithdrawnIpCandidateIds(@Param("cutoff") java.util.Date cutoff,
+            @Param("afterId") long afterId, @Param("limit") int limit);
+
+    /** 留存到期:注销完成早于 cutoff、之后无新记录的会员,其仍有 IP 的记录 id。 */
+    List<Long> selectDeletedAccountIpCandidateIds(@Param("cutoff") java.util.Date cutoff,
+            @Param("afterId") long afterId, @Param("limit") int limit);
+
+    /** 留存到期:同上会员的 usage_data 记录 id(整行删除)。 */
+    List<Long> selectDeletedAccountUsageDataIds(@Param("cutoff") java.util.Date cutoff,
+            @Param("afterId") long afterId, @Param("limit") int limit);
+
+    /** 只清 ip_address,其他列不动。 */
+    int clearIpByIds(@Param("ids") List<Long> ids);
+
+    /** 只删 doc_type='usage_data' 的行。 */
+    int deleteUsageDataByIds(@Param("ids") List<Long> ids);
 }
