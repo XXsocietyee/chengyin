@@ -25,4 +25,6 @@ const PARTS = {
   projector: {u:[9.527,10.713,-0.238,-0.383],l:[['beam',0.139,0.438,0.961,1.001,0.554],['reel2',0.848,0.067,0.627,0.5,0.5],['reel',0.305,-0.009,0.608,0.5,0.5]]}
 };
 const RATIO = {'p:crank':1.371,'p:knob':1.106,'p:hand':0.779,'p:rope':1.067,'p:wing':0.95,'p:film':1.263,'p:lens':1.017,'p:stamp':1.481,'p:key':0.725,'p:ring':0.842,'p:leaf':0.742,'p:bulb':0.717,'p:bucket':0.8,'p:brush':0.708,'p:coin':1.026,'p:windkey':0.875,'p:needle':0.667,'c:note':1.481,'c:ticket':1.481,'c:card':1.481,'c:letter':1.481,'c:poster':0.733,'c:sketch':0.733,'c:notice':1.481,'x:ball-paper':1.132,'x:ball-cyber':1,'x:ball-survival':1,'x:ball-stardust':1.008,'x:cookie':1.026,'x:drop':0.575};
-module.exports = { PARTS, RATIO };
+/* 零件举在头顶时多高，几个身高（tools/run-assets/pet-props/list.json 的 scale 乘上网页举着时放大的 1.15）；没有的是吊牌 */
+const HELD = {crank:.334,knob:.322,hand:.518,rope:.426,wing:.403,film:.472,lens:.414,stamp:.311,key:.598,ring:.414,leaf:.529,bulb:.391,bucket:.437,brush:.61,coin:.368,windkey:.518,needle:.403,tag:.368};
+module.exports = { PARTS, RATIO, HELD };
