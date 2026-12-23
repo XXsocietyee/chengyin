@@ -291,8 +291,11 @@ function createFlow(o) {
     emit('done', result);
   }
 
+  /* 按了返回：以后什么都不演、不报。已经扔出去、还没来得及问服务器的那一掷照样问，免得白扔 */
+  function quit() { if (st === 'net' && wait && !wait.sent) send(); wipe(); wait = null; held = false; st = 'done'; }
+
   return {
-    open, tick, next, hold, grab, release, cast, tap, again, accept, receive, fail, bounce, slow, settled, back, won, handoff,
+    quit, open, tick, next, hold, grab, release, cast, tap, again, accept, receive, fail, bounce, slow, settled, back, won, handoff,
     free() { wipe(); freed = true; st = 'done'; },
     get st() { return st; }, get held() { return held; }, get cur() { return cur; }, get used() { return used; }, get asking() { return wait ? wait.type : ''; }, get luck() { return luck; },
     get result() { return result; }, get landed() { return landed; }, get jobs() { return q.length; }, get shown() { return tot; }, get row() { return row; }

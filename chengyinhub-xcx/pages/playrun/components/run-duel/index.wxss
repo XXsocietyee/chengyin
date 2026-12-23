@@ -6,6 +6,11 @@
 .dz.out { pointer-events: none; }
 .dz--park { opacity: 0; pointer-events: none; animation: none; }
 .out .dz__lens, .out .dz__foot, .out .dz__bub, .out .dz__arrow { opacity: 0; transition: opacity .4s linear; }
+/* 按返回：骰子缩回正文（engine/home.js），别的都退掉。这一层还接着手指，收的时候再点不算 */
+.back .dz__ground, .back .dz__bub, .back .dz__arrow, .back .dz__fly { opacity: 0; transition: opacity .6s cubic-bezier(.3, .7, .2, 1); }
+.back .dz__foot { opacity: 0; transform: translateY(14px); transition: opacity .6s cubic-bezier(.3, .7, .2, 1), transform .6s cubic-bezier(.3, .7, .2, 1); }
+.back.dz--reduced { opacity: 0; transition: opacity .2s linear; }
+.back.dz--reduced .dz__ground, .back.dz--reduced .dz__bub, .back.dz--reduced .dz__arrow, .back.dz--reduced .dz__foot { opacity: 1; transform: none; transition: none; }
 /* 先等 200 毫秒再用 340 毫秒淡入。等的那一段写在关键帧里：Skyline 不认 backwards，用延时会先闪一下 */
 @keyframes dz-in { 0% { opacity: 0; } 37.04% { opacity: 0; } 100% { opacity: 1; } }
 .dz__lens { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
