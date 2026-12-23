@@ -1,0 +1,297 @@
+package com.chengyinhub.business.dicerun;
+
+import com.chengyinhub.business.service.support.DiceRunEngine;
+import com.chengyinhub.business.service.support.DiceRunEngine.Road;
+import com.chengyinhub.business.service.support.DiceRunExtras;
+import com.chengyinhub.business.service.support.DiceRunJudge;
+import com.chengyinhub.business.service.support.DiceRunRules;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Deque;
+import java.util.List;
+import java.util.Map;
+import java.util.function.IntSupplier;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** 共用考题的每一条流程,引擎加外面这一层一起走,一条不跳、一个字段不漏;再加考题没写到的。 */
+class DiceRunExtrasTest {
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    @TestFactory
+    List<DynamicTest> everySharedFlow() throws Exception {
+        JsonNode flows = JSON.readTree(Files.readAllBytes(contract().resolve("dice-run-cases.json"))).get("flows");
+        assertTrue(flows.size() > 0);
+        List<DynamicTest> out = new ArrayList<>();
+        for (JsonNode c : flows) out.add(DynamicTest.dynamicTest(c.get("id").asText(), () -> flow(c)));
+        return out;
+    }
+
+    private static void flow(JsonNode c) throws Exception {
+        Game g = new Game(c.get("config"), c.get("stops").intValue());
+        for (JsonNode n : c.get("dice")) g.dice.add(n.intValue());
+        int no = 0;
+        for (JsonNode step : c.get("steps")) {
+            String at = "第 " + ++no + " 步 " + step;
+            String before = g.run.toString();
+            String code = "";
+            boolean changed = false;
+            try {
+                changed = g.step(step);
+            } catch (DiceRunEngine.Refusal e) {
+                code = e.getErrorCode();
+                assertFalse(e.getMessage().isEmpty(), at);
+            }
+            assertEquals(step.path("error").asText(""), code, at);
+            if (step.has("error") || step.path("same").asBoolean()) assertEquals(before, g.run.toString(), at + ":不该改变任何东西");
+            assertEquals(!before.equals(g.run.toString()), changed, at + ":返回值要如实说有没有改动");
+            if (step.has("want")) {
+                ObjectNode view = g.view();
+                // 考题里的变化记录不带文字
+                for (JsonNode one : view.get("log")) assertFalse(((ObjectNode) one).remove("text").asText().isEmpty(), at);
+                contains(step.get("want"), view, at);
+            }
+            g.run = (ObjectNode) JSON.readTree(g.run.toString());
+        }
+        assertTrue(g.dice.isEmpty(), "还剩骰子没掷,次数不对");
+    }
+
+    // ---- 考题没写到的 ----
+
+    @Test
+    void logWordsFollowTheContract() throws Exception {
+        Game g = started("{\"afterStop\":1}", 11, 4, 6, 1);
+        g.play("{'op':'deed','stop':1}");
+        g.play("{'op':'wrong','stop':1,'kind':'choice'}");
+        g.play("{'op':'stop','stop':1,'kind':'choice','clean':false}");
+        g.play("{'op':'hint','stop':2,'seq':0,'hint':true}");
+        g.play("{'op':'look','stop':2}");
+        g.play("{'op':'stop','stop':2,'kind':'choice','clean':true}");
+        g.play("{'op':'item','do':'use','stop':2}");
+        assertEquals("[使用护身符 +1, 一次答对 +1, 走到铃声铺二楼的 -1, 换提示 -1, 走到铃声铺二楼的 -1, 答错 -1, 和豆芽一起 +1]", words(g));
+        g.dice.addAll(Arrays.asList(5, 6));
+        g.play("{'op':'roll','at':'mid'}");
+        g.play("{'op':'reroll','at':'mid'}");
+        assertTrue(words(g).startsWith("[重掷 -3, "), words(g));
+        for (int i = 0; i < 3; i++) g.play("{'op':'wrong','stop':3,'kind':'choice'}");
+        g.play("{'op':'heal','what':'hp','seq':0}");
+        assertTrue(words(g).startsWith("[撞回来的 +2, 答错 -1, "), words(g));
+    }
+
+    /** 同一层里的样例:字、道具名和 samples.json 里写的一样。 */
+    @Test
+    void sampleWordsAndItemsMatch() throws Exception {
+        JsonNode samples = JSON.readTree(Files.readAllBytes(contract().resolve("samples.json")));
+        int seen = 0;
+        for (JsonNode sample : samples) {
+            if (!sample.path("log").isArray()) continue;
+            ObjectNode run = JSON.createObjectNode();
+            for (String key : new String[]{"log", "items", "passes", "swaps", "tally", "judges"}) run.set(key, sample.get(key).deepCopy());
+            for (JsonNode one : run.get("log")) ((ObjectNode) one).remove("text");
+            for (JsonNode one : run.get("items")) ((ObjectNode) one).remove(Arrays.asList("name", "stat", "d"));
+            if (sample.get("judge").isObject()) run.set("judgeAt", sample.get("judge").get("stop"));
+            ObjectNode view = DiceRunExtras.view(run, "阿蓬", stop -> "第 " + stop + " 站");
+            for (Map.Entry<String, JsonNode> field : view.properties()) assertEquals(sample.get(field.getKey()), field.getValue(), field.getKey());
+            seen++;
+        }
+        assertTrue(seen > 10);
+    }
+
+    @Test
+    void onlyTheLastTwelveChangesAreKept() throws Exception {
+        Game g = started("{}", 20, 5, 10, 5);
+        for (int i = 0; i < 9; i++) {
+            g.play("{'op':'wrong','stop':1,'kind':'choice'}");
+            if (g.view().get("stat").get("hp").intValue() == 0) g.play("{'op':'heal','what':'hp','seq':" + g.view().get("heals").get("hp") + "}");
+        }
+        for (int stop = 1; stop < 6; stop++) g.play("{'op':'stop','stop':" + stop + ",'kind':'photo','clean':true}");
+        assertEquals(12, g.view().get("log").size());
+        assertEquals(5, g.view().get("log").get(0).get("stop").intValue());
+        assertEquals(9, g.view().get("tally").get("wrong").intValue(), "没有心可扣也算答错一次");
+    }
+
+    @Test
+    void aGiftedHintBecomesAFreePassOnlyOnce() throws Exception {
+        Game g = started("{}", 14, 5, 8, 1);
+        g.play("{'op':'deed','stop':1,'hint':true}");
+        assertEquals("{\"1\":1}", g.view().get("passes").toString());
+        assertFalse(g.play("{'op':'deed','stop':1,'hint':true}"));
+        assertEquals("{\"1\":1}", g.view().get("passes").toString());
+        assertEquals("DR_ORDER", assertThrows(DiceRunEngine.Refusal.class, () -> g.play("{'op':'hint','stop':1,'seq':0,'hint':true}")).getErrorCode());
+        assertTrue(g.play("{'op':'look','stop':1}"));
+        assertFalse(g.play("{'op':'look','stop':1}"));
+        assertEquals("{}", g.view().get("passes").toString());
+    }
+
+    @Test
+    void switchingTheKindOfPuzzleHalfwayIsRefusedAndTouchesNothing() throws Exception {
+        Game g = started("{}", 14, 5, 8, 1);
+        g.play("{'op':'check','stop':1,'seq':0,'answer':[['a','1'],['b','2']],'pair':['a','1']}");
+        String before = g.run.toString();
+        assertEquals("DR_BAD_REQUEST", assertThrows(DiceRunEngine.Refusal.class,
+                () -> g.play("{'op':'check','stop':1,'seq':1,'answer':['a','b'],'order':['a','b']}")).getErrorCode());
+        assertEquals("DR_BAD_REQUEST", assertThrows(DiceRunEngine.Refusal.class,
+                () -> DiceRunExtras.apply(g.rules, g.run, "nothing", JSON.readTree("{\"stop\":1}"), null)).getErrorCode());
+        assertEquals("DR_BAD_REQUEST", assertThrows(DiceRunEngine.Refusal.class,
+                () -> DiceRunExtras.apply(g.rules, g.run, "check", JSON.readTree("{\"stop\":\"1\"}"), null)).getErrorCode());
+        assertEquals(before, g.run.toString());
+    }
+
+    @Test
+    void anUnstartedRunHasEmptyExtrasAndStaysEmpty() {
+        ObjectNode run = DiceRunEngine.state(null);
+        ObjectNode view = DiceRunExtras.view(run, "阿蓬", stop -> null);
+        assertEquals("{\"items\":[],\"passes\":{},\"swaps\":0,\"judge\":null,\"judges\":{},\"log\":[],\"tally\":{\"first\":0,\"wrong\":0,\"act\":0}}", view.toString());
+        assertTrue(run.isEmpty());
+    }
+
+    // ---- 工具 ----
+
+    /** 一局:引擎加外面那一层,走站引擎由考题代替。 */
+    private static final class Game {
+        final DiceRunRules rules;
+        final int stops;
+        final Deque<Integer> dice = new ArrayDeque<>();
+        ObjectNode run = DiceRunEngine.state(null);
+        int now = 1;
+        boolean over;
+
+        Game(JsonNode config, int stops) throws Exception { rules = rules(config); this.stops = stops; }
+
+        Road road() { return new Road(stops, now, over); }
+
+        ObjectNode view() {
+            ObjectNode view = DiceRunEngine.view(rules, run, road());
+            view.setAll(DiceRunExtras.view(run, "豆芽", stop -> "铃声铺二楼的窗台"));
+            view.set("good", JSON.valueToTree(DiceRunEngine.good(run)));
+            return view;
+        }
+
+        boolean play(String step) throws Exception { return step(JSON.readTree(step.replace('\'', '"'))); }
+
+        boolean step(JsonNode s) {
+            if ("other".equals(s.path("by").asText())) throw new DiceRunEngine.Refusal("DR_NOT_YOURS", "找不到这一局");
+            String op = s.get("op").asText();
+            if (Arrays.asList("check", "hint", "look", "item").contains(op)) return DiceRunExtras.apply(rules, run, op, args(s), answers(s));
+            ObjectNode before = run.deepCopy();
+            String at = s.path("at").asText();
+            String kind = s.path("kind").asText(null);
+            int stop = s.path("stop").asInt();
+            int seq = s.path("seq").asInt();
+            boolean clean = s.path("clean").asBoolean();
+            boolean changed;
+            IntSupplier d20 = () -> { assertFalse(dice.isEmpty(), "多掷了一次"); return dice.poll(); };
+            switch (op) {
+                case "start": changed = DiceRunEngine.start(rules, run, s.path("pet").asText(null), d20); break;
+                case "points": changed = DiceRunEngine.points(rules, run, s.get("hp").intValue(), s.get("sta").intValue(), s.get("luck").intValue()); break;
+                case "wrong": changed = DiceRunEngine.wrong(rules, run, stop, kind); break;
+                case "stop": {
+                    clean = DiceRunExtras.clean(run, stop, clean);
+                    int next = s.path("next").asInt();
+                    boolean end = s.path("over").asBoolean();
+                    if (!s.has("next") && !s.has("over")) {
+                        for (int i = stops; i > 0; i--) if (i != stop && !done(i)) next = i;
+                        end = next == 0;
+                    }
+                    changed = DiceRunEngine.stop(rules, run, new Road(stops, next, end), stop, kind, clean, s.path("skip").asBoolean());
+                    if (changed) { now = end ? 0 : next; over = end; }
+                    break;
+                }
+                case "deed": changed = DiceRunEngine.deed(rules, run, road(), stop, s.path("hint").asBoolean()); break;
+                case "roll": changed = DiceRunEngine.roll(rules, run, road(), at, d20); break;
+                case "reroll": changed = DiceRunEngine.reroll(rules, run, at, d20); break;
+                case "accept": changed = DiceRunEngine.accept(rules, run, at); break;
+                case "heal": changed = DiceRunEngine.heal(rules, run, s.path("what").asText(), seq); break;
+                case "side": clean = s.path("right").asBoolean(); changed = DiceRunEngine.side(rules, run, seq, clean, kind); break;
+                default: throw new AssertionError("考题里有不认识的一步:" + s);
+            }
+            return DiceRunExtras.after(rules, run, before, op, stop, kind, clean, s.path("skip").asBoolean()) | changed;
+        }
+
+        private boolean done(int stop) {
+            for (JsonNode one : run.path("done")) if (one.intValue() == stop) return true;
+            return false;
+        }
+
+        /** 考题把玩家交的摊在步骤上,这里照接口装回 payload。 */
+        private static ObjectNode args(JsonNode s) {
+            ObjectNode args = JSON.createObjectNode();
+            ObjectNode payload = JSON.createObjectNode();
+            for (Map.Entry<String, JsonNode> field : s.properties()) {
+                if (Arrays.asList("stop", "seq", "do").contains(field.getKey())) args.set(field.getKey(), field.getValue());
+                if (Arrays.asList("pair", "cat", "rows", "in", "order", "text").contains(field.getKey())) payload.set(field.getKey(), field.getValue());
+            }
+            args.set("payload", payload);
+            return args;
+        }
+
+        private DiceRunJudge.Answers answers(JsonNode s) {
+            return new DiceRunJudge.Answers() {
+                @Override public Road road() { return Game.this.road(); }
+                @Override public boolean hint() { return s.path("hint").asBoolean(); }
+                @Override public JsonNode answer(ObjectNode run, int stop, String kind, String text) { return s.get("answer"); }
+            };
+        }
+    }
+
+    private static Game started(String config, int die, int hp, int sta, int luck) throws Exception {
+        Game g = new Game(JSON.readTree(config), 6);
+        g.dice.add(die);
+        g.play("{'op':'start','pet':'douya'}");
+        g.play("{'op':'points','hp':" + hp + ",'sta':" + sta + ",'luck':" + luck + "}");
+        return g;
+    }
+
+    private static String words(Game g) {
+        List<String> out = new ArrayList<>();
+        for (JsonNode one : g.view().get("log")) out.add(one.get("text").asText());
+        return out.toString();
+    }
+
+    /** 只比考题写了的字段;数组和 null 要完全一样。 */
+    private static void contains(JsonNode want, JsonNode got, String at) {
+        if (!want.isObject()) { assertEquals(want, got, at); return; }
+        assertTrue(got != null && got.isObject(), at + " 没有");
+        // passes 写了 {} 就是一张都不剩
+        if (want.isEmpty()) assertEquals(want, got, at);
+        for (Map.Entry<String, JsonNode> field : want.properties()) contains(field.getValue(), got.get(field.getKey()), at + "." + field.getKey());
+    }
+
+    /** 考题里的 hasClue / hasSide / hasSideQuestion 换成合同第 6 节的写法,其余原样。 */
+    static DiceRunRules rules(JsonNode config) throws Exception {
+        ObjectNode dice = config.deepCopy();
+        dice.remove(Arrays.asList("hasClue", "hasSide", "hasSideQuestion"));
+        dice.put("enabled", true);
+        if (config.path("hasClue").asBoolean(true)) dice.put("clue", "录音机底下压着半张船票。");
+        if (config.path("hasSide").asBoolean(true)) {
+            ObjectNode side = dice.putObject("side").put("title", "纸条上的规矩");
+            if (config.path("hasSideQuestion").asBoolean(true)) side.putObject("question").put("kind", "story").put("kit", "branch").putObject("config");
+        }
+        ObjectNode journey = JSON.createObjectNode();
+        journey.set("diceRun", dice);
+        return DiceRunRules.published(journey.toString());
+    }
+
+    /** 测试的工作目录不一定是仓库根,往上找。 */
+    private static Path contract() {
+        for (Path dir = Paths.get("").toAbsolutePath(); dir != null; dir = dir.getParent()) {
+            Path found = dir.resolve("contract/dice-run");
+            if (Files.isDirectory(found)) return found;
+        }
+        throw new AssertionError("往上找不到 contract/dice-run");
+    }
+}

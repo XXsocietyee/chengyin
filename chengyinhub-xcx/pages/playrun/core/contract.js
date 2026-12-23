@@ -1,6 +1,6 @@
 // 掷骰合同在小程序这边的唯一翻译处：路径、参数、怎么认「这一步做成了」、错误码。
 // 合同 contract/dice-run/README.md 改了，只改这里。
-const BASE = '/api/play/check/run/';
+const STATE = '/api/play/check/run/state';
 
 const allHeals = (run) => run.heals.hp + run.heals.sta;
 // 每一站各存一份判题进度（judges，支线是 "0"），来回做序号才接得上；judge 只是最近判的那一站
@@ -8,36 +8,53 @@ const judgeSeq = (run, stop) => {
   const one = (run.judges && run.judges[stop]) || (run.judge && run.judge.stop === stop ? run.judge : null);
   return one ? one.seq : 0;
 };
-const itemAt = (run, stop) => (run.items || []).find((i) => i.stop === stop);
+// 同一站可能有两件：答对送的，和宠物模式里问话送的（from 是 ask）
+const itemAt = (run, stop, from) => (run.items || []).find((i) => i.stop === stop && (i.from || '') === (from || ''));
+// 支线的提示看过几条就是几，不花幸运；主线的看 swaps
+const hintSeq = (run, stop) => (stop === 0 ? ((run.side || {}).hints || []).length : run.swaps || 0);
 
 // params(run, ...参数) → 要交的字段；landed(run, 交过的字段) → 服务器上这一步到底做成没有
 // again：断网没做成时，等玩家再扔一次，不替他补交
 const ACTIONS = {
-  start: { again: true, params: (run, pet) => ({ pet }), landed: (run) => !!run.start },
-  points: { params: (run, { hp, sta, luck }) => ({ hp, sta, luck }), landed: (run) => !!run.stat },
-  roll: { again: true, params: (run, at) => ({ at }), landed: (run, p) => !!run[p.at] },
-  reroll: { again: true, params: (run, at) => ({ at }), landed: (run, p) => !!(run[p.at] && run[p.at].rerolled) },
-  accept: { params: (run, at) => ({ at }), landed: (run, p) => !!(run[p.at] && run[p.at].final) },
+  start: { url: '/api/play/check/run/start', again: true, params: (run, pet) => ({ pet }), landed: (run) => !!run.start },
+  points: { url: '/api/play/check/run/points', params: (run, { hp, sta, luck }) => ({ hp, sta, luck }), landed: (run) => !!run.stat },
+  roll: { url: '/api/play/check/run/roll', again: true, params: (run, at) => ({ at }), landed: (run, p) => !!run[p.at] },
+  reroll: { url: '/api/play/check/run/reroll', again: true, params: (run, at) => ({ at }), landed: (run, p) => !!(run[p.at] && run[p.at].rerolled) },
+  accept: { url: '/api/play/check/run/accept', params: (run, at) => ({ at }), landed: (run, p) => !!(run[p.at] && run[p.at].final) },
   heal: {
+    url: '/api/play/check/run/heal',
     params: (run, what) => ({ what, seq: what === 'all' ? allHeals(run) : run.heals[what] }),
     landed: (run, p) => (p.what === 'all' ? allHeals(run) : run.heals[p.what]) > p.seq,
   },
-  deed: { params: (run, stop) => ({ stop }), landed: (run, p) => run.deeds.includes(p.stop) },
+  deed: { url: '/api/play/check/run/deed', params: (run, stop) => ({ stop }), landed: (run, p) => run.deeds.includes(p.stop) },
   side: {
+    url: '/api/play/check/run/side',
     params: (run, payload) => ({ seq: run.side.tries, payload: JSON.stringify(payload) }),
     landed: (run, p) => !!run.side && run.side.tries > p.seq,
   },
   check: {
+    url: '/api/play/check/run/check',
     params: (run, stop, payload) => ({ stop, seq: judgeSeq(run, stop), payload: JSON.stringify(payload) }),
     landed: (run, p) => judgeSeq(run, p.stop) > p.seq,
   },
-  hint: { params: (run, stop) => ({ stop, seq: run.swaps || 0 }), landed: (run, p) => (run.swaps || 0) > p.seq },
+  hint: {
+    url: '/api/play/check/run/hint',
+    params: (run, stop) => ({ stop, seq: hintSeq(run, stop) }),
+    landed: (run, p) => hintSeq(run, p.stop) > p.seq,
+  },
   item: {
-    params: (run, what, stop) => ({ do: what, stop }),
+    url: '/api/play/check/run/item',
+    params: (run, what, stop, from) => ({ do: what, stop, ...(from ? { from } : {}) }),
     landed: (run, p) => {
-      const it = itemAt(run, p.stop);
+      const it = itemAt(run, p.stop, p.from);
       return p.do === 'take' ? !!it && it.in === 'bag' : !it;
     },
+  },
+  // 问了一句：服务器不说哪一句带东西，断网后没看见东西就再问一次，不会多给
+  ask: {
+    url: '/api/play/check/run/ask',
+    params: (run, stop, i) => ({ stop, i }),
+    landed: (run, p) => !!itemAt(run, p.stop, 'ask'),
   },
 };
 
@@ -66,4 +83,4 @@ function isStale(a, b) {
   return a.sessionId === b.sessionId && a.stateVersion < b.stateVersion;
 }
 
-module.exports = { BASE, ACTIONS, WHY, verdict, isStale };
+module.exports = { STATE, ACTIONS, WHY, verdict, isStale };

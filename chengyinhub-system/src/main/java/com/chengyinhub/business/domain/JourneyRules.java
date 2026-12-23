@@ -134,6 +134,13 @@ public class JourneyRules {
     public boolean isNatAuto() { return natAuto; }
     public void setNatAuto(boolean natAuto) { this.natAuto = natAuto; }
 
+    /** 掷骰一局的配置,形状见 {@code DiceRunRules};没配或没开 = null 不输出,老主题冻结快照一字不变。 */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private com.fasterxml.jackson.databind.node.ObjectNode diceRun;
+
+    public com.fasterxml.jackson.databind.node.ObjectNode getDiceRun() { return diceRun; }
+    public void setDiceRun(com.fasterxml.jackson.databind.node.ObjectNode diceRun) { this.diceRun = diceRun; }
+
     public com.fasterxml.jackson.databind.node.ObjectNode getRpg() { return rpg; }
     public void setRpg(com.fasterxml.jackson.databind.node.ObjectNode rpg) { this.rpg = rpg; }
 
