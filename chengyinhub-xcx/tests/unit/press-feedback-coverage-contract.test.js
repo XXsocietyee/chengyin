@@ -218,12 +218,14 @@ const DISMISS_CEILING = {
  *  看得见的按钮、纸条、选项、标签不许登记在这里 —— 下面有反查和反例。 */
 const PLAYRUN = 'pages/playrun/components/'
 const CANVAS_HIT_CEILING = {
+  [`${PLAYRUN}q-choice/index.wxml`]: { n: 1, hits: [['qc__key', 'engine/model.js', 'function choose(i) {', 'g.a.t = i']] },
   [`${PLAYRUN}q-dot/index.wxml`]: { n: 1, hits: [['qd__key', 'engine/model.js', 'function tap(i) {', 'g.moving = true']] },
   [`${PLAYRUN}q-image/index.wxml`]: { n: 1, hits: [['qi__pick', 'engine/model.js', 'function choose(i) {', 'close(S.ring(']] },
   [`${PLAYRUN}q-match/index.wxml`]: { n: 1, hits: [['qm__key', 'engine/model.js', 'function tap(i) {', 'sel = sel === s ? null : s']] },
   [`${PLAYRUN}q-order/index.wxml`]: { n: 2, hits: [['q-order__key', 'model.js', 'function tap(k) {', 'g.sel = s'], ['q-order__tool', 'model.js', 'function run() {', 'tool.y = ']] },
   [`${PLAYRUN}q-sorting/index.wxml`]: { n: 1, hits: [['qso__hit', 'model.js', 'function tap(i) {', 'flip(i)']] },
   [`${PLAYRUN}q-spell/index.wxml`]: { n: 1, hits: [['qs__g', 'draw.js', 'down(x, y) {', 'G.down = true']] },
+  [`${PLAYRUN}q-table/index.wxml`]: { n: 3, hits: [['qt__key', 'engine/model.js', 'function pick(i, x) {', 'g.sel = i'], ['qt__key', 'engine/model.js', 'function toggle(i) {', 'g.open = '], ['qt__cut', 'engine/model.js', 'function strike(i, on, dir) {', 'r.struck = on']] },
   [`${PLAYRUN}q-story/index.wxml`]: { n: 1, hits: [['qst__key', 'engine/model.js', 'function tap(i) {', 'auto: r']] },
 }
 const LOOKS_LIKE = /(?:^|[;{\s])(?:background(?:-[a-z]+)?|border(?!-radius)(?:-[a-z]+)*|box-shadow|outline)\s*:\s*(?!none|0\b|transparent)/
@@ -253,7 +255,8 @@ function canvasHitProblems(entry, wxml, wxss, script) {
   const css = wxss.replace(/\/\*[\s\S]*?\*\//g, '')
   for (const element of elements) {
     if (!entry.hits.some(([name]) => element.classes.includes(name))) problems.push(`${element.classes.join(' ')} 没登记`)
-    if (element.inside) problems.push(`${element.classes.join(' ')} 里面有字或图,看得见`)
+    const nested = [...element.inside.matchAll(/<view\b[^>]*\bclass="([^"]*)"[^>]*>/g)].map((m) => m[1])
+    if (element.inside.replace(/<\/?view\b[^>]*>/g, '').trim() || nested.some((c) => !entry.hits.some(([name]) => c.split(/\s+/).includes(name)))) problems.push(`${element.classes.join(' ')} 里面有字或图,看得见`)
     if (LOOKS_LIKE.test(element.style)) problems.push(`${element.classes.join(' ')} 行内样式有底色或边框`)
     for (const name of element.classes) {
       for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
