@@ -3,7 +3,7 @@
 'use strict';
 const SIZES = [16, 15, 14, 13, 12, 11, 10], MAX = 4, SAY = 13, STOP = /[，。！？、；：…—～」』”’）》,.!?;:)\]%]/, OPEN = /[「『“‘（《(\[]/, END = /[。！？…!?][」』”’）》)]*$/, MID = /[，、；：,;:—][」』”’）》)]*$/, TAIL = /^[的了吗呢吧啊呀着过们得地么]/, NUM = /[一二三四五六七八九十百千两半几第]$/;
 const wide = c => (/[\x20-\x7e]/.test(c) ? (/[ ilj.,;:!'|]/.test(c) ? 0.3 : /[mwMW@]/.test(c) ? 0.9 : c === '1' ? 0.5 : 0.58) : 1);
-const len = t => [...t].reduce((n, c) => n + wide(c), 0), trim = t => t.replace(/ +$/, '');
+const len = t => [...t].reduce((n, c) => n + wide(c), 0), trim = t => t.replace(/ +$/, ''), cut = t => END.test(t.trim()) || MID.test(t.trim());   // 半句话只剩一个字落在行首、行尾，也尽量不要
 /* 断行：不许留一个字单独成行，标点跟着上一个字算一个。放不下一行时先找句子断，再找逗号断，再匀开；数字和外文单词不拆。
    和网页 proto/run/src/dice.js 的 WRAP 是同一套算法、同一组数。每行最多 per 个字宽 */
 function units(p, per) {
@@ -20,7 +20,7 @@ function row(p, per) {
       C[k] = Array(n + 1).fill(1e9); B[k] = [];
       for (let j = k; j <= n; j++) for (let i = j - 1; i >= k - 1; i--) {
         const l = w(i, j); if (l > per + 0.01 && j - i > 1) break; if (C[k - 1][i] >= 1e9 || (strict && lone(i, j))) continue;
-        const s = u[j - 1].trim(), c = C[k - 1][i] + Math.pow((l - avg) / per, 2) + (j === n || END.test(s) ? 0 : MID.test(s) ? 0.12 : 0.5 + (TAIL.test(u[j]) ? 0.3 : 0) + (NUM.test(s) ? 0.3 : 0)); if (c < C[k][j]) { C[k][j] = c; B[k][j] = i; }
+        const s = u[j - 1].trim(), c = C[k - 1][i] + Math.pow((l - avg) / per, 2) + (j === n || END.test(s) ? 0 : MID.test(s) ? 0.12 : 0.5 + (TAIL.test(u[j]) ? 0.3 : 0) + (NUM.test(s) ? 0.3 : 0) + (cut(u[j]) || (j > 1 && cut(u[j - 2])) ? 0.6 : 0)); if (c < C[k][j]) { C[k][j] = c; B[k][j] = i; }
       }
     }
     if (C[K][n] < 1e9) { const out = []; for (let k = K, j = n; k; j = B[k--][j]) out.unshift(trim(u.slice(B[k][j], j).join(''))); return out; }
