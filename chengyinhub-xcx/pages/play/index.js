@@ -4501,7 +4501,7 @@ Page({
     if (inlineCheck && !(blocks && blocks.length)) items.push({ kind: 'journeyCheck', nodeId: check.nodeId, mood: curMood });
     this._placeGoStart(items, readOnly); this._pushStoryTasks(items, nodes, blocks, readOnly, curMood);   // r17 #6:首站还没开局 → 第一章末「去起点」卡   // V3-15:故事流只放故事,没写内容不再补一句系统提示;延伸任务收进一行入口
     guardFlowDeadEnd(this, items, !readOnly && cutNode, chap0, (n) => storyGameEntry(n, curMood));   // r17-L03 渲染不变量:截断处流末无站卡也无能点的章末行 ⇒ 补站卡 + 上报一次(utils/story-tap.js)
-    if (holdCover) flowWalk.placeChapterCover(items, { kind: 'cover', text: '', url: String(chap0.cover) });
+    if (holdCover) flowWalk.placeChapterCover(items, Object.assign({ kind: 'cover', text: '', url: String(chap0.cover) }, this._dicePic(chap0)));
     if (!readOnly && claims.length) this._claimThoughts(claims);
     // 只读回看一屏可读内容都没有(只有封面或空):不开空故事页,交给回看方按走完离开
     if (readOnly && !wasOpen && !items.some((item) => item.kind !== 'cover' && item.kind !== 'divider')) {
@@ -4570,7 +4570,7 @@ Page({
    *  这一局看过就不再出现(试玩每次都看)。不是故事主题直接进故事流。 */
   _openStory() {
     const chapter = this.data.chapter || {};
-    const seen = !this.data.isPreview && !!storyResume.read(this._runSessionScope()).intro;
+    const seen = !this._diceBrief() && !this.data.isPreview && !!storyResume.read(this._runSessionScope()).intro;
     // 角色 Cast v1:开场页(开始游戏)在前,起名(C)与人物表(E1)在它之后、正文之前;没有开场页时直接先过角色门
     if (playBoot.carolSkipIntro(this, seen, storyResume)) return;
     if (!Array.isArray(chapter.blocks) || seen || this.data.storyIntro.show) { if (this._castGate(() => this.openChapterFull())) return; this.openChapterFull(); return; }
@@ -4749,7 +4749,7 @@ Page({
     storyResume.patch(this._runSessionScope(), { intro: true });   // AUDIT-PLAY 3.8:配乐不在点「开始」时起,在开章 1.2 秒后(openChapterFull)
     // N3(2026-11-21):故事开场不问定位;到点「我已到达」/ 首站开局闸时才问(_locateThen),原 P-26 进场即问已撤
     // 玩家先看封面与故事,定位弹窗不再压在开场上
-    const open = () => { if (this._flyStart(() => this.openChapterFull())) return; this.openChapterFull(); };   // parity2:出发前之后先飞一遍路线(utils/play-fly.js)
+    const open = () => { if (!this._diceDirect() && this._flyStart(() => this.openChapterFull())) return; this.openChapterFull(); };   // parity2:出发前之后先飞一遍路线(utils/play-fly.js)
     const go = () => { this.setData({ 'storyIntro.show': false }, () => this._syncStatusBar()); if (this._castGate(open)) return; open(); };
     if (this.data.reducedMotion) { go(); return; }
     this.setData({ 'storyIntro.out': true });

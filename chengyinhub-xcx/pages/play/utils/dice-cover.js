@@ -1,0 +1,66 @@
+'use strict'
+// 掷骰主题在故事页上的两处：章首图随手指揭开（组件 story-pic）、出发页的「接着上次」。由 dice-run.js 并进页面。
+// 没开掷骰时每个方法都直接返回：不加字段、不发请求。
+const imageUrl = require('../../../utils/image-url.js')
+const storyResume = require('./story-resume.js')
+const storyContinuous = require('./story-continuous.js')
+
+const methods = (send) => ({
+  /** 章首图那一段多带的字段。null = 照原来的图显示：没开掷骰、没配外观、分包没到、这张加载失败过 */
+  _dicePic(ch) {
+    if (!this.data.dice.on || !this.data.lookOn) return null
+    const id = ch.id + '-cover', raw = String(ch.cover)
+    if (!this.data.dice.ready) this._picOff = Object.assign({}, this._picOff, { [id]: raw })   // 分包还没到就先给了正文：图已经露着了，后来也不再盖
+    if ((this._picOff || {})[id] === raw) return null
+    return { pic: { id, src: imageUrl.sized(raw, 'hero', { webp: true, dpr: (this.data.imgCtx || {}).dpr }), alt: ch.description || ch.name || '', seen: storyContinuous.seen(this._runSessionScope(), 'pic:' + id), h: 0 } }
+  },
+  /** 正文铺好以后：把滚动位置交给它 */
+  _dicePicLink() {
+    const c = this.selectComponent('#sp-cover')
+    if (!c || !c.link) return
+    if (this._sky && !this._skyTop) {   // 和 story-sky.js _skyBind 同一套；关了背景层或还没量到时它不建
+      const W = wx.worklet
+      this._skyTop = W.shared(0); this._skyGx = W.shared(0); this._skyGy = W.shared(0); this._skyBound = {}
+    }
+    c.link({ host: this, scroll: '.chfull__scroll', top: this._skyTop })
+  },
+  onStoryPic(e) {
+    const { type, payload } = e.detail, i = Number(e.currentTarget.dataset.i), item = (this.data.chapterParas || [])[i]
+    if (type === 'pic-seen' && !this._chapterReadCursor) storyContinuous.markSeen(this._runSessionScope(), 'pic:' + payload.id)
+    if (type !== 'pic-fail' || !item || !item.pic || item.pic.id !== payload.id) return
+    this._picOff = Object.assign({}, this._picOff, { [payload.id]: String(item.url) })
+    this.setData({ ['chapterParas[' + i + '].pic']: null })   // 换回原来那张图，它自己会退回原图再试
+  },
+
+  /** 每次进来出发页都先出一次（网页 showBrief）。true = 这次还没出过；有没走完的一局，读到以后多一个「接着上次」 */
+  _diceBrief() {
+    if (!this.data.dice.on || this._diceBriefed) return false
+    this._diceBriefed = true
+    if (this.data.allDone && this._finSeen()) return false   // 走完、结算也看过的一局，照旧直接回到结尾
+    if (this._diceP) this._diceP.then(() => this._diceKit && this._diceKit.createRunApi({ send, topicId: this.data.topicId, activityId: this.data.activityId || undefined, sessionId: (this._routeState || {}).sessionId || undefined }).state()).then((run) => {
+      if (!run || !run.start || !this._dice || this._diceStage || !this.data.storyIntro.show) return
+      this._dice.run(run)
+      if (this._dice.resumeAt()) this.setData({ 'dice.back': true })
+    }).catch(() => {})   // 读不到就不出这一行，「出发」照样能进
+    return true
+  },
+  onDiceBack() {
+    const si = this.data.storyIntro
+    if (!si.show || si.out || !this.data.dice.back) return
+    const scope = this._runSessionScope(), here = String((this.data.chapter || {}).id), pos = storyResume.read(scope).pos
+    // 这台手机没记到读到哪一段（换了手机）：落到这一章最后做完的那一站，后面接着的就是没读的；一站都没做就从章首读。落位仍走 _resumeStory
+    const last = (this.data.nodes || []).filter((n) => n.done && String(n.chapterId) === here).pop()
+    if (last && (!pos || String(pos.chapterId) !== here)) storyResume.patch(scope, { pos: { chapterId: here, i: 0, nodeId: String(last.nodeId) } })
+    this._diceBack = true
+    this.startStoryIntro()
+  },
+  /** 从「接着上次」进来的不再飞一遍路线 */
+  _diceDirect() {
+    if (!this._diceBack) return false
+    this._diceBack = false
+    if (this.data.storyIntro.bg) this.setData({ 'storyIntro.bg': '' })
+    return true
+  },
+})
+
+module.exports = { methods }
