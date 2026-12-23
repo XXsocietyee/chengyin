@@ -409,7 +409,7 @@ function createModel(o) {
     // 收尾演完了，画面那边调
     done() {
       g.ph = 'done';
-      on('feel', 'end');
+      on('feel', 'cheer');
       on('settle', { seq: g.seq, ok: true });
     },
     // 直接到演完的样子。返回 true 说明是答对的，要画面接着合上。
