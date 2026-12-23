@@ -1,10 +1,11 @@
 'use strict'
-// 真的 pages/play 页面 + 真的 run-stage + 真的请求和流程，对着合同里的假服务器走。画面里的子组件用占位替身的动作代替手指。
+// 真的 pages/play 页面 + 真的 run-stage + 真的请求和流程，对着合同里的假服务器走。
+// 子组件照 run-stage/index.json 和 index.wxml 挂：路径指到真组件就挂真的，手指按在它自己的按钮上；还指着 ph 的才用占位动作。时间走得快十倍。
 const fs = require('node:fs'), path = require('node:path'), Module = require('node:module')
 const X = path.join(__dirname, '../../..'), RUN = path.join(X, 'pages/playrun'), H = require(path.join(X, 'tests/helpers/route-playthrough-page.js'))
 const CT = process.env.DICE_CONTRACT || path.join(X, '../contract/dice-run')
 const mock = require(path.join(CT, 'mock-server.js')), { moves } = require(path.join(RUN, 'components/run-stage/ph/model.js'))
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const { component, fast, sleep, now } = require('./mount.js')
 let users = 0
 
 // 小程序的分包异步加载，只给 dice-run.js 补上，记下取过哪个
@@ -15,18 +16,13 @@ Module.prototype._compile = function (src, file) {
   global.__fetch = (id) => { fetched.push(id); return Promise.resolve().then(() => require(path.join(path.dirname(file), id))) }
   return compile.call(this, 'require.async = global.__fetch;' + src, file)
 }
-/** 小程序的 Component，够 run-stage 用 */
-function component(file) {
-  let def; const was = global.Component; global.Component = (d) => { def = d }
-  delete require.cache[require.resolve(file)]; require(file); global.Component = was
-  const c = Object.assign({}, def.methods), on = {}
-  c.data = Object.fromEntries(Object.entries(def.properties).map(([k, v]) => [k, v.value])); Object.assign(c.data, JSON.parse(JSON.stringify(def.data)))
-  c.setData = (p, cb) => { Object.assign(c.data, p); if (cb) setImmediate(() => cb.call(c)) }
-  c.selectComponent = (id) => (c.data.d[id === '#pet' ? 'run-pet' : id.slice(1)] ? {} : null)
-  c.triggerEvent = (n, detail) => { if (on[n]) on[n]({ detail }) }
-  c.on = on; def.lifetimes.attached.call(c); return c
-}
 
+// 每个真组件：手指按下去叫的是它自己 wxml 里绑的方法
+const HAND = {
+  'run-duel': (c, i) => (c.data.ask ? (i ? () => c.onAccept() : () => c.onAgain()) : () => c.onCast()),
+  'run-open': (c) => () => c.onKeep(),
+  'run-points': (c) => () => c.onGo(),
+}
 const CH = [[1, 2], [3, 4], [5, 6], [7, 8]]
 function nodesBody(o, done, run) {
   const chapters = CH.map((ids, i) => ({ chapterId: 701 + i, name: '第' + (i + 1) + '章', sortId: i, blocks: [].concat(...[[{ type: 'text', key: 'o' + i, content: '第' + (i + 1) + '章开头。' }]], ...ids.map((n) => [{ type: 'node', nodeId: 9000 + n }, { type: 'text', key: 't' + n, content: '走过第' + n + '站。\n往前走。' }])) }))
@@ -63,19 +59,27 @@ async function open(o = {}) {
   page.selectComponent = (s) => {
     if (s !== '#diceStage') return sel(s)
     if (!page.data.dice.ready) return null
-    if (!stage.c) { const c = stage.c = component(path.join(RUN, 'components/run-stage/index.js')); c.setData({ look: page.data.dice.look, pal: page.data.dice.pal, page: page.data.dice.page }); c.on.run = (e) => page.onDiceRun(e); c.on.view = (e) => { log.push('view ' + e.detail.scene + (e.detail.step ? '/' + e.detail.step : '')); page.onDiceView(e) }; c.on.page = (e) => { log.push('page ' + e.detail.type); page.onDicePage(e) } }
+    if (!stage.c) { const c = stage.c = component(path.join(RUN, 'components/run-stage/index')); c.setData({ look: page.data.dice.look, pal: page.data.dice.pal, page: page.data.dice.page }); c.on.run = (e) => page.onDiceRun(e); c.on.view = (e) => { log.push('view ' + e.detail.scene + (e.detail.step ? '/' + e.detail.step : '')); page.onDiceView(e) }; c.on.page = (e) => { log.push('page ' + e.detail.type); page.onDicePage(e) } }
     return stage.c
   }
   const setData = page.setData; page.setData = (p, cb) => { Object.keys(p).forEach((k) => { if (k === 'dice.fall' && p[k]) log.push('fall ' + p[k].split('#')[0]) }); setData(p, cb) }
   const w = { page, log, done, call, stage, user, asked, H, app,
     get run() { return stage.c && stage.c._s && stage.c._s.run }, get scene() { return page.data.dice.scene },
-    async until(fn, why, ms = 4000) { const t = Date.now(); while (!fn()) { if (Date.now() - t > ms) throw new Error('等不到：' + why + '；现在 ' + w.scene + ' ' + JSON.stringify(log.slice(-8))); await sleep(5) } },
+    async until(fn, why, ms = 4000) { const t = now(); while (!fn()) { if (now() - t > ms) throw new Error('等不到：' + why + '；现在 ' + w.scene + ' ' + JSON.stringify(log.slice(-8))); await sleep(5) } },
     /** 点画面上那个组件的第 i 个动作 */
-    async tap(part, i = 0) { await w.until(() => stage.c && stage.c.data.d[part], part + ' 出现'); const m = moves(part, stage.c.data.d[part], stage.c.data.run)[i]; if (!m) throw new Error(part + ' 没有动作'); log.push('tap ' + part + ' ' + m.text); if (m.on === 'act') stage.c.onAct({ detail: { type: m.name, payload: m.payload } }); else stage.c.onDone({ currentTarget: { dataset: { part } }, detail: m.detail }) },
+    async tap(part, i = 0) { await w.until(() => stage.c && stage.c.data.d[part], part + ' 出现'); const real = stage.c.kids[part]; if (real) return w.hand(part, i, real); const m = moves(part, stage.c.data.d[part], stage.c.data.run)[i]; if (!m) throw new Error(part + ' 没有动作'); log.push('tap ' + part + ' ' + m.text); if (m.on === 'act') stage.c.onAct({ detail: { type: m.name, payload: m.payload } }); else stage.c.onDone({ currentTarget: { dataset: { part } }, detail: m.detail }) },
+    /** 真组件：手指按它自己的按钮，一直按到它发出那个动作或者演完 */
+    async hand(part, i, c) {
+      const seen = c.sent.length, press = HAND[part](c, i)
+      if (part === 'run-duel' && i === 0 && stage.c.data.run[{ first: 'start' }[stage.c.data.d[part].kind] || stage.c.data.d[part].kind]) return w.until(() => c.sent.some((e) => e[0] === 'done') || !c.live, part + ' 演完', 9000)
+      await w.until(() => { if (c.sent.length === seen && c.live) press(); return !c.live || c.sent.slice(seen).some((e) => (e[0] === 'act' || e[0] === 'done')) }, part + ' 有反应', 9000)
+      log.push('hand ' + part + ' ' + JSON.stringify((c.sent.slice(seen).find((e) => (e[0] === 'act' || e[0] === 'done')) || [])[1] || {}))
+    },
     async enter() { page.loadData(true); await sleep(30); if (page.data.storyIntro.show) { log.push('intro'); page.setData({ 'storyIntro.show': false }); page.openChapterFull() } await sleep(20) },
     /** 走完下一站；这一章读完了先点「下一章」 */
     async stop(kind) { if (page._chapterTrailNext) { page.onStoryDone(); await sleep(60) } const n = done.size + 1; call('GET', '/dev/stop', { topicId: o.topic, stop: n, kind: kind || 'image' }); done.add(n); page.loadData(); await sleep(170) },
     close() { if (stage.c) stage.c.stop(); page._playDisposed = true; page._diceFree() } }
   return w
 }
+fast()
 module.exports = { open, fetched, sleep, mock, H, X }
