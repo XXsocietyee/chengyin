@@ -1,0 +1,10 @@
+<view wx:if="{{show && data}}" class="qt" style="{{ink}}">
+  <canvas type="2d" class="qt__cv" style="{{cv}}" />
+  <view class="qt__hand" style="{{cv}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel" />
+  <view wx:for="{{rules}}" wx:key="i" class="qt__key" style="{{item.box}}" data-i="{{index}}" bindtap="onRule" aria-role="button" aria-label="{{item.name}}" />
+  <block wx:for="{{rows}}" wx:key="id">
+    <view wx:if="{{!item.off}}" class="qt__key" style="{{item.box}}" data-i="{{index}}" bindtap="onPick" aria-role="button" aria-label="{{item.name}}"><view class="qt__cut" data-i="{{index}}" catchtap="onCut" aria-role="button" aria-label="{{item.cut}}" /></view>
+  </block>
+  <view wx:if="{{all}}" class="qt__all" style="{{all}}" bindtap="onAll" aria-role="button">全部恢复</view>
+  <view class="qt__live" aria-live="polite">{{live}}</view>
+</view>
