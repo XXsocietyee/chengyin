@@ -139,6 +139,8 @@ function createModel(o) {
     if (onT) {
       if (g.over) {
         wipe();
+        on('busy', true); // 又去拿工具了，外壳让宠物抬头
+        on('busy', false);
         return true;
       }
       g.sel = null;

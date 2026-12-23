@@ -9,7 +9,7 @@
 .rp__fold { position: absolute; left: 125px; top: 47px; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; transition: transform .12s, opacity .12s; pointer-events: auto; }
 .rp__knob { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 13px; background: rgba(255, 255, 255, .92); box-shadow: 0 2px 8px rgba(0, 0, 0, .2); } /* ds-ok 原型 .pt__fold */
 .rp__chev { width: 7px; height: 7px; margin-left: -3px; box-sizing: border-box; border-top: 2px solid #111; border-right: 2px solid #111; transform: rotate(45deg); } /* ds-ok 原型 .pt__fold */
-.rp__say { position: absolute; box-sizing: border-box; background: #fff; color: #111; font-family: -apple-system, "PingFang SC", sans-serif; font-weight: 600; line-height: 1.4; box-shadow: 0 8px 24px rgba(0, 0, 0, .2); text-align: center; transition: transform .12s, opacity .12s; animation: rp-in .2s ease backwards, rp-say .28s cubic-bezier(.2, .9, .3, 1.2) backwards; } /* ds-ok 原型 .pt__bub */
+.rp__say { position: absolute; box-sizing: border-box; background: #fff; color: #111; font-family: -apple-system, "PingFang SC", sans-serif; font-weight: 600; line-height: 1.4; box-shadow: 0 8px 24px rgba(0, 0, 0, .2); text-align: center; transition: opacity .2s ease, transform .28s cubic-bezier(.2, .9, .3, 1.2); } /* ds-ok 原型 .pt__bub */
 .rp__say--r { border-radius: 18px 18px 5px 18px; transform-origin: 90% 100%; } /* ds-ok 原型气泡的尖角 */
 .rp__say--l { border-radius: 18px 18px 18px 5px; transform-origin: 10% 100%; } /* ds-ok 原型气泡的尖角 */
 /* 故事角落：原型的数乘上那时的大小 .9 */
@@ -19,24 +19,15 @@
 .rp__say--t { border-radius: 15px 4px 15px 15px; transform-origin: 100% 0; } /* ds-ok 原型 .is-low 气泡 */
 .rp__line { white-space: nowrap; }
 .rp__say.is-act { pointer-events: auto; text-decoration: underline; }
-.rp__say.is-na { animation: rp-na .52s ease-out; }
-.rp__say.is-nb { animation: rp-nb .52s ease-out; }
-.rp__say.is-nstill { animation: none; box-shadow: 0 0 0 4px rgba(255, 255, 255, .5), 0 8px 24px rgba(0, 0, 0, .3); } /* ds-ok 减弱动态时的静止高亮 */
-/* 收掉：淡出去、往下沉一点；收起和叫回来：跟着身子一起转。身子绕自己右下角转，换算到气泡的右上角就是挪 50、30 再转 */
-.rp__say.is-bye { pointer-events: none; animation: rp-out .2s ease both, rp-sink .28s cubic-bezier(.2, .9, .3, 1.2) both; }
-.rp__say--hr.is-push { transform-origin: 100% 0; animation: rp-out .2s ease both, rp-push .45s cubic-bezier(.3, 1.2, .4, 1) both; }
-.rp__say--hr.is-pull { transform-origin: 100% 0; animation: rp-in .2s ease both, rp-pull .45s cubic-bezier(.3, 1.2, .4, 1) both; }
-.rp__say.is-quiet { animation: none; }
-@keyframes rp-in { 0% { opacity: 0; } 100% { opacity: 1; } }
-@keyframes rp-out { 0% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes rp-say { 0% { transform: translateY(8px) scale(.94); } 100% { transform: translateY(0) scale(1); } }
-@keyframes rp-sink { 0% { transform: translateY(0) scale(1); } 100% { transform: translateY(8px) scale(.94); } }
-@keyframes rp-push { 0% { transform: translate(0, 0) rotate(0deg); } 100% { transform: translate(50px, 30px) rotate(-16deg); } }
-@keyframes rp-pull { 0% { transform: translate(50px, 30px) rotate(-16deg); } 100% { transform: translate(0, 0) rotate(0deg); } }
+.rp__say.is-nstill { box-shadow: 0 0 0 4px rgba(255, 255, 255, .5), 0 8px 24px rgba(0, 0, 0, .3); } /* ds-ok 减弱动态时的静止高亮 */
+/* 收掉：淡出去、往下沉一点；弹出来倒着走一遍。收起和叫回来：跟着身子一起转。身子绕自己右下角转，换算到气泡的右上角就是挪 50、30 再转 */
+.rp__say.is-bye, .rp__say.is-pre { opacity: 0; transform: translateY(8px) scale(.94); }
+.rp__say.is-bye { pointer-events: none; }
+.rp__say--hr.is-push, .rp__say--hr.is-pull { transform-origin: 100% 0; transition: opacity .2s ease, transform .45s cubic-bezier(.3, 1.2, .4, 1); }
+.rp__say--hr.is-push, .rp__say--hr.is-pull.is-pre { transform: translate(50px, 30px) rotate(-16deg); }
+.rp__say.is-pre, .rp__say--hr.is-pull.is-pre { transition: none; }
 .rp-press { opacity: .86; transform: scale(.95); }
+.rp__say.rp-press { opacity: .86; transform: scale(.95); transition-duration: .12s; }
 /* 减弱动态：循环和进出都停，直接是最后的样子；按下去只变淡，不缩 */
-.rp--reduced .rp__say, .rp--reduced .rp__say.is-na, .rp--reduced .rp__say.is-nb, .rp--reduced .rp__say.is-bye, .rp--reduced .rp__say.is-push, .rp--reduced .rp__say.is-pull { animation: none; }
-.rp--reduced .rp__body, .rp--reduced .rp__fold, .rp--reduced .rp__say { transition: none; }
-.rp--reduced .rp-press { opacity: .7; transform: none; }
-@keyframes rp-na { 0%, 100% { transform: scale(1); } 40% { transform: translateY(-5px) scale(1.07); } 75% { transform: scale(.98); } }
-@keyframes rp-nb { 0%, 100% { transform: scale(1); } 40% { transform: translateY(-5px) scale(1.07); } 75% { transform: scale(.98); } }
+.rp--reduced .rp__body, .rp--reduced .rp__fold, .rp--reduced .rp__say, .rp--reduced .rp__say.is-push, .rp--reduced .rp__say.is-pull { transition: none; }
+.rp--reduced .rp-press, .rp--reduced .rp__say.rp-press { opacity: .7; transform: none; }
