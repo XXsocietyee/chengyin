@@ -1,0 +1,450 @@
+// 进题：故事里正在读的那几行字自己变成题。八种题各有各的变法，都从字、行、标点里来；四个主题动法不同。
+// 照搬原型 kit/entry.js；句号那种（choice-dot）从 kinds/choice/play/7-dot.js 的进场来。
+//
+//   const Z = gait(look, { C, W, H, y0, dpr, top });   一次进场一个
+//   const story = chars(ctx, from, C) 或 fromText(ctx, 题面, {…});
+//   clock.kick(() => { const r = enter('order', ctx, clock.now() - t0, story, Z); … return r < 2; });
+// enter 回 0 还在变 | 1 题可以出来了（上面还有一点没散完）| 2 演完，把画布拿掉。最长 1.2 秒。
+const { mix, ease, mixHex } = require('./u.js');
+const { pack } = require('./pack.js');
+
+const { seg, out: eo, in: ei, io, back } = ease;
+const END = 1.2;
+const PI = Math.PI;
+
+// 主题的动法：星尘顺滑，纸本一格一格（定格动画），末世带震，城市会闪。
+// o：C 颜色、W H 整屏多大、y0 题面底边、dpr 画布真正的倍数、top 画布左上角在整屏的哪一行、
+//    reduced 减弱动态，直接演完，avoid 不许飞出去的字（选字题把候选字放进来，免得剧透）、holes 句号题每个圆的 [x, y]
+function gait(look, o) {
+  const Z = Object.assign({ W: 390, H: 844, y0: 155, dpr: 2, top: 0, avoid: '', holes: null, reduced: false }, o);
+  Z.look = look;
+  Z.t = (t) => (look === 'paper' ? Math.floor(t * 15) / 15 : t);
+  Z.shake = look === 'survival' ? 1 : 0;
+  Z.blink = look === 'cyber' ? 1 : 0;
+  return Z;
+}
+
+// 画一个字。q：{ c 字, x 左, y 基线, w 宽, z 字号, f 字体, col 颜色, a 透明度 }
+function chr(c, q, x, y, opt) {
+  const o = opt || {};
+  if (o.a != null && o.a <= 0.004) return;
+  c.save();
+  c.globalAlpha *= (o.a == null ? 1 : o.a) * q.a;
+  c.font = q.f;
+  c.fillStyle = o.col || q.col;
+  c.textBaseline = 'alphabetic';
+  if (o.r || o.sx != null || o.sy != null) {
+    c.translate(x + q.w / 2, y - q.z * 0.36);
+    if (o.r) c.rotate(o.r);
+    c.scale(o.sx == null ? 1 : o.sx, o.sy == null ? 1 : o.sy);
+    c.fillText(q.c, -q.w / 2, q.z * 0.36);
+  } else c.fillText(q.c, x, y);
+  c.restore();
+}
+
+function stroke(c, p, col, w) {
+  c.strokeStyle = col;
+  c.lineWidth = w;
+  c.lineJoin = c.lineCap = 'round';
+  c.beginPath();
+  p.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])));
+  c.stroke();
+}
+
+// ---- 字从哪来 ----
+const NOH = '，。、；：？！）」』》”’…—,.;:?!)';
+
+// 外壳给的几段字和位置 → 一个字一个字的位置。
+// from：[{ text, x, y, w, h?, z 字号, lh 行高, f? 字体, weight?, col?, a? }]，x y w h 是那一段在屏幕上的框，页面像素。
+// o：top、bottom 只收整屏里这一段的字（卷出去的不要），limit 最多几个字，从后往前留
+function chars(c, from, C, opt) {
+  const o = Object.assign({ top: 96, bottom: 840, limit: 500 }, opt);
+  const r = [];
+  let ln = -1;
+  c.save();
+  (from || []).forEach((p, pi) => {
+    const s = String(p.text || '');
+    if (!s.trim() || p.x == null || p.y == null) return;
+    const z = p.z || 17;
+    const lh = p.lh || z * 1.8;
+    const w = p.w || 1e9;
+    const f = p.f || `${p.weight || 400} ${z}px ${C.face}`;
+    let x = 0;
+    let row = 0;
+    c.font = f;
+    ln += 1;
+    Array.from(s).forEach((ch) => {
+      if (ch === '\n') {
+        x = 0;
+        row += 1;
+        ln += 1;
+        return;
+      }
+      const cw = c.measureText(ch).width;
+      if (x > 0 && x + cw > w + 0.5 && NOH.indexOf(ch) < 0) {
+        x = 0;
+        row += 1;
+        ln += 1;
+      }
+      if (ch.trim()) {
+        const mid = p.y + (row + 0.5) * lh;
+        r.push({
+          c: ch, x: p.x + x, w: cw, y: mid + z * 0.36, t: mid - z * 0.7, h: z * 1.4,
+          f, z, col: p.col || C.ink, a: p.a == null ? 1 : p.a, ln, p: pi,
+        });
+      }
+      x += cw;
+    });
+  });
+  c.restore();
+  const see = r.filter((q) => q.t + q.h >= o.top && q.t <= o.bottom).slice(-o.limit);
+  // 空行和卷出去的行去掉以后，行号重新从 0 连着排
+  let was = null;
+  let no = -1;
+  see.forEach((q) => {
+    if (q.ln !== was) {
+      was = q.ln;
+      no += 1;
+    }
+    q.ln = no;
+  });
+  return see;
+}
+
+// 故事里没有位置时，从题面自己的字长出来
+function fromText(c, text, C, box) {
+  const b = Object.assign({ x: 28, y: 122, w: 334, z: 20, lh: 32.4, weight: 500 }, box);
+  return chars(c, [Object.assign({ text }, b)], C, { top: 0, bottom: 1e9 });
+}
+
+// ---- 八种变法。t 秒，S 是那些字，Z 是动法 ----
+const E = {
+  // 选字：一个字从句子里被抽走，原地留下空格
+  spell(c, t, S, Z) {
+    if (!Z.pk) {
+      const skip = `的了着是在和与${Z.avoid}`;
+      Z.pk = S.filter((q) => /[\u4e00-\u9fff]/.test(q.c) && skip.indexOf(q.c) < 0).pop() || Z.mid;
+    }
+    const m = Z.pk;
+    const k = io(seg(t, 0.18, 0.85));
+    const a = 1 - seg(t, 0.8, 1.15);
+    S.forEach((q) => {
+      if (q === m) return;
+      const d = Math.hypot(q.x - m.x, q.y - m.y);
+      const u = seg(t, 0.3 + d / 900, 0.62 + d / 900);
+      chr(c, q, q.x + (q.x - m.x) * u * 0.22, q.y + (q.y - m.y) * u * 0.22, { a: 1 - u });
+    });
+    c.save();
+    c.globalAlpha *= seg(t, 0.12, 0.25) * (1 - seg(t, 0.75, 1));
+    c.strokeStyle = m.col;
+    c.lineWidth = 1.4;
+    c.strokeRect(m.x - 1, m.y - m.z * 0.95, m.w + 2, m.z * 1.16);
+    c.restore();
+    const s = 1 + k * 7;
+    chr(c, m, mix(m.x, Z.W / 2 - m.w / 2, k), mix(m.y, Z.y0 + 200, k) - Math.sin(k * 3.14) * 30, { a, sx: s, sy: s });
+    return t > 0.85 ? 1 : 0;
+  },
+  // 排序：一行一行变成条子，先换了次序，再从两边抽走
+  order(c, t, S, Z) {
+    const n = Z.last + 1;
+    const gap = Math.min(0.035, 0.12 / Math.max(1, n - 1)); // 行多的时候挤一挤，1.2 秒内走完
+    const rows = [];
+    S.forEach((q) => {
+      rows[q.ln] = q;
+    });
+    for (let l = 0; l < n; l += 1) {
+      const p = n < 2 ? 0 : (l * 2 + 1) % (n + (n % 2 ? 0 : 1));
+      const k = io(seg(t, 0.16 + l * gap * (6 / 7), 0.62 + l * gap * (6 / 7)));
+      const off = ei(seg(t, 0.72 + l * gap, 1.08 + l * gap));
+      const dy = ((rows[p] || rows[l]).y - rows[l].y) * k;
+      const dx = Math.sin(k * 3.14) * (l % 2 ? 46 : -46) + off * (l % 2 ? 1 : -1) * (Z.W + 40);
+      c.save();
+      c.globalAlpha *= 0.13 * seg(t, 0, 0.2);
+      c.fillStyle = Z.C.ink;
+      c.fillRect(18 + dx, rows[l].t + dy + 1, Z.W - 36, rows[l].h - 2);
+      c.restore();
+      S.forEach((q) => {
+        if (q.ln === l) chr(c, q, q.x + dx, q.y + dy);
+      });
+    }
+    return t > 0.95 ? 1 : 0;
+  },
+  // 连线：整段从中间裂开，两半各退一边
+  match(c, t, S, Z) {
+    const half = Z.W / 2;
+    const cy = Z.H * (500 / 844);
+    const y0 = S[0].t - 16;
+    const y1 = Z.ly + 20;
+    const dn = eo(seg(t, 0, 0.34));
+    const k = io(seg(t, 0.34, 0.95));
+    const zig = (y) => half + (Math.floor(y / 13) % 2 ? 7 : -7) + Math.sin(y * 0.37) * 5;
+    const p = [];
+    for (let y = y0; y <= mix(y0, y1, dn); y += 6.5) p.push([zig(y), y]);
+    [-1, 1].forEach((s) => {
+      c.save();
+      c.globalAlpha *= 1 - seg(t, 0.75, 1.05);
+      c.translate(half + s * k * 190, cy);
+      c.rotate(s * k * 0.05);
+      c.translate(-half, -cy);
+      S.forEach((q) => {
+        if (q.x + q.w / 2 < zig(q.y) === s < 0) chr(c, q, q.x, q.y);
+      });
+      if (p.length > 1) stroke(c, p, Z.C.ink, 1.3);
+      c.restore();
+    });
+    if (t > 1.1) return 2;
+    return t > 0.78 ? 1 : 0;
+  },
+  // 分类：一根线绕住最后几句，再掐成两个圈
+  sorting(c, t, S, Z) {
+    const half = Z.W / 2;
+    const cy = Z.ly - 24;
+    const k = eo(seg(t, 0.04, 0.5));
+    const s = io(seg(t, 0.58, 1.05));
+    const N = 80;
+    const p = [];
+    S.forEach((q) => {
+      const near = Math.abs(q.y - cy) < 50;
+      const u = near ? s : seg(t, 0.1, 0.45);
+      const dx = near ? (q.x < half ? -1 : 1) * s * 26 : 0;
+      chr(c, q, q.x + dx, q.y - (near ? 0 : u * 10), { a: near ? 1 - seg(t, 0.7, 1.05) : 1 - u });
+    });
+    for (let i = 0; i <= N * k; i += 1) {
+      const a = (i / N) * 6.283 - 1.2;
+      const x = Math.cos(a);
+      p.push([half + x * (half - 17), cy + Math.sin(a) * 56 * (1 - s * 0.96 * Math.exp(-x * x * 9))]);
+    }
+    c.save();
+    c.globalAlpha *= 1 - seg(t, 0.95, END);
+    stroke(c, p, Z.C.ink, 2.4);
+    c.restore();
+    return t > 0.92 ? 1 : 0;
+  },
+  // 剧情选择：别的句子退下去，最后一句被一笔描过，笔没停，往下走
+  story(c, t, S, Z) {
+    const k = io(seg(t, 0.1, 0.7));
+    const go = ei(seg(t, 0.72, 1.1));
+    const x = mix(Z.x0, Z.x1, k);
+    const p = [[mix(Z.x0, Z.x1, go), Z.ly + 7], [x, Z.ly + 7]];
+    S.forEach((q) => {
+      const e = q.ln === Z.last;
+      const wait = (Z.last - q.ln) * 0.04;
+      const u = seg(t, 0.04 + wait, 0.34 + wait);
+      const w = e ? seg(x, q.x - 6, q.x + 16) : 0;
+      chr(c, q, q.x, q.y - (e ? Math.sin(w * 3.14) * 5 : u * 12), {
+        a: e ? (0.55 + 0.45 * w) * (1 - seg(t, 0.8, 1.05)) : 1 - u,
+      });
+    });
+    if (go > 0) {
+      p.push([Z.x1 + go * 20, Z.ly + 7 + go * 60]);
+      p.push([mix(Z.x1, 60, go), Z.ly + 7 + go * 210]);
+    }
+    c.save();
+    c.globalAlpha *= 1 - seg(t, 1, END);
+    stroke(c, p, Z.C.ink, 2.6);
+    c.restore();
+    return t > 0.95 ? 1 : 0;
+  },
+  // 选择（竹简）：行距收紧，每行字压成一根线
+  choice(c, t, S, Z) {
+    const n = Z.last + 1;
+    const cy = mix(Z.y0, Z.H - 40, 0.5);
+    S.forEach((q) => {
+      const k = ei(seg(t, 0.02 + Math.abs(q.ln - n / 2) * 0.02, 0.46));
+      const g = io(seg(t, 0.4, 0.82));
+      const y = mix(q.y - q.z * 0.36, cy + (q.ln - (n - 1) / 2) * 5, Math.max(k * 0.5, g));
+      chr(c, q, mix(q.x, 24 + (q.x - 24) * 1.02, k), y + q.z * 0.36, {
+        sy: Math.max(0.05, 1 - k * 0.95), sx: 1 + k * 0.12, a: 1 - seg(t, 0.84, 0.98),
+      });
+    });
+    if (t > 1) return 2;
+    return t > 0.8 ? 1 : 0;
+  },
+  // 选图：一枚镜片扫过这几行字，贴到眼前
+  image(c, t, S, Z) {
+    const a = io(seg(t, 0.05, 0.72));
+    const big = ei(seg(t, 0.7, 1.12));
+    const x = mix(60, Z.W - 140, a);
+    const y = Z.ly - 70 + Math.sin(a * 5) * 34;
+    const r = eo(seg(t, 0, 0.2)) * 62 + big * 620;
+    const m = 1.75 + big * 3;
+    c.save();
+    c.beginPath();
+    c.rect(0, 0, Z.W, Z.H);
+    c.arc(x, y, r, 0, 7, true);
+    c.clip();
+    S.forEach((q) => chr(c, q, q.x, q.y, { a: mix(1, 0.35, seg(t, 0, 0.3)) }));
+    c.restore();
+    c.save();
+    c.beginPath();
+    c.arc(x, y, r, 0, 7);
+    c.clip();
+    c.globalAlpha *= 1 - big;
+    c.translate(x, y);
+    c.scale(m, m);
+    c.translate(-x, -y);
+    S.forEach((q) => {
+      if (Math.hypot(q.x - x, q.y - y) < 80) chr(c, q, q.x, q.y);
+    });
+    c.restore();
+    c.save();
+    c.globalAlpha *= 1 - big;
+    c.strokeStyle = Z.C.ink;
+    c.lineWidth = 3;
+    c.beginPath();
+    c.arc(x, y, r, 0, 7);
+    c.stroke();
+    c.restore();
+    return t > 0.9 ? 1 : 0;
+  },
+  // 选择（句号）：最后那个「。」胀到比屏幕还大，字被罩进去的地方反色，再一群一群掉进各自的圆。
+  // 原型这一段 2.05 秒，后半是题自己的圆和标题长出来；这里压到 1.2 秒，只管胀和字，回 1 以后底色归题自己画
+  'choice-dot': function dot(c, now, S, Z) {
+    const t = now * 1.25;
+    if (!Z.P) {
+      Z.P = pack(Z.C, Z.look, Z.dpr);
+      Z.dot = S.filter((q) => q.c === '。').pop() || null;
+      const d = Z.dot || Z.end[Z.end.length - 1];
+      Z.at = [d.x + d.w * 0.3, d.y - d.z * 0.12, d.z * 0.17];
+    }
+    const G = ground(Z.P);
+    const [dx, dy, dz] = Z.at;
+    const p = seg(t, 0.34, 1.02);
+    const R = Math.hypot(Math.max(dx, Z.W - dx), Math.max(dy, Z.H - dy)) + 40;
+    const r = mix(dz * (1 + back(seg(t, 0.04, 0.34)) * 2.4), R, Math.pow(p, 2.8));
+    const holes = Z.holes && Z.holes.length ? Z.holes : null;
+    const inside = () => S.forEach((q, j) => {
+      if (q === Z.dot) return;
+      const o = holes ? holes[j % holes.length] : [Z.W / 2, Z.H * 0.72];
+      const u = expo(seg(t, 0.8 + (j % 11) * 0.012, 1.36 + (j % 11) * 0.012));
+      const x = mix(q.x + q.w / 2, o[0] + (((j * 37) % 17) - 8) * 2, u);
+      const y = mix(q.y - q.z * 0.36, o[1] + (((j * 53) % 17) - 8) * 2, u);
+      chr(c, q, x - q.w / 2, y + q.z * 0.36, {
+        col: G.f, sx: 1 - u * 0.5, sy: 1 - u * 0.5, r: u * ((j % 5) - 2) * 0.6, a: 1 - seg(u, 0.86, 1),
+      });
+    });
+    if (p >= 1) {
+      inside();
+      return 1;
+    }
+    S.forEach((q) => {
+      if (q !== Z.dot) chr(c, q, q.x, q.y);
+    });
+    flood(c, Z.P, G, dx, dy, r, p, () => {
+      c.fillStyle = G.b;
+      c.fillRect(-20, -20, Z.W + 40, Z.H + 40);
+      inside();
+    });
+    if (p <= 0) {
+      c.save();
+      c.globalCompositeOperation = 'destination-out';
+      c.beginPath();
+      c.arc(dx, dy, r * 0.56, 0, 7);
+      c.fill();
+      c.restore();
+    }
+    return 0;
+  },
+};
+
+function expo(k) {
+  if (k <= 0) return 0;
+  if (k >= 1) return 1;
+  return k < 0.5 ? Math.pow(2, 18 * k - 9) / 2 : (2 - Math.pow(2, 9 - 18 * k)) / 2;
+}
+
+// 句号题第一张底：b 底色 f 字色 t 灯管色。q-dot 打开时的底色要和这个一样，接缝才看不出来
+function ground(S) {
+  if (S.mat === 'stardust') return { b: S.ink, f: S.bg };
+  if (S.mat === 'paper') return { b: S.pal[0], f: S.lt ? S.bl[0][1] : '#1C1A18' };
+  if (S.mat === 'survival') return { b: S.hot, f: '#141819' };
+  return {
+    b: mixHex(S.lt ? '#ffffff' : '#05060c', S.pal[0], 0.2),
+    f: S.lt ? mixHex(S.pal[0], '#000000', 0.25) : S.pal[0],
+    t: S.pal[0],
+  };
+}
+
+// 四个主题换的是「怎么胀」：星尘一刀切；纸本先压一块错版；末世一条条钢闸错开推；城市一圈圈灯管往外点亮
+function flood(c, S, G, x, y, r, p, fn) {
+  c.save();
+  if (S.mat === 'paper') {
+    c.save();
+    c.globalCompositeOperation = 'multiply';
+    c.fillStyle = G.b;
+    c.beginPath();
+    c.arc(x - 26 * p, y - 20 * p, r * 1.22 + 8, 0, 7);
+    c.fill();
+    c.restore();
+  }
+  if (S.mat === 'cyber') {
+    c.save();
+    c.strokeStyle = c.shadowColor = G.t;
+    for (let i = 6; i >= 0; i -= 1) {
+      c.globalAlpha = i ? 0.55 - i * 0.07 : 1;
+      c.shadowBlur = S.glow * 1.6;
+      c.lineWidth = i ? 2 : 5;
+      c.beginPath();
+      c.arc(x, y, r + i * i * 5 * (p * 3 + 0.2), 0, 7);
+      c.stroke();
+    }
+    c.restore();
+  }
+  c.beginPath();
+  if (S.mat === 'survival') {
+    const off = p > 0 ? Math.sin(p * PI) * 190 : 0;
+    const n = 9 + Math.floor(p * 14);
+    const h = (r * 2) / n;
+    for (let i = 0; i < n; i += 1) {
+      const v = -r + h * (i + 0.5);
+      const d = off ? (off * (((i * 7) % 5) - 2)) / 2 : 0;
+      const w = Math.max(0, Math.sqrt(Math.max(0, r * r - v * v)) * (1 - Math.abs(d) / (r * 5 + 1)));
+      c.rect(x - w + d, y + v - h / 2, w * 2, h - (off ? 2.5 : 0) + 0.4);
+    }
+  } else c.arc(x, y, r, 0, 7);
+  c.clip();
+  fn();
+  c.restore();
+}
+
+// 每帧一次：清画布、套上这个主题的动法、画。看文件开头
+function enter(kind, c, sec, story, Z) {
+  const t = Z.t(sec);
+  c.setTransform(Z.dpr, 0, 0, Z.dpr, 0, 0);
+  c.globalAlpha = 1;
+  c.shadowBlur = 0;
+  c.clearRect(0, 0, Z.W, Z.H);
+  if (Z.reduced || !E[kind] || !story || !story.length || sec >= END) return 2;
+  if (!Z.end) {
+    Z.last = story.reduce((m, q) => Math.max(m, q.ln), 0);
+    Z.end = story.filter((q) => q.ln === Z.last);
+    const tail = Z.end[Z.end.length - 1];
+    Z.mid = Z.end[Z.end.length >> 1];
+    Z.ly = Z.mid.y;
+    Z.x0 = Z.end[0].x;
+    Z.x1 = tail.x + tail.w;
+  }
+  c.save();
+  c.translate(0, -Z.top);
+  if (Z.blink && t > 0.08 && Math.sin(t * 91) > 0.82) c.globalAlpha = 0.45;
+  if (Z.shake) {
+    // 抖法跟时间走，不用随机数，重放出来一样
+    const k = 3 * Math.max(0, 1 - Math.abs(t - 0.3) * 5);
+    const r = (s) => {
+      const v = Math.sin(t * 9127.1 + s) * 43758.5;
+      return v - Math.floor(v) - 0.5;
+    };
+    c.translate(r(1.7) * k, r(8.3) * k);
+  }
+  if (Z.blink) {
+    c.shadowColor = Z.C.acc;
+    c.shadowBlur = 7 * Z.dpr;
+  }
+  const r = E[kind](c, t, story, Z);
+  c.restore();
+  return r;
+}
+
+const KINDS = Object.keys(E);
+
+module.exports = { enter, gait, chars, fromText, chr, ground, KINDS, END };
