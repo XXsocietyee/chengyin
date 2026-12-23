@@ -25,9 +25,17 @@ t('连线一次一对，按 nodeId 问，全对了再整份交一次', () => {
 t('重进从判过的那里接着做', () => { const s = rig(KIT.match, { run: { v: 1, enabled: false, judges: { 9004: { kind: 'match', seq: 1, result: 'step', bad: [], done: { pairs: [['a', '1']] } } } } }); eq([s.v().data.done.pairs, s.v().phase], [[['a', '1']], 'play']); });
 t('接口问不到：整份交，和现在一样', () => { for (const run of [null, undefined, {}]) { const s = rig(KIT.order, { run }); eq(s.v().data.step, false); s.ans({ order: ['x', 'y', 'z'] }); eq(s.acts[0].type, 'kitaction'); } });
 t('掷骰的局照旧按站号问', () => { eq(C.slot({ run: { v: 1, enabled: true }, stop: 5, node: 9004 }), { stop: 5 }); eq(C.slot({ run: { v: 1, enabled: true }, node: 9004 }), null); eq(C.slot({ run: { v: 1, enabled: false }, stop: 0, node: 9004 }), null); });
-t('题目自己的冷却：答错以后等够了再发', () => {
+t('题目自己的冷却不拦逐步判：错一步马上能再试', () => {
   const s = rig(KIT.order, { kit: { mistakeCooldownSec: 5 } }); s.ans({ order: ['y', 'x', 'z'] }); s.judge({ seq: 1, result: 'wrong', bad: ['x'], done: {} }); s.go(100); s.m.settle({ seq: 1 }, s.at());
-  s.ans({ order: ['x', 'y', 'z'] }); eq(s.acts.length, 1); s.go(4000); eq(s.acts.length, 1); s.go(1000); eq(s.acts.length, 2);
+  s.ans({ order: ['x', 'y', 'z'] }); eq(s.acts.length, 2);
+});
+t('排错的大字：服务器只说每一截头一条在第几，后面照交的顺序数', () => {
+  const s = rig(KIT.order); s.ans({ order: ['z', 'x', 'y'] }); s.judge({ seq: 1, result: 'wrong', bad: ['x'], done: {}, text: '有一条放错了', peek: { text: '末班船', at: { z: 2, x: 0 } } });
+  eq(s.v().data.peek, { text: '末班船', at: { z: 2, x: 0, y: 1 } }); s.m.settle({ seq: 1 }, s.at()); eq(s.v().msg, '有一条放错了');
+});
+t('大词不掷骰也有；残笔原样带给题', () => {
+  eq(C.question(KIT.order, 'paper', { node: 9004, run: { v: 1, enabled: false, words: [{ nodeId: '9004', text: '末班船' }] } }).word, '末班船');
+  const stub = { box: [0, 0, 900, 900], o: [1, 0], d: [[0, 0, 10, 10]] }; eq(C.question({ type: 'hangman', inputMode: 'pool', pool: ['灯'], slots: [{ i: 0, kind: 'BLANK', stub }] }, 'paper', {}).slots[0].stub, stub);
 });
 t('重进以后服务器说冷却没过：等够秒数自己再发，不说没交上', () => {
   const s = rig(KIT.order); s.ans({ order: ['x', 'y', 'z'] }); s.set({ checkFail: 1, checkWait: 3 }); eq([s.v().phase, s.v().off], ['judging', false]); s.go(2900); eq(s.acts.length, 1); s.go(200); eq(s.acts.length, 2); eq(s.acts[0], s.acts[1]);

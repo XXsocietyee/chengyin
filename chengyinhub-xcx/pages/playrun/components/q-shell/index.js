@@ -9,6 +9,7 @@ const { canvasClock } = require('../../core/clock.js');
 const { Machine, keyOf } = require('./machine.js');
 const { PET } = require('./kinds.js');
 const { opening } = require('./entry.js');
+const { loadFonts } = require('../../core/fonts.js');
 const C = require('./contract.js');
 const L = require('./layout.js');
 const cue = require('./cue.js');
@@ -29,7 +30,7 @@ Component({
   observers: { 'show, look, pal, reduced, run.**, data.**': function () { this.sync(); } },
   lifetimes: {
     created() { this._clk = this._qsClock || real; this._m = Machine(); this._offs = {}; this._home = null; },
-    attached() { this._ready = true; this.sync(); },
+    attached() { this._ready = true; this.sync(); this._font(); },
     detached() { this._ready = false; if (this._nudge) { this._nudge.free(); this._nudge = null; } this._toneBack(); this._drop(); this._m.close(); },
   },
   pageLifetimes: { hide() { this._busy(false); if (this._nudge) this._nudge.pause(); }, show() { this._aim(this._m.view()); }, resize() { this._f = null; this.sync(); } },
@@ -48,6 +49,16 @@ Component({
         this._doneKey = ''; this._key = k; this._petBox = null; m.open(x, now);
       } else m.update(x, now);
       this._flush();
+    },
+    // 手写字体整个小程序只装一次。装好以前题已经摆出来、玩家还没碰过的，重开一次换上
+    _font() {
+      const look = this.properties.look; let late = false; Promise.resolve().then(() => { late = true; });
+      loadFonts(look).then((L) => { if (late && L.some(Boolean) && this._ready && this._up && !this._hand && this._m.view().ph === 'play') this._do({ t: 'redo' }); });
+    },
+    // 题组件真的出来了就告诉故事页；2.5 秒还没有就请它换回原来的画面
+    _alive(t0) {
+      if (this._up || !this._m.view().open) return;
+      if (this._kid()) { this._up = true; this.fireAct('up'); } else if (this._clk.now() - t0 >= 2500) this.fireAct('fallback'); else this._later('alive', 100, () => this._alive(t0));
     },
     _measure() {
       const w = cachedWindowInfo() || {}; let menu = null;
@@ -90,9 +101,10 @@ Component({
         play: (p) => { if (p > 0 && !up) { up = true; demo(); } else if (p === 0) up = false; }, still: (on) => { if (on) demo(); } });
       this._nudge.start();
     },
-    _poke() { if (this._nudge) this._nudge.touch(); },
+    _poke() { this._hand = true; if (this._nudge) this._nudge.touch(); },
     _after(was, v) {
       if (!this._ready || this._ph !== v.ph) return;
+      if (!v.open) { this._up = this._hand = false; } else if (v.ph !== 'enter' && !this._up && !this._offs.alive) this._alive(this._clk.now());
       const stemKey = v.data ? v.kind + v.data.q + v.data.body + this._f.w : ''; if (v.open && stemKey !== this._stem) { this._stem = stemKey; this._stemBox(); }
       if (was === v.ph) { if (v.ph === 'read' && this._said !== v.reply) this._read(v); return; }   // 整份补交回来才有那句话，重新排一次
       if (v.ph === 'enter') this._enter();

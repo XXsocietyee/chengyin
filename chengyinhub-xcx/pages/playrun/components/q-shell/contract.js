@@ -71,7 +71,7 @@ function judged(extra) {
 
 /**
  * kit → 题组件的 data。只有题面，没有答案。
- * extra = { hints:[], name, run, stop, node }：run 是 check/run 接口回的状态，stop 是第几站（从 1 数，支线是 0），node 是这道题的 nodeId。
+ * extra = { hints:[], name, run, stop, node, tried }：tried 是刚交的那一份排序，run 是 check/run 接口回的状态，stop 是第几站（从 1 数，支线是 0），node 是这道题的 nodeId。
  * step = 这道题逐项判；done = 已经判对的，重进照它摆回来。
  */
 function question(kit, look, extra) {
@@ -82,12 +82,12 @@ function question(kit, look, extra) {
   if (kind === 'spell') {
     const qa = k.type === 'qa';
     const slots = qa ? Array.from({ length: k.letterPool.answerLength }, (_, i) => ({ i, kind: 'BLANK', ch: '' }))
-      : toList(k.slots).map((s) => ({ i: s.i, kind: s.kind, ch: s.kind === 'BLANK' ? '' : str(s.ch) }));
+      : toList(k.slots).map((s) => ({ i: s.i, kind: s.kind, ch: s.kind === 'BLANK' ? '' : str(s.ch), stub: s.stub || null }));
     const cells = slots.filter((s) => FIXED.indexOf(s.kind) < 0), text = Array.from(str(done.text)), picks = {};
     if (text.length === slots.length) cells.forEach((s) => { picks[s.i] = text[slots.indexOf(s)]; });
     return Object.assign(base, { from: k.type, slots, pool: toList(qa ? k.letterPool.chars : k.pool).slice(), done: { picks } });
   }
-  if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: base.step ? wordOf(e) : '', peek: base.step ? peekOf(e, rows(k.items)) : null, done: { order: toList(done.order).slice() } });
+  if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: wordOf(e), peek: base.step ? peekOf(Object.assign({ last: k.lastOrder }, e), rows(k.items)) : null, done: { order: toList(done.order).slice() } });
   if (kind === 'match') return Object.assign(base, { left: rows(k.left), right: rows(k.right), done: { pairs: toList(done.pairs).map((p) => [str(p[0]), str(p[1])]) } });
   if (kind === 'sorting') return Object.assign(base, { bins: rows(k.bins), items: rows(k.items), done: { placement: Object.assign({}, done.placement), cats: Object.assign({}, done.cats) } });
   if (kind === 'story') return Object.assign(base, { q: str(k.title), body: str(k.body), stepId: str(k.stepId), options: opts(k.options) });
@@ -179,7 +179,7 @@ function some(ids, list) { return ids.every((id, i) => ids.indexOf(id) === i && 
  */
 function receipt(kit, data, extra) {
   const k = kit || {}, d = data || {}, hm = k.type === 'hangman', passed = hm ? !!k.solved : !!k.passed, j = d.step ? judged(extra) : null;
-  const text = hm ? (k.solved ? k.feedback : k.wrongFeedback) : k.feedback;
+  const text = j && typeof j.text === 'string' ? j.text : hm ? (k.solved ? k.feedback : k.wrongFeedback) : k.feedback;
   let wrong = null;
   if (j && j.result === 'wrong') {
     wrong = toList(j.bad).map(str);
@@ -191,12 +191,12 @@ function receipt(kit, data, extra) {
     pick: str(k.lastOptionId), answer: k.reveal ? str(k.answerId) : '', wrong: wrong && wrong.length ? wrong : null,
     cool: Number(k.mistakeCooldownSec) || 0, fail: (Number(k.failureSeq) || 0) + (Number(extra && extra.fail) || 0) };
 }
-/** 排序答错过以后：大词和每条该在第几条（从 0 数），用来露出错位的大字。没错过、作者没填、对不上都是 null */
+/** 排序答错过以后：大词和每条该在第几条（从 0 数），用来露出错位的大字。服务器只说每一截头一条在第几，后面照交的顺序往下数。没错过、作者没填、对不上都是 null */
 function peekOf(extra, items) {
-  const p = (judged(extra) || {}).peek, at = {};
-  if (!p || !str(p.text) || !items.every((x) => Number.isInteger((p.at || {})[x.id]) && p.at[x.id] >= 0 && p.at[x.id] < items.length)) return null;
-  items.forEach((x) => { at[x.id] = p.at[x.id]; });
-  return { text: str(p.text), at };
+  const p = (judged(extra) || {}).peek, ids = items.map((x) => x.id), at = {}, L = [extra.tried, extra.last].map((x) => toList(x).map(str)).filter((x) => perm(x, items))[0] || ids; let n = -1;
+  if (!p || !str(p.text)) return null;
+  L.forEach((id) => { const h = (p.at || {})[id]; n = Number.isInteger(h) ? h : n < 0 ? NaN : n + 1; at[id] = n; });
+  return ids.every((id) => at[id] >= 0 && at[id] < ids.length) && new Set(Object.values(at)).size === ids.length ? { text: str(p.text), at } : null;
 }
 /** 排序答对以后的大词，作者没填就是空，不许自己编 */
 function wordOf(extra) {
