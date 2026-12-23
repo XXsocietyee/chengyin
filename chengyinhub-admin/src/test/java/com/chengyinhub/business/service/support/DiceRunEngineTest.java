@@ -3,6 +3,7 @@ package com.chengyinhub.business.service.support;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
@@ -12,6 +13,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.Iterator;
 import java.util.List;
@@ -32,6 +34,10 @@ class DiceRunEngineTest {
     private static final IntSupplier NO_DIE = () -> { throw new AssertionError("多掷了一次"); };
     private static final int GAMES = 2000;
     private static final long SEED = 20261223L;
+
+    /** rules.js 里 core 外面那一层,归 DiceRunExtras(M2-g),由 DiceRunExtrasTest 走完整考题。 */
+    private static final List<String> EXTRA_OPS = Arrays.asList("check", "hint", "look", "item");
+    private static final List<String> EXTRA_FIELDS = Arrays.asList("items", "passes", "swaps", "judge", "log", "tally");
 
     // ---- 共用考题 ----
 
@@ -67,6 +73,9 @@ class DiceRunEngineTest {
     }
 
     private static void flow(JsonNode c) throws Exception {
+        for (JsonNode step : c.get("steps")) {
+            Assumptions.assumeFalse(EXTRA_OPS.contains(step.get("op").asText()), "用到引擎外面那一层,归 DiceRunExtras");
+        }
         DiceRunRules rules = rules(c.get("config"));
         int stops = c.get("stops").intValue();
         Deque<Integer> dice = new ArrayDeque<>();
@@ -91,7 +100,7 @@ class DiceRunEngineTest {
             if (step.has("want")) {
                 ObjectNode view = DiceRunEngine.view(rules, run, stops);
                 view.set("good", JSON.valueToTree(DiceRunEngine.good(run)));
-                contains(step.get("want"), view, at);
+                contains(((ObjectNode) step.get("want")).deepCopy().remove(EXTRA_FIELDS), view, at);
             }
             // 每一步都像存库再读回来一样
             run = (ObjectNode) JSON.readTree(run.toString());
@@ -299,7 +308,7 @@ class DiceRunEngineTest {
         boolean clue = config.path("hasClue").asBoolean(true);
         boolean side = config.path("hasSide").asBoolean(true);
         boolean question = config.path("hasSideQuestion").asBoolean(true);
-        dice.remove(java.util.Arrays.asList("hasClue", "hasSide", "hasSideQuestion"));
+        dice.remove(Arrays.asList("hasClue", "hasSide", "hasSideQuestion"));
         dice.put("enabled", true);
         if (clue) dice.put("clue", "录音机底下压着半张船票。");
         if (side) {

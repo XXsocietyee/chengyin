@@ -19,6 +19,7 @@ public final class DiceRunRules {
     public final int endNeed;
     public final int afterStop;
     public final int afterLine;
+    public final String afterKey;
     public final int healHp;
     public final int healSta;
     public final int healHits;
@@ -28,6 +29,7 @@ public final class DiceRunRules {
     /** null = 每一站;空 = 哪站都不。 */
     public final List<Integer> staStops;
     public final List<Integer> luckStops;
+    public final List<Integer> itemStops;
     public final List<Integer> safeStops;
     public final List<Integer> quietStops;
     public final List<Integer> noBallStops;
@@ -38,6 +40,7 @@ public final class DiceRunRules {
         endNeed = c.path("endNeed").asInt(22);
         afterStop = c.path("afterStop").asInt(3);
         afterLine = c.path("afterLine").asInt(1);
+        afterKey = c.path("afterKey").asText("");
         healHp = c.path("heal").path("hp").asInt(2);
         healSta = c.path("heal").path("sta").asInt(3);
         healHits = c.path("heal").path("hits").asInt(3);
@@ -46,6 +49,7 @@ public final class DiceRunRules {
         hasSideQuestion = c.path("side").path("question").isObject();
         staStops = stops(c.path("staStops"), null);
         luckStops = stops(c.path("luckStops"), null);
+        itemStops = stops(c.path("itemStops"), null);
         safeStops = stops(c.path("safeStops"), Collections.<Integer>emptyList());
         quietStops = stops(c.path("quietStops"), Collections.<Integer>emptyList());
         noBallStops = stops(c.path("noBallStops"), Collections.<Integer>emptyList());
