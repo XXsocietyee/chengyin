@@ -14,16 +14,17 @@ const EXPECTED_IDS = [
   '9914501', '9914601', '9914701', '9914801', '9915101',
 ];
 
-const XCX_ROOT = path.resolve(__dirname, '../..');
+const PKG_OSS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-1/';
+const PKG_STORE = path.resolve(__dirname, '../../../docs/delivery/pkg-1223-cdn-upload');   // 传到 OSS 的原图
 
-test('20 套官方城市定向主题全部登记风格化封面且本地压缩图文件真实存在', () => {
+test('20 套官方城市定向主题全部登记风格化封面且图走 OSS、原图有存档', () => {
   const keys = Object.keys(covers.OFFICIAL_STYLIZED_COVERS).sort();
   assert.deepEqual(keys, EXPECTED_IDS);
   let totalBytes = 0;
   for (const id of EXPECTED_IDS) {
     const rel = covers.getStylizedCover(id);
-    assert.equal(rel, `/pages/topic/images/covers/${id}.jpg`);
-    const abs = path.join(XCX_ROOT, rel.replace(/^\//, ''));
+    assert.match(rel, new RegExp(`^${PKG_OSS.replace(/[.]/g, '\\.')}topic-covers/${id}-[0-9a-f]{10}\\.jpg$`));
+    const abs = path.join(PKG_STORE, rel.slice(PKG_OSS.length));
     assert.ok(fs.existsSync(abs), `missing cover asset: ${abs}`);
     const stat = fs.statSync(abs);
     assert.ok(stat.size > 5000 && stat.size < 45000, `${id}.jpg size ${stat.size} out of expected range`);
@@ -40,10 +41,10 @@ test('applyStylizedCover 将风格化海报置于购买页轮播首张，原有�
     imgArr: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/park.jpg;https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/street.jpg',
   };
   covers.applyStylizedCover(topic);
-  assert.equal(topic.imgUrl, '/pages/topic/images/covers/9915101.jpg');
+  assert.equal(topic.imgUrl, 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-1/topic-covers/9915101-6a93b48171.jpg');
   const gallery = motion.buildCoverImages(topic);
   assert.deepEqual(gallery, [
-    '/pages/topic/images/covers/9915101.jpg',
+    'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-1/topic-covers/9915101-6a93b48171.jpg',
     'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/park.jpg',
     'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/street.jpg',
   ]);
@@ -57,9 +58,9 @@ test('applyStylizedCover 在原主题无 imgArr 时也能把原 imgUrl 保留到
     imgArr: '',
   };
   covers.applyStylizedCover(topic);
-  assert.equal(topic.imgUrl, '/pages/topic/images/covers/9913101.jpg');
+  assert.equal(topic.imgUrl, 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-1/topic-covers/9913101-4952b4c1d9.jpg');
   assert.deepEqual(motion.buildCoverImages(topic), [
-    '/pages/topic/images/covers/9913101.jpg',
+    'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-1/topic-covers/9913101-4952b4c1d9.jpg',
     'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/bund.jpg',
   ]);
 });

@@ -12,6 +12,12 @@ async function opening(w) {
 }
 async function to(w, till) { let g = 0; while (!till(w.run)) { assert.ok(g++ < 20, '走不到'); if (w.scene === 'ball') { await w.tap('run-ball'); await w.until(() => !w.run.zero.length, '撞满'); await w.until(() => w.scene === 'story', '回故事') } else await w.stop() } await sleep(150) }
 
+/** 走到路上那一掷，掷完回到故事 */
+async function mid(w) {
+  await to(w, (r) => r.canRoll === 'mid'); w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'mid', from: null } } }); await w.until(() => w.scene === 'duel', '掷骰')
+  await w.tap('run-duel'); await w.until(() => w.run.mid, '掷出'); if (!w.run.mid.final) await w.tap('run-duel', 1); await w.tap('run-duel'); await w.until(() => w.scene === 'story', '回故事')
+}
+
 test('真页面从开局走到结局、纪念卡，先后不乱', async (t) => {
   const w = await open({ rolls: [15, 19, 18], ending: { id: 900, name: '尾声', blocks: [{ type: 'text', key: 'z', content: '故事讲完了。' }] } }); t.after(() => w.close())
   await w.enter(); assert.equal(w.page.data.chapterParas.length, 0, '还没掷就露了正文'); await w.until(() => w.scene === 'open', '开局')
@@ -96,6 +102,15 @@ test('路上那颗没掷就走进下一章：骰子跟过来，掷了还能到�
   await w.until(() => w.scene === 'story' && w.page.data.dice.end && w.page.data.dice.end.state === 'idle', '结尾那一掷出来')
 })
 
+test('隔一章才掷：点数和支线留在掷的地方，支线能做；退出重进还在', async (t) => {
+  const a = await open({ rolls: [15, 19, 18] }); await opening(a); await to(a, (r) => r.canRoll === 'mid'); const first = a.page.data.chapter.id
+  await to(a, () => a.page.data.chapter.id !== first); const was = a.page.data.dice.mid.at, ch = a.page.data.chapter.id; await mid(a)
+  const look = (w) => { const d = w.page.data.dice; assert.equal(w.page.data.chapter.id, ch); assert.ok(d.mid, '掷完不见了'); assert.equal(d.mid.at, was); assert.equal(d.mid.d.state, 'done'); assert.ok(d.side && d.side.at === was, '支线不见了') }
+  look(a); const store = a.kept(); a.close()
+  const b = await open({ user: a.user, done: a.done, store }); t.after(() => b.close()); await b.enter(); await b.until(() => b.page.data.dice.mid && b.page.data.chapterParas.length, '重进'); look(b)
+  b.page.onDiceAct({ detail: { type: 'open-question', payload: { where: 'side' } } }); await b.until(() => b.scene === 'quiz', '支线题'); await b.tap('q-shell'); await b.until(() => b.run.side.done, '支线做完')
+})
+
 test('全走完还没掷结尾就退出：重进停在最后那一章', async (t) => {
   const a = await open({ rolls: [15, 19, 18] }); await opening(a); await to(a, (r) => r.canRoll === 'mid')
   a.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'mid', from: null } } }); await a.tap('run-duel'); await a.until(() => a.run.mid, '掷出'); if (!a.run.mid.final) await a.tap('run-duel', 1); await a.tap('run-duel'); await a.until(() => a.scene === 'story', '回故事')
@@ -140,4 +155,14 @@ test('支线的题认不出来：不锁屏，回到故事，后面的站照走',
   w.page.onDiceAct({ detail: { type: 'open-question', payload: { where: 'side' } } }); await w.until(() => w.log.some((l) => l.startsWith('view quiz')), '点开过'); await w.until(() => w.scene === 'story', '回故事')
   assert.equal(w.page.data.dice.lock, false, '滚动还锁着'); assert.equal(w.page.data.dice.veil, false)
   await to(w, (r) => r.canRoll === 'end'); assert.equal(w.page.data.allDone, true)
+})
+
+for (const [name, rolls] of [['圆满', [15, 19, 18]], ['遗憾', [15, 19, 2]]]) test('结局讲到一半退出重进：接着讲；讲完了再进，直接是最后一屏（' + name + '）', async (t) => {
+  const ending = { id: 900, name: '尾声', blocks: [{ type: 'text', key: 'z', content: '故事讲完了。' }] }, reading = (w) => w.page.data.chapter.ending && w.page.data.chapterParas.length
+  const a = await open({ rolls, ending }); await opening(a); await mid(a); await to(a, (r) => r.canRoll === 'end')
+  a.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'end', from: null } } }); await a.tap('run-duel'); await a.until(() => a.run.end, '掷出'); if (!a.run.end.final) await a.tap('run-duel', 1); await a.tap('run-duel')
+  await a.until(() => a.scene === 'ending' || a.scene === 'read', '结局'); if (a.scene === 'ending') await a.tap('story-ending'); await a.until(() => reading(a), '在讲'); const said = a.page.data.chapterParas.map((p) => p.text), kept = a.kept(); a.close()
+  const b = await open({ user: a.user, done: a.done, ending, store: kept }); await b.enter(); await b.until(() => reading(b), '接着讲'); assert.deepEqual(b.page.data.chapterParas.map((p) => p.text), said); assert.equal(b.scene, 'read'); assert.equal(b.page.data.dice.lock, false)
+  b.page.onStoryDone(); await b.until(() => b.scene === 'ending', '最后一屏'); const after = b.kept(); b.close()
+  const c = await open({ user: a.user, done: a.done, ending, store: after }); t.after(() => c.close()); await c.enter(); await c.until(() => c.scene === 'ending', '直接最后一屏'); assert.equal(c.log.includes('GET /api/play/journey/ending'), false, '又讲了一遍')
 })

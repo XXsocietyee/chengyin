@@ -10,8 +10,8 @@ test('会动的用整张那一份，不会动的用原名', () => {
 
 function rig(base) {
   const d = { dice: { page: {}, pet: 'peng', look: 'paper' }, nextNode: { nodeId: 9001, chapterId: 1 }, chapter: { id: 1 }, flowCompass: { state: 'far', needle: 0 }, walkPill: {} }, page = { data: d, setData() {} }
-  const K = [require(path.join(PLAY, 'run-pet/pets.js')), require(path.join(PLAY, 'run-pet-mode/lines.js')), {}, { ...require(path.join(X, 'pages/playrun/skins/assets-manifest.js')), PROP_BASE: base }]
-  return { d, pet: create(page, (p) => Object.assign(d.dice, p), Promise.resolve(K)), run: { sessionId: 's', road: { now: 1 }, deeds: [], leg: { stop: 1, thing: 'radio' } } }
+  const [pets, things, ink, art] = [require(path.join(PLAY, 'run-pet/pets.js')), require(path.join(PLAY, 'run-pet-mode/lines.js')), {}, { ...require(path.join(X, 'pages/playrun/skins/assets-manifest.js')), PROP_BASE: base }]
+  return { d, pet: create(page, (p) => Object.assign(d.dice, p), Promise.resolve({ pets, things, ink, art })), run: { sessionId: 's', road: { now: 1 }, deeds: [], leg: { stop: 1, thing: 'radio' } } }
 }
 test('清单里有地址：卡片右边是这一站的收音机，念得出名字；这一段没有东西就收掉', async () => {
   const r = rig('https://x/g/'); await null; await null; r.pet.run(r.run); await new Promise((f) => setTimeout(f, 5))

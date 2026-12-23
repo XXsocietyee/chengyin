@@ -38,6 +38,7 @@ const SHELL = "(M.self.selectComponent('#qShell') || (M.stage() && M.stage().sel
 /** 从出发页进故事，读完这一站的话，题自己打开 */
 const enter = (kind) => async (m) => {
   await m.until('d.storyIntro.show', '出发页'); await m.tap('.st-intro__go'); await m.until("d.chapterFull && d.chapterParas.some((p) => String(p.nodeId) === '" + (9000 + STOP[kind]) + "' && /^(game|kit)$/.test(p.kind))", '读到这一站')
+  await m.adv(2600, 32); if (await m.ev(() => window.M7N.self.data.chapterGate.show)) { await m.tap('.cf__go'); await m.until('!d.chapterGate.show', '翻开这一章'); await m.adv(1200, 32) }
   await m.ev((id) => window.M7N.self._autoInline(id), 9000 + STOP[kind]); await m.until(PH + " === 'play'", '题打开', 14000); await m.adv(2600, 32)
 }
 const give = async (m, kind, ok) => { await m.ev(([sh, a]) => { const M = window.M7N; new Function('M', 'a', 'return ' + sh)(M, a).onAnswer({ detail: { answer: a } }) }, [SHELL, DEFS[kind][ok ? 'right' : 'wrong']]) }
@@ -53,9 +54,10 @@ STATES['选字-读回复'] = { prep: prep('spell'), async mini(m) { await enter(
 const put_ = (file, exports) => { const m = new Module(file); m.filename = file; m.loaded = true; m.exports = exports; require.cache[file] = m }
 put_(path.join(TOOL, 'states.js'), STATES)
 // 只在内存里换几处，文件不动：M7-n 拍骰子，把现有玩法那个组件空着，这里要它；写在页面里层的 <template> 也要认；原型里跟着滚动走的动画没有时刻可拨，跳过
-const swap = (s, list) => list.reduce((t, [a, b]) => { if (!t.includes(a)) throw new Error('截图工具变了，找不到：' + a); return t.split(a).join(b) }, s)
-const PATCH = { [path.join(TOOL, 'shoot.js')]: [['!/：Skyline /.test(t)', '!/：Skyline |截图工具没实现|chapter-flip.index 的画布/.test(t)']],   // 量内嵌面板高度的跨组件选择器、翻章那张画布（原来就有），和题没关系
+const swap = (s, list) => list.reduce((t, [a, b]) => { if (!t.includes(a) && a !== 'this.id') throw new Error('截图工具变了，找不到：' + a); return t.split(a).join(b) }, s)
+const PATCH = { [path.join(TOOL, 'shoot.js')]: [['!/：Skyline /.test(t)', '!/：Skyline |截图工具没实现|chapter-flip.index 的画布/.test(t)'], ["[oss + 'pets5-1/']: SITE + '/pets/'", "[oss + 'pets5-1/']: SITE + '/pets/', 'https://shot.test/': SITE + '/site/'"]],   // 量内嵌面板高度的跨组件选择器、翻章那张画布（原来就有），和题没关系
   [path.join(TOOL, 'pack.js')]: [['|cy-advanced-game', '']],
+  [path.join(X, 'pages/playrun/components/q-dot/index.js')]: [['this.id', 'this.askId']],   // 组件把题号存进 this.id，截图工具里这个名字是只读的节点 id，存不进去，题就不画。PR 里已经请 questions 组改名，改了删掉这一行
   [path.join(X, 'scripts/dice-shot/wxml.js')]: [["kids.filter((n) => n.tag === 'template' && n.attrs.name)", "(function deep(k) { return k.flatMap((n) => (n.tag === 'template' && n.attrs.name ? [n] : n.kids ? deep(n.kids) : [])); })(kids)"]],
   [path.join(X, 'scripts/dice-shot/vtime.js')]: [['document.getAnimations().forEach((a) => {', 'document.getAnimations().filter((a) => !a.timeline || a.timeline === document.timeline).forEach((a) => {']] }
 const read = fs.readFileSync; fs.readFileSync = (f, ...a) => (PATCH[f] ? swap(read(f, 'utf8'), PATCH[f]) : read(f, ...a))

@@ -5,7 +5,7 @@ const fs = require('node:fs'), path = require('node:path'), Module = require('no
 const X = path.join(__dirname, '../../..'), RUN = path.join(X, 'pages/playrun'), H = require(path.join(X, 'tests/helpers/route-playthrough-page.js'))
 const CT = process.env.DICE_CONTRACT || path.join(X, '../contract/dice-run')
 const mock = require(path.join(CT, 'mock-server.js')), { moves } = require(path.join(RUN, 'components/run-stage/test/moves.js'))
-const { component, fast, sleep, now } = require('./mount.js')
+const { component, canvas, fast, sleep, now } = require('./mount.js')
 let users = 0
 
 // 小程序的分包异步加载，只给 dice-run.js、play-quiz.js 补上，记下取过哪个
@@ -50,7 +50,8 @@ async function open(o = {}) {
   const user = o.user || 'sp' + (++users), log = [], asked = [], done = o.done || new Set(); let ending = o.ending
   const call = (m, u, q) => mock.call(user, m, u, Object.fromEntries(Object.entries(q || {}).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])))
   if (o.rolls) call('POST', '/dev/dice', { n: o.rolls.join(',') })
-  H.installGlobals(); Object.assign(global.wx, { onError() {}, offError() {}, onNetworkStatusChange() {}, offNetworkStatusChange() {} })
+  H.installGlobals(); Object.assign(global.wx, { createOffscreenCanvas: canvas, onError() {}, offError() {}, onNetworkStatusChange() {}, offNetworkStatusChange() {} })
+  Object.entries(o.store || {}).forEach(([k, v]) => global.wx.setStorageSync(k, v))   // 同一台手机：上次存下的还在
   global.getCurrentPages = () => []
   const app = { globalData: {}, getAuthorization: () => 't', getUserID: () => 1, getRequestErrorMessage: (r, m) => m, sendRequest: (r) => {
     log.push(r.method + ' ' + r.url)
@@ -90,6 +91,7 @@ async function open(o = {}) {
     async enter() { page.loadData(true); await sleep(30); if (page.data.storyIntro.show) { log.push('intro'); page.setData({ 'storyIntro.show': false }); page.openChapterFull() } await sleep(20) },
     /** 走完下一站；这一章读完了先点「下一章」 */
     async stop(kind) { if (page._chapterTrailNext) { page.onStoryDone(); await sleep(60) } const n = done.size + 1; call('GET', '/dev/stop', { topicId: o.topic, stop: n, kind: kind || 'image' }); done.add(n); page.loadData(); await sleep(170) },
+    kept: () => Object.fromEntries(global.wx.getStorageInfoSync().keys.map((k) => [k, global.wx.getStorageSync(k)])),
     close() { if (stage.c) stage.c.stop(); page._playDisposed = true; page._diceFree() } }
   return w
 }

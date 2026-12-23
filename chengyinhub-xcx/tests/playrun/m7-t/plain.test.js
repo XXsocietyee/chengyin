@@ -149,6 +149,13 @@ test('路上那颗没掷就读进后面的章：按钮跟过来，掷了还能�
   await press(w, '掷'); assert.ok(state(w).mid.final); await w.until(() => names(w).includes('掷') && state(w).canRoll === 'end', '结尾'); await press(w, '掷'); await finish(w)
 })
 
+test('隔一章才掷：点数和支线留在掷的地方，支线能做', async (t) => {
+  const w = await plain({ rolls: [15, 19, 18] }); t.after(() => w.close()); await begin(w); await to(w, 'mid'); const first = w.page.data.chapter.id
+  while (w.page.data.chapter.id === first) { await w.stop(); if (names(w).includes('恢复')) await press(w, '恢复') }
+  const was = list(w).find((b) => b.k === 'now').at; await press(w, '掷'); await w.until(() => list(w).some((b) => b.k === 'side'), '支线'); assert.deepEqual(list(w).filter((b) => b.k === 'mid' || b.k === 'side').map((b) => b.at), [was, was])
+  await press(w, list(w).find((b) => b.k === 'side').btns[0].t); assert.equal(state(w).side.done, true)
+})
+
 test('掷完结尾，结局没拿到：问要不要再试，拿到了照讲；先跳过也到得了通关', async (t) => {
   for (const skip of [false, true]) {
     const w = await plain({ rolls: [15, 19, 18] }); await begin(w); await to(w, 'mid'); await press(w, '掷'); await to(w, 'end')

@@ -1,8 +1,10 @@
-<view wx:if="{{show}}" class="rg" style="background-color:{{sky}}">
-  <canvas type="2d" class="rg__cv" style="{{area}}" disable-scroll="{{false}}" role="button" aria-label="和宠物玩" bindtap="onTap"></canvas>
+<view wx:if="{{show}}" class="rg {{reduced ? 'rg--reduced' : ''}}" style="background-color:{{sky}}">
+  <view class="rg__pad" style="{{area}}" aria-role="button" aria-label="戳一下{{name || ''}}" aria-hidden="{{mode !== 'duel'}}" bindtap="onTap" bindtouchstart="onDown" bindtouchend="onUp" bindtouchcancel="onUp">
+    <canvas type="2d" class="rg__cv" disable-scroll="{{false}}" aria-hidden="true"></canvas>
+  </view>
   <slot/>
-  <view wx:if="{{line}}" class="rg__say {{tap ? 'is-act' : ''}}" style="{{say}}" role="{{tap ? 'button' : 'alert'}}" aria-label="{{line}}" catchtap="onSay">
+  <view wx:if="{{line}}" class="rg__say {{kind}} {{tap ? 'is-act' : ''}}" style="{{say}}" hover-class="{{tap ? 'rg-press' : 'none'}}" hover-stay-time="80" aria-role="{{tap ? 'button' : 'text'}}" aria-live="polite" aria-label="{{line || ''}}" catchtap="onSay">
     <view class="rg__tip" style="{{tail}}"></view>
-    <view wx:for="{{lines}}" wx:key="index" class="rg__line">{{item}}</view>
+    <view wx:for="{{lines}}" wx:key="index" class="rg__line">{{item || ''}}</view>
   </view>
 </view>

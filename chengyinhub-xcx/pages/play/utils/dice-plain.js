@@ -42,13 +42,20 @@ const same = (a, b) => a != null && b != null && String(a) === String(b)
 const nodeOf = (run, stop) => { const a = run.answers.find((x) => x.stop === stop); return a ? a.nodeId : null }
 const lineIndex = (count, afterLine) => (count > 0 ? Math.min(Math.max(1, Math.floor(+afterLine) || 1), count) - 1 : -1)
 /** 路上那一掷跟在哪一段后面，不在这一章是 -1。走过了还没掷、那一段又不在眼前：放在下一站前面，没有下一站就放章末 */
-function midAt(run, paras, chapterId) {
+function midAt(run, paras, chapterId, spot) {
   const at = midIn(run, paras, chapterId), p = run.place
+  if (at < 0 && run.mid && run.canRoll !== 'mid') return spotAt(spot, paras, chapterId)   // 掷过了：留在掷的那个地方
   if (at >= 0 || run.canRoll !== 'mid' || !p || !paras.length) return at
   const node = nodeOf(run, p.afterStop), here = node != null && paras.some((x) => x.kind === 'stopdone' && same(x.nodeId, node))
   if (here && p.afterChapter && !same(p.afterChapter, chapterId) && !run.road.over) return -1   // 作者放在下一章开头：读到那里再出
   const i = paras.findIndex((x) => x.kind !== 'text' && x.kind !== 'stopdone' && x.nodeId != null && !x.done)
   return i < 1 ? paras.length - 1 : i - 1
+}
+function spotAt(q, paras, chapterId) {
+  if (!q || !same(q.ch, chapterId)) return -1
+  if (q.node != null) return paras.findIndex((x) => x.kind === q.kind && same(x.nodeId, q.node))
+  let n = q.n
+  return paras.findIndex((x) => x.kind === q.kind && x.bk === q.bk && n-- === 0)
 }
 function midIn(run, paras, chapterId) {
   const p = run.place
@@ -100,12 +107,12 @@ function due(run) {
 }
 
 /** 一局状态 → 故事流里放哪几块。at 是跟在第几段后面，TAIL 是章末；只有一块有按钮 */
-function blocks(run, paras, chapter) {
+function blocks(run, paras, chapter, spot) {
   if (chapter.ending) {
     const dice = [run.start, run.mid, run.end].filter(Boolean).map((d) => face(d).num)
     return run.card ? [{ k: 'card', at: TAIL, rows: [{ k: 'n', t: '点数 ' + dice.join(' · ') }, { k: 's', t: '编号 ' + run.card.serial }], btns: [] }] : []
   }
-  const out = [], mid = midAt(run, paras, chapter.id), now = due(run)
+  const out = [], mid = midAt(run, paras, chapter.id, spot), now = due(run)
   if (mid >= 0 && run.mid && run.mid.final) out.push({ k: 'mid', at: mid, ...face(run.mid), text: lines(run.miss), btns: [] })
   const wait = !!now && now.where === 'mid' && mid < 0 && run.canRoll === 'mid' && paras.length > 0   // 作者放在下一章开头：读到那里再出
   if (now && !wait) out.push({ k: 'now', ...now, at: now.where === 'next' ? nextAt(paras) : now.where === 'mid' ? (mid < 0 ? nextAt(paras) : mid) : TAIL })
@@ -169,7 +176,10 @@ const methods = (req, tools) => ({
   },
   _plainPaint() {
     const p = this._plain
-    if (p && p.run) this._plainShow(blocks(p.run, this.data.chapterParas || [], this.data.chapter || {}))
+    if (!p || !p.run) return
+    const ps = this.data.chapterParas || [], ch = this.data.chapter || {}
+    if (p.run.canRoll === 'mid') this._diceSpot(midAt(p.run, ps, ch.id))
+    this._plainShow(blocks(p.run, ps, ch, this._diceSpot()))
   },
   /** 有按钮要点的时候，上面那条「再试一次」才在 */
   _plainShow(list) { this._diceSet({ plain: list.map((b) => ({ ...b, ps: (b.text || []).map((t, k) => ({ k, t })) })), lost: !this._diceTrying && list.some((b) => b.k === 'now') }) },

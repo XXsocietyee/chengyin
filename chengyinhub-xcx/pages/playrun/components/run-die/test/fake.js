@@ -6,10 +6,11 @@ function canvas() {
     if (k in C) return C[k]; let m;
     if (typeof k === 'string' && (m = /^create(\w+)$/.exec(k))) return () => { n(m[1]); live[m[1]]++; return {id: ++id}; };
     if (typeof k === 'string' && (m = /^delete(\w+)$/.exec(k))) return () => { live[m[1]]--; };
-    if (k === 'isContextLost') return () => false; if (k === 'getExtension') return () => ({}); if (k === 'getShaderParameter') return () => true; if (k === 'getError') return () => 0;
+    if (k === 'isContextLost') return () => !!me.lost; if (k === 'getExtension') return () => ({}); if (k === 'getShaderParameter') return () => true; if (k === 'getError') return () => 0;
     if (k === 'getProgramParameter') return (p, a) => a === 'LINK_STATUS' ? true : a === 'ACTIVE_UNIFORMS' ? 0 : 0;
     return /^[A-Z_0-9]+$/.test(String(k)) ? k : () => 0;
   }});
-  return {width: 0, height: 0, live, getContext: () => gl};
+  const me = {width: 0, height: 0, live, lost: false, getContext: () => gl};
+  return me;
 }
 module.exports = {clock, canvas};

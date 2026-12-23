@@ -1,4 +1,4 @@
-/* 数秒：心里数到五按停，比它准就赢。照原型 play3d.js 的 countg。过了四倍的时间还不按，就替他停。 */
+/* 数秒：心里数到五按停，比它准就赢。照原型 play3d.js 的 countg。 */
 const K = require('./_kit.js'), GOAL = [5, 8, 10];
 function halt(s) { s.me = (s.t - s.t0) / 1000; s.st = 'show'; s.win = Math.abs(s.me - s.goal) <= Math.abs(s.his - s.goal) ? 1 : 0; K.act(s, s.win ? 'sad' : 'cheer', 1600); K.later(s, 1500, 'fin'); }
 module.exports = K.define('watch', {
@@ -8,7 +8,6 @@ module.exports = K.define('watch', {
   step(s) {
     if (s.st !== 'run') return; const t = (s.t - s.t0) / 1000;
     if (!s.told && t > s.his) { s.told = 1; K.act(s, 'poke', 600); K.hop(s, 2); K.say(s, 'stop'); K.tone(s, 300, .15, .14); }
-    if (t >= s.goal * 4) halt(s);
   },
   view(s) {
     const word = (id, text, x, u, o) => Object.assign({ id, img: '', text, shadow: 1, down: 0 }, o, K.C.put(s.cam, s.pet.d + 16, x, 0, u * .46 * text.length, u * 1.16)), end = s.st === 'show';

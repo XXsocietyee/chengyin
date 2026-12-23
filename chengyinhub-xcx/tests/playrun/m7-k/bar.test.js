@@ -30,7 +30,7 @@ test('小程序里二十一套外观都够清楚：纯色的底不用压，街�
 const BRIGHT = { lookCity: 'a.jpg', chapter: { atmosphereClass: 'look-time--dusk look-wx--fog' } }
 test('进：第二行马上开始退，淡影量好再出来；出：第二行马上在，淡影 0.42 秒后拿走', async () => {
   canvas([250, 250, 250]); const p = page('CYBER', 'DEFAULT', BRIGHT), b = B.create(p, p.put), d = p.data.dice
-  b.view('story', ''); assert.equal(d.hud, ''); b.view('duel', ''); assert.equal(d.hud, 'is-dz'); await sleep(60); assert.match(d.shade, /^opacity:1;/); assert.match(d.shade, /96px.*190px/); assert.match(d.back, /^--cyb-bg:rgba\(11,11,15,\.66\);$/)
+  b.view('story', ''); assert.equal(d.hud, ''); b.view('duel', ''); assert.equal(d.hud, 'is-dz'); await sleep(60); assert.match(d.shade, /^opacity:1;/); assert.match(d.shade, /96px.*190px/); assert.match(d.backFx, /^--cyb-bg:rgba\(11,11,15,\.66\);$/)
   b.view('duel', 'leave'); assert.equal(d.hud, ''); assert.match(d.shade, /^opacity:0;/); await sleep(460); assert.equal(d.shade, ''); b.view('ball', ''); assert.equal(d.hud, 'is-dz'); b.free()
 })
 test('图取不到：不压、不报错；量到一半就出来了：不再冒出淡影', async () => {

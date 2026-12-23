@@ -90,7 +90,7 @@ function faceStyle(pet, url, look) {
   return `background-color:#E9D9B8;background-image:url(${url});background-position:${p(x / (2720 - s))} ${p((720 + y) / (1440 - s))};background-size:${p(2720 / s)} ${p(1440 / s)};${look === 'cyber' ? 'border-radius:8px' : ''}`   // ds-ok 头像的底，网页写死的 #e9d9b8
 }
 
-/** page 故事页；put 写 dice.*；soon 是几份分包里的资料（句子、东西的名字、地的颜色、图的网址） */
+/** page 故事页；put 写 dice.*；soon 给分包入口带出来的 petKit（句子、东西的名字、地的颜色、图的网址） */
 function create(page, put, soon) {
   let K, lines, last, run, from, key, closing, tucked, dead, scene = '', first = true, turn = 0
   const m0 = {}   // 每一站头一次量到有多远，当这一段的全长
@@ -113,7 +113,7 @@ function create(page, put, soon) {
     lines = K.pets.createLines(id)
     put({ who: id, name: K.pets.PETS[id].name, face: faceStyle(id, K.art.petArt(id, 'idle', 'small').url, d().look) })
   }
-  soon.then(([pets, things, ink, art]) => { if (dead) return; K = { pets, things, ink, art }; dress(); locate() }, () => {})
+  soon.then((kit) => { if (dead || !kit) return; K = kit; dress(); locate() }, () => {})
 
   /** 走到哪了：告诉角落里的它，也告诉宠物模式 */
   function locate() {
@@ -170,7 +170,7 @@ function create(page, put, soon) {
       put({ ...(K && petBar(K.ink.ink(d().look), d().look)), hud: K ? 'is-pt' : '', soft: still() ? '' : 'transition:opacity .3s;' })
       fadeIn(0.45); under(turn, 0)
     } else if (was === 'pet') {
-      put({ bar: '', back: '', got: null })
+      put({ bar: '', backFx: '', got: null })
       g.skip(1200); later(() => put({ soft: '' }), 400)
     }
     if (scene === 'story') { if (first) put({ fade: calm() || HIDE }); else if (was !== 'ball') fadeIn(0.3); arrive(turn, 0) } else if (scene !== 'pet') put({ fade: calm() })
@@ -182,10 +182,11 @@ function create(page, put, soon) {
   function close() {
     const c = part('#run-pet-mode')
     if (closing) return true
-    if (scene !== 'pet' || !c || !c.back) return false
+    if (scene !== 'pet') return false
+    if (!c || !c.data.on) { closing = true; const mine = turn; later(() => { closing = false; if (mine === turn) close() }, 40); return true }   // 刚点开，它还没挂好：等它好了再收，不问要不要离开
     if (still()) return c.back() === true
     closing = true
-    put({ fade: HIDE + ';pointer-events:none;transition:opacity .45s', veil: false, bar: '', back: '', hud: '' })   // 顶栏马上换回故事那一条，和网页一样
+    put({ fade: HIDE + ';pointer-events:none;transition:opacity .45s', veil: false, bar: '', backFx: '', hud: '' })   // 顶栏马上换回故事那一条，和网页一样
     later(() => { closing = false; if (scene === 'pet') c.back() }, 450)
     return true
   }

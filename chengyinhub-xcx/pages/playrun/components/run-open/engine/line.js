@@ -1,20 +1,12 @@
 // 一条时间线：过一会儿做、一段时间里慢慢做、点一下赶到下一个落点（什么都不跳过，只是快）。
-// 钟从外面传：{now(), raf(fn), caf(id), wait(ms, fn)}（wait 可以没有）。检查里用假钟，可以快进。
+// 钟从外面传：{now(), raf(fn), caf(id)}。检查里用假钟，可以快进。
 function createLine(clock, reduced) {
   const waits = new Set(), moves = new Set();
   let raf = 0, rush = 0, dead = false, last = 0, onFrame = null;
 
-  let nap = 0, busy = 0;
-  // 只剩「等」的时候不用一格一格转：钟给了 wait 就一觉睡到最近的那一件
-  const next = () => {
-    if (dead || raf || (!waits.size && !moves.size)) return;
-    if (!moves.size && clock.wait) { nap = 1; raf = clock.wait(Math.max(0, Math.min(...[...waits].map(w => w.at)) - clock.now()), frame); } else { nap = 0; raf = clock.raf(frame); }
-  };
-  const need = () => {
-    if (busy) return;
-    if (raf && nap) { clock.caf(raf); raf = 0; }
-    if (!raf) { last = clock.now(); next(); }
-  };
+  let busy = 0;
+  const next = () => { if (!dead && !raf && (waits.size || moves.size)) raf = clock.raf(frame); };
+  const need = () => { if (!busy && !raf) { last = clock.now(); next(); } };
   function frame() {
     raf = 0;
     if (dead) return;
