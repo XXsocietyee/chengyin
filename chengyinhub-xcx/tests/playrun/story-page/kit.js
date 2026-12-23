@@ -19,7 +19,7 @@ Module.prototype._compile = function (src, file) {
 
 // 每个真组件：手指按下去叫的是它自己 wxml 里绑的方法
 const HAND = {
-  'run-duel': (c, i) => (c.data.ask ? (i ? () => c.onAccept() : () => c.onAgain()) : () => c.onCast()),
+  'run-duel': (c, i) => () => (c.data.ask ? (i ? c.onAccept() : c.onAgain()) : c.onCast()),   // 每按一次都看一眼在不在问：慢的时候那两个按钮晚一点才出来
   'run-open': (c) => () => c.onKeep(),
   'run-points': (c) => () => c.onGo(),
   // 恢复球：这里没有画布，它自己补满，手指不用动

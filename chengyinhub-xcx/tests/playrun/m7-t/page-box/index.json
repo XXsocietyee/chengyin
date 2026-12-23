@@ -1,0 +1,1 @@
+{ "component": true, "usingComponents": { "cy-btn": "/components/cy/btn/index", "cy-offline-banner": "/components/cy/offline-banner/index" } }

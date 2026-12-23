@@ -7,6 +7,7 @@ const { current } = require('../../../utils/pet-choice.js')
 const finishShown = require('./finish-shown.js')
 const plain = require('./dice-plain.js')
 const cover = require('./dice-cover.js')
+const storyContinuous = require('./story-continuous.js')
 const cyModal = require('../../../utils/modal.js')
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
 const STAGE = 'page'
@@ -30,7 +31,7 @@ function methods(req, tools) {
     if (this.data.dice.on) { this._diceStopped(); return }
     const w = wx.getWindowInfo(), H = w.windowHeight, z = PF.lens(H)
     this.setData({ dice: { on: true, ready: false, where: STAGE, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: current(), lock: true, veil: true, fall: '', h: H, hz: z.hz, f: z.f,
-      mid: null, side: null, end: null, echo: null, more: '', scene: 'boot', page: { ending: { name: d.topicName || '' }, card: { title: d.topicName || '', photo: d.topicCover || '' } } } })
+      mid: null, side: null, end: null, echo: null, scene: 'boot', page: { ending: { name: d.topicName || '' }, card: { title: d.topicName || '', photo: d.topicCover || '' } } } })
     live = this
     this._diceFetch()
   },
@@ -57,7 +58,7 @@ function methods(req, tools) {
     clearTimeout(this._diceTryT)
     if (this._diceStage) { try { this._diceStage.stop() } catch (e) { /* 本来就坏了 */ } }
     this._diceStage = this._dice = null; this._diceTrying = false
-    this._diceSet({ ready: false, fall: '', mid: null, side: null, end: null, echo: null, more: '' })
+    this._diceSet({ ready: false, fall: '', mid: null, side: null, end: null, echo: null })
     if (this.data.allDone && !this._plain) { this._diceWalked(); return }
     this._diceRead()
     this._plainGo()
@@ -93,7 +94,8 @@ function methods(req, tools) {
     if (!c || !c.start) { if (tries < 40) setTimeout(() => this._diceStart(tries + 1), 100); else this._diceFail(true); return }
     this._diceStage = c
     try { c.start({ send: (url, method, data) => req(url, method, data, undefined, true),   // 没连上、登录过期、没交出去，core/contract.js 的 verdict 都认
-      topicId: this.data.topicId, activityId: this.data.activityId || undefined, sessionId: (this._routeState || {}).sessionId || undefined }) } catch (e) { this._diceFail(true) }
+      topicId: this.data.topicId, activityId: this.data.activityId || undefined, sessionId: (this._routeState || {}).sessionId || undefined,
+      taleDone: storyContinuous.seen(this._runSessionScope(), 'dice-tale') }) } catch (e) { this._diceFail(true) }
   },
   _diceSet(patch) {
     const diff = {}
@@ -109,7 +111,8 @@ function methods(req, tools) {
       prior: () => (this.data.chapterPrior || []).reduce((a, c) => a.concat(c.items || []), []),
       chapterId: () => (this.data.chapter || {}).id,
       who: () => { const user = this._boundPlayOwner(); return user && user === this._playMember() ? { user, topic: this.data.topicId } : null },
-      tale: () => this._diceTale(),
+      tale: (o) => this._diceTale(o),
+      ending: () => (this.data.dice.page || {}).ending || {},
       finish: () => this._diceFinish(),
       tilt: () => this._tiltStart(),
       off: () => this._diceOff(),
@@ -152,14 +155,16 @@ function methods(req, tools) {
   /** 通关先等结尾那一掷和纪念卡 */
   _diceHoldFinish() { return !!this.data.dice && this.data.dice.on && !this._diceEnded && (!this._dice || this._dice.holds()) },
   _diceTail() { return this.data.dice.on && !!this._dice && (this.data.chapter || {}).ending && this._dice.tail() },
-  /** 原来的结局章照讲；没有就直接到最后一屏 */
-  _diceTale() {
-    const end = () => { if (this._diceStage) this._diceStage.tell('ending-bottom') }
-    this._diceEndingChapter().then((ch) => {
-      if (!this.data.dice.on) return
-      if (!ch || !Array.isArray(ch.blocks) || !ch.blocks.length) { end(); return }
-      this._playEndingChapter(Object.assign({}, ch, { chapterId: ch.id }), end)
-    })
+  /** 讲结局。照讲：原来的结局章，后面接 lines；整段换掉（replace）：只留原来的图，字换成 lines。lines 是最后一屏放不下的那几段。什么都没有就直接到最后一屏 */
+  _diceTale(o) {
+    const { replace, lines } = Object.assign({ replace: false, lines: [] }, o), more = lines.map((t, i) => ({ type: 'text', key: 'dice-end-' + i, content: t }))
+    const end = () => { storyContinuous.markSeen(this._runSessionScope(), 'dice-tale'); if (this._diceStage) this._diceStage.tell('ending-bottom') }
+    const play = (ch) => {
+      const own = (ch && Array.isArray(ch.blocks) && ch.blocks) || [], blocks = (replace ? own.filter((b) => b && (b.type === 'image' || b.type === 'dream')) : own).concat(more)
+      if (!blocks.length) { end(); return }
+      this._playEndingChapter(Object.assign({ id: 'dice-ending', name: '' }, ch, { blocks }, replace ? { audioUrl: '' } : {}, { chapterId: (ch || {}).id }), end)   // 原来的旁白念的是原来的字
+    }
+    this._diceEndingChapter().then((ch) => { if (this.data.dice.on) play(ch) })
   },
   /** 作者写的结局，没写或玩家先跳过是 null。没拿到不能当成没有：只在这里讲一次，问要不要再试 */
   _diceEndingChapter() {
@@ -201,7 +206,8 @@ function methods(req, tools) {
     if (this._diceT) clearTimeout(this._diceT)
     if (this._diceLate) clearTimeout(this._diceLate)
     this._diceT = this._diceLate = null
-    clearTimeout(this._diceTryT); this._diceTrying = false; this._plainStop()
+    if (this._diceTryT) clearTimeout(this._diceTryT)
+    this._diceTryT = null; this._diceTrying = false; this._plainStop()
     if (this._diceStage) this._diceStage.stop()
     this._diceStage = this._dice = this._diceP = null; this._diceWant = this._diceEarly = false
     if (live === this) live = null

@@ -1,0 +1,6 @@
+<view class="box"><view class="play {{cls}}" style="position:absolute;top:0;left:0;right:0;bottom:0"><view class="chfull is-proto" style="position:absolute;top:0;left:0;right:0;bottom:0"><view style="height:110px"></view>
+<block wx:for="{{list}}" wx:key="i"><view wx:if="{{item.kind === 'text'}}" class="chfull__para st-line is-in cy-story-hand">{{item.text}}</view><view wx:else class="chfull__para chfull__para--wide st-line is-in"><view class="nxd"><text class="nxd__k">{{item.name}}</text></view></view><include src="../../../../pages/play/dice-plain.wxml" /></block>
+<include src="../../../../pages/play/dice-plain.wxml" />
+<view wx:if="{{ending}}" class="chfull__done"><cy-btn variant="primary">完成</cy-btn></view>
+</view></view>
+<view wx:if="{{dice.lost}}" class="dice-lost" style="top:56px"><cy-offline-banner message="骰子没拿到" action="再试一次" bind:action="onDiceAgain" /></view></view>

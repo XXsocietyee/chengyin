@@ -119,7 +119,7 @@ function blocks(run, paras, chapter) {
 function endingChapter(run, ch, name) {
   const e = run.ending || { lines: [] }, own = ch && Array.isArray(ch.blocks) ? ch.blocks : []
   const keep = e.replace ? own.filter((b) => b.type === 'image' || b.type === 'dream') : own
-  return Object.assign({ name }, ch, { chapterId: (ch && ch.id) || 'dice-ending', blocks: keep.concat(e.lines.map((t, i) => ({ type: 'text', key: 'dice-end-' + i, content: t }))) })
+  return Object.assign({ name }, ch, { chapterId: (ch && ch.id) || 'dice-ending', blocks: keep.concat(e.lines.map((t, i) => ({ type: 'text', key: 'dice-end-' + i, content: t }))) }, e.replace ? { audioUrl: '' } : null)   // 换了字，原来的旁白就不念了
 }
 
 const methods = (req, tools) => ({
@@ -171,7 +171,7 @@ const methods = (req, tools) => ({
     if (p && p.run) this._plainShow(blocks(p.run, this.data.chapterParas || [], this.data.chapter || {}))
   },
   /** 有按钮要点的时候，上面那条「再试一次」才在；一局还没读到时，按钮自己就是「再试一次」，不放两个。hold：还没掷完开局，下面先不给「去下一站」，去了也到不了站 */
-  _plainShow(list) { const run = this._plain.run; this._diceSet({ plain: list, hold: !run || !run.stat, lost: !this._diceTrying && !!run && list.some((b) => b.k === 'now') }) },
+  _plainShow(list) { const run = this._plain.run; this._diceSet({ plain: list.map((b) => ({ ...b, ps: (b.text || []).map((t, k) => ({ k, t })) })), hold: !run || !run.stat, lost: !this._diceTrying && !!run && list.some((b) => b.k === 'now') }) },
   /** 点了按钮：一次只办一件；没办成就重读，按钮还在，再点就是再来一次 */
   _plainTap(e) {
     const p = this._plain, d = e.currentTarget.dataset, b = p && ((this.data.dice.plain[d.b] || {}).btns || [])[d.i]

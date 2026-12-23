@@ -3,12 +3,14 @@
 //   set(patch)  写进页面的 dice.*
 //   page.tell(name, payload)  跟总控说话          page.lay()     把正文铺出来（第一次）
 //   page.paras() page.prior() 现在铺着的正文、前几章   page.chapterId()
-//   page.tale()  原来的结局照讲                    page.finish()  打开原来的记录面板
+//   page.tale({ replace, lines })  讲结局：replace 只留原来的图；lines 是最后一屏放不下、要先读的几段   page.ending() 主题名、收尾那几样
+//                                 page.finish()  打开原来的记录面板
 //   page.who()   { user, topic }，本机的笔迹按它分开存；没登录、换了人是 null
 //   page.tilt()  重新听手机倾斜                    page.off()     这个主题这一局不掷了
 //   其余 page.share again login update leave hint toast：玩家点了哪个就叫哪个
 const place = require('./place.js');
 const die = require('../components/story-die/model.js');
+const { headOf } = require('./ending-text.js');
 const { createInkMemory } = require('./ink-memory.js');
 
 const DOWN = ['open', 'points', 'duel'];          // 那一页倒成地面
@@ -51,7 +53,7 @@ function createHost({ set, page }) {
     set({ veil: VEIL.includes(scene), lock: !READ.includes(scene), scene });
     paint();
     if (was === 'ball' && scene !== 'ball') page.tilt();
-    if (scene === 'read' && step === 'text' && !told) { told = true; page.tale(); }
+    if (scene === 'read' && step === 'text' && !told) { told = true; page.tale({ replace: !!run.ending.replace, lines: headOf(run, page.ending(), { pet: run.pet }) }); }
   }
 
   const PAGE = {
@@ -61,7 +63,6 @@ function createHost({ set, page }) {
     'question-closed': (p) => closed(p),
     'question-fallback': (p) => closed(p),
     drift: () => set({ veil: false }),
-    overflow: (p) => set({ more: p.text || '' }),
     share: (p) => page.share(p.path),
     'share-failed': () => page.toast('没画好，再试一次'),
     again: () => page.again(),
