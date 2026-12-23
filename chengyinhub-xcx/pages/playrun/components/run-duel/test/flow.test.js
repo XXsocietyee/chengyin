@@ -65,7 +65,7 @@ test('合计和加成对不上：以 total 为准', () => {
 });
 test('减弱动态：步骤一样多，每步 ≤ 120 毫秒', () => {
   const steps = s => s.out.filter(x => (x.who === 'ui' && /^(fly|hit|row|burn|ask|hush|bye)$/.test(x.what)) || (x.who === 'die' && /^(show|throw|land|face|luck|reset)$/.test(x.what)) || x.who === 'win' || x.who === 'done' || (x.who === 'feel' && !/bounce/.test(x.what))).map(x => x.who + x.what);
-  for (const k of Object.keys(CASES)) { const a = play(go(CASES[k]), true), b = play(go(CASES[k], { reduced: true }), true); assert.deepEqual(steps(b).sort(), steps(a).sort(), k);
+  for (const k of Object.keys(CASES)) { const a = play(go(CASES[k], { win: 2000 }), true), b = play(go(CASES[k], { reduced: true }), true); assert.deepEqual(steps(b).sort(), steps(a).sort(), k);
     const w = b.of('win', 'play')[0].t, z = b.out.filter(x => x.t >= b.flow.landed - 0 && x.t <= w && b.of('win', 'play').length === 1).map(x => x.t); for (let i = 1; i < z.length; i++) assert.ok(z[i] - z[i - 1] <= 120, k); }
 });
 test('中途拆掉：没有剩下的定时器，也不再出声', () => {
@@ -85,7 +85,7 @@ test('拎着没松手就被打断：放回手里，不发请求，还能再扔',
 test('hold：真的时候照常进场，但不轮到你；放开才能拎，才出箭头和示范', () => {
   for (const kind of ['first-win', 'mid-win', 'end-win']) for (const from of [null, { x: 1, y: 1, w: 30 }]) {
     const c = CASES[kind], server = createServer(c), s = sim({ kind: c.kind, server, from }); s.server = server; s.flow.hold(true); s.flow.open(server.state()); s.step(5000);
-    assert.equal(s.flow.st, 'in'); assert.ok(s.of('die', 'show').length); assert.equal(s.of('ui', 'hand').length, 0); assert.equal(s.of('nudge').length, 0); assert.equal(s.flow.grab(), false); assert.equal(s.flow.cast(), false);
+    assert.equal(s.flow.st, 'in'); assert.equal(s.of('die', 'show').length, from ? 1 : 0); assert.equal(s.of('ui', 'hand').length, 0); assert.equal(s.of('nudge').length, 0); assert.equal(s.flow.grab(), false); assert.equal(s.flow.cast(), false);
     s.flow.hold(false); assert.equal(s.flow.st, 'wait'); s.step(1000); assert.equal(s.of('nudge', 'start').length, 1); s.flow.cast(); s.until('done'); assert.deepEqual(acts(s), [c.kind === 'first' ? 'start' : 'roll']);
   }
   const v = createServer(CASES['mid-again']); v.act('roll', { at: 'mid' }); const q = sim({ kind: 'mid', server: v }); q.flow.hold(true); q.flow.open(v.state()); q.step(3000); assert.equal(q.flow.again(), false); assert.equal(q.flow.accept(), false); assert.equal(q.of('nudge').length, 0); q.flow.hold(false); assert.equal(q.of('nudge', 'start').length, 1); q.flow.accept(); q.until('done');

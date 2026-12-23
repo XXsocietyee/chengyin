@@ -6,6 +6,6 @@ function ground(W, H, el) {
   const put = (n, ...a) => { log.push([n, ...a]); if (log.length > 4000) log.splice(0, 2000); draw(); }, box = () => { const y = hor + (foot - hor) * s.near, h = tall * s.near; return { x: W / 2 * (1 + s.x), top: y - h, bottom: y, w: h * 0.94, h }; };
   const draw = () => { if (!el) return; const b = box(); el.style.cssText = `position:absolute;left:${b.x - b.w / 2}px;top:${b.top}px;width:${b.w}px;height:${b.h}px;border-radius:24px;background:#e8762c;color:#fff;font:14px sans-serif;display:flex;align-items:center;justify-content:center;filter:brightness(${1 - s.dark * 0.8});box-shadow:inset 0 0 0 ${Math.round(s.rim * 4)}px ${s.color || '#fff'}`; el.textContent = s.act; };
   const me = { log, s, box, at: () => ({ x: s.x, near: s.near }), put(q) { s.x = q.x; s.near = q.near; draw(); }, shade(q) { s.dark = q.dark; s.rim = q.rim; s.color = q.color; draw(); }, act(n, ms) { s.act = n; put('act', n, ms); }, pose(n, f, q) { s.act = n; put('pose', n, f, q); }, to(q) { me.put(q); return Promise.resolve(true); } };
-  ['hop', 'squash', 'lean', 'glow', 'ripple', 'puff', 'say', 'hush', 'stop'].forEach(k => { me[k] = (...a) => put(k, ...a); }); return me;
+  ['hop', 'raise', 'squash', 'lean', 'glow', 'ripple', 'puff', 'say', 'hush', 'stop'].forEach(k => { me[k] = (...a) => put(k, ...a); }); return me;
 }
 module.exports = { ground };
