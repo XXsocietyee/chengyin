@@ -14,7 +14,7 @@ exports.run = async (ctx, sh, n) => {
   st.die.show && st.die.show(); const step = async (ms, stop) => { const end = st.T.now() + ms; while (st.T.now() < end) { const c = performance.now(); st.scene.tick(16); cost += performance.now() - c; frames++; await st.T.run(16); if (stop && stop()) return true } return false }
   await step(900)
   for (let i = 0; i < 20 * per; i++) {
-    if (i % n !== sh) continue; const want = i % 20 + 1, k = Math.floor(i / 20) % 4, wait = k > 1 && !ctx.quick && Math.floor(i / 20) % 10 > 5 ? LATE[k - 2] : LATE[k], v = i % 5 ? [(r() - .5) * 2.4, -r() * 2.6] : null; if (Date.now() - t0 > 42000) break
+    if (i % n !== sh) continue; const want = i % 20 + 1, k = Math.floor(i / 20) % 4, wait = k > 1 && !ctx.quick && Math.floor(i / 20) % 10 > 5 ? LATE[k - 2] : LATE[k], v = i % 5 ? [(r() - .5) * 2.4, -r() * 2.6] : null; if (Date.now() - t0 > 60000) break
     st.die.grab && st.die.grab(); if (st.die.carry) { st.die.carry({ x: 195, y: 520 }, .016); await step(48) }
     st.die.throw(v, {}); await step(wait); let got = null, err = null; Promise.resolve(st.die.land(want)).then(x => { got = x }, e => { err = e }); await step(12000, () => got || err); total++; late[wait] = (late[wait] || 0) + 1
     if (!got) { bad.push(want + ' 号 ' + wait + 'ms 才到：12 秒没停下' + (err ? ' ' + err.message : '')); st = exports.stage(ctx, { seed: 100 + i }); await step(900); continue }

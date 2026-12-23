@@ -1,5 +1,5 @@
 'use strict'
-const { ok, un, miss } = require('../lib/ctx'), P = require('../lib/play')
+const { ok, un, miss } = require('../lib/ctx'), P = require('../lib/play'), { phone } = require('../lib/env')
 exports.meta = { id: 3, area: ['duel'], title: '较量', basis: 'm3-b「随机 1000 局一致」「都不多发、不多扣、不卡死」；接口第 12 节 1～5（没有 rid，发 refresh）' }
 exports.shards = 4
 const KIND = ['start', 'mid', 'end']
@@ -12,8 +12,8 @@ function judge(o) {
 exports.judge = judge
 exports.run = async (ctx, sh, n) => {
   if (!ctx.has('duel')) return [miss('1000 局终点一致', 'run-duel')]
-  const N = ctx.quick ? 60 : 1000, bad = [], t0 = Date.now(); let runs = 0, full = 0, stuck = ''
-  for (let i = sh; i < N; i += n) { if (Date.now() - t0 > 38000) break; const r = P.seeded(i * 31 + 7), kind = KIND[i % 3], hp = 1 + Math.floor(r() * 5), luck = Math.floor(r() * 6), sta = Math.max(1 + Math.floor(r() * 10), 6 - hp - luck), motion = Math.floor(i / n) % 10 === 0; const o = await P.duel(ctx.files, kind, { seed: i + 1, reduced: !motion, enter: motion ? 3200 : 800, delay: [0, 300, 3000, 7900][Math.floor(r() * 4)], choose: r() < .6 ? 're' : 'no', sv: { pts: { hp, luck, sta }, deeds: [1, 2, 3].slice(0, Math.floor(r() * 4)) } }); runs++; full += motion; if (o.stuck) { stuck = o.stuck; break } const e = judge(o); if (e) bad.push(`第 ${i} 局 ${kind}：${e}`); o.h.detach() }
+  const N = ctx.quick ? 60 : 1000, bad = [], t0 = Date.now(); let runs = 0, full = 0, stuck = '', host = null
+  for (let i = sh; i < N; i += n) { if (Date.now() - t0 > 60000) break; const r = P.seeded(i * 31 + 7), kind = KIND[i % 3], hp = 1 + Math.floor(r() * 5), luck = Math.floor(r() * 6), sta = Math.max(1 + Math.floor(r() * 10), 6 - hp - luck), motion = Math.floor(i / n) % 10 === 0; /* 一台手机连着玩 25 局再换新的：省下装模块的时间，也顺带查上一局有没有留下东西 */ if (runs % 25 === 0) host = phone(ctx.files, { seed: i + 1 }); const o = await P.duel(ctx.files, kind, { host, seed: i + 1, reduced: !motion, enter: motion ? 3200 : 800, delay: [0, 300, 3000, 7900][Math.floor(r() * 4)], choose: r() < .6 ? 're' : 'no', sv: { pts: { hp, luck, sta }, deeds: [1, 2, 3].slice(0, Math.floor(r() * 4)) } }); runs++; full += motion; if (o.stuck) { stuck = o.stuck; break } const e = judge(o); if (e) bad.push(`第 ${i} 局 ${kind}：${e}`); o.h.detach() }
   const out = [{ part: 1, N, runs, full, bad, stuck }]; if (stuck) return out
   const C = [
     ['迟到：回执 7900 毫秒才到', { delay: 7900 }, o => judge(o) || o.acts.filter(a => a[1].type === 'roll').length !== 1 && '多发了'],
