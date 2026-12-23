@@ -1763,7 +1763,7 @@ const FIN = (() => {
   }
 
   /* ---------- 各屏之间怎么接：位置都在这里，谁也不自己量别人的 ---------- */
-  const hand = () => { const w = W(), hh = H(), k = Math.min(1, w / 390, hh / 800), tw = 300 * Math.min(1, w / 390), th = tw * 1.5, tt = Math.max(hh / 2 - th * .478, 128), bt = hh < 700 ? 142 : 156, bb = hh - 30 - 54 - 16; return {
+  const hand = () => { const w = W(), hh = H(), k = Math.min(1, w / 390, hh / 800), tw = Math.min(300, 300 * w / 390, (hh - 148 - 100) / 1.5), th = tw * 1.5, tt = Math.max(hh / 2 - th * .478, 148), bt = hh < 700 ? 142 : 156, bb = hh - 30 - 54 - 16; return {
     title: {x: w / 2, y: bt - 30, size: hh < 700 ? 30 : 38},                // 护照和清点的标题：永远在这一个位置（中心点）
     k,                                                                   // 小屏整体缩多少
     ticket: {x: (w - tw) / 2, y: Math.min(tt, hh - th - 100), w: tw, h: th, r: 28 * tw / 300},   // 票夹正中那张票
@@ -1786,7 +1786,7 @@ const FIN = (() => {
     const bt = h('button', {class: 'fin-b', type: 'button'}), hd = hand(), ctx = {hand: hd, W: W(), H: H(), rm: rm(), press: () => go(), vib: p => vibrate(p)}; Object.assign(bt.style, {left: hd.start.x + 'px', top: hd.start.y + 'px'});
     const go = () => { if (!me.hold) return; const k = me.hold; me.hold = null; me.done[k.k] = 1; me.rate = 1; vibrate(12); bt.classList.remove('on'); }; bt.onclick = e => { e.stopPropagation(); go(); };
     /* 点一下就跳到这一段的末尾；等着按的时候，点别处不算 */
-    el.addEventListener('click', () => { if (me.hold || !me.draw) return; const c = P.filter(p => me.t >= p.a - .5 && me.t < p.a + p.ms - .5).pop(); if (c) me.t = c.a + c.ms - .4; });
+    el.addEventListener('click', () => { if (me.hold || !me.draw) return; const c = P.find(p => me.t >= p.a && me.t < p.a + p.ms); if (c) me.t = c.a + c.ms - .4; });
     for (const p of P) { const s = scenes[p.k]; if (!s) continue; const r = h('div', {class: 'fin-s fin-' + p.k}); r.style.visibility = 'hidden'; el.append(r); p.r = r; try { p.s = await s.build(r, T, ctx, me) || {frame() {}}; } catch (e) { console.error('fin ' + p.k, e); p.s = {frame() {}}; } if (me.dead) return; }
     el.append(bt); el.classList.add('on');
     /* 画 t 这一刻：前一段画完停在末尾，由下一段决定什么时候把它盖住（s.keep = 下一段开始后还留多久） */
@@ -2444,6 +2444,8 @@ const TALLY = (() => {
     /* 两堆以内一行；三堆、四堆分两行：纸一行，立体的一行 */
     const rows = piles.length > 2 ? [piles.slice(0, piles.length - 2), piles.slice(-2)] : piles.length ? [piles] : [], rh = (hh - pad * 2) / (rows.length || 1);
     rows.forEach((q, j) => { const sum = q.reduce((s, p) => s + p.wt, 0), gap = 12, W = w - pad * 2 - gap * (q.length - 1); let x = pad; q.forEach(p => { const a = W * p.wt / sum; p.make(x + a / 2, pad + rh * (j + .5), a, rh - 8, p.at); x += a + gap; }); });
+    /* 站数刚好让每样都排得宽时，最后几样会超过 t9：整体压紧，保证 t9 前都放好 */
+    const last = Math.max(0, ...all.map(q => q.at)), sq = !o.rm && last > t9 - 230 ? (t9 - 230 - t0) / (last - t0) : 1; if (sq < 1) { all.forEach(q => { q.at = t0 + (q.at - t0) * sq; }); beats.forEach(b => { b[0] = t0 + (b[0] - t0) * sq; b[3] *= sq; }); }
     const title = t => { if (o.rm || t >= t9) return T.name; let s = T.name; for (const [a, f, m, d] of beats) if (t >= a) s = f(Math.min(m, 1 + Math.floor((t - a) / d))); return s; };
     return {top, bottom, title, frame(t) { for (const q of all) { const v = o.rm ? 1 : seg(t, q.at, q.at + 230), d = E.out3 ? E.out3(v) : v, back = o.rm ? 0 : Math.sin(seg(t, q.at + 150, q.at + 420) * Math.PI) * .035; q.m.style.opacity = o.rm ? 1 : Math.min(1, v * 3); q.m.style.transform = `translate3d(${(q.dx * (1 - d)).toFixed(2)}px,${(-34 * (1 - d)).toFixed(2)}px,0) rotate(${(q.rot + (1 - d) * q.dx * .5).toFixed(2)}deg) scale(${(q.k * (mix(1.55, 1, d) - back)).toFixed(4)})`; } }};
   }
@@ -2625,7 +2627,7 @@ const BOOK = (() => {
     const HIT = 290, LAG = 60;
     function press(t, D) {
       flat(); name(9e9, 0);
-      if (rm) { const u = seg(t, 0, D * .8); vis(P1, 1); op(P1, u); spread(1); op(tint, u); vis(tw, u < .5); op(tw, 1); toolAt(0, 0, 1 - u); petAt(1); FIN.pet(pet, 'cheer', 330); return; }
+      if (rm) { const u = seg(t, 0, D * .8); vis(P1, 1); op(P1, u); spread(1); op(tint, u); vis(tw, u < .5); op(tw, Math.max(0, 1 - u * 2)); toolAt(0, 0, 1); petAt(1); FIN.pet(pet, 'cheer', 330); return; }
       const up = seg(t, 0, 175, E.out2), dn = seg(t, 175, HIT, E.in3), g = t - HIT, after = Math.max(0, g - LAG), li = seg(after, 0, 200, E.out2), go = seg(after, 110, 480, E.in2), j = g > 0 ? Math.exp(-g / 85) : 0;
       if (g < 0) buzz = 0; else if (!buzz && g < 300) { buzz = 1; ctx.vib && ctx.vib([26, 30, 12]); }
       group(sy + (g > 0 ? 7 * j * Math.cos(g / 24) : -2 * up * (1 - dn)), ko * (g > 0 ? 1 - .012 * j : 1), g > 0 ? 1.600 * j * Math.sin(g / 20) : 0, g > 0 ? -.7 * j * Math.cos(g / 30) : 0); setCard({...cardLie, y: cardLie.y - (g > 0 ? 5 * j * Math.abs(Math.sin(g / 34)) * 2 : 0), rz: cardLie.rz + (g > 0 ? 1.600 * j * Math.sin(g / 40) : 0)}, 1);

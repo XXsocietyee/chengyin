@@ -173,7 +173,7 @@ const BOOK = (() => {
     const HIT = 290, LAG = 60;
     function press(t, D) {
       flat(); name(9e9, 0);
-      if (rm) { const u = seg(t, 0, D * .8); vis(P1, 1); op(P1, u); spread(1); op(tint, u); vis(tw, u < .5); op(tw, 1); toolAt(0, 0, 1 - u); petAt(1); FIN.pet(pet, 'cheer', 330); return; }
+      if (rm) { const u = seg(t, 0, D * .8); vis(P1, 1); op(P1, u); spread(1); op(tint, u); vis(tw, u < .5); op(tw, Math.max(0, 1 - u * 2)); toolAt(0, 0, 1); petAt(1); FIN.pet(pet, 'cheer', 330); return; }
       const up = seg(t, 0, 175, E.out2), dn = seg(t, 175, HIT, E.in3), g = t - HIT, after = Math.max(0, g - LAG), li = seg(after, 0, 200, E.out2), go = seg(after, 110, 480, E.in2), j = g > 0 ? Math.exp(-g / 85) : 0;
       if (g < 0) buzz = 0; else if (!buzz && g < 300) { buzz = 1; ctx.vib && ctx.vib([26, 30, 12]); }
       group(sy + (g > 0 ? 7 * j * Math.cos(g / 24) : -2 * up * (1 - dn)), ko * (g > 0 ? 1 - .012 * j : 1), g > 0 ? 1.600 * j * Math.sin(g / 20) : 0, g > 0 ? -.7 * j * Math.cos(g / 30) : 0); setCard({...cardLie, y: cardLie.y - (g > 0 ? 5 * j * Math.abs(Math.sin(g / 34)) * 2 : 0), rz: cardLie.rz + (g > 0 ? 1.600 * j * Math.sin(g / 40) : 0)}, 1);

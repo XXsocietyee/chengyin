@@ -27,7 +27,7 @@ const FIN = (() => {
   }
 
   /* ---------- 各屏之间怎么接：位置都在这里，谁也不自己量别人的 ---------- */
-  const hand = () => { const w = W(), hh = H(), k = Math.min(1, w / 390, hh / 800), tw = 300 * Math.min(1, w / 390), th = tw * 1.5, tt = Math.max(hh / 2 - th * .478, 128), bt = hh < 700 ? 142 : 156, bb = hh - 30 - 54 - 16; return {
+  const hand = () => { const w = W(), hh = H(), k = Math.min(1, w / 390, hh / 800), tw = Math.min(300, 300 * w / 390, (hh - 148 - 100) / 1.5), th = tw * 1.5, tt = Math.max(hh / 2 - th * .478, 148), bt = hh < 700 ? 142 : 156, bb = hh - 30 - 54 - 16; return {
     title: {x: w / 2, y: bt - 30, size: hh < 700 ? 30 : 38},                // 护照和清点的标题：永远在这一个位置（中心点）
     k,                                                                   // 小屏整体缩多少
     ticket: {x: (w - tw) / 2, y: Math.min(tt, hh - th - 100), w: tw, h: th, r: 28 * tw / 300},   // 票夹正中那张票
@@ -50,7 +50,7 @@ const FIN = (() => {
     const bt = h('button', {class: 'fin-b', type: 'button'}), hd = hand(), ctx = {hand: hd, W: W(), H: H(), rm: rm(), press: () => go(), vib: p => vibrate(p)}; Object.assign(bt.style, {left: hd.start.x + 'px', top: hd.start.y + 'px'});
     const go = () => { if (!me.hold) return; const k = me.hold; me.hold = null; me.done[k.k] = 1; me.rate = 1; vibrate(12); bt.classList.remove('on'); }; bt.onclick = e => { e.stopPropagation(); go(); };
     /* 点一下就跳到这一段的末尾；等着按的时候，点别处不算 */
-    el.addEventListener('click', () => { if (me.hold || !me.draw) return; const c = P.filter(p => me.t >= p.a - .5 && me.t < p.a + p.ms - .5).pop(); if (c) me.t = c.a + c.ms - .4; });
+    el.addEventListener('click', () => { if (me.hold || !me.draw) return; const c = P.find(p => me.t >= p.a && me.t < p.a + p.ms); if (c) me.t = c.a + c.ms - .4; });
     for (const p of P) { const s = scenes[p.k]; if (!s) continue; const r = h('div', {class: 'fin-s fin-' + p.k}); r.style.visibility = 'hidden'; el.append(r); p.r = r; try { p.s = await s.build(r, T, ctx, me) || {frame() {}}; } catch (e) { console.error('fin ' + p.k, e); p.s = {frame() {}}; } if (me.dead) return; }
     el.append(bt); el.classList.add('on');
     /* 画 t 这一刻：前一段画完停在末尾，由下一段决定什么时候把它盖住（s.keep = 下一段开始后还留多久） */
