@@ -1,6 +1,6 @@
 // 手和状态，不碰画布。坐标是组件里的 px，时间是秒。
 // 不认答案：捋第一下把顺序交出去，回执没到就在第一道缝前面慢下来等。
-const { clamp } = require('./kit.js').u;
+const { clamp } = require('../q-kit/u.js');
 const { MAT, LX } = require('./layout.js');
 
 const NONE = () => {};

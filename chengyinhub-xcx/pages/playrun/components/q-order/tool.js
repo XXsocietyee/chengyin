@@ -1,5 +1,5 @@
 // 四样工具：排笔、布包、点火笔、显影刮板。贴图一次画好，接触的那条线在 y=0。照搬原型 tool()。
-const { mixHex: mx, fb, wn } = require('./kit.js').u;
+const { mixHex: mx, fb, wn } = require('../q-kit/u.js');
 const { D } = require('./layout.js');
 const { rgba, rr } = require('./strips.js');
 

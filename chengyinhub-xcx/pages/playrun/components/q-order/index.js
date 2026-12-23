@@ -1,7 +1,8 @@
 // 排序。接线：属性、触摸、读屏、成品图。画和逻辑在 draw.js、model.js。接口见 ../q-shell/API.md
 const { toList } = require('../q-shell/contract.js');
 const { pickCanvas } = require('../../core/canvas.js');
-const { point } = require('./kit.js');
+const { point } = require('../q-kit/touch.js');
+const { shot } = require('../q-kit/shot.js');
 const { createOrder, box } = require('./draw.js');
 
 Component({
@@ -73,7 +74,6 @@ Component({
         this.key = '';
         return;
       }
-      this.canvas = cv.canvas;
       this.game = createOrder({
         canvas: cv.canvas, look, pal, reduced, area, data, solved, busyMs: Date.now,
         order: done.length ? done : kept || toList(data.lastOrder).map(String),
@@ -119,10 +119,9 @@ Component({
     finish(seq) {
       const { game } = this;
       this.setData({ over: true, live: game.word ? `拼出来的是：${game.word}` : '接上了' });
-      const end = (image) => { if (this.on && this.game === game) this.triggerEvent('settle', { seq, image, at: game.at, box: this.where() }); };
-      wx.canvasToTempFilePath(Object.assign({
-        canvas: this.canvas, fileType: 'png', success: (r) => end(r.tempFilePath), fail: () => end(''),
-      }, game.crop, { destWidth: game.crop.width, destHeight: game.crop.height }), this);
+      shot(game.stage, game.cut).then((image) => {
+        if (this.on && this.game === game) this.triggerEvent('settle', { seq, image, at: game.at, box: this.where() });
+      });
     },
     follow() {
       const { game } = this;

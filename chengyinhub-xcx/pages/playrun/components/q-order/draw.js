@@ -1,5 +1,8 @@
 // 把手和状态（model.js）画出来。只要一块 2d 画布，浏览器和微信同一套。
-const { u, Clock, stage, colors } = require('./kit.js');
+const u = require('../q-kit/u.js');
+const { Clock } = require('../q-kit/clock.js');
+const { stage } = require('../q-kit/stage.js');
+const { colors } = require('../q-kit/colors.js');
 const { layout, D, LX, P } = require('./layout.js');
 const { createModel } = require('./model.js');
 const { createStrips, palette, rgba } = require('./strips.js');
@@ -414,12 +417,10 @@ function createOrder(o) {
   return {
     model, layout: G, zone, labels: data.items.map((x) => x.label),
     get word() { return word; },
-    // 成品图在组件里的位置；画布上的像素范围用 crop
+    stage: st,
+    // 成品图在组件里的位置；cut 是同一块，从画布左上角算，给 q-kit/shot.js
     at: { x: LX - 4, y: top - P, w: W + 8, h: H + 2 * P },
-    get crop() {
-      const k = st.dpr;
-      return { x: (LX - 4 - zone.x) * k, y: (top - P - zone.y) * k, width: (W + 8) * k, height: (H + 2 * P) * k };
-    },
+    cut: { x: LX - 4 - zone.x, y: top - P - zone.y, w: W + 8, h: H + 2 * P },
     setWord,
     // 回执里答对了，这时的顺序就是对的：整张按它写字
     receipt(r) {

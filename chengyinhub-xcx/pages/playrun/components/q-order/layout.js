@@ -55,13 +55,13 @@ function layout(labels, area, mat, face, measure) {
   const room = area.bottom - area.top - HEAD;
   const h = Math.floor(Math.min(ROW[n] || 72, room / n) * D) / D;
   let pick = null;
-  const attempt = (fs, cw, lh, pad) => {
+  const attempt = (fs, cw, lh, pad, mr = M.mr, tx = M.tx, gap = 14) => {
     const font = `400 ${fs}px ${face}`;
-    const tw = W - cw - M.mr - M.tx - 14;
+    const tw = W - cw - mr - tx - gap;
     const L = labels.map((t) => wrap((s) => measure(font, s), t, tw));
     const rows = Math.max(...L.map((l) => l.length));
     if (rows * lh + pad > h) return null;
-    return { fs, cw, L, lh, font, rows };
+    return { fs, cw, L, lh, font, rows, mr, tx, tw };
   };
   const wide = Math.min(150, Math.round(((h * n) / 3) * 1.12));
   for (let fs = 21; fs >= 12.5 && !pick; fs -= 0.5) {
@@ -74,17 +74,18 @@ function layout(labels, area, mat, face, measure) {
     }
   }
   // 原型最多 6 条、每条二十来字；这里要放得下 8 条、每条 40 字，再挤一挤
-  for (let fs = 12.5; fs >= 9 && !pick; fs -= 0.5) for (let cw = 88; cw >= 58 && !pick; cw -= 6) pick = attempt(fs, cw, fs * 1.3, 5);
+  // 收边距、收行距、大字让窄一点，先保住字不小于 11 px；实在放不下（屏又小、题面又长）才再小
+  for (let fs = 12.5; fs >= 9 && !pick; fs -= 0.5) for (let cw = 88; cw >= 38 && !pick; cw -= 2) pick = attempt(fs, cw, fs * 1.22, 4, 8, 10, 12);
   if (!pick) {
     const fs = 9;
     const font = `400 ${fs}px ${face}`;
-    pick = { fs, cw: 58, lh: 11, font, L: labels.map((t) => wrap((s) => measure(font, s), t, W - 58 - M.mr - M.tx - 14)) };
+    pick = { fs, cw: 38, lh: 11, font, mr: 8, tx: 10, tw: W - 68, L: labels.map((t) => wrap((s) => measure(font, s), t, W - 68)) };
   }
   const H = h * n;
   const top = Math.round(area.top + HEAD + Math.max(0, room - H) * 0.3);
-  const { cw } = pick;
-  const rx = Math.round(W - M.mr - cw - FR);
-  return Object.assign(pick, { mat, n, W, h, H, top, tx: M.tx, mr: M.mr, cx: W - M.mr - cw / 2, rx, rw: W - rx, bottom: area.bottom });
+  const { cw, mr } = pick;
+  const rx = Math.round(W - mr - cw - FR);
+  return Object.assign(pick, { mat, n, W, h, H, top, cx: W - mr - cw / 2, rx, rw: W - rx, bottom: area.bottom });
 }
 
 module.exports = { MAT, D, LX, P, FR, wrap, layout };

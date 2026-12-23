@@ -18,14 +18,14 @@ function scene(at, steps, over) {
       const o = Object.assign({ ids: START, text: TEXT, answer: ANSWER, word: WORD, wait: 0.25 }, over);
       const kit = kitOf(o.ids, o.text);
       let state = { run: { enabled: true, words: [] }, stop: 3 };
-      if (o.done) state.run.judge = { stop: 3, kind: 'order', seq: 1, result: 'solved', bad: [], done: { order: o.answer } };
+      if (o.done) state.run.judges = { 3: { stop: 3, kind: 'order', seq: 1, result: 'solved', bad: [], done: { order: o.answer } } };
+      if (o.done) state.run.words = [{ stop: 3, text: o.word }];
       const data = contract.question(kit, env.look, state);
       const top = o.top || 179;
       const area = { w: env.W, h: env.H, top, bottom: env.H - 40, dpr: env.dpr };
       const cv = env.canvas(area.w, area.h - area.top, 0, top);
       const wait = (s, fn) => env.clock.wait(s * 1000).then(fn);
-      const asked = env.text(o.long ? '十个字的题面，看看放不放得下。' : kit.prompt, 'left:28px;right:28px;top:122px;font-size:20px;line-height:1.62;font-weight:500');
-      if (o.long) asked.textContent = '几件事，先后是什么？';
+      env.text(o.ids.length === 4 ? kit.prompt : '几件事，先后是什么？', 'left:28px;right:28px;top:122px;font-size:20px;line-height:1.62;font-weight:500');
       let game;
       let tries = 0;
       const on = (name, d) => {
@@ -42,12 +42,12 @@ function scene(at, steps, over) {
           const r = contract.receipt(kit, data, state);
           if (r.all) state.run.words = [{ stop: 3, text: o.word }];
           game.receipt(r);
-          if (r.all) game.setWord(contract.wordOf(state));
+          if (r.all) game.setWord(contract.question(kit, env.look, state).word);
         });
       };
       game = createOrder({
         canvas: cv, clock: env.clock, look: env.look, pal: env.pal, reduced: env.reduced, area, on, solved: !!o.done,
-        order: data.done.order, data: o.done ? Object.assign({ word: o.word }, data) : data,
+        order: data.done.order, data,
       });
       const { model } = game;
       const L = game.layout;
@@ -73,6 +73,12 @@ function scene(at, steps, over) {
 }
 const GO = 2.4; // 开场演完
 const eight = 'abcdefgh'.split('');
+const EVENTS = ['姑娘推门进来', '她坐下来，按了录音', '说完一句，停了很久', '船笛响了', '她跑下船去', '座位空了，带子还在转', '有人捡起它', '送到了失物招领处'];
+const plain = Object.fromEntries(eight.map((id, i) => [id, EVENTS[i]]));
+const many = (ids) => scene([2300, 9500], (s) => {
+  s.at(GO, s.sort);
+  s.at(3, () => s.model.run());
+}, { ids, text: plain, answer: eight.slice(0, ids.length) });
 const longText = Object.fromEntries(eight.map((id, i) => [id, `${i + 1}${LONG}`.slice(0, 40)]));
 
 module.exports = {
@@ -105,7 +111,9 @@ module.exports = {
     long: scene([2300, 9500], (s) => {
       s.at(GO, s.sort);
       s.at(3, () => s.model.run());
-    }, { ids: ['h', 'c', 'a', 'f', 'b', 'g', 'e', 'd'], text: longText, answer: eight, word: '听得见的声音', long: true }),
+    }, { ids: ['h', 'c', 'a', 'f', 'b', 'g', 'e', 'd'], text: longText, answer: eight, word: '听得见的声音' }),
+    seven: many(['g', 'c', 'a', 'f', 'b', 'e', 'd']),
+    eight: many(['h', 'c', 'a', 'f', 'b', 'g', 'e', 'd']),
     two: scene([2300, 8000], (s) => {
       s.at(GO, s.sort);
       s.at(3, () => s.model.run());

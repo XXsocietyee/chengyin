@@ -3,7 +3,9 @@
 // 它会把这里和 index.json 从占位换成真的，不用手改。
 const PET = {
   /* wire:start */
+  'order': require('../q-order/pet.js'),
   'choice': require('../q-choice/pet.js'),
+  'choice-dot': require('../q-dot/pet.js'),
   /* wire:end */
 };
 module.exports = { PET };

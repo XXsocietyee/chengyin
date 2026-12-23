@@ -42,7 +42,7 @@ const { chromium } = require('playwright');
         st = F.check(st, s.payload, key);
         const r = C.receipt(kit, q, st);
         if (r.all) st.run.words = [{ stop: 3, text: '渡口' }];
-        me.setData({ phase: r.all ? 'right' : 'wrong', receipt: r, data: Object.assign({}, C.question(kit, look, st), { word: C.wordOf(st) }) });
+        me.setData({ phase: r.all ? 'right' : 'wrong', receipt: r, data: C.question(kit, look, st) });
       }, 300);
     };
     const settles = () => me.events.filter((e) => e[0] === 'settle').map((e) => e[1]);
