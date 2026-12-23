@@ -32,7 +32,8 @@ const DICE = (() => {
      晃一下就是一掷：方向和力气取自最先那一下，后面往回甩的不算。没到掷的力气，也会让肚子里那盏灯跟着晃。
      iPhone 要玩家先碰过屏幕才肯给，所以在他第一次碰骰子、松手的那一刻要；不给就只能推，不提示。电脑上按 S 算晃一下。 */
   const SHAKE = (() => {
-    const DM = window.DeviceMotionEvent, need = !!DM && typeof DM.requestPermission === 'function', ios = need || /iP(hone|ad|od)/.test(navigator.userAgent); let asked = !need, on = false, g = [0, 0, 0], best = null, tries = 0, quiet = 0;
+    const DM = window.DeviceMotionEvent, ios = /iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, need = ios && !!DM && typeof DM.requestPermission === 'function';   // 新的 Chrome 也有这个函数，但不用问就给
+    let asked = !need, on = false, g = [0, 0, 0], best = null, tries = 0, quiet = 0;
     const fire = (x, y, m) => { const c = cur; if (!c || !c.shake) return; const l = Math.hypot(x, y) || 1, pw = clamp((m - 10) / 24, .12, 1); c.shake([x / l * (.35 + 1.35 * pw) * Math.min(1, Math.abs(x) / l + .15), -(.75 + 1.75 * pw)]); };
     const hear = e => { const c = cur, a = e.acceleration, b = e.accelerationIncludingGravity; let v; if (a && a.x != null) v = [a.x, a.y, a.z || 0]; else if (b && b.x != null) { g = g.map((q, i) => q * .85 + [b.x, b.y, b.z][i] * .15); v = [b.x - g[0], b.y - g[1], b.z - g[2]]; } else return; if (ios) v = v.map(q => -q); if (!c || c.st !== 'wait' || c.busy && c.busy()) { best = null; return; } const n = performance.now(), m = Math.hypot(...v);
       if (m > 1.2 && c.slosh) c.slosh(-v[0] * .05, -v[1] * .05); if (n < quiet) return; if (best) { if (m > best[2] && v[0] * best[0] + v[1] * best[1] > 0) best = [v[0], v[1], m]; } else if (m > 12) { best = [v[0], v[1], m]; setTimeout(() => { const q = best; best = null; if (!q) return; quiet = performance.now() + 700; fire(q[0], q[1], q[2]); }, 60); } };
