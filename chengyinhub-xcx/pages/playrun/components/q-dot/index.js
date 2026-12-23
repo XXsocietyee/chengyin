@@ -31,6 +31,7 @@ Component({
     sync() {
       const { show, look, pal, reduced, data, area, phase, receipt } = this.properties;
       if (!this.ready) return;
+      if (!show) this.want = false;
       if (!show || !data || !area || !area.w) { this.drop(); return; }
       const id = [keyOf(data), look, pal, reduced, area.w, area.h, area.top].join('|');
       if (id !== this.id) { this.drop(); this.id = id; this.setData({ alive: true }, () => this.open(id)); return; }
@@ -47,6 +48,7 @@ Component({
         });
         this.setData({ ff: this.scene.S.ff, fw: this.scene.S.w });
         this.scene.receipt(receipt, phase);
+        if (this.want) { this.want = false; this.scene.demo(); }
         this.createSelectorQuery().select('.qd').boundingClientRect((r) => { this.box = r; }).exec();
       });
     },
@@ -86,7 +88,8 @@ Component({
     onCancel() { this.finger = null; if (this.scene) this.scene.cancel(); },
     onTap(e) { if (this.scene) this.scene.tap(Number(e.currentTarget.dataset.i)); },
 
-    demo() { return !!this.scene && this.scene.demo(); },
+    // 外壳刚进来就叫，画布可能还没好：记着，好了马上演
+    demo() { if (this.scene) return this.scene.demo(); this.want = true; return true; },
     skip() { if (this.scene) this.scene.skip(); },
   },
 });

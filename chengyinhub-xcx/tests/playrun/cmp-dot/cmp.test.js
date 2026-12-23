@@ -1,0 +1,30 @@
+'use strict';
+// 这一轮改的几处：node chengyinhub-xcx/tests/playrun/cmp-dot/cmp.test.js
+const assert = require('node:assert');
+const D = '../../../pages/playrun/components/q-dot/';
+const { Dot, holes } = require(D + 'engine/model.js');
+const { pack } = require('../../../pages/playrun/components/q-kit/pack.js');
+const { colors } = require('../../../pages/playrun/components/q-kit/colors.js');
+const { tricks } = require('../../../pages/playrun/components/q-shell/cue.js');
+const S = (look) => Object.assign(pack(colors(look, 'default'), look, 2), { mc: { font: '', measureText(t) { return { width: [...t].length * Number(/([\d.]+)px/.exec(this.font)[1]) }; } } });
+const make = (look) => Dot({ S: S(look), H: 844, top: 112, data: { q: '哪一样，只有她认得？', options: ['甲', '乙', '丙', '丁'].map((label, i) => ({ id: 'o' + i, label })) } });
+const go = (g, sec) => { for (let i = 0; i < sec * 60; i += 1) g.step(1 / 60); };
+
+let g = make('stardust');
+assert.ok(g.demo(), '圆还没长好就叫示范，记着');
+go(g, 1.15); assert.strictEqual(g.ph, 'in'); go(g, 0.9); assert.ok(g.show && Math.abs(g.rot.x) > 0.05, '长好了马上演');
+g = make('stardust'); g.demo(); go(g, 0.5); g.down(g.pos(g.o[0])); g.up(); go(g, 2); assert.strictEqual(g.show, null, '手先碰了就不演');
+
+g = make('stardust'); go(g, 2);
+holes(4, 390, 844).forEach((p, i) => { const q = g.pos(g.o[i]); assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.01, '掉字的地方就是圆心'); });
+
+[['stardust', 4, 0], ['survival', 9, 0], ['cyber', 4, 1]].forEach(([look, sh, fl]) => {
+  const x = make(look); go(x, 2); x.receipt({ seq: 1, fail: 0, ok: false, all: false, pick: 'o1', text: '不是。' }, 'wrong');
+  let most = 0; let lamp = 0; for (let i = 0; i < 120; i += 1) { x.step(1 / 60); most = Math.max(most, x.sh); lamp = Math.max(lamp, x.fl); }
+  assert.ok(Math.abs(most - sh) < 0.01 && lamp === fl, look + ' 答错抖多重、闪不闪'); assert.ok(x.sh < 0.5);
+});
+
+const pet = require(D + 'pet.js');
+assert.deepStrictEqual(tricks(pet, 'good', true).map((t) => t.m), ['squash', 'hop']);
+assert.deepStrictEqual(tricks(pet, 'good', false), [], '试过才对的不跳');
+console.log('全过');
