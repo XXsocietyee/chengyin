@@ -38,7 +38,6 @@
 .many .dz__b.is-hp { width: 28px; }
 .many .dz__b.is-clue { width: 46px; }
 .dz__b.used { visibility: hidden; }
-.dz__b.leap { filter: brightness(1.35); }
 .dz__ic { width: 100%; height: 42px; }
 .is-hp .dz__ic { height: 28px; }
 .many .dz__ic { height: 36px; }

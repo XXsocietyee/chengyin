@@ -58,7 +58,7 @@ test('从落定到能点下一步 ≤ 4000 毫秒（输赢那段按上限 2600 �
   console.log(rows.join('\n'));
 });
 test('越过门槛的那一颗先停一口气', () => {
-  const s = play(go(CASES['mid-leap'])), f = s.of('ui', 'fly'), i = f.findIndex(x => x.a[3]); assert.equal(f.filter(x => x.a[3]).length, 1); assert.ok(s.out.some(x => x.what === 'say' && x.a[0] === SAY.wait)); assert.ok(f[i].t - s.of('ui', 'hit')[i - 1].t >= 320); assert.equal(s.of('feel', 'leap').length, 1); assert.equal(f.length, 7);
+  const s = play(go(CASES['mid-leap'])), f = s.of('ui', 'fly'), i = f.findIndex(x => x.a[2] === 0.5); assert.equal(f.filter(x => x.a[2] === 0.5).length, 1); assert.ok(s.out.some(x => x.what === 'say' && x.a[0] === SAY.wait)); assert.ok(f[i].t - s.of('ui', 'hit')[i - 1].t >= 320); assert.equal(s.of('feel', 'leap').length, 1); assert.equal(f.length, 7);
 });
 test('合计和加成对不上：以 total 为准', () => {
   const s = go(CASES['mid-win']); s.until('wait'); const act = s.server.act; s.server.act = (k, p) => { const r = act(k, p); if (r.mid) r.mid.total = 24; return r; }; s.flow.cast(); s.until('done'); assert.equal(s.shown, 24); assert.equal(s.flow.result.total, 24); assert.deepEqual(acts(s), ['roll']);

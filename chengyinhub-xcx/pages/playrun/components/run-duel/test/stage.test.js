@@ -106,3 +106,8 @@ test('盖在上面的组件挪镜头：to 是挪到，by 是再挪；dz 负的�
 test('重掷：灯亮到幸运烧完才收；道具从飞到的地方一样一样退回原位；它走到跟前以后每 1.5 秒动一下', async () => {
   const x = deal('mid-again'); await to(x, 'ask'); const w = x.wins[0]; await x.go(7000); const n = x.pet.log.length; await x.go(3100); assert.equal(x.pet.log.slice(n).filter(q => q[0] === 'act').length, 2); assert.ok(x.view.used.every(Boolean)); x.s.flow.again(); await x.go(32); assert.ok(x.view.used.every(u => !u)); assert.ok(x.view.fly.every(s => /translate/.test(s)), '还在半路'); assert.equal(x.s.flow.st, 'in'); await x.until('wait'); await x.go(600); assert.ok(x.view.fly.every(s => s === '')); assert.ok(w); x.free();
 });
+test('照原型：宠物的动作到点不自己回待机，拎起来也不插一下待机；幸运烧完骰子转回 20 那一面', async () => {
+  const x = deal('mid-again'), acts = () => x.pet.log.filter(q => q[0] === 'act'); await to(x, 'wait'); x.s.hand.down(x.s.die.at()); await x.go(100); x.s.hand.up(false);
+  assert.ok(acts().length > 0); assert.ok(acts().every(q => q[2] === undefined), '不给组件时长'); assert.ok(!acts().some(q => q[1] === 'idle'), '没插待机');
+  await x.until('ask'); await x.go(100); const turns = [], turn = x.s.die.turn; x.s.die.turn = (n, q) => { turns.push(n); return turn(n, q); }; x.s.flow.again(); await x.until('wait'); await x.go(900); assert.deepEqual(turns, [3, 0]); x.free();
+});
