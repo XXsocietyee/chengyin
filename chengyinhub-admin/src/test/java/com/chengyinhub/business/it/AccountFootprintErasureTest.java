@@ -113,7 +113,9 @@ public class AccountFootprintErasureTest extends AccountFootprintErasureScenario
                     + "decided_at datetime(3),create_time datetime(3) default current_timestamp,update_time datetime(3) default current_timestamp)",
             "im_conversation_member(" + ID + "conversation_id bigint not null,member_id bigint not null,deleted int default 0 not null)",
             "audit_task(" + ID + "biz_type varchar(40) not null,biz_id bigint not null,status int default 0 not null,update_time datetime)",
-            "account_link_audit(" + ID + "survivor_member_id bigint not null,retired_member_id bigint not null)",
+            // 列与 migration_20261222_account_link.sql 一致:AccountMediaErasureTest 借用本夹具,再 create if not exists 同一张表
+            "account_link_audit(" + ID + "survivor_member_id bigint not null,retired_member_id bigint not null unique,"
+                    + "requested_by_member_id bigint,moved_identifiers varchar(100) default '' not null,create_time datetime)",
             "account_media_erasure(" + ID + "member_id bigint not null,object_key varchar(255) not null,source varchar(128) not null,"
                     + "upload_receipt_proven tinyint default 0 not null,"
                     + "state varchar(16) not null,keep_reason varchar(32),asset_prior_state varchar(16),claim_token varchar(32),"
