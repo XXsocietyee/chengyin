@@ -99,8 +99,8 @@ Component({
       this.setData({ held: { src: art.src((this.data.data || {}).art, 'p:' + l.part), st: '' } }); this.tell('hop', 2); this.say('dig'); this.fireFeel('hit'); this.tell('pose', 'cheer', 5); this.last = k.now() - IDLE; this.demoAt = -1e9;
       await this.tell('to', HOME[this.data.mode]); if (live() && this.data.held) { this.tell('pose', 'cheer', 5); this.onHead(); } this.busyTill = k.now() + 600; this.next();
     },
-    /* 顶在头上的那块，位置跟着身子走 */
-    onHead() { const b = this.body(), s = 66; if (this.data.held) this.setData({ 'held.st': 'transform:translate3d(' + n1(b.x - s / 2) + 'px,' + n1(b.top - s - 6) + 'px,0)' }); },
+    /* 刨到的那块举在手边，不和头顶的气泡叠在一起 */
+    onHead() { const b = this.body(), s = 66; if (this.data.held) this.setData({ 'held.st': 'transform:translate3d(' + n1(Math.min(this.w - s - 8, b.x + b.w * .68)) + 'px,' + n1(b.top - 24) + 'px,0)' }); },
     body() { const b = this.tell('box'); if (b && b.h) return b; const c = C.make(this.w, this.h, this.data.mode), p = this.tell('at') || HOME.free, t = c.tall * p.near, y = c.hor + (c.foot - c.hor) * p.near; return { x: c.w / 2 * (1 + p.x), top: y - t * .98, bottom: y, w: t * .55, h: t * .98 }; },
     take() {
       const l = this.leg(); if (!this.data.held || !l) return; const m = this.mine(); m.got = 1; this.setData({ held: null }); this.tell('act', 'poke', 700); this.fireFeel('hit'); this.last = this.k.now();

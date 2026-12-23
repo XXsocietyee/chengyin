@@ -13,7 +13,7 @@
 | 路尽头立着的东西，走一米近一米 | play3d.js `setLeg` `road` | leg.js、index.js `scene` | 做到 | 用图，不是三维：不会转，留声机喇叭、电表转盘等自己会动的部分不动 |
 | 没有东西、只有字的站 | play3d.js `wordOf` `block` | things.js `of`、index.wxml `rm__word` | 换了做法 | 普通粗体字，没有立体厚度 |
 | 东西永远在宠物身后 | play3d.js 深度 | index.wxml `rm__touch` | 差一点 | 东西是画布上面的图片，叠到时会盖住宠物。`run-ground.things()` 收的是图片对象，这里拿不到画布，没法用；见 PR「接口上想加的」 |
-| 走过一半刨出缺的那块、顶在头上、点一下飞进托盘 | play3d.js `road` `brain` `take` | leg.js、index.js `dig` `take` | 做到 | 飞的弧线没做：头上那块收掉，托盘里那块出现。扬土由 run-ground 的 `puff` 做，这里用压扁和震动 |
+| 走过一半刨出缺的那块、举起来、点一下飞进托盘 | play3d.js `road` `brain` `take` | leg.js、index.js `dig` `take` | 做到 | 网页顶在头上，这里举在手边，不和气泡叠。飞的弧线没做：手边那块收掉，托盘里那块出现。扬土由 run-ground 的 `puff` 做，这里用压扁和震动 |
 | 90 米内嗅、20 米内到了 | pet.js `tk`、`tick` | leg.js | 做到 | 每件事一段路里只有一次；定位来回跳也不重来 |
 | 头上顶着的那张纸 | play3d.js `card`；pet.js `same` | — | 没做 | 纸要画在宠物同一块画布里才跟得上身子，run-ground 没有这个入口；见「接口上想加的」 |
 | 招呼、路上一句、到站一句、十八样东西各一句 | pet.js `SAY` `LINE`；legs.js `NEAR` | lines.js | 做到 | 名字写 `{pet}` |
@@ -34,7 +34,7 @@
 | 敲 | play3d.js `code` | games/code.js | 做到 | 停手五秒它再敲一遍；90 秒封顶 |
 | 正点 | play3d.js `strike` | games/strike.js | 换了做法 | 大钟的图里指针不会转，改成在钟面外圈走一个点；没有钟的东西照网页用表盘 |
 | 接 | play3d.js `grabs` | games/catch.js | 做到 | 水滴溅开没做 |
-| 藏 | play3d.js `seek` | games/hide.js | 做到 | 宠物不能单独缩小，所以站得更靠后。M4-b 导出的图里没有石柱，取不到就换成梧桐树 |
+| 藏 | play3d.js `seek` | games/hide.js | 做到 | 宠物不能单独缩小，所以站得更靠后，停下来以后再退到整个身子被柱子挡住。M4-b 导出的图里没有石柱，取不到就换成梧桐树 |
 | 投 | play3d.js `toss` | games/toss.js | 做到 | |
 | 另外八个小游戏 | play3d.js `GAMES` | games/（M4-d） | 画面接上了 | 逻辑看 m4-d-map.md。骰子是一块写着数字的方块；「拍」的取景框是一整圈，不是四个角 |
 | 手势示范：转、点、甩、拖 | play3d.js `cue` | icons.js、games/_kit.js `hint` | 做到 | 五秒没动再来；减弱动态时不动 |
