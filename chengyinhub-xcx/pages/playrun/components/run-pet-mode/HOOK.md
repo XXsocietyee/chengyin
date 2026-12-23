@@ -18,7 +18,7 @@
 | `leg.item` `cover` `dc` `ask` | 个别玩法的：接什么、躲在什么后面（`column` `tree`）、几点以上、跟它聊的句子 |
 | `over` | 这一章走完、没有下一站时给 `true`（`leg` 同时是 `null`）：它欢呼一下，说「走完啦，歇会儿？」，出「回到故事」 |
 | `anchor` | 故事读到哪，`done` 里原样还回去 |
-| `art` | 图的底址 `{base, ext?, map?}`。`tools/run-assets/pet-props/` 里四个文件夹整批放上去：`paper/` `snow/` `night/` 各 92 张，画在地上用，跟着地面选（灯不一样）；`pic/` 44 张，按钮和故事角落头顶那张用。按 `base + paper/o-clock.webp` 取；会动的层是 `o-clock-min.webp` 这样，球和饼干是 `x-*.webp`。旧的那批内容换过，要用新前缀。取不到就不画，流程照走 |
+| `art` | 图的底址 `{base, ext?, map?}`。`tools/run-assets/pet-props/` 里四个文件夹整批放上去：`paper/` `snow/` `night/` 各 92 张，画在地上用，跟着地面选（灯不一样）；`pic/` 44 张，按钮和故事角落头顶那张用。按 `base + paper/o-clock.webp` 取；会动的层是 `o-clock-min.webp` 这样，球和饼干是 `x-*.webp`。已经传好，地址是 `skins/assets-manifest.js` 的 `PROP_BASE`，不给 `art` 就用它；以后换图用新前缀。取不到就不画，流程照走 |
 | `voice` | 可不给。故事能朗读时给 `on` / `off`，才出现「再讲一遍」「先别讲」「接着讲」 |
 | `snack` | 可不给。饼干还剩几块，默认 3，只在手机上算 |
 
