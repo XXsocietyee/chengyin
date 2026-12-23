@@ -9,8 +9,8 @@ const touch = (pg, xs, gap) => pg.evaluate(async ([xs, gap]) => { const e = docu
 const cases = {
   async 进场演完只发一次done_轻点翻面_拖动不setData(b, u) {
     const pg = await open(b, u, SCREENS[3]); await mount(pg, '圆满'); await wait(2600);
-    let l = await log(pg); assert.equal(l.done, 1); assert.deepEqual(l.feel, ['card-in']);
-    await touch(pg, [150]); await wait(1500); l = await log(pg); assert.equal(l.back, true); assert.ok(l.feel.includes('card-flip'));
+    let l = await log(pg); assert.equal(l.done, 1); assert.deepEqual(l.feel, ['right']);
+    await touch(pg, [150]); await wait(1500); l = await log(pg); assert.equal(l.back, true); assert.ok(l.feel.includes('press'));
     const s0 = l.sets; const xs = []; for (let i = 0; i <= 60; i += 1) xs.push(100 + i * 2);
     const p = touch(pg, xs); await wait(700); assert.equal((await log(pg)).sets, s0, '拖的时候 setData 了'); await p; await wait(1800);
     l = await log(pg); assert.ok(l.sets - s0 <= 1); assert.equal(l.done, 1); assert.deepEqual(pg.errors, []);
@@ -90,7 +90,6 @@ const cases = {
 };
 (async () => {
   const s = await serve(); const b = await chromium.launch(); let bad = 0;
-  console.log('笔迹：' + (s.real ? 'dice/m7-b 的 ink.js' : '替身'));
   await Promise.all(Object.keys(cases).map(async (k) => { try { const r = await cases[k](b, s.url); console.log('过   ' + k + (r ? '（' + r + '）' : '')); } catch (e) { bad += 1; console.log('没过 ' + k + '\n     ' + String(e.message).split('\n').slice(0, 6).join(' ')); } }));
   await b.close(); s.close(); process.exit(bad ? 1 : 0);
 })();

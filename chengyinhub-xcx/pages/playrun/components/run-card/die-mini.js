@@ -3,9 +3,8 @@
  *   colors = palette(dieBase, 'card' | 'line')     card：卡上的深底亮棱；line：正文里的一颗
  * 数字、过没过、是不是幸运，只认 die 里服务器给的值；没有 ok 就画没掷完的素色，没有数就不写数。 */
 const tint = require('./tint.js');
+const { dieResult, dieFlat } = require('../../skins/index.js');
 
-const OK = '#22b455';
-const NO = '#ff3b30';
 /* 40×40 的格子，和原型 DICE.D20 同一组点 */
 const RIM = [[20, 1.5], [36.5, 11], [36.5, 29], [20, 38.5], [3.5, 29], [3.5, 11]];
 const FACE = [[20, 9], [30.5, 27], [9.5, 27]];
@@ -25,31 +24,15 @@ const value = (die) => {
 };
 const tone = (die) => (die && die.lucky ? 'lucky' : die && die.ok === true ? 'ok' : die && die.ok === false ? 'no' : 'plain');
 
-const hue = (c) => {
-  const q = tint.rgb(c);
-  const m = Math.max(q[0], q[1], q[2]);
-  return m - Math.min(q[0], q[1], q[2]) > 40 ? 'rgb'[q.indexOf(m)] : '';
-};
-/* 掷完以后换色；骰子本身就是红的、绿的，就翻成白的再变 */
-function settled(k, ok) {
-  const c = ok ? OK : NO;
-  const flip = (tint.contrast(k[0], c) < 2.6 && tint.lum(k[0]) < 0.7) || hue(k[0]) === (ok ? 'g' : 'r');
-  const b = flip ? '#f3f1ed' : k[0];
-  return [b, tint.lum(b) > 0.4 ? (ok ? '#12883b' : '#e0251b') : c, tint.mix(b, c, 0.55)];
-}
-function faces(k) {
-  const pale = tint.lum(k[0]) > 0.55;
-  const face = tint.mix(k[0], pale ? '#8891a3' : '#ffffff', pale ? 0.18 : 0.16);
-  return { body: k[0], face, edge: pale && tint.lum(k[2]) > 0.55 ? '#8d95a6' : k[2], num: k[1] };
-}
+const faces = (k) => { const f = dieFlat(k); return { body: f.a, face: f.b, edge: f.line, num: f.ink }; };
 const legible = (c) => Object.assign(c, { num: tint.readable(c.num, [c.body, c.face], 3) });
 
 /* 幸运：金底深字。原型是浅黄字压在金面和棕面上，压到金面的那截只有 1.5:1 */
 const gold = () => legible({ body: '#e9b949', face: '#f6d684', edge: '#8a5a10', num: '#2a1900', flat: true });
 
 function palette(base, where) {
-  const ok = faces(settled(base, true));
-  const no = faces(settled(base, false));
+  const ok = faces(dieResult(base, true));
+  const no = faces(dieResult(base, false));
   const plain = faces(base);
   if (where === 'line') {
     return { rim: false, line: 0.8, ok: legible(ok), no: legible(no), plain: legible(plain), lucky: gold() };

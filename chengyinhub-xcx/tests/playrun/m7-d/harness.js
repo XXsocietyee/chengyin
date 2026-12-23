@@ -1,5 +1,5 @@
 /* 把真的 index.wxml / wxss / wxs / js 放进浏览器跑：小解释器 + wx 替身。只给测试和截图用。
- * page(opts) → 一整页 html。opts.ink = 真笔迹源码（dice/m7-b），不给就用组件里的替身。 */
+ * page(opts) → 一整页 html。 */
 const fs = require('fs');
 const path = require('path');
 const DIR = path.resolve(__dirname, '../../../pages/playrun/components/run-card');
@@ -7,8 +7,9 @@ const DIR = path.resolve(__dirname, '../../../pages/playrun/components/run-card'
 function runtime() {
   const cache = {};
   const load = (p) => { if (cache[p]) return cache[p].exports; const m = cache[p] = { exports: {} }; new Function('module', 'exports', 'require', 'wx', 'Component', 'Behavior', SRC[p])(m, m.exports, (r) => load(norm(p, r)), window.wx, window.Component, (b) => b); return m.exports; };
-  const norm = (from, r) => { if (/playrun|skins\/|core\//.test(r)) return r.replace(/^[./]+/, '@'); if (from[0] === '@') return '@skins/' + r.slice(2); const a = from.split('/').slice(0, -1); r.split('/').forEach((s) => { if (s === '..') a.pop(); else if (s !== '.') a.push(s); }); return a.join('/'); };
-  window.LOAD = load;
+const norm = (from, r) => { const a = from.split('/').slice(0, -1); r.split('/').forEach((s) => { if (s === '..') a.pop(); else if (s !== '.') a.push(s); }); return a.join('/'); };
+  const HERE = 'components/run-card/';
+  window.LOAD = (f) => load(HERE + f);
   window.LOG = { events: [], sets: 0, saves: 0 };
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.createImage = () => { const i = new Image(); return i; }; return c; };
   const W = innerWidth, H = innerHeight, S = window.SAFE;
@@ -27,8 +28,8 @@ function runtime() {
     if (st.length !== 1) throw new Error('wxml unclosed'); return root;
   }
   /* 节点按位置复用，过渡才看得见 */
-  window.MOUNT = (host, comp, props, wxs, defs) => {
-    let def; window.Component = (d) => { def = d; }; delete cache[comp + 'index.js']; load(comp + 'index.js');
+  window.MOUNT = (host, sub, props, wxs, defs) => {
+    const comp = HERE + sub; let def; window.Component = (d) => { def = d; }; delete cache[comp + 'index.js']; load(comp + 'index.js');
     const tree = parse(SRC[comp + 'index.wxml']), c = { data: JSON.parse(JSON.stringify(def.data)), state: {}, _old: {} };
     Object.keys(def.properties).forEach((k) => { c.data[k] = k in props ? props[k] : def.properties[k].value; });
     (def.behaviors || []).concat(def).forEach((x) => Object.assign(c, x.methods));
@@ -55,9 +56,8 @@ function runtime() {
 
 function page(o) {
   const src = {};
-  fs.readdirSync(DIR).concat(['trio/index.js', 'trio/index.wxml']).filter((f) => /\.(js|wxml|wxs)$/.test(f)).forEach((f) => { src[f] = fs.readFileSync(path.join(DIR, f), 'utf8'); });
-  ['skins/assets-manifest.js', 'skins/index.js', 'skins/table.js', 'core/look.js', 'core/pet.js'].forEach((f) => { src['@' + f] = fs.readFileSync(path.join(DIR, '../..', f), 'utf8'); });
-  if (o.ink) src['_stub-ink.js'] = o.ink;
+  const root = path.join(DIR, '../..');
+  [['components/run-card', /\.(js|wxml|wxs)$/], ['components/run-card/trio', /\.(js|wxml)$/], ['components/story-echo', /^ink\.js$/], ['skins', /\.js$/], ['core', /^(look|pet)\.js$/]].forEach(([d, re]) => fs.readdirSync(path.join(root, d)).filter((f) => re.test(f)).forEach((f) => { src[d + '/' + f] = fs.readFileSync(path.join(root, d, f), 'utf8'); }));
   const css = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8') + fs.readFileSync(path.join(DIR, 'trio/index.wxss'), 'utf8');
   const safe = JSON.stringify(src).replace(/</g, '\\u003c');
   return '<!DOCTYPE html><meta charset="utf-8"><style>@font-face{font-family:Rub;src:url(/fonts/mashan.woff2)}html,body{margin:0;height:100%;overflow:hidden}#host{position:relative;width:100vw;height:100vh;font-family:-apple-system,"PingFang SC","Helvetica Neue","Noto Sans SC",sans-serif}' + css + '</style><div id="host"></div><script>window.SAFE=' + JSON.stringify(o.safe) + ';window.ASSET=function(s){var p=/pets5-1\\/(\\w+)\\/(\\w+)@small/.exec(s);return p?"/pets/"+p[1]+"-"+p[2]+".webp":s==="sample/route.png"&&window.ROUTE?window.ROUTE:/^sample\\//.test(s)?"/"+s:s};var getDate=function(){return new Date()};var SRC=' + safe + ';(' + runtime.toString() + ')();</script>';

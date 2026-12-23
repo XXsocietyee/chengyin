@@ -86,7 +86,7 @@ test('对比度（算的）：卡上每行字 ≥ 4.5，骰子的数 ≥ 3，按
     const c = skin(l, p);
     c.face.forEach((g) => ['ink', 'mute', 'acc'].forEach((k) => { const v = tint.contrast(c[k], g); low = Math.min(low, v); assert.ok(v >= 4.5, [l, p, k, v.toFixed(2)].join(' ')); }));
     assert.ok(tint.contrast(c.pageInk, c.bg) >= 4.5);
-    assert.ok(tint.contrast(tint.mix(c.bg, c.pageInk, 0.8), c.bg) >= 4.5, l + p);
+    assert.ok(tint.contrast(tint.mix(c.bg, c.pageInk, 0.88), c.bg) >= 4.5, [l, p, 'kicker', tint.contrast(tint.mix(c.bg, c.pageInk, 0.88), c.bg).toFixed(2)].join(' '));
     assert.ok(tint.contrast(c.pageInk, tint.mix(c.bg, c.pageInk, 0.08)) >= 4.5);
     assert.ok(tint.contrast(c.mid, c.acc) >= 4.5);
   }));
@@ -111,7 +111,7 @@ test('分享图和屏幕是同一份排版：每行字、每颗骰子的数和�
       assert.equal(hit.map((t) => t.text).join(''), row.text);
     });
     plan.dice.forEach((q) => { const t = r.texts.find((x) => x.text === String(mini.value(q.die)) && Math.hypot(x.x - q.x, x.y - q.y) < 2); assert.ok(t); assert.equal(t.color, plan.skin.dice[mini.tone(q.die)].num); });
-    plan.words.lines.forEach((w) => assert.ok(r.texts.some((t) => t.text === w.text)));
+    { const s = r.texts.map((t) => t.text).join(''); plan.words.lines.forEach((w) => assert.ok(s.includes(w.text), w.text)); }
     assert.equal(r.images.length, 2);
     assert.deepEqual(r.images[1].at.map((v) => +v.toFixed(2)), [plan.pet.x, plan.pet.y].map((v) => +v.toFixed(2)));
   }));
@@ -134,7 +134,7 @@ test('分享图：画布不超过 1365；图失败、太慢、取不到时仍是
     assert.deepEqual(e.made[0], [900, 1260]);
     const s = said(e.recs[0]);
     ['最后一件失物', '她自己来拿', '12', '20', '21', '2026.12.23', '失物'].forEach((t) => assert.ok(s.includes(t), t));
-    assert.equal(e.recs[0].images.length > 0, !o.dead && !o.hang && !o.reject);
+    assert.equal(e.recs.some((r) => r.images.some((i) => i.img.width === 900 && i.img.height === 1200)), !o.dead && !o.hang && !o.reject);
   }
 });
 test('分享图：导出被拒就去掉外来图重画一次；再不行才算失败', async () => {

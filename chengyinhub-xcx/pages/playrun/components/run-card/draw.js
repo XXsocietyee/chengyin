@@ -4,7 +4,7 @@
  *   paintFront(ctx, plan, pics, tools)    整张正面（分享图） */
 const mini = require('./die-mini.js');
 const tint = require('./tint.js');
-const INK = require('./_stub-ink.js');
+const INK = require('../story-echo/ink.js');
 
 const W = 300;
 const H = 420;
