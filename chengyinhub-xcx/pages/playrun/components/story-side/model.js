@@ -2,7 +2,7 @@
 const { str, list, saidOf } = require('../story-echo/model.js');
 
 const STATES = ['idle', 'opening', 'done'];
-const KINDS = ['next', 'end', 'fin'];
+const KINDS = ['next', 'fin'];   // 最后一章的尽头是 story-die 的 end，不在这里
 
 function view(data) {
   const d = data && typeof data === 'object' ? data : {};
@@ -18,7 +18,7 @@ function view(data) {
     answer: str(d.answer),
     fresh: !!d.fresh,
     /* 下一章没有名字就没有可点的东西：不显示，也不自动走 */
-    way: way && (way.kind === 'end' || way.title) ? way : null,
+    way: way && way.title ? way : null,
   };
 }
 

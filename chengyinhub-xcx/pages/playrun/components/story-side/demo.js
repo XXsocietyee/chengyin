@@ -16,7 +16,6 @@ module.exports = {
     opening: at(Object.assign({}, side, { state: 'opening' })),
     done: at(Object.assign({}, side, { state: 'done', said })),
     next: at({ way: { kind: 'next', k: '第二章 · 最后一件失物', title: '簿子上的名字' } }),
-    end: at({ way: { kind: 'end' } }),
     fin: at({ way: { kind: 'fin', title: '收下最后一张签' } }),
   },
 };

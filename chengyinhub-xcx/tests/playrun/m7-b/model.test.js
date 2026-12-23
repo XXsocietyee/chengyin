@@ -55,7 +55,8 @@ test('点了以后不会再自动发一次；自动发了以后也点不出第�
 test('下一章没有名字：不显示，也不会走', () => {
   assert.equal(side.view({ way: { kind: 'next', title: '' } }).way, null);
   assert.equal(side.view({ way: { kind: 'other', title: '甲' } }).way, null);
-  assert.equal(side.view({ way: { kind: 'end' } }).way.kind, 'end');
+  assert.equal(side.view({ way: { kind: 'end', title: '结局' } }).way, null);
+  assert.deepEqual(Object.keys(require(D + 'demo.js').states).filter((k) => (require(D + 'demo.js').states[k].data.way || {}).kind === 'end'), []);
 });
 test('名字升起：四成以前看不见，到底正好到位', () => {
   assert.equal(side.rise(0.3), 0); assert.equal(side.rise(1), 1);

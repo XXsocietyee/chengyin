@@ -94,7 +94,7 @@ async function ourShots(b, look) {
   await put(D, ['fresh'], 844, 150); await wait(p, 700); o.fresh = await snap();
   await put(D, ['opening'], 844, 150); o.opening = await snap();
   await put(D, ['done'], 844, 150); o.done = await snap();
-  for (const k of ['next', 'end', 'fin']) { await put(D, [k], 844, 900); await p.evaluate(() => scrollTo(0, document.body.scrollHeight - innerHeight - 8)); await wait(p, 400); o[k] = await snap(); }
+  for (const k of ['next', 'fin']) { await put(D, [k], 844, 900); await p.evaluate(() => scrollTo(0, document.body.scrollHeight - innerHeight - 8)); await wait(p, 400); o[k] = await snap(); }
   return o;
 }
 
@@ -114,7 +114,7 @@ async function one(url, look) {
     await sheet(b, 'ink-' + look, [['原型：正在写 / 写完 / 没写成', [null, ...a.ink], o.bg], ['ink.js：0 / 0.5 / 1 / 没写完', o.ink, o.bg]], 276, 150);
     await sheet(b, 'echo-' + look, [['原型', [a.echo]], ['story-echo', [o.echo]]], 390);
     await sheet(b, 'side-' + look, [['原型 idle', [a.idle]], ['idle', [o.idle]], ['fresh（播完）', [o.fresh]], ['opening', [o.opening]], ['原型 做完', [a.done]], ['done', [o.done]]], 300);
-    await sheet(b, 'way-' + look, [['原型 next', [a.next]], ['next', [o.next]], ['原型 end', [a.end]], ['end', [o.end]], ['原型 fin', [a.fin]], ['fin', [o.fin]]], 300);
+    await sheet(b, 'way-' + look, [['原型 next', [a.next]], ['next', [o.next]], ['原型 fin', [a.fin]], ['fin', [o.fin]]], 300);
     if (b.errors.length) console.log(look, b.errors);
   } finally { await b.browser.close(); }
 }

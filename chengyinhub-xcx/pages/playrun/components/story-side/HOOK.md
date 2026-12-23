@@ -4,11 +4,11 @@
 
 **传**：`look` `pal` `reduced` `run`；`font` = 手写字体名，`wx.loadFontFace` 成功以后才传，`scopes` 要带 `native`，没装好传空。
 `data = { title, lines, gift, state: 'idle'|'opening'|'done', said, way }`；`fresh: true` = 刚赢来，一句一句浮上来，恢复进度时不传。接服务器的 `side`：`title` `lines` `gift` 照抄，`done` 为真就是 `done`；`said` 取 `echo` 里 `stop` 为 0 的那句，支线不是剧情选择时改传 `answer`。
-`way = { kind: 'next'|'end'|'fin', k: '第二章 · 主题名', title, hold }`；这一章还有玩家看得见、没做完的站就不传 `way`（藏起来的站不算）；任何半屏、弹层、题目开着时 `hold: true`。`next`、`fin` 没有 `title` 就不显示也不走；`end` 没有 `title` 是一颗滚过来的骰子。
+`way = { kind: 'next'|'fin', k: '第二章 · 主题名', title, hold }`；这一章还有玩家看得见、没做完的站就不传 `way`（藏起来的站不算）；任何半屏、弹层、题目开着时 `hold: true`。没有 `title` 就不显示也不走。最后一章的尽头不归这里：不传 `way`，放 `story-die` 的 `end`（见它的 `HOOK.md` 第 3 条）。
 
 **收**：
 - `act {type:'open-question', payload:{where:'side'}}`：把 `state` 改成 `opening`，打开 `q-story`。失败改回 `idle`；做完写入 `said` 并改成 `done`。
-- `act {type:'next', payload:{kind, from}}`：`next` 换章，`end` 开始结尾一掷，`fin` 去纪念卡。`from = {x,y,w,h,fs}` 是名字此刻在屏幕上的位置，可能是 `null`。没走成不用重置，离开底部再回来、或再点一下就会再发。
+- `act {type:'next', payload:{kind, from}}`：`next` 换章，`fin` 去纪念卡。`from = {x,y,w,h,fs}` 是名字此刻在屏幕上的位置，可能是 `null`。没走成不用重置，离开底部再回来、或再点一下就会再发。
 - `feel {name:'press'}`；`done`：支线做完、手写字也画好了，报一次。
 
 **名字走到下一章标题**（`carry.js`）：

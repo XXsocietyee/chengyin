@@ -1,8 +1,6 @@
 const base = require('../../core/base-behavior.js');
 const { lookOf } = require('../../core/look.js');
 const model = require('./model.js');
-const { tone } = require('../story-echo/ink.js');
-const d20 = require('./d20.js');
 
 const now = () => Date.now();
 
@@ -13,7 +11,7 @@ Component({
     font: { type: String, value: '' },
     data: { type: null, value: null },
   },
-  data: { m: null, lk: 'stardust', echo: null, on: true, live: false, p: 0, die: '' },
+  data: { m: null, lk: 'stardust', echo: null, on: true, live: false, p: 0 },
   observers: {
     'show, look, pal, data, reduced': function () { this._sync(); },
   },
@@ -40,7 +38,6 @@ Component({
       const echo = m.state === 'done' && (m.said.length || m.answer) ? { station: m.title, kind: m.said.length ? 'said' : 'text', said: m.said, answer: m.answer } : null;
       this.setData({
         m, lk, echo,
-        die: m.way && m.way.kind === 'end' ? d20(tone(lk, p.pal).ink) : '',
         on: still || (first ? !m.fresh : this.data.on),
         live: !still && this.data.live,
         p: still ? 1 : this.data.p,
@@ -107,7 +104,6 @@ Component({
         this.fireAct('next', { kind, from });
       }).exec();
     },
-    noDie() { this.setData({ die: '' }); },
     told() { if (this._told) return; this._told = true; this.fireDone(); },
   },
 });

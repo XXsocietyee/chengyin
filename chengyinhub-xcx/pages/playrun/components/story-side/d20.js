@@ -1,2 +1,0 @@
-/* 走到结局前的那颗骰子：只画线，颜色跟着墨色 */
-module.exports = (ink) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><g fill="' + ink + '" stroke="' + ink + '" stroke-width="1.1" stroke-linejoin="round"><path fill-opacity=".1" d="M20 1.5 36.5 11v18L20 38.500 3.500 29V11Z"/><path fill-opacity=".16" d="M20 9 30.500 27h-21Z"/><path fill="none" d="M20 1.500V9M36.500 11 20 9 3.500 11M36.500 11l-6 16M3.500 11l6 16M36.500 29l-6-2M3.500 29l6-2M20 38.500 30.500 27h-21Z"/></g></svg>');

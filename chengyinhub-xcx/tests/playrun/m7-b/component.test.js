@@ -29,7 +29,7 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
   await t.test('支线：连点只发一次；opening 时点不动；失败改回 idle 能再点', async () => {
     await put(b, 'story-side', 'idle');
     await b.page.evaluate(() => { for (let i = 0; i < 6; i++) document.querySelector('.sd__go').click(); });
-    assert.deepEqual(await names(b), ['feel:tap', 'act:open-question']);
+    assert.deepEqual(await names(b), ['feel:press', 'act:open-question']);
     assert.deepEqual(await b.page.evaluate(() => window.M.events[3]), { type: 'open-question', payload: { where: 'side' } });
     await data(b, { state: 'opening' });
     await b.page.click('.sd__go', { force: true }); assert.equal((await names(b)).length, 2);
@@ -50,14 +50,14 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
     await put(b, 'story-side', 'idle'); await data(b, { state: 'done' }); await b.page.waitForTimeout(200);
     assert.equal(await b.page.evaluate(() => document.querySelectorAll('.ec').length), 0); assert.deepEqual(await names(b), ['done']);
   });
-  for (const kind of ['next', 'end', 'fin']) {
+  for (const kind of ['next', 'fin']) {
     await t.test('滑到底停稳发一次 next，离开再回来才有第二次：' + kind, async () => {
       await put(b, 'story-side', kind, {}, 900);
       assert.deepEqual(await names(b), []);
       await b.page.evaluate((k) => scrollTo(0, k === 'fin' ? 120 : 500), kind); await b.page.waitForTimeout(300);
       assert.deepEqual(await names(b), [], '还没到底就走了');
       await bottom(b); await b.page.waitForTimeout(1500);
-      assert.deepEqual(await names(b), ['feel:next', 'act:next']);
+      assert.deepEqual(await names(b), ['feel:press', 'act:next']);
       assert.equal(await b.page.evaluate(() => getComputedStyle(document.querySelector('.sd__next')).opacity), '1');
       const p = await b.page.evaluate(() => window.M.events[3].payload);
       assert.ok(p.kind === kind && p.from.y > 60 && p.from.y < 800 && p.from.fs > 10, JSON.stringify(p));
@@ -65,11 +65,16 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
       assert.equal((await names(b)).length, 4);
     });
   }
+  await t.test('最后一章的尽头不在这里：给了 end 也不画、不发', async () => {
+    await put(b, 'story-side', 'next', {}, 900); await data(b, { way: { kind: 'end', k: '', title: '结局' } }); await bottom(b); await b.page.waitForTimeout(300);
+    assert.equal(await b.page.evaluate(() => document.querySelectorAll('.sd__way, .sd__next, .sd image, .sd img').length), 0);
+    assert.deepEqual(await names(b), []);
+  });
   await t.test('下一章也能直接点；点了不会又自动发', async () => {
     await put(b, 'story-side', 'next', {}, 900);
     await b.page.evaluate(() => { const e = document.querySelector('.sd__next'); e.click(); e.click(); scrollTo(0, 1e6); });
     await b.page.waitForTimeout(700);
-    assert.deepEqual(await names(b), ['feel:next', 'act:next']);
+    assert.deepEqual(await names(b), ['feel:press', 'act:next']);
   });
   await t.test('弹层开着（hold）不走，关了再走；一打开就在底部不走', async () => {
     await put(b, 'story-side', 'next', {}, 900);
@@ -77,7 +82,7 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
     await data(b, { way: Object.assign({ hold: true }, way) }); await bottom(b); await b.page.waitForTimeout(300);
     assert.deepEqual(await names(b), []);
     await data(b, { way }); await b.page.waitForTimeout(400);
-    assert.deepEqual(await names(b), ['feel:next', 'act:next']);
+    assert.deepEqual(await names(b), ['feel:press', 'act:next']);
     await put(b, 'story-side', 'next', {}, 0); await b.page.waitForTimeout(500);
     assert.deepEqual(await names(b), []);
   });
@@ -87,7 +92,7 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
     await put(b, 'story-side', 'next', { reduced: true }, 900);
     assert.equal(await b.page.evaluate(() => document.querySelector('.sd__next').style.opacity), '1');
     await bottom(b);
-    assert.deepEqual(await names(b), ['feel:next', 'act:next']);
+    assert.deepEqual(await names(b), ['feel:press', 'act:next']);
     await put(b, 'story-echo', 'said', { reduced: true }); await b.page.waitForTimeout(300);
     assert.deepEqual(await names(b), ['done']);
   });
@@ -116,7 +121,7 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
   await t.test('读屏：每句手写字都有名字；能点的都不小于 44', async () => {
     await put(b, 'story-echo', 'two', {});
     assert.deepEqual(await b.page.evaluate(() => [...document.querySelectorAll('.ec__ink')].map((e) => e.getAttribute('aria-label'))), ['你写的：蹲下来，问它想不想留下', '你写的：在墨点旁边写上「阿蓬」']);
-    for (const s of ['idle', 'next', 'end', 'fin']) {
+    for (const s of ['idle', 'next', 'fin']) {
       await put(b, 'story-side', s, {});
       const h = await b.page.evaluate(() => [...document.querySelectorAll('[role=button]')].map((e) => [e.offsetHeight, e.offsetWidth, e.getAttribute('aria-label')]));
       assert.ok(h.length === 1 && h[0][0] >= 44 && h[0][1] >= 44 && h[0][2], s + JSON.stringify(h));
