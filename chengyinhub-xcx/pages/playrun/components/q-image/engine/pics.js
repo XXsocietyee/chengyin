@@ -1,0 +1,77 @@
+'use strict';
+// 选图的图：取来、裁好、取不到时写字。图来自别的域名，这里从头到尾不读像素。
+const { clamp } = require('../../q-kit/u.js');
+
+const MAX = 1024;   // 一张贴图最长边
+
+// 取一张。没取到给 null。用离屏画布自己的 createImage，画到它上面才稳
+function take(st, url) {
+  const pad = st.make2d(1, 1);
+  if (!pad || typeof pad.canvas.createImage !== 'function') return st.image(url).catch(() => null);
+  return new Promise((ok) => {
+    const im = pad.canvas.createImage();
+    im.onload = () => ok(im);
+    im.onerror = () => ok(null);
+    im.src = url;
+  });
+}
+// 摆的时候用的宽比高：太长太扁的收一收
+const ratio = (im) => clamp((im.width / im.height - 0.45) / 1.75) * 1.75 + 0.45;
+
+function pad(st, ar, side) {
+  const s = Math.max(16, Math.min(MAX, Math.round(side)));
+  return st.make2d(ar >= 1 ? s : Math.round(s * ar), ar >= 1 ? Math.round(s / ar) : s);
+}
+// 裁成 ar 那么宽，缩到最长边 side。一次缩太多会毛，分两步
+function crop(st, im, ar, side) {
+  const m = pad(st, ar, side);
+  const sa = im.width / im.height;
+  const sw = sa > ar ? im.height * ar : im.width;
+  const sh = sa > ar ? im.height : im.width / ar;
+  const x = (im.width - sw) / 2;
+  const y = (im.height - sh) / 2;
+  const { width: w, height: h } = m.canvas;
+  m.ctx.imageSmoothingEnabled = true;
+  m.ctx.imageSmoothingQuality = 'high';
+  if (sw > w * 2.5) {
+    const half = st.make2d(w * 2, h * 2);
+    half.ctx.drawImage(im, x, y, sw, sh, 0, 0, w * 2, h * 2);
+    m.ctx.drawImage(half.canvas, 0, 0, w * 2, h * 2, 0, 0, w, h);
+    drop(half.canvas);
+  } else m.ctx.drawImage(im, x, y, sw, sh, 0, 0, w, h);
+  return m.canvas;
+}
+// 没取到的那张：一张写着字的卡
+function card(st, text, ar, side, face) {
+  const m = pad(st, ar, side);
+  const { ctx } = m;
+  const { width: w, height: h } = m.canvas;
+  ctx.fillStyle = '#ece8df';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#23201c';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const cs = Array.from(text);
+  let z = Math.round(Math.min(w, h) * 0.17);
+  let per = 1;
+  let rows = [];
+  for (; z > 9; z -= 2) {
+    per = Math.max(1, Math.floor((w * 0.84) / z));
+    rows = [];
+    for (let i = 0; i < cs.length; i += per) rows.push(cs.slice(i, i + per).join(''));
+    if (rows.length * z * 1.4 <= h * 0.84) break;
+  }
+  ctx.font = `500 ${z}px ${face}`;
+  rows.forEach((t, i) => ctx.fillText(t, w / 2, h / 2 + (i - (rows.length - 1) / 2) * z * 1.4));
+  return m.canvas;
+}
+// 还没到的图：一张空白的
+function blank(st) {
+  const m = st.make2d(8, 8);
+  m.ctx.fillStyle = '#8a8a8a';
+  m.ctx.fillRect(0, 0, 8, 8);
+  return m.canvas;
+}
+function drop(cv) { cv.width = 1; cv.height = 1; }
+
+module.exports = { MAX, take, ratio, crop, card, blank, drop };
