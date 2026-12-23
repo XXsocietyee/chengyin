@@ -79,7 +79,7 @@ STATUS: PARTIAL 还差真机：大字模糊那一屏的帧数、手感、读屏�
 
 ## 查过的
 - `run-open` 22 条、`run-points` 25 条测试全过；`tests/unit/playrun-stage.test.js` 和 `run-duel` 的 flow／games／index 测试也过。
-- `scripts/dice-check/run.js --only open,points`：29 过、2 没过、1 缺文件、1 未验。没过的两条不是这两个目录：`run-duel/test/index.test.js:30` 有服务器地址；`playrun/` 总代码 1436 KB，超过 1200。这一轮 `run-open`、`run-points` 合起来约 64 KB。
+- `scripts/dice-check/run.js --only open,points`：29 过、2 没过、1 缺文件、1 未验。没过的两条不是这两个目录：`run-duel/test/index.test.js:30` 有服务器地址；`playrun/` 总代码 1440 KB，超过 1200。这一轮 `run-open`、`run-points` 合起来 65 KB。
 - 减弱动态、按压反馈、动画棘轮、曲线字面量四份仓库测试，加 `ui-integrity`、`setdata-dead-field-lint`：都是红的，拿 `dice/dice-integ` 原样跑了一遍，红的条目一样，没有新增这两个目录的。
 - `tests/playrun/story-page/page.test.js` 有 4 条不过，`dice/dice-integ` 原样跑也是这 4 条。
 - `ci/xcx-check.sh` 整个没跑。开发者工具、真机、Skyline 没验：截图都是无头浏览器画的。
