@@ -229,6 +229,7 @@ body.tw{background:#101012}
 #ph[data-look=paper][data-pal=default] .ai__in input{background:rgba(255,240,210,.09)}
 /* 纸本：这一章要走的几站直接写在纸上，不另垫一张 */
 #ph[data-look=paper] .cr{background:none;box-shadow:none}
+.bb::before{content:"";position:absolute;left:0;right:0;top:0;height:230px;pointer-events:none;background:linear-gradient(rgba(8,14,24,var(--high,0)) 165px,rgba(8,14,24,0))}
 /* die */
 /* 【较量组】掷骰那一场和开局三屏 */
 .dz__row.many{gap:2px}.dz__row.many .dz__b img{width:36px;height:36px}
