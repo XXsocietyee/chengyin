@@ -11,7 +11,6 @@
 和 feat/dice-run（28aae710e）试合并：没有冲突
 
 ### 1. [严重] 答案泄露，有两处，见总结
-- 位置：AdvancedGamePublicProjection.java:522（`awayFrom`）；WordStrip.java:69（`first`），由 AdvancedGameRuntimeServiceImpl.java:3610 和 DiceRunSide.java:64 下发
 - 应该：答案不下发；排序只有在作者填了大字、而且已经答错过一次以后，才许露出哪条在哪个位置（合同第 9 节 `peek`）
 - 把握：跑出来的。怎么触发不写在这里
 
@@ -26,7 +25,7 @@
 - 位置：AdvancedGamePublicProjectionTest.java:316 `matchDisplayOrderIsIndependentOfThePairs`；MatchExtraTest.java:28
 - 触发：老连线题打乱以后碰巧和答案一样
 - 看到：换一份答案，下发的右边先后就变了
-- 应该：这条检查是对的，不要改它来变绿。要么先后只由题面决定，要么用服务器私有、玩家推不出来的种子重新打乱
+- 应该：这条检查是对的，不要改它来变绿。要么先后只由题面决定，要么换一种做法，见总结
 - 老题也受影响：没填大字的老排序、老连线，碰巧一样时先后会变，不是「老题一点不变」
 
 ### 核过、没问题的

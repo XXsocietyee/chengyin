@@ -10,10 +10,10 @@
 
 ### 上次的问题（e92d813e）
 - 1 标准答案收不下合同同意的变化：**已改**。`agreed.json` 写明哪一步、哪条路径、合同第几节，只扣那一处；`stub` 只放过还空着的格子。`CatchesMistakesTest.agreedListLetsOnlyThatThrough` 验了旁边几种（放错格子、多别的字段、小数写法变了）照样报
-- 2 每条 SQL 都算进默认那一套：**改了大半，剩一处**。`OldTheme*Test` 平时只比文本了；但 `CatchesMistakesTest.standsAloneChangeNothing`（第 98 行）写死 `withSql = true`
+- 2 每条 SQL 都算进默认那一套：**改了大半，剩一处**。`OldTheme*Test` 平时只比文本了；但 `CatchesMistakesTest.standsAloneChangeNothing`（第 94 行）写死 `withSql = true`
 
 ### 记后补
-1. `CatchesMistakesTest.java:98`：别组给开局或答题正常多加一次查询，默认整套里这一条还是会红，而 `agreed.json` 又没有办法登记 SQL 的变化。把这里的 `true` 换成 `Boolean.getBoolean("regress.sql")` 就行。证据：和 m2-y 合在一起、没开 SQL 开关时，这一条的报错里有「数据库语句 16 条，第 16 条不一样」
+1. `CatchesMistakesTest.java:94`：别组给开局或答题正常多加一次查询，默认整套里这一条还是会红，而 `agreed.json` 又没有办法登记 SQL 的变化。把这里的 `true` 换成 `Boolean.getBoolean("regress.sql")` 就行。证据：和 m2-y 合在一起、没开 SQL 开关时，这一条的报错里有「数据库语句 16 条，第 16 条不一样」
 2. `agreed.json` 的 `.diceRun` 那一条只写给 `diceOff` 一份，以后别的「关着」的例子要另外登记；这是对的，不是错，记一下
 
 ### 核过、没问题的
