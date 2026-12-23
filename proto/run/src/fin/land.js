@@ -37,7 +37,7 @@ const LAND = (() => {
   const paper = {
     async bake(T, v) {
       const C = col(), N = noise(T.seed ^ 0x51a7), g = 2, f = field(v, g, 40), {w, F} = f, {W, H} = v, n = F.length, thr = .3, A = new Float32Array(n);
-      for (let i = 0; i < n; i++) { const x = i % w * g, y = (i / w | 0) * g; A[i] = F[i] * (1 + (N.fbm(x / 38, y / 38) - .5) * 2.2); }
+      for (let i = 0; i < n; i++) { const x = i % w * g, y = (i / w | 0) * g; const u = F[i] * (1 + (N.fbm(x / 38, y / 38) - .5) * 2.2); A[i] = Math.max(u, F[i] > .5 ? thr + (F[i] - .5) * .9 + .02 : 0); }
       const out = dist(f, i => A[i] > thr), inn = dist(f, i => A[i] <= thr), coast = iso(f, A, thr), rings = [3.6, 7.6, 12.2, 17.6, 24, 31.5, 40.5, 51.5].map(d => iso(f, out, d));
       const deep = C.lt ? C.ink : mx(C.ink, C.bg, .1), white = [255, 252, 242], sea = mx([74, 122, 120], C.ink, C.lt ? .1 : .15);
       const one = lit => {
