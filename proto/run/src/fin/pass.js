@@ -8,14 +8,14 @@ const BOOK = (() => {
   const rgb = s => { s = String(s).trim(); if (s[0] === '#') { s = s.slice(1); if (s.length === 3) s = [...s].map(c => c + c).join(''); return [0, 2, 4].map(i => parseInt(s.slice(i, i + 2), 16)); } return (s.match(/[\d.]+/g) || [128, 128, 128]).slice(0, 3).map(Number); };
   const mx = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u), css = (c, a) => a == null ? `rgb(${c.map(Math.round)})` : `rgba(${c.map(Math.round)},${a})`;
   const lum = c => { const f = c.map(v => (v /= 255) <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; }, con = (a, b) => { a = lum(a); b = lum(b); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
-  const on = (c, bg, k) => { const to = lum(bg) > .3 ? [22, 12, 8] : [255, 252, 244]; let r = c; for (let u = 0; u < 1 && con(r, bg) < k; u += .06) r = mx(c, to, u); return r; };
+  const on = (c, bg, k) => { const m = (c[0] + c[1] + c[2]) / 3, to = lum(bg) > .3 ? c.map(v => clamp((m + (v - m) * 2.2) * .3, 0, 255)) : [255, 252, 244]; let r = c; /* 压深时往自己的浓色走，不发灰 */ for (let u = 0; u <= 1 && con(r, bg) < k; u += .06) r = mx(c, to, u); return r; };
   function tones(T) {
     const p = h('div', {class: 'fin-l', 'data-look': T.look, 'data-pal': T.pal}); p.style.display = 'none'; ph().append(p); const s = getComputedStyle(p), v = k => rgb(s.getPropertyValue(k)), o = {bg: v('--bg'), acc: v('--acc'), acc2: v('--acc2'), fd: s.getPropertyValue('--fd'), fb: s.getPropertyValue('--fb')}; p.remove();
     const L = T.look, w = o.acc;
     if (L === 'stardust') { const night = mx(lum(o.bg) > .3 ? [30, 36, 54] : o.bg, [16, 20, 42], .5); Object.assign(o, {cover: mx(night, [30, 34, 62], .4), paper: mx(night, [48, 56, 96], .46), foil: lum(w) < .2 ? [226, 230, 240] : w}); }
-    else if (L === 'survival') Object.assign(o, {cover: mx([70, 76, 62], o.bg, .3), paper: mx([205, 208, 190], w, .05), foil: mx(w, [255, 240, 210], .12)});
+    else if (L === 'survival') Object.assign(o, {cover: lum(o.bg) > .3 ? [52, 66, 78] : mx([70, 76, 62], o.bg, .3), paper: mx([205, 208, 190], w, .05), foil: mx(w, [255, 240, 210], .12)});
     else if (L === 'cyber') Object.assign(o, {cover: mx(o.bg, [34, 38, 48], .5), paper: mx([228, 233, 236], o.acc2, .07), foil: w});
-    else Object.assign(o, {cover: mx(mx(w, [92, 26, 20], .62), [40, 14, 10], .28), paper: mx([243, 233, 211], w, .05), foil: [222, 184, 104]});
+    else Object.assign(o, {cover: {blue: [30, 47, 70], yellow: [52, 60, 38], white: [44, 41, 46]}[T.pal] || mx(mx(w, [92, 26, 20], .62), [40, 14, 10], .28), paper: mx([243, 233, 211], w, .05), foil: [222, 184, 104]});
     /* 印的颜色：黄和橙压深了会发绿发褐，换成同一套里压得住的那个 */
     const warm = w[0] > 200 && w[1] > 120 && w[2] < 150; o.seal = on(L === 'paper' ? (w[1] > 120 ? [168, 44, 32] : w) : L === 'cyber' && warm ? o.acc2 : L === 'survival' && warm ? mx(w, [206, 34, 10], .62) : w, o.paper, L === 'stardust' ? 7 : L === 'survival' ? 3.4 : 4); o.ink = lum(o.paper) > .3 ? mx(o.paper, [38, 26, 18], .88) : mx(o.paper, [240, 238, 230], .9); return o;
   }
@@ -39,7 +39,7 @@ const BOOK = (() => {
   /* ---------- 四种封面。书脊在上边 ---------- */
   const COVER = {
     paper(x, w, hh, C, R, T) {   // 布面，皮脊皮角，烫金
-      const W = w * Q, H = hh * Q, cl = cloud(W, H, R, 90), rowN = Float32Array.from({length: H}, () => R()), colN = Float32Array.from({length: W}, () => R()), ht = new Float32Array(W * H), pb = pebble(W, H, R, 7), sp = 40 * Q, cr = 44 * Q, leather = mx(C.cover, [24, 10, 8], .45), isL = (a, j) => j < sp || (a + (H - j) < cr) || ((W - a) + (H - j) < cr);
+      const W = w * Q, H = hh * Q, cl = cloud(W, H, R, 90), rowN = Float32Array.from({length: H}, () => R()), colN = Float32Array.from({length: W}, () => R()), ht = new Float32Array(W * H), pb = pebble(W, H, R, 7), sp = 40 * Q, cr = 44 * Q, leather = mx(C.cover, C.cover.map(v => v * .28), .55), isL = (a, j) => j < sp || (a + (H - j) < cr) || ((W - a) + (H - j) < cr);
       for (let j = 0, i = 0; j < H; j++) for (let a = 0; a < W; a++, i++) { if (isL(a, j)) ht[i] = pb[i] * .5 + .5; else { const u = a % 6 / 6, v = j % 6 / 6, over = ((a / 6 | 0) + (j / 6 | 0)) % 2; ht[i] = over ? Math.sin(v * Math.PI) * (.5 + .35 * rowN[j / 6 | 0]) : Math.sin(u * Math.PI) * (.4 + .35 * colN[a / 6 | 0]); } }
       relief(x, w, hh, ht, .3, (i, l, a, j) => { const L = isL(a, j), b = L ? leather : C.cover; return lit(b, l * (L ? .55 : 1) + (cl[i] - .5) * .2 + (L ? 0 : (rowN[j / 6 | 0] - .5) * .08) + (1 - a / W - j / H) * .1); });
       x.strokeStyle = 'rgba(0,0,0,.5)'; x.lineWidth = 1.6; const cut = d => { x.beginPath(); x.moveTo(0, 40 + d); x.lineTo(w, 40 + d); x.moveTo(0, hh - 44 - d); x.lineTo(44 + d, hh); x.moveTo(w, hh - 44 - d); x.lineTo(w - 44 - d, hh); x.stroke(); }; cut(.8); x.strokeStyle = 'rgba(255,235,205,.14)'; x.lineWidth = .8; cut(-.8);
