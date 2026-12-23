@@ -5,7 +5,8 @@
 
 要写的：
 1. `actor.js`（纯逻辑）：现在是哪个动作、第几帧、叠化到哪；`act(name, ms)`、`pose(name, frame, {flip})`、到时间回待机、被打断。同一动作重复调不重头闪。
-2. `sheets.js`：取图和放图。`loader` 从外面注入（微信里是 `canvas.createImage`，浏览器里是 `Image`），图的地址由 `resolve(name, tier)` 给，不写死域名。**同时在用的图不超过两张**：正在播的和要换过去的；叠化完立刻放掉旧的（`src=''`、去掉引用）。待机是例外要不要常驻，你量过再定，但总数仍不超过两张。新图没到，停在旧动作的帧上继续播，不闪空、不跳位置。加载失败重试一次，再失败就停在待机。
+1b. `pets.js`：五个宠物的代号、名字、各自的默认句子（除阿蓬外先用同一套，句子里名字用 `{name}`）。
+2. `sheets.js`：取图和放图。`loader` 从外面注入（微信里是 `canvas.createImage`，浏览器里是 `Image`），图的地址由 `resolve(pet, name, tier)` 给，不写死域名。**同时在用的图不超过两张**：正在播的和要换过去的；叠化完立刻放掉旧的（`src=''`、去掉引用）。待机是例外要不要常驻，你量过再定，但总数仍不超过两张。新图没到，停在旧动作的帧上继续播，不闪空、不跳位置。加载失败重试一次，再失败就停在待机。
 3. `painter.js`：`paint(ctx, actorState, sheets, rect, {flip, squash, lean, hop, shadow})`。**run-ground 会直接 require 它**，在自己的画布里画阿蓬，所以不要依赖组件。先把这个文件和 `actor.js` 推上去，M4-b 等着用。
 4. `mover.js`（纯逻辑）：`to({x,near})` 的加减速（照 `play3d.js` 第 73 行 `go()`）、选朝向（`space.heading`，170 毫秒内不来回换）、到了 resolve(true)、被打断 resolve(false)。run-ground 也用它。
 5. `index.*`：`corner` 和 `quiz` 两种模式，一块小画布，尺寸只够装下它。气泡用普通文字和 view，不画在画布里；位置按 `box()` 算，320～430 宽都不盖住它的脸、不出屏；最长两行。
