@@ -28,11 +28,11 @@
 .rc__ch { display: flex; flex-direction: row; align-items: center; height: 26px; }
 .rc__chn { flex: none; width: 20px; height: 20px; line-height: 20px; border-radius: 10px; margin-right: 8px; text-align: center; font-size: 12px; font-weight: 700; background: var(--card-acc); color: var(--card-mid); } /* ds-ok 卡面定稿 */
 .rc__cht { flex: 1; font-size: 13px; line-height: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* ds-ok 卡面定稿 */
-.rc__foot { position: absolute; left: 16px; width: 268px; height: 74px; display: flex; flex-direction: row; overflow: hidden; }
-.rc__side { width: 268px; height: 74px; }
-.rc__plain { margin: 6px 0 0 2px; font-size: 16px; line-height: 22px; } /* ds-ok 卡面定稿 */
+.rc__foot { position: absolute; left: 16px; width: 268px; height: 74px; display: flex; flex-direction: row; }
+.rc__side { position: absolute; left: -16px; top: -11px; width: 292px; height: 96px; } /* ds-ok 比字大一圈，光晕不被切掉 */
+.rc__plain { margin: 6px 0 0 2px; font-size: 16px; line-height: 22px; max-height: 66px; overflow: hidden; } /* ds-ok 卡面定稿 */
 .rc__ph { flex: 1; margin-top: 6px; height: 62px; margin-right: 6px; border-radius: 8px; } /* ds-ok 卡面定稿 */
-.rc__note { margin: 6px 0 0 2px; font-size: 13px; line-height: 21px; color: var(--card-mute); } /* ds-ok 卡面定稿 */
+.rc__note { margin: 6px 0 0 2px; font-size: 13px; line-height: 21px; max-height: 63px; overflow: hidden; color: var(--card-mute); } /* ds-ok 卡面定稿 */
 
 .rc__acts { position: absolute; left: 24px; right: 24px; display: flex; flex-direction: column; justify-content: space-between; opacity: 0; transition: opacity .6s ease .5s; }
 .rc__acts.is-pair { flex-direction: row; flex-wrap: wrap; align-content: space-between; }

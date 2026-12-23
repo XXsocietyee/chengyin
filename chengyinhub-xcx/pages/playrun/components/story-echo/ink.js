@@ -381,7 +381,7 @@ const MAT = {
     }
     glow(ctx, X, rgba(C.k, 0.34 * a), 7);
     glow(ctx, X, rgba(C.k, 0.2 * a), 20);
-    dwell(ctx, X, C.k, 0.12 * a);
+    dwell(ctx, X, C.k, 0.24 * a);
     if (wet && X.own) fog(ctx, X);
   },
   /* 墨：有浓有淡，边上洇出一点 */
@@ -391,7 +391,7 @@ const MAT = {
     glyphs(ctx, X, (c) => ctx.fillText(c.c, 0, 0));
     if (X.own) ctx.globalCompositeOperation = 'destination-over';
     glow(ctx, X, rgba(C.k, 0.42), 1.6);
-    dwell(ctx, X, C.k, 0.1);
+    dwell(ctx, X, C.k, 0.22);
   },
   /* 撕下来的纸片，字是镂空的，露出后面的底色 */
   survival(ctx, X) {
@@ -414,10 +414,13 @@ const MAT = {
     const C = X.C, core = mix(C.neon, '#ffffff', 0.86), fs = X.fs, all = X.piped ? X.on.map((c) => tubes.get(X.face + c.c) || []) : null;
     if (all) {
       const w = Math.max(1.5, fs * 0.072);
-      dwell(ctx, X, C.neon, 0.2);
+      dwell(ctx, X, C.neon, 0.36);
       pipe(ctx, X, all, rgba(C.neon, 0.5), w, 16);
       pipe(ctx, X, all, C.neon, w, 5);
       pipe(ctx, X, all, core, w * 0.46, 0);
+      /* 停得久的字烧得更白 */
+      const hot = X.on.map((c, i) => i).filter((i) => X.on[i].d >= 0.8);
+      if (hot.length) pipe(ctx, Object.assign({}, X, { on: hot.map((i) => X.on[i]) }), hot.map((i) => all[i]), mix(C.neon, '#ffffff', 0.72), w * 1.1, 8);
       return;
     }
     ctx.lineJoin = 'round';
@@ -435,7 +438,7 @@ const MAT = {
     }
     glow(ctx, X, rgba(C.neon, 0.5), 4);
     glow(ctx, X, rgba(C.neon, 0.42), 13);
-    dwell(ctx, X, C.neon, 0.2);
+    dwell(ctx, X, C.neon, 0.36);
   },
 };
 
