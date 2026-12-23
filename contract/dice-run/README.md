@@ -40,13 +40,15 @@
   "stateVersion": 12,
   "phase": "PLAY",              // START 没掷开局 | POINTS 等分点 | PLAY 走故事 | ASK 没掷过、在问要不要重掷 | DONE 结尾掷完
   "canRoll": "mid",             // "" | "mid" | "end"
+  "road": {"now":4,"over":false,"nodeId":"9004","chapterId":"702"},   // 该去第几站；over = 走到终点站了，这条路走完，这时 now=0。nodeId、chapterId 是「接着上次」要回到的那一站和那一章，走完了是最后走的那一站
+  "answers": [{"stop":1,"nodeId":"9001","kind":"choice","payload":{}}],   // 已经走完的各站，玩家当时交的那份（和提交的格式一样），回看用。跳过的、没存到的 payload=null
   "stat": {"hp":5,"sta":8,"luck":1},          // 分点以前是 null
   "caps": {"hp":5,"sta":10,"luck":5},
   "zero": ["sta"],              // 归零的，要先进恢复球。两样都归零就两样都在
   "heals": {"hp":0,"sta":1},    // 各恢复过几次，也是下一次 heal 的 seq
   "healTo": {"hp":2,"sta":3,"hits":3},        // 撞回几颗、每颗撞几下
   "need": {"start":11,"mid":16,"end":22},
-  "place": {"afterStop":3,"afterLine":1,"afterKey":"",   // 骰子长在第几站之后、哪一段的末尾。afterKey 是正文段落的 key，有就用它，没有才用第几段
+  "place": {"afterStop":3,"afterLine":1,"afterChapter":"","afterKey":"",   // 骰子长在第几站之后、哪一段的末尾。afterKey 是正文段落的 key，有就用它，没有才用第几段。段落 key 只在一章里不重复，要和 afterChapter（章 id）一起认；没写章，就只在这一站到下一站之间找，绝不在整条路线里找
             "quiet":[2],"noBall":[5]},        // 宠物安静的站；去这几站的路上不弹撞球，等到下一站再弹
   "start": {/* 一颗骰子 */},
   "suggest": {"hp":4,"sta":6,"luck":4},       // 只在 POINTS 时有：先替玩家分好的样子
@@ -112,10 +114,10 @@
   1. `n==20`：赢，`total=20`，不算加成
   2. `n<=luck`：赢，`total=n`，不算加成
   3. `total = n + 加成`，`total>=门槛` 赢
-- 重掷：没掷过、有幸运、没重掷过。幸运先归 0，再掷，加成重算。重掷完就定了。
+- 重掷：没掷过、有幸运、没重掷过。幸运先归 0，再掷。加成用第一次那份，中间多做的事、掉的心都不算。重掷完就定了。
 - 赢了、或者没有幸运，掷完就定（`final=true`），不用 `accept`。
 - **有对错的题**：选择、选图、选字、排序、连线、分类、估数（`choice image spell order match sorting estimate`）。只有它们答错扣生命、一次答对给幸运。拍照、罗盘、留言、剧情选择都不算。
-- 到站：体力 −1；有对错的题一次答对，幸运 +1（封顶 5）。作者可以指定哪几站扣体力（`staStops`）、哪几站给幸运（`luckStops`），不填就是每一站。用「跳过」离开的站：不扣、不给、不算跟宠物一起做过，但算走完了。
+- 到站：体力 −1；有对错的题一次答对，幸运 +1（封顶 5）。**走到终点站那一次不扣体力**，免得撞球挡在结局前面。作者可以指定哪几站扣体力（`staStops`，10 站以上的路线用）、哪几站给幸运（`luckStops`），不填就是每一站。用「跳过」离开的站：不扣、不给、不算跟宠物一起做过，但算走完了。
 - 支线那道题：一次答对幸运也 +1，答错也扣生命，不扣体力。
 - 答错：生命 −1，**第一次也扣**，到 0 为止。`safeStops` 里的站不扣。
 - 小游戏赢了（`deed`）：这一站的题还没做完、而且有没看过的提示，就送这道题的下一条提示（`k=hint`，去看时不扣东西）；不然幸运 +1（`k=luck`，封顶 5）。给哪一种由服务器定，手机不能选。只能报已经走到的下一站以内的站。
@@ -124,8 +126,9 @@
 - 「一次答对几题」只算有对错的题，而且没看过提示；幸运和道具不管看没看过提示。
 - 答错次数：有对错的题每错一次加一，不扣生命的站也算。
 - 归零：生命回到 2，体力回到 3，不限次数，不收费。归零只挡掷骰，不挡答题、到站，也不清掉题目和已填的内容。**这三个数永远不能让人走不到结局。**
-- 路上那一掷：有支线就有；只有线索没有支线，开局没赢到线索的才有。走过了指定的站还没掷，随时能补，但不掷它就掷不了结尾。
-- 结尾那一掷：全部站走完、路上那一掷定了以后。支线没做完也能掷。
+- 路上那一掷：走过指定的那一站以后才有。有支线就有；只有线索没有支线，开局没赢到线索的才有。走过了还没掷，随时能补，但不掷它就掷不了结尾。**那一站被分支绕过去了，这一局就没有路上那一掷，也没有支线，不挡结尾。**
+- 结尾那一掷：**这条路走完**（现有走站引擎走到任何一个终点站，本局变成 `COMPLETED`）、路上那一掷定了以后。不要求每一站都走过，不许拿站数去数。支线没做完也能掷。
+- 站号一律是这一站在全部站里的固定序号，不是玩家走到的第几个。`deed` 只收走过的站和现在该去的站；`check`、`hint` 只收现在该去的站。
 
 ## 4. 重复请求
 
@@ -162,7 +165,7 @@
 {
   "enabled": true,
   "startNeed": 11, "midNeed": 16, "endNeed": 22,      // 5～20 / 8～26 / 8～30
-  "afterStop": 3, "afterLine": 1, "afterKey": "",                     // 第几站之后（不能是最后一站）、第几段
+  "afterStop": 3, "afterLine": 1, "afterChapter": "", "afterKey": "",   // 第几站之后（不能是终点站）、第几段；章和段落 key 一起写
   "lead": "", "sayStart": "", "sayMid": "", "sayEnd": "",   // 空着用默认
   "clue": "", "miss": "",
   "side": {"title":"","lines":["…"],"gift":"","question":{"kind":"story","kit":"branch","config":{}}},  // 可以整个没有
@@ -206,6 +209,8 @@
 - 每错一步生命 −1、答错次数 +1，这一站就不算一次答对。`safeStops` 里的不扣生命。重发同一个 `seq` 不多扣，回同一份。
 - 暂时不能交（没到这一站、参数不对、判过的又交）：回错误，不扣东西。
 - `solved` 以后，照现有接口把整份交上去（连线 `pairs`、分类 `placement`、排序 `order`、选字的字，就用 `done` 里的），完成这一站。直接整份交也行，和今天一样判；答错按一次算。
+- 逐字猜词（hangman）那种选字，`text` 是整个词，本来就写好的字和中间的间隔符也算格子，一格一个；`bad` 按这个数。服务器比的时候也用整个词。
+- 分类的「类的顺序」就是下发的 `bins` 的顺序。
 - 选择、选图、估数一次就判完，用现有接口。
 - 没开掷骰的局调这个接口回 `DR_OFF`，现有接口一个字段都不加。
 
@@ -213,6 +218,7 @@
 
 - **掷骰配置在建局那一刻冻进这一局的快照，之后只读快照。快照里没有 `journeyRules.diceRun`，这一局就是不掷。绝不回退去读主题现在的配置。** 现有的 `sessionRules()` / `journeyRules(session, topic)` 在快照缺规则时会读实时主题，掷骰不能走这两个方法，只能走 `DiceRunRules.frozen(快照)`。
 - 所以：已经开局的照老样子走完；走完再玩一次、买了票没开局的，新局才有骰子。票价、有效期、退款不变。
+- **`state` 只读，绝不建局。** 有没有一局没走完：`sessionId` 不是 null，而且 `road.over=false` 或 `phase` 不是 `DONE`。出发页就用它。
 - 没开局时 `state` 看的是主题现在**已发布**的那一份，只用来决定显示不显示开局。
 - 组队局不掷（`enabled=false`）。双人票、四人票：每个人各开各的一局，互不影响。
 - **急停**：系统参数 `play.diceRun.bypass=true`。打开以后，没走完的局一律回 `{"v":1,"enabled":false}`，不扣任何东西，给原结局；已经掷完结尾的（`DONE`）照旧显示。关掉以后接着原来的状态走。默认关。
@@ -222,7 +228,7 @@
 - **放在旁边，不接进老检定。** 老检定一站一次、重掷扣 1 点幸运、第一次答错不扣、站末回血、有力竭；这里一样都对不上。混在一起，老主题一定会变。
 - **共用同一局、同一次写入。** 状态放 `TopicRouteEngine.State.diceRun`（对象，为空不序列化），跟着现有 `state_json` 和版本号一起写；每一步在 `topic_route_action` 登记一行，靠它的唯一键挡重复。**不用改表。**
 - **不建新的 Service / Controller / Mapper**：接口加在 `ApiPlayCheckController`，方法加在 `ITopicRouteRuntimeService` / `TopicRouteRuntimeServiceImpl`；规则是 `service.support` 里的纯函数类 `DiceRunEngine`、`DiceRunRules`。所以这一版**没有要登记的新边界**。
-- 最后一站走完，本局会变成 `COMPLETED`。结尾那一掷必须在这之后还能掷：掷骰接口接受 `RUNNING` 和 `COMPLETED`，别的状态回 `DR_ENDED`。
+- 走到终点站，本局会变成 `COMPLETED`。结尾那一掷必须在这之后还能掷：掷骰接口接受 `RUNNING` 和 `COMPLETED`，别的状态回 `DR_ENDED`。
 
 Java 约定（B、C、D 三人照这个互相接）：
 ```java
@@ -235,11 +241,13 @@ String text(String raw, String pet);                  // 换掉 {pet}
 
 // service.support.DiceRunEngine（B 写）：rules.js 的 Java 版，状态就是 State.diceRun 那个 ObjectNode
 static ObjectNode state(TopicRouteEngine.State s);    // 没有就建空的
+// Road 由服务层每次从 TopicRouteEngine.State 现算，不存进 run：stops 总站数，now 该去第几站（走完是 0），over 走完没有
+static final class Road { final int stops, now; final boolean over; }
 static boolean start(DiceRunRules c, ObjectNode run, String pet, IntSupplier d20);   // 返回有没有改动；出错抛 DiceRunEngine.Refusal(errorCode, 中文)
-static boolean points(…); roll(…); reroll(…); accept(…); heal(…); deed(…); side(…);
+static boolean points(…); roll(c, run, road, at, d20); reroll(…); accept(…); heal(…); deed(c, run, road, stop, hint); side(…);
 static boolean wrong(DiceRunRules c, ObjectNode run, int stop, String kind);   // D 在答错时调
-static boolean stop(DiceRunRules c, ObjectNode run, int stop, String kind, boolean clean, boolean skip);  // D 在到站时调
+static boolean stop(DiceRunRules c, ObjectNode run, Road road, int stop, String kind, boolean clean, boolean skip);  // D 在到站时调，road 是走完这一站以后的
 // service.support.DiceRunExtras：rules.js 里 core 外面那一层（记录、计数、道具、幸运换提示、逐项判题）的 Java 版。
 // DiceRunEngine 不改，调用的人先存一份旧数，走完一步再交给它：DiceRunExtras.after(c, run, before, op, stop, kind, clean, skip)
-static ObjectNode view(DiceRunRules c, ObjectNode run, int stops);       // 第 2 节里纯数字的部分
+static ObjectNode view(DiceRunRules c, ObjectNode run, Road road);       // 第 2 节里纯数字的部分
 ```
