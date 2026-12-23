@@ -6,7 +6,7 @@
 //   clock.kick(() => { const r = enter('order', ctx, clock.now() - t0, story, Z); … return r < 2; });
 // enter 回 0 还在变 | 1 题可以出来了（上面还有一点没散完）| 2 演完，把画布拿掉。最长 1.2 秒。
 const { mix, ease, mixHex } = require('./u.js');
-const { pack } = require('./pack.js');
+const { pack, unpack, worn } = require('./pack.js');
 
 const { seg, out: eo, in: ei, io, back } = ease;
 const END = 1.2;
@@ -21,6 +21,10 @@ function gait(look, o) {
   Z.t = (t) => (look === 'paper' ? Math.floor(t * 15) / 15 : t);
   Z.shake = look === 'survival' ? 1 : 0;
   Z.blink = look === 'cyber' ? 1 : 0;
+  // 没演完就离开时调用；演完了会自己收
+  Z.free = () => {
+    if (Z.P) unpack(Z.P);
+  };
   return Z;
 }
 
@@ -343,6 +347,8 @@ const E = {
       c.fill();
       c.restore();
     }
+    // 整屏都护住，只轻轻磨一层，和原型一样
+    worn(c, Z.P, { w: Z.W, h: Z.H, top: Z.top, frame: Math.floor(now * 15), clear: [[-9, -9, Z.W + 30, Z.H + 36]] });
     return 0;
   },
 };
@@ -414,7 +420,10 @@ function enter(kind, c, sec, story, Z) {
   c.globalAlpha = 1;
   c.shadowBlur = 0;
   c.clearRect(0, 0, Z.W, Z.H);
-  if (Z.reduced || !E[kind] || !story || !story.length || sec >= END) return 2;
+  if (Z.reduced || !E[kind] || !story || !story.length || sec >= END) {
+    Z.free();
+    return 2;
+  }
   if (!Z.end) {
     Z.last = story.reduce((m, q) => Math.max(m, q.ln), 0);
     Z.end = story.filter((q) => q.ln === Z.last);
@@ -426,8 +435,10 @@ function enter(kind, c, sec, story, Z) {
   }
   c.save();
   c.translate(0, -Z.top);
-  if (Z.blink && t > 0.08 && Math.sin(t * 91) > 0.82) c.globalAlpha = 0.45;
-  if (Z.shake) {
+  // 句号那种自己带四套胀法，不再叠抖、闪和光
+  const own = kind === 'choice-dot';
+  if (!own && Z.blink && t > 0.08 && Math.sin(t * 91) > 0.82) c.globalAlpha = 0.45;
+  if (!own && Z.shake) {
     // 抖法跟时间走，不用随机数，重放出来一样
     const k = 3 * Math.max(0, 1 - Math.abs(t - 0.3) * 5);
     const r = (s) => {
@@ -436,12 +447,13 @@ function enter(kind, c, sec, story, Z) {
     };
     c.translate(r(1.7) * k, r(8.3) * k);
   }
-  if (Z.blink) {
+  if (!own && Z.blink) {
     c.shadowColor = Z.C.acc;
     c.shadowBlur = 7 * Z.dpr;
   }
   const r = E[kind](c, t, story, Z);
   c.restore();
+  if (r === 2) Z.free();
   return r;
 }
 
