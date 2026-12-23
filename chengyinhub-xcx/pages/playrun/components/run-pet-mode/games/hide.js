@@ -8,23 +8,23 @@ module.exports = K.define('hide', {
   init(s, leg) { const d = K.C.distRow(s.cam, .6), w = s.cam.wide(d); Object.assign(s, { d, gap: w * .315, back: d + 14, cover: K.T.O[leg.cover] ? leg.cover : 'column', at: 1, goal: 1, round: 0, got: 0, st: 'run', left: 0, peek: 0, pick: -1, ok: 0, w: [0, 0, 0] }); s.pet.d = s.back; begin(s); },
   on: {
     run,
-    tell(s) { if (s.ok) { s.got++; K.act(s, 'cheer', 1200); K.hop(s, 3); K.say(s, 'found'); K.tone(s, 784, .3, .16); K.buzz(s, 'win'); } else { K.act(s, 'poke', 1200); K.hop(s, 1); K.say(s, 'miss'); K.tone(s, 170, .3, .16); K.buzz(s, 'bad'); } },
+    tell(s) { if (s.ok) { s.got++; K.act(s, 'cheer', 1200); K.hop(s, 3); K.say(s, 'found'); K.tone(s, 784, .3, .16); K.buzz(s, 'right'); } else { K.act(s, 'poke', 1200); K.hop(s, 1); K.say(s, 'miss'); K.tone(s, 170, .3, .16); K.buzz(s, 'lose'); } },
     more(s) { if (s.round >= 3 || s.got >= 2) return K.end(s, s.got >= 2); s.pet.x = px(s, s.at); s.pick = -1; begin(s); }
   },
   input(s, ev) {
     if (ev.type !== 'down' || s.st !== 'pick') return; const i = K.clamp(Math.floor(ev.x / (s.cam.w / 3)), 0, 2);
-    s.st = 'show'; s.round++; s.pick = i; s.ok = i === s.at ? 1 : 0; s.w[i] = 1; s.peek = s.at === 2 ? -1 : 1; K.buzz(s, 'tap'); K.tone(s, 210, .1, .14); K.later(s, 260, 'tell'); K.later(s, 1700, 'more');
+    s.st = 'show'; s.round++; s.pick = i; s.ok = i === s.at ? 1 : 0; s.w[i] = 1; s.peek = s.at === 2 ? -1 : 1; K.buzz(s, 'press'); K.tone(s, 210, .1, .14); K.later(s, 260, 'tell'); K.later(s, 1700, 'more');
   },
   step(s, dt) {
     if (s.st === 'run' && s.goal !== s.at && K.go(s, px(s, s.goal), s.back, dt, V0[s.lv] + s.round * 3)) {
       s.at = s.goal; s.pet.v = 0; K.tone(s, 300, .05, .07);
       if (s.left > 0) K.later(s, 90 + K.rnd(s) * 160, 'run'); else { s.st = 'pick'; s.idle = 0; s.touched = 0; s.pet.x = px(s, s.at); K.act(s, 'idle'); K.tone(s, 587, .16, .13); }
     }
-    if (s.st === 'show') s.pet.x += (px(s, s.at) + s.peek * s.gap * .62 - s.pet.x) * Math.min(1, dt * 8);
+    if (s.st === 'show') s.pet.x += (px(s, s.at) + s.peek * s.gap * .45 * s.back / s.d - s.pet.x) * Math.min(1, dt * 8);
     s.w = s.w.map(v => v * Math.exp(-dt * 6));
   },
   view(s) {
-    const o = K.T.O[s.cover], g = K.T.fit(o, s.cover), z = Math.min(s.gap * .76 / (o.w > 5 ? o.w * .55 : o.w), 16 / o.h), show = s.st === 'pick' && K.demoing(s);
+    const o = K.T.O[s.cover], g = K.T.fit(o, s.cover), z = Math.min(s.gap * .62 / (o.w > 5 ? o.w * .55 : o.w), 13 / o.h), show = s.st === 'pick' && K.demoing(s);
     /* 藏好以后再退远一点，直到整个身子比柱身窄：不然胳膊露在外面，等于告诉了答案 */
     const deep = Math.max(s.back, s.cam.tall * s.cam.d1 * 1.35 / ((s.cover === 'column' ? 2.2 : o.w * .7) * z * s.cam.f / s.d)), pet = K.petView(s);
     if (s.st === 'pick') pet.pos = K.C.at(s.cam, deep, bx(s, s.at) * deep / s.d);

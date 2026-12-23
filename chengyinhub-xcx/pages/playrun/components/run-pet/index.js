@@ -78,7 +78,7 @@ Component({
     onTap() { if (!this._swiped) this._call('tap', []); },
     onDown(e) { this._sx = e.touches[0].clientX; this._swiped = false; },
     onUp(e) { const t = e.changedTouches[0], d = t.clientX - this._sx; if (this.data.mode === 'corner' && Math.abs(d) > 26) { this._swiped = true; this._call('tuck', [d > 0]); } },
-    onFold() { this.fireFeel('tap'); this._call('tuck', [true]); },
+    onFold() { this.fireFeel('press'); this._call('tuck', [true]); },
     onSay() { this._call('bubble', []); },
     /* ---- 接口 ---- */
     carry(src) { if ((src || '') === (this._src || '')) return; this._src = src || ''; this._paper(); },
