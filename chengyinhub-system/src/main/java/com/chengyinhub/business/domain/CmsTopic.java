@@ -248,7 +248,8 @@ public class CmsTopic extends BaseEntity
     /** 路线草稿编辑版本；只用于作者保存 CAS。 */
     private Long configVersion;
 
-    /** 最近一次成功发布的路线快照；NULL 表示当前按 LINEAR 运行或尚未发布分支路线。 */
+    /** 最近一次成功发布的路线快照；NULL 表示当前按 LINEAR 运行或尚未发布分支路线。只在服务端用。 */
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String publishedRouteGraphJson;
 
     /** 最近一次成功发布的路线版本；玩家路线局按此版本冻结快照。 */
