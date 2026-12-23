@@ -11,10 +11,10 @@ const GLASS = (() => { const module = {};
  * 本模块不碰 wx:只拿一个 WebGL 上下文和几个注入函数(读图 / 建 2D 画布 / 要下一帧),
  * 所以浏览器里的核对页和小程序用的是同一份代码。坐标一律 CSS px,内部按 dpr 放大。 */
 
-const LENS = { sizeX: 1.49, sizeY: 2.85, rimStart: 0.49, magnify: 0.45, dispersion: 0.1, clearSettle: 0.5, clearInset: 0.9, clearFeather: 28 };
+const LENS = { rim: 46, pull: 23, blur: 26, pinch: 0.1 };
 const MOTION = { friction: 0.865, frameMs: 1000 / 60, maxFrameMs: 64, springStepMs: 4, stiffness: 170, damping: 0.92, flickVelocity: 280, flickIdleMs: 90, shrinkMax: 60, shrinkAttack: 0.25, shrinkDecay: 0.1, shrinkAmount: 0.25 };
 /* 卡片手感(业主 2026-12-23,参考 ref-card-spring.mp4)。角度:ry > 0 右边往里沉,rx > 0 下边往里沉 */
-const TILT = { rest: -6, ry: 8, rx: 6.5, side: 12, drag: 0.35, k: 190, z: 0.42, swayK: 130, swayZ: 0.3, sway: 0.26, swayMax: 9, press: 0.012, flatMs: 110 };
+const TILT = { rest: -8, ry: 9, rx: 7, side: 15, drag: 0.35, k: 190, z: 0.42, swayK: 130, swayZ: 0.3, sway: 0.26, swayMax: 9, press: 0.012, flatMs: 110 };
 const INK_T = { from: 0.3, base: 420, per: 150, max: 1700 };   // 落笔:离停稳还差 0.3 张时起笔;每个字约 150ms
 const TAP_SLOP = 8;
 const DRAG_SLOP = 6;
@@ -97,34 +97,26 @@ const FS_BG = [
   '}'
 ].join('\n');
 
-// 透镜(按整屏坐标算;画布只是卡带那一条时,uBandY / uBandH 把条带坐标换回整屏):移植自 expo-glass-carousel GLASS_CAROUSEL_LENS_SHADER(SkSL → GLSL ES 1.0),去掉了参考里恒为 0 的旋转与切向波
+// 屏边的玻璃:只作用在左右最外面 rim 这么宽。越靠边拉得越长(取样往里收)、糊得越开、三色错得越开,上下略收窄
 const FS_LENS = [
   'precision highp float;',
-  'uniform sampler2D uTex;uniform vec2 uRes;uniform vec2 uCenter;uniform vec2 uSize;uniform float uAspect;',
-  'uniform float uRimStart;uniform float uMagnify;uniform float uDispersion;',
-  'uniform vec2 uClearCenter;uniform vec2 uClearSize;uniform float uClear;uniform float uClearRadius;uniform float uClearFeather;',
-  'uniform float uBandY;uniform float uBandH;',
+  'uniform sampler2D uTex;uniform vec2 uRes;uniform vec2 uSize;uniform float uCy;uniform vec4 uRim;',   // uRim = 宽, 拉长, 糊开(都是 px), 收窄
   'float gauss(float x,float w){float v=x/w;return exp(-v*v);}',
-  'vec4 S(vec2 uv){return texture2D(uTex,clamp(vec2(uv.x,(uv.y-uBandY)/uBandH),0.,1.));}',
+  'vec4 S(vec2 p){return texture2D(uTex,clamp(vec2(p.x,uSize.y-p.y)/uSize,0.,1.));}',
   'void main(){',
-  '  vec2 b=gl_FragCoord.xy/uRes;vec2 uv=vec2(b.x,uBandY+b.y*uBandH);',
-  '  vec2 co=abs(vec2((uv.x-uClearCenter.x)*uAspect,uv.y-uClearCenter.y))-uClearSize+uClearRadius;',
-  '  float cd=length(max(co,0.))+min(max(co.x,co.y),0.)-uClearRadius;',
-  '  if(uClear>=1.&&cd<=0.){gl_FragColor=S(uv);return;}',
-  '  vec2 off=uv-uCenter;vec2 p=vec2(off.x*uAspect,off.y);',
-  '  float field=smoothstep(uRimStart,1.,length(p/uSize));',
-  '  field*=mix(1.,smoothstep(0.,uClearFeather,cd),uClear);',
-  '  if(field<=0.){gl_FragColor=S(uv);return;}',
-  '  vec2 shift=-off*uMagnify*field;',
-  '  vec2 base=uv+shift;vec2 spread=shift*uDispersion;',
+  '  vec2 p=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uRes*uSize;',
+  '  float e=min(p.x,uSize.x-p.x),f=1.-clamp(e/uRim.x,0.,1.);f*=f;',
+  '  if(f<=0.){gl_FragColor=S(p);return;}',
+  '  float side=p.x<uSize.x*.5?1.:-1.;',
+  '  vec2 q=vec2(p.x+side*uRim.y*f,p.y+(p.y-uCy)*uRim.w*f);',
   '  float jitter=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));',
   '  vec4 c=vec4(0.);vec4 w=vec4(0.);',
   '  for(int i=0;i<12;i++){',
   '    float t=(float(i)+jitter)/12.;',
-  '    vec3 rgb=vec3(gauss(t,.38),gauss(t-.5,.38),gauss(t-1.,.38));',
+  '    vec3 rgb=vec3(gauss(t-.2,.42),gauss(t-.5,.42),gauss(t-.8,.42));',
   '    vec4 ww=vec4(rgb,(rgb.x+rgb.y+rgb.z)/3.);',
-  '    c+=S(base+spread*(t-.5))*ww;w+=ww;}',
-  '  gl_FragColor=c/max(w,vec4(.001));',
+  '    c+=S(q+vec2(side*uRim.z*f*(t-.5),0.))*ww;w+=ww;}',
+  '  gl_FragColor=c/w*(1.-.3*f);',
   '}'
 ].join('\n');
 
@@ -260,7 +252,7 @@ class GlassDeck {
 
     this.pCard = program(gl, VS_CARD, FS_CARD, ['uImg', 'uSmall', 'uText', 'uCrop', 'uSize', 'uTexel', 'uRad', 'uPx', 'uAlpha', 'uGray', 'uHasImg', 'uTint', 'uInk', 'uInkBox', 'uInkP', 'uLight', 'uSheen']);
     this.pBg = program(gl, VS_QUAD, FS_BG, ['uA', 'uB', 'uMix', 'uRes', 'uTexel', 'uSx', 'uHasA', 'uHasB', 'uTintA', 'uTintB']);
-    this.pLens = program(gl, VS_QUAD, FS_LENS, ['uTex', 'uRes', 'uCenter', 'uSize', 'uAspect', 'uRimStart', 'uMagnify', 'uDispersion', 'uClearCenter', 'uClearSize', 'uClear', 'uClearRadius', 'uClearFeather', 'uBandY', 'uBandH']);
+this.pLens = program(gl, VS_QUAD, FS_LENS, ['uTex', 'uRes', 'uSize', 'uCy', 'uRim']);
     this.aCard = { pos: gl.getAttribLocation(this.pCard.p, 'aPos'), w: gl.getAttribLocation(this.pCard.p, 'aW'), uv: gl.getAttribLocation(this.pCard.p, 'aUV') };
     this.aQuadBg = gl.getAttribLocation(this.pBg.p, 'aPos');
     this.aQuadLens = gl.getAttribLocation(this.pLens.p, 'aPos');
@@ -423,7 +415,9 @@ class GlassDeck {
     parts.sort((a, b) => a.o - b.o);
     const gap = t.size * dd * 0.12; let sum = 0; parts.forEach(p => { p.t0 = sum; sum += p.far + gap; });
     parts.forEach(p => p.all.forEach(q => { px[q * 4] = Math.round((p.t0 + time[q]) / sum * 255); px[q * 4 + 1] = px[q * 4 + 3]; }));
-    for (let p = 0; p < W * H; p++) { if (px[p * 4 + 3] < 12) px[p * 4] = px[p * 4 + 1] = 0; px[p * 4 + 2] = 0; px[p * 4 + 3] = 255; }
+    // 墨外面一圈借旁边的时间,不然放大时边上会先冒出散点
+    for (let p = 0; p < W * H; p++) { if (px[p * 4 + 3] >= 12) continue; const x0 = p % W; let t0 = 255; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const n = p + j * W + i; if (x0 + i < 0 || x0 + i >= W || n < 0 || n >= W * H || px[n * 4 + 3] < 12) continue; if (px[n * 4] < t0) t0 = px[n * 4]; } px[p * 4] = t0; px[p * 4 + 1] = 0; }
+    for (let p = 0; p < W * H; p++) { px[p * 4 + 2] = 0; px[p * 4 + 3] = 255; }
     r.ink = texture(gl, null);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(px.buffer, px.byteOffset, px.byteLength));
     r.inkBox = [(cw - bw) / 2 / cw, (bottom - bh + 4 * k) / ch, bw / cw, bh / ch];
@@ -671,7 +665,7 @@ class GlassDeck {
   /* ——— 画 ——— */
   draw() {
     const gl = this.gl, W = this.W, c = this.card;
-    let H = this.H;
+    const H = this.H;
     gl.viewport(0, 0, this.fbW, this.fbH);
     // 1 背景(条带模式下背景在 WXML 里,画布清成透明)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -700,23 +694,9 @@ class GlassDeck {
     const P = this.pLens;
     gl.useProgram(P.p);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.fbTex); gl.uniform1i(P.u.uTex, 0);
-    const SH = this.band ? this.band.screen : H, top = this.band ? this.band.top : 0;
-    gl.uniform1f(P.u.uBandY, 1 - (top + H) / SH);
-    gl.uniform1f(P.u.uBandH, H / SH);
-    H = SH;
-    const aspect = W / H, cy = 1 - (top + c.y + c.h / 2) / H, inset = LENS.clearInset / H;
-    gl.uniform2f(P.u.uRes, this.fbW, this.fbH);
-    gl.uniform2f(P.u.uCenter, 0.5, cy);
-    gl.uniform2f(P.u.uSize, LENS.sizeX * aspect * 0.5, LENS.sizeY * 0.5);
-    gl.uniform1f(P.u.uAspect, aspect);
-    gl.uniform1f(P.u.uRimStart, LENS.rimStart);
-    gl.uniform1f(P.u.uMagnify, LENS.magnify);
-    gl.uniform1f(P.u.uDispersion, LENS.dispersion);
-    gl.uniform2f(P.u.uClearCenter, 0.5, cy);
-    gl.uniform2f(P.u.uClearSize, c.w * scale / 2 / H - inset, c.h * scale / 2 / H - inset);
-    gl.uniform1f(P.u.uClear, this.flip.on ? 1 : 1 - Math.min(1, Math.abs(this.scroll - Math.round(this.scroll)) / LENS.clearSettle));
-    gl.uniform1f(P.u.uClearRadius, Math.max(0, c.r * scale / H - inset));
-    gl.uniform1f(P.u.uClearFeather, LENS.clearFeather / H);
+    const rim = Math.min(LENS.rim, (W - c.w) / 2 + 1);                 // 不碰停稳的那张
+    gl.uniform2f(P.u.uRes, this.fbW, this.fbH); gl.uniform2f(P.u.uSize, W, H); gl.uniform1f(P.u.uCy, c.y + c.h / 2);
+    gl.uniform4f(P.u.uRim, rim, this.flip.on ? 0 : LENS.pull * rim / LENS.rim, LENS.blur, LENS.pinch);
     this.quadDraw(this.aQuadLens);
   }
   drawBg() {
@@ -767,11 +747,11 @@ class GlassDeck {
       if (this.enter.arrive) { cx += 40 * t * far; cy -= 720 * t * far; s *= 1 + 0.15 * t; } else { cy += 560 * t * far; s *= 1 - 0.1 * t; }
       alpha *= clamp(1 - Math.abs(t) * 0.6, 0, 1);
     }
-    // 四角:先绕 Y 再绕 X,透视距离 = 1500rpx ≈ 2 屏宽。靠边的卡朝外弯过去,像贴在一只大圆筒上
+    // 四角:先绕 Y 再绕 X,翻面时透视距离 = 1500rpx ≈ 2 屏宽(和背面那层对齐),平时近一些。靠边的卡朝外弯过去,像贴在一只大圆筒上
     const near = Math.max(0, 1 - Math.abs(away)), yaw = TILT.rest * (this.flat ? 0 : 1 - near) + this.tl.ry * near + this.sw.a + TILT.side * clamp(away, -1.3, 1.3), pitch = this.tl.rx * near;
     const flatOnly = this.only >= 0, still = this.o.reduced || flatOnly;
     const a = (rot + (still ? 0 : yaw)) * Math.PI / 180, b = (still ? 0 : pitch) * Math.PI / 180;
-    const hw = c.w * s / 2, hh = c.h * s / 2, cos = Math.cos(a), sin = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), persp = W * 2;
+    const hw = c.w * s / 2, hh = c.h * s / 2, cos = Math.cos(a), sin = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), persp = W * (1.5 + 0.5 * Math.min(1, rot / 30));
     const corner = (sx, sy, u, v) => {
       const x = sx * hw * cos, z0 = sx * hw * sin, y = sy * hh * cb - z0 * sb, z = sy * hh * sb + z0 * cb;
       const w = persp / (persp + z);
@@ -799,7 +779,7 @@ class GlassDeck {
     gl.uniform4f(P.u.uInkBox, box[0], box[1], box[2], box[3]); gl.uniform1f(P.u.uInkP, dry);
     // 光从上面来;卡往哪边翘,那边的边就亮
     const lx = flatOnly ? 0 : -yaw / 7, ly = -0.45 - (flatOnly ? 0 : pitch / 6), ll = Math.sqrt(lx * lx + ly * ly);
-    gl.uniform3f(P.u.uLight, lx / ll, ly / ll, 0.35 + 0.5 * Math.min(1, ll)); gl.uniform1f(P.u.uSheen, flatOnly ? -0.9 : clamp(yaw / 22, -0.9, 0.9));
+    gl.uniform3f(P.u.uLight, lx / ll, ly / ll, (0.35 + 0.5 * Math.min(1, ll)) * (0.25 + 0.75 * near)); gl.uniform1f(P.u.uSheen, flatOnly ? -0.9 : clamp(yaw / 22, -0.9, 0.9));
     gl.uniform4f(P.u.uCrop, r.crop[0], r.crop[1], r.crop[2], r.crop[3]);
     gl.uniform2f(P.u.uSize, c.w, c.h);
     gl.uniform2f(P.u.uTexel, r.smallTexel[0], r.smallTexel[1]);
@@ -838,17 +818,41 @@ module.exports = { GlassDeck, subLines, LENS, MOTION, TILT };
 
 return module.exports; })();
 /* ===== 引擎完 ===== */
-/* 票夹。【卡片手感】现在是占位，照 mp 的票夹排好了位置。
-   WALLET.make(root, {trip, done}) → {el, card(正中那张票的元素，位置大小 = FIN.hand().ticket), around(u)：0 票夹全在，1 除了那张票都退下去, set({ry,rx,...})：侧转, kill()}
+/* 票夹。【卡片手感】卡由 GLASS 画，拖动、侧转、写字都在引擎里。
+   WALLET.make(root, {trip, done}) → {el, card(正中那张票，一张平放的图，位置大小 = FIN.hand().ticket), go, around(u)：0 票夹全在，1 除了那张票都退下去, set({rx,ry,rz,s,x,y}), live()：开始能玩, flat()：放平交出去, kill()}
+   make 出来是平放着的（出游戏的最后一屏直接用）；live 以后正中那张改由引擎画，flat 以后又换回 card，两张图一样，看不出换过
    WALLET.show({done})：整屏的票夹，点「开始游戏」就进 */
 const WALLET = (() => {
+  const all = [], clk = {now: () => performance.now(), raf: f => requestAnimationFrame(f)}, wait = ms => new Promise(r => setTimeout(r, ms));
+  const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+  /* 样例票夹：正中是这一趟，另外几张借同一条路线里的站名和图 */
+  const tickets = (T, mark) => [{wKey: 'me', wTitle: T.name, wSub: '城市定向', wTag: mark ? '已通关' : '', wImg: T.cover, wMark: mark}, ...['postcard', 'clock', 'tape-a', 'radio'].map((n, i) => ({wKey: n, wTitle: (T.stops[(i * 2 + 1) % T.stops.length] || T).name, wSub: '城市定向', wImg: 'assets/sample/' + n + '.jpg'}))];
   async function make(root, o) {
-    const T = o.trip || FIN.trip(), k = FIN.hand(), el = h('div', {class: 'wlt'}), bg = h('img', {class: 'wlt-bg', src: T.cover, alt: ''}), dim = h('i', {class: 'wlt-dim'}), ttl = h('div', {class: 'wlt-t', text: '票夹'}), card = h('div', {class: 'wlt-c'}, h('img', {src: T.cover, alt: ''}), h('div', {class: 'wlt-ct'}, o.done ? h('em', {text: '已通关'}) : null, h('b', {text: T.name}), h('span', {text: '城市定向'}))), side = [['radio', -1], ['postcard', 1]].map(([n, d]) => { const e = h('div', {class: 'wlt-c wlt-n'}, h('img', {src: 'assets/sample/' + n + '.jpg', alt: ''})); e._d = d; return e; }), go = h('button', {class: 'wlt-go', type: 'button', text: o.done ? '查看记录' : '开始游戏'});
-    [card, ...side].forEach(e => Object.assign(e.style, {left: k.ticket.x + 'px', top: k.ticket.y + 'px', width: k.ticket.w + 'px', height: k.ticket.h + 'px', borderRadius: k.ticket.r + 'px'})); Object.assign(go.style, {left: k.start.x + 'px', top: k.start.y + 'px'});
-    el.append(bg, dim, ttl, ...side, card, go); root.append(el);
-    if (o.done) { const c = await SEAL.print(T, {color: '#fff', px: 360}); c.className = 'wlt-seal'; card.append(c); }
-    const w = {el, card, go, around(u) { bg.style.opacity = 1 - u; dim.style.opacity = 1 - u; ttl.style.opacity = go.style.opacity = 1 - u; side.forEach(e => { e.style.transform = `perspective(780px) translateX(${e._d * (k.ticket.w * 1.04 + u * 90)}px) scale(.86) rotateY(${e._d * 18}deg)`; e.style.opacity = .55 * (1 - u); }); }, set(q) { FIN.put(card, q); }, kill() { el.remove(); }}; w.around(0); return w;
+    while (all.length && !all[0].el.isConnected) all.shift().kill();
+    const T = o.trip || FIN.trip(), k = FIN.hand().ticket, st = FIN.hand().start, W = ph().offsetWidth, H = ph().offsetHeight, dpr = clamp(window.devicePixelRatio || 1, 2, 3), rm = DICE.still();
+    const el = h('div', {class: 'wlt'}), cv = h('canvas', {class: 'wlt-gl', width: W * dpr, height: H * dpr, 'aria-hidden': 'true'}), ttl = h('div', {class: 'wlt-t', text: '票夹'}), card = h('div', {class: 'wlt-c', role: 'img', 'aria-label': T.name}), go = h('button', {class: 'wlt-go', type: 'button', text: o.done ? '查看记录' : '开始游戏'});
+    Object.assign(card.style, {left: k.x + 'px', top: k.y + 'px', width: k.w + 'px', height: k.h + 'px', borderRadius: k.r + 'px'}); Object.assign(go.style, {left: st.x + 'px', top: st.y + 'px'}); el.append(cv, ttl, card, go); root.append(el);
+    const mark = o.done ? await SEAL.print(T, {color: '#fff', px: 360}) : null, list = tickets(T, mark), [ims] = await Promise.all([Promise.all(list.map(c => load(c.wImg))), document.fonts.load('40px Rub', list.map(c => c.wTitle).join(''))]);
+    const gl = cv.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true}), face = getComputedStyle(ph()).getPropertyValue('--ui') || 'sans-serif', q = [];
+    const D = new GLASS.GlassDeck({gl, width: W, height: H, dpr, card: k, gap: 12, band: {top: 0, height: H, screen: H}, font: face, inkFont: 'Rub', reduced: rm, now: () => clk.now(), requestFrame: f => clk.raf(f), makeCanvas: (w, hh) => h('canvas', {width: w, height: hh}), loadImage: (src, cb) => cb(ims[list.findIndex(c => c.wImg === src)]), onIndex: () => on && vibrate(6)});
+    let on = false, dead = false, u0 = -1; D.setCards(list, 0);
+    /* 平放的那张：引擎画一遍，存成图 */
+    D.only = 0; D.draw(); const flat = h('canvas', {width: Math.round(k.w * dpr), height: Math.round(k.h * dpr)}); flat.getContext('2d').drawImage(cv, Math.round(k.x * dpr), Math.round(k.y * dpr), flat.width, flat.height, 0, 0, flat.width, flat.height); D.only = -1;
+    const im = h('img', {src: flat.toDataURL(), alt: ''}); card.append(im); try { await im.decode(); } catch (_) {} D.hideCentre = true;
+    const pt = e => { const b = cv.getBoundingClientRect(), s = W / b.width; return [(e.clientX - b.left) * s, (e.clientY - b.top) * s, clk.now()]; };
+    cv.addEventListener('pointerdown', e => { if (!on) return; try { cv.setPointerCapture(e.pointerId); } catch (_) {} D.touchStart(...pt(e)); }); cv.addEventListener('pointermove', e => { if (on && D.drag) D.touchMove(...pt(e)); }); ['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, e => { if (on) D.touchEnd(...pt(e), n === 'pointercancel'); }));
+    const w = {el, card, go, deck: D,
+      around(u) { if (u === u0) return; u0 = u; ttl.style.opacity = go.style.opacity = 1 - u; D.spread = u; D.draw(); },
+      set(p) { FIN.put(card, p); },
+      live() { on = true; D.hideCentre = false; card.style.visibility = 'hidden'; if (o.done) D.ink.me = 1; D.kick(); },
+      /* 不在这一趟上就先滑回来；再用 110 毫秒放平，换成平放的那张 */
+      async flat() { D.touchEnd(0, 0, clk.now(), true); on = false; if (D.index) { D.go(0); for (let i = 0; i < 40 && (D.index || Math.abs(D.scroll - Math.round(D.scroll)) > .004); i++) await wait(16); } D.ink.me = 1; D.level(true); await wait(rm ? 0 : GLASS.TILT.flatMs + 20); D.hideCentre = true; card.style.visibility = ''; D.draw(); },
+      kill() { if (dead) return; dead = true; el.remove(); D.destroy(); const x = gl.getExtension('WEBGL_lose_context'); x && x.loseContext(); const i = all.indexOf(w); i >= 0 && all.splice(i, 1); }};
+    all.push(w); w.around(0); return w;
   }
-  async function show(o = {}) { clearLayers(); setLook(S.fam, S.pal); ph().classList.remove('light-sb'); const s = screen('wlt-scr'), w = await make(s, o); w.go.onclick = () => { if (w.busy) return; w.busy = 1; vibrate(12); if (o.done) return recapSheet(), w.busy = 0; FIN.enter(w, o.open || (() => showRoute())); }; return w; }
-  return {make, show};
+  async function show(o = {}) {
+    clearLayers(); setLook(S.fam, S.pal); ph().classList.remove('light-sb'); const s = screen('wlt-scr'), w = await make(s, o); w.live();
+    w.go.onclick = async () => { if (w.busy) return; w.busy = 1; vibrate(12); if (o.done) return recapSheet(), w.busy = 0; await w.flat(); FIN.enter(w, o.open || (() => showRoute())); }; return w;
+  }
+  return {make, show, clk};
 })();
