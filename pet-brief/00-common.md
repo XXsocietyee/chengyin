@@ -59,3 +59,6 @@ git checkout -B dice/<你的编号> origin/dice/pet-integ   # 新建时
 - 目录：不碰 `wx` 的代码放组件自己的 `engine/`，测试放 `test/`，要总控怎么接写 `HOOK.md`。`clips.js`、`space.js` 位置不变。
 - 体积：整个 pet 组的代码（不算 `demo.js`、`test/`、`*.md`）目标 60 KB，写紧凑，不重复造；做完报实际数字，超了不删功能，写出来。
 - 小游戏奖励：组件发 `act {type:'pet.play', payload:{play, win:true, stop}}`（输了不发），总控去调合同里的 `deed`；回来的 `run.gifts` 里多一条 `{stop, k:'hint'|'luck', n}`，按它演「提示 +1」或「幸运 +1」，`n` 为 0 就只演做成了，不演加东西。饼干只在手机上算。
+
+## 假服务器
+`dice/m2-contract` 的 `contract/dice-run/mock-server.js`。M4-c 的「玩完等奖励」和 M4-v 的断网、连点、重复回应用它，不自己另造一套。
