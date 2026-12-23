@@ -1,7 +1,7 @@
 'use strict';
 // 掷骰的表里,站记的是「第几站」,结局记的是按顺序现编的代码(后端 withEndingChapters:ending1、ending2…)。
 // 编辑器里站和结局章会加、删、换先后,所以另记一份「这个号当时是哪一站、哪一章」(formData.diceRefs,只在本机),要用的时候照它把号换过来。
-//   refs = { stops: {站号: 站的本机编号}, ends: {结局代码: 章的本机编号}, pets: {站的本机编号: 那一站的宠物模式} }
+//   refs = { stops: {站号: 站的本机编号}, ends: {结局代码: 章的本机编号}, pets: {站的本机编号: 那一站的宠物模式}, todo: 支线的题还有几处没填好 }
 // 站或结局删了:号换成一个肯定对不上的(站 999 往下,结局 gone1),表里标出来、发布时拦下;撤销删除,号就换回来。
 const GONE = 900, GONE_TOP = 999; // 合同里站号最大 999
 const SETS = ['staStops', 'luckStops', 'itemStops', 'safeStops', 'quietStops', 'noBallStops'];
@@ -39,6 +39,7 @@ function sceneEndings(runtime) {
 function align(run, refs, chapters, runtime) {
   const now = current(chapters), was = refs || now;
   const next = { stops: Object.assign({}, now.stops), ends: Object.assign({}, now.ends), pets: {} };
+  if (was.todo) next.todo = was.todo;
   const out = JSON.parse(JSON.stringify(run)), wasEnds = was.ends || now.ends;
   const at = {}, moved = {};
   Object.keys(now.stops).forEach(n => { at[now.stops[n]] = Number(n); });

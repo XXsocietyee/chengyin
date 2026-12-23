@@ -307,17 +307,17 @@ test('服务端把骰子存到别的章、改了门槛,照样核对不过', () =
 
 test('骰子在还没存过的新章:存草稿行,发布先拦下;存过就放行', () => {
   const page = open(rulesOf(Object.assign({}, RUN, { afterKey: 't1', afterChapter: '72' })));
-  const { placeIssue } = require('../../pages/publish/fabu/theme-dice-run.js');
-  assert.equal(placeIssue(page.data.formData), '');
+  const { publishIssue } = require('../../pages/publish/fabu/theme-dice-run.js');
+  assert.equal(publishIssue(page.data.formData), '');
   const fresh = JSON.parse(JSON.stringify(page.data.formData));
   delete fresh.chapters[1].id;
   fresh.journeyRules = rulesOf(Object.assign({}, RUN, { afterKey: 't1' }));
-  assert.match(placeIssue(fresh), /先存一次草稿/);
+  assert.match(publishIssue(fresh), /先存一次草稿/);
   fresh.journeyRules = rulesOf(Object.assign({}, RUN, { enabled: false, afterKey: 't1' }));
-  assert.equal(placeIssue(fresh), '', '关着的不拦');
+  assert.equal(publishIssue(fresh), '', '关着的不拦');
   fresh.journeyRules = rulesOf(RUN);
   delete fresh.chapters[0].id;
-  assert.equal(placeIssue(fresh), '', '和那一站同一章的不用章号');
+  assert.equal(publishIssue(fresh), '', '和那一站同一章的不用章号');
 });
 
 test('骰子跨到下一章的要写章;新章第一次存还没有章号,读回来补上', () => {
@@ -358,7 +358,7 @@ test('支线的题:填、清空;新主题从零打开也写得进去', () => {
   assert.deepEqual([page.data.diceOn, diceOf(page).afterStop], [true, 3]);
   const question = { kind: 'choice', kit: 'qa', config: { enabled: true } };
   page.onDiceQuestion({ detail: { value: question } });
-  assert.deepEqual(diceOf(page).side.question, question);
+  assert.deepEqual(JSON.parse(page.data.formData.journeyRules).diceRun.side.question, question);
   page.onDiceQuestion({ detail: { value: null } });
   assert.ok(!('side' in diceOf(page)));
 });
@@ -378,4 +378,38 @@ test('返回键:掷骰设定、试玩在最上面时页面让位给它们;关了
   assert.equal(page.data.topicDetailShow, false);
   assert.match(wxml, /stacked="\{\{[^"]*diceSheetOpen/);
   assert.match(wxml, /<run-try [^>]*bind:sheetchange="onDiceTry"/);
+});
+
+test('支线没填完:草稿照存,没填完的留在本机一个字不变;发布先拦下;填完就一起存', () => {
+  const { publishIssue } = require('../../pages/publish/fabu/theme-dice-run.js');
+  const blank = { kind: 'choice', kit: 'qa', config: { enabled: true, mode: 'PICK', title: '它去了哪儿？', options: [{ id: 'opt_1', label: '回家了', correct: true }, { id: 'opt_2', label: '', correct: false }] } };
+  const noSide = Object.assign({}, RUN, { side: undefined });
+  // [打开时的支线, 填到一半的题, 还有几处没填, 送出去的支线]
+  for (const [side, issues, sent] of [
+    [undefined, 0, undefined], // 先点了题型,还没起名字、没写故事
+    [{ title: '楼上的脚步声', lines: [] }, 0, undefined],
+    [RUN.side, 1, RUN.side], // 加了一个选项还没写字
+  ]) {
+    storage = {};
+    const page = openSaved(side ? Object.assign({}, RUN, { side }) : noSide);
+    page.openTopicDetail();
+    page.onDiceQuestion({ detail: { value: blank, issues } });
+    page.setData({ topicDetailShow: false, 'formData.name': '改了名字' });
+    const local = JSON.parse(page.data.formData.journeyRules).diceRun.side, body = save(page);
+    assert.deepEqual(JSON.parse(body.journeyRules).diceRun.side, sent);
+    assert.equal(body.name, '改了名字');
+    assert.equal(page.data.themeSaveState, 'saved', JSON.stringify(page.data.submitError));
+    assert.deepEqual(JSON.parse(page.data.formData.journeyRules).diceRun.side, local);
+    assert.match(page.data.resultSheet.meta, /支线没填完/);
+    assert.match(publishIssue(page.data.formData), /支线还没填完/);
+    assert.deepEqual(JSON.parse(save(page).journeyRules).diceRun.side, sent, '再存一次还是一样');
+
+    page.openTopicDetail();
+    page.onDiceRunChange({ detail: { value: Object.assign({}, page.data.diceRun, { side: Object.assign({}, page.data.diceRun.side, RUN.side) }) } });
+    page.onDiceQuestion({ detail: { value: Object.assign({}, blank, { ok: '对。' }), issues: 0 } });
+    page.setData({ topicDetailShow: false });
+    assert.equal(publishIssue(page.data.formData), '');
+    assert.equal(JSON.parse(save(page).journeyRules).diceRun.side.question.ok, '对。');
+    assert.equal(page.data.resultSheet.meta, '');
+  }
 });
