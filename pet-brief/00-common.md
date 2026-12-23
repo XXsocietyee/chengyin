@@ -74,3 +74,9 @@ git checkout -B dice/<你的编号> origin/dice/pet-integ   # 新建时
 
 ## 宠物图已上传
 地址只在 base 组的 `core/pet.js` 里写一次（`petArt(pet, act, tier)`，已请他们加）。自己的文件里不写域名和前缀；它还没到之前，`run-pet/_local.js` 是唯一的临时出口，到了就删。五个宠物、13 个动作、两档都有，另有 `still@small`。
+
+## 底座更新（以这里为准，盖过上面两条）
+- 宠物图从 `skins/assets-manifest.js` 取：`petArt(pet, 动作, 'stage'|'small')`、`petStill(pet)`；`run-pet/_local.js` 删掉。
+- 示范用 `core/nudge.js`（进来一次、五秒没动再一次），手势用 `core/touch.js`，不自己写。
+- 和截图比时，纸本用 `paper` + `yellow`；`default` 是深底金字。
+- `clock.free()` 以后没等完的 `wait` 给 false。
