@@ -23,15 +23,21 @@ function faces(ry, rx) {
   return { front: { transform: x + ry.toFixed(2) + 'deg)', opacity: on ? 1 : 0 }, back: { transform: x + (ry + 180).toFixed(2) + 'deg)', opacity: on ? 0 : 1 } };
 }
 
+/* 手机倾斜（页面喂 "x,y"，-1..1）：网页 GR 每帧靠近 6%，俯仰再每帧靠近 10%，最多 7°。手指按着时听手指的 */
+function lean(gy, drag, my) { return ((drag ? my : 0.5 + gy * 0.5) - 0.5) * -14; }
+function near(a, b, k) { return a + (b - a) * k; }
+
 function paint(ins, st) {
   var a = ins.selectComponent('.rc__front'), b = ins.selectComponent('.rc__back');
   if (!a || !b) return false;
   var f = faces(st.ry + hintAngle(st.hint || 0), st.rx || 0);
   a.setStyle(f.front); b.setStyle(f.back);
+  var c = ins.selectComponent('.rc__glare');
+  if (c) c.setStyle({ transform: 'translate(' + ((st.gx || 0) * 25).toFixed(1) + '%,' + ((st.gy || 0) * 25).toFixed(1) + '%)' });
   return true;
 }
-function settle(ins, st) {
-  st.run = false;
+/* 转到位了：告诉逻辑层现在是哪一面，头一次还要报「落稳」。倾斜还在动不耽误 */
+function told(ins, st) {
   var back = Math.cos(st.target * DEG) < 0;
   if (back !== !!st.back) { st.back = back; ins.callMethod('onFace', { back: back }); }
   if (!st.landed) { st.landed = true; ins.callMethod('onLanded'); }
@@ -47,8 +53,12 @@ function tick(ins) {
     if (Math.abs(st.ry - st.target) < 0.05 && Math.abs(st.vy) < 0.5) { st.ry = st.target; st.vy = 0; }
   }
   if (st.hint > 0) { st.hint += ms; if (st.hint >= HINT_MS) st.hint = 0; }
-  st.rx = (st.rx || 0) + ((st.drag ? (st.my - 0.5) * -14 : 0) - (st.rx || 0)) * 0.1;
-  if (!st.drag && st.ry === st.target && !(st.hint > 0) && Math.abs(st.rx) < 0.05) { st.rx = 0; paint(ins, st); settle(ins, st); return; }
+  st.gx = near(st.gx || 0, st.tx || 0, 0.06); st.gy = near(st.gy || 0, st.ty || 0, 0.06);
+  var to = lean(st.gy, st.drag, st.my);
+  st.rx = near(st.rx || 0, to, 0.1);
+  var home = !st.drag && st.ry === st.target;
+  if (home) told(ins, st);
+  if (home && !(st.hint > 0) && Math.abs(st.rx - to) < 0.02 && Math.abs(st.gy - (st.ty || 0)) < 0.005 && Math.abs(st.gx - (st.tx || 0)) < 0.005) { paint(ins, st); st.run = false; return; }
   if (!paint(ins, st)) { st.run = false; return; }
   ins.requestAnimationFrame(function () { tick(ins); });
 }
@@ -58,7 +68,7 @@ function kick(ins) {
   st.run = true; st.t = now();
   ins.requestAnimationFrame(function () { tick(ins); });
 }
-function still(ins, st) { st.ry = st.target; st.vy = 0; st.rx = 0; st.hint = 0; paint(ins, st); settle(ins, st); }
+function still(ins, st) { st.ry = st.target; st.vy = 0; st.rx = 0; st.hint = 0; st.run = false; paint(ins, st); told(ins, st); }
 
 /* arm：'' 不动，'spin' 从 -540° 转进来，'still' 直接停在正面，'hint-N' 示范一次 */
 function arm(nv, ov, ins) {
@@ -69,6 +79,11 @@ function arm(nv, ov, ins) {
     if (st.rm) { still(ins, st); return; }
     paint(ins, st); kick(ins);
   } else if (v.indexOf('hint-') === 0 && st.landed && !st.drag && !st.rm) { st.hint = 1; kick(ins); }
+}
+function tilt(nv, ov, ins) {
+  var st = ins.getState(), p = ('' + (nv || '0,0')).split(','), x = +p[0], y = +p[1];
+  st.tx = x >= -1 && x <= 1 ? x : 0; st.ty = y >= -1 && y <= 1 ? y : 0;
+  if (typeof st.ry === 'number' && !st.rm) kick(ins);
 }
 function start(e, ins) {
   var st = ins.getState(), t = e.touches && e.touches[0];
@@ -99,4 +114,4 @@ function end(e, ins) {
   if (st.rm) still(ins, st); else kick(ins);
 }
 
-module.exports = { arm: arm, start: start, move: move, end: end, step: step, snap: snap, hintAngle: hintAngle, faces: faces, HINT_MS: HINT_MS };
+module.exports = { lean: lean, tilt: tilt, arm: arm, start: start, move: move, end: end, step: step, snap: snap, hintAngle: hintAngle, faces: faces, HINT_MS: HINT_MS };

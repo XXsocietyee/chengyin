@@ -56,11 +56,11 @@ function runtime() {
 function page(o) {
   const src = {};
   fs.readdirSync(DIR).concat(['trio/index.js', 'trio/index.wxml']).filter((f) => /\.(js|wxml|wxs)$/.test(f)).forEach((f) => { src[f] = fs.readFileSync(path.join(DIR, f), 'utf8'); });
-  ['skins/index.js', 'skins/table.js', 'core/look.js', 'core/pet.js'].forEach((f) => { src['@' + f] = fs.readFileSync(path.join(DIR, '../..', f), 'utf8'); });
+  ['skins/assets-manifest.js', 'skins/index.js', 'skins/table.js', 'core/look.js', 'core/pet.js'].forEach((f) => { src['@' + f] = fs.readFileSync(path.join(DIR, '../..', f), 'utf8'); });
   if (o.ink) src['_stub-ink.js'] = o.ink;
   const css = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8') + fs.readFileSync(path.join(DIR, 'trio/index.wxss'), 'utf8');
   const safe = JSON.stringify(src).replace(/</g, '\\u003c');
-  return '<!DOCTYPE html><meta charset="utf-8"><style>@font-face{font-family:Rub;src:url(/fonts/mashan.woff2)}html,body{margin:0;height:100%;overflow:hidden}#host{position:relative;width:100vw;height:100vh;font-family:-apple-system,"PingFang SC","Helvetica Neue","Noto Sans SC",sans-serif}' + css + '</style><div id="host"></div><script>window.SAFE=' + JSON.stringify(o.safe) + ';window.ASSET=function(s){return /^sample\\//.test(s)?"/"+s:s};var getDate=function(){return new Date()};var SRC=' + safe + ';(' + runtime.toString() + ')();</script>';
+  return '<!DOCTYPE html><meta charset="utf-8"><style>@font-face{font-family:Rub;src:url(/fonts/mashan.woff2)}html,body{margin:0;height:100%;overflow:hidden}#host{position:relative;width:100vw;height:100vh;font-family:-apple-system,"PingFang SC","Helvetica Neue","Noto Sans SC",sans-serif}' + css + '</style><div id="host"></div><script>window.SAFE=' + JSON.stringify(o.safe) + ';window.ASSET=function(s){var p=/pets5-1\\/(\\w+)\\/(\\w+)@small/.exec(s);return p?"/pets/"+p[1]+"-"+p[2]+".webp":s==="sample/route.png"&&window.ROUTE?window.ROUTE:/^sample\\//.test(s)?"/"+s:s};var getDate=function(){return new Date()};var SRC=' + safe + ';(' + runtime.toString() + ')();</script>';
 }
 
 module.exports = { page, DIR };

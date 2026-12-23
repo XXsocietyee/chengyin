@@ -1,5 +1,6 @@
 /* 数据归一、一屏放下的预算、背面怎么分、示范什么时候来。都是纯函数。 */
 const { petOf } = require('../../core/pet.js');
+const { petArt } = require('../../skins/assets-manifest.js');
 
 const text = (v) => (v === null || v === undefined ? '' : String(v).trim());
 const list = (v) => (Array.isArray(v) ? v : []);
@@ -15,10 +16,22 @@ const saidOf = (s, name) => {
 /* 结局最后一句：去掉破折号开头 */
 const closingOf = (t, name) => fillPet(t, name).replace(/^——/, '').trim();
 
+/* 站在卡上的是谁、哪一格：图的地址和格数只从素材表取；页面给了 img 就用给的 */
+const STILL = { cheer: 0, sad: 4 };
+function petCell(q, id) {
+  if (!q || (!q.img && !q.mood)) return null;
+  if (q.img) return q;
+  const who = petOf(q.id || id).id;
+  const mood = STILL[q.mood] === undefined ? 'cheer' : q.mood;
+  const art = petArt(who, mood, 'small');
+  const n = Number.isInteger(q.frame) && q.frame >= 0 && q.frame < art.frames ? q.frame : STILL[mood];
+  return { id: who, name: q.name, mood, img: art.url, frame: { col: n % art.cols, row: Math.floor(n / art.cols), cols: art.cols, rows: Math.ceil(art.frames / art.cols) } };
+}
+
 function normalize(data, props) {
   const d = data || {};
   const p = props || {};
-  const pet = d.pet && d.pet.img ? d.pet : null;
+  const pet = petCell(d.pet, p.pet);
   const name = text(p.petName) || text(d.pet && d.pet.name) || petOf((d.pet && d.pet.id) || p.pet).name;
   const back = d.back || {};
   return {
@@ -71,11 +84,11 @@ function backPlan(b, hasNote) {
   const n = b.chapters.length;
   const cols = n > 6 ? 2 : 1;
   const rows = Math.ceil(n / cols);
-  const chs = rows ? rows * 26 + 14 : 0;
+  /* 地图照网页 190 高；章节多了先让地图矮一点 */
   const foot = hasNote || b.photos.length ? 68 : 0;
-  const left = 388 - chs - foot;
-  const mapH = b.map ? Math.max(80, Math.min(230, left)) : 0;
-  return { cols, chsTop: 16 + (mapH ? mapH + 14 : 0), chapterW: cols === 2 ? 132 : 268, mapH, footTop: 420 - 16 - 62 };
+  const mapH = b.map ? Math.max(80, Math.min(190, (foot ? 304 : 360) - rows * 26)) : 0;
+  const chsTop = 16 + (mapH ? mapH + 9 : 0);
+  return { cols, chsTop, chapterW: cols === 2 ? 132 : 268, mapH, footTop: chsTop + (rows ? rows * 26 + 1 : 0) };
 }
 
 /* ---------- 示范：落稳以后一次，五秒没碰再一次，一碰就停 ---------- */
@@ -93,4 +106,4 @@ function spoken(d, labels) {
   return [d.title, say].concat(labels).concat([d.endingName, d.place, d.date, d.serial]).filter(Boolean).join('，');
 }
 
-module.exports = { fillPet, normalize, fitScreen, backPlan, hintIn, HINT, spoken };
+module.exports = { fillPet, petCell, normalize, fitScreen, backPlan, hintIn, HINT, spoken };
