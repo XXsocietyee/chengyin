@@ -67,13 +67,14 @@ function page(o) {
   if (o.judge && P.run) { srv.judges[at] = clone(o.judge); P.run.judges = shown(srv.judges); }
   const env = world({ load: (d) => load(/\/run-pet$/.test(d) ? SH + '/pet-ph' : d), measure: (i, sel, t) => { if (t === 'fields') { if (!mode.node) return null; const m = (i._cv = i._cv || {}); const k = sel + JSON.stringify([i.data.gl, i.data.webgl, i.data.flat]); const cv = (m[k] = m[k] || canvas(300, 150)); cv.width = 300; return { node: cv, width: 390, height: 600 }; } return { left: 0, top: 0, width: 334, height: sel === '.qs__stem' ? 64 : 90 }; } });
   P.env = env;
-  const props = () => ({ show: P.open, look: o.look || q.look, pal: 'default', pet: 'peng', run: P.run, reduced: !!o.reduced, data: { kit: P.kit, stop: o.how === 'plain' || o.how === 'whole' ? undefined : at, node: o.how === 'plain' ? 'n1' : undefined, checkFail: P.bad, hintOn: true, hints: P.hints, from: o.from || [] } });
+  const props = () => ({ show: P.open, look: o.look || q.look, pal: 'default', pet: 'peng', run: P.run, reduced: !!o.reduced, data: { kit: P.kit, stop: o.how === 'plain' || o.how === 'whole' ? undefined : at, node: o.how === 'plain' ? 'n1' : undefined, checkFail: P.bad, checkErr: P.err || null, checkWait: P.wait || 0, hintOn: true, hints: P.hints, from: o.from || [] } });
   P.put = () => { P.s.setProps(props()); };
   const isStory = o.name === 'story';
   function judge(m) {                      // 服务器收到一次
     if (m.type === 'check') {
       const kind = C.kindOf(P.kit, o.look || q.look), j = srv.judges[at] || { [o.how === 'plain' ? 'nodeId' : 'stop']: at, kind, seq: 0, done: EMPTY[kind]() };
       if (m.seq < j.seq || j.result === 'solved') { P.again = (P.again || 0) + 1; return () => { P.run = Object.assign({}, P.run, { judges: shown(srv.judges) }); }; }
+      if (m.payload.again) { srv.judges[at] = Object.assign(clone(j), { seq: j.seq + 1, result: '', bad: [], done: EMPTY[kind]() }); const snap = shown(srv.judges); return () => { P.run = Object.assign({}, P.run, { judges: snap }); }; }   // 重新来过，照 rules.js 的 plainCheck
       let v; try { v = R.JUDGE[kind](P.answer, j.done, Object.assign({ word: o.word }, m.payload)); } catch (e) { P.refused = (P.refused || 0) + 1; return () => { P.bad += 1; }; }
       const n = Object.assign(clone(j), { seq: j.seq + 1, bad: v.bad, result: v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step' }); if (v.peek) n.peek = v.peek; else delete n.peek; n.text = v.bad.length ? q.no : v.solved ? q.ok : '';
       srv.judges[at] = n; P.judged += 1; if (v.bad.length) { P.wrongs += 1; P.hp -= 1; } const snap = shown(srv.judges); return () => { if ((P.run.judges[at] || { seq: 0 }).seq < snap[at].seq) P.run = Object.assign({}, P.run, { judges: snap }); };
@@ -88,9 +89,9 @@ function page(o) {
     P.got.push(Object.assign({ t: now }, d)); if (d.type === 'fallback' && o.leave !== false) { P.fell = true; P.open = false; add(0, () => { if (!P.dead) P.put(); }, 'net'); return; }
     if (['check', 'kitaction', 'side'].indexOf(d.type) < 0) return;
     const m = d.type === 'check' ? { type: 'check', payload: d.payload.payload, seq: ((P.run.judges || {})[at] || { seq: 0 }).seq } : { type: 'kit', detail: d.type === 'side' ? d.payload : d.payload.detail };
-    const n = P.net.shift() || 'ok', fail = () => { if (m.type === 'check') P.bad += 1; else P.kit = Object.assign({}, P.kit, { failureSeq: P.kit.failureSeq + 1 }); };
+    const n = P.net.shift() || 'ok', fail = () => { P.err = n.err || {}; P.wait = n.wait || 0; if (m.type === 'check') P.bad += 1; else P.kit = Object.assign({}, P.kit, { failureSeq: P.kit.failureSeq + 1 }); };
     P.posts.push(Object.assign({ at: now, n }, m));
-    if (n === 'cut') later(P.delay, fail);
+    if (n === 'cut' || n.err) later(P.delay, fail);
     else if (n === 'hang') { /* 一直没下文 */ } else if (n === 'lost') { judge(m); later(P.delay, fail); } else if (n.late) { later(8000, fail); later(n.late, () => judge(m)()); } else later(P.delay, () => judge(m)());
   };
   P.mount = () => { P.s = env.mount(SH, props(), { act: (e) => P.act(e.detail), done: (e) => { P.done.push(e.detail); }, feel() {} }); };

@@ -1,5 +1,5 @@
 分支：dice/cmp-spell　提交：7cb1c9468（没有新提交）　PR：#614，已合进 `dice/questions-integ`
-结论：不用单独合。上次的问题在 `dice/questions-integ` 7c8ffc026 上复验：第 1、2、4 条修好了，第 3 条还在（记后补）
+结论：不用单独合。上次的问题在 `dice/questions-integ` 上复验：第 1、2、4 条修好了，第 3 条还在（记后补）
 
 跑过：`m5-1/spell`、`m5-1/wiring`、`spell-2/stub` → 全过；`review/scripts/recheck.js 选字,残笔,画布`；`hurry.js` 选字、逐字猜词；浏览器截了四套主题有残笔、没残笔各两种题面
 没跑：真机、微信开发者工具
