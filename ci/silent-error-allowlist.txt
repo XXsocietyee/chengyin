@@ -139,6 +139,7 @@ chengyinhub-xcx/pages/publish/fabu/theme-runtime-structure.js 1  # 2026-11-07 �
 chengyinhub-xcx/pages/publish/temp/index.js 2  # 2026-11-01 R03：提交改由持久回执流程显示错误，撤销该静默额度；余下权限、模板详情失败落当前表单error，归属变化淘汰旧结果
 chengyinhub-xcx/pages/search2/index.js 1  # 2026-08-25 状态底座:失败落页内错误态(cy-error / cy-inline-error / state:error / stale-error),通用 toast 会双弹
 chengyinhub-xcx/pages/shezhi/components/marketing-consent/index.js 2  # 2026-08-25 营销授权:加载/保存失败落组件 error 状态,保留原值与重试入口;通用 toast 会双弹
+chengyinhub-xcx/pages/shezhi/components/privacy-sheet/index.js 2  # 2026-12-22 使用数据与照片识别开关:读取/保存失败在开关下方内联短错误,开关保持已保存的值;通用 toast 会双弹
 chengyinhub-xcx/pages/shezhi/shezhi.js 1  # 2026-08-25 状态底座:调用点自己 showToast 精确文案,关掉通用 toast 是防双弹
 chengyinhub-xcx/pages/square/detail/index.js 9  # 2026-09-21 状态底座:读取失败落页内错误态;收藏等提交动作自带精确 toast,通用 toast 会双弹
 chengyinhub-xcx/pages/talent/list/index.js 3  # 2026-11-24 L10-039 打不开的成员管理加载随代码删除,4→3;2026-08-25 状态底座:失败落页内错误态(cy-error / cy-inline-error / state:error / stale-error),通用 toast 会双弹;2026-10-29 发现页全站帖文:俱乐部帖文与社区帖文两路请求失败都汇到 _onFeedFail 落 feedState=error/stale-error(翻页失败保留已载帖文、下次触底重试),3→4;动态二级页 pages/square/list 删除,其 5 处登记随页删除

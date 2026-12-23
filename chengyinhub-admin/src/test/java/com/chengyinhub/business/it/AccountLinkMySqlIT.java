@@ -78,7 +78,7 @@ class AccountLinkMySqlIT {
             "ums_creative_square", "ums_comment", "club_post_comment", "roam_session", "roam_stamp",
             "player_node_progress", "play_attempt_log", "mms_merchant", "member_capability", "consent_record",
             "tms_browse_record", "im_message", "audit_task", "coop_order", "product_role", "redemption",
-            "member_interest_profile", "recommendation_score_daily");
+            "member_interest_profile", "recommendation_score_daily", "biz_event_log");
 
     private static DriverManagerDataSource fixtures;
     private static DruidDataSource pool;
@@ -114,7 +114,8 @@ class AccountLinkMySqlIT {
             for (String migration : List.of("migration_app_open_id.sql", "migration_wechat_identity_unique_20261013.sql",
                     "migration_20261213_newcomer_promo_code.sql", "migration_20261222_account_link.sql",
                     "migration_20261222_account_link.sql", "migration_20261222_member_login_password.sql",
-                    "migration_20261222_member_login_password.sql", "migration_20261222_analytics_opt_out.sql")) {
+                    "migration_20261222_member_login_password.sql", "migration_20261222_analytics_opt_out.sql",
+                    "migration_merchant_onsite_consent_scope_20260815.sql", "migration_20261222_usage_data_erase.sql")) {
                 ScriptUtils.executeSqlScript(connection,
                         new FileSystemResource(REPO.resolve("chengyinhub-admin/sql/" + migration)));
             }
@@ -146,6 +147,10 @@ class AccountLinkMySqlIT {
                 new ClassPathResource("mapper/accountlink/AccountLinkMapper.xml"),
                 // 合并时带走使用数据开关;关掉的一方要清画像与推荐分(推荐分 mapper 引用后三份的 SQL 片段)
                 new ClassPathResource("mapper/business/MemberAnalyticsPreferenceMapper.xml"),
+                // 选择历史(consent_record)与关掉时删已存记录(chengyin.analytics.erase-events-on-opt-out.enabled)
+                new ClassPathResource("mapper/business/ConsentRecordMapper.xml"),
+                new ClassPathResource("mapper/business/BizEventLogMapper.xml"),
+                new ClassPathResource("mapper/business/TmsBrowseRecordMapper.xml"),
                 new ClassPathResource("mapper/business/MemberInterestProfileMapper.xml"),
                 new ClassPathResource("mapper/business/RecommendationScoreDailyMapper.xml"),
                 new ClassPathResource("mapper/business/ContentSearchMapper.xml"),
@@ -198,6 +203,12 @@ class AccountLinkMySqlIT {
                 sessions.getMapper(MemberInterestProfileMapper.class));
         ReflectionTestUtils.setField(analyticsPreferences, "recommendationScoreDailyMapper",
                 sessions.getMapper(RecommendationScoreDailyMapper.class));
+        com.chengyinhub.business.service.impl.ConsentRecordServiceImpl consents =
+                new com.chengyinhub.business.service.impl.ConsentRecordServiceImpl();
+        ReflectionTestUtils.setField(consents, "consentRecordMapper",
+                sessions.getMapper(com.chengyinhub.business.mapper.ConsentRecordMapper.class));
+        ReflectionTestUtils.setField(analyticsPreferences, "consentRecordService", consents);
+        erasure(false, transactions);
         service = new AccountLinkService(mapper, sessions.getMapper(UmsMemberMapper.class), memberService,
                 new AccountDataInspector(mapper), registry, cache, transactions, analyticsPreferences);
     }
@@ -784,6 +795,32 @@ class AccountLinkMySqlIT {
                 + " + (SELECT COUNT(*) FROM recommendation_score_daily WHERE member_id=?)", Integer.class, member, member);
     }
 
+    /** 关掉使用数据时删已存记录的开关(chengyin.analytics.erase-events-on-opt-out.enabled),接到被测的开关服务上。 */
+    private void erasure(boolean enabled, DataSourceTransactionManager transactions) {
+        ReflectionTestUtils.setField(analyticsPreferences, "usageDataErasure",
+                new com.chengyinhub.business.service.impl.UsageDataErasureService(enabled,
+                        sessions.getMapper(MemberAnalyticsPreferenceMapper.class),
+                        sessions.getMapper(com.chengyinhub.business.mapper.BizEventLogMapper.class),
+                        sessions.getMapper(com.chengyinhub.business.mapper.TmsBrowseRecordMapper.class), transactions));
+    }
+
+    private static void storedRecords(long member, String createdAt) {
+        jdbc.update("INSERT INTO biz_event_log(event_name,member_id,idempotency_key,occurred_at,create_time)"
+                + " VALUES('content_view',?,?,?,?)", member, "k-" + member + "-" + createdAt, createdAt, createdAt);
+        jdbc.update("INSERT INTO tms_browse_record(member_id,browse_type,target_id,browse_time) VALUES(?,2,1,?)",
+                member, createdAt);
+    }
+
+    private static int storedRows(long member) {
+        return jdbc.queryForObject("SELECT (SELECT COUNT(*) FROM biz_event_log WHERE member_id=?)"
+                + " + (SELECT COUNT(*) FROM tms_browse_record WHERE member_id=?)", Integer.class, member, member);
+    }
+
+    private static List<String> history(long member) {
+        return jdbc.queryForList("SELECT CONCAT(event_type,'/',scene) FROM consent_record"
+                + " WHERE member_id=? AND doc_type='usage_data' ORDER BY id", String.class, member);
+    }
+
     /** 小程序账号有订单(有数据,保留);App 账号是空的,只动过使用数据开关。 */
     private long[] miniWithDataAndEmptyApp() {
         long mini = member(Map.of("phone", PHONE, "wx_open_id", "mini-1"));
@@ -856,6 +893,47 @@ class AccountLinkMySqlIT {
         assertEquals(java.time.LocalDateTime.parse("2026-12-05T10:00:00"), choiceOf(ids[0]).get("changed_at"));
         assertEquals(1, ((Number) choiceOf(ids[0]).get("enabled")).intValue());
         assertEquals(2, derivedRows(ids[0]), "停用账号没有行:什么都不动");
+    }
+
+    @Test
+    void whenOffWinsWithErasureOnTheStoredRecordsOfBothAccountsGo() {
+        erasure(true, new DataSourceTransactionManager(pool));
+        try {
+            long[] ids = miniWithDataAndEmptyApp();
+            long other = member(Map.of("apple_id", "apple-other"));
+            storedRecords(ids[0], "2026-12-01 10:00:00");
+            storedRecords(ids[1], "2026-12-02 10:00:00");
+            storedRecords(other, "2026-12-02 10:00:00");
+            choice(ids[0], true, "2026-12-01 10:00:00");
+            choice(ids[1], false, "2026-12-20 10:00:00");
+
+            assertEquals(AccountLinkOutcome.JOINED, joinFrom(ids[1], ids[0]).outcome());
+
+            assertEquals(0, ((Number) choiceOf(ids[0]).get("enabled")).intValue());
+            assertEquals(0, storedRows(ids[0]), "保留账号合并前的已存记录删除");
+            assertEquals(0, storedRows(ids[1]), "停用账号的已存记录删除");
+            assertEquals(2, storedRows(other), "别人的不动");
+            assertNull(jdbc.queryForObject("SELECT erase_events_before FROM member_analytics_preference WHERE member_id=?",
+                    java.sql.Timestamp.class, ids[0]), "删完清掉待删");
+            assertEquals(List.of("REVOKE/account_link"), history(ids[0]), "保留账号由开变关:一条选择历史");
+        } finally {
+            erasure(false, new DataSourceTransactionManager(pool));
+        }
+    }
+
+    @Test
+    void whenOffWinsWithErasureOffStoredRecordsStayAsToday() {
+        long[] ids = miniWithDataAndEmptyApp();
+        storedRecords(ids[0], "2026-12-01 10:00:00");
+        storedRecords(ids[1], "2026-12-02 10:00:00");
+        choice(ids[1], false, "2026-12-20 10:00:00");
+
+        assertEquals(AccountLinkOutcome.JOINED, joinFrom(ids[1], ids[0]).outcome());
+
+        assertEquals(2, storedRows(ids[0]));
+        assertEquals(2, storedRows(ids[1]));
+        assertNull(choiceOf(ids[1]), "开关关着:停用账号的行照旧删除");
+        assertEquals(List.of("REVOKE/account_link"), history(ids[0]), "没选过 → 关:一条选择历史");
     }
 
     @Test

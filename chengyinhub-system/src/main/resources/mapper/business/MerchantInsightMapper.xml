@@ -85,6 +85,11 @@
            and b.target_id in (
                select distinct n.topic_id from cms_topic_node n
                 where n.merchant_member_id = #{merchantMemberId})
+           <if test="@com.chengyinhub.business.support.UsageDataReadGuard@active()">
+             and not exists (select 1 from member_analytics_preference usage_erase
+                 where usage_erase.member_id = b.member_id and usage_erase.erase_events_before is not null
+                   and (b.browse_time is null or b.browse_time &lt; usage_erase.erase_events_before))
+           </if>
     </select>
 
 

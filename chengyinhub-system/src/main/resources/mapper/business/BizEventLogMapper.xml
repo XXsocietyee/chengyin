@@ -36,6 +36,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="memberId != null"> and member_id = #{memberId}</if>
             <if test="bizType != null and bizType != ''"> and biz_type = #{bizType}</if>
             <if test="bizId != null"> and biz_id = #{bizId}</if>
+            <if test="@com.chengyinhub.business.support.UsageDataReadGuard@active()">
+                and not exists (select 1 from member_analytics_preference usage_erase
+                    where usage_erase.member_id = biz_event_log.member_id and usage_erase.erase_events_before is not null
+                      and (biz_event_log.create_time is null or biz_event_log.create_time &lt; usage_erase.erase_events_before))
+            </if>
         </where>
         order by id desc
     </select>
@@ -106,5 +111,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <delete id="eraseByMember">
         delete from biz_event_log where member_id = #{memberId}
+    </delete>
+
+    <!-- 关掉使用数据后分批删本人旧事件：走 idx_biz_event_member_time 的 member_id 前缀，单批 LIMIT，一句一个短事务。
+         锚点用服务端 create_time；create_time 为空的历史行早于任何关闭，一并删。 -->
+    <delete id="eraseByMemberBefore">
+        delete from biz_event_log
+        where member_id = #{memberId}
+          and (create_time is null or create_time &lt; #{before})
+        limit #{limit}
     </delete>
 </mapper>

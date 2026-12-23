@@ -34,4 +34,7 @@ public interface BizEventLogMapper {
 
     /** 注销:删除本人的埋点明细;按日汇总表不含会员,不受影响。 */
     int eraseByMember(@Param("memberId") Long memberId);
+
+    /** 关掉使用数据：删本人 create_time 早于 before（或为空）的事件，单批至多 limit 行；返回删除行数。 */
+    int eraseByMemberBefore(@Param("memberId") Long memberId, @Param("before") Date before, @Param("limit") int limit);
 }

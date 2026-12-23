@@ -35,6 +35,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="browseDuration != null "> and browse_duration = #{browseDuration}</if>
             <if test="ipAddress != null  and ipAddress != ''"> and ip_address = #{ipAddress}</if>
             <if test="userAgent != null  and userAgent != ''"> and user_agent = #{userAgent}</if>
+            <if test="@com.chengyinhub.business.support.UsageDataReadGuard@active()">
+                AND not exists (select 1 from member_analytics_preference usage_erase
+                    where usage_erase.member_id = tms_browse_record.member_id and usage_erase.erase_events_before is not null
+                      and (tms_browse_record.browse_time is null or tms_browse_record.browse_time &lt; usage_erase.erase_events_before))
+            </if>
         </where>
     </select>
     
@@ -129,6 +134,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="endTime != null">
                 AND browse_time &lt;= #{endTime}  <!-- 注意XML中<需要转义为&lt; -->
             </if>
+            <if test="@com.chengyinhub.business.support.UsageDataReadGuard@active()">
+                AND not exists (select 1 from member_analytics_preference usage_erase
+                    where usage_erase.member_id = tms_browse_record.member_id and usage_erase.erase_events_before is not null
+                      and (tms_browse_record.browse_time is null or tms_browse_record.browse_time &lt; usage_erase.erase_events_before))
+            </if>
         </where>
         <!-- 按类型和目标ID分组（如果需要分别统计每个target_id的次数） -->
         <if test="browseType != null or targetId != null">
@@ -144,6 +154,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <foreach item="tid" collection="targetIds" open="(" separator="," close=")">
             #{tid}
         </foreach>
+        <if test="@com.chengyinhub.business.support.UsageDataReadGuard@active()">
+                AND not exists (select 1 from member_analytics_preference usage_erase
+                    where usage_erase.member_id = tms_browse_record.member_id and usage_erase.erase_events_before is not null
+                      and (tms_browse_record.browse_time is null or tms_browse_record.browse_time &lt; usage_erase.erase_events_before))
+        </if>
         GROUP BY target_id
     </select>
 
@@ -158,5 +173,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <delete id="eraseByMember">
         delete from tms_browse_record where member_id = #{memberId}
+    </delete>
+
+    <!-- 关掉使用数据后分批删本人旧浏览记录：走 idx_member_id，单批 LIMIT；锚点 browse_time（服务端写入，非空）。 -->
+    <delete id="eraseByMemberBefore">
+        delete from tms_browse_record
+        where member_id = #{memberId}
+          and browse_time &lt; #{before}
+        limit #{limit}
     </delete>
 </mapper>

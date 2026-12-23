@@ -159,6 +159,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
              where e.member_id is not null
                and e.event_name in ('finish_route_recommendation_click', 'roam_exploreday_reco_click')
                and e.occurred_at &gt;= #{from} and e.occurred_at &lt; #{toExclusive}
+               <if test="@com.chengyinhub.business.support.UsageDataReadGuard@active()">
+                 and not exists (select 1 from member_analytics_preference usage_erase
+                     where usage_erase.member_id = e.member_id and usage_erase.erase_events_before is not null
+                       and (e.create_time is null or e.create_time &lt; usage_erase.erase_events_before))
+               </if>
         ) raw
         group by raw.member_id, raw.stat_date, raw.source_kind
     </select>
@@ -180,6 +185,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                and e.event_name in ('mission_complete', 'play_arrive_success', 'play_arrive_fallback',
                                     'roam_finish', 'finish_route_recommendation_shown')
                and e.occurred_at &gt;= #{from} and e.occurred_at &lt; #{toExclusive}
+               <if test="@com.chengyinhub.business.support.UsageDataReadGuard@active()">
+                 and not exists (select 1 from member_analytics_preference usage_erase
+                     where usage_erase.member_id = e.member_id and usage_erase.erase_events_before is not null
+                       and (e.create_time is null or e.create_time &lt; usage_erase.erase_events_before))
+               </if>
         ) raw
         group by raw.member_id, raw.stat_date, raw.source_kind
     </select>

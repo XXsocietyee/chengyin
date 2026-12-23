@@ -1,6 +1,6 @@
 # Usage data switch (analytics opt-out)
 
-Status: draft, 2026-12-22. Server side of the "usage data" switch in the app's privacy settings.
+Status: draft, 2026-12-22. Server side of the "usage data" switch in the privacy settings of the iPhone app and the mini-program.
 
 ## What it does
 
@@ -40,14 +40,47 @@ and a mini-program session gets `"enabled": true` with the same `changedAt` and 
 ```
 
 Answers with the same `data` as `/state`, after the change. Setting the same value again does not
-move `changedAt`. Limited to 20 calls per minute per member.
+move `changedAt` and is not a change: no history row, no deletion. Limited to 20 calls per minute per member.
+
+A **real change** is the first choice of a person who never chose, or a switch from on to off or from off to on.
+Every real change adds one row to the history of the choice (see "History of the choice"), in the same transaction.
 
 **Turning it off also deletes what was worked out from earlier usage data**, in the same database
 transaction as the switch itself: the person's interest profile (`member_interest_profile`) and
 their personal recommendation scores (`recommendation_score_daily`). If either delete fails, the whole
 call fails with `ANALYTICS_PREFERENCE_UNAVAILABLE` and the switch stays as it was. Both are rebuilt by
-the daily job from new events after the person turns it back on. The stored events themselves
-(`biz_event_log`, `tms_browse_record`) are not deleted at that moment (see "Not covered").
+the daily job from new events after the person turns it back on.
+
+### Deleting the stored records (`chengyin.analytics.erase-events-on-opt-out.enabled`, default `false`)
+
+With this setting `false` (environment `CHENGYIN_ANALYTICS_ERASE_EVENTS_ON_OPT_OUT_ENABLED`), nothing below
+happens: the stored events and views stay as they are, and no report query changes.
+
+With it `true`, a real change to **off** also deletes the person's stored usage records:
+
+- `biz_event_log`: every row of that member created (`create_time`, server time) before the moment of switching off;
+- `tms_browse_record`: every row of that member viewed (`browse_time`, server time) before that moment.
+
+How it runs:
+
+1. In the transaction of `/set`, the moment of switching off is written to
+   `member_analytics_preference.erase_events_before`. If saving fails, nothing is deleted and the switch stays as it was.
+2. Right after the commit, the server deletes in batches of at most 500 rows per table, each batch its own short
+   transaction (by `member_id` through the existing indexes `idx_biz_event_member_time` and `idx_member_id`), then sets
+   `erase_events_before` back to empty. The answer of `/set` does not wait for a large deletion to be correct: if the
+   process stops in the middle, `UsageDataErasureJob` finishes it later (every minute, through the normal scheduler;
+   `chengyin.analytics.erase-events-on-opt-out.retry-delay-ms`).
+3. Until the deletion is finished, no report or count reads those rows: the funnel job, the route funnel, the
+   post-game outcome report, merchant insight and marketing views, the activity and topic view counts and the admin
+   lists skip rows of that member older than `erase_events_before`.
+4. Calling `/set false` again is harmless: it is not a real change, nothing new is marked, deleted rows do not come back.
+5. If the person switches on again before the deletion has finished, the moment does not move: only rows from before
+   the switch-off are deleted; new events after switching on are kept and counted. If they switch off again, the
+   moment moves to the new switch-off.
+6. A person who never chose has made no choice: nothing is deleted for them. No default changes.
+
+Turning the setting off again stops the deletion and the read filter at once (rows not yet deleted are read again).
+The column comes from `chengyinhub-admin/sql/migration_20261222_usage_data_erase.sql`; run it before turning the setting on.
 
 ## Recommendations while usage data is off
 
@@ -71,6 +104,11 @@ retired account chose, the kept account gets that choice ("on" counts from the m
 older queued events are not accepted); if both chose, **"off" wins**, and the kept account's profile
 and scores are deleted as with `/set false`. A row in this table alone does not make an account count
 as "has data", so it never blocks joining.
+
+When the result is "off" and the deletion setting is `true`, the stored records of **both** accounts from before the
+join are deleted as above. The retired account's row is then kept (as "off") so that its deletion can be finished
+later; with the setting `false` it is deleted as before. If the kept account's value really changes, one history row is
+written for it (`scene` `account_link`). If only the kept account chose, nothing changes.
 
 ### Errors
 
@@ -118,7 +156,7 @@ Two configuration values, chosen by the channel the **session** was signed in fr
   in the app also collects in the mini-program, "off" in the mini-program also stops the app.
 - Turning it on starts collection from that moment; events that happened earlier (queued on the phone
   before consent) are dropped.
-- The live mini-program has no switch yet. Whether `default-enabled-mini` also becomes `false` is still
+- The mini-program shows the same switch in its privacy settings (same two routes); until a person uses it, the default applies. Whether `default-enabled-mini` also becomes `false` is still
   being decided; it is one value, so changing it changes all mini-program sessions at once.
 - The channel is passed in by the code that holds the session: the event batch
   (`ApiAnalyticsController`), `/api/privacy/analytics/state`, and the activity detail page that writes
@@ -163,7 +201,7 @@ nothing for a guest to switch off on the server. The app must:
 | `biz_funnel_daily` (and the `v_qm_*` views proposed in draft PR #416) | usage data, **less input** | aggregated from `biz_event_log`; an opted-out member simply does not appear |
 | `cms_registration`, `oms_order`, `refund_application`, payment facts (`wx_pay_*`, `wx_verified_payment_fact`), tickets, points | needed to work, **kept** | orders, payments and refunds are the service itself; reports of real purchases read these, not the events |
 | `sys_logininfor`, `sys_oper_log`, `business_audit_event`, risk and abuse records | needed to work, **kept** | security and audit |
-| `consent_record` | needed to work, **kept** | proof of what the person agreed to |
+| `consent_record` | needed to work, **kept** | proof of what the person agreed to; also holds the history of this switch |
 
 The client `payment_success` event is only a copy of a payment the server already knows from
 `cms_registration`; dropping it loses no money facts.
@@ -177,16 +215,48 @@ one-off cleanup for already-deleted accounts (`_deploy_deregister_footprint_clea
 the same two steps. Tested in `AccountFootprintErasureTest` (H2) and `AccountFootprintErasureMySqlIT`
 (real MySQL, also checks that the cleanup script and the live deletion end the same).
 
+The rows of `biz_event_log` and `tms_browse_record` are all usage data: none of them is used for rewards, payments,
+settlement, security or fraud checks (those read `cms_registration`, payment facts, tickets, points and the audit
+tables). So none of them is kept when the deletion runs.
+
+## History of the choice
+
+`member_analytics_preference` holds only the last choice and is deleted with the account. Every real change is also
+written to the append-only table `consent_record`, in the same transaction as the change:
+
+| column | value |
+|---|---|
+| `doc_type` | `usage_data` |
+| `doc_version` | `1` |
+| `scene` | `privacy_settings` (from `/set`) or `account_link` (joining accounts) |
+| `event_type` | `AGREE` = switched on, `REVOKE` = switched off |
+| `occurred_at` | the moment of the change |
+| `request_id` | `usage-data-<random>` |
+| `ip_address` | always empty |
+
+Setting the same value again writes nothing. If the history row cannot be written, the whole call fails and the
+switch stays as it was. Account deletion does not delete these rows (nothing deletes from `consent_record`). Other
+readers of `consent_record` (latest consent, location consents, the consent records page, account link, CRM) filter by
+their own `doc_type` and `scene`, so they never see these rows. Removing them some time after account deletion is a
+separate change that selects them by `doc_type` `usage_data`.
+
 ## Storage
 
 Table `member_analytics_preference` (`member_id` primary key, `enabled`, `changed_at`), created by
 `chengyinhub-admin/sql/migration_20261222_analytics_opt_out.sql` (undo steps in its header).
-No row = the member never chose.
+No row = the member never chose. Column `erase_events_before` (empty unless a deletion is still running) and its index
+come from `chengyinhub-admin/sql/migration_20261222_usage_data_erase.sql` (repeatable; undo steps in its header).
 
 ## Not covered
 
-- Events already stored before the member turned the switch off (`biz_event_log`, `tms_browse_record`) are not deleted; only the profile and scores derived from them are. Retention clean-up
-  (`dataRetentionCleanupTask`) removes them on its normal schedule. Whether opt-out must also delete
-  past events is a question for the lawyer.
-- The switch is not written to `consent_record`. If the lawyer wants a full history of changes
-  (not only the latest), that is a follow-up.
+- While `chengyin.analytics.erase-events-on-opt-out.enabled` is `false` (the default), stored events and views
+  (`biz_event_log`, `tms_browse_record`) are not deleted when someone switches off; only the profile and scores derived
+  from them are. Retention clean-up (`dataRetentionCleanupTask`) removes them on its normal schedule.
+- Members who switched off **before** the deletion setting was turned on are not erased afterwards: only a real
+  change to off while the setting is on starts a deletion. Their old rows go with normal retention clean-up.
+- `biz_event_log.create_time` and `tms_browse_record.browse_time` have whole seconds. A row written in the same second
+  as the switch-off, but stored as the next second, is not deleted. So is an event batch that was already being
+  written at the moment of switching off and commits after the deletion has finished.
+- After switching on again, a new event whose idempotency key equals one of the person's old events still waiting for
+  deletion is treated as a duplicate and not stored.
+- The freshness value of the post-game outcome report (`max(occurred_at)` over all of `biz_event_log`) is not filtered.
