@@ -28,6 +28,13 @@ test('按返回：外壳先不拆，收完发一次 gone 再拆', () => {
 test('收到一半又点开：马上收完，重新打开，不会再被关掉', () => {
   const P = page('match'); P.show(false); P.clk.go(100); P.show(true); eq([gone(P), P.s.data.on, P.s.data.leaving], [1, true, false]); P.clk.go(3000); eq([gone(P), P.s.data.on], [1, true]);
 });
+test('收完、没收完再点开，都再报一次「题出来了」；关和开挤在同一拍也一样', () => {
+  const ups = (P) => P.acts.filter((x) => x === 'up').length, P = page('match'); P.clk.go(200); eq(ups(P), 1);
+  const set = P.s.setData; let hold = []; P.s.setData = function (p, cb) { return set.call(this, p, cb && (() => hold.push(cb))); };   // 真机上 setData 的回调晚一拍
+  const flush = () => { while (hold.length) hold.shift().call(P.s); };
+  P.show(false); P.clk.go(100); P.show(true); flush(); P.clk.go(300); flush(); eq(ups(P), 2);
+  P.show(false); P.clk.go(300); flush(); P.show(true); flush(); P.clk.go(300); flush(); eq(ups(P), 3);
+});
 test('做到哪问题组件要，按这一局这一题记着；外壳重建也还给它，别的题拿不到', () => {
   const P = page('order'), kid = P.s.selectComponent('.qs__kid'); kid.save = () => ({ order: ['a', 'b'] }); P.show(false); P.clk.go(300);
   P.show(true); eq(P.s.data.keep, { order: ['a', 'b'] }); P.again(); eq(P.s.data.keep, { order: ['a', 'b'] }); eq(page('order').s.data.keep, null);
