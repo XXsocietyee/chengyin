@@ -5,6 +5,7 @@
    b.world(pu, g) 一个身高有多长、往下掉多快（原型的单位），跳多高、多久落地由它定；不调就是 5 和 34
    step() 里多一个 soft = {x, y, dx, dy}，没有局部变形时是 null，交给 painter 画
    b.play(frames, ms)  照关键帧来一下（做题答对那两跳）；frames = [{at, up, sx, sy}]，up 按身高算
+                       哪一段写了 e（'linear' 'in' 'out'）就各走各的快慢；都不写就整段一起先快后慢
    paint(ctx, st, sheets, rect, { ...b.step(), shadow: 1 }) */
 const PRESS = -.07 /* 按住时往下陷多少 */, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* 和 css cubic-bezier 一样 */
@@ -12,7 +13,7 @@ function bezier(a, b, c, d) {
   const f = (p, q, t) => 3 * p * t * (1 - t) * (1 - t) + 3 * q * t * t * (1 - t) + t * t * t;
   return u => { if (u <= 0) return 0; if (u >= 1) return 1; let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (f(a, c, m) < u) lo = m; else hi = m; } return f(b, d, (lo + hi) / 2); };
 }
-const OUT = bezier(0, 0, .58, 1);
+const OUT = bezier(0, 0, .58, 1), SEG = { linear: u => u, out: OUT, in: bezier(.42, 0, 1, 1) };
 function createBody(o) {
   const clock = (o && o.clock) || Date.now; let reduced = !!(o && o.reduced);
   let PU = 5, G = 34, y = 0, vy = 0, q = 0, vq = 0, s = 0, vs = 0, lt = clock(), key = null;
@@ -45,8 +46,8 @@ function createBody(o) {
       const g = soft() ? { x: f.x, y: f.y, dx: f.dx, dy: f.dy } : null;
       if (key) {
         const u = (now - key.t) / key.ms; if (u >= 1) key = null; else {
-          const e = OUT(u), z = key.frames; let i = 1; while (i < z.length - 1 && z[i].at < e) i++;
-          const a = z[i - 1], b = z[i], m = (e - a.at) / (b.at - a.at), mix = (n, z) => { const p = a[n] == null ? z : a[n], r = b[n] == null ? z : b[n]; return p + (r - p) * m; };
+          const z = key.frames, own = z.some(f => f.e), e = own ? u : OUT(u); let i = 1; while (i < z.length - 1 && z[i].at < e) i++;
+          const a = z[i - 1], b = z[i], m = SEG[(own && b.e) || 'linear']((e - a.at) / (b.at - a.at)), mix = (n, z) => { const p = a[n] == null ? z : a[n], r = b[n] == null ? z : b[n]; return p + (r - p) * m; };
           return { hop: mix('up', 0), squash: [mix('sx', 1), mix('sy', 1)], lean: s, soft: g };
         }
       }

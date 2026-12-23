@@ -6830,7 +6830,7 @@ Page({
     const issueAt = ticketIssue ? Number((/(\d+)$/.exec(ticketIssue.field || '') || [])[1]) || 0 : -1;
     const ticketAt = issueAt >= tickets.length ? 0 : issueAt;
     const moneyText = require('../../../utils/money-format.js').decimalText;
-    const look = lookEditor.view(fd.look, fd.chapters); // D-81:预览里的风格/配色条与草稿同源,不吃可能过期的 lookView
+    const look = lookEditor.view(fd.look, fd.chapters, false, lookEditor.diceOn(fd)); // D-81:预览里的风格/配色条与草稿同源,不吃可能过期的 lookView
     const lookOn = (list) => ((list || []).find((x) => x.on) || {}).label || '';
     const recruitOn = (fd.chapters || []).some((c) => Number(c.recruitEnabled) === 1);
     const lockReason = '商家发的城市定向只能自己带，不能邀俱乐部和商家';

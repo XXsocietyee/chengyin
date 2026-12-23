@@ -3,7 +3,7 @@
 ```xml
 <run-stage id="stage" look="{{look}}" pal="{{pal}}" pet="{{petPicked}}" page="{{stagePage}}" bind:run="onRun" bind:view="onStageView" bind:page="onStagePage" />
 ```
-进到开了掷骰的主题才挂。挂好以后 `selectComponent('#stage').start({ send, topicId, activityId, sessionId })`，`send(url, method, data)` 用故事页现有的请求函数。离开页面自己收。`stop()` 提前收，换一局再 `start` 一次。
+进到开了掷骰的主题才挂。挂好以后 `selectComponent('#stage').start({ send, topicId, activityId, sessionId })`，`send(url, method, data)` 用故事页现有的请求函数。结局正文讲到一半退出的，重进时多传 `taleDone: false`，先走 `read`，页面讲完照旧说 `ending-bottom`；讲完了传 `true`，不传等于讲完。离开页面自己收。`stop()` 提前收，换一局再 `start` 一次。
 
 ## 它说的
 - `run {run}`：故事页该显示的那一份。掷骰演完才给，正文不会提前露出点数。`story-die`、`story-side`、三项数值都用它。

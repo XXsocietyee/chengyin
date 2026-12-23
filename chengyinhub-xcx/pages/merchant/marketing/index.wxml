@@ -132,7 +132,7 @@
     </view>
     <view class="coop" bindtap="goCoopCenter" hover-class="cy-pressed" hover-stay-time="80"
           aria-role="button" aria-label="进入合作中心">
-      <image class="coop-img" src="/pages/merchant/images/merchant_coop_banner.jpg" mode="aspectFill" />
+      <image class="coop-img" src="https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-1/page-art/merchant-coop-banner-0c13f705e4.jpg" mode="aspectFill" />
       <view class="coop-scrim" aria-hidden="true"></view>
       <view class="coop-chip" wx:if="{{recruitCount > 0}}">
         <text class="coop-chip-txt">{{recruitCount || 0}} 个开放商机</text>
