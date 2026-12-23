@@ -25,7 +25,7 @@ const STOP = { image: 1, spell: 2, order: 3, match: 4, sorting: 5, choice: 6, do
 /** 走到第 n 站。没开掷骰就把 diceRun 拿掉 */
 const prep = (kind, dice) => (srv) => {
   const n = STOP[kind], adv = server({ kinds: ['image', 'spell', 'order', 'match', 'sorting', 'choice', 'dot', 'story'], defs: DEFS, hints: [{ type: 'TEXT', text: '船停靠的地方。' }] }), old = srv.answer.bind(srv)
-  if (dice) { srv.dice(15); let r = srv.run(); srv.op('start', { pet: 'peng', seq: 0 }); r = srv.run(); if (r.start && !r.start.final) srv.op('accept', { at: 'start', seq: 1 }); r = srv.run(); srv.op('points', { hp: 4, sta: 6, luck: 2, seq: 0 }); if (n > 1) srv.stop(n - 1) } else for (let i = 1; i < n; i += 1) srv.done.add(i)
+  if (dice) { srv.dice(15); let r = srv.run(); srv.op('start', { pet: 'peng', seq: 0 }); r = srv.run(); if (r.start && !r.start.final) srv.op('accept', { at: 'start', seq: 1 }); r = srv.run(); srv.op('points', Object.assign({ seq: 0 }, r.suggest)); if (n > 1) srv.stop(n - 1) } else for (let i = 1; i < n; i += 1) srv.done.add(i)
   srv.adv = adv
   srv.answer = (r) => {
     if (/^\/api\/play\/(advanced|help)/.test(r.url)) { let out = null; adv.serve({ method: r.method, url: r.url, data: r.data, success: (x) => { out = x }, fail() {}, successStatusAbnormal: (x) => { out = x } }); return out }
@@ -54,7 +54,7 @@ const put_ = (file, exports) => { const m = new Module(file); m.filename = file;
 put_(path.join(TOOL, 'states.js'), STATES)
 // 只在内存里换几处，文件不动：M7-n 拍骰子，把现有玩法那个组件空着，这里要它；写在页面里层的 <template> 也要认；原型里跟着滚动走的动画没有时刻可拨，跳过
 const swap = (s, list) => list.reduce((t, [a, b]) => { if (!t.includes(a)) throw new Error('截图工具变了，找不到：' + a); return t.split(a).join(b) }, s)
-const PATCH = { [path.join(TOOL, 'shoot.js')]: [['!/：Skyline /.test(t)', '!/：Skyline |截图工具没实现/.test(t)']],   // 量内嵌面板高度的跨组件选择器，和画面没关系
+const PATCH = { [path.join(TOOL, 'shoot.js')]: [['!/：Skyline /.test(t)', '!/：Skyline |截图工具没实现|chapter-flip.index 的画布/.test(t)']],   // 量内嵌面板高度的跨组件选择器、翻章那张画布（原来就有），和题没关系
   [path.join(TOOL, 'pack.js')]: [['|cy-advanced-game', '']],
   [path.join(X, 'scripts/dice-shot/wxml.js')]: [["kids.filter((n) => n.tag === 'template' && n.attrs.name)", "(function deep(k) { return k.flatMap((n) => (n.tag === 'template' && n.attrs.name ? [n] : n.kids ? deep(n.kids) : [])); })(kids)"]],
   [path.join(X, 'scripts/dice-shot/vtime.js')]: [['document.getAnimations().forEach((a) => {', 'document.getAnimations().filter((a) => !a.timeline || a.timeline === document.timeline).forEach((a) => {']] }
