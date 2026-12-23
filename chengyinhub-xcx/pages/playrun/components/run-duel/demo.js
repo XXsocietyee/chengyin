@@ -10,7 +10,7 @@ function createServer(o) {
   const need = Object.assign({}, NEED, o.need), dice = (o.dice || []).slice(), pet = o.pet || 'peng', log = [];
   let seed = o.seed || 7; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   const roll = () => (dice.length ? dice.shift() : 1 + Math.floor(rnd() * 20));
-  const s = { ver: 1, stat: o.stat || { hp: 4, sta: 6, luck: 3 }, deeds: o.deeds || [1, 2], start: null, mid: null, end: null, sideDone: !!o.sideDone, points: o.kind !== 'first' };
+  const s = { ver: 1, stat: Object.assign({ hp: 4, sta: 6, luck: 3 }, o.stat), deeds: o.deeds || [1, 2], start: null, mid: null, end: null, sideDone: !!o.sideDone, points: o.kind !== 'first' };
   if (o.kind !== 'first') s.start = { n: 12, need: need.start, total: 12, ok: o.clue !== false, crit: false, lucky: false, bonus: [], extra: 0, base: 12, canReroll: false, rerolled: false, final: true };
   const bonus = at => {
     const b = []; for (let i = 0; i < s.stat.hp; i++) b.push({ k: 'hp', n: 1 });

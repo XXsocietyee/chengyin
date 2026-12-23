@@ -1,0 +1,81 @@
+/* 较量。尺寸照原型 run.css、duel.css，单位 px：和画布里的坐标是同一套。颜色从 stub/skin.js 来，写在根上 */
+.dz { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 46; overflow: hidden; background: var(--bg); opacity: 1; animation: dz-in .34s linear; }
+.dz.out { opacity: 0; transition: opacity .4s linear; pointer-events: none; }
+@keyframes dz-in { from { opacity: 0; } to { opacity: 1; } }
+.dz__ground, .dz__cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.dz__cv { z-index: 1; pointer-events: none; }
+
+.dz__bub { position: absolute; left: 0; top: 0; z-index: 3; box-sizing: border-box; padding: 13px 18px; border-radius: 22px; background: #fff; box-shadow: 0 10px 26px rgba(0, 0, 0, .14); opacity: 1; transition: opacity .22s; pointer-events: none; }
+.dz__bub.off { opacity: 0; }
+.dz__say { display: block; color: #111; font-size: 16px; line-height: 24px; font-weight: 500; }
+.dz__tip { position: absolute; bottom: -6px; width: 14px; height: 14px; background: #fff; transform: rotate(45deg); border-radius: 0 0 4px 0; }
+
+.dz__arrow { position: absolute; left: 0; top: 0; z-index: 2; width: 62px; height: 62px; pointer-events: none; }
+.dz__up { width: 62px; height: 62px; animation: dz-up 1.5s ease-in-out infinite; }
+@keyframes dz-up { 0% { opacity: 0; transform: translateY(16px); } 30% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
+.still .dz__up { animation: none; }
+
+.dz__lead { position: absolute; left: 24px; right: 24px; bottom: 44px; z-index: 4; pointer-events: none; opacity: 1; transform: translateY(0); }
+.dz__lead.bye { opacity: 0; transform: translateY(26px); transition: opacity .22s, transform .3s ease-in; }
+.dz__line { display: flex; flex-direction: row; justify-content: center; }
+.dz__ch { color: var(--ink); font-size: 34px; line-height: 42px; font-weight: 700; transform-origin: 50% 100%; animation: dz-ch .96s cubic-bezier(.16, 1, .3, 1) backwards; }
+@keyframes dz-ch { from { opacity: 0; transform: translateY(30px) scale(.86); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.still .dz__ch { animation: none; }
+
+.dz__foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 0 24px 34px; pointer-events: none; }
+.dz__row { display: flex; flex-direction: row; justify-content: center; align-items: center; height: 44px; margin: 0 -24px; transition: opacity .22s, transform .22s; }
+.dz__row.bye { opacity: 0; transform: translateY(14px); }
+.dz__row.hush { opacity: .32; transform: translateY(5px); }
+.dz__b { position: relative; display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 42px; height: 44px; margin: 0 3.5px; }
+.dz__b.is-hp { width: 28px; }
+.dz__b.is-clue { width: 46px; }
+.many .dz__b { width: 36px; margin: 0 1px; }
+.many .dz__b.is-hp { width: 28px; }
+.many .dz__b.is-clue { width: 46px; }
+.dz__b.used { visibility: hidden; }
+.dz__b.leap { filter: brightness(1.35); }
+.refill .dz__b { animation: dz-refill .3s cubic-bezier(.2, .8, .3, 1) backwards; }
+@keyframes dz-refill { from { opacity: 0; transform: translateY(-60px) scale(.5); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.still .dz__b { animation: none; }
+.dz__ic { width: 100%; height: 42px; }
+.is-hp .dz__ic { height: 28px; }
+.many .dz__ic { height: 36px; }
+.many .is-hp .dz__ic { height: 28px; }
+.dz__plus { position: absolute; right: -5px; bottom: -1px; color: var(--ink); font-size: 13px; line-height: 13px; font-weight: 800; }
+.dz__slip { width: 46px; height: 30px; overflow: hidden; background: #fbf4e2; transform: rotate(-4deg); box-shadow: 0 2px 6px rgba(0, 0, 0, .27); }
+.dz__sliptext { display: block; width: 290px; box-sizing: border-box; padding: 28px 18px 0; transform: scale(.159); transform-origin: 0 0; color: #241a10; font-size: 34px; line-height: 49px; font-weight: 600; text-align: center; }
+
+.dz__act { position: relative; height: 54px; margin-top: 10px; }
+.dz__sr { position: absolute; left: 0; right: 0; top: 0; bottom: 0; opacity: 0; pointer-events: auto; }
+.dz__star2 { position: absolute; left: 50%; bottom: 0; width: 88px; height: 88px; margin-left: -44px; border-radius: 44px; background: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: auto; animation: dz-st 1.1s ease-in-out infinite; }
+.dz__star2.show-a { box-shadow: 0 0 0 0 var(--ink); animation: dz-st 1.1s ease-in-out infinite, dz-ring-a 1.2s ease-out 1; }
+.dz__star2.show-b { box-shadow: 0 0 0 0 var(--ink); animation: dz-st 1.1s ease-in-out infinite, dz-ring-b 1.2s ease-out 1; }
+.still .dz__star2, .still .dz__star2.show-still { animation: none; box-shadow: 0 0 0 4px var(--acc); }
+@keyframes dz-st { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.07); } 24% { transform: scale(1); } 36% { transform: scale(1.04); } 48% { transform: scale(1); } }
+@keyframes dz-ring-a { from { box-shadow: 0 0 0 0 var(--ink); } to { box-shadow: 0 0 0 22px rgba(127, 127, 127, 0); } }
+@keyframes dz-ring-b { from { box-shadow: 0 0 0 0 var(--ink); } to { box-shadow: 0 0 0 22px rgba(127, 127, 127, 0); } }
+.dz__stars { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; width: 60px; }
+.dz__stars.n4 { width: 42px; }
+.dz__star { width: 32px; height: 32px; }
+.n2 .dz__star { width: 27px; height: 27px; }
+.n3 .dz__star, .n4 .dz__star, .n5 .dz__star { width: 19px; height: 19px; }
+.dz__word { margin-top: 4px; color: var(--bg); font-size: 15px; line-height: 15px; font-weight: 600; }
+.dz__quit { position: absolute; right: 0; bottom: 22px; height: 44px; padding: 0 16px; border-radius: 22px; background: var(--popc); color: var(--ink); font-size: 16px; font-weight: 500; display: flex; align-items: center; justify-content: center; pointer-events: auto; }
+.dz__fly { position: absolute; z-index: 6; width: 24px; height: 24px; margin: -12px 0 0 -12px; pointer-events: none; }
+.dz__flyic { width: 24px; height: 24px; }
+
+.dz__tr { position: absolute; z-index: 3; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--ink); pointer-events: none; animation: dz-tr .3s ease-out both; }
+@keyframes dz-tr { from { opacity: .6; } to { opacity: 0; transform: scale(.2); } }
+.look-paper .dz__tr { border-radius: 1px; background: var(--acc); }
+.look-survival .dz__tr { width: 2px; height: 12px; border-radius: 0; }
+.look-cyber .dz__tr { width: 9px; height: 3px; border-radius: 0; background: var(--acc); }
+
+.dz__dot { position: absolute; left: 0; top: 0; z-index: 2; width: 140px; height: 140px; transform-origin: 50% 50%; pointer-events: none; }
+.dz__dot.top { z-index: 7; }
+.dz__d20 { width: 140px; height: 140px; }
+.dz__num { position: absolute; left: 0; right: 0; top: 0; height: 140px; line-height: 146px; text-align: center; font-size: 52px; font-weight: 800; color: var(--dn); }
+.dz__dot.ok .dz__num { color: var(--dyn); }
+.dz__dot.no .dz__num { color: var(--dxn); }
+.dz__dot.luck .dz__num { color: #2e1d00; }
+.dz__dot.warm .dz__num { color: #ff9c4a; }
+.dz__dot.off { opacity: .6; }
