@@ -491,6 +491,85 @@ class DiceRunRuntimeTest {
         assertEquals(1, jdbc.queryForObject("select count(*) from topic_route_action where action_id='dr:check:0:1'", Integer.class));
     }
 
+    @Test
+    void sideSaysTheAuthorsWordsAndCountsAnEmptyCategory() throws Exception {
+        publish("BRANCH_GRAPH", dice(MATCH.replace("'kit'", "'no':'{pet}摇摇头。','kit'")));
+        side();
+        assertEquals("阿蓬摇摇头。", act("check", "stop", 0, "seq", 0, "payload", "{\"pair\":[\"a\",\"2\"]}").path("judge").path("text").asText());
+        assertEquals("阿蓬摇摇头。", state().path("judges").path("0").path("text").asText());
+        assertFalse(act("check", "stop", 0, "seq", 1, "payload", "{\"pair\":[\"a\",\"1\"]}").path("judge").has("text"));
+    }
+
+    @Test
+    void aSideWhoseFirstCategoryIsEmptyCanBeFinishedAfterComingBack() throws Exception {
+        publish("BRANCH_GRAPH", dice("{'kind':'sorting','kit':'classify','config':{'enabled':true,'prompt':'哪些是失物','items':["
+                + "{'id':'a','label':'伞'},{'id':'b','label':'票'}],'bins':[{'id':'x','label':'没人认领'},{'id':'y','label':'有人认领'},"
+                + "{'id':'z','label':'不收'}],'answer':{'a':'y','b':'z'}}}"));
+        side();
+        act("check", "stop", 0, "seq", 0, "payload", "{\"cat\":\"x\",\"rows\":[\"a\",\"b\"],\"in\":[]}");
+        assertEquals("{\"placement\":{},\"rounds\":1}", state().path("judges").path("0").path("done").toString());
+        JsonNode judge = act("check", "stop", 0, "seq", 1, "payload", "{\"cat\":\"y\",\"rows\":[\"a\",\"b\"],\"in\":[\"a\"]}").path("judge");
+        assertEquals("solved", judge.path("result").asText());
+        assertEquals("{\"placement\":{\"a\":\"y\",\"b\":\"z\"},\"rounds\":3}", judge.path("done").toString());
+    }
+
+    @Test
+    void theEndLineIsLeftOutWhenTheAuthorWroteNone() throws Exception {
+        assertEquals("", state().path("say").path("end").asText("没有"));
+        publish("BRANCH_GRAPH", dice(STORY).replace("'sayEnd':'结尾这句',", ""));
+        assertFalse(state().path("say").has("end"));
+        started(14);
+        walk("SHORT");
+        walk("LEFT");
+        walk("COMPLETED");
+        assertEquals("end", state().path("canRoll").asText());
+        assertFalse(state().path("say").has("end"), "轮到了也不替他编");
+    }
+
+    @Test
+    void theParagraphIsHandedOutOnlyWhenWritten() throws Exception {
+        assertFalse(state().path("place").has("afterPara"));
+        publish("BRANCH_GRAPH", dice(STORY).replace("'afterStop':2,", "'afterStop':2,'afterKey':'p1','afterPara':2,"));
+        assertEquals(2, state().path("place").path("afterPara").asInt());
+    }
+
+    /** 开场章里有站:没走完它以前,该去的是开场那一站,不是路线图的起点。 */
+    @Test
+    void theOpeningStationComesBeforeTheStartOfTheMap() throws Exception {
+        CmsTopicChapter opening = new CmsTopicChapter();
+        opening.setId(700L); opening.setTopicId(TOPIC); opening.setSortId(0L); opening.setName("序章");
+        opening.setBlocksJson("[{\"type\":\"node\",\"nodeId\":40}]");
+        CmsTopicChapter first = new CmsTopicChapter();
+        first.setId(701L); first.setTopicId(TOPIC); first.setSortId(1L); first.setName("第一章");
+        CmsTopicChapterMapper chapters = mock(CmsTopicChapterMapper.class);
+        when(chapters.selectCmsTopicChapterList(any(CmsTopicChapter.class))).thenReturn(List.of(opening, first));
+        ReflectionTestUtils.setField(runtime, "cmsTopicChapterMapper", chapters);
+        topic.setJourneyStoryJson("{\"schemaVersion\":1,\"openingChapterId\":700}");
+        publish("BRANCH_GRAPH", dice(STORY));
+        int stop = state().path("road").path("now").asInt();
+        assertEquals("40", state().path("road").path("nodeId").asText(), "开局以前就指着开场那一站");
+
+        started(14);
+        assertEquals("40", state().path("road").path("nodeId").asText());
+        assertEquals(stop, state().path("road").path("now").asInt());
+        ObjectNode snapshot = (ObjectNode) JSON.readTree(row().getConfigSnapshotJson());
+        ObjectNode block = ((ObjectNode) snapshot.get("nodeConfigs")).putObject("40");
+        block.set("match", JSON.readTree(MATCH.replace('\'', '"')).get("config"));
+        block.putArray("hintLadder").addObject().put("level", 1).put("type", "TEXT").put("text", "看看伞柄。");
+        jdbc.update("update topic_route_session set config_snapshot_json=? where id=?", snapshot.toString(), row().getId());
+
+        assertEquals("step", act("check", "stop", stop, "seq", 0, "payload", "{\"pair\":[\"a\",\"1\"]}").path("judge").path("result").asText());
+        assertEquals(1, act("hint", "stop", stop, "seq", 0).path("swaps").asInt());
+        act("deed", "stop", stop);
+        int start = 3 - stop;
+        refused("DR_ORDER", 409, () -> act("check", "stop", start, "seq", 0, "payload", "{\"pair\":[\"a\",\"1\"]}"));
+
+        change(now -> now.getCompletedNodeIds().add(40L));
+        assertEquals("50", state().path("road").path("nodeId").asText(), "开场走完,才轮到路线图的起点");
+        change(now -> { now.getCompletedNodeIds().clear(); now.getTags().add("sys.opening.done"); });
+        assertEquals("50", state().path("road").path("nodeId").asText());
+    }
+
     /** 支线的提示:看一条给一条,没看的不下发;和幸运换的提示序号都从 0 数,登记时不能撞。 */
     @Test
     void sideHintsComeOneAtATimeForFree() throws Exception {

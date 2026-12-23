@@ -3,6 +3,7 @@ package com.chengyinhub.business.service.support;
 import com.chengyinhub.business.domain.CmsTopic;
 import com.chengyinhub.business.domain.CmsTopicChapter;
 import com.chengyinhub.business.domain.CmsTopicNode;
+import com.chengyinhub.business.util.ChapterBlockReadSupport;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -73,10 +74,12 @@ public final class DiceRunRules {
     public final int afterLine;
     public final String afterChapter;
     public final String afterKey;
+    /** 那一块正文里的第几段,从 1 数;0 = 没写,放在最后一段后面。 */
+    public final int afterPara;
     public final int healHp;
     public final int healSta;
     public final int healHits;
-    /** 台词:作者没写的已经填成默认那句,还带着 {pet}。 */
+    /** 台词:作者没写的已经填成默认那句,还带着 {pet}。只有结尾那句没有默认,没写就是空串。 */
     public final String lead;
     public final String sayStart;
     public final String sayMid;
@@ -119,13 +122,14 @@ public final class DiceRunRules {
         afterLine = c.path("afterLine").asInt(1);
         afterChapter = c.path("afterChapter").asText("");
         afterKey = c.path("afterKey").asText("");
+        afterPara = c.path("afterPara").asInt(0);
         healHp = c.path("heal").path("hp").asInt(2);
         healSta = c.path("heal").path("sta").asInt(3);
         healHits = c.path("heal").path("hits").asInt(3);
         lead = said(c, "lead", "跟我摇骰子\n决定你的点数");
         sayStart = said(c, "sayStart", "掷到 " + startNeed + "，我给你看样东西。");
         sayMid = said(c, "sayMid", "那边好像有东西，要不要看看？");
-        sayEnd = said(c, "sayEnd", "最后一次，我陪你掷。");
+        sayEnd = c.path("sayEnd").asText("").trim();
         miss = said(c, "miss", "{pet}绕了一圈回来，什么也没找着。");
         clue = c.path("clue").asText("").trim();
         hasClue = !clue.isEmpty();
@@ -213,6 +217,7 @@ public final class DiceRunRules {
         if (!chapter.isEmpty() && key.isEmpty()) throw bad("骰子放在哪一段", "选了章，还要选这一章里的一段");
         if (!chapter.isEmpty()) out.put("afterChapter", chapter);
         if (!key.isEmpty()) out.put("afterKey", key);
+        para(raw.get("afterPara"), key, out);
         text(raw, out, "lead", "开场那句话", MAX_TEXT);
         text(raw, out, "sayStart", "开局前说的话", MAX_TEXT);
         text(raw, out, "sayMid", "路上掷之前说的话", MAX_TEXT);
@@ -309,14 +314,22 @@ public final class DiceRunRules {
                 if (!text && !("cap".equals(block.path("type").asText()) && "end".equals(block.path("cap").asText()))) continue;
                 if (between && text) lines++;
                 if (c.afterKey.isEmpty() || !here || !c.afterKey.equals(block.path("key").asText())) continue;
-                if (between) return null;
+                if (between) {
+                    int paras = ChapterBlockReadSupport.paragraphs(block.path("content").asText("")).size();
+                    return c.afterPara <= paras ? null : "骰子放在" + stopTitle(c, nodes) + "后面那一块的第 " + c.afterPara
+                            + " 段，可那一块只有 " + paras + " 段，请重新选一段";
+                }
                 elsewhere = true;
             }
         }
-        String name = "第 " + c.afterStop + " 站「" + nodes.get(c.afterStop - 1).getName() + "」";
+        String name = stopTitle(c, nodes);
         if (elsewhere) return "骰子放的那一段不在" + name + "和下一站之间，请重新选一段";
         if (!c.afterKey.isEmpty()) return "骰子放的那一段已经没有了，请在" + name + "后面重新选一段";
         return c.afterLine <= lines ? null : name + "后面没有第 " + c.afterLine + " 段正文，请重新选骰子放在哪一段";
+    }
+
+    private static String stopTitle(DiceRunRules c, List<CmsTopicNode> nodes) {
+        return "第 " + c.afterStop + " 站「" + nodes.get(c.afterStop - 1).getName() + "」";
     }
 
     private static void tooFar(List<String> out, String field, List<Integer> stops, int count) {
@@ -338,7 +351,7 @@ public final class DiceRunRules {
     }
 
     /** 别的配置坏了由它自己那一道检查去报,这里当没有。 */
-    private static JsonNode tree(String raw) {
+    static JsonNode tree(String raw) {
         try {
             JsonNode parsed = raw == null || raw.trim().isEmpty() ? null : JSON.readTree(raw);
             return parsed == null ? JSON.createObjectNode() : parsed;
@@ -582,6 +595,14 @@ public final class DiceRunRules {
         }
         if (rows.size() > JourneyStoryValidator.MAX_ENDINGS) throw bad("结局的遗憾版", "最多 " + JourneyStoryValidator.MAX_ENDINGS + " 个");
         if (!rows.isEmpty()) out.set("bad", rows);
+    }
+
+    /** 那一块正文里的第几段。没写就不写出来:老配置再存一次一字不变。 */
+    private static void para(JsonNode value, String key, ObjectNode out) {
+        if (value == null || value.isNull()) return;
+        if (key.isEmpty()) throw bad("骰子放在第几段", "要先选一块正文");
+        if (!value.isIntegralNumber() || !value.canConvertToInt() || value.intValue() < 1) throw bad("骰子放在第几段", "填大于 0 的整数");
+        out.put("afterPara", value.intValue());
     }
 
     private static void number(JsonNode raw, ObjectNode out, String key, String field, int min, int max, int fallback) {

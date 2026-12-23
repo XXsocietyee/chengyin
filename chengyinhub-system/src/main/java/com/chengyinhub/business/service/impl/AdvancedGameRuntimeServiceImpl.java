@@ -575,6 +575,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             if (zeroChallengeSession && session.getDeadlineAt() != null && clock.now().after(session.getDeadlineAt()))
                 throw new IllegalStateException("高级玩法已结束");
             StepCheck.Step step = StepCheck.judge(config, state, objectMapper.valueToTree(commandPayload), clock.now().getTime());
+            if (step.wrong && step.whole == null) StepCheck.say(state, AdvancedActionJudgement.stepWrongReply(config, step.kit,
+                    objectMapper.<JsonNode>valueToTree(commandPayload).path("payload").path("text").asText()));
             if (step.whole == null) return keepStep(session, state, memberId, idempotencyKey, requestFingerprint);
             // 这一遍头一次错 = 整份交错一次:换成那道题自己的提交往下走,次数、扣血、失败后果都是同一条路
             wrongStep = step;
@@ -633,6 +635,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                     photoEvidenceVerifier.accept(plan.photoEvidence().imageUrl(), plan.photoEvidence().memberId());
                 }
                 state = plan.state();
+                if (wrongStep != null) StepCheck.say(state, state.path(wrongStep.kit).path("lastFeedback").asText());
                 if (wrongStep != null && wrongStep.filledIn()) state.with(wrongStep.kit).remove(CloseHintSupport.STATE_FIELD);
                 if (plan.scoreAssigned()) session.setScore(plan.score());
                 for (AdvancedActionJudgement.ChoiceRef choice : plan.choices()) {

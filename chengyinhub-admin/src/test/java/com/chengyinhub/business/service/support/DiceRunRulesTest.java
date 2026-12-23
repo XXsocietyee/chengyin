@@ -262,7 +262,7 @@ class DiceRunRulesTest {
         assertEquals("跟我摇骰子\n决定你的点数", c.lead);
         assertEquals("掷到 13，我给你看样东西。", c.sayStart);
         assertEquals("那边好像有东西，要不要看看？", c.sayMid);
-        assertEquals("最后一次，我陪你掷。", c.sayEnd);
+        assertEquals("", c.sayEnd, "结尾那句没有默认");
         assertEquals("阿蓬绕了一圈回来，什么也没找着。", DiceRunRules.text(c.miss, "peng"));
         assertEquals("豆芽绕了一圈回来，什么也没找着。", DiceRunRules.text(c.miss, "douya"));
         assertEquals("阿蓬", DiceRunRules.petName("没见过"));
@@ -353,6 +353,29 @@ class DiceRunRulesTest {
         assertTrue(only(DiceRunRules.publishProblems(topic(String.format(at, "12", "c0"), null, null), stops(), two)).contains("已经没有了"));
         assertEquals(Collections.emptyList(), DiceRunRules.publishProblems(topic("\"afterStop\":2,\"afterLine\":2", null, null), stops(), two));
         assertTrue(only(DiceRunRules.publishProblems(topic("\"afterStop\":2,\"afterLine\":3", null, null), stops(), two)).contains("没有第 3 段"));
+    }
+
+    /** 一块正文里第几段:一个换行就是一段,空行不算,和故事页拆段一样。 */
+    @Test
+    void theDiceCanSitAfterOneParagraphOfABlock() throws Exception {
+        String at = "\"afterStop\":2,\"afterKey\":\"p3\"";
+        assertFalse(clean("{\"enabled\":true," + at + "}").has("afterPara"), "没写就不写出来");
+        assertFalse(clean("{\"enabled\":true," + at + ",\"afterPara\":null}").has("afterPara"));
+        ObjectNode once = clean("{\"enabled\":true," + at + ",\"afterPara\":2}");
+        assertEquals(2, once.path("afterPara").intValue());
+        assertEquals(once.toString(), clean(once.toString()).toString());
+        assertEquals(2, read(once.toString()).afterPara);
+        for (String wrong : new String[] {"0", "-1", "1.5", "\"2\"", "true"}) refused("大于 0 的整数", "{\"enabled\":true," + at + ",\"afterPara\":" + wrong + "}");
+        refused("先选一块正文", "{\"enabled\":true,\"afterStop\":2,\"afterPara\":1}");
+
+        List<CmsTopicChapter> one = Arrays.asList(chapter(11, 1, "[" + node(30) + "," + node(20)
+                + ",{\"type\":\"text\",\"key\":\"p3\",\"content\":\"第一段\\n\\n 第二段 \\n \\n第三段\\n\"},"
+                + node(10) + "," + node(5) + "]"));
+        for (String good : new String[] {"", ",\"afterPara\":1", ",\"afterPara\":3"}) {
+            assertEquals(Collections.emptyList(), DiceRunRules.publishProblems(topic(at + good, null, null), stops(), one), good);
+        }
+        assertEquals("骰子放在第 2 站「旧站台」后面那一块的第 4 段，可那一块只有 3 段，请重新选一段",
+                only(DiceRunRules.publishProblems(topic(at + ",\"afterPara\":4", null, null), stops(), one)));
     }
 
     @Test
