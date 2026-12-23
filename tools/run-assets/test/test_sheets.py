@@ -44,7 +44,7 @@ class Look(unittest.TestCase):
         self.assertIn('15 个', self.make(self.spec(), filled=15)[2][0])
 
     def test_memory(self):
-        self.assertEqual(self.make(self.spec(32, 360, 381))[2], ['解开后 16.7 MB，超过 12 MB'])
+        self.assertEqual(self.make(self.spec(40, 360, 381))[2], ['解开后 20.9 MB，超过 17 MB'])
 
     def test_side(self):
         self.assertIn('有一边超过 4096', self.make(self.spec(2, 2100, 10, 2))[2])
