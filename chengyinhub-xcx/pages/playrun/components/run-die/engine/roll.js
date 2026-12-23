@@ -30,7 +30,7 @@ function createRoll(S, B, o) {
 
   const look = () => {
     s0 = live.s;
-    S2 = seek({...base, p: live.p, v: live.v, w: live.w, q: live.q, on: live.on, last: live.last - live.s, seed: Math.floor(r() * 1e9), len: Math.max(1.3, (o.len || 1.7 + 1.3 * l.power + .45 * tense) - ms), minT: Math.max(.5, 1.05 + .45 * l.power - ms), roll: PLAN.roll + tries * .25}, buf);
+    S2 = seek({...base, p: live.p, v: live.v, w: live.w, q: live.q, on: live.on.slice(), last: live.last - live.s, seed: Math.floor(r() * 1e9), len: Math.max(1.3, (o.len || 1.7 + 1.3 * l.power + .45 * tense) - ms), minT: Math.max(.5, 1.05 + .45 * l.power - ms), roll: PLAN.roll + tries * .25}, buf);
   };
   /* 还在等：磕地那一下补一点力气，往场子里换一个方向滚 */
   const keep = () => {
