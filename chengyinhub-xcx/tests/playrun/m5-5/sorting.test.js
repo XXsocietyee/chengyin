@@ -237,3 +237,20 @@ test('箱名的粗细：文楷不加粗，别的字体比句子重一档', () =>
   const hf = (face) => sheet({ measure: (f, t) => t.length * 15, W: 390, face, names: ['找得到', '找不到'], items: [{ label: '写着名字的课本' }], top: 200, bot: 700 }).hf;
   A.ok(hf('CyWenKai,serif').startsWith('500 ')); A.ok(hf('sans-serif').startsWith('600 '));
 });
+
+test('打开时不报进度：外壳把 step 当成玩家动了手，示范会从 2.4 秒推到 6.4 秒；动过以后照报', () => {
+  const r = rig(2, [0, 1, 0, 1]);
+  r.adv(2); A.deepEqual(r.of('step'), []);
+  r.m.demo(); r.adv(6); A.deepEqual(r.of('step'), []);
+  r.m.tap(0); A.deepEqual(r.of('step'), [{ n: 1, total: 4 }]);
+});
+
+test('拼整张：旧的和新的叠着换，旧的 0.34 秒淡完，新的 0.4 秒到位，0.75 秒后才交成品', () => {
+  const r = rig(3, [0, 1, 2]);
+  r.round(); r.draw(r.want()); r.pull(80); r.reply();
+  for (let i = 0; i < 400 && r.m.G.ph !== 'final'; i += 1) r.adv(0.016);
+  A.equal(r.of('layer').length, 1); A.ok(r.m.G.under > 0.9 && r.m.G.I < 0.1);
+  r.adv(0.208); A.ok(r.m.G.I > 0.6 && r.m.G.under > 0 && r.m.G.under < 0.3, `${r.m.G.I} ${r.m.G.under}`);
+  r.adv(0.208); A.equal(r.m.G.swap, null); A.equal(r.m.G.I, 1); A.equal(r.of('final').length, 0);
+  r.adv(0.4); A.equal(r.of('final').length, 1);
+});
