@@ -1,0 +1,63 @@
+// 并排图：左网页原型，右小程序真的 pages/play（没开掷骰的主题；最后一组是开了掷骰的）。同一道题、同一句话，出自原型的《最后一件失物》。
+// 用法：node shoot.js --tool <M7-n 那份检出>/chengyinhub-xcx/tests/playrun/m7-n [--state 选字-打开] [--look stardust] --out 目录    运行环境、拼图都是 M7-n 的 shoot.js，这里只给状态和现有玩法接口的假服务器
+// 要先有 origin/proto/dice-run。
+'use strict'
+const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), Module = require('node:module'), { execFileSync } = require('node:child_process')
+const X = path.join(__dirname, '../../..'), { server, same } = require('./server.js')
+const at = process.argv.indexOf('--tool'); if (at < 0) throw new Error('要给 --tool'); const TOOL = path.resolve(process.argv.splice(at, 2)[1]); process.argv.push('--root', X)
+
+// 题面照原型那八站
+const box = { GAMES: [], EXTRA: {}, THEME_REWARD: {}, LEGS: { R: {} }, RUNS: {} }
+vm.runInNewContext(execFileSync('git', ['show', 'origin/proto/dice-run:proto/run/src/mock.js'], { cwd: X, encoding: 'utf8' }), box)
+const J = Object.values(box.GAMES[0].nodes).map((n) => n._jn), S = 'abcdefgh', mix = (a) => a.map((_, i) => a[(i * 3 + 1) % a.length]), rows = (a) => a.map((label, i) => ({ id: S[i], label }))
+const pick = (q, img) => { const id = img ? q.a : q.o.findIndex((o) => o[1]); return { seg: 'qa', yes: q.ok, no: q.no, ok: (p) => p.optionId === S[id], right: { index: id }, wrong: { index: id ? 0 : 1 },
+  face: () => ({ mode: 'PICK', title: q.q, options: img ? q.im.map((u, i) => ({ id: S[i], label: '', img: 'https://shot.test/' + u, imageUrl: 'https://shot.test/' + u, alt: '第' + (i + 1) + '张' })) : q.o.map((o, i) => ({ id: S[i], label: o[0] })) }) } }
+const word = Array.from(J[1].ans), order = rows(J[2].o), left = rows(J[3].o.map((x) => x[0])), right = J[3].o.map((x, i) => ({ id: String(i + 1), label: x[1] })), items = rows(J[4].o.map((x) => x[0])), bins = J[4].b.map((label, i) => ({ id: 'xyz'[i], label })), put = Object.fromEntries(J[4].o.map((x, i) => [S[i], 'xyz'[x[1]]]))
+const slots = (t) => ({ picks: Object.fromEntries(t.map((c, i) => [i, c])) }), pairs = left.map((l, i) => [l.id, String(i + 1)]), st = J[7].s
+const DEFS = { image: pick(J[0], 1), choice: pick(J[5]), dot: pick(J[6]),
+  spell: { seg: 'hangman', yes: J[1].ok, no: J[1].no, text: word, ok: (p) => same(Object.values(p.slots), word), right: slots(word), wrong: slots(['山', '上']), face: () => ({ title: '', inputMode: 'pool', length: 2, blankCount: 2, slots: word.map((_, i) => ({ i, kind: 'BLANK' })), pool: mix(J[1].pool) }) },
+  order: { seg: 'sort', yes: J[2].ok, no: J[2].no, ok: (p) => same(p.order, order.map((o) => o.id)), right: { order: order.map((o) => o.id) }, wrong: { order: mix(order).map((o) => o.id) }, face: () => ({ prompt: J[2].q, items: mix(order) }) },
+  match: { seg: 'match', yes: J[3].ok, no: J[3].no, ok: (p) => same(p.pairs, pairs), right: { pairs }, wrong: { pairs }, face: () => ({ prompt: J[3].q, left, right: mix(right) }) },
+  sorting: { seg: 'classify', yes: J[4].ok, no: J[4].no, ok: (p) => same(p.placement, put), right: { placement: put }, wrong: { placement: put }, face: () => ({ prompt: J[4].q, bins, items }) },
+  story: { seg: 'branch', face: () => ({ currentStep: { id: 's1', title: st.go.t, body: st.go.b, options: st.go.o.map((o, i) => ({ id: S[i], label: o[0] })) } }) } }
+const STOP = { image: 1, spell: 2, order: 3, match: 4, sorting: 5, choice: 6, dot: 7, story: 8 }
+
+/** 走到第 n 站。没开掷骰就把 diceRun 拿掉 */
+const prep = (kind, dice) => (srv) => {
+  const n = STOP[kind], adv = server({ kinds: ['image', 'spell', 'order', 'match', 'sorting', 'choice', 'dot', 'story'], defs: DEFS, hints: [{ type: 'TEXT', text: '船停靠的地方。' }] }), old = srv.answer.bind(srv)
+  if (dice) { srv.dice(15); let r = srv.run(); srv.op('start', { pet: 'peng', seq: 0 }); r = srv.run(); if (r.start && !r.start.final) srv.op('accept', { at: 'start', seq: 1 }); r = srv.run(); srv.op('points', { hp: 4, sta: 6, luck: 2, seq: 0 }); if (n > 1) srv.stop(n - 1) } else for (let i = 1; i < n; i += 1) srv.done.add(i)
+  srv.adv = adv
+  srv.answer = (r) => {
+    if (/^\/api\/play\/(advanced|help)/.test(r.url)) { let out = null; adv.serve({ method: r.method, url: r.url, data: r.data, success: (x) => { out = x }, fail() {}, successStatusAbnormal: (x) => { out = x } }); return out }
+    const res = old(r)
+    if (r.url === '/api/play/nodes') { if (!dice) delete res.data.diceRun; if (!dice) res.data.routeState.sessionId = '71'; res.data.chapters.forEach((c) => c.blocks.forEach((b) => { if (b.type === 'node') b.locationRequired = false })); res.data.nodes.forEach((x, i) => { const k = Object.keys(STOP)[i]; x.advancedConfigJson = JSON.stringify({ [DEFS[k].seg]: { enabled: true } }); if (k === 'spell') x.question = J[1].q }) }
+    return res
+  }
+}
+const SHELL = "(M.self.selectComponent('#qShell') || (M.stage() && M.stage().selectComponent('#q-shell')))", PH = `(${SHELL} && ${SHELL}._m.view().ph)`
+/** 从出发页进故事，读完这一站的话，题自己打开 */
+const enter = (kind) => async (m) => {
+  await m.until('d.storyIntro.show', '出发页'); await m.tap('.st-intro__go'); await m.until("d.chapterFull && d.chapterParas.some((p) => String(p.nodeId) === '" + (9000 + STOP[kind]) + "' && /^(game|kit)$/.test(p.kind))", '读到这一站')
+  await m.ev((id) => window.M7N.self._autoInline(id), 9000 + STOP[kind]); await m.until(PH + " === 'play'", '题打开', 14000); await m.adv(2600, 32)
+}
+const give = async (m, kind, ok) => { await m.ev(([sh, a]) => { const M = window.M7N; new Function('M', 'a', 'return ' + sh)(M, a).onAnswer({ detail: { answer: a } }) }, [SHELL, DEFS[kind][ok ? 'right' : 'wrong']]) }
+const web = (kind) => async (w) => { await w.page.evaluate((k) => window.RP.q(k), kind === 'dot' ? 'choice-dot' : kind); await w.until("typeof JN !== 'undefined' && JN.X() && JN.X().ph === 'play'", '题打开'); await w.adv(2600) }
+const webGive = (kind, ok, ms) => async (w) => { await web(kind)(w); await w.page.evaluate((a) => { window.QUIZ ? QUIZ.play(a) : (0, eval)('QUIZ').play(a) }, ok); await w.adv(ms) }
+
+const STATES = {}, NAME = { image: '选图', spell: '选字', order: '排序', match: '连线', sorting: '分类', choice: '选择竹简', dot: '选择句号', story: '剧情' }
+Object.keys(STOP).forEach((k) => { STATES[NAME[k] + '-打开'] = { prep: prep(k), mini: enter(k), web: web(k) } })
+STATES['选字-掷骰的主题'] = { prep: prep('spell', true), mini: enter('spell'), web: web('spell') }
+STATES['选字-判错'] = { prep: prep('spell'), async mini(m) { await enter('spell')(m); await give(m, 'spell', false); await m.adv(3200, 32) }, web: webGive('spell', false, 5200) }
+STATES['选字-读回复'] = { prep: prep('spell'), async mini(m) { await enter('spell')(m); await give(m, 'spell', true); await m.until(PH + " === 'read'", '读回复', 16000); await m.adv(3500, 32) }, web: webGive('spell', true, 9000) }
+
+const put_ = (file, exports) => { const m = new Module(file); m.filename = file; m.loaded = true; m.exports = exports; require.cache[file] = m }
+put_(path.join(TOOL, 'states.js'), STATES)
+// 只在内存里换几处，文件不动：M7-n 拍骰子，把现有玩法那个组件空着，这里要它；写在页面里层的 <template> 也要认；原型里跟着滚动走的动画没有时刻可拨，跳过
+const swap = (s, list) => list.reduce((t, [a, b]) => { if (!t.includes(a)) throw new Error('截图工具变了，找不到：' + a); return t.split(a).join(b) }, s)
+const PATCH = { [path.join(TOOL, 'shoot.js')]: [['!/：Skyline /.test(t)', '!/：Skyline |截图工具没实现/.test(t)']],   // 量内嵌面板高度的跨组件选择器，和画面没关系
+  [path.join(TOOL, 'pack.js')]: [['|cy-advanced-game', '']],
+  [path.join(X, 'scripts/dice-shot/wxml.js')]: [["kids.filter((n) => n.tag === 'template' && n.attrs.name)", "(function deep(k) { return k.flatMap((n) => (n.tag === 'template' && n.attrs.name ? [n] : n.kids ? deep(n.kids) : [])); })(kids)"]],
+  [path.join(X, 'scripts/dice-shot/vtime.js')]: [['document.getAnimations().forEach((a) => {', 'document.getAnimations().filter((a) => !a.timeline || a.timeline === document.timeline).forEach((a) => {']] }
+const read = fs.readFileSync; fs.readFileSync = (f, ...a) => (PATCH[f] ? swap(read(f, 'utf8'), PATCH[f]) : read(f, ...a))
+const js = Module._extensions['.js']; Module._extensions['.js'] = (m, f) => (PATCH[f] ? m._compile(fs.readFileSync(f, 'utf8').replace(/^#!.*/, ''), f) : js(m, f))
+require(path.join(TOOL, 'shoot.js'))
