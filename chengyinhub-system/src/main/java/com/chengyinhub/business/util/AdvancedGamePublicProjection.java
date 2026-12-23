@@ -477,12 +477,33 @@ public final class AdvancedGamePublicProjection {
             safeItem.put("label", item.path("label").asText(""));
         }
         ArrayNode right = value.putArray("right");
-        for (JsonNode item : displayOrder(source.path("right"))) {
+        for (JsonNode item : matchRightOrder(source)) {
             ObjectNode safeItem = right.addObject();
             safeItem.put("id", item.path("id").asText(""));
             safeItem.put("label", item.path("label").asText(""));
         }
         copyExperienceMetadata(value, source, false);
+    }
+
+    /** 连线右边要摆出来的全部:right 加上多出来的 extra。没填 extra 就是 right 本身,顺序和以前一样。 */
+    public static JsonNode matchRight(JsonNode match) {
+        JsonNode right = match.path("right");
+        JsonNode extra = match.path("extra");
+        if (!right.isArray() || !extra.isArray() || extra.isEmpty()) return right;
+        ArrayNode all = ((ArrayNode) right).deepCopy();
+        extra.forEach(all::add);
+        return all;
+    }
+
+    /** 右边的展示顺序。填了 extra 的,种子加上题干和文案:只看 id 的话,多出来的那条会站站落在同一行。 */
+    public static java.util.List<JsonNode> matchRightOrder(JsonNode match) {
+        JsonNode right = matchRight(match);
+        java.util.List<JsonNode> ordered = displayOrder(right);
+        if (right == match.path("right")) return ordered;
+        int seed = match.path("prompt").asText("").hashCode();
+        for (JsonNode item : right) seed = seed * 31 + item.path("label").asText("").hashCode();
+        java.util.Collections.shuffle(ordered, new java.util.Random(seed));
+        return ordered;
     }
 
     /**
