@@ -29,6 +29,9 @@ const tick = () => new Promise(r => setImmediate(r));
   { /* 一边跳一边说：说话要量身子在哪儿，不能把刚起的跳吃掉 */
     const q = open({ look: 'paper', mode: 'free' }); q.adv(1000); q.s.hop(2); q.s.say('别挠脚！'); let top = 0; for (let i = 0; i < 40; i++) { q.adv(16); q.s.box(); top = Math.max(top, q.s.body.hop); } assert(top > .3, '没蹦起来 ' + top); q.adv(1500); assert.strictEqual(q.s.body.hop, 0, '没落地');
   }
+  { /* 进小游戏换镜头：摆好的姿势、站的地方都不动，个头跟着玩法走；出来再自己走回去 */
+    const q = open({ look: 'paper', mode: 'arrive' }); q.adv(1000); q.s.put({ x: 0, near: .3 }); q.s.pose('walkb', 0); q.s.setMode('play:4.6'); q.adv(3000); assert.strictEqual(q.s.actor.want, 'walkb'); assert(Math.abs(q.s.at().near - .3) < .001); const g = q.s.view; assert(Math.abs(g.hor - view('play', 390, 844).hor) < .1 && Math.abs(g.tall - 4.6 * (g.foot - g.hor) / 9.6) < .1); q.s.setMode('arrive'); q.adv(6000); assert(Math.abs(q.s.at().near - 1) < .01 && Math.abs(q.s.at().x + .42) < .01, '没走回去');
+  }
   { /* 按住只陷手指那一块，摸着跟手，松手弹回来停住，不再重画 */
     const q = open({ look: 'paper', mode: 'free' }); for (let i = 0; i < 400 && !q.s.ready; i++) q.adv(16); q.adv(600); const b = q.s.box(), x = b.x, y = b.bottom - b.h * .4; assert(q.s.press(x, y)); q.adv(200); let f = q.s.body.soft; assert(f && Math.abs(f.dy + .07) < .02 && Math.abs(f.dx) < .001, '没陷下去'); for (let i = 1; i < 9; i++) { assert(q.s.stroke(x + i * 6, y, 6, 0)); q.adv(16); } f = q.s.body.soft; assert(f.dx > .05 && f.dx <= .2, '没跟手 ' + f.dx); q.s.loose(); q.adv(100); assert(q.s.body.soft.dx < .05, '没弹回'); q.adv(1500); assert(!q.s.body.soft, '没停住'); assert(!q.s.stroke(5, 5, 6, 0), '不在身上也算');
   }

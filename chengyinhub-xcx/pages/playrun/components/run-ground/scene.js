@@ -101,7 +101,7 @@ function createScene(o) {
   function dress() {
     const n = theme(look, pal, mode); if (n === T) return; if (old) old.g.free(); old = null; if (reduced || !ground.ready) ground.free(); else old = { g: ground, T, t: now() }; if (n.key !== T.key) { fx.free(); } T = n; ground = create(make); ground.prepare(goal, T, scale); born = null; ver++;
   }
-  function setMode(m) { if (m === mode) return; mode = m; goal = viewOf(m, W, H); if (reduced) v = { ...goal }; light = null; dress(); const h = homeOf(m, goal); if (!away) { if (reduced) mover.place(h); else mover.to(h).then(() => { if (!mover.moving && /^walk/.test(actor.want || '')) actor.act('idle'); }); } mover.setView(goal); }
+  function setMode(m) { if (m === mode) return; mode = m; goal = viewOf(m, W, H); if (reduced) v = { ...goal }; light = null; dress(); const h = homeOf(m, goal); /* 小游戏里站哪由玩法说了算，自己不走 */ if (!away && !/^play/.test(m)) { if (reduced) mover.place(h); else mover.to(h).then(() => { if (!mover.moving && /^walk/.test(actor.want || '')) actor.act('idle'); }); } mover.setView(goal); }
 
   /* ---- 每帧一次 ---- */
   function frame() {

@@ -1,4 +1,5 @@
 /* 截图：真组件（连同 run-ground）放进无头浏览器，图用 tools/run-assets/pet-props，宠物用原型的切图。结果存 tests/playrun/pet/shots/e-*.jpg。
+   PET_2D=1 不带显卡参数：带着的时候无头浏览器会把很淡的渐变贴暗，地平线下面多一条，掷骰子以外的都该这样截
    node test/shot.js [move,games,ground,small,pets,road]      原型在 /tmp/proto（或 PET_PROTO=<site 目录>），宠物切图目录可用 PET_ART=<里面是 peng/idle@stage.webp> */
 /* 下面这些是网页里的，写在 evaluate 里用 */
 const { process, PET, CUR, THREE, PROPS, window, document, performance } = globalThis;
@@ -19,7 +20,7 @@ const turn = a => ({ mv: { a, v: 6, lift: a / 5 }, run: 'o.spin.rotation[o.ax]='
   tree: [{ mv: {}, t: 1.75, run: 'o.tick(1.75,.03)' }], seal: [{ mv: {}, run: '' }, { mv: { down: 1 }, ms: 115, run: 'o.hit();o.tick(1,.115)' }], boat: [.4, 2.2].map(t => ({ mv: {}, t, run: 'o.tick(' + t + ',.03)' })), doll: [.3, 3.6].map(t => ({ mv: {}, t, run: 'o.tick(' + t + ',.03)' })), column: [{ mv: {}, run: '' }], mailbox: [{ mv: {}, run: '' }]
 };
 (async () => {
-  const s = await serve(page()), base = 'http://127.0.0.1:' + s.address().port, br = await require('playwright').chromium.launch({ args: [...(process.env.PET_ARGS || '').split(' ').filter(Boolean), '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = new Set();
+  const s = await serve(page()), base = 'http://127.0.0.1:' + s.address().port, br = await require('playwright').chromium.launch({ args: [...(process.env.PET_ARGS || '').split(' ').filter(Boolean), ...(process.env.PET_2D ? [] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])] }), errs = new Set();
   const mini = async () => { const p = await br.newPage({ viewport: { width: 430, height: 932 } }); p.on('pageerror', e => errs.add(e.message)); p.setDefaultTimeout(120000); await p.goto(base + '/mini'); return p; };
   const sheet = async (name, cells, cols, w) => { const p = await br.newPage({ viewport: { width: cols * (w + 8) + 24, height: 600 } }), html = '<body style="margin:0;padding:8px;background:#8a8f98;font:13px \'Noto Sans CJK SC\',sans-serif"><main style="display:grid;gap:8px;grid-template-columns:repeat(' + cols + ',' + w + 'px)">' + cells.map(c => '<div><img style="width:100%;display:block" src="data:image/png;base64,' + c.b.toString('base64') + '">' + c.t + '</div>').join('') + '</main>'; await p.setContent(html); let q = 84, b; do { b = await p.locator('main').screenshot({ type: 'jpeg', quality: q }); q -= 8; } while (b.length > 300 * 1024 && q > 30); fs.writeFileSync(path.join(OUT, name + '.jpg'), b); console.log(name + '.jpg ' + (b.length / 1024).toFixed(0) + ' KB'); await p.close(); };
   /* 开一屏：leg 到站，开始玩，走 ms 毫秒；hand 是一串手势 */
