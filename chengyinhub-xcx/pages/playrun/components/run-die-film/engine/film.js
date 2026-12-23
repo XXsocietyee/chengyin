@@ -1,11 +1,11 @@
-/* 放图的骰子。接口和 run-die 的 makeDie、restDie 一样，换一行就能用；场景用 flat.js 的 createFlat。
-   图只管骰子自己的样子；在哪、多大、转多少、压多扁、影子、弹跳都在这里算。
-   松手就放 loop；点数到了，等 loop 转回第 0 帧那一刻换成 land-n，正好停稳时换成静止的一格。三段首尾相接，所以看不出接缝。
+/* 放图的骰子。接口和 run-die 的 makeDie、restDie 一样；场景用 flat.js 的 createFlat。
+   先画地面那格，再画骰子那格，同一个位置同样大小。骰子怎么转、怎么跳、影子多浓都在图里，这里只管整张图左右前后挪到哪。
+   松手就放 loop；点数到了，放完这一圈接 land-n（两边是同一个姿势）；最后一格停稳、灯没亮，淡 LIT 毫秒到静止的一格，灯就亮了。
    没有图：代码画的那颗站着等，点数一到直接出结果。 */
 const {clamp, ease, FC, NUMF, INR} = require('../../run-die/engine/geom');
 const {field, launch} = require('../../run-die/engine/roll');
-const {createPath} = require('./path'), {drawDie, drawLabel, rest: posed, front} = require('./plain'), {mix} = require('../../../skins/color.js');
-const RAD = 2.05, MIN = .9, LATE = 1.6, FADE = .09;
+const {createPath} = require('./path'), {waitNum} = require('./art'), {drawDie, drawLabel, rest: posed, front} = require('./plain'), {mix} = require('../../../skins/color.js');
+const RAD = 2.05, MIN = .9, LATE = 1.6, FADE = .09, LIT = 250;
 
 const stay = new WeakMap(), others = S => { if (!stay.has(S)) stay.set(S, new Set()); return stay.get(S); };
 const beside = n => FC.filter(f => f.v.filter(i => NUMF[n].v.includes(i)).length === 2).map(f => f.num).slice(0, 2).concat(n);
@@ -13,21 +13,25 @@ const beside = n => FC.filter(f => f.v.filter(i => NUMF[n].v.includes(i)).length
 /* 样子：放哪一格、颜色、影子、压扁。place 归外面管 */
 function sprite(S, R, n) {
   const V = S.view, A = S.art, T = S.tint, FL = INR * R, reduced = S.reduced;
-  let film = null, cur = null, old = null, mix1 = 1, rate = 1, kick = 0, kt = 9, hot = 0, want = 0, glow = T.glow, lamp = 0, lampTo = 0, off = false;
+  let film = null, cur = null, old = null, mix1 = 1, rate = 1, kick = 0, kt = 9, hot = 0, want = 0, dim = 0, dimTo = 0, out = 0, glow = T.glow, lamp = 0, lampTo = 0, off = false;
   const B = {
-    R, p: [0, FL, 0], angle: 0, visible: true, n, luck: 0, tone: null, text: null, burn: 0, drawn: null,
-    screen() { const [x, y, z] = B.p, c = V.proj(x, y, z); return {x: c.x, y: c.y, r: R * V.f / Math.hypot(x - V.dx, y - 9.6, z + V.dz)}; },
+    R, p: [0, FL, 0], angle: 0, visible: true, n, luck: 0, wait: false, tone: null, text: null, burn: 0, drawn: null,
+    screen(y) { const [x, , z] = B.p; if (y == null) y = B.p[1]; const c = V.proj(x, y, z); return {x: c.x, y: c.y, r: R * V.f / Math.hypot(x - V.dx, y - 9.6, z + V.dz)}; },
+    /* 灭下去几成：off 慢慢收，dark 说多少就多少 */
+    off(v) { dimTo = v; if (reduced) dim = v; }, dark(v) { out = v; },
     kick(v) { if (reduced) return; const k = Math.min(1, v); if (k > kick * Math.exp(-kt * 9)) { kick = k; kt = 0; } },
     heat(v) { want = v; }, light(v, c) { lampTo = v; if (c) glow = c; if (reduced) lamp = v; },
     /* 现在放片子的哪一帧；null 是静止 */
     film(f) { film = f; }, get filming() { return !!film; }, get blending() { return !!old; },
     /* 换样子时用多久化过去；不叫就是默认那一下 */
     fade(ms) { rate = 1 / Math.max(.001, (ms == null ? FADE * 1000 : ms) / 1000); },
-    kind() { const t = B.tone; return t === 'ok' || t === 'no' || t === 'crit' ? t : t === 'luck' ? 'luck5' : B.luck ? 'luck' + B.luck : ''; },
+    kind() { const t = B.tone; return t === 'luck' ? 'luck' + (B.luck || 5) : t || (B.wait && String(B.n) === String(waitNum(B.luck)) ? 'wait' + B.luck : ''); },
+    /* 合计不到 20 就直接放那个数的图；20 的图是金的、更大的没有图，都盖住朝人那面重写 */
+    pic() { const t = B.text; return t != null && /^1?\d$/.test(t) && +t > 0 ? {n: +t, text: null} : {n: B.n, text: t}; },
     /* 把要用的那几格先取好 */
-    ask(n2) { A.ask('', n2); const k = B.kind(); if (k) A.ask(k, n2); },
+    ask(n2) { const k = B.kind(), q = n2 === B.n ? B.pic().n : n2; if (k) A.ask(k, q); A.ask('', q); },
     step(dt) {
-      kt += dt; hot += (want - hot) * (reduced ? 1 : 1 - Math.exp(-dt * 7)); lamp += (lampTo - lamp) * (reduced ? 1 : 1 - Math.exp(-dt * 8));
+      kt += dt; hot += (want - hot) * (reduced ? 1 : 1 - Math.exp(-dt * 7)); lamp += (lampTo - lamp) * (reduced ? 1 : 1 - Math.exp(-dt * 8)); dim += (dimTo - dim) * (reduced ? 1 : 1 - Math.exp(-dt * 6));
       const s = look(); if (!cur || s.id !== cur.id) { old = cur && !reduced && !s.seam && B.visible ? cur : null; mix1 = old ? 0 : 1; cur = s; } else cur = s;
       if (old && (mix1 += dt * rate) >= 1) { old = null; mix1 = 1; rate = 1 / FADE; }
     },
@@ -35,31 +39,39 @@ function sprite(S, R, n) {
     seen() { const s = look(); return s.num === 'cap' ? 'cap' : +s.num; },
     free() { if (off) return; off = true; film = cur = old = null; S.remove(body); S.remove(shade); }
   };
-  const color = k => k === 'ok' ? T.ok : k === 'no' ? T.no : k === 'crit' ? T.crit : k === 'luck5' && B.tone === 'luck' ? T.lglow : /^luck/.test(k) ? T.luck[+k.slice(4) - 1] : null;
+  const color = k => k === 'ok' ? T.ok : k === 'no' ? T.no : k === 'crit' ? T.crit : /^luck/.test(k) ? T.lglow : null;
   /* 代码画的那颗：颜色跟着同一套规矩 */
-  const palette = k => { const c = color(k), L = B.luck, whole = k && !/^luck\d/.test(k) || B.tone === 'luck'; return {base: whole ? mix(T.base, c, .4) : T.base, ink: T.ink, edge: whole ? c : T.edge, tone: L ? f => f <= L ? T.luck[L - 1] : null : null}; };
+  const palette = k => { const c = color(k), L = B.luck, z = Math.max(dim, out) * .7, d = q => z > .01 ? mix(q, '#000000', z) : q; return {base: d(c ? mix(T.base, c, .4) : T.base), ink: d(T.ink), edge: d(c || T.edge), tone: L ? f => f <= L ? d(T.luck[L - 1]) : null : null}; };
   function look() {
     if (film) return film;
-    const k = B.kind(), n2 = B.n, tail = '|' + (B.text == null ? '' : B.text); let c = k ? A.have(k, n2) : null;
-    if (c) return {id: k + n2 + tail, cv: c.cv, num: c.num, text: B.text, k};
-    if ((c = A.have('', n2))) { const d = k && A.dye(n2, color(k)) || c; return {id: (k ? '~' + k : '') + n2 + tail, cv: d.cv, num: c.num, text: B.text, k}; }
-    const q = posed(n2); return {id: '*' + k + n2 + tail, q, num: n2 === 'cap' ? n2 : front(q), text: B.text, k};
+    const k = B.kind(), {n: n2, text} = B.pic(), tail = '|' + (text == null ? '' : text), g = /^wait/.test(k) ? 'wait' : k === 'crit' ? 'crit' : /^luck/.test(k) ? 'luck' : k ? 'face-' + k : 'face'; let c = k ? A.have(k, n2) : null;
+    if (c) return {id: k + n2 + tail, cv: c.cv, num: c.num, text, k, g};
+    if ((c = A.have('', n2))) { const col = k && color(k), d = col && A.dye(n2, col) || c; return {id: (k ? '~' + k : '') + n2 + tail, cv: d.cv, num: c.num, text, k, g}; }
+    const q = posed(n2); return {id: '*' + k + n2 + tail, q, num: n2 === 'cap' ? n2 : front(q), text, k, g};
   }
+  /* 格子正中横着是骰子中心，竖着在 cy；fill 是骰子半径占半格几成 */
+  const put = (g, img, sx, sy, r) => { const h = r / A.fill, c = A.cell; g.drawImage(img, sx, sy, c, c, -h, -2 * h * A.cy, 2 * h, 2 * h); };
   const paint = (g, s, r) => {
-    if (s.img || s.cv) { const h = r / A.fill, c = A.cell; s.img ? g.drawImage(s.img, s.sx, s.sy, c, c, -h, -h, 2 * h, 2 * h) : g.drawImage(s.cv, 0, 0, c, c, -h, -h, 2 * h, 2 * h); if (s.text != null) { g.scale(r, r); drawLabel(g, posed(s.num), palette(s.k), s.text); } }
-    else { g.scale(r, r); drawDie(g, s.q, palette(s.k), s.text); }
+    if (s.img || s.cv) {
+      put(g, s.img || s.cv, s.sx || 0, s.sy || 0, r); const z = Math.max(dim, out) * .7;
+      if (s.text != null) { g.save(); g.scale(r, r); drawLabel(g, posed(s.num), palette(s.k), s.text); g.restore(); }
+      if (s.cv && z > .01) { const m = A.dark(s.id.split('|')[0], s.cv); if (m) { const a = g.globalAlpha; g.globalAlpha = (a == null ? 1 : a) * z; put(g, m, 0, 0, r); g.globalAlpha = a == null ? 1 : a; } }
+    } else { g.scale(r, r); drawDie(g, s.q, palette(s.k), s.text); }
   };
   const body = {z: 0, far: () => B.p[2], draw2d(g) {
-    if (!B.visible || !cur) return; const c = B.screen(), a = kick * Math.exp(-kt * 9) * Math.cos(kt * 24) * .15, foot = c.r * .86;
+    if (!B.visible || !cur) return; const c = B.screen(B.p[1] - (cur.sub || 0)), a = kick * Math.exp(-kt * 9) * Math.cos(kt * 24) * .15, foot = c.r * .86;
     g.save(); g.translate(c.x, c.y + foot); g.scale(1 + a * .6, 1 - a); g.translate(0, -foot); if (B.angle) g.rotate(B.angle);
     if (old) { g.save(); paint(g, old, c.r); g.restore(); g.globalAlpha = clamp(mix1, 0, 1); }
     paint(g, cur, c.r); g.restore(); B.drawn = cur;
   }};
+  /* 地面：骰子离地越高越淡；滚的时候照清单一格一格给。地面图没来才用代码画的那摊 */
   const shade = {z: -2, draw2d(g) {
-    if (!B.visible) return; const [x, y, z] = B.p, c = V.proj(x, 0, z), r = B.screen().r, up = Math.max(0, y - FL) / R, w = r * (1.15 + up * .22), pool = (k, col, a) => {
+    if (!B.visible || !cur) return; const up = Math.max(0, B.p[1] - FL) / R, c = B.screen(FL), F = A.ground, m = old ? clamp(mix1, 0, 1) : 1, thin = Math.pow(1 + up / 2, -2) * (1 - Math.max(dim, out) * .5);
+    if (F && F.img) { g.save(); g.translate(c.x, c.y); [[old, 1 - m], [cur, m]].forEach(([s, a]) => { if (!s || a < .01) return; const q = F.at(s.g); g.globalAlpha = thin * a * (s.ga == null ? 1 : s.ga); put(g, F.img, q.sx, q.sy, c.r); }); g.restore(); return; }
+    const p = V.proj(B.p[0], 0, B.p[2]), w = c.r * (1.15 + up * .22), pool = (k, col, a) => {
       if (a < .01) return; const G = g.createRadialGradient(0, 0, 0, 0, 0, 1), q = S.rgb(col); G.addColorStop(0, `rgba(${q},${a})`); G.addColorStop(.5, `rgba(${q},${a * .55})`); G.addColorStop(1, `rgba(${q},0)`);
-      g.save(); g.translate(c.x, c.y - r * .1); g.scale(w * k, w * k * .34); g.fillStyle = G; g.fillRect(-1, -1, 2, 2); g.restore(); };
-    pool(1, '#000000', .5 / (1 + up * 1.4)); pool(1.9, glow, clamp(hot * .34 + lamp * .5, 0, .8) / (1 + up * .7));
+      g.save(); g.translate(p.x, p.y - c.r * .1); g.scale(w * k, w * k * .34); g.fillStyle = G; g.fillRect(-1, -1, 2, 2); g.restore(); };
+    pool(1, '#000000', .5 / (1 + up * 1.4)); pool(1.9, glow, clamp(hot * .34 + lamp * .5, 0, .8) / (1 + up * .7) * (1 - Math.max(dim, out)));
   }};
   S.add(shade); S.add(body);
   return B;
@@ -68,11 +80,17 @@ function sprite(S, R, n) {
 function makeFilm(S, o) {
   o = o || {};
   const V = S.view, A = S.art, R = RAD, FL = INR * R, D = o.d || V.dist(V.Y(.93)), B = sprite(S, R, 20), fns = new Set(), home = {x: V.dx, y: FL, z: -V.dz - D}, rnd = o.random || Math.random;
-  let mode = '', path = null, loop = A.loop(), land = null, at = 0, ph = 'loop', speed = 1, aim = null, hand = null, fed = false, vel = [0, 0, 0], w = 0, spun = 0, held = 0, hot = 0, ext = null, vy = 0, y = 0, tm = 0, ms = 0, since = 0, n = null, tense = 0, hi = 0, slow = false, rush = false, off = false, crit = false, called = null, res = null, turn = null, back = null, hint = null, waits = [], log = {};
-  const emit = (k, d) => [...fns].forEach(f => f(k, d)), face0 = () => B.luck === 5 ? 'cap' : B.luck || 20;
+  let mode = '', path = null, loop = A.loop(), land = null, at = 0, ph = 'loop', aim = null, hand = null, fed = false, vel = [0, 0, 0], w = 0, spun = 0, spun0 = 0, held = 0, hot = 0, ext = null, vy = 0, y = 0, lift = 0, fall = 0, hop = 0, k0 = 0, pace = 1, tm = 0, ms = 0, since = 0, n = null, tense = 0, hi = 0, slow = false, rush = false, off = false, crit = false, called = null, res = null, turn = null, back = null, hint = null, waits = [], log = {};
+  const emit = (k, d) => [...fns].forEach(f => f(k, d)), face0 = () => waitNum(B.luck);
   const show = k => { B.n = k; B.ask(k); };
-  const frame = (c, i, id) => { const f = Math.min(c.frames - 1, Math.floor(i)); return {id, img: c.img, sx: f % c.cols * A.cell, sy: Math.floor(f / c.cols) * A.cell, f, seam: false}; };
-  const local = () => ({x: B.p[0] - V.dx, y: B.p[1], d: -B.p[2] - V.dz}), put = p => { B.p = [p.x + V.dx, p.y, -p.d - V.dz]; };
+  const frame = (c, i, part) => { const f = Math.min(c.frames - 1, Math.floor(i)), ga = A.shadow[part][f]; return {id: part === 'loop' ? part : 'land' + n, img: c.img, sx: f % c.cols * A.cell, sy: Math.floor(f / c.cols) * A.cell, f, g: 'roll', ga: ga == null ? 1 : ga, seam: part === 'land'}; };
+  /* 拎在手里转：图里那一下跳减掉，手在哪骰子就在哪。跳多高从影子多浓反推 */
+  const inHand = () => { const s = frame(loop, at, 'loop'); s.sub = (Math.pow(s.ga, -.5) - 1) * 2 * R; s.ga = 1; return s; };
+  const local = () => ({x: B.p[0] - V.dx, d: -B.p[2] - V.dz}), put = p => { B.p = [p.x + V.dx, FL + lift + (p.y || 0), -p.d - V.dz]; };
+  /* 一圈里第几格磕地，头尾都算 */
+  const marks = () => { const q = A.touch.loop; return [0, ...(q.length ? q : [loop.frames / 3, loop.frames * 2 / 3]), loop.frames]; };
+  const leg = go => { const m = marks(); hop = 0; while (at >= m[hop + 1]) hop++; const a = m[hop], b = m[hop + 1]; k0 = (at - a) / (b - a); go((b - at) / A.fps); };
+  const roam = () => { const m = marks(), k = (at - m[hop]) / (m[hop + 1] - m[hop]); if (path.to((k - k0) / (1 - k0))) bounce({v: .35, wall: true}); };
   /* 过 t 毫秒叫一声；提前作废也叫，不让人干等 */
   const later = (t, v) => { if (S.reduced || !(t > 0)) return Promise.resolve(v); return new Promise(r => waits.push({t: t / 1000, r: () => r(v)})); };
   const flush = () => { const q = waits; waits = []; q.forEach(e => e.r()); };
@@ -82,7 +100,7 @@ function makeFilm(S, o) {
   /* 上一段 loop 没下来就再要一次 */
   const refill = () => { if (!loop || loop.bad) { if (loop) loop.free(); loop = A.loop(); } };
 
-  put({x: 0, y: FL, d: D}); B.luck = clamp(Math.round(+o.luck || 0), 0, 5); show(face0());
+  put({x: 0, d: D}); B.wait = true; B.luck = clamp(Math.round(+o.luck || 0), 0, 5); show(face0());
   if (o.hidden) B.visible = false; else if (!S.reduced && !o.quiet) { y = 9; mode = 'drop'; }
 
   function pull(p, dt) {
@@ -92,8 +110,8 @@ function makeFilm(S, o) {
     held += dt; hot += (clamp(.62 * (1 - Math.exp(-held / 1.1)) + clamp(Math.hypot(...vel) / 34, 0, 1) * .55, 0, 1) - hot) * (1 - Math.exp(-dt * 7));
   }
   const settle = () => {
-    if (!path || mode !== 'roll') return; if (!path.over) { path.stop(); log.cut = true; }
-    put(path.p); B.angle = 0; path = null; mode = 'rest'; crit = n === 20; B.film(null); show(n); if (S.reduced) B.fade(0);
+    if (!path || mode !== 'roll') return; const whole = ph === 'land' && at >= land.frames - 1; if (!whole) { path.stop(); log.cut = true; }
+    lift = 0; put(path.p); B.angle = 0; path = null; mode = 'rest'; crit = n === 20; B.film(null); show(n); B.fade(S.reduced ? 0 : whole ? LIT : null);
     const face = B.seen(), r = {n, face}; log.ms = ms; B.light(.5, S.tint.glow); B.heat(.3); emit('settle', {n}); const f = res; res = null; f && f(r);
   };
   const bounce = q => { B.kick(.3 + q.v * .7); emit('bounce', {i: hi++, v: q.v, wall: q.wall}); };
@@ -105,15 +123,21 @@ function makeFilm(S, o) {
     at: () => B.screen(),
     on(f) { fns.add(f); return () => fns.delete(f); },
     show() { B.visible = true; if (S.reduced) return; y = 1.3; vy = 0; if (mode === '' || mode === 'drop') mode = 'drop'; B.kick(.8); },
-    hint() { if (path || turn || mode === 'held' || mode === 'drop' || mode === 'back') return false; if (S.reduced) { ext = .7; return true; } hint = {t: 0, p: B.p.slice()}; B.kick(.7); return true; },
-    grab() { if (path || off) return; if (hint) B.p = hint.p; still(); back && back.res(); back = null; plain(); mode = 'held'; held = 0; vel = [0, 0, 0]; aim = null; w = spun = 0; refill(); },
-    spin(dx, dy) { w = clamp(w + dx * .02, -5, 5); spun += Math.hypot(dx, dy); at += (Math.abs(dx) + Math.abs(dy)) * .12; if (mode === 'held' && spun > 30 && ready()) hand = loop; },
+    /* 示范：自己抬一下、往前送一下。p 从 0 到 1 是走到哪了，由 core/nudge.js 数；0 是原位 */
+    hint(p) {
+      if (path || turn || mode === 'held' || mode === 'drop' || mode === 'back') return false; if (!(p > 0)) { if (hint) { B.p = hint; hint = null; B.kick(.3); } return true; } if (!hint) { if (p > .15) return false; hint = B.p.slice(); B.kick(.7); }
+      B.p = [hint[0], hint[1] + 1.5 * Math.sin(Math.PI * p), hint[2] - 2.4 * Math.sin(Math.PI * Math.pow(p, 1.5))]; return true;
+    },
+    wait(on) { ext = on ? .7 : null; },
+    grab() { if (path || off) return; if (hint) B.p = hint; still(); back && back.res(); back = null; plain(); B.wait = true; show(face0()); mode = 'held'; held = 0; vel = [0, 0, 0]; aim = null; w = spun = spun0 = 0; hand = null; refill(); },
+    spin(dx, dy) { spun0 = Math.min(A.fps, spun0 + Math.hypot(dx, dy) * .9); w = clamp(w + dx * .02, -5, 5); spun += Math.hypot(dx, dy); if (hand) w = 0; if (mode === 'held' && spun > 30 && ready()) { hand = loop; w = 0; } },
     carry(p, dt) { if (path) return; if (mode !== 'held') K.grab(); aim = p; if (dt) { fed = true; pull(p, dt); } },
     throw(v, q) {
-      if (path || off) return; if (hint) B.p = hint.p; still(); back && back.res(); back = null; aim = null; flush(); plain(); B.fade(); refill();
-      const l = launch(v, [B.p[0] - V.dx, Math.max(FL, B.p[1]), B.p[2] + V.dz], R, rnd, 20); mode = 'roll'; ph = 'loop'; crit = false; called = null; n = null; ms = q && q.late ? MIN : 0; since = 0; hi = 0; slow = rush = false; tense = q && q.tense || 0; log = {power: l.power, waits: 0}; if (hand) hand = null; held = 0;
+      if (path || off) return; if (hint) B.p = hint; still(); back && back.res(); back = null; aim = null; flush(); plain(); B.wait = false; B.fade(); refill();
+      const l = launch(v, [B.p[0] - V.dx, Math.max(FL, B.p[1]), B.p[2] + V.dz], R, rnd, 20); mode = 'roll'; ph = 'loop'; crit = false; called = null; n = null; ms = q && q.late ? MIN : 0; since = 0; hi = 0; slow = rush = false; tense = q && q.tense || 0; log = {power: l.power, waits: 0}; held = 0;
+      const sub = hand && ready() ? inHand().sub : 0; lift = B.p[1] - FL - sub; fall = 0; if (!hand || !ready()) at = 0; else at %= loop.frames; hand = null;
       path = createPath({...local(), FL, R, field: field(V), avoid: [...others(S)].map(a => { const c = a.at(); return {x: c.x - V.W / 2, y: c.y - V.hz, r: c.r}; }), r: rnd});
-      if (S.reduced) return; path.launch(l); if (!ready()) { path.stand(); ph = 'stand'; } B.kick(.3 + .4 * l.power); B.heat(.3 + hot * .5); hot = 0;
+      if (S.reduced) return; if (ready()) leg(T => path.launch(l, T)); else { path.stand(); ph = 'stand'; } B.kick(.3 + .4 * l.power); B.heat(.3 + hot * .5); hot = 0;
     },
     land(k, q) {
       if (called) return called; k = Math.round(+k); if (!(k >= 1 && k <= 20)) return Promise.reject(new Error('点数要在 1～20'));
@@ -124,64 +148,68 @@ function makeFilm(S, o) {
     },
     abort() {
       if (off) return Promise.resolve(); if (path && n != null) return called; if (!path && mode !== 'held') return Promise.resolve();
-      path = null; aim = null; still(); plain(); B.film(null); show(face0()); const to = [home.x, FL, home.z];
+      path = null; aim = null; still(); plain(); lift = 0; B.wait = true; B.film(null); show(face0()); const to = [home.x, FL, home.z];
       if (S.reduced) { B.p = to; B.angle = 0; mode = ''; return Promise.resolve(); }
       return new Promise(r => { const a = B.p.slice(); mode = 'back'; back = {a, to, an: B.angle, a1: Math.round(B.angle / 2 / Math.PI) * 2 * Math.PI, t: 0, d: clamp(Math.hypot(a[0] - to[0], a[2] - to[2]) / 26, .34, .6), res: r}; });
     },
     skip() { if (!path) return; rush = true; if (n != null) { dropLand(); settle(); } },
     luck(k, q) {
       k = clamp(Math.round(+k || 0), 0, 5); const a = B.luck; if (a === k) return Promise.resolve(k); q = q || {}; const t = q.ms === 0 ? 0 : q.ms || (q.burn ? 700 : 260 + 130 * Math.abs(k - a));
-      B.fade(t); if (q.burn && k < a) B.kick(1); B.luck = k; show(B.n); return later(t, k);
+      B.fade(t); if (q.burn && k < a) B.kick(1); B.luck = k; show(B.n === 'cap' && k < 5 ? k || 20 : B.n); return later(t, k);
     },
     /* 1～4 那一面朝人，5 是五瓣那朵朝人，0 转回 20；6 以上就是那个数 */
     turn(k, q) {
-      k = clamp(Math.round(+k || 0), 0, 20); if (path || mode === 'held' || mode === 'back') return Promise.resolve(k); if (hint) { B.p = hint.p; hint = null; } still();
-      if (mode === 'rest') { plain(); mode = ''; } const to = k === 5 ? 'cap' : k || 20, t = S.reduced ? 0 : Math.max(80, q && q.ms || 320); B.text = null; B.ask(to);
+      k = clamp(Math.round(+k || 0), 0, 20); if (path || mode === 'held' || mode === 'back') return Promise.resolve(k); if (hint) { B.p = hint; hint = null; } still();
+      if (mode === 'rest') { plain(); mode = ''; } B.wait = true; const to = k === 5 ? 'cap' : k || 20, t = S.reduced ? 0 : Math.max(80, q && q.ms || 320); B.text = null; B.ask(to);
       if (!t) { show(to); B.fade(0); return Promise.resolve(k); }
       return new Promise(r => { turn = {to, t: 0, d: t / 1000, res: () => { show(to); r(k); }}; });
     },
-    face(s, q) { const t = s == null ? null : String(s), ms2 = q && q.ms != null ? q.ms : 240; if ((B.text == null ? String(B.n) : B.text) === (t == null ? String(B.n) : t)) return Promise.resolve(); B.text = t; B.fade(ms2); if (ms2) B.kick(.7); return later(ms2); },
+    face(s, q) { const t = s == null ? null : String(s), ms2 = q && q.ms != null ? q.ms : 240; if ((B.text == null ? String(B.n) : B.text) === (t == null ? String(B.n) : t)) return Promise.resolve(); B.text = t; B.ask(B.n); B.fade(ms2); if (ms2) B.kick(.7); return later(ms2); },
     glow(k) {
       const T = S.tint; if (k === 'luck') { B.tone = 'luck'; B.fade(120); B.light(1, T.lglow); B.kick(1); B.heat(.5); show(B.n); return; }
       B.tone = k === 'crit' || k === true && crit ? 'crit' : k === true ? 'ok' : k === false ? 'no' : null; B.fade(k === false ? 340 : 220); show(B.n);
       B.light(k == null ? .5 : k ? 1 : .6, B.tone === 'crit' ? T.crit : k === true ? T.ok : k === false ? T.no : T.glow); if (k != null) { B.kick(k ? 1 : .35); B.heat(k ? .34 : .12); }
     },
     heat(k) { ext = k == null ? null : clamp(k, 0, 1); },
-    reset() { if (path) return; plain(); crit = false; ext = null; called = null; mode = 'rest'; show(B.n); },
+    reset() { if (path) return; plain(); crit = false; ext = null; called = null; mode = 'rest'; B.wait = false; show(B.n); },
     free() { if (off) return; off = true; path = null; turn = back = hint = null; waits = []; fns.clear(); res = null; if (loop) loop.free(); loop = null; dropLand(); B.free(); S.remove(me); },
     /* 换渲染时接着上一颗：放到哪、已经停好的点数。都不出事件 */
     move(p) { B.p = [p.x, Math.max(FL, p.y), p.z]; y = vy = 0; if (mode === 'drop') mode = ''; },
-    place(k, p) { if (p) K.move(p); B.p[1] = FL; mode = 'rest'; crit = k === 20; called = Promise.resolve({n: k, face: k}); show(k); B.fade(0); B.light(.5, S.tint.glow); return called; }
+    place(k, p) { if (p) K.move(p); B.p[1] = FL; mode = 'rest'; B.wait = false; crit = k === 20; called = Promise.resolve({n: k, face: k}); show(k); B.fade(0); B.light(.5, S.tint.glow); return called; }
   };
 
+  /* 从手里的高度落到地上；之后的跳都在图里 */
+  const sinkLift = dt => { if (lift > 0) { fall += 50 * dt; lift = Math.max(0, lift - fall * dt); } else lift *= Math.exp(-dt * 14); };
   function rolling(dt) {
-    ms += dt; if (n != null) since += dt;
+    ms += dt; if (n != null) since += dt; sinkLift(dt); B.angle *= Math.exp(-dt * 12);
     if (ph === 'loop' && !ready()) { ph = 'stand'; path.stand(); }
     if (ph === 'land') {
-      at += dt * A.fps * land.k; const hit = path.step(dt); if (!slow && at >= land.frames * .42) { slow = true; emit('slow', {near: beside(n)}); }
-      if (off) return; put(path.p); B.angle = path.angle; hit.forEach(q => off || bounce(q)); if (off || !path) return;
-      B.film({...frame(land, at, 'land' + n), seam: true}); if (path.over) { settle(); } return;
+      const was = at; at += dt * A.fps * pace; const end = land.frames - 1; path.ending(Math.min(1, at / end)); put(path.p); B.film(frame(land, at, 'land'));
+      for (const [i, t] of A.touch.land.entries()) if (was < t && at >= t) { bounce({v: [.4, .2][i] || .1, wall: false}); if (off || !path) return; }
+      if (!slow && at >= end * .42) { slow = true; emit('slow', {near: beside(n)}); if (off || !path) return; }
+      if (at >= end) settle(); return;
     }
-    const hit = path.step(dt); put(path.p); B.angle = path.angle;
-    let ground = false; for (const q of hit) { bounce(q); if (off || !path) return; if (!q.wall) { ground = true; log.waits++; speed = .82 + rnd() * .42; } }
     if (ph === 'stand') {
+      const ground = path.wait(dt); put(path.p); if (ground) { bounce({v: .2, wall: false}); if (off || !path) return; }
       if (n != null && (rush || since > .12)) return settle();
-      if (ground && n == null && ready()) { ph = 'loop'; at = 0; path.go(); }
+      if (ground && n == null && ready()) { ph = 'loop'; at = 0; leg(T => path.next(T)); }
       return;
     }
-    /* 图没下来，或者等它太久：下一次磕地就直接出结果 */
-    if (n != null && (land.bad || since > LATE && !land.img)) { if (ground || since > LATE + .7) { settle(); dropLand(); } else B.film(frame(loop, at, 'loop')); return; }
-    const go = n != null && land.img && ms >= MIN; rate += ((go ? 1.32 : speed) - rate) * (1 - Math.exp(-dt * 5)); at += dt * A.fps * rate;
-    if (at >= loop.frames) {
-      at %= loop.frames;
-      if (go) {
-        const T = Math.max(land.frames / A.fps * (1 + .22 * tense), .7); land.k = land.frames / A.fps / T; at = Math.min(at, 1); ph = 'land'; log.seam = {waited: ms, at}; path.finish(T);
-        B.film({...frame(land, at, 'land' + n), seam: true}); B.kick(.2); loop.free(); loop = null; A.ask('', n); return;
+    at += dt * A.fps; const m = marks(), ground = at >= m[hop + 1];
+    if (ground) {
+      roam(); if (off || !path) return; bounce({v: Math.max(.35, .8 * Math.pow(.78, log.waits++)), wall: false}); if (off || !path) return;
+      if (at >= loop.frames) {
+        at %= loop.frames;
+        if (n != null && land.img && ms >= MIN) {
+          pace = 1 / (1 + .22 * tense); ph = 'land'; log.seam = {waited: ms, at}; path.finish((land.frames - 1) / A.fps / pace); path.ending(at / (land.frames - 1)); put(path.p); B.film(frame(land, at, 'land')); loop.free(); loop = null; A.ask('', n); return;
+        }
       }
+      leg(T => path.next(T));
     }
-    B.film(frame(loop, at, 'loop'));
+    roam(); if (off || !path) return; put(path.p); B.film(frame(loop, at, 'loop'));
+    /* 图没下来，或者等它太久：下一次磕地就直接出结果 */
+    if (n != null && (land.bad || since > LATE && !land.img) && (ground || since > LATE + .7)) { settle(); dropLand(); }
   }
-  let rate = 1;
   const me = {z: 1, step(dt) {
     if (off) return; tm += dt;
     if (waits.length) { const q = waits.filter(e => (e.t -= dt) <= 0); waits = waits.filter(e => e.t > 0); q.forEach(e => e.r()); }
@@ -189,12 +217,11 @@ function makeFilm(S, o) {
     if (mode !== 'roll' && land && !B.blending && !B.filming) dropLand();
     if (mode !== 'roll' && !loop && !land) loop = A.loop();
     if (turn) { turn.t += dt / turn.d; const u = clamp(turn.t, 0, 1); if (u > .4 && B.n !== turn.to) { B.fade(turn.d * 500); B.n = turn.to; } B.angle = Math.sin(u * Math.PI * 2) * .16 * (1 - u); if (u >= 1) { const q = turn; turn = null; B.angle = 0; q.res(); } }
-    if (hint) { hint.t += dt / .95; const u = clamp(hint.t, 0, 1), a = Math.sin(Math.PI * u), b = Math.sin(Math.PI * Math.pow(u, 1.5)); B.p = [hint.p[0], hint.p[1] + 1.5 * a, hint.p[2] - 2.4 * b]; if (u >= 1) { B.p = hint.p; hint = null; B.kick(.3); } }
     if (back) { const b = back; b.t += dt / b.d; const u = ease(clamp(b.t, 0, 1)); B.p = [0, 1, 2].map(j => b.a[j] + (b.to[j] - b.a[j]) * u); B.p[1] += Math.sin(Math.PI * u) * 2.2; B.angle = b.an + (b.a1 - b.an) * u; if (u >= 1) { back = null; mode = ''; B.angle = 0; B.kick(.6); b.res(); } }
     if (mode === 'drop') { vy -= 62 * dt; y += vy * dt; if (y <= 0) { y = 0; if (vy < -5) { B.kick(clamp(-vy / 24, .2, 1)); vy *= -.34; } else { vy = 0; mode = ''; } } B.p[1] = FL + y; }
     if (mode === 'held') {
       if (aim && !fed) pull(aim, dt); fed = false; if (!S.reduced) B.angle += w * dt; w *= Math.exp(-dt * 2.4); B.heat(Math.max(ext || 0, hot));
-      if (hand && loop && loop.img) { at = (at + Math.abs(w) * dt * 5) % loop.frames; B.film(frame(loop, at, 'loop')); }
+      if (hand && loop && loop.img) { B.angle *= Math.exp(-dt * 12); at = (at + spun0 * dt) % loop.frames; spun0 *= Math.exp(-dt * 2.4); B.film(inHand()); }
     } else if (mode === '') { hand = null; B.heat(Math.max(ext || 0, S.reduced ? .12 : .10 + .05 * Math.sin(tm * 1.9))); } else if (mode === 'roll' && ext != null) B.heat(ext);
     B.step(dt);
   }};
@@ -205,14 +232,16 @@ function makeFilm(S, o) {
 /* 静止放在地上的一颗：宠物的那颗。roll(k) 原地颠几下，换成新的数；没有图可放，所以换数在离地最高的那一下 */
 function restFilm(S, {n, x, d, scale, off: dark}) {
   const V = S.view, R = RAD * (scale || 1), FL = INR * R, B = sprite(S, R, 20), set = others(S), T = S.tint; let on = true, num = n, y = 0, vy = 0, act = null;
-  const put = k => { const big = +k > 20 || !NUMF[+k]; B.n = big ? 20 : +k; B.text = big ? String(k) : null; B.ask(B.n); }, h = V.ground(d, x); B.p = [h[0], FL, h[2]]; put(n); if (!dark) { B.light(.5, T.glow); B.heat(.3); }
+  const put = k => { const big = +k > 20 || !NUMF[+k]; B.n = big ? 20 : +k; B.text = big ? String(k) : null; B.ask(B.n); }, h = V.ground(d, x); B.p = [h[0], FL, h[2]]; put(n); if (dark) B.off(.45); else { B.light(.5, T.glow); B.heat(.3); }
   const end = () => { const a = act; act = null; put(a.k); B.angle = 0; num = a.k; B.light(.5, T.glow); a.res(a.k); };
   const K = {
     get n() { return num; }, body: B, film: true, at: () => B.screen(),
-    glow(s) { if (s === 'off') { B.tone = null; B.light(0); B.heat(.06); return; } B.tone = s === true ? 'ok' : s === false ? 'no' : s === 'crit' ? 'crit' : null; B.fade(220); B.ask(B.n); B.light(s == null ? .5 : 1, s === true ? T.ok : s === false ? T.no : s === 'crit' ? T.crit : T.glow); if (s != null) B.kick(.8); },
+    glow(s) { B.off(s === 'off' ? .45 : 0); if (s === 'off') { B.tone = null; B.light(0); B.heat(.06); return; } B.tone = s === true ? 'ok' : s === false ? 'no' : s === 'crit' ? 'crit' : null; B.fade(220); B.ask(B.n); B.light(s == null ? .5 : 1, s === true ? T.ok : s === false ? T.no : s === 'crit' ? T.crit : T.glow); if (s != null) B.kick(.8); },
     heat(k) { B.heat(clamp(k || 0, 0, 1)); },
+    /* 压灭几成，0 还原；挪到地上另一处，世界坐标，d 是 -z */
+    dark(k) { B.dark(clamp(k || 0, 0, 1)); }, place(q) { if (act) return; B.p[0] = q.x; B.p[2] = -q.d; },
     hop(v) { B.kick(.35); if (S.reduced) return; vy = v || 9; y = Math.max(y, .001); },
-    roll(k) { if (act) end(); B.tone = null; B.light(0, T.glow); return new Promise(res => { act = {k, res, i: 0, a: 0}; A(k); if (S.reduced) return end(); vy = 17; y = Math.max(y, .001); }); },
+    roll(k) { if (act) end(); B.off(0); B.tone = null; B.light(0, T.glow); return new Promise(res => { act = {k, res, i: 0, a: 0}; A(k); if (S.reduced) return end(); vy = 17; y = Math.max(y, .001); }); },
     free() { if (!on) return; on = false; act = null; set.delete(K); B.free(); S.remove(me); }
   };
   const A = k => S.art.ask('', +k > 20 ? 20 : +k);

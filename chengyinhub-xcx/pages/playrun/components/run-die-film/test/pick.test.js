@@ -23,7 +23,7 @@ test('正在滚的时候换：点数不变，只停一次，位置接得上；�
   }
 });
 test('别的时候换：停好的还是那个数、那个颜色；拎着接着拎；没回的都回', async () => {
-  const S = scene(), W = world(), K = linkDie(D.makeDie(S, {luck: 2}), {luck: 2}), ev = []; S.tick(1500); K.throw(); const p = K.land(14); K.skip(); await p; K.face('19'); S.tick(500); K.glow(true); K.on(k => ev.push(k)); const wait = K.luck(0, {burn: true}); K.swap(o => makeFilm(W.S, o)); assert.equal(await wait, 0); await W.tick(300); assert.equal(W.face(K.body), 14); assert.equal(K.body.drawn.text, '19'); assert.match(K.body.drawn.id, /^ok/); assert.deepEqual(ev, []); assert.equal(await K.land(14), await p);
+  const S = scene(), W = world(), K = linkDie(D.makeDie(S, {luck: 2}), {luck: 2}), ev = []; S.tick(1500); K.throw(); const p = K.land(14); K.skip(); await p; K.face('19'); S.tick(500); K.glow(true); K.on(k => ev.push(k)); const wait = K.luck(0, {burn: true}); K.swap(o => makeFilm(W.S, o)); assert.equal(await wait, 0); await W.tick(300); assert.equal(W.face(K.body), 19); assert.match(K.body.drawn.id, /^ok/); assert.deepEqual(ev, []); assert.equal(await K.land(14), await p);
   const S2 = scene(), W2 = world(), Q = linkDie(D.makeDie(S2)); S2.tick(1500); Q.grab(); Q.carry({x: 280, y: 500}); S2.tick(500); Q.swap(o => makeFilm(W2.S, o)); await W2.tick(600); assert.equal(Q.state, 'held'); assert.ok(Math.abs(Q.at().x - 280) < 8); Q.throw([0, -1]); assert.equal((await W2.until(Q.land(3))).r.face, 3);
 });
 test('单独一颗走一局：扔、问、滚着换、点数到、停；8 秒没回来收回去再问', async () => {

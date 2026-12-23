@@ -10,7 +10,7 @@ function linkDie(first, o) {
   const go = () => { const me = d; d.land(n, how).then(r => { if (off || me !== d || !res) return; st = 'done'; const f = res; res = null; f(r); }); };
   const K = {
     get inner() { return d; }, get body() { return d.body; }, get home() { return d.home; }, get pos() { return d.pos; }, get r() { return d.r; }, get state() { return d.state; }, get log() { return d.log; },
-    at: () => d.at(), on(f) { fns.add(f); return () => fns.delete(f); }, hint: () => d.hint(), heat: k => d.heat(k),
+    at: () => d.at(), on(f) { fns.add(f); return () => fns.delete(f); }, hint: p => d.hint(p), wait: on => d.wait(on), heat: k => d.heat(k),
     show() { vis = true; if (st === 'hidden') st = 'idle'; d.show(); },
     grab() { if (st === 'roll') return; st = 'held'; text = null; glow = undefined; turned = 0; d.grab(); },
     spin: (x, y) => d.spin(x, y), carry(p, dt) { if (st === 'roll') return; if (st !== 'held') K.grab(); aim = p; d.carry(p, dt); },
