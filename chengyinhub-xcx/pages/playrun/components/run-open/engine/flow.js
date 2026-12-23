@@ -175,15 +175,20 @@ function createOpen(o) {
     st = 'tuck';
     say('keep', p.reduced ? 1400 : 1900);
     if (p.reduced) { io.feel('clue'); return L.later(120, () => { st = 'done'; done({ clue: false }); }); }
-    cue('pet', 'act', 'talk', 900); cue('pet', 'hop', 1);
+    cue('pet', 'act', 'talk', 900);
+    L.later(0, () => wave(r));      // 下一格再摆纸：这一刻外面给的 geo 还是上一步的，宠物已经不在那儿了
+  }
+  function wave(r) {
     const foot = view.feet(geo().pet);
-    const card = (d, x, y, rot, s, o) => {
-      const q = view.proj(foot.d + d, foot.x + x, y);
-      return { w: n2(4.6 * q.k), h: n2(3.2 * q.k), line: n2(Math.max(1, 0.07 * q.k)), css: `transform:translate(${px(q.x)},${px(q.y)}) translate(-50%,-50%) rotate(${(-rot * 57.3).toFixed(2)}deg) scale(${s.toFixed(3)});opacity:${o == null ? 1 : o.toFixed(3)}` };
+    cue('pet', 'hop', 1);
+    /* a、b：左边、右边各被身子吃掉几成 */
+    const card = (d, x, y, rot, s, a, b) => {
+      const q = view.proj(foot.d + d, foot.x + x, y), w = 4.6 * q.k, l = w * (a || 0), wide = Math.max(0, w * (1 - (b || 0)) - l);
+      return { w: n2(w), h: n2(3.2 * q.k), l: n2(l), wide: n2(wide), line: n2(Math.max(1, 0.07 * q.k)), mid: n2(w / 2 - l), css: `transform:translate(${px(q.x)},${px(q.y)}) translate(-50%,-50%) rotate(${(-rot * 57.3).toFixed(2)}deg) scale(${s.toFixed(3)})` };
     };
     const put = (...a) => set({ mode: 'tuck', paper: card(...a) });
-    // 塞到身子后面：画在普通视图上挡不住，过了身子那条线就很快淡掉
-    const stow = u => { const k = ease(u); return card(-1.2 + 2.6 * k, -4.9 + 4.7 * k, 6.4 - 5 * k, k * 1.1, 1 - 0.35 * k, Math.max(0, Math.min(1, 1 - (k - 0.46) * 6))); };
+    // 塞到身子后面：原型是真的插进身子里，两三格之内从左边吃到只剩一角，再全没。普通视图挡不住，就照样把纸裁窄，不淡
+    const stow = u => { const k = ease(u), c = Math.max(0, Math.min(1, (k - 0.36) / 0.18)); return card(-1.2 + 2.6 * k, -4.9 + 4.7 * k, 6.4 - 5 * k, k * 1.1, 1 - 0.35 * k, c * 0.7, c * 0.3); };
     L.tween(520, u => put(-1.2, -4.9, 6.4 + Math.sin(u * 13) * 0.5, Math.sin(u * 13) * 0.34, Math.max(0.01, Math.min(1, u * 5))), () => {
       cue('pet', 'act', 'sniff', 500);
       // 原型塞的同时就开始分点：塞到一半的纸和塞完那一下，都交给 run-points 接着演；没人接就自己演完
@@ -201,11 +206,14 @@ function createOpen(o) {
     st = 'share';
     set({ mode: 'share', sparks: [], trails: [] });
     say('share', 1900, k); cue('pet', 'act', 'poke', 1000);
+    let a = null;
+    L.later(0, () => { a = geo().rival; });      // 晚一格再看：这一刻外面给的 geo 还是上一步的
     let n = r.start.base - k, left = k;
-    const g = geo(), a = g.rival, q = g.die, P = path(p.look), dx = q.x - a.x, dy = q.y - a.y;
+    const P = path(p.look);
     for (let i = 0; i < k; i++) L.later(260 + i * 130, () => {
       const id = nid++; let j = 0;
       cue('pet', 'squash', -2.4); cue('rival', 'heat', 0.8 - 0.5 * (i + 1) / k);
+      const q = geo().die, dx = q.x - a.x, dy = q.y - a.y;      // 镜头还在往回收，骰子还在动：出发那一刻再看它在哪
       L.tween(300, u => {
         const m = P(u, dx, dy), s = 1 + Math.sin(u * Math.PI) * 0.22 - 0.5 * u * u * u, css = `transform:translate(${px(a.x + m[0])},${px(a.y + m[1])}) rotate(${m[2].toFixed(1)}deg) scale(${s.toFixed(3)})`;
         set({ sparks: ui.sparks.filter(e => e.id !== id).concat({ id, css }) });
