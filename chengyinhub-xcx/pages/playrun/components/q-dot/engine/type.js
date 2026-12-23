@@ -1,6 +1,7 @@
 // 句号题的排字，照搬原型 kinds/choice/play/7-dot.js。长度单位都是「宽 390 的一屏」，画的时候再放大到真机。
 const { fit: base } = require('../../q-kit/pack.js');
 const pen = require('../../q-kit/pen.js');
+const { lines, rate } = require('../../q-kit/break.js');
 
 const LX = 24;                       // 版心左边
 const LW = 342;                      // 版心宽
@@ -63,6 +64,27 @@ function opt(S, t, w, h, a, b) {
   return f;
 }
 
+// 圆里的字：照上面排完，断在词中间、末行只剩一个字的，先在逗号句号后面断，再不行缩一号重排
+function round(S, t, w, h, a, b) {
+  const f = opt(S, t, w, h, a, b);
+  const was = rate(f.L.map((l) => l[0]));
+  if (!was.bad && !was.rough) return f;
+  let best = { f, off: was.bad * 3 + was.rough };
+  const least = f.z * (/[，。；].*[^，。；」』）]/.test(t) ? 0.55 : 0.75);      // 句子里有逗号句号，值得多缩一点去凑
+  for (let { z } = f; z >= b && best.off; z -= 1) {
+    if (z < least && best.off < 3) break;          // 只剩说不准的，不为它把字缩太小
+    const font = S.font(z);
+    const wide = (s) => pen.width(S.mc, s, font);
+    const r = lines(t, w, wide, { hang: z * 0.35 });
+    const off = r.bad * 3 + r.rough;
+    if (off < best.off && r.L.length * z * 1.26 <= h) {
+      const L = r.L.map((s) => [s, wide(s)]);
+      best = { off, f: { L, z, lh: z * 1.26, w: Math.max(...L.map((l) => l[1])), h: L.length * z * 1.26 } };
+    }
+  }
+  return best.f;
+}
+
 // 居中的行，两头空着的半格不算宽度
 const mid = (f) => (i, l) => {
   const t = l[0].trim();
@@ -78,4 +100,4 @@ function big(S, t, h, a, b) {
   }
 }
 
-module.exports = { LX, LW, fit, opt, big, mid, off, hang };
+module.exports = { LX, LW, fit, opt, round, big, mid, off, hang };

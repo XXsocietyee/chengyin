@@ -40,7 +40,7 @@ function prices(cs) {
     else if (cost[i] < 3) {
       if (has(HEAD, a)) cost[i] = 0.3;
       else if (has(SOFT, b) || (has('上里中', b) && edge[i] && !head[i])) cost[i] = 2.5;   // 船上、登记簿里
-      else if (has(LEAD, a) && !edge[i]) cost[i] = 2.2;
+      else if (has(LEAD, a)) cost[i] = edge[i] ? 0.95 : 2.2;
       else if (has(SOFT, a) || has(LEAD, b)) cost[i] = 0.35;
       else if (edge[i]) cost[i] = 0.5;
       if (deep[i]) cost[i] += 0.6;
@@ -100,5 +100,18 @@ function lines(text, W, measure, o) {
   return out;
 }
 
+/** 已经断好的几行断得好不好：{bad 拆了词、末行只剩一个字, rough 说不准的}。「的」在行首不算坏，网页就这么排 */
+function rate(L) {
+  const { cost } = prices(Array.from(L.join('')));
+  const out = { bad: 0, rough: 0 };
+  let at = 0;
+  L.forEach((s, i) => {
+    if (i) { if (cost[at] >= 3) out.bad += 1; else if (cost[at] >= 1 && cost[at] < 2) out.rough += 1; }
+    if (i && i === L.length - 1 && Array.from(s).filter((x) => !punct(x)).length < 2) out.bad += 1;
+    at += Array.from(s).length;
+  });
+  return out;
+}
+
 const SMALL = 390;      // 比网页窄的屏才用这里的排法，390 照网页
-module.exports = { cuts, lines, punct, HEAD, TAIL, SMALL };
+module.exports = { cuts, lines, rate, punct, HEAD, TAIL, SMALL };
