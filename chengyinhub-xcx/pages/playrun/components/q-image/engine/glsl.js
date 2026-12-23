@@ -2,7 +2,7 @@
 // 选图的着色器，搬自原型 kinds/image/kind.js。只改了这几处，别的一字没动：
 //   画布大小、放大倍数由外面给（uPx、uZ、uO 画布左上角在屏幕哪里），原来写死 390×844×2；坐标还是屏幕上的，纹路才和原型落在同一处；
 //   每张图自己一张贴图（uA0～uA3），原来拼成一张 2048 的大图；每张图的明暗从 uG 取，是显卡自己量的，不读像素；
-//   uWait 在等结果时让一道亮沿着圈走；uE 是成品图的边，四边化开。
+//   uWait 在等结果时让一道亮沿着圈走；uE 是成品图的边，四边化开；灯管的光比透明度亮，存成图会被截掉、变色，所以把透明度补到一样亮。
 // uF 是一张场：R 笔迹的距离，G 走到圈的哪里，B 这里看过多少。uN 是噪声。
 const VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 const HEAD = `precision highp float;uniform sampler2D uA0,uA1,uA2,uA3,uG,uF,uN;uniform vec4 uR[4],uE;uniform vec2 uS[4],uZ;uniform vec4 uPx;uniform vec2 uO;uniform vec3 uBg,uInk,uK,uAcc,uGold;uniform float uWait,uLt,uT,uInkB,uWin,uBad,uOth,uIn;uniform vec4 uL,uC;uniform vec3 uJ,uP;uniform float uPick,uTube;
@@ -58,7 +58,7 @@ float t=sd;float body=ss(.6,-.6,t-.4);float el=ss(.018,.010,min(f.g,1.-f.g))*ste
 vec4 lens(vec2 d,float r,vec4 u,vec4 i){float e=length(d)-r;float in_=ss(.7,-.7,e);vec4 z=over(u,vec4(i.rgb*in_,in_)*i.a);z.rgb+=i.rgb*in_*mix(vec3(1.),uAcc,.4)*.20*ss(-26.,0.,e);float t=abs(e-3.5)-3.;vec3 nz=mix(uAcc,vec3(1.),.1);float gw=exp(-max(t,0.)/9.)*.62*(e<0.?.55:1.);z+=vec4(nz*gw,gw*.6);z=over(z,pm(mix(nz,vec3(1.),.86),ss(.8,-1.2,t)));return z;}
 `,
 };
-const MAIN = `void main(){vec2 p=vec2(gl_FragCoord.x,uPx.y-gl_FragCoord.y)/uPx.z+uO;vec2 q=(p-uC.xy)/uC.z;vec4 z=scene(q,0.);if(uL.w>2.){vec2 d=p-uL.xy;float e=length(d);if(e<uL.w+30.){vec4 i=vec4(0.);if(e<uL.w+4.){float t=e/uL.w;vec2 fq=vec2(uC.w,uL.z)+d*mix(1./2.5,1./1.55,t*t*t*t);i=over(vec4(mix(uBg,vec3(0.),.12)*.96,.96),scene(fq,1.));}z=lens(d,uL.w,z,i);}}if(uE.z>0.){vec2 e=min(p-uE.xy,uE.xy+uE.zw-p)/16.;z*=clamp(e.x,0.,1.)*clamp(e.y,0.,1.);}gl_FragColor=z*uIn;}`;
+const MAIN = `void main(){vec2 p=vec2(gl_FragCoord.x,uPx.y-gl_FragCoord.y)/uPx.z+uO;vec2 q=(p-uC.xy)/uC.z;vec4 z=scene(q,0.);if(uL.w>2.){vec2 d=p-uL.xy;float e=length(d);if(e<uL.w+30.){vec4 i=vec4(0.);if(e<uL.w+4.){float t=e/uL.w;vec2 fq=vec2(uC.w,uL.z)+d*mix(1./2.5,1./1.55,t*t*t*t);i=over(vec4(mix(uBg,vec3(0.),.12)*.96,.96),scene(fq,1.));}z=lens(d,uL.w,z,i);}}if(uE.z>0.){vec2 e=min(p-uE.xy,uE.xy+uE.zw-p)/16.;z*=clamp(e.x,0.,1.)*clamp(e.y,0.,1.);z.a=max(z.a,max(z.r,max(z.g,z.b)));}gl_FragColor=z*uIn;}`;
 // 每张图量一次：最暗 2%、最亮 2%、中间那一档，算出没看过时该提多亮（原型 tone()）
 const TONE = `precision highp float;
 uniform sampler2D uP;
