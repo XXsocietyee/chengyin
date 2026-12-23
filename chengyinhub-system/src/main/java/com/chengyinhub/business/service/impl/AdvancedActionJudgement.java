@@ -394,8 +394,9 @@ public final class AdvancedActionJudgement {
         else if ("DRAW".equals(action)) { kit = "random"; passed = state.path("draws").size() >= config.path(kit).path("drawCount").asInt() ? Boolean.TRUE : null; }
         if("SUBMIT_CHECK".equals(action)){kit="check";passed=state.path("check").path("success").asBoolean();}
         if ("SUBMIT_ALBUM".equals(action)) passed=state.path("album").path("done").asBoolean()?Boolean.TRUE:null;
-        if ("SUBMIT_PHOTO_CHECK".equals(action))passed="PASS".equals(state.path("photoCheck").path("verdict").asText())||degradedFallbackPass(state)?Boolean.TRUE:"REJECT".equals(state.path("photoCheck").path("verdict").asText())?Boolean.FALSE:null;
-        if ("SUBMIT_PHOTO_RECORD".equals(action)) passed="RECORDED".equals(state.path("photoCheck").path("verdict").asText())?Boolean.TRUE:null;
+        if ("SUBMIT_PHOTO_CHECK".equals(action))passed="PASS".equals(state.path("photoCheck").path("verdict").asText())||degradedFallbackPass(state)?Boolean.TRUE:"REJECT".equals(state.path("photoCheck").path("verdict").asText())?Boolean.FALSE:recordedOutcome(state);
+        // 不跑 AI 审图时交照片也记 RECORDED:按结果分支的站可能按作者 fallback 记成没过(passed=false)
+        if ("SUBMIT_PHOTO_RECORD".equals(action)) passed=recordedOutcome(state);
         if ("SUBMIT_PROFILE".equals(action)) passed=state.path("profile").path("done").asBoolean()?Boolean.TRUE:null;
         if ("SUBMIT_NOTE".equals(action)) passed=state.path("note").path("done").asBoolean()?Boolean.TRUE:null;
         if ("CLAIM_DAILY_SIGN".equals(action)) passed=state.path("dailySign").path("claimedDate").asText().isEmpty()?null:Boolean.TRUE;
@@ -473,10 +474,16 @@ public final class AdvancedActionJudgement {
                 if ("PASS".equals(verdict)) return Boolean.TRUE;
                 if (degradedFallbackPass(state)) return Boolean.TRUE;
                 if ("FALLBACK_PASS".equals(verdict)) return Boolean.FALSE;
-                return null;
+                return recordedOutcome(state);
             }
             default: return null;
         }
+    }
+
+    /** verdict=RECORDED(只记录,或这一站不跑 AI 审图):结果就是 passed;不是 RECORDED 返回 null。 */
+    private static Boolean recordedOutcome(JsonNode state) {
+        JsonNode photo = state.path("photoCheck");
+        return "RECORDED".equals(photo.path("verdict").asText("")) ? Boolean.valueOf(photo.path("passed").asBoolean(false)) : null;
     }
 
     /** 审核通道不可用且作者配了 fallback=pass 的兜底放行:这一站算过(不是 AI 通过,photoVerified 仍为 false)。 */

@@ -21,6 +21,8 @@ public interface IGameSessionRuntimeService {
     default com.fasterxml.jackson.databind.JsonNode querySharedRouteSnapshot(Long memberId, Long topicId, Long activityId, Long nodeId) { return null; }
     default com.chengyinhub.business.domain.route.TopicRouteState sharedRouteState(Long memberId, Long topicId, Long activityId) { return null; }
     default com.fasterxml.jackson.databind.JsonNode sharedRouteSnapshot(Long memberId, Long topicId, Long activityId, Long nodeId) { return null; }
+    /** 本活动共享队伍局冻结快照里的国家;不是共享局、主题不符或读不到一律 null。只读、从不抛出、不开事务。 */
+    default String sharedRouteCountry(Long topicId, Long activityId) { return null; }
     default com.fasterxml.jackson.databind.JsonNode recordSharedZeroChallengeResult(Long memberId,Long topicId,Long activityId,Long nodeId,String instance,String submissionId,boolean passed,Long hits,boolean retry,Integer authorityEpoch) { throw new UnsupportedOperationException(); }
     Map<String, Object> recordSharedBasicArrival(Long memberId, Long topicId, Long activityId, Long nodeId, String actionId, String kind, String instance, Integer authorityEpoch);
     void assertSharedRouteWritable(Long memberId, Long topicId, Long activityId, Long nodeId, Integer authorityEpoch);

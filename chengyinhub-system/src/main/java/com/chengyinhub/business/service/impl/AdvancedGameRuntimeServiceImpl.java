@@ -196,6 +196,9 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
 
     @Autowired
     private PhotoCheckIntentService photoCheckIntentService;
+    /** 这一站会不会跑 AI 审图的唯一判定;手搭测试没装配时按今天口径(会跑)。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.ai.PhotoAiCheckAvailability photoAiCheckAvailability;
     @Autowired
     private PlatformTransactionManager transactionManager;
 
@@ -448,11 +451,15 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             return actPhoto(memberId, sessionId, expectedVersion, idempotencyKey, frozen);
         }
         return new TransactionTemplate(transactionManager).execute(status ->
-                actInTransaction(memberId, sessionId, expectedVersion, idempotencyKey, action, frozen, null));
+                actInTransaction(memberId, sessionId, expectedVersion, idempotencyKey, action, frozen, null, false));
     }
 
+    /**
+     * @param photoWithoutCheck 仅 SUBMIT_PHOTO_CHECK:这一站不跑 AI 审图,照片按记录收下(verdict=RECORDED)
+     */
     private Map<String, Object> actInTransaction(Long memberId, Long sessionId, Integer expectedVersion,
-            String idempotencyKey, String action, Map<String, Object> payload, PhotoCheckVisionResult photoResult) {
+            String idempotencyKey, String action, Map<String, Object> payload, PhotoCheckVisionResult photoResult,
+            boolean photoWithoutCheck) {
         if (memberId == null || memberId <= 0 || sessionId == null || sessionId <= 0) {
             throw new IllegalArgumentException("参数有误");
         }
@@ -661,10 +668,12 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                         submitAlbum(config,state,safePayload,memberId);
                         break;
                     case "SUBMIT_PHOTO_CHECK":
-                        pendingCardMint = submitPhotoCheck(config, state, safePayload, session, photoResult);
+                        if (photoWithoutCheck) recordPhotoWithoutCheck(config, state, safePayload);
+                        else pendingCardMint = submitPhotoCheck(config, state, safePayload, session, photoResult);
                         break;
                     case "SUBMIT_PHOTO_RECORD":
-                        submitPhotoRecord(config, state, safePayload, memberId);
+                        submitPhotoRecord(config, state, safePayload, memberId,
+                                !recordPhotoMode(config.get("photoCheck")) && !photoAiCheckRuns(session, memberId));
                         break;
                     case "SUBMIT_NOTE":
                         submitNote(config, state, safePayload, session, memberId);
@@ -803,8 +812,9 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         return view;
     }
 
+    /** withoutCheck:这一站不跑 AI 审图,照片按记录收下;intent 是开关切换前已备好、从未执行的原意图(可为 null)。 */
     private record PhotoAdmission(PhotoCheckIntentCommand command, PhotoCheckIntentView intent,
-            Map<String, Object> replay, JsonNode config) { }
+            Map<String, Object> replay, JsonNode config, boolean withoutCheck) { }
 
     private TransactionTemplate photoTransaction() {
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
@@ -825,6 +835,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             throw photoUnknown(uncertainCommit);
         }
         if (admission.replay() != null) return admission.replay();
+        if (admission.withoutCheck()) return actPhotoWithoutCheck(admission, clientKey, payload);
         PhotoCheckIntentCommand command = admission.command();
         PhotoCheckIntentView intent = admission.intent();
         try {
@@ -858,7 +869,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         String fingerprint = commandFingerprint(session, memberId, expectedVersion, clientKey, "SUBMIT_PHOTO_CHECK", payload);
         String key = scopedActionKey(session, memberId, clientKey);
         PlayAttemptLog terminal = attemptMapper.selectByIdempotencyKeyForUpdate(key);
-        if (terminal != null) return new PhotoAdmission(null, null, replay(terminal, memberId, sessionId, fingerprint), null);
+        if (terminal != null) return new PhotoAdmission(null, null, replay(terminal, memberId, sessionId, fingerprint), null, false);
         ObjectNode original = objectState(session.getStateJson());
         JsonNode config = readJson(session.getConfigSnapshotJson(), "高级玩法配置不可用");
         PhotoCheckIntentCommand command = new PhotoCheckIntentCommand(memberId, sessionId, session.getActivityId(),
@@ -869,10 +880,15 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         // A lost prepare response has no intentId at the client: recover by original scoped key.
         PhotoCheckIntentView existing = photoCheckIntentService.read(memberId, sessionId, key, fingerprint);
         PhotoCheckIntentView intent = existing;
+        // 已开始执行或已有结果的原意图照旧收尾(不重跑、不丢第一次的结果);只有从未执行的才看现在审不审。
+        boolean withoutCheck = (existing == null || existing.state() == PhotoCheckIntentState.PREPARED)
+                && !photoAiCheckRuns(session, memberId);
         if (existing == null || existing.state() == PhotoCheckIntentState.PREPARED) {
             try {
                 requirePhotoEligibility(session, memberId, expectedVersion, payload);
-                if (existing == null) intent = photoCheckIntentService.prepare(command);
+                // 不审图:不要同意、不建意图、不占额度;照片归属与上传审核仍按原意图的同一道闸。
+                if (withoutCheck) photoCheckIntentService.requireOwnPhoto(memberId, command.imageReference());
+                else if (existing == null) intent = photoCheckIntentService.prepare(command);
             } catch (ServiceException | IllegalArgumentException | IllegalStateException refusal) {
                 if (existing != null) throw refusal;
                 // Both current locking reads proved the original identity absent while holding the session lock.
@@ -885,8 +901,65 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                 throw new ServiceException(refusal.getMessage(), code == null ? 400 : code).setData(data);
             }
         }
+        if (withoutCheck) return new PhotoAdmission(command, existing, null, config.deepCopy(), true);
         requirePhotoBinding(command, intent);
-        return new PhotoAdmission(command, intent, null, config.deepCopy());
+        return new PhotoAdmission(command, intent, null, config.deepCopy(), false);
+    }
+
+    /**
+     * 不跑 AI 审图的拍照提交:与审图同一套资格、版本、时限、队伍局、照片归属与幂等,但不要同意、
+     * 不调视觉模型、不占额度、不铸卡;照片只留在本站,结果记为 RECORDED(见 recordPhotoWithoutCheck)。
+     */
+    private Map<String, Object> actPhotoWithoutCheck(PhotoAdmission admission, String clientKey, Map<String, Object> payload) {
+        PhotoCheckIntentCommand command = admission.command();
+        try {
+            if (admission.config().path("outcomeRules").path("version").asInt() == 1) {
+                photoEvidenceVerifier.accept(mediaReferences.processingUrl(command.imageReference(), command.memberId(), "IMAGE"),
+                        command.memberId());
+            }
+            return photoTransaction().execute(status -> commitPhotoWithoutCheck(command, clientKey, payload, admission.intent()));
+        } catch (ServiceException | IllegalArgumentException | IllegalStateException refusal) {
+            throw refusal;
+        } catch (RuntimeException uncertainCommit) {
+            throw photoUnknown(uncertainCommit);
+        }
+    }
+
+    private Map<String, Object> commitPhotoWithoutCheck(PhotoCheckIntentCommand command, String clientKey,
+            Map<String, Object> payload, PhotoCheckIntentView admittedIntent) {
+        GameRuntimeSession session = lockPhotoSession(command.sessionId(), command.memberId());
+        String fingerprint = commandFingerprint(session, command.memberId(), command.expectedVersion(),
+                clientKey, "SUBMIT_PHOTO_CHECK", payload);
+        if (!command.requestFingerprint().equals(fingerprint)
+                || !command.actionKey().equals(scopedActionKey(session, command.memberId(), clientKey))) {
+            throw new ServiceException("照片原局身份已改变，请保留原命令核验", 409);
+        }
+        PlayAttemptLog terminal = attemptMapper.selectByIdempotencyKeyForUpdate(command.actionKey());
+        if (terminal != null) return replay(terminal, command.memberId(), command.sessionId(), fingerprint);
+        // 同一动作身份在这期间被另一条(审图开着时的)请求备好或执行了:不在它上面再记一次。
+        PhotoCheckIntentView stored = photoCheckIntentService.read(command.memberId(), command.sessionId(),
+                command.actionKey(), fingerprint);
+        boolean unchanged = admittedIntent == null ? stored == null
+                : stored != null && Objects.equals(admittedIntent.intentId(), stored.intentId())
+                        && stored.state() == PhotoCheckIntentState.PREPARED;
+        if (!unchanged) throw new ServiceException("照片原命令状态已改变，请保留原动作身份重试", 409);
+        requirePhotoEligibility(session, command.memberId(), command.expectedVersion(), payload);
+        actInTransaction(command.memberId(), command.sessionId(), command.expectedVersion(),
+                clientKey, "SUBMIT_PHOTO_CHECK", payload, null, true);
+        PlayAttemptLog receipt = attemptMapper.selectByIdempotencyKeyForUpdate(command.actionKey());
+        if (receipt == null || receipt.getId() == null || receipt.getId() <= 0) {
+            throw new IllegalStateException("照片动作终态回执未保存");
+        }
+        // 首次回包与之后的重放用同一份落库 JSON。
+        return replay(receipt, command.memberId(), command.sessionId(), fingerprint);
+    }
+
+    /** 这一站会不会跑 AI 审图:条件只在 PhotoAiCheckAvailability;这里只取正在玩路线的冻结国家。 */
+    private boolean photoAiCheckRuns(GameRuntimeSession session, Long memberId) {
+        if (photoAiCheckAvailability == null) return true;
+        String country = topicRouteRuntimeService == null ? null
+                : topicRouteRuntimeService.frozenRouteCountry(memberId, session.getTopicId(), session.getActivityId());
+        return photoAiCheckAvailability.runsFor(country);
     }
 
     private Map<String, Object> commitPhoto(PhotoCheckIntentCommand command, String clientKey,
@@ -907,7 +980,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                 || stored.result() == null) throw photoUnknown(null);
         requirePhotoEligibility(session, command.memberId(), command.expectedVersion(), payload);
         Map<String, Object> result = actInTransaction(command.memberId(), command.sessionId(), command.expectedVersion(),
-                clientKey, "SUBMIT_PHOTO_CHECK", payload, stored.result());
+                clientKey, "SUBMIT_PHOTO_CHECK", payload, stored.result(), false);
         PlayAttemptLog receipt = attemptMapper.selectByIdempotencyKeyForUpdate(command.actionKey());
         if (receipt == null || receipt.getId() == null || receipt.getId() <= 0) {
             throw new IllegalStateException("照片动作终态回执未保存");
@@ -915,7 +988,9 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         Map<String, Object> confirmed = replay(receipt, command.memberId(), command.sessionId(), fingerprint);
         photoCheckIntentService.markApplied(stored.intentId(), fingerprint, receipt.getId());
         // First response and later replay use the same persisted JSON number/types.
-        if (result.containsKey(PENDING_CARD_MINT)) confirmed.put(PENDING_CARD_MINT, result.get(PENDING_CARD_MINT));
+        // 开关在审图之后才关:判定照旧,但卡要调认物/抠图等外部服务,现在不再铸。
+        if (result.containsKey(PENDING_CARD_MINT) && photoAiCheckRuns(session, command.memberId()))
+            confirmed.put(PENDING_CARD_MINT, result.get(PENDING_CARD_MINT));
         return confirmed;
     }
 
@@ -2625,7 +2700,11 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
      * 交一张本人上传的照片，或拒绝相机时文字确认继续(textConfirmed=true)，这一站即记为完成。
      * verdict=RECORDED 不是核验:photoVerified 仍为 false,奖励口径与今天未核验的拍照相同(不放宽)。
      */
-    private void submitPhotoRecord(JsonNode config, ObjectNode state, Map<String, Object> payload, Long memberId) {
+    /**
+     * @param withoutCheck 审核站(非 RECORD)但这一站不跑 AI 审图:也可以交一张照片记下
+     */
+    private void submitPhotoRecord(JsonNode config, ObjectNode state, Map<String, Object> payload, Long memberId,
+            boolean withoutCheck) {
         JsonNode cfg = config.get("photoCheck");
         if (!enabled(cfg)) throw new IllegalArgumentException("该玩法未开启拍照审核");
         ObjectNode node = state.with("photoCheck");
@@ -2634,11 +2713,34 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         Object confirm = payload == null ? null : payload.get("textConfirmed");
         boolean textConfirmed = Boolean.TRUE.equals(confirm) || "true".equalsIgnoreCase(String.valueOf(confirm));
         // 1.06 安卓走查(业主选 A):审核站拒了照片模型处理同意,可以不拍照继续;不交照片、不算核验、不计入集树
-        if (!recordPhotoMode(cfg) && (!textConfirmed || !imageUrl.isEmpty())) throw new IllegalArgumentException("这一站拍照需要审核");
+        if (!recordPhotoMode(cfg) && !withoutCheck && (!textConfirmed || !imageUrl.isEmpty())) throw new IllegalArgumentException("这一站拍照需要审核");
         if (imageUrl.length() > 512) throw new IllegalArgumentException("照片地址不能超过 512 字");
         if (imageUrl.isEmpty() && !textConfirmed) throw new IllegalArgumentException("请先拍一张，或确认不拍继续");
+        if (!imageUrl.isEmpty()) photoEvidenceVerifier.accept(imageUrl, memberId);
+        markPhotoRecorded(node, imageUrl);
+    }
+
+    /**
+     * 审核站这一次不跑 AI 审图(SUBMIT_PHOTO_CHECK 带照片):照片归属与上传审核已在 admitPhoto 用原意图同一道闸核过。
+     * 照片不出站、不算核验(photoVerified=false ⇒ XP_BADGE_ONLY)、不发本段 xp、不铸卡。
+     */
+    private void recordPhotoWithoutCheck(JsonNode config, ObjectNode state, Map<String, Object> payload) {
+        JsonNode cfg = config.get("photoCheck");
+        if (!enabled(cfg)) throw new IllegalArgumentException("该玩法未开启拍照审核");
+        ObjectNode node = state.with("photoCheck");
+        if (node.path("passed").asBoolean(false)) throw new IllegalStateException("这一张已经过了");
+        String imageUrl = text(payload, "imageUrl");
+        if (imageUrl.isEmpty()) throw new IllegalArgumentException("请先拍一张");
+        if (imageUrl.length() > 512) throw new IllegalArgumentException("照片地址不能超过 512 字");
+        markPhotoRecorded(node, imageUrl);
+    }
+
+    /**
+     * 记下这一站的照片(或文字确认):这一站算完成。不跑 AI 审图时,交照片绝不比不交差 ——
+     * 按结果分支的站一律走通过分支,与 textConfirmed 相同;作者的 fallback 只管「审过但失败(DEGRADED)」。
+     */
+    private static void markPhotoRecorded(ObjectNode node, String imageUrl) {
         if (!imageUrl.isEmpty()) {
-            photoEvidenceVerifier.accept(imageUrl, memberId);
             node.put("lastUrl", imageUrl);
             node.put("textConfirmed", false);
         } else {
@@ -2668,7 +2770,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         if (!expectedVersion.equals(session.getVersion())) throw versionConflict(session, memberId);
         JsonNode config = readJson(session.getConfigSnapshotJson(), "高级玩法配置不可用");
         ObjectNode state = objectState(session.getStateJson());
-        submitPhotoRecord(config, state, payload, memberId);
+        submitPhotoRecord(config, state, payload, memberId, false);
         int oldVersion = session.getVersion();
         session.setStateJson(writeJson(state));
         session.setUpdateTime(clock.now());
@@ -3572,6 +3674,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             if (!verdict.isEmpty()) value.put("verdict", verdict);
             boolean verified = photoVerified(st);
             value.put("photoVerified", verified);
+            // 只记录站与不跑 AI 审图的站都不要照片模型处理同意;不认识此键的老客户端照旧先问,也能交。
+            value.put("agreementRequired", !recordPhotoMode(cfg) && photoAiCheckRuns(session, actorMemberId));
             Map<String, Object> aiScore = photoAiScore(st);
             if (aiScore != null) value.put("aiScore", aiScore);
             if (st.path("passed").asBoolean(false)) {

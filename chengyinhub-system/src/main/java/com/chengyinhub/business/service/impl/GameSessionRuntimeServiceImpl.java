@@ -1961,6 +1961,19 @@ public class GameSessionRuntimeServiceImpl implements IGameSessionRuntimeService
         return projectSharedRouteState(session, sessionConfig(session), state);
     }
 
+    /** 不加 @Transactional:调用方可能在写事务里,这里的失败不能把外层事务标成只回滚。 */
+    @Override
+    public String sharedRouteCountry(Long topicId, Long activityId) {
+        if (topicId == null || topicId <= 0 || activityId == null || activityId <= 0) return null;
+        try {
+            GameSession session = runtimeMapper.selectSessionByActivity(activityId);
+            if (session == null || !isSharedRoute(session) || !Objects.equals(topicId, session.getTopicId())) return null;
+            return com.chengyinhub.business.service.ai.PhotoAiCheckAvailability.countryOf(sessionConfig(session));
+        } catch (RuntimeException unreadable) {
+            return null;
+        }
+    }
+
     @Override
     @Transactional(readOnly = true)
     public JsonNode querySharedRouteSnapshot(Long memberId, Long topicId, Long activityId, Long nodeId) {

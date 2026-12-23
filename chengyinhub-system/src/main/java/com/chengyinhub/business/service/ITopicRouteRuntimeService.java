@@ -245,6 +245,11 @@ public interface ITopicRouteRuntimeService {
     /** Server-only pure read: original run first (even old/incomplete), otherwise its admitted publication.
      * A null nodeId captures one request's immutable source; it never creates/refreshes a runtime. */
     default JsonNode queryNodeContentSnapshot(Long memberId, Long topicId, Long activityId, Long nodeId) { return null; }
+    /**
+     * 正在玩的路线发布时冻结的国家({@code themeConfig.contentGeography.countryCode});共享队伍局优先。
+     * 只读、从不抛出、不开事务(调用方可能在写事务里):读不到或没有冻结值一律 null = 未知。
+     */
+    default String frozenRouteCountry(Long memberId, Long topicId, Long activityId) { return null; }
 
     /**
      * R18-RECEIPT 收口:本局当前 hp / luck(当前值,数值规则冻结优先,老局回退实时主题规则)。

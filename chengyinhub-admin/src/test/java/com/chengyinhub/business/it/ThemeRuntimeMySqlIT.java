@@ -358,6 +358,48 @@ class ThemeRuntimeMySqlIT {
         assertEquals(true,advanced.act(7L,advancedId,((Number)opened.get("version")).intValue(),"complete",action,payload).get("readyForBase"));assertEquals(6,JSON.readTree(sql.getMapper(TopicRouteSessionMapper.class).selectAccessibleById(id,7L).getStateJson()).path("variables").path("sys.hp").asInt());
         TopicRouteSession row=sql.getMapper(TopicRouteSessionMapper.class).selectAccessibleById(id,7L);runtime.gameplayAction(7L,id,row.getVersion(),"confirm","QUEST_RESOLVE","north",null);assertEquals(5,JSON.readTree(sql.getMapper(TopicRouteSessionMapper.class).selectAccessibleById(id,7L).getStateJson()).path("variables").path("sys.hp").asInt());
     }
+    /** 12-22:不跑 AI 审图(开关关)时同一条 SUBMIT_PHOTO_CHECK 在真表上记成 RECORDED:无意图行、无同意/额度/模型调用,重放同一回执。 */
+    @Test void photoStopWithoutAiCheckRecordsOnRealTablesWithoutIntentOrAgreement() throws Exception {
+        Map<String,Object> initial=personalTask(false,null,"BLOCK_HP_COST",false,false,false,"photoCheck");
+        long routeId=((Number)initial.get("sessionId")).longValue();
+        runtime.gameplayAction(7L,routeId,((Number)initial.get("version")).intValue(),"photo-off-start","QUEST_START","north",null);
+        com.chengyinhub.business.service.IAdvancedGameRuntimeService advanced=advancedService();
+        com.chengyinhub.business.service.impl.AdvancedGameRuntimeServiceImpl advancedTarget=
+                (com.chengyinhub.business.service.impl.AdvancedGameRuntimeServiceImpl)((org.springframework.aop.framework.Advised)advanced).getTargetSource().getTarget();
+        com.chengyinhub.business.service.ai.PhotoCheckVisionService vision=AdvancedPhotoMySqlFixture.install(advancedTarget,sql,ds,
+                com.chengyinhub.business.service.ai.PhotoCheckVisionResult.concluded(true,99,"must not be used"));
+        Object intents=ReflectionTestUtils.getField(advancedTarget,"photoCheckIntentService");
+        Object consent=ReflectionTestUtils.getField(intents,"consent");Object gateway=ReflectionTestUtils.getField(intents,"gateway");
+        ReflectionTestUtils.setField(advancedTarget,"photoEvidenceVerifier",(java.util.function.BiConsumer<String,Long>)(url,member)->{
+            assertFalse(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
+            if(!url.startsWith("fixture-owned-"+member))throw new IllegalArgumentException("foreign upload");});
+        Object previousGate=ReflectionTestUtils.getField(advancedTarget,"photoAiCheckAvailability");
+        com.chengyinhub.business.service.ai.VisionModelConfig off=new com.chengyinhub.business.service.ai.VisionModelConfig();
+        ReflectionTestUtils.setField(off,"enabled",false);ReflectionTestUtils.setField(off,"apiKey","fixture-key");
+        ReflectionTestUtils.setField(advancedTarget,"photoAiCheckAvailability",new com.chengyinhub.business.service.ai.PhotoAiCheckAvailability(off,null));
+        try {
+            Map<String,Object> opened=advanced.start(7L,0L,10L,11L,null);
+            long sessionId=((Number)opened.get("sessionId")).longValue();int version=((Number)opened.get("version")).intValue();
+            assertEquals(false,JSON.valueToTree(opened).path("playKit").path("photoCheck").path("agreementRequired").asBoolean(true));
+            Map<String,Object> payload=new java.util.LinkedHashMap<>();payload.put("imageUrl","fixture-owned-7-a");
+            Map<String,Object> recorded=advanced.act(7L,sessionId,version,"photo-off","SUBMIT_PHOTO_CHECK",payload);
+            Map<String,Object> replay=advanced.act(7L,sessionId,version,"photo-off","SUBMIT_PHOTO_CHECK",payload);
+            assertEquals(JSON.valueToTree(recorded),JSON.valueToTree(replay));
+            assertEquals(true,recorded.get("readyForBase"),"a recorded photo at a stop with several outcomes takes the pass branch");
+            sql.clearCache();
+            GameRuntimeSession saved=sql.getMapper(GameRuntimeSessionMapper.class).selectAccessibleById(sessionId,7L);
+            com.fasterxml.jackson.databind.JsonNode photo=JSON.readTree(saved.getStateJson()).path("photoCheck");
+            assertEquals("RECORDED",photo.path("verdict").asText());assertTrue(photo.path("passed").asBoolean());assertEquals(1,photo.path("tries").asInt());
+            assertEquals(false,JSON.valueToTree(recorded).path("playKit").path("photoCheck").path("photoVerified").asBoolean(true));
+            String scopedKey=ReflectionTestUtils.invokeMethod(advancedTarget,"scopedActionKey",saved,7L,"photo-off");
+            assertNotNull(sql.getMapper(PlayAttemptLogMapper.class).selectByIdempotencyKey(scopedKey));
+            assertNull(sql.getMapper(PhotoCheckIntentMapper.class).selectByKey(7L,sessionId,scopedKey),"no photo_check_intent row");
+            verifyNoInteractions(vision,consent,gateway);
+        } finally {
+            ReflectionTestUtils.setField(advancedTarget,"photoAiCheckAvailability",previousGate);
+        }
+    }
+
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(strings={"CAS","RECEIPT","APPLIED","CONCURRENT"})
     void photoOriginalResultSurvivesLocalRollbackAndSameCommandAppliesOnce(String fault) throws Exception {

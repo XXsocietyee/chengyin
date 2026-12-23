@@ -3396,6 +3396,22 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
     }
 
     /** Resolve old omitted-activity requests by their original unique scope, then select that scope's current run. */
+    /** 不加 @Transactional:调用方可能在写事务里,这里的失败不能把外层事务标成只回滚。 */
+    @Override
+    public String frozenRouteCountry(Long memberId, Long topicId, Long activityId) {
+        try {
+            String shared = gameSessionRuntimeService == null ? null
+                    : gameSessionRuntimeService.sharedRouteCountry(topicId, activityId);
+            if (shared != null) return shared;
+            TopicRouteSession session = currentScopedSession(memberId, topicId, activityId);
+            if (session == null || session.getConfigSnapshotJson() == null) return null;
+            return com.chengyinhub.business.service.ai.PhotoAiCheckAvailability.countryOf(
+                    JSON.readTree(session.getConfigSnapshotJson()));
+        } catch (RuntimeException | com.fasterxml.jackson.core.JsonProcessingException unreadable) {
+            return null;
+        }
+    }
+
     private TopicRouteSession currentScopedSession(Long memberId, Long topicId, Long activityId) {
         return TopicRouteSessionScope.findCurrent(routeMapper, memberId, topicId, activityId);
     }
