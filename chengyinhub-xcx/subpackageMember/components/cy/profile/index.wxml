@@ -249,6 +249,14 @@
               <cy-icon class="pc-asset__ico" name="coupon" size="44" />
             </view>
           </view>
+          <view class="pc-asset pc-asset--pet" wx:if="{{!isMerchantView}}" bindtap="openPets" hover-class="pc-tap" hover-stay-time="80"
+                aria-role="button" aria-label="我的伙伴，{{petCard.name}}">
+            <view class="pc-asset__head">
+              <text class="pc-asset__label">我的伙伴</text>
+              <cy-icon class="pc-asset__arrow" name="arrow-right" size="28" />
+            </view>
+            <image class="pc-asset__pet" src="{{petCard.still}}" mode="aspectFit" aria-hidden="true" />
+          </view>
         </view>
 
         <!-- 商家 Owner 与员工共用的经营身份入口。放在资产之后：资产回答“钱在哪里”，
@@ -616,6 +624,7 @@
 </cy-scene-sheet>
 </view>
 
+<cy-pet-picker wx:if="{{petMounted}}" show="{{petShow}}" pet="{{pet}}" reduced="{{reducedMotion}}" bind:choose="onPetChoose" bind:close="onPetClose" />
 <cy-report-sheet wx:if="{{!isSelf}}" show="{{reportShow}}" target-type="{{reportTargetType}}" target-id="{{reportTargetId}}" title="{{reportTitle}}" bind:close="onReportClose" />
 <!-- 挂在 .pc-page 外,照 cy-coop-invite-sheet 包一层主题,商家日间页才取得到 theme-merchant token。 -->
 <cy-share-card wx:if="{{subjectIsMerchant}}" show="{{shopShareShow}}" card="{{shopShareCard}}" bind:close="closeShopShare" />
