@@ -1,0 +1,1 @@
+<view class="pic" style="height:{{h}}px"><image class="pic__im" wx:if="{{d.src}}" src="{{d.src}}" mode="aspectFill" aria-label="{{d.alt}}" binderror="onError" /><view class="pic__lid" wx:if="{{!open}}" style="{{lid}}"></view></view>
