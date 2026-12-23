@@ -4,7 +4,7 @@
 const { noise, hex, mixHex } = require('../../q-kit/u.js');
 const { program, quad, tex, uniforms } = require('../../q-kit/gl.js');
 const { colors } = require('../../q-kit/colors.js');
-const { blur } = require('./_stub-blur.js');
+const { blur } = require('../../q-kit/mat.js');
 const { VERT, frag } = require('./shaders.js');
 
 const D = 2;
