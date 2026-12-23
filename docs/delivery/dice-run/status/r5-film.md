@@ -93,7 +93,7 @@ index c57966fa0..27b4c8ebd 100644
    return S;
  }
 ```
-### 补丁二 `run-win/test/win.test.js:64`（试过：19 条全过）
+### 补丁二 `run-win/test/win.test.js:68`（试过：19 条全过）
 它把 `engine/` 里每一项都当文件读，多了 `flat/` 文件夹就红。`flat/` 自己有同样的检查。
 ```diff
 diff --git a/chengyinhub-xcx/pages/playrun/components/run-win/test/win.test.js b/chengyinhub-xcx/pages/playrun/components/run-win/test/win.test.js
