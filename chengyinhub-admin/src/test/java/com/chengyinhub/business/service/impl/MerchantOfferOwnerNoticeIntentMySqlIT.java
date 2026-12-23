@@ -100,7 +100,7 @@ public class MerchantOfferOwnerNoticeIntentMySqlIT {
         offers = sql.getMapper(MerchantChapterOfferMapper.class);
         intentMapper = sql.getMapper(ImNotificationIntentMapper.class);
         manager = new DataSourceTransactionManager(source); transaction = new TransactionTemplate(manager);
-        imTarget = spy(new ImServiceImpl());
+        imTarget = spy(new ImServiceImpl()); org.springframework.test.util.ReflectionTestUtils.setField(imTarget, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         ReflectionTestUtils.setField(imTarget, "conversationMapper", sql.getMapper(ImConversationMapper.class));
         ReflectionTestUtils.setField(imTarget, "memberMapper", sql.getMapper(ImConversationMemberMapper.class));
         ReflectionTestUtils.setField(imTarget, "messageMapper", sql.getMapper(ImMessageMapper.class));

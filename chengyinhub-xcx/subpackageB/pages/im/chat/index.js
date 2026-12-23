@@ -1,4 +1,5 @@
 const sendRecovery = require('../../../shared/utils/im-send-recovery.js');
+const dm = require('../../../shared/utils/im-dm-request.js');
 const { toTimestamp, chinaDateKey, chinaParts } = require('../../../../utils/datetime');
 const { isRecordList, isBizOk } = require('../../../../utils/response-shape.js');
 const { decodeDisplayText } = require('../../../../utils/display-text.js');
@@ -103,6 +104,15 @@ Page({
     routeList: [],
     routeLoading: false,
     routeError: '',
+    // 12-19 #46 消息请求:none 和今天一样;incoming = 收件人的接受/拒绝条;waiting = 请求方「等待对方接受」。
+    dmState: 'none',
+    dmBusy: '',
+    // 发给陌生人的第一条:/dm/permission 说 REQUEST 时只收文字,输入框占位写明限制,收起「+」。
+    requestHint: '',
+    requestMax: 0,
+    // 发送被服务端拒绝(IM_* 错误码)时的原话;慢速模式另给倒计时秒数。
+    sendNotice: '',
+    slowLeft: 0,
   },
 
   // 页内隐私弹窗:没有它 app.js 会回退到 navigateTo(/pages/privacy/index),
@@ -152,6 +162,10 @@ Page({
     const type = parseInt(options.type) || 1;
     const conversationId = parseInt(options.conversationId) || 0;
     const name = safeDecode(options.name || '');
+    this._peerId = /^[1-9]\d{0,15}$/.test(String(options.peer || '')) ? Number(options.peer) : 0;
+    this._permissionAsked = false;
+    // 编辑/撤回变更流水位(合同 /messages 的 after_change_id)。只有首屏回包证明是新服务端(带 dmRequest 键)才开始用。
+    this._changeWatermark = null;
     // hero 区(顶栏下方居中会话名,不再放头像)高度:先按内容粗估作首屏占位,
     // onReady 里再用 boundingClientRect 实测覆正——避免手工凑 rpx 数字跟 wxss 实际布局对不齐。
     const heroGuessRpx = 96;
@@ -292,6 +306,161 @@ Page({
   // 发送闸:守在**每个真发 /api/im/send 的出口**上,不只守入口。
   // (只挡 onPlus 的话,任何绕过动作面板的调用路径都能照旧把 conversation_id:0 发出去)
   _canSend() { return this.data.loadState === 'ready' && !this.data.disabled && !this.data.readOnly; },
+  // 消息请求未接受(收件人待接受 / 请求方等待)时,输入栏已换成按钮或说明;发送出口再守一次。
+  _dmBlocksSend() { return this.data.dmState !== 'none'; },
+
+  // ===== 12-19 #46 消息请求(合同 docs/contracts/im-dm-gate-group-extras-20261219.md) =====
+  // 只认服务端回包里真有 dmRequest 这个键:旧服务端 / 开关关着时没有它,页面保持今天的样子。
+  _applyDmRequest(data) {
+    if (!data || typeof data !== 'object' || !Object.prototype.hasOwnProperty.call(data, 'dmRequest')) return;
+    this._setDmState(dm.dmState(data.dmRequest));
+  },
+  _setDmState(state) {
+    if (state === this.data.dmState) return;
+    this.setData({ dmState: state, requestHint: '', requestMax: 0, sendNotice: '' });
+  },
+
+  // 12-19 #47 变更流:别人刚编辑/撤回的旧消息按 id 换成当前状态(撤回的那条就地变成灰字)。
+  // 只换屏上已有的 id;回包没有 nextChangeId(旧服务端)就不再带这个参数。
+  _applyChanges(data) {
+    if (this._changeWatermark == null || !data || typeof data !== 'object') return;
+    const next = Number(data.nextChangeId);
+    if (!Number.isSafeInteger(next) || next < 0) { this._changeWatermark = null; return; }
+    const shown = new Set((this.data.msgs || []).map(m => String(m.id)));
+    const changes = isRecordList(data.changes) ? data.changes.filter(m => m && shown.has(String(m.id))
+      && Number.isSafeInteger(Number(m.id)) && Number(m.id) > 0) : [];
+    if (next > this._changeWatermark) this._changeWatermark = next;
+    if (!changes.length) return;
+    // 换掉的行保留原发送人/顺序字段,只取服务端给的当前内容与状态。
+    const merged = changes.map(change => Object.assign({}, this.data.msgs.find(m => String(m.id) === String(change.id)), change));
+    this._mergeMessages(merged);
+  },
+
+  // 给陌生人的第一条之前问一次 /dm/permission:只用来收窄输入栏(仅文字、长度、收起「+」)。
+  // 问不到(网络、旧服务端、找不到对方)就保持今天的输入栏,最终由 /send 的回答为准。
+  _maybeLoadPermission(data, list) {
+    if (this._permissionAsked || this.data.readOnly || this.data.disabled || this.data.dmState !== 'none'
+        || !data || !Object.prototype.hasOwnProperty.call(data, 'dmRequest')
+        || list.some(m => m.senderId != null && Number(m.senderId) > 0)) return;
+    this._permissionAsked = true;
+    const current = this._viewGuard();
+    const ask = (targetId) => {
+      if (!current() || !targetId) return;
+      app.sendRequest({
+        url: '/api/im/dm/permission', method: 'POST', hideLoading: true, silentError: true,
+        data: { target_member_id: targetId },
+        success: (res) => {
+          if (!current() || !isBizOk(res) || !res.data || this.data.dmState !== 'none') return;
+          const mode = res.data.mode;
+          if (mode === 'REQUEST_PENDING') { this._setDmState('waiting'); return; }
+          if (mode === 'NEEDS_ACCEPT') { this._setDmState('incoming'); return; }
+          const limits = dm.requestLimits(res.data);
+          if (limits) this.setData({ requestHint: limits.hint, requestMax: limits.maxLength });
+        },
+        fail() {},
+        successStatusAbnormal() {},
+      });
+    };
+    if (this._peerId) { ask(this._peerId); return; }
+    const conversationId = this.data.conversationId;
+    app.sendRequest({
+      url: '/api/im/conversations', method: 'POST', hideLoading: true, silentError: true,
+      success: (res) => {
+        if (!current()) return;
+        const rows = isBizOk(res) && isRecordList(res.data) ? res.data : [];
+        const row = rows.find(item => String(item.conversationId) === String(conversationId));
+        const id = row && Number(row.type) === 1 && row.counterparty ? Number(row.counterparty.id) : 0;
+        if (Number.isSafeInteger(id) && id > 0 && id !== Number(this.data.myId)) { this._peerId = id; ask(id); }
+      },
+      fail() {},
+      successStatusAbnormal() {},
+    });
+  },
+
+  onDmAccept() { this._decideDmRequest(true); },
+  onDmDecline() { this._decideDmRequest(false); },
+  _decideDmRequest(accept) {
+    if (this.data.dmBusy || this.data.dmState !== 'incoming'
+        || !this._isReadContextCurrent(this.data.conversationId, this.data.myId)) return;
+    const current = this._viewGuard();
+    const conversationId = this.data.conversationId;
+    const memberId = this.data.myId;
+    this.setData({ dmBusy: accept ? 'accept' : 'decline' });
+    const done = (res) => {
+      if (!current()) return;
+      this.setData({ dmBusy: '' });
+      if (!isBizOk(res)) {
+        app.tips && app.tips((res && res.msg) || '操作失败，请重试');
+        // 请求已不在(被对方撤销 / 并发处理过):以服务端回读为准。
+        if (res && (res.errorCode === 'IM_DM_REQUEST_NOT_FOUND' || res.errorCode === 'IM_DM_REQUEST_FORBIDDEN')) this.loadMessages(false);
+        return;
+      }
+      if (accept) { this._setDmState('none'); return; }
+      // 拒绝:会话从收件人列表消失,回到列表(列表 onShow 会重读)。
+      this._deleted = true;
+      this.stopPoll();
+      this._returnAfterClear(conversationId, memberId);
+    };
+    const failed = () => done({ msg: '网络异常，请重试' });
+    if (accept) {
+      app.sendRequest({ url: '/api/im/dm/request/accept', method: 'POST', write: true, hideLoading: true, silentError: true,
+        data: { conversation_id: conversationId }, success: done, fail: failed, successStatusAbnormal: done });
+    } else {
+      app.sendRequest({ url: '/api/im/dm/request/decline', method: 'POST', write: true, hideLoading: true, silentError: true,
+        data: { conversation_id: conversationId }, success: done, fail: failed, successStatusAbnormal: done });
+    }
+  },
+
+  // 发送被服务端以 IM_* 错误码拒绝:不留一个重发也不会成功的失败气泡;字退回输入框,原话写在输入栏上方。
+  _onSendRefused(index, payload, receipt, refusal) {
+    sendRecovery.complete(receipt);
+    const typed = this.data.text || '';
+    const keepBubble = payload.msg_type === 1 && typed.trim() && typed.trim() !== String(payload.content || '').trim();
+    if (keepBubble) {
+      // 用户已经接着打了新字:原文留在失败气泡里,不覆盖输入框。
+      this._putMessage(index, Object.assign({}, this.data.msgs[index], { sending: false, failed: true }));
+    } else {
+      const msgs = this.data.msgs.filter((m, i) => i !== index);
+      this.data.msgs = msgs;
+      this.setData({ msgs, text: payload.msg_type === 1 ? String(payload.content || '') : typed });
+    }
+    const code = refusal.errorCode;
+    if (code === 'IM_DM_REQUEST_NOT_ACCEPTED') { this._setDmState('waiting'); return; }
+    if (code === 'IM_DM_REQUEST_NEEDS_ACCEPT') { this._setDmState('incoming'); return; }
+    // 未成年人保护与拉黑是同一回答(code 500「对方暂不可联系」,无 errorCode),走原失败气泡;这里只收带码的终态。
+    if (code === 'IM_BLOCKED' || code === 'IM_CONVERSATION_CLOSED') {
+      this.setData({ disabled: true, disabledText: refusal.msg, sendNotice: '' });
+      return;
+    }
+    if (code === 'IM_SLOW_MODE' && refusal.retryAfter > 0) {
+      // 慢速模式:倒计时那一行代替原话(原话里的秒数下一秒就不对了)。
+      this.setData({ sendNotice: '' });
+      this._slowUntil = Date.now() + refusal.retryAfter * 1000;
+      this._tickSlowMode();
+      return;
+    }
+    this.setData({ sendNotice: refusal.msg });
+    if ((code === 'IM_DM_REQUEST_TEXT_ONLY' || code === 'IM_DM_REQUEST_NO_LINKS' || code === 'IM_DM_REQUEST_TOO_LONG'
+        || code === 'IM_DM_REQUEST_RATE_LIMITED') && !this.data.requestHint) {
+      const limits = dm.requestLimits({ mode: 'REQUEST', canSend: true, requestLimits: {} });
+      this.setData({ requestHint: limits.hint, requestMax: limits.maxLength });
+    }
+  },
+
+  // 慢速模式倒计时:按截止时刻算剩余秒数,藏到后台再回来也对;到 0 恢复发送。
+  _tickSlowMode() {
+    if (this._slowTimer) { clearInterval(this._slowTimer); this._slowTimer = null; }
+    const tick = () => {
+      const left = this._slowUntil ? Math.max(0, Math.ceil((this._slowUntil - Date.now()) / 1000)) : 0;
+      if (left !== this.data.slowLeft) this.setData({ slowLeft: left });
+      if (!left) {
+        this._slowUntil = 0;
+        if (this._slowTimer) { clearInterval(this._slowTimer); this._slowTimer = null; }
+      }
+    };
+    tick();
+    if (this._slowUntil && !this._hidden && !this._disposed) this._slowTimer = setInterval(tick, 1000);
+  },
 
   _viewGuard() {
     const owner = this.data.myId, conversation = this.data.conversationId;
@@ -371,6 +540,8 @@ Page({
           const msgs = list.concat(pending);
           that.setData({ msgs, sending: msgs.some(m => m.sending), hasMore: !!res.data.hasMore, cursor: res.data.nextCursor || 0, loadState: 'ready', loadErrorText: '', loadMoreError: '' });
           if (that._needPeerName && !that.data.name) that._fillPeerName();
+          that._applyDmRequest(res.data);
+          if (that._changeWatermark == null && Object.prototype.hasOwnProperty.call(res.data, 'dmRequest')) that._changeWatermark = 0;
           // 拉黑只存服务端:重进会话按回包禁用输入框,不然能打字、一发就失败(3-22)
           const blockedByMe = res.data.blockedByMe === true;
           that._blockedByMe = blockedByMe;
@@ -382,6 +553,7 @@ Page({
           }
           that._markReadWhenVisible(conversationId, memberId);
           that.recoverPending();
+          that._maybeLoadPermission(res.data, list);
           return;
         }
         that._setMessageLoadError(res, res && res.code != null && res.code != 200);
@@ -467,6 +639,13 @@ Page({
       let divider = '';
       if (!last || (t - last) > 5 * 60 * 1000) divider = fmtAbs(t);
       last = t;
+      // 12-19 #47:撤回先于 msgType —— 撤回的图片/卡片不再按原类型画,只留一行灰字。
+      const recallText = dm.recallText(m);
+      if (recallText) {
+        return Object.assign({}, m, { timeDivider: divider, noticeTime: t ? fmtAbs(t) : '', activityNotice: false, card: null,
+          cardTarget: false, systemRecord: false, currentOriginalUrl: '', genericAction: null, genericButtons: [],
+          displayContent: '', recallText, edited: false });
+      }
       let card = null;
       // 文字按纯文本展示:服务端过滤会把 x<y 存成 x&lt;y。content 保留原值(重排时会再过一遍 decorate,
       // 不能在原字段上反复解码),气泡读 displayContent。图片消息的 content 是地址,不动。
@@ -488,7 +667,7 @@ Page({
         systemCard.genericActionInfo(projected, index) ? { index, text: button.text || '查看详情', type: button.type } : null).filter(Boolean) : [];
       const cardTarget = systemRecord || !!currentOriginalUrl || !!genericAction;
       // 对方气泡上方「名字·时间」一行直接用会话对方名 {{name}}(L08-137:不再逐条拷一份进消息行)。
-      return Object.assign({}, m, { timeDivider: divider, noticeTime: t ? fmtAbs(t) : '', activityNotice: !!activityNotice, card: card, cardTarget, systemRecord, currentOriginalUrl, genericAction, genericButtons, displayContent: displayContent });
+      return Object.assign({}, m, { timeDivider: divider, noticeTime: t ? fmtAbs(t) : '', activityNotice: !!activityNotice, card: card, cardTarget, systemRecord, currentOriginalUrl, genericAction, genericButtons, displayContent: displayContent, recallText: '', edited: dm.isEdited(m) });
     });
   },
 
@@ -578,18 +757,19 @@ Page({
     });
   },
 
-  onInput(e) { this.setData({ text: e.detail.value }); },
+  onInput(e) { this.setData({ text: e.detail.value, sendNotice: '' }); },
 
   onSend() {
     const content = (this.data.text || '').trim();
-    if (!content || this.data.sending) return;
-    if (!this._canSend()) return;
+    if (!content || this.data.sending || this.data.slowLeft > 0) return;
+    if (!this._canSend() || this._dmBlocksSend()) return;
     if (this._disposed || (app.getUserID && app.getUserID() != this.data.myId)) return;
     if (this._sendMessage({ msg_type: 1, content })) this.setData({ text: '' });
   },
 
   _sendMessage(message, retryId) {
     if (!this._canSend() || this._disposed) return;
+    if (this._dmBlocksSend()) return;
     const owner = this.data.myId;
     const conversationId = this.data.conversationId;
     if (app.getUserID && app.getUserID() != owner) return;
@@ -626,11 +806,14 @@ Page({
           const delivered = Object.assign({}, res.data);
           if (!delivered.clientMessageId) delivered.clientMessageId = payload.client_message_id;
           this._mergeMessages([delivered]);
+        } else if (!isBizOk(res) && dm.sendRefusal(res)) {
+          this._onSendRefused(index, payload, receipt, dm.sendRefusal(res));
         } else {
           this._putMessage(index, Object.assign({}, this.data.msgs[index], { sending: false, failed: true }));
           // 200 但 data.id 不合法时 msg 是「操作成功」,不能当失败提示(2026-09-17 拍板)。
           if (!isBizOk(res) && res && res.msg) app.tips && app.tips(res.msg);
         }
+        if (isBizOk(res) && validId && this.data.requestHint) this._setDmState('waiting');
       }
       this.setData({ sending: this.data.msgs.some(m => m.sending) });
     };
@@ -820,7 +1003,7 @@ Page({
      「+」与「更多」是**动作菜单**不是一次选择,所以用 cy-option-sheet 的 immediate 形态
      —— 点一行立刻执行,不画单选圆点也不加确认 CTA(套确认反而多一步)。 */
   onPlus() {
-    if (!this._canSend()) return;
+    if (!this._canSend() || this._dmBlocksSend() || this.data.requestHint) return;
     this.setData({ plusSheetShow: true });
   },
 
@@ -1004,7 +1187,7 @@ Page({
     let last = null;
     for (let i = this.data.msgs.length - 1; i >= 0; i--) {
       const m = this.data.msgs[i];
-      if (m.id && String(m.id).indexOf('tmp_') !== 0 && m.senderId && m.senderId != this.data.myId) { last = m; break; }
+      if (m.id && String(m.id).indexOf('tmp_') !== 0 && m.senderId && m.senderId != this.data.myId && !m.recallText) { last = m; break; }
     }
     if (!last) { app.tips && app.tips('暂无可举报的消息'); return; }
     const pending = { conversationId, memberId };
@@ -1304,6 +1487,7 @@ Page({
       this.markRead();
     }
     this.refreshRouteProjections();
+    if (this._slowUntil) this._tickSlowMode();
     this.startPoll();
     this._pollSkip = 0;   // 回到前台:不沿用离开前的退避,立刻补拉
     if (this._poll) this.pollNew();   // 轮询没起(坏链接 / 读上下文不对)就不补拉
@@ -1339,6 +1523,7 @@ Page({
     this._clearPageTimers();
   },
   _clearPageTimers() {
+    if (this._slowTimer) { clearInterval(this._slowTimer); this._slowTimer = null; }
     if (this._scrollTimer) { clearTimeout(this._scrollTimer); this._scrollTimer = null; }
     if (this._routeTimer) { clearTimeout(this._routeTimer); this._routeTimer = null; }
   },
@@ -1386,7 +1571,9 @@ Page({
     };
     app.sendRequest({
       url: '/api/im/messages', method: 'POST', hideLoading: true,
-      data: { conversation_id: context.conversationId, cursor_id: cursorId, size: 15 },
+      data: !cursorId && this._changeWatermark != null
+        ? { conversation_id: context.conversationId, cursor_id: cursorId, size: 15, after_change_id: this._changeWatermark }
+        : { conversation_id: context.conversationId, cursor_id: cursorId, size: 15 },
       success: (res) => {
         if (!current()) { fail(); return; }
         if (!(res && res.code == 200 && res.data && typeof res.data === 'object' && !Array.isArray(res.data)
@@ -1401,6 +1588,7 @@ Page({
             || visibleOrdering && orders.some((order, index) => index > 0 && compareOrder(order, orders[index - 1]) <= 0)
             || visibleOrdering && context.cursorOrder && orders.some(order => compareOrder(order, context.cursorOrder) >= 0)) { fail(); return; }
         if (!cursorId) context.headId = orders.reduce((max, order) => compareOrder(order, max) > 0 ? order : max, context.watermark);
+        if (!cursorId) { this._applyDmRequest(res.data); this._applyChanges(res.data); }
         const fresh = list.filter(message => compareOrder(messageOrder(message), context.watermark) > 0);
         const all = fresh.concat(accumulated);
         if (res.data.hasMore && !orders.some(order => compareOrder(order, context.watermark) <= 0)) {

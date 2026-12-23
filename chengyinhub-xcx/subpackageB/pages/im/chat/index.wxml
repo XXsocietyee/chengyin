@@ -45,7 +45,7 @@
     <block wx:for="{{msgs}}" wx:key="id">
       <!-- M-01:商家系统通知 = 整宽通知卡(图标 · 标题 · 正文 · 时间),不再是窄气泡。
            卡片消息(msgType 3)沿用下面同一张 cy-card(动作按钮只有一份),只换成整宽通知样式。 -->
-      <view wx:if="{{sysNotice && item.msgType != 3 && !item.activityNotice}}" class="notice" aria-label="城瘾小助手">
+      <view wx:if="{{sysNotice && item.msgType != 3 && !item.activityNotice && !item.recallText}}" class="notice" aria-label="城瘾小助手">
         <view class="notice__icon" aria-hidden="true"><cy-icon name="bell" size="36" /></view>
         <view class="notice__body">
           <view class="notice__top">
@@ -59,11 +59,14 @@
       <block wx:else>
       <!-- 卡片/系统消息仍走居中时间分隔(与改动前一致);普通文字/图片气泡改用贴气泡的行内时间(见下方),
            两处若都渲染会对同一时刻重复显示,故这里限定 msgType==3 -->
-      <view wx:if="{{item.timeDivider && (item.msgType == 3 || item.activityNotice) && !sysNotice}}" class="time-div">{{item.timeDivider}}</view>
+      <view wx:if="{{item.timeDivider && (item.msgType == 3 || item.activityNotice) && !sysNotice && !item.recallText}}" class="time-div">{{item.timeDivider}}</view>
+
+      <!-- 12-19 #47:撤回先于消息类型判定 —— 一行灰字,不画气泡 / 图片 / 卡片 -->
+      <view wx:if="{{item.recallText}}" class="time-div">{{item.recallText}}</view>
 
       <!-- 卡片:location/route/signup 是用户或系统可发、有明确发送方 → 遵守左收右发(唯一不可协商的语义);
            generic 仅系统可发,无发送人概念,渲染路径不变(居左无头像) -->
-      <block wx:if="{{item.msgType == 3 && (item.card.cardType === 'location' || item.card.cardType === 'route' || item.card.cardType === 'signup')}}">
+      <block wx:elif="{{item.msgType == 3 && (item.card.cardType === 'location' || item.card.cardType === 'route' || item.card.cardType === 'signup')}}">
         <view class="row row--card {{item.senderId == myId ? 'right' : 'left'}}">
           <cy-avatar wx:if="{{item.senderId != myId}}" class="row-avatar" size="{{64}}" src="{{item.senderAvatar || avatar || '/images/d_profile.png'}}" />
           <view class="bubble-wrap">
@@ -143,7 +146,7 @@
       <!-- 自己(右,反色实底)。对齐 Airbnb:自己一侧不放头像;时间贴在气泡正上方、右对齐 -->
       <view wx:elif="{{item.msgType != 3 && item.senderId == myId}}" class="row right">
         <view class="bubble-wrap bubble-wrap--self">
-          <text wx:if="{{item.timeDivider}}" class="msg-time">{{item.timeDivider}}</text>
+          <text wx:if="{{item.timeDivider || item.edited}}" class="msg-time">{{item.timeDivider}}{{item.timeDivider && item.edited ? ' · ' : ''}}{{item.edited ? '已编辑' : ''}}</text>
           <view class="bubble me {{item.failed?'failed':''}}">
             <image wx:if="{{item.msgType==2}}" class="b-img" src="{{item.content}}" mode="widthFix" lazy-load="true" />
             <text wx:else>{{item.displayContent}}</text>
@@ -159,14 +162,14 @@
       <view wx:elif="{{item.msgType != 3}}" class="row left">
         <cy-avatar class="row-avatar" size="{{64}}" src="{{item.senderAvatar || avatar || '/images/d_profile.png'}}" />
         <view class="bubble-wrap">
-          <text wx:if="{{name || item.timeDivider}}" class="sender-name">{{name}}{{name && item.timeDivider ? ' · ' : ''}}{{item.timeDivider}}</text>
+          <text wx:if="{{name || item.timeDivider || item.edited}}" class="sender-name">{{name}}{{name && item.timeDivider ? ' · ' : ''}}{{item.timeDivider}}{{item.edited && (name || item.timeDivider) ? ' · ' : ''}}{{item.edited ? '已编辑' : ''}}</text>
           <view class="bubble other">
             <image wx:if="{{item.msgType==2}}" class="b-img" src="{{item.content}}" mode="widthFix" lazy-load="true" />
             <text wx:else>{{item.displayContent}}</text>
           </view>
         </view>
       </view>
-      <view wx:if="{{item.msgType == 3 && item.senderId == myId && (item.sending || item.failed)}}" class="row right">
+      <view wx:if="{{item.msgType == 3 && !item.recallText && item.senderId == myId && (item.sending || item.failed)}}" class="row right">
         <view wx:if="{{item.sending}}" class="sending"></view>
         <view wx:if="{{item.failed}}" class="fail-hit" hover-class="cy-pressed" hover-stay-time="80" catchtap="onResend" data-index="{{index}}" aria-role="button" aria-label="卡片发送失败，点此重试">
           <cy-icon class="fail-icon" name="warning" size="36" />
@@ -182,6 +185,8 @@
   <!-- M-01 补:只读会话(系统通知)底部只留输入栏那一行说明,不再叠一行同义的禁用提示。 -->
   <block wx:if="{{type != 2}}">
   <view wx:if="{{disabled || (loadState !== 'ready' && sendBlockedMap[loadState])}}" class="disabled-tip" style="bottom: {{inputH}}px;">{{disabled ? disabledText : sendBlockedMap[loadState]}}</view>
+  <!-- 12-19:发送被服务端拒绝时的原话 / 慢速模式剩余秒数。字已退回输入框。 -->
+  <view wx:elif="{{dmState === 'none' && (slowLeft > 0 || sendNotice || requestHint)}}" class="disabled-tip" style="bottom: {{inputH}}px;" aria-live="polite">{{slowLeft > 0 ? slowLeft + ' 秒后可再发送' : sendNotice || requestHint}}</view>
   </block>
 
   <!-- 输入栏。「+」仍留在框外(位置/路线等城瘾特有发送项,Airbnb 无对应物,保留原位不臆造新位置);
@@ -193,9 +198,16 @@
     <!-- CU-C-120:只读会话根本不给输入控件 —— 「点不动的输入栏」是一种邀请,不是约束。
          整条栏保留(高度/让位不变),里面换成一句说明现在能做什么。 -->
     <block wx:if="{{!readOnly}}">
-      <view wx:if="{{!disabled}}" class="plus" hover-class="cy-pressed" hover-stay-time="80" bindtap="onPlus" aria-role="button" aria-label="添加图片、位置或路线"><cy-icon name="plus" size="40" /></view>
-      <view class="inp-wrap">
-        <input class="inp" value="{{text}}" placeholder="{{disabled ? '不可回复' : loadState === 'ready' ? '发消息…' : '会话不可用'}}" confirm-type="send"
+      <!-- 12-19 #46 消息请求:收件人先接受才能回复;请求方等对方接受。拉黑 / 举报仍在右上「更多」。 -->
+      <view wx:if="{{dmState === 'incoming'}}" class="dm-bar">
+        <cy-btn class="dm-bar__btn" variant="secondary" loading="{{dmBusy === 'decline'}}" disabled="{{!!dmBusy}}" bind:tap="onDmDecline">拒绝</cy-btn>
+        <cy-btn class="dm-bar__btn" variant="primary" loading="{{dmBusy === 'accept'}}" disabled="{{!!dmBusy}}" bind:tap="onDmAccept">接受</cy-btn>
+      </view>
+      <text wx:elif="{{dmState === 'waiting'}}" class="input-notice">等待对方接受</text>
+      <!-- 消息请求只收文字:收起图片 / 位置 / 路线入口;请求未接受时整组输入控件让位给上面一行 -->
+      <view wx:if="{{!disabled}}" class="plus" style="{{requestHint || dmState !== 'none' ? 'display: none;' : ''}}" hover-class="cy-pressed" hover-stay-time="80" bindtap="onPlus" aria-role="button" aria-label="添加图片、位置或路线"><cy-icon name="plus" size="40" /></view>
+      <view wx:if="{{dmState === 'none'}}" class="inp-wrap">
+        <input class="inp" value="{{text}}" maxlength="{{requestMax || 140}}" placeholder="{{disabled ? '不可回复' : loadState === 'ready' ? '发消息…' : '会话不可用'}}" confirm-type="send"
                bindinput="onInput" bindconfirm="onSend" disabled="{{disabled || loadState !== 'ready'}}" />
         <view class="send-hit" hover-class="cy-pressed" hover-stay-time="80" bindtap="onSend" aria-role="button" aria-label="发送">
           <view class="send-circle {{text && !disabled && loadState === 'ready' ? 'active' : ''}} {{sending?'busy':''}}">

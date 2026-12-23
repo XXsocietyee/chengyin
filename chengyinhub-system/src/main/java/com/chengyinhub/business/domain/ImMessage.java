@@ -19,6 +19,10 @@ public class ImMessage extends BaseEntity
     public static final int STATUS_RECALLED = 1;
     public static final int STATUS_BLOCKED = 2;
 
+    /** 注销后清空的消息:中性文字,所有客户端都按普通文字显示;新版客户端据 extra_json 显示为一行灰字。 */
+    public static final String DELETED_CONTENT = "消息已删除";
+    public static final String DELETED_EXTRA_JSON = "{\"deletedMessage\":true}";
+
     /** 主键 */
     private Long id;
 
@@ -100,6 +104,10 @@ public class ImMessage extends BaseEntity
     @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
     public String getVisibleOrderAt() { return visibleOrderAt; }
     public void setVisibleOrderAt(String visibleOrderAt) { this.visibleOrderAt = visibleOrderAt; }
+
+    /** 已清空的消息不带发送者名字与头像。 */
+    @JsonIgnore
+    public boolean isDeletedMessage() { return DELETED_EXTRA_JSON.equals(extraJson); }
 
     @JsonIgnore
     public String getTraceId() { return traceId; }

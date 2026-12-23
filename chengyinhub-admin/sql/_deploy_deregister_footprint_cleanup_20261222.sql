@@ -323,6 +323,30 @@ EXECUTE footprint_step;
 DEALLOCATE PREPARE footprint_step;
 
 SET @step = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+    AND table_name IN ('play_presence_choice')) = 1,
+  REPLACE('SELECT ''play_presence_choice'' AS item, COUNT(*) AS leftover_rows FROM play_presence_choice WHERE member_id IN @D', '@D', @done_members),
+  'SELECT ''play_presence_choice (当前库无所需表)'' AS item, 0 AS leftover_rows');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+SET @step = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+    AND table_name IN ('play_invite')) = 1,
+  REPLACE('SELECT ''play_invite'' AS item, COUNT(*) AS leftover_rows FROM play_invite WHERE sender_member_id IN @D OR receiver_member_id IN @D', '@D', @done_members),
+  'SELECT ''play_invite (当前库无所需表)'' AS item, 0 AS leftover_rows');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+SET @step = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+    AND table_name IN ('play_crew_open','play_team')) = 2,
+  REPLACE('SELECT ''play_crew_open'' AS item, COUNT(*) AS leftover_rows FROM play_crew_open WHERE team_id IN (SELECT t.id FROM play_team t WHERE t.owner_type = 91 AND t.leader_member_id IN @D)', '@D', @done_members),
+  'SELECT ''play_crew_open (当前库无所需表)'' AS item, 0 AS leftover_rows');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+SET @step = IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
     AND table_name IN ('topic_route_action','topic_route_session')) = 2,
   REPLACE('SELECT ''topic_route_action'' AS item, COUNT(*) AS leftover_rows FROM topic_route_action WHERE session_id IN (SELECT s.id FROM topic_route_session s WHERE s.member_id IN @D)', '@D', @done_members),
   'SELECT ''topic_route_action (当前库无所需表)'' AS item, 0 AS leftover_rows');
@@ -1101,6 +1125,30 @@ DEALLOCATE PREPARE footprint_step;
 SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
     AND table_name IN ('club_calendar_feed')) = 1,
   REPLACE('DELETE FROM club_calendar_feed WHERE member_id IN @D', '@D', @done_members),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+    AND table_name IN ('play_presence_choice')) = 1,
+  REPLACE('DELETE FROM play_presence_choice WHERE member_id IN @D', '@D', @done_members),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+    AND table_name IN ('play_invite')) = 1,
+  REPLACE('DELETE FROM play_invite WHERE sender_member_id IN @D OR receiver_member_id IN @D', '@D', @done_members),
+  'DO 0');
+PREPARE footprint_step FROM @step;
+EXECUTE footprint_step;
+DEALLOCATE PREPARE footprint_step;
+
+SET @step = IF(@owner_approved = 1 AND (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'
+    AND table_name IN ('play_crew_open','play_team')) = 2,
+  REPLACE('DELETE FROM play_crew_open WHERE team_id IN (SELECT t.id FROM play_team t WHERE t.owner_type = 91 AND t.leader_member_id IN @D)', '@D', @done_members),
   'DO 0');
 PREPARE footprint_step FROM @step;
 EXECUTE footprint_step;

@@ -89,6 +89,12 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
     private AccountMediaErasureService mediaErasure;
     @Autowired
     private JoinedAccounts joinedAccounts;
+    /** 本人发出的聊天消息;开关 chengyin.deregistration.erase-chat-messages.enabled 默认关。只装配部分组件的测试上下文没有它。 */
+    @Autowired(required = false)
+    private AccountChatMessageEraser chatMessageEraser;
+    /** 一起玩在场名单:注销时摘 Redis 名单条目(回答行 play_presence_choice 由 AccountFootprintEraser 按表删)。只装配部分组件的测试上下文没有它。 */
+    @Autowired(required = false)
+    private PlayPresenceRedisStore playPresenceStore;
 
     @Override
     public DeregistrationStatusVO precheck(Long memberId) {
@@ -242,6 +248,7 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
                 Boolean done = tx.execute(s -> executeOne(deregistration, now, failedMembers));
                 if (Boolean.TRUE.equals(done)) {
                     completed++;
+                    eraseChatMessages(deregistration);
                 }
             } catch (Exception e) {
                 CriticalPathEvents.failure(CriticalPathCode.CP_DEREGISTRATION_FAILED, "execute", e);
@@ -277,6 +284,17 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
             }
         }
         return completed;
+    }
+
+    /** 注销已提交之后:分批清空本人发出的聊天消息。失败只记日志,未清完的由每日补清步骤接着清。 */
+    private void eraseChatMessages(AccountDeregistration deregistration) {
+        if (chatMessageEraser == null) return;
+        try {
+            chatMessageEraser.afterDeregistration(deregistration.getId(), deregistration.getMemberId());
+        } catch (RuntimeException e) {
+            log.warn("注销聊天消息清空未完成,留待补清 deregistrationId={} type={}", deregistration.getId(),
+                    e.getClass().getSimpleName());
+        }
     }
 
     /**
@@ -358,6 +376,7 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
             deregistrationMapper.deleteMemberAddresses(memberId);
             footprintEraser.erase(memberId);
             joinedAccounts.closeReviews(everyone, now);
+            markChatErasure(deregistration.getId());
             return completeDeregistration(deregistration.getId(), now);
         }
         String mutationId = appSessionRegistryService.beginMemberMutation(memberId);
@@ -367,6 +386,7 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
             }
             eraseAccount(memberId, deregistration.getId(), now);
             joinedAccounts.closeReviews(everyone, now);
+            markChatErasure(deregistration.getId());
             appSessionRegistryService.revokeAll(memberId);
             appSessionRegistryService.finishMemberMutationAfterTransaction(memberId, mutationId);
             return completeDeregistration(deregistration.getId(), now);
@@ -412,6 +432,8 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         deregistrationMapper.deleteAppleAccountCodes(memberId);
         deregistrationMapper.deleteMemberAddresses(memberId);
         roamHangoutService.closeAllByMember(memberId);   // 附近的局:局主没了,局转关、群转关
+        // 一起玩:从 Redis 在场名单摘掉本人(尽力而为,条目 150 秒内也会自行过期);回答行由下面的 footprintEraser 删
+        if (playPresenceStore != null) playPresenceStore.eraseMember(memberId);
         footprintEraser.erase(memberId);   // 到访/坐标/时刻/设备足迹;放在关局之后,关局仍要读原行
     }
 
@@ -442,6 +464,11 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         communityPostMapper.orphanAccountMedia(memberId, held, deleteAfter, now);
         communityPostMapper.enqueueAccountErasureJobs(memberId, "account-deregister-" + deregistrationId,
                 POST_ERASURE_CHECKLIST, held, now);
+    }
+
+    /** 只在申请上记一笔「待清」,消息本身在提交之后分批清(开关关着时什么都不做)。 */
+    private void markChatErasure(Long deregistrationId) {
+        if (chatMessageEraser != null) chatMessageEraser.markPending(deregistrationId);
     }
 
     private boolean completeDeregistration(Long id, Date now) {

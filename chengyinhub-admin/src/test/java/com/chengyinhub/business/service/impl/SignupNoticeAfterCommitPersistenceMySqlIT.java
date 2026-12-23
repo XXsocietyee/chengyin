@@ -126,7 +126,7 @@ public class SignupNoticeAfterCommitPersistenceMySqlIT {
                 new ClassPathResource("mapper/business/ImNotificationIntentMapper.xml"));
         SqlSessionTemplate sql = new SqlSessionTemplate(factory.getObject());
         ImConversationMemberMapper members = sql.getMapper(ImConversationMemberMapper.class);
-        ImServiceImpl im = spy(new ImServiceImpl());
+        ImServiceImpl im = spy(new ImServiceImpl()); org.springframework.test.util.ReflectionTestUtils.setField(im, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         imTarget = im;
         intentMapper = sql.getMapper(ImNotificationIntentMapper.class);
         ReflectionTestUtils.setField(im, "notificationIntentMapper", intentMapper);

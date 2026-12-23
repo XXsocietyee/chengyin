@@ -194,4 +194,32 @@
         set status = 'COMPLETED', complete_time = #{completeTime}, update_time = #{completeTime}
         where id = #{id} and status = 'PENDING'
     </update>
+
+    <!-- ===== 2026-12-22 注销覆盖:聊天消息清空进度(列由 migration_20261222_deregister_chat_messages.sql 加;调用前先确认列存在) ===== -->
+    <select id="countColumn" resultType="int" useCache="false" flushCache="true">
+        select count(*) from information_schema.columns
+        where table_schema = database() and table_name = #{table} and column_name = #{column}
+    </select>
+
+    <!-- 同一个已注销账号的清空批次彼此排队:两轮同时跑时不交叉加锁。 -->
+    <select id="lockDeletedMember" resultType="java.lang.Long" useCache="false" flushCache="true">
+        select id from ums_member where id = #{memberId} and del_flag = 2 for update
+    </select>
+
+    <update id="markChatErasurePending">
+        update account_deregistration set chat_erasure = 'PENDING'
+        where id = #{id} and status = 'PENDING' and (chat_erasure is null or chat_erasure != 'PENDING')
+    </update>
+
+    <select id="selectChatErasurePending" resultType="java.util.LinkedHashMap" useCache="false" flushCache="true">
+        select id, member_id from account_deregistration
+        where chat_erasure = 'PENDING' and status = 'COMPLETED'
+        order by id limit #{limit}
+    </select>
+
+    <update id="markChatErasureDone">
+        update account_deregistration set chat_erasure = 'DONE', update_time = #{now}
+        where id = #{id} and chat_erasure = 'PENDING' and status = 'COMPLETED'
+    </update>
+
 </mapper>

@@ -24,4 +24,14 @@ public interface ImPollMapper {
     int closePollCas(@Param("pollId") Long pollId, @Param("memberId") Long memberId,
                      @Param("expectedVersion") Long expectedVersion);
     int expirePollCas(@Param("pollId") Long pollId, @Param("expectedVersion") Long expectedVersion);
+
+    // ===== 2026-12-22 注销覆盖:已注销创建者的投票(只由 AccountChatMessageEraser 调用) =====
+    java.util.List<ImPoll> selectByCreatorMessageIds(@Param("creatorId") Long creatorId,
+                                                     @Param("messageIds") java.util.List<Long> messageIds);
+
+    /** messageIds 为 null = 没挂到消息上的投票。 */
+    int eraseOptionsOfCreator(@Param("creatorId") Long creatorId, @Param("messageIds") java.util.List<Long> messageIds);
+
+    /** messageIds 为 null = 没挂到消息上的投票。 */
+    int erasePollsOfCreator(@Param("creatorId") Long creatorId, @Param("messageIds") java.util.List<Long> messageIds);
 }

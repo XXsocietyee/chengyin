@@ -331,6 +331,7 @@
         order by t.status asc, t.create_time desc
     </select>
 
+    <!-- 队伍「结束」判据:与 PlayPresenceMapper.selectLiveTeammateIds 必须保持一致(那边写成 not 结束)。改这里请同步改那边。 -->
     <select id="selectExpiredTeamIds" resultType="long">
         select t.id
         from play_team t

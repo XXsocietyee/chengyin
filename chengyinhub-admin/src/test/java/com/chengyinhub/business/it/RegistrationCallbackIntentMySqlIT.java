@@ -245,7 +245,7 @@ class RegistrationCallbackIntentMySqlIT {
         beans.addBean("gateway", WechatVerifiedFactTestSupport.getField(gateway,"gateway"));
         WechatVerifiedFactTestSupport.setField(registration, "paymentAttemptGateway", beans.getBeanProvider(WechatPaymentOperations.class));
         // Real notification owner joins the payment transaction; delivery remains an unexecuted after-commit effect.
-        ImServiceImpl im = new ImServiceImpl();
+        ImServiceImpl im = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(im, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         WechatVerifiedFactTestSupport.setField(im, "notificationIntentMapper", sql.getMapper(ImNotificationIntentMapper.class));
         ImServiceImpl transactionalIm = transactional(im);
         WechatVerifiedFactTestSupport.setField(registration, "systemNotificationIntents", (ISystemNotificationIntentService) transactionalIm);

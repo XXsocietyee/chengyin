@@ -40,6 +40,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class AccountDeregistrationServiceImplTest {
@@ -274,6 +275,66 @@ class AccountDeregistrationServiceImplTest {
         order.verify(d).anonymizeMember(1001L);
         order.verify(registry).revokeAll(1001L);
         order.verify(registry).finishMemberMutationAfterTransaction(1001L, "mutation-1001");
+    }
+
+    @Test
+    void chatMessagesAreMarkedInsideTheTransactionAndEmptiedOnlyAfterItCommits() {
+        AccountDeregistrationMapper d = mock(AccountDeregistrationMapper.class);
+        UmsMemberMapper m = mock(UmsMemberMapper.class);
+        OmsOrderMapper o = mock(OmsOrderMapper.class);
+        CmsRegistrationMapper r = mock(CmsRegistrationMapper.class);
+        PlatformTransactionManager t = mock(PlatformTransactionManager.class);
+        AccountDeregistration due = new AccountDeregistration();
+        due.setId(9L); due.setMemberId(1001L);
+        due.setStatus("PENDING"); due.setExecuteAfter(new Date(0));
+        when(d.selectByIdForUpdate(9L)).thenReturn(due);
+        when(d.selectDue(any(Date.class))).thenReturn(Collections.singletonList(due));
+        when(d.complete(eq(9L), any(Date.class))).thenReturn(1);
+        UmsMember member = new UmsMember();
+        member.setId(1001L); member.setBalance(BigDecimal.ZERO); member.setDelFlag(0);
+        when(m.selectUmsMemberById(1001L)).thenReturn(member);
+        when(o.selectOmsOrderList(any(OmsOrder.class))).thenReturn(Collections.emptyList());
+        when(r.selectCmsRegistrationList(any(CmsRegistration.class))).thenReturn(Collections.emptyList());
+        when(t.getTransaction(any())).thenReturn(mock(TransactionStatus.class));
+        AccountDeregistrationServiceImpl service = wired(d, m, o, r, mock(ICashWithdrawService.class), t, mock(AlarmService.class));
+        AccountChatMessageEraser chats = mock(AccountChatMessageEraser.class);
+        doThrow(new IllegalStateException("db")).when(chats).afterDeregistration(9L, 1001L);
+        ReflectionTestUtils.setField(service, "chatMessageEraser", chats);
+
+        assertEquals(1, service.executeDue(new Date()), "清空失败不影响注销结论");
+
+        InOrder order = inOrder(chats, d, t);
+        order.verify(chats).markPending(9L);
+        order.verify(d).complete(eq(9L), any(Date.class));
+        order.verify(t).commit(any());
+        order.verify(chats).afterDeregistration(9L, 1001L);
+    }
+
+    @Test
+    void blockedDeregistrationsNeverTouchChatMessages() {
+        AccountDeregistrationMapper d = mock(AccountDeregistrationMapper.class);
+        UmsMemberMapper m = mock(UmsMemberMapper.class);
+        OmsOrderMapper o = mock(OmsOrderMapper.class);
+        CmsRegistrationMapper r = mock(CmsRegistrationMapper.class);
+        PlatformTransactionManager t = mock(PlatformTransactionManager.class);
+        AccountDeregistration due = new AccountDeregistration();
+        due.setId(9L); due.setMemberId(1001L);
+        due.setStatus("PENDING"); due.setExecuteAfter(new Date(0));
+        when(d.selectByIdForUpdate(9L)).thenReturn(due);
+        when(d.selectDue(any(Date.class))).thenReturn(Collections.singletonList(due));
+        UmsMember member = new UmsMember();
+        member.setId(1001L); member.setBalance(new BigDecimal("50")); member.setDelFlag(0);
+        when(m.selectUmsMemberById(1001L)).thenReturn(member);
+        when(o.selectOmsOrderList(any(OmsOrder.class))).thenReturn(Collections.emptyList());
+        when(r.selectCmsRegistrationList(any(CmsRegistration.class))).thenReturn(Collections.emptyList());
+        when(t.getTransaction(any())).thenReturn(mock(TransactionStatus.class));
+        AccountDeregistrationServiceImpl service = wired(d, m, o, r, mock(ICashWithdrawService.class), t, mock(AlarmService.class));
+        AccountChatMessageEraser chats = mock(AccountChatMessageEraser.class);
+        ReflectionTestUtils.setField(service, "chatMessageEraser", chats);
+
+        assertEquals(0, service.executeDue(new Date()));
+
+        verifyNoInteractions(chats);
     }
 
     @Test
