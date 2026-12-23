@@ -14,20 +14,49 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select member_id, enabled, changed_at from member_analytics_preference where member_id = #{memberId}
     </select>
 
-    <insert id="upsert">
+    <!-- 本人改开关：先锁本人这一行（READ COMMITTED 下查不到行时不加间隙锁），再按旧值决定是否真的改了。 -->
+    <select id="selectByMemberIdForUpdate" resultMap="MemberAnalyticsPreferenceResult" useCache="false" flushCache="true">
+        select member_id, enabled, changed_at from member_analytics_preference where member_id = #{memberId} for update
+    </select>
+
+    <insert id="insertChoice">
         insert into member_analytics_preference (member_id, enabled, changed_at)
         values (#{memberId}, #{enabled}, #{changedAt})
-        <!-- 同值重复设置不改 changed_at：changed_at 只记真实的切换时刻（先比旧值再改 enabled，MySQL 按书写顺序赋值）。 -->
-        on duplicate key update
-            changed_at = if(enabled = values(enabled), changed_at, values(changed_at)),
-            enabled = values(enabled)
     </insert>
+
+    <update id="updateChoice">
+        update member_analytics_preference set enabled = #{enabled}, changed_at = #{changedAt}
+        where member_id = #{memberId}
+    </update>
 
     <insert id="writeChoice">
         insert into member_analytics_preference (member_id, enabled, changed_at)
         values (#{memberId}, #{enabled}, #{changedAt})
         on duplicate key update enabled = values(enabled), changed_at = values(changed_at)
     </insert>
+
+    <!-- 以下四句只在 chengyin.analytics.erase-events-on-opt-out.enabled 打开时执行（列由 migration_20261222_usage_data_erase 加）。 -->
+    <update id="markEventErasure">
+        update member_analytics_preference set erase_events_before = #{before}
+        where member_id = #{memberId}
+    </update>
+
+    <select id="selectEventErasureBefore" resultType="java.util.Date" useCache="false" flushCache="true">
+        select erase_events_before from member_analytics_preference where member_id = #{memberId}
+    </select>
+
+    <!-- 只清自己删完的那一次：期间本人又关了一次（时刻变了），留给下一轮。 -->
+    <update id="clearEventErasure">
+        update member_analytics_preference set erase_events_before = null
+        where member_id = #{memberId} and erase_events_before = #{before}
+    </update>
+
+    <select id="selectPendingEventErasures" resultType="java.lang.Long" useCache="false" flushCache="true">
+        select member_id from member_analytics_preference
+        where erase_events_before is not null
+        order by erase_events_before, member_id
+        limit #{limit}
+    </select>
 
     <delete id="deleteByMemberId">
         delete from member_analytics_preference where member_id = #{memberId}
