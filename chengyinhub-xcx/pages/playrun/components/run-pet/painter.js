@@ -13,6 +13,7 @@ const { CLIP, COLS } = require('./clips.js');
 const CW = 480, CH = 508, FOOT = 470, BODY = 330;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+/* 脚下的影子 */
 function shade(ctx, r, hop, a) {
   const k = clamp(1 - hop * 5 / 9, .45, 1), rx = r.tall * .465 * k, ry = r.tall * .073 * k;
   if (!(rx > 0)) return;
@@ -43,4 +44,4 @@ function paint(ctx, st, sheets, rect, opts) {
 }
 /* 身子的矩形，x 是中线。和原型 petBox 一样：高 .98 个身高，宽是高的 .56 */
 function boxOf(rect, hop) { const h = rect.tall * .98, b = rect.y - (hop || 0) * rect.tall; return { x: rect.x, top: b - h, bottom: b, w: h * .56, h }; }
-module.exports = { paint, boxOf, CW, CH, FOOT, BODY };
+module.exports = { paint, shade, boxOf, CW, CH, FOOT, BODY };

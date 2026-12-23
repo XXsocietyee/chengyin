@@ -4,7 +4,7 @@
 
 | 网页元素 | 出处 | 小程序 | 做到 | 差在哪 |
 |---|---|---|---|---|
-| 13 个动作、帧率、往返、140 毫秒叠化 | `site/pet.js:3`、`:16` `actor()` | `clips.js`、`actor.js`、`painter.js` | 有 | 网页图没到先换成待机；这里停在旧动作接着放 |
+| 13 个动作、帧率、往返、140 毫秒叠化 | `site/pet.js:3`、`:16` `actor()` | `clips.js`、`actor.js`、`painter.js` | 有 | 网页图没到先换成待机；这里停在旧动作接着放。`talk` 改成往返播放（`clips.js` 已定） |
 | 图全部常驻 | `site/pet.js` 末尾预取 | `sheets.js` | 换了做法 | 最多两张在用，待机不常驻；换动作时才取下一张 |
 | 右下角站位、影子、点它 | `site/pet.css:1`～`:6` | `core.js` `home()`、`index.*` | 有 | |
 | 进场走 1.4 秒、打招呼 | `site/pet.js` `mount()` | `core.js` `enter()` | 有 | |
@@ -15,9 +15,11 @@
 | 角落里答对欢呼、答错难过、给提示 | `site/pet.js` `tick()`、末尾 `openChapter` | `core.js` `good()` `bad()` | 有 | |
 | 头上带的那张小图 `.pt__card` | `site/hands.css:159` | 没有 | **没做** | 接口里没有传图的地方，已在 PR 里提 |
 | 故事里开小游戏时放大 `.is-game` | `site/pet.css:3`、`:9` | 没有 | **没做** | 接口没有这个状态；题和小游戏改用 `quiz` 或 `run-ground` |
-| 聊天（认得的话、问 AI） | `site/pet.js:62` 起 | 没有 | **不做** | 规则：不生成话；其中一句还写死了别的宠物名字 |
+| 聊天（认得的话、问 AI） | `site/pet.js:62` 起 | `run-pet-mode/` | 归 M4-c | 总负责已定：换成能点的选项，不接 AI |
+| 提示音 | `site/pet.js` | 没有 | 业主说先不做 | 换成震动 `feel` |
 | 气泡 | `site/pet.css:7`、`:8` | `bubble.js`、`index.wxss` | 有 | 一律 12～14 px、最长两行；网页会跟着身子缩放 |
 | 跳一下 `hop()` | `site/pet.js` `hop()` | `core.js` `hop()` | 有 | |
+| 压暗、描边 `PET_FS` | `src/win.js:87` | `tint.js`、`shade()` | 有 | 网页逐像素算光，这里用一道渐变加一圈亮边近似 |
 | 压扁、歪、弹 `flesh()` | `site/play3d.js:42` | `body.js` | 有 | 网页是弯的网格，这里是直的倾斜；按哪儿哪儿陷下去那一下没有 |
 | 走路加减速、170 毫秒不换朝向 | `site/play3d.js:73` `go()` | `mover.js` | 有 | 路很远时按距离加快，照网页 `dn * 2.6` 的意思 |
 | 答对：跑进来、欢呼、跳两下 | `src/buddy.js` `good()`、`src/run.css:50` | `core.js` `good()` | 有 | |
@@ -34,4 +36,4 @@
 | 分类答错拽两下、选择答对先压扁 | `kinds/sorting/pet.js`、`kinds/choice/pet.js` | `lean()` `squash()` | 题组可拼 | 不是逐帧一样 |
 | 连线答对后转身看一眼 | `kinds/match/pet.js` | `act('walkq', 1300)` | 题组调 | |
 | 剧情选择写完走进来闻一闻 | `kinds/story/pet.js` | `enter()` 后 `act('sniff', 1600)` | 题组可拼 | `enter` 站在固定位置，不会自己找空地 |
-| 五个宠物 | 业主追加 | `pets.js`、`pet` 属性 | 有 | 其余四个的图还没到，句子先用同一套 |
+| 五个宠物 | 业主追加 | `core/pet.js`、`pets.js`、`pet` 属性 | 有 | 其余四个的图还没到，句子先用同一套 |

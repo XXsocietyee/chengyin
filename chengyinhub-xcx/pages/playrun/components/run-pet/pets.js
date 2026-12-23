@@ -1,7 +1,8 @@
-/* 五个宠物：代号、名字、句子。句子里的名字写 {name}。
-   除 peng 外先用同一套句子；要给某一个换几句，写在它自己的 say 里，只写不一样的。 */
+/* 写好的句子。五个宠物是谁、叫什么在 core/pet.js；句子里的名字写 {pet}。
+   现在五个用同一套；要给某一个换几句，写进 OWN，只写不一样的。 */
+const { PETS, petOf, petLine } = require('../../core/pet.js');
 const SAY = {
-  on: ['等等我，我跟你走。'], wake: ['我没睡。', '到了吗？'], open: ['我叫{name}。路我熟，就是偶尔会走丢。'],
+  on: ['等等我，我跟你走。'], wake: ['我没睡。', '到了吗？'], open: ['我叫{pet}。路我熟，就是偶尔会走丢。'],
   near: ['有味道，就在附近。', '快到了，我的角在发痒。', '往前一点，再往前一点。'], here: ['就是这儿！'],
   walk: ['你走前面，我断后。', '脚步声我都记得。', '走累了就叫我。', '前面那个，你看见没？'],
   ok: ['我就知道你行。', '你动脑，我带路。', '今天的你好厉害。'], ok2: ['这下对了。', '对，就是这个。'],
@@ -13,15 +14,11 @@ const SAY = {
   seen: ['看见你了！', '动了动了！'], found: ['你怎么知道！', '眼真尖。'], miss: ['我在这儿呢！', '猜错啦。'], win: ['我赢了！', '看我的。'], lose: ['再来一把。', '你运气真好。'],
   stop: ['我数完了。'], dig: ['看，我刨到的！', '嘿，这儿有东西！'], far: ['还没到呢，往前走。', '那个？再走走就到了。'], shot: ['这张好看！', '再来一张！'], oops: ['还没摆好呢！', '别拍这张！'], done: ['它动了！', '修好了！']
 };
-const PETS = {
-  peng: { name: '阿蓬', say: {} }, douya: { name: '豆芽', say: {} }, gudu: { name: '咕嘟', say: {} }, mashu: { name: '麻薯', say: {} }, mian: { name: '绵绵', say: {} }
-};
-const idOf = pet => (PETS[pet] ? pet : 'peng');
-const nameOf = pet => PETS[idOf(pet)].name;
-const fill = (pet, text) => String(text == null ? '' : text).replace(/\{name\}/g, nameOf(pet));
+const OWN = { peng: {}, douya: {}, gudu: {}, mashu: {}, mian: {} };
+const idOf = pet => petOf(pet).id;
 /* 一只宠物一份：同一类句子轮着说。line('ok') */
 function createLines(pet) {
   const id = idOf(pet), seq = {};
-  return k => { const a = PETS[id].say[k] || SAY[k]; if (!a) return ''; seq[k] = (seq[k] == null ? -1 : seq[k]) + 1; return fill(id, a[seq[k] % a.length]); };
+  return k => { const a = OWN[id][k] || SAY[k]; if (!a) return ''; seq[k] = (seq[k] == null ? -1 : seq[k]) + 1; return petLine(a[seq[k] % a.length], id); };
 }
-module.exports = { PETS, SAY, idOf, nameOf, fill, createLines };
+module.exports = { PETS, SAY, OWN, idOf, createLines };

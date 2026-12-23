@@ -1,4 +1,4 @@
-# 阿蓬的接口（pet 组定，2026-12-23 第 2 版：加了 `pet`）
+# 阿蓬的接口（pet 组定，2026-12-23 第 3 版：加了 `pet`、`put`、`shade`，掷骰的地平线和原型对齐）
 
 改接口只由 pet 组长改；要加东西在自己的 PR 里写一句，或者找 pet 组长。
 
@@ -12,7 +12,7 @@
 
 ## 属性
 `show` `look` `pal` `reduced` 照 RULES 第 3 节。另外：
-- `pet`：哪一个宠物，`peng` 阿蓬（默认）、`douya` 豆芽、`gudu` 咕嘟、`mashu` 麻薯、`mian` 绵绵。动作表、格子大小、脚底位置五个一样。图按 `<pet>/<动作>@<档>.webp` 取。一局开始时由外面定下，中途不换。代码和句子里都不写死名字，句子里用 `{name}`。
+- `pet`：哪一个宠物，`peng` 阿蓬（默认）、`douya` 豆芽、`gudu` 咕嘟、`mashu` 麻薯、`mian` 绵绵。动作表、格子大小、脚底位置五个一样。图按 `<pet>/<动作>@<档>.webp` 取。一局开始时由外面定下，中途不换。代码和句子里都不写死名字，句子里用 `{pet}`。
 - `mode`：`run-pet` 用 `corner`（故事右下角）或 `quiz`（做题）；`run-ground` 用 `duel`（掷骰）、`free`（宠物模式）、`arrive`（到站）。
 - `data`：`{pos:{x,near}, tucked}` 一开始站哪、是不是收起来。
 
@@ -31,6 +31,8 @@
 | `act(name, ms)` | 做一个动作，`ms` 后回到待机；不写 `ms` 就一直做 |
 | `pose(name, frame, {flip})` | 定在某一帧不动，给输赢那种一拍一拍的表演用。下一次 `act` 解除 |
 | `to({x, near}, {run})` → Promise | 走过去，到了才 resolve。被新的 `to` 打断时 resolve(false) |
+| `put({x, near})` | 直接到位，不走路、不换动作，可以每帧调。掷骰时来回倒脚、慢慢走近用它，走路的动作自己用 `act('walkf')` 等配 |
+| `shade({dark, rim, color})` | 压暗身子（0～1）、描一圈边（0～1，颜色 `color`），输赢那一下用；都传 0 就恢复 |
 | `at()` | 现在的 `{x, near}` |
 | `box()` | 身子在组件里的矩形 `{x, top, bottom, w, h}`，`x` 是中线，css px。骰子避让、气泡定位都用它 |
 | `say(text, {ms, tap})` | 说一句。气泡不盖住脸。`tap:true` 时气泡能点，点了发 `act {type:'pet.say.tap'}` |
@@ -46,7 +48,7 @@
 `by` 是大小（0.5～0.92），`right` `bottom` 是离右边和底边多少 px，`line` 是这一句说什么。各种题的句子和站位由出题的组传进来；不传就用默认的。
 
 ## 事件
-`act`：`{type:'pet.tap'}`、`{type:'pet.say.tap'}`、`{type:'pet.hint'}`。`feel`：`{name}`。`done`：进场退场完。
+`act`：`{type:'pet.tap'}`、`{type:'pet.say.tap'}`、`{type:'pet.hint'}`。`feel`：`{pet}`。`done`：进场退场完。
 
 ## 规矩
 - 掷骰时它是对手，不帮腔；做题时它是朋友。

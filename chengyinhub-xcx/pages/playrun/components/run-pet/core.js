@@ -3,7 +3,8 @@
 const { createActor } = require('./actor.js');
 const { createMover } = require('./mover.js');
 const { createBody, bezier } = require('./body.js');
-const { createLines, fill } = require('./pets.js');
+const { createLines } = require('./pets.js');
+const { petLine } = require('../../core/pet.js');
 const { layout } = require('./bubble.js');
 const { boxOf } = require('./painter.js');
 const { toScreen, toGround } = require('./space.js');
@@ -27,7 +28,7 @@ function createPet(o) {
   const actor = createActor({ clock: now, sheets, reduced: o.reduced }), body = createBody({ clock: now, reduced: o.reduced });
   const line = createLines(o.pet), quiz = o.mode === 'quiz', data = o.data || {};
   let W = o.W, H = o.H, reduced = !!o.reduced, tucked = !!data.tucked, away = quiz, used = now();
-  let jobs = [], wait = {}, P = null, tw = null, scene = '', bub = null, onTap = null, nudge = 0;
+  let jobs = [], wait = {}, P = null, tw = null, scene = '', bub = null, onTap = null, nudge = 0, tint = { dark: 0, rim: 0, color: '#ffffff' };
 
   /* ---- 钟 ---- */
   const after = (tag, ms, fn) => { jobs.push({ tag, t: now() + ms, fn }); };
@@ -64,7 +65,7 @@ function createPet(o) {
   }
   function hush() { cancel('say'); cancel('nudge'); onTap = null; if (bub) { bub = null; o.onView({ line: '', nudge: '' }); } }
   function speak(text, ms, x) {
-    hush(); if (!text || tucked || away) return; bub = { text: fill(o.pet, text), tap: !!(x && x.onTap), at: x && x.at, place: (x && x.place) || (quiz ? 'side' : 'up') }; onTap = (x && x.onTap) || null; lay(); after('say', ms || 2800, hush);
+    hush(); if (!text || tucked || away) return; bub = { text: petLine(text, o.pet), tap: !!(x && x.onTap), at: x && x.at, place: (x && x.place) || (quiz ? 'side' : 'up') }; onTap = (x && x.onTap) || null; lay(); after('say', ms || 2800, hush);
   }
   /* 等着被点：自己先动一下，五秒没人点再动一下；减弱动态时改成一圈不动的亮边 */
   function show(first) {
@@ -133,6 +134,11 @@ function createPet(o) {
     actor.act(s.act, 0, { flip: s.flip }); go(a, 0); go(ground(goal), t, 'walk'); lay();
     after('move', t, () => { actor.act('idle'); settle('move', true); }); return p;
   }
+  function put(q) {
+    if (tucked) return; used = now(); const was = wait.move; cancel('move'); settle('move', false); if (was && /^walk/.test(actor.want || '')) actor.act('idle');
+    const g = P && !away ? toGround(floor(), where().x, where().y) : { x: 0, near: 1 }; if (away) { away = false; actor.act('idle'); }
+    go(ground({ x: q.x == null ? g.x : q.x, near: q.near == null ? g.near : q.near }), 0); lay();
+  }
   const outside = (h, side, leave) => (side === 'left' ? { ...h, x: -TALL * h.s * .7 } : side === 'bottom' ? shift(h, 0, 170) : { ...h, x: Math.max(h.x + (leave ? 160 : 150) * h.s, W + TALL * h.s * .65) });
   const pace = (side, d, leave) => (side === 'bottom' ? (leave ? 420 : 500) : side === 'left' ? Math.max(1400, Math.min(2200, d * 5)) : leave ? 1200 : 1400);
   function enter(x) {
@@ -168,18 +174,19 @@ function createPet(o) {
   return {
     act(name, ms, x) { if (away) return; used = now(); halt(); actor.act(name, ms, x); lay(); },
     pose(name, frame, x) { if (away) return; used = now(); halt(); actor.pose(name, frame, x); lay(); },
-    to, enter, leave, tuck, good, bad, gone, hush, tap, bubble,
+    to, put, enter, leave, tuck, good, bad, gone, hush, tap, bubble,
     at() { const p = where(), g = toGround(floor(), p.x, p.y); return { x: g.x, near: g.near }; },
     box() { const p = where(); return boxOf({ x: p.x, y: p.y, tall: TALL * p.s }, body.step().hop); },
     say(text, x) { used = now(); speak(text, x && x.ms, x && x.tap ? { onTap: () => o.emit('act', { type: 'pet.say.tap' }) } : null); },
     hop(n) { const up = 10 + Math.min(n == null ? 1 : n, 4) * 6; body.play([{ at: 0 }, { at: .18, sx: 1.06, sy: .92 }, { at: .5, up: up / TALL, sx: .96, sy: 1.05 }, { at: .82, sx: 1.05, sy: .94 }, { at: 1 }], 520); },
+    shade(q) { const n = v => Math.max(0, Math.min(1, v || 0)); tint = { dark: n(q && q.dark), rim: n(q && q.rim), color: (q && q.color) || '#ffffff' }; },
     squash: v => body.squash(v), lean: v => body.lean(v),
     /* 每帧一次。返回给 painter 的东西；key 没变就不用画 */
     step() {
       for (let g = 0; g < 50; g++) { const t = now(); let k = -1; jobs.forEach((j, i) => { if (j.t <= t && (k < 0 || j.t < jobs[k].t)) k = i; }); if (k < 0) break; jobs.splice(k, 1)[0].fn(); }
       if (!quiz && !away && !tw && actor.want === 'idle' && !actor.posed && now() - used > SLEEP) actor.act('sleep');
       const st = actor.step(), b = body.step(); if (bub && bub.act !== actor.want) lay();
-      return { st, body: b, key: actor.key() + '|' + b.hop.toFixed(3) + [].concat(b.squash).map(v => v.toFixed(3)) + b.lean.toFixed(3) };
+      return { st, body: b, tint, key: actor.key() + '|' + [tint.dark, tint.rim, tint.color] + '|' + b.hop.toFixed(3) + [].concat(b.squash).map(v => v.toFixed(3)) + b.lean.toFixed(3) };
     },
     resize(w, h) { if (w === W && h === H) return; const a = P, moving = wait.move; if (quiz && scene) { P = null; go({ ...a, x: a.x + w - W, y: a.y + h - H }, 0); W = w; H = h; } else { W = w; H = h; if (moving) halt(); if (quiz) go(shift(seat(4, 0, .9), 0, 170), 0); else if (!away) go(tucked ? tuckSeat() : data.pos ? ground(data.pos) : home(), 0); } lay(); },
     setReduced(v) { reduced = !!v; actor.setReduced(v); body.setReduced(v); if (v && P) go(P, 0); },

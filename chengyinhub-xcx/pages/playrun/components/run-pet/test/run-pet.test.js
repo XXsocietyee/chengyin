@@ -1,8 +1,8 @@
-/* node chengyinhub-xcx/pages/playrun/components/run-pet/check.js —— 本体的自测，不需要微信。小程序不引用它。 */
+/* node chengyinhub-xcx/pages/playrun/components/run-pet/test/run-pet.test.js —— 本体的自测，不需要微信。小程序不引用它。 */
 const assert = require('assert');
-const { CLIP } = require('./clips.js'), { createActor } = require('./actor.js'), { createSheets } = require('./sheets.js'), { createMover } = require('./mover.js'), { createPet, TALL, BOX } = require('./core.js');
-const { paint, boxOf } = require('./painter.js'), { view, toScreen, toGround } = require('./space.js'), { layout } = require('./bubble.js'), { SAY, PETS, fill } = require('./pets.js'), { LONG } = require('./demo.js');
-const N = Object.keys(CLIP); let T = 0, live = 0, peak = 0, made = 0; const q = [];
+const { CLIP } = require('../clips.js'), { createActor } = require('../actor.js'), { createSheets } = require('../sheets.js'), { createMover } = require('../mover.js'), { createPet, TALL, BOX } = require('../core.js');
+const { paint, boxOf } = require('../painter.js'), { view, toScreen, toGround } = require('../space.js'), { layout } = require('../bubble.js'), { SAY, OWN } = require('../pets.js'), { LONG } = require('../demo.js');
+const { petLine } = require('../../../core/pet.js'); const N = Object.keys(CLIP); let T = 0, live = 0, peak = 0, made = 0; const q = [];
 const tick = async ms => { T += ms; for (let i = q.length - 1; i >= 0; i--) if (q[i].t <= T) q.splice(i, 1)[0].fn(); await null; };
 /* 假的图：设了非空 src 才算在用，设成空就算放掉；slow 毫秒后到，fail 里的取不到 */
 const net = { slow: 30, fail: () => false };
@@ -26,9 +26,9 @@ const RECT = { x: 100, y: 200, tall: 103 }; const out = []; const ok = (n, s) =>
   { const A = createActor({ clock: () => T }); A.step(); A.act('cheer', 900); T += 300; const f = A.step().frame; A.act('cheer', 900); assert.strictEqual(A.step().frame, f); T += 901; assert.strictEqual(A.step().name, 'idle'); A.pose('sad', 7); T += 500; assert.strictEqual(A.step().frame, 7); T += 500; assert.strictEqual(A.step().frame, 7); A.act('sad'); assert.strictEqual(A.step().frame, 7); ok('同一动作重复调、定格、到时间回待机'); }
 
   /* 走 */
-  for (const v of [view('duel', 390, 240), view('free', 320, 420), view('arrive', 430, 420)]) for (const x of [-1, -.3, 0, .7]) for (const near of [.1, .5, 1]) { const g = toGround(v, toScreen(v, { x, near }).x, toScreen(v, { x, near }).y); assert(Math.abs(g.x - x) < .01 && Math.abs(g.near - near) < .01);
+  for (const v of [view('duel', 390, 844), view('free', 320, 640), view('arrive', 430, 932)]) for (const x of [-1, -.3, 0, .7]) for (const near of [.1, .5, 1]) { const g = toGround(v, toScreen(v, { x, near }).x, toScreen(v, { x, near }).y); assert(Math.abs(g.x - x) < .01 && Math.abs(g.near - near) < .01);
     const m = createMover({ view: v, clock: () => T }); let r = null, p = m.at(), turn = 0, act = ''; m.to({ x, near }).then(k => { r = k; }); for (let i = 0; i < 400 && r == null; i++) { await tick(16); const s = m.step(), a = toScreen(v, p), b = toScreen(v, s); assert(Math.hypot(a.x - b.x, a.y - b.y) < 40, '走动跳了'); p = s; if (s.act !== act) { act = s.act; turn++; } } assert.strictEqual(r, true); assert(turn <= 2); assert.deepStrictEqual(m.at(), { x, near }); }
-  { const m = createMover({ view: view('free', 390, 420), clock: () => T }), r = []; for (let i = 0; i < 20; i++) m.to({ x: i % 2 ? 1 : -1, near: .5 }).then(k => r.push(k)); m.stop(); await tick(0); assert.deepStrictEqual(r, Array(20).fill(false)); const z = createMover({ view: view('free', 390, 420), reduced: true }); assert.strictEqual(await z.to({ x: 1, near: .2 }), true); ok('走动', '到了 true，打断 false，减弱动态直接到'); }
+  { const m = createMover({ view: view('free', 390, 844), clock: () => T }), r = []; for (let i = 0; i < 20; i++) m.to({ x: i % 2 ? 1 : -1, near: .5 }).then(k => r.push(k)); m.stop(); await tick(0); assert.deepStrictEqual(r, Array(20).fill(false)); const z = createMover({ view: view('free', 390, 844), reduced: true }); assert.strictEqual(await z.to({ x: 1, near: .2 }), true); ok('走动', '到了 true，打断 false，减弱动态直接到'); }
 
   /* 组件的行为 */
   const make = (mode, x) => { const ev = [], v = {}, moves = []; const p = createPet({ base: () => T, sheets, W: 390, H: 844, pet: 'peng', mode, onView: d => { Object.assign(v, d); if (d.move) moves.push(d.move); }, emit: (n, d) => ev.push(d.type || n), ...x }); return { p, ev, v, moves }; };
@@ -52,7 +52,7 @@ const RECT = { x: 100, y: 200, tall: 103 }; const out = []; const ok = (n, s) =>
     const h = k.p.to({ x: 0 }); await play(k.p, 100); const a = k.p.at(); k.p.pause(); for (let i = 0; i < 100; i++) await tick(100); k.p.resume(); assert(Math.abs(k.p.at().x - a.x) < .01, '隐藏时还在走'); assert.strictEqual(await over(k.p, h), true); assert(Math.abs(k.p.at().x) < .01); k.p.stop(); ok('角落', '22 秒睡着、点醒、收起叫出、隐藏停钟回来接着走'); }
 
   /* 气泡：不出屏、不碰脸、最长两行 */
-  let bn = 0; const texts = Object.values(SAY).flat().concat(Object.values(PETS).flatMap(p => Object.values(p.say).flat()), LONG).map(t => fill('peng', t));
+  let bn = 0; const texts = Object.values(SAY).flat().concat(Object.values(OWN).flatMap(p => Object.values(p).flat()), LONG).map(t => petLine(t, 'peng'));
   for (let W = 320; W <= 430; W += 10) for (const t of texts) { const H = W * 2;
     const at = [['up', W - 57.5 + 4, H - 20.7, .9, 'idle'], ['up', W - 57.5, H - 20.7, .9, 'cheer'], ['side', W - 73, H - 98, .92, 'cheer'], ['side', W - 73.3, H + 31, .9, 'sad'], ['side', W - 341 < 40 ? 60 : W - 341, H + 31, .9, 'sad'], ['low', W - 50, H - 46, .5, 'cheer']];
     for (const [place, x, y, s, act] of at) { const b = layout(t, { x, y, tall: TALL * s, W, H, place, act }); assert(b.lines.length <= 2 && b.lines.every(Boolean)); assert(b.left >= 0 && b.left + b.w <= W && b.bottom >= 0, `出屏 ${W} ${place} ${t}`); const f = boxOf({ x, y, tall: TALL * s }), top = H - b.bottom - b.h, bot = H - b.bottom, face = { l: f.x - f.w / 2, r: f.x + f.w / 2, t: f.top, b: f.top + f.h * .55 }; assert(b.left >= face.r || b.left + b.w <= face.l || bot <= face.t || top >= face.b, `盖住脸 ${W} ${place} ${t}`); if (t !== LONG || W >= 360) assert(b.lines.join('') === t, `句子被截 ${W} ${place} ${t}`); bn++; } }
