@@ -7,6 +7,8 @@ const cyToast = require('../../../../utils/toast.js');
 const motion = require('../../../../utils/motion.js');
 const { readReducedMotion } = require('../../../../utils/motion-preference.js'); const { merchantHomeUrl } = require('../../../../utils/merchant-home-link.js');
 const { toTimestamp } = require('../../../../utils/datetime');
+const petChoice = require('../../../../utils/pet-choice.js');
+const petArt = require('../pet-picker/pets.js');
 const app = getApp();
 
 // OR-014:主页背景按账号分键(member_hero_bg:<账号>),换号不串;取不到账号沿用旧键。
@@ -486,6 +488,7 @@ Component({
     followSubmitting: false,
     followReceipt: false,
     reducedMotion: readReducedMotion(),
+    pet: '', petName: '', petStill: '', petMounted: false, petShow: false,
     isMerchantView: false,
     viewerLight: false,
     newcomer: null,   // 新人 1 元券(2026-12-13):{ state: eligible | claimed | used | ineligible, code };读不到 = 不出卡
@@ -608,6 +611,7 @@ Component({
         if (!this.data.isSelf && this.data.subjectIsMerchant) this.probeSubjectMerchant();
       }
       if (this.data.isSelf) this.syncIdentityFromGlobal();
+      if (this.data.isSelf) this.showPet(petChoice.current());
       if (firstShow) return;
       if (this.data.hostSelf) {
         this.syncMerchantView();
@@ -1426,6 +1430,7 @@ Component({
     // 冷启动就只剩一个没有头信息的空壳。判据用 effectiveIsSelf 而不是宿主传入的
     // viewer —— 否则本人从 canonical 进来会误走公开分支。
     var url = this.data.isSelf ? '/api/user/info' : '/api/user/public-info';
+    var petSince = petChoice.mark();
     return req(url, { member_id: memberId }).then(function (res) {
       if (!that._currentProfileRead(read, res, true)) return;
       if (that._profileAttached === false || requestId !== that._userDataRequestId
@@ -1439,6 +1444,7 @@ Component({
       }
       if (that.data.isSelf) {
         app.setUserRole(res.data.role);
+        that.showPet(petChoice.sync(res.data.pet, petSince));
       }
       // 1.06 业主:账号上存的主页背景为准(本机没有 / 本机是别的旧图时换成账号上的);正在上传的本地预览不打断
       if (that.data.isSelf && !that.data.isMerchantView && typeof res.data.heroBg === 'string' && res.data.heroBg) {
@@ -2493,6 +2499,17 @@ Component({
   goMerchantTeam: function () { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/pages/merchant/team/index', complete: () => { this._navigating = false; } }); },
   goClubWorkbench: function () { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/pages/club/detail/index?owner=1&tab=manage', complete: () => { this._navigating = false; } }); },
   // §17.1/P6 通行证与礼品记录(qx-b5)
+  showPet: function (id) {
+    if (id === this.data.pet) return;
+    this.setData({ pet: id, petName: petArt.PETS[petArt.indexOf(id)].name, petStill: petArt.still(id, 'small') });
+  },
+  openPets: function () { this.setData({ petMounted: true }, () => this.setData({ petShow: true })); },
+  onPetChoose: function (e) {
+    petChoice.choose(e.detail.pet);
+    this.showPet(petChoice.current());
+    this.setData({ petShow: false });
+  },
+  onPetClose: function () { this.setData({ petShow: false }); },
   goPasses: function () { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/subpackageMember/market/membership/index', complete: () => { this._navigating = false; } }); },
   // §18 A/B 视频悬赏作者端(qx-b5)
   goVideoBounty: function () { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/subpackageA/pages/video-bounty/index', complete: () => { this._navigating = false; } }); },
