@@ -1,11 +1,11 @@
 .rs { color: var(--pr-ink); }
 .rs__still { pointer-events: auto; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48rpx; background-color: var(--pr-bg); }
-.rs__num { font-size: 144rpx; line-height: 1.2; font-weight: 700; }
-.rs__text { margin-top: 24rpx; font-size: 34rpx; line-height: 1.7; text-align: center; white-space: pre-line; }
+.rs__num { font-size: var(--cy-type-data-2xl); line-height: 1.2; font-weight: 700; }
+.rs__text { margin-top: 24rpx; font-size: var(--cy-type-card-title); line-height: 1.7; text-align: center; white-space: pre-line; }
 .rs__rows { display: flex; flex-direction: row; justify-content: center; }
-.rs__row { margin: 0 24rpx; font-size: 40rpx; font-weight: 600; }
+.rs__row { margin: 0 24rpx; font-size: var(--cy-type-section-title); font-weight: 600; }
 .rs__acts { display: flex; flex-direction: row; justify-content: center; margin-top: 72rpx; }
-.rs__btn { min-width: 220rpx; min-height: 96rpx; margin: 0 16rpx; padding: 0 40rpx; border: 2rpx solid var(--pr-line); border-radius: 48rpx; background-color: transparent; color: var(--pr-ink); font-size: 32rpx; line-height: 92rpx; }
+.rs__btn { min-width: 220rpx; min-height: 96rpx; margin: 0 16rpx; padding: 0 40rpx; border: 2rpx solid var(--pr-line); border-radius: var(--cy-radius-pill); background-color: transparent; color: var(--pr-ink); font-size: var(--cy-type-button); line-height: 92rpx; }
 .rs__btn--main { border-color: var(--pr-acc); background-color: var(--pr-acc); color: var(--pr-bg); font-weight: 600; }
-.rs__note { pointer-events: auto; position: fixed; left: 32rpx; right: 32rpx; z-index: 70; display: flex; flex-direction: row; align-items: center; justify-content: space-between; min-height: 96rpx; padding: 16rpx 16rpx 16rpx 40rpx; border-radius: 48rpx; background-color: var(--pr-card); }
-.rs__say { flex: 1; font-size: 32rpx; color: var(--pr-ink); }
+.rs__note { pointer-events: auto; position: fixed; left: 32rpx; right: 32rpx; z-index: 70; display: flex; flex-direction: row; align-items: center; justify-content: space-between; min-height: 96rpx; padding: 16rpx 16rpx 16rpx 40rpx; border-radius: var(--cy-radius-pill); background-color: var(--pr-card); }
+.rs__say { flex: 1; font-size: var(--cy-type-button); color: var(--pr-ink); }

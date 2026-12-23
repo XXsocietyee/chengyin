@@ -1,5 +1,6 @@
 .ph { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48rpx; background-color: var(--pr-bg); color: var(--pr-ink); }
 .ph--small { top: auto; left: auto; right: 24rpx; bottom: 160rpx; padding: 0; background-color: transparent; }
-.ph__row { margin: 8rpx 0; font-size: 40rpx; line-height: 1.6; text-align: center; }
+.ph__row { margin: 8rpx 0; font-size: var(--cy-type-section-title); line-height: 1.6; text-align: center; }
 .ph__acts { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: 48rpx; }
-.ph__btn { min-width: 200rpx; min-height: 96rpx; margin: 12rpx; padding: 0 32rpx; border: 2rpx solid var(--pr-acc); border-radius: 48rpx; background-color: transparent; color: var(--pr-ink); font-size: 32rpx; line-height: 92rpx; }
+.ph__btn { min-width: 200rpx; min-height: 96rpx; margin: 12rpx; padding: 0 32rpx; border: 2rpx solid var(--pr-acc); border-radius: var(--cy-radius-pill); background-color: transparent; color: var(--pr-ink); font-size: var(--cy-type-button); line-height: 92rpx; }
+.ph__btn--on { background-color: var(--pr-acc); }

@@ -12,6 +12,7 @@ const { haptic } = require('./parts.js');
 const SLOW = 8000;
 const MOUNT = 3000; // 子组件这么久还拿不到，当它坏了
 const HANDS = ['run-duel', 'run-points', 'run-ball']; // 有 fail() 的
+const GEO = ['run-open', 'run-points', 'run-ball']; // 要知道骰子和宠物站在哪的
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 const idOf = (part) => (part === 'run-pet' ? '#pet' : `#${part}`);
 
@@ -20,9 +21,10 @@ Component({
     look: { type: String, value: 'stardust' },
     pal: { type: String, value: 'default' },
     pet: { type: String, value: 'peng' }, // 玩家现在选中的；开局以后以 run.pet 为准
+    remote: { type: Boolean, value: false }, // 这一页拿不到画布，要画布的几步送到普通页面演
     page: { type: Object, value: null }, // 故事页手里的资料，见 HOOK.md
   },
-  data: { vars: '', who: 'peng', reduced: false, run: null, d: {}, calm: false, geo: null, still: null, notice: null, wait: false, top: 0 },
+  data: { vars: '', who: 'peng', reduced: false, run: null, d: {}, calm: false, gone: false, still: null, notice: null, wait: false, top: 0 },
   observers: {
     'look, pal'(look, pal) { this.setData({ vars: skinVars(look, pal) }); },
     page() { if (this._s) this._paint(); },
@@ -41,22 +43,33 @@ Component({
   },
   methods: {
     /* ---------- 故事页叫的 ---------- */
-    // send(url, method, data) → Promise<回应体>
-    start({ send, topicId, activityId, sessionId }) {
+    // send(url, method, data) → Promise<回应体>；state 是另一个总控给的那一份，给了就从那一步接着演
+    start({ send, topicId, activityId, sessionId, state }) {
       this.stop();
       const w = cachedWindowInfo() || {};
       let menu = null;
       try { menu = wx.getMenuButtonBoundingClientRect(); } catch (e) { menu = null; }
       this.setData({ reduced: readReducedMotion(undefined, { fresh: true }), top: resolveMenuChrome(w, menu).contentTop });
-      this._s = flow.create({ pet: this.data.pet });
+      this._s = { ...flow.create({ pet: this.data.pet }), ...state, remote: this.data.remote };
       this._bells = {};
-      this._fails = 0;
-      const api = createRunApi({ send, topicId, activityId, sessionId, slow: SLOW, onRun: (run) => { if (this._api === api) this._go({ type: 'run', run }); } });
+      this._geo = null;
+      this._fails = this._s.fails;
+      this._reads = this._s.reads;
+      const api = createRunApi({ send, topicId, activityId, sessionId: sessionId || (state && state.run && state.run.sessionId), slow: SLOW, onRun: (run) => { if (this._api === api) this._go({ type: 'run', run }); } });
       this._api = api;
       this._listen();
       this._go({ type: 'begin' });
     },
     tell(name, payload) { if (this._s) this._go({ type: 'page', name, payload }); },
+    // 现在这一份，给另一个总控的 start 或 resume
+    state() { return this._s ? flow.pack(this._s) : null; },
+    // 普通页面演完，接回来；left 是玩家半路按了返回
+    resume(state, left) {
+      if (!this._s || !state) return;
+      this._fails = state.fails;
+      this._reads = state.reads;
+      this._go({ type: 'resume', state, left: !!left });
+    },
     stop() {
       if (!this._api) return;
       this._quiet();
@@ -66,7 +79,7 @@ Component({
       this._v = null;
       this._seen = null;
       this._sent = null;
-      if (this._live) this.setData({ d: {}, run: null, still: null, notice: null, geo: null });
+      if (this._live) this.setData({ d: {}, run: null, still: null, notice: null });
     },
 
     /* ---------- 流程 ---------- */
@@ -88,11 +101,16 @@ Component({
       const { run } = this._s;
       const d = {};
       v.parts.forEach((p) => { d[p.name] = dress(p, run, this.data.page || {}); });
-      const now = { run, d, calm: v.parts.some((p) => p.calm), who: v.pet, still: v.still, notice: v.notice, wait: v.wait };
-      const diff = {};
-      Object.keys(now).forEach((k) => { if (!same(this.data[k], now[k])) diff[k] = now[k]; });
-      if (Object.keys(diff).length) this.setData(diff, () => { if (this._v === v) this._after(v); });
-      else this._after(v);
+      GEO.forEach((name) => { if (d[name]) d[name].geo = this._geo || null; });
+      const { pet: who, still, notice, wait } = v;
+      const now = { run, d, calm: v.parts.some((p) => p.calm), gone: v.parts.some((p) => p.hidden), who, still, notice, wait };
+      const after = () => { if (this._v === v) this._after(v); };
+      if (Object.keys(now).some((k) => !same(this.data[k], now[k]))) this.setData({ run, d, calm: now.calm, gone: now.gone, who, still, notice, wait }, after);
+      else {
+        if (d['run-duel'] && this._s.reads !== this._reads) this.setData({ run }); // 重读完了，内容没变也让骰子知道，不用干等
+        after();
+      }
+      this._reads = this._s.reads;
       this._ring();
     },
     _after(v) {
@@ -101,7 +119,7 @@ Component({
         v.parts.forEach((p) => { if (HANDS.includes(p.name)) this._call(p.name, 'fail', [v.why]); });
       }
       const geo = v.parts.some((p) => p.name === 'run-duel') ? this._call('run-duel', 'geo') : v.scene === 'ball' ? { pet: this._pet('box') } : null;
-      if (geo !== undefined && !same(geo, this.data.geo)) this.setData({ geo });
+      if (geo !== undefined && !same(geo, this._geo)) { this._geo = geo; this._paint(); }
     },
     _report() {
       const { seen } = this._s;

@@ -1,4 +1,4 @@
-<view wx:if="{{rows.length || btns.length}}" class="ph {{small ? 'ph--small' : ''}}">
+<view wx:if="{{show && (rows.length || btns.length)}}" class="ph {{small ? 'ph--small' : ''}}">
   <text wx:for="{{rows}}" wx:key="index" class="ph__row">{{item}}</text>
-  <view class="ph__acts"><button wx:for="{{btns}}" wx:key="index" class="ph__btn" data-i="{{index}}" bindtap="onTap">{{item}}</button></view>
+  <view class="ph__acts"><button wx:for="{{btns}}" wx:key="index" class="ph__btn" hover-class="{{reduced ? 'none' : 'ph__btn--on'}}" data-i="{{index}}" bindtap="onTap">{{item}}</button></view>
 </view>
