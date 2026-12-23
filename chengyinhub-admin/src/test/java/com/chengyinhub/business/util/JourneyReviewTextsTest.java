@@ -94,6 +94,30 @@ class JourneyReviewTextsTest {
     }
 
     @Test
+    void everyDiceTextIsReviewedUnderTheNameTheAuthorSees() {
+        String raw = "{\"schemaVersion\":1,\"diceRun\":{\"enabled\":true,\"lead\":\"开场\",\"sayStart\":\"开局\",\"sayMid\":\"路上\",\"sayEnd\":\"结尾\","
+                + "\"clue\":\"线索字\",\"miss\":\"没掷过\",\"side\":{\"title\":\"旧票根\",\"lines\":[\"第一段\",\"第二段\"],\"gift\":\"礼物\","
+                + "\"question\":{\"kind\":\"order\",\"kit\":\"sort\",\"config\":{\"prompt\":\"先后\",\"word\":\"等她来\",\"items\":[{\"id\":\"a\",\"label\":\"买票\"}]}}},"
+                + "\"win\":[\"圆满段\"],\"lose\":[\"遗憾段\"],\"bad\":[{\"endingId\":\"E1\",\"lines\":[\"结局段\"]}]}}";
+        List<JourneyReviewTexts.Entry> entries = JourneyReviewTexts.collectJourneyRules(raw);
+        List<String> collected = texts(entries);
+        for (String text : new String[] {"开场", "开局", "路上", "结尾", "线索字", "没掷过", "旧票根", "第一段", "第二段", "礼物",
+                "先后", "等她来", "买票", "圆满段", "遗憾段", "结局段"}) {
+            assertTrue(collected.contains(text), text);
+        }
+        for (JourneyReviewTexts.Entry entry : entries) {
+            assertTrue(JourneyReviewTexts.plainField(entry.getField()).startsWith("掷骰「"), entry.getField());
+            assertFalse(JourneyReviewTexts.plainField(entry.getField()).contains("."), entry.getField());
+        }
+        assertTrue(JourneyReviewTexts.collectJourneyRules("{\"schemaVersion\":1}").isEmpty());
+    }
+
+    @Test
+    void theWordOfAStationSortIsReviewed() {
+        assertTrue(texts(JourneyReviewTexts.collectBlocks("{\"sort\":{\"prompt\":\"先后\",\"word\":\"等她来\"}}")).contains("等她来"));
+    }
+
+    @Test
     void collectsEveryJourneyStoryTextField() {
         String json = "{\"schemaVersion\":1,"
                 + "\"call\":{\"npcId\":1,\"opener\":\"开场白\",\"brief\":\"委托简报\","

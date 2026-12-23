@@ -361,7 +361,30 @@ public final class JourneyReviewTexts {
             add(entries, "journeyRules.thoughts[].name", thought.get("name"));
             add(entries, "journeyRules.thoughts[].desc", thought.get("desc"));
         }
+        // 掷骰:台词、线索、支线(连题带答案)、几版收尾,全部文字都送审,以后加字段也不会漏
+        JsonNode dice = root.get("diceRun");
+        if (dice != null && dice.isObject()) {
+            java.util.Set<String> seen = new java.util.HashSet<String>();
+            dice.fields().forEachRemaining(field -> collectBoundTexts(field.getValue(), diceField(field.getKey()), entries, seen));
+        }
         return entries;
+    }
+
+    /** 被拦时这个名字会给发布者看,写编辑页上的栏名。 */
+    private static String diceField(String key) {
+        switch (key) {
+            case "lead": return "掷骰「开场那句话」";
+            case "sayStart": return "掷骰「开局前说的话」";
+            case "sayMid": return "掷骰「路上掷之前说的话」";
+            case "sayEnd": return "掷骰「结尾掷之前说的话」";
+            case "clue": return "掷骰「线索」";
+            case "miss": return "掷骰「路上没掷过接的那句」";
+            case "side": return "掷骰「支线」";
+            case "win": return "掷骰「圆满的收尾」";
+            case "lose": return "掷骰「遗憾的收尾」";
+            case "bad": return "掷骰「结局的遗憾版」";
+            default: return "掷骰「" + key + "」";
+        }
     }
 
     /** 完成规则 completeRuleJson 里宾果九宫格的玩家可见文字。 */
@@ -418,6 +441,7 @@ public final class JourneyReviewTexts {
         JsonNode sort = root.get("sort");
         if (sort != null && sort.isObject()) {
             add(entries, "blockConfig.sort.prompt", sort.get("prompt"));
+            add(entries, "blockConfig.sort.word", sort.get("word"));
             addLabels(entries, "blockConfig.sort.items[].label", sort.get("items"));
         }
         JsonNode match = root.get("match");
