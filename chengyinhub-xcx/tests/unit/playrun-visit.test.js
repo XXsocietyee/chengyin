@@ -47,7 +47,7 @@ test('打开以后：拿不到、不回话都换页，拿到了记住这个版�
 // 打开普通页面，stage 是假总控
 function enter() {
   const log = [];
-  const stage = { start: (o) => log.push(['start', o]), state: () => ({ scene: 'now' }), stop: () => log.push(['stop']) };
+  const stage = { start: (o) => log.push(['start', o]), tell: (...a) => log.push(['tell', ...a]), state: () => ({ scene: 'now' }), stop: () => log.push(['stop']) };
   const state = { scene: 'duel' };
   visit.open({
     look: 'paper', pal: 'blue', pet: 'mian', page: { a: 1 }, start: { topicId: 7 }, state,
@@ -79,12 +79,21 @@ test('玩家自己按返回，故事页知道是半路走的', () => {
   assert.deepEqual(log.slice(1), [['stop'], ['back', 'now', true]]);
 });
 
-test('提示这种要用故事页画面的，回去以后才做；别的当场交', () => {
+test('登录这种要用故事页画面的，回去以后才做；别的当场交', () => {
   const { page, log } = enter();
   page.onStagePage({ detail: { type: 'kitaction' } });
-  page.onStagePage({ detail: { type: 'hint' } });
+  page.onStagePage({ detail: { type: 'login' } });
   page.onUnload();
-  assert.deepEqual(log.slice(1), [['page', 'kitaction'], ['stop'], ['back', 'now', false], ['page', 'hint']]);
+  assert.deepEqual(log.slice(1), [['page', 'kitaction'], ['stop'], ['back', 'now', false], ['page', 'login']]);
+});
+
+test('故事页的话交给正在演的那边；没开着就让它自己说', () => {
+  assert.equal(visit.tell('stopped'), false);
+  const { page, log } = enter();
+  assert.equal(visit.tell('question-update', { hints: ['一句'] }), true);
+  assert.deepEqual(log[1], ['tell', 'question-update', { hints: ['一句'] }]);
+  page.onUnload();
+  assert.equal(visit.tell('stopped'), false);
 });
 
 test('连点只开一次；页面打不开就当没去', () => {

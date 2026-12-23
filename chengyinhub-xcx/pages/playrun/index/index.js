@@ -5,7 +5,7 @@ const { skin } = require('../skins/index.js');
 
 const STORY = ['boot', 'story', 'read', 'off'];
 // 要用故事页的画面，先回去再做
-const LATER = ['hint', 'login', 'leave', 'again', 'pet.story'];
+const LATER = ['login', 'leave', 'again', 'pet.story'];
 
 Page({
   data: { job: null, bg: '' },
@@ -16,6 +16,7 @@ Page({
     const { look, pal, pet, page, start, state } = job;
     this.setData({ job: { look, pal, pet, page }, bg: skin(look, pal).bg }, () => {
       this._stage = this.selectComponent('#stage');
+      job.stage = this._stage;
       this._stage.start({ ...start, state });
     });
   },

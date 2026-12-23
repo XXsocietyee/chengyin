@@ -20,10 +20,17 @@ function open(next) {
 
 const now = () => job;
 
+// 普通页面开着的时候，话要对那边的总控说。没开着回 false，故事页就对自己的说
+function tell(name, payload) {
+  if (!job || !job.stage) return false;
+  job.stage.tell(name, payload);
+  return true;
+}
+
 function close(state, left) {
   const done = job;
   job = null;
   if (done) done.onBack(state, left);
 }
 
-module.exports = { open, now, close };
+module.exports = { open, now, tell, close };

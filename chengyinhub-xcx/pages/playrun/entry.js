@@ -3,5 +3,5 @@ module.exports = {
   createRunApi: require('./core/run-api.js').createRunApi,
   canvasClock: require('./core/clock.js').canvasClock,
   canvasHost: require('./core/canvas-host.js'),
-  visit: { open: require('./core/visit.js').open },
+  visit: require('./core/visit.js'),
 };
