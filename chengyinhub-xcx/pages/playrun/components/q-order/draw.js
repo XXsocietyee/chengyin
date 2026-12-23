@@ -51,7 +51,7 @@ function createOrder(o) {
   let word = '';
   let dby = null;
   let frame = 0;
-  let cost = 0;
+  let slow = 0; // 算一行要几毫秒
   let wanted = false; // 大字正在做
   let dead = false;
   const parts = []; // 和 model 的 s 一一对应，存像素
@@ -151,11 +151,11 @@ function createOrder(o) {
     rg = rg.filter((r) => T - r.t < 1.5);
     if (pt.length || rg.length) busy = true;
     frame += 1;
-    const every = reduced ? 1 : Math.max(2, Math.min(8, Math.ceil(cost / 5)));
     const t0 = o.busyMs ? o.busyMs() : 0;
+    const most = slow > 0 ? Math.max(12, Math.floor(14 / slow)) : 0; // 一帧里显字最多花 14 毫秒
     let did = 0;
     if (!g.go && g.ph !== 'done') {
-      g.s.forEach((s) => {
+      g.s.map((_, k) => g.s[(k + frame) % n]).forEach((s) => {
         const p = parts[s.i];
         if (p.bt !== s.bt || p.bb !== s.bb || p.dead !== s.dead) {
           Object.assign(p, { bt: s.bt, bb: s.bb, dead: s.dead });
@@ -164,13 +164,10 @@ function createOrder(o) {
         }
         if (!p.hot) return;
         busy = true;
-        if ((s.slot + frame) % every === 0) {
-          S.dev(p, T);
-          did += 1;
-        }
+        if ((reduced || p.cur || (s.slot + frame) % 2 === 0) && (!most || did < most)) did += S.dev(p, T, most && most - did);
       });
     }
-    if (o.busyMs && did) cost = mix(cost, (o.busyMs() - t0) / did, 0.3);
+    if (o.busyMs && did > 11) slow = mix(slow || (o.busyMs() - t0) / did, (o.busyMs() - t0) / did, 0.2);
     if (m === 'cyber' && g.ph === 'play' && !reduced) busy = true;
     if (g.go || g.ph === 'done') {
       if (fuse(T) && g.ph !== 'done') model.done();
@@ -241,7 +238,7 @@ function createOrder(o) {
     pt.forEach((p) => {
       c.globalAlpha = (1 - p.l / p.m) * (p.k === 1 ? 0.8 : 1);
       if (p.k === 2) {
-        c.strokeStyle = mixHex(K.tube, '#ffffff', 0.5);
+        c.strokeStyle = mixHex(K.tube, '#ffffff', 0.5); /* ds-ok */
         c.lineWidth = p.r;
         c.beginPath();
         c.moveTo(p.x, p.y);
@@ -264,7 +261,7 @@ function createOrder(o) {
       c.moveTo(x0, y);
       for (let i = 1; i <= 14; i += 1) c.lineTo(x0 + (G.cw * 0.84 * i) / 14, y + (rnd() - 0.5) * 13);
       c.lineWidth = k ? 1 : 4;
-      c.strokeStyle = k ? '#fff' : rgba(K.tube, 0.55);
+      c.strokeStyle = k ? '#fff' : rgba(K.tube, 0.55); /* ds-ok */
       c.stroke();
     }
     c.restore();

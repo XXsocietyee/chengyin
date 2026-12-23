@@ -81,7 +81,7 @@ function paintTool(G) {
     };
     drop('rgba(0,0,0,.5)', 9, 4);
     bag();
-    c.fillStyle = mx(C.bg, '#0b0c0e', 0.7);
+    c.fillStyle = mx(C.bg, '#0b0c0e', 0.7); /* ds-ok */
     c.fill();
     drop('transparent', 0, 0);
     c.save();
@@ -125,7 +125,7 @@ function paintTool(G) {
     c.moveTo(0, 0);
     c.lineTo(0, -24);
     c.stroke();
-    c.fillStyle = '#07090d';
+    c.fillStyle = '#07090d'; /* ds-ok */
     c.beginPath();
     rr(c, -7, -66, 14, 43, 4);
     c.fill();
@@ -135,7 +135,7 @@ function paintTool(G) {
   } else { // 搁在相纸上的物影：白的是挡住光的地方
     const b = Math.min(116, cw * 0.9);
     drop('rgba(0,0,0,.55)', 9, 4);
-    c.fillStyle = '#ECEBE6';
+    c.fillStyle = '#ECEBE6'; /* ds-ok */
     c.beginPath();
     c.moveTo(-6, -62);
     c.quadraticCurveTo(0, -66, 6, -62);

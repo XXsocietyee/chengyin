@@ -314,6 +314,7 @@ function createModel(o) {
     let du = 0;
     let ds = null;
     if (g.demo) {
+      if (g.demo.t == null) g.demo.t = T; // 画面闲着的时候钟没走，从现在这一帧起算
       const u = (T - g.demo.t) / 1.5;
       busy = true;
       if (u >= 1) g.demo = null;
@@ -402,7 +403,7 @@ function createModel(o) {
     phase(v) { g.phase = v; },
     demo() {
       if (!free() || g.hold || g.demo || g.sel || g.over || g.ph !== 'play' || g.clr) return false;
-      g.demo = { t: g.T, tool: g.moved, slot: n > 2 ? 1 : 0 };
+      g.demo = { t: null, tool: g.moved, slot: n > 2 ? 1 : 0 };
       return true;
     },
     // 收尾演完了，画面那边调

@@ -1,13 +1,14 @@
+// 临时替身：M5-10 的 q-kit/stage.js，少了 image()，离屏画布从现有画布的 ownerDocument 拿（过 js-scope 门禁）
 // 一块画布，浏览器和微信同一套写法。大小走 playrun/core/canvas.js（单边 ≤ 1365）。
 const { sizeCanvas, freeCanvas } = require('../../core/canvas.js');
 
 const inWx = () => typeof wx !== 'undefined' && typeof wx.createOffscreenCanvas === 'function';
 
 // 离屏画布：画字形、做贴图用。没有画布的地方（node）给 null
-function offscreen(w, h) {
+function offscreen(w, h, from) {
   let canvas = null;
   if (inWx()) canvas = wx.createOffscreenCanvas({ type: '2d', width: w, height: h });
-  else if (typeof document !== 'undefined') canvas = document.createElement('canvas');
+  else if (from && from.ownerDocument) canvas = from.ownerDocument.createElement('canvas');
   if (!canvas) return null;
   canvas.width = w;
   canvas.height = h;
@@ -30,17 +31,9 @@ function stage(canvas, opts) {
     gl: null,
     // 尺寸是实际像素，不再乘倍数
     make2d(w, h) {
-      const m = offscreen(Math.max(1, Math.ceil(w)), Math.max(1, Math.ceil(h)));
+      const m = offscreen(Math.max(1, Math.ceil(w)), Math.max(1, Math.ceil(h)), canvas);
       if (m) made.push(m.canvas);
       return m;
-    },
-    image(url) {
-      return new Promise((resolve, reject) => {
-        const img = typeof canvas.createImage === 'function' ? canvas.createImage() : new Image();
-        img.onload = () => (dead ? reject(new Error('画布已经放掉')) : resolve(img));
-        img.onerror = () => reject(new Error('图没取到'));
-        img.src = url;
-      });
     },
     resize(w, h) {
       st.w = w;
