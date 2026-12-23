@@ -1,0 +1,62 @@
+/* 把真组件装进假的小程序里从头走一遍：node test/comp.test.js。
+   假的小程序是验收组（M4-v）写的，在 tests/playrun/pet/lib/；还没合进来时用 PET_LIB=<目录> 指过去。 */
+const assert = require('assert'), path = require('path'), fs = require('fs');
+const XCX = path.resolve(__dirname, '../../../../..'), LIB = process.env.PET_LIB || path.join(XCX, 'tests/playrun/pet/lib');
+if (!fs.existsSync(path.join(LIB, 'host.js'))) { console.log('没跑：还没有 ' + LIB); process.exit(0); }
+const { createEnv } = require(path.join(LIB, 'host.js')), { LEG } = require('./mode.test.js'), DIR = 'pages/playrun/components/run-pet-mode/index';
+const RUN = { v: 1, enabled: true, stat: { hp: 4, sta: 6, luck: 2 }, deeds: [], gifts: [], pet: 'mian' };
+const leg = (play, o) => Object.assign({ play, stop: 3, m: 300, m0: 300 }, LEG[play], { carry: 'card' }, o);
+function open(p, o) { const e = createEnv(Object.assign({ root: XCX }, o)); const i = e.make(DIR, Object.assign({ show: true, look: 'paper', run: RUN, data: { leg: leg('strike'), anchor: { ch: 1, y: 42 }, seed: 5, art: { base: 'x' } } }, p)); return { e, i, acts: t => i.events.filter(q => q.n === 'act' && (!t || q.d.type === t)), cls: c => i.find(n => String(n.at.class || '').split(/\s+/).includes(c)), said: () => i.said }; }
+const clean = x => assert(!x.e.errors.length, x.e.errors.map(q => q.stack || q).join('\n'));
+const stage = x => x.cls('rm__touch')[0];
+async function hear(x) { const g = x.i.self.speak; x.i.said = []; x.i.self.speak = function (l) { x.i.said.push(...l); return g.call(this, l); }; }
+const list = []; const it = (n, f) => list.push([n, f]);
+const arrive = o => ({ leg: leg('strike', Object.assign({ m: 0, arrived: true, got: true }, o)), anchor: 'A', seed: 5, art: { base: 'x' } });
+/* 打赢一局正点：指针到顶上就敲 */
+async function win(x) { for (let i = 0; i < 1500 && x.i.self.gs; i++) { const s = x.i.self.data; if (s.dial && s.dial.hot && x.i.self.gs.wait <= 0) x.i.fire(stage(x), 'touchstart', { x: 200, y: 300 }); await x.e.clock.tick(33); } await x.e.clock.wait(1200); }
+async function lose(x) { for (let i = 0; i < 1500 && x.i.self.gs; i++) { const s = x.i.self.data; if (s.dial && !s.dial.hot && x.i.self.gs.wait <= 0) x.i.fire(stage(x), 'touchstart', { x: 200, y: 300 }); await x.e.clock.tick(33); } await x.e.clock.wait(1200); }
+
+it('走一段路：聊一句、刨出来、嗅、到了，各一次；拿走那块只报一次', async () => {
+  const x = open(); await hear(x); await x.e.clock.wait(1500); for (let m = 300; m >= 0; m -= 5) { x.i.props({ data: { leg: leg('strike', { m }), anchor: 'A' } }); await x.e.clock.wait(260); } await x.e.clock.wait(9000);
+  const n = k => x.i.said.filter(t => k.includes(t)).length, S = require('../lines.js').SAY; assert.strictEqual(n(S.chat), 1, 'chat ' + x.i.said); assert.strictEqual(n(S.dig), 1, 'dig'); assert.strictEqual(n(S.here), 1, 'here'); assert.strictEqual(n(['好大一口钟。']), 1, 'near');
+  assert(x.cls('rm__held').length, '没顶在头上'); for (let i = 0; i < 10; i++) x.cls('rm__held').forEach(q => x.i.tap(q)); assert.strictEqual(x.acts('pet.take').length, 1); assert.deepStrictEqual(x.acts('pet.take')[0].d.payload, { stop: 3, part: 'hand' }); assert(x.cls('rm__part')[0].at.class.includes('is-now')); clean(x);
+});
+it('赢一局：只发一次 pet.play，等着，回来两次只演一次，自己不加幸运', async () => {
+  const x = open({ data: arrive() }); await x.e.clock.wait(2500); for (let i = 0; i < 5; i++) x.cls('rm__part').forEach(q => x.i.tap(q)); assert(x.i.self.gs, '没开始'); await win(x);
+  const a = x.acts('pet.play'); assert.strictEqual(a.length, 1); assert.deepStrictEqual(a[0].d.payload, { play: 'strike', win: true, stop: 3 }); assert.strictEqual(x.i.self.data.gift.st, 'wait'); for (let i = 0; i < 10; i++) x.cls('rm__gift').forEach(q => x.i.tap(q)); assert.strictEqual(x.acts('pet.play').length, 1, '连点多发了'); assert(!/幸运/.test(x.i.text()), '没回来就说加了');
+  const r = Object.assign({}, RUN, { stat: { hp: 4, sta: 6, luck: 3 }, deeds: [3], gifts: [{ stop: 3, k: 'luck', n: 1 }] }); const n0 = x.i.events.filter(q => q.n === 'feel' && q.d.name === 'win').length, feels = () => x.i.events.filter(q => q.n === 'feel' && q.d.name === 'win').length - n0; x.i.props({ run: r }); await x.e.clock.wait(50); assert(/幸运 \+1/.test(x.i.text())); assert.strictEqual(feels(), 1); x.i.props({ run: Object.assign({ again: 1 }, r) }); await x.e.clock.wait(50); assert.strictEqual(feels(), 1, '演了两次');
+  x.i.tap(x.cls('rm__btn')[0]); await x.e.clock.wait(100); assert(x.i.self.gs, '再来没开始'); await win(x); assert.strictEqual(x.acts('pet.play').length, 1, '同一站又发'); assert(!/幸运/.test(x.i.text())); clean(x);
+});
+it('断网：六秒没回来能再点一次；不回来也能走', async () => {
+  const x = open({ data: arrive() }); await x.e.clock.wait(2500); x.i.tap(x.cls('rm__part')[0]); await win(x); await x.e.clock.wait(6500); assert.strictEqual(x.i.self.data.gift.st, 'late'); for (let i = 0; i < 10; i++) x.cls('rm__gift').forEach(q => x.i.tap(q)); assert.strictEqual(x.acts('pet.play').length, 2);
+  x.i.tap(x.cls('rm__btn')[1]); assert.strictEqual(x.i.events.filter(q => q.n === 'done').length, 1); assert.strictEqual(x.e.clock.count(), 0, '还有计时器'); clean(x);
+});
+it('提示、满了不加、人走开了才回来', async () => { for (const [g, re] of [[{ k: 'hint', n: 1 }, /提示 \+1/], [{ k: 'luck', n: 0 }, null]]) { const x = open({ data: arrive() }); await x.e.clock.wait(2500); x.i.tap(x.cls('rm__part')[0]); await win(x); x.i.tap(x.cls('rm__btn')[0]); await x.e.clock.wait(100); assert(x.i.self.gs); x.i.props({ run: Object.assign({}, RUN, { gifts: [Object.assign({ stop: 3 }, g)] }) }); await x.e.clock.wait(60); re ? assert(re.test(x.i.text())) : assert(!/\+\d|幸运/.test(x.i.text())); await win(x); assert.strictEqual(x.acts('pet.play').length, 1); assert(!x.i.self.data.gift); clean(x); } });
+it('输一局：说没成，不发，能再来', async () => { const x = open({ data: arrive() }); await x.e.clock.wait(2500); x.i.tap(x.cls('rm__part')[0]); await lose(x); assert.strictEqual(x.acts('pet.play').length, 0); assert(!x.i.self.data.gift && x.i.self.data.end && !x.i.self.data.end.win); assert.strictEqual(x.cls('rm__btn').length, 2); clean(x); });
+it('六个小游戏都能在组件里开、退，退出不留东西', async () => {
+  for (const p of Object.keys(LEG)) { const x = open({ data: { leg: leg(p, { m: 0, arrived: true, got: true }), seed: 9, art: { base: 'x' } } }); await x.e.clock.wait(2500); x.i.tap(x.cls('rm__part')[0]); await x.e.clock.wait(2500); assert(x.i.self.gs, p); assert(x.cls('rm__thing').length, p); assert(x.cls('rm__cue').length || p === 'code' || p === 'hide' || p === 'strike', p + ' 没有示范'); x.i.fire(stage(x), 'touchstart', { x: 150, y: 400 }); x.i.fire(stage(x), 'touchmove', { x: 220, y: 380 }); x.i.fire(stage(x), 'touchend', { x: 220, y: 300 }); await x.e.clock.wait(500); if (x.i.self.gs) x.i.tap(x.cls('rm__quit')[0]); await x.e.clock.wait(200); assert(!x.i.self.gs && !x.i.self.data.things.length && !x.i.self.data.hint); assert(x.cls('rm__part').length, p + ' 退出后不能再开'); clean(x); }
+});
+it('进出三十次：anchor 一样，不留计时器；游戏开着、刨到一半也能走', async () => {
+  const x = open({ show: false, data: { leg: leg('strike', { m: 100 }), anchor: { ch: 2, y: 9 }, art: { base: 'x' } } });
+  for (let i = 0; i < 30; i++) { if (i === 15) x.i.props({ data: Object.assign(arrive(), { anchor: { ch: 2, y: 9 } }) }); x.i.props({ show: true }); await x.e.clock.wait(i % 3 * 700 + 100); if (i > 15 && i % 2) { x.i.self.start(); await x.e.clock.wait(300); } x.i.tap(x.cls('rm__tab')[0]); x.i.props({ show: false }); await x.e.clock.wait(20); assert.strictEqual(x.e.clock.count(), 0, '第 ' + i + ' 次还有计时器'); assert(!x.cls('rm').length); }
+  const d = x.i.events.filter(q => q.n === 'done'); assert.strictEqual(d.length, 30); d.forEach(q => assert.deepStrictEqual(q.d.anchor, { ch: 2, y: 9 })); clean(x);
+});
+it('返回：开着先回故事（玩着也一样），再按才轮到页面离开', async () => {
+  const x = open({ show: false, data: arrive() }), done = () => x.i.events.filter(q => q.n === 'done').length; assert.strictEqual(x.i.self.back(), false);
+  for (const play of [0, 1]) { x.i.props({ show: true }); await x.e.clock.wait(300); if (play) { x.i.self.start(); assert(x.i.self.gs); } const n = done(); assert.strictEqual(x.i.self.back(), true); assert.strictEqual(done(), n + 1); assert(!x.cls('rm').length); assert.strictEqual(x.i.self.back(), false); assert.strictEqual(done(), n + 1); x.i.props({ show: false }); }
+  await x.e.clock.wait(20); clean(x);
+});
+it('刨到一半收起，再进来还会刨出来', async () => { const x = open({ data: { leg: leg('strike', { m: 100 }), anchor: 1 } }); await x.e.clock.wait(1200); assert(!x.cls('rm__held').length); x.i.self.close(); x.i.props({ show: false }); await x.e.clock.wait(50); x.i.props({ show: true }); await x.e.clock.wait(6000); assert(x.cls('rm__held').length); clean(x); });
+it('球、饼干、摸、戳、拎、问答', async () => {
+  const x = open({ data: { leg: null, anchor: 1 } }); await hear(x); await x.e.clock.wait(2000); assert(!x.cls('rm__part').length && !x.cls('rm__thing').length); const S = require('../lines.js').SAY;
+  const b = x.cls('rm__ball')[0]; x.i.fire(b, 'touchstart', { x: 40, y: 700 }); x.i.fire(b, 'touchend', { x: 40, y: 700 }); await x.e.clock.wait(100); assert(x.i.self.data.ball, '球没飞'); await x.e.clock.wait(5000); assert(!x.i.self.data.ballOut); assert(x.i.said.some(t => S.fetch.includes(t)));
+  for (let i = 0; i < 4; i++) { const c = x.cls('rm__ck')[0]; x.i.fire(c, 'touchstart', { x: 100, y: 700 }); x.i.fire(c, 'touchend', { x: 100, y: 700 }); await x.e.clock.wait(2200); } assert.strictEqual(x.i.self.data.snack, 0); assert(x.i.said.includes(S.full[0]));
+  const c = x.i.self.body(), at = k => ({ x: c.x, y: c.bottom - c.h * k }), tap = p => { x.i.fire(stage(x), 'touchstart', p); x.i.fire(stage(x), 'touchend', p); }; tap(at(.5)); assert(S.poke.includes(x.i.said.at(-1))); tap(at(.9)); assert(S.head.includes(x.i.said.at(-1))); tap(at(.1)); assert(S.foot.includes(x.i.said.at(-1)));
+  x.i.fire(stage(x), 'touchstart', at(.5)); await x.e.clock.wait(400); assert(S.lift.includes(x.i.said.at(-1)), '没拎起来'); x.i.fire(stage(x), 'touchend', at(.5)); await x.e.clock.wait(1500); assert([...S.land, ...S.drop].includes(x.i.said.at(-1)));
+  const n = x.cls('rm__ask').length; assert(n >= 11, '问答 ' + n); for (let i = 0; i < n; i++) { x.i.tap(x.cls('rm__ask')[i]); await x.e.clock.wait(6000); } assert(x.i.said.some(t => t === '我叫{pet}。')); clean(x);
+});
+it('页面藏起来：钟停住，回来接着走', async () => { const x = open({ data: arrive() }); await x.e.clock.wait(2500); x.i.tap(x.cls('rm__part')[0]); await x.e.clock.wait(500); x.i.page('hide'); const t = x.i.self.gs.t; assert.strictEqual(x.e.clock.count(), 0); await x.e.clock.wait(9000); assert.strictEqual(x.i.self.gs.t, t); x.i.page('show'); await x.e.clock.wait(500); assert(x.i.self.gs.t > t + 300 && x.i.self.gs.t < t + 700); clean(x); });
+it('reduced：流程不少，示范是不动的', async () => { const x = open({ reduced: true, data: { leg: leg('strike', { m: 100 }), anchor: 1 } }); await x.e.clock.wait(4000); assert(x.cls('rm__held').length); assert(x.cls('rm__held')[0].at.class.includes('is-demo')); assert(x.cls('is-still').length); clean(x); });
+it('五个宠物、没有 run、空 data 都不出错', async () => { for (const pet of ['peng', 'douya', 'gudu', 'mashu', 'mian', '']) { const x = open({ pet, run: null, data: null }); await x.e.clock.wait(3000); assert(x.cls('rm__tab').length === 2); assert(x.cls('rm__asks').length); clean(x); } });
+it('同屏只有一块画布，没有网络请求', async () => { const x = open({ data: arrive() }); await x.e.clock.wait(3000); assert(x.e.wmax <= 1, '画布 ' + x.e.wmax); assert(!x.e.calls.length); });
+(async () => { let bad = 0; for (const [n, f] of list) { try { await f(); console.log('过\t' + n); } catch (e) { bad++; console.log('没过\t' + n + '\t' + String(e.stack || e).split('\n').slice(0, 3).join(' | ')); } } process.exit(bad ? 1 : 0); })();

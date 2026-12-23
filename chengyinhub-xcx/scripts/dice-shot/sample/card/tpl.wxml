@@ -1,0 +1,1 @@
+<template name="row"><view class="row"><text>{{i + 1}}. {{item.t}}{{tail}}</text></view></template>

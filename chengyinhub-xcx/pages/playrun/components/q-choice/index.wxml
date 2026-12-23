@@ -1,0 +1,9 @@
+<view wx:if="{{show && data}}" class="qc {{gl ? '' : 'is-plain'}}" style="{{ink}}">
+  <canvas wx:if="{{gl}}" type="webgl" class="qc__cv" style="{{cv}}" />
+  <view wx:if="{{gl}}" class="qc__hand" style="{{cv}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel" />
+  <view wx:for="{{rows}}" wx:key="id" class="qc__row {{item.gone ? 'is-gone' : ''}}" style="{{item.box}}" data-i="{{index}}" bindtap="onPick" aria-role="button" aria-label="{{item.name}}" aria-disabled="{{item.gone}}">
+    <text wx:if="{{item.gone}}" class="qc__said">{{item.said}}</text>
+    <text wx:elif="{{!gl}}">{{item.t}}</text>
+  </view>
+  <view class="qc__live" aria-live="polite">{{live}}</view>
+</view>

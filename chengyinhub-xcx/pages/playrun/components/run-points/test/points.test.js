@@ -1,0 +1,79 @@
+const test = require('node:test'), A = require('node:assert'), path = require('path');
+const { fakeClock } = require('../../run-open/test/kit/clock.js'), { mount } = require('../../run-open/test/kit/mount.js');
+const { createPoints } = require('../engine/flow.js'), D = require('../engine/deal.js'), { run, STATES } = require('../demo.js'), { createDuel } = require('../../run-open/stub/duel.js');
+const CAPS = { hp: 5, sta: 10, luck: 5 };
+let seed = 20261223; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+
+function rig(r, over) {
+  const clock = fakeClock(), o = Object.assign({ W: 390, H: 844, reduced: false }, over), acts = [], cues = [], feels = [], dones = [], duel = createDuel({ W: o.W, H: o.H, n: r.start.n }); let bad = 0;
+  const f = createPoints({ clock, io: { ui: q => { if (/NaN|undefined|Infinity/.test(JSON.stringify(q))) bad++; }, cue: (w, a, g) => cues.push([w, a, g]), feel: x => feels.push(x), act: (t, p) => acts.push([t, p]), done: d => dones.push([clock.now(), d]) } });
+  f.update(Object.assign({ show: true, run: r, data: {}, geo: duel.geo() }, o));
+  return { f, clock, acts, cues, feels, dones, bad: () => bad };
+}
+const ok = (v, N) => A.ok(D.fits(v, N, CAPS), `${N}: ${JSON.stringify(v)}`);
+
+test('6～20 每个点数，随机拖 200 次、随机点 200 次：和不变，不超上限，没有负数和小数', () => {
+  for (let N = 6; N <= 20; N++) {
+    let v = D.first(null, N, CAPS); ok(v, N);
+    for (let i = 0; i < 200; i++) { v = D.move(v, i % 2, (rnd() * 40 - 10), CAPS); ok(v, N); v = D.add(v, D.KS[Math.floor(rnd() * 3)], CAPS); ok(v, N); }
+    ok(D.move(v, 0, NaN, CAPS), N); ok(D.move(v, 1, Infinity, CAPS), N);
+  }
+});
+test('每一种合规的分法都拖得到', () => {
+  for (let N = 6; N <= 20; N++) for (let h = 1; h <= 5; h++) for (let l = 0; l <= 5; l++) { const t = { hp: h, sta: N - h - l, luck: l }; if (!D.fits(t, N, CAPS)) continue; let v = D.first(null, N, CAPS); for (let i = 0; i < 4; i++) { v = D.move(v, 0, h, CAPS); v = D.move(v, 1, N - l, CAPS); } A.deepEqual(v, t); }
+});
+test('默认分法用服务器的；对不上才自己摆', () => {
+  A.deepEqual(D.first({ hp: 1, sta: 10, luck: 3 }, 14, CAPS), { hp: 1, sta: 10, luck: 3 }); A.deepEqual(D.first({ hp: 9, sta: 1, luck: 4 }, 14, CAPS), { hp: 4, sta: 6, luck: 4 });
+  for (let N = 6; N <= 20; N++) A.deepEqual(D.first(null, N, CAPS), run({ n: N }).suggest, String(N));
+});
+test('光漏完才能出发：漏的时候点「出发」只是快进，不会交出去', () => {
+  const r = rig(run({ n: 14 })); A.equal(r.f.state, 'pour'); A.equal(r.f.ui.ready, false); r.f.go(); A.equal(r.acts.length, 0); r.clock.run(600); A.equal(r.f.state, 'free'); A.equal(r.f.ui.ready, true); A.equal(r.feels.filter(x => x === 'tick').length, 14);
+  const q = rig(run({ n: 20 })); while (q.f.state !== 'free') q.clock.run(16); A.ok(q.clock.now() - 1000 <= 1000, q.clock.now()); A.deepEqual(q.f.ui.cols.map(c => c.n), [5, 10, 5]);
+});
+test('手指拖满全程 × 四种宽度：把手不出界，数对得上', () => {
+  for (const W of [320, 360, 390, 430]) for (let N = 6; N <= 20; N++) {
+    const r = rig(run({ n: N }), { W }); r.clock.run(1500);
+    for (let k = 0; k < 12; k++) { const x0 = rnd() * r.f.ui.w; r.f.down(x0); for (let i = 0; i < 6; i++) r.f.move(rnd() * (W + 80) - 40); r.f.up(); const v = r.f.value; ok(v, N); A.deepEqual(r.f.ui.cols.map(c => c.n), [v.hp, v.sta, v.luck]); A.ok(r.f.ui.knobs[0] >= -1 && r.f.ui.knobs[1] <= r.f.ui.w + 1 && r.f.ui.knobs[1] - r.f.ui.knobs[0] >= 25.9); const c = r.f.ui.cells; A.equal(c.length, N); A.ok(c[0].left >= 0 && c[N - 1].left + c[N - 1].w <= r.f.ui.w); }
+    A.equal(r.bad(), 0);
+  }
+});
+test('点某一份加一：点数字、点横杠上那一段都行；满了不动', () => {
+  const r = rig(run({ n: 14 })); r.clock.run(1500); r.f.add('hp'); A.deepEqual(r.f.value, { hp: 5, sta: 5, luck: 4 }); r.f.add('hp'); A.deepEqual(r.f.value, { hp: 5, sta: 5, luck: 4 });
+  const c = r.f.ui.cells[13]; r.f.down(c.left + c.w / 2); r.f.up(); A.equal(r.f.value.luck, 5);
+});
+test('幸运变了，骰子跟着变暖、转过来', () => {
+  const r = rig(run({ n: 14 })); r.clock.run(1500); r.cues.length = 0; r.f.add('luck'); A.deepEqual(r.cues.map(c => [c[1], c[2][0]]), [['luck', 5], ['turn', 5]]); r.cues.length = 0; r.f.add('hp'); A.ok(!r.cues.length || r.f.value.luck !== 5);
+});
+test('把手自己滑一下示范，五秒没动再来；数不变；碰了就停', () => {
+  const r = rig(run({ n: 14 })); while (r.f.state !== 'free') r.clock.run(16); const v = r.f.value, k = r.f.ui.knobs.join(); let runs = 0, on = false;
+  for (let i = 0; i < 1100; i++) { r.clock.run(16); const m = r.f.ui.knobs.join() !== k; if (m && !on) runs++; on = m; } A.ok(runs >= 2, String(runs)); A.deepEqual(r.f.value, v);
+  r.f.down(5); A.equal(r.f.ui.knobs.join(), k); r.f.up(true); const q = rig(run({ n: 20 })); let hot = 0; for (let i = 0; i < 300; i++) { q.clock.run(16); if (q.f.ui.hot) hot++; } A.ok(hot > 10);
+});
+test('连点十次只交一次；回执到了收场；同一份再来不重演', () => {
+  const r = rig(run({ n: 14 })); r.clock.run(1500); r.f.add('hp'); for (let i = 0; i < 10; i++) r.f.go(); A.deepEqual(r.acts, [['points', { hp: 5, sta: 5, luck: 4 }]]);
+  r.f.add('luck'); r.f.down(100); r.f.move(200); r.f.up(); A.deepEqual(r.f.value, { hp: 5, sta: 5, luck: 4 });
+  const back = run({ n: 14, phase: 'PLAY', ver: 2, stat: { hp: 5, sta: 5, luck: 4 } }); r.clock.run(300); r.f.update({ run: back }); r.f.update({ run: { ...back } }); r.clock.run(1000); r.f.update({ run: { ...back } }); r.clock.run(9000);
+  A.equal(r.dones.length, 1); A.deepEqual(r.dones[0][1], { hp: 5, sta: 5, luck: 4 }); A.equal(r.acts.length, 1); A.equal(r.clock.size(), 0);
+});
+test('断网：八秒没回来，分好的数不丢，让页面重读，再点交同一份；报错马上放开', () => {
+  const r = rig(run({ n: 14 })); r.clock.run(1500); r.f.add('hp'); r.f.go(); r.clock.run(7900); A.equal(r.f.state, 'sent'); r.clock.run(200); A.equal(r.f.state, 'free'); A.deepEqual(r.acts[1], ['refresh', {}]);
+  r.f.update({ run: run({ n: 14 }) }); A.deepEqual(r.f.value, { hp: 5, sta: 5, luck: 4 }); r.f.go(); A.deepEqual(r.acts[2], r.acts[0]); r.f.fail(); A.equal(r.f.state, 'free'); r.f.go(); A.deepEqual(r.acts[3], r.acts[0]);
+  // 其实第一次就交上了：重读回来直接收场
+  const q = rig(run({ n: 14 })); q.clock.run(1500); q.f.go(); q.clock.run(8200); q.f.update({ run: STATES['交上去了'].run }); q.clock.run(500); A.equal(q.dones.length, 1); A.equal(q.acts.filter(a => a[0] === 'points').length, 1);
+});
+test('另一台手机先交了：显示服务器那一份；迟到的旧状态丢掉', () => {
+  const r = rig(run({ n: 14, ver: 3 })); r.clock.run(1500); r.f.update({ run: run({ n: 14, ver: 2, phase: 'PLAY', stat: { hp: 1, sta: 10, luck: 3 } }) }); A.equal(r.f.state, 'free');
+  r.f.update({ run: run({ n: 14, ver: 4, phase: 'PLAY', stat: { hp: 1, sta: 10, luck: 3 } }) }); r.clock.run(500); A.deepEqual(r.dones[0][1], { hp: 1, sta: 10, luck: 3 });
+});
+test('减弱动态：直接摆好，震动一样多，示范换成不动的箭头', () => {
+  const a = rig(run({ n: 14 })), b = rig(run({ n: 14 }), { reduced: true }); a.clock.run(1500); A.equal(b.f.state, 'free'); A.equal(b.f.ui.hint, true); A.deepEqual(b.f.ui.cols, a.f.ui.cols);
+  A.equal(b.f.ui.cells.some(c => c.css), false); b.f.go(); b.f.update({ run: STATES['交上去了'].run }); b.clock.run(130); A.equal(b.dones.length, 1);
+});
+test('藏起来、拆掉：不留定时器', () => {
+  for (const t of [0, 300, 900, 3000]) for (const how of ['hide', 'free']) { const r = rig(run({ n: 14 })); r.clock.run(t); how === 'hide' ? r.f.update({ show: false }) : r.f.free(); r.clock.run(9000); A.equal(r.clock.size(), 0); A.equal(r.dones.length, 0); }
+});
+test('真组件：手指事件进，act 出', () => {
+  const clock = fakeClock(), m = mount(path.join(__dirname, '..'), { show: true, run: run({ n: 14 }), look: 'cyber' }, { clock }); m.run(1500);
+  const x = m.inst.data.knobs[0]; const e = c => ({ touches: [{ clientX: 24 + c }] }); m.call('onDown', e(x)); m.call('onMove', e(x - 60)); m.call('onUp'); A.deepEqual(m.inst.data.cols.map(c => c.n), [2, 8, 4]);
+  m.call('onAdd', { currentTarget: { dataset: { k: 'hp' } } }); m.call('onGo'); A.deepEqual(m.of('act'), [{ type: 'points', payload: { hp: 3, sta: 7, luck: 4 } }]); m.detach(); m.run(9000); A.equal(clock.size(), 0);
+});

@@ -1,8 +1,55 @@
-// 分包占位页:微信要求每个分包至少一页,否则 preloadRule 找不到 subpackagePlayrun。
-// 本分包只放掷骰、宠物和七种题的组件,没有任何入口指向这一页。
-// A-07(12-01 验收):误入时 onLoad 直接 reLaunch 在 DevTools 里停在全黑页、无路可回;
-// 改为原地画标准错误态,由用户点「返回」离开(有上一页回上一页,栈底回首页)。
+// 分包的占位页（微信要求每个分包至少一页）。平时没有入口，误入就画「页面不存在」。
+// 故事页拿不到画布时，掷骰、做题、宠物这几步整屏在这里演，见 core/visit.js。
+const visit = require('../core/visit.js');
+const { skin } = require('../skins/index.js');
+
+const STORY = ['boot', 'story', 'read', 'off'];
+// 要用故事页的画面，先回去再做
+const LATER = ['login', 'leave', 'again', 'pet.story'];
+
 Page({
+  data: { job: null, bg: '' },
+  onLoad() {
+    const job = visit.now();
+    if (!job) return;
+    this._later = [];
+    const { look, pal, pet, page, start, state } = job;
+    this.setData({ job: { look, pal, pet, page }, bg: skin(look, pal).bg }, () => {
+      if (visit.now() !== job) return; // 还没画好就走了
+      this._stage = this.selectComponent('#stage');
+      job.stage = this._stage;
+      this._stage.start({ ...start, state });
+    });
+  },
+  onUnload() {
+    const job = visit.now();
+    if (!this._later) return;
+    if (!this._stage) {
+      visit.close(job.state, true);
+      return;
+    }
+    const state = this._stage.state();
+    const { onPage } = job;
+    this._stage.stop();
+    visit.close(state, !this._over);
+    this._later.forEach(onPage);
+  },
+  onView({ detail }) {
+    if (STORY.includes(detail.scene) && detail.scene !== 'boot') this._leave();
+  },
+  onStagePage({ detail }) {
+    if (!LATER.includes(detail.type)) {
+      visit.now().onPage(detail);
+      return;
+    }
+    this._later.push(detail);
+    this._leave();
+  },
+  _leave() {
+    if (this._over) return;
+    this._over = true;
+    wx.navigateBack();
+  },
   onBack() {
     if (getCurrentPages().length > 1) {
       wx.navigateBack({ delta: 1, fail: () => wx.reLaunch({ url: '/pages/index/index' }) });

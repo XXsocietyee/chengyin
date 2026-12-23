@@ -107,7 +107,15 @@ public final class DiceRunJudge {
 
     private static JsonNode answer(String kit, JsonNode section, JsonNode policy, String text) {
         switch (kit) {
-            case "match": return filled(section.path("pairs"));
+            case "match": {
+                JsonNode pairs = filled(section.path("pairs"));
+                if (pairs == null || section.path("extra").isEmpty()) return pairs;
+                ObjectNode out = NODES.objectNode();
+                out.set("pairs", pairs);
+                ArrayNode extra = out.putArray("extra");
+                for (JsonNode one : section.path("extra")) extra.add(one.path("id").asText());
+                return out;
+            }
             case "sort": return filled(section.path("answerOrder"));
             case "classify": {
                 ArrayNode cats = NODES.arrayNode();
@@ -245,11 +253,13 @@ public final class DiceRunJudge {
         }
     }
 
-    /** 一次一对。 */
-    private static Verdict match(JsonNode answer, ObjectNode done, JsonNode payload) {
+    /** 一次一对。右边有多出来的,answer 是 {pairs, extra};左边全对上就算完。 */
+    private static Verdict match(JsonNode whole, ObjectNode done, JsonNode payload) {
+        JsonNode answer = whole.isArray() ? whole : whole.path("pairs");
+        List<String> extra = whole.has("extra") ? ids(whole.get("extra")) : List.of();
         List<String> pair = ids(payload.get("pair"));
         ArrayNode pairs = (ArrayNode) done.get("pairs");
-        if (pair.size() != 2 || !hasSide(answer, 0, pair.get(0)) || !hasSide(answer, 1, pair.get(1))
+        if (pair.size() != 2 || !hasSide(answer, 0, pair.get(0)) || !hasSide(answer, 1, pair.get(1)) && !extra.contains(pair.get(1))
                 || hasSide(pairs, 0, pair.get(0)) || hasSide(pairs, 1, pair.get(1))) throw badRequest();
         Verdict v = new Verdict();
         for (JsonNode one : answer) {

@@ -19,7 +19,8 @@ const REPO = path.resolve(ROOT, '..');
 const GATE = /\.(k--sky|st--sky|play--sky|is-sky)\b/;
 const NESTING_AT = /^@(media|supports|keyframes|-webkit-keyframes|document|container|layer)\b/i;
 
-function stripComments(src) { return src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')); }
+// 引号里的分号(data:image/png;base64,…)不是声明的结尾,先换掉
+function stripComments(src) { return src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/url\("[^"]*"\)/g, (m) => m.replace(/;/g, ',')); }
 
 /** 解析成 { blocks: Map<selectorKey, decl[]>, errors: string[] };selectorKey 带外层 @ 规则路径 */
 function parse(src) {

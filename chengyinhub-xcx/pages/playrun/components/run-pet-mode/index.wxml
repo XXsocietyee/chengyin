@@ -1,0 +1,49 @@
+<view wx:if="{{on}}" class="rm {{skinCls}} is-{{face}} {{reduced ? 'is-still' : ''}}" style="{{vars}}">
+  <run-ground id="pet" class="rm__gnd" show="{{true}}" pet="{{run.pet || pet}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" mode="{{mode}}" data="{{home}}" bind:act="onPetAct" bind:feel="onPetFeel"/>
+  <view class="rm__touch" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
+    <view wx:if="{{prop}}" class="rm__thing has-sh {{prop.far ? 'is-far' : ''}}" style="{{prop.st}}"><image wx:if="{{prop.src}}" class="rm__img" src="{{prop.src}}" mode="aspectFit"/><text wx:elif="{{prop.text}}" class="rm__word">{{prop.text}}</text></view>
+    <view wx:for="{{things}}" wx:key="id" class="rm__thing {{item.cls}}" style="{{item.st}}"><image wx:if="{{item.src}}" class="rm__img" src="{{item.src}}" mode="aspectFit" data-src="{{item.src}}" binderror="onArtFail"/><view wx:elif="{{item.cell}}" class="rm__cell"><image class="rm__sheet" src="{{item.cell.src}}" style="{{item.cell.st}}"/></view><text wx:elif="{{item.text}}" class="rm__word">{{item.text}}</text></view>
+    <view wx:for="{{marks}}" wx:key="id" class="rm__mark {{item.cls}}" style="{{item.st}}"/>
+    <view wx:if="{{dial}}" class="rm__dial {{dial.hot ? 'is-hot' : ''}} {{dial.last ? 'is-' + dial.last : ''}}" style="{{dial.st}}"><view class="rm__goal"/><view class="rm__hand" style="transform:rotate({{dial.a}}deg)"><view class="rm__dot"/></view></view>
+    <view wx:if="{{ball}}" class="rm__ball is-fly" style="{{ball.st}}"/>
+    <view wx:if="{{bite}}" class="rm__cookie is-bite" style="{{bite.st}}"/>
+    <block wx:if="{{ping}}"><view wx:for="{{[ping]}}" wx:key="n" class="rm__ping" style="{{item.st}}"/></block>
+    <block wx:if="{{hint}}"><view wx:for="{{hint.at}}" wx:key="index" class="rm__cue is-{{hint.kind}} {{hint.still ? 'is-still' : ''}}" style="{{item}}"><image class="rm__img" src="{{cue[hint.kind]}}"/></view></block>
+  </view>
+  <view wx:if="{{finder}}" class="rm__finder"/>
+  <view wx:if="{{held && held.st}}" class="rm__held {{demo === 'held' ? 'is-demo' : ''}}" style="{{held.st}}" catchtap="tapHeld" aria-role="button"><view class="rm__heldin"><image class="rm__img" src="{{held.src}}" mode="aspectFit"/></view><image class="rm__heldcue" src="{{cue.tap}}"/></view>
+  <view wx:if="{{stamp}}" class="rm__stamp"><image class="rm__img" src="{{stamp.src}}" mode="aspectFit"/><view class="rm__seal">{{stamp.n}}</view></view>
+
+  <view class="rm__top" style="top:{{top}}px">
+    <view class="rm__seg"><view class="rm__tab" bindtap="close" aria-role="button">故事</view><view class="rm__tab is-on">{{name}}</view></view>
+    <view wx:if="{{face === 'play'}}" class="rm__quit" bindtap="quit" aria-role="button" aria-label="不玩了"><image class="rm__ico" src="{{ic.close}}"/></view>
+    <view wx:elif="{{way && face === 'road'}}" class="rm__way"><image wx:if="{{way.a !== null}}" class="rm__ico" src="{{ic.arrow}}" style="transform:rotate({{way.a}}deg)"/><text>{{way.m}} 米</text></view>
+  </view>
+  <view wx:if="{{toast}}" class="rm__toast" style="top:{{top + 56}}px">{{toast}}</view>
+
+  <view wx:if="{{face === 'road' || face === 'arrive'}}" class="rm__foot">
+    <view class="rm__tray">
+      <view class="rm__slot"><view wx:if="{{!ballOut}}" class="rm__ball {{demo === 'ball' ? 'is-demo' : ''}}" style="{{ballDrag}}" data-k="ball" catchtouchstart="dragDown" catchtouchmove="dragMove" catchtouchend="dragUp" catchtouchcancel="dragUp" aria-role="button" aria-label="扔球"/></view>
+      <view class="rm__slot {{demo === 'none' ? 'is-no' : ''}}"><view class="rm__ck {{snack ? '' : 'is-out'}}" style="{{ckDrag}}" data-k="ck" catchtouchstart="dragDown" catchtouchmove="dragMove" catchtouchend="dragUp" catchtouchcancel="dragUp" aria-role="button" aria-label="饼干"><view class="rm__cookie"/><text class="rm__n">{{snack}}</text></view></view>
+      <view class="rm__sp"/>
+      <view wx:if="{{part}}" class="rm__part {{part.now ? 'is-now' : ''}}" bindtap="tapPart" aria-role="button" aria-label="{{part.label}}"><image wx:if="{{part.src}}" class="rm__img" src="{{part.src}}" mode="aspectFit"/><text wx:else>{{part.text}}</text></view>
+    </view>
+    <scroll-view wx:if="{{asks.length}}" class="rm__asks" scroll-x enhanced show-scrollbar="{{false}}" type="list"><view class="rm__row"><view wx:for="{{asks}}" wx:key="id" class="rm__ask" data-id="{{item.id}}" bindtap="ask" aria-role="button">{{item.q}}</view></view></scroll-view>
+    <view wx:if="{{face === 'arrive'}}" class="rm__btn {{todoGame ? 'is-sec' : ''}}" bindtap="close" aria-role="button">回到故事</view>
+  </view>
+
+  <view wx:if="{{face === 'play'}}" class="rm__foot is-play">
+    <view wx:if="{{prog}}" class="rm__pips"><view class="rm__dots"><view wx:for="{{prog.dots}}" wx:key="*this" class="rm__pip {{item < prog.on ? 'is-on' : ''}} {{item === prog.need - 1 && prog.need < prog.of ? 'is-need' : ''}}"/></view><view wx:if="{{prog.him >= 0}}" class="rm__dots is-him"><view wx:for="{{prog.dots}}" wx:key="*this" class="rm__pip {{item < prog.him ? 'is-on' : ''}}"/></view></view>
+    <view wx:if="{{bar !== null}}" class="rm__bar"><view class="rm__fill" style="transform:scaleX({{bar}})"/></view>
+    <scroll-view wx:if="{{log.length}}" class="rm__log" scroll-y enhanced show-scrollbar="{{false}}" type="list" scroll-into-view="m{{log.length - 1}}"><view wx:for="{{log}}" wx:key="id" id="m{{item.id}}" class="rm__msg {{item.me ? 'is-me' : ''}}">{{item.t}}</view><view wx:if="{{dots}}" class="rm__msg rm__wait"><view class="rm__d"/><view class="rm__d d2"/><view class="rm__d d3"/></view></scroll-view>
+    <view wx:for="{{options}}" wx:key="index" class="rm__opt {{pick && index === 0 ? 'is-hint' : ''}}" data-i="{{index}}" bindtap="tapOption" aria-role="button">{{item}}</view>
+    <view wx:if="{{btn && btn.hold}}" class="rm__btn {{btn.cls}}" catchtouchstart="holdOn" catchtouchend="holdOff" catchtouchcancel="holdOff">{{btn.text}}</view>
+    <view wx:elif="{{btn}}" class="rm__btn {{btn.cls}}" bindtap="tapBtn">{{btn.text}}</view>
+  </view>
+
+  <view wx:if="{{end}}" class="rm__foot is-end">
+    <view wx:if="{{end.win && end.prize}}" class="rm__won"><view class="rm__plus"><view class="rm__cookie"/><text class="rm__n">+1</text></view><view wx:if="{{gift}}" class="rm__gift is-{{gift.st}}" bindtap="tapGift" aria-role="button"><text wx:if="{{gift.st === 'done'}}">{{gift.text}}</text><image wx:elif="{{gift.st === 'late'}}" class="rm__ico" src="{{ic.retry}}"/><view wx:else class="rm__wait"><view class="rm__d"/><view class="rm__d d2"/><view class="rm__d d3"/></view></view></view>
+    <view class="rm__two"><view class="rm__btn is-sec" bindtap="again" aria-role="button">再来</view><view class="rm__btn" bindtap="close" aria-role="button">回到故事</view></view>
+  </view>
+  <block wx:if="{{flash}}"><view wx:for="{{[flash]}}" wx:key="*this" class="rm__flash"/></block>
+</view>

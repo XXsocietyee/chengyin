@@ -449,6 +449,7 @@ public final class JourneyReviewTexts {
             add(entries, "blockConfig.match.prompt", match.get("prompt"));
             addLabels(entries, "blockConfig.match.left[].label", match.get("left"));
             addLabels(entries, "blockConfig.match.right[].label", match.get("right"));
+            addLabels(entries, "blockConfig.match.extra[].label", match.get("extra"));
         }
         JsonNode classify = root.get("classify");
         if (classify != null && classify.isObject()) {

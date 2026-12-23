@@ -1,0 +1,110 @@
+'use strict';
+const test = require('node:test'), assert = require('node:assert/strict');
+const { createServer, CASES } = require('../demo.js'), { sim } = require('./sim.js'), F = require('../engine/fields.js'), { SAY } = require('../engine/beat.js');
+const SLOT = { first: 'start', mid: 'mid', end: 'end' };
+const go = (c, o) => { const server = createServer(c), s = sim(Object.assign({ kind: c.kind, server }, o)); s.server = server; s.flow.open(server.state()); return s; };
+const acts = s => s.sent.map(x => x.type);
+/* 演到底。answer(s) 决定要不要重掷 */
+function play(s, again) { s.until('wait'); s.flow.cast([0, -1]); for (let i = 0; i < 6 && s.flow.st !== 'done'; i++) { s.until(['ask', 'wait', 'done']); if (s.flow.st === 'ask') { if (again) { s.flow.again(); s.until('wait'); s.flow.cast([0, -1]); } else s.flow.accept(); } else if (s.flow.st === 'wait') s.flow.cast([0, -1]); } return s; }
+
+test('随机 1000 局：最后的数、输赢和回执一致，一局每种请求只发一次', () => {
+  let seed = 11; const r = n => { seed = (seed * 48271) % 2147483647; return seed % n; };
+  for (let i = 0; i < 1000; i++) {
+    const kind = ['first', 'mid', 'end'][i % 3], c = { kind, seed: 100 + i * 7, stat: { hp: r(6), sta: 3, luck: r(6) }, deeds: [1, 2, 3, 4].slice(0, r(5)), clue: !!r(2), sideDone: !!r(2) };
+    const s = play(go(c, { net: () => ({ ms: r(4000) }), from: r(2) ? { x: 1, y: 1, w: 34 } : null }), !!r(2));
+    const d = s.server.raw[SLOT[kind]], tag = `第 ${i} 局 ${JSON.stringify(c)}`;
+    assert.equal(s.flow.st, 'done', tag); assert.equal(s.shown, d.total === d.n ? d.n : d.total, tag); assert.equal(s.flow.result.total, d.total, tag); assert.equal(s.flow.result.ok, d.ok, tag); assert.equal(d.final, true, tag);
+    const a = acts(s); assert.equal(new Set(a).size, a.length, tag); const p = s.of('win', 'play').pop().a[0]; assert.deepEqual([p.ok, p.total, p.crit, p.lucky], [d.ok, d.total, d.crit, d.lucky], tag);
+    assert.equal(s.flow.jobs, 0, tag);
+  }
+});
+test('回执 0、300、3000、7900 毫秒到：只发一次，不退回手里', () => {
+  for (const ms of [0, 300, 3000, 7900]) { const s = play(go(CASES['mid-win'], { net: () => ({ ms }) })); assert.deepEqual(acts(s), ['roll']); assert.equal(s.of('die', 'abort').length, 0); assert.equal(s.flow.result.total, 26); }
+});
+test('8 秒没到（服务器其实掷了）：退回手里，重读状态，再扔直接演，不再发', () => {
+  const s = go(CASES['mid-win'], { net: (i, k) => (k === 'roll' ? { eaten: 1 } : { ms: 200 }) }); s.until('wait'); s.flow.cast(); s.step(7990); assert.equal(s.flow.st, 'net'); s.step(20); assert.equal(s.of('die', 'abort').length, 1);
+  s.until('wait'); s.step(300); assert.deepEqual(acts(s), ['roll', 'refresh']); s.flow.cast(); assert.equal(s.flow.st, 'roll'); s.until('done'); assert.deepEqual(acts(s), ['roll', 'refresh']); assert.equal(s.flow.result.total, 26);
+});
+test('断网再连：没有结果才真的再发；重读没成也不卡', () => {
+  const s = go(CASES['mid-win'], { net: i => (i < 2 ? { down: 1 } : { ms: 100 }) }); s.until('wait'); s.flow.cast(); s.step(60); s.until('wait'); s.flow.cast(); s.until('done'); assert.deepEqual(acts(s), ['roll', 'refresh', 'roll']); assert.equal(s.server.raw.mid.n, 18);
+  const q = go(CASES['mid-win'], { net: i => (i < 5 ? { lost: 1 } : { ms: 100 }), lostAbort: 1 }); for (let i = 0; i < 6 && q.flow.st !== 'done'; i++) { q.until(['wait', 'done']); q.flow.cast(); q.until(['wait', 'done']); } assert.equal(q.flow.st, 'done');
+});
+test('重读还没回来就又扔了：先等它，有结果就演，不多发', () => {
+  const s = go(CASES['mid-win'], { net: (i, k) => (k === 'roll' ? { eaten: 1 } : { ms: 1500 }) }); s.until('wait'); s.flow.cast(); s.step(8000); s.until('wait'); s.flow.cast(); s.until('done'); assert.deepEqual(acts(s), ['roll', 'refresh']);
+});
+test('同一回执来两次、三次：只演一次', () => {
+  const s = play(go(CASES['mid-win'], { net: () => ({ ms: [100, 150, 2500] }) })); assert.equal(s.of('die', 'land').length, 1); assert.equal(s.of('done').length, 1);
+});
+test('先后两把的回执颠倒：迟到的第一把不演', () => {
+  const c = CASES['mid-again'], s = go(c, { net: (i, k) => ({ ms: k === 'roll' ? [100, 9000] : 300 }) }); s.until('wait'); s.flow.cast(); s.until('ask'); s.flow.again(); s.until('wait'); s.flow.cast(); s.until('done'); s.step(9000);
+  assert.deepEqual(s.of('die', 'land').map(x => x.a[0]), [6, 14]); assert.equal(s.flow.result.rerolled, true); assert.equal(s.of('done').length, 1);
+  const old = s.server.state(); old.stateVersion = 1; old.mid = null; const f = go(CASES['mid-win']); f.until('wait'); f.flow.cast(); f.flow.receive(Object.assign(f.server.state(), { stateVersion: 0 })); assert.equal(f.flow.st, 'net');
+  // 等第二把时，第一把的回执又来一次
+  const w = go(c, { net: (i, k) => (k === 'reroll' ? { ms: 3000 } : { ms: 100 }) }); w.until('wait'); w.flow.cast(); w.until('ask'); const first = w.server.state(); w.flow.again(); w.until('wait'); w.flow.cast(); w.step(500); w.flow.receive(first); assert.equal(w.flow.st, 'net'); w.until('done'); assert.equal(w.flow.result.n, 14);
+});
+test('连点十次只发一次：扔、再掷、认了', () => {
+  const s = go(CASES['mid-again'], { net: () => ({ ms: 400 }) }); s.until('wait'); for (let i = 0; i < 10; i++) s.flow.cast(); s.until('ask'); for (let i = 0; i < 10; i++) s.flow.again(); assert.equal(s.of('ui', 'burn').length, 1); s.until('wait'); for (let i = 0; i < 10; i++) s.flow.cast(); s.until('done'); assert.deepEqual(acts(s), ['roll', 'reroll']); assert.equal(s.server.raw.stat.luck, 0);
+  const a = go(CASES['mid-again']); a.until('wait'); a.flow.cast(); a.until('ask'); for (let i = 0; i < 10; i++) a.flow.accept(); a.until('done'); assert.deepEqual(acts(a), ['roll', 'accept']);
+});
+test('认了没送到：还停在问的那一步，能再点', () => {
+  const s = go(CASES['mid-again'], { net: (i, k) => (k === 'accept' && i === 1 ? { down: 1 } : { ms: 100 }) }); s.until('wait'); s.flow.cast(); s.until('ask'); s.flow.accept(); s.step(80); assert.equal(s.flow.st, 'ask'); s.step(300); s.flow.accept(); s.until('done'); assert.equal(s.server.raw.mid.final, true);
+});
+test('重掷：没过、有幸运、没重掷过才问；花光；掷完不再问', () => {
+  const s = play(go(Object.assign({}, CASES['mid-again'], { dice: [6, 5] })), true); assert.deepEqual(acts(s), ['roll', 'reroll']); assert.equal(s.of('ui', 'ask').filter(x => x.a[0]).length, 1); assert.equal(s.of('ui', 'burn')[0].a[0], 3); assert.equal(s.flow.result.ok, false);
+  for (const k of ['mid-noluck', 'mid-win', 'first-lose', 'mid-lucky']) { const q = play(go(CASES[k])); assert.equal(q.of('ui', 'ask').filter(x => x.a[0]).length, 0, k); assert.equal(acts(q).length, 1, k); }
+});
+test('从落定到能点下一步 ≤ 4000 毫秒（输赢那段按上限 2600 算；它拖到 6000 也不超）', () => {
+  const rows = []; for (const win of [2600, 6000]) for (const k of Object.keys(CASES)) { const s = go(CASES[k], { win }); s.until('wait'); s.flow.cast(); s.until(['ask', 'done']); const ms = s.t - s.flow.landed, own = s.of('win', 'play')[0].t - s.flow.landed; assert.ok(ms <= 4000, k + ' ' + ms); if (win === 2600) rows.push(`${k} 较量 ${own} 合计 ${ms}`); }
+  console.log(rows.join('\n'));
+});
+test('越过门槛的那一颗先停一口气', () => {
+  const s = play(go(CASES['mid-leap'])), f = s.of('ui', 'fly'), i = f.findIndex(x => x.a[3]); assert.equal(f.filter(x => x.a[3]).length, 1); assert.ok(s.out.some(x => x.what === 'say' && x.a[0] === SAY.wait)); assert.ok(f[i].t - s.of('ui', 'hit')[i - 1].t >= 320); assert.equal(s.of('feel', 'leap').length, 1); assert.equal(f.length, 7);
+});
+test('合计和加成对不上：以 total 为准', () => {
+  const s = go(CASES['mid-win']); s.until('wait'); const act = s.server.act; s.server.act = (k, p) => { const r = act(k, p); if (r.mid) r.mid.total = 24; return r; }; s.flow.cast(); s.until('done'); assert.equal(s.shown, 24); assert.equal(s.flow.result.total, 24); assert.deepEqual(acts(s), ['roll']);
+});
+test('减弱动态：步骤一样多，每步 ≤ 120 毫秒', () => {
+  const steps = s => s.out.filter(x => (x.who === 'ui' && /^(fly|hit|row|burn|ask|hush|bye)$/.test(x.what)) || (x.who === 'die' && /^(show|throw|land|face|luck|reset)$/.test(x.what)) || x.who === 'win' || x.who === 'done' || (x.who === 'feel' && !/bounce/.test(x.what))).map(x => x.who + x.what);
+  for (const k of Object.keys(CASES)) { const a = play(go(CASES[k]), true), b = play(go(CASES[k], { reduced: true }), true); assert.deepEqual(steps(b).sort(), steps(a).sort(), k);
+    const w = b.of('win', 'play')[0].t, z = b.out.filter(x => x.t >= b.flow.landed - 0 && x.t <= w && b.of('win', 'play').length === 1).map(x => x.t); for (let i = 1; i < z.length; i++) assert.ok(z[i] - z[i - 1] <= 120, k); }
+});
+test('中途拆掉：没有剩下的定时器，也不再出声', () => {
+  for (const st of ['in', 'wait', 'net', 'roll', 'sum', 'show', 'ask']) { const s = go(CASES['mid-again']); s.until('wait'); if (st === 'in') { /* 刚进来 */ } else if (st !== 'wait') { s.flow.cast(); s.until(st); } const q = st === 'in' ? go(CASES['mid-again']) : s; q.flow.free(); const n = q.out.length; assert.equal(q.flow.jobs, 0); assert.equal(q.flow.next(), Infinity); q.flow.receive(q.server.act('roll', { at: 'mid' })); q.flow.settled(); q.flow.won(); q.flow.tick(); assert.equal(q.out.length, n, st); }
+});
+test('点一下快进：什么都不跳过', () => {
+  const a = play(go(CASES['mid-leap'])), s = go(CASES['mid-leap']); s.until('wait'); s.flow.cast(); s.until('sum'); assert.equal(s.flow.tap(), true); s.until('show'); assert.ok(s.t - s.flow.landed < 700); s.flow.tap(); s.until('done'); assert.equal(s.of('ui', 'hit').length, a.of('ui', 'hit').length); assert.equal(s.shown, a.shown);
+  const n = go(CASES['mid-win'], { net: () => ({ ms: 2000 }) }); n.until('wait'); n.flow.cast(); assert.equal(n.flow.tap(), false);
+});
+test('示范：1 秒内一次，五秒没动再一次；减弱动态是静止提示', () => {
+  for (const reduced of [false, true]) { const s = go(CASES['mid-win'], { reduced }); s.until('wait'); const t = s.t; s.step(11000); const h = s.of('die', 'nudge'); assert.ok(h[0].t - t <= 1000); assert.equal(h.length, 3); assert.equal(h[1].t - h[0].t, 5000); assert.equal(h[0].a[0], reduced); }
+});
+test('回来接着做：问到一半、掷完没分点、已经定了', () => {
+  const v = createServer(CASES['mid-again']); v.act('roll', { at: 'mid' }); const s = sim({ kind: 'mid', server: v }); s.flow.open(v.state()); assert.equal(s.flow.st, 'ask'); assert.equal(s.of('die', 'place')[0].a[0], 14); s.flow.accept(); s.until('done');
+  const f = createServer(CASES['first-win']); f.act('start'); const q = sim({ kind: 'first', server: f }); q.flow.open(f.state()); assert.equal(q.flow.st, 'done'); assert.equal(q.flow.result.resumed, true); assert.equal(q.sent.length, 0);
+});
+test('另一台手机先做了：重掷了就演，认了就过', () => {
+  const s = go(CASES['mid-again']); s.until('wait'); s.flow.cast(); s.until('ask'); s.flow.receive(s.server.act('reroll', { at: 'mid' })); s.until('done'); assert.equal(s.flow.result.n, 14);
+  const a = go(CASES['mid-again']); a.until('wait'); a.flow.cast(); a.until('ask'); a.flow.receive(a.server.act('accept', { at: 'mid' })); assert.equal(a.flow.st, 'done');
+});
+test('现在掷不了：重读以后交还给页面，不让人白扔；急停：什么都不出现', () => {
+  const s = go(CASES['mid-win'], { net: (i, k) => (k === 'roll' ? { down: 1 } : { lost: 1 }) }); s.until('wait'); s.flow.cast(); s.step(60); s.flow.receive(Object.assign(s.server.state(), { canRoll: '', zero: ['hp'] })); s.until('wait'); if (s.flow.st !== 'done') s.flow.receive(Object.assign(s.server.state(), { canRoll: '' })); assert.equal(s.of('done')[0] && s.flow.result.blocked, true);
+  const o = go({ kind: 'mid', off: true }); assert.equal(o.flow.result.off, true); assert.equal(o.of('die').length, 0);
+});
+test('手里的加成照合同摆：没掷时摆的和回执里的一样', () => {
+  for (const k of ['mid-win', 'end-win', 'mid-far', 'end-lose']) { const v = createServer(CASES[k]), before = F.preview(v.state(), CASES[k].kind); const r = v.act('roll', { at: CASES[k].kind }); assert.deepEqual(before, F.readDie(r[CASES[k].kind]).bonus, k); }
+});
+test('四套主题 × 五种配色：按钮上的字、画面上的大字都看得清', () => {
+  const { tint, contrast } = require('../engine/tint.js');
+  for (const l of ['stardust', 'paper', 'survival', 'cyber']) for (const p of ['default', 'red', 'yellow', 'blue', 'white']) { const s = tint(l, p); assert.ok(contrast(s.ink, s.popc) >= 4.5, `${l}/${p} 按钮`); assert.ok(contrast(s.ink, s.bg) >= 4.5, `${l}/${p} 大字`); }
+});
+test('假服务器和合同的参考实现一致：20 个点数 × 路上、结尾', () => {
+  const rules = require('../../../../../../contract/dice-run/rules.js');
+  for (let n = 1; n <= 20; n++) for (const kind of ['mid', 'end']) for (const luck of [0, 3, 5]) {
+    const v = createServer({ kind, dice: [n], stat: { hp: 4, sta: 5, luck }, deeds: [1, 2], sideDone: true }), d = v.act('roll', { at: kind })[kind], plus = d.bonus.reduce((a, b) => a + b.n, 0), j = rules.judge(n, d.need, plus, luck);
+    assert.deepEqual({ total: d.total, ok: d.ok, crit: d.crit, lucky: d.lucky }, j); assert.deepEqual(d.bonus, rules.bonus(kind, { hp: 4, deeds: [1, 2], startOk: true, sideDone: true }));
+  }
+});
+test('组件里没有写死的东西：不发请求、不用 eval、engine 不碰 wx、不写死宠物', () => {
+  const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8'), code = ['index.js', 'parts.js'].concat(fs.readdirSync(root + '/engine').map(f => 'engine/' + f));
+  for (const f of code) { const t = read(f); assert.ok(!/wx\.request|Math\.random|\beval\(|new Function|three/.test(t), f); assert.ok(!/阿蓬/.test(t.replace(/\/\*[\s\S]*?\*\//g, '')), f); if (/^engine/.test(f)) assert.ok(!/\bwx\./.test(t), f); }
+});
