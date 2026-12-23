@@ -22,7 +22,7 @@ test('2 作者漏斗:站名自带「1 · 」时去掉,行首编号只出现一�
 
 test('3 探索目标:周格定宽靠左,8 格最宽 483rpx < 右下 + 浮钮左缘 604rpx', () => {
   const css = read('subpackageTools/components/city-daily/index.wxss');
-  assert.match(css, /\.dq-c \{ flex: none; width: 46rpx; height: 46rpx;/);
+  assert.match(css, /\.dq-c \{ flex: 1; max-width: 46rpx; height: 46rpx;/);
   assert.ok(31 + 8 * 46 + 7 * 12 < 750 - 38 - 108);
 });
 

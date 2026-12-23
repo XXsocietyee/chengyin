@@ -2,14 +2,8 @@
  {
   "file": "subpackageTools/components/city-daily/index.wxss",
   "selector": ".dq-c",
-  "decl": "flex: none",
-  "reason": "r17 Test B:探索目标页(普通 WebView 页,不走 Skyline)周格改定宽靠左,8 格最宽 483rpx,右下 + 浮钮(左缘 604rpx)不再压住最后一格;本来就是要改 WebView"
- },
- {
-  "file": "subpackageTools/components/city-daily/index.wxss",
-  "selector": ".dq-c",
-  "decl": "width: 46rpx",
-  "reason": "r17 Test B:探索目标页(普通 WebView 页,不走 Skyline)周格改定宽靠左,8 格最宽 483rpx,右下 + 浮钮(左缘 604rpx)不再压住最后一格;本来就是要改 WebView"
+  "decl": "max-width: 46rpx",
+  "reason": "r17 Test B:探索目标页(普通 WebView 页,不走 Skyline)周格封顶 46rpx 靠左(flex: 1 不删),8 格最宽 483rpx,右下 + 浮钮(左缘 604rpx)不再压住最后一格;本来就是要改 WebView"
  },
  {
   "file": "pages/playkit/style/deduce.wxss",
