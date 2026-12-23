@@ -304,7 +304,7 @@ function createModel(o) {
           busy = true;
           if (g.idle > 6) wipe();
         }
-        const out = Math.min(g.end + 74, lay.bottom + 24); // 掉到右下角，等着被拿起来
+        const out = Math.min(g.end + 74, lay.foot); // 掉到右下角，等着被拿起来
         tool.y += (out - tool.y) * (reduced ? 1 : 1 - Math.exp(-dt * 7));
         if (Math.abs(out - tool.y) > 0.4) busy = true;
       } else if (!g.demo && !begun()) {

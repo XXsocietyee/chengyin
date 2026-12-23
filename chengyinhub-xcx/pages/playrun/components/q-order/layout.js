@@ -85,7 +85,7 @@ function layout(labels, area, mat, face, measure) {
   const top = Math.round(area.top + HEAD + Math.max(0, room - H) * 0.3);
   const { cw, mr } = pick;
   const rx = Math.round(W - mr - cw - FR);
-  return Object.assign(pick, { mat, n, W, h, H, top, cx: W - mr - cw / 2, rx, rw: W - rx, bottom: area.bottom });
+  return Object.assign(pick, { mat, n, W, h, H, top, cx: W - mr - cw / 2, rx, rw: W - rx, foot: (area.h || area.bottom + 2) + 22 });
 }
 
 module.exports = { MAT, D, LX, P, FR, wrap, layout };
