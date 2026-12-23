@@ -24,8 +24,8 @@ function Play(o) {
   // said 这一份已经交过或说过错；wait 在等回执，dim 等久了；won 开始收尾的时刻
   const G = { t: now(), idle: now(), said: false, wait: 0, won: 0, down: false, demo: null, hurt: 0, phase: 'play', ended: false, off: false, dead: false, dim: false, gl: {} };
   const K = o.keep || null;
-  // 外壳留的地方比原型矮一点：匾往上 5，字块往上 2，正好落在网页的位置
-  const area = Object.assign({}, o.area, { top: o.area.top - 5, bottom: o.area.bottom - 2 });
+  // 原型的字块离底边 40，外壳给到 38
+  const area = Object.assign({}, o.area, { bottom: o.area.bottom - 2 });
   let seen = K ? K.seen : null, L, B, m, st, id;
 
   // ---------- 摆匾 ----------
