@@ -45,7 +45,7 @@ function methods(req, tools) {
     if (this._plain && !this._diceTrying) return   // 晚到的，按钮路已经走起来了：等玩家点「再试一次」
     clearTimeout(this._diceTryT); this._diceTrying = false
     try {
-      this._diceKit = kit; Object.assign(this, kit.way({ trail, resume: storyResume, toast: tools.toast }))
+      this._diceKit = kit; Object.assign(this, kit.way({ trail, resume: storyResume, toast: tools.toast, land: this._landCurrent }))
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
       this._diceFallSky()
       if (this._diceEarly) this._dice.late(true)

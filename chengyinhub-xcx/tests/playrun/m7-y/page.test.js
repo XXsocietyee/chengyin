@@ -17,7 +17,7 @@ async function bottom(w) {
   return { c, sync, see: (on) => eyes['.sd__end']({ intersectionRatio: on ? 1 : 0 }), went: () => w.log.filter((l) => l === 'way next').length }
 }
 /** 新标题在屏上的位置 */
-const title = (w, top = 170) => { const q = { select: (s) => { q.s = s; return q }, boundingClientRect: (f) => { q.f = f; return q }, fields: () => q, scrollOffset: () => q, selectAll: () => q, in: () => q, exec: () => { if (q.s === '.chh .chh__t' && q.f) q.f({ left: 30, top, width: 330, height: 30 }) } }; w.page.createSelectorQuery = () => q }
+const title = (w, top = 170) => { w.lands = []; const q = { select: (s) => { q.s = s; return q }, boundingClientRect: (f) => { q.f = f; return q }, fields: () => q, scrollOffset: () => q, selectAll: () => q, in: () => q, exec: (f) => { if (f && q.s === '.chfull__scroll') f([{ node: { scrollIntoView: (...a) => w.lands.push(a) } }]); if (q.s === '.chh .chh__t' && q.f) q.f({ left: 30, top, width: 330, height: 30 }) } }; w.page.createSelectorQuery = () => q }
 /** 封面翻开了、出发页关了：kit 里没人点它们 */
 const clear = (w) => w.page.setData({ 'chapterGate.show': false, 'storyIntro.show': false })
 const chapter = (w) => String(w.page.data.chapter.id)
@@ -27,7 +27,7 @@ async function end1(t, o = {}) { const w = await open(Object.assign({ rolls: [15
 test('章底给的是「第二章 · 路线名」和下一章的名字，「轻点 · 下一章」那一行不出', async (t) => {
   const w = await end1(t), way = w.page.data.dice.way.way
   assert.equal(chapter(w), '701'); assert.equal(way.title, '第2章'); assert.equal(way.k, '第二章 · 最后一件失物'); assert.equal(way.hold, false)
-  const row = src.find((l) => l.includes('轻点 · ')); assert.match(row, /&& !dice\.way &&/); assert.match(row, /<story-side show="\{\{true\}\}"[^>]*data="\{\{dice\.way\}\}"/)
+  const row = src.find((l) => l.includes('轻点 · ')); assert.match(row, /^\s*<block wx:if="\{\{!dice\.way\}\}">/); assert.match(row, /<story-side show="\{\{true\}\}"[^>]*data="\{\{dice\.way\}\}"/)
 })
 
 test('章名的序号：章底和故事页同一个写法，没开掷骰的不动', () => {
@@ -50,23 +50,22 @@ test('一打开就停在章底不算滑到底；连滑、连点只进一次', as
 })
 
 test('名字从原来的位置走到新标题：760 毫秒，中间不放散字、章节门、骑行', async (t) => {
-  const w = await end1(t), seen = [], set = w.page.setData, gates = []
+  const w = await end1(t), lands = w.lands, seen = [], set = w.page.setData, gates = []
   w.page.setData = (p, cb) => { if (p['dice.fly'] !== undefined) seen.push([Date.now(), p['dice.fly']]); if (p.chapterGate && p.chapterGate.show || p.chDissolve || p.chRide || p.chEnter) gates.push(Object.keys(p)); set(p, cb) }
   w.page.onDiceAct({ detail: { type: 'next', payload: { kind: 'next', from: FROM } } })
-  assert.equal(w.page.data.dice.jump, true, '滚动没改成一步到位')
   await w.until(() => seen.length === 3, '飞完'); assert.equal(chapter(w), '702'); assert.deepEqual(gates, [])
   assert.deepEqual(seen[0][1].fly.from, FROM); assert.equal(seen[0][1].fly.title, '第2章'); assert.equal(seen[0][1].fly.to, null)
-  assert.deepEqual(seen[1][1].fly.to, { x: 30, y: 170 }); assert.equal(seen[2][1], null); assert.ok(seen[2][0] - seen[1][0] >= 760); assert.equal(w.page.data.dice.jump, false)
+  assert.deepEqual(seen[1][1].fly.to, { x: 30, y: 170 }); assert.equal(seen[2][1], null); assert.ok(seen[2][0] - seen[1][0] >= 760); assert.deepEqual(lands, [['#chapter-cur', { animated: false }]], '滚动没改成一步到位')
 })
 
 test('减弱动态：直接换，不飞', async (t) => {
   const w = await end1(t, { still: true }); w.page.onDiceAct({ detail: { type: 'next', payload: { kind: 'next', from: FROM } } }); assert.equal(w.page.data.dice.fly || null, null)
-  await w.until(() => chapter(w) === '702' && !w.page.data.dice.jump, '换章'); assert.equal(w.page.data.dice.fly || null, null)
+  await w.until(() => chapter(w) === '702' && !w.page._wayT, '换章'); assert.equal(w.page.data.dice.fly || null, null)
 })
 
 test('新标题一直量不到：一秒多就收，标题照样露出来', async (t) => {
   const w = await end1(t); w.page.createSelectorQuery = () => { const q = { select: () => q, selectAll: () => q, boundingClientRect: () => q, fields: () => q, scrollOffset: () => q, in: () => q, exec() {} }; return q }
-  w.page.onDiceAct({ detail: { type: 'next', payload: { kind: 'next', from: FROM } } }); assert.ok(w.page.data.dice.fly); await w.until(() => !w.page.data.dice.fly && !w.page.data.dice.jump, '收', 9000); assert.equal(chapter(w), '702')
+  w.page.onDiceAct({ detail: { type: 'next', payload: { kind: 'next', from: FROM } } }); assert.ok(w.page.data.dice.fly); await w.until(() => !w.page.data.dice.fly && !w.page._wayT, '收', 9000); assert.equal(chapter(w), '702')
 })
 
 test('弹层开着不走，关了再滑能走', async (t) => {
@@ -75,7 +74,7 @@ test('弹层开着不走，关了再滑能走', async (t) => {
 })
 
 test('路上那颗还没掷：章底停着不自己走，点名字还能走；掷了就放开', async (t) => {
-  const w = await end1(t); w.page.onDiceAct({ detail: { type: 'next', payload: { kind: 'next', from: FROM } } }); await w.until(() => chapter(w) === '702' && !w.page.data.dice.jump, '第二章')
+  const w = await end1(t); w.page.onDiceAct({ detail: { type: 'next', payload: { kind: 'next', from: FROM } } }); await w.until(() => chapter(w) === '702' && !w.page._wayT, '第二章')
   await w.stop(); await w.stop(); clear(w); await w.until(() => w.page.data.dice.way, '第二章章底'); assert.equal(w.page.data.dice.mid.d.state, 'idle'); assert.equal(w.page.data.dice.way.way.hold, true)
   const b = await bottom(w); b.see(false); b.see(true); await sleep(80); assert.equal(b.went(), 0, '没掷就自己走了')
   w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'mid', from: null } } }); await w.until(() => w.scene === 'duel', '掷骰'); await w.tap('run-duel'); await w.until(() => w.run.mid, '掷出'); if (!w.run.mid.final) await w.tap('run-duel', 1); await w.tap('run-duel'); await w.until(() => w.scene === 'story', '回故事')
@@ -107,6 +106,6 @@ test('没开掷骰：章底一字不变，照旧走原来的换章', async (t) =
   const row = src.find((l) => l.includes('轻点 · ')), cond = /<view wx:if="\{\{(.*?)\}\}" class="nxd"/.exec(row)[1]
   const val = (e) => new Function('d', 'plim', 'with(d){return (' + e + ')}')(Object.assign({}, d), { end: () => true })
   assert.equal(val(cond), true); assert.equal(val("'轻点 · ' + (nextNode.name ? '去下一站 ' + nextNode.name : '下一章')"), '轻点 · 去下一站 第3站')
-  assert.equal(val("dice.end.early ? 'order:-1;' : ''".replace('dice.end.early', '(dice.end || {}).early')), ''); assert.ok(!val('dice.way') && !val('dice.fly') && !val('dice.jump'))
+  assert.ok(!val('dice.way') && !val('dice.fly') && !val('dice.end'))
   let ran = 0; const old = w.page._withLookTransition; w.page._withLookTransition = (f) => { ran += 1; old ? old.call(w.page, f) : f() }; w.page.onStoryDone(); await w.until(() => chapter(w) === '702', '换章', 9000); assert.equal(ran, 1)
 })

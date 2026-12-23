@@ -5770,8 +5770,8 @@ Page({
     if (mode === 1 && !this._afterEndingChapter && !this.data.isPreview && trailPrevId != null && String(trailPrevId) !== String(activeChapter.id)) {
       const prevCard = trailCards.find((c) => c && c.id != null && String(c.id) === String(trailPrevId));
       const trailRead = Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead);
-      trailHold = chapterTrail.trailState(prevCard, nodes, trailRead, this._trailDoneAtLoad); if (this._dice) trailHold = this._wayHold(trailHold, prevCard);
-      if (trailHold !== 'none') { this._chapterTrailNext = activeChapter; activeChapter = this._chapterFromCard(prevCard); }
+      trailHold = chapterTrail.trailState(prevCard, nodes, trailRead, this._trailDoneAtLoad);
+      if (trailHold !== 'none') { this._chapterTrailNext = activeChapter; activeChapter = this._chapterFromCard(prevCard); } else if (this._dice && this._wayHold(prevCard)) { trailHold = 'hold'; this._chapterTrailNext = activeChapter; activeChapter = this._chapterFromCard(prevCard); }
     }
     const gap = trailHold === 'none' && mode === 1 && !this._afterEndingChapter && !this.data.isPreview
       && chapterTrail.gapBefore(trailCards, activeChapter.id, Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead), nodes);
@@ -8856,7 +8856,7 @@ Page({
   onStoryTap(e) {
     if (this._quizSkip()) return; if (this._tapSettledAt && Date.now() - this._tapSettledAt < 400) { this._tapSettledAt = 0; return; } if (this.openHeroPic && this.openHeroPic(e)) return;   // proto-1208 点在章节图上 = 看大图,不翻页
     if (this.data.advancedPlay.show && this.data.playKit.kit && this.data.playKit.readyForBase) { this.continueStoryGame(); return; }
-    const endReady = storyEndReady(this.data.chapterParas);
+    const endReady = !(this.data.dice || {}).way && storyEndReady(this.data.chapterParas);
     this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((res) => {
       const box = res && res[0];
       if (!box || !this.data.chapterFull) return;
@@ -8864,7 +8864,7 @@ Page({
       const key = (this.data.chapter || {}).id + ':' + Math.round(box.scrollTop), now = Date.now();
       const stuck = key === this._tapKey && now - this._tapAt > 300 && box.scrollTop + 2 * box.height >= box.scrollHeight; this._tapKey = key; this._tapAt = now;
       const atBottom = stuck || box.scrollTop + box.height >= box.scrollHeight - 48;
-      if (atBottom && endReady) { if (!this.data.dice.way) this.continueChapterStory(); return; }
+      if (atBottom && endReady) { this.continueChapterStory(); return; }
       if (atBottom || !box.node || typeof box.node.scrollTo !== 'function') return;
       box.node.scrollTo({ top: box.scrollTop + Math.round(box.height * 0.7), animated: !this.data.reducedMotion });
     });

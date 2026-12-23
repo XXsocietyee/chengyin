@@ -32,13 +32,19 @@ function chapterNo(s) {
 /** 下一章那两行字 */
 const lines = (to, topic) => ({ kind: 'next', k: [chapterNo(to.idxLabel), topic].filter(Boolean).join(' · '), title: String(to.name || '') });
 
-function methods({ trail, resume, toast }) {
+function methods({ trail, resume, toast, land }) {
   return {
     _wayRead() { return Object.assign({}, resume.read(this._runSessionScope()).trails, this._chapterTrailRead); },
     /** 走完一章先停在这一章。后面没有正文的，原来不停、直接换章：也停，等玩家自己滑过去 */
-    _wayHold(state, card) {
-      if (state !== 'none' || !card || card.id == null || card.opening || card.ending || this._wayRead()[String(card.id)]) return state;
-      return walked(card, this.data.nodes) ? 'hold' : state;
+    _wayHold(card) { return !!card && card.id != null && !card.opening && !card.ending && !this._wayRead()[String(card.id)] && walked(card, this.data.nodes); },
+    /** 换章落到新章名：平时照原来的慢慢滚，名字要飞过来的这一次一步到位，不然它追着跑 */
+    _landCurrent() {
+      const slow = () => land && land.call(this);
+      if (!this._wayT || !(this.data.chapterPrior || []).length) { slow(); return; }
+      this.createSelectorQuery().select('.chfull__scroll').fields({ node: true }).exec((res) => {
+        const node = res && res[0] && res[0].node;
+        if (node && typeof node.scrollIntoView === 'function') node.scrollIntoView('#chapter-cur', { animated: false }); else slow();
+      });
     },
     /** 章底要画的。没有下一章是 null。wait：路上那颗还没掷，先让玩家看见它，不自己走 */
     _way(wait) {
@@ -61,7 +67,7 @@ function methods({ trail, resume, toast }) {
       // 名字自己走过去就是转场：散字、骑行、第几章完成、章节门、章首入场都当作放过了，不叠在一起
       resume.patch(scope, { gates: (s.gates || []).concat(id), ends: (s.ends || []).concat(id), fx: Object.assign({}, s.fx, { ['dissolve:' + was]: 1, ['enter:' + id]: 1 }) });
       this._legOrd = null;
-      this.setData({ 'dice.fly': fly && { fly }, 'dice.jump': true });
+      this.setData({ 'dice.fly': fly && { fly } });
       this._wayT = setTimeout(() => this._wayLand(id, 0, null), LOOK);
       this.continueChapterStory();
     },
@@ -86,7 +92,7 @@ function methods({ trail, resume, toast }) {
     _wayDone() {
       clearTimeout(this._wayT); clearTimeout(this._wayQ);
       this._wayT = this._wayQ = null;
-      if (!this._playDisposed && (this.data.dice.fly || this.data.dice.jump)) this.setData({ 'dice.fly': null, 'dice.jump': false });
+      if (!this._playDisposed && this.data.dice.fly) this.setData({ 'dice.fly': null });
     },
     _wayMiss(run) { return missing(this.data, run); },
     _wayTell(name) { toast('还有一站没到：' + name); },
