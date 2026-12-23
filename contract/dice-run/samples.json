@@ -43,6 +43,7 @@
   "mid": null,
   "end": null,
   "deeds": [],
+  "gifts": [],
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -113,6 +114,7 @@
   "mid": null,
   "end": null,
   "deeds": [],
+  "gifts": [],
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -183,6 +185,7 @@
   "mid": null,
   "end": null,
   "deeds": [],
+  "gifts": [],
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -253,6 +256,7 @@
   "mid": null,
   "end": null,
   "deeds": [],
+  "gifts": [],
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -323,6 +327,7 @@
   "mid": null,
   "end": null,
   "deeds": [],
+  "gifts": [],
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -393,6 +398,7 @@
   "mid": null,
   "end": null,
   "deeds": [],
+  "gifts": [],
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -465,6 +471,7 @@
   "mid": null,
   "end": null,
   "deeds": [],
+  "gifts": [],
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -537,6 +544,7 @@
   "mid": null,
   "end": null,
   "deeds": [],
+  "gifts": [],
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -561,7 +569,7 @@
   "stat": {
    "hp": 4,
    "sta": 7,
-   "luck": 1
+   "luck": 2
   },
   "caps": {
    "hp": 5,
@@ -609,6 +617,13 @@
   "deeds": [
    1
   ],
+  "gifts": [
+   {
+    "stop": 1,
+    "k": "luck",
+    "n": 1
+   }
+  ],
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -633,7 +648,7 @@
   "stat": {
    "hp": 4,
    "sta": 7,
-   "luck": 1
+   "luck": 2
   },
   "caps": {
    "hp": 5,
@@ -680,7 +695,7 @@
    "kind": "mid",
    "n": 9,
    "need": 16,
-   "luck": 1,
+   "luck": 2,
    "bonus": [
     {
      "k": "hp",
@@ -719,6 +734,13 @@
   "end": null,
   "deeds": [
    1
+  ],
+  "gifts": [
+   {
+    "stop": 1,
+    "k": "luck",
+    "n": 1
+   }
   ],
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
@@ -777,7 +799,7 @@
   "stat": {
    "hp": 4,
    "sta": 7,
-   "luck": 1
+   "luck": 2
   },
   "caps": {
    "hp": 5,
@@ -824,7 +846,7 @@
    "kind": "mid",
    "n": 20,
    "need": 16,
-   "luck": 1,
+   "luck": 2,
    "bonus": [
     {
      "k": "hp",
@@ -863,6 +885,13 @@
   "end": null,
   "deeds": [
    1
+  ],
+  "gifts": [
+   {
+    "stop": 1,
+    "k": "luck",
+    "n": 1
+   }
   ],
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
@@ -921,7 +950,7 @@
   "stat": {
    "hp": 4,
    "sta": 7,
-   "luck": 1
+   "luck": 2
   },
   "caps": {
    "hp": 5,
@@ -968,7 +997,7 @@
    "kind": "mid",
    "n": 1,
    "need": 16,
-   "luck": 1,
+   "luck": 2,
    "bonus": [
     {
      "k": "hp",
@@ -1007,6 +1036,13 @@
   "end": null,
   "deeds": [
    1
+  ],
+  "gifts": [
+   {
+    "stop": 1,
+    "k": "luck",
+    "n": 1
+   }
   ],
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
@@ -1065,7 +1101,7 @@
   "stat": {
    "hp": 4,
    "sta": 7,
-   "luck": 1
+   "luck": 2
   },
   "caps": {
    "hp": 5,
@@ -1112,7 +1148,7 @@
    "kind": "mid",
    "n": 7,
    "need": 16,
-   "luck": 1,
+   "luck": 2,
    "bonus": [
     {
      "k": "hp",
@@ -1151,6 +1187,13 @@
   "end": null,
   "deeds": [
    1
+  ],
+  "gifts": [
+   {
+    "stop": 1,
+    "k": "luck",
+    "n": 1
+   }
   ],
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
@@ -1259,7 +1302,7 @@
    "first": {
     "n": 7,
     "total": 14,
-    "luck": 1
+    "luck": 2
    },
    "final": true,
    "canReroll": false
@@ -1267,6 +1310,13 @@
   "end": null,
   "deeds": [
    1
+  ],
+  "gifts": [
+   {
+    "stop": 1,
+    "k": "luck",
+    "n": 1
+   }
   ],
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
@@ -1408,7 +1458,7 @@
    "first": {
     "n": 7,
     "total": 14,
-    "luck": 1
+    "luck": 2
    },
    "final": true,
    "canReroll": false
@@ -1416,6 +1466,13 @@
   "end": null,
   "deeds": [
    1
+  ],
+  "gifts": [
+   {
+    "stop": 1,
+    "k": "luck",
+    "n": 1
+   }
   ],
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
@@ -1525,6 +1582,7 @@
   },
   "end": null,
   "deeds": [],
+  "gifts": [],
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
    "start": "掷到 11，我给你看样东西。",
@@ -1549,7 +1607,7 @@
   "stat": {
    "hp": 4,
    "sta": 7,
-   "luck": 1
+   "luck": 2
   },
   "caps": {
    "hp": 5,
@@ -1596,7 +1654,7 @@
    "kind": "mid",
    "n": 9,
    "need": 16,
-   "luck": 1,
+   "luck": 2,
    "bonus": [
     {
      "k": "hp",
@@ -1635,6 +1693,13 @@
   "end": null,
   "deeds": [
    1
+  ],
+  "gifts": [
+   {
+    "stop": 1,
+    "k": "luck",
+    "n": 1
+   }
   ],
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
@@ -1698,7 +1763,7 @@
   "stat": {
    "hp": 4,
    "sta": 2,
-   "luck": 1
+   "luck": 2
   },
   "caps": {
    "hp": 5,
@@ -1745,7 +1810,7 @@
    "kind": "mid",
    "n": 9,
    "need": 16,
-   "luck": 1,
+   "luck": 2,
    "bonus": [
     {
      "k": "hp",
@@ -1784,6 +1849,13 @@
   "end": null,
   "deeds": [
    1
+  ],
+  "gifts": [
+   {
+    "stop": 1,
+    "k": "luck",
+    "n": 1
+   }
   ],
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
@@ -1851,7 +1923,7 @@
   "stat": {
    "hp": 4,
    "sta": 2,
-   "luck": 1
+   "luck": 2
   },
   "caps": {
    "hp": 5,
@@ -1898,7 +1970,7 @@
    "kind": "mid",
    "n": 9,
    "need": 16,
-   "luck": 1,
+   "luck": 2,
    "bonus": [
     {
      "k": "hp",
@@ -1938,7 +2010,7 @@
    "kind": "end",
    "n": 16,
    "need": 22,
-   "luck": 1,
+   "luck": 2,
    "bonus": [
     {
      "k": "hp",
@@ -1976,6 +2048,13 @@
   },
   "deeds": [
    1
+  ],
+  "gifts": [
+   {
+    "stop": 1,
+    "k": "luck",
+    "n": 1
+   }
   ],
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",
@@ -2053,7 +2132,7 @@
   "stat": {
    "hp": 4,
    "sta": 2,
-   "luck": 1
+   "luck": 2
   },
   "caps": {
    "hp": 5,
@@ -2100,7 +2179,7 @@
    "kind": "mid",
    "n": 9,
    "need": 16,
-   "luck": 1,
+   "luck": 2,
    "bonus": [
     {
      "k": "hp",
@@ -2140,7 +2219,7 @@
    "kind": "end",
    "n": 3,
    "need": 22,
-   "luck": 1,
+   "luck": 2,
    "bonus": [
     {
      "k": "hp",
@@ -2178,6 +2257,13 @@
   },
   "deeds": [
    1
+  ],
+  "gifts": [
+   {
+    "stop": 1,
+    "k": "luck",
+    "n": 1
+   }
   ],
   "say": {
    "lead": "跟我摇骰子\n决定你的点数",

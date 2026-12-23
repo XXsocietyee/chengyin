@@ -38,7 +38,7 @@ function judge(n, need, plus, luck) {
 }
 
 function create(cfg, stops) {
-  return { cfg: Object.assign({}, DEF, cfg), stops, stat: null, pet: null, start: null, mid: null, end: null, points: null, deeds: [], done: [], side: null, heals: { hp: 0, sta: 0 } }
+  return { cfg: Object.assign({}, DEF, cfg), stops, stat: null, pet: null, start: null, mid: null, end: null, points: null, deeds: [], gifts: [], done: [], side: null, heals: { hp: 0, sta: 0 } }
 }
 const zero = r => r.stat ? ['hp', 'sta'].filter(k => r.stat[k] === 0) : []
 /** 路上那一掷有没有：有支线就有；只有线索、开局又没赢到，也有 */
@@ -103,7 +103,11 @@ function step(r, o, die) {
       if (!r.points) throw err('DR_ORDER')
       if (!Number.isInteger(o.stop) || o.stop < 1 || o.stop > r.stops) throw err('DR_BAD_REQUEST')
       if (o.stop > r.done.length + 1) throw err('DR_ORDER')
-      if (!r.deeds.includes(o.stop)) r.deeds.push(o.stop)
+      if (r.deeds.includes(o.stop)) return r
+      r.deeds.push(o.stop)
+      /* 小游戏奖励，每站一次。hint 由服务器自己查：这一站的题有没有还没看过的提示，手机传的不算 */
+      if (o.hint && !r.done.includes(o.stop)) r.gifts.push({ stop: o.stop, k: 'hint', n: 1 })
+      else { const v = Math.min(CAP.luck, r.stat.luck + 1); r.gifts.push({ stop: o.stop, k: 'luck', n: v - r.stat.luck }); r.stat.luck = v }
       return r
     }
     case 'roll': {
@@ -158,6 +162,6 @@ function step(r, o, die) {
 /** 对外的样子（只有数，不含文字） */
 function view(r) {
   const s = JSON.parse(JSON.stringify(r))
-  return { pet: s.pet, phase: phase(r), canRoll: canRoll(r), stat: s.stat, zero: zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), good: r.end && r.end.final ? r.end.ok : null }
+  return { pet: s.pet, phase: phase(r), canRoll: canRoll(r), stat: s.stat, zero: zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), gifts: s.gifts, good: r.end && r.end.final ? r.end.ok : null }
 }
 module.exports = { CAP, MIN, PETS, GRADED, DEF, base, suggest, pointsOk, bonus, judge, create, step, view }
