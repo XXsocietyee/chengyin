@@ -1802,11 +1802,13 @@ const FIN = (() => {
     kill(); const T = trip(), el = h('div', {class: 'fin-l on', 'data-look': T.look, 'data-pal': T.pal}), hd = hand(), me = run = {el, T, t: 0}; ph().insertBefore(el, $('.sb', ph()));
     const dr = DREAM.of[DREAM.pick] || null, tc = dr && DREAM.hands(el), c = {hand: hd, W: W(), H: H(), rm: rm(), touch: tc, vib: p => vibrate(p)}, m = dr && !rm() ? dr.build(el, T, c, w) : MORPH.build(el, T, c, w), D = rm() ? 400 : (dr || MORPH).ms || 2000, HOLD = rm() ? 1 : (dr || MORPH).hold || .55, LAND = dr && !rm() ? dr.land || .8 : 1;
     let ready = 0, rate = 1, opened = 0, l = now(), u = 0; me.m = m && m.then ? await m : m; if (me.dead) return; Promise.resolve(FIN.slow ? sleep(FIN.slow) : 0).then(() => { ready = 1; }); if (tc) tc.tap = () => { rate = 5; };
+    /* 途中按返回：倒着放回票夹，0.6 秒；底下已经换成第一屏就不归这里管 */
+    let rev = 0; me.back = () => { if (opened || rev) return !!rev; return rev = 1, true; };
     me.draw = v => { w.around(seg(v, 0, .3, E.out2)); me.m.frame(v, now()); ph().classList.toggle('light-sb', v > .6 && !!(PAL_LIGHT[T.look] || {})[T.pal]); };
     /* LAND 这一刻整屏必须盖满：底下换成游戏第一屏，之后这一层可以透开，露出来的就是真的那一屏 */
     const land = () => { if (opened) return; opened = now(); open(); w.kill && w.kill(); };
-    await new Promise(res => { const f = () => { if (me.dead) return res(); const n = now(), dt = Math.min(50, n - l); l = n; tc && tc.tick(n); let nx = u + dt / D * rate; if (!ready && nx > HOLD) { nx = HOLD; me.m.wait && me.m.wait(n); } if (dr && nx >= LAND) { land(); if (n - opened < 500) nx = Math.min(nx, LAND); } u = Math.min(1, nx); me.draw(u); if (u >= 1) return res(); frame1(f); }; frame1(f); });
-    tc && tc.off(); if (me.dead) return; if (opened) { el.remove(); if (run === me) run = null; return; }
+    const end = await new Promise(res => { const f = () => { if (me.dead) return res(); const n = now(), dt = Math.min(50, n - l); l = n; tc && tc.tick(n); let nx = rev ? u - dt * Math.max(.0002, me.u0 / 600) : u + dt / D * rate; if (rev && nx <= 0) return res('back'); if (!rev) me.u0 = nx; if (!ready && nx > HOLD) { nx = HOLD; me.m.wait && me.m.wait(n); } if (dr && nx >= LAND) { land(); if (n - opened < 500) nx = Math.min(nx, LAND); } u = Math.min(1, nx); me.draw(u); if (u >= 1) return res(); frame1(f); }; frame1(f); });
+    tc && tc.off(); if (me.dead) return; if (end === 'back') { el.remove(); run = null; w.kill && w.kill(); return WALLET.show(); } if (opened) { el.remove(); if (run === me) run = null; return; }
     land(); await sleep(rm() ? 30 : 120); el.animate([{opacity: 1}, {opacity: 0}], {duration: rm() ? 160 : 480, easing: 'ease-out', fill: 'forwards'}); await sleep(rm() ? 170 : 490); el.remove(); if (run === me) run = null;
   }
 
@@ -3541,7 +3543,7 @@ const WALLET = (() => {
     all.push(w); w.around(0); return w;
   }
   async function show(o = {}) {
-    clearLayers(); setLook(S.fam, S.pal); ph().classList.remove('light-sb'); const s = screen('wlt-scr'), w = await make(s, o); w.live();
+    clearLayers(); setLook(S.fam, S.pal); ph().classList.remove('light-sb'); const s = screen('wlt-scr'), w = await make(s, o); w.live(); const pd = !o.done && DREAM.of[DREAM.pick]; if (pd && pd.prep) pd.prep(FIN.trip());
     w.go.onclick = async () => { if (w.busy) return; w.busy = 1; vibrate(12); if (o.done) return recapSheet(), w.busy = 0; await w.flat(); FIN.enter(w, o.open || (() => showRoute())); }; return w;
   }
   return {make, show, clk};
@@ -3994,6 +3996,14 @@ const DRAW = (() => {
 { const free = () => ['.sb', '.cap'].forEach(q => { const e = ph() && ph().querySelector(':scope > ' + q); if (!e || 'noink' in e.dataset) return; e.dataset.noink = ''; e.querySelectorAll('[data-ink]').forEach(x => { x.style.removeProperty('color'); delete x.dataset.ink; }); });
   const _sl = setLook; setLook = function () { const r = _sl.apply(this, arguments); free(); return r; }; }
 
+/* 一张桌面、一盏灯：护照、纪念卡、徽章、盘点都用它。签名别改；桌面怎么画归 pass。
+   DESK.L 光从左上来 [x, y, z]，单位长度；DESK.shadow(z) 离桌面 z 像素 → {x, y, b, o} 影子偏多少、多散、多深；DESK.paint(T, w, h, dpr) → 桌面底图（Promise<canvas>） */
+const DESK = {L: [-.46, -.62, .636],
+  shadow(z) { const k = z / DESK.L[2]; return {x: -DESK.L[0] * k, y: -DESK.L[1] * k, b: 1.5 + z * .85, o: .52 / (1 + z / 46)}; },
+  /* 先占位：从封面取一块深而浓的色 */
+  async paint(T, w, h, dpr) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); const im = new Image(); im.src = T.cover; let q = [40, 34, 52]; try { await im.decode(); const s = document.createElement('canvas'), y = s.getContext('2d'); s.width = s.height = 24; y.drawImage(im, 0, 0, 24, 24); const d = y.getImageData(0, 0, 24, 24).data; let b = -1; for (let i = 0; i < d.length; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]), v = (m - Math.min(d[i], d[i + 1], d[i + 2])) * (m > 40 ? 1 : .3); if (v > b) { b = v; q = [d[i], d[i + 1], d[i + 2]]; } } } catch (_) {}
+    const k = 78 / Math.max(60, ...q); x.fillStyle = `rgb(${q.map(v => Math.round(v * k)).join(',')})`; x.fillRect(0, 0, c.width, c.height); return c; }};
+
 /* 入梦：同一张票，五种进法。一版一个文件 dream-a.js … dream-e.js，登记到 DREAM.of。接口见 DREAM.md。【finale 组长】 */
 const DREAM = {name: {a: '合眼', b: '沉下去', c: '走进画', d: '掉下去', e: '灯灭'}, of: {}, pick: null,
   /* 手指和倾斜：一直更新，画的时候读。x、y 是屏幕里的位置，vx、vy 每秒多少像素，hold 按了多少毫秒 */
@@ -4006,6 +4016,7 @@ const DREAM = {name: {a: '合眼', b: '沉下去', c: '走进画', d: '掉下去
     const tl = e => { if (e.gamma == null) return; t.tx = clamp(e.gamma / 30, -1, 1); t.ty = clamp((e.beta - 45) / 30, -1, 1); }; addEventListener('deviceorientation', tl);
     t.tick = n => { t.hold = t.down ? n - at : 0; if (n - lt > 80) { t.vx *= .8; t.vy *= .8; } }; t.off = () => removeEventListener('deviceorientation', tl); return t;
   }};
+addEventListener('keydown', e => { if (e.key === 'Escape' && FIN.run && FIN.run.back && FIN.run.back()) e.preventDefault(); });
 /* 截图用：时间由脚本拨。start 停在第 0 毫秒；to(ms) 一帧一帧走到那一刻（底下那一屏是真的，要给它真时间）；t = [毫秒, x, y, 按着没有] 的列表，代替手指 */
 DREAM.film = {async start(k, look, pal, hands) { const go = document.querySelectorAll('.twp button'); FIN.clk = null; RP.set(0, look || 'stardust', pal || ''); RP.go('dream-' + k, ''); for (let i = 0; i < 100 && !document.querySelector('.wlt-go'); i++) await sleep(50); await sleep(1800); this.h = (hands || []).slice(); this.t = 0; FIN.clk = 1000; FIN._f = null; document.querySelector('.wlt-go').click(); for (let i = 0; i < 200 && !FIN._f; i++) await sleep(20); return !!FIN._f; },
   async to(ms) { while (this.t < ms && FIN._f) { this.t += 1000 / 60; FIN.clk = 1000 + this.t; while (this.h.length && this.h[0][0] <= this.t) { const [, x, y, d] = this.h.shift(), l = document.querySelector('.fin-l'); if (l) { const b = l.getBoundingClientRect(), k = b.width / l.offsetWidth, ev = n => l.dispatchEvent(new PointerEvent(n, {bubbles: true, pointerId: 1, clientX: b.left + x * k, clientY: b.top + y * k})); if (d && !this.d) ev('pointerdown'); else if (!d && this.d) ev('pointerup'); ev('pointermove'); this.d = d; } } const f = FIN._f; FIN._f = null; f(); await sleep(document.querySelector('.wlt') ? 0 : 12); } return !!document.querySelector('.fin-l'); },
@@ -4015,7 +4026,7 @@ DREAM.film = {async start(k, look, pal, hands) { const go = document.querySelect
    现实 = 票夹的一张快照；故事 = 版画拆成的外景、雁、窗和屋子、猫。换场只发生在眼睛闭上的时候。
    时间用 τ（毫秒）：平时等于 u × 全长；按住时走得快，松手后慢慢让回来，所以按住眼睛就合得更快。 */
 DREAM.of.a = (() => {
-  const MS = 4600, LAND = .7826, L = MS * LAND, IM = {}, BASE = 'assets/dream/a/';
+  let kit = null; const MS = 4600, LAND = .7826, L = MS * LAND, IM = {}, BASE = 'assets/dream/a/';
   const pic = n => IM[n] || (IM[n] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = BASE + n + '.webp'; }));
   /* 一条轨：[毫秒, 值]，中间缓入缓出 */
   const track = K => t => { if (t <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (t < K[i][0]) { const a = K[i - 1], b = K[i], u = (t - a[0]) / (b[0] - a[0]), e = b[2] === 1 ? u * u : b[2] === 2 ? 1 - (1 - u) * (1 - u) : u * u * (3 - 2 * u); return a[1] + (b[1] - a[1]) * e; } return K[K.length - 1][1]; };
@@ -4033,8 +4044,14 @@ DREAM.of.a = (() => {
   const FS = {
     pic: PH + 'uniform sampler2D T;uniform float A;void main(){gl_FragColor=texture2D(T,v)*A;}',
     /* 版画化进黑里：边是毛的，像纸上洇开的墨 */
-    edge: PH + `uniform vec4 B;uniform vec2 S;uniform float A,K;float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-      void main(){vec2 p=q*S,c=B.xy+B.zw*.5,d=abs(p-c)-B.zw*.5+K;float e=length(max(d,0.))-K+min(max(d.x,d.y),0.);e+=(n(p*.011)-.5)*K*.5+(n(p*.045)-.5)*K*.22;gl_FragColor=vec4(.030,.020,.017,1.)*smoothstep(-K*1.5,-K*.12,e)*A;}`,
+    edge: PH + `uniform sampler2D T;uniform vec4 B;uniform vec2 S;uniform float A,K;float h(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+      void main(){vec2 p=q*S,c=B.xy+B.zw*.5,d=abs(p-c)-B.zw*.5+K;float e=length(max(d,0.))-K+min(max(d.x,d.y),0.);e+=(n(p*.011)-.5)*K*.5+(n(p*.045)-.5)*K*.22;
+        /* 画外面不是黑：是这间屋子的墙和席子，只有画里漏出来的光照着 */
+        vec2 k=clamp((p-B.xy)/B.zw,.1,.9);vec3 sp=vec3(0.);for(int i=0;i<5;i++)sp+=texture2D(T,vec2(k.x+(float(i)-2.)*.09,mix(k.y,.5,.35))).rgb;sp*=.2;
+        float r=max(e+K*.6,0.),fl=B.y+B.w+S.y*.015,pl=p.x/S.x*5.+.35,g=n(vec2(p.x*.55,p.y*.018))*.6+n(vec2(p.x*1.7,p.y*.05))*.4,m;vec3 mt;
+        if(p.y<fl){m=(.72+.5*g)*(1.-.45*smoothstep(.985,1.,abs(fract(pl)*2.-1.)));mt=vec3(.62,.45,.33);}
+        else{float y=(p.y-fl)/(S.y-fl)+.25,x=(p.x/S.x-.5)/y;m=(.8+.35*sin(x*120.)*smoothstep(.2,.7,y))*(.85+.3*n(vec2(x*26.,24./y)))*(1.-.5*smoothstep(.97,1.,abs(fract(x*1.1+.5)*2.-1.)));mt=vec3(.50,.52,.36);}
+        vec3 wall=mt*m*(vec3(.030,.026,.028)+sp*.50*exp(-r/(S.x*.20)));gl_FragColor=vec4(wall,1.)*smoothstep(-K*1.5,-K*.12,e)*A;}`,
     /* 散焦：圆盘上取 44 点，亮的地方权重大，才会成片成片地亮成圆斑 */
     disc: PH + 'uniform sampler2D T;uniform vec2 P;uniform float K;void main(){vec3 s=vec3(0.);float w=0.;for(int i=0;i<44;i++){float f=float(i)+.5,r=sqrt(f/44.),a=f*2.39996;vec3 c=texture2D(T,v+vec2(cos(a),sin(a))*r*P).rgb;float l=dot(c,vec3(.3,.5,.2)),k=1.+K*l*l*l*l;s+=c*k;w+=k;}gl_FragColor=vec4(s/w,1.);}',
     /* 一盏灯的光斑：盘里匀，边上一圈略亮 */
@@ -4076,26 +4093,31 @@ DREAM.of.a = (() => {
     const tx = (el, X, Y, mid) => { const s = getComputedStyle(el), g = parseFloat(s.letterSpacing) || 0, t = [...el.textContent]; x.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; x.fillStyle = s.color; const m = x.measureText('国'), as = m.fontBoundingBoxAscent, ds = m.fontBoundingBoxDescent, wd = t.reduce((a, q) => a + x.measureText(q).width + g, 0); X -= mid ? wd / 2 : 0; for (const q of t) { x.fillText(q, X, Y + (as - ds) / 2); X += x.measureText(q).width + g; } }, tt = w.el.querySelector('.wlt-t'), b = c.hand.start;
     if (tt) tx(tt, tt.offsetLeft, tt.offsetTop + tt.offsetHeight / 2); x.fillStyle = '#fff'; rrect(x, b.x, b.y, b.w, b.h, b.h / 2); x.fill(); tx(w.go, b.x + b.w / 2, b.y + b.h / 2, 1); return cv; }
 
-  return {ms: MS, land: LAND, hold: .775, async build(root, T, c, w) {
-    const {W, H} = c, D = Math.min(2, window.devicePixelRatio || 1, 2048 / H), cv = h('canvas', {class: 'dra', width: Math.round(W * D), height: Math.round(H * D), 'aria-hidden': 'true'}), gl = cv.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance'}), around = w.around;
-    let ims = null; try { ims = await Promise.all(['out', 'room', 'cat'].map(pic)); } catch (e) { IM.out = IM.room = IM.cat = null; }
+  return {ms: MS, land: LAND, hold: .775,
+  /* 重的活：票夹一打开就做。没点就换了屏，下一次备的时候放掉旧的 */
+  prep(T) { const W = ph().offsetWidth, H = ph().offsetHeight; if (kit && kit.W === W && kit.H === H) return kit.p; kit && kit.free(); const k = kit = {W, H, free() { this.dead = 1; this.gl && !this.gl.isContextLost() && (e => e && e.loseContext())(this.gl.getExtension('WEBGL_lose_context')); if (kit === this) kit = null; }}; k.p = load(k).catch(e => { console.warn('dream-a', e); k.bad = 1; }); return k.p; },
+  async build(root, T, c, w) { await this.prep(T); const K = kit; if (K.bad) { K.free(); const m = await MORPH.build(root, T, c, w); return {frame(u, n) { m.frame(Math.min(1, u / LAND), n); root.style.opacity = u > LAND ? 1 - (u - LAND) / (1 - LAND) : 1; }, wait(n) { m.wait && m.wait(n); }}; } return K.start(root, T, c, w); }};
+  async function load(kk) {
+    const {W, H} = kk, D = Math.min(2, window.devicePixelRatio || 1, 2048 / H), cv = h('canvas', {class: 'dra', width: Math.round(W * D), height: Math.round(H * D), 'aria-hidden': 'true'}), gl = cv.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance'});
     /* 画不了就用这个主题原来的开场 */
-    if (!gl || !ims) { const m = await MORPH.build(root, T, c, w), s = {frame(u, n) { m.frame(Math.min(1, u / LAND), n); root.style.opacity = u > LAND ? 1 - (u - LAND) / (1 - LAND) : 1; }, wait(n) { m.wait && m.wait(n); }}; return s; }
-    w.around = () => {}; const shot = await snap(T, c, w, D); root.append(cv);
+    if (!gl) throw Error('没有 WebGL'); kk.gl = gl; const ims = await Promise.all(['out', 'room', 'cat'].map(pic)).catch(e => { ['out', 'room', 'cat'].forEach(n => delete IM[n]); throw e; });
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error('dream-a ' + gl.getShaderInfoLog(o)); return o; }, P = {}, vs = sh(gl.VERTEX_SHADER, VS);
     for (const k in FS) { const p = gl.createProgram(); gl.attachShader(p, vs); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS[k])); gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); const u = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i--;) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } P[k] = {p, u}; }
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.enable(gl.BLEND);
     const tex = (s, ww, hh) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); s ? gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s) : gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ww, hh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(q => gl.texParameteri(gl.TEXTURE_2D, ...q)); return t; };
     const fbo = (ww, hh) => { const t = tex(null, ww, hh), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return {t, f, w: ww, h: hh}; };
-    const tS = tex(shot), tO = tex(ims[0]), tR = tex(ims[1]), tC = tex(ims[2]), tL = tex(lash()), tG = tex(goose()); let A = fbo(cv.width, cv.height); const qw = Math.round(W * .6), qh = Math.round(H * .6), B1 = fbo(qw, qh), B2 = fbo(qw, qh), B3 = fbo(qw, qh);
-    let cur = null; const use = k => { if (cur !== P[k]) { cur = P[k]; gl.useProgram(cur.p); } return cur.u; }, to = o => { gl.bindFramebuffer(gl.FRAMEBUFFER, o ? o.f : null); gl.viewport(0, 0, o ? o.w : cv.width, o ? o.h : cv.height); }, bind = (t, i = 0) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); };
+    const mini = h('canvas', {width: 24, height: 32}); { const x = mini.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(ims[0], 135, 0, 1000, 1480, 0, 0, 24, 25); x.drawImage(ims[1], 0, 0, 24, 32); }
+    const tM = tex(mini), tO = tex(ims[0]), tR = tex(ims[1]), tC = tex(ims[2]), tL = tex(lash()), tG = tex(goose()); let A = fbo(cv.width, cv.height); const qw = Math.round(W * .6), qh = Math.round(H * .6), B1 = fbo(qw, qh), B2 = fbo(qw, qh), B3 = fbo(qw, qh);
+    /* 醒来时灯火换成这个主题自己的光：星尘、城市取冷的那支，纸本、末世取暖的那支 */ let hue = 0, own = [1, 1, 1]; let cur = null; const use = k => { if (cur !== P[k]) { cur = P[k]; gl.useProgram(cur.p); } return cur.u; }, to = o => { gl.bindFramebuffer(gl.FRAMEBUFFER, o ? o.f : null); gl.viewport(0, 0, o ? o.w : cv.width, o ? o.h : cv.height); }, bind = (t, i = 0) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); };
     const rect = (u, x, y, ww, hh) => { gl.uniform4f(u.R, x, y, ww, hh); gl.uniform2f(u.S, W, H); }, over = () => gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA), draw = () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     /* 贴一块：屏幕上的方块，图里的方块（0～1） */
     const put = (t, x, y, ww, hh, a, b, cc, d, al = 1) => { const u = use('pic'); bind(t); gl.uniform1f(u.A, al); rect(u, x, y, ww, hh); gl.uniform4f(u.U, a, b, cc, d); draw(); };
     const full = (t, o) => { to(o); gl.disable(gl.BLEND); const u = use('pic'); bind(t); gl.uniform1f(u.A, 1); rect(u, 0, 0, W, H); gl.uniform4f(u.U, 0, 1, 1, -1); draw(); gl.enable(gl.BLEND); };
     const discs = (s, d, r, k) => { to(d); gl.disable(gl.BLEND); const u = use('disc'); bind(s.t); gl.uniform2f(u.P, r / W, r / H); gl.uniform1f(u.K, k); rect(u, 0, 0, W, H); gl.uniform4f(u.U, 0, 1, 1, -1); draw(); gl.enable(gl.BLEND); };
-    const lamp = (x, y, r, al, i, ring) => { const u = use('lamp'); rect(u, x - r, y - r, r * 2, r * 2); gl.uniform4f(u.U, 0, 0, 1, 1); gl.uniform1f(u.K, ring); gl.uniform4f(u.C, 1, [.72, .60, .80][i % 3], [.40, .27, .56][i % 3], al); draw(); };
+    const lamp = (x, y, r, al, i, ring) => { const u = use('lamp'); rect(u, x - r, y - r, r * 2, r * 2); gl.uniform4f(u.U, 0, 0, 1, 1); gl.uniform1f(u.K, ring); gl.uniform4f(u.C, FIN.mix(1, own[0], hue), FIN.mix([.72, .60, .80][i % 3], own[1], hue), FIN.mix([.40, .27, .56][i % 3], own[2], hue), al); draw(); };
 
+    kk.start = async (root, T, c, w) => {
+    const shot = await snap(T, c, w, D), tS = tex(shot); w.around = () => {}; root.append(cv); { const m = getComputedStyle(root).getPropertyValue(/stardust|cyber/.test(T.look) ? '--acc2' : '--acc').trim().match(/^#(..)(..)(..)$/); if (m) { const q = m.slice(1).map(v => parseInt(v, 16) / 255), t = Math.max(...q); own = q.map(v => .3 + .7 * v / t); } }
     let tau = 0, last = 0, ln = 0, press = 0, held = 0, wake = 0, gx = 0, gy = 0, vx = 0, vy = 0, beat = 0, sum = 0, cnt = 0, slim = 0, ln0 = 0; const lp = LAMPS.map(q => [0, 0, q[2]]), k = c.hand.ticket, S1 = k.w / 300 * .9375 / 4, cy0 = k.y + k.h / 2, touch = c.touch;
     /* 原画里的 (px,py) 落在屏幕哪儿：{s 倍数, x, y 原点} */
     const cam = (s, fx, fy, X, Y) => ({s, x: X - fx * s, y: Y - fy * s});
@@ -4115,12 +4137,12 @@ DREAM.of.a = (() => {
       const cat = (sx, px, py, ww, hh, sw, shh, sy, al) => put(tC, N.x + px * N.s, N.y + py * N.s, ww * N.s, hh * N.s, sx / 960, sy / 1030, sw / 960, shh / 1030, al);
       if (!two) cat(0, 380, 1000, 290, 310, 290, 310, 720, 1);
       else { const f = TURN(t), g = SHUT(t), i = g >= .5 ? 7 + Math.min(4, Math.round(g)) : Math.round(f), lift = Math.sin(clamp(f / 7, 0, 1) * Math.PI) * -5 - br * .8; cat(300, 380, 1000, 290, 310, 290, 310, 720, 1); cat(i % 4 * 240, 585 - 84 + (1 - f / 7) * 7, 1086 - 98 + lift, 168, 168, 240, 240, (i >> 2) * 240, 1); }
-      if (!two) { const u = use('edge'), v = FIN.seg(t, 1005, 2200, FIN.E.io), g = 30 + 26 * v, m = 26 * v; /* 不出画的边：上下就是画的边，左右慢慢让到屏幕外 */ gl.uniform4f(u.B, Math.max(N.x, k.x - 14 - m * 2 + X), N.y, Math.min(N.x + 1440 * N.s, k.x + k.w + 14 + m * 2 + X) - Math.max(N.x, k.x - 14 - m * 2 + X), 1920 * N.s); gl.uniform1f(u.A, 1); gl.uniform1f(u.K, g); rect(u, 0, 0, W, H); gl.uniform4f(u.U, 0, 0, 1, 1); draw(); }
+      if (!two) { const u = use('edge'); bind(tM); const v = FIN.seg(t, 1005, 2200, FIN.E.io), g = 30 + 26 * v, m = 26 * v; /* 不出画的边：上下就是画的边，左右慢慢让到屏幕外 */ gl.uniform4f(u.B, Math.max(N.x, k.x - 14 - m * 2 + X), N.y, Math.min(N.x + 1440 * N.s, k.x + k.w + 14 + m * 2 + X) - Math.max(N.x, k.x - 14 - m * 2 + X), 1920 * N.s); gl.uniform1f(u.A, 1); gl.uniform1f(u.K, g); rect(u, 0, 0, W, H); gl.uniform4f(u.U, 0, 0, 1, 1); draw(); }
     }
     function paint(t, n) {
       const tr = v => v > .015 && v < .24 && !(t > 3600) ? Math.sin(n * .071) * .022 + Math.sin(n * .113) * .012 : 0; let a = OPEN(t), r = BLUR(t); a += tr(a);
       if (t < L) { a = a * (1 - .26 * press) + wake * .4 * Math.min(1, a * 4); r = r * (1 - .75 * wake) + press * 5 * clamp(1 - r / 8, 0, 1); } else a -= press * .22 * FIN.seg(t, L + 160, L + 400) * (1 - FIN.seg(t, 4250, 4560)); a = Math.max(0, a);
-      const past = t >= L; if (!past && a > 0) scene(t, n, a); const rr = Math.max(r, 1);
+      const past = t >= L; hue = FIN.seg(t, L + 120, L + 620); if (!past && a > 0) scene(t, n, a); const rr = Math.max(r, 1);
       if (!past && (a > 0 && r > .02 || a > 0 && a < 1.1)) { full(A.t, B1); discs(B1, B2, Math.max(rr, 3), 9); discs(B2, B3, Math.max(rr, 3) * .24, 0); if (t >= 1005) { to(B3); gl.blendFunc(gl.ONE, gl.ONE); lp.forEach((q, i) => lamp(q[0], q[1], rr * (.7 + .3 * q[2]) + 1.5, clamp(30 / (rr * rr), .1, .8) * q[2] * (t < 2280 ? .35 : 1) * 1.6, i, 1)); over(); } }
       /* 眼皮、睫毛，盖到屏幕上 */
       to(null); gl.disable(gl.BLEND); const u = use('eye'); bind(A.t, 0); bind(B3.t, 1); bind(tL, 2); gl.uniform1i(u.T, 0); gl.uniform1i(u.F, 1); gl.uniform1i(u.H, 2); gl.uniform1f(u.A, a); gl.uniform1f(u.B, r); gl.uniform1f(u.G, GLOW(t) * (1 + (1 - Math.min(1, a * 4)) * .16 * Math.sin(n * .0024))); gl.uniform1f(u.N, n / 1000 % 1000); gl.uniform1f(u.V, past ? 1 - FIN.seg(t, L + 60, L + 520, FIN.E.io) : 1); gl.uniform1f(u.X, t < 1 ? 0 : 1); rect(u, 0, 0, W, H); gl.uniform4f(u.U, 0, 0, 1, 1); draw(); gl.enable(gl.BLEND); gl.activeTexture(gl.TEXTURE0);
@@ -4134,14 +4156,19 @@ DREAM.of.a = (() => {
     return {frame(u, n) { const t = u * MS; if (!ln) ln = ln0 = n; sum += n - ln0; ln0 = n; cnt++; step(n);
         /* 手机跟不上（平均一帧超过 21 毫秒）：趁第一次闭着眼，清楚的那一层降到 1.2 倍 */
         if (!slim && tau > 955) { slim = 1; if (D > 1.2 && sum / cnt > 21) { gl.deleteTexture(A.t); gl.deleteFramebuffer(A.f); cv.width = Math.round(W * 1.2); cv.height = Math.round(H * 1.2); gl.activeTexture(gl.TEXTURE0); A = fbo(cv.width, cv.height); } }
-        const d = Math.max(0, t - last); last = t;
+        const d = Math.max(0, t - last);
+        /* 按了返回：一切按比例收回去，手指带偏的也归位 */
+        if (t < last) { const q = t / Math.max(1, last); tau *= q; gx *= q; gy *= q; vx = vy = press = held = wake = 0; last = t; return paint(tau, n); } last = t;
         if (t >= L) tau = Math.max(tau, t); else { const lead = tau - t; tau += lead < 420 && touch && touch.down ? d * (1 + .9 * press) : lead > 0 ? d * .6 : d; tau = clamp(tau, t, L - 1); }
         /* 合上那一下轻轻一碰；第三次合上以后是一呼一吸 */
         vib(930, 10); vib(2190, 14); vib(3540, [18, 160, 6, 40, 9, 40, 12, 40, 9, 40, 6]);
-        paint(tau, n); if (u >= 1) { const e = gl.getExtension('WEBGL_lose_context'); e && e.loseContext(); } },
+        paint(tau, n); if (u >= 1) kk.free(); },
       /* 网慢：闭着眼，光斑慢慢漂，暗红一呼一吸 */
       wait() {}};
-  }};
+    };
+    /* 预热：把每个着色器真画一遍，点下去的时候不卡 */
+    to(B1); for (const k in FS) { const u = use(k); if (u.R) rect(u, 0, 0, 1, 1); draw(); } gl.finish();
+  }
 })();
 
 /* 入梦 b：还没做 */
