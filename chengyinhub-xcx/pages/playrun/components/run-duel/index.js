@@ -7,6 +7,7 @@ const { createStage } = require('./engine/stage.js');
 const { relay } = require('./engine/relay.js');
 const { art } = require('./engine/art.js');
 const { tint, readable } = require('./engine/tint.js');
+const small = (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h });
 const { even } = require('./engine/bubble.js');
 const { nameOf } = require('./engine/pets.js');
 const { canvasClock } = require('../../core/clock.js');
@@ -26,7 +27,7 @@ Component({
     hold: { type: Boolean, value: false }   // 真：照常淡入，但还不轮到玩家（故事那一页倒下去的 560 毫秒）
   },
   data: {
-    live: false, out: false, flat: false, cvs: [], ink: '', art: {}, safe: 0, names: { hp: '一颗心', deed: '一起做成的事', clue: '线索', side: '支线' }, who: '', need: '', clue: '',
+    live: false, out: false, flat: false, film: false, cvs: [], ink: '', art: {}, safe: 0, names: { hp: '一颗心', deed: '一起做成的事', clue: '线索', side: '支线' }, who: '', need: '', clue: '',
     lens: '', bubStyle: '', tip: '', arrowStyle: '', dotStyle: '', fly: [], starFly: [], trails: [], flatA: {}, flatB: {},
     row: [], used: [], rowCls: '', hand: false, arrow: false, sr: false, bubOn: false, bubLines: '', ask: 0, askStars: [], askHint: '', stars: [], dotOn: false, dotCls: '', dotNum: ''
   },
@@ -36,7 +37,7 @@ Component({
     run(v) { if (this._parked) { if (this._key(v) !== this._parked) this._again(); } else if (!this._s) { if (this.properties.show) this._open(); } else if (v) this._s.flow.receive(v); },
     result(v) { if (v && this._s && !this._parked) this._s.flow.receive(v); },
     hold(v) { if (this._s) this._s.hold(v); },
-    'look, pal': function (l, p) { if (!this._s) return; if (this._parked) { this._again(); return; } const c = this._paint(l, p); this.setData({ art: c.art, ink: c.ink }); this._s.dress(l, p, this._cv); }
+    'look, pal': function (l, p) { if (!this._s) return; if (this._parked) { this._again(); return; } const c = this._paint(l, p); this.setData({ art: c.art, ink: c.ink }); this._s.dress(l, p, this._cv); if (this._lit) this._warm(); }
   },
   lifetimes: { attached() { this._timers = []; if (this.properties.show) this._open(); }, detached() { this._free(); } },
   pageLifetimes: { hide() { if (this._s) this._s.stop(); }, show() { if (this._s && !this._parked) this._s.start(); } },   // stop 会把没松手的骰子放回手里
@@ -58,8 +59,9 @@ Component({
       const kind = this._kind(run);
       if (run.enabled === false) { this.triggerEvent('done', { kind, off: true }); return; }
       this._opening = true; this._token = (this._token || 0) + 1; this._lost = 0; const token = this._token, win = wx.getWindowInfo(), sa = win.safeArea, safe = sa ? Math.max(0, win.screenHeight - sa.bottom) : 0;
+      const d = p.data || {}, pick = this._pick = d.film ? parts.createPick({ store: { get: k => wx.getStorageSync(k), set: (k, v) => wx.setStorageSync(k, v) } }) : null;   // 图在哪：data.film = {manifest, base}
       const c = this._paint(p.look, p.pal); this._v = blank();
-      this.setData({ live: true, out: false, flat: false, cvs: [{ id: `c${token}` }], safe, art: c.art, ink: c.ink, clue: even(run.clue || '', 7.4), who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
+      this.setData({ live: true, out: false, flat: false, film: !!pick && pick.kind === 'film', cvs: [{ id: `c${token}` }], safe, art: c.art, ink: c.ink, clue: even(run.clue || '', 7.4), who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
       this._show(this._v, () => {
         const q = this.createSelectorQuery(); q.select('.dz').boundingClientRect(); q.select('.dz__cv').fields({ node: true });
         q.exec(r => { if (token !== this._token || !this._opening) return; this._start(kind, run, r[0] || { left: 0, top: 0, width: win.windowWidth, height: win.windowHeight }, r[1] && r[1].node, win, safe); });
@@ -69,23 +71,29 @@ Component({
       const p = this.properties, d = p.data || {}, icons = d.icons || {}; this._box = box; this._cv = canvas || null;
       const clock = this._clock = relay(canvasClock(canvas)); let cap = null; try { const m = wx.getMenuButtonBoundingClientRect(); if (m && m.width) cap = { left: m.left - box.left, bottom: m.bottom - box.top }; } catch (e) { cap = null; }
       const stage = this._s = createStage({
-        parts, canvas: this._cv, clock, kind, run, look: p.look, pal: p.pal, reduced: p.reduced, hold: p.hold, park: p.park, who: petOf(p.pet).id, from: d.from || null, W: box.width, H: box.height, safe, top: Math.max(0, (win.statusBarHeight || 0) - box.top) + 4, cap, dpr: Math.min(win.pixelRatio || 2, 2), pet: this.selectComponent('#pet'),
-        canvas2d: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
+        parts: parts.withCanvas(small), canvas: this._cv, clock, kind, run, look: p.look, pal: p.pal, reduced: p.reduced, hold: p.hold, park: p.park, who: petOf(p.pet).id, from: d.from || null, W: box.width, H: box.height, safe, top: Math.max(0, (win.statusBarHeight || 0) - box.top) + 4, cap, dpr: Math.min(win.pixelRatio || 2, 2), pet: this.selectComponent('#pet'), film: this._pick && { pick: this._pick, manifest: d.film.manifest, base: d.film.base },
+        canvas2d: small,
         icons: b => (b.k === 'hp' ? this.data.art.heart : b.k === 'deed' ? (icons.deed && icons.deed[b.stop]) || this.data.art.paw : icons[b.k] || (b.k === 'clue' && run.clue ? '' : this.data.art.paw)),
         set: q => { ['flatA', 'flatB'].forEach(k => { if (q[k] !== undefined) q[k] = this._flat(q[k]); }); Object.assign(this._v, q); this._show(q); },
         act: (type, payload) => this.fireAct(type, payload), feel: name => this.fireFeel(name),
-        flat: drawing => { this.setData({ flat: true }); if (!drawing) this._remount(); }, solid: () => this.setData({ flat: false }),
+        flat: drawing => { this.setData({ flat: true }); if (!drawing) this._remount(); }, solid: () => { this.setData({ flat: false }); this._later(() => this._warm(), 60); },
         done: r => { this.fireDone(r); if (r.off || r.blocked || r.kind !== 'first') this._leave(); }
       });
       this._opening = false;
-      if (p.park) { this._parked = this._key(run); stage.ready(); this._later(() => { const g = this._parked && this.selectComponent('#pet'); if (g && g.rest) g.rest(true); }, REST); if (this._key(p.run) !== this._parked) this._again(); return; }
+      if (p.park) { this._parked = this._key(run); stage.ready(() => { this._warm(); if (stage.scene.film) stage.scene.draw(); }); this._later(() => { const g = this._parked && this.selectComponent('#pet'); if (g && g.rest) g.rest(true); }, REST); if (this._key(p.run) !== this._parked) this._again(); return; }
       if (p.run !== run && p.run) stage.flow.receive(p.run);
-      stage.open(); if (this._s === stage) stage.start();
+      stage.open(); if (this._s === stage) stage.start(); this._later(() => this._warm(), 200);
+    },
+    /* 放图的骰子：输赢要用的小图先画好，分出高下那一刻不卡。立体的那一套由 stage 自己备 */
+    _warm() {
+      const S = this._s && this._s.scene, was = this._lit, p = this.properties; this._lit = null;
+      if (S && S.film) try { this._lit = parts.withCanvas(small).prepareWin({ scene: S, look: S.look, pal: S.pal, who: petOf(p.pet).id }); } catch (e) { this._lit = null; }
+      if (was) was.free();
     },
     /* 画布画不了了（显卡丢了）：平面的先顶着，换一块新的，等手上没动静再变回立体的。试两次还不行就一直用平面的 */
     _remount() {
       if (!this._clock || !this._cv || this._lost >= RETRY) return; this._lost++; this._clock.use(canvasClock(null)); this._cv = null; const token = this._token;
-      this._later(() => this.setData({ cvs: [{ id: `c${token}-${this._lost}` }] }, () => { const q = this.createSelectorQuery(); q.select('.dz__cv').fields({ node: true }); q.exec(r => { const c = r && r[0] && r[0].node; if (!c || token !== this._token || !this._s) return; this._cv = c; this._clock.use(canvasClock(c)); this._s.revive(c); }); }), 0);
+      this._later(() => this.setData({ film: !!this._pick && this._pick.kind === 'film', cvs: [{ id: `c${token}-${this._lost}` }] }, () => { const q = this.createSelectorQuery(); q.select('.dz__cv').fields({ node: true }); q.exec(r => { const c = r && r[0] && r[0].node; if (!c || token !== this._token || !this._s) return; this._cv = c; this._clock.use(canvasClock(c)); this._s.revive(c); }); }), 0);
     },
     /* 画面上会变的分两拨：每帧都可能动的位置，和偶尔才换的内容。哪一拨变了就发哪一拨 */
     _show(q, then) {
@@ -101,7 +109,7 @@ Component({
     },
     _free() {
       this._opening = false; this._parked = ''; this._token = (this._token || 0) + 1; (this._timers || []).splice(0).forEach(clearTimeout); const s = this._s, c = this._clock; this._s = this._clock = this._cv = null; this._out = false;
-      if (s) { s.free(); if (this.data.live) this.setData({ live: false, out: false, cvs: [] }); } if (c) c.free();
+      if (this._lit) { this._lit.free(); this._lit = null; } if (s) { s.free(); if (this.data.live) this.setData({ live: false, out: false, cvs: [] }); } if (c) c.free();
     },
     _later(f, ms) { const id = setTimeout(() => { const i = this._timers.indexOf(id); if (i >= 0) this._timers.splice(i, 1); f(); }, ms); this._timers.push(id); },
 
