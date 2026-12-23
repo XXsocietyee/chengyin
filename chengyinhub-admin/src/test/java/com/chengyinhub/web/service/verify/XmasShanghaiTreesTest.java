@@ -302,4 +302,167 @@ class XmasShanghaiTreesTest {
         assertFalse(app.verify(STAFF, forged).isSuccess());
         assertTrue(app.verify(STAFF, first).isSuccess());
     }
+
+    /* ---------- 参数 xmas.draw.closedTopicIds:列出的主题不接受新的抽奖登记 ---------- */
+    private static final long OTHER_TOPIC = 9920101L;
+
+    private void closedTopics(String value) {
+        com.chengyinhub.system.service.ISysConfigService config = mock(com.chengyinhub.system.service.ISysConfigService.class);
+        when(config.selectConfigByKey("xmas.draw.closedTopicIds")).thenReturn(value);
+        ReflectionTestUtils.setField(app, "configService", config);
+    }
+
+    private long countEntries() {
+        return stored.stream().filter(e -> ("xmastree-gift-" + PLAYER).equals(e.getRequestId())).count();
+    }
+
+    /** 同一人的另一局,主题 topicId,已拍到 trees 棵 */
+    private long otherRun(long topicId, int trees, boolean finished) {
+        long id = SESSION + 7;
+        TopicRouteSession r = new TopicRouteSession();
+        r.setId(id);
+        r.setMemberId(PLAYER);
+        r.setTopicId(topicId);
+        r.setStatus(finished ? TopicRouteSession.STATUS_COMPLETED : 0);
+        when(routes.selectAccessibleById(id, PLAYER)).thenReturn(r);
+        when(routes.selectById(id)).thenReturn(r);
+        CmsTopic t = new CmsTopic();
+        t.setId(topicId);
+        t.setName("圣诞颂歌 · 路线 " + topicId);
+        t.setLookJson("{\"style\":\"STARDUST\",\"palette\":\"XMAS\"}");
+        when(topics.selectCmsTopicById(topicId)).thenReturn(t);
+        List<BusinessAuditEvent> rows = new ArrayList<>();
+        for (int i = 1; i <= trees; i++) {
+            BusinessAuditEvent e = new BusinessAuditEvent();
+            e.setDomainType("XMAS_SH_TREE");
+            e.setAction("XMAS_SH_TREE_PASS");
+            e.setRequestId("xmas-sh-tree-" + i);
+            e.setAfterJson("{\"treeIndex\":" + i + ",\"photo\":\"upload/" + String.format("%032x", 200 + i) + ".jpg\"}");
+            rows.add(e);
+        }
+        when(audit.selectByTarget(eq("ROUTE_SESSION"), eq(id))).thenReturn(rows);
+        return id;
+    }
+
+    @Test
+    void 关闭参数_缺省空白一个多个与乱填() {
+        run.setStatus(0);   // 未走完:没关闭 → 走完全程;关闭 → 不参加抽奖
+        String[][] cases = {
+                {null, "走完全程"}, {"", "走完全程"}, {"  ", "走完全程"},
+                {String.valueOf(TOPIC), "不参加抽奖"},
+                {String.valueOf(OTHER_TOPIC), "走完全程"},
+                {" 123 , " + OTHER_TOPIC + "，" + TOPIC + " ", "不参加抽奖"},
+                {OTHER_TOPIC + " ,， 77", "走完全程"},
+                {"abc, -" + TOPIC + ", 0, 1.5, " + TOPIC + "x, 99999999999999999999", "走完全程"},
+                {"abc,,  " + TOPIC + " ,", "不参加抽奖"},
+        };
+        for (String[] c : cases) {
+            closedTopics(c[0]);
+            AjaxResult r = app.issueTreeGift(PLAYER, SESSION);
+            assertFalse(r.isSuccess());
+            assertTrue(String.valueOf(r.get("msg")).contains(c[1]), c[0] + " → " + r.get("msg"));
+        }
+        verify(audit, never()).insertBusinessAuditEvent(any());
+    }
+
+    @Test
+    void 关闭主题_没登记过的人一律拒绝且不落行() {
+        closedTopics(String.valueOf(TOPIC));
+        for (boolean finished : new boolean[]{false, true}) {
+            run.setStatus(finished ? TopicRouteSession.STATUS_COMPLETED : 0);
+            AjaxResult r = app.issueTreeGift(PLAYER, SESSION);   // 0 棵
+            assertEquals("这条路线不参加抽奖", r.get("msg"));
+        }
+        lightAllFive();
+        for (boolean finished : new boolean[]{false, true}) {
+            run.setStatus(finished ? TopicRouteSession.STATUS_COMPLETED : 0);
+            AjaxResult r = app.issueTreeGift(PLAYER, SESSION);   // 5 棵
+            assertFalse(r.isSuccess());
+            assertEquals("这条路线不参加抽奖", r.get("msg"));
+        }
+        assertEquals(0, countEntries());
+        verify(audit, never()).insertBusinessAuditEvent(argThat(e -> ("xmastree-gift-" + PLAYER).equals(e.getRequestId())));
+    }
+
+    @Test
+    void 关闭主题_已登记过的人照旧拿回第一张码() {
+        lightAllFive();
+        AjaxResult before = app.issueTreeGift(PLAYER, SESSION);
+        String first = (String) data(before).get("code");
+        assertNotNull(first);
+
+        closedTopics(TOPIC + "，" + OTHER_TOPIC);
+        // 同一局
+        AjaxResult same = app.issueTreeGift(PLAYER, SESSION);
+        assertEquals(before, same);
+        // 同主题另一局
+        long again = otherRun(TOPIC, 5, true);
+        AjaxResult sameTopic = app.issueTreeGift(PLAYER, again);
+        assertTrue(sameTopic.isSuccess());
+        assertEquals(Boolean.TRUE, data(sameTopic).get("alreadyEntered"));
+        assertEquals(first, data(sameTopic).get("code"));
+        assertEquals(1, countEntries());
+    }
+
+    @Test
+    void 关闭主题_登记在未关闭主题上_换玩关闭主题照旧() {
+        lightAllFive();
+        String first = (String) data(app.issueTreeGift(PLAYER, SESSION)).get("code");
+        long listed = otherRun(OTHER_TOPIC, 5, true);
+        AjaxResult open = app.issueTreeGift(PLAYER, listed);   // 参数未设
+        closedTopics(String.valueOf(OTHER_TOPIC));
+        AjaxResult closed = app.issueTreeGift(PLAYER, listed);
+        assertEquals(open, closed);
+        assertEquals(Boolean.TRUE, data(closed).get("alreadyEntered"));
+        assertEquals(first, data(closed).get("code"));
+        // 未走完 / 树不够:照旧的提示
+        otherRun(OTHER_TOPIC, 3, true);
+        assertEquals("还差 2 棵圣诞树", app.issueTreeGift(PLAYER, listed).get("msg"));
+        otherRun(OTHER_TOPIC, 5, false);
+        assertEquals("走完全程后才能参加千元抽奖", app.issueTreeGift(PLAYER, listed).get("msg"));
+        assertEquals(1, countEntries());
+        assertTrue(app.verify(STAFF, first).isSuccess());
+    }
+
+    @Test
+    void 未列出的主题_与不设参数完全一样() {
+        lightAllFive();
+        closedTopics(String.valueOf(OTHER_TOPIC));
+        AjaxResult with = app.issueTreeGift(PLAYER, SESSION);
+        assertTrue(with.isSuccess());
+        assertEquals(1, countEntries());
+        ReflectionTestUtils.setField(app, "configService", null);
+        assertEquals(with, app.issueTreeGift(PLAYER, SESSION));
+    }
+
+    @Test
+    void 读参数出错_不落新登记_回稍后再试() {
+        lightAllFive();
+        com.chengyinhub.system.service.ISysConfigService config = mock(com.chengyinhub.system.service.ISysConfigService.class);
+        when(config.selectConfigByKey(anyString())).thenThrow(new IllegalStateException("down"));
+        ReflectionTestUtils.setField(app, "configService", config);
+        AjaxResult r = app.issueTreeGift(PLAYER, SESSION);
+        assertFalse(r.isSuccess());
+        assertEquals("抽奖登记暂时没成功，请稍后再试", r.get("msg"));
+        assertEquals(0, countEntries());
+        verify(audit, never()).insertBusinessAuditEvent(argThat(e -> ("xmastree-gift-" + PLAYER).equals(e.getRequestId())));
+    }
+
+    @Test
+    void 关闭主题_已有码照常核验与核销() {
+        lightAllFive();
+        String gift = (String) data(app.issueTreeGift(PLAYER, SESSION)).get("code");
+        String card = (String) data(app.issue(PLAYER, SESSION)).get("code");
+        closedTopics(String.valueOf(TOPIC));
+        assertTrue(app.issue(PLAYER, SESSION).isSuccess());
+        assertEquals(card, data(app.issue(PLAYER, SESSION)).get("code"));
+        AjaxResult check = app.verify(STAFF, gift);
+        assertTrue(check.isSuccess());
+        assertEquals("SH_TREE_GIFT", data(check).get("gift"));
+        when(audit.selectByDomainActionRequestForUpdate(anyString(), anyLong(), anyString(), anyString()))
+                .thenAnswer(c -> stored.stream().filter(e -> e.getRequestId().equals(c.getArgument(3))).findFirst().orElse(null));
+        assertTrue(app.redeem(STAFF, gift).isSuccess());
+        assertTrue(app.redeem(STAFF, card).isSuccess());
+        assertEquals(Boolean.TRUE, data(app.verify(STAFF, gift)).get("redeemed"));
+    }
 }
