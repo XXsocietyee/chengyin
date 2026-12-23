@@ -154,6 +154,20 @@ public class QaEvidenceTableTest {
         ((ArrayNode) qa(root).get("options")).addObject().put("id", "r5").put("label", "戊");
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> accepts(root));
         assertEquals("选项问答须为 2 至 4 个选项", error.getMessage());
+        // 每个选项都配了图可以到六个;有一个没配图就还是四个
+        for (JsonNode option : qa(root).path("options")) {
+            ((ObjectNode) option).put("img", "https://example.com/a.jpg").put("alt", "图");
+        }
+        accepts(root);
+        ObjectNode sixth = ((ArrayNode) qa(root).get("options")).addObject().put("id", "r6").put("label", "己");
+        assertEquals("选项问答须为 2 至 4 个选项",
+                assertThrows(IllegalArgumentException.class, () -> accepts(root)).getMessage());
+        sixth.put("img", "https://example.com/f.jpg").put("alt", "图");
+        accepts(root);
+        ((ArrayNode) qa(root).get("options")).addObject().put("id", "r7").put("label", "庚")
+                .put("img", "https://example.com/g.jpg").put("alt", "图");
+        assertEquals("选项问答须为 2 至 4 个选项",
+                assertThrows(IllegalArgumentException.class, () -> accepts(root)).getMessage());
         // 老配置的公开面没有 table / rules
         ObjectNode old = config();
         qa(old).remove("table");
