@@ -1313,7 +1313,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                 String frozenRules = NodeJourneySnapshot.journeyRules(published.toString());
                 if (frozenRules == null) throw new IllegalStateException("本局数值规则快照不可用");
                 JsonNode ruleFields = validator.readTree(frozenRules);
-                if (JourneyRules.parse(frozenRules).hasRuntimeState() || ruleFields.path("attributes").size() > 0
+                if (JourneyRules.parse(frozenRules).hasRuntimeState() || DiceRunRules.published(frozenRules) != null || ruleFields.path("attributes").size() > 0
                         || ruleFields.path("statLinks").size() > 0 || published.path("themeConfig").isObject()
                         || JourneyStory.openingChapterId(NodeJourneySnapshot.journeyStory(published.toString())) != null
                         || JourneyStory.hasEnding(NodeJourneySnapshot.journeyStory(published.toString()))) return true;
@@ -1329,6 +1329,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         if (JourneyStory.hasEnding(scope.topic.getJourneyStoryJson())) return true;
         if (scope.topic.getPublishedThemeRuntimeConfigJson() != null) return true;
         if (journeyRules(scope.topic).hasRuntimeState()) return true;
+        if (DiceRunRules.published(scope.topic.getJourneyRulesJson()) != null) return true;
         Map<Long, String> configByTemplate = probe.configs();
         for (CmsTopicNode node : liveNodes) {
             if (blockNeedsJourneyState(configByTemplate.get(node.getTemplateId()))) return true;
@@ -1555,6 +1556,10 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             // 建局前已经走过站 = 这一局早就开始了,只是现在才补建状态:按老规则走完,不中途加代价。
             ObjectNode started = (ObjectNode) validator.readTree(frozenSnapshot);
             com.chengyinhub.business.service.support.RunScoringVersion.stamp(started, false);
+            // 走了一半才开的掷骰也一样:这一局不掷,不然第一次到站就被拦下要他先掷开局。
+            if (started.path(NodeJourneySnapshot.JOURNEY_RULES_KEY).isObject()) {
+                ((ObjectNode) started.get(NodeJourneySnapshot.JOURNEY_RULES_KEY)).remove(DiceRunRules.KEY);
+            }
             frozenSnapshot = write(started);
         }
         TopicRouteEngine.State initial = new TopicRouteEngine.State();
