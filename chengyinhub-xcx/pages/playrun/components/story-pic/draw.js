@@ -9,6 +9,8 @@ const BAND = { soft: 0.35, flat: 0, melt: 0.6 }
 const edge = (look) => EDGE[look] || 'soft'
 /** 霜边的起伏 0..1(原型 WAVE) */
 const wave = (x) => { const a = x * 6.283; return 0.5 + 0.3 * Math.sin(a * 1.5 + 0.6) + 0.2 * Math.sin(a * 3.2 + 2) }
+/** 纯色的盖层优先跟故事页自己的底色(纸本蓝色配色 skins 与页面不同值);渐变和 SVG 里只能用色值 */
+const page = (hex) => 'var(--lk-bg,' + hex + ')'
 const rgba0 = (hex) => 'rgba(' + [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',') + ',0)'
 
 function meltSvg(hex) {
@@ -23,13 +25,13 @@ function plate(look, hex) {
   const h = 'height:' + (100 + BAND[k] * 100) + '%;'
   if (k === 'soft') return h + 'background-image:linear-gradient(to bottom,' + hex + ' 0%,' + hex + ' 74.07%,' + rgba0(hex) + ' 100%)'
   if (k === 'melt') return h + 'background-image:' + meltSvg(hex)
-  return h + 'background-color:' + hex
+  return h + 'background-color:' + page(hex)
 }
 /** 九条百叶,从下往上数;每条往自己的上沿收。多叠 1px,免得条缝里漏出图 */
 function slats(hex) {
-  return Array.from({ length: SLATS }, (_, i) => ({ i, s: 'top:' + ((SLATS - 1 - i) / SLATS * 100).toFixed(3) + '%;height:calc(' + (100 / SLATS).toFixed(3) + '% + 1px);background-color:' + hex }))
+  return Array.from({ length: SLATS }, (_, i) => ({ i, s: 'top:' + ((SLATS - 1 - i) / SLATS * 100).toFixed(3) + '%;height:calc(' + (100 / SLATS).toFixed(3) + '% + 1px);background-color:' + page(hex) }))
 }
 /** Skyline 上图的下沿渐隐(WebView 用静态遮罩,见 index.wxss) */
-const fade = (hex) => 'background-image:linear-gradient(to bottom,' + rgba0(hex) + ' 0%,' + hex + ' 100%)'
+const fade = (hex) => 'background-image:linear-gradient(to bottom,' + rgba0(hex) + ' 0%,' + page(hex) + ' 100%)'
 
 module.exports = { EDGE, BAND, edge, wave, plate, slats, fade }

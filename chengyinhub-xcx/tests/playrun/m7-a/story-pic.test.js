@@ -173,7 +173,8 @@ test('数据缺字段不抛;宠物名由外面给', () => {
   const w = wxs(); assert.equal(w.label({ alt: '{pet}趴在柜台上' }, '豆芽'), '豆芽趴在柜台上'); assert.equal(w.label(null, ''), '章节配图')
   assert.equal(Object.keys(demo.states).length, 6)
 })
-test('盖层底色和故事页 --lk-bg 一致', () => {
-  const css = fs.readFileSync(path.join(DIR, '../../../play/look-tokens.wxss'), 'utf8'), { BG } = require(path.join(DIR, '_stub-skin.js'))
-  Object.keys(BG).forEach((l) => Object.keys(BG[l]).forEach((p) => assert.match(css, new RegExp('\\.look--' + l + '\\.look-palette--' + p + ',[^\\n]*--lk-bg:' + BG[l][p] + ';'))))
+test('盖层底色跟故事页:纸本 / 城市读 --lk-bg,星尘 / 末世的色值与 --lk-bg 同值', () => {
+  const css = fs.readFileSync(path.join(DIR, '../../../play/look-tokens.wxss'), 'utf8'), { skin } = require(path.join(DIR, '../../skins/index.js'))
+  assert.match(D.plate('paper', '#010203'), /background-color:var\(--lk-bg,#010203\)/); D.slats('#010203').forEach((x) => assert.match(x.s, /var\(--lk-bg,#010203\)/))
+  for (const l of ['stardust', 'survival']) for (const p of ['default', 'blue', 'red', 'yellow', 'white']) assert.match(css, new RegExp('\\.look--' + l + '\\.look-palette--' + p + ',[^\\n]*--lk-bg:' + skin(l, p).bg + ';', 'i'))
 })

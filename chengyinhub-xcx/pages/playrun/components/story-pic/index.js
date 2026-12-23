@@ -3,7 +3,7 @@
 const M = require('./model.js')
 const D = require('./draw.js')
 const SKY = require('./sky.js')
-const skin = require('./_stub-skin.js')
+const { skin } = require('../../skins/index.js')
 const NEAR = 300   // 离屏 300px 内就备好,进屏时已经接上
 
 Component({
@@ -56,7 +56,7 @@ Component({
       next.src = n.src
       next.box = n.h ? 'height:' + n.h + 'px;padding-bottom:0' : ''
       next.open = !!(n.seen || p.reduced || this._full)
-      const hex = skin.bg(p.look, p.pal), key = p.look + hex
+      const hex = skin(p.look, p.pal).bg, key = p.look + hex
       if (key !== this._skin) {
         this._skin = key
         next.plate = D.plate(p.look, hex)
