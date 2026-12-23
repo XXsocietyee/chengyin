@@ -12,7 +12,7 @@ Component({
   behaviors: [base],
   data: {
     on: false, vars: '', skinCls: '', face: 'road', mode: 'free', home: { pos: HOME.free }, top: 96, name: '', ic: {}, cue: {},
-    prop: null, held: null, part: null, asks: [], snack: SNACK, ballOut: false, ballDrag: '', ckDrag: '', demo: '', ping: null, ball: false,
+    prop: null, held: null, part: null, asks: [], snack: SNACK, ballOut: false, ballDrag: '', ckDrag: '', demo: '', ping: null,
     things: [], marks: [], dial: null, hint: null, prog: null, bar: null, btn: null, finder: false, log: [], dots: false, options: [], pick: false, flash: 0, end: null, gift: null, toast: '', way: null
   },
   lifetimes: { attached() { this.up = 1; if (this.data.show) this.open(); }, detached() { this.shut(); this.up = 0; } },
@@ -40,7 +40,7 @@ Component({
       if (this.digging || (this.todo || []).some(e => e.k === 'dig')) delete this.mem.said.dig;   // 还没刨出来就收了，下次再刨
       this.digging = 0; this.todo = [];
       const p = this.selectComponent && this.selectComponent('#pet'); if (p && p.stop) p.stop();
-      if (this.up) this.setData({ on: false, things: [], marks: [], dial: null, hint: null, prog: null, bar: null, btn: null, log: [], dots: false, options: [], end: null, gift: null, toast: '', ball: false, ping: null, finder: false });
+      if (this.up) this.setData({ on: false, things: [], marks: [], dial: null, hint: null, prog: null, bar: null, btn: null, log: [], dots: false, options: [], end: null, gift: null, toast: '', ping: null, finder: false });
     },
     /* 回到故事：锚点原样还回去 */
     close() { if (!this.k) return; const a = (this.data.data || {}).anchor; this.shut(); this.fireDone({ anchor: a, snack: this.snack }); },
@@ -212,8 +212,8 @@ Component({
     },
     async throwBall(vx, vy) {
       if (this.data.ballOut || this.data.held || this.digging || this.gs || !this.k) return; const id = ++this.job, k = this.k, c = C.make(this.w, this.h, this.data.mode), live = () => this.k === k && this.job === id; this.playing = 1; let b = B.start(vx, vy, this.ground === 'stardust'); const end = B.rest(b), at = C.at(c, end.d, end.x), to = { x: clamp(at.x, -1, 1), near: clamp(at.near, .12, 1) };
-      this.setData({ ballOut: true }); this.fireFeel('tap'); const back = () => { off(); this.flying = null; if (this.k === k) { this.bp = null; this.setData({ ball: false, ballOut: false }); } };
-      this.bp = b; this.setData({ ball: true }); let lt = k.now(); const off = k.every(FRAME, () => { const n = k.now(), dt = Math.min(100, n - lt); lt = n; if (this.job !== id) return back(); if (this.bp.hold) return; b = this.bp = B.step(b, dt); if (b.hit) this.tell('puff', Object.assign(C.at(c, b.d, b.x), { n: 1 })); }); this.flying = off;
+      this.setData({ ballOut: true }); this.fireFeel('tap'); const back = () => { off(); this.flying = null; if (this.k === k) { this.bp = null; this.setData({ ballOut: false }); } };
+      this.bp = b; let lt = k.now(); const off = k.every(FRAME, () => { const n = k.now(), dt = Math.min(100, n - lt); lt = n; if (this.job !== id) return back(); if (this.bp.hold) return; b = this.bp = B.step(b, dt); if (b.hit) this.tell('puff', Object.assign(C.at(c, b.d, b.x), { n: 1 })); }); this.flying = off;
       if (this.data.reduced) b = this.bp = B.step(b, 4000); else await k.wait(350); if (!live()) return; await this.tell('to', to, { run: true }); if (!live()) return; this.bp = { hold: 1, rot: b.rot }; this.tell('hop', 1); this.fireFeel('tick'); await this.tell('to', HOME[this.data.mode], { run: true }); if (!live()) return;
       back(); this.tell('act', 'cheer', 1500); this.say('fetch'); this.busyTill = k.now() + 1600; this.playing = 0; this.last = k.now(); this.next();
     },
@@ -229,7 +229,7 @@ Component({
       const l = this.leg(); if (!this.k || this.gs || !l || !L.here(l) || !G.can(l)) return; this.job++; this.playing = 0; this.todo = []; if (this.data.held) this.take(); else if (!this.got()) { this.mine().got = 1; this.fireAct('pet.take', { stop: l.stop, part: l.part }); }
       this.digging = 0; this.touch = this.fly = this.bite = this.seal = this.bp = null; this.mv = M.create(); this.tell('hush'); const g = this.g = G.get(l.play), d = this.data.data || {}; this.fxAt = 0; this.petKey = '';
       this.gs = g.start({ seed: d.seed == null ? Math.floor(Math.random() * 1e9) : d.seed, w: this.w, h: this.h, lv: d.lv || 0, leg: l, reduced: this.data.reduced });
-      this.setData({ face: 'play', mode: C.PLAY, held: null, prop: null, part: null, asks: [], end: null, gift: null, demo: '', ball: false, ballOut: false }, () => { if (this.gs) this.draw(0); });
+      this.setData({ face: 'play', mode: C.PLAY, held: null, prop: null, part: null, asks: [], end: null, gift: null, demo: '', ballOut: false }, () => { if (this.gs) this.draw(0); });
     },
     feed(type, p) { if (this.gs.over) return; this.gs = this.g.input(this.gs, Object.assign({ type }, p)); },
     tapBtn() { if (this.gs && !(this.data.btn || {}).hold) { this.fireFeel('tap'); this.gs = this.g.input(this.gs, { type: 'btn' }); } },

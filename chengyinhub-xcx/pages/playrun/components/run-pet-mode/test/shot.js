@@ -1,6 +1,8 @@
 /* 截图：真组件（连同 run-ground）放进无头浏览器，图用 tools/run-assets/pet-props，宠物用原型的切图。结果存 tests/playrun/pet/shots/e-*.jpg。
    node test/shot.js [move,games,ground,small,pets,road]      原型在 /tmp/proto（或 PET_PROTO=<site 目录>），宠物切图目录可用 PET_ART=<里面是 peng/idle@stage.webp> */
-const fs = require('fs'), path = require('path'), http = require('http'), XCX = path.resolve(__dirname, '../../../../..'), T = path.join(XCX, 'tests/playrun/pet'), OUT = path.join(T, 'shots'), PROPS = path.join(XCX, '../tools/run-assets/pet-props'), PROTO = process.env.PET_PROTO || '/tmp/proto/proto/run/site', PETS = process.env.PET_ART || '';
+/* 下面这些是网页里的，写在 evaluate 里用 */
+const { process, PET, CUR, THREE, PROPS, window, document, performance } = globalThis;
+const fs = require('fs'), path = require('path'), http = require('http'), XCX = path.resolve(__dirname, '../../../../..'), T = path.join(XCX, 'tests/playrun/pet'), OUT = path.join(T, 'shots'), ART = path.join(XCX, '../tools/run-assets/pet-props'), PROTO = process.env.PET_PROTO || '/tmp/proto/proto/run/site', PETS = process.env.PET_ART || '';
 const only = (process.argv[2] || 'move,games,ground,small,pets,road').split(','), MIME = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' }, LOOK = ['stardust', 'paper', 'survival', 'cyber'], { IDS, LEG } = require(path.join(T, 'lib/player.js')), { ASK } = require('../games/extra-demo.js');
 function page() {
   const F = {}, go = d => fs.readdirSync(path.join(XCX, d), { withFileTypes: true }).forEach(e => { const p = d + '/' + e.name; if (e.isDirectory()) go(p); else if (/\.(js|json|wxml|wxss)$/.test(p)) F[p] = fs.readFileSync(path.join(XCX, p), 'utf8'); }); go('pages/playrun'); const esc = s => s.replace(/<\/(script)/gi, '<\\/$1'), lib = f => fs.readFileSync(path.join(T, 'lib', f), 'utf8'), mod = (n, f) => '(function(){var module={exports:{}},exports=module.exports;' + lib(f) + '\nwindow.' + n + '=module.exports})();';
@@ -8,7 +10,7 @@ function page() {
 }
 const serve = html => new Promise(ok => { const s = http.createServer((q, r) => {
   const u = decodeURIComponent(q.url.split('?')[0]), send = f => { if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }; if (u === '/mini') { r.writeHead(200, { 'content-type': MIME['.html'] }); return r.end(html); }
-  let m = u.match(/^\/props\/([\w-]+\.webp)$/); if (m) return send(path.join(PROPS, m[1])); m = u.match(/^\/petimg\/(\w+)\/(\w+)@(\w+)\.webp$/); if (m) return send(PETS && fs.existsSync(path.join(PETS, m[1])) ? path.join(PETS, m[1], m[2] + '@' + m[3] + '.webp') : path.join(PROTO, 'pet', m[2] + '.webp')); send(path.join(PROTO, u === '/' ? 'index.html' : path.normalize(u)));
+  let m = u.match(/^\/props\/([\w-]+\.webp)$/); if (m) return send(path.join(ART, m[1])); m = u.match(/^\/petimg\/(\w+)\/(\w+)@(\w+)\.webp$/); if (m) return send(PETS && fs.existsSync(path.join(PETS, m[1])) ? path.join(PETS, m[1], m[2] + '@' + m[3] + '.webp') : path.join(PROTO, 'pet', m[2] + '.webp')); send(path.join(PROTO, u === '/' ? 'index.html' : path.normalize(u)));
 }); s.listen(0, '127.0.0.1', () => ok(s)); });
 /* 每样东西的几个姿势：mini 是给 move.js 的，real 在原型里摆同一个样子 */
 const turn = a => ({ mv: { a, v: 6, lift: a / 5 }, run: 'o.spin.rotation[o.ax]=' + 'o.ax==="z"?-a:a;' + 'o.lift&&o.lift(a/5);', a }), POSE = {
