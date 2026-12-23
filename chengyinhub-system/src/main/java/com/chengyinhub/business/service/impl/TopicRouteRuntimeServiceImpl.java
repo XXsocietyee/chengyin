@@ -35,6 +35,7 @@ import com.chengyinhub.business.service.ITopicRouteRuntimeService;
 import com.chengyinhub.business.service.impl.TopicRoutePublicationCompiler.JourneyTemplateProbe;
 import com.chengyinhub.business.domain.JourneyStory;
 import com.chengyinhub.business.service.support.JourneyCheckActionId;
+import com.chengyinhub.business.service.support.DiceRunStory;
 import com.chengyinhub.business.service.support.NodeAccessPolicy;
 import com.chengyinhub.business.service.support.NodeJourneySnapshot;
 import com.chengyinhub.business.service.support.TrustedNodeEffects;
@@ -676,6 +677,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                 && !engine.conditionsPass(requires, state)) {
             throw new IllegalStateException("本站前置条件未满足");
         }
+        DiceArrival dice = diceArrival(scope, session, state, outcome.getNodeId());
 
         TopicRouteAction action = new TopicRouteAction();
         action.setSessionId(session.getId()); action.setMemberId(memberId); action.setNodeId(outcome.getNodeId());
@@ -720,6 +722,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         session.setStateJson(writeSettled(session, next));
         session.setStatus(statusOf(next));
         keepOpeningRunning(session, next);
+        diceStop(dice, session, next);
         session.setCurrentNodeId(next.getCurrentNodeId());
         session.setRecommendedNodeId(next.getRecommendedNodeId());
         if (session.getStatus() == TopicRouteSession.STATUS_COMPLETED) session.setCompletedAt(new Date());
@@ -1680,6 +1683,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                 && !engine.conditionsPass(requires, state)) {
             throw new IllegalStateException("本站前置条件未满足");
         }
+        DiceArrival dice = diceArrival(scope, session, state, outcome.getNodeId());
 
         TopicRouteAction action = new TopicRouteAction();
         action.setSessionId(session.getId()); action.setMemberId(scope.memberId); action.setNodeId(outcome.getNodeId());
@@ -1720,6 +1724,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         session.setStateJson(settledState);
         session.setStatus(statusOf(state));
         keepOpeningRunning(session, state);
+        diceStop(dice, session, state);
         session.setCurrentNodeId(state.getCurrentNodeId()); session.setRecommendedNodeId(state.getRecommendedNodeId());
         if (session.getStatus() == TopicRouteSession.STATUS_COMPLETED) session.setCompletedAt(new Date());
         session.setUpdateTime(new Date());
@@ -2112,6 +2117,97 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
     }
     private String write(Object value) { try { return JSON.writeValueAsString(value); }
         catch (Exception e) { throw new IllegalStateException("路线状态序列化失败", e); } }
+
+    // ==================== 掷骰一局:接到答题和到站(M2-d) ====================
+
+    /** 到站这一次要交给骰子的;没有掷骰的局是 null。 */
+    private static final class DiceArrival {
+        private final DiceRunRules rules;
+        private final Long nodeId;
+        private final int stop;
+        /** 这一站怎么完成的:答对 / 看了答案 / 跳过,从服务器自己的进度里取。 */
+        private final String mode;
+
+        private DiceArrival(DiceRunRules rules, Long nodeId, int stop, String mode) {
+            this.rules = rules; this.nodeId = nodeId; this.stop = stop; this.mode = mode;
+        }
+    }
+
+    /** 这一局掷不掷,和 openDice 同一个口径。没有掷骰的局只看一眼快照的文字,不多查一次库。 */
+    private DiceRunRules diceRules(TopicRouteSession session) {
+        DiceRunRules rules = DiceRunStory.frozen(session);
+        return rules == null || diceBypassed() || genericPlayer(session)
+                || DiceRunView.order(validator.readTree(session.getConfigSnapshotJson())).isEmpty()
+                || diceTeam(session.getMemberId(), session.getTopicId(), session.getActivityId()) ? null : rules;
+    }
+
+    /** 到站前先查,在登记动作之前:拒绝不能留下可重放的回执。 */
+    private DiceArrival diceArrival(Scope scope, TopicRouteSession session, TopicRouteEngine.State state, Long nodeId) {
+        DiceRunRules rules = diceRules(session);
+        if (rules == null) return null;
+        ObjectNode run = DiceRunEngine.state(state.getDiceRun());
+        int stop = DiceRunStory.stop(run, nodeId);
+        if (!run.hasNonNull("points")) {
+            // 没掷就已经走过别的站 = 急停那阵子走的局,照老样子走完
+            for (Long done : state.getCompletedNodeIds()) if (!done.equals(nodeId)) return null;
+        }
+        if (!run.hasNonNull("points") || stop == 0) {
+            throw new ServiceException("这一局要先掷骰子，请更新小程序再继续", HttpStatus.CONFLICT)
+                    .setData(Collections.singletonMap("errorCode", "DR_NEED_UPDATE")).setDetailMessage("DR_NEED_UPDATE");
+        }
+        String mode = null;
+        PlayerNodeProgress probe = progressProbe(scope); probe.setNodeId(nodeId);
+        for (PlayerNodeProgress row : progressMapper.selectPlayerNodeProgressList(probe)) {
+            if (Integer.valueOf(1).equals(row.getStatus()) && (row.getNodeId() == null || nodeId.equals(row.getNodeId()))) mode = row.getCompletionMode();
+        }
+        return new DiceArrival(rules, nodeId, stop, mode);
+    }
+
+    /** 到站:和走站同一次写回。state 是走完这一站以后的,session 的状态已经定了。 */
+    private void diceStop(DiceArrival dice, TopicRouteSession session, TopicRouteEngine.State state) {
+        // 主题自己判了这一局失败:没有下一站,也没有结尾可掷
+        if (dice == null || "ENDED".equals(state.getStatus())) return;
+        ObjectNode run = state.getDiceRun(), before = run.deepCopy();
+        String kind = DiceRunStory.kindAt(session, run, dice.stop, dice.nodeId);
+        boolean skip = com.chengyinhub.business.util.PuzzleScorePolicy.COMPLETION_SKIPPED.equals(dice.mode);
+        boolean clean = DiceRunExtras.clean(run, dice.stop, !skip
+                && !com.chengyinhub.business.util.PuzzleScorePolicy.COMPLETION_REVEALED.equals(dice.mode));
+        DiceRunEngine.stop(dice.rules, run, diceRoad(session, state, run), dice.stop, kind, clean, skip);
+        DiceRunExtras.after(dice.rules, run, before, "stop", dice.stop, kind, clean, skip);
+        DiceRunStory.arrived(session, run, dice.stop, dice.nodeId, kind, dice.mode);
+        session.setStateJson(write(state));
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public void diceAnswer(Long memberId, Long topicId, Long activityId, Long nodeId, String actionId, String action,
+                           JsonNode play, Map<String, Object> payload) {
+        TopicRouteSession session = currentSession(memberId, topicId, activityId);
+        DiceRunRules rules = diceRules(session);
+        if (rules == null || !Integer.valueOf(TopicRouteSession.STATUS_RUNNING).equals(session.getStatus())) return;
+        TopicRouteEngine.State state = readEngineState(session.getStateJson());
+        ObjectNode run = DiceRunEngine.state(state.getDiceRun());
+        int stop = DiceRunStory.stop(run, nodeId);
+        // 还没掷开局就答:不扣也不记,到站时会请他更新
+        if (!run.hasNonNull("points") || stop == 0 || state.getCompletedNodeIds().contains(nodeId)) return;
+        DiceRunStory.Answer answer = DiceRunStory.answer(session, nodeId, action, play, payload);
+        if (answer == null) return;
+        boolean wrong = Boolean.FALSE.equals(answer.right);
+        // 逐项判题全对以后交上来的整份:不再算错
+        if (wrong && DiceRunStory.solved(run, stop)) return;
+        String event = "dr:answer:" + shortHash(actionId);
+        if (replayJourneyAction(session, memberId, event) != null) return;
+        if (wrong) {
+            ObjectNode before = run.deepCopy();
+            DiceRunEngine.wrong(rules, run, stop, answer.kind);
+            DiceRunExtras.after(rules, run, before, "wrong", stop, answer.kind, false, false);
+        } else {
+            DiceRunStory.keep(run, stop, answer);
+        }
+        Map<String, Object> receipt = new LinkedHashMap<String, Object>();
+        receipt.put("stop", stop); receipt.put("kind", answer.kind); receipt.put("right", answer.right);
+        commitJourneyAction(session, nodeId, event, OUTCOME_DICE_RUN, receipt, state);
+    }
 
     // ==================== R9-ACTIONS 旅程运行期动作 ====================
 
