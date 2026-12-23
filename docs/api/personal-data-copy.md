@@ -185,10 +185,10 @@ columns. Reasons for leaving a column out:
 
 | Section | Table | Included | Left out (reason) |
 |---|---|---|---|
-| `profile` | `ums_member` | id, user_type, role, level_id, name, wechat, status, freeze_end_time, login_time, nickname, avatar, sex, area_id, birthday, tag_ids, case_pics, case_introducton, website, work_address, introduction, point, balance, deregister_status, create_time, deregister_apply_time, deregister_execute_after, hero_bg | password (secret); invite_user_id (other person); login_ip, mark (internal risk); create_by, update_by (staff); del_flag, update_time, nickname_key (technical) |
+| `profile` | `ums_member` | id, user_type, role, level_id, name, wechat, status, freeze_end_time, login_time, nickname, avatar, sex, area_id, birthday, tag_ids, case_pics, case_introducton, website, work_address, introduction, point, balance, deregister_status, create_time, deregister_apply_time, deregister_execute_after, hero_bg, login_ip (the newest sign-in's address) | password (secret); invite_user_id (other person); mark (staff note); create_by, update_by (staff); del_flag, update_time, nickname_key (technical) |
 | `signInMethods` | `ums_member` | phone (masked), wx_open_id, union_id, apple_id, app_open_id (linked + last 4) | — |
 | `addresses` | `ums_member_address` | id, del_flag, full_name, area_code, mobile_phone, province, detail_address, is_default, create_time | member_id (owner); create_by, update_by (staff); update_time, request_id (technical) |
-| `consents` | `consent_record` | id, doc_type, doc_version, scene, event_type, occurred_at, scope_type, scope_id | member_id (owner); ip_address (internal risk: audit evidence); request_id, create_time (technical) |
+| `consents` | `consent_record` | id, doc_type, doc_version, scene, event_type, occurred_at, scope_type, scope_id, ip_address (the address the consent was given from) | member_id (owner); request_id, create_time (technical) |
 | `tickets` | `cms_registration` | id, registration_no, parent_order_no, owner_type, owner_id, activity_title, ticket_id, ticket_name, ticket_price, real_name, phone, email, address (decrypted), participate_date, order_num, amounts and points used, payment_status, payment_type, payment_time, registration_status, pay_expire_time, create_time, verification_status, verification_time, points_returned, topic_id, purchase_kind, expires_at, refund_policy_code, refund_policy_version, refund_deadline, source_club_id, first_successful_scan_at, transaction_id (last 4) | member_id (owner); verification_code, qrcode_url (secret); request_fingerprint, phone_hash (hash); verifier_id, party_snapshot_json (other person: staff who scanned, family members on a family ticket); point_deduct_rate, max_point_deduct, fee_platform_rate, source_channel_code (internal); create_by, update_by (staff); request_id, address_id, update_time, source_frozen_at (technical) |
 | `orders` | `oms_order` | id, del_flag, order type and entitlement, order_sn, mms_merchant_id, quantities and amounts, pay_type, status, aftersale_status, delivery_company, delivery_sn, receiver_name, receiver_phone, receiver_detail_address (decrypted), receiver_phone_code, receiver_province, order_note, confirm_status, payment/delivery/receive times, member_coupon_id, coupon_amount, create_time, payment_transaction_id (last 4) | member_id (owner); receiver_phone_hash, verified_payment_fact_hash (hash); merchant_note, auto_confirm_day (internal); create_by, update_by (staff); pay_id, update_time, commerce_request_id, verified_payment_fact_id (technical) |
 | `points` | `ums_member_points_detail` | id, del_flag, current_points, after_points, change_points, change_reason, event_type, event_id, change_type, create_time | member_id (owner); points_rule_id, points_rule_version, points_rule_value, publisher_settlement_topic_id (internal); create_by, update_by (staff); reward_business_key, update_time (technical) |
@@ -204,10 +204,35 @@ columns. Reasons for leaving a column out:
 | `reportsMade` | `community_report_case` (only `reporter_member_id` = the member) | id, target_type, target_id, reason_code, reason_label_snapshot, description, evidence_asset_ids_json, stage, estimated_resolve_at, decision_summary, create_time, update_time | reporter_member_id (owner); anonymity_policy, policy_version, priority_snapshot, first_response_minutes_snapshot (internal); payload_hash (hash); request_id, version (technical) |
 | `shopVisits` | `roam_shop_visit` | id, session_id, source_type, source_id, shop_name, visited_at | member_id (owner); claim_fingerprint (hash) |
 | `placesVisited` | `member_visited_poi` | id, geo_key, poi_name, lat, lng, first_visit_time, poi_key | member_id (owner) |
-| `usageEvents` | `biz_event_log` | id, event_name, source, page_path, biz_type, biz_id, city_code, properties_json, occurred_at | member_id (owner); anonymous_id, session_id, idempotency_key, actor_scope, create_time (technical) |
-| `pageViews` | `tms_browse_record` | id, browse_type, target_id, target_title, browse_time, browse_duration | member_id (owner); ip_address, user_agent (internal: device and network data kept for security); create_by, update_by (staff); create_time, update_time (technical) |
+| `usageEvents` | `biz_event_log` | id, event_name, source, page_path (path only), biz_type, biz_id, city_code, properties_json (paths cut), occurred_at | member_id (owner); anonymous_id, session_id, idempotency_key, actor_scope, create_time (technical) |
+| `pageViews` | `tms_browse_record` | id, browse_type, target_id, target_title, browse_time, browse_duration, ip_address, user_agent (the person's own address and device text) | member_id (owner); create_by, update_by (staff); create_time, update_time (technical) |
 | `interestProfile` | `member_interest_profile` (one row) | city_code, category_weights_json, last_event_at, create_time, update_time | member_id (owner); creator_weights_json (other person: its keys are other members' ids) |
-| `supportTickets` | `cms_support_ticket` (only `member_id` = the member) | id, ticket_no, ticket_type, contact, order_no, content, status, create_time, update_time | member_id (owner); source_ip (internal) |
+| `supportTickets` | `cms_support_ticket` (only `member_id` = the member) | id, ticket_no, ticket_type, contact, order_no, content, status, create_time, update_time, source_ip (the address the ticket was sent from) | member_id (owner) |
+
+| `activeSignIns` | Redis app sessions (not a table) | for each session of this member that is still signed in: loginTime, expireTime, ipaddr, loginLocation, browser, os | the session token and the member id (secret / owner); sessions of other members are never read into the file. If the session store cannot be read, the section says `"unavailable": true` and the rest of the copy is still written. |
+
+### Own IP addresses and device text
+
+The person's own address and device text are in the copy wherever the server stored them on a row of
+theirs: `profile.login_ip`, `consents.ip_address`, `pageViews.ip_address` and `pageViews.user_agent`,
+`supportTickets.source_ip`, and the address and device of each live session in `activeSignIns`.
+
+Where sign-ins are stored for a member (searched in all mappers and migrations):
+
+- `ums_member.login_time` and `ums_member.login_ip`: **only the newest sign-in** is kept, each new sign-in
+  overwrites it. App sign-in updates `login_time`; no current code path writes a member's `login_ip`, so it
+  is usually empty.
+- Redis app sessions: one entry per signed-in device until it expires (`activeSignIns`).
+- There is no sign-in history table for members. `sys_logininfor` and `sys_user.login_ip` hold **staff**
+  sign-ins of the admin site only and are not read.
+
+Still left out: anything that shows how abuse is detected (risk scores, rules, reasons of automatic
+checks, internal flags, blocked or limited markers, staff notes such as `ums_member.mark`), and every
+address or device text of another person or of staff. No listed table has a staff address column
+today (`cms_support_ticket` has no staff answer columns at all). No listed table has a shared row where
+it is unclear whose address it is, so nothing was left out for that reason. Two tables outside the copy
+hold addresses: `fund_action_preflight.context_device` (a risk check before money actions, left out as
+risk data) and `content_draft.updated_by_device` (draft bookkeeping, not in this first copy).
 
 ### Usage records in plain words
 
@@ -257,7 +282,6 @@ added (a new section in `PersonalDataCopyCatalog`) or confirmed by the lawyer as
 | `im_conversation_member`, `play_team_member`, `celebration_board_member` | memberships in chats and teams | add ids only |
 | `merchant_crm_marketing_consent`, `minor_guardian_authorization`, `member_spoiler_preference` | other choices and consents | add |
 | `member_analytics_preference` | the person's usage-data choice | add after `master` is merged into this branch (the table comes with #469, which this branch does not have yet) |
-| `sys_logininfor` | sign-in log (IP, device) | ask lawyer (security log) |
 | `merchant_lead`, merchant and club owner tables | data of members who are also merchants or club hosts | ask lawyer |
 
 ### Compared with account deletion
