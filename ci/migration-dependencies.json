@@ -11,6 +11,7 @@
     "20261219_club_loop_rsvp": ["20261012_app_media_asset", "20261012_app_media_asset_namespaces"],
     "20261219_usage_records": ["compliance_consent_deregister_20260711", "compliance_agreement_docs_20260711"],
     "20261219_im_dm_gate_group_extras": ["im"],
+    "20261222_im_revision_support_permission": ["p3_platform_foundation"],
     "20261210_external_game": ["topic_source_menu_20260722", "20261101_author_write_receipt"],
     "content_i18n_20261209": ["p3_phase_b_player_world_creator"],
     "content_i18n_preset_tables_20261222": ["preset_route", "p3_phase_b_player_world_creator"],

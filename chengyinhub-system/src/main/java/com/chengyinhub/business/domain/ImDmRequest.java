@@ -14,6 +14,8 @@ public class ImDmRequest
 
     public static final String SOURCE_RECIPIENT = "RECIPIENT";
     public static final String SOURCE_RELATION = "RELATION";
+    /** 发起人注销后由注销流程收尾；这样的请求不能再被接受或按关系自动放行。 */
+    public static final String SOURCE_ACCOUNT_DELETED = "ACCOUNT_DELETED";
 
     private Long id;
     private Long conversationId;

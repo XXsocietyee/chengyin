@@ -37,4 +37,18 @@ public interface ImDmRequestMapper
     int countSharedClub(@Param("a") Long a, @Param("b") Long b);
 
     int countSharedTeam(@Param("a") Long a, @Param("b") Long b);
+
+    // ---- 注销（AccountFootprintEraser） ----
+
+    /** 本人发起、仍待处理的请求。 */
+    List<ImDmRequest> selectPendingRequestedBy(@Param("memberId") Long memberId);
+
+    /** 发起人注销：PENDING → DECLINED，decided_by 0，decision_source ACCOUNT_DELETED（之后不能再被接受或自动放行）。 */
+    int declineForDeletedRequester(@Param("ids") List<Long> ids, @Param("memberId") Long memberId,
+                                   @Param("now") java.util.Date now);
+
+    /** 本人收到的全部请求（不分状态）。 */
+    List<ImDmRequest> selectReceivedBy(@Param("memberId") Long memberId);
+
+    int deleteReceivedByIds(@Param("ids") List<Long> ids, @Param("memberId") Long memberId);
 }

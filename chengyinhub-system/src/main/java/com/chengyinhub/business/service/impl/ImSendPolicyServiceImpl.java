@@ -311,7 +311,9 @@ public class ImSendPolicyServiceImpl implements IImSendPolicyService
         if (!requestsOn()) throw error("消息请求不存在", 404, ERR_REQUEST_NOT_FOUND);
         conversationMapper.selectImConversationByIdForUpdate(conversationId);
         ImDmRequest request = requestMapper.selectByConversationForUpdate(conversationId);
-        if (request == null || !viewerId.equals(request.getRecipientId()))
+        // 发起人已注销而收尾的请求：与「没有请求」同一回答，不能再被接受
+        if (request == null || !viewerId.equals(request.getRecipientId())
+                || ImDmRequest.SOURCE_ACCOUNT_DELETED.equals(request.getDecisionSource()))
         {
             throw error("消息请求不存在", 404, ERR_REQUEST_NOT_FOUND);
         }

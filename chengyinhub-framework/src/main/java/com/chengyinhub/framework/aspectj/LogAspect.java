@@ -45,6 +45,13 @@ public class LogAspect
      */
     public static final String SKIP_OPER_LOG_ATTRIBUTE = LogAspect.class.getName() + ".SKIP_OPER_LOG";
 
+    /**
+     * 控制器可在请求上放一个引用(如 {@code messageId=123}),记进 oper_param。只认「字母=数字」一种形状,
+     * 其余一律不记:请求/响应正文仍然不入库。
+     */
+    public static final String OPER_LOG_REFERENCE_ATTRIBUTE = LogAspect.class.getName() + ".REFERENCE";
+    private static final java.util.regex.Pattern SAFE_REFERENCE = java.util.regex.Pattern.compile("[A-Za-z]{1,32}=[0-9]{1,19}");
+
     /** 计算操作消耗时间 */
     private static final ThreadLocal<Long> TIME_THREADLOCAL = new NamedThreadLocal<Long>("Cost Time");
 
@@ -101,6 +108,11 @@ public class LogAspect
                     operLog.setOperUrl(StringUtils.substring((String) routePattern, 0, 255));
                 }
                 operLog.setRequestMethod(request.getMethod());
+                Object reference = request.getAttribute(OPER_LOG_REFERENCE_ATTRIBUTE);
+                if (reference instanceof String && SAFE_REFERENCE.matcher((String) reference).matches())
+                {
+                    operLog.setOperParam((String) reference);
+                }
             }
             setOperator(operLog, SecurityUtils.getAuthentication());
 

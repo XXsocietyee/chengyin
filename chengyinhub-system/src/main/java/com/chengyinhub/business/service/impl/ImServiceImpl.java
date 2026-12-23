@@ -138,6 +138,13 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
         }
     }
 
+    /** 注销完成的账号（del_flag=2）。查不到会员行时不在这里拦，沿用原有处理。 */
+    private boolean isDeletedAccount(Long memberId)
+    {
+        UmsMember member = umsMemberService.selectUmsMemberById(memberId);
+        return member != null && Integer.valueOf(2).equals(member.getDelFlag());
+    }
+
     @Override
     public List<Map<String, Object>> listConversations(Long memberId)
     {
@@ -585,7 +592,7 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
         {
             throw new ServiceException("不能和自己聊天");
         }
-        if (blockMapper.existsBetween(memberId, targetMemberId) > 0)
+        if (blockMapper.existsBetween(memberId, targetMemberId) > 0 || isDeletedAccount(targetMemberId))
         {
             throw new ServiceException("对方暂不可联系");
         }
@@ -1077,7 +1084,9 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
                 }
             }
         }
-        if (!isGroup && receiverId > 0 && blockMapper.existsBetween(memberId, receiverId) > 0)
+        // 已注销的账号不再收单聊消息（与拉黑同一回答，不说明原因）：注销时收起的消息请求会话不会因此重新打开
+        if (!isGroup && receiverId > 0
+                && (blockMapper.existsBetween(memberId, receiverId) > 0 || isDeletedAccount(receiverId)))
         {
             throw new ServiceException("对方暂不可联系");
         }

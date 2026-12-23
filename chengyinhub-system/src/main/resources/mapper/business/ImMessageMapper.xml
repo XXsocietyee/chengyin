@@ -145,6 +145,13 @@
         ) existing
     </select>
 
+    <!-- 注销：发起人注销时，那条没被接受的消息请求只留行、不留字（AccountFootprintEraser） -->
+    <update id="clearRequestMessageText">
+        update im_message set content = ''
+        where id in <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+          and sender_id = #{senderId}
+    </update>
+
     <update id="updateEditedText">
         update im_message set content = #{content}, extra_json = #{extraJson}
         where id = #{id} and sender_id = #{senderId} and msg_type = 1 and status = 0

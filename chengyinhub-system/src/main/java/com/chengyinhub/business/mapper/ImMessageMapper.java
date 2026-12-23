@@ -59,6 +59,9 @@ public interface ImMessageMapper
     int countUserMessages(@Param("conversationId") Long conversationId);
 
     /** 编辑：仅发送者、文本、正常状态且在编辑窗口内命中 1 行。 */
+    /** 注销：清空本人发出的消息请求的那一条消息的文字（行与状态保留）。 */
+    int clearRequestMessageText(@Param("ids") List<Long> ids, @Param("senderId") Long senderId);
+
     int updateEditedText(@Param("id") Long id, @Param("senderId") Long senderId, @Param("content") String content,
                          @Param("extraJson") String extraJson, @Param("windowSeconds") int windowSeconds);
 

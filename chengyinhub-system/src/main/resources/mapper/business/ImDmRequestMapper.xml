@@ -52,7 +52,36 @@
             decided_at = now(3)
         where id = #{id} and status in
           <foreach collection="fromStatuses" item="s" open="(" separator="," close=")">#{s}</foreach>
+          and (decision_source is null or decision_source &lt;&gt; 'ACCOUNT_DELETED')
     </update>
+
+    <!-- ==== 注销（AccountFootprintEraser）==== -->
+
+    <select id="selectPendingRequestedBy" resultMap="ImDmRequestResult" useCache="false" flushCache="true">
+        select <include refid="requestColumns"/> from im_dm_request
+        where requester_id = #{memberId} and status = 'PENDING'
+        order by id
+    </select>
+
+    <!-- 发起人注销：待处理的请求按「已拒绝」收尾，来源单列，收件人看到的与自己拒绝过的一样 -->
+    <update id="declineForDeletedRequester">
+        update im_dm_request
+        set status = 'DECLINED', decided_by = 0, decision_source = 'ACCOUNT_DELETED', decided_at = #{now}
+        where id in <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+          and requester_id = #{memberId} and status = 'PENDING'
+    </update>
+
+    <select id="selectReceivedBy" resultMap="ImDmRequestResult" useCache="false" flushCache="true">
+        select <include refid="requestColumns"/> from im_dm_request
+        where recipient_id = #{memberId}
+        order by id
+    </select>
+
+    <delete id="deleteReceivedByIds">
+        delete from im_dm_request
+        where id in <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+          and recipient_id = #{memberId}
+    </delete>
 
     <select id="countRecentByRequester" resultType="int">
         select count(*) from im_dm_request
