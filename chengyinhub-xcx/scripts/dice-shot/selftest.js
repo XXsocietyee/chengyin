@@ -162,6 +162,11 @@ test('没实现的 wx 接口、内联样式、wxss、wxml 都报错写清名字'
   assert.match(inline.errors.join(), /clip-path/);
   const boom = await run(little({ js: 'Component({attached(){this.nope()}})' }));
   assert.match(boom.errors.join(), /nope is not a function/);
+  const flat = await run(little({ wxml: '<canvas type="2d" style="height:0px"></canvas>' }));
+  assert.match(flat.notes.join(), /画布没有大小/);
+  const full = await stage(little({ wxml: '<view class="a"></view>', wxss: '.a{height:100%}' }), 'a');
+  assert.equal(await full.ev(({ $ }) => $('.a').clientHeight), 844);
+  await full.close();
   const doc = await run(little({ js: 'Component({attached(){document.title="x"}})' }));
   assert.ok(doc.errors.length, '小程序里没有 document');
   assert.throws(() => buildPage(little({ wxss: '.a{\n  clip-path: circle(5px);\n}\n.b{mix-blend-mode:screen}' })), /index\.wxss:2 clip-path[\s\S]*index\.wxss:4 mix-blend-mode/);

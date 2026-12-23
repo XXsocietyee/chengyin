@@ -608,7 +608,7 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
   const outer = { def: { id: 'page', name: '截图页', classes: [], options: {} }, self: {}, el: box };
   Object.assign(host, { owner: outer, on: [], at: {}, tag: 'host' });
   host.setAttribute(`h-${def.id}`, '');
-  host.setAttribute('style', units(o.scene.host || ''));
+  host.setAttribute('style', units(o.scene.host === undefined ? 'width:100%;height:100%' : o.scene.host));
   box.appendChild(host);
   // 这几个事件不冒泡，只给真正在动的那个节点
   ['transitionend', 'animationstart', 'animationiteration', 'animationend'].forEach((n) => host.addEventListener(n, (e) => { if (e.target.on) fire(e.target, n, {}); }));

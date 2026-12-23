@@ -32,6 +32,7 @@ window.makeWx = function makeWx(R, query) {
   };
   R.dropCanvas = (c) => { live.delete(c); if (c.ctx && c.ctx.getExtension) { const x = c.ctx.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } };
   R.checkCanvas = () => {
+    live.forEach((c) => { if (c.who && c.isConnected && !(c.clientWidth && c.clientHeight)) R.warn(`${c.who} 的画布没有大小（${c.clientWidth}×${c.clientHeight}），什么都看不见`); });
     live.forEach((c) => { if (c.who && (c.width > MAX || c.height > MAX)) R.nope(`${c.who} 的画布 ${c.width}×${c.height}，微信单边最多 ${MAX}`); });
     const on = [...live].filter((c) => c.who && c.isConnected && c.width > 1).length;
     if (on > 2) R.warn(`同屏 ${on} 块画布，约定最多两块`);
