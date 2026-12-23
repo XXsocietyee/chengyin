@@ -25,12 +25,13 @@ function table(env, kit, opt) {
   const data = () => contract.question(kit, env.look, state);
   const area = { w: W, h: H, top: y0 + 46, bottom: H - 40, dpr: env.dpr };
   const el = {}, clock = Clock({ clock: env.clock, reduced: env.reduced });
-  const node = (k, css) => { if (!el[k]) { el[k] = document.createElement('div'); env.root.appendChild(el[k]); } el[k].style.cssText = `position:absolute;${css}`; return el[k]; };
+  const node = (k, css) => { if (!el[k]) { el[k] = env.root.ownerDocument.createElement('div'); env.root.appendChild(el[k]); } el[k].style.cssText = `position:absolute;${css}`; return el[k]; };
   const FONT = 'text-align:center;font-family:Rub,STKaiti,"Kaiti SC",KaiTi,serif;';
   const out = {
     set(p) {
       if ('tray' in p) node('tray', p.tray);
       if (p.tiles) el.tray.innerHTML = p.tiles.map((t) => `<div style='position:absolute;${FONT}${t.style.replace(/'/g, '"')}'>${t.t}</div>`).join('');
+      if (p.gaps) node('gaps', '').innerHTML = p.gaps.map((g) => `<div style='position:absolute;${g.style}'><div style='position:absolute;box-sizing:border-box;border-radius:50%;${g.ring}'></div></div>`).join('');
       if ('pad' in p) node('pad', `left:0;top:0;border-radius:50%;z-index:3;${p.pad}`);
       if ('ghost' in p) { const g = node('ghost', p.ghost ? `z-index:4;${FONT}${p.ghost.style}` : 'display:none'); g.textContent = p.ghost ? p.ghost.t : ''; }
       if ('shake' in p) cv.style.transform = (p.shake.match(/translateX\([^)]*\)/) || [''])[0];
@@ -94,7 +95,7 @@ module.exports = {
     half: { at: [3000], mount: script(KIT, {}, [[2.2, (t) => t.pick('渡')], [2.5, (t) => t.rub(0)]]), proto: { js: "JN.test.spell.put('渡',0);JN.test.spell.scrub(0)", at: 800 } },
     filled: { at: [2900], mount: script(KIT, {}, [[2.2, (t) => t.pick('渡')], [2.4, (t) => t.pick('头')]]) },
     waiting: { at: [5200], mount: script(KIT, { hang: true }, GOOD) },
-    wrong: { at: [4200, 5600], mount: script(KIT, {}, BAD), proto: { js: "JN.test.spell.put('渡',0);JN.test.spell.put('头',1);JN.test.spell.scrub(0);JN.test.spell.scrub(1)", at: { 4200: 1000, 5600: 2400 } } },
+    wrong: { at: [3700, 5600], mount: script(KIT, {}, BAD), proto: { js: "JN.test.spell.put('渡',0);JN.test.spell.put('头',1);JN.test.spell.scrub(0);JN.test.spell.scrub(1)", at: { 3700: 700, 5600: 2400 } } },
     fixed: { at: [9000], mount: script(KIT, {}, BAD.concat([[6, (t) => t.back(1)], [6.3, (t) => t.pick('口')], [6.6, (t) => t.rub(1)]])) },
     right: { at: [7000], mount: script(KIT, {}, GOOD), proto: { js: "JN.test.spell.put('渡',0);JN.test.spell.put('口',1);JN.test.spell.scrub(0);JN.test.spell.scrub(1)", at: 2350 } },
     offline: { at: [5600], mount: script(KIT, { off: true }, GOOD) },

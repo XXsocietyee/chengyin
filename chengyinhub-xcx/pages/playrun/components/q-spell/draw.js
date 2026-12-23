@@ -5,7 +5,7 @@
 const { mix, clamp, smooth, fb } = require('../q-kit/u.js');
 const { stage } = require('../q-kit/stage.js');
 const { colors } = require('../q-kit/colors.js');
-const { Mat, glyph, tube, blur } = require('./_stub-mat.js');
+const { Mat, glyph, tube, blur } = require('./mat.js');
 const { Model, tray, board, FIXED } = require('./model.js');
 const S = require('./style.js');
 
@@ -21,12 +21,12 @@ function Play(o) {
   const now = clock.now;
   // said 这一份已经交过或说过错；wait 在等回执；won 开始收尾的时刻
   const G = { t: now(), idle: now(), said: false, wait: 0, won: 0, down: false, demo: null, hurt: 0, phase: 'play', ended: false, dead: false, gl: {}, swept: false };
-  let seen = null, L, B, m, st, id, answered = null;
+  let seen = null, L, B, m, st, id;
 
   // ---------- 摆匾 ----------
   const shape = (ch) => {
     if (G.gl[ch]) return G.gl[ch];
-    let k = glyph(st.make2d, ch, B.cw, B.ch, cy ? 1.06 : 0, FACE);
+    let k = glyph(ch, B.cw, B.ch, cy ? 1.06 : 0, FACE);
     if (cy) k = tube(k, B.cw, B.ch, Math.max(Math.min(5, B.cw * 0.05), Math.min(8.5, B.cw * 0.03)));
     return (G.gl[ch] = k);
   };
@@ -40,7 +40,7 @@ function Play(o) {
     const z = st.make2d(B.RW, B.RH), { RW, RH, px, py, pw, ph, cw, sheet } = B;
     if (!z) return;
     const c = z.ctx;
-    c.strokeStyle = '#fff';
+    c.strokeStyle = '#fff'; /* ds-ok 只当遮罩用 */
     if (mat === 'survival' || cy) {
       c.lineWidth = 1.5 * D;
       const rh = (cy ? 30 : 58) * D, bw = (cy ? 84 : 128) * D, o3 = 3 * D;
@@ -62,7 +62,7 @@ function Play(o) {
     st = stage(o.canvas, { w: B.W, h: B.H, dpr: D, type: o.webgl ? 'webgl' : '2d', attrs: { preserveDrawingBuffer: true } });
     if (o.webgl && !st.gl) return false;
     id = new Uint8Array(B.RW * B.RH);
-    m = Mat(st, { K: mat, C, w: B.RW, h: B.RH, board: B.board, sheet: B.sheet, now, bad: (c, hw) => c.px.some((p) => near((p % hw) * 2, (p / hw | 0) * 2)) });
+    m = Mat(st, { C, w: B.RW, h: B.RH, board: B.board, sheet: B.sheet, now, bad: (c, hw) => c.px.some((p) => near((p % hw) * 2, (p / hw | 0) * 2)) });
     lines();
     m0.slots.forEach((s, i) => {
       const k = i % B.co, cx = B.px + 18 * D + (m0.rtl ? B.co - 1 - k : k) * B.cw, cyy = B.py + 13 * D + (i / B.co | 0) * B.ch;
@@ -79,11 +79,14 @@ function Play(o) {
     bloom();
     m.sync();
     const known = m0.vs.filter((v) => m0.char(v));
-    if (known.length) m.soak(cell(known));
+    if (known.length) m.soak(round(known));
     m.I = reduced ? 1 : 0;
     return true;
   }
   const cell = (list) => (x, y) => list.some((v) => x >= v.x && x < v.x + B.cw && y >= v.y && y < v.y + B.ch);
+  // 缺口连同外面一圈，毛边，不露出方框
+  const round = (list) => (x, y) => list.some((v) => cell([v])(x, y) && dist(v, x, y) < 1.6);
+  const tubeAt = (list) => { const t = cell(list); return (c, hw) => t((c.px[0] % hw) * 2, (c.px[0] / hw | 0) * 2); };
   function stamp(a, x0, y0, dx, no) { for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (y0 + y) * B.RW + x0 + x, X = no && id[i] === no ? x - dx : x; m.g[i] = X >= 0 && X < B.cw ? a[y * B.cw + X] : 0; } }
   // 缺口里外一起换字；dx 是里面那一块错开多少
   function ink(v, dx) {
@@ -105,7 +108,7 @@ function Play(o) {
   function fill(vs) {
     vs.forEach((v) => ink(v, 0));
     bloom();
-    m.wipe(cell(vs));
+    m.wipe(inGap(vs));
     m.sync();
     clock.kick(loop);
   }
@@ -134,7 +137,7 @@ function Play(o) {
     m0.last = v;
     G.said = false;
     fill([v]);
-    if (m0.char(v)) m.soak(cell([v])); // 露出服务器揭开的字，本来就看得见
+    if (m0.char(v)) m.soak(round([v])); // 露出服务器揭开的字，本来就看得见
     told(`${t}，拿回来了`);
   }
   function told(t) {
@@ -148,19 +151,19 @@ function Play(o) {
     m0.vs.filter((v) => !covered(v)).forEach((v) => {
       if (cy) { m.co.forEach((c) => { const p = c.px[0]; if (c.t0 < 0 && tubeIn([v])(c, B.RW >> 1)) m.touch((p % (B.RW >> 1)) * 2, (p / (B.RW >> 1) | 0) * 2, true); }); return; }
       for (let k = 0; k < 6 && !covered(v); k++) for (let y = 0.08; y < 1; y += 0.1) m.line(v.x, v.y + B.ch * y, v.x + B.cw, v.y + B.ch * (y + 0.05), true);
-      m.soak(cell([v]));
+      m.soak(inGap([v]));
     });
     G.said = false;
     G.idle = now();
+    paint();
     clock.kick(loop);
   }
   function judge(t) {
     if (G.said || !free() || G.down || t - G.idle < 0.3 || !ready() || (cy && t - G.idle < 0.8)) return;
     G.said = true;
     G.wait = t;
-    answered = m0.picks();
     paint();
-    out.fire('answer', { answer: { picks: answered } });
+    out.fire('answer', { answer: { picks: m0.picks() } });
   }
 
   let hand = null, tile = null;
@@ -169,7 +172,7 @@ function Play(o) {
       if (!free()) return;
       touched();
       const p = mine(x, y);
-      hand = { x: p[0], y: p[1], mv: 0, fresh: !m0.full() || !ready() };
+      hand = { x: p[0], y: p[1], mv: 0 };
       G.down = true;
       if (mat === 'stardust') m.touch(p[0], p[1], 1);
       out.fire('busy', { on: true });
@@ -207,6 +210,7 @@ function Play(o) {
       G.down = false;
       G.idle = now();
       out.fire('busy', { on: false });
+      paint();
       clock.kick(loop);
     },
   };
@@ -262,7 +266,7 @@ function Play(o) {
     const p = {
       tray: S.tray(L, G.won ? 'won' : wait ? 'wait' : ''),
       tiles: m0.tiles.map((b, k) => { const q = L.at(k), off = !!b.v || (tile && tile.on && tile.b === b); return { k, t: b.t, style: S.tile(C, m, L.size, k) + S.place(q.x - L.x, q.y - L.y) + (off ? 'opacity:.13;' : ''), label: b.v ? `${b.t}，已放上，点一下拿回来` : `${b.t}，点一下放进空里` }; }),
-      gaps: m0.vs.map((v, k) => ({ k, style: S.gap(B, v, D), label: `第 ${k + 1} 个空${m0.char(v) ? `，${m0.char(v)}` : ''}` })),
+      gaps: m0.vs.map((v, k) => ({ k, style: S.gap(B, v, D), ring: S.ring(C, B, v, D, G.won || G.wait ? '' : !m0.char(v) ? 'blank' : covered(v) ? '' : 'fresh'), label: `第 ${k + 1} 个空${m0.char(v) ? `，${m0.char(v)}` : ''}` })),
       locked: wait || !!G.won,
     };
     const key = JSON.stringify(p);
@@ -341,7 +345,7 @@ function Play(o) {
   function wrong(ids) {
     const bad = ids ? m0.vs.filter((v) => ids.indexOf(String(v.i)) >= 0) : m0.vs;
     out.fire('feel', { name: 'wrong' });
-    if (cy) m.fail(tubeIn(bad.length ? bad : m0.vs));
+    if (cy) m.fail(tubeAt(bad.length ? bad : m0.vs));
     // 另外三种不说是哪一格：缺口里那一块全都错开一下，墨褪一片，再合上
     else { if (!reduced) { m0.vs.forEach((v) => ink(v, Math.round(B.cw * 0.07))); m.sync(); } if (mat === 'stardust') m.touch(B.RW / 2, B.RH / 2, 1); }
     G.hurt = now();
@@ -380,7 +384,7 @@ function Play(o) {
     m.I = 1;
     G.off = true;
     // 字都还在，只是要交的那几格淡回去：再摸一遍就是再交一次
-    if (cy) m.dark(tubeIn(null)); else m.wipe(cell(m0.vs));
+    if (cy) m.dark(tubeAt(m0.vs)); else m.wipe(inGap());
     out.set({ said: '没交上，点一下匾再交' });
     paint();
     clock.kick(loop);
@@ -420,8 +424,8 @@ function Play(o) {
       const n = m0.tiles.length;
       stopDemo(); tiles.cancel();
       const ch = m0.sync(data);
-      if (m0.tiles.length !== n) L = Object.assign(tray(m0.tiles.length, area), {});
-      if (ch.length) { if (!G.wait) G.said = false; fill(ch); const srv = ch.filter((v) => !v.tile && m0.char(v)); if (srv.length) m.soak(cell(srv)); }
+      if (m0.tiles.length !== n) L = tray(m0.tiles.length, area);
+      if (ch.length) { if (!G.wait) G.said = false; fill(ch); const srv = ch.filter((v) => !v.tile && m0.char(v)); if (srv.length) m.soak(round(srv)); }
       paint();
       if (ch.length) out.fire('step', { n: m0.filled(), total: m0.vs.length });
       return true;
