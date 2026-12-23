@@ -124,4 +124,4 @@ function body(S, R, n) {
   if (big) B.tex(String(n));
   return B;
 }
-module.exports = {body, RAD, FLAT};
+module.exports = {body, RAD, FLAT, mixc};

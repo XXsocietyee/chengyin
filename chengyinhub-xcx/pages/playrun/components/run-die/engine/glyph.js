@@ -1,9 +1,11 @@
 /* 数字变成距离图：里面是正的，外面是负的。放大不糊，还能算刻痕、透光、两个数之间怎么变。照搬原型 die.js 76～83 行。
    二十个数不一次画完：每帧画几个，不卡。 */
 const {clamp, NUMF, dot} = require('./geom');
+const {fill, width} = require('./digits');
 const now = () => Date.now();   // 只用来量「这一帧算了多久」，动画不看它
 const CELL = [128, 160], UNIT = 200, SPR = 32, LIFT = -.062, FS = [116, 122, 146, 116];
-const FONT = [f => `700 ${f}px ui-rounded,"SF Pro Rounded",-apple-system,"PingFang SC",sans-serif`, f => `700 ${f}px "CY WenKai","Songti SC",Georgia,serif`, f => `800 ${f}px "DIN Condensed","Arial Narrow",-apple-system,"PingFang SC",sans-serif`, f => `400 ${f}px ui-rounded,"SF Pro Rounded","PingFang SC",sans-serif`];
+const FAT = 5;   // 纸本：原型是一种粗细的文楷，浏览器先加粗，再描 6 点宽的边
+const FONT = [f => `700 ${f}px ui-rounded,"SF Pro Rounded",-apple-system,"PingFang SC",sans-serif`, null, f => `800 ${f}px "DIN Condensed","Arial Narrow",-apple-system,"PingFang SC",sans-serif`, f => `400 ${f}px ui-rounded,"SF Pro Rounded","PingFang SC",sans-serif`];
 /* 一维距离变换（Felzenszwalb），横一遍竖一遍 */
 function edt(g, w, h) {
   const n = Math.max(w, h), f = new Float64Array(n), v = new Int16Array(n), z = new Float64Array(n + 1);
@@ -18,22 +20,28 @@ function edt(g, w, h) {
   for (let y = 0; y < h; y++) run(y * w, 1, w);
 }
 function draw(S, t, k) {
-  const [w, h] = CELL, out = new Uint8Array(w * h);
-  if (!S.canvas2d) return out;
-  const c = S.share('pen', () => { const q = S.canvas2d(w, h); return q && q.getContext('2d', {willReadFrequently: true}); });
-  if (!c) return out;
-  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.fillStyle = c.strokeStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; /* ds-ok: 字形贴图的遮罩，只取透明度 */
-  const f = FS[k]; c.font = FONT[k](f);
-  const sx = Math.min(1, (t.length > 2 ? 108 : 104) / c.measureText(t).width), by = h / 2 - LIFT * UNIT + f * .36;
-  c.save(); c.translate(w / 2, by); c.scale(sx, 1); c.fillText(t, 0, 0);
-  if (k === 3 || k === 1) { c.lineWidth = k === 1 ? 6 : 3; c.lineJoin = 'round'; c.strokeText(t, 0, 0); }
-  c.restore();
-  if (t === '6' || t === '9') c.fillRect(w / 2 - 17, by + 9, 34, k === 3 ? 6 : 8);
-  const a = c.getImageData(0, 0, w, h).data, I = new Float64Array(w * h), O = new Float64Array(w * h);
-  for (let i = 0; i < w * h; i++) { const v = a[i * 4 + 3] / 255; O[i] = v >= 1 ? 0 : v <= 0 ? 1e20 : Math.pow(Math.max(0, .5 - v), 2); I[i] = v <= 0 ? 0 : v >= 1 ? 1e20 : Math.pow(Math.max(0, v - .5), 2); }
+  const [w, h] = CELL, out = new Uint8Array(w * h), f = FS[k], by = h / 2 - LIFT * UNIT + f * .36; let A = k === 1 ? null : pen(S, t, k, f, by);
+  if (!A) { A = fill(t, w, h, {size: f, sx: Math.min(1, (t.length > 2 ? 108 : 104) / (width(t) * f)), by, fat: k === 1 ? FAT : 3}); if (t === '6' || t === '9') bar(A, w, by, 8); }
+  const I = new Float64Array(w * h), O = new Float64Array(w * h);
+  for (let i = 0; i < w * h; i++) { const v = A[i]; O[i] = v >= 1 ? 0 : v <= 0 ? 1e20 : Math.pow(Math.max(0, .5 - v), 2); I[i] = v <= 0 ? 0 : v >= 1 ? 1e20 : Math.pow(Math.max(0, v - .5), 2); }
   edt(O, w, h); edt(I, w, h);
   for (let i = 0; i < w * h; i++) out[i] = clamp(Math.round(127.5 + (Math.sqrt(I[i]) - Math.sqrt(O[i])) / SPR * 127.5), 0, 255);
   return out;
+}
+/* 6 和 9 脚下那一横 */
+const bar = (A, w, by, n) => { for (let y = Math.round(by + 9); y < by + 9 + n; y++) A.fill(1, y * w + w / 2 - 17, y * w + w / 2 + 17); };
+/* 用系统字画：iPhone 上是圆体，和原型一样。没有笔、或者画出来是空的，回 null */
+function pen(S, t, k, f, by) {
+  const [w, h] = CELL, c = S.pen; if (!c) return null;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.fillStyle = c.strokeStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  c.font = FONT[k](f);
+  const sx = Math.min(1, (t.length > 2 ? 108 : 104) / c.measureText(t).width);
+  c.save(); c.translate(w / 2, by); c.scale(sx, 1); c.fillText(t, 0, 0);
+  if (k === 3) { c.lineWidth = 3; c.lineJoin = 'round'; c.strokeText(t, 0, 0); }
+  c.restore();
+  if (t === '6' || t === '9') c.fillRect(w / 2 - 17, by + 9, 34, k === 3 ? 6 : 8);
+  const a = c.getImageData(0, 0, w, h).data, A = new Float32Array(w * h); let any = 0; for (let i = 0; i < w * h; i++) any = Math.max(any, A[i] = a[i * 4 + 3] / 255);
+  return any > .5 ? A : null;
 }
 const glyph = (S, t, k) => S.share('g' + k + '|' + t, () => draw(S, t, k));
 const single = (S, t, k) => S.texture({w: CELL[0], h: CELL[1], gray: true, data: glyph(S, t, k)});

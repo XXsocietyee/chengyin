@@ -8,9 +8,9 @@
      feel(name)          要震一下
      lens({z, x, y, up}) 镜头凑近：整块（地面、宠物、骰子两块画布一起）以屏幕上 (x, y) 为中心放大 z 倍，再往上挪 up 像素
      org     [x, z]，地面砖缝的起点离世界原点多远，和 run-ground 对齐用；不给就是 [0, 0]
-     skin    {k, a, f, g1, …}，不给就按 look、pal 从 stub/skin 取；skins/ 到了从这里换
+     skin    {k, a, f, g1, …}，不给就按 look、pal 从 skin.js 取
    演完以后画面停着不动，等 leave() 慢慢收灯，或 free() 立刻收掉。 */
-const G = require('./gl.js'), S = require('./shaders.js'), T = require('./timeline.js');
+const G = require('./gl.js'), S = require('./shaders.js'), T = require('./timeline.js'), { lightOf } = require('./skin.js');
 const { clamp, sm } = T, LIVE = new WeakMap(), KIT = new WeakMap();
 const p3 = v => !v ? null : Array.isArray(v) || v.length === 3 ? [v[0], v[1], v[2]] : [v.x, v.y, v.z];
 const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -26,7 +26,7 @@ function kit(gl, k) {
   } catch (e) { all.forEach(o => o.free()); throw e; }
   q = { k, P, M, use: 1, drop() { if (--q.use > 0) return; all.forEach(o => o.free()); if (KIT.get(gl) === q) KIT.delete(gl); } }; KIT.set(gl, q); return q;
 }
-function skinOf(o) { return o.skin || require('../stub/skin.js').skin(o.look, o.pal); }
+function skinOf(o) { return o.skin || lightOf(o.look, o.pal); }
 function prepareWin(o) { let q = kit(o.scene.gl, skinOf(o).k); return { free() { if (q) q.drop(); q = null; } }; }
 
 /* 那条路：在屏幕上量，从你那颗的边到它那颗的边，一点一格，匀着排。两颗挨得近，路就往外绕一点，格子才数得清 */

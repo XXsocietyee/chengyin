@@ -2,6 +2,6 @@
   "component": true,
   "styleIsolation": "isolated",
   "usingComponents": {
-    "run-ground": "./stub/ground/index"
+    "run-ground": "../run-ground/index"
   }
 }

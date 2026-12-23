@@ -1,13 +1,15 @@
-<view wx:if="{{live}}" class="dz look-{{look}} {{reduced ? 'still' : ''}} {{out ? 'out' : ''}} {{flat ? 'flat' : ''}}" style="{{ink}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
-  <run-ground id="pet" class="dz__ground" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" mode="duel" />
-  <canvas wx:if="{{!flat}}" id="dz" class="dz__cv" type="webgl" aria-hidden="{{true}}"></canvas>
-  <block wx:else>
-    <view wx:if="{{flatB.on}}" class="dz__dot {{flatB.cls}}" style="{{flatB.s}}"><image class="dz__d20" src="{{art[flatB.pic]}}" /><text class="dz__num">{{flatB.num}}</text></view>
-    <view wx:if="{{flatA.on}}" class="dz__dot {{flatA.cls}}" style="{{flatA.s}}"><image class="dz__d20" src="{{art[flatA.pic]}}" /><text class="dz__num">{{flatA.num}}</text></view>
-  </block>
+<view wx:if="{{live}}" class="dz look-{{look}} {{reduced ? 'still' : ''}} {{out ? 'out' : ''}}" style="{{ink}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
+  <view class="dz__lens" style="{{lens}}">
+    <run-ground id="pet" class="dz__ground" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" mode="duel" />
+    <canvas wx:for="{{cvs}}" wx:key="*this" class="dz__cv" type="webgl" aria-hidden="{{true}}"></canvas>
+    <block wx:if="{{flat}}">
+      <view wx:if="{{flatB.on}}" class="dz__dot {{flatB.cls}}" style="{{flatB.s}}"><image class="dz__d20" src="{{art[flatB.pic]}}" /><text class="dz__num">{{flatB.num}}</text></view>
+      <view wx:if="{{flatA.on}}" class="dz__dot {{flatA.cls}}" style="{{flatA.s}}"><image class="dz__d20" src="{{art[flatA.pic]}}" /><text class="dz__num">{{flatA.num}}</text></view>
+    </block>
+  </view>
 
   <view wx:if="{{hand}}" class="dz__arrow" style="{{arrowStyle}}" aria-hidden="{{true}}"><image class="dz__up" src="{{art.arrow}}" /></view>
-  <view class="dz__bub {{bubOn ? '' : 'off'}} {{bubLow ? 'low' : ''}}" style="{{bubStyle}}" aria-role="status" aria-label="{{bubOn ? bubText : ''}}"><text class="dz__say">{{bubText}}</text><view class="dz__tip" style="left:{{tip}}"></view></view>
+  <view class="dz__bub {{bubOn ? '' : 'off'}}" style="{{bubStyle}}" aria-role="status" aria-label="{{bubOn ? bubText : ''}}"><text class="dz__say">{{bubLines}}</text><view class="dz__tip" style="left:{{tip}}"></view></view>
   <view wx:for="{{trails}}" wx:key="id" class="dz__tr" style="left:{{item.x}}px;top:{{item.y}}px"></view>
 
   <view wx:if="{{lead.length}}" class="dz__lead {{leadBye ? 'bye' : ''}}" aria-role="text" aria-label="{{leadText}}">
@@ -18,7 +20,7 @@
     <view class="dz__row {{rowCls}}">
       <view wx:for="{{row}}" wx:key="id" class="dz__b is-{{item.k}} {{item.used ? 'used' : ''}} {{leapAt === index ? 'leap' : ''}}" style="{{item.s}}" aria-label="{{names[item.k]}}，加 {{item.n}}">
         <view wx:if="{{item.k === 'clue' && !item.src}}" class="dz__slip"><text class="dz__sliptext">{{clue}}</text></view>
-        <image wx:else class="dz__ic" src="{{item.src}}" mode="aspectFit" />
+        <image wx:else class="dz__ic" src="{{item.src}}" mode="aspectFit" data-i="{{index}}" binderror="onLostPic" />
         <text wx:if="{{item.n > 1}}" class="dz__plus">+{{item.n}}</text>
       </view>
     </view>
