@@ -25,9 +25,12 @@ public final class StepCheck {
         public final String kit;
         public final String action;
         public final ObjectNode whole;
+        /** 这一步判错了。错了又不算次数的,whole 是 null。 */
+        public final boolean wrong;
 
-        private Step(String kit, ObjectNode whole) {
+        private Step(String kit, boolean wrong, ObjectNode whole) {
             this.kit = kit;
+            this.wrong = wrong;
             this.action = "SUBMIT_" + kit.toUpperCase(java.util.Locale.ROOT);
             this.whole = whole;
         }
@@ -64,7 +67,7 @@ public final class StepCheck {
             ObjectNode fresh = state.putObject(STATE).put("kind", kind).put("seq", seq + 1).put("result", "");
             fresh.putArray("bad");
             fresh.set("done", DiceRunJudge.nothingDone(kind));
-            return new Step(kit, null);
+            return new Step(kit, false, null);
         }
 
         boolean same = kind.equals(old.path("kind").asText());
@@ -84,7 +87,12 @@ public final class StepCheck {
         if (v.peek != null) step.set("peek", v.peek);
         if (hit) step.set("hitAt", old.get("hitAt"));
         else if (wrong) step.put("hitAt", now);
-        return new Step(kit, wrong && !hit ? whole(kind, config.path(kit), answer, done, payload) : null);
+        return new Step(kit, wrong, wrong && !hit ? whole(kind, config.path(kit), answer, done, payload) : null);
+    }
+
+    /** 判错以后作者写的那句,和整份交错时一样。没写就什么都不存。 */
+    public static void say(ObjectNode state, String text) {
+        if (!text.trim().isEmpty()) state.withObject("/" + STATE).put("text", DiceRunRules.text(text.trim(), null));
     }
 
     /** 这个 seq 已经判过,或者这一题已经全部做对:回存着的那一份,不再判。 */
@@ -107,8 +115,8 @@ public final class StepCheck {
         if (!old.isObject()) return out;
         ObjectNode judge = out.putObject("judges").putObject(String.valueOf(nodeId)).put("nodeId", String.valueOf(nodeId));
         for (String key : new String[]{"kind", "seq", "result", "bad", "done"}) judge.set(key, old.get(key).deepCopy());
-        ((ObjectNode) judge.get("done")).remove("cats");
-        if (old.has("peek")) judge.set("peek", old.get("peek").deepCopy());
+        judge.set("done", DiceRunJudge.shown(judge.get("done")));
+        for (String key : new String[]{"peek", "text"}) if (old.has(key)) judge.set(key, old.get(key).deepCopy());
         String kit = DiceRunJudge.kit(config, old.path("kind").asText());
         int most = "sort".equals(kit) ? config.path(kit).path("maxAttempts").asInt()
                 : "qa".equals(kit) ? AccusationTemplateSupport.allowedTries(config, config.path(kit)) : 0;
