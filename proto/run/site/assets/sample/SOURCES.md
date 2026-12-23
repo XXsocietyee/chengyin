@@ -10,6 +10,6 @@
 - s6.jpg：File:PANA3836 Clock face (detail of London grandfather clock with mask, Waight).JPG（Public domain）https://commons.wikimedia.org/wiki/File:PANA3836_Clock_face_(detail_of_London_grandfather_clock_with_mask,_Waight).JPG
 - s7.jpg：File:Snow-covered park at night in Quebec City.jpg（CC0）https://commons.wikimedia.org/wiki/File:Snow-covered_park_at_night_in_Quebec_City.jpg
 - s8.jpg：File:Algoma Progress, Algoma Navigator, and Algoma Equinox, moored in Toronto harbour at sunrise, 2014 01 04 (1).jpg（Public domain）https://commons.wikimedia.org/wiki/File:Algoma_Progress,_Algoma_Navigator,_and_Algoma_Equinox,_moored_in_Toronto_harbour_at_sunrise,_2014_01_04_(1).jpg
-- shelf.jpg：File:Bar of the Churrascaria Majórica, Petrópolis.jpg（CC0）https://commons.wikimedia.org/wiki/File:Bar_of_the_Churrascaria_Maj%C3%B3rica,_Petr%C3%B3polis.jpg
+- shelf.jpg：File:Paris - A bookshop with filled bookshelves and blurred light bulbs hanging from the ceiling.jpg（CC0）https://commons.wikimedia.org/wiki/File:Paris_-_A_bookshop_with_filled_bookshelves_and_blurred_light_bulbs_hanging_from_the_ceiling.jpg
 - note.jpg：File:Elizabeth Polwhele The frolicks letter page 1 RMC2018 0434.jpg（CC0）https://commons.wikimedia.org/wiki/File:Elizabeth_Polwhele_The_frolicks_letter_page_1_RMC2018_0434.jpg
 - reel.jpg：File:Mriya tape recorder.jpg（CC0）https://commons.wikimedia.org/wiki/File:Mriya_tape_recorder.jpg
