@@ -1,0 +1,419 @@
+'use strict';
+// 剧情选择：接着写。每句话已经起了头，手指顺着往右写，印刷体一路变成自己的字，写到最后一个字就定了。照搬原型 kinds/story/kind.js。
+// 一段文字 = 一个 run：沿着行走的长度叫 a，写到哪叫 s；dw 停了多久，tw 什么时候写的，gone 退掉多少，lo 松手以后退回到哪。
+// 不碰画布和 wx。Model({ W, top, bottom, look, measure(字,字号,粗细), reduced, data, now(), on(名字, 值) })
+const { clamp, mix, smooth } = require('../../q-kit/u.js');
+const { cells, flow, even, punct, TAIL } = require('./type.js');
+
+const BIN = 4;
+const HOLD = 0.42;      // 等结果时，写完以后的动作停在这一刻
+
+const lines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
+
+function Model(o) {
+  const LX = o.W < 350 ? 20 : 28;
+  const TW = o.W - LX * 2;
+  const TOP = o.top;
+  const BOT = o.bottom;
+  const mat = o.look;
+  const sparks = mat === 'survival' || mat === 'cyber';
+  const rate = () => (o.reduced || z.hurry ? 6 : 1);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const z = {
+    v: 0, st: 'in', runs: [], m: null, prev: null, cur: null, z: null, data: null, S: 0, Y: 0, G: 0, pulse: 0, C: [o.W / 2, (TOP + BOT) / 2], hy: [-9, -9], ex: 11, rp: new Float32Array(24), ri: 0, rx: -99, ry: -99, pt: [],
+    mem: {}, path: [], t0: o.now(), act: 0, hint: '', touched: false, dn: false, up: 0, lost: null, armed: null, lure: null, tt: 0, ready: null, fits: true,
+  };
+
+  /* ---------- 排 ---------- */
+  function run(k, text, fs, lh, wt, fair) {
+    const r = { k, fs, lh, wt, lines: [], L: 0, s: 0, gone: 0, text: String(text || ''), lo: 0 };
+    r.text.split('\n').forEach((par) => {
+      if (!par) return;
+      const cs = cells(par, fs, (c) => o.measure(c, fs, wt));
+      (fair ? even : flow)(cs, TW).forEach((ab) => {
+        let w = 0;
+        const a = cs.slice(ab[0], ab[1]).map((c) => { const q = { c: c.c, x: w, w: c.w }; w += c.w; return q; });
+        r.lines.push({ y: 0, x: LX, w, a0: r.L, cs: a });
+        r.L += w;
+      });
+    });
+    r.h = r.lines.length * lh;
+    const n = Math.ceil(r.L / BIN) + 2;
+    r.dw = new Float32Array(n);
+    r.tw = new Float32Array(n).fill(-99);
+    return r;
+  }
+  const place = (r, y) => { r.y = y; r.lines.forEach((l, i) => { l.y = y + i * r.lh; }); return y + r.h; };
+  const sizes = (k) => { const q = Math.min(1, k); return { o: Math.round(20.5 * k * 2) / 2, b: Math.max(13.5, Math.round(16 * q * 2) / 2), t: Math.round(20 * q * 2) / 2, gap: 24 * q, k }; };
+  const own = (text, u) => run('o', text, u.o, u.o * 1.42, 400, true);
+  function make(d, u) {
+    return { t: d.q ? run('t', d.q, u.t, u.t * 1.5, 600, true) : null, b: d.body ? run('b', d.body, u.b, u.b * 1.68, 400) : null, o: d.options.map((x, i) => Object.assign(own(x.label, u), { i, id: x.id })) };
+  }
+  const need = (m, prev, g) => (prev ? prev.h + g : 0) + (m.t ? m.t.h + 6 : 0) + (m.b ? m.b.h : 0) + m.o.reduce((a, r) => a + r.h + g, 0);
+  /** 字号只减不增：后面的段落不会忽大忽小。最小也放不下就回 null，换成能滚的普通文字 */
+  function fit(d, prev) {
+    for (let k = z.z ? z.z.k : 1.36; k > 0.73; k -= 0.04) {
+      const u = sizes(k);
+      if (need(make(d, u), prev, Math.max(k > 0.8 ? 18 : 12, u.gap - 6)) <= BOT - TOP) return u;
+    }
+    return null;
+  }
+  // 提示插在正文和选项之间；放不下就先收紧，再不行先盖住正文
+  function lay(hint) {
+    const { m } = z;
+    const hr = hint ? run('h', hint, z.z.b, z.z.b * 1.55, 500) : null;
+    const n = m.o.length + (z.prev ? 1 : 0);
+    let y = TOP;
+    let room = BOT - TOP - need(m, z.prev, 0) - (hr ? hr.h + 12 : 0);
+    let swap = false;
+    let bare = false;
+    if (hr && room < n * 12) {
+      swap = true;
+      room += m.b ? m.b.h : 0;
+      if (room < n * 12 && m.t) { bare = true; room += m.t.h; }
+    }
+    const g = Math.max(11, Math.min(40, room / Math.max(1, n + 0.8)));
+    z.ex = Math.min(20, g / 2 + 1);
+    z.runs = [];
+    if (z.prev) { y = place(z.prev, y) + Math.min(26, g); z.runs.push(z.prev); }
+    if (m.t && !bare) { y = place(m.t, y) + 6; z.runs.push(m.t); }
+    if (m.b && !swap) { y = place(m.b, y); z.runs.push(m.b); }
+    z.hy = [-9, -9];
+    if (hr) { y = place(hr, y + (swap ? 0 : 12)); hr.s = hr.L; z.runs.push(hr); z.hy = [hr.y, hr.y + hr.h]; }
+    const rest = BOT - y - m.o.reduce((a, r) => a + r.h + g, 0);
+    y += Math.max(0, Math.min(120, rest * 0.5));
+    m.o.forEach((r) => { y = place(r, y + g); z.runs.push(r); });
+    z.hint = hint || '';
+    z.v += 1;
+    keys();
+  }
+  // 每句一个透明按钮，给读屏用
+  function keys() {
+    o.on('keys', z.m.o.map((r) => ({ i: r.i, x: LX - 10, y: r.y - 4, w: TW + 20, h: Math.max(44, r.h + 8), t: r.text, on: r === z.armed || r === z.lost })));
+  }
+
+  function start(d, prev) {
+    const u = fit(d, prev);
+    if (!u) { z.fits = false; return false; }
+    z.z = u;
+    z.data = d;
+    z.prev = prev || null;
+    z.S = 0;
+    z.m = make(d, u);
+    const old = z.mem[d.stepId];
+    z.m.o.forEach((r) => {
+      const c0 = r.lines[0].cs;
+      const q = c0[c0.length > 2 && TAIL.indexOf(c0[0].c) >= 0 ? 1 : 0];
+      r.s0 = Math.min(q.x + q.w + (sparks ? 0 : 2), r.L * 0.45);
+      r.lo = r.s0;
+      r.gone = 1;
+      if (old && old[r.id]) r.dw.set(old[r.id].slice(0, r.dw.length));
+    });
+    Object.assign(z, { cur: null, lost: null, armed: null, st: 'in', ti: o.now(), tt: 0, ready: null, dn: false, auto: null });
+    lay((d.hints || []).slice(-1)[0] || '');
+    o.on('say', [d.q, d.body].filter(Boolean).join('。'));
+    wake();
+    return true;
+  }
+
+  /* ---------- 手 ---------- */
+  const wake = () => { z.act = o.now(); o.on('wake'); };
+  function near(y) {
+    let b = null;
+    let d = 20;
+    z.m.o.forEach((r) => { const k = y < r.y ? r.y - y : y > r.y + r.h ? y - r.y - r.h : 0; if (k < d) { d = k; b = r; } });
+    return b;
+  }
+  function aim(r, X, Y) {
+    let li = Math.max(0, Math.min(r.lines.length - 1, Math.floor((Y - r.y) / r.lh)));
+    let cur = r.lines.findIndex((l) => r.s <= l.a0 + l.w + 0.1);
+    if (cur < 0) cur = r.lines.length - 1;
+    if (li !== cur && Math.abs(Y - (r.lines[cur].y + r.lh / 2)) < r.lh * 0.85) li = cur;
+    const l = r.lines[li];
+    return l.a0 + Math.max(0, Math.min(l.w, X - l.x + 7));
+  }
+  const free = () => z.st === 'go' || z.st === 'in';
+  function down(p) {
+    if (z.dn || !free()) return false;
+    if (z.st === 'in') z.ti -= 9;
+    const r = near(p[1]);
+    if (!r) { if (z.hint && z.st === 'go') lay(''); wake(); return false; }
+    Object.assign(z, { touched: true, lure: null, cur: r, fx: p[0], fy: p[1], dn: true, mv: 0, sd: r.s, auto: null, at: o.now() });
+    o.on('feel', 'touch');
+    if (mat === 'stardust') ripple(p[0], p[1], 1);
+    wake();
+    return true;
+  }
+  function move(p) {
+    if (!z.dn) return;
+    z.mv += Math.hypot(p[0] - z.fx, p[1] - z.fy);
+    if (mat === 'stardust' && Math.hypot(p[0] - z.rx, p[1] - z.ry) > 34) ripple(p[0], p[1], 0.55);
+    z.fx = p[0];
+    z.fy = p[1];
+    wake();
+  }
+  function up(cancel) {
+    if (!z.dn) return;
+    z.dn = false;
+    z.up = o.now();
+    if (!cancel && z.mv < 6 && z.up - z.at < 0.3 && z.st === 'go') tap(z.cur.i);
+    wake();
+  }
+  /** 点一下：自己写到一多半停住；再点一下写完。没交上的那句点一下就写完 */
+  function tap(i) {
+    const r = z.m && z.m.o[i];
+    if (!r || !free() || z.dn) return;
+    if (z.st === 'in') z.ti -= 9;
+    const sure = r === z.lost || r === z.armed;
+    Object.assign(z, { touched: true, lure: null, cur: r, auto: r, to: sure ? r.L : r.lo + (r.L - r.lo) * 0.6 });
+    if (!sure) { z.armed = r; o.on('say', '再点一下写完'); }
+    keys();
+    wake();
+  }
+  function ripple(X, Y, k) { z.rx = X; z.ry = Y; z.rp.set([X, Y, o.now() - z.t0, k], (z.ri++ % 6) * 4); }
+  /** 示范：一句往前探一小截，自己退回去 */
+  function demo() {
+    if (z.st !== 'go' || z.dn || z.auto || z.lure || o.reduced) return false;
+    z.lure = { t: o.now(), i: z.nth = ((z.nth == null ? -1 : z.nth) + 1) % z.m.o.length, n: 1 };
+    wake();
+    return true;
+  }
+
+  /* ---------- 每一帧 ---------- */
+  // 写到第几格就记下时间和停留
+  function ink(r, s, dt, now) {
+    const a = r.s;
+    r.s = Math.min(r.L, s);
+    const b0 = Math.floor(a / BIN);
+    const b1 = Math.min(r.dw.length - 1, Math.floor(r.s / BIN));
+    if (r.s > a) for (let b = b0; b <= b1; b += 1) { if (b > b0 || r.tw[b] < 0) r.tw[b] = now; r.dw[b] = Math.max(r.dw[b], 0.02); }
+    for (let b = -8; b <= 8; b += 1) {
+      const k = b1 + b;
+      if (k < 0 || k >= r.dw.length) continue;
+      r.dw[k] = Math.min(1, r.dw[k] + dt * 0.95 * Math.exp((-b * b) / 15));
+      if (mat !== 'survival' && b1 - k <= 1) r.tw[k] = now;
+    }
+  }
+  const wetTo = (r, s, now) => { for (let b = Math.floor(r.s / BIN); b <= s / BIN; b += 1) r.tw[b] = now; r.s = s; };
+  function pos(r, s) {
+    const l = r.lines.find((q) => s <= q.a0 + q.w) || r.lines[r.lines.length - 1];
+    return [l.x + Math.min(s, l.a0 + l.w) - l.a0, l.y + r.lh / 2];
+  }
+  function puff(P, n) {
+    const cy = mat === 'cyber';
+    for (let i = 0; i < n; i += 1) {
+      const a = rnd() * 6.28;
+      const v = cy ? 40 + rnd() * 120 : 12 + rnd() * 50;
+      z.pt.push({ x: P[0] + (rnd() - 0.5) * 8, y: P[1] + (rnd() - 0.5) * 20, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (cy ? 40 : 14), r: cy ? 1.2 + rnd() * 1.6 : 0.8 + rnd() * 1.7, a: cy ? 1 : 0.85, l: cy ? 0.35 + rnd() * 0.3 : 0.6 + rnd() * 0.5, S: z.S });
+    }
+  }
+
+  // 正文从句尾长出来，再是几句话，各自起个头
+  function enter(now) {
+    const t = now - z.ti;
+    const { m } = z;
+    const fast = o.reduced ? 9 : 1;
+    let a = 0;
+    [m.t, m.b].forEach((r) => {
+      if (!r) return;
+      const v = r === m.t ? 620 : 1250;
+      const tt = (t - a) * fast;
+      if (tt > 0 && r.s < r.L) wetTo(r, Math.min(r.L, tt * v), now);
+      a += (r.L / v) * 0.82;
+    });
+    let done = !m.b || m.b.s >= m.b.L;
+    m.o.forEach((r, i) => {
+      const k = clamp(((t - a * 0.8 - 0.1 - i * 0.13) * fast) / 0.5);
+      r.gone = 1 - k;
+      if (k > 0.3) { const s = Math.min(r.s0, ((k - 0.3) / 0.7) * r.s0); if (s > r.s) ink(r, s, 0.004, now); }
+      if (k < 1) done = false;
+    });
+    if (!done) return;
+    m.o.forEach((r) => { r.gone = 0; r.s = r.s0; });
+    z.st = 'go';
+    if (!z.touched && !o.reduced) z.lure = { t: now + 1.4, i: 0, n: m.o.length * 3 };
+  }
+  function write(c, dt, now) {
+    const to = z.dn ? aim(c, z.fx, z.fy) : z.to;
+    let gap = to - c.s;
+    // 写到行尾，下一行自己先起个头
+    const turn = c.lines.find((l) => l.a0 && Math.abs(c.s - l.a0) < 1.5);
+    if (z.dn && gap <= 0 && turn) gap = Math.min(24, 24 + turn.a0 - c.s);
+    let st = gap <= 0 ? 0 : gap < 90 ? Math.min(gap, Math.max(gap * Math.min(1, dt * 22), 60 * dt)) : (z.dn ? 270 : 520) * dt;
+    // 手走多远才写多远：按住不动只渗一点，按在句尾也不会自己写完
+    if (z.dn) st = Math.max(0, Math.min(st, z.mv < 6 ? 90 * dt : st, z.sd + 8 + z.mv * 1.6 - c.s));
+    const was = c.s;
+    ink(c, was + st, dt, now);
+    z.C = pos(c, c.s);
+    const l = c.lines.find((q) => c.s <= q.a0 + q.w + 0.1);
+    if (sparks && !o.reduced && l && l.cs.some((q) => was < l.a0 + q.x + q.w / 2 && c.s >= l.a0 + q.x + q.w / 2)) puff(z.C, mat === 'cyber' ? 3 : 5);
+    if (z.lost && c !== z.lost && c.s - c.s0 > (c.L - c.s0) * 0.35) { z.lost.lo = z.lost.s0; z.lost = null; keys(); }   // 改主意写别的一句
+    if (c.s >= c.L - 5) commit(c, now);
+    else if (z.auto && c.s >= z.to - 0.5) { z.auto = null; z.up = now + 3; }
+  }
+  function play(dt, now) {
+    const { m } = z;
+    const c = z.cur;
+    const w = z.dn || z.auto;
+    let live = !!w;
+    if (c && w) { write(c, dt, now); if (z.st !== 'go') return true; } else if (now - z.up > 0.75) {
+      if (z.armed) { z.armed = null; keys(); }
+      m.o.forEach((r) => { if (r.s > r.lo) { r.s = Math.max(r.lo, r.s - dt * (260 + (r.s - r.lo) * 1.6)); live = true; } });
+    } else live = true;
+    // 写得越多，别的句子退得越多
+    const pr = c && c !== z.lost ? clamp((c.s - c.s0) / (c.L - c.s0)) : 0;
+    if (c && c.s <= c.lo + 0.5 && !w) z.cur = null;
+    m.o.forEach((r) => {
+      const g = r === c ? 0 : smooth(0, 1, pr) * 0.62;
+      r.gone += (g - r.gone) * Math.min(1, dt * 9);
+      if (Math.abs(g - r.gone) > 0.004) live = true;
+    });
+    if (z.lure && !w) {
+      const q = (now - z.lure.t) / 2.6;
+      if (q >= z.lure.n) z.lure = null;
+      else if (q >= 0) {
+        const r = z.lost || m.o[(z.lure.i + Math.floor(q)) % m.o.length];
+        const e = q % 1;
+        m.o.forEach((x) => {
+          const g = x === r && e < 0.62 ? Math.sin(Math.PI * smooth(0, 0.62, e)) * Math.max(0, Math.min(46, x.L - x.lo - 8)) : 0;
+          const s = x.lo + g;
+          if (s > x.s) wetTo(x, s, now); else x.s = s;
+        });
+      }
+      live = true;
+    }
+    return live;
+  }
+
+  /* ---------- 写完 ---------- */
+  function commit(c, now) {
+    c.s = c.L + 40;
+    z.m.o.forEach((r) => { if (r !== c) { r.s = r.s0; r.g0 = r.gone; } });
+    Object.assign(z, { st: 'set', cur: c, tc: now, tt: 0, ready: null, C: pos(c, c.L), dn: false, auto: null, armed: null, lost: null, lure: null });
+    if (mat === 'stardust') ripple(z.C[0], z.C[1], 1.3);
+    o.on('feel', 'snap');
+    o.on('say', '在等结果');
+    o.on('answer', { index: c.i });
+  }
+  /** 没交上：写好的留着，只有最后一个字退回印刷体；补上它就再交一次。也可以改写别的 */
+  function back() {
+    if (z.st !== 'set' || z.ready) return;
+    const c = z.cur;
+    const cs = c.lines[c.lines.length - 1];
+    const q = cs.cs.filter((x) => !punct(x.c)).pop() || cs.cs[cs.cs.length - 1];
+    c.lo = Math.max(c.s0, cs.a0 + q.x);
+    c.s = Math.min(c.s, c.L);
+    Object.assign(z, { st: 'go', lost: c, cur: null, up: o.now() - 1, G: 0, pulse: 0 });
+    if (!o.reduced) z.lure = { t: o.now() + 1, i: 0, n: 2 };
+    keys();
+    o.on('say', '没交上，点一下再交');
+    wake();
+  }
+  function keep(after) {
+    const c = z.cur;
+    const mm = z.mem[z.data.stepId] = z.mem[z.data.stepId] || {};
+    z.m.o.forEach((r) => { mm[r.id] = r.dw.slice(); });
+    z.path.push({ text: c.text, fs: c.fs, lines: c.lines.map((l) => l.cs.map((q) => q.c).join('')), dwell: Array.from(c.dw, (v) => Math.round(clamp(v) * 9)).join(''), after, dw: c.dw.slice() });
+  }
+  /** 服务器回来了：接着往下写 */
+  function next(d) { if (z.st !== 'set' || z.ready) return; keep(lines(d.body)); z.ready = { d }; o.on('step', { n: z.path.length }); wake(); }
+  /** 走到结局 */
+  function end(text) { if (z.st !== 'set' || z.ready) return; keep(lines(text)); z.ready = { end: true }; o.on('step', { n: z.path.length }); wake(); }
+
+  // 其余几句退掉 → 纸往上走，写好的这句到页顶 → 下一段
+  function settle(dt, now) {
+    const c = z.cur;
+    z.tt += dt * rate();
+    if (!z.ready) z.tt = Math.min(z.tt, HOLD);
+    const t = z.tt;
+    // 等结果：刚写的这句一直没干，湿的那一段来回走；石头上是裂缝里的金线一明一暗
+    const late = now - z.tc - 0.7;
+    if (!z.ready && late > 0 && !o.reduced) {
+      z.pulse = 0.5 - 0.5 * Math.cos(late * 3.4);
+      const at = ((late / 1.5) % 1) * c.dw.length;
+      for (let b = Math.max(0, Math.floor(at) - 6); b < Math.min(c.dw.length, at); b += 1) c.tw[b] = now;
+    } else z.pulse *= Math.max(0, 1 - dt * 5);
+    z.G = Math.max(z.G, smooth(0.05, 1.1, t));
+    z.m.o.forEach((r) => { if (r !== c) r.gone = mix(r.g0, 1, smooth(0, 0.8, t)); });
+    const fade = smooth(0.55, 1.05, t);
+    z.runs.forEach((r) => { if (r === z.prev) r.gone = fade; else if (r.k !== 'o') { r.gone = fade; r.s = r.L * (1 - fade); } });
+    if (!z.ready) return;
+    if (z.ready.end) { if (t >= 1.35) finish(c, now); return; }
+    z.S = (c.y - TOP) * smooth(0, 1, (t - 0.95) / 0.75);
+    if (t < 1.72) return;
+    const p = Object.assign(run('p', c.text, c.fs, c.lh, 400, true), { s: c.L + 40 });
+    p.dw.set(c.dw);
+    z.Y += c.y - TOP;
+    z.S = 0;
+    z.G = 0;
+    if (!start(z.ready.d, p)) o.on('plain');
+  }
+  // 结局：写过的每一句按顺序排回来，成为落进故事的那张
+  function finish(c, now) {
+    const L = z.path.slice(-6);
+    z.one = L.length === 1;
+    if (!z.one) {
+      let y = TOP;
+      const all = L.reduce((a, q) => a + q.lines.length * z.z.o * 1.42 + 16, -16);
+      const u = all > BOT - TOP ? sizes(z.z.k * Math.max(0.5, (BOT - TOP) / all)) : z.z;
+      const rs = L.map((q) => { const r = Object.assign(run('p', q.text, u.o, u.o * 1.42, 400, true), { gone: 0 }); r.s = r.L + 40; const n = r.dw.length; for (let i = 0; i < n; i += 1) r.dw[i] = q.dw[Math.min(q.dw.length - 1, Math.floor((i / n) * q.dw.length))]; return r; });
+      rs.forEach((r, i) => { y = place(r, y + (i ? 16 : 0)); });
+      const last = rs[rs.length - 1];
+      last.tw.set(c.tw.slice(0, last.tw.length));
+      z.runs = rs;
+      z.S = last.y - c.y;
+      z.S0 = z.S;
+      z.Y -= z.S;
+      z.C = [last.lines[0].x + 200, last.y + last.h / 2];
+      z.v += 1;
+    }
+    z.st = 'fin';
+    z.tt = 0;
+    z.tf = now;
+  }
+  function land(dt) {
+    z.tt += dt * rate();
+    z.runs.forEach((r) => { for (let b = 0; b < r.tw.length; b += 1) r.tw[b] -= dt * (o.reduced ? 120 : 5); });   // 先干透，不然留下的是半显的字
+    if (!z.one) z.S = z.S0 * (1 - smooth(0, 0.8, z.tt));
+    z.G = 1;
+    if (z.tt < (z.one ? 0.35 : 1.15)) return;
+    if (z.one) { z.runs = [z.cur]; z.v += 1; }
+    z.S = 0;
+    z.pt = [];
+    z.st = 'over';
+    const a = z.runs[0];
+    const b = z.runs[z.runs.length - 1];
+    o.on('over', { at: { x: 0, y: a.y - 16, w: o.W, h: b.y + b.h - a.y + 32 }, said: z.path.map((q) => ({ text: q.text, fs: q.fs, lines: q.lines, dwell: q.dwell, after: q.after })) });
+  }
+
+  /** 走一帧，返回还要不要下一帧 */
+  function step(dt, now) {
+    let live = true;
+    if (z.st === 'in') enter(now);
+    else if (z.st === 'go') live = play(dt, now);
+    else if (z.st === 'set') settle(dt, now);
+    else if (z.st === 'fin') land(dt);
+    else live = false;
+    for (let i = z.pt.length - 1; i >= 0; i -= 1) {
+      const q = z.pt[i];
+      q.x += q.vx * dt;
+      q.y += q.vy * dt;
+      q.vy += (mat === 'cyber' ? 260 : 150) * dt;
+      q.vx *= 0.97;
+      q.a -= dt / q.l;
+      if (q.a <= 0) z.pt.splice(i, 1); else live = true;
+    }
+    const idle = now - z.act;
+    return live || (z.st !== 'over' && (idle < 3 || ((mat === 'stardust' || mat === 'cyber') && !o.reduced && idle < 12)));
+  }
+
+  start(o.data, null);
+  return {
+    z, step, down, move, up, tap, demo, back, next, end,
+    hint(t) { if ((z.st === 'go' || z.st === 'in') && t && t !== z.hint) { lay(t); wake(); } },
+    skip() { if (z.st === 'set' || z.st === 'fin') { z.hurry = true; wake(); } },
+  };
+}
+
+module.exports = { Model, lines };
