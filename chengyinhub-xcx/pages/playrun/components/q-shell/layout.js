@@ -22,8 +22,8 @@ function note(text, f) {
 }
 const MSG = 44;
 // 题面底边往下多少才是题组件的 top。原型各题自己定的，组件里又各自加了一段，这里减掉，画出来才和原型同高：
-// 排序的条从 y0+52 起（组件自己加 38）；选字、连线 y0+46；分类 y0+61（组件加 10）；选图 y0+58
-const BELOW = { order: 14, spell: 46, match: 46, sorting: 51 };
+// 竹简 y0+47；排序的条从 y0+52 起（组件自己加 38）；选字、连线 y0+46；分类 y0+61（组件加 10）；选图 y0+58
+const BELOW = { choice: 47, order: 14, spell: 46, match: 46, sorting: 51 };
 /** 给题组件的那块地方。qh = 题面真正占的高 */
 function area(f, qh, kind) { return { w: f.w, h: f.h, top: Math.ceil(f.qTop + Math.min(qh, f.qMax) + (BELOW[kind] || 8 + MSG)), bottom: f.bottom, dpr: f.dpr }; }
 /** 整块都归题组件，只让开返回和提示那一行；高的屏再空一点，标题和原型同高（112） */
