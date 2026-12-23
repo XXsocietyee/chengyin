@@ -2,7 +2,7 @@
 'use strict'
 /* 恢复球：左网页右小程序，同一颗随机种子、同一串手势、同一格时间，逐帧对球的位置，再截同一毫秒。
    node compare.js --site <proto/run/site> --pets <pet-art/peng> --out <目录> [--k hp|sta] [--hand] [--reduced] [--look a,b] [--at 100,700] [--size 390x844] [--until end] [--log]
-   网页只在这里改：随机数换成同一串，手机的圆角去掉。产品代码一个字不动。
+   只在这里改：两边的随机数换成同一串，网页手机的圆角去掉。产品代码一个字不动。
    小程序的底图：网页同一毫秒把球那一层藏掉截一张，垫在小程序下面；字单独一层，按组件发的 page.quiet 退、回。 */
 const fs = require('node:fs'), path = require('node:path')
 const XCX = path.resolve(__dirname, '../../../../../chengyinhub-xcx'), SHOT = path.join(XCX, 'scripts/dice-shot')
@@ -21,7 +21,7 @@ async function web(browser, look, dir) {
   const { page, errors, close } = await openPage(browser, { w: 1440, h: 1000, scale: 2, mounts: { '/': o.site } })
   const src = fs.readFileSync(path.join(o.site, 'run.js'), 'utf8'), i = src.indexOf('const HEAL ='), j = src.indexOf('const _hz = hpZero', i)
   if (i < 0 || j < 0) throw new Error('网页源码变了，找不到恢复球那一段')
-  await page.route('**/run.js', (r) => r.fulfill({ contentType: 'text/javascript; charset=utf-8', body: src.slice(0, i) + src.slice(i, j).replace(/Math\.random\(\)/g, 'window.__br()') + src.slice(j) }))
+  await page.route(/\/run\.js(\?|$)/, (r) => r.fulfill({ contentType: 'text/javascript; charset=utf-8', body: src.slice(0, i) + src.slice(i, j).replace(/Math\.random\(\)/g, 'window.__br()') + src.slice(j) }))
   await page.addInitScript(() => { const all = document.getAnimations.bind(document); document.getAnimations = () => all().filter((x) => !x.timeline || x.timeline instanceof DocumentTimeline) })   // 跟着滚动走的那几个，假时间推不动
   await page.addInitScript(`${fs.readFileSync(path.join(SHOT, 'vtime.js'), 'utf8')};window.__vt=makeVTime(true);${require(path.join(XCX, 'pages/playrun/components/run-ball/engine/sim.js')).rng.toString()};window.__br=rng(${SEED});`)
   await page.goto(`${SITE}/index.html`)
@@ -72,7 +72,7 @@ async function mini(browser, look, shots, dir, html) {
   await page.evaluate(async ([look, pal, reduced, scene, w, h, SEED, F]) => {
     await SHOT.open({ scene, look, pal, pet: 'peng', reduced, force: reduced ? ['reduced'] : [], w, h })
     const vt = SHOT.vt, find = () => { for (const e of document.querySelectorAll('#phone *')) { const i = e.inst; if (!i) continue; for (const c of [i, ...Object.values(i)]) if (c && typeof c === 'object' && c._game && c._game.sim) return c } return null }
-    vt.Date.now = () => SEED; for (let i = 0; i < 200 && !(window.__b = find()); i++) await vt.adv(F, F)
+    for (let i = 0; i < 200 && !(window.__b = find()); i++) await vt.adv(F, F)
     if (!window.__b) throw new Error('球没起来'); const T0 = 1798000000000; vt.Date.now = () => T0 + vt.now(); window.__g = window.__b._game; window.__path = []
   }, [look, o.pal, !!o.reduced, o.k, o.w, o.h, SEED, F])
   const ks = o.w / 390, by = new Map(shots.map((s) => [s.n, s])), out = []
@@ -103,7 +103,8 @@ function diff(a, b) {
   // 小程序的宠物图：缺的动作用网页自己的
   o.stage = path.join(path.resolve(o.out), '_pets'); fs.mkdirSync(o.stage, { recursive: true })
   for (const [dir, list] of [[path.join(o.site, 'pet')], [o.pets]].map(([d]) => [d, fs.readdirSync(d)])) list.filter((f) => f.endsWith('.webp')).forEach((f) => { for (const t of ['', 'peng/']) { fs.mkdirSync(path.join(o.stage, t), { recursive: true }); fs.copyFileSync(path.join(dir, f), path.join(o.stage, t, f.replace('.webp', '@small.webp'))) } })
-  const page = buildPage(__dirname, true), html = page.html, browser = await launch(), book = {}
+  const page = buildPage(__dirname, true), html = page.html.replace('seed: Date.now() % 1e9', 'seed: ' + SEED), browser = await launch(), book = {}
+  if (html === page.html) throw new Error('小程序的种子没换上')
   try {
     await Promise.all(o.looks.map(async (look) => {
       const dir = path.resolve(o.out, look); fs.mkdirSync(dir, { recursive: true })
