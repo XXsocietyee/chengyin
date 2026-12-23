@@ -16,8 +16,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.aopalliance.intercept.MethodInterceptor;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.config.BeanPostProcessor;
@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** 故意写坏三处,看这一套会不会报、报的是不是那个地方。真的产品代码没动,坏的是套在外面的替身。 */
+@ExtendWith(OwnClasses.class)
 class CatchesMistakesTest {
 
     enum Broken { NONE, EXTRA_NULL, READS_LIVE_TOPIC, FIRST_MISTAKE_COSTS }
@@ -37,7 +38,6 @@ class CatchesMistakesTest {
     private static Broken broken = Broken.NONE;
     private static final Set<Object> SEEN = new HashSet<>();
 
-    @AfterEach void whole() { broken = Broken.NONE; SEEN.clear(); }
 
     @Configuration
     static class Stands {
@@ -125,6 +125,7 @@ class CatchesMistakesTest {
 
     private static List<String> run(String key, Broken how, boolean withSql) throws Exception {
         broken = how;
+        SEEN.clear();
         return Golden.compare(key, Golden.play(key, "oldRun".equals(key), Stands.class), withSql);
     }
 

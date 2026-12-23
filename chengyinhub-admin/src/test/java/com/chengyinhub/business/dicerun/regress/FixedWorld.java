@@ -1,8 +1,5 @@
 package com.chengyinhub.business.dicerun.regress;
 
-import java.lang.instrument.ClassFileTransformer;
-import java.lang.instrument.Instrumentation;
-import java.security.ProtectionDomain;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
@@ -25,7 +22,6 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import net.bytebuddy.agent.ByteBuddyAgent;
 import net.bytebuddy.jar.asm.ClassReader;
 import net.bytebuddy.jar.asm.ClassVisitor;
 import net.bytebuddy.jar.asm.ClassWriter;
@@ -35,7 +31,7 @@ import net.bytebuddy.jar.asm.Opcodes;
 
 /**
  * 时间、随机数、单号、骰子都定死:把产品类里「现在几点」「来个随机数」这些调用换到这里来。
- * 产品代码一行不改;关上以后({@link #off})每个调用照旧走 JDK 原来的,不影响同一个 JVM 里别的测试。
+ * 产品代码一行不改;只换 {@link OwnClasses} 自己装的那一份,同一个进程里别的测试用的类碰都不碰。
  */
 public final class FixedWorld {
 
@@ -52,27 +48,12 @@ public final class FixedWorld {
             .map(m -> m.getName() + net.bytebuddy.jar.asm.Type.getMethodDescriptor(m)).collect(Collectors.toSet());
 
     private static volatile boolean on;
-    private static boolean installed;
     private static long millis;
     private static long ids;
     private static Random random = new Random(1);
     private static final Deque<Integer> D20 = new ArrayDeque<>();
 
     private FixedWorld() { }
-
-    /** 换掉调用。已经加载过的产品类也重新换一遍,所以跟别的测试谁先谁后都行。 */
-    static synchronized void install() throws Exception {
-        if (installed) return;
-        Instrumentation inst = ByteBuddyAgent.install();
-        inst.addTransformer(new Rewrite(), true);
-        List<Class<?>> loaded = new ArrayList<>();
-        for (Class<?> c : inst.getAllLoadedClasses()) {
-            if (mine(c.getName().replace('.', '/')) && !c.isInterface() && !c.isArray() && !c.isHidden()
-                    && inst.isModifiableClass(c)) loaded.add(c);
-        }
-        if (!loaded.isEmpty()) inst.retransformClasses(loaded.toArray(new Class<?>[0]));
-        installed = true;
-    }
 
     static void on(Instant start) {
         millis = start.toEpochMilli();
@@ -164,25 +145,19 @@ public final class FixedWorld {
     }
 
     // ---------- 改字节码 ----------
-    private static final class Rewrite implements ClassFileTransformer {
-        @Override
-        public byte[] transform(ClassLoader loader, String name, Class<?> type, ProtectionDomain domain, byte[] bytes) {
-            if (!mine(name)) return null;
-            try {
-                ClassReader in = new ClassReader(bytes);
-                ClassWriter out = new ClassWriter(in, ClassWriter.COMPUTE_MAXS);
-                boolean[] changed = {false};
-                in.accept(new ClassVisitor(Opcodes.ASM9, out) {
-                    @Override
-                    public MethodVisitor visitMethod(int access, String method, String desc, String sig, String[] ex) {
-                        return new Calls(super.visitMethod(access, method, desc, sig, ex), changed);
-                    }
-                }, 0);
-                return changed[0] ? out.toByteArray() : null;
-            } catch (Throwable broken) {
-                throw new IllegalStateException("定时间失败:" + name, broken);
+    /** 产品类换好的字节码;不用换的原样还回去。 */
+    static byte[] rewrite(String name, byte[] bytes) {
+        if (!mine(name)) return bytes;
+        ClassReader in = new ClassReader(bytes);
+        ClassWriter out = new ClassWriter(in, ClassWriter.COMPUTE_MAXS);
+        boolean[] changed = {false};
+        in.accept(new ClassVisitor(Opcodes.ASM9, out) {
+            @Override
+            public MethodVisitor visitMethod(int access, String method, String desc, String sig, String[] ex) {
+                return new Calls(super.visitMethod(access, method, desc, sig, ex), changed);
             }
-        }
+        }, 0);
+        return changed[0] ? out.toByteArray() : bytes;
     }
 
     private static final class Calls extends MethodVisitor {

@@ -3,7 +3,6 @@ package com.chengyinhub.business.dicerun.regress;
 import com.chengyinhub.business.service.IWxContentSecurityService;
 import com.chengyinhub.common.core.domain.entity.AppUser;
 import com.chengyinhub.common.core.domain.model.LoginAppUser;
-import com.chengyinhub.common.utils.spring.SpringUtils;
 import com.chengyinhub.framework.config.AppMediaOutputConfiguration;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.lang.reflect.InvocationHandler;
@@ -195,19 +194,16 @@ final class Stage implements AutoCloseable {
     final FakeDb db;
     final ConfigurableApplicationContext app;
     final ObjectMapper json;
-    private final Object[] mine;
     private final Map<Class<?>, MockMvc> web = new LinkedHashMap<>();
 
     /** swaps:只给「故意写坏」那几条用,把某一个 bean 换成写坏的。 */
     Stage(Class<?>... swaps) throws Exception {
-        FixedWorld.install();
         TimeZone home = TimeZone.getDefault();
         TimeZone.setDefault(SHANGHAI);
         Map<String, String> before = new LinkedHashMap<>();
         for (String k : new String[]{"spring.devtools.restart.enabled", "org.springframework.boot.logging.LoggingSystem"}) before.put(k, System.getProperty(k));
         System.setProperty("spring.devtools.restart.enabled", "false");
         System.setProperty("org.springframework.boot.logging.LoggingSystem", "none");
-        Object[] outside = statics(null);
         db = FakeDb.empty(repo());
         Class<?>[] sources = new Class<?>[swaps.length + 1];
         sources[0] = Wiring.class;
@@ -222,26 +218,13 @@ final class Stage implements AutoCloseable {
                 .run();
         json = app.getBean(ObjectMapper.class);
         before.forEach((k, v) -> { if (v == null) System.clearProperty(k); else System.setProperty(k, v); });
-        mine = statics(outside);
         TimeZone.setDefault(home);
-    }
-
-    /** SpringUtils 把容器记在静态字段里:进来换成自己的,出去放回原样,不碍着同一个 JVM 里别的测试。 */
-    private static Object[] statics(Object[] put) {
-        Object[] had = new Object[2];
-        String[] names = {"beanFactory", "applicationContext"};
-        for (int i = 0; i < 2; i++) {
-            had[i] = ReflectionTestUtils.getField(SpringUtils.class, names[i]);
-            if (put != null) ReflectionTestUtils.setField(SpringUtils.class, names[i], put[i]);
-        }
-        return had;
     }
 
     interface Doing<T> { T run() throws Exception; }
 
-    /** 时间定住、容器换成自己的,做完全部放回去。 */
+    /** 时区换成线上的,做完放回去。 */
     synchronized <T> T inside(Doing<T> doing) throws Exception {
-        Object[] outside = statics(mine);
         TimeZone home = TimeZone.getDefault();
         TimeZone.setDefault(SHANGHAI);
         try {
@@ -249,7 +232,6 @@ final class Stage implements AutoCloseable {
         } finally {
             SecurityContextHolder.clearContext();
             FixedWorld.off();
-            statics(outside);
             TimeZone.setDefault(home);
         }
     }
