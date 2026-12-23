@@ -126,7 +126,7 @@ function restDie(S, {n, x, d, scale, off: dark}) {
     hop(v) { B.kick(.35); if (S.reduced) return; vy = v || 9; y = Math.max(y, .001); },
     roll(q) {
       const big = +q > 20, k = big ? 20 : Math.max(1, Math.round(+q)), dd = -V.dz - h[2], x0 = h[0] - V.dx, F = field(V, {near: dd - 3.2 * R, far: dd + 1.6 * R}); if (act) act.skip();
-      B.light(false); B.tint(null); B.tex(null); B.want('heat', .4, 8); F.walls[0] = [1, 0, x0 - 2.6 * R]; F.walls[1] = [-1, 0, -x0 - 2.6 * R]; y = vy = 0;
+      B.light(false); B.tint(null); B.tex(null); B.want('heat', .4, 8); F.walls[0] = [1, 0, x0 - 2.6 * R]; F.walls[1] = [-1, 0, -x0 - 2.6 * R]; F.pen = [x0 - 1.617 * R, x0 + 1.617 * R]; y = vy = 0;
       const a = act = createRoll(S, B, {field: F, still: S.reduced, len: 1.3, beat() {}, launch: (p, r) => ({power: .4, v: [(r() - .5) * 5, 15 * Math.sqrt(R / RAD), (r() - .5) * 4], w: [(r() - .5) * 26, (r() - .5) * 10, (r() - .5) * 26]})});
       return a.land(k).then(() => { if (!on) return q; if (act === a) act = null; num = q; h[0] = B.p[0]; h[2] = B.p[2]; if (big) B.tex(String(q)); B.light(true, S.reduced); return q; });
     },

@@ -55,6 +55,7 @@ function spot(o, x, d, y) {
   const R = o.R, half = q => lateral(o.cam, q) - R - 16 * q / o.cam.f, lap = (p, q) => { let m = 0; if (o.avoid) { const k = o.cam.f / q, X = p * k, Y = (o.cam.eye - y) * k; for (const a of o.avoid) m = Math.max(m, a.r + R * k + 6 - Math.hypot(X - a.x, Y - a.y)); } return m; };
   let d1 = clamp(d, o.zone.near + R, o.zone.far), x1 = clamp(x, -half(d1), half(d1));
   if (lap(x1, d1) > 0) { let bd = 1e9, bx = x1, bz = d1; for (let j = 0; j <= 16; j++) for (let i = 0; i <= 16; i++) { const q = o.zone.near + R + (o.zone.far - o.zone.near - R) * j / 16, h = half(q), p = -h + 2 * h * i / 16, m = Math.hypot(p - x, q - d) + lap(p, q) * 9; if (m < bd) { bd = m; bx = p; bz = q; } } x1 = bx; d1 = bz; }
+  if (o.pen) x1 = clamp(x1, o.pen[0], o.pen[1]);   // 只许在自己那一圈里：平放、转正以后，最外面那个角也不出圈
   return {x: x1, d: d1, lap: lap(x1, d1), out: Math.hypot(x1 - x, d1 - d)};
 }
 /* 只要停稳了就能用，差多少都记成分：歪了几度、出界多少、压到别人多少。分低的先挑，剩下那点差在滚得快的时候摊掉 */

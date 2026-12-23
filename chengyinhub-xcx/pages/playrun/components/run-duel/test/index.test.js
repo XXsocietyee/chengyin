@@ -1,0 +1,34 @@
+/* 组件外壳：假的 wx、假的页面，量画布怎么建、怎么换、怎么还 */
+'use strict';
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), vm = require('vm'), { canvas } = require('../../run-die/test/fake.js'), { ground } = require('./fake/ground.js'), { createServer, CASES } = require('../demo.js');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+global.Behavior = d => d; let def; const wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, screenHeight: 844, statusBarHeight: 47, pixelRatio: 3, safeArea: { bottom: 810 } }), getMenuButtonBoundingClientRect: () => ({ left: 296, bottom: 87, width: 87 }), createOffscreenCanvas: () => { throw new Error('没有'); } };
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../index.js'), 'utf8'), { require: q => require(path.join(__dirname, '..', q)), Component: d => { def = d; }, wx, setTimeout, clearTimeout, Object, Math });
+function mount(o) {
+  const ev = [], cvs = new Map(), pet = ground(390, 844), all = Object.assign({}, def.behaviors[0].properties, def.properties), c = { data: JSON.parse(JSON.stringify(def.data)), ev, cvs, pet, triggerEvent: (n, d) => ev.push([n, d]), selectComponent: () => pet };
+  Object.keys(all).forEach(k => { c.data[k] = all[k].value; }); c.properties = c.data; Object.assign(c, def.behaviors[0].methods, def.methods);
+  const raf = () => { const v = canvas(); v.requestAnimationFrame = f => { v.live.raf = (v.live.raf || 0) + 1; return setTimeout(() => { v.live.raf--; f(); }, 8); }; v.cancelAnimationFrame = id => { v.live.raf--; clearTimeout(id); }; return v; };
+  c.setData = (q, f) => { for (const k in q) { const m = /^(\w+)\[(\d+)\]\.(\w+)$/.exec(k); if (m) c.data[m[1]][m[2]] && (c.data[m[1]][m[2]][m[3]] = q[k]); else c.data[k] = q[k]; } if (f) setTimeout(f, 0); };
+  c.createSelectorQuery = () => { const a = []; const q = { select: s => ({ boundingClientRect() { a.push(() => ({ left: 0, top: 0, width: 390, height: 844 })); return q; }, fields() { a.push(() => { if (!c.data.live || !c.data.cvs.length) return null; const id = c.data.cvs[0]; if (!cvs.has(id)) cvs.set(id, raf()); return { node: cvs.get(id) }; }); return q; } }), exec: f => setTimeout(() => f(a.map(g => g())), 0) }; return q; };
+  c.set = q => { Object.assign(c.data, q); for (const k in q) { const f = def.observers[k]; if (f) f.call(c, q[k]); } if ('look' in q || 'pal' in q) def.observers['look, pal'].call(c, c.data.look, c.data.pal); };
+  def.lifetimes.attached.call(c); c.v = createServer(CASES[o.name]); c.set(Object.assign({ look: 'paper', run: c.v.state(), data: { kind: CASES[o.name].kind } }, o.more)); c.set({ show: true }); return c;
+}
+const left = c => [...c.cvs.values()].map(v => Object.values(v.live).reduce((a, b) => a + b, 0));
+test('建一块、丢了换一块、收掉全还；一直只有一块掷骰画布；不铺底色', async () => {
+  const c = mount({ name: 'mid-win' }); await wait(60); assert.ok(c._s); assert.equal(c.data.cvs.length, 1); assert.equal(c.cvs.size, 1); assert.equal(c.data.flat, false); assert.ok(!/--bg/.test(c.data.ink)); const one = [...c.cvs.values()][0]; one.lost = true; await wait(120); assert.equal(c.cvs.size, 2); assert.equal(c.data.cvs.length, 1); await wait(300); assert.equal(c.data.flat, false, '换回立体的'); assert.equal(left(c)[0], 0, '旧的那块不许剩东西');
+  c.cvs.get(c.data.cvs[0]).lost = true; await wait(400); c.cvs.get(c.data.cvs[0]).lost = true; await wait(300); assert.equal(c.cvs.size, 3, '最多换两次'); assert.equal(c.data.flat, true); assert.ok(c._s.busy, '平面的也在走');
+  def.lifetimes.detached.call(c); await wait(40); assert.deepEqual(left(c), [0, 0, 0]); assert.equal(c._timers.length, 0); assert.equal(c._s, null);
+});
+test('刚进来就拆掉、快速开关：什么都不剩', async () => {
+  for (const ms of [0, 1, 4, 30]) { const c = mount({ name: 'mid-win' }); await wait(ms); c.set({ show: false }); await wait(ms); def.lifetimes.detached.call(c); await wait(30); assert.ok(left(c).every(n => n === 0), left(c).join()); assert.equal(c._s, null); }
+});
+test('拎着时页面隐藏：放回手里，不发请求；hold 放开才轮到玩家；换配色不重来', async () => {
+  const c = mount({ name: 'mid-win', more: { hold: true } }); await wait(900); assert.equal(c.data.hand, false); assert.equal(c._s.flow.st, 'in'); c.set({ hold: false }); await wait(60); assert.equal(c.data.hand, true); const p = c._s.die.at(), e = (x, y) => ({ touches: [{ clientX: x, clientY: y }], changedTouches: [{ clientX: x, clientY: y }] }); c.onDown(e(p.x, p.y)); c.onMove(e(p.x + 30, p.y - 60)); await wait(40); assert.equal(c._s.flow.held, true); def.pageLifetimes.hide.call(c); assert.equal(c.ev.filter(q => q[0] === 'act').length, 0); const n = c.cvs.get(c.data.cvs[0]).live.raf; assert.equal(n, 0, '后台不许跑'); def.pageLifetimes.show.call(c); await wait(60); assert.equal(c._s.flow.st, 'wait'); assert.equal(c.data.hand, true);
+  c.set({ pal: 'yellow' }); await wait(60); assert.equal(c._s.flow.st, 'wait'); assert.equal(c._s.scene.pal, 'yellow'); assert.equal(c.data.flat, false); assert.equal(c.cvs.size, 1); def.lifetimes.detached.call(c); await wait(20); assert.deepEqual(left(c), [0]);
+});
+test('物件图：给了用给的，没给、没加载出来用爪印', async () => {
+  const c = mount({ name: 'mid-win', more: { data: { kind: 'mid', icons: { deed: { 1: 'https://x/cup.png' } } } } }); await wait(60); const row = c.data.row, i = row.findIndex(b => b.k === 'deed'); assert.equal(row[i].src, 'https://x/cup.png'); assert.equal(row[i + 1].src, c.data.art.paw); c.onLostPic({ currentTarget: { dataset: { i } } }); await wait(40); assert.equal(c.data.row[i].src, c.data.art.paw); def.lifetimes.detached.call(c);
+});
+test('连演 30 次：画布、程序、贴图、定时器都不涨', async () => {
+  const c = mount({ name: 'mid-win', more: { reduced: true } }); for (let i = 0; i < 30; i++) { await wait(12); if (i % 3 === 0 && c._s) c._s.flow.cast(); await wait(4); c._free(); c.set({ show: true }); } def.lifetimes.detached.call(c); await wait(30); assert.ok(left(c).every(n => n === 0)); assert.equal(c._timers.length, 0);
+});
