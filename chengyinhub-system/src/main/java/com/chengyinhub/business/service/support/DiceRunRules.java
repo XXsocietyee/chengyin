@@ -1,32 +1,90 @@
 package com.chengyinhub.business.service.support;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
 
 /**
- * 掷骰一局的配置(合同第 6 节)。
- * 替身:只有 DiceRunEngine 用得到的数字,不做校验,也没有 normalize / frozen / text;合并时用 M2-c 的。
+ * 掷骰一局的配置(journeyRules.diceRun,合同 contract/dice-run 第 6 节)。不可变,不查库。
+ *
+ * <p>一局开了以后只能走 {@link #frozen}:快照里没有就是不掷,绝不回退去读主题现在的配置。
  */
 public final class DiceRunRules {
+    public static final String KEY = "diceRun";
+    public static final int VERSION = 1;
+
+    /** 一栏文字最多多少字;分段写的,几段合起来算。和发布者那张表(run-rules/form.js)同一个数。 */
+    static final int MAX_TEXT = 600;
+    static final int MAX_TITLE = 40;
+    static final int MAX_WORD = 6;
+    static final int MAX_LINES = 40;
+    static final int MAX_STOP = 999;
+    static final int MAX_BYTES = 40 * 1024;
+
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final String DEFAULT_PET = "peng";
+    private static final Map<String, String> PETS = new HashMap<String, String>();
+    static {
+        PETS.put("peng", "阿蓬");
+        PETS.put("douya", "豆芽");
+        PETS.put("gudu", "咕嘟");
+        PETS.put("mashu", "麻薯");
+        PETS.put("mian", "绵绵");
+    }
+    /** 支线的题:题型 → 现有的哪几种玩法。 */
+    private static final Map<String, List<String>> KITS = new LinkedHashMap<String, List<String>>();
+    static {
+        KITS.put("choice", Arrays.asList("qa"));
+        KITS.put("image", Arrays.asList("qa"));
+        KITS.put("spell", Arrays.asList("hangman", "qa"));
+        KITS.put("order", Arrays.asList("sort"));
+        KITS.put("match", Arrays.asList("match"));
+        KITS.put("sorting", Arrays.asList("classify"));
+        KITS.put("story", Arrays.asList("branch"));
+    }
 
     public final int startNeed;
     public final int midNeed;
     public final int endNeed;
     public final int afterStop;
     public final int afterLine;
-    public final String afterKey;
     public final String afterChapter;
+    public final String afterKey;
     public final int healHp;
     public final int healSta;
     public final int healHits;
+    /** 台词:作者没写的已经填成默认那句,还带着 {pet}。 */
+    public final String lead;
+    public final String sayStart;
+    public final String sayMid;
+    public final String sayEnd;
+    public final String miss;
+    /** 没写就是空串。 */
+    public final String clue;
     public final boolean hasClue;
     public final boolean hasSide;
     public final boolean hasSideQuestion;
+    /** 没有支线:标题和礼物是空串,段落是空的。 */
+    public final String sideTitle;
+    public final List<String> sideLines;
+    public final String sideGift;
+    /** 圆满、遗憾各接哪几段;没写是空的。 */
+    public final List<String> win;
+    public final List<String> lose;
+    /** 结局代码 → 这个结局的遗憾版,整段换掉。 */
+    public final Map<String, List<String>> bad;
     /** null = 每一站;空 = 哪站都不。 */
     public final List<Integer> staStops;
     public final List<Integer> luckStops;
@@ -34,6 +92,7 @@ public final class DiceRunRules {
     public final List<Integer> safeStops;
     public final List<Integer> quietStops;
     public final List<Integer> noBallStops;
+    private final JsonNode sideQuestion;
 
     private DiceRunRules(JsonNode c) {
         startNeed = c.path("startNeed").asInt(11);
@@ -41,33 +100,298 @@ public final class DiceRunRules {
         endNeed = c.path("endNeed").asInt(22);
         afterStop = c.path("afterStop").asInt(3);
         afterLine = c.path("afterLine").asInt(1);
-        afterKey = c.path("afterKey").asText("");
         afterChapter = c.path("afterChapter").asText("");
+        afterKey = c.path("afterKey").asText("");
         healHp = c.path("heal").path("hp").asInt(2);
         healSta = c.path("heal").path("sta").asInt(3);
         healHits = c.path("heal").path("hits").asInt(3);
-        hasClue = !c.path("clue").asText("").trim().isEmpty();
-        hasSide = c.path("side").isObject();
-        hasSideQuestion = c.path("side").path("question").isObject();
-        staStops = stops(c.path("staStops"), null);
-        luckStops = stops(c.path("luckStops"), null);
-        itemStops = stops(c.path("itemStops"), null);
-        safeStops = stops(c.path("safeStops"), Collections.<Integer>emptyList());
-        quietStops = stops(c.path("quietStops"), Collections.<Integer>emptyList());
-        noBallStops = stops(c.path("noBallStops"), Collections.<Integer>emptyList());
+        lead = said(c, "lead", "跟我摇骰子\n决定你的点数");
+        sayStart = said(c, "sayStart", "掷到 " + startNeed + "，我给你看样东西。");
+        sayMid = said(c, "sayMid", "那边好像有东西，要不要看看？");
+        sayEnd = said(c, "sayEnd", "最后一次，我陪你掷。");
+        miss = said(c, "miss", "{pet}绕了一圈回来，什么也没找着。");
+        clue = c.path("clue").asText("").trim();
+        hasClue = !clue.isEmpty();
+        JsonNode side = c.path("side");
+        hasSide = side.isObject();
+        sideTitle = side.path("title").asText("");
+        sideLines = texts(side.path("lines"));
+        sideGift = side.path("gift").asText("");
+        sideQuestion = side.path("question").isObject() ? side.path("question").deepCopy() : null;
+        hasSideQuestion = sideQuestion != null;
+        win = texts(c.path("win"));
+        lose = texts(c.path("lose"));
+        Map<String, List<String>> regrets = new LinkedHashMap<String, List<String>>();
+        for (JsonNode row : c.path("bad")) regrets.put(row.path("endingId").asText(), texts(row.path("lines")));
+        bad = Collections.unmodifiableMap(regrets);
+        staStops = stopList(c.path("staStops"), null);
+        luckStops = stopList(c.path("luckStops"), null);
+        itemStops = stopList(c.path("itemStops"), null);
+        safeStops = stopList(c.path("safeStops"), Collections.<Integer>emptyList());
+        quietStops = stopList(c.path("quietStops"), Collections.<Integer>emptyList());
+        noBallStops = stopList(c.path("noBallStops"), Collections.<Integer>emptyList());
     }
 
+    /** 这一局开局时冻住的那一份。快照里没有、没开、快照读不出来,都是 null = 不掷。 */
+    public static DiceRunRules frozen(String configSnapshotJson) {
+        return published(NodeJourneySnapshot.journeyRules(configSnapshotJson));
+    }
+
+    /** 还没开局时看主题已发布的那一份。没有、没开回 null。 */
     public static DiceRunRules published(String journeyRulesJson) {
-        if (journeyRulesJson == null) return null;
+        // 绝大多数主题没有掷骰:先看有没有这个字,不为它们多解析一次
+        if (journeyRulesJson == null || !journeyRulesJson.contains("\"" + KEY + "\"")) return null;
         try {
-            JsonNode dice = JSON.readTree(journeyRulesJson).path("diceRun");
-            return dice.path("enabled").asBoolean() ? new DiceRunRules(dice) : null;
-        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
-            throw new IllegalArgumentException("掷骰配置读不出来", e);
+            JsonNode rules = JSON.readTree(journeyRulesJson);
+            JsonNode dice = rules == null ? null : rules.get(KEY);
+            return dice != null && dice.path("enabled").asBoolean(false) ? new DiceRunRules(dice) : null;
+        } catch (JsonProcessingException unreadable) {
+            throw new IllegalArgumentException("掷骰配置读不出来", unreadable);
         }
     }
 
-    private static List<Integer> stops(JsonNode list, List<Integer> absent) {
+    /** 支线那道题 {kind, kit, config},带着答案;没有是 null。每次给一份新的,改了不影响配置。 */
+    public JsonNode sideQuestion() {
+        return sideQuestion == null ? null : sideQuestion.deepCopy();
+    }
+
+    /** 把 {pet} 换成这一局那只宠物的名字;不认识的当阿蓬。 */
+    public static String text(String raw, String pet) {
+        if (raw == null) return null;
+        return raw.replace("{pet}", petName(pet));
+    }
+
+    public static String petName(String pet) {
+        String name = PETS.get(pet);
+        return name == null ? PETS.get(DEFAULT_PET) : name;
+    }
+
+    /**
+     * 作者写的那一份 → 稳定的一份:去空白、去不认识的字段、补上数字的默认值,再规范化一次不变。
+     * 没写或者没开回 null,主题里就没有这个字段。写错了抛 {@link IllegalArgumentException},话是给发布者看的。
+     */
+    public static ObjectNode normalize(JsonNode raw) {
+        if (raw == null || raw.isNull() || raw.isMissingNode()) return null;
+        if (!raw.isObject()) throw bad("掷骰", "内容不对，请重新填一次");
+        JsonNode enabled = raw.get("enabled");
+        if (enabled != null && !enabled.isNull() && !enabled.isBoolean()) throw bad("掷骰", "开关只能是开或关");
+        if (enabled == null || !enabled.asBoolean(false)) return null;
+
+        ObjectNode out = JSON.createObjectNode();
+        out.put("enabled", true);
+        number(raw, out, "startNeed", "开局要掷到", 5, 20, 11);
+        number(raw, out, "midNeed", "路上要凑到", 8, 26, 16);
+        number(raw, out, "endNeed", "结尾要凑到", 8, 30, 22);
+        number(raw, out, "afterStop", "骰子放在第几站之后", 1, MAX_STOP, 3);
+        number(raw, out, "afterLine", "骰子放在第几段之后", 1, MAX_STOP, 1);
+        String chapter = id(raw, "afterChapter", "骰子放在哪一章");
+        String key = id(raw, "afterKey", "骰子放在哪一段");
+        if (!chapter.isEmpty() && key.isEmpty()) throw bad("骰子放在哪一段", "选了章，还要选这一章里的一段");
+        if (!chapter.isEmpty()) out.put("afterChapter", chapter);
+        if (!key.isEmpty()) out.put("afterKey", key);
+        text(raw, out, "lead", "开场那句话", MAX_TEXT);
+        text(raw, out, "sayStart", "开局前说的话", MAX_TEXT);
+        text(raw, out, "sayMid", "路上掷之前说的话", MAX_TEXT);
+        text(raw, out, "sayEnd", "结尾掷之前说的话", MAX_TEXT);
+        text(raw, out, "clue", "线索", MAX_TEXT);
+        text(raw, out, "miss", "路上没掷过接的那句", MAX_TEXT);
+        side(raw.get("side"), out);
+        lines(raw, out, "win", "圆满的收尾");
+        lines(raw, out, "lose", "遗憾的收尾");
+        regrets(raw.get("bad"), out);
+        JsonNode heal = raw.get("heal");
+        if (heal != null && !heal.isNull() && !heal.isObject()) throw bad("归零以后", "内容不对，请重新填一次");
+        ObjectNode healOut = out.putObject("heal");
+        number(heal, healOut, "hp", "没心了撞回几颗", 1, 5, 2);
+        number(heal, healOut, "sta", "没体力了撞回几格", 1, 5, 3);
+        number(heal, healOut, "hits", "每一格撞几下", 1, 6, 3);
+        stops(raw, out, "staStops", "扣体力的站", true);
+        stops(raw, out, "luckStops", "给幸运的站", true);
+        stops(raw, out, "itemStops", "送道具的站", true);
+        stops(raw, out, "safeStops", "答错不扣生命的站", false);
+        stops(raw, out, "quietStops", "宠物安静的站", false);
+        stops(raw, out, "noBallStops", "路上不弹撞球的站", false);
+        if (out.toString().getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) {
+            throw bad("掷骰", "写的字太多了，支线的题或收尾删短一些");
+        }
+        return out;
+    }
+
+    /** 排序题拼出来的大词:没填返回 null;支线和站点上的排序题用同一条规则。 */
+    public static String word(JsonNode sort) {
+        JsonNode word = sort == null ? null : sort.get("word");
+        if (word == null || word.isNull()) return null;
+        if (!word.isTextual()) throw bad("排序题拼出来的词", "要填文字");
+        String value = word.asText().trim();
+        if (value.codePointCount(0, value.length()) > MAX_WORD) throw bad("排序题拼出来的词", "最多 " + MAX_WORD + " 个字");
+        return value.isEmpty() ? null : value;
+    }
+
+    private static void side(JsonNode raw, ObjectNode out) {
+        if (raw == null || raw.isNull()) return;
+        if (!raw.isObject()) throw bad("支线", "内容不对，请重新填一次");
+        ObjectNode side = JSON.createObjectNode();
+        text(raw, side, "title", "支线的名字", MAX_TITLE);
+        lines(raw, side, "lines", "支线的故事");
+        text(raw, side, "gift", "做完支线多的那段", MAX_TEXT);
+        ObjectNode question = question(raw.get("question"));
+        if (question != null) side.set("question", question);
+        if (side.isEmpty()) return;
+        if (!side.has("title")) throw bad("支线的名字", "还没填");
+        if (!side.has("lines")) throw bad("支线的故事", "至少写一段");
+        out.set("side", side);
+    }
+
+    private static ObjectNode question(JsonNode raw) {
+        if (raw == null || raw.isNull()) return null;
+        String field = "支线的题";
+        if (!raw.isObject()) throw bad(field, "内容不对，请重新填一次");
+        String kind = raw.path("kind").asText("");
+        List<String> kits = KITS.get(kind);
+        if (kits == null) throw bad(field, "题型只能选：选择、选图、选字、排序、连线、分类、剧情选择");
+        String kit = raw.path("kit").asText("");
+        if (!kits.contains(kit)) throw bad(field, "题型和题目内容对不上，请重新选一次题型");
+        if (!raw.path("config").isObject()) throw bad(field, "题目还没填");
+        ObjectNode block = JSON.createObjectNode();
+        block.put("schemaVersion", AdvancedGameConfigValidator.SCHEMA_VERSION);
+        ObjectNode config = raw.get("config").deepCopy();
+        config.put("enabled", true);
+        block.set(kit, config);
+        final JsonNode checked;
+        try {
+            checked = JSON.readTree(new AdvancedGameConfigValidator().validateAndNormalize(block.toString())).get(kit);
+        } catch (IllegalArgumentException invalid) {
+            throw bad(field, invalid.getMessage());
+        } catch (JsonProcessingException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+        ObjectNode safe = (ObjectNode) checked;
+        String mode = safe.path("mode").asText("");
+        if (("choice".equals(kind) || "image".equals(kind)) && !"PICK".equals(mode)) throw bad(field, "选择题要填选项");
+        if ("spell".equals(kind) && "qa".equals(kit) && !"TYPE".equals(mode)) throw bad(field, "选字题要填答案");
+        if ("image".equals(kind)) {
+            for (JsonNode option : safe.path("options")) {
+                if (option.path(QaOptionMediaSupport.FIELD_IMAGE).asText("").trim().isEmpty()) throw bad(field, "选图题的每个选项都要有图");
+            }
+        }
+        if ("order".equals(kind)) {
+            String word = word(safe);
+            if (word == null) safe.remove("word");
+            else safe.put("word", word);
+        }
+        ObjectNode out = JSON.createObjectNode();
+        out.put("kind", kind);
+        out.put("kit", kit);
+        out.set("config", safe);
+        return out;
+    }
+
+    private static void regrets(JsonNode raw, ObjectNode out) {
+        if (raw == null || raw.isNull()) return;
+        if (!raw.isArray()) throw bad("结局的遗憾版", "内容不对，请重新填一次");
+        ArrayNode rows = JSON.createArrayNode();
+        TreeSet<String> seen = new TreeSet<String>();
+        for (JsonNode row : raw) {
+            if (!row.isObject()) throw bad("结局的遗憾版", "内容不对，请重新填一次");
+            ObjectNode clean = JSON.createObjectNode();
+            String ending = id(row, "endingId", "结局的遗憾版");
+            if (!ending.isEmpty()) clean.put("endingId", ending);
+            lines(row, clean, "lines", "结局的遗憾版");
+            if (!clean.has("lines")) continue;
+            if (ending.isEmpty()) throw bad("结局的遗憾版", "没选是哪个结局");
+            if (!seen.add(ending)) throw bad("结局的遗憾版", "同一个结局写了两份，留一份");
+            rows.add(clean);
+        }
+        if (rows.size() > JourneyStoryValidator.MAX_ENDINGS) throw bad("结局的遗憾版", "最多 " + JourneyStoryValidator.MAX_ENDINGS + " 个");
+        if (!rows.isEmpty()) out.set("bad", rows);
+    }
+
+    private static void number(JsonNode raw, ObjectNode out, String key, String field, int min, int max, int fallback) {
+        JsonNode value = raw == null ? null : raw.get(key);
+        if (value == null || value.isNull()) {
+            out.put(key, fallback);
+            return;
+        }
+        if (!value.isIntegralNumber() || !value.canConvertToInt() || value.intValue() < min || value.intValue() > max) {
+            throw bad(field, "填 " + min + " 到 " + max + " 的整数");
+        }
+        out.put(key, value.intValue());
+    }
+
+    private static String clean(JsonNode value, String field) {
+        if (value == null || value.isNull()) return "";
+        if (!value.isTextual()) throw bad(field, "要填文字");
+        return value.asText().replace("\r\n", "\n").replace('\r', '\n').trim();
+    }
+
+    private static void text(JsonNode raw, ObjectNode out, String key, String field, int max) {
+        String value = clean(raw.get(key), field);
+        if (value.length() > max) throw bad(field, "最多 " + max + " 字，现在 " + value.length() + " 字");
+        if (!value.isEmpty()) out.put(key, value);
+    }
+
+    /** 章 id、段落 key、结局代码:小程序可能传数字,统一存成文字。 */
+    private static String id(JsonNode raw, String key, String field) {
+        JsonNode value = raw.get(key);
+        if (value != null && value.isIntegralNumber()) return value.asText();
+        String text = clean(value, field);
+        if (text.length() > 64) throw bad(field, "内容不对，请重新选一次");
+        return text;
+    }
+
+    private static void lines(JsonNode raw, ObjectNode out, String key, String field) {
+        JsonNode value = raw.get(key);
+        if (value == null || value.isNull()) return;
+        if (!value.isArray()) throw bad(field, "内容不对，请重新填一次");
+        ArrayNode rows = JSON.createArrayNode();
+        int total = 0;
+        for (JsonNode one : value) {
+            String line = clean(one, field);
+            if (line.isEmpty()) continue;
+            total += line.length() + (rows.isEmpty() ? 0 : 1);
+            rows.add(line);
+        }
+        if (total > MAX_TEXT) throw bad(field, "最多 " + MAX_TEXT + " 字，现在 " + total + " 字");
+        if (rows.size() > MAX_LINES) throw bad(field, "最多 " + MAX_LINES + " 段");
+        if (!rows.isEmpty()) out.set(key, rows);
+    }
+
+    /** 不写、null、[] 各是各的,原样留着:keepNull 的三栏里 null 和不写都是「每一站」,[] 是「哪站都不」。 */
+    private static void stops(JsonNode raw, ObjectNode out, String key, String field, boolean keepNull) {
+        JsonNode value = raw.get(key);
+        if (value == null) return;
+        if (value.isNull()) {
+            if (keepNull) out.putNull(key);
+            return;
+        }
+        if (!value.isArray()) throw bad(field, "请重新选站");
+        TreeSet<Integer> numbers = new TreeSet<Integer>();
+        for (JsonNode one : value) {
+            if (!one.isIntegralNumber() || !one.canConvertToInt() || one.intValue() < 1 || one.intValue() > MAX_STOP) {
+                throw bad(field, "请重新选站");
+            }
+            numbers.add(one.intValue());
+        }
+        ArrayNode rows = out.putArray(key);
+        for (Integer number : numbers) rows.add(number.intValue());
+    }
+
+    private static IllegalArgumentException bad(String field, String what) {
+        return new IllegalArgumentException("掷骰设置「" + field + "」：" + what);
+    }
+
+    private static String said(JsonNode c, String key, String fallback) {
+        String value = c.path(key).asText("").trim();
+        return value.isEmpty() ? fallback : value;
+    }
+
+    private static List<String> texts(JsonNode list) {
+        List<String> out = new ArrayList<String>();
+        for (JsonNode one : list) out.add(one.asText());
+        return Collections.unmodifiableList(out);
+    }
+
+    private static List<Integer> stopList(JsonNode list, List<Integer> absent) {
         if (!list.isArray()) return absent;
         List<Integer> out = new ArrayList<Integer>();
         for (JsonNode stop : list) out.add(stop.asInt());
