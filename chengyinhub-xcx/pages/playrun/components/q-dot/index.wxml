@@ -1,0 +1,7 @@
+<view class="qd" style="background:{{bg || 'transparent'}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
+  <canvas wx:if="{{alive}}" type="2d" class="qd__cv" />
+  <view class="qd__words {{still ? 'is-on' : ''}}" style="font-family:{{ff}};font-weight:{{fw}}" aria-hidden="true">
+    <view wx:for="{{lines}}" wx:key="index" class="qd__line" style="{{item.css}}">{{item.t}}</view>
+  </view>
+  <view wx:for="{{keys}}" wx:key="i" class="qd__key" style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.d}}px;height:{{item.d}}px" data-i="{{item.i}}" bindtap="onTap" aria-role="button" aria-label="{{item.on ? '就选它，' + item.t : item.t}}" />
+</view>

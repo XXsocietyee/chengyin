@@ -163,7 +163,7 @@ function text(c, S, f, x, y, opt) {
       c.fillText(l[0], X, Y);
       c.shadowBlur = 0;
       if (!S.lt) {
-        c.fillStyle = mixHex(/^#/.test(col) ? col : S.ink, '#ffffff', 0.62);
+        c.fillStyle = mixHex(/^#/.test(col) ? col : S.ink, '#ffffff', 0.62);   /* ds-ok 画布里的材料色 */
         c.fillText(l[0], X, Y);
       }
       c.restore();
@@ -190,7 +190,7 @@ function shape(c, S, path, i, opt) {
     draw('fill');
     c.restore();
     if (o.key !== 0) {
-      c.strokeStyle = S.lt ? DARK : '#F6EFE2';
+      c.strokeStyle = S.lt ? DARK : '#F6EFE2';   /* ds-ok 画布里的材料色 */
       c.lineWidth = 1.3;
       draw('stroke');
     }
@@ -235,7 +235,7 @@ function line(c, S, P, w, col, opt) {
     go();
     c.shadowBlur = 0;
     if (!S.lt && w > 2) {
-      c.strokeStyle = mixHex(col, '#ffffff', 0.7);
+      c.strokeStyle = mixHex(col, '#ffffff', 0.7);   /* ds-ok 画布里的材料色 */
       c.lineWidth = w * 0.38;
       go();
     }
@@ -331,7 +331,7 @@ function texture(m) {
       q = (q * 16807) % 2147483647;
       return q / 2147483647;
     };
-    x.strokeStyle = '#000';
+    x.strokeStyle = '#000';   /* ds-ok 画布里的材料色 */
     for (let i = 0; i < 34; i += 1) {
       const X = R() * TW;
       const Y = R() * TH;

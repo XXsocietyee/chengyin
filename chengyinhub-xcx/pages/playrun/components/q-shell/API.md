@@ -17,7 +17,8 @@
 事件：
 - `act {type:'kitaction', payload:{type, action, detail}}` —— `payload` 和现有 `cy-playkit` 的 `kitaction` 一模一样。
 - `act {type:'check', payload:{stop, payload}}` —— 逐项判的那一步。总控调 `POST run/check`，新的 `run` 传回来外壳自己看；没交上就把 `data.checkFail` 加一。
-- `act {type:'hint'}`、`act {type:'close'}`。
+- `act {type:'hint'}`、`act {type:'close'}`。点「提示」直接出一句话，不标价格（业主 12-23，照网页）；页面拿到那句放进 `data.hints`。
+- 支线的题：`data.kit = contract.sideKit(run)`、`data.stop = 0`，`null` 就是没有题。题面、第几次、答完那句话都从 `run.side` 来。
 - 支线的题 `stop=0`：逐项判一样走 `check`，整份交发 `act {type:'side', payload: detail}`，不发 `kitaction`。
 - `feel {name}`：`touch` `snap` `wrong` `right` `end`。
 - `done {kind, first, text, image, said}`：`first` 一次答对且没看提示；`image` 是成品图的临时路径，留在故事里；`said` 只有剧情选择有。
@@ -67,12 +68,16 @@
 - 回执到之前不许看出对错。原型里碰上以后本来就有 0.14～0.44 秒的停顿，正好用来等；网络慢就把停顿拉长，姿势不变。手比网络快时：捋到、拉到还没判的地方，工具慢下来等，不越过去。
 - 等一对的结果时，别的条还能拿起来；又推上去一条，就排队，等前一对的回执到了再发。一次只发一个。
 - 每判错一步扣一颗心、`first` 就不成立。不进冷却，不算次数上限。
-- 排序拼出来的大词用 `contract.wordOf`，答对以后才有；作者没填就是空，照样收尾，不从站名编。
+- 排序答错过以后有 `data.peek = {text, at:{id: 该在第几条，从 0 数}}`，捋过去时条上露出错位的大字，照网页；没有就是 `null`。（后端字段名待确认）
+- 排序拼出来的大词在 `data.word`（`contract.question` 已经放好），答对以后才有；作者没填就是空，照样收尾，不从站名编。
 
 自测和 `demo.js` 用 `chengyinhub-xcx/tests/playrun/m5/fake-judge.js`：`check(state, payload, answer)` 判一步，判法直接来自 `contract/dice-run/rules.js`；`kit(kit, detail, key)` 判整份交的。别自己另写一份。
 
 ## 宠物
 每种题的句子和站位放在自己目录的 `pet.js`：`{ ok:[], ok2:[], bad:[], wait:{ok,bad}, spot(area, box) → {right, bottom, by} }`，照搬原型 `kinds/<题>/pet.js`。句子里要叫名字就写 `{pet}`，不许写死「阿蓬」。外壳去调 `<run-pet>` 的 `good` / `bad` / `gone`。
+
+## 成品图
+都用 `q-kit/shot.js` 的 `shot(stage, {x,y,w,h})`，页面像素，从画布左上角算。别自己传 `x/y/width/height` 给 `canvasToTempFilePath`，官方没写清单位。
 
 ## 断网和重复提交
 交了以后 `judging`，不再收手（连线例外，见上）。`fail` 涨 → 回到能动，作答还在，再交的内容和上一次逐字节一样。没收到回应时服务器可能已经判过：先把上一次那份原样再发一遍，拿到回执，才发新的作答。同一次作答只发一次。关掉再打开、换题，才清空作答。
