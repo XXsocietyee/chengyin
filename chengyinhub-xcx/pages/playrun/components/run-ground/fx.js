@@ -38,10 +38,10 @@ function createFx(make) {
       const y = o && o.y != null ? o.y : LIFT.pet, g = o && o.turn === 0 ? 0 : Math.atan2(-q.X, d), c = Math.cos(g), n = Math.sin(g), z = Math.min(rz, d * .6), m = d - .6 * z * z / d, k = pxAt(v, m), e = EYE - y, to = (X, D) => [k * X - q.X * k / m * D, -e * k / m * D], A = to(c * rx, n * rx), B = to(-n * rz, c * rz);
       x.save(); x.globalAlpha = a; x.transform(A[0], A[1], B[0], B[1], v.w / 2 + q.X * k, v.hor + e * k); x.drawImage(im, -1, -1, 2, 2); x.restore();
     },
-    /* 星空：一颗一颗转，和原型一样一整圈一千五百颗 */
+    /* 星空：一颗一颗转，和原型一样一整圈一千五百颗。离得远的隐在雾里，只剩一点天色 */
     stars(x, v, t, a) {
       if (!star) { const q = rng(3); star = Array.from({ length: MAX.star }, () => { const z = q() * 2 - 1, g = q() * 6.2832, c = Math.sqrt(1 - z * z), b = .3 + Math.pow(q(), 3) * .9, w = q(); const r = 260 + q() * 160; return { x: Math.cos(g) * c, y: z, z: Math.sin(g) * c, b: Math.min(1, b * Math.max(.8 + w * .2, 1.1 - w * .25)), r, c: Math.floor(w * 3) }; }).filter(s => Math.abs(s.y) < .85); }
-      const g = t / 90, cs = Math.cos(g), sn = Math.sin(g), f = focal(v.h), C = [[201, 212, 255], [235, 230, 255], [255, 229, 235]]; star.forEach(s => { const z = -s.x * sn + s.z * cs; if (z > -.3) return; const X = v.w / 2 + (s.x * cs + s.z * sn) / -z * f, Y = v.hor - s.y / -z * f; if (X < -4 || X > v.w + 4 || Y < -4 || Y > v.h + 4) return; const w = 3.4 / s.r * v.h / 2 / -z, al = a * s.b * (1 - fog(-z * s.r)); if (al < .01) return; x.globalAlpha = al; x.drawImage(soft(C[s.c]), X - w / 2, Y - w / 2, w, w); }); x.globalAlpha = 1;
+      const g = t / 90, cs = Math.cos(g), sn = Math.sin(g), f = focal(v.h), DIM = [93, 116, 255], C = [[201, 212, 255], [235, 230, 255], [255, 229, 235]]; star.forEach(s => { const z = -s.x * sn + s.z * cs; if (z > -.3) return; const X = v.w / 2 + (s.x * cs + s.z * sn) / -z * f, Y = v.hor - s.y / -z * f; if (X < -4 || X > v.w + 4 || Y < -4 || Y > v.h + 4) return; const w = 3.4 / s.r * v.h / 2 / -z, far = fog(-z * s.r), al = a * s.b * (1 - far), at = (c, k) => { if (k < .01) return; x.globalAlpha = k; x.drawImage(soft(c), X - w / 2, Y - w / 2, w, w); }; at(C[s.c], al); at(DIM, a * far * .043); }); x.globalAlpha = 1;
     },
     /* 贴在地上的：脚印、雪上的反光、雨圈、水纹 */
     low(x, v, T, t, cam, a, still) {
