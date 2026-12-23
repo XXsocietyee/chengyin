@@ -19,13 +19,11 @@ function petAt(box, k, w, h) {
   const t = box.top == null ? box.t : box.top, tall = box.h || box.w
   return { x: box.x / k, y: (t + tall * 0.55) / k, r: clamp(box.w * 0.4 / k, 30, 80), top: t / k, tall: tall / k, given: true }
 }
-/** 它说这句话时气泡占的地方。给了 geo.bub（{x 左, y 上, w, h}）就用真的；不然照 run-pet 和原型的摆法估一块，宁可大一点 */
-function talkAt(lay, text, bub) {
-  if (bub && bub.w > 0) return { l: bub.x / lay.k, t: bub.y / lay.k, r: (bub.x + bub.w) / lay.k, b: (bub.y + bub.h) / lay.k }
-  const p = lay.pet, n = [...text].length
-  if (!p.given) return { l: lay.w - 32 - Math.min(300, n * 16 + 38), t: lay.h - 176 - (n * 16 > 262 ? 74 : 50), r: lay.w - 32, b: lay.h - 170 }
-  const r = Math.min(lay.w - 12, p.x + p.tall * 0.17), b = p.top - 2 / lay.k
-  return { l: Math.max(12, r - Math.min(190, n * 14 + 30) / lay.k), t: b - 66 / lay.k, r, b }
+/** 气泡放哪（设计像素的边界，另带 css 像素的 right、bottom、max）。照原型：右边比宠物中线多 46，底边高出头顶 35，一行最宽 300 */
+function talkAt(lay, text) {
+  const { k, w, h, pet: p } = lay, right = Math.min(w - 12 / k, p.given ? p.x + 46 : w - 32), low = clamp((780 - h) / 3, 0, 20), foot = (p.given ? p.top - 35 : h - 176) + low   // 矮屏：气泡贴近头顶一点，给空心让地方
+  const max = Math.min(300, (right - 12 / k) * k), all = [...text].length * 16 + 36, wide = Math.min(max, all), rows = Math.ceil((all - 36) / (max - 36))
+  return { l: right - wide / k, r: right, t: foot - (26 + 24 * rows) / k, b: foot, right: (w - right) * k, bottom: (h - foot) * k, max }
 }
 
 /** opt：{pet: 宠物的盒子, from: {x, y} 球从哪儿掉下来}，都是 css 像素 */
@@ -47,7 +45,7 @@ function layout(W, H, dpr, job, opt) {
     for (let q = 0; q < p.n; q++, i++) targets.push({ k: p.k, x: at[i][0] + ox, y: Y0 + (at[i][1] - 172) * f, slot: slots.length - p.cap + p.have + q })
   })
   const X0 = 16, X1 = w - 16
-  const start = from && Number.isFinite(from.x) && Number.isFinite(from.y) ? { x: clamp(from.x / k, X0 + R, X1 - R), y: clamp(from.y / k, Y0 + R, Y1 - R) } : { x: w / 2, y: Y0 + R + 3 }
+  const start = from && Number.isFinite(from.x) && Number.isFinite(from.y) ? { x: clamp(from.x / k, X0 + R, X1 - R), y: clamp(from.y / k, Y0 + R, Y1 - R) } : { x: w / 2 + 35, y: Y0 + 18 }
   const ch = H - TOP * k, scale = fitScale(W, ch, dpr)
   return {
     W, H, k, w, h, R, s, targets, slots, pet, start, X0, X1, Y0, Y1,

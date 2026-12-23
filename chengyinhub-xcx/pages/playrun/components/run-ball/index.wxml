@@ -1,8 +1,9 @@
 <!-- 归零：句号变成球，摇手机把空着的心（闪电）撞满。照原型 proto/run/src/ball.js。
-     宠物和气泡归 pet 组，垫在下面：这里只发 cue，球画在气泡前面。 -->
-<view wx:if="{{on}}" id="field" class="rb {{vis ? 'rb--on' : ''}} {{shake ? 'rb--s' + shake : ''}}"
+     宠物归 pet 组，垫在下面：这里只发 cue。气泡自己画，和原型一样在球前面。 -->
+<view wx:if="{{on}}" id="field" class="rb {{reduced ? 'rb--reduced' : ''}} {{vis ? 'rb--on' : ''}} {{shake ? 'rb--s' + shake : ''}}"
       catchtouchstart="onDown" catchtouchmove="onMove" catchtouchend="onUp" catchtouchcancel="onCancel"
       aria-role="button" aria-label="{{reduced ? '点一下，撞一下' : '摇手机，或者按住屏幕来回晃'}}">
   <text class="rb__sr" aria-role="status" aria-live="polite">{{aria}}</text>
   <canvas type="2d" id="ball" class="rb__c" style="top:{{box.top}}px;height:{{box.height}}px" aria-hidden="true" />
+  <view wx:if="{{bub}}" class="rb__bub {{talk ? '' : 'is-off'}}" style="right:{{bub.right || 0}}px;bottom:{{bub.bottom || 0}}px;max-width:{{bub.max || 300}}px" aria-role="status">{{bub.text}}<view class="rb__tip"></view></view>
 </view>

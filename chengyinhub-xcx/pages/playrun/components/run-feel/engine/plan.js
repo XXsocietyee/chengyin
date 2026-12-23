@@ -1,8 +1,8 @@
 /* 一件事怎么演：多少毫秒、哪一刻做什么、每一格画什么。纯函数，不碰时钟。
    单位是设计稿像素（宽 390）。数字只照 from、to，不自己加减生命。 */
 const { MAT, nova, solid, REACH, ez, io } = require('./draw.js');
-/* 原型：等 330、飞 260、碎 1150～1500，合计 1740～2090。压到 1600 以内，动作一个不少：等的时间减半，后面按比例快一点 */
-const LEAD = 160, FLY = 220, BREAK = { stardust: 1000, paper: 1200, survival: 1200, cyber: 1150 }, HOME = 260, JOIN = .62, NOVA = 860;
+/* 时间和原型一样：等 330、飞 260、碎 1150～1500；得到是碎的 .62 倍倒着放，再飞回去 280 */
+const LEAD = 330, FLY = 260, BREAK = { stardust: 1150, paper: 1500, survival: 1500, cyber: 1400 }, HOME = 280, JOIN = .62, NOVA = 900;
 const HOLD = { lose: 900, gain: 1500 }, BYE = 320, GAP = 300;
 const CAP = { hp: 5, luck: 5, sta: 10 }, BIG = 5, SX = 230, DROP = 79, NAME = { hp: '生命', luck: '幸运', sta: '体力' };
 const has = k => Object.prototype.hasOwnProperty.call(CAP, k);

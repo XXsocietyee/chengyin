@@ -9,7 +9,7 @@ const base = require('../../core/base-behavior.js');
 Component({
   behaviors: [base],
   properties: host.extra,
-  data: { vars: '', veil: '', on: false, w: 342, cells: [], cols: [], knobs: [0, 0], knobOn: false, ready: false, sent: false, gone: false, hot: false, hint: false, grab: -1, go: '', paper: null },
+  data: { vars: '', veil: '', on: false, w: 342, cells: [], cols: [], knobs: [0, 0], knobOn: false, ready: false, sent: false, gone: false, hot: false, hint: false, grab: -1, go: '', paper: null, fold: null },
   observers: {
     'look, pal': function (look, pal) { const vars = tone.vars(look, pal); if (vars !== this.data.vars) this.setData({ vars, veil: tone.veil(look, pal) }); },
     'show, run, data, geo, look, reduced, pet, petName': function () { this._sync(); },
@@ -20,7 +20,7 @@ Component({
       this._flow = createPoints({
         clock: this._clock,
         io: {
-          ui: q => { this.setData(q); if (q.on) this._measure(); },
+          ui: q => { this._ui(q); if (q.on) this._measure(); },
           cue: (who, act, args) => this.triggerEvent('cue', { who, do: act, args }),
           feel: name => this.fireFeel(name),
           act: (type, payload) => this.fireAct(type, payload),
@@ -36,6 +36,15 @@ Component({
     show() { if (this._clock) this._clock.resume(); },
   },
   methods: {
+    /* 每帧只送变了的那一两样；换步骤时整份送。字段一个个写出来，检查器才核对得到 */
+    _ui(q) {
+      const k = Object.keys(q), only = (...a) => k.every(x => a.includes(x)), v = Object.assign({}, this.data, q);
+      if (only('knobs')) this.setData({ knobs: v.knobs });
+      else if (only('cells')) this.setData({ cells: v.cells });
+      else if (only('cells', 'paper', 'fold')) this.setData({ cells: v.cells, paper: v.paper, fold: v.fold });
+      else if (only('cells', 'cols', 'knobs')) this.setData({ cells: v.cells, cols: v.cols, knobs: v.knobs });
+      else this.setData({ on: v.on, w: v.w, cells: v.cells, cols: v.cols, knobs: v.knobs, knobOn: v.knobOn, ready: v.ready, sent: v.sent, gone: v.gone, hot: v.hot, hint: v.hint, grab: v.grab, go: v.go, paper: v.paper, fold: v.fold });
+    },
     _sync() { if (this._flow) this._flow.update(host.props(this.data, this._win)); },
     _measure() { this._left = null; this.createSelectorQuery().select('.rp__bar').boundingClientRect(r => { if (r) this._left = r.left; }).exec(); },
     _x(e) {

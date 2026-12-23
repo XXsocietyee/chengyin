@@ -22,12 +22,12 @@ Component({
   behaviors: [base],
   properties: {
     petName: { type: String, value: '' },
-    geo: { type: Object, value: null },        // {pet: run-pet 的 box(), bub?: 气泡 {x, y, w, h}}，css 像素；不给就按原型的位置
+    geo: { type: Object, value: null },        // {pet: run-pet 的 box()}，css 像素；不给就按原型的位置
   },
-  data: { on: false, vis: false, shake: '', aria: '', box: { top: 0, height: 0 } },
+  data: { on: false, vis: false, shake: '', aria: '', box: { top: 0, height: 0 }, bub: null, talk: false },
   observers: {
     show(v) { if (v) this._open(); else this._close() },
-    geo(g) { if (this._game && g && g.pet) this._game.pet(g.pet, g.bub) },
+    geo(g) { if (this._game && g && g.pet) this._game.pet(g.pet) },
     run(r) {
       if (this._job && r && r.enabled === false) { this._finish(); return }   // 急停：什么都不留
       if (this._game) this._game.receipt(r); else if (this.data.show && this._ready) this._open()
@@ -75,7 +75,7 @@ Component({
     _start(my, cv, rect) {
       const { job } = my, d = this.data, lay = my.lay || layout(rect.width, rect.height, 2, job, this._place(rect))
       this._rect = rect
-      const g = (this._game = createGame({ job, lay, reduced: d.reduced, seed: Date.now() % 1e9, bub: d.geo && d.geo.bub, emit: (k, v) => this._emit(k, v) }))
+      const g = (this._game = createGame({ job, lay, reduced: d.reduced, seed: Date.now() % 1e9, emit: (k, v) => this._emit(k, v) }))
       let ctx = null; try { ctx = cv && cv.getContext('2d') } catch (e) { ctx = null }
       if (ctx) {
         this._cv = cv; cv.width = lay.canvas.pw; cv.height = lay.canvas.ph
@@ -94,7 +94,9 @@ Component({
       if (kind === 'feel') this.fireFeel(v)
       else if (kind === 'act') this.fireAct(v.type, v.payload)
       else if (kind === 'cue') this.triggerEvent('cue', v)
-      else if (kind === 'hit') { if (!this.data.reduced) this.setData({ shake: this.data.shake === 'a' ? 'b' : 'a' }) }
+      else if (kind === 'say') {
+        if (!v) { if (this.data.talk) this.setData({ talk: false }) } else this.setData({ bub: { text: v.text, right: v.at.right, bottom: v.at.bottom, max: v.at.max } }, () => { if (this._game) this.setData({ talk: true }) })
+      } else if (kind === 'hit') { if (!this.data.reduced) this.setData({ shake: this.data.shake === 'a' ? 'b' : 'a' }) }
       else if (kind === 'count') this.setData({ aria: this._label(this._job.job, v) })
       else if (kind === 'bye') this.setData({ vis: false })
       else if (kind === 'done') this._finish()
@@ -157,7 +159,7 @@ Component({
       freeCanvas(this._cv)
       this._game = this._paint = this._job = this._clock = this._cv = null
       if (was) this._emit('cue', { who: 'page', do: 'quiet', args: [false] })
-      if (this.data.on && this._ready) this.setData({ on: false, vis: false })
+      if (this.data.on && this._ready) this.setData({ on: false, vis: false, bub: null, talk: false })
     },
 
     /** 手指位置 → 设计像素。单指 */

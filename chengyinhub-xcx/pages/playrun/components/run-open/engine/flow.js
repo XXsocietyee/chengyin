@@ -9,6 +9,7 @@ const { createNudge } = require('../../../core/nudge.js');
 const handoff = require('./handoff.js');
 
 const ease = u => u * u * (3 - 2 * u);
+const n2 = n => Math.round(n * 100) / 100;
 const px = n => (Math.round(n * 100) / 100) + 'px';
 const TILT = 63;
 
@@ -141,7 +142,7 @@ function createOpen(o) {
       };
       const walk = (d0, x0, ms, fn, free) => {
         const a = d, b = sx; let n = 0;
-        cue('pet', 'act', free ? 'walkb' : 'walkf', ms);
+        cue('pet', 'act', 'walkf');
         L.tween(ms, u => {
           const k = 1 - Math.pow(1 - u, 1.4);
           d = a + (d0 - a) * k; sx = b + (x0 - b) * k;
@@ -152,7 +153,7 @@ function createOpen(o) {
       };
       lay();
       walk(D1 + 6.5, (sx + X1) / 2, 350, () => {
-        cue('pet', 'lean', 2.4);
+        cue('pet', 'pose', 'walkr', 1); cue('pet', 'lean', 2.4);   // 停下来，侧过身，舍不得
         L.later(170, () => walk(D1, X1, 270, () => {
           cue('pet', 'act', 'sad', 260); say('give', 1300);
           L.later(110, () => {
@@ -169,24 +170,27 @@ function createOpen(o) {
   }
 
   /* 输了：它把那张纸在你眼前晃两下，再塞回屁股底下。东西还在它那儿，路上还能赢回来 */
-  function tuck() {
+  function tuck(r) {
     st = 'tuck';
     say('keep', p.reduced ? 1400 : 1900);
     if (p.reduced) { io.feel('clue'); return L.later(120, () => { st = 'done'; done({ clue: false }); }); }
     cue('pet', 'act', 'talk', 900); cue('pet', 'hop', 1);
     const foot = view.feet(geo().pet);
-    const put = (d, x, y, rot, s, o) => {
+    const card = (d, x, y, rot, s, o) => {
       const q = view.proj(foot.d + d, foot.x + x, y);
-      set({ mode: 'tuck', paper: { fold: true, w: Math.round(4.6 * q.k), h: Math.round(3.2 * q.k), css: `transform:translate(${px(q.x)},${px(q.y)}) translate(-50%,-50%) rotate(${(-rot * 57.3).toFixed(2)}deg) scale(${s.toFixed(3)});opacity:${o == null ? 1 : o.toFixed(3)}` } });
+      return { w: n2(4.6 * q.k), h: n2(3.2 * q.k), line: n2(Math.max(1, 0.07 * q.k)), css: `transform:translate(${px(q.x)},${px(q.y)}) translate(-50%,-50%) rotate(${(-rot * 57.3).toFixed(2)}deg) scale(${s.toFixed(3)});opacity:${o == null ? 1 : o.toFixed(3)}` };
     };
+    const put = (...a) => set({ mode: 'tuck', paper: card(...a) });
+    // 塞到身子后面：画在普通视图上挡不住，过了身子那条线就很快淡掉
+    const stow = u => { const k = ease(u); return card(-1.2 + 2.6 * k, -4.9 + 4.7 * k, 6.4 - 5 * k, k * 1.1, 1 - 0.35 * k, Math.max(0, Math.min(1, 1 - (k - 0.46) * 6))); };
     L.tween(520, u => put(-1.2, -4.9, 6.4 + Math.sin(u * 13) * 0.5, Math.sin(u * 13) * 0.34, Math.max(0.01, Math.min(1, u * 5))), () => {
       cue('pet', 'act', 'sniff', 500);
-      // 塞到身子后面：画在普通视图上挡不住，后半截淡掉
-      L.tween(220, u => { const k = ease(u); put(-1.2 + 2.6 * k, -4.9 + 4.7 * k, 6.4 - 5 * k, k * 1.1, 1 - 0.35 * k, Math.min(1, (1 - k) * 2.2)); }, () => {
-        set({ mode: '', paper: null });
-        cue('pet', 'squash', -8); cue('pet', 'puff', 4); io.feel('clue'); cue('pet', 'act', 'idle');
-        st = 'done'; done({ clue: false });
-      });
+      // 原型塞的同时就开始分点：塞到一半的纸和塞完那一下，都交给 run-points 接着演；没人接就自己演完
+      const id = r.id + ':' + r.start.n, clean = { mode: '', paper: null };
+      st = 'done';
+      handoff.give({ key: id, stow, taken: () => { if (st !== 'done') return; L.clear(); set(clean); flush(); } });
+      L.later(300, () => { if (!handoff.drop(id)) return; L.tween(handoff.STOW, u => set({ paper: stow(u) }), () => { set(clean); handoff.sit(cue, io.feel); }); }, true);
+      done({ clue: false });
     });
   }
 

@@ -20,7 +20,7 @@ Component({
       this._flow = createOpen({
         clock: this._clock,
         io: {
-          ui: q => this.setData(q),
+          ui: q => this._ui(q),
           cue: (who, act, args) => this.triggerEvent('cue', { who, do: act, args }),
           feel: name => this.fireFeel(name),
           done: d => this.fireDone(d),
@@ -36,6 +36,13 @@ Component({
     show() { if (this._clock) this._clock.resume(); },
   },
   methods: {
+    /* 每帧只送变了的那一两样；换步骤时整份送。字段一个个写出来，检查器才核对得到 */
+    _ui(q) {
+      const k = Object.keys(q), only = (...a) => k.every(x => a.includes(x)), v = Object.assign({}, this.data, q);
+      if (only('paper')) this.setData({ paper: v.paper });
+      else if (only('sparks', 'trails')) this.setData({ sparks: v.sparks, trails: v.trails });
+      else this.setData({ mode: v.mode, lead: v.lead, leadText: v.leadText, leadSize: v.leadSize, bye: v.bye, paper: v.paper, btn: v.btn, hot: v.hot, sparks: v.sparks, trails: v.trails });
+    },
     _sync() { if (this._flow) this._flow.update(host.props(this.data, this._win)); },
     onKeep() { if (this._flow) this._flow.keep(); },
     onHurry() { if (this._flow) this._flow.hurry(); },

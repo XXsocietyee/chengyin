@@ -79,14 +79,14 @@ test('减弱动态：点几下和撞几下一样多，feel 照发；不点也走
   x.g.receipt(reply(x.run, { what: 'hp', seq: 0 })); x.wait(900); assert.equal(x.done(), 1)
   const y = full({ reduced: true }); assert.equal(y.g.phase, 'wait')
 })
-test('一开场球自己先撞一下示范；五秒没动再来一次；一直在动就不示范；不止一套计时', () => {
-  const mk = (stir) => { const at = [], g = createGame({ job: F.job({ ...RUN.max }), lay: layout(390, 844, 2, F.job(RUN.max)), seed: 4, emit() {} }), d = g.sim.demo; g.sim.demo = () => { at.push(g.now); d() }; for (let i = 0; i < 1000 && g.phase === 'play'; i++) { if (stir && i % 20 === 0) g.sim.push(i % 40 ? 300 : -300, -200); g.tick(20) } return at }
-  const x = mk(); assert.ok(x[0] >= 1000 && x[0] < 1300, '第一次 ' + x[0]); assert.ok(x.length >= 3); x.slice(1).forEach((t, i) => assert.ok(t - x[i] >= 5000 && t - x[i] < 7000, t - x[i]))
+test('一开场球自己先撞一下示范（掉下来就撞上了的，那一下就算）；五秒没动再来一次；一直在动就不示范；不止一套计时', () => {
+  const mk = (stir, from) => { const at = [], g = createGame({ job: F.job({ ...RUN.max }), lay: layout(390, 844, 2, F.job(RUN.max), { from }), seed: 4, emit() {} }), d = g.sim.demo; g.sim.demo = () => { at.push(g.now); d() }; for (let i = 0; i < 1000 && g.phase === 'play'; i++) { if (stir && i % 20 === 0) g.sim.push(i % 40 ? 300 : -300, -200); g.tick(20) } return at }
+  const y = mk(false, { x: 20, y: 816 }); assert.ok(y[0] >= 1000 && y[0] < 1300, '没撞上，马上示范 ' + y[0]); const x = mk(); assert.ok(x[0] >= 6000 && x[0] < 8000, '撞上过，五秒后再来 ' + x[0]); assert.ok(x.length >= 3); x.slice(1).forEach((t, i) => assert.ok(t - x[i] >= 5000 && t - x[i] < 7000, t - x[i]))
   assert.ok(mk(true).length <= 1)
 })
-test('球从 from 掉下来；没给就从上边中间；给到外面去也留在场地里，不瞬移', () => {
+test('球从 from 掉下来；没给就照原型从上边偏右；给到外面去也留在场地里，不瞬移', () => {
   const job = F.job(RUN.all), at = (from, z = [390, 844]) => layout(z[0], z[1], 2, job, { from }).start
-  assert.deepEqual(at({ x: 100, y: 600 }), { x: 100, y: 600 }); assert.equal(at().x, 195); assert.ok(at().y < 230); assert.equal(at(undefined, [320, 568]).x, layout(320, 568, 2, job).w / 2); assert.ok(at({ x: NaN, y: 2 }).x === 195)
+  assert.deepEqual(at({ x: 100, y: 600 }), { x: 100, y: 600 }); assert.equal(at().x, 230); assert.ok(at().y < 230); assert.equal(at(undefined, [320, 568]).x, layout(320, 568, 2, job).w / 2 + 35); assert.ok(at({ x: NaN, y: 2 }).x === 230)
   for (const from of [{ x: 0, y: 0 }, { x: 390, y: 844 }, { x: 306, y: 280 }, { x: 194, y: 385 }, { x: 312, y: 752 }, { x: 82, y: 300 }]) {
     const lay = layout(390, 844, 2, job, { from }), g = createGame({ job, lay, seed: 2, emit() {} }), b = g.sim.b; let px = b.x, py = b.y
     for (let i = 0; i < 100; i++) { g.tick(16); const v = Math.hypot(b.vx, b.vy); assert.ok(Math.hypot(b.x - px, b.y - py) < Math.max(18, v * 0.03 + 14), JSON.stringify(from) + i + ' ' + Math.hypot(b.x - px, b.y - py)); px = b.x; py = b.y; assert.ok(b.x >= lay.X0 + lay.R && b.x <= lay.X1 - lay.R && b.y >= lay.Y0 + lay.R && b.y <= lay.Y1 - lay.R) }

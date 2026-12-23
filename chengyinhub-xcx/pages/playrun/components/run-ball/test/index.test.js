@@ -32,7 +32,7 @@ for (const noSensor of ['gone', 'refuse']) test('手机不给感应（' + (noSen
     if (how === '晃') m.call('onDown', touch(195, 400))
     for (; t < 90000 && !m.of('act').length; t += 16) { const i = t / 16; if (how === '晃') m.call('onMove', touch(195 + Math.sin(i / 5) * 90, 400 + Math.cos(i / 7) * 60)); else if (i % 25 === 0) { const q = m.c._game.sim.T.find((x) => x.n < 3) || {}; m.call('onDown', touch(q.x, q.y)); m.call('onUp', { touches: [], changedTouches: [] }) } w.T.run(16) }
     assert.equal(m.of('act').length, 1, how + ' ' + m.c._game.left); if (how === '晃') assert.ok(m.of('feel').some((e) => e.name === 'drag')); m.detach(); assert.deepEqual(w.left(), NONE)
-    const q = await start(w, { run: RUN.hp }); w.T.run(3000); assert.ok(q.of('cue').some((e) => e.do === 'say' && e.args[0].includes('按住')), '三秒内说清楚'); q.detach(); w.end()
+    const q = await start(w, { run: RUN.hp }); w.T.run(3000); assert.ok(q.data.talk && q.data.bub.text.includes('按住'), '三秒内说清楚'); q.detach(); w.end()
   }
 })
 test('没归零、没开掷骰：什么都不出现；中途急停：收干净并 done', async () => {

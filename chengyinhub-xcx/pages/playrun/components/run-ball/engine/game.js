@@ -14,14 +14,15 @@ const SAY = {
   hand: '按住屏幕，来回晃！', tap: '点一下，撞回来！', retry: '没连上，点一下球！',
 }
 
-/** emit(kind, data)：act {type,payload} / feel 名字 / cue {who,do,args} / hit（整屏抖一下）/ count 还差几下 / bye 淡出 / done */
-function createGame({ job, lay, reduced, seed, emit, bub }) {
+/** emit(kind, data)：act {type,payload} / feel 名字 / say {text, at} 气泡，null 收起 / cue {who,do,args} / hit（整屏抖一下）/ count 还差几下 / bye 淡出 / done */
+function createGame({ job, lay, reduced, seed, emit }) {
   const sim = createSim({ lay, hits: job.hits, seed, on }), T = sim.T, hand = createHand(sim.push), words = SAY[job.what]
   const slots = lay.slots.map((q) => ({ on: q.on, pop: null })), later = []
-  let now = 0, ph = 'play', since = 0, ver = job.version, ok = false, sensor = false, told = false, big = 0, quiet = 0, swayAt = -1e9, shook = -1e9, blind = false, hushAt = 0, hint = false, nudge = null, last = null
+  let now = 0, ph = 'play', since = 0, ver = job.version, ok = false, sensor = false, told = false, big = 0, quiet = 0, swayAt = -1e9, shook = -1e9, blind = false, hushAt = 0, hideAt = 0, hint = false, nudge = null, last = null
   const clock = fakeClock()   // 这一局自己的钟：tick 多少走多少，切后台就停
-  const say = (t, ms) => { const n = ms || 1900 + t.length * 120; hushAt = now + n + 300; sim.zone = talkAt(lay, t, bub); emit('cue', { who: 'pet', do: 'say', args: [t, { ms: n }] }) }
-  const pet = (d, ...args) => { if (d === 'hush') sim.zone = null; emit('cue', { who: 'pet', do: d, args }) }
+  const say = (t, ms) => { const n = ms || 1900 + t.length * 120; hushAt = now + n + 300; sim.zone = talkAt(lay, t); hideAt = now + n; emit('say', { text: t, at: sim.zone }) }
+  const hush = () => { sim.zone = null; hideAt = 0; emit('say', null) }
+  const pet = (d, ...args) => { emit('cue', { who: 'pet', do: d, args }) }
   const at = (ms, fn) => later.push([now + ms, fn])
   const left = () => T.reduce((a, q) => a + (job.hits - q.n), 0)
   const go = (p) => { ph = p; since = now }
@@ -42,13 +43,14 @@ function createGame({ job, lay, reduced, seed, emit, bub }) {
 
   if (reduced) { perch(T[0]); sim.b.vx = 0; show(); T.forEach((q) => { q.born = -1e9 }) }
   pet('act', 'talk', 1700); at(reduced ? 0 : 500, () => ph === 'play' && say(words[0]))
-  if (!reduced) at(1100, () => ph === 'play' && show())
+  // 掉下来自己就撞上了，那一下就是示范：从那时起数五秒。没撞上，球再自己撞一次
+  if (!reduced) at(1100, () => { if (ph !== 'play') return; show(); if (T.some((q) => q.n)) nudge.touch() })
 
   function fill(i) { const o = slots[T[i].slot]; o.on = true; o.pop = reduced ? null : 0; emit('feel', 'gain') }
   function on(kind, d) {
     if (kind === 'wall') { if (d.v > 420) emit('feel', 'wall') }
     else if (kind === 'hit') { emit('feel', d.full ? 'heal' : 'hit'); emit('hit'); emit('count', left()) }
-    else if (kind === 'kick') { emit('feel', 'kick'); pet('act', 'poke', 700); pet('hop', 16) }
+    else if (kind === 'kick') { emit('feel', 'kick'); pet('act', 'poke', 700); pet('hop', 1) }
     else if (kind === 'touch') { if (nudge) nudge.touch() }
     else if (kind === 'demo') { if (!sensor) swayAt = now; if (told && !sensor && now > 9000) say(SAY.hand) }
     else if (kind === 'gone') fill(d.i)
@@ -57,7 +59,7 @@ function createGame({ job, lay, reduced, seed, emit, bub }) {
   function submit() {
     if (nudge) nudge.done()
     if (ok) return win()
-    go('wait'); pet('hush'); emit('act', { type: 'heal', payload: { what: job.what, seq: job.seq } })
+    go('wait'); hush(); emit('act', { type: 'heal', payload: { what: job.what, seq: job.seq } })
   }
   function lost() { if (ph !== 'wait') return; go('retry'); hand.drop(); emit('act', { type: 'refresh', payload: {} }); pet('act', 'sniff', 1600); say(SAY.retry, 6e5) }
   function win() {
@@ -66,7 +68,7 @@ function createGame({ job, lay, reduced, seed, emit, bub }) {
     // 最后亮几颗只看服务器给的数
     const n = {}; lay.slots.forEach((q, i) => { const o = slots[i], k = (n[q.k] = (n[q.k] || 0) + 1), v = k <= Number(last[q.k]); if (v && !o.on && !reduced) o.pop = 0; o.on = v })
     emit('count', 0)
-    pet('act', 'cheer', 1800); pet('hop', 24); say(words[1])
+    pet('act', 'cheer', 1800); say(words[1])
   }
   /** 减弱动态：没有物理，一步一下，该撞几下还是几下 */
   function stepOnce(n) {
@@ -92,7 +94,7 @@ function createGame({ job, lay, reduced, seed, emit, bub }) {
     /** 画布起不来：不让人卡在这儿，直接去恢复 */
     giveUp() { if (ph === 'play') { T.forEach((q, i) => { if (!q.gone) { q.n = job.hits; q.u = 1; q.full = q.gone = 1; slots[q.slot].on = true } }); submit() } },
     /** 宠物站定了，或者走开了 */
-    pet(box, b) { Object.assign(lay.pet, petAt(box, lay.k, lay.w, lay.h)); bub = b; sim.place(lay.pet) },
+    pet(box) { Object.assign(lay.pet, petAt(box, lay.k, lay.w, lay.h)); sim.place(lay.pet) },
     /** 手机不给感应：早点说用手指 */
     blind() { blind = true },
     /** 服务器最后给的数 */
@@ -101,12 +103,12 @@ function createGame({ job, lay, reduced, seed, emit, bub }) {
     down(x, y, t) { if (ph === 'play' && !reduced) hand.down(x, y, t) },
     move(x, y, t) {
       if (ph !== 'play' || reduced) return
-      if (hand.move(x, y, t)) { if (!sim.moved) pet('hush'); sim.moved = true }
+      if (hand.move(x, y, t)) { if (!sim.moved) hush(); sim.moved = true }
       if (hand.on) sim.touch()
       if (Math.abs(hand.O[0]) > 14 && now - big > 190) { big = now; emit('feel', 'drag') }
     },
     up() {
-      if (ph === 'retry') { emit('feel', 'press'); pet('hush'); return submit() }
+      if (ph === 'retry') { emit('feel', 'press'); hush(); return submit() }
       if (ph !== 'play') { hand.up(); return }
       if (reduced) { emit('feel', 'press'); return stepOnce(1) }
       const p = hand.up(); if (!p) return
@@ -126,6 +128,7 @@ function createGame({ job, lay, reduced, seed, emit, bub }) {
     tick(ms) {
       const d = Math.max(0, Math.min(80, Number(ms) || 0)); now += d; clock.adv(d)
       if (sim.zone && now > hushAt) sim.zone = null
+      if (hideAt && now >= hideAt) { hideAt = 0; emit('say', null) }
       for (let i = 0; i < later.length; i++) if (later[i][0] <= now) { const f = later.splice(i--, 1)[0][1]; f() }
       slots.forEach((o) => { if (o.pop != null) o.pop += d })
       if (reduced) { if (ph === 'play' && (quiet += d) > 5000) { pet('act', 'poke', 700); emit('feel', 'kick'); stepOnce(2) } if (ph === 'play' && !told && now > 4600) { told = true; say(SAY.tap) } }
