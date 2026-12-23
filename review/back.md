@@ -25,4 +25,4 @@
 - 主线的题不受影响：开着题时 `playKit.show` 为真，由 1783 行的守卫接，回故事。
 - 应该：画面是 `quiz` 时，`openLeaveConfirm` 先叫总控 `question-close`（流程里已经有这个动作）。
 
-都是跑出来的。两处都不是 #682、#693 带来的，story-real 上就是这样。
+都是跑出来的。两处都不是 #682、#693 带来的，story-real 上就是这样。story-real 后来合进了 `feat/dice-run`（0cbcd3e85），在那上面重跑，结果一样。
