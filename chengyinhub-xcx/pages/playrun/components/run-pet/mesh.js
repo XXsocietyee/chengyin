@@ -1,22 +1,26 @@
 /* 会被手指按下去的一张面。照原型 play3d.js 的 flesh()：越靠近手指的地方被带得越多，整个身子还能左右歪、上下压。
    原型把图贴在 14×14 的网格上交给显卡；这里在二维画布上一块一块贴，弯得厉害的地方切得细，几乎没动的地方整块贴，缝都藏在重叠里。
    单位都是身高：x 往右，y 往上，脚底是 0。 */
-const R2 = .1, SIDE = 480 / 330 / 2, TOP = 470 / 330, FOOT = 38 / 330, OFF = .7 /* 贴歪不超过这么多 css px */, LAP = .9 /* 每块多贴一圈 */, DEEP = 5;
+const R2 = .1, SIDE = 480 / 330 / 2, TOP = 470 / 330, FOOT = 38 / 330, OFF = 1 /* 贴歪不超过这么多 css px */, LAP = 1.1 /* 每块多贴一圈 */, DEEP = 5;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* 图上的一点到哪去了。soft = {x, y, dx, dy} 手指在哪、带了多远；lean 头顶偏多少；k = [横, 竖] 倍数 */
 function warp(soft, lean, k) {
   const s = soft || { x: 0, y: 0, dx: 0, dy: 0 }, a = lean || 0, kx = k ? k[0] : 1, ky = k ? k[1] : 1;
   return (x, y) => { const w = s.dx || s.dy ? Math.exp(-((x - s.x) * (x - s.x) + (y - s.y) * (y - s.y)) / R2) : 0, h = clamp(y + .02, 0, 1.1); return [(x + s.dx * w) * kx + a * h * h, (y + s.dy * w * Math.min(1, h * 2)) * ky]; };
 }
-/* 切成几块：四个角加正中和贴平的差多少，差多了就一分为四 */
+/* 切成几块：横着弯切竖刀，竖着弯切横刀，哪边差得多先切哪边，都贴得平就不再切 */
 function split(f, tall) {
-  const out = [], tol = OFF / tall, go = (x0, y0, x1, y1, a, b, c, d, n) => {
-    const xm = (x0 + x1) / 2, ym = (y0 + y1) / 2, mx = (a[0] + b[0] + c[0] + d[0]) / 4, my = (a[1] + b[1] + c[1] + d[1]) / 4, m = f(xm, ym);
-    const e = f(xm, y0), g = f(xm, y1), l = f(x0, ym), r = f(x1, ym), off = (p, u, v) => Math.abs(p[0] - (u[0] + v[0]) / 2) + Math.abs(p[1] - (u[1] + v[1]) / 2);
-    if (n < DEEP && (n < 2 || Math.max((Math.abs(a[0] + d[0] - b[0] - c[0]) + Math.abs(a[1] + d[1] - b[1] - c[1])) / 4, Math.abs(m[0] - mx) + Math.abs(m[1] - my), off(e, a, b), off(g, c, d), off(l, a, c), off(r, b, d)) > tol)) { go(x0, y0, xm, ym, a, e, l, m, n + 1); go(xm, y0, x1, ym, e, b, m, r, n + 1); go(x0, ym, xm, y1, l, m, c, g, n + 1); go(xm, ym, x1, y1, m, r, g, d, n + 1); return; }
-    out.push({ x0, y0, x1, y1, X: mx, Y: my, a: (b[0] - a[0] + d[0] - c[0]) / 2 / (x1 - x0), b: (b[1] - a[1] + d[1] - c[1]) / 2 / (x1 - x0), c: (c[0] - a[0] + d[0] - b[0]) / 2 / (y1 - y0), d: (c[1] - a[1] + d[1] - b[1]) / 2 / (y1 - y0) });
+  const out = [], tol = OFF / tall, off = (p, u, v) => Math.abs(p[0] - (u[0] + v[0]) / 2) + Math.abs(p[1] - (u[1] + v[1]) / 2);
+  /* a b 是下面两个角，c d 是上面两个角；nx ny 两边各切过几刀 */
+  const go = (x0, y0, x1, y1, a, b, c, d, nx, ny) => {
+    const xm = (x0 + x1) / 2, ym = (y0 + y1) / 2, e = f(xm, y0), g = f(xm, y1), l = f(x0, ym), r = f(x1, ym), m = f(xm, ym);
+    const tw = (Math.abs(a[0] + d[0] - b[0] - c[0]) + Math.abs(a[1] + d[1] - b[1] - c[1])) / 4, ex = nx < 2 ? 9 : nx < DEEP ? Math.max(off(e, a, b), off(g, c, d), off(m, l, r)) : 0, ey = ny < 2 ? 9 : ny < DEEP ? Math.max(off(l, a, c), off(r, b, d), off(m, e, g)) : 0;
+    if (Math.max(ex, ey) > tol || tw > tol && nx + ny < 2 * DEEP) {
+      if (nx < DEEP && (ex > ey || ex === ey && nx <= ny || ny >= DEEP)) { go(x0, y0, xm, y1, a, e, c, g, nx + 1, ny); go(xm, y0, x1, y1, e, b, g, d, nx + 1, ny); } else { go(x0, y0, x1, ym, a, b, l, r, nx, ny + 1); go(x0, ym, x1, y1, l, r, c, d, nx, ny + 1); } return;
+    }
+    out.push({ x0, y0, x1, y1, X: (a[0] + b[0] + c[0] + d[0]) / 4, Y: (a[1] + b[1] + c[1] + d[1]) / 4, a: (b[0] - a[0] + d[0] - c[0]) / 2 / (x1 - x0), b: (b[1] - a[1] + d[1] - c[1]) / 2 / (x1 - x0), c: (c[0] - a[0] + d[0] - b[0]) / 2 / (y1 - y0), d: (c[1] - a[1] + d[1] - b[1]) / 2 / (y1 - y0) });
   };
-  go(-SIDE, -FOOT, SIDE, TOP, f(-SIDE, -FOOT), f(SIDE, -FOOT), f(-SIDE, TOP), f(SIDE, TOP), 0); return out;
+  go(-SIDE, -FOOT, SIDE, TOP, f(-SIDE, -FOOT), f(SIDE, -FOOT), f(-SIDE, TOP), f(SIDE, TOP), 0, 0); return out;
 }
 /* 把一格图贴上去。ctx 的原点在脚底；cell = {x, y, w, h} 是这一格在大图里的位置 */
 function lay(ctx, im, cell, parts, tall, flip) {

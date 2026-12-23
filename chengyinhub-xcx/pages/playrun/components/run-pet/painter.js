@@ -34,11 +34,15 @@ function layer(ctx, im, l, s, alpha, base) {
 }
 /* 弯着的时候换动作：接缝要靠重叠藏住，半透明的图一重叠就露线，所以先在小画布上实着画好，再整张淡 */
 const PAD = [2.2, 1.8, .35];   // 小画布多宽、多高、脚底下留多少，按身高算
-function through(ctx, pad, tall, alpha, draw) {
+function through(ctx, pad, tall, alpha, parts, draw) {
+  if (alpha >= 1) return draw(ctx);   // 已经是实的，直接画
   const k = Math.min(pad.k || 1, 1300 / (PAD[0] * tall)), W = Math.ceil(PAD[0] * tall * k), H = Math.ceil(PAD[1] * tall * k);
   if (!pad.c || pad.c.width !== W || pad.c.height !== H) { pad.c = pad.make(W, H); pad.x = pad.c.getContext('2d'); }
   const x = pad.x, w = W / k, h = H / k, y = h - PAD[2] * tall; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); x.setTransform(k, 0, 0, k, w / 2 * k, y * k); draw(x);
-  const a = ctx.globalAlpha; ctx.globalAlpha = a * alpha; ctx.drawImage(pad.c, -w / 2, -y, w, h); ctx.globalAlpha = a;
+  const a = ctx.globalAlpha; /* 只贴有东西的那一块，空的地方不费劲 */
+  let l = w, t = h, rt = 0, b = 0; parts.forEach(q => { const p = (Math.abs(q.a) * (q.x1 - q.x0) + Math.abs(q.c) * (q.y1 - q.y0)) / 2, u = (Math.abs(q.b) * (q.x1 - q.x0) + Math.abs(q.d) * (q.y1 - q.y0)) / 2; l = Math.min(l, w / 2 + (q.X - p) * tall); rt = Math.max(rt, w / 2 + (q.X + p) * tall); t = Math.min(t, y - (q.Y + u) * tall); b = Math.max(b, y - (q.Y - u) * tall); });
+  const X = Math.max(0, Math.floor((l - 2) * k)), Y = Math.max(0, Math.floor((t - 2) * k)), cw = Math.min(W, Math.ceil((rt + 2) * k)) - X, ch = Math.min(H, Math.ceil((b + 2) * k)) - Y; if (!(cw > 0 && ch > 0)) return;
+  ctx.globalAlpha = a * alpha; ctx.drawImage(pad.c, X, Y, cw, ch, X / k - w / 2, Y / k - y, cw / k, ch / k); ctx.globalAlpha = a;
 }
 function paint(ctx, st, sheets, rect, opts) {
   const o = opts || {}, im = st && st.name && sheets.get(st.name); if (!im || !(rect.tall > 0)) return false;
@@ -52,7 +56,7 @@ function paint(ctx, st, sheets, rect, opts) {
   if (o.flip) ctx.scale(-1, 1);
   if ((o.lean || soft) && (!old || o.pad)) {
     const parts = split(warp(o.soft, o.lean, k), rect.tall), one = (x, i, l) => { const w = i.width / COLS, h = i.height / Math.ceil(CLIP[l.name].n / COLS); lay(x, i, { x: l.frame % COLS * w, y: Math.floor(l.frame / COLS) * h, w, h }, parts, rect.tall, l.flip); };
-    if (old) { through(ctx, o.pad, rect.tall, 1 - st.mix * st.mix, x => one(x, old, st.prev)); through(ctx, o.pad, rect.tall, Math.min(1, st.mix * 1.4), x => one(x, im, st)); } else one(ctx, im, st);
+    if (old) { through(ctx, o.pad, rect.tall, 1 - st.mix * st.mix, parts, x => one(x, old, st.prev)); through(ctx, o.pad, rect.tall, Math.min(1, st.mix * 1.4), parts, x => one(x, im, st)); } else one(ctx, im, st);
     ctx.restore(); return true;
   }
   if (o.lean) ctx.transform(1, 0, -o.lean, 1, 0, 0); ctx.scale(k[0], k[1]);
