@@ -99,15 +99,17 @@ test('PN-013 背包线索页：照片在前，图在上名字在下，接着是�
 test('PN-014 任务页：这一章每一站一行，没到的只有站名', () => {
   const r = run('支线做完');
   const p = open(r, 3);
+  p.openThemeBackpack();
+  assert.deepEqual(p.data.themeBag.taskRows[2], { id: 9003, state: 'done', mark: '✓', name: '断成四截的带子', text: '已完成' });
   p.data.chapter = { id: 702 };
   p.openThemeBackpack();
-  assert.deepEqual(p.data.themeBag.taskRows.map((t) => [t.mark, t.state, t.name, t.text]), [['✓', 'done', '断成四截的带子', '已完成'], [4, 'now', '登记簿上的四个人', '正在前往']]);
+  assert.deepEqual(p.data.themeBag.taskRows.map((t) => [t.mark, t.state, t.name, t.text]), [[4, 'now', '登记簿上的四个人', '正在前往'], [5, 'wait', '阁楼的箱子', '还没到'], [6, 'wait', '十一年', '还没到']]);
   p.data.chapter = { id: 703 };
   p.openThemeBackpack();
-  assert.deepEqual(p.data.themeBag.taskRows, [{ id: 9005, state: 'wait', mark: 5, name: '阁楼的箱子', text: '还没到' }, { id: 9006, state: 'wait', mark: 6, name: '十一年', text: '还没到' }]);
+  assert.deepEqual(p.data.themeBag.taskRows, [{ id: 9007, state: 'wait', mark: 7, name: '隔着一条河', text: '还没到' }, { id: 9008, state: 'wait', mark: 8, name: '天亮以前', text: '还没到' }]);
   const seen = rig.bagTree(p).concat(rig.bagOf(p).tree());
-  assert.deepEqual(find(seen, 'pb-task').map((x) => flat(x).replace(/\s+/g, ' ')), ['5 阁楼的箱子 还没到', '6 十一年 还没到']);
-  assert.doesNotMatch(seen.map(flat).join(' '), /当前没有可用任务|作者写的|早就忘了/);
+  assert.deepEqual(find(seen, 'pb-task').map((x) => flat(x).replace(/\s+/g, ' ')), ['7 隔着一条河 还没到', '8 天亮以前 还没到']);
+  assert.doesNotMatch(seen.map(flat).join(' '), /当前没有可用任务|作者写的|早就忘了|把门留着/);
 });
 
 test('PN-017 做完的站：大字是玩家自己的答案', () => {

@@ -9,7 +9,7 @@
 .ls-d { display: block; margin-top: 4rpx; font-size: 24rpx; line-height: 1.45; color: var(--tsh-mute, var(--lkp-mute, rgba(127,127,127,.8))); } /* ds-ok 原型 small 12.5px */
 /* 证据卡的照片:三列方格(原型 .grid / .slot;Skyline 无 grid) */
 .ls-grid { display: flex; flex-wrap: wrap; gap: 15rpx; margin: 12rpx 0 8rpx; } /* ds-ok 原型 gap 8 / 上 6 下 4 */
-.ls-slot { width: calc((100% - 30rpx) / 3); aspect-ratio: 1; border-radius: 31rpx; overflow: hidden; background: rgba(127,127,127,.1); } /* ds-ok 原型 .slot 圆角 16 */
+.ls-slot { width: calc((100% - 30rpx) / 3); aspect-ratio: 1; box-sizing: border-box; padding: 12rpx; border-radius: 31rpx; overflow: hidden; background: rgba(127,127,127,.1); } /* ds-ok 原型 .slot 圆角 16 / 留边 6 */
 .ls-slot__img { display: block; width: 100%; height: 100%; }
 .ls-sub { display: block; margin: 0 0 27rpx; font-size: 25rpx; line-height: 1.6; color: var(--lkp-mute, rgba(127,127,127,.8)); } /* ds-ok 原型 .sh .sub 13px / 下 14 */
 .ls-acts { display: flex; gap: 19rpx; margin-top: 35rpx; } /* ds-ok 原型 .acts gap 10 / 上 18 */
