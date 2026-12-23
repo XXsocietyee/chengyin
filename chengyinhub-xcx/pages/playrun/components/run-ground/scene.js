@@ -201,6 +201,8 @@ function createScene(o) {
     setReduced(b) { reduced = !!b; actor.setReduced(b); body.setReduced(b); mover.setReduced(b); if (b) { fx.clear(); cam.s = cam.to; lag = lagV = 0; v = { ...goal }; if (off) { const f = off.end; off = null; f(); } } ver++; },
     resize(w, h) { if (w === W && h === H) return; W = w; H = h; goal = viewOf(mode, w, h); v = { ...goal }; mover.setView(goal); light = null; fx.free(); ground.prepare(goal, T, scale); born = null; ver++; lay(); },
     repaint() { last = ''; }, pause() { clock.pause(); if (sheets) sheets.clear(); }, resume() { if (clock.paused) { clock.resume(); lt = now(); last = ''; if (!ground.ready) { ground.prepare(goal, T, scale); } } },
+    /* 隔一帧再做 */
+    soon(fn) { after('soon', 34, fn); },
     stop() { s.gone(); clock.pause(); if (sheets) sheets.clear(); if (old) old.g.free(); old = null; ground.free(); born = null; fx.free(); things.clear(); card = null; if (pad.c) { pad.c.width = pad.c.height = 1; pad.c = null; } if (buf) { buf.c.width = buf.c.height = 1; if (buf.t) buf.t.width = buf.t.height = 1; buf = null; } last = ''; },
     sheets, actor, get view() { return v; }, get ready() { return ground.ready && born != null; }, get pending() { return Object.keys(wait).length; }, get jobs() { return jobs.length; }, get cam() { return cam; }, get theme() { return T; }, get pics() { return things.size; }
   };

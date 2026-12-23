@@ -4,9 +4,9 @@ const PATH = {
   turn: '<path d="M106.400 46.100A46 46 0 1 1 30.600 32.400"/><path d="M86 30L108 48L114 20"/>', tap: '<circle cx="64" cy="64" r="48"/>',
   up: '<path d="M64 108V24M34 54L64 24L94 54"/>', side: '<path d="M14 64H114M34 40L14 64L34 88M94 40L114 64L94 88"/>'
 };
-const cue = (kind, color) => { const p = PATH[kind] || PATH.tap; return uri('<g stroke="#fff" stroke-opacity=".95" stroke-width="17">' + p + '</g><g stroke="' + color + '" stroke-width="9">' + p + '</g>'); };
+const cue = (kind, color) => { const p = PATH[kind] || PATH.tap; return uri('<g stroke="' + EDGE + '" stroke-opacity=".95" stroke-width="17">' + p + '</g><g stroke="' + color + '" stroke-width="9">' + p + '</g>'); };
 const close = c => uri('<path stroke="' + c + '" stroke-width="11" d="M34 34L94 94M94 34L34 94"/>');
 const retry = c => uri('<path stroke="' + c + '" stroke-width="11" d="M100 64a36 36 0 1 1-11-26M92 18v22H70"/>');
 const arrow = c => uri('<path fill="' + c + '" d="M64 10L108 108L64 86L20 108Z"/>');
-const CUE = { paper: '#ae3826', stardust: '#e8590c', survival: '#e8590c', cyber: '#e8590c' };
+const EDGE = '#fff', CUE = { paper: '#ae3826', stardust: '#e8590c', survival: '#e8590c', cyber: '#e8590c' };
 module.exports = { cue, close, retry, arrow, CUE };

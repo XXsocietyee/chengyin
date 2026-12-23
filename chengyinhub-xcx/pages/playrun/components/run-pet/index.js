@@ -17,10 +17,12 @@ const NO = () => Promise.resolve(false);
 const SH = { x: 3, y: 5.4 }, CARD = { x: 3, down: 8.1, size: 44 }, FADE = 200;
 
 const rows = a => (a || []).map((t, i) => ({ i, t }));   // wx:key 要真有、不重的属性
+/* 出场前先摆好的那一帧；催你点它的三段，合起来 520 毫秒 */
+const RISE = 34, NOD = [[208, 'translateY(-5px) scale(1.07)'], [182, 'scale(.98)'], [130, 'scale(1)']];
 Component({
   behaviors: [base],
   properties: { mode: { type: String, value: 'corner' } },
-  data: { line: '', lines: [], say: '', tail: 'r', tap: false, nudge: '', move: '', tucked: false, name: '' },
+  data: { line: '', lines: [], say: '', tail: 'r', tap: false, nudge: '', nod: '', pre: false, move: '', tucked: false, name: '' },
   observers: {
     'show, pet, mode': function () { if (this._on) this._build(); },
     reduced(v) { if (this._core) { this._core.setReduced(v); this._run(); } }
@@ -50,7 +52,17 @@ Component({
       else if (p.line === '' && d.line && corner && this._clk) { delete p.line; if (!this._bye) { this._bye = 1; wx.nextTick(() => this._fade()); } }
       if (p.line || p.tail) p.tail = this._tail + (this._how || '');
       const v = { move: d.move, tucked: d.tucked, line: d.line, lines: d.lines, say: d.say, tail: d.tail, tap: d.tap, nudge: d.nudge, ...p, ...(p.lines && { lines: rows(p.lines) }) };
-      this.setData({ move: v.move, tucked: v.tucked, line: v.line, lines: v.lines, say: v.say, tail: v.tail, tap: v.tap, nudge: v.nudge });
+      const up = !!(v.line && !d.line && !d.reduced && this._clk), beat = p.nudge && p.nudge !== 'still' && !d.reduced;
+      this.setData({ move: v.move, tucked: v.tucked, line: v.line, lines: v.lines, say: v.say, tail: v.tail, tap: v.tap, nudge: v.nudge, pre: up || (d.pre && !!v.line) });
+      if (up) this._rise(); if (p.nudge === '') this._nods = 0; else if (beat) this._nod();
+    },
+    /* 新挂上去的气泡：先摆在出发的样子，隔一帧再放开，过渡才会播 */
+    _rise() { const clk = this._clk; clk.wait(RISE).then(() => { if (this._clk === clk && this.data.pre) this.setData({ pre: false }); }); },
+    /* 催你点它：往上一顶、缩一下、回原样 */
+    async _nod() {
+      const clk = this._clk, id = this._nods = (this._nodn = (this._nodn || 0) + 1); if (!clk) return;
+      for (const [ms, to] of NOD) { if (this._nods !== id) break; this.setData({ nod: `;transform:${to};transition:transform ${ms}ms ease-out` }); if (!await clk.wait(ms)) break; }
+      if (this._clk === clk && (this._nods === id || !this._nods) && this.data.nod) this.setData({ nod: '' });
     },
     _fade() {
       const clk = this._clk, id = this._id = (this._id || 0) + 1; if (this._bye !== 1 || !clk) return; this._bye = 2; this.setData({ tail: this._tail + (this.data.tucked ? ' is-bye is-push' : ' is-bye') });
