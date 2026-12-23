@@ -276,6 +276,7 @@ CREATE TABLE `ums_member` (
   `tag_ids` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '擅长领域ID集合，以逗号分隔',
   `case_pics` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '作品图片，逗号隔开',
   `hero_bg` varchar(512) DEFAULT NULL COMMENT '个人主页背景图',
+  `pet` varchar(16) DEFAULT NULL COMMENT '选中的伙伴',
   `age_band` varchar(16) DEFAULT NULL COMMENT '年龄段 AgeBand',
   `adult_from` date DEFAULT NULL COMMENT '满18周岁当天',
   `case_introducton` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '作品介绍',

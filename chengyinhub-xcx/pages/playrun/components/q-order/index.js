@@ -136,6 +136,7 @@ Component({
       else if (sent && !res && (seq > this.seen.seq || r.all)) game.receipt({ ok: !!(r.all || r.ok), wrong: toList(r.wrong), seq });
       this.seen = { seq, fail };
       if (r.all || (r.ok && data)) game.setWord(data.word);
+      else if (data) game.setPeek(data.peek);
       game.kick();
     },
     onDown(e) {

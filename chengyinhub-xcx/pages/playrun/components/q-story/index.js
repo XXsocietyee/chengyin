@@ -1,0 +1,175 @@
+'use strict';
+// 剧情选择 · 接着写。只做接线：手和状态在 engine/model.js，画在 engine/draw.js。接口见 ../q-shell/API.md
+const base = require('../../core/base-behavior.js');
+const { pickCanvas } = require('../../core/canvas.js');
+const { canvasClock } = require('../../core/clock.js');
+const { Clock } = require('../q-kit/clock.js');
+const { stage } = require('../q-kit/stage.js');
+const { colors } = require('../q-kit/colors.js');
+const { shot } = require('../q-kit/shot.js');
+const { point } = require('../q-kit/touch.js');
+const { toList } = require('../q-shell/contract.js');
+const { Model, lines } = require('./engine/model.js');
+const { createDraw, hintInk } = require('./engine/draw.js');
+
+const UP = 26;     // 画布比字的上下各多出这么多，放光和晕
+const norm = (d) => ({ q: d.q || '', body: d.body || '', stepId: String(d.stepId || ''), options: toList(d.options), hints: toList(d.hints) });
+
+Component({
+  behaviors: [base],
+  properties: {
+    phase: { type: String, value: 'play' },
+    receipt: { type: null, value: null },
+    area: { type: null, value: null },
+  },
+  data: { on: false, plain: false, cv: '', ink: '', keys: [], live: '', step: null, armed: -1, sent: -1, hint: '' },
+  observers: { 'show, look, pal, reduced, area, data.**, receipt, phase': function sync() { this.sync(); } },
+  lifetimes: {
+    attached() { this.ready = true; this.path = []; this.sync(); },
+    detached() { this.ready = false; this.close(); },
+  },
+  pageLifetimes: { hide() { this.onCancel(); }, show() { this.kick(); } },
+  methods: {
+    sync() {
+      const { show, look, pal, reduced, area: a, data: d, receipt } = this.properties;
+      if (!this.ready) return;
+      if (!show || !d || !a || !a.w) { this.close(); this.path = []; return; }
+      const q = norm(d);
+      const r = receipt || {};
+      const key = [look, pal, reduced, a.w, a.h, a.top, a.bottom].join('|');
+      if (key !== this.key) { this.close(); this.key = key; this.open(q, a, r); return; }
+      if (!this.m && !this.data.plain) { this.q = q; this.seen = r; return; }   // 画布还在拿
+      const was = this.seen;
+      this.seen = r;
+      if (r.all && !was.all) this.end(r);
+      else if (q.stepId !== this.q.stepId) { this.q = q; this.next(q); } else if ((r.fail || 0) > (was.fail || 0)) this.back();
+      const h = q.hints[q.hints.length - 1] || '';
+      if (h !== this.data.hint) { this.setData({ hint: h }); if (this.m) this.m.hint(h); }
+    },
+    open(q, a, r) {
+      const { look, pal, reduced } = this.properties;
+      const C = colors(look, pal);
+      const TOP = a.top + (a.h > 700 ? 14 : 4);
+      const y0 = Math.max(0, TOP - UP);
+      const y1 = Math.min(a.h, a.bottom + UP);
+      const key = this.key;
+      this.q = q;
+      this.seen = r;
+      this.setData({ on: true, plain: false, cv: `top:${y0}px;height:${y1 - y0}px`, ink: `font-family:${C.face};color:${C.ink};--qst-acc:${C.acc};--qst-hint:${hintInk(look, pal, C)};padding:${TOP}px 28px ${a.h - a.bottom}px`, keys: [], live: '', hint: q.hints[q.hints.length - 1] || '' }, () => {
+        pickCanvas(this, '.qst__cv').then((c) => {
+          if (this.key !== key || this.m) return;
+          let st = null;
+          let draw = null;
+          if (c) {
+            st = stage(c.canvas, { w: a.w, h: y1 - y0, dpr: Math.min(2, a.dpr || 2), type: 'webgl' });
+            try { if (st.gl) draw = createDraw({ gl: st.gl, make2d: st.make2d, look, pal, W: a.w, top: y0, H: y1, k: st.dpr }); } catch (_) { draw = null; }
+          }
+          if (!draw) { if (st) st.free(); this.toPlain(this.q); return; }
+          const pen = st.make2d(1, 1).ctx;
+          this.st = st;
+          this.pen = draw;
+          this.y0 = y0;
+          this.tick = canvasClock(c.canvas);
+          this.clk = Clock({ clock: this.tick, reduced });
+          this.m = Model({
+            W: a.w, top: TOP, bottom: a.bottom, look, reduced, data: this.q, now: this.clk.now, on: (n, x) => this.on(n, x),
+            measure: (t, z, wt) => { pen.font = `${wt} ${z}px ${C.face}`; return pen.measureText(t).width; },
+          });
+          if (!this.m.z.fits) { this.toPlain(this.q); return; }
+          this.kick();
+          if (this.seen.all) this.end(this.seen);
+        });
+      });
+    },
+    close() {
+      if (!this.key) return;
+      this.key = '';
+      this.free();
+      if (this.ready) this.setData({ on: false, plain: false, step: null, keys: [], armed: -1, sent: -1 });
+    },
+    free() {
+      if (this.clk) { this.clk.stop(); this.tick.free(); }
+      if (this.pen) this.pen.free();
+      if (this.st) this.st.free();
+      this.clk = null; this.tick = null; this.pen = null; this.st = null; this.m = null; this.finger = null;
+      this.busy(false);
+    },
+    kick() {
+      if (!this.m || !this.clk) return;
+      if (!this.loop) this.loop = (dt, now) => {
+        const { m, pen } = this;
+        if (!m || !pen) return false;
+        const go = m.step(dt, now);
+        if (this.m === m && m.z.st !== 'over') pen.paint(m.z, now);
+        return go && this.m === m;
+      };
+      this.clk.kick(this.loop);
+    },
+    on(name, x) {
+      if (name === 'wake') this.kick();
+      else if (name === 'answer') { this.busy(false); this.triggerEvent('answer', { answer: x }); } else if (name === 'step') this.triggerEvent('step', { n: x.n, total: x.n });
+      else if (name === 'feel') this.fireFeel(x);
+      else if (name === 'say') this.setData({ live: x });
+      else if (name === 'keys') this.setData({ keys: x });
+      else if (name === 'plain') { this.path = this.m.z.path; this.toPlain(this.q); } else if (name === 'over') this.over(x);
+    },
+    // 成品图：画完的同一刻取，隔一帧画面就没了
+    over(x) {
+      const { m, st } = this;
+      const seq = this.seen.seq;
+      if (!x.at) { this.triggerEvent('settle', { seq, image: '', at: null, said: x.said }); return; }
+      const at = Object.assign({}, x.at, { y: Math.max(this.y0, x.at.y) });
+      this.pen.paint(m.z, this.clk.now());
+      shot(st, { x: at.x, y: at.y - this.y0, w: at.w, h: at.h }).then((image) => { if (this.m === m) this.triggerEvent('settle', { seq, image, at, said: x.said }); });
+    },
+    next(q) {
+      if (this.m) { this.m.next(q); this.kick(); return; }
+      const last = this.path[this.path.length - 1];
+      if (last) last.after = lines(q.body);
+      this.toPlain(q);
+    },
+    end(r) {
+      const text = typeof r.body === 'string' ? r.body : r.text;
+      if (this.m) { this.m.end(text); this.kick(); return; }
+      const last = this.path[this.path.length - 1];
+      if (last) last.after = lines(text);
+      this.triggerEvent('settle', { seq: r.seq, image: '', at: null, said: this.path });
+    },
+    back() {
+      if (this.m) { this.m.back(); return; }
+      this.path.pop();
+      this.setData({ armed: this.data.sent, sent: -1, live: '没交上，点一下再交' });
+    },
+
+    // 拿不到 webgl，或者字多到一屏放不下：换成能滚的普通文字，点一下选中，再点一下定
+    toPlain(q) {
+      this.free();
+      this.setData({ plain: true, step: { q: q.q, body: lines(q.body), options: q.options.map((x) => x.label) }, armed: -1, sent: -1, keys: [] });
+    },
+    onPick(e) {
+      const i = Number(e.currentTarget.dataset.i);
+      if (this.data.sent >= 0) return;
+      if (this.data.armed !== i) { this.setData({ armed: i, live: '再点一下就定了' }); this.fireFeel('touch'); return; }
+      this.path.push({ text: this.data.step.options[i], fs: 0, lines: [], dwell: '', after: [] });
+      this.setData({ sent: i, live: '在等结果' });
+      this.fireFeel('snap');
+      this.triggerEvent('answer', { answer: { index: i } });
+    },
+
+    busy(on) { if (!!this.held !== on) { this.held = on; if (this.ready) this.triggerEvent('busy', { on }); } },
+    at(t) { return point({ touches: [t] }, { left: 0, top: 0 }); },
+    find(e) { return toList(e.changedTouches).find((t) => t.identifier === this.finger); },
+    onDown(e) {
+      const t = e.changedTouches[0];
+      if (!this.m || this.finger != null) return;
+      if (this.m.down(this.at(t))) { this.finger = t.identifier; this.busy(true); }
+    },
+    onMove(e) { const t = this.m && this.find(e); if (t) this.m.move(this.at(t)); },
+    onUp(e) { if (this.m && this.find(e)) { this.finger = null; this.m.up(); this.busy(false); } },
+    onCancel() { this.finger = null; if (this.m) this.m.up(true); this.busy(false); },
+    onTap(e) { if (this.m) this.m.tap(Number(e.currentTarget.dataset.i)); },
+
+    demo() { return !!this.m && this.m.demo(); },
+    skip() { if (this.m) this.m.skip(); },
+  },
+});
