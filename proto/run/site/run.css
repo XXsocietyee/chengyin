@@ -364,6 +364,7 @@ body.tw{background:#101012}
 .kc-st{position:absolute;left:0;top:0}.kc-st>*{position:relative;margin:0!important;animation:none!important}
 .kc-die .kc-hx{position:absolute;inset:0;width:100%;height:100%}.kc-hx path{fill:#14181b;stroke:var(--qe);stroke-width:1.2;stroke-linejoin:round}[data-look=paper] .kc-hx,[data-look=stardust] .kc-hx{display:none}
 .kc-f:not([data-look=paper]):not([data-look=stardust]) .kc-die b{-webkit-text-fill-color:color-mix(in srgb,var(--dyn) 55%,#fff)}
+.kc-st.under .tok__n{visibility:hidden}
 /* 印章：几张烘好的图叠着，每帧只改 transform 和 opacity */
 .seal-t{position:absolute;left:0;top:0;width:200px;height:200px;margin:-100px 0 0 -100px;pointer-events:none}
 .seal-t canvas{position:absolute;left:0;top:0;will-change:transform}

@@ -2041,7 +2041,7 @@ const CARD = (() => {
   return {make, W, H};
 })();
 FIN.scene('keep', {async build(r, T, c) {
-  const {seg, mix, E, pile} = FIN, k = await CARD.make(T), hd = c.hand, n = T.stops.length, st = c.rm ? [] : T.stops.map((_, i) => { const e = h('div', {class: 'kc-st'}, T.stampOf(i)); r.append(e); return e; }), sz = st.map(e => [e.firstChild.offsetWidth || 90, e.firstChild.offsetHeight || 110]); r.style.background = '#000'; r.append(k.el);
+  const {seg, mix, E, pile} = FIN, k = await CARD.make(T), hd = c.hand, n = T.stops.length, st = c.rm ? [] : T.stops.map((_, i) => { const e = h('div', {class: 'kc-st' + (i < n - 1 ? ' under' : '')}, T.stampOf(i)); r.append(e); return e; }), sz = st.map(e => [e.firstChild.offsetWidth || 90, e.firstChild.offsetHeight || 110]); r.style.background = '#000'; r.append(k.el);
   /* 转：左右侧一侧 → 翻过去 → 停住看 → 翻回来 */
   const turn = t => t < 1500 ? Math.sin(seg(t, 420, 1500) * Math.PI * 2) * -17 * seg(t, 420, 700) : t < 2150 ? mix(0, 180, E.io(seg(t, 1500, 2150))) : t < 3350 ? 180 + Math.sin(seg(t, 2150, 3350) * Math.PI * 2) * 6 : mix(180, 360, E.io(seg(t, 3350, 4080)));
   return {frame(t) {
