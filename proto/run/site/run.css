@@ -337,7 +337,21 @@ body.tw{background:#101012}
 .fin-l{position:absolute;inset:0;z-index:80;overflow:hidden;color:var(--ink);opacity:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}.fin-l.on{opacity:1}
 .fin-s{position:absolute;inset:0}
 .fin-b{position:absolute;z-index:9;width:239px;height:54px;border-radius:27px;background:#fff;color:#111;font:700 16px/54px var(--ui);letter-spacing:.12em;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .12s}.fin-b.on{opacity:1;pointer-events:auto}.fin-b:active{transform:scale(.97)}.fin-b:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
-/* map */
+/* 地图走一遍。【map】 */
+.fin-map{background:var(--bg)}
+.fin-map>canvas,.map-k{position:absolute;left:0;top:0;width:100%;height:100%}
+.map-k{background:#000;opacity:0}
+.map-f{position:absolute;left:0;right:0;bottom:0;height:230px;background:linear-gradient(to top,rgba(var(--bg-rgb),1) 0,rgba(var(--bg-rgb),.94) 48%,rgba(var(--bg-rgb),0) 100%)}
+.map-n,.map-p,.map-s{position:absolute;left:0;top:0;will-change:transform,opacity}
+.map-n{width:36px;height:36px;margin:-18px 0 0 -18px}.map-n canvas{position:absolute;inset:0;width:100%;height:100%}
+.map-p{width:58px;height:61px;margin:-57px 0 0 -29px}.map-p canvas{position:absolute;inset:0;width:100%;height:100%}
+.map-p i{position:absolute;left:11px;right:11px;bottom:1px;height:9px;border-radius:50%;background:radial-gradient(closest-side,rgba(20,10,0,.5),rgba(20,10,0,0))}
+.map-p b{position:absolute;left:50%;bottom:-3px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--bg),0 2px 8px rgba(0,0,0,.4)}
+.map-s>*{position:absolute;left:0;top:0;margin:0}
+.map-s>i{border-radius:3px;background:rgba(20,10,0,.5);box-shadow:0 4px 12px 2px rgba(20,10,0,.42)}
+.fin-l[data-look=stardust] .map-s>i{border-radius:50%}
+.map-w{position:absolute;left:26px;font-family:var(--fd);font-weight:700;color:var(--ink);line-height:44px;height:44px;white-space:nowrap;transform-origin:0 50%;will-change:transform,opacity;opacity:0}
+.map-c{position:absolute;right:26px;font:600 17px/44px var(--fd);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .kc{position:absolute;left:-140px;top:-196px;width:280px;height:392px;will-change:transform}
 .kc-c{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
 .kc-c>canvas,.kc-f>canvas,.kc-b>canvas{position:absolute;left:0;top:0;width:280px;height:392px}
