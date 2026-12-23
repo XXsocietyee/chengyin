@@ -14,7 +14,7 @@ Component({
       this.setData({ busy: true, err: '', grid: null });
       Promise.all([f.req(app, '/api/retention/daily-question', c), f.req(app, '/api/retention/streak').catch(() => null), f.req(app, '/api/festival/calendar', c).catch(() => null)])
         .then(([q, s, fe]) => { this.setData({ q, opts: f.options(q, q && q.answered && q.result), s: f.streak(s), fest: f.festival(fe) }); if (q && q.answered) this.grid(); })
-        .catch(e => this.setData(e && e.code == 404 ? { off: true } : { err: fail(e) }))   // 后端还没有这个接口(回退到旧 jar):整块不出,不是玩家能重试好的
+        .catch(e => { if (e && e.code == 404) this.setData({ off: true }); else this.setData({ err: fail(e) }); })   // 后端还没有这个接口(回退到旧 jar):整块不出,不是玩家能重试好的
         .then(() => this.setData({ busy: false }));
     },
     pick(e) {
