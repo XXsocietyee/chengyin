@@ -4,6 +4,8 @@
  * 本机按账号各存一份 pet_choice.<会员 id>（没登录是 pet_choice.guest）：{ pet, pending }，pending = 还没送到账号上。
  * 以谁为准：本机没送出去的 > 账号上的 > 没登录时选的（账号上没有才带过去，只带一次）> 阿蓬。
  */
+const cyToast = require('./toast.js');
+
 const PETS = ['peng', 'douya', 'gudu', 'mashu', 'mian'];
 const GUEST = 'guest';
 const ok = (id) => PETS.indexOf(id) >= 0;
@@ -66,6 +68,7 @@ function create({ storage, member, post }) {
   return { current, choose, mark, sync };
 }
 
+const LATER = '已换好，联网后再存到账号';
 let one;
 function mine() {
   if (!one) {
@@ -75,7 +78,12 @@ function mine() {
       member: () => (app.getAuthorization() ? app.getUserID() : ''),
       post: (pet) => new Promise((resolve, reject) => app.sendRequest({
         url: '/api/user/pet', method: 'POST', header: { 'content-type': 'application/json' }, data: { pet }, hideLoading: true, silentError: true,
-        success: (res) => (res && res.code == '200' ? resolve() : reject(res)), fail: reject,
+        success(res) {
+          if (res && res.code == '200') return resolve();
+          cyToast(LATER);
+          return reject(res);
+        },
+        fail(err) { cyToast(LATER); reject(err); },
       })),
     });
   }

@@ -488,7 +488,7 @@ Component({
     followSubmitting: false,
     followReceipt: false,
     reducedMotion: readReducedMotion(),
-    pet: '', petName: '', petStill: '', petMounted: false, petShow: false,
+    pet: '', petCard: null, petMounted: false, petShow: false,
     isMerchantView: false,
     viewerLight: false,
     newcomer: null,   // 新人 1 元券(2026-12-13):{ state: eligible | claimed | used | ineligible, code };读不到 = 不出卡
@@ -2501,7 +2501,7 @@ Component({
   // §17.1/P6 通行证与礼品记录(qx-b5)
   showPet: function (id) {
     if (id === this.data.pet) return;
-    this.setData({ pet: id, petName: petArt.PETS[petArt.indexOf(id)].name, petStill: petArt.still(id, 'small') });
+    this.setData({ pet: id, petCard: { name: petArt.PETS[petArt.indexOf(id)].name, still: petArt.still(id, 'small') } });
   },
   openPets: function () { this.setData({ petMounted: true }, () => this.setData({ petShow: true })); },
   onPetChoose: function (e) {

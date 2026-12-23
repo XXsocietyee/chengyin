@@ -250,12 +250,12 @@
             </view>
           </view>
           <view class="pc-asset pc-asset--pet" wx:if="{{!isMerchantView}}" bindtap="openPets" hover-class="pc-tap" hover-stay-time="80"
-                aria-role="button" aria-label="我的伙伴，{{petName}}">
+                aria-role="button" aria-label="我的伙伴，{{petCard.name}}">
             <view class="pc-asset__head">
               <text class="pc-asset__label">我的伙伴</text>
               <cy-icon class="pc-asset__arrow" name="arrow-right" size="28" />
             </view>
-            <image class="pc-asset__pet" src="{{petStill}}" mode="aspectFit" aria-hidden="true" />
+            <image class="pc-asset__pet" src="{{petCard.still}}" mode="aspectFit" aria-hidden="true" />
           </view>
         </view>
 

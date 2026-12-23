@@ -120,3 +120,34 @@ test('本机存不了也不报错', async () => {
   await pets.choose('gudu');
   assert.equal(pets.current(), 'peng');
 });
+
+test('真请求：按 JSON 发；没存上时说一句，选的照样算数', async () => {
+  const asked = [];
+  const said = [];
+  const box = {};
+  const file = require.resolve('../../utils/pet-choice');
+  const toast = require.resolve('../../utils/toast.js');
+  const before = [global.wx, global.getApp, require.cache[toast], require.cache[file]];
+  global.wx = { getStorageSync: (k) => box[k], setStorageSync: (k, v) => { box[k] = v; }, removeStorageSync: (k) => { delete box[k]; } };
+  global.getApp = () => ({ getAuthorization: () => 'tok', getUserID: () => 7, sendRequest: (o) => asked.push(o) });
+  require.cache[toast] = { id: toast, filename: toast, loaded: true, exports: (s) => said.push(s) };
+  delete require.cache[file];
+  try {
+    const pets = require(file);
+    const run = async (answer) => { const p = pets.choose('gudu'); await new Promise(setImmediate); answer(asked[asked.length - 1]); return p; };
+    assert.equal(await run((o) => o.success({ code: 200 })), true);
+    assert.equal(asked[0].url, '/api/user/pet');
+    assert.equal(asked[0].header['content-type'], 'application/json');
+    assert.deepEqual(asked[0].data, { pet: 'gudu' });
+    assert.deepEqual(said, []);
+    assert.equal(await run((o) => o.success({ code: 500 })), false);
+    assert.equal(await run((o) => o.fail({})), false);
+    assert.deepEqual(said, ['已换好，联网后再存到账号', '已换好，联网后再存到账号']);
+    assert.equal(pets.current(), 'gudu');
+  } finally {
+    [global.wx, global.getApp] = before;
+    delete require.cache[toast]; delete require.cache[file];
+    if (before[2]) require.cache[toast] = before[2];
+    if (before[3]) require.cache[file] = before[3];
+  }
+});
