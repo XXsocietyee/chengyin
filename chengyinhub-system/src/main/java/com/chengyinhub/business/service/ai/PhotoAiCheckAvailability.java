@@ -36,9 +36,13 @@ public class PhotoAiCheckAvailability {
         this.visionClient = visionClient;
     }
 
-    /** 本站(按正在玩路线的冻结快照)会不会跑 AI 审图。快照为 null 表示国家未知。 */
-    public boolean runsFor(JsonNode frozenRouteSnapshot) {
-        return providerConfigured() && !US.equals(countryOf(frozenRouteSnapshot));
+    /**
+     * 本站会不会跑 AI 审图。
+     *
+     * @param frozenRouteCountry 正在玩路线发布时冻结的国家;null/空 = 未知(未知不算 US)
+     */
+    public boolean runsFor(String frozenRouteCountry) {
+        return providerConfigured() && !US.equals(normalize(frozenRouteCountry));
     }
 
     /** 开关打开、有视觉客户端、有 key。只看本地配置,从不发请求。 */
@@ -48,12 +52,16 @@ public class PhotoAiCheckAvailability {
         return key != null && !key.isBlank();
     }
 
-    /** 冻结快照里的路线国家(大写);没有就是 null(未知)。 */
-    static String countryOf(JsonNode frozenRouteSnapshot) {
+    /** 冻结快照里的路线国家(大写);没有就是 null(未知)。只读 {@code themeConfig.contentGeography.countryCode}。 */
+    public static String countryOf(JsonNode frozenRouteSnapshot) {
         if (frozenRouteSnapshot == null) return null;
         JsonNode code = frozenRouteSnapshot.path("themeConfig").path(TopicContentGeography.KEY).path("countryCode");
-        if (!code.isTextual()) return null;
-        String value = code.asText().trim().toUpperCase(Locale.ROOT);
+        return code.isTextual() ? normalize(code.asText()) : null;
+    }
+
+    private static String normalize(String country) {
+        if (country == null) return null;
+        String value = country.trim().toUpperCase(Locale.ROOT);
         return value.isEmpty() ? null : value;
     }
 }

@@ -57,9 +57,7 @@ public class PhotoCheckIntentService {
 
         // All security refusals precede any intent insert, Redis use or provider invocation.
         consent.requireCurrentAgreement(command.memberId(), "photo_model_processing", "object_photo");
-        String canonical = media.requireAttachment(command.memberId(), command.imageReference(), true);
-        if (canonical == null || !canonical.matches("media-asset:[1-9][0-9]{0,18}")) throw conflict();
-        media.processingUrl(canonical, command.memberId(), "IMAGE"); // discard transient processing URL
+        String canonical = requireOwnPhoto(command.memberId(), command.imageReference());
         PhotoCheckIntentCommand original = new PhotoCheckIntentCommand(command.memberId(), command.sessionId(),
                 command.activityId(), command.topicId(), command.nodeId(), command.ownerId(),
                 command.originalGameSessionId(), command.originalRouteSessionId(), command.ownerType(),
@@ -81,6 +79,17 @@ public class PhotoCheckIntentService {
         PhotoCheckIntentRow saved = mapper.selectByKeyForUpdate(command.memberId(), command.sessionId(), command.actionKey());
         if (saved == null) throw new IllegalStateException("Photo intent insert unavailable");
         return sameOriginal(saved, command.requestFingerprint());
+    }
+
+    /**
+     * 照片归属与上传审核这一道闸(原意图与「不跑 AI 审图」的记录共用):本人上传、已审核通过的图片,
+     * 返回规范引用 media-asset:N。不碰同意、意图、额度或任何供应商。
+     */
+    public String requireOwnPhoto(Long memberId, String imageReference) {
+        String canonical = media.requireAttachment(memberId, imageReference, true);
+        if (canonical == null || !canonical.matches("media-asset:[1-9][0-9]{0,18}")) throw conflict();
+        media.processingUrl(canonical, memberId, "IMAGE"); // discard transient processing URL
+        return canonical;
     }
 
     @Transactional(propagation = Propagation.NEVER)
