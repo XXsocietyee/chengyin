@@ -64,7 +64,7 @@ function page(o) {
   P.kit = Object.assign(clone(q.kit), clone(o.kit || {}));
   const srv = { judges: {}, kit: clone(P.kit) }, at = o.how === 'plain' ? 'n1' : o.side ? 0 : 3; P.srv = srv; P.at = at; P.answer = o.answer || q.answer; P.key = o.key || q.key;
   P.run = o.how === 'whole' ? null : { v: 1, enabled: o.how === 'dice', stat: { hp: 5, sta: 8, luck: 2 }, judges: {}, words: [] };
-  if (o.judge && P.run) { srv.judges[at] = clone(o.judge); P.run.judges = clone(srv.judges); }
+  if (o.judge && P.run) { srv.judges[at] = clone(o.judge); P.run.judges = shown(srv.judges); }
   const env = world({ load: (d) => load(/\/run-pet$/.test(d) ? SH + '/pet-ph' : d), measure: (i, sel, t) => { if (t === 'fields') { if (!mode.node) return null; const m = (i._cv = i._cv || {}); const k = sel + JSON.stringify([i.data.gl, i.data.webgl, i.data.flat]); const cv = (m[k] = m[k] || canvas(300, 150)); cv.width = 300; return { node: cv, width: 390, height: 600 }; } return { left: 0, top: 0, width: 334, height: sel === '.qs__stem' ? 64 : 90 }; } });
   P.env = env;
   const props = () => ({ show: P.open, look: o.look || q.look, pal: 'default', pet: 'peng', run: P.run, reduced: !!o.reduced, data: { kit: P.kit, stop: o.how === 'plain' || o.how === 'whole' ? undefined : at, node: o.how === 'plain' ? 'n1' : undefined, checkFail: P.bad, hintOn: true, hints: P.hints, from: o.from || [] } });
@@ -73,10 +73,10 @@ function page(o) {
   function judge(m) {                      // 服务器收到一次
     if (m.type === 'check') {
       const kind = C.kindOf(P.kit, o.look || q.look), j = srv.judges[at] || { [o.how === 'plain' ? 'nodeId' : 'stop']: at, kind, seq: 0, done: EMPTY[kind]() };
-      if (m.seq < j.seq || j.result === 'solved') { P.again = (P.again || 0) + 1; return () => { P.run = Object.assign({}, P.run, { judges: clone(srv.judges) }); }; }
+      if (m.seq < j.seq || j.result === 'solved') { P.again = (P.again || 0) + 1; return () => { P.run = Object.assign({}, P.run, { judges: shown(srv.judges) }); }; }
       let v; try { v = R.JUDGE[kind](P.answer, j.done, Object.assign({ word: o.word }, m.payload)); } catch (e) { P.refused = (P.refused || 0) + 1; return () => { P.bad += 1; }; }
       const n = Object.assign(clone(j), { seq: j.seq + 1, bad: v.bad, result: v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step' }); if (v.peek) n.peek = v.peek; else delete n.peek; n.text = v.bad.length ? q.no : v.solved ? q.ok : '';
-      srv.judges[at] = n; P.judged += 1; if (v.bad.length) { P.wrongs += 1; P.hp -= 1; } const snap = clone(srv.judges); return () => { if ((P.run.judges[at] || { seq: 0 }).seq < snap[at].seq) P.run = Object.assign({}, P.run, { judges: snap }); };
+      srv.judges[at] = n; P.judged += 1; if (v.bad.length) { P.wrongs += 1; P.hp -= 1; } const snap = shown(srv.judges); return () => { if ((P.run.judges[at] || { seq: 0 }).seq < snap[at].seq) P.run = Object.assign({}, P.run, { judges: snap }); };
     }
     P.judged += 1; let k = srv.kit;
     if (isStory) k = Object.assign({}, k, { version: k.version + 1, ended: true, title: '结局', body: '天亮了。', options: [] });
@@ -105,6 +105,8 @@ function page(o) {
   P.count = (t) => P.got.filter((x) => x.type === t).length;
   return P;
 }
+// 下发的样子：分类只给 placement，不给做完了哪几类（rules.js 的 shown）
+function shown(all) { const r = clone(all); Object.keys(r).forEach((k) => { if (r[k].kind === 'sorting') r[k].done = { placement: r[k].done.placement }; }); return r; }
 const left = () => Q.filter((x) => x.kind !== 'net');
 const reset = () => { Q = []; cvs.length = 0; Object.assign(mode, { gl: true, flat: true, node: true, off: true }); errs.length = 0; };
 
