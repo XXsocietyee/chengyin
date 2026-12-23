@@ -3,6 +3,7 @@ const K = require('./_kit.js'), FAR = 46, SPEED = [6.4, 6, 5.6], GAP = [620, 460
 const spin = (s, rev, then) => { s.st = 'turn'; (rev ? FACE.slice().reverse() : FACE).forEach((k, i) => K.later(s, i * (s.reduced ? 10 : 62), 'face', k)); K.later(s, 330, then); };
 function count(s) { s.st = 'count'; s.words = []; K.later(s, 260, 'one', 0); }
 module.exports = K.define('light', {
+  pu: 4.6,
   init(s) { Object.assign(s, { z: 0, hold: 0, miss: 0, t0: 0, words: [] }); s.pet.d = FAR; s.pet.x = 0; K.pose(s, 'walkb', 0); count(s); },
   on: {
     count, face(s, k) { K.pose(s, k, 0); }, back(s) { spin(s, true, 'count'); },

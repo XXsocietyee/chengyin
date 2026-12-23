@@ -2,6 +2,7 @@
 const K = require('./_kit.js'), GOAL = [5, 8, 10];
 function halt(s) { s.me = (s.t - s.t0) / 1000; s.st = 'show'; s.win = Math.abs(s.me - s.goal) <= Math.abs(s.his - s.goal) ? 1 : 0; K.act(s, s.win ? 'sad' : 'cheer', 1600); K.later(s, 1500, 'fin'); }
 module.exports = K.define('watch', {
+  pu: 4.6,
   init(s) { const g = GOAL[s.lv]; Object.assign(s, { goal: g, his: g + (K.rnd(s) < .5 ? -1 : 1) * (.25 + K.rnd(s) * [1.4, 1, .7][s.lv]), told: 0, t0: 0, me: 0, win: 0, st: 'wait' }); s.pet.d = K.C.distRow(s.cam, .95); s.pet.x = 0; },
   on: { fin(s) { K.end(s, s.win, { me: s.me.toFixed(2), him: s.his.toFixed(2) }); } },
   input(s, ev) { if (ev.type !== 'btn') return; if (s.st === 'wait') { s.st = 'run'; s.t0 = s.t; K.act(s, 'sleep'); K.tone(s, 523, .15, .14); } else if (s.st === 'run') halt(s); },

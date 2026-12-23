@@ -83,7 +83,7 @@ Component({
       const p = l.thing ? null : { text: l.word, st: place(b) + ';font-size:' + n1(b.h / 1.16) + 'px', far: this.mem.u < 1 }; if (p || this.data.prop) this.setData({ prop: p });
       if (l.thing) this.tell('warm', ['p:' + l.part, 'c:' + l.carry].filter(q => RATIO[q]).concat('x:ball-' + this.ground, 'x:cookie', l.play === 'hide' ? 'o:column' : []).map(q => this.src(q)));
     },
-    cam() { const m = this.gs || this.data.face === 'end' ? C.PLAY : this.data.mode; return C.make(this.w, this.h, m); },
+    cam() { const m = this.gs ? this.gs.cam.mode : this.data.face === 'end' ? C.PLAY : this.data.mode; return C.make(this.w, this.h, m); },
     src(id, set) { return art.src((this.data.data || {}).art, id, set || this.ground || 'paper'); },
     /* 屏幕上的一块（正中 x、y，宽 w，高 h）→ things 的一条。near 只管谁在谁前面 */
     spot(id, x, y, w, h, near, more) { const c = this.cam(), t = c.tall * near; return Object.assign({ id, x: x / (c.w / 2) - 1, near, scale: h / t, up: (c.hor + (c.foot - c.hor) * near - y - h / 2) / t, shadow: 0 }, more); },
@@ -254,7 +254,7 @@ Component({
       const l = this.leg(); if (!this.k || this.gs || !l || !L.here(l) || !G.can(l)) return; this.job++; this.playing = 0; this.todo = []; if (this.data.held) this.take(); else if (!this.got()) { this.mine().got = 1; this.fireAct('pet.take', { stop: l.stop, part: l.part }); }
       if (this.keep) { this.keep = null; this.sp.free(); } this.digging = 0; this.touch = this.fly = this.bite = this.seal = this.bp = null; this.mv = M.create(); this.tell('hush'); const g = this.g = G.get(l.play), d = this.data.data || {}; this.fxAt = 0; this.petKey = '';
       this.gs = g.start({ seed: d.seed == null ? Math.floor(Math.random() * 1e9) : d.seed, w: this.w, h: this.h, lv: d.lv || 0, leg: l, reduced: this.data.reduced });
-      this.setData({ face: 'play', mode: C.PLAY, held: null, prop: null, part: null, asks: [], end: null, gift: null, demo: '', ballOut: false }, () => { if (!this.gs) return; if (this.g.view(this.gs).die) this.dieIn(); this.draw(0); });
+      this.setData({ face: 'play', mode: this.gs.cam.mode, held: null, prop: null, part: null, asks: [], end: null, gift: null, demo: '', ballOut: false }, () => { if (!this.gs) return; if (this.g.view(this.gs).die) this.dieIn(); this.draw(0); });
     },
     feed(type, p) { if (this.gs.over) return; this.gs = this.g.input(this.gs, Object.assign({ type }, p)); },
     tapBtn() { if (this.gs && !(this.data.btn || {}).hold) { this.fireFeel('press'); this.gs = this.g.input(this.gs, { type: 'btn' }); } },
@@ -300,7 +300,8 @@ Component({
     back() { if (!this.k) return false; this.close(); return true; },
     quit() { if (!this.k || !this.gs) return; this.fireFeel('press'); this.leave(); this.road(1); },
     over(r) {
-      const l = this.leg() || {}, play = this.gs.id, k = this.k, win = !!r.win, paper = win && l.carry && !r.keep; if (r.keep) this.keep = this.g.view(this.gs).things.filter(q => q.img === 'x:shot'); this.leave(); this.job++; const id = this.job; this.setData({ face: 'end' }); this.tell('put', { x: 0, near: .95 });
+      const l = this.leg() || {}, play = this.gs.id, k = this.k, win = !!r.win, paper = win && l.carry && !r.keep; if (r.keep) this.keep = this.g.view(this.gs).things.filter(q => q.img === 'x:shot'); this.leave(); this.job++; const id = this.job; this.setData({ face: 'end', mode: C.PLAY }); this.tell('put', { x: 0, near: 1.01 });   // 原型 near2：Y(.97)
+     
       if (win) { this.mine().done = 1; this.snack++; this.tell('act', 'cheer', 3600); this.tell('hop', 3); this.fireFeel('win'); } else this.tell('act', 'sad', 2600);
       this.scene(); if (paper) { this.seal = k.now(); if (this.src('c:' + l.carry)) this.stamp(); }
       k.after(paper && !this.data.reduced ? 850 : 30, () => { if (this.job !== id) return; if (paper) { this.fireFeel('hit'); this.tell('squash', -4); } if (win) this.say('done'); this.setData({ end: { win }, snack: this.snack }); });

@@ -1,6 +1,7 @@
 /* 接：风把纸吹散了，带着宠物去接，别让水滴沾上。接到七成就赢。照原型 play3d.js 的 grabs。 */
 const K = require('./_kit.js'), W = K.ITEM * 1.15;
 module.exports = K.define('catch', {
+  pu: 4.2,
   init(s, leg) { const d = K.C.distRow(s.cam, .94); Object.assign(s, { d, lim: s.cam.wide(d) / 2 - 1.4, all: K.clamp(leg.count || 10, 3, 20), tx: 0, n: 0, nx: .7, stun: 0, sent: 0, ids: 0, its: [] }); K.place(s, 31, 0, 1); s.pet.d = d; s.pet.x = 0; },
   on: {},
   input(s, ev) { if (ev.type === 'down' || ev.type === 'move') s.tx = K.clamp(K.C.toX(s.cam, ev.x, s.d), -s.lim, s.lim); },

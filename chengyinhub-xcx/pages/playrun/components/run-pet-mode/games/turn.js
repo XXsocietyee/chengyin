@@ -2,6 +2,7 @@
 const K = require('./_kit.js'), D = 22.5, NEED = [5, 7, 9];
 const spot = s => [s.prop.d, s.prop.x + s.prop.spin[0], s.prop.spin[1]];
 module.exports = K.define('turn', {
+  pu: 3.7,
   init(s) { Object.assign(s, { p: null, a0: null, sp: 0, v: 0, got: 0, ph: 0, n: 0, dir: 1, rot: 0 }); K.place(s, D, 1, 1); K.side(s, 15.4); },
   on: {},
   input(s, ev) {
