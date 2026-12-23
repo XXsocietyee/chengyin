@@ -26,13 +26,20 @@ const TABLE = {
   leap: [beat('heavy')],                                        // 越过门槛的那一颗 46
   win: [beat('heavy')],                                         // 赢 45
   lose: [beat('medium')],                                       // 没过 16
+  big: [beat('heavy'), beat('heavy', 90), beat('heavy', 170)],  // 大胜 [50,40,40,40,110]
+  close: [beat('heavy'), beat('heavy', 110)],                   // 险胜 [70,40,40]
+  stomp: [beat('heavy')],                                       // 结尾掷骰前跺一脚 45
+  // 线索
+  clue: [beat('medium')],                                       // 递过来、收起来、掉下来 14～22
   // 生命、幸运
   loss: [beat('medium'), beat('heavy', 60)],                    // 掉一颗心 [30,30,60]
   gain: [beat('medium')],                                       // 得到一颗 16
   last: [beat('light'), beat('light', 120)],                    // 只剩一颗;原型不震,这里是两下轻的心跳
   right: [beat('light'), beat('medium', 55)],                   // 答对 [15,40,25],同 judge-haptic
   burn: [beat('light'), beat('medium', 42)],                    // 重掷烧光幸运 [12,30,24]
+  crack: [beat('heavy')],                                       // 心裂开那一下 40
   // 恢复球
+  wall: [beat('light')],                                        // 球撞墙 6
   hit: [beat('medium')],                                        // 撞到心 16
   kick: [beat('light')],                                        // 宠物踢一脚 14
   heal: [beat('medium'), beat('heavy', 50)],                    // 一颗心补好 [20,30,40]
