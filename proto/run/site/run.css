@@ -402,7 +402,19 @@ body.tw{background:#101012}
 .wlt-t{position:absolute;left:16px;top:94px;font:700 23px/46px var(--ui);color:#fff;pointer-events:none}
 .wlt-c{position:absolute;overflow:hidden;pointer-events:none}.wlt-c>img{display:block;width:100%;height:100%}
 .wlt-go{position:absolute;width:239px;height:54px;border-radius:27px;background:#fff;color:#111;font:700 16px/54px var(--ui);letter-spacing:.12em;text-align:center}.wlt-go:active{transform:scale(.97)}
-/* 抽卡光泽样张。【卡片手感】 */
+/* 抽卡（翻卡）。【卡片手感】 */
+.dr-scr{background:var(--bg)!important;color:var(--ink)}
+.dr-h{position:absolute;left:24px;right:24px;top:120px;text-align:center}.dr-h b{display:block;font:600 20px/1.4 var(--fb)}
+.dr-box{position:absolute;left:0;right:0;perspective:900px}
+.dr-c{position:absolute;top:0;transform-style:preserve-3d;touch-action:none;cursor:pointer}
+.dr-f{position:absolute;inset:0;border-radius:calc(30px*var(--u));overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;color:#fffaf0;background:#111;box-shadow:0 calc(26px*var(--u)) calc(58px*var(--u)) rgba(0,0,0,.38)}
+.dr-f>canvas{position:absolute;inset:0;width:100%;height:100%}.dr-front{transform:rotateY(180deg)}
+.dr-e{position:absolute;inset:0;border-radius:inherit;border:1.4px solid transparent}.dr-e1{border-left-color:rgba(255,255,255,.85)}.dr-e2{border-right-color:rgba(255,255,255,.85)}.dr-e3{border-top-color:rgba(255,255,255,.75)}
+.dr-seal{position:absolute;left:0;right:0;top:50%;margin-top:calc(-27px*var(--u));text-align:center;font:600 calc(37px*var(--u))/calc(54px*var(--u)) var(--fb);letter-spacing:.5em;text-indent:.5em}
+.dr-t{position:absolute;left:calc(28px*var(--u));right:calc(28px*var(--u));top:50%;transform:translateY(-50%);text-align:center}.dr-w{display:inline-block}.dr-t>span{font:600 calc(17px*var(--u))/1 var(--ui);opacity:.86}.dr-t p{margin:calc(18px*var(--u)) 0 0;text-wrap:balance;font:600 calc(27px*var(--u))/1.5 var(--fb)}
+.dr-tip{position:absolute;left:0;right:0;text-align:center;font:400 13px/1 var(--ui);color:var(--mute);transition:opacity .18s}.dr-tip.off{opacity:0}
+.dr-go{position:absolute;width:239px;height:54px;border-radius:27px;background:var(--ink);color:var(--bg);font:700 16px/54px var(--ui);letter-spacing:.12em;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}.dr-go.on{opacity:1;pointer-events:auto}
+[data-look=cyber] .dr-f{border-radius:calc(10px*var(--u))}[data-look=survival] .dr-f{border-radius:calc(7px*var(--u)) calc(30px*var(--u)) calc(30px*var(--u)) calc(30px*var(--u))}
 #ph.jn-hd.by-bad:has(.jn-spell) .scr>.pt{--by:.44;transform:translateX(260px);transition:transform .45s cubic-bezier(.5,0,.8,.6)}
 #ph.jn-hd.by-bad.by-in:has(.jn-spell) .scr>.pt{transform:none;transition:transform .5s cubic-bezier(.3,.9,.4,1)}
 #ph.jn-hd.by-bad:has(.jn-spell) .pt__bub{right:132px;bottom:44px;max-width:210px;scale:2.27;transform-origin:100% 100%}
