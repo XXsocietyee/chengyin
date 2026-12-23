@@ -18,18 +18,18 @@ const NOTE = {
 const TO_PAGE = ['kitaction', 'hint', 'drift', 'overflow', 'share', 'share-failed', 'again', 'record', 'pet.take', 'pet.story', 'pet.hint', 'pet.say.tap'];
 const SHOWS_STAT = ['story', 'quiz'];
 
-// remote：这一页拿不到画布。要画布的几步自己不演，发一次 visit，由普通页面里的另一个总控演，回来重读
+// remote：这一页拿不到画布。要画布的几步自己不演，发一次 visit 把整份状态带给普通页面里的另一个总控，演完 resume 带回来
 function create({ pet = 'peng', remote = false } = {}) {
   return {
     run: null, seen: null, pet, lock: '', scene: 'boot', step: '', visit: 0, kind: '', from: null, want: null, quiz: null, resumed: false,
     n: 0, flight: null, queue: [], reading: 0, dirty: false, retry: null, fails: 0, reads: 0, why: '', notice: null, broken: {}, feels: [],
-    remote, away: null, parked: null, early: null, // 出去演了 | 玩家中途返回，等再点 | 还没读到这一局就先来的话
+    remote, away: false, parked: null, // 出去演了 | 玩家半路返回，等再点
   };
 }
 
 function go(s, scene, more) {
   s.visit += 1;
-  Object.assign(s, { scene, step: '', kind: '', from: null, away: null, parked: null }, more);
+  Object.assign(s, { scene, step: '', kind: '', from: null, away: false, parked: null }, more);
   if (scene !== 'quiz') s.quiz = null;
   if (s.notice && !s.notice.btn) s.notice = null;
 }
@@ -61,7 +61,7 @@ function turnOff(s) {
 
 // 掉心、得幸运：只比较两份服务器给的数，不自己加减。掷骰、恢复球、宠物模式里各自会演，不重复
 function noteFeels(s, was, run) {
-  if (!was || !was.stat || !run.stat || s.broken['run-feel'] || !SHOWS_STAT.includes(s.scene) || s.away) return;
+  if (!was || !was.stat || !run.stat || s.broken['run-feel'] || !SHOWS_STAT.includes(s.scene)) return;
   const add = (type, k) => s.feels.push({ id: `${run.sessionId}-${run.stateVersion}-${k}`, type, k, from: was.stat[k], to: run.stat[k] });
   s.feels = s.feels.slice();
   if (run.stat.hp !== was.stat.hp) add(run.stat.hp < was.stat.hp ? 'lose' : 'gain', 'hp');
@@ -70,10 +70,14 @@ function noteFeels(s, was, run) {
 
 function take(s, run) {
   if (!run) return;
+  if (s.away) { // 等的时候只留意有没有更新的，画面不动
+    if (run.enabled && run.sessionId === s.run.sessionId && run.stateVersion > s.run.stateVersion) s.run = run;
+    return;
+  }
   if (!run.enabled) { s.run = null; turnOff(s); return; }
   let was = s.run;
   if (was && was.sessionId && run.sessionId && was.sessionId !== run.sessionId) { // 换了一局：从头来
-    Object.assign(s, { lock: '', scene: 'boot', away: null, parked: null, want: null, quiz: null, feels: [], queue: [], retry: null, notice: null });
+    Object.assign(s, { lock: '', scene: 'boot', parked: null, want: null, quiz: null, feels: [], queue: [], retry: null, notice: null });
     was = null;
   }
   if (was && run.stateVersion < was.stateVersion) return; // 晚到的旧状态
@@ -82,42 +86,30 @@ function take(s, run) {
   const owed = s.notice && s.notice.owed;
   if (owed && mark(run, owed) !== owed.mark) s.notice = null; // 以为没成，其实成了
   noteFeels(s, was, run);
-  if (s.scene !== 'boot' && s.scene !== 'off') return;
-  home(s, true);
-  const { early } = s;
-  s.early = null;
-  if (!early || !s.run.stat) return;
-  if (run.phase === 'PLAY') go(s, 'story');
-  PAGE[early.name](s, early.payload || {});
+  if (s.scene === 'boot' || s.scene === 'off') home(s, true);
 }
 
-// 另一个总控是怎么被带到这一步的；重进就能自己回到的给 null
-function arrival(s) {
-  if (s.scene === 'duel' && (s.from || s.run.phase !== 'ASK')) return ['open-roll', { kind: s.kind, from: s.from }];
-  if (s.scene === 'ball' && s.want) return ['open-roll', s.want];
-  if (s.scene === 'quiz') return ['question', s.quiz];
-  if (s.scene === 'pet') return ['pet-open', {}];
-  if (s.scene === 'ending' && !s.resumed) return ['ending', { step: s.step }];
-  if (s.scene === 'card') return ['memento', {}];
-  return null;
-}
+// 过去、回来时带的那一份：在途的请求带不走，到了那边先重读
+const pack = (s) => ({ ...s, flight: null, queue: [], reading: 0, retry: null, notice: null, dirty: true, remote: false, away: false, parked: null });
 
-// 故事页回来，重读到了：往前走了就照新的走，还在原处就停下等玩家再点，不马上又送出去
-function comeBack(s) {
-  const { scene, step, kind, quiz, want, run } = s;
-  const { ver } = s.away;
-  const stayed = run.stateVersion === ver;
-  if (scene === 'ending' || scene === 'card') { go(s, 'read', { step: scene === 'ending' && step === 'solo' ? 'text' : 'over' }); return; }
-  if (stayed && scene !== 'open' && scene !== 'points') {
-    go(s, 'story', { want: null, parked: { ver } });
-    const at = kind || (want && want.kind);
+// 玩家半路返回（或者要回故事页办事）：停下等玩家再点，不马上又送出去
+function pullBack(s, left) {
+  const { scene, step, kind, want, quiz, run } = s;
+  const stay = { fresh: true }; // 以回来以后第一次重读到的为准，那之前、那一份没变，都不自己走
+  if (scene === 'open' || scene === 'points') {
+    if (run.stat) go(s, 'story'); // 其实已经分好了
+    else {
+      s.parked = stay;
+      if (left) s.tell.push({ type: 'leave' });
+    }
+  } else if (scene === 'ending' || scene === 'card') go(s, 'read', { step: scene === 'ending' && step === 'solo' ? 'text' : 'over' });
+  else {
+    go(s, 'story', { want: null, parked: stay });
+    const at = scene === 'duel' ? !(run[kind] && run[kind].final) && kind : want && want.kind;
     if (at) s.tell.push({ type: 'die-idle', payload: { kind: at } });
-  } else {
-    home(s);
-    if (stayed) s.parked = { ver };
-    if (scene === 'duel' && s.scene === 'story' && !run[kind]) s.tell.push({ type: 'die-idle', payload: { kind } });
+    if (scene === 'quiz' && step !== 'leave') s.tell.push({ type: 'question-closed', payload: { stop: quiz.stop } });
+    if (scene === 'pet') s.tell.push({ type: 'pet-done', payload: {} });
   }
-  if (quiz && !(quiz.stop === 0 ? run.side && run.side.done : (run.answers || []).some((a) => a.stop === quiz.stop))) s.tell.push({ type: 'question-closed', payload: { stop: quiz.stop } });
 }
 
 function send(s, op, args) {
@@ -192,7 +184,6 @@ const ACT = {
 const PAGE = {
   // 正文里的小骰子点了
   'open-roll'(s, { kind, from }) {
-    if (s.scene === 'duel' && s.kind === kind) { s.from = from || null; return; } // 重进时已经到了这一步
     if (s.scene !== 'story' || !SLOT[kind]) { s.tell.push({ type: 'die-idle', payload: { kind } }); return; }
     if (!s.run.zero.length && s.run.canRoll !== kind) s.dirty = true;
     Object.assign(s, { want: { kind, from: from || null }, feels: [] });
@@ -207,8 +198,7 @@ const PAGE = {
   },
   'question-update'(s, p) { if (s.scene === 'quiz') s.quiz = { ...s.quiz, ...p }; },
   'question-close': (s) => ACT.close(s),
-  ending(s, { step }) { if (s.scene === 'ending') go(s, 'ending', { step: step === 'solo' ? 'solo' : 'last', resumed: false }); },
-  stopped: (s) => { s.dirty = true; if (s.away) s.away = { ...s.away, back: true }; }, // 走完一站、答错、看了提示：现有接口改过这一局，重读
+  stopped: (s) => { s.dirty = true; }, // 走完一站、答错、看了提示：现有接口改过这一局，重读
   'pet-open': (s) => ACT['pet.tap'](s),
   'mid-seen'(s) { if (s.scene === 'story' && s.run.canRoll === 'mid') s.tell.push({ type: 'pet-say', payload: { text: s.run.say.mid } }); },
   'ending-bottom'(s) { if (s.scene === 'read' && s.step === 'text') go(s, 'ending', { step: 'last' }); },
@@ -216,9 +206,6 @@ const PAGE = {
   back(s) { if (s.scene === 'card' || (s.scene === 'ending' && s.step === 'last')) go(s, 'read', { step: 'over' }); },
   act: (s, p) => send(s, p.op, p.args), // 故事页自己的几件：hint {stop}、item {do, stop}
 };
-
-const EARLY = ['open-roll', 'question', 'pet-open', 'ending', 'memento'];
-const WHILE_AWAY = ['stopped', 'open-roll', 'question', 'act'];
 
 const PRESS = {
   visit: (s) => { s.parked = null; },
@@ -259,7 +246,7 @@ const ON = {
     if (!job) return; // 同一份回执来第二次
     const again = job.op === 'state' ? s.retry : null;
     if (again) s.retry = null;
-    if (res.ok && s.away && s.away.read === id && s.run) comeBack(s);
+    if (job.op === 'state' && res.ok && s.parked && s.parked.fresh && s.run) s.parked = { ver: s.run.stateVersion };
     if (!res.ok) { fail(s, again ? { ...again, id } : job, res); return; }
     if (s.notice && (job.op !== 'state' || s.notice.do === 'reread')) s.notice = null;
     if (again && s.run && mark(s.run, again) === again.mark) send(s, again.op, again.args);
@@ -269,9 +256,13 @@ const ON = {
     else if (s.run && Object.hasOwn(ACT, name)) ACT[name](s, payload || {});
   },
   done(s, { part, detail }) { if (s.run && DONE[part]) DONE[part](s, detail || {}); },
-  page(s, { name, payload }) {
-    if (!s.run) { if (EARLY.includes(name) && s.scene === 'boot') s.early = { name, payload }; return; }
-    if (Object.hasOwn(PAGE, name) && (!s.away || WHILE_AWAY.includes(name))) PAGE[name](s, payload || {});
+  page(s, { name, payload }) { if (s.run && !s.away && Object.hasOwn(PAGE, name)) PAGE[name](s, payload || {}); },
+  // 普通页面演完带回来的；left：半路按了返回
+  resume(s, { state, left }) {
+    const mine = s.run;
+    Object.assign(s, pack(state), { remote: s.remote });
+    take(s, mine); // 这边等的时候读到了更新的，以新的为准
+    if (s.run && VISIT.includes(s.scene)) pullBack(s, left);
   },
   press(s, e) {
     const from = e.on === 'notice' ? s.notice : still(s);
@@ -280,6 +271,7 @@ const ON = {
   broken(s, { part }) { s.broken = { ...s.broken, [part]: true }; },
   tick(s, { key }) { const t = timers(s).find((x) => x.key === key); if (t) TICK[t.do](s, t); },
   online(s) {
+    if (s.away) return;
     const n = s.notice;
     if (n && (n.why === 'net' || n.why === 'slow') && n.btn) PRESS[n.do](s); else if (s.run) s.dirty = true;
   },
@@ -295,14 +287,15 @@ function settle(s) {
     endQuiz(s);
   }
   if ((s.scene === 'pet' && b['run-pet-mode']) || (s.scene === 'points' && b['run-points'] && run.stat) || (s.scene === 'ball' && b['run-ball'] && !run.zero.length)) home(s);
-  const wait = s.parked && s.parked.ver === run.stateVersion; // 玩家刚从这一步返回
+  const wait = s.parked && (s.parked.fresh || s.parked.ver === run.stateVersion); // 玩家刚从这一步返回
+  if (s.scene === 'story' && wait && run.phase === 'DONE') go(s, 'read', { step: 'text' }); // 结尾其实掷完了
   if (s.scene === 'story' && !wait && (run.phase !== 'PLAY' || (!s.feels.length && ballDue(s)))) home(s);
   if (s.scene === 'ending' && s.step === 'solo' && (b['story-ending'] || !run.echo.length)) afterSolo(s); // 没写过话，没有第一屏
 }
 
 // 一次只问一件：先办玩家的事，再重读
 function pump(s) {
-  if (s.flight) return null;
+  if (s.flight || s.away) return null;
   if (s.queue.length) {
     const { op, args } = s.queue[0];
     s.n += 1;
@@ -313,7 +306,6 @@ function pump(s) {
   if (!s.dirty || s.reading) return null;
   s.n += 1;
   Object.assign(s, { dirty: false, reading: s.n });
-  if (s.away && s.away.back) s.away = { ...s.away, read: s.n };
   return { id: s.n, op: 'state', args: { pet: s.pet } };
 }
 
@@ -321,15 +313,14 @@ function next(state, event) {
   const s = { ...state, tell: [] };
   if (Object.hasOwn(ON, event.type)) ON[event.type](s, event);
   settle(s);
-  if (s.remote && s.run && VISIT.includes(s.scene) && !s.away && !s.parked) {
-    s.away = { ver: s.run.stateVersion };
-    s.tell.push({ type: 'visit', payload: { tell: arrival(s) } });
-  }
+  const out = s.remote && s.run && VISIT.includes(s.scene) && !s.away && !s.parked;
+  if (out) s.away = true;
   const ask = pump(s);
   // 掷骰还没演完，故事页先看旧的那一份，免得正文里提前露出点数
   if (s.run && (!s.seen || !['open', 'points', 'duel'].includes(s.scene))) s.seen = s.run;
   const { tell, ...rest } = s;
+  if (out) tell.push({ type: 'visit', payload: { state: pack(rest) } });
   return { state: rest, view: view(rest), ask, tell };
 }
 
-module.exports = { create, next, NOTE };
+module.exports = { create, next, pack, NOTE };

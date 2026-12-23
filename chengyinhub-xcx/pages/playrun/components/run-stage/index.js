@@ -43,24 +43,33 @@ Component({
   },
   methods: {
     /* ---------- 故事页叫的 ---------- */
-    // send(url, method, data) → Promise<回应体>
-    start({ send, topicId, activityId, sessionId }) {
+    // send(url, method, data) → Promise<回应体>；state 是另一个总控给的那一份，给了就从那一步接着演
+    start({ send, topicId, activityId, sessionId, state }) {
       this.stop();
       const w = cachedWindowInfo() || {};
       let menu = null;
       try { menu = wx.getMenuButtonBoundingClientRect(); } catch (e) { menu = null; }
       this.setData({ reduced: readReducedMotion(undefined, { fresh: true }), top: resolveMenuChrome(w, menu).contentTop });
-      this._s = flow.create({ pet: this.data.pet, remote: this.data.remote });
+      this._s = { ...flow.create({ pet: this.data.pet }), ...state, remote: this.data.remote };
       this._bells = {};
       this._geo = null;
-      this._fails = 0;
-      this._reads = 0;
-      const api = createRunApi({ send, topicId, activityId, sessionId, slow: SLOW, onRun: (run) => { if (this._api === api) this._go({ type: 'run', run }); } });
+      this._fails = this._s.fails;
+      this._reads = this._s.reads;
+      const api = createRunApi({ send, topicId, activityId, sessionId: sessionId || (state && state.run && state.run.sessionId), slow: SLOW, onRun: (run) => { if (this._api === api) this._go({ type: 'run', run }); } });
       this._api = api;
       this._listen();
       this._go({ type: 'begin' });
     },
     tell(name, payload) { if (this._s) this._go({ type: 'page', name, payload }); },
+    // 现在这一份，给另一个总控的 start 或 resume
+    state() { return this._s ? flow.pack(this._s) : null; },
+    // 普通页面演完，接回来；left 是玩家半路按了返回
+    resume(state, left) {
+      if (!this._s || !state) return;
+      this._fails = state.fails;
+      this._reads = state.reads;
+      this._go({ type: 'resume', state, left: !!left });
+    },
     stop() {
       if (!this._api) return;
       this._quiet();

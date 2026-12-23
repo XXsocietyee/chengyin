@@ -39,10 +39,10 @@ function table(opts = {}) {
     if (how === 'race') return new Promise((resolve) => { setTimeout(resolve, Math.random() * 3, res); });
     return Promise.resolve(res);
   };
-  t.open = () => {
+  t.open = (state) => {
     const api = createRunApi({ send, topicId, slow: opts.slow || 8000, onRun: (run) => { if (t.api === api) t.go({ type: 'run', run }); } });
     t.api = api;
-    t.s = flow.create({ pet: opts.pet || 'mian', remote: opts.remote });
+    t.s = { ...flow.create({ pet: opts.pet || 'mian' }), ...state, remote: !!opts.remote };
     t.busy = 0;
     t.go({ type: 'begin' });
     return t.rest();
@@ -573,7 +573,7 @@ function mountStage(rt, user, opts = {}) {
   stage.watch();
   stage.life('attached');
   const send = async (url, method, data) => { if (opts.down && opts.down()) throw { errMsg: 'request:fail' }; return JSON.parse(JSON.stringify(call(user, method, url, data))); };
-  stage.start({ send, topicId: 4 });
+  stage.start({ send, topicId: 4, state: opts.state });
   const wait = async () => { for (let i = 0; i < 12; i += 1) await new Promise((r) => { setImmediate(r); }); };
   const tap = async (k, i = 0) => { assert.ok(kids[k], `${k} 没挂上`); kids[k].onTap({ currentTarget: { dataset: { i } } }); await wait(); };
   return { stage, kids, out, wait, tap };
@@ -647,103 +647,128 @@ test('demo：全赢、全输、归零、断网、重进，都一口气走到纪�
   }
 });
 
-// ---------- remote：故事页拿不到画布，另一个总控在普通页面里演 ----------
-const visits = (t) => t.told('visit').map((m) => m.payload.tell);
-// 普通页面：接到 tell，照画面上的按钮演，到该返回的时候返回。quit(步数) 为真就中途返回
-async function visitor(home, tell, quit = () => false) {
+// ---------- remote：故事页拿不到画布，另一个总控在普通页面里从 state 接着演 ----------
+const AT_HOME = ['story', 'read', 'off'];
+const visits = (t) => t.told('visit').map((m) => m.payload.state);
+const plain = (v) => JSON.parse(JSON.stringify(v));
+// quit(场景) 为真就半路返回
+async function visitor(home, state, quit = () => false) {
   const t = table({ user: home.user });
-  const opened = t.open();
-  if (tell) t.page(tell[0], JSON.parse(JSON.stringify(tell[1]))); // 还没读到这一局就先说
-  await opened;
-  await t.rest();
-  const first = t.v.scene;
-  for (let k = 0; k < 60; k += 1) {
-    if (['story', 'read', 'off'].includes(t.v.scene) || (first === 'duel' && t.v.scene === 'ending')) break;
-    if (t.v.scene === 'card' || quit(k)) break;
-    if (t.v.timers.some((x) => x.do === 'leave')) { await t.tick('leave'); continue; }
-    const p = t.v.parts.slice().reverse().find((x) => x.name !== 'run-pet' && can(t, x).length);
-    if (p.name === 'q-shell' && p.data.stop !== 0 && !t.s.run.answers.some((a) => a.stop === p.data.stop)) { t.dev('stop', { stop: p.data.stop, clean: 1 }); await t.page('stopped'); } else await t.does(p.name);
+  await t.open(state);
+  const seen = [t.v.scene];
+  let left = false;
+  for (let k = 0; k < 80 && !AT_HOME.includes(t.v.scene); k += 1) {
+    if (quit(t.v.scene)) { left = true; break; }
+    if (t.v.scene === 'card') break;
+    if (t.v.timers.some((x) => x.do === 'leave')) await t.tick('leave');
+    else {
+      const p = t.v.parts.slice().reverse().find((x) => x.name !== 'run-pet' && can(t, x).length);
+      if (p.name === 'q-shell' && p.data.stop !== 0 && !t.s.run.answers.some((a) => a.stop === p.data.stop)) {
+        t.dev('stop', { stop: p.data.stop, clean: 1 });
+        await t.page('stopped');
+      } else await t.does(p.name, t.v.focus === 'ask' ? 1 : 0);
+    }
+    if (seen[seen.length - 1] !== t.v.scene) seen.push(t.v.scene);
   }
-  return { first, last: t.v.scene, sent: t.sent.filter((x) => x !== 'state') };
+  return { state: plain(flow.pack(t.s)), left, seen, last: t.v.scene, sent: t.sent.filter((x) => x !== 'state') };
 }
 
-async function twoPages(dice, quit) {
+async function twoPages({ dice, quit, pet = 0, wrong = 0 }) {
   const home = table({ remote: true });
   home.dev('dice', { n: dice });
   await home.open();
   const steps = [];
   const sent = [];
+  const left = { pet, wrong };
   let done = 0;
-  for (let k = 0; k < 120; k += 1) {
+  for (let k = 0; k < 160; k += 1) {
     const all = visits(home);
     if (all.length > done) {
       assert.equal(all.length, done + 1, '一步只发一次 visit');
-      const r = await visitor(home, all[done], quit);
+      const r = await visitor(home, plain(all[done]), quit);
       done += 1;
-      steps.push(r.first);
+      steps.push(r.seen.join('>'));
       sent.push(...r.sent);
-      if (r.last === 'card') return { home, steps, sent };
-      home.page('stopped'); // 组件自己的 show 和故事页各叫一次
+      if (r.last === 'card' && !r.left) return { home, steps, sent };
+      const gone = home.told('leave').length;
+      home.go({ type: 'resume', state: r.state, left: r.left });
+      await home.rest();
       await home.page('stopped');
+      if (r.left) assert.equal(visits(home).length, done, `${r.last} 半路返回，马上又发`);
+      if (home.told('leave').length > gone) await home.open(); // 故事页跟着离开了，再进来
       continue;
     }
     const { run } = home.s;
-    if (home.v.still) await home.press('still', 'visit');
-    else if (home.v.parts.some((p) => p.name === 'run-feel')) await home.does('run-feel');
+    if (home.v.parts.some((p) => p.name === 'run-feel')) await home.does('run-feel');
     else if (home.v.scene === 'read') await home.page(home.v.focus === 'ending-text' ? 'ending-bottom' : 'memento');
-    else if (home.v.focus.endsWith('-die')) await home.page('open-roll', { kind: home.v.focus.slice(0, 3), from: { x: 1, y: 2, w: 3 } });
+    else if (left.pet > 0) { left.pet -= 1; await home.page('pet-open'); } else if (home.v.focus.endsWith('-die')) await home.page('open-roll', { kind: home.v.focus.slice(0, 3), from: { x: 1, y: 2, w: 3 } });
     else if (home.v.focus === 'side') await home.page('question', { stop: 0 });
-    else await home.page('question', { stop: run.road.now, kit: {} });
+    else if (left.wrong > 0) { left.wrong -= 1; home.dev('wrong', { stop: run.road.now }); await home.page('stopped'); } else await home.page('question', { stop: run.road.now, kit: {} });
   }
   return assert.fail(`没走完：${steps.join(' ')}，停在 ${home.v.scene}/${home.v.focus}`);
 }
 
-test('remote：两个总控接同一局，从开局走到纪念卡，不丢步、不重复发', async () => {
-  const { home, steps, sent } = await twoPages('20,20,20');
-  assert.deepEqual(steps, ['open', 'quiz', 'quiz', 'quiz', 'duel', 'quiz', 'quiz', 'duel', 'ending', 'ending']);
+test('remote：两个总控接同一局，从开局走到纪念卡，不丢步、同一个动作不重复发', async () => {
+  const { home, steps, sent } = await twoPages({ dice: '20,20,20' });
+  assert.deepEqual(steps, ['open>points>story', 'quiz>story', 'quiz>story', 'quiz>story', 'duel>story', 'quiz>story', 'quiz>story', 'duel>ending>read', 'ending>card']);
   assert.deepEqual(sent, ['start', 'points', 'roll', 'side', 'roll']);
   assert.deepEqual(home.sent.filter((x) => x !== 'state'), [], '故事页自己一个动作都不发');
   const v = visits(home);
-  assert.equal(v[0], null);
-  assert.deepEqual(v[4], ['open-roll', { kind: 'mid', from: { x: 1, y: 2, w: 3 } }]);
-  assert.deepEqual(v[8], ['ending', { step: 'solo' }]);
+  assert.deepEqual([v[4].scene, v[4].kind, v[4].from], ['duel', 'mid', { x: 1, y: 2, w: 3 }]);
+  v.forEach((x) => assert.deepEqual([x.flight, x.queue, x.reading, x.dirty], [null, [], 0, true]));
 });
 
-test('remote：每一步都先中途返回，再进也走得完，不重掷', async () => {
-  for (const every of [2, 3]) {
-    let n = 0;
-    const { sent } = await twoPages('4,3,2,20', () => { n += 1; return n % every === 0; });
-    ['start', 'points'].forEach((x) => assert.equal(sent.filter((y) => y === x).length, 1, x));
-    assert.ok(sent.filter((x) => x === 'roll').length === 2);
+test('remote：每个场景半路返回一次，再进都走得完，不来回弹', async () => {
+  for (const scene of ['open', 'points', 'duel', 'ball', 'quiz', 'pet', 'ending', 'card']) {
+    for (const after of [0, 1]) { // 刚进去就返回；做了一下才返回
+      let hit = 0;
+      let seen = 0;
+      const quit = (now) => {
+        if (now !== scene || hit) return false;
+        seen += 1;
+        if (seen <= after) return false;
+        hit += 1;
+        return true;
+      };
+      const { sent } = await twoPages({ dice: '4,20,20', quit, pet: 1, wrong: 2 });
+      if (after === 0) assert.equal(hit, 1, `没走到 ${scene}`);
+      ['start', 'points'].forEach((x) => assert.equal(sent.filter((y) => y === x).length, 1, `${scene}：${x}`));
+      assert.equal(sent.filter((x) => x === 'roll').length, 2, `${scene}：roll`);
+    }
   }
 });
 
-test('remote：停在原处就等玩家点，不马上又发', async () => {
+test('remote：开局返回就离开；掷出去没等到回应就返回，重读到了也不弹', async () => {
+  const a = table({ remote: true });
+  await a.open();
+  a.go({ type: 'resume', state: visits(a)[0], left: true });
+  await a.rest();
+  assert.deepEqual([a.told('leave').length, visits(a).length], [1, 1]);
+
   const t = table({ remote: true });
+  t.dev('dice', { n: '3,3,3' });
   await t.open();
-  await t.page('stopped');
-  assert.deepEqual([visits(t).length, t.v.scene, t.v.still.do], [1, 'open', 'visit']);
-  await t.page('stopped');
-  assert.equal(visits(t).length, 1);
-  await t.press('still', 'visit');
-  assert.equal(visits(t).length, 2);
-  await visitor(t, null);
-  await t.page('stopped');
-  for (let i = 0; i < 3; i += 1) { t.dev('stop', {}); await t.page('stopped'); }
-  assert.equal(visits(t).length, 2);
-  await t.page('open-roll', { kind: 'mid', from: null });
-  assert.equal(visits(t).length, 3);
-  await t.page('stopped');
-  await t.page('stopped');
-  assert.deepEqual([t.v.scene, t.v.focus, visits(t).length, t.told('die-idle').length], ['story', 'mid-die', 3, 1]);
-  await t.page('open-roll', { kind: 'mid', from: null });
-  assert.equal(visits(t).length, 4);
-  t.net = () => 'down';
-  await t.page('stopped');
-  assert.equal(t.v.notice.do, 'reread', '回来时断网，不当成没掷');
-  t.net = () => '';
-  await t.press('notice', 'reread');
-  assert.equal(t.v.scene, 'story');
+  t.go({ type: 'resume', state: (await visitor(t, visits(t)[0])).state, left: false });
+  await t.rest();
+  for (let i = 0; i < 4; i += 1) { t.dev('stop', { skip: 1 }); await t.page('stopped'); }
+  for (const kind of ['mid', 'end']) {
+    const n = visits(t).length;
+    await t.page('open-roll', { kind, from: null });
+    assert.equal(visits(t).length, n + 1);
+    const state = visits(t)[n];
+    assert.equal(state.seen[kind], null);
+    call(t.user, 'POST', '/api/play/check/run/roll', { topicId: 4, at: kind }); // 那边发出去了，回应没等到
+    t.go({ type: 'resume', state, left: true });
+    await t.rest();
+    assert.equal(visits(t).length, n + 1, `${kind} 重读到以后又弹`);
+    assert.deepEqual([t.v.scene, t.v.focus, t.s.run.phase], ['story', `${kind}-die`, 'ASK']);
+    await t.page('open-roll', { kind, from: null });
+    const back = await visitor(t, visits(t)[n + 1]);
+    assert.deepEqual(back.sent, ['accept']);
+    t.go({ type: 'resume', state: back.state, left: false });
+    await t.rest();
+  }
+  assert.equal(t.s.run.phase, 'DONE');
 });
 
 test('remote 接线：真的 index.js 不建子组件、不开钟，visit 交给故事页', async () => {
@@ -751,12 +776,23 @@ test('remote 接线：真的 index.js 不建子组件、不开钟，visit 交给
   try {
     const q = mountStage(rt, 'wire3', { remote: true });
     await q.wait();
-    assert.deepEqual(q.out.page, [{ type: 'visit', payload: { tell: null } }]);
+    assert.equal(q.out.page.length, 1);
+    assert.deepEqual([q.out.page[0].type, q.out.page[0].payload.state.scene], ['visit', 'open']);
     assert.deepEqual([Object.keys(q.stage.data.d), Object.keys(q.stage._bells)], [[], []]);
+    const away = mountStage(rt, 'wire3', { state: q.out.page[0].payload.state });
+    await away.wait();
     q.stage.page('hide');
+    await away.tap('run-duel');
+    assert.ok(away.stage.state().run.start);
+    assert.equal(away.stage.state().seen.start, null, '没演完，带回来也不露点数');
     q.stage.page('show');
+    q.stage.resume(away.stage.state(), false);
     await q.wait();
+    assert.equal(q.out.page.length, 1);
     assert.equal(q.stage.data.still.do, 'visit');
+    assert.equal(q.out.run[q.out.run.length - 1].run.start, null);
+    away.stage.life('detached');
+    assert.equal(away.stage.state(), null);
     q.stage.life('detached');
   } finally { rt.end(); }
 });
