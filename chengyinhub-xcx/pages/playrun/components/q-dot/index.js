@@ -1,6 +1,7 @@
 // 选择题 · 圆形句号（星尘、末世）。只做接线：手和状态在 engine/model.js，画法在 engine/draw.js。接口见 ../q-shell/API.md
 const { pickCanvas } = require('../../core/canvas.js');
 const { point } = require('../q-kit/touch.js');
+const { save } = require('../q-kit/shot.js');
 const { toList } = require('../q-shell/contract.js');
 const { Scene } = require('./engine/scene.js');
 
@@ -62,16 +63,13 @@ Component({
       else if (name === 'words') this.setData(x ? { still: true, lines: x.map((w) => ({ t: w.t, css: css(w) })) } : { still: false }, then);
       else if (name === 'settle') { if (x.at) this.shoot(x); else this.triggerEvent('settle', x); }
     },
-    // 成品图：先用 3 倍的离屏画布；这台机器导不出来就从屏幕那块画布上裁
+    // 成品图按 3 倍另画一张，字才清楚
     shoot(x) {
-      const scene = this.scene || null;
-      const done = (image) => { if (this.ready) this.triggerEvent('settle', Object.assign({}, x, { image })); };
-      const save = (canvas, box, fail) => wx.canvasToTempFilePath(Object.assign({ canvas, fileType: 'png', success: (r) => done(r.tempFilePath), fail }, box), this);
+      const scene = this.scene;
       setTimeout(() => {
-        if (!this.scene || (scene && this.scene !== scene)) return;
-        const off = this.scene.still();
-        const crop = () => { if (!this.scene) return; const k = this.scene.dpr; save(this.scene.canvas, { x: 0, y: x.at.y, width: x.at.w, height: x.at.h, destWidth: x.at.w * k, destHeight: x.at.h * k }, () => done('')); };
-        if (off) save(off, {}, crop); else crop();
+        if (!scene || this.scene !== scene) return;
+        const off = scene.still();
+        (off ? save(off) : Promise.resolve('')).then((image) => { if (this.scene === scene) this.triggerEvent('settle', Object.assign({}, x, { image })); });
       }, 0);
     },
 
