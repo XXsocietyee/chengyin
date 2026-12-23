@@ -25,7 +25,7 @@ const T = {
   clue: '录音机底下压着半张船票，日期是十一年前的今天。',
   miss: '{pet}把纸条顶在头上走了两步，一阵风从门缝里进来，纸条飘进了柜子底下。',
   side: { title: '纸条上的规矩', lines: ['纸条是上一任看店的人留的，写给接班的人：', '「有三样东西，不用等人来领，你自己留着。」'], gift: '你在登记簿上添了一行：{pet}，已领走。', reply: '它把纸条看了三遍，然后坐得端端正正。',
-    q: '前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。{pet}抬头看着你。', options: [{ id: 'a', text: '在墨点旁边写上「{pet}」' }, { id: 'b', text: '蹲下来，问它想不想留下' }] },
+    q: '前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。{pet}抬头看着你。', options: [{ id: 'a', label: '在墨点旁边写上「{pet}」' }, { id: 'b', label: '蹲下来，问它想不想留下' }] },
   win: ['后来那间屋子改成了早餐铺。窗台上留着一台录音机，每天七点五十，有人在里面说一句：「听得见。」'],
   bad: ['八点，车来了，她还没到。', '你把录音机放在门口的台阶上，底下压着登记簿，翻在她那一页。', '车开出去很远，{pet}还趴在后窗上看。'],
   echo: '把门留着，等她自己来拿'
@@ -48,11 +48,11 @@ function full(g, peek) {
     v: 1, enabled: true, sessionId: g.id, stateVersion: g.ver, pet: v.pet, phase: v.phase, canRoll: v.canRoll, road: Object.assign({}, v.road, { nodeId: String(9000 + (v.road.now || r.done[r.done.length - 1])), chapterId: String(700 + Math.ceil((v.road.now || r.done[r.done.length - 1]) / 2)) }), answers: r.done.map(n => ({ stop: n, nodeId: String(9000 + n), kind: g.kinds[n] || null, payload: g.sent[n] || null })), stat: v.stat, caps: R.CAP, zero: v.zero, heals: v.heals,
     healTo: { hp: r.cfg.heal.hp, sta: r.cfg.heal.sta, hits: 3 }, need: { start: r.cfg.startNeed, mid: r.cfg.midNeed, end: r.cfg.endNeed }, place: { afterStop: r.cfg.afterStop, afterLine: 1, afterChapter: '', afterKey: '', quiet: [], noBall: [] },
     start: die('start', v.start), suggest: v.phase === 'POINTS' ? R.suggest(v.start.base) : null, mid: die('mid', v.mid), end: die('end', v.end), deeds: v.deeds, gifts: v.gifts,
-    items: v.items, passes: v.passes, swaps: v.swaps, judge: v.judge, words: r.done.filter(n => g.kinds[n] === 'order').map(n => ({ stop: n, text: '灯' })), log: v.log.map(l => Object.assign({}, l, { text: R.LOGTEXT(l, NAME[pet], '第 ' + l.stop + ' 站') })), tally: v.tally, say: T.say,
+    items: v.items, passes: v.passes, swaps: v.swaps, judge: v.judge, judges: v.judges, words: r.done.filter(n => g.kinds[n] === 'order').map(n => ({ stop: n, text: '灯' })), log: v.log.map(l => Object.assign({}, l, { text: R.LOGTEXT(l, NAME[pet], '第 ' + l.stop + ' 站') })), tally: v.tally, say: T.say,
     clue: won(v.start) || won(v.mid) ? T.clue : null, miss: v.mid && v.mid.final && !v.mid.ok ? T.miss : null,
-    side: v.side ? { title: T.side.title, lines: T.side.lines, tries: v.side.tries, done: v.side.done, question: { kind: 'story', kit: 'branch', config: { title: T.side.title, start: 's1', steps: { s1: { text: T.side.q, options: T.side.options } } } }, reply: v.side.done ? T.side.reply : null, gift: v.side.done ? T.side.gift : null } : null,
+    side: v.side ? { title: T.side.title, lines: T.side.lines, tries: v.side.tries, done: v.side.done, question: { kind: 'story', kit: 'branch', config: { enabled: true, steps: [{ id: 's1', title: T.side.title, body: T.side.q, terminal: false, options: T.side.options }] } }, reply: v.side.done ? T.side.reply : null, gift: v.side.done ? T.side.gift : null } : null,
     ending: v.good === null ? null : v.good ? { version: 'whole', endingId: 'e1', replace: false, lines: T.win } : g.plain ? { version: 'plain', endingId: 'e1', replace: false, lines: [] } : { version: 'regret', endingId: 'e1', replace: true, lines: T.bad },
-    echo: [...(g.pick ? [{ stop: 0, text: T.side.options.find(o => o.id === g.pick).text, after: [T.side.reply] }] : []), ...(r.over ? [{ stop: r.done[r.done.length - 1], text: T.echo, after: ['你把门虚掩着，灯没有关。'] }] : [])],
+    echo: [...(g.pick ? [{ stop: 0, text: T.side.options.find(o => o.id === g.pick).label, after: [T.side.reply] }] : []), ...(r.over ? [{ stop: r.done[r.done.length - 1], text: T.echo, after: ['你把门虚掩着，灯没有关。'] }] : [])],
     card: v.good === null ? null : g.card
   }
   return fill(out, pet)

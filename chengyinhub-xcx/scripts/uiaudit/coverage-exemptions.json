@@ -23,6 +23,11 @@
       "altVerification": "tests/unit/playkit-holder-error-state-1201.test.js(锁住占位页渲染 cy-error + 返回、onLoad 不自动跳走、返回栈底回首页);tests/unit/nav-route-exists.test.js 登记其为无入口占位页。"
     },
     {
+      "pagePath": "pages/playrun/index/index",
+      "reason": "分包占位页(2026-12-23 掷骰):微信要求分包至少一页,pages/playrun 只放掷骰、宠物和题的组件,也作故事页拿不到画布时的后备(手机上默认不用);误入只画一张标准错误态。",
+      "altVerification": "tests/unit/playrun-visit.test.js 锁住误入与后备两种情况;组件画面由 pages/playrun 各组件自己的截图检查覆盖。"
+    },
+    {
       "pagePath": "pages/publishkit/index/index",
       "reason": "分包占位页(2026-11-22 主包/创作分包瘦身):微信要求分包至少一页,pages/publishkit 只放创作页非首屏组件,这一页站内没有任何入口;onLoad 第一句就 reLaunch 首页,wxml 只有一个空的 theme-dark view,没有可截的界面。与已豁免的 pages/topic/catalog/index 同类。",
       "altVerification": "tests/unit/play-package-split-guard.test.js(与 playkit 占位页同一条用例锁住占位页 onLoad 只 reLaunch 到 /pages/index/index、wxml 不渲染实体内容);tests/unit/nav-route-exists.test.js 登记其为无入口占位页。"

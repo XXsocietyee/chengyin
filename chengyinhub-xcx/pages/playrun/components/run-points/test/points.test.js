@@ -1,6 +1,6 @@
 const test = require('node:test'), A = require('node:assert'), path = require('path');
-const { fakeClock } = require('../../run-open/test/kit/clock.js'), { mount } = require('../../run-open/test/kit/mount.js');
-const { createPoints } = require('../engine/flow.js'), D = require('../engine/deal.js'), { run, STATES } = require('../demo.js'), { createDuel } = require('../../run-open/stub/duel.js');
+const { fakeClock } = require('../../run-open/test/kit/clock.js'), { world, NONE } = require('../../run-open/test/kit/mount.js');
+const { createPoints } = require('../engine/flow.js'), D = require('../engine/deal.js'), { run, STATES } = require('../demo.js'), { createDuel } = require('../../run-open/test/kit/duel.js');
 const CAPS = { hp: 5, sta: 10, luck: 5 };
 let seed = 20261223; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 
@@ -66,14 +66,40 @@ test('另一台手机先交了：显示服务器那一份；迟到的旧状态�
   r.f.update({ run: run({ n: 14, ver: 4, phase: 'PLAY', stat: { hp: 1, sta: 10, luck: 3 } }) }); r.clock.run(500); A.deepEqual(r.dones[0][1], { hp: 1, sta: 10, luck: 3 });
 });
 test('减弱动态：直接摆好，震动一样多，示范换成不动的箭头', () => {
-  const a = rig(run({ n: 14 })), b = rig(run({ n: 14 }), { reduced: true }); a.clock.run(1500); A.equal(b.f.state, 'free'); A.equal(b.f.ui.hint, true); A.deepEqual(b.f.ui.cols, a.f.ui.cols);
+  const a = rig(run({ n: 14 })), b = rig(run({ n: 14 }), { reduced: true }); a.clock.run(1500); b.clock.run(32); A.equal(b.f.state, 'free'); A.equal(b.f.ui.hint, true); A.deepEqual(b.f.ui.cols, a.f.ui.cols);
   A.equal(b.f.ui.cells.some(c => c.css), false); b.f.go(); b.f.update({ run: STATES['交上去了'].run }); b.clock.run(130); A.equal(b.dones.length, 1);
 });
 test('藏起来、拆掉：不留定时器', () => {
   for (const t of [0, 300, 900, 3000]) for (const how of ['hide', 'free']) { const r = rig(run({ n: 14 })); r.clock.run(t); how === 'hide' ? r.f.update({ show: false }) : r.f.free(); r.clock.run(9000); A.equal(r.clock.size(), 0); A.equal(r.dones.length, 0); }
 });
 test('真组件：手指事件进，act 出', () => {
-  const clock = fakeClock(), m = mount(path.join(__dirname, '..'), { show: true, run: run({ n: 14 }), look: 'cyber' }, { clock }); m.run(1500);
-  const x = m.inst.data.knobs[0]; const e = c => ({ touches: [{ clientX: 24 + c }] }); m.call('onDown', e(x)); m.call('onMove', e(x - 60)); m.call('onUp'); A.deepEqual(m.inst.data.cols.map(c => c.n), [2, 8, 4]);
-  m.call('onAdd', { currentTarget: { dataset: { k: 'hp' } } }); m.call('onGo'); A.deepEqual(m.of('act'), [{ type: 'points', payload: { hp: 3, sta: 7, luck: 4 } }]); m.detach(); m.run(9000); A.equal(clock.size(), 0);
+  const w = world(), m = w.mount(path.join(__dirname, '..'), { show: true, run: run({ n: 14 }), look: 'cyber' }); w.T.run(1500);
+  const x = m.data.knobs[0], e = c => ({ touches: [{ clientX: 24 + c }] }); m.call('onDown', e(x)); m.call('onMove', e(lay(m, 2))); m.call('onUp'); A.deepEqual(m.data.cols.map(c => c.n), [2, 8, 4]);
+  m.call('onAdd', { currentTarget: { dataset: { k: 'hp' } } }); m.call('onGo'); A.deepEqual(m.of('act'), [{ type: 'points', payload: { hp: 3, sta: 7, luck: 4 } }]); m.detach(); w.T.run(9000); A.deepEqual(w.left(), NONE); w.end();
+});
+const lay = (m, i) => { const c = m.data.cells; return c[0].left - 1 + (c[1].left - c[0].left) * i; };
+test('真组件：切后台再回来、收起、拆掉，什么都不剩，分好的不丢', () => {
+  const w = world(), dir = path.join(__dirname, '..');
+  for (const t of [0, 100, 400, 1500, 7000]) { const m = w.mount(dir, { show: true, run: run({ n: 14 }) }); w.T.run(t); m.hide(); A.deepEqual(w.left(), NONE); w.T.run(60000); m.show(); w.T.run(1500); A.equal(m.data.ready, true); m.call('onAdd', { currentTarget: { dataset: { k: 'hp' } } }); m.hide(); w.T.run(60000); m.show(); A.equal(m.data.cols[0].n, 5); m.set({ show: false }); w.T.run(50); A.deepEqual(w.left(), NONE); m.detach(); w.T.run(9000); A.equal(m.c.late, undefined); }
+  w.end();
+});
+test('从收下纸条到格子填满：每一刻屏幕上都有东西，纸不跳', () => {
+  for (const [W, H] of [[320, 568], [390, 844]]) for (const swap of ['换组件', '两个都留着', '晚 100 毫秒才换']) {
+    const w = world({ W, H }), R = run({ n: 14 }), O = w.mount(path.join(__dirname, '../../run-open'), { show: true, run: R, data: { step: 'after' } }); let Q = null;
+    O.c.on = n => { if (n !== 'done') return; const go = () => { if (swap === '换组件') O.detach(); Q = w.mount(path.join(__dirname, '..'), { show: true, run: R }); if (swap !== '换组件') O.set({ show: false }); }; if (/晚/.test(swap)) setTimeout(go, 100); else go(); };
+    w.T.run(1600); O.call('onKeep'); let y0 = null, both = 0;
+    for (let i = 0; i < 70; i++) {
+      const papers = [O.c.gone ? null : O.data.mode && O.data.paper, Q && Q.data.paper].filter(Boolean), foot = !!(Q && Q.data.on) || (!O.c.gone && !!O.data.btn);
+      A.ok(foot, swap + ' 底下空了 ' + i); if (papers.length > 1) both++;
+      if (papers.length) { const y = +papers[0].css.match(/px,([\d.]+)px/)[1]; if (y0 != null) A.ok(y >= y0 - 0.1 && y - y0 < 45, swap + ' 纸跳了 ' + y0 + '→' + y); y0 = y; }
+      w.T.run(16);
+    }
+    A.equal(both, 0); A.equal(Q.data.ready, true); A.equal(Q.data.paper, null); A.equal(Q.data.cells.length, 14); A.ok(Q.data.cells.every(c => !c.css)); w.end();
+  }
+});
+test('宽 320～430：骰子整颗都在数字上面，横杠、按钮不出界', () => {
+  for (const [W, H] of [[320, 568], [360, 640], [360, 740], [390, 844], [430, 932]]) for (const n of [6, 14, 20]) {
+    const duel = createDuel({ W, H, n }), f = createPoints({ clock: fakeClock(), io: { ui() {}, cue: (a, b, g) => duel.cue(a, b, g), feel() {}, act() {}, done() {} } }); f.update({ show: true, run: run({ n }), data: {}, geo: duel.geo(), W, H }); duel.settle();
+    const g = duel.geo(), top = H - 34 - 64 - 156; A.ok(g.die.y + g.die.r <= top, `${W}x${H} 骰子 ${g.die.y + g.die.r} 数字 ${top}`); A.ok(g.rival.y + g.rival.r <= top); A.ok(f.ui.w <= W - 48);
+  }
 });

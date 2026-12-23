@@ -63,6 +63,7 @@ test('L09-008 attached + first show share one in-flight feature read', async () 
 test('L09-008 attached and the first show sync the community profile once per visit', () => {
   const h = mount('profile');
   let n = 0;
+  h.app.getAuthorization = () => '';
   h.page._syncCommunityProfile = () => { n += 1; };
   h.page.initializeProfile = () => { h.page._profileShown = false; };
   h.page._syncProfileReducedMotion = () => {};

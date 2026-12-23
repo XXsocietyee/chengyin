@@ -77,6 +77,7 @@ node --test tests/unit/page-cleanup-audit.test.js
 | `pages/play/circle/index` | 否 | 旧分享；`chengyinhub-xcx/pages/play/circle/index.js:2` | KEEP |
 | `pages/play/poi-challenge/index` | 否 | 官方地点挑战；`chengyinhub-xcx/subpackageRoam/nearby/index.js:1059` | KEEP |
 | `pages/playkit/index/index` | 否 | 玩法组件分包的占位页（微信要求分包至少一页，否则 preloadRule 找不到 subpackagePlaykit）；无入口，误入回首页 | KEEP |
+| `pages/playrun/index/index` | 否 | 掷骰组件分包的占位页，也是故事页拿不到画布时的后备页（手机上默认不用）；误入显示「页面不存在」 | KEEP |
 | `pages/publishkit/index/index` | 否 | 创作组件分包的占位页（微信要求分包至少一页，否则 preloadRule 找不到 subpackagePublishkit）；无入口，误入回首页 | KEEP |
 | `pages/activity/detail/index` | 否 | `chengyinhub-xcx/pages/roam/index.js:5382` | KEEP |
 | `pages/activity/baoming/baoming` | 否 | `chengyinhub-xcx/pages/topic/index/index.js:794` | KEEP |

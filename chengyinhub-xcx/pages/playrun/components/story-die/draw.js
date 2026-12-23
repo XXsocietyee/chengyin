@@ -13,7 +13,7 @@ function svgPen() {
   const at = (x, y) => r2(m[0] * x + m[2] * y + m[4]) + ' ' + r2(m[1] * x + m[3] * y + m[5]);
   const mul = (b) => { const a = m; m = [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]]; };
   const ctx = {
-    fillStyle: '#000000', strokeStyle: '#000000', lineWidth: 1, globalAlpha: 1, lineJoin: 'round',
+    fillStyle: '#000000', strokeStyle: '#000000', lineWidth: 1, globalAlpha: 1, lineJoin: 'round', /* ds-ok: 画布的默认值 */
     save() { stack.push([m, ctx.fillStyle, ctx.strokeStyle, ctx.lineWidth, ctx.globalAlpha]); },
     restore() { const s = stack.pop(); if (s) [m, ctx.fillStyle, ctx.strokeStyle, ctx.lineWidth, ctx.globalAlpha] = s; },
     translate(x, y) { mul([1, 0, 0, 1, x, y]); },

@@ -57,6 +57,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [],
   "tally": {
@@ -148,6 +149,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [],
   "tally": {
@@ -239,6 +241,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [],
   "tally": {
@@ -330,6 +333,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [],
   "tally": {
@@ -430,6 +434,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -550,6 +555,23 @@
       "1"
      ]
     ]
+   }
+  },
+  "judges": {
+   "2": {
+    "stop": 2,
+    "kind": "match",
+    "seq": 1,
+    "result": "step",
+    "bad": [],
+    "done": {
+     "pairs": [
+      [
+       "a",
+       "1"
+      ]
+     ]
+    }
    }
   },
   "words": [],
@@ -675,6 +697,26 @@
       "1"
      ]
     ]
+   }
+  },
+  "judges": {
+   "2": {
+    "stop": 2,
+    "kind": "match",
+    "seq": 2,
+    "result": "wrong",
+    "bad": [
+     "b",
+     "3"
+    ],
+    "done": {
+     "pairs": [
+      [
+       "a",
+       "1"
+      ]
+     ]
+    }
    }
   },
   "words": [],
@@ -809,6 +851,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -956,6 +999,7 @@
   },
   "swaps": 1,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -1078,6 +1122,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -1188,6 +1233,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -1321,6 +1367,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -1467,6 +1514,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -1659,6 +1707,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -1715,23 +1764,25 @@
     "kind": "story",
     "kit": "branch",
     "config": {
-     "title": "纸条上的规矩",
-     "start": "s1",
-     "steps": {
-      "s1": {
-       "text": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+     "enabled": true,
+     "steps": [
+      {
+       "id": "s1",
+       "title": "纸条上的规矩",
+       "body": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+       "terminal": false,
        "options": [
         {
          "id": "a",
-         "text": "在墨点旁边写上「阿蓬」"
+         "label": "在墨点旁边写上「阿蓬」"
         },
         {
          "id": "b",
-         "text": "蹲下来，问它想不想留下"
+         "label": "蹲下来，问它想不想留下"
         }
        ]
       }
-     }
+     ]
     }
    },
    "reply": null,
@@ -1884,6 +1935,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -1940,23 +1992,25 @@
     "kind": "story",
     "kit": "branch",
     "config": {
-     "title": "纸条上的规矩",
-     "start": "s1",
-     "steps": {
-      "s1": {
-       "text": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+     "enabled": true,
+     "steps": [
+      {
+       "id": "s1",
+       "title": "纸条上的规矩",
+       "body": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+       "terminal": false,
        "options": [
         {
          "id": "a",
-         "text": "在墨点旁边写上「阿蓬」"
+         "label": "在墨点旁边写上「阿蓬」"
         },
         {
          "id": "b",
-         "text": "蹲下来，问它想不想留下"
+         "label": "蹲下来，问它想不想留下"
         }
        ]
       }
-     }
+     ]
     }
    },
    "reply": null,
@@ -2109,6 +2163,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -2165,23 +2220,25 @@
     "kind": "story",
     "kit": "branch",
     "config": {
-     "title": "纸条上的规矩",
-     "start": "s1",
-     "steps": {
-      "s1": {
-       "text": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+     "enabled": true,
+     "steps": [
+      {
+       "id": "s1",
+       "title": "纸条上的规矩",
+       "body": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+       "terminal": false,
        "options": [
         {
          "id": "a",
-         "text": "在墨点旁边写上「阿蓬」"
+         "label": "在墨点旁边写上「阿蓬」"
         },
         {
          "id": "b",
-         "text": "蹲下来，问它想不想留下"
+         "label": "蹲下来，问它想不想留下"
         }
        ]
       }
-     }
+     ]
     }
    },
    "reply": null,
@@ -2334,6 +2391,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -2531,6 +2589,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -2593,23 +2652,25 @@
     "kind": "story",
     "kit": "branch",
     "config": {
-     "title": "纸条上的规矩",
-     "start": "s1",
-     "steps": {
-      "s1": {
-       "text": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+     "enabled": true,
+     "steps": [
+      {
+       "id": "s1",
+       "title": "纸条上的规矩",
+       "body": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+       "terminal": false,
        "options": [
         {
          "id": "a",
-         "text": "在墨点旁边写上「阿蓬」"
+         "label": "在墨点旁边写上「阿蓬」"
         },
         {
          "id": "b",
-         "text": "蹲下来，问它想不想留下"
+         "label": "蹲下来，问它想不想留下"
         }
        ]
       }
-     }
+     ]
     }
    },
    "reply": null,
@@ -2767,6 +2828,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -2956,6 +3018,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -3141,6 +3204,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -3197,23 +3261,25 @@
     "kind": "story",
     "kit": "branch",
     "config": {
-     "title": "纸条上的规矩",
-     "start": "s1",
-     "steps": {
-      "s1": {
-       "text": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+     "enabled": true,
+     "steps": [
+      {
+       "id": "s1",
+       "title": "纸条上的规矩",
+       "body": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+       "terminal": false,
        "options": [
         {
          "id": "a",
-         "text": "在墨点旁边写上「阿蓬」"
+         "label": "在墨点旁边写上「阿蓬」"
         },
         {
          "id": "b",
-         "text": "蹲下来，问它想不想留下"
+         "label": "蹲下来，问它想不想留下"
         }
        ]
       }
-     }
+     ]
     }
    },
    "reply": "它把纸条看了三遍，然后坐得端端正正。",
@@ -3414,6 +3480,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -3498,23 +3565,25 @@
     "kind": "story",
     "kit": "branch",
     "config": {
-     "title": "纸条上的规矩",
-     "start": "s1",
-     "steps": {
-      "s1": {
-       "text": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+     "enabled": true,
+     "steps": [
+      {
+       "id": "s1",
+       "title": "纸条上的规矩",
+       "body": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+       "terminal": false,
        "options": [
         {
          "id": "a",
-         "text": "在墨点旁边写上「阿蓬」"
+         "label": "在墨点旁边写上「阿蓬」"
         },
         {
          "id": "b",
-         "text": "蹲下来，问它想不想留下"
+         "label": "蹲下来，问它想不想留下"
         }
        ]
       }
-     }
+     ]
     }
    },
    "reply": "它把纸条看了三遍，然后坐得端端正正。",
@@ -3643,6 +3712,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -3915,6 +3985,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -3999,23 +4070,25 @@
     "kind": "story",
     "kit": "branch",
     "config": {
-     "title": "纸条上的规矩",
-     "start": "s1",
-     "steps": {
-      "s1": {
-       "text": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+     "enabled": true,
+     "steps": [
+      {
+       "id": "s1",
+       "title": "纸条上的规矩",
+       "body": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+       "terminal": false,
        "options": [
         {
          "id": "a",
-         "text": "在墨点旁边写上「阿蓬」"
+         "label": "在墨点旁边写上「阿蓬」"
         },
         {
          "id": "b",
-         "text": "蹲下来，问它想不想留下"
+         "label": "蹲下来，问它想不想留下"
         }
        ]
       }
-     }
+     ]
     }
    },
    "reply": "它把纸条看了三遍，然后坐得端端正正。",
@@ -4272,6 +4345,7 @@
   "passes": {},
   "swaps": 0,
   "judge": null,
+  "judges": {},
   "words": [],
   "log": [
    {
@@ -4356,23 +4430,25 @@
     "kind": "story",
     "kit": "branch",
     "config": {
-     "title": "纸条上的规矩",
-     "start": "s1",
-     "steps": {
-      "s1": {
-       "text": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+     "enabled": true,
+     "steps": [
+      {
+       "id": "s1",
+       "title": "纸条上的规矩",
+       "body": "前两样是一把椅子，一盏灯。第三样叫墨点盖住了，墨点是脚印的形状。阿蓬抬头看着你。",
+       "terminal": false,
        "options": [
         {
          "id": "a",
-         "text": "在墨点旁边写上「阿蓬」"
+         "label": "在墨点旁边写上「阿蓬」"
         },
         {
          "id": "b",
-         "text": "蹲下来，问它想不想留下"
+         "label": "蹲下来，问它想不想留下"
         }
        ]
       }
-     }
+     ]
     }
    },
    "reply": "它把纸条看了三遍，然后坐得端端正正。",

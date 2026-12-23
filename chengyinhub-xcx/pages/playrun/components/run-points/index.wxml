@@ -2,6 +2,7 @@
   <view class="rp__veil" wx:if="{{veil}}" style="{{veil}}" aria-hidden="true"></view>
   <!-- 光还在漏的时候，点哪儿都是快进 -->
   <view class="rp__tap" wx:if="{{!ready && !gone && !sent}}" bindtap="onHurry" aria-role="button" aria-label="快进"></view>
+  <view class="rp__paper" wx:if="{{paper}}" style="{{paper.css}};font-size:{{paper.size || 21}}px" aria-hidden="true">{{paper.text}}</view>
   <view class="rp__foot {{gone ? 'is-gone' : ''}}">
     <view class="rp__nums">
       <view class="rp__col" hover-class="is-down" hover-stay-time="80" wx:for="{{cols}}" wx:key="k" data-k="{{item.k}}" bindtap="onAdd" aria-role="button" aria-label="{{item.name}} {{item.n}}，加一" aria-disabled="{{item.max || !ready || sent}}">

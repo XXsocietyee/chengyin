@@ -1,52 +1,42 @@
 // run-points · 分点数：一条横杠分成生命、体力、幸运。盖在 run-duel 上面，不拿画布。
 const { createPoints } = require('./engine/flow.js');
-const { props } = require('../run-open/engine/host.js');
-const skin = require('../run-open/stub/skin.js');
+const host = require('../run-open/engine/host.js');
+const tone = require('../run-open/engine/tone.js');
+const { screen } = require('../run-open/screen.js');
+const base = require('../../core/base-behavior.js');
 
-const clock = { now: () => Date.now(), raf: fn => setTimeout(fn, 16), wait: (ms, fn) => setTimeout(fn, ms), caf: id => clearTimeout(id) };
-function screen() {
-  try {
-    const w = wx.getWindowInfo(), s = w.safeArea;
-    return { W: w.windowWidth, H: w.windowHeight, safe: s ? Math.max(0, (w.screenHeight || w.windowHeight) - s.bottom) : 0 };
-  } catch (e) { return { W: 390, H: 844, safe: 0 }; }
-}
-
+// data：go hp sta luck：换掉默认的字
 Component({
-  properties: {
-    show: { type: Boolean, value: false },
-    look: { type: String, value: 'stardust' },
-    pal: { type: String, value: 'default' },
-    run: { type: Object, value: null },        // 服务器给的一局状态，只读
-    reduced: { type: Boolean, value: false },
-    data: { type: Object, value: {} },         // go hp sta luck：换掉默认的字
-    pet: { type: String, value: 'peng' },
-    petName: { type: String, value: '' },
-    geo: { type: Object, value: null },        // {die, rival, pet, view?}，run-duel 给
-  },
-  data: { vars: '', veil: '', on: false, w: 342, cells: [], cols: [], knobs: [0, 0], knobOn: false, ready: false, sent: false, gone: false, hot: false, hint: false, grab: -1, go: '' },
+  behaviors: [base],
+  properties: host.extra,
+  data: { vars: '', veil: '', on: false, w: 342, cells: [], cols: [], knobs: [0, 0], knobOn: false, ready: false, sent: false, gone: false, hot: false, hint: false, grab: -1, go: '', paper: null },
   observers: {
-    'look, pal': function (look, pal) { const vars = skin.vars(look, pal); if (vars !== this.data.vars) this.setData({ vars, veil: skin.veil(look, pal) }); },
+    'look, pal': function (look, pal) { const vars = tone.vars(look, pal); if (vars !== this.data.vars) this.setData({ vars, veil: tone.veil(look, pal) }); },
     'show, run, data, geo, look, reduced, pet, petName': function () { this._sync(); },
   },
   lifetimes: {
     attached() {
-      this._win = screen();
+      this._win = screen(); this._clock = host.clock();
       this._flow = createPoints({
-        clock,
+        clock: this._clock,
         io: {
           ui: q => { this.setData(q); if (q.on) this._measure(); },
           cue: (who, act, args) => this.triggerEvent('cue', { who, do: act, args }),
-          feel: name => this.triggerEvent('feel', { name }),
-          act: (type, payload) => this.triggerEvent('act', { type, payload }),
-          done: d => this.triggerEvent('done', d),
+          feel: name => this.fireFeel(name),
+          act: (type, payload) => this.fireAct(type, payload),
+          done: d => this.fireDone(d),
         },
       });
       this._sync();
     },
-    detached() { if (this._flow) this._flow.free(); this._flow = null; },
+    detached() { if (this._flow) this._flow.free(); this._flow = null; if (this._clock) this._clock.free(); this._clock = null; },
+  },
+  pageLifetimes: {
+    hide() { if (this._clock) this._clock.pause(); },
+    show() { if (this._clock) this._clock.resume(); },
   },
   methods: {
-    _sync() { if (this._flow) this._flow.update(props(this.data, this._win)); },
+    _sync() { if (this._flow) this._flow.update(host.props(this.data, this._win)); },
     _measure() { this._left = null; this.createSelectorQuery().select('.rp__bar').boundingClientRect(r => { if (r) this._left = r.left; }).exec(); },
     _x(e) {
       const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);

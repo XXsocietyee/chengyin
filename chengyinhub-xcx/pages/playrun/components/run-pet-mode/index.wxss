@@ -1,0 +1,120 @@
+/* 尺寸和比例照原型 hands.css / pet.css 的 .pm*；颜色看 ink.js，写成 --pr-* */
+.rm{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;color:var(--pr-ink);--r:26px}
+.rm--paper{--r:6px}.rm--cyber{--r:8px}
+.rm__gnd,.rm__touch{position:absolute;left:0;right:0;top:0;bottom:0}
+.rm__touch{z-index:1}
+.rm__img{display:block;width:100%;height:100%}
+/* 东西 */
+.rm__thing{position:absolute;left:0;top:0;transform-origin:50% 100%}
+.rm__thing.is-mid{transform-origin:50% 50%}
+.rm__thing.is-far{transition:transform .9s ease-out,width .9s ease-out,height .9s ease-out}
+.rm__thing.has-sh::before{content:"";position:absolute;left:4%;right:4%;bottom:-7px;height:14px;background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.34),rgba(0,0,0,0))}
+.rm--stardust .rm__thing.has-sh::before{display:none}
+.rm__word{display:block;width:100%;text-align:center;font-weight:800;line-height:1.16;white-space:nowrap;color:var(--pr-ink)}
+.rm__thing.is-ok{animation:rmYes .5s ease-out}
+/* 垫子、骰子、影子、相片：骰子先用一块方的顶着，等 dice 组的 */
+.rm__thing.is-hot .rm__word{color:var(--pr-acc)}.rm__thing.is-fall{transition:opacity .5s;opacity:0}
+.rm__thing.is-pad{border-radius:50%;background:var(--pr-acc);box-shadow:0 0 0 14px var(--pr-acc)}
+.rm__thing.is-die6,.rm__thing.is-die20{border-radius:22%;background:#b8372a;box-shadow:inset 0 0 0 3px #ffd9c0;display:flex;align-items:center;justify-content:center}
+.is-die6 .rm__word,.is-die20 .rm__word{color:#fff4dc;font-size:34px}
+.rm__cell{position:relative;width:100%;height:100%;overflow:hidden}.rm__sheet{position:absolute;display:block}
+.rm__thing.is-ghost{border-radius:40%;box-shadow:0 0 0 3px var(--pr-ink)}.rm__thing.is-shot{border:5px solid #fffdf6;background:#fffdf6;box-sizing:border-box}
+/* 跟东西聊 */
+.rm__log{max-height:190px;margin-bottom:10px;pointer-events:auto}
+.rm__msg{width:fit-content;max-width:78%;margin-bottom:8px;padding:9px 14px;border-radius:18px;background:var(--pr-popc);color:var(--pr-ink);font-size:15px;line-height:1.5}.rm__msg.is-me{margin-left:auto;background:var(--pr-ink);color:var(--pr-bg)}
+.rm__opt{min-height:44px;line-height:44px;margin-top:8px;border-radius:var(--r);background:var(--pr-popc);color:var(--pr-ink);font-size:15px;font-weight:600;text-align:center;pointer-events:auto}
+.rm__btn.is-hint,.rm__opt.is-hint{animation:rmPulse 1.2s ease-in-out infinite}.rm__btn.is-down{background:#ff8a2b;color:#1b0f05}.rm__btn.is-wait{opacity:.55}
+@keyframes rmPulse{50%{transform:scale(1.03);box-shadow:0 0 0 5px rgba(255,138,43,.6)}}
+/* 敲的那一排 */
+.rm__mark{position:absolute;left:0;top:0;border-radius:20px;background:var(--pr-ink);opacity:.26;transition:opacity .12s,background-color .12s}
+.rm__mark.is-on1{opacity:1}.rm__mark.is-on2{opacity:1;background:var(--pr-acc)}.rm__mark.is-now{opacity:.55}.rm__mark.is-bad{opacity:1;background:#ff3b30}
+/* 正点的表盘 */
+.rm__dial{position:absolute;left:0;top:0;border-radius:50%;border:3px solid rgba(255,255,255,.5);box-sizing:border-box;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.rm__goal{position:absolute;left:50%;top:-9px;width:34%;height:15px;margin-left:-17%;border-radius:8px;background:#e8590c}
+.rm__hand{position:absolute;left:0;top:0;right:0;bottom:0}
+.rm__dot{position:absolute;left:50%;top:-12px;width:21px;height:21px;margin-left:-10.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+.rm__dial.is-hot .rm__dot{background:#ffd27a}.rm__dial.is-ok{border-color:#22b455}.rm__dial.is-ok .rm__goal{background:#22b455}.rm__dial.is-bad{border-color:#ff3b30}
+/* 示范 */
+.rm__cue{position:absolute;width:76px;height:76px;margin:-38px 0 0 -38px}
+.rm__cue.is-turn{width:128px;height:128px;margin:-64px 0 0 -64px;animation:rmTurn 1.85s linear infinite}
+.rm__cue.is-tap{animation:rmTap .77s ease-out infinite}.rm__cue.is-up{animation:rmUp 1.1s ease-in-out infinite}.rm__cue.is-side{width:116px;height:116px;margin:-58px 0 0 -58px;animation:rmSide 2.4s ease-in-out infinite}
+.rm__cue.is-still{animation:none}
+.rm__ping{position:absolute;width:64px;height:22px;margin:-11px 0 0 -32px;border-radius:50%;border:2px solid var(--pr-acc);box-sizing:border-box;animation:rmPing .6s ease-out both}
+/* 顶在头上的那块 */
+.rm__held{position:absolute;left:0;top:0;width:66px;height:66px;z-index:2;transition:transform .5s ease-out}
+.rm__heldin{width:100%;height:100%;animation:rmBob 1.4s ease-in-out infinite}
+.rm__heldcue{position:absolute;left:-9px;top:-9px;width:84px;height:84px;opacity:0}
+.rm__held.is-demo .rm__heldcue{animation:rmTap .75s ease-out 2}
+/* 顶上 */
+.rm__top{position:absolute;left:16px;right:16px;height:44px;z-index:3;display:flex;flex-direction:row;align-items:center;justify-content:space-between;pointer-events:none}
+.rm__seg{display:flex;flex-direction:row;border-radius:var(--r);background:var(--pr-ctl);pointer-events:auto}
+.rm__tab{height:44px;line-height:44px;padding:0 18px;border-radius:var(--r);font-size:14px;font-weight:600;color:var(--pr-ink)}
+.rm__tab.is-on{background:var(--pr-ink);color:var(--pr-bg)}
+.rm__quit{width:44px;height:44px;border-radius:22px;background:var(--pr-popc);display:flex;align-items:center;justify-content:center;pointer-events:auto}
+.rm__ico{display:block;width:24px;height:24px}
+.rm__way{height:44px;padding:0 16px;border-radius:var(--r);background:var(--pr-popc);display:flex;flex-direction:row;align-items:center;font-size:15px;font-weight:700}.rm__way .rm__ico{margin-right:6px;transition:transform .4s}
+.rm__toast{position:absolute;left:50%;z-index:4;width:120px;height:44px;line-height:44px;margin-left:-60px;border-radius:22px;background:var(--pr-ink);color:var(--pr-bg);font-size:15px;font-weight:700;text-align:center;pointer-events:none;animation:rmIn .4s both}
+/* 底下 */
+.rm__foot{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:0 16px calc(20px + env(safe-area-inset-bottom));pointer-events:none}
+.rm__tray{display:flex;flex-direction:row;align-items:center;height:64px;margin-bottom:12px}
+.rm__slot{width:52px;height:52px;margin-right:10px}
+.rm__slot.is-no{animation:rmNo .4s ease-out}
+.rm__sp{flex:1}
+.rm__ball{width:52px;height:52px;border-radius:50%;pointer-events:auto;transition:transform .3s ease-out;background:linear-gradient(168deg,#e2492f 34%,#fff6e6 35%,#fff6e6 63%,#c93a22 64%)}
+.rm--paper .rm__ball{background:radial-gradient(circle at 34% 28%,#fff,#efe4c8 45%,#b89f6e);box-shadow:0 6px 14px rgba(0,0,0,.28)}
+.rm--survival .rm__ball{background:radial-gradient(circle at 34% 28%,#fff,#eef4f9 50%,#a9bccd);box-shadow:0 5px 14px rgba(30,55,85,.45)}
+.rm--cyber .rm__ball{background:radial-gradient(circle at 36% 30%,#ffd9f0,#ff5fbf 45%,#7a1f6b);box-shadow:0 0 18px rgba(255,95,191,.6)}
+.rm__ball.is-fly{position:absolute;left:0;top:0;transition:none;pointer-events:none}
+.rm__ball.is-demo{animation:rmThrow 1.4s ease-in-out}
+.rm__ck{position:relative;width:52px;height:52px;pointer-events:auto;transition:transform .3s ease-out}
+.rm__ck.is-out .rm__cookie{opacity:.35}
+.rm__cookie{width:46px;height:46px;margin:3px;border-radius:50%;box-shadow:0 5px 12px rgba(0,0,0,.28);background:radial-gradient(circle at 34% 32%,#4a2a14 0,#4a2a14 9%,transparent 10%),radial-gradient(circle at 64% 26%,#4a2a14 0,#4a2a14 8%,transparent 9%),radial-gradient(circle at 70% 58%,#4a2a14 0,#4a2a14 10%,transparent 11%),radial-gradient(circle at 42% 66%,#4a2a14 0,#4a2a14 9%,transparent 10%),radial-gradient(circle at 36% 28%,#e0a760,#c98a45 60%,#a96c30)}
+.rm__cookie.is-bite{position:absolute;margin:0;animation:rmBite 1s ease-in both}
+.rm__n{position:absolute;right:-3px;top:-3px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--pr-ink);color:var(--pr-bg);font-size:12px;font-weight:700;line-height:20px;text-align:center}
+.rm__part{width:64px;height:64px;padding:4px;box-sizing:border-box;border-radius:50%;background:var(--pr-popc);pointer-events:auto;display:flex;align-items:center;justify-content:center;font-weight:700}
+.rm__part.is-now{width:76px;height:76px;box-shadow:0 0 0 3px var(--pr-acc);animation:rmNow 1.5s ease-in-out infinite}
+.rm__asks{height:44px;pointer-events:auto}
+.rm__row{display:flex;flex-direction:row}
+.rm__ask{flex:none;height:44px;line-height:44px;margin-right:8px;padding:0 16px;border-radius:var(--r);background:var(--pr-popc);color:var(--pr-ink);font-size:14px;white-space:nowrap}
+.rm__btn{height:50px;line-height:50px;border-radius:var(--r);background:var(--pr-ink);color:var(--pr-bg);font-size:16px;font-weight:700;text-align:center;pointer-events:auto}
+.rm__btn.is-sec{background:var(--pr-popc);color:var(--pr-ink)}
+.rm__two{display:flex;flex-direction:row}.rm__two .rm__btn{flex:1}.rm__two .is-sec{margin-right:10px}
+/* 进度 */
+.rm__pips{display:flex;flex-direction:row;justify-content:space-around;min-height:14px;margin-bottom:8px}
+.rm__dots{display:flex;flex-direction:row}
+.rm__pip{width:12px;height:12px;margin:0 4px;border-radius:50%;background:var(--pip);opacity:.25;transition:opacity .25s,transform .25s}
+.rm__pip.is-on{opacity:1}.rm__pip.is-need{box-shadow:0 0 0 3px var(--pr-acc)}.rm__dots.is-him .rm__pip.is-on{background:#ff8a2b}
+.rm__bar{height:6px;border-radius:3px;background:rgba(128,128,128,.4);overflow:hidden;margin-bottom:8px}
+.rm__fill{width:100%;height:100%;background:var(--pip);transform-origin:0 50%}
+/* 玩完 */
+.rm__won{display:flex;flex-direction:row;align-items:center;justify-content:center;height:52px;margin-bottom:12px;animation:rmIn .4s both}
+.rm__plus{position:relative;width:52px;height:52px}
+.rm__gift{min-width:88px;height:44px;margin-left:14px;padding:0 16px;box-sizing:border-box;border-radius:22px;background:var(--pr-popc);color:var(--pr-ink);font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;pointer-events:auto}
+.rm__gift.is-done{animation:rmYes .5s ease-out}
+.rm__wait{display:flex;flex-direction:row}.rm__d{width:7px;height:7px;margin:0 3px;border-radius:50%;background:var(--pr-ink);animation:rmDot 1s infinite}.rm__d.d2{animation-delay:.15s}.rm__d.d3{animation-delay:.3s}
+.rm__stamp{position:absolute;left:50%;top:27%;width:190px;height:150px;margin-left:-95px;z-index:2;animation:rmPaper .55s ease-out both;pointer-events:none}
+.rm__seal{position:absolute;right:14px;bottom:12px;width:56px;height:56px;line-height:50px;box-sizing:border-box;border:3px solid #c0301f;border-radius:50%;color:#c0301f;font-size:24px;font-weight:800;text-align:center;animation:rmSeal .25s .82s ease-in both}
+.rm__finder{position:absolute;left:44px;right:44px;top:43%;bottom:146px;z-index:2;border:3px solid var(--pr-ink);border-radius:10px;opacity:.7;pointer-events:none}
+.rm__flash{position:absolute;left:0;right:0;top:0;bottom:0;z-index:6;background:#fff;pointer-events:none;animation:rmFl .36s ease-out both}
+@keyframes rmTurn{to{transform:rotate(360deg)}}
+@keyframes rmTap{from{transform:scale(.55);opacity:.95}to{transform:scale(1.15);opacity:0}}
+@keyframes rmUp{0%{transform:translateY(24px);opacity:0}50%{opacity:1}100%{transform:translateY(-52px);opacity:0}}
+@keyframes rmSide{0%,100%{transform:translateX(-30px)}50%{transform:translateX(30px)}}
+@keyframes rmPing{from{transform:scale(.6);opacity:.9}to{transform:scale(2.1);opacity:0}}
+@keyframes rmBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes rmThrow{0%,100%{transform:none}12%{transform:translateY(6px) scale(1.06,.92)}50%{transform:translate3d(46px,-120px,0) scale(.62)}75%{transform:translate3d(30px,-60px,0) scale(.8)}}
+@keyframes rmNow{0%,60%,100%{transform:none}15%{transform:translateY(-9px) rotate(-7deg)}30%{transform:none}42%{transform:translateY(-4px) rotate(5deg)}}
+@keyframes rmNo{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes rmBite{0%{transform:translateY(120px)}50%{transform:translateY(-20px) rotate(180deg)}70%{transform:none}100%{transform:scale(.05)}}
+@keyframes rmYes{40%{transform:scale(1.08)}}
+@keyframes rmIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+@keyframes rmDot{0%,100%{opacity:.3}40%{opacity:1}}
+@keyframes rmPaper{from{opacity:0;transform:translateY(160px) scale(.4)}to{opacity:1;transform:rotate(-3deg)}}
+@keyframes rmSeal{from{opacity:0;transform:scale(2.4)}to{opacity:1;transform:rotate(-12deg)}}
+@keyframes rmFl{from{opacity:.95}to{opacity:0}}
+/* 减弱动态：示范换成不动的高亮 */
+.is-still .rm__btn.is-hint,.is-still .rm__opt.is-hint{animation:none;box-shadow:0 0 0 4px var(--pr-acc)}
+.is-still .rm__part.is-now,.is-still .rm__heldin,.is-still .rm__stamp,.is-still .rm__seal,.is-still .rm__won,.is-still .rm__cue,.is-still .rm__gift,.is-still .rm__toast,.is-still .rm__d,.is-still .rm__cookie.is-bite,.is-still .rm__ping,.is-still .rm__thing,.is-still .rm__held,.is-still .rm__flash{animation:none;transition:none}
+.is-still .rm__ball.is-demo{animation:none;box-shadow:0 0 0 3px var(--pr-acc)}
+.is-still .rm__held.is-demo .rm__heldcue{animation:none;opacity:1}
+.is-still .rm__stamp{transform:rotate(-3deg)}.is-still .rm__seal{transform:rotate(-12deg)}.is-still .rm__flash,.is-still .rm__ping,.is-still .rm__cookie.is-bite{display:none}
