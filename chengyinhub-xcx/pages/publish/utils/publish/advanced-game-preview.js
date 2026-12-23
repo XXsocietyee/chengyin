@@ -160,7 +160,7 @@ const BUILDERS = {
     left: (Array.isArray(c.left) ? c.left : []).map((it, i) => ({
       id: it.id || ('l' + i), label: orBlank(it.label),
     })),
-    right: rotateOne((Array.isArray(c.right) ? c.right : []).map((it, i) => ({
+    right: rotateOne((Array.isArray(c.right) ? c.right : []).concat(Array.isArray(c.extra) ? c.extra : []).map((it, i) => ({
       id: it.id || ('r' + i), label: orBlank(it.label),
     }))),
     attempts: 0, passed: false, lastCorrect: false,
@@ -319,7 +319,10 @@ const BUILDERS = {
       const given = typeof format[i] === 'string' && format[i] !== '' && format[i] !== '_';
       return given ? { i, kind: 'PREFILLED', ch } : { i, kind: 'BLANK', ch: '' };
     });
-    return { type: 'hangman', title: '', slots, solved: false, display: '' };
+    const pool = c.inputMode === 'pool' && Array.isArray(c.pool) ? c.pool.map(txt).filter(Boolean) : [];
+    // 候选字换个次序:作者多半先写答案再写干扰字,照原样摆就把答案摆出来了。同一题每次一样
+    const mixed = pool.map((ch, i) => [(ch.codePointAt(0) * 31 + i * 17) % 101, i, ch]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+    return Object.assign({ type: 'hangman', title: txt(c.title), slots, solved: false, display: '' }, pool.length ? { inputMode: 'pool', pool: mixed } : {});
   },
   /* 扫码:预览直接演「扫完之后」那一屏 —— 商家要核的就是那句回复长什么样。
      真链路里回复要扫完才下发,预览没有下发通道,不冲突。 */
@@ -403,13 +406,14 @@ const BUILDERS = {
     successText: txt(c.successText), failText: txt(c.failText),
   }),
   branch: (c) => {
-    const step = (Array.isArray(c.steps) ? c.steps : [])[0] || {};
+    const steps = Array.isArray(c.steps) ? c.steps : [], step = steps.find((s) => s && s.id === c.startStepId) || steps[0] || {};
     return {
       type: 'branch',
       title: orBlank(c.title) || orBlank(step.title),
       body: orBlank(step.body),
+      stepId: orBlank(step.id),
       options: (Array.isArray(step.options) ? step.options : []).map((o) => ({
-        t: orBlank(o.label), fb: orBlank(o.feedback), end: orBlank(o.outcomeLabel),
+        id: orBlank(o.id), t: orBlank(o.label), fb: orBlank(o.feedback), end: orBlank(o.outcomeLabel),
       })),
       limitSeconds: 0,
     };

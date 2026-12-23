@@ -1,0 +1,10 @@
+{
+  "component": true,
+  "usingComponents": {
+    "cy-icon": "/components/cy/icon/index",
+    "q-shell": "/pages/playrun/components/q-shell/index"
+  },
+  "componentPlaceholder": {
+    "q-shell": "view"
+  }
+}

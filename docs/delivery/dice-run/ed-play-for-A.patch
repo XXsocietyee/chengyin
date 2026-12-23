@@ -1,0 +1,80 @@
+diff --git a/chengyinhub-xcx/pages/publish/temp/index.js b/chengyinhub-xcx/pages/publish/temp/index.js
+index 2b3985b2..d346ae41 100644
+--- a/chengyinhub-xcx/pages/publish/temp/index.js
++++ b/chengyinhub-xcx/pages/publish/temp/index.js
+@@ -32,6 +32,7 @@ const nodeOutcomeContract = require('../utils/publish/node-outcome-contract.js')
+ const supportMatrix = require('../utils/publish/gameplay-support-matrix.js');
+ const templateTools = require('../utils/publish/template-tools.js');
+ const r5Editor = require('./r5-editor.js'); const questoAuthor = require('./questo-author.js'); const barterMixerAuthor = require('./barter-mixer-author.js'); const deduceAuthor = require('../utils/publish/deduce-author.js'); const checkSection = require('./check-section.js'); const afterSection = require('./after-section.js');
++const questionTry = require('./question-try.js'); // 七种题的试玩用玩家那一套题面
+ const { advancedFieldPatch } = require('./form-patch.js');
+ const publishIssueTarget = require('../utils/publish/publish-issue-target.js');
+ const templateAuthorFields = require('../utils/publish/template-author-fields.js');
+@@ -228,7 +229,7 @@ function resolveValidationMethod(formData, gameKey, advanced) {
+ }
+ 
+ Page({
+-  ...r5Editor.methods, ...checkSection.methods, ...afterSection.methods, ...questoAuthor.methods, ...barterMixerAuthor.methods,
++  ...r5Editor.methods, ...checkSection.methods, ...afterSection.methods, ...questoAuthor.methods, ...barterMixerAuthor.methods, ...questionTry.methods,
+   MODULE_DEFS: MODULE_DEFS,
+ 
+   _supportMatrix: null,
+@@ -2830,7 +2831,7 @@ Page({
+       与「先看再选」不同:那个用样例,这个用真配置 —— 商家要看的是自己填的东西。 */
+   tryCurrentGame: function () {
+     this._pvTypeStartedAt = 0; this._pvAdvanced = null;
+-    const pvKit = advancedGamePreview.buildPreviewKit(this.data.advanced, {
++    const pvKit = this._pvBuild(this.data.advanced, {
+       title: this.data.formData.title,
+       limitSeconds: (this.data.advanced.timer && this.data.advanced.timer.enabled)
+         ? Number(this.data.advanced.timer.durationSeconds) || 0 : 0,
+@@ -2851,7 +2852,7 @@ Page({
+     if (!draft) return; this._pvAdvanced = draft;   // 试玩判定按这份范例配置判,不按真配置
+     /* 没有节点级配置的玩法(九宫格:九格与两档奖励配在主题上)永远建不出 kit ——
+        给它一副范例屏,别让商家点了预览只吃到一句「要先配一点内容」、看不到这玩法长什么样。 */
+-    const pvKit = advancedGamePreview.buildPreviewKit(draft, { title: this.data.formData.title, limitSeconds: 0 })
++    const pvKit = this._pvBuild(draft, { title: this.data.formData.title, limitSeconds: 0 })
+       || advancedGamePreview.buildSampleKit(key);
+     if (!pvKit) {
+       app.tips(noPreviewTip(nodeGameCatalog.findGame(key) && nodeGameCatalog.findGame(key).section));
+@@ -2877,7 +2878,7 @@ Page({
+     /* 按**商家刚填的那份**配置造 kit,不是按已保存的 —— 预览的全部意义就在于
+        还没保存也能看到改动。配置里的秘密字段(答案之类)只走本地这一条路,
+        不经过任何下发通道。 */
+-    const pvKit = advancedGamePreview.buildPreviewKit(this.data.advanced, {
++    const pvKit = this._pvBuild(this.data.advanced, {
+       title: this.data.formData.title,
+       limitSeconds: (this.data.advanced.timer && this.data.advanced.timer.enabled)
+         ? Number(this.data.advanced.timer.durationSeconds) || 0 : 0,
+@@ -2906,6 +2907,7 @@ Page({
+     if (!kit || !this.data.previewVisible) return;
+     // 找东西:范例图上点一下,按这份配置的热区本地判中没中(坐标只在作者本机,不进 kit)
+     if (kit.type === 'hidden' && d.action === 'submit') { this._pvHiddenTap(kit, d.detail); return; }
++    if (kit.type === 'branch' && d.action === 'choose' && this.onPvQuestion(e)) return;
+     const result = applyPreviewAction(kit, d, this._pvTypeStartedAt);
+     if (result) {
+       this._pvTypeStartedAt = result.startedAt;
+diff --git a/chengyinhub-xcx/pages/publish/temp/index.wxml b/chengyinhub-xcx/pages/publish/temp/index.wxml
+index 3c7e4ff6..246dfd7e 100644
+--- a/chengyinhub-xcx/pages/publish/temp/index.wxml
++++ b/chengyinhub-xcx/pages/publish/temp/index.wxml
+@@ -1599,7 +1599,9 @@
+     <!-- ★ 玩法壳挂在预览层根部,不进滚动流:玩家侧(pages/play)也是这么挂的,
+          它自己就是一整屏。塞进滚动流里会被上面的翻页条和内边距顶下去 ——
+          题面该在离顶 84px 的位置,实测被推到了 340px,和原型对不上就是这么来的。 -->
+-    <scroll-view wx:if="{{pvStepKey === 'challenge' && pvKit && (pvKit.present === 'inline' || pvKit.type === 'journeycheck')}}" class="cg-pv-inline-scroll" enable-flex style="--cg-pv-inline-top:calc({{statusBarHeight + 12}}px + 88rpx + var(--cy-space-3));" scroll-y>
++    <!-- 七种题:玩家那一套题面,自己铺满一屏、自己带返回和对错;请不出来会把 pvKit.fresh 清掉,落回下面原来的画面 -->
++    <cy-q-try wx:if="{{pvStepKey === 'challenge' && pvKit && pvKit.fresh}}" show="{{true}}" kit="{{pvKit}}" look="{{pvKit.fresh.look}}" pal="{{pvKit.fresh.pal}}" reduced="{{reducedMotion}}" hints="{{pvKit.fresh.hints}}" answer="{{pvKit.fresh.answer}}" bind:kitaction="onPvQuestion" bind:done="onPvQuestionDone" bind:close="closePreview" bind:fall="onPvQuestionFall" />
++    <scroll-view wx:elif="{{pvStepKey === 'challenge' && pvKit && (pvKit.present === 'inline' || pvKit.type === 'journeycheck')}}" class="cg-pv-inline-scroll" enable-flex style="--cg-pv-inline-top:calc({{statusBarHeight + 12}}px + 88rpx + var(--cy-space-3));" scroll-y>
+       <!-- 照玩家故事流的样子排:故事底色 → 流里这张玩法卡 → 「继续故事」。
+            不再在外面另印一行标题 —— 作者没起名时它回落成题目,和玩法自己的题目印两遍。 -->
+       <view class="cg-pv-inline-kit theme-dark">
+@@ -1616,7 +1618,7 @@
+     <cy-playkit class="{{ pvKit.mode === 'CARD' ? 'theme-dark' : '' }}" wx:elif="{{pvStepKey === 'challenge' && pvKit}}" kit="{{pvKit}}" show="{{true}}" bind:kitaction="onPvKitAction" />
+     <!-- 左上角一颗「退出」,玩到一半也能走。内嵌的玩法没有自己的退出键,全屏的那颗在预览里藏掉(--pk-back-display),
+          两种玩法都只认这一颗,位置和样子照玩法台面的 .st__back -->
+-    <view class="cg-pv-exit" wx:if="{{ pvStepKey === 'challenge' && pvKit }}" style="top:{{statusBarHeight + 12}}px" bindtap="closePreview"
++    <view class="cg-pv-exit" wx:if="{{ pvStepKey === 'challenge' && pvKit && !pvKit.fresh }}" style="top:{{statusBarHeight + 12}}px" bindtap="closePreview"
+           aria-role="button" aria-label="退出试玩" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="40" /></view>
+     <!-- 整屏玩法同一枚小标:左对齐,排在退出键与微信胶囊两者下沿之下(pvSimTop),不与胶囊重叠 -->
+     <view class="cg-pv-sim cg-pv-sim--float" wx:if="{{ pvStepKey === 'challenge' && pvKit && pvSimulated && !(pvKit.present === 'inline' || pvKit.type === 'journeycheck') }}" style="top:{{pvSimTop}}px" aria-role="text">试玩 · 不计成绩</view>

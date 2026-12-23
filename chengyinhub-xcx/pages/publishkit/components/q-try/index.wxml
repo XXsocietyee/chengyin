@@ -1,0 +1,5 @@
+<view wx:if="{{show}}" class="qt" style="{{paint}}">
+  <canvas wx:if="{{probe}}" type="2d" class="qt__probe" />
+  <view wx:if="{{!on}}" class="qt__back" style="top:{{top}}px;color:{{ink}}" bindtap="onBack" aria-role="button" aria-label="退出试玩" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="40" /></view>
+  <q-shell wx:if="{{on}}" class="qt__q" show="{{open}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" run="{{game}}" data="{{pack}}" bind:act="onAct" bind:feel="onFeel" bind:done="onDone" />
+</view>

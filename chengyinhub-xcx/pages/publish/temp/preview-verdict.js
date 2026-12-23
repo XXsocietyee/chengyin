@@ -34,6 +34,13 @@ function judge(advanced, kit, action, detail) {
     const ids = Object.keys(want);
     return ids.length && ids.length === Object.keys(got).length && ids.every(id => got[id] === want[id]) ? 'win' : 'fail';
   }
+  // 选字 / 逐字猜词:一格一格比,别名也算;大小写和全半角照服务端 HangmanGameplay
+  if (kit.type === 'hangman' && action === 'submit') {
+    const seg = (advanced && advanced.hangman) || {}, fold = c => { const k = String(c).normalize('NFKC'); return seg.caseSensitive === true ? k : k.toLowerCase(); };
+    const letters = v => Array.from(String(v == null ? '' : v)).filter(c => /[\p{L}\p{Nd}]/u.test(c)).map(fold).join('');
+    const got = letters(d.slots ? (kit.slots || []).map(s => (d.slots[s.i] != null ? d.slots[s.i] : s.ch)).join('') : d.input);
+    return got && [seg.answer].concat(Array.isArray(seg.aliases) ? seg.aliases : []).some(a => letters(a) === got) ? 'win' : 'fail';
+  }
   const qa = advanced && advanced.qa;
   if (kit.type !== 'qa' || !qa) return '';
   if (action === 'shoot') return 'win';
@@ -84,4 +91,31 @@ function hiddenHit(advanced, kit, point) {
   return spot ? (spot.id || ('t' + spots.indexOf(spot))) : '';
 }
 
-module.exports = { judge, feedback, hiddenHit };
+/** 剧情选择走一步:下一段的样子和 advanced-game-preview 的 branch 一样;到了终点 ended,没有选项 */
+function branchStep(advanced, kit, detail) {
+  const steps = (advanced && advanced.branch && Array.isArray(advanced.branch.steps)) ? advanced.branch.steps : [];
+  const at = steps.find(s => s.id === kit.stepId), o = at && (at.options || []).find(x => x.id === detail.optionId);
+  const step = o && steps.find(s => s.id === o.nextStepId);
+  if (!step) return null;
+  const str = v => String(v == null ? '' : v).trim();
+  return Object.assign({}, kit, { title: str(step.title), body: str(step.body), stepId: step.id, ended: !!step.terminal || !(step.options || []).length,
+    options: (step.options || []).map(x => ({ id: x.id, t: str(x.label), fb: '', end: '' })) });
+}
+
+/** 新题面交上来一次 → 判完以后的 kit(题面 q-shell 按它演对错);不该判的返回 null。
+    话用作者刚填的:选项自己的那句先说,没写才用「答对 / 答错」那两句。 */
+function next(advanced, kit, action, detail) {
+  const d = detail || {};
+  if (!kit) return null;
+  if (kit.type === 'branch') return action === 'choose' && !kit.ended ? branchStep(advanced, kit, d) : null;
+  const kind = action === 'submit' ? judge(advanced, kit, action, d) : '';
+  if (!kind) return null;
+  const win = kind === 'win', attempts = (Number(kit.attempts) || 0) + 1, max = Number(kit.maxTries || kit.maxAttempts) || 0;
+  const mine = kit.type === 'qa' && d.mode === 'pick' && ((advanced.qa && advanced.qa.options) || []).find(o => o.id === d.optionId);
+  const text = String((mine && mine.fb) || '').trim() || feedback(advanced, kind).text;
+  const out = Object.assign({}, kit, { attempts, feedback: text, finished: win || (max > 0 && attempts >= max) });
+  if (kit.type === 'hangman') return Object.assign(out, { solved: win, wrongFeedback: win ? '' : text });
+  return Object.assign(out, { passed: win, lastOptionId: d.optionId || '' });
+}
+
+module.exports = { judge, feedback, hiddenHit, next };

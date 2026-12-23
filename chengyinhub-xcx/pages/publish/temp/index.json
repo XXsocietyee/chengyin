@@ -15,6 +15,7 @@
     "cy-inline-error": "/components/cy/inline-error/index",
     "cy-playkit": "/pages/playkit/components/playkit/index",
     "cy-play-verdict": "/pages/play/components/play-verdict/index",
+    "cy-q-try": "/pages/publishkit/components/q-try/index",
     "cy-toast": "/components/cy/toast/index",
     "cy-loading-mask": "/components/cy/loading-mask/index",
     "cy-modal-host": "/components/cy/modal-host/index",
@@ -25,7 +26,8 @@
     "cy-reward-selector": "view",
     "creation-success": "view",
     "cy-playkit": "view",
-    "cy-play-verdict": "view"
+    "cy-play-verdict": "view",
+    "cy-q-try": "view"
   },
   "navigationStyle": "custom",
   "navigationBarTextStyle": "black"

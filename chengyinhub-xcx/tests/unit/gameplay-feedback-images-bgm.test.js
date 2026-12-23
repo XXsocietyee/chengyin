@@ -174,7 +174,8 @@ test('排序 / 连线 / 分类试玩也照作者填的答案本地判,整体全�
 
 test('试玩左上角有一颗退出,全屏玩法自己那颗在试玩里藏掉', () => {
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/publish/temp/index.wxml'), 'utf8');
-  assert.match(wxml, /class="cg-pv-exit" wx:if="\{\{ pvStepKey === 'challenge' && pvKit \}\}"[^>]*bindtap="closePreview"/);
+  assert.match(wxml, /class="cg-pv-exit" wx:if="\{\{ pvStepKey === 'challenge' && pvKit && !pvKit\.fresh \}\}"[^>]*bindtap="closePreview"/);
+  assert.match(wxml, /<cy-q-try wx:if="[^"]*pvKit\.fresh\}\}"[^>]*bind:close="closePreview"/, '七种题的新题面自己带返回,同样能退出');
   const wxss = fs.readFileSync(path.join(ROOT, 'pages/publish/temp/index.wxss'), 'utf8');
   assert.match(wxss, /\.cg-preview--kit \{ --pk-back-display: none; \}/);
 });
