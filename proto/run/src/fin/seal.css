@@ -1,1 +1,3 @@
-/* seal */
+/* 印章：几张烘好的图叠着，每帧只改 transform 和 opacity */
+.seal-t{position:absolute;left:0;top:0;width:200px;height:200px;margin:-100px 0 0 -100px;pointer-events:none}
+.seal-t canvas{position:absolute;left:0;top:0;will-change:transform}
