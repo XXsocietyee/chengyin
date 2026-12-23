@@ -880,6 +880,8 @@ public class PlayNodeQueryApplication {
                 ? vitalsOn(com.chengyinhub.business.service.support.NodeJourneySnapshot.journeyRules(read.contentSnapshot.toString()))
                 : topicForFlow == null ? null : vitalsOn(topicForFlow.getJourneyRulesJson());
         if (vitalsOn != null) data.put("vitalsOn", vitalsOn);
+        Map<String, Object> diceRun = read.contentSnapshot == null ? null : diceRun(read.contentSnapshot.toString());
+        if (diceRun != null) data.put("diceRun", diceRun);
         com.chengyinhub.business.domain.CmsTopic circleTopic = cmsTopicService.selectCmsTopicById(read.tId);
         if (circleTopic != null && StringUtils.isNotEmpty(circleTopic.getCircleThemeCode())) {
             data.put("circleThemeCode", circleTopic.getCircleThemeCode());
@@ -1304,6 +1306,15 @@ public class PlayNodeQueryApplication {
         } catch (RuntimeException unreadable) {
             return null;
         }
+    }
+
+    /** 掷骰一局:故事页只要知道这一局有没有骰子。只认快照,没开就是 null、不下发。 */
+    public static Map<String, Object> diceRun(String snapshotJson) {
+        if (com.chengyinhub.business.service.support.DiceRunRules.frozen(snapshotJson) == null) return null;
+        Map<String, Object> on = new LinkedHashMap<>();
+        on.put("enabled", true);
+        on.put("v", com.chengyinhub.business.service.support.DiceRunRules.VERSION);
+        return on;
     }
 
     private static final String[] EXPERIENCE_SECTIONS = {

@@ -1,0 +1,10 @@
+/* 框:4:3(Skyline 不认 aspect-ratio,用底内距),给了 h 就用 h;高度从头到尾不变 */
+.sp { position: relative; width: 100%; padding-bottom: 75%; overflow: hidden; border-radius: var(--cy-radius-lg); -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); } /* ds-ok 遮罩的不透明值,不是颜色(原型 .hero 下沿渐隐) */
+.sp--sky, .sp--fail { -webkit-mask-image: none; mask-image: none; }
+.sp__im { position: absolute; left: 0; top: -16%; width: 100%; height: 132%; }
+.sp__img { display: block; width: 100%; height: 100%; }
+/* 纸本的图偏一点旧纸色(原型 base.html:989) */
+.sp--paper .sp__img { filter: sepia(.25) contrast(1.05); }
+.sp__fd { position: absolute; left: 0; right: 0; bottom: 0; height: 28%; }
+.sp__pl { position: absolute; left: -1px; right: -1px; top: 0; background-size: 100% 100%; background-repeat: no-repeat; }
+.sp__sl { position: absolute; left: 0; right: 0; transform-origin: 50% 0; }
