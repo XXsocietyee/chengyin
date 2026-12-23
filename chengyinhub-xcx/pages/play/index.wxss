@@ -2723,3 +2723,5 @@ page { background: var(--cy-color-bg-page); }
 .dice-stage { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 107; pointer-events: none; }
 .dice-stage.is-on { pointer-events: auto; }
 .dice-stage.is-hid { visibility: hidden; pointer-events: none; }
+.chfull.is-proto .hero.dice-cover { margin: 12rpx -58rpx 65rpx; } /* ds-ok 掷骰主题的章首图：出血到屏边，同 .hero */
+.chfull.is-proto .chfull__para.is-pic:not(.ch-cin__hide) { opacity: 1 !important; } /* 揭开就是它的进场，不再跟着正文变淡（网页 run.css:33） */
