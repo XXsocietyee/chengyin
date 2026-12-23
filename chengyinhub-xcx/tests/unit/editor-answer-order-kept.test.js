@@ -65,3 +65,31 @@ test('没存答案、答案对不上的,条目原样,不猜', () => {
   assert.deepEqual(ids(cfg.parse(raw({ sort: { enabled: true, prompt: 'p', items, answerOrder: ['item_1', 'gone', 'item_2'] } })).value), ['item_3', 'item_1', 'item_2'])
   assert.deepEqual(cfg.parse(raw({ match: { enabled: true, prompt: 'p', left: MATCH.left, right: MATCH.right } })).value.match.right, MATCH.right)
 })
+
+const BROKEN = {
+  少一个: { sort: { answerOrder: ['c', 'a'] }, match: { pairs: [['l3', 'r3'], ['l1', 'r1']] } },
+  多一个: { sort: { answerOrder: ['a', 'b', 'c', 'd'] }, match: { pairs: MATCH.pairs.concat([['l4', 'r4']]) } },
+  编号对不上: { sort: { answerOrder: ['a', 'b', 'zzz'] }, match: { pairs: [['l1', 'zzz'], ['l2', 'r2'], ['l3', 'r3']] } },
+  空的: { sort: { answerOrder: [] }, match: { pairs: [] } },
+}
+for (const name of Object.keys(BROKEN)) {
+  test('答案' + name + ':条目没动,只改题目,答案一个字不变', () => {
+    const sort = Object.assign({}, SORT, BROKEN[name].sort), match = Object.assign({}, MATCH, BROKEN[name].match)
+    const out = edit(raw({ sort, match }), (m) => { m.sort.prompt = '先后？'; m.match.prompt = '是谁的？' })
+    assert.deepEqual(out.sort, Object.assign({}, sort, { prompt: '先后？' }))
+    assert.deepEqual(out.match, Object.assign({}, match, { prompt: '是谁的？' }))
+  })
+}
+
+test('没有答案的(采用来的模板):只改题目、只改一条的字,都不写出答案;动了条目才写', () => {
+  const bare = (o, key) => { const c = Object.assign({}, o); delete c[key]; return c }
+  const items = ['item_3', 'item_1', 'item_2'].map(row)
+  const source = raw({ sort: Object.assign(bare(SORT, 'answerOrder'), { items }), match: bare(MATCH, 'pairs') })
+  const out = edit(source, (m) => { m.sort.prompt = '先后？'; m.sort.items[0].label = '改字'; m.match.prompt = '是谁的？' })
+  assert.equal('answerOrder' in out.sort, false)
+  assert.equal('pairs' in out.match, false)
+  const draft = cfg.parse(source).value // 有错的草稿不走 serializeChanges,整份直接存
+  assert.equal('answerOrder' in draft.sort, false)
+  assert.equal('pairs' in draft.match, false)
+  assert.deepEqual(edit(source, (m) => { m.sort.items.reverse() }).sort.answerOrder, ['item_2', 'item_1', 'item_3'])
+})
