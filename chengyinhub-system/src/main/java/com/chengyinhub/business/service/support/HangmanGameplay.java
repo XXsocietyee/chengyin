@@ -686,6 +686,7 @@ public final class HangmanGameplay {
         view.put("solved", solved);
         StringBuilder display = new StringBuilder();
         ArrayNode slots = view.putArray("slots");
+        boolean tall = java.util.Arrays.stream(layout.cps).allMatch(cp -> cp > 0x20 && cp < 0x7f);
         for (int i = 0; i < layout.cps.length; i++) {
             ObjectNode slot = slots.addObject().put("i", i);
             if (layout.separator[i]) {
@@ -705,6 +706,9 @@ public final class HangmanGameplay {
                 display.append(filledChar);
             } else {
                 slot.put("kind", "BLANK");
+                // 露在缺口外面的那几笔,只有轮廓;字体里没有的字不带
+                ObjectNode stub = SpellStubs.of(layout.cps[i], tall);
+                if (stub != null) slot.set("stub", stub);
                 display.append(BLANK);
             }
         }
