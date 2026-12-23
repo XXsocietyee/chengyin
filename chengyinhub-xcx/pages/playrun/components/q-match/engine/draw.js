@@ -4,6 +4,7 @@ const { hex, mixHex, noise } = require('../../q-kit/u.js');
 const { program, quad, tex, uniforms } = require('../../q-kit/gl.js');
 const { shot } = require('../../q-kit/shot.js');
 const { colors } = require('../../q-kit/colors.js');
+const pen = require('../../q-kit/pen.js');
 const { VS, frag } = require('./glsl.js');
 const { D, X0, edges, setType, atlas } = require('./type.js');
 
@@ -119,10 +120,10 @@ function openFlat(o) {
   };
   const say = (n, x, y, dark) => {
     const l = F.l[n];
-    c.font = `500 ${F.z}px ${C.face}`;
+    const f = `500 ${F.z}px ${C.face}`;
     c.textBaseline = 'middle';
     c.fillStyle = dark;
-    l.forEach((t, k) => c.fillText(t, x, y + H / 2 + (k - (l.length - 1) / 2) * F.lh));
+    l.forEach((t, k) => pen.fill(c, t, x, y + H / 2 + (k - (l.length - 1) / 2) * F.lh, f));
   };
   return {
     paint(m) {

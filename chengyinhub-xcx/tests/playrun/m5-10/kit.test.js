@@ -29,6 +29,8 @@ const meter = {
   },
 };
 
+// 字体只比名字和先后；原型的网络字体叫别的名字
+const same = (v) => (typeof v === 'string' ? v.replace(/["']/g, '').replace(/,\s+/g, ',').replace(/^(CyWenKai|CY WenKai|LXGW WenKai[^,]*),/, '') : v);
 test('u：和原型同输入同输出', () => {
   const xs = Array.from({ length: 41 }, (_, i) => i / 20 - 0.5);
   same('clamp', xs.map(u.clamp));
@@ -48,7 +50,7 @@ test('colors：四套主题 × 五种配色，和原型跑出来的一样', () =
   Object.keys(proto).forEach((k) => {
     const [look, pal] = k.split('/');
     const c = colors.colors(look, pal);
-    ['bg', 'ink', 'k', 'acc', 'gold', 'lt', 'face', 'veil', 'mat', 'pal'].forEach((f) => assert.equal(c[f], proto[k][f], `${k} ${f}`));
+    ['bg', 'ink', 'k', 'acc', 'gold', 'lt', 'face', 'veil', 'mat', 'pal'].forEach((f) => assert.equal(same(c[f]), same(proto[k][f]), `${k} ${f}`));
     assert.match(c.neon, /^#[0-9a-f]{6}$/);
   });
   assert.equal(colors.colors('没有', '没有').mat, 'stardust');

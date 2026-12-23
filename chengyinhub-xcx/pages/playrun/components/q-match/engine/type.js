@@ -2,6 +2,7 @@
 // 撕口的形状和两边的字，都变成贴图用的数组。搬自原型 kinds/match/kind.js 的 edges、wrap、fit、atlas。
 const { mix, smooth, fb } = require('../../q-kit/u.js');
 const { blur } = require('../../q-kit/mat.js');
+const pen = require('../../q-kit/pen.js');
 
 const D = 2;          // 着色器里的长度按 2 倍算，和屏幕实际几倍没关系
 const X0 = 8;         // 左边整张从哪开始
@@ -33,11 +34,11 @@ function edges(mat, H, w) {
   return o;
 }
 
-function wrap(g, t, w) {
+function wrap(g, t, w, f) {
   const L = [];
   let s = '';
   (t.match(/[A-Za-z0-9.%+#&'\-]+|\s+|[\s\S]/g) || []).forEach((k) => {
-    if (s && g.measureText(s + k).width > w && !/^[，。、：；！？」』）》”’)·,.;:!?%]$/.test(k)) {
+    if (s && pen.width(g, s + k, f) > w && !/^[，。、：；！？」』）》”’)·,.;:!?%]$/.test(k)) {
       const p = /[「『（《“‘(]$/.exec(s);
       if (p && s.length > 1) { L.push(s.slice(0, -1)); s = p[0] + k; } else { L.push(s); s = k.trim() ? k : ''; }
     } else s += k;
@@ -46,12 +47,12 @@ function wrap(g, t, w) {
   return L.map((v) => v.trim());
 }
 // 末行只剩一两个字，就让上一行分几个下来；字号不为这个变小
-function even(g, t, w) {
-  let a = wrap(g, t, w);
+function even(g, t, w, f) {
+  let a = wrap(g, t, w, f);
   const n = a.length;
   if (n > 1) {
     for (let z = w; z > w * 0.66 && a[n - 1].length < 4; z -= 4) {
-      const b = wrap(g, t, z);
+      const b = wrap(g, t, z, f);
       if (b.length > n) break;
       a = b;
     }
@@ -65,13 +66,13 @@ function fit(g, list, w, h, face) {
   let z0 = 0;
   for (let z = 19; z >= 10; z -= 0.5) {
     if (best && z < Math.max(15.5, z0 - 3)) break;
-    g.font = `500 ${z}px ${face}`;
-    const l = list.map((t) => even(g, t, w));
+    const f = `500 ${z}px ${face}`;
+    const l = list.map((t) => even(g, t, w, f));
     const lh = z * 1.4;
     const n = Math.max(...l.map((a) => a.length));
     const sum = l.reduce((s, a) => s + a.length, 0);
     last = { z, lh, l, sum };
-    if (n * lh <= h && (n < 4 || z < 15.5) && l.every((a) => a.every((s) => g.measureText(s).width <= w + z * 0.8)) && (!best || sum < best.sum)) { best = last; z0 = z0 || z; }
+    if (n * lh <= h && (n < 4 || z < 15.5) && l.every((a) => a.every((s) => pen.width(g, s, f) <= w + z * 0.8)) && (!best || sum < best.sum)) { best = last; z0 = z0 || z; }
   }
   return best || last;
 }
@@ -91,7 +92,7 @@ function atlas(make, T, N, mat, half, H, face) {
   const m = make(w, h);
   const g = m.ctx;
   const F = setType(g, T, mat, half, H, face);
-  g.font = `500 ${F.z * D}px ${face}`;
+  const f = `500 ${F.z * D}px ${face}`;
   g.textBaseline = 'middle';
   g.fillStyle = 'rgb(255,255,255)';
   const sh = T.map((_, n) => {
@@ -99,8 +100,8 @@ function atlas(make, T, N, mat, half, H, face) {
     const l = F.l[n];
     const x = r ? cw + 19 * D : F.pad * D;
     const y = (r ? n - N : n) * h1 + h1 / 2 - ((l.length - 1) * F.lh * D) / 2;
-    const mw = Math.max(0, ...l.map((t) => g.measureText(t).width));
-    l.forEach((t, k) => g.fillText(t, x - (/^[「『（《“‘]/.test(t) ? F.z * D * 0.46 : 0), y + k * F.lh * D + F.z * 0.1));
+    const mw = Math.max(0, ...l.map((t) => pen.width(g, t, f)));
+    l.forEach((t, k) => pen.fill(g, t, x - (/^[「『（《“‘]/.test(t) ? F.z * D * 0.46 : 0), y + k * F.lh * D + F.z * 0.1, f));
     return r ? -7 * D : Math.max(0, cw - 17 * D - mw - x);
   });
   const d = g.getImageData(0, 0, w, h).data;   // 只有字，没有别的域名的图

@@ -2,7 +2,7 @@
 // 七种题的接口：现有玩法的 kit（pages/play/utils/playkit-view.js 产出）⇄ 新题组件。
 // 纯函数，不判对错。交题有两条路：
 //   via:'kit'   现有接口，detail 和现有 playkit-* 组件逐字段一样
-//   via:'check' 掷骰的局里逐项判（合同 contract/dice-run/README.md 第 9 节），全部判对以后再走一次 via:'kit'
+//   via:'check' 逐项判，掷不掷骰都一样（合同 contract/dice-run/README.md 第 9 节），全部判对以后再走一次 via:'kit'
 
 const KINDS = ['spell', 'order', 'match', 'image', 'sorting', 'story', 'choice', 'choice-dot'];
 const DOT_LOOKS = ['stardust', 'survival'];   // 圆形句号；纸本、城市是竹简卷轴（业主 12-23，发布者不能选）
@@ -57,21 +57,27 @@ function sideKit(run) {
   return Object.assign(base, { prompt: str(c.prompt), items: toList(c.items), left: toList(c.left), right: toList(c.right), bins: toList(c.bins) });
 }
 
-/** 这一站判到哪了。每站一份，换手机、主线支线来回都从这里摆；没开掷骰、还没判过是 null */
+/** 这一站在 judges 里的键：掷骰的局是站号，别的局是 nodeId。没问到这个接口（run 是空的）就是 null，照现有接口整份交 */
+function slot(extra) {
+  const e = extra || {}, r = e.run || {};
+  if (r.enabled) return e.stop != null ? { stop: e.stop } : null;
+  return r.v && e.node && e.stop !== 0 ? { nodeId: str(e.node) } : null;
+}
+/** 这一站判到哪了。每站一份，换手机、主线支线来回都从这里摆；还没判过是 null */
 function judged(extra) {
-  const e = extra || {}, r = e.run && e.run.enabled && e.stop != null ? e.run : null;
-  return (r && r.judges && r.judges[e.stop]) || null;
+  const at = slot(extra);
+  return (at && (extra.run.judges || {})[at.nodeId || at.stop]) || null;
 }
 
 /**
  * kit → 题组件的 data。只有题面，没有答案。
- * extra = { hints:[], name, run, stop }：run 是一局的状态，stop 是第几站（从 1 数，支线是 0）。
+ * extra = { hints:[], name, run, stop, node }：run 是 check/run 接口回的状态，stop 是第几站（从 1 数，支线是 0），node 是这道题的 nodeId。
  * step = 这道题逐项判；done = 已经判对的，重进照它摆回来。
  */
 function question(kit, look, extra) {
   const k = kit || {}, e = extra || {}, kind = kindOf(k, look);
   if (!kind) return null;
-  const base = { kind, q: str(k.prompt || k.title), hints: toList(e.hints), name: str(e.name), step: !!STEPS[kind] && !!e.run && e.run.enabled === true && e.stop != null };
+  const base = { kind, q: str(k.prompt || k.title), hints: toList(e.hints), name: str(e.name), step: !!STEPS[kind] && !!slot(e) };
   const done = base.step && (judged(e) || {}).done || {};
   if (kind === 'spell') {
     const qa = k.type === 'qa';
@@ -194,8 +200,8 @@ function peekOf(extra, items) {
 }
 /** 排序答对以后的大词，作者没填就是空，不许自己编 */
 function wordOf(extra) {
-  const e = extra || {}, w = toList(e.run && e.run.words).find((x) => Number(x.stop) === Number(e.stop));
+  const e = extra || {}, w = toList(e.run && e.run.words).find((x) => (e.run.enabled ? Number(x.stop) === Number(e.stop) : str(x.nodeId) === str(e.node)));
   return w ? str(w.text) : '';
 }
 
-module.exports = { KINDS, DOT_LOOKS, toList, kindOf, question, submit, finish, judged, receipt, wordOf, sideKit };
+module.exports = { KINDS, DOT_LOOKS, toList, kindOf, question, submit, finish, slot, judged, receipt, wordOf, sideKit };

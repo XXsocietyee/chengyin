@@ -7,6 +7,7 @@
 // enter 回 0 还在变 | 1 题可以出来了（上面还有一点没散完）| 2 演完，把画布拿掉。最长 1.2 秒。
 const { mix, ease, mixHex } = require('./u.js');
 const { pack, unpack, worn } = require('./pack.js');
+const pen = require('./pen.js');
 
 const { seg, out: eo, in: ei, io, back } = ease;
 const END = 1.2;
@@ -34,15 +35,14 @@ function chr(c, q, x, y, opt) {
   if (o.a != null && o.a <= 0.004) return;
   c.save();
   c.globalAlpha *= (o.a == null ? 1 : o.a) * q.a;
-  c.font = q.f;
   c.fillStyle = o.col || q.col;
   c.textBaseline = 'alphabetic';
   if (o.r || o.sx != null || o.sy != null) {
     c.translate(x + q.w / 2, y - q.z * 0.36);
     if (o.r) c.rotate(o.r);
     c.scale(o.sx == null ? 1 : o.sx, o.sy == null ? 1 : o.sy);
-    c.fillText(q.c, -q.w / 2, q.z * 0.36);
-  } else c.fillText(q.c, x, y);
+    pen.fill(c, q.c, -q.w / 2, q.z * 0.36, q.f);
+  } else pen.fill(c, q.c, x, y, q.f);
   c.restore();
 }
 
@@ -75,7 +75,6 @@ function chars(c, from, C, opt) {
     const f = p.f || `${p.weight || 400} ${z}px ${C.face}`;
     let x = 0;
     let row = 0;
-    c.font = f;
     ln += 1;
     Array.from(s).forEach((ch) => {
       if (ch === '\n') {
@@ -84,7 +83,7 @@ function chars(c, from, C, opt) {
         ln += 1;
         return;
       }
-      const cw = c.measureText(ch).width;
+      const cw = pen.width(c, ch, f);
       if (x > 0 && x + cw > w + 0.5 && NOH.indexOf(ch) < 0) {
         x = 0;
         row += 1;

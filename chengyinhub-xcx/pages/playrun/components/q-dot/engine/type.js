@@ -1,5 +1,6 @@
 // 句号题的排字，照搬原型 kinds/choice/play/7-dot.js。长度单位都是「宽 390 的一屏」，画的时候再放大到真机。
 const { fit: base } = require('../../q-kit/pack.js');
+const pen = require('../../q-kit/pen.js');
 
 const LX = 24;                       // 版心左边
 const LW = 342;                      // 版心宽
@@ -7,12 +8,13 @@ const LEFT = '（「『“‘《〈【(';
 
 // 左括号不留在行尾，间隔号不排在行首，最后一行不只剩一个字
 function fit(S, t, w, h, a, b) {
-  const wid = (s) => S.mc.measureText(s).width;
+  let f0 = '';
+  const wid = (s) => pen.width(S.mc, s, f0);
   for (let z = a; ; z -= 1) {
     const f = base(S, t, w, h, z, b);
     let bad = false;
     z = f.z;
-    S.mc.font = S.font(z);
+    f0 = S.font(z);
     for (let i = 0; i < f.L.length - 1; i += 1) {
       const L = f.L[i];
       const c = L[0].replace(/\s+$/, '').slice(-1);

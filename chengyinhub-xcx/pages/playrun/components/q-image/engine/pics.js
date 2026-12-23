@@ -1,6 +1,7 @@
 'use strict';
 // 选图的图：取来、裁好、取不到时写字。图来自别的域名，这里从头到尾不读像素。
 const { clamp } = require('../../q-kit/u.js');
+const pen = require('../../q-kit/pen.js');
 
 const MAX = 1024;   // 一张贴图最长边
 
@@ -61,8 +62,8 @@ function card(st, text, ar, side, face) {
     for (let i = 0; i < cs.length; i += per) rows.push(cs.slice(i, i + per).join(''));
     if (rows.length * z * 1.4 <= h * 0.84) break;
   }
-  ctx.font = `500 ${z}px ${face}`;
-  rows.forEach((t, i) => ctx.fillText(t, w / 2, h / 2 + (i - (rows.length - 1) / 2) * z * 1.4));
+  const f = `500 ${z}px ${face}`;
+  rows.forEach((t, i) => pen.fill(ctx, t, w / 2, h / 2 + (i - (rows.length - 1) / 2) * z * 1.4, f));
   return m.canvas;
 }
 // 还没到的图：一张空白的

@@ -43,7 +43,7 @@ Component({
       const ph = m.view().ph, x = Object.assign({}, d, { look: p.look, reduced: p.reduced, run: p.run });
       this._home = d.home || null;
       if (!p.show) { this._doneKey = ''; if (ph === 'closed' || ph === 'fly') return; m.close(now); } else if (ph === 'closed' || ph === 'done') {
-        const q = C.question(d.kit, p.look, { run: p.run, stop: d.stop, name: d.name }), k = q ? keyOf(d.kit, q, d.stop) : '';
+        const q = C.question(d.kit, p.look, { run: p.run, stop: d.stop, node: d.node, name: d.name }), k = q ? keyOf(d.kit, q, d.stop) : '';
         if (!k || k === this._doneKey) return;                     // 刚做完的这一道，等页面收走
         this._doneKey = ''; this._key = k; this._petBox = null; m.open(x, now);
       } else m.update(x, now);

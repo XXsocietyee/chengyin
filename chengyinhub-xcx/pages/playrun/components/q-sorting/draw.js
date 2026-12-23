@@ -2,6 +2,7 @@
 const { clamp, mix, hex, mixHex, noise } = require('../q-kit/u.js');
 const { stage, offscreen } = require('../q-kit/stage.js');
 const { shot } = require('../q-kit/shot.js');
+const pen = require('../q-kit/pen.js');
 const { program, quad, tex, uniforms } = require('../q-kit/gl.js');
 const { colors } = require('../q-kit/colors.js');
 const { skin } = require('../../skins/index.js');
@@ -28,8 +29,7 @@ function measure(f, t) {
   const key = f + t;
   if (widths.has(key)) return widths.get(key);
   if (!mc) mc = offscreen(8, 8).ctx;
-  mc.font = f;
-  const w = mc.measureText(t).width;
+  const w = pen.width(mc, t, f);
   if (widths.size > 4000) widths.clear();
   widths.set(key, w);
   return w;
@@ -40,16 +40,15 @@ function writeText(c, L, oy, row, name) {
   c.textBaseline = 'middle';
   c.textAlign = 'left';
   L.rows.forEach((r) => {
-    c.font = `500 ${L.s}px ${L.face}`;
-    r.L.forEach((t, i) => row(t.trim(), r.cx - r.w / 2, r.y0 - oy + (i + 0.5) * L.s * 1.4, r));
+    const f = `500 ${L.s}px ${L.face}`;
+    r.L.forEach((t, i) => row(t.trim(), r.cx - r.w / 2, r.y0 - oy + (i + 0.5) * L.s * 1.4, f, r));
   });
-  c.font = L.hf;
   L.hl.forEach((h, k) => {
     c.textAlign = k ? 'right' : 'left';
-    h.L.forEach((t, i) => name(t.trim(), k ? L.sr - 18 : L.sl + 18, L.top - oy + 19 + (i + 0.5) * L.hs * 1.4, k));
+    h.L.forEach((t, i) => name(t.trim(), k ? L.sr - 18 : L.sl + 18, L.top - oy + 19 + (i + 0.5) * L.hs * 1.4, L.hf));
   });
   c.textAlign = 'left';
-  (L.heads || []).forEach((h) => name(h[0], L.sl + 20, h[1] - oy + 11, 0));
+  (L.heads || []).forEach((h) => name(h[0], L.sl + 20, h[1] - oy + 11, L.hf));
 }
 
 // box = { x:0, y, w, h }：画布在组件里的位置
@@ -113,9 +112,9 @@ function createView({ canvas, box, dpr, look, pal, flat }) {
     const wide = o.canvas.width / n;
     for (let i = 0; i < n; i += 1) {
       c.setTransform(wide / box.w, 0, 0, o.canvas.height * n / H, wide * i, -o.canvas.height * i);
-      const put = (ch) => (t, x, y) => {
+      const put = (ch) => (t, x, y, f) => {
         c.fillStyle = ch;
-        c.fillText(t, x, y);
+        pen.fill(c, t, x, y, f);
       };
       writeText(c, G.L, oy, put('#f00'), put('#0f0')); /* ds-ok 贴图通道：红是句子，绿是箱名 */
     }
@@ -216,12 +215,12 @@ function createView({ canvas, box, dpr, look, pal, flat }) {
       stroke(P, 5, dark ? T.ca : T.ck, 1e6);
       if (G.fy > L.top) stroke(P, 12, won ? T.C.gold : T.C.bg, G.paths ? 1e6 : G.fy);
     });
-    writeText(c, L, oy, (t, x, y, r) => {
+    writeText(c, L, oy, (t, x, y, f, r) => {
       c.fillStyle = r.hot > 0.05 ? mixHex(T.ck, T.bad, clamp(r.hot)) : T.ck;
-      c.fillText(t, x + r.off + Math.sin(G.now * 60) * r.hot * 3, y);
-    }, (t, x, y) => {
+      pen.fill(c, t, x + r.off + Math.sin(G.now * 60) * r.hot * 3, y, f);
+    }, (t, x, y, f) => {
       c.fillStyle = T.ck;
-      c.fillText(t, x, y);
+      pen.fill(c, t, x, y, f);
     });
     if (G.dotR > 0.5) {
       c.beginPath();
