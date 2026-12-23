@@ -42,7 +42,7 @@ function table(opts = {}) {
   t.open = (state) => {
     const api = createRunApi({ send, topicId, slow: opts.slow || 8000, onRun: (run) => { if (t.api === api) t.go({ type: 'run', run }); } });
     t.api = api;
-    t.s = { ...flow.create({ pet: opts.pet || 'mian' }), ...state, remote: !!opts.remote };
+    t.s = { ...flow.create({ pet: opts.pet || 'mian', taleDone: opts.taleDone }), ...state, remote: !!opts.remote };
     t.busy = 0;
     t.go({ type: 'begin' });
     return t.rest();
@@ -186,6 +186,31 @@ test('全输：补到 6、没有支线、遗憾版直接接最后一屏', async 
   await land(t);
   await t.does('story-ending');
   assert.deepEqual([t.v.scene, t.v.step, t.s.run.ending.version], ['ending', 'last', 'regret']);
+});
+
+test('结局讲到一半退出：重进先接着讲原来的结局，讲完到最后一屏；讲完了的、遗憾版的直接到最后一屏', async () => {
+  const run = async (topicId, points) => {
+    const t = await opening(table({ topicId }), points);
+    for (let i = 0; i < 8; i += 1) await walk(t, { skip: 1 });
+    await throwDie(t, 'mid', 3);
+    await t.does('run-duel', 1);
+    await land(t);
+    await throwDie(t, 'end', 3);
+    await t.does('run-duel', 1);
+    await land(t);
+    return t;
+  };
+  const again = (t, topicId, taleDone) => table({ user: t.user, topicId, taleDone }).open();
+  const plain = await run(6, 4);
+  assert.equal(plain.s.run.ending.replace, false);
+  const half = await again(plain, 6, false);
+  assert.deepEqual([half.v.scene, half.v.step], ['read', 'text']);
+  await half.page('ending-bottom');
+  assert.deepEqual([half.v.scene, half.v.step], ['ending', 'last']);
+  for (const told of [true, undefined]) {
+    const t = await again(plain, 6, told);
+    assert.deepEqual([t.v.scene, t.v.step], ['ending', 'last']);
+  }
 });
 
 test('认了、作者没写遗憾版、绕过骰子那一站', async () => {

@@ -20,11 +20,12 @@ const TO_PAGE = ['kitaction', 'hint', 'drift', 'overflow', 'share', 'share-faile
 const SHOWS_STAT = ['story', 'quiz'];
 
 // remote：这一页拿不到画布。要画布的几步自己不演，发一次 visit 把整份状态带给普通页面里的另一个总控，演完 resume 带回来
-function create({ pet = 'peng', remote = false } = {}) {
+// taleDone：故事页记的「结局正文讲完没有」。false 是没讲完，重进先接着讲；不传直接到最后一屏
+function create({ pet = 'peng', remote = false, taleDone } = {}) {
   return {
     run: null, seen: null, pet, lock: '', scene: 'boot', step: '', visit: 0, kind: '', from: null, want: null, quiz: null, resumed: false,
     n: 0, flight: null, queue: [], reading: 0, dirty: false, retry: null, fails: 0, reads: 0, why: '', notice: null, broken: {}, feels: [],
-    remote, away: false, parked: null, // 出去演了 | 玩家半路返回，等再点
+    remote, taleDone, away: false, parked: null, // 出去演了 | 玩家半路返回，等再点
   };
 }
 
@@ -44,6 +45,7 @@ function home(s, first) {
   if (run.phase === 'START') return go(s, 'open');
   if (run.phase === 'POINTS') return go(s, 'points');
   if (run.phase === 'ASK') return go(s, 'duel', { kind: run.end ? 'end' : 'mid', from: s.want ? s.want.from : null, want: null });
+  if (run.phase === 'DONE' && first && s.taleDone === false && !run.ending.replace) return go(s, 'read', { step: 'text', want: null, feels: [] });
   if (run.phase === 'DONE') return go(s, 'ending', { step: first ? 'last' : 'solo', resumed: !!first, want: null, feels: [] });
   if (!s.feels.length && ballDue(s)) return go(s, 'ball');
   if (s.want && !run.zero.length) {
