@@ -39,12 +39,11 @@
 | `memento` `back` | 故事页上点了收下；从纪念卡或最后一屏返回 |
 
 ## `remote`：这一页拿不到画布
-挂的时候给 `remote="{{true}}"`（`start` 之前定下）。`scene` 是 `open points duel ball quiz pet ending card` 时它什么都不建，只发一次 `page {type:'visit', payload:{tell}}`。
-1. 故事页打开普通页面。那边挂同一个组件，`remote` 为假，`start` 以后马上 `tell(...tell)`（`null` 就不叫）；还没读到这一局也可以叫，读到再接着演。
-2. 那边 `scene` 变成 `story` `read` `off` 就返回。**从 `duel` 变成 `ending` 也要返回**：结局由故事页再发一次 `visit`，不返回会演两遍。
-3. 故事页回来 `tell('stopped')`（页面 `show` 时组件自己也会叫一次，重复没事）。服务器往前走了就照新的走；还在原处就回到 `story` 并发 `die-idle`，等玩家再点。开局、分点停在原处时，总控自己出一个按钮，点了再发 `visit`。
-- `tell` 除了上面表里的名字，还有 `['ending', {step}]`，原样带过去就行。
-- 从结局回来到 `read`：滑到底叫 `ending-bottom`，点收下叫 `memento`，会再发 `visit`。
+挂的时候给 `remote="{{true}}"`（`start` 之前定下）。`scene` 不是 `boot story read off` 时它什么都不建，只发一次 `page {type:'visit', payload:{state}}`，用法见 `core/visit.js`。
+- 普通页面：`start({ send, topicId, activityId, sessionId, state })` 从那一步接着演；`scene` 到了 `story read off` 就走；走之前拿 `state()`。
+- 故事页：`resume(state, left)`。`left` 是玩家半路按了返回，不会马上又发 `visit`：开局、分点发 `leave`；掷骰、恢复球回 `story` 并发 `die-idle`；做题发 `question-closed`；宠物发 `pet-done`；结局、纪念卡回 `read`。
+- 没按返回、但停在要画布的一步就回来了（要重新登录、再走一条线），也照上面停住，只是不发 `leave`。这时开局、分点总控自己出一个按钮，点了再发 `visit`。
+- 在外面演的时候，对故事页这边的总控 `tell` 不管用，要用 `visit.tell`。
 - `story` 里角落的宠物还是照常挂，它也要一块画布。
 
 ## `page` 属性（故事页的资料，都可以不给）
@@ -55,3 +54,5 @@
 - `parts.js`：`core/haptic.js` 到了换掉那一行。
 - `engine/dress.js` 的 `side()`：`q-shell/side.js` 到了换成 `sideKit`。
 - `run-ground` 不在这里挂：`run-duel` 和 `run-pet-mode` 自己带着。
+- `run-pet-mode` 到了：宠物模式开着时按返回，先叫它的 `back()`，回 `true` 就不离开。末世水纹叫 `run-ground.ripple({x, near, v})`。
+- `question` 的 `hints`：外壳的 `hint` 发给故事页，故事页用 `question-update {hints}` 放回来，不弹价格确认。

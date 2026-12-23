@@ -52,6 +52,7 @@ function focus(s) {
   if (scene === 'read') return step === 'text' ? 'ending-text' : 'memento';
   if (run.zero.length && s.feels.length) return 'watch';
   if (run.phase === 'ASK') return run.end ? 'end-die' : 'mid-die';
+  if (run.zero.length && run.road.over) return 'end-die'; // 恢复球半路返回：再点骰子就先恢复
   if (run.canRoll) return `${run.canRoll}-die`;
   if (run.side && !run.side.done && !run.road.over) return 'side';
   return 'stop';
