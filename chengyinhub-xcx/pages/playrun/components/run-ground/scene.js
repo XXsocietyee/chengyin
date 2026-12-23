@@ -26,7 +26,8 @@ function homeOf(mode, v) { if (mode === 'duel') return { x: -.2, near: (200 + (v
 function createScene(o) {
   const clock = createClock(o.base || Date.now), now = clock.now, sheets = o.sheets ? o.sheets(now) : null, make = o.make;
   let W = o.W, H = o.H, look = o.look, pal = o.pal, mode = o.mode || 'duel', reduced = !!o.reduced, scale = o.scale || 1;
-  const actor = createActor({ clock: now, sheets, reduced }), body = createBody({ clock: now, reduced }), line = createLines(o.pet), fx = createFx(make), things = createThings(o.load);
+  const cut = m => (m === 'duel' ? 0 : null);   // 掷骰那一场网页换动作是直接换，别处叠化
+  const actor = createActor({ clock: now, sheets, reduced, fade: cut(mode) }), body = createBody({ clock: now, reduced }), line = createLines(o.pet), fx = createFx(make), things = createThings(o.load);
   let lift = 0, liftV = 0, held = true, card = null;   // 拎起来离地几个身高；头上带的那张纸
   const size = sizeOf(o.pet), pin = PIN * size.top;   // 这一只的个头
   let grip = null, toss = null, swing = 0, swingV = 0; const pad = { make, c: null, k: scale };   // 手里拎着它、把它扔出去了、晃了多少
@@ -101,7 +102,7 @@ function createScene(o) {
   function dress() {
     const n = theme(look, pal, mode); if (n === T) return; if (old) old.g.free(); old = null; if (reduced || !ground.ready) ground.free(); else old = { g: ground, T, t: now() }; if (n.key !== T.key) { fx.free(); } T = n; ground = create(make); ground.prepare(goal, T, scale); born = null; ver++;
   }
-  function setMode(m) { if (m === mode) return; mode = m; goal = viewOf(m, W, H); if (reduced) v = { ...goal }; light = null; dress(); const h = homeOf(m, goal); if (!away) { if (reduced) mover.place(h); else mover.to(h).then(() => { if (!mover.moving && /^walk/.test(actor.want || '')) actor.act('idle'); }); } mover.setView(goal); }
+  function setMode(m) { if (m === mode) return; mode = m; actor.setFade(cut(m)); goal = viewOf(m, W, H); if (reduced) v = { ...goal }; light = null; dress(); const h = homeOf(m, goal); if (!away) { if (reduced) mover.place(h); else mover.to(h).then(() => { if (!mover.moving && /^walk/.test(actor.want || '')) actor.act('idle'); }); } mover.setView(goal); }
 
   /* ---- 每帧一次 ---- */
   function frame() {
