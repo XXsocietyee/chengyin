@@ -1,14 +1,25 @@
 # run-duel 怎么接
 
+整场掷骰只放这一个组件：地面和宠物（`run-ground`）、骰子（`run-die/engine`）、输赢（`run-win/engine`）都在里面。两块画布：下面一块二维，上面一块 WebGL。
+
 ```xml
-<run-duel id="duel" show="{{on}}" look="{{look}}" pal="{{pal}}" pet="{{run.pet}}" reduced="{{reduced}}" run="{{run}}" result="{{result}}" data="{{duel}}" bind:act bind:done bind:feel />
+<run-duel id="duel" show="{{on}}" hold="{{falling}}" look="{{look}}" pal="{{pal}}" pet="{{run.pet}}" reduced="{{reduced}}" run="{{run}}" result="{{result}}" data="{{duel}}" bind:act bind:done bind:feel />
 ```
-- `data`：`{kind:'first'|'mid'|'end', from:{x,y,w}, icons:{deed:{站号:图}, clue, side}}`。`kind` 不给就按 `run` 自己认；`from` 是正文里小骰子的位置；没给图用爪印，线索没给图就用 `run.clue` 的字缩成小纸条。
+
+- `data`：`{kind:'first'|'mid'|'end', from:{x,y,w}, icons:{deed:{站号:图}, clue, side}}`。`kind` 不给就按 `run` 自己认；`from` 是正文里小骰子的位置。没给图、图取不到用爪印；线索没给图就用 `run.clue` 的字缩成小纸条。
+- `hold`：真的时候照常淡入、骰子照常落地，但不能抓、没有箭头、不示范。变成假才轮到玩家。故事页那一页倒下去的 560 毫秒用它。减弱动态不用倒，直接给假。
+- **它不铺底色。** 故事页的背景要一直在后面，正文要由故事页自己藏：先把那一页倒下去、字淡到 0，再把 `hold` 放开。不藏，字会从地面后面透出来。
 - `act`：`start {}`、`roll {at}`、`reroll {at}`、`accept {at}`、`refresh {}`。拿到新的一局状态就放进 `run` 或 `result`，两个都放也只演一次。
 - **没成要告诉它**：`selectComponent('#duel').fail(why)`，或者把 `{errorCode}` 放进 `result`。`core/run-api.js` 的 `ok:false` 直接传 `why`。它自己也数 8 秒。
+- `feel {name}`：`stomp grab shake bounce slam crit tick last leap hit win big close luck lose burn press gain`。
 - `done`：`{kind, n, total, need, ok, crit, lucky, rerolled, extra, base}`。另有 `off`（没开掷骰）、`blocked`（现在掷不了，照 `run` 重新决定演哪个）、`resumed`（回来接着分点）。
-- 路上、结尾：`done` 以后自己淡掉，路上那颗在 420 毫秒里飞回 `from`；请等 460 毫秒再拆组件。开局：`done` 以后画面留着给 run-open / run-points，`show` 变 false 才收。
-- 盖在上面的组件：`geo()` 给 `{die, rival, pet}`；`cue(who, what, args)` 让骰子和宠物做事，`throw / land / abort / free` 不许从外面叫。
+- 路上、结尾：`done` 以后自己淡掉，路上那颗在 420 毫秒里飞回 `from`；请等 460 毫秒再拆组件。开局：`done` 以后画面留着给 `run-open`、`run-points`，`show` 变假才收。
+- 盖在上面的组件：`geo()` 给 `{die, rival, pet}`；`cue(who, what, args)` 让 `die`、`rival`、`pet` 做事，`cue('cam', 'to'|'by', [{dz, dx}])` 挪镜头。`throw / land / abort / free` 不许从外面叫。
 
-## 合并时换零件
-`parts.js` 开头写了：骰子换 `run-die`，输赢换 `run-win`；`index.json` 的 `run-ground` 换成 `../run-ground/index`。换完删 `stub/`。
+## 自己会处理的
+- 页面隐藏、来电：没松手的骰子放回手里，不发请求；回来接着演。
+- 显卡丢了：先换成平面的两颗接着走，同时换一块新画布，等手上没动静再变回立体的；换两次还不行就一直用平面的。没有 WebGL、写不出数字也是平面的，步骤一步不少。
+- 中途换 `look`、`pal`：同一块画布重画，演到哪还在哪。`reduced` 只在打开那一刻看。
+
+## 依赖
+`index.json` 指着 `../run-ground/index`。那个目录在 `dice/pet-integ`，合到一起以后才能打包。
