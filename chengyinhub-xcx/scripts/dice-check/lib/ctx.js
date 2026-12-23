@@ -9,7 +9,7 @@ function lazy(root, mem) {
 const readRel = root => { const o = {}, t = readTree(path.join(root, 'pages/playrun')); for (const k in t) o['pages/playrun/' + k] = t[k]; return o }
 function make({ xcx, fake, repo }) {
   const mem = fake ? require('../fixtures').build(fake) : null, files = lazy(xcx, mem), P = 'pages/playrun/', B = P + 'components/'
-  return { files, mem, xcx, repo, P, B, COMP, keys: () => Object.keys(files).filter(k => k.startsWith(P)), comp: a => B + COMP[a], has: a => a === 'haptic' ? (P + 'core/haptic.js') in files : (B + COMP[a] + '/index.js') in files }
+  return { files, mem, xcx, repo, P, B, COMP, keys: () => Object.keys(files).filter(k => k.startsWith(P)), comp: a => B + COMP[a], has: a => a === 'haptic' ? (P + 'core/haptic.js') in files : (B + COMP[a] + '/index.js') in files, engine: a => (B + COMP[a] + '/engine/' + (a === 'win' ? 'win' : a) + '.js') in files }
 }
 const row = (item, res, ev) => ({ item, res, ev: String(ev == null ? '' : ev) }), ok = (i, c, e) => row(i, c ? '过' : '没过', e), un = (i, e) => row(i, '未验', e), miss = (i, e) => row(i, '缺文件', e)
 module.exports = { make, COMP, ok, un, miss, row, readTree }

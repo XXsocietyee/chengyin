@@ -3,7 +3,7 @@ const { ok, un, miss } = require('../lib/ctx'), face = require('../lib/face'), {
 exports.meta = { id: 2, area: ['die', 'duel'], title: '幸运', basis: 'RULES 第 1 节「1～N 这几面就是幸运面……满 5 颗才是金色。重掷会把幸运一次烧光；没有幸运不能重掷」' }
 exports.run = async ctx => {
   const o = []
-  if (!ctx.has('die')) o.push(miss('哪几面亮、什么颜色', 'run-die')); else {
+  if (!ctx.engine('die')) o.push(miss('哪几面亮、什么颜色', 'run-die')); else {
     const bad = [], cs = {}; let why = ''
     for (const look of ['stardust', 'paper', 'survival', 'cyber']) for (let n = 0; n <= 5; n++) { const s = stage(ctx, { look }); s.scene.tick(16); if (s.die.luck) s.die.luck(n, { ms: 0 }); for (let i = 0; i < 40; i++) { s.scene.tick(16); await s.T.run(16) } const f = face.read(s.cv); if (f.why) { why = f.why; break } const { lk, lc, au } = f.u; if (lk == null || !lc) { why = '着色器里没有 lk / lc 这两个量（原型 die.js 用它们管亮几面和颜色）'; break } if (Math.abs(lk - n) > .01) bad.push(`${look} ${n} 颗亮了 ${lk} 面`); const gold = lc[0] > .85 && lc[1] / lc[0] > .7 && lc[2] < lc[1] * .7; if (n && gold !== (n === 5)) bad.push(`${look} ${n} 颗${gold ? '却是金色' : '不是金色'}`); if (au != null && (au > .5) !== (n === 5)) bad.push(`${look} ${n} 颗金属感 ${au}`); if (n) (cs[look] = cs[look] || new Set()).add(lc.map(v => v.toFixed(3)).join()) ; s.scene.free && s.scene.free() }
     if (!why) for (const k in cs) if (cs[k].size !== 5) bad.push(k + ' 五档颜色只有 ' + cs[k].size + ' 种')

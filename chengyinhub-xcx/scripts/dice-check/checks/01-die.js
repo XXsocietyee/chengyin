@@ -8,7 +8,7 @@ exports.stage = (ctx, o = {}) => {
   const scene = S.createScene({ canvas: cv, W: 390, H: 844, dpr: 2, look: o.look || 'stardust', pal: 'default', reduced: !!o.reduced, clock }), die = Di.makeDie(scene, { luck: o.luck || 0 }); return { host, scene, die, cv, T, clock, E }
 }
 exports.run = async (ctx, sh, n) => {
-  if (!ctx.has('die') || !(ctx.comp('die') + '/engine/die.js' in ctx.files)) return [miss('land(n) 反算 1000 次', 'run-die/engine/die.js')]
+  if (!ctx.engine('die')) return [miss('land(n) 反算 1000 次', 'run-die/engine/die.js')]
   const LATE = [10, 200, 3000, 6000], per = ctx.quick ? 4 : 50, bad = [], late = {}, r = seeded(99 + sh); let total = 0, mm = 9, off = 0, t0 = Date.now(), cost = 0, frames = 0, st = exports.stage(ctx, { seed: 5 + sh }), res0 = st.host.glLive(), out = 0
   if (typeof st.die.throw !== 'function' || typeof st.die.land !== 'function') return [ok('land(n) 反算', false, 'makeDie 没有 throw / land')]
   st.die.show && st.die.show(); const step = async (ms, stop) => { const end = st.T.now() + ms; while (st.T.now() < end) { const c = performance.now(); st.scene.tick(16); cost += performance.now() - c; frames++; await st.T.run(16); if (stop && stop()) return true } return false }
