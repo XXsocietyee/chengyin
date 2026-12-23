@@ -14,3 +14,5 @@
 `run-ground/themes.js` 是 dice 组的文件，只改末世底色和城市红那一处，PR 里写明。
 
 每条一条测试；改了画面的，左网页右小程序各出一张（四个主题里挑差得最多的）。`index.wxml`、`index.js` 前面各行的行号不能动。别的条目不顺手改，发现了写进 PR。
+
+- **背景层没赋值**（先做这条，003 多半就是它）：`pages/play/index.wxml` 的 `pw-bg`、`pw-sheet` 要 `worldBg`，现在全仓库只有清空、没有赋值，星云、纸纹、天都不出来。静层的画法是现成的（`utils/proto-world.js` 的 `backdrop`，`utils/play-fly.js` 的 `_briefBg` 有完整用法，后备页的做法看 `origin/dice/m1-h` 的 001c1e64）。先从提交历史里查清楚当初为什么没了，写进 PR；这一轮只给开了掷骰的主题赋值，普通主题一处不变。导成临时文件，不传大段 base64；离开页面释放画布。
