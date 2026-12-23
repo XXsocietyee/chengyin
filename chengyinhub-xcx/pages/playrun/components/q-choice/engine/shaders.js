@@ -1,13 +1,14 @@
 'use strict';
 // 竹简的画法，GLSL 照搬原型 kinds/choice/kind.js。产品里只有纸本、城市用竹简，所以只留这两套。
-// 和原型不同的两处：去掉星尘的水纹 dr；字的贴图读透明度（省掉手机上逐点拷贝）。
+// 和原型不同的三处：去掉星尘的水纹 dr；字的贴图读透明度（省掉手机上逐点拷贝）；
+// 画布比原型高，Z 把坐标挪回原型画布的左上角，撕边、纸纹、墨才落在同一处。
 // 坐标一律是「页面像素 × 2」，和画布实际多少像素无关。
-const VERT = 'attribute vec2 a;uniform vec2 S;varying vec2 p;void main(){p=vec2(a.x*.5+.5,.5-a.y*.5)*S;gl_Position=vec4(a,0.,1.);}';
-const COMMON = `precision highp float;varying vec2 p;uniform sampler2D M,B,N;uniform vec2 S;uniform vec4 R,J,sl[8],st[8];uniform float T,I,lt,sz,W,K,A;uniform vec3 P;uniform vec3 cb,ck,ca,cp,cz;
+const VERT = 'attribute vec2 a;uniform vec2 S;uniform float Z;varying vec2 p;void main(){p=vec2(a.x*.5+.5,.5-a.y*.5)*S-vec2(0.,Z);gl_Position=vec4(a,0.,1.);}';
+const COMMON = `precision highp float;varying vec2 p;uniform sampler2D M,B,N;uniform vec2 S;uniform vec4 R,J,sl[8],st[8];uniform float T,I,lt,sz,W,K,A,Z;uniform vec3 P;uniform vec3 cb,ck,ca,cp,cz;
 float f(vec2 q){return texture2D(N,q/512.).r;}float w(vec2 q){return texture2D(N,(floor(q)+.5)/512.).a;}float hs(float n){return fract(sin(n*12.98)*4375.5);}float sq2(float x){return x*x;}
 float box(vec2 q,vec4 r){vec2 a=q-r.xy,b=r.xy+r.zw-q;return min(min(a.x,a.y),min(b.x,b.y));}vec4 over(vec4 a,vec4 b){return b+a*(1.-b.a);}
 vec4 SL,ST;float ID,V,ed,SX,rr,lay;vec2 q;void slot(vec2 o){SL=vec4(0.);ST=vec4(0.);ID=-1.;V=0.;ed=0.;SX=0.;rr=1.;lay=0.;q=o;for(int i=0;i<8;i++){if(o.y>=sl[i].x&&o.y<sl[i].y){SL=sl[i];ST=st[i];ID=float(i);}}if(ID<0.)return;float h=max(1.,SL.y-SL.x);V=(o.y-SL.x)/h;ed=min(o.y-SL.x,SL.y-o.y);if(ST.x>1.5){V*=2.;lay=floor(V);V=fract(V);ed=min(V,1.-V)*h*.5;}rr=SL.w/h;SX=(hs(ID*3.7+lay*5.+1.)-.5)*14.*min(1.,ST.x);q=vec2(o.x-SX,SL.z+(o.y-SL.x)/h*SL.w);if(ST.z>0.){float e=mix(h/SL.w,P.x,min(1.,ST.z*4.));q=vec2(P.y+(o.x-P.y)/mix(1.,P.x,min(1.,ST.z*4.)),SL.z+SL.w*.5+(o.y-(SL.x+SL.y)*.5)/e);rr=1./e;}}
-float tx(vec2 o){if(ST.x>1.5||ID<0.)return 0.;float a=0.;if(rr<1.35)return texture2D(M,o/S).a;for(int i=0;i<5;i++)a+=texture2D(M,(o+vec2(0.,(float(i)-2.)*rr*.24))/S).a;return a*.2;}vec2 bl(vec2 o){return ST.x>1.5||ID<0.?vec2(0.):texture2D(B,o/S).ra;}
+float tx(vec2 o){if(ST.x>1.5||ID<0.)return 0.;float a=0.;if(rr<1.35)return texture2D(M,(o+vec2(0.,Z))/S).a;for(int i=0;i<5;i++)a+=texture2D(M,(o+vec2(0.,Z+(float(i)-2.)*rr*.24))/S).a;return a*.2;}vec2 bl(vec2 o){return ST.x>1.5||ID<0.?vec2(0.):texture2D(B,(o+vec2(0.,Z))/S).ra;}
 float bad(vec2 o){return min(min(o.x-R.x-22.,R.x+R.z-22.-o.x),min(o.y-SL.z-5.,SL.z+SL.w-5.-o.y));}
 float jaw(vec2 o){return min(abs(o.y-J.x),abs(o.y-J.y));}float mid(vec2 o){return abs(o.x-S.x*.5)/(S.x*.5);}
 `;

@@ -9,7 +9,7 @@ const { shot } = require('../q-kit/shot.js');
 const { createModel } = require('./engine/model.js');
 const { createDraw, palette, fontOf } = require('./engine/draw.js');
 
-const UP = 7;      // 照原型，题面底边往下 45 就能放纸
+const UP = 3;      // 照原型，纸从题面底边往下 44 放起，外壳给的是 47
 const FOOT = 36;   // 照原型，离屏幕底边
 const ROOM = 26;   // 画布比能用的地方上下各多出这么多，放影子和光
 
