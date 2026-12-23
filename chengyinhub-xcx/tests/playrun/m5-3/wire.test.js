@@ -147,6 +147,21 @@ const A = {
     assert.ok(w.c.r.m.g.R[0].ok && w.c.r.m.g.R[1].ok);
     assert.strictEqual(w.state.run.judges[1].seq, 2);
   },
+  '没交上以后判对才到：外壳叫 skip，直接摆成全连上，交出成品图': async () => {
+    const w = await boot();
+    for (const [l, r] of TRUTH.slice(0, 2)) { await w.push(r, l); w.reply(); await w.run(0.6); }   // eslint-disable-line
+    await w.push('r2', 'l2');
+    const late = w.sent.shift();
+    await w.run(8.5);
+    assert.ok(w.c.r.m.g.R[2].hold);
+    w.state = J.check(w.state, late.payload.payload, TRUTH);
+    w.M.update(w.props(), w.now);
+    w.sync();
+    w.c.skip();
+    await w.run(0.3);
+    assert.strictEqual(w.of('settle').pop().image, 'tmp/m.png');
+    assert.ok(w.c.r.m.g.R.every((r) => r.ok));
+  },
   '没开掷骰：全连好才交一份；错了全松开，再来': async () => {
     const w = await boot({ step: false });
     assert.strictEqual(w.c.data.data.step, false);

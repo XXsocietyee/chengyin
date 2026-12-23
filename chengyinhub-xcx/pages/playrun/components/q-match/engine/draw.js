@@ -20,7 +20,8 @@ function paints(C) {
     stardust: () => mixHex('#f2efe8', bg, lt ? 0 : 0.05),
   }[mat]();
   const ci = mat === 'cyber' ? mixHex(ink, bg, 0.12) : mat === 'survival' && !lt ? mixHex(ink, bg, 0.05) : ink;
-  return { pp, ci, gold: lt ? '#7d5410' : C.gold };
+  const flat = mat === 'stardust' ? mixHex(pp, '#000000', 0.88) : ci;   // 相纸是白的，没显影时字是黑的
+  return { pp, ci, flat, gold: lt ? '#7d5410' : C.gold };
 }
 
 /** o = { st, look, pal, T 两边的字, N, H, w, xs, sw, half, y 第一行的顶在画布里多低 } */
@@ -134,7 +135,7 @@ function openFlat(o) {
         c.globalAlpha = g.al;
         c.fillStyle = P.pp;
         piece(X0 + g.lx, o.xs + g.lx, k * H, 1);
-        say(k, X0 + F.pad + g.lx, k * H, P.ci);
+        say(k, X0 + F.pad + g.lx, k * H, P.flat);
       });
       g.S.slice().sort((a, b) => a.up - b.up).forEach((s) => {
         if (s.al < 0.01) return;
@@ -142,7 +143,7 @@ function openFlat(o) {
         c.globalAlpha = s.al * (1 - 0.35 * (v.bad || 0));
         c.fillStyle = s.up > 0.05 ? mixHex(P.pp, P.ci, 0.12 * s.up) : P.pp;
         piece(o.xs + s.x, X0 + o.sw + s.x, s.y, -1);
-        say(N + s.i, o.xs + 19 + s.x, s.y, P.ci);
+        say(N + s.i, o.xs + 19 + s.x, s.y, P.flat);
         // 贴着在等：细线一明一暗；咬住了：整条实线
         const on = v.R > 0 ? 1 : v.near > 0 && !v.bad ? 0.55 * (s.on ? v.near * v.fl : v.near) : 0;
         if (on) {

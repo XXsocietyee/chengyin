@@ -221,6 +221,17 @@ test('重进：连上的直接在位；全连上的直接给成品图；转屏�
   assert.ok(b.of('settle')[0][1]);
 });
 
+test('晚到的判对：手上已经换了别的条，也摆得回来', () => {
+  const x = game();
+  x.push(1, 0);
+  x.m.back();
+  x.push(2, 2);
+  x.m.skip([[0, 1], [1, 2], [2, 0]]);
+  x.run(0.1);
+  assert.deepStrictEqual([1, 2, 0].map(x.slot), [0, 1, 2]);
+  assert.ok(x.of('settle').pop()[1] && x.m.g.S[3].al === 0);
+});
+
 test('减弱动态：马上到位，还是问服务器', () => {
   const x = game({ reduced: true });
   x.push(1, 0);

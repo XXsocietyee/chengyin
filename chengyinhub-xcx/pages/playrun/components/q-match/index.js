@@ -137,7 +137,17 @@ Component({
       d.image.then((image) => { if (this.r === r) this.triggerEvent('settle', { seq, image, at, box }); });
     },
     demo() { if (this.r) this.r.m.demo(); },
-    skip() { if (this.r) this.r.m.skip(); },
+    // 判对可能在「没交上」以后才到：外壳直接叫这里，摆成全连上的样子，再说一声演完
+    skip() {
+      if (!this.r) return;
+      const r = this.data.receipt || {};
+      this.hear(r);
+      const { m } = this.r;
+      const n = this.data.data.left.length;
+      const pairs = this.pairs();
+      const mine = m.g.R.filter((x) => x.t && x.sent).map((x) => [x.k, x.s.i]);   // 整份交的，服务器不说连法，就是交上去的那份
+      m.skip(r.all ? (pairs.length === n ? pairs : mine) : []);
+    },
     say(live) { if (this.on) this.setData({ live }); },
 
     at(t) { return [t.clientX, t.clientY - this.top - this.r.y]; },

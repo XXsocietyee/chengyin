@@ -389,9 +389,20 @@ function createModel(o) {
       if (h) { h.hold = false; after(0.5, () => { if (h.t && !h.tv && !h.off) h.hold = true; }); } else if (s && !sel) nud = { s, t: T + 0.38, x: 5 };
       o.kick();
     },
-    skip() {
+    /** 直接摆成演完的样子。pairs 是服务器说对的那几对；判对来晚了，手上可能已经换过别的 */
+    skip(pairs) {
       if (g.end) return;
-      if (R.every((r) => r.ok)) { if (!g.fin) R.forEach((r) => { r.tv = Math.min(r.tv, T); }); g.fin = -99; g.split = true; }
+      const p = pairs || [];
+      if (p.length === N) {
+        p.forEach(([k, i]) => { const r = R[k]; if (r.t && r.s && r.s.i !== i) free(r); });
+        p.forEach(([k, i]) => { const { on } = S[i]; if (on && on.k !== k) free(on); });
+        restore({ pairs: p });
+      }
+      if (R.every((r) => r.ok)) {
+        R.forEach((r) => { Object.assign(r, { t: -99, tv: -99, said: true }); Object.assign(r.s, { done: true, home: r.k, fade: 1 }); });
+        g.fin = -99;
+        g.split = true;
+      }
       o.kick();
     },
   };
