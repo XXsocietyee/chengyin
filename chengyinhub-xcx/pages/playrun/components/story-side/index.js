@@ -94,14 +94,14 @@ Component({
     open() {
       const m = this.data.m;
       if (!m || m.state !== 'idle' || !this._gate.tap(now())) return;
-      this.fireFeel('tap');
+      this.fireFeel('press');
       this.fireAct('open-question', { where: 'side' });
     },
     go() { if (this.data.m && this.data.m.way && this._end.tap(now())) this._leave(); },
     /* 名字此刻在哪儿一起报上去，下一页的标题从这里走起（carry.js） */
     _leave() {
       const kind = this.data.m.way.kind;
-      this.fireFeel('next');
+      this.fireFeel('press');
       this.createSelectorQuery().select('.sd__name').fields({ rect: true, size: true, computedStyle: ['fontSize'] }, (r) => {
         const from = r && Number.isFinite(r.left) ? { x: r.left, y: r.top, w: r.width, h: r.height, fs: parseFloat(r.fontSize) || 0 } : null;
         this.fireAct('next', { kind, from });

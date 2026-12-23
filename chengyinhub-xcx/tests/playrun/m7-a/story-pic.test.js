@@ -174,6 +174,6 @@ test('数据缺字段不抛;宠物名由外面给', () => {
   assert.equal(Object.keys(demo.states).length, 6)
 })
 test('盖层底色和故事页 --lk-bg 一致', () => {
-  const css = fs.readFileSync(path.join(DIR, '../../../play/look-tokens.wxss'), 'utf8'), { BG } = require(path.join(DIR, '_stub-skin.js'))
-  Object.keys(BG).forEach((l) => Object.keys(BG[l]).forEach((p) => assert.match(css, new RegExp('\\.look--' + l + '\\.look-palette--' + p + ',[^\\n]*--lk-bg:' + BG[l][p] + ';'))))
+  const css = fs.readFileSync(path.join(DIR, '../../../play/look-tokens.wxss'), 'utf8'), BG = require(path.join(DIR, '../../skins/table.js')).table || require(path.join(DIR, '../../skins/table.js'))
+  Object.keys(BG).forEach((l) => Object.keys(BG[l]).forEach((p) => assert.match(css, new RegExp('\\.look--' + l + '\\.look-palette--' + p + ',[^\\n]*--lk-bg:' + BG[l][p].bg + ';', 'i'))))
 })

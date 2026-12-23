@@ -15,9 +15,8 @@
 | `act mid-seen` | 700ms 后还没掷，就让宠物说 `run.say.mid` |
 | `act side-ready` | 在这一段后面放 `story-side`（`run.side` 为 null 就不放）。重进页面也会发 |
 | `done {kind}` | 可以往下走。`end` 的收到 `run-duel` 的 done 后直接进结局就行，不必等它 |
-| `feel {name:'tap'}` | 轻震一下（原型 10ms） |
+| `feel {name:'press'}` | 轻震一下（原型 10ms） |
 
 - `run-duel` 演完、大骰子飞回 `from` 以后，才用新的 `run` 重算 `d`（这时是 `done`）。
 - 掷失败或玩家退出：把 `state` 改回 `idle`。只有 `opening → idle` 会解锁，所以上面那个「先」不能省。
 - `phase=ASK` 时重进页面：`fromRun` 给的是 `opening`（位置留着、不露点数），页面要直接打开 `run-duel` 问重掷。
-- 换替身：`run-card/die-mini.js` 合进来后，`draw.js` 里那句 require 改成 `../run-card/die-mini.js`，删 `_stub-die-mini.js`。

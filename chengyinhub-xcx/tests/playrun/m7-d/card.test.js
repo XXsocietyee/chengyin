@@ -110,8 +110,8 @@ test('分享图和屏幕是同一份排版：每行字、每颗骰子的数和�
       assert.equal(hit.map((t) => t.text).join(''), row.text);
     });
     plan.dice.forEach((q) => { const t = r.texts.find((x) => x.text === String(mini.value(q.die)) && Math.hypot(x.x - q.x, x.y - q.y) < 2); assert.ok(t); assert.equal(t.color, plan.skin.dice[mini.tone(q.die)].num); });
-    plan.words.lines.forEach((w) => assert.ok(r.texts.some((t) => t.text === w.text)));
-    assert.equal(r.images.length, 2);
+    plan.words.lines.forEach((w) => Array.from(w.text).forEach((c) => assert.ok(r.texts.some((t) => t.text === c && t.y >= plan.words.y - 20), c)));   // 真笔迹一个字一个字画
+    assert.equal(r.images.filter((i) => !i.img.getContext).length, 2);
     assert.deepEqual(r.images[1].at.map((v) => +v.toFixed(2)), [plan.pet.x, plan.pet.y].map((v) => +v.toFixed(2)));
   }));
 });
@@ -133,7 +133,7 @@ test('分享图：画布不超过 1365；图失败、太慢、取不到时仍是
     assert.deepEqual(e.made[0], [900, 1260]);
     const s = said(e.recs[0]);
     ['最后一件失物', '她自己来拿', '12', '20', '21', '2026.12.23', '失物'].forEach((t) => assert.ok(s.includes(t), t));
-    assert.equal(e.recs[0].images.length > 0, !o.dead && !o.hang && !o.reject);
+    assert.equal(e.recs[0].images.some((i) => !i.img.getContext), !o.dead && !o.hang && !o.reject);   // 笔迹自己的小画布不算外来图
   }
 });
 test('分享图：导出被拒就去掉外来图重画一次；再不行才算失败', async () => {

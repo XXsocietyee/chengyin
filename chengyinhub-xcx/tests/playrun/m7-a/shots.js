@@ -5,7 +5,7 @@ const fs = require('node:fs'), path = require('node:path'), http = require('node
 const { chromium } = require('playwright')
 const SITE = path.resolve(process.argv[2] || ''), DIR = path.join(__dirname, '../../../pages/playrun/components/story-pic'), OUT = path.join(__dirname, 'shots')
 const ONLY = process.argv[3] ? process.argv[3].split(',') : null   // 只出第几张
-const demo = require(path.join(DIR, 'demo.js')), skin = require(path.join(DIR, '_stub-skin.js'))
+const demo = require(path.join(DIR, 'demo.js')), { skin } = require(path.join(DIR, '../../skins/index.js'))
 const read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8')
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' }
 
@@ -13,7 +13,7 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 function boot({ files, rt, css, wxml, wxs, state, bg }) {
   (0, eval)(rt)
   const cache = {}
-  const req = (f) => { f = f.replace('./', ''); if (!cache[f]) { const m = cache[f] = { exports: {} }; new Function('module', 'require', 'Component', files[f])(m, req, (d) => { window.DEF = d }) } return cache[f].exports }
+  const req = (f) => { f = /skins\/index/.test(f) ? 'skin.js' : f.split('/').pop(); if (!cache[f]) { const m = cache[f] = { exports: {} }; new Function('module', 'require', 'Component', files[f])(m, req, (d) => { window.DEF = d }) } return cache[f].exports }
   window.wx = { getWindowInfo: () => ({ windowHeight: innerHeight }) }
   document.body.innerHTML = '<style>html,body{margin:0;height:100%;overflow:hidden;background:' + bg + '}.st{position:absolute;inset:0;overflow-y:scroll}' + css + '</style><div class="st"><div style="height:900px"></div><div id="pic"></div><div style="height:1400px"></div></div>'
   const st = document.querySelector('.st'), host = document.getElementById('pic')
@@ -56,6 +56,7 @@ function boot({ files, rt, css, wxml, wxs, state, bg }) {
   await new Promise((k) => srv.once('listening', k))
   const base = 'http://127.0.0.1:' + srv.address().port, br = await chromium.launch(), files = {}
   fs.readdirSync(DIR).filter((f) => f.endsWith('.js')).forEach((f) => { files[f] = read(f) })
+  files['skin.js'] = read('../../skins/index.js'); files['table.js'] = read('../../skins/table.js'); files['look.js'] = read('../../core/look.js')
   const code = { files, rt: fs.readFileSync(path.join(__dirname, 'runtime.js'), 'utf8'), css: read('index.wxss'), wxml: read('index.wxml'), wxs: read('reveal.wxs') }
   const names = Object.keys(demo.states), cells = {}, report = []
   // 原型:开一次页面,按顺序停在几个位置各截一张
@@ -82,7 +83,7 @@ function boot({ files, rt, css, wxml, wxs, state, bg }) {
     const s = demo.states[name], mc = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }), mp = await mc.newPage(), err = []
     mp.on('pageerror', (x) => err.push(String(x)))
     await mp.goto(base + '/__me')
-    await mp.evaluate(boot, { ...code, state: { ...s, look }, bg: skin.bg(look, 'default') })
+    await mp.evaluate(boot, { ...code, state: { ...s, look }, bg: skin(look, 'default').bg })
     const seq = [1.3, 1.1, 0.95].filter((v) => v > s.at)
     if (name === '揭完') seq.push(0.8, 0.7, 0.6, 0.55)
     for (const v of seq.concat(s.at)) { await mp.evaluate((r) => window.GO(r), v); await mp.waitForTimeout(150) }

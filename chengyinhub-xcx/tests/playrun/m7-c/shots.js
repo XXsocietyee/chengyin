@@ -6,10 +6,9 @@ const arg = (k) => { const i = process.argv.indexOf('--' + k); return i > 0 ? pr
 const DIR = path.join(__dirname, '../../../pages/playrun/components/story-ending'), OUT = path.join(__dirname, 'shots'), PROTO = arg('proto'), CHECK = process.argv.includes('--check');
 const read = (p) => fs.readFileSync(p, 'utf8'), { states } = require(DIR + '/demo.js'), { tone } = require(DIR + '/deps.js').skin;
 const files = {};
-['model', 'flow', 'draw', 'deps', 'index', '_stub-ink', '_stub-die'].forEach((n) => { files[n + '.js'] = read(DIR + '/' + n + '.js'); });
+['model', 'flow', 'draw', 'deps', 'index'].forEach((n) => { files[n + '.js'] = read(DIR + '/' + n + '.js'); });
 ['core/look', 'core/pet', 'skins/index', 'skins/table'].forEach((n) => { files[n + '.js'] = read(path.join(DIR, '../..', n + '.js')); });
-if (arg('ink')) files['_stub-ink.js'] = read(arg('ink'));
-if (arg('die')) { files['_stub-die.js'] = read(arg('die')); files['tint.js'] = read(path.join(path.dirname(arg('die')), 'tint.js')); }
+files['ink.js'] = read(path.join(DIR, '../story-echo/ink.js')); files['die-mini.js'] = read(path.join(DIR, '../run-card/die-mini.js')); files['tint.js'] = read(path.join(DIR, '../run-card/tint.js'));
 const html = `<!doctype html><meta charset=utf8><style>@font-face{font-family:Rub;src:url(/assets/fonts/mashan.woff2)}@font-face{font-family:CyWenKai;src:url(/assets/fonts/wenkai-sub.woff2)}
 body{margin:0;font-family:-apple-system,"PingFang SC","Noto Sans SC","Noto Sans CJK SC",sans-serif}wx-view{display:block}${read(DIR + '/index.wxss')}#cap{position:fixed;right:7px;width:87px;height:32px;box-sizing:border-box;border:1px solid #8888;border-radius:16px;z-index:9}</style><div id=app></div><i id=cap></i><script>${read(path.join(__dirname, 'host.js'))}</script><script>
 const files=${JSON.stringify(files)},mods={};const req=(n,from)=>{n=n.replace(/^(\\.\\.?\\/)+/,'');if(n==='table.js'||n==='index.js'&&from==='skins')n='skins/'+n;if(mods[n])return mods[n].exports;const m=mods[n]={exports:{}};new Function('module','exports','require',files[n])(m,m.exports,k=>req(k,n.split('/')[0]));return m.exports};
