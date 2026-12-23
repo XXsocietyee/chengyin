@@ -1,0 +1,3 @@
+/* 入梦 d：状态栏的字也掉下去，所以这段时间把真的那条藏起来；这一层一拆就自己回来 */
+.drd{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.sb{transition:opacity .45s}.phone:has(.drd-on) .sb{opacity:0;transition:none}
