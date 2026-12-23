@@ -94,14 +94,15 @@ const WEB = {
     choice: '#f5ecd6',
   },
   'paper/blue': {
-    page: '#d2b286 #1e140a #2a1e12 #8e2a1e #2a1e12 #bc9a70 #c2a27a #a5845c #2a1e12 rgba(42,30,18,.08) rgba(42,30,18,.16)',
+    // 底和强调色跟故事页，不跟网页的 #d2b286 #8e2a1e；主按钮和选择题的底由它们算出来
+    page: '#b08c62 #1e140a #2a1e12 #521811 #2a1e12 #bc9a70 #c2a27a #a5845c #2a1e12 rgba(42,30,18,.08) rgba(42,30,18,.16)',
     light: true,
     die: '#27405f #f3e7cd #a9bcd2',
     ink: '#f3e7cd',
     ok: '#27405f #22b455 #24805a',
     no: '#27405f #ff3b30 #9e3d45',
-    go: '#8e2a1e #fbf6ec rgba(30,20,10,.09) #1e140a #140f09',
-    choice: '#eee1ca',
+    go: '#521811 #fbf6ec rgba(30,20,10,.09) #1e140a #140f09',
+    choice: '#e1d2bd',
   },
   'paper/white': {
     page: '#f4f0e6 #1f1c18 #5f5950 #b0302a #5f5950 #f8f5ee #faf7f1 #e6e1d6 #5a554d rgba(31,28,24,.06) rgba(31,28,24,.12)',
@@ -269,6 +270,17 @@ test('看得清：正文和按钮 4.5，没亮的骰子数字 3', () => {
     assert.ok(contrast(mix(d.base, '#000000', shade), d.ink) >= 3, at);
     const c = choiceSkin(l, p);
     if (c.sheet) assert.ok(contrast(c.sheet, c.ink) >= 4.5, at);
+  });
+});
+
+test('对、错、提示写成字：浅底用加深的，深底还是亮的', () => {
+  all((l, p, web, at) => {
+    const s = skin(l, p);
+    const words = [s.goodText, s.badText, s.tipText];
+    if (web.light) for (const w of words) assert.ok(contrast(s.bg, w) >= 4.5, `${at} ${w} ${contrast(s.bg, w).toFixed(2)}`);
+    assert.equal(web.light, words[0] !== s.good, at);
+    assert.ok(skinVars(l, p).includes(`--pr-good:${words[0]};--pr-bad:${words[1]};--pr-tip:${words[2]}`), at);
+    assert.deepEqual([s.good, s.bad], ['#22b455', '#ff3b30'], at); // 图形和发光不变
   });
 });
 

@@ -1,0 +1,2 @@
+const { states, said } = require('../../core/sample.js');
+module.exports = states({ 选图: { data: { station: '没有签的那一件', kind: 'image', img: 'https://img.test/tape.jpg', answer: '', said: [] } }, 文字: { data: { station: '洇开的两个字', kind: 'text', answer: '渡口', said: [] } }, 写过的话: { data: { station: '天亮以前', kind: 'said', answer: '', said: [Object.assign({ after: ['你没有锁门。{pet}趴在门槛上。'] }, said)] } }, 没有答案: { data: { station: '登记簿', kind: 'text', answer: '', said: [] } } });

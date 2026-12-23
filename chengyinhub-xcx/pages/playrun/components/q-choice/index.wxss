@@ -1,0 +1,8 @@
+.qc { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
+.qc__cv { position: absolute; left: 0; width: 100%; pointer-events: none; }
+.qc__hand { position: absolute; left: 0; width: 100%; pointer-events: auto; }
+.qc__row { position: absolute; left: 42px; right: 42px; display: flex; align-items: center; pointer-events: none; }
+.qc__said { font-size: 14.5px; line-height: 1.55; font-weight: 500; }
+.is-plain .qc__row { left: 28px; right: 28px; padding: 0 16px; box-sizing: border-box; border-bottom: 1px solid currentColor; font-size: 17px; line-height: 1.5; pointer-events: auto; }
+.is-plain .is-gone { opacity: 0.5; }
+.qc__live { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }

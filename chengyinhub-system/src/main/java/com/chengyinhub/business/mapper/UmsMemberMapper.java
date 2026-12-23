@@ -201,6 +201,11 @@ public interface UmsMemberMapper
     /** 本人主页背景图(单独读) */
     public String selectHeroBgById(@Param("id") Long id);
 
+    /** 选中的伙伴(单独读) */
+    public String selectPetById(@Param("id") Long id);
+
+    public int updatePet(@Param("id") Long id, @Param("pet") String pet);
+
     /** 年龄记录(age_band + adult_from,单独读,供 AgeGateAspect) */
     public UmsMember selectAgeRecordById(@Param("id") Long id);
 

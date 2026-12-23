@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>自测用的假原型</title>
+<style>body{margin:0;background:#444}#ph{width:390px;height:844px;margin:20px auto;background:#123;color:#fff;font:40px sans-serif}#ph b{display:block;width:100px;height:100px;background:#f60;animation:m 1s linear}@keyframes m{from{transform:translateX(200px)}to{transform:none}}</style>
+<div id="ph"></div>
+<script>
+const DICE = { force: null, cur: null };
+let set = '';
+const show = (t) => { document.getElementById('ph').innerHTML = `<p id="t">${t}</p><p>${set}</p><b></b>`; };
+window.RP = {
+  set(i, l, p) { set = [i, l, p].join(' '); },
+  go(s, n) { DICE.force = +n || null; DICE.cur = { st: 'in', cast() { this.st = 'roll'; const n = DICE.force; setTimeout(() => { this.st = 'done'; show('掷出 ' + n); }, 500); } }; show(s); setTimeout(() => { DICE.cur.st = 'wait'; }, 700); },
+  q(k) { DICE.cur = null; show('题 ' + k); },
+};
+</script>

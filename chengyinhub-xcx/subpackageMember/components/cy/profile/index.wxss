@@ -703,11 +703,11 @@
 
 /* 我的资产:2026-12-03 走查2 改为横向并排双卡(账户余额 + 通行证与礼品)，等高对称、中间留 20rpx 间距。 */
 .pc-asset-grid {
-  display: flex; align-items: stretch; gap: 20rpx; /* ds-ok: 走查2 双列资产卡间距 */
+  display: flex; flex-wrap: wrap; align-items: stretch; gap: 20rpx; /* ds-ok: 走查2 双列资产卡间距 */
   margin: 0 0 var(--cy-space-3);
 }
 .pc-asset {
-  flex: 1; min-width: 0; min-height: 176rpx;
+  flex: 1 1 calc(50% - 10rpx); min-width: 0; min-height: 176rpx; /* 三张都在时第三张自己占一行,标签和金额不被截断 */
   display: flex; flex-direction: column; justify-content: space-between;
   padding: var(--cy-space-3-5) var(--cy-space-3);
   margin: 0;
@@ -725,6 +725,8 @@
 
 .pc-asset__ico { color: var(--cy-color-text-primary); }
  /* ds-ok: 币符与数字的贴合间距 */
+.pc-asset--pet { position: relative; overflow: hidden; }
+.pc-asset__pet { position: absolute; left: 0; bottom: 4rpx; width: 132rpx; height: 140rpx; } /* ds-ok: 宠物图四周留空,左缘才和标签对齐 */
 .pc-asset__arrow { color: var(--cy-color-text-tertiary); flex: none; }
 .pc-team-entry { margin-top: var(--cy-space-3); overflow: hidden; border-radius: var(--cy-radius-md); background: var(--cy-color-bg-surface); }
 

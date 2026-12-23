@@ -25,6 +25,7 @@ function mountProfile() {
   const app = {
     globalData: { statusBarHeight: 20, navBarHeight: 44 },
     getUserID: () => '9',
+    getAuthorization: () => '',
     getUserRole: () => 'player',
     getUserType: () => 1,
     isDevEnv: () => false,

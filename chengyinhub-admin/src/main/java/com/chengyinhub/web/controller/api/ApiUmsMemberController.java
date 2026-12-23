@@ -655,6 +655,7 @@ public class ApiUmsMemberController extends BaseController {
             // unionId/appOpenId/appleId/loginIp 等账号标识;见 SelfMemberVO 类注释)。
             SelfMemberVO selfVo = SelfMemberVO.from(umsMember);
             selfVo.setHeroBg(umsMemberService.selectHeroBgById(memberId));   // 2026-12-17 主页背景跟账号走
+            selfVo.setPet(umsMemberService.selectPetById(memberId));
             selfVo.setFriendNum(umsMemberFollowService.selectMutualFollowCount(memberId));
             // RUN-13(拍板 2026-09-19 第4条)等级单一真源 = player_growth:本人视角的 levelId 也不再用
             // 旧 ums_member.level_id(前端资料页徽章图/Lv. 文案跟这个字段)。无行兜底 Lv.1 与 getGrowth 同口径。
@@ -665,6 +666,25 @@ public class ApiUmsMemberController extends BaseController {
             }
             return success(selfVo);
         }
+    }
+
+    @Operation(summary = "换伙伴,只改登录者自己的;下一局开始时生效")
+    @PostMapping("/pet")
+    public AjaxResult choosePet(@RequestBody Map<String, String> body) {
+        Long memberId;
+        try {
+            memberId = getAppUserId();
+        } catch (Exception e) {
+            return error("请先登录");
+        }
+        if (memberId == null || memberId <= 0) {
+            return error("请先登录");
+        }
+        String pet = body.get("pet");
+        if (!umsMemberService.updatePet(memberId, pet)) {
+            return new AjaxResult(com.chengyinhub.common.constant.HttpStatus.BAD_REQUEST, "没有这个伙伴");
+        }
+        return success(Collections.singletonMap("pet", pet));
     }
 
     @Operation(summary = "更新个人信息")
