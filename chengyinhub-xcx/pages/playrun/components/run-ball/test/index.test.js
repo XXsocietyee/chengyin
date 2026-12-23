@@ -47,13 +47,14 @@ test('宠物后来才站定：球认新位置；from 换成场地里的位置', 
   const w = world(), m = await start(w, { run: RUN.hp, data: { from: { x: 120, y: 500 } } }); const b = m.c._game.sim.b; assert.ok(Math.abs(b.x - 120) < 12 && Math.abs(b.y - 500) < 12, b.x + ',' + b.y)
   m.set({ geo: { pet: { x: 100, top: 600, bottom: 760, w: 110, h: 160 } } }); assert.equal(m.c._game.sim.P.x, 100); assert.ok(Number.isFinite(m.c._game.sim.P.y)); m.detach(); w.end()
 })
-test('撞一下发一次抖：幅度、时长、曲线和 wxss 是同一组数；减弱动态不发', async () => {
+test('撞一下发一次抖：幅度、时长、曲线照 SHAKE，只有球场动；减弱动态不发', async () => {
   const { SHAKE } = require('../engine/game.js'), w = world(), m = await start(w, { run: RUN.hp }); w.T.run(60000)
   const hits = m.of('feel').filter((e) => e.name === 'hit' || e.name === 'heal').length, q = m.of('cue').filter((e) => e.do === 'shake'); assert.ok(hits >= 2); assert.equal(q.length, hits)
   q.forEach((e) => assert.deepEqual(e, { who: 'page', do: 'shake', args: [SHAKE] })); m.detach()
-  const css = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8'), n = (v) => +v.toFixed(2)
-  for (const k of ['rb-a', 'rb-b']) { const f = css.split('@keyframes ' + k)[1].split('\n')[0]; SHAKE.at.slice(1, 4).forEach((v, i) => assert.ok(f.includes((i + 1) * 25 + '% { transform: translate(' + n(v * SHAKE.x) + 'px, ' + n(v * SHAKE.y) + 'px)'), k + i)) }
-  assert.ok(css.includes('rb-a .22s linear') && css.includes('rb-b .22s linear')); assert.equal(SHAKE.ms, 220)
+  /* 只抖球场：画的时候挪，外面那层、上面那排心不动 */
+  const o = await start(w, { run: RUN.hp }), k = o.c._job.lay.k; o.c._hit = 1000; const at = (t) => o.c._shaken({ off: [2, 0] }, t).off.map((v) => +v.toFixed(3)); assert.equal(SHAKE.ms, 220)
+  SHAKE.at.forEach((v, i) => assert.deepEqual(at(1000 + i * 55), [+(2 + v * SHAKE.x / k).toFixed(3), +(v * SHAKE.y / k).toFixed(3)])); assert.deepEqual(at(2000), [2, 0]); o.detach()
+  assert.ok(!/rb--s|@keyframes/.test(fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8')))
   const r = await start(w, { run: RUN.hp, reduced: true }); w.T.run(20000); assert.ok(r.of('feel').some((e) => e.name === 'hit')); assert.equal(r.of('cue').filter((e) => e.do === 'shake').length, 0); r.detach(); w.end()
 })
 test('代码和句子里没有写死的宠物，也没有替身', () => {

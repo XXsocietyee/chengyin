@@ -12,7 +12,7 @@
      next、onHand  后面还有一段要多少毫秒（递线索）；到了该交接的时候叫一次 onHand，之后不再碰宠物；这时叫 leave() 只收灯，不跳到终点
      skin    {k, a, f, g1, …}，不给就按 look、pal 从 skin.js 取
    演完以后画面停着不动，等 leave() 慢慢收灯，或 free() 立刻收掉。 */
-const G = require('./gl.js'), S = require('./shaders.js'), T = require('./timeline.js'), { lightOf, groundOf } = require('./skin.js'), MASK = require('./mask.js');
+const G = require('./gl.js'), S = require('./shaders.js'), T = require('./timeline.js'), { lightOf, groundOf } = require('./skin.js'), MASK = require('./mask.js'), { aim } = require('../../run-duel/engine/ease.js');
 const { clamp, sm } = T, LIVE = new WeakMap(), KIT = new WeakMap();
 const p3 = v => !v ? null : Array.isArray(v) || v.length === 3 ? [v[0], v[1], v[2]] : [v.x, v.y, v.z];
 const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -100,6 +100,7 @@ function playWin(o) {
     if (dt > 0 && !bye) { if (sag) { sqv += sag * 210 * dt; call(pet, 'squash', [sag * 210 * dt]); } if (shiver) { lnv += Math.sin(t / 21) * shiver * dt; call(pet, 'lean', [Math.sin(t / 21) * shiver * dt / 2.4]); } }
     /* 镜头 */
     const c = over ? lensAt.st : lensAt.to(t), cz = 1 + (Math.max(1, c.z) - 1) * (bye ? fade : 1), z = Math.round(cz * 1e4) / 1e4, who = c.who === 'die' || !rv0 ? at0 : { x: (at0.x + rv0.x) / 2, y: at0.y * .45 + rv0.y * .55 }, up = clamp(c.k * view.H / 2, -(z - 1) * who.y, (z - 1) * (view.H - who.y)), L = { z, x: who.x, y: who.y, up: Math.round(up * 100) / 100 || 0 };   // 挪到哪都不露出边
+    if (z > 1) L.x = Math.round(aim(view.W, who.x, z, die.at()) * 10) / 10;
     const lk = L.z + '/' + L.up + (L.z > 1 ? '/' + L.x : ''); if (o.lens && lk !== lensWas) { lensWas = lk; o.lens(L); }
     /* 宠物身上的光：明暗在 pet 那一层画，这里只要它朝着光的那圈边 */
     const f = clamp(u.on, 0, 1), rim = f * .55 * fade, col = G.hex(mixc(gold ? goldA : colA, gold ? goldF : colF, .4)), sh = rim.toFixed(2) + col;

@@ -15,6 +15,7 @@
 .rp__crease { position: absolute; top: 0; bottom: 0; background: #cbbd9b; } /* ds-ok */
 .rp__foot { position: absolute; left: 24px; right: 24px; bottom: calc(34px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; }
 
+.rp__foot::before { content: ""; position: absolute; left: -24px; right: -24px; top: -44px; bottom: -140px; z-index: -1; pointer-events: none; background: linear-gradient(rgba(8, 14, 24, 0) 0, var(--ro-low) 44px); } /* ds-ok 压暗 */
 .rp__nums { width: 100%; display: flex; flex-direction: row; margin-bottom: 14px; pointer-events: auto; }
 .rp__col { flex: 1; display: flex; flex-direction: column; align-items: center; color: var(--pr-ink); }
 .rp__col.is-down { transform: scale(1.08); }
