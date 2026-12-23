@@ -1,7 +1,7 @@
 /* 小游戏的公用底子：时钟、随机数、定时、宠物动作、示范、结束。全是纯函数，状态是能存成 JSON 的普通对象。
    写法见 index.js 开头。 */
 const C = require('../cam.js'), T = require('../things.js');
-const TICK = 16, IDLE = 5000, MAX = 90000;
+const TICK = 16, IDLE = 5000;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 function copy(o) { if (o === null || typeof o !== 'object') return o; if (Array.isArray(o)) { const a = new Array(o.length); for (let i = 0; i < a.length; i++) a[i] = copy(o[i]); return a; } const r = {}; for (const k in o) r[k] = copy(o[k]); return r; }
 function rnd(s) { s.seed = (s.seed + 0x6D2B79F5) | 0; let t = Math.imul(s.seed ^ (s.seed >>> 15), 1 | s.seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -11,16 +11,21 @@ const later = (s, ms, name, arg) => { s.tm.push({ at: s.t + ms, name, arg: arg =
 const fx = (s, k, o) => { s.fx.push(Object.assign({ i: ++s.fxi, k }, o)); if (s.fx.length > 40) s.fx.shift(); };
 /* 原型的提示音照抄在各个玩法里；声音这一版不做（业主定的），以后要做只改这一行 */
 const tone = () => {};
-const buzz = (s, name) => fx(s, 'feel', { name });       // tap | hit | bad | win
+/* 震动只用 core/haptic.js 的 TABLE 里有的名字，照网页的毫秒对轻重：15 以内 press（自己按的）、tick（它发生的），16～39 hit，40 以上 stomp；
+   一长串的 heal。网页只有提示音、没有震动的「成了 / 没成」用 right / lose。整张表在 tests/playrun/pet/notes/m4-h-map.md */
+const buzz = (s, name) => fx(s, 'feel', { name });
 const say = (s, key) => fx(s, 'say', { say: key });
 const hop = (s, n) => fx(s, 'hop', { n });
 const squash = (s, v) => fx(s, 'squash', { v });
 const puff = (s, d, x, n) => { const p = C.at(s.cam, d, x); fx(s, 'puff', { v: { x: p.x, near: p.near, n } }); };
+/* 东西一震，脚下荡开一圈（网页的 shock） */
+const shock = s => { const q = s.prop, p = C.at(s.cam, q.d, q.x); q.hop = 1; fx(s, 'ripple', { v: { x: p.x, near: p.near, v: 1 } }); };
 const lean = (s, v) => fx(s, 'lean', { v });
 const act = (s, name, ms) => { const p = s.pet; if (p.act === name && p.frame == null && !ms) return; p.act = name; p.frame = null; p.n++; p.end = ms ? s.t + ms : 0; };
 const pose = (s, name, frame) => { const p = s.pet; p.act = name; p.frame = frame; p.end = 0; };
 const busy = s => s.pet.end > s.t;
-const end = (s, win, more) => { if (!s.over) { s.over = Object.assign({ win: !!win }, more); s.tm = []; } };
+/* 输了那一下也在这里震（网页 40 毫秒）；赢了的由组件收场时震 */
+const end = (s, win, more) => { if (!s.over) { if (!win) buzz(s, 'stomp'); s.over = Object.assign({ win: !!win }, more); s.tm = []; } };
 /* 照原型 go()：先提速，快到了自己慢下来。返回到了没有 */
 function go(s, x, d, dt, max) {
   const p = s.pet, dx = x - p.x, dd = d - p.d, L = Math.hypot(dx, dd); p.v += (Math.min(max, L * 3.4 + 1) - p.v) * (1 - Math.exp(-dt * 7));
@@ -46,7 +51,6 @@ const TUNE = [0, 4, 7, 9, 7, 4, 2, 4, 0, -3, 0, 2, 4, 2, 0, -3], note = (i, k) =
 
 /* 把 {init, on, input, step, view} 包成 {id, start, input, step, view}：先抄一份再改，外面那份不动 */
 function define(id, def) {
-  const max = def.max || MAX;
   return {
     id,
     start(o) {
@@ -56,14 +60,14 @@ function define(id, def) {
     },
     input(s, ev) { if (!ev || s.over) return s; const n = wide(copy(s)); if (ev.type !== 'up' && ev.type !== 'cancel') { n.touched = 1; } n.idle = 0; def.input(n, ev); return strip(n); },
     step(s, ms) {
-      if (s.over || !(ms > 0)) return s; const n = wide(copy(s)); let left = Math.min(ms, max);
+      if (s.over || !(ms > 0)) return s; const n = wide(copy(s)); let left = ms;
       while (left > 0 && !n.over) {
         const k = Math.min(TICK, left), dt = k / 1000; left -= k; n.t += k; n.idle += k;
         for (;;) { let j = -1; n.tm.forEach((q, i) => { if (q.at <= n.t && (j < 0 || q.at < n.tm[j].at)) j = i; }); if (j < 0 || n.over) break; const q = n.tm.splice(j, 1)[0]; def.on[q.name](n, q.arg); }
         if (n.over) break;
         if (n.pet.end && n.t >= n.pet.end) { n.pet.end = 0; act(n, 'idle'); }
         const q = n.prop, e = 1 - Math.exp(-dt * 7); if (q.to) { q.d += (q.to[0] - q.d) * e; q.x += (q.to[1] - q.x) * e; } q.hop *= Math.exp(-dt * 7);
-        def.step(n, dt); if (n.t >= max) end(n, false, { late: true });
+        def.step(n, dt);
       }
       return strip(n);
     },
@@ -71,4 +75,4 @@ function define(id, def) {
   };
 }
 const wide = s => { const c = s.cam; c.wide = d => c.w * d / c.f; return s; }, strip = s => { delete s.cam.wide; return s; };
-module.exports = { C, T, define, clamp, rnd, later, fx, tone, buzz, say, hop, squash, lean, puff, act, pose, busy, end, go, stand, prop, place, propView, side, petView, hint, demoing, spotAt, note, IDLE, MAX };
+module.exports = { C, T, define, clamp, rnd, later, fx, tone, buzz, say, hop, squash, lean, puff, shock, act, pose, busy, end, go, stand, prop, place, propView, side, petView, hint, demoing, spotAt, note, IDLE };

@@ -7,11 +7,10 @@ const options = s => s.back ? s.back.map(b => ({ t: b.t, say: b.say })) : s.left
 function you(s) { s.st = 'you'; s.idle = 0; }
 function tell(s, a) { s.log.push({ me: 0, t: a.say }); const ms = K.clamp(a.say.length * 120, 1100, 3400); s.st = 'say'; s.talk = s.t + ms; s.prop.hop = .6; K.tone(s, 300, .08, .06); K.buzz(s, 'tick'); K.act(s, 'sniff'); K.later(s, ms, 'said', a.back || null); }
 module.exports = Object.assign(K.define('ask', {
-  max: 300000,
   init(s, leg) {
     const c = s.cam, low = c.h < 700, D = K.C.distRow(c, low ? .3 : .37), o = K.T.of(leg), z = Math.min(c.h * (low ? .23 : .27) / o.h, c.w * .46 / o.w) * D / c.f, a = leg.ask || {}, items = list(leg);
     K.place(s, D, c.w * .13 * D / c.f, z / o.k); K.side(s, c.d1 / .45, 1);   // 宠物比原型靠前一点：组件里大小只跟远近走
-    Object.assign(s, { open: a.open || '', more: a.more || '', items, left: items.map((_, i) => i), log: [], back: null, talk: 0, st: 'open' }); if (items.length) K.later(s, 650, 'open'); else K.end(s, false);
+    Object.assign(s, { open: a.open || '', more: a.more || '', items, left: items.map((_, i) => i), log: [], back: null, talk: 0, hit: -999, st: 'open' }); if (items.length) K.later(s, 650, 'open'); else K.end(s, false);
   },
   on: {
     open(s) { if (s.open) tell(s, { say: s.open }); else you(s); }, answer: tell,
@@ -19,13 +18,14 @@ module.exports = Object.assign(K.define('ask', {
     more(s) { const t = s.more; s.more = ''; tell(s, { say: t }); }
   },
   input(s, ev) {
+    if (ev.type === 'down') { const c = s.cam, q = s.prop, a = K.C.px(c, q.d, q.x, q.top), b = K.C.px(c, q.d, q.x, 0); if (ev.y > a.y - 12 && ev.y < b.y + 12 && Math.abs(ev.x - b.x) < 80) { q.hop = 1; s.hit = s.t; K.buzz(s, 'press'); } return; }   // 点那样东西，它抖一下
     if (ev.type !== 'pick' || s.st !== 'you') return; const o = options(s)[ev.i]; if (!o) return; if (o.end) return K.end(s, true);
     const q = o.i == null ? o : s.items[o.i], back = o.i == null ? [] : (q.back || []).filter(b => b && b.t && b.say); s.back = null; s.left = s.left.filter(i => i !== o.i);
-    s.log.push({ me: 1, t: o.t }); s.st = 'think'; K.buzz(s, 'tick'); K.later(s, 450, 'answer', { say: q.say, back: back.length ? back : null });
+    s.log.push({ me: 1, t: o.t }); s.st = 'think'; K.buzz(s, 'press'); K.later(s, 450, 'answer', { say: q.say, back: back.length ? back : null });
   },
   step() {},
   view(s) {
-    const on = s.t < s.talk, move = on && !s.reduced, q = K.propView(s, { mv: { talk: on ? 1 : 0 }, rot: move ? +(Math.sin(s.t / 90) * .045).toFixed(4) : 0 }); if (move) q.lift += Math.abs(Math.sin(s.t / 130)) * .05;
+    const on = s.t < s.talk, move = on && !s.reduced, q = K.propView(s, { mv: { talk: on ? 1 : 0, down: s.t - s.hit < 130 ? 1 : 0 }, rot: move ? +(Math.sin(s.t / 90) * .045).toFixed(4) : 0 }); if (move) q.lift += Math.abs(Math.sin(s.t / 130)) * .05;
     const ask = s.st === 'you' && !s.over;
     return { things: [q], log: s.log.slice(-12), dots: s.st === 'think' ? 1 : 0, options: ask ? options(s).map(o => o.t) : [], prog: { n: s.items.length - s.left.length, of: s.items.length }, hint: ask ? K.hint(s, 'pick', []) : null };
   }

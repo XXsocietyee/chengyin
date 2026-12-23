@@ -12,19 +12,19 @@ module.exports = K.define('toss', {
     if (ev.type === 'move') { s.s0.push([ev.x, ev.y, at]); if (s.s0.length > 7) s.s0.shift(); return; }
     if (ev.type !== 'up' || !s.cur) return;
     const a = s.s0[0], dt = Math.max(30, at - a[2]), vy = (a[1] - ev.y) / dt, vx = (ev.x - a[0]) / dt; s.s0 = null; if (vy < .12) return;
-    const ax = K.clamp(vx / Math.max(.2, vy), -1, 1) * s.D * .62; s.fly = { id: s.cur, u: 0, pw: vy < .4 ? .6 : vy > 4.2 ? 1.45 : 1, ax: Math.abs(ax) < s.prop.w * .34 ? ax * .4 : ax }; s.cur = 0; s.left--; K.tone(s, 520, .07, .1); K.buzz(s, 'tick');
+    const ax = K.clamp(vx / Math.max(.2, vy), -1, 1) * s.D * .62; s.fly = { id: s.cur, u: 0, pw: vy < .4 ? .6 : vy > 4.2 ? 1.45 : 1, ax: Math.abs(ax) < s.prop.w * .34 ? ax * .4 : ax }; s.cur = 0; s.left--; K.tone(s, 520, .07, .1); K.buzz(s, 'press');
   },
   step(s, dt) {
     if (s.cur) { const to = s.s0 ? K.C.toX(s.cam, s.s0[s.s0.length - 1][0], NEARD) : 0, k = 1 - Math.pow(s.s0 ? .6 : .8, dt * 60); s.px += (to - s.px) * k; }
     const F = s.fly; if (!F) return; F.u += dt / .72; if (F.u < 1) return;
     s.fly = null; const ok = F.pw === 1 && Math.abs(F.ax) < s.prop.w * .5; s.last = ok ? 'ok' : 'bad';
-    if (ok) { s.n++; s.prop.hop = 1; K.tone(s, K.note(s.n), .22, .16); K.tone(s, 150, .12, .16); K.buzz(s, 'hit'); K.act(s, 'cheer', 800); K.hop(s, 2); K.puff(s, s.D, F.ax, 3); } else { K.tone(s, 170, .2, .14); K.act(s, 'sad', 800); K.buzz(s, 'bad'); K.puff(s, NEARD + (s.D - NEARD) * F.pw, F.ax, 3); }
+    if (ok) { s.n++; s.prop.hop = 1; K.tone(s, K.note(s.n), .22, .16); K.tone(s, 150, .12, .16); K.buzz(s, 'hit'); K.act(s, 'cheer', 800); K.hop(s, 2); K.puff(s, s.D, F.ax, 3); } else { K.tone(s, 170, .2, .14); K.act(s, 'sad', 800); K.buzz(s, 'lose'); K.puff(s, NEARD + (s.D - NEARD) * F.pw, F.ax, 3); }
     if (s.n >= s.need || s.left <= 0 || s.n + s.left < s.need) return K.later(s, 700, 'fin');
     s.D = K.place(s, DS[Math.min(2, Math.floor(s.n / 2))], s.lv && s.n > 1 ? (s.n % 2 ? 2.5 : -2.5) : 0, .95); K.later(s, 260, 'cur');
   },
   view(s) {
     const img = K.T.itemImg(s.leg.item || s.leg.carry || 'card'), things = [K.propView(s)], y0 = rest(s), c = s.cam, demo = K.demoing(s) && s.cur && !s.s0, u0 = s.t % 1400 / 1400;
-    if (s.cur) things.push(Object.assign({ id: 'i' + s.cur, img, rot: 0 }, K.C.put(c, NEARD, s.px, y0 - .95 + (demo ? Math.sin(Math.min(1, u0 * 1.6) * Math.PI) * 1.1 : 0), 1.9, 1.9)));
+    if (s.cur) things.push(Object.assign({ id: 'i' + s.cur, img, rot: 0 }, K.C.put(c, NEARD, s.px, y0 - .95 + (s.reduced ? 0 : Math.sin(s.t / 420) * .08) + (demo ? Math.sin(Math.min(1, u0 * 1.6) * Math.PI) * 1.1 : 0), 1.9, 1.9)));
     if (s.fly) { const F = s.fly, u = Math.min(1, F.u), d = NEARD + (s.D - NEARD) * u * F.pw, y = y0 + (s.prop.mouth * .95 - y0) * u + Math.sin(u * Math.PI) * 5 * F.pw, z = (.62 + u * .3) * 3; things.push(Object.assign({ id: 'i' + F.id, img, rot: +(u * 6).toFixed(3) }, K.C.put(c, d, F.ax * u, y - z / 2, z, z))); }
     return { things, prog: { n: s.n, of: s.all, need: s.need }, left: s.left, last: s.last, hint: s.cur && !s.s0 ? K.hint(s, 'up', K.spotAt(s, NEARD, 0, y0 + 1)) : null };
   }

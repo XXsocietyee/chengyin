@@ -1,5 +1,4 @@
-/* 对：把它拖远拖近，刚好填进那个影子，一共三个。照原型 play3d.js 的 fit。
-   原型没有输：这里 90 秒还没填完就算没成。 */
+/* 对：把它拖远拖近，刚好填进那个影子，一共三个。照原型 play3d.js 的 fit。不会输。 */
 const K = require('./_kit.js'), R = [[27, .55], [14.5, -.5], [36, -.35], [19, .6]], N = 3, TOL = [1.5, 1.1, .8], FINGER = 46;   // 手指按在身子上，脚在手指下面 46px
 const closest = c => K.clamp(K.C.distY(c, c.h - 80), 12, 46);   // 手指最近能拖到哪；小屏上影子不能比这更近
 function next(s) { const r = R[(s.i + s.lv) % 4]; s.gd = Math.max(r[0], closest(s.cam)); s.gx = r[1] * Math.max(0, s.cam.wide(s.gd) / 2 - 2.6); s.inn = 0; s.st = 'go'; s.idle = 0; }
@@ -15,7 +14,7 @@ module.exports = K.define('fit', {
     if (s.to) { if (s.reduced) { p.d = s.to[0]; p.x = s.to[1]; } else if (Math.hypot(s.to[0] - p.d, s.to[1] - p.x) > .35) K.go(s, s.to[1], s.to[0], dt, 40); else K.stand(s); }
     if (Math.hypot((p.d - s.gd) / (s.gd / 15), (p.x - s.gx) * 1.1) >= TOL[s.lv]) { s.inn = 0; return; }
     s.inn += dt; if (s.inn <= .35) return;
-    s.st = 'ok'; s.i++; s.to = null; p.v = 0; K.act(s, 'cheer', 900); K.hop(s, 2); K.tone(s, K.note(s.i * 2), .3, .16); K.buzz(s, 'hit'); s.prop.hop = 1; K.later(s, 900, 'next');
+    s.st = 'ok'; s.i++; s.to = null; p.v = 0; K.act(s, 'cheer', 900); K.hop(s, 2); K.tone(s, K.note(s.i * 2), .3, .16); K.buzz(s, 'hit'); K.shock(s); K.later(s, 900, 'next');
   },
   view(s) {
     const c = s.cam, on = s.st === 'ok' || s.inn > 0, to = K.spotAt(s, s.gd, s.gx, 0), h = K.hint(s, 'side', K.spotAt(s, s.pet.d, s.pet.x, 1.6));

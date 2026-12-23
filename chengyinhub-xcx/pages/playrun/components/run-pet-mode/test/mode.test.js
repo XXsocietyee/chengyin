@@ -1,12 +1,12 @@
-/* 只在 node 里跑：node test/mode.test.js。六个小游戏各赢一局输一局，路上的事，会说的话。小程序里没有谁引用它。 */
-const assert = require('assert'), G = require('../games/index.js'), L = require('../leg.js'), W = require('../lines.js'), C = require('../cam.js'), space = require('../../run-pet/space.js');
+/* 只在 node 里跑：node test/mode.test.js。六个小游戏各赢一局、能输的输一局，路上的事，会说的话。小程序里没有谁引用它。 */
+const assert = require('assert'), G = require('../games/index.js'), L = require('../leg.js'), W = require('../lines.js'), C = require('../cam.js'), space = require('../../run-pet/space.js'), { TABLE } = require('../../../core/haptic.js');
 const LEG = { turn: { thing: 'gramo', part: 'crank' }, code: { thing: 'telegraph', part: 'knob' }, strike: { thing: 'clock', part: 'hand' }, catch: { thing: 'rail', part: 'rope', count: 7, item: 'card' }, hide: { thing: 'portico', part: 'wing', cover: 'column' }, toss: { thing: 'mailbox', part: 'stamp', count: 7 } };
 /* 会玩的和不会玩的。每 32 毫秒看一眼，返回要喂进去的手势 */
 const BOT = {
-  turn: { win: (s, v, m) => { const p = scr(s, v.hint ? v.hint.at[0] : m.p); m.p = m.p || v.hint.at[0]; m.a = (m.a || 0) + .16; return [{ type: m.on ? 'move' : (m.on = 1, 'down'), x: p.x + Math.cos(m.a) * 60, y: p.y + Math.sin(m.a) * 60 }]; }, lose: () => [] },
+  turn: { win: (s, v, m) => { const p = scr(s, v.hint ? v.hint.at[0] : m.p); m.p = m.p || v.hint.at[0]; m.a = (m.a || 0) + .16; return [{ type: m.on ? 'move' : (m.on = 1, 'down'), x: p.x + Math.cos(m.a) * 60, y: p.y + Math.sin(m.a) * 60 }]; }, lose: null },
   code: { win: (s, v, m) => key(s, m, s.seq[s.k]), lose: (s, v, m) => key(s, m, 1 - s.seq[s.k]) },
   strike: { win: (s, v) => v.dial.hot && s.wait <= 0 ? [{ type: 'down', x: 200, y: 300 }] : [], lose: (s, v) => !v.dial.hot && s.wait <= 0 ? [{ type: 'down', x: 200, y: 300 }] : [] },
-  catch: { win: s => { const q = s.its.filter(q => !q.bad && q.y < 15).sort((a, b) => a.y - b.y)[0]; return q ? [{ type: 'move', x: s.cam.w / 2 + q.x * s.cam.f / s.d, y: 600 }] : []; }, lose: () => [] },
+  catch: { win: s => { const q = s.its.filter(q => !q.bad && q.y < 15).sort((a, b) => a.y - b.y)[0]; return q ? [{ type: 'move', x: s.cam.w / 2 + q.x * s.cam.f / s.d, y: 600 }] : []; }, lose: (s, v, m) => [{ type: m.on ? 'move' : (m.on = 1, 'down'), x: s.cam.w / 2, y: 600 }] },
   hide: { win: s => s.st === 'pick' ? [{ type: 'down', x: s.cam.w * (s.at + .5) / 3, y: 400 }] : [], lose: s => s.st === 'pick' ? [{ type: 'down', x: s.cam.w * ((s.at + 1) % 3 + .5) / 3, y: 400 }] : [] },
   toss: { win: s => s.cur && !s.fly ? flick(s, 160) : [], lose: s => s.cur && !s.fly ? flick(s, 30) : [] }
 };
@@ -14,23 +14,24 @@ const scr = (s, p) => ({ x: s.cam.w / 2 * (1 + p.x), y: s.cam.hor + (s.cam.foot 
 const key = (s, m, long) => { if (s.st !== 'you') { m.t = 0; return []; } if (!s.t0) { if (s.t < (m.w || 0)) return []; m.t = s.t; return [{ type: 'down', x: 200, y: 300 }]; } if (s.t - m.t < (long ? 330 : 90)) return []; m.w = s.t + 120; return [{ type: 'up', x: 200, y: 300 }]; };
 const flick = (s, dy) => [{ type: 'down', x: 195, y: 650, t: 0 }, { type: 'move', x: 195, y: 650 - dy / 2, t: 60 }, { type: 'up', x: 195, y: 650 - dy, t: 100 }];
 function play(id, bot, o) {
-  const g = G.get(id); let s = g.start(Object.assign({ seed: 7, w: 390, h: 844, leg: Object.assign({ play: id }, LEG[id]) }, o)), n = 0; const m = {}, log = [];
-  while (!s.over && n++ < 6000) { const v = g.view(s), was = JSON.stringify(s); bot(s, v, m).forEach(e => { log.push([s.t, e]); s = g.input(s, e); }); const b = JSON.stringify(s); const nx = g.step(s, 32); assert.strictEqual(JSON.stringify(s), b, id + ' step 改了传进来的状态'); assert(was); s = nx;
+  const g = G.get(id); let s = g.start(Object.assign({ seed: 7, w: 390, h: 844, leg: Object.assign({ play: id }, LEG[id]) }, o)), n = 0; const m = {}, log = [], feels = []; let fxi = 0;
+  while (!s.over && n++ < 6000) { const v = g.view(s), was = JSON.stringify(s); bot(s, v, m).forEach(e => { log.push([s.t, e]); s = g.input(s, e); }); const b = JSON.stringify(s); const nx = g.step(s, 32); assert.strictEqual(JSON.stringify(s), b, id + ' step 改了传进来的状态'); assert(was); s = nx; s.fx.forEach(q => { if (q.i > fxi) { fxi = q.i; if (q.k === 'feel') feels.push(q.name); } });
     const all = JSON.stringify(g.view(s)); assert(!/null,null|NaN|Infinity/.test(all), id + ' view 里有坏数'); }
-  return { s, log };
+  return { s, log, feels };
 }
 const rows = [], ok = (name, f) => { try { const r = f(); rows.push([name, '过', r || '']); } catch (e) { rows.push([name, '没过', e.message.split('\n')[0]]); } };
 Object.keys(BOT).forEach(id => {
   ok(id + ' 赢 / 输 / 重放', () => {
-    const a = play(id, BOT[id].win), b = play(id, BOT[id].lose); assert(a.s.over && a.s.over.win, '没赢：' + JSON.stringify(a.s.over)); assert(b.s.over && !b.s.over.win, '没输：' + JSON.stringify(b.s.over));
+    const a = play(id, BOT[id].win), b = BOT[id].lose && play(id, BOT[id].lose); assert(a.s.over && a.s.over.win, '没赢：' + JSON.stringify(a.s.over)); if (b) { assert(b.s.over && !b.s.over.win, '没输：' + JSON.stringify(b.s.over)); assert(b.s.fx.some(q => q.k === 'feel' && q.name === 'stomp'), '输了没震'); }
+    [a, b].forEach(r => r && r.feels.forEach(n => assert(TABLE[n], '震动名字表里没有：' + n)));
     assert.strictEqual(JSON.stringify(play(id, BOT[id].win).s), JSON.stringify(a.s), '重放不一样');
     const g = G.get(id); assert.strictEqual(g.step(a.s, 50), a.s); assert.strictEqual(g.input(a.s, { type: 'down', x: 1, y: 1 }), a.s);
-    return '赢 ' + (a.s.t / 1000).toFixed(1) + ' 秒，输 ' + (b.s.t / 1000).toFixed(1) + ' 秒';
+    return '赢 ' + (a.s.t / 1000).toFixed(1) + ' 秒，' + (b ? '输 ' + (b.s.t / 1000).toFixed(1) + ' 秒' : '不会输') + '，震 ' + [...new Set([...a.feels, ...(b ? b.feels : [])])].join(' ');
   });
   ok(id + ' 二十个种子、三种屏都能赢', () => { for (let i = 0; i < 20; i++) { const z = [[390, 844], [320, 568], [430, 932]][i % 3], r = play(id, BOT[id].win, { seed: i * 991, w: z[0], h: z[1] }); assert(r.s.over && r.s.over.win, '种子 ' + i + ' 屏 ' + z + ' 没赢：' + JSON.stringify(r.s.over)); } });
-  ok(id + ' 不动也会结束，停手五秒有示范', () => { const g = G.get(id); let s = g.start({ seed: 3, leg: Object.assign({ play: id }, LEG[id]) }), seen = 0; assert(true); while (!s.over && s.t < 100000) { s = g.step(s, 100); if (g.view(s).hint) seen++; } assert(s.over, '一直不结束'); assert(seen > 3, '没有示范'); const r = g.start({ seed: 3, reduced: true, leg: LEG[id] }); let q = r, h = null; while (!q.over && !h) { q = g.step(q, 100); h = g.view(q).hint; } assert(h && h.still, 'reduced 时示范没停'); return (s.t / 1000).toFixed(0) + ' 秒封顶'; });
+  ok(id + ' 没有时限：五分钟没人玩还停在示范', () => { const g = G.get(id); let s = g.start({ seed: 3, leg: Object.assign({ play: id }, LEG[id]) }), seen = 0, late = 0; while (!s.over && s.t < 300000) { s = g.step(s, 100); if (g.view(s).hint) { seen++; if (s.t > 240000) late++; } } assert(!s.over, '自己结束了 ' + s.t); assert(seen > 3 && late, '没有示范'); const r = g.start({ seed: 3, reduced: true, leg: LEG[id] }); let q = r, h = null; while (q.t < 20000 && !h) { q = g.step(q, 100); h = g.view(q).hint; } assert(h && h.still, 'reduced 时示范没停'); });
 });
-ok('turn 在屏幕哪儿画圈都算，来回蹭不算', () => { const g = G.get('turn'), go = f => { let s = g.start({ seed: 1, w: 320, h: 568, leg: LEG.turn }); for (let i = 0; i < 1500 && !s.over; i++) { const [x, y] = f(i); s = g.step(g.input(s, { type: i ? 'move' : 'down', x, y }), 32); } return s.over.win; }; [[80, 300], [160, 450], [240, 380]].forEach(c => assert(go(i => [c[0] + 55 * Math.cos(i * .16), c[1] + 55 * Math.sin(i * .16)]), String(c))); assert(!go(i => [100 + i % 8 * 15, 300]), '横着蹭也算了'); assert(!go(i => [160, 300 + (i % 2 ? 40 : 0)]), '上下抖也算了'); });
+ok('turn 在屏幕哪儿画圈都算，来回蹭不算', () => { const g = G.get('turn'), go = f => { let s = g.start({ seed: 1, w: 320, h: 568, leg: LEG.turn }); for (let i = 0; i < 1500 && !s.over; i++) { const [x, y] = f(i); s = g.step(g.input(s, { type: i ? 'move' : 'down', x, y }), 32); } return !!s.over && s.over.win; }; [[80, 300], [160, 450], [240, 380]].forEach(c => assert(go(i => [c[0] + 55 * Math.cos(i * .16), c[1] + 55 * Math.sin(i * .16)]), String(c))); assert(!go(i => [100 + i % 8 * 15, 300]), '横着蹭也算了'); assert(!go(i => [160, 300 + (i % 2 ? 40 : 0)]), '上下抖也算了'); });
 ok('路上：每件事只发生一次，顺序对', () => {
   let m = L.create(), got = []; for (let d = 400; d >= 0; d -= 3) { const r = L.update(m, { thing: 'gramo', part: 'crank', play: 'turn', m: d, m0: 400, arrived: d <= 0 }); m = r.mem; got.push(...r.events.map(e => e.k)); }
   assert.deepStrictEqual(got, ['chat', 'dig', 'near', 'here']);

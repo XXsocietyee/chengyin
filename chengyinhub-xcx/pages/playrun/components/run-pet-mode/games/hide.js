@@ -8,12 +8,12 @@ module.exports = K.define('hide', {
   init(s, leg) { const d = K.C.distRow(s.cam, .6), w = s.cam.wide(d); Object.assign(s, { d, gap: w * .315, back: d + 14, cover: K.T.O[leg.cover] ? leg.cover : 'column', at: 1, goal: 1, round: 0, got: 0, st: 'run', left: 0, peek: 0, pick: -1, ok: 0, w: [0, 0, 0] }); s.pet.d = s.back; begin(s); },
   on: {
     run,
-    tell(s) { if (s.ok) { s.got++; K.act(s, 'cheer', 1200); K.hop(s, 3); K.say(s, 'found'); K.tone(s, 784, .3, .16); K.buzz(s, 'win'); } else { K.act(s, 'poke', 1200); K.hop(s, 1); K.say(s, 'miss'); K.tone(s, 170, .3, .16); K.buzz(s, 'bad'); } },
+    tell(s) { if (s.ok) { s.got++; K.act(s, 'cheer', 1200); K.hop(s, 3); K.say(s, 'found'); K.tone(s, 784, .3, .16); K.buzz(s, 'right'); } else { K.act(s, 'poke', 1200); K.hop(s, 1); K.say(s, 'miss'); K.tone(s, 170, .3, .16); K.buzz(s, 'lose'); } },
     more(s) { if (s.round >= 3 || s.got >= 2) return K.end(s, s.got >= 2); s.pet.x = px(s, s.at); s.pick = -1; begin(s); }
   },
   input(s, ev) {
     if (ev.type !== 'down' || s.st !== 'pick') return; const i = K.clamp(Math.floor(ev.x / (s.cam.w / 3)), 0, 2);
-    s.st = 'show'; s.round++; s.pick = i; s.ok = i === s.at ? 1 : 0; s.w[i] = 1; s.peek = s.at === 2 ? -1 : 1; K.buzz(s, 'tap'); K.tone(s, 210, .1, .14); K.later(s, 260, 'tell'); K.later(s, 1700, 'more');
+    s.st = 'show'; s.round++; s.pick = i; s.ok = i === s.at ? 1 : 0; s.w[i] = 1; s.peek = s.at === 2 ? -1 : 1; K.buzz(s, 'press'); K.tone(s, 210, .1, .14); K.later(s, 260, 'tell'); K.later(s, 1700, 'more');
   },
   step(s, dt) {
     if (s.st === 'run' && s.goal !== s.at && K.go(s, px(s, s.goal), s.back, dt, V0[s.lv] + s.round * 3)) {

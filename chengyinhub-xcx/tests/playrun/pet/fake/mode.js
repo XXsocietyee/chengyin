@@ -3,7 +3,7 @@ const F = {}, IDS = ['turn', 'code', 'strike', 'catch', 'hide', 'toss', 'hop', '
 F['run-pet-mode/games/mini.js'] = `const rnd=s=>{s.seed=(s.seed*16807)%2147483647;return s.seed/2147483647;};
 module.exports=id=>({id,start(o){return{id,seed:(o.seed||1)*97+3,t:0,idle:0,touched:0,n:0,miss:0,on:0,reduced:!!o.reduced,over:null};},
 input(s0,e){if(s0.over)return s0;if(!/^(btn|down|pick)$/.test(e.type)&&!(e.type==='hold'&&e.on))return s0;const s={...s0,idle:0,touched:1};s.t%1000<500?s.n++:s.miss++;if(s.n>=3)s.over={win:true};else if(s.miss>=3)s.over={win:false};return s;},
-step(s0,ms){if(s0.over)return s0;const s={...s0};s.t+=ms;s.idle+=ms;rnd(s);if(s.t>=60000)s.over={win:false,late:true};return s;},
+step(s0,ms){if(s0.over)return s0;const s={...s0};s.t+=ms;s.idle+=ms;rnd(s);return s;},
 view(s){return{pet:{act:s.miss?'sad':'idle',pos:{x:0,near:.8},n:0},things:[{id:'a',img:'o:clock',x:0,near:.5}],prog:{n:s.n,of:3},bar:0,btn:s.over?null:{text:'按'},hint:!s.over&&(!s.touched||s.idle>=5000)?{kind:'tap',at:[{x:0,near:.5}],u:s.reduced?1:s.t%1400/1400,still:s.reduced}:null,over:s.over,fx:[]};}});`;
 IDS.forEach(i => { F['run-pet-mode/games/' + i + '.js'] = `module.exports=require('./mini.js')('${i}');`; });
 F['run-pet-mode/games/index.js'] = `const G={};[${IDS.map(i => `require('./${i}.js')`)}].forEach(g=>{G[g.id]=g;});module.exports={get:i=>G[i]||null,list:()=>Object.keys(G)};`;

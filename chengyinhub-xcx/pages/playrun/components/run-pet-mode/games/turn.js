@@ -1,9 +1,7 @@
-/* 摇：画着圈转，转得匀它才肯动，宠物跟着跳。照原型 play3d.js 的 turn。
-   原型没有输：这里加了 40 秒的上限，到了还没摇动就算没成。 */
+/* 摇：画着圈转，转得匀它才肯动，宠物跟着跳。照原型 play3d.js 的 turn。不会输。 */
 const K = require('./_kit.js'), D = 22.5, NEED = [5, 7, 9];
 const spot = s => [s.prop.d, s.prop.x + s.prop.spin[0], s.prop.spin[1]];
 module.exports = K.define('turn', {
-  max: 40000,
   init(s) { Object.assign(s, { p: null, a0: null, sp: 0, v: 0, got: 0, ph: 0, n: 0, dir: 1, rot: 0 }); K.place(s, D, 1, 1); K.side(s, 15.4); },
   on: {},
   input(s, ev) {

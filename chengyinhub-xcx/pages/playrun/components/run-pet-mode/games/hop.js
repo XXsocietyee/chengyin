@@ -5,7 +5,6 @@ function show(s) { s.st = 'show'; s.k = 0; K.later(s, 650, 'next', 0); }
 function grow(s) { s.seq.push(Math.floor(K.rnd(s) * 4)); show(s); }
 const light = (s, i) => { s.lit[i] = 1; K.tone(s, NOTE[i], .3, .18); K.buzz(s, 'tick'); };
 module.exports = K.define('hop', {
-  max: 120000,
   init(s) {
     const c = s.cam, far = K.C.distRow(c, .56), d = K.C.distRow(c, .88), w = c.wide(d), x = w * .26;
     Object.assign(s, { pads: [[far, -x], [far, x], [d, -x], [d, x]], r: w * .19, need: NEED[s.lv], seq: [], k: 0, lit: [0, 0, 0, 0], fly: null, st: 'show' }); K.place(s, far + 14, 0, .9); s.pet.d = d + 1; s.pet.x = 0; grow(s);
@@ -15,7 +14,7 @@ module.exports = K.define('hop', {
     you(s) { s.st = 'you'; s.idle = 0; K.act(s, 'idle'); },
     land(s) {
       const f = s.fly, p = s.pads[f.i]; s.fly = null; s.pet.d = p[0]; s.pet.x = p[1]; K.squash(s, -3);
-      if (f.then === 'bad') { K.tone(s, 150, .5, .22); K.buzz(s, 'bad'); K.act(s, 'sad'); return K.later(s, 900, 'fin', false); }
+      if (f.then === 'bad') { K.tone(s, 150, .5, .22); K.buzz(s, 'stomp'); K.act(s, 'sad'); return K.later(s, 900, 'fin', false); }
       light(s, f.i); if (f.then === 'shown') return K.later(s, BEAT[s.lv] * .5, 'next', f.arg + 1);
       if (f.then !== 'last') return; if (s.seq.length >= s.need) { K.act(s, 'cheer'); K.later(s, 500, 'fin', true); } else K.later(s, 420, 'grow');
     },
