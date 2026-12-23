@@ -23,4 +23,5 @@
 /* 返回：在场景上面，推近、震动、变暗都碰不到它 */
 #ph>.dz-back{z-index:62}#ph.dz-bk .scr>.tophd{visibility:hidden!important}
 .dz-late{display:none!important}
-:is(.dz__pts,.dz__lead)::before{content:"";position:absolute;left:-24px;right:-24px;top:-44px;bottom:-140px;z-index:-1;pointer-events:none;background:linear-gradient(rgba(8,14,24,0),rgba(8,14,24,var(--low,0)) 44px)}.dz__pts{position:relative;isolation:isolate}.dz__lead{isolation:isolate}
+:is(.dz__pts,.dz__lead)::before{content:"";position:absolute;left:-24px;right:-24px;top:-90px;bottom:-140px;z-index:-1;pointer-events:none;background:linear-gradient(rgba(8,14,24,0),rgba(8,14,24,var(--low,0)) 90px)}.dz__pts{position:relative;isolation:isolate}.dz__lead{isolation:isolate}
+.dz__act{position:relative;z-index:1}
