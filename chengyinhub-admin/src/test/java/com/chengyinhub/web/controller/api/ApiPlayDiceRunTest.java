@@ -1,6 +1,8 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.business.service.IAdvancedGameRuntimeService;
 import com.chengyinhub.business.service.ITopicRouteRuntimeService;
+import com.chengyinhub.common.annotation.RateLimiter;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.exception.ServiceException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -18,6 +20,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -72,7 +75,7 @@ class ApiPlayDiceRunTest {
 
     @Test
     void theWholeStateIsReturnedAsItIs() {
-        assertSame(view, controller.runState("10", null, null, null).get(AjaxResult.DATA_TAG));
+        assertSame(view, controller.runState("10", null, null, null, null).get(AjaxResult.DATA_TAG));
         assertSame(view, controller.runRoll("10", null, null, "end").get(AjaxResult.DATA_TAG));
     }
 
@@ -87,9 +90,45 @@ class ApiPlayDiceRunTest {
     }
 
     @Test
+    void aGameWithoutDiceIsJudgedByItsStation() throws Exception {
+        IAdvancedGameRuntimeService games = mock(IAdvancedGameRuntimeService.class);
+        ReflectionTestUtils.setField(controller, "advancedGameRuntimeService", games);
+        // 有骰子的局不能绕到这条路上来
+        assertEquals("DR_BAD_REQUEST", controller.runCheck("10", "3", null, null, "9004", "1", "{}").get("errorCode"));
+        assertSame(view, controller.runState("10", "3", null, null, "9004").get(AjaxResult.DATA_TAG));
+        verifyNoInteractions(games);
+
+        ObjectNode off = new ObjectMapper().createObjectNode().put("v", 1).put("enabled", false);
+        ObjectNode judged = off.deepCopy().put("judged", true);
+        when(service.diceRunState(any(), any(), any(), any(), any())).thenReturn(off);
+        when(games.checkStep(MEMBER, 3L, TOPIC, 9004L, 1, "{}")).thenReturn(judged);
+        when(games.stepChecks(MEMBER, 3L, TOPIC, 9004L)).thenReturn(judged);
+        http.perform(form(post("/api/play/check/run/check"), "topicId=10&activityId=3&nodeId=9004&seq=1&payload={}")).andExpect(status().isOk());
+        verify(games).checkStep(MEMBER, 3L, TOPIC, 9004L, 1, "{}");
+        assertSame(judged, controller.runState("10", "3", null, null, "9004").get(AjaxResult.DATA_TAG));
+        assertSame(off, controller.runState("10", "3", null, null, null).get(AjaxResult.DATA_TAG));
+        verify(service, never()).diceRunAct(any(), any(), any(), any(), any(), any());
+
+        when(games.checkStep(MEMBER, 3L, TOPIC, 9004L, 2, "{}")).thenThrow(
+                new ServiceException("再等 3 秒", 409).setDetailMessage("DR_WAIT").setData(java.util.Collections.singletonMap("wait", 3)));
+        AjaxResult wait = controller.runCheck("10", "3", null, null, "9004", "2", "{}");
+        assertEquals("DR_WAIT", wait.get("errorCode"));
+        assertEquals("{wait=3}", String.valueOf(wait.get(AjaxResult.DATA_TAG)));
+        assertEquals("DR_BAD_REQUEST", controller.runCheck("10", "3", null, null, "x", "2", "{}").get("errorCode"));
+    }
+
+    @Test
+    void sixtyChecksInTenSecondsPerMember() {
+        RateLimiter limit = java.util.Arrays.stream(ApiPlayCheckController.class.getDeclaredMethods())
+                .filter(method -> "runCheck".equals(method.getName()) && method.isAnnotationPresent(RateLimiter.class))
+                .findFirst().orElseThrow().getAnnotation(RateLimiter.class);
+        assertEquals("10 60 MEMBER", limit.time() + " " + limit.count() + " " + limit.limitType());
+    }
+
+    @Test
     void notLoggedInIsTurnedAwayFirst() {
         doReturn(0L).when(controller).getAppUserId();
-        assertEquals("DR_LOGIN", controller.runState("10", null, null, null).get("errorCode"));
+        assertEquals("DR_LOGIN", controller.runState("10", null, null, null, null).get("errorCode"));
         AjaxResult result = controller.runStart("10", null, null, null);
         assertEquals(401, result.get(AjaxResult.CODE_TAG));
         assertEquals("DR_LOGIN", result.get("errorCode"));
