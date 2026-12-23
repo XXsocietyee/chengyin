@@ -1,8 +1,8 @@
 'use strict'
 // 每个状态：prep 先在假服务器上走到这里，mini 在真页面上走（手指点真的按钮），web 让原型走到同一步。
-// 掷出几点两边都是定好的：开局 15，路上 14，结尾 13（加上带着的东西就过了）。
+// 掷出几点两边都是定好的：开局 15，路上 14，结尾 18（加上带着的东西就过了），LOSE 是没掷过；点数不大于幸运的一律算过，所以 LOSE 不能太小。
 const enter = async (m) => { await m.until('d.storyIntro.show && d.dice.ready', '出发页'); await m.tap('.st-intro__go') }
-const START = 15, MID = 14, END = 13, AFTER = 3   // 骰子长在第 3 站后面，和合同的 rules.js 一样
+const START = 15, MID = 14, END = 18, LOSE = 5, AFTER = 3   // 骰子长在第 3 站后面，和合同的 rules.js 一样
 /** 假服务器上先走过这些 */
 const opened = (s) => { s.dice(START); s.op('start', { pet: 'peng' }); const r = s.run(); if (!r.start.final) s.op('accept', { at: 'start' }); s.op('points', r.suggest || s.run().suggest) }
 const walked = (s, n) => { opened(s); s.stop(n) }
@@ -25,7 +25,9 @@ const atEight = (s) => { walked(s, AFTER); midDone(s); sided(s); s.stop(7) }
 const eight = async (m) => { await enter(m); await m.adv(900); await m.ev(() => { const p = window.M7N.self; if (p.data.chapterGate.show) p.setData({ chapterGate: { show: false } }) }); await inStory(m); await m.stop(); await m.adv(600) }
 const openEnd = async (m) => { await m.scroll('.sd-end', 420); await m.adv(1200); await m.ev(() => 0); await m.until("d.dice.scene === 'duel' || document.querySelector('#phone .sd__hit--end')", '结尾那颗'); if ((await m.now()).scene !== 'duel') await m.tap('.sd__hit--end'); await m.until("d.dice.scene === 'duel'", '掷骰') }
 /** 结局正文讲完，往下到最后一屏 */
-const toLast = async (m, n) => { await eight(m); await openEnd(m); await m.adv(2600); m.srv.dice(n, 2); await m.drag(UP, 240); await m.until("M.part('run-duel') && M.part('run-duel').data.ask || d.dice.scene === 'read' || d.dice.scene === 'ending'", '掷出来'); if ((await m.now()).scene === 'duel') await m.tap('.dz__quit'); await m.until("d.dice.scene === 'read' || d.dice.scene === 'ending'", '结局'); await m.adv(1600); if ((await m.now()).scene === 'read') { await m.ev(() => window.M7N.self.onStoryDone()); await m.until("d.dice.scene === 'ending'", '最后一屏') } }
+const toLast = async (m, n) => { await eight(m); await openEnd(m); await m.adv(2600); m.srv.dice(n, 2); await m.drag(UP, 240); await m.until("M.part('run-duel') && M.part('run-duel').data.ask || d.dice.scene === 'read' || d.dice.scene === 'ending'", '掷出来'); if ((await m.now()).scene === 'duel') await m.tap('.dz__quit'); await m.until("d.dice.scene === 'read' || d.dice.scene === 'ending'", '结局'); await m.adv(1600)
+  const last = "M.part('story-ending') && M.part('story-ending').data.at === 'last'"; if (m.srv.run().ending.replace) return   // 没掷过：整段换掉，直接到最后一屏
+  await m.until("d.dice.scene === 'read' && d.chapter.ending", '原来的结局'); await m.adv(1600); await m.ev(() => window.M7N.self.onStoryDone()); await m.until(last, '最后一屏') }
 
 module.exports = {
   开局等着掷: {
@@ -89,12 +91,12 @@ module.exports = {
   },
   结局: {
     prep: atEight,
-    async mini(m) { await eight(m); await openEnd(m); await m.adv(2600); m.srv.dice(END); await m.drag(UP, 240); await m.until("d.dice.scene === 'read' || d.dice.scene === 'ending'", '结局'); await m.adv(5200) },
+    async mini(m) { await eight(m); await openEnd(m); await m.adv(2600); m.srv.dice(END); await m.drag(UP, 240); await m.until("M.part('story-ending') && M.part('story-ending').data.at === 'solo'", '写过的那句单独一屏'); await m.adv(1300, 32) },   // 只停一秒半，写完那一刻拍
     async web(w) { await w.go('end', END); await cast(w, 4200); await w.until('S.inEnding && S.run.end', '结局'); await w.adv(5200) },
   },
   纪念卡正面: {
     prep: atEight,
-    async mini(m) { await toLast(m, END); await m.until("M.part('story-ending') && M.part('story-ending').data.at === 'last'", '最后一屏'); await m.adv(1600); await m.tap('.se__take'); await m.until("d.dice.scene === 'card'", '纪念卡'); await m.adv(4200) },
+    async mini(m) { await toLast(m, END); await m.adv(1600); await m.tap('.se__take'); await m.until("d.dice.scene === 'card'", '纪念卡'); await m.adv(4200) },
     async web(w) { await w.go('fin'); await w.adv(5200) },
   },
   宠物模式: {
@@ -113,7 +115,7 @@ module.exports = {
   },
   没掷过的结局整段换掉: {
     prep: atEight,
-    async mini(m) { await toLast(m, 2); await m.adv(3000) },
-    async web(w) { await w.go('end', 2); await cast(w, 4200); await w.until('S.inEnding && S.run.end', '结局', 30000); await w.adv(2000); await w.scroll('.ec-last', 260); await w.adv(2600) },
+    async mini(m) { await toLast(m, LOSE); await m.adv(3000) },
+    async web(w) { await w.go('end', LOSE); await cast(w, 4200); await w.until("DICE.cur && DICE.cur.st === 'ask'", '问要不要再掷'); await w.adv(600); await w.ev(() => [...document.querySelectorAll('#ph button')].find((b) => b.textContent.includes('认了')).click()); await w.until('S.inEnding && S.run.end', '结局', 30000); await w.adv(2000); await w.scroll('.ec-last', 260); await w.adv(2600) },
   },
 }

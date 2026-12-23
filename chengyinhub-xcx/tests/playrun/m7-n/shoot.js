@@ -1,5 +1,5 @@
 // 整屏对照图：左网页原型、右小程序真的 pages/play（正文、顶栏、背景、run-stage 和子组件全是真的，数据走 contract/dice-run/mock-server.js）。
-// 用法：node shoot.js --state 开局等着掷 --look stardust    不写 --state 就全出；--look all 或 paper,cyber；--pal red；--out 目录（默认 shots/）；--list 列状态；--only mini|web；--raw 多打印；--proto 原型目录；--with 分支,分支 在 origin/dice/story-real 上先合好这几个再拍（写 all = 题、宠物、骰子、总分支四组；不动你的检出）；--root 另一份检出的 chengyinhub-xcx
+// 用法：node shoot.js --state 开局等着掷 --look stardust    不写 --state 就全出；--look all 或 paper,cyber；--pal red；--out 目录（默认 shots/）；--list 列状态；--only mini|web；--raw 多打印；--eval 式子 拍完在页面里算一下打出来（M、d = 页面数据）；--proto 原型目录；--with 分支,分支 在 origin/dice/story-real 上先合好这几个再拍（写 all = 题、宠物、骰子、总分支四组；不动你的检出）；--root 另一份检出的 chengyinhub-xcx
 // 要先有 origin/proto/dice-run（git fetch origin proto/dice-run:refs/remotes/origin/proto/dice-run），没给 --proto 就自己从那里取。报错会返回 1，图照留。
 'use strict'
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), vm = require('node:vm'), { execFileSync } = require('node:child_process')
@@ -76,8 +76,9 @@ async function mini(br, ctx, name, look, o) {
       async stop() { const n = srv.done.size + 1; srv.stop(n); await page.evaluate(() => { window.M7N.self.loadData() }); await page.evaluate(() => window.M7N.vt.adv(900, 64)) },
       /** 把正文滚到这个东西离屏幕顶 y 的地方 */
       async scroll(sel, y) { const ok = await page.evaluate(([s, t]) => { const e = document.querySelector('#phone ' + s), r = document.querySelector('#phone .chfull__scroll'); if (!e || !r) return false; r.scrollTop += e.getBoundingClientRect().top - t; r.dispatchEvent(new Event('scroll')); return true }, [sel, y]); if (!ok) throw new Error('正文里没有 ' + sel); await m.adv(64) },
+      is: (cond) => page.evaluate((c) => { const M = window.M7N, d = M.self.data; return !!new Function('M', 'd', 'return (' + c + ')')(M, d) }, cond),
       /** 走时间直到条件成立；条件是在网页里跑的字符串，M = M7N，d = 页面数据 */
-      async until(cond, why, ms = 20000) { for (let t = 0; t <= ms; t += 128) { if (await page.evaluate((c) => { const M = window.M7N, d = M.self.data; return !!new Function('M', 'd', 'return (' + c + ')')(M, d) }, cond)) return; await m.adv(128, 64) } throw new Error('等不到：' + (why || cond) + ' 现在 ' + JSON.stringify(await m.now())) } }
+      async until(cond, why, ms = 20000) { for (let t = 0; t <= ms; t += 128) { if (await m.is(cond)) return; await m.adv(128, 64) } throw new Error('等不到：' + (why || cond) + ' 现在 ' + JSON.stringify(await m.now())) } }
     await st.mini(m); if (o.eval) console.log(JSON.stringify(await page.evaluate((c) => new Function('M', 'd', 'return (' + c + ')')(window.M7N, window.M7N.self.data), o.eval), null, 1))
     await page.evaluate(() => window.SHOT.run(0)); await page.evaluate(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)) }))
     return { png: await page.screenshot(), notes: { lost: [...lost], errors: [...new Set(errors)], rep: await page.evaluate(() => ({ err: window.M7N.err, e: window.SHOT.report().errors, misses: Object.keys(window.M7N.misses), fonts: window.M7N.fonts })) } }
