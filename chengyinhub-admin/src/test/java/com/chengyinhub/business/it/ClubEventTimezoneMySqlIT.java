@@ -65,7 +65,8 @@ import static org.mockito.Mockito.when;
  * 「这场活动的时区」与月历的洛杉矶月界走真 SQL。
  *
  * <p>cms_activity / club 建表取自 sql/base_schema_20260818.sql,系列两表取自
- * migration_club_role_event_ops_20260823.sql + migration_club_host_reservation_20261109.sql,
+ * migration_club_role_event_ops_20260823.sql + migration_club_waitlist_offer_window_20260911.sql
+ * + migration_club_host_reservation_20261109.sql,
  * 时区列由本 PR 的 migration_20261222_club_event_timezone.sql 加上(真执行两遍)。
  */
 class ClubEventTimezoneMySqlIT {
@@ -105,7 +106,8 @@ class ClubEventTimezoneMySqlIT {
             jdbc.execute(createStatement(eventOpsDdl, table));
         }
         try (Connection c = open()) {
-            ItSchema.applyMigrations(c, "sql/migration_club_host_reservation_20261109.sql");
+            ItSchema.applyMigrations(c, "sql/migration_club_waitlist_offer_window_20260911.sql",
+                    "sql/migration_club_host_reservation_20261109.sql");
         }
 
         Configuration cfg = new Configuration();
@@ -219,7 +221,8 @@ class ClubEventTimezoneMySqlIT {
         assertEquals(1, activities.updateCmsActivityByOwner(zone));
         assertEquals("Europe/Berlin", jdbc.queryForObject("select timezone from cms_activity where id = ?",
                 String.class, plain.getId()));
-        assertNull(activities.selectCmsActivityById(plain.getId()).getTimezone(), "通用读不带新列,旧读路径不变");
+        assertEquals("Europe/Berlin", new ClubEventTimezoneResolver(activities).zoneIdOf(plain.getId()),
+                "单场活动没有系列:只看活动列");
     }
 
     private static CmsActivity activity(String name, Date start, String zone) {
