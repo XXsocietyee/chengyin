@@ -6,7 +6,7 @@ const DIR = path.resolve(__dirname, '../../../pages/playrun/components/run-card'
 
 function runtime() {
   const cache = {};
-  const load = (p) => { if (cache[p]) return cache[p].exports; const m = cache[p] = { exports: {} }; new Function('module', 'exports', 'require', 'wx', 'Component', SRC[p])(m, m.exports, (r) => load(norm(p, r)), window.wx, window.Component); return m.exports; };
+  const load = (p) => { if (cache[p]) return cache[p].exports; const m = cache[p] = { exports: {} }; new Function('module', 'exports', 'require', 'wx', 'Component', 'Behavior', SRC[p])(m, m.exports, (r) => load(norm(p, r)), window.wx, window.Component, (b) => b); return m.exports; };
   const norm = (from, r) => { const a = from.split('/').slice(0, -1); r.split('/').forEach((s) => { if (s === '..') a.pop(); else if (s !== '.') a.push(s); }); return a.join('/'); };
   window.LOAD = load;
   window.LOG = { events: [], sets: 0, saves: 0 };
@@ -31,7 +31,7 @@ function runtime() {
     let def; window.Component = (d) => { def = d; }; delete cache[comp + 'index.js']; load(comp + 'index.js');
     const tree = parse(SRC[comp + 'index.wxml']), c = { data: JSON.parse(JSON.stringify(def.data)), state: {}, _old: {} };
     Object.keys(def.properties).forEach((k) => { c.data[k] = k in props ? props[k] : def.properties[k].value; });
-    Object.assign(c, def.methods);
+    (def.behaviors || []).concat(def).forEach((x) => Object.assign(c, x.methods));
     c.triggerEvent = (n, d) => { window.LOG.events.push([n, d]); };
     const inst = (el) => ({ setStyle: (s) => { Object.assign(el.style, s); }, getBoundingClientRect: () => el.getBoundingClientRect() });
     const owner = { getState: () => c.state, selectComponent: (s) => { const e = host.querySelector(s); return e && inst(e); }, callMethod: (n, d) => setTimeout(() => c[n](d), 0), requestAnimationFrame: (f) => requestAnimationFrame(f) };
@@ -59,7 +59,7 @@ function page(o) {
   if (o.ink) src['_stub-ink.js'] = o.ink;
   const css = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8') + fs.readFileSync(path.join(DIR, 'trio/index.wxss'), 'utf8');
   const safe = JSON.stringify(src).replace(/</g, '\\u003c');
-  return '<!DOCTYPE html><meta charset="utf-8"><style>@font-face{font-family:Rub;src:url(/fonts/mashan.woff2)}html,body{margin:0;height:100%;overflow:hidden}#host{position:relative;width:100vw;height:100vh;font-family:-apple-system,"PingFang SC","Noto Sans CJK SC","WenQuanYi Zen Hei",sans-serif}' + css + '</style><div id="host"></div><script>window.SAFE=' + JSON.stringify(o.safe) + ';window.ASSET=function(s){return /^sample\\//.test(s)?"/"+s:s};var getDate=function(){return new Date()};var SRC=' + safe + ';(' + runtime.toString() + ')();</script>';
+  return '<!DOCTYPE html><meta charset="utf-8"><style>@font-face{font-family:Rub;src:url(/fonts/mashan.woff2)}html,body{margin:0;height:100%;overflow:hidden}#host{position:relative;width:100vw;height:100vh;font-family:-apple-system,"PingFang SC","Helvetica Neue","Noto Sans SC",sans-serif}' + css + '</style><div id="host"></div><script>window.SAFE=' + JSON.stringify(o.safe) + ';window.ASSET=function(s){return /^sample\\//.test(s)?"/"+s:s};var getDate=function(){return new Date()};var SRC=' + safe + ';(' + runtime.toString() + ')();</script>';
 }
 
 module.exports = { page, DIR };

@@ -25,6 +25,7 @@ function ruler() {
 }
 
 Component({
+  behaviors: [sky.behavior],
   properties: {
     show: { type: Boolean, value: false },
     look: { type: String, value: 'stardust' },
@@ -36,7 +37,7 @@ Component({
     petName: { type: String, value: '' },
   },
   data: {
-    on: false, arm: '', sky: false, back: false, busy: '', art: '', artBad: false, noteArt: '', photoOk: true, petOk: true,
+    on: false, arm: '', back: false, busy: '', art: '', artBad: false, noteArt: '', photoOk: true, petOk: true,
     fit: {}, head: null, front: null, reverse: null, acts: [], vars: '',
   },
   observers: {
@@ -44,17 +45,17 @@ Component({
   },
   lifetimes: {
     attached() { this._live = true; this._sync(); },
-    detached() { this._live = false; this._job = 0; clearTimeout(this._timer); clearTimeout(this._slow); this._plan = null; },
+    detached() { this._live = false; this._job = 0; clearTimeout(this._timer); clearTimeout(this._slow); clearTimeout(this._ring); this._plan = null; },
   },
   pageLifetimes: {
     show() { if (this._hint) { this._hint.last = Date.now(); this._plan_hint(); } },
     hide() { clearTimeout(this._timer); },
     resize() { this._key = ''; this._sync(); },
   },
-  methods: Object.assign({}, sky.methods, {
+  methods: {
     _sync() {
       if (!this._live) return;
-      if (!this.data.show) { this._key = ''; clearTimeout(this._timer); clearTimeout(this._slow); this._job = 0; if (this.data.on) this.setData({ on: false, arm: '', busy: '' }); return; }
+      if (!this.data.show) { this._key = ''; clearTimeout(this._timer); clearTimeout(this._slow); clearTimeout(this._ring); this._job = 0; if (this.data.on) this.setData({ on: false, arm: '', busy: '' }); return; }
       const p = this.data;
       const d = model.normalize(p.data, { pal: p.pal, petName: p.petName });
       const key = JSON.stringify([d, p.look, p.pal, p.reduced]);
@@ -75,7 +76,7 @@ Component({
       const tones = plan.dice.map((q) => tint.readable(card.dice[mini.tone(q.die)].num, card.face, 3));
       this._sky = sky.ok(this);
       this.setData({
-        sky: this._sky, fit, busy: '', art: '', artBad: false, noteArt: '', photoOk: true, petOk: true,
+        fit, busy: '', art: '', artBad: false, noteArt: '', photoOk: true, petOk: true,
         vars: '--ink:' + card.pageInk + ';--bg:' + card.bg + ';--soft:' + tint.alpha(card.pageInk, 0.08) + ';--line:' + tint.alpha(card.pageInk, 0.14) + ';--card-ink:' + card.ink + ';--card-mute:' + card.mute + ';--card-acc:' + card.acc + ';--card-mid:' + card.mid + ';',
         head: d.kicker || d.take ? { kicker: d.kicker, take: d.take } : null,
         fitCard: 'left:' + px(fit.cardLeft) + ';top:' + px(fit.cardTop) + ';transform:scale(' + fit.scale.toFixed(4) + ');',
@@ -99,7 +100,7 @@ Component({
       const q = model.backPlan(b, !!(d.sideSaid || b.note));
       const cn = '一二三四五六七八九十';
       return {
-        map: b.map, mapCss: 'height:' + q.mapH + 'px;', chsCss: 'top:' + q.chsTop + 'px;', footCss: 'top:' + q.footTop + 'px;',
+        map: b.map, mapCss: 'height:' + q.mapH + 'px;', chsCss: 'top:' + q.chsTop + 'px;', footCss: 'top:' + (q.footTop - 6) + 'px;',
         chapters: b.chapters.slice(0, 12).map((t, i) => ({ k: 'c' + i, n: cn[i] || String(i + 1), t, css: 'width:' + q.chapterW + 'px;' })),
         said: d.sideSaid ? d.sideSaid.text : '', photos: d.sideSaid ? [] : b.photos.map((u, i) => ({ k: 'p' + i, u })), note: d.sideSaid || b.photos.length ? '' : b.note,
       };
@@ -118,9 +119,9 @@ Component({
       if (d.sideSaid) {
         share.layer(268, 74, want, (ctx, t) => {
           const m = draw.INK.measurer(ctx, d.font);
-          const fs = draw.INK.fit(m, d.sideSaid, { width: 256, height: 60, max: 26, min: 14 });
-          const l = draw.INK.layout(m, d.sideSaid, { fs, width: 256 });
-          ctx.translate(6, 7 + (60 - l.h) / 2);
+          const fs = draw.INK.fit(m, d.sideSaid, { width: 240, height: 60, max: 26, min: 14 });
+          const l = draw.INK.layout(m, d.sideSaid, { fs, width: 240 });
+          ctx.translate(14, 7 + (60 - l.h) / 2);
           draw.INK.paint(ctx, l, { look: plan.skin.look, pal: plan.pal, colors: { ink: plan.skin.ink, bg: plan.skin.mid }, p: 1, font: d.font, off: t.off, scale: t.scale });
         }).then((noteArt) => { if (mine()) this.setData({ noteArt }); }).catch(() => {});
       }
@@ -133,7 +134,8 @@ Component({
       this.setData({ on: true, back: false, arm: this._sky ? '' : still ? 'still' : 'spin' }, () => {
         if (this._live && this._sky) this._skyArm(still ? 'still' : 'spin');
       });
-      if (!still) this._feel('card-in');
+      clearTimeout(this._ring);
+      if (!still) this._ring = setTimeout(() => this._feel('card-in'), 900);
       /* 转动没回话也不能把流程卡住 */
       clearTimeout(this._slow);
       this._slow = setTimeout(() => this.onLanded(), still ? 60 : 3000);
@@ -162,8 +164,9 @@ Component({
     onTouched() { if (this._hint) this._hint.touched = true; clearTimeout(this._timer); },
     onTurn(e) { this._feel(e && e.tap ? 'card-flip' : 'card-snap'); },
     onFace(e) { const back = !!(e && e.back); if (this._live && back !== this.data.back) this.setData({ back }); },
+    /* WebView 的轻点在 turn.wxs 里认，这里只管 Skyline */
+    onTapCard() { if (this._sky) this._skyTap(); },
     _feel(name) { this.triggerEvent('feel', { name }); },
-    noop() {},
 
     onPhotoBad() { this.setData({ photoOk: false }); },
     onPetBad() { this.setData({ petOk: false }); },
@@ -190,5 +193,5 @@ Component({
         this.triggerEvent('act', { type: 'share-failed', payload: {} });
       });
     },
-  }),
+  },
 });

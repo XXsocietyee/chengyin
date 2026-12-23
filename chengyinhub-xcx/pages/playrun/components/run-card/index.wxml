@@ -8,8 +8,8 @@
   <view class="rc__fit" style="{{fitCard}}">
     <view class="rc__drop">
       <pan-gesture-handler worklet:ongesture="onPan">
-        <view class="rc__card" data-k="{{fit.scale}}" arm="{{arm}}" change:arm="{{turn.arm}}"
-              bindtouchstart="{{sky ? '' : turn.start}}" catchtouchmove="{{sky ? '' : turn.move}}" bindtouchend="{{sky ? '' : turn.end}}" bindtouchcancel="{{sky ? '' : turn.end}}" bindtap="onTapSky"
+        <view class="rc__card {{back ? 'is-back' : ''}}" data-k="{{fit.scale}}" arm="{{arm}}" change:arm="{{turn.arm}}"
+              bindtouchstart="{{turn.start}}" catchtouchmove="{{turn.move}}" bindtouchend="{{turn.end}}" bindtouchcancel="{{turn.end}}" bindtap="onTapCard"
               aria-role="group" aria-label="{{back ? '纪念卡背面，轻点翻回正面' : '纪念卡，轻点翻面'}}">
           <view class="rc__face rc__front" style="{{front.face}}" aria-hidden="{{back}}">
             <image wx:if="{{front.photo && photoOk}}" class="rc__photo" style="{{front.photoBox}}" src="{{front.photo}}" mode="aspectFill" binderror="onPhotoBad" aria-hidden="true" />
