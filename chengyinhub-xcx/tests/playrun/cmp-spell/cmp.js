@@ -22,6 +22,8 @@ const COMMON = () => {
   let el = null;
   window.F = { down(p) { el = document.elementFromPoint(p[0], p[1]); SEND(el, 'down', p); }, move(p) { if (el) SEND(el, 'move', p); }, up(p) { if (el) SEND(el, 'up', p); el = null; } };
 };
+// 毛笔字先装好再截，没装上就直接报错，不拿替代字体充数
+const FONT = async (L) => { for (const f of L) { const r = await document.fonts.load(`40px ${f}`, '渡口'); if (!r.length || r[0].status !== 'loaded') throw new Error('字体没装上：' + f); } };
 const SIDE = {
   proto: {
     tile: (t) => { const e = [...document.querySelectorAll('.sp-t button')].find((b) => b.textContent === t && !b.classList.contains('out')), r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; },
@@ -83,6 +85,7 @@ async function main() {
     const q = await b.newPage({ viewport: { width: 1300, height: 900 } }); q.on('pageerror', (e) => errs.push('原型：' + e.message)); await q.clock.install({ time: 1.7e12 }); await q.goto(`http://127.0.0.1:${srv.address().port}/index.html`); await q.clock.pauseAt(1.7e12 + 6e4); await q.clock.runFor(1000);
     await q.evaluate(([l, c, w, m, more]) => { Element.prototype.setPointerCapture = Element.prototype.releasePointerCapture = () => {}; window.SEND = (el, t, p) => el.dispatchEvent(new PointerEvent('pointer' + t, { pointerId: 91, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, buttons: t === 'up' ? 0 : 1, clientX: p[0], clientY: p[1] })); RP.set(0, l, c === 'default' ? '' : c);
       if (w) { const o = JN.kinds.spell.open; JN.kinds.spell.open = (x) => { const t = [...w]; x.data = Object.assign({}, x.data, { text: w, miss: m, ans: m.map((i) => t[i]).join(''), pool: m.map((i) => t[i]).concat([...more]) }); o(x); }; } RP.q('spell'); }, [look, pal, WORD, MISS, MORE]);
+    await q.evaluate(FONT, ['Rub']);
     await q.evaluate(COMMON); for (let i = 0; i < 300 && !(await q.evaluate(() => !!JN.X())); i++) await q.clock.runFor(16);
     from = await q.evaluate(() => { const L = []; JN.X().story.forEach((s) => { const l = L[s.ln] || (L[s.ln] = { text: '', x: s.x, y: s.t, z: s.z, h: s.h, lh: s.h, w: 0 }); l.text += s.c; l.w = s.x + s.w - l.x; }); return L.filter(Boolean); });
     story = await q.evaluate(() => { const r = document.querySelector('#ph').getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; });
@@ -93,9 +96,10 @@ async function main() {
     fs.writeFileSync(html, buildPage(path.join(XCX, 'pages/playrun/components/q-shell')).html + `<style>@font-face{font-family:CyMaShan;src:url(data:font/woff2;base64,${font('mashan')});font-display:block}@font-face{font-family:CyWenKai;src:url(data:font/woff2;base64,${font('wenkai-sub')});font-weight:400 700;font-display:block}</style>`);
     const s = await b.newPage({ viewport: { width: 390, height: 844 } }); s.on('pageerror', (e) => errs.push('小程序：' + e.message)); await s.route(/pets5-1\/peng\//, (r) => r.fulfill({ path: path.join(SITE, 'pet', /(\w+)@/.exec(r.request().url())[1] + '.webp'), contentType: 'image/webp', headers: { 'access-control-allow-origin': '*' } }));
     await s.goto('file://' + html); await s.evaluate(COMMON); await s.evaluate(back(look, pal));
+    await s.evaluate(FONT, ['CyMaShan', 'CyWenKai']);
     await s.evaluate(async ([l, c, lines, w, m, more]) => {
       window.SEND = (el, t, p) => { const x = new Touch({ identifier: 1, target: el, clientX: p[0], clientY: p[1] }); el.dispatchEvent(new TouchEvent({ down: 'touchstart', move: 'touchmove', up: 'touchend' }[t], { bubbles: true, cancelable: true, touches: t === 'up' ? [] : [x], changedTouches: [x] })); };
-      await document.fonts.load('40px CyMaShan', '渡口'); await document.fonts.load('40px CyWenKai', '渡口'); await SHOT.open({ scene: 'walk-spell', look: l, pal: c }); BACK(document.getElementById('phone'));
+      await SHOT.open({ scene: 'walk-spell', look: l, pal: c }); BACK(document.getElementById('phone'));
       const L = SHOT.live, d = L.s.properties.data; let kit = d.kit;
       if (w) { const t = [...w]; kit = { type: 'hangman', sessionId: 's1', version: 1, inputMode: 'pool', title: kit.title, slots: t.map((ch, i) => (m.includes(i) ? { i, kind: 'BLANK', ch: '' } : { i, kind: 'PREFILLED', ch })), pool: m.map((i) => t[i]).concat([...more]), solved: false, feedback: '', wrongFeedback: '', failureSeq: 0, mistakeCooldownSec: 0 }; L.opt.answer = w; L.kit = kit; }
       L.s.setProps({ show: false }); L.s.setProps({ show: true, data: Object.assign({}, d, { kit, from: lines }) });
