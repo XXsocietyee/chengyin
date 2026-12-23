@@ -45,11 +45,20 @@ function judge(n, need, plus, luck) {
 }
 
 function create(cfg, stops) {
-  return { cfg: Object.assign({}, DEF, cfg), stops, stat: null, pet: null, start: null, mid: null, end: null, points: null, deeds: [], gifts: [], items: [], gone: [], passes: {}, swaps: 0, judge: null, missed: [], hinted: [], log: [], tally: { first: 0, wrong: 0, act: 0 }, done: [], side: null, heals: { hp: 0, sta: 0 } }
+  return { cfg: Object.assign({}, DEF, cfg), stops, now: 1, over: false, stat: null, pet: null, start: null, mid: null, end: null, points: null, deeds: [], gifts: [], items: [], gone: [], passes: {}, swaps: 0, judges: {}, judgeAt: null, missed: [], hinted: [], log: [], tally: { first: 0, wrong: 0, act: 0 }, done: [], side: null, heals: { hp: 0, sta: 0 } }
 }
 const zero = r => r.stat ? ['hp', 'sta'].filter(k => r.stat[k] === 0) : []
-/** 路上那一掷有没有：有支线就有；只有线索、开局又没赢到，也有 */
-const hasMid = r => r.cfg.hasSide || (r.cfg.hasClue && !!r.start && !r.start.ok)
+/** 路上那一掷有没有：骰子放的那一站走过，而且有支线；或者只有线索、开局又没赢到。
+    那一站被分支绕过去了，这一局就没有路上那一掷，也没有支线 */
+const hasMid = r => r.done.includes(r.cfg.afterStop) && (r.cfg.hasSide || (r.cfg.hasClue && !!r.start && !r.start.ok))
+/** 现在该去哪一站、这条路走完没有，由服务器的走站引擎说了算（走到终点站就是走完，不要求每一站都走过）。
+    站号是这一站在全部站里的固定序号。没给就当直线：下一个没走的，全走过就是走完 */
+function road(r, o) {
+  if (o.over !== undefined || o.next !== undefined) { r.over = !!o.over; r.now = r.over ? 0 : o.next; return }
+  r.over = r.done.length === r.stops; r.now = 0
+  for (let i = 1; i <= r.stops && !r.over && !r.now; i++) if (!r.done.includes(i)) r.now = i
+}
+const reached = (r, s) => s === r.now || r.done.includes(s)
 const open = r => r.mid && !r.mid.final ? 'mid' : r.end && !r.end.final ? 'end' : ''
 function phase(r) {
   if (!r.start) return 'START'
@@ -60,12 +69,11 @@ function phase(r) {
 /** 现在能掷哪一颗，没有就是空 */
 function canRoll(r) {
   if (phase(r) !== 'PLAY' || zero(r).length) return ''
-  if (!r.mid && hasMid(r) && r.done.includes(r.cfg.afterStop)) return 'mid'
-  if (r.done.length === r.stops && (r.mid || !hasMid(r))) return 'end'
-  return ''
+  if (!r.mid && hasMid(r)) return 'mid'
+  return r.over ? 'end' : ''
 }
-function throwDie(r, at, n) {
-  const list = bonus(at, { hp: r.stat.hp, deeds: r.deeds, startOk: r.start.ok, sideDone: !!(r.side && r.side.done) })
+function throwDie(r, at, n, same) {
+  const list = same || bonus(at, { hp: r.stat.hp, deeds: r.deeds, startOk: r.start.ok, sideDone: !!(r.side && r.side.done) })
   const need = at === 'mid' ? r.cfg.midNeed : r.cfg.endNeed, luck = r.stat.luck
   return Object.assign({ n, need, luck, bonus: list }, judge(n, need, list.reduce((s, b) => s + b.n, 0), luck))
 }
@@ -157,16 +165,17 @@ function core(r, o, die) {
     case 'stop': {
       if (!r.points) throw err('DR_ORDER')
       if (r.done.includes(o.stop)) return r
-      r.done.push(o.stop)
+      r.done.push(o.stop); road(r, o)
       if (o.skip) return r
-      if (!r.cfg.staStops || r.cfg.staStops.includes(o.stop)) r.stat.sta = Math.max(0, r.stat.sta - 1)
+      /* 走到终点站那一次不扣，免得撞球挡在结局前面 */
+      if (!r.over && (!r.cfg.staStops || r.cfg.staStops.includes(o.stop))) r.stat.sta = Math.max(0, r.stat.sta - 1)
       if (o.clean && GRADED.includes(o.kind) && (!r.cfg.luckStops || r.cfg.luckStops.includes(o.stop))) r.stat.luck = Math.min(CAP.luck, r.stat.luck + 1)
       return r
     }
     case 'deed': {
       if (!r.points) throw err('DR_ORDER')
       if (!Number.isInteger(o.stop) || o.stop < 1 || o.stop > r.stops) throw err('DR_BAD_REQUEST')
-      if (o.stop > r.done.length + 1) throw err('DR_ORDER')
+      if (!reached(r, o.stop)) throw err('DR_ORDER')
       if (r.deeds.includes(o.stop)) return r
       r.deeds.push(o.stop)
       /* 小游戏奖励，每站一次。hint 由服务器自己查：这一站的题有没有还没看过的提示，手机传的不算 */
@@ -191,7 +200,7 @@ function core(r, o, die) {
       if (d.final) throw err(d.ok || d.luck > 0 ? 'DR_SETTLED' : 'DR_NO_LUCK')
       r.stat.luck = 0
       const first = { n: d.n, total: d.total, luck: d.luck }
-      r[o.at] = Object.assign(throwDie(r, o.at, die()), { rerolled: true, first })
+      r[o.at] = Object.assign(throwDie(r, o.at, die(), d.bonus), { rerolled: true, first })
       settle(r, o.at)
       return r
     }
@@ -217,7 +226,7 @@ function core(r, o, die) {
       if (r.side.done || o.seq < r.side.tries) return r
       if (o.seq > r.side.tries) throw err('DR_BAD_REQUEST')
       r.side.tries++
-      if (o.right) { r.side.done = true; if (r.side.tries === 1 && GRADED.includes(o.kind)) r.stat.luck = Math.min(CAP.luck, r.stat.luck + 1) } else if (GRADED.includes(o.kind)) r.stat.hp = Math.max(0, r.stat.hp - 1)
+      if (o.right) { r.side.done = true; if (r.side.tries === 1 && GRADED.includes(o.kind) && !isMiss(r, 0)) r.stat.luck = Math.min(CAP.luck, r.stat.luck + 1) } else if (GRADED.includes(o.kind)) r.stat.hp = Math.max(0, r.stat.hp - 1)
       return r
     }
     /* 逐项判题。o.answer 是服务器自己从这一局冻住的题里拿的，手机不传 */
@@ -225,11 +234,11 @@ function core(r, o, die) {
       if (!r.points) throw err('DR_ORDER')
       const f = JUDGE[o.kind], side = o.stop === 0; if (!f) throw err('DR_BAD_REQUEST')
       if (side ? r.side && r.side.done : r.done.includes(o.stop)) return r
-      if (side ? !r.side : o.stop !== r.done.length + 1) throw err('DR_ORDER')
-      const j = r.judge && r.judge.stop === o.stop ? r.judge : { stop: o.stop, kind: o.kind, seq: 0, result: '', bad: [], done: o.kind === 'match' ? { pairs: [] } : o.kind === 'sorting' ? { placement: {}, cats: {} } : o.kind === 'spell' ? { text: '' } : { order: [] } }
+      if (side ? !r.side : o.stop !== r.now) throw err('DR_ORDER')
+      const j = r.judges[o.stop] || { stop: o.stop, kind: o.kind, seq: 0, result: '', bad: [], done: o.kind === 'match' ? { pairs: [] } : o.kind === 'sorting' ? { placement: {}, cats: {} } : o.kind === 'spell' ? { text: '' } : { order: [] } }
       if (o.seq < j.seq || j.result === 'solved') return r
       if (o.seq > j.seq) throw err('DR_BAD_REQUEST')
-      const v = f(o.answer, j.done, o); r.judge = j; j.seq++; j.bad = v.bad; j.result = v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step'
+      const v = f(o.answer, j.done, o); r.judges[o.stop] = j; r.judgeAt = o.stop; j.seq++; j.bad = v.bad; j.result = v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step'
       if (v.bad.length) { r.tally.wrong++; if (!isMiss(r, o.stop)) r.missed.push(o.stop); if (!r.cfg.safeStops.includes(o.stop)) r.stat.hp = Math.max(0, r.stat.hp - 1) }
       return r
     }
@@ -238,7 +247,7 @@ function core(r, o, die) {
       if (!r.points) throw err('DR_ORDER')
       if (o.seq < r.swaps) return r
       if (o.seq > r.swaps) throw err('DR_BAD_REQUEST')
-      if (o.stop !== r.done.length + 1 || !o.hint || r.passes[o.stop]) throw err('DR_ORDER')
+      if (o.stop !== r.now || !o.hint || r.passes[o.stop]) throw err('DR_ORDER')
       if (r.stat.luck < 1) throw err('DR_NO_LUCK')
       r.stat.luck--; r.swaps++; r.passes[o.stop] = 1; return r
     }
@@ -260,9 +269,10 @@ function core(r, o, die) {
     default: throw err('DR_BAD_REQUEST')
   }
 }
+const shown = j => j.kind === 'sorting' ? Object.assign({}, j, { done: { placement: j.done.placement } }) : j
 /** 对外的样子（只有数，不含文字） */
 function view(r) {
   const s = JSON.parse(JSON.stringify(r))
-  return { pet: s.pet, phase: phase(r), canRoll: canRoll(r), stat: s.stat, zero: zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), gifts: s.gifts, items: s.items.map(i => Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, judge: s.judge && Object.assign(s.judge, s.judge.kind === 'sorting' ? { done: { placement: s.judge.done.placement } } : {}), log: s.log, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }
+  return { pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), gifts: s.gifts, items: s.items.map(i => Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, judge: s.judgeAt === null ? null : shown(s.judges[s.judgeAt]), judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, shown(j)])), log: s.log, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }
 }
 module.exports = { LOGTEXT, BAG, LOG, ITEMS, GIVE, JUDGE, CAP, MIN, PETS, GRADED, DEF, base, suggest, pointsOk, bonus, judge, create, step, view }

@@ -32,16 +32,16 @@ function kindOf(kit, look) {
   }
   if (k.type === 'hangman') return k.inputMode === 'pool' && toList(k.pool).length && toList(k.slots).length ? 'spell' : '';
   if (k.type === 'sort') { const o = toList(k.items); return o.length > 1 && !o.some((x) => x && x.img) ? 'order' : ''; }
-  if (k.type === 'match') return toList(k.left).length > 1 && toList(k.left).length === toList(k.right).length ? 'match' : '';
+  if (k.type === 'match') return toList(k.left).length > 1 && toList(k.left).length <= toList(k.right).length ? 'match' : '';   // 右边可以多出几条
   if (k.type === 'classify') return toList(k.bins).length > 1 && toList(k.items).length ? 'sorting' : '';
   if (k.type === 'branch') return !k.ended && toList(k.options).length > 1 ? 'story' : '';
   return '';
 }
 
-/** 这一站的逐项判结果；没开掷骰、换了站、还没判过都是 null */
+/** 这一站判到哪了。每站一份，换手机、主线支线来回都从这里摆；没开掷骰、还没判过是 null */
 function judged(extra) {
-  const e = extra || {}, j = e.run && e.run.enabled ? e.run.judge : null;
-  return j && Number(j.stop) === Number(e.stop) ? j : null;
+  const e = extra || {}, r = e.run && e.run.enabled && e.stop != null ? e.run : null;
+  return (r && r.judges && r.judges[e.stop]) || null;
 }
 
 /**
@@ -127,7 +127,7 @@ function whole(d, a) {
     case 'order': return perm(a.order, d.items) ? kit('submit', { order: a.order.slice() }) : null;
     case 'match': {
       const p = a.pairs || [];
-      if (p.length !== d.left.length || !perm(p.map((x) => x[0]), d.left) || !perm(p.map((x) => x[1]), d.right)) return null;
+      if (p.length !== d.left.length || !perm(p.map((x) => x[0]), d.left) || !some(p.map((x) => x[1]), d.right)) return null;
       return kit('submit', { pairs: p.map((x) => [x[0], x[1]]) });
     }
     case 'sorting': {
