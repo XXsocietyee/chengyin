@@ -26,8 +26,13 @@ async function end1(t, o = {}) { const w = await open(Object.assign({ rolls: [15
 
 test('章底给的是「第二章 · 路线名」和下一章的名字，「轻点 · 下一章」那一行不出', async (t) => {
   const w = await end1(t), way = w.page.data.dice.way.way
-  assert.equal(chapter(w), '701'); assert.equal(way.title, '第2章'); assert.match(way.k, / · 最后一件失物$/); assert.equal(way.hold, false)
+  assert.equal(chapter(w), '701'); assert.equal(way.title, '第2章'); assert.equal(way.k, '第二章 · 最后一件失物'); assert.equal(way.hold, false)
   const row = src.find((l) => l.includes('轻点 · ')); assert.match(row, /&& !dice\.way &&/); assert.match(row, /<story-side show="\{\{true\}\}"[^>]*data="\{\{dice\.way\}\}"/)
+})
+
+test('章名的序号：章底和故事页同一个写法，没开掷骰的不动', () => {
+  const wxs = src.find((l) => l.includes('<wxs module="plim">')).replace(/<\/?wxs[^>]*>/g, ''), m = {}; new Function('module', 'getRegExp', wxs)(m, (s) => new RegExp(s)); const { chapterNo } = require(path.join(X, 'pages/playrun/story/way.js'))
+  for (const [a, b] of [['第 1 章', '第一章'], ['第 2 章', '第二章'], ['第 10 章', '第十章'], ['第 12 章', '第十二章'], ['第 20 章', '第二十章'], ['第 31 章', '第三十一章'], ['序章', '序章'], ['', '']]) { assert.equal(chapterNo(a), b); assert.equal(m.exports.no(a, true), b); assert.equal(m.exports.no(a, undefined), a) }
 })
 
 test('滑到底停稳 170 毫秒自己进；没停够不进；滑回去不进', async (t) => {

@@ -23,8 +23,14 @@ function missing(d, run) {
   return node && !node.done && same(node.chapterId, ch.id) && walked(ch, d.nodes) ? String(node.name || '') : '';
 }
 
+/** 「第 2 章」写成「第二章」，和网页一样；故事页的章名在 index.wxml 的 plim.no 里照同一个写法 */
+const CN = '零一二三四五六七八九';
+function chapterNo(s) {
+  const m = /^第 ?(\d{1,2}) ?章$/.exec(s || ''), n = m ? +m[1] : 0, t = Math.floor(n / 10);
+  return n ? '第' + (t > 1 ? CN[t] : '') + (t ? '十' : '') + (n % 10 ? CN[n % 10] : '') + '章' : s || '';
+}
 /** 下一章那两行字 */
-const lines = (to, topic) => ({ kind: 'next', k: [to.idxLabel, topic].filter(Boolean).join(' · '), title: String(to.name || '') });
+const lines = (to, topic) => ({ kind: 'next', k: [chapterNo(to.idxLabel), topic].filter(Boolean).join(' · '), title: String(to.name || '') });
 
 function methods({ trail, resume, toast }) {
   return {
@@ -87,4 +93,4 @@ function methods({ trail, resume, toast }) {
   };
 }
 
-module.exports = { methods, missing, walked, covered, lines };
+module.exports = { methods, missing, walked, covered, lines, chapterNo };
