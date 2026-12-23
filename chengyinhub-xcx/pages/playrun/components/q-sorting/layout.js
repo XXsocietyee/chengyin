@@ -65,6 +65,8 @@ function wrap(measure, t, font, mw) {
 }
 
 const font = (w, s, face) => `${w} ${s}px ${face}`;
+// 箱名比句子重一档。文楷在网页里只有一个粗细，写 600 画布会自己再描粗一圈
+const heavy = (face) => (/WenKai/i.test(face) ? 500 : 600);
 const lines = (a) => a.reduce((v, q) => v + q.L.length, 0);
 
 // 一张纸：上面左右两个箱名，下面一条一条的句子，都居中。
@@ -72,7 +74,7 @@ const lines = (a) => a.reduce((v, q) => v + q.L.length, 0);
 function sheet({ measure, W, face, names, items, top, bot }) {
   const n = items.length;
   const head = (hs) => {
-    const hf = font(600, hs, face);
+    const hf = font(heavy(face), hs, face);
     const hl = names.map((t) => wrap(measure, t.replace(/\s*·\s*/g, '\n'), hf, (W - SIDE * 2) / 2 - 39));
     return { hs, hf, hl, hh: Math.max(...hl.map((h) => h.L.length)) * hs * 1.4 + 28 };
   };
@@ -129,7 +131,7 @@ function strips({ measure, W, face, bins, items, placement, top, look, sigs, now
         cuts.push([y + (paper ? 17 : 13), k - 1]);
         y += paper ? 48 : 41;
       }
-      const h = wrap(measure, b.label, font(600, 15, face), W - 88);
+      const h = wrap(measure, b.label, font(heavy(face), 15, face), W - 88);
       h.L.forEach((t, i) => heads.push([t, y + i * 21]));
       y += 6 + h.L.length * 21;
       kinds[k].forEach((q, i) => {
@@ -141,7 +143,7 @@ function strips({ measure, W, face, bins, items, placement, top, look, sigs, now
     });
     if (y + 18 - top < 560 || s <= 12) break;
   }
-  const L = { W, sl: SIDE, sr: W - SIDE, mid: W / 2, top, bot: y + 18, hh: 0, rows, s, face, hf: font(600, 15, face), hs: 15, hl: [], heads, tall: false };
+  const L = { W, sl: SIDE, sr: W - SIDE, mid: W / 2, top, bot: y + 18, hh: 0, rows, s, face, hf: font(heavy(face), 15, face), hs: 15, hl: [], heads, tall: false };
   const wave = Array.from({ length: 61 }, (_, i) => W / 2 + Math.sin(i / 9) * 40);
   const paths = cuts.map(([at, k]) => {
     const v = sigs[k] || sigs[0] || wave;

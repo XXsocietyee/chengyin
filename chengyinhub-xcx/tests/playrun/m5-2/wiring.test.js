@@ -30,7 +30,7 @@ const { chromium } = require('playwright');
       seen.push(texts());
       if (n !== 'answer') return;
       const q = me.data.data;
-      const s = C.submit(q, d);
+      const s = C.submit(q, d.answer); // 和外壳 onAnswer 一样取
       sent.push(JSON.stringify(s));
       me.setData({ phase: 'judging' });
       setTimeout(() => {

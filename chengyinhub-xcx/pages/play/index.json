@@ -6,6 +6,7 @@
   "backgroundColor": "#000000",
   "usingComponents": {
     "run-stage": "/pages/playrun/components/run-stage/index",
+    "q-shell": "/pages/playrun/components/q-shell/index",
     "story-die": "/pages/playrun/components/story-die/index",
     "story-side": "/pages/playrun/components/story-side/index",
     "story-echo": "/pages/playrun/components/story-echo/index",
@@ -137,6 +138,7 @@
   },
   "componentPlaceholder": {
     "run-stage": "view",
+    "q-shell": "view",
     "story-die": "view",
     "story-side": "view",
     "story-echo": "view",
