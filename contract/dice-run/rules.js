@@ -45,18 +45,22 @@ function judge(n, need, plus, luck) {
 }
 
 const blank = (at, kind) => Object.assign(at, { kind, seq: 0, result: '', bad: [], done: kind === 'match' ? { pairs: [] } : kind === 'sorting' ? { placement: {}, cats: {} } : kind === 'spell' ? { text: '' } : { order: [] } })
-/** 没有掷骰的局逐项判一步。s = {judges, tries, limit, over}，一道题一份；limit=0 不限次数。
-    不碰生命、道具、幸运。错一步算题目自己的一次，次数用完这一题就结束，和整份交错一样 */
+/** 没有掷骰的局逐项判一步。s = {judges, tries, limit, over, hit, missed}，一道题一份；limit=0 不限次数。
+    不碰生命、道具、幸运。一道题错几步只算一次（hit），全部做对或者重新来过以后再错才再算。
+    次数用完这一题就结束，和整份交错一样。missed：这一题错过没有，「一次答对」看它 */
 function plainCheck(s, o) {
-  const f = JUDGE[o.kind], j = s.judges[o.nodeId] || blank({ nodeId: o.nodeId }, o.kind)
+  const old = s.judges[o.nodeId], kind = o.again ? old && old.kind : o.kind, f = JUDGE[kind], j = old || blank({ nodeId: o.nodeId }, kind)
   if (!f) throw err('DR_BAD_REQUEST')
   if (o.seq < j.seq || j.result === 'solved') return s
   if (s.over) throw err('DR_ENDED')
   if (o.seq > j.seq) throw err('DR_BAD_REQUEST')
-  const v = f(o.answer, j.done, o); s.judges[o.nodeId] = j; j.seq++; j.bad = v.bad; j.result = v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step'
-  if (v.bad.length) { s.tries++; s.over = s.limit > 0 && s.tries >= s.limit }
+  /* 重新来过：判对的全拿掉，从头做。seq 接着数 */
+  if (o.again) { if (o.wait > 0) throw err('DR_WAIT'); s.judges[o.nodeId] = Object.assign(blank({ nodeId: o.nodeId }, kind), { seq: j.seq + 1 }); s.hit = false; return s }
+  const v = f(o.answer, j.done, o); s.judges[o.nodeId] = j; j.seq++; j.bad = v.bad; look(j, v); j.result = v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step'
+  if (v.bad.length) { s.missed = true; if (!s.hit) { s.hit = true; s.tries++; s.over = s.limit > 0 && s.tries >= s.limit } }
   return s
 }
+const look = (j, v) => { if (v.peek) j.peek = v.peek; else delete j.peek }
 const plainView = s => ({ v: 1, enabled: false, judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, Object.assign(shown(j), { left: s.limit ? Math.max(0, s.limit - s.tries) : null })])) })
 
 function create(cfg, stops) {
@@ -115,11 +119,12 @@ function judgeSort(answer, done, p) {
   const last = n === answer.cats.length - 2; if (last) p.rows.forEach(i => { if (!done.placement[i]) done.placement[i] = answer.cats[n + 1] })
   return { bad: [], solved: last }
 }
-/** 排序：回每一条接不上的缝，用缝下面那一条的 id */
+/** 排序：回每一条接不上的缝，用缝下面那一条的 id。只有填了大词、并且这一次排错了才多给一眼 peek，别的情况都不给：
+    几条连着接得上的算一截，只说每一截头一条该在第几（从 0 数），后面的手机顺着往下数 */
 function judgeOrder(answer, done, p) {
   bad(!Array.isArray(p.order) || p.order.length !== answer.length || new Set(p.order).size !== answer.length || p.order.some(i => !answer.includes(i)))
   const x = p.order.filter((i, k) => k && answer.indexOf(i) !== answer.indexOf(p.order[k - 1]) + 1)
-  if (x.length) return { bad: x }; done.order = p.order.slice(); return { bad: [], solved: true }
+  if (x.length) return Object.assign({ bad: x }, p.word ? { peek: { text: p.word, at: Object.fromEntries([p.order[0]].concat(x).map(i => [i, answer.indexOf(i)])) } } : {}); done.order = p.order.slice(); return { bad: [], solved: true }
 }
 /** 选字：回错在第几个字，从 0 数 */
 function judgeSpell(answer, done, p) {
@@ -269,7 +274,7 @@ function core(r, o, die) {
       const j = r.judges[o.stop] || blank({ stop: o.stop }, o.kind)
       if (o.seq < j.seq || j.result === 'solved') return r
       if (o.seq > j.seq) throw err('DR_BAD_REQUEST')
-      const v = f(o.answer, j.done, o); r.judges[o.stop] = j; r.judgeAt = o.stop; j.seq++; j.bad = v.bad; j.result = v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step'
+      const v = f(o.answer, j.done, o); r.judges[o.stop] = j; r.judgeAt = o.stop; j.seq++; j.bad = v.bad; look(j, v); j.result = v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step'
       if (v.bad.length) { count(r, o.stop); if (!isMiss(r, o.stop)) r.missed.push(o.stop); if (!r.cfg.safeStops.includes(o.stop)) r.stat.hp = Math.max(0, r.stat.hp - 1) }
       return r
     }
