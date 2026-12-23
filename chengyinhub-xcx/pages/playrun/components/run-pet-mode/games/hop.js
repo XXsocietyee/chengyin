@@ -5,6 +5,7 @@ function show(s) { s.st = 'show'; s.k = 0; K.later(s, 650, 'next', 0); }
 function grow(s) { s.seq.push(Math.floor(K.rnd(s) * 4)); show(s); }
 const light = (s, i) => { s.lit[i] = 1; K.tone(s, NOTE[i], .3, .18); K.buzz(s, 'tick'); };
 module.exports = K.define('hop', {
+  pu: c => 3.5 * c.h / 844 + .3,
   init(s) {
     const c = s.cam, far = K.C.distRow(c, .56), d = K.C.distRow(c, .88), w = c.wide(d), x = w * .26;
     Object.assign(s, { pads: [[far, -x], [far, x], [d, -x], [d, x]], r: w * .19, need: NEED[s.lv], seq: [], k: 0, lit: [0, 0, 0, 0], fly: null, st: 'show' }); K.place(s, far + 14, 0, .9); s.pet.d = d + 1; s.pet.x = 0; grow(s);

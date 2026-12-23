@@ -6,7 +6,7 @@ const { tint, free } = require('./tint.js');
 const { canvasClock } = require('../../core/clock.js');
 const { sizeCanvas, freeCanvas } = require('../../core/canvas.js');
 const base = require('../../core/base-behavior.js');
-const { idOf, sizeOf } = require('./pets.js');
+const { idOf } = require('./pets.js');
 const { petOf } = require('../../core/pet.js');
 const { petArt } = require('../../skins/assets-manifest.js');
 const { setBig } = require('./bubble.js');
@@ -14,7 +14,7 @@ const { setBig } = require('./bubble.js');
 const fontScale = () => { const i = wx.getAppBaseInfo ? wx.getAppBaseInfo() : null; return Math.max(1, Math.min(1.3, ((i && +i.fontSizeSetting) || 16) / 16)); };
 const NO = () => Promise.resolve(false);
 /* 照原型：影子比脚下的点偏右 3、低 5.4；头顶那张纸的中心偏右 3，比头顶低 8，露出一截插在头后面 */
-const SH = { x: 3, y: 5.4 }, CARD = { x: 3, down: 8.1, size: 44 }, FADE = 200;
+const SH = { x: 3, y: 5.4 }, CARD = { x: 3, down: 8.1, size: 44 }, HAT = .98, FADE = 200;
 
 const rows = a => (a || []).map((t, i) => ({ i, t }));   // wx:key 要真有、不重的属性
 /* 出场前先摆好的那一帧；催你点它的三段，合起来 520 毫秒 */
@@ -85,7 +85,7 @@ Component({
     },
     _pin(c, hop) {
       const im = this._card; if (!im || this.data.mode !== 'corner') return; const z = CARD.size / Math.max(im.width, im.height), w = im.width * z, h = im.height * z;
-      c.save(); c.translate(BOX.x + CARD.x, BOX.y - (sizeOf(this.data.pet).top + hop) * TALL + CARD.down); c.rotate(-5 * Math.PI / 180); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore();
+      c.save(); c.translate(BOX.x + CARD.x, BOX.y - (HAT + hop) * TALL + CARD.down); c.rotate(-5 * Math.PI / 180); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore();
     },
     /* ---- 每帧 ---- */
     _run() {
@@ -97,7 +97,7 @@ Component({
       const core = this._core, f = core.step(); if (core !== this._core || f.key === this._last) return;
       /* 图刚被放掉、还没取回来：留着上一帧，不闪空 */
       if (f.st.name && !core.sheets.get(f.st.name)) return; this._last = f.key;
-      const c = this._ctx, k = this._k, t = f.tint, dye = t.dark || t.rim, at = { x: BOX.x, y: BOX.y, tall: TALL }, sh = { x: BOX.x + SH.x, y: BOX.y + SH.y, tall: TALL }; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, BOX.w, BOX.h); if (!dye && f.st.name) shade(c, sh, f.body.hop, 1); this._pin(c, f.body.hop);
+      const c = this._ctx, k = this._k, t = f.tint, dye = t.dark || t.rim, at = { x: BOX.x, y: BOX.y, tall: TALL }, sh = { x: BOX.x + SH.x, y: BOX.y + SH.y, tall: TALL }; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, BOX.w, BOX.h); const g = f.body.tug; if (g) { c.translate(BOX.x + g.x, BOX.y + 5.5); c.rotate(g.r * Math.PI / 180); c.translate(-BOX.x, -BOX.y - 5.5); } if (!dye && f.st.name) shade(c, sh, f.body.hop, 1); this._pin(c, f.body.hop);
       paint(c, f.st, core.sheets, at, { ...f.body, shadow: 0 }); if (!dye || !f.st.name) return;
       tint(c, { cv: this._cv, w: BOX.w, h: BOX.h, k, ...at }, t, (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }));
       c.globalCompositeOperation = 'destination-over'; shade(c, sh, f.body.hop, 1); c.globalCompositeOperation = 'source-over';

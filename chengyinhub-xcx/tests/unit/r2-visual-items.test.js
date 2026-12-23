@@ -114,9 +114,10 @@ test('a4-v3-27 收集册打开过场:只在从「我的」进入时播,减少动
 
 test('a4-v3-36 漫游护照三卡统一 3D 图标;官方活动仍用原照片', () => {
   const wxml = read('subpackageRoam/components/roam-photo/index.wxml')
-  assert.match(wxml, /name === 'event'[^>]*src="\/subpackageRoam\/assets\/photos\/event\.webp"/)
+  assert.match(wxml, /name === 'event'[^>]*src="https:\/\/[^"]+\/pkg-1\/page-art\/event-[0-9a-f]{10}\.webp"/)
   assert.match(wxml, /name === 'history' \|\| name === 'stamp' \|\| name === 'goals'/)
-  for (const n of ['history', 'stamp', 'goals']) assert.ok(fs.existsSync(path.join(root, 'subpackageRoam/assets/icons/' + n + '.png')))
+  const { icons } = (() => { let d; new Function('Component', read('subpackageRoam/components/roam-photo/index.js'))((c) => { d = c.data }); return d })()
+  for (const n of ['history', 'stamp', 'goals']) assert.ok(fs.existsSync(path.join(root, '../docs/delivery/pkg-1223-cdn-upload', icons[n].split('/pkg-1/')[1])))
   assert.match(read('pages/roam/index.js'), /key: 'goals'[^}]*photo: 'goals'/)
   assert.doesNotMatch(read('subpackageRoam/components/roam-photo/index.wxss'), /@keyframes|animation:/, '不新增 keyframes')
 })

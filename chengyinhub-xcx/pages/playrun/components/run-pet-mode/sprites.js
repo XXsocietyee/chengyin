@@ -8,8 +8,12 @@ const C = {
 };
 /* 四种地面都一样的：表盘上的点、相纸、章 */
 const INK = { dot: '#fff', photo: '#fffdf6', stamp: '#a5281b' };
+/* 底色往亮色混 on，再乘上灯光：面和侧面照网页那盏灯量出来的 */
+const DAY = { top: [1.4, 1.4, 1.4], side: [1.12, 1.11, 1.09] }, NIGHT = { top: [2.07, 2.07, 2.07], side: [1.47, 1.49, 1.52] };
+Object.assign(C.paper, DAY); Object.assign(C.survival, DAY); Object.assign(C.cyber, NIGHT); Object.assign(C.stardust, NIGHT);
+const shine = (c, on, k) => 'rgb(' + [1, 3, 5].map((i, n) => { const a = parseInt(c.pad.slice(i, i + 2), 16), b = parseInt(c.hot.slice(i, i + 2), 16); return Math.min(255, Math.round((a + (b - a) * on) * k[n])); }).join() + ')';
 /* 吊牌在灯下的颜色：牌面量自原型，洞和字按同样的比例变。pic 是按钮里那张 */
-const TAG = { paper: [212, 188, 135], survival: [205, 194, 157], cyber: [255, 249, 202], stardust: [255, 249, 202], pic: [252, 224, 165] }, lit = (look, c) => 'rgb(' + c.map((v, i) => Math.min(255, Math.round(v * TAG[look][i] / [230, 211, 166][i]))).join() + ')';
+const TAG = { paper: [212, 188, 135], survival: [205, 194, 157], cyber: [255, 249, 202], stardust: [255, 249, 202], lit: [255, 255, 255], pic: [252, 224, 165] }, lit = (look, c) => 'rgb(' + c.map((v, i) => Math.min(255, Math.round(v * TAG[look][i] / [230, 211, 166][i]))).join() + ')';
 function createSprites(make, on) {
   const pool = {}, urls = {}, bad = {};   // bad：哪一张没取到，什么时候再试
   const get = (key, w, h, src, paint) => {
@@ -19,7 +23,7 @@ function createSprites(make, on) {
   const cell = (x, im, a, f, dx, dy, w, h) => { const cw = im.width / a.cols, ch = im.height / Math.ceil(a.frames / a.cols); x.drawImage(im, f % a.cols * cw, Math.floor(f / a.cols) * ch, cw, ch, dx, dy, w, h); };
   return {
     /* e：面压得多扁（高比宽），s：侧面多厚（和宽比） */
-    pad(look, hot, e, s) { return get(['pad', look, hot, e.toFixed(2)].join(), 200, Math.ceil(200 * (e + s)), '', x => { const ry = 100 * e, d = 200 * s, el = y => { x.beginPath(); x.ellipse(100, y, 99, ry - 1, 0, 0, 7); x.fill(); }; x.fillStyle = C[look][hot ? 'hot' : 'pad']; el(ry + d); x.fillRect(1, ry, 198, d); x.fillStyle = 'rgba(0,0,0,.3)'; el(ry + d); x.fillRect(1, ry, 198, d); x.fillStyle = C[look][hot ? 'hot' : 'pad']; el(ry); }); },
+    pad(look, on, e, s) { return get(['pad', look, on, e.toFixed(2), s.toFixed(2)].join(), 200, Math.ceil(200 * (e + s)), '', x => { const ry = 100 * e, d = 200 * s, c = C[look], el = y => { x.beginPath(); x.ellipse(100, y, 99, ry - 1, 0, 0, 7); x.fill(); }; x.fillStyle = shine(c, on, c.side); el(ry + d); x.fillRect(1, ry, 198, d); x.fillStyle = shine(c, on, c.top); el(ry); }); },
     dot: () => get('dot', 48, 48, '', x => { x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.arc(24, 24, 24, 0, 7); x.fill(); x.fillStyle = INK.dot; x.beginPath(); x.arc(24, 24, 19, 0, 7); x.fill(); }),
     ghost(look, pet, act) { const a = petArt(pet, act, 'small'); return get(['ghost', look, pet].join(), a.w, a.h, a.url, (x, im) => { cell(x, im, a, 0, 0, 0, a.w, a.h); x.globalCompositeOperation = 'source-in'; x.fillStyle = C[look].face; x.fillRect(0, 0, a.w, a.h); }); },
     shot(look, pet, id, p) {

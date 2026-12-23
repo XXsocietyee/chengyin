@@ -17,7 +17,7 @@ const { createThings } = require('./things.js');
 const { theme, rgba, WHITE } = require('./themes.js');
 const { bubble } = require('./talk.js');
 const L = require('./lens.js');
-const CARD = { tall: .34, flat: .26 };
+const CARD = { tall: .34, flat: .26, at: .98 };   // at：离地几个身高，网页五只都放在这么高
 const BAKE = 9, RISE = 360, LATE = 1500, AMB = 33, CELL_FOOT = 38 / 508, CELL_BODY = 330 / 508;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 /* 不说站哪时站的地方，照原型：掷骰在骰子后面偏左，宠物模式在正前方，到站时让到左边 */
@@ -71,7 +71,7 @@ function createScene(o) {
   const box = () => { const r = rect(); return boxOf(r, body.step().hop + r.up, size); };
 
   /* 头上顶着的那张：竖的高 .34 个身高，横的高 .26；正中对着头顶，下半截插在头后面。跟着跳、跟着歪。照原型 props.js 的 paper() */
-  function cardBox(r) { const im = card && (card.img || things.pic(card.src)); if (!im || !im.width) return null; const h = (im.height > im.width ? CARD.tall : CARD.flat) * r.tall, w = h * im.width / im.height; return { im, w, h, x: r.x, y: r.y - ((s.body.hop || 0) + r.up + size.top) * r.tall }; }
+  function cardBox(r) { const im = card && (card.img || things.pic(card.src)); if (!im || !im.width) return null; const h = (im.height > im.width ? CARD.tall : CARD.flat) * r.tall, w = h * im.width / im.height; return { im, w, h, x: r.x, y: r.y - ((s.body.hop || 0) + r.up + CARD.at) * r.tall }; }
 
   /* ---- 气泡 ---- */
   let high = 0;   // 手里举着东西：气泡让到它上面，几个身高
@@ -103,7 +103,9 @@ function createScene(o) {
   function dress() {
     const n = theme(look, pal, mode); if (n === T) return; if (old) old.g.free(); old = null; if (reduced || !ground.ready) ground.free(); else old = { g: ground, T, t: now() }; if (n.key !== T.key) { fx.free(); } T = n; ground = create(make); ground.prepare(goal, T, scale); born = null; ver++;
   }
-  function setMode(m) { if (m === mode) return; mode = m; actor.setFade(cut(m)); goal = viewOf(m, W, H); if (reduced) v = { ...goal }; light = null; dress(); const h = homeOf(m, goal); if (!away) { if (reduced) mover.place(h); else mover.to(h).then(() => { if (!mover.moving && /^walk/.test(actor.want || '')) actor.act('idle'); }); } mover.setView(goal); }
+  /* 镜头抬高压低要半秒，这半秒里地平线、脚一起挪，东西在地上的位置和大小不跟着变 */
+  function turnTo(n) { const a = v.foot - v.hor, b = n.foot - n.hor; goal = n; if (Math.abs(a - b) > .5) v = { ...v, foot: v.hor + b, tall: v.tall * b / a }; }
+  function setMode(m) { if (m === mode) return; mode = m; actor.setFade(cut(m)); turnTo(viewOf(m, W, H)); if (reduced) v = { ...goal }; light = null; dress(); const h = homeOf(m, goal); /* 小游戏里站哪由玩法说了算，自己不走 */ if (!away && !/^play/.test(m)) { if (reduced) mover.place(h); else mover.to(h).then(() => { if (!mover.moving && /^walk/.test(actor.want || '')) actor.act('idle'); }); } mover.setView(goal); }
 
   /* ---- 每帧一次 ---- */
   function frame() {
@@ -151,7 +153,7 @@ function createScene(o) {
     const need = !away && s.st && s.st.name && (T.wet > .3 || tint.dark || tint.rim), m = need && petBuf(r); if (m && T.wet > .3 && T.duel) mirror(x, r, m, sec);
     things.paint(x, v, part.back, 1);
     /* 纸插在头后面，照原型 */
-    const cap = !away && !sink && cardBox(r); if (cap) { const n = warp(s.body.soft, s.body.lean)(0, size.top), sw = s.body.swing || 0; x.save(); x.translate(cap.x, cap.y); if (sw) { const y = (size.top - pin) * r.tall; x.translate(y * -Math.sin(sw), y * (1 - Math.cos(sw))); x.rotate(-sw); } x.translate(n[0] * r.tall, (size.top - n[1]) * r.tall); x.rotate((reduced ? 0 : -Math.sin(t / 700) * .04) + sw * .3); x.drawImage(cap.im, -cap.w / 2, -cap.h / 2, cap.w, cap.h); x.restore(); }
+    const cap = !away && !sink && cardBox(r); if (cap) { const n = warp(s.body.soft, s.body.lean)(0, CARD.at), sw = s.body.swing || 0; x.save(); x.translate(cap.x, cap.y); if (sw) { const y = (CARD.at - pin) * r.tall; x.translate(y * -Math.sin(sw), y * (1 - Math.cos(sw))); x.rotate(-sw); } x.translate(n[0] * r.tall, (CARD.at - n[1]) * r.tall); x.rotate((reduced ? 0 : -Math.sin(t / 700) * .04) + sw * .3); x.drawImage(cap.im, -cap.w / 2, -cap.h / 2, cap.w, cap.h); x.restore(); }
     if (!away && s.st && s.st.name) { const hop = s.body.hop + r.up; if (m && (tint.dark || tint.rim)) x.drawImage(m.c, r.x - m.w / 2, r.y - hop * r.tall - m.fy, m.w, m.h); else paintPet(x, s.st, sheets, r, { ...s.body, hop, shadow: 0, pin, pad }); }
     things.paint(x, v, part.front, 1); fx.high(x, v, T, sec, fx.dt || 0, cam, rise, reduced); fx.dt = 0;
   }
