@@ -93,6 +93,9 @@ class ClubCalendarFeedMapperH2Test {
                     + "(108, '下架主题场', 13, 1, 1, 1, 0, null, '2028-02-17 19:00:00', null, null, null, '2028-01-01 00:00:00', null),"
                     + "(109, '成员主题回复场', 12, 2, 1, 1, 0, null, '2028-02-18 19:00:00', null, null, null, '2028-01-01 00:00:00', null),"
                     + "(110, '窗口外', 11, 1, 1, 1, 0, null, '2029-02-10 19:00:00', null, null, null, '2028-01-01 00:00:00', null)");
+            // migration_20261222_club_event_timezone:活动自己的时区列(旧行 NULL)
+            st.execute("alter table cms_activity add column timezone varchar(64)");
+            st.execute("update cms_activity set timezone = 'Europe/Berlin' where id = 105");
             st.execute("insert into club_event_rsvp values (1, 102, 42, 'GOING'), (2, 104, 42, 'GOING'), "
                     + "(3, 109, 42, 'INTERESTED'), (4, 103, 42, 'CANT')");
             st.execute("insert into club_event_series values (1, 'America/Los_Angeles')");
@@ -126,6 +129,8 @@ class ClubCalendarFeedMapperH2Test {
         assertEquals(List.of(101L, 102L, 105L, 106L), ids(rows));
         Map<String, Object> first = rows.get(0);
         assertEquals("America/Los_Angeles", first.get("timezone"));
+        assertNull(first.get("event_timezone"), "活动无列:只有系列时区");
+        assertEquals("Europe/Berlin", rows.get(2).get("event_timezone"), "单场活动自己的时区");
         assertEquals("我在的", first.get("club_name"));
         assertEquals(1, ((Number) rows.get(3).get("cancelled")).intValue(), "取消的也返回并标记");
         assertEquals("GOING", rows.get(1).get("my_response"));
