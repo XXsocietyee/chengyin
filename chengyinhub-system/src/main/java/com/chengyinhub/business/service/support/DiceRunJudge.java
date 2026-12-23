@@ -69,11 +69,35 @@ public final class DiceRunJudge {
     private static JsonNode stationAnswer(JsonNode snapshot, long nodeId, String kind, String text) {
         if (nodeId <= 0) return null;
         JsonNode block = NodeJourneySnapshot.nodeContentSource(snapshot, nodeId).path("nodeConfigs").path(String.valueOf(nodeId));
+        return blockAnswer(block, kind, text);
+    }
+
+    private static JsonNode blockAnswer(JsonNode block, String kind, String text) {
         for (String kit : kits(kind)) {
             JsonNode section = block.path(kit);
             if (!section.path("enabled").asBoolean(false)) continue;
             JsonNode answer = answer(kit, section, block.path(AnswerPolicy.FIELD), text);
             if (answer != null) return answer;
+        }
+        return null;
+    }
+
+    /** 没有掷骰的局:block 是这一站玩法局冻住的配置。没有这种题、配置坏了抛 DR_BAD_REQUEST。 */
+    static JsonNode answer(JsonNode block, String kind, String text) {
+        try {
+            JsonNode answer = blockAnswer(block, kind, text);
+            if (answer != null) return answer;
+        } catch (IllegalArgumentException | IllegalStateException unusable) {
+            // 同 frozen:原因里可能带着题的内容,不往外说
+        }
+        throw badRequest();
+    }
+
+    /** 这种题在这一站是哪个玩法段;没有是 null。 */
+    static String kit(JsonNode block, String kind) {
+        for (String kit : kits(kind)) {
+            JsonNode section = block.path(kit);
+            if (section.path("enabled").asBoolean(false) && (!"qa".equals(kit) || LetterPoolSupport.qaPool(section))) return kit;
         }
         return null;
     }
