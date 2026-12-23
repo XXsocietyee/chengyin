@@ -1,5 +1,5 @@
 // 分类：一笔从上划到下，再用手把它分成两半。只做接线，手在 model.js，画在 draw.js。
-const { pickCanvas } = require('../../core/canvas.js');
+const { pick, dead } = require('../q-kit/pick.js');
 const { point } = require('../q-kit/touch.js');
 const { toList } = require('../q-shell/contract.js');
 const { createEngine, boxOf } = require('./engine.js');
@@ -46,10 +46,10 @@ Component({
       if (key === this._key) return;
       this._free();
       this._key = key;
-      this.setData({ box: boxOf(a), hits: [], pins: null, live: '' }, () => this._open(key, d));
+      this.setData({ box: boxOf(a), hits: [], pins: null, live: '' }, () => this._open(key, d).catch(() => dead(this)));
     },
     async _open(key, d) {
-      const c = await pickCanvas(this, '.qso__can');
+      const c = await pick(this, '.qso__can');
       if (!this._in || key !== this._key || !c) return;
       const p = this.properties;
       this._data = d;
@@ -64,7 +64,7 @@ Component({
         },
       });
       if (!this._e) {                                             // 没有 webgl：换一块二维画布
-        if (!this.data.flat) this.setData({ flat: true }, () => this._open(key, d));
+        if (!this.data.flat) this.setData({ flat: true }, () => this._open(key, d).catch(() => dead(this)));
         return;
       }
       this._where();

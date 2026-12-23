@@ -136,6 +136,12 @@ test('没交上：线还在，再拉一次内容一字不差；外壳替他再�
   A.equal(r.of('answer').length, 2); A.equal(r.m.G.ph, 'final');
 });
 
+test('没交上以后才知道判对了：接着进下一类，不卡', () => {
+  const r = rig(3, [0, 1, 2, 0]);
+  r.draw(r.want()); r.pull(60); r.drop(); r.adv(1); A.ok(r.m.G.off);
+  r.reply(); r.adv(4); A.equal(r.m.G.round, 1); r.round(); r.adv(3); A.equal(r.m.G.ph, 'final');
+});
+
 test('同一次作答只发一次；同一份回执重复给不重演', () => {
   const r = rig(2, [0, 1]);
   r.draw(r.want()); r.pull(200, true); r.m.up(); r.pull(100); r.m.tap(-1); A.equal(r.of('answer').length, 1);

@@ -26,7 +26,7 @@ function kindOf(kit, look) {
     const o = toList(k.options);
     if (o.length < 2) return '';
     const pics = o.filter((x) => x && x.img).length;
-    if (pics === o.length) return 'image';
+    if (pics === o.length) return o.length <= 4 ? 'image' : '';   // 现在只摆得下四张
     if (pics) return '';
     return DOT_LOOKS.indexOf(look) >= 0 ? 'choice-dot' : 'choice';
   }
@@ -52,8 +52,8 @@ function sideKit(run) {
     delete base.attempts;                      // 剧情没有对错，看走到哪一步
     return Object.assign(base, { ended: false, title: str(p.title), body: str(p.body), stepId: str(p.id), options: toList(p.options).map((o) => ({ id: o.id, t: o.label })) });
   }
-  if (type === 'qa') return Object.assign(base, { mode: str(c.mode).toLowerCase(), multi: !!c.multi, title: str(c.title), options: toList(c.options).map((o) => ({ id: o.id, t: o.label, img: o.img || '', alt: str(o.alt) })) });
-  if (type === 'hangman') return Object.assign(base, { title: str(q.q || c.title), inputMode: c.inputMode, slots: toList(c.slots).map((x, i) => ({ i: x.i == null ? i : x.i, kind: x.kind, ch: x.ch })), pool: toList(c.pool), solved: !!s.done, wrongFeedback: s.done ? '' : said });
+  if (type === 'qa') return Object.assign(base, { mode: str(c.mode).toLowerCase(), multi: !!c.multi, imageUrl: c.imageUrl, audioUrl: c.audioUrl, table: c.table, title: str(c.title), options: toList(c.options).map((o) => ({ id: o.id, t: o.label, img: o.img || '', alt: str(o.alt) })) });
+  if (type === 'hangman') return Object.assign(base, { title: str(q.q || c.title), inputMode: c.inputMode, slots: toList(c.slots).map((x, i) => Object.assign({ i: x.i == null ? i : x.i, kind: x.kind, ch: x.ch }, x.stub ? { stub: x.stub } : {})), pool: toList(c.pool), solved: !!s.done, wrongFeedback: s.done ? '' : said });
   return Object.assign(base, { prompt: str(c.prompt), items: toList(c.items), left: toList(c.left), right: toList(c.right), bins: toList(c.bins) });
 }
 
@@ -87,7 +87,7 @@ function question(kit, look, extra) {
     if (text.length === slots.length) cells.forEach((s) => { picks[s.i] = text[slots.indexOf(s)]; });
     return Object.assign(base, { from: k.type, slots, pool: toList(qa ? k.letterPool.chars : k.pool).slice(), done: { picks } });
   }
-  if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: wordOf(e), peek: base.step ? peekOf(Object.assign({ last: k.lastOrder }, e), rows(k.items)) : null, done: { order: toList(done.order).slice() } });
+  if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: wordOf(e), peek: base.step ? peekOf(e, rows(k.items)) : null, done: { order: toList(done.order).slice() } });
   if (kind === 'match') return Object.assign(base, { left: rows(k.left), right: rows(k.right), done: { pairs: toList(done.pairs).map((p) => [str(p[0]), str(p[1])]) } });
   if (kind === 'sorting') return Object.assign(base, { bins: rows(k.bins), items: rows(k.items), done: { placement: Object.assign({}, done.placement), cats: Object.assign({}, done.cats) } });
   if (kind === 'story') return Object.assign(base, { q: str(k.title), body: str(k.body), stepId: str(k.stepId), options: opts(k.options) });
@@ -191,11 +191,13 @@ function receipt(kit, data, extra) {
     pick: str(k.lastOptionId), answer: k.reveal ? str(k.answerId) : '', wrong: wrong && wrong.length ? wrong : null,
     cool: Number(k.mistakeCooldownSec) || 0, fail: (Number(k.failureSeq) || 0) + (Number(extra && extra.fail) || 0) };
 }
-/** 排序答错过以后：大词和每条该在第几条（从 0 数），用来露出错位的大字。服务器只说每一截头一条在第几，后面照交的顺序往下数。没错过、作者没填、对不上都是 null */
+/** 排序答错过以后：大词和每条该在第几条（从 0 数），用来露出错位的大字。服务器只说每一截头一条在第几，后面照刚交的那一份往下数。没错过、作者没填、对不上都是 null */
 function peekOf(extra, items) {
-  const p = (judged(extra) || {}).peek, ids = items.map((x) => x.id), at = {}, L = [extra.tried, extra.last].map((x) => toList(x).map(str)).filter((x) => perm(x, items))[0] || ids; let n = -1;
+  const p = (judged(extra) || {}).peek, ids = items.map((x) => x.id), at = {}, L = toList(extra.tried).map(str); let n = -1;
   if (!p || !str(p.text)) return null;
-  L.forEach((id) => { const h = (p.at || {})[id]; n = Number.isInteger(h) ? h : n < 0 ? NaN : n + 1; at[id] = n; });
+  const know = perm(L, items);
+  if (!know && !ids.every((id) => Number.isInteger((p.at || {})[id]))) return null;   // 重进以后没有当时那一份，后面几条数不出来，就不画
+  (know ? L : ids).forEach((id) => { const h = (p.at || {})[id]; n = Number.isInteger(h) ? h : n < 0 ? NaN : n + 1; at[id] = n; });
   return ids.every((id) => at[id] >= 0 && at[id] < ids.length) && new Set(Object.values(at)).size === ids.length ? { text: str(p.text), at } : null;
 }
 /** 排序答对以后的大词，作者没填就是空，不许自己编 */
