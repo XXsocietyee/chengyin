@@ -77,7 +77,7 @@ const BAD = [
   ['组件自己发请求', 'run-open/index.js', 'keep() {', "keep() { wx.request({url: '/x'});", 10], ['本地随机点数', 'run-duel/index.js', 'got(r) {', 'got(r) { if (!r) { const n = 1 + Math.floor(Math.random() * 20); return n }', 10], ['engine 里用了 wx', 'run-die/engine/die.js', 'show() {}', 'show() { wx.vibrateShort() }', 10], ['画布太大', 'run-die/engine/scene.js', 'Math.min(dpr, 1365 / Math.max(W, H))', 'dpr', 10], ['改了别人的文件', '', '', '', 10, { changed: ['chengyinhub-xcx/pages/index/index.js'] }],
   ['改了 app.json', '', '', '', 12, { changed: ['chengyinhub-xcx/app.json'] }], ['名字写死', 'run-duel/index.js', "this.data.petName + '等着你'", "'阿蓬等着你'", 13], ['图写死 peng', 'run-open/index.js', "data: {txt: ''", "data: {img: 'pet/peng/idle.webp', txt: ''", 13],
   ['没有示范', 'run-duel/index.js', 'if (this.d) this.d.nudge();', '', 14], ['五秒后不再示范', 'run-points/index.js', 'later(this, 4600, () => this.show())', '', 14], ['减弱动态没有提示', 'run-duel/index.js', 'if (this.data.reduced) { this.setData({hint: true}); return }', 'if (this.data.reduced) return;', 14],
-  ['对照表漏了震动', '', '', '', 15, { body: 'STATUS: DONE\n## 网页对照表\n| feel.js:1 | 有 |' }]]
+  ['两个按钮一样显眼', 'run-duel/index.wxml', '<view class="btn" bindtap="no">', '<view class="btn pri" bindtap="no">', 14], ['对照表漏了震动', '', '', '', 15, { body: 'STATUS: DONE\n## 网页对照表\n| feel.js:1 | 有 |' }]]
 const GOOD_BODY = 'STATUS: DONE\n## 网页对照表\n| 图 | feel.js:1 | 有 |\n| 震动 | feel.js:4 | 有 |'
 exports.BAD = BAD; exports.GOOD_BODY = GOOD_BODY
 exports.build = name => { const o = { ...F }, b = BAD.find(q => q[0] === name); if (b && b[1]) { const k = b[1].startsWith('core') ? 'pages/playrun/' + b[1] : C + b[1]; if (!o[k].includes(b[2])) throw new Error('坏假件没改成：' + name); o[k] = o[k].replace(b[2], () => b[3]) } return o }
