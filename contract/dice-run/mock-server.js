@@ -46,7 +46,7 @@ function full(g, peek) {
   const r = g.r, v = R.view(r), pet = v.pet || (R.PETS.includes(peek) ? peek : 'peng'), die = (kind, d) => d ? Object.assign({ kind }, d) : null, won = d => !!(d && d.final && d.ok)
   const out = {
     v: 1, enabled: true, sessionId: g.id, stateVersion: g.ver, pet: v.pet, phase: v.phase, canRoll: v.canRoll, road: Object.assign({}, v.road, { nodeId: String(9000 + (v.road.now || r.done[r.done.length - 1])), chapterId: String(700 + Math.ceil((v.road.now || r.done[r.done.length - 1]) / 2)) }), answers: r.done.map(n => ({ stop: n, nodeId: String(9000 + n), kind: g.kinds[n] || null, payload: g.sent[n] || null })), stat: v.stat, caps: R.CAP, zero: v.zero, heals: v.heals,
-    healTo: { hp: r.cfg.heal.hp, sta: r.cfg.heal.sta, hits: 3 }, need: { start: r.cfg.startNeed, mid: r.cfg.midNeed, end: r.cfg.endNeed }, place: { afterStop: r.cfg.afterStop, afterLine: 1, afterKey: '', quiet: [], noBall: [] },
+    healTo: { hp: r.cfg.heal.hp, sta: r.cfg.heal.sta, hits: 3 }, need: { start: r.cfg.startNeed, mid: r.cfg.midNeed, end: r.cfg.endNeed }, place: { afterStop: r.cfg.afterStop, afterLine: 1, afterChapter: '', afterKey: '', quiet: [], noBall: [] },
     start: die('start', v.start), suggest: v.phase === 'POINTS' ? R.suggest(v.start.base) : null, mid: die('mid', v.mid), end: die('end', v.end), deeds: v.deeds, gifts: v.gifts,
     items: v.items, passes: v.passes, swaps: v.swaps, judge: v.judge, words: r.done.filter(n => g.kinds[n] === 'order').map(n => ({ stop: n, text: '灯' })), log: v.log.map(l => Object.assign({}, l, { text: R.LOGTEXT(l, NAME[pet], '第 ' + l.stop + ' 站') })), tally: v.tally, say: T.say,
     clue: won(v.start) || won(v.mid) ? T.clue : null, miss: v.mid && v.mid.final && !v.mid.ok ? T.miss : null,

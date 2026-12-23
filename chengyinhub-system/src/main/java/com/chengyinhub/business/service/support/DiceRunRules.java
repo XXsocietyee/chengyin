@@ -20,6 +20,7 @@ public final class DiceRunRules {
     public final int afterStop;
     public final int afterLine;
     public final String afterKey;
+    public final String afterChapter;
     public final int healHp;
     public final int healSta;
     public final int healHits;
@@ -41,6 +42,7 @@ public final class DiceRunRules {
         afterStop = c.path("afterStop").asInt(3);
         afterLine = c.path("afterLine").asInt(1);
         afterKey = c.path("afterKey").asText("");
+        afterChapter = c.path("afterChapter").asText("");
         healHp = c.path("heal").path("hp").asInt(2);
         healSta = c.path("heal").path("sta").asInt(3);
         healHits = c.path("heal").path("hits").asInt(3);

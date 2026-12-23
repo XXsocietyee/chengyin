@@ -228,7 +228,7 @@ public final class DiceRunEngine {
         out.putObject("healTo").put("hp", c.healHp).put("sta", c.healSta).put("hits", c.healHits);
         out.putObject("need").put("start", c.startNeed).put("mid", c.midNeed).put("end", c.endNeed);
         ObjectNode place = out.putObject("place").put("afterStop", c.afterStop).put("afterLine", c.afterLine)
-                .put("afterKey", c.afterKey);
+                .put("afterChapter", c.afterChapter).put("afterKey", c.afterKey);
         place.set("quiet", array(c.quietStops));
         place.set("noBall", array(c.noBallStops));
         out.set("start", copy(run, "start"));

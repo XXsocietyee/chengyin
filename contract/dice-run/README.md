@@ -48,7 +48,7 @@
   "heals": {"hp":0,"sta":1},    // 各恢复过几次，也是下一次 heal 的 seq
   "healTo": {"hp":2,"sta":3,"hits":3},        // 撞回几颗、每颗撞几下
   "need": {"start":11,"mid":16,"end":22},
-  "place": {"afterStop":3,"afterLine":1,"afterKey":"",   // 骰子长在第几站之后、哪一段的末尾。afterKey 是正文段落的 key，有就用它，没有才用第几段
+  "place": {"afterStop":3,"afterLine":1,"afterChapter":"","afterKey":"",   // 骰子长在第几站之后、哪一段的末尾。afterKey 是正文段落的 key，有就用它，没有才用第几段。段落 key 只在一章里不重复，要和 afterChapter（章 id）一起认；没写章，就只在这一站到下一站之间找，绝不在整条路线里找
             "quiet":[2],"noBall":[5]},        // 宠物安静的站；去这几站的路上不弹撞球，等到下一站再弹
   "start": {/* 一颗骰子 */},
   "suggest": {"hp":4,"sta":6,"luck":4},       // 只在 POINTS 时有：先替玩家分好的样子
@@ -165,7 +165,7 @@
 {
   "enabled": true,
   "startNeed": 11, "midNeed": 16, "endNeed": 22,      // 5～20 / 8～26 / 8～30
-  "afterStop": 3, "afterLine": 1, "afterKey": "",                     // 第几站之后（不能是终点站）、第几段
+  "afterStop": 3, "afterLine": 1, "afterChapter": "", "afterKey": "",   // 第几站之后（不能是终点站）、第几段；章和段落 key 一起写
   "lead": "", "sayStart": "", "sayMid": "", "sayEnd": "",   // 空着用默认
   "clue": "", "miss": "",
   "side": {"title":"","lines":["…"],"gift":"","question":{"kind":"story","kit":"branch","config":{}}},  // 可以整个没有
