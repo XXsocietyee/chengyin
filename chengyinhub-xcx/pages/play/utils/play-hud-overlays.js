@@ -274,7 +274,7 @@ function methods(req, keyFactory) {
       const dice = this._runPanels, bag = this.data.themeBag || {};
       const v = dice ? diceCharView(dice, this.data.topicName, { names: bag.names, actions: bag.actions, total: (this.data.nodes || []).length }, this._charYou())
         : charView(card, this.data.topicName, this._charProg(), this._charYou());
-      v.pop.acts = (this.data.themeBag || {}).inventoryEnabled ? CHAR_ACTS_BAG : CHAR_ACTS;
+      v.pop.acts = dice || bag.inventoryEnabled ? CHAR_ACTS_BAG : CHAR_ACTS;
       return v;
     },
     _charProg() {

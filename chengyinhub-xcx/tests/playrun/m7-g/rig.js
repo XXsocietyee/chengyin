@@ -48,8 +48,8 @@ function component(file) {
 }
 function mount(file, props, owner) {
   const def = component(file);
-  const c = { data: clone(def.data), events: [], sets: [], ...def.methods, selectOwnerComponent: () => owner };
-  Object.entries(def.properties).forEach(([k, d]) => { c.data[k] = d.value; });
+  const c = { data: clone(def.data || {}), events: [], sets: [], ...def.methods, selectOwnerComponent: () => owner };
+  Object.entries(def.properties || {}).forEach(([k, d]) => { c.data[k] = d.value; });
   c.triggerEvent = (n, d) => c.events.push([n, d]);
   c.setData = (patch, cb) => {
     c.sets.push(clone(patch));
