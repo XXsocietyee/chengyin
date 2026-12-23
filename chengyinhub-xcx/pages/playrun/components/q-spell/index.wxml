@@ -1,0 +1,13 @@
+<view wx:if="{{show}}" class="qs" style="{{box}}">
+  <view class="qs__b" style="{{shake}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
+    <canvas wx:if="{{webgl}}" id="gl" class="qs__c" type="webgl" style="{{canvas}}" aria-hidden="true" />
+    <canvas wx:else id="flat" class="qs__c" type="2d" style="{{canvas}}" aria-hidden="true" />
+    <view wx:for="{{gaps}}" wx:key="k" class="qs__g" style="{{item.style}}" data-k="{{item.k}}" bindtap="onGap" aria-role="button" aria-label="{{item.label}}" aria-disabled="{{locked}}" />
+  </view>
+  <view class="qs__t" style="{{tray}}">
+    <view wx:for="{{tiles}}" wx:key="k" class="qs__k" hover-class="qs__k--on" hover-stay-time="60" style="{{item.style}}" data-k="{{item.k}}" bindtouchstart="onTileDown" catchtouchmove="onTileMove" bindtouchend="onTileUp" bindtouchcancel="onTileCancel" bindtap="onTile" aria-role="button" aria-label="{{item.label}}" aria-disabled="{{locked}}">{{item.t}}</view>
+  </view>
+  <view class="qs__p" style="{{pad}}" aria-hidden="true" />
+  <view wx:if="{{ghost}}" class="qs__h" style="{{ghost.style}}" aria-hidden="true">{{ghost.t}}</view>
+  <view class="qs__s" aria-live="polite">{{said}}</view>
+</view>

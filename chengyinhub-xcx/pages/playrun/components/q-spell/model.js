@@ -1,0 +1,102 @@
+'use strict';
+// 选字的手和状态：哪一格是缺口、哪个字块放在哪一格、摆在屏幕哪里。纯函数，不画，不判对错。
+const FIXED = ['SEPARATOR', 'PREFILLED'];
+const RTL = /从右[往向]左/; // 老匾从右往左念，和原型同一个判断
+const LATIN = /^[\x21-\x7e]+$/;
+
+// 字块盘：原型一行 4～6 个；窄屏把间隔收到 6，字块不小于 44
+function tray(n, area) {
+  const co = n <= 4 ? Math.max(1, n) : n <= 8 ? 4 : n <= 10 ? 5 : 6;
+  const want = co <= 4 ? 66 : co === 5 ? 58 : 48;
+  const free = area.w - 24;
+  const gap = co * want + (co - 1) * 10 <= free ? 10 : 6;
+  const size = Math.max(44, Math.min(want, Math.floor((free - (co - 1) * gap) / co)));
+  const rows = Math.ceil(n / co);
+  const w = co * size + (co - 1) * gap;
+  const h = rows * size + (rows - 1) * gap;
+  const x = Math.round((area.w - w) / 2);
+  const y = area.bottom - h;
+  return { co, size, gap, rows, x, y, w, h, at: (i) => ({ x: x + (i % co) * (size + gap), y: y + Math.floor(i / co) * (size + gap) }) };
+}
+
+// 匾：六个字以内和原型一样排；更长的挑让字最大的那种分行。D 是图像倍数
+function board(text, area, y1, mat, D) {
+  const n = text.length;
+  const W = Math.min(682, Math.floor(area.w)), H = Math.max(80, Math.min(682, Math.floor(y1 - area.top)));
+  const tall = LATIN.test(text.join('')) ? 1.75 : 1;
+  const mg = mat === 'paper' || mat === 'stardust' ? 58 : 36;
+  const room = H - Math.min(84, Math.round(H * 0.32));
+  const fit = (ro) => {
+    const co = Math.ceil(n / ro);
+    let cw = Math.floor(Math.min(168, (W - 28 - mg) / co));
+    const ch = Math.floor(Math.min(190, cw * tall, room / ro));
+    if (tall === 1) cw = Math.min(cw, ch);
+    return { co, ro, cw, ch, z: Math.min(cw * tall, ch) };
+  };
+  let best = fit(n <= 5 ? 1 : 2);
+  if (n > 6) for (let ro = 1; ro <= 6; ro++) { const f = fit(ro); if (f.z > best.z) best = f; }
+  const cw = best.cw * D, ch = best.ch * D, RW = W * D, RH = H * D;
+  const pw = best.co * cw + 36 * D, ph = best.ro * ch + 26 * D;
+  const px = (RW - pw) >> 1, py = (RH - ph) >> 1, pos = Math.max(0, py);
+  let sheet = [px, py, pw, ph];
+  if (mat === 'paper') { const ex = Math.max(0, Math.min(64 * D, pos - 8 * D)); sheet = [15 * D, py - ex, RW - 30 * D, ph + ex * 2]; }
+  if (mat === 'stardust') { const ex = Math.max(0, Math.min(40 * D, pos - 10 * D)), ey = Math.max(0, Math.min(15 * D + 18, px - 6 * D)); sheet = [px - ey, py - ex, pw + ey * 2, ph + ex * 2]; }
+  return { W, H, RW, RH, co: best.co, ro: best.ro, cw, ch, px, py, pw, ph, board: [px, py, pw, ph], sheet, x: Math.round((area.w - W) / 2), y: area.top };
+}
+
+function Model(data) {
+  const me = { tiles: [], vs: [], last: null, rtl: false, q: '', slots: [] };
+
+  const open = (d) => {
+    me.q = d.q;
+    me.slots = d.slots.map((s) => ({ i: s.i, kind: s.kind, ch: s.ch || '' }));
+    me.rtl = RTL.test(d.q || '');
+    // srv：服务器已揭开的字，能换；拿开自己放的就露出它
+    me.vs = me.slots.filter((s) => FIXED.indexOf(s.kind) < 0).map((s, k) => ({ no: k + 1, i: s.i, slot: me.slots.indexOf(s), tile: null, srv: s.ch }));
+    me.tiles = d.pool.map((t) => ({ t, v: null }));
+    me.last = null;
+    const done = (d.done && d.done.picks) || {};
+    me.vs.forEach((v) => {
+      const ch = done[v.i];
+      const b = ch && ch !== v.srv && me.tiles.find((q) => q.t === ch && !q.v);
+      if (b) { v.tile = b; b.v = v; } else if (ch) v.srv = ch;
+    });
+  };
+  const free = (v) => { if (v.tile) { v.tile.v = null; v.tile = null; } };
+
+  me.same = (d) => d.q === me.q && d.slots.length === me.slots.length && d.slots.every((s, k) => s.i === me.slots[k].i && FIXED.indexOf(s.kind) < 0 === FIXED.indexOf(me.slots[k].kind) < 0);
+  /** 同一道题的新样子：提示拿走几个字、服务器揭开几格。返回变了的缺口 */
+  me.sync = (d) => {
+    const was = me.vs.map((v) => me.char(v));
+    const left = me.tiles.slice(), next = [];
+    me.vs.forEach((v) => { v.srv = d.slots[v.slot].ch || v.srv; });
+    // 放在缺口里的先对上号：同样的字有两份、拿走一份时，先拿没用上的那份
+    const spare = (t) => { let k = left.findIndex((b) => b.t === t && b.v); if (k < 0) k = left.findIndex((b) => b.t === t); return k < 0 ? null : left.splice(k, 1)[0]; };
+    d.pool.forEach((t) => next.push(spare(t) || { t, v: null }));
+    left.forEach((b) => { if (b.v) free(b.v); });
+    me.tiles = next;
+    return me.vs.filter((v, k) => me.char(v) !== was[k]);
+  };
+  me.char = (v) => (v.tile ? v.tile.t : v.srv);
+  me.full = () => me.vs.every((v) => me.char(v));
+  me.filled = () => me.vs.filter((v) => me.char(v)).length;
+  me.blank = () => me.vs.find((v) => !me.char(v)) || null;
+  /** 放一个字。没指定就放手刚摸过的那个空，再是第一个空，都满了换掉刚放的那格 */
+  me.put = (b, to) => {
+    const v = to || (me.last && !me.char(me.last) ? me.last : me.blank() || me.last || me.vs[0]);
+    const from = b.v && b.v !== v ? b.v : null;
+    if (from) free(from);
+    free(v);
+    v.tile = b;
+    b.v = v;
+    me.last = v;
+    return { v, from };
+  };
+  me.take = (v) => { if (!v.tile) return false; free(v); return true; };
+  /** 只交自己放的；服务器揭开的那几格 contract.letters 会补上 */
+  me.picks = () => { const p = {}; me.vs.forEach((v) => { if (v.tile) p[v.i] = v.tile.t; }); return p; };
+  open(data);
+  return me;
+}
+
+module.exports = { Model, tray, board, FIXED };
