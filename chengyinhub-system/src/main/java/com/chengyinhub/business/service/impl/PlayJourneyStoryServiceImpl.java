@@ -191,6 +191,20 @@ public class PlayJourneyStoryServiceImpl implements IPlayJourneyStoryService {
         return evaluateEnding(topicId,story,state,topic,session,memberId,true);
     }
 
+    @Override
+    public String endingCode(CmsTopic topic, TopicRouteSession session) {
+        if (topic == null || session == null || session.getStatus() == null
+                || session.getStatus().intValue() != TopicRouteSession.STATUS_COMPLETED) return null;
+        TopicRouteEngine.State state = readState(session);
+        if (state.getThemeRuntime().has("result")) {
+            return StringUtils.trimToNull(state.getThemeRuntime().path("result").path("endingId").asText(null));
+        }
+        JourneyStory story = findStory(topic, session);
+        if (story == null || story.getEnding() == null) return null;
+        JourneyStory.EndingCase chosen = pickEnding(story.getEnding().getEndings(), state);
+        return chosen == null ? null : StringUtils.trimToNull(chosen.getCode());
+    }
+
     /** 同一结局求值用于结束事务的不可变存档；不要求已落库为完成状态。 */
     public Map<String,Object> freezeEnding(Long topicId,String raw,TopicRouteEngine.State state) {
         return freezeEnding(topicId, raw, state, null);

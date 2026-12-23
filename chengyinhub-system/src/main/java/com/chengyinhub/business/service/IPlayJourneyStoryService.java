@@ -1,5 +1,8 @@
 package com.chengyinhub.business.service;
 
+import com.chengyinhub.business.domain.CmsTopic;
+import com.chengyinhub.business.domain.TopicRouteSession;
+
 import java.util.Map;
 
 /**
@@ -30,4 +33,7 @@ public interface IPlayJourneyStoryService {
         return ending(memberId, topicId, null);
     }
     Map<String, Object> ending(Long memberId, Long topicId, Long activityId);
+
+    /** 一局已通关的结局代号,与 {@link #ending} 同一套取法(终态存档优先,没存档的按本局冻结剧情求值);未通关 / 没配结局 = null。 */
+    String endingCode(CmsTopic topic, TopicRouteSession session);
 }

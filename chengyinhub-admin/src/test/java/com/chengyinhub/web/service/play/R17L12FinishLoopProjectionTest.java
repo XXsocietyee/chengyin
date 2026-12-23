@@ -1,10 +1,12 @@
 package com.chengyinhub.web.service.play;
 
 import com.chengyinhub.business.domain.CmsTopic;
+import com.chengyinhub.business.domain.TopicRouteSession;
 import com.chengyinhub.business.domain.vo.PlayerRunReportVO;
 import com.chengyinhub.business.domain.vo.PublicContentCatalogItemVO;
 import com.chengyinhub.business.mapper.TopicRouteSessionMapper;
 import com.chengyinhub.business.service.IPublicContentCatalogService;
+import com.chengyinhub.business.service.impl.PlayJourneyStoryServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -82,6 +84,64 @@ class R17L12FinishLoopProjectionTest {
         assertNull(((Map<?, ?>) items.get(1)).get("title"), "未达成只给剪影");
         assertEquals(Boolean.FALSE, g.get("sampleShown"));
         assertFalse(((Map<?, ?>) items.get(0)).containsKey("sharePercent"));
+    }
+
+    /** 线上 20 条城市路线里 19 条有剧情结局、没有玩法配置:终态不存 endingId,图鉴要和结局页取到同一个结局。 */
+    @Test
+    void galleryCountsStoryEndingsWithoutThemeConfig() {
+        FinishLoopProjection p = new FinishLoopProjection();
+        TopicRouteSessionMapper routes = mock(TopicRouteSessionMapper.class);
+        ReflectionTestUtils.setField(p, "routeSessions", routes);
+        ReflectionTestUtils.setField(p, "journeyStories", new PlayJourneyStoryServiceImpl(null, null, null, routes, null, null));
+        CmsTopic topic = new CmsTopic();
+        topic.setId(7L);
+        topic.setJourneyStoryJson("{\"schemaVersion\":1,\"ending\":{\"endings\":["
+                + "{\"code\":\"e1\",\"title\":\"结局一\",\"when\":[{\"op\":\"HAS_TAG\",\"value\":\"tag.kept\"}]},"
+                + "{\"code\":\"e2\",\"title\":\"结局二\",\"fallback\":true},"
+                + "{\"code\":\"e3\",\"title\":\"结局三\",\"when\":[{\"op\":\"HAS_TAG\",\"value\":\"tag.never\"}]}]}}");
+        when(routes.selectEndingResults(9L, 7L)).thenReturn(List.of());
+        when(routes.selectHistoryPage(9L, 7L, null, FinishLoopProjection.GALLERY_OWN_RUNS)).thenReturn(List.of(
+                run(TopicRouteSession.STATUS_RUNNING, "{\"tags\":[\"tag.never\"]}"),
+                run(TopicRouteSession.STATUS_COMPLETED, "{\"tags\":[\"tag.kept\"]}"),
+                run(TopicRouteSession.STATUS_COMPLETED, "不是 JSON"),
+                run(TopicRouteSession.STATUS_COMPLETED, "{}")));
+        Map<String, Object> g = p.endingGallery(9L, topic, null, new Date());
+        assertEquals(2, g.get("achieved"));
+        assertEquals(3, g.get("total"));
+        List<?> items = (List<?>) g.get("items");
+        assertEquals("结局一", ((Map<?, ?>) items.get(0)).get("title"));
+        assertEquals("结局二", ((Map<?, ?>) items.get(1)).get("title"));
+        assertNull(((Map<?, ?>) items.get(2)).get("title"), "进行中的局不算达成");
+    }
+
+    /** 圣诞等有玩法配置的路线:终态已存 endingId,以存档为准 —— 不现算、不多算。 */
+    @Test
+    void galleryKeepsStoredEndingOnThemeConfigRoutes() {
+        FinishLoopProjection p = new FinishLoopProjection();
+        TopicRouteSessionMapper routes = mock(TopicRouteSessionMapper.class);
+        ReflectionTestUtils.setField(p, "routeSessions", routes);
+        CmsTopic topic = new CmsTopic();
+        topic.setId(8L);
+        topic.setJourneyStoryJson("{\"schemaVersion\":1,\"ending\":{\"endings\":["
+                + "{\"code\":\"xmas_future\",\"title\":\"结局一\",\"when\":[{\"op\":\"HAS_TAG\",\"value\":\"tag.xmas_future\"}]},"
+                + "{\"code\":\"xmas_past\",\"title\":\"结局二\",\"fallback\":true}]}}");
+        when(routes.selectEndingResults(9L, 8L)).thenReturn(List.of("{\"endingId\":\"xmas_future\"}"));
+        // 状态里没有标签:若现算会落到兜底的结局二,存档说的是结局一。
+        when(routes.selectHistoryPage(9L, 8L, null, FinishLoopProjection.GALLERY_OWN_RUNS)).thenReturn(List.of(
+                run(TopicRouteSession.STATUS_COMPLETED, "{\"themeRuntime\":{\"result\":{\"endingId\":\"xmas_future\"}}}")));
+        Date now = new Date();
+        Map<String, Object> before = p.endingGallery(9L, topic, null, now);
+        ReflectionTestUtils.setField(p, "journeyStories", new PlayJourneyStoryServiceImpl(null, null, null, routes, null, null));
+        assertEquals(before, p.endingGallery(9L, topic, null, now));
+        assertEquals(1, before.get("achieved"));
+        assertNull(((Map<?, ?>) ((List<?>) before.get("items")).get(1)).get("title"));
+    }
+
+    private static TopicRouteSession run(int status, String state) {
+        TopicRouteSession s = new TopicRouteSession();
+        s.setStatus(status);
+        s.setStateJson(state);
+        return s;
     }
 
     @Test

@@ -9,6 +9,7 @@ import com.chengyinhub.business.domain.vo.PlayerRunReportVO;
 import com.chengyinhub.business.domain.vo.PublicContentCatalogItemVO;
 import com.chengyinhub.business.mapper.PlayerBadgeMapper;
 import com.chengyinhub.business.mapper.TopicRouteSessionMapper;
+import com.chengyinhub.business.service.IPlayJourneyStoryService;
 import com.chengyinhub.business.service.IPublicContentCatalogService;
 import com.chengyinhub.business.service.support.NodeJourneySnapshot;
 import com.chengyinhub.business.service.support.SecondRouteOffer;
@@ -52,6 +53,8 @@ public class FinishLoopProjection {
 
     /** 全城占比的最小样本(业主路线图 #16)。 */
     static final int GALLERY_MIN_SAMPLE = 30;
+    /** 结局图鉴回看本人最近多少局。 */
+    static final int GALLERY_OWN_RUNS = 20;
     /** 聚合缓存:同一主题 10 分钟内只聚合一次。 */
     static final long SHARE_CACHE_MILLIS = 10L * 60L * 1000L;
     static final String GRADE_S = "S", GRADE_A = "A", GRADE_B = "B";
@@ -76,6 +79,8 @@ public class FinishLoopProjection {
     private PlayerBadgeMapper playerBadgeMapper;
     @Autowired(required = false)
     private SecondRouteOffer secondRouteOffer;
+    @Autowired(required = false)
+    private IPlayJourneyStoryService journeyStories;
 
     private final Map<Long, Shares> shareCache = new ConcurrentHashMap<>();
 
@@ -195,6 +200,15 @@ public class FinishLoopProjection {
                 String id = JSON.readTree(raw).path("endingId").asText("");
                 if (!id.isEmpty()) achieved.add(id);
             } catch (Exception ignored) {
+                // 跳过坏行
+            }
+        }
+        // 没有玩法配置的路线不存终态结局(themeRuntime.result),结局页是现算的:本人已通关的局按同一套取法补上,否则刚看完结局仍显示 0/N。
+        if (journeyStories != null) for (TopicRouteSession run : routeSessions.selectHistoryPage(memberId, topic.getId(), null, GALLERY_OWN_RUNS)) {
+            try {
+                String code = journeyStories.endingCode(topic, run);
+                if (code != null) achieved.add(code);
+            } catch (RuntimeException ignored) {
                 // 跳过坏行
             }
         }
