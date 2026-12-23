@@ -1,4 +1,11 @@
 # M7-l 结局照网页改 · 分支 `dice/m7-l`（先并入 `origin/dice/m7-c-r2` 的最新提交）
+
+> **14:20 总负责转业主：纪念卡、结尾地图、护照要重做，等网页定稿。** 这份任务书里碰到这三样的都不做：
+> - 第 2 条（字飞到纪念卡标题）停，不改 `run-card`、`dress.js`、`flow.js` 里 `story-ending → run-card` 那几行。
+> - L2-101（结算页三颗小骰子）停。
+> - 截图到最后一屏为止，不截后面的卡、地图、护照。
+>
+> 只做两屏：写的那句话、最后一屏。
 audit 看完并排图，总负责定了要改回来的：
 1. **结局正文按四套主题各自的方式出字**，不再都是淡入。网页 `proto/run/src/ends.js`、`echo.js`、`scroll.js`，以及故事页现有的逐字显形（`utils/wxs/story-lines.wxs`、`tfx`）——现有的能用就用现有的。
 2. **点「收下」，那行字飞到纪念卡的标题上。** 你负责起飞这一侧：`story-ending` 的 `done` 带 `fly: { text, x, y, w, size, weight }`（px）；`run-stage` 把它放进 `run-card` 的 `data.fly`（`engine/dress.js`、`flow.js` 最少几行）。落地那一侧由 M7-m 写在 `run-card` 里。
