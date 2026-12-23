@@ -164,8 +164,9 @@ for x,h,b in ((4,9,.3),(9,10,-.2),(13,8.4,.5),(18,9.6,0),(24,8,.4)):
 put('folk',c)
 
 # ---- 村子
-YL=(236,205,98,255)
-def thatch(c,pts,col,ridge,dn,n=150,dc=(150,116,44,255)):
+YL=(233,209,112,255)
+def thatch(c,pts,col,ridge,dn,n=150,dc=(70,54,30,255)):
+    n=max(8,n//14)
     c.poly(pts,col); a=np.array(pts); 
     from matplotlib.path import Path
     P=Path(a); x0,y0=a.min(0); x1,y1=a.max(0); k=0
@@ -173,7 +174,7 @@ def thatch(c,pts,col,ridge,dn,n=150,dc=(150,116,44,255)):
         x=x0+rs.rand()*(x1-x0); y=y0+rs.rand()*(y1-y0); u=(x-ridge)/(x1-x0); l=1.5+rs.rand()*3.5; q=(x+u*l*dn,y+l*.8)
         if P.contains_point((x,y)) and P.contains_point(q): c.line([(x,y),q],.24,dc,taper=.7)
         k+=1
-    c.line(list(pts)+[pts[0]],.55,rough=.15)
+    c.line(list(pts)+[pts[0]],.42,rough=.45)
 def wall(c,x0,x1,y0,y1,step,dark=(92,70,48,255)):
     c.poly([(x0,y0),(x1,y0),(x1,y0+3.2),(x0,y0+3.2)],(84,68,50,150))
     x=x0
@@ -181,12 +182,12 @@ def wall(c,x0,x1,y0,y1,step,dark=(92,70,48,255)):
     for y in (y0+(y1-y0)*.42,y0+(y1-y0)*.8): c.poly([(x0,y),(x1,y),(x1,y+1.3),(x0,y+1.3)],(116,82,54,255)); c.line([(x0,y),(x1,y)],.25); c.line([(x0,y+1.3),(x1,y+1.3)],.25)
     c.line([(x0,y0),(x0,y1)],.6); c.line([(x1,y0),(x1,y1)],.6)
 c=Lay(164,290,90,75,6)
-c.poly([(196,322),(244,322),(244,365),(196,365)],(196,178,140,255)); wall(c,196,244,323,365,3.4); thatch(c,[(187,316),(204,303),(231,303.5),(252,320),(249,324),(192,322)],YL,217,1.6,260)
+c.poly([(196,322),(244,322),(244,365),(196,365)],(150,144,130,255)); wall(c,196,244,323,365,3.4); thatch(c,[(187,316),(204,303),(231,303.5),(252,320),(249,324),(192,322)],YL,217,1.6,260)
 for i in range(14): c.line([(204+i*2,303.6),(206.5+i*2,301.6)],.5)
 for i in range(60): x=188+i*1.05; y=np.interp(x,[187,200,249],[316.5,322,323]); c.line([(x,y),(x+rs.randn()*.4,y+1.5+rs.rand())],.35,(120,90,36,255))
 put('roofA',c)
-c=Lay(160,290,56,60,5); c.poly([(172,309),(204,309),(204,350),(172,350)],(120,116,88,255)); wall(c,172,204,310,350,3.1,(74,70,50,255)); thatch(c,[(166,310),(186,296),(199,296),(211,305),(206,311)],(148,142,96,255),190,1.5,160,(96,90,56,255)); put('roofB',c)
-c=Lay(236,270,66,90,6); c.poly([(243,298),(282,296),(282,360),(243,360)],(206,192,160,255)); wall(c,270,282,298,360,3); c.poly([(245,303),(256,303),(256,307.6),(245,307.6)],(250,246,228,255)); c.line([(250.5,303),(250.5,308)],.5); c.line([(243,308.6),(270,308.6)],.7)
+c=Lay(160,290,56,60,5); c.poly([(172,309),(204,309),(204,350),(172,350)],(112,112,96,255)); wall(c,172,204,310,350,3.1,(74,70,50,255)); thatch(c,[(166,310),(186,296),(199,296),(211,305),(206,311)],(148,142,96,255),190,1.5,160,(96,90,56,255)); put('roofB',c)
+c=Lay(236,270,66,90,6); c.poly([(243,298),(282,296),(282,360),(243,360)],(150,144,130,255)); wall(c,270,282,298,360,3); c.poly([(245,303),(256,303),(256,307.6),(245,307.6)],(250,246,228,255)); c.line([(250.5,303),(250.5,308)],.5); c.line([(243,308.6),(270,308.6)],.7)
 for i in range(16): c.line([(243.5+i*1.7,310),(243.5+i*1.7,330)],.4)
 thatch(c,[(240,299),(262,283),(275,277),(285,275.6),(296,284),(280,291),(273,300)],YL,268,-1.2,260); c.line([(262,283),(279,279),(272,299)],.4); c.line([(283,276),(270,288)],.4); put('hut0',c)
 c=Lay(222,280,100,70,5)
@@ -200,7 +201,7 @@ for i in range(26):
 put('roofC',c)
 # ---- 田尽头的屋（坐标是世界单位，窗洞 36×54，中心在 0,0）
 c=Lay(-62,-72,124,112,8)
-c.poly([(-42,-34),(42,-34),(42,38),(-42,38)],(226,208,170,255))
+c.poly([(-42,-34),(42,-34),(42,38),(-42,38)],(232,220,188,255))
 for i in range(900):
     x=-42+rs.rand()*84; y=-34+rs.rand()*72; c.line([(x,y),(x+rs.randn()*1.2,y+rs.randn()*.4)],.12,(204,182,140,255))
 for x in (-41,-22.5,22.5,41): c.poly([(x-1.6,-36),(x+1.6,-36),(x+1.6,38),(x-1.6,38)],(134,84,56,255)); c.line([(x-1.6,-36),(x-1.6,38)],.3); c.line([(x+1.6,-36),(x+1.6,38)],.3)
@@ -266,16 +267,54 @@ rd=(a[...,0]-a[...,2]>34)[...,None]; a=np.where(rd,np.minimum(a.mean(2,keepdims=
 x0,x1,y0,y1=80,290,226,252.5; a=unpost(x0,y0,x1,y1); L=a.mean(2); al=np.clip((92-L)/34,0,1).astype(np.float32); a=np.minimum(a,[62,56,48]); fade=np.ones(L.shape[0]); fade[:10]=np.linspace(0,1,10); al*=fade[:,None]; add('crowd',a,al,[x0,y0,x1-x0,y1-y0])
 # 三棵田里的灌木（窗棂之间完整的那棵）
 x0,x1,y0,y1=187.6,217,270,304; a=crop(x0,y0,x1,y1); L=a.mean(2); al=np.clip((62-L)/20,0,1).astype(np.float32); h_,w2=al.shape; yy,xx=np.mgrid[0:h_,0:w2]; al*=np.clip((h_*.80-(yy))/16,0,1); al*=np.clip(np.minimum(xx,w2-xx)/8,0,1); add('bush',np.minimum(a,[40,52,44]),al,[x0,y0,x1-x0,y1-y0])
-S.pop('reed'); S.pop('folk')
+[S.pop(q_) for q_ in ('reed','folk')]
+
+
+c=Lay(128,254,38,40,11); ig=(44,34,28,255)
+hd=spl([(134.5,271),(138,267.2),(146.5,265.6),(155,267.2),(158.6,271),(160.6,277),(159.4,283.4),(154.6,288),(146.6,289.8),(138.6,288.2),(133.8,283.6),(132.6,277)],160,True)
+eL=[(134.4,272),(134.8,265),(136.6,258.6),(140.4,262.6),(143.6,267)]; eR=[(149.6,267),(152.8,262.6),(156.6,258.6),(158.4,265),(158.8,272)]
+for e in (eL,eR): c.poly(e,CREAM)
+c.poly(hd,CREAM); c.poly([(136,268),(136.8,261.4),(140.4,266)],(232,200,178,255)); c.poly([(157.2,268),(156.4,261.4),(152.8,266)],(232,200,178,255))
+c.line(eL,.5,ig,taper=.3,rough=.3); c.line(eR,.5,ig,taper=.3,rough=.3)
+for a,b in ((0,58),(68,160)): c.line(hd[a+8:b],.5,ig,taper=.5,rough=.3)
+for sx in (-1,1):
+    X=lambda x:146.6+sx*x
+    c.line(spl([(X(2.6),276.9),(X(5.6),273.7),(X(9.8),274.3)],30),.62,ig,taper=.5); c.line(spl([(X(3.4),277),(X(6),277.6),(X(8.8),275.6)],24),.22,ig,taper=.7); c.ell(X(5.9),275.6,.95,1.15,ig)
+    c.line(spl([(146.6,283),(X(1.6),284.6),(X(4),284)],20),.36,ig,taper=.5)
+    for y0,y1 in ((281,279.4),(282.6,282.8),(284,286)): c.line([(X(7),y0),(X(16.5),y1)],.2,ig,taper=.8)
+c.poly([(145.3,280.4),(147.9,280.4),(146.6,282)],(196,120,100,255)); c.line([(145.2,280.4),(146.6,282),(148,280.4)],.3,ig); c.line([(146.6,282),(146.6,283)],.3,ig)
+put('catF',c)
+a_,b_=S['catF']; pt=crop(110,274,136,302); pt=np.concatenate([pt,pt[:,::-1]],1); pt=np.concatenate([pt,pt[::-1]],0); pt=np.tile(pt,(3,3,1))[:a_.shape[0],:a_.shape[1]]; q_=pt/np.array([247,236,212.]); a_=a_.copy(); a_[...,:3]*=np.clip(q_,.6,1.12); S['catF']=(np.minimum(a_,1).astype(np.float32),b_)
+
+# ---- 整张版画的「净版」：窗棂、窗台、裙板、地、纸窗直接用它的像素；猫、毛巾、碗、签挡住的，沿木条方向挪一段来补
+Hc,Wc=1820,1365; PL=PR[109:109+Hc].copy(); mk=np.zeros((Hc,Wc),bool)
+def mark(n,gx=1.2):
+    a,b=S[n]; m=cv2.resize(a[...,3],(int(b[2]*PK),int(b[3]*PK)),interpolation=cv2.INTER_AREA)>.05; m=cv2.dilate(m.astype(np.uint8),np.ones((int(gx*PK*2)+1,)*2,np.uint8))>0; y,x=int(b[1]*PK),int(b[0]*PK); h_=min(m.shape[0],Hc-y); w_2=min(m.shape[1],Wc-x); y0_=max(y,0); mk[y0_:y+h_,x:x+w_2]|=m[y0_-y:h_,:w_2]
+for n in ('cat','earL','earR','towel','bowl'): mark(n,1.4)
+for n in ('seal1','seal2','sign'): mark(n,3)
+yy,xx=np.mgrid[0:Hc,0:Wc]; ux,uy=xx/PK,yy/PK; low=uy>284+(ux-47)*.265-.4; bad=mk.copy(); L_=PL.mean(2); navy=uy>320+(ux-46)*.291; wood=low&~navy; pil=((ux>313)&(ux<321))|((ux>63.5)&(ux<70.5))
+def fill(sel,shifts,ok=None):
+    global bad
+    for dx,dy in shifts:
+        dx,dy=int(round(dx*PK)),int(round(dy*PK)); t=bad&sel; ys,xs=np.where(t); y2,x2=ys+dy,xs+dx; g=(y2>=0)&(y2<Hc)&(x2>=0)&(x2<Wc); ys,xs,y2,x2=ys[g],xs[g],y2[g],x2[g]; g=~mk[y2,x2]&sel[y2,x2]
+        if ok is not None: g&=ok[y2,x2]
+        PL[ys[g],xs[g]]=PL[y2[g],x2[g]]; bad[ys[g],xs[g]]=False
+V_=[(0,s_*d) for d in range(3,240,3) for s_ in (-1,1)]; T_=[(0,s_*24.6*d) for d in range(1,9) for s_ in (1,-1)]
+fill(~low&((ux<64)|(ux>321)),T_); fill(~low|pil,V_)
+fill(wood&~pil,[(s_*d,s_*d*.272) for d in range(2,150,2) for s_ in (-1,1)]); fill(navy,[(s_*d,s_*d*.3) for d in range(2,120,2) for s_ in (-1,1)],L_<62); print('还没补上的',int(bad.sum()))
+Image.fromarray(cv2.resize(PL,(2048,2048),interpolation=cv2.INTER_LANCZOS4).clip(0,255).astype(np.uint8)).save(OUT+'plate.webp',quality=78,method=6)
+# 纸和刷痕：取天空那一格真像素的高频
+sk_=PR[int(8*PK+109):int(112*PK+109),int(109*PK):int(135*PK)].mean(2); sk_=sk_-gaussian_filter(sk_,(14,30)); sk_=np.concatenate([sk_,sk_[:,::-1]],1); sk_=np.concatenate([sk_,sk_[::-1]],0); PAPER=cv2.resize(np.tile(sk_,(1,4)),(1024,1024),interpolation=cv2.INTER_CUBIC); PAPER=PAPER/PAPER.std()
 
 # ---- 装进 2048×2048
 pad=6; uv={}
-ROOM=['bush','cat','earL','earR','towel','bowl','seal1','seal2','sign','emb1','emb2','pins','silk','goose0','goose1','goose2','goose3']
+ROOM=['bush','catF','cat','earL','earR','towel','bowl','seal1','seal2','sign','silk','goose0','goose1','goose2','goose3']
 def pack(order,HM):
     sk_=np.zeros(512,int); o={}
     for n in order:
         h,w=S[n][0].shape[:2]; c=-(-(w+pad*2)//4); X=[(sk_[i:i+c].max(),i) for i in range(0,512-c+1)]; y,x=min(X); sk_[x:x+c]=y+h+pad*2; o[n]=(x*4,y)
     return sk_.max(),o
+[S.pop(q_) for q_ in ('emb1','emb2','pins')]
 for pg,names,HM in ((0,ROOM,1024),(1,[n for n in S if n not in ROOM],2048)):
     base=sorted(names,key=lambda n:-S[n][0].shape[0]); best=None
     for t in range(1500):
@@ -311,7 +350,7 @@ for i in range(2600):
     for dx in (-2*N,0,2*N): d.line([(x+dx,y),(x+dx+rs.randn()*4,y-h)],fill=120+rs.randint(130),width=rs.randint(2,5))
 R=np.asarray(f.resize((N,N),1)).astype(float)
 warp=noise(180,40,3)*7; yy,xx=np.mgrid[0:N,0:N]; rings=np.sin((yy/N*2*math.pi*22)+warp)*.5+.5; g=rings**3*.5+noise(60,.8,4)*.09+.25; g=np.clip(g,0,1)*200+20
-p=noise(.8,.8,5)*7+noise(9,.9,6)*6+noise(1,10,7)*5+noise(50,50,8)*5+128
+p=PAPER*17+noise(50,50,8)*4+128
 Image.fromarray(np.stack([R,g,np.clip(p,0,255)],2).astype(np.uint8)).save(OUT+'tile.webp',quality=72,method=6)
 
 # ---- 天色：取原图窗格之间每一行的中位数，雁、窗棂不算
