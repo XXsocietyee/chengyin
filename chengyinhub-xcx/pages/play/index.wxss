@@ -2156,13 +2156,13 @@ page { background: var(--cy-color-bg-page); }
 .finsheet__top{ padding:0 0 var(--cy-space-4); display:flex; flex-direction:column; align-items:flex-start; gap:12rpx; }
 .finsheet__card + .finsheet__grid .fst--hero, .finsheet__card + .finsheet__grid .fst--dup{ display:none; }
 .finsheet__dock{ position:fixed; z-index:4; left:0; right:0; bottom:0; height:calc(200rpx + env(safe-area-inset-bottom)); background:var(--cy-color-play-story-page); }
-.finsheet__dock--two{ height:calc(323rpx + env(safe-area-inset-bottom)); }
+.play--sky .finsheet__dock--two{ height:calc(323rpx + env(safe-area-inset-bottom)); } /* r17:三颗按钮那一行只在 Skyline 钉在托盘上(外层不滚、上面 .finsheet--two 已让出 323rpx);WebView 跟在成就页签后面走,托盘一行高 */
 .finsheet .finsheet__cta{ border-radius:var(--cy-comp-btn-radius); }
-.finsheet__settle{ position:fixed; z-index:5; left:38rpx; right:38rpx; bottom:calc(188rpx + env(safe-area-inset-bottom)); height:104rpx; display:flex; gap:16rpx; }
+.finsheet__settle{ margin:var(--cy-space-4) 38rpx 0; height:104rpx; display:flex; gap:16rpx; } /* r17 走查:WebView 外层会滚,钉住的这一行压住「成就」页签和它的「查看全部」 —— 改成跟在页签后面(常规流),永远不压 */
+.play--sky .finsheet__settle{ position:fixed; z-index:5; left:38rpx; right:38rpx; bottom:calc(188rpx + env(safe-area-inset-bottom)); margin:0; }
 .finsheet__sb{ flex:1; border-radius:var(--cy-comp-btn-radius);
   display:flex; align-items:center; justify-content:center; font-size:var(--cy-type-body); font-weight:700; background:var(--cy-color-play-story-text); color:var(--cy-color-play-story-page); }
 .finsheet__settle + .finsheet__cta{ background:transparent; color:var(--cy-color-play-story-muted); font-weight:600; } /* D14:有「查看结算」主按钮时,「继续」退成文字按钮;保存图片 · 分享仍同一行 */
-.finsheet__pad{ height:123rpx; }
 /* x-fix6 R4-2:两颗底部按钮(查看结算 + 继续)时底座高 123rpx,路线卡按同量再收,「保存图片 / 分享」整行落在底座之上 */
 .finsheet--two .finsheet__routecv{ --rc-w:min(calc(100vw - 2 * var(--cy-page-x)), calc((100vh - 1023rpx) * 3 / 4)); }
 
@@ -2532,7 +2532,6 @@ page { background: var(--cy-color-bg-page); }
    路线卡 --rc-w:min() 宽高 0;成绩三格是 display:grid(Skyline 只有 none / flex / block)。min(A, B) 拆成 width:A + max-width:B、高按同一对 ×4/3,两边落同一支 */
 .play--sky .finsheet{ max-height:calc(100vh - 200rpx - env(safe-area-inset-bottom)); padding-bottom:0; }
 .play--sky .finsheet--two{ max-height:calc(100vh - 323rpx - env(safe-area-inset-bottom)); }
-.play--sky .finsheet__pad{ display:none; }
 .play--sky .finsheet__routewrap .finsheet__routecv{ width:100%; height:100%; }
 .play--sky .finsheet__routewrap.is-fallback{ width:100%; max-width:none; height:calc((100vw - 2 * var(--cy-page-x)) * 320 / 690); max-height:none; }
 .play--sky .finsheet .finsheet__grid{ display:flex; flex-wrap:wrap; }

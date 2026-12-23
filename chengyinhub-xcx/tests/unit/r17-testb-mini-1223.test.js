@@ -71,3 +71,18 @@ test('10 占位图换成业主的新图(812×487,15639 B)', () => {
   assert.equal(buf.readUInt32BE(16), 812);
   assert.equal(buf.readUInt32BE(20), 487);
 });
+
+test('r17 走查:整局走完时 排行榜 / 评价 / 分享卡 那一行不压「成就」页签和「查看全部」—— WebView 跟在页签后面(常规流),Skyline 钉在托盘上且整页让出 323rpx', () => {
+  const css = read('pages/play/index.wxss');
+  const w = read('pages/play/index.wxml');
+  const base = /\n\.finsheet__settle\{([^}]*)\}/.exec(css)[1];
+  assert.doesNotMatch(base, /position:\s*fixed/, 'WebView 外层会滚,钉住就会压住页签');
+  assert.match(css, /\.play--sky \.finsheet__settle\{ position:fixed; z-index:5; left:38rpx; right:38rpx; bottom:calc\(188rpx \+ env\(safe-area-inset-bottom\)\); margin:0; \}/);
+  assert.match(css, /\.play--sky \.finsheet--two\{ max-height:calc\(100vh - 323rpx - env\(safe-area-inset-bottom\)\); \}/, 'Skyline 整页高让出托盘(323rpx = 两行按钮)');
+  assert.match(css, /\.play--sky \.finsheet__dock--two\{ height:calc\(323rpx/);
+  assert.doesNotMatch(css, /\n\.finsheet__dock--two\{/, 'WebView 托盘只托「完成」一行');
+  assert.doesNotMatch(w, /finsheet__pad/, '占位块不再需要');
+  // 那一行紧跟在页签(含「查看全部」)后面
+  const pane = w.indexOf('class="fin-pane__more"'), row = w.indexOf('<view class="finsheet__settle"');
+  assert.ok(pane > 0 && row > pane && !/<view class="fin-pane/.test(w.slice(pane + 30, row)), '页签之后就是这一行');
+});
