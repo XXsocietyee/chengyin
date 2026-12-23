@@ -1,5 +1,6 @@
 package com.chengyinhub.business.domain;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
@@ -10,6 +11,10 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.databind.JsonSerializer;
+import com.fasterxml.jackson.databind.SerializerProvider;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import io.swagger.v3.oas.annotations.media.Schema;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
@@ -248,9 +253,13 @@ public class CmsTopic extends BaseEntity
     /** 路线草稿编辑版本；只用于作者保存 CAS。 */
     private Long configVersion;
 
-    /** 最近一次成功发布的路线快照；NULL 表示当前按 LINEAR 运行或尚未发布分支路线。只在服务端用。 */
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    /** 最近一次成功发布的路线快照；NULL 表示当前按 LINEAR 运行或尚未发布分支路线。只下发给作者本人的编辑接口,别的接口都是 null。 */
+    @JsonSerialize(using = AuthorOnly.class)
     private String publishedRouteGraphJson;
+
+    /** 这一份是给作者本人的编辑接口用的;由核过归属的接口打开,不进出 JSON。 */
+    @JsonIgnore
+    private transient boolean authorView;
 
     /** 最近一次成功发布的路线版本；玩家路线局按此版本冻结快照。 */
     private Long publishedConfigVersion;
@@ -973,6 +982,21 @@ public class CmsTopic extends BaseEntity
     public void setRouteGraphJson(String routeGraphJson) { this.routeGraphJson = routeGraphJson; }
     public Long getConfigVersion() { return configVersion; }
     public void setConfigVersion(Long configVersion) { this.configVersion = configVersion; }
+    @JsonIgnore
+    public boolean isAuthorView() { return authorView; }
+    @JsonIgnore
+    public void setAuthorView(boolean authorView) { this.authorView = authorView; }
+
+    /** 不是给作者本人的就写 null。 */
+    static final class AuthorOnly extends JsonSerializer<String> {
+        @Override
+        public void serialize(String value, JsonGenerator gen, SerializerProvider provider) throws IOException {
+            Object topic = gen.getOutputContext().getCurrentValue();
+            if (topic instanceof CmsTopic && ((CmsTopic) topic).isAuthorView()) gen.writeString(value);
+            else gen.writeNull();
+        }
+    }
+
     public String getPublishedRouteGraphJson() { return publishedRouteGraphJson; }
     public void setPublishedRouteGraphJson(String publishedRouteGraphJson) { this.publishedRouteGraphJson = publishedRouteGraphJson; }
     public Long getPublishedConfigVersion() { return publishedConfigVersion; }

@@ -1173,6 +1173,7 @@ public class ApiTopicController extends BaseController {
         }
 
         Map<String, Object> data = new HashMap<>();
+        topic.setAuthorView(true);
         data.put("topic", topic);
         // R2-B10 编辑器回显:顶层单列一份 journeyRules(与保存入参同名),老编辑器不读它也不受影响。
         data.put("journeyRules", topic.getJourneyRulesJson());
