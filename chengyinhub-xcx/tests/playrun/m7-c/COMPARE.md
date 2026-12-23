@@ -15,7 +15,7 @@
 | 写完停一下，自己带到下面 | echo.js:95 | flow.js hold、drift | 有差别 | 原型停 2.4 秒、滚 2.6 秒；这里停 0.65 秒、让开 0.6 秒 |
 | 玩家先动手就不再自己带 | echo.js:93 | flow.js touch | 做到 |  |
 | 那句话跟着滚动慢走、变淡 | echo.js:93 | index.wxss se__solo | 有差别 | 同样上移三成多并变淡，但是一次过渡，不逐帧跟手：省掉每帧 setData |
-| 往回滑能再看到那句话 | echo.js:91（在流里） | flow.js swipe | 有差别 | 不带 part 时最后一屏往下拉就回来；分两处放时回不去，故事里那一站还有这句 |
+| 往回滑能再看到那句话 | echo.js:91（在流里） | flow.js swipe | 有差别 | 不带 part 时最后一屏往下拉就回来；分两段演时回不去，故事里那一站还有这句 |
 | 那一屏收起顶栏、罗盘等 | echo.js:91、echo.css:32 | HOOK.md act drift | 没做 | 归页面，组件只报时机 |
 | 断句，一句一行 | echo.js:87 | model.js split | 做到 | 和原型逐字比过 |
 | 最多四句、九十六字，多的回正文 | echo.js:90 | model.js last、overflow 事件 | 有差别 | 原型只拆最后一段；这里几段一起拆，所以遗憾那版会多出前面几句 |
@@ -31,7 +31,7 @@
 | 收下纪念那一行字 | echo.js:77 | index.wxml se__take | 做到 | 点按区高 56 |
 | 那行字升上来变亮 | echo.js:81、echo.css:26 | index.wxss se__take | 有差别 | 原型跟着滚动，这里到点自己升上来 |
 | 到底以后再推一下也算收下 | echo.js:79-81 | flow.js swipe | 做到 | 到底停 0.6 秒以后才算 |
-| 按下去震一下 12ms | echo.js:81 | feel take | 做到 | 组件只报名字 |
+| 按下去震一下 12ms | echo.js:81 | feel press | 做到 | 组件只报名字 |
 | 那行字自己走到纪念卡标题的位置 | echo.js:84、run.js:73 | — | 没做 | 要纪念卡页配合接住位置，两个组件之间的事，得由页面或 M7-d 定接法 |
 | 五秒没动再示范 | 网页没有（RULES 第 8 节第 3 条） | flow.js HINT_MS | 做到 | 一碰就停，重新数五秒 |
 | 点一下快进 | 网页只加快写字（echo.js:93） | flow.js tap | 做到 | 直接到最后的样子 |

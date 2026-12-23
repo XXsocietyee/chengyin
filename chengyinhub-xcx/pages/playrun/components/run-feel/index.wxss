@@ -15,6 +15,13 @@
 .rf__hit { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; pointer-events: none; }
 .rf__hit--a { animation: rf-hit-a .6s ease-out; }
 .rf__hit--b { animation: rf-hit-b .6s ease-out; }
+/* 减少动态：什么都不动，直接是最后的样子 */
+.rf--reduced .rf__row--hp { animation: none; }
+.rf--reduced .rf__row--luck { animation: none; }
+.rf--reduced .rf__row--sta { animation: none; }
+.rf--reduced .rf__i--beat { animation: none; }
+.rf--reduced .rf__i--pop { animation: none; }
+.rf--reduced .rf__hit { animation: none; }
 @keyframes rf-in-hp { 0% { opacity: 0; transform: translateY(-10px); } 100% { opacity: 1; transform: translateY(0); } }
 @keyframes rf-in-luck { 0% { opacity: 0; transform: translateY(-10px); } 100% { opacity: 1; transform: translateY(0); } }
 @keyframes rf-in-sta { 0% { opacity: 0; transform: translateY(-10px); } 100% { opacity: 1; transform: translateY(0); } }

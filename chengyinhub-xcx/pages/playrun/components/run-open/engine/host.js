@@ -1,4 +1,12 @@
-// 两个组件共用的壳：钟由调用方给，这里只把组件属性整理成引擎要的样子
+// run-open、run-points 共用的壳：外面给的属性、一只能停的钟
+const { canvasClock } = require('../../../core/clock.js');
+const { hold } = require('./hold.js');
+
+const extra = {
+  petName: { type: String, value: '' },
+  geo: { type: Object, value: null },        // {die, rival, pet}，run-duel 的 geo() 给
+};
+const clock = () => hold(canvasClock(null));
 function props(d, win) {
   const g = d.geo || {};
   return {
@@ -7,4 +15,4 @@ function props(d, win) {
     W: g.W || win.W, H: g.H || win.H, safe: win.safe,
   };
 }
-module.exports = { props };
+module.exports = { props, extra, clock };

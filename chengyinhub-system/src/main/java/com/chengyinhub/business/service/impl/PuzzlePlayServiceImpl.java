@@ -11,6 +11,8 @@ import com.chengyinhub.business.service.ICmsTopicNodeService;
 import com.chengyinhub.business.service.ICmsPointsSettingService;
 import com.chengyinhub.business.service.IUmsMemberService;
 import com.chengyinhub.business.service.IUmsMemberPointsDetailService;
+import com.chengyinhub.business.service.support.DiceRunHints;
+import com.chengyinhub.business.service.support.PlayHelpUsagePolicy;
 import com.chengyinhub.business.service.support.PlayNodeAccessService;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,6 +54,11 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
     private final IUmsMemberPointsDetailService detailService;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.chengyinhub.business.service.ITopicRouteRuntimeService topicRouteRuntimeService;
+    /** 下面两个只有掷骰的局才用到。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.mapper.TopicRouteSessionMapper topicRouteSessionMapper;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.system.service.ISysConfigService sysConfigService;
 
     public PuzzlePlayServiceImpl(ICmsMemberTemplateService templateService, PlayAttemptLogMapper attemptLogMapper,
             PlayerNodeProgressMapper progressMapper, UmsMemberMapper memberMapper,
@@ -80,7 +87,8 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
     @Override
     public PuzzleHintResult requestHint(Long memberId, Long topicId, CmsTopicNode node, Long activityId, int level)
     {
-        CmsMemberTemplate template = originalHintTemplate(memberId, topicId, node, activityId);
+        FrozenHints frozen = frozenHints(memberId, topicId, node, activityId);
+        CmsMemberTemplate template = frozen.template();
         if (template != null && !Integer.valueOf(1).equals(template.getValidationMethod())
                 && !Integer.valueOf(3).equals(template.getValidationMethod())) template = null;
         if (template == null) throw new IllegalArgumentException("该节点未配置文字或选项谜题");
@@ -98,7 +106,9 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
         if (level < 1 || level > configuredHints.size()) throw new IllegalArgumentException("该级提示未配置");
 
         lockMember(memberId);
-        int currentLevel = readHintLevel(memberId, topicId, node.getId(), activityId, "提示状态暂时不可用,请重试");
+        int scoredLevel = readHintLevel(memberId, topicId, node.getId(), activityId, "提示状态暂时不可用,请重试");
+        DiceRunHints dice = lockDiceRun(frozen.diceRunId(), memberId, node.getId());
+        int currentLevel = dice == null ? scoredLevel : dice.seenLevel(scoredLevel);
         int shownCount = 0;
         for (Integer configuredLevel : configuredLevels) {
             if (configuredLevel <= currentLevel) shownCount++;
@@ -106,13 +116,16 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
         if (level > shownCount + 1) throw new IllegalArgumentException("请先查看上一条提示");
         int requestedLevel = level <= shownCount ? currentLevel : configuredLevels.get(level - 1);
         if (requestedLevel > currentLevel) {
+            boolean waived = dice != null && dice.waives(requestedLevel, PlayHelpUsagePolicy.TYPE_TEXT);
+            // 免单的一条照样登记,但 result 留空:算解谜分的读法只看 result,留空就不扣分。
+            Integer scored = waived ? null : Integer.valueOf(dice == null ? requestedLevel : dice.costLevel(requestedLevel));
             PlayAttemptLog attempt = new PlayAttemptLog();
             attempt.setMemberId(memberId);
             attempt.setTopicId(topicId);
             attempt.setNodeId(node.getId());
             attempt.setActivityId(activityId);
             attempt.setAttemptType(PlayAttemptLog.ATTEMPT_TYPE_PUZZLE_HINT);
-            attempt.setResult(requestedLevel);
+            attempt.setResult(scored);
             attempt.setCreatedAt(new Date());
             try {
                 if (attemptLogMapper.insertPlayAttemptLog(attempt) <= 0) {
@@ -125,21 +138,57 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
                         memberId, topicId, node.getId(), activityId, requestedLevel, e);
                 throw new IllegalStateException("提示状态暂时不可用,请重试");
             }
+            if (dice != null) saveDiceRun(dice.look(waived, requestedLevel));
+            if (scored != null) scoredLevel = Math.max(scoredLevel, scored);
             currentLevel = requestedLevel;
         }
         List<String> shownHints = revealedHints(configuredLevels, configuredHints, currentLevel);
         return new PuzzleHintResult(currentLevel, shownHints, configuredHints.size(),
-                PuzzleScorePolicy.solvedScore(currentLevel));
+                PuzzleScorePolicy.solvedScore(scoredLevel));
+    }
+
+    /** 先锁会员再锁局,和答题结算同一个顺序。 */
+    private DiceRunHints lockDiceRun(Long runId, Long memberId, Long nodeId) {
+        return runId == null || topicRouteSessionMapper == null ? null : DiceRunHints.open(
+                topicRouteSessionMapper.selectAccessibleByIdForUpdate(runId, memberId), nodeId, sysConfigService);
+    }
+
+    /** 和提示登记同一个事务;写不进去就整笔回滚。 */
+    private void saveDiceRun(DiceRunHints dice) {
+        if (topicRouteSessionMapper.updateStateCas(dice.saved()) != 1) {
+            throw new com.chengyinhub.common.exception.ServiceException("本局刚刚有变化，请再点一次", 409);
+        }
     }
 
     /** Hint/reveal bodies remain server-only and keep the original unlock/attempt ledger. */
     private CmsMemberTemplate originalHintTemplate(Long memberId, Long topicId, CmsTopicNode node, Long activityId) {
-        if (node == null) return null;
-        com.fasterxml.jackson.databind.JsonNode answer = topicRouteRuntimeService == null ? null
-                : topicRouteRuntimeService.nodeAnswers(memberId, topicId, activityId, node.getId());
-        if (com.chengyinhub.business.service.support.NodeJourneySnapshot.hasContent(answer))
-            return com.chengyinhub.business.service.support.NodeJourneySnapshot.contentTemplate(answer);
-        return node.getTemplateId() == null ? null : templateService.selectCmsMemberTemplateById(node.getTemplateId());
+        return frozenHints(memberId, topicId, node, activityId).template();
+    }
+
+    private record FrozenHints(CmsMemberTemplate template, Long diceRunId) {}
+
+    /**
+     * 提示正文和「这一局掷不掷骰」从同一次快照读取里拿,不为掷骰多查一次库。
+     * 整份快照没有时照旧问 nodeAnswers(它内部读的就是这一份,结论相同)。
+     */
+    private FrozenHints frozenHints(Long memberId, Long topicId, CmsTopicNode node, Long activityId) {
+        if (node == null) return new FrozenHints(null, null);
+        com.fasterxml.jackson.databind.JsonNode snapshot = topicRouteRuntimeService == null ? null
+                : topicRouteRuntimeService.queryNodeContentSnapshot(memberId, topicId, activityId, node.getId());
+        com.fasterxml.jackson.databind.JsonNode answer;
+        if (snapshot != null) {
+            answer = com.chengyinhub.business.service.support.NodeJourneySnapshot.answerFromSnapshot(snapshot, node.getId());
+            if (com.chengyinhub.business.service.support.NodeJourneySnapshot.hasContent(answer)
+                    && answer.path("nodePresentation").path("topicId").asLong() != topicId)
+                throw new IllegalStateException("本局内容归属不可用");
+        } else {
+            answer = topicRouteRuntimeService == null ? null
+                    : topicRouteRuntimeService.nodeAnswers(memberId, topicId, activityId, node.getId());
+        }
+        CmsMemberTemplate template = com.chengyinhub.business.service.support.NodeJourneySnapshot.hasContent(answer)
+                ? com.chengyinhub.business.service.support.NodeJourneySnapshot.contentTemplate(answer)
+                : node.getTemplateId() == null ? null : templateService.selectCmsMemberTemplateById(node.getTemplateId());
+        return new FrozenHints(template, DiceRunHints.runId(snapshot));
     }
 
     @Override
@@ -293,7 +342,8 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
         if (leadErr != null) return hintFailure(leadErr);
         String routeErr = accessService.routeAccessError(memberId, ctx.activityId(), ctx.topicId(), nodeScope(node), null);
         if (routeErr != null) return hintFailure(routeErr);
-        CmsMemberTemplate tpl = originalHintTemplate(memberId, ctx.topicId(), node, ctx.activityId());
+        FrozenHints frozen = frozenHints(memberId, ctx.topicId(), node, ctx.activityId());
+        CmsMemberTemplate tpl = frozen.template();
         if (tpl == null || (StringUtils.isEmpty(tpl.getHint1()) && StringUtils.isEmpty(tpl.getHint2()))) {
             return hintFailure("该节点无提示");
         }
@@ -314,6 +364,11 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
         if (alreadyUnlocked(memberId, nodeId)) {
             return hintResult(tpl, 0);
         }
+        if (frozen.diceRunId() != null) lockMember(memberId);
+        DiceRunHints dice = lockDiceRun(frozen.diceRunId(), memberId, nodeId);
+        // 这个入口一次给出两条,一张免单抵这一次;流水照登记一行 0 分,以后重看认得出来。
+        boolean waived = dice != null && dice.waives(1, PlayHelpUsagePolicy.TYPE_TEXT);
+        if (waived) cost = 0;
         UmsMember member = memberService.selectUmsMemberById(memberId);
         long before = (member != null && member.getPoint() != null) ? member.getPoint() : 0L;
         if (before < cost) {
@@ -340,13 +395,14 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
 
         // 原子扣减(point >= cost 才扣)。若并发消费使余额不足，回滚刚抢到的流水后返回业务文案。
         try {
-            memberService.deductPoints(memberId, cost);
+            if (!waived) memberService.deductPoints(memberId, cost);
         } catch (RuntimeException e) {
             if (TransactionSynchronizationManager.isActualTransactionActive()) {
                 TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
             }
             return hintFailure("积分不足,请重试");
         }
+        if (dice != null) saveDiceRun(dice.look(waived, 1, 2));
 
         return hintResult(tpl, cost);
 

@@ -383,6 +383,7 @@ public final class JourneyReviewTexts {
             case "win": return "掷骰「圆满的收尾」";
             case "lose": return "掷骰「遗憾的收尾」";
             case "bad": return "掷骰「结局的遗憾版」";
+            case "petStops": return "掷骰「每一站的宠物模式」";
             default: return "掷骰「" + key + "」";
         }
     }
