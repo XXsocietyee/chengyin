@@ -130,6 +130,13 @@ public class PlayHelpRunQuotaApplication {
     @Transactional(rollbackFor = Exception.class)
     public QuotaOutcome use(long memberId, PlayHelpUsagePolicy.Scope scope, int level,
             Integer configuredUses, int ignoredLegacyFreeQuota, int chargePoints, String requestId) {
+        return use(memberId, scope, level, configuredUses, ignoredLegacyFreeQuota, chargePoints, requestId, false);
+    }
+
+    /** waived = 掷骰的局这一次免单(见 DiceRunHints):不扣积分,也不占整局免费次数;原价照记,重看时代价指纹对得上。 */
+    @Transactional(rollbackFor = Exception.class)
+    public QuotaOutcome use(long memberId, PlayHelpUsagePolicy.Scope scope, int level,
+            Integer configuredUses, int ignoredLegacyFreeQuota, int chargePoints, String requestId, boolean waived) {
         requireActor(memberId, scope);
         if (level <= 0) throw new PlayHelpRunQuotaException(REASON_SCOPE_INVALID, "缺少帮助层级");
         if (ignoredLegacyFreeQuota < 0 || chargePoints < 0) {
@@ -154,7 +161,7 @@ public class PlayHelpRunQuotaApplication {
         }
 
         // 额度只替代真实积分代价；标价 0 的层是作者定价为免，不得白白吃掉整局额度。
-        boolean wantFree = runQuota && chargePoints > 0 && remaining(pool, scope, total) > 0;
+        boolean wantFree = !waived && runQuota && chargePoints > 0 && remaining(pool, scope, total) > 0;
 
         String requestKey = requestClaimKey(memberId, scope, pool, request);
         String fingerprint = requestFingerprint(memberId, scope, level, chargePoints);
@@ -172,7 +179,7 @@ public class PlayHelpRunQuotaApplication {
         }
 
         PlayHelpCostApplication.Charge charge = costApplication.use(memberId, scopeKey, level,
-                wantFree ? 1 : 0, chargePoints, request);
+                wantFree || waived ? 1 : 0, chargePoints, request);
         boolean consumed = false;
         if (charge.applied() && !charge.alreadyUnlocked() && wantFree) {
             consumed = consumeAfterClaim(pool, scope, total);

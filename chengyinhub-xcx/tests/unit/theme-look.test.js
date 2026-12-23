@@ -85,7 +85,7 @@ test('玩家页:根节点挂风格类、转场层已注册、两张远景画布�
   assert.equal((wxml.match(/<view class="look-tex(?: \{\{wfxKind === 'xmas' \? 'pw-tilt' : ''\}\}" data-tx="-3)?"><\/view>/g) || []).length, 2)
   assert.ok(JSON.parse(read('pages/play/index.json')).usingComponents['cy-look-transition'])
   const js = read('pages/play/index.js')
-  assert.match(js, /that\._applyLook\(d\.look\)/)
+  assert.match(js, /that\._applyLook\(d\.look, d\.diceRun\)/)
   assert.match(js, /this\._withLookTransition\(\(\) => this\.startGame\(node\)\)/)
 })
 
@@ -215,7 +215,7 @@ test('星尘与末世优化(2026-10-30 业主):字处在环境里、浅底深色
 test('整流程走查修正(2026-10-30):预览带风格、故事流铺主题底色、浅底状态栏只在故事流里换黑、雷达真的变大', () => {
   // 玩家页预览链(applyPreviewData)在建章节之前落风格(L03-049 起编辑器的未保存草稿预览已删,预览链仍供隔离预览态使用)
   const js = read('pages/play/index.js')
-  assert.match(js, /that\._applyLook\(d\.look\); const chapter = that\.buildChapter\(d, nodes\);/, '预览链先落风格再建章节')
+  assert.match(js, /that\._applyLook\(d\.look, d\.diceRun\); const chapter = that\.buildChapter\(d, nodes\);/, '预览链先落风格再建章节')
 
   // 故事流根节点:章节故事流 chfull 一律铺本路线的章节 / 主题配色(2026-11-21 业主:别每条路线都同一种底);自由探索 fx-story 仍只给选过风格的主题
   const wxml = read('pages/play/index.wxml')
@@ -228,7 +228,7 @@ test('整流程走查修正(2026-10-30):预览带风格、故事流铺主题底�
   // 浅底状态栏:只在故事流开着时换黑字;封面 / 卡包页仍是深底白字;相册关掉回到故事流的颜色
   // 2026-11-22:浅底判定收到 look-colors.statusBarLight 一处(章节门 / 相册 / 结局都走它),见 play-look-polish-1122.test.js
   assert.match(look, /const light = lookColors\.statusBarLight\(\{/)
-  const applyBody = look.slice(look.indexOf('_applyLook(raw) {'), look.indexOf('\n    },', look.indexOf('_applyLook(raw) {')))
+  const applyBody = look.slice(look.indexOf('_applyLook(raw, run) {'), look.indexOf('\n    },', look.indexOf('_applyLook(raw, run) {')))
   assert.ok(applyBody.length > 0 && !applyBody.includes('setNavigationBarColor'), '落风格时不直接改状态栏')
   // AUDIT-1122 L01-077:重启粒子不复位状态栏;真正关故事流(不带 keepBar)才复位
   assert.match(js, /_startStoryDust\(\) \{\n    this\._stopStoryDust\(true\);[^\n]*\n    this\._storyStatusBar\(true\);/)
