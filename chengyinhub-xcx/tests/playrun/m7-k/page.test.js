@@ -41,14 +41,14 @@ test('进出、收起、进宠物模式、返回两次', async (t) => {
   await sleep(320); log.length = 0; p.onChapterScroll({ detail: { scrollTop: 10, scrollHeight: 900 } }); assert.deepEqual(log[0], ['act', 'walk', 420])
   // 收起 → 掷骰 → 回来还是收着
   c.onFold(); assert.equal(c.data.tucked, true); await w.stop(); await w.until(() => w.run.canRoll === 'mid' || w.run.road.now > 1, '走一站'); let g = 0; while (w.run.canRoll !== 'mid' && g++ < 6) await w.stop()
-  p.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'mid', from: null } } }); await w.until(() => w.scene === 'duel', '掷骰'); assert.equal(d().hud, 'is-dz'); assert.match(d().ghost, /rotate\(-16deg\)/); assert.equal(find(p.data, /fx-story__hd is-dz|fx-story__hd[^"]*is-dz/).length, 1); assert.deepEqual(d().page.petAt, { tucked: true })
+  p.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'mid', from: null } } }); await w.until(() => w.scene === 'duel', '掷骰'); assert.equal(d().hud, 'is-dz'); { const up = drawn(page, p.data), i = up.findIndex((x) => /chfull is-proto dice-bar/.test(x)); assert.ok(i > 0 && up.slice(i).some((x) => x.includes(p.data.chapter.name)), '掷骰的画面盖着，主题名和章名在上面还看得见') } assert.match(d().ghost, /rotate\(-16deg\)/); assert.equal(find(p.data, /fx-story__hd is-dz|fx-story__hd[^"]*is-dz/).length, 1); assert.deepEqual(d().page.petAt, { tucked: true })
   await sleep(60); assert.equal(d().ghost, ''); await w.tap('run-duel'); await w.until(() => w.run.mid, '掷出'); if (!w.run.mid.final) await w.tap('run-duel', 1); await w.tap('run-duel'); await w.until(() => w.scene === 'story', '回故事'); assert.equal(d().hud, '')
   assert.notEqual(kid(w, 'run-pet'), c); assert.equal(kid(w, 'run-pet').data.tucked, true, '回来还收着'); kid(w, 'run-pet').onTap(); assert.equal(kid(w, 'run-pet').data.tucked, false)
   // 往左划进宠物模式
   const at = (type, x, y) => ({ type, currentTarget: { dataset: {} }, touches: [{ clientX: x, clientY: y }], changedTouches: [{ clientX: x, clientY: y }] })
   p.onDicePet(at('touchstart', 300, 400)); p.onDicePet(at('touchend', 250, 400)); assert.equal(w.scene, 'story'); p.onDicePet(at('touchstart', 300, 400)); p.onDicePet(at('touchend', 200, 480)); assert.equal(w.scene, 'story', '斜着划不算'); p.onDicePet(at('touchstart', 200, 400)); p.onDicePet(at('touchend', 320, 400)); assert.equal(w.scene, 'story', '往右划不算')
   p.onDicePet(at('touchstart', 300, 400)); p.onDicePet(at('touchend', 200, 420)); await w.until(() => w.scene === 'pet', '宠物模式')
-  assert.equal(d().name, '阿蓬'); assert.equal(d().fade, 'opacity:0'); await sleep(20); assert.equal(d().fade, 'transition:opacity 0.45s'); assert.ok(kid(w, 'run-pet-mode').data.on)
+  assert.equal(d().name, '阿蓬'); assert.equal(d().hud, 'is-pt', '故事那一条马上让位'); assert.equal(d().fade, 'opacity:0'); await sleep(20); assert.equal(d().fade, 'transition:opacity 0.45s'); assert.ok(kid(w, 'run-pet-mode').data.on); assert.ok(kid(w, 'run-pet-mode').data.top >= p.data.chrome.contentTop + 64, '组件自己的那一排在顶栏下面')
   // 顶栏：名字、罗盘和米数、背包、故事、齿轮；没有「更多」、没有地点名
   p.setData({ storyDistText: '180 米', flowCompass: { needle: 40, state: 'far', text: '180 米' }, nextNode: { ...p.data.nextNode, name: '某某书店' } })
   const all = drawn(page, p.data), i = all.findIndex((s) => s.includes('chfull is-proto dice-bar')), bar = all.slice(i); assert.ok(i > 0)
@@ -56,7 +56,7 @@ test('进出、收起、进宠物模式、返回两次', async (t) => {
   assert.ok(!bar.some((s) => /某某书店|游玩工具|更多/.test(s)), '出现了不该有的'); p.openPSheet({ currentTarget: { dataset: { k: 'settings' } } }); assert.equal(p.data.pSheet, 'settings'); p.setData({ pSheet: '' })
   // 返回：先回故事，再按才问要不要离开
   p.openLeaveConfirm(); assert.equal(p.data.leavePop.show, false); assert.match(d().fade, /opacity:0.*\.45s/); assert.equal(d().veil, false); p.openLeaveConfirm(); assert.equal(p.data.leavePop.show, false, '正在收的时候再按不算离开')
-  await w.until(() => w.scene === 'story', '回故事'); assert.equal(d().bar, ''); p.openLeaveConfirm(); assert.equal(p.data.leavePop.show, true)
+  await w.until(() => w.scene === 'story', '回故事'); assert.ok(d().bar, '正文淡回来的时候顶栏还在'); assert.equal(d().hud, 'is-pt'); await sleep(320); assert.equal(d().bar, ''); assert.equal(d().hud, ''); p.openLeaveConfirm(); assert.equal(p.data.leavePop.show, true)
 })
 
 test('挖到零件：出「获得」、记住、下次进来不再挖；下一站的东西跟着换', async (t) => {

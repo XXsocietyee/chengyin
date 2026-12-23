@@ -87,7 +87,7 @@ const FACE = { peng: [93, 88, 160], douya: [102, 86, 135], gudu: [103, 142, 134]
 /** 底和圆角照网页 pet.css:10-12：圆的，城市主题是 8 像素圆角 */
 function faceStyle(pet, url, look) {
   const [x, y, s] = FACE[pet], p = (n) => (n * 100).toFixed(2) + '%'
-  return `background-color:#E9D9B8;background-image:url(${url});background-position:${p(x / (2720 - s))} ${p((720 + y) / (1440 - s))};background-size:${p(2720 / s)} ${p(1440 / s)};${look === 'cyber' ? 'border-radius:8px' : ''}`
+  return `background-color:#E9D9B8;background-image:url(${url});background-position:${p(x / (2720 - s))} ${p((720 + y) / (1440 - s))};background-size:${p(2720 / s)} ${p(1440 / s)};${look === 'cyber' ? 'border-radius:8px' : ''}`   // ds-ok 头像的底，网页写死的 #e9d9b8
 }
 
 /** page 故事页；put 写 dice.*；soon 是几份分包里的资料（句子、东西的名字、地的颜色、图的网址） */
@@ -129,6 +129,12 @@ function create(page, put, soon) {
 
   /** 先透明，下一拍再按给的样子淡进来 */
   function fadeIn(s) { put({ fade: calm() || HIDE }); if (!still()) later(() => put({ fade: 'transition:opacity ' + s + 's' }), 40) }
+  /** 宠物模式自己的那一排（玩着的时候的 ✕、一句提示）让到页面顶栏下面，不叠在一起 */
+  function under(mine, tries) {
+    const c = part('#run-pet-mode'), top = page.data.chrome.contentTop + 64
+    if (mine !== turn || tries > 20) return
+    if (c && c.data.on) c.setData({ top }); else later(() => under(mine, tries + 1), 16)
+  }
   /** 它的画布已经拿走了，用一张不动的图替它淡出：同屏不多开一块画布 */
   function ghost() {
     if (still() || !K) return
@@ -161,9 +167,14 @@ function create(page, put, soon) {
     dress()
     if (scene === 'pet') {
       closing = false
-      put({ ...(K && petBar(K.ink.ink(d().look), d().look)), soft: still() ? '' : 'transition:opacity .3s;' })
-      fadeIn(0.45)
-    } else if (was === 'pet') { put({ bar: '', back: '' }); g.skip(1200); later(() => put({ soft: '' }), 400) }
+      put({ ...(K && petBar(K.ink.ink(d().look), d().look)), hud: K ? 'is-pt' : '', soft: still() ? '' : 'transition:opacity .3s;' })
+      fadeIn(0.45); under(turn, 0)
+    } else if (was === 'pet') {
+      // 网页里顶栏从头到尾是同一条，不跟着淡：正文淡回来以后再换回故事那一条
+      const mine = turn, swap = () => { if (mine === turn) put({ bar: '', back: '', hud: '' }) }
+      if (scene === 'story' && !still()) { put({ hud: d().bar ? 'is-pt' : '' }); later(swap, 300) } else put({ bar: '', back: '' })
+      g.skip(1200); later(() => put({ soft: '' }), 400)
+    } else if (d().bar) put({ bar: '', back: '' })
     if (scene === 'story') { if (first) put({ fade: calm() || HIDE }); else if (was !== 'ball') fadeIn(0.3); arrive(turn, 0) } else if (scene !== 'pet') put({ fade: calm() })
     pill()
   }

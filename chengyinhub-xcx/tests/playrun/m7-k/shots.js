@@ -17,7 +17,7 @@ const gate = async (m) => { await m.until('d.chapterGate.show', '章首的门');
 const ready = async (m) => { await go(m); await gate(m); await m.until("d.dice.fade === '' && M.part('run-pet') && !d.chEnter", '它走进来'); await m.adv(5200, 64) }   // 走进来、招呼说完
 const start = (s, pet) => { s.dice(15); s.op('start', { pet: pet || 'peng' }); s.op('points', { hp: 5, sta: 8, luck: 2 }) }
 const story = async (w) => { await w.go('snd'); await w.adv(4600) }
-const frames = async (h, list, step = 16) => { let t = 0; for (const ms of list) { if (ms > t) await h.adv(ms - t, step); t = ms; await h.snap() } }
+const frames = async (h, list, step = 16) => { let t = 0; await h.adv(16, 16); for (const ms of list) { if (ms > t) await h.adv(ms - t, step); t = ms; await h.snap() } }
 const page = (m, f) => m.ev('(' + f + ')(window.M7N.self)')
 const petIn = async (m) => { await page(m, "(p) => p.onDicePet({ currentTarget: { dataset: { do: 'open' } } })") }
 const FADE = [0, 120, 260, 420, 900]
@@ -31,7 +31,7 @@ const STATES = {
   宠物模式: { prep: start, async mini(m) { await ready(m); await at(m, 300); await petIn(m); await m.adv(6000, 48) }, async web(w) { await story(w); await w.ev(() => openWalk({ pet: true, play: false })); await w.adv(6000) } },
   回故事: { one: 1, prep: start, async mini(m) { await ready(m); await petIn(m); await m.adv(4000, 48); await page(m, '(p) => p.openLeaveConfirm()'); await frames(m, [0, 200, 440, 620, 1000]) }, async web(w) { await story(w); await w.ev(() => openWalk({ pet: true, play: false })); await w.adv(4000); await w.ev(() => PET.w.close()); await frames(w, [0, 200, 440, 620, 1000]) } },
   得到零件: { one: 1, prep: start, async mini(m) { await ready(m); await petIn(m); await m.adv(3000, 48); await page(m, "(p) => p.onDicePage({ detail: { type: 'pet.take', payload: { stop: 1, part: 'key' } } })"); await frames(m, [120, 700, 2500, 3300]) }, async web(w) { await story(w); await w.ev(() => openWalk({ pet: true, play: false })); await w.adv(3000); await w.ev(() => { ITEMS.leg0 = { n: '铜钥匙', g: '铜', fx: '第 1 站用', c: '#e9dcc0', img: '' }; itemGive('leg0', '路上') }); await frames(w, [120, 700, 2500, 3300]) } },
-  掷骰的顶栏: { async prep(s) { start(s); s.stop(3) }, async mini(m) { await go(m); await gate(m); await m.adv(6000, 64); await page(m, "(p) => p.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'mid', from: null } } })"); await m.until("d.dice.scene === 'duel'", '掷骰'); await m.adv(4200, 48) }, async web(w) { await w.go('mid'); await w.adv(2600); await w.ev(() => { const e = document.querySelector('#ph .dz-dot,#ph .dz-die'); e && e.click() }); await w.adv(4200) } },
+  掷骰的顶栏: { async mini(m) { await m.until('d.storyIntro.show && d.dice.ready', '出发页'); await m.tap('.st-intro__go'); await m.until("d.dice.scene === 'open'", '开局'); await m.adv(5200, 48) }, async web(w) { await w.go('start'); await w.adv(5200) } },
   下一站卡片: { props: 1, prep: start, async mini(m) { await ready(m); await m.ev(() => { const e = [...document.querySelectorAll('.dice-obj')].find((x) => x.getBoundingClientRect().width); e.scrollIntoView({ block: 'center' }) }); await m.adv(1500, 48) }, async web(w) { await story(w); await w.ev(() => document.querySelector('.rd .nx__obj').scrollIntoView({ block: 'center' })); await w.adv(1500) } },
 }
 for (const id of ['douya', 'gudu', 'mashu', 'mian']) STATES['换成' + id] = { mine: 1, one: 1, prep: (s) => start(s, id), async mini(m) { await ready(m); await m.snap(); await petIn(m); await m.adv(4000, 48); await m.snap() } }
@@ -49,6 +49,8 @@ s = swap(s, '; await st.web(w)', '; const shots = []; w.snap = async () => { awa
 s = swap(s, 'return { png: await page.screenshot({ clip: await w.box() }), notes', 'if (!shots.length) await w.snap(); return { png: shots, notes')
 // 网页里跟着滚动走的动画没有时间可拨，跳过
 s = swap(s, "fs.readFileSync(path.join(SHOT, 'vtime.js'), 'utf8')", "fs.readFileSync(path.join(SHOT, 'vtime.js'), 'utf8').replace(\"if (a.playState !== 'running') return;\", \"if (a.playState !== 'running' || a.timeline !== document.timeline) return;\")")
+// 写在 style 里的网址工具不换，这里接住
+s = swap(s, 'if (st.prep) st.prep(srv)', `await page.route('${OSS}pets5-1/**', (r) => { const f = path.join(ctx.pets, new URL(r.request().url()).pathname.split('/pets5-1/')[1]); return fs.existsSync(f) ? r.fulfill({ contentType: 'image/webp', body: fs.readFileSync(f) }) : r.abort() }); if (st.prep) st.prep(srv)`)
 fs.writeFileSync(path.join(T, 'shoot.js'), s)
 const pk = path.join(T, 'pack.js'), man = path.join(X, 'pages/playrun/skins/assets-manifest.js')
 fs.writeFileSync(pk, swap(fs.readFileSync(pk, 'utf8'), 'const r = buildPage(PLAY, true)', `if (global.WITH_PROPS) over.set(${JSON.stringify(man)}, raw(${JSON.stringify(man)}) + '\\nmodule.exports.PROP_BASE = "${OSS}ground-1/";'); const r = buildPage(PLAY, true)`))
