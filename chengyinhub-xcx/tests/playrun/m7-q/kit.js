@@ -130,7 +130,7 @@ async function open(o) {
     if (!calc(TAG.cond, page.data) || o.noShell) { if (shell.c) { shell.c.gone(); shell.c = null } return }
     const pass = {}; Object.keys(TAG.at).forEach((k) => { if (!/^(id|bind)/.test(k)) pass[k] = JSON.parse(JSON.stringify(calc(TAG.at[k].slice(2, -2), page.data) ?? null)) })
     if (shell.c) { const diff = Object.fromEntries(Object.entries(pass).filter(([k, v]) => !same(shell.c.data[k], v))); if (Object.keys(diff).length) shell.c.setData(diff); return }
-    const c = shell.c = component(SHELL, pass); Object.keys(TAG.at).forEach((k) => { if (k.startsWith('bind:')) c.on[k.slice(5)] = (e) => page[TAG.at[k]](e) }); c.up()
+    const c = shell.c = component(SHELL, pass); if (!o.dead) c.onDead = () => {}; Object.keys(TAG.at).forEach((k) => { if (k.startsWith('bind:')) c.on[k.slice(5)] = (e) => page[TAG.at[k]](e) }); c.up()
   }
   const set = page.setData; let deep = 0, again = false
   page.setData = (p, cb) => { if (p.r5Verdict && p.r5Verdict.show) w.verdicts.push(p.r5Verdict); set(p, cb); again = true; if (deep) return; deep = 1; let n = 0; while (again && n++ < 50) { again = false; w.game.sync(); draw() } deep = 0 }

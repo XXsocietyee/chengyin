@@ -62,6 +62,8 @@ function createHost({ set, page }) {
     'question-done': (p) => { ink.put(run, p.stop, p.said); if (p.stop) page.quiz('done', p); else closed(p); paint(); },
     'question-closed': (p) => (p.stop ? page.quiz('close', p) : closed(p)),
     'question-fallback': (p) => (p.stop ? page.quiz('fallback', p) : closed(p)),
+    up: () => { if (asking) page.quiz('up'); },
+    fallback: () => (asking ? page.quiz('fallback') : page.tell('question-close')),
     drift: () => set({ veil: false }),
     overflow: (p) => set({ more: p.text || '' }),
     share: (p) => page.share(p.path),

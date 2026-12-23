@@ -135,8 +135,8 @@ const methods = () => ({
     this._quizDid = Object.assign({}, this._quizDid, { [q.nodeId]: true }); this._quizAsk(q.nodeId)
     const go = (from) => {
       if (this._quizNow !== q || q.sent) return
-      q.sent = true
-      const d = Object.assign({ kit: this._quizFeed(q, q.kit), name: str(node.name), hints: [], hintOn: this._quizHintOn() }, from.length ? { from } : null)
+      q.sent = true; q.at = Date.now()
+      const d = Object.assign({ kit: this._quizFeed(q, q.kit), node: q.nodeId, name: str(node.name), stem: str(node.question), hints: [], hintOn: this._quizHintOn() }, from.length ? { from } : null)
       if (stop) this._dice.quiz(Object.assign({ stop }, d))
       else this.setData({ quiz: { show: true, veil: false, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: petNow(), data: d } })
       this._quizWatch(q)
@@ -157,19 +157,22 @@ const methods = () => ({
         .map(({ r, p }) => { const z = parseFloat(r.fontSize) || 17; return { text: p.text, x: r.left, y: r.top, w: r.width, z, lh: parseFloat(r.lineHeight) || z * 1.8, weight: r.fontWeight || 400, col: r.color || '', a: r.opacity == null ? 1 : Number(r.opacity) } }))
     })
   },
-  /** 外壳真的画出来了，故事正文才收起；到点还没画出来就退回 */
+  /** 外壳开始画，故事正文就收起；题真的出来（up）才不再等，到点还没有就退回。总控还不转发 up，那边看题组件在不在 */
   _quizWatch(q) {
     clearTimeout(this._quizW)
     const look = () => {
       if (this._quizNow !== q || q.up || this._playDisposed) return
       const c = q.stop ? this._diceStage && this._diceStage.selectComponent('#q-shell') : this.selectComponent('#qShell')
-      if (c && c.data && c.data.on === true) { this._quizUp(q); return }
+      if (c && c.data && c.data.on === true) {
+        if (!q.veil) { q.veil = true; this.setData({ 'quiz.veil': true }) }
+        if (q.stop && c.selectComponent('.qs__kid')) { this._quizUp(q); return }
+      }
       if (Date.now() - q.at >= DRAW_MS) { this._quizBack(true); return }
       this._quizW = setTimeout(look, 60)
     }
     look()
   },
-  _quizUp(q) { if (!q || q.up) return; q.up = true; clearTimeout(this._quizW); this.setData({ 'quiz.veil': true }) },
+  _quizUp(q) { if (!q || q.up) return; q.up = q.veil = true; clearTimeout(this._quizW); this.setData({ 'quiz.veil': true }) },
   /** 页面这边变了的告诉外壳 */
   _quizSync(patch) {
     const q = this._quizNow
