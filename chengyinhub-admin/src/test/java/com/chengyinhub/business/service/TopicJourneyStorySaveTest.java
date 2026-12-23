@@ -196,6 +196,35 @@ class TopicJourneyStorySaveTest {
     }
 
     @Test
+    void draftEdit_theDiceFollowTheRebuiltChapter() {
+        CmsTopic stored = topic(0, 1);
+        when(topicMapper.selectCmsTopicByIdForUpdate(TOPIC)).thenReturn(stored);
+        TopicUpdateDTO dto = dtoWithStory(null);
+        dto.setJourneyRules("{\"schemaVersion\":1,\"diceRun\":{\"enabled\":true,\"afterStop\":1,\"afterChapter\":\"11\",\"afterKey\":\"p1\"}}");
+
+        com.chengyinhub.business.service.support.TopicGraphTestWiring.wire(svc).updateTopicByOwner(dto, ME, "me");
+
+        String moved = capturedTopicUpdates().get(1).getJourneyRulesJson();
+        assertTrue(moved.contains("\"afterChapter\":\"" + NEW_CHAPTER + "\""), "章节换了新 id,骰子要跟着走:" + moved);
+        assertTrue(moved.contains("\"afterKey\":\"p1\""), moved);
+    }
+
+    @Test
+    void draftEdit_withoutDice_writesTheRulesOnceAndUnchanged() {
+        CmsTopic stored = topic(0, 1);
+        when(topicMapper.selectCmsTopicByIdForUpdate(TOPIC)).thenReturn(stored);
+        TopicUpdateDTO dto = dtoWithStory(null);
+        dto.setJourneyRules("{\"schemaVersion\":1,\"checkEnabled\":true}");
+
+        com.chengyinhub.business.service.support.TopicGraphTestWiring.wire(svc).updateTopicByOwner(dto, ME, "me");
+
+        ArgumentCaptor<CmsTopic> captor = ArgumentCaptor.forClass(CmsTopic.class);
+        verify(topicMapper).updateCmsTopic(captor.capture());
+        assertEquals(new com.chengyinhub.business.service.support.JourneyRulesValidator()
+                .validateAndNormalize("{\"schemaVersion\":1,\"checkEnabled\":true}"), captor.getValue().getJourneyRulesJson());
+    }
+
+    @Test
     void draftEdit_illegalStory_rejectedBeforeAnyWrite() {
         topic(0, 1);
         String illegal = "{\"schemaVersion\":1,\"ending\":{\"endings\":["
