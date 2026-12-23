@@ -8,7 +8,7 @@
 .sd__go { display: flex; flex-direction: row; align-items: center; min-height: 96rpx; margin: -8rpx 58rpx 42rpx; }
 .sd__t { position: relative; flex: 0 1 auto; padding-bottom: 12rpx; font-size: 33rpx; line-height: 1.6; font-weight: 600; color: var(--lk-ink, #F2F2F0); } /* ds-ok 原型 17px */
 .sd--paper .sd__t { font-weight: 400; font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; }
-.sd__u { position: absolute; left: 0; right: 0; bottom: 2rpx; height: 12rpx; overflow: hidden; }
+.sd__u { position: absolute; left: 0; right: 0; bottom: 8rpx; height: 12rpx; overflow: hidden; }
 .sd__ui { position: absolute; left: -140rpx; right: 0; top: 0; height: 12rpx; }
 .sd__arrow { flex: none; width: 48rpx; height: 48rpx; margin-bottom: 12rpx; display: flex; align-items: center; justify-content: center; transition: transform 728ms ease, opacity 300ms ease; }
 .sd__chev { width: 16rpx; height: 16rpx; border-top: 4rpx solid var(--lk-ink, #F2F2F0); border-right: 4rpx solid var(--lk-ink, #F2F2F0); transform: rotate(45deg); } /* ds-ok */

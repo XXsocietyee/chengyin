@@ -2723,8 +2723,6 @@ page { background: var(--cy-color-bg-page); }
 .dice-stage { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 107; pointer-events: none; }
 .dice-stage.is-on { pointer-events: auto; }
 .dice-stage.is-hid { visibility: hidden; pointer-events: none; }
-/* 宠物的话压到听读那颗,听读先让开(网页 stage.css:21) */
-.is-tall { opacity: 0; pointer-events: none; }
 /* 纸本的红印:罗盘下面那一行,站多了自己叠起来;正文从印下面才露(网页 stage.css:16-18) */
 .dice-seals { position: absolute; left: 76px; right: 16px; height: 22px; margin-top: 46px; display: flex; pointer-events: none; }
 .fx-story__hd.is-kit .dice-seals { display: none; }

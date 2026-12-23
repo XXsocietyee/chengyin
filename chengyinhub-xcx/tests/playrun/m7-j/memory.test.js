@@ -63,7 +63,7 @@ test('圆记号：按整一局算（m7-u L2-021）；没给、给错类型都是
   assert.deepEqual(at(makeRun({ side: null, answers: [{ stop: 7, nodeId: '9007', misses: '3', clean: 1 }] }), 9007), [null, null])
   const s = place.sideOf(run, 'idle', { 0: [SIDE] }); assert.deepEqual([s.misses, s.clean, s.said[0].dwell], [5, 0, SIDE.dwell])
   const table = makeRun({ answers: [{ stop: 6, nodeId: '9006', payload: { index: 1 } }, { stop: 7, nodeId: '9007', payload: { index: 1 } }, { stop: 8, nodeId: '9008', payload: null }], misses: { 7: 4, 0: 1 } })
-  assert.deepEqual(at(table, 9006), [5, 1]); assert.deepEqual(at(makeRun({ answers: [{ stop: 7, nodeId: '9007', payload: { index: 1 } }], misses: {} }), 9007), [0, 1])
+  assert.deepEqual(at(table, 9006), [5, 0.5]); assert.deepEqual(at(makeRun({ answers: [{ stop: 7, nodeId: '9007', payload: { index: 1 } }], misses: {} }), 9007), [0, 1])
 })
 
 test('结局、纪念卡拿到同一份笔迹；字不一样就不用', () => {

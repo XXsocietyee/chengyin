@@ -65,7 +65,7 @@ function markOf(run, one, stop) {
     服务器没给的站不算进去，一站都没给就是 null，画素圆。剧情选择没有对错，也不算 */
 function marksOf(run) {
   const each = run.answers.filter((a) => a.kind !== 'story').map((a) => markOf(run, a, a.stop)), side = run.side ? markOf(run, run.side, 0) : {};
-  const known = (run.misses ? Object.values(run.misses) : each.concat(side).map((m) => m.misses)).filter((n) => typeof n === 'number'), done = each.filter((m) => m.clean !== null);
+  const known = (run.misses ? Object.values(run.misses) : each.concat(side).map((m) => m.misses)).filter((n) => typeof n === 'number'), done = each.filter((m) => m.clean !== null || typeof m.misses === 'number');
   return { misses: known.length || run.misses ? known.reduce((n, m) => n + m, 0) : null, clean: done.length ? done.filter((m) => m.clean).length / done.length : null };
 }
 
