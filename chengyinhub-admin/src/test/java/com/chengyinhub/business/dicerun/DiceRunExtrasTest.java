@@ -155,7 +155,7 @@ class DiceRunExtrasTest {
     void anUnstartedRunHasEmptyExtrasAndStaysEmpty() {
         ObjectNode run = DiceRunEngine.state(null);
         ObjectNode view = DiceRunExtras.view(run, "阿蓬", stop -> null);
-        assertEquals("{\"items\":[],\"passes\":{},\"swaps\":0,\"judge\":null,\"judges\":{},\"log\":[],\"tally\":{\"first\":0,\"wrong\":0,\"act\":0}}", view.toString());
+        assertEquals("{\"items\":[],\"passes\":{},\"swaps\":0,\"judge\":null,\"judges\":{},\"log\":[],\"misses\":{},\"tally\":{\"first\":0,\"wrong\":0,\"act\":0}}", view.toString());
         assertTrue(run.isEmpty());
     }
 
