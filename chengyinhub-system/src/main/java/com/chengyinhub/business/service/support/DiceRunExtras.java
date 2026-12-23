@@ -1,0 +1,321 @@
+package com.chengyinhub.business.service.support;
+
+import com.chengyinhub.business.service.support.DiceRunEngine.Refusal;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.IntFunction;
+
+/**
+ * rules.js 里 core 外面那一层的 Java 版:逐项判题、幸运换提示、道具,加上变化记录和计数。纯函数。
+ *
+ * <p>{@link #apply} 走 check hint look item 这四步;DiceRunEngine 走的那些步,走完再交给 {@link #after} 记一笔。
+ * 和引擎一样:重复的请求返回 false,抛错时状态一个字都不变;存进状态的字段缺了就当「还没有」。
+ */
+public final class DiceRunExtras {
+    private static final int BAG = 6;
+    private static final int LOG = 12;
+    private static final int PLACE_CHARS = 6;
+    private static final List<String> STATS = Arrays.asList("hp", "sta", "luck");
+    /** 和 DiceRunEngine 的 GRADED 一样:有对错的题。 */
+    private static final List<String> GRADED =
+            Arrays.asList("choice", "image", "spell", "order", "match", "sorting", "estimate");
+    private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
+
+    /** 一次答对送的东西,第几站送哪一件按这个顺序轮。 */
+    private enum Item {
+        cake("桂花糕", "sta", 2), charm("护身符", "luck", 1), ticket("旧车票", null, 0),
+        plaster("创可贴", "hp", 1), tea("凉茶", "sta", 3);
+
+        final String title;
+        final String stat;
+        final int gain;
+
+        Item(String title, String stat, int gain) { this.title = title; this.stat = stat; this.gain = gain; }
+
+        static Item at(int stop) { return values()[(stop - 1) % values().length]; }
+
+        int max() { return "sta".equals(stat) ? 10 : 5; }
+    }
+
+    private DiceRunExtras() { }
+
+    /**
+     * op = check | hint | look | item。返回有没有改动。
+     * args 由服务层拼:check 是 {stop,seq,payload},hint 是 {stop,seq},look 是 {stop},item 是 {stop,do}。
+     * payload 是玩家交的那份,原样放在里面,不许摊平到 args 上。answers 只有 check 和 hint 要。
+     */
+    public static boolean apply(DiceRunRules c, ObjectNode run, String op, JsonNode args, DiceRunJudge.Answers answers) {
+        JsonNode was = run.path("stat").deepCopy();
+        int stop = number(args, "stop");
+        if ("look".equals(op)) return look(run, stop);
+        if (!run.hasNonNull("points")) throw order();
+        String why;
+        boolean changed;
+        ObjectNode about = NODES.objectNode();
+        switch (op) {
+            case "check": why = "wrong"; about.put("stop", stop); changed = check(c, run, stop, args, answers); break;
+            case "hint": why = "swap"; about.put("stop", stop); changed = hint(run, stop, number(args, "seq"), answers); break;
+            case "item": why = "use"; changed = item(run, stop, args.path("do").asText()); if (changed) about.put("id", Item.at(stop).name()); break;
+            default: throw DiceRunJudge.badRequest();
+        }
+        if (changed) for (String key : STATS) note(run, was, key, why, about);
+        return changed;
+    }
+
+    /**
+     * 引擎走完一步以后调。before 是走这一步以前 run 的一份拷贝(deepCopy)。返回这里又改了没有:
+     * 生命已经是 0 时再答错,引擎说没改,这里照样要记。
+     * op 是 wrong stop deed reroll heal side,别的什么都不做;side 的 clean 填这次对没对,没有站号的填 0。
+     * 重复的请求也可以调;只有 wrong 和引擎一样没有重复保护,同一次提交只能调一次。
+     */
+    public static boolean after(DiceRunRules c, ObjectNode run, ObjectNode before, String op, int stop, String kind,
+                                boolean clean, boolean skip) {
+        ObjectNode came = run.deepCopy();
+        boolean graded = GRADED.contains(kind);
+        ObjectNode about = NODES.objectNode();
+        switch (op) {
+            case "wrong":
+                if (graded) missed(run, stop);
+                about.put("stop", stop);
+                break;
+            case "side":
+                if (graded && !clean && before.path("side").path("tries").asInt() != run.path("side").path("tries").asInt()) wrongs(run);
+                about.put("stop", 0);
+                break;
+            case "deed": {
+                JsonNode gifts = run.path("gifts");
+                if (gifts.size() > before.path("gifts").size() && "hint".equals(gifts.get(gifts.size() - 1).path("k").asText())) {
+                    ObjectNode passes = object(run, "passes");
+                    passes.put(String.valueOf(stop), passes.path(String.valueOf(stop)).asInt() + 1);
+                }
+                about.put("stop", stop);
+                break;
+            }
+            case "stop": about.put("stop", stop); break;
+            case "reroll": case "heal": break;
+            default: return false;
+        }
+        for (String key : STATS) note(run, before.path("stat"), key, why(op, key), about);
+        if ("stop".equals(op) && !skip && run.path("done").size() != before.path("done").size()) {
+            count(run, "act");
+            if (graded && clean(run, stop, clean)) {
+                if (!has(run.path("hinted"), stop)) count(run, "first");
+                if (c.itemStops == null || c.itemStops.contains(stop)) {
+                    array(run, "items").addObject().put("stop", stop).put("id", Item.at(stop).name())
+                            .put("in", inBag(run) < BAG ? "bag" : "wait");
+                }
+            }
+        }
+        return !came.equals(run);
+    }
+
+    /** 这一站算不算一次答对:逐项判错过、答错过的不算。到站时先过这里,再把结果传给 DiceRunEngine.stop。 */
+    public static boolean clean(ObjectNode run, int stop, boolean clean) { return clean && !has(run.path("missed"), stop); }
+
+    /**
+     * 合同第 2 节里归这一层的字段:items passes swaps judge judges log tally,是一份拷贝。
+     * petName 是这一局那只宠物的名字,place 按站号给站名。
+     */
+    public static ObjectNode view(ObjectNode run, String petName, IntFunction<String> place) {
+        ObjectNode out = NODES.objectNode();
+        ArrayNode items = out.putArray("items");
+        for (JsonNode one : run.path("items")) {
+            Item item = Item.valueOf(one.get("id").asText());
+            items.add(((ObjectNode) one.deepCopy()).put("name", item.title).put("stat", item.stat).put("d", item.gain));
+        }
+        out.set("passes", run.path("passes").isObject() ? run.get("passes").deepCopy() : NODES.objectNode());
+        out.put("swaps", run.path("swaps").asInt());
+        ObjectNode judges = NODES.objectNode();
+        for (java.util.Map.Entry<String, JsonNode> one : run.path("judges").properties()) {
+            ObjectNode judge = one.getValue().deepCopy();
+            ((ObjectNode) judge.get("done")).remove("cats");
+            judges.set(one.getKey(), judge);
+        }
+        JsonNode last = run.hasNonNull("judgeAt") ? judges.path(run.get("judgeAt").asText()) : NODES.nullNode();
+        out.set("judge", last.deepCopy());
+        out.set("judges", judges);
+        ArrayNode log = out.putArray("log");
+        for (JsonNode one : run.path("log")) log.add(((ObjectNode) one.deepCopy()).put("text", text(one, petName, place)));
+        out.putObject("tally").put("first", run.path("tally").path("first").asInt())
+                .put("wrong", run.path("tally").path("wrong").asInt()).put("act", run.path("tally").path("act").asInt());
+        return out;
+    }
+
+    // ---- 四步 ----
+
+    /** 逐项判题。答案只在真要判的时候才取。 */
+    private static boolean check(DiceRunRules c, ObjectNode run, int stop, JsonNode args, DiceRunJudge.Answers answers) {
+        JsonNode payload = args.path("payload");
+        String kind = DiceRunJudge.kind(payload);
+        int seq = number(args, "seq");
+        if (kind == null) throw DiceRunJudge.badRequest();
+        boolean side = stop == 0;
+        if (side ? run.path("side").path("done").asBoolean() : has(run.path("done"), stop)) return false;
+        if (side ? !run.hasNonNull("side") : stop != answers.road().now) throw order();
+        JsonNode old = run.path("judges").path(String.valueOf(stop));
+        int now = old.path("seq").asInt();
+        if (seq < now || "solved".equals(old.path("result").asText())) return false;
+        // 一站只有一份进度,半路换成另一种题认不出来
+        if (seq > now || old.isObject() && !kind.equals(old.path("kind").asText())) throw DiceRunJudge.badRequest();
+        ObjectNode done = old.isObject() ? old.get("done").deepCopy() : DiceRunJudge.nothingDone(kind);
+        DiceRunJudge.Verdict v = DiceRunJudge.judge(kind,
+                answers.answer(run, stop, kind, payload.path("text").asText()), done, payload);
+        ObjectNode judge = object(run, "judges").putObject(String.valueOf(stop)).put("stop", stop).put("kind", kind).put("seq", now + 1)
+                .put("result", !v.bad.isEmpty() ? "wrong" : v.solved ? "solved" : "step");
+        judge.set("bad", v.bad);
+        judge.set("done", done);
+        run.put("judgeAt", stop);
+        if (!v.bad.isEmpty()) {
+            missed(run, stop);
+            if (!c.safeStops.contains(stop)) setStat(run, "hp", Math.max(0, stat(run, "hp") - 1));
+        }
+        return true;
+    }
+
+    /** 1 点幸运换这一站下一条提示;手上还有没看的那条时不能再换。 */
+    private static boolean hint(ObjectNode run, int stop, int seq, DiceRunJudge.Answers answers) {
+        int swaps = run.path("swaps").asInt();
+        if (seq < swaps) return false;
+        if (seq > swaps) throw DiceRunJudge.badRequest();
+        String key = String.valueOf(stop);
+        if (stop != answers.road().now || !answers.hint() || run.path("passes").path(key).asInt() > 0) throw order();
+        if (stat(run, "luck") < 1) throw new Refusal("DR_NO_LUCK", "没有幸运可以换了");
+        setStat(run, "luck", stat(run, "luck") - 1);
+        run.put("swaps", swaps + 1);
+        object(run, "passes").put(key, 1);
+        return true;
+    }
+
+    /** 看了一条提示:记下这一站看过,有免单就用掉一张。 */
+    private static boolean look(ObjectNode run, int stop) {
+        boolean first = !has(run.path("hinted"), stop);
+        if (first) array(run, "hinted").add(stop);
+        String key = String.valueOf(stop);
+        int left = run.path("passes").path(key).asInt();
+        if (left > 1) object(run, "passes").put(key, left - 1);
+        else if (left == 1) object(run, "passes").remove(key);
+        return first || left > 0;
+    }
+
+    private static boolean item(ObjectNode run, int stop, String what) {
+        if (!Arrays.asList("use", "drop", "take").contains(what)) throw DiceRunJudge.badRequest();
+        if (has(run.path("gone"), stop)) return false;
+        int at = -1;
+        for (int i = 0; i < run.path("items").size(); i++) if (run.get("items").get(i).path("stop").asInt() == stop) at = i;
+        if (at < 0) throw order();
+        ObjectNode one = (ObjectNode) run.get("items").get(at);
+        boolean bag = "bag".equals(one.path("in").asText());
+        if ("take".equals(what)) {
+            if (bag) return false;
+            if (inBag(run) >= BAG) throw new Refusal("DR_BAG_FULL", "背包满了，先用掉或丢掉一件");
+            one.put("in", "bag");
+            return true;
+        }
+        if ("use".equals(what)) {
+            Item item = Item.valueOf(one.get("id").asText());
+            if (!bag || item.stat == null) throw order();
+            if (stat(run, item.stat) >= item.max()) throw new Refusal("DR_FULL", "已经是满的，先留着");
+            setStat(run, item.stat, Math.min(item.max(), stat(run, item.stat) + item.gain));
+        }
+        ((ArrayNode) run.get("items")).remove(at);
+        array(run, "gone").add(stop);
+        return true;
+    }
+
+    // ---- 记录和计数 ----
+
+    private static String why(String op, String stat) {
+        switch (op) {
+            case "wrong": return "wrong";
+            case "deed": return "pet";
+            case "reroll": return "reroll";
+            case "heal": return "heal";
+            default: return "sta".equals(stat) ? "stop" : "hp".equals(stat) ? "wrong" : "clean";
+        }
+    }
+
+    /** 记一笔变化,新的在前,只留最近 12 笔。没变就不记。 */
+    private static void note(ObjectNode run, JsonNode was, String key, String why, ObjectNode about) {
+        if (!was.isObject()) return;
+        int n = stat(run, key) - was.path(key).asInt();
+        if (n == 0) return;
+        ArrayNode log = array(run, "log");
+        ObjectNode one = NODES.objectNode().put("k", key).put("n", n).put("why", why);
+        one.setAll(about);
+        log.insert(0, one);
+        while (log.size() > LOG) log.remove(LOG);
+    }
+
+    /** 一笔变化给玩家看的字。 */
+    private static String text(JsonNode one, String petName, IntFunction<String> place) {
+        int n = one.get("n").intValue();
+        String what;
+        switch (one.get("why").asText()) {
+            case "stop": what = "走到" + head(place.apply(one.path("stop").asInt())); break;
+            case "pet": what = "和" + petName + "一起"; break;
+            case "use": what = "使用" + Item.valueOf(one.get("id").asText()).title; break;
+            case "wrong": what = "答错"; break;
+            case "clean": what = "一次答对"; break;
+            case "reroll": what = "重掷"; break;
+            case "heal": what = "撞回来的"; break;
+            default: what = "换提示";
+        }
+        return what + " " + (n > 0 ? "+" : "") + n;
+    }
+
+    private static String head(String place) {
+        if (place == null) return "";
+        return place.codePointCount(0, place.length()) <= PLACE_CHARS ? place
+                : place.substring(0, place.offsetByCodePoints(0, PLACE_CHARS));
+    }
+
+    private static void missed(ObjectNode run, int stop) {
+        wrongs(run);
+        if (!has(run.path("missed"), stop)) array(run, "missed").add(stop);
+    }
+
+    private static void wrongs(ObjectNode run) { count(run, "wrong"); }
+
+    private static void count(ObjectNode run, String key) {
+        ObjectNode tally = object(run, "tally");
+        tally.put(key, tally.path(key).asInt() + 1);
+    }
+
+    // ---- 里面用的 ----
+
+    private static int inBag(ObjectNode run) {
+        int n = 0;
+        for (JsonNode one : run.path("items")) if ("bag".equals(one.path("in").asText())) n++;
+        return n;
+    }
+
+    private static int stat(ObjectNode run, String key) { return run.get("stat").get(key).intValue(); }
+
+    private static void setStat(ObjectNode run, String key, int value) { ((ObjectNode) run.get("stat")).put(key, value); }
+
+    private static boolean has(JsonNode list, int value) {
+        for (JsonNode one : list) if (one.intValue() == value) return true;
+        return false;
+    }
+
+    private static ArrayNode array(ObjectNode run, String key) {
+        return run.path(key).isArray() ? (ArrayNode) run.get(key) : run.putArray(key);
+    }
+
+    private static ObjectNode object(ObjectNode run, String key) {
+        return run.path(key).isObject() ? (ObjectNode) run.get(key) : run.putObject(key);
+    }
+
+    private static int number(JsonNode args, String key) {
+        JsonNode v = args.path(key);
+        if (!v.isInt() || v.intValue() < 0) throw DiceRunJudge.badRequest();
+        return v.intValue();
+    }
+
+    private static Refusal order() { return new Refusal("DR_ORDER", "还没轮到这一步"); }
+}
