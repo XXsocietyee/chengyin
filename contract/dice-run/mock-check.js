@@ -24,6 +24,7 @@ server.listen(0, '127.0.0.1', async () => {
     await dev('fail?code=LOST'); let lost = false; try { await post('reroll', { at: 'mid' }) } catch (_) { lost = true }
     a = await get(); ok('断网：做了没回，重新读能看到结果', lost && a.data.mid.rerolled && a.data.mid.n === 12 && a.data.side)
     ok('支线：没选不收', (await post('side', { seq: 0, payload: '{}' })).errorCode === 'DR_BAD_REQUEST')
+    ok('支线提示：点一次给一条，不扣东西', a.data.side.hintLeft === 2 && (a = await post('hint', { stop: 0, seq: 0 })).data.side.hints.length === 1 && a.data.side.hintLeft === 1 && a.data.swaps === 0)
     a = await post('side', { seq: 0, payload: '{"optionId":"a"}' }); ok('支线做完有回礼，名字换成绵绵', a.data.side.done && a.data.side.gift.includes('绵绵') && a.data.echo[0].text.includes('绵绵'))
     for (let i = 0; i < 5; i++) await dev('stop?kind=image')
     a = await post('roll', { at: 'end' }); look(a.data); ok('结尾没过，没有幸运，直接遗憾', a.data.phase === 'DONE' && a.data.ending.version === 'regret' && a.data.card.serial)
@@ -31,6 +32,10 @@ server.listen(0, '127.0.0.1', async () => {
     ok('每个阶段的字段和样例一样', Object.values(seen).every(d => { const s = Object.values(S).find(x => x.phase === d.phase); return keys(s) === keys(d) && (!d.start || keys(s.start) === keys(d.start)) }) && Object.keys(seen).length === 5)
     ok('别人看不到这一局', (await post('accept', { at: 'end', sessionId: a.data.sessionId }, { 'x-mock-user': 'other' })).errorCode === 'DR_NOT_YOURS')
     ok('没开掷骰的主题', (await get('topicId=0')).data.enabled === false && (await post('start', { topicId: 0 })).errorCode === 'DR_OFF')
+    { const q = { topicId: 9 }; await dev('dice?n=14'); const s = await post('start', q); await post('points', { ...q, hp: 4, sta: 8, luck: 2 }); await dev('stop?kind=image&topicId=9')
+      const l = (await get('topicId=9')).data; const g = await post('ask', { ...q, stop: 2, i: 1 }); const u = await post('item', { ...q, stop: 2, do: 'use', from: 'ask' })
+      ok('宠物模式：只给现在这一站，不说哪一句有东西；问到才给，能用掉', s.data.leg.thing === 'mailbox' && l.leg.stop === 2 && !JSON.stringify(l.leg).includes('桂花糕') && g.data.items[0].from === 'ask' && u.data.stat.sta === 9 && u.data.items.length === 0)
+      await dev('stop?kind=image&topicId=9'); ok('宠物模式：掷骰子的小游戏不给奖励；没配过的主题没有 leg', (await post('deed', { ...q, stop: 3 })).errorCode === 'DR_BAD_REQUEST' && !('leg' in (await get()).data)) }
     const f5 = '&topicId=5'; await dev('dice?n=14,20'); await post('start', { topicId: 5 }); await post('points', { topicId: 5, hp: 5, sta: 8, luck: 1 })
     await dev('stop?kind=image' + f5); await dev('stop?kind=image&to=4' + f5); await dev('stop?kind=image' + f5); const mid5 = await post('roll', { topicId: 5, at: 'mid' }); await dev('stop?kind=image&to=8' + f5); const e5 = (await dev('stop?kind=image' + f5)).data
     ok('分支绕过骰子那一站，走到终点能掷结尾', mid5.errorCode === 'DR_ORDER' && e5.road.over && e5.canRoll === 'end' && e5.mid === null && (await post('roll', { topicId: 5, at: 'end' })).data.phase === 'DONE')
