@@ -2032,7 +2032,7 @@ MORPH.of.paper = (() => {
     const inBg = (x, y, s) => bg(uIn, W3, h1, x, y, s), lnBg = (x, y, s) => bg(uLn, W3, h1, x, y, s), all = [], add = e => (r.append(e), all.push(e), e);
     /* 画的先后 = 加进来的先后：叠着的纸边 → 折好的一叠 → 三排的里面 → 上折 → 下折 → 右折 → 封面 */
     const edge = [3, 2, 1].map(i => { const e = add(piece(w1, h1, lnBg(w1, 0), dark())); e.z = -i * 2.2; e.lastChild.style.opacity = .12 + i * .1; return e; }), pack = add(piece(w1 + 3, h1, lnBg(w1 - 1.5, 0))), mid = add(piece(W3, h1 + 3, inBg(0, -1.5)));
-    const fold = (dir, len, across, N, fr, bk) => { const st = len / N; return Array.from({length: N}, (_, i) => { const hz = dir === 'x', e = piece(hz ? st + 2.4 : across, hz ? across : st + 2.4), f = fr(i * st, st), b = bk(i * st, st), d = [0, 1].map(j => h('b', {class: 'mo-d', style: `background:linear-gradient(${(hz ? 90 : 180) + (j ? 180 : 0)}deg,#120c04,rgba(18,12,4,0))`})); e.append(f, b, ...d); e.f = f; e.b = b; e.d = d; e.i = i; return add(e); }); };
+    const fold = (dir, len, across, N, fr, bk) => { const st = len / N; return Array.from({length: N}, (_, i) => { const hz = dir === 'x', e = piece(hz ? st + 2.4 : across, hz ? across : st + 2.4), f = fr(i * st, st), b = bk(i * st, st), d = [0, 1].map(j => h('b', {class: 'mo-d', style: `background:linear-gradient(${(hz ? 90 : 180) + (j ? 180 : 0)}deg,#120c04,rgba(18,12,4,.56) 50%,rgba(18,12,4,0))`})); e.append(f, b, ...d); e.f = f; e.b = b; e.d = d; e.i = i; return add(e); }); };
     const shT = add(piece(W3, h1, h('i', {style: 'background:linear-gradient(rgba(30,16,0,.5),rgba(30,16,0,0))'}))), top = fold('y', h1, W3, 6, (d, s) => lnBg(0, d), (d, s) => inBg(0, d, 'transform:scaleY(-1)'));
     const shB = add(piece(W3, h1, h('i', {style: 'background:linear-gradient(rgba(30,16,0,0),rgba(30,16,0,.5))'}))), bot = fold('y', h1, W3, 6, (d, s) => lnBg(0, h1 - d - s, 'transform:scaleY(-1)'), (d, s) => inBg(0, d));
     const right = fold('x', w1, h1, 6, (d, s) => lnBg(d, 0, 'transform:scaleX(-1)'), (d, s) => lnBg(w1 * 2 + d, 0)), shL = add(piece(w1, h1, h('i', {style: 'background:linear-gradient(90deg,rgba(20,10,0,.62),rgba(20,10,0,0))'})));
@@ -2054,10 +2054,10 @@ MORPH.of.paper = (() => {
     function frame(u) {
       const g = u <= HOLD + 1e-6 ? 1 : 1 - seg(u, HOLD, HOLD + .08), wob = br * g;
       const up = seg(u, 0, .1, E.out2), op = clamp(seg(u, .1, .4, E.io) + wob, 0, 1), rt = seg(u, .28, .47, E.io), bo = seg(u, .44, .69, E.io), tp = seg(u, .52, .76, E.io), out = seg(u, .14, .44, E.io), near = seg(u, .7, .95, E.io), fl = seg(u, .78, .97, E.io), sm = .7;
-      V = {cx, cy: mix(cy, c.H * .5, out * (1 - near)), p: 1100, s: mix(mix(1 + .03 * up, sm, out), 1, near), rx: (up * 9 + out * 6) * (1 - near) + wob * 9, ry: (-7 * up + 4 * out) * (1 - near) + wob * 22};
+      V = {cx: cx + 34 * seg(u, .1, .225, E.out2) * (1 - seg(u, .27, .44, E.io)), cy: mix(cy, c.H * .5, out * (1 - near)), p: 1100, s: mix(mix(1 + .03 * up, sm, out), 1, near), rx: (up * 9 + out * 6) * (1 - near) + wob * 9, ry: (-7 * up + 4 * out) * (1 - near) + wob * 22};
       const cols = u < .47, z0 = 3;
       if (show(flat, u > 0 && u <= .1)) { lay(flat, [-w1 / 2, -h1 / 2, z0 + 2]); flat.lastChild.style.opacity = up; flat.style.borderRadius = mix(tk.r, 2, up) + 'px'; }
-      edge.forEach(e => { if (show(e, cols && u > .06)) { lay(e, [-w1 / 2 + e.z * -.9, -h1 / 2 + e.z * -.9, e.z]); e.style.opacity = seg(u, .06, .1); } });
+      edge.forEach(e => { if (show(e, cols && u > .06 && op < .75)) { lay(e, [-w1 / 2 + e.z * -.9, -h1 / 2 + e.z * -.9, e.z]); e.style.opacity = seg(u, .06, .1) * (1 - seg(op, .5, .75)); } });
       if (show(pack, cols && u > .1)) lay(pack, [-w1 / 2 - 1.5, -h1 / 2, 0]);
       if (cols && u > .1) { turn(right, 'x', w1 / 2, -1, rt, z0 * .5, 70); turn(left, 'x', -w1 / 2, 1, op, z0, 84); } else { hide(right); hide(left); }
       if (show(shL, cols && op > 0 && op < .62)) { const q = clamp(Math.cos(op * Math.PI) + .35, .05, 1); lay(shL, [-w1 / 2, -h1 / 2, z0 * .6], [q, 0, 0]); shL.style.opacity = (1 - op * 1.6) * .9; }
@@ -2069,7 +2069,7 @@ MORPH.of.paper = (() => {
     }
     return {frame, wait(n) { b0 = b0 || n; const t = (n - b0) / 1000; br = (Math.sin(t * 1.9) * .055 + Math.sin(t * 4.3) * .014) * Math.min(1, t); }};
   }
-  const HOLD = .245;
+  const HOLD = .225;
 
   /* 出：护照的封面往上翻开，里外合起来就是那张票 */
   async function out(root, T, c, w) {
