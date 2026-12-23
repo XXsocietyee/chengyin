@@ -85,11 +85,9 @@ const FROM = 0.42;
 const rise = (ratio) => Math.max(0, Math.min(1, ((Number(ratio) || 0) - FROM) / (0.98 - FROM)));
 const STEPS = [0].concat(Array.from({ length: 21 }, (_, i) => +(FROM + (i * (1 - FROM)) / 20).toFixed(3)));
 
-/* 「第 N 章」那行的颜色：skins 的强调色（末世是橙）。小字要看得清，不够 4.5:1 就往墨色靠。
-   故事页纸本 blue 的底比 skins 深，按 look-tokens.wxss 的算；底座改齐以后删掉 GROUND */
-const GROUND = { 'paper|blue': '#B08C62' }; /* ds-ok 同故事页 --lk-bg */
+/* 「第 N 章」那行的颜色：skins 的强调色（末世是橙）。小字要看得清，不够 4.5:1 就往墨色靠 */
 function eyebrow(look, pal) {
-  const s = skin(look, pal), bg = GROUND[s.look + '|' + s.pal] || s.bg;
+  const s = skin(look, pal), bg = s.bg;
   let c = s.acc;
   for (let t = 0.05; t <= 1 && contrast(c, bg) < 4.5; t += 0.05) c = mix(s.acc, s.ink, t);
   return c;

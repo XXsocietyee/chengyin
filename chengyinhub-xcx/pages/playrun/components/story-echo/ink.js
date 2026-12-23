@@ -5,7 +5,7 @@
    画布上已有别的内容时传 off(w, h)（返回一张离屏画布，写好再贴上去）；两个都不传也能画，只是没有颗粒。
    城市的灯管要取字的中线，得有 off；没有就画成实心的亮字。
    scale：画布被放大了几倍（像素比 × 自己的缩放）。阴影不跟着画布缩放，不传就向画布要，要不到按 1。 */
-const { skin } = require('../../skins/index.js');
+const { skin, contrast } = require('../../skins/index.js');
 
 const PAD = 18;
 const LH = 1.42;
@@ -41,6 +41,7 @@ function tone(look, pal, colors) {
     ink, bg, lt,
     k: lt ? mix(ink, '#0c0a08', 0.55) : mix(ink, '#ffffff', 0.25),
     neon: isHex(c.neon) ? c.neon : NEON[base.pal],
+    soft: contrast(mix(bg, ink, 0.72), bg) >= 4.5 ? 0.72 : 0.86,   // 没写成的字淡到几成：底和墨离得近就少淡一点
   };
 }
 
@@ -461,7 +462,7 @@ function draw(ctx, l, o, look) {
   /* 还没写到的：印刷体，等着被写。只有「没写成」的那一句才露出来 */
   if (o.cut && off.length) {
     ctx.save();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = l.fs + 'px ' + UI; ctx.fillStyle = rgba(C.ink, 0.72);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = l.fs + 'px ' + UI; ctx.fillStyle = rgba(C.ink, C.soft);
     off.forEach((c) => ctx.fillText(c.c, c.x + c.w / 2, c.y + l.lh / 2 + 1));
     ctx.restore();
   }

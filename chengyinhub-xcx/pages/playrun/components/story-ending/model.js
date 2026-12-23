@@ -117,8 +117,8 @@ function last(o) {
     if (a.length > 1) head.push(a.shift());
     else { const q = halve(a[0]); head.push(q[0]); a = [q[1]]; }
   }
-  /* 「收下」那一行离字近一点，底下的角落留给宠物（原型在屏高七成处）；字多了才往下让 */
-  const base = Math.max(low, Math.min(Math.round(d.H * 0.27), space - s.h - 44));
+  /* 「收下」那一行：正中离屏底 214（844 高的屏，照网页），和 story-side 的 fin 重合；字多了才往下让 */
+  const base = Math.max(low, Math.min(Math.round((d.H * 214) / 844 - take.h / 2), space - s.h - 44));
   return { paras: s.paras, h: s.h, room, top: d.top + 12, base, take, head, side: d.side, W: d.W, H: d.H, total: d.top + 12 + s.h + 20 + take.h + base };
 }
 

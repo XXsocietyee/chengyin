@@ -124,7 +124,7 @@ test('配色：没写完的印刷字、写好的字，在二十套底色上都�
     const c = ink.tone(look, pal);
     assert.ok(con(c.k, c.bg) >= 4.5, look + pal);
     const h = (q) => [1, 3, 5].map((i) => parseInt(q.slice(i, i + 2), 16)), k = h(c.ink), g = h(c.bg);
-    const tail = '#' + k.map((v, i) => Math.round(v * 0.72 + g[i] * 0.28).toString(16).padStart(2, '0')).join('');
+    const tail = '#' + k.map((v, i) => Math.round(v * c.soft + g[i] * (1 - c.soft)).toString(16).padStart(2, '0')).join('');
     assert.ok(con(tail, c.bg) >= 4.5, '没写成的 ' + look + pal);
     if (look === 'cyber') assert.ok(con(c.neon, c.bg) >= 3, pal + con(c.neon, c.bg));
   }

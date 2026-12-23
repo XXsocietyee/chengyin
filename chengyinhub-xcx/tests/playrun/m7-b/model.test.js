@@ -76,7 +76,7 @@ test('「第 N 章」那行：取 skins 的强调色，末世是橙；只有看�
     assert.ok(contrast(c, bg) >= 4.5, l + p + contrast(c, bg));
     if (c !== skin(l, p).acc) moved.push(l + ' ' + p);
   }
-  assert.deepEqual(moved, ['paper blue', 'survival white']);
+  assert.deepEqual(moved, ['survival white']);
 });
 test('「收下」那一行：字号、折行和结局同一套算法；五种屏都离底四分之一', () => {
   const { last } = require('../../../pages/playrun/components/story-ending/model.js');
