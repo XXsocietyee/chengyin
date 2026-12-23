@@ -10,6 +10,8 @@ const { idOf, sizeOf } = require('./pets.js');
 const { petOf } = require('../../core/pet.js');
 const { petArt } = require('../../skins/assets-manifest.js');
 const NO = () => Promise.resolve(false);
+/* 照原型：影子比脚下的点偏右 3、低 5.4；头顶那张纸的中心偏右 3，比头顶低 8，露出一截插在头后面 */
+const SH = { x: 3, y: 5.4 }, CARD = { x: 3, down: 8.1, size: 44 }, FADE = 200;
 
 Component({
   behaviors: [base],
@@ -32,15 +34,26 @@ Component({
       this._core = createPet({ base: () => (this._clk ? this._clk.now() : 0),
         W: win.windowWidth, H: win.windowHeight, pet: idOf(d.pet), mode: d.mode, reduced: d.reduced, data: d.data,
         sheets: clock => createSheets({ clock, resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'small', loader: () => this._cv.createImage() }),
-        onView: v => this._show(v), emit: (n, e) => (n === 'act' ? this.fireAct(e.type) : n === 'feel' ? this.fireFeel(e.name) : this.fireDone(e))
+        onView: v => this._show(v), emit: (n, e) => (n === 'act' ? this.fireAct(e.type) : n === 'feel' ? this.fireFeel(e.name === 'tap' ? 'press' : e.name) : this.fireDone(e))
       });
       wx.nextTick(() => this._measure());
     },
+    /* 气泡照原型：说完淡掉再拿走；还没淡就换下一句，只换字不重弹；收起、叫回来时跟着身子一起转 */
     _show(p) {
-      const d = this.data, v = { move: d.move, tucked: d.tucked, line: d.line, lines: d.lines, say: d.say, tail: d.tail, tap: d.tap, nudge: d.nudge, ...p };
+      const d = this.data, corner = d.mode === 'corner' && !d.reduced; p = { ...p };
+      if (p.tail) this._tail = p.tail; if (p.tucked === false && d.tucked) { this._out = true; wx.nextTick(() => { this._out = false; }); }
+      if (p.line) { if (!d.line || this._bye === 2) this._how = !corner ? (d.reduced ? ' is-quiet' : '') : this._out ? ' is-pull' : ''; this._bye = 0; }
+      else if (p.line === '' && d.line && corner && this._clk) { delete p.line; if (!this._bye) { this._bye = 1; wx.nextTick(() => this._fade()); } }
+      if (p.line || p.tail) p.tail = this._tail + (this._how || '');
+      const v = { move: d.move, tucked: d.tucked, line: d.line, lines: d.lines, say: d.say, tail: d.tail, tap: d.tap, nudge: d.nudge, ...p };
       this.setData({ move: v.move, tucked: v.tucked, line: v.line, lines: v.lines, say: v.say, tail: v.tail, tap: v.tap, nudge: v.nudge });
     },
-    _drop() { this._halt(); if (this._core) this._core.stop(); if (this._clk) this._clk.free(); freeCanvas(this._cv); free(); this._core = this._cv = this._ctx = this._clk = this._card = null; this._key = ''; this._stopped = false; },
+    _fade() {
+      const clk = this._clk, id = this._id = (this._id || 0) + 1; if (this._bye !== 1 || !clk) return; this._bye = 2; this.setData({ tail: this._tail + (this.data.tucked ? ' is-bye is-push' : ' is-bye') });
+      clk.wait(FADE).then(() => { if (this._clk === clk && this._bye === 2 && this._id === id) this._hush(); });
+    },
+    _hush() { this._bye = 0; if (this.data.line) this.setData({ line: '' }); },
+    _drop() { this._halt(); this._hush(); if (this._core) this._core.stop(); if (this._clk) this._clk.free(); freeCanvas(this._cv); free(); this._core = this._cv = this._ctx = this._clk = this._card = null; this._key = ''; this._stopped = false; },
     _measure() {
       const core = this._core; if (!core) return;
       this.createSelectorQuery().select('.rp').boundingClientRect().select('.rp__cv').node().exec(r => {
@@ -55,8 +68,8 @@ Component({
       const im = this._cv.createImage(); im.onload = () => { if (this._src === src && im.width) { this._card = im; this._last = ''; } }; im.src = src;
     },
     _pin(c, hop) {
-      const im = this._card; if (!im || this.data.mode !== 'corner') return; const z = 44 / Math.max(im.width, im.height), w = im.width * z, h = im.height * z;
-      c.save(); c.translate(BOX.x, BOX.y - (sizeOf(this.data.pet).top + hop) * TALL - 30); c.rotate(-5 * Math.PI / 180); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore();
+      const im = this._card; if (!im || this.data.mode !== 'corner') return; const z = CARD.size / Math.max(im.width, im.height), w = im.width * z, h = im.height * z;
+      c.save(); c.translate(BOX.x + CARD.x, BOX.y - (sizeOf(this.data.pet).top + hop) * TALL + CARD.down); c.rotate(-5 * Math.PI / 180); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore();
     },
     /* ---- 每帧 ---- */
     _run() {
@@ -68,10 +81,10 @@ Component({
       const core = this._core, f = core.step(); if (core !== this._core || f.key === this._last) return;
       /* 图刚被放掉、还没取回来：留着上一帧，不闪空 */
       if (f.st.name && !core.sheets.get(f.st.name)) return; this._last = f.key;
-      const c = this._ctx, k = this._k, t = f.tint, dye = t.dark || t.rim, at = { x: BOX.x, y: BOX.y, tall: TALL }; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, BOX.w, BOX.h); this._pin(c, f.body.hop);
-      paint(c, f.st, core.sheets, at, { ...f.body, shadow: dye ? 0 : 1 }); if (!dye || !f.st.name) return;
+      const c = this._ctx, k = this._k, t = f.tint, dye = t.dark || t.rim, at = { x: BOX.x, y: BOX.y, tall: TALL }, sh = { x: BOX.x + SH.x, y: BOX.y + SH.y, tall: TALL }; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, BOX.w, BOX.h); if (!dye && f.st.name) shade(c, sh, f.body.hop, 1); this._pin(c, f.body.hop);
+      paint(c, f.st, core.sheets, at, { ...f.body, shadow: 0 }); if (!dye || !f.st.name) return;
       tint(c, { cv: this._cv, w: BOX.w, h: BOX.h, k, ...at }, t, (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }));
-      c.globalCompositeOperation = 'destination-over'; shade(c, at, f.body.hop, 1); c.globalCompositeOperation = 'source-over';
+      c.globalCompositeOperation = 'destination-over'; shade(c, sh, f.body.hop, 1); c.globalCompositeOperation = 'source-over';
     },
     _call(name, a) { const c = this._core; if (!c) return undefined; if (this._stopped) { this._stopped = false; this._run(); } return c[name](...a); },
     /* ---- 手指 ---- */
