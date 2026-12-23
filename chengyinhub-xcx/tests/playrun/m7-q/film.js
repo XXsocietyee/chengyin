@@ -2,7 +2,7 @@
 // 由 shoot.js --film 目录 带起来，状态名是「连线-整条路」。
 'use strict'
 const fs = require('node:fs'), path = require('node:path')
-const STEP = 33
+const STEP = 33, PART = process.env.FILM_PART || '1234'   // 90 秒一截的机器上分几次录：只存点到的几段，别的照走不存
 
 // 在页面里量：滚到哪、这一站最后一行、小记号、成品图、正文和标题的透明度
 const MINI = () => {
@@ -20,15 +20,33 @@ const WEB = () => {
   return { sc: sc && sc.scrollTop, stage: op(sc), mark: rect(marks[marks.length - 1]), img: rect(out), ph: me && me.ph || '' }
 }
 
+// 小程序这边真的在画布上拖，和网页的示范同一套走法：按下、560 毫秒拖到位、松手，等这一对判完再拖下一对
+const KID = 'const sh = new Function("M", "return " + a.sh)(window.M7N), q = sh._kid(), g = q.r.m.g, D = q.data.data;'
+const PULL = {
+  async match(m, z, r, ok) {
+    const ask = (js, a) => m.ev(([k, j, b]) => new Function('a', k + j)(b), [KID, js, Object.assign({ sh: z.SHELL }, a)])
+    const n = await ask('return D.left.length'), yes = z.DEFS.match.right.pairs
+    for (let k = 0; k < n; k += 1) {
+      const P = await ask('const id = (a.yes.find((p) => p[0] === D.left[a.k].id) || [])[1], i = D.right.findIndex((x) => a.ok ? x.id === id : x.id !== id && !D.done.pairs.some((p) => p[1] === x.id)), b = q.r.boxes(), s = b.right[i], t = b.left[a.k], y0 = q.top + s.y + s.h / 2, y1 = q.top + t.y + t.h / 2, x = s.x + s.w / 2; return { i, P: Math.abs(y1 - y0) < 8 ? [[x, y1], [x - 40, y1]] : [[x, y0], [x, y1]] }', { k, yes, ok })
+      const at = (u) => { const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; return P.P[0].map((v, j) => v + (P.P[1][j] - v) * e) }
+      const hand = (name, p) => ask('q[a.name]({ changedTouches: [{ identifier: 1, clientX: a.p[0], clientY: a.p[1] }] })', { name, p })
+      await hand('onDown', at(0)); for (let j = 1; j <= 17; j += 1) { await hand('onMove', at(j / 17)); await r.roll(STEP) } await r.roll(66); await hand('onUp', at(1)); await r.roll(264)
+      if (!ok) return
+      if (!await ask('const R = g.R[a.k]; return !!(R.t || R.ok)', { k })) await ask('q.r.m.tap(a.i); q.r.m.tapLeft(a.k)', { i: P.i, k })
+      await r.roll(3500, () => ask('const h = new Function("M", "return " + a.sh)(window.M7N)._m.view().ph; return h === "read" || D.done.pairs.some((p) => p[0] === D.left[a.k].id)', { k })); await r.roll(330)
+    }
+  },
+}
+
 function states(STATES, z) {
   const reel = (who, look, clip, x) => {
-    const dir = path.join(z.FILM, clip, who); fs.mkdirSync(dir, { recursive: true }); const log = []
+    const dir = path.join(z.FILM, clip, who), on = PART.includes(clip[0]); if (on) fs.mkdirSync(dir, { recursive: true }); const log = []
     let t = 0
     return {
       /** 走 ms，每 33 毫秒一帧 */
       async roll(ms, till) { const end = t + ms; for (; t < end; t += STEP) { await x.adv(STEP); await this.shot(); if (till && await till()) return true } return !till },
-      async shot() { const at = Object.assign({ t }, await x.read()); log.push(at); await x.png(path.join(dir, String(t).padStart(5, '0') + '.png')); return at },
-      save() { fs.writeFileSync(path.join(dir, 'frames.json'), JSON.stringify(log)) },
+      async shot() { if (!on) return null; const at = Object.assign({ t }, await x.read()); log.push(at); await x.png(path.join(dir, String(t).padStart(5, '0') + '.png')); return at },
+      save() { if (on) fs.writeFileSync(path.join(dir, 'frames.json'), JSON.stringify(log)) }, done: () => !Object.keys(z.STOP).length || [...PART].every((c) => c <= clip[0]),
     }
   }
   Object.keys(z.STOP).forEach((kind) => {
@@ -42,19 +60,21 @@ function states(STATES, z) {
         await m.adv(2600, 32); if (await m.ev(() => window.M7N.self.data.chapterGate.show)) { await m.tap('.cf__go'); await m.until('!d.chapterGate.show', '翻开这一章'); await m.adv(1200, 32) }
         await m.ev((n) => window.M7N.self._autoInline(n), id); await m.until('d.quiz.lock', '决定开题', 16000)
         let r = cam('1-进题'); await r.shot(); await r.roll(3600, async () => (await ph()) === 'play'); await r.roll(800); r.save()
-        if (kind !== 'story') { r = cam('2-答错'); await z.give(m, kind, false); await r.roll(3000); r.save(); await m.adv(1200, 32) }
-        r = cam('3-答对'); await z.give(m, kind, true); await r.roll(9000, async () => (await ph()) === 'read'); await r.roll(1500); r.save()
+        if (kind !== 'story') { r = cam('2-答错'); await (PULL[kind] ? PULL[kind](m, z, r, false) : z.give(m, kind, false)); await r.roll(3000); r.save(); if (r.done()) return; await m.adv(1200, 32) }
+        r = cam('3-答对'); await (PULL[kind] ? PULL[kind](m, z, r, true) : z.give(m, kind, true)); await r.roll(9000, async () => (await ph()) === 'read'); await r.roll(1500); r.save(); if (r.done()) return
         r = cam('4-回故事'); await m.ev((s) => { const c = new Function('M', 'return ' + s)(window.M7N); c._m.next(c._clk.now()); c._flush() }, z.SHELL); await r.shot(); await r.roll(1800); r.save()
       },
       async web(w) {
+        const t0 = Date.now(), at = (x) => process.env.FILM_LOG && console.log('网页', x, Date.now() - t0); at('开了')
+        await w.page.addStyleTag({ content: '.qz-f{display:none!important}' })   // 示范用的手指点不进录像，小程序那边也没有
         const box = await w.box(), cam = (clip) => reel('web', '', clip, { adv: (ms) => w.page.evaluate((n) => window.__vt.adv(n, n), ms), read: () => w.ev(WEB), png: (f) => w.page.screenshot({ path: f, clip: box }) })
         const ph = () => w.ev(() => { const x = typeof JN !== 'undefined' && JN.X(); return x ? x.ph : '' }), play = (ok) => w.ev((a) => { (window.QUIZ || (0, eval)('QUIZ')).play(a) }, ok)
         // 站在这一站前面：前面几站都算走过。只用示例那条路线
         await w.ev((i) => { const [lk, pal] = [document.querySelector('#ph').dataset.look, '']; RP.set(GAMES.findIndex((g) => g.id === '9900001'), lk, pal); RP.go('snd'); for (let j = 0; j < i; j += 1) { S.stops[j].done = true; S.stops[j].result = '已完成' } S.si = i; S.ci = S.stops[i].ci; openChapter() }, z.STOP[kind] - 1)
-        await w.adv(1600); await w.scroll('.nx[data-i="' + (z.STOP[kind] - 1) + '"]', 480); await w.adv(900)
+        at('站好'); await w.adv(1600); at('走 1600'); await w.scroll('.nx[data-i="' + (z.STOP[kind] - 1) + '"]', 480); await w.adv(900); at('滚好')
         let r = cam('1-进题'); await r.shot(); await w.tap('.nx[data-i="' + (z.STOP[kind] - 1) + '"] button'); await r.roll(5200, async () => (await ph()) === 'play'); await r.roll(800); r.save()
-        if (kind !== 'story') { r = cam('2-答错'); await play(false); await r.roll(3000); r.save(); await w.until("JN.X() && JN.X().ph === 'play'", '又能玩', 9000) }
-        r = cam('3-答对'); await play(true); await r.roll(9000, async () => (await ph()) === 'read'); await r.roll(1500); r.save()
+        if (kind !== 'story') { r = cam('2-答错'); await play(false); await r.roll(3000); r.save(); if (r.done()) return; await w.until("JN.X() && JN.X().ph === 'play'", '又能玩', 9000) }
+        r = cam('3-答对'); await play(true); await r.roll(9000, async () => (await ph()) === 'read'); await r.roll(1500); r.save(); if (r.done()) return
         r = cam('4-回故事'); await w.ev(() => JN.done()); await r.shot(); await r.roll(1800); r.save()
       },
     }
