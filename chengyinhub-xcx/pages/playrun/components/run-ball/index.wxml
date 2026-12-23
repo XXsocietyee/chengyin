@@ -1,0 +1,11 @@
+<!-- 归零：句号变成球，摇手机把空着的心（闪电）撞满。照原型 proto/run/src/ball.js。
+     宠物归 pet 组：这里只发 cue；stub 为真时用一块同样大小的色块代替。 -->
+<view wx:if="{{on}}" id="field" class="rb {{vis ? 'rb--on' : ''}} {{shake ? 'rb--s' + shake : ''}}"
+      catchtouchstart="onDown" catchtouchmove="onMove" catchtouchend="onUp" catchtouchcancel="onCancel"
+      aria-role="button" aria-label="{{aria}}">
+  <canvas type="2d" id="ball" class="rb__c" style="top:{{box.top}}px;height:{{box.height}}px" aria-hidden="true" />
+  <view wx:if="{{stub}}" class="rb__p" style="transform:scale({{box.k}})">
+    <view class="rb__pet">{{pose.pet}} {{pose.act}}</view>
+    <view class="rb__bub {{pose.say ? '' : 'rb__bub--off'}}">{{pose.text}}</view>
+  </view>
+</view>

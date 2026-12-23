@@ -1,0 +1,13 @@
+.rb { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 45; opacity: 0; transition: opacity .4s; }
+.rb--on { opacity: 1; }
+.rb__c { position: absolute; left: 0; width: 100%; pointer-events: none; }
+/* 撞上那一下整屏抖。两个一样的名字轮着用，连着撞也会重新开始 */
+.rb--sa { animation: rb-a .22s linear; }
+.rb--sb { animation: rb-b .22s linear; }
+@keyframes rb-a { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(5px, 3px); } 50% { transform: translate(-3.5px, -2px); } 75% { transform: translate(1.8px, 1px); } }
+@keyframes rb-b { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(5px, 3px); } 50% { transform: translate(-3.5px, -2px); } 75% { transform: translate(1.8px, 1px); } }
+/* 替身，pet 组的组件接上以后不用 */
+.rb__p { position: absolute; right: -2px; bottom: 18px; width: 160px; height: 150px; transform-origin: 100% 100%; pointer-events: none; }
+.rb__pet { position: absolute; left: 20px; right: 20px; top: 20px; bottom: 0; border-radius: 40px; background: #8a8f9c; color: #fff; font-size: 14px; line-height: 130px; text-align: center; }
+.rb__bub { position: absolute; right: 34px; bottom: 158px; max-width: 300px; padding: 13px 18px; border-radius: 22px; background: #fff; color: #111; font-size: 16px; line-height: 24px; font-weight: 600; white-space: nowrap; transition: opacity .2s, transform .28s; }
+.rb__bub--off { opacity: 0; transform: translateY(8px) scale(.94); }
