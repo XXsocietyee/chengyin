@@ -1,6 +1,6 @@
 # 漫游护照视觉素材来源（走查2 Batch 4 更新 · 2026-12-03）
 
-所有漫游护照档案方卡与下方大卡视觉素材均存放在 `subpackageRoam/assets/`，由 `subpackageRoam/components/roam-photo` 异步加载，不占用主包体积。
+所有漫游护照档案方卡与下方大卡视觉素材都在 OSS（`upload/xfer-20261223/pkg-1/page-art/`），原图存在仓库 `docs/delivery/pkg-1223-cdn-upload/`，由 `subpackageRoam/components/roam-photo` 异步加载，不占用主包体积。
 
 | 文件 | 用途 | 规格与说明 |
 |---|---|---|

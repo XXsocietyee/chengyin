@@ -248,6 +248,10 @@
         "type": "file"
       },
       {
+        "value": "pages/playrun/components/run-ball/HOOK.md",
+        "type": "file"
+      },
+      {
         "value": "pages/playrun/components/run-ball/demo.js",
         "type": "file"
       },
@@ -264,6 +268,10 @@
         "type": "file"
       },
       {
+        "value": "pages/playrun/components/run-die/HOOK.md",
+        "type": "file"
+      },
+      {
         "value": "pages/playrun/components/run-die/demo.js",
         "type": "file"
       },
@@ -273,6 +281,10 @@
       },
       {
         "value": "pages/playrun/components/run-duel/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-feel/HOOK.md",
         "type": "file"
       },
       {
@@ -293,6 +305,10 @@
       },
       {
         "value": "pages/playrun/components/run-hint/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-open/HOOK.md",
         "type": "file"
       },
       {
@@ -320,6 +336,10 @@
         "type": "file"
       },
       {
+        "value": "pages/playrun/components/run-points/HOOK.md",
+        "type": "file"
+      },
+      {
         "value": "pages/playrun/components/run-points/demo.js",
         "type": "file"
       },
@@ -329,6 +349,10 @@
       },
       {
         "value": "pages/playrun/components/run-stage/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-win/HOOK.md",
         "type": "file"
       },
       {

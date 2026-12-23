@@ -248,7 +248,7 @@ function Model(o) {
     ink(c, was + st, dt, now);
     z.C = pos(c, c.s);
     const l = c.lines.find((q) => c.s <= q.a0 + q.w + 0.1);
-    if (sparks && !o.reduced && l && l.cs.some((q) => was < l.a0 + q.x + q.w / 2 && c.s >= l.a0 + q.x + q.w / 2)) puff(z.C, mat === 'cyber' ? 3 : 5);
+    if (sparks && l && l.cs.some((q) => was < l.a0 + q.x + q.w / 2 && c.s >= l.a0 + q.x + q.w / 2)) { o.on('feel', 'drag'); if (!o.reduced) puff(z.C, mat === 'cyber' ? 3 : 5); }   // 写过一个字震一下
     if (z.lost && c !== z.lost && c.s - c.s0 > (c.L - c.s0) * 0.35) { z.lost.lo = z.lost.s0; z.lost = null; keys(); }   // 改主意写别的一句
     if (c.s >= c.L - 5) commit(c, now);
     else if (z.auto && c.s >= z.to - 0.5) { z.auto = null; z.up = now + 3; }
@@ -297,7 +297,7 @@ function Model(o) {
     Object.assign(z, { st: 'set', cur: c, tc: now, wait: 0, ready: null, C: pos(c, c.L), dn: false, auto: null, armed: null, lost: null, lure: null });
     if (mat === 'stardust') ripple(z.C[0], z.C[1], 1.3);
     if (quiet) return;
-    o.on('feel', 'snap');
+    o.on('feel', mat === 'survival' ? 'snap' : 'touch');
     o.on('say', '在等结果');
     o.on('answer', { index: c.i });
   }

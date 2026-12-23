@@ -5,18 +5,20 @@ const { pick, dead } = require('../q-kit/pick.js');
 const { canvasClock } = require('../../core/clock.js');
 const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
+const { edge } = require('../q-kit/touch.js');
 const { open, ROOM } = require('./engine/run.js');
 
 Component({
   behaviors: [base],
   properties: {
+    dice: { type: Boolean, value: true },   // 这一局开没开掷骰，末世的主色跟着变
     phase: { type: String, value: 'play' },
     receipt: { type: Object, value: null },
     area: { type: Object, value: null },
   },
   data: { gl: true, cv: '', keys: [], live: '', reader: false },
   observers: {
-    'show, look, pal, reduced, area, data.**': function () { this.open(); },
+    'show, look, pal, dice, reduced, area, data.**': function () { this.open(); },
     'receipt, data': function (r) { this.hear(r); },
     phase(p) { if (this.r && p === 'judging') this.r.m.rejoin(); },   // 外壳的「再交一次」
   },
@@ -33,13 +35,13 @@ Component({
     hide() { if (this.r) this.r.m.cancel(); },
     show() { if (this.r) this.r.kick(); },
   },
-  methods: {
+  methods: edge({
     open() {
-      const { show, area: a, look, pal, reduced, data: q } = this.data;
+      const { show, area: a, look, pal, dice, reduced, data: q } = this.data;
       if (!this.on) return;
       if (!show || !q || !a || !a.w) { this.close(); this.kept = null; return; }
       const ask = JSON.stringify([q.q, q.step, q.left, q.right]);
-      const key = [ask, look, pal, reduced, a.w, a.top, a.bottom, this.data.gl].join('|');
+      const key = [ask, look, pal, dice, reduced, a.w, a.top, a.bottom, this.data.gl].join('|');
       if (key === this.key) return;
       this.kept = ask === this.ask && this.r ? this.r.m.kept() : this.ask === ask ? this.kept : null;   // 转屏、换配色：条在哪还在哪
       this.ask = ask;
@@ -52,7 +54,7 @@ Component({
       });
     },
     start(canvas, top) {
-      const { area: a, look, pal, reduced, data: q, gl } = this.data;
+      const { area: a, look, pal, dice, reduced, data: q, gl } = this.data;
       const st = stage(canvas, { w: a.w, h: a.h - top, dpr: Math.min(2, a.dpr || 2), type: gl ? 'webgl' : '2d' });
       const flat = () => { this.close(); this.setData({ gl: false }, () => this.open()); };
       this.top = top;
@@ -62,7 +64,7 @@ Component({
       if (gl && !st.gl) { flat(); return; }
       try {
         this.r = open({
-          st, clock: this.clk, look, pal, reduced, step: q.step, W: a.w, H: a.bottom - top, left: q.left.map((x) => x.label), right: q.right.map((x) => x.label),
+          st, clock: this.clk, look, pal, dice, reduced, step: q.step, W: a.w, H: a.bottom - top, left: q.left.map((x) => x.label), right: q.right.map((x) => x.label),
           answer: (p) => { this.say('在等结果'); this.triggerEvent('answer', { answer: { pairs: p.map(([k, i]) => [q.left[k].id, q.right[i].id]) } }); },
           settle: (d) => this.settled(d),
           feel: (name) => this.fireFeel(name),
@@ -156,5 +158,5 @@ Component({
     onUp(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.up(t.identifier)); },
     onCancel() { if (this.r) this.r.m.cancel(); },
     onKey(e) { const { left, i } = e.currentTarget.dataset; if (this.r) this.r.m[left ? 'tapLeft' : 'tap'](Number(i)); },
-  },
+  }, ['onDown', 'onMove', 'onUp', 'onCancel']),
 });

@@ -19,8 +19,9 @@ const real = { now: () => Date.now(), after(ms, fn) { const id = setTimeout(fn, 
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 // 返回按钮的底：网页是半透明的，纸本浅底偏白、深底偏褐，城市另有切角方块
+const PACE = { 'choice-dot': [3400, 5200], sorting: [2400, 7800], match: [0, 5000] };   // 示范：能动以后多久第一次、隔多久再来，毫秒，照网页。没写的一进来就演，停手五秒再来
 const disc = (look, lt) => (look !== 'paper' ? 'var(--pr-glass)' : lt ? 'rgba(255,252,244,.7)' : 'rgba(62,57,51,.82)');   /* ds-ok 原型 .cb 的值 */
-const vars = (look, pal) => { const c = palette(look, pal); return `${skinVars(look, pal)};--qs-k:${c.k};--qs-veil:${c.veil};--qs-disc:${disc(look, c.lt)}${look === 'paper' ? ';font-family:var(--pr-face)' : ''}`; };
+const vars = (look, pal, dice) => { const c = palette(look, pal, dice); return `${skinVars(look, pal, dice)};--qs-k:${c.k};--qs-veil:${c.veil};--qs-disc:${disc(look, c.lt)}${look === 'paper' ? ';font-family:var(--pr-face)' : ''}`; };
 
 // 揭晓成对的那一刻就把「提示」收掉的题；别的题等到读回复
 const SHY = ['choice', 'choice-dot', 'spell', 'sorting'];
@@ -36,7 +37,7 @@ const BOXED = ['order', 'match', 'image', 'sorting'];
 
 Component({
   behaviors: [base],
-  data: { on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, view: {}, vars: '', msgTop: 0, beat: 0, bare: false, go: '', ink: '', under: '', entering: false, entry: false, won: false, shut: false },
+  data: { on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, roll: false, view: {}, vars: '', dice: false, msgTop: 0, beat: 0, bare: false, go: '', ink: '', under: '', entering: false, entry: false, won: false, shut: false },
   observers: { 'show, look, pal, reduced, run.**, data.**': function () { this.sync(); } },
   lifetimes: {
     created() { this._clk = this._qsClock || real; this._m = Machine(); this._offs = {}; this._home = null; },
@@ -50,7 +51,7 @@ Component({
       if (!this._ready) return;
       const p = this.properties, d = p.data || {}, m = this._m, now = this._clk.now();
       if (!this._f) this._measure();
-      const lk = p.look + '|' + p.pal; if (lk !== this._lk) { this._lk = lk; this.setData({ vars: vars(p.look, p.pal) }); }
+      const dice = !!(p.run && p.run.enabled), lk = [p.look, p.pal, dice].join('|'); if (lk !== this._lk) { this._lk = lk; this.setData({ dice, vars: vars(p.look, p.pal, dice) }); }   // 开没开掷骰只在这里认一次，题跟着
       const ph = m.view().ph, x = Object.assign({}, d, { look: p.look, reduced: p.reduced, run: p.run });
       this._home = d.home || null;
       if (!p.show) { this._doneKey = ''; if (ph === 'closed' || ph === 'fly') return; m.close(now); } else if (ph === 'closed' || ph === 'done') {
@@ -115,9 +116,10 @@ Component({
       if (!v.idle) { if (this._nudge) this._nudge.pause(); return; }
       if (this._nudge) { this._nudge.resume(); return; }
       let up = false; const demo = () => { const q = this._kid(); if (q && q.demo) q.demo(); };
-      this._nudge = createNudge({ clock: { now: () => this._clk.now(), raf: (fn) => this._later('nudge', 60, fn) }, reduced: this.properties.reduced,
+      const [first, every] = PACE[v.kind] || [0, 6400];
+      this._nudge = createNudge({ delay: every - 1400, clock: { now: () => this._clk.now(), raf: (fn) => this._later('nudge', 60, fn) }, reduced: this.properties.reduced,
         play: (p) => { if (p > 0 && !up) { up = true; demo(); } else if (p === 0) up = false; }, still: (on) => { if (on) demo(); } });
-      this._nudge.start();
+      this._nudge.start(first);
     },
     _poke() { this._hand = true; if (this._nudge) this._nudge.touch(); },
     _after(was, v) {
@@ -133,7 +135,7 @@ Component({
     },
     _box(sel, fn) { this.createSelectorQuery().select(sel).boundingClientRect((r) => { if (this._ready && r) fn(r); }).exec(); },
     // 题面真正占多高，量出来再把下面那块地方给题组件
-    _stemBox() { this._box('.qs__stem', (r) => { this._qh = r.height; const f = this._f; this.setData({ msgTop: L.msgTop(f, r.height), area: L.under(this.data.bare ? L.whole(f) : L.area(f, r.height, this._m.view().kind), f, this.data.q) }, () => { if (this._words) this._flush(); }); }); },
+    _stemBox() { this._box('.qs__stem', (r) => { this._qh = r.height; const f = this._f; this.setData({ roll: r.height > f.qMax + 1, msgTop: L.msgTop(f, r.height), area: L.under(this.data.bare ? L.whole(f) : L.area(f, r.height, this._m.view().kind), f, this.data.q) }, () => { if (this._words) this._flush(); }); }); },
     _arm() { this._off('due'); const at = this._m.due(); if (at) this._later('due', at - this._clk.now(), () => { this._m.tick(this._clk.now()); this._flush(); }); },
     _later(k, ms, fn) { this._off(k); this._offs[k] = this._clk.after(ms, () => { delete this._offs[k]; if (this._ready) fn(); }); },
     _off(k) { if (this._offs[k]) { this._offs[k](); delete this._offs[k]; } },
@@ -147,7 +149,7 @@ Component({
         if (!this._ready || this._ph !== 'enter') return;
         const ctx = c && c.canvas.getContext('2d'); if (!ctx) { done(); return; }
         const f = this._f, k = sizeCanvas(c.canvas, f.w, f.h, f.dpr), clk = this._clk.frames(c.canvas), t0 = clk.now();
-        const draw = opening({ kind: v.kind, look: p.look, C: palette(p.look, p.pal), from, w: f.w, h: f.h, y0: f.qTop + this._qh, dpr: k, ctx, avoid: v.data.pool ? v.data.pool.join('') : '', n: (v.data.options || []).length, foot: v.data.multi ? f.h - f.goTop + 14 : 0 }); let open = false;
+        const draw = opening({ kind: v.kind, look: p.look, C: palette(p.look, p.pal, this.data.dice), from, w: f.w, h: f.h, y0: f.qTop + this._qh, dpr: k, ctx, avoid: v.data.pool ? v.data.pool.join('') : '', n: (v.data.options || []).length, foot: v.data.multi ? f.h - f.goTop + 14 : 0 }); let open = false;
         const end = () => { clk.free(); freeCanvas(c.canvas); if (this._entry === end) this._entry = null; if (this._ready) this.setData({ entry: false }, () => { if (this._ready) this._flush(); }); };
         this._entry = end; this.setData({ entry: true });
         const step = () => { ctx.setTransform(k, 0, 0, k, 0, 0); const r = draw((clk.now() - t0) / 1000); if (r >= 1 && !open) { open = true; done(); } if (r >= 2) end(); else clk.raf(step); };
@@ -203,7 +205,7 @@ Component({
         if (['play', 'wrong', 'judging', 'off'].indexOf(ph()) < 0) return;
         if (BOXED.indexOf(kind) >= 0 && !this._petBox) { this._hold = x; return; }   /* 站哪、缩不缩要看题画到多低，等它 settle 带来 */
         const a = cue.bad(c, { pet: p.pet, area: this.data.area, box: this._boxFor(kind), nth: x.nth, hp: st.hp, hintOn: (p.data || {}).hintOn });
-        if (a) { this._tip(a.tip); delete a.tip; if (a.line === '') this._mute(q); q.bad(a); this._sad = kind === 'order' && !a.tight && !a.hint ? this._clk.now() + 2700 : 0; if (!a.hint && !(st.hp < 2)) this._trick(cue.tricks(c), still); }
+        if (a) { this._tip(a.tip); delete a.tip; q.bad(a); this._sad = kind === 'order' && !a.tight && !a.hint ? this._clk.now() + 2700 : 0; }
       });
     },
     // 一答对它就从边上走进来。站哪要等回复排好（_read 量完放在 _stand）
@@ -223,11 +225,6 @@ Component({
       };
       if (story) this._later('pet', cue.storyDelay(this.data.reply.length, still), come); else come();
     },
-
-    // 答错只露头不说话。run-pet 的 bad 把空句子当成没给、会说默认的，所以它一开口就收掉；它认空句子以后删掉这一段
-    _mute(q) { const end = this._clk.now() + 2600, look = () => { if (q.data && q.data.line) q.hush(); else if (this._clk.now() < end) this._later('mute', 40, look); }; this._later('mute', 40, look); },
-
-    _trick(list, still) { if (!still) list.forEach((k, i) => this._later('trick' + i, k.ms, () => { const q = this.selectComponent('.qs__pet'); if (q && q[k.m] && this._m.view().open) q[k.m](k.v); })); },
 
     /* ---------- 题组件和手 ---------- */
     _busy(on) { this._held = !!on; this._poke(); this._m.busy(on, this._clk.now()); this._flush(); },

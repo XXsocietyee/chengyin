@@ -1,7 +1,7 @@
 // 排序。接线：属性、触摸、读屏、成品图。画和逻辑在 draw.js、model.js。接口见 ../q-shell/API.md
 const { toList } = require('../q-shell/contract.js');
 const { pick, dead } = require('../q-kit/pick.js');
-const { point } = require('../q-kit/touch.js');
+const { point, edge } = require('../q-kit/touch.js');
 const { shot } = require('../q-kit/shot.js');
 const { createOrder, box } = require('./draw.js');
 
@@ -37,7 +37,7 @@ Component({
     hide() { this.onUp(); },
     show() { if (this.game) this.game.kick(); },
   },
-  methods: {
+  methods: edge({
     drop() {
       if (this.game) this.game.free();
       this.game = null;
@@ -175,5 +175,5 @@ Component({
     skip() {
       if (this.game) this.game.skip();
     },
-  },
+  }, ['onDown', 'onDrag', 'onUp', 'onUp']),
 });

@@ -211,10 +211,10 @@ test('旧商家节奏题干与选项音映射到实际分包路径，源配置�
     opts: [{ k: 'A', audio: '/audio/merchant-games/rhythm-one.mp3' }],
   }
   page.toggleQuestionAudio()
-  assert.equal(audio.src, '/pages/play/audio/merchant-games/rhythm-three.mp3')
+  assert.equal(audio.src, 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-1/rhythm/rhythm-three-f87f9f1a47.mp3')
   assert.equal(page.data.game.qAudio, '/audio/merchant-games/rhythm-three.mp3')
   page.toggleOptionAudio({ currentTarget: { dataset: { k: 'A' } } })
-  assert.equal(audio.src, '/pages/play/audio/merchant-games/rhythm-one.mp3')
+  assert.equal(audio.src, 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-1/rhythm/rhythm-one-d6c70e1198.mp3')
   assert.equal(page.data.game.opts[0].audio, '/audio/merchant-games/rhythm-one.mp3')
 })
 
@@ -249,10 +249,10 @@ test('旧商家节奏题音频归一到已打包路径，源配置不改写', ()
     opts: [{ k: 'A', audio: '/audio/merchant-games/rhythm-one.mp3' }],
   }
   page.toggleQuestionAudio()
-  assert.equal(audio.src, '/pages/play/audio/merchant-games/rhythm-three.mp3')
+  assert.equal(audio.src, 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-1/rhythm/rhythm-three-f87f9f1a47.mp3')
   assert.equal(page.data.game.qAudio, '/audio/merchant-games/rhythm-three.mp3')
   page.toggleOptionAudio({ currentTarget: { dataset: { k: 'A' } } })
-  assert.equal(audio.src, '/pages/play/audio/merchant-games/rhythm-one.mp3')
+  assert.equal(audio.src, 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-1/rhythm/rhythm-one-d6c70e1198.mp3')
   assert.equal(page.data.game.opts[0].audio, '/audio/merchant-games/rhythm-one.mp3')
 })
 

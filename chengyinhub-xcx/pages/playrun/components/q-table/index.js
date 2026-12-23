@@ -7,6 +7,7 @@ const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
 const pen = require('../q-kit/pen.js');
 const { shot } = require('../q-kit/shot.js');
+const { edge } = require('../q-kit/touch.js');
 const { layout, FOOT } = require('./engine/layout.js');
 const { createModel } = require('./engine/model.js');
 const { createDraw, palette, fontOf } = require('./engine/draw.js');
@@ -16,13 +17,14 @@ const ROOM = 20;   // 画布上下多出一点，放影子
 Component({
   behaviors: [base],
   properties: {
+    dice: { type: Boolean, value: true },   // 这一局开没开掷骰，末世的主色跟着变
     phase: { type: String, value: 'play' },
     receipt: { type: Object, value: null },
     area: { type: Object, value: null },
   },
   data: { cv: '', rows: [], rules: [], all: '', ink: '', live: '' },
   observers: {
-    'show, look, pal, reduced, area, data.**': function () { this.open(); },
+    'show, look, pal, dice, reduced, area, data.**': function () { this.open(); },
     receipt(r) { this.hear(r); },
   },
   lifetimes: {
@@ -34,34 +36,34 @@ Component({
     hide() { if (this.m) { this.m.cancel(); this.busy(false); } },
     show() { this.kick(); },
   },
-  methods: {
+  methods: edge({
     open() {
-      const { show, area: a, look, pal, reduced, data: q } = this.data;
+      const { show, area: a, look, pal, dice, reduced, data: q } = this.data;
       if (!this.on) return;
       if (!show || !q || !q.columns || !a || !a.w) { this.close(); return; }
       const ask = JSON.stringify([q.q, q.columns, q.rows, q.rules, q.memo]);
-      const key = [ask, look, pal, reduced, a.w, a.h, a.top, a.bottom].join('|');
+      const key = [ask, look, pal, dice, reduced, a.w, a.h, a.top, a.bottom].join('|');
       if (key === this.key) return;
       if (ask !== this.ask) { this.bad = []; this.sel = null; this.rule = 0; this.ask = ask; }   // 换了题；只是转屏、换配色，选着的、错过的还在
       this.close();
       this.key = key;
       const y0 = Math.max(0, a.top - ROOM);
       const H = Math.min(a.h, a.bottom + ROOM) - y0;
-      this.setData({ cv: `top:${y0}px;height:${H}px`, ink: `font-family:${palette(look, pal).face};color:${palette(look, pal).ink}`, rows: [], live: '' }, () => {
+      this.setData({ cv: `top:${y0}px;height:${H}px`, ink: `font-family:${palette(look, pal, dice).face};color:${palette(look, pal, dice).ink}`, rows: [], live: '' }, () => {
         if (this.key !== key) return;
         pick(this, '.qt__cv').then((r) => { if (r && this.on && this.key === key) this.start(r.canvas, y0, H); }).catch(() => dead(this));
       });
     },
     start(canvas, y0, H) {
-      const { area: a, look, pal, reduced, data: q } = this.data;
+      const { area: a, look, pal, dice, reduced, data: q } = this.data;
       const st = stage(canvas, { w: a.w, h: H, dpr: a.dpr || 2 });
-      const font = fontOf(palette(look, pal));
+      const font = fontOf(palette(look, pal, dice));
       const tool = (st.make2d(1, 1) || st).ctx;
       const L = layout({ columns: q.columns, rows: q.rows, rules: q.rules, W: a.w, top: a.top, bottom: a.bottom, measure: (t, z, b) => pen.width(tool, t, font(z, b)) });
       this.st = st;
       this.y0 = y0;
       this.L = L;
-      this.pen = createDraw({ ctx: st.ctx, make2d: st.make2d, dpr: st.dpr, look, pal, W: a.w, y0, H });
+      this.pen = createDraw({ ctx: st.ctx, make2d: st.make2d, dpr: st.dpr, look, pal, dice, W: a.w, y0, H });
       this.tick = canvasClock(canvas);
       this.clk = Clock({ clock: this.tick, reduced });
       this.m = createModel({
@@ -156,5 +158,5 @@ Component({
     onCut(e) { if (this.can()) { this.m.strike(Number(e.currentTarget.dataset.i)); this.kick(); } },
     onRule(e) { if (this.can()) { this.m.toggle(Number(e.currentTarget.dataset.i)); this.kick(); } },
     onAll() { if (this.can()) { this.m.restoreAll(); this.kick(); } },
-  },
+  }, ['onDown', 'onMove', 'onUp', 'onCancel']),
 });

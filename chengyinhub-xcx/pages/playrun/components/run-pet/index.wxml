@@ -1,10 +1,12 @@
-<view wx:if="{{show}}" class="rp">
+<view wx:if="{{show}}" class="rp {{reduced ? 'rp--reduced' : ''}}">
   <view class="rp__pet" style="{{move}}">
-    <canvas type="2d" class="rp__cv" disable-scroll="{{false}}"></canvas>
-    <view wx:if="{{mode === 'corner' || tap}}" class="rp__hit {{tucked ? 'is-tuck' : ''}}" role="button" aria-label="{{tucked ? '叫出' + name : '和' + name + '玩'}}" bindtap="onTap" bindtouchstart="onDown" bindtouchend="onUp"></view>
-    <view wx:if="{{mode === 'corner' && !tucked}}" class="rp__fold" role="button" aria-label="收起{{name}}" catchtap="onFold"><view class="rp__knob"><view class="rp__chev"></view></view></view>
+    <view class="rp__body" hover-class="rp-press" hover-stay-time="80" bindtap="onTap" bindtouchstart="onDown" bindtouchend="onUp">
+      <canvas type="2d" class="rp__cv" disable-scroll="{{false}}" aria-hidden="true"></canvas>
+      <view wx:if="{{mode === 'corner' || tap}}" class="rp__hit {{tucked ? 'is-tuck' : ''}}" aria-role="button" aria-label="{{(tucked ? '叫出' : '和') + (name || '') + (tucked ? '' : '玩')}}"></view>
+    </view>
+    <view wx:if="{{mode === 'corner' && !tucked}}" class="rp__fold" hover-class="rp-press" hover-stay-time="80" aria-role="button" aria-label="收起{{name || ''}}" catchtap="onFold"><view class="rp__knob"><view class="rp__chev"></view></view></view>
   </view>
-  <view wx:if="{{line}}" class="rp__say rp__say--{{tail}} {{tap ? 'is-act' : ''}} {{nudge ? 'is-n' + nudge : ''}}" style="{{say}}" role="{{tap ? 'button' : 'alert'}}" aria-label="{{line}}" catchtap="onSay">
-    <view wx:for="{{lines}}" wx:key="index" class="rp__line">{{item}}</view>
+  <view wx:if="{{line}}" class="rp__say rp__say--{{tail}} {{tap ? 'is-act' : ''}} {{nudge ? 'is-n' + nudge : ''}}" style="{{say}}" hover-class="{{tap ? 'rp-press' : 'none'}}" hover-stay-time="80" aria-role="{{tap ? 'button' : 'text'}}" aria-live="polite" aria-label="{{line || ''}}" catchtap="onSay">
+    <view wx:for="{{lines}}" wx:key="index" class="rp__line">{{item || ''}}</view>
   </view>
 </view>

@@ -1,5 +1,5 @@
 /* 着色器。从原型 win.js 照搬，改了四处：
-   1 阿蓬不在这块画布里，所以它的影子用一个差不多的轮廓（sil）算；光照到它身上的地方让开（pm），不糊住它。
+   1 宠物不在这块画布里，所以它的影子用缩小的轮廓（sil）算；光照到它身上的地方让开（pm），不糊住它。
    2 天只画在地平线以上，地面那一段原来由地面盖住，这里由 ga 让出来。
    （它那一块的暗跟着它自己受不受光走，不跟着地上的缝和影子走。）
    3 最后一行都过一遍 fin：不透明度至少和颜色一样大，叠到下面那块画布上才对。
@@ -8,7 +8,13 @@ const SPREAD = 620, FAR = 150;   // 光从骰子走到天边要多久、多远�
 const NOISE = 'float H(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1,0)),f.x),mix(H(i+vec2(0,1)),H(i+vec2(1,1)),f.x),f.y);}float grain(vec2 p,float s,float th){vec2 z=floor(p/s),f=fract(p/s)-.5-.5*(vec2(H(z+5.),H(z+9.))-.5);return step(th,H(z))*smoothstep(.34,.12,length(f))*(.45+.55*H(z+2.));}float gon(vec2 q,float n,float r){float a=atan(q.y,q.x)+r,s=6.2832/n;return length(q)*cos(mod(a,s)-s*.5);}vec3 vor(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.,e=9.,h=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y)),o=vec2(H(i+g),H(i+g+17.));float d=length(g+o-f);if(d<a){e=b;b=a;a=d;h=H(i+g+5.);}else if(d<b){e=b;b=d;}else if(d<e)e=d;}return vec3(b-a,h,e-a);}';
 const UNI = 'uniform float dim,ka,kb,t,R,lit,glo,gain,au,aR,aP,full;uniform vec3 A,B,cA,cF,cB;uniform vec4 petBox;uniform vec2 res;uniform float vh,onp;';
 /* 一个坐着的身子：u 0～1 从左到右，y 0～1 从脚到头 */
-const SIL = 'float sil(vec2 q){float a=length((q-vec2(.5,.36))/vec2(.50,.40)),b=length((q-vec2(.5,.70))/vec2(.34,.30));return 1.-smoothstep(.86,1.06,min(a,b));}float petAt(){vec2 p=vec2(gl_FragCoord.x*res.x,vh-gl_FragCoord.y*res.y);return petBox.w<1.?0.:sil(vec2((p.x-petBox.x)/petBox.z+.5,(petBox.y-p.y)/petBox.w));}';
+/* 宠物的轮廓。有切图缩出来的小轮廓（mask.js）就用它：cell 是贴图里哪一格、朝哪边，bend 是压扁和歪了多少；没有就两个椭圆。
+   q：横 0～1 是框宽，竖 0～1 是框高 */
+const SIL = `uniform sampler2D mask;uniform vec4 cell;uniform vec3 bend;
+float body(vec2 q){return min(length((q-vec2(.5,.36))/vec2(.50,.40)),length((q-vec2(.5,.70))/vec2(.34,.30)));}
+float sil(vec2 q){if(cell.z<.5)return 1.-smoothstep(.86,1.06,body(q));vec2 u=vec2((q.x-.5)*petBox.z/petBox.w,q.y)*.98;u.y/=bend.y;u.x=(u.x-bend.z*u.y*bend.y)/bend.x*cell.w;u=vec2(u.x/1.5+.5,u.y/1.5);
+  if(u.x<.02||u.x>.98||u.y<0.||u.y>.98)return 0.;u.y=clamp(u.y,.02,.98);return smoothstep(.42,.8,texture2D(mask,cell.xy+vec2(u.x,1.-u.y)*.25).r);}
+float petAt(){vec2 p=vec2(gl_FragCoord.x*res.x,vh-gl_FragCoord.y*res.y);return petBox.w<1.?0.:sil(vec2((p.x-petBox.x)/petBox.z+.5,(petBox.y-p.y)/petBox.w));}`;
 const FIN = 'vec4 fin(vec3 c,float a){c=clamp(c,0.,1.);return vec4(c,clamp(max(a,max(c.r,max(c.g,c.b))),0.,1.));}';
 const FRONT = `
 float since(float d){return t-${(SPREAD / 1000).toFixed(3)}*pow(max(d,.001)/${FAR}.,.4545);}
@@ -21,9 +27,11 @@ vec2 front(vec2 q,float d,vec2 cell,float cd){
 const HEAD = 'precision highp float;\n#define look LOOK\n';
 const FULL_VS = 'attribute vec2 p;varying vec2 v;void main(){v=p;gl_Position=vec4(p,0.,1.);}';
 
+/* 打在地上的光，到了远处一律融进背景：地平线底下 170 像素里慢慢没有，多亮都没有硬边。让出来的地方由天接着画。照原型 stage.js 的 melt */
+const MELT = 'float melt(float dn){float q=clamp(dn/170.,0.,1.);return q*q*(3.-2.*q);}';
 /* 地：暗下去、亮起来、宠物和它那颗骰子被照出来的影子 */
 const GROUND_VS = 'attribute vec2 p;varying vec3 w;uniform mat4 vp;uniform vec3 cam;void main(){w=vec3(cam.x+p.x*300.,.04,cam.z+p.y*300.);gl_Position=vp*vec4(w,1.);}';
-const GROUND_FS = `${HEAD}varying vec3 w;${UNI}uniform vec3 P,cam;uniform vec2 pn,psz,org;uniform float hL,rb,lift;${NOISE}${SIL}${FIN}${FRONT}
+const GROUND_FS = `${HEAD}varying vec3 w;${UNI}uniform vec3 P,cam;uniform vec2 pn,psz,org;uniform float hL,rb,lift,ff;${MELT}${NOISE}${SIL}${FIN}${FRONT}
 float shade(vec2 p){vec2 v=p-A.xz;float k=dot(v,pn),s=dot(P.xz-A.xz,pn)/(abs(k)<.001?.001:k),o=0.;if(s>0.&&s<1.){vec2 q=A.xz+v*s;float u=dot(q-P.xz,vec2(-pn.y,pn.x))/psz.x+.5,y=(hL*(1.-s)-P.y)/psz.y;if(u>0.&&u<1.&&y>0.&&y<1.)o=sil(vec2(u,y))*smoothstep(1.,.96,s)*exp(-(1.-s)*max(length(v),1.)*.022);}
   float l=dot(v,v),z=clamp(dot(B.xz-A.xz,v)/max(l,.01),0.,1.);if(z>0.&&z<.995&&hL*(1.-z)<rb*2.)o=max(o,1.-smoothstep(rb*.6,rb*1.1,length(A.xz+v*z-B.xz)));return o;}
 void main(){vec2 p=w.xz+org,q=w.xz-A.xz;float d=length(q),far=1.-smoothstep(70.,200.,d);
@@ -41,11 +49,11 @@ void main(){vec2 p=w.xz+org,q=w.xz-A.xz;float d=length(q),far=1.-smoothstep(70.,
     float r1=aR-d-v.y*7.,on1=smoothstep(0.,2.5,r1),r2=aP-d-v.y*4.,hd=exp(-pow(abs(r1-1.6)/2.2,2.))*step(0.,r1+1.)+1.1*exp(-pow(abs(r2)/2.6,2.)),ln=1.-smoothstep(wd*.5,wd*1.6,v.x),ha=exp(-v.x/(px*9.+.09));
     if(look==0){ln*=.62;ha=ha*.5+2.6*exp(-v.z*v.z/(px*px*34.+.012))+.6*exp(-v.z/(px*8.+.12));}else if(look==2)ha*=.7*gr;else if(look==1)ha*=.55;
     vec3 G=vec3(1.,.64,.12),W=vec3(1.,.93,.7);float nz=1.-smoothstep(34.,95.,cd),far=1./(1.+d*.022);c+=(mix(G,W,.35)*ln*1.15+G*ha*.34+mix(G,W,.6)*(ln*1.4+ha*.55)*hd+G*full*step(.66,v.y)*(.1+.16*exp(-v.x*1.6)+.5*exp(-pow(abs(r2)/9.,2.)))*smoothstep(2.,14.,r1))*on1*au*nz*far;dk*=1.-.8*clamp(ln*on1*au,0.,1.);cv=clamp((ln*1.2+ha*.55)*on1*au*nz,0.,1.);}
-  float al=1.-smoothstep(200.,280.,cd),pm=petAt();c*=lift*(1.-pm);cv*=1.-pm;dk=mix(dk,pd,pm);gl_FragColor=fin(c*al,max(clamp(dk,0.,.92),cv)*al);}`;
+  float al=(1.-smoothstep(200.,280.,cd))*melt(9.56*ff/max(.1,cam.z-w.z)),pm=petAt();c*=lift*(1.-pm);cv*=1.-pm;dk=mix(dk,pd,pm);gl_FragColor=fin(c*al,max(clamp(dk,0.,.92),cv)*al);}`;
 
 /* 天：在所有东西后面，只画地面盖不到的地方 */
-const SKY_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform float hzn,ff;${UNI}${NOISE}${SIL}${FIN}${FRONT}
-void main(){float dn=(hzn-v.y)*S.y*.5,ga=dn>1.?1.-smoothstep(200.,280.,9.6*ff/dn):0.;if(ga>.995){gl_FragColor=vec4(0.);return;}
+const SKY_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform float hzn,ff;${UNI}${MELT}${NOISE}${SIL}${FIN}${FRONT}
+void main(){float dn=(hzn-v.y)*S.y*.5,ga=dn>1.?(1.-smoothstep(200.,280.,9.6*ff/dn))*melt(dn):0.;if(ga>.995){gl_FragColor=vec4(0.);return;}
   vec2 q=(v-D)*S*.5;float d=length(q)/S.x*60.,on;vec2 f;
   if(look==1){f=front(q/S.x*92.,d,vec2(0.),d);}else if(look==3){float c=floor(v.x*13.),h=H(vec2(c,4.));vec2 g=vec2(c,9.);f=front(q,d,g,26.+h*40.);f.x*=(1.-smoothstep(0.,.95*h+.15,(v.y-.28)/1.3))*.8;}else f=front(q,d,vec2(0.),d);
   on=f.x*lit;float fall=1./(1.+d*d*.0011),a=dim*(1.-clamp(on,0.,1.));if(look==1&&f.y<0.)a+=.3*-f.y*lit;

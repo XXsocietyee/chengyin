@@ -274,7 +274,7 @@ function createModel(o) {
       left -= q;
       if (G.k >= K + 1 - 1e-6) {
         G.k = K + 1;
-        if (row >= 0) emit('feel', 'snap');
+        if (row >= 0) emit('feel', 'touch');
         if (G.k >= n + 1) won();
       }
     }
@@ -331,7 +331,7 @@ function createModel(o) {
       if (r.side > 0) placed[r.id] = bin;
       else if (end) placed[r.id] = data.bins[G.round + 1].id;
     });
-    emit('feel', end ? 'right' : 'snap');
+    emit('feel', 'right');
     emit('rows');
     tell();
     kick();

@@ -24,7 +24,7 @@ function createDie(o) {
     },
     roll(n) {
       if (!B || off) return Promise.resolve(false); if (act) act.skip(); y = vy = 0; last = undefined;
-      B.light(false); B.tint(null); B.tex(null); B.want('heat', .4, 8); const F = field(S.view, { near: home.d - 3.2 * R, far: home.d + 1.6 * R }); F.walls[0] = [1, 0, home.x - 2.6 * R]; F.walls[1] = [-1, 0, -home.x - 2.6 * R];
+      B.light(false); B.tint(null); B.tex(null); B.want('heat', .4, 8); const F = field(S.view, { near: home.d - 1.5 * R, far: home.d + .8 * R }); F.walls[0] = [1, 0, home.x - 1.3 * R]; F.walls[1] = [-1, 0, -home.x - 1.7 * R];
       const a = act = createRoll(S, B, { field: F, still: S.reduced, len: 1.3, random: o.random, beat: (k, d) => { if (k === 'bounce') hit(d.v); }, launch: (p, r) => ({ power: .4, v: [(home.x - p[0]) * .5 + (r() - .5) * 3, 15 * Math.sqrt(R / RAD), (-home.d - p[2]) * .5 + (r() - .5) * 3], w: [(r() - .5) * 26, (r() - .5) * 10, (r() - .5) * 26] }) });
       return a.land(n).then(() => { if (off || act !== a) return false; act = null; B.light(true, S.reduced); return true; });
     },

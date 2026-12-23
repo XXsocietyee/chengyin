@@ -34,11 +34,13 @@ test('没有结局数据：什么都不显示，也不发事件', (t) => { const
 test('放不下的前几句：overflow 只说一次', (t) => {
   const { i, go } = start(t, '最长遗憾'); go(5000); const o = i.events.filter((e) => e[0] === 'overflow'); assert.equal(o.length, 1); assert.equal(o[0][1].text, o[0][1].lines.join('')); assert.ok(o[0][1].text.startsWith('八点')); assert.ok(!JSON.stringify([i.data.last, i.data.solo, o]).includes('{pet}')); i.detach();
 });
-test('分两处放：solo 让开以后不挡故事；last 露出来才开始', (t) => {
-  let see; const env = { observe: () => ({ relativeToViewport() { return this; }, observe(s, fn) { see = fn; }, disconnect() {} }) };
-  const a = start(t, '圆满', { part: 'solo' }); a.go(4000); assert.equal(a.i.data.on, false); assert.deepEqual(a.i.names(), ['act:drift', 'done']); a.i.update({ pal: 'red' }); assert.equal(a.i.data.on, false); a.i.detach();
-  const b = mount(spec, Object.assign({}, states.圆满, { part: 'last' }), env); a.go(3000); assert.deepEqual(b.names(), []); assert.equal(b.data.solo, null);
-  see({ intersectionRatio: 0.5 }); a.go(2000); assert.equal(count(b, 'done'), 1); touch(b, 600, 400); assert.equal(count(b, 'act:memento'), 0, '还在滑，不算收下'); see({ intersectionRatio: 1 }); touch(b, 600, 400); assert.equal(count(b, 'act:memento'), 1); b.detach();
+test('分两段演：同一个实例从 solo 换到 last（总控的用法），各发一次 done', (t) => {
+  const { i, go } = start(t, '圆满', { part: 'solo' }); go(4000); assert.equal(i.data.on, false); assert.deepEqual(i.names(), ['act:drift', 'done']); i.update({ pal: 'red' }); assert.equal(i.data.on, false, '换配色不会又盖上来');
+  i.update({ part: 'last' }); assert.equal(i.data.on, true); assert.equal(i.data.at, 'last'); assert.equal(i.data.solo, null); go(3000); assert.equal(count(i, 'done'), 2);
+  touch(i, 600, 400); assert.equal(count(i, 'act:memento'), 1); i.detach();
+});
+test('分两段演：放不下的前几句在演那句话时就说，换到 last 不重复说', (t) => {
+  const { i, go } = start(t, '最长遗憾', { part: 'solo' }); assert.equal(count(i, 'overflow'), 1); go(4000); i.update({ part: 'last' }); go(3000); assert.equal(count(i, 'overflow'), 1); i.detach();
 });
 test('先收着、后打开；页面给 run + page 也能演', (t) => {
   const { i, go } = start(t, '圆满', { show: false }); go(5000); assert.equal(i.data.on, false); assert.deepEqual(i.names(), []);
@@ -53,3 +55,4 @@ test('样式：没有新动画、没有标签选择器；不写死宠物名', ()
   ['demo.js', 'index.js', 'index.wxml', 'flow.js', 'draw.js'].forEach((f) => assert.doesNotMatch(fs.readFileSync(DIR + '/' + f, 'utf8'), /阿蓬/));
   assert.doesNotMatch(fs.readFileSync(DIR + '/index.js', 'utf8'), /console\.|wx\.vibrate|wx\.request/);
 });
+test('没写过话却叫它演 solo：马上说 done，不卡住', (t) => { const { i } = start(t, '没写过话', { part: 'solo' }); assert.equal(count(i, 'done'), 1); assert.equal(i.data.on, false); i.detach(); });

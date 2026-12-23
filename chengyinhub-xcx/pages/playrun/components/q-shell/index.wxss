@@ -2,7 +2,8 @@
 .qs__veil{position:absolute;left:0;top:0;right:0;bottom:0;background:var(--qs-veil);transition:opacity .4s}
 .qs__kid{position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;transition:transform .25s}
 .qs.is-push .qs__kid{transform:translateY(var(--qs-push)) scale(var(--qs-zoom));transform-origin:50% var(--qs-from)}
-.qs__q{position:absolute;z-index:2;box-sizing:border-box;transition:opacity .3s .2s}
+.qs__q{position:absolute;z-index:2;box-sizing:border-box;pointer-events:none;transition:opacity .3s .2s} /* 题面不收手势，从上面划过去照样算；只有放不下的长题面能滚 */
+.qs__q.is-roll{pointer-events:auto}
 .qs__title{font-weight:500;white-space:pre-wrap}
 .qs__body{margin-top:6px;font-size:16px;line-height:26px;white-space:pre-wrap} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
 .qs__m{position:absolute;z-index:2;min-height:44px;pointer-events:none}

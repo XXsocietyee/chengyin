@@ -12,6 +12,7 @@ import com.chengyinhub.business.service.IPlayerNodeProgressService;
 import com.chengyinhub.business.mapper.GameRuntimeSessionMapper;
 import com.chengyinhub.business.mapper.PlayAttemptLogMapper;
 import com.chengyinhub.business.mapper.TopicRouteSessionMapper;
+import com.chengyinhub.business.service.support.DiceRunHints;
 import com.chengyinhub.business.service.support.NodeJourneySnapshot;
 import com.chengyinhub.business.service.support.PlayHelpContent;
 import com.chengyinhub.business.service.support.PlayHelpCostApplication;
@@ -102,6 +103,9 @@ public class PlayHelpApplication {
     /** r17 #10:到站时间(签到时间)。可缺省。 */
     @Autowired(required = false)
     private com.chengyinhub.business.service.IShopDayProofService shopDayProofService;
+    /** 只有掷骰的局才读它(急停)。可缺省。 */
+    @Autowired(required = false)
+    private com.chengyinhub.system.service.ISysConfigService sysConfigService;
 
     /** GET /api/play/help:按冻结层级与既有事实下发,不含任何答案或提示正文。 */
     public PlayHelpViewVO view(Long actorMemberId, String runId, String nodeId) {
@@ -133,6 +137,8 @@ public class PlayHelpApplication {
                 answerGate(resolved, facts, now);
         layers = com.chengyinhub.business.service.support.PlayHelpLadderV2.annotate(layers, resolved.ladder,
                 unlocked, gate, com.chengyinhub.business.service.support.RunScoringVersion.versioned(resolved.runRoot));
+        DiceRunHints dice = DiceRunHints.open(resolved.session, resolved.nodeId, sysConfigService);
+        if (dice != null) layers = dice.mark(layers);
         return new PlayHelpViewVO(resolved.runId, resolved.nodeId, true, List.copyOf(layers), remaining, challenge,
                 ladderVersion(resolved), gate.view(),
                 com.chengyinhub.business.service.support.PlayHelpLadderV2.hintReady(
@@ -283,14 +289,24 @@ public class PlayHelpApplication {
         // 同一 requestId 重发只回放,不再消耗额度;本局没有整局 N 时它原样转给 G5(旧逐层口径)。
         // r17 #10 每到一站送一次:本站第一层提示首次解锁不收费、不占整局免费次数(标价 0 不消耗额度)。
         // r17 R3A:只送带计分版本号的局(老局的价格一分不变),且只送线索层,答案 / 首字层永远按作者标价。
-        int chargePoints = firstLevel
+        DiceRunHints dice = DiceRunHints.open(resolved.session, resolved.nodeId, sysConfigService);
+        boolean waived = dice != null && dice.waives(level, spec.type());
+        int chargePoints = !waived && firstLevel
                 && com.chengyinhub.business.service.support.RunScoringVersion.versioned(resolved.runRoot)
                 && com.chengyinhub.business.service.support.PlayHelpLadderV2.arrivalFree(
                 resolved.ladder, level, unlockedNow) ? 0 : spec.costPoints();
-        PlayHelpRunQuotaApplication.QuotaOutcome outcome = playHelpRunQuotaApplication.use(
+        PlayHelpRunQuotaApplication.QuotaOutcome outcome = waived
+                ? playHelpRunQuotaApplication.use(resolved.memberId, resolved.scope, level, resolved.freeUsesPerRun,
+                        spec.freeQuota(), chargePoints, requestId.trim(), true)
+                : playHelpRunQuotaApplication.use(
                 resolved.memberId, resolved.scope, level, resolved.freeUsesPerRun,
                 spec.freeQuota(), chargePoints, requestId.trim());
         PlayHelpCostApplication.Charge charge = outcome.charge();
+        // 掷骰的局:第一次看到这一级才算看了一条,免单在同一事务里用掉;本局刚被别处改过就整笔回滚。
+        if (dice != null && charge.applied() && !charge.alreadyUnlocked()
+                && topicRouteSessionMapper.updateStateCas(dice.look(waived, level).saved()) != 1) {
+            throw new HelpRefusal("DR_CONFLICT", "本局刚刚有变化，请再点一次");
+        }
         if (PlayHelpUsagePolicy.TYPE_POOL_TRIM.equals(spec.type())) {
             // F03:去掉干扰字要真的落进本局状态(投影不再下发被去掉的字);同一级重看不再多去。
             // 与扣费同一事务:落不进去就整体回滚,不会出现「扣了分却没去字」。

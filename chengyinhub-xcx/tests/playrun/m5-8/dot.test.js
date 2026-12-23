@@ -163,8 +163,7 @@ const tests = {
   },
   async 只点按钮也能做完() {
     const s = shell();
-    await run(1.5); s.tap('c'); await run(1); assert.strictEqual(s.sent.length, 0);
-    s.tap('c'); await run(2); s.back('不是。'); await run(2.5); s.tap('a'); await run(1); s.tap('a'); await run(2); s.back(); await run(4);
+    await run(1.5); s.tap('c'); await run(2); assert.strictEqual(s.sent.length, 1, '读屏按一下就选'); s.back('不是。'); await run(2.5); s.tap('a'); await run(2); s.back(); await run(4);
     assert.deepStrictEqual(s.sent.map((x) => x.detail.optionId), ['c', 'a']);
     assert.strictEqual(s.q.got('settle').length, 2);
     s.close();
@@ -173,8 +172,8 @@ const tests = {
     const s = shell();
     await run(1.5); assert.ok(s.q.demo()); await run(0.6); assert.ok(Math.abs(s.q.scene.g.rot.x) > 0.1);
     await s.drag('b', 0.3); assert.strictEqual(s.q.scene.g.show, null); await run(2);
-    const seen = new Set(); for (let i = 0; i < 4; i += 1) { s.q.demo(); seen.add(s.q.scene.g.show.q.i); await run(4); }
-    assert.strictEqual(seen.size, 4, '轮着示范，不老指着同一个');
+    s.q.demo(); let most = 0; for (let i = 0; i < 20; i += 1) { await run(0.05); most = Math.max(most, Math.abs(s.q.scene.g.rot.x)); }
+    assert.ok(most > 0.25 && most < 0.5, `只晃一截，不转到底：${most}`); await run(2); assert.strictEqual(s.q.scene.g.show, null);
     assert.strictEqual(s.sent.length, 0);
     s.close();
   },

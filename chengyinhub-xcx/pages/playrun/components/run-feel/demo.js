@@ -1,5 +1,10 @@
 /* 每个状态的假数据。steps 按先后一条条塞给 data。只有这里的数字是编的。 */
 const ev = (id, type, k, from, to, at) => ({ id, type, k, from, to, at });
+const scene = (event, at) => ({ at, mount(env) {
+  const { makePlayer } = require('./engine/player.js'), { tone } = require('./engine/tone.js'), k = env.W / 390, cv = env.canvas(env.W, env.H, 0, 0), no = () => {}; cv.width = env.W * 2; cv.height = env.H * 2;
+  const out = { row: no, icon: no, last: no, bye: no, hit: no, dim: no, feel: no, done: no, close: no, open: (b, cb) => { cv.style.left = b.x * k + 'px'; cv.style.top = b.y * k + 'px'; cv.style.width = b.w * k + 'px'; cv.style.height = b.h * k + 'px'; cv.width = b.w * k * 2; cv.height = b.h * k * 2; cb({ ctx: cv.getContext('2d'), px: k * 2 }); } };
+  const p = makePlayer({ clock: env.clock, out, view: { H: env.H / k, right: 106, top: 63 }, skin: tone(env.look, env.pal), reduced: env.reduced }); p.set({ show: true }); p.push(event); return { free: () => p.free() };
+} });
 module.exports = {
   looks: ['stardust', 'paper', 'survival', 'cyber'], pals: ['default', 'red', 'yellow', 'blue', 'white'],
   states: {
@@ -15,5 +20,7 @@ module.exports = {
     体力回来: [{ event: ev('j1', 'gain', 'sta', 0, 3) }],
     掷出二十: [{ event: ev('k1', 'nova') }],
     同一件来两次: [{ event: ev('l1', 'lose', 'hp', 4, 3) }, { event: ev('l1', 'lose', 'hp', 4, 3) }]
-  }
+  },
+  /* 给 scripts/dice-shot 用：只有画布那一层，上面那排图标是普通视图，不在里面 */
+  scenes: { lose: scene(ev('s1', 'lose', 'hp', 3, 2), [350, 600, 900]), gain: scene(ev('s2', 'gain', 'luck', 2, 3), [200, 500]), nova: scene(ev('s3', 'nova'), [300]) }
 };

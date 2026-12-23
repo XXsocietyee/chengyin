@@ -2,6 +2,7 @@
 const { Clock } = require('../q-kit/clock.js');
 const { toList } = require('../q-shell/contract.js');
 const { pick, dead } = require('../q-kit/pick.js');
+const { edge } = require('../q-kit/touch.js');
 const { Play } = require('./draw.js');
 
 const norm = (d) => (d ? Object.assign({}, d, { slots: toList(d.slots), pool: toList(d.pool) }) : null);
@@ -32,7 +33,7 @@ Component({
     // 切出去：松手。画面停在原样，回来接着摸
     hide() { this.onCancel(); this.onTileCancel(); },
   },
-  methods: {
+  methods: edge(edge({
     open() {
       const d = this.data, a = d.area, data = norm(d.data);
       if (!this.live) return;
@@ -111,5 +112,5 @@ Component({
     onTileUp(e) { this.handled = Date.now(); if (this.play) this.play.tiles.up(...this.pt(e)); },
     onTileCancel() { if (this.play) this.play.tiles.cancel(); },
     onTile(e) { if (this.play && Date.now() - (this.handled || 0) > 500) this.play.tiles.tap(e.currentTarget.dataset.k); },
-  },
+  }, ['onDown', 'onMove', 'onUp', 'onCancel']), ['onTileDown', 'onTileMove', 'onTileUp', 'onTileCancel']),
 });
