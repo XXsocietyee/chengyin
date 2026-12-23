@@ -55,7 +55,7 @@ function Model(data) {
   const open = (d) => {
     me.q = d.q;
     me.slots = d.slots.map((s) => ({ i: s.i, kind: s.kind, ch: s.ch || '', stub: stubOf(s) }));
-    me.rtl = RTL.test(d.q || '');
+    me.rtl = RTL.test(`${d.q || ''}${d.body || ''}`) && !d.pool.every((t) => LATIN.test(t)) && !me.slots.some((s) => LATIN.test(s.ch)); // 数字、字母没有倒着念的，题面里那句说的是别的
     // srv：服务器已揭开的字，能换；拿开自己放的就露出它
     me.vs = me.slots.filter((s) => FIXED.indexOf(s.kind) < 0).map((s, k) => ({ no: k + 1, i: s.i, slot: me.slots.indexOf(s), tile: null, srv: s.ch, stub: s.stub }));
     me.tiles = d.pool.map((t) => ({ t, v: null }));

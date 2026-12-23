@@ -77,7 +77,8 @@ function judged(extra) {
 function question(kit, look, extra) {
   const k = kit || {}, e = extra || {}, kind = kindOf(k, look);
   if (!kind) return null;
-  const base = { kind, q: str(k.prompt || k.title || e.stem), hints: toList(e.hints), name: str(e.name), step: !!STEPS[kind] && !!slot(e) };
+  const two = kind === 'spell' && k.title && k.prompt && k.title !== k.prompt;   // 标题和做法分开写的，两句都要在
+  const base = { kind, q: str(two ? k.title : k.prompt || k.title || e.stem), body: two ? str(k.prompt) : '', hints: toList(e.hints), name: str(e.name), step: !!STEPS[kind] && !!slot(e) };
   const done = base.step && (judged(e) || {}).done || {};
   if (kind === 'spell') {
     const qa = k.type === 'qa';
@@ -89,7 +90,7 @@ function question(kit, look, extra) {
   }
   if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: wordOf(e), peek: base.step ? peekOf(e, rows(k.items)) : null, first: k.first || null, done: { order: toList(done.order).slice() } });
   if (kind === 'match') return Object.assign(base, { left: rows(k.left), right: rows(k.right), done: { pairs: toList(done.pairs).map((p) => [str(p[0]), str(p[1])]) } });
-  if (kind === 'sorting') return Object.assign(base, { bins: rows(k.bins), items: rows(k.items), done: { placement: Object.assign({}, done.placement), cats: Object.assign({}, done.cats) } });
+  if (kind === 'sorting') return Object.assign(base, { bins: rows(k.bins), items: rows(k.items), done: { placement: Object.assign({}, done.placement), cats: Object.assign({}, done.cats), rounds: done.rounds } });
   if (kind === 'story') return Object.assign(base, { q: str(k.title), body: str(k.body), stepId: str(k.stepId), options: opts(k.options) });
   return Object.assign(base, { judge: k.judge !== false, options: opts(k.options) });
 }

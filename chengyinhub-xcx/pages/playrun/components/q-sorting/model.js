@@ -688,7 +688,8 @@ function createModel(o) {
 
   // 已经分好的类不再出现。服务器记着判过哪几类；没有就从分好的条反推
   function resumeRound() {
-    const cats = (data.done && data.done.cats) || {};
+    const { rounds, cats = {} } = data.done || {};
+    if (Number.isInteger(rounds)) return Math.max(0, Math.min(rounds, data.bins.length - 2)); // 做完几类，空的也算
     const at = data.bins.some((b) => b.id in cats) ? data.bins.filter((b) => b.id in cats).length : data.bins.reduce((m, b, k) => (data.items.some((q) => placed[q.id] === b.id) ? k + 1 : m), 0);
     return Math.min(at, data.bins.length - 2);
   }

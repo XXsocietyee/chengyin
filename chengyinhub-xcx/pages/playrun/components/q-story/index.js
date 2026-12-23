@@ -149,7 +149,7 @@ Component({
     // 拿不到 webgl，或者字多到一屏放不下：换成能滚的普通文字，点一下选中，再点一下定
     toPlain(q) {
       this.free();
-      this.setData({ plain: true, step: { q: q.q, body: lines(q.body), options: q.options.map((x) => x.label) }, armed: -1, sent: -1, keys: [] });
+      this.setData({ plain: true, step: { q: q.q, body: lines(q.body).map((t, k) => ({ k, t })), options: q.options.map((x, k) => ({ k, t: x.label })) }, armed: -1, sent: -1, keys: [] });
     },
     onPick(e) {
       const i = Number(e.currentTarget.dataset.i);
