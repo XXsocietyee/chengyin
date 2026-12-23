@@ -95,7 +95,7 @@ module.exports = {
     half: { at: [3000], mount: script(KIT, {}, [[2.2, (t) => t.pick('渡')], [2.5, (t) => t.rub(0)]]), proto: { js: "JN.test.spell.put('渡',0);JN.test.spell.scrub(0)", at: 800 } },
     filled: { at: [2900], mount: script(KIT, {}, [[2.2, (t) => t.pick('渡')], [2.4, (t) => t.pick('头')]]) },
     waiting: { at: [5200], mount: script(KIT, { hang: true }, GOOD) },
-    wrong: { at: [3700, 5600], mount: script(KIT, {}, BAD), proto: { js: "JN.test.spell.put('渡',0);JN.test.spell.put('头',1);JN.test.spell.scrub(0);JN.test.spell.scrub(1)", at: { 3700: 700, 5600: 2400 } } },
+    wrong: { at: [3700, 4400, 5600], mount: script(KIT, {}, BAD), proto: { js: "JN.test.spell.put('渡',0);JN.test.spell.put('头',1);JN.test.spell.scrub(0);JN.test.spell.scrub(1)", at: { 3700: 700, 4400: 1300, 5600: 2400 } } },
     fixed: { at: [9000], mount: script(KIT, {}, BAD.concat([[6, (t) => t.back(1)], [6.3, (t) => t.pick('口')], [6.6, (t) => t.rub(1)]])) },
     right: { at: [7000], mount: script(KIT, {}, GOOD), proto: { js: "JN.test.spell.put('渡',0);JN.test.spell.put('口',1);JN.test.spell.scrub(0);JN.test.spell.scrub(1)", at: 2350 } },
     offline: { at: [5600], mount: script(KIT, { off: true }, GOOD) },

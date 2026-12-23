@@ -70,7 +70,7 @@ function Play(o) {
       const k = i % B.co, cx = B.px + 18 * D + (m0.rtl ? B.co - 1 - k : k) * B.cw, cyy = B.py + 13 * D + (i / B.co | 0) * B.ch;
       if (FIXED.indexOf(s.kind) >= 0) { stamp(shape(s.ch), cx, cyy, 0, 0); return; }
       const v = m0.vs.find((q) => q.slot === i);
-      v.x = cx; v.y = cyy; v.o = SHIFT[(i * 3) % 8];
+      v.x = cx; v.y = cyy; v.o = SHIFT[(i * 3) % 8].map((k) => k * 0.4); // 原型按答案的笔画挑偏向；这里没有答案，按格号挑，偏得少一点免得切到格子边
       for (let y = 0; y < B.ch; y++) for (let X = 0; X < B.cw; X++) { const q = (cyy + y) * B.RW + cx + X, z = (dist(v, cx + X, cyy + y) - 1) * 0.384 * Math.min(B.cw, B.ch); m.v[q] = z; if (z < 0) id[q] = v.no; }
     });
     m0.vs.forEach((v) => m0.char(v) && ink(v, 0));

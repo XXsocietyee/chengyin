@@ -13,19 +13,21 @@ function tray(n, area) {
   const size = Math.max(44, Math.min(want, Math.floor((free - (co - 1) * gap) / co)));
   const rows = Math.ceil(n / co);
   const w = co * size + (co - 1) * gap;
-  const h = rows * size + (rows - 1) * gap;
+  // 地方紧（小屏、字多、题面长）时行距再收一点，多留给匾
+  const row = rows * size + (rows - 1) * gap + 150 > area.bottom - area.top ? 3 : gap;
+  const h = rows * size + (rows - 1) * row;
   const x = Math.round((area.w - w) / 2);
   const y = area.bottom - h;
-  return { co, size, gap, rows, x, y, w, h, at: (i) => ({ x: x + (i % co) * (size + gap), y: y + Math.floor(i / co) * (size + gap) }) };
+  return { co, size, gap, rows, x, y, w, h, at: (i) => ({ x: x + (i % co) * (size + gap), y: y + Math.floor(i / co) * (size + row) }) };
 }
 
 // 匾：六个字以内和原型一样排；更长的挑让字最大的那种分行。D 是图像倍数
 function board(text, area, y1, mat, D) {
   const n = text.length;
-  const W = Math.min(682, Math.floor(area.w)), H = Math.max(80, Math.min(682, Math.floor(y1 - area.top)));
+  const W = Math.min(682, Math.floor(area.w)), H = Math.max(40, Math.min(682, Math.floor(y1 - area.top)));
   const tall = LATIN.test(text.join('')) ? 1.75 : 1;
   const mg = mat === 'paper' || mat === 'stardust' ? 58 : 36;
-  const room = H - Math.min(84, Math.round(H * 0.32));
+  const room = H - Math.max(30, Math.min(84, Math.round(H * 0.32)));
   const fit = (ro) => {
     const co = Math.ceil(n / ro);
     let cw = Math.floor(Math.min(168, (W - 28 - mg) / co));

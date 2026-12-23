@@ -14,4 +14,5 @@ page.buildPage = (dir) => `${build(dir)}<style>@font-face{font-family:Rub;src:ur
 <script>(function(){var o=SHOT.open;SHOT.open=async function(q){await document.fonts.load('40px Rub','渡口');return o.call(SHOT,q);};})();</script>`;
 const which = process.argv[2];
 process.argv.splice(2, 1);
-require(which === 'side' ? '../m5-10/side.js' : '../../../scripts/dice-shot/shot.js');
+// 当主程序跑：side.js 只在直接运行时才动
+require('node:module')._load(path.resolve(__dirname, which === 'side' ? '../m5-10/side.js' : '../../../scripts/dice-shot/shot.js'), null, true);

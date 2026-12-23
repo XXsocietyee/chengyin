@@ -209,7 +209,7 @@ test('重进已经判对的：直接是演完的样子，不重演', async () =>
 test('排得下：1～40 格、1～30 个字，320～430 宽，字块不小于 44，画布不超过 1365', () => {
   for (const [w, h] of [[320, 568], [375, 667], [390, 844], [430, 932], [768, 1024]]) {
     for (const n of [1, 4, 8, 10, 12, 21, 30]) {
-      const a = { w, h, top: 210, bottom: h - 24 }, L = tray(n, a);
+      const a = { w, h, top: 265, bottom: h - 40 }, L = tray(n, a);
       assert.ok(L.size >= 44 && L.x >= 0 && L.x + L.w <= w, `字块 ${w} ${n}`);
       for (const mat of ['stardust', 'paper', 'survival', 'cyber']) for (const k of [1, 2, 5, 6, 7, 12, 19, 40]) {
         const B = board(Array.from({ length: k }, () => '渡'), a, L.y - 12, mat, 2);
