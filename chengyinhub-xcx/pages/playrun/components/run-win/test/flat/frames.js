@@ -20,10 +20,11 @@ const NAME = { win: '赢', edge: '险胜', near: '差一点', far: '输', one: '
     } finally { await close(); }
   };
   const lane = async () => { for (let j = jobs.shift(); j; j = jobs.shift()) try { await one(j); } catch (e) { bad++; console.log(...j, e.message.slice(0, 500)); } }; await Promise.all(Array.from({ length: +arg('lanes', 3) }, lane));
-  /* 一套主题一张：一行一个时刻，左网页、中立体、右放图 */
-  if (arg('sheet')) { fs.mkdirSync(arg('sheet'), { recursive: true }); for (const look of LOOKS) for (const name of CASES) {
-    const T = times(look, name), img = f => (fs.existsSync(f) ? `<img src="data:image/png;base64,${fs.readFileSync(f).toString('base64')}">` : '<i></i>'), p = await b.newPage({ viewport: { width: 200, height: 100 } });
-    await p.setContent(`<style>body{margin:0;background:#222;color:#fff;font:14px sans-serif;display:inline-flex;gap:14px;padding:8px}div{display:grid;grid-template-columns:repeat(3,130px);gap:2px}b{grid-column:1/4;font-weight:400}img,i{width:130px;display:block}</style>` + T.map(t => `<div><b>${NAME[name] || name} ${t} 毫秒：网页｜立体｜放图</b>${['w', 'm', 'f'].map(s => img(file(look, name, t, s))).join('')}</div>`).join('')); /* ds-ok 对照图的底 */
-    await p.locator('body').screenshot({ path: path.join(arg('sheet'), `${look}-${name}.jpg`), type: 'jpeg', quality: 78 }); await p.close(); } }
+  /* 一套主题两张：一行一种结果，每个时刻左网页、中立体、右放图 */
+  const KEY = { win: [240, 640, 960, 1840], edge: [640, 1040, 1360, 1840], far: [240, 480, 1120, 1600], crit: [160, 560, 960, 2080], full: [400, 880, 1120, 2080] };
+  if (arg('sheet')) { fs.mkdirSync(arg('sheet'), { recursive: true }); for (const look of LOOKS) for (const [tag, set] of [['赢-险胜-输', ['win', 'edge', 'far']], ['掷出20-幸运', ['crit', 'full']]]) {
+    const L = set.filter(c => CASES.includes(c)); if (!L.length) continue; const img = f => (fs.existsSync(f) ? `<img src="data:image/png;base64,${fs.readFileSync(f).toString('base64')}">` : '<i></i>'), p = await b.newPage({ viewport: { width: 1660, height: 100 } });
+    await p.setContent('<style>body{margin:0;background:#222;color:#fff;font:13px sans-serif;padding:6px}section{display:flex;gap:10px;margin-bottom:6px}div{display:grid;grid-template-columns:repeat(3,132px);gap:2px}b{grid-column:1/4;font-weight:400}img,i{width:132px;display:block}</style>' + L.map(c => `<section>${(at ? times(look, c) : KEY[c]).map(t => `<div><b>${NAME[c]} ${t} 毫秒：网页｜立体｜放图</b>${['w', 'm', 'f'].map(s => img(file(look, c, t, s))).join('')}</div>`).join('')}</section>`).join('')); /* ds-ok 对照图的底 */
+    await p.locator('body').screenshot({ path: path.join(arg('sheet'), `${look}-${tag}${still ? '-减弱动态' : ''}.jpg`), type: 'jpeg', quality: +arg('q', 70) }); await p.close(); } }
   await b.close(); process.exit(bad ? 1 : 0);
 })();
