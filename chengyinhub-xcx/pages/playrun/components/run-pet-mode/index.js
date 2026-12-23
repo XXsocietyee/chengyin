@@ -218,6 +218,8 @@ Component({
     onArtFail(e) { if (/column/.test(e.currentTarget.dataset.src || '')) this.noCol = 1; },
     /* 不玩了 */
     leave() { if (this.loop) this.loop(); this.loop = null; this.gs = null; this.g = null; this.tell('raise', 0); this.setData({ face: 'none', things: [], marks: [], dial: null, hint: null, prog: null, bar: null, btn: null, log: [], dots: false, options: [], finder: false, stamp: null, end: null, gift: null }); },
+    /* 左上角返回、手机返回键：页面先调它。开着就先回故事，返回 true；返回 false 才离开 */
+    back() { if (!this.k) return false; this.close(); return true; },
     quit() { if (!this.k || !this.gs) return; this.fireFeel('tap'); this.leave(); this.road(1); },
     over(r) {
       const l = this.leg() || {}, prize = this.g.prize !== false && r.prize !== false, play = this.gs.id, k = this.k, win = !!r.win, d = this.data.data || {}, paper = win && l.carry; this.leave(); this.job++; const id = this.job; this.setData({ face: 'end' }); this.tell('put', { x: 0, near: .95 });

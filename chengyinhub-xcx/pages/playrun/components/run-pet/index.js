@@ -7,7 +7,7 @@ const { canvasClock } = require('../../core/clock.js');
 const { sizeCanvas, freeCanvas } = require('../../core/canvas.js');
 const base = require('../../core/base-behavior.js');
 const { idOf } = require('./pets.js');
-const { resolve } = require('./_local.js');
+const { petArt } = require('../../skins/assets-manifest.js');
 const NO = () => Promise.resolve(false);
 
 Component({
@@ -30,7 +30,7 @@ Component({
       const win = wx.getWindowInfo(); this._dpr = Math.min(win.pixelRatio || 2, 2);
       this._core = createPet({ base: () => (this._clk ? this._clk.now() : 0),
         W: win.windowWidth, H: win.windowHeight, pet: idOf(d.pet), mode: d.mode, reduced: d.reduced, data: d.data,
-        sheets: clock => createSheets({ clock, resolve, pet: idOf(d.pet), tier: 'small', loader: () => this._cv.createImage() }),
+        sheets: clock => createSheets({ clock, resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'small', loader: () => this._cv.createImage() }),
         onView: v => this._show(v), emit: (n, e) => (n === 'act' ? this.fireAct(e.type) : n === 'feel' ? this.fireFeel(e.name) : this.fireDone(e))
       });
       wx.nextTick(() => this._measure());

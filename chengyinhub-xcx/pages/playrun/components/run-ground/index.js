@@ -1,6 +1,7 @@
 /* 地面加上站在上面的宠物，整个组件一块画布。方法和 run-pet 一样，见 ../run-pet/API.md；行为在 scene.js，这里只管画布、setData 和手指。
    比 run-pet 多出来的（都可以不用）：
-     things([{id, x, near, img, scale, up, rot}])  放东西，见 things.js
+     things([{id, x, near, src, scale, up, rot, layers}])  放东西，会动的部分用 layers，见 things.js；warm([地址]) 先取着
+     raise(h)     离地几个身高，给 0 就松手掉下来；carry(地址)  头上顶一张图，不给就拿掉
      road(n)      镜头往前走 n（原型里一整段路是 130），纹理往后退，宠物自己追上来
      ripple({x, near, v})  地上荡开一圈，骰子落地时用；puff({x, near, n}) 扬尘
      glow({die:{x,near}, pet:{x,near}, dc, da})  掷骰时两摊光照在哪；dc、da 是骰子脚下那一摊要变成的颜色和多实，骰子和地一样亮时用；不传恢复 */
@@ -8,7 +9,7 @@ const { createScene } = require('./scene.js');
 const { theme } = require('./themes.js');
 const { createSheets } = require('../run-pet/sheets.js');
 const { idOf } = require('../run-pet/pets.js');
-const { resolve } = require('../run-pet/_local.js');
+const { petArt } = require('../../skins/assets-manifest.js');
 const { pickCanvas, fitScale, freeCanvas } = require('../../core/canvas.js');
 const { view } = require('../run-pet/space.js');
 const NO = () => Promise.resolve(false), HEAD = 150;
@@ -35,7 +36,8 @@ Component({
       this._s = createScene({
         W: this._w, H: this._h, pet: idOf(d.pet), look: d.look, pal: d.pal, mode: d.mode, reduced: d.reduced, data: d.data, scale: this._fit().k,
         make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
-        sheets: clock => createSheets({ clock, resolve, pet: idOf(d.pet), tier: 'stage', loader: () => this._cv.createImage() }),
+        load: () => (this._cv ? this._cv.createImage() : null),
+        sheets: clock => createSheets({ clock, resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'stage', loader: () => this._cv.createImage() }),
         onView: v => { if (this._on) this.setData({ line: v.line, lines: v.lines, say: v.say || '', tail: v.tail || '', tap: !!v.tap }); }, emit: (n, e) => this.triggerEvent(n, e)
       });
       this._sky(); this._place(); wx.nextTick(() => this._measure());
@@ -62,7 +64,7 @@ Component({
     onSay() { this._call('bubble', []); },
     /* ---- 接口 ---- */
     act(...a) { this._call('act', a); }, pose(...a) { this._call('pose', a); }, put(...a) { this._call('put', a); }, shade(...a) { this._call('shade', a); }, hop(...a) { this._call('hop', a); }, squash(...a) { this._call('squash', a); }, lean(...a) { this._call('lean', a); },
-    say(...a) { this._call('say', a); }, hush() { this._call('hush', []); }, tuck() {}, gone() { this._call('gone', []); }, things(...a) { this._call('things', a); }, road(...a) { this._call('road', a); }, ripple(...a) { this._call('ripple', a); }, puff(...a) { this._call('puff', a); }, glow(...a) { this._call('glow', a); },
+    say(...a) { this._call('say', a); }, hush() { this._call('hush', []); }, tuck() {}, gone() { this._call('gone', []); }, things(...a) { this._call('things', a); }, road(...a) { this._call('road', a); }, ripple(...a) { this._call('ripple', a); }, raise(...a) { this._call('raise', a); }, carry(...a) { this._call('carry', a); }, warm(...a) { this._call('warm', a); }, puff(...a) { this._call('puff', a); }, glow(...a) { this._call('glow', a); },
     to(...a) { return this._call('to', a) || NO(); }, enter(...a) { return this._call('enter', a) || NO(); }, leave(...a) { return this._call('leave', a) || NO(); }, good(...a) { return this._call('good', a) || NO(); }, bad(...a) { return this._call('bad', a) || NO(); },
     at() { return this._s ? this._s.at() : { x: 0, near: 1 }; }, box() { return this._s ? this._s.box() : { x: 0, top: 0, bottom: 0, w: 0, h: 0 }; },
     stop() { if (!this._s) return; this._off = true; this._halt(); this._s.stop(); }

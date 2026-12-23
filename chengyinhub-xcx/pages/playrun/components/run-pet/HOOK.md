@@ -18,4 +18,4 @@
 | 点了页面别处 | 调 `act('idle')`，它就不睡了 |
 | 快到站 | `say()` 用 `pets.js` 的 `createLines(pet)('near')` / `('here')` / `('walk')`，配 `act('sniff', 3200)` / `act('cheer', 1900)` / `act('talk', 1900)` |
 | 做题 | `mode="quiz"`，服务器判完调 `good()` / `bad()`，题关掉调 `gone()` |
-| 图 | `_local.js` 的 `resolve`：`assetBaseUrl + 'playrun/pet/<宠物>/<动作>@small.webp'`；试别处设 `globalData.playrunPetBase` |
+| 图 | 底座 `skins/assets-manifest.js` 的 `petArt` |

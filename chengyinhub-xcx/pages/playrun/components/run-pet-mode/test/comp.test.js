@@ -41,6 +41,11 @@ it('进出三十次：anchor 一样，不留计时器；游戏开着、刨到一
   for (let i = 0; i < 30; i++) { if (i === 15) x.i.props({ data: Object.assign(arrive(), { anchor: { ch: 2, y: 9 } }) }); x.i.props({ show: true }); await x.e.clock.wait(i % 3 * 700 + 100); if (i > 15 && i % 2) { x.i.self.start(); await x.e.clock.wait(300); } x.i.tap(x.cls('rm__tab')[0]); x.i.props({ show: false }); await x.e.clock.wait(20); assert.strictEqual(x.e.clock.count(), 0, '第 ' + i + ' 次还有计时器'); assert(!x.cls('rm').length); }
   const d = x.i.events.filter(q => q.n === 'done'); assert.strictEqual(d.length, 30); d.forEach(q => assert.deepStrictEqual(q.d.anchor, { ch: 2, y: 9 })); clean(x);
 });
+it('返回：开着先回故事（玩着也一样），再按才轮到页面离开', async () => {
+  const x = open({ show: false, data: arrive() }), done = () => x.i.events.filter(q => q.n === 'done').length; assert.strictEqual(x.i.self.back(), false);
+  for (const play of [0, 1]) { x.i.props({ show: true }); await x.e.clock.wait(300); if (play) { x.i.self.start(); assert(x.i.self.gs); } const n = done(); assert.strictEqual(x.i.self.back(), true); assert.strictEqual(done(), n + 1); assert(!x.cls('rm').length); assert.strictEqual(x.i.self.back(), false); assert.strictEqual(done(), n + 1); x.i.props({ show: false }); }
+  await x.e.clock.wait(20); clean(x);
+});
 it('刨到一半收起，再进来还会刨出来', async () => { const x = open({ data: { leg: leg('strike', { m: 100 }), anchor: 1 } }); await x.e.clock.wait(1200); assert(!x.cls('rm__held').length); x.i.self.close(); x.i.props({ show: false }); await x.e.clock.wait(50); x.i.props({ show: true }); await x.e.clock.wait(6000); assert(x.cls('rm__held').length); clean(x); });
 it('球、饼干、摸、戳、拎、问答', async () => {
   const x = open({ data: { leg: null, anchor: 1 } }); await hear(x); await x.e.clock.wait(2000); assert(!x.cls('rm__part').length && !x.cls('rm__thing').length); const S = require('../lines.js').SAY;
