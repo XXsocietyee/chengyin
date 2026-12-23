@@ -5,7 +5,7 @@ const G = globalThis;
 
 /** 接管 Date.now、setTimeout。用完 restore() */
 function virtual() {
-  const real = { now: Date.now, set: G.setTimeout, clear: G.clearTimeout }, q = new Map();
+  const real = { now: Date.now, set: G.setTimeout, clear: G.clearTimeout, soon: G.setImmediate }, q = new Map();
   let now = 1e6, id = 1;
   Date.now = () => now;
   G.setTimeout = (fn, ms) => { q.set(id, { at: now + Math.max(0, ms || 0), fn }); return id++; };
@@ -23,7 +23,7 @@ function virtual() {
   return {
     run, now: () => now, size: () => q.size,
     /** 一边走一边让 Promise 有机会接着跑 */
-    async go(ms) { for (let i = 0; i < ms; i += 16) { run(16); await new Promise(r => real.set(r, 0)); } },
+    async go(ms) { for (let i = 0; i < ms; i += 16) { run(16); await new Promise(r => real.soon(r)); } },
     restore() { Date.now = real.now; G.setTimeout = real.set; G.clearTimeout = real.clear; },
   };
 }

@@ -68,8 +68,9 @@ function createSim({ lay, hits, seed, on }) {
     const N = Math.max(1, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 9))
     for (let i = 0; i < N; i++) {
       b.x += b.vx * dt / N; b.y += b.vy * dt / N
-      if (now <= 520) {   // 刚掉下来就压在空心上：先慢慢让出来，不瞬移
+      if (now <= 520) {   // 刚掉下来就压在空心、宠物上：先慢慢让出来，不瞬移
         for (const q of T) { const dx = b.x - q.x, dy = b.y - q.y, d = Math.hypot(dx, dy) || 1, r = s * 9 + R; if (d < r) { const m = Math.min(r - d, 420 * dt / N); b.x += dx / d * m; b.y += dy / d * m } }
+        const px = b.x - P.x, py = b.y - P.y, pd = Math.hypot(px, py) || 1, pr = P.r + R; if (pd < pr) { const m = Math.min(pr - pd, 420 * dt / N); b.x += px / pd * m; b.y += (py / pd || -1) * m }
       } else {
         for (const q of T) {
           if (q.full) continue
