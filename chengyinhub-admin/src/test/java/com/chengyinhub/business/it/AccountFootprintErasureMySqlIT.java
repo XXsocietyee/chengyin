@@ -85,13 +85,19 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
 
     @BeforeEach
     void open() throws Exception {
+        mysql = schema(SUITE);
+        wire(mysql);
+    }
+
+    /** 每次一个空库,建好注销与足迹清理用到的真实表;{@link AccountPublicContentErasureMySqlIT} 也用它。 */
+    static DriverManagerDataSource schema(String suite) throws Exception {
         // 每个用例一个空库;只建用得到的表,所以关掉外键检查
-        mysql = new DriverManagerDataSource(MybatisItDatabase.url(SUITE) + "&sessionVariables=FOREIGN_KEY_CHECKS=0",
+        DriverManagerDataSource mysql = new DriverManagerDataSource(MybatisItDatabase.url(suite) + "&sessionVariables=FOREIGN_KEY_CHECKS=0",
                 MybatisItDatabase.user(), MybatisItDatabase.password());
         JdbcTemplate ddl = new JdbcTemplate(mysql);
-        for (Map<String, Object> table : ddl.queryForList("select table_name as name from information_schema.tables"
+        for (Map<String, Object> table : ddl.queryForList("select table_name as name, table_type as type from information_schema.tables"
                 + " where table_schema=database()")) {
-            ddl.execute("drop table `" + table.get("name") + "`");
+            ddl.execute(("VIEW".equals(table.get("type")) ? "drop view `" : "drop table `") + table.get("name") + "`");
         }
         P0AcceptanceSchema.baseTables(ddl, BASE);
         for (String[] table : LATER) {
@@ -104,7 +110,7 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
         for (String columns : COLUMNS) {
             ddl.execute("ALTER TABLE " + columns);
         }
-        wire(mysql);
+        return mysql;
     }
 
     @AfterEach
