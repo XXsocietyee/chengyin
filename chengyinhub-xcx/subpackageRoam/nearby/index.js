@@ -10,7 +10,7 @@ const teamRecovery = require('../utils/roam-team-recovery.js');
 const session = require('../../utils/session/login-reload.js');
 const mapSwitch = require('../../utils/map-style-switch.js'); function openAddress() { return require('../../utils/open-address.js') }
 const MAP_KIND_DATA = mapSwitch.initialData();
-const { getCurrentLocation } = require('../../utils/location/location-manager.js');
+const { hasCoords, showPermissionGuide } = require('../../utils/location/location-manager.js');
 const lastLocation = require('../../utils/location/last-location.js'); const { askedLocation } = require('../../utils/location/play-start.js');
 const { readReducedMotion } = require('../../utils/motion-preference.js');
 const { isRecordList } = require('../../utils/response-shape.js');
@@ -100,7 +100,7 @@ Page({
     rangeItems: RANGE_ITEMS,
     rangeIndex: T.RADII.indexOf(DEFAULT_RADIUS), rangeAll: false,
     rangeSheetShow: false,
-    loadError: false,
+    loadError: false, locAsk: false,   // locAsk:没同意定位,横条上「开启定位」再问
     /* sheet = '' | team(P2/P3/P4/被拒/已加入)| leader(P5)| topic。非空时底部角控件收起。 */
     sheet: '',
     sheetIn: false,
@@ -121,24 +121,68 @@ Page({
     this._me = null;
     const cap = capsuleRow();
     this.setData({ reducedMotion: readReducedMotion(), safeBottom: safeBottom(), hudTop: hudTop(), rangeText: kmText(this._radius), rangeIndex: T.RADII.indexOf(this._radius), capTop: cap.capTop, capH: cap.capH });
-    const that = this; const linkedLat = H.numOrNull(options && options.lat); const linkedLng = H.numOrNull(options && options.lng);
+    const linkedLat = H.numOrNull(options && options.lat); const linkedLng = H.numOrNull(options && options.lng);
     if (linkedLat != null && linkedLng != null) { const center = { lat: linkedLat, lng: linkedLng }; this.setData({ center }); this.refresh(center); this.loadMyTeams(); return; }
-    getCurrentLocation({
-      onSuccess(res) {
+    // r17g(业主「读位置之前先问」):进页不直接读。前面的页面答应过才读;点过「暂不开启」就不带位置打开,由横条再问;没问过等弹窗宿主就绪(onReady)再问
+    const answer = this._nearAnswer();
+    if (answer === 'yes') { this._nearLoc = { _locOk: this._locRun() }; this._locateMe(); }
+    else if (answer === 'no') this._openWithoutMe();
+    else this._askOnReady = true;
+    this.loadMyTeams();
+  },
+  onReady() { if (this._askOnReady) { this._askOnReady = false; this._locateMe(); } },
+
+  /* ---------- 看附近用的位置 ---------- */
+
+  _locRun() { return 'm' + session.memberId(app); },
+  /** 还开着的页面里最近一次对「用来显示你附近的活动和距离。」的回答:'yes' / 'no' / ''(没问过)。漫游入口记成 entry+会员号 */
+  _nearAnswer() {
+    const runs = [this._locRun(), 'entry' + session.memberId(app)];
+    const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
+    for (let i = pages.length - 1; i >= 0; i--) {
+      const h = (pages[i] && pages[i]._nearLoc) || pages[i] || {};
+      if (runs.includes(h._locOk)) return 'yes';
+      if (runs.includes(h._locNo)) return 'no';
+    }
+    return '';
+  },
+  /** 问过才读一次。同意记在 _nearLoc,不和「开始挑战」按地点的同意(_locOk)混在一起 */
+  _locateMe() {
+    if (this._locating || this._unloaded) return;
+    this._locating = true;
+    const host = this._nearLoc = this._nearLoc || {}, run = this._locRun();
+    const done = () => { this._locating = false; return !this._unloaded && run === this._locRun(); };
+    askedLocation(host, run, { type: 'gcj02', why: '用来显示你附近的活动和距离。',
+      success: (res) => {
+        if (!done()) return;
+        if (!hasCoords(res)) { this._locateFailed(); return; }
         lastLocation.save(res);
         const c = { lat: res.latitude, lng: res.longitude };
-        that._me = c;
-        that.setData({ center: c });
-        that.refresh(c);
+        this._me = c;
+        this.setData({ center: c, locAsk: false });
+        this.refresh(c);
       },
-      onFail() {
-        const fb = lastLocation.resolve();
-        const c = { lat: fb.latitude, lng: fb.longitude };
-        that.setData({ center: c });
-        cyToast(fb.hint);
-        that.refresh(c);
-      },
-    }); this.loadMyTeams();
+      fail: (err) => {
+        if (!done()) return;
+        const msg = (err && err.errMsg) || '';
+        if (/cancel$/.test(msg)) { host._locNo = run; this._openWithoutMe(); return; }
+        if (/auth deny|permission/i.test(msg)) showPermissionGuide(null, () => this._locateMe());
+        this._locateFailed();
+      } });
+  },
+  /** 没同意:默认城市中心,不画自己,也不用上次存下的位置(那也是玩家的位置,而且会随查询发给服务端) */
+  _openWithoutMe() {
+    if (this.data.locAsk) return;
+    this.setData({ center: DEFAULT_CENTER, locAsk: true });
+    this.refresh(DEFAULT_CENTER);
+  },
+  /** 同意了但手机没取到:退回上次所在位置 / 默认位置 */
+  _locateFailed() {
+    const fb = lastLocation.resolve();
+    const c = { lat: fb.latitude, lng: fb.longitude };
+    this.setData({ center: c, locAsk: false });
+    cyToast(fb.hint);
+    this.refresh(c);
   },
 
   /* 买完票回到地图,卡片要从「去买这场的票」变成「申请加入」(P2 底注):回前台重拉一次。 */

@@ -32,6 +32,9 @@ function failKind(err) {
   return 'other';
 }
 
+/** 从抽屉「自动记录足迹 / 到点提醒」点进来时的说明(业主 12-23 确认) */
+const SWITCH_WHY = '用来记录路线和到站提醒，只在本页前台使用。';
+
 /** 首次请求定位的说明;圣诞颂歌不提第一站,取消键是「暂不开启」 */
 function ask(topicId) {
   return freeStart(topicId)
@@ -88,4 +91,4 @@ function askedLocation(host, run, o) {
   });
 }
 
-module.exports = { askedLocation, freeStart, failKind, ask, guide, refix, GUIDE, OFF_TEXT, TEXT };
+module.exports = { askedLocation, freeStart, failKind, ask, guide, refix, SWITCH_WHY, GUIDE, OFF_TEXT, TEXT };
