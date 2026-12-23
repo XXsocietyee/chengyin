@@ -1,0 +1,627 @@
+package com.chengyinhub.business.dicerun;
+
+import com.chengyinhub.business.domain.CmsRegistration;
+import com.chengyinhub.business.domain.CmsTopic;
+import com.chengyinhub.business.domain.CmsTopicNode;
+import com.chengyinhub.business.domain.TopicRouteAction;
+import com.chengyinhub.business.domain.TopicRouteSession;
+import com.chengyinhub.business.domain.route.NodeOutcome;
+import com.chengyinhub.business.mapper.CmsActivityMapper;
+import com.chengyinhub.business.mapper.CmsMemberTemplateMapper;
+import com.chengyinhub.business.mapper.CmsRegistrationMapper;
+import com.chengyinhub.business.mapper.CmsTopicChapterMapper;
+import com.chengyinhub.business.mapper.CmsTopicMapper;
+import com.chengyinhub.business.mapper.CmsTopicNodeMapper;
+import com.chengyinhub.business.mapper.PlayerActivityRoleMapper;
+import com.chengyinhub.business.mapper.PlayerNodeProgressMapper;
+import com.chengyinhub.business.mapper.TopicRouteSessionMapper;
+import com.chengyinhub.business.service.IGameSessionRuntimeService;
+import com.chengyinhub.business.service.IPlayEncounterService;
+import com.chengyinhub.business.service.impl.TopicRouteRuntimeServiceImpl;
+import com.chengyinhub.business.service.support.DiceRunEngine;
+import com.chengyinhub.business.service.support.DiceRunHints;
+import com.chengyinhub.business.service.support.DiceRunRules;
+import com.chengyinhub.business.service.support.RouteReachabilityProvider;
+import com.chengyinhub.business.service.support.TopicRouteEngine;
+import com.chengyinhub.common.exception.ServiceException;
+import com.chengyinhub.system.service.ISysConfigService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
+import org.mockito.AdditionalAnswers;
+import org.mybatis.spring.SqlSessionFactoryBean;
+import org.mybatis.spring.SqlSessionTemplate;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.time.Clock;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+/**
+ * 掷骰一局的读和写。局和动作两张表是真的(H2 + 正式的 mapper XML):唯一键、版本号、状态条件都由库说了算。
+ * 走站用正式的 {@link TopicRouteEngine};到站那一下的扣和加归 M2-d,这里替它调一次引擎。
+ */
+class DiceRunRuntimeTest {
+    private static final long ME = 7L, OTHER = 8L, TOPIC = 10L;
+    private static final ObjectMapper JSON = new ObjectMapper();
+    /** 站号和编号是反的:第 1 站是 50,第 5 站是 10。骰子在第 2 站以后,第 1 站能绕过它;两个终点站。 */
+    private static final long[] STOPS = {50L, 40L, 30L, 20L, 10L};
+    private static final String GRAPH = "{'schemaVersion':1,'startNodeId':50,'terminalNodeIds':[20,10],'edges':["
+            + edge("a", 50, 40, "LONG") + "," + edge("b", 50, 30, "SHORT") + "," + edge("c", 40, 30, "COMPLETED") + ","
+            + edge("d", 30, 20, "LEFT") + "," + edge("e", 30, 10, "RIGHT") + "]}";
+    private static final String STORY = "{'kind':'story','kit':'branch','config':{'enabled':true,'startStepId':'s1','steps':["
+            + "{'id':'s1','title':'纸条上的规矩','body':'第三样叫墨点盖住了。{pet}抬头看着你。','terminal':false,'options':["
+            + "{'id':'a','label':'在墨点旁边写上「{pet}」','nextStepId':'s2'},{'id':'b','label':'蹲下来问它','nextStepId':'s2'}]},"
+            + "{'id':'s2','title':'等着','body':'它把纸条看了三遍。','terminal':false,'options':[{'id':'c','label':'等它看完','nextStepId':'s3'}]},"
+            + "{'id':'s3','title':'坐好','body':'{pet}坐得端端正正。','terminal':true,'options':[]}]}}";
+    private static final String PICK = "{'kind':'choice','kit':'qa','config':{'enabled':true,'mode':'PICK','title':'谁来领过？','options':["
+            + "{'id':'a','label':'没人','correct':true,'fb':'登记簿是空的。'},{'id':'b','label':'她','correct':false,'fb':'再翻一页。'}]}}";
+    private static final String MATCH = "{'kind':'match','kit':'match','config':{'enabled':true,'prompt':'谁的东西','left':["
+            + "{'id':'a','label':'伞'},{'id':'b','label':'船票'}],'right':[{'id':'1','label':'雨天'},{'id':'2','label':'码头'}],"
+            + "'pairs':[['a','1'],['b','2']]}}";
+
+    private final CmsTopicMapper topics = mock(CmsTopicMapper.class);
+    private final CmsTopicNodeMapper nodes = mock(CmsTopicNodeMapper.class);
+    private final CmsActivityMapper activities = mock(CmsActivityMapper.class);
+    private final CmsRegistrationMapper tickets = mock(CmsRegistrationMapper.class);
+    private final ISysConfigService config = mock(ISysConfigService.class);
+    private final IGameSessionRuntimeService teams = mock(IGameSessionRuntimeService.class);
+    private final CmsTopic topic = new CmsTopic();
+    private final Deque<Integer> dice = new ArrayDeque<>();
+    private List<CmsRegistration> bought;
+    private JdbcTemplate jdbc;
+    private TopicRouteSessionMapper table;
+    private TopicRouteRuntimeServiceImpl runtime;
+    /** 这边登记动作之前,另一台手机抢先做的事。 */
+    private Runnable otherPhone;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        org.h2.jdbcx.JdbcDataSource source = new org.h2.jdbcx.JdbcDataSource();
+        source.setURL("jdbc:h2:mem:dice_run_" + System.nanoTime() + ";MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1");
+        source.setUser("sa");
+        jdbc = new JdbcTemplate(source);
+        jdbc.execute("create table topic_route_session(id bigint auto_increment primary key, activity_id bigint not null, topic_id bigint not null,"
+                + " member_id bigint not null, play_instance_id varchar(64) not null, config_version bigint not null, config_snapshot_json clob not null,"
+                + " state_json clob not null, status int not null, current_node_id bigint, recommended_node_id bigint, seed bigint not null,"
+                + " version int not null, completed_at timestamp(3), create_time timestamp(3) not null, update_time timestamp(3) not null,"
+                + " unique(activity_id,topic_id,member_id,play_instance_id))");
+        jdbc.execute("create table topic_route_action(id bigint auto_increment primary key, session_id bigint not null, member_id bigint not null,"
+                + " node_id bigint not null, action_id varchar(96) not null, receipt_id varchar(96) not null, outcome_code varchar(64) not null,"
+                + " response_json clob, create_time timestamp(3) not null, unique(session_id,member_id,action_id), unique(session_id,receipt_id))");
+        SqlSessionFactoryBean factory = new SqlSessionFactoryBean();
+        factory.setDataSource(source);
+        factory.setMapperLocations(new ClassPathResource("mapper/business/TopicRouteSessionMapper.xml"));
+        table = new SqlSessionTemplate(factory.getObject()).getMapper(TopicRouteSessionMapper.class);
+        TopicRouteSessionMapper watched = mock(TopicRouteSessionMapper.class, AdditionalAnswers.delegatesTo(table));
+        doAnswer(call -> {
+            Runnable first = otherPhone;
+            otherPhone = null;
+            if (first != null) first.run();
+            return table.insertAction(call.getArgument(0));
+        }).when(watched).insertAction(any(TopicRouteAction.class));
+
+        runtime = new TopicRouteRuntimeServiceImpl(watched, topics, nodes, mock(CmsMemberTemplateMapper.class),
+                mock(PlayerNodeProgressMapper.class), activities, tickets, mock(PlayerActivityRoleMapper.class), null,
+                () -> 12345L, dice::pop, Clock.systemUTC(), RouteReachabilityProvider.UNKNOWN);
+        ReflectionTestUtils.setField(runtime, "sysConfigService", config);
+        ReflectionTestUtils.setField(runtime, "gameSessionRuntimeService", teams);
+        ReflectionTestUtils.setField(runtime, "playEncounterService", mock(IPlayEncounterService.class));
+        ReflectionTestUtils.setField(runtime, "cmsTopicChapterMapper", mock(CmsTopicChapterMapper.class));
+
+        List<CmsTopicNode> stations = new ArrayList<>();
+        for (int i = 0; i < STOPS.length; i++) {
+            CmsTopicNode node = new CmsTopicNode();
+            node.setId(STOPS[i]); node.setTopicId(TOPIC); node.setSortId(i + 1L); node.setStatus(1L);
+            node.setName("第" + (i + 1) + "处"); node.setChapterId(701L);
+            stations.add(node);
+        }
+        when(nodes.selectCmsTopicNodeList(any(CmsTopicNode.class))).thenReturn(stations);
+        topic.setId(TOPIC); topic.setConfigVersion(3L); topic.setPublishedConfigVersion(3L);
+        when(topics.selectCmsTopicById(TOPIC)).thenReturn(topic);
+        bought = new ArrayList<>();
+        Map<Long, CmsRegistration> byId = new HashMap<>();
+        for (long member : new long[]{ME, OTHER}) {
+            CmsRegistration pass = new CmsRegistration();
+            pass.setId(9_000_000L + member); pass.setMemberId(member); pass.setOwnerType(1L); pass.setOwnerId(TOPIC);
+            pass.setRegistrationStatus(2); pass.setPaymentStatus(0); pass.setPurchaseKind(2);
+            bought.add(pass);
+            byId.put(pass.getId(), pass);
+        }
+        when(tickets.selectCmsRegistrationByIdForUpdate(anyLong())).thenAnswer(call -> byId.get(call.<Long>getArgument(0)));
+        when(tickets.selectCmsRegistrationList(any(CmsRegistration.class))).thenAnswer(call -> {
+            CmsRegistration probe = call.getArgument(0);
+            List<CmsRegistration> own = new ArrayList<>();
+            for (CmsRegistration one : bought) if (one.getMemberId().equals(probe.getMemberId())) own.add(one);
+            return own;
+        });
+        publish("BRANCH_GRAPH", dice(STORY));
+    }
+
+    // ---- 没有骰子的主题 ----
+
+    @Test
+    void topicWithoutDiceGetsNothingNew() throws Exception {
+        publish("BRANCH_GRAPH", null);
+        assertEquals("{\"v\":1,\"enabled\":false}", state().toString());
+        refused("DR_OFF", 409, () -> act("start"));
+        assertEquals(0, count("topic_route_session"));
+
+        runtime.state(ME, TOPIC, null);
+        String before = row().getStateJson();
+        assertFalse(before.contains("diceRun"));
+        assertEquals("{\"v\":1,\"enabled\":false}", state().toString());
+        for (String op : new String[]{"start", "roll", "deed", "nonsense"}) refused("DR_OFF", 409, () -> act(op, "at", "end", "stop", 1));
+        assertEquals(before, row().getStateJson());
+        assertEquals(0, row().getVersion());
+        assertEquals(0, count("topic_route_action"));
+    }
+
+    @Test
+    void emptyDiceStateIsNotWrittenAndCopiesAreIndependent() throws Exception {
+        TopicRouteEngine.State old = new TopicRouteEngine.State();
+        String bytes = JSON.writeValueAsString(old);
+        assertFalse(bytes.contains("diceRun"));
+        old.setDiceRun(JSON.createObjectNode());
+        assertEquals(bytes, JSON.writeValueAsString(old));
+        old.setDiceRun(JSON.createObjectNode().put("pet", "peng"));
+        TopicRouteEngine.State copy = old.copy();
+        assertNotSame(old.getDiceRun(), copy.getDiceRun());
+        assertEquals(old.getDiceRun(), JSON.readValue(JSON.writeValueAsString(copy), TopicRouteEngine.State.class).getDiceRun());
+    }
+
+    // ---- 开局 ----
+
+    @Test
+    void lookingBeforeTheStartNeverCreatesARun() {
+        JsonNode view = runtime.diceRunState(ME, TOPIC, null, null, "douya");
+        assertEquals("START", view.path("phase").asText());
+        assertTrue(view.get("sessionId").isNull());
+        assertEquals(0, view.path("stateVersion").asInt());
+        assertEquals("{\"now\":1,\"over\":false,\"nodeId\":\"50\",\"chapterId\":\"701\"}", view.path("road").toString());
+        assertEquals("豆芽，摇骰子", view.path("say").path("lead").asText());
+        assertEquals(0, count("topic_route_session"));
+        refused("DR_NOT_YOURS", 404, () -> act("points", "hp", 5, "sta", 8, "luck", 1));
+    }
+
+    @Test
+    void startCreatesTheRunOnceAndNeverThrowsAgain() {
+        roll(14, 3);
+        JsonNode first = act("start", "pet", "gudu");
+        assertEquals(14, first.path("start").path("n").asInt());
+        assertEquals("gudu", first.path("pet").asText());
+        assertEquals(1, first.path("stateVersion").asInt());
+        assertEquals(String.valueOf(row().getId()), first.path("sessionId").asText());
+        assertEquals(first, act("start", "pet", "mian"));
+        assertEquals(1, dice.size());
+        assertEquals(1, count("topic_route_session"));
+        assertEquals("[\"50\",\"40\",\"30\",\"20\",\"10\"]", run().path("order").toString());
+        assertEquals("dr:start", jdbc.queryForObject("select action_id from topic_route_action", String.class));
+        assertEquals(first, state());
+    }
+
+    @Test
+    void linearTopicWithOnlyDiceAlsoGetsARun() throws Exception {
+        publish("LINEAR", dice(STORY));
+        JsonNode view = started(14);
+        assertEquals("[\"50\",\"40\",\"30\",\"20\",\"10\"]", run().path("order").toString());
+        assertEquals(1, view.path("road").path("now").asInt());
+        assertEquals(TopicRouteSession.STATUS_RUNNING, row().getStatus());
+    }
+
+    @Test
+    void theRunKeepsTheRulesItStartedWith() throws Exception {
+        started(14);
+        publish("BRANCH_GRAPH", null);
+        assertTrue(state().path("enabled").asBoolean());
+
+        runtime.state(OTHER, TOPIC, null);
+        publish("BRANCH_GRAPH", dice(STORY));
+        assertFalse(runtime.diceRunState(OTHER, TOPIC, null, null, null).path("enabled").asBoolean(), "开掷骰以前就在走的局照老样子");
+    }
+
+    // ---- 站号和走完 ----
+
+    @Test
+    void stopNumbersFollowTheAuthorAndBypassingTheDiceStopIsFine() {
+        started(14);
+        walk("SHORT");
+        JsonNode view = state();
+        assertEquals(3, view.path("road").path("now").asInt());
+        assertEquals("", view.path("canRoll").asText());
+        // 作者把前面的站都删了,号不变
+        when(nodes.selectCmsTopicNodeList(any(CmsTopicNode.class))).thenReturn(Collections.emptyList());
+        assertEquals(3, state().path("road").path("now").asInt());
+        walk("RIGHT");
+        view = state();
+        assertEquals("{\"now\":0,\"over\":true,\"nodeId\":\"10\",\"chapterId\":\"701\"}", view.path("road").toString());
+        assertEquals("end", view.path("canRoll").asText());
+        assertTrue(view.get("mid").isNull());
+    }
+
+    @Test
+    void eitherTerminalEndsTheRoad() {
+        started(14);
+        walk("SHORT");
+        assertEquals("", state().path("canRoll").asText());
+        walk("LEFT");
+        assertEquals("end", state().path("canRoll").asText());
+        assertEquals("20", state().path("road").path("nodeId").asText());
+    }
+
+    @Test
+    void aStopThatIsNotInTheOrderAsksForAnUpdate() {
+        started(14);
+        jdbc.update("update topic_route_session set state_json=replace(state_json,'\"currentNodeId\":50','\"currentNodeId\":999')");
+        refused("DR_NEED_UPDATE", 409, this::state);
+    }
+
+    @Test
+    void lastRollWorksAfterTheRunIsCompletedAndChangesNothingElse() {
+        started(14);
+        walk("SHORT");
+        walk("LEFT");
+        TopicRouteSession before = row();
+        assertEquals(TopicRouteSession.STATUS_COMPLETED, before.getStatus());
+        bought.clear(); // 票退了、过期了,不挡结尾
+        roll(20, 1);
+        JsonNode view = act("roll", "at", "end");
+        assertEquals("DONE", view.path("phase").asText());
+        assertEquals("whole", view.path("ending").path("version").asText());
+        assertEquals("[\"阿蓬把灯留着。\"]", view.path("ending").path("lines").toString());
+        assertTrue(view.path("card").path("serial").asText().matches("[0-9]{6}"));
+        assertTrue(view.path("card").path("completedAt").asText().matches("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}"));
+        assertEquals(view, act("roll", "at", "end"));
+        assertEquals(1, dice.size());
+        TopicRouteSession after = row();
+        assertEquals(TopicRouteSession.STATUS_COMPLETED, after.getStatus());
+        assertEquals(before.getCompletedAt(), after.getCompletedAt());
+        assertEquals(before.getVersion() + 1, after.getVersion());
+    }
+
+    @Test
+    void theOtherEndingComesFromTheEndingCode() {
+        started(1);
+        walk("SHORT");
+        walk("LEFT");
+        roll(5);
+        JsonNode asked = act("roll", "at", "end");
+        assertEquals("ASK", asked.path("phase").asText());
+        assertTrue(asked.get("ending").isNull());
+        JsonNode plain = act("accept", "at", "end");
+        assertEquals("{\"version\":\"regret\",\"endingId\":null,\"replace\":false,\"lines\":[\"灯灭了。\"]}", plain.path("ending").toString());
+        assertFalse(plain.toString().contains("把灯留着"));
+
+        change(state -> state.getThemeRuntime().putObject("result").put("endingId", "e1"));
+        assertEquals("{\"version\":\"regret\",\"endingId\":\"e1\",\"replace\":true,\"lines\":[\"车开走了。\"]}", state().path("ending").toString());
+    }
+
+    // ---- 路上和支线 ----
+
+    @Test
+    void storySideGoesOneStepAtATimeAndHidesWhereItLeads() {
+        started(14);
+        walk("LONG");
+        walk("COMPLETED");
+        assertEquals("mid", state().path("canRoll").asText());
+        roll(20);
+        JsonNode side = act("roll", "at", "mid").path("side");
+        assertEquals("[\"纸条是写给阿蓬的。\"]", side.path("lines").toString());
+        assertEquals("{\"kind\":\"story\",\"kit\":\"branch\",\"config\":{\"enabled\":true,\"steps\":[{\"id\":\"s1\",\"title\":\"纸条上的规矩\","
+                + "\"body\":\"第三样叫墨点盖住了。阿蓬抬头看着你。\",\"terminal\":false,\"options\":[{\"id\":\"a\",\"label\":\"在墨点旁边写上「阿蓬」\"},"
+                + "{\"id\":\"b\",\"label\":\"蹲下来问它\"}]}]}}", side.path("question").toString());
+        assertTrue(side.get("gift").isNull());
+
+        refused("DR_BAD_REQUEST", 400, () -> act("side", "seq", 0, "payload", "{\"optionId\":\"c\"}"));
+        JsonNode one = act("side", "seq", 0, "payload", "{\"optionId\":\"a\"}");
+        assertEquals("s2", one.path("side").path("question").path("config").path("steps").path(0).path("id").asText());
+        assertFalse(one.path("side").path("done").asBoolean());
+        assertTrue(one.path("side").get("reply").isNull());
+        assertEquals(one, act("side", "seq", 0, "payload", "{\"optionId\":\"b\"}"), "重发不多走一步");
+        JsonNode two = act("side", "seq", 1, "payload", "{\"optionId\":\"c\"}");
+        assertTrue(two.path("side").path("done").asBoolean());
+        assertEquals("阿蓬坐得端端正正。", two.path("side").path("reply").asText());
+        assertEquals("登记簿上添了一行：阿蓬。", two.path("side").path("gift").asText());
+        assertEquals("[{\"stop\":0,\"text\":\"在墨点旁边写上「阿蓬」\",\"after\":[\"它把纸条看了三遍。\"]},"
+                + "{\"stop\":0,\"text\":\"等它看完\",\"after\":[\"阿蓬坐得端端正正。\"]}]", two.path("echo").toString());
+        assertEquals(one.path("stat"), two.path("stat"), "剧情选择没有对错,不扣也不给");
+    }
+
+    @Test
+    void gradedSideUsesTheExistingJudgeAndNeverShowsTheAnswer() throws Exception {
+        publish("BRANCH_GRAPH", dice(PICK));
+        JsonNode before = side();
+        assertFalse(before.path("side").toString().contains("correct"));
+        assertFalse(before.path("side").toString().contains("登记簿是空的"));
+        JsonNode wrong = act("side", "seq", 0, "payload", "{\"optionId\":\"b\"}");
+        assertEquals("再翻一页。", wrong.path("side").path("reply").asText());
+        assertEquals(before.path("stat").path("hp").asInt() - 1, wrong.path("stat").path("hp").asInt());
+        assertEquals(wrong, act("side", "seq", 0, "payload", "{\"optionId\":\"b\"}"), "重发不多扣");
+        refused("DR_BAD_REQUEST", 400, () -> act("side", "seq", 1, "payload", "{\"optionId\":\"zz\"}"));
+        JsonNode right = act("side", "seq", 1, "payload", "{\"optionId\":\"a\"}");
+        assertTrue(right.path("side").path("done").asBoolean());
+        assertEquals("登记簿是空的。", right.path("side").path("reply").asText());
+        assertEquals(wrong.path("stat"), right.path("stat"), "第二次才对,不给幸运");
+    }
+
+    @Test
+    void stepwiseCheckIsRegisteredOncePerStep() throws Exception {
+        publish("BRANCH_GRAPH", dice(MATCH));
+        JsonNode before = side();
+        JsonNode wrong = act("check", "stop", 0, "seq", 0, "payload", "{\"pair\":[\"a\",\"2\"]}");
+        assertEquals("wrong", wrong.path("judge").path("result").asText());
+        assertEquals(before.path("stat").path("hp").asInt() - 1, wrong.path("stat").path("hp").asInt());
+        assertEquals(wrong, act("check", "stop", 0, "seq", 0, "payload", "{\"pair\":[\"a\",\"2\"]}"));
+        assertEquals("step", act("check", "stop", 0, "seq", 1, "payload", "{\"pair\":[\"a\",\"1\"]}").path("judge").path("result").asText());
+        assertEquals(1, jdbc.queryForObject("select count(*) from topic_route_action where action_id='dr:check:0:1'", Integer.class));
+    }
+
+    @Test
+    void deedIsPaidOnce() {
+        JsonNode before = started(14);
+        JsonNode after = act("deed", "stop", 1);
+        assertEquals(before.path("stat").path("luck").asInt() + 1, after.path("stat").path("luck").asInt());
+        assertEquals(after, act("deed", "stop", 1));
+        refused("DR_ORDER", 409, () -> act("deed", "stop", 2));
+        refused("DR_BAD_REQUEST", 400, () -> act("deed"));
+    }
+
+    @Test
+    void nothingIsHintedBeforeItsTime() {
+        String[] secrets = {"半张船票", "纸条", "登记簿", "把灯留着", "灯灭了", "车开走了", "路上这句", "结尾这句", "绕了一圈"};
+        roll(5);
+        String text = act("start").toString() + act("points", "hp", 1, "sta", 4, "luck", 1);
+        walk("LONG");
+        text += state();
+        for (String secret : secrets) assertFalse(text.contains(secret), secret);
+        walk("COMPLETED");
+        assertEquals("路上这句", state().path("say").path("mid").asText());
+        assertEquals("", state().path("say").path("end").asText());
+        roll(3);
+        act("roll", "at", "mid");
+        JsonNode lost = act("accept", "at", "mid");
+        assertEquals("阿蓬绕了一圈回来，什么也没找着。", lost.path("miss").asText());
+        assertTrue(lost.get("clue").isNull());
+        assertTrue(lost.get("side").isNull());
+    }
+
+    // ---- 两台手机、别人的局、停掉的局 ----
+
+    @Test
+    void theLaterPhoneGetsTheFirstResult() {
+        started(14);
+        walk("SHORT");
+        walk("LEFT");
+        roll(20, 1); // 这边先掷出来 20,但另一台先登记
+        otherPhone = () -> act("roll", "at", "end");
+        JsonNode mine = act("roll", "at", "end");
+        assertEquals(1, mine.path("end").path("n").asInt());
+        assertEquals(state(), mine);
+        assertEquals(1, jdbc.queryForObject("select count(*) from topic_route_action where action_id='dr:roll:end'", Integer.class));
+    }
+
+    @Test
+    void twoDifferentStepsAtOnceAskTheLaterOneToReload() {
+        started(14);
+        walk("SHORT");
+        String[] kept = new String[1];
+        otherPhone = () -> kept[0] = act("deed", "stop", 1).toString();
+        refused("DR_CONFLICT", 409, () -> act("deed", "stop", 3));
+        assertEquals(kept[0], state().toString());
+    }
+
+    @Test
+    void someoneElsesRunAndAMissingRunLookTheSame() {
+        started(14);
+        long id = row().getId();
+        ServiceException theirs = assertThrows(ServiceException.class, () -> runtime.diceRunState(OTHER, TOPIC, null, id, null));
+        ServiceException missing = assertThrows(ServiceException.class, () -> runtime.diceRunState(OTHER, TOPIC, null, 404L, null));
+        assertEquals("DR_NOT_YOURS", theirs.getDetailMessage());
+        assertEquals(missing.getDetailMessage() + missing.getMessage(), theirs.getDetailMessage() + theirs.getMessage());
+        String before = row().getStateJson();
+        refused("DR_NOT_YOURS", 404, () -> runtime.diceRunAct(OTHER, TOPIC, null, id, "points", args("hp", 5, "sta", 8, "luck", 1)));
+        refused("DR_NOT_YOURS", 404, () -> runtime.diceRunAct(ME, TOPIC, 3L, id, "deed", args("stop", 1)));
+        refused("DR_NOT_YOURS", 404, () -> runtime.diceRunState(ME, TOPIC + 1, null, id, null));
+        refused("DR_LOGIN", 401, () -> runtime.diceRunState(null, TOPIC, null, id, null));
+        assertEquals(before, row().getStateJson());
+    }
+
+    @Test
+    void anEndedRunAndALostTicketStopWriting() {
+        started(14);
+        List<CmsRegistration> all = new ArrayList<>(bought);
+        bought.clear();
+        refused("DR_ENDED", 409, () -> act("deed", "stop", 1));
+        bought.addAll(all);
+        jdbc.update("update topic_route_session set status=2");
+        refused("DR_ENDED", 409, () -> act("deed", "stop", 1));
+        refused("DR_ENDED", 409, this::state);
+    }
+
+    @Test
+    void theStopSwitchHidesUnfinishedRunsOnly() {
+        started(14);
+        when(config.selectConfigByKey(DiceRunHints.BYPASS_KEY)).thenReturn("true");
+        assertFalse(state().path("enabled").asBoolean());
+        refused("DR_OFF", 409, () -> act("deed", "stop", 1));
+        when(config.selectConfigByKey(DiceRunHints.BYPASS_KEY)).thenThrow(new IllegalStateException("读不到"));
+        assertTrue(state().path("enabled").asBoolean());
+
+        walk("SHORT");
+        walk("LEFT");
+        roll(20);
+        act("roll", "at", "end");
+        org.mockito.Mockito.reset(config);
+        when(config.selectConfigByKey(DiceRunHints.BYPASS_KEY)).thenReturn("true");
+        assertEquals("DONE", state().path("phase").asText());
+    }
+
+    @Test
+    void teamsDoNotRoll() {
+        when(teams.querySharedRouteSnapshot(ME, TOPIC, 3L, null)).thenReturn(JSON.createObjectNode());
+        assertEquals("{\"v\":1,\"enabled\":false}", runtime.diceRunState(ME, TOPIC, 3L, null, null).toString());
+        refused("DR_OFF", 409, () -> runtime.diceRunAct(ME, TOPIC, 3L, null, "start", args()));
+        assertEquals(0, count("topic_route_session"));
+    }
+
+    // ---- 写回那一条 SQL ----
+
+    @Test
+    void diceWriteReachesCompletedRunsAndOnlyTouchesTheState() {
+        started(14);
+        jdbc.update("update topic_route_session set status=1, completed_at='2026-12-23 20:15:00'");
+        TopicRouteSession before = row();
+        TopicRouteSession write = row();
+        write.setStateJson("{\"diceRun\":{\"pet\":\"peng\"}}");
+        write.setStatus(0); write.setCurrentNodeId(999L); write.setCompletedAt(null); write.setUpdateTime(new Date());
+        assertEquals(1, table.updateDiceRunCas(write));
+        TopicRouteSession after = row();
+        assertEquals(write.getStateJson(), after.getStateJson());
+        assertEquals(before.getVersion() + 1, after.getVersion());
+        assertEquals(1, after.getStatus());
+        assertEquals(before.getCompletedAt(), after.getCompletedAt());
+        assertEquals(before.getCurrentNodeId(), after.getCurrentNodeId());
+        assertEquals(0, table.updateStateCas(after), "旧的写回照旧碰不到走完的局");
+    }
+
+    @Test
+    void diceWriteLosesWhenTheVersionMoved() {
+        started(14);
+        TopicRouteSession late = row();
+        late.setVersion(late.getVersion() - 1);
+        assertEquals(0, table.updateDiceRunCas(late));
+        TopicRouteSession theirs = row();
+        theirs.setMemberId(OTHER);
+        assertEquals(0, table.updateDiceRunCas(theirs));
+    }
+
+    @Test
+    void diceWriteNeverReachesOtherStatuses() {
+        started(14);
+        for (int status : new int[]{2, 3}) {
+            jdbc.update("update topic_route_session set status=?", status);
+            assertEquals(0, table.updateDiceRunCas(row()), "status=" + status);
+        }
+    }
+
+    // ---- 工具 ----
+
+    private static String edge(String id, long from, long to, String outcome) {
+        return "{'id':'" + id + "','fromNodeId':" + from + ",'toNodeId':" + to + ",'trigger':{'type':'CHOICE','outcomeCode':'" + outcome + "'}}";
+    }
+
+    private static String dice(String question) {
+        return "{'enabled':true,'afterStop':2,'lead':'{pet}，摇骰子','sayMid':'路上这句','sayEnd':'结尾这句','clue':'压着半张船票。',"
+                + "'side':{'title':'规矩','lines':['纸条是写给{pet}的。'],'gift':'登记簿上添了一行：{pet}。','question':" + question + "},"
+                + "'win':['{pet}把灯留着。'],'lose':['灯灭了。'],'bad':[{'endingId':'e1','lines':['车开走了。']}]}";
+    }
+
+    private void publish(String mode, String diceRun) {
+        topic.setRouteMode(mode);
+        topic.setJourneyRulesJson(diceRun == null ? null : ("{'schemaVersion':1,'diceRun':" + diceRun + "}").replace('\'', '"'));
+        topic.setRouteGraphJson("LINEAR".equals(mode) ? null : GRAPH.replace('\'', '"'));
+        topic.setPublishedRouteGraphJson(runtime.freezePublication(topic, topic.getRouteGraphJson()));
+        topic.setJourneyRulesJson(null); // 草稿后来怎么改都和已开的局无关
+    }
+
+    private void roll(int... numbers) { for (int n : numbers) dice.add(n); }
+
+    /** 开局加分点,停在第 1 站。 */
+    private JsonNode started(int n) {
+        roll(n);
+        JsonNode suggest = act("start").path("suggest");
+        return act("points", "hp", suggest.path("hp").asInt(), "sta", suggest.path("sta").asInt(), "luck", suggest.path("luck").asInt());
+    }
+
+    /** 走到第 3 站,路上掷出 20,支线摆在面前。 */
+    private JsonNode side() {
+        started(14);
+        walk("LONG");
+        walk("COMPLETED");
+        roll(20);
+        return act("roll", "at", "mid");
+    }
+
+    private JsonNode act(String op, Object... args) { return runtime.diceRunAct(ME, TOPIC, null, null, op, args(args)); }
+
+    private JsonNode state() { return runtime.diceRunState(ME, TOPIC, null, null, null); }
+
+    private static ObjectNode args(Object... pairs) {
+        ObjectNode out = JSON.createObjectNode();
+        for (int i = 0; i < pairs.length; i += 2) out.set((String) pairs[i], JSON.valueToTree(pairs[i + 1]));
+        return out;
+    }
+
+    private void refused(String errorCode, int code, Executable step) {
+        ServiceException refused = assertThrows(ServiceException.class, step);
+        assertEquals(errorCode, refused.getDetailMessage());
+        assertEquals(code, refused.getCode());
+        assertFalse(refused.getMessage().isEmpty());
+    }
+
+    private TopicRouteSession row() { return table.selectCurrentByOwner(0L, TOPIC, ME); }
+
+    private JsonNode run() { return read(row()).getDiceRun(); }
+
+    private int count(String name) { return jdbc.queryForObject("select count(*) from " + name, Integer.class); }
+
+    private static TopicRouteEngine.State read(TopicRouteSession session) {
+        try {
+            return JSON.readValue(session.getStateJson(), TopicRouteEngine.State.class);
+        } catch (Exception broken) {
+            throw new AssertionError(broken);
+        }
+    }
+
+    private void change(java.util.function.Consumer<TopicRouteEngine.State> edit) {
+        TopicRouteEngine.State state = read(row());
+        edit.accept(state);
+        jdbc.update("update topic_route_session set state_json=? where id=?", JSON.valueToTree(state).toString(), row().getId());
+    }
+
+    /** 正式的路线引擎走一站,再替 M2-d 记一次到站。 */
+    private void walk(String outcome) {
+        TopicRouteSession session = row();
+        TopicRouteEngine.State now = read(session);
+        long from = now.getCurrentNodeId();
+        TopicRouteEngine.State next = new TopicRouteEngine().advance(session.getConfigSnapshotJson(), now,
+                new NodeOutcome(from, outcome, "walk-" + from), 1L).getState();
+        int stop = 0;
+        for (JsonNode one : next.getDiceRun().path("order")) { stop++; if (one.asLong() == from) break; }
+        DiceRunEngine.Road road = ReflectionTestUtils.invokeMethod(runtime, "diceRoad", session, next, next.getDiceRun());
+        DiceRunEngine.stop(DiceRunRules.frozen(session.getConfigSnapshotJson()), next.getDiceRun(), road, stop, "image", false, false);
+        session.setStateJson(JSON.valueToTree(next).toString());
+        session.setCurrentNodeId(next.getCurrentNodeId());
+        if ("COMPLETED".equals(next.getStatus())) {
+            session.setStatus(TopicRouteSession.STATUS_COMPLETED);
+            session.setCompletedAt(new Date());
+        }
+        session.setUpdateTime(new Date());
+        assertEquals(1, table.updateStateCas(session));
+        assertNotEquals(from, next.getCurrentNodeId() == null ? 0L : next.getCurrentNodeId());
+    }
+}

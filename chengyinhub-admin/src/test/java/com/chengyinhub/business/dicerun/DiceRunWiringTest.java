@@ -34,7 +34,6 @@ import com.chengyinhub.business.service.support.AdvancedGameRandom;
 import com.chengyinhub.business.service.support.CurrentPlayTestFixtures;
 import com.chengyinhub.business.service.support.DiceRunEngine;
 import com.chengyinhub.business.service.support.DiceRunRules;
-import com.chengyinhub.business.service.support.DiceRunStory;
 import com.chengyinhub.business.service.support.RouteReachabilityProvider;
 import com.chengyinhub.business.service.support.ThemeStateKeyService;
 import com.chengyinhub.common.exception.ServiceException;
@@ -132,6 +131,11 @@ class DiceRunWiringTest {
         when(routes.insertSession(any(TopicRouteSession.class))).thenAnswer(call -> {
             session = call.getArgument(0);
             session.setId(1234567L);
+            // 发布编译出来的快照都有站序,这里的主题没走编译,补上
+            ObjectNode snapshot = (ObjectNode) JSON.readTree(session.getConfigSnapshotJson());
+            ArrayNode stations = snapshot.putArray("routeStations");
+            for (long id : ORDER) stations.addObject().put("nodeId", id);
+            session.setConfigSnapshotJson(snapshot.toString());
             return 1;
         });
         when(routes.insertAction(any(TopicRouteAction.class))).thenAnswer(call -> {
@@ -318,6 +322,22 @@ class DiceRunWiringTest {
         assertTrue(actions.isEmpty());
     }
 
+    @Test
+    void aPlayerWhoStartedBeforeTheDiceFinishesTheOldWay() throws Exception {
+        runtime.state(MEMBER, TOPIC, 0L);
+        ObjectNode state = (ObjectNode) JSON.readTree(session.getStateJson());
+        state.putArray("completedNodeIds").add(30L);
+        session.setStateJson(state.toString());
+
+        arrive(20L, "SOLVED", "go-2");
+        assertFalse(session.getStateJson().contains("diceRun"));
+
+        session = null;
+        actions.clear();
+        runtime.state(MEMBER, TOPIC, 0L);
+        assertNull(session, "有走站记录、没有局的老玩家,不为掷骰补建局");
+    }
+
     // ---- 急停、没有掷骰 ----
 
     @Test
@@ -449,21 +469,17 @@ class DiceRunWiringTest {
         play();
         runtime.diceAnswer(MEMBER, TOPIC, 0L, 5L, "s1", "CHOOSE", tree("{'branch':{'visitedStepIds':['s1','s2']}}"), Map.of("optionId", "mine"));
 
-        assertEquals(tree("[{'stop':4,'text':'是我的','after':['他把伞递过来']}]"),
-                DiceRunStory.echo(session.getConfigSnapshotJson(), run()));
+        assertEquals(tree("[{'stop':4,'text':'是我的','after':['他把伞递过来']}]"), run().path("echo"));
     }
 
     @Test
-    void theBigWordComesOnlyAfterTheOrderIsRightAndTheCardUsesTheRunNumber() throws Exception {
+    void theBigWordComesOnlyAfterTheOrderIsRight() throws Exception {
         play();
-        assertEquals("[]", DiceRunStory.words(session.getConfigSnapshotJson(), run()).toString());
-        assertNull(DiceRunStory.card(session));
+        runtime.diceAnswer(MEMBER, TOPIC, 0L, 10L, "no", "SUBMIT_SORT", tree("{'sort':{'lastCorrect':false}}"), Map.of("order", List.of("a", "b")));
+        assertFalse(run().has("words"));
 
         runtime.diceAnswer(MEMBER, TOPIC, 0L, 10L, "ok", "SUBMIT_SORT", tree("{'sort':{'lastCorrect':true}}"), Map.of("order", List.of("b", "a")));
-        assertEquals(tree("[{'stop':3,'text':'回家'}]"), DiceRunStory.words(session.getConfigSnapshotJson(), run()));
-
-        session.setCompletedAt(new Date(1_782_216_900_000L));
-        assertEquals(tree("{'serial':'234567','completedAt':'2026-06-23 20:15'}"), DiceRunStory.card(session));
+        assertEquals(tree("[{'stop':3,'text':'回家'}]"), run().path("words"));
     }
 
     // ---- 里面用的 ----

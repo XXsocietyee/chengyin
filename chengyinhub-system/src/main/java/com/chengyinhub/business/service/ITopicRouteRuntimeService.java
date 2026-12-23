@@ -340,6 +340,20 @@ public interface ITopicRouteRuntimeService {
      */
     JsonNode castConfigForPlayer(Long memberId, Long topicId, String stored);
 
+    /**
+     * 掷骰一局的整份状态(合同 contract/dice-run 第 2 节)。只读,绝不建局;不掷的回 {"v":1,"enabled":false}。
+     * activityId 没传 = 自玩局。出错抛 ServiceException,detailMessage 是合同第 5 节的 errorCode。
+     */
+    JsonNode diceRunState(Long memberId, Long topicId, Long activityId, Long sessionId, String pet);
+
+    /**
+     * 掷骰一局走一步,回走完以后的整份状态;重复的请求回现在的,不重掷、不多扣。
+     *
+     * @param op   start points roll reroll accept heal deed side check hint item
+     * @param args 各步自己的参数,名字同合同第 1 节;数字是整数,payload 是玩家交的那段 JSON 文字
+     */
+    JsonNode diceRunAct(Long memberId, Long topicId, Long activityId, Long sessionId, String op, JsonNode args);
+
     static String sessionKey(Long memberId, Long topicId, Long activityId) {
         return String.valueOf(memberId) + ':' + String.valueOf(topicId) + ':'
                 + String.valueOf(activityId == null ? 0L : activityId);
