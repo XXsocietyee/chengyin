@@ -1,0 +1,27 @@
+/* 接：风把纸吹散了，带着宠物去接，别让水滴沾上。接到七成就赢。照原型 play3d.js 的 grabs。 */
+const K = require('./_kit.js');
+module.exports = K.define('catch', {
+  init(s, leg) { const d = K.C.distRow(s.cam, .94); Object.assign(s, { d, lim: s.cam.wide(d) / 2 - 1.4, all: K.clamp(leg.count || 10, 3, 20), tx: 0, n: 0, nx: .7, stun: 0, sent: 0, ids: 0, its: [] }); K.place(s, 31, 0, 1); s.pet.d = d; s.pet.x = 0; },
+  on: {},
+  input(s, ev) { if (ev.type === 'down' || ev.type === 'move') s.tx = K.clamp(K.C.toX(s.cam, ev.x, s.d), -s.lim, s.lim); },
+  step(s, dt) {
+    const L = s.lim, p = s.pet; s.nx -= dt;
+    if (s.nx < 0 && s.sent < s.all) {
+      const bad = K.rnd(s) < [.2, .3, .38][s.lv]; s.nx = [.95, .75, .6][s.lv] * (.75 + K.rnd(s) * .5) * (bad ? .6 : 1); if (!bad) s.sent++;
+      s.its.push({ id: ++s.ids, bad: bad ? 1 : 0, x0: bad ? (K.rnd(s) * 2 - 1) * L * .9 : (p.x > 0 ? -1 : 1) * L * (.72 + K.rnd(s) * .26), x: 0, y: 19, v: bad ? 7 : 3.6 + s.lv, p: K.rnd(s) * 6 });
+    }
+    s.stun -= dt; if (s.stun <= 0) { if (Math.abs(s.tx - p.x) > .3) K.go(s, s.tx, s.d, dt, 32); else { p.v = 0; if (!K.busy(s)) K.act(s, 'idle'); } }
+    s.its = s.its.filter(q => {
+      if (q.bad) q.v += 12 * dt; q.y -= q.v * dt; q.p += dt; q.x = q.bad ? q.x0 : K.clamp(q.x0 + Math.sin(q.p * 1.9) * L * .16, -L, L);
+      const hit = q.y < 4.4 && q.y > .4 && Math.abs(q.x - p.x) < Math.min(2.1, L * .48); if (!hit) return q.y > .3;
+      if (q.bad) { s.stun = .7; s.n = Math.max(0, s.n - 1); K.act(s, 'sad', 700); K.squash(s, -6); K.tone(s, 130, .3, .2); K.buzz(s, 'bad'); } else { s.n++; K.squash(s, -2.6); K.tone(s, K.note(s.n), .16, .14); K.buzz(s, 'tick'); }
+      return false;
+    });
+    if (s.sent >= s.all && !s.its.some(q => !q.bad)) K.end(s, s.n >= Math.ceil(s.all * .7));
+  },
+  view(s) {
+    const img = K.T.itemImg(s.leg.item || s.leg.carry || 'card'), things = [K.propView(s)];
+    s.its.forEach(q => things.push(Object.assign({ id: 'i' + q.id, img: q.bad ? 'x:drop' : img, shadow: 1, rot: q.bad ? 0 : +(Math.cos(q.p * 1.9) * .5).toFixed(3) }, K.C.put(s.cam, s.d - .4, q.x, Math.max(.1, q.y - 1), q.bad ? 1.3 : 2.7, q.bad ? 2.1 : 2.7))));
+    return { things, prog: { n: s.n, of: s.all, need: Math.ceil(s.all * .7) }, hint: K.hint(s, 'side', K.spotAt(s, s.d - 1, s.pet.x, 1.2)) };
+  }
+});
