@@ -32,7 +32,7 @@ clock.after(0.7, say);                                               // 返回�
 - `Mat` 的画布用 `dpr: 2`，着色器里的粗细是按两倍图写的。`st.gl` 是 `null` 就退成二维画法，`Mat` 会回 `null`。
 - 先开 `stage`，再用 `glyph`、`fit`、`worn`：在浏览器里截图时，离屏画布要靠它找到网页。
 - `glyph` 每个字读两次像素，打开题时全做完（选字题连候选字一起），别留到手动着的时候。
-- `glyph` 默认用手写体 `Rub`，要先 `wx.loadFontFace` 带 `scopes: ['native']` 载进来，不然是系统字。
+- `glyph` 默认用手写体 `CyMaShan`。画布里写手写体一律走 `pen.js`，见下面「手写字」。
 - `pack` 的 `text` 会记下小字的位置给 `worn` 躲开，所以每帧先画字再 `worn`。
 - `enter` 回 1 时题就该出来了，回 2 再把进题那块画布拿掉；中途离开调 `Z.free()`。
 - `choice-dot` 回 1 以后不再画底色，由 `q-dot` 画，颜色取 `entry.ground(pack(C, look, dpr)).b`，不然会闪一下。把每个圆的中心放进 `gait` 的 `holes`，字会掉进去。
@@ -44,3 +44,8 @@ git worktree add ../proto origin/proto/dice-run
 node chengyinhub-xcx/tests/playrun/m5-10/side.js chengyinhub-xcx/pages/playrun/components/q-order --scene wrong --at 1800 --out a.jpg
 ```
 原型那边走到哪一步写在 `demo.js` 的 `proto` 里，写法见 `side.js` 开头。
+
+## 手写字（pen.js）
+真机的画布认不到装进来的字体，直接读字体文件的轮廓来描。字体没到或没有这个字，自动用系统字。
+- `pen.load('CyMaShan', url)`：下 TTF（不认 woff2），一个地址只下一次；`pen.add(名字, ArrayBuffer)` 直接放。
+- `pen.fill(ctx, 字, x, y, font)`、`pen.stroke(…)`、`pen.width(ctx, 字, font)`：代替 `fillText`、`strokeText`、`measureText().width`。`font` 照 `ctx.font` 的写法给，对齐和基线照旧看 `ctx.textAlign`、`ctx.textBaseline`。
