@@ -24,8 +24,8 @@ if(kd>.5&&(kd<1.5||kd>3.8))gl_FragColor=vec4(c.rgb*a,c.a*a);else gl_FragColor=ve
     return t => { if (t <= P[0][0]) return P[0][1]; if (t >= P[n - 1][0]) return P[n - 1][1]; let i = 0; while (t > P[i + 1][0]) i++; const h = P[i + 1][0] - P[i][0], s = (t - P[i][0]) / h, q = s * s, c = q * s; return (2 * c - 3 * q + 1) * P[i][1] + (c - 2 * q + s) * h * m[i] + (-2 * c + 3 * q) * P[i + 1][1] + (c - q) * h * m[i + 1]; }; };
 
   /* 走路的节拍（毫秒 → 走到哪）。离目标的距离取对数，越近越慢，眼里的速度才匀 */
-  const R1 = 1734, R2 = 1990, p1 = curve([[0, -660], [380, -640], [760, -470], [1000, -270], [1230, -60], [1450, 40], [1720, 98], [1900, 180], [2060, 330], [2260, 760], [2450, 1250], [2650, 1590], [2800, 1698], [2950, 1712]].map(([t, z]) => [t, Math.log(R1 - z)])),
-    z1 = t => R1 - Math.exp(p1(t)), p2 = curve([...[2740, 2790, 2840].map(t => [t, (z1(t) - HUT[2]) / K]), [2960, 95], [3120, 330], [3330, 900], [3500, 1250], [3600, 1345], [3700, 1366], [3900, 1420], [4200, 1530], [4500, 1660], [4700, 1712]].map(([t, z]) => [t, Math.log(R2 - z)])), z2 = t => R2 - Math.exp(p2(t));
+  const R1 = 1734, R2 = 1990, p1 = curve([[0, -660], [380, -640], [760, -470], [1000, -270], [1230, -60], [1450, 40], [1720, 98], [1900, 180], [2060, 330], [2260, 760], [2440, 1215], [2600, 1500], [2760, 1656], [2900, 1704], [3000, 1714]].map(([t, z]) => [t, Math.log(R1 - z)])),
+    z1 = t => R1 - Math.exp(p1(t)), p2 = curve([...[2740, 2790, 2840].map(t => [t, (z1(t) - HUT[2]) / K]), [2990, 100], [3140, 330], [3330, 900], [3500, 1250], [3600, 1345], [3700, 1366], [3900, 1420], [4200, 1530], [4500, 1660], [4700, 1712]].map(([t, z]) => [t, Math.log(R2 - z)])), z2 = t => R2 - Math.exp(p2(t));
 
   const mesh = (J) => { const V = [], O = {}, U = J.uv; let cur = null;
     const v = (p, u, c, m) => V.push(p[0], p[1], p[2], u[0], u[1], c[0] / 255, c[1] / 255, c[2] / 255, c[3] == null ? 1 : c[3], m[0], m[1]);
@@ -131,12 +131,12 @@ if(kd>.5&&(kd<1.5||kd>3.8))gl_FragColor=vec4(c.rgb*a,c.a*a);else gl_FragColor=ve
       const l = mix(.92, .7, S(t, 3300, 3700)); lit(l, l * .97, l * .93); if (open < 1) { draw('sash0', sd(0, -open * 118)); draw('sash1', sd(1, open * 118)); } lit(l * .95, l * .92, l * .9); draw('jamb', g); };
 
     /* 手：拖着往哪边看就往哪边看，松手弹回来；没拖就跟着倾斜；都没有就自己慢慢晃 */
-    let lx = 0, ly = 0, vx = 0, vy = 0, ox = 0, oy = 0, dn = false, pn = 0, bz = {}, hid = 0;
+    let lx = 0, ly = 0, vx = 0, vy = 0, ox = 0, oy = 0, dn = false, pn = 0, bz = {}, hid = 0, ln = 0;
     const look = n => { const d = Math.min(50, pn ? n - pn : 16) / 1000; pn = n; const th = c.touch || {}; if (th.down) { if (!dn) { dn = true; ox = th.x + lx * W * .42; oy = th.y + ly * H * .3; } } else dn = false; const gx = th.down ? clamp((ox - th.x) / (W * .42), -1.25, 1.25) : (th.tx || 0) * .7, gy = th.down ? clamp((oy - th.y) / (H * .3), -1, 1) : (th.ty || 0) * .5, k = th.down ? 260 : 60, z = th.down ? 26 : 11; for (let i = 0; i < 4; i++) { const q = d / 4; vx += ((gx - lx) * k - vx * z) * q; vy += ((gy - ly) * k - vy * z) * q; lx += vx * q; ly += vy * q; } };
     const buzz = (k, on, p) => { if (on && !bz[k]) { bz[k] = 1; c.vib(p); } };
     const paint = (t, n) => { look(n); if (!hid) { hid = 1; w.card.style.visibility = 'hidden'; }
-      buzz('in', t > 1150, 14); buzz('bar', t > 1930, [5, 30, 5]); buzz('hut', t > 2800, [16, 50, 8]); buzz('open', t > 3620, [8, 40, 8]);
-      const zA = z1(t), two = zA >= HUT[2] || t > 2860, zl = t < 2760 ? (zA - HUT[2]) / K : z2(t), z = two ? HUT[2] + zl * K : t < 2760 ? zA : HUT[2] + zl * K, in2 = zl >= 0;
+      buzz('in', t > 1150, 14); buzz('bar', t > 1930, [5, 30, 5]); buzz('hut', t > 2800, [16, 50, 8]); buzz('crack', ln && n - ln > 170, 6); buzz('open', t > 3660, [8, 40, 8]);
+      const zA = z1(t), zl = t < 2760 ? (zA - HUT[2]) / K : z2(t), z = t < 2760 ? zA : HUT[2] + zl * K, in2 = zl >= 0;
       /* 眼位：先对着票，再偏到猫那边，从第二、第三根窗棂之间出去，压低掠过田，对准那扇窗 */
       const br = Math.sin(n / 900), sw = Math.sin(n / 1370), mv = S(t, 150, 900);
       const X = curveX(t), Y = curveY(t), far = Math.max(1, HUT[2] - z), amp = mv * (t < 1500 ? 1 : mix(1, .2, S(t, 1500, 1850)) + .8 * S(t, 2000, 2300)) * Math.min(1, far / 420), dx = (lx * 46 + sw * 2.4) * amp, dy = (ly * 26 + br * 2) * amp;
@@ -145,7 +145,7 @@ if(kd>.5&&(kd<1.5||kd>3.8))gl_FragColor=vec4(c.rgb*a,c.a*a);else gl_FragColor=ve
       gl.uniform2f(L.uF, F / (W / 2), F / (H / 2)); gl.uniform2f(L.uC, PX / (W / 2), -PY / (H / 2)); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); tx = -1;
       const e1 = [X + dx, Y + dy, z], q1 = (e1[0] - HUT[0]) / K, q2 = (e1[1] - HUT[1]) / K;
       const l2 = S(t, 3000, 3560, E.io), side = (lx * 46 + sw * 2.4) * S(t, 2850, 3150), up = (ly * 26 + br * 2) * S(t, 2850, 3150), e2 = in2 ? [mix(curveP(t), SHJ[0], l2) + side * (1 - .6 * S(t, 3800, 4500)), mix(curveQ(t), SHJ[1], l2) + up * (1 - .6 * S(t, 3800, 4500)), zl] : [q1, q2, zl];
-      roll = in2 ? TILT * S(t, 2800, 3480, E.io) : 0; const open = S(t, 3630, 4260, E.io), a2 = in2 ? [lx * .1 - side / 900, ly * .06 - up / 900] : [aim, pit];
+      roll = in2 ? TILT * S(t, 2800, 3480, E.io) : 0; const open = (() => { /* 门先被推开一条缝，停一停，再滑开；底下那一屏这时已经是真的了 */ if (t >= 3599 && !ln) ln = n; return Math.max(ln ? S(n - ln, 170, 330, E.out3) * .022 : 0, S(t, 3630, 4260, E.io)); })(), a2 = in2 ? [lx * .1 - side / 900, ly * .06 - up / 900] : [aim, pit];
       if (!in2) {
         cam(e1, aim, pit, 0); const rr = 30, C = z < 0; clip(C, rr); world(n, t, false); draw('house');
         if (z > -400) { /* 屋里那张画 */ const p = (x, y) => { const q = [HUT[0] + x - e1[0], HUT[1] + y - e1[1], HUT[2] - z], a = M[0] * q[0] + M[3] * q[1] + M[6] * q[2], b = M[1] * q[0] + M[4] * q[1] + M[7] * q[2], d = Math.max(.01, M[2] * q[0] + M[5] * q[1] + M[8] * q[2]); return [W / 2 + PX + a / d * F, H / 2 + PY + b / d * F]; }, A = p(-18, -27), B = p(18, 27), x0 = clamp(Math.floor(A[0]) - 2, 0, W), x1 = clamp(Math.ceil(B[0]) + 2, 0, W), y0 = clamp(Math.floor(A[1]) - 2, 0, H), y1 = clamp(Math.ceil(B[1]) + 2, 0, H);
@@ -156,6 +156,7 @@ if(kd>.5&&(kd<1.5||kd>3.8))gl_FragColor=vec4(c.rgb*a,c.a*a);else gl_FragColor=ve
     };
     const edge = th => { const q = O.edge; gl.uniform2f(L.uPv, 0, 0); gl.uniform2f(L.uR, 1, 0); gl.uniform2f(L.uS, 1, 1); gl.uniform3f(L.uO, 0, 0, 0); gl.uniform1f(L.uA, 1); /* 厚薄：把 z 拉长，等于把镜头和这一圈都按 z 缩放 */ for (let i = 0; i < 3; i++) M[6 + i] *= th; const z = eye[2]; gl.uniformMatrix3fv(L.uV, false, M); gl.uniform3f(L.uE, eye[0], eye[1], z / th); gl.drawArrays(gl.TRIANGLES, q.a, q.n); for (let i = 0; i < 3; i++) M[6 + i] /= th; gl.uniformMatrix3fv(L.uV, false, M); gl.uniform3f(L.uE, eye[0], eye[1], z); };
     const curveX = curve([[0, 0], [500, 0], [1150, -14], [1500, -26], [1750, -25], [2050, -24], [2700, HUT[0]], [4700, HUT[0] + .01]]), curveY = curve([[0, 0], [500, 0], [1150, 4], [1500, 6], [1750, -2], [2000, -16], [2300, -34], [2700, HUT[1]], [4700, HUT[1] - .01]]), curveA = curve([[0, 0], [700, 0], [1250, -.05], [1500, -.1], [1750, -.05], [2000, 0], [2700, 0.0001]]), curveB = curve([[0, 0], [700, 0], [1250, .06], [1500, .1], [1750, .04], [2050, .07], [2350, .02], [2700, 0]]), curveP = curve([[2700, 0], [2950, -22], [3300, -20], [4700, 0]]), curveQ = curve([[2700, 0], [2950, -14], [3300, -30], [4700, -31]]);
+    /* 这一层撤走以后，把显卡里的东西还回去 */ const gone = setInterval(() => { if (cv.isConnected) return; clearInterval(gone); const x = gl.getExtension('WEBGL_lose_context'); x && x.loseContext(); }, 1000);
     paint(0, 0); pn = 0;
     return {frame(u, n) { paint(u * 4700, n); }, wait() {}, paint};
   }};
