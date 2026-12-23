@@ -34,7 +34,7 @@ function game(o) {
     if (!keep) m.up(1);
   };
   if (!x.early) run(1.4);
-  return { m, log, run, push, slot, H, of: (n) => log.filter((q) => q[0] === n), tell: (k) => { const i = m.g.R[k].s.i; m.receive({ ok: x.right[i] === k, rows: [k] }); } };
+  return { idle: (sec) => { t += sec; }, m, log, run, push, slot, H, of: (n) => log.filter((q) => q[0] === n), tell: (k) => { const i = m.g.R[k].s.i; m.receive({ ok: x.right[i] === k, rows: [k] }); } };
 }
 
 test('推上去碰住就发，一对一发；对了咬死，不能再拿；全连上收尾，多出来的淡掉', () => {
@@ -191,6 +191,15 @@ test('不想拖：点右边一条，再点左边一行', () => {
   assert.deepStrictEqual(x.of('ask'), [['ask', 0, 1]]);
 });
 
+test('画面停了几秒以后再叫示范，还是探得出来', () => {
+  const x = game();
+  x.run(3);
+  x.idle(5);
+  x.m.demo();
+  x.run(0.3);
+  assert.ok(x.m.g.S.find((s) => s.slot === 0).x < 15);
+});
+
 test('示范只探一下，不碰上；手一碰就停；来电打断，条回到原处', () => {
   const x = game();
   x.m.demo();
@@ -286,7 +295,7 @@ test('宠物台词不写死名字；底下不够一颗头就缩小', () => {
   const pet = require(path.join(D, 'pet.js'));
   assert.ok(!/阿蓬/.test(fs.readFileSync(path.join(D, 'pet.js'), 'utf8')));
   assert.strictEqual(pet.spot({ h: 844 }, { low: 810 }).by, 0.54);
-  assert.strictEqual(pet.spot({ h: 844 }, { low: 700 }).by, 1);
+  assert.strictEqual(pet.spot({ h: 844 }, { low: 700 }).by, 0.9);
 });
 
 console.log(`\n${ok} 项都过`);

@@ -419,7 +419,7 @@ function createModel(o) {
     free,
     phase(v) { g.phase = v; },
     demo() {
-      if (!free() || g.hold || g.demo || g.sel || g.over || g.ph !== 'play' || g.clr || begun()) return false;
+      if (reduced || !free() || g.hold || g.demo || g.sel || g.over || g.ph !== 'play' || g.clr || begun()) return false;
       g.demo = { t: null, tool: g.moved, slot: n > 2 ? 1 : 0 };
       return true;
     },

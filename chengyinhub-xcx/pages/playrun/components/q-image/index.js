@@ -120,7 +120,7 @@ Component({
       const was = this.seen;
       this.seen = { seq: Number(r.seq) || 0, fail: Number(r.fail) || 0 };
       if (r.all) m.receive({ kind: 'win', pick: this.data.data.options.findIndex((x) => x.id === r.pick) });
-      else if (this.seen.seq > was.seq) m.receive({ kind: 'wrong', over: r.over });
+      else if (this.seen.seq > was.seq) m.receive({ kind: 'wrong', over: r.over, pick: this.data.data.options.findIndex((x) => x.id === r.pick) });
       else if (this.seen.fail > was.fail) { this.say('没交上'); m.receive({ kind: 'back' }); }
     },
     settled(d) {
@@ -129,8 +129,7 @@ Component({
       const { m } = r;
       const box = { low: top + m.low(), floor: low(this.data.area), cw: m.cw() };
       if (!d.ok) {
-        this.bad[this.data.data.options[d.pick].id] = true;
-        this.say(`第 ${d.pick + 1} 张不是`);
+        if (d.pick >= 0) { this.bad[this.data.data.options[d.pick].id] = true; this.say(`第 ${d.pick + 1} 张不是`); }
         this.triggerEvent('settle', { seq, box });
         return;
       }

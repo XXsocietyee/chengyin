@@ -6,8 +6,10 @@ module.exports = {
   ok2: ['这回咬紧了。', '我就说它们认识。'],
   bad: ['它俩好像不熟。', '没咬住，再来。', '我还以为要成了。'],
   wait: { ok: 1.5, bad: 1.7 },
-  // box = {low 最下面一行字的底边}。底下不够一颗头，就缩小了贴着底边
-  spot: (area, box) => ({ right: 4, bottom: 0, by: box && area.h - box.low < 46 ? 0.54 : 1 }),
+  // box = {low 最下面一行字的底边}。底下不够一颗头，就缩小了贴着底边。气泡不折行，数字照网页 pet.css
+  spot: (area, box) => (box && area.h - box.low < 46
+    ? { right: 4, bottom: 0, by: 0.54, bub: { right: 124, bottom: 50, max: 999, size: 23, lh: 1.2, pad: [8, 20] } }
+    : { right: 4, bottom: 0, by: 0.9, bub: { bottom: 54, max: 999, pad: [8, 14] } }),
   // 欢呼完，转过身去看一眼合好的那一整张
   turn: { act: 'walkq', ms: 1300, after: { ok: 2.7, ok2: 1.8 } },
 };

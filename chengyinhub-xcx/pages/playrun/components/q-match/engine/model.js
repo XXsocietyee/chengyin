@@ -261,6 +261,7 @@ function createModel(o) {
     g.T = now - g.t0;
     if (rm) dt = Math.max(dt, 0.016);
     let go = false;
+    later.forEach((q) => { if (q.at == null) q.at = T + q.sec; });
     const due = later.filter((q) => T >= q.at);
     later = later.filter((q) => T < q.at);
     due.forEach((q) => q.fn());
@@ -289,7 +290,7 @@ function createModel(o) {
     R.forEach((r) => { if (r.t && row(r)) go = true; });
     if (hand && hand.s) go = true;
     if (mat === 'stardust') for (let i = 0; i < 8; i += 1) if (g.dr[i * 4 + 3] > 0 && g.T - g.dr[i * 4 + 2] < 2.6) go = true;
-    if (nud) { if (T > nud.t) nud = null; go = true; }
+    if (nud) { if (nud.t == null) nud.t = T + 0.38; if (T > nud.t) nud = null; go = true; }
     if (g.fin) { finale(); return !g.end; }
     return go;
   }
@@ -390,7 +391,7 @@ function createModel(o) {
       if (!g.split) { early = true; return; }          // 外壳一进场就叫，纸还没撕开：和原型一样进场 2.2 秒再动
       const h = R.find((r) => r.hold);
       const s = h ? h.s : S.filter((q) => !q.done && !q.on).sort((a, b) => a.slot - b.slot)[0];
-      if (h) { h.hold = false; after(0.5, () => { if (h.t && !h.tv && !h.off) h.hold = true; }); } else if (s && !sel) nud = { s, t: T + 0.38, x: 5 };
+      if (h) { h.hold = false; later.push({ at: null, sec: 0.5, fn: () => { if (h.t && !h.tv && !h.off) h.hold = true; } }); } else if (s && !sel) nud = { s, t: null, x: 5 };   // 画面闲着时钟没走，从醒来那一帧起算
       o.kick();
     },
     /** 直接摆成演完的样子。pairs 是服务器说对的那几对；判对来晚了，手上可能已经换过别的 */

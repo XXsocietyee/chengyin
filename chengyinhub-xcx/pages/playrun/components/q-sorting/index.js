@@ -8,6 +8,9 @@ const norm = (d) => (d ? Object.assign({}, d, { bins: toList(d.bins), items: toL
 const keyOf = (d) => (d ? JSON.stringify([d.q, d.step, d.bins, d.items]) : '');
 const fix = (r) => (r ? Object.assign({}, r, { wrong: r.wrong ? toList(r.wrong) : null }) : null);
 
+// 钉在上沿的箱名：每个带自己的序号，两个箱同名也认得清
+const named = (p) => p && { left: p.left.map((t, k) => ({ k, t })), right: p.right.map((t, k) => ({ k, t })) };
+
 Component({
   properties: {
     show: { type: Boolean, value: false },
@@ -84,7 +87,7 @@ Component({
       const { model } = this._e;
       const top = this.data.box.y;
       const list = model.hits();
-      const n = { hits: list.map((h) => Object.assign({}, h, { top: h.top - top })), pins: model.pins() };
+      const n = { hits: list.map((h) => Object.assign({}, h, { top: h.top - top })), pins: named(model.pins()) };
       const { cp, ck, pin } = this._e.view.tones;
       const [bg, ink] = pin || [cp, ck];
       if (n.pins) n.ink = `background:${bg};color:${ink}`;
@@ -104,7 +107,9 @@ Component({
     /* ---------- 手 ---------- */
     onDown(e) {
       if (!this._e) return;
-      if (this._held) { this._lift(); return; }             // 第二根手指按下来，先放手
+      const two = this._held && e.touches && e.touches.length > 1;
+      this._lift();                                               // 按着的那一条被换掉时收不到松手，从这一下重新算
+      if (two) return;                                            // 真有第二根手指，先放手
       const t = e.changedTouches[0];
       this._held = true;
       this._id = t.identifier;

@@ -63,7 +63,7 @@ Component({
       else if (name === 'feel') this.triggerEvent('feel', { name: x });
       else if (name === 'busy') this.triggerEvent('busy', { on: x });
       else if (name === 'tone') { this.setData({ bg: x.bg }); this.triggerEvent('tone', x); } else if (name === 'keys') this.setData({ keys: x });
-      else if (name === 'words') this.setData(x ? { still: true, lines: x.map((w) => ({ t: w.t, css: css(w) })) } : { still: false }, then);
+      else if (name === 'words') this.setData(x ? { still: true, lines: x.map((w, k) => ({ k, t: w.t, css: css(w) })) } : { still: false }, then);
       else if (name === 'settle') { if (x.at) this.shoot(x); else this.triggerEvent('settle', x); }
     },
     // 成品图按 3 倍另画一张，字才清楚
@@ -80,7 +80,8 @@ Component({
     find(e) { return toList(e.changedTouches).find((t) => t.identifier === this.finger); },
     onDown(e) {
       const t = e.changedTouches[0];
-      if (!this.scene || this.finger != null) return;
+      if (!this.scene || (this.finger != null && e.touches && e.touches.length > 1)) return;
+      if (this.finger != null) this.onCancel();   // 上一下没收到松手
       this.scene.g.show = null;
       if (this.scene.down(this.at(t))) this.finger = t.identifier;
     },

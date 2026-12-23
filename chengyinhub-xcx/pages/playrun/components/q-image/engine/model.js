@@ -266,7 +266,10 @@ function createModel(o) {
       slipTo = 0; if (slip) { slip = 0; trace(0); }
       g.ph = 'win'; t1 = T; g.wait = 0; end = shape(); o.feel('right');
     } else if (r.kind === 'wrong') {
-      if (g.ph !== 'wait') return;
+      // 说了没交上以后判错才到：圈还在就照样坏掉；手已经在画下一笔，只记下圈错的是哪张，马上交代
+      if (g.ph === 'play') { if (r.pick >= 0) g.bad[r.pick] = SPOIL[m]; if (r.over) { cancel(); g.ph = 'end'; } o.settle({ ok: false, pick: r.pick }); o.kick(); return; }
+      if ((g.ph !== 'wait' && g.ph !== 'off') || !ring) return;
+      cancel(); stopDemo();
       last = { over: !!r.over };
       g.ph = 'bad'; t1 = T; g.wait = 0;
       if (slip) { slip = 0; slipTo = 0; trace(0); }

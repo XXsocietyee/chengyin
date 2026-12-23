@@ -28,6 +28,10 @@ const AGAIN = {
   order: (q) => { if (!q.onRun) return false; q.onRun(); return true; },
   choice: (q, d) => { if (!q.onPick) return false; q.onPick({ currentTarget: { dataset: { i: d.index } } }); return true; },
 };
+// 自己画整屏的两种
+const BARE = (kind) => kind === 'choice-dot' || kind === 'story';
+// 宠物站哪要看题画到多低的题：settle 里带 box，等它来了再叫宠物
+const BOXED = ['order', 'match', 'image', 'sorting'];
 
 Component({
   behaviors: [base],
@@ -86,14 +90,15 @@ Component({
       const said = v.msg || (v.ph === 'wrong' && this._soon && v.receipt ? v.receipt.text : ''), bad = v.bad || (!v.msg && !!said), own = bad && v.kind === 'choice', r = v.reply;
       if (said !== this._words) { this._words = said; this._rows = 0; }
       const note = said && !own ? L.note(said, f, this._qh || 0, v.kind, this._rows, ((v.data || {}).right || []).length) : {};
-      put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: said, bad, own, wait: v.wait, off: v.off, plate: !!note.plate, long: !!note.long, noteH: note.h || 0, top: note.top || 0, push: this._held || v.ph === 'right' || v.ph === 'read' ? 0 : note.push || 0, step: v.step, ready: v.ready });
-      put('bare', v.kind === 'choice-dot' || v.kind === 'story');   // 圆形句号、剧情选择自己画题面、反馈和等待的样子
-      put('pets', v.open && v.ph !== 'enter');
+      put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: said, bad, own, wait: v.wait, off: v.off, plate: !!note.plate, long: !!note.long, noteH: note.h || 0, top: note.top || 0, push: this._held || v.ph === 'right' || v.ph === 'read' ? 0 : note.push || 0, step: v.step, ready: v.ready, time: v.secs == null ? '' : `限时 ${v.secs}s`, redo: v.redo, redoOff: v.redoOff, btn: v.btn, end: v.over ? r : '', over: v.over && !BARE(v.kind) });
+      put('bare', BARE(v.kind));   // 圆形句号、剧情选择自己画题面、反馈和等待的样子
+      put('pets', v.open && v.ph !== 'enter' && !this._entry);       // 同屏最多两块画布：进场那块收掉，宠物再出来
       if (v.data) { const z = L.stem(v.data.q, v.data.body, f), w = f.w - f.side * 2; put('stem', Object.assign(z, { q: L.tail(v.data.q, w, z.fs) })); }
-      const paras = String(r || '').split('\n').filter(Boolean).map((t, i) => ({ t: L.tail(t, f.w - f.side * 2, 16.5), d: (0.45 + i * 0.28).toFixed(2) })); put('reply', paras);
+      const paras = String(r || '').split('\n').filter(Boolean).map((t, i) => ({ k: i, t: L.tail(t, f.w - f.side * 2, 16.5), d: (0.45 + i * 0.28).toFixed(2) })); put('reply', paras);
       if (v.ph === 'closed' || v.ph === 'done') { put('img', null); put('view', {}); if (was !== v.ph && v.ph === 'done') this._doneKey = this._key; this._drop(); this._toneBack(); }
       const go = () => this._after(was, v);
       if (Object.keys(n).length) this.setData(n, go); else go();
+      if (v.over) this._toneBack();                                  // 收了：句号那块底没了，返回和胶囊换回主题的颜色
       m.drain().forEach((x) => this._do(x));
       this._arm(); this._beat((v.wait || (v.ph === 'read' && !v.ready)) && !this.properties.reduced); this._aim(v);
     },
@@ -141,7 +146,7 @@ Component({
         const ctx = c && c.canvas.getContext('2d'); if (!ctx) { done(); return; }
         const f = this._f, k = sizeCanvas(c.canvas, f.w, f.h, f.dpr), clk = this._clk.frames(c.canvas), t0 = clk.now();
         const draw = opening({ kind: v.kind, look: p.look, C: palette(p.look, p.pal, this.data.dice), from, w: f.w, h: f.h, y0: f.qTop + this._qh, dpr: k, ctx, avoid: v.data.pool ? v.data.pool.join('') : '', n: (v.data.options || []).length }); let open = false;
-        const end = () => { clk.free(); freeCanvas(c.canvas); if (this._entry === end) this._entry = null; if (this._ready) this.setData({ entry: false }); };
+        const end = () => { clk.free(); freeCanvas(c.canvas); if (this._entry === end) this._entry = null; if (this._ready) this.setData({ entry: false }, () => { if (this._ready) this._flush(); }); };
         this._entry = end; this.setData({ entry: true });
         const step = () => { ctx.setTransform(k, 0, 0, k, 0, 0); const r = draw((clk.now() - t0) / 1000); if (r >= 1 && !open) { open = true; done(); } if (r >= 2) end(); else clk.raf(step); };
         step();                                                      // 第一帧马上画，不闪空
@@ -152,15 +157,19 @@ Component({
     _read(v) {
       const paras = this.data.reply.length; this._said = v.reply; this._stand = null;
       const lay = (th, ps) => {
-        const f = this._f, r = L.read(f, v.at, th), cut = ps ? L.whole28(ps, r.textMax) : null, more = !!cut, max = cut || r.textMax, s = L.stand(f, r.textBottom), at = v.at;
+        const f = this._f, r = L.read(f, v.at, th, this.data.st.over ? this.data.area.top : 0), cut = ps ? L.whole28(ps, r.textMax) : null, more = !!cut, max = cut || r.textMax, s = L.stand(f, r.textBottom), at = v.at;
         const moved = this.data.img && this.data.img.move; if (moved) { this._stand = s; this.setData({ 'img.move': L.move(r.img), view: { top: r.textTop, max, more, right: this.data.view.right, show: true } }); return; }
         const img = v.image && r.img ? { src: v.image, box: `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px`, move: '' } : null;
         this._stand = s; this.setData({ img, view: { top: r.textTop, max, more, right: f.side, show: !img } });
         if (img) this._later('img', 16, () => this.setData({ 'img.move': L.move(r.img), 'view.show': true }));
       };
-      if (!paras) { lay(0); return; }
-      // 站位照原型把最后一段的 9 像素也算进去；能不能拖按真的字算
-      this.createSelectorQuery().selectAll('.qs__p').boundingClientRect((a) => { if (!this._ready || !a || !a.length) return; const y = a[0].top, ps = a.map((b) => ({ top: b.top - y, height: b.height })), z = ps[ps.length - 1]; lay(z.top + z.height + 9, ps); }).exec();
+      // 回复刚放进去、还没画出来时量不到：下一帧再量，几次都没有也要把字和按钮放出来。站位照原型把最后一段的 9 像素也算进去；能不能拖按真的字算
+      const ask = (n) => this.createSelectorQuery().selectAll('.qs__p').boundingClientRect((a) => {
+        if (!this._ready || this._ph !== 'read') return;
+        if (!a || !a.length) { if (n) this._later('lay', 16, () => ask(n - 1)); else lay(0); return; }
+        const y = a[0].top, ps = a.map((b) => ({ top: b.top - y, height: b.height })), z = ps[ps.length - 1]; lay(z.top + z.height + 9, ps);
+      }).exec();
+      if (paras) ask(6); else lay(0);
     },
     _fly(v) {
       if (!v.image || !v.at) return;
@@ -190,9 +199,9 @@ Component({
       this._later('pet', ms == null ? cue.delay(c, still) : ms, () => {
         const q = who(), st = (p.run && p.run.stat) || {}; if (!q) return;
         if (['play', 'wrong', 'judging', 'off'].indexOf(ph()) < 0) return;
-        if (kind === 'order' && !this._petBox) { this._hold = x; return; }   /* 排序站哪边要看条有多高，等它 settle 带来 */
+        if (BOXED.indexOf(kind) >= 0 && !this._petBox) { this._hold = x; return; }   /* 站哪、缩不缩要看题画到多低，等它 settle 带来 */
         const a = cue.bad(c, { pet: p.pet, area: this.data.area, box: this._boxFor(kind), nth: x.nth, hp: st.hp, hintOn: (p.data || {}).hintOn });
-        if (a) { if (a.line === '') this._mute(q); q.bad(a); this._sad = kind === 'order' && !a.tight && !a.hint ? this._clk.now() + 2700 : 0; this._trick(cue.tricks(c), still); }
+        if (a) { if (a.line === '') this._mute(q); q.bad(a); this._sad = kind === 'order' && !a.tight && !a.hint ? this._clk.now() + 2700 : 0; if (!a.hint && !(st.hp < 2)) this._trick(cue.tricks(c), still); }
       });
     },
     // 一答对它就从边上走进来。站哪要等回复排好（_read 量完放在 _stand）
@@ -202,19 +211,19 @@ Component({
         const q = this.selectComponent('.qs__pet'), s = this._stand; if (!q || this._m.view().ph !== 'read') return;
         if (!s) { if (this._clk.now() - t0 < 600) this._later('pet', 16, come); return; }
         if (story) {                                               // 没有对错，不欢呼、不说话：慢慢走来，闻一闻，坐下
-          if (s.low) return; this._mute(q);
-          Promise.resolve(q.good({ first: false, line: '', by: s.by, right: s.right, bottom: s.bottom, slow: c.slow, then: { act: 'sniff', ms: c.sniff } })).then(() => { if (this._m.view().ph === 'read' && q.act) q.act('sniff', c.sniff); });
+          if (s.low) return;
+          q.good({ first: false, line: '', by: s.by, right: s.right, bottom: s.bottom, slow: c.slow, then: { act: 'sniff', ms: c.sniff } });
           return;
         }
         const a = cue.good(c, { pet: p.pet, first: x.first, stand: s, box: this._petBox });
-        if (s.low) { this.setData({ 'view.right': s.goRight }); this._mute(q, a.at); }
-        q.good(a);
+        a.at = Math.max(0, a.at - (this._clk.now() - t0)); if (s.low) this.setData({ 'view.right': s.goRight });
+        q.good(a); const b = cue.after(c, x.first); if (b && !still) this._later('turn', a.at + b.at, () => { if (this._m.view().ph === 'read' && q.act) q.act(b.act, b.ms); });
       };
       if (story) this._later('pet', cue.storyDelay(this.data.reply.length, still), come); else come();
     },
 
-    // 这一次不该说话。run-pet 把空句子当成没给、会说默认的，所以它一开口就收掉；它认空句子以后删掉这一段
-    _mute(q, at) { const end = this._clk.now() + 2600 + (at || 0), look = () => { if (q.data && q.data.line) q.hush(); else if (this._clk.now() < end) this._later('mute', 40, look); }; this._later('mute', 40, look); },
+    // 答错只露头不说话。run-pet 的 bad 把空句子当成没给、会说默认的，所以它一开口就收掉；它认空句子以后删掉这一段
+    _mute(q) { const end = this._clk.now() + 2600, look = () => { if (q.data && q.data.line) q.hush(); else if (this._clk.now() < end) this._later('mute', 40, look); }; this._later('mute', 40, look); },
 
     _trick(list, still) { if (!still) list.forEach((k, i) => this._later('trick' + i, k.ms, () => { const q = this.selectComponent('.qs__pet'); if (q && q[k.m] && this._m.view().open) q[k.m](k.v); })); },
 
@@ -243,11 +252,12 @@ Component({
       if (f) ok = f(q, v.again); if (ok) this._later('again', 600, send); else send();
     },
     onRoll(e) { const d = e.detail || {}, v = this.data.view, end = d.scrollTop + v.max >= d.scrollHeight - 2; if (v.more && end !== !!v.end) this.setData({ 'view.end': end }); },
+    onAgain() { this._m.again(this._clk.now()); this._flush(); },
     onNext() { this._m.next(this._clk.now()); this._flush(); },
     onClose() { this.fireAct('close'); },
     onPetAct(e) { if ((e.detail || {}).type === 'pet.hint') this.onHint(); },
     /* 圆形句号整屏翻色：胶囊和时间跟着换。dark = 这时的底是深的，字用白。bg 是空 = 收尾了，底还给故事，返回按钮的圆底也回来 */
-    onTone(e) { const t = e.detail || {}; this._toned = true; this._bar(!!t.dark, t.ms); this.setData({ ink: t.bg === '' ? '' : t.ink || '' }); },
+    onTone(e) { const t = e.detail || {}; if (this._m.view().over) return; this._toned = true; this._bar(!!t.dark, t.ms); this.setData({ ink: t.bg === '' ? '' : t.ink || '' }); },
     _toneBack() { if (this._toned) { this._toned = false; this.setData({ ink: '' }); this._bar(!palette(this.properties.look, this.properties.pal).lt, 200); } },
     _bar(dark, ms) { if (typeof wx.setNavigationBarColor === 'function') wx.setNavigationBarColor({ frontColor: dark ? '#ffffff' : '#000000', backgroundColor: dark ? '#000000' : '#ffffff', animation: { duration: Number(ms) || 0, timingFunc: 'linear' }, fail() {} }); },   /* ds-ok 微信 API 只收这两个字面色 */
     noop() {},
