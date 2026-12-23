@@ -102,3 +102,19 @@ playWin({scene, die, rival, pet, clock, look, pal, kind:'first'|'mid'|'end', ok,
    - 减弱动态时示范改成静止的提示样子，不能没有。
 3. **网页对照表**：PR 正文附一张表，把你负责的原型文件里每一个元素逐条列出（图、字、按钮、动效、震动、状态、台词、手势、读屏），写原型出处 `文件:行`、小程序文件、做到没有、差在哪。声音单列，写「先不做」。
 4. 正文里的小骰子（路上、结尾的入口和掷完留下的点数）归 story 组的 `story-die`，点了给 `{type:'open-roll', payload:{kind, from:{x, y, w}}}`；大骰子从 `from` 飞进来、掷完再飞回去，仍归 run-duel。
+
+## 12. 后端合同已定（`origin/dice/m2-contract` 的 `contract/dice-run/`，v1）：和前面、和任务书不一样的地方以这里为准
+先 `git fetch origin dice/m2-contract`，读 `README.md`，`demo.js` 的假数据用 `samples.json`，规则参考 `rules.js`，考题 `dice-run-cases.json`。
+
+1. **没有 `rid`。** 服务器自己认得每一掷，重复发回同一份。组件不再生成 `rid`；任务书里「同一个 `rid`」都改成「同一步只在等一次回执」。
+2. 每次成功都回**整份一局状态**，`run` 和 `result` 都是它。一颗骰子在 `run.start / run.mid / run.end`，字段 `n need total ok crit lucky luck bonus canReroll rerolled final first extra base`。
+3. `act` 只有这些，名字和接口一样，由页面去发：
+   `start {}`、`roll {at:'mid'|'end'}`、`reroll {at}`、`accept {at}`、`points {hp, sta, luck}`、`heal {what:'hp'|'sta'|'all', seq}`、`refresh {}`（断网、超时、`DR_CONFLICT` 以后让页面重读 `state`）。没有 `report`，合计对不上就以 `total` 为准。
+4. 认回执：看这颗骰子有没有、`rerolled` 有没有从假变真、`stateVersion` 是不是更大。已经演过的不再演；`stateVersion` 更小的是迟到的，丢掉。
+5. 超时或断网：骰子回手里，发 `refresh`。回来的状态里已经有这颗骰子，就让玩家再扔一次时直接演那个结果；没有才真的再发。
+6. **分点**：生命 1～5，体力 1～10，幸运 0～5，加起来等于 `start.base`。默认分法用 `run.suggest`，自己不算。
+7. 输赢顺序：`n==20` 赢，`total=20`，不算加成；`lucky` 赢，`total=n`，不算加成；其余才看加成。加成种类是 `hp deed clue side`（原型里的 `pic` 就是 `deed`）。
+8. 重掷：`canReroll` 为真才问；重掷后 `final` 为真，不再问，也不用 `accept`。
+9. 归零：`run.zero` 列出哪几样，两样都归零时一颗球补齐，`what:'all'`。撞回几颗、每颗几下看 `run.healTo`，`seq` 传 `run.heals[what]`，`all` 传两者之和。
+10. 台词 `run.say.*` 已经换好宠物名字，组件不用自己换；只有组件自带的短句要用 `petName`。
+11. `enabled` 为假：什么都不出现。
