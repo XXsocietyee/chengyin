@@ -1,6 +1,6 @@
 const test = require('node:test'), A = require('node:assert'), path = require('path');
 const { fakeClock } = require('./kit/clock.js'), { mount } = require('./kit/mount.js');
-const { createOpen, leadSize } = require('../engine/flow.js'), { PATH } = require('../engine/path.js');
+const { createOpen, leadSize, balance } = require('../engine/flow.js'), { PATH } = require('../engine/path.js');
 const { createDuel } = require('../stub/duel.js'), { run, STATES, LONG, CLUE } = require('../demo.js');
 
 function rig(state, over) {
@@ -25,7 +25,7 @@ test('骰子还没停就拿到回执：不提前露出输赢', () => {
 });
 test('赢了：线索推到手里，点一下收起，再点没用', () => {
   const r = rig('赢了给线索'); r.clock.run(1500);
-  A.equal(r.f.state, 'read'); A.equal(r.f.ui.paper.text, CLUE); A.equal(r.f.ui.btn, '收进背包'); A.deepEqual(r.says, ['……拿去吧。']);
+  A.equal(r.f.state, 'read'); A.equal(r.f.ui.paper.text, CLUE.replace('，', '，\n')); A.equal(r.f.ui.btn, '收进背包'); A.deepEqual(r.says, ['……拿去吧。']);
   r.f.keep(); r.f.keep(); r.f.keep(); r.clock.run(1000);
   A.equal(r.dones.length, 1); A.equal(r.dones[0][1].clue, true); A.equal(r.f.ui.mode, ''); A.equal(r.f.busy, 0);
 });
@@ -81,6 +81,15 @@ test('四种宽度：纸条停的位置不出界、不压按钮；退镜头以�
     A.ok(x - w / 2 >= 20 && x + w / 2 <= W - 20); A.ok(y + 55.5 <= H - 88 - 10, 'btn'); A.equal(r.bad(), 0);
     const g = r.duel.geo(); A.ok(g.die.y + g.die.r * 0.6 <= y - 55 + 2, `${W} die ${g.die.y}+${g.die.r} / ${y - 55}`);
     A.ok(leadSize(['跟我摇骰子', '决定你的点数'], W) * 6 <= W - 48); A.ok(leadSize(['一二三四五六七八九十一二'], W) >= 20);
+  }
+});
+test('纸条断行：正好两行的断在标点后，其余原样', () => {
+  A.equal(balance(CLUE, 21, 390), '录音机底下压着半张船票，\n日期是十一年前的今天。'); A.equal(balance('短的。', 21, 390), '短的。'); A.equal(balance(LONG, 18, 390), LONG);
+});
+test('矮屏：大字、数字都不压骰子；正常屏幕开场不动镜头', () => {
+  for (const [W, H] of [[320, 568], [360, 640], [360, 740], [390, 844], [430, 932]]) {
+    const r = rig('请你掷', { W, H }); if (H >= 844) A.ok(!r.log.length); r.duel.die.d = r.duel.view.near; r.duel.die.x = 0; r.duel.settle();
+    const g = r.duel.geo().die, top = H - 44 - 2 * 1.24 * r.f.ui.leadSize; A.ok(g.y + g.r <= top + 3, `${W}x${H} ${g.y + g.r} / ${top}`);
   }
 });
 test('真组件：属性进、事件出；长线索字会收小', () => {

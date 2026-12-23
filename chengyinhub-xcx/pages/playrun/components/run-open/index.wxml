@@ -1,6 +1,6 @@
 <view class="ro ro--{{look}} {{reduced ? 'ro--still' : ''}}" style="{{vars}}" wx:if="{{mode}}">
   <!-- 还在演的时候，点哪儿都是快进 -->
-  <view class="ro__tap" wx:if="{{(mode === 'clue' && !btn) || mode === 'share'}}" bindtap="onHurry" aria-hidden="true"></view>
+  <view class="ro__tap" wx:if="{{(mode === 'clue' && !btn) || mode === 'share'}}" bindtap="onHurry" aria-role="button" aria-label="快进"></view>
 
   <view class="ro__lead {{bye ? 'is-bye' : ''}}" wx:if="{{mode === 'lead'}}" aria-role="text" aria-label="{{leadText}}" style="font-size:{{leadSize || 34}}px">
     <view class="ro__line" wx:for="{{lead}}" wx:key="id">

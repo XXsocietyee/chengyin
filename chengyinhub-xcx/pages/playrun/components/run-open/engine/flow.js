@@ -1,7 +1,7 @@
 // 开局这一屏：两行大字 → 掷完以后，宠物把线索推过来 / 收回去 / 分你几点光。
 // 只演，不判断：赢没赢、补几点、有没有线索，全看服务器给的那一份。
 const { createLine } = require('./line.js');
-const { createView, back, restGeo } = require('./view.js');
+const { createView, back, clearOf, restGeo } = require('./view.js');
 const { read } = require('./fields.js');
 const { line } = require('./say.js');
 const { path } = require('./path.js');
@@ -18,6 +18,15 @@ function leadSize(lines, W) {
 }
 /** 纸条的字：两行以内 21，长了往下收 */
 function clueSize(t) { const n = [...t].length; return n <= 30 ? 21 : n <= 60 ? 18 : 16; }
+
+/** 正好两行的，在靠中间的标点后面断开，不把一个词拆成两半（原型用 text-wrap: balance，小程序没有） */
+function balance(t, size, W) {
+  const c = [...t], n = Math.floor((Math.min(334, W - 48) - 44) / size);
+  if (c.length <= n || c.length > n * 2 || t.includes('\n')) return t;
+  let at = 0;
+  c.forEach((x, i) => { const k = i + 1; if ('，。；：、！？,;!?'.includes(x) && k <= n && c.length - k <= n && Math.abs(k - c.length / 2) < Math.abs(at - c.length / 2)) at = k; });
+  return at ? c.slice(0, at).join('') + '\n' + c.slice(at).join('') : t;
+}
 
 /**
  * io: {ui(patch), cue(who, do, args), feel(name), done(detail), measure(fn({w, h}))}
@@ -42,7 +51,9 @@ function createOpen(o) {
     const lines = text.split('\n').map(s => s.trim()).filter(Boolean);
     let i = 0;
     st = 'lead';
-    set({ mode: 'lead', bye: false, leadText: lines.join('，'), leadSize: leadSize(lines, view.W),
+    const size = leadSize(lines, view.W), c = clearOf(view, view.near, view.H - 44 - (p.safe || 0) - lines.length * size * 1.24);
+    if (c) cue('cam', 'to', { dz: -c, dx: 0 });      // 矮屏：镜头退一点，大字不压骰子
+    set({ mode: 'lead', bye: false, leadText: lines.join('，'), leadSize: size,
       lead: lines.map((l, j) => ({ id: j, chars: [...l].map((t, k) => ({ id: i++, t, ms: Math.round(450 + (k + j * 5) * 42) })) })) });
   }
   function bye() {
@@ -71,7 +82,7 @@ function createOpen(o) {
   /* 赢了：不情愿地把纸条从自己脚边推过来。走两步，停下来舍不得，再走两步，最后一把推到你手里 */
   function clue(r) {
     st = 'clue';
-    set({ mode: 'clue', paper: { text: r.clue, size: clueSize(r.clue), css: 'visibility:hidden', mine: false }, btn: '', hot: false });
+    set({ mode: 'clue', paper: { text: balance(r.clue, clueSize(r.clue), view.W), size: clueSize(r.clue), css: 'visibility:hidden', mine: false }, btn: '', hot: false });
     flush();
     io.measure(box => {
       if (st !== 'clue') return;
@@ -220,4 +231,4 @@ function createOpen(o) {
   };
 }
 
-module.exports = { createOpen, leadSize, clueSize, IDLE };
+module.exports = { createOpen, leadSize, clueSize, balance, IDLE };

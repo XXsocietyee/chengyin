@@ -33,10 +33,18 @@ function createView(o) {
   };
 }
 
-/** 镜头要退多远，才能让骰子整颗待在 top 以上。原型 open.js back()：一次半格，最多十八格。 */
+/** 镜头要退多远，才能让骰子整颗待在 top 以上。原型 open.js back()：一次半格，最多十八格；矮屏（不到 700）放宽到四十，不然会压在字上。 */
 function back(view, d, top, least) {
+  const most = view.H < 700 ? 40 : 18;
   let c = least || 0;
-  while (c < 18 && view.hz + EYE * view.f / (d + c) + REST * 0.35 * view.f / (d + c) > top - 14) c += 0.5;
+  while (c < most && view.hz + EYE * view.f / (d + c) + REST * 0.35 * view.f / (d + c) > top - 14) c += 0.5;
+  return c;
+}
+
+/** 开场：骰子整颗都要在大字上面。正常屏幕不用退，返回 0。 */
+function clearOf(view, d, top) {
+  let c = 0;
+  while (c < 40 && view.hz + (EYE - REST + RAD) * view.f / (d + c) > top) c += 0.5;
   return c;
 }
 
@@ -51,4 +59,4 @@ function restGeo(view) {
   };
 }
 
-module.exports = { createView, back, restGeo, EYE, RAD, REST };
+module.exports = { createView, back, clearOf, restGeo, EYE, RAD, REST };
