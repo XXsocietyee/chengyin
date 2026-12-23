@@ -27,13 +27,13 @@ function lines() {
   return LINES;
 }
 const width = t => [...t.replace(/\D/g, '')].reduce((a, c) => a + lines()[+c].w, 0) / 1000;
-/* 把一串数字填进 w×h 的格子，回每个点盖住了多少（0～1）。size 字高，sx 横着压多少，by 基线在第几行；fat 笔画往外长几个点（浏览器把一种粗细的字变粗，也是这样长出来的） */
+/* 把一串数字填进 w×h 的格子，回每个点盖住了多少（0～1）。size 字高，sx 横着压多少，by 基线在第几行；fat 笔画往外描几个点 */
 function fill(t, w, h, {size, sx, by, fat}) {
   t = t.replace(/\D/g, ''); const N = 4, W = w * N, H = h * N, hit = new Uint8Array(W * H), k = size / 1000, segs = []; let x0 = w / 2 - width(t) * size * sx / 2;
   for (const c of t) { const g = lines()[+c]; g.loops.forEach(o => o.forEach((a, i) => { const b = o[(i + 1) % o.length]; segs.push([(x0 + a[0] * k * sx) * N, (by - a[1] * k) * N, (x0 + b[0] * k * sx) * N, (by - b[1] * k) * N]); })); x0 += g.w * k * sx; }
   for (let y = 0; y < H; y++) { const Y = y + .5, xs = []; for (const [ax, ay, bx, by2] of segs) if ((ay <= Y) !== (by2 <= Y)) xs.push([ax + (Y - ay) / (by2 - ay) * (bx - ax), ay < by2 ? 1 : -1]); xs.sort((a, b) => a[0] - b[0]); let n = 0; for (let i = 0; i < xs.length - 1; i++) { n += xs[i][1]; if (n) hit.fill(1, y * W + Math.max(0, Math.round(xs[i][0])), y * W + Math.min(W, Math.max(0, Math.round(xs[i + 1][0])))); } }
   const r = fat * N, out = new Float32Array(w * h); let src = hit;
-  if (r > 0) { src = new Uint8Array(W * H); const R = Math.ceil(r), span = []; for (let d = -R; d <= R; d++) span.push(d * d > r * r ? -1 : Math.floor(Math.sqrt(r * r - d * d))); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!hit[i] || hit[i - 1] && hit[i + 1] && hit[i - W] && hit[i + W]) { if (hit[i]) src[i] = 1; continue; } for (let d = -R; d <= R; d++) { const q = y + d, m = span[d + R]; if (m < 0 || q < 0 || q >= H) continue; src.fill(1, q * W + Math.max(0, x - m), q * W + Math.min(W, x + m + 1)); } } }
+  if (r > 0) { src = new Uint8Array(W * H); const R = Math.ceil(r), span = []; for (let d = -R; d <= R; d++) span.push(d * d > r * r ? -1 : Math.floor(Math.sqrt(r * r - d * d) * sx)); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!hit[i] || hit[i - 1] && hit[i + 1] && hit[i - W] && hit[i + W]) { if (hit[i]) src[i] = 1; continue; } for (let d = -R; d <= R; d++) { const q = y + d, m = span[d + R]; if (m < 0 || q < 0 || q >= H) continue; src.fill(1, q * W + Math.max(0, x - m), q * W + Math.min(W, x + m + 1)); } } }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (src[y * W + x]) out[(y >> 2) * w + (x >> 2)] += 1 / (N * N);
   return out;
 }

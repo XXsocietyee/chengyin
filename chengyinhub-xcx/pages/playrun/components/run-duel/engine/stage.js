@@ -138,7 +138,7 @@ function createStage(o) {
       const t = { die, rival, pet }[who]; if (off || !t || typeof t[what] !== 'function' || /^(free|on|land|throw|abort)$/.test(what)) return undefined; if (who === 'pet') theirs = true; if (who === 'die' && what === 'face') face1 = args && args[0] != null ? args[0] : null; return t[what](...(args || []));
     },
     /* 交还给故事：路上那颗飞回它原来那个字后面 */
-    leave(done) { if (from && out && out.n && !still && kind === 'mid') { const q = here(); die.free(); ui.leave(from, q, out, done); } else done(); },
+    leave(done) { if (from && out && out.n && !still && kind === 'mid') { const q = here(); if (win) { const w = win; win = null; w.leave(140, true); } die.free(); ui.leave(from, q, out, done); } else done(); },
     free() { if (off) return; off = true; flow.free(); if (nudge) nudge.free(); if (raf !== null) clock.caf(raf); raf = null; drop3d(); ui.free(); }
   };
 }
