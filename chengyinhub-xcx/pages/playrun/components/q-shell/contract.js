@@ -54,7 +54,7 @@ function sideKit(run) {
   }
   if (type === 'qa') return Object.assign(base, { mode: str(c.mode).toLowerCase(), multi: !!c.multi, imageUrl: c.imageUrl, audioUrl: c.audioUrl, table: c.table, title: str(c.title), options: toList(c.options).map((o) => ({ id: o.id, t: o.label, img: o.img || '', alt: str(o.alt) })) });
   if (type === 'hangman') return Object.assign(base, { title: str(q.q || c.title), inputMode: c.inputMode, slots: toList(c.slots).map((x, i) => Object.assign({ i: x.i == null ? i : x.i, kind: x.kind, ch: x.ch }, x.stub ? { stub: x.stub } : {})), pool: toList(c.pool), solved: !!s.done, wrongFeedback: s.done ? '' : said });
-  return Object.assign(base, { prompt: str(c.prompt), items: toList(c.items), left: toList(c.left), right: toList(c.right), bins: toList(c.bins) });
+  return Object.assign(base, { prompt: str(c.prompt), first: c.first || null, items: toList(c.items), left: toList(c.left), right: toList(c.right), bins: toList(c.bins) });
 }
 
 /** 这一站在 judges 里的键：掷骰的局是站号，别的局是 nodeId。没问到这个接口（run 是空的）就是 null，照现有接口整份交 */
@@ -77,7 +77,8 @@ function judged(extra) {
 function question(kit, look, extra) {
   const k = kit || {}, e = extra || {}, kind = kindOf(k, look);
   if (!kind) return null;
-  const base = { kind, q: str(k.prompt || k.title || e.stem), hints: toList(e.hints), name: str(e.name), step: !!STEPS[kind] && !!slot(e) };
+  const two = kind === 'spell' && k.title && k.prompt && k.title !== k.prompt;   // 标题和做法分开写的，两句都要在
+  const base = { kind, q: str(two ? k.title : k.prompt || k.title || e.stem), body: two ? str(k.prompt) : '', hints: toList(e.hints), name: str(e.name), step: !!STEPS[kind] && !!slot(e) };
   const done = base.step && (judged(e) || {}).done || {};
   if (kind === 'spell') {
     const qa = k.type === 'qa';
@@ -87,10 +88,10 @@ function question(kit, look, extra) {
     if (text.length === slots.length) cells.forEach((s) => { picks[s.i] = text[slots.indexOf(s)]; });
     return Object.assign(base, { from: k.type, slots, pool: toList(qa ? k.letterPool.chars : k.pool).slice(), done: { picks } });
   }
-  if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: wordOf(e), peek: base.step ? peekOf(e, rows(k.items)) : null, done: { order: toList(done.order).slice() } });
+  if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: wordOf(e), peek: base.step ? peekOf(e, rows(k.items)) : null, first: k.first || null, done: { order: toList(done.order).slice() } });
   if (kind === 'match') return Object.assign(base, { left: rows(k.left), right: rows(k.right), done: { pairs: toList(done.pairs).map((p) => [str(p[0]), str(p[1])]) } });
-  if (kind === 'sorting') return Object.assign(base, { bins: rows(k.bins), items: rows(k.items), done: { placement: Object.assign({}, done.placement), cats: Object.assign({}, done.cats) } });
-  if (kind === 'story') return Object.assign(base, { q: str(k.title), body: str(k.body), stepId: str(k.stepId), options: opts(k.options) });
+  if (kind === 'sorting') return Object.assign(base, { bins: rows(k.bins), items: rows(k.items), done: Object.assign({ placement: Object.assign({}, done.placement), cats: Object.assign({}, done.cats) }, done.rounds == null ? {} : { rounds: done.rounds }) });
+  if (kind === 'story') return Object.assign(base, { q: str(k.title || e.stem), body: str(k.body), stepId: str(k.stepId), options: opts(k.options) });
   return Object.assign(base, { judge: k.judge !== false, options: opts(k.options) });
 }
 function rows(v) { return toList(v).map((x) => ({ id: str(x && x.id), label: str(x && x.label) })); }
@@ -109,7 +110,7 @@ function submit(data, answer) {
     }
     case 'sorting': {
       const left = d.items.filter((x) => !d.done.placement[x.id]), rs = a.rows || [], put = a.in || [];
-      if (!d.bins.some((b) => b.id === a.bin) || !perm(rs, left) || !some(put, left)) return null;
+      if (!d.bins.some((b) => b.id === a.bin) || !(left.length ? perm(rs, left) : !rs.length) || !some(put, left)) return null;   // 后面几类都没有条目时也要一轮一轮问完
       return send({ cat: a.bin, rows: rs.slice(), in: put.slice() });
     }
     case 'order': return perm(a.order, d.items) ? send({ order: a.order.slice() }) : null;
@@ -186,8 +187,10 @@ function receipt(kit, data, extra) {
     if (d.kind === 'match') wrong = wrong.slice(0, 1);
     if (d.kind === 'spell') wrong = wrong.map((n) => d.slots[n]).filter(Boolean).map((s) => String(s.i));
   }
-  const solved = !!j && j.result === 'solved', all = passed || solved;
-  return { seq: Number(d.step ? j && j.seq : k.attempts) || 0, ok: all || (!!j && j.result === 'step'), all, over: !!k.finished && !all, text: typeof text === 'string' ? text : '',
+  const solved = !!j && j.result === 'solved', all = passed || solved, dice = !!((extra && extra.run) || {}).enabled;
+  // 收了：服务器说这一局结束；次数用完。掷骰的局逐项判，不看题目自己的次数
+  const out = !!k.terminal || (!(dice && d.step) && !!k.finished) || (!!j && !dice && j.left === 0 && j.result === 'wrong');
+  return { seq: Number(d.step ? j && j.seq : k.attempts) || 0, ok: all || (!!j && j.result === 'step'), all, over: out && !all, text: typeof text === 'string' ? text : '',
     pick: str(k.lastOptionId), answer: k.reveal ? str(k.answerId) : '', wrong: wrong && wrong.length ? wrong : null,
     cool: Number(k.mistakeCooldownSec) || 0, fail: (Number(k.failureSeq) || 0) + (Number(extra && extra.fail) || 0) };
 }
@@ -206,4 +209,25 @@ function wordOf(extra) {
   return w ? str(w.text) : '';
 }
 
-module.exports = { KINDS, DOT_LOOKS, toList, kindOf, question, submit, finish, slot, judged, receipt, wordOf, sideKit };
+/**
+ * 逐项判、支线没交成时，页面收到的那份回应 → 外壳怎么办。先看 errorCode：DR_NOT_YOURS 也是 404，不能当成老后端。
+ *   whole 退回整份交（只有没这个接口、DR_OFF、DR_BAD_REQUEST） | wait 等 wait 秒 | later 限流，过一会儿自己再发 | ended 收了 | say 说那句话 | lost 没交上
+ */
+const SAY = { DR_NOT_YOURS: '找不到这一局', DR_ORDER: '还没轮到这一步' };
+function refusal(res, wait) {
+  const r = res || {}, code = str(r.errorCode), http = Number(r.upstreamCode || r.status || r.code) || 0, w = Number(wait || r.wait || (r.data && r.data.wait)) || 0;
+  if (code === 'DR_WAIT' || (!code && w > 0)) return { do: 'wait', wait: Math.max(1, w) };
+  if (code === 'DR_ENDED') return { do: 'ended' };
+  if (code === 'DR_OFF' || code === 'DR_BAD_REQUEST' || (!code && http === 404)) return { do: 'whole' };
+  if (code === 'RATE_LIMITED' || http === 429) return { do: 'later' };
+  if (code) return { do: 'say', text: str(r.msg) || SAY[code] || '没交上' };
+  return { do: 'lost' };
+}
+/** 收了以后说的话，照旧面板（playkit 的 terminal-result、play-verdict）。timeUp：在手机上走到了点 */
+function closing(kit, timeUp, said) {
+  const k = kit || {}, head = timeUp ? '时间到' : k.terminal ? (k.sessionStatus === 'EXPIRED' ? '本次玩法已超时' : '本次玩法未通过') : '';
+  const body = timeUp && !k.terminal ? [] : [k.terminalDetail, k.terminalFeedback || (timeUp ? '' : said), k.terminal ? k.retryWho : ''];
+  return [head].concat(body).map(str).filter(Boolean).join('\n') || '本次玩法未通过';
+}
+
+module.exports = { KINDS, DOT_LOOKS, toList, kindOf, question, submit, finish, slot, judged, receipt, wordOf, sideKit, refusal, closing };

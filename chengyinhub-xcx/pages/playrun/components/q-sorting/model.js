@@ -26,6 +26,7 @@ function createModel(o) {
   let last = null; // 上一次交出去的那条线
   let timers = [];
   let told = '';
+  let tail = -1; // 剩下几类都没有条目：不再出空纸，自己一类一类问完。正在问第几类
   let G = null;
 
   // 停着的时候 G.now 是旧的，手一来先对一下表
@@ -336,7 +337,38 @@ function createModel(o) {
     kick();
   }
 
+  const none = () => data.items.every((q) => placed[q.id]);
+  function askTail(k) {
+    tail = k;
+    emit('answer', data.step ? { bin: data.bins[k].id, rows: [], in: [] } : { placement: Object.assign({}, placed) });
+  }
+  function tailBack(r) {
+    if (r.all) {
+      tail = -1;
+      if (G.ph === 'final') after(0.02, () => emit('final', { seq: rec.seq }));
+      else {
+        emit('feel', 'right');
+        G.fade = true;
+        after(rm ? 0.02 : 0.4, () => compose(false));
+      }
+    } else if (r.ok) {
+      const k = tail + 1;
+      after(0.02, () => askTail(k));
+    } else { // 不逐项判才会错在前面：回到第一类，线都还在
+      tail = -1;
+      emit('feel', 'wrong');
+      after(rm ? 0.1 : 0.5, () => emit('settle', { seq: rec.seq }));
+      again();
+    }
+    kick();
+  }
+
   function finished() {
+    if (!lastRound() && none()) {
+      if (data.step) emit('settle', { seq: rec.seq });
+      askTail(data.step ? G.round + 1 : data.bins.length - 2);
+      return;
+    }
     if (!lastRound()) {
       const { seq } = rec;
       G.leave = true;
@@ -357,7 +389,7 @@ function createModel(o) {
     after(rm ? 0.02 : 0.4, () => compose(false));
   }
 
-  function compose(now) {
+  function compose(now, hold) {
     const { L, paths } = strips({ measure, W, face, bins: data.bins, items: data.items, placement: placed, top: area.top + 10, look, sigs, now: G.now });
     Object.assign(G, {
       L, paths, path: null, fade: false, leave: false, out: 0, ph: 'final', I: now || rm ? 1 : 0, W1: 1, gold: 1, reach: 700, fy: L.bot + 400, fs: 3,
@@ -365,7 +397,7 @@ function createModel(o) {
     });
     fit();
     emit('rows');
-    after(now || rm ? 0.02 : 0.75, () => emit('final', { seq: rec.seq }));
+    if (!hold) after(now || rm ? 0.02 : 0.75, () => emit('final', { seq: rec.seq }));
     kick();
   }
   function fit() {
@@ -409,6 +441,10 @@ function createModel(o) {
     rec = r;
     // 说了没交上以后结果才到：照刚交的那一次接着演，不然画面还停在旧的一轮
     if (G.off && !G.asked && !r.all && r.seq > was.seq) waiting();
+    if (tail >= 0) {
+      if (r.seq > was.seq || (r.all && !was.all)) tailBack(r);
+      return;
+    }
     if (G.asked && !G.verdict) {
       if (r.seq > was.seq || (r.all && !was.all)) {
         const row = r.wrong && r.wrong.length ? rows().findIndex((q) => q.id === String(r.wrong[0])) : -1;
@@ -685,10 +721,16 @@ function createModel(o) {
 
   build(resumeRound(), o.now ? o.now() : 0);
   if (rec.all) finish();
+  else if (none()) { // 重进时只剩空的几类
+    const k = G.round;
+    compose(true, true);
+    after(0.02, () => askTail(k));
+  }
 
   // 已经分好的类不再出现。服务器记着判过哪几类；没有就从分好的条反推
   function resumeRound() {
-    const cats = (data.done && data.done.cats) || {};
+    const { rounds, cats = {} } = data.done || {};
+    if (Number.isInteger(rounds)) return Math.max(0, Math.min(rounds, data.bins.length - 2)); // 做完几类，空的也算
     const at = data.bins.some((b) => b.id in cats) ? data.bins.filter((b) => b.id in cats).length : data.bins.reduce((m, b, k) => (data.items.some((q) => placed[q.id] === b.id) ? k + 1 : m), 0);
     return Math.min(at, data.bins.length - 2);
   }

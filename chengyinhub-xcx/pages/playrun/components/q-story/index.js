@@ -153,7 +153,7 @@ Component({
     toPlain(q) {
       const last = this.path[this.path.length - 1];
       this.free();
-      this.setData({ plain: true, step: { prev: last ? this.fold(last.text, 18) : '', q: this.fold(q.q, 20), body: lines(q.body).map((x) => this.fold(x, 16)), options: q.options.map((x) => this.fold(x.label, 18)) }, armed: -1, sent: -1, keys: [] }, () => this.jump('qst-top'));
+      this.setData({ plain: true, step: { prev: last ? this.fold(last.text, 18) : '', q: this.fold(q.q, 20), body: lines(q.body).map((x, k) => ({ k, t: this.fold(x, 16) })), options: q.options.map((x, k) => ({ k, t: this.fold(x.label, 18) })) }, armed: -1, sent: -1, keys: [] }, () => this.jump('qst-top'));
     },
     jump(into) { if (this.ready) this.setData({ into: '' }, () => { if (this.ready) this.setData({ into }); }); },
     // 小屏上普通文字也按词断行。这里没有画布可量，汉字按一个字高算，拉丁字母算宽一点
@@ -177,7 +177,8 @@ Component({
     find(e) { return toList(e.changedTouches).find((t) => t.identifier === this.finger); },
     onDown(e) {
       const t = e.changedTouches[0];
-      if (!this.m || this.finger != null) return;
+      if (!this.m || (this.finger != null && e.touches && e.touches.length > 1)) return;
+      if (this.finger != null) this.onCancel();   // 上一下没收到松手
       if (this.m.down(this.at(t))) { this.finger = t.identifier; this.busy(true); }
     },
     onMove(e) { const t = this.m && this.find(e); if (t) this.m.move(this.at(t)); },
