@@ -9,7 +9,7 @@ async function opening(w) {
   await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点'); await w.tap('run-points')
   await w.until(() => w.scene === 'story', '进故事')
 }
-async function to(w, till) { let g = 0; while (!till(w.run)) { assert.ok(g++ < 20, '走不到'); if (w.scene === 'ball') { await w.tap('run-ball'); await w.until(() => !w.run.zero.length, '撞满'); await w.tap('run-ball'); await w.until(() => w.scene === 'story', '回故事') } else await w.stop() } await sleep(150) }
+async function to(w, till) { let g = 0; while (!till(w.run)) { assert.ok(g++ < 20, '走不到'); if (w.scene === 'ball') { await w.tap('run-ball'); await w.until(() => !w.run.zero.length, '撞满'); await w.until(() => w.scene === 'story', '回故事') } else await w.stop() } await sleep(150) }
 
 test('真页面从开局走到结局、纪念卡，先后不乱', async (t) => {
   const w = await open({ rolls: [15, 19, 18], ending: { id: 900, name: '尾声', blocks: [{ type: 'text', key: 'z', content: '故事讲完了。' }] } }); t.after(() => w.close())
@@ -55,4 +55,11 @@ test('断网进来：先能读正文，有一个再试一次', async (t) => {
 
 test('急停：骰子收起来，照原来的玩', async (t) => {
   const w = await open({ rolls: [15] }); t.after(() => w.close()); await opening(w); w.call('GET', '/dev/off', { on: 1 }); t.after(() => w.call('GET', '/dev/off', { on: 0 })); await w.stop(); await w.until(() => !w.page.data.dice.on, '关掉'); assert.ok(w.page.data.chapterParas.length); assert.equal(w.page.data.dice.fall, undefined)
+})
+
+test('分包一直下不来：先给正文、能滚；到了以后再开局', async (t) => {
+  let give; const wait = new Promise((r) => { give = r }), w = await open({ rolls: [15], pack: wait }); t.after(() => w.close()); await w.enter()
+  assert.equal(w.page.data.chapterParas.length, 0); await w.until(() => w.page.data.chapterParas.length, '等久了先给正文', 5000)
+  assert.equal(w.page.data.dice.lock, false); assert.equal(w.page.data.dice.veil, false)
+  give(); await w.until(() => w.scene === 'open', '到了以后开局')
 })

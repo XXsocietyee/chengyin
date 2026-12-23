@@ -73,7 +73,7 @@ function createHost({ set, page }) {
   return {
     view,
     run(next) { run = next; paint(); },
-    page(type, payload) { if (Object.hasOwn(PAGE, type)) PAGE[type](payload || {}); },
+    page(type, payload) { if (Object.prototype.hasOwnProperty.call(PAGE, type)) PAGE[type](payload || {}); },
     paint,
     /** 骰子、支线、下一章这几个组件要做的事 */
     act(type, payload) {
@@ -91,7 +91,7 @@ function createHost({ set, page }) {
     /** 掷完结尾以前，原来的通关先别出来 */
     holds: () => !run || run.phase !== 'DONE' || scene !== 'off',
     /** 等得太久：先让玩家读 */
-    late() { if (!ready && scene === 'boot') { ready = true; page.lay(); set({ veil: false, lock: false }); } },
+    late(laid) { if (!ready && scene === 'boot') { ready = true; if (!laid) page.lay(); set({ veil: false, lock: false }); } },
     ready: () => ready,
     resumeAt: () => place.resumeAt(run),
   };

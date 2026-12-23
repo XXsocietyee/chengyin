@@ -13,7 +13,7 @@ const fetched = []
 const compile = Module.prototype._compile
 Module.prototype._compile = function (src, file) {
   if (!file.endsWith('pages/play/utils/dice-run.js')) return compile.call(this, src, file)
-  global.__fetch = (id) => { fetched.push(id); return Promise.resolve().then(() => require(path.join(path.dirname(file), id))) }
+  global.__fetch = (id) => { fetched.push(id); return Promise.resolve(global.__pack).then(() => require(path.join(path.dirname(file), id))) }
   return compile.call(this, 'require.async = global.__fetch;' + src, file)
 }
 
@@ -22,6 +22,10 @@ const HAND = {
   'run-duel': (c, i) => (c.data.ask ? (i ? () => c.onAccept() : () => c.onAgain()) : () => c.onCast()),
   'run-open': (c) => () => c.onKeep(),
   'run-points': (c) => () => c.onGo(),
+  // 恢复球：这里没有画布，它自己补满，手指不用动
+  'run-ball': () => () => {},
+  // 结局：点一下快进，再点「收下」；那句话单独一屏时往上滑
+  'story-ending': (c) => () => { const at = (y) => ({ touches: [{ clientX: 195, clientY: y }], changedTouches: [{ clientX: 195, clientY: y }] }); c.onTouchStart(at(600)); c.onTouchEnd(at(600)); if (c.data.at === 'last') c.onTake(); else { c.onTouchStart(at(600)); c.onTouchEnd(at(300)) } },
 }
 const CH = [[1, 2], [3, 4], [5, 6], [7, 8]]
 function nodesBody(o, done, run) {
@@ -36,12 +40,13 @@ function nodesBody(o, done, run) {
 
 async function open(o = {}) {
   o = Object.assign({ topic: 1, dice: true }, o)
+  global.__pack = o.pack
   const user = o.user || 'sp' + (++users), log = [], asked = [], done = o.done || new Set(); let ending = o.ending
   const call = (m, u, q) => mock.call(user, m, u, Object.fromEntries(Object.entries(q || {}).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])))
   if (o.rolls) call('POST', '/dev/dice', { n: o.rolls.join(',') })
   H.installGlobals(); Object.assign(global.wx, { onError() {}, offError() {}, onNetworkStatusChange() {}, offNetworkStatusChange() {} })
   global.getCurrentPages = () => []
-  const app = { globalData: {}, getUserID: () => 1, getRequestErrorMessage: (r, m) => m, sendRequest: (r) => {
+  const app = { globalData: {}, getAuthorization: () => 't', getUserID: () => 1, getRequestErrorMessage: (r, m) => m, sendRequest: (r) => {
     log.push(r.method + ' ' + r.url)
     setImmediate(() => {
       if (r.url === '/api/play/nodes') return r.success(nodesBody(o, done))
@@ -70,10 +75,10 @@ async function open(o = {}) {
     async tap(part, i = 0) { await w.until(() => stage.c && stage.c.data.d[part], part + ' 出现'); const real = stage.c.kids[part]; if (real) return w.hand(part, i, real); const m = moves(part, stage.c.data.d[part], stage.c.data.run)[i]; if (!m) throw new Error(part + ' 没有动作'); log.push('tap ' + part + ' ' + m.text); if (m.on === 'act') stage.c.onAct({ detail: { type: m.name, payload: m.payload } }); else stage.c.onDone({ currentTarget: { dataset: { part } }, detail: m.detail }) },
     /** 真组件：手指按它自己的按钮，一直按到它发出那个动作或者演完 */
     async hand(part, i, c) {
-      const seen = c.sent.length, press = HAND[part](c, i)
-      if (part === 'run-duel' && i === 0 && stage.c.data.run[{ first: 'start' }[stage.c.data.d[part].kind] || stage.c.data.d[part].kind]) return w.until(() => c.sent.some((e) => e[0] === 'done') || !c.live, part + ' 演完', 9000)
-      await w.until(() => { if (c.sent.length === seen && c.live) press(); return !c.live || c.sent.slice(seen).some((e) => (e[0] === 'act' || e[0] === 'done')) }, part + ' 有反应', 9000)
-      log.push('hand ' + part + ' ' + JSON.stringify((c.sent.slice(seen).find((e) => (e[0] === 'act' || e[0] === 'done')) || [])[1] || {}))
+      const seen = c.sent.length, press = HAND[part](c, i), hit = (kind) => c.sent.slice(seen).find((e) => (e[0] === 'done' && at.part !== 'last') || (kind !== 'done' && e[0] === 'act')), at = stage.c.data.d[part]
+      const shown = part === 'run-duel' && i === 0 && !c.data.ask && stage.c.data.run[at.kind === 'first' ? 'start' : at.kind]   // 点数已经来了：看它演完，手不用动
+      await w.until(() => { if (!c.live || hit(shown ? 'done' : '')) return true; if (!shown) press(); return false }, part + (shown ? ' 演完' : ' 有反应'), 9000)
+      log.push('hand ' + part + ' ' + JSON.stringify((hit('') || [])[1] || {}))
     },
     async enter() { page.loadData(true); await sleep(30); if (page.data.storyIntro.show) { log.push('intro'); page.setData({ 'storyIntro.show': false }); page.openChapterFull() } await sleep(20) },
     /** 走完下一站；这一章读完了先点「下一章」 */

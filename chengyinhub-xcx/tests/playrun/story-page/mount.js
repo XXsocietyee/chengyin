@@ -1,5 +1,6 @@
 'use strict'
 // 够用的小程序 Component：属性、observers、setData、触发事件、按 wxml 挂子组件。没有画布（node 是空的），组件走自己的静态画面。
+if (!global.Behavior) global.Behavior = (d) => d
 const fs = require('node:fs'), path = require('node:path')
 const real = { now: Date.now.bind(Date), wait: setTimeout }
 const SPEED = 10
@@ -23,7 +24,7 @@ function tags(file) {
 function component(file, props, dataset) {
   let def; const was = global.Component; global.Component = (d) => { def = d }
   delete require.cache[require.resolve(file + '.js')]; require(file + '.js'); global.Component = was
-  const all = [].concat(...(def.behaviors || []).map((b) => b && b.properties ? [b] : []), def), pick = (k) => Object.assign({}, ...all.map((d) => d[k] || {}))
+  const flat = (d) => [].concat(...(d.behaviors || []).filter((b) => b && typeof b === 'object').map(flat), d), all = flat(def), pick = (k) => Object.assign({}, ...all.map((d) => d[k] || {}))
   const P = pick('properties'), c = Object.assign({}, pick('methods')), on = {}, kids = {}, T = tags(file), watch = []
   all.forEach((d) => Object.entries(d.observers || {}).forEach(([k, f]) => watch.push([k.split(',').map((x) => x.trim()), f])))
   const ZERO = new Map([[String, ''], [Number, 0], [Boolean, false]])

@@ -3,6 +3,7 @@
 // 先后和位置在分包 playrun/story/host.js，流程在 run-stage，这里只搬话。
 const PF = require('./page-fall.js')
 const { skyOn } = require('./story-sky.js')
+const { current } = require('../../../utils/pet-choice.js')
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
 const STAGE = 'page'
 const WAIT = 4000   // 这么久还没读到，先让玩家读正文
@@ -23,7 +24,7 @@ const methods = (req, tools) => ({
     if (!on) { if (this.data.dice.on) this._diceOff(); return }
     if (this.data.dice.on) { this._diceStopped(); return }
     const w = wx.getWindowInfo(), H = w.windowHeight, z = PF.lens(H)
-    this.setData({ dice: { on: true, ready: false, where: STAGE, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: 'peng', lock: true, veil: true, fall: '', h: H, hz: z.hz, f: z.f,
+    this.setData({ dice: { on: true, ready: false, where: STAGE, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: current(), lock: true, veil: true, fall: '', h: H, hz: z.hz, f: z.f,
       mid: null, side: null, end: null, echo: null, more: '', scene: 'boot', page: { ending: { name: d.topicName || '' }, card: { title: d.topicName || '', photo: d.topicCover || '' } } } })
     live = this
     this._diceP = require.async('../../playrun/entry.js').then((kit) => {
@@ -31,6 +32,7 @@ const methods = (req, tools) => ({
       this._diceKit = kit
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
       this._diceFallSky()
+      if (this._diceEarly) this._dice.late(true)
       this.setData({ 'dice.ready': true }, () => this._diceStart(0))
     }, () => { this._diceOff(); tools.toast('网络不好，骰子没拿到，重新进来再试') })
   },
@@ -40,7 +42,6 @@ const methods = (req, tools) => ({
     const c = this.selectComponent('#diceStage')
     if (!c || !c.start) { if (tries < 40) setTimeout(() => this._diceStart(tries + 1), 100); else this._diceOff(); return }
     this._diceStage = c
-    this._diceLate = setTimeout(() => { if (this._dice) this._dice.late() }, WAIT)
     c.start({ send: (url, method, data) => req(url, method, data, undefined, true).then((r) => (r.netFail || r.httpFail ? Promise.reject(r) : r)),
       topicId: this.data.topicId, activityId: this.data.activityId || undefined, sessionId: (this._routeState || {}).sessionId || undefined })
   },
@@ -72,10 +73,18 @@ const methods = (req, tools) => ({
   },
   /** 开局那一掷以前不铺正文。true = 这次先别铺 */
   _diceHoldStory() {
-    if (!this.data.dice.on || !this._diceP || (this._dice && this._dice.ready())) return false
+    if (!this.data.dice.on || !this._diceP || this._diceEarly || (this._dice && this._dice.ready())) return false
     if (!this.data.chapterFull) this.setData({ chapterFull: true, chapterParas: [] })
-    if (!this._diceWant) { this._diceWant = true; this._diceStart(0) }
+    if (!this._diceWant) { this._diceWant = true; this._diceLate = setTimeout(() => this._diceSlow(), WAIT); this._diceStart(0) }
     return true
+  },
+  /** 分包或服务器太慢：先让玩家读正文，骰子到了再开局 */
+  _diceSlow() {
+    if (!this.data.dice.on) return
+    if (this._dice) { this._dice.late(); return }
+    this._diceEarly = this._diceFresh = true
+    this.setData({ 'dice.veil': false, 'dice.lock': false })
+    this.openChapterFull()
   },
   /** 开场那一掷以后的第一次铺，按新开的一章算 */
   _diceOpenFresh() { const f = !!this._diceFresh; this._diceFresh = false; return f },
@@ -105,7 +114,7 @@ const methods = (req, tools) => ({
     this.openFinish()
   },
   _diceOff() {
-    const held = this.data.chapterFull && !(this._dice && this._dice.ready())
+    const held = this.data.chapterFull && !this._diceEarly && !(this._dice && this._dice.ready())
     this._diceFree()
     this.setData({ dice: OFF })
     if (held) { this._diceFresh = true; this.openChapterFull() }
@@ -113,7 +122,7 @@ const methods = (req, tools) => ({
   _diceFree() {
     clearTimeout(this._diceT); clearTimeout(this._diceLate)
     if (this._diceStage) this._diceStage.stop()
-    this._diceStage = this._dice = this._diceP = null; this._diceWant = false
+    this._diceStage = this._dice = this._diceP = null; this._diceWant = this._diceEarly = false
     if (live === this) live = null
   },
   // 倒下、立起：WebView 由 page-fall.wxs 画，Skyline 走共享变量
