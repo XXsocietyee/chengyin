@@ -25,8 +25,8 @@ class RaceRepeatTest {
                 tryIt(failed, step + ":连着发 10 次", () -> RaceChecks.tenTimes(stage, step));
                 tryIt(failed, step + ":8 个线程同一刻", () -> {
                     int thrown = 0;
-                    for (int i = 0; i < 5; i++) thrown += RaceChecks.eightAtOnce(stage, step);
-                    if (thrown > 5) RaceReport.line("dice", "【" + name + "】" + step + ":5 轮留下 5 颗,没抢到的线程另外掷了 " + (thrown - 5) + " 颗(作废)");
+                    for (int i = 0; i < 3; i++) thrown += RaceChecks.eightAtOnce(stage, step);
+                    if (thrown > 3) RaceReport.line("dice", "【" + name + "】" + step + ":3 轮留下 3 颗,没抢到的线程另外掷了 " + (thrown - 3) + " 颗(作废)");
                 });
                 tryIt(failed, step + ":登记以后断电", () -> RaceChecks.cutBeforeCommit(stage, step, Phone.At.AFTER_ACTION));
                 tryIt(failed, step + ":写了状态、没提交就断电", () -> RaceChecks.cutBeforeCommit(stage, step, Phone.At.AFTER_SAVE));

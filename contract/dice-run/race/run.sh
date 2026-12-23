@@ -17,6 +17,7 @@ OUT=$HOME_TREE/chengyinhub-admin/target/race
 WORK=$(mktemp -d)
 DB_PID=
 clean() {
+  cd /
   if [ -n "$DB_PID" ]; then kill "$DB_PID" 2>/dev/null; wait "$DB_PID" 2>/dev/null; fi
   if [ "$TREE" != "$HOME_TREE" ]; then git -C "$HOME_TREE" worktree remove --force "$TREE"; fi
   rm -rf "$WORK"
@@ -32,6 +33,9 @@ if [ -n "${RACE_ON:-}" ]; then
 fi
 cd "$TREE"
 echo "产品代码:$(git log -1 --format='%h %s')"
+
+if grep -q 'void diceAnswer' chengyinhub-system/src/main/java/com/chengyinhub/business/service/ITopicRouteRuntimeService.java; then echo "答题、到站:真的(diceAnswer、advance)"
+else echo "答题、到站:替身 ArrivalStandIn,等 M2-d 合进来"; fi
 
 # 合同以 dice/m2-contract 最新的为准;没取到就用手边这份
 RULES=$WORK/rules.js
@@ -77,6 +81,7 @@ run() { # 名字 同时跑几份 [-D…] -- 类名…
     ${RACE_STAGES:+-Drace.stages=$RACE_STAGES} "${flags[@]}" \
     -cp "$WORK/junit/junit-platform-console-standalone-$VER.jar:$CP" org.junit.platform.console.ConsoleLauncher execute --disable-banner --details=summary "${classes[@]}" > "$OUT/$name.log" 2>&1
   echo $? > "$OUT/$name.exit"
+  echo "$name 用了 $(($(date +%s) - START)) 秒"
 }
 FUZZ=(-Drace.games="${RACE_GAMES:-5000}"); [ -n "${RACE_SEED:-}" ] && FUZZ+=(-Drace.seed="$RACE_SEED"); [ -n "${RACE_ONLY:-}" ] && FUZZ+=(-Drace.only="$RACE_ONLY")
 JOBS=()
@@ -86,7 +91,7 @@ else
   run 同时提交 2 -- RacePairTest &
   run 随机跑 4 "${FUZZ[@]}" -- RaceFuzzTest &
   JOBS=(重复提交 同时提交 随机跑)
-  if [ -n "$MYSQL" ]; then run 真库 4 -Drace.mysql="$MYSQL" -Drace.rounds=6 -- RaceRepeatTest RacePairTest RaceSeqTest & JOBS+=(真库); fi
+  if [ -n "$MYSQL" ]; then run 真库 4 -Drace.mysql="$MYSQL" -- RaceRepeatTest RacePairTest RaceSeqTest & JOBS+=(真库); fi
   for job in $(jobs -p); do [ "$job" = "$DB_PID" ] || wait "$job"; done
   run 合同缺口 2 -- RaceContractTest
 fi

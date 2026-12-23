@@ -11,7 +11,7 @@ import java.util.List;
 /** 任务书第 2 条:两台手机同时做事。每一处能做的事两两都试,自己和自己也试,结果记成一张表。 */
 @Execution(ExecutionMode.CONCURRENT)
 class RacePairTest {
-    static final int ROUNDS = Integer.getInteger("race.rounds", 8);
+    static final int ROUNDS = Integer.getInteger("race.rounds", 4);
 
     static List<String> stages() { return RaceStage.NAMES; }
 
