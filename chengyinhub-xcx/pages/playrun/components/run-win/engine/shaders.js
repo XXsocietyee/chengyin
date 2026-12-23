@@ -14,7 +14,7 @@ float body(vec2 q){return min(length((q-vec2(.5,.36))/vec2(.50,.40)),length((q-v
 float one(vec4 c,vec2 u){u=vec2(u.x*c.w/1.5+.5,(u.y+.1)/1.5);if(u.x<.02||u.x>.98||u.y<0.||u.y>.98)return 0.;u.y=clamp(u.y,.02,.98);return texture2D(mask,c.xy+vec2(u.x*.125,(1.-u.y)*.25)).r;}
 float raw(vec2 q){vec2 u=vec2((q.x-.5)*petBox.z/petBox.w,q.y)*.98;u.y/=bend.y;float k=clamp(u.y+.02,0.,1.1);u.x=(u.x-bend.z*k*k)/bend.x;float a=fade.x*smoothstep(.62,.96,one(cell,u));return fade.y>.01?1.-(1.-a)*(1.-fade.y*smoothstep(.62,.96,one(cel2,u))):a;}
 float sil(vec2 q){if(cell.z<.5)return 1.-smoothstep(.86,1.06,body(q));return raw(q);}
-float petTo(vec2 o){vec2 p=vec2(gl_FragCoord.x*res.x,vh-gl_FragCoord.y*res.y)+o*petBox.w;return petBox.w<1.?0.:sil(vec2((p.x-petBox.x)/petBox.z+.5,(petBox.y-p.y)/petBox.w));}float petAt(){return petTo(vec2(0.));}`;
+float petTo(vec2 o){vec2 p=vec2(gl_FragCoord.x*res.x,vh-gl_FragCoord.y*res.y)+o*petBox.w;return petBox.w<1.||abs(p.x-petBox.x)>petBox.w*1.1||abs(p.y-petBox.y+petBox.w*.65)>petBox.w*1.1?0.:sil(vec2((p.x-petBox.x)/petBox.z+.5,(petBox.y-p.y)/petBox.w));}float petAt(){return petTo(vec2(0.));}`;
 const FIN = 'vec4 fin(vec3 c,float a){c=clamp(c,0.,1.);return vec4(c,clamp(max(a,max(c.r,max(c.g,c.b))),0.,1.));}';
 /* 网页是在一张实的画布里往上加光，这里隔着一层透明的，光一亮，不透明度跟着高，把底下的颜色吃掉了。b 是底下大概什么颜色：吃掉多少补回多少，加完和网页一样亮 */
 const OVER = 'float mx(vec3 c){return max(c.r,max(c.g,c.b));}vec4 over(vec3 c,float a,vec3 b){b=clamp(b,.004,.92);float n=clamp(mx(-c/b),0.,1.-a);c+=b*n;a+=n;float A=clamp(max(a,mx((c-b*a)/(1.-b))),0.,1.);c=clamp(c+b*(A-a),0.,1.);return vec4(c,max(A,mx(c)));}';
