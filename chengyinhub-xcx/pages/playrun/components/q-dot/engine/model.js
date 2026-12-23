@@ -2,6 +2,7 @@
 // ph：in 圆长出来 | play 能动 | judge 松手，转回去、开始胀 | wait 胀着等回执 | bad 瘪下去 | hit 胀破 | good 收成一个句号 | done
 const { mix, clamp, spring, ease } = require('../../q-kit/u.js');
 const { LX, LW, fit, opt, big, hang } = require('./type.js');
+const { many } = require('./many.js');
 
 const PI = Math.PI;
 const END = PI / 2;                  // 最底下
@@ -50,7 +51,7 @@ function Dot(o) {
     g.rot.x = g.rot.v = 0;
     g.RH = v[0];
     g.r = v[1];
-    g.C = g.H - 10 - v[0] - v[1];
+    g.C = g.H - 10 - (o.foot || 0) - v[0] - v[1];
     a.forEach((q, i) => { q.a0 = END + st * (i + 0.5); q.n = i; q.f = opt(S, q.t, g.r * 1.46, g.r * 1.2, v[2], 9.5); m = Math.min(m, q.f.z); });
     m = Math.round(m * 1.35);
     a.forEach((q) => { if (q.f.z > m) q.f = opt(S, q.t, g.r * 1.46, g.r * 1.2, m, 9.5); });
@@ -110,13 +111,14 @@ function Dot(o) {
         if (Math.abs(dy) < D) x = o1[0] + (x < o1[0] ? -1 : 1) * Math.max(Math.abs(x - o1[0]), Math.sqrt(D * D - dy * dy));
       }
     }
-    return [x, y, r];
+    return g.many ? g.many.pos(q, [x, y, r]) : [x, y, r];
   }
 
   // ---- 手 ----
   const angle = (p) => Math.atan2(p[1] - g.C, p[0] - CX);
   const open = () => g.ph === 'in' || g.ph === 'play';
   function down(p) {
+    if (g.many) return g.many.down(p);
     g.show = null;
     early = false;
     if (!open() || g.held) return false;
@@ -139,6 +141,7 @@ function Dot(o) {
   }
   // 从哪一边绕下来都行
   function move(p) {
+    if (g.many) { g.many.move(p); return; }
     if (!g.held) return;
     const a = angle(p);
     g.w += turn(a - g.pa);
@@ -156,6 +159,7 @@ function Dot(o) {
     tick = k;
   }
   function up(cancel) {
+    if (g.many) { g.many.up(cancel); return; }
     const q = g.held;
     if (!q) return;
     g.held = null;
@@ -178,6 +182,7 @@ function Dot(o) {
   }
   // 不拖的人：点一下它自己转到最底下，再点一下就是松手
   function tap(i) {
+    if (g.many) { g.many.tap(i); return; }
     const q = g.o[i];
     if (!q || q.dead || g.held || !open()) return;
     g.show = null;
@@ -192,6 +197,7 @@ function Dot(o) {
   }
   // 示范：挑一个圆拨到最底下，碰到那颗句号，再放回去。不作答
   function demo() {
+    if (g.many) return g.many.demoGo();
     if (g.ph === 'in') { early = true; return true; }      // 圆还没长好，长好了马上演
     if (g.ph !== 'play' || g.held || g.arm || g.show || o.reduced) return false;
     const a = live();
@@ -202,6 +208,7 @@ function Dot(o) {
 
   // ---- 回执 ----
   function receipt(r, phase) {
+    if (g.many) { g.many.receipt(r, phase); return; }
     if (!r) return;
     const news = r.seq > g.seq;
     const lost = r.fail > g.fail;
@@ -282,6 +289,7 @@ function Dot(o) {
       if (g.held) g.rot.x += (g.to - g.rot.x) * (1 - Math.exp(-dt * 26));
       else if (g.show) { g.rot.x = to; g.rot.v = 0; } else spring(g.rot, to, 70 * S.k, 13 * S.c, dt);
     }
+    if (g.many) g.many.step(dt);
     if (g.ph === 'judge' || g.ph === 'wait') {
       let u = g.tt ? clamp(T / g.tt) : 1;
       if (S.mat === 'survival') u = Math.floor(u * 7 + 0.3) / 7;
@@ -314,7 +322,7 @@ function Dot(o) {
     stepping = false;
     if (next) { const p = next; next = ''; set(p); if (p === 'done') emit('settle', { seq: g.seq, at: { x: 0, y: g.py - 6, w: 390, h: g.ch + 12 } }); }
     const calm = (s, to) => Math.abs(s.v) < 0.02 && Math.abs(s.x - to) < 0.002;
-    g.moving = !(g.ph === 'done' || (g.ph === 'play' && !early && !g.held && !g.arm && !g.show && !g.pk && g.now >= g.full && calm(g.rot, 0) && calm(g.hs, 1) && calm(g.ht, 0) && g.o.every((q) => calm(q.s, 1))));
+    g.moving = !(g.ph === 'done' || (g.ph === 'play' && !early && !g.held && !(g.many && g.many.busy) && !g.arm && !g.show && !g.pk && g.now >= g.full && calm(g.rot, 0) && calm(g.hs, 1) && calm(g.ht, 0) && g.o.every((q) => calm(q.s, 1))));
     if (!g.moving && g.ph === 'play') { g.rot.x = g.rot.v = g.ht.x = 0; g.hs.x = 1; g.o.forEach((q) => { q.s.x = 1; }); }
     return g.moving;
   }
@@ -349,6 +357,7 @@ function Dot(o) {
     tail(g.pk.t);
   }
 
+  if (o.data.multi) g.many = many(g, o, { set, jolt, poster, swap, arrange, run, emit, find: (p) => live().find((x) => { const c = pos(x); return Math.hypot(c[0] - p[0], c[1] - p[1]) < c[2] + 4; }) });
   // 重进：错过的那一个已经退场；已经答对的直接是收尾的样子
   const r0 = o.receipt;
   if (r0) {
@@ -356,7 +365,7 @@ function Dot(o) {
     g.fail = r0.fail;
     const q = g.o.find((x) => x.id === r0.pick);
     if (r0.all) {
-      g.pk = q || g.o[0];
+      g.pk = g.many ? g.many.final(r0.picks) : q || g.o[0];
       ring(1);
       g.lay = lay('');
       poster();

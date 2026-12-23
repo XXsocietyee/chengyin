@@ -6,7 +6,7 @@ Component({
   observers: { data(d) { const k = d ? JSON.stringify([d.kind, d.stepId, d.q]) : ''; if (k !== this._k) { this._k = k; this._s = M.fresh(); } this._draw(); }, receipt(r) { this._got(r); } },
   lifetimes: { created() { this._s = M.fresh(); this._clk = this._qsClock || real; }, detached() { if (this._off) this._off(); } },
   methods: {
-    _draw() { const d = this.properties.data; if (d) this.setData({ rows: M.rowsOf(d).map((r, i) => ({ label: r.label, alt: !!r.alt, on: M.picked(d, this._s, r, i) })) }); },
+    _draw() { const d = this.properties.data; if (d) this.setData({ rows: M.rowsOf(d).map((r, i) => ({ k: i, label: r.label, alt: !!r.alt, on: M.picked(d, this._s, r, i) })) }); },
     _got(r) {
       const o = this._r; this._r = r; if (!r || !o || r.seq <= o.seq) return;
       if (r.ok && !r.all) { const d = this.properties.data; if (d.kind === 'sorting') { const a = M.round(d, this._s); if (a) this._off = this._clk.after(0, () => this.triggerEvent('answer', { answer: a })); } return; }

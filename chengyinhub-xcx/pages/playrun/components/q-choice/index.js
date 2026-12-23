@@ -8,6 +8,7 @@ const { stage } = require('../q-kit/stage.js');
 const hand = require('../q-kit/pen.js');
 const { shot } = require('../q-kit/shot.js');
 const { createModel } = require('./engine/model.js');
+const { createMulti } = require('./engine/multi.js');
 const { createDraw, palette, fontOf } = require('./engine/draw.js');
 
 const UP = 3;      // 照原型，纸从题面底边往下 44 放起，外壳给的是 47
@@ -40,10 +41,10 @@ Component({
       const { show, area: a, look, pal, reduced, data: q } = this.data;
       if (!this.on) return;
       if (!show || !q || !a || !a.w) { this.close(); return; }
-      const ask = JSON.stringify([q.q, q.judge, q.options]);
+      const ask = JSON.stringify([q.q, q.judge, q.multi, q.options]);
       const key = [ask, look, pal, reduced, a.w, a.h, a.top, a.bottom, this.data.gl].join('|');
       if (key === this.key) return;
-      if (ask !== this.ask) { this.bad = {}; this.ask = ask; }   // 换了题；只是转屏、换配色，坏过的还在
+      if (ask !== this.ask) { this.bad = {}; this.kept = null; this.ask = ask; }   // 换了题；只是转屏、换配色，坏过的还在
       this.close();
       this.key = key;
       const c = palette(look, pal);
@@ -73,9 +74,11 @@ Component({
       this.pen = draw;
       this.tick = canvasClock(canvas);   // 没有画布时它自己退回定时器
       this.clk = Clock({ clock: this.tick, reduced });
-      this.m = createModel({
+      this.m = (q.multi ? createMulti : createModel)({
         options: q.options, judge: q.judge, mat: look, W: a.w, top: a.top - UP, bottom: Math.min(a.h - FOOT, a.bottom + 2), measure, reduced: reduced || !draw,
-        answer: (i) => { this.busy(false); this.say('在等结果'); this.triggerEvent('answer', { answer: { index: i } }); },
+        answer: (i) => { this.busy(false); this.say('在等结果'); this.triggerEvent('answer', { answer: q.multi ? { indexes: i } : { index: i } }); },
+        ready: (label) => this.triggerEvent('ready', { on: !!label, label }),
+        changed: () => { this.kept = this.m.picks(); this.rows(); },
         settle: (d) => this.settled(d),
         feel: (name) => this.fireFeel(name),
         mark: (i, text) => { this.bad[q.options[i].id] = text; this.rows(); this.say(text || '不是这一句'); },
@@ -85,7 +88,8 @@ Component({
       if (!r.all && r.pick && this.seen.seq && !(r.pick in this.bad)) this.bad[r.pick] = r.text || '';
       Object.keys(this.bad).forEach((id) => this.m.restore({ wrong: id }));
       if (draw) draw.ink(this.m.g);
-      if (r.all) this.m.restore({ right: r.pick });
+      if (r.all) this.m.restore({ right: q.multi ? r.picks : r.pick });
+      else if (q.multi) this.m.restore({ on: this.kept });
       this.rows();
       this.kick();
     },
@@ -106,9 +110,9 @@ Component({
       this.see = null;
       this.setData({
         rows: m.g.rows.map((r, i) => {
-          const gone = r.fail > 0;
+          const gone = r.fail > 0 && !this.data.data.multi;
           const said = gone ? this.bad[r.id] || '' : '';
-          return { id: r.id, box: this.box(r, first || r !== m.g.sel ? 1 : 0), t: options[i].label, gone, said, name: gone ? `${options[i].label}，不是这一句。${said}` : options[i].label };
+          return { id: r.id, box: this.box(r, first || r !== m.g.sel ? 1 : 0), t: options[i].label, gone, said, on: !!r.on, name: r.on ? `${options[i].label}，已选` : gone ? `${options[i].label}，不是这一句。${said}` : options[i].label };
         }),
       }, () => { this.see = {}; });
     },
@@ -135,15 +139,15 @@ Component({
       if (!this.m || !r) return;
       const was = this.seen;
       this.seen = { seq: Number(r.seq) || 0, fail: Number(r.fail) || 0 };
-      if (r.all) this.m.receive({ kind: 'win' });
-      else if (this.seen.seq > was.seq) this.m.receive({ kind: 'wrong', text: r.text || '' });
+      if (r.all) this.m.receive({ kind: 'win', picks: r.picks });
+      else if (this.seen.seq > was.seq) this.m.receive({ kind: 'wrong', text: r.text || '', over: r.over, answers: r.answers || [] });
       else if (this.seen.fail > was.fail) { this.m.receive({ kind: 'back' }); this.say(''); }
       this.kick();
     },
     settled(d) {
       const seq = this.seen.seq;
       const { m, pen, st } = this;
-      if (!d.ok) { this.triggerEvent('settle', { seq }); return; }
+      if (!d.ok) { if (this.data.data.multi) this.say(''); this.triggerEvent('settle', { seq }); return; }
       this.say('选对了');
       if (!pen) { this.triggerEvent('settle', { seq, image: '', at: null }); return; }
       pen.paint(m.g, m.height);
@@ -155,9 +159,11 @@ Component({
     skip() {
       if (!this.m) return;
       const { all, pick } = this.data.receipt || {};
-      if (all && !this.m.g.over) this.m.restore({ right: pick });
+      if (all && !this.m.g.over) this.m.restore({ right: this.data.data.multi ? this.data.receipt.picks : pick });
       if (all && !this.m.g.over) this.triggerEvent('settle', { seq: this.seen.seq });
     },
+    // 外壳的按钮
+    submit() { if (this.can() && this.m.submit) { this.m.submit(); this.kick(); } },
     say(live) { if (this.on) this.setData({ live }); },
     busy(on) { if (this.held !== on) { this.held = on; if (this.on) this.triggerEvent('busy', { on }); } },
 
