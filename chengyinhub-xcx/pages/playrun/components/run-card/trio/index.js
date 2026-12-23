@@ -1,5 +1,5 @@
 /* 结算记录面板里的三颗骰子：和纪念卡同一个 place、同一支画笔，不带卡片。
- * data = { dice: [die], said, font }；没有写过的话就只有骰子。 */
+ * data = { dice: [die], said, font }；没有写过的话就只有骰子，照原型 .dz-trio 排成一行小的。 */
 const draw = require('../draw.js');
 const model = require('../model.js');
 const share = require('../share.js');
@@ -7,6 +7,8 @@ const mini = require('../die-mini.js');
 const skins = require('../face.js');
 
 const DICE_H = 96;
+const ROW = { size: 40, gap: 10 };
+const row = (dice) => dice.map((die, i) => ({ die, x: 150 + (i - (dice.length - 1) / 2) * (ROW.size + ROW.gap), y: ROW.size / 2, size: ROW.size }));
 const SAID_H = 124;
 
 Component({
@@ -38,8 +40,8 @@ Component({
       const skin = draw.skinOf(skins.cardBase(p.look, p.pal), skins.dieBase(p.look, p.pal));
       const top = d.said ? SAID_H : 0;
       const dy = top + 48 - (draw.DICE.y + 41);
-      const dice = draw.place(d.dice).map((q) => Object.assign({}, q, { y: q.y + dy }));
-      const h = top + (dice.length ? DICE_H : 0);
+      const dice = d.said ? draw.place(d.dice).map((q) => Object.assign({}, q, { y: q.y + dy })) : row(d.dice);
+      const h = top + (dice.length ? (d.said ? DICE_H : ROW.size) : 0);
       const job = this._job = (this._job || 0) + 1;
       const box = (q) => 'left:' + (q.x - q.size / 2).toFixed(2) + 'px;top:' + (q.y - q.size / 2).toFixed(2) + 'px;width:' + q.size + 'px;height:' + q.size + 'px;line-height:' + q.size + 'px;font-size:' + (q.size * 0.36).toFixed(1) + 'px;';
       this.setData({ h, art: '', bad: false, said: d.said ? d.said.text : '', dice: dice.map((q, i) => ({ k: 'd' + i, css: box(q), say: mini.label(q.die), v: mini.value(q.die) === null ? '' : String(mini.value(q.die)) })) });
@@ -53,7 +55,8 @@ Component({
           words.y -= draw.WORDS.y - 2;
           draw.paintWords(ctx, { words, skin: page, pal: p.pal }, tools);
         }
-        draw.paintDice(ctx, { dice, skin });
+        if (d.said) draw.paintDice(ctx, { dice, skin });
+        else { const line = mini.palette(skins.dieBase(p.look, p.pal), 'line'); dice.forEach((q) => mini.paint(ctx, q, q.die, line)); }
       }).then((art) => { if (mine()) { this.setData({ art }); finish(); } }).catch(() => { if (mine()) { this.setData({ bad: true }); finish(); } });
     },
   },

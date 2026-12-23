@@ -6,6 +6,7 @@
  * 只有分享卡去取主题的小程序码(与通关路线卡同一个接口)。 */
 const B = require('./build.js');
 const Poster = require('./poster.js');
+const { stampModel } = require('../proto-bag/stamps.js');   /* 一路的收藏,和背包同一份 */
 const { lookKind, lookPal, rough } = require('../../../../components/proto-pop/deckle.js');
 
 const OUT_MS = 380;
@@ -94,6 +95,8 @@ Component({
         return;
       }
       v.hasRows = !!(v.rows && v.rows.length);   /* WXML 里不读 .length(视图层渲染为空、判为假,lead DevTools 实测),先在逻辑层算好 */
+      const stamps = kind === 'recap' && page && page._runPanels ? stampModel(src.nodes, this.data.look, src.city) : null;
+      if (stamps) this.setData({ stamps, counts: { stamps: stamps.rows.length } });
       this.setData({ on: kind, out: false, v, lk, rough: lk === 'paper' ? rough(1 + Math.floor(Math.random() * 1e9)) : '' });
       if (kind === 'share') {
         this._qr(page, seq);

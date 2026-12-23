@@ -76,12 +76,18 @@ test('038 成就：全程一次答对只数有对错的题；提示用了几条�
   assert.ok(!words(c.tree()).includes('成就'));
 });
 
-test('039 收藏：标题带数量，跳过的站不发，下面一排按主题换样子', () => {
-  const list = nodes(8); list[2].skipped = true;
-  const c = sheet(story(run('圆满'), { nodes: list }), 'recap', 'look--cyber');
-  assert.equal(c.data.v.stamps, '一路的车票 7 / 8');
-  assert.equal(find(c.tree(), 'keep--ticket').length, 7);
-  assert.deepEqual(find(c.tree(), 'keep__n').slice(0, 2).map(flat), ['第1件', '第2件']);
+test('039 收藏：标题带数量，跳过的站不发；和背包同一套画法，玩家拍的照片优先', () => {
+  const list = nodes(8); list[2].skipped = true; list[3].completionMode = 'SKIPPED';
+  list[0].picUrl = 'https://example.com/mine.jpg,https://example.com/two.jpg'; list[1].photo = 'https://example.com/chapter.jpg';
+  const open = (look) => sheet(story(run('圆满'), { nodes: list }), 'recap', look);
+  const c = open('look--cyber look-dice');
+  assert.equal(c.data.v.stamps, '一路的车票 6 / 8');
+  assert.equal(find(c.tree(), 'tkt').length, 6);
+  assert.deepEqual(find(c.tree(), 'tkt__b').slice(0, 2).map(flat), ['1 · 第1件', '2 · 第2件']);
+  const paper = open('look--paper look-palette--yellow look-dice');
+  assert.deepEqual(find(paper.tree(), 'pst__img').map((t) => t[1].src), ['https://example.com/mine.jpg', 'https://example.com/chapter.jpg']);
+  assert.equal(find(open('look--survival look-dice').tree(), 'pin').length, 6);
+  assert.equal(find(open('look--stardust look-dice').tree(), 'tok__sky').length, 6);
 });
 
 test('028 游玩记录：退出重进（页面记的归零）还是服务器的数', () => {
@@ -127,13 +133,13 @@ test('024 宠物换来的那条：写是谁换来的，点一次就看，不确�
   await settle();
   assert.equal(posts(p).length, 1);
   assert.ok(posts(p)[0][0].endsWith('/use'));
-  assert.deepEqual(btns(p), ['扣 10 积分', '用 1 点幸运值']);
+  assert.deepEqual(btns(p), ['扣 10 积分']);
 });
 
 test('024 服务器没标免费就不写免费', async () => {
   const { p } = hintPage(run('走故事', { gifts: [{ stop: 2, k: 'hint', n: 1 }], passes: { 2: 1 } }));
   await open(p);
-  assert.deepEqual(btns(p), ['扣 10 积分', '用 1 点幸运值']);
+  assert.deepEqual(btns(p), ['扣 10 积分']);
 });
 
 test('024 开着提示时宠物送来一条，按钮跟着变', async () => {
@@ -145,65 +151,13 @@ test('024 开着提示时宠物送来一条，按钮跟着变', async () => {
   assert.deepEqual(btns(p), ['阿蓬换来的，免费']);
 });
 
-test('023 用 1 点幸运：只发一次，等服务器换成了才去看，看的那次不收费', async () => {
-  const { p, now } = hintPage(run('走故事'));
-  await open(p);
-  p.tapHelpLuck(tap(1)); p.tapHelpLuck(tap(1));
-  p.tapHelpRow(tap(1));
-  assert.deepEqual(p.acts, [{ type: 'hint', payload: { stop: 2 } }]);
-  assert.equal(posts(p).length, 0);
-  now.layers[0] = layer(1, 'TEXT', DICE);
-  p._applyRunPanels(run('用幸运换了提示')); p._applyRunPanels(run('用幸运换了提示'));
-  await settle();
-  assert.equal(posts(p).length, 1);
-  assert.equal(p.data.helpPanel.rows[0].content, '看带子的断口');
-  assert.equal(p.data.helpPanel.busy, false);
-});
-
-test('023 换了但阶梯还标着收费：不自动去看，免得多扣', async () => {
+test('旧站的提示：没有「用 1 点幸运值」，也不写这一站能拿几分', async () => {
   const { p } = hintPage(run('走故事'));
   await open(p);
-  p.tapHelpLuck(tap(1));
-  p._applyRunPanels(run('用幸运换了提示'));
-  await settle();
-  assert.equal(posts(p).length, 0);
-  assert.equal(p.data.helpPanel.busy, false);
-});
-
-test('023 没换成：松开按钮，还能再点', async () => {
-  const { p } = hintPage(run('走故事'));
-  await open(p);
-  p.tapHelpLuck(tap(1));
-  p._applyRunPanels(run('走故事'));
-  assert.equal(p.data.helpPanel.busy, false);
-  p.tapHelpLuck(tap(1));
-  assert.equal(p.acts.length, 2);
-  p._luckFree();
-});
-
-test('023 幸运不够：按钮在，点不动，也不会误点到扣分；答案、别的站没有这个按钮', async () => {
-  const { p } = hintPage(run('走故事', { stat: { hp: 4, sta: 9, luck: 0 } }));
-  await open(p);
-  const [luck] = find(pageTree(p, 'play-help.wxml'), 'hl__btn--luck');
-  assert.match(luck[1].class, /is-no/);
-  assert.equal(luck[1].catchtap, 'tapHelpLuck');
-  p.tapHelpLuck(tap(1));
-  assert.deepEqual([p.acts, posts(p)], [[], []]);
-  const last = hintPage(run('走故事'), { layers: [layer(1, 'TEXT', { unlocked: true }), layer(2, 'ANSWER', { costPoints: 40 })] }).p;
-  await open(last);
-  assert.deepEqual(btns(last), ['扣 40 积分']);
-  const away = hintPage(run('走故事', { road: { now: 3, over: false, nodeId: '9003', chapterId: '701' } })).p;
-  await open(away);
-  assert.deepEqual(btns(away), ['扣 10 积分']);
-});
-
-test('026 现在能拿几分：直接看得见，数是服务器的；不计分就不写', async () => {
-  const { p } = hintPage(run('走故事'));
-  await open(p);
-  assert.equal(flat(find(pageTree(p, 'play-help.wxml'), 'hl__score')[0]).replace(/\s+/g, ' '), '这一站现在能拿 80 分');
-  const none = hintPage(run('走故事'), { receipt: { scoreState: 'NOT_SCORED', netScore: null } }).p;
-  await open(none);
-  assert.equal(flat(find(pageTree(none, 'play-help.wxml'), 'hl__score')[0]), '分数明细');
+  assert.deepEqual(btns(p), ['扣 10 积分']);
+  assert.equal(flat(find(pageTree(p, 'play-help.wxml'), 'hl__score')[0]), '分数明细');
+  assert.equal(p.calls.filter((c) => c[0].endsWith('/receipt')).length, 0);
+  assert.equal(typeof p.tapHelpLuck, 'undefined');
 });
 
 test('024 打开时重读，上次没确认的那条还标着没确认', async () => {

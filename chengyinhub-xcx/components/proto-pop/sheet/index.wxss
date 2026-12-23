@@ -52,6 +52,7 @@
 .sh--paper::before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: -1; pointer-events: none; background-color: var(--lk-card, #2A2724); /* ds-ok */
   background-image: radial-gradient(130% 120% at 50% 45%, transparent 62%, var(--lkp-vig, rgba(110,70,20,.06))), var(--lkp-paper, none); background-size: 100% 100%, 692rpx 692rpx; /* ds-ok */
   -webkit-mask: var(--tear, none) 0 0 / 100% 100% no-repeat; mask: var(--tear, none) 0 0 / 100% 100% no-repeat; } /* ds-ok */
+.is-sky .sh--cut.sh--paper::before { clip-path: var(--tear-cut, none); } /* 掷骰局 */
 .sh--paper::after { content: ""; position: absolute; left: 12rpx; right: 12rpx; top: 12rpx; height: 60%; z-index: -2; pointer-events: none; border-radius: 23rpx; background: var(--lkp-lift, rgba(40,24,6,.34)); filter: blur(31rpx); } /* ds-ok */
 .sh--paper .sh__g { border-radius: 0; height: 4rpx; width: 88rpx; } /* ds-ok */
 .sh--paper .sh__k { letter-spacing: 6.9rpx; font-family: "Songti SC", "Noto Serif SC", serif; } /* ds-ok */

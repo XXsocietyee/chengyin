@@ -34,7 +34,7 @@ async function all() {
     }
   }
   const r = reward(page(host), { g: '桂', t: '获得 桂花糕', s: '体力 +2 · 已装进背包' });
-  out.获得 = [r.sets, r.tree()];
+  out.获得 = [clone(r.sets), r.tree()];   // 当场拷一份：30 毫秒后的计时器还会往里加
   for (const [name, layers] of Object.entries(LADDERS)) {
     Object.keys(store).forEach((k) => delete store[k]);
     const p = page({ ...host, game: { nodeId: 3 } }, (url) => {

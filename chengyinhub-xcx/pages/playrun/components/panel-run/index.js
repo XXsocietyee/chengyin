@@ -1,11 +1,9 @@
 // 把一局掷骰变成现有面板认得的样子。数都是服务器给的，没给的那一格不出
 const { petOf } = require('../../core/pet.js');
-const { statRows } = require('./_stub-stat.js');
+const { statRows } = require('../panel-items/stat.js');
 
 const GRADED = ['choice', 'image', 'spell', 'order', 'match', 'sorting', 'estimate']; // 合同第 3 节：有对错的题
-const KEEP = { paper: 'paper', stardust: 'token', survival: 'pin', cyber: 'ticket' };
 const text = (v) => (v ? String(v).trim() : '');
-const plain = (v) => text(v).replace(/^\s*\d+\s*[·.、]\s*/, '');
 
 // 结局的名字：按服务器定的结局代码找；这条线没有结局章，就写这一版的第一句
 function endingOf(run, endings) {
@@ -17,7 +15,7 @@ function endingOf(run, endings) {
 
 // 这一趟
 function recap(v, run, src) {
-  const { nodes, endings, sec, km, kind, achievements } = src;
+  const { nodes, endings, sec, km, achievements } = src;
   const t = run.tally;
   const scored = nodes.some((n) => n.puzzleScore !== null && n.puzzleScore !== undefined);
   const graded = run.answers.filter((a) => GRADED.includes(a.kind)).length;
@@ -42,9 +40,7 @@ function recap(v, run, src) {
     dice: dice.length ? { dice } : null,
     ending: endingOf(run, endings),
     chips, noChips: !chips.length,
-    stamps: v.stamps.replace(/\d+ \/ \d+$/, `${got.length} / ${nodes.length}`),
-    keepKind: KEEP[kind] || '',
-    keeps: KEEP[kind] && got.length ? got.map((n, k) => ({ k, t: plain(n.name).slice(0, 12) })) : null };
+    stamps: v.stamps.replace(/\d+ \/ \d+$/, `${got.length} / ${nodes.length}`) };
 }
 
 // 我的游玩记录
@@ -60,17 +56,13 @@ function hint(run, nodeId) {
   const { now, nodeId: here } = run.road;
   if (!now || `${here}` !== `${nodeId}`) return null;
   const gift = run.gifts.some((g) => g.stop === now && g.k === 'hint' && g.n > 0);
-  return { stop: now, swaps: run.swaps, pet: gift ? petOf(run.pet).name : '', luck: run.stat ? run.stat.luck : 0 };
+  return { pet: gift ? petOf(run.pet).name : '' };
 }
 // 下一条提示的按钮。免不免费看服务器标的（row.dice），手机不推
 const pay = (rows, h) => rows.map((row) => {
-  const { pay: _p, luck: _l, ...r } = row;
-  if (!h) return r;
-  if (r.state === 'free' && r.dice) return { ...r, pay: h.pet ? `${h.pet}换来的，免费` : '免费' };
-  return r.state === 'cost' && !r.answer ? { ...r, luck: { off: h.luck < 1 } } : r;
+  const { pay: _p, ...r } = row;
+  return h && r.state === 'free' && r.dice ? { ...r, pay: h.pet ? `${h.pet}换来的，免费` : '免费' } : r;
 });
-// 这一站现在能拿几分
-const score = (raw) => (raw && raw.scoreState !== 'NOT_SCORED' && Number.isFinite(raw.netScore) ? `${raw.netScore} 分` : '');
 
 // 我的状态
 function char(run, { names, total, actions }) {
@@ -91,4 +83,4 @@ function char(run, { names, total, actions }) {
   };
 }
 
-module.exports = { sheet, hint, pay, score, char };
+module.exports = { sheet, hint, pay, char };
