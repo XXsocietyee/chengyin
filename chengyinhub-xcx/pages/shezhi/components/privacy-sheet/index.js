@@ -1,6 +1,6 @@
 // cy-privacy-sheet · 隐私与定位设置的半屏弹窗(从设置页发起,不再整页跳走)
 //
-// ⚠️ 只承接「设置」这一路:说明 + 官方指引入口 + 使用数据开关 + 撤回漫游定位同意。
+// ⚠️ 只承接「设置」这一路:说明 + 官方指引入口 + 使用数据 / 照片识别开关 + 撤回漫游定位同意。
 //    微信隐私授权待决策那一路(原生 <button open-type="agreePrivacyAuthorization">)
 //    仍留在 pages/privacy 路由页 —— wx.onNeedPrivacyAuthorization 回调靠 navigateTo
 //    压那一页,而且那个原生按钮不能收编成普通 view,搬进弹窗会让授权彻底失效。
@@ -10,6 +10,8 @@ const app = getApp();
 const { reader, sameReader } = require('../../../../utils/user-character.js');
 const presencePrivacy = require('../../../../utils/roam-presence-privacy.js');
 const bgTracker = require('../../../../utils/location/bg-tracker.js');
+const { FEATURES: SEPARATE_CONSENTS } = require('../../../../utils/compliance/separate-consent.js');
+const PHOTO = SEPARATE_CONSENTS.photo;
 
 Component({
   options: { multipleSlots: true },
@@ -22,9 +24,12 @@ Component({
     // 使用数据开关(/api/privacy/analytics/state 与 /set,docs/api/analytics-opt-out.md):
     // 开关只显示服务端已保存的值;读取或保存中禁用,失败时保持已保存的值并在下面给一句短错误。
     usageKnown: false, usageEnabled: false, usageBusy: false, usageError: '',
+    // 照片识别(单独同意 photo_model_processing / object_photo):最新记录是 AGREE 且为服务端当前版本才算开。
+    // 与使用数据开关各自计代、各自忙/错,互不阻塞。
+    photoKnown: false, photoEnabled: false, photoBusy: false, photoError: '',
   },
   observers: {
-    show(value) { if (value) this.loadUsageData(); },
+    show(value) { if (value) { this.loadUsageData(); this.loadPhotoConsent(); } },
   },
   lifetimes: {
     attached() { this._privacyHidden = false; this.setData({ submitting: false }); },
@@ -39,8 +44,10 @@ Component({
       this._privacyHidden = true;
       this._privacyActionEpoch = (this._privacyActionEpoch || 0) + 1;
       this._usageEpoch = (this._usageEpoch || 0) + 1;
+      this._photoEpoch = (this._photoEpoch || 0) + 1;
       if (this.data.submitting) this.setData({ submitting: false });
       if (this.data.usageBusy) this.setData({ usageBusy: false });
+      if (this.data.photoBusy) this.setData({ photoBusy: false });
     },
     // 使用数据请求单独计代:与撤回/位置分享互不作废;离页、换账号后迟到的回包一律丢弃。
     usageCurrent() {
@@ -85,6 +92,69 @@ Component({
       this.setData({ usageEnabled: saved });
       if (this.data.usageBusy || !this.data.usageKnown || wanted === saved) return;
       this.usageRequest('/api/privacy/analytics/set', { enabled: wanted }, '使用数据设置未保存，请重试');
+    },
+    photoCurrent() {
+      const captured = reader(app);
+      const epoch = this._photoEpoch = (this._photoEpoch || 0) + 1;
+      return () => !this._privacyHidden && epoch === this._photoEpoch && sameReader(app, captured);
+    },
+    loadPhotoConsent() {
+      if (this.data.photoBusy || !app || typeof app.sendRequest !== 'function') return;
+      // 没登录:没有本人的同意记录,不显示开关也不报错。
+      if (!(Number(app.getUserID && app.getUserID()) > 0)) {
+        this.setData({ photoKnown: false, photoError: '' });
+        return;
+      }
+      const current = this.photoCurrent();
+      this.setData({ photoBusy: true, photoError: '' });
+      const failed = () => { if (current()) this.setData({ photoBusy: false, photoError: '照片识别设置读取失败' }); };
+      app.sendRequest({
+        hideLoading: true,
+        silentError: true,
+        url: '/api/compliance/consents/latest',
+        method: 'POST',
+        data: JSON.stringify({ docType: PHOTO.docType, scene: PHOTO.scene }),
+        header: { 'Content-Type': 'application/json' },
+        success: (res) => {
+          if (!current()) return;
+          if (!res || Number(res.code) !== 200) { failed(); return; }
+          const row = res.data;
+          const enabled = !!row && row.docType === PHOTO.docType && row.scene === PHOTO.scene
+            && row.eventType === 'AGREE' && row.docVersion === PHOTO.docVersion;
+          this.setData({ photoKnown: true, photoEnabled: enabled, photoBusy: false, photoError: '' });
+        },
+        fail: failed,
+      });
+    },
+    onPhotoConsentChange(e) {
+      const wanted = !!(e && e.detail && e.detail.value === true);
+      const saved = this.data.photoEnabled;
+      this.setData({ photoEnabled: saved });
+      if (this.data.photoBusy || !this.data.photoKnown || wanted === saved) return;
+      const current = this.photoCurrent();
+      this.setData({ photoBusy: true, photoError: '' });
+      if (!wanted) {
+        // 关:直接撤回,不先问。服务端确认后才显示「关」。
+        Promise.resolve()
+          .then(() => current() ? app.recordConsent({ docType: PHOTO.docType, scene: PHOTO.scene, eventType: 'REVOKE' })
+            : Promise.reject(new Error('账号已变化')))
+          .then(() => { if (current()) this.setData({ photoEnabled: false, photoBusy: false }); })
+          .catch(() => { if (current()) this.setData({ photoBusy: false, photoError: '照片识别设置未保存，请重试' }); });
+        return;
+      }
+      // 开:走原有的单独同意弹窗;只有服务端记下 AGREE 后按最新记录回读才变「开」。拒绝或失败回到「关」。
+      Promise.resolve()
+        .then(() => current() ? app.requestSeparateConsent('photo', current) : Promise.reject(new Error('账号已变化')))
+        .then(() => {
+          if (!current()) return;
+          this.setData({ photoBusy: false });
+          this.loadPhotoConsent();
+        })
+        .catch((error) => {
+          if (!current()) return;
+          const declined = !!(error && /^已拒绝/.test(String(error.message || '')));
+          this.setData({ photoEnabled: false, photoBusy: false, photoError: declined ? '' : '照片识别设置未保存，请重试' });
+        });
     },
     privacyActionCurrent() {
       const captured = reader(app);

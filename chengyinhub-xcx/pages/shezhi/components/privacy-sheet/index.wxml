@@ -9,6 +9,11 @@
       <cy-switch checked="{{usageEnabled}}" disabled="{{usageBusy}}" accessibility-label="使用数据" bind:change="onUsageDataChange" />
     </view>
     <cy-inline-error wx:if="{{usageError}}" kind="field" title="{{usageError}}" />
+    <view wx:if="{{photoKnown}}" class="pv-sheet__switch">
+      <text class="pv-sheet__title">照片识别</text>
+      <cy-switch checked="{{photoEnabled}}" disabled="{{photoBusy}}" accessibility-label="照片识别" bind:change="onPhotoConsentChange" />
+    </view>
+    <cy-inline-error wx:if="{{photoError}}" kind="field" title="{{photoError}}" />
 
     <text class="pv-sheet__title">更多隐私设置</text>
     <cy-btn variant="secondary" disabled="{{submitting}}" aria-disabled="{{submitting}}" class="pv-sheet__action" bindtap="openOwnMedia">城市定位与更多隐私设置</cy-btn>

@@ -16,7 +16,8 @@ function mount() {
   const requests = [];
   const app = {
     getUserID: () => owner, getAuthorization: () => 'token',
-    sendRequest: options => requests.push(options),
+    // 照片识别开关另有测试(privacy-sheet-photo-consent.test.js);这里只看使用数据的两条路由。
+    sendRequest: options => { if (options.url.startsWith('/api/privacy/analytics/')) requests.push(options); },
   };
   vm.runInNewContext(fs.readFileSync(file, 'utf8'), {
     Component: d => { definition = d; }, getApp: () => app, wx: {},
@@ -117,11 +118,11 @@ test('usage data requests do not cancel a running location withdrawal', () => {
   assert.equal(current(), true);
 });
 
-test('one switch, same component and look as the other settings switches, short label, no new colour or motion', () => {
+test('the usage data switch uses the same component and look as the other settings switches, short label, no new colour or motion', () => {
   const wxml = fs.readFileSync(path.join(dir, 'index.wxml'), 'utf8');
   const json = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'));
   const wxss = fs.readFileSync(path.join(dir, 'index.wxss'), 'utf8');
-  assert.equal((wxml.match(/<cy-switch\b/g) || []).length, 1);
+  assert.equal((wxml.match(/<cy-switch\b/g) || []).length, 2, '使用数据 + 照片识别');
   assert.equal(json.usingComponents['cy-switch'], '/components/cy/switch/index');
   const row = wxml.match(/<view wx:if="\{\{usageKnown\}\}" class="pv-sheet__switch">([\s\S]*?)<\/view>/);
   assert.ok(row, '开关行');
