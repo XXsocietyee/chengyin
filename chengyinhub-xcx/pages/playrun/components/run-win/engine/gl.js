@@ -1,0 +1,50 @@
+/* 原生 WebGL1 的几个小工具：编程序、放顶点、画一层。只认 gl，不认场景，也不认 wx。
+   这些层一律不开深度：先后靠层的 z，所以不依赖骰子组用的近远裁面。
+   画布是透明的，盖在地面和宠物上面。每个着色器都保证 颜色 ≤ 不透明度，浏览器和微信往下叠的时候才不会算错。 */
+function shader(gl, type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) { const m = gl.getShaderInfoLog(s); gl.deleteShader(s); throw new Error('run-win shader: ' + m); }
+  return s;
+}
+function program(gl, vs, fs) {
+  const v = shader(gl, gl.VERTEX_SHADER, vs), f = shader(gl, gl.FRAGMENT_SHADER, fs), p = gl.createProgram();
+  gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p); gl.deleteShader(v); gl.deleteShader(f);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) { const m = gl.getProgramInfoLog(p); gl.deleteProgram(p); throw new Error('run-win program: ' + m); }
+  const uni = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0;
+  for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), k = a.name.replace('[0]', ''); uni[k] = { at: gl.getUniformLocation(p, a.name), type: a.type, many: a.size > 1 }; }
+  return { p, uni, att: {}, free() { gl.deleteProgram(p); } };
+}
+/* attrs: {名字: [几个一组, 数组]}；index 可以没有 */
+function mesh(gl, attrs, index) {
+  const b = {}; let n = 0;
+  Object.keys(attrs).forEach(k => { const q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(attrs[k][1]), gl.STATIC_DRAW); b[k] = [attrs[k][0], q]; n = attrs[k][1].length / attrs[k][0]; });
+  gl.bindBuffer(gl.ARRAY_BUFFER, null); let ib = null;
+  if (index) { ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(index), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null); n = index.length; }
+  return { b, ib, n, free() { Object.keys(b).forEach(k => gl.deleteBuffer(b[k][1])); if (ib) gl.deleteBuffer(ib); } };
+}
+function put(gl, u, v) {
+  if (v == null) return;
+  if (u.type === gl.FLOAT) gl.uniform1f(u.at, v); else if (u.type === gl.FLOAT_VEC2) gl.uniform2fv(u.at, v); else if (u.type === gl.FLOAT_VEC3) gl.uniform3fv(u.at, v);
+  else if (u.type === gl.FLOAT_VEC4) gl.uniform4fv(u.at, v); else if (u.type === gl.FLOAT_MAT4) gl.uniformMatrix4fv(u.at, false, v); else gl.uniform1i(u.at, v);
+}
+/* add：只往上加光（空气、尘）；不写就是盖上去（暗、地、天）。画完把状态还回去 */
+function draw(gl, pr, ms, vals, o) {
+  o = o || {}; gl.useProgram(pr.p); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD);
+  if (o.add) gl.blendFunc(gl.ONE, gl.ONE); else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  for (const k in pr.uni) put(gl, pr.uni[k], vals[k]);
+  const on = []; for (const k in ms.b) { if (pr.att[k] == null) pr.att[k] = gl.getAttribLocation(pr.p, k); const at = pr.att[k]; if (at < 0) continue; gl.bindBuffer(gl.ARRAY_BUFFER, ms.b[k][1]); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, ms.b[k][0], gl.FLOAT, false, 0, 0); on.push(at); }
+  if (ms.ib) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ms.ib); gl.drawElements(gl.TRIANGLES, ms.n, gl.UNSIGNED_SHORT, 0); } else gl.drawArrays(o.points ? gl.POINTS : gl.TRIANGLES, 0, o.count == null ? ms.n : o.count);
+  on.forEach(a => gl.disableVertexAttribArray(a)); gl.bindBuffer(gl.ARRAY_BUFFER, null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null); gl.useProgram(null);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); gl.enable(gl.DEPTH_TEST);
+}
+/* 世界坐标 → 屏幕。和 view.proj 是同一条式子写成矩阵：镜头在 (dx, 9.6, -dz)，朝 -z 看，地平线在 hz */
+const EYE = 9.6;
+function matrix(v, out) {
+  const m = out || new Float32Array(16), fx = 2 * v.f / v.W, fy = 2 * v.f / v.H, c = 1 - 2 * v.hz / v.H, n = .5, f = 900, a = (f + n) / (f - n), b = -2 * f * n / (f - n), dx = v.dx || 0, dz = v.dz || 0;
+  /* 离镜头 D = -z - dz */
+  m[0] = fx; m[1] = 0; m[2] = 0; m[3] = 0; m[4] = 0; m[5] = fy; m[6] = 0; m[7] = 0; m[8] = 0; m[9] = -c; m[10] = -a; m[11] = -1;
+  m[12] = -fx * dx; m[13] = -fy * EYE - c * dz; m[14] = -a * dz + b; m[15] = -dz; return m;
+}
+const rgb = c => Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
+const hex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
+module.exports = { EYE, program, mesh, draw, matrix, rgb, hex };
