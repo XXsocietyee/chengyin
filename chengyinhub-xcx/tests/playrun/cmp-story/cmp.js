@@ -2,14 +2,15 @@
 'use strict';
 // 剧情选择和网页逐帧并排：左网页，右小程序，同一根手指，同一个状态走到同一刻。
 //   git worktree add ../proto origin/proto/dice-run
-//   node chengyinhub-xcx/tests/playrun/cmp-story/cmp.js paper yellow [--out 目录] [--keep 目录：网页那边截过的留着，下次不再截]
+//   node chengyinhub-xcx/tests/playrun/cmp-story/cmp.js paper yellow [--out 目录] [--keep 目录：网页那边截过的留着，下次不再截] [--only 7：只出哪几张，7 是抽查配色]
 // 两边各自报「这个状态走了几秒」，按它对齐，所以断网、等服务器、进场快慢都不会把时刻错开。
 const fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
 const { chromium } = require('playwright');
 const { buildPage } = require('../../../scripts/dice-shot/page.js');
+const { back } = require('../m5-0/back.js');
 const { STEPS, TREE, OPEN } = require('./story.js');
 const XCX = path.resolve(__dirname, '../../..'), A = process.argv.slice(2), opt = (k, d) => { const i = A.indexOf(k); return i < 0 ? d : A.splice(i, 2)[1]; };
-const OUT = path.resolve(opt('--out', path.join(__dirname, 'shots'))), KEEP = opt('--keep', ''), PROTO = path.resolve(opt('--proto', path.join(XCX, '../../proto'))), SITE = path.join(PROTO, 'proto/run/site');
+const OUT = path.resolve(opt('--out', path.join(__dirname, 'shots'))), KEEP = opt('--keep', ''), ONLY = opt('--only', ''), PROTO = path.resolve(opt('--proto', path.join(XCX, '../../proto'))), SITE = path.join(PROTO, 'proto/run/site');
 const [look, pal = 'default'] = A, FONTS = path.join(SITE, 'assets/fonts');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const serve = (dir) => new Promise((ok) => { const s = http.createServer((q, r) => { const f = path.join(dir, path.normalize(decodeURIComponent(q.url.split('?')[0]))); if (!f.startsWith(dir) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0, '127.0.0.1', () => ok(s)); });
@@ -23,7 +24,7 @@ const COMMON = () => {
 };
 /* 现在是什么状态、走了几秒、几句话在哪 */
 const PEEK = {
-  proto: () => { const x = JN.X(), z = JN.story.z(); if (!x) return { st: 'home' }; if (x.ph === 'read') { window.T9 = window.T9 || JN.now(); return { st: 'read', age: JN.now() - window.T9 }; } window.T9 = 0; if (!z || !z.m) return { st: 'enter' }; const n = x.now(); return { st: z.st, age: n - { in: z.ti, go: z.tg, set: z.tc, fin: z.tf }[z.st], fs: [z.z.t, z.z.b, z.z.o], runs: z.runs.map((r) => ({ k: r.k, y: r.y, lh: r.lh, s: r.s, L: r.L, gone: r.gone, lines: r.lines.map((l) => ({ x: l.x, y: l.y, w: l.w, t: l.cs.map((q) => q.c).join('') })) })) }; },
+  proto: () => { const x = JN.X(), z = JN.story.z(); if (!x) return { st: 'home' }; if (x.ph === 'read') { window.T9 = window.T9 || JN.now(); return { st: 'read', age: JN.now() - window.T9 }; } window.T9 = 0; if (!z || !z.m) return { st: 'enter' }; const n = x.lt; return { st: z.st, age: n - { in: z.ti, go: z.tg, set: z.tc, fin: z.tf }[z.st], fs: [z.z.t, z.z.b, z.z.o], runs: z.runs.map((r) => ({ k: r.k, y: r.y, lh: r.lh, s: r.s, L: r.L, gone: r.gone, lines: r.lines.map((l) => ({ x: l.x, y: l.y, w: l.w, t: l.cs.map((q) => q.c).join('') })) })) }; },
   shell: () => { const s = SHOT.live.s, v = s._m.view(), now = SHOT.clock.now() / 1000; if (v.ph === 'fly' || v.ph === 'done') return { st: 'home' }; if (v.ph === 'read') { window.T9 = window.T9 || now; return { st: 'read', age: now - window.T9 }; } window.T9 = 0; const k = SHOT.live.kid(), z = k && k.m && k.m.z; if (!z) return { st: 'enter' }; const n = k.clk.now(); return { st: z.st, age: n - { in: z.ti, go: z.tg, set: z.tc, fin: z.tf }[z.st], fs: [z.z.t, z.z.b, z.z.o], runs: z.runs.map((r) => ({ k: r.k, y: r.y, lh: r.lh, s: r.s, L: r.L, gone: r.gone, lines: r.lines.map((l) => ({ x: l.x, y: l.y, w: l.w, t: l.cs.map((q) => q.c).join('') })) })) }; },
 };
 
@@ -33,7 +34,7 @@ function side(name, page) {
   S.go = async (ms) => { for (let left = Math.round(ms); left > 0; left -= 16) await step(Math.min(16, left)); };
   S.peek = () => page.evaluate(PEEK[name]);
   /** 走到 st 这个状态的第 sec 秒 */
-  S.until = async (st, sec) => { for (let i = 0; i < 900; i += 1) { const v = await S.peek(); if (v.st === st) { const d = Math.round((sec - v.age) * 1000); if (d > 0) await S.go(d); return S.peek(); } await S.go(16); } throw new Error(`${name} 等不到 ${st}`); };
+  S.until = async (st, sec) => { for (let i = 0; i < 900; i += 1) { const v = await S.peek(); if (v.st === st && v.age > sec - 0.001) return v; await S.go(16); } throw new Error(`${name} 等不到 ${st}`); };
   const lazy = (v) => page.evaluate((x) => { window.LAZY = x; }, v);
   S.shot = async (tag) => { await lazy(false); await S.go(16); S.shots[tag] = await page.screenshot({ clip: P ? S.clip : { x: 0, y: 0, width: 390, height: 844 } }); S.info[tag] = await S.peek(); await lazy(S.info[tag].st !== 'fin' && S.info[tag].st !== 'read'); };
   S.full = () => lazy(false);
@@ -58,11 +59,11 @@ async function openProto(b, port, errs) {
 async function openShell(b, errs, home) {
   const page = buildPage(path.join(XCX, 'pages/playrun/components/q-shell')), f = path.join(os.tmpdir(), `cmp-story-${look}-${pal}-${process.pid}.html`), face = (n, file) => `@font-face{font-family:${n};src:url(data:font/woff2;base64,${fs.readFileSync(path.join(FONTS, file)).toString('base64')}) format("woff2");font-display:block}`;
   fs.writeFileSync(f, `${page.html || page}<style>${face('CyMaShan', 'mashan.woff2')}${face('CyWenKai', 'wenkai-sub.woff2')}</style>`);
-  const s = await b.newPage({ viewport: { width: 390, height: 844 } }); s.on('pageerror', (e) => errs.push('小程序：' + e.message)); await s.goto('file://' + f); fs.unlinkSync(f); await s.evaluate(COMMON);
+  const s = await b.newPage({ viewport: { width: 390, height: 844 } }); s.on('pageerror', (e) => errs.push('小程序：' + e.message)); await s.route(/pets5-1\//, (r) => r.fulfill({ path: path.join(SITE, 'pet', /(\w+)@/.exec(r.request().url())[1] + '.webp'), headers: { 'access-control-allow-origin': '*' } })); await s.goto('file://' + f); fs.unlinkSync(f); await s.evaluate(COMMON); await s.evaluate(back(look, pal));
   await s.evaluate(async ([l, c, steps, open, h, tip]) => {
     await Promise.all(['CyMaShan', 'CyWenKai'].map((n) => document.fonts.load(`20px ${n}`, '渡口')));
     window.F = FINGER((el, t, p) => { const x = new Touch({ identifier: 1, target: el, clientX: p[0], clientY: p[1] }); el.dispatchEvent(new TouchEvent({ down: 'touchstart', move: 'touchmove', up: 'touchend' }[t], { bubbles: true, cancelable: true, touches: t === 'up' ? [] : [x], changedTouches: [x] })); });
-    await SHOT.open({ scene: 'walk-story', look: l, pal: c, pet: 'peng' }); const L = SHOT.live; let n = 0; L.opt.home2 = h; L.opt.tip = tip; L.set({ ...L.kit, ...steps[open] });
+    await SHOT.open({ scene: 'walk-story', look: l, pal: c, pet: 'peng' }); BACK(document.getElementById('phone')); const L = SHOT.live; let n = 0; L.opt.home2 = h; L.opt.tip = tip; L.set({ ...L.kit, ...steps[open] });
     const tick = () => { if (L.acts.length > n) { const a = L.acts[n]; n = L.acts.length; const i = L.kit.options.findIndex((o) => o.id === a.payload.detail.optionId); L.set({ ...L.kit, ...steps[steps[L.kit.stepId].to[i]], version: L.kit.version + 1 }); } SHOT.clock.raf(tick); }; tick();
   }, [look, pal, STEPS, OPEN, home, TREE.h[0]]);
   return side('shell', s);
@@ -83,14 +84,14 @@ async function run(S) {
   if (P) S.home = await S.page.evaluate(() => { const o = document.querySelector('#ph').getBoundingClientRect(), g = document.querySelector('.jnim').getBoundingClientRect(); return { x: g.left - o.left, y: g.top - o.top, w: g.width }; });
   await S.go(700); await S.shot('落下');
 }
-const SHEETS = { 1: ['开场1', '开场2', '开场3'], 2: ['提示', '按下'], 3: ['写到一半', '停住', '换行', '退回去'], 4: ['定住1', '定住2', '定住3'], 5: ['下一段1', '下一段2', '下一段3'], 6: ['排回来', '接上结局', '宠物走来', '继续', '飞回去', '落下'] };
-const NAMES = { 1: '开场', 2: '按下', 3: '拖动', 4: '定住', 5: '下一段', 6: '收场' };
+const SHEETS = { 1: ['开场1', '开场2', '开场3'], 2: ['提示', '按下'], 3: ['写到一半', '停住', '换行', '退回去'], 4: ['定住1', '定住2', '定住3'], 5: ['下一段1', '下一段2', '下一段3'], 6: ['排回来', '接上结局', '宠物走来', '继续', '飞回去', '落下'], 7: ['停住', '定住2', '接上结局'] };
+const NAMES = { 1: '开场', 2: '按下', 3: '拖动', 4: '定住', 5: '下一段', 6: '收场', 7: '配色' };
 
 async function sheet(b, P, H) {
   fs.mkdirSync(OUT, { recursive: true });
-  const src = (s, k) => (s.shots[k] ? `<img src="data:image/png;base64,${s.shots[k].toString('base64')}">` : '<div class="no"></div>'), only = opt('--only', '');
+  const src = (s, k) => (s.shots[k] ? `<img src="data:image/png;base64,${s.shots[k].toString('base64')}">` : '<div class="no"></div>'), only = ONLY || '123456';
   for (const n of Object.keys(SHEETS)) {
-    if (only && !only.includes(n)) continue;
+    if (!only.includes(n)) continue;
     const cols = SHEETS[n].length > 4 ? 3 : SHEETS[n].length === 4 ? 2 : SHEETS[n].length, m = await b.newPage({ viewport: { width: cols * 796 + 4, height: 800 } });
     await m.setContent(`<style>body{margin:0;background:#8a8a8a;font:14px/20px sans-serif;color:#fff}main{display:flex;flex-wrap:wrap;gap:12px;padding:0 4px 4px}p{margin:0}img,.no{display:inline-block;width:390px;height:844px;margin-right:4px;vertical-align:top}main>div{width:784px;white-space:nowrap}</style><main>${SHEETS[n].map((k) => `<div><p>${k} · 左网页，右小程序</p>${src(P, k)}${src(H, k)}</div>`).join('')}</main>`);
     const file = path.join(OUT, `${n}-${NAMES[n]}-${look}${pal === 'default' ? '' : '-' + pal}.jpg`); let Q = 90; do { await m.screenshot({ path: file, type: 'jpeg', quality: Q, fullPage: true }); Q -= 5; } while (fs.statSync(file).size > 300 * 1000 && Q > 25);

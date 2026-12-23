@@ -16,13 +16,14 @@ function Model(o) {
   const TOP = o.top;
   const BOT = o.bottom;
   const mat = o.look;
+  const bold = mat === 'paper' ? 400 : 600;   // 楷体只有一种粗细，网页也不加粗；写 600 会被系统描粗
   const sparks = mat === 'survival' || mat === 'cyber';
   const rate = () => (o.reduced || z.hurry ? 6 : 1);
   let seed = 7;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const z = {
     v: 0, st: 'in', runs: [], m: null, prev: null, cur: null, z: null, data: null, S: 0, Y: 0, G: 0, pulse: 0, C: [o.W / 2, (TOP + BOT) / 2], hy: [-9, -9], ex: 11, rp: new Float32Array(24), ri: 0, rx: -99, ry: -99, pt: [],
-    mem: {}, path: [], t0: o.now(), act: 0, hint: '', touched: false, dn: false, up: 0, lost: null, armed: null, lure: null, tt: 0, ready: null, fits: true,
+    mem: {}, path: [], t0: o.now(), act: 0, hint: '', touched: false, dn: false, up: 0, lost: null, armed: null, lure: null, wait: 0, ready: null, fits: true,
   };
 
   /* ---------- 排 ---------- */
@@ -48,7 +49,7 @@ function Model(o) {
   const sizes = (k) => { const q = Math.min(1, k); return { o: Math.round(20.5 * k * 2) / 2, b: Math.max(13.5, Math.round(16 * q * 2) / 2), t: Math.round(20 * q * 2) / 2, gap: 24 * q, k }; };
   const own = (text, u) => run('o', text, u.o, u.o * 1.42, 400, true);
   function make(d, u) {
-    return { t: d.q ? run('t', d.q, u.t, u.t * 1.5, 600, true) : null, b: d.body ? run('b', d.body, u.b, u.b * 1.68, 400) : null, o: d.options.map((x, i) => Object.assign(own(x.label, u), { i, id: x.id })) };
+    return { t: d.q ? run('t', d.q, u.t, u.t * 1.5, bold, true) : null, b: d.body ? run('b', d.body, u.b, u.b * 1.68, 400) : null, o: d.options.map((x, i) => Object.assign(own(x.label, u), { i, id: x.id })) };
   }
   const need = (m, prev, g) => (prev ? prev.h + g : 0) + (m.t ? m.t.h + 6 : 0) + (m.b ? m.b.h : 0) + m.o.reduce((a, r) => a + r.h + g, 0);
   /** 字号只减不增：后面的段落不会忽大忽小。最小也放不下就回 null，换成能滚的普通文字 */
@@ -110,7 +111,7 @@ function Model(o) {
       r.gone = 1;
       if (old && old[r.id]) r.dw.set(old[r.id].slice(0, r.dw.length));
     });
-    Object.assign(z, { cur: null, lost: null, sent: null, armed: null, st: 'in', ti: o.now(), tt: 0, ready: null, dn: false, auto: null });
+    Object.assign(z, { cur: null, lost: null, sent: null, armed: null, st: 'in', ti: o.now(), wait: 0, ready: null, dn: false, auto: null });
     lay('');
     o.on('say', [d.q, d.body].filter(Boolean).join('。'));
     wake();
@@ -293,7 +294,7 @@ function Model(o) {
     c.gone = 0;
     z.sent = c;
     z.m.o.forEach((r) => { if (r !== c) { r.s = r.s0; r.g0 = r.gone; } });
-    Object.assign(z, { st: 'set', cur: c, tc: now, tt: 0, ready: null, C: pos(c, c.L), dn: false, auto: null, armed: null, lost: null, lure: null });
+    Object.assign(z, { st: 'set', cur: c, tc: now, wait: 0, ready: null, C: pos(c, c.L), dn: false, auto: null, armed: null, lost: null, lure: null });
     if (mat === 'stardust') ripple(z.C[0], z.C[1], 1.3);
     if (quiet) return;
     o.on('feel', 'snap');
@@ -330,9 +331,9 @@ function Model(o) {
   // 其余几句退掉 → 纸往上走，写好的这句到页顶 → 下一段
   function settle(dt, now) {
     const c = z.cur;
-    z.tt += dt * rate();
-    if (!z.ready) z.tt = Math.min(z.tt, HOLD);
-    const t = z.tt;
+    // 按钟走，不按帧累加，掉帧时快慢才和网页一样；没回来就停在 HOLD，等了多久记在 wait 里
+    if (!z.ready) z.wait = Math.max(z.wait, now - z.tc - HOLD);
+    const t = (now - z.tc - z.wait) * rate();
     // 等结果：刚写的这句一直没干，湿的那一段来回走；石头上是裂缝里的金线一明一暗
     const late = now - z.tc - 0.7;
     if (!z.ready && late > 0 && !o.reduced) {
@@ -360,7 +361,7 @@ function Model(o) {
   function finish(c, now) {
     const L = z.path.slice(-6);
     z.one = L.length === 1;
-    if (!z.one) {
+    if (z.one) { z.runs = z.m.o.slice(); z.v += 1; } else {
       let y = TOP;
       const all = L.reduce((a, q) => a + q.lines.length * z.z.o * 1.42 + 16, -16);
       const u = all > BOT - TOP ? sizes(z.z.k * Math.max(0.5, (BOT - TOP) / all)) : z.z;
@@ -376,16 +377,14 @@ function Model(o) {
       z.v += 1;
     }
     z.st = 'fin';
-    z.tt = 0;
     z.tf = now;
   }
-  function land(dt) {
-    z.tt += dt * rate();
+  function land(dt, now) {
+    const t = (now - z.tf) * rate();
     z.runs.forEach((r) => { for (let b = 0; b < r.tw.length; b += 1) r.tw[b] -= dt * (o.reduced ? 120 : 5); });   // 先干透，不然留下的是半显的字
-    if (!z.one) z.S = z.S0 * (1 - smooth(0, 0.8, z.tt));
+    if (!z.one) z.S = z.S0 * (1 - smooth(0, 0.8, t));
     z.G = 1;
-    if (z.tt < (z.one ? 0.35 : 1.15)) return;
-    if (z.one) { z.runs = [z.cur]; z.v += 1; }
+    if (t < (z.one ? 0.35 : 1.15)) return;
     z.S = 0;
     z.pt = [];
     z.st = 'over';
@@ -400,7 +399,7 @@ function Model(o) {
     if (z.st === 'in') enter(now);
     else if (z.st === 'go') live = play(dt, now);
     else if (z.st === 'set') settle(dt, now);
-    else if (z.st === 'fin') land(dt);
+    else if (z.st === 'fin') land(dt, now);
     else live = false;
     for (let i = z.pt.length - 1; i >= 0; i -= 1) {
       const q = z.pt[i];
