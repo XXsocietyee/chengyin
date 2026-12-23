@@ -5,7 +5,8 @@
      press(x, y) stroke(x, y, dx, dy) loose()  手指按在身上、来回摸、松开，毛跟着陷下去、歪过去、弹回来；prod(x, y) 点一下，返回 head / belly / foot；tuft(x, y) 飘一撮毛
      hold(x, y)   拎着跟手指走；fling(vx, vy) 松手扔出去 → Promise：fly / drop / land。位置是屏幕 css px，快慢是 px/秒，y 往上为正
      road(n)      镜头往前走 n（原型里一整段路是 130），纹理往后退，宠物自己追上来
-     ripple({x, near, v})  地上荡开一圈，骰子落地时用；puff({x, near, n}) 扬尘
+     ripple({x, near, v})  地上荡开一圈，骰子落地时用；puff({x, near, n, color, up}) 扬尘，up 是离地几个身高
+     halo({x, near, big})  脚下扩开一圈强调色，到站和敲中时用
      glow({die:{x,near}, pet:{x,near}, dc, da})  掷骰时两摊光照在哪；dc、da 是骰子脚下那一摊要变成的颜色和多实，骰子和地一样亮时用；不传恢复 */
 const { createScene } = require('./scene.js');
 const { theme } = require('./themes.js');
@@ -22,7 +23,7 @@ Component({
     show: { type: Boolean, value: false }, look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' },
     reduced: { type: Boolean, value: false }, mode: { type: String, value: 'duel' }, data: { type: Object, value: {} }
   },
-  data: { line: '', lines: [], say: '', tail: '', tap: false, area: '', sky: '' },
+  data: { line: '', lines: [], say: '', tail: '', kind: '', tap: false, area: '', sky: '' },
   observers: {
     'show, pet': function () { if (this._on) this._build(); },
     'look, pal': function (l, p) { if (this._s) { this._s.skin(l, p); this._sky(); this._run(); } },
@@ -40,7 +41,7 @@ Component({
         make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
         load: () => (this._cv ? this._cv.createImage() : null),
         sheets: clock => createSheets({ clock, resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'stage', loader: () => this._cv.createImage() }),
-        onView: v => { if (this._on) this.setData({ line: v.line, lines: v.lines, say: v.say || '', tail: v.tail || '', tap: !!v.tap }); }, emit: (n, e) => this.triggerEvent(n, e)
+        onView: v => { if (this._on) this.setData({ line: v.line, lines: v.lines, say: v.say || '', tail: v.tail || '', kind: v.kind || '', tap: !!v.tap }); }, emit: (n, e) => this.triggerEvent(n, e)
       });
       this._sky(); this._place(); wx.nextTick(() => this._measure());
     },
@@ -68,7 +69,7 @@ Component({
     onSay() { this._call('bubble', []); },
     /* ---- 接口 ---- */
     act(...a) { this._call('act', a); }, pose(...a) { this._call('pose', a); }, put(...a) { this._call('put', a); }, shade(...a) { this._call('shade', a); }, hop(...a) { this._call('hop', a); }, squash(...a) { this._call('squash', a); }, lean(...a) { this._call('lean', a); },
-    say(...a) { this._call('say', a); }, hush() { this._call('hush', []); }, tuck() {}, gone() { this._call('gone', []); }, things(...a) { this._call('things', a); }, road(...a) { this._call('road', a); }, ripple(...a) { this._call('ripple', a); }, raise(...a) { this._call('raise', a); }, carry(...a) { this._call('carry', a); }, warm(...a) { this._call('warm', a); }, puff(...a) { this._call('puff', a); }, glow(...a) { this._call('glow', a); },
+    say(...a) { this._call('say', a); }, hush() { this._call('hush', []); }, tuck() {}, gone() { this._call('gone', []); }, things(...a) { this._call('things', a); }, road(...a) { this._call('road', a); }, ripple(...a) { this._call('ripple', a); }, halo(...a) { this._call('halo', a); }, raise(...a) { this._call('raise', a); }, carry(...a) { this._call('carry', a); }, warm(...a) { this._call('warm', a); }, puff(...a) { this._call('puff', a); }, glow(...a) { this._call('glow', a); },
     to(...a) { return this._call('to', a) || NO(); }, enter(...a) { return this._call('enter', a) || NO(); }, leave(...a) { return this._call('leave', a) || NO(); }, good(...a) { return this._call('good', a) || NO(); }, bad(...a) { return this._call('bad', a) || NO(); },
     at() { return this._s ? this._s.at() : { x: 0, near: 1 }; }, box() { return this._s ? this._s.box() : { x: 0, top: 0, bottom: 0, w: 0, h: 0 }; },
     stop() { if (!this._s) return; this._off = true; this._halt(); this._s.stop(); }

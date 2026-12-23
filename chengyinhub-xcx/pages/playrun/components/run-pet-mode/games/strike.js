@@ -6,7 +6,7 @@ module.exports = K.define('strike', {
   on: { win(s) { K.end(s, true); }, lose(s) { K.end(s, false); } },
   input(s, ev) {
     if (ev.type !== 'down' || s.wait > 0 || s.n >= 3 || s.miss >= 4) return; s.wait = 1.1;
-    if (off(s.a) < TOL[s.lv] + .06) { s.n++; s.a = 0; s.last = 'ok'; K.tone(s, 196, 1.6, .26); K.tone(s, 392, 1.1, .12); K.tone(s, 587, .7, .06); K.buzz(s, 'win'); K.act(s, 'cheer', 1000); K.hop(s, 3); s.prop.hop = 1; if (s.n >= 3) K.later(s, 1500, 'win'); }
+    if (off(s.a) < TOL[s.lv] + .06) { s.n++; s.a = 0; s.last = 'ok'; K.tone(s, 196, 1.6, .26); K.tone(s, 392, 1.1, .12); K.tone(s, 587, .7, .06); K.buzz(s, 'win'); K.act(s, 'cheer', 1000); K.hop(s, 3); K.shock(s); if (s.n >= 3) K.later(s, 1500, 'win'); }
     else { s.miss++; s.last = 'bad'; K.tone(s, 140, .25, .18); K.act(s, 'sad', 900); K.buzz(s, 'bad'); if (s.miss >= 4) K.later(s, 800, 'lose'); }
   },
   step(s, dt) { s.wait -= dt; if (s.wait > 0 || s.n >= 3 || s.miss >= 4) return; s.last = ''; const b = s.a; s.a = (s.a + S[s.lv] * dt) % (Math.PI * 2); if (Math.floor(b / .5236) !== Math.floor(s.a / .5236)) K.tone(s, 1200, .03, .04); },

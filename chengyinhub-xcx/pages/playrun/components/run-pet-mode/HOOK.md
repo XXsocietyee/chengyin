@@ -16,6 +16,7 @@
 | `leg.got` `done` | 那块拿到没有、玩成没有。下次再进来要给对 |
 | `leg.carry` | 纸的代号 `card letter poster sketch notice note ticket`：接、投用的那张，玩成以后盖印 |
 | `leg.item` `cover` `dc` `ask` | 个别玩法的：接什么、躲在什么后面（`column` `tree`）、几点以上、跟它聊的句子 |
+| `over` | 这一章走完、没有下一站时给 `true`（`leg` 同时是 `null`）：它欢呼一下，说「走完啦，歇会儿？」，出「回到故事」 |
 | `anchor` | 故事读到哪，`done` 里原样还回去 |
 | `art` | 图的底址 `{base, ext?, map?}`。`tools/run-assets/pet-props/` 里的 106 张整批放上去，按 `base + o-clock.webp` 取；会动的层是 `o-clock-min.webp` 这样，托盘里的小图是 `o-clock-all.webp`，球和饼干是 `x-*.webp`。同名的 `o-*.webp` 换过内容（会动的部分拿掉了），要用新前缀。取不到就不画，流程照走 |
 | `voice` | 可不给。故事能朗读时给 `on` / `off`，才出现「再讲一遍」「先别讲」「接着讲」 |
@@ -25,10 +26,10 @@
 业主定的：先回故事，再按才离开。页面左上角返回和手机返回键都先调 `this.selectComponent('run-pet-mode').back()`：返回 `true` 就是它自己收起、回故事了，页面别动；返回 `false` 才走离开那一套。玩着小游戏时按也是直接回故事。
 
 ## 事件
-- `done {anchor, snack}`：回到故事。
+- `done {anchor, snack, end?}`：回到故事。`end` 为真是这一章走完了，故事翻到最后。
 - `act {type:'pet.play', payload:{play, win:true, stop}}`：玩成了，每站一次，输了不发。总控去调 `deed`，把回来的整份状态放进 `run`；`run.gifts` 里有了这一站就演。六秒没回来玩家能再点一次，这时会再发一遍，`deed` 重复发没事。
 - `act {type:'pet.take', payload:{stop, part}}`：捡到那一块，外面记到 `leg.got`。
 - `act {type:'pet.story', payload:{do:'again'|'pause'|'play'}}`：问答里点到的，没有朗读就不用管。
-- `feel {name}`：`tap` `tick` `hit` `bad` `win`。
+- `feel {name}`：`tap` `tick` `hit` `bad` `win` `bounce` `crit`。
 
-`dice`、`d20` 赢了不发奖励（M4-d 任务书定的）。
+`dice`、`d20` 用 dice 组那颗骰子，玩的时候多一块 WebGL 画布（一共两块），玩完就收；起不来就用画好的那张，照样能玩完。

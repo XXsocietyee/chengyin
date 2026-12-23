@@ -71,9 +71,9 @@ function createScene(o) {
   function cardBox(r) { const im = card && (card.img || things.pic(card.src)); if (!im || !im.width) return null; const w = CARD * r.tall, h = w * im.height / im.width; return { im, w, h, x: r.x, y: r.y - ((s.body.hop || 0) + r.up + .985) * r.tall }; }
 
   /* ---- 气泡 ---- */
-  function lay() { if (!bub) return; const b = box(), cap = cardBox(rect()), q = bubble(bub.text, { x: b.x, top: b.top - (cap ? cap.h * .8 : 0), body: b.h, W, H }); const s = `left:${q.left}px;top:${q.top}px;width:${q.w}px;height:${q.h}px;font-size:${q.size}px`; if (s === bub.css) return; bub.css = s; o.onView({ line: bub.text, lines: q.lines, say: s, tail: `left:${q.tail}px`, tap: bub.tap }); }
+  function lay() { if (!bub) return; const b = box(), cap = cardBox(rect()), q = bubble(bub.text, { x: b.x, top: b.top - (cap ? cap.h * .8 : 0), body: b.h, W, H, kind: bub.kind }); const s = `left:${q.left}px;top:${q.top}px;width:${q.w}px;height:${q.h}px;font-size:${q.size}px`; if (s === bub.css) return; bub.css = s; o.onView({ line: bub.text, lines: q.lines, say: s, tail: `left:${q.tail}px`, tap: bub.tap, kind: bub.kind && 'is-' + bub.kind }); }
   function hush() { cancel('say'); if (bub) { bub = null; o.onView({ line: '', lines: [] }); } }
-  function say(text, x) { hush(); if (!text || away) return; const t = petLine(text, o.pet); bub = { text: t, tap: !!(x && x.tap) }; lay(); if (!(x && x.ms === 0)) after('say', (x && x.ms) || 1600 + t.length * 110, hush); }
+  function say(text, x) { hush(); if (!text || away) return; const t = petLine(text, o.pet); bub = { text: t, tap: !!(x && x.tap), kind: mode === 'duel' ? '' : x && x.small ? 'small' : 'pop' }; lay(); if (!(x && x.ms === 0)) after('say', (x && x.ms) || 1600 + t.length * 110, hush); }
 
   /* ---- 走 ---- */
   function stopWalk() { cancel('move'); settle('move', false); if (/^walk/.test(actor.want || '')) actor.act('idle'); }
@@ -185,7 +185,8 @@ function createScene(o) {
     raise(h) { h = Math.max(0, h || 0); if (h) { held = true; lift = h; liftV = 0; } else { held = false; if (reduced) lift = liftV = 0; } },
     /* 头上顶一张图；不给就拿掉 */
     carry(src) { card = src ? (typeof src === 'string' ? { src } : { img: src }) : null; ver++; }, road(n) { cam.to += Math.max(0, n || 0); if (reduced) cam.s = cam.to; },
-    ripple(q) { if (reduced) return; const l = L.toLand(v, q); fx.ring({ X: l.X, s: cam.s + l.d }, q.v); }, puff(q) { if (reduced || T.kind === 'space') return; const l = L.toLand(v, q); fx.puff({ X: l.X, s: cam.s + l.d }, q.n || 3); },
+    ripple(q) { if (reduced) return; const l = L.toLand(v, q); fx.ring({ X: l.X, s: cam.s + l.d }, q.v); }, puff(q) { if (reduced || T.kind === 'space' && !q.color) return; const l = L.toLand(v, q); fx.puff({ X: l.X, s: cam.s + l.d }, q.n || 3, q.color, (q.up || 0) * toScreen(v, q).tall / L.pxAt(v, l.d)); },
+    halo(q) { if (reduced) return; const l = L.toLand(v, q); fx.halo({ X: l.X, s: cam.s + l.d }, q.big); },
     glow(q) { if (!q) { light = null; } else { const h = homeLight(goal), a = q.die && L.toLand(goal, q.die), b = q.pet && L.toLand(goal, q.pet); light = { die: a || h.die, pet: b || h.pet, dc: q.dc, da: q.da || 0 }; } ver++; },
     skin(l, p) { look = l; pal = p; dress(); }, setMode, setScale(k) { if (k === scale) return; scale = pad.k = k; ground.prepare(goal, T, scale); born = null; ver++; },
     setReduced(b) { reduced = !!b; actor.setReduced(b); body.setReduced(b); mover.setReduced(b); if (b) { fx.clear(); cam.s = cam.to; lag = lagV = 0; v = { ...goal }; if (off) { const f = off.end; off = null; f(); } } ver++; },

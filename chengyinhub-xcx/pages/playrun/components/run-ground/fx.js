@@ -4,10 +4,10 @@ const { EYE, focal, yOfD, dOfY, pxAt } = require('./lens.js');
 const { rgba, WHITE } = require('./themes.js');
 const { H, rng } = require('./noise.js');
 const { melt, S0 } = require('./ground.js');
-const MAX = { foot: 30, puff: 40, dust: 170, star: 1500, rain: 420, ring: 4, glint: 120 };
+const MAX = { foot: 30, puff: 40, dust: 170, star: 1500, rain: 420, ring: 4, halo: 6, glint: 120 };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 function createFx(make) {
-  const foot = [], puff = [], ring = [], spr = {}, r = rng(77); let n = 0, side = 1, walk = 0, dust = null, star = null, drops = null, glint = null;
+  const foot = [], puff = [], ring = [], halo = [], spr = {}, r = rng(77); let n = 0, side = 1, walk = 0, dust = null, star = null, drops = null, glint = null;
   const soft = c => { const k = String(c); if (spr[k]) return spr[k]; const m = make(64, 64), x = m.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, rgba(c, 1)); g.addColorStop(.35, rgba(c, .55)); g.addColorStop(1, rgba(c, 0)); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return spr[k] = m; };
   const hoop = c => { const k = 'o' + c; if (spr[k]) return spr[k]; const m = make(32, 32), x = m.getContext('2d'); x.strokeStyle = rgba(c, 1); x.lineWidth = 2.6; x.beginPath(); x.arc(16, 16, 13.8, 0, 6.2832); x.stroke(); return spr[k] = m; };
   const push = (a, q, max) => { a.push(q); if (a.length > max) a.shift(); };
@@ -18,14 +18,17 @@ function createFx(make) {
     walked(q, dx, dd, ds) { walk += ds; if (walk < 1.35) return; walk = 0; side = -side; const L = Math.hypot(dx, dd) || 1; push(foot, { X: q.X - dd / L * .7 * side, s: q.s + dx / L * .7 * side, t: 0 }, MAX.foot); },
     puff(q, m, color, y) { for (let i = 0; i < m; i++) push(puff, { X: q.X + (r() - .5) * 1.5, s: q.s + (r() - .5), y: (y || 0) + .3, vx: (r() - .5) * 5, vy: 1.5 + r() * 2.4, vs: (r() - .5) * 4, t: 0, k: y ? .5 : 1, c: color }, MAX.puff); },
     ring(q, v) { push(ring, { X: q.X, s: q.s, t: 0, v: v == null ? 1 : v }, MAX.ring); },
-    get live() { return foot.length + puff.length + ring.length > 0; },
+    /* 贴地的一圈，0.6 秒扩开就没。照原型 ping()：内半径 .8、外半径 1，再乘 big */
+    halo(q, big) { push(halo, { X: q.X, s: q.s, t: 0, big: big || 1 }, MAX.halo); },
+    get live() { return foot.length + puff.length + ring.length + halo.length > 0; },
     step(dt, T) {
       for (let i = foot.length - 1; i >= 0; i--) { foot[i].t += dt; if (foot[i].t > T.life) foot.splice(i, 1); }
       for (let i = puff.length - 1; i >= 0; i--) { const u = puff[i]; u.t += dt; u.vy -= 7 * dt; u.X += u.vx * dt; u.s += u.vs * dt; u.y = Math.max(.2, u.y + u.vy * dt); if (u.t > .6) puff.splice(i, 1); }
       for (let i = ring.length - 1; i >= 0; i--) { ring[i].t += dt * .95; if (ring[i].t > 1) ring.splice(i, 1); }
+      for (let i = halo.length - 1; i >= 0; i--) { halo[i].t += dt / .6; if (halo[i].t >= 1) halo.splice(i, 1); }
       n += dt;
     },
-    clear() { foot.length = puff.length = ring.length = 0; walk = 0; },
+    clear() { foot.length = puff.length = ring.length = halo.length = 0; walk = 0; },
     free() { this.clear(); Object.keys(spr).forEach(k => { spr[k].width = spr[k].height = 1; delete spr[k]; }); dust = star = drops = glint = null; },
     /* 影子。rx、rz 是地面长度 */
     shadow(x, v, q, d, rx, rz, T, a) { if (!(a > 0)) return; const p = flat(x, v, q.X, d, 1), w = rx * p[2], h = rz * p[3]; x.globalAlpha = a; x.drawImage(soft(T.sh), p[0] - w, p[1] - h, w * 2, h * 2); x.globalAlpha = 1; },
@@ -37,6 +40,7 @@ function createFx(make) {
     /* 贴在地上的：脚印、雪上的反光、雨圈、水纹 */
     low(x, v, T, t, cam, a, still) {
       const s0 = cam.s; if (foot.length) { const space = T.kind === 'space'; foot.forEach(q => { const d = q.s - s0; if (d < 4) return; const z = clamp(1 - q.t / T.life, 0, 1) * (space ? 1 + q.t * 1.4 : 1), p = flat(x, v, q.X, d, .26 * z); if (p[2] < .3) return; x.beginPath(); x.ellipse(p[0], p[1], p[2], p[3], 0, 0, 6.2832); if (space) { x.strokeStyle = rgba(T.acc, a * T.step); x.lineWidth = Math.max(.6, p[2] * .11); x.stroke(); } else { x.fillStyle = rgba(T.sh, a * T.step); x.fill(); } }); }
+      halo.forEach(q => { const d = q.s - s0; if (d < 4) return; const z = (.6 + q.t * 1.5) * q.big, o = flat(x, v, q.X, d, z), i = flat(x, v, q.X, d, z * .8); x.beginPath(); x.ellipse(o[0], o[1], o[2], o[3], 0, 0, 6.2832); x.moveTo(i[0] + i[2], i[1]); x.ellipse(i[0], i[1], i[2], i[3], 0, 0, 6.2832); x.fillStyle = rgba(T.acc || T.ac, a * .9 * (1 - q.t)); x.fill('evenodd'); });
       if (T.kind === 'snow') { if (!glint) { glint = []; for (let i = 0; i < 126; i++) for (let j = 0; j < 126 && glint.length < MAX.glint; j++) if (H(i, j) > .9965) glint.push([(i + .5) / 7, (j + .5) / 7, H(i + 3, j + 3) * 40]); }
         const f = focal(v.h), d0 = dOfY(v, v.h); x.fillStyle = WHITE; for (let j = Math.floor((s0 + d0) / 18); j * 18 < s0 + 45; j++) glint.forEach(g => { const d = j * 18 + g[1] - s0; if (d < d0 || d > 45) return; const k = f / d, h = v.w / 2 / k, al = .5 * (.5 + .5 * Math.sin((still ? 0 : t) * 2 + g[2])) * (1 - clamp((d - 10) / 35, 0, 1)) * a; if (al < .03) return; for (let X = g[0] - 36; X < h; X += 18) if (X > -h) { x.globalAlpha = Math.min(1, al * 1.8); x.fillRect(v.w / 2 + X * k, yOfD(v, d), k / 7, Math.max(.6, k / 7 * EYE / d)); } }); x.globalAlpha = 1; }
       if (T.rain) { if (!drops) { drops = []; const f = focal(v.h); [[.95, 0, 29], [1.7, 5, 25]].forEach(([s, o, far]) => { const d0 = dOfY(v, v.h); for (let d = far; d > d0; d -= 1 / s) { const h = v.w / 2 * d / f; for (let X = -h; X < h; X += 1 / s) { const ix = Math.floor(X * s + o), iy = Math.floor((-S0 - d) * s + o), g = H(ix + 3, iy + 3); drops.push([(ix + .5 - o) / s, S0 + (-(iy + .5 - o) / s - S0), s, g, ix, iy]); } } }); while (drops.length > MAX.rain) drops.splice(Math.floor(r() * drops.length), 1); }

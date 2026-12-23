@@ -22,6 +22,11 @@ function createSprites(make, on) {
       const a = petArt(pet, p.act, 'small'), f = p.frame == null ? frameAt(p.act, p.ms || 0) : p.frame, b = C[look].bg;
       return get('shot' + id, 220, 250, a.url, (x, im) => { x.fillStyle = '#fffdf6'; x.fillRect(0, 0, 220, 250); const g = x.createLinearGradient(0, 12, 0, 200); [0, .62, 1].forEach((k, i) => g.addColorStop(k, b[i])); x.fillStyle = g; x.fillRect(12, 12, 196, 190); x.save(); x.beginPath(); x.rect(12, 12, 196, 190); x.clip(); cell(x, im, a, f, 12, 0, 196, 196 * a.h / a.w); x.restore(); });
     },
+    /* 正对着看的二十面骰：外圈六角，中间一面写着数。c = [底, 字, 棱]，取自 skins/ */
+    die(n, c) { return get(['die', n, c].join(), 160, 160, '', x => { const p = (r, a) => [80 + r * Math.sin(a), 82 - r * Math.cos(a)], T = Math.PI / 3, o = [0, 1, 2, 3, 4, 5].map(i => p(76, i * T)), m = [0, 2, 4].map(i => p(45, i * T)), path = a => { x.beginPath(); a.forEach((q, i) => (i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]))); x.closePath(); }, dim = v => { x.fillStyle = 'rgba(0,0,0,' + v + ')'; x.fill(); };
+      path(o); x.fillStyle = c[0]; x.fill(); [[m[0], o[1], m[1], .1], [m[1], o[2], o[3], .3], [m[1], o[3], m[2], .24], [m[2], o[3], o[4], .3], [m[2], o[5], m[0], .06], [m[1], o[1], o[2], .18], [m[2], o[4], o[5], .16]].forEach(q => { path(q.slice(0, 3)); dim(q[3]); });
+      x.strokeStyle = c[2]; x.lineJoin = 'round'; x.lineWidth = 2; x.globalAlpha = .7; path(o); x.stroke(); path(m); x.stroke(); m.forEach((q, i) => [-1, 0, 1].forEach(j => { const e = o[(i * 2 + j + 6) % 6]; x.beginPath(); x.moveTo(q[0], q[1]); x.lineTo(e[0], e[1]); x.stroke(); })); x.globalAlpha = 1;
+      x.fillStyle = c[1]; x.font = '800 38px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n), 80, 84); if (n === 6 || n === 9) x.fillRect(70, 103, 20, 3); }); },
     /* 章的位置、大小照 props.js 的 paper() */
     stamp(src, tall, n) {
       const W = tall ? 200 : 300, H = tall ? 270 : 200;
