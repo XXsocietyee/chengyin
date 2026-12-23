@@ -1,6 +1,7 @@
 分支：dice/gate-1　提交：90744a389a12c07922a8d0a68d3f514b2fe685ad　PR：#687
 结论：不能合（和 #685 同一个严重问题）。#685 已经整个包着这一份，建议关掉这个，只改、只合 #685
 对着：`feat/dice-run` 的 6ee9cebe0
+审完又取了一次：feat 到了 0cbcd3e85，只多了 #680 的后端和合同，没碰小程序；重新试合并，冲突和下面写的一样。这支没有新推送
 试合并：1 个文件冲突，`run-duel/index.wxml` 第一行。留 feat 那行（有 `dz--park`），去掉 `hover-class="…dz--on…"`
 跑过：这份改到的组件（run-die、run-win、run-duel、run-feel）和引用它们的旧测试，共 25 份 → 247 过、0 红。体积 pages/play 不变，playrun 少 0.2 KB
 没跑：开发者工具、真机

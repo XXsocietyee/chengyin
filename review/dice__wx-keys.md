@@ -1,6 +1,7 @@
 分支：dice/wx-keys　提交：7c56ea5fc1e430a76c70806a9c6a25d92604960f　PR：#685
 结论：不能合（现在这样合进去，按骰子上半截甩不出去；另外和最新 feat 冲突，照字面收会把支线文字变成 `[object Object]`）。改完第 1、2 条再合
 对着：`feat/dice-run` 的 6ee9cebe0（已含 #623、#676）
+审完又取了一次：feat 到了 0cbcd3e85，只多了 #680 的后端和合同，没碰小程序；重新试合并，冲突和下面写的一样。这支没有新推送
 跑过：改到的和引用这些文件的旧测试共 144 份 → 1629 过、4 红。4 红都不是这支带来的：题目组的 `m5-0/pet`、`m5-0/shell` 在 feat 上单独跑也红；手写缓动 573 处超过 570，feat 是 582，这支还减了 9，剩下的 3 处在 #623 的 q-shell、q-spell；`action-ledger` 有 3 个按钮找不到来源，都是 #623 的 `dice-plain`（onPlainTap、onStoryPic、onDiceBack）。另单独跑按压、减弱动态、Skyline 登记、样式等价 9 份：没有比 feat 多红的，Skyline 登记由红变绿
 没跑：开发者工具、真机、Skyline
 

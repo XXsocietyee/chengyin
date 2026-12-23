@@ -1,6 +1,7 @@
 分支：dice/m1-g　提交：1000c7ebcbafba66a3d6c105ac19a858b7efad42　PR：#648
 结论：可以合（收好一处冲突）。合了以后玩家看不到变化：外壳还没接线，手机跑不动 WebGL 时换的仍是平面骰子
 对着：`feat/dice-run` 的 6ee9cebe0
+审完又取了一次：feat 到了 0cbcd3e85，只多了 #680 的后端和合同，没碰小程序；重新试合并，冲突和下面写的一样。这支没有新推送
 试合并：1 个文件冲突，`run-duel/engine/stage.js` 开头和 `dice()` 两段。两边都要留：
 - `from`、`seen0`、`seenDie` 用 feat 的（要能改，提前挂好停着靠它）；`rgb`、`tallOf` 两行引用留着
 - 开画布、`plain()`、`pick`、`drawn` 用这支的

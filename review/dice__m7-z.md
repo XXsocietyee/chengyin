@@ -1,6 +1,7 @@
 分支：dice/m7-z　提交：f3b6de6c808383fbdbc6fc248b64ec6cbd96370a　PR：#694
 结论：可以合（没有要拦的；三条记后补）
 对着：`feat/dice-run` 的 6ee9cebe0（已含 #623、#676）
+审完又取了一次：feat 到了 0cbcd3e85，只多了 #680 的后端和合同，没碰小程序；重新试合并，冲突和下面写的一样。这支没有新推送
 试合并：没有冲突
 跑过：改到的和引用这些文件的旧测试共 65 份 → 689 过、0 红、1 份跳过（原来就跳）；另单独跑 `play-chapter-flip-async-1209`、`package-graph-shipped`、`play-package-split-guard` → 20 过、1 红，红的是合计那条，feat 自己也红
 没跑：开发者工具、真机、弱网真机
