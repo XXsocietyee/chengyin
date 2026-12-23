@@ -72,7 +72,8 @@ function backPlan(b, hasNote) {
   const chs = rows ? rows * 26 + 14 : 0;
   const foot = hasNote || b.photos.length ? 68 : 0;
   const left = 388 - chs - foot;
-  return { cols, chapterW: cols === 2 ? 132 : 268, mapH: b.map ? Math.max(80, Math.min(190, left)) : 0, footTop: 420 - 16 - 62 };
+  const mapH = b.map ? Math.max(80, Math.min(230, left)) : 0;
+  return { cols, chsTop: 16 + (mapH ? mapH + 14 : 0), chapterW: cols === 2 ? 132 : 268, mapH, footTop: 420 - 16 - 62 };
 }
 
 /* ---------- 示范：落稳以后一次，五秒没碰再一次，一碰就停 ---------- */

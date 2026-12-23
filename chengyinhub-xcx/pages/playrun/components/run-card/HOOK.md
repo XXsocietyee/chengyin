@@ -1,0 +1,18 @@
+# run-card 接线（给 M0 / base 组）
+- 故事页结局「收下…的纪念」点了以后，盖一层 `<run-card show look pal reduced pet petName run data bind:done bind:act bind:feel>`，铺满整屏；底下的天空和材质由页面画，组件自己不铺底。
+- `data`：任务书那一份，另加几个可以不给的字段：
+  - `kicker`（「通关」）、`take`（「收下最后一张签」）：卡上面两行。
+  - `font`：手写体用 `wx.loadFontFace` 装好以后的名字，`scopes` 要含 `native`，画布才用得上。没到先画，到了把名字补进 `data`，会重画一次。
+  - `back`：`{ map, chapters:[章名], photos:[图], note }`，背面原来的记录；`map` 是一张图的地址。
+  - `pet.frame`：第几格（8 列 2 行的序列图，`cheer`、`sad` 都是），或 `{col,row,cols,rows}`；不给就当 `img` 是单独一张。`pet.mood`：`cheer` 或 `sad`，由页面按 `run.ending.version` 给。
+- `dice` 直接传服务器的 `[run.start, run.mid, run.end]`（空的去掉）；`serial` 用 `run.card.serial`，`date` 用 `run.card.completedAt`，`said` / `sideSaid` 用 `run.echo` 里最后一句 / `stop:0` 那句。
+- 事件：
+  - `done`：卡落稳，只发一次。
+  - `act {type:'share', payload:{path}}`：分享图已画好（900×1260 本地临时图），页面拿去分享或存相册。画着的时候再点不会重画；同一张卡第二次点直接给同一张。
+  - `act {type:'share-failed'}`：没画成，页面提示一句，按钮已经能再点。
+  - `act {type:'again'}`、`act {type:'record'}`。
+  - `feel {name}`：`card-in` 进场、`card-flip` 轻点翻面、`card-snap` 松手吸住。
+- 空样子：没图 → 顶上一层强调色；没写过话 → 印刷体的 `closing`；都没有 → 空着；骰子没有 `ok` → 素色，没有数 → 不写数。
+- 结算面板（`recapSheet` 数据格下面）：`<run-card-trio show look pal data="{{ {dice, said, font} }}">`，路径 `run-card/trio/index`，宽 300px。
+- `die-mini.js`：`paint(ctx, {x, y, size, rot}, die, palette(dieBase, 'line' | 'card'))`，`x,y` 是中心，`rot` 是度。正文里那颗用 `'line'`。
+- 等两样合进来：`draw.js` 第 8 行换成 `../story-echo/ink.js`，删 `_stub-ink.js`；`_stub-skin.js` 换成 `playrun/skins/`。
