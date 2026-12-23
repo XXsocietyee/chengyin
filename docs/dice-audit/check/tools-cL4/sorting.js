@@ -1,5 +1,5 @@
 const {duo}=require('./lib.js');const [look,mode='main',pal='default']=process.argv.slice(2);
-const three=mode==='three',I=[['写着名字的课本',0],['磨花了的硬币',1],['绣着地址的手帕',0],['单只的旧手套',three?2:1]],B=three?['找得到','找不到','说不准']:['找得到','找不到'];
+const three=mode==='three'||mode==='second',I=[['写着名字的课本',0],['磨花了的硬币',1],['绣着地址的手帕',0],['单只的旧手套',three?2:1]],B=three?['找得到','找不到','说不准']:['找得到','找不到'];
 const web={k:'sorting',q:'哪些还找得到主人？',b:B,o:I,ok:'手帕上绣的是阿禾的地址：河对岸，十七号。',no:'有一件放错了边。',h:['看看有没有写字。']};
 const o={name:`sorting-${look}-${mode}`,kind:'sorting',look,pal,web,reduced:mode==='reduced',nogl:mode==='nogl',mini:{name:'sorting',no:web.no,opt:{kit:{bins:B.map((l,i)=>({id:'b'+(i+1),label:l}))},answer:{cats:B.map((_,i)=>'b'+(i+1)),placement:Object.fromEntries(I.map((x,i)=>['i'+(i+1),'b'+(x[1]+1)]))}}}};
 async function main(S){
@@ -25,6 +25,8 @@ async function main(S){
   await S.go(1200);S.notes={bad:await S.say('bad',3)};await walk(await line(-1),700,'x');await S.go(400);await pull(800,240);await S.up();await S.tillRead();await S.go(5000);S.notes.ok=await S.say('ok',3);S.notes.ok2=await S.say('ok2',2);
  } else if(mode==='first'){
   await S.go(1200);await walk(await line(-1),900,'x');await S.go(400);await pull(800,240);await S.up();S.full=true;await S.tillRead();S.zero();await S.film('52一次对',[300,900,1500,1900,2500,3300]);
+ } else if(mode==='second'){
+  await S.go(1200);await walk(await line(-1),900,'x');await S.go(400);await pull(800,240);await S.up();await S.wait(v=>v.st==='done');await S.wait(v=>v.round===1&&v.st==='draw');await S.go(700);await walk(await line(-1),700,'57第二轮第一笔',[3]);await S.go(300);await S.shot('57第二轮第一笔·松手');await walk(await line(-1),700,'57第二轮第一笔·再划',[3]);await S.go(300);await S.shot('57第二轮第一笔·再划完');
  } else if(mode==='nogl'){
   await S.go(1200);await S.shot('56没显卡·打开');await walk(await line(-1),900,'56没显卡',[6]);await S.go(400);await pull(800,240);await S.shot('56没显卡·拉');await S.up();S.full=true;await S.tillRead();await S.go(300);await S.shot('56没显卡·完');await S.go(1500);await S.shot('56没显卡·读');
  } else if(mode==='reduced'){

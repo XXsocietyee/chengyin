@@ -11,35 +11,35 @@
   "status": "一样",
   "diff": "拖着、停住、松手每一格位置差不超过 1.7 像素，让开和歪的角度也一样。震动没验：网页末世 12、城市 6、纸本 4、星尘不震；小程序四套都震中等一下（16～39 档），偏重，星尘多震",
   "shot": "shots/cL4-02.jpg",
-  "code": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:49"
+  "code": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:52"
  },
  {
   "id": "L4-003",
   "status": "差",
-  "diff": "网页工具一直贴着手，按下 528 毫秒时已过第一条缝（y 435）；小程序一样的手势在第一条缝前顿住（y 374），第一条缝晚约 0.45 秒才裂，1.3 秒左右追平。另外排过一次以后，小程序工具停的位置比网页低 12 像素（325 对 313）。沿途轻震两边都有",
+  "diff": "网页工具一直贴着手，按下 528 毫秒时已过第一条缝（y 435）；小程序一样的手势停在第一条缝前（y 374），784 毫秒还在那，约 1 秒才追上，第一条缝晚约半秒裂开。服务器在截图里是马上回的，真网更久。另外排过一次后工具停的位置比网页低 12 像素（325 对 313）",
   "shot": "shots/cL4-03.jpg",
-  "code": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:170"
+  "code": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:182"
  },
  {
   "id": "L4-004",
   "status": "一样",
   "diff": "裂开的样子和缝的大小四套都一样，最后张开 20 像素对 19.8。第一条缝晚裂算在 L4-003。震动没验：网页 18-30-18，小程序两下中等，数对得上",
   "shot": "shots/cL4-05.jpg",
-  "code": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:189"
+  "code": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:202"
  },
  {
   "id": "L4-005",
   "status": "一样",
   "diff": "捋完再判，条留在原位；约 6 秒后自己散，都在 7.3～7.7 秒这一格之间散掉",
   "shot": "shots/cL4-06.jpg",
-  "code": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:262"
+  "code": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:282"
  },
  {
   "id": "L4-006",
   "status": "差",
   "diff": "痕迹散的快慢一样；散的时候工具不一样：网页工具先贴在最后一条底边（y 659）等痕迹散完再弹回，小程序立刻往上走，220 毫秒时已到 y 368",
   "shot": "shots/cL4-07.jpg",
-  "code": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:270"
+  "code": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:287"
  },
  {
   "id": "L4-007",
@@ -60,14 +60,14 @@
   "status": "差",
   "diff": "开场往下探 26 像素、0.95 秒一样。但网页只在开场探一次；小程序之后每 6.4 秒自己提起一条往旁边让，再放回（6.5、12.9、19.3 秒各一次），网页没有这个",
   "shot": "shots/cL4-01.jpg",
-  "code": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:404"
+  "code": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:423"
  },
  {
   "id": "L4-010",
   "status": "差",
-  "diff": "网页走过一条就松手，工具停在那里不算交，2 秒后还在原处；小程序一离开起点就把顺序交出去，松手后工具自己捋到底并判错，玩家白掉一颗心。没过缝就松手也一样会被交掉",
+  "diff": "没过缝松手一样，停在原处、不算交。过了缝松手不一样：网页停在手松开的地方（y 421）、缝裂开，再挪条就算错一次、条能动；小程序手快时停在第一条缝前（y 373）不再往下，看不到裂缝，这时条怎么拖都不动，外壳却已经是判错状态，只有再拿起工具捋才能走下去",
   "shot": "shots/cL4-11.jpg",
-  "code": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:136"
+  "code": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:104"
  },
  {
   "id": "L4-011",
@@ -81,7 +81,7 @@
   "status": "差",
   "diff": "拖、捋、裂、合都直接到位，一样。但小程序一打开就有一条静止地往下错开 42 像素，盖住下一条的上半截，字被挡住，手碰了才归位；网页是整齐的",
   "shot": "shots/cL4-15.jpg",
-  "code": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:404"
+  "code": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:339"
  },
  {
   "id": "L4-013",
@@ -114,14 +114,14 @@
  {
   "id": "L4-017",
   "status": "一样",
-  "diff": "气泡里的字读出来一字不差。宠物进来得比网页晚，见总结",
+  "diff": "气泡里的字读出来一字不差。出现的时间不一样：答错过又答对时，网页宠物马上进来、约 0.9 秒开口，小程序 1.5～1.9 秒才进画面、约 2.3 秒开口",
   "shot": "shots/cL4-17.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-order/pet.js:18"
  },
  {
   "id": "L4-018",
   "status": "一样",
-  "diff": "气泡里的字读出来一字不差。宠物进来得比网页晚，见总结",
+  "diff": "气泡里的字读出来一字不差。时间同 L4-017",
   "shot": "shots/cL4-17.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-order/pet.js:18"
  },
@@ -158,124 +158,124 @@
   "status": "差",
   "diff": "网页是单独一个小按钮「我闻到一条线索」，放在「提示」右边，宠物不开口；小程序没有这个按钮，还是宠物旁边的气泡，压在最后一条的下沿和工具左边。都能在约 7 秒后走",
   "shot": "shots/cL4-16.jpg",
-  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:15"
+  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:14"
  },
  {
   "id": "L4-024",
   "status": "没做",
-  "diff": "网页把工具拿回去以后，宠物约 0.2 秒内抬起头、睁眼，头顶高约 20 像素；小程序一直垂着头。外壳里没有接这一步，三条分支都搜过",
+  "diff": "网页把工具拿回去以后，宠物马上抬起头睁开眼；小程序一直垂着头。外壳里没有接这一步，三条分支都搜过",
   "shot": "shots/cL4-07.jpg",
-  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/index.js:170"
+  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/index.js:184"
  },
  {
   "id": "L4-025",
   "status": "一样",
-  "diff": "四套主题左整张、右几条、撕口形状都一样；连线以 origin/dice/m5-3 为准",
+  "diff": "四套主题左整张、右几条、撕口形状都一样（题目 dice/m5-3，已合进 questions-integ）",
   "shot": "shots/cL4-21.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-match/engine/draw.js:1"
  },
  {
   "id": "L4-026",
   "status": "一样",
-  "diff": "0.6 秒后撕开，一条条错开，每格位置差不超过 2.7 像素，差在各自随机的松紧（m5-3）",
+  "diff": "0.6 秒后撕开，一条条错开，每格位置差不超过 2.7 像素，差在各自随机的松紧（题目 dice/m5-3，已合进 questions-integ）",
   "shot": "shots/cL4-20.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-match/engine/model.js:270"
  },
  {
   "id": "L4-027",
   "status": "一样",
-  "diff": "靠近时返潮、铁屑弯过去、灯亮一点都在，离茬口的距离一样（m5-3）",
+  "diff": "靠近时返潮、铁屑弯过去、灯亮一点都在，离茬口的距离一样（题目 dice/m5-3，已合进 questions-integ）",
   "shot": "shots/cL4-23.jpg",
-  "code": "chengyinhub-xcx/pages/playrun/components/q-match/engine/model.js:275"
+  "code": "chengyinhub-xcx/pages/playrun/components/q-match/engine/model.js:281"
  },
  {
   "id": "L4-028",
   "status": "没验",
-  "diff": "震动，数对得上：网页 10，小程序轻一下（15 以内那一档），时刻一样。真机没试（m5-3）",
+  "diff": "震动，数对得上：网页 10，小程序轻一下（15 以内那一档），时刻一样。真机没试（题目 dice/m5-3，已合进 questions-integ）",
   "shot": "",
   "code": "chengyinhub-xcx/pages/playrun/components/q-match/engine/model.js:63"
  },
  {
   "id": "L4-029",
   "status": "一样",
-  "diff": "服务器马上回时，四套等的时间和网页一样（对图、对震动时刻都对上）；网慢时小程序会一直贴着轻轻起伏，不露对错（m5-3）",
+  "diff": "服务器马上回时，四套等的时间和网页一样（对图、对震动时刻都对上）；网慢时小程序会一直贴着轻轻起伏，不露对错（题目 dice/m5-3，已合进 questions-integ）",
   "shot": "shots/cL4-25.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-match/engine/model.js:10"
  },
  {
   "id": "L4-030",
   "status": "一样",
-  "diff": "四套长合的过程逐格一样（图 25～28）。震动没验：22 对中等一下，数对得上（m5-3）",
+  "diff": "四套长合的过程逐格一样（图 25～28）。震动没验：22 对中等一下，数对得上（题目 dice/m5-3，已合进 questions-integ）",
   "shot": "shots/cL4-26.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-match/engine/model.js:81"
  },
  {
   "id": "L4-031",
   "status": "一样",
-  "diff": "按着抖、松手弹开，位置差 2.6 像素以内，四套都看过（图 24、29、30、31）。震动没验：数不同，网页抖 8-20-8-20-8、弹开 12，末世 30；小程序抖是两下中等，弹开那一下不震（m5-3）",
+  "diff": "按着抖、松手弹开，位置差 2.6 像素以内，四套都看过（图 24、29、30、31）。震动没验：数不同，网页抖 8-20-8-20-8、弹开 12，末世 30；小程序抖是两下中等，弹开那一下不震（题目 dice/m5-3，已合进 questions-integ）",
   "shot": "shots/cL4-24.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-match/engine/model.js:94"
  },
  {
   "id": "L4-032",
   "status": "差",
-  "diff": "从那一行往外走、合成整张、往右挪 9 像素，时刻都一样。少一句：网页回到故事后那张卡给读屏念「答对 · 全部连上」，小程序三条分支里都没有这句；画面上看不出（m5-3）",
+  "diff": "从那一行往外走、合成整张、往右挪 9 像素，时刻都一样。少一句：网页回到故事后那张卡给读屏念「答对 · 全部连上」，小程序三条分支里都没有这句；画面上看不出（题目 dice/m5-3，已合进 questions-integ）",
   "shot": "shots/cL4-32.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-match/index.js:135"
  },
  {
   "id": "L4-033",
   "status": "一样",
-  "diff": "加一条「登记簿」试过，最后一起淡掉，快慢一样（m5-3）",
+  "diff": "加一条「登记簿」试过，最后一起淡掉，快慢一样（题目 dice/m5-3，已合进 questions-integ）",
   "shot": "shots/cL4-33.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-match/engine/model.js:355"
  },
  {
   "id": "L4-034",
   "status": "差",
-  "diff": "点右再点左、自己过去碰，时刻一样。点选右边那条时，网页原地不动只抬起影子，小程序往茬口多探 7 像素（11 对 18）。小程序注释写明是故意的（m5-3）",
+  "diff": "点右再点左、自己过去碰，时刻一样。点选右边那条时，网页原地不动只抬起影子，小程序往茬口多探 7 像素（11 对 18）。小程序注释写明是故意的（题目 dice/m5-3，已合进 questions-integ）",
   "shot": "shots/cL4-34.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-match/engine/model.js:338"
  },
  {
   "id": "L4-035",
   "status": "差",
-  "diff": "第一次 2.3 秒往左探，一样。网页以后每 5 秒再探一次（7.3、12.3、17.3 秒），小程序 21 秒里再也没有动过：外壳有再叫，但画面停着、钟没走，动作刚开始就过期了（m5-3）",
+  "diff": "第一次 2.3 秒往左探，一样。网页以后每 5 秒再探一次（7.3、12.3、17.3 秒），小程序 21 秒里再也没有动过：外壳有再叫，但画面停着、钟没走，动作刚开始就过期了（题目 dice/m5-3，已合进 questions-integ）",
   "shot": "shots/cL4-22.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-match/engine/model.js:393"
  },
  {
   "id": "L4-036",
   "status": "一样",
-  "diff": "推一下往右让，回弹的数两边都是 0.18、0.05（m5-3）",
+  "diff": "推一下往右让，回弹的数两边都是 0.18、0.05（题目 dice/m5-3，已合进 questions-integ）",
   "shot": "shots/cL4-35.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-match/engine/model.js:166"
  },
  {
   "id": "L4-037",
   "status": "差",
-  "diff": "网页反馈四行时整张往下让 32 像素，字和纸不叠；小程序纸不动，反馈做成一块深色底盖在上面，压住第一行上沿约 35 像素（m5-3）",
+  "diff": "网页反馈四行时整张往下让 32 像素，字和纸不叠；小程序纸不动，反馈做成一块深色底盖在上面，压住第一行上沿约 35 像素（题目 dice/m5-3，已合进 questions-integ）",
   "shot": "shots/cL4-36.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:13"
  },
  {
   "id": "L4-038",
   "status": "一样",
-  "diff": "每条每行都有按钮，按了能连上；小程序念得更全：「收音机，拿着」「第 1 行：…，连着：…」。小程序只在手机开了读屏时才出现（m5-3）",
+  "diff": "每条每行都有按钮，按了能连上；小程序念得更全：「收音机，拿着」「第 1 行：…，连着：…」。小程序只在手机开了读屏时才出现（题目 dice/m5-3，已合进 questions-integ）",
   "shot": "shots/cL4-37.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-match/index.js:27"
  },
  {
   "id": "L4-039",
   "status": "一样",
-  "diff": "条、对、错都直接到位，成品一样（m5-3）",
+  "diff": "条、对、错都直接到位，成品一样（题目 dice/m5-3，已合进 questions-integ）",
   "shot": "shots/cL4-38.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-match/engine/model.js:340"
  },
  {
   "id": "L4-040",
   "status": "一样",
-  "diff": "气泡里的字读出来一字不差",
+  "diff": "气泡里的字读出来一字不差。开口比网页早约 0.6 秒：小程序一走到就说、就欢呼，网页等星星落好（1.5 秒）",
   "shot": "shots/cL4-39.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-match/pet.js:5"
  },
@@ -331,14 +331,14 @@
  {
   "id": "L4-048",
   "status": "没做",
-  "diff": "网页欢呼完转过身，背对着看成品 1.3 秒（到「继续」亮起后约 3.7～4.5 秒）；小程序一直正面站着。pet.js 里写了 turn，外壳没有人用它（m5-3）",
+  "diff": "网页欢呼完转过身，背对着看成品 1.3 秒（「继续」亮起后约 4 秒）；小程序从头到尾正面站着。q-match/pet.js 写的是 turn，外壳只认 hop 和 spin，没人用它（题目 dice/m5-3，已合进 questions-integ）",
   "shot": "shots/cL4-40.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-match/pet.js:12"
  },
  {
   "id": "L4-049",
   "status": "差",
-  "diff": "最下面一行有三行字、底下不够 46 像素时，网页宠物缩到约一半（宽 44）贴在右下角；小程序不缩（宽 84），头和气泡盖住最后一行字。平时小程序也大一圈（宽 84 对 75）（m5-3）",
+  "diff": "最下面一行有三行字、底下不够 46 像素时，网页宠物缩到约一半（宽 44）贴在右下角；小程序不缩（宽 84），头和气泡盖住最后一行字。平时小程序也大一圈（宽 84 对 75）（题目 dice/m5-3，已合进 questions-integ）",
   "shot": "shots/cL4-41.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-match/pet.js:10"
  },
@@ -359,7 +359,7 @@
  {
   "id": "L4-052",
   "status": "一样",
-  "diff": "字、大小、位置一样。纸本图上小程序的类名偏粗，是截图时字体没给粗细造成的，真机再看一眼",
+  "diff": "字、大小、粗细、位置一样，四套都看过",
   "shot": "shots/cL4-46.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-sorting/draw.js:48"
  },
@@ -380,15 +380,15 @@
  {
   "id": "L4-055",
   "status": "差",
-  "diff": "裂到底、金线走完的快慢一样。两处小差：网页一裂开「提示」就没了，小程序多留约 1 秒；网页卡片给读屏念「答对 · 分清 4 条」，小程序三条分支都没有。震动没验：14-50-24 对轻加中等",
+  "diff": "裂到底、金线走完、提示收掉的时刻都一样。少一句：网页卡片给读屏念「答对 · 分清 4 条」，小程序三条分支都没有，画面上看不出。震动没验：14-50-24 对轻加中等",
   "shot": "shots/cL4-48.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-sorting/model.js:322"
  },
  {
   "id": "L4-056",
   "status": "差",
-  "diff": "分轮和最后拼的那张一样。两处差：第一轮拉开时手指按着的透明按钮被拿掉，松手的消息没收到，第二轮第一笔划了没反应，要再划一次（浏览器里必现，真机要试）；拼整张时网页两张叠着换、约 1.5 秒已看到，小程序先淡没再淡出，晚约 0.4 秒",
-  "shot": "shots/cL4-50.jpg",
+  "diff": "分轮和最后拼的那张样子一样。两处差：第一轮拉开以后，第二轮第一笔划了完全没反应，要再划一次才行（图 72 只有小程序：左两格第一笔，右两格再划；网页第一笔就能划。浏览器里两次都这样，像是手按着的透明按钮被拿掉、没收到松手，真机要试）；拼整张时网页新旧两张叠着换，小程序先淡没再淡出，晚约 0.4 秒看到（图 51）",
+  "shot": "shots/cL4-72.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-sorting/index.js:107"
  },
  {
@@ -403,21 +403,21 @@
   "status": "差",
   "diff": "绕法一样，时间不一样：网页 2.7 秒开始绕、每 7.8 秒一轮；小程序 5.3 秒才开始、每 6.4 秒一轮",
   "shot": "shots/cL4-53.jpg",
-  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/index.js:100"
+  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/index.js:109"
  },
  {
   "id": "L4-059",
   "status": "一样",
   "diff": "起笔圆点大小 6～9 像素来回，每格差 0.4 以内",
   "shot": "shots/cL4-43.jpg",
-  "code": "chengyinhub-xcx/pages/playrun/components/q-sorting/model.js:632"
+  "code": "chengyinhub-xcx/pages/playrun/components/q-sorting/model.js:634"
  },
  {
   "id": "L4-060",
   "status": "一样",
   "diff": "每句一个按钮、念出在哪一边，划满后有「分开」，按了能裂开。小程序没划满时那个按钮念「左边…，右边…」",
   "shot": "shots/cL4-54.jpg",
-  "code": "chengyinhub-xcx/pages/playrun/components/q-sorting/model.js:662"
+  "code": "chengyinhub-xcx/pages/playrun/components/q-sorting/model.js:664"
  },
  {
   "id": "L4-061",
@@ -431,7 +431,7 @@
   "status": "一样",
   "diff": "线直接到位，不自己绕，一样。之后宠物晚约 1.5～2 秒才站上「继续」，网页是马上",
   "shot": "shots/cL4-56.jpg",
-  "code": "chengyinhub-xcx/pages/playrun/components/q-sorting/model.js:497"
+  "code": "chengyinhub-xcx/pages/playrun/components/q-sorting/model.js:499"
  },
  {
   "id": "L4-063",
@@ -457,7 +457,7 @@
  {
   "id": "L4-066",
   "status": "一样",
-  "diff": "气泡里的字读出来一字不差",
+  "diff": "气泡里的字读出来一字不差。开口比网页早约半秒",
   "shot": "shots/cL4-57.jpg",
   "code": "chengyinhub-xcx/pages/playrun/components/q-sorting/pet.js:5"
  },
@@ -494,7 +494,7 @@
   "status": "差",
   "diff": "都拽两下、约 0.9 秒。网页整个身子左右挪 8 像素加歪几度；小程序是歪一下，左右只动 3～4 像素，而且先往反方向，几乎看不出在使劲",
   "shot": "shots/cL4-58.jpg",
-  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:30"
+  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:32"
  },
  {
   "id": "L4-072",
@@ -554,10 +554,10 @@
  },
  {
   "id": "L4-080",
-  "status": "差",
-  "diff": "写过的句子排回来、位置和时刻一样。下面那段回复的第一行「结局 · 她自己来拿」网页是粗体，小程序和正文一样细（末世、城市都看到）",
+  "status": "一样",
+  "diff": "写过的句子按顺序排回来，位置和时刻一样，下面结局名是粗体也一样",
   "shot": "shots/cL4-67.jpg",
-  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:22"
+  "code": "chengyinhub-xcx/pages/playrun/components/q-story/engine/model.js:361"
  },
  {
   "id": "L4-081",
@@ -597,9 +597,9 @@
  {
   "id": "L4-086",
   "status": "差",
-  "diff": "网页约 1.9 秒进画面，走 1.15 秒，站定就低头闻。小程序约 1.6 秒进来、只走 0.7 秒，站定后先张开手做「说话」的样子约 1.7 秒，4 秒以后才低头；闻的时候低头也晚了 1.5 秒以上",
+  "diff": "网页约 1.9 秒进画面、走 1.15 秒，站定就低头闻。小程序约 1.6 秒进来、只走约 0.7 秒，站定后先张开手做说话的样子约 1.7 秒，4 秒以后才低头，晚 1.5 秒以上。外壳传了慢走和闻一闻，run-pet 没有认这两个",
   "shot": "shots/cL4-70.jpg",
-  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/index.js:175"
+  "code": "chengyinhub-xcx/pages/playrun/components/q-shell/index.js:199"
  },
  {
   "id": "L4-087",

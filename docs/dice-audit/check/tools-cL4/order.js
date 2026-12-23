@@ -26,7 +26,7 @@ async function main(S){
  } else if(mode==='half'){
   const g=v.geo,p=await tool();S.zero();await S.down(p);await S.move([p[0],p[1]+22],160);await S.shot('09半路·没过缝');await S.up();await S.film('09半路·松手',[300,500,900]);
   await S.go(1200);S.zero();const p2=await tool();await S.down(p2);await S.move([p2[0],g.top+g.h*1.5],600);await S.shot('09半路·过了一条');await S.up();await S.film('09半路·松手2',[700,900,1300,2000]);
-  S.notes={aria:await S.aria()};
+  await S.down(row(g,3));await S.move(row(g,2),260);await S.shot('09半路·再挪条');await S.up();await S.go(500);await S.shot('09半路·挪完');S.notes={order:(await S.peek()).s.map(s=>s[0]),fault:(await S.peek()).fault};
  } else if(mode==='tight'){
   await swipe(1000,'x',[]);S.zero();await S.film('10太挤·第一次',[1500,2200,3000]);await S.go(7000);await swipe(1000,'x',[]);S.zero();await S.film('10太挤·第二次',[1500,2200,3000,8000,9200]);
  } else if(mode==='noword'){
