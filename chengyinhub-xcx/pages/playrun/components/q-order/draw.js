@@ -10,6 +10,7 @@ const { createStrips, palette, rgba } = require('./strips.js');
 const { paintTool, spark } = require('./tool.js');
 
 const { clamp: cl, smooth: sm, mix, mixHex, fb } = u;
+const FAINT = 0.4; // 没有大词时痕迹垫在字底下，淡一点，字照样读得清
 const BELOW = 40; // 掉下去的工具可以露到 bottom 下面一点
 
 // 画布盖住组件里的哪一块（px）。组件和截图都用它定大小
@@ -36,7 +37,7 @@ function createOrder(o) {
     return t;
   };
   const ruler = make(8, 8).ctx;
-  const G = layout(data.items.map((x) => x.label), area, m, C.face, (font, s) => pen.width(ruler, s, font));
+  const G = layout(data.items.map((x) => x.label), area, m, C.face, (font, s) => pen.width(ruler, s, font), data.hasWord === false);
   Object.assign(G, { C, K, make, reduced: !!reduced });
   const { W, h, H, n, top, cx } = G;
   const S = createStrips(G);
@@ -138,11 +139,11 @@ function createOrder(o) {
     return t;
   }
   function setWord(w) {
-    if (!word) word = put(w, (s) => s.slot);
+    if (!word && !G.bare) word = put(w, (s) => s.slot);
   }
   // 答错过：每条露出自己该有的那一段，之后跟着条走
   function setPeek(p) {
-    if (!p || !p.text || word || o.solved) return;
+    if (!p || !p.text || word || o.solved || G.bare) return;
     peeked = true;
     put(p.text, (s) => p.at[s.id]);
   }
@@ -214,7 +215,7 @@ function createOrder(o) {
     }
     c.drawImage(p.base, -P, -P, w, hh);
     if (p.last >= 0) {
-      const a = s.a * (g.clr ? cl(g.clr) : 1);
+      const a = s.a * (g.clr ? cl(g.clr) : 1) * (G.bare ? FAINT : 1);
       c.globalAlpha = a;
       c.drawImage(p.rev, G.rx, -P, G.rw, hh);
       if (p.halo && !s.dead) {
@@ -319,9 +320,10 @@ function createOrder(o) {
       r += Math.sin(T * 3.4) * 0.035;
     }
     c.save();
-    c.globalAlpha = a;
+    c.globalAlpha = a * model.faint();
     c.translate(t.x, y);
     c.rotate(r);
+    c.scale(G.ts, G.ts);
     c.drawImage(art.canvas, -art.x, -art.y, art.w, art.h);
     if (m === 'cyber') {
       const lit = using || g.ph === 'show' || g.demo;
@@ -427,7 +429,7 @@ function createOrder(o) {
     });
     setPeek(data.peek);
     const f = data.first && data.first[{ stardust: 'song', cyber: 'line' }[C.mat] || 'kai'];
-    if (f && f.length && !peeked && g.s[0].slot === 0) jobs.push(() => { S.firstJob(lone = parts[0], f); });
+    if (f && f.length && !G.bare && !peeked && g.s[0].slot === 0) jobs.push(() => { S.firstJob(lone = parts[0], f); });
   }
   clock.kick(tick);
 

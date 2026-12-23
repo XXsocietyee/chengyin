@@ -27,7 +27,8 @@ function table(env, kit, opt) {
   say.style.top = `${y0 + 10}px`;
   let state = { run: RUN, stop: 2 }, fail = 0, phase = 'play', play = null;
   const data = () => contract.question(kit, env.look, state);
-  const area = { w: W, h: H, top: y0 + 46, bottom: H - 40, dpr: env.dpr };
+  const area = o.area ? Object.assign({}, o.area(W), { dpr: env.dpr }) : { w: W, h: H, top: y0 + 46, bottom: H - 40, dpr: env.dpr };
+  if (o.area) { q.style.top = `${area.top - 87}px`; say.style.top = `${area.top - 40}px`; }
   const el = {}, clock = Clock({ clock: env.clock, reduced: env.reduced });
   const node = (k, css) => { if (!el[k]) { el[k] = env.root.ownerDocument.createElement('div'); env.root.appendChild(el[k]); } el[k].style.cssText = `position:absolute;${css}`; return el[k]; };
   const FONT = 'text-align:center;font-family:CyMaShan,STKaiti,"Kaiti SC",KaiTi,serif;';
@@ -88,7 +89,7 @@ const answer = (a, b, at) => [[at, (t) => t.pick(a)], [at + 0.2, (t) => t.pick(b
 const BAD = answer('渡', '头', 2.2), GOOD = answer('渡', '口', 2.2);
 
 module.exports = {
-  table,
+  table, script, answer, slotsOf,
   KIT, BOARD, LONG, MAX, PORT, BOARD2,
   scenes: {
     open: { at: [1900], mount: script(KIT, {}, []), proto: { at: 1900 } },

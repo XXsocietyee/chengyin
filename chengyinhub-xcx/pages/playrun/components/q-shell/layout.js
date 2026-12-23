@@ -16,15 +16,19 @@ function stem(q, body, f) {
   return { fs, lh: Math.round(fs * (n <= 40 ? 1.62 : 1.5) * 10) / 10, max: f.qMax };
 }
 const NOH = '，。、；：？！）」』》”’…—,.;:?!)';
-/** 最后一行别只剩一个字：从上一行让一个字下来（网页是 text-wrap: pretty，小程序没有）。只管整句中文，夹着字母数字的量不准，不动 */
+/** 最后一行别只剩一个字：从上一行让一个字下来（网页是 text-wrap: pretty，小程序没有）。字母数字按 0.56 个字宽估；一串字母数字不从中间拆 */
 function tail(text, w, fs) {
-  const c = Array.from(String(text || '')), per = Math.floor(w / fs + 0.01);
-  if (c.length <= per || per < 4 || c.some((x) => x < '\u2000')) return c.join('');
-  let at = 0;
-  while (c.length - at > per) { let n = at + per; while (n > at + 1 && NOH.includes(c[n])) n -= 1; at = n; }
-  const real = c.slice(at).filter((x) => !NOH.includes(x)).length;
-  if (real > 1 || at < 2) return c.join('');
-  return `${c.slice(0, at - 1).join('')}\n${c.slice(at - 1).join('')}`;
+  const c = Array.from(String(text || '')), wide = (x) => (x < '\u2000' ? 0.56 : 1), latin = (x) => x != null && /[A-Za-z0-9]/.test(x), room = w / fs + 0.01;
+  if (room < 4 || c.includes('\n')) return c.join('');
+  let at = 0, use = 0;
+  for (let i = 0; i < c.length; i += 1) {
+    use += wide(c[i]);
+    if (use > room) { let n = i; while (n > at + 1 && (NOH.includes(c[n]) || (latin(c[n]) && latin(c[n - 1])))) n -= 1; at = n; use = c.slice(n, i + 1).reduce((s, x) => s + wide(x), 0); }
+  }
+  const real = c.slice(at).filter((x) => !NOH.includes(x));
+  if (!at || real.length > 1 || at < 2 || latin(real[0])) return c.join('');
+  let cut = at - 1; while (cut > 1 && (NOH.includes(c[cut]) || (latin(c[cut]) && latin(c[cut - 1])))) cut -= 1;
+  return `${c.slice(0, cut).join('')}\n${c.slice(cut).join('')}`;
 }
 const MSG = 44;
 // 题面底边往下多少才是题组件的 top。原型各题自己定的，组件里又各自加了一段，这里减掉，画出来才和原型同高：
@@ -77,10 +81,9 @@ function read(f, at, th, board) {
   const x = (f.w - at.w * k) / 2, y = th ? top : Math.max(top, (floor - at.h * k) / 2), textTop = Math.round(y + at.h * k + 24);
   return { img: { x: x - at.x, y: y - at.y, k }, textTop, textMax: Math.max(0, floor - textTop), textBottom: Math.min(floor, textTop + th) };
 }
-/** 飞回故事：home 是故事里放成品图的位置，页面没给就按原型那张卡的位置 */
-function home(f, at, to) {
-  const t = to && to.w > 0 ? to : { x: f.side, y: 156, w: f.w - f.side * 2 };
-  return { x: t.x - at.x, y: t.y - at.y, k: t.w / at.w };
+/** 飞回故事：to 是行首那颗小记号量出来的位置 {x,y,w,h?}。h 给了就对准它的正中，长宽比不同也不偏 */
+function home(at, to) {
+  const k = to.w / at.w; return { x: to.x - at.x, y: to.y + (to.h ? (to.h - at.h * k) / 2 : 0) - at.y, k };
 }
 /** 答对时宠物站哪：回复下面有地方就站在「继续」上面；没地方就站到它右边，按钮让开（buddy.js good）。mute：那时话在按钮底下那条空里，要 32 高，没有就不说 */
 function stand(f, textBottom, story) {

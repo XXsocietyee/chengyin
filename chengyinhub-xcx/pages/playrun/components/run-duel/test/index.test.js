@@ -27,8 +27,23 @@ test('拎着时页面隐藏：放回手里，不发请求；hold 放开才轮到
   c.set({ pal: 'yellow' }); await wait(60); assert.equal(c._s.flow.st, 'wait'); assert.equal(c._s.scene.pal, 'yellow'); assert.equal(c.data.flat, false); assert.equal(c.cvs.size, 1); def.lifetimes.detached.call(c); await wait(20); assert.deepEqual(left(c), [0]);
 });
 test('物件图：给了用给的，没给、没加载出来用爪印', async () => {
-  const c = mount({ name: 'mid-win', more: { data: { kind: 'mid', icons: { deed: { 1: 'https://x/cup.png' } } } } }); await wait(60); const row = c.data.row, i = row.findIndex(b => b.k === 'deed'); assert.equal(row[i].src, 'https://x/cup.png'); assert.equal(row[i + 1].src, c.data.art.paw); c.onLostPic({ currentTarget: { dataset: { i } } }); await wait(40); assert.equal(c.data.row[i].src, c.data.art.paw); def.lifetimes.detached.call(c);
+  const c = mount({ name: 'mid-win', more: { data: { kind: 'mid', icons: { deed: { 1: '/x/cup.png' } } } } }); await wait(60); const row = c.data.row, i = row.findIndex(b => b.k === 'deed'); assert.equal(row[i].src, '/x/cup.png'); assert.equal(row[i + 1].src, c.data.art.paw); c.onLostPic({ currentTarget: { dataset: { i } } }); await wait(40); assert.equal(c.data.row[i].src, c.data.art.paw); def.lifetimes.detached.call(c);
 });
 test('连演 30 次：画布、程序、贴图、定时器都不涨', async () => {
   const c = mount({ name: 'mid-win', more: { reduced: true } }); for (let i = 0; i < 30; i++) { await wait(12); if (i % 3 === 0 && c._s) c._s.flow.cast(); await wait(4); c._free(); c.set({ show: true }); } def.lifetimes.detached.call(c); await wait(30); assert.ok(left(c).every(n => n === 0)); assert.equal(c._timers.length, 0);
+});
+/* 提前挂好：画布、程序、数字都在挂的时候做；点开的那一刻一样都不许再做 */
+const park = (name, more) => mount({ name, more: Object.assign({ park: true }, more) }), made = c => [...c.cvs.values()].map(v => JSON.stringify(v.live)).join();
+test('挂着：画布和程序都备好，一帧不走，不说话不出手；点开不再建任何东西，第一拍就动，照样演完', async () => {
+  for (const [name, from] of [['first-win', null], ['mid-win', { x: 200, y: 500, r: 40 }]]) {
+    const c = park(name); for (let i = 0; i < 400 && !(c._parked && !c._s.busy); i++) await wait(10); assert.ok(c._s && c._parked, name); assert.equal(c._s.busy, false, '该停下来了'); assert.equal(c.data.hand, false); assert.equal(c.data.bubOn, false); assert.equal(c.ev.length, 0); const cv = [...c.cvs.values()][0]; assert.equal(cv.live.raf || 0, 0, '挂着不许有帧在跑');
+    const s = c._s, was = made(c), t = Date.now(); c.data.data = { kind: CASES[name].kind, from }; c.set({ park: false }); const ms = Date.now() - t; assert.equal(c._s, s, '用的就是挂着的那一份'); assert.equal(s.busy, true); assert.equal(c.cvs.size, 1); await wait(40); assert.equal(made(c).replace(/"raf":\d+/g, ''), was.replace(/"raf":\d+/g, ''), name + ' 点开以后又建了东西'); assert.ok(ms < 30, '点开这一下用了 ' + ms);
+    await wait(1600); assert.equal(s.flow.st, 'wait', name); assert.equal(s.die.body.visible, true); assert.equal(c.data.hand, true); def.lifetimes.detached.call(c); await wait(30); assert.deepEqual(left(c), [0]);
+  }
+});
+test('挂着时幸运变了、换了配色、切后台、没用上就走：都收得干净，点开的是新的', async () => {
+  const c = park('mid-win'); await wait(120); const a = c._s, run = JSON.parse(JSON.stringify(c.data.run)); c.set({ run }); assert.equal(c._s, a, '内容没变不重挂'); run.stat.luck += 1; c.set({ run: JSON.parse(JSON.stringify(run)) }); await wait(120); assert.notEqual(c._s, a); assert.ok(c._parked);
+  c.set({ pal: 'yellow' }); await wait(120); assert.equal(c._s.scene.pal, 'yellow'); def.pageLifetimes.hide.call(c); def.pageLifetimes.show.call(c); assert.equal(c._s.busy, false, '回到前台还是停着'); c.set({ park: false }); await wait(1500); assert.equal(c._s.flow.st, 'wait'); assert.equal(c._s.flow.luck, run.stat.luck); def.lifetimes.detached.call(c); await wait(30); assert.ok(left(c).every(n => n === 0));
+  for (const ms of [0, 2, 20, 90]) { const d = park('mid-win'); await wait(ms); d.set({ show: false }); await wait(20); assert.ok(!d._s); def.lifetimes.detached.call(d); await wait(20); assert.ok(left(d).every(n => n === 0), ms + ''); }
+  const e = park('mid-win'); e.set({ park: false }); await wait(1500); assert.equal(e._s.flow.st, 'wait', '还没挂好就点了，照常打开'); def.lifetimes.detached.call(e); await wait(30); assert.ok(left(e).every(n => n === 0));
 });

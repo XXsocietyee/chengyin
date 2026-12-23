@@ -28,3 +28,8 @@ test('题面不收手势；放不下才换成能滚的，不回弹', () => {
   assert.match(wx, /<view wx:else class="qs__q"/);
   assert.match(ss, /\.qs__q\{[^}]*pointer-events:none/); assert.match(ss, /\.qs__q\.is-roll\{pointer-events:auto\}/);
 });
+test('题前说明放进题面；带资料图的先用现有画面', () => {
+  const Q = require(path.join(C, 'q-shell/contract.js')), kit = { type: 'qa', mode: 'pick', prompt: '是哪一句？', lead: '灯灭之前她说过一句话。', options: [{ id: 'a', t: '甲' }, { id: 'b', t: '乙' }] };
+  const d = Q.question(kit, 'paper', {}); assert.deepEqual([d.q, d.body], ['是哪一句？', '灯灭之前她说过一句话。']);
+  assert.equal(Q.kindOf(Object.assign({}, kit, { referenceUrl: 'https://a/b.jpg' }), 'paper'), '');
+});

@@ -15,6 +15,7 @@ const foot = (a) => Math.min(a.h, low(a) + ROOM);         // 画布的底边：�
 Component({
   behaviors: [base],
   properties: {
+    keep: { type: Object, value: null },   // 上次没做完做到哪，save() 给的那份
     dice: { type: Boolean, value: true },   // 这一局开没开掷骰，末世的主色跟着变
     phase: { type: String, value: 'play' },
     receipt: { type: Object, value: null },
@@ -49,7 +50,7 @@ Component({
       const ask = JSON.stringify([q.q, q.multi, q.options]);
       const key = [ask, look, pal, dice, reduced, a.w, a.top, a.bottom, this.data.gl].join('|');
       if (key === this.key) return;
-      if (ask !== this.ask) { this.bad = {}; this.kept = null; this.ask = ask; }   // 换了题；只是转屏、换配色，圈错过的还在
+      if (ask !== this.ask) { const k = (this.ask == null && this.data.keep) || {}; this.bad = Object.assign({}, k.bad); this.kept = k.on || null; this.ask = ask; }   // 换了题；只是转屏、换配色，圈错过的还在
       this.close();
       this.key = key;
       const top = Math.max(0, a.top - ROOM);
@@ -152,6 +153,7 @@ Component({
     demo() { if (this.r) this.r.m.demo(); },
     // 判对可能在「没交上」以后才到：外壳直接叫这里，摆成圈好的样子，再说一声演完
     skip() { if (this.r) { this.hear(this.data.receipt); this.r.m.skip(); } },
+    save() { return { bad: this.bad, on: this.kept }; },
     say(live) { if (this.on) this.setData({ live }); },
 
     at(t) { return [t.clientX, t.clientY - this.top]; },

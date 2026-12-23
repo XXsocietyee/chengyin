@@ -13,6 +13,11 @@ const P = 10; // 每条贴图四周多留的
 const FR = 26; // 大字左边多显多少
 const HEAD = 38; // 工具比最上面一条高出来的
 const ROW = [0, 0, 128, 112, 92, 84, 76];
+const BARE = 72; // 没有大词：右边不留栏，工具和痕迹只剩这么宽，叠在字的右头
+const SMALL = 0.6; // 没有大词时工具缩到几成，正好待在 HEAD 里，不压第一条的字
+const EDGE = 6; // 缝全开以后，最下面一条离屏幕底至少留多少
+const THIN = 3; // 小屏上一道缝至少开这么大，看得出裂了
+const TALL = { paper: 64, survival: 63, cyber: 52, stardust: 66 }; // 工具接触的那条线往上有多高
 
 // 折行：数字、英文不拆开，标点不落在行首，开引号不留在行尾
 function wrap(width, t, w) {
@@ -44,21 +49,37 @@ function wrap(width, t, w) {
   return L;
 }
 
+// 最后一行只剩一个字：从上一行让一个字（英文数字是一整串）下来
+const real = (l) => Array.from(l.replace(/[\s，。、；：！？”’）》」』…—,.!?)|｜]/g, '')).length;
+function tail(L) {
+  const n = L.length;
+  if (n < 2 || real(L[n - 1]) > 1) return L;
+  const tk = L[n - 2].match(/[A-Za-z0-9.:,'’\-+–]+|\s+|[\s\S]/g) || [];
+  let k = tk.length - 1;
+  while (k > 0 && (/^[，。、；：！？”’）》」』…—,.!?)|｜\s]/.test(tk[k]) || /[“‘（《「『(]$/.test(tk[k - 1]))) k -= 1;
+  if (k < 1 || real(tk.slice(0, k).join('')) < 2) return L;
+  return L.slice(0, n - 2).concat(tk.slice(0, k).join('').replace(/\s+$/, ''), tk.slice(k).join('') + L[n - 1]);
+}
+
 /**
  * 先排文字，剩下的地方全给大字。area 见 API.md。
- * 大字几个字也算答案的一部分，答对以前不知道，一律按三个字留宽。
+ * 大字几个字也算答案的一部分，答对以前不知道，一律按三个字留宽。bare：这道题没有大词，整条都给字。
  */
-function layout(labels, area, mat, face, measure) {
+function layout(labels, area, mat, face, measure, bare) {
   const M = MAT[mat];
   const n = labels.length;
   const W = area.w - LX * 2;
   const room = area.bottom - area.top - HEAD;
-  const h = Math.floor(Math.min(ROW[n] || 72, room / n) * D) / D;
+  // 缝裂开要占的地方：底边到屏幕底那一截先用，不够才从条高里匀，每道缝留够 THIN
+  const under = Math.max(0, area.h - area.bottom - EDGE) || 0;
+  const keep = Math.max(0, THIN * (n - 1) - under);
+  const h = Math.floor(Math.min(ROW[n] || 72, (room - keep) / n) * D) / D;
   let pick = null;
   const attempt = (fs, cw, lh, pad, mr = M.mr, tx = M.tx, gap = 14) => {
     const font = `400 ${fs}px ${face}`;
-    const tw = W - cw - mr - tx - gap;
-    const L = labels.map((t) => wrap((s) => measure(font, s), t, tw));
+    const tw = bare ? W - tx * 2 : W - cw - mr - tx - gap;
+    let L = labels.map((t) => wrap((s) => measure(font, s), t, tw));
+    if (fs <= 14.6) L = L.map((l) => tail(l)).map((l, i) => (measure(font, l[l.length - 1]) <= tw + fs ? l : L[i]));
     const rows = Math.max(...L.map((l) => l.length));
     if (rows * lh + pad > h) return null;
     return { fs, cw, L, lh, font, rows, mr, tx, tw };
@@ -79,13 +100,23 @@ function layout(labels, area, mat, face, measure) {
   if (!pick) {
     const fs = 9;
     const font = `400 ${fs}px ${face}`;
-    pick = { fs, cw: 38, lh: 11, font, mr: 8, tx: 10, tw: W - 68, L: labels.map((t) => wrap((s) => measure(font, s), t, W - 68)) };
+    pick = { fs, cw: 38, lh: 11, font, mr: 8, tx: 10, tw: W - 68, L: labels.map((t) => tail(wrap((s) => measure(font, s), t, W - 68))) };
   }
+  pick.rows = Math.max(...pick.L.map((l) => l.length));
+  if (bare) pick.cw = BARE;
   const H = h * n;
-  const top = Math.round(area.top + HEAD + Math.max(0, room - H) * 0.3);
+  const top = Math.round(area.top + HEAD + Math.max(0, room - keep - H) * 0.3);
   const { cw, mr } = pick;
   const rx = Math.round(W - mr - cw - FR);
-  return Object.assign(pick, { mat, n, W, h, H, top, cx: W - mr - cw / 2, rx, rw: W - rx, foot: (area.h || area.bottom + 2) + 22 });
+  return Object.assign(pick, { mat, n, W, h, H, top, cx: W - mr - cw / 2, rx, rw: W - rx, bottom: area.bottom, foot: (area.h || area.bottom + 2) + 22,
+    bare: !!bare, ts: bare ? SMALL : 1, tall: TALL[mat] * (bare ? SMALL : 1), slack: Math.max(0, area.bottom - top - H) + under });
 }
 
-module.exports = { MAT, D, LX, P, FR, wrap, layout };
+// 合成一张以后四周有一圈边（相纸的白边、灯箱的灯管），条挤的时候首尾两行会碰上：往中间收，越靠中间动得越少
+const FRAME = { cyber: 7, stardust: 7 };
+function inset(G, n) {
+  const free = (G.h - G.rows * G.lh + G.lh - G.fs) / 2;
+  return G.n > 1 ? Math.max(0, (FRAME[G.mat] || 0) - free) * (1 - (2 * n) / (G.n - 1)) : 0;
+}
+
+module.exports = { MAT, D, LX, P, FR, wrap, tail, inset, layout };

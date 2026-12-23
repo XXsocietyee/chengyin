@@ -13,19 +13,21 @@ const FX = { sweep: NONE, wipe: NONE, dust: NONE, ring: NONE, seam: NONE, win: N
  */
 function createModel(o) {
   const { lay, reduced } = o;
-  const { n, h, H, top, W, cx, mat } = lay;
+  const { n, h, H, top, W, cx, mat, bare } = lay;
   const q = MAT[mat];
   const on = o.on || NONE;
   const fx = Object.assign({}, FX, o.fx);
   const order = o.order && o.order.length === n && o.ids.every((id) => o.order.indexOf(id) >= 0) ? o.order : o.ids;
   const START = top - 10;
+  const base = top + (bare ? -2 : 30); // 工具平时待在哪
   const g = {
     n, ph: o.solved ? 'done' : 'in', t: null, T: 0, front: START, clr: 0, over: false, auto: 0, hold: null, sel: null, p: [0, 0],
-    fault: {}, sag: 0, jolt: 0, hit: 0, demo: null, moved: false, sent: null, res: null, phase: 'play', go: 0, wt: 0, idle: 0, rest: 0, nud: null,
+    fault: {}, note: 0, sag: 0, jolt: 0, hit: 0, demo: null, moved: false, sent: null, res: null, phase: 'play', go: 0, wt: 0, idle: 0, rest: 0, nud: null,
     s: o.ids.map((id, i) => ({ i, id, slot: order.indexOf(id), y: top + order.indexOf(id) * h, vy: 0, x: 0, r: 0, ox: 0, oy: 0, lift: 0, tilt: 0, bt: 0, bb: 0, dead: 0, a: 1 })),
   };
-  const rest = () => top + 30 + (g.moved ? Math.max(0, Math.min(12, h - 52)) : 0); // 排过一次，工具就往下坐一点：可以捋了
-  const tool = { x: LX + cx, tx: LX + cx, y: top + 30, vy: 0 };
+  const rest = () => base + (g.moved && !bare ? Math.max(0, Math.min(12, h - 52)) : 0); // 排过一次，工具就往下坐一点：可以捋了
+  const sit = () => Math.max(rest(), g.note ? Math.min(g.note + 4 + lay.tall, g.end) : 0); // 上面有提示：坐到它下面，别压着字
+  const tool = { x: LX + cx, tx: LX + cx, y: base, vy: 0 };
   g.tool = tool;
   g.end = top + H + 8;
   const at = (k) => g.s.find((s) => s.slot === k);
@@ -126,7 +128,7 @@ function createModel(o) {
 
   function down(p) {
     if (g.hold) return false;
-    const onT = Math.abs(p[0] - tool.x) < lay.cw * 0.5 + 10 && p[1] > tool.y - 70 && p[1] < tool.y + 24;
+    const onT = Math.abs(p[0] - tool.x) < lay.cw * 0.5 + 10 && p[1] > tool.y - (bare ? 46 : 70) && p[1] < tool.y + (bare ? 14 : 24);
     if (!onT && g.ph === 'play') quit();
     // 交了以后松过手，还能接着捋；没看见裂缝以前条不能动
     const going = g.sent && g.ph === 'play';
@@ -142,6 +144,10 @@ function createModel(o) {
       g.sel = null;
       g.auto = 0;
       g.hold = { t: 1, d: tool.y - p[1] };
+      if (!begun() && tool.y > rest() + 1) { // 让着提示坐低了：先回到平时的位置，手真往下走了才算捋
+        g.hold.low = p[1];
+        g.lag = 0.3;
+      }
     } else {
       const s = going ? null : g.s.find((v) => p[1] >= v.y && p[1] < v.y + h);
       if (!s) return false;
@@ -188,7 +194,7 @@ function createModel(o) {
     calm();
     if (g.over || broken()) wipe();
     g.sel = null;
-    tool.y = Math.min(tool.y, rest());
+    tool.y = Math.min(tool.y, Math.max(rest(), Math.min(sit(), edge())));
     tool.vy = 0;
     g.auto = 1;
   }
@@ -263,7 +269,7 @@ function createModel(o) {
     } else if (g.ph === 'show') { // 工具自己往下蹭一下，痕迹跟着出来又散掉
       busy = true;
       const u = clamp((T - g.t) / 0.95);
-      tool.y = rest() + Math.sin(u * Math.PI) * Math.min(26, h - 38);
+      tool.y = rest() + Math.sin(u * Math.PI) * Math.min(26, bare ? h * 0.4 : h - 38);
       if (u >= 1) {
         g.ph = 'play';
         tool.y = rest();
@@ -274,8 +280,10 @@ function createModel(o) {
       const lim = gate();
       if (w && w.t) {
         w.d *= Math.exp(-dt * 6);
-        const lo = g.front > top ? Math.max(g.sent ? top + 30 : rest(), g.front) : rest();
+        const lo = g.front > top ? Math.max(g.sent ? base : rest(), g.front) : rest();
         let ty = Math.max(lo, Math.min(g.end, g.p[1] + w.d));
+        if (w.low != null && g.p[1] - w.low < 8) ty = Math.min(ty, edge());
+        else w.low = null;
         w.far = ty > g.end - h * 0.35;
         if (!g.sent && !g.over && ty > edge()) send();
         g.held = ty > lim;
@@ -304,20 +312,20 @@ function createModel(o) {
           busy = true;
           if (g.idle > 6) wipe();
         }
-        const out = Math.min(g.end + 74, lay.foot); // 掉到右下角，等着被拿起来
+        const out = bare ? sit() : Math.min(g.end + 74, lay.foot); // 掉到右下角，等着被拿起来；右下角也是字就回上面去
         tool.y += (out - tool.y) * (reduced ? 1 : 1 - Math.exp(-dt * 7));
         if (Math.abs(out - tool.y) > 0.4) busy = true;
       } else if (!g.demo && !begun()) {
-        const f = (rest() - tool.y) * (mat === 'stardust' ? 70 : 150) - tool.vy * (mat === 'survival' ? 26 : 17);
+        const f = (sit() - tool.y) * (mat === 'stardust' ? 70 : 150) - tool.vy * (mat === 'survival' ? 26 : 17);
         if (reduced) {
-          tool.y = rest();
+          tool.y = sit();
           tool.vy = 0;
         } else {
           tool.vy += f * dt;
           tool.y += tool.vy * dt;
         }
         tool.tx = LX + cx;
-        if (Math.abs(tool.vy) > 1 || Math.abs(rest() - tool.y) > 0.3) busy = true;
+        if (Math.abs(tool.vy) > 1 || Math.abs(sit() - tool.y) > 0.3) busy = true;
       }
       tool.x += (tool.tx - tool.x) * (1 - Math.exp(-dt * 14));
     }
@@ -396,12 +404,14 @@ function createModel(o) {
     // 缝开
     let oy = 0;
     let dead = 0;
+    const cuts = g.res && g.res.wrong ? g.res.wrong.length : n - 1; // 底下放不下就把每道缝开小一点
+    const gap = Math.min(q.gap, lay.slack / Math.max(1, cuts));
     g.s.slice().sort((a, b) => a.slot - b.slot).forEach((s, k) => {
       const f = k && g.fault[k];
       const next = g.fault[k + 1];
       const a = f ? (reduced ? 1 : clamp((T - f) / (mat === 'survival' ? 0.1 : mat === 'cyber' ? 0.08 : 0.9))) : 0;
       if (f) {
-        oy += q.gap * a * (mat === 'survival' ? 1 : a * (2 - a));
+        oy += gap * a * (mat === 'survival' ? 1 : a * (2 - a));
         dead = 1;
         if (T - f < 2.5) busy = true;
       }
@@ -441,6 +451,10 @@ function createModel(o) {
     g, at, tick, down, drag, up, tap, run, receipt, fail, order: ids,
     free,
     phase(v) { g.phase = v; },
+    // 没有大词时工具闲着也会叠在字上：叠得越多越淡，字先看得清
+    faint: () => (bare && g.ph === 'play' && !g.hold && !g.auto && !g.sent ? 1 - 0.75 * clamp((tool.y - rest() - 4) / 16) : 1),
+    seat: () => sit() - (sit() > rest() ? 0 : rest() - base), // 读屏按钮跟着它
+    note(y) { g.note = Number(y) || 0; },
     demo() {
       if (reduced || !free() || g.hold || g.demo || g.sel || g.over || g.ph !== 'play' || g.clr || begun()) return false;
       g.demo = { t: null, tool: g.moved, slot: n > 2 ? 1 : 0 };
