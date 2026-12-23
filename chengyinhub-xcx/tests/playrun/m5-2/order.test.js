@@ -180,6 +180,14 @@ t('点着也能排：点起一条，再点一个位置；点工具就交', () =>
   r.run(0.2);
   assert.deepStrictEqual(r.of('answer'), [{ order: ['a', 'b', 'c', 'd'] }]);
 });
+t('减弱动态：不做示范，条一直整整齐齐', () => {
+  const r = rig('paper', { reduced: true });
+  r.run(1);
+  const y = r.m.at(1).y;
+  assert.strictEqual(r.m.demo(), false);
+  r.run(0.5);
+  assert.strictEqual(r.m.at(1).y, y);
+});
 t('示范只演动作：不换位置、不交；手一碰就停', () => {
   const r = rig('paper');
   r.run(2.5);

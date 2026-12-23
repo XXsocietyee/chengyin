@@ -297,4 +297,4 @@ function createModel(o) {
   };
 }
 
-module.exports = { createModel, MOST };
+module.exports = { createModel, MOST, EDGE, FLAT, WIN_SEC, HOLD_SEC };

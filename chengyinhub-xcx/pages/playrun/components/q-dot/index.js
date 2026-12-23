@@ -5,7 +5,7 @@ const { save } = require('../q-kit/shot.js');
 const { toList } = require('../q-shell/contract.js');
 const { Scene } = require('./engine/scene.js');
 
-const keyOf = (d) => `${d.q}|${toList(d.options).map((x) => x.id).join()}`;
+const keyOf = (d) => `${d.q}|${d.multi ? 1 : ''}|${toList(d.options).map((x) => x.id).join()}`;
 const css = (w) => `left:${w.x.toFixed(1)}px;top:${w.y.toFixed(1)}px;font-size:${w.z.toFixed(1)}px;line-height:${w.lh.toFixed(1)}px;color:${w.col}${w.sw ? `;-webkit-text-stroke:${w.sw.toFixed(1)}px ${w.col}` : ''}`;
 
 Component({
@@ -61,6 +61,7 @@ Component({
       if (name === 'answer') this.triggerEvent('answer', { answer: x });
       else if (name === 'feel') this.triggerEvent('feel', { name: x });
       else if (name === 'busy') this.triggerEvent('busy', { on: x });
+      else if (name === 'ready') this.triggerEvent('ready', { on: !!x, label: x });
       else if (name === 'tone') { this.setData({ bg: x.bg }); this.triggerEvent('tone', x); } else if (name === 'keys') this.setData({ keys: x });
       else if (name === 'words') this.setData(x ? { still: true, lines: x.map((w, k) => ({ k, t: w.t, css: css(w) })) } : { still: false }, then);
       else if (name === 'settle') { if (x.at) this.shoot(x); else this.triggerEvent('settle', x); }
@@ -79,7 +80,8 @@ Component({
     find(e) { return toList(e.changedTouches).find((t) => t.identifier === this.finger); },
     onDown(e) {
       const t = e.changedTouches[0];
-      if (!this.scene || this.finger != null) return;
+      if (!this.scene || (this.finger != null && e.touches && e.touches.length > 1)) return;
+      if (this.finger != null) this.onCancel();   // 上一下没收到松手
       this.scene.g.show = null;
       if (this.scene.down(this.at(t))) this.finger = t.identifier;
     },
@@ -91,5 +93,6 @@ Component({
     // 外壳刚进来就叫，画布可能还没好：记着，好了马上演
     demo() { if (this.scene) return this.scene.demo(); this.want = true; return true; },
     skip() { if (this.scene) this.scene.skip(); },
+    submit() { if (this.scene && (this.properties.phase === 'play' || this.properties.phase === 'off')) this.scene.submit(); },
   },
 });

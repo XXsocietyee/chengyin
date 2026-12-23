@@ -18,7 +18,7 @@ function bad(c, o) {
  * 题自己写了 hop、spin 的，交给它盖掉默认那一下跳 */
 function good(c, o) {
   const w = c.wait || {}, mine = (k) => (c[k] && (o.first || !c[k].once) ? c[k] : null), hop = mine('hop'), spin = mine('spin');
-  const s = o.stand, at = secs(!o.first && w.ok2 != null ? w.ok2 : w.ok, 0.64), line = o.first ? pick(c.ok, 'ok') : pick(c.ok2 || OK2, 'ok2');
+  const s = o.stand, at = secs(!o.first && w.ok2 != null ? w.ok2 : w.ok, 0.64), line = s.low ? '' : o.first ? pick(c.ok, 'ok') : pick(c.ok2 || OK2, 'ok2');   // 站到按钮右边时没地方说话，不说
   return Object.assign({ first: o.first, by: s.by, right: s.right, bottom: s.bottom, at }, hop ? { frames: { ms: hop.ms, list: hop.frames } } : {}, spin ? { turns: { at: spin.after * 1000, ms: spin.ms, acts: o.box && o.box.cw === false ? spin.acts.slice().reverse() : spin.acts } } : {}, line === undefined ? {} : { line: petLine(line, o.pet) });
 }
 /** 答错等多久才来 */
