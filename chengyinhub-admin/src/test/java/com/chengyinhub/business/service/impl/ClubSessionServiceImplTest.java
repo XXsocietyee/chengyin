@@ -18,6 +18,7 @@ import com.chengyinhub.business.service.ICmsTopicService;
 import com.chengyinhub.business.service.IOmsTicketService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.mockito.ArgumentCaptor;
 
 import java.util.Collections;
@@ -119,6 +120,8 @@ class ClubSessionServiceImplTest {
     /** 时区只保存:sessionDate/sessionTime 仍按中国时间解释,start_date 与不传时完全相同。 */
     @Test
     void timezoneIsOnlyStoredAndTheChinaTimeStartIsUnchanged() {
+        ReflectionTestUtils.setField(service, "timezoneGate",
+                zoneGate(true));
         service.open(request(), OWNER_ID, "主理人");
         ClubSessionOpenRequest local = request();
         local.setTimezone("America/Los_Angeles");
@@ -135,6 +138,8 @@ class ClubSessionServiceImplTest {
 
     @Test
     void invalidTimezoneIsRefusedBeforeAnyWrite() {
+        ReflectionTestUtils.setField(service, "timezoneGate",
+                zoneGate(true));
         ClubSessionOpenRequest bad = request();
         bad.setTimezone("+08:00");
         com.chengyinhub.common.exception.ServiceException refused = org.junit.jupiter.api.Assertions.assertThrows(
@@ -142,6 +147,31 @@ class ClubSessionServiceImplTest {
         assertEquals(Integer.valueOf(400), refused.getCode());
         assertEquals("TIMEZONE_INVALID", ((java.util.Map<?, ?>) refused.getData()).get("errorCode"));
         verify(activityService, never()).insertCmsActivity(any());
+    }
+
+    private static ClubEventTimezoneFeatureGate zoneGate(boolean on) {
+        com.chengyinhub.system.service.ISysConfigService config = mock(com.chengyinhub.system.service.ISysConfigService.class);
+        when(config.selectConfigByKey("feature.flag.clubEventTimezone")).thenReturn(on ? "true" : null);
+        ClubEventTimezoneFeatureGate gate = new ClubEventTimezoneFeatureGate();
+        ReflectionTestUtils.setField(gate, "configService", config);
+        return gate;
+    }
+
+    /** 闸关:单场活动的 timezone 整字段忽略(不校验、不保存),行与不传时一样。 */
+    @Test
+    void switchOffIgnoresTheFieldOnASingleEvent() {
+        ReflectionTestUtils.setField(service, "timezoneGate",
+                zoneGate(false));
+        ClubSessionOpenRequest bad = request();
+        bad.setTimezone("+08:00");
+        service.open(bad, OWNER_ID, "主理人");
+        ClubSessionOpenRequest local = request();
+        local.setTimezone("America/Los_Angeles");
+        local.setSessionTime("10:00");
+        service.open(local, OWNER_ID, "主理人");
+        ArgumentCaptor<CmsActivity> captor = ArgumentCaptor.forClass(CmsActivity.class);
+        verify(activityService, org.mockito.Mockito.times(2)).insertCmsActivity(captor.capture());
+        for (CmsActivity row : captor.getAllValues()) assertNull(row.getTimezone());
     }
 
     /** C-17:开一场列表带出票价(最低)与集合点,主理人开场前就看得到玩家结账页的两项。 */

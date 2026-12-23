@@ -73,6 +73,7 @@ public class ApiConfigController extends BaseController {
             "clubRsvp",           // be-clubs:ClubRsvpFeatureGate(活动回复/分享落地页/照片墙)+ App 活动页,默认关
             "clubCalendarFeed",    // be-clubs:ClubCalendarFeedFeatureGate(日历订阅 ICS + 列表)+ App 俱乐部日历,默认关
             "clubMeetupCheckin",  // 服务端 ClubMeetupCheckinFeatureGate(/api/club/lead/checkin* 与 /medals/my)读,默认关
+            "clubEventTimezone",  // 服务端 ClubEventTimezoneFeatureGate(系列/单场的 timezone 写入)读;App 只在开时发送 timezone,默认关
             "usageRecords" // 服务端 ConsentRecordServiceImpl 读;iOS 设置「同意记录」(GET /api/compliance/usage-records),默认关
     };
 

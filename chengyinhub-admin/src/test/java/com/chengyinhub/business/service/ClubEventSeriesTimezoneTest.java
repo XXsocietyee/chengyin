@@ -13,6 +13,9 @@ import com.chengyinhub.business.mapper.ClubLeadMapper;
 import com.chengyinhub.business.mapper.ClubMemberMapper;
 import com.chengyinhub.business.service.impl.ClubEventOpsServiceImpl;
 import com.chengyinhub.business.service.impl.ClubEventScheduleMaterializer;
+import com.chengyinhub.business.service.impl.ClubEventTimezoneFeatureGate;
+import com.chengyinhub.system.service.ISysConfigService;
+import org.springframework.test.util.ReflectionTestUtils;
 import com.chengyinhub.business.service.support.ClubEventZone;
 import com.chengyinhub.common.exception.ServiceException;
 import org.junit.jupiter.api.BeforeEach;
@@ -88,11 +91,32 @@ class ClubEventSeriesTimezoneTest {
     }
 
     private ClubEventOpsServiceImpl service(Instant now) {
+        return service(now, true);
+    }
+
+    private ClubEventOpsServiceImpl service(Instant now, boolean switchOn) {
         clock = Date.from(now);
-        return new ClubEventOpsServiceImpl(accessService, new ClubEventScheduleMaterializer(), sessionService,
-                mapper, mock(ClubMemberMapper.class), leadMapper, roles) {
+        ClubEventOpsServiceImpl service = new ClubEventOpsServiceImpl(accessService, new ClubEventScheduleMaterializer(),
+                sessionService, mapper, mock(ClubMemberMapper.class), leadMapper, roles) {
             @Override protected Date now() { return clock; }
         };
+        service.setTimezoneGate(gate(switchOn));
+        return service;
+    }
+
+    static ClubEventTimezoneFeatureGate gate(boolean on) {
+        ISysConfigService config = mock(ISysConfigService.class);
+        when(config.selectConfigByKey("feature.flag.clubEventTimezone")).thenReturn(on ? "true" : "false");
+        ClubEventTimezoneFeatureGate gate = new ClubEventTimezoneFeatureGate();
+        ReflectionTestUtils.setField(gate, "configService", config);
+        return gate;
+    }
+
+    private static ClubEventSeriesRequest custom(String requestId, String zone, String... dates) {
+        ClubEventSeriesRequest r = once(requestId, dates[0], "19:00", zone);
+        r.setRecurrenceType("CUSTOM_DATES");
+        r.setCustomDates(Arrays.asList(dates));
+        return r;
     }
 
     private static ClubEventSeriesRequest weekly(String requestId, String firstDate, int count, String time, String zone) {
@@ -267,7 +291,7 @@ class ClubEventSeriesTimezoneTest {
         when(mapper.selectFutureOccurrencesForUpdate(eq(61L), any())).thenReturn(Collections.emptyList());
 
         // 洛杉矶的明天 = 15 日:允许
-        ClubEventSeriesRequest la = future("2027-01-15", null);
+        ClubEventSeriesRequest la = future("2027-01-15", "America/Los_Angeles");
         service.updateFuture(ACTOR, "op", la);
         assertEquals(Instant.parse("2027-01-16T03:00:00Z"), occurrenceInstants(1).get(0));
         ArgumentCaptor<Date> boundary = ArgumentCaptor.forClass(Date.class);
@@ -359,5 +383,147 @@ class ClubEventSeriesTimezoneTest {
         assertSame(stored, service.createSeries(ACTOR, "op", once("old", "2027-03-07", "19:00", null)));
         assertNotEquals(stored, null);
         verify(sessionService, never()).open(any(), any(), any());
+    }
+
+    // ------------------------------------------------------------ 总闸 clubEventTimezone
+
+    @Test
+    void switchOffRefusesEverySeriesPatternThatSendsATimezoneAndWritesNothing() {
+        ClubEventOpsServiceImpl service = service(Instant.parse("2027-03-01T02:00:00Z"), false);
+        for (ClubEventSeriesRequest r : Arrays.asList(
+                once("off-once", "2027-03-07", "19:00", "America/Los_Angeles"),
+                weekly("off-weekly", "2027-03-07", 2, "19:00", "America/Los_Angeles"),
+                custom("off-custom", "America/Los_Angeles", "2027-03-07", "2027-03-10"),
+                once("off-cn", "2027-03-07", "19:00", "Asia/Shanghai"),
+                once("off-bad", "2027-03-07", "19:00", "+08:00"))) {
+            ServiceException e = assertThrows(ServiceException.class, () -> service.createSeries(ACTOR, "op", r),
+                    r.getRequestId());
+            assertEquals(Integer.valueOf(400), e.getCode());
+            assertEquals("TIMEZONE_NOT_AVAILABLE", ((Map<?, ?>) e.getData()).get("errorCode"), r.getRequestId());
+        }
+        when(mapper.selectSeriesByIdForUpdate(61L)).thenAnswer(call -> series("Asia/Shanghai"));
+        ServiceException update = assertThrows(ServiceException.class,
+                () -> service.updateFuture(ACTOR, "op", future("2027-03-10", "Asia/Shanghai")));
+        assertEquals("TIMEZONE_NOT_AVAILABLE", ((Map<?, ?>) update.getData()).get("errorCode"));
+        verify(mapper, never()).insertSeries(any());
+        verify(mapper, never()).updateSeriesScheduleCas(anyLong(), anyInt(), anyString(), anyString(), any());
+        verify(sessionService, never()).open(any(), any(), any());
+    }
+
+    @Test
+    void switchOffWithoutTheFieldIsExactlyToday() throws Exception {
+        ClubEventOpsServiceImpl service = service(Instant.parse("2027-03-01T02:00:00Z"), false);
+        ClubEventSeries created = service.createSeries(ACTOR, "op", weekly("off-plain", "2027-03-07", 2, "19:00", null));
+        assertEquals("Asia/Shanghai", created.getTimezone());
+        assertEquals(masterFingerprint("WEEKLY",
+                Arrays.asList(LocalDate.parse("2027-03-07"), LocalDate.parse("2027-03-14")), "19:00"),
+                created.getRequestFingerprint());
+        assertEquals(Arrays.asList(Instant.parse("2027-03-07T11:00:00Z"), Instant.parse("2027-03-14T11:00:00Z")),
+                occurrenceInstants(2));
+        // 未装配闸(手工构造)也按关处理
+        ClubEventOpsServiceImpl bare = new ClubEventOpsServiceImpl(accessService, new ClubEventScheduleMaterializer(),
+                sessionService, mapper, mock(ClubMemberMapper.class), leadMapper, roles);
+        assertEquals("TIMEZONE_NOT_AVAILABLE", ((Map<?, ?>) assertThrows(ServiceException.class,
+                () -> bare.createSeries(ACTOR, "op", once("bare", "2099-01-01", "19:00", "UTC"))).getData()).get("errorCode"));
+    }
+
+    @Test
+    void onceAndCustomDatesUseTheZoneToo() {
+        ClubEventOpsServiceImpl service = service(Instant.parse("2027-03-01T02:00:00Z"));
+        ClubEventSeries once = service.createSeries(ACTOR, "op", once("on-once", "2027-03-14", "19:00", "America/Los_Angeles"));
+        assertEquals("America/Los_Angeles", once.getTimezone());
+        ClubEventSeries custom = service.createSeries(ACTOR, "op",
+                custom("on-custom", "America/Los_Angeles", "2027-03-13", "2027-03-14"));
+        assertEquals("America/Los_Angeles", custom.getTimezone());
+        assertEquals(Arrays.asList(Instant.parse("2027-03-15T02:00:00Z"), Instant.parse("2027-03-14T03:00:00Z"),
+                Instant.parse("2027-03-15T02:00:00Z")), occurrenceInstants(3), "3/13 PST、3/14 PDT 都是当地 19:00");
+        // 默认仍是 Asia/Shanghai(不传字段的 ONCE 也一样),不改成 null
+        ClubEventSeries plain = service.createSeries(ACTOR, "op", once("on-plain", "2027-03-14", "19:00", null));
+        assertEquals("Asia/Shanghai", plain.getTimezone());
+    }
+
+    // ------------------------------------------------------------ 不认识字段的客户端改当地时区系列
+
+    private ClubEventOccurrence laOccurrence(long id, String localDate, String localTime) {
+        ClubEventOccurrence o = new ClubEventOccurrence();
+        o.setId(id);
+        o.setSeriesId(61L);
+        o.setActivityId(200L + id);
+        o.setVersion(0);
+        o.setStatus(ClubEventOccurrence.STATUS_ACTIVE);
+        o.setOccurrenceAt(Date.from(LocalDate.parse(localDate).atTime(java.time.LocalTime.parse(localTime))
+                .atZone(LA).toInstant()));
+        return o;
+    }
+
+    private ClubEventSeriesRequest customFuture(String time, String zone, String... dates) {
+        ClubEventSeriesRequest r = future(dates[0], zone);
+        r.setRecurrenceType("CUSTOM_DATES");
+        r.setCustomDates(Arrays.asList(dates));
+        r.setStartTime(time);
+        return r;
+    }
+
+    @Test
+    void clientWithoutTheFieldCannotMoveDatesOrTimesOfALocalZoneSeriesButCanResubmitThem() {
+        for (boolean switchOn : new boolean[]{true, false}) {
+            setUp();
+            ClubEventOpsServiceImpl service = service(Instant.parse("2027-03-01T02:00:00Z"), switchOn);
+            when(mapper.selectSeriesByIdForUpdate(61L)).thenAnswer(call -> series("America/Los_Angeles"));
+            when(mapper.selectFutureOccurrencesForUpdate(eq(61L), any())).thenAnswer(call -> new java.util.ArrayList<>(
+                    Arrays.asList(laOccurrence(1, "2027-03-07", "19:00"), laOccurrence(2, "2027-03-14", "19:00"))));
+
+            for (ClubEventSeriesRequest change : Arrays.asList(
+                    customFuture("19:00", null, "2027-03-07", "2027-03-21"),   // 换日期
+                    customFuture("19:00", null, "2027-03-07"),                 // 删一场
+                    customFuture("20:00", null, "2027-03-07", "2027-03-14"))) { // 改时刻
+                ServiceException e = assertThrows(ServiceException.class, () -> service.updateFuture(ACTOR, "op", change));
+                assertEquals(Integer.valueOf(400), e.getCode());
+                assertEquals("TIMEZONE_REQUIRED", ((Map<?, ?>) e.getData()).get("errorCode"), "switch " + switchOn);
+                assertTrue(e.getMessage().contains("当地时区"), e.getMessage());
+            }
+            verify(mapper, never()).cancelOccurrenceCas(anyLong(), anyInt());
+            verify(mapper, never()).updateSeriesScheduleCas(anyLong(), anyInt(), anyString(), anyString(), any());
+            verify(sessionService, never()).open(any(), any(), any());
+
+            // 原样回提(detail 给的当地日期与时刻):不动日期与时刻,照常
+            service.updateFuture(ACTOR, "op", customFuture("19:00", null, "2027-03-07", "2027-03-14"));
+            verify(mapper).updateSeriesScheduleCas(eq(61L), eq(3), eq("CUSTOM_DATES"), anyString(), any());
+        }
+    }
+
+    @Test
+    void appWithTheFieldMovesALocalZoneSeriesAndShanghaiSeriesBehaveAsToday() {
+        ClubEventOpsServiceImpl service = service(Instant.parse("2027-03-01T02:00:00Z"));
+        when(mapper.selectSeriesByIdForUpdate(61L)).thenAnswer(call -> series("America/Los_Angeles"));
+        when(mapper.selectFutureOccurrencesForUpdate(eq(61L), any())).thenAnswer(call -> new java.util.ArrayList<>(
+                Arrays.asList(laOccurrence(1, "2027-03-07", "19:00"))));
+        when(mapper.countProtectedActivityHistory(anyLong())).thenReturn(0);
+        when(mapper.cancelFutureActivityCas(anyLong(), any(), anyString())).thenReturn(1);
+        when(mapper.cancelOccurrenceCas(anyLong(), anyInt())).thenReturn(1);
+        service.updateFuture(ACTOR, "op", customFuture("19:00", "America/Los_Angeles", "2027-03-21"));
+        assertEquals(Instant.parse("2027-03-22T02:00:00Z"), occurrenceInstants(1).get(0));
+
+        // 上海系列:不带字段改日期与今天一样放行
+        setUp();
+        ClubEventOpsServiceImpl cn = service(Instant.parse("2027-03-01T02:00:00Z"), false);
+        when(mapper.selectSeriesByIdForUpdate(61L)).thenAnswer(call -> series("Asia/Shanghai"));
+        when(mapper.selectFutureOccurrencesForUpdate(eq(61L), any())).thenReturn(Collections.emptyList());
+        cn.updateFuture(ACTOR, "op", customFuture("19:00", null, "2027-03-21"));
+        assertEquals(Instant.parse("2027-03-21T11:00:00Z"), occurrenceInstants(1).get(0));
+    }
+
+    @Test
+    void seriesListAndDetailReturnTheStoredZone() {
+        ClubEventOpsServiceImpl service = service(Instant.parse("2027-03-01T02:00:00Z"));
+        when(mapper.selectActiveSeriesByClub(CLUB)).thenReturn(Collections.singletonList(series("America/Los_Angeles")));
+        when(mapper.selectActiveSeriesByIdAndClub(61L, CLUB)).thenReturn(series("America/Los_Angeles"));
+        when(mapper.selectFutureOccurrences(eq(61L), eq(CLUB), any())).thenReturn(
+                Arrays.asList(laOccurrence(1, "2027-03-07", "19:00"), laOccurrence(2, "2027-03-14", "19:00")));
+        assertEquals("America/Los_Angeles", service.listSeries(ACTOR, CLUB).get(0).getTimezone());
+        com.chengyinhub.business.domain.vo.ClubEventSeriesView detail = service.getSeries(ACTOR, CLUB, 61L);
+        assertEquals("America/Los_Angeles", detail.getTimezone());
+        assertEquals("19:00", detail.getStartTime());
+        assertEquals(Arrays.asList("2027-03-07", "2027-03-14"), detail.getFutureDates());
     }
 }

@@ -77,6 +77,14 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
     private final IClubRoleAssignmentService clubRoleAssignmentService;
     private final ITeamGroupService teamGroupService;
 
+    /** 时区写入总闸 feature.flag.clubEventTimezone;未装配(手工构造)视为关。 */
+    private ClubEventTimezoneFeatureGate timezoneGate;
+
+    @Autowired(required = false)
+    public void setTimezoneGate(ClubEventTimezoneFeatureGate timezoneGate) {
+        this.timezoneGate = timezoneGate;
+    }
+
     /** O5b-7 开关(默认关):系列 CLOSED 终态的关闭入口。 */
     @org.springframework.beans.factory.annotation.Value("${chengyin.club.o5b.series-close.enabled:false}")
     private boolean seriesCloseEnabled = false;
@@ -215,8 +223,9 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
         access = requireActivityManage(actorMemberId, request.getClubId());
         if (!positive(lockedOwner) || !lockedOwner.equals(access.getOwnerMemberId())) throw forbidden();
         String requestId = requiredRequestId(request.getRequestId());
-        // 可选时区:不传 = 中国时间,指纹与存储逐字同今天;传了就按当地日期/时刻排期。
-        ZoneId requestedZone = ClubEventZone.requested(request.getTimezone());
+        // 可选时区:不传 = 中国时间,指纹与存储逐字同今天;传了就按当地日期/时刻排期(所有 recurrenceType)。
+        // 闸关时带了 timezone 一律拒绝(TIMEZONE_NOT_AVAILABLE),绝不悄悄按中国时间读。
+        ZoneId requestedZone = ClubEventTimezoneFeatureGate.seriesZone(timezoneGate, request.getTimezone());
         ZoneId zone = ClubEventZone.scheduling(requestedZone);
         Long leadMemberId = request.getDefaultLeadMemberId() == null
                 ? access.getOwnerMemberId() : request.getDefaultLeadMemberId();
@@ -367,7 +376,7 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
                 || request.getExpectedVersion() == null || request.getExpectedVersion() < 0) {
             throw badRequest("系列未来编辑参数不完整");
         }
-        ZoneId requestedZone = ClubEventZone.requested(request.getTimezone());
+        ZoneId requestedZone = ClubEventTimezoneFeatureGate.seriesZone(timezoneGate, request.getTimezone());
         ClubAccessContext access = requireActivityManage(actorMemberId, request.getClubId());
         ClubEventSeries series = clubEventOpsMapper.selectSeriesByIdForUpdate(request.getSeriesId());
         Long lockedOwner = clubEventOpsMapper.selectClubOwnerForUpdate(request.getClubId());
@@ -426,6 +435,12 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
             if (existingByDate.put(localDate, occurrence) != null) throw conflict("未来场次日期重复");
         }
         Set<LocalDate> desired = new HashSet<>(desiredDates);
+        // 不认识 timezone 的客户端(小程序)改当地时区系列的日期或时刻:日期/时刻按哪个时区都说不清,拒绝且不动任何行。
+        // 不改日期与时刻的提交照常;Asia/Shanghai 系列与今天完全一样。
+        if (requestedZone == null && !ClubEventZone.chinaTime(zone)
+                && changesDateOrTime(existingByDate, desired, startTime, zone)) {
+            throw ClubEventZone.required();
+        }
         for (Map.Entry<LocalDate, ClubEventOccurrence> entry : existingByDate.entrySet()) {
             if (desired.contains(entry.getKey())) continue;
             ClubEventOccurrence occurrence = entry.getValue();
@@ -1377,6 +1392,17 @@ public class ClubEventOpsServiceImpl implements IClubEventOpsService {
             out.add(assemblyMoment(date, startTime, zone).toInstant().atZone(ClubEventZone.CHINA).toLocalDate());
         }
         return out;
+    }
+
+    /** 期望日期集合与现有未来场次不同,或任一保留场次的当地时刻不是 startTime。 */
+    private static boolean changesDateOrTime(Map<LocalDate, ClubEventOccurrence> existingByDate,
+                                             Set<LocalDate> desired, String startTime, ZoneId zone) {
+        if (!desired.equals(existingByDate.keySet())) return true;
+        for (ClubEventOccurrence occurrence : existingByDate.values()) {
+            String local = occurrence.getOccurrenceAt().toInstant().atZone(zone).format(ASSEMBLY_TIME_FORMAT);
+            if (!local.equals(startTime)) return true;
+        }
+        return false;
     }
 
     /** 系列存下的时区;空或非法(不应出现)按中国时间,与今天一致。 */

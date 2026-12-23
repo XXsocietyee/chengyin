@@ -342,9 +342,17 @@ class ClubEventTimezoneMySqlIT {
         ClubLeadMapper leads = mock(ClubLeadMapper.class);
         when(leads.insertClubLeadState(any())).thenReturn(1);
         Date clock = Date.from(now);
-        return new ClubEventOpsServiceImpl(access, new ClubEventScheduleMaterializer(), sessions, eventOps,
-                mock(ClubMemberMapper.class), leads, mock(IClubRoleAssignmentService.class)) {
+        ClubEventOpsServiceImpl service = new ClubEventOpsServiceImpl(access, new ClubEventScheduleMaterializer(), sessions,
+                eventOps, mock(ClubMemberMapper.class), leads, mock(IClubRoleAssignmentService.class)) {
             @Override protected Date now() { return clock; }
         };
+        // 总闸 clubEventTimezone 开(闸关时带 timezone 的系列请求会被 TIMEZONE_NOT_AVAILABLE 拒绝,见单测)
+        com.chengyinhub.system.service.ISysConfigService config = mock(com.chengyinhub.system.service.ISysConfigService.class);
+        when(config.selectConfigByKey("feature.flag.clubEventTimezone")).thenReturn("true");
+        com.chengyinhub.business.service.impl.ClubEventTimezoneFeatureGate gate =
+                new com.chengyinhub.business.service.impl.ClubEventTimezoneFeatureGate();
+        org.springframework.test.util.ReflectionTestUtils.setField(gate, "configService", config);
+        service.setTimezoneGate(gate);
+        return service;
     }
 }

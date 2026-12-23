@@ -1344,7 +1344,7 @@ public class CmsActivityServiceImpl implements ICmsActivityService
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long publishActivity(CmsActivityPublishRequest request, Long memberId,String username, boolean preReview) {
-        java.time.ZoneId eventZone = com.chengyinhub.business.service.support.ClubEventZone.requested(
+        java.time.ZoneId eventZone = ClubEventTimezoneFeatureGate.singleEventZone(timezoneGate,
                 request == null ? null : request.getTimezone());
         // 9-16 拍板第 2 条:欠款逾期未补足 ⇒ 限制交易(不能上架新活动)。
         settlementDebtLedger.requireNoOverdueDebt(memberId);
@@ -1465,7 +1465,7 @@ public class CmsActivityServiceImpl implements ICmsActivityService
                 || memberId == null || memberId <= 0) {
             throw new ServiceException("参数不合规");
         }
-        java.time.ZoneId eventZone = com.chengyinhub.business.service.support.ClubEventZone.requested(request.getTimezone());
+        java.time.ZoneId eventZone = ClubEventTimezoneFeatureGate.singleEventZone(timezoneGate, request.getTimezone());
         CmsActivity editable = toEditableActivity(request);
         editable.setId(request.getId());
         editable.setMemberId(memberId);
@@ -1621,9 +1621,13 @@ public class CmsActivityServiceImpl implements ICmsActivityService
         }
     }
 
-    /** 可选时区:非法即拒(TIMEZONE_INVALID);只有俱乐部活动才保存,其余返回 null(不写列)。 */
-    private static String clubZoneOrNull(String raw, Long clubId) {
-        java.time.ZoneId zone = com.chengyinhub.business.service.support.ClubEventZone.requested(raw);
+    /** 时区写入总闸;关(或未装配)时 timezone 整字段忽略。 */
+    @Autowired(required = false)
+    private ClubEventTimezoneFeatureGate timezoneGate;
+
+    /** 可选时区:闸关忽略;闸开非法即拒(TIMEZONE_INVALID);只有俱乐部活动才保存,其余返回 null(不写列)。 */
+    private String clubZoneOrNull(String raw, Long clubId) {
+        java.time.ZoneId zone = ClubEventTimezoneFeatureGate.singleEventZone(timezoneGate, raw);
         return zone != null && clubId != null && clubId > 0 ? zone.getId() : null;
     }
 

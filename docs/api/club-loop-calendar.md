@@ -174,6 +174,15 @@ grid on the 1st.
 column `cms_activity.timezone` (migration `chengyinhub-admin/sql/migration_20261222_club_event_timezone.sql`) holds the
 event's IANA zone; old rows stay `NULL`. Series keep using `club_event_series.timezone`.
 
+**Switch.** `feature.flag.clubEventTimezone` in `sys_config`, sent as `clubEventTimezone` by
+`POST /api/config/features`. It is off by default (no row = off). The app sends `timezone` only when it is `true`.
+- Switch off, series request (`series/create`, `series/update-future`) that contains `timezone`: refused before any
+  write, `code 400`, `data.errorCode = "TIMEZONE_NOT_AVAILABLE"`. It is never read as China time without a word.
+- Switch off, single event outside a series (`open-session`, `activity/publish`, `activity/update`, `lead/edit-ops`,
+  admin add/edit): `timezone` is ignored, neither checked nor stored. Its `startDate` is China time in any case.
+- Reading does not depend on the switch: `startAt`, `endAt`, `timezone` in `calendar/sessions`, `event.timezone` and
+  `eventTimezone` are always sent, and the `timezone` request field of `calendar/sessions` always works.
+
 **Accepted values.** Only region names Java's `ZoneId` knows (`America/Los_Angeles`, `Europe/Berlin`, `Asia/Shanghai`,
 `UTC`). Offsets and offset-like names (`+08:00`, `-07:00`, `Z`, `GMT+8`, `UTC+8`, `Etc/GMT-8`), unknown names and
 wrong case are refused with `data.errorCode = "TIMEZONE_INVALID"` (HTTP-like `code 400`). Leaving the field out, or
@@ -183,8 +192,9 @@ sending `null` or an empty string, means "not sent".
 
 | Route | Field | Meaning of the times in the request |
 |---|---|---|
-| `POST /api/club/event-ops/series/create` | `timezone` | `startDate`/`customDates` and `startTime` are **local** times of that zone |
-| `POST /api/club/event-ops/series/update-future` | `timezone` | Must equal the series' zone (else `TIMEZONE_MISMATCH`); dates/time are local times of the series' zone either way |
+| `POST /api/club/event-ops/series/create` | `timezone` | Every `recurrenceType` (`ONCE`, `WEEKLY`, `CUSTOM_DATES`): `startDate`/`customDates` and `startTime` are **local** times of that zone. Without it the series gets `Asia/Shanghai`, as today |
+| `POST /api/club/event-ops/series/update-future` | `timezone` | Must equal the series' zone (else `TIMEZONE_MISMATCH`); dates/time are local times of the series' zone either way. Without it, on a series whose zone is not `Asia/Shanghai`, any change of a date or the time is refused with `TIMEZONE_REQUIRED` and nothing changes; resubmitting the same dates and time works |
+| `POST /api/club/event-ops/series/list`, `/series/detail` | (response) `timezone` | The stored zone of the series; `futureDates` and `startTime` are local to it |
 | `POST /api/club/open-session` | `timezone` | Stored only; `sessionDate`/`sessionTime` stay **China** time |
 | `POST /api/activity/publish`, `POST /api/activity/update` | `timezone` | Stored only (club events); `startDate`/`endDate` stay **China** time |
 | `POST /api/club/lead/edit-ops` | `timezone` | Stored only; `startDate`/`endDate` stay **China** time; not blocked by the sold lock (it changes no moment) |
@@ -226,4 +236,15 @@ No copy of the schedule is stored. The rollback statement is in the migration he
 
 `LOGIN_REQUIRED`, `MEMBERS_ONLY`, `CLUB_NOT_FOUND`, `CLUB_INVALID`, `FEED_CHANGED`, `FEED_NOT_FOUND` (ICS answers a
 bare 404), `RANGE_INVALID`. Time zone refusals (any route above): `TIMEZONE_INVALID`, `TIMEZONE_MISMATCH` in
-`data.errorCode` / `data.reason`. When the flag is off, every endpoint returns `404` with the message `俱乐部日历订阅暂未开放`.
+`data.errorCode` / `data.reason`:
+
+| errorCode | When |
+|---|---|
+| `TIMEZONE_INVALID` | Unknown, wrong-case or offset-style name, or not a string (switch on, or `calendar/sessions`) |
+| `TIMEZONE_NOT_AVAILABLE` | Switch off and a series request contains `timezone` |
+| `TIMEZONE_MISMATCH` | `series/update-future` with a zone other than the series' zone |
+| `TIMEZONE_REQUIRED` | `series/update-future` without `timezone` changes a date or the time of a series whose zone is not `Asia/Shanghai` |
+
+All four come with `code 400` and a Chinese `msg` that can be shown as is (the mini-program shows `msg` as a toast).
+Series rows that got `Asia/Shanghai` by default stay that way and keep answering it; they are never turned into
+`null`. When the flag is off, every endpoint returns `404` with the message `俱乐部日历订阅暂未开放`.

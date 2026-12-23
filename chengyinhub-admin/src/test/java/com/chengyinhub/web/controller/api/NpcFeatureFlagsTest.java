@@ -122,7 +122,9 @@ class NpcFeatureFlagsTest {
                         // be-clubs:活动回复 / 分享落地页 / 照片墙,默认关
                         "clubRsvp", "clubCalendarFeed",
                         // 俱乐部聚会到场签到 / 亲临现场印章 / 勋章(ClubMeetupCheckinFeatureGate)
-                        "clubMeetupCheckin")),
+                        "clubMeetupCheckin",
+                        // 俱乐部活动/系列的当地时区写入(ClubEventTimezoneFeatureGate)
+                        "clubEventTimezone")),
                 new java.util.TreeSet<>(data.keySet()),
                 "下发键集合必须与小程序/App 的受控功能键逐项一致");
         assertFalse(data.containsKey("selfPlay"), "无人读取的假开关不得再下发(X09)");
@@ -140,6 +142,7 @@ class NpcFeatureFlagsTest {
         assertEquals(false, data.get("appDiagnostics"), "be-platform L09:诊断上报必须默认关闭");
         assertEquals(false, data.get("clubRsvp"), "be-clubs 活动回复必须默认关闭");
         assertEquals(false, data.get("clubCalendarFeed"), "be-clubs 日历订阅必须默认关闭");
+        assertEquals(false, data.get("clubEventTimezone"), "俱乐部活动时区写入必须默认关闭");
     }
 
     @Test

@@ -36,6 +36,8 @@ public final class ClubEventZone {
     public static final ZoneId CHINA = ZoneId.of("Asia/Shanghai");
     public static final String INVALID = "TIMEZONE_INVALID";
     public static final String MISMATCH = "TIMEZONE_MISMATCH";
+    public static final String NOT_AVAILABLE = "TIMEZONE_NOT_AVAILABLE";
+    public static final String REQUIRED = "TIMEZONE_REQUIRED";
     private static final int MAX_LENGTH = 64;
     /** 偏移伪装成地区名的写法:Etc/GMT+8、GMT-03、UTC+8 等。 */
     private static final Pattern OFFSET_LIKE = Pattern.compile("(?i)^(etc/)?(gmt|utc|ut)[+-].*");
@@ -131,11 +133,19 @@ public final class ClubEventZone {
         return reject(MISMATCH, "系列时区不能修改:请保持原时区,或新建系列");
     }
 
+    public static ServiceException notAvailable() {
+        return reject(NOT_AVAILABLE, "当前版本暂不支持按当地时区排期,请更新应用后再试");
+    }
+
+    public static ServiceException required() {
+        return reject(REQUIRED, "该系列使用当地时区,请在最新版应用中修改日期或时间");
+    }
+
     /** 时区拒绝的机器可读数据:data.errorCode / data.reason 同值,data.field = "timezone"。 */
     public static boolean isZoneError(ServiceException e) {
         if (e == null || !(e.getData() instanceof Map)) return false;
         Object code = ((Map<?, ?>) e.getData()).get("errorCode");
-        return INVALID.equals(code) || MISMATCH.equals(code);
+        return INVALID.equals(code) || MISMATCH.equals(code) || NOT_AVAILABLE.equals(code) || REQUIRED.equals(code);
     }
 
     /** 给自己处理 ServiceException 的控制器用:与全局异常处理同形(code/msg/data + errorCode 信封)。 */
