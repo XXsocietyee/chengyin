@@ -10,12 +10,10 @@ module.exports = {
         { expect: 'act', type: 'roll' },
         { wait: 300 },
         { server: { n: 17 } },
-        { drag: [40, 0, 160, 0], ms: 160 },
+        { drag: ['.knob', [160, 300]], ms: 160 },
         { shot: '掷完' },
       ],
       proto: { q: ['order'] },
     },
   },
 };
-// 横条的位置随字体变，起点在自测里现算；这里给个大概
-module.exports.scenes.roll.steps[5].drag = ['.knob', [160, 0]];
