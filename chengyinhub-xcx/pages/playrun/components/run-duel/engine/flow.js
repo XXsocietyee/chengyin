@@ -17,7 +17,7 @@ function createFlow(o) {
   let st = 'in', q = [], seq = 0, rush = false, base = null, freed = false;
   let ver = -1, sid = '', S = null;            // 服务器最新的一份
   let cur = null, known = null, played = '';   // 正在演的、已经知道但还没演的、演过到哪一把
-  let used = false, handed = false, wait = null, probe = 0;    // 重掷过没有、在等什么、刷新是什么时候发的（0 没在等）
+  let used = false, wait = null, probe = 0;    // 重掷过没有、在等什么、刷新是什么时候发的（0 没在等）
   let checked = false, held = false, landed = 0, tense = 0, tot = 0, left = 0, taunts = 0, luck = 0, row = [], result = null, shut = false, due = false;   // shut：外面还没让动手；due：该轮到你了，在等外面放开
 
   /* ---------- 钟 ---------- */
@@ -242,13 +242,12 @@ function createFlow(o) {
   }
   const asks = d => !d.ok && d.canReroll && !d.final && !used && luck > 0;
   function won() {
-    if (handed && st === 'done') { handed = false; emit('win', 'leave'); return; }      // 余光演完了，这时才收灯
     if (st !== 'show') return;
     wipe(); rush = false; if (asks(cur)) choose(); else finish();
   }
 
   /* 输赢那段叫我接手：结果先报出去，画面留着 */
-  function handoff() { if (st !== 'show' || kind !== 'first' || handed) return; handed = true; finish(); }
+  function handoff() { if (st === 'show' && kind === 'first') finish(); }
 
   /* ---------- 它一步一步过来收你的骰子。再把骰子拎起来、或者点那几颗星，就是再掷 ---------- */
   function choose() {
@@ -288,7 +287,7 @@ function createFlow(o) {
     const d = cur; wipe(); wait = null; st = 'done'; say(''); emit('nudge', 'done'); emit('ui', 'ask', 0);
     result = { kind, n: d.n, total: d.total, need: d.need, ok: d.ok, crit: d.crit, lucky: d.lucky, rerolled: d.rerolled, extra: d.extra, base: d.base };
     if (resumed) result.resumed = true;
-    if (kind === 'first' && !handed) emit('win', 'leave');      // 开局后面还有两屏，把灯收掉；别的就亮着，跟整屏一起淡掉
+    if (kind === 'first') emit('win', 'leave');      // 开局后面还有两屏，把灯收掉；别的就亮着，跟整屏一起淡掉
     emit('done', result);
   }
 

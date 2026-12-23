@@ -69,9 +69,9 @@ const handWin = (hand, tail, free = 0) => q => {
   let t = 0, res, over = false, told = false; const tell = () => { if (!told && q.next) { told = true; q.onHand(); } }, end = () => { if (over) return; over = true; tell(); res(); }, L = q.scene.add({ z: 9, step(dt) { t += dt * 1000; if (t >= hand) tell(); if (t >= tail) end(); }, draw() {}, free() {} }), promise = new Promise(r => { res = r; });
   return { promise, q, left: 0, skip: end, tap() { if (t < free) return false; end(); return true; }, leave() { this.left++; q.scene.remove(L); }, free() { over = true; q.scene.remove(L); }, state: {} };
 };
-test('递线索和余光一起演：onHand 一到就报 done，只报一次；画面留着，余光演完才收灯', async () => {
+test('递线索和余光一起演：onHand 一到就报 done，只报一次；一开始递就收灯，和网页同一刻', async () => {
   for (const reduced of [false, true]) {
-    const x = deal('first-20', { playWin: handWin(1500, 2600), reduced }); await to(x, 'show'); const w = x.wins[0]; assert.equal(w.q.next, 1264); await x.until('done'); const at = x.clock.now(); assert.equal(x.done.length, 1); assert.equal(w.left, 0, '灯还亮着'); assert.ok(at - x.s.flow.landed + 1264 <= 4000, String(at - x.s.flow.landed));
+    const x = deal('first-20', { playWin: handWin(1500, 2600), reduced }); await to(x, 'show'); const w = x.wins[0]; assert.equal(w.q.next, 1264); await x.until('done'); const at = x.clock.now(); assert.equal(x.done.length, 1); assert.equal(w.left, 1, '开始递纸条，大灯就收，只剩骰子自己那摊光'); assert.ok(at - x.s.flow.landed + 1264 <= 4000, String(at - x.s.flow.landed));
     const n = x.pet.log.length; await x.go(800); assert.equal(x.pet.log.slice(n).filter(q => /^(act|pose|hop|squash)$/.test(q[0])).length, 0, '交接以后不再动宠物'); x.s.cue('pet', 'act', ['sad']); assert.equal(x.pet.log.filter(q => q[0] === 'act').pop()[1], 'sad'); await x.go(1500); assert.equal(w.left, 1); assert.equal(x.done.length, 1); x.free();
   }
 });
@@ -89,11 +89,11 @@ test('光放开以前点了不算，整段输赢照样演；放开以后点一�
 test('没有线索、没过、不是开局：next 是 0，和以前一样等它演完', async () => {
   for (const [k, o] of [['first-lose', {}], ['mid-win', {}], ['end-win', {}]]) { const x = deal(k, Object.assign({ playWin: handWin(300, 900) }, o)); await to(x, 'show'); const w = x.wins[0]; assert.equal(w.q.next, 0, k); await x.go(400); assert.equal(x.s.flow.st, 'show', k); await x.until('done'); assert.equal(x.done.length, 1); x.free(); }
 });
-test('余光没演完：点一下快进、切后台、断网重读、画布丢了、直接拆掉，都只报一次 done，东西还干净', async () => {
+test('刚交接：点一下快进、切后台、断网重读、画布丢了、直接拆掉，都只报一次 done，东西还干净', async () => {
   for (const how of ['tap', 'back', 'net', 'lost', 'free']) {
     const x = deal('first-win', { playWin: handWin(1200, 2600) }); await to(x, 'show'); const w = x.wins[0];
     if (how === 'tap') { x.s.hand.down({ x: 5, y: 5 }); await x.go(48); assert.equal(x.done.length, 1, '快进马上交接'); } else await x.until('done');
-    if (how === 'back') { x.s.stop(); await x.go(5000); assert.equal(w.left, 0); x.s.start(); }
+    if (how === 'back') { x.s.stop(); await x.go(5000); assert.equal(w.left, 1); x.s.start(); }
     if (how === 'net') { x.s.flow.fail('NET'); x.s.flow.receive(x.v.state()); }
     if (how === 'lost') { x.cv.lost = true; await x.go(32); assert.equal(x.s.flat, true); }
     if (how === 'free') { x.free(); await x.go(3000); assert.equal(x.done.length, 1); assert.equal(left(x.cv), 0); assert.equal(x.clock.size, 0); continue; }
