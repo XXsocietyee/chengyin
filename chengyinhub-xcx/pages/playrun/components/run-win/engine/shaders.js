@@ -35,7 +35,7 @@ const FULL_VS = 'attribute vec2 p;varying vec2 v;void main(){v=p;gl_Position=vec
 const MELT = 'float melt(float dn){float q=clamp(dn/170.,0.,1.);return q*q*(3.-2.*q);}';
 /* 地：暗下去、亮起来、宠物和它那颗骰子被照出来的影子 */
 const GROUND_VS = 'attribute vec2 p;varying vec3 w;uniform mat4 vp;uniform vec3 cam;void main(){w=vec3(cam.x+p.x*300.,.04,cam.z+p.y*300.);gl_Position=vp*vec4(w,1.);}';
-const GROUND_FS = `${HEAD}varying vec3 w;${UNI}uniform vec3 P,cam;uniform vec2 pn,psz,org;uniform vec3 low,skyc,lamp;uniform float hL,rb,ff,solid,flr,pool;${MELT}${NOISE}${SIL}${OVER}${POOL}${FRONT}
+const GROUND_FS = `${HEAD}varying vec3 w;${UNI}uniform vec3 P,cam;uniform vec2 pn,psz,org;uniform vec3 low,skyc,lamp;uniform vec2 S,D;uniform float hL,rb,ff,solid,flr,pool;${MELT}${NOISE}${SIL}${OVER}${POOL}${FRONT}
 float shade(vec2 p){vec2 v=p-A.xz;float k=dot(v,pn),s=dot(P.xz-A.xz,pn)/(abs(k)<.001?.001:k),o=0.;if(s>0.&&s<1.){vec2 q=A.xz+v*s;float u=dot(q-P.xz,vec2(-pn.y,pn.x))/psz.x+.5,y=(hL*(1.-s)-P.y)/psz.y;if(u>0.&&u<1.&&y>0.&&y<1.)o=sil(vec2(u,y))*smoothstep(1.,.96,s)*exp(-(1.-s)*max(length(v),1.)*.022);}
   float l=dot(v,v),z=clamp(dot(B.xz-A.xz,v)/max(l,.01),0.,1.);if(z>0.&&z<.995&&hL*(1.-z)<rb*2.)o=max(o,1.-smoothstep(rb*.6,rb*1.1,length(A.xz+v*z-B.xz)));return o;}
 void main(){vec2 p=w.xz+org,q=w.xz-A.xz;float d=length(q),far=1.-smoothstep(70.,200.,d);
@@ -53,7 +53,9 @@ void main(){vec2 p=w.xz+org,q=w.xz-A.xz;float d=length(q),far=1.-smoothstep(70.,
     float r1=aR-d-v.y*7.,on1=smoothstep(0.,2.5,r1),r2=aP-d-v.y*4.,hd=exp(-pow(abs(r1-1.6)/2.2,2.))*step(0.,r1+1.)+1.1*exp(-pow(abs(r2)/2.6,2.)),ln=1.-smoothstep(wd*.5,wd*1.6,v.x),ha=exp(-v.x/(px*9.+.09));
     if(look==0){ln*=.62;ha=ha*.5+2.6*exp(-v.z*v.z/(px*px*34.+.012))+.6*exp(-v.z/(px*8.+.12));}else if(look==2)ha*=.7*gr;else if(look==1)ha*=.55;
     vec3 G=vec3(1.,.64,.12),W=vec3(1.,.93,.7);float nz=1.-smoothstep(34.,95.,cd),far=1./(1.+d*.022);c+=(mix(G,W,.35)*ln*1.15+G*ha*.34+mix(G,W,.6)*(ln*1.4+ha*.55)*hd+G*full*step(.66,v.y)*(.1+.16*exp(-v.x*1.6)+.5*exp(-pow(abs(r2)/9.,2.)))*smoothstep(2.,14.,r1))*on1*au*nz*far;dk*=1.-.8*clamp(ln*on1*au,0.,1.);cv=clamp((ln*1.2+ha*.55)*on1*au*nz,0.,1.);}
-  float al=(1.-smoothstep(200.,280.,cd))*melt(9.56*ff/max(.1,cam.z-w.z)),pm=1.-petAt();vec3 b=mix(mix(low,skyc,solid*(1.-flr)),lamp,lampAt(w.xz))*(1.-dim*(1.-clamp(on,0.,1.))*(1.-flr*al));gl_FragColor=over(c*al,max(clamp(dk,0.,.92),cv)*al,b)*pm;}`;
+  float al=(1.-smoothstep(200.,280.,cd))*melt(9.56*ff/max(.1,cam.z-w.z)),pm=1.-petAt();vec3 b=mix(mix(low,skyc,solid*(1.-flr)),lamp,lampAt(w.xz))*(1.-dim*(1.-clamp(on,0.,1.))*(1.-flr*al));
+  /* 天光照到地上的那一份也在底下，补的时候要算进去 */
+  float ds=length(vec2(gl_FragCoord.x*res.x,gl_FragCoord.y*res.y)-(D+1.)*S*.5)/S.x*60.;b+=cA*lit*(1.-smoothstep(R*.8,max(R,.01),ds))*gain/(1.+ds*ds*.0011)*(look==0?.16:look==3?.24:.55)*(1.-flr*al);gl_FragColor=over(c*al,max(clamp(dk,0.,.92),cv)*al,b)*pm;}`;
 
 /* 天：在所有东西后面。地平线以上盖得严严实实（solid 是盖上去几成），后面那一页的标题就看不见了；
    往下一直铺到脚边，地面那层越实、越近，照进来的越少，和网页叠的先后一样。low 是地没受光的颜色，skyc 是天的颜色 */
