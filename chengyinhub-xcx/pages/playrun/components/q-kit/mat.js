@@ -6,7 +6,7 @@ const { offscreen } = require('./stage.js');
 const { NEON } = require('./colors.js');
 const { VS, COM, FS } = require('./mat-glsl.js');
 
-const FONT = 'Rub,"STKaiti",serif';
+const FONT = 'CyMaShan,STKaiti,serif';   // 毛笔字，名字同 skins 的 brush
 
 // 盒式模糊，t 遍，直接改 a
 function blur(a, w, h, r, t) {
@@ -150,7 +150,7 @@ function glyph(ch, w, h, st, font) {
   const x = m.ctx;
   x.font = face;
   x.textAlign = 'center';
-  x.fillStyle = '#fff';
+  x.fillStyle = '#fff';   /* ds-ok 画布里的材料色 */
   const oy = Math.round(z * 1.15);
   x.fillText(ch, bw / 2, oy);
   const box = inkBox(x.getImageData(0, 0, bw, bh).data, bw, bh);
@@ -166,7 +166,7 @@ function glyph(ch, w, h, st, font) {
     m.canvas.height = h;
     x.font = face;
     x.textAlign = 'center';
-    x.fillStyle = '#fff';
+    x.fillStyle = '#fff';   /* ds-ok 画布里的材料色 */
     x.translate(w / 2, h / 2);
     x.scale(kx, ky);
     x.fillText(ch, -cx, -cy);

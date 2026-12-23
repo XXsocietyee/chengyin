@@ -38,6 +38,25 @@ function kindOf(kit, look) {
   return '';
 }
 
+/**
+ * 支线的题 → kit。支线只下发那个玩法的配置段（合同「支线的题」），没有现成的 kit；页面给 data.kit = sideKit(run)、data.stop = 0。
+ * 没有支线、没有题是 null，读完就算做完。
+ */
+function sideKit(run) {
+  const s = (run && run.side) || {}, q = s.question, c = (q && q.config) || {}, type = q && q.kit;
+  if (!type) return null;
+  const said = str(s.reply), base = { type, attempts: Number(s.tries) || 0, passed: !!s.done, feedback: said, failureSeq: 0, mistakeCooldownSec: 0 };
+  if (type === 'branch') {
+    const p = toList(c.steps)[0] || {};
+    if (s.done) return Object.assign(base, { ended: true, title: '', body: said, options: [] });
+    delete base.attempts;                      // 剧情没有对错，看走到哪一步
+    return Object.assign(base, { ended: false, title: str(p.title), body: str(p.body), stepId: str(p.id), options: toList(p.options).map((o) => ({ id: o.id, t: o.label })) });
+  }
+  if (type === 'qa') return Object.assign(base, { mode: str(c.mode).toLowerCase(), multi: !!c.multi, title: str(c.title), options: toList(c.options).map((o) => ({ id: o.id, t: o.label, img: o.img || '', alt: str(o.alt) })) });
+  if (type === 'hangman') return Object.assign(base, { title: str(q.q || c.title), inputMode: c.inputMode, slots: toList(c.slots).map((x, i) => ({ i: x.i == null ? i : x.i, kind: x.kind, ch: x.ch })), pool: toList(c.pool), solved: !!s.done, wrongFeedback: s.done ? '' : said });
+  return Object.assign(base, { prompt: str(c.prompt), items: toList(c.items), left: toList(c.left), right: toList(c.right), bins: toList(c.bins) });
+}
+
 /** 这一站判到哪了。每站一份，换手机、主线支线来回都从这里摆；没开掷骰、还没判过是 null */
 function judged(extra) {
   const e = extra || {}, r = e.run && e.run.enabled && e.stop != null ? e.run : null;
@@ -62,9 +81,9 @@ function question(kit, look, extra) {
     if (text.length === slots.length) cells.forEach((s) => { picks[s.i] = text[slots.indexOf(s)]; });
     return Object.assign(base, { from: k.type, slots, pool: toList(qa ? k.letterPool.chars : k.pool).slice(), done: { picks } });
   }
-  if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: base.step ? wordOf(e) : '', done: { order: toList(done.order).slice() } });
+  if (kind === 'order') return Object.assign(base, { items: rows(k.items), lastOrder: toList(k.lastOrder).slice(), word: base.step ? wordOf(e) : '', peek: base.step ? peekOf(e, rows(k.items)) : null, done: { order: toList(done.order).slice() } });
   if (kind === 'match') return Object.assign(base, { left: rows(k.left), right: rows(k.right), done: { pairs: toList(done.pairs).map((p) => [str(p[0]), str(p[1])]) } });
-  if (kind === 'sorting') return Object.assign(base, { bins: rows(k.bins), items: rows(k.items), done: { placement: Object.assign({}, done.placement) } });
+  if (kind === 'sorting') return Object.assign(base, { bins: rows(k.bins), items: rows(k.items), done: { placement: Object.assign({}, done.placement), cats: Object.assign({}, done.cats) } });
   if (kind === 'story') return Object.assign(base, { q: str(k.title), body: str(k.body), stepId: str(k.stepId), options: opts(k.options) });
   return Object.assign(base, { judge: k.judge !== false, options: opts(k.options) });
 }
@@ -166,10 +185,17 @@ function receipt(kit, data, extra) {
     pick: str(k.lastOptionId), answer: k.reveal ? str(k.answerId) : '', wrong: wrong && wrong.length ? wrong : null,
     cool: Number(k.mistakeCooldownSec) || 0, fail: (Number(k.failureSeq) || 0) + (Number(extra && extra.fail) || 0) };
 }
+/** 排序答错过以后：大词和每条该在第几条（从 0 数），用来露出错位的大字。没错过、作者没填、对不上都是 null */
+function peekOf(extra, items) {
+  const p = (judged(extra) || {}).peek, at = {};
+  if (!p || !str(p.text) || !items.every((x) => Number.isInteger((p.at || {})[x.id]) && p.at[x.id] >= 0 && p.at[x.id] < items.length)) return null;
+  items.forEach((x) => { at[x.id] = p.at[x.id]; });
+  return { text: str(p.text), at };
+}
 /** 排序答对以后的大词，作者没填就是空，不许自己编 */
 function wordOf(extra) {
   const e = extra || {}, w = toList(e.run && e.run.words).find((x) => Number(x.stop) === Number(e.stop));
   return w ? str(w.text) : '';
 }
 
-module.exports = { KINDS, DOT_LOOKS, toList, kindOf, question, submit, finish, judged, receipt, wordOf };
+module.exports = { KINDS, DOT_LOOKS, toList, kindOf, question, submit, finish, judged, receipt, wordOf, sideKit };
