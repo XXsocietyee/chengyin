@@ -61,6 +61,12 @@ public final class DiceRunSide {
             ObjectNode config = config(question);
             if (HangmanGameplay.STATE_KEY.equals(kit)) safe = HangmanGameplay.publicProjection(config.get(kit), NODES.objectNode().put(HangmanGameplay.POOL_SEED, seed));
             else safe = projected(config, kit);
+            if ("sort".equals(kit)) {
+                JsonNode sort = config.get(kit);
+                ObjectNode first = WordStrip.first(sort, AdvancedGamePublicProjection.sortOrder(sort));
+                safe.put("hasWord", WordStrip.has(sort));
+                if (first != null) safe.set("first", first);
+            }
         }
         ObjectNode out = NODES.objectNode().put("kind", question.path("kind").asText()).put("kit", kit);
         out.set("config", safe);

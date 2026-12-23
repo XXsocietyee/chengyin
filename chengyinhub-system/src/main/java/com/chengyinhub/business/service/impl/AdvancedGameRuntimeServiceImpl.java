@@ -3597,7 +3597,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             putText(value, "prompt", cfg);
             value.put("maxAttempts", cfg.path("maxAttempts").asInt(0));
             List<Map<String, Object>> items = new ArrayList<>();
-            for (JsonNode item : AdvancedGamePublicProjection.displayOrder(cfg.path("items"))) {
+            List<JsonNode> shown = AdvancedGamePublicProjection.sortOrder(cfg);
+            for (JsonNode item : shown) {
                 Map<String, Object> one = new LinkedHashMap<>();
                 one.put("id", item.path("id").asText(""));
                 one.put("label", item.path("label").asText(""));
@@ -3609,6 +3610,11 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             value.put("finished", st.path("finished").asBoolean(false));
             value.put("passed", st.path("passed").asBoolean(false));
             value.put("lastCorrect", st.path("lastCorrect").asBoolean(false));
+            value.put("hasWord", com.chengyinhub.business.service.support.WordStrip.has(cfg));
+            // 配了大词的,开场先露最上面那一条自己的一截(只有轮廓);没配大词不下发,旧题形状不变
+            JsonNode first = st.path("passed").asBoolean(false) ? null
+                    : com.chengyinhub.business.service.support.WordStrip.first(cfg, shown);
+            if (first != null) value.put("first", first);
             // routes16 K5:答错还能重来时作者写的 fail.reply(判定写进 lastFeedback),没写不下发
             putText(value, "lastFeedback", st);
             List<String> lastOrder = new ArrayList<>();
