@@ -55,7 +55,8 @@ class ApiUmsMemberControllerSelfInfoTest {
             "id", "userType", "role", "phone", "name", "wechat", "levelId", "nickname", "avatar",
             "casePics", "caseIntroducton", "website", "introduction", "balance", "point", "createTime",
             "followNum", "fansNum", "friendNum", "topicNum", "activityNum", "likeNum", "isFollow", "sysCategoryList",
-            "heroBg"   // 2026-12-17 主页背景跟账号走:个人主页读它
+            "heroBg",  // 2026-12-17 主页背景跟账号走:个人主页读它
+            "pet"      // 2026-12-23 选中的伙伴:个人主页「我的伙伴」读它
     ));
 
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -178,6 +179,14 @@ class ApiUmsMemberControllerSelfInfoTest {
         assertFalse(body.contains("运营备注"), "内部备注不得出现在响应正文");
         assertFalse(body.contains("某公司某楼层"), "工作地点不得出现在响应正文");
         assertFalse(body.contains("城瘾咖啡馆"), "商家实体不得出现在响应正文");
+    }
+
+    @Test
+    void selfInfoCarriesTheChosenPetAndNullWhenNeverChosen() {
+        assertTrue(data(controller.getUserInfo(null)).containsKey("pet"));
+        assertEquals(null, data(controller.getUserInfo(null)).get("pet"));
+        when(umsMemberService.selectPetById(ME)).thenReturn("mashu");
+        assertEquals("mashu", data(controller.getUserInfo(null)).get("pet"));
     }
 
     @SuppressWarnings("unchecked")
