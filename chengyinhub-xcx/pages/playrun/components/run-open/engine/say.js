@@ -1,4 +1,5 @@
 // 没填时的句子，只放这一处。{pet} 换成名字，{n} 换成补了几点。
+const { petLine } = require('../../../core/pet.js');
 const SAY = {
   lead: '跟我摇骰子\n决定你的点数',
   give: '……拿去吧。',
@@ -9,11 +10,10 @@ const SAY = {
   go: '出发',
   hp: '生命', sta: '体力', luck: '幸运',
 };
-const NAMES = { peng: '阿蓬', douya: '豆芽', gudu: '咕嘟', mashu: '麻薯', mian: '绵绵' };
 
 function line(key, own, o) {
   const p = o || {}, s = own && own[key] != null && own[key] !== '' ? String(own[key]) : SAY[key];
-  return s.replace(/\{pet\}/g, p.petName || NAMES[p.pet] || NAMES.peng).replace(/\{n\}/g, p.n == null ? '' : String(p.n));
+  return petLine(p.petName ? s.replace(/\{pet\}/g, p.petName) : s, p.pet).replace(/\{n\}/g, p.n == null ? '' : String(p.n));
 }
 
-module.exports = { SAY, NAMES, line };
+module.exports = { SAY, line };
