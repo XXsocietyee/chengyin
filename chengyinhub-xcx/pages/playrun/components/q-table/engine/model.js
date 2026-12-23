@@ -176,7 +176,7 @@ function createModel(o) {
         r.dir = Math.sign(h.x1 - h.x) || 1;
       } else if (g.demo && g.demo.i === i && g.demo.k === 'cut' && !r.struck) { want = g.demo.u * 0.5; r.dir = 1; }
       r.cut = go(r.cut, want, h ? 40 : 14);
-      r.on = go(r.on, g.sel === i ? 1 : g.demo && g.demo.i === i && g.demo.k === 'on' ? g.demo.u * 0.5 : 0, 10);
+      r.on = go(r.on, g.sel === i ? 1 : held && held.i === i && !held.k && !r.struck ? 0.3 : g.demo && g.demo.i === i && g.demo.k === 'on' ? g.demo.u * 0.5 : 0, 10);
       r.b = go(r.b, r.bad ? 1 : 0, 6);
     });
     g.rules.forEach((r, i) => { r.hot = go(r.hot, g.hot === i + 1 ? 1 : 0, 6); r.open = go(r.open, g.open === i ? 1 : 0, 14); });

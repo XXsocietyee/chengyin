@@ -1,6 +1,7 @@
 'use strict';
 // 一台假手机：假时钟、假画布，真的外壳和真的题组件。画布上每一笔、着色器收到的每一个数、每次 setData 都记下来，好比两遍差在哪一帧。
-const { load } = require('../m5-0/load.js'), { world } = require('../m5-0/wx.js'), { KITS, clone, run, whole, check } = require('../m5-0/kits.js');
+const { load } = require('../m5-0/load.js'), { world } = require('../m5-0/wx.js'), M = require('../m5-0/kits.js'), V = require('../v-1/kits.js'), { clone, run, whole, check } = M;
+const KITS = Object.assign({}, M.KITS, { table: Object.assign({ key: {} }, V.KITS.table) });
 const SH = 'pages/playrun/components/q-shell', FRAME = 16;
 const FROM = [{ text: '来问过的人，簿子上都记着', x: 28, y: 430, z: 18, w: 334, h: 34, lh: 34 }];
 const tick = () => new Promise((r) => { setImmediate(r); });
@@ -53,7 +54,7 @@ function phone(TRIP) {
   P.asked = () => P.acts.filter((a) => a[1].type === 'check' || a[1].type === 'kitaction').slice(-1)[0];
   /** 服务器回来：照刚才交的判 */
   P.judge = () => {
-    const a = P.asked()[1]; if (a.type === 'check') P.st = check(P.st, a.payload.payload, KITS[P.name].answer); else P.kit = whole(P.name, P.kit, a.payload.detail || a.payload, KITS[P.name].answer);
+    const a = P.asked()[1]; if (a.type === 'check') P.st = check(P.st, a.payload.payload, KITS[P.name].answer); else if (P.name === 'table') P.kit = V.judge('table', P.kit, a.payload.detail, null); else P.kit = whole(P.name, P.kit, a.payload.detail || a.payload, KITS[P.name].answer);
     const j = P.st.run.judges[3]; if (j && j.result === 'wrong' && j.text == null) j.text = KITS[P.name].no; P.s.setProps(P.props());
   };
   const touch = (p) => ({ identifier: 1, clientX: p[0], clientY: p[1], pageX: p[0], pageY: p[1] }), ev = (p, up) => ({ touches: up ? [] : [touch(p)], changedTouches: [touch(p)], currentTarget: { dataset: P.hit || {} } });

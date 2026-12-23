@@ -1,9 +1,9 @@
 'use strict';
-// 八种题的手感：真的外壳加真的题组件，假时钟。KIND=order 只跑一种，SAY=1 打出毫秒数。node --test …/feel/kinds.test.js
+// 八种题加证据表的手感：真的外壳加真的题组件，假时钟。KIND=order 只跑一种，SAY=1 打出毫秒数。node --test …/feel/kinds.test.js
 const test = require('node:test'), assert = require('node:assert');
 const { ready, FROM, phone } = require('./phone.js');
 const ALL = ['paper', 'stardust', 'survival', 'cyber'], say = (...a) => { if (process.env.SAY) console.log(...a); };
-const at = (i) => ({ currentTarget: { dataset: { i } } });
+const ROW = 'row', at = (i) => ({ currentTarget: { dataset: { i } } });
 // look 哪几套主题画的是这种题；key 按哪几个（读屏按钮的第几个）；go 怎么答错一次交出去；words 网页从坏掉到那句话的毫秒（算不出来的不写）
 const K = {
   choice: { look: ['paper', 'cyber'], key: [0], go: async (P) => { P.kid().onPick(at(0)); } },
@@ -13,6 +13,7 @@ const K = {
   order: { look: ALL, key: [1], go: async (P) => { P.kid().onRun(); } },
   sorting: { look: ALL, key: [1], go: async (P) => { const b = P.kid().data.box; P.down([195, b.y + 60]); for (let n = 1; n <= 50; n += 1) { P.move([195, b.y + 60 + n * (b.h - 60) / 50]); await P.go(16); } P.up([195, b.y + b.h]); await P.go(1200); P.kid()._e.model.tap(-1); }, words: 500 },
   match: { look: ALL, key: [0, 4], go: async (P) => { const m = P.kid().r.m; m.tap(0); await P.go(300); m.tapLeft(m.g.S[0].slot === 0 ? 1 : 0); }, words: { cyber: 800, other: 600 } },
+  table: { look: ALL, key: [ROW], go: async (P) => { P.kid().m.choose(0); P.kid().kick(); await P.go(300); P.s.onGo(); } },
   story: { look: ALL, key: [0], go: async (P) => { P.kid().onTap(at(0)); await P.go(1200); P.kid().onTap(at(0)); }, calm: true },
 };
 const only = process.env.KIND ? process.env.KIND.split(',') : Object.keys(K);
@@ -24,7 +25,7 @@ const send = async (P, name) => { await K[name].go(P); for (let i = 0; i < 400 &
 only.forEach((name) => K[name].look.forEach((look) => {
   test(`${name} ${look}：手一碰，50 毫秒内画面就变`, async () => {
     for (const i of K[name].key) {
-      const run = (press) => with_(name, look, async (P) => { const q = P.keys()[i]; P.take(); if (press) P.down([q.w ? q.x : 195, q.y]); const L = [P.take()]; for (let n = 0; n < 6; n += 1) { await P.go(16); L.push(P.take()); } return L; });
+      const run = (press) => with_(name, look, async (P) => { const L0 = P.keys(), q = i === ROW ? L0.find((x) => x.n.at.class === 'qt__key' && /守桥人/.test(x.name)) : L0[i]; P.take(); if (press) P.down([q.w ? q.x : 195, q.y]); const L = [P.take()]; for (let n = 0; n < 6; n += 1) { await P.go(16); L.push(P.take()); } return L; });
       const a = await run(false), b = await run(true); let last = '', ms = -1;
       // 没人碰时停着的题没有上一帧可比：拿自己醒来那一帧比
       for (let n = 0; n < b.length && ms < 0; n += 1) { const x = seen(a[n]), y = seen(b[n]); if (x) last = x; if (y && last && y !== last) ms = n * 16; else if (y) last = y; }
