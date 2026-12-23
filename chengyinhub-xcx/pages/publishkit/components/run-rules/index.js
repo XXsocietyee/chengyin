@@ -1,7 +1,7 @@
 // 掷骰一局(发布者填的表):主题详情里一行开关,打开后下面一行进半屏。字段见合同 contract/dice-run 第 6 节。
-// 即改即生效:每改完一栏发 change {value: 整个对象},关掉开关发 {value: null};关掉再打开,刚才填的还在。不发网络请求。
+// 即改即生效:每改完一栏发 change {value: 整个对象},关掉开关只把 enabled 写成 false,内容全留着,再打开原样回来。不发网络请求。
 //   value     合同第 6 节的对象,或 null
-//   stops     [{name, end, lines: [{chapter, key, text}]}] 按作者排的站序;chapter = 章 id,段落 key 只在一章里不重复;end = 终点站;lines = 这一站后面、下一站前面的正文段落
+//   stops     [{name, end, lines: [{chapter, key, text}]}] 按作者排的站序;chapter = 章 id,段落 key 只在一章里不重复;end = 终点站;lines = 这一站后面、下一站前面的正文段落,由 stops.js 算
 //   endings   [{code, name}] 这条主题现有的结局
 //   readonly  只看
 // 支线的题由 run-try 填,放进 slot="question";它改了 value.side.question,这里跟着读。
@@ -67,7 +67,12 @@ Component({
 
     onSwitch(e) {
       if (this.data.readonly) return;
-      if (!e.detail.value) { this._commit(); this._paint(false); this._emit(null); return; }
+      if (!e.detail.value) {
+        this._commit();
+        this._paint(false);
+        if (this._m) this._emit(form.write(this._m, false));
+        return;
+      }
       this._m = this._m || form.read(null, this._stops());
       this._edit(() => {});
     },
@@ -87,7 +92,7 @@ Component({
 
     onNeed(e) { this._edit(m => form.setNeed(m, e.currentTarget.dataset.key, e.detail.value)); },
     onHeal(e) { this._edit(m => { m[e.currentTarget.dataset.key] = e.detail.value; }); },
-    onStop(e) { this._edit(m => form.placeAt(m, this._stops(), Number(e.currentTarget.dataset.n), 0)); },
+    onStop(e) { this._edit(m => form.placeAt(m, this._stops(), Number(e.currentTarget.dataset.n))); },
     onLine(e) { this._edit(m => form.placeAt(m, this._stops(), m.afterStop, Number(e.currentTarget.dataset.i))); },
     onChip(e) {
       const { key, n } = e.currentTarget.dataset;

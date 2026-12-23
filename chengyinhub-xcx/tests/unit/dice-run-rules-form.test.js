@@ -7,6 +7,7 @@ const path = require('node:path');
 
 const DIR = path.resolve(__dirname, '../../pages/publishkit/components/run-rules');
 const form = require(path.join(DIR, 'form.js'));
+const { stopsOf } = require(path.join(DIR, 'stops.js'));
 const { scenes } = require(path.join(DIR, 'demo.js'));
 const wxml = fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8');
 const { value: FULL, stops: STOPS, endings: ENDINGS } = scenes.full.props;
@@ -137,19 +138,76 @@ test('排序题的大词写进那道题自己的配置,别的题型没有这一�
   assert.equal(form.view(form.read(FULL, STOPS), STOPS, ENDINGS).hasWord, false);
 });
 
-test('组件:关掉给 null,再打开刚才填的还在', () => {
-  const { vm, give, last } = mount({ stops: STOPS, endings: ENDINGS });
-  vm.onSwitch(at({}, { value: true }));
-  give({ value: last() });
+test('组件:关掉只写 enabled=false,内容全留着;离开页面再回来、再打开,原样回来', () => {
+  const { vm, give, last } = mount(scenes.full.props);
   type(vm, 'clue', '半张船票');
   give({ value: last() });
-  assert.equal(last().clue, '半张船票');
+  const open = last();
   vm.onSwitch(at({}, { value: false }));
-  assert.equal(last(), null);
-  give({ value: null });
+  assert.deepEqual(last(), Object.assign({}, open, { enabled: false }));
+  give({ value: last() });
   assert.equal(vm.data.on, false);
-  vm.onSwitch(at({}, { value: true }));
-  assert.equal(last().clue, '半张船票');
+  const again = mount(Object.assign({}, scenes.full.props, { value: last() })); // 重进页面:组件是新的,只剩存下来的那份
+  assert.equal(again.vm.data.on, false);
+  again.vm.onSwitch(at({}, { value: true }));
+  assert.deepEqual(again.last(), open);
+});
+
+test('一段里有换行:打开、不改、保存,前后相等;改别的栏、改同一栏的别的段,它都还是一段', () => {
+  const value = Object.assign({}, FULL, {
+    side: Object.assign({}, FULL.side, { lines: ['楼梯很窄。\n只能一个人走。', '门缝里有光。'] }),
+    win: ['船开了。\n\n她回头看了一眼。'], lose: ['一。', '二。\n三。'],
+    bad: [{ endingId: 'return', lines: ['你把它放下。\n没有人来。', '天黑了。'] }],
+  });
+  assert.deepEqual(form.write(form.read(value, STOPS)), value);
+  const { vm, give, last } = mount(Object.assign({}, scenes.full.props, { value }));
+  type(vm, 'clue', '一把伞');
+  assert.deepEqual(last(), Object.assign({}, value, { clue: '一把伞' }));
+  give({ value: last() });
+  type(vm, 'side', vm.data.m.side.replace('门缝里有光。', '门开着。\n里面没人。'));
+  assert.deepEqual(last().side.lines, ['楼梯很窄。\n只能一个人走。', '门开着。', '里面没人。']);
+});
+
+test('这张表不管的栏(宠物模式)和支线题里的话,存一次不丢', () => {
+  const value = Object.assign({}, FULL, { petPaper: 'card', petStops: { 4: { thing: 'rail', play: 'catch', count: 7 } },
+    side: Object.assign({}, FULL.side, { question: { kind: 'choice', kit: 'qa', config: {}, ok: '对。', no: '再看看。', hints: ['抬头'] } }) });
+  assert.deepEqual(form.write(form.read(value, STOPS)), value);
+});
+
+const text = (key, content) => ({ type: 'text', key, content });
+const node = (nodeKey) => ({ type: 'node', nodeKey });
+const CHAPTERS = [
+  { id: 701, nodes: [{ _localId: 'a', id: 1, name: '钟表铺' }], blocks: [text('t0', '还没到站。'), node('a'), text('t1', '钟停了。'), text('t2', ''), { type: 'image', key: 'p' }], _capOpen: '开场。', _capEnd: '这一章完了。' },
+  { id: 702, nodes: [{ _localId: 'b', id: 2, name: '码头' }], blocks: [text('t1', '第二天。'), node('b'), text('t3', '船来了。')], _capOpen: '又一章。' },
+];
+
+test('stopsOf:章末结语也能放骰子,序号和后端一样数(空段落占号,开场白和图不算)', () => {
+  const [first] = stopsOf(CHAPTERS);
+  assert.deepEqual(first.lines.map((l) => [l.chapter, l.key]), [['701', 't1'], ['701', 't2'], ['701', 'cap-end'], ['702', 't1']]);
+  const saved = JSON.parse(JSON.stringify(CHAPTERS)); // 服务端存着的样子:结语就是最后一块
+  delete saved[0]._capEnd;
+  saved[0].blocks.push({ type: 'cap', cap: 'end', key: 'cap-end', content: '这一章完了。' });
+  saved[0].blocks.unshift({ type: 'cap', cap: 'open', key: 'cap-open', content: '开场。' });
+  assert.deepEqual(stopsOf(saved), stopsOf(CHAPTERS));
+  const stops = stopsOf(CHAPTERS), m = form.read(null, stops);
+  assert.deepEqual(form.view(m, stops, []).lineRows.map((r) => r.i), [0, 2, 3], '空段落不列出来,号不变');
+  form.placeAt(m, stops, 1, 2);
+  const out = form.write(m);
+  assert.deepEqual([out.afterStop, out.afterLine, out.afterChapter, out.afterKey], [1, 3, '701', 'cap-end']);
+  assert.deepEqual(form.check(m, stops, []), {});
+});
+
+test('stopsOf:下一章开头也能放,到下一站为止;已经放好的骰子不挪', () => {
+  const stops = stopsOf(CHAPTERS), m = form.read(null, stops);
+  form.placeAt(m, stops, 1, 3);
+  const out = form.write(m);
+  assert.deepEqual([out.afterLine, out.afterChapter, out.afterKey], [4, '702', 't1']);
+  assert.equal(form.view(form.read(out, stops), stops, []).lineText, '第二天。', '两章都有 t1,认章');
+  const old = { enabled: true, afterStop: 1, afterLine: 1, afterChapter: '701', afterKey: 't1' };
+  const kept = form.write(form.read(old, stops));
+  assert.deepEqual([kept.afterStop, kept.afterLine, kept.afterChapter, kept.afterKey], [1, 1, '701', 't1']);
+  assert.deepEqual(stops.map((s) => s.end), [false, true]);
+  assert.deepEqual(stopsOf(CHAPTERS, ['1', 2]).map((s) => s.end), [true, true], '分支路线的终点可能有几个');
 });
 
 test('组件:打字时不发,离开那一栏才发;外面的更新不冲掉正在打的字,支线题照样收进来', () => {
