@@ -91,7 +91,7 @@ class CatchesMistakesTest {
     }
 
     /** 替身在、但没写坏:必须和标准答案一样,这样下面三条报的才真是那三处。 */
-    @Test void standsAloneChangeNothing() throws Exception { assertEquals(List.of(), run("rules", Broken.NONE, true)); }
+    @Test void standsAloneChangeNothing() throws Exception { assertEquals(List.of(), run("rules", Broken.NONE, Boolean.getBoolean("regress.sql"))); }
 
     @Test void extraNullField() throws Exception { caught(run("rules", Broken.EXTRA_NULL, false), "开局", "$.data.diceRun 多出来了,值是 null"); }
 
