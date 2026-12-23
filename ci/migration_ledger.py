@@ -72,6 +72,9 @@ EXPLICIT_AUXILIARY_SQL = {
     "sql/applied_20261204_overhaul_part3_casual_stroll_couple.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/applied_20261204_overhaul_part4_comedy_culture_tour.sql": "AUXILIARY_NOT_EXECUTED",
     # 同批未执行的草稿 SQL(draft_*),只作参考,不进台账、不在任何库上执行。
+    # 群消息修改记录期限作业的 sys_job 登记:按 ops/chat-change-records.md 由运维手工执行(登记为暂停),
+    # 刻意不做成迁移、不进发布台账;放在 sql/ 是为了让「有 task bean 就有注册 SQL」门禁看得到它。
+    "sql/ops_sys_job_chat_revision_retention_20261222.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_zoucha2_20topics_stylized_covers.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_zoucha2_68chapters_real_images.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_zoucha2_b4_topic_covers_and_names.sql": "AUXILIARY_NOT_EXECUTED",

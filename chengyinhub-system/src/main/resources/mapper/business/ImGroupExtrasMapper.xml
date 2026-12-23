@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.chengyinhub.business.mapper.ImGroupExtrasMapper">
+
+    <resultMap type="com.chengyinhub.business.domain.ImMessagePin" id="ImMessagePinResult">
+        <result property="id"             column="id"/>
+        <result property="conversationId" column="conversation_id"/>
+        <result property="messageId"      column="message_id"/>
+        <result property="pinnedBy"       column="pinned_by"/>
+        <result property="createTime"     column="create_time"/>
+    </resultMap>
+
+    <select id="selectSlowModeSeconds" resultType="java.lang.Integer">
+        select slow_mode_seconds from im_group_setting where conversation_id = #{conversationId}
+    </select>
+
+    <insert id="upsertSlowMode">
+        insert into im_group_setting (conversation_id, slow_mode_seconds, update_by)
+        values (#{conversationId}, #{seconds}, #{updateBy})
+        on duplicate key update slow_mode_seconds = values(slow_mode_seconds), update_by = values(update_by)
+    </insert>
+
+    <select id="countClubAdmin" resultType="int">
+        select count(*) from (
+            select 1 as hit from club c
+            where c.id = #{clubId} and c.status = 1 and c.del_flag = 0 and c.member_id = #{memberId}
+            union all
+            select 1 as hit from club_role_assignment cra
+            inner join club_member cm on cm.club_id = cra.club_id
+                and cm.member_id = cra.target_member_id and cm.status = 1 and cm.del_flag = 0
+            inner join club c on c.id = cra.club_id and c.status = 1 and c.del_flag = 0
+            where cra.club_id = #{clubId} and cra.target_member_id = #{memberId}
+              and cra.scope_type = 'CLUB' and cra.scope_id = #{clubId}
+              and cra.role_code in ('CLUB_CO_OWNER', 'CLUB_OPERATOR')
+              and cra.status = 'ACTIVE' and (cra.expires_at is null or cra.expires_at &gt; now())
+        ) admins
+    </select>
+
+    <select id="countTeamLeader" resultType="int">
+        select count(*) from play_team_member m
+        inner join play_team t on t.id = m.team_id and t.status not in (3, 4)
+        where m.team_id = #{teamId} and m.member_id = #{memberId} and m.status = 1 and m.role = 1
+    </select>
+
+    <select id="countHangoutOwner" resultType="int">
+        select count(*) from im_conversation_member
+        where conversation_id = #{conversationId} and member_id = #{memberId} and role = 1 and deleted = 0
+    </select>
+
+    <select id="selectPin" resultMap="ImMessagePinResult">
+        select id, conversation_id, message_id, pinned_by, create_time from im_message_pin
+        where conversation_id = #{conversationId} and message_id = #{messageId}
+    </select>
+
+    <select id="countPins" resultType="int">
+        select count(*) from im_message_pin p
+        inner join im_message m on m.id = p.message_id and m.conversation_id = p.conversation_id
+        where p.conversation_id = #{conversationId} and m.status = 0
+    </select>
+
+    <insert id="insertPin" parameterType="com.chengyinhub.business.domain.ImMessagePin"
+            useGeneratedKeys="true" keyProperty="id">
+        insert into im_message_pin (conversation_id, message_id, pinned_by)
+        values (#{conversationId}, #{messageId}, #{pinnedBy})
+    </insert>
+
+    <delete id="deletePin">
+        delete from im_message_pin where conversation_id = #{conversationId} and message_id = #{messageId}
+    </delete>
+
+    <select id="selectPins" resultMap="ImMessagePinResult">
+        select p.id, p.conversation_id, p.message_id, p.pinned_by, p.create_time from im_message_pin p
+        inner join im_message m on m.id = p.message_id and m.conversation_id = p.conversation_id
+        where p.conversation_id = #{conversationId} and m.status = 0
+        order by p.create_time desc, p.id desc
+        limit #{limit}
+    </select>
+
+    <select id="selectRevisionsAfter" resultType="java.util.LinkedHashMap" useCache="false">
+        select id, message_id from im_message_revision
+        where conversation_id = #{conversationId} and id &gt; #{afterId}
+        order by id asc
+        limit #{limit}
+    </select>
+
+    <insert id="insertRevision">
+        insert into im_message_revision
+            (message_id, conversation_id, actor_member_id, action, actor_role,
+             previous_content, previous_extra_json, new_content)
+        values (#{messageId}, #{conversationId}, #{actorMemberId}, #{action}, #{actorRole},
+                #{previousContent}, #{previousExtraJson}, #{newContent})
+    </insert>
+
+    <!-- ==== 修改记录的期限（chatRevisionRetentionTask）、注销（AccountFootprintEraser）、客服查看 ====
+         原文归消息发送者（im_message.sender_id），不是 actor_member_id：管理员可以撤回别人的消息。
+         未结举报：audit_task 里这条消息（biz_type IM_MESSAGE）的单还开着（status 0 / 3，与 AuditTaskState.OPEN_CODES_SQL 一致），
+         或在 reviewedSince 之后才改过（结案后 10 分钟内裁决还能撤回）。走 uk_audit_biz_open 的 (biz_type, biz_id) 前缀。 -->
+    <sql id="revisionReportHold">
+        exists (select 1 from audit_task a
+                where a.biz_type = 'IM_MESSAGE' and a.biz_id = im_message_revision.message_id
+                  and (a.status in (0, 3) or a.update_time &gt;= #{reviewedSince}))
+    </sql>
+
+    <sql id="revisionHasText">
+        (im_message_revision.previous_content is not null or im_message_revision.previous_extra_json is not null
+         or im_message_revision.new_content is not null)
+    </sql>
+
+    <sql id="revisionTextGone">
+        im_message_revision.previous_content is null and im_message_revision.previous_extra_json is null
+          and im_message_revision.new_content is null
+    </sql>
+
+    <select id="retentionTablesExist" resultType="int" useCache="false" flushCache="true">
+        select count(*) from information_schema.tables
+        where table_schema = database() and table_name in ('im_message_revision', 'im_message', 'audit_task')
+    </select>
+
+    <select id="selectTextCandidates" resultType="java.util.LinkedHashMap" useCache="false" flushCache="true">
+        select im_message_revision.id as id, m.sender_id as sender_id,
+               im_message_revision.previous_content as previous_content,
+               im_message_revision.previous_extra_json as previous_extra_json,
+               im_message_revision.new_content as new_content
+        from im_message_revision
+        left join im_message m on m.id = im_message_revision.message_id
+        where im_message_revision.id &gt; #{afterId} and im_message_revision.create_time &lt; #{cutoff}
+          and <include refid="revisionHasText"/>
+          and not <include refid="revisionReportHold"/>
+        order by im_message_revision.id
+        limit #{limit}
+    </select>
+
+    <select id="countTextHeldByReport" resultType="int" useCache="false" flushCache="true">
+        select count(*) from (
+            select im_message_revision.id from im_message_revision
+            where im_message_revision.create_time &lt; #{cutoff}
+              and <include refid="revisionHasText"/>
+              and <include refid="revisionReportHold"/>
+            limit #{cap}
+        ) held
+    </select>
+
+    <update id="clearTextByIds">
+        update im_message_revision
+        set previous_content = null, previous_extra_json = null, new_content = null
+        where id in <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+          and <include refid="revisionHasText"/>
+          <if test="cutoff != null">and im_message_revision.create_time &lt; #{cutoff}</if>
+          and not <include refid="revisionReportHold"/>
+    </update>
+
+    <select id="selectRowCandidateIds" resultType="java.lang.Long" useCache="false" flushCache="true">
+        select im_message_revision.id from im_message_revision
+        where im_message_revision.id &gt; #{afterId} and im_message_revision.create_time &lt; #{cutoff}
+          and <include refid="revisionTextGone"/>
+          and not <include refid="revisionReportHold"/>
+        order by im_message_revision.id
+        limit #{limit}
+    </select>
+
+    <select id="countRowsWithText" resultType="int" useCache="false" flushCache="true">
+        select count(*) from (
+            select im_message_revision.id from im_message_revision
+            where im_message_revision.create_time &lt; #{cutoff} and <include refid="revisionHasText"/>
+            limit #{cap}
+        ) waiting
+    </select>
+
+    <select id="countRowsHeldByReport" resultType="int" useCache="false" flushCache="true">
+        select count(*) from (
+            select im_message_revision.id from im_message_revision
+            where im_message_revision.create_time &lt; #{cutoff}
+              and <include refid="revisionTextGone"/>
+              and <include refid="revisionReportHold"/>
+            limit #{cap}
+        ) held
+    </select>
+
+    <delete id="deleteRowsByIds">
+        delete from im_message_revision
+        where id in <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+          and im_message_revision.create_time &lt; #{cutoff}
+          and <include refid="revisionTextGone"/>
+          and not <include refid="revisionReportHold"/>
+    </delete>
+
+    <!-- 注销：本人发出的消息，不论是谁改的、谁撤回的。普通读，随后按主键分批改。 -->
+    <select id="selectSentTextRows" resultType="java.util.LinkedHashMap" useCache="false" flushCache="true">
+        select im_message_revision.id as id, m.sender_id as sender_id,
+               im_message_revision.previous_content as previous_content,
+               im_message_revision.previous_extra_json as previous_extra_json,
+               im_message_revision.new_content as new_content
+        from im_message_revision
+        inner join im_message m on m.id = im_message_revision.message_id and m.sender_id = #{memberId}
+        where <include refid="revisionHasText"/>
+          and not <include refid="revisionReportHold"/>
+        order by im_message_revision.id
+    </select>
+
+    <select id="countSentTextHeldByReport" resultType="int" useCache="false" flushCache="true">
+        select count(*) from im_message_revision
+        inner join im_message m on m.id = im_message_revision.message_id and m.sender_id = #{memberId}
+        where <include refid="revisionHasText"/>
+          and <include refid="revisionReportHold"/>
+    </select>
+
+    <select id="selectActorRevisionIds" resultType="java.lang.Long" useCache="false" flushCache="true">
+        select id from im_message_revision where actor_member_id = #{memberId} order by id
+    </select>
+
+    <update id="clearActorByIds">
+        update im_message_revision set actor_member_id = 0
+        where id in <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+          and actor_member_id = #{memberId}
+    </update>
+
+    <select id="selectPinIdsByMember" resultType="java.lang.Long" useCache="false" flushCache="true">
+        select id from im_message_pin where pinned_by = #{memberId} order by id
+    </select>
+
+    <update id="clearPinnedByIds">
+        update im_message_pin set pinned_by = 0
+        where id in <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+          and pinned_by = #{memberId}
+    </update>
+
+    <select id="selectSettingIdsByMember" resultType="java.lang.Long" useCache="false" flushCache="true">
+        select conversation_id from im_group_setting where update_by = #{memberId} order by conversation_id
+    </select>
+
+    <!-- update_time 照旧：群设置本身没有变 -->
+    <update id="clearSettingUpdateByIds">
+        update im_group_setting set update_by = null, update_time = update_time
+        where conversation_id in <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+          and update_by = #{memberId}
+    </update>
+
+    <!-- 只读计数：注销已完成（account_deregistration.status = COMPLETED）的账号还留着的聊天记录。 -->
+    <select id="countDeletedAccountLeftovers" resultType="java.util.LinkedHashMap" useCache="false" flushCache="true">
+        select
+          (select count(*) from im_message_pin
+            where pinned_by in (select d.member_id from account_deregistration d where d.status = 'COMPLETED')) as pins,
+          (select count(*) from im_group_setting
+            where update_by in (select d.member_id from account_deregistration d where d.status = 'COMPLETED')) as settings,
+          (select count(*) from im_message_revision
+            inner join im_message m on m.id = im_message_revision.message_id
+            where m.sender_id in (select d.member_id from account_deregistration d where d.status = 'COMPLETED')
+              and <include refid="revisionHasText"/>) as sent_revision_text,
+          (select count(*) from im_message_revision
+            where actor_member_id in (select d.member_id from account_deregistration d where d.status = 'COMPLETED')) as actor_revisions,
+          (select count(*) from im_dm_request
+            where status = 'PENDING'
+              and requester_id in (select d.member_id from account_deregistration d where d.status = 'COMPLETED')) as requests_sent_pending,
+          (select count(*) from im_dm_request
+            where recipient_id in (select d.member_id from account_deregistration d where d.status = 'COMPLETED')) as requests_received
+    </select>
+
+    <select id="selectRevisionsForSupport" resultType="java.util.LinkedHashMap" useCache="false" flushCache="true">
+        select r.id as revisionId, r.message_id as messageId, r.conversation_id as conversationId,
+               m.sender_id as senderId, r.actor_member_id as actorMemberId, r.actor_role as actorRole,
+               r.action as action, r.previous_content as previousContent,
+               r.previous_extra_json as previousExtraJson, r.new_content as newContent, r.create_time as createTime
+        from im_message_revision r
+        left join im_message m on m.id = r.message_id
+        where r.message_id = #{messageId}
+        order by r.id
+    </select>
+
+    <select id="countOpenReports" resultType="int" useCache="false" flushCache="true">
+        select count(*) from audit_task a
+        where a.biz_type = 'IM_MESSAGE' and a.biz_id = #{messageId}
+          and (a.status in (0, 3) or a.update_time &gt;= #{reviewedSince})
+    </select>
+</mapper>

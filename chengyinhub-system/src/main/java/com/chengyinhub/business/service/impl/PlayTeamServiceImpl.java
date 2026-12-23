@@ -154,7 +154,7 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
         String normalizedCode = normalizeInviteCode(inviteCode);
         PlayTeam team = normalizedCode == null ? requireTeam(teamId, false)
                 : teamMapper.selectPlayTeamByInviteCode(normalizedCode);
-        if (team == null) throw new IllegalArgumentException("邀请已失效");
+        if (team == null || PlayTeam.isCrew(team)) throw new IllegalArgumentException("邀请已失效");
         if (normalizedCode != null && !inviteAvailable(team)) throw new IllegalArgumentException("邀请已失效");
         teamId = team.getId();
         PlayTeamMember activeMembership = viewerMemberId != null && viewerMemberId > 0
@@ -209,7 +209,7 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
         if (normalizedCode == null) throw new IllegalArgumentException("邀请链接已升级，请让队长重新分享");
         PlayTeam observed = teamMapper.selectPlayTeamByInviteCode(normalizedCode);
         // 邀请码不可解析(撤销/换码)与队伍已过招募期必须能区分:前者要重新要链接,后者要换队。
-        if (observed == null) throw new TeamRejection("INVITE_REVOKED", "邀请已失效");
+        if (observed == null || PlayTeam.isCrew(observed)) throw new TeamRejection("INVITE_REVOKED", "邀请已失效");
         if (!inviteAvailable(observed)) throw new TeamRejection("INVITE_EXPIRED", "邀请已失效");
         Long teamId = observed.getId();
         if (memberId.equals(observed.getLeaderMemberId())) {
@@ -362,7 +362,10 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
     @Override
     public List<PlayTeam> my(Long memberId) {
         requireMember(memberId);
-        return teamMapper.selectMyTeams(memberId);
+        List<PlayTeam> mine = teamMapper.selectMyTeams(memberId);
+        // 一起玩的队伍走 /api/play/crew/status,不进活动队伍列表。
+        if (mine == null || mine.stream().noneMatch(PlayTeam::isCrew)) return mine;
+        return mine.stream().filter(team -> !PlayTeam.isCrew(team)).toList();
     }
 
     @Override
@@ -475,7 +478,7 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
     @Override
     public Long report(Long teamId, Long memberId, String reason) {
         requireMember(memberId);
-        PlayTeam team = requireTeam(teamId, false);
+        PlayTeam team = requireTeam(teamId, false, true);
         // 只有公开队伍或本队成员看得到队伍内容;其余一律按不存在处理,不借举报接口探测私密队伍。
         boolean visible = (team.getJoinMode() != null && team.getJoinMode() == 2)
                 || teamMapper.selectActiveMember(team.getId(), memberId) != null;
@@ -676,10 +679,15 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
     }
 
     private PlayTeam requireTeam(Long teamId, boolean forUpdate) {
+        return requireTeam(teamId, forUpdate, false);
+    }
+
+    /** 活动队伍入口一律不认一起玩的队伍;只有举报允许它(举报后该队不再收人)。 */
+    private PlayTeam requireTeam(Long teamId, boolean forUpdate, boolean crewAllowed) {
         if (teamId == null || teamId <= 0) throw new IllegalArgumentException("队伍参数有误");
         PlayTeam team = forUpdate ? teamMapper.selectPlayTeamByIdForUpdate(teamId)
                 : teamMapper.selectPlayTeamById(teamId);
-        if (team == null) throw new IllegalArgumentException("队伍不存在");
+        if (team == null || (!crewAllowed && PlayTeam.isCrew(team))) throw new IllegalArgumentException("队伍不存在");
         return team;
     }
 

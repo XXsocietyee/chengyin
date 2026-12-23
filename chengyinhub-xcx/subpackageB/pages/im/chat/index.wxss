@@ -121,6 +121,9 @@ page { background: var(--cy-bg-page); }
 /* CU-C-120:只读会话(系统通知)不给输入控件,同一位置只放一句说明。
    栏高仍取 88rpx:滚动区的让位量按 inputH 算,换成更矮的条会让消息流压住这行。 */
 .input-notice { flex: 1; height: 88rpx; display: flex; align-items: center; justify-content: center; font-size: var(--cy-font-label); color: var(--cy-text-secondary); }
+/* 12-19 #46 消息请求的接受 / 拒绝:占输入栏原位,两颗等宽按钮,栏高不变(滚动区让位量仍按 inputH)。 */
+.dm-bar { flex: 1; display: flex; gap: var(--cy-space-3); height: 88rpx; align-items: center; }
+.dm-bar__btn { flex: 1; min-width: 0; }
 
 /* 富消息卡(location / route)。DS §3:圆角 md 24rpx、暗底阴影 none;
    §10.4:新样式只用 --cy-color-* 语义 token。

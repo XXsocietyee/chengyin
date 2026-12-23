@@ -780,9 +780,27 @@
       "classes": [
         "com.chengyinhub.business.service.impl.UsRoutePassSaleMySqlIT"
       ]
+    },
+    "chat-change-records": {
+      "lineage": "backend-1222 P7: chat change records, end dates and support view (chatRevisionRetentionTask)",
+      "registered_source": "82d14c8662e3d11d929101fbc3cf5a3e6faadbe1",
+      "note": "ChatRevisionRetentionMySqlIT (12): base_schema im_message / audit_task / account_deregistration / sys_menu / sys_role_menu / sys_config, the 12-19 group-chat extras migration, the account media erasure migration, then migration_20261222_im_revision_support_permission.sql applied twice. Real ImGroupExtrasMapper / AccountMediaErasureMapper XML through ChatRevisionRetentionService, the task and ImServiceImpl's change feed. Source registration only, execution evidence is the dispatched run receipt.",
+      "classes": [
+        "com.chengyinhub.business.it.ChatRevisionRetentionMySqlIT"
+      ]
     }
   },
   "classes": {
+    "com.chengyinhub.business.it.ChatRevisionRetentionMySqlIT": {
+      "tests": 12,
+      "storage": [
+        "mysql"
+      ],
+      "gates": {
+        "CHENGYIN_MYBATIS_IT": "1"
+      },
+      "note": "Chat change record end dates on real MySQL; task-owned scratch schema dropped and read back at the end."
+    },
     "com.chengyinhub.business.it.ApplePassMySqlIT": {
       "tests": 25,
       "storage": [

@@ -38,7 +38,8 @@ import java.util.regex.Pattern;
  * 会员照片文件删除,删会员文件的唯一出口。分两半:
  * <ul>
  *   <li>排队,不碰对象存储:{@link #collect} 在注销事务里、清行之前,写入将被清掉的文件地址和本人上传过的文件;
- *       {@link #collectPostMedia} 写入到期的广场媒体,上传者通常还是正常会员。</li>
+ *       {@link #collectPostMedia} 写入到期的广场媒体,上传者通常还是正常会员;
+ *       {@link #collectChatRevisionMedia} 写入群消息修改记录里到期(或发送者注销)的原文中的文件,归消息发送者。</li>
  *   <li>{@link #runOnce}:定时任务在事务外小批删除。开关默认关,关着时只报数。</li>
  * </ul>
  *
@@ -184,6 +185,34 @@ public class AccountMediaErasureService {
                 for (String key : FileAddresses.objectKeys(address.toString())) {
                     mapper.enqueue(memberId, key, "community_post_media." + column, proven, now);
                     mapper.reopenKeptOrFailed(memberId, key, now);
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * 把 im_message_revision 原文里的文件写进队列,归属是消息发送者(im_message.sender_id,不是改它或撤回它的人)。
+     * 必须在清这些原文之前调用;调用方可以先提交队列行再清原文:清之前文件仍「在使用」,只会被保留、到点再查。
+     * 返回 false = 没有队列表,调用方不得清原文,否则地址永久丢失。没有发送者的行不排队(证明不了归属)。
+     *
+     * @param rows 每行要有 sender_id / previous_content / previous_extra_json / new_content
+     */
+    public boolean collectChatRevisionMedia(List<Map<String, Object>> rows) {
+        if (mapper.countQueueTable() == 0) {
+            log.warn("待删照片文件:当前库没有删除队列表,消息修改记录原文保持原样 rows={}", rows.size());
+            return false;
+        }
+        Date now = clock.get();
+        for (Map<String, Object> row : rows) {
+            long senderId = number(value(row, "sender_id"));
+            if (senderId <= 0) continue;
+            for (String column : List.of("previous_content", "previous_extra_json", "new_content")) {
+                Object text = value(row, column);
+                if (text == null) continue;
+                for (String key : FileAddresses.objectKeys(text.toString())) {
+                    mapper.enqueue(senderId, key, "im_message_revision." + column, false, now);
+                    mapper.reopenKeptOrFailed(senderId, key, now);
                 }
             }
         }

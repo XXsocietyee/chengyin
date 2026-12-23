@@ -128,6 +128,23 @@ class LogAspectAuditTest
         assertFalse(JSON.toJSONString(operLog).contains("secret-token"));
     }
 
+    /** 控制器放的引用只认「字母=数字」:记进 oper_param;别的形状一律不记。 */
+    @Test
+    void aSafeReferenceFromTheControllerIsTheOnlyParameterSaved() throws Exception
+    {
+        RequestContextHolder.currentRequestAttributes().setAttribute(LogAspect.OPER_LOG_REFERENCE_ATTRIBUTE, "messageId=42",
+                org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST);
+        invokeSuccess(new SensitiveBody("secret-password", "13800138000", "secret-token"), "response-text");
+        assertEquals("messageId=42", persistedLogs.get(0).getOperParam());
+        assertNull(persistedLogs.get(0).getJsonResult());
+
+        persistedLogs.clear();
+        RequestContextHolder.currentRequestAttributes().setAttribute(LogAspect.OPER_LOG_REFERENCE_ATTRIBUTE,
+                "messageId=42 old text", org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST);
+        invokeSuccess(null, null);
+        assertNull(persistedLogs.get(0).getOperParam());
+    }
+
     @Test
     void successMarkedAsNoChangeByTheControllerPersistsNoAudit() throws Exception
     {
