@@ -40,11 +40,12 @@ test('路上那颗放在哪一段后面：各种正文、各种摆法，两边�
   const T = (bk) => ({ kind: 'text', bk, text: bk }), done = (n) => ({ kind: 'stopdone', nodeId: 9000 + n }), card = (n, d) => ({ kind: 'stop', nodeId: 9000 + n, done: !!d }), pic = { kind: 'image' }
   const pages = [[], [T('a')], [card(4)], [T('a'), done(3), T('b'), T('c'), card(4), T('d')], [T('a'), done(3), card(4)], [done(3)], [done(2), T('a'), done(3), pic, T('b'), done(4), T('c')], [T('x'), pic, card(5), T('y')], [T('x'), T('y')], [card(4, true), T('x'), card(5)], [done(3), T('b'), T('b')], [T('q'), done(3), { kind: 'divider' }, T('b'), card(4)]]
   const places = [null].concat(...[1, 2, 9, 0, null].map((afterLine) => ['', 'b', '没有'].map((afterKey) => ['', '701', '702'].map((afterChapter) => ({ afterStop: 3, afterLine, afterKey, afterChapter }))))).flat()
-  const answers = [[], [{ stop: 3, nodeId: '9003' }], [{ stop: 3, nodeId: 9003 }, { stop: 4, nodeId: '9004' }]], hit = new Set(); let n = 0
+  const answers = [[], [{ stop: 3, nodeId: '9003' }], [{ stop: 3, nodeId: 9003 }, { stop: 4, nodeId: '9004' }]], hit = new Set(); let n = 0, kept = 0
   pages.forEach((ps) => places.forEach((p) => answers.forEach((a) => ['', 'mid', 'end'].forEach((canRoll) => [true, false].forEach((over) => ['701', 702].forEach((ch) => {
     const run = { place: p, answers: a, canRoll, road: { over } }, v = place.midAt(run, ps, ch); n += 1; hit.add(v); assert.equal(plain.midAt(run, ps, ch), v, JSON.stringify([run, ps, ch]))
+    if (canRoll !== 'mid') [null, { ch: 701, kind: 'text', bk: 'b', n: 0 }, { ch: 701, kind: 'text', bk: 'a', n: 1 }, { ch: '702', kind: 'stopdone', node: '9003', n: 0 }].forEach((q) => { const r = { ...run, mid: { final: true } }, u = place.midAt(r, ps, ch, q); if (q && u >= 0 && v < 0) kept += 1; assert.equal(plain.midAt(r, ps, ch, q), u, JSON.stringify([r, ps, ch, q])) })
   }))))))
-  assert.ok(n > 10000); assert.ok(hit.has(-1) && hit.size >= 5, '没比到各种位置')
+  assert.ok(n > 10000); assert.ok(kept > 100, '没比到掷过以后的'); assert.ok(hit.has(-1) && hit.size >= 5, '没比到各种位置')
 })
 
 test('按钮和字：每一步都和静态画面的一样', () => {

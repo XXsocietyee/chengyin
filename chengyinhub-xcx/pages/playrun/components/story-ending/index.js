@@ -44,7 +44,6 @@ Component({
       if (key !== this._key) { this._drop(); this._key = key; this._m = m; this._told = ''; this._face = ''; }
       if (p.part !== this._part) { this._drop(); this._part = p.part; }   // 总控用同一个实例接着演下一段
       if (!m) { if (this.data.on) this.setData({ on: false }); return; }
-      if (p.part !== this._part) { if (this._flow) this._drop(); this._part = p.part; }   // 作者整段换掉：同一个组件从那句话接着出最后几行，要重新开演
       if (face !== this._face) { this._face = face; this._lay(); if (this._flow) this._paintAll(); }
       if (!p.show && this._flow) this._drop();
       const on = p.show && !this._gone();
