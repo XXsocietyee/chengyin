@@ -14,6 +14,7 @@
 - `feel {name}`：`stomp grab shake bounce slam crit tick last leap hit win big close luck lose burn press gain`。
 - `done`：`{kind, n, total, need, ok, crit, lucky, rerolled, extra, base}`。另有 `off`（没开掷骰）、`blocked`（现在掷不了，照 `run` 重新决定演哪个）、`resumed`（回来接着分点）。
 - 路上、结尾：`done` 以后自己淡掉，路上那颗在 420 毫秒里飞回 `from`；请等 460 毫秒再拆组件。开局：`done` 以后画面留着给 `run-open`、`run-points`，`show` 变假才收。
+- 开局赢了又有线索：输赢那段演到交接的时候就发 `done`，灯还亮着，自己慢慢收。从 `done` 起宠物听 `run-open` 的。开局两行大字也归 `run-open`，这里不画。
 - 盖在上面的组件：`geo()` 给 `{die, rival, pet}`；`cue(who, what, args)` 让 `die`、`rival`、`pet` 做事，`cue('cam', 'to'|'by', [{dz, dx}])` 挪镜头。`throw / land / abort / free` 不许从外面叫。
 
 ## 自己会处理的

@@ -2,6 +2,7 @@
    不碰 wx，不碰页面：画布、时钟、宠物组件、setData 都由外面给。全场只有这一个循环，stop() 以后什么都不剩。 */
 'use strict';
 const { createFlow } = require('./flow.js'), { createUi } = require('./ui.js'), { petPort } = require('./pet-port.js'), { puffs } = require('./puff.js'), { flatDie, flatRest } = require('./flat.js'), { BEAT } = require('./beat.js'), { createLamp } = require('./lamp.js'), { createNudge } = require('../../../core/nudge.js');
+const { rgb } = require('../../../skins/index.js'), { tallOf } = require('./pets.js');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), soft = (dt, k) => 1 - Math.exp(-dt * k);
 
 function createStage(o) {
@@ -15,7 +16,7 @@ function createStage(o) {
   /* 画不了、或者数字写不出来（纸本的字自带，不怕）：换成平面的两颗，数字由普通文字写 */
   const plain = () => !scene.gl || (!scene.pen && scene.skin.kind !== 1);
   const dice = luck => {
-    const f = plain(); die = (f ? flatDie : parts.makeDie)(scene, { luck, hidden: !seenDie }); rival = (f ? flatRest : parts.restDie)(scene, { n: need, d: Rd, x: rx, scale: 1.34 }); dust = puffs(scene); if (f && o.flat) o.flat(!!scene.gl);
+    const f = plain(); die = (f ? flatDie : parts.makeDie)(scene, { luck, hidden: !seenDie }); rival = (f ? flatRest : parts.restDie)(scene, { n: need, d: Rd, x: rx, scale: 1.34 }); dust = puffs(scene, rgb(parts.lightOf(look, pal).g1)); if (f && o.flat) o.flat(!!scene.gl);
     un = die.on((k, d) => { d = d || {}; if (k === 'bounce') { if (!d.wall && !(flow.st !== 'net' && flow.st !== 'roll')) lamp.hit(die.pos, d.v || 0); flow.bounce(d.i || 0, d.v || 0); } if (k === 'slow') flow.slow(d.near); });
     scene.add({ z: 0.5, step() {}, draw: gl => { if (!f) lamp.probe(gl, view, die.at(), flow.st === 'wait' && !flow.held); }, free() {} });
   };
@@ -119,7 +120,7 @@ function createStage(o) {
     if (!still) pet.step(dt); ui.step(ms, crown(), rise()); if (die.flat) ui.flats([die, rival].map(face)); ui.flush();
   }
   /* 气泡贴着头顶：box() 给的是身子的 0.98 */
-  const crown = () => { const b = pet.box(); return { x: b.x, top: b.bottom - (b.bottom - b.top) / 0.98 + low - 1 }; };
+  const crown = () => { const b = pet.box(); return { x: b.x, top: b.bottom - (b.bottom - b.top) / 0.98 * tallOf(o.who) + low - 1 }; };
   /* 箭头：从骰子心口上面 2.6 升到 5，和骰子在同一个远近 */
   const rise = () => { const p = die.pos, a = view.proj(p.x, p.y + 2.6, p.z), b = view.proj(p.x, p.y + 5, p.z); return { x: a.x, y: a.y + low, go: a.y - b.y }; };
   const face = k => { const b = k.flat, q = k.at(), z = Math.round(q.r / 66 * 100) / 100; return !b.visible ? '' : `${b.tone || (b.luck && k === die && +b.num <= b.luck ? 'warm' : '')}|${b.num}|transform:translate(${Math.round(q.x - 70)}px,${Math.round(q.y - 70)}px) scale(${z}) rotate(${Math.round(b.rot % 360)}deg)`; };
@@ -138,7 +139,7 @@ function createStage(o) {
 
   return {
     flow, ui, pet, hand, frame, get scene() { return scene; }, get die() { return die; }, get rival() { return rival; },
-    open() { ui.sink(low); if (kind === 'end' && !still) pet.drop(7); flow.open(run); if (look === 'survival' && !still) later(325, () => { pet.ripple(Object.assign({ v: 1 }, pet.toGround(28, 0))); pet.ripple(Object.assign({ v: 0.6 }, pet.toGround(34, -3))); o.feel('tick'); }); ui.flush(); },   // 末世：那一页倒平，水面荡开两圈
+    open() { ui.sink(low); if (kind === 'end' && !still) pet.drop(7); flow.open(run); if (look === 'survival' && !still) later(325, () => o.feel('tick')); ui.flush(); },   // 末世：那一页倒平的一下轻震。原型的两圈水纹画在写死的坐标上，镜头早走远了，看不见，这里不画
     start() { if (raf !== null || off) return; last = clock.now(); raf = clock.raf(loop); if (nudge) nudge.resume(); }, stop() { hand.up(true); if (raf !== null) clock.caf(raf); raf = null; if (nudge) nudge.pause(); },
     /* 换主题、换配色：同一块画布，颜色全换，演到哪还在哪 */
     dress(l, p, canvas) { if (off || (l === look && p === pal)) return; look = l; pal = p; lamp = createLamp({ pet, ground: parts.groundOf(look, pal), still }); if (canvas && scene.gl) swap(canvas); },
