@@ -42,6 +42,11 @@ public interface TopicRouteSessionMapper {
      * 代价:若玩家的写入与它交错,玩家那次写会带走这条记忆(只是可能重复说一句),玩家状态永不丢。
      */
     int updateMemoryCas(TopicRouteSession session);
+    /**
+     * 掷骰一局的写回。走到终点站本局就是已通关,结尾那一掷、支线、道具在那以后还要写,而 {@link #updateStateCas} 只写进行中的局。
+     * 只写 state_json 和 version:状态、当前站、完成时间都不动,所以已通关的局不会被改回进行中,也不会再发一次完成奖励。
+     */
+    int updateDiceRunCas(TopicRouteSession session);
     TopicRouteAction selectActionByAction(@Param("sessionId") Long sessionId, @Param("memberId") Long memberId,
                                           @Param("actionId") String actionId);
     TopicRouteAction selectActionByReceipt(@Param("sessionId") Long sessionId, @Param("receiptId") String receiptId);
