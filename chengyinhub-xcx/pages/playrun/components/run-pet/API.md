@@ -37,7 +37,7 @@
 | `box()` | 身子在组件里的矩形 `{x, top, bottom, w, h}`，`x` 是中线，css px。骰子避让、气泡定位都用它 |
 | `say(text, {ms, tap})` | 说一句。气泡不盖住脸。`tap:true` 时气泡能点，点了发 `act {type:'pet.say.tap'}` |
 | `hush()` | 收起气泡 |
-| `carry(地址)` | 头上顶一张纸，插在头后面；不给就拿掉。故事角落和宠物模式都有，做题时不画。地址就是宠物模式那张：`run-pet-mode/art.js` 的 `src(art, 'c:' + leg.carry)` |
+| `carry(地址)` | 头上顶一张纸，插在头后面；不给就拿掉。故事角落和宠物模式都有，做题时不画。地址就是宠物模式那张：`run-pet-mode/art.js` 的 `src(art, 'c:' + leg.carry, 'pic')` |
 | `hop(n)` `squash(v)` `lean(v)` | 跳一下；压扁（负）或拉长（正）；歪一下。数值和原型一样 |
 | `enter({from})` / `leave({to})` → Promise | 进场、退场，`left` `right` `bottom` |
 | `tuck(on)` | 收到边上 / 叫出来，只在 `corner` 有用 |

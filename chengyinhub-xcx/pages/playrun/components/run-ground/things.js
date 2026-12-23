@@ -4,7 +4,7 @@
      src      图的地址，自己取，没到就先不画；也可以直接给 img
      scale    站在同一个地方时，它有几个宠物身高那么高，默认 .3
      up       离地多高，按宠物身高算，默认 0；影子跟着变小
-     rot      转多少弧度，绕自己的中心；flip 左右翻；alpha 透明度；shadow:0 不要影子；sx、sy 以脚底为准压扁拉长
+     rot      转多少弧度，绕自己的中心；flip 左右翻；alpha 透明度；shadow:0 不要影子，[半宽, 半深] 按自己的高度算，不给就按图宽估；sx、sy 以脚底为准压扁拉长
      layers   会动的部分，一层一张图：[{ src, x, y, w, px, py, rot, dx, dy, sx, sy, alpha, under }]
               x、y 是这一层的转轴落在整张图的哪里（0..1，左上起）；w 是它的宽占整张图的几分之几
               px、py 是转轴在这一层自己图里的位置（0..1，默认正中）；dx、dy 挪多少，按整张图的宽、高算；under 画在底图后面
@@ -34,7 +34,7 @@ function createThings(load) {
     pic, clear() { pool.forEach(drop); pool.clear(); list = []; ver++; },
     get list() { return list; }, get ver() { return ver + ':' + got + ':' + list.filter(q => ratio(q.img)).length; }, get size() { return pool.size; },
     split(near) { const a = list.map(full); return { back: a.filter(q => q.near <= near), front: a.filter(q => q.near > near) }; },
-    shadows(x, v, T, fx, a) { if (T.so) list.map(full).forEach(q => { if (q.shadow === 0 || !ratio(q.img)) return; const l = toLand(v, q), h = (q.scale == null ? .3 : q.scale) * toScreen(v, q).tall / pxAt(v, l.d), k = Math.max(.35, 1 - (q.up || 0) * .5), w = h * ratio(q.img) * .62 * k; fx.shadow(x, v, l, l.d, w, Math.min(w * .6, w * .3 + .3), T, a * .5 * (q.alpha == null ? 1 : q.alpha) * k); }); },
+    shadows(x, v, T, fx, a) { if (T.so) list.map(full).forEach(q => { if (q.shadow === 0 || !ratio(q.img)) return; const l = toLand(v, q), h = (q.scale == null ? .3 : q.scale) * toScreen(v, q).tall / pxAt(v, l.d), k = Math.max(.35, 1 - (q.up || 0) * .5), w = h * ratio(q.img) * .62 * k; const s = Array.isArray(q.shadow) ? [h * q.shadow[0] * k, h * q.shadow[1] * k] : [w, Math.min(w * .6, w * .3 + .3)]; fx.shadow(x, v, l, l.d, s[0], s[1], T, a * .5 * (q.alpha == null ? 1 : q.alpha) * k); }); },
     paint(x, v, part, a) {
       part.forEach(q => {
         if (!ratio(q.img)) return; const b = boxOf(v, q), al = a * (q.alpha == null ? 1 : q.alpha);

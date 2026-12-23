@@ -83,14 +83,16 @@ Component({
       if (l.thing) this.tell('warm', ['p:' + l.part, 'c:' + l.carry].filter(q => RATIO[q]).concat('x:ball-' + this.ground, 'x:cookie', l.play === 'hide' ? 'o:column' : []).map(q => this.src(q)));
     },
     cam() { const m = this.gs || this.data.face === 'end' ? C.PLAY : this.data.mode; return C.make(this.w, this.h, m); },
-    src(id) { return art.src((this.data.data || {}).art, id); },
+    src(id, set) { return art.src((this.data.data || {}).art, id, set || this.ground || 'paper'); },
     /* 屏幕上的一块（正中 x、y，宽 w，高 h）→ things 的一条。near 只管谁在谁前面 */
     spot(id, x, y, w, h, near, more) { const c = this.cam(), t = c.tall * near; return Object.assign({ id, x: x / (c.w / 2) - 1, near, scale: h / t, up: (c.hor + (c.foot - c.hor) * near - y - h / 2) / t, shadow: 0 }, more); },
     /* 一样大件：底图加会动的层，绕脚底歪 */
+    /* 大件脚下的影子：半宽、半深，按图的高度算。照原型：.62 个宽，深 3.6 */
+    sole(name) { const o = T.O[name], p = PARTS[name]; return o && p ? [.62 * o.w / p.u[1], 3.6 / p.u[1]] : 1; },
     whole(name, q, mv, ms) {
       const m = q.id === 'prop' ? this.mv : M.create(), still = this.data.reduced, c = this.cam(), t = this.k.now() / 1000; if (q.id === 'prop') M.step(m, mv, ms / 1000);
       const w = M.draw(name, m, mv, { t, still, date: new Date(Math.floor(Date.now() / 1000) * 1000) }), rot = (q.rot || 0) + w.rot, b = still ? 0 : q.bump || 0, press = q.press && !w.layers.length ? .03 : 0, up = (q.lift || 0) + (this.ground === 'stardust' && !still ? q.scale * .033 * Math.sin(t / 1.5) : 0);
-      return { id: q.id, src: this.src('o:' + name), x: q.x + Math.sin(rot) * q.scale * c.tall * q.near / c.w, near: q.near, scale: q.scale, up, rot, sx: w.k * (1 + b * .08), sy: w.k * (1 - b * .1 - press), shadow: q.shadow ? 1 : 0, alpha: q.alpha, layers: w.layers.map(e => Object.assign(e, { src: this.src(e.pic) })) };
+      return { id: q.id, src: this.src('o:' + name), x: q.x + Math.sin(rot) * q.scale * c.tall * q.near / c.w, near: q.near, scale: q.scale, up, rot, sx: w.k * (1 + b * .08), sy: w.k * (1 - b * .1 - press), shadow: q.shadow ? this.sole(name) : 0, alpha: q.alpha, layers: w.layers.map(e => Object.assign(e, { src: this.src(e.pic) })) };
     },
     /* 小游戏里的一样 → things 的几条。x:pad / ghost / shot / dot 是现画的 */
     item(q, ms) {
@@ -122,7 +124,7 @@ Component({
     propBox() { const l = this.leg(), p = this.pi; if (!l) return null; if (!l.thing) return this.word; if (!p || !this.pr) return null; const k = T.of(l).k * this.pr.k, f = T.fit(T.of(l), l.thing), o = T.of(l), a = boxOf(space.view(this.data.mode, this.w, this.h), Object.assign({}, p, { src: '', img: { width: f.w, height: f.h } })), b = C.box(this.cam(), C.put(this.cam(), this.pr.d, this.pr.x + o.dx * k, 0, o.w * k, o.h * k)), x = Math.min(a.x, b.left), y = Math.min(a.y, b.top); return { left: x, top: y, w: Math.max(a.x + a.w, b.left + b.w) - x, h: Math.max(a.y + a.h, b.top + b.h) - y }; },
     tray() {
       const l = this.leg(), at = this.data.face === 'arrive', play = !!l && G.can(l), show = play && this.got() && !this.won() && (l.part || at);
-      this.setData({ part: show ? { src: this.src(l.part ? 'p:' + l.part : l.thing ? 'o:' + l.thing + (PARTS[l.thing] && PARTS[l.thing].l.length ? '-all' : '') : ''), text: l.part || l.thing ? '' : l.word || '', now: at, label: at ? W.VERB[l.play] || '' : W.PN[l.part] || '' } : null, todoGame: at && play && !this.won(), asks: at ? [] : W.asks(this.ctx()), snack: this.snack });
+      this.setData({ part: show ? { src: this.src(l.part ? 'p:' + l.part : l.thing ? 'o:' + l.thing + (PARTS[l.thing] && PARTS[l.thing].l.length ? '-all' : '') : '', 'pic'), text: l.part || l.thing ? '' : l.word || '', now: at, label: at ? W.VERB[l.play] || '' : W.PN[l.part] || '' } : null, todoGame: at && play && !this.won(), asks: at ? [] : W.asks(this.ctx()), snack: this.snack });
     },
     ctx() { const l = this.leg(), d = this.data.data || {}; return { m: l ? (l.m == null ? l.m0 : l.m) : null, arrived: !!(l && L.here(l)), thing: l ? W.ON[l.thing] || l.word || '' : '', verb: l && G.can(l) ? W.VERB[l.play] : '', voice: d.voice || '' }; },
     /* 一件一件演，不挤在一起 */

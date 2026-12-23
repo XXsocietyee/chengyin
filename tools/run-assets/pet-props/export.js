@@ -1,17 +1,21 @@
 #!/usr/bin/env node
-/* 把原型里宠物模式的东西拍成透明底的 webp，放在本目录，并写 list.json 和小程序用的 run-pet-mode/parts.js。图不进小程序包。
+/* 把原型里宠物模式的东西拍成透明底的 webp，放在本目录的四个文件夹里，并写 list.json 和小程序用的 run-pet-mode/parts.js。图不进小程序包。
+     paper/ snow/ night/ 画在地上用：灯和原型场景一样，纸地、雪地、夜里（城市和太空）各一套，四样东西都有
+     pic/ 按钮和头像旁边的小图用：灯和原型 PROPS.pic 一样，只有零件、纸、拼好的大件
    用法：node export.js [原型的 proto/run/site 目录]      需要能 require('playwright')
-   灯光、镜头和原型 PROPS.pic 一样；随机的木纹用固定种子，重跑出来一样。会动的部分从底图里拿掉，单独一张。
+   镜头和原型 PROPS.pic 一样；随机的木纹用固定种子，重跑出来一样。会动的部分从底图里拿掉，单独一张。
    list.json：id，kind o 大件 / p 零件 / c 纸 / x 球饼干水滴，name，w h bytes，scale 有几个宠物身高那么高（run-ground things() 的 scale），
      layers [{name, file, x, y, w, px, py}]：字段含义见 run-ground/things.js 文件头；under 没有写就是画在底图前面，按数组先后叠。
      all 是拼好的小整图，托盘里用。front 那一层不动，是挡在会动的东西前面的柱子、井沿。怎么动写在 run-pet-mode/move.js。
    parts.js：同一份数字，外加 u [图宽, 图高, 中心偏右, 底边离地]，单位是原型里的长度。 */
-const fs = require('fs'), path = require('path'), http = require('http'), { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), http = require('http');
 const SITE = path.resolve(process.argv[2] || '/tmp/proto/proto/run/site'), OUT = __dirname, PARTS = path.resolve(OUT, '../../../chengyinhub-xcx/pages/playrun/components/run-pet-mode/parts.js'), MAX = 700 * 1024;
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
 
 /* 在原型的网页里跑 */
-async function shoot() {
+async function shoot(set) {
+  /* 天光、地面反光、强弱；直射光的强弱和方向。前三套照 play3d.js，pic 照 props.js */
+  const LIT = { paper: ['#c9b384', .95, .55, [-40, 80, 40]], snow: ['#b4c6d7', .95, .55, [-40, 80, 40]], night: ['#7f8796', 1.25, 1, [-40, 80, 40]], pic: ['#c9b384', .9, .8, [-4, 7, 6]] }[set];
   let sd = 7; Math.random = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const T = THREE, N = 1800, YAW = -.35, PU = 5.58, LONG = { o: 480, p: 240, c: 240, x: 120 }, V = (x, y, z) => new T.Vector3(x || 0, y || 0, z || 0), out = [], NONE = new T.BufferGeometry();
   const R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setClearColor(0, 0); R.setPixelRatio(1); R.setSize(N, N, false); PROPS.env(R);
@@ -26,7 +30,7 @@ async function shoot() {
   }
   const save = (s, k) => { let c = s.c, l = s.l, t = s.t, w = s.w, h = s.h; const W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k)); while (w > W * 2) { const n = document.createElement('canvas'); n.width = Math.ceil(w / 2); n.height = Math.ceil(h / 2); const x = n.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, l, t, w, h, 0, 0, n.width, n.height); c = n; l = t = 0; w = n.width; h = n.height; } const a = document.createElement('canvas'); a.width = W; a.height = H; const y = a.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(c, l, t, w, h, 0, 0, W, H); return { w: W, h: H, data: a.toDataURL('image/webp', .82).split(',')[1] }; };
   function stage(o) {
-    const s = new T.Scene(), l = new T.DirectionalLight('#ffffff', .8); s.add(new T.HemisphereLight('#ffffff', '#c9b384', .9)); l.position.set(-4, 7, 6); s.add(l, o); o.updateMatrixWorld(true);
+    const s = new T.Scene(), l = new T.DirectionalLight('#ffffff', LIT[2]); s.add(new T.HemisphereLight('#ffffff', LIT[0], LIT[1])); l.position.set(...LIT[3]); s.add(l, o); o.updateMatrixWorld(true);
     const b = new T.Box3().setFromObject(o), q = b.getCenter(V()), z = b.getSize(V()), r = Math.max(z.x, z.y) * .56, c = new T.PerspectiveCamera(28, 1, .1, 400); c.position.set(q.x, q.y + r * .3, q.z + r / Math.tan(.244) + z.z / 2); c.lookAt(q); c.updateMatrixWorld(true); return { s, c, r };
   }
   const at = (c, p) => { const v = p.clone().project(c); return [(v.x + 1) / 2 * N, (1 - v.y) / 2 * N]; }, wp = m => m.getWorldPosition(V());
@@ -76,8 +80,30 @@ async function shoot() {
   return out;
 }
 
-(async () => {
-  const srv = http.createServer((q, r) => {
+/* 写文件。sets：{ paper, snow, night, pic }，每份都是 shoot() 的结果 */
+function write(sets) {
+  const n3 = v => +v.toFixed(3), parts = {}, ratio = {}, sum = {}; let bad = false;
+  Object.entries(sets).forEach(([set, all]) => {
+    const dir = path.join(OUT, set), pic = set === 'pic', miss = all.flatMap(q => [q, ...(q.layers || []).map(l => ({ ...l, kind: q.id, id: l.name }))]).filter(q => q.miss || q.cut); if (miss.length) { console.error(set + ' 没拍到或被切边：' + miss.map(q => q.kind + ':' + q.id).join(' ')); bad = true; }
+    fs.mkdirSync(dir, { recursive: true }); fs.readdirSync(dir).filter(f => f.endsWith('.webp')).forEach(f => fs.unlinkSync(path.join(dir, f))); sum[set] = 0;
+    const put = (file, b64) => { const buf = Buffer.from(b64, 'base64'); fs.writeFileSync(path.join(dir, file), buf); sum[set] += buf.length; return buf.length; };
+    if (pic) { all.filter(q => !q.miss && q.kind !== 'x').forEach(q => { if (q.kind !== 'o' || !q.layers.length) put(`${q.kind}-${q.id}.webp`, q.data); else put(`o-${q.id}-all.webp`, q.all.data); }); return; }
+    const list = all.filter(q => !q.miss).map(({ data, cut, u, layers, all: whole, ...q }) => {
+      const file = `${q.kind}-${q.id}.webp`, row = { ...q, scale: +q.scale.toFixed(2), file, bytes: put(file, data) }; if (q.kind !== 'o') { ratio[q.kind + ':' + q.id] = n3(q.w / q.h); return row; }
+      const ls = layers.map(l => { const o = { name: l.name, file: `o-${q.id}-${l.as || l.name}.webp`, x: n3(l.x), y: n3(l.y), w: n3(l.w), px: n3(l.px), py: n3(l.py) }; if (l.pic) o.bytes = put(o.file, l.pic.data); return o; });
+      parts[q.id] = { u: u.map(n3), l: ls.map(l => [l.name, l.x, l.y, l.w, l.px, l.py]) }; if (ls.length) { row.layers = ls; row.all = `pic/o-${q.id}-all.webp`; } return row;
+    });
+    if (set === 'paper') fs.writeFileSync(path.join(OUT, 'list.json'), JSON.stringify(list, null, 1) + '\n');
+  });
+  const js = v => JSON.stringify(v).replace(/"(\w+)":/g, '$1:').replace(/"/g, "'");
+  fs.writeFileSync(PARTS, `/* 由 tools/run-assets/pet-props/export.js 写出，不手改。u：图宽、图高、中心偏右多少、底边离地多少（原型里的长度）；
+   l：会动的层，按先后叠：[名字, 转轴在整图里的 x, y, 这一层占整图多宽, 转轴在这一层里的 px, py]。RATIO：小东西的宽高比 */
+const PARTS = {\n${Object.keys(parts).map(k => `  ${k}: ${js(parts[k])}`).join(',\n')}\n};\nconst RATIO = ${js(ratio)};\nmodule.exports = { PARTS, RATIO };\n`);
+  Object.entries(sum).forEach(([k, v]) => { console.log(`${k} ${fs.readdirSync(path.join(OUT, k)).length} 张 ${(v / 1024).toFixed(0)} KB`); if (v > MAX) { console.error('超过 700 KB'); bad = true; } }); if (bad) process.exitCode = 1;
+}
+
+async function run() {
+  const { chromium } = require('playwright'), srv = http.createServer((q, r) => {
     const f = path.join(SITE, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
     if (!f.startsWith(SITE + path.sep) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
     r.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
@@ -85,21 +111,10 @@ async function shoot() {
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
   try {
-    const p = await b.newPage(); p.on('pageerror', e => console.error('网页报错 ' + e.message)); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => typeof PROPS !== 'undefined' && typeof LEGS !== 'undefined'); await p.evaluate(() => document.fonts.ready);
-    const all = await p.evaluate(shoot), bad = all.flatMap(q => [q, ...(q.layers || []).map(l => ({ ...l, kind: q.id, id: l.name }))]).filter(q => q.miss || q.cut);
-    if (bad.length) { console.error('没拍到或被切边：' + bad.map(q => q.kind + ':' + q.id).join(' ')); process.exitCode = 1; }
-    let sum = 0; const n3 = v => +v.toFixed(3), put = (file, pic) => { const buf = Buffer.from(pic, 'base64'); fs.writeFileSync(path.join(OUT, file), buf); sum += buf.length; return buf.length; }, parts = {}, ratio = {};
-    fs.readdirSync(OUT).filter(f => f.endsWith('.webp')).forEach(f => fs.unlinkSync(path.join(OUT, f)));
-    const list = all.filter(q => !q.miss).map(({ data, cut, u, layers, all, ...q }) => {
-      const file = `${q.kind}-${q.id}.webp`, row = { ...q, scale: +q.scale.toFixed(2), file, bytes: put(file, data) }; if (q.kind !== 'o') { ratio[q.kind + ':' + q.id] = n3(q.w / q.h); return row; }
-      const ls = layers.map(l => { const o = { name: l.name, file: `o-${q.id}-${l.as || l.name}.webp`, x: n3(l.x), y: n3(l.y), w: n3(l.w), px: n3(l.px), py: n3(l.py) }; if (l.pic) o.bytes = put(o.file, l.pic.data); return o; });
-      parts[q.id] = { u: u.map(n3), l: ls.map(l => [l.name, l.x, l.y, l.w, l.px, l.py]) }; if (ls.length) { row.layers = ls; row.all = `o-${q.id}-all.webp`; put(row.all, all.data); } return row;
-    });
-    fs.writeFileSync(path.join(OUT, 'list.json'), JSON.stringify(list, null, 1) + '\n');
-    const js = v => JSON.stringify(v).replace(/"(\w+)":/g, '$1:').replace(/"/g, "'");
-    fs.writeFileSync(PARTS, `/* 由 tools/run-assets/pet-props/export.js 写出，不手改。u：图宽、图高、中心偏右多少、底边离地多少（原型里的长度）；
-   l：会动的层，按先后叠：[名字, 转轴在整图里的 x, y, 这一层占整图多宽, 转轴在这一层里的 px, py]。RATIO：小东西的宽高比 */
-const PARTS = {\n${Object.keys(parts).map(k => `  ${k}: ${js(parts[k])}`).join(',\n')}\n};\nconst RATIO = ${js(ratio)};\nmodule.exports = { PARTS, RATIO };\n`);
-    const files = fs.readdirSync(OUT).filter(f => f.endsWith('.webp')).length; console.log(`${files} 张，共 ${(sum / 1024).toFixed(0)} KB`); if (sum > MAX) { console.error('超过 700 KB'); process.exitCode = 1; }
+    const sets = {}; for (const set of SETS) { const p = await b.newPage(); p.on('pageerror', e => console.error('网页报错 ' + e.message)); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => typeof PROPS !== 'undefined' && typeof LEGS !== 'undefined'); await p.evaluate(() => document.fonts.ready); sets[set] = await p.evaluate(shoot, set); await p.close(); }
+    write(sets);
   } finally { await b.close(); srv.close(); }
-})().catch(e => { console.error(e); process.exit(1); });
+}
+const SETS = ['paper', 'snow', 'night', 'pic'];
+if (require.main === module) run().catch(e => { console.error(e); process.exit(1); });
+module.exports = { shoot, write, SETS };
