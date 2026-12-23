@@ -114,7 +114,7 @@ Component({
     _tell(e) {
       if (e === 'done') this.triggerEvent('done');
       else if (e === 'drift') this.triggerEvent('act', { type: 'drift' });
-      else if (e === 'memento') { this.triggerEvent('feel', { name: 'take' }); this.triggerEvent('act', { type: 'memento' }); }
+      else if (e === 'memento') { this.triggerEvent('feel', { name: 'press' }); this.triggerEvent('act', { type: 'memento' }); }
     },
 
     onTouchStart(e) { const t = e.touches && e.touches[0]; this._from = t ? { x: t.clientX, y: t.clientY } : null; if (this._flow) { this._armed = this._flow.s.ready; clearTimeout(this._nt); if (this.data.nudge) this.setData({ nudge: '' }); this._run(this._flow.touch(Date.now())); } },
