@@ -268,6 +268,13 @@ class AdvancedGamePublicProjectionTest {
     }
 
     @Test
+    void sortNeverShipsTheWordItSpells() {
+        String safe = AdvancedGamePublicProjection.safeConfigJson(
+                sortConfig("\"a\",\"b\"").replace("\"answerOrder\"", "\"word\":\"等她来\",\"answerOrder\""));
+        assertFalse(safe.contains("等她来") || safe.contains("\"word\""), safe);
+    }
+
+    @Test
     void sortShipsItemsButNeverTheAnswerOrder() {
         String safe = AdvancedGamePublicProjection.safeConfigJson(
                 sortConfig("\"latte\",\"mocha\",\"espresso\""));

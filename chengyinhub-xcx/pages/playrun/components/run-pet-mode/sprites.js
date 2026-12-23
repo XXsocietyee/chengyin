@@ -1,4 +1,4 @@
-/* 没有现成图、要当场画的几样：跳的垫子、「对」的影子、拍出来的相片、盖了章的纸、表盘上的点。画在离屏画布上，当图交给 run-ground。
+/* 没有现成图、要当场画的几样：跳的垫子、「对」的影子、拍出来的相片、盖了章的纸、表盘上的点、写着名字的吊牌。画在离屏画布上，当图交给 run-ground。
    make(w, h) 给一张离屏画布，on() 图到了叫一声。一个 key 只画一次，free() 全放掉。 */
 const { petArt } = require('../../skins/assets-manifest.js'), { frameAt } = require('../run-pet/clips.js');
 /* 照 play3d.js 的 GROUND：垫子、亮起来、影子、相片的底 */
@@ -9,17 +9,19 @@ const C = {
 /* 底色往亮色混 on，再乘上灯光：面和侧面照网页那盏灯量出来的 */
 const DAY = { top: [1.4, 1.4, 1.4], side: [1.12, 1.11, 1.09] }, NIGHT = { top: [2.07, 2.07, 2.07], side: [1.47, 1.49, 1.52] };
 Object.assign(C.paper, DAY); Object.assign(C.survival, DAY); Object.assign(C.cyber, NIGHT); Object.assign(C.stardust, NIGHT);
-const lit = (c, on, k) => 'rgb(' + [1, 3, 5].map((i, n) => { const a = parseInt(c.pad.slice(i, i + 2), 16), b = parseInt(c.hot.slice(i, i + 2), 16); return Math.min(255, Math.round((a + (b - a) * on) * k[n])); }).join() + ')';
+const shine = (c, on, k) => 'rgb(' + [1, 3, 5].map((i, n) => { const a = parseInt(c.pad.slice(i, i + 2), 16), b = parseInt(c.hot.slice(i, i + 2), 16); return Math.min(255, Math.round((a + (b - a) * on) * k[n])); }).join() + ')';
+/* 吊牌在灯下的颜色：牌面量自原型，洞和字按同样的比例变。pic 是按钮里那张 */
+const TAG = { paper: [212, 188, 135], survival: [205, 194, 157], cyber: [255, 249, 202], stardust: [255, 249, 202], pic: [252, 224, 165] }, lit = (look, c) => 'rgb(' + c.map((v, i) => Math.min(255, Math.round(v * TAG[look][i] / [230, 211, 166][i]))).join() + ')';
 function createSprites(make, on) {
-  const pool = {};
+  const pool = {}, urls = {}, bad = {};   // bad：哪一张没取到，什么时候再试
   const get = (key, w, h, src, paint) => {
-    if (pool[key]) return pool[key]; const c = pool[key] = make(w, h), x = c.getContext('2d'); if (!src) { paint(x); return c; }
-    const im = c.createImage(); im.onload = () => { if (pool[key] === c) { paint(x, im); on(); } im.onload = im.onerror = null; im.src = ''; }; im.onerror = () => { im.onload = im.onerror = null; }; im.src = src; return c;
+    if (pool[key] && !(bad[key] <= Date.now())) return pool[key]; const c = pool[key] || (pool[key] = make(w, h)), x = c.getContext('2d'); if (!src) { paint(x); return c; } let n = bad[key] ? 1 : 0; delete bad[key];
+    const im = c.createImage(); im.onload = () => { if (pool[key] === c) { paint(x, im); on(); } im.onload = im.onerror = null; im.src = ''; }; im.onerror = () => { if (pool[key] === c && !n++) { im.src = ''; im.src = src; return; } if (pool[key] === c) bad[key] = Date.now() + 5000; im.onload = im.onerror = null; }; im.src = src; return c;
   };
   const cell = (x, im, a, f, dx, dy, w, h) => { const cw = im.width / a.cols, ch = im.height / Math.ceil(a.frames / a.cols); x.drawImage(im, f % a.cols * cw, Math.floor(f / a.cols) * ch, cw, ch, dx, dy, w, h); };
   return {
     /* e：面压得多扁（高比宽），s：侧面多厚（和宽比） */
-    pad(look, on, e, s) { return get(['pad', look, on, e.toFixed(2), s.toFixed(2)].join(), 200, Math.ceil(200 * (e + s)), '', x => { const ry = 100 * e, d = 200 * s, c = C[look], el = y => { x.beginPath(); x.ellipse(100, y, 99, ry - 1, 0, 0, 7); x.fill(); }; x.fillStyle = lit(c, on, c.side); el(ry + d); x.fillRect(1, ry, 198, d); x.fillStyle = lit(c, on, c.top); el(ry); }); },
+    pad(look, on, e, s) { return get(['pad', look, on, e.toFixed(2), s.toFixed(2)].join(), 200, Math.ceil(200 * (e + s)), '', x => { const ry = 100 * e, d = 200 * s, c = C[look], el = y => { x.beginPath(); x.ellipse(100, y, 99, ry - 1, 0, 0, 7); x.fill(); }; x.fillStyle = shine(c, on, c.side); el(ry + d); x.fillRect(1, ry, 198, d); x.fillStyle = shine(c, on, c.top); el(ry); }); },
     dot: () => get('dot', 48, 48, '', x => { x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.arc(24, 24, 24, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(24, 24, 19, 0, 7); x.fill(); }),
     ghost(look, pet, act) { const a = petArt(pet, act, 'small'); return get(['ghost', look, pet].join(), a.w, a.h, a.url, (x, im) => { cell(x, im, a, 0, 0, 0, a.w, a.h); x.globalCompositeOperation = 'source-in'; x.fillStyle = C[look].face; x.fillRect(0, 0, a.w, a.h); }); },
     shot(look, pet, id, p) {
@@ -31,6 +33,15 @@ function createSprites(make, on) {
       path(o); x.fillStyle = c[0]; x.fill(); [[m[0], o[1], m[1], .1], [m[1], o[2], o[3], .3], [m[1], o[3], m[2], .24], [m[2], o[3], o[4], .3], [m[2], o[5], m[0], .06], [m[1], o[1], o[2], .18], [m[2], o[4], o[5], .16]].forEach(q => { path(q.slice(0, 3)); dim(q[3]); });
       x.strokeStyle = c[2]; x.lineJoin = 'round'; x.lineWidth = 2; x.globalAlpha = .7; path(o); x.stroke(); path(m); x.stroke(); m.forEach((q, i) => [-1, 0, 1].forEach(j => { const e = o[(i * 2 + j + 6) % 6]; x.beginPath(); x.moveTo(q[0], q[1]); x.lineTo(e[0], e[1]); x.stroke(); })); x.globalAlpha = 1;
       x.fillStyle = c[1]; x.font = '800 38px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n), 80, 84); if (n === 6 || n === 9) x.fillRect(70, 103, 20, 3); }); },
+    /* 没有图的东西：一张写着名字的吊牌，尺寸照 props.js 的 tagOf：最多八个字，多过四个分两行。宽高比 1.5 */
+    tag(name, look) {
+      return get(['tag', look, name].join(), 300, 200, '', x => {
+        x.fillStyle = lit(look, [230, 211, 166]); x.beginPath(); [[44, 4], [296, 4], [296, 196], [44, 196], [4, 100]].forEach((q, i) => (i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]))); x.closePath(); x.fill(); x.fillStyle = lit(look, [122, 74, 30]); x.beginPath(); x.arc(40, 100, 13, 0, 7); x.fill();
+        const a = Array.from(name).slice(0, 8), n = a.length > 4 ? Math.ceil(a.length / 2) : a.length, z = Math.min(66, 210 / n), L = [a.slice(0, n).join(''), a.slice(n).join('')].filter(Boolean); x.font = '700 ' + z + 'px "PingFang SC",sans-serif'; x.fillStyle = lit(look, [43, 28, 16]); x.textAlign = 'center'; x.textBaseline = 'middle'; L.forEach((q, i) => x.fillText(q, 172, 102 + (i - (L.length - 1) / 2) * z * 1.15));
+      });
+    },
+    /* 给按钮用的地址。转不出来就给空串，按钮上改写名字 */
+    tagUrl(name) { if (urls[name] == null) { try { urls[name] = this.tag(name, 'pic').toDataURL('image/png') || ''; } catch (e) { urls[name] = ''; } } return urls[name]; },
     /* 章的位置、大小照 props.js 的 paper() */
     stamp(src, tall, n) {
       const W = tall ? 200 : 300, H = tall ? 270 : 200;

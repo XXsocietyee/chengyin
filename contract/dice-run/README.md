@@ -21,9 +21,10 @@
 | POST | `heal` | `what=hp\|sta\|all` `seq` | 球撞满以后。`seq` 传 `heals[what]`；`all` 是一颗球补齐所有归零的，`seq` 传 `heals.hp+heals.sta` |
 | POST | `deed` | `stop`（第几站，从 1 数） | 宠物模式里这一段路的小游戏赢了。算做成一件事，同时发奖励，都在这一次里。每站一次，再玩再赢也不再给 |
 | POST | `side` | `seq` `payload`（JSON 字符串） | 交支线那道题。`seq` 传 `side.tries` |
-| POST | `check` | `stop` `seq` `payload`（JSON 字符串） | 逐项判题：连线、分类、排序、选字。见第 9 节。`seq` 传 `judge.seq`，换了站就从 0 数；支线的题 `stop=0` |
-| POST | `hint` | `stop` `seq` | 用 1 点幸运换这一站下一条提示。`seq` 传 `swaps`。成功以后照现有接口去看那条提示，不再扣东西 |
-| POST | `item` | `do=use\|drop\|take` `stop`（哪一站送的） | 用掉、丢掉、把放不下的装进背包 |
+| POST | `check` | `stop` `seq` `payload`（JSON 字符串） | 逐项判题：连线、分类、排序、选字，有没有掷骰都能用。没有掷骰的局传 `nodeId`。见第 9 节。`seq` 传 `judges[站号].seq`，没有就是 0；支线的题 `stop=0` |
+| POST | `hint` | `stop` `seq` | 用 1 点幸运换这一站下一条提示。`seq` 传 `swaps`。成功以后照现有接口去看那条提示，不再扣东西。`stop=0` 是支线的提示：点了就给下一条，不扣东西，`seq` 传 `side.hints.length`，字直接在 `side.hints` 里 |
+| POST | `item` | `do=use\|drop\|take` `stop`（哪一站送的） | 用掉、丢掉、把放不下的装进背包。问话送的那件另外带 `from=ask`，不传就是答对送的那件 |
+| POST | `ask` | `stop` `i`（第几句，从 0 数） | 宠物模式里问了这一句。带着东西就给，一站只给一次；没带东西也可以调，原样回整份状态，所以手机不用知道哪一句有 |
 
 每个接口成功都回**整份一局状态**：`{"code":200,"msg":"…","data":{…}}`。组件的 `run` 属性就是 `data`。
 
@@ -48,7 +49,7 @@
   "heals": {"hp":0,"sta":1},    // 各恢复过几次，也是下一次 heal 的 seq
   "healTo": {"hp":2,"sta":3,"hits":3},        // 撞回几颗、每颗撞几下
   "need": {"start":11,"mid":16,"end":22},
-  "place": {"afterStop":3,"afterLine":1,"afterChapter":"","afterKey":"",   // 骰子长在第几站之后、哪一段的末尾。afterKey 是正文段落的 key，有就用它，没有才用第几段。段落 key 只在一章里不重复，要和 afterChapter（章 id）一起认；没写章，就只在这一站到下一站之间找，绝不在整条路线里找
+  "place": {"afterStop":3,"afterLine":1,"afterChapter":"","afterKey":"",   // 骰子长在第几站之后、哪一段的末尾。正文（`text`）和一章的结语（`type=cap` 且 `cap=end`）都能放；这一站之后、下一站之前跨到下一章开头也能放。`afterLine` 只数正文，不数结语，放在结语后面要写 `afterKey`。afterKey 是正文段落的 key，有就用它，没有才用第几段。段落 key 只在一章里不重复，要和 afterChapter（章 id）一起认；没写章，就只在这一站到下一站之间找，绝不在整条路线里找
             "quiet":[2],"noBall":[5]},        // 宠物安静的站；去这几站的路上不弹撞球，等到下一站再弹
   "start": {/* 一颗骰子 */},
   "suggest": {"hp":4,"sta":6,"luck":4},       // 只在 POINTS 时有：先替玩家分好的样子
@@ -57,10 +58,14 @@
   "deeds": [1,2],               // 跟宠物一起做成的，按站号
   "gifts": [{"stop":1,"k":"hint","n":1},{"stop":2,"k":"luck","n":1}],  // 每件事给了什么。n=0：幸运已经满了，没加上
   "items": [{"stop":1,"id":"cake","in":"bag","name":"桂花糕","stat":"sta","d":2}],   // 一次答对送的。in=wait：背包满了，先放着
+                                 // 问话送的那种多一个 "from":"ask"，名字、图是作者写的：{"stop":2,"from":"ask","id":"…","in":"bag","name":"…","img":"…","stat":null,"d":0}。stat=null 只能给人看，不能用
+  "leg": {"stop":4,"thing":"rail","part":"rope","play":"catch","count":7,"paper":"card"},   // 主题配过宠物模式才有这个字段。只给现在该去的那一站；没配、安静的站、走完了是 null。ask 里不标哪一句有东西
   "passes": {"2":1},            // 哪一站还有几条免费提示没看（小游戏送的、幸运换的）
   "swaps": 0,                   // 用幸运换过几次，也是下一次 hint 的 seq
-  "judge": null,                // 逐项判到哪了，见第 9 节
+  "judge": null,                // 刚刚逐项判的那一题，见第 9 节
+  "judges": {},                 // 每一站判到哪了，键是站号，支线是 "0"。重进、换手机、在主线和支线之间来回，都照这里摆回来
   "words": [{"stop":6,"text":"灯"}],          // 排序拼出来的大词，答对才有；作者没填就没有这一条
+  "misses": {"2":1,"0":1},      // 每一站答错过几次，键是站号，支线是 "0"。没有这一站就是一次没错。加起来等于 tally.wrong
   "log": [{"k":"sta","n":-1,"why":"stop","stop":3,"text":"走到旧书店 -1"}],  // 最近 12 次变化，新的在前
   "tally": {"first":2,"wrong":3,"act":4},     // 一次答对几题、答错几次、走过几站
   "say": {"lead":"跟我摇骰子\n决定你的点数","start":"…","mid":"…","end":"…"},
@@ -90,18 +95,20 @@
 支线：
 ```jsonc
 {"title":"…","lines":["…","…"],"tries":0,"done":false,
- "question":{"kind":"story","kit":"branch","config":{}},   // 已去掉答案。没有题就是 null，读到就算做完
+ "hints":[],"hintLeft":2,       // 看过的提示、还有几条没看。作者没写就是 [] 和 0，不出「提示」按钮
+ "question":{"kind":"story","kit":"branch","config":{"enabled":true,"steps":[…]}},   // 已去掉答案。没有题就是 null，读到就算做完
  "reply":null,                  // 最近一次交题的回话
  "gift":null}                   // 做完才下发
 ```
 `kind`：`choice image spell order match sorting story`。`kit` 和 `config` 与现有玩法的下发格式一字不差，`payload` 也和现有玩法提交的一样。
+剧情选择一次只下发现在这一步：`{"enabled":true,"steps":[{"id","title","body","terminal":false,"options":[{"id","label"}]}]}`，交 `{"optionId":"…"}`。服务器换到下一步，下一次的 `seq` 还是 `side.tries`；走到 `terminal` 的那一步才 `done`。选了会去哪不下发。
 
 结局：
 ```jsonc
 {"version":"whole","endingId":"…","replace":false,"lines":["…"]}
 ```
 `version`：`whole` 圆满；`regret` 遗憾；`plain` 没掷过，但作者没写遗憾版，原结局照给，什么都不接。
-`endingId` 是现有的结局代码，没有结局章的主题是 null，照样有 `lines`。
+`endingId` 是现有的结局代码（`PlayJourneyStoryServiceImpl.endingCode`，从 `ending.endings` 里挑），有没有结局章都给；一个结局代码都没有的主题才是 null，照样有 `lines`。`replace` 换掉的是掷完以后结局页的正文，最后一站里已经读过的不收回。
 `replace=false`：原来的结局照讲，后面接 `lines`。`replace=true`：结局里的图留着，字换成 `lines`。没选中的那一版不下发，也不提它存在。
 
 ## 3. 规则（公式）
@@ -120,7 +127,9 @@
 - 到站：体力 −1；有对错的题一次答对，幸运 +1（封顶 5）。**走到终点站那一次不扣体力**，免得撞球挡在结局前面。作者可以指定哪几站扣体力（`staStops`，10 站以上的路线用）、哪几站给幸运（`luckStops`），不填就是每一站。用「跳过」离开的站：不扣、不给、不算跟宠物一起做过，但算走完了。
 - 支线那道题：一次答对幸运也 +1，答错也扣生命，不扣体力。
 - 答错：生命 −1，**第一次也扣**，到 0 为止。`safeStops` 里的站不扣。
-- 小游戏赢了（`deed`）：这一站的题还没做完、而且有没看过的提示，就送这道题的下一条提示（`k=hint`，去看时不扣东西）；不然幸运 +1（`k=luck`，封顶 5）。给哪一种由服务器定，手机不能选。只能报已经走到的下一站以内的站。
+- 小游戏赢了（`deed`）：这一站的题还没做完、而且有没看过的提示，就送这道题的下一条提示（`k=hint`，去看时不扣东西）；不然幸运 +1（`k=luck`，封顶 5）。给哪一种由服务器定，手机不能选。
+- 主题配过 `petStops` 的：这一站没写 `play`，`deed` 不收（`DR_BAD_REQUEST`）。比大小、二十面骰和别的小游戏一样，赢了就给，每站一次。没配过的主题不受影响。
+- 问话送的东西和答对送的共用 6 格背包，分开认；`ask` 只收走过的站和现在该去的站。
 - 道具：有对错的题一次答对，那一站送一件，`桂花糕（体力+2）→ 护身符（幸运+1）→ 旧车票（纪念品，不能用）→ 创可贴（生命+1）→ 凉茶（体力+3）` 按站号轮着来，第 6 站又是桂花糕。背包 6 格，满了先放着。已经是满的不让用。`itemStops` 可以指定哪几站送。这一份和主题自己配的物品、线索分开记，手机上放在一起显示。
 - 幸运换提示：1 点换 1 条，不论第几条。一次一条，看完再换。要这一站还有没看过的提示才能换。
 - 「一次答对几题」只算有对错的题，而且没看过提示；幸运和道具不管看没看过提示。
@@ -128,7 +137,9 @@
 - 归零：生命回到 2，体力回到 3，不限次数，不收费。归零只挡掷骰，不挡答题、到站，也不清掉题目和已填的内容。**这三个数永远不能让人走不到结局。**
 - 路上那一掷：走过指定的那一站以后才有。有支线就有；只有线索没有支线，开局没赢到线索的才有。走过了还没掷，随时能补，但不掷它就掷不了结尾。**那一站被分支绕过去了，这一局就没有路上那一掷，也没有支线，不挡结尾。**
 - 结尾那一掷：**这条路走完**（现有走站引擎走到任何一个终点站，本局变成 `COMPLETED`）、路上那一掷定了以后。不要求每一站都走过，不许拿站数去数。支线没做完也能掷。
-- 站号一律是这一站在全部站里的固定序号，不是玩家走到的第几个。`deed` 只收走过的站和现在该去的站；`check`、`hint` 只收现在该去的站。
+- **站号从哪里来**：掷开局的那一次写回里，把这一局冻住的发布快照里作者排的站序存进 `run.order`（nodeId 数组，和玩家看到的站点列表同一个顺序），分支局、直线局都存。站号 = 在 `run.order` 里的位置，从 1 数，以后只读它。不许从 `State` 的 `nodeStates`、`nodeOrder` 或实时主题里数；作者后来删站、下架站，号不变，那一站照样占着号。没开局时用已发布快照的同一个顺序。现在该去的站不在里面，回 `DR_NEED_UPDATE`。
+- 开了掷骰的路线不许绕回走过的站（`allowLoop`），发布时拦下。
+- 站号不是玩家走到的第几个。`deed` 只收走过的站和现在该去的站；`check`、`hint` 只收现在该去的站。
 
 ## 4. 重复请求
 
@@ -153,7 +164,8 @@
 | `DR_SETTLED` | 409 | 已经定了 |
 | `DR_FULL` | 409 | 已经是满的，东西没用掉 |
 | `DR_BAG_FULL` | 409 | 背包满了，先用掉或丢掉一件 |
-| `DR_ENDED` | 409 | 这一局已经结束（作废、重开） |
+| `DR_ENDED` | 409 | 这一局已经结束（作废、重开）；没有掷骰的题次数用完、过时也是它 |
+| `DR_WAIT` | 409 | 题目答错以后要等一会儿，`data.wait` 是秒数。只有没有掷骰的局会遇到 |
 | `DR_CONFLICT` | 409 | 同时改了，重新读 |
 | `DR_NEED_UPDATE` | 409 | 这一局有骰子，到站时却还没掷开局：老版本小程序，提示更新。没有骰子的老局永远不会遇到 |
 
@@ -168,19 +180,31 @@
   "afterStop": 3, "afterLine": 1, "afterChapter": "", "afterKey": "",   // 第几站之后（不能是终点站）、第几段；章和段落 key 一起写
   "lead": "", "sayStart": "", "sayMid": "", "sayEnd": "",   // 空着用默认
   "clue": "", "miss": "",
-  "side": {"title":"","lines":["…"],"gift":"","question":{"kind":"story","kit":"branch","config":{}}},  // 可以整个没有
+  "side": {"title":"","lines":["…"],"gift":"","question":{"kind":"story","kit":"branch","config":{},"q":"","ok":"","no":"","hints":["",""]}},  // 可以整个没有
   "win": ["…"], "lose": ["…"],                        // 圆满、遗憾各接哪几段
   "bad": [{"endingId":"…","lines":["…"]}],            // 某个结局的遗憾版，整段换掉
   "heal": {"hp":2,"sta":3,"hits":3},                  // 1～5 / 1～5 / 1～6
   "staStops": null, "luckStops": null, "itemStops": null,                // null = 每一站；数组 = 只有这几站；[] = 哪站都不
-  "safeStops": [], "quietStops": [], "noBallStops": []
+  "safeStops": [], "quietStops": [], "noBallStops": [],
+  "petPaper": "card",                                 // 整条线一张纸：card letter poster sketch notice note ticket
+  "petStops": {"4": {"thing":"rail","part":"rope","play":"catch","count":7}}    // 每一站的宠物模式，按站号。整个可以没有
 }
 ```
 - 支线、线索、`win`、`lose`、`bad` 都可以不写。`lose` 和这个结局的 `bad` 都没写，没掷过就是 `plain`。`bad` 只按结局代码对，对不上任何结局的，发布时拦下，不能悄悄不生效。
+- 支线的题：`config` 就是那个玩法现有的配置段。选择 `qa`（`mode=PICK`），选图 `qa`（每个选项都带 `img` 和 `alt`，可以 2～6 张；有一个没图就还是 2～4 个），选字 `hangman`，排序 `sort`，连线 `match`，分类 `classify`，剧情选择 `branch`。`q` 是题目，最多 60 字，只有选字用（`hangman` 自己没有题目栏），下发时在 `question.q`。`ok` 答对以后说的，最多 300 字；`no` 答错以后说的，最多 60 字；都可以不写，七种题都有；选择和选图的选项自己写了 `fb` 就先用 `fb`。交完题从 `side.reply` 回，不进 `question`。支线名字最多 40 字。`hints` 支线的提示，最多两条，每条最多 60 字，按先后给；不写就没有提示按钮。
+- 连线可以多填 `extra`：`[{"id","label"}]`，右边多出来的几条，`right` 加 `extra` 最多 7 条。下发时混进 `right` 一起打乱，不说哪条是多的。没填就和今天一样，左右条数必须相同。
+- **每一站的宠物模式 `petStops`**：字段全部可以不写；不写剧情，不写地点。
+  - `thing` 立着什么：`gramo telegraph clock rail portico camera frame mailbox sign gate tree safe well meter radio boat seal crate`；没有东西就写 `word`，1～4 个字，两样只写一样。
+  - `part` 路上刨出来的：`crank knob hand rope wing film lens stamp key ring leaf bulb bucket brush coin`。
+  - `play` 玩哪个：`turn code strike catch hide pose fit toss hop light watch dice d20 ask`。
+  - `count` 只有 catch、toss 用，3～20。`item` 只有 catch、toss 用，`part` 或 `petPaper` 里的代号。`cover` 只有 hide 用，`column` 或 `tree`。`dc` 只有 d20 用，2～20。
+  - `ask` 只有 `play=ask` 用，而且必须有：`{"open","more","items":[{"q","say","back":[{"t","say"}],"give":{"id","name","img","stat","d"}}]}`。items 1～10 句，back 最多 3 条，一站最多一句带 give。open、more、say 最多 120 字，q、t 30 字，name 12 字。give 的 stat 是 `hp sta luck` 或不写，写了才有 d，1～3。
+  - 不认识的代号、超出的站号、用错地方的字段，发布时拦下。所有字进内容审核，图和别的图走同一个检查。
 - 台词和故事里写 `{pet}`，服务器换成这一局那只宠物的名字（peng 阿蓬、douya 豆芽、gudu 咕嘟、mashu 麻薯、mian 绵绵）再下发，手机不用管。
-- 站号按现有的走站顺序从 1 数；超出站数的站号，发布时拦下。
-- 没有 `diceRun` 或 `enabled=false`：保存、发布、下发的内容和今天**逐字节一样**，字段都不出现。
-- 主题详情里只下发 `{"enabled":true,"v":1}`，其余全部拿掉。支线答案、线索、两版结局只出现在编辑器和审核后台。
+- 站号按作者排的站序从 1 数（第 3 节）；超出站数的站号，发布时拦下。
+- 没有 `diceRun`：保存、发布、下发的内容和今天**逐字节一样**，字段都不出现。
+- `enabled=false`：**内容照存**（草稿、复制、重开都带着），编辑页能原样读回来，再打开就接着用；这时只查格式，发布不查站号和段落。冻结进局的快照、主题详情、`nodes` 里当没有这个字段，玩家那边和没配过一字不差。
+- 主题详情和 `GET /api/play/nodes` 的 `data.diceRun`（故事页一进来读的就是它，活动局也一样）只下发 `{"enabled":true,"v":1}`，没开就没有这个字段；其余全部拿掉。支线答案、线索、两版结局只出现在编辑器和审核后台。
 - 所有文字进现有的内容审核。
 - 排序题可以多填一个 `word`（拼出来的大词，1～6 个字），放在那道题自己的配置里。不进下发的题面，答对以后从 `words` 拿。没填就没有，手机别自己编。
 - 选字题的候选字用现有的 `hangman.pool`，不新增字段；编辑器补一栏就行。
@@ -188,13 +212,13 @@
 
 默认的话：`lead`「跟我摇骰子\n决定你的点数」，`sayStart`「掷到 11，我给你看样东西。」（数字跟着门槛变），`sayMid`「那边好像有东西，要不要看看？」，`sayEnd`「最后一次，我陪你掷。」，`miss`「{pet}绕了一圈回来，什么也没找着。」。
 
-## 9. 逐项判题（只在掷骰的局里）
+## 9. 逐项判题（所有的局都能用）
 
 原型里连线推上去一对就当场判，分类拽住分错的那一句，排序接不上的地方裂开。答案只在服务器，所以一步一问。
 `payload`：
 | 题 | 交什么 | 错了回什么 |
 |---|---|---|
-| 连线 match | `{"pair":["左id","右id"]}` 一次一对 | `bad=[左id,右id]` |
+| 连线 match | `{"pair":["左id","右id"]}` 一次一对，左边全对上就算完，多出来的不用管 | `bad=[左id,右id]` |
 | 分类 sorting | `{"cat":"这一轮的类","rows":["画面从上到下剩下的每一条"],"in":["划到这一类的"]}`，按类的顺序一轮一轮来 | `bad=[第一条分错的]`，它上面的都对 |
 | 排序 order | `{"order":[…整份]}` | `bad=[每条缝下面那一项]` |
 | 选字 spell | `{"text":"等她来"}` | `bad=[错在第几个字，从 0 数]` |
@@ -205,14 +229,46 @@
   "bad":["b","3"],
   "done":{"pairs":[["a","1"]]}} // 已经判对的，重进、换手机照它摆回来。分类是 {"placement":{条:类}}，排序是 {"order":[…]}，选字是 {"text":"…"}
 ```
+掷骰的局：
 - 不算进题目自己的冷却和次数上限。
-- 每错一步生命 −1、答错次数 +1，这一站就不算一次答对。`safeStops` 里的不扣生命。重发同一个 `seq` 不多扣，回同一份。
+- 每错一步生命 −1、答错次数 +1，这一站就不算一次答对；支线也一样，错过就不给幸运。`safeStops` 里的不扣生命。重发同一个 `seq` 不多扣，回同一份。
 - 暂时不能交（没到这一站、参数不对、判过的又交）：回错误，不扣东西。
 - `solved` 以后，照现有接口把整份交上去（连线 `pairs`、分类 `placement`、排序 `order`、选字的字，就用 `done` 里的），完成这一站。直接整份交也行，和今天一样判；答错按一次算。
 - 逐字猜词（hangman）那种选字，`text` 是整个词，本来就写好的字和中间的间隔符也算格子，一格一个；`bad` 按这个数。服务器比的时候也用整个词。
+- **排序排错以后看一眼（`peek`）**：两条都要满足才下发：这道题填了大词，而且这一次判成 `wrong`（已经排错过）。这时 `judge` 里多一个 `"peek":{"text":"末班船","at":{"c":2,"a":0}}`，手机照它在每条上画出错位的碎字。连着接得上的几条算一截，`at` 只写每一截头一条该在第几条（从 0 数），后面的顺着往下数。别的情况一律没有这个字段：没填大词（排错几次都没有）、还没排过、排对了、重新来过以后还没再错、别的题型。题目下发、`GET state`、整份交的回应也守这一条，不提前带。掷骰的局、普通主题一样。
 - 分类的「类的顺序」就是下发的 `bins` 的顺序。
 - 选择、选图、估数一次就判完，用现有接口。
-- 没开掷骰的局调这个接口回 `DR_OFF`，现有接口一个字段都不加。
+
+没有掷骰的局（老主题、普通主题、组队局、急停的局）：
+- 同一个 `POST check`，用 `nodeId` 认题，不传 `stop`；`topicId`、`activityId`、`seq`、`payload` 一样。先照现有接口把这一题开起来（`/api/play/advanced/start`），没开就回 `DR_ORDER`。
+- 回 `{"v":1,"enabled":false,"judges":{"9004":{"nodeId":"9004","kind":"match","seq":2,"result":"wrong","bad":["b","3"],"done":{…},"left":2}}}`，键是 `nodeId`。`left` 是题目还剩几次，不限次数是 null。没有生命、道具、幸运，也不动它们。
+- 重进：`GET state` 带上 `nodeId`，判过就回同一份；没判过回 `{"v":1,"enabled":false}`，和不带一样。
+- **一道题错几步只算一次。** 第一次错的时候算一次，和整份交错一样：题目自己的次数、冷却、答错的后果只走这一回。接着再错不再加，手里这道接着做，冷却也不拦，做完交整份也不拦。答对的一步不算。重发同一个 `seq` 不多算。
+- **重新来过**：`payload={"again":true}`，判对的全拿掉，从头做，`seq` 接着数。之后再错，再算一次。冷却只拦这一下，没过回 `DR_WAIT`，`data.wait` 是还要等几秒。退出再进、换手机不是重新来过，进度和「算过一次」都还在。照现有接口重开一局，也从头算。
+- 次数用完、过时、已经结束回 `DR_ENDED`，也不能再重新来过。
+- 「一次答对」照旧看有没有错过：错过一步就不是，重新来过也不洗掉。
+- 照样查：是不是本人（或本队）这一局、这一站现在能不能答、票和场次还有没有效。不是的回 `DR_NOT_YOURS` 或 `DR_ORDER`。
+- `solved` 以后照现有接口把整份交上去才算完成，奖励和到站一样不变。没调过 `check` 的局，存的东西和现在一字不差。
+- 每人每 10 秒最多 60 次，掷骰的局也一样。超了照现有的限流回应，手机等一下再发，不当答错。
+- 回应里没有答案（排序的 `peek` 是唯一的例外，只在这道题有大词、并且排错过以后给）：分错、连错时只说错在哪一条。
+- 排序题配了大词的，答对以后（逐项判到 `solved`，或者整份交对）回应里多一个 `words:[{"nodeId":"9004","text":"…"}]`，`POST check` 和带 `nodeId` 的 `GET state` 都有；没配、没答对就没有这个字段，不出大字。和掷骰的局 `run.words` 是同一份字。
+- 手机退回「整份交」的情况：HTTP 404（老后端没有这个接口）、`DR_OFF`、`DR_BAD_REQUEST`（这种题不能逐项判）。别的错误照提示走，不退回。
+
+### 选字题的残笔（主线、支线、普通主题都有）
+
+选字（逐字猜词）下发的 `slots` 里，还空着的格子多一个 `stub`：这个字露在缺口外面的那几笔的轮廓，没有字本身。填上、答对以后就没有了。字体是马善政楷书，和两端匾上用的同一个。
+
+```jsonc
+{"i":0,"kind":"BLANK","stub":{
+  "box":[20,-801,981,94],        // 整个字的框：左、上、右、下
+  "o":[-0.08,-0.1],              // 缺口往哪边偏，就是原型里的 v.o，按格子的宽高算
+  "d":[[786,-660,789,-669,…],…]  // 一圈一个数组，x y x y…，首尾相连。奇偶填充（evenodd），粗细已经在轮廓里，不用再描边
+}}
+```
+- 单位是千分之一个字，y 朝下，0 是基线。放大多少、摆在哪，和自己画别的字用同一个算法：把 `measureText` 量出来的框换成 `box`，字号 `h*.9`，框的中心对格子中心。灯管那种材质照旧再描成管子。
+- 缺口用 `o` 画：椭圆、毛边都照原型，画完把缺口里的抹掉。下发的轮廓比缺口多伸进去一点点，毛边不会露白。
+- 字体里没有的字没有 `stub`，那一格就画一个空缺口。
+- 提示揭开的字照旧是 `FILLED`，不带 `stub`。
 
 ## 7. 老局、快照、急停
 
@@ -228,6 +284,8 @@
 - **放在旁边，不接进老检定。** 老检定一站一次、重掷扣 1 点幸运、第一次答错不扣、站末回血、有力竭；这里一样都对不上。混在一起，老主题一定会变。
 - **共用同一局、同一次写入。** 状态放 `TopicRouteEngine.State.diceRun`（对象，为空不序列化），跟着现有 `state_json` 和版本号一起写；每一步在 `topic_route_action` 登记一行，靠它的唯一键挡重复。**不用改表。**
 - **不建新的 Service / Controller / Mapper**：接口加在 `ApiPlayCheckController`，方法加在 `ITopicRouteRuntimeService` / `TopicRouteRuntimeServiceImpl`；规则是 `service.support` 里的纯函数类 `DiceRunEngine`、`DiceRunRules`。所以这一版**没有要登记的新边界**。
+- **没掷过开局、却已经走过站的局**（开掷骰以前就在玩的、急停时走过来的）：照没有掷骰的样子走完，`state` 回 `enabled:false`，不再请他掷。
+- 有掷骰的局，每交一次答案 `stateVersion` 都会变。到站之前先 GET 一次 `state`，用最新的那个。
 - 走到终点站，本局会变成 `COMPLETED`。结尾那一掷必须在这之后还能掷：掷骰接口接受 `RUNNING` 和 `COMPLETED`，别的状态回 `DR_ENDED`。
 
 Java 约定（B、C、D 三人照这个互相接）：
@@ -241,7 +299,7 @@ String text(String raw, String pet);                  // 换掉 {pet}
 
 // service.support.DiceRunEngine（B 写）：rules.js 的 Java 版，状态就是 State.diceRun 那个 ObjectNode
 static ObjectNode state(TopicRouteEngine.State s);    // 没有就建空的
-// Road 由服务层每次从 TopicRouteEngine.State 现算，不存进 run：stops 总站数，now 该去第几站（走完是 0），over 走完没有
+// Road 由服务层每次用 run.order 和 TopicRouteEngine.State 现算，不存进 run：stops = run.order 的长度，now 该去第几站（走完是 0），over 走完没有
 static final class Road { final int stops, now; final boolean over; }
 static boolean start(DiceRunRules c, ObjectNode run, String pet, IntSupplier d20);   // 返回有没有改动；出错抛 DiceRunEngine.Refusal(errorCode, 中文)
 static boolean points(…); roll(c, run, road, at, d20); reroll(…); accept(…); heal(…); deed(c, run, road, stop, hint); side(…);

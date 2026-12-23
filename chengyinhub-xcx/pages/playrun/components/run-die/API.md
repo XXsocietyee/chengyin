@@ -3,7 +3,7 @@
 形状照 `docs/delivery/dice-run/dice-iface.md` 第 2～4 节；下面只写那里没有、或者要小心的。
 
 ## 场景 `engine/scene.js`
-- `createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, onLost})`。`canvas2d(w, h)` 给一块画字用的二维小画布，**必须传，不传骰子上没有数字**（小程序照 `index.js` 传 `wx.createOffscreenCanvas`，浏览器照 `test/browser.js`）。`onLost` 在显卡上下文丢掉时叫一次，收掉重建就行。
+- `createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, onLost})`。`canvas2d(w, h)` 给一块画字用的二维小画布。`scene.pen` 是画字的笔，建不出来是 `null`：纸本的字自带（`engine/digits.js`，霞鹜文楷 0～9 的轮廓），别的主题也用它顶上，数字一定有；`run-duel` 见到 `null` 会换平面骰子。`onLost` 在显卡上下文丢掉时叫一次，收掉重建就行。
 - 没有 WebGL 时 `scene.gl` 是 `null`：不画，但 `step` 照走，`land` 照样回结果，不会卡住。自己的 `draw` 不会被叫。
 - `add(layer)`：`z` 小的先画。地上的影子 -2，骰子 0，要压在骰子上面就用正数。`step(dt, t)` 单位是**秒**；`tick(ms)` 是毫秒，一大步会拆成小步。
 - `program(vs, fs)` → `.use().set({uniform 名: 数 | 数组 | texture})`；同样的源码只编一次。`mesh({attrs: {名: [数组, 每点几个]}, index?, mode?, dynamic?})` → `.draw(program, 几个?)`、`.data(名, Float32Array)`。`texture({w, h, data, gray, source})` → `.sub(x, y, w, h, data)`。都有 `.free()`；忘了收，`scene.free()` 会一起收。
@@ -18,6 +18,7 @@
 - `land` 没扔过就先替你扔；同一把叫两次回同一个 Promise。`free()` 以后没回的 Promise 不再回。
 - `abort()`：点数已经到了就不收，回 `land` 的那个 Promise；没到才弹回手里。
 - `skip()`：点数没到时先记着，一到就直接停好。
-- `hint()`：接口里没有、业主 12-23 要的「自己抬一下、往前送一下」。减弱动态时改成亮着等。什么时候叫归 run-duel。
+- `hint(p)`：自己抬一下、往前送一下，`p` 0～1 是走到哪了，0 是原位；什么时候走、几秒一次由 `core/nudge.js` 数。减弱动态用 `wait(true)`：不动，亮着等。
 - `carry({x, y}, dt)` 每帧叫；不给 `dt` 就只记手指位置，骰子自己每帧跟。
 - `die.r` 是中心离地多高（世界单位），`at().r` 是屏幕上多大（像素）。
+- 对手那颗另有：`dark(0~1)` 压灭（数字和棱一起暗，0 还原）、`place({x, d})` 挪到地上另一处（世界坐标，`d` 是 -z）、`glow('off')`。

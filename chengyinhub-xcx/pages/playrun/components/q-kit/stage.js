@@ -1,0 +1,80 @@
+// 一块画布，浏览器和微信同一套写法。大小走 playrun/core/canvas.js（单边 ≤ 1365）。
+const { sizeCanvas, freeCanvas } = require('../../core/canvas.js');
+
+// 截图和检查时在浏览器里跑：从画布节点自己身上找到网页，小程序里一直是空的
+let page = null;
+const inWx = () => typeof wx !== 'undefined' && typeof wx.createOffscreenCanvas === 'function';
+
+// 离屏画布：画字形、做贴图用。没有画布的地方（node，或者浏览器里还没开过 stage）给 null
+function offscreen(w, h) {
+  let canvas = null;
+  if (inWx()) canvas = wx.createOffscreenCanvas({ type: '2d', width: w, height: h });
+  else if (page) canvas = page.createElement('canvas');
+  if (!canvas) return null;
+  canvas.width = w;
+  canvas.height = h;
+  return { canvas, ctx: canvas.getContext('2d', { willReadFrequently: true }) };
+}
+
+// stage(画布节点, { w, h, dpr, type:'2d'|'webgl', attrs })
+// w、h 是页面像素。返回的 dpr 是真正用上的倍数，可能比给的小。拿不到 webgl 时 gl 是 null，由题自己退成二维。
+function stage(canvas, opts) {
+  const o = Object.assign({ w: 0, h: 0, dpr: 1, type: '2d' }, opts);
+  page = canvas.ownerDocument || page;
+  const dpr = sizeCanvas(canvas, o.w, o.h, o.dpr);
+  let made = [];
+  let dead = false;
+  const st = {
+    canvas,
+    w: o.w,
+    h: o.h,
+    dpr,
+    ctx: null,
+    gl: null,
+    // 尺寸是实际像素，不再乘倍数
+    make2d(w, h) {
+      const m = offscreen(Math.max(1, Math.ceil(w)), Math.max(1, Math.ceil(h)));
+      if (m) made.push(m.canvas);
+      return m;
+    },
+    image(url) {
+      return new Promise((resolve, reject) => {
+        const img = typeof canvas.createImage === 'function' ? canvas.createImage() : page.createElement('img');
+        img.onload = () => (dead ? reject(new Error('画布已经放掉')) : resolve(img));
+        img.onerror = () => reject(new Error('图没取到'));
+        img.src = url;
+      });
+    },
+    resize(w, h) {
+      st.w = w;
+      st.h = h;
+      st.dpr = sizeCanvas(canvas, w, h, o.dpr);
+      if (st.ctx) st.ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
+      if (st.gl) st.gl.viewport(0, 0, canvas.width, canvas.height);
+    },
+    free() {
+      if (dead) return;
+      dead = true;
+      made.forEach(freeCanvas);
+      made = [];
+      freeCanvas(canvas);
+      st.ctx = null;
+      st.gl = null;
+    },
+  };
+  if (o.type === 'webgl') {
+    const attrs = Object.assign({ alpha: true, premultipliedAlpha: true, antialias: false }, o.attrs);
+    try {
+      st.gl = canvas.getContext('webgl', attrs) || null;
+    } catch (_) {
+      st.gl = null;
+    }
+    if (st.gl) st.gl.viewport(0, 0, canvas.width, canvas.height);
+  } else {
+    st.ctx = canvas.getContext('2d');
+    st.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  return st;
+}
+
+module.exports = { stage, offscreen };

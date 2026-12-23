@@ -1,0 +1,302 @@
+/* 较量的状态机。不碰画面、不碰网络、不掷点数。
+   in 进场 → wait 等你扔 → net 等服务器 → roll 朝点数减速 → sum 加成 → show 比高下 → ask 问要不要重掷 → done
+   输入：手势（grab release cast tap again accept hold）、时钟（tick）、回执（receive fail）、骰子和输赢演完（settled slow bounce back won）。
+   输出：emit(谁, 做什么, ...)，谁 = die rival pet ui win cam nudge feel act done。示范什么时候开始、收掉只发 nudge，几秒一次由 core/nudge.js 数。
+   时间全部走 now()，自己不起定时器，由外面每帧调 tick()。 */
+'use strict';
+const { BEAT, NET, HINT, SAY } = require('./beat.js');
+const F = require('./fields.js');
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* 差几点就过：越近越悬 */
+const tight = g => { g = Math.abs(g); return g < 2 ? 1 : g === 2 ? 0.85 : g === 3 ? 0.4 : 0; };
+const keyOf = d => (d ? (d.rerolled ? 're' : 'first') : '');
+
+function createFlow(o) {
+  const kind = o.kind, now = o.now, emit = o.emit, reduced = !!o.reduced;
+  let st = 'in', q = [], seq = 0, rush = false, base = null, freed = false;
+  let ver = -1, sid = '', S = null;            // 服务器最新的一份
+  let cur = null, known = null, played = '';   // 正在演的、已经知道但还没演的、演过到哪一把
+  let used = false, handed = false, wait = null, probe = 0;    // 重掷过没有、在等什么、刷新是什么时候发的（0 没在等）
+  let checked = false, held = false, landed = 0, tense = 0, tot = 0, left = 0, taunts = 0, luck = 0, row = [], result = null, shut = false, due = false;   // shut：外面还没让动手；due：该轮到你了，在等外面放开
+
+  /* ---------- 钟 ---------- */
+  /* keep：看门狗和等服务器，不许被「快进」和「减弱动态」压短 */
+  const later = (ms, fn, keep) => {
+    const t = base === null ? now() : base, d = keep ? ms : reduced ? Math.min(ms, 120) : rush ? Math.min(ms, 40) : ms;
+    const j = { at: t + d, fn, keep: !!keep, i: seq++ }; q.push(j); return j;
+  };
+  const drop = j => { if (j) q = q.filter(x => x !== j); };
+  const wipe = () => { q = []; };
+  function tick() {
+    if (freed) return;
+    const t = now();
+    for (let guard = 0; guard < 500; guard++) {
+      let j = null;
+      for (const x of q) if (x.at <= t && (!j || x.at < j.at || (x.at === j.at && x.i < j.i))) j = x;
+      if (!j) break;
+      drop(j); base = Math.max(j.at, t - 200);
+      try { j.fn(); } finally { base = null; }
+      if (freed) return;
+    }
+  }
+  const next = () => q.reduce((m, j) => Math.min(m, j.at), Infinity);
+  /* 点一下：赶到下一个落点。什么都不跳过，只是快 */
+  function hurry() {
+    if (rush) return;
+    rush = true; if (st === 'roll') emit('die', 'skip'); if (st === 'show') emit('win', 'skip');
+    emit('ui', 'hurry'); const t = now();
+    q.filter(j => !j.keep).sort((a, b) => a.at - b.at || a.i - b.i).forEach((j, i) => { j.at = Math.min(j.at, t + 16 + i * 22); });
+  }
+
+  /* ---------- 小指令 ---------- */
+  const feel = n => emit('feel', n), say = (t, ms) => emit('ui', 'say', t || '', ms === undefined ? 0 : ms);
+  const pet = (a, ...r) => emit('pet', a, ...r), foe = v => emit('rival', 'heat', v), heat = v => emit('die', 'heat', v);
+  const setRow = list => { row = list; emit('ui', 'row', list); };
+
+  /* ---------- 进场 ---------- */
+  function open(run) {
+    const s = F.read(run, kind);
+    if (!s || s.off || s.error) { st = 'done'; result = { kind, off: true }; emit('done', result); return; }
+    S = s; ver = s.ver; sid = s.sid; luck = s.luck; setRow(s.die && !s.die.final ? s.die.bonus : s.hand);
+    const d = s.die;
+    if (d && kind === 'first') { played = keyOf(d); cur = d; emit('die', 'place', d.n, luck); return finish(true); }   // 掷过了，回来接着分点
+    if (d && !d.final) {                                                                                            // 掷过、没过、还没回答
+      played = keyOf(d); cur = d; tot = d.total; emit('die', 'place', d.total, luck); row.forEach((b, i) => emit('ui', 'hit', i)); foe(0.8); return choose();
+    }
+    known = d; later(BEAT.door, () => enter());
+  }
+  function enter() {
+    if (kind === 'end' && !reduced) {
+      pet('sit');
+      later(330, () => { feel('stomp'); pet('puff', 7); pet('squash', -9); emit('rival', 'hop', 12); foe(1); later(420, () => st !== 'done' && foe(0.8)); });
+    } else foe(0.8);
+    if (o.from) later(kind === 'end' ? 420 : 0, () => {
+      emit('ui', 'arrive', reduced ? 0 : BEAT.fly); pet('watch', true);
+      later(BEAT.fly, () => { emit('ui', 'arrived'); emit('die', 'show'); feel(kind === 'end' ? 'slam' : 'bounce'); pet('flinch', kind === 'end' ? 1 : 0.6); later(BEAT.ready[kind], ready); });
+    }); else later(BEAT.ready[kind], ready);
+  }
+  function ready() {
+    if (st !== 'in') return; if (shut) { due = true; return; } due = false;
+    say(S.say || (kind === 'end' ? SAY.end : ''), 0); pet('act', 'talk', 1300);
+    if (luck > 0) emit('die', 'turn', luck, { ms: 460 });
+    hand();
+  }
+  /* 骰子在手边，轮到你 */
+  function hand(first) {
+    st = 'wait'; rush = false; held = false; wait = null; emit('ui', 'hand', true);
+    later(HINT.first, () => { if (st === 'wait') emit('nudge', 'start', 'die'); }, true); if (!reduced) later(first || HINT.taunt[0], taunt, true);
+  }
+  /* 外面还没准备好（故事那一页正在倒下去）：画面照常进来，就是不轮到你 */
+  function hold(on) {
+    if (shut === !!on) return; shut = !!on;
+    if (shut) { if (st !== 'wait') return; release(); wipe(); st = 'in'; due = true; emit('ui', 'hand', false); emit('nudge', 'done'); return; }
+    if (due) ready(); else if (st === 'ask') emit('nudge', 'start', 'ask');
+  }
+  /* 你还没动手时它的小动作，隔两三秒换一样 */
+  function taunt() {
+    if (st !== 'wait') return;
+    if (!held) {
+      const k = taunts++ % 3;
+      if (k === 0) { pet('act', 'poke', 1050); emit('rival', 'hop', 7); foe(1); later(500, () => st === 'wait' && foe(0.8)); }
+      else if (k === 1) { pet('act', 'sniff', 1300); pet('step', -2.4, 0.4, 3); later(1300, () => st === 'wait' && !held && pet('home', 3)); }
+      else { pet('act', 'talk', 1100); pet('hop', 0); }
+    }
+    later(HINT.taunt[1] + taunts * 437 % HINT.taunt[2], taunt, true);
+  }
+
+  /* ---------- 拎起、甩出去 ---------- */
+  function grab() {
+    if (st !== 'wait' || held) return false;
+    held = true; emit('nudge', 'hold'); emit('die', 'grab'); emit('ui', 'hand', false); say(''); pet('act', 'idle'); pet('watch'); pet('step', -1.6, 0, 4); pet('sq', -0.06); feel('grab'); return true;
+  }
+  /* 没松手就被打断（来电、切后台、系统手势）：放回手里，什么都不发 */
+  function release() {
+    if (st !== 'wait' || !held) return false;
+    held = false; emit('die', 'drop'); emit('ui', 'hand', true); emit('nudge', 'free'); pet('home', 4); foe(0.8); return true;
+  }
+  function cast(v) {
+    if (st !== 'wait') return false;
+    if (!held) feel('grab');
+    held = false; wipe(); rush = false; st = 'net'; emit('nudge', 'done');
+    emit('ui', 'cast'); say(''); pet('act', 'idle'); pet('watch'); pet('step', -1.6, 0, 5); pet('sq', 0.04); foe(0.45);
+    emit('die', 'throw', v || [0, 0], { tense: 0.5 });
+    if (known && played !== keyOf(known)) { const d = known; known = null; land(d); return true; }
+    wait = { type: used ? 'reroll' : 'roll', sent: false };
+    wait.end = later(NET.wait, () => fail('TIMEOUT'), true);
+    if (probe) wait.hold = later(NET.hold, send, true); else send();   // 正在重读状态：先等它说有没有结果，免得多发
+    return true;
+  }
+  function send() {
+    if (!wait || wait.sent) return;
+    drop(wait.hold); wait.sent = true; probe = 0; const a = F.ask[wait.type](kind); emit('act', a.type, a.payload);
+  }
+  function refresh() { probe = 1; const a = F.ask.refresh(); emit('act', a.type, a.payload); }
+
+  /* ---------- 回执 ---------- */
+  function receive(raw) {
+    if (freed || st === 'done') return;
+    const s = F.read(raw, kind); if (!s) return;
+    if (s.error) return fail(s.error);
+    if (s.off) { wipe(); st = 'done'; result = { kind, off: true }; emit('done', result); return; }
+    if (sid && s.sid && s.sid !== sid) return;      // 别的局
+    if (s.ver < ver) return;                        // 迟到的
+    const asked = !!probe; probe = 0; S = s; ver = s.ver; sid = s.sid || sid; luck = s.luck;
+    const d = s.die, fresh = d && played !== keyOf(d) && played !== 're';
+    if (st === 'net' && wait) {
+      if (wait.type === 'accept') {
+        if (fresh) return replay(d);                // 另一台手机上重掷了
+        if (d && d.final) { drop(wait.end); wait = null; return finish(); }
+        return;
+      }
+      if (fresh && (wait.type === 'roll' || d.rerolled)) return land(d);
+      if (wait.type === 'reroll' && d && d.final && !d.rerolled) { cur = d; return bail(); }   // 另一台手机上认了
+      if (!wait.sent) send();
+      return;
+    }
+    if (st === 'ask') { if (fresh) return replay(d); if (d && d.final) { cur = d; return finish(); } return; }
+    if (st === 'wait' || st === 'in') {
+      if (fresh) known = d;
+      else if (asked && checked && d && d.final) { cur = d; bail(); }
+      else if (asked && checked && !d && !s.canRoll) { wipe(); st = 'done'; result = { kind, blocked: true }; emit('done', result); }   // 现在掷不了：交还给页面
+    }
+  }
+  /* 没成：骰子回手里，再去问一次现在是什么样 */
+  function fail(code) {
+    if (freed || st === 'done') return;
+    if (st !== 'net' || !wait) { if (code !== 'slow') probe = 0; return; }      // slow：我自己早数到 8 秒了
+    if (!wait.sent && code !== 'TIMEOUT') { send(); return; }      // 重读没成，那就真的发
+    const w = wait; drop(w.end); drop(w.hold); wait = null; checked = true;
+    if (w.type === 'accept') { choose(); refresh(); return; }
+    st = 'in'; wipe(); emit('die', 'abort'); pet('home', 5); foe(0.8); later(NET.back, back, true); refresh();
+  }
+  function back() { if (st !== 'in' || wait || !checked) return; wipe(); if (luck > 0 && !used) emit('die', 'turn', luck, { ms: 320 }); pet('home', 5); foe(0.8); hand(); }
+  function bail() { emit('die', 'abort'); finish(); }
+  function replay(d) { wipe(); wait = null; used = true; emit('nudge', 'done'); emit('ui', 'ask', 0); emit('win', 'leave'); emit('ui', 'refill'); emit('die', 'reset'); emit('die', 'luck', 0, { ms: 0 }); st = 'net'; emit('die', 'throw', [0, 0], { tense: 0.5 }); land(d); }
+
+  function land(d) {
+    if (wait) { drop(wait.end); drop(wait.hold); } wait = null; known = null; checked = false; st = 'roll'; cur = d; used = used || d.rerolled; played = keyOf(d);
+    if (JSON.stringify(row) !== JSON.stringify(d.bonus)) setRow(d.bonus);
+    const plus = d.bonus.reduce((s, b) => s + b.n, 0), gap = d.n + plus - d.need;
+    tense = d.crit || d.lucky ? 0.7 : d.n >= d.need ? 0.5 * tight(d.n - d.need) : tight(gap);
+    emit('die', 'land', d.n, { tense });
+    later(NET.land, () => { if (st !== 'roll') return; emit('die', 'skip'); later(600, () => settled(cur.n), true); }, true);
+  }
+  function bounce(i, v) { if (rush || (st !== 'net' && st !== 'roll')) return; pet('flinch', clamp(v || 0, 0.1, 1)); if (!i) emit('rival', 'hop', 4); }   // 网页滚的时候不震
+  /* 快停了：这几个数里有的够、有的不够，它就慌 */
+  function slow(near) {
+    if (rush || st !== 'roll') return;
+    emit('cam', 0.2 + 0.35 * tense, 0);
+    const plus = cur.bonus.reduce((s, b) => s + b.n, 0), ok = (near || []).map(k => k + plus >= cur.need || k <= cur.luck);
+    if (ok.includes(true) && ok.includes(false)) { pet('sq', 0.2); pet('step', -3, 0, 5); say(SAY.edge, 900); } else pet('sq', 0.1);
+  }
+
+  /* ---------- 落定 → 停 → 加成 → 比 ---------- */
+  function settled() {
+    if (st !== 'roll') return;
+    const d = cur, n = d.n, plus = d.bonus.reduce((s, b) => s + b.n, 0), gap = n + plus - d.need, sure = n >= d.need, near = !sure && Math.abs(gap) < 3;
+    wipe(); st = 'sum'; landed = base === null ? now() : base; tot = n;
+    feel(d.crit ? 'crit' : 'slam'); say(''); pet('ln', 0); heat(1);
+    if (!sure && plus) { pet('sq', -0.05); pet('act', 'sniff'); } else pet('watch');
+    if (d.lucky) {      // 落在幸运面上：小得可怜，看着就是输。它先得意，停一口气，剩下的归输赢组
+      emit('ui', 'hush'); heat(0); foe(1); pet('sq', 0); pet('home', 7); say(SAY.fool(n), BEAT.fool[0] + 120);
+      later(130, () => { pet('act', 'talk', BEAT.fool[0]); pet('squash', 3); emit('rival', 'hop', 8); });
+      later(BEAT.fool[0] + 130, () => { pet('pose', 'idle', 8); later(BEAT.fool[1], () => { emit('ui', 'bye'); verdict(); }); });
+      return;
+    }
+    const list = d.bonus; let sum = n, li = -1;
+    if (d.ok && !d.crit && !sure) list.forEach((b, i) => { sum += b.n; if (li < 0 && sum >= d.need) li = i; });
+    const tone = sure ? 'sure' : near || gap >= 0 ? 'near' : 'far', A = li < 0 ? list.map((b, i) => i) : list.map((b, i) => i).slice(0, li), B = li < 0 ? [] : list.map((b, i) => i).slice(li + 1);
+    const pour = BEAT.pour[tone], wing = BEAT.wing[tone];
+    left = list.length;
+    const end = () => later(kind === 'first' ? 0 : !sure && gap < 0 && near ? BEAT.short : 60, verdict);
+    const hit = (i, leap) => {
+      left--; tot += list[i].n; if (!left) tot = d.total;            // 合计对不上，以服务器为准
+      emit('ui', 'hit', i); emit('die', 'face', String(tot), { ms: 90 }); emit('die', 'kick', leap ? 1.3 : 1.1); feel(leap ? 'leap' : 'tick');
+      if (leap) { pet('puffAt', 5); emit('rival', 'hop', 9); foe(0.3); pet('step', 3, -0.8, 9); pet('squash', -7); emit('cam', 0, 0); pet('pose', 'idle', 10); }
+      else if (!sure) { pet('flinch', 0.4); pet('nudge', 0.3, -0.06, 7); }
+      if (!left) end();
+    };
+    const pourIn = (ids, span, ms) => ids.forEach((id, i) => later(ids.length < 2 ? 0 : span * (1 - Math.pow(1 - i / (ids.length - 1), 1.9)), () => { emit('ui', 'fly', id, reduced ? 0 : ms, 0.35, false); later(ms, () => hit(id)); }));
+    const jump = () => {
+      heat(0.4); foe(1); say(SAY.wait, 620); pet('pose', 'walkb', 1); pet('sq', -0.12);
+      later(BEAT.breath * 0.6, () => { pet('pose', 'walkq', 1); pet('sq', 0); });
+      later(BEAT.breath, () => { heat(1); emit('ui', 'fly', li, reduced ? 0 : BEAT.leap, 0.5, true); later(BEAT.leap, () => { hit(li, true); pourIn(B, BEAT.rest[0], BEAT.rest[1]); }); });
+    };
+    const hold = BEAT.hold[0] + (BEAT.hold[1] - BEAT.hold[0]) * (kind === 'first' ? 0 : sure ? 0.2 : tense);
+    later(hold, () => {
+      if (d.crit) { emit('ui', 'bye'); tot = d.total; return void later(80, verdict); }
+      if (!left) { if (tot !== d.total) { tot = d.total; emit('die', 'face', String(tot), { ms: 90 }); } return end(); }
+      pourIn(A, pour, wing);
+      if (li >= 0) later(A.length ? pour * (A.length > 1 ? 1 : 0) + wing + 30 : 0, jump);
+    });
+  }
+  /* 交给输赢组：从这里到它演完，宠物和两颗骰子的光都归它 */
+  function verdict() {
+    if (st !== 'sum') return;
+    const d = cur; wipe(); st = 'show'; rush = false; tot = d.total;
+    emit('cam', 0, 0); pet('sq', 0); pet('ln', 0); pet('free'); say('');
+    const next = kind === 'first' && d.ok && S.clue ? BEAT.clue : 0;      // 后面还要递线索：输赢那段演到交接的时候先放手，余光接着亮
+    emit('win', 'play', { next, kind, ok: d.ok, n: d.n, total: d.total, need: d.need, crit: d.crit, lucky: d.lucky, luck: d.luck, again: asks(d), landed });
+    later(Math.max(300, landed + NET.limit - next - now()), () => { if (st === 'show') { emit('win', 'skip'); won(); } }, true);   // 再慢也不让手干等
+  }
+  const asks = d => !d.ok && d.canReroll && !d.final && !used && luck > 0;
+  function won() {
+    if (handed && st === 'done') { handed = false; emit('win', 'leave'); return; }      // 余光演完了，这时才收灯
+    if (st !== 'show') return;
+    wipe(); rush = false; if (asks(cur)) choose(); else finish();
+  }
+
+  /* 输赢那段叫我接手：结果先报出去，画面留着 */
+  function handoff() { if (st !== 'show' || kind !== 'first' || handed) return; handed = true; finish(); }
+
+  /* ---------- 它一步一步过来收你的骰子。再把骰子拎起来、或者点那几颗星，就是再掷 ---------- */
+  function choose() {
+    wipe(); st = 'ask'; rush = false; emit('win', 'share'); emit('ui', 'ask', luck); say(SAY.ask, 0); heat(0.55);
+    let s = 0;
+    const step = () => {
+      if (st !== 'ask') return; s = Math.min(5, s + 1); pet('close', s / 5); pet('act', s < 5 ? 'walkf' : 'idle', s < 5 ? 420 : 900); pet('squash', -1.5); heat(0.55 - s * 0.07);
+      later(s < 5 ? BEAT.walk : BEAT.stay, step);
+    };
+    later(BEAT.walk, step);
+    later(HINT.first, () => { if (st === 'ask' && !shut) emit('nudge', 'start', 'ask'); }, true);
+  }
+  function again(hand2) {
+    if (st !== 'ask' || shut) return false; emit('nudge', 'done');
+    wipe(); st = 'in'; used = true; checked = false; const L = luck, w = hand2 ? 200 : 340;
+    emit('ui', 'burn', L, 34, reduced ? 0 : w); emit('ui', 'ask', 0); feel('burn');
+    pet('act', 'poke', 700); pet('hop', 1); pet('home', 9); say(SAY.re, 1100); emit('ui', 'refill');
+    emit('die', 'reset'); emit('die', 'face', null, { ms: 0 }); emit('die', 'turn', L, { ms: 240 });
+    luck = 0; let k = L;                             // 先看清手里有什么，再烧掉
+    for (let i = 0; i < L; i++) later(i * 34 + w, () => {
+      emit('die', 'kick', 1.2); feel('tick'); if (--k) return;
+      emit('die', 'luck', 0, { burn: true, ms: 600 }); heat(0.2); foe(0.8); emit('win', 'leave'); hand(HINT.taunt[3]);
+      later(700, () => { if (st === 'wait' && !held) emit('die', 'turn', 20, { ms: 320 }); });
+      if (hand2) emit('ui', 'regrab');
+    });
+    return true;
+  }
+  function accept() {
+    if (st !== 'ask' || shut) return false;
+    wipe(); st = 'net'; say(''); emit('nudge', 'done'); emit('ui', 'ask', 0); feel('press'); pet('close', 1); pet('act', 'idle');
+    wait = { type: 'accept', sent: true }; wait.end = later(NET.wait, () => fail('TIMEOUT'), true);
+    const a = F.ask.accept(kind); emit('act', a.type, a.payload); return true;
+  }
+  function tap() { if (st === 'roll' || st === 'sum' || st === 'show') { hurry(); return true; } return false; }
+
+  function finish(resumed) {
+    const d = cur; wipe(); wait = null; st = 'done'; say(''); emit('nudge', 'done'); emit('ui', 'ask', 0);
+    result = { kind, n: d.n, total: d.total, need: d.need, ok: d.ok, crit: d.crit, lucky: d.lucky, rerolled: d.rerolled, extra: d.extra, base: d.base };
+    if (resumed) result.resumed = true;
+    if (kind === 'first' && !handed) emit('win', 'leave');      // 开局后面还有两屏，把灯收掉；别的就亮着，跟整屏一起淡掉
+    emit('done', result);
+  }
+
+  return {
+    open, tick, next, hold, grab, release, cast, tap, again, accept, receive, fail, bounce, slow, settled, back, won, handoff,
+    free() { wipe(); freed = true; st = 'done'; },
+    get st() { return st; }, get held() { return held; }, get cur() { return cur; }, get used() { return used; }, get asking() { return wait ? wait.type : ''; }, get luck() { return luck; },
+    get result() { return result; }, get landed() { return landed; }, get jobs() { return q.length; }, get shown() { return tot; }, get row() { return row; }
+  };
+}
+module.exports = { createFlow };

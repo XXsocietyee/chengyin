@@ -1,0 +1,5 @@
+.echo { font-size: 32rpx; line-height: 1.8; }
+.echo__m { display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-right: 8px; background: var(--lk-ink); }
+.echo__pic { display: inline-block; width: 56px; height: 56px; }
+.echo__a { margin-right: 8px; }
+.echo__k { color: var(--lk-mute); font-size: 26rpx; }

@@ -2366,6 +2366,16 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         topic.setJourneyRulesJson(resolved);
     }
 
+    /** 章节每次保存都换新 id,骰子放的那一章跟着换;没有掷骰、没写章的不多写一次库。 */
+    private void remapDiceRunChapter(Long topicId, String rules, Map<Long, Long> chapterIds) {
+        String remapped = com.chengyinhub.business.service.support.DiceRunRules.remapChapters(rules, chapterIds);
+        if (java.util.Objects.equals(remapped, rules)) return;
+        CmsTopic patch = new CmsTopic();
+        patch.setId(topicId);
+        patch.setJourneyRulesJson(remapped);
+        if (cmsTopicMapper.updateCmsTopic(patch) != 1) throw new IllegalStateException("掷骰配置保存失败");
+    }
+
 
 
 
@@ -2937,6 +2947,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
                 productType, chapterFlowV2, chapterFlowV2 && (saveDraft || !simpleMode));
         contentGraphAuthoringService.remapRebuiltTemplateNodes(topicId,routeNodeMaps.oldToNew,memberId);
         contentGraphAuthoringService.persistJourneyStoryAfterChapterRebuild(topicId, topic.getJourneyStoryJson(), routeNodeMaps, username);
+        remapDiceRunChapter(topicId, topic.getJourneyRulesJson(), routeNodeMaps.chapterOldToNew);
         contentGraphAuthoringService.saveRouteDefinition(topicId, dto.getRouteMode(), dto.getRouteGraphJson(), routeNodeMaps,
                 null, 1L, 1L, productType);
         if (topic.getThemeRuntimeConfigJson() != null) {
@@ -3422,6 +3433,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         contentGraphAuthoringService.persistJourneyStoryAfterChapterRebuild(topicId,
                 patch.getJourneyStoryJson() == null ? exist.getJourneyStoryJson() : patch.getJourneyStoryJson(),
                 routeNodeMaps, username);
+        remapDiceRunChapter(topicId, patch.getJourneyRulesJson(), routeNodeMaps.chapterOldToNew);
         if (runtimeRaw != null) {
             contentGraphAuthoringService.persistRebuiltRuntimeBindings(topicId, runtimeRaw, routeNodeMaps);
         }

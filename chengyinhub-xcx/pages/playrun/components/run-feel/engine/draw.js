@@ -1,13 +1,13 @@
 /* 四种材料。搬自原型 feel.js 的 MAT，单位是设计稿像素（宽 390）。
    t 从 0 到 1：0 是完整的，1 是没了；得到就是倒着放。o = {x, y, s, col, ink, px}，px 是一个单位等于几个画布像素（阴影不跟着缩放，要自己乘）。 */
-const { shape, trace } = require('./shape.js');
+const { shape, trace, MID } = require('./shape.js');
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ez = t => 1 - Math.pow(1 - t, 3), io = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 const put = (c, x, y, s, r, sx) => { c.translate(x, y); if (r) c.rotate(r); c.scale(s * (sx == null ? 1 : sx), s); };
 const glow = (c, col, blur, dy) => { c.shadowColor = col; c.shadowBlur = blur; c.shadowOffsetY = dy || 0; };
 const solid = (c, k, x, y, s, col) => { c.save(); put(c, x, y, s); trace(c, k); c.fillStyle = col; c.fill(); c.restore(); };
 
-const RIP = [[0, -2], [1.2, 6], [-1.1, 9.2], [1.4, 12.6], [-1, 16], [.6, 26]], MID = { hp: 13.4, luck: 11.6, sta: 12 };
+const RIP = [[0, -2], [1.2, 6], [-1.1, 9.2], [1.4, 12.6], [-1, 16], [.6, 26]];
 const TUBE = [[0, 41], [40, 82], [81, 120]], FLICK = [1, .15, 1, 1, .08, .7, .1, 1, 0];
 const MAT = {
   stardust(c, k, t, o) {

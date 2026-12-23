@@ -86,7 +86,7 @@ test('F11/F12 角色卡用玩家语言且会话未准备时不给确认入口', 
 
 test('F13 已确认的工程术语不再出现在用户可见文案', () => {
   const files = copyRoots.flatMap((dir) => filesUnder(path.join(root, dir)))
-    .filter((file) => /\.(?:js|wxml)$/.test(file))
+    .filter((file) => /\.(?:js|wxml)$/.test(file) && !file.includes('/test/'))   // 组件自己的 test 目录不进包
   const issues = files.flatMap((file) => engineeringCopyIssues(file, fs.readFileSync(file, 'utf8'))
     .map((text) => `${path.relative(root, file)}: ${text}`))
   assert.deepEqual(issues, [])
