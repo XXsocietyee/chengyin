@@ -14,6 +14,7 @@ const least = (fs) => Math.min(1, Math.ceil((9 / fs) * 1000) / 1000);
 
 Component({
   properties: {
+    keep: { type: Object, value: null },   // 上次没做完做到哪，save() 给的那份
     show: { type: Boolean, value: false },
     look: { type: String, value: 'stardust' },
     pal: { type: String, value: 'default' },
@@ -69,7 +70,7 @@ Component({
       const data = show ? this.question() : null;
       const key = data ? JSON.stringify([look, pal, reduced, area, data.items]) : '';
       if (key === this.key) return;
-      const kept = this.game && JSON.stringify(data && data.items) === this.items ? this.game.model.order() : null; // 转屏、换肤：排到哪还在哪
+      const kept = this.game && JSON.stringify(data && data.items) === this.items ? this.game.model.order() : !this.game && this.data.keep ? this.data.keep.order : null; // 转屏、换肤：排到哪还在哪
       this.key = key;
       this.items = JSON.stringify(data && data.items);
       this.drop();
@@ -115,6 +116,7 @@ Component({
       }));
       this.setData({ keys, toolKey: { x: 16 + layout.cx - 40, y: model.seat() - (layout.bare ? 44 : 64), h: layout.bare ? 44 : 56 } });
     },
+    save() { return this.game ? { order: this.game.model.order() } : null; },
     hear(name, detail) {
       if (!this.on) return;
       if (name === 'live') {

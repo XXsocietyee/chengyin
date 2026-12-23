@@ -25,7 +25,7 @@ function Scene(o) {
   let still = false;                         // 字已经交给页面
   let keysAt = '';
   const g = Dot({
-    S, data: o.data, H: area.h / k, top: area.top / k, foot: o.data.multi ? (area.h - area.bottom) / k : 0, reduced: o.reduced, receipt: o.receipt,
+    S, data: o.data, H: area.h / k, top: area.top / k, foot: o.data.multi ? (area.h - area.bottom) / k : 0, reduced: o.reduced, receipt: o.receipt, keep: o.keep,
     emit(name, x) {
       if (dead) return;
       if (name === 'tone') { const G = x < 0 ? { b: '', f: S.C.ink } : ground(S, x); o.on('tone', { bg: G.b, ink: G.f, dark: dark(G.b || S.bg), ms: 0 }); } else if (name === 'settle') {

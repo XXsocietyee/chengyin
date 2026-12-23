@@ -10,6 +10,7 @@ const spot = (e) => (e.touches && e.touches[0]) || (e.changedTouches && e.change
 
 Component({
   properties: {
+    keep: { type: Object, value: null },   // 上次没做完做到哪，save() 给的那份
     show: { type: Boolean, value: false },
     look: { type: String, value: 'stardust' },
     pal: { type: String, value: 'default' },
@@ -41,7 +42,7 @@ Component({
       const key = [d.look, d.pal, d.reduced, a.w, a.h, a.top, a.bottom, d.webgl].join();
       if (this.play && key === this.key && this.play.sync(data)) return;
       if (this.key === key && this.opening && JSON.stringify(data) === this.asked) return;
-      const keep = !this.play && this.opening && this.asked === JSON.stringify(data) ? this.keep : this.play && this.play.model.same(data) ? this.play.snapshot() : null;
+      const keep = !this.play && this.opening && this.asked === JSON.stringify(data) ? this.keep : this.play && this.play.model.same(data) ? this.play.snapshot() : !this.play && !this.asked && d.keep ? Object.assign({}, d.keep, { picks: Object.assign({}, data.done && data.done.picks, d.keep.picks) }) : null;
       this.close();
       this.key = key;
       this.asked = JSON.stringify(data);
@@ -96,6 +97,12 @@ Component({
         },
         fire: (name, detail) => { if (this.live) this.triggerEvent(name, detail); },
       };
+    },
+    // 没做完就关：刮开的、填上的留着，填错还没掉的不留；正在等结果的不留，服务器回来了算它的
+    save() {
+      const s = this.play && this.play.snapshot(); if (!s || s.wait) return null;
+      const picks = Object.assign({}, s.picks); s.bad.forEach((i) => { delete picks[i]; });
+      return { picks, wet: s.wet.filter((i) => s.bad.indexOf(i) < 0), said: s.said && !s.bad.length, bad: [], off: false, wait: false, hurt: false, seen: null };
     },
     demo() { if (this.play) this.play.demo(); },
     skip() { if (this.play) this.play.skip(); },

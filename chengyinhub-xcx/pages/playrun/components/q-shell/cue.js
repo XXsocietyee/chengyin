@@ -11,14 +11,14 @@ const secs = (v, d) => (v != null && Number.isFinite(Number(v)) ? Number(v) : d)
 function bad(c, o) {
   if (o.hp != null && o.hp < 1) return null;
   const hint = o.nth > 1 && !!o.hintOn, line = o.hp === 1 ? ONE : pick(c.bad, 'bad');
-  const s = spotOf(c, o.area, o.box), mute = s.tight && !hint;                  // 底下没地方，只露头不说话
-  return Object.assign({ nth: o.nth, hp: o.hp, hint, wait: 0 }, c.slide ? { slide: c.slide } : {}, c.bub ? { bub: c.bub } : {}, s, mute ? { line: '' } : hint || line === undefined ? {} : { line: petLine(line, o.pet) });
+  const s = spotOf(c, o.area, o.box), mute = s.tight;                           // 底下没地方，只露头不说话；有线索时那句话放到「提示」旁边（tip）
+  return Object.assign({ nth: o.nth, hp: o.hp, hint, wait: 0 }, c.slide ? { slide: c.slide } : {}, c.bub ? { bub: c.bub } : {}, s, mute ? { line: '', tip: hint } : hint || line === undefined ? {} : { line: petLine(line, o.pet) });
 }
 /** 答对。first 一次答对：走进来跳两下；不是：走进来点点头。一答对就动身，站着等到 at（各题的 wait.ok）才说话、跳；
  * 题自己写了 hop、spin 的，交给它盖掉默认那一下跳 */
 function good(c, o) {
   const w = c.wait || {}, mine = (k) => (c[k] && (o.first || !c[k].once) ? c[k] : null), hop = mine('hop'), spin = mine('spin');
-  const s = o.stand, at = secs(!o.first && w.ok2 != null ? w.ok2 : w.ok, 0.64), line = s.low ? '' : o.first ? pick(c.ok, 'ok') : pick(c.ok2 || OK2, 'ok2');   // 站到按钮右边时没地方说话，不说
+  const s = o.stand, at = secs(!o.first && w.ok2 != null ? w.ok2 : w.ok, 0.64), line = s.mute ? '' : o.first ? pick(c.ok, 'ok') : pick(c.ok2 || OK2, 'ok2');   // 按钮底下没地方说话就不说
   return Object.assign({ first: o.first, by: s.by, right: s.right, bottom: s.bottom, at }, hop ? { frames: { ms: hop.ms, list: s.low && hop.low ? hop.frames.map((f) => (f[3] ? [f[0], f[1], f[2], hop.low].concat(f.slice(4)) : f)) : hop.frames } } : {}, spin ? { turns: { at: spin.after * 1000, ms: spin.ms, acts: spin.acts, cw: !o.box || o.box.cw !== false } } : {}, line === undefined ? {} : { line: petLine(line, o.pet) });
 }
 /** 答错等多久才来 */

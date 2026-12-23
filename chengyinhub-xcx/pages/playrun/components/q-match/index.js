@@ -11,6 +11,7 @@ const { open, ROOM } = require('./engine/run.js');
 Component({
   behaviors: [base],
   properties: {
+    keep: { type: Object, value: null },   // 上次没做完做到哪，save() 给的那份
     dice: { type: Boolean, value: true },   // 这一局开没开掷骰，末世的主色跟着变
     phase: { type: String, value: 'play' },
     receipt: { type: Object, value: null },
@@ -43,7 +44,7 @@ Component({
       const ask = JSON.stringify([q.q, q.step, q.left, q.right]);
       const key = [ask, look, pal, dice, reduced, a.w, a.top, a.bottom, this.data.gl].join('|');
       if (key === this.key) return;
-      this.kept = ask === this.ask && this.r ? this.r.m.kept() : this.ask === ask ? this.kept : null;   // 转屏、换配色：条在哪还在哪
+      this.kept = ask === this.ask && this.r ? this.r.m.kept() : this.ask === ask ? this.kept : this.ask == null ? this.data.keep : null;   // 转屏、换配色：条在哪还在哪
       this.ask = ask;
       this.close();
       this.key = key;
@@ -150,6 +151,8 @@ Component({
       const mine = m.g.R.filter((x) => x.t && x.sent).map((x) => [x.k, x.s.i]);   // 整份交的，服务器不说连法，就是交上去的那份
       m.skip(r.all ? (pairs.length === n ? pairs : mine) : []);
     },
+    // 没做完就关：条挪到哪、哪几条先放上了。已经交上去的服务器记着，不带
+    save() { if (!this.r) return null; const k = this.r.m.kept(); return { slots: k.slots, wait: k.wait.filter((x) => !x[2]) }; },
     say(live) { if (this.on) this.setData({ live }); },
 
     at(t) { return [t.clientX, t.clientY - this.top - this.r.y]; },

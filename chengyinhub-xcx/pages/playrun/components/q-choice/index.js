@@ -19,6 +19,7 @@ const ROOM = 26;   // 画布比能用的地方上下各多出这么多，放影�
 Component({
   behaviors: [base],
   properties: {
+    keep: { type: Object, value: null },   // 上次没做完做到哪，save() 给的那份
     phase: { type: String, value: 'play' },
     receipt: { type: Object, value: null },
     area: { type: Object, value: null },
@@ -45,7 +46,7 @@ Component({
       const ask = JSON.stringify([q.q, q.judge, q.multi, q.options]);
       const key = [ask, look, pal, reduced, a.w, a.h, a.top, a.bottom, this.data.gl].join('|');
       if (key === this.key) return;
-      if (ask !== this.ask) { this.bad = {}; this.kept = null; this.ask = ask; }   // 换了题；只是转屏、换配色，坏过的还在
+      if (ask !== this.ask) { const k = (this.ask == null && this.data.keep) || {}; this.bad = Object.assign({}, k.bad); this.kept = k.on || null; this.ask = ask; }   // 换了题；只是转屏、换配色，坏过的还在
       this.close();
       this.key = key;
       const c = palette(look, pal);
@@ -165,6 +166,7 @@ Component({
     },
     // 外壳的按钮
     submit() { if (this.can() && this.m.submit) { this.m.submit(); this.kick(); } },
+    save() { return { bad: this.bad, on: this.kept }; },
     say(live) { if (this.on) this.setData({ live }); },
     busy(on) { if (this.held !== on) { this.held = on; if (this.on) this.triggerEvent('busy', { on }); } },
 

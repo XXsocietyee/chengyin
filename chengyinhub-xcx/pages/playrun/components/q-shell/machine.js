@@ -315,6 +315,8 @@ function Machine(opt) {
     return ph === 'fly' ? phAt + T.fly : 0;
   }
 
+  function flew(t) { now = t; if (ph === 'fly') phAt = now; }          // 位置量到了才起飞，拆外壳从起飞那一刻数
+
   function view() {
     return {
       ph, open: ph !== 'closed' && ph !== 'done', kind: data ? data.kind : '', data, phase: sent && sent.again ? 'play' : CHILD[ph], receipt: rec,
@@ -325,7 +327,7 @@ function Machine(opt) {
     };
   }
   const drain = () => { const f = fx; fx = []; return f; };
-  return { open, entered, close, update, answer, retry, again, settle, next, busy, touch, step: onStep, hint, tick, due, view, drain };
+  return { open, entered, close, flew, update, answer, retry, again, settle, next, busy, touch, step: onStep, hint, tick, due, view, drain };
 }
 
 module.exports = { Machine, T, keyOf };

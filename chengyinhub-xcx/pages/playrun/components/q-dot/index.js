@@ -10,6 +10,7 @@ const css = (w) => `left:${w.x.toFixed(1)}px;top:${w.y.toFixed(1)}px;font-size:$
 
 Component({
   properties: {
+    keep: { type: Object, value: null },   // 上次没做完做到哪，save() 给的那份
     show: { type: Boolean, value: false },
     look: { type: String, value: 'stardust' },
     pal: { type: String, value: 'default' },
@@ -45,7 +46,7 @@ Component({
         if (!c || this.key !== id || this.scene) return;
         const { look, pal, dice, reduced, data, area, phase, receipt } = this.properties;
         this.scene = Scene({
-          canvas: c.canvas, area, look, pal, dice, reduced, receipt, data: Object.assign({}, data, { options: toList(data.options), hints: toList(data.hints) }), on: (n, x, then) => this.on(n, x, then),
+          canvas: c.canvas, area, look, pal, dice, reduced, receipt, keep: this.properties.keep, data: Object.assign({}, data, { options: toList(data.options), hints: toList(data.hints) }), on: (n, x, then) => this.on(n, x, then),
         });
         this.setData({ ff: this.scene.S.ff, fw: this.scene.S.w });
         this.scene.receipt(receipt, phase);
@@ -77,6 +78,7 @@ Component({
       }, 0);
     },
 
+    save() { const o = this.scene && this.scene.g.o; return o ? { bad: o.filter((q) => q.dead).map((q) => q.id), on: o.filter((q) => q.on).map((q) => q.id) } : null; },
     at(t) { return point({ touches: [t] }, this.box || { left: 0, top: 0 }); },
     find(e) { return toList(e.changedTouches).find((t) => t.identifier === this.finger); },
     onDown(e) {
