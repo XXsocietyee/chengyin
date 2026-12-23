@@ -8,5 +8,6 @@
 - `log` 的字和 `items` 的名字照 `rules.js`；站名取前 6 个字，宠物名换成这一局的。
 - 给 M2-b 一个入口：`static boolean apply(DiceRunRules c, ObjectNode run, String op, JsonNode args, DiceRunJudge.Answers answers)`，返回有没有改动；出错抛 `DiceRunEngine.Refusal`。
 - 开工第一件事：`dice/m2-e` 最新一次提交是组长直接改的（分支路线、`Road`），**没编译也没跑测试**。先编译、跑 `DiceRunEngineTest`，坏了就在你的分支上修好，写进 PR。
+- 判题进度每站一份（`judges`，键是站号，支线是 0），`judge` 是刚刚判的那一题；错过的站记进 `run.missed`，支线记 0，引擎的 `side` 会看它。
 - 共用考题全部走一遍，一条不许跳。
 完成：考题全过，写清跑了哪条命令。

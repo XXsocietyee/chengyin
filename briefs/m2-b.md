@@ -6,6 +6,7 @@
 - 两台手机同时掷：后到的那个撞上唯一键，回先到的结果；撞上版本号，回 `DR_CONFLICT`。两种都要有测试。
 - 别人的局、不存在的局都回 `DR_NOT_YOURS`。先查归属，再查别的。
 - 「走完没有」只看现有走站引擎：走到任何一个终点站，本局变成 COMPLETED，就是走完；不许数站数。`DiceRunEngine.Road`（stops、now、over）每次从 `TopicRouteEngine.State` 现算。站号是这一站在全部站里的固定序号，和现有站点列表同一个顺序。有分支、骰子那一站被绕过、几个终点站，各写一个测试。
+- **站号照合同第 3 节**：`dr:start` 写回时把作者排的站序存进 `run.order`，放一个方法 `diceRoad(session, state, run)`，别人都调它。测试：分支路线站 id 大小和作者顺序相反；玩到一半删掉前面一站。
 - 走到终点站本局会变成 COMPLETED，结尾那一掷仍要能掷：掷骰接口接受 RUNNING 和 COMPLETED，别的状态回 `DR_ENDED`。写回时不许把 COMPLETED 改回 RUNNING，也不许再发一次完成奖励。
 - `start`：没有局就照现有办法建局，建局时冻结。查清楚建局时快照怎么冻、`journeyRules.diceRun` 有没有跟着进去、只开了掷骰（没开检定和属性）的线性主题会不会建局；不会的话写清楚要改哪里，由 M2-d 改。
 - `deed`：这一站的题有没有没看过的提示，调 M2-f 的 `DiceRunHints.available`，不信手机。
