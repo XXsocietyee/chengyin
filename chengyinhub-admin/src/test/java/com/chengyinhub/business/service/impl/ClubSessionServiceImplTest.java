@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -113,6 +114,34 @@ class ClubSessionServiceImplTest {
         assertEquals(Long.valueOf(1L), activity.getPublishStatus());
         verify(ticketService).copyTopicTicketsToActivity(TOPIC_ID, 51L, OWNER_ID);
         verify(clubService).selectClubByIdForUpdate(CLUB_ID);
+    }
+
+    /** 时区只保存:sessionDate/sessionTime 仍按中国时间解释,start_date 与不传时完全相同。 */
+    @Test
+    void timezoneIsOnlyStoredAndTheChinaTimeStartIsUnchanged() {
+        service.open(request(), OWNER_ID, "主理人");
+        ClubSessionOpenRequest local = request();
+        local.setTimezone("America/Los_Angeles");
+        service.open(local, OWNER_ID, "主理人");
+        ArgumentCaptor<CmsActivity> captor = ArgumentCaptor.forClass(CmsActivity.class);
+        verify(activityService, org.mockito.Mockito.times(2)).insertCmsActivity(captor.capture());
+        CmsActivity plain = captor.getAllValues().get(0);
+        CmsActivity zoned = captor.getAllValues().get(1);
+        assertNull(plain.getTimezone(), "不传时区:行里不写时区列");
+        assertEquals("America/Los_Angeles", zoned.getTimezone());
+        assertEquals(plain.getStartDate(), zoned.getStartDate());
+        assertEquals(plain.getEndDate(), zoned.getEndDate());
+    }
+
+    @Test
+    void invalidTimezoneIsRefusedBeforeAnyWrite() {
+        ClubSessionOpenRequest bad = request();
+        bad.setTimezone("+08:00");
+        com.chengyinhub.common.exception.ServiceException refused = org.junit.jupiter.api.Assertions.assertThrows(
+                com.chengyinhub.common.exception.ServiceException.class, () -> service.open(bad, OWNER_ID, "主理人"));
+        assertEquals(Integer.valueOf(400), refused.getCode());
+        assertEquals("TIMEZONE_INVALID", ((java.util.Map<?, ?>) refused.getData()).get("errorCode"));
+        verify(activityService, never()).insertCmsActivity(any());
     }
 
     /** C-17:开一场列表带出票价(最低)与集合点,主理人开场前就看得到玩家结账页的两项。 */

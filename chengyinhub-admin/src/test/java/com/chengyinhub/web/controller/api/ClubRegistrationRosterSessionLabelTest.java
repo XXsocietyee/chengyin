@@ -131,6 +131,20 @@ class ClubRegistrationRosterSessionLabelTest {
         assertTrue(names.get(1).contains("09:00"));
     }
 
+    @Test
+    void anEventWithItsOwnZoneShowsLocalTimeWithAShortZoneNameAndOthersStayAsTheyWere() {
+        com.chengyinhub.business.service.support.ClubEventTimezoneResolver zones =
+                mock(com.chengyinhub.business.service.support.ClubEventTimezoneResolver.class);
+        when(zones.zoneOf(502L)).thenReturn(java.time.ZoneId.of("America/Los_Angeles"));
+        when(zones.zoneOf(501L)).thenReturn(java.time.ZoneId.of("Asia/Shanghai"));
+        ReflectionTestUtils.setField(controller, "clubEventZoneResolver", zones);
+        // 2026-09-22 10:00 上海 = 洛杉矶 9 月 21 日 19:00 PDT
+        List<String> names = rosterTicketNames(session(501L, assemblyTime(9, 22, 9, 0)),
+                session(502L, assemblyTime(9, 22, 10, 0)));
+        assertEquals("9月22日 09:00 · 标准场次票", names.get(0), "中国时区的场次逐字不变");
+        assertEquals("9月21日 19:00 PDT · 标准场次票", names.get(1));
+    }
+
     // ------------------------------------------------------------------ 夹具
 
     private List<String> rosterTicketNames(CmsActivity... sessions) {
