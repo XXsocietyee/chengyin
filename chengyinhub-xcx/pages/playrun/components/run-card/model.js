@@ -1,4 +1,6 @@
 /* 数据归一、一屏放下的预算、背面怎么分、示范什么时候来。都是纯函数。 */
+const { petOf } = require('../../core/pet.js');
+
 const text = (v) => (v === null || v === undefined ? '' : String(v).trim());
 const list = (v) => (Array.isArray(v) ? v : []);
 
@@ -17,7 +19,7 @@ function normalize(data, props) {
   const d = data || {};
   const p = props || {};
   const pet = d.pet && d.pet.img ? d.pet : null;
-  const name = text(p.petName) || text(d.pet && d.pet.name);
+  const name = text(p.petName) || text(d.pet && d.pet.name) || petOf((d.pet && d.pet.id) || p.pet).name;
   const back = d.back || {};
   return {
     pal: p.pal || 'default',

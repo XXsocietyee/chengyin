@@ -3,10 +3,10 @@ const assert = require('node:assert/strict');
 const dir = '../../../pages/playrun/components/run-card/';
 const mini = require(dir + 'die-mini.js');
 const tint = require(dir + 'tint.js');
-const skin = require(dir + '_stub-skin.js');
+const skin = require(dir + 'face.js');
 const { recorder } = require('./recorder.js');
 
-const LOOKS = Object.keys(skin.DIE);
+const LOOKS = ['stardust', 'paper', 'survival', 'cyber'];
 const PALS = ['default', 'red', 'yellow', 'blue', 'white'];
 
 test('数字对它压到的每一个面都 ≥ 3:1（四主题 × 五配色 × 四种结果 × 两处用法）', () => {

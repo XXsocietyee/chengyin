@@ -14,5 +14,6 @@
   - `feel {name}`：`card-in` 进场、`card-flip` 轻点翻面、`card-snap` 松手吸住。
 - 空样子：没图 → 顶上一层强调色；没写过话 → 印刷体的 `closing`；都没有 → 空着；骰子没有 `ok` → 素色，没有数 → 不写数。
 - 结算面板（`recapSheet` 数据格下面）：`<run-card-trio show look pal data="{{ {dice, said, font} }}">`，路径 `run-card/trio/index`，宽 300px。
-- `die-mini.js`：`paint(ctx, {x, y, size, rot}, die, palette(dieBase, 'line' | 'card'))`，`x,y` 是中心，`rot` 是度。正文里那颗用 `'line'`。
-- 等两样合进来：`draw.js` 第 8 行换成 `../story-echo/ink.js`，删 `_stub-ink.js`；`_stub-skin.js` 换成 `playrun/skins/`。
+- `die-mini.js`：`paint(ctx, {x, y, size, rot}, die, palette(skin(look, pal).die, 'line' | 'card'))`，`x,y` 是中心，`rot` 是度。正文里那颗用 `'line'`。
+- 等 `story-echo/ink.js` 合进来：`draw.js` 里那行 `require('./_stub-ink.js')` 换成 `../story-echo/ink.js`，删 `_stub-ink.js`。
+- `petName` 可以不传，按 `pet` 从 `core/pet.js` 取名字。
