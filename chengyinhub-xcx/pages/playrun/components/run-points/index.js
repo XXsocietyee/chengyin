@@ -2,6 +2,7 @@
 const { createPoints } = require('./engine/flow.js');
 const host = require('../run-open/engine/host.js');
 const tone = require('../run-open/engine/tone.js');
+const { screen } = require('../run-open/screen.js');
 const base = require('../../core/base-behavior.js');
 
 // data：go hp sta luck：换掉默认的字
@@ -15,7 +16,7 @@ Component({
   },
   lifetimes: {
     attached() {
-      this._win = host.screen(); this._clock = host.clock();
+      this._win = screen(); this._clock = host.clock();
       this._flow = createPoints({
         clock: this._clock,
         io: {

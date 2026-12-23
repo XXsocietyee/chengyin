@@ -2,6 +2,7 @@
 const { createOpen } = require('./engine/flow.js');
 const host = require('./engine/host.js');
 const tone = require('./engine/tone.js');
+const { screen } = require('./screen.js');
 const base = require('../../core/base-behavior.js');
 
 // data：step: lead 请你掷 | roll 出手了 | after 输赢演完了；hasClue；lead give keep none share clue
@@ -15,7 +16,7 @@ Component({
   },
   lifetimes: {
     attached() {
-      this._win = host.screen(); this._clock = host.clock();
+      this._win = screen(); this._clock = host.clock();
       this._flow = createOpen({
         clock: this._clock,
         io: {

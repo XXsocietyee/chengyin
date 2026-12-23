@@ -1,7 +1,7 @@
 'use strict'
 const { ok, un, miss } = require('../lib/ctx'), { phone } = require('../lib/env')
 exports.meta = { id: 8, area: ['haptic'], title: '震动', basis: '接口第 8 节名字表；RULES 第 3 节「震动只走 feel 事件」' }
-const NAMES = exports.NAMES = 'grab shake bounce slam crit luck tick leap win lose loss gain last right burn hit kick heal press drag'.split(' ')
+const NAMES = exports.NAMES = 'grab shake bounce slam crit luck tick leap win lose loss gain last right burn hit kick heal press drag big close stomp clue crack wall'.split(' ')
 exports.run = async ctx => {
   const o = [], bad = []; for (const f of ctx.keys()) if (/components\/run-(die|duel|open|points|win|ball|feel)\/(?!test|stub|demo)/.test(f) && f.endsWith('.js')) { const s = ctx.files[f]; for (const m of s.matchAll(/(?:triggerEvent\(\s*['"]feel['"]\s*,\s*\{\s*name\s*:\s*|\bfeel\(\s*)['"]([\w-]+)['"]/g)) if (!NAMES.includes(m[1])) bad.push(f.split('/').slice(3).join('/') + ' 用了 ' + m[1]); if (/wx\s*\.\s*vibrate/.test(s)) bad.push(f.split('/').slice(3).join('/') + ' 自己调了 wx.vibrate') }
   o.push(ok('组件发出的名字都在表里、不自己震', !bad.length, bad.slice(0, 4).join('；') || '静态查过'))
