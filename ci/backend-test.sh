@@ -215,6 +215,9 @@ MYBATIS_ITS=(
   ImChatImageFallbackMysqlIntegrationTest
   # 12-22 发帖图片先审后发(#490):无小程序 openid 的会员,真库上的审核单、发布状态与同图同版本不重审。
   PostPhotoFallbackMySqlIT
+  # 2026-12-23 撤回声音克隆同意即停用:本人音色在门店/站点/复制角色上全部摘掉、别人的不动、生成中与结果未知、
+  #   失败整笔回滚、重复与重新同意、清除/换声有无他人在用、注销、客服、一个音色一行、平台删除开关关时零调用与两台并跑。
+  NpcVoiceWithdrawalMySqlIT
   # BE-13 交付元数据:真 mapper XML 读 cms_topic_template_meta / 章节投入 / topic_sale_snapshot,
   #   并证明商家节点数据层可见性闸仍把未审节点挡在公开交付摘要之外。不点名 = CI 永远跑不到这条边界。
   TopicDeliveryMetadataMySqlIT
