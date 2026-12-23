@@ -170,11 +170,9 @@ function create(page, put, soon) {
       put({ ...(K && petBar(K.ink.ink(d().look), d().look)), hud: K ? 'is-pt' : '', soft: still() ? '' : 'transition:opacity .3s;' })
       fadeIn(0.45); under(turn, 0)
     } else if (was === 'pet') {
-      // 网页里顶栏从头到尾是同一条，不跟着淡：正文淡回来以后再换回故事那一条
-      const mine = turn, swap = () => { if (mine === turn) put({ bar: '', back: '', hud: '' }) }
-      if (scene === 'story' && !still()) { put({ hud: d().bar ? 'is-pt' : '' }); later(swap, 300) } else put({ bar: '', back: '' })
+      put({ bar: '', back: '', got: null })
       g.skip(1200); later(() => put({ soft: '' }), 400)
-    } else if (d().bar) put({ bar: '', back: '' })
+    }
     if (scene === 'story') { if (first) put({ fade: calm() || HIDE }); else if (was !== 'ball') fadeIn(0.3); arrive(turn, 0) } else if (scene !== 'pet') put({ fade: calm() })
     pill()
   }
@@ -187,14 +185,14 @@ function create(page, put, soon) {
     if (scene !== 'pet' || !c || !c.back) return false
     if (still()) return c.back() === true
     closing = true
-    put({ fade: HIDE + ';pointer-events:none;transition:opacity .45s', veil: false })
+    put({ fade: HIDE + ';pointer-events:none;transition:opacity .45s', veil: false, bar: '', back: '', hud: '' })   // 顶栏马上换回故事那一条，和网页一样
     later(() => { closing = false; if (scene === 'pet') c.back() }, 450)
     return true
   }
   function take({ stop, part: id }) {
     got[run.sessionId + '-' + stop] = 1
     const n = K && K.things.PN[id]
-    if (n) page.setData({ pReward: { t: '获得 ' + n, s: '第 ' + stop + ' 站用', g: n[0] } })
+    if (n) put({ got: { t: '获得 ' + n, s: '第 ' + stop + ' 站用', g: n[0], k: Date.now() } })   // 页面原来那一份在 Skyline 里会被宠物模式压住，这一份挂在它上面
     locate()
   }
   /** 「边走边听」：看故事时收成小圆就去左边，别的场面不出来（网页 run.css:29） */

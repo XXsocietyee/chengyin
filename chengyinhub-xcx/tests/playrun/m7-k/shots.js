@@ -54,6 +54,8 @@ s = swap(s, 'if (st.prep) st.prep(srv)', `await page.route('${OSS}pets5-1/**', (
 fs.writeFileSync(path.join(T, 'shoot.js'), s)
 const pk = path.join(T, 'pack.js'), man = path.join(X, 'pages/playrun/skins/assets-manifest.js')
 fs.writeFileSync(pk, swap(fs.readFileSync(pk, 'utf8'), 'const r = buildPage(PLAY, true)', `if (global.WITH_PROPS) over.set(${JSON.stringify(man)}, raw(${JSON.stringify(man)}) + '\\nmodule.exports.PROP_BASE = "${OSS}ground-1/";'); const r = buildPage(PLAY, true)`))
+// 返回守卫用了工具没有的 page-container，抽屉（「获得」那张卡在里面）就整个空着；它不画东西，换成 view
+fs.writeFileSync(pk, swap(fs.readFileSync(pk, 'utf8'), '(over.has(f) ? over.get(f) : read(f, ...a))', "(over.has(f) ? over.get(f) : /back-guard.index\\.wxml$/.test(String(f)) ? shim(read(f, 'utf8')) : read(f, ...a))"))
 global.STATES = STATES; process.argv.push('--root', X)
 const tool = require(path.join(T, 'shoot.js'))
 

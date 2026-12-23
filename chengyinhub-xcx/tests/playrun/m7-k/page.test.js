@@ -55,8 +55,8 @@ test('进出、收起、进宠物模式、返回两次', async (t) => {
   for (const k of ['阿蓬', '180 米', '故事', '"aria-label":"背包"', '"aria-label":"设置"', '"data-k":"settings"', 'openPSheet', 'flow-needle']) assert.ok(bar.some((s) => s.includes(k)), '顶栏缺 ' + k)
   assert.ok(!bar.some((s) => /某某书店|游玩工具|更多/.test(s)), '出现了不该有的'); p.openPSheet({ currentTarget: { dataset: { k: 'settings' } } }); assert.equal(p.data.pSheet, 'settings'); p.setData({ pSheet: '' })
   // 返回：先回故事，再按才问要不要离开
-  p.openLeaveConfirm(); assert.equal(p.data.leavePop.show, false); assert.match(d().fade, /opacity:0.*\.45s/); assert.equal(d().veil, false); p.openLeaveConfirm(); assert.equal(p.data.leavePop.show, false, '正在收的时候再按不算离开')
-  await w.until(() => w.scene === 'story', '回故事'); assert.ok(d().bar, '正文淡回来的时候顶栏还在'); assert.equal(d().hud, 'is-pt'); await sleep(320); assert.equal(d().bar, ''); assert.equal(d().hud, ''); p.openLeaveConfirm(); assert.equal(p.data.leavePop.show, true)
+  p.openLeaveConfirm(); assert.equal(p.data.leavePop.show, false); assert.match(d().fade, /opacity:0.*\.45s/); assert.equal(d().veil, false); assert.equal(d().bar, '', '顶栏当场换回故事那一条'); assert.equal(d().hud, ''); p.openLeaveConfirm(); assert.equal(p.data.leavePop.show, false, '正在收的时候再按不算离开')
+  await w.until(() => w.scene === 'story', '回故事'); assert.equal(d().bar, ''); assert.equal(d().hud, ''); p.openLeaveConfirm(); assert.equal(p.data.leavePop.show, true)
 })
 
 test('挖到零件：出「获得」、记住、下次进来不再挖；下一站的东西跟着换', async (t) => {
@@ -65,7 +65,7 @@ test('挖到零件：出「获得」、记住、下次进来不再挖；下一�
   p.setData({ nextNode: { ...p.data.nextNode, lat: 31.2, lng: 121.4 } }); p._loc = { latitude: 31.202, longitude: 121.4 }; p._dicePet.run(run)
   const leg = d().page.petMode.leg; assert.deepEqual([leg.thing, leg.part, leg.carry, leg.stop, leg.got, leg.done, leg.arrived], ['gate', 'key', 'note', 1, false, false, false]); assert.ok(leg.m > 200 && leg.m < 240); assert.equal(leg.m0, leg.m)
   p._loc = { latitude: 31.201, longitude: 121.4 }; p._dicePet.locate(); assert.ok(d().page.petMode.leg.m < 120); assert.equal(d().page.petMode.leg.m0, leg.m, '一共几米不变')
-  p.onDicePage({ detail: { type: 'pet.take', payload: { stop: 1, part: 'key' } } }); assert.deepEqual(p.data.pReward, { t: '获得 铜钥匙', s: '第 1 站用', g: '铜' }); assert.equal(d().page.petMode.leg.got, true)
+  p.onDicePage({ detail: { type: 'pet.take', payload: { stop: 1, part: 'key' } } }); { const { k, ...card } = d().got; assert.ok(k); assert.deepEqual(card, { t: '获得 铜钥匙', s: '第 1 站用', g: '铜' }) } { const all = drawn(page, { ...p.data, dice: { ...d(), scene: 'pet' } }); assert.ok(all.findIndex((x) => /^proto-sheets/.test(x) && x.includes('铜钥匙')) > all.findIndex((x) => x.includes('id":"diceStage')), '提示挂在宠物模式上面') } assert.equal(d().page.petMode.leg.got, true)
   p._dicePet.run({ ...run, deeds: [1] }); assert.equal(d().page.petMode.leg.done, true); p._dicePet.run({ ...run, leg: null, road: { ...run.road, now: null, over: true } }); assert.equal(d().page.petMode.leg, null)
 })
 
