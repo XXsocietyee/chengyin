@@ -1,0 +1,21 @@
+'use strict'
+// 第 4 条：作者选了「换掉结局」。写过话 / 没写过话 × 遗憾 / 圆满 × 长短，都要走到收下纪念卡
+const { open, opening, walk, roll, finish, toCard, again, run, end, must, sleep, D, ENDING } = require('./lib.js')
+const bad = { win: false, said: '把门留着' }
+const LONG = Array.from({ length: 11 }, (_, i) => '这是第' + (i + 1) + '句，写得不长也不短，用来看放不放得下。')
+const P = (o) => (r) => { if (o.quiet) r.echo = r.echo.filter((e) => e.stop === 0 && !o.quiet); if (o.said) r.echo = [{ stop: 3, text: o.said, after: [] }]; if (r.ending) { r.ending.replace = o.replace !== false; if (o.lines) r.ending.lines = o.lines } }
+const go = async (o) => { const w = await open({ rolls: o.win ? [15, 19, 18] : [2, 6, 6], patch: P(o), ending: ENDING }); await opening(w); await walk(w, 3); await roll(w, 'mid'); await sleep(50); return w }
+const flat = (t) => String(t || '').replace(/[\s|\u2060\u200b\u00a0]/g, '')
+/** 走过哪几屏；作者写的每一句都在「先读的」或「最后一屏」里出现过 */
+const tell = (w, s, o) => { const all = o.lines || w.run.ending.lines, got = flat(s.tale) + flat((s.lastText || []).join('')), miss = all.filter((l) => !flat(l).split(/(?<=[。！？])/).every((x) => got.includes(x))); must(!miss.length, w.run.ending.version + ' replace=' + w.run.ending.replace + '：' + s.join(' → ') + ' → card；' + all.length + ' 句里有 ' + miss.length + ' 句玩家看不到，最后一屏只有 ' + (s.lastText || []).length + ' 句'); must(!(w.run.ending.replace && flat(s.tale).includes('故事讲完了')), '换掉的原结局又讲出来了'); return w.run.ending.version + ' replace=' + w.run.ending.replace + '：' + s.join(' → ') + ' → card；先还那句「' + flat(s.solo || '无') + '」；先读 ' + (s.tale ? s.tale.split('|').filter(Boolean).length : 0) + ' 段，最后一屏 ' + (s.lastText || []).length + ' 句，一句没少' }
+for (const win of [false, true]) for (const quiet of [false, true]) for (const lines of [null, LONG]) {
+  const o = { win, quiet, lines, said: quiet ? '' : '把门留着，等她自己来拿' }
+  run((win ? '圆满' : '遗憾') + '版 · ' + (quiet ? '没写过话' : '写过话') + ' · ' + (lines ? '十一句' : '原来那几句'), async () => { const w = await go(o); try { const s = await finish(w); must(w.stage.c.data.d['run-card'], '纪念卡没有'); must((w.run.ending.version === 'whole') === win, '掷出来的版本不对：' + w.run.ending.version); await sleep(30); return tell(w, s, o) } finally { w.close() } })
+}
+const some = async (w) => { for (let i = 0; i < 20 && w.run.canRoll !== 'end'; i++) await w.stop(); await w.until(() => D(w).end, '结尾'); await roll(w, 'end') }
+run('遗憾长版：先读那几段时退出重进，前面几句还读得到', async () => { const o = Object.assign({ lines: LONG }, bad); let w = await go(o); try { await some(w); for (let i = 0; i < 600 && w.scene !== 'read'; i++) { const c = w.stage.c.kids['story-ending']; if (w.scene === 'ending' && c && c.data.on) { const t = (y) => ({ touches: [{ clientX: 195, clientY: y }], changedTouches: [{ clientX: 195, clientY: y }] }); if (c.data.at === 'last') break; c.onTouchStart(t(600)); c.onTouchEnd(t(300)) } await sleep(10) } await sleep(80); w = await again(w); await w.enter(); await w.until(() => w.scene === 'ending' || w.scene === 'card' || w.scene === 'read', '重进'); return tell(w, await toCard(w), o) } finally { w.close() } })
+run('遗憾长版：还那句话和最后一屏都连点两下', async () => { const o = Object.assign({ lines: LONG }, bad); const w = await go(o); try { const done = w.page.onStoryDone; w.page.onStoryDone = function () { done.call(w.page); done.call(w.page) }; return tell(w, await finish(w), o) } finally { w.close() } })
+run('遗憾版：还那句话时退出重进', async () => { let w = await go(bad); try { for (let i = 0; i < 20 && w.run.canRoll !== 'end'; i++) await w.stop(); await w.until(() => D(w).end, '结尾'); await roll(w, 'end'); await w.until(() => w.scene === 'ending', '结局'); w = await again(w); await w.enter(); await w.until(() => w.scene === 'ending' || w.scene === 'card', '重进'); return (await toCard(w)).join(' → ') + ' → card' } finally { w.close() } })
+run('遗憾版：掷完结尾断网，再连上', async () => { let off = false; const w = await go(bad); try { w.o.net = () => off; for (let i = 0; i < 20 && w.run.canRoll !== 'end'; i++) await w.stop(); await w.until(() => D(w).end, '结尾'); await roll(w, 'end'); off = true; const s = await toCard(w); off = false; return s.join(' → ') + ' → card' } finally { w.close() } })
+run('遗憾版：最后一屏连点两下「收下」', async () => { const w = await go(bad); try { await finish(w); const c = w.log.filter((l) => l === 'view card').length; must(c === 1, '开了 ' + c + ' 次卡'); return '纪念卡开了 1 次' } finally { w.close() } })
+end()

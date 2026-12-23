@@ -1,124 +1,89 @@
-分支：dice/story-real　提交：8f19beddc9bf022d92d6b34e128682ebb489c8e3　PR：#623
-结论：**改完再合**（第 1～4 条会让玩家卡死；0f1b28537 审过一遍，新提交里这几条都还在，重新跑过）
+分支：dice/story-real　提交：c285605ac9ce6a94dad8faebd3549ddb0af0f77d　PR：#623
+结论：**改完再合**。拦的两条：第 3 条没修（支线的题认不出就整屏锁死）；第 1 条修好了主线，但补掷以后点数和支线当场消失。第 2 条要等 #634，不能让 #623 单独对玩家开。
 
-跑过（逐份 `node <文件>`；整份单子在 0f1b28537 上跑，新提交上重跑了 story-page、m7-i、m7-j、m7-b 组件、m7-c 组件、m7-e、m7-d 卡片和全部 playrun 单测）：
-- story-page/page.test 9 条、m7-i/page.test 13 条（新提交上红 1 条，见第 10 条）、m7-j 两份、m7-h 两份、m7-a、m7-b 的 model 和 ink、m7-c 两份、m7-d 的 card 和 die-mini、m7-e、m5-0 四份、playrun 单测里的 api-net / core / fonts / hands / hint / run-api / skins / stage / tools / visit → 全过
-- `tests/unit/playrun-feel-names.test.js` → **不过**，见第 8 条
-- `tests/playrun/m7-b/component.test.js` → **不过**（14 处），见第 9 条。这两份在 `feat/dice-run` 上也一样不过，不是这个 PR 弄坏的
-- 另写了几个小脚本，用 story-page/kit.js 的真页面加假服务器走，结果贴在下面
+跑过（真页面加假服务器，脚本在 review/scripts/，用法见那里的 README.md）：
+- 1-mid-die.js 24 条走法 → 21 条好，3 条坏（都是「补掷以后」）
+- 2-no-pack.js 12 条，在 #623 + #634 试合上跑 → 11 条好，1 条坏（同上）
+- 3-side.js 10 条 → 2 条好（五张图、正常的支线题），8 条坏
+- 4-ending.js 12 条 → 11 条好，1 条坏（读到一半退出）
+- 5-resume-tale-card.js 12 条 → 10 条好，2 条坏
+- 6-plain-theme.js → 全过
+- 分支自带的 story-page、m7-i、m7-b、m7-c（跑在 329bdeffe 上）全过；`tests/unit/playrun-feel-names.test.js` 不过
+没跑：真机、开发者工具、画面截图、整套单测。假页面没有画布，组件走的是静态样子。
 
-没跑：真机、开发者工具、画面、整套单测、m5-1～m5-8（题目组件由别人审）。
-
-### 1. [严重] 路上那颗骰子没点就读到下一章，这一局再也到不了结局
-- 位置：chengyinhub-xcx/pages/playrun/story/place.js:8-14（`midAt` 只在当前这一章找）；chengyinhub-xcx/pages/play/index.wxml:254（前几章的段落里不放 story-die）；chengyinhub-xcx/pages/play/utils/dice-run.js:103（`_diceHoldFinish` 一直拦通关）
-- 触发：走完第 3 站，骰子出来了，不点它，继续走到下一章，一直走完。骰子从画面上消失；往回滑也没有；章末没有结尾骰子；再点、重新打开通关页都没有反应。退出重进一样。
-  作者把骰子放在一章的最后一站之后时更容易碰上：点「下一章」或者中途退出重进，骰子就没了。
-- 应该：合同第 3 节「走过了还没掷，随时能补，但不掷它就掷不了结尾」；RULES 第 1 节「一定会玩到」。`canRoll === 'mid'` 而这一章找不到位置时，放到现在这一章里（下一站前面，或者章末）。dice/m7-t 的按钮路已经这样做（dice-plain.js 的 `blocks`：`mid < 0 ? nextAt(paras) : mid`），正常这条路没有。
-- 证据：
-  ```
-  走 4 站 章 702 canRoll mid  画面上的骰子 idle
-  走 5 站 章 703 canRoll mid  画面上的骰子 没有
-  走 8 站 章 704 canRoll mid  路上 没有  结尾 没有  路走完 true  通关页 false
-  再点章末、再开通关：一样
-  关掉重进：章 701  路上 没有  结尾 没有  通关页 false
-  ```
-- 把握：跑出来的
-
-### 2. [严重] 骰子分包没下到，玩家卡在第一站
-- 位置：chengyinhub-xcx/pages/play/utils/dice-run.js:40（失败就 `_diceOff`，只给一句提示）；同样走 `_diceOff` 的还有 :46（总控 4 秒没挂上，连提示都没有）
-- 触发：网络差，分包下载失败。画面退回现有样子，正文能读；但这一局没有掷开局，到第一站时服务器回 `DR_NEED_UPDATE`「这一局要先掷骰子，请更新小程序再继续」。更新也没用，第一站过不去。
-- 应该：退回以后这一站、整条路线都要能做完。dice/m7-t 正在做的按钮路就是补这个，#623 合并前要带上它，或者先不对玩家开掷骰。
-- 证据：合同第 5 节 `DR_NEED_UPDATE`；后端在 dice/backend-integ 的 TopicRouteRuntimeServiceImpl.java `diceArrival`：没分过点、又没走过别的站，直接抛这个错。现有测试只看了「正文铺出来了」，没有往下走一站。
-- 把握：读代码追到的。PR 正文写明 M7-t 还在做
-
-### 3. [严重] 支线的题外壳不认时，整屏锁住，什么都没有
-- 位置：chengyinhub-xcx/pages/playrun/components/q-shell/index.js:41-42（认不出就直接返回，不说话）；chengyinhub-xcx/pages/playrun/components/q-shell/contract.js:55（`sideKit` 对 `qa` 不带 `letterPool`）；run-stage/engine/flow.js:198（已经进了 `quiz`，没有超时）
-- 触发：支线是选字题，作者没填候选字（`hangman` 没有 `pool`），或者用了后端允许的「选字 = qa 填答案」。玩家点支线：滚动锁住，题不出来，没有返回按钮，也没有提示，只能退出小程序页面。重进后再点还是一样；不点支线能走完。
-- 应该：打不开就发 `question-fallback` 或 `question-closed` 退回故事。`sideKit` 把 `letterPool` 带上；后端对没有候选字的支线选字题发布时拦下。
-- 证据：换成没有候选字的选字题，等 30 秒：`scene quiz，锁滚动 true，外壳画出来了 false，提示条 null`。后端 DiceRunRules.java 的 `KITS` 里 spell 允许 `hangman` 和 `qa`，没有查候选字。
-- 把握：画面锁住是跑出来的；作者能不能发出这样的题是读后端代码追到的
-
-### 4. [严重] 作者选了「换掉结局」时，最后一屏是空的，收不下纪念，整局卡在这里
-- 位置：chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:141（`replace` 时同一个组件从 `solo` 直接换成 `last`）；chengyinhub-xcx/pages/playrun/components/story-ending/index.js:49-57（只换 `part` 不会重新开演，`_flow` 还停在 `gone`）
-- 触发：遗憾版写了整段换掉（`ending.replace=true`），玩家在剧情选择里写过话。先还他那句话，那句话让开以后屏幕就空了：故事页收着，最后一屏不出，点、滑都没反应。退出重进能看到最后一屏。
-- 应该：合同第 2 节 `replace=true`：字换成 `lines`，接着「收下」。#556（dice/m7-c-r2）已经修了这一条，这里没带上；带上就好。
-- 证据：
-  ```
-  进结局 solo，replace true
-  15 秒后 part last  at gone  画出来了 false
-  点了、滑了 20 次以后  scene ending  step last
-  换成 #556 的 story-ending 再跑：ending/solo → ending/last → card
-  ```
-- 把握：跑出来的
-
-### 5. [重要] 走完全程、还没掷结尾就退出，重进回到第一章
-- 位置：chengyinhub-xcx/pages/play/index.js:5297（掷骰主题走完以后也走 `_openStory`）、:5593（`buildChapter` 固定取第一章）；chengyinhub-xcx/pages/play/utils/dice-cover.js:49（`here` 用页面当前这一章，没用服务器给的 `run.road`）
-- 触发：8 站都走完，结尾骰子出来了，退出，再进来点「接着上次」。落在第 1 章，前后几章都没有，结尾骰子接在第 1 章末尾。
-- 应该：合同第 2 节，`road.nodeId`、`road.chapterId` 就是「接着上次」要回到的那一站和那一章，走完了是最后那一站。
-- 证据：
-  ```
-  离开前 章 704  road {"now":0,"over":true,"nodeId":"9008","chapterId":"704"}
-  点接着上次：章 701  allDone true  end idle  前几章 空
-  ```
-  走 2、4、5 站时退出重进，章都对。
-- 把握：跑出来的
-
-### 6. [重要] 结局正文没拿到就直接跳过，以后也读不到
-- 位置：chengyinhub-xcx/pages/play/utils/dice-run.js:106-114（断网和「没有结局章」走同一条路 `end()`）；chengyinhub-xcx/pages/playrun/story/host.js:54（`told` 只给一次）；run-stage/engine/flow.js:47（重进直接到最后一屏）
-- 触发：掷完结尾，这时断网。作者写的结局正文一个字都不出，直接到「收下」那一屏。读结局读到一半退出，重进也是直接到最后一屏。
-- 应该：合同第 2 节 `replace=false`：原来的结局照讲，后面接 `lines`。没连上要给「再试一次」；重进时原结局还能读到。
-- 把握：读代码追到的
-
-### 7. [重要] 纪念卡上没有宠物，翻面、进场也不震
-- 位置：chengyinhub-xcx/pages/playrun/components/run-stage/engine/dress.js:144-157（`card()` 没给 `pet`）；chengyinhub-xcx/pages/playrun/components/run-card/index.js:138、165（`card-in`、`card-flip`、`card-snap` 都不在震动表里）
-- 触发：走到纪念卡，选的是哪只宠物都不出现；翻面不震。单测的正则认不出 `_feel(` 这种写法，没报。
-- 应该：RULES 第 8 节第 4 条：选中的那只上纪念卡。#552 第二轮有一半（按素材表取图、震动名改对），还没进来；`card()` 另外要给 `pet: { id: run.pet, mood }`。
-- 证据：用样例的结局状态跑 `dress`，字段是 `actions,title,dice,serial,date,said,sideSaid,closing`；卡上宠物是空。
-- 把握：跑出来的
-
-### 8. [重要] 震动名 `end` 不在表里，单测不过
-- 位置：chengyinhub-xcx/pages/playrun/components/q-shell/machine.js:208、chengyinhub-xcx/pages/playrun/components/q-order/model.js:412；表在 pages/playrun/core/haptic.js
-- 触发：做完题点「继续」不震；`tests/unit/playrun-feel-names.test.js` 报 `q-order/model.js end`、`q-shell/machine.js end`，跑到它的流水线会红。
-- 应该：照结局「收下」那次的改法换成表里的 `press`。
-- 把握：跑出来的
-
-### 9. [一般] m7-b 的浏览器测试已经失效
-- 位置：chengyinhub-xcx/tests/playrun/m7-b/browser.js:11
-- 触发：`skins/index.js` 后来多引了 material、color、die、choice，测试的文件单子没补，14 处全报 `material is not a function`。支线、手写回声这两个组件现在等于没有浏览器测试。
-- 应该：把 `skins/` 整个目录放进单子。产品代码没有这个错。
-- 把握：跑出来的
-
-### 10. [一般] 新提交把 m7-i 的一条测试弄红了
-- 位置：chengyinhub-xcx/tests/playrun/m7-i/page.test.js「别的行不动：index.wxml 行数不变」
-- 触发：a0e6c66f4 把总控从文件末尾挪到前面，少了几行，这条测试按死行数比，不过。
-- 应该：确认挪动是要的，把测试改成按节点比。画面上没看出错。
-- 把握：跑出来的
-
-### 记后补
-- 分支路线「接着上次」：dice-cover.js:52 取的是站点列表里这一章最后一个做完的，不是玩家最后走的那一站。换手机、同一章里走的顺序和列表不同时会落错段。用 `run.road.nodeId` 或 `answers` 最后一条就对了。
-- 同一个人在另一台手机上往前走过，再回这台：dice-cover.js:53 只要还在同一章，就用本机旧的位置，会落在前面。
-- 支线的提示没接：合同有 `side.hints`、`hintLeft`，host.js:87 打开支线题时没带 `hints`、`hintOn`，玩家看不到「提示」。
-- 道具、问话：core/contract.js 已经会带 `from`、会发 `ask`，但 run-stage/engine/wire.js:7 的 `item` 没把 `from` 传下去，也没有 `ask` 这一行；背包和问话接上时要补。
-- 「更新」按钮（dice-run.js:73）只等系统通知，没有新版本时点了没反应。
-- 同屏画布：角落宠物 1 块、得幸运的特效 1 块，手写回声这时临时再开 1 块出图，一瞬间是 3 块。flow 的 `canvas` 只数总控自己的。
-
-### 专门核的几条
-| 要核的 | 结果 |
+## 上次 8 条逐条复验
+| 条 | 结果 |
 |---|---|
-| 没开掷骰的主题 | 没发现变化：不取分包、不发请求、不多字段，`page.test`、`m7-i` 里都有对比，跑过 |
-| 新画面起不来能做完 | 不行，见 2、3、4。画布拿不到时骰子、恢复球、结局、纪念卡都有静态样子，能往下走 |
-| 普通主题走新题面，旧整屏题面和弹框拿掉 | **这个提交还没做**，在 dice/m7-q；这里主线的题还是旧的 |
-| 断网、双击、切后台、重进 | 掷骰、分点、重掷、支线交题都先重读再补，重复点只发一次，没发现多扣；有问题的是 1、5、6 |
-| 宠物 | 用玩家选的那只，开局以后以 `run.pet` 为准；故事页接线里没写死名字和图 |
-| 离开释放 | `onUnload` 先收总控，钟和监听都停，没发现漏的 |
-| 放行名单 | 只有 `skyline-webview-equiv-allow.playrun.json` 删了 38 行，是收紧，没有放宽 |
-| 四套主题 × 五种配色 | 外观和配色都往下传了；画面没看 |
-| 减弱动态、读屏 | 骰子、支线、下一章、纪念卡都有处理和名字 |
+| 1 路上那颗没点 | **主线修好，换了个样子还在**：骰子跟着走、结尾掷得了；补掷以后点数和支线没了 |
+| 2 分包没下到 | **#623 里没修，合上 #634 就好** |
+| 3 支线的题认不出 | **没修好** |
+| 4 换掉结局 | **修好了** |
+| 5 走完重进回第一章 | **修好了** |
+| 6 结局没拿到就跳过 | **断网那半修好了；读到一半退出重进那半没修好** |
+| 7 纪念卡 | **震动修好了；宠物没修好** |
+| 8 震动名 end | **没修好**（#637 里改了） |
 
-### 上次的问题（0f1b28537 → a0e6c66f4 → 8f19beddc）
-- 第 1、3、4、5 条：没改，同样的脚本重跑，结果一样
-- 第 2、6、7 条：没改，代码没动
-- 第 8、9 条：没改，测试还是红的
-新提交里另外看过：队伍轨迹先收再等结尾、定时器清理、按压反馈、列表的 key、普通主题逐步判的请求（step-check，7 条测试过），没有发现会出错的行为。
-8f19beddc 只改了 tests/unit/get-auth-matrix-contract.test.js 一份测试（把取结局章的 GET 登记进权限矩阵），产品代码没动，上面的结论不变。
-权限矩阵那份测试跑过，55 条全过。
+### 1. [重要] 补掷以后，点数、错过的那句、赢来的支线都从画面上消失
+- 位置：chengyinhub-xcx/pages/playrun/story/place.js:9-17（`midAt` 只在 `canRoll === 'mid'` 时才往后面的章里放）；host.js 的 `paint`（`at < 0` 就 mid、side 都不放）
+- 触发：做完第 3 站不点骰子，走到第 5 站（下一章）再点。掷完回到故事，`canRoll` 不再是 mid，位置变回 -1：骰子没了，点数没了；输了看不到错过的那句；赢了服务器给了支线，没有地方点，以后也做不了。
+  作者写的那一段后来被删了时更早碰上：在原来那一章当场掷，掷完一样消失。
+- 应该：掷完留在刚才那个地方（`run.mid` 已经有了、原来的位置又不在这一章时，放法和没掷时一样；换章以后跟着留在那一章）。支线至少要能点到。
+- 证据：
+  ```
+  没写放哪：3站 idle@702；4站 idle@702；5站 idle@703；6站 idle@703；掷完 没有@703，赢=true，支线没有；→ 结局 → 纪念卡
+  作者那一段被删，当场掷：idle@702 → 掷完 没有@702 支线没有
+  补掷输了：掷完骰子、点数、错过的那句都不在画面上
+  ```
+- 好的部分（跑出来的）：没写放哪、写本章的一段、那一段被删、写下一章开头、写下一章但那一段被删、写下一章没写哪段、写前一章、放在一章最后一站后面，八种都分别走到第 6 站和第 8 站再掷，全部能掷结尾、到纪念卡。往回翻再往前翻还在；第 4、6、8 站各退出重进一次还在；断网点了再连上只掷一次；每下连点两次只发一次。
+- 把握：跑出来的
+
+### 2. 分包没下到：#623 单独还是过不去，合上 #634 以后修好
+- #623 自己：dice-run.js 分包失败仍是 `_diceOff`，第一站照旧会被 `DR_NEED_UPDATE` 拦（和上次一样，读代码确认没动）。
+- 试合 #634（74228e3de）：index.wxml、utils/dice-run.js 两个文件有冲突，两边都留就行。解完以后从开局一路走到通关：
+  ```
+  全赢：掷(start) → 就这样分 → 掷(mid) → 支线 → 恢复 → 掷(end) → 结局 → 通关
+  全输：掷(start) → 就这样分 → 恢复 → 掷(mid) → 认了 → 恢复 → 掷(end) → 认了 → 结局 → 通关
+  每按一下就退出重进：重进 13 次，走到通关
+  每一下先断网按一次：按钮都还在，没有多掷
+  每一下连点两次：start,points,roll,side,heal,roll，一次都没多发
+  路上那颗一直不点，走完再掷；走到一半分包回来换回真画面：都到结局
+  ```
+- 把握：跑出来的
+
+### 3. [严重] 支线的题新题面认不出时，整屏锁住，没有返回，也没有提示
+- 位置：chengyinhub-xcx/pages/playrun/components/q-shell/index.js:41-42（认不出直接返回）；run-stage/engine/flow.js:19（`TO_PAGE`）
+- 触发：支线是没有候选字的选字题、用问答填空加字盘的选字、一半有图的选择题、题面是空的、不认识的玩法。点开以后等 30 秒：`scene quiz，锁滚动 true，外壳画出来了 false，提示条 null`。只能杀掉页面；重进后再点还是一样。
+- 应该：退回故事，支线放回没点的样子，主线照走。
+- **#637 里的修法不生效**：外壳认不出时已经会发 `fallback`，但总控的 `TO_PAGE` 名单里没有它，话到总控就丢了，故事页收不到。#623 + #637 试合以后 8 条坏的一条没少，**原来能做的五张图支线也变成锁死**（#637 把五张以上的图改成不接）。
+- 试改：在 `TO_PAGE` 加上 `'up', 'fallback'` 这两个词，10 条走法全过：退回故事 → 掷结尾 → 纪念卡；连点两下、再点一次、退出重进、断着网点开都退得回来。
+- 把握：跑出来的
+
+### 4. 换掉结局：修好了
+```
+遗憾 · 写过话 · 三句　　　ending/solo → read/text → ending/last → card
+遗憾 · 没写过话 · 三句　　ending/last → card
+遗憾 · 写过话 · 十一句　　ending/solo → read/text → ending/last → card，先读 7 段，最后一屏 4 句，一句没少
+遗憾 · 没写过话 · 十一句　read/text → ending/last → card，一句没少
+圆满（换掉）同样四种　　　都到 card，一句没少
+掷完断网、连点两下收下、还那句话时退出重进　都到 card，卡只开一次
+```
+（329bdeffe 上十一句的前 7 句玩家看不到，c285605ac 修好了，两个提交都跑过。）
+
+### 5. 走完没掷结尾就退出：修好了
+点「接着上次」、点「出发」都落在第 704 章，前三章都在，结尾骰子在，掷完到纪念卡。连着退出重进三次、那一局读得慢、结尾骰子连点两下都对。
+
+### 6. 结局没拿到：断网修好了，读到一半退出没修好（记后补）
+- 断一次、连断三次、先跳过、弹框开着就退出，都不卡，拿到了照讲。
+- 没修好的：读结局读到一半退出重进，直接 `ending/last → card`，作者的结局读不到了；十一句的长版本少 7 句。提交说明写了「讲到一半退出重进接着讲」，代码只把 `taleDone` 传给总控（pages/play/utils/dice-run.js:52），**pages/playrun 里没有一处读它**；run-stage/engine/flow.js:47 重进仍然固定去最后一屏。
+- 应该：`taleDone` 是假、又有东西要讲时，重进先到 `read/text`。不卡流程，所以不拦。
+- 把握：跑出来的
+
+### 7. 纪念卡（宠物记后补）
+- 震动：`snap、tap、snap` 都在表里，修好了。
+- 宠物：run-stage/engine/dress.js 的 `card()` 给卡的字段还是 `actions,title,photo,dice,serial,date,said,sideSaid,closing`，没有 `pet`；run-card/model.js:26 只认 `data.pet.img`，所以卡上没有宠物。
+
+### 8. 震动名 end（记后补）
+`playrun-feel-names.test.js` 仍报 `q-order/model.js end`、`q-shell/machine.js end`。#637 已改成 `next`，在那边跑是过的。跑到这份测试的流水线在 #637 合进来以前会红。
+
+## 没开掷骰的主题
+和接上掷骰以前的提交（c87282f70 的前一个）走同一串：进来、读、走完 8 站（每站重读两次）、通关。请求 26 条逐条一样（地址和参数都比了），正文、章、前几章一样。页面初始数据多一个 `dice: { on: false }`，正文每段没有多字段。
