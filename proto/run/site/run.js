@@ -1816,6 +1816,16 @@ const FIN = (() => {
   return {pile, scene, scenes, E, seg, mix, hash, put, trip, hand, plan, out, enter, kill, size, pet, petReady, slow: 0, fake: o => { fake = o; }, get run() { return run; }};
 })();
 
+/* 星尘、末世、城市的站点小票：用那一站自己的图（stampPic：玩家照片 → 站点图 → 章首图 → 主题色加站名）。纸本本来就有图，不走这里。
+   FIN_STAMP(st, T) → 元素，交给 T.stampOf */
+function FIN_STAMP(st, T) {
+  if (T.look === 'paper') return null;
+  const el = stampEl(st, true), pic = h('img', {class: 'fs-p', src: stampPic(st), alt: ''}); el.classList.add('fs', 'fs-' + T.look);
+  if (T.look === 'survival') el.querySelector('.pin__en').prepend(pic);
+  if (T.look === 'cyber') { const c = el.querySelector('.tkt__c'); c.querySelector('.tkt__band span').textContent = st.n.name.slice(0, 12); c.querySelector('.tkt__body').replaceWith(pic); }
+  return el;
+}
+
 /* 地图的底和线，四套主题各画各的。【F1b】现在是占位
    LAND.bake(T, view) → Promise<{base, lit}>：两张同样大的 canvas（view.W×view.H×view.dpr）。base 还没走过，lit 走过以后亮起来的样子；map.js 沿着路一点点把 lit 刷上去
    LAND.line(x, look, pts, n, t)：在 x 上把 pts 的前 n 个点画成走过的路，纯函数；LAND.dash(x, look, pts)：还没走的路 */
