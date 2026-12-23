@@ -1,0 +1,6 @@
+.qi { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
+.qi__cv { position: absolute; left: 0; width: 100%; pointer-events: none; }
+.qi__hand { position: absolute; left: 0; width: 100%; pointer-events: auto; }
+.qi__pick { position: absolute; min-width: 44px; min-height: 44px; pointer-events: none; }
+.is-reader { pointer-events: auto; }
+.qi__live { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
