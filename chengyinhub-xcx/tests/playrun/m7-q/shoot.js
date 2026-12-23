@@ -7,8 +7,8 @@ const X = path.join(__dirname, '../../..'), { server, same } = require('./server
 const at = process.argv.indexOf('--tool'); if (at < 0) throw new Error('要给 --tool'); const TOOL = path.resolve(process.argv.splice(at, 2)[1]); process.argv.push('--root', X)
 
 // 题面照原型那八站
-const box = { GAMES: [], EXTRA: {}, THEME_REWARD: {}, LEGS: { R: {} }, RUNS: {} }
-vm.runInNewContext(execFileSync('git', ['show', 'origin/proto/dice-run:proto/run/src/mock.js'], { cwd: X, encoding: 'utf8' }), box)
+const pa = process.argv.indexOf('--proto'), box = { GAMES: [], EXTRA: {}, THEME_REWARD: {}, LEGS: { R: {} }, RUNS: {} }
+vm.runInNewContext(pa > 0 ? fs.readFileSync(path.join(process.argv[pa + 1], 'run/src/mock.js'), 'utf8') : execFileSync('git', ['show', 'origin/proto/dice-run:proto/run/src/mock.js'], { cwd: X, encoding: 'utf8' }), box)
 const J = Object.values(box.GAMES[0].nodes).map((n) => n._jn), S = 'abcdefgh', mix = (a) => a.map((_, i) => a[(i * 3 + 1) % a.length]), rows = (a) => a.map((label, i) => ({ id: S[i], label }))
 const pick = (q, img) => { const id = img ? q.a : q.o.findIndex((o) => o[1]); return { seg: 'qa', yes: q.ok, no: q.no, ok: (p) => p.optionId === S[id], right: { index: id }, wrong: { index: id ? 0 : 1 },
   face: () => ({ mode: 'PICK', title: q.q, options: img ? q.im.map((u, i) => ({ id: S[i], label: '', img: 'https://shot.test/' + u, imageUrl: 'https://shot.test/' + u, alt: '第' + (i + 1) + '张' })) : q.o.map((o, i) => ({ id: S[i], label: o[0] })) }) } }
@@ -50,6 +50,10 @@ Object.keys(STOP).forEach((k) => { STATES[NAME[k] + '-打开'] = { prep: prep(k)
 STATES['选字-掷骰的主题'] = { prep: prep('spell', true), mini: enter('spell'), web: web('spell') }
 STATES['选字-判错'] = { prep: prep('spell'), async mini(m) { await enter('spell')(m); await give(m, 'spell', false); await m.adv(3200, 32) }, web: webGive('spell', false, 5200) }
 STATES['选字-读回复'] = { prep: prep('spell'), async mini(m) { await enter('spell')(m); await give(m, 'spell', true); await m.until(PH + " === 'read'", '读回复', 16000); await m.adv(3500, 32) }, web: webGive('spell', true, 9000) }
+
+// 整条路逐帧：进题、答错、答对到落回故事。每一帧存原尺寸图，同时把两边量到的位置记进 frames.json。--film 目录
+const fa = process.argv.indexOf('--film'), FILM = fa < 0 ? '' : path.resolve(process.argv.splice(fa, 2)[1])
+if (FILM) require('./film.js').states(STATES, { FILM, NAME, STOP, DEFS, SHELL, PH, prep, give })
 
 const put_ = (file, exports) => { const m = new Module(file); m.filename = file; m.loaded = true; m.exports = exports; require.cache[file] = m }
 put_(path.join(TOOL, 'states.js'), STATES)
