@@ -8,7 +8,7 @@
   <view class="rc__fit" style="{{fitCard}}">
     <view class="rc__drop">
       <pan-gesture-handler worklet:ongesture="onPan">
-        <view class="rc__card {{back ? 'is-back' : ''}}" data-k="{{fit.scale}}" arm="{{arm}}" change:arm="{{turn.arm}}"
+        <view class="rc__card {{back ? 'is-back' : ''}}" data-k="{{fit.scale}}" arm="{{arm}}" change:arm="{{turn.arm}}" tilt="{{reduced ? '' : tilt}}" change:tilt="{{turn.tilt}}"
               bindtouchstart="{{turn.start}}" catchtouchmove="{{turn.move}}" bindtouchend="{{turn.end}}" bindtouchcancel="{{turn.end}}" bindtap="onTapCard"
               aria-role="group" aria-label="{{back ? '纪念卡背面，轻点翻回正面' : '纪念卡，轻点翻面'}}">
           <view class="rc__face rc__front" style="{{front.face}}" aria-hidden="{{back}}">

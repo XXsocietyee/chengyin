@@ -1,10 +1,11 @@
 # run-card 接线（给 M0 / base 组）
-- 故事页结局「收下…的纪念」点了以后，盖一层 `<run-card show look pal reduced pet petName run data bind:done bind:act bind:feel>`，铺满整屏；底下的天空和材质由页面画，组件自己不铺底。
+- 故事页结局「收下…的纪念」点了以后，盖一层 `<run-card show look pal reduced pet petName run data bind:done bind:act bind:feel>`，铺满整屏；底下的星点、纸纹、雨由页面画；组件不铺底，页面不垫的话就是一片纯色。
 - `data`：任务书那一份，另加几个可以不给的字段：
   - `kicker`（「通关」）、`take`（「收下最后一张签」）：卡上面两行。
   - `font`：手写体用 `wx.loadFontFace` 装好以后的名字，`scopes` 要含 `native`，画布才用得上。没到先画，到了把名字补进 `data`，会重画一次。
   - `back`：`{ map, chapters:[章名], photos:[图], note }`，背面原来的记录；`map` 是一张图的地址。
-  - `pet.frame`：第几格（8 列 2 行的序列图，`cheer`、`sad` 都是），或 `{col,row,cols,rows}`；不给就当 `img` 是单独一张。`pet.mood`：`cheer` 或 `sad`，由页面按 `run.ending.version` 给。
+  - `pet`：只要 `{ id: run.pet, mood }`，`mood` 是 `cheer`（圆满）或 `sad`（遗憾），图和格子组件自己按 `skins/assets-manifest.js` 取。图没下来那一格就空着。
+- `tilt`：手机倾斜，字符串 `"x,y"`，各 -1～1，就是故事页 `utils/tilt.js` 已经在 setData 的那个。组件自己不监听；卡出现时页面要继续听，收卡、切后台、离开页面由页面停。
 - `dice` 直接传服务器的 `[run.start, run.mid, run.end]`（空的去掉）；`serial` 用 `run.card.serial`，`date` 用 `run.card.completedAt`，`said` / `sideSaid` 用 `run.echo` 里最后一句 / `stop:0` 那句。
 - 事件：
   - `done`：卡落稳，只发一次。

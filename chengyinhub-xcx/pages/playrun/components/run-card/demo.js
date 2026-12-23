@@ -3,14 +3,15 @@ const start = { kind: 'start', n: 12, need: 11, total: 12, ok: true, lucky: fals
 const mid = { kind: 'mid', n: 14, need: 16, total: 20, ok: true, lucky: false };
 const end = { kind: 'end', n: 13, need: 22, total: 21, ok: true, lucky: false };
 const actions = [{ type: 'share', text: '生成分享卡 · 发朋友圈' }, { type: 'again', text: '再走一条线' }, { type: 'record', text: '看这一趟的记录' }];
-const pet = (id, mood) => ({ id, name: '', img: 'sample/pet/' + id + '-' + mood + '.webp', frame: mood === 'sad' ? 4 : 0, mood });
+/* 图由组件按素材表取，这里只说是谁、高兴还是难过 */
+const pet = (id, mood) => ({ id, mood });
 
 const base = {
   kicker: '通关', take: '收下最后一张签',
   title: '最后一件失物', place: '白塔渡口', date: '2026.12.23', endingName: '她自己来拿', serial: '失物 2101',
   photo: 'sample/counter.jpg', said: { text: '把门留着，等她自己来拿' }, sideSaid: null,
   closing: '登记簿的最后一行，是她自己签的名。', dice: [start, mid, end], actions, pet: pet('peng', 'cheer'),
-  back: { map: 'sample/postcard.jpg', chapters: ['最后一夜', '簿子上的名字', '对岸的灯'], photos: [], note: '今晚我也值班。' },
+  back: { map: 'sample/route.png', chapters: ['最后一夜', '簿子上的名字', '对岸的灯'], photos: [], note: '今晚我也值班。' },
 };
 const state = (data, more) => Object.assign({ show: true, look: 'stardust', pal: 'default', run: null, reduced: false, pet: 'peng', petName: '', data: Object.assign({}, base, data) }, more);
 

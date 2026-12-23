@@ -33,10 +33,20 @@ async function proto(b, url, look, o) {
     if (o.side) { S.run.side = 1; S.run.res = '问一句'; }
     if (o.bad) S.ending = RUN.tail(S.g.chapters.find((x) => x.end), false);
     document.querySelectorAll('#ph .scr').forEach((e) => e.remove()); finale();
-  }, [look, palOf(look), o]);
+  }, [look, o.pal || palOf(look), { ...o, keep: 0 }]);
   await wait(4500);
-  if (o.flip) { const r = await pg.evaluate(() => { const q = document.querySelector('.sc').getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }); await pg.mouse.click(r[0], r[1]); await wait(2200); }
+  if (o.flip) { await pg.addStyleTag({ content: '.sc__card{transform:rotateY(180deg)!important}' }); await wait(200); }
+  if (o.keep) return pg;
   const buf = await pg.locator('#ph').screenshot(); await pg.close(); return buf;
+}
+/* 原型自己画的路线图（drawFlat），和卡后面那块 canvas.world */
+async function assets(b, url, look, pal) {
+  const pg = await proto(b, url, look, { keep: 1, pal });
+  const route = await pg.evaluate(() => document.querySelector('.sc__map canvas').toDataURL());
+  await pg.addStyleTag({ content: '#ph,.phone,#ph .scr{border-radius:0!important}#ph *{visibility:hidden!important}#ph canvas.world,#ph canvas.world--gl{visibility:visible!important}' });
+  await wait(200);
+  const world = 'data:image/png;base64,' + (await pg.locator('#ph').screenshot()).toString('base64');
+  await pg.close(); return { route, world };
 }
 const tap = (pg) => pg.evaluate(() => { const e = document.querySelector('.rc__card'); ['touchstart', 'touchend'].forEach((t) => { const q = new Event(t); q.touches = t === 'touchend' ? [] : [{ clientX: 150, clientY: 300 }]; e.dispatchEvent(q); }); });
 async function sheet(b, name, cells, w, h, cols, q) {
@@ -50,16 +60,35 @@ async function sheet(b, name, cells, w, h, cols, q) {
 async function pool(jobs, n) { const q = jobs.slice(); await Promise.all(Array(n).fill(0).map(async () => { while (q.length) await q.shift()(); })); }
 
 (async () => {
-  fs.mkdirSync(OUT, { recursive: true }); fs.readdirSync(OUT).filter((f) => /\.jpg$/.test(f)).forEach((f) => fs.unlinkSync(path.join(OUT, f)));
+  fs.mkdirSync(OUT, { recursive: true }); const only = process.argv[2] ? new RegExp(process.argv[2]) : /./;   /* node shots.js '^0' 只出 0 开头的，方便分开同时跑 */
   const s = await serve(); const p = await site();
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
-  const ours = async (scr, name, over, data, flip) => { const pg = await open(b, s.url, scr); await mount(pg, name, Object.assign({ reduced: true }, over), data); await wait(700); if (flip) { await tap(pg); await wait(300); } const buf = await pg.screenshot(); await pg.close(); return buf; };
+  const got = {}; const kit = (l, q) => got[l + q] || (got[l + q] = assets(b, p.url, l, q));
+  const ours = async (scr, name, over, data, flip, under) => { const pg = await open(b, s.url, scr); if (flip || under) { const a = await kit(over.look, over.pal); await pg.evaluate((x) => { ROUTE = x; }, a.route); } await mount(pg, name, Object.assign({ reduced: true }, over), data); if (under) { const a = await kit(over.look, over.pal); await pg.evaluate((w) => { document.body.style.background = 'url(' + w + ') 0 0/390px 844px'; }, a.world); } await wait(700); if (flip) { await tap(pg); await wait(300); } const buf = await pg.screenshot(); await pg.close(); return buf; };
   const share = async (name, over, data) => { const pg = await open(b, s.url, SCREENS[3]); await mount(pg, name, Object.assign({ reduced: true }, over), data); await wait(500); await pg.click('.is-main'); await pg.waitForFunction(() => LOG.events.some((e) => e[0] === 'act')); const u = await pg.evaluate(() => LOG.events.find((e) => e[0] === 'act')[1].payload.path); await pg.close(); return Buffer.from(u.split(',')[1], 'base64'); };
-  const jobs = PAIRS.map(([name, o], i) => async () => { const l = LOOK_OF[name]; const [a, c] = await Promise.all([proto(b, p.url, l, o), ours(SCREENS[3], name, { look: l, pal: palOf(l) }, null, o.flip)]); await sheet(b, String(i + 1).padStart(2, '0') + '-' + name, [['web ' + l, a], ['mini', c]], 390, 844, 2); });
-  jobs.push(async () => { const c = []; for (const l of LOOKS) for (const q of PALS) c.push([l + ' ' + q, await share('圆满', { look: l, pal: q })]); await sheet(b, '15-分享图-四主题五配色', c, 200, 280, 5); });
-  jobs.push(async () => { const c = []; for (const m of ['cheer', 'sad']) for (const q of ['peng', 'douya', 'gudu', 'mashu', 'mian']) c.push([q + ' ' + m + (q === 'peng' ? '' : ' (placeholder art)'), await share(m === 'sad' ? '遗憾' : '圆满', { look: 'stardust', pal: 'blue', pet: q }, { pet: { id: q, name: q, img: 'sample/pet/' + q + '-' + m + '.webp', frame: m === 'sad' ? 4 : 0, mood: m } })]); await sheet(b, '16-五个宠物', c, 200, 280, 5); });
-  jobs.push(async () => { const c = []; for (const x of SCREENS) c.push([x[0] + 'x' + x[1], await ours(x, '最长', { look: 'paper', pal: 'red' })]); await sheet(b, '17-五种屏', c, 260, 563, 5); });
-  jobs.push(async () => { const c = [['photo+pet missing', await share('图没下来', { look: 'paper', pal: 'yellow' }, { pet: { id: 'peng', img: 'sample/pet/none.webp', frame: 0, mood: 'cheer' } })], ['longest', await share('最长', { look: 'cyber', pal: 'red' })], ['no ink', await share('没写过话', { look: 'survival', pal: 'white' })], ['no dice', await share('没有骰子', { look: 'stardust', pal: 'white' })]]; await sheet(b, '18-分享图-缺东西时', c, 260, 364, 4); });
-  jobs.push(async () => { const c = []; for (const l of LOOKS) { const pg = await open(b, s.url, [320, 240, 0, 0, 0], 2); await pg.evaluate(([l, q]) => { const x = DEMO.states.圆满; document.body.style.background = LOAD('face.js').cardBase(l, q).bg; window.C = MOUNT(document.getElementById('host'), 'trio/', Object.assign({}, x, { look: l, pal: q, data: { dice: x.data.dice, said: x.data.said, font: 'Rub' } }), {}); }, [l, palOf(l)]); await wait(500); c.push([l, await pg.screenshot()]); await pg.close(); } await sheet(b, '19-结算三颗骰子', c, 320, 240, 4); });
+  const jobs = [];
+  const job = (name, fn) => { if (only.test(name)) jobs.push(() => fn(name)); };
+  PAIRS.forEach(([name, o], i) => job(String(i + 1).padStart(2, '0') + '-' + name, async (file) => { const l = LOOK_OF[name]; const [a, c] = await Promise.all([proto(b, p.url, l, o), ours(SCREENS[3], name, { look: l, pal: palOf(l) }, null, o.flip)]); await sheet(b, file, [['web ' + l, a], ['mini', c]], 390, 844, 2); }));
+  job('15-分享图-四主题五配色', async (file) => { const c = []; for (const l of LOOKS) for (const q of PALS) c.push([l + ' ' + q, await share('圆满', { look: l, pal: q })]); await sheet(b, file, c, 200, 280, 5); });
+  job('16-五个宠物', async (file) => { const c = []; for (const m of ['cheer', 'sad']) for (const q of ['peng', 'douya', 'gudu', 'mashu', 'mian']) c.push([q + ' ' + m, await share(m === 'sad' ? '遗憾' : '圆满', { look: 'stardust', pal: 'blue', pet: q }, { pet: { id: q, mood: m } })]); await sheet(b, file, c, 200, 280, 5); });
+  job('17-五种屏', async (file) => { const c = []; for (const x of SCREENS) c.push([x[0] + 'x' + x[1], await ours(x, '最长', { look: 'paper', pal: 'red' })]); await sheet(b, file, c, 260, 563, 5); });
+  job('18-分享图-缺东西时', async (file) => { const c = [['photo+pet missing', await share('图没下来', { look: 'paper', pal: 'yellow' }, { pet: { id: 'peng', img: 'sample/pet/none.webp', frame: 0, mood: 'cheer' } })], ['longest', await share('最长', { look: 'cyber', pal: 'red' })], ['no ink', await share('没写过话', { look: 'survival', pal: 'white' })], ['no dice', await share('没有骰子', { look: 'stardust', pal: 'white' })]]; await sheet(b, file, c, 260, 364, 4); });
+  job('19-结算三颗骰子', async (file) => { const c = []; for (const l of LOOKS) { const pg = await open(b, s.url, [320, 240, 0, 0, 0], 2); await pg.evaluate(([l, q]) => { const x = DEMO.states.圆满; document.body.style.background = LOAD('face.js').cardBase(l, q).bg; window.C = MOUNT(document.getElementById('host'), 'trio/', Object.assign({}, x, { look: l, pal: q, data: { dice: x.data.dice, said: x.data.said, font: 'Rub' } }), {}); }, [l, palOf(l)]); await wait(500); c.push([l, await pg.screenshot()]); await pg.close(); } await sheet(b, file, c, 320, 240, 4); });
+  job('20-同角度', async (file) => {
+    const look = 'paper'; const pal = 'yellow'; const kits = await kit(look, pal); const c = [];
+    const web = await proto(b, p.url, look, { side: 1, keep: 1 });
+    const mini = await open(b, s.url, SCREENS[3]); await mini.evaluate((x) => { ROUTE = x; }, kits.route); await mount(mini, '背面有支线的话', { look, pal, reduced: true, pet: 'peng' }, { pet: null }); await wait(700);
+    const box = (pg, q) => pg.evaluate((x) => { const v = document.querySelector(x).getBoundingClientRect(); return { x: v.x + v.width / 2 - 180, y: v.y + v.height / 2 - 235, width: 360, height: 470 }; }, q);
+    const cw = await box(web, '.sc'); const cm = await box(mini, '.rc__fit');
+    for (const [n, ry, rx] of [['front left 25', -25, 0], ['front right 25', 25, 0], ['65', 65, 0], ['115', 115, 0], ['back', 180, 0], ['back left 25', 155, 0], ['tilt -7', 0, -7], ['tilt +7', 0, 7]]) {
+      await web.evaluate(([y, x]) => { let e = document.getElementById('fixed'); if (!e) { e = document.createElement('style'); e.id = 'fixed'; document.head.append(e); } e.textContent = '.sc__card{transform:rotateX(' + x + 'deg) rotateY(' + y + 'deg)!important}.sc__hint{display:none}'; }, [ry, rx]);
+      await mini.evaluate(([y, x]) => { const f = WXS.faces(y, x); Object.assign(document.querySelector('.rc__front').style, f.front); Object.assign(document.querySelector('.rc__back').style, f.back); }, [ry, rx]);
+      await wait(120); c.push(['web ' + n, await web.screenshot({ clip: cw })], ['mini ' + n, await mini.screenshot({ clip: cm })]);
+    }
+    await web.close(); await mini.close(); await sheet(b, file, c, 230, 300, 8);
+  });
+  job('21-背面四主题', async (file) => { const c = await Promise.all(LOOKS.map(async (l) => { const o = { look: l, pal: palOf(l) }; const [a, m] = await Promise.all([proto(b, p.url, l, { side: 1, flip: 1 }), ours(SCREENS[3], '背面有支线的话', o, null, 1)]); return [['web ' + l, a], ['mini ' + l, m]]; })); await sheet(b, file, [].concat(...c), 250, 541, 8); });
+  job('22-垫上真底', async (file) => { const c = await Promise.all(LOOKS.map(async (l) => [l, await ours(SCREENS[3], '圆满', { look: l, pal: palOf(l) }, null, 0, 1)])); await sheet(b, file, c, 390, 844, 4); });
+  job('23-纸本乌金笺', async (file) => { const [a, m] = await Promise.all([proto(b, p.url, 'paper', { pal: 'default' }), ours(SCREENS[3], '圆满', { look: 'paper', pal: 'default' }, null, 0, 1)]); await sheet(b, file, [['web paper default', a], ['mini', m]], 390, 844, 2); });
   await pool(jobs, 5); await b.close(); s.close(); p.close();
 })();
