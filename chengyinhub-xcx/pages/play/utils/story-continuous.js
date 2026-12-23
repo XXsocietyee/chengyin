@@ -123,11 +123,11 @@ function noteRead(scope, chapterId, i) {
 function mineMap(scope) { const m = storyResume.read(scope).mine; return m && typeof m === 'object' ? m : {} }
 function noteMine(scope, nodeId, v) {
   const t = String((v && v.t) || '').trim().slice(0, 120)
-  const img = String((v && v.img) || '')
-  if (nodeId == null || nodeId === '' || (!t && !img)) return
+  const img = String((v && v.img) || ''), echo = v && v.echo   // echo 新题面做完的：这一行只留小记号和答案
+  if (nodeId == null || nodeId === '' || (!t && !img && !echo)) return
   const all = Object.assign({}, mineMap(scope))
   delete all[String(nodeId)]
-  all[String(nodeId)] = img ? { t, img } : { t }
+  all[String(nodeId)] = Object.assign(img ? { t, img } : { t }, echo ? { echo } : null)
   const keys = Object.keys(all)
   if (keys.length > 200) keys.slice(0, keys.length - 200).forEach((k) => { delete all[k] })
   storyResume.patch(scope, { mine: all })

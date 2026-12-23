@@ -134,13 +134,13 @@ Component({
         const end = () => { clk.free(); freeCanvas(c.canvas); if (this._entry === end) this._entry = null; if (this._ready) this.setData({ entry: false }); };
         this._entry = end; this.setData({ entry: true });
         const step = () => { ctx.setTransform(k, 0, 0, k, 0, 0); const r = draw((clk.now() - t0) / 1000); if (r >= 1 && !open) { open = true; done(); } if (r >= 2) end(); else clk.raf(step); };
-        step();                                                      // 第一帧马上画，不闪空
+        step(); if (this._ready && this._entry === end) this.fireAct('ink');   // 第一帧马上画，不闪空；画好才叫故事页收字
       });
     },
 
     /* ---------- 答对以后 ---------- */
     _read(v) {
-      const paras = this.data.reply.length; this._said = v.reply;
+      const paras = this.data.reply.length; this._said = v.reply; this.fireAct('read', { image: v.image, at: v.at, text: v.reply });
       const lay = (th) => {
         const f = this._f, r = L.read(f, v.at, th), s = L.stand(f, r.textBottom), at = v.at;
         const moved = this.data.img && this.data.img.move; if (moved) { this._stand = s; this.setData({ 'img.move': L.move(r.img), view: { top: r.textTop, max: r.textMax, right: this.data.view.right, show: true } }); return; }
@@ -153,7 +153,8 @@ Component({
     _fly(v) {
       if (!v.image || !v.at) return;
       // done 已经发出去了，故事正把成品图摆进去；等一拍，拿它量好的位置
-      this._later('fly', 48, () => this.setData({ 'img.move': L.move(L.home(this._f, v.at, this._home)) }));
+      // 故事那边没有它的位置，就在原地淡掉，不飞去没有图的地方
+      this._later('fly', this._home ? 0 : 48, () => this.setData(this._home ? { 'img.move': L.move(L.home(this._f, v.at, this._home)) } : { 'img.lost': true }));
     },
 
     /* ---------- 往外做的事 ---------- */

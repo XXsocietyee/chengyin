@@ -25,7 +25,7 @@ Component({
     remote: { type: Boolean, value: false }, // 这一页拿不到画布，要画布的几步送到普通页面演
     page: { type: Object, value: null }, // 故事页手里的资料，见 HOOK.md
   },
-  data: { vars: '', who: 'peng', reduced: false, run: null, d: {}, calm: false, gone: false, still: null, notice: null, wait: false, top: 0 },
+  data: { vars: '', who: 'peng', reduced: false, run: null, d: {}, calm: false, gone: false, kept: false, still: null, notice: null, wait: false, top: 0 },
   observers: {
     'look, pal'(look, pal) { this.setData({ vars: skinVars(look, pal) }); },
     page() { if (this._s) this._paint(); },
@@ -106,9 +106,10 @@ Component({
       v.parts.forEach((p) => { d[p.name] = dress(p, run, this.data.page || {}); });
       GEO.forEach((name) => { if (d[name]) d[name].geo = this._geo || null; });
       const { pet: who, still, notice, wait } = v;
-      const now = { run, d, calm: v.parts.some((p) => p.calm), gone: v.parts.some((p) => p.hidden), who, still, notice, wait };
+      const { scene, step } = this._s, kept = scene !== 'quiz' || !step ? this.data.kept : step === 'back';   // 倒着收回去的题壳不拆，再点开还记得做过的几步；做完才拆
+      const now = { run, d, kept, calm: v.parts.some((p) => p.calm), gone: v.parts.some((p) => p.hidden), who, still, notice, wait };
       const after = () => { if (this._v === v) this._after(v); };
-      if (Object.keys(now).some((k) => !same(this.data[k], now[k]))) this.setData({ run, d, calm: now.calm, gone: now.gone, who, still, notice, wait }, after);
+      if (Object.keys(now).some((k) => !same(this.data[k], now[k]))) this.setData({ run, d, kept, calm: now.calm, gone: now.gone, who, still, notice, wait }, after);
       else {
         if (d['run-duel'] && this._s.reads !== this._reads) this.setData({ run }); // 重读完了，内容没变也让骰子知道，不用干等
         after();

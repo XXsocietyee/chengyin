@@ -22,6 +22,7 @@
 .qs__chev{width:9px;height:9px;margin-left:4px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
 .qs__hint{position:absolute;left:62px;height:44px;padding:0 10px;font-size:14px;font-weight:500;line-height:44px;z-index:4;transition:opacity .25s} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
 .qs__img{position:absolute;transform-origin:0 0;transition:transform .7s cubic-bezier(.3,.7,.2,1);z-index:2}
+.qs__img.is-lost{opacity:0;transition:opacity .25s}
 .qs__pic{display:block;width:100%;height:100%}
 .qs__r{position:absolute;z-index:2}
 .qs__p{margin-bottom:9px;font-size:16.5px;line-height:28px;opacity:0;transition:opacity .6s} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
