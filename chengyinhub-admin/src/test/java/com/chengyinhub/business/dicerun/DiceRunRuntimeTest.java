@@ -2,6 +2,7 @@ package com.chengyinhub.business.dicerun;
 
 import com.chengyinhub.business.domain.CmsRegistration;
 import com.chengyinhub.business.domain.CmsTopic;
+import com.chengyinhub.business.domain.CmsTopicChapter;
 import com.chengyinhub.business.domain.CmsTopicNode;
 import com.chengyinhub.business.domain.PlayerNodeProgress;
 import com.chengyinhub.business.domain.TopicRouteAction;
@@ -136,7 +137,11 @@ class DiceRunRuntimeTest {
         ReflectionTestUtils.setField(runtime, "sysConfigService", config);
         ReflectionTestUtils.setField(runtime, "gameSessionRuntimeService", teams);
         ReflectionTestUtils.setField(runtime, "playEncounterService", mock(IPlayEncounterService.class));
-        ReflectionTestUtils.setField(runtime, "cmsTopicChapterMapper", mock(CmsTopicChapterMapper.class));
+        CmsTopicChapter chapter = new CmsTopicChapter();
+        chapter.setId(701L); chapter.setTopicId(TOPIC); chapter.setSortId(1L); chapter.setName("第一章");
+        CmsTopicChapterMapper chapters = mock(CmsTopicChapterMapper.class);
+        when(chapters.selectCmsTopicChapterList(any(CmsTopicChapter.class))).thenReturn(Collections.singletonList(chapter));
+        ReflectionTestUtils.setField(runtime, "cmsTopicChapterMapper", chapters);
 
         List<CmsTopicNode> stations = new ArrayList<>();
         for (int i = 0; i < STOPS.length; i++) {
