@@ -1,7 +1,7 @@
 /* node test/scene.test.js   用假画布跑全部逻辑。要等 run-pet（dice/m4-a）合进来才跑得起来。 */
 const assert = require('assert');
 const { createScene } = require('../scene.js'), { createSheets } = require('../../run-pet/sheets.js'), { toScreen, view } = require('../../run-pet/space.js'), { LOOKS, PALS } = require('../themes.js'), { bubble } = require('../talk.js');
-const ctx = () => new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : /Gradient$/.test(k) ? () => ({ addColorStop() {} }) : () => {}), set: (o, k, v) => { if (typeof v === 'number') assert(!Number.isNaN(v), String(k)); o[k] = v; return true; } });
+const ctx = () => new Proxy({ globalAlpha: 1 }, { get: (o, k) => (k in o ? o[k] : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : /Gradient$/.test(k) ? () => ({ addColorStop() {} }) : () => {}), set: (o, k, v) => { if (typeof v === 'number') assert(!Number.isNaN(v), String(k)); o[k] = v; return true; } });
 const make = (w, h) => { assert(w <= 1365 && h <= 1365, w + 'x' + h); const x = ctx(); return { width: w, height: h, getContext: () => x }; };
 function open(o) {
   let t = 0; const ims = [], s = createScene({ base: () => t, make, W: 390, H: 844, pet: 'peng', look: 'paper', pal: 'default', mode: 'duel', scale: 1.6, onView() {}, emit() {}, sheets: clock => createSheets({ clock, tier: 'stage', pet: 'peng', resolve: (p, n) => n, loader: () => { const im = { width: 2880, height: 1524 }; ims.push(im); return im; } }), ...o }), x = ctx();
