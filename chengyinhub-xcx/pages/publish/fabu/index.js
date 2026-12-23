@@ -3905,7 +3905,6 @@ Page({
       'formData.completeRewardCouponId': sourceData.completeRewardCouponId || 0,
       // 模式切换复制(_buildCopiedDraft)整份带着这些主题规则;漏回填 = 初始状态、背包、结局、完成规则静默清空(复核 A09)
       'formData.journeyRules': sourceData.journeyRules || '',
-      ...(sourceData.diceRefs ? { 'formData.diceRefs': { stops: sourceData.diceRefs.stops, pets: sourceData.diceRefs.pets, todo: sourceData.diceRefs.todo || 0 } } : {}), // 章在这里换了本机编号,结局按先后重记
       'formData.themeRuntimeConfig': sourceData.themeRuntimeConfig || '', 'formData.look': sourceData.look || '',
       'formData.journeyStory': sourceData.journeyStory || '',
       'formData.castConfig': storyCast.parseCastConfig(sourceData.castConfig),
@@ -3916,6 +3915,8 @@ Page({
       'formData.chapters': chapters,
       pendingMaterials
     });
+    // 章在这里换了本机编号,掷骰的结局按先后重记(_keepDiceRefs)
+    if (sourceData.diceRefs) this.setData({ 'formData.diceRefs': { stops: sourceData.diceRefs.stops, pets: sourceData.diceRefs.pets, todo: sourceData.diceRefs.todo || 0 } });
     const aiDraftKey = aiDraftStorageKey();
     if (aiDraftKey) wx.removeStorageSync(aiDraftKey);
     this.updateAllStatistics();
