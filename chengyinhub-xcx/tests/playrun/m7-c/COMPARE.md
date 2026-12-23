@@ -36,7 +36,7 @@
 | 五秒没动再示范 | 网页没有（RULES 第 8 节第 3 条） | flow.js HINT_MS | 做到 | 一碰就停，重新数五秒 |
 | 点一下快进 | 网页只加快写字（echo.js:93） | flow.js tap | 做到 | 直接到最后的样子 |
 | 减弱动态 | echo.js:94、echo.css:33 | flow.js timeline reduced | 有差别 | 那句话直接写好，停 1.8 秒换到最后一屏，不动、不示范；没有直接跳过那句话 |
-| 关掉再回来 | echo.js:117 resume | data.still、page.resumed | 做到 | 直接最后的样子 |
+| 关掉再回来 | echo.js:119 resume | data.still、page.resumed | 做到 | 直接最后的样子 |
 | 没写过话 | echo.js:91 | index.js _lay | 做到 | 没有第一屏 |
 | 笔借不到时用普通字 | echo.js:94、96 | index.wxml se__plain | 做到 |  |
 | 等待状态 | 网页没有 | — | 做到 | 没有结局数据时不显示，等页面给 |

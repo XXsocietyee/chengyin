@@ -20,7 +20,7 @@ function paint(ctx, l, o) {
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   l.lines.forEach((q) => {
     const cs = Array.from(q.text), k = Math.max(0, Math.min(cs.length, at - i)), on = cs.slice(0, k).join(''), y = q.y + l.lh / 2;
-    ctx.fillStyle = (o.colors && o.colors.ink) || '#f2f2f0';
+    ctx.fillStyle = o.colors.ink;
     ctx.font = l.fs + 'px ' + (o.font ? '"' + o.font + '",' : '') + '"STKaiti","KaiTi",serif';
     ctx.fillText(on, 0, y);
     if (o.cut && k < cs.length) { const x = ctx.measureText(on).width; ctx.globalAlpha = 0.56; ctx.font = l.fs + 'px ' + UI; ctx.fillText(cs.slice(k).join(''), x, y); ctx.globalAlpha = 1; }
