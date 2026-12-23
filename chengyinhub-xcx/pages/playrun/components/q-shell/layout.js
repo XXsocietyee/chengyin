@@ -77,10 +77,9 @@ function read(f, at, th, board) {
   const x = (f.w - at.w * k) / 2, y = th ? top : Math.max(top, (floor - at.h * k) / 2), textTop = Math.round(y + at.h * k + 24);
   return { img: { x: x - at.x, y: y - at.y, k }, textTop, textMax: Math.max(0, floor - textTop), textBottom: Math.min(floor, textTop + th) };
 }
-/** 飞回故事：home 是故事里放成品图的位置，页面没给就按原型那张卡的位置 */
-function home(f, at, to) {
-  const t = to && to.w > 0 ? to : { x: f.side, y: 156, w: f.w - f.side * 2 };
-  return { x: t.x - at.x, y: t.y - at.y, k: t.w / at.w };
+/** 飞回故事：to 是行首那颗小记号量出来的位置 {x,y,w,h?}。h 给了就对准它的正中，长宽比不同也不偏 */
+function home(at, to) {
+  const k = to.w / at.w; return { x: to.x - at.x, y: to.y + (to.h ? (to.h - at.h * k) / 2 : 0) - at.y, k };
 }
 /** 答对时宠物站哪：回复下面有地方就站在「继续」上面；没地方就站到它右边，按钮让开（buddy.js good）。mute：那时话在按钮底下那条空里，要 32 高，没有就不说 */
 function stand(f, textBottom) {

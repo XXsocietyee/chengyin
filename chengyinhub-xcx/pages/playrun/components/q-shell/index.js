@@ -35,9 +35,14 @@ const BARE = (kind) => kind === 'choice-dot' || kind === 'story';
 // 宠物站哪要看题画到多低的题：settle 里带 box，等它来了再叫宠物
 const BOXED = ['order', 'match', 'image', 'sorting'];
 
+// 没做完就回故事：做到哪按题记着，再点开还给题。整个小程序记着，外壳重建也在；只留最近 12 道
+const KEPT = new Map();
+const hold = (k, s) => { KEPT.delete(k); if (s) KEPT.set(k, s); if (KEPT.size > 12) KEPT.delete(KEPT.keys().next().value); };
+const BACK = 600, WHOLE = (kind) => (kind === 'choice-dot' ? 1.01 : 0.99);   // 倒着收回去演多久；从进场的第几秒往回倒（那一刻字刚好全变成题）
+
 Component({
   behaviors: [base],
-  data: { on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, roll: false, view: {}, vars: '', dice: false, msgTop: 0, beat: 0, bare: false, go: '', ink: '', under: '', entering: false, entry: false, won: false, shut: false },
+  data: { leaving: false, keep: null, on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, roll: false, view: {}, vars: '', dice: false, msgTop: 0, beat: 0, bare: false, go: '', ink: '', under: '', entering: false, entry: false, won: false, shut: false },
   observers: { 'show, look, pal, reduced, run.**, data.**': function () { this.sync(); } },
   lifetimes: {
     created() { this._clk = this._qsClock || real; this._m = Machine(); this._offs = {}; this._home = null; },
@@ -51,10 +56,11 @@ Component({
       if (!this._ready) return;
       const p = this.properties, d = p.data || {}, m = this._m, now = this._clk.now();
       if (!this._f) this._measure();
+      if (this._back) { if (!p.show) return; this._gone(); }          // 正往回收，又点开了
       const dice = !!(p.run && p.run.enabled), lk = [p.look, p.pal, dice].join('|'); if (lk !== this._lk) { this._lk = lk; this.setData({ dice, vars: vars(p.look, p.pal, dice) }); }   // 开没开掷骰只在这里认一次，题跟着
       const ph = m.view().ph, x = Object.assign({}, d, { look: p.look, reduced: p.reduced, run: p.run });
       this._home = d.home || null;
-      if (!p.show) { this._doneKey = ''; if (ph === 'closed' || ph === 'fly') return; m.close(now); } else if (ph === 'closed' || ph === 'done') {
+      if (!p.show) { this._doneKey = ''; if (ph === 'closed' || ph === 'fly') return; if (ph !== 'done') { this._leave(); return; } m.close(now); } else if (ph === 'closed' || ph === 'done') {
         const q = C.question(d.kit, p.look, { run: p.run, stop: d.stop, node: d.node, name: d.name, stem: d.stem }), k = q ? keyOf(d.kit, q, d.stop) : '';
         if (!k && !this._doneKey && d.stop === 0 && d.kit && !d.kit.ended) this.fireAct('fallback');   // 支线的题新画面不接
         if (!k || k === this._doneKey) return;                     // 刚做完的这一道，等页面收走
@@ -84,10 +90,11 @@ Component({
 
     /* ---------- 状态机 → 画面 ---------- */
     _flush() {
+      if (this._back) return;
       const m = this._m, v = m.view(), f = this._f, d = this.data, n = {}, put = (k, x) => { if (!same(d[k], x)) n[k] = x; };
       const was = this._ph; this._ph = v.ph;
       put('on', v.open); put('phase', v.phase); put('receipt', v.receipt); put('q', v.data);
-      put('kind', v.open && v.ph !== 'enter' ? v.kind : ''); put('entering', v.ph === 'enter');
+      put('leaving', false); put('keep', v.open ? KEPT.get(this._key) || null : null); put('kind', v.open && v.ph !== 'enter' ? v.kind : ''); put('entering', v.ph === 'enter');
       if (d.tip && ['play', 'wrong', 'judging', 'off'].indexOf(v.ph) < 0) put('tip', '');
       if (v.ph !== 'right' && v.ph !== 'read' && v.ph !== 'fly') { if (!(v.kind === 'sorting' && v.ph === 'judging')) put('won', false); put('shut', false); }
       const said = v.msg || (v.ph === 'wrong' && this._soon && v.receipt ? v.receipt.text : ''), bad = v.bad || (!v.msg && !!said), own = bad && v.kind === 'choice' && !(v.data && v.data.multi), r = v.reply;
@@ -142,20 +149,47 @@ Component({
     _drop() { Object.keys(this._offs).forEach((k) => this._off(k)); if (this._entry) { this._entry(); this._entry = null; } this._stem = ''; },
 
     /* ---------- 进场：故事里的字变成题 ---------- */
+    // 进场那块画布：拿好、定好大小，draw(秒) 画那一刻
+    _paper(c, v, from) {
+      const p = this.properties, ctx = c && c.canvas.getContext('2d'); if (!ctx) return null;
+      const f = this._f, k = sizeCanvas(c.canvas, f.w, f.h, f.dpr), clk = this._clk.frames(c.canvas);
+      const draw = opening({ kind: v.kind, look: p.look, C: palette(p.look, p.pal, this.data.dice), from, w: f.w, h: f.h, y0: f.qTop + this._qh, dpr: k, ctx, avoid: v.data.pool ? v.data.pool.join('') : '', n: (v.data.options || []).length, foot: v.data.multi ? f.h - f.goTop + 14 : 0 });
+      return { clk, draw: (t) => { ctx.setTransform(k, 0, 0, k, 0, 0); return draw(t); }, free() { clk.free(); freeCanvas(c.canvas); } };
+    },
     _enter() {
-      const p = this.properties, from = C.toList((p.data || {}).from), v = this._m.view(), done = () => { this._m.entered(this._clk.now()); this._flush(); };
+      const from = C.toList((this.properties.data || {}).from), v = this._m.view(), done = () => { this._m.entered(this._clk.now()); this._flush(); };
       if (!from.length) { done(); return; }
       pickCanvas(this, '.qs__entry').then((c) => {
-        if (!this._ready || this._ph !== 'enter') return;
-        const ctx = c && c.canvas.getContext('2d'); if (!ctx) { done(); return; }
-        const f = this._f, k = sizeCanvas(c.canvas, f.w, f.h, f.dpr), clk = this._clk.frames(c.canvas), t0 = clk.now();
-        const draw = opening({ kind: v.kind, look: p.look, C: palette(p.look, p.pal, this.data.dice), from, w: f.w, h: f.h, y0: f.qTop + this._qh, dpr: k, ctx, avoid: v.data.pool ? v.data.pool.join('') : '', n: (v.data.options || []).length, foot: v.data.multi ? f.h - f.goTop + 14 : 0 }); let open = false;
-        const end = () => { clk.free(); freeCanvas(c.canvas); if (this._entry === end) this._entry = null; if (this._ready) this.setData({ entry: false }, () => { if (this._ready) this._flush(); }); };
+        if (!this._ready || this._ph !== 'enter' || this._back) return;
+        const o = this._paper(c, v, from); if (!o) { done(); return; }
+        const { clk } = o, t0 = clk.now(); let open = false;
+        const end = () => { o.free(); if (this._entry === end) this._entry = null; if (this._ready) this.setData({ entry: false }, () => { if (this._ready) this._flush(); }); };
         this._entry = end; this.setData({ entry: true });
-        const step = () => { ctx.setTransform(k, 0, 0, k, 0, 0); const r = draw((clk.now() - t0) / 1000); if (r >= 1 && !open) { open = true; done(); } if (r >= 2) end(); else clk.raf(step); };
+        const step = () => { if (this._entry !== end) return; this._ent = (clk.now() - t0) / 1000; const r = o.draw(this._ent); if (r >= 1 && !open) { open = true; done(); } if (r >= 2) end(); else clk.raf(step); };
         step();                                                      // 第一帧马上画，不闪空
       });
     },
+    /* ---------- 没做完就回故事：进来那一段倒着演，题收回成那几行字 ---------- */
+    _leave() {
+      const from = C.toList((this.properties.data || {}).from), still = this.properties.reduced, v = this._m.view(), kid = this._kid();
+      if (kid && kid.save && v.phase !== 'right' && !v.over) hold(this._key, kid.save());
+      const at = Math.min(WHOLE(v.kind), this._entry ? this._ent : v.ph === 'enter' ? 0 : 9), end = () => this._gone();   // 进到一半就按返回，从那一刻往回倒
+      Object.keys(this._offs).forEach((k) => this._off(k)); if (this._nudge) this._nudge.pause(); this._back = true; if (this._entry) this._entry();
+      this.setData({ leaving: true, pets: false, entry: true });
+      this._later('gone', from.length && !still ? 900 : 240, end);   // 没有字的位置、减弱动态：淡掉就走。画布一直不来也要走
+      this._later('tone', from.length && !still ? 300 : 120, () => this._toneBack());   // 底色退到一半，胶囊跟着换回来
+      if (!from.length || still) return;
+      pickCanvas(this, '.qs__entry').then((c) => {
+        if (!this._back) return;
+        const o = this._paper(c, v, from); if (!o) return;
+        const { clk } = o, t0 = clk.now(), ms = BACK * at / WHOLE(v.kind), free = () => { o.draw(99); o.free(); this._entry = null; };
+        this._entry = free;
+        const step = () => { if (this._entry !== free) return; const u = ms > 0 ? Math.min(1, (clk.now() - t0) / ms) : 1; o.draw(at * (0.5 + 0.5 * Math.cos(Math.PI * u))); if (u < 1) clk.raf(step); else end(); };
+        step();
+      });
+    },
+    // 字都回到原位：同一拍请故事把正文放出来，外壳拆掉
+    _gone() { if (!this._back) return; this._back = false; this.fireAct('gone'); this._m.close(this._clk.now()); this._flush(); },
 
     /* ---------- 答对以后 ---------- */
     _read(v) {
@@ -177,8 +211,9 @@ Component({
     },
     _fly(v) {
       if (!v.image || !v.at) return;
-      // done 已经发出去了，故事正把成品图摆进去；等一帧，拿它量好的位置
-      this._later('fly', 16, () => this.setData({ 'img.move': L.move(L.home(this._f, v.at, this._home)) }));
+      // done 已经发出去了，故事正把那颗小记号摆好、量位置。等到了再飞；一直不给就原地淡掉，不飞去空地方
+      const go = (n) => { if (this._ph !== 'fly') return; if (this._home) { this._m.flew(this._clk.now()); this._arm(); this.setData({ 'img.move': L.move(L.home(v.at, this._home)) }); } else if (n) this._later('fly', 16, () => go(n - 1)); else this.setData({ 'img.lost': true }); };
+      this._later('fly', 16, () => go(18));
     },
 
     /* ---------- 往外做的事 ---------- */
