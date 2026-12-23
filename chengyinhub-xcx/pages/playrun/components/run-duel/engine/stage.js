@@ -41,7 +41,7 @@ function createStage(o) {
   const here = () => die.at();
   const DO = {
     act: { _: (payload, type) => o.act(type, payload) }, feel: { _: name => o.feel(name) }, done: { _: () => {} },
-    cam: { _: (...a) => { const [z, x] = typeof a[0] === 'number' ? a : [0, 0]; cz = z; cx = x || 0; } },
+    cam: { _: (x, z) => { cz = z; cx = x || 0; } },   // emit('cam', 往前多少, 往旁边多少)：DO 把第一个数排到最后
     rival: { heat: v => { foeTo = v; }, hop: v => rival.hop(v), _() {} },
     die: {
       heat: v => { hotTo = v; }, show: () => { seenDie = true; die.show(); }, drop: () => { die.abort(); }, face: (t, q) => { face1 = t; die.face(t, q); }, reset: () => { face1 = null; die.reset(); }, kick: v => { hot = v; if (die.body && die.body.kick) die.body.kick(0.8); },
