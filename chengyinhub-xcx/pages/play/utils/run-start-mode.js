@@ -90,6 +90,7 @@ function methods() {
      *  没有站点码可扫的路线(扫码到达也没有)把拒绝定位当作桌面完成:记下 DESK,到达带 startMode=DESK,服务端照桌面完成开局。
      *  有站点码的路线不动(还能扫码到达,不悄悄降成只发探索值)。返回 true = 已改成桌面完成 */
     _declinedDesk(resume) {
+      if (this._savedDecline) this._savedDecline();
       if (!this._playLocationDeclined || this.data.gpsOk || this._chosenStartMode() || !this._startModesAvailable()
         || (typeof this._hasStationCodes === 'function' && this._hasStationCodes())) return false;
       // review-1221 P1-10:奖励会变少,先问一句(与主动选「桌面完成」同一个确认框),点「开始」才按桌面完成接着做被拦下的那一步

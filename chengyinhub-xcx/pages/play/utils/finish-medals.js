@@ -61,6 +61,8 @@ function buildFinishMedals(opts) {
     const rank = Number(m.rank) > 0 ? Number(m.rank) : 0;
     out.push({ key: 'node-' + m.nodeId, name: m.name || '专属徽章', img: m.img || '', sub: (rank ? '第 ' + rank + ' 名 · ' : '') + '节点奖牌', glyph: 'star' });
   });
+  // z54 Q111c:每枚徽章都是真图 —— 没配图的用结局主视觉那张真图(路线封面 / 章节封面 / 最后走过那站的照片)
+  if (o.photo) out.forEach((m) => { if (!m.img) m.img = o.photo; });
   return out;
 }
 

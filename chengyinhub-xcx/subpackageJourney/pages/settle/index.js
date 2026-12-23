@@ -64,6 +64,7 @@ Page({
       topicId: view.isId(o.topicId) ? o.topicId : '',
       runId: view.isId(o.runId) ? o.runId : ''
     };
+    this._open = STEPS.indexOf(o.step) > 0 ? o.step : '';   // z54:完成面板直达某一步,返回回完成面板
     this.setData({ topicName: queryText(o.topicName), navTop: navTopPx(), reduced: !!readReducedMotion() });
     // r17-L05 ①:朋友圈卡(pub=1)或单页模式不读需要登录的战报:单页显示公开纪念卡,完整模式转到公开详情页
     if (settlePublic.isPublicOpen(o)) { this._openPublic(o); return; }
@@ -171,6 +172,7 @@ Page({
     this.setData({ state: 'ready', report, heroMedalSrc: report.medalImg || '', medalImgBroken: false });
     this._resolveHeroMedal(report.medalImg);
     this._enterOverview();
+    if (this._open) this._go(this._open);
     this._paintCard();
     this._fillTopicName(report.topicId || this._query.topicId);
     this._loadOffer(report.topicId || this._query.topicId);
@@ -285,7 +287,7 @@ Page({
   },
   // 导航返回:流程内退一步;第一步退出页面。
   onBack() {
-    if (this.data.stepIndex > 0) { this._go(STEPS[this.data.stepIndex - 1]); return; }
+    if (this.data.stepIndex > 0 && !this._open) { this._go(STEPS[this.data.stepIndex - 1]); return; }
     this._leave();
   },
   done() { this._leave(); },

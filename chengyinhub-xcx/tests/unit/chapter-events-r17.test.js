@@ -84,7 +84,7 @@ test('play 页:continueChapterGate 第一句(在所有静默 return 之前)记 c
   assert.match(body, /^  continueChapterGate\(\) \{\n    this\._chapterTap\(\);/);
   assert.match(body, /this\._chapterEnter\(\)/);
   assert.match(src, /\.\.\.chapterEvents\.methods\(\)/);
-  assert.match(src, /this\.setData\(\{ finale: Object\.assign\(\{ show: true, look \}, flip\) \}\); this\._chapterShown\(true, true\);/);
+  assert.match(src, /if \(this\.data\.allDone && !isShopDay && !\(this\._finSeen && this\._finSeen\(\)\)\) this\._chapterShown\(true, true\);/);   // z54:纪念卡撤掉后在完成面板首次放出时记,同一处
   assert.match(fs.readFileSync(path.join(ROOT, 'pages/play/utils/xmas-play.js'), 'utf8'), /xmasFinale: model \}\); if \(this\._chapterShown\) this\._chapterShown\(true, true\);/);
   assert.match(fs.readFileSync(path.join(ROOT, 'pages/play/utils/play-fly.js'), 'utf8'), /this\._chapterShown\(true, false\)/);
 });

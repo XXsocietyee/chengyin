@@ -12,10 +12,8 @@ test('最后一站:不弹解锁徽章卡、不弹名次勋章屏、不放勋章�
 });
 
 test('通关过场就是那一张卡:开了过场就不再垫勋章页', () => {
-  assert.match(js, /if \(!this\._openFinale\(isShopDay\)\) this\._openMedalScreen\(\);/);
-  const finale = js.slice(js.indexOf('  _openFinale(isShopDay) {'), js.indexOf('  closeFinale()'));
-  assert.match(finale, /return false;/);
-  assert.match(finale, /return true;/);
+  assert.match(js, /else this\._xmasFinale\(isShopDay\);/, '圣诞寻树仍接管通关过场');
+  assert.doesNotMatch(js, /_openFinale|closeFinale|saveFinale/, 'z54 Q111c:结局 → 完成面板两屏,游玩页不再叠纪念卡(组件的 finale 模式与 buildFinale 保留)');
 });
 
 test('尾声在完成页之前:openFinish 先读结局', () => {

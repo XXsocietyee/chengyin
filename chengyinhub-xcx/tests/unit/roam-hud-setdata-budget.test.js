@@ -138,7 +138,7 @@ test('半途松开长按:取消结束,补的那记 tap 不切暂停', () => {
   assert.equal(page.data.paused, false)
   // 下一次真正的点按照常生效
   page._sessionClock = { pause() {}, resume() {} }
-  page._flushTrackLine = () => {}; page._fitRouteOverview = () => {}; page._syncPlayHud = () => {}
+  page._flushTrackLine = () => {}; page._fitRouteOverview = () => {}; page._syncPlayHud = () => {}; page._stopReal = () => {}
   page.togglePause()
   assert.equal(page.data.paused, true)
 })

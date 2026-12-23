@@ -130,7 +130,8 @@ test('判定久等:30s / 120s 各记一次,回包即停表', () => {
 test('入口都接上了:工具菜单一行、章末 / 结局小旗、离开确认链接、完成页满意度、半屏组件、投诉页路径写死', () => {
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxml'), 'utf8')
   assert.match(wxml, /bindtap="openPlayReport" data-s="menu"/)
-  assert.match(wxml, /class="rpt-flag"[^>]*data-s="\{\{showFinish \? 'finale' : 'chapter_end'\}\}"/)
+  assert.match(wxml, /class="rpt-flag"[^>]*data-s="\{\{showFinish \|\| previewEnding\.show \? 'finale' : 'chapter_end'\}\}"/)
+  assert.match(wxml, /class="rpt-flag" wx:if="[^"]*\(previewEnding\.show && previewEnding\.real\)/)   // z54:纪念卡撤掉后小旗在结局那一屏
   assert.match(wxml, /bindtap="onLeaveReport"/)
   assert.match(wxml, /<cy-play-report wx:if="\{\{\(allDone \|\| topicCompleted\)[^>]*mode="survey"[^>]*data-s="survey" bind:report="openPlayReport"/)
   assert.match(wxml, /<cy-play-report wx:if="\{\{rpt\.show\}\}"/)

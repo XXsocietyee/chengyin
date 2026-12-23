@@ -55,11 +55,16 @@ function methods() {
       if (this._playLocationDeclined) {
         this._locAsked = true;
         this.setData({ locAsked: !this._freeStart() && this._hasStationCodes(), gpsOk: false, gpsHint: this._hasStationCodes() ? '定位未开启 · 可扫码完成到达' : '定位未开启' });
+        if (this._pendingStart) { this._pendingStart = null; this._locationDeclinedToast(); }   // 有被拦下的动作在等:第一次点按就给反馈
         return true;
       }
       if (!this._locAsked) { this._locAsked = true; this.setData({ locAsked: !this._freeStart() && this._hasStationCodes() }); return false; }   // locAsked 只管站点卡的「扫码到达」兜底,圣诞颂歌不给
       this._recheckLocationSetting();
       return true;
+    },
+    /** z54 Q111d:重进这一局、本页还没问过 → 先把上次存下的「暂不开启」读出来再分路,否则第一次点按只在 requestPlayLocation 里读到就返回,什么都不出现 */
+    _savedDecline() {
+      if (!this._locAsked && this._runSessionScope && storyResume.read(this._runSessionScope()).locationDeclined === true) this._locationAskedOnce();
     },
     /** 系统里已经授权(例如玩家从「···→设置」回来)而本页还没定位:静默取一次;没授权就放掉等着的开局动作 */
     _recheckLocationSetting(toastIfOff) {
@@ -157,6 +162,7 @@ function methods() {
       // CG-ALL-11:选了替代站 / 桌面完成开局,距离与定位由到达请求带 startMode 交服务端判
       if (typeof this._chosenStartMode === 'function' && this._chosenStartMode()) return false;
       if (!this.data.gpsOk) {
+        this._savedDecline();
         if (this._locAsked) return typeof this._declinedDesk === 'function' && this._declinedDesk(resume);   // 问过没开:有站点码走扫码到达;没码可扫 = 先问「按桌面完成?」再开玩法(z49 Q107c,原来玩完才在到达时问)
         this._locateThen(resume); return true;
       }

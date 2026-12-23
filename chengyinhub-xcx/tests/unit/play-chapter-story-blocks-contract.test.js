@@ -1683,21 +1683,7 @@ test('章节翻转:进第二章时带上第一章完成页与三面;通关只在
   page.showChapterGate()
   assert.ok(!page.data.chapterGate.endOnly, '同一章的完成页只放一次')
 
-  let saved = 0
-  page.saveFinishCard = () => { saved++ }
-  page._sessionClock = { elapsedSeconds: () => 4044 }
-  Object.assign(page.data, { allDone: false, topicName: '海上方舟', doneCount: 2, finishScore: 0 })
-  page._openFinale(false)
-  assert.equal(page.data.finale.show, false, '没走完不放通关过场')
-  page.data.allDone = true
-  page._openFinale(true)
-  assert.equal(page.data.finale.show, false, '探店日不放')
-  page._openFinale(false)
-  assert.equal(page.data.finale.show, true)
-  assert.equal(page.data.finale.info.title, '海上方舟')
-  page.saveFinale()
-  assert.equal(page.data.finale.show, false)
-  assert.equal(saved, 1)
+  assert.equal(page._openFinale, undefined, 'z54 Q111c:结局 → 完成面板两屏,游玩页不再叠纪念卡(组件的 finale 模式与 buildFinale 保留)')
 })
 
 // 1221 业主决定(真机 z33–z35:Skyline 故事流列表项里内嵌的玩法开出来不重画):Skyline 下内嵌一律改整屏,WebView 照旧内嵌

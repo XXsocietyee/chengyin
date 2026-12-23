@@ -580,5 +580,617 @@
     "selector": ".pv-ending__medal-img",
     "decl": "height: 100%",
     "reason": "z54 业主(Q110j,所有外观、两端):结局徽章改圆形真图 —— 六边形 clip-path 在 Skyline 画成方块;WebView 同步改圆,两端一致"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-back",
+    "decl": "left: 28rpx",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-back",
+    "decl": "z-index: 2",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-back",
+    "decl": "left: 12rpx",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-back",
+    "decl": "margin-top: -12rpx",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-back",
+    "decl": "z-index: 4",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-backc",
+    "decl": "width: 62rpx",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-backc",
+    "decl": "height: 62rpx",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-backc",
+    "decl": "border-radius: 50%",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-backc",
+    "decl": "display: flex",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-backc",
+    "decl": "align-items: center",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-backc",
+    "decl": "justify-content: center",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-backc",
+    "decl": "color: var(--xe-white)",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/playkit/components/carol-end/index.wxss",
+    "selector": ".ce-backc",
+    "decl": "background: var(--xe-w12)",
+    "reason": "z54 业主 Q110j:圣诞颂歌收尾每一页都要和结局同一处的 ‹(胶囊那一行、62rpx 半透明圆底,同 xmas-finale .xe-back),Skyline 与 WebView 都要,故意改两端"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tabs",
+    "decl": "display: flex",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tabs",
+    "decl": "gap: var(--cy-space-2)",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tabs",
+    "decl": "margin: var(--cy-space-4) 38rpx 0",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab",
+    "decl": "flex: 1",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab",
+    "decl": "min-height: var(--cy-btn-h)",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab",
+    "decl": "display: flex",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab",
+    "decl": "align-items: center",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab",
+    "decl": "justify-content: center",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab",
+    "decl": "border-radius: var(--cy-radius-pill)",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab",
+    "decl": "font-size: var(--cy-type-label)",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab",
+    "decl": "font-weight: 600",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab",
+    "decl": "color: var(--cy-color-play-story-muted)",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab",
+    "decl": "background: var(--cy-color-play-story-surface)",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab.is-on",
+    "decl": "background: var(--cy-color-play-story-text)",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-tab.is-on",
+    "decl": "color: var(--cy-color-play-story-page)",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane",
+    "decl": "position: relative",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane.is-all",
+    "decl": "position: absolute",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane.is-all",
+    "decl": "left: 0",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane.is-all",
+    "decl": "right: 0",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane.is-all",
+    "decl": "top: 30vh",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane.is-all",
+    "decl": "bottom: 0",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane.is-all",
+    "decl": "z-index: 8",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane.is-all",
+    "decl": "display: flex",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane.is-all",
+    "decl": "flex-direction: column",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane.is-all",
+    "decl": "border-radius: var(--cy-radius-lg) var(--cy-radius-lg) 0 0",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane.is-all",
+    "decl": "background: var(--cy-color-play-story-page)",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane.is-all .fin-pane__sc",
+    "decl": "flex: 1",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane.is-all .fin-pane__sc",
+    "decl": "min-height: 0",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane__hd",
+    "decl": "display: flex",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane__hd",
+    "decl": "align-items: center",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane__hd",
+    "decl": "justify-content: space-between",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane__hd",
+    "decl": "padding: var(--cy-space-4) 38rpx var(--cy-space-2)",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane__hd",
+    "decl": "font-size: var(--cy-type-card-title)",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane__hd",
+    "decl": "font-weight: 700",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane__hd",
+    "decl": "color: var(--cy-color-play-story-text)",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane__x, .fin-pane__more",
+    "decl": "min-height: var(--cy-btn-h)",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane__x, .fin-pane__more",
+    "decl": "display: flex",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane__x, .fin-pane__more",
+    "decl": "align-items: center",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane__x, .fin-pane__more",
+    "decl": "justify-content: center",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane__x, .fin-pane__more",
+    "decl": "font-size: var(--cy-type-label)",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane__x, .fin-pane__more",
+    "decl": "color: var(--cy-color-play-story-muted)",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".fin-pane__x",
+    "decl": "padding: 0 var(--cy-space-3)",
+    "reason": "z54 业主「结算一屏不滚」(所有外观):新增的分页条 / 分页内容框 / 「查看全部」半屏的样式;WXML 两端共用,所以两端都要,不挂 Skyline 门;颜色全走 --cy-color-play-story-* 与结算页同一套"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".play--sky .finsheet__routewrap",
+    "decl": "width: calc(100vw - 2 * var(--cy-page-x))",
+    "reason": "只在 Skyline 生效(.play--sky 门)的旧路线卡尺寸,z54 结算一屏改为同选择器的新尺寸规则(剩余高 / 封顶 30vh);WebView 本来就不挂,不改 WebView"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".play--sky .finsheet__routewrap",
+    "decl": "max-width: calc((100vh - 900rpx) * 3 / 4)",
+    "reason": "只在 Skyline 生效(.play--sky 门)的旧路线卡尺寸,z54 结算一屏改为同选择器的新尺寸规则(剩余高 / 封顶 30vh);WebView 本来就不挂,不改 WebView"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".play--sky .finsheet__routewrap",
+    "decl": "height: calc((100vw - 2 * var(--cy-page-x)) * 4 / 3)",
+    "reason": "只在 Skyline 生效(.play--sky 门)的旧路线卡尺寸,z54 结算一屏改为同选择器的新尺寸规则(剩余高 / 封顶 30vh);WebView 本来就不挂,不改 WebView"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".play--sky .finsheet__routewrap",
+    "decl": "max-height: calc(100vh - 900rpx)",
+    "reason": "只在 Skyline 生效(.play--sky 门)的旧路线卡尺寸,z54 结算一屏改为同选择器的新尺寸规则(剩余高 / 封顶 30vh);WebView 本来就不挂,不改 WebView"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".play--sky .finsheet--two .finsheet__routewrap",
+    "decl": "max-width: calc((100vh - 1023rpx) * 3 / 4)",
+    "reason": "只在 Skyline 生效(.play--sky 门)的旧路线卡尺寸,z54 结算一屏改为同选择器的新尺寸规则(剩余高 / 封顶 30vh);WebView 本来就不挂,不改 WebView"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".play--sky .finsheet--two .finsheet__routewrap",
+    "decl": "max-height: calc(100vh - 1023rpx)",
+    "reason": "只在 Skyline 生效(.play--sky 门)的旧路线卡尺寸,z54 结算一屏改为同选择器的新尺寸规则(剩余高 / 封顶 30vh);WebView 本来就不挂,不改 WebView"
+  },
+  {
+    "file": "pages/playkit/components/finish-medals/index.wxss",
+    "selector": ".ms__hex",
+    "decl": "height: 228rpx",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/playkit/components/finish-medals/index.wxss",
+    "selector": ".ms__hex",
+    "decl": "clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/playkit/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "left: 12%",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/playkit/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "top: 12%",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/playkit/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "width: 76%",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/playkit/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "height: 76%",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/playkit/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "mix-blend-mode: multiply",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/playkit/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "opacity: .92",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/playkit/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/playkit/components/finish-medals/index.wxss",
+    "selector": ".ms__hex",
+    "decl": "height: 200rpx",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/playkit/components/finish-medals/index.wxss",
+    "selector": ".ms__hex",
+    "decl": "border-radius: 50%",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/playkit/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "left: 6rpx",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/playkit/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "top: 6rpx",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/playkit/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "width: 188rpx",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/playkit/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "height: 188rpx",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/playkit/components/finish-medals/index.wxss",
+    "selector": ".ms__img",
+    "decl": "border-radius: 50%",
+    "reason": "z54 Q111c(业主 每枚徽章都是真图):完成面板勋章从金色六角 + 正片叠底改成圆形真图 + 金边(同结局主视觉);Skyline 不认 clip-path 原来画成方块,两端统一,故意改 WebView"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__settle",
+    "decl": "border-radius: var(--cy-comp-btn-radius)",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__settle",
+    "decl": "align-items: center",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__settle",
+    "decl": "justify-content: center",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__settle",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__settle",
+    "decl": "font-weight: 700",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__settle",
+    "decl": "background: var(--cy-color-play-story-text)",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__settle",
+    "decl": "color: var(--cy-color-play-story-page)",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".cf-host--fin",
+    "decl": "z-index: 320",
+    "reason": "死规则:z54 Q111c 结局链两屏后不再叠纪念卡(cy-chapter-flip mode=finale),class cf-host--fin 全仓已无引用(git grep 核过),删除不改任何画面"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__settle",
+    "decl": "gap: 16rpx",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__sb",
+    "decl": "flex: 1",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__sb",
+    "decl": "border-radius: var(--cy-comp-btn-radius)",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__sb",
+    "decl": "display: flex",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__sb",
+    "decl": "align-items: center",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__sb",
+    "decl": "justify-content: center",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__sb",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__sb",
+    "decl": "font-weight: 700",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__sb",
+    "decl": "background: var(--cy-color-play-story-text)",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/index.wxss",
+    "selector": ".finsheet__sb",
+    "decl": "color: var(--cy-color-play-story-page)",
+    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
+  },
+  {
+    "file": "pages/play/play-stage.wxss",
+    "selector": ".sheet.sheet--game .sheet-x",
+    "decl": "background: rgba(var(--lk-ink-rgb, 255,255,255), .12)",
+    "reason": "z54 Q111d:地点卡左上 ‹ 压在站图上,原来白字 12% 白底在浅色照片上看不见(密信 st1),改深色半透明圆底 + 白字,两端都要"
+  },
+  {
+    "file": "pages/play/play-stage.wxss",
+    "selector": ".sheet.sheet--game .sheet-x",
+    "decl": "color: var(--lk-ink, #FFFFFF)",
+    "reason": "z54 Q111d:地点卡左上 ‹ 压在站图上,原来白字 12% 白底在浅色照片上看不见(密信 st1),改深色半透明圆底 + 白字,两端都要"
+  },
+  {
+    "file": "pages/play/play-stage.wxss",
+    "selector": ".sheet.sheet--game .sheet-x",
+    "decl": "background: rgba(0, 0, 0, .36)",
+    "reason": "z54 Q111d:地点卡左上 ‹ 压在站图上,原来白字 12% 白底在浅色照片上看不见(密信 st1),改深色半透明圆底 + 白字,两端都要"
+  },
+  {
+    "file": "pages/play/play-stage.wxss",
+    "selector": ".sheet.sheet--game .sheet-x",
+    "decl": "color: #FFFFFF",
+    "reason": "z54 Q111d:地点卡左上 ‹ 压在站图上,原来白字 12% 白底在浅色照片上看不见(密信 st1),改深色半透明圆底 + 白字,两端都要"
+  },
+  {
+    "file": "pages/play/proto-rows.wxss",
+    "selector": ".tsh-host .drow--static",
+    "decl": "min-height: 0",
+    "reason": "z54 Q111d:工具卡「本局读数」只是读数、点了没反应,不再画成能点的圆角卡(去底、收高),两端都要"
+  },
+  {
+    "file": "pages/play/proto-rows.wxss",
+    "selector": ".tsh-host .drow--static",
+    "decl": "padding: 4rpx 27rpx 19rpx",
+    "reason": "z54 Q111d:工具卡「本局读数」只是读数、点了没反应,不再画成能点的圆角卡(去底、收高),两端都要"
+  },
+  {
+    "file": "pages/play/proto-rows.wxss",
+    "selector": ".tsh-host .drow--static",
+    "decl": "background: none",
+    "reason": "z54 Q111d:工具卡「本局读数」只是读数、点了没反应,不再画成能点的圆角卡(去底、收高),两端都要"
   }
 ]

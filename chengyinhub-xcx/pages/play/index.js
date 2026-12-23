@@ -196,7 +196,7 @@ const storyScene = require('./utils/story-scene.js'); const themeLook = require(
 const lifeArchive = require('./utils/life-archive.js');
 const playBoot = require('./utils/play-boot.js');   // 1.06 分批渲染 / 分包等待 / 体验版自报(integ/r17:主包源码棘轮满了,挪回本包 utils)
 const PARA_STEP = playBoot.PARA_STEP;
-const storyResume = require('./utils/story-resume.js'); const xmasPlay = require('./utils/xmas-play.js'); /* 圣诞寻树收尾(花环 → 圣诞卡 → 完成面板),挂钩见 _openFinale / _saveReadingPos */ const runProgress = require('./utils/run-progress.js'); /* review-1221 P1-2 票夹「进行中」/ 重进「从第N站继续」 */
+const storyResume = require('./utils/story-resume.js'); const xmasPlay = require('./utils/xmas-play.js'); /* 圣诞寻树收尾(花环 → 圣诞卡 → 完成面板),挂钩见 openFinish / _saveReadingPos */ const runProgress = require('./utils/run-progress.js'); /* review-1221 P1-2 票夹「进行中」/ 重进「从第N站继续」 */
 const { rightMoment, RIGHT_AUTO_MS } = require('./utils/answer-right-moment');
 const { leadHoldsChapter, releaseCue, sameLeadSnapshot } = require('./utils/lead-chapter-hold'); const chapterTrail = require('./utils/chapter-trail.js');   /* P-29:换章前先读完本章收尾 */
 const { puzzleHintLabel, plainHintLabel, hintCostLabel } = require('./utils/puzzle-hint-label');
@@ -539,7 +539,7 @@ Page({
     storyMap: false,     // 故事流左上角罗盘点开的小地图(2026-09-23 裁决:罗盘 = 地图切换)
     storyMapCenter: null,
     storyChat: false,    // 终章反转:读到反转块后整章翻成对话框(正文 = 「我」发出去的消息)        // 越往后越不正常:此刻正闪的那一段(chapterParas 的 i)
-    chapterGate: { show: false, number: 1, total: 1, title: '', subtitle: '', faces: [], endInfo: null, info: {} }, finale: { show: false, faces: [], info: {} },
+    chapterGate: { show: false, number: 1, total: 1, title: '', subtitle: '', faces: [], endInfo: null, info: {} },
     // 导航态顶部条的第二行。⚠️ 全部是「预计」:没有导航 SDK,只能按直线距离 + 步行速度估。
     navMeta: { km: '0.0', dur: '—', eta: '—' },
     chapter: { idxLabel: '第一章', name: '', description: '', cover: '', mileage: '', timeText: '', atmospherePreset: 'DEFAULT', atmosphereClass: 'atmosphere--default' },
@@ -9870,7 +9870,7 @@ Page({
     const finishStamps = isShopDay
       ? this.data.nodes.filter((n) => n.done).map((n) => ({ nodeId: n.nodeId, name: n.name })) : [];
     const puzzleSummary = summarizePuzzleScores(this.data.nodes);
-    this.setData({ finishMedalList: buildFinishMedals({ ending: isShopDay ? null : this._endingBadge, allDone: !!this.data.allDone && !isShopDay, reward: this._themeReward, won: this._wonMedals, nodes: this.data.nodes, theme: isShopDay ? [] : themeMedals(this.data.themeBag) }) });
+    this.setData({ finishMedalList: buildFinishMedals({ ending: isShopDay ? null : this._endingBadge, allDone: !!this.data.allDone && !isShopDay, reward: this._themeReward, won: this._wonMedals, nodes: this.data.nodes, photo: ((this.data.previewEnding || {}).medal || {}).img, theme: isShopDay ? [] : themeMedals(this.data.themeBag) }) });
     // ⚠️ 别在这里加「通关奖励已发放」行:后端对 FREE_COLLECT 不下发 themeReward(B5 剥离),
     //    前端拿不到真数据,写了就是恒空的死 UI。奖励到账明细归修C后端(grantOnce 结果上凭证面)。
     const earnedXp = (this.data.nodes || []).reduce(function (sum, node) {
@@ -9886,7 +9886,7 @@ Page({
     const finishResultLocal = { topicCompleted: !!this.data.topicCompleted, allDone: !!this.data.allDone, chapterDone: finishChapterDone };
     this._finishShownKey = this._finishKey();
     this.setData({
-      showFinish: true,
+      showFinish: true, finTab: 'rec', finAll: false,   // z54 结算分页回到「战绩」、半屏收起
       finishResult: finishResult.resolveFinishResult(null, finishResultLocal, 'pending'),
       finishScore: earnedXp,
       finishPuzzleScore: puzzleSummary.score,
@@ -9905,7 +9905,7 @@ Page({
       this.buildReview(); this._startRouteCard();
       // L01-029:连线缩略图只在看得见时画 —— 路线卡没开(点不够 / 预览)或生活圈层在上;路线卡失败时由它的 fail 补画
       if (!(this.data.routeCard || {}).on || (this.data.newLifeOS || {}).show) this.paintRouteThumb();
-      this._fbRunFinish(); /* r17-L22 route_finish 按局号幂等 */ if (this._finSeen && this._finSeen()) { /* review-1221 P1-6 回看不重放 */ } else if (!this._openFinale(isShopDay)) this._openMedalScreen(); if (this._markFinSeen) this._markFinSeen(); // g20:通关过场本身就是那一张通关卡,不再在它下面再垫一层勋章页;B:轨迹回顾层(渐进描线 + 成就气泡 + 用时/距离);v13 整个主题走完时盖上通关勋章页
+      this._fbRunFinish(); /* r17-L22 route_finish 按局号幂等 */ if (this.data.allDone && !isShopDay && !(this._finSeen && this._finSeen())) this._chapterShown(true, true); /* r17-L04 结局屏埋点,回看不记 */ if (this._finSeen && this._finSeen()) { /* review-1221 P1-6 回看不重放 */ } else this._xmasFinale(isShopDay); if (this._markFinSeen) this._markFinSeen(); // z54 Q111c:结局 → 完成面板两屏,不再叠纪念卡(圣诞寻树仍接管);B:轨迹回顾层(渐进描线 + 成就气泡 + 用时/距离);v13 整个主题走完时盖上通关勋章页
     });
     this.loadMilestone(); this.loadStageEnd(); // BL-186 本章结算与里程碑并列读,不挡完成页
     if (!this.data.allDone) { this.loadSessionStats(); this.loadHudCharacter(); } // 文档二 L5:章节结算的本局成绩名次与 RPG 小结
@@ -10863,38 +10863,6 @@ Page({
     }, msScaled(380));   /* xfer-20261207 POP:等工具卡收回 ⋯(原型 sheet close 380ms 后移除) */
   },
 
-  /** 2026-10-28 通关过场:整个主题走完时先放「三棱锥炸开 → 银色城瘾标志」,播完再露出通关勋章页。探店日与试玩不放。 */
-  _openFinale(isShopDay) { if (this._xmasFinale(isShopDay)) return true;   // 圣诞寻树:look palette XMAS(或 31 个圣诞主题 id)接管通关过场
-    if (!this.data.allDone || isShopDay || this.data.isPreview || this.data.isMock) return false;
-    const sec = this._runElapsedSeconds();
-    const meta = this._topicMeta || {}, story = (this._look || {}).story || {}, pe = this.data.previewEnding || {}, end = (pe.list || [])[pe.idx || 0] || (this._previewEndings || [])[0] || {};
-    const flip = chapterFlip.buildFinale({
-      topicId: this.data.topicId, city: meta.city, km: this.data.reviewDistance || meta.totalMileage, /* review-1221 P2-3:与完成面板同一个距离 */ minutes: sec / 60,
-      right: Math.max(this._right || 0, this._firstTryCount()), ending:   /* routes16 五轮:「一次答对」见 play-fly _firstTryCount */ end.title || end.name, take: story.keep, mark: story.mark,
-      cards: this.data.chapterCards, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName,
-      doneCount: this.data.doneCount, elapsed: sec > 0 ? formatElapsed(sec) : '', score: this.data.finishScore,
-      puzzle: { score: this.data.finishPuzzleScore, count: this.data.finishPuzzleCount },
-      achievements: this.data.finishAchievements,
-      keeps: [].concat(this.data.finishStamps || [], this.data.finishMedalList || []),
-    });
-    // xfer-20261207:通关纪念卡跟外观(老主题没有外观 = 仍是银色城瘾标志)
-    const look = this._look ? { style: this._look.style, palette: this._look.palette || '', legacy: !!this._look.legacy } : null;
-    // finale-r7b 原型 fin2 的 World:纪念卡垫在阅读面同一张世界底图上(城市 = 街景静帧)
-    const d = this.data; Object.assign(flip.card, { bg: d.worldBg, city: d.lookCity, credit: d.lookCityCredit });
-    if (!flip.card.cover && d.worldBg) flip.card.cover = d.worldBg;   // 原型 World 也用封面垫底:一张图都没有时正面用同一张底图,不出纯色块
-    this.setData({ finale: Object.assign({ show: true, look }, flip) }); this._chapterShown(true, true);   // r17-L04 结局屏真放出来
-    return true;
-  },
-  closeFinale() {
-    this.setData({ 'finale.show': false }, () => {
-      if (!this.data.showFinish || !this.data.allDone || this.data.isPreview || this.data.isMock) return;
-      const key = this._finishKey();
-      if (this._medalRevealedKey === key) return;
-      this._medalRevealedKey = key;
-      this._openMedalScreen();
-    });
-  },
-  saveFinale() { this.setData({ 'finale.show': false }, () => this.saveFinishCard()); },
   // qx-b3 P7:战报读同一局(runId=本局路线会话),战报页只读,不补完局不发奖。
   // r2-finish 章节完成卡的「用时」:本局跑表到此刻;读不到就不出这一行(不写 0)。
   _gateElapsed() {
@@ -10914,12 +10882,12 @@ Page({
     if (this.data.topicName) q.push('topicName=' + encodeURIComponent(this.data.topicName));
     return q.join('&');
   },
-  openSettlement() {
+  openSettlement(e) {   // z54 Q111c:完成面板的 排行榜 / 评价 / 分享卡 直达结算页那一步(结算页不再串在结局后面)
     if (this.data.isPreview || this.data.isMock || !this.data.allDone) return;
-    const q = this._runQuery(false);
+    const k = e && e.currentTarget && e.currentTarget.dataset.k, q = this._runQuery(false);
     if (!q || this._navLock) return;   // audit AU-B3:成绩 / 战报连点只压一页(锁到这次跳转结束)
     this._navLock = true;
-    wx.navigateTo({ url: '/subpackageJourney/pages/settle/index?' + q, complete: () => { this._navLock = false; } });
+    wx.navigateTo({ url: '/subpackageJourney/pages/settle/index?' + q + (k ? '&step=' + k : ''), complete: () => { this._navLock = false; } });
   },
   openRunReport() {
     if (this.data.isPreview || this.data.isMock) return;

@@ -114,7 +114,7 @@ const { getNodeLevelStyle, buildNodeLevelMarkerStyle } = require('./node-level-s
 // 后台定位开关(与 play 页共用,引用计数收口)。★必须在模块顶层:#750 曾把这行插进 req() 函数体,
 // bgTracker 变成 req 的局部变量,_startReal 一调就 ReferenceError —— 漫游实时定位整条静默死掉。
 const bgTracker = require('../../utils/location/bg-tracker.js');
-const lastLocation = require('../../utils/location/last-location.js');
+const lastLocation = require('../../utils/location/last-location.js'); const { askedLocation } = require('../../utils/location/play-start.js');
 
 // BL-23:兜底坐标与 utils/location/last-location.js 同源;入口地图优先用上次成功定位
 const FALLBACK = { lat: lastLocation.FIXED.latitude, lng: lastLocation.FIXED.longitude };
@@ -3833,6 +3833,11 @@ Page({
   },
 
   toggleGps() {
+    if (this.data.paused) {   // 暂停时不采集:先接着走,再开定位
+      this.togglePause();
+      if (!this.data.paused) this._startReal();
+      return;
+    }
     if (this._realOn) {
       this._stopReal();
       this._syncGoal();
@@ -3876,7 +3881,7 @@ Page({
       goal = buildRoamGoal({
         visitActive: !!(d.visit && d.visit.active),
         poiName: d.visit && d.visit.poi && d.visit.poi.name,
-        gpsEnabled: this._realOn,
+        gpsEnabled: this._realOn || this._gpsHeld(),
         locationError: d.locErr,
         offline: false, // 据点加载失败不展示离线提示,按常规目标显示
         poiEmpty: d.poiEmpty,
@@ -3975,7 +3980,10 @@ Page({
       fail: abandon,
     });
   },
+  /** 暂停时停下的定位,点「继续」要接着开(期间撤回过同意就不算) */
+  _gpsHeld() { return this.data.paused && this._heldGps === bgTracker.revision('roam'); },
   _stopReal() {
+    this._heldGps = null;
     this._sessionStartFix = null;
     this._realAnchor = null;
     bgTracker.release('roam');
@@ -5595,11 +5603,14 @@ Page({
     this._cancelEndHold();
     if (paused) {
       if (this._sessionClock) this._sessionClock.pause();
+      const held = bgTracker.hasOwner('roam') ? bgTracker.revision('roam') : null;
+      this._stopReal(); this._heldGps = held;   // z54 Q111e:暂停就停止读位置
       this._mistBreak();
       this._flushTrackLine();
       this._fitRouteOverview();
     } else {
       if (this._sessionClock) this._sessionClock.resume();
+      if (this._gpsHeld()) this._startReal(true);
       this._enterWalkZoom();
     }
     this.setData({ paused, endHoldPct: 0 }, () => this._syncPlayHud());
@@ -6200,9 +6211,10 @@ Page({
     });
   },
   enableEntryLocation(automatic) {
-    if (this._entryLocating) return;
+    const run = 'entry' + readSession.memberId(getApp());
+    if (this._entryLocating || automatic === true && this._locOk !== run) return;   // z54 Q111e:微信早就授权也要先在这里问过;没答应不读
     this._entryLocating = true;
-    wx.getLocation({ type: 'gcj02',
+    askedLocation(this, run, { type: 'gcj02', why: '用来显示你附近的活动和距离。',
       success: (r) => {
         if (this._unloaded) return;
         // L05-051:存不进也照用这次定位。好的点留在这次,并告诉人没有保存下来。
@@ -6217,8 +6229,8 @@ Page({
         }
       },
       // L05-051:openSetting 只能在点按里调;异步回调里改成弹窗,由「去设置」那一下打开
-      fail: () => {
-        if (this._unloaded || automatic === true) return;
+      fail: (err) => {
+        if (this._unloaded || automatic === true || /cancel$/.test((err && err.errMsg) || '')) return;
         cyModal.show({ title: '需要定位权限', content: '在设置里允许使用位置后，再回来开启定位。', confirmText: '去设置', cancelText: '取消',
           success: (m) => { if (m.confirm) wx.openSetting({ fail() {} }); } });
       },

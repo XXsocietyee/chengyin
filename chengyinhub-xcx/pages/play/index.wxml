@@ -569,7 +569,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   </view>
   </scroll-view>
   <view class="pv-ending__confetti" wx:if="{{previewEnding.real}}"><cy-celebrate event-key="{{previewEnding.in ? 'run-ending' : ''}}" reduced-motion="{{reducedMotion}}" /></view>
-</view><view class="play-back cyb cyb--at pv-ending__back" wx:if="{{previewEnding.show && previewEnding.real}}" style="top:{{chrome.backMid}}px;--cyb-ink:#FFFFFF;--cyb-ink-rgb:255,255,255" bindtap="continueLifeEnding" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view>
+</view><view class="play-back cyb cyb--at pv-ending__back" wx:if="{{previewEnding.show && previewEnding.real}}" style="top:{{chrome.backMid}}px;--cyb-ink:#FFFFFF;--cyb-ink-rgb:255,255,255" bindtap="goBackDetail" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view>
 <!-- 开场(原型 game-intro,2026-09-24):故事主题开局先看这一页;点「开始游戏」淡出,接开机与第一道开场门。
      9-22 删掉的是通用起始页(play-intro,带路线骨架),这一页只给故事主题,内容全来自主题本身。 -->
 <view class="st-intro {{storyIntro.brief ? chapter.atmosphereClass : 'atmosphere--default'}} {{storyIntro.brief ? 'st-intro--brief' : (topicCover || chapter.cover ? 'st-intro--cover' : '')}} {{storyIntro.out ? 'st-intro--out' : ''}}{{storyIntro.brief && lookCity ? ' st-intro--city' : ''}}" style="{{storyIntro.sky}}{{storyIntro.brief && lookCity ? 'background-image:url(' + lookCity + ');background-size:cover;background-position:center;' : (storyIntro.bg ? 'background-image:url(' + storyIntro.bg + ');background-size:100% 100%;' : '')}}" wx:if="{{storyIntro.show}}"><text class="st-intro__credit" wx:if="{{storyIntro.brief && lookCity}}">{{lookCityCredit}}</text>
@@ -1425,10 +1425,10 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 
 <!-- ===================== 章节结算(半屏,用户裁决:非全屏,底部=继续) ===================== -->
 <view class="finmask" catchtouchmove="noop" wx:if="{{showFinish}}" bindtap="{{allDone ? 'noop' : 'closeFinish'}}" aria-role="button" aria-label="关闭完成面板" hover-class="cy-pressed" hover-stay-time="80"></view>
-<scroll-view scroll-y enhanced show-scrollbar="{{false}}" class="finsheet {{allDone && !isPreview && !isMock && topicId ? 'finsheet--two' : ''}}" wx:if="{{showFinish}}" type="list">
+<scroll-view scroll-y="{{!sky}}" enhanced show-scrollbar="{{false}}" class="finsheet {{allDone && !isPreview && !isMock && topicId ? 'finsheet--two' : ''}}" wx:if="{{showFinish}}" type="list">
   <!-- 2026-10-28 业主定稿(claude.ai/artifact/DF1tPhSNWFrzQhDu8hoUAy):整屏深色,NRC 跑步总结顺序 —— 地图 → 标题 → 大数字 → 成绩行 → 分组卡 → 一颗按钮 -->
   <!-- 第九轮 m2 第 3 项:路线分享卡(原型 m-card2)。有路线时代替上面的地图盒 -->
-  <view class="finsheet__shade" wx:if="{{routeCard.on && !newLifeOS.show}}" hidden="{{finale.show}}" style="height:{{chrome.contentTop}}px"></view><view class="finsheet__card finsheet__card--route" wx:if="{{routeCard.on && !newLifeOS.show}}" hidden="{{finale.show}}">
+  <view class="finsheet__shade" wx:if="{{routeCard.on && !newLifeOS.show}}" style="height:{{chrome.contentTop}}px"></view><view class="finsheet__card finsheet__card--route" wx:if="{{routeCard.on && !newLifeOS.show}}">
   <!-- r2-finish s0-b8-u08-01(业主「怎么感觉这么乱呢」):有路线卡时标题行提到最上,卡片在下;卡上已有距离/用时/站数,下面不再重复大数字 -->
   <view class="finsheet__top">
     <template is="finishHeader" data="{{finishDateLabel, allDone, topicCompleted, topicName, chapter, finishResult}}" />
@@ -1458,30 +1458,6 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   <view class="finsheet__head" wx:if="{{!routeCard.on || newLifeOS.show}}">
     <template is="finishHeader" data="{{finishDateLabel, allDone, topicCompleted, topicName, chapter, finishResult}}" />
   </view>
-  <!-- r17 L12:下一条路线紧跟分享卡(有路线卡时在卡下,没有时在标题下),再下面是战绩格与结局图鉴 -->
-  <view class="finish-route-recommendation" wx:if="{{finishRouteRecommendation}}" bindtap="goFinishRouteRecommendation" data-k="topic" aria-role="button" aria-label="查看路线{{finishRouteRecommendation.title}}并购票" hover-class="cy-pressed" hover-stay-time="80">
-    <image wx:if="{{finishRouteRecommendation.cover}}" class="finish-route-recommendation__cover" src="{{img.fit(finishRouteRecommendation.cover, imgCtx, 'thumb', true)}}" data-raw="{{finishRouteRecommendation.cover}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" />
-    <view class="finish-route-recommendation__body">
-      <view class="finish-route-recommendation__eyebrow">下一条路线</view>
-      <view class="finish-route-recommendation__title">{{finishRouteRecommendation.title}}</view>
-      <view class="finish-route-recommendation__meta" wx:if="{{finishRouteRecommendation.meta}}">{{finishRouteRecommendation.meta}}</view>
-    </view>
-    <view class="finish-route-recommendation__action">
-      <text wx:if="{{finishRouteRecommendation.offerText}}" class="finish-route-recommendation__offer">{{finishRouteRecommendation.offerText}}</text>
-      <text wx:if="{{finishRouteRecommendation.priceText}}">{{finishRouteRecommendation.priceText}}<text wx:if="{{finishRouteRecommendation.listText}}" class="finish-route-recommendation__list"> {{finishRouteRecommendation.listText}}</text></text>
-      <view class="finish-route-recommendation__go"><text>查看票价并购票</text><cy-icon name="arrow-right" size="24" /></view>
-    </view>
-  </view>
-  <view class="finish-route-recommendation" wx:if="{{finishPassOffer}}" bindtap="goFinishRouteRecommendation" data-k="pass" aria-role="button" aria-label="{{finishPassOffer.title}} {{finishPassOffer.priceText}}" hover-class="cy-pressed" hover-stay-time="80">
-    <view class="finish-route-recommendation__body">
-      <view class="finish-route-recommendation__title">{{finishPassOffer.title}}</view>
-      <view class="finish-route-recommendation__meta">{{finishPassOffer.meta}}</view>
-    </view>
-    <view class="finish-route-recommendation__action">
-      <view class="finish-route-recommendation__go"><text>{{finishPassOffer.priceText}}</text><cy-icon name="arrow-right" size="24" /></view>
-    </view>
-  </view>
-  <finish-loop wx:if="{{finishLoop}}" grid="{{finishLoop.grid}}" gallery="{{finishLoop.gallery}}" rating="{{finishLoop.rating}}" bind:copy="copyShareGrid" />
   <!-- mode2:探索值/徽章数是经典定向的读数(且 total×12 写死),探店日只报真事实 —— 核销与集章 -->
   <view class="finsheet__grid" wx:if="{{mode!=2}}">
     <view class="fst fst--hero" wx:if="{{doneCount > 0}}"><cy-icon class="fst__ic" name="pin-solid" size="36" /><text class="fst__v">{{doneCount}}</text><text class="fst__l">点亮站点</text></view>
@@ -1489,26 +1465,16 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     <view class="fst fst--s fst--dup" wx:if="{{reviewDistance}}"><text class="fst__v">{{reviewDistance}} km</text><text class="fst__l">距离</text></view>
     <view class="fst fst--s" wx:if="{{finishPuzzleCount}}"><text class="fst__v">{{finishPuzzleScore}}</text><text class="fst__l">解谜分</text><text class="fst__sub" wx:if="{{finishPuzzleBest > 0}}">个人最佳 {{finishPuzzleBest}}</text></view>
   </view>
-  <view class="finsheet__game-ending" wx:if="{{gameModule.story.ending || finishEnding}}">
-    <text class="finsheet__game-ending-k">本局结局</text>
-    <text class="finsheet__game-ending-title">{{gameModule.story.ending ? gameModule.story.ending.title : finishEnding.title}}</text>
-    <text class="finsheet__game-ending-copy">{{gameModule.story.ending.summary}}</text>
+  <view class="finsheet__grid" wx:if="{{mode==2}}">
+    <view class="fst fst--hero"><cy-icon class="fst__ic" name="check" size="36" /><text class="fst__v">{{doneCount}}/{{total}}</text><text class="fst__l">到访完成</text></view>
+    <view class="fst"><cy-icon class="fst__ic" name="walk" size="36" /><text class="fst__v">{{finishStamps.length}}</text><text class="fst__l">本期足迹</text></view>
   </view>
-  <!-- 角色 Cast v1 · E6「他们怎么看你」:书页式,名字在页边,每人一句收尾 + 五格信任;脚注说这是谁的结局 -->
-  <view class="castend" wx:if="{{cast.on && cast.ending}}">
-    <view class="castend__h">他们怎么看你</view>
-    <view class="castend__row" wx:for="{{cast.ending.rows}}" wx:key="id">
-      <text class="castend__who">{{item.name}}</text>
-      <view class="castend__line cy-story-hand" wx:if="{{item.line}}">{{item.line}}</view>
-      <view class="castend__ticks" aria-role="img" aria-label="{{item.name}}的信任"><view wx:for="{{item.ticks}}" wx:for-item="t" wx:key="i" class="castend__tick {{t.on ? 'is-on' : ''}}" style="{{t.on ? 'background:' + item.color : ''}}"></view></view>
-    </view>
-    <view class="castend__foot" wx:if="{{cast.ending.foot}}">{{cast.ending.foot}}</view>
-  </view>
-  <view class="finsheet__game-ending" wx:if="{{stageEnd && !allDone}}">
-    <text class="finsheet__game-ending-k">这一章</text>
-    <text class="finsheet__game-ending-copy" wx:for="{{stageEnd.changed}}" wx:key="*this">{{item}}</text>
-    <text class="finsheet__game-ending-title" wx:if="{{stageEnd.open}}">{{stageEnd.open}}</text>
-  </view>
+  <!-- z54 业主「结算一屏不滚」:路线卡 / 大数字 / 主按钮常驻;其余分 战绩 / 故事 / 手记 / 下一站 四页,「查看全部」把这一页在同一屏拉成半屏,不删内容 -->
+  <view class="fin-tabs" aria-role="tablist"><view class="fin-tab {{finTab === 'rec' ? 'is-on' : ''}}" data-k="rec" bindtap="onFinTab" aria-role="tab" aria-selected="{{finTab === 'rec'}}" hover-class="cy-pressed" hover-stay-time="80">战绩</view><view class="fin-tab {{finTab === 'story' ? 'is-on' : ''}}" wx:if="{{gameModule.story.ending || finishEnding || (cast.on && cast.ending) || (stageEnd && !allDone) || branchPath.length || newLifeOS.show || endingError}}" data-k="story" bindtap="onFinTab" aria-role="tab" aria-selected="{{finTab === 'story'}}" hover-class="cy-pressed" hover-stay-time="80">故事</view><view class="fin-tab {{finTab === 'log' ? 'is-on' : ''}}" wx:if="{{finishPhotos.length || themeBag.result || canReplayJournal || (mode==2 && finishStamps.length)}}" data-k="log" bindtap="onFinTab" aria-role="tab" aria-selected="{{finTab === 'log'}}" hover-class="cy-pressed" hover-stay-time="80">手记</view><view class="fin-tab {{finTab === 'next' ? 'is-on' : ''}}" wx:if="{{finishRouteRecommendation || finishPassOffer}}" data-k="next" bindtap="onFinTab" aria-role="tab" aria-selected="{{finTab === 'next'}}" hover-class="cy-pressed" hover-stay-time="80">下一站</view></view>
+  <view class="fin-pane {{finAll ? 'is-all' : ''}}"><view class="fin-pane__hd" wx:if="{{finAll}}"><text>{{finTab === 'story' ? '故事' : finTab === 'log' ? '手记' : finTab === 'next' ? '下一站' : '战绩'}}</text><view class="fin-pane__x" bindtap="closeFinAll" aria-role="button" aria-label="收起" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="36" /></view></view>
+  <scroll-view class="fin-pane__sc" scroll-y="{{finAll}}" type="list" enhanced show-scrollbar="{{false}}">
+  <view hidden="{{finTab !== 'rec'}}">
+  <finish-loop wx:if="{{finishLoop}}" grid="{{finishLoop.grid}}" gallery="{{finishLoop.gallery}}" rating="{{finishLoop.rating}}" bind:copy="copyShareGrid" />
   <!-- 2026-12-07 原型结算单:逐站结果(服务端战报 nodes;没给就不出) -->
   <view class="fsec" wx:if="{{finishRecap.length}}">
     <view class="fsec__h">每一站</view>
@@ -1550,15 +1516,45 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       </view>
     </view>
   </view>
-  <view class="finsheet__grid" wx:if="{{mode==2}}">
-    <view class="fst fst--hero"><cy-icon class="fst__ic" name="check" size="36" /><text class="fst__v">{{doneCount}}/{{total}}</text><text class="fst__l">到访完成</text></view>
-    <view class="fst"><cy-icon class="fst__ic" name="walk" size="36" /><text class="fst__v">{{finishStamps.length}}</text><text class="fst__l">本期足迹</text></view>
-  </view>
   <!-- 文档二 L5 A p-finish:RPG 小结(主题开着 d20 才有),同一 .finsheet__grid 三格 -->
   <view class="finsheet__grid" wx:if="{{!allDone && hudChar && hudChar.state === 'ok' && hudRpg.length}}">
     <view class="fst" wx:for="{{hudRpg}}" wx:key="key"><cy-icon class="fst__ic" name="{{item.icon}}" size="36" /><text class="fst__v">{{item.value}}</text><text class="fst__l">{{item.label}}</text></view>
   </view>
   <view class="finsheet__retry" wx:if="{{!allDone && hudChar && hudChar.state === 'error'}}">本章小结暂时没有读到。<text class="finsheet__retry-act" bindtap="loadHudCharacter" hover-class="cy-pressed" hover-stay-time="80">重试</text></view>
+  <!-- 文档二 L5 A p-finish:章节结算打开全屏本局成绩;名次在右边,公示期内写「暂列」(B8) -->
+  <view class="finish-journal-entry" wx:if="{{!allDone && mode == 1 && sessStats && sessStats.state === 'ok'}}" bindtap="openScoreOverlay" aria-role="button" aria-label="本局成绩" hover-class="cy-pressed" hover-stay-time="80">
+    <view><text class="finish-journal-entry__title">本局成绩</text></view>
+    <text class="fje-v" wx:if="{{sessStats.rank}}">{{sessStats.provisional ? '暂列' : ''}}第 {{sessStats.rank}} 名</text>
+    <cy-icon name="arrow-right" size="28" />
+  </view>
+  <!-- qx-b3 P7:本局战报(只读),runId 用本局路线会话 -->
+  <view class="finish-journal-entry" wx:if="{{!isPreview && !isMock}}" bindtap="openRunReport" aria-role="button" aria-label="本局战报" hover-class="cy-pressed" hover-stay-time="80">
+    <view><text class="finish-journal-entry__title">本局战报</text></view>
+    <cy-icon name="arrow-right" size="28" />
+  </view>
+  <cy-play-report wx:if="{{(allDone || topicCompleted) && !isPreview && !isMock && topicId}}" mode="survey" topic-id="{{topicId + ''}}" run-id="{{routeSessionId ? routeSessionId + '' : ''}}" chapter-id="{{chapter.id ? chapter.id + '' : ''}}" data-s="survey" bind:report="openPlayReport" /><!-- r17-L22 c6 P1-6 局后一题 -->
+  </view>
+  <view hidden="{{finTab !== 'story'}}">
+  <view class="finsheet__game-ending" wx:if="{{gameModule.story.ending || finishEnding}}">
+    <text class="finsheet__game-ending-k">本局结局</text>
+    <text class="finsheet__game-ending-title">{{gameModule.story.ending ? gameModule.story.ending.title : finishEnding.title}}</text>
+    <text class="finsheet__game-ending-copy">{{gameModule.story.ending.summary}}</text>
+  </view>
+  <!-- 角色 Cast v1 · E6「他们怎么看你」:书页式,名字在页边,每人一句收尾 + 五格信任;脚注说这是谁的结局 -->
+  <view class="castend" wx:if="{{cast.on && cast.ending}}">
+    <view class="castend__h">他们怎么看你</view>
+    <view class="castend__row" wx:for="{{cast.ending.rows}}" wx:key="id">
+      <text class="castend__who">{{item.name}}</text>
+      <view class="castend__line cy-story-hand" wx:if="{{item.line}}">{{item.line}}</view>
+      <view class="castend__ticks" aria-role="img" aria-label="{{item.name}}的信任"><view wx:for="{{item.ticks}}" wx:for-item="t" wx:key="i" class="castend__tick {{t.on ? 'is-on' : ''}}" style="{{t.on ? 'background:' + item.color : ''}}"></view></view>
+    </view>
+    <view class="castend__foot" wx:if="{{cast.ending.foot}}">{{cast.ending.foot}}</view>
+  </view>
+  <view class="finsheet__game-ending" wx:if="{{stageEnd && !allDone}}">
+    <text class="finsheet__game-ending-k">这一章</text>
+    <text class="finsheet__game-ending-copy" wx:for="{{stageEnd.changed}}" wx:key="*this">{{item}}</text>
+    <text class="finsheet__game-ending-title" wx:if="{{stageEnd.open}}">{{stageEnd.open}}</text>
+  </view>
   <!-- 站末分支图(契约 §3.3):只画「你走过的路」,别人的比例不做。没有走向记录时整块不渲染。 -->
   <view class="branchpath" wx:if="{{branchPath.length}}">
     <view class="branchpath__k">你走过的路</view>
@@ -1572,11 +1568,6 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         </view>
         <text class="branchpath__meta" wx:if="{{item.at}}">{{item.at}}</text>
       </view>
-    </view>
-  </view>
-  <view class="finsheet__stamplist" wx:if="{{mode==2 && finishStamps.length}}">
-    <view class="finsheet__stampline" wx:for="{{finishStamps}}" wx:key="nodeId">
-      <cy-icon name="check" size="26" /><text>{{item.name}}</text>
     </view>
   </view>
   <view class="newos" wx:if="{{newLifeOS.show}}">
@@ -1606,6 +1597,9 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       </view>
     </view>
   </view>
+  <view class="finsheet__retry" wx:if="{{endingError}}">城市故事暂未加载，不影响本次足迹。<text class="finsheet__retry-act" bindtap="retryEnding" hover-class="cy-pressed" hover-stay-time="80">重新加载</text></view>
+  </view>
+  <view hidden="{{finTab !== 'log'}}">
   <view class="finish-photos-title" wx:if="{{finishPhotos.length}}">我的旅途照片</view>
   <scroll-view class="finish-stamps" wx:if="{{finishPhotos.length}}" scroll-x enable-flex enhanced show-scrollbar="{{false}}" id="finishStampRail" data-snap="166" data-snap-item="finish-stamp" bindscroll="onRail" binddragstart="onRail" binddragend="onRail" type="list">
     <view class="finish-stamp" wx:for="{{finishPhotos}}" wx:key="nodeId">
@@ -1626,31 +1620,50 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     </view>
     <cy-icon name="arrow-right" size="28" />
   </view>
-  <!-- 文档二 L5 A p-finish:章节结算打开全屏本局成绩;名次在右边,公示期内写「暂列」(B8) -->
-  <view class="finish-journal-entry" wx:if="{{!allDone && mode == 1 && sessStats && sessStats.state === 'ok'}}" bindtap="openScoreOverlay" aria-role="button" aria-label="本局成绩" hover-class="cy-pressed" hover-stay-time="80">
-    <view><text class="finish-journal-entry__title">本局成绩</text></view>
-    <text class="fje-v" wx:if="{{sessStats.rank}}">{{sessStats.provisional ? '暂列' : ''}}第 {{sessStats.rank}} 名</text>
-    <cy-icon name="arrow-right" size="28" />
+  <view class="finsheet__stamplist" wx:if="{{mode==2 && finishStamps.length}}">
+    <view class="finsheet__stampline" wx:for="{{finishStamps}}" wx:key="nodeId">
+      <cy-icon name="check" size="26" /><text>{{item.name}}</text>
+    </view>
   </view>
-  <!-- qx-b3 P7:本局战报(只读),runId 用本局路线会话 -->
-  <view class="finish-journal-entry" wx:if="{{!isPreview && !isMock}}" bindtap="openRunReport" aria-role="button" aria-label="本局战报" hover-class="cy-pressed" hover-stay-time="80">
-    <view><text class="finish-journal-entry__title">本局战报</text></view>
-    <cy-icon name="arrow-right" size="28" />
   </view>
-  <cy-play-report wx:if="{{(allDone || topicCompleted) && !isPreview && !isMock && topicId}}" mode="survey" topic-id="{{topicId + ''}}" run-id="{{routeSessionId ? routeSessionId + '' : ''}}" chapter-id="{{chapter.id ? chapter.id + '' : ''}}" data-s="survey" bind:report="openPlayReport" /><!-- r17-L22 c6 P1-6 局后一题 -->
-  <view class="finsheet__retry" wx:if="{{endingError}}">城市故事暂未加载，不影响本次足迹。<text class="finsheet__retry-act" bindtap="retryEnding" hover-class="cy-pressed" hover-stay-time="80">重新加载</text></view>
+  <view hidden="{{finTab !== 'next'}}">
+  <view class="finish-route-recommendation" wx:if="{{finishRouteRecommendation}}" bindtap="goFinishRouteRecommendation" data-k="topic" aria-role="button" aria-label="查看路线{{finishRouteRecommendation.title}}并购票" hover-class="cy-pressed" hover-stay-time="80">
+    <image wx:if="{{finishRouteRecommendation.cover}}" class="finish-route-recommendation__cover" src="{{img.fit(finishRouteRecommendation.cover, imgCtx, 'thumb', true)}}" data-raw="{{finishRouteRecommendation.cover}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" />
+    <view class="finish-route-recommendation__body">
+      <view class="finish-route-recommendation__eyebrow">下一条路线</view>
+      <view class="finish-route-recommendation__title">{{finishRouteRecommendation.title}}</view>
+      <view class="finish-route-recommendation__meta" wx:if="{{finishRouteRecommendation.meta}}">{{finishRouteRecommendation.meta}}</view>
+    </view>
+    <view class="finish-route-recommendation__action">
+      <text wx:if="{{finishRouteRecommendation.offerText}}" class="finish-route-recommendation__offer">{{finishRouteRecommendation.offerText}}</text>
+      <text wx:if="{{finishRouteRecommendation.priceText}}">{{finishRouteRecommendation.priceText}}<text wx:if="{{finishRouteRecommendation.listText}}" class="finish-route-recommendation__list"> {{finishRouteRecommendation.listText}}</text></text>
+      <view class="finish-route-recommendation__go"><text>查看票价并购票</text><cy-icon name="arrow-right" size="24" /></view>
+    </view>
+  </view>
+  <view class="finish-route-recommendation" wx:if="{{finishPassOffer}}" bindtap="goFinishRouteRecommendation" data-k="pass" aria-role="button" aria-label="{{finishPassOffer.title}} {{finishPassOffer.priceText}}" hover-class="cy-pressed" hover-stay-time="80">
+    <view class="finish-route-recommendation__body">
+      <view class="finish-route-recommendation__title">{{finishPassOffer.title}}</view>
+      <view class="finish-route-recommendation__meta">{{finishPassOffer.meta}}</view>
+    </view>
+    <view class="finish-route-recommendation__action">
+      <view class="finish-route-recommendation__go"><text>{{finishPassOffer.priceText}}</text><cy-icon name="arrow-right" size="24" /></view>
+    </view>
+  </view>
+  </view>
+  </scroll-view>
+  <view class="fin-pane__more" wx:if="{{!finAll}}" bindtap="openFinAll" aria-role="button" aria-label="查看全部" hover-class="cy-pressed" hover-stay-time="80">查看全部</view></view>
   <!-- r2-finish:底部按钮固定在实底托盘上(内容不再从按钮下面露出来);整局走完时多一颗「查看结算」进结算流程(总览 → 排行榜 → 评价 → 分享) -->
   <view class="finsheet__pad" wx:if="{{allDone && !isPreview && !isMock && topicId}}"></view>
   <view class="finsheet__dock {{allDone && !isPreview && !isMock && topicId ? 'finsheet__dock--two' : ''}}"></view>
-  <view class="finsheet__settle" wx:if="{{allDone && !isPreview && !isMock && topicId}}" bindtap="openSettlement" aria-role="button" aria-label="查看成绩" hover-class="cy-pressed" hover-stay-time="80">查看成绩</view>
+  <view class="finsheet__settle" wx:if="{{allDone && !isPreview && !isMock && topicId}}"><view class="finsheet__sb" data-k="rank" bindtap="openSettlement" aria-role="button" aria-label="排行榜" hover-class="cy-pressed" hover-stay-time="80">排行榜</view><view class="finsheet__sb" data-k="rate" bindtap="openSettlement" aria-role="button" aria-label="评价" hover-class="cy-pressed" hover-stay-time="80">评价</view><view class="finsheet__sb" data-k="share" bindtap="openPSheet" aria-role="button" aria-label="生成分享卡" hover-class="cy-pressed" hover-stay-time="80">分享卡</view></view>
   <view class="finsheet__cta" bindtap="closeFinish" aria-role="button" aria-label="{{allDone ? '完成' : '继续'}}" hover-class="cy-pressed" hover-stay-time="80">{{allDone ? '完成' : '继续'}}</view>
-</scroll-view><view class="finsheet__band" wx:if="{{sky && showFinish && routeCard.on && !newLifeOS.show}}" hidden="{{finale.show}}" style="height:{{chrome.contentTop}}px"></view>
+</scroll-view><view class="finsheet__band" wx:if="{{sky && showFinish && routeCard.on && !newLifeOS.show}}" style="height:{{chrome.contentTop}}px"></view><view class="play-back cyb cyb--at pv-ending__back" wx:if="{{showFinish && previewEnding.real}}" style="top:{{chrome.backMid}}px;z-index:122;--cyb-ink:#FFFFFF;--cyb-ink-rgb:255,255,255;--cyb-bg:rgba(0,0,0,.36)" bindtap="backToEnding" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view>
 
 <!-- v13 通关勋章页(业主 2026-10-22):整个主题走完时盖在完成面板上面;「查看记录」露出下面的完成面板 -->
 <cy-medal-screen show="{{showFinish && medalScreen.show}}" items="{{medalScreen.items}}" title="{{medalScreen.title}}" sub="{{medalScreen.sub}}"
   stats="{{medalScreen.stats}}" record="{{medalScreen.record}}" back-top="{{chrome.backMid}}" reduced-motion="{{reducedMotion}}"
   bind:close="closeFinish" bind:primary="saveFinishCard" bind:secondary="onMedalRecords" />
-<cy-chapter-flip wx:if="{{showFinish && finale.show}}" mode="finale" faces="{{finale.faces}}" info="{{finale.info}}" look="{{finale.look}}" card="{{finale.card}}" class="{{sky ? 'cf-host cf-host--fin' : ''}}" reduced-motion="{{reducedMotion}}" recap-host bind:continue="closeFinale" bind:save="openPSheet" bind:recap="openPSheet" data-k="share" /><view class="play-back cyb cyb--at {{lookClass}}" wx:if="{{showFinish && finale.show}}" style="top:{{chrome.backMid}}px;z-index:321" bindtap="closeFinale" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view><xmas-finale wx:if="{{showFinish && xmasFinale.show}}" info="{{xmasFinale}}" reduced-motion="{{reducedMotion}}" bind:close="closeXmasFinale" bind:gold="onCarolGold" bind:replay="onCarolReplay" id="xmasFinale" />
+<xmas-finale wx:if="{{showFinish && xmasFinale.show}}" info="{{xmasFinale}}" reduced-motion="{{reducedMotion}}" bind:close="closeXmasFinale" bind:gold="onCarolGold" bind:replay="onCarolReplay" id="xmasFinale" />
 
 <!-- 终章结局信(mode2,弧形叙事布局) -->
 <view class="ending" wx:if="{{ending.show}}">
@@ -1770,8 +1783,8 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <cy-back-guard show="{{sheet.show}}" bind:back="closeSheet" /><cy-back-guard show="{{advancedPlay.show && !advancedPlay.inline && !playKit.show && screen !== 'gamePlay'}}" bind:back="onAdvancedClose" /><cy-back-guard show="{{screen === 'gamePlay'}}" bind:back="closeGame" /><!-- routes16 四轮(安卓真机:站点卡 / 题里按返回直接退回票夹):手写的站点卡、弹层玩法、老任务页都没有自带守卫,整页守卫又给它们让位 ⇒ 没人接返回键。站点卡 = 关卡;玩法 = 关回故事 -->
 <cy-back-guard show="{{playKit.show || (journeyCheck.show && journeyCheck.present !== 'inline')}}" bind:back="onGameStageBack" /><!-- 岔路弹窗开着时系统返回 = 点卡外「先不选，回到故事」 -->
 <!-- AUDIT-SYSTEM:故事页的侧滑 / 安卓返回键与左上返回钮同一出口 —— 先问「回到主题列表？」(原型 core.js leaveConfirm 是唯一出口)。条件 = .rd-back 显示条件 + 别的守卫 / 弹窗都没开。 -->
-<cy-back-guard show="{{previewEnding.show && previewEnding.real}}" bind:back="continueLifeEnding" /><cy-back-guard show="{{heroBox.show}}" bind:back="closeHeroPic" /><cy-back-guard show="{{album.show}}" bind:back="closeAlbum" /><cy-back-guard show="{{showFinish && finale.show}}" bind:back="closeFinale" /><!-- routes16 五轮:大图 / 相册也没有自带守卫,按返回 = 关这一层;BUG-21:纪念卡(z320)同理,返回 = 收起纪念卡回结算(整页守卫的确认框 z135 压在它下面,看不见) -->
-<cy-back-guard show="{{!loading && !isPreview && !storyMap && !(advancedPlay.show && !advancedPlay.inline) && !album.show && !heroBox.show && screen !== 'gamePlay' && !playKit.show && !leavePop.show && !leavePop.leaving && !sceneCurrent && !hero.show && !chapStory.show && !shopNpc.show && !themeBackpackOpen && !sheet.show && !(showFinish && finale.show) && !previewEnding.show && !xmasFinale.show}}" bind:back="openLeaveConfirm" /><!-- routes16 真机:不只故事流 —— 地图、站点卡收起后、故事里正开着的内嵌站、没外观的路线,安卓返回键也先问「回到主题列表？」;五轮:章节封面 / 章节门、路线飞越卡、结算页也不再让位(它们没有自带守卫,确认框 z135 压在它们上面) -->
+<cy-back-guard show="{{previewEnding.show && previewEnding.real}}" bind:back="goBackDetail" /><cy-back-guard show="{{showFinish && previewEnding.real && !finAll}}" bind:back="backToEnding" /><cy-back-guard show="{{showFinish && finAll}}" bind:back="closeFinAll" /><cy-back-guard show="{{heroBox.show}}" bind:back="closeHeroPic" /><cy-back-guard show="{{album.show}}" bind:back="closeAlbum" /><!-- routes16 五轮:大图 / 相册也没有自带守卫,按返回 = 关这一层;BUG-21:纪念卡(z320)同理,返回 = 收起纪念卡回结算(整页守卫的确认框 z135 压在它下面,看不见) -->
+<cy-back-guard show="{{!loading && !isPreview && !storyMap && !(advancedPlay.show && !advancedPlay.inline) && !album.show && !heroBox.show && screen !== 'gamePlay' && !playKit.show && !leavePop.show && !leavePop.leaving && !sceneCurrent && !hero.show && !chapStory.show && !shopNpc.show && !themeBackpackOpen && !sheet.show && !previewEnding.show && !xmasFinale.show}}" bind:back="openLeaveConfirm" /><!-- routes16 真机:不只故事流 —— 地图、站点卡收起后、故事里正开着的内嵌站、没外观的路线,安卓返回键也先问「回到主题列表？」;五轮:章节封面 / 章节门、路线飞越卡、结算页也不再让位(它们没有自带守卫,确认框 z135 压在它们上面) -->
 <!-- L01-123:12 个场景原来各抄一份 dim / 半屏 / 抓手 / 关闭 / 标题外壳;现在一个宿主一份外壳,里面按 sceneCurrent.id 挂对应场景 -->
 <view class="play-scene-host {{sky ? 'is-sky' : ''}}" wx:if="{{sceneCurrent && psheetScene.has(sceneCurrent.id)}}" catchtouchmove="blockSceneTouch">
 <view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="关闭{{sceneCurrent.title}}" hover-class="cy-pressed" hover-stay-time="80"></view>
@@ -2103,7 +2116,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 
 <wxs module="plim">module.exports = { head: function (a, n) { return a ? a.slice(0, n) : []; }, end: function (a) { var l = a && a.length ? a[a.length - 1] : null; return !l || ["game", "kit", "journeyCheck", "choice"].indexOf(l.kind) < 0 || !!l.done; } };</wxs>
 <!-- r17-L22 c6 P1-1/P1-2:章末与结局的「遇到问题」小旗(返回钮右侧)(Duolingo 式,每一屏同一位置),和工具菜单那一行打开同一张半屏 -->
-<view class="rpt-flag" wx:if="{{topicId && !isPreview && !isMock && !rpt.show && ((chapterFull && chapterGate.show && !chapterGate.held && chapterGate.endInfo) || (showFinish && (finale.show || xmasFinale.show)))}}" style="top:{{chrome.backMid}}px" data-s="{{showFinish ? 'finale' : 'chapter_end'}}" bindtap="openPlayReport" aria-role="button" aria-label="遇到问题" hover-class="cy-pressed" hover-stay-time="80">遇到问题</view>
+<view class="rpt-flag" wx:if="{{topicId && !isPreview && !isMock && !rpt.show && ((chapterFull && chapterGate.show && !chapterGate.held && chapterGate.endInfo) || (showFinish && xmasFinale.show) || (previewEnding.show && previewEnding.real))}}" style="top:{{chrome.backMid}}px{{previewEnding.show ? ';--lk-ink:#FFFFFF;--lk-ink-rgb:255,255,255' : ''}}" data-s="{{showFinish || previewEnding.show ? 'finale' : 'chapter_end'}}" bindtap="openPlayReport" aria-role="button" aria-label="遇到问题" hover-class="cy-pressed" hover-stay-time="80">遇到问题</view>
 <cy-play-report wx:if="{{rpt.show}}" show="{{rpt.show}}" topic-id="{{topicId + ''}}" run-id="{{routeSessionId ? routeSessionId + '' : ''}}" node-id="{{rpt.nodeId}}" chapter-id="{{rpt.chapterId}}" surface="{{rpt.surface}}" bind:close="closePlayReport" />
 <!-- z51 Skyline 扫查(类 1):.play 铺满且 overflow:hidden,Skyline 下它里面的层(不管 z-index 多大)都压不过它之后的根兄弟 —— 整屏玩法 #playKit、拍照审核、相册、判定屏、剧情页、提示弹窗(hp-host)。
      确认框(「查看将消耗 N 积分」「跳过这一关」、相机被拒「去设置」、相册「查看/重试审核」)与轻提示原来都在 .play 里,开在这些层底下看不见、点不到。

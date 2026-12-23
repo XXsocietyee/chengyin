@@ -36,7 +36,7 @@ test('结局:顶上只留胶囊那一行(padding-top = contentTop)、勋章区�
   const w = read('pages/play/index.wxml');
   assert.match(w, /style="padding-top:\{\{previewEnding\.real \? chrome\.contentTop \+ 'px' :/);
   assert.doesNotMatch(w, /pv-ending__spk|<cy-frames/, '结局不再叠闪光 / 玻璃序列帧')
-  assert.match(w, /<view class="play-back cyb cyb--at pv-ending__back" wx:if="\{\{previewEnding\.show && previewEnding\.real\}\}" style="top:\{\{chrome\.backMid\}\}px;[^"]*" bindtap="continueLifeEnding" aria-role="button" aria-label="返回"/);
+  assert.match(w, /<view class="play-back cyb cyb--at pv-ending__back" wx:if="\{\{previewEnding\.show && previewEnding\.real\}\}" style="top:\{\{chrome\.backMid\}\}px;[^"]*" bindtap="goBackDetail" aria-role="button" aria-label="返回"/);   // z54 Q111c:结局 ‹ = 离开(完成面板的 ‹ 才回结局)
   const css = read('pages/play/index.wxss');
   assert.match(css, /\.play--sky \.pv-ending__hero\{ height:22vh;/);
   assert.match(css, /\.play--sky \.pv-ending__medal\{ width:18vh; height:18vh; \}/);
@@ -45,9 +45,9 @@ test('结局:顶上只留胶囊那一行(padding-top = contentTop)、勋章区�
   assert.match(css, /\.play--sky \.pv-ending__back\{ --sky-back:url\("data:image\/svg\+xml,[^"]*%23FFFFFF/);
 });
 
-test('结局:第一下安卓返回 = ‹ = 继续;整页离开守卫给结局和圣诞收尾页让位(确认框原来压在它们下面看不见)', () => {
+test('结局:第一下安卓返回 = ‹ = 离开(z54 Q111c 两屏链:完成面板返回才回结局);整页离开守卫给结局和圣诞收尾页让位(确认框原来压在它们下面看不见)', () => {
   const w = read('pages/play/index.wxml');
-  assert.match(w, /<cy-back-guard show="\{\{previewEnding\.show && previewEnding\.real\}\}" bind:back="continueLifeEnding" \/>/);
+  assert.match(w, /<cy-back-guard show="\{\{previewEnding\.show && previewEnding\.real\}\}" bind:back="goBackDetail" \/>/);
   const leave = /<cy-back-guard show="\{\{([^}]*)\}\}" bind:back="openLeaveConfirm" \/>/.exec(w)[1];
   assert.ok(leave.includes('!previewEnding.show'));
   assert.ok(leave.includes('!xmasFinale.show'));
@@ -75,3 +75,35 @@ test('结局一屏预算:375×667(iPhone SE,contentTop 76px)上最长的组合(�
   const total = Object.values(parts).reduce((a, b) => a + b, 0);
   assert.ok(total <= 667, '合计 ' + total.toFixed(0) + 'px');
 });
+
+test('z54 Q111c 结局链两屏:完成面板 ‹ / 返回回结局,「继续」再进;排行榜 / 评价直达结算页那一步,分享卡开页内分享卡;徽章没配图用结局那张真图', () => {
+  const pops = require('../../pages/play/utils/play-stage-pops.js')
+  const m = typeof pops.methods === 'function' ? pops.methods() : pops.methods
+  const page = Object.assign({ data: { showFinish: true, previewEnding: { show: false, real: true, off: 'gone' } }, sets: [] }, m, {
+    _hideFinish(cb) { this.data.showFinish = false; cb() }, _syncStatusBar() { this.synced = true },
+    setData(o, cb) { this.sets.push(o); Object.keys(o).forEach((k) => { const [a, b] = k.split('.'); if (b) this.data[a][b] = o[k]; else this.data[a] = o[k] }); if (cb) cb() },
+  })
+  page.backToEnding()
+  assert.equal(page.data.showFinish, false); assert.equal(page.data.previewEnding.show, true); assert.equal(page.data.previewEnding.off, ''); assert.ok(page.synced)
+  const js = read('pages/play/index.js')
+  assert.match(js, /continueLifeEnding\(\) \{/, '结局「继续」照旧进完成面板(openFinish)')
+  assert.match(js, /photo: \(\(this\.data\.previewEnding \|\| \{\}\)\.medal \|\| \{\}\)\.img, theme:/)
+  const { buildFinishMedals } = require('../../pages/play/utils/finish-medals.js')
+  const list = buildFinishMedals({ allDone: true, reward: { finishMedalName: '守字人' }, theme: [{ id: 1, name: '有图', img: 'https://x/m.png' }], photo: 'https://x/cover.jpg' })
+  assert.deepEqual(list.map((x) => x.img), ['https://x/cover.jpg', 'https://x/m.png'], '配了图的不换')
+  assert.equal(buildFinishMedals({ allDone: true, reward: { finishMedalName: '守字人' } })[0].img, '', '没给真图就照旧(主视觉回落字形)')
+  const css = read('pages/playkit/components/finish-medals/index.wxss')
+  assert.match(css, /\.ms__hex \{[^}]*border-radius: 50%;/); assert.doesNotMatch(css, /clip-path|mix-blend-mode/)
+  const w = read('pages/play/index.wxml')
+  assert.match(w, /data-k="share" bindtap="openPSheet" aria-role="button" aria-label="生成分享卡"/)
+  assert.match(js, /wx\.navigateTo\(\{ url: '\/subpackageJourney\/pages\/settle\/index\?' \+ q \+ \(k \? '&step=' \+ k : ''\)/)
+})
+
+test('z54 Q111d 三条 P3:背包徽章名 Skyline 单行省略、地点卡 ‹ 深色圆底、「本局读数」不画成能点的卡', () => {
+  const bag = read('pages/playkit/components/proto-bag/index.wxml')
+  assert.doesNotMatch(bag, /<text class="(tok__n|pin__t|tkt__b|pst__b)">/, '每个徽章名都带 max-lines / overflow')
+  assert.match(bag, /<text class="tkt__b" max-lines="1" overflow="ellipsis">\{\{item\.name\}\}<\/text>/, '车票(「1 · 三张一样的通」那一类)')
+  assert.match(read('pages/play/play-stage.wxss'), /\.sheet\.sheet--game \.sheet-x \{ left: 24rpx; right: auto; background: rgba\(0, 0, 0, \.36\); color: #FFFFFF; \}/)
+  assert.match(read('pages/play/proto-rows.wxss'), /\.tsh-host \.drow--static \{ min-height: 0; padding: 4rpx 27rpx 19rpx; background: none; \}/)
+  assert.match(read('pages/play/index.wxml'), /<view class="drow drow--static" wx:if="\{\{mode!=2\}\}" data-t="l2" aria-role="text" aria-label="本局读数">/, '没有 bindtap / hover-class')
+})

@@ -130,7 +130,7 @@ test('通关纪念卡:有外观才出(老主题仍是银色标志);数据只写�
   assert.equal(c.data.souvenirOn, true); assert.equal(c.data.souvenir.title, '外滩的信')
   const js = read('pages/playkit/components/chapter-flip/index.js')
   assert.doesNotMatch(js, /chime|InnerAudioContext|playSound/, '业主:不要 UI 声音')
-  assert.match(read('pages/play/index.wxml'), /mode="finale" faces="\{\{finale\.faces\}\}" info="\{\{finale\.info\}\}" look="\{\{finale\.look\}\}" card="\{\{finale\.card\}\}"/)
+  assert.doesNotMatch(read('pages/play/index.wxml'), /mode="finale"/, 'z54 Q111c:结局 → 完成面板两屏,游玩页不再叠纪念卡(组件的 finale 模式与 buildFinale 保留)')
 })
 
 test('结算单:分数条、评语、成就、外观收藏;没传的槽留空,不编占位句', () => {

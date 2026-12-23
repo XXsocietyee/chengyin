@@ -89,12 +89,15 @@ test('运行读数从实际移动入口使用一位小数', () => {
   assert.ok(stats.some(([key, value]) => key === 'distance' && value === '1.6'))
 })
 
-test('已有定位权限的入口自动读新坐标，拒绝/后台不请求；自动失败不弹设置', () => {
+test('应用内同意过、已有定位权限的入口自动读新坐标，没问过/拒绝/后台不请求；自动失败不弹设置', () => {
   const { view } = load('pages/roam/index.js')
   view.data.screen = 'entry-map'; let locations = 0, settings = 0, granted = true
   global.wx.getSetting = req => req.success({ authSetting: { 'scope.userLocation': granted } })
   global.wx.getLocation = req => { locations++; req.fail(); req.complete() }
   global.wx.openSetting = () => { settings++ }
+  view._syncRoamPermission(); assert.equal(locations, 0, 'z54 Q111e:微信授权过不等于在应用里同意过')
+  global.wx.showModal = o => o.success({ confirm: o.title === '开启定位' })
+  view.enableEntryLocation(); assert.equal(locations, 1); locations = 0
   view._syncRoamPermission(); assert.equal(locations, 1); assert.equal(settings, 0)
   granted = false; view._syncRoamPermission(); assert.equal(locations, 1)
   granted = true; view._hidden = true; view._syncRoamPermission(); assert.equal(locations, 1)

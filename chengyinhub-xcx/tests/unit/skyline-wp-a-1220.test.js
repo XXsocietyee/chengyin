@@ -240,9 +240,8 @@ test('章节门:拿不到画布(或 1.5s 不回)也照样淡入、出章首与�
 test('章节门 / 通关卡:Skyline 下宿主 fixed 铺满给层级、组件根改 absolute;WebView 不挂这两个类', () => {
   const wxml = read('pages/play/index.wxml'), wxss = read('pages/play/index.wxss');
   assert.match(wxml, /look="\{\{chapterGate\.look\}\}" class="\{\{sky \? 'cf-host' : ''\}\}"/);
-  assert.match(wxml, /card="\{\{finale\.card\}\}" class="\{\{sky \? 'cf-host cf-host--fin' : ''\}\}"/);
+  assert.doesNotMatch(wxml, /cf-host--fin/, 'z54 Q111c:游玩页不再叠纪念卡');
   assert.match(wxss, /\.cf-host\{ position:fixed; top:0; right:0; bottom:0; left:0; z-index:130; display:block; \}/);
-  assert.match(wxss, /\.cf-host--fin\{ z-index:320; \}/);
   assert.match(read(CF + 'index.wxml'), /\{\{sky \? 'cf--sky' : ''\}\}"/);
   assert.match(read(CF + 'index.wxss'), /\.cf\.cf--sky \{ position: absolute; \}/);
   assert.match(read(CF + 'index.js'), /if \(this\.renderer === 'skyline'\) this\.setData\(\{ sky: true \}\);/);
