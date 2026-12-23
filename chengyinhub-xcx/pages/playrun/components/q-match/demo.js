@@ -61,7 +61,7 @@ function scene(at, opt, proto) {
       st = stage(cv, { w: W, h: env.H - y0, dpr: Math.min(2, env.dpr), type: x.flat ? '2d' : 'webgl' });
       const clk = Clock({ clock, reduced: env.reduced });
       r = open({
-        st, clock: clk, look: env.look, pal: env.pal, reduced: env.reduced, step: data.step, W, H: env.H - 16 - y0, rand: () => 0.4,
+        st, clock: clk, look: env.look, pal: env.pal, reduced: env.reduced, step: data.step, W, H: env.H - 32 - y0, rand: () => 0.4,
         left: data.left.map((q) => q.label), right: data.right.map((q) => q.label),
         answer(p) { if (x.act === 'wait') return; busy.push(p); next(); },
         settle(d) {

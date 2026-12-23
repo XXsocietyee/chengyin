@@ -8,14 +8,14 @@ const { colors } = require('../../q-kit/colors.js');
 const ROOM = 30;      // 画布比能用的地方往上多出这么多：影子、拎起来的那条
 
 /**
- * o = { st, clock, look, pal, reduced, step, left:[字], right:[字], W, H 画布高, rand,
+ * o = { st, clock, look, pal, reduced, step, left:[字], right:[字], W, H 能用到画布里多低, rand,
  *       answer([[行, 条]…]) settle({ok, at, image, box}) feel(name) busy(on) count(n) moved() }
  */
 function open(o) {
   const { st, clock } = o;
   const N = Math.min(6, o.left.length);
   const right = o.right.slice(0, 7);
-  const L = layout(Math.max(N, right.length), o.W, ROOM, o.H - 16);
+  const L = layout(Math.max(N, right.length), o.W, ROOM, o.H);
   const { mat } = colors(o.look, o.pal);
   const pen = openPen({ st, look: o.look, pal: o.pal, T: o.left.slice(0, N).concat(right), N, H: L.H, xs: L.xs, sw: L.sw, half: L.half, y: L.y });
   let dead = false;
