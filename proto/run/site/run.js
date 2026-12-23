@@ -3757,6 +3757,16 @@ const DRAW = (() => {
   const _br = showBrief; showBrief = function () { if (!S || S.g.xmas || FIN.off) return _br.apply(this, arguments); WALLET.show({trip: FIN.trip()}); };
   const _ps = playStop; playStop = function (s, cb) { return _ps(s, function () { const d = new Date(); s.at = s.at || String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); return cb && cb.apply(this, arguments); }); }; }
 
+/* sample-pics 每一站用自己的图：玩家拍的 → 站点图 → 这一章只有它一站时用章首图 → 主题配色加站名 */
+{ const D = 'assets/sample/', g = GAMES.find(x => x.name === '最后一件失物');
+  if (g) { Object.values(g.nodes).forEach(n => { n.img = `${D}s${n.num}.jpg`; }); g.cover = g.card = D + 'shelf.jpg'; ['shelf', 'note', 'reel'].forEach((k, i) => { if (g.chapters[i]) g.chapters[i].img = `${D}${k}.jpg`; }); }
+  const made = new Map(), tile = st => { const cs = getComputedStyle(ph()), v = k => cs.getPropertyValue(k).trim() || '#888', key = [S.fam, S.pal, st.n.name].join('|'); if (made.has(key)) return made.get(key);
+    const c = h('canvas', {width: 360, height: 440}), x = c.getContext('2d'), a = x.createLinearGradient(0, 0, 360, 440), r = rng(FIN.hash(st.n.name)); a.addColorStop(0, v('--acc')); a.addColorStop(1, v('--bg')); x.fillStyle = a; x.fillRect(0, 0, 360, 440);
+    for (let i = 0; i < 1400; i++) { x.fillStyle = r() < .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.06)'; x.fillRect(r() * 360, r() * 440, 1 + r() * 3, 1); }
+    const t = [...st.n.name].slice(0, 8), per = t.length > 4 ? Math.ceil(t.length / 2) : t.length, z = Math.min(96, 380 / per); x.fillStyle = v('--ink'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `600 ${z}px "Songti SC",serif`; const cols = Math.ceil(t.length / per); t.forEach((q, i) => x.fillText(q, 180 + ((cols - 1) / 2 - Math.floor(i / per)) * z * 1.2, 220 + (i % per - (per - 1) / 2) * z * 1.08));
+    const u = c.toDataURL('image/jpeg', .85); made.set(key, u); return u; };
+  const _sp = stampPic; stampPic = function (st) { if (!S || S.g.xmas) return _sp(st); const p = (S.photos || []).find(q => q.name === st.n.name); if (p && p.src) return p.src; if (st.n.img) return st.n.img; const one = S.stops.filter(q => q.ci === st.ci).length === 1, ch = S.route[st.ci]; return one && ch && ch.img ? ch.img : tile(st); }; }
+
 /* 看稿用：把很多个时刻画在同一屏上，截一张就全有。【finale 组长】产品里不带
    FIN.sheet({look, pal, step:'out', at:['map:.5','keep:1'], seg:'map', fps:8, range:[0,1], cols:8, size:[390,844], fake, rm})；进游戏 step:'in', at:[0,.5,1] */
 FIN.sheet = async o => {
@@ -3774,8 +3784,8 @@ FIN.sheet = async o => {
 /* 看稿面板：路线、主题、从哪一步看起、指定掷出几、通过/要改、发布者填的那张表。手机里面不归这里管 */
 (()=>{
 const E=(t,a={},...k)=>{const e=document.createElement(t);for(const x in a)x==='text'?e.textContent=a[x]:x==='on'?e.onclick=a[x]:a[x]!=null&&e.setAttribute(x,a[x]);k.flat().forEach(c=>c&&e.append(c));return e};
-const L4=[['stardust','星尘'],['paper','纸本'],['survival','末世'],['cyber','城市']],STEP=[['whole','从头玩'],['q','题目'],['start','开局'],['pic','图片'],['feel','对错'],['zero','归零'],['snd','声音'],['mid','路上'],['side','支线'],['end','结尾'],['fin','这一趟'],['wallet','票夹'],['out','走完']],FR=[['','随机'],['18','掷到 18'],['6','掷到 6']];
-const VN={whole:'整局的节奏',q:'题目',start:'开局掷骰和分点',pic:'图片跟着滑',dot:'拉句号',feel:'答对、答错、掉命',zero:'没心了，没体力了',snd:'四套声音',mid:'路上的检定',side:'支线',end:'结尾的检定',fin:'这一趟的记录',wallet:'从票夹进游戏',out:'走完回到票夹'};
+const L4=[['stardust','星尘'],['paper','纸本'],['survival','末世'],['cyber','城市']],STEP=[['whole','从头玩'],['q','题目'],['start','开局'],['pic','图片'],['feel','对错'],['zero','归零'],['snd','声音'],['mid','路上'],['side','支线'],['end','结尾'],['fin','这一趟'],['wallet','票夹'],['out','走完'],['draw','抽卡']],FR=[['','随机'],['18','掷到 18'],['6','掷到 6']];
+const VN={whole:'整局的节奏',q:'题目',start:'开局掷骰和分点',pic:'图片跟着滑',dot:'拉句号',feel:'答对、答错、掉命',zero:'没心了，没体力了',snd:'四套声音',mid:'路上的检定',side:'支线',end:'结尾的检定',fin:'这一趟的记录',wallet:'从票夹进游戏',out:'走完回到票夹',draw:'抽卡'};
 let tm=0,ri=GAMES.findIndex(g=>g.id==='9900001'),look='',pal='',step='whole',force='',db=null;const VD={},nq=()=>step==='q'?(QUIZ.VAR.find(v=>v[0]===qk&&qk!=='choice')?'选择 · '+QUIZ.VAR.find(v=>v[0]===qk)[1]:QUIZ.T.find(t=>t[0]===qk)[1]):VN[step];
 document.body.classList.add('tw');
 const L=E('aside',{class:'twp','aria-label':'路线和步骤'}),R=E('aside',{class:'twp','aria-label':'意见和配置'}),B=E('div',{class:'twb'}),stage=document.querySelector('.stage');stage.prepend(L);stage.append(R);document.body.append(B);
@@ -3785,7 +3795,7 @@ const G=()=>GAMES[ri],C=()=>RUNS[G().id],lk0=()=>look||lookKeyOf(G()),id=()=>ste
 /* 直接站到某一步：前面的站都算走过，点数给一份普通的 */
 let qk='choice',qa_=null,own=null;
 const go=(s,f)=>{QUIZ.stop();BUDDY.gone();HEAL.stop();SFX.load(look||lookKeyOf(G()));step=s||step;if(f!=null)force=f;shut();clearTimeout(tm);DICE.cur&&DICE.cur.kill();DICE.force=+force||null;JN.leave&&JN.X()&&JN.leave();document.querySelectorAll('#ph .jn,#ph .rwd,#ph .popw').forEach(e=>e.remove());ph().classList.remove('jn-on','jn-hd');PICK=ri;OVR={style:look||null,pal:pal||null};const g=G(),c=C();S&&(S.run={});startGame(g);
- if(step==='whole'||step==='wallet')return paint();S.opened=true;if(step==='start'){showRoute();return paint()}
+ if(step==='whole'||step==='wallet')return paint();if(step==='draw'){DRAW.show({pics:S.stops.slice(0,3).map(stampPic)});return paint()}S.opened=true;if(step==='start'){showRoute();return paint()}
 if(step==='q')return tm=setTimeout(()=>{QUIZ.open(qk,look||lookKeyOf(g),ri,pal,own&&own.k===qk?own.d:null);if(qa_!=null){const a=qa_;qa_=null;QUIZ.play(a)}},60),paint();if(step==='pic'||step==='feel')return see(),paint();if(step==='zero')return zero(),paint();if(step==='snd'){S.run={start:{n:15,ok:true,v:{hp:5,sta:8,luck:2}}};openChapter();return paint()}
  const last=step==='end'||step==='fin'||step==='out',n=last?S.stops.length:c.after;for(let i=0;i<n;i++){const t=S.stops[i];t.done=true;t.result='已完成';S.trace++}S.si=n;S.ci=last?S.route.length-1:S.stops[c.after-1].ci;Object.assign(ST(),{hp:4,sta:4,luck:3});if(step==='out'){S.t0=Date.now()-52*6e4;S.stops.forEach((q,i)=>q.at='2'+(i>4?1:0)+':'+String(i>4?(i-5)*9+4:i*11+9).padStart(2,'0'));ST().items=['cake','charm','ticket'].map(id=>({id}));S.clues=[{t:c.clue||'线索'}]}S._legs={};[1,2].forEach(i=>{S._legs[i]={got:1,done:1}});S.run={start:{n:12,ok:true,v:{hp:3,sta:6,luck:3}}};
  if(step==='side')S.run.mid={n:14,total:20,ok:true};if(last)Object.assign(S.run,{mid:{n:14,total:20,ok:true},side:1});
