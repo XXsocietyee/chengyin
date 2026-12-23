@@ -165,10 +165,9 @@ Component({
       for (let i = 0; i < 7 && live(); i++) { this.tell('act', 'sniff'); this.tell('squash', -1.4); this.tell('puff', soil); this.fireFeel('tick'); if (!await k.wait(fast ? 10 : i < 6 ? 195 : 130)) break; }
       if (!live()) { this.playing = 0; return; } this.digging = 0; const l = this.leg(); if (!l) { this.playing = 0; return; }
       this.hold = null; this.heldAt = k.now(); this.setData({ held: { st: '' } }); this.tell('hop', 2); this.say('dig'); this.fireFeel('hit'); this.last = k.now() - IDLE; this.demoAt = -1e9;
-      await this.tell('to', this.shy(), { land: 1, max: 22, tol: .2 }); if (!live()) return; this.playing = 0; if (this.data.held) { this.tell('pose', 'cheer', 5); this.onHead(); } this.busyTill = k.now() + 600; this.next();
+      await this.tell('to', HOME[this.data.mode], { land: 1, max: 22, tol: 1.65 });   // 离家门口还有一格半就停下举起来，照网页；再远一点 brain 会当它没到家
+      if (!live()) return; this.playing = 0; if (this.data.held) { this.tell('pose', 'cheer', 5); this.onHead(); } this.busyTill = k.now() + 600; this.next();
     },
-    /* 刨到了往回走，离原来站的地方还有 1.6 就停下举起来，照网页 */
-    shy() { const c = this.cam(), h = HOME[this.data.mode], at = this.data.face === 'arrive', d0 = c.d1 / h.near, x0 = C.toX(c, c.w / 2 * (1 + h.x), d0), dx = at ? -1.4 - x0 : 2.8, k = 1.6 / Math.hypot(dx, 2.4); return k < 1 ? C.at(c, d0 + 2.4 * k, x0 + dx * k) : h; },
     /* 刨到的那块举在手边，不和头顶的气泡叠在一起 */
     onHead() { const b = this.body(), s = 66; if (this.data.held) this.setData({ 'held.st': 'transform:translate3d(' + n1(b.x - s / 2) + 'px,' + n1(b.bottom - b.h / .98 * 1.22 - s / 2) + 'px,0)' }); },
     body() { const b = this.tell('box'); if (b && b.h) return b; const c = C.make(this.w, this.h, this.data.mode), p = this.tell('at') || HOME.free, t = c.tall * p.near, y = c.hor + (c.foot - c.hor) * p.near; return { x: c.w / 2 * (1 + p.x), top: y - t * .98, bottom: y, w: t * .55, h: t * .98 }; },
