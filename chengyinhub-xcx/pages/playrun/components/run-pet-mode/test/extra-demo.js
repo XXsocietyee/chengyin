@@ -1,7 +1,7 @@
 /* 八个小游戏的样例和自测。
    样例：require 它，frames() 给出每个游戏每个状态的 view；ASK 是「问」要的句子样子。
    自测：node extra-demo.js。每个赢一局、输一局（问是走完一遍），重放、退出、没有时限、三种屏、减弱动态、示范都过一遍。 */
-const G = require('./index.js'), C = require('../cam.js'), { SAY } = require('../lines.js'), { CLIP } = require('../../run-pet/clips.js');
+const G = require('../games/index.js'), C = require('../cam.js'), { SAY } = require('../lines.js'), { CLIP } = require('../../run-pet/clips.js');
 const ASK = { open: '想问什么就问。', more: '讲完了，你自己再看看。', items: [
   { q: '你在这儿多久了？', say: '久到我自己也数不清。' },
   { q: '你最喜欢什么天？', say: '有风的天。你呢？', back: [{ t: '我也是', say: '那咱们一样。' }, { t: '我喜欢下雨', say: '下雨也好，安静。' }] },
