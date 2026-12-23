@@ -12,8 +12,8 @@ function under(g, d) {
 }
 const SPOT = [[-0.7, 0.1], [0.7, 0.1], [-0.4, 0.8], [0.4, 0.8], [0, -0.8], [-0.6, -0.5], [0.6, -0.5], [0, 0.3], [0, 0]];
 function readDie(gl, view, at) { // 刚画完就读，取身上九点的中间值
-  const kx = gl.drawingBufferWidth / view.W, ky = gl.drawingBufferHeight / view.H, b = new Uint8Array(4), v = [];
-  for (const [x, y] of SPOT) { b[3] = 0; gl.readPixels(Math.round((at.x + x * at.r) * kx), Math.round((view.H - at.y + y * at.r) * ky), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); if (b[3] > 200) v.push(lum(b)); }
+  const kx = gl.drawingBufferWidth / view.W, ky = gl.drawingBufferHeight / view.H, b = new Uint8Array(4), v = [], u = at.r / 2.05;   // 点撒在正中一个世界单位里，2.05 是骰子半径
+  for (const [x, y] of SPOT) { b[3] = 0; gl.readPixels(Math.round((at.x + x * u) * kx), Math.round((view.H - at.y + y * u) * ky), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); if (b[3] > 200) v.push(lum(b)); }
   v.sort((a, c) => a - c); return v.length > 4 ? v[v.length >> 1] : null;
 }
 function createLamp({ pet, ground, still }) {
