@@ -1,0 +1,90 @@
+// 一章的尽头：下一章的名字、自己进下一章、名字走到下一页标题的位置；还有站没走到就点结局时说哪一站。
+// 只在开了掷骰的主题里：分包到了，dice-run.js 把这里的方法挂到页面上。规则和时间照网页 proto/run/src/echo.js、run.js。
+const { seen, MS } = require('../components/story-side/carry.js');
+
+const same = (a, b) => a != null && b != null && String(a) === String(b);
+const LOOK = 40, TRIES = 25;   // 换章以后每 40 毫秒量一次新标题，最多一秒；量不到就直接显示
+/* 盖在正文上面的：开着就不走（网页 echo.js:80 ready） */
+const LAYERS = ['sheet', 'album', 'chapterPick', 'chapterGate', 'playKit', 'advancedPlay', 'quiz', 'journeyCheck', 'helpPanel', 'roleCard', 'medal', 'frag', 'leavePop', 'sceneConfirm', 'storyIntro', 'routeFly', 'chapStory'];
+const FLAGS = ['storyMap', 'sessionToolsOpen', 'showJournal', 'showFinish', 'netOff'];
+const covered = (d) => !d.chapterFull || !!(d.dice && d.dice.lock) || FLAGS.some((k) => !!d[k]) || LAYERS.some((k) => !!(d[k] && d[k].show));
+
+/** 这一章正文里的站都走完了没有。一站都没有的章不算 */
+function walked(card, nodes) {
+  const ids = ((card && card.blocks) || []).filter((b) => b && b.type === 'node').map((b) => b.nodeId);
+  return ids.length > 0 && ids.every((id) => (nodes || []).some((n) => same(n.nodeId, id) && n.done));
+}
+
+/** 最后一章正文讲到底了、这条路还没走完：还差的那一站。网页 run.js:72 只看这一章 */
+function missing(d, run) {
+  const ch = d.chapter || {}, next = d.nextNode, cards = (d.chapterCards || []).filter((c) => c && !c.opening && !c.ending);
+  if (!run || !run.enabled || run.road.over || run.end || ch.ending || !next || !cards.length || !same(cards[cards.length - 1].id, ch.id)) return '';
+  const node = (d.nodes || []).find((n) => same(n.nodeId, next.nodeId));
+  return node && !node.done && same(node.chapterId, ch.id) && walked(ch, d.nodes) ? String(node.name || '') : '';
+}
+
+/** 下一章那两行字 */
+const lines = (to, topic) => ({ kind: 'next', k: [to.idxLabel, topic].filter(Boolean).join(' · '), title: String(to.name || '') });
+
+function methods({ trail, resume, toast }) {
+  return {
+    _wayRead() { return Object.assign({}, resume.read(this._runSessionScope()).trails, this._chapterTrailRead); },
+    /** 走完一章先停在这一章。后面没有正文的，原来不停、直接换章：也停，等玩家自己滑过去 */
+    _wayHold(state, card) {
+      if (state !== 'none' || !card || card.id == null || card.opening || card.ending || this._wayRead()[String(card.id)]) return state;
+      return walked(card, this.data.nodes) ? 'hold' : state;
+    },
+    /** 章底要画的。没有下一章是 null。wait：路上那颗还没掷，先让玩家看见它，不自己走 */
+    _way(wait) {
+      const d = this.data, next = this._chapterTrailNext, ch = d.chapter || {};
+      if (!next || d.isPreview || ch.ending || this._chapterReadCursor) return null;
+      const read = Object.assign(this._wayRead(), { [String(ch.id)]: true }), gap = trail.gapBefore(d.chapterCards, next.id, read, d.nodes);
+      const way = lines(gap ? { idxLabel: gap.meta, name: gap.title } : next, d.topicName);
+      if (!way.title) return null;
+      const card = (d.chapterCards || []).find((c) => c && same(c.id, ch.id));
+      way.hold = !!wait || trail.trailState(card, d.nodes, {}, this._trailDoneAtLoad) === 'unknown';   // 这一章的收尾还没拿到
+      return { way };
+    },
+    /** 滑到底停稳了，或者点了那个名字。from = 名字此刻在屏幕上的位置 */
+    _wayGo(from) {
+      const d = this.data, w = d.dice.way && d.dice.way.way;
+      if (!w || this._wayT || this._playDisposed || covered(d)) return;
+      const was = String(d.chapter.id), scope = this._runSessionScope(), s = resume.read(scope), next = this._chapterTrailNext;
+      const gap = trail.gapBefore(d.chapterCards, next.id, Object.assign(this._wayRead(), { [was]: true }), d.nodes), id = String((gap || next).id);
+      const win = wx.getWindowInfo(), fly = !d.reducedMotion && seen(from, { h: win.windowHeight }) ? { k: w.k, title: w.title, from, to: null } : null;
+      // 名字自己走过去就是转场：散字、骑行、第几章完成、章节门、章首入场都当作放过了，不叠在一起
+      resume.patch(scope, { gates: (s.gates || []).concat(id), ends: (s.ends || []).concat(id), fx: Object.assign({}, s.fx, { ['dissolve:' + was]: 1, ['enter:' + id]: 1 }) });
+      this._legOrd = null;
+      this.setData({ 'dice.fly': fly && { fly }, 'dice.jump': true });
+      this._wayT = setTimeout(() => this._wayLand(id, 0, null), LOOK);
+      this.continueChapterStory();
+    },
+    /** 新标题落定了（两次量到同一个地方），名字从这里起飞 */
+    _wayLand(id, n, last) {
+      if (this._playDisposed) return;
+      const again = (r) => { this._wayT = setTimeout(() => this._wayLand(id, n + 1, r), LOOK); };
+      const fly = this.data.dice.fly && this.data.dice.fly.fly;
+      if (!this.data.dice.on || n >= (fly ? TRIES : 3)) { this._wayDone(); return; }   // 不飞的也等三次，换章的滚动落定
+      if (!fly || String(this.data.chapter.id) !== id) { again(null); return; }
+      let told = false;
+      const got = (r) => {
+        if (told || this._playDisposed) return;
+        told = true; clearTimeout(this._wayQ);
+        if (!r || !r.height || !last || Math.abs(last.top - r.top) > 0.5) { again(r && r.height ? r : null); return; }
+        this.setData({ 'dice.fly': { fly: Object.assign({}, fly, { to: { x: r.left, y: r.top } }) } });
+        this._wayT = setTimeout(() => this._wayDone(), MS + 40);
+      };
+      this._wayQ = setTimeout(() => got(null), 200);   // Skyline 里不在屏上的行不回话
+      this.createSelectorQuery().select('.chh .chh__t').boundingClientRect(got).exec();
+    },
+    _wayDone() {
+      clearTimeout(this._wayT); clearTimeout(this._wayQ);
+      this._wayT = this._wayQ = null;
+      if (!this._playDisposed && (this.data.dice.fly || this.data.dice.jump)) this.setData({ 'dice.fly': null, 'dice.jump': false });
+    },
+    _wayMiss(run) { return missing(this.data, run); },
+    _wayTell(name) { toast('还有一站没到：' + name); },
+  };
+}
+
+module.exports = { methods, missing, walked, covered, lines };

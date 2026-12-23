@@ -5770,7 +5770,7 @@ Page({
     if (mode === 1 && !this._afterEndingChapter && !this.data.isPreview && trailPrevId != null && String(trailPrevId) !== String(activeChapter.id)) {
       const prevCard = trailCards.find((c) => c && c.id != null && String(c.id) === String(trailPrevId));
       const trailRead = Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead);
-      trailHold = chapterTrail.trailState(prevCard, nodes, trailRead, this._trailDoneAtLoad);
+      trailHold = chapterTrail.trailState(prevCard, nodes, trailRead, this._trailDoneAtLoad); if (this._dice) trailHold = this._wayHold(trailHold, prevCard);
       if (trailHold !== 'none') { this._chapterTrailNext = activeChapter; activeChapter = this._chapterFromCard(prevCard); }
     }
     const gap = trailHold === 'none' && mode === 1 && !this._afterEndingChapter && !this.data.isPreview
@@ -8864,7 +8864,7 @@ Page({
       const key = (this.data.chapter || {}).id + ':' + Math.round(box.scrollTop), now = Date.now();
       const stuck = key === this._tapKey && now - this._tapAt > 300 && box.scrollTop + 2 * box.height >= box.scrollHeight; this._tapKey = key; this._tapAt = now;
       const atBottom = stuck || box.scrollTop + box.height >= box.scrollHeight - 48;
-      if (atBottom && endReady) { this.continueChapterStory(); return; }
+      if (atBottom && endReady) { if (!this.data.dice.way) this.continueChapterStory(); return; }
       if (atBottom || !box.node || typeof box.node.scrollTo !== 'function') return;
       box.node.scrollTo({ top: box.scrollTop + Math.round(box.height * 0.7), animated: !this.data.reducedMotion });
     });
