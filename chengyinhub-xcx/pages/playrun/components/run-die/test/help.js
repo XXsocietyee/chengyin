@@ -1,5 +1,10 @@
-const assert = require('node:assert/strict');
-const {createScene} = require('../engine/scene'), {makeDie, restDie} = require('../engine/die'), {VX, FC} = require('../engine/geom'), F = require('./fake');
+const assert = require('node:assert/strict'), process = require('node:process');
+const {createScene} = require('../engine/scene'), {makeDie, restDie} = require('../engine/die'), {VX, FC, qv} = require('../engine/geom'), F = require('./fake');
+
+/* 随机固定下来，失败了能原样再来一遍。换一组：SEED=7 node --test …。frozen 连「这一帧算了多久」也固定，一步不差 */
+const seed = n => { let s = n * 7919 + 1; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+seed(+process.env.SEED || 1);
+const frozen = async f => { const was = Date.now; Date.now = () => 0; try { return await f(); } finally { Date.now = was; } };
 
 const scene = (o = {}) => createScene({canvas: o.gl ? F.canvas() : null, W: 390, H: 844, dpr: 2, look: 'stardust', pal: 'default', clock: F.clock(), ...o});
 const rival = S => { const V = S.view, f = V.dist(V.Y(.4)) - 5; return restDie(S, {n: 16, d: f, x: V.W * f / V.f * .25, scale: 1.34}); };
@@ -15,6 +20,8 @@ function shown(B, V) {
   return {num, best, flat: Math.min(...P.map(p => p[1])) * B.R + B.p[1]};
 }
 
+/* 最外面那个角离 (x, z) 横着多远，按骰子的大小算 */
+const reach = (B, x) => Math.max(...VX.map(v => Math.abs(B.p[0] + qv(B.q, v)[0] * B.R - x) / B.R));
 /* 三档到货时间轮着来：马上、滚到一半、等了很久 */
 const WAIT = [0, 10, 350, 900, 2600];
-module.exports = {assert, scene, rival, flush, until, shown, WAIT, makeDie, F};
+module.exports = {seed, frozen, assert, scene, rival, flush, until, shown, reach, WAIT, makeDie, F};
