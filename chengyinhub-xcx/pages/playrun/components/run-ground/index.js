@@ -18,6 +18,7 @@ const { pickCanvas, fitScale, freeCanvas } = require('../../core/canvas.js');
 const { view } = require('../run-pet/space.js');
 const NO = () => Promise.resolve(false), HEAD = 150;
 
+const rows = a => (a || []).map((t, i) => ({ i, t }));   // wx:key 要真有、不重的属性
 Component({
   properties: {
     pet: { type: String, value: 'peng' },
@@ -42,7 +43,7 @@ Component({
         make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
         load: () => (this._cv ? this._cv.createImage() : null),
         sheets: clock => createSheets({ clock, resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'stage', loader: () => this._cv.createImage() }),
-        onView: v => { if (this._on) this.setData({ line: v.line, lines: v.lines, say: v.say || '', tail: v.tail || '', kind: v.kind || '', tap: !!v.tap }); }, emit: (n, e) => this.triggerEvent(n, e)
+        onView: v => { if (this._on) this.setData({ line: v.line, lines: rows(v.lines), say: v.say || '', tail: v.tail || '', kind: v.kind || '', tap: !!v.tap }); }, emit: (n, e) => this.triggerEvent(n, e)
       });
       this._sky(); this._place(); wx.nextTick(() => this._measure());
     },
