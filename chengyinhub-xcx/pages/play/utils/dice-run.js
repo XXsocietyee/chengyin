@@ -2,6 +2,7 @@
 // 掷骰这一局接进故事页的全部页面代码。只有 /api/play/nodes 带了 diceRun.enabled 才动：不取分包、不发请求、不放节点。
 // 先后和位置在分包 playrun/story/host.js，流程在 run-stage，这里只搬话。
 const PF = require('./page-fall.js')
+const world = require('./proto-world.js')
 const { skyOn } = require('./story-sky.js')
 const { current } = require('../../../utils/pet-choice.js')
 const finishShown = require('./finish-shown.js')
@@ -45,6 +46,8 @@ function methods(req, tools) {
     clearTimeout(this._diceTryT); this._diceTrying = false
     try {
       this._diceKit = kit
+      this._diceBack = kit.createBackdrop({ world, page: this })   // 星云、纸、天：分包里画，写进 worldBg
+      this._diceBack.sync()
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
       this._diceFallSky()
       if (this._diceEarly) this._dice.late(true)
@@ -158,7 +161,7 @@ function methods(req, tools) {
   },
   /** 开场那一掷以后的第一次铺，按新开的一章算 */
   _diceOpenFresh() { const f = !!this._diceFresh; this._diceFresh = false; return f },
-  _diceLaid() { if (this._dice) { this._dice.paint(); this._dicePicLink() } else this._plainPaint() },
+  _diceLaid() { if (this._diceBack) this._diceBack.sync(); if (this._dice) { this._dice.paint(); this._dicePicLink() } else this._plainPaint() },
   _diceStopped() {
     // 没理「再试一次」就往前走了：按钮路自己接上
     if (this.data.dice.lost && !this._plain) { this._plainGo(); return }
@@ -225,7 +228,8 @@ function methods(req, tools) {
     if (this._diceTryT) clearTimeout(this._diceTryT)
     this._diceTryT = null; this._diceTrying = false; this._plainStop()
     if (this._diceStage) this._diceStage.stop()
-    this._diceStage = this._dice = this._diceP = null; this._diceWant = this._diceEarly = false
+    if (this._diceBack) this._diceBack.free()
+    this._diceStage = this._dice = this._diceP = this._diceBack = null; this._diceWant = this._diceEarly = false
     if (live === this) live = null
   },
   // 倒下、立起：WebView 由 page-fall.wxs 画，Skyline 走共享变量
