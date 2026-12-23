@@ -5,7 +5,8 @@ module.exports = {
   ok2: ['这回松手了。', '你看，拉开了吧。'],
   bad: ['我也拽不动……', '嘿哟！还粘着呢。', '咦，拉不开。'],
   wait: { ok: 1.5, bad: 1.75 }, // 对：做完的样子站稳再欢呼。错：线退完、心碎完再探头
-  tug: { x: [0, 9, 1, 11, -3, 0], turn: 0.5, ms: 900, delay: 420 },
+  // 原型是横挪 9～11 px 加歪 5 度，头顶约偏身高的一成；run-pet.lean 是给一把劲，折成 0.09 正好偏这么多
+  tug: { x: [0, 9, 1, 11, -3, 0], turn: 0.09, ms: 900, delay: 420 },
   // box.bottom 是纸的下沿，题组件在 settle 里带。题下面有空就多探一点，没空就只露个头，不碰最后一句
   spot(area, box) {
     const low = (box && box.bottom) || area.bottom;

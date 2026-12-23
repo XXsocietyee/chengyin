@@ -82,7 +82,10 @@ function layout(labels, area, mat, face, measure) {
     pick = { fs, cw: 38, lh: 11, font, mr: 8, tx: 10, tw: W - 68, L: labels.map((t) => wrap((s) => measure(font, s), t, W - 68)) };
   }
   const H = h * n;
-  const top = Math.round(area.top + HEAD + Math.max(0, room - H) * 0.3);
+  // 照原型：题面下留 10，剩的地方三成放上面、七成放下面；太挤时至少让出工具的柄，不盖反馈那一行
+  const up = area.top + 10;
+  const low = Math.min(area.bottom, (area.h || area.bottom + 16) - 40);
+  const top = Math.round(Math.max(up + Math.max(0, low - up - H) * 0.3, area.top + Math.min(HEAD, room + HEAD - H)));
   const { cw, mr } = pick;
   const rx = Math.round(W - mr - cw - FR);
   return Object.assign(pick, { mat, n, W, h, H, top, cx: W - mr - cw / 2, rx, rw: W - rx, bottom: area.bottom });
