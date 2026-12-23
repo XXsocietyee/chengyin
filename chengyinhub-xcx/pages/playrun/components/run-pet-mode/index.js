@@ -98,7 +98,7 @@ Component({
     /* 小游戏里的一样 → things 的几条。x:pad / ghost / shot / dot 是现画的 */
     item(q, ms) {
       const id = q.img, c = this.cam(), sp = this.sp, g = this.ground, b = C.box(c, q), box = (img, near, more) => this.spot(q.id, b.x, b.top + b.h / 2, b.w, b.h, near, Object.assign({ img, alpha: q.alpha, rot: q.rot }, more)); if (id.slice(0, 2) === 'o:') return [this.whole(id.slice(2), q, q.mv || {}, ms)];
-      if (id === 'x:pad') { const e = C.EYE / q.d, top = .5 - Math.round(Math.min(.2, (q.on || 0) * .21) * 20) / 20, s = top / (2 * q.r), y = C.px(c, q.d, 0, top).y, w = b.w,   /* 踩下去沉一截 */ pad = (hot, alpha) => this.spot(q.id + hot, b.x, y + s * w / 2, w, w * (e + s), .2, { img: sp.pad(g, hot, e, s), alpha }); return [pad(0, 1), ...(q.on > .02 ? [pad(1, q.on)] : [])]; }
+      if (id === 'x:pad') { const e = C.EYE / q.d, on = Math.round((q.on || 0) * 10) / 10, top = .5 - Math.round(Math.min(.2, on * .21) * 20) / 20, s = top / (2 * q.r), y = C.px(c, q.d, 0, top).y, w = b.w; /* 踩下去沉一截 */ return [this.spot(q.id, b.x, y + s * w / 2, w, w * (e + s), .2, { img: sp.pad(g, on, e, s) })]; }
       if (id === 'x:ghost') { const h = b.h * 508 / 330; return [this.spot(q.id, b.x, b.y + b.h * 38 / 330 - h / 2, h * 480 / 508, h, .2, { img: sp.ghost(g, this.petId(), q.act), alpha: q.alpha })]; }
       if (id === 'x:die') { const z = this.dz || this.dzWait; return z ? [] : [box(sp.die(q.face, skin(g, this.data.pal).die), q.near, { shadow: 1 })]; }
       if (id === 'x:shot') return [box(sp.shot(g, this.petId(), q.key, q.pic), 1.15)]; if (id === 'x:dot') return [box(sp.dot(), q.near)];
