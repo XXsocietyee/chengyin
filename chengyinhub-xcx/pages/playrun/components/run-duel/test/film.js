@@ -24,6 +24,7 @@ async function web(browser, q, keep) {
     const go = ms => page.evaluate(async ([n]) => { await window.__vt.adv(n, n > 600 ? 48 : 16); }, [ms]); await page.evaluate(() => { while (GAMES.length < 5) GAMES.push(GAMES[0]); }); await go(64);
     await page.evaluate(q => {
       const D = DICE.open; window.__dice = q.n.slice(); if (q.reduced) document.querySelector('#ph').classList.add('reduced');
+      if (q.W) { const p = document.querySelector('#ph'); for (const [k, v] of [['width', q.W], ['height', q.H]]) p.style.setProperty(k, v + 'px', 'important'); }   // 网页那台手机本来固定 390×844
       DICE.open = o => { if (q.stat) Object.assign(ST(), q.stat); const pic = k => PLAY3.pic(k[0], k.slice(2)); if (q.kind !== 'first') { const b = Array.from({ length: ST().hp }, () => ({ k: 'hp', n: 1 })); (q.deeds || []).forEach((s, i) => b.push({ k: 'pic', n: 1, src: pic(q.icons[s]) })); if (q.kind === 'mid' && q.clue !== false) b.push({ k: 'clue', n: 2, src: pic('c-letter') }); if (q.kind === 'end' && q.side) b.push({ k: 'side', n: 2, src: pic('c-letter') }); o.bonus = b; } if (q.say) o[q.kind === 'end' ? 'sayEnd' : 'say'] = q.say; DICE.force = window.__dice.shift(); const r = D(o); DICE.force = window.__first = q.n[0]; window.__me = DICE.cur; window.__opt = o; return r; };
       RP.set(0, q.look, q.pal || 'default'); RP.go(q.kind === 'first' ? 'start' : q.kind, '');
     }, Object.assign({ icons }, q));
