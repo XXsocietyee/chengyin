@@ -32,8 +32,8 @@ function plan(o) {
   const nl = Math.min(2, reach), n0 = reach - nl, tRun = Q.run * (Q.last ? n0 / need + .25 : reach / need + .15), tHead = lucky ? Q.run : tRun + nl * Q.last, tFlip = tHead + (Q.lose || 0), tPull = tFlip + (Q.pull || 0);
   const tFree = lucky ? tPull + Q.still : ok ? tHead + Q.still : tHead + Q.reach, turn = ok ? Q.stop : Q.ebb, room = Math.min(LIMIT - before, OWN) - tFree - turn;
   const tail = Math.min(again ? AGAIN : TAIL[kind][tier], OWN - tFree - turn, Math.max(700, room)), tEnd = o.quiet ? STILL : tFree + turn + tail, tPet = SPREAD * Math.pow((o.dPet || 10) / FAR, .4545);
-  /* 它那颗灭到几成：网页从光头到了以后 72 毫秒才开始灭，90 毫秒灭完，光一放开就停在那儿。所以大胜、小胜灭不透，还看得见一点 */
-  const tOff = lucky ? tPull : tHead + 72, dark = o.quiet ? 1 : clamp((tFree + 8 - tOff) / 90, 0, 1);
+  /* 它那颗灭到几成：网页从光头到了以后 72 毫秒才开始灭，90 毫秒灭完，光一放开就停在那儿。所以大胜、小胜灭不透，还看得见一点。减弱动态时网页只关灯、不压黑，留一丝丝是为了让它把灯关掉 */
+  const tOff = lucky ? tPull : tHead + 72, dark = o.quiet ? .004 : clamp((tFree + 8 - tOff) / 90, 0, 1);
   /* 交接：后面还要递线索，就提前把宠物让出去，落定到交接再加上那一段不超过 HAND；光照样演到 tEnd */
   const tHand = o.next > 0 ? Math.min(tEnd, Math.max(o.quiet ? 0 : tFree + turn, HAND - before - o.next)) : null;
   const p = { kind, tier, ok, lucky, full, again, need, n: o.n, total: o.total, by: o.total - o.need, Q, before, loud, reach, n0, tRun, tHead, tFlip, tPull, tFree, turn, tail, tEnd, tPet, tOff, dark, tHand, late: 0, right: !!o.right, pale: o.pale || 0, look: o.kind3 || 0, few: ok ? 0 : [0, 1.1, .8, .55, .45, .4][o.need - o.total] || .2, quiet: !!o.quiet, cues: [], shots: [], walk: null, warm: null };
@@ -102,7 +102,7 @@ function at(p, t) {
   const { ok, lucky, full, tier, Q, need, reach, loud, again, look, tFree, tHead, tFlip, tPull } = p;
   const u = { dim: 0, ka: 0, kb: 0, t: 0, R: 0, lit: 0, glo: 0, au: 0, aR: 0, aP: -99, full: full ? 1 : 0, core: 0, veil: 0, rim: 1, beams: 0, spin: 0, on: 0, petHers: 0, op: 0, head: 0, tot: ok ? 99 : p.total, few: p.few, ember: 0, bright: 1, bk: 0, dust: -1, amp: 0, heat: 0, hers: 0, off: 0, slide: 0, walk: 0, warm: 0 };
   if (p.quiet) { /* 减弱动态：直接是结果。光已经铺开，或停在差的那几格 */
-    Object.assign(u, { heat: ok ? 1 : .2, hers: ok ? 0 : 1, off: ok ? 1 : 0, op: 1, head: reach, ember: ok ? 0 : 1, dim: .45, ka: ok ? .8 : .2, kb: ok ? 0 : .9, petHers: ok ? 0 : .9 });
+    Object.assign(u, { heat: ok ? 1 : .2, hers: ok ? 0 : 1, off: ok ? p.dark : 0, op: 1, head: reach, ember: ok ? 0 : 1, dim: .45, ka: ok ? .8 : .2, kb: ok ? 0 : .9, petHers: ok ? 0 : .9 });
     if (ok) Object.assign(u, { t: 9, R: 60, lit: lucky ? .3 : .7, on: .7, core: .5 }); if (lucky) Object.assign(u, { au: full ? 1.3 : 1, aR: 90, bk: need }); if (tier === 'crit') Object.assign(u, { beams: 1.6, spin: .556, glo: .5 }); return u; }
   const soft = v => ok ? v : Math.min(v, t / 1000 * 1.1 + p.late), hd = headAt(p, t);   // 输的时候慢慢暗，不砸你一下
   if (lucky && t < tFree) { /* 先输掉：光走不了几格就灭。然后它那颗的光倒着流回来，流到你那颗里变成金的 */
