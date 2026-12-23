@@ -76,7 +76,7 @@ function cues(p) {
     /* 你输，它得意：先装没事 → 憋着抖 → 憋不住 → 发现你在看。还能再掷时只演到装没事 */
     const a = tFree, room = tEnd - a - 20; add(a, 'die', 'glow', [false], true); add(a, 'feel', 'lose', [], true); pose(a + 60, 'idle', 24); sq(a + 60, 1.6);
     if (p.again) { pose(a + 520, 'sniff', 10, right); pose(a + 900, 'idle', 21); sq(a + 900, 1); p.last = ['pose', 'idle', 21, { lit: false }]; }
-    else if (kind === 'end') { const z = Math.min(1, room / 1800), at = m => a + m * z; pose(at(270), 'sniff', 18, !right); add(at(270), 'shiver', 26); add(at(560), 'shiver', 0); act(at(560), 'cheer'); sq(at(560), -4); add(at(560), 'pet', 'hop', [1.4]); hop(at(560), 8);
+    else if (kind === 'end') { const z = Math.min(1, room / 1800), at = m => a + m * z; pose(at(330), 'sniff', 18, !right); add(at(330), 'shiver', 26); add(at(640), 'shiver', 0); act(at(640), 'cheer'); sq(at(640), -4); add(at(640), 'pet', 'hop', [1.4]); hop(at(640), 8);
       pose(at(1130), 'idle', 7); sq(at(1130), -1.4); act(at(1290), 'walkf'); p.walk = [at(1290), at(1720)]; pose(at(1720), 'sniff', 5, right); sq(at(1720), -1.6); feel(at(1720), 'gain'); p.warm = at(1720); p.last = ['pose', 'sniff', 5, { lit: right }]; }   // 收住，走过来，把它那点光分你
     else { const z = Math.min(kind === 'first' ? .6 : .62, room / 1920), at = m => a + m * z; pose(at(520), 'sniff', 18, !right); add(at(520), 'shiver', 26); add(at(980), 'shiver', 0); sq(at(980), -4); act(at(1090), 'cheer'); add(at(1090), 'pet', 'hop', [2.4]); hop(at(1090), 8); pose(at(1900), 'idle', 7); sq(at(1900), -1.2); p.last = ['pose', 'idle', 7, { lit: false }]; }
   }

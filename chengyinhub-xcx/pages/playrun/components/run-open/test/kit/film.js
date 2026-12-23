@@ -71,7 +71,7 @@ async function mini(browser, q, keep) {
   try {
     const file = (r, f, type) => (fs.existsSync(f) ? r.fulfill({ contentType: type, body: fs.readFileSync(f), headers: { 'access-control-allow-origin': '*' } }) : r.abort());
     await page.route(PET_BASE + '**', r => file(r, path.join(pets, new URL(r.request().url()).pathname.split('/').slice(-2).join('/').replace(/@\w+/, '')), 'image/webp'));
-    await page.addInitScript(SEED); await page.goto(SITE + '/page.html');
+    await page.addInitScript(SEED + PIN.OPEN_PIC); await page.goto(SITE + '/page.html');
     if (keep.fonts !== false) await page.addStyleTag({ content: `@font-face{font-family:"CyWenKai";src:url("${FONT_BASE}fonts-1/lxgw-wenkai.woff2")}` });
     await page.route(FONT_BASE + 'fonts**', r => file(r, path.join(site, 'assets/fonts', /wenkai/.test(r.request().url()) ? 'wenkai-sub.woff2' : 'none'), 'font/woff2'));
     await page.evaluate(async ([c, q]) => { Object.__film = c; Object.__safe = !!q.safe; await SHOT.open({ scene: 'film', look: q.look, pal: q.pal || 'default', pet: q.pet || 'peng', reduced: !!q.reduced, w: q.W || 390, h: q.H || 844, force: ['pet'] }); SHOT.live.step({ call: ['begin'] }); }, [{ n: q.n, clue: q.clue || keep.clue, lead: keep.lead || '跟我摇骰子\n决定你的点数', say: keep.say || '掷到 11，我给你看样东西。', reduced: !!q.reduced }, q]);

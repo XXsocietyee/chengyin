@@ -11,4 +11,6 @@ const web = {
 };
 /* 在小程序那一页里跑，s 是 createStage 的返回值 */
 const put = (s, k) => { const B = s.die.body; B.p[0] = k.die.x; B.p[1] = k.y; B.p[2] = -k.die.d; if (Math.abs(k.yaw) < 1e-4) B.q = k.q.slice(); s.pet.place({ x: k.pet.x, d: k.pet.d }); const v = s.scene.view; v.dz = k.cam.d; v.dx = k.cam.x; };
-module.exports = { web, put };
+/* 小程序里图没有跨域一说，浏览器里要写明才量得到像素 */
+const OPEN_PIC = `{const d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');Object.defineProperty(HTMLImageElement.prototype,'src',{...d,set(v){if(/^http/.test(v))this.crossOrigin='anonymous';d.set.call(this,v);}});}`;
+module.exports = { web, put, OPEN_PIC };

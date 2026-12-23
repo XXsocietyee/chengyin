@@ -1,6 +1,6 @@
 <view wx:if="{{live}}" class="dz look-{{look}} {{reduced ? 'dz--reduced' : ''}} {{out ? 'out' : ''}} {{park ? 'dz--park' : ''}}" style="{{ink}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
   <view class="dz__lens" style="{{lens}}">
-    <run-ground id="pet" class="dz__ground" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" mode="duel" />
+    <run-ground id="pet" class="dz__ground" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" mode="duel" data="{{body}}" />
     <canvas wx:for="{{cvs}}" wx:key="id" class="dz__cv" type="webgl" aria-hidden="{{true}}"></canvas>
     <block wx:if="{{flat}}">
       <view wx:if="{{flatB.on}}" class="dz__dot {{flatB.cls}}" style="{{flatB.s}}"><image class="dz__d20" src="{{art[flatB.pic]}}" /><text class="dz__num">{{flatB.num}}</text></view>

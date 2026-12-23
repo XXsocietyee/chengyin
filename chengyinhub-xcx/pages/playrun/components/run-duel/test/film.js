@@ -9,9 +9,9 @@ const VT = `const ga=document.getAnimations.bind(document);document.getAnimation
 /* 整场戏照清单走：side 给 go(ms) st() cast() again() accept() grab() shot(文件) */
 async function act(side, q, tag) {
   const until = async s => { for (let i = 0; i < 700; i++) { if ([].concat(s).includes(await side.st())) return; await side.go(16, 1); } throw new Error(`${q.out} ${tag}：没走到 ${s}，停在 ${await side.st()}`); }, marks = [];
-  for (const [k, a, b] of q.plan) {
+  for (const [k, a, b, gap] of q.plan) {
     if (k === 'wait') { await until('wait'); if (side.ready) await side.ready(); } else if (k === 'until') await until(a); else if (k === 'go') await side.go(a);
-    else if (k === 'snap') for (let i = 0; i < b; i++) { if (i) await side.go(q.step || 96); const w = await side.where(); if (!w) break; await side.shot(path.join(out, `${q.out}~${a}~${String(i).padStart(2, '0')}~${tag}.png`)); marks.push(Object.assign({ s: a, i }, w)); }   // 网页掷完就把这一层拆了，那以后没得拍
+    else if (k === 'snap') for (let i = 0; i < b; i++) { if (i) await side.go(gap || q.step || 96); const w = await side.where(); if (!w) break; await side.shot(path.join(out, `${q.out}~${a}~${String(i).padStart(2, '0')}~${tag}.png`)); marks.push(Object.assign({ s: a, i, ms: i * (gap || q.step || 96) }, w)); }   // 网页掷完就把这一层拆了，那以后没得拍
     else await side[k](a, b);
   }
   fs.writeFileSync(path.join(out, `${q.out}~${tag}.json`), JSON.stringify(marks));
@@ -48,7 +48,7 @@ async function mini(browser, q, keep) {
   const { page, errors, close } = await openPage(browser, { w: q.W || 390, h: q.H || 844, scale: q.scale || 1, mounts: { '/page.html': html, '/fs': '/', '/site': site, '/out': path.resolve(out) } });
   try {
     await page.route(PET_BASE + '**', r => { const name = new URL(r.request().url()).pathname.split('/').slice(-2).join('/'), f = [name, name.replace('@stage', '')].map(n => path.join(pets, n)).find(n => fs.existsSync(n)) || ''; return fs.existsSync(f) ? r.fulfill({ contentType: 'image/webp', body: fs.readFileSync(f), headers: { 'access-control-allow-origin': '*' } }) : r.abort(); });
-    await page.goto(SITE + '/page.html');
+    await page.addInitScript(PIN.OPEN_PIC); await page.goto(SITE + '/page.html');
     const at = p => (p ? (/^data:|^http/.test(p) ? p : `${SITE}/site/${p}`) : ''), ic = keep.icons || {}, c = { kind: q.kind, dice: q.n, stat: q.stat, deeds: q.deeds || [], clue: q.clue, sideDone: !!q.side, from: q.from === undefined ? keep.from : q.from, icons: { deed: Object.fromEntries((q.deeds || []).map(s => [s, at(ic[s])])), side: at(ic.L) }, say: q.say || (q.kind === 'end' ? undefined : keep.say), clueText: keep.clue };
     await page.evaluate(async ([c, q]) => {
       Object.__film = c; DEMO.scenes.film = DEMO.one(c, {}); await SHOT.open({ scene: 'film', look: q.look, pal: q.pal || 'default', pet: q.pet || 'peng', reduced: !!q.reduced, w: q.W || 390, h: q.H || 844, force: ['pet'] });

@@ -7,12 +7,12 @@ const SPREAD = 620, FAR = 150;   // 光从骰子走到天边要多久、多远�
 const NOISE = 'float H(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1,0)),f.x),mix(H(i+vec2(0,1)),H(i+vec2(1,1)),f.x),f.y);}float grain(vec2 p,float s,float th){vec2 z=floor(p/s),f=fract(p/s)-.5-.5*(vec2(H(z+5.),H(z+9.))-.5);return step(th,H(z))*smoothstep(.34,.12,length(f))*(.45+.55*H(z+2.));}float gon(vec2 q,float n,float r){float a=atan(q.y,q.x)+r,s=6.2832/n;return length(q)*cos(mod(a,s)-s*.5);}vec3 vor(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.,e=9.,h=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y)),o=vec2(H(i+g),H(i+g+17.));float d=length(g+o-f);if(d<a){e=b;b=a;a=d;h=H(i+g+5.);}else if(d<b){e=b;b=d;}else if(d<e)e=d;}return vec3(b-a,h,e-a);}';
 const UNI = 'uniform float dim,ka,kb,t,R,lit,glo,gain,au,aR,aP,full;uniform vec3 A,B,cA,cF,cB;uniform vec4 petBox;uniform vec2 res;uniform float vh,onp;';
 /* 一个坐着的身子：u 0～1 从左到右，y 0～1 从脚到头 */
-/* 宠物的轮廓。有切图缩出来的小轮廓（mask.js）就用它：cell 是贴图里哪一格、朝哪边，bend 是压扁和歪了多少；没有就两个椭圆。
+/* 宠物的轮廓。能拿到它这一刻真画的那一格就用那一格（win.js 的 live），拿不到用切图缩出来的小轮廓（mask.js）：cell 是贴图里从哪起、占多大、朝哪边，bend 是压扁和歪了多少，w 是框有几个身高；没有就两个椭圆。
    q：横 0～1 是框宽，竖 0～1 是框高 */
-const SIL = `uniform sampler2D mask;uniform vec4 cell;uniform vec3 bend;
+const SIL = `uniform sampler2D mask;uniform vec4 cell;uniform vec4 bend;
 float body(vec2 q){return min(length((q-vec2(.5,.36))/vec2(.50,.40)),length((q-vec2(.5,.70))/vec2(.34,.30)));}
-float sil(vec2 q){if(cell.z<.5)return 1.-smoothstep(.86,1.06,body(q));vec2 u=vec2((q.x-.5)*petBox.z/petBox.w,q.y)*.98;u.y/=bend.y;u.x=(u.x-bend.z*u.y*bend.y)/bend.x*cell.w;u=vec2(u.x/1.5+.5,(u.y+.1)/1.5);
-  if(u.x<.02||u.x>.98||u.y<0.||u.y>.98)return 0.;u.y=clamp(u.y,.02,.98);return smoothstep(.42,.8,texture2D(mask,cell.xy+vec2(u.x,1.-u.y)*.25).r);}
+float sil(vec2 q){if(cell.z<.1)return 1.-smoothstep(.86,1.06,body(q));vec2 u=vec2((q.x-.5)*petBox.z/petBox.w,q.y)*bend.w;u.y/=bend.y;float hh=clamp(u.y+.02,0.,1.1);u.x=(u.x-bend.z*hh*hh)/bend.x*cell.w;u=vec2(u.x/1.5+.5,(u.y+.1)/1.5);
+  if(u.x<.02||u.x>.98||u.y<0.||u.y>.98)return 0.;u.y=clamp(u.y,.02,.98);float m=texture2D(mask,cell.xy+vec2(u.x,1.-u.y)*cell.z).r;return cell.z>.9?smoothstep(.12,.88,m):smoothstep(.42,.8,m);}
 float petAt(){vec2 p=vec2(gl_FragCoord.x*res.x,vh-gl_FragCoord.y*res.y);return petBox.w<1.?0.:sil(vec2((p.x-petBox.x)/petBox.z+.5,(petBox.y-p.y)/petBox.w));}`;
 const FIN = 'vec4 fin(vec3 c,float a){c=clamp(c,0.,1.);return vec4(c,clamp(max(a,max(c.r,max(c.g,c.b))),0.,1.));}';
 /* 网页是在一张实的画布里往上加光，这里隔着一层透明的，光一亮，不透明度跟着高，把底下的颜色吃掉了。b 是底下大概什么颜色：吃掉多少补回多少，加完和网页一样亮 */
@@ -67,7 +67,7 @@ void main(){float dn=(hzn-v.y)*S.y*.5,ga=dn>1.?(1.-smoothstep(200.,280.,9.6*ff/d
   c=c*ks+(1.-a)*(w*skyc+(1.-w)*solid*ks*(skyc-low));gl_FragColor=over(c,1.-(1.-a)*(1.-w),low)*(1.-petAt());}`;
 /* 宠物身上每一点还剩几成亮：从你那颗的方向被照亮，暗的时候跟着暗。照原型 PET_FS */
 const LIT = `uniform float petHers;uniform vec2 pdir;
-vec3 petLit(){float hh=petBox.w/.98;vec2 u=vec2((gl_FragCoord.x*res.x-petBox.x)/hh*.6875,.0748+(petBox.y-vh+gl_FragCoord.y*res.y)/hh*.6496)+vec2(.5,0.);
+vec3 petLit(){float hh=petBox.w/bend.w;vec2 u=vec2((gl_FragCoord.x*res.x-petBox.x)/hh*.6875,.0748+(petBox.y-vh+gl_FragCoord.y*res.y)/hh*.6496)+vec2(.5,0.);
   float g=clamp(.55+dot(u-.5,pdir)*.9,0.,1.25)*onp,h=clamp(1.1-length(u-vec2(.5+pdir.x*.42,.08))*1.5,0.,1.)*petHers;return 1.-dim*(1.-clamp(g+h,0.,1.))+.5*(cA*g+cB*h);}`;
 /* pc 是它自己的底色，往上加颜色时用 */
 const PET_FS = `${HEAD}varying vec2 v;uniform vec3 pc;${UNI}${SIL}${LIT}${FIN}
